@@ -70,13 +70,15 @@ class LinearMountDatum {
     };
     if (sideBar.trim() == ""
       || receiver.trim() == "" || layer.trim() == "" || pushes.length == 0
-      || locks.length == 0) throw "Linear mount needs receiver steel, layer, side bar, push screws and locks";
+      || locks.length == 0) {
+      throw "Linear mount needs receiver steel, layer, side bar, push screws and locks";
+    }
     // Validate known inputs now; unknowns stay explicit.
     allowance(inputs);
   }
 
   public static function allowance(inputs:ReplicationLayerInputs):ReplicationAllowance {
-    var missing:Array<String> = [];
+    final missing:Array<String> = [];
     if (inputs.compoundReference.trim() == "") missing.push("compoundReference");
     for (pair in [
       {name: "minimumMm", value: inputs.minimumMm},
@@ -89,13 +91,15 @@ class LinearMountDatum {
     }
     if (inputs.minimumMm != null && inputs.minimumMm <= 0) throw "Replication must have a positive minimum thickness";
     if (inputs.minimumMm != null && inputs.maximumMm != null
-      && inputs.maximumMm < inputs.minimumMm) throw "Replication maximum is below its minimum";
+      && inputs.maximumMm < inputs.minimumMm) {
+      throw "Replication maximum is below its minimum";
+    }
     if (missing.length > 0) return AwaitLayerInputs(missing);
-    var fixture = inputs.fixtureErrorMm, cure = inputs.cureDistortionMm;
-    var minimum = inputs.minimumMm, maximum = inputs.maximumMm;
+    final fixture = inputs.fixtureErrorMm, cure = inputs.cureDistortionMm;
+    final minimum = inputs.minimumMm, maximum = inputs.maximumMm;
     if (fixture == null || cure == null || minimum == null || maximum == null) throw "Incomplete mount datum inputs";
-    var error = fixture + cure;
-    var low = minimum + error, high = maximum - error;
+    final error = fixture + cure;
+    final low = minimum + error, high = maximum - error;
     if (high < low) throw "Replication error envelope cannot fit the compound thickness range";
     return LayerInterval(low, high);
   }
@@ -106,27 +110,31 @@ class LinearMountDatum {
   };
 
   /** Validate identities/material roles before physical contact/fastener checks.
-	 * Does not claim relief, cure, alignment or load-bearing evidence exists.
-	 */
+   * Does not claim relief, cure, alignment or load-bearing evidence exists.
+   */
   public function validateMembers(assembly:MachineAssembly):Void {
-    var members:Map<String, MachineComponent> = [];
+    final members:Map<String, MachineComponent> = [];
     for (m in assembly.components()) members.set(m.id, m.component);
     function require(id:String):MachineComponent {
-      var c = members.get(id);
+      final c = members.get(id);
       if (c == null) throw "Missing linear-mount member: " + id;
       return c;
     }
-    var hostPart = require(hostMember());
+    final hostPart = require(hostMember());
     switch host {
       case RetainedInsert(_, reference):
         if (!(hostPart is CastInsert) || reference.trim()
-          == "") throw "Cast mount requires its retained source insert and anchorage reference";
+          == "") {
+          throw "Cast mount requires its retained source insert and anchorage reference";
+        }
       case RelievedWeldedPad(_, reference):
         if ((hostPart is CastInsert)
-          || reference.trim() == "") throw "Welded mount requires a real pad and relief operation reference";
+          || reference.trim() == "") {
+          throw "Welded mount requires a real pad and relief operation reference";
+        }
     }
     for (id in [hostMember(), sideBar, receiver]) {
-      var c = require(id), material = materialkit.MaterialLibrary.require(c.materialId);
+      final c = require(id), material = materialkit.MaterialLibrary.require(c.materialId);
       if (material.physical.density < 7000 || !c.materialSpec().toLowerCase().contains("steel"))
         throw "Linear-mount clamp/load path must engage steel: " + id;
     }
@@ -136,34 +144,44 @@ class LinearMountDatum {
     }
     require(layer);
     if (layer == hostMember()
-      || layer == receiver || layer == sideBar) throw "Replication compound cannot stand in for clamp steel";
-    var seen:Map<String, Bool> = [];
+      || layer == receiver || layer == sideBar) {
+      throw "Replication compound cannot stand in for clamp steel";
+    }
+    final seen:Map<String, Bool> = [];
     for (id in pushes.concat(locks)) {
       if (seen.exists(id)) throw "A linear-mount fastener is listed twice: " + id;
       seen.set(id, true);
       require(id);
     }
-    for (id in pushes) if (!(require(id) is machinekit.standard.SocketSetScrew))
-      throw "Linear-mount adjuster must be a real push screw: " + id;
-    for (id in locks) if (!(require(id) is machinekit.standard.ScrewFastener))
-      throw "Linear-mount lock must be a real service fastener: " + id;
+    for (id in pushes) {
+      if (!(require(id) is machinekit.standard.SocketSetScrew))
+        throw "Linear-mount adjuster must be a real push screw: " + id;
+    }
+    for (id in locks) {
+      if (!(require(id) is machinekit.standard.ScrewFastener))
+        throw "Linear-mount lock must be a real service fastener: " + id;
+    }
   }
 
   /** Each actual member contributes mass once, even when the side bar also
-	 * receives the element's bolts. The element and common host are excluded.
-	 */
+   * receives the element's bolts. The element and common host are excluded.
+   */
   public function addedMassKg(assembly:MachineAssembly):Float {
     validateMembers(assembly);
-    var owned = [sideBar,
+    final owned = [sideBar,
       receiver, layer].concat(pushes).concat(locks).concat(otherMembers),
       seen:Map<String, Bool> = [];
     var mass = 0.0;
-    for (id in owned) if (id != hostMember() && !seen.exists(id)) {
-      seen.set(id, true);
-      for (m in assembly.components()) if (m.id == id) {
-        var value = m.component.massProperties().mass;
-        if (!Math.isFinite(value) || value <= 0) throw "Invalid linear-mount mass: " + id;
-        mass += value;
+    for (id in owned) {
+      if (id != hostMember() && !seen.exists(id)) {
+        seen.set(id, true);
+        for (m in assembly.components()) {
+          if (m.id == id) {
+            final value = m.component.massProperties().mass;
+            if (!Math.isFinite(value) || value <= 0) throw "Invalid linear-mount mass: " + id;
+            mass += value;
+          }
+        }
       }
     }
     return mass;

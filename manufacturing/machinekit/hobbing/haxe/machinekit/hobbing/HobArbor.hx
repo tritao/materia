@@ -34,8 +34,7 @@ class HobArbor extends MachineComponent {
         "supportDiameter"
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("BT30 hob arbor",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("BT30 hob arbor",
     "HOB-ARBOR-BT30",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -60,20 +59,29 @@ class HobArbor extends MachineComponent {
     ]));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
     if (parameterNumber("supportLength") > 0 && (parameterNumber("bore") >= parameterNumber("supportDiameter")
-      || parameterNumber("supportDiameter") > parameterNumber("outside"))) throw "invalid support nose section";
+      || parameterNumber("supportDiameter") > parameterNumber("outside"))) {
+      throw "invalid support nose section";
+    }
     if (parameterNumber("supportDiameter") <= 0 || parameterNumber("supportLength")
-      > parameterNumber("height") - parameterNumber("hobSeatLength")) throw "invalid arbor nose seat";
+      > parameterNumber("height") - parameterNumber("hobSeatLength")) {
+      throw "invalid arbor nose seat";
+    }
     if (parameterNumber("hobSeatLength") <= 0
-      || parameterNumber("hobSeatLength") >= parameterNumber("height")) throw "hob seat exceeds arbor";
+      || parameterNumber("hobSeatLength") >= parameterNumber("height")) {
+      throw "hob seat exceeds arbor";
+    }
     addConnector("gaugeLine", Mount, AssemblyFrames.axial(0, 0, 0));
     var centre = parameterNumber("hobCentreOffset")
       == 0 ? parameterNumber("height") / 2 : parameterNumber("hobCentreOffset");
     if (centre < parameterNumber("hobSeatLength") / 2 || centre + parameterNumber("hobSeatLength") / 2
-      > parameterNumber("height") - parameterNumber("supportLength")) throw "hob seat exceeds usable arbor span";
+      > parameterNumber("height") - parameterNumber("supportLength")) {
+      throw "hob seat exceeds usable arbor span";
+    }
     addConnector("hobCentre", Axis, AssemblyFrames.axial(0, 0, centre));
     if (hobStart() <= Bt30SpindleData.HOLDER_GAP + Bt30SpindleData.HOLDER_LENGTH
-      || hobEnd() + 8 > parameterNumber("height") - parameterNumber("supportLength"))
+      || hobEnd() + 8 > parameterNumber("height") - parameterNumber("supportLength")) {
       throw "BT30 arbor shoulder or retaining nut leaves no usable span";
+    }
     addConnector("support", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height")));
   }
   public function interfaceName():String return "BT30";
@@ -81,7 +89,6 @@ class HobArbor extends MachineComponent {
   public function hobStart():Float return connector("hobCentre").frame.z - parameterNumber("hobSeatLength") / 2;
   public function hobEnd():Float return hobStart() + parameterNumber("hobSeatLength");
   override public function componentType():Null<ComponentType> return recipeType();
-
 
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,

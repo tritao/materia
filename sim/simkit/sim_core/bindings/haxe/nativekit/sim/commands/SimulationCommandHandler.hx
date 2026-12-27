@@ -62,9 +62,10 @@ class SimulationCommandHandler implements SimulationCommandService implements st
   }
 
   public function create(request:CreateSimulationRequest):Result<SimulationState, SimulationCommandError> {
-    if (!Math.isFinite(request.timestep) || request.timestep <= 0 || !Math.isFinite(request.gravity))
+    if (!Math.isFinite(request.timestep) || request.timestep <= 0 || !Math.isFinite(request.gravity)) {
       return Err(SimulationCommandError("invalid_settings",
         "A simulation needs a positive timestep and finite gravity"));
+    }
     final made = try attempt(() -> HeadlessSimulation.create(request.timestep, request.gravity));
     dispose();
     simulation = made;
@@ -76,9 +77,10 @@ class SimulationCommandHandler implements SimulationCommandService implements st
   public function addBody(request:AddBodyRequest):Result<SimulatedBody, SimulationCommandError> {
     final open = try current();
     final id = request.body, mass = request.mass, at = request.pose;
-    if (id == "" || open.bodies.exists(id))
+    if (id == "" || open.bodies.exists(id)) {
       return Err(SimulationCommandError("body_exists",
         id == "" ? "A body needs an ID" : 'There is already a body "$id"'));
+    }
     if (request.motion == Dynamic && mass == null)
       return Err(SimulationCommandError("missing_mass", 'Dynamic body "$id" needs a mass'));
     final object = try attempt(() -> {
@@ -145,7 +147,7 @@ class SimulationCommandHandler implements SimulationCommandService implements st
   }
 
   /** The bindings throw the status of a native call that failed. */
-  static function attempt<T>(call:Void->T):Result<T, SimulationCommandError> {
+  static function attempt<T>(call:() -> T):Result<T, SimulationCommandError> {
     try return Ok(call()) catch (error:Exception)
       return Err(SimulationCommandError("simulation_failed", error.message));
   }

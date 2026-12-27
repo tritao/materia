@@ -9,7 +9,7 @@ import toolpathkit.path.RuledGeometry.StationPoints;
   Orthonormal wire coordinates in the part frame, in metres. Local XY
   describes section profiles; local Z follows direction, from A to B.
   Setup.workOrigin translates these part coordinates into machine space.
-**/
+ **/
 class WireFrame {
   public final origin:Vec3;
   public final u:Vec3;
@@ -19,9 +19,10 @@ class WireFrame {
   public final stationB:Float;
 
   public function new(origin:Vec3, u:Vec3, v:Vec3, stationA:Float, stationB:Float) {
-    for (point in [origin, u, v])
+    for (point in [origin, u, v]) {
       if (!Math.isFinite(point.x) || !Math.isFinite(point.y) || !Math.isFinite(point.z))
         throw "Wire frame needs finite origin and axes";
+    }
     if (Math.abs(dot(u, u) - 1) > 1e-10 || Math.abs(dot(v, v) - 1) > 1e-10 || Math.abs(dot(u, v)) > 1e-10)
       throw "Wire frame axes must be orthonormal";
     if (!Math.isFinite(stationA) || !Math.isFinite(stationB) || stationA >= stationB)

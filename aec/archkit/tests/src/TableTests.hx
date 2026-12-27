@@ -14,8 +14,10 @@ import std.test.Expect;
   Expect.equal(pages[0].width, pages[2].width);
   final labels = [for (page in pages) {
     final text:Array<String> = [];
-    for (mark in page.marks) if (mark is Label(_, _, value, _, _)) {
-      text.push(value);
+    for (mark in page.marks) {
+      if (mark is Label(_, _, value, _, _)) {
+        text.push(value);
+      }
     }
     text.join("|");
   }];
@@ -69,7 +71,9 @@ import std.test.Expect;
   final moved = Sheets.move(placed, key, 20, 36).unwrap();
   final initial = Sheets.compose(moved, id).unwrap();
   final labels:Array<String> = [];
-  for (mark in initial.views[0].marks) if (mark is Label(_, _, value, _, _)) labels.push(value);
+  for (mark in initial.views[0].marks) {
+    if (mark is Label(_, _, value, _, _)) labels.push(value);
+  }
   Expect.that(labels.contains("A101") && labels.indexOf("A101") < labels.indexOf("A201"));
   Expect.that(labels.indexOf("A201") < labels.indexOf("A000") && !labels.contains("1:1"));
   final changed = SheetEdit.update(moved, "f10", "A105", "Plans & notes", "A3", false,

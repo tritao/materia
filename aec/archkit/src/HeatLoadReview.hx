@@ -116,20 +116,22 @@ class HeatLoadReview {
       for (i in 0...climate.summer.length) load.gains[i] += watts(climate.summer[i]);
     };
     var faces = area;
-    for (wall in level.walls) if (wall.owner == space.id && wall.neighbor == "") {
-      var solid = wall.length / 1000 * level.clearHeight / 1000;
-      faces += solid;
-      for (opening in wall.openings) {
-        final size = opening.width / 1000 * opening.height / 1000, u = transmittance(opening);
-        solid -= size;
-        load.openings += u * size * cold;
-        final shade = opening.shadeProjection > 0 && wall.face == "south" ? SHADED : 1;
-        final glass = glazed(opening) ? SOLAR * GLASS * shade * size : 0.0;
-        gain(hour -> u * size * (hour.outside - COOL) + glass * hour.sun(wall.face));
+    for (wall in level.walls) {
+      if (wall.owner == space.id && wall.neighbor == "") {
+        var solid = wall.length / 1000 * level.clearHeight / 1000;
+        faces += solid;
+        for (opening in wall.openings) {
+          final size = opening.width / 1000 * opening.height / 1000, u = transmittance(opening);
+          solid -= size;
+          load.openings += u * size * cold;
+          final shade = opening.shadeProjection > 0 && wall.face == "south" ? SHADED : 1;
+          final glass = glazed(opening) ? SOLAR * GLASS * shade * size : 0.0;
+          gain(hour -> u * size * (hour.outside - COOL) + glass * hour.sun(wall.face));
+        }
+        final u = 1 / try HeatResistance.wall(wall.assembly);
+        load.walls += u * solid * cold;
+        gain(hour -> u * solid * (hour.outside - COOL));
       }
-      final u = 1 / try HeatResistance.wall(wall.assembly);
-      load.walls += u * solid * cold;
-      gain(hour -> u * solid * (hour.outside - COOL));
     }
     load.roof = roof * area * cold;
     load.bridges = BRIDGES * faces * cold;
@@ -150,7 +152,9 @@ class HeatLoadReview {
     final floor = plan.building.floorFinishes.get(space.id)?.find(part -> part.assembly != null)?.assembly;
     if (floor == null) return Err('Room #${space.id} has no floor build-up');
     var edge = 0.0;
-    for (wall in level.walls) if (wall.neighbor == "") edge += wall.length / 1000;
+    for (wall in level.walls) {
+      if (wall.neighbor == "") edge += wall.length / 1000;
+    }
     final width = level.areaM2() / (0.5 * edge);
     final thick = 0.3 + SOIL * (0.17 + try HeatResistance.layers(floor.layers) + HeatResistance.OUTSIDE);
     final u = thick < width ? 2 * SOIL / (Math.PI * width + thick) * Math.log(Math.PI * width / thick + 1)
@@ -176,7 +180,9 @@ class HeatLoadReview {
         load -> load.air,
         load -> load.loss(),
         load -> load.heating()
-      ]) out.append("," + show(of(value)));
+      ]) {
+        out.append("," + show(of(value)));
+      }
       for (i in 0...climate.summer.length) out.append("," + show(of(load -> load.gains[i])));
       out.append("\n");
     }

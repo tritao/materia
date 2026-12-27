@@ -57,11 +57,11 @@ class ScenePresentation implements std.Disposable {
   }
 
   /**
-	 * Advances interaction state and renders one frame from an immutable
-	 * snapshot. The view and render plan are reused across frames.
-	 */
+   * Advances interaction state and renders one frame from an immutable
+   * snapshot. The view and render plan are reused across frames.
+   */
   public function render(renderer:SceneRenderer,
-      snapshot:SceneSnapshot, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
+      snapshot:SceneSnapshot, ?changes:ChangeSet):nkscene_render_execution_stats {
     ensureLive();
     interaction.synchronize(snapshot);
     if (renderer.hasPlan()) interaction.pollHover(renderer, snapshot);

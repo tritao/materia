@@ -80,12 +80,15 @@ class DimensionEdit implements Observable {
     if (editor.tool != "Select" || editor.draft != editor.accepted) return null;
     final plan = editor.plan, index = editor.floorIndex;
     if (frame.level.polygons.length > 0) {
-      for (item in PlanDimension.polygonLabels(plan, index, frame, selected))
+      for (item in PlanDimension.polygonLabels(plan, index, frame, selected)) {
         if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
+      }
       if (frame.level.spaces.length == 0) return null;
     }
     final chain = PlanDimension.chain(plan, index, frame, selected, editor.showTags);
-    for (item in chain) if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
+    for (item in chain) {
+      if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
+    }
     if (chain.length > 0) return null;
     final level = frame.level;
     final room = level.spaces.find(s -> s.id == id);
@@ -97,8 +100,10 @@ class DimensionEdit implements Observable {
       if (measure.clear == null) return null;
       section = measure.clear;
       clear = true;
-    } else section = room != null ? new FloorSpan(room.x, room.east(), room.y, room.north())
-      : new FloorSpan(frame.west, frame.east, frame.south, frame.north);
+    } else {
+      section = room != null ? new FloorSpan(room.x, room.east(), room.y, room.north())
+        : new FloorSpan(frame.west, frame.east, frame.south, frame.north);
+    }
     final layout = DimensionLayout.place(frame, level, section);
     for (horizontal in [true, false]) {
       final px = horizontal ? frame.x(section.west) : layout.depthX;
@@ -117,10 +122,12 @@ class DimensionEdit implements Observable {
 
   public function current(editor:ArchitectureSession, id:Null<String>, selected:String = ""):Bool {
     final spec = dimension.placement;
-    if (spec != null) return editor.openingCount() == 1 && editor.plan == dimension.base
-      && editor.draft == editor.accepted
-      && editor.floorIndex == dimension.index && editor.tool == (spec.kind == "door" ? "Door" : "Window")
-      && spec.typeId == (spec.kind == "door" ? editor.doorType : editor.windowType);
+    if (spec != null) {
+      return editor.openingCount() == 1 && editor.plan == dimension.base
+        && editor.draft == editor.accepted
+        && editor.floorIndex == dimension.index && editor.tool == (spec.kind == "door" ? "Door" : "Window")
+        && spec.typeId == (spec.kind == "door" ? editor.doorType : editor.windowType);
+    }
     return editor.tool == "Select" && editor.draft == editor.accepted
       && editor.plan == dimension.base && editor.floorIndex == dimension.index && dimension.roomId == id
       && (dimension.selected == "" || dimension.selected == selected)

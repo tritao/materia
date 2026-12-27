@@ -13,7 +13,9 @@ class PathPieceMetadata {
   public final angularRate:Float;
   public function new(id:Int, angularRate:Float = 0.0) {
     if (id <= 0 || !Math.isFinite(angularRate)
-      || angularRate < 0) throw "Path piece metadata needs a positive identity and finite nonnegative angular rate";
+      || angularRate < 0) {
+      throw "Path piece metadata needs a positive identity and finite nonnegative angular rate";
+    }
     this.id = id;
     this.angularRate = angularRate;
   }

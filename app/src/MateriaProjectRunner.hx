@@ -30,8 +30,7 @@ import std.toml.TomlTable;
 import std.toml.TomlValue;
 import toolpathkit.tool.Tool;
 
-/** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
-
+/* A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
 
 /** Resolves a Materia project entrypoint and materializes its generated viewport geometry. */
 class MateriaProjectRunner {
@@ -44,11 +43,13 @@ class MateriaProjectRunner {
   public static function executionRequirement(projectPath:String, ?variantId:String,
       ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement {
     var manifestPath = LaunchPaths.existing(projectPath);
-    if (!std.fs.Files.metadata(manifestPath).isOk()
-      || (switch std.fs.Files.metadata(manifestPath) {
+    if (!Files.metadata(manifestPath).isOk()
+      || (switch Files.metadata(manifestPath) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw 'Materia project file not found: $manifestPath';
+      })) {
+      throw 'Materia project file not found: $manifestPath';
+    }
     var root = (snapshot ?? new ProjectManifestSnapshot(manifestPath)).generator;
     final entry = ProjectVariants.resolve(root, variantId);
     return {
@@ -71,11 +72,11 @@ class MateriaProjectRunner {
     final root = manifest.generator;
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId, manifest);
     var selected = ProjectVariants.selected(root, variantId);
-    scene.projectVariant = selected == null ? null : selected.id;
+    scene.projectVariant = selected?.id;
     var motion = motionDocument(manifestPath, root);
     scene.robotMotions = projectMotions(motion, scene);
     applyDynamicParts(root, scene);
-    if (control != null) control.throwIfCancelled();
+    control?.throwIfCancelled();
     return scene;
   }
 
@@ -84,10 +85,12 @@ class MateriaProjectRunner {
     final reference = manifest.robotMotions;
     if (reference == null) return null;
     var file = resolveProjectPath(directory(manifestPath), reference);
-    if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
+    if (!Files.metadata(file).isOk() || (switch Files.metadata(file) {
       case Ok(_m): _m.isDirectory();
       case Err(_): false;
-    })) throw 'Project robot motion file not found: $file';
+    })) {
+      throw 'Project robot motion file not found: $file';
+    }
     var document = parseJsonObject(FileAccess.readText(file));
     if (document.int("version") != 1 || document.array("tracks") == null)
       throw "Unsupported project robot motion file";
@@ -101,9 +104,11 @@ class MateriaProjectRunner {
   static function applyDynamicParts(root:ProjectGenerator, scene:GeneratedAssemblyScene):Void {
     for (id in root.dynamicParts) {
       var found = false;
-      for (record in scene.objects) if (record.id == "project:" + id) {
-        record.dynamicBody = true;
-        found = true;
+      for (record in scene.objects) {
+        if (record.id == "project:" + id) {
+          record.dynamicBody = true;
+          found = true;
+        }
       }
       if (!found) throw 'Project dynamic part "$id" is not a part of the generated scene';
     }
@@ -126,12 +131,12 @@ class MateriaProjectRunner {
     if (tracks == null) return [];
     var raw = [for (entry in tracks) {
       var track = entry.asObject();
-      var keysField = track == null ? null : track.field("keys");
+      var keysField = track?.field("keys");
       {
         version: 1,
         robotId: "assembly:" + definition.id,
-        jointId: track == null ? null : track.string("joint"),
-        loop: track == null ? null : track.bool("loop"),
+        jointId: track?.string("joint"),
+        loop: track?.bool("loop"),
         keys: keysField == null ? null : DocumentCodec.fromJson(keysField)
       };
     }];
@@ -153,36 +158,42 @@ class MateriaProjectRunner {
       ?control:ProjectLoadControl,
       ?variantId:String, ?snapshot:ProjectManifestSnapshot):Bytes {
     var manifestPath = LaunchPaths.existing(projectPath);
-    if (!std.fs.Files.metadata(manifestPath).isOk()
-      || (switch std.fs.Files.metadata(manifestPath) {
+    if (!Files.metadata(manifestPath).isOk()
+      || (switch Files.metadata(manifestPath) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw 'Materia project file not found: $manifestPath';
+      })) {
+      throw 'Materia project file not found: $manifestPath';
+    }
     var projectRoot = directory(manifestPath), root:ProjectGenerator;
-    if (snapshot != null) snapshot.verify(manifestPath);
+    snapshot?.verify(manifestPath);
     try root = (snapshot ?? new ProjectManifestSnapshot(manifestPath)).generator
     catch (error:Exception)
       throw "Could not parse Materia project "
       + manifestPath + ": " + '$error';
     var haxeonManifest = resolveProjectPath(projectRoot, root.manifest);
-    if (!std.fs.Files.metadata(haxeonManifest).isOk()
-      || (switch std.fs.Files.metadata(haxeonManifest) {
+    if (!Files.metadata(haxeonManifest).isOk()
+      || (switch Files.metadata(haxeonManifest) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw 'Haxeon project manifest not found: $haxeonManifest';
+      })) {
+      throw 'Haxeon project manifest not found: $haxeonManifest';
+    }
     final entry = ProjectVariants.resolve(root, variantId);
     final documentInput = entry.documentInput;
     if (recipeDocument != null && !documentInput) throw "Project entrypoint does not accept an editable document";
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
     if (documentInput
-      || !documentInput) throw "Project code is built and run by child processes, which the browser build cannot start";
+      || !documentInput) {
+      throw "Project code is built and run by child processes, which the browser build cannot start";
+    }
     return Bytes.alloc(0);
     #else
-    if (control != null) control.phase("Building the project");
+    control?.phase("Building the project");
     var plan = buildGenerator(haxeonManifest, entry.module, entry.method, documentInput,
       control);
-    if (control != null) control.throwIfCancelled();
+    control?.throwIfCancelled();
     // An entrypoint that declares `cache = true` keeps its output in the process's store (`MATERIA_CACHE=off` keeps nothing), under
     // what ran (the plan's identity) and the document, whose content joins the key so an unchanged document hits.
     var store = entry.cache ? DiskStore.process() : null;
@@ -202,7 +213,7 @@ class MateriaProjectRunner {
     var records:Bytes;
     try {
       println("Materia project: executing its entrypoint");
-      if (control != null) control.phase("Running the project");
+      control?.phase("Running the project");
       var arguments = [artifactFile.toString()];
       if (recipeDocument != null) {
         check(Files.writeText(documentFile, recipeDocument), "Could not write " + documentFile);
@@ -212,7 +223,7 @@ class MateriaProjectRunner {
       // The generator runs in its project's directory, as the project's own code expects (finding the checkout's data from
       // there, say), not in the cache directory it was built in.
       plan.run(arguments, "Could not generate Materia project artifact", control, generatorDirectory(haxeonManifest));
-      if (control != null) control.throwIfCancelled();
+      control?.throwIfCancelled();
       var size = switch Files.metadata(artifactFile) {
         case Ok(metadata): metadata.size;
         case Err(_): throw "Project entrypoint did not write a geometry artifact";
@@ -220,12 +231,14 @@ class MateriaProjectRunner {
       if (size > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
       var result = readBytes(artifactFile);
       println('Materia project: received binary geometry artifact (${result.length} bytes)');
-      if (control != null) control.phase("Reading the geometry");
+      control?.phase("Reading the geometry");
       SceneArtifact.decodeView(result);
       records = result;
       if (store != null && key != null) {
         if (stored != null
-          && !sameBytes(stored, result)) throw "Cached artifact is stale: regenerating the project gave other bytes";
+          && !sameBytes(stored, result)) {
+          throw "Cached artifact is stale: regenerating the project gave other bytes";
+        }
         var reads = switch Files.read(readsFile) {
           case Ok(bytes): bytes;
           case Err(_): throw "Project generator did not report the files it read";
@@ -263,7 +276,7 @@ class MateriaProjectRunner {
       case Ok(text): manifestPackageName(manifestPath.toString(), text);
       case Err(error): throw 'Could not read $manifestPath: $error';
     };
-    var project = cache.join("materia/generators/" + Sha256.digest(std.bytes.Bytes.ofString([
+    var project = cache.join("materia/generators/" + Sha256.digest(Bytes.ofString([
       manifestPath.toString(),
       module,
       functionName,
@@ -300,7 +313,7 @@ class MateriaProjectRunner {
       case Err(error): throw 'Could not parse $path: $error';
     };
     var pkg = doc.table("package");
-    var name = pkg != null ? pkg.string("name") : null;
+    var name = pkg?.string("name");
     if (name == null || name.trim() == "")
       throw 'Project manifest $path is missing non-empty package.name';
     return name;
@@ -367,10 +380,10 @@ class MateriaProjectRunner {
       selected:Null<app.ProjectVariants.ProjectVariant>,
       motion:Null<JsonObject>):materia.project.SceneArtifact.SceneArtifactData {
     var parts = [for (id in manifest.dynamicParts) id];
-    var tracksField = motion == null ? null : motion.field("tracks");
+    var tracksField = motion?.field("tracks");
     var tracks = tracksField == null || tracksField.match(JsonValue.Null) ? JsonValue.List([]) : tracksField;
     var resolved = SceneArtifact.decodeProject({
-      variant: selected == null ? null : selected.id,
+      variant: selected?.id,
       dynamicParts: parts,
       motions: tracks
     });
@@ -416,7 +429,9 @@ class MateriaProjectRunner {
     var motion = motionDocument(path, manifest);
     artifact = mergeProjectSettings(artifact, manifest, selected, motion);
     if (artifact.machining != null && artifact.machining.programFile
-      != null) throw "Use exportArtifactBundle for a project with an external machining program";
+      != null) {
+      throw "Use exportArtifactBundle for a project with an external machining program";
+    }
     return SceneArtifact.encode(artifact);
   }
 
@@ -427,7 +442,7 @@ class MateriaProjectRunner {
     var artifact = SceneArtifact.decodeView(bytes);
     var files = new Map<String, Bytes>();
     var job = artifact.machining;
-    var programFile = job == null ? null : job.programFile;
+    var programFile = job?.programFile;
     if (job != null && programFile != null) {
       var program = ProjectSourceLoader.programReader(path)(programFile);
       materia.project.SceneArtifactProgram.resolve(job, _ -> program);
@@ -439,12 +454,14 @@ class MateriaProjectRunner {
       var motion = motionDocument(path, manifest);
       artifact = mergeProjectSettings(artifact, manifest, selected, motion);
       files.set("preview.mtrg", SceneArtifact.encode(artifact));
-    } else files.set("preview.mtrg", exportArtifact(path, variantId));
+    } else {
+      files.set("preview.mtrg", exportArtifact(path, variantId));
+    }
     return files;
   }
 
   /** Keys of the entries this runner keeps in the store: the format tag, the kind, then what the entry depends on. */
-  static inline var ARTIFACT_KEY = "artifact/2\n";
+  static inline final ARTIFACT_KEY = "artifact/2\n";
 
   static function outputKey(key:String):String return ARTIFACT_KEY + "output\n" + key;
 
@@ -453,7 +470,9 @@ class MateriaProjectRunner {
 
   static function sameBytes(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...a.length) if (a.get(index) != b.get(index)) return false;
+    for (index in 0...a.length) {
+      if (a.get(index) != b.get(index)) return false;
+    }
     return true;
   }
 
@@ -461,12 +480,12 @@ class MateriaProjectRunner {
   static function readCachedArtifact(store:DiskStore, key:String, control:Null<ProjectLoadControl>):Null<Bytes> {
     var cached = store.read(outputKey(key));
     if (cached == null) return null;
-    if (control != null) control.phase("Reading the cached build");
+    control?.phase("Reading the cached build");
     try {
       if (cached.length > MAX_OUTPUT_BYTES) throw "Cached artifact is too large";
       SceneArtifact.decodeView(cached);
     } catch (_:Exception) {
-      if (control != null) control.throwIfCancelled();
+      control?.throwIfCancelled();
       store.remove(outputKey(key));
       return null;
     }
@@ -486,7 +505,6 @@ class MateriaProjectRunner {
     "Could not remove " + temporaryRoot);
   #end
 
-
   /**
    * Runs `command` with `arguments` in a process group of its own and returns its output; a failure throws `description`
    * with how it ended and the end of its error output. `environment` sets variables over this process's, `directory` is
@@ -505,29 +523,31 @@ class MateriaProjectRunner {
     return "";
     #else
     var prepared = new std.process.Command(command).args(arguments).stdin(Discard).stdout(Pipe).stderr(Pipe).group();
-    if (environment != null) for (name => value in environment) prepared.env(name, value);
+    if (environment != null) {
+      for (name => value in environment) prepared.env(name, value);
+    }
     if (directory != null) prepared.directory(directory);
     var child = switch prepared.spawn() {
       case Ok(started): started;
       case Err(error): throw '$description (${error.describe()})';
     };
-    if (control != null) control.attachChild(child);
+    control?.attachChild(child);
     var stdout = new std.bytes.BytesBuffer(), stderr = new std.bytes.BytesBuffer();
     var buffer = Bytes.alloc(16384);
     var exit:Null<std.process.ExitStatus> = null;
     {
       defer {
-        if (control != null) control.detach();
+        control?.detach();
         child.close();
       }
       var outOpen = true, errOpen = true;
       while (outOpen || errOpen) {
-        if (control != null) control.throwIfCancelled();
+        control?.throwIfCancelled();
         if (outOpen) outOpen = readSome(child.stdout, buffer, stdout);
         if (errOpen) errOpen = readSome(child.stderr, buffer, stderr);
       }
       while (exit == null) {
-        if (control != null) control.throwIfCancelled();
+        control?.throwIfCancelled();
         exit = switch child.wait(0.05) {
           case Ok(status): status;
           case Err(TimedOut): null;
@@ -535,7 +555,7 @@ class MateriaProjectRunner {
         };
       }
     }
-    if (control != null) control.throwIfCancelled();
+    control?.throwIfCancelled();
     var output = stdout.getBytes().toString();
     var status = exit ?? throw '$description did not report an exit status';
     if (!status.succeeded()) {
@@ -600,7 +620,7 @@ class MateriaProjectRunner {
   #end
 
   static function previewRecords(snapshot:Bytes, ?control:ProjectLoadControl,
-      ?programReader:String->Bytes):GeneratedAssemblyScene return new ProjectArtifactLoader(PreparedSceneCaches.current(),
+      ?programReader:(String) -> Bytes):GeneratedAssemblyScene return new ProjectArtifactLoader(PreparedSceneCaches.current(),
     programReader).load(snapshot,
     control);
 
@@ -609,8 +629,8 @@ class MateriaProjectRunner {
       stateRecord:AssemblyStateRecord):GeneratedAssemblyScene {
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Generated project has no kinematic assembly definition";
-    var state = generated.assemblyModel != null
-      && generated.assemblyModel.definition == definition ? AssemblyState.fromModel(generated.assemblyModel,
+    var state = (generated.assemblyModel != null
+      && generated.assemblyModel.definition == definition) ? AssemblyState.fromModel(generated.assemblyModel,
       stateRecord) : new AssemblyState(definition,
       stateRecord);
     var objects:Array<SceneObjectData> = [];
@@ -635,7 +655,7 @@ class MateriaProjectRunner {
         appearance = source.appearance,
         materialId = source.materialId,
         visible = source.visible,
-        rotation = source.rotation == null ? null : source.rotation.copy(),
+        rotation = source.rotation?.copy(),
         cadGraph = source.cadGraph,
         meshSnapshot = source.meshSnapshot,
         sketchDraft = source.sketchDraft
@@ -647,7 +667,9 @@ class MateriaProjectRunner {
       var item = byId.get("project:" + occurrence.id);
       var center = generated.localCentersByDefinition.get(occurrence.definition);
       if (item == null || center == null
-        || center.length != 3) throw 'Generated project is missing preview placement data for "${occurrence.id}"';
+        || center.length != 3) {
+        throw 'Generated project is missing preview placement data for "${occurrence.id}"';
+      }
       var pose = state.worldPose(occurrence.id);
       var worldCenter = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       item.x = worldCenter.x * generated.metresPerUnit;
@@ -702,7 +724,7 @@ class MateriaProjectRunner {
   /** The haxeon command of the checkout's SDK (`haxeon/out/sdk`, which the native build makes), which builds projects. */
   public static function haxeonCommand():Path {
     var command = installationRoot().join("haxeon/out/sdk/bin/haxeon"
-      + ((#if wasm false #else std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows #end)
+      + ((#if wasm false #else Environment.operatingSystem() == std.process.OperatingSystem.Windows #end)
       ? ".exe" : ""));
     if (!isFile(command)) throw 'The checkout has no Haxeon SDK ($command); run haxeon/scripts/build-native.sh';
     return command;
@@ -715,10 +737,9 @@ class MateriaProjectRunner {
     };
   }
 
-
   static function resolveProjectPath(root:String,
-      relative:String):String return std.fs.Path.of(relative).isAbsolute()
-    ? relative : std.fs.Path.of(root).join(relative).toString();
+      relative:String):String return Path.of(relative).isAbsolute()
+    ? relative : Path.of(root).join(relative).toString();
 
   /** The directory of the project whose manifest is `manifest`, which its generator runs in. */
   static function generatorDirectory(manifest:String):Path {

@@ -42,7 +42,9 @@ class SheetEdgeSmoke {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       var center = Vector.fromNative(face.center());
       if (Math.abs(center.x - x) < 1e-8
-        && Math.abs(center.y - y) < 1e-8 && Math.abs(center.z + 0.75) < 1e-8) return face;
+        && Math.abs(center.y - y) < 1e-8 && Math.abs(center.z + 0.75) < 1e-8) {
+        return face;
+      }
       face.close();
     }
     throw "missing test wall-side face";

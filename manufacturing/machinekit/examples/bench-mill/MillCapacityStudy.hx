@@ -13,7 +13,7 @@ import materia.project.SceneArtifact;
  * whose swept boxes overlap by design (a nut on its screw, a bracket running in a casting trough): the caller checks
  * those with exact geometry instead.
  */
-typedef CapacityWork = {carried:String->Bool, tooling:Array<String>, ?exact:Array<{moving:String, on:String}>};
+typedef CapacityWork = {carried:(String) -> Bool, tooling:Array<String>, ?exact:Array<{moving:String, on:String}>};
 
 /** Separate capacity study. Shares the detailed cross-slide geometry with Small.
  * The shared Z axis is complete geometry with provisional drive sizing; XY drives are not fitted.
@@ -30,7 +30,7 @@ class MillCapacityStudy {
   /** `fit` adds drives to the cross-slide before it joins the mill. */
   public static function build(l:MillCapacityLayout,
       fixtureEnvelope:Bool = true,
-      ?fit:MillGuidedXYStage->Void):MachineAssembly {
+      ?fit:(MillGuidedXYStage) -> Void):MachineAssembly {
     var z = l.zLayout(), frame = BenchMillFrame.create(l.frame, z), xy = new MillGuidedXYStage(l.guidedXY());
     if (fit != null) fit(xy);
     var a = MillFramePreview.assemble(new BenchMill(false, false), frame, xy);
@@ -153,8 +153,8 @@ class MillCapacityStudy {
   }
 
   /** Poses, guide margins, continuous swept envelopes, service access, persistence and spindle payload for any
-  * capacity-derived mill with `work` on its table. Returns the number of swept envelope pairs audited.
-  */
+   * capacity-derived mill with `work` on its table. Returns the number of swept envelope pairs audited.
+   */
   public static function verify(l:MillCapacityLayout,
       a:MachineAssembly,
       work:CapacityWork,
@@ -182,32 +182,37 @@ class MillCapacityStudy {
     var state = new AssemblyState(model.definition("capacity"));
     // Z zero is the top stop: the tool-change position when one is reserved.
     var stroke = l.zTravel + l.toolChangeHeight;
-    for (x in [-l.xTravel / 2, 0, l.xTravel / 2]) for (y in [-l.yTravel / 2, 0, l.yTravel / 2]) for (z in [
-      -stroke,
-      -stroke / 2,
-      0.0
-    ]) {
-      state.setJoint("xyStage/x", x);
-      state.setJoint("xyStage/y", y);
-      state.setJoint("zAxis/z", z);
-      state.forwardKinematics();
-      var table = state.worldPose("xyStage/table"),
-        saddle = state.worldPose("xyStage/saddle"),
-        head = state.worldPose("zAxis/head"),
-        spindle = state.worldPose("spindle/spindle");
-      near(table.x, -x, "table X");
-      near(table.y, l.spindleY - y, "table Y");
-      near(saddle.x, 0, "saddle independent of X");
-      near(head.z, l.headBottom + stroke + z, "head Z");
-      near(spindle.z, l.gaugeZ + stroke + z, "spindle gauge Z");
-      check(l.tableWidth / 2 - Math.abs(x) >= 150, "X table edge coverage");
-      check(l.tableDepth / 2 - Math.abs(y) >= 50, "Y table edge coverage");
-      check(spindle.z - l.tableTop >= l.noseMin - 1e-6, "minimum gauge-to-table distance: " + (spindle.z - l.tableTop));
-      var motorPose:AssemblyFrame = state.worldPose("zAxis/motor"),
-        nutPose:AssemblyFrame = state.worldPose("zAxis/nut");
-      near(motorPose.z, zLayout.motorFace, "Z motor remains fixed");
-      near(nutPose.z, zLayout.headCentre + zLayout.nut.bodyLength / 2 + z, "Z nut follows carriage");
-      near(state.joint("zAxis/screw-turn"), zLayout.nut.rotationFor(-z), "Z screw follows signed lead");
+    for (x in [-l.xTravel / 2, 0, l.xTravel / 2]) {
+      for (y in [-l.yTravel / 2, 0, l.yTravel / 2]) {
+        for (z in [
+          -stroke,
+          -stroke / 2,
+          0.0
+        ]) {
+          state.setJoint("xyStage/x", x);
+          state.setJoint("xyStage/y", y);
+          state.setJoint("zAxis/z", z);
+          state.forwardKinematics();
+          var table = state.worldPose("xyStage/table"),
+            saddle = state.worldPose("xyStage/saddle"),
+            head = state.worldPose("zAxis/head"),
+            spindle = state.worldPose("spindle/spindle");
+          near(table.x, -x, "table X");
+          near(table.y, l.spindleY - y, "table Y");
+          near(saddle.x, 0, "saddle independent of X");
+          near(head.z, l.headBottom + stroke + z, "head Z");
+          near(spindle.z, l.gaugeZ + stroke + z, "spindle gauge Z");
+          check(l.tableWidth / 2 - Math.abs(x) >= 150, "X table edge coverage");
+          check(l.tableDepth / 2 - Math.abs(y) >= 50, "Y table edge coverage");
+          check(spindle.z - l.tableTop >= l.noseMin - 1e-6,
+            "minimum gauge-to-table distance: " + (spindle.z - l.tableTop));
+          var motorPose:AssemblyFrame = state.worldPose("zAxis/motor"),
+            nutPose:AssemblyFrame = state.worldPose("zAxis/nut");
+          near(motorPose.z, zLayout.motorFace, "Z motor remains fixed");
+          near(nutPose.z, zLayout.headCentre + zLayout.nut.bodyLength / 2 + z, "Z nut follows carriage");
+          near(state.joint("zAxis/screw-turn"), zLayout.nut.rotationFor(-z), "Z screw follows signed lead");
+        }
+      }
     }
     state.setJoint("spindle/drawbar-release", 0);
     state.setJoint("spindle/pistonRod-release", 0);
@@ -261,9 +266,17 @@ class MillCapacityStudy {
     var audited = 0;
     function clear(first:String, second:String):Void {
       if (first.startsWith("spindle/")
-        && work.tooling.indexOf(first.removePrefix("spindle/")) >= 0 && work.carried(second)) return;
-      if (work.exact != null) for (pair in work.exact) if ((pair.moving == first && pair.on == second)
-        || (pair.moving == second && pair.on == first)) return;
+        && work.tooling.contains(first.removePrefix("spindle/")) && work.carried(second)) {
+        return;
+      }
+      if (work.exact != null) {
+        for (pair in work.exact) {
+          if ((pair.moving == first && pair.on == second)
+            || (pair.moving == second && pair.on == first)) {
+            return;
+          }
+        }
+      }
       var b1 = boxes.get(first), b2 = boxes.get(second);
       if (b1 == null || b2 == null) throw 'Missing swept box for $first or $second';
       audited++;
@@ -274,13 +287,25 @@ class MillCapacityStudy {
       q.close();
       check(v < 1e-5, 'Continuous swept envelopes collide: $first ${extent(b1)} / $second ${extent(b2)} ($v mm3)');
     }
-    for (row in rows) if (xyMoving(row.id, work)
-      || row.id.startsWith("spindle/")) for (other in rows) if (!xyMoving(other.id, work) && !zMoving(other.id)) {
-      if (row.id.startsWith("xyStage/blockY") && other.id.startsWith("xyStage/railY")) continue;
-      if (row.id.startsWith("blockZ") && other.id.startsWith("railZ")) continue;
-      clear(row.id, other.id);
+    for (row in rows) {
+      if (xyMoving(row.id, work)
+        || row.id.startsWith("spindle/")) {
+        for (other in rows) {
+          if (!xyMoving(other.id, work) && !zMoving(other.id)) {
+            if (row.id.startsWith("xyStage/blockY") && other.id.startsWith("xyStage/railY")) continue;
+            if (row.id.startsWith("blockZ") && other.id.startsWith("railZ")) continue;
+            clear(row.id, other.id);
+          }
+        }
+      }
     }
-    for (row in rows) if (zMoving(row.id)) for (other in rows) if (xyMoving(other.id, work)) clear(row.id, other.id);
+    for (row in rows) {
+      if (zMoving(row.id)) {
+        for (other in rows) {
+          if (xyMoving(other.id, work)) clear(row.id, other.id);
+        }
+      }
+    }
     // Guide support includes the overtravel and the full imported axial envelopes.
     var guide = LinearRailSystem.catalog().get("HGH25CA"),
       lo = HgReferenceData.low("HGH25CA"),
@@ -305,17 +330,19 @@ class MillCapacityStudy {
     var headPose = axisPoses.get("head");
     if (headPose == null) throw "Missing pose for head";
     var headPart = cache.posed(zAxis.head, headPose);
-    for (row in zAxis.components()) if (row.id.startsWith("headBolt")) {
-      var p = axisPoses.get(row.id);
-      if (p == null) throw 'Missing pose for ${row.id}';
-      final px = p.x, pz = p.z;
-      var tool = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(px, 0, pz),
-        Vector.Y(), 5.5, zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
-        zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH));
-      var hit = tool.intersect(headPart);
-      check(hit.volume() < 1e-5, "Larger head bolt retains straight tool access");
-      hit.close();
-      tool.close();
+    for (row in zAxis.components()) {
+      if (row.id.startsWith("headBolt")) {
+        var p = axisPoses.get(row.id);
+        if (p == null) throw 'Missing pose for ${row.id}';
+        final px = p.x, pz = p.z;
+        var tool = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(px, 0, pz),
+          Vector.Y(), 5.5, zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
+          zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH));
+        var hit = tool.intersect(headPart);
+        check(hit.volume() < 1e-5, "Larger head bolt retains straight tool access");
+        hit.close();
+        tool.close();
+      }
     }
     headPart.close();
     // Motor body can lift vertically out after removal of its mounting screws.
@@ -361,13 +388,15 @@ class MillCapacityStudy {
     a.validate();
     var zLayout = l.zLayout(), audited = verify(l, a, envelopeWork());
     var previewBytes = scene(a), decoded = SceneArtifact.decode(previewBytes);
-    for (id in ["carriage", "head", "screw", "nut", "motor", "motorMount", "floatingBearing", "coupling"])
-      check(decoded.parts.filter(part -> part.id == "zAxis/" + id).length == 1,
+    for (id in ["carriage", "head", "screw", "nut", "motor", "motorMount", "floatingBearing", "coupling"]) {
+      check(decoded.parts.count(part -> part.id == "zAxis/" + id) == 1,
         "Preview retains shared Z member: " + id);
-    for (id in ["motor", "belt", "drawbar", "pistonRod", "cylinder", "reactionFrame", "holder"])
-      check(decoded.parts.filter(part -> part.id == "spindle/" + id).length == 1,
+    }
+    for (id in ["motor", "belt", "drawbar", "pistonRod", "cylinder", "reactionFrame", "holder"]) {
+      check(decoded.parts.count(part -> part.id == "spindle/" + id) == 1,
         "Preview retains complete spindle: " + id);
-    check(decoded.parts.filter(part -> part.id == "carriage" || part.id == "head").length == 0,
+    }
+    check(!decoded.parts.any(part -> part.id == "carriage" || part.id == "head"),
       "No duplicate placeholder Z members");
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/capacity";

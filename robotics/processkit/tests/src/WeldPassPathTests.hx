@@ -13,7 +13,7 @@ class WeldPassPathTests {
   static function point(x:Float, y:Float):Transform3 return Transform3.from(new Vec3(x, y, 0), Quat.identity());
   public static function run():Void {
     var corners = [point(0, 0), point(0.04, 0), point(0.04, 0.04), point(0, 0.04)];
-    var faces = [for (outward in [new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(-1, 0, 0)])[
+    var faces = [for (outward in [new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(-1, 0, 0)]) [
       new Vec3(0, 0, 1),
       outward
     ]];

@@ -18,13 +18,19 @@ import std.test.Expect;
 
 function sheetLabels(sheet:Sheet):Array<String> {
   final list:Array<String> = [];
-  for (mark in sheet.marks) switch mark {
-    case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
-    default:
+  for (mark in sheet.marks) {
+    switch mark {
+      case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
+      default:
+    }
   }
-  for (view in sheet.views) for (mark in view.marks) switch mark {
-    case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
-    default:
+  for (view in sheet.views) {
+    for (mark in view.marks) {
+      switch mark {
+        case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
+        default:
+      }
+    }
   }
   return list;
 }
@@ -44,9 +50,9 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   final expectedCount = framing.walls.length + framing.floors.length + framing.cassettes.length
     + framing.generalRoofs.length;
   Expect.equal(hosts.length, expectedCount);
-  Expect.equal(hosts.filter(h -> h.isWall()).length, framing.walls.length);
-  Expect.equal(hosts.filter(h -> h.isFloor()).length, framing.floors.length);
-  Expect.equal(hosts.filter(h -> h.isRoof()).length, framing.cassettes.length + framing.generalRoofs.length);
+  Expect.equal(hosts.count(h -> h.isWall()), framing.walls.length);
+  Expect.equal(hosts.count(h -> h.isFloor()), framing.floors.length);
+  Expect.equal(hosts.count(h -> h.isRoof()), framing.cassettes.length + framing.generalRoofs.length);
   Expect.equal(framing.roofs().length, 1);
   Expect.equal(framing.cassettes.length, 0);
   Expect.equal(framing.generalRoofs.length, 1);
@@ -67,7 +73,9 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   // Hardware index resolves every general roof connection and floor rivet without Review fallback.
   final hardware = framing.hardwareById();
   for (conn in rf.connections) Expect.equal(hardware.get(conn.id) ?? "", "R48");
-  for (floor in framing.floors) for (pin in floor.rivets) Expect.that(hardware.exists(pin.id));
+  for (floor in framing.floors) {
+    for (pin in floor.rivets) Expect.that(hardware.exists(pin.id));
+  }
 }
 
 @:test function fabricationSheetsCoverFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
@@ -140,7 +148,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   Expect.equal(manual.walls.length, framing.walls.length);
   Expect.that(manual.joints.length >= rf.connections.length);
   // Zero Review hardware fallbacks across walls, floors, and general roof connections.
-  Expect.equal(manual.joints.filter(j -> j.code == "Review").length, 0);
+  Expect.equal(manual.joints.count(j -> j.code == "Review"), 0);
   Expect.that(manual.joints.exists(j -> j.hosts.contains(rf.id)));
   Expect.that(manual.joints.exists(j -> framing.floors.exists(f -> j.hosts.contains(f.panel.id))));
 
@@ -192,7 +200,7 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
   for (w in [groundWall, upperWall]) {
     final guide = new WallGuide(assembly, w.wall.id, w.storey.id);
     Expect.equal(guide.unlinked, 0);
-    Expect.equal(guide.fixings.filter(f -> f.hardware == "Review").length, 0);
+    Expect.equal(guide.fixings.count(f -> f.hardware == "Review"), 0);
   }
 }
 

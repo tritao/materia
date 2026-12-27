@@ -19,7 +19,9 @@ class SolverSupport {
       var pose = state.rootPose(body);
       var vx = factor * delta[c], vy = factor * delta[c + 1], vz = 0.0;
       var wx = 0.0, wy = 0.0, wz:Float;
-      if (layout.rootModes[block] == RootMotion.Planar) wz = factor * delta[c + 2];
+      if (layout.rootModes[block] == RootMotion.Planar) {
+        wz = factor * delta[c + 2];
+      }
       else {
         vz = factor * delta[c + 2];
         wx = factor * delta[c + 3];
@@ -78,8 +80,12 @@ class SolverSupport {
     var width = problem.layout().width;
     var hard = problem.hardRows();
     var matrix:Array<Float> = [];
-    for (row in hard) for (c in 0...width) matrix.push(workspace.jacobian[row * width + c] * (useScales
-      ? workspace.scales[c] : 1.0));
+    for (row in hard) {
+      for (c in 0...width) {
+        matrix.push(workspace.jacobian[row * width + c] * (useScales
+          ? workspace.scales[c] : 1.0));
+      }
+    }
     var rank = LinearAlgebra.rank(matrix, hard.length, width, rankTolerance);
     return new KinematicSolution(status,
       state,

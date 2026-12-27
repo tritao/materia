@@ -13,16 +13,19 @@ class PressRamStandstill {
   var anchor:Float = 0;
 
   public function new(speedMmPerSecond:Float, seconds:Float, positionMm:Float) {
-    for (value in [speedMmPerSecond, seconds, positionMm])
+    for (value in [speedMmPerSecond, seconds, positionMm]) {
       if (!Math.isFinite(value) || value <= 0) throw "Ram standstill needs positive finite measured limits";
+    }
     this.speedMmPerSecond = speedMmPerSecond;
     this.seconds = seconds;
     this.positionMm = positionMm;
   }
 
   public function update(nextSequence:Int64, time:Float, position:Float, velocity:Float, neutral:Bool):Bool {
-    for (value in [time, position, velocity]) if (!Math.isFinite(value))
-      throw "Ram standstill needs finite measurements";
+    for (value in [time, position, velocity]) {
+      if (!Math.isFinite(value))
+        throw "Ram standstill needs finite measurements";
+    }
     var prevSeq = sequence, prevStamp = stamp;
     var fresh = (prevSeq == null || Int64.compare(nextSequence, prevSeq) > 0) && (prevStamp == null
       || time > prevStamp);

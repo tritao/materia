@@ -74,16 +74,20 @@ class AssemblyPoseInput {
 
   public function new(frames:FrameTree3, policy:AssemblyPosePolicy) {
     if (frames == null || policy == null) throw "Pose input needs frame calibration and policy";
-    for (name in [policy.sensorId, policy.sourceFrame, policy.targetFrame, policy.clockId, policy.calibrationId])
+    for (name in [policy.sensorId, policy.sourceFrame, policy.targetFrame, policy.clockId, policy.calibrationId]) {
       if (name == null || name.trim() == "" || name == "unspecified")
         throw "Pose input needs explicit identity/frame/clock/calibration";
+    }
     if (Int64.compare(policy.maximumAgeNs, Int64.ofInt(0)) <= 0 || !Math.isFinite(policy.minimumConfidence)
-      || policy.minimumConfidence < 0 || policy.minimumConfidence > 1)
+      || policy.minimumConfidence < 0 || policy.minimumConfidence > 1) {
       throw "Pose input needs bounded age and confidence";
-    for (value in [policy.maximumPositionErrorM, policy.maximumAngleErrorRad])
+    }
+    for (value in [policy.maximumPositionErrorM, policy.maximumAngleErrorRad]) {
       if (!Math.isFinite(value) || value <= 0) throw "Pose input needs positive finite error limits";
-    for (value in [policy.calibrationPositionErrorM, policy.calibrationAngleErrorRad])
+    }
+    for (value in [policy.calibrationPositionErrorM, policy.calibrationAngleErrorRad]) {
       if (!Math.isFinite(value) || value < 0) throw "Pose calibration error bounds must be finite and nonnegative";
+    }
     if (policy.maximumAngleErrorRad > Math.PI || policy.calibrationAngleErrorRad > Math.PI)
       throw "Pose angular bounds cannot exceed pi radians";
     this.policy = {
@@ -112,29 +116,38 @@ class AssemblyPoseInput {
     var seen:Map<String, Bool> = [], accepted:Array<AssemblyPoseEstimate> = [];
     for (observation in observations) {
       if (observation == null || observation.member == null || observation.member == ""
-        || seen.exists(observation.member))
+        || seen.exists(observation.member)) {
         throw "Pose batch needs distinct identified members";
+      }
       seen.set(observation.member, true);
       var f = observation.frame;
       if (f == null || f.sensorId != policy.sensorId || f.frameId != policy.sourceFrame
-        || ["camera", "camera_detections", "pose_estimate"].indexOf(f.kind) < 0
-        || f.sourceClockId != policy.clockId || f.receivedClockId != policy.clockId)
+        || (switch f.kind {
+          case "camera" | "camera_detections" | "pose_estimate": false;
+          default: true;
+        })
+          || f.sourceClockId != policy.clockId || f.receivedClockId != policy.clockId) {
         throw "Pose observation source/frame/clock does not match calibration";
+      }
       var zero = Int64.ofInt(0);
       if (Int64.compare(f.sequence, zero) <= 0 || Int64.compare(f.sourceTimestampNs, zero) < 0
         || Int64.compare(f.receivedTimestampNs, f.sourceTimestampNs) < 0
         || Int64.compare(nowNs, f.receivedTimestampNs) < 0
-        || Int64.compare(nowNs - f.sourceTimestampNs, policy.maximumAgeNs) > 0)
+        || Int64.compare(nowNs - f.sourceTimestampNs, policy.maximumAgeNs) > 0) {
         throw "Pose observation is stale, future-dated or has invalid sequence/receipt time";
+      }
       var last = previous.get(observation.member);
       if (last != null && (Int64.compare(f.sequence, last.sequence) <= 0
-        || Int64.compare(f.sourceTimestampNs, last.time) < 0))
+        || Int64.compare(f.sourceTimestampNs, last.time) < 0)) {
         throw "Pose observation was repeated or its source clock regressed";
+      }
       if (!Math.isFinite(observation.confidence) || observation.confidence < policy.minimumConfidence
-        || observation.confidence > 1)
+        || observation.confidence > 1) {
         throw "Pose observation confidence is insufficient";
-      for (value in [observation.positionErrorM, observation.angleErrorRad])
+      }
+      for (value in [observation.positionErrorM, observation.angleErrorRad]) {
         if (!Math.isFinite(value) || value < 0) throw "Pose observation needs finite nonnegative error bounds";
+      }
       if (observation.angleErrorRad > Math.PI) throw "Pose angle error cannot exceed pi radians";
       validatePose(observation.frameTmember);
       // A calibration rotation moves the observed origin by a range-dependent
@@ -152,14 +165,17 @@ class AssemblyPoseInput {
         position,
         angle));
     }
-    for (estimate in accepted) previous.set(estimate.member,
-      {sequence: estimate.sequence, time: estimate.acquiredAtNs});
+    for (estimate in accepted) {
+      previous.set(estimate.member,
+        {sequence: estimate.sequence, time: estimate.acquiredAtNs});
+    }
     return accepted;
   }
 
   static function validatePose(p:Transform3):Void {
     if (p == null) throw "Pose observation/calibration is missing";
-    for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw])
+    for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) {
       if (!Math.isFinite(value)) throw "Pose observation/calibration must be finite";
+    }
   }
 }

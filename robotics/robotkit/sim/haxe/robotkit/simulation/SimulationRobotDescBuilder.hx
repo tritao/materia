@@ -114,7 +114,7 @@ class SimulationRobotDescBuilder {
       if (interpolatePosition)
         robotDesc.set_flags(robotDesc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_INTERPOLATE_POSITION);
       if (restContactGroup != null) robotDesc.set_rest_contact_group(restContactGroup);
-      robotDesc.set_initial_pose(initialPose == null ? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]) : initialPose);
+      robotDesc.set_initial_pose(initialPose ?? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]));
       if (virtualDevice != null) {
         prevVirtualDevice = true;
         fillVirtualDevice(robotDesc, blueprint, virtualDevice);
@@ -123,7 +123,9 @@ class SimulationRobotDescBuilder {
     if (blueprint.cylinderDrives.length > 0) fillCylinderDrives(requireRobotDescription(robotDesc), blueprint);
     if (blueprint.velocityDrives.length > 0) fillVelocityDrives(requireRobotDescription(robotDesc), blueprint);
     if (blueprint.brakePhysics.length
-      != blueprint.brakes.length) throw "Every brake interlock requires one physical brake";
+      != blueprint.brakes.length) {
+      throw "Every brake interlock requires one physical brake";
+    }
     if (blueprint.brakePhysics.length > 0) fillBrakes(requireRobotDescription(robotDesc), blueprint);
     if (linkCollisionBoxes != null) {
       robotDesc = ensureDescription(robotDesc);
@@ -174,7 +176,9 @@ class SimulationRobotDescBuilder {
     if (blueprint.jointCount > 64 || virtualDevice.actuators.length > 64
       || !HexDigits.matches(virtualDevice.controller, 32)
       || (virtualDevice.stepsPerUnit.length != 0 && virtualDevice.stepsPerUnit.length
-      != blueprint.jointCount)) throw "Simulation virtual device configuration is invalid";
+      != blueprint.jointCount)) {
+      throw "Simulation virtual device configuration is invalid";
+    }
     if (virtualDevice.peripheralParameters.length > 64) throw "Too many virtual peripheral parameters";
     var externalMask = 0;
     for (slot in virtualDevice.externalSensorSlots) {
@@ -184,8 +188,10 @@ class SimulationRobotDescBuilder {
     robotDesc.set_virtual_external_sensor_mask(externalMask);
     robotDesc.set_virtual_peripheral_kind(virtualDevice.peripheralKind);
     robotDesc.set_virtual_peripheral_parameter_count(virtualDevice.peripheralParameters.length);
-    for (i in 0...virtualDevice.peripheralParameters.length) robotDesc.set_virtual_peripheral_parameters(i,
-      virtualDevice.peripheralParameters[i]);
+    for (i in 0...virtualDevice.peripheralParameters.length) {
+      robotDesc.set_virtual_peripheral_parameters(i,
+        virtualDevice.peripheralParameters[i]);
+    }
     robotDesc.set_virtual_device_enabled(1);
     robotDesc.set_virtual_device_profile(virtualDevice.profile);
     robotDesc.set_virtual_device_tick_hz(virtualDevice.tickHz);
@@ -198,8 +204,10 @@ class SimulationRobotDescBuilder {
     robotDesc.set_virtual_device_drop_rate(virtualDevice.frameDropRate);
     robotDesc.set_virtual_device_corruption_rate(virtualDevice.corruptionRate);
     robotDesc.set_virtual_device_seed(virtualDevice.seed);
-    for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(i,
-      virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
+    for (i in 0...blueprint.jointCount) {
+      robotDesc.set_virtual_device_steps_per_unit(i,
+        virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
+    }
     var controllerBytes = virtualDevice.controller.utf8Bytes();
     for (i in 0...16) {
       var pair = virtualDevice.controller.slice(controllerBytes.textIndex(i * 2), controllerBytes.textIndex(i * 2 + 2));
@@ -214,7 +222,9 @@ class SimulationRobotDescBuilder {
     robotDesc.set_virtual_device_clock_bound_ns(virtualDevice.clockBoundNs);
     robotDesc.set_virtual_device_link_loss_timeout_ns(virtualDevice.linkLossTimeoutNs);
     if (virtualDevice.inputs.length > 64 || (virtualDevice.inputs.length > 0 && virtualDevice.profile
-      != 1)) throw "Physical virtual switches require the full device profile and at most 64 inputs";
+      != 1)) {
+      throw "Physical virtual switches require the full device profile and at most 64 inputs";
+    }
     robotDesc.set_virtual_device_input_count(virtualDevice.inputs.length);
     var inputIds = new Map<String, Bool>();
     for (i in 0...virtualDevice.inputs.length) {
@@ -222,14 +232,18 @@ class SimulationRobotDescBuilder {
       var switchIdBytes = input.switchId.utf8Bytes();
       if (input.actuator < 0 || input.actuator >= virtualDevice.actuators.length
         || switchIdBytes.length == 0 || switchIdBytes.length > 63
-        || inputIds.exists(input.switchId)) throw "Virtual input requires a unique switch ID and a wired actuator";
+        || inputIds.exists(input.switchId)) {
+        throw "Virtual input requires a unique switch ID and a wired actuator";
+      }
       inputIds.set(input.switchId, true);
       robotDesc.set_virtual_device_input_actuator(i, input.actuator);
       robotDesc.set_virtual_device_input_active_high(i, input.activeHigh ? 1 : 0);
       robotDesc.set_virtual_device_input_active_above(i, input.activeAbove ? 1 : 0);
       robotDesc.set_virtual_device_input_threshold_steps(i, input.thresholdSteps);
-      for (byte in 0...switchIdBytes.length) robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
-        switchIdBytes.get(byte));
+      for (byte in 0...switchIdBytes.length) {
+        robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
+          switchIdBytes.get(byte));
+      }
       if (switchIdBytes.length < 64) robotDesc.set_virtual_device_input_switch_ids(i * 64 + switchIdBytes.length, 0);
     }
     robotDesc.set_virtual_device_actuator_count(virtualDevice.actuators.length);
@@ -251,8 +265,10 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_actuator_hold_stiffness(i, actuator.holdStiffness);
       robotDesc.set_virtual_device_actuator_hold_damping(i, actuator.holdDamping());
       var actuatorIdBytes = actuator.id.utf8Bytes();
-      for (byte in 0...actuatorIdBytes.length) robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
-        actuatorIdBytes.get(byte));
+      for (byte in 0...actuatorIdBytes.length) {
+        robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
+          actuatorIdBytes.get(byte));
+      }
       if (actuatorIdBytes.length < 64) robotDesc.set_virtual_device_actuator_ids(i * 64 + actuatorIdBytes.length, 0);
     }
   }
@@ -275,7 +291,9 @@ class SimulationRobotDescBuilder {
         if (drive.channelB != null && channel.id == drive.channelB) channelB = channelIndex;
       }
       if (channelA < 0 || (drive.channelB != null
-        && channelB < 0)) throw 'Cylinder drive on joint ${drive.joint} references an undeclared digital coil';
+        && channelB < 0)) {
+        throw 'Cylinder drive on joint ${drive.joint} references an undeclared digital coil';
+      }
       var native = new rk_simulation_cylinder_drive();
       native.set_joint(drive.joint);
       native.set_channel_a(channelA);
@@ -323,7 +341,9 @@ class SimulationRobotDescBuilder {
         if (channel.id == drive.directionChannel) directionChannel = channelIndex;
       }
       if (speedChannel < 0
-        || directionChannel < 0) throw 'Velocity drive on joint ${drive.joint} references undeclared analog channels';
+        || directionChannel < 0) {
+        throw 'Velocity drive on joint ${drive.joint} references undeclared analog channels';
+      }
       var native = new rk_simulation_velocity_drive();
       native.set_joint(drive.joint);
       native.set_speed_channel(speedChannel);
@@ -340,10 +360,16 @@ class SimulationRobotDescBuilder {
     for (index in 0...blueprint.brakePhysics.length) {
       var brake = blueprint.brakePhysics[index];
       var matched = false;
-      for (control in blueprint.brakes) if (control.joint == brake.joint) matched = true;
+      for (control in blueprint.brakes) {
+        if (control.joint == brake.joint) matched = true;
+      }
       if (!matched) throw "Physical brake has no controller interlock";
-      for (earlier in 0...index) if (blueprint.brakePhysics[earlier].joint
-        == brake.joint) throw "Duplicate physical brake joint";
+      for (earlier in 0...index) {
+        if (blueprint.brakePhysics[earlier].joint
+          == brake.joint) {
+          throw "Duplicate physical brake joint";
+        }
+      }
       var native = new rk_simulation_brake();
       native.set_joint(brake.joint);
       native.set_holding_effort(brake.holdingEffort);
@@ -357,14 +383,18 @@ class SimulationRobotDescBuilder {
       blueprint:RobotRuntimeBlueprint,
       linkCollisionBoxes:Array<Null<Array<Float>>>):Void {
     if (linkCollisionBoxes.length
-      != blueprint.linkCount) throw "Simulation link collision boxes must match the link count";
+      != blueprint.linkCount) {
+      throw "Simulation link collision boxes must match the link count";
+    }
     for (link in 0...linkCollisionBoxes.length) {
       var bounds = linkCollisionBoxes[link];
       if (bounds == null) continue;
       if (bounds.length != 3) throw "Simulation link collision box needs three extents";
       for (axis in 0...3) {
         if (!Math.isFinite(bounds[axis])
-          || bounds[axis] <= 0.0) throw "Simulation link collision extents must be finite and positive";
+          || bounds[axis] <= 0.0) {
+          throw "Simulation link collision extents must be finite and positive";
+        }
         robotDesc.set_collision_half_extents(link * 3 + axis, bounds[axis]);
       }
     }
@@ -379,7 +409,9 @@ class SimulationRobotDescBuilder {
       var source = closures[index];
       if (source.parentLink < 0 || source.childLink < 0 || source.parentLink >= blueprint.linkCount
         || source.childLink >= blueprint.linkCount || source.anchorParent.length != 3
-        || source.axisParent.length != 3) throw "Simulation closure has invalid links or geometry";
+        || source.axisParent.length != 3) {
+        throw "Simulation closure has invalid links or geometry";
+      }
       var native = new rk_simulation_closure_desc();
       native.set_parent_link(source.parentLink);
       native.set_child_link(source.childLink);
@@ -412,7 +444,9 @@ class SimulationRobotDescBuilder {
         [radius, half];
       case Convex(points):
         if (points.length < 12
-          || points.length > 192 || points.length % 3 != 0) throw "Simulation convex shape needs 4..64 vertices";
+          || points.length > 192 || points.length % 3 != 0) {
+          throw "Simulation convex shape needs 4..64 vertices";
+        }
         native.set_type(RobotKitSimKitConstants.RK_LINK_SHAPE_CONVEX);
         native.set_vertex_count((points.length / 3).toInt());
         for (i in 0...points.length) native.set_vertices(i, points[i]);
@@ -448,9 +482,9 @@ class SimulationRobotDescBuilder {
       toolMargin:Null<Float>,
       toolGap:Null<Float>):Void {
     if (tool.length > 16) throw "Simulation tool supports at most 16 shapes";
-    var link = toolLink == null ? blueprint.linkCount - 1 : toolLink;
+    var link = toolLink ?? blueprint.linkCount - 1;
     if (link < 0 || link >= blueprint.linkCount) throw "Simulation tool link is outside the robot";
-    var margin = toolMargin == null ? 0.0 : toolMargin;
+    var margin = toolMargin ?? 0.0;
     if (!Math.isFinite(margin) || margin < 0) throw "Simulation tool margin is invalid";
     robotDesc.set_tool_link_index(link);
     robotDesc.set_tool_shape_count(tool.length);
@@ -473,7 +507,7 @@ class SimulationRobotDescBuilder {
         case _:
           shape;
       };
-      var gap = toolGap == null ? shape.inflation : toolGap;
+      var gap = toolGap ?? shape.inflation;
       if (!Math.isFinite(gap) || gap < 0) throw "Simulation tool gap is invalid";
       robotDesc.set_tool_shape_gap(index, gap);
       robotDesc.set_tool_shapes(index, nativeShape(transported, link));
@@ -544,8 +578,12 @@ class SimulationRobotDescBuilder {
       linkExcludes:Array<Int>):Void {
     if (linkExcludes.length % 2 != 0 || linkExcludes.length > 2 * RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES)
       throw 'Simulation link excludes are pairs, at most ${RobotKitSimKitConstants.RK_MAX_LINK_EXCLUDES}';
-    for (link in linkExcludes) if (link < 0
-      || link >= blueprint.linkCount) throw "Simulation link exclude names an unknown link";
+    for (link in linkExcludes) {
+      if (link < 0
+        || link >= blueprint.linkCount) {
+        throw "Simulation link exclude names an unknown link";
+      }
+    }
     desc.set_link_exclude_count((linkExcludes.length / 2).toInt());
     for (index in 0...linkExcludes.length) desc.set_link_excludes(index, linkExcludes[index]);
     desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES);
@@ -553,43 +591,52 @@ class SimulationRobotDescBuilder {
 
   static function validateCouplingLaws(blueprint:RobotRuntimeBlueprint):Void {
     // Validate descriptor capacity before adding a robot, so a malformed law leaves no partial robot.
-    for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) {
-      if (coupling.stiffnessLaw.length > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_SPRINGS)
-        throw "Simulation compliance has too many parallel springs";
-      for (spring in coupling.stiffnessLaw) if (spring.coordinates.length
-        > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES)
-        throw "Simulation compliance has too many coordinates per spring";
+    for (coupling in blueprint.couplings) {
+      if (coupling.stiffnessLaw != null) {
+        if (coupling.stiffnessLaw.length > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_SPRINGS)
+          throw "Simulation compliance has too many parallel springs";
+        for (spring in coupling.stiffnessLaw) {
+          if (spring.coordinates.length
+            > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES) {
+            throw "Simulation compliance has too many coordinates per spring";
+          }
+        }
+      }
     }
   }
 
   static function hasCouplingLaws(blueprint:RobotRuntimeBlueprint):Bool {
-    for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) return true;
+    for (coupling in blueprint.couplings) {
+      if (coupling.stiffnessLaw != null) return true;
+    }
     return false;
   }
 
   static function applyCouplingLaws(owner:Ownedrk_simulation,
       robotIndex:Int,
       blueprint:RobotRuntimeBlueprint):Void {
-    for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) {
-      var springs = coupling.stiffnessLaw;
-      var law = new rk_simulation_coupling_law_desc();
-      law.set_struct_size(rk_simulation_coupling_law_desc.byteSize());
-      law.set_leader(coupling.leader);
-      law.set_follower(coupling.follower);
-      law.set_spring_count(springs.length);
-      for (index in 0...springs.length) {
-        var spring = springs[index];
-        law.set_compliance(index, spring.compliance);
-        law.set_coordinate_count(index, spring.coordinates.length);
-        for (c in 0...spring.coordinates.length) {
-          law.set_coordinate_joint(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
-            spring.coordinates[c].joint);
-          law.set_gradient(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
-            spring.coordinates[c].coefficient);
+    for (coupling in blueprint.couplings) {
+      if (coupling.stiffnessLaw != null) {
+        var springs = coupling.stiffnessLaw;
+        var law = new rk_simulation_coupling_law_desc();
+        law.set_struct_size(rk_simulation_coupling_law_desc.byteSize());
+        law.set_leader(coupling.leader);
+        law.set_follower(coupling.follower);
+        law.set_spring_count(springs.length);
+        for (index in 0...springs.length) {
+          var spring = springs[index];
+          law.set_compliance(index, spring.compliance);
+          law.set_coordinate_count(index, spring.coordinates.length);
+          for (c in 0...spring.coordinates.length) {
+            law.set_coordinate_joint(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
+              spring.coordinates[c].joint);
+            law.set_gradient(index * NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES + c,
+              spring.coordinates[c].coefficient);
+          }
         }
+        Simulation.check(RobotKitSimKit.rk_simulation_set_coupling_law(owner.borrow(), robotIndex, law),
+          "simulation.setCouplingLaw");
       }
-      Simulation.check(RobotKitSimKit.rk_simulation_set_coupling_law(owner.borrow(), robotIndex, law),
-        "simulation.setCouplingLaw");
     }
   }
 
@@ -597,7 +644,7 @@ class SimulationRobotDescBuilder {
     var pose = new rk_simulation_pose();
     pose.set_struct_size(rk_simulation_pose.byteSize());
     for (index in 0...3) pose.set_position(index, position[index]);
-    var chosen = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
+    var chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (chosen.length != 4) throw "Simulation pose rotation requires four components";
     for (index in 0...4) pose.set_rotation(index, chosen[index]);
     return pose;

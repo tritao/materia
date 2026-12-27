@@ -70,13 +70,13 @@ class HobberScales {
 
   /** Which channel wall the Z scale stands on: the one away from the Z screw's pads (+1 is the +y wall). */
   public static function zWallSign(skeleton:HobberSkeleton):Float return skeleton.zAxisY() < 0 ? 1.0 : -1.0;
-  /**
+  /*
    * Where the Z scale's hole line runs along x, mm. The head stands deeper in the channel than the housing (away from the open front, `across` +x): the housing's bar (32 wide,
    * centred on it) then covers x 184.6..216.6 on the wall, just inside the casting's front edge at x 186 (the bottom face is 13.5 from the hole line), and the head (13 wide)
    * stands at x 219.7..232.7, reached by an arm from the saddle.
    */
 
-  /**
+  /*
    * Where the X scale's hole line runs along y, mm: the housing covers y 161.3..193.5, clear of the guide blocks (y 196) by the running gap, and the bar y 162.5..194.5 (they reach 2.5
    * mm and 3.7 mm past the beam's inner edge at y 165: the flat strip between that edge and the rail seat at y 195 is 30 mm wide, narrower than the 32.2 mm housing).
    */
@@ -131,7 +131,7 @@ class HobberScales {
   ];
 
   /** Which side of the housing the head stands (the part's `headSide`), where the hole line runs, and where the head's reading finger sits at joint zero. */
-  static function layout(skeleton:HobberSkeleton, id:String, startFor:Float, len:Float):{
+  static function layout(skeleton:HobberSkeleton, id:String, startFor:Float, _len:Float):{
     toSeat:Array<Float>,
     along:Array<Float>,
     start:Array<Float>,
@@ -198,15 +198,17 @@ class HobberScales {
     var bb = h.bodyBox(), bar:Null<Array<Float>> = null;
     // The bar's edge toward the head stops short of it; its thickness runs beyond the seat plane.
     var edge = h.gap() - RUNNING_CLEARANCE;
-    if (!place.plate) bar = worldBox(housingPose, place.side > 0 ? [
-      bb[1] + edge - SEAT_BAR_WIDTH,
-      bb[1] + edge,
-      t,
-      t + SEAT_BAR,
-      0,
-      len
-    ]
-      : [bb[0] - edge, bb[0] - edge + SEAT_BAR_WIDTH, t, t + SEAT_BAR, 0, len]);
+    if (!place.plate) {
+      bar = worldBox(housingPose, place.side > 0 ? [
+        bb[1] + edge - SEAT_BAR_WIDTH,
+        bb[1] + edge,
+        t,
+        t + SEAT_BAR,
+        0,
+        len
+      ]
+        : [bb[0] - edge, bb[0] - edge + SEAT_BAR_WIDTH, t, t + SEAT_BAR, 0, len]);
+    }
     var result:HobberScaleAxis = {
       id: id,
       housing: pair.housing,
@@ -221,16 +223,23 @@ class HobberScales {
     return result;
   }
 
-
-
   /** A box of a part frame ({x0, x1, y0, y1, z0, z1}) as the box of the work frame that holds it, grown by `grow`. */
   public static function worldBox(pose:AssemblyFrame, box:Array<Float>, grow:Float = 0):Array<Float> {
-    var lo = [1e18, 1e18, 1e18], hi = [-1e18, -1e18, -1e18];
-    for (xl in [box[0], box[1]]) for (yl in [box[2], box[3]]) for (zl in [box[4], box[5]]) {
-      var p = F.transformPoint(pose, xl, yl, zl), v = [p.x, p.y, p.z];
-      for (k in 0...3) {
-        lo[k] = Math.min(lo[k], v[k]);
-        hi[k] = Math.max(hi[k], v[k]);
+    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      hi = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ];
+    for (xl in [box[0], box[1]]) {
+      for (yl in [box[2], box[3]]) {
+        for (zl in [box[4], box[5]]) {
+          var p = F.transformPoint(pose, xl, yl, zl), v = [p.x, p.y, p.z];
+          for (k in 0...3) {
+            lo[k] = Math.min(lo[k], v[k]);
+            hi[k] = Math.max(hi[k], v[k]);
+          }
+        }
       }
     }
     return [lo[0] - grow, hi[0] + grow, lo[1] - grow, hi[1] + grow, lo[2] - grow, hi[2] + grow];
@@ -242,8 +251,11 @@ class HobberScales {
    */
   public static function carrierBox(a:HobberScaleAxis, grow:Float):Array<Float> {
     var hb = a.head.bodyBox(), bb = a.housing.bodyBox(), x0 = hb[0] - grow, x1 = hb[1] + grow;
-    if (a.housing.side > 0) x0 = Math.max(x0, bb[1] + RUNNING_CLEARANCE) else x1 = Math.min(x1,
-      bb[0] - RUNNING_CLEARANCE);
+    if (a.housing.side > 0) {
+      x0 = Math.max(x0, bb[1] + RUNNING_CLEARANCE);
+    } else {
+      x1 = Math.min(x1, bb[0] - RUNNING_CLEARANCE);
+    }
     return worldBox(a.headPose, [x0, x1, hb[2] - grow, hb[3] + grow, hb[4] - grow, hb[5] + grow]);
   }
 

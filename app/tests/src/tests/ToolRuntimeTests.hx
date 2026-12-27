@@ -106,7 +106,7 @@ class ToolRuntimeTests {
     });
     cad.mate("mount-a", "fixed", "arm", "flange", "head-a", "mount");
     cad.mate("mount-b", "fixed", "base", "dock-b", "head-b", "mount");
-    for (suffix in ["a", "b"])
+    for (suffix in ["a", "b"]) {
       cad.mateOnAxis("joint-" + suffix,
         "revolute",
         "head-" + suffix,
@@ -116,6 +116,7 @@ class ToolRuntimeTests {
         new AssemblyVector(0, 0, 1),
         0,
         {lower: -1, upper: 1, velocity: 2, effort: 5});
+    }
     var definition = cad.definition("independent-tools");
     var saved = new cadkit.modeling.AssemblyState(definition);
     saved.setJoint("joint-a", 0.1);
@@ -271,8 +272,10 @@ class ToolRuntimeTests {
     check(observed.faultCode == 0 && Math.abs(observed.q.get(0) - 0.2) < 0.02,
       "a mounted tool's own runtime actuates its CAD joint");
     var still = harness.simulation.linkPose(2, 0);
-    for (axis in 0...3) check(Math.abs(still.position[axis] - parked.position[axis]) < 1e-5,
-      "the other floating tool stays physically parked at its dock");
+    for (axis in 0...3) {
+      check(Math.abs(still.position[axis] - parked.position[axis]) < 1e-5,
+        "the other floating tool stays physically parked at its dock");
+    }
   }
 
   static function automaticStartup(document:ProjectDocumentSession, backend:Int):Void {
@@ -309,8 +312,10 @@ class ToolRuntimeTests {
     for (tick in 1...101) space.session.step(Int64.ofInt(tick * 10000000));
     for (i in 0...2) {
       var pose = simulation.linkPose(i + 1, 0), before = i == 0 ? mounted : parked;
-      for (axis in 0...3) check(Math.abs(pose.position[axis] - before.position[axis]) < 1e-5,
-        "automatic initial native mount holds the articulated tool under gravity");
+      for (axis in 0...3) {
+        check(Math.abs(pose.position[axis] - before.position[axis]) < 1e-5,
+          "automatic initial native mount holds the articulated tool under gravity");
+      }
     }
     var arm = world.robot(application.simulatedIds[0]);
     if (arm == null) throw "Automatic startup did not publish its arm";
@@ -319,9 +324,11 @@ class ToolRuntimeTests {
     var home = mission.homing;
     if (home == null) throw "Powered-up fixture has no configured homing sequence";
     home.home();
-    for (_ in 0...6000) if (home.homingStatus() != "Complete") {
-      space.session.step();
-      home.update(application.timestep);
+    for (_ in 0...6000) {
+      if (home.homingStatus() != "Complete") {
+        space.session.step();
+        home.update(application.timestep);
+      }
     }
     check(home.homingStatus() == "Complete",
       'mounted tools permit the normal arm homing sequence ($backend: ${home.homingStatus()}, q=${arm.snapshot().positions.toArray()})');

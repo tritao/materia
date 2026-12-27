@@ -20,7 +20,9 @@ class WorkerSceneTargets implements HumanJobTargets {
     var found:Array<HumanTargetBox> = [];
     for (record in records) {
       if (!record.collisionEnabled || record.dynamicBody || !record.visible
-        || record.type == "human-worker") continue;
+        || record.type == "human-worker") {
+        continue;
+      }
       var solid = box(record.id);
       if (solid != null) found.push(solid);
     }
@@ -28,31 +30,33 @@ class WorkerSceneTargets implements HumanJobTargets {
   }
 
   public function box(objectId:String):Null<HumanTargetBox> {
-    for (record in records) if (record.id == objectId) {
-      var yaw = 0.0;
-      var q = record.rotation;
-      if (q != null) yaw = Math.atan2(2 * (q[3] * q[2] + q[0] * q[1]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
-      var center = [record.x, record.y, record.z];
-      var half = [record.width * 0.5, record.height * 0.5, record.depth * 0.5];
-      if (scene != null && scene.isCadPart(record.id)) {
-        var session = scene.cadSession(record.id);
-        var bounds = session == null ? null : session.collisionBounds;
-        if (bounds != null) {
-          var x = bounds.center.x, y = bounds.center.y, z = bounds.center.z;
-          var turn = record.rotation;
-          if (turn != null) {
-            var tx = 2 * (turn[1] * z - turn[2] * y),
-              ty = 2 * (turn[2] * x - turn[0] * z),
-              tz = 2 * (turn[0] * y - turn[1] * x);
-            x += turn[3] * tx + turn[1] * tz - turn[2] * ty;
-            y += turn[3] * ty + turn[2] * tx - turn[0] * tz;
-            z += turn[3] * tz + turn[0] * ty - turn[1] * tx;
+    for (record in records) {
+      if (record.id == objectId) {
+        var yaw = 0.0;
+        var q = record.rotation;
+        if (q != null) yaw = Math.atan2(2 * (q[3] * q[2] + q[0] * q[1]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
+        var center = [record.x, record.y, record.z];
+        var half = [record.width * 0.5, record.height * 0.5, record.depth * 0.5];
+        if (scene != null && scene.isCadPart(record.id)) {
+          var session = scene.cadSession(record.id);
+          var bounds = session?.collisionBounds;
+          if (bounds != null) {
+            var x = bounds.center.x, y = bounds.center.y, z = bounds.center.z;
+            var turn = record.rotation;
+            if (turn != null) {
+              var tx = 2 * (turn[1] * z - turn[2] * y),
+                ty = 2 * (turn[2] * x - turn[0] * z),
+                tz = 2 * (turn[0] * y - turn[1] * x);
+              x += turn[3] * tx + turn[1] * tz - turn[2] * ty;
+              y += turn[3] * ty + turn[2] * tx - turn[0] * tz;
+              z += turn[3] * tz + turn[0] * ty - turn[1] * tx;
+            }
+            center = [record.x + x, record.y + y, record.z + z];
+            half = [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z];
           }
-          center = [record.x + x, record.y + y, record.z + z];
-          half = [bounds.halfExtents.x, bounds.halfExtents.y, bounds.halfExtents.z];
         }
+        return {center: center, halfExtents: half, yaw: yaw};
       }
-      return {center: center, halfExtents: half, yaw: yaw};
     }
     return null;
   }

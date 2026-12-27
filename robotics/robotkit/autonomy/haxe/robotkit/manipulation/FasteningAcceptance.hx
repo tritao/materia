@@ -108,9 +108,13 @@ class FasteningAcceptance {
       s.axialSpeedMps,
       s.torqueNm,
       s.clampForceN
-    ]) if (!Math.isFinite(v)) return fail("Fastening feedback nonfinite");
+    ]) {
+      if (!Math.isFinite(v)) return fail("Fastening feedback nonfinite");
+    }
     if (nowSeconds < s.timeSeconds || nowSeconds - s.timeSeconds > policy.maximumSampleAgeSeconds
-      || s.clampForceN < 0) return fail("Fastening feedback stale or invalid");
+      || s.clampForceN < 0) {
+      return fail("Fastening feedback stale or invalid");
+    }
     if (s.fastenerId != fastenerId) return fail("Fastening observation identifies a different fastener");
     if (!s.present) return fail("Fastener missing");
     if (observations == 0) {
@@ -120,8 +124,9 @@ class FasteningAcceptance {
       angle0 = s.angleRad;
       depth0 = s.advanceM;
     } else if (s.sourceClock != clock || s.timeSeconds <= previousTime
-      || s.timeSeconds - previousTime > policy.maximumSampleAgeSeconds)
+      || s.timeSeconds - previousTime > policy.maximumSampleAgeSeconds) {
       return fail("Fastening feedback clock changed or discontinuous");
+    }
     previousTime = s.timeSeconds;
     observations++;
     var angle = s.angleRad - angle0;
@@ -144,7 +149,9 @@ class FasteningAcceptance {
     if (phase == Rundown) {
       if (s.torqueNm > policy.maximumRundownTorqueNm) {
         if (earlyTorqueSince == null) earlyTorqueSince = s.timeSeconds;
-      } else earlyTorqueSince = null;
+      } else {
+        earlyTorqueSince = null;
+      }
       var earlySince = earlyTorqueSince;
       if (atDepth) {
         phase = Tightening;

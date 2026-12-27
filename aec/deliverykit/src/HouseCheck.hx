@@ -30,9 +30,10 @@ class HouseCheck {
     final found = try ServiceReview.clashes(plan, FramingAuthoring.extension());
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
-    for (c in found)
+    for (c in found) {
       problem(c.segment == 0 ? 'Box ${c.run} reaches ${c.overlap} mm into ${c.other}'
         : 'Run ${c.run}, segment ${c.segment}, reaches ${c.overlap} mm into ${c.other}');
+    }
     return Ok();
   }
 
@@ -40,15 +41,17 @@ class HouseCheck {
     final audit = new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(plan.building));
     section("Steel", audit.summary());
     headline.push('${audit.errors} steel errors');
-    for (f in audit.findings) if (f.severity == "error")
-      problem('${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}');
+    for (f in audit.findings) {
+      if (f.severity == "error")
+        problem('${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}');
+    }
   }
 
   function rules(plan:Plan):Result<Void, String> {
     final results = try RuleResult.all(plan);
-    final met = results.filter(r -> r.status == RuleStatus.Pass).length;
+    final met = results.count(r -> r.status == RuleStatus.Pass);
     section("Portuguese rules", '$met of ${results.length} met');
-    headline.push('${results.filter(r -> r.status == RuleStatus.Fail).length} rules broken');
+    headline.push('${results.count(r -> r.status == RuleStatus.Fail)} rules broken');
     for (r in results) {
       final text = '${r.rule}, ${r.subject}: ${r.found}, required ${r.required} (${r.law.title}, ${r.article})';
       if (r.status == RuleStatus.Fail) problem(text);

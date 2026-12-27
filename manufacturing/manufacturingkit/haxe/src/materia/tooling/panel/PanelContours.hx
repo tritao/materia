@@ -42,8 +42,8 @@ class PanelContours {
   public static function distance(a:CastingPoint2,
       b:CastingPoint2):Float return materia.casting.CastingProfiles.distance(a,
     b);
-  public static function polygon(points:Array<CastingPoint2>):Array<CastingSegment> return materia.casting
-    .CastingProfiles.polygon(points);
+  public static function polygon(points:Array<CastingPoint2>):Array<CastingSegment> return materia.casting.CastingProfiles
+    .polygon(points);
   public static function rectangle(x:Float,
       y:Float, w:Float, h:Float):Array<CastingSegment> return materia.casting.CastingProfiles.rectangle(x,
     y,

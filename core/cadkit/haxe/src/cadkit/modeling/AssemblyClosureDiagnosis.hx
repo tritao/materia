@@ -9,20 +9,20 @@ import kinematicskit.KinematicState;
 import kinematicskit.RootMotion;
 
 /**
-	The rows of a closure (or mate) problem at a state, diagnosed over the
-	problem's columns. Rows are divided by their tolerances, so |r| <= 1 is
-	satisfied; owners are closure or mate IDs. Shared by `AssemblyLoopSolver`
-	and `AssemblyMateSolver` (through `AssemblySolve`).
+  The rows of a closure (or mate) problem at a state, diagnosed over the
+  problem's columns. Rows are divided by their tolerances, so |r| <= 1 is
+  satisfied; owners are closure or mate IDs. Shared by `AssemblyLoopSolver`
+  and `AssemblyMateSolver` (through `AssemblySolve`).
 
-	Entries that cannot matter are dropped before the diagnosis equilibrates
-	the rows (which would otherwise blow roundoff up to a unit row): those for
-	which moving the variable across its characteristic range (a radian, or
-	`scale` in the length unit) changes the row by under `NEGLIGIBLE` of its
-	tolerance. A row whose gradient vanishes at a singular pose is then the
-	empty, dependent row it is.
-*/
+  Entries that cannot matter are dropped before the diagnosis equilibrates
+  the rows (which would otherwise blow roundoff up to a unit row): those for
+  which moving the variable across its characteristic range (a radian, or
+  `scale` in the length unit) changes the row by under `NEGLIGIBLE` of its
+  tolerance. A row whose gradient vanishes at a singular pose is then the
+  empty, dependent row it is.
+ */
 class AssemblyClosureDiagnosis {
-  static inline var NEGLIGIBLE:Float = 1e-6;
+  static inline final NEGLIGIBLE:Float = 1e-6;
 
   public static function diagnose(problem:KinematicProblem, state:KinematicState, scale:Float):DiagnosisReport {
     var system = rows(problem, state, scale);
@@ -34,10 +34,10 @@ class AssemblyClosureDiagnosis {
   }
 
   /**
-		The owners among `candidates` that add nothing: without their rows the rank is the same, so every row of
-		theirs is implied by the others (a mate repeated, not one that merely overlaps another, as a coaxial mate
-		and a planar mate both holding one axis do).
-	*/
+    The owners among `candidates` that add nothing: without their rows the rank is the same, so every row of
+    theirs is implied by the others (a mate repeated, not one that merely overlaps another, as a coaxial mate
+    and a planar mate both holding one axis do).
+   */
   public static function impliedOwners(problem:KinematicProblem,
       state:KinematicState,
       scale:Float,
@@ -63,10 +63,10 @@ class AssemblyClosureDiagnosis {
   }
 
   /**
-		How free each of the problem's columns is (see `ConstraintDiagnosis.freedom`), with the columns scaled to
-		their characteristic range as the diagnosis's rows are: a column above `ConstraintDiagnosis.FREE_TOLERANCE`
-		is a motion the rows still allow.
-	*/
+    How free each of the problem's columns is (see `ConstraintDiagnosis.freedom`), with the columns scaled to
+    their characteristic range as the diagnosis's rows are: a column above `ConstraintDiagnosis.FREE_TOLERANCE`
+    is a motion the rows still allow.
+   */
   public static function columnFreedom(problem:KinematicProblem, state:KinematicState, scale:Float):Array<Float> {
     var system = rows(problem, state, scale);
     return ConstraintDiagnosis.freedom(system.rows, system.width);
@@ -87,7 +87,9 @@ class AssemblyClosureDiagnosis {
       for (_ in 0...task.rowCount()) owners.push(id);
     }
     var range = [for (_ in 0...width) 1.0];
-    for (column in 0...layout.dofs.length) if (!model.dofIsAngular(layout.dofs[column])) range[column] = scale;
+    for (column in 0...layout.dofs.length) {
+      if (!model.dofIsAngular(layout.dofs[column])) range[column] = scale;
+    }
     for (block in 0...layout.rootBodies.length) {
       var first = layout.rootColumns[block];
       // Planar roots: vx, vy, ωz; floating roots: v, then ω.

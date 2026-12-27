@@ -100,10 +100,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       null,
       packetBudget);
     near(componentRoute.cost, completeRoute.cost, "component packets preserve exhaustive optimal cost", 1e-12);
-    for (i in 0...completeRoute.candidates.length) for (j in 0...4) near(componentRoute.candidates[i].q[j],
-      completeRoute.candidates[i].q[j],
-      "component packets retain the exhaustive physical route",
-      1e-12);
+    for (i in 0...completeRoute.candidates.length) {
+      for (j in 0...4) {
+        near(componentRoute.candidates[i].q[j],
+          completeRoute.candidates[i].q[j],
+          "component packets retain the exhaustive physical route",
+          1e-12);
+      }
+    }
     var removedEdge = new motionkit.robot.StructuredLadder.BlockedLadderEdge(1,
       partitionProblem.samples[0].candidates.indexOf(completeRoute.candidates[0]),
       partitionProblem.samples[1].candidates.indexOf(completeRoute.candidates[1]));
@@ -124,10 +128,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       fullFiltered.cost,
       "component packet search preserves global blocked-edge indices",
       1e-12);
-    for (i in 0...fullFiltered.candidates.length) for (j in 0...4) near(componentFiltered.candidates[i].q[j],
-      fullFiltered.candidates[i].q[j],
-      "component packet blocked edges retain the exhaustive alternative route",
-      1e-12);
+    for (i in 0...fullFiltered.candidates.length) {
+      for (j in 0...4) {
+        near(componentFiltered.candidates[i].q[j],
+          fullFiltered.candidates[i].q[j],
+          "component packet blocked edges retain the exhaustive alternative route",
+          1e-12);
+      }
+    }
     throws(() -> motionkit.robot.StructuredLadder.search(partitionProblem,
       null,
       0,
@@ -138,7 +146,9 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       "connected components exceeding a packet are diagnosed without pruning states");
     // Abstract ladder coordinates outside the integer-bin range retain the
     // exhaustive typed-sort fallback; no physical model solve is involved.
-    for (layer in partitionProblem.samples) for (candidate in layer.candidates) candidate.q[0] += 3e9;
+    for (layer in partitionProblem.samples) {
+      for (candidate in layer.candidates) candidate.q[0] += 3e9;
+    }
     partitionProblem.request.startQ[0] += 3e9;
     var wideFull = motionkit.robot.StructuredLadder.search(partitionProblem, null, 0, partitionCost);
     var widePackets = motionkit.robot.StructuredLadder.search(partitionProblem,
@@ -149,16 +159,24 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       null,
       packetBudget);
     near(widePackets.cost, wideFull.cost, "large-coordinate fallback preserves exhaustive route cost", 1e-12);
-    for (i in 0...wideFull.candidates.length) for (j in 0...4) near(widePackets.candidates[i].q[j],
-      wideFull.candidates[i].q[j],
-      "large-coordinate fallback preserves exhaustive route joints",
-      1e-12);
+    for (i in 0...wideFull.candidates.length) {
+      for (j in 0...4) {
+        near(widePackets.candidates[i].q[j],
+          wideFull.candidates[i].q[j],
+          "large-coordinate fallback preserves exhaustive route joints",
+          1e-12);
+      }
+    }
     function rollHull(x:Float):Array<Float> {
       var vertices:Array<Float> = [];
-      for (dx in [-0.01, 0.01]) for (y in [-0.01, 0.01]) for (z in [-0.01, 0.01]) {
-        vertices.push(x + dx);
-        vertices.push(y);
-        vertices.push(z);
+      for (dx in [-0.01, 0.01]) {
+        for (y in [-0.01, 0.01]) {
+          for (z in [-0.01, 0.01]) {
+            vertices.push(x + dx);
+            vertices.push(y);
+            vertices.push(z);
+          }
+        }
       }
       return vertices;
     }
@@ -250,10 +268,12 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     var joinedCurves = mixedPlanner.planSections(mixedSections, mixedRequest);
     check(joinedCurves.length == 2 && joinedCurves[0].s[0] == 0 && joinedCurves[1].s[0] == 0,
       "whole-route selection returns locally timed section curves");
-    for (j in 0...4) near(joinedCurves[0].q[2][j],
-      joinedCurves[1].q[0][j],
-      "whole-route sections retain a shared selected configuration",
-      1e-9);
+    for (j in 0...4) {
+      near(joinedCurves[0].q[2][j],
+        joinedCurves[1].q[0][j],
+        "whole-route sections retain a shared selected configuration",
+        1e-9);
+    }
     throws(() -> mixedPlanner.planSections(mixedSections,
       new PathRequest([0.0, 0.08],
       [rollSolver.forward(policyFrom), rollSolver.forward(policyTo)],
@@ -382,8 +402,8 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       "task",
       0.1,
       [
-        new motionkit.event.PathEvent(0.04, "corner-marker", motionkit.event.EventValue.Digital(true)),
-        new motionkit.event.PathEvent(0.08, "end-marker", motionkit.event.EventValue.Digital(true))
+        new PathEvent(0.04, "corner-marker", motionkit.event.EventValue.Digital(true)),
+        new PathEvent(0.08, "end-marker", motionkit.event.EventValue.Digital(true))
       ])]);
     var cornerCompiled = cornerCompiler.compile(cornerProgram, policyFrom, Int64.ofInt(940));
     {
@@ -475,17 +495,21 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       && Math.abs(physicalEntryPlan.blocks[0].plans[1].evaluate(0.0).positions[3]) > 1.0,
       "compiler retries a blocked generated entry with a clear rolled start");
     var acceptedEntry = physicalEntryPlan.blocks[0].plans[0];
-    for (i in 0...101)
+    for (i in 0...101) {
       check(entryWorld.violation(acceptedEntry.evaluate(acceptedEntry.durationSeconds * i / 100.0).positions) == null,
         "emitted alternative entry remains clear of the physical post");
+    }
     var acceptedExit = physicalEntryPlan.blocks[0].plans[2];
-    for (i in 0...101)
+    for (i in 0...101) {
       check(entryWorld.violation(acceptedExit.evaluate(acceptedExit.durationSeconds * i / 100.0).positions) == null,
         "emitted retreat remains clear of the physical post");
-    for (joint in 0...4) near(acceptedExit.evaluate(acceptedExit.durationSeconds).positions[joint],
-      entryCurrent[joint],
-      "physical retreat reaches its safe station",
-      1e-7);
+    }
+    for (joint in 0...4) {
+      near(acceptedExit.evaluate(acceptedExit.durationSeconds).positions[joint],
+        entryCurrent[joint],
+        "physical retreat reaches its safe station",
+        1e-7);
+    }
     physicalEntryPlan.dispose();
     var unobstructed = motionkit.robot.StructuredLadder.search(rollProblem);
     check(rollWorld.violation(unobstructed.candidates[1].q) != null, "physical post blocks the cheapest roll route");
@@ -499,9 +523,11 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       "physical roll rerouting retains the TCP position",
       1e-8);
     check(avoided.closestClearance != null, "physical reroute returns its closest sampled clearance");
-    if (avoided.closestClearance != null) check(avoided.closestClearance.distance >= avoided.closestClearance.required,
-      "physical reroute clearance exceeds the required margin");
-    var rollPath = new motionkit.path.PosePath("task",
+    if (avoided.closestClearance != null) {
+      check(avoided.closestClearance.distance >= avoided.closestClearance.required,
+        "physical reroute clearance exceeds the required margin");
+    }
+    var rollPath = new PosePath("task",
       [new PoseLine(new PoseWaypoint(rollRequest.poses[0], 1e-6, 1e-6),
       new PoseWaypoint(rollRequest.poses[1], 1e-6, 1e-6),
       motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -524,10 +550,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     check(rollWorld.sweep(physicalCurve.q[0], physicalCurve.q[1]) == null,
       "integrated refined route has a clear sampled sweep");
     var weightedWorkerCurve = physicalPlanner.withSolver(rollSolver.fork()).plan(rollPath, rollRequest);
-    for (sample in 0...physicalCurve.q.length) for (joint in 0...4) near(weightedWorkerCurve.q[sample][joint],
-      physicalCurve.q[sample][joint],
-      "weighted planner worker retains the physical route despite caller mutation",
-      1e-7);
+    for (sample in 0...physicalCurve.q.length) {
+      for (joint in 0...4) {
+        near(weightedWorkerCurve.q[sample][joint],
+          physicalCurve.q[sample][joint],
+          "weighted planner worker retains the physical route despite caller mutation",
+          1e-7);
+      }
+    }
     var finalCompiler = new ProgramCompiler(rollSolver,
       new ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
@@ -583,10 +613,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     var clearanceGroup = new robotkit.manipulation.KinematicGroup(clearanceModel, fixedLink.id, tip.id);
     function cube(x:Float):Array<Float> {
       var vertices:Array<Float> = [];
-      for (dx in [-0.01, 0.01]) for (y in [-0.01, 0.01]) for (z in [-0.01, 0.01]) {
-        vertices.push(x + dx);
-        vertices.push(y);
-        vertices.push(z);
+      for (dx in [-0.01, 0.01]) {
+        for (y in [-0.01, 0.01]) {
+          for (z in [-0.01, 0.01]) {
+            vertices.push(x + dx);
+            vertices.push(y);
+            vertices.push(z);
+          }
+        }
       }
       return vertices;
     }
@@ -605,16 +639,18 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     if (moved != null) {
       near(moved.distance, 0.48, "closest clearance follows moving geometry", 1e-8);
       near(moved.required,
-        robotkit.collision.CollisionClearance.CONTACT_MARGIN,
+        CollisionClearance.CONTACT_MARGIN,
         "closest clearance retains contact margin",
         1e-12);
     }
     var sweepClosest = world.closestSweep([0.0], [1.2], false, 0.02);
     check(sweepClosest != null, "closest sweep reports a checked hull pair");
-    if (sweepClosest != null) near(sweepClosest.distance,
-      0,
-      "closest sweep finds an interior collision between clear endpoints",
-      1e-8);
+    if (sweepClosest != null) {
+      near(sweepClosest.distance,
+        0,
+        "closest sweep finds an interior collision between clear endpoints",
+        1e-8);
+    }
     var clearSweep = world.closestSweep([0.0], [0.5]);
     if (clearSweep != null) near(clearSweep.distance, 0.48, "closest sweep aggregates clear route distances", 1e-8);
     throws(() -> world.closestSweep([0.0], [0.5], false, Math.POSITIVE_INFINITY),
@@ -723,10 +759,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     var screwGroup = new robotkit.manipulation.KinematicGroup(screwModel,
       screwRoot.id, screwFlange.id),
       shaftCorners:Array<Float> = [];
-    for (x in [-0.004, 0.004]) for (y in [-0.004, 0.004]) for (z in [-1.0, 1.0]) {
-      shaftCorners.push(x);
-      shaftCorners.push(y);
-      shaftCorners.push(z);
+    for (x in [-0.004, 0.004]) {
+      for (y in [-0.004, 0.004]) {
+        for (z in [-1.0, 1.0]) {
+          shaftCorners.push(x);
+          shaftCorners.push(y);
+          shaftCorners.push(z);
+        }
+      }
     }
     var screwFixture = new CollisionFixture(screwGroup, [0.0]);
     screwFixture.mechanism("long-shaft", shaft.id, shaftCorners);
@@ -734,39 +774,43 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
     var shaftEnvelope = screwWorld.motionEnvelope([-0.1], [0.1]);
     var shaftBound = shaftEnvelope.bounds([1e-6])[screwWorld.bodyIndex("long-shaft")];
     check(shaftBound > 0 && shaftBound < 0.000012, "axial shaft length does not inflate its rotational lever arm");
-    for (i in 0...50) check(screwWorld.auditDisplacement([0.09 * Math.sin(i)],
-      [0.09 * Math.sin(i) + (i % 2 == 0 ? 1 : -1) * 1e-6],
-      [1e-6],
-      shaftEnvelope) <= 1 + 1e-8,
-      "perpendicular shaft bound covers exact coupled hull movement");
+    for (i in 0...50) {
+      check(screwWorld.auditDisplacement([0.09 * Math.sin(i)],
+        [0.09 * Math.sin(i) + (i % 2 == 0 ? 1 : -1) * 1e-6],
+        [1e-6],
+        shaftEnvelope) <= 1 + 1e-8,
+        "perpendicular shaft bound covers exact coupled hull movement");
+    }
     // The per-call bound that trajectory proofs use applies the same lever rule.
     var pointBound = screwWorld.displacementBounds([0.0], [1e-6])[screwWorld.bodyIndex("long-shaft")];
     check(pointBound > 0 && pointBound < 0.000012,
       'per-call shaft bound uses the perpendicular lever ($pointBound m)');
-    for (i in 0...50) check(screwWorld.auditDisplacement([0.09 * Math.sin(i)],
-      [0.09 * Math.sin(i) + (i % 2 == 0 ? 1 : -1) * 1e-6],
-      [1e-6]) <= 1 + 1e-8,
-      "per-call perpendicular shaft bound covers exact coupled hull movement");
+    for (i in 0...50) {
+      check(screwWorld.auditDisplacement([0.09 * Math.sin(i)],
+        [0.09 * Math.sin(i) + (i % 2 == 0 ? 1 : -1) * 1e-6],
+        [1e-6]) <= 1 + 1e-8,
+        "per-call perpendicular shaft bound covers exact coupled hull movement");
+    }
     var emptyWorld = new CollisionFixture(clearanceGroup, [0.0]).clearance();
     check(emptyWorld.closest([0.0]) == null, "empty clearance world has no closest pair");
     function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new Transform3(x, y, 0), 1e-6,
       1e-6);
     var line = new PoseLine(waypoint(-1, 0), waypoint(0, 0), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1);
-    var arc = new motionkit.path.PoseArc(waypoint(0, 0),
+    var arc = new PoseArc(waypoint(0, 0),
       waypoint(Math.sqrt(0.5), 1 - Math.sqrt(0.5)),
       waypoint(1, 1),
       motionkit.path.OrientationPolicy.Fixed,
       0.1);
-    var joined = new motionkit.robot.PosePathRefinement(new motionkit.path.PosePath("task", [line, arc]));
+    var joined = new motionkit.robot.PosePathRefinement(new PosePath("task", [line, arc]));
     var knot = joined.at(line.length());
     near(knot.velocity[0], 1, "line/arc refinement retains the shared tangent", 1e-6);
     near(knot.acceleration[1], 1, "line/arc refinement selects outgoing curvature", 1e-4);
     near(knot.accelerationBefore[1], 0, "line/arc refinement retains incoming line curvature", 1e-6);
     var corner = new PoseLine(waypoint(0, 0), waypoint(0, 1), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1);
-    var discontinuous = new motionkit.robot.PosePathRefinement(new motionkit.path.PosePath("task", [line, corner]));
+    var discontinuous = new motionkit.robot.PosePathRefinement(new PosePath("task", [line, corner]));
     throws(() -> discontinuous.at(line.length()), "refinement rejects an unblended task-velocity corner");
     throws(() -> joined.at(-0.01), "refinement rejects distance before the authored path");
-    var decimalPath = new motionkit.path.PosePath("task",
+    var decimalPath = new PosePath("task",
       [
         new PoseLine(waypoint(0, 0), waypoint(0.1, 0), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1),
         new PoseLine(waypoint(0.1, 0), waypoint(0.1, 0.2), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1)
@@ -830,12 +874,14 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
         var planner = new motionkit.robot.StructuredJointPathPlanner(group), curve = planner.plan(airPath, airRequest);
         var timed = new ToppraPathTiming().time(curve, new PathTimingLimits(speed, acceleration, [0.08]));
         check(timed.trajectory.durationSeconds() >= 2.0, "air time law slows below its cap to obey actual joint speed");
-        for (i in 0...21) check(Math.abs(timed.trajectory.evaluate(timed.trajectory.durationSeconds() * i
-          / 20).velocities[0]) <= 0.010001,
-          "air slowdown retains the original physical velocity limit");
+        for (i in 0...21) {
+          check(Math.abs(timed.trajectory.evaluate(timed.trajectory.durationSeconds() * i
+            / 20).velocities[0]) <= 0.010001,
+            "air slowdown retains the original physical velocity limit");
+        }
         timed.releaseDistanceMap();
         timed.trajectory.dispose();
-        var taskArc = new motionkit.path.PoseArc(new PoseWaypoint(from, 0.0001, 0.001),
+        var taskArc = new PoseArc(new PoseWaypoint(from, 0.0001, 0.001),
           new PoseWaypoint(new Transform3(from.x + 0.02 * Math.sqrt(0.5),
           from.y + 0.02 * (1 - Math.sqrt(0.5)),
           from.z,
@@ -868,15 +914,17 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
             [for (_ in 0...taskArcCurve.jointCount) 1e-6]);
         check(taskArcProof != null, "curved authored geometry has a continuous task certificate");
         var taskArcBound = taskArcProof ?? throw new Exception("Missing curved task proof");
-        for (span in 0...taskArcCurve.s.length - 1) for (piece in 0...5) {
-          var fraction = piece / 4.0;
-          var taskArcQ = motionkit.planner.JointPathPolynomial
-            .at(motionkit.planner.JointPathPolynomial.coefficients(taskArcCurve, span),
-            fraction);
-          var taskArcDistance = taskArcCurve.s[span] + fraction * (taskArcCurve.s[span + 1] - taskArcCurve.s[span]);
-          check(motionkit.path.PoseMath.distance(numeric.forward(taskArcQ),
-            taskArcPath.poseAt(taskArcDistance)) <= taskArcBound.positionBound + 1e-10,
-            "task bound includes exact interior arc curvature");
+        for (span in 0...taskArcCurve.s.length - 1) {
+          for (piece in 0...5) {
+            var fraction = piece / 4.0;
+            var taskArcQ = motionkit.planner.JointPathPolynomial
+              .at(motionkit.planner.JointPathPolynomial.coefficients(taskArcCurve, span),
+              fraction);
+            var taskArcDistance = taskArcCurve.s[span] + fraction * (taskArcCurve.s[span + 1] - taskArcCurve.s[span]);
+            check(motionkit.path.PoseMath.distance(numeric.forward(taskArcQ),
+              taskArcPath.poseAt(taskArcDistance)) <= taskArcBound.positionBound + 1e-10,
+              "task bound includes exact interior arc curvature");
+          }
         }
         var fixedRequest = new PathRequest([0.0, airPath.length()],
           [from, to],
@@ -905,11 +953,12 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
       var markedSampler = new motionkit.robot.CartesianCandidateSampler(marked);
       var markedCandidates = markedSampler.sample(markedTarget, markedQ, motionkit.path.OrientationPolicy.Fixed);
       check(markedCandidates.length > 0, "complete Cartesian chain exports despite external markers");
-      for (candidate in markedCandidates)
+      for (candidate in markedCandidates) {
         near(motionkit.path.PoseMath.distance(new ManipulatorKinematics(marked).forward(candidate.q), markedTarget),
           0,
           "marked Cartesian native candidates satisfy compiled FK",
           1e-7);
+      }
       var markedRequest = new PathRequest([0.0],
         [markedTarget],
         markedQ,
@@ -948,20 +997,22 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           velocity,
           [for (_ in 0...6) 0.0]);
       });
-      for (i in 0...11) for (j in 0...count) {
-        near(refined.q[i][j],
-          markedQ[j] + (j == 0 ? 0.002 * i : 0),
-          "Cartesian refinement preserves geometric task axes",
-          1e-7);
-        near(refined.qPrime[i][j], j == 0 ? 0.5 : 0, "Cartesian refinement solves task derivatives", 1e-7);
-        near(refined.qDoublePrime[i][j], 0, "Cartesian straight refinement has zero curvature", 1e-6);
+      for (i in 0...11) {
+        for (j in 0...count) {
+          near(refined.q[i][j],
+            markedQ[j] + (j == 0 ? 0.002 * i : 0),
+            "Cartesian refinement preserves geometric task axes",
+            1e-7);
+          near(refined.qPrime[i][j], j == 0 ? 0.5 : 0, "Cartesian refinement solves task derivatives", 1e-7);
+          near(refined.qDoublePrime[i][j], 0, "Cartesian straight refinement has zero curvature", 1e-6);
+        }
       }
       var authoredLine = new PoseLine(new PoseWaypoint(markedTarget, 1e-6, 1e-6),
         new PoseWaypoint(delta, 1e-6, 1e-6),
         motionkit.path.OrientationPolicy.Fixed,
         0.1,
         0.1);
-      var authoredPath = new motionkit.path.PosePath("task", [authoredLine]);
+      var authoredPath = new PosePath("task", [authoredLine]);
       var authoredRequest = new PathRequest([0.0, authoredPath.length()],
         [markedTarget, delta],
         markedQ,
@@ -980,20 +1031,22 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
         [for (_ in 0...authoredSamples.jointCount) 1e-8]);
       check(taskProof != null, "refined Cartesian line has a continuous task certificate");
       var certifiedTask = taskProof ?? throw new Exception("Missing line task proof");
-      for (span in 0...authoredSamples.s.length - 1) for (piece in 0...5) {
-        var at = piece / 4.0,
-          actualQ = motionkit.planner.JointPathPolynomial
-            .at(motionkit.planner.JointPathPolynomial.coefficients(authoredSamples, span),
-            at);
-        var desiredPose = authoredPath.poseAt(authoredSamples.s[span]
-          + at * (authoredSamples.s[span + 1] - authoredSamples.s[span]));
-        check(motionkit.path.PoseMath.distance(new ManipulatorKinematics(marked).forward(actualQ),
-          desiredPose) <= certifiedTask.positionBound + 1e-10,
-          "continuous task bound covers exact interior FK");
+      for (span in 0...authoredSamples.s.length - 1) {
+        for (piece in 0...5) {
+          var at = piece / 4.0,
+            actualQ = motionkit.planner.JointPathPolynomial
+              .at(motionkit.planner.JointPathPolynomial.coefficients(authoredSamples, span),
+              at);
+          var desiredPose = authoredPath.poseAt(authoredSamples.s[span]
+            + at * (authoredSamples.s[span + 1] - authoredSamples.s[span]));
+          check(motionkit.path.PoseMath.distance(new ManipulatorKinematics(marked).forward(actualQ),
+            desiredPose) <= certifiedTask.positionBound + 1e-10,
+            "continuous task bound covers exact interior FK");
+        }
       }
       var badRates = [for (row in authoredSamples.qPrime) row.copy()];
       badRates[0][1] += 5;
-      var badTaskCurve = new motionkit.planner.JointPathSamples(authoredSamples.s,
+      var badTaskCurve = new JointPathSamples(authoredSamples.s,
         authoredSamples.q,
         badRates,
         authoredSamples.qDoublePrime,
@@ -1017,19 +1070,24 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
         [for (_ in markedQ) 1.0]);
       var planner:motionkit.robot.JointPathPlanner = new motionkit.robot.StructuredJointPathPlanner(marked);
       var plannedSamples = planner.plan(authoredPath, plannedRequest);
-      for (i in 0...11) for (j in 0...count) {
-        near(plannedSamples.q[i][j], authoredSamples.q[i][j], "joint planner composes selection and refinement", 1e-7);
-        near(plannedSamples.qPrime[i][j],
-          authoredSamples.qPrime[i][j],
-          "joint planner returns timing-ready derivatives",
-          1e-7);
+      for (i in 0...11) {
+        for (j in 0...count) {
+          near(plannedSamples.q[i][j], authoredSamples.q[i][j], "joint planner composes selection and refinement",
+            1e-7);
+          near(plannedSamples.qPrime[i][j],
+            authoredSamples.qPrime[i][j],
+            "joint planner returns timing-ready derivatives",
+            1e-7);
+        }
       }
-      for (i in 0...11) for (j in 0...count) {
-        near(authoredSamples.q[i][j],
-          markedQ[j] + (j == 0 ? 0.002 * i : 0),
-          "authored pose path drives analytic refinement",
-          1e-7);
-        near(authoredSamples.qPrime[i][j], j == 0 ? 1.0 : 0, "authored primitive supplies task rates", 1e-6);
+      for (i in 0...11) {
+        for (j in 0...count) {
+          near(authoredSamples.q[i][j],
+            markedQ[j] + (j == 0 ? 0.002 * i : 0),
+            "authored pose path drives analytic refinement",
+            1e-7);
+          near(authoredSamples.qPrime[i][j], j == 0 ? 1.0 : 0, "authored primitive supplies task rates", 1e-6);
+        }
       }
       var plannerSolver = new ManipulatorKinematics(marked);
       var ignoredRotation = Quat.fromAxisAngle(new Vec3(1, 2, 3).normalized(), 0.73);
@@ -1060,10 +1118,12 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           0,
           "Cartesian full-free travel ignores unreachable authored rotation",
           1e-6);
-        for (j in 3...count) near(freeCartesianCurve.q[i][j],
-          markedQ[j],
-          "Cartesian free travel retains the nearest seeded rotary configuration",
-          1e-6);
+        for (j in 3...count) {
+          near(freeCartesianCurve.q[i][j],
+            markedQ[j],
+            "Cartesian free travel retains the nearest seeded rotary configuration",
+            1e-6);
+        }
       }
       var plannerLimits = new ValidationLimits(count, Int64.ofInt(1), Int64.ofInt(0));
       var plannerCompiler = new ProgramCompiler(plannerSolver,
@@ -1118,17 +1178,19 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
             [-rate * y, rate * x, 0.0, 0.0, 0.0, rate],
             [-rate * rate * x - 0.4 * y, -rate * rate * y + 0.4 * x, 0.0, 0.0, 0.0, 0.4]);
         });
-        for (i in 0...11) for (j in 0...count) {
-          var distance = rotaryPath.s[i];
-          near(rotaryPath.q[i][j],
-            markedQ[j] + (j == 3 ? 0.5 * distance + 0.2 * distance * distance : 0),
-            "Cartesian rotary refinement preserves the offset-tool curve",
-            1e-7);
-          near(rotaryPath.qPrime[i][j],
-            j == 3 ? 0.5 + 0.4 * distance : 0,
-            "Cartesian rotary differential velocity",
-            1e-7);
-          near(rotaryPath.qDoublePrime[i][j], j == 3 ? 0.4 : 0, "Cartesian rotary differential curvature", 1e-6);
+        for (i in 0...11) {
+          for (j in 0...count) {
+            var distance = rotaryPath.s[i];
+            near(rotaryPath.q[i][j],
+              markedQ[j] + (j == 3 ? 0.5 * distance + 0.2 * distance * distance : 0),
+              "Cartesian rotary refinement preserves the offset-tool curve",
+              1e-7);
+            near(rotaryPath.qPrime[i][j],
+              j == 3 ? 0.5 + 0.4 * distance : 0,
+              "Cartesian rotary differential velocity",
+              1e-7);
+            near(rotaryPath.qDoublePrime[i][j], j == 3 ? 0.4 : 0, "Cartesian rotary differential curvature", 1e-6);
+          }
         }
       }
       for (sample in 0...40) {
@@ -1143,7 +1205,9 @@ class CartesianAnalyticIkTests extends MotionKitTestSupport {
           var candidates = sampler.sample(target, q, policy, 4, 1, 4), found = false;
           for (candidate in candidates) {
             var same = true;
-            for (joint in 0...count) if (Math.abs(candidate.q[joint] - q[joint]) > 1e-6) same = false;
+            for (joint in 0...count) {
+              if (Math.abs(candidate.q[joint] - q[joint]) > 1e-6) same = false;
+            }
             found = found || same;
             var actual = numeric.forward(candidate.q);
             near(motionkit.path.PoseMath.distance(actual, target),

@@ -25,7 +25,7 @@ class WallBridge {
       frameId:String,
       ?sideNormal:Vec3):WorkSurface {
     if (live == null || wallId == null || wallId == "") throw "Wall bridge requires a live model and a wall id";
-    final target = sideNormal == null ? new Vec3(0.0, 1.0, 0.0) : sideNormal.normalized();
+    final target = sideNormal?.normalized() ?? new Vec3(0.0, 1.0, 0.0);
     final shape = live.element(wallId).shape();
     final faces = shape.faces();
     var chosen:Null<Face> = null;
@@ -37,7 +37,7 @@ class WallBridge {
         final normal = new Vec3(normalValue.get_x(), normalValue.get_y(), normalValue.get_z()).normalized();
         final dot = normal.dot(target);
         if (dot > bestDot) {
-          if (chosen != null) chosen.close();
+          chosen?.close();
           chosen = candidate;
           bestDot = dot;
         } else {
@@ -48,7 +48,7 @@ class WallBridge {
       }
     }
     if (chosen == null || bestDot < 0.99) {
-      if (chosen != null) chosen.close();
+      chosen?.close();
       throw "Wall bridge could not find a side face matching the requested normal";
     }
     final provenance = new Provenance(wallId, SourceKind.Design);

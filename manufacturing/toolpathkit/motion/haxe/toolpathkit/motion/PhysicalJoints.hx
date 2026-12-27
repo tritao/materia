@@ -79,7 +79,9 @@ class PhysicalJoints {
 
   function value(slot:Int, offset:Vec3, rotation:Quat, reported:Float):Float {
     if (model.joints[joints[slot]].type
-      == JointType.Prismatic) return offset.sub(referencePosition[slot]).dot(parentAxes[slot]);
+      == JointType.Prismatic) {
+      return offset.sub(referencePosition[slot]).dot(parentAxes[slot]);
+    }
     // The child's turn since it was built, in its own frame, about the axis, in (-pi, pi].
     var delta = referenceRotation[slot].conjugate().multiply(rotation);
     if (delta.w < 0) delta = new Quat(-delta.x, -delta.y, -delta.z, -delta.w);

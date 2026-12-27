@@ -55,7 +55,9 @@ class PassiveJointRuntimeTests {
       for (tick in 1...501) harness.step(Int64.ofInt(tick * 1000000));
       var measured = runtime.snapshot().q.get(0);
       if (!Math.isFinite(measured) || (passive && backend == 1 ? measured > -0.04
-        : Math.abs(measured) > 0.001)) throw 'Gravity hinge passive=$passive backend=$backend measured=$measured';
+        : Math.abs(measured) > 0.001)) {
+        throw 'Gravity hinge passive=$passive backend=$backend measured=$measured';
+      }
       assertions++;
     }
     return assertions;

@@ -26,7 +26,7 @@ class SheetRouter extends Gantry {
   public final rackPose:AssemblyFrame;
   public final base:WeldedFrame;
   public function new(?layout:SheetRouterSpec) {
-    var chosen = layout == null ? new SheetRouterSpec() : layout;
+    var chosen = layout ?? new SheetRouterSpec();
     super(chosen.gantry(), "SRT");
     routerSpec = chosen;
     spindle = new AtcSpindle();
@@ -77,10 +77,12 @@ class SheetRouter extends Gantry {
     attach("base", base, F.identity(), "frameFront");
     buildChainSupports();
     var foot = new LevelingFoot();
-    for (side in 0...2) for (end in 0...4) {
-      var x = side == 0 ? left : right, y = end == 3 ? 1575 : front + (back - front) * end / 2;
-      attach('foot${side}${end}', foot, F.translation(x, y, 0), "base");
-      attach('footCap${side}${end}', new SheetFootCap("SRT-FOOT-CAP"), F.translation(x, y, 88), "base");
+    for (side in 0...2) {
+      for (end in 0...4) {
+        var x = side == 0 ? left : right, y = end == 3 ? 1575 : front + (back - front) * end / 2;
+        attach('foot${side}${end}', foot, F.translation(x, y, 0), "base");
+        attach('footCap${side}${end}', new SheetFootCap("SRT-FOOT-CAP"), F.translation(x, y, 88), "base");
+      }
     }
     attach("vacuumTable", table, F.translation(chosen.workX / 2, gaugeZero.y + chosen.workY / 2, bedBottom), "base");
     attach("spoilboard",
@@ -180,17 +182,29 @@ class SheetRouter extends Gantry {
     connectPorts("vfdBrake", "vfd", "brake_resistor", "brakeResistor", "brake");
     // Safety contacts are physical parts only; SR17 authors and validates their wiring.
     var io:Array<{id:String, part:AssumedCatalogComponent}> = [];
-    for (member in components()) if ((member.component is AssumedCatalogComponent)) io.push({
-      id: member.id,
-      part: cast(member.component, AssumedCatalogComponent)
-    });
+    for (member in components()) {
+      if ((member.component is AssumedCatalogComponent)) {
+        io.push({
+          id: member.id,
+          part: cast(member.component, AssumedCatalogComponent)
+        });
+      }
+    }
     attach("cabinet", ControlCabinet.forParts(io), F.translation(right + 600, front + 600, 0), "base");
     var connections = describe().machine.portConnections;
-    for (member in components()) for (port in member.component.ports()) if (port.required == true) {
-      var connected = false;
-      for (edge in connections) if ((edge.fromInstance == member.id
-        && edge.fromPort == port.name) || (edge.toInstance == member.id && edge.toPort == port.name)) connected = true;
-      if (!connected) exposePort(member.id + "-" + port.name, member.id, port.name);
+    for (member in components()) {
+      for (port in member.component.ports()) {
+        if (port.required == true) {
+          var connected = false;
+          for (edge in connections) {
+            if ((edge.fromInstance == member.id
+              && edge.fromPort == port.name) || (edge.toInstance == member.id && edge.toPort == port.name)) {
+              connected = true;
+            }
+          }
+          if (!connected) exposePort(member.id + "-" + port.name, member.id, port.name);
+        }
+      }
     }
 
     SheetRouterSizing.applyDriveJerkAssumptions(this);
@@ -294,7 +308,7 @@ class SheetRouter extends Gantry {
             fixed.z - 15.5)
         ], fixed);
       } else {
-        var plate = cast(component("xCarriage"), machinekit.gantry.GantryParts.GantryPlate);
+        var plate = cast(component("xCarriage"), GantryPlate);
         var carriageTop = carriage.z + plate.depth / 2;
         support("chainXMovingBracket",
           "xCarriage",
@@ -360,17 +374,19 @@ class SheetRouter extends Gantry {
     }
     // Triangulate side, end and lower planes without crossing the work envelope.
     var brace = new RectTube(80, 80, 4);
-    for (side in 0...2) for (bay in 0...2) {
-      var x = side == 0 ? left : right,
-        y0 = front + (back - front) * bay / 2,
-        y1 = front + (back - front) * (bay + 1) / 2;
-      member('sideBrace${side}${bay}a', [x, y0, 180], [x, y1, top], brace);
-      member('sideBrace${side}${bay}b', [x, y1, 180], [x, y0, top], brace);
-      welds.push({a: 'sideBrace${side}${bay}a', b: 'sideBrace${side}${bay}b', legSize: 5});
-      for (name in ['sideBrace${side}${bay}a', 'sideBrace${side}${bay}b']) {
-        welds.push({a: name, b: 'lower$side', legSize: 5});
-        welds.push({a: name, b: 'post$side$bay', legSize: 5});
-        welds.push({a: name, b: 'post$side${bay+1}', legSize: 5});
+    for (side in 0...2) {
+      for (bay in 0...2) {
+        var x = side == 0 ? left : right,
+          y0 = front + (back - front) * bay / 2,
+          y1 = front + (back - front) * (bay + 1) / 2;
+        member('sideBrace${side}${bay}a', [x, y0, 180], [x, y1, top], brace);
+        member('sideBrace${side}${bay}b', [x, y1, 180], [x, y0, top], brace);
+        welds.push({a: 'sideBrace${side}${bay}a', b: 'sideBrace${side}${bay}b', legSize: 5});
+        for (name in ['sideBrace${side}${bay}a', 'sideBrace${side}${bay}b']) {
+          welds.push({a: name, b: 'lower$side', legSize: 5});
+          welds.push({a: name, b: 'post$side$bay', legSize: 5});
+          welds.push({a: name, b: 'post$side${bay+1}', legSize: 5});
+        }
       }
     }
     for (end in 0...2) {
@@ -380,22 +396,30 @@ class SheetRouter extends Gantry {
       member('endBrace${end}a', [left, y, 180], [right, y, endTop], brace);
       member('endBrace${end}b', [right, y, 180], [left, y, endTop], brace);
       welds.push({a: 'endBrace${end}a', b: 'endBrace${end}b', legSize: 5});
-      for (name in ['endBrace${end}a', 'endBrace${end}b']) for (side in 0...2) welds.push({
-        a: name,
-        b: 'post$side${end*2}',
-        legSize: 5
-      });
+      for (name in ['endBrace${end}a', 'endBrace${end}b']) {
+        for (side in 0...2) {
+          welds.push({
+            a: name,
+            b: 'post$side${end*2}',
+            legSize: 5
+          });
+        }
+      }
     }
     for (bay in 0...2) {
       var y0 = front + (back - front) * bay / 2, y1 = front + (back - front) * (bay + 1) / 2;
       member('planBrace${bay}a', [left, y0, 180], [right, y1, 180], brace);
       member('planBrace${bay}b', [right, y0, 180], [left, y1, 180], brace);
       welds.push({a: 'planBrace${bay}a', b: 'planBrace${bay}b', legSize: 5});
-      for (name in ['planBrace${bay}a', 'planBrace${bay}b']) for (side in 0...2) welds.push({
-        a: name,
-        b: 'lower$side',
-        legSize: 5
-      });
+      for (name in ['planBrace${bay}a', 'planBrace${bay}b']) {
+        for (side in 0...2) {
+          welds.push({
+            a: name,
+            b: 'lower$side',
+            legSize: 5
+          });
+        }
+      }
     }
     return new WeldedFrame("SRT-BASE-FRAME", 'sheet-router-$workY', frame, ids, [], welds,
       [left, right, front, back, top, bed, workOriginY, workY], 1);
@@ -487,7 +511,9 @@ class SheetSpindleSaddle extends MachineComponent {
     addFacet(new ProcurementIntent(Make("machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) addConnector('mount$x-$z', Mount, F.translation(x, reach, z));
+    for (x in [-50.0, 50.0]) {
+      for (z in [110.0, 230.0]) addConnector('mount$x-$z', Mount, F.translation(x, reach, z));
+    }
   }
   override public function revisionFingerprint():Null<String> {
     var inputs = [drawingNumber, materialSpec(), ComponentNumberKey.encode(diameter), ComponentNumberKey.encode(reach)];
@@ -508,9 +534,11 @@ class SheetSpindleSaddle extends MachineComponent {
       tools.push(box(2, diameter + 40, 22, 0, -(diameter + 40) / 2, z - 1));
       labels.push('Clamp slit ${k + 1}');
     }
-    for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) {
-      tools.push(b.cylinderAlong(new Vector(x, reach + 1, z), new Vector(0, -1, 0), 3.3, 0, 18));
-      labels.push('Mount bolt ${labels.length - 2}');
+    for (x in [-50.0, 50.0]) {
+      for (z in [110.0, 230.0]) {
+        tools.push(b.cylinderAlong(new Vector(x, reach + 1, z), new Vector(0, -1, 0), 3.3, 0, 18));
+        labels.push('Mount bolt ${labels.length - 2}');
+      }
     }
     // Trim the ring flats to the actual plate mounting plane.
     tools.push(box(diameter + 100, 100, 200, 0, reach + 50, 80));
@@ -594,19 +622,25 @@ class SheetChainSupport extends MachineComponent {
       ?cuts:Array<SheetChainBox>) {
     super("SHEET-" + id, "Cable-chain support " + id, "steel", true);
     this.boxes = boxes;
-    this.cuts = cuts == null ? [] : cuts;
+    this.cuts = cuts ?? [];
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("welding and machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    for (box in boxes) if (box.w <= 0 || box.d <= 0 || box.h <= 0) throw "Invalid chain support dimensions";
+    for (box in boxes) {
+      if (box.w <= 0 || box.d <= 0 || box.h <= 0) throw "Invalid chain support dimensions";
+    }
     addConnector("chain", Mount, end);
   }
   override public function revisionFingerprint():Null<String> {
     var inputs = [drawingNumber, materialSpec()];
-    for (box in boxes) for (v in [box.x, box.y, box.z, box.w, box.d, box.h]) inputs.push(ComponentNumberKey.encode(v));
+    for (box in boxes) {
+      for (v in [box.x, box.y, box.z, box.w, box.d, box.h]) inputs.push(ComponentNumberKey.encode(v));
+    }
     inputs.push("cuts");
-    for (box in cuts) for (v in [box.x, box.y, box.z, box.w, box.d, box.h]) inputs.push(ComponentNumberKey.encode(v));
+    for (box in cuts) {
+      for (v in [box.x, box.y, box.z, box.w, box.d, box.h]) inputs.push(ComponentNumberKey.encode(v));
+    }
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

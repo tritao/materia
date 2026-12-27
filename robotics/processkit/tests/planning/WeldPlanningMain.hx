@@ -15,11 +15,15 @@
       cell.clearance);
     var planned = planning.planner.plan(WeldPlanningTests.seam(), cell.start);
     if (planned.checked == 0
-      || planned.plan.length() < 0.099) throw "Shared execution planner did not verify the full weld";
+      || planned.plan.length() < 0.099) {
+      throw "Shared execution planner did not verify the full weld";
+    }
     var end = planning.compiler.solver.forward(planned.endJoints);
     if (Math.sqrt(Math.pow(end.x - planned.retreat.x, 2) + Math.pow(end.y - planned.retreat.y,
       2) + Math.pow(end.z - planned.retreat.z,
-      2)) > 0.0005) throw "Verified final joints do not reach the retreat pose";
+      2)) > 0.0005) {
+      throw "Verified final joints do not reach the retreat pose";
+    }
     println("Shared welding motion factory: complete compiled motion passes");
   }
 }

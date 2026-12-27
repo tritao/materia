@@ -28,7 +28,9 @@ class BendingPartPlan {
       formedDieHeight:Float = 100) {
     if (part < 1 || part > 4) throw "Bending cell reach supports reference parts P1 through P4";
     this.part = part;
-    if (part == 1) press = new PressBrake(true, null, phases, 30, installedTooling);
+    if (part == 1) {
+      press = new PressBrake(true, null, phases, 30, installedTooling);
+    }
     else {
       var punch = ToolingCatalogue.gooseneck();
       var punches = new ToolRow([new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)], [0]);
@@ -63,7 +65,7 @@ class BendingPartPlan {
       BendingVacuumTool.BAR_HEIGHT + BendingVacuumTool.CUP_HEIGHT + BendingVacuumTool.SUPPORT_THICKNESS),
       query);
     var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);
-    var checker = factory == null ? new BendingToolGripCheck(geometry, grip) : factory.create(geometry, grip);
+    var checker = factory?.create(geometry, grip) ?? new BendingToolGripCheck(geometry, grip);
     var planner = new BendSequencer(geometry, new AirBending(), timing, checker, query, transition);
     var candidates = grip.candidates(sheet, [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]);
     return planner.plan(sheet, candidates, 20, null, 100000, maxSetups, initialFaceAUp);

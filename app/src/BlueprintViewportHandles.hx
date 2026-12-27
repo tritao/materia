@@ -297,7 +297,7 @@ class BlueprintViewportHandles implements ViewportParameters implements Viewport
       return null;
     }
     final hit = hitDimensionHandle(camera, width, height, x, y);
-    final nextKey = hit == null ? null : hit.key;
+    final nextKey = hit?.key;
     if (nextKey != hoveredDimensionKey) {
       hoveredDimensionKey = nextKey;
       dimensionDragRevision++;

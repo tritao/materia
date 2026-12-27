@@ -89,7 +89,7 @@ class AsyncExportTests {
   }
 
   /** Runs `work` as the panels do and polls until its result arrives. */
-  static function through(events:EventPump, escaping work:Void->Result<Void, String>):Result<Void, String> {
+  static function through(events:EventPump, escaping work:() -> Result<Void, String>):Result<Void, String> {
     final exports = new BackgroundExport();
     final results:Array<Result<Void, String>> = [];
     exports.run(events, "Exporting…", work, result -> {
@@ -102,13 +102,13 @@ class AsyncExportTests {
     return results[0];
   }
 
-  static function written(events:EventPump, what:String, escaping work:Void->Result<Void, String>):Void
+  static function written(events:EventPump, what:String, escaping work:() -> Result<Void, String>):Void
     switch through(events, work) {
       case Ok():
       case Err(reason): throw new Exception('$what: $reason');
     }
 
-  static function refused(events:EventPump, path:String, reason:String, escaping work:Void->Result<Void, String>):Void {
+  static function refused(events:EventPump, path:String, reason:String, escaping work:() -> Result<Void, String>):Void {
     switch through(events, work) {
       case Ok(): throw new Exception('$path was accepted');
       case Err(given): check(given.contains(reason), '$path was refused with "$given"');
@@ -172,7 +172,9 @@ class AsyncExportTests {
     check(a.length > 1000 && a.getString(0, 5) == "%PDF-", '$path is a PDF');
     check(a.length == b.length, '$path has ${a.length} bytes, not ${b.length}');
     var different = 0;
-    for (i in 0...a.length) if (a.get(i) != b.get(i)) different++;
+    for (i in 0...a.length) {
+      if (a.get(i) != b.get(i)) different++;
+    }
     check(different <= 100, '$path differs from the direct export in $different bytes');
   }
 
@@ -201,9 +203,10 @@ class AsyncExportTests {
     final lines = content.split("\n");
     final direct = BuildingIfc.encode(live, timestamp: time, withFraming: framed).split("\n");
     check(lines.length == direct.length, '$path has ${lines.length} lines, not ${direct.length}');
-    for (i in 0...lines.length)
+    for (i in 0...lines.length) {
       check(withoutLoadGuid(lines[i]) == withoutLoadGuid(direct[i]),
         '$path has "${lines[i]}" where the direct export has "${direct[i]}"');
+    }
   }
 
   /**
@@ -214,7 +217,12 @@ class AsyncExportTests {
     final open = line.splitOnce("('");
     if (open == null) return line;
     final kind = open.before.splitOnce("=")?.after ?? open.before;
-    if (!kind.startsWith("IFCREL") && !["IFCPROPERTYSET", "IFCDOORTYPE", "IFCWINDOWTYPE"].contains(kind)) return line;
+    if (!kind.startsWith("IFCREL") && (switch kind {
+      case "IFCPROPERTYSET" | "IFCDOORTYPE" | "IFCWINDOWTYPE": false;
+      default: true;
+    })) {
+      return line;
+    }
     final close = open.after.splitOnce("'");
     return close == null ? line : open.before + "'" + close.after;
   }

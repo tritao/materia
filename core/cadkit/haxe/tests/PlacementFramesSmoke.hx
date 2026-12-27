@@ -11,7 +11,9 @@ class PlacementFramesSmoke {
   public static function run():Void {
     var identity = PlacementFrames.toAssemblyFrame(Placement.identity());
     if (identity.x != 0 || identity.y != 0 || identity.z != 0 || identity.qx != 0
-      || identity.qy != 0 || identity.qz != 0 || identity.qw != 1) throw "Identity placement changed during conversion";
+      || identity.qy != 0 || identity.qz != 0 || identity.qw != 1) {
+      throw "Identity placement changed during conversion";
+    }
     check(Axis.X(), Math.PI);
     check(Axis.Y(), Math.PI);
     check(Axis.Z(), Math.PI);
@@ -36,6 +38,8 @@ class PlacementFramesSmoke {
 
   static function near(actual:Vector, expected:Vector):Void {
     if (Math.abs(actual.x - expected.x) > 1e-9 || Math.abs(actual.y - expected.y) > 1e-9
-      || Math.abs(actual.z - expected.z) > 1e-9) throw "Placement frame changed on round trip";
+      || Math.abs(actual.z - expected.z) > 1e-9) {
+      throw "Placement frame changed on round trip";
+    }
   }
 }

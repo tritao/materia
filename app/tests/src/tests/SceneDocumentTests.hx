@@ -20,7 +20,9 @@ class SceneDocumentTests {
   }
 
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
-    for (candidate in properties) if (candidate.id.endsWith(":" + key)) return candidate;
+    for (candidate in properties) {
+      if (candidate.id.endsWith(":" + key)) return candidate;
+    }
     throw "Missing property: " + key;
   }
   static function check(value:Bool, message:String):Void {
@@ -28,7 +30,7 @@ class SceneDocumentTests {
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 0.00001,
     message);
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, message);
@@ -154,7 +156,7 @@ class SceneDocumentTests {
       var chooserError:Null<String> = null;
       var controller = new SceneDocumentController(session,
         (_, _, done) -> done(chosen, chooserError), () -> {});
-      var answer:Null<String>->Void = _ -> throw "No native prompt is pending";
+      var answer:(Null<String>) -> Void = _ -> throw "No native prompt is pending";
       var confirmations = 0;
       controller.confirmUnsaved = (label, done) -> {
         check(label == session.label(), "native prompt identifies the current document");

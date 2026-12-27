@@ -28,20 +28,26 @@ class ToolingSectionReview {
     var items = [for (former in plan.formers) {
       volume: former.volume, direction: former.withdrawal, ids: [former.volume.id].concat(former.featureIds)
     }];
-    for (fixture in plan.fixtures) for (volume in MoldFixtures.volumes(fixture)) items.push({
-      volume: volume,
-      direction: MoldFixtures.withdrawal(fixture),
-      ids: [volume.id, fixture.insertId]
-    });
+    for (fixture in plan.fixtures) {
+      for (volume in MoldFixtures.volumes(fixture)) {
+        items.push({
+          volume: volume,
+          direction: MoldFixtures.withdrawal(fixture),
+          ids: [volume.id, fixture.insertId]
+        });
+      }
+    }
     var cuttingFiles = new Map<String, String>();
-    for (core in plan.cores) for (index in 0...core.layers.length) {
-      var id = MoldCores.layerId(core, index), cutting = core.layers[index];
-      items.push({
-        volume: ToolingVolume.fromCoreCutting(id, cutting).volume,
-        direction: cutting.wireDirection,
-        ids: [id, core.id, core.featureId]
-      });
-      cuttingFiles.set(id, id + ".cutting.json");
+    for (core in plan.cores) {
+      for (index in 0...core.layers.length) {
+        var id = MoldCores.layerId(core, index), cutting = core.layers[index];
+        items.push({
+          volume: ToolingVolume.fromCoreCutting(id, cutting).volume,
+          direction: cutting.wireDirection,
+          ids: [id, core.id, core.featureId]
+        });
+        cuttingFiles.set(id, id + ".cutting.json");
+      }
     }
     items.sort((a, b) -> std.Comparison.compare(a.volume.id, b.volume.id));
     var result:ToolingSectionReviewResult = {records: [], sheets: [], validation: []};
@@ -56,11 +62,15 @@ class ToolingSectionReview {
       } catch (error:Exception) {
         message = '$error';
         if (!message.contains("Unsupported section curve")
-          && !message.contains("Ambiguous section junction")) throw error;
+          && !message.contains("Ambiguous section junction")) {
+          throw error;
+        }
         status = Unsupported;
       }
       var ids:Array<String> = [];
-      for (source in item.ids) if (ids.indexOf(source) < 0) ids.push(source);
+      for (source in item.ids) {
+        if (!ids.contains(source)) ids.push(source);
+      }
       std.Comparison.sort(ids);
       var evidence = status == Pass ? [filename(id) + ".svg", filename(id) + ".dxf"] : [];
       if (cuttingFiles.exists(id)) evidence.push(cuttingFiles.get(id));

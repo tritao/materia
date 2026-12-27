@@ -134,12 +134,18 @@ class ProjectReader {
     while (next < blocks.length) {
       final block = blocks[next++];
       for (child in block.children) blocks.push(child);
-      for (label in block.labels) if (label.trim() == "") return Err('Empty label at byte ${block.start}');
-      for (field in block.fields) switch field.expression {
-        case Text(_), Reference(_), Boolean(_), Decimal(_, ""):
-        case Items(values):
-          for (item in values) if (!item.match(Text(_))) return Err('Expected literal strings in ${field.name}');
-        default: return Err('Expected literal ${field.name} at byte ${field.start}');
+      for (label in block.labels) {
+        if (label.trim() == "") return Err('Empty label at byte ${block.start}');
+      }
+      for (field in block.fields) {
+        switch field.expression {
+          case Text(_), Reference(_), Boolean(_), Decimal(_, ""):
+          case Items(values):
+            for (item in values) {
+              if (!item.match(Text(_))) return Err('Expected literal strings in ${field.name}');
+            }
+          default: return Err('Expected literal ${field.name} at byte ${field.start}');
+        }
       }
     }
     final bound = try Hxon.bindDocument<ProjectSchemaInput>(doc, parsedSchema, new Context(), path);
@@ -202,8 +208,9 @@ class ProjectReader {
 
   internal static function checkSource(source:String):Result<Void, String> {
     if (source.contains("\\") || source.contains(":")
-      || source.split("/").exists(p -> p == "" || p == "." || p == ".."))
+      || source.split("/").exists(p -> p == "" || p == "." || p == "..")) {
       return Err('requires a project-relative source: $source');
+    }
     if (!source.endsWith(".hxon") || source.endsWith(".project.hxon") || source.endsWith(".schema.hxon"))
       return Err('has an invalid filename: $source');
     return Ok();

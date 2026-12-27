@@ -1,11 +1,7 @@
 package robotkit.execution;
 
-
 import RobotKitRuntime;
 import std.text.StringBuilder;
-
-
-
 
 /** ASCII ABI encoding shared by plan submission, blueprint and event polling. */
 class ProcessEventCodec {
@@ -13,8 +9,9 @@ class ProcessEventCodec {
     if (value == null) throw "Process channel ID must fit the runtime ABI";
     var bytes = value.utf8Bytes();
     if (bytes.length == 0
-      || bytes.length >= RobotKitRuntimeConstants.RK_PROCESS_CHANNEL_ID_BYTES)
+      || bytes.length >= RobotKitRuntimeConstants.RK_PROCESS_CHANNEL_ID_BYTES) {
       throw "Process channel ID must fit the runtime ABI";
+    }
     for (i in 0...bytes.length) {
       var code = bytes.get(i);
       if (code <= ' '.code || code > '~'.code) throw "Process channel ID must be printable ASCII";

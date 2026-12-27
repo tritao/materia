@@ -9,7 +9,7 @@ import materia.assembly.AssemblyFrames;
 /** Generic notched retaining nut and washer, assumed dimensions, not a selected bearing locknut.
  * Local Z=0 is the motor-side face; the washer bears at Z=5. */
 class BallScrewRetainer extends MachineComponent {
-  public static inline var STATION:Float = 20;
+  public static inline final STATION:Float = 20;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.ballscrew-retainer",

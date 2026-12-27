@@ -43,8 +43,9 @@ class TendingDoorStopTests {
         joint).get_position();
       function command(open:Bool):Void {
         var toA = open ? drive.extendSign > 0 : drive.extendSign < 0;
-        if (drive.channelB == null)
+        if (drive.channelB == null) {
           machine.runtime.writeOutput(drive.channelA, ProcessEventValue.Digital(toA != drive.normallyToA));
+        }
         else {
           machine.runtime.writeOutput(drive.channelA, ProcessEventValue.Digital(toA));
           machine.runtime.writeOutput(drive.channelB, ProcessEventValue.Digital(!toA));

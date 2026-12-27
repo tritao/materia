@@ -57,7 +57,7 @@ class LinearMountContactTests {
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var bolts:Array<std.json.JsonValue> = [], contacts:Array<std.json.JsonValue> = [];
-    var minimumClearance = 1e30;
+    var minimumClearance = Math.POSITIVE_INFINITY;
     {
       defer {
         for (p in parts) p.close();
@@ -86,8 +86,10 @@ class LinearMountContactTests {
       var fem = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, ".", _ -> false);
       check(fem.parts.length == 1 && Math.abs(fem.totalMassKg - member.massProperties().mass) < 1e-12,
         "shared receiver mass and inertia enter existing FEM export exactly once");
-      if (output != null) std.fs.Files.writeText(output + '/fem-mass.json',
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
+      if (output != null) {
+        std.fs.Files.writeText(output + '/fem-mass.json',
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
+      }
       var model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
         schema: 1,
         host: "pad",
@@ -151,8 +153,10 @@ class LinearMountContactTests {
         ".",
         _ -> false) catch (_:Exception) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
-      if (output != null) std.fs.Files.writeText(output + '/fem-compliance.json',
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
+      if (output != null) {
+        std.fs.Files.writeText(output + '/fem-compliance.json',
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
+      }
 
       var placed = own(cache.posed(rack, pose));
       check(receiver.valid() && placed.valid(), "receiver and supplier rack are valid native solids");

@@ -24,15 +24,19 @@ class RegisteredCellPreview {
       joints: []
     };
     var used:Map<String, Bool> = [];
-    for (o in flat.occurrences) if (!toolOnly || o.id.startsWith("tool/")) {
-      o.initialPose = state.worldPose(o.id);
-      o.grounded = !toolOnly;
-      definition.occurrences.push(o);
-      used.set(o.definition, true);
+    for (o in flat.occurrences) {
+      if (!toolOnly || o.id.startsWith("tool/")) {
+        o.initialPose = state.worldPose(o.id);
+        o.grounded = !toolOnly;
+        definition.occurrences.push(o);
+        used.set(o.definition, true);
+      }
     }
-    for (d in flat.definitions) if (used.exists(d.id)) {
-      d.connectors.push({name: "registrationOrigin", frame: AssemblyFrames.identity()});
-      definition.definitions.push(d);
+    for (d in flat.definitions) {
+      if (used.exists(d.id)) {
+        d.connectors.push({name: "registrationOrigin", frame: AssemblyFrames.identity()});
+        definition.definitions.push(d);
+      }
     }
     scene.parts = [for (p in scene.parts) if (used.exists(p.id)) p];
     scene.assemblyDefinition = definition;
@@ -86,15 +90,17 @@ class RegisteredCellPreview {
         4,
         7
       ];
-    for (z in [0.0, height]) for (p in [
-      [-width / 2, -width / 2],
-      [width / 2, -width / 2],
-      [width / 2, width / 2],
-      [-width / 2, width / 2]
-    ]) {
-      points.push(p[0]);
-      points.push(p[1]);
-      points.push(z);
+    for (z in [0.0, height]) {
+      for (p in [
+        [-width / 2, -width / 2],
+        [width / 2, -width / 2],
+        [width / 2, width / 2],
+        [-width / 2, width / 2]
+      ]) {
+        points.push(p[0]);
+        points.push(p[1]);
+        points.push(z);
+      }
     }
     var vertices = std.bytes.Bytes.alloc(24 * 8),
       normals = std.bytes.Bytes.alloc(24 * 8),
@@ -180,12 +186,14 @@ class RegisteredCellPreview {
     ComparisonProject.append(output, pedestal(pedestalWidth, base.z, base), "stand/", AssemblyFrames.identity());
     var definition:AssemblyDefinition = SceneDefinitions.of(output);
     var stock = [for (o in definition.occurrences) if (o.id == "mill/mill/stock") o][0];
-    for (seat in seats) definition.occurrences.push({
-      id: "inventory/" + StudyInput.text(seat, "name"),
-      definition: stock.definition,
-      grounded: true,
-      initialPose: scaled(CellRegistration.readFrame(StudyInput.object(seat, "frame")), 0.001)
-    });
+    for (seat in seats) {
+      definition.occurrences.push({
+        id: "inventory/" + StudyInput.text(seat, "name"),
+        definition: stock.definition,
+        grounded: true,
+        initialPose: scaled(CellRegistration.readFrame(StudyInput.object(seat, "frame")), 0.001)
+      });
+    }
     var moving = [for (j in definition.joints) if (j.type != "fixed") j];
     var state = new cadkit.modeling.AssemblyState(definition);
     for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
@@ -227,7 +235,9 @@ class RegisteredCellPreview {
     var expectedTcp = AssemblyFrames.compose(worldFlange, AssemblyFrames.compose(inverseMount, scaled(tcpA, 0.001)));
     var savedTcp = actual.worldConnector("eoat/tool/gripperA/body", "tcp");
     if (Math.abs(expectedTcp.x - savedTcp.x) + Math.abs(expectedTcp.y
-      - savedTcp.y) + Math.abs(expectedTcp.z - savedTcp.z) > 1e-8) throw "Registered saved tool TCP differs";
+      - savedTcp.y) + Math.abs(expectedTcp.z - savedTcp.z) > 1e-8) {
+      throw "Registered saved tool TCP differs";
+    }
     std.fs.Files.write(ROOT + "/" + id + "-cell.mtrg", bytes).unwrap();
     var meshDirectory = ROOT + "/" + id + "-preview";
     std.fs.Files.createDirectory(meshDirectory).unwrap();

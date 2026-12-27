@@ -52,7 +52,9 @@ class PanelCatalogue {
   ];
 
   public static function require(id:String):LaminatedPanel {
-    for (panel in all()) if (panel.id == id) return panel;
+    for (panel in all()) {
+      if (panel.id == id) return panel;
+    }
     throw 'Unknown panel construction "$id"';
   }
 }

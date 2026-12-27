@@ -10,8 +10,16 @@ class LegacyAssemblyVisibility {
     var ownership = [for (o in definition.occurrences) o.id => o.includePath];
     function descendants(root:String):Array<String> {
       var ids:Array<String> = [];
-      for (body in bodies) if (body.id == root) for (id in body.occurrences) ids.push("project:" + id);
-      for (body in bodies) if (body.parent == root) for (id in descendants(body.id)) ids.push(id);
+      for (body in bodies) {
+        if (body.id == root) {
+          for (id in body.occurrences) ids.push("project:" + id);
+        }
+      }
+      for (body in bodies) {
+        if (body.parent == root) {
+          for (id in descendants(body.id)) ids.push(id);
+        }
+      }
       return ids;
     }
     function addPaths(container:String, path:Null<String>, ids:Array<String>):Void {
@@ -25,7 +33,9 @@ class LegacyAssemblyVisibility {
           list = [];
           result.set(key, list);
         }
-        for (id in ids) if (list.indexOf(id) < 0) list.push(id);
+        for (id in ids) {
+          if (!list.contains(id)) list.push(id);
+        }
       }
     }
     for (body in bodies) {

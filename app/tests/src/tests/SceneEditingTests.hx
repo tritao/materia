@@ -5,7 +5,6 @@ import app.Present;
 
 import haxeon.ui.widgets.text.Text;
 
-
 import app.ApplicationSimulation;
 import app.EditorPerspectiveViewport;
 import app.EditorScene;
@@ -30,7 +29,6 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
-import materialkit.MaterialLibrary;
 import materia.project.SceneArtifact;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
@@ -55,32 +53,36 @@ import robotkit.world.RobotWorld;
 import std.bytes.Bytes;
 import tests.UiQuery.PaintMark;
 
-@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main
-  .ReferenceEditorApp) @:access(haxeon.ui.core.RenderNode) class SceneEditingTests {
+@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main.ReferenceEditorApp) @:access(haxeon.ui
+  .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
-    for (candidate in properties) if (candidate.id.endsWith(":" + key)) return candidate;
+    for (candidate in properties) {
+      if (candidate.id.endsWith(":" + key)) return candidate;
+    }
     throw "Missing property: " + key;
   }
   static function finishLibrarySelection():Void {
-    var scene = new EditorScene([]);
+    final scene = new EditorScene([]);
     defer scene.dispose();
     check(scene.createRectangle(), "finish test creates a rectangle");
-    var finish:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-    var metallic:Null<haxeon.ui.properties.PropertyDescriptor> = null;
+    var finish:Null<PropertyDescriptor> = null;
+    var metallic:Null<PropertyDescriptor> = null;
     for (property in scene.properties()) {
       if (property.id.endsWith("finish")) finish = property;
       if (property.id.endsWith("metallic")) metallic = property;
     }
     check(finish != null && metallic != null, "finish properties are identified by id");
-    var finishProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(finish);
-    var metallicProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(metallic);
+    final finishProperty:PropertyDescriptor = Present.of(finish);
+    final metallicProperty:PropertyDescriptor = Present.of(metallic);
     var bronzeChoice = false;
-    for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
+    for (option in finishProperty.options) {
+      if (option.key == "bronze") bronzeChoice = true;
+    }
     check(bronzeChoice, "finish choices include the shared material library");
-    var binding = new PropertyBinding(finishProperty, scene.context());
+    final binding = new PropertyBinding(finishProperty, scene.context());
     check((binding.apply(PropertyValue.Enum("bronze"))).isApplied(),
       "library finish can be selected");
-    var selected = scene.object(scene.selectedId);
+    final selected = scene.object(scene.selectedId);
     check(selected != null && Appearances.same(selected.appearance, Appearances.forMaterial("bronze")),
       "library finish supplies its visual values");
     check((new PropertyBinding(metallicProperty,
@@ -91,9 +93,9 @@ import tests.UiQuery.PaintMark;
   }
 
   static function sensorDocumentChanges():Void {
-    var sensors = new SensorConfiguration();
-    var name:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-    var rate:Null<haxeon.ui.properties.PropertyDescriptor> = null;
+    final sensors = new SensorConfiguration();
+    var name:Null<PropertyDescriptor> = null;
+    var rate:Null<PropertyDescriptor> = null;
     for (property in sensors.properties()) {
       if (property.id.endsWith(":name")) name = property;
       if (property.id.endsWith(":rate")) rate = property;
@@ -109,10 +111,10 @@ import tests.UiQuery.PaintMark;
       "sensor acquisition change is recorded in the shared document");
     sensors.dispose();
 
-    var shared = new haxeon.ui.editing.EditorDocument("shared");
-    var sharedSensors = new SensorConfiguration(null, shared);
-    var sharedScene = new EditorScene([], shared);
-    var sensorRevision = shared.revision;
+    final shared = new haxeon.ui.editing.EditorDocument("shared");
+    final sharedSensors = new SensorConfiguration(null, shared);
+    final sharedScene = new EditorScene([], shared);
+    final sensorRevision = shared.revision;
     check(sharedScene.createRectangle() && shared.revision > sensorRevision,
       "scene and sensor models share document change tracking");
     sharedScene.dispose();
@@ -120,11 +122,11 @@ import tests.UiQuery.PaintMark;
   }
 
   static function revisionSeparation():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     defer scene.dispose();
     var selectionSignals = 0;
     scene.onSelectionChanged = () -> selectionSignals++;
-    var content = scene.revision, visual = scene.visualRevision;
+    final content = scene.revision, visual = scene.visualRevision;
     var environment = scene.environmentRevision, selection = scene.selectionRevision;
     check(scene.select("tower") && scene.revision == content && scene.visualRevision > visual
       && scene.selectionRevision > selection && scene.environmentRevision == environment
@@ -142,13 +144,13 @@ import tests.UiQuery.PaintMark;
   }
 
   static function appearanceArtifactRoundTrip():Void {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (index in 0...corners.length) indices.setInt32(index * 4, corners[index]);
-    var encoded = SceneArtifact.encode({
+    final encoded = SceneArtifact.encode({
       metresPerUnit: 0.001,
       parts: [{
         id: "shaft",
@@ -165,8 +167,8 @@ import tests.UiQuery.PaintMark;
         faceRanges: []
       }]
     });
-    var part = SceneArtifact.decode(encoded).parts[0], steel = Appearances.machinedSteel();
-    var appearance = part.appearance;
+    final part = SceneArtifact.decode(encoded).parts[0], steel = Appearances.machinedSteel();
+    final appearance = part.appearance;
     check(appearance != null && appearance.finish == "machined-steel"
       && nearValue(appearance.metallic,
       steel.metallic) && nearValue(appearance.roughness,
@@ -174,7 +176,7 @@ import tests.UiQuery.PaintMark;
       "generated artifact retains surface finish");
   }
   static function componentFinishReset():Void {
-    var source = new app.SceneObjectData {
+    final source = new app.SceneObjectData {
       id = "project:bearing",
       label = "Bearing",
       type = "rectangle",
@@ -193,15 +195,15 @@ import tests.UiQuery.PaintMark;
       appearance = Appearances.bearingSteel(),
       visible = true
     };
-    var scene = new EditorScene([source]);
+    final scene = new EditorScene([source]);
     scene.configureComponentFinishes([source]);
     scene.select(source.id);
     scene.setColour(source.id, 0.2, 0.25, 0.3);
     scene.setFinish(source.id, Appearances.blackOxide());
-    var finish = new PropertyBinding(property(scene.properties(), "finish"), scene.context());
+    final finish = new PropertyBinding(property(scene.properties(), "finish"), scene.context());
     check((finish.apply(PropertyValue.Enum("component"))).isApplied(),
       "component finish reset is available in picker");
-    var restored = scene.records()[0];
+    final restored = scene.records()[0];
     check(restored.appearance != null && restored.appearance.finish == "bearing-steel" && nearValue(restored.red,
       0.6) && nearValue(restored.green,
       0.62),
@@ -219,38 +221,40 @@ import tests.UiQuery.PaintMark;
     message);
 
   static function perspectiveCameraMath():Void {
-    var camera = new PerspectiveCamera();
-    var initialDistance = camera.distance;
-    var initialRevision = camera.revision;
+    final camera = new PerspectiveCamera();
+    final initialDistance = camera.distance;
+    final initialRevision = camera.revision;
     camera.orbit(20, -10);
     check(camera.revision > initialRevision && camera.pitch > -1.49 && camera.pitch < 1.49,
       "perspective orbit changes bounded camera state");
-    var flyCamera = new PerspectiveCamera();
-    var flyEye = flyCamera.eyePosition();
+    final flyCamera = new PerspectiveCamera();
+    final flyEye = flyCamera.eyePosition();
     flyCamera.look(40, -20);
-    var lookedEye = flyCamera.eyePosition();
+    final lookedEye = flyCamera.eyePosition();
     for (axis in 0...3) near(lookedEye[axis], flyEye[axis], "fly mouse-look keeps the flyEye fixed");
-    var forward = flyCamera.viewDirection();
+    final forward = flyCamera.viewDirection();
     flyCamera.fly(1, 0, 0, 2);
-    var movedEye = flyCamera.eyePosition();
-    for (axis in 0...3) near(movedEye[axis],
-      flyEye[axis] - forward[axis] * 2,
-      "fly forward moves in the look direction");
-    var start = flyCamera.eyePosition();
+    final movedEye = flyCamera.eyePosition();
+    for (axis in 0...3) {
+      near(movedEye[axis],
+        flyEye[axis] - forward[axis] * 2,
+        "fly forward moves in the look direction");
+    }
+    final start = flyCamera.eyePosition();
     flyCamera.fly(1, 1, 0, 2);
-    var diagonal = flyCamera.eyePosition();
-    var dx = diagonal[0] - start[0], dy = diagonal[1] - start[1], dz = diagonal[2] - start[2];
+    final diagonal = flyCamera.eyePosition();
+    final dx = diagonal[0] - start[0], dy = diagonal[1] - start[1], dz = diagonal[2] - start[2];
     near(Math.sqrt(dx * dx + dy * dy + dz * dz), 2, "diagonal fly speed is normalized");
-    var targetX = camera.targetX, targetY = camera.targetY;
+    final targetX = camera.targetX, targetY = camera.targetY;
     camera.pan(30, -15, 600);
     check(camera.targetX != targetX || camera.targetY != targetY, "perspective pan moves the orbit target");
     // A fixed world point follows the pointer on both screen axes, at different angles.
     for (angle in [0.0, 0.8, -0.8]) {
-      var panCamera = new PerspectiveCamera();
+      final panCamera = new PerspectiveCamera();
       panCamera.setAngle(angle, angle);
-      var anchor = panCamera.cursorAnchor(400, 300, 800, 600);
+      final anchor = panCamera.cursorAnchor(400, 300, 800, 600);
       panCamera.pan(30, -15, 600);
-      var moved = panCamera.project(anchor[0], anchor[1], anchor[2], 800, 600);
+      final moved = panCamera.project(anchor[0], anchor[1], anchor[2], 800, 600);
       check(moved != null && Math.abs(moved.x - 430) < 0.01 && Math.abs(moved.y - 285) < 0.01,
         "panning moves scene content with the pointer on both axes");
     }
@@ -260,14 +264,14 @@ import tests.UiQuery.PaintMark;
     near(camera.targetX, 2.0, "perspective framing centers X");
     near(camera.targetY, -3.0, "perspective framing centers Y");
     check(camera.distance > 0.0, "perspective framing preserves a positive distance");
-    var wideDistance = camera.distance;
+    final wideDistance = camera.distance;
     camera.frame(2.0, -3.0, 0.0, 4.0, 2.0, 0.1, 0.5);
     check(camera.distance > wideDistance, "perspective framing adapts to a narrow resize");
     // Cursor anchoring must hold at off-center pixels and at the zoom clamp.
     for (delta in [-120.0, 240.0, -100000.0]) {
-      var anchor = camera.cursorAnchor(170, 440, 800, 600);
+      final anchor = camera.cursorAnchor(170, 440, 800, 600);
       camera.zoomAt(delta, anchor[0], anchor[1], anchor[2]);
-      var point = camera.project(anchor[0], anchor[1], anchor[2], 800, 600);
+      final point = camera.project(anchor[0], anchor[1], anchor[2], 800, 600);
       check(point != null, "zoom anchor remains in front of camera");
       if (point != null) {
         check(Math.abs(point.x - 170) < 0.1, "cursor zoom preserves horizontal anchor");
@@ -275,39 +279,43 @@ import tests.UiQuery.PaintMark;
       }
     }
     camera.frame(2.0, -3.0, 0.0, 4.0, 2.0, 0.1, 0.5);
-    for (ix in 0...2) for (iy in 0...2) for (iz in 0...2) {
-      var corner = camera.project(2 + (ix - 0.5) * 4, -3 + (iy - 0.5) * 2, (iz - 0.5) * 0.1, 300, 600);
-      check(corner != null && corner.x >= 0 && corner.x <= 300 && corner.y >= 0 && corner.y <= 600,
-        "framing fits every corner in a portrait viewport");
+    for (ix in 0...2) {
+      for (iy in 0...2) {
+        for (iz in 0...2) {
+          final corner = camera.project(2 + (ix - 0.5) * 4, -3 + (iy - 0.5) * 2, (iz - 0.5) * 0.1, 300, 600);
+          check(corner != null && corner.x >= 0 && corner.x <= 300 && corner.y >= 0 && corner.y <= 600,
+            "framing fits every corner in a portrait viewport");
+        }
+      }
     }
-    var matrix = camera.viewProjection(16.0 / 9.0);
+    final matrix = camera.viewProjection(16.0 / 9.0);
     for (index in 0...16) {
-      var value = matrix.element(index);
-      check(value == value && value - value == 0.0, "perspective matrix remains finite");
+      final value = matrix.element(index);
+      check(Math.isFinite(value), "perspective matrix remains finite");
     }
-    var source = [2.0, -3.0, 0.0, 1.0], clip:Array<Float> = [];
+    final source = [2.0, -3.0, 0.0, 1.0], clip:Array<Float> = [];
     for (row in 0...4) {
       var value = 0.0;
       for (column in 0...4) value += matrix.element(column * 4 + row) * source[column];
       clip.push(value);
     }
-    var projected = camera.projectWithMatrix(matrix, source[0], source[1], source[2], 1600, 900);
+    final projected = camera.projectWithMatrix(matrix, source[0], source[1], source[2], 1600, 900);
     check(projected != null && nearValue(projected.x, (clip[0] / clip[3] * 0.5 + 0.5) * 1600)
       && nearValue(projected.y,
       (0.5 - clip[1] / clip[3] * 0.5) * 900) && nearValue(projected.depth,
       clip[2] / clip[3]),
       "shared projection agrees with homogeneous matrix multiplication");
-    check(camera.projectWithMatrix(nativekit.scene.Transform.identity().set(15, -1), 0, 0, 0, 800, 600) == null,
+    check(camera.projectWithMatrix(Transform.identity().set(15, -1), 0, 0, 0, 800, 600) == null,
       "shared projection rejects points behind the camera");
     camera.reset();
     camera.fitClipRange([[-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]], clipPrecision());
     check(camera.clipNear > camera.distance * 0.5 && camera.clipFar < camera.distance * 2.0,
       "viewport depth range follows nearby scene bounds");
-    var overlayEye = camera.eyePosition(), backward = camera.viewDirection();
-    var beyondScene = camera.clipFar * 1.5;
-    var farX = overlayEye[0] - backward[0] * beyondScene;
-    var farY = overlayEye[1] - backward[1] * beyondScene;
-    var farZ = overlayEye[2] - backward[2] * beyondScene;
+    final overlayEye = camera.eyePosition(), backward = camera.viewDirection();
+    final beyondScene = camera.clipFar * 1.5;
+    final farX = overlayEye[0] - backward[0] * beyondScene;
+    final farY = overlayEye[1] - backward[1] * beyondScene;
+    final farZ = overlayEye[2] - backward[2] * beyondScene;
     check(camera.projectSegmentWithMatrix(camera.viewProjection(1.0),
       farX,
       farY,
@@ -329,18 +337,18 @@ import tests.UiQuery.PaintMark;
       800,
       600) != null,
       "overlay projection retains grid lines beyond scene geometry");
-    var eye = camera.eyePosition();
+    final eye = camera.eyePosition();
     camera.fitClipRange([[eye[0] - 0.5, eye[1] - 0.5, eye[2] - 0.5, eye[0] + 0.5, eye[1] + 0.5, eye[2] + 0.5]],
       clipPrecision());
     check(camera.clipNear < camera.distance * 0.01 && camera.clipFar > camera.clipNear,
       "camera inside visible bounds retains nearby geometry");
     camera.fitClipRange([], clipPrecision());
     check(camera.clipNear > 0.0 && camera.clipFar > camera.clipNear, "empty scene retains a valid depth range");
-    var ray = camera.screenRay(800, 450, 1600, 900);
-    var planeDistance = (camera.targetZ - ray.originZ) / ray.directionZ;
+    final ray = camera.screenRay(800, 450, 1600, 900);
+    final planeDistance = (camera.targetZ - ray.originZ) / ray.directionZ;
     near(ray.originX + ray.directionX * planeDistance, camera.targetX, "center camera ray reaches framed X");
     near(ray.originY + ray.directionY * planeDistance, camera.targetY, "center camera ray reaches framed Y");
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     camera.frame(-1.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
     check(EditorPerspectiveViewport.pickScene(scene, camera, 800, 600, 400, 300) == "box",
       "perspective ray selects the framed object");
@@ -349,8 +357,8 @@ import tests.UiQuery.PaintMark;
       "perspective ray ignores hidden objects");
     scene.dispose();
     camera.reset();
-    var centerRay = camera.screenRay(400, 300, 800, 600);
-    var clipped = camera.projectSegment(centerRay.originX - centerRay.directionX,
+    final centerRay = camera.screenRay(400, 300, 800, 600);
+    final clipped = camera.projectSegment(centerRay.originX - centerRay.directionX,
       centerRay.originY - centerRay.directionY,
       centerRay.originZ - centerRay.directionZ,
       centerRay.originX + centerRay.directionX * 4.0,
@@ -371,26 +379,28 @@ import tests.UiQuery.PaintMark;
       800,
       600) == null,
       "perspective line clipping rejects segments behind the camera");
-    var boxes:Array<app.SceneObjectData> = [];
-    for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) boxes.push(new app.SceneObjectData {
-      id = entry.id,
-      label = entry.id,
-      type = "rectangle",
-      x = centerRay.originX + centerRay.directionX * entry.distance,
-      y = centerRay.originY + centerRay.directionY * entry.distance,
-      z = centerRay.originZ + centerRay.directionZ * entry.distance,
-      width = 0.5,
-      height = 0.5,
-      depth = 0.5,
-      red = 0.5,
-      green = 0.5,
-      blue = 0.5,
-      visible = true,
-      collisionEnabled = true,
-      dynamicBody = false,
-      mass = 1.0
-    });
-    var stacked = new EditorScene(boxes);
+    final boxes:Array<app.SceneObjectData> = [];
+    for (entry in [{id: "near", distance: 4.0}, {id: "far", distance: 6.0}]) {
+      boxes.push(new app.SceneObjectData {
+        id = entry.id,
+        label = entry.id,
+        type = "rectangle",
+        x = centerRay.originX + centerRay.directionX * entry.distance,
+        y = centerRay.originY + centerRay.directionY * entry.distance,
+        z = centerRay.originZ + centerRay.directionZ * entry.distance,
+        width = 0.5,
+        height = 0.5,
+        depth = 0.5,
+        red = 0.5,
+        green = 0.5,
+        blue = 0.5,
+        visible = true,
+        collisionEnabled = true,
+        dynamicBody = false,
+        mass = 1.0
+      });
+    }
+    final stacked = new EditorScene(boxes);
     check(EditorPerspectiveViewport.pickScene(stacked, camera, 800, 600, 400, 300) == "near",
       "perspective ray selects the nearest three-dimensional box");
     stacked.setVisible("near", false);
@@ -403,20 +413,20 @@ import tests.UiQuery.PaintMark;
   }
 
   static function perspectiveDragging():Void {
-    var scene = new EditorScene();
-    var camera = new PerspectiveCamera();
+    final scene = new EditorScene();
+    final camera = new PerspectiveCamera();
     camera.frame(-1.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
-    var drag = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, false, 0.2);
+    final drag = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, false, 0.2);
     check(drag != null, "perspective drag begins on its movement plane");
     check(Present.of(drag).update(camera, 500, 300, 800, 600), "perspective drag previews movement");
-    var movedX = scene.info("box").localTransform().element(12);
+    final movedX = scene.info("box").localTransform().element(12);
     check(movedX != -1.5 && Present.of(drag).commit(), "perspective release commits one move");
     check(scene.document.history.undoCount == 1, "perspective drag creates one undo entry");
     scene.document.undo();
     near(scene.info("box").localTransform().element(12), -1.5, "undo restores the perspective drag origin");
     scene.document.redo();
     near(scene.info("box").localTransform().element(12), movedX, "redo restores the perspective move");
-    var cancel = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, true, 0.2);
+    final cancel = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, true, 0.2);
     check(cancel != null && cancel.update(camera, 450, 350, 800, 600),
       "snapped perspective drag previews movement");
     check(Present.of(cancel).cancel(), "perspective drag cancels");
@@ -426,7 +436,7 @@ import tests.UiQuery.PaintMark;
   }
 
   static function assemblyOccurrenceDragging():Void {
-    var scene = new EditorScene([new app.SceneObjectData {
+    final scene = new EditorScene([new app.SceneObjectData {
       id = "project:motor",
       label = "Motor",
       type = "rectangle",
@@ -446,14 +456,14 @@ import tests.UiQuery.PaintMark;
     }]);
     scene.configureAssemblyOccurrences(["motor"], null);
     check(!scene.canMoveObject("project:motor"), "joint-driven occurrence cannot move directly");
-    var perspective = new PerspectiveCamera();
+    final perspective = new PerspectiveCamera();
     check(PerspectiveSceneDrag.begin(scene, perspective, "project:motor", 400, 300, 800, 600, false, 0.2) == null,
       "perspective drag does not start for a joint-driven occurrence");
     scene.dispose();
   }
 
   static function semanticActionHooks():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     scene.select("box");
     var moves = 0;
     scene.onSemanticAction = (action, data) -> {
@@ -462,26 +472,26 @@ import tests.UiQuery.PaintMark;
     scene.setPositionXY("box", -1.4, 0.0);
     check(scene.recordMove("box", -1.5, 0.0, -1.4, 0.0) && moves == 1, "committed drag emits one semantic action");
     var edits = 0;
-    var context = scene.context();
+    final context = scene.context();
     context.onPropertyEdit = edit -> {
       if (edit != null && edit.id != null) edits++;
     };
-    var visibility = new PropertyBinding(property(scene.properties(), "visible"), context);
+    final visibility = new PropertyBinding(property(scene.properties(), "visible"), context);
     visibility.apply(PropertyValue.Bool(false));
     check(edits == 1, "Inspector binding reports its edit outcome");
     scene.dispose();
   }
 
   static function cadPlateMesh():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
-    var plate:app.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
+    final plate:app.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
     check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
     check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
-    var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    var restoredPlate:app.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
+    final restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    final restoredPlate:app.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
     check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
     check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
       "reopened CAD geometry retains its through-hole mesh");
@@ -491,33 +501,33 @@ import tests.UiQuery.PaintMark;
 
   static function assemblyPoseComposition():Void {
     for (index in 0...32) {
-      var angle = index * 0.137, sine = Math.sin(angle / 2);
-      var pose = {
+      final angle = index * 0.137, sine = Math.sin(angle / 2);
+      final pose = {
         position: [1.5, -2.0, 0.25],
         rotation: [2 * sine / 3, -sine / 3, 2 * sine / 3, Math.cos(angle / 2)]
       };
-      var offset:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(0.25 * index, -0.5, 0.75,
+      final offset:AssemblyFrame = new AssemblyFrame(0.25 * index, -0.5, 0.75,
         Math.sin(angle), 0.0, 0.0, Math.cos(angle));
-      var composed = processkit.session.AssemblyRobot.compose(pose, offset);
-      var moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
-      var probe = [0.75, -0.25, 1.0];
-      var expected = processkit.session.AssemblyRobot.rotate(pose.rotation,
+      final composed = processkit.session.AssemblyRobot.compose(pose, offset);
+      final moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
+      final probe = [0.75, -0.25, 1.0];
+      final expected = processkit.session.AssemblyRobot.rotate(pose.rotation,
         processkit.session.AssemblyRobot.rotate([offset.qx, offset.qy, offset.qz, offset.qw], probe));
-      var actual = processkit.session.AssemblyRobot.rotate(composed.rotation, probe);
+      final actual = processkit.session.AssemblyRobot.rotate(composed.rotation, probe);
       for (axis in 0...3) {
         near(composed.position[axis], pose.position[axis] + moved[axis], "composed part position");
         near(actual[axis], expected[axis], "composed part rotation follows parent then offset");
       }
-      var center = [0.3, -0.7, 0.2 * index];
-      var visual = ApplicationSimulation.prepareAssemblyVisual({
+      final center = [0.3, -0.7, 0.2 * index];
+      final visual = ApplicationSimulation.prepareAssemblyVisual({
         id: "part",
         robotIndex: 2,
         linkIndex: 3,
         offset: offset,
         center: center
       });
-      var centred = processkit.session.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
-      var rotatedCenter = ApplicationSimulation.rotateOffset(center[0], center[1], center[2], composed.rotation);
+      final centred = processkit.session.AssemblyRobot.composeComponents(pose.position, pose.rotation, visual.offset);
+      final rotatedCenter = ApplicationSimulation.rotateOffset(center[0], center[1], center[2], composed.rotation);
       for (axis in 0...3) {
         near(centred.position[axis],
           composed.position[axis] + rotatedCenter[axis],
@@ -528,7 +538,7 @@ import tests.UiQuery.PaintMark;
       check(visual.id == "part"
         && visual.robotIndex == 2 && visual.linkIndex == 3 && offset.x == 0.25 * index && center[0] == 0.3,
         "preparing visual metadata preserves identity and authored inputs");
-      var next = processkit.session.AssemblyRobot.compose(pose, offset);
+      final next = processkit.session.AssemblyRobot.compose(pose, offset);
       composed.position[0] = 999;
       composed.rotation[0] = 999;
       check(next.position[0] != 999 && next.rotation[0] != 999 && pose.position[0] == 1.5,
@@ -537,11 +547,11 @@ import tests.UiQuery.PaintMark;
   }
 
   static function simulationViewportSemantics():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     scene.select("tower");
-    var design = scene.info("tower").worldTransform(), dirty = scene.document.isDirty;
-    var half = Math.PI / 8;
-    var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
+    final design = scene.info("tower").worldTransform(), dirty = scene.document.isDirty;
+    final half = Math.PI / 8;
+    final pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
       id: "tower",
       position: [3.0, 2.0, 1.5],
       rotation: [0.0, 0.0, Math.sin(half), Math.cos(half)]
@@ -551,16 +561,16 @@ import tests.UiQuery.PaintMark;
       "simulation presentation preserves design X");
     check(scene.document.isDirty == dirty && scene.document.history.undoCount == 0,
       "simulation presentation creates no dirty state or undo entry");
-    var reopened = new EditorScene(app.SceneCodec.decode(app.SceneCodec.encode(scene)));
+    final reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     near(reopened.info("tower").worldTransform().element(12),
       design.element(12),
       "save and reopen preserve the design pose instead of the simulation pose");
     reopened.dispose();
 
-    var perspective = new PerspectiveCamera();
+    final perspective = new PerspectiveCamera();
     perspective.frame(3.0, 2.0, 1.5, 1.8, 1.8, 0.2, 4.0 / 3.0);
-    var perspectiveView = scene.configureRenderView(new SceneView(), perspective.viewProjection(4.0 / 3.0), [pose]);
-    var ray = perspective.screenRay(400, 300, 800, 600);
+    final perspectiveView = scene.configureRenderView(new SceneView(), perspective.viewProjection(4.0 / 3.0), [pose]);
+    final ray = perspective.screenRay(400, 300, 800, 600);
     check(scene.pickRayWithView(perspectiveView,
       ray.originX,
       ray.originY,
@@ -569,12 +579,12 @@ import tests.UiQuery.PaintMark;
       ray.directionY,
       ray.directionZ) == "tower",
       "perspective picking follows rotated simulation geometry and stable document IDs");
-    var movedPose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
+    final movedPose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
       id: "tower",
       position: [30.0, 20.0, 15.0],
       rotation: [0.0, 0.0, 0.0, 1.0]
     };
-    var nextView = scene.configureRenderView(new SceneView(), perspective.viewProjection(4.0 / 3.0), [movedPose]);
+    final nextView = scene.configureRenderView(new SceneView(), perspective.viewProjection(4.0 / 3.0), [movedPose]);
     check(scene.pickRayWithView(nextView,
       ray.originX,
       ray.originY,
@@ -604,31 +614,31 @@ import tests.UiQuery.PaintMark;
   }
 
   static function editingLifecycle():Void {
-    var directory = "build/editing-lifecycle-" + std.random.Random.fromEntropy().int(100000000);
+    final directory = "build/editing-lifecycle-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
-    var file = directory + "/scene.materia.json";
+    final file = directory + "/scene.materia.json";
     std.fs.Files.writeText(file, '{"format":"materia.scene","version":2,"objects":[]}').unwrap();
-    var session = new ProjectDocumentSession();
+    final session = new ProjectDocumentSession();
     session.open(file);
-    var empty = session.scene;
-    var tree = new EditorSceneTree(empty);
+    final empty = session.scene;
+    final tree = new EditorSceneTree(empty);
     check(empty.selectedId == "scene" && tree.childCount("scene") == 0,
       "empty scene starts with synchronized root selection");
     check(empty.pick(0.0, 0.0) == "scene", "empty viewport has no stale geometry");
 
-    var revision = empty.revision;
+    final revision = empty.revision;
     check(empty.createRectangle(), "rectangle creation succeeds");
-    var originalId = empty.selectedId;
+    final originalId = empty.selectedId;
     check(originalId == "rectangle-1", "created object receives a stable ID");
     check(tree.childCount("scene") == 1 && tree.childKeyAt("scene", 0) == originalId,
       "hierarchy observes created object");
     check(empty.revision > revision && empty.pick(0.0, 0.0) == originalId, "viewport observes created geometry");
     check(empty.properties().length == 14, "inspector exposes finish and collision properties");
 
-    var name = new PropertyBinding(property(empty.properties(), "name"), empty.context());
+    final name = new PropertyBinding(property(empty.properties(), "name"), empty.context());
     check((name.apply(PropertyValue.Text("Hidden panel"))).isApplied(),
       "rename succeeds through inspector binding");
-    var renamed = empty.object(originalId);
+    final renamed = empty.object(originalId);
     check(renamed != null && renamed.label == "Hidden panel", "hierarchy model observes rename");
     check((new PropertyBinding(property(empty.properties(),
       "width"), empty.context()).apply(PropertyValue.Float(2.4))).isApplied(),
@@ -654,17 +664,17 @@ import tests.UiQuery.PaintMark;
     check((new PropertyBinding(property(empty.properties(),
       "mass"), empty.context()).apply(PropertyValue.Float(4.0))).isApplied(),
       "collision mass edit succeeds");
-    var visible = new PropertyBinding(property(empty.properties(), "visible"), empty.context());
+    final visible = new PropertyBinding(property(empty.properties(), "visible"), empty.context());
     check((visible.apply(PropertyValue.Bool(false))).isApplied(),
       "visibility edit succeeds through inspector binding");
     check(empty.pick(0.0, 0.0) == "scene", "hidden object disappears from viewport picking");
 
     check(empty.duplicateSelected(), "hidden object duplicates");
-    var duplicateId = empty.selectedId;
-    var duplicate = empty.object(duplicateId);
+    final duplicateId = empty.selectedId;
+    final duplicate = empty.object(duplicateId);
     check(duplicateId != originalId && duplicate != null && duplicate.label == "Hidden panel copy",
       "duplicate has a distinct stable ID and copied name");
-    var duplicateState = empty.items()[1];
+    final duplicateState = empty.items()[1];
     check(!empty.info(duplicateId).visible() && tree.childKeyAt("scene",
       0) == originalId && tree.childKeyAt("scene", 1) == duplicateId,
       "hidden state and hierarchy order duplicate together");
@@ -697,7 +707,7 @@ import tests.UiQuery.PaintMark;
         "reopen preserves surviving stable identity");
       check(session.scene.items()[0].label == "Hidden panel" && !session.scene.info(originalId).visible(),
         "reopen preserves rename and hidden state");
-      var reopened = session.scene.items()[0];
+      final reopened = session.scene.items()[0];
       check(reopened.width == 2.4 && reopened.height == 0.8 && reopened.depth == 0.6
         && reopened.dynamicBody && reopened.mass == 4.0 && reopened.collisionEnabled && nearValue(reopened.blue,
         0.6) && reopened.appearance != null && reopened.appearance.finish == "machined-steel"
@@ -720,12 +730,12 @@ import tests.UiQuery.PaintMark;
   static inline function nearValue(actual:Float, expected:Float):Bool return Math.abs(actual - expected) < 0.00001;
 
   static function rectangleProperties():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     defer scene.dispose();
     scene.select("box");
-    var width = new PropertyBinding(property(scene.properties(), "width"), scene.context());
-    var height = new PropertyBinding(property(scene.properties(), "height"), scene.context());
-    var colour = new PropertyBinding(property(scene.properties(), "colour"), scene.context());
+    final width = new PropertyBinding(property(scene.properties(), "width"), scene.context());
+    final height = new PropertyBinding(property(scene.properties(), "height"), scene.context());
+    final colour = new PropertyBinding(property(scene.properties(), "colour"), scene.context());
     check(switch (width.apply(PropertyValue.Float(0.0))) {
       case PropertyEditResult.Rejected(_):
         true;
@@ -751,7 +761,7 @@ import tests.UiQuery.PaintMark;
     check((colour.apply(PropertyValue.Text("#33CC66"))).isApplied(), "colour updates");
     check(scene.pick(0.3, 0.0) == "box", "expanded geometry updates picking bounds");
     check(scene.pick(-1.5, 0.4) == "scene", "reduced geometry removes stale picking bounds");
-    var frameCamera = new PerspectiveCamera();
+    final frameCamera = new PerspectiveCamera();
     frameCamera.frame(-1.5, 0.0, 0.0, 4.0, 0.5, 0.2, 4.0 / 3.0);
     near(frameCamera.targetX, -1.5, "framing uses edited object center");
     var item = scene.items()[0];
@@ -773,7 +783,7 @@ import tests.UiQuery.PaintMark;
     item = scene.items()[0];
     check(item.width == 4.0 && item.height == 0.5 && nearValue(item.green, 0.8),
       "redo restores dimensions and colour");
-    var nudgeHistory = scene.document.history.undoCount;
+    final nudgeHistory = scene.document.history.undoCount;
     check(scene.nudgeSelected(0.1, 0.0), "arrow-sized nudge applies");
     check(scene.nudgeSelected(0.0, 1.0), "Shift-sized nudge applies");
     near(scene.info("box").localTransform().element(12), -1.4, "small nudge uses 0.1 m step");
@@ -786,9 +796,9 @@ import tests.UiQuery.PaintMark;
   }
 
   static function sensorConfiguration():Void {
-    var urdfSensors = new SensorConfiguration();
-    var urdfLink = urdfSensors.model.addLink(new Link("Unbounded URDF joint link", "link/unbounded"));
-    var urdfJoint = urdfSensors.model.addJoint(new Joint("unbounded",
+    final urdfSensors = new SensorConfiguration();
+    final urdfLink = urdfSensors.model.addLink(new Link("Unbounded URDF joint link", "link/unbounded"));
+    final urdfJoint = urdfSensors.model.addJoint(new Joint("unbounded",
       JointType.Revolute,
       urdfSensors.model.links[0],
       urdfLink,
@@ -796,29 +806,29 @@ import tests.UiQuery.PaintMark;
     urdfJoint.limits = new JointLimits(-1.0, 1.0, null, 5.0, 0.7);
     urdfJoint.mechanicalLimits = new JointLimits(-1.2, 1.2, 2.0, 8.0, 1.2);
     urdfJoint.mechanicalLimits.overtravel = 0.1;
-    var urdfRestored =
+    final urdfRestored =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(urdfSensors.records())));
-    var restoredLimits = urdfRestored.model.joints[0].limits;
-    var restoredMechanical = urdfRestored.model.joints[0].mechanicalLimits;
+    final restoredLimits = urdfRestored.model.joints[0].limits;
+    final restoredMechanical = urdfRestored.model.joints[0].mechanicalLimits;
     check(restoredLimits.velocity == null
       && restoredLimits.maxAcceleration == 0.7 && restoredMechanical != null && restoredMechanical.velocity == 2.0
       && restoredMechanical.maxAcceleration == 1.2 && restoredMechanical.overtravel == 0.1,
       "sensor document preserves nullable URDF limits and mechanical ceilings");
     urdfRestored.dispose();
     urdfSensors.dispose();
-    var authored = new SensorConfiguration();
-    var base = authored.model.links[0];
-    var left = authored.model.addLink(new Link("Left wheel", "link/left"));
-    var right = authored.model.addLink(new Link("Right wheel", "link/right"));
-    var mast = authored.model.addLink(new Link("Mast", "link/mast"));
-    var carriage = authored.model.addLink(new Link("Carriage", "link/carriage"));
-    var forksLink = authored.model.addLink(new Link("Forks", "link/forks"));
-    var configuredLidar:robotkit.model.Sensor = Present.of(authored.selected());
+    final authored = new SensorConfiguration();
+    final base = authored.model.links[0];
+    final left = authored.model.addLink(new Link("Left wheel", "link/left"));
+    final right = authored.model.addLink(new Link("Right wheel", "link/right"));
+    final mast = authored.model.addLink(new Link("Mast", "link/mast"));
+    final carriage = authored.model.addLink(new Link("Carriage", "link/carriage"));
+    final forksLink = authored.model.addLink(new Link("Forks", "link/forks"));
+    final configuredLidar:robotkit.model.Sensor = Present.of(authored.selected());
     configuredLidar.startAngleRadians = -Math.PI * 0.5;
     configuredLidar.fieldOfViewRadians = Math.PI;
     function addJoint(id:String, name:String, type:JointType, child:Link, lower:Float, upper:Float):Void {
-      var joint = new Joint(name, type, base, child, id);
+      final joint = new Joint(name, type, base, child, id);
       // Wheels turn about the base's lateral axis.
       if (type == JointType.Continuous) joint.axis = [0.0, 1.0, 0.0];
       joint.limits = new JointLimits(lower, upper, 20.0, 100.0);
@@ -843,18 +853,18 @@ import tests.UiQuery.PaintMark;
       1.8,
       "joint/tilt",
       "joint/spread");
-    var reopenedAuthored =
+    final reopenedAuthored =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var reopenedMobile:Null<RobotMobileConfiguration> = reopenedAuthored.profile.mobileBase;
-    var reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
+    final reopenedMobile:Null<RobotMobileConfiguration> = reopenedAuthored.profile.mobileBase;
+    final reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
     check(reopenedMobile != null && reopenedForks != null && reopenedAuthored.diagnostics().length == 0,
       "Materia robot records preserve and validate authored mechanism roles");
-    var reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
+    final reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
     check(reopenedLidar.startAngleRadians == -Math.PI * 0.5 && reopenedLidar.fieldOfViewRadians == Math.PI,
       "sensor records preserve LiDAR angular coverage");
-    var mobileConfig:RobotMobileConfiguration = Present.of(reopenedMobile);
-    var forkConfig:RobotForkConfiguration = Present.of(reopenedForks);
+    final mobileConfig:RobotMobileConfiguration = Present.of(reopenedMobile);
+    final forkConfig:RobotForkConfiguration = Present.of(reopenedForks);
     check(switch mobileConfig.drive {
       case Differential(leftId, rightId, radius, track):
         leftId == "joint/left" && rightId == "joint/right" && radius == 0.1 && track == 0.5;
@@ -868,10 +878,10 @@ import tests.UiQuery.PaintMark;
       "joint/left", 1.2, 0.1, 0.5),
       1.0,
       1.5);
-    var reopenedAckermann =
+    final reopenedAckermann =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var ackermannConfig:RobotMobileConfiguration = Present.of(reopenedAckermann.profile.mobileBase);
+    final ackermannConfig:RobotMobileConfiguration = Present.of(reopenedAckermann.profile.mobileBase);
     check(switch ackermannConfig.drive {
       case Ackermann(steeringId, wheelId, wheelBase, radius, angle):
         steeringId == "joint/tilt" && wheelId == "joint/left" && wheelBase == 1.2 && radius == 0.1
@@ -886,10 +896,10 @@ import tests.UiQuery.PaintMark;
     ], 0.1, 0.3),
       1.0,
       1.5);
-    var reopenedHolonomic =
+    final reopenedHolonomic =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var holonomicConfig:RobotMobileConfiguration = Present.of(reopenedHolonomic.profile.mobileBase);
+    final holonomicConfig:RobotMobileConfiguration = Present.of(reopenedHolonomic.profile.mobileBase);
     check(switch holonomicConfig.drive {
       case Holonomic(ids, radius, baseRadius):
         ids.length == 3 && ids[0] == "joint/left"
@@ -902,10 +912,10 @@ import tests.UiQuery.PaintMark;
     reopenedAuthored.dispose();
     authored.dispose();
 
-    var historySensors = new SensorConfiguration();
+    final historySensors = new SensorConfiguration();
     historySensors.add("imu");
     historySensors.selectRobot("robot/history-b");
-    var secondCount = historySensors.model.sensors.length;
+    final secondCount = historySensors.model.sensors.length;
     check(historySensors.document.undo()
       && historySensors.robotId == "materia/robot" && historySensors.model.sensors.length == 2,
       "undo removes a newly added robot configuration from shared history");
@@ -925,18 +935,18 @@ import tests.UiQuery.PaintMark;
       "cross-robot redo restores the new robot configuration");
     historySensors.dispose();
 
-    var sensors = new SensorConfiguration();
+    final sensors = new SensorConfiguration();
     check(sensors.model.sensors.length == 1 && sensors.model.sensors[sensors.selectedIndex].kind == "lidar",
       "sensor panel starts with an editable LiDAR");
-    var selectionRevision = sensors.document.revision;
+    final selectionRevision = sensors.document.revision;
     check(sensors.selectRobot("robot/selected") && sensors.robotId == "robot/selected",
       "sensor configuration selects an explicit robot target");
     check(sensors.document.revision == selectionRevision + 1,
       "creating a robot configuration creates one shared history entry");
     sensors.selectRobot("materia/robot");
-    var properties = sensors.properties();
-    var raysProperty = [for (property in properties) if (property.id.endsWith(":rays")) property][0];
-    var rays = new PropertyBinding(raysProperty, sensors.context());
+    final properties = sensors.properties();
+    final raysProperty = [for (property in properties) if (property.id.endsWith(":rays")) property][0];
+    final rays = new PropertyBinding(raysProperty, sensors.context());
     check(switch rays.apply(PropertyValue.Int(361)) {
       case PropertyEditResult.Rejected(_):
         true;
@@ -952,18 +962,18 @@ import tests.UiQuery.PaintMark;
     check(sensors.removeSelected() && sensors.model.sensors.length == 1, "sensor UI removes the selected sensor");
     check(sensors.document.undo() && sensors.model.sensors.length == 2,
       "sensor add/remove operations participate in undo");
-    var camera = sensors.add("camera");
+    final camera = sensors.add("camera");
     camera.updateRate = 30.0;
-    var cameraMount = sensors.model.addFrame(new Frame("Front camera mount",
+    final cameraMount = sensors.model.addFrame(new Frame("Front camera mount",
       sensors.model.links[0],
       "front-camera-mount"));
     cameraMount.position = [0.4, 0.0, 1.1];
     camera.frame = cameraMount;
     check(sensors.model.sensors.length == 3 && camera.kind == "camera" && sensors.diagnostics().length == 0,
       "sensor editor adds a mounted camera");
-    var cameraScene = new EditorScene();
-    var cameraRestored = new SensorConfiguration(SceneCodec.decodeSensors(SceneCodec.encode(cameraScene, sensors)));
-    var restoredCamera = cameraRestored.model.sensors[2];
+    final cameraScene = new EditorScene();
+    final cameraRestored = new SensorConfiguration(SceneCodec.decodeSensors(SceneCodec.encode(cameraScene, sensors)));
+    final restoredCamera = cameraRestored.model.sensors[2];
     check(restoredCamera.kind == "camera" && restoredCamera.updateRate == 30.0 && restoredCamera.frame != null
       && restoredCamera.frame.id == "front-camera-mount" && restoredCamera.frame.position[2] == 1.1,
       "scene JSON preserves camera rate and mount");
@@ -975,15 +985,15 @@ import tests.UiQuery.PaintMark;
       "camera add and remove participate in undo");
     check(sensors.diagnostics().length == 0, "sensor UI produces a runtime-valid model");
     var scene = new EditorScene();
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
+    final world = new RobotWorld();
+    final simulation = new ApplicationSimulation(world);
     check(simulation.rebuild(sensors, scene), "valid sensor edits build a shared simulation: " + simulation.error);
     check(!simulation.pending(sensors, scene), "successful rebuild clears sensor and environment pending state");
     scene.select("tower");
     check(!simulation.pending(sensors, scene), "selection-only changes do not dirty simulation state");
     scene.setPosition("tower", 0, 2.0);
     check(simulation.pending(sensors, scene), "scene-only geometry edits require a rebuild");
-    var appliedRevision = simulation.appliedRevision;
+    final appliedRevision = simulation.appliedRevision;
     sensors.model.sensors[0].rayCount = 0;
     check(!simulation.rebuild(sensors, scene) && simulation.appliedRevision == appliedRevision,
       "failed sensor rebuild preserves the running configuration");
@@ -993,14 +1003,14 @@ import tests.UiQuery.PaintMark;
     check(simulation.rebuild(sensors, scene) && simulation.isRunning(),
       "rebuilding a running simulation preserves realtime state");
     simulation.stop();
-    var replacement = new EditorScene(scene.records());
+    final replacement = new EditorScene(scene.records());
     scene.dispose();
     scene = replacement;
     check(simulation.pending(sensors, scene),
       "replacing a document with equivalent geometry still requires a rebuild");
     check(simulation.rebuild(sensors, scene), "replacement scene rebuild succeeds");
     simulation.step();
-    var observation = simulation.snapshot().robot("materia/robot");
+    final observation = simulation.snapshot().robot("materia/robot");
     check(observation != null && Present.of(world.robot("materia/robot")).streams().latestFrames().length > 0,
       "applied sensor configuration produces simulated measurements");
     simulation.dispose();
@@ -1008,9 +1018,9 @@ import tests.UiQuery.PaintMark;
     scene.dispose();
     sensors.dispose();
 
-    var lifecycleSession = new ProjectDocumentSession(), lifecycleWorld = new RobotWorld();
-    var lifecycleSimulation = new ApplicationSimulation(lifecycleWorld);
-    var lifecycleRemote = new ReplayRobot("remote/lifecycle", new RobotRecording());
+    final lifecycleSession = new ProjectDocumentSession(), lifecycleWorld = new RobotWorld();
+    final lifecycleSimulation = new ApplicationSimulation(lifecycleWorld);
+    final lifecycleRemote = new ReplayRobot("remote/lifecycle", new RobotRecording());
     lifecycleWorld.attach(lifecycleRemote);
     check(lifecycleSimulation.rebuild(lifecycleSession.sensors, lifecycleSession.scene),
       "lifecycle fixture builds a simulation");
@@ -1027,15 +1037,15 @@ import tests.UiQuery.PaintMark;
 
   static function sensorWorkflow():Void {
     // Exercises the serialized multi-robot configuration boundary.
-    var directory = "build/sensor-workflow-" + std.random.Random.fromEntropy().int(100000000);
+    final directory = "build/sensor-workflow-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
-    var documentPath = directory + "/robot.materia.json";
-    var recordingPath = directory + "/robot.mcap";
-    var session = new ProjectDocumentSession();
-    var rate = new PropertyBinding(property(session.sensors.properties(), "rate"), session.sensors.context());
-    var mountXProperty =
+    final documentPath = directory + "/robot.materia.json";
+    final recordingPath = directory + "/robot.mcap";
+    final session = new ProjectDocumentSession();
+    final rate = new PropertyBinding(property(session.sensors.properties(), "rate"), session.sensors.context());
+    final mountXProperty =
       [for (property in session.sensors.properties()) if (property.id.endsWith(":position-x")) property][0];
-    var mountX = new PropertyBinding(mountXProperty, session.sensors.context());
+    final mountX = new PropertyBinding(mountXProperty, session.sensors.context());
     check((rate.apply(PropertyValue.Float(20.0))).isApplied(),
       "sensor workflow edits acquisition rate");
     check((mountX.apply(PropertyValue.Float(0.25))).isApplied(),
@@ -1043,7 +1053,7 @@ import tests.UiQuery.PaintMark;
     check(session.sensors.selectRobot("materia/robot-b"), "sensor workflow adds a second robot target");
     new PropertyBinding(property(session.sensors.properties(),
       "rate"), session.sensors.context()).apply(PropertyValue.Float(10.0));
-    var arm = session.sensors.model.addLink(new Link("Arm", "arm"));
+    final arm = session.sensors.model.addLink(new Link("Arm", "arm"));
     // The COM shares the X-axis joint's Y coordinate below, so gravity does
     // not mask the commanded arm motion with a static torque around that axis.
     arm.mass = 2.5;
@@ -1051,7 +1061,7 @@ import tests.UiQuery.PaintMark;
     arm.inertiaTensor = [2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0];
     arm.visualGeometry = "geometry/arm-visual";
     arm.collisionGeometry = "geometry/arm-collision";
-    var joint = new Joint("Arm joint", JointType.Revolute, session.sensors.model.links[0], arm, "joint/arm");
+    final joint = new Joint("Arm joint", JointType.Revolute, session.sensors.model.links[0], arm, "joint/arm");
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
     joint.limits.velocity = 2.0;
@@ -1060,7 +1070,7 @@ import tests.UiQuery.PaintMark;
     joint.childFramePosition = [0.0, 0.1, 0.0];
     joint.axis = [1.0, 0.0, 0.0];
     session.sensors.model.addJoint(joint);
-    var armMount = session.sensors.model.addFrame(new Frame("Arm LiDAR mount", arm, "arm/lidar"));
+    final armMount = session.sensors.model.addFrame(new Frame("Arm LiDAR mount", arm, "arm/lidar"));
     armMount.position = [0.4, 0.0, 0.0];
     session.sensors.model.sensors[0].frame = armMount;
     check(session.sensors.setRobotPose("materia/robot-b", [0.0, 3.0, 0.0], [0.0, 0.0, 0.0, 1.0]),
@@ -1072,7 +1082,7 @@ import tests.UiQuery.PaintMark;
     check(session.sensors.model.sensors[0].updateRate == 10.0,
       "selected second robot retains its independent sensor rate");
     check(session.sensors.model.joints.length == 1, "joint topology survives reload");
-    var restoredJoint = session.sensors.model.joints[0];
+    final restoredJoint = session.sensors.model.joints[0];
     check(restoredJoint.id == "joint/arm" && restoredJoint.parent.id == "base"
       && restoredJoint.child.id == "arm" && restoredJoint.limits.lower == -1.0
       && restoredJoint.limits.upper == 1.0
@@ -1087,15 +1097,15 @@ import tests.UiQuery.PaintMark;
       && restoredJoint.parentFramePosition[0] == 0.25
       && restoredJoint.childFramePosition[1] == 0.1 && restoredJoint.axis[0] == 1.0,
       "RobotModel v2 physical properties, geometry references, joint frames, and axis survive reload");
-    var compiled = RobotRuntimeCompiler.compile(session.sensors.model, new robotkit.profile.RobotProfile());
+    final compiled = RobotRuntimeCompiler.compile(session.sensors.model, new robotkit.profile.RobotProfile());
     check(compiled.links.length == 2 && compiled.links[1].mass == 2.5
       && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
       && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",
       "runtime compiler lowers physical properties and retains geometry asset references");
-    var emptyLegacyFrames:Array<std.json.JsonValue> = [];
-    var emptyLegacySensors:Array<std.json.JsonValue> = [];
-    var legacyLinks = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
-    var legacyJoints = [{
+    final emptyLegacyFrames:Array<std.json.JsonValue> = [];
+    final emptyLegacySensors:Array<std.json.JsonValue> = [];
+    final legacyLinks = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
+    final legacyJoints = [{
       id: "joint/arm",
       name: "Arm joint",
       type: "revolute",
@@ -1104,7 +1114,7 @@ import tests.UiQuery.PaintMark;
       limits: {lower: -1.0, upper: 1.0, velocity: 2.0, effort: 3.0},
       drive: std.json.JsonValue.Null
     }];
-    var legacyRecord = {
+    final legacyRecord = {
       robotId: "legacy/robot",
       name: "Legacy robot",
       links: legacyLinks,
@@ -1117,24 +1127,24 @@ import tests.UiQuery.PaintMark;
       == "Unsupported robot authoring schema version";
     check(legacyRejected, "the robot authoring record rejects older unversioned formats");
     session.sensors.selectRobot("materia/robot");
-    var restoredFrame = session.sensors.model.sensors[0].frame;
+    final restoredFrame = session.sensors.model.sensors[0].frame;
     check(restoredFrame != null && session.sensors.model.sensors[0].updateRate == 20.0
       && restoredFrame.position[0] == 0.25,
       "sensor settings survive document save and reload");
     session.scene.setVisible("tower", false);
-    var hiddenObstacle = [for (item in session.scene.records()) if (item.id == "tower") item][0];
+    final hiddenObstacle = [for (item in session.scene.records()) if (item.id == "tower") item][0];
     check(!hiddenObstacle.visible && hiddenObstacle.collisionEnabled && hiddenObstacle.depth == 0.2,
       "render visibility is independent from persisted collision geometry");
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
-    var monitor = new ReplayRobot("monitor/remote", new RobotRecording());
+    final world = new RobotWorld();
+    final simulation = new ApplicationSimulation(world);
+    final monitor = new ReplayRobot("monitor/remote", new RobotRecording());
     world.attach(monitor);
     check(simulation.rebuild(session.sensors, session.scene), "reloaded robots build one shared simulation");
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.pending(session.sensors, session.scene), "backend selection requires an explicit rebuild");
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     check(world.robot("monitor/remote") == monitor, "shared rebuild leaves unrelated remote adapters attached");
-    var appliedRevision = simulation.appliedRevision;
+    final appliedRevision = simulation.appliedRevision;
     session.sensors.selectRobot("remote/readonly");
     world.attach(new ReplayRobot("remote/readonly", new RobotRecording()));
     session.sensors.setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
@@ -1145,8 +1155,8 @@ import tests.UiQuery.PaintMark;
       "remote target rejection preserves active simulated robots");
     check(session.sensors.removeRobotConfiguration("remote/readonly"),
       "unsupported remote configuration can be removed without touching the live world");
-    var remote = world.detach("remote/readonly");
-    if (remote != null) remote.close();
+    final remote = world.detach("remote/readonly");
+    remote?.close();
     session.sensors.selectRobot("materia/robot");
     session.sensors.setReadOnlyRobots(["remote/readonly", "monitor/remote"]);
     session.scene.setPosition("tower", 1, 0.5);
@@ -1156,38 +1166,46 @@ import tests.UiQuery.PaintMark;
       "running scene rebuild preserves unrelated remote adapters");
     simulation.stop();
     for (_ in 0...9) simulation.step();
-    var observation = simulation.snapshot();
+    final observation = simulation.snapshot();
     check(observation.robotIds().length == 3,
       "shared world publishes two simulated robots and its unchanged remote adapter");
-    var firstRobot = observation.robot("materia/robot");
+    final firstRobot = observation.robot("materia/robot");
     if (firstRobot == null) throw "Shared simulation lost the first robot";
     var sawObstacle = false;
-    for (frame in Present.of(world.robot("materia/robot")).streams().latestFrames()) if (frame.kind
-      == "lidar") for (value in frame.values.toArray()) if (value
-      < session.sensors.model.sensors[0].maxRange) sawObstacle = true;
+    for (frame in Present.of(world.robot("materia/robot")).streams().latestFrames()) {
+      if (frame.kind
+        == "lidar") {
+        for (value in frame.values.toArray()) {
+          if (value
+            < session.sensors.model.sensors[0].maxRange) {
+            sawObstacle = true;
+          }
+        }
+      }
+    }
     check(sawObstacle, "LiDAR observes geometry populated from the Materia scene");
-    var visual = simulation.visualState();
+    final visual = simulation.visualState();
     check(visual.length == 2 && visual[1].position[1] == 3.0 && visual[0].sensors.length > 0,
       "runtime visualization exposes robot poses and sensor mounts without editing the document");
     check(visual[1].links.length == 2 && visual[1].sensors[0].linkId == "arm",
       "articulated visualization exposes the link owning each sensor mount");
-    var presentation = simulation.capturePresentationSnapshot();
+    final presentation = simulation.capturePresentationSnapshot();
     check(presentation.revision > 0 && presentation.robots.length == 2 && presentation.environment.length > 0,
       "one application presentation snapshot combines a physics revision with robot visuals");
-    var writer = new McapRobotRecording(recordingPath);
+    final writer = new McapRobotRecording(recordingPath);
     for (robotId in observation.robotIds()) {
-      var robot = observation.robot(robotId);
+      final robot = observation.robot(robotId);
       if (robot == null) throw "Shared simulation snapshot lost a robot";
       for (frame in Present.of(world.robot(robotId)).streams().latestFrames()) writer.recordSensor(robotId, frame);
     }
     writer.close();
-    var loaded = McapRecordingReader.load(recordingPath);
-    var recordedRobots = new Map<String, Bool>();
+    final loaded = McapRecordingReader.load(recordingPath);
+    final recordedRobots = new Map<String, Bool>();
     for (entry in loaded.entries) recordedRobots.set(entry.robotId, true);
     check(recordedRobots.exists("materia/robot") && recordedRobots.exists("materia/robot-b"),
       "recording retains observations for both simulated robots");
-    var replay = new ReplayRobot("materia/robot", loaded);
-    var replayed = replay.streams().latestFrames();
+    final replay = new ReplayRobot("materia/robot", loaded);
+    final replayed = replay.streams().latestFrames();
     check(replayed.length > 0 && replayed[0].sensorId == session.sensors.model.sensors[0].id,
       "record/replay preserves configured sensor identity");
     check(replayed[0].mountPosition.get(0) == 0.25 && replayed[0].values.length > 0,
@@ -1202,40 +1220,46 @@ import tests.UiQuery.PaintMark;
       "dynamic"), session.scene.context()).apply(PropertyValue.Bool(true))).isApplied(),
       "physics regression makes the observed obstacle dynamic");
 
-    var mujocoWorld = new RobotWorld();
-    var mujocoSimulation = new ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO);
+    final mujocoWorld = new RobotWorld();
+    final mujocoSimulation = new ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO);
     check(mujocoSimulation.rebuild(session.sensors, session.scene),
       "MuJoCo-enabled tests require the MuJoCo backend to execute");
     mujocoSimulation.step();
     var mujocoObservation = mujocoSimulation.snapshot();
-    var initialObjects = mujocoSimulation.environmentVisualState();
-    var initialVisual = mujocoSimulation.visualState()[1];
-    var initialArm = [for (link in initialVisual.links) if (link.id == "arm") link][0];
-    var initialObstacleZ = [for (object in initialObjects) if (object.id == "tower") object.position[2]][0];
-    var mountedRobot = mujocoObservation.robot("materia/robot-b");
+    final initialObjects = mujocoSimulation.environmentVisualState();
+    final initialVisual = mujocoSimulation.visualState()[1];
+    final initialArm = [for (link in initialVisual.links) if (link.id == "arm") link][0];
+    final initialObstacleZ = [for (object in initialObjects) if (object.id == "tower") object.position[2]][0];
+    final mountedRobot = mujocoObservation.robot("materia/robot-b");
     if (mountedRobot == null) throw "MuJoCo world lost the articulated robot";
     var mountedLidar = Present.of(mujocoWorld.robot("materia/robot-b")).streams().latestFrames()[0], initialHit = false;
-    for (value in mountedLidar.values.toArray()) if (value < 10.0) initialHit = true;
+    for (value in mountedLidar.values.toArray()) {
+      if (value < 10.0) initialHit = true;
+    }
     check(mountedLidar.linkId == "arm" && initialHit,
       "joint-mounted LiDAR observes the dynamic obstacle in MuJoCo");
     mujocoWorld.submit("materia/robot-b", RobotCommand.JointTargets([JointTarget.position(0, 0.6)], null));
     for (_ in 0...8) mujocoSimulation.step();
     mujocoObservation = mujocoSimulation.snapshot();
-    var mujocoRobot = mujocoObservation.robot("materia/robot");
+    final mujocoRobot = mujocoObservation.robot("materia/robot");
     if (mujocoRobot == null) throw "MuJoCo world lost the configured robot";
-    var mujocoFrames = Present.of(mujocoWorld.robot("materia/robot")).streams().latestFrames();
+    final mujocoFrames = Present.of(mujocoWorld.robot("materia/robot")).streams().latestFrames();
     check(Present.of(mujocoWorld.robot("materia/robot")).streams().latestFrames().length > 0
       && mujocoSimulation.visualState().length == 2,
       "MuJoCo backend publishes the same observable multi-robot contract");
-    var movedVisual = mujocoSimulation.visualState()[1];
-    var movedArm = [for (link in movedVisual.links) if (link.id == "arm") link][0];
-    var movedObstacleZ = [for (object in mujocoSimulation.environmentVisualState()) if (object.id
+    final movedVisual = mujocoSimulation.visualState()[1];
+    final movedArm = [for (link in movedVisual.links) if (link.id == "arm") link][0];
+    final movedObstacleZ = [for (object in mujocoSimulation.environmentVisualState()) if (object.id
       == "tower") object.position[2]][0];
-    var movedMounted = mujocoObservation.robot("materia/robot-b");
+    final movedMounted = mujocoObservation.robot("materia/robot-b");
     if (movedMounted == null) throw "MuJoCo world lost the moving articulated robot";
     var armMoved = false;
-    for (index in 0...4) if (Math.abs(movedArm.rotation[index] - initialArm.rotation[index]) > 0.00001) armMoved =
-      true;
+    for (index in 0...4) {
+      if (Math.abs(movedArm.rotation[index] - initialArm.rotation[index]) > 0.00001) {
+        armMoved =
+          true;
+      }
+    }
     check(movedObstacleZ < initialObstacleZ,
       'runtime overlay follows falling obstacle (Z: $initialObstacleZ -> $movedObstacleZ)');
     check(movedMounted.positions.get(0) > mountedRobot.positions.get(0) + 0.00001,
@@ -1245,8 +1269,8 @@ import tests.UiQuery.PaintMark;
       'runtime overlay follows commanded arm (rotation: ${initialArm.rotation} -> '
       + '${movedArm.rotation}; joint position: ${movedMounted.positions.get(0)}, '
       + 'effort: ${movedMounted.efforts.get(0)}, safety: ${movedMounted.safety})');
-    var resetPosition = [0.4, 3.0, 0.6];
-    var resetRotation = [0.0, Math.sin(0.2), 0.0, Math.cos(0.2)];
+    final resetPosition = [0.4, 3.0, 0.6];
+    final resetRotation = [0.0, Math.sin(0.2), 0.0, Math.cos(0.2)];
     check(session.sensors.setRobotPose("materia/robot-b", resetPosition, resetRotation),
       "sensor workflow stores a 3D robot pose");
     session.save(documentPath);
@@ -1254,35 +1278,39 @@ import tests.UiQuery.PaintMark;
     check(mujocoSimulation.rebuild(session.sensors, session.scene),
       "MuJoCo rebuild applies the persisted 3D robot pose");
     check(mujocoSimulation.reset(), "MuJoCo simulation resets through the shared lifecycle");
-    var resetRobot = mujocoSimulation.visualState()[1];
-    var persistedPosition = session.sensors.robotPosition("materia/robot-b");
-    var persistedRotation = session.sensors.robotRotation("materia/robot-b");
-    for (axis in 0...3) check(Math.abs(resetRobot.position[axis] - persistedPosition[axis]) < 0.00001,
-      'MuJoCo reset restores persisted robot position axis $axis');
-    for (axis in 0...4) check(Math.abs(resetRobot.rotation[axis] - persistedRotation[axis]) < 0.00001,
-      'MuJoCo reset restores persisted robot rotation axis $axis');
+    final resetRobot = mujocoSimulation.visualState()[1];
+    final persistedPosition = session.sensors.robotPosition("materia/robot-b");
+    final persistedRotation = session.sensors.robotRotation("materia/robot-b");
+    for (axis in 0...3) {
+      check(Math.abs(resetRobot.position[axis] - persistedPosition[axis]) < 0.00001,
+        'MuJoCo reset restores persisted robot position axis $axis');
+    }
+    for (axis in 0...4) {
+      check(Math.abs(resetRobot.rotation[axis] - persistedRotation[axis]) < 0.00001,
+        'MuJoCo reset restores persisted robot rotation axis $axis');
+    }
     check(Math.abs([for (object in mujocoSimulation.environmentVisualState()) if (object.id
       == "tower") object.position[2]][0] - 0.1) < 0.00001,
       "MuJoCo reset restores the moving obstacle pose");
-    var mujocoPath = recordingPath + ".mujoco", mujocoWriter = new McapRobotRecording(mujocoPath);
+    final mujocoPath = recordingPath + ".mujoco", mujocoWriter = new McapRobotRecording(mujocoPath);
     for (frame in mujocoFrames) mujocoWriter.recordSensor("materia/robot", frame);
     mujocoWriter.close();
-    var mujocoReplay = new ReplayRobot("materia/robot", McapRecordingReader.load(mujocoPath));
+    final mujocoReplay = new ReplayRobot("materia/robot", McapRecordingReader.load(mujocoPath));
     check(mujocoReplay.streams().latestFrames().length > 0, "MuJoCo observations survive MCAP replay");
     mujocoReplay.close();
     std.fs.Files.delete(mujocoPath).unwrap();
-    var mujocoStatus = mujocoPath + ".incomplete.status";
+    final mujocoStatus = mujocoPath + ".incomplete.status";
     if (std.fs.Files.metadata(mujocoStatus).isOk()) std.fs.Files.delete(mujocoStatus).unwrap();
     mujocoSimulation.dispose();
     mujocoWorld.close();
     session.dispose();
     std.fs.Files.delete(recordingPath).unwrap();
-    var statusPath = recordingPath + ".incomplete.status";
+    final statusPath = recordingPath + ".incomplete.status";
     if (std.fs.Files.metadata(statusPath).isOk()) std.fs.Files.delete(statusPath).unwrap();
   }
 
   static function renderingParity():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     defer scene.dispose();
     var view = scene.configureRenderView(new SceneView(), Transform.identity());
     check(view.selectionOverrideCount() == 1, "perspective view highlights the shared scene selection");
@@ -1295,7 +1323,7 @@ import tests.UiQuery.PaintMark;
     scene.select("tower");
     scene.setVisible("tower", false);
     check(!scene.info("tower").visible(), "perspective snapshot observes shared visibility");
-    var tower = scene.items()[1];
+    final tower = scene.items()[1];
     check(nearValue(tower.red, 0.92) && nearValue(tower.green, 0.48) && nearValue(tower.blue, 0.22),
       "perspective snapshot retains shared object colour");
   }
@@ -1306,16 +1334,16 @@ import tests.UiQuery.PaintMark;
 
   /** The docked perspective viewport's image, which paints the scene. */
   static function viewportPaintNode(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode {
-    var found = UiQuery.find(root, "Scene perspective GPU view", AccessibilityRole.Image);
+    final found = UiQuery.find(root, "Scene perspective GPU view", AccessibilityRole.Image);
     if (found == null) throw "Docked viewport paint node is missing";
     return found;
   }
 
   /**
-	 * The editor chrome as a user reads it. The top bar is followed through its simulation state chip and its Save
-	 * button, the status bar through its runtime text: a bar whose body does not run again keeps the very nodes it
-	 * showed, and one that shows another state shows it in another node.
-	 */
+   * The editor chrome as a user reads it. The top bar is followed through its simulation state chip and its Save
+   * button, the status bar through its runtime text: a bar whose body does not run again keeps the very nodes it
+   * showed, and one that shows another state shows it in another node.
+   */
   static function chromeRetention(app:ReferenceEditorApp, frame:LayoutFrame):Void {
     // Force full submissions, as a live simulation does, rather than testing the outer submit cache.
     function submit():haxeon.ui.core.RenderNode {
@@ -1328,14 +1356,14 @@ import tests.UiQuery.PaintMark;
       return UiQuery.require(root, app.statusRuntimeLabel(), AccessibilityRole.Text);
     // The file bar's Save, not the document dialog's: the one in the row of the "More editor actions" menu.
     function save(root:haxeon.ui.core.RenderNode):haxeon.ui.core.RenderNode {
-      var more = UiQuery.require(root, "More editor actions", AccessibilityRole.Button);
-      var found = UiQuery.near(more, AccessibilityRole.Button, "Save");
+      final more = UiQuery.require(root, "More editor actions", AccessibilityRole.Button);
+      final found = UiQuery.near(more, AccessibilityRole.Button, "Save");
       if (found == null) throw "The toolbar has no Save button";
       return found;
     }
     // A transport button, next to the state chip: the Sensors pane has buttons of the same names.
     function transport(root:haxeon.ui.core.RenderNode, label:String):haxeon.ui.core.RenderNode {
-      var found = UiQuery.near(stateChip(root), AccessibilityRole.Button, label);
+      final found = UiQuery.near(stateChip(root), AccessibilityRole.Button, label);
       if (found == null) throw "The transport has no " + label + " button";
       return found;
     }
@@ -1375,7 +1403,7 @@ import tests.UiQuery.PaintMark;
       "pending simulation configuration refreshes both state labels");
     app.simulation.error = "Chrome test failure";
     root = submit();
-    var error = UiQuery.find(root, "Simulation error: Chrome test failure", AccessibilityRole.Text);
+    final error = UiQuery.find(root, "Simulation error: Chrome test failure", AccessibilityRole.Text);
     check(error != null && UiQuery.visible(error), "simulation errors refresh status text and color");
     app.simulation.error = null;
 
@@ -1394,27 +1422,27 @@ import tests.UiQuery.PaintMark;
     TestEventRuntime.withEvents(events -> dockedNavigationInputWithEvents(events));
   }
 
-  static function dockedNavigationInputWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var fonts = haxeon.ui.FontCollection.create();
+  static function dockedNavigationInputWithEvents(events:EventPump):Void {
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var directory = "build/navigation-input-test-" + '${std.time.Clock.unixTime().toInt()}';
+    final directory = "build/navigation-input-test-" + '${std.time.Clock.unixTime().toInt()}';
     std.fs.Files.createDirectory(directory).unwrap();
-    var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    final app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     var requests = 0;
-    var host = UiHostContext.detached(fonts, events, () -> requests++);
-    var viewport = new EditorPerspectiveViewport("scene-perspective", app.scene, host);
+    final host = UiHostContext.detached(fonts, events, () -> requests++);
+    final viewport = new EditorPerspectiveViewport("scene-perspective", app.scene, host);
     app.perspectiveViewport = viewport;
     app.workspace.activate("perspective");
-    var frame = new LayoutFrame(1400, 900);
+    final frame = new LayoutFrame(1400, 900);
     defer {
       app.dispose();
       fonts.dispose();
     }
     var node = viewportPaintNode(app.submit(frame));
-    var bounds = node.globalBounds();
+    final bounds = node.globalBounds();
     viewport.renderedWidth = bounds.width.toInt();
     viewport.renderedHeight = bounds.height.toInt();
-    var x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
+    final x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
     var before = paintState(node), distance = viewport.camera.distance;
     // Warm both the editor submission cache and the dock pane cache.
     app.submit(frame);
@@ -1423,10 +1451,10 @@ import tests.UiQuery.PaintMark;
     node = viewportPaintNode(app.submit(frame));
     check(!paintState(node).same(before), "docked wheel zoom repaints the viewport");
     before = paintState(node);
-    var yaw = viewport.camera.yaw;
+    final yaw = viewport.camera.yaw;
     app.ui.pointerDown(x, y, 2);
     check(viewport.orbiting(), "orbit pivot is visible on press before movement");
-    var orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
+    final orbitPressKey = paintState(viewportPaintNode(app.submit(frame)));
     check(!orbitPressKey.same(before), "orbit press invalidates docked paint for pivot ring");
     app.ui.pointerMove(x + 30, y + 10);
     app.ui.pointerUp(x + 30, y + 10, 2);
@@ -1436,16 +1464,16 @@ import tests.UiQuery.PaintMark;
     app.ui.pointerMove(x, y);
     viewportPaintNode(app.submit(frame));
     before = paintState(viewportPaintNode(app.submit(frame)));
-    var drawnBefore = viewport.presentationKey();
+    final drawnBefore = viewport.presentationKey();
     app.ui.pointerDown(x, y, 2);
-    var pressed = paintState(viewportPaintNode(app.submit(frame)));
+    final pressed = paintState(viewportPaintNode(app.submit(frame)));
     check(!pressed.same(before), "stationary orbit press shows pivot ring through dock cache");
     app.ui.pointerUp(x, y, 2);
-    var released = paintState(viewportPaintNode(app.submit(frame)));
+    final released = paintState(viewportPaintNode(app.submit(frame)));
     check(!released.same(pressed) && viewport.presentationKey() == drawnBefore,
       'stationary orbit release removes pivot ring through dock cache; drawn before=$drawnBefore '
       + 'after=${viewport.presentationKey()} hover=${viewport.hoverRevision} camera=${viewport.camera.revision}');
-    var target = viewport.camera.targetX;
+    final target = viewport.camera.targetX;
     app.ui.pointerDown(x, y, 0, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
     check(!viewport.orbiting(), "panning does not show the orbit pivot");
     app.ui.pointerMove(x + 25, y, haxeon.ui.core.UiEvent.UiModifier.Alt | haxeon.ui.core.UiEvent.UiModifier.Shift);
@@ -1453,29 +1481,33 @@ import tests.UiQuery.PaintMark;
     check(viewport.camera.targetX != target, "docked Alt+Shift drag pans");
     check(!paintState(viewportPaintNode(app.submit(frame))).same(released), "docked pan repaints the viewport");
     // Hold RMB: look around the eye, then advance WASD through real app submissions.
-    var eye = viewport.camera.eyePosition();
+    final eye = viewport.camera.eyePosition();
     app.ui.pointerDown(x, y, 1);
     check(viewport.flying() && !viewport.orbiting(), "right mouse enters fly without orbit marker");
     app.ui.pointerMove(x + 35, y + 20);
-    var lookedEye = viewport.camera.eyePosition();
+    final lookedEye = viewport.camera.eyePosition();
     for (axis in 0...3) near(lookedEye[axis], eye[axis], "RMB look preserves eye position");
     app.ui.key(UiEventKind.KeyDown, UiKey.W);
-    var backward = viewport.camera.viewDirection();
-    var speed = Math.max(0.1, viewport.camera.distance * 0.5);
+    final backward = viewport.camera.viewDirection();
+    final speed = Math.max(0.1, viewport.camera.distance * 0.5);
     before = paintState(viewportPaintNode(app.submit(frame)));
     frame.deltaSeconds = 0.02;
     app.submit(frame);
-    var moved = viewport.camera.eyePosition();
-    for (axis in 0...3) near(moved[axis],
-      eye[axis] - backward[axis] * speed * 0.02,
-      "held W advances camera once per host frame");
+    final moved = viewport.camera.eyePosition();
+    for (axis in 0...3) {
+      near(moved[axis],
+        eye[axis] - backward[axis] * speed * 0.02,
+        "held W advances camera once per host frame");
+    }
     check(!paintState(viewportPaintNode(app.submit(new LayoutFrame(1400, 900)))).same(before),
       "fly movement invalidates docked paint");
     app.ui.key(UiEventKind.KeyDown, UiKey.LeftShift, UiModifier.Shift);
     app.submit(frame);
-    var fast = viewport.camera.eyePosition();
-    for (axis in 0...3) near(fast[axis],
-      moved[axis] - backward[axis] * speed * 0.02 * 4, "Shift boosts flight speed");
+    final fast = viewport.camera.eyePosition();
+    for (axis in 0...3) {
+      near(fast[axis],
+        moved[axis] - backward[axis] * speed * 0.02 * 4, "Shift boosts flight speed");
+    }
     app.ui.key(UiEventKind.KeyUp, UiKey.W, UiModifier.Shift);
     var stoppedRevision = viewport.camera.revision;
     app.submit(frame);
@@ -1508,33 +1540,33 @@ import tests.UiQuery.PaintMark;
     TestEventRuntime.withEvents(events -> perspectiveHoverInputWithEvents(events));
   }
 
-  static function perspectiveHoverInputWithEvents(events:haxeon.platform.event.EventPump):Void {
-    var scene = new EditorScene();
+  static function perspectiveHoverInputWithEvents(events:EventPump):Void {
+    final scene = new EditorScene();
     var frameRequests = 0;
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events, () -> {
+    final host = UiHostContext.detached(TestPaths.hostFonts(), events, () -> {
       frameRequests++;
     });
-    var viewport = new EditorPerspectiveViewport("hover-test", scene, host);
-    var ui = new UiContext();
+    final viewport = new EditorPerspectiveViewport("hover-test", scene, host);
+    final ui = new UiContext();
     defer {
       ui.dispose();
       scene.dispose();
     }
-    var rotatedBox = nativekit.scene.Transform.identity().set(0,
+    final rotatedBox = Transform.identity().set(0,
       0).set(1, 2).set(4, -3).set(5, 0).translated(1, 2, 3);
-    var rotatedBounds = EditorPerspectiveViewport.transformedBounds(rotatedBox, 4, 6, 8);
+    final rotatedBounds = EditorPerspectiveViewport.transformedBounds(rotatedBox, 4, 6, 8);
     check(nearValue(rotatedBounds[0],
       -8) && nearValue(rotatedBounds[3], 10) && nearValue(rotatedBounds[1], -2) && nearValue(rotatedBounds[4],
       6) && nearValue(rotatedBounds[2],
       -1) && nearValue(rotatedBounds[5],
       7),
       "clip bounds preserve rotated and scaled box extents");
-    var box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
+    final box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
     if (box == null) throw "missing box fixture";
     viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
       1);
-    var firstTransform = viewport.displayTransform(box);
-    var firstBounds = EditorPerspectiveViewport.transformedBounds(firstTransform, 0, 0, 0);
+    final firstTransform = viewport.displayTransform(box);
+    final firstBounds = EditorPerspectiveViewport.transformedBounds(firstTransform, 0, 0, 0);
     check(nearValue(firstBounds[0], 1.0) && nearValue(firstBounds[1], 2.0),
       "display transform resolves a simulation pose by object id");
     check(viewport.displayTransform(box) == firstTransform,
@@ -1543,19 +1575,19 @@ import tests.UiQuery.PaintMark;
       1);
     check(viewport.displayTransform(box) == firstTransform,
       "successive presentations reuse viewport scratch transforms");
-    var nextBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box),
+    final nextBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box),
       0, 0, 0, firstBounds);
     check(nextBounds == firstBounds, "clip bounds reuse caller storage");
     check(nearValue(nextBounds[0], 4.0),
       "new pose input invalidates transforms even when the supplied revision is unchanged");
     viewport.setSimulationState(false, [], 2);
-    var authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
+    final authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
     check(nearValue(authoredBounds[0], box.x), "stopping simulation restores the authored display transform");
     viewport.renderedWidth = 800;
     viewport.renderedHeight = 600;
     viewport.frameSelected();
     frameRequests = 0;
-    var beforeKey = viewport.presentationKey();
+    final beforeKey = viewport.presentationKey();
     ui.submit(viewport, new LayoutFrame(800.0, 600.0));
 
     ui.pointerMove(400.0, 300.0);
@@ -1563,7 +1595,7 @@ import tests.UiQuery.PaintMark;
     check(frameRequests == 1, "perspective pointer hover requests a repaint");
     check(viewport.presentationKey() != beforeKey,
       "perspective pointer hover changes the presentation cache key");
-    var hoveredView = scene.configureRenderView(new SceneView(),
+    final hoveredView = scene.configureRenderView(new SceneView(),
       viewport.camera.viewProjection(800.0 / 600.0),
       null,
       viewport.hoveredId());
@@ -1573,7 +1605,7 @@ import tests.UiQuery.PaintMark;
     ui.pointerMove(0.0, 0.0);
     check(viewport.hoveredId() == null, "perspective pointer hover clears outside scene geometry");
     check(frameRequests == 2, "clearing perspective pointer hover requests a repaint");
-    var clearedView = scene.configureRenderView(new SceneView(),
+    final clearedView = scene.configureRenderView(new SceneView(),
       viewport.camera.viewProjection(800.0 / 600.0),
       null,
       viewport.hoveredId());
@@ -1588,7 +1620,7 @@ import tests.UiQuery.PaintMark;
     ui.submit(viewport, new LayoutFrame(800.0, 600.0));
     check(viewport.hoveredId() == null, "hiding the hovered part clears the hover without a pointer move");
     // Even if a stale hover id reaches the render view, a hidden object shows no hover highlight.
-    var hiddenHoverView = scene.configureRenderView(new SceneView(),
+    final hiddenHoverView = scene.configureRenderView(new SceneView(),
       viewport.camera.viewProjection(800.0 / 600.0),
       null,
       "box");
@@ -1597,15 +1629,15 @@ import tests.UiQuery.PaintMark;
   }
 
   static function cadFaceHoverPresentation():Void {
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     defer scene.dispose();
     check(scene.createMountingPlate(), "CAD plate is available for face hover");
-    var hit = scene.hoverHit(0.03, 0.0);
+    final hit = scene.hoverHit(0.03, 0.0);
     check(hit.id != "scene", "CAD face hover resolves the object under the cursor (" + hit.id + ")");
     check(hit.faceIndex >= 0, "CAD face hover preserves the picked face identity");
-    var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
+    final view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
     check(view.visibilityOverrideCount() == 1, "CAD face hover presents a dedicated face overlay node");
-    var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
+    final overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
     check(overlays.length == 1 && faceNode != null
       && overlays[0].get_node().get_value() == faceNode.stableValue()
       && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
@@ -1614,7 +1646,7 @@ import tests.UiQuery.PaintMark;
 
   /** A one-triangle preview object whose only face carries hover identity 7. */
   static function trianglePreviewScene():EditorScene {
-    var positions = std.bytes.Bytes.alloc(3 * 12);
+    final positions = Bytes.alloc(3 * 12);
     positions.setFloat(0, -0.1);
     positions.setFloat(4, -0.1);
     positions.setFloat(8, 0.0);
@@ -1624,25 +1656,25 @@ import tests.UiQuery.PaintMark;
     positions.setFloat(24, 0.0);
     positions.setFloat(28, 0.1);
     positions.setFloat(32, 0.0);
-    var normals = std.bytes.Bytes.alloc(3 * 12);
+    final normals = Bytes.alloc(3 * 12);
     for (index in 0...3) {
       normals.setFloat(index * 12, 0.0);
       normals.setFloat(index * 12 + 4, 0.0);
       normals.setFloat(index * 12 + 8, 1.0);
     }
-    var indices = std.bytes.Bytes.alloc(3 * 4);
+    final indices = Bytes.alloc(3 * 4);
     indices.setInt32(0, 0);
     indices.setInt32(4, 1);
     indices.setInt32(8, 2);
-    var geometry = new GeometryData();
+    final geometry = new GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, 3, 12);
     geometry.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, 3, 12);
     geometry.setIndexBuffer(indices, 3);
     geometry.addSubelement(0, 1, 7);
     geometry.setBounds(-0.1, -0.1, 0.0, 0.1, 0.1, 0.0);
-    var generated = new Map<String, GeometryData>();
+    final generated = new Map<String, GeometryData>();
     generated.set("preview-mesh", geometry);
-    var data:Array<app.SceneObjectData> = [new app.SceneObjectData {
+    final data:Array<app.SceneObjectData> = [new app.SceneObjectData {
       id = "preview",
       label = "Preview",
       type = "cad-preview",
@@ -1665,14 +1697,14 @@ import tests.UiQuery.PaintMark;
   }
 
   static function cadPreviewFaceHoverPresentation():Void {
-    var scene = trianglePreviewScene();
+    final scene = trianglePreviewScene();
     defer scene.dispose();
-    var hit = scene.hoverHit(0.0, 0.0);
+    final hit = scene.hoverHit(0.0, 0.0);
     check(hit.id == "preview", "CAD preview face hover resolves the preview object");
     check(hit.faceIndex == 7, "CAD preview face hover preserves the mesh face identity");
-    var view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
+    final view = scene.configureRenderView(new SceneView(), Transform.identity(), null, hit.id, hit.faceIndex);
     check(view.visibilityOverrideCount() == 1, "CAD preview face hover presents a dedicated face overlay node");
-    var overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
+    final overlays = view.hoverOverrideValues(), faceNode = scene.faceHoverNodes.get(hit.id);
     check(overlays.length == 1 && faceNode != null
       && overlays[0].get_node().get_value() == faceNode.stableValue()
       && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
@@ -1680,24 +1712,24 @@ import tests.UiQuery.PaintMark;
   }
 
   static function simulatedHoverFollowsPose():Void {
-    var scene = trianglePreviewScene();
+    final scene = trianglePreviewScene();
     defer scene.dispose();
-    var half = Math.PI / 8;
-    var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
+    final half = Math.PI / 8;
+    final pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
       id: "preview",
       position: [5.0, 0.0, 0.0],
       rotation: [0.0, 0.0, Math.sin(half), Math.cos(half)]
     };
-    var moved = new PerspectiveCamera();
+    final moved = new PerspectiveCamera();
     moved.frame(5.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
-    var rest = new PerspectiveCamera();
+    final rest = new PerspectiveCamera();
     rest.frame(0.0, 0.0, 0.0, 0.4, 0.4, 0.2, 4.0 / 3.0);
-    var view = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose]);
-    var movedRay = moved.screenRay(400, 300, 800, 600);
-    var restRay = rest.screenRay(400, 300, 800, 600);
+    final view = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose]);
+    final movedRay = moved.screenRay(400, 300, 800, 600);
+    final restRay = rest.screenRay(400, 300, 800, 600);
 
     // Hover tests the posed geometry, not the authored placement.
-    var hit = scene.hoverHitRayWithView(view,
+    final hit = scene.hoverHitRayWithView(view,
       movedRay.originX,
       movedRay.originY,
       movedRay.originZ,
@@ -1706,7 +1738,7 @@ import tests.UiQuery.PaintMark;
       movedRay.directionZ);
     check(hit.id == "preview" && hit.faceIndex == 7,
       "simulated hover finds the face where the pose put it (" + hit.id + ")");
-    var vacated = scene.hoverHitRayWithView(view,
+    final vacated = scene.hoverHitRayWithView(view,
       restRay.originX,
       restRay.originY,
       restRay.originZ,
@@ -1714,7 +1746,7 @@ import tests.UiQuery.PaintMark;
       restRay.directionY,
       restRay.directionZ);
     check(vacated.id == "scene", "simulated hover ignores the authored placement the pose vacated");
-    var authored = scene.hoverHitRay(movedRay.originX,
+    final authored = scene.hoverHitRay(movedRay.originX,
       movedRay.originY,
       movedRay.originZ,
       movedRay.directionX,
@@ -1724,7 +1756,7 @@ import tests.UiQuery.PaintMark;
 
     // The face overlay is a child node, so it needs the object's pose as well.
     check(view.poseOverrideCount() == 1, "an unhovered simulated view poses only the object");
-    var hovered = scene.configureRenderView(new SceneView(),
+    final hovered = scene.configureRenderView(new SceneView(),
       moved.viewProjection(4.0 / 3.0),
       [pose],
       hit.id,
@@ -1732,17 +1764,17 @@ import tests.UiQuery.PaintMark;
     check(hovered.poseOverrideCount() == 2,
       "the simulated face overlay is posed with its object (" + hovered.poseOverrideCount() + ")");
     check(hovered.visibilityOverrideCount() == 1, "the simulated face overlay is shown");
-    var elsewhere = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose], "scene",
+    final elsewhere = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose], "scene",
       -1);
     check(elsewhere.poseOverrideCount() == 1, "no overlay pose without a hovered face");
   }
 
   static function packedPoseEditing():Void {
-    var scene = nativekit.scene.Scene.create();
-    var transaction = scene.beginTransaction();
-    var first = transaction.createNode(), second = transaction.createNode();
+    final scene = nativekit.scene.Scene.create();
+    final transaction = scene.beginTransaction();
+    final first = transaction.createNode(), second = transaction.createNode();
     transaction.commit();
-    var view = new SceneView();
+    final view = new SceneView();
     view.replacePoses([first], [Transform.identity()]);
     check(view.poseOverrideCount() == 1, "packed pose publication records its count");
     view.setPose(first, Transform.identity().translated(2, 3, 4));
@@ -1763,9 +1795,9 @@ import tests.UiQuery.PaintMark;
 
   @:allow(tests.AppTests) static function main():Int {
     packedPoseEditing();
-    var emptyApp = new ReferenceEditorApp();
+    final emptyApp = new ReferenceEditorApp();
     check(emptyApp.scene.items().length == 0, "default launch starts with an empty scene");
-    var commandIds = emptyApp.commands.ids().join(",");
+    final commandIds = emptyApp.commands.ids().join(",");
     emptyApp.invalidateView();
     check(emptyApp.commands.ids().join(",") == commandIds, "view-local invalidation preserves the command registry");
     emptyApp.dispose();
@@ -1779,29 +1811,29 @@ import tests.UiQuery.PaintMark;
     cadFaceHoverPresentation();
     cadPreviewFaceHoverPresentation();
     simulatedHoverFollowsPose();
-    var scene = new EditorScene();
+    final scene = new EditorScene();
     try {
       check(scene.items().length == 2, "two initial objects");
       check(scene.pick(-1.5, 0) == "box", "pick first object");
       check(scene.pick(1.1, 0) == "tower", "pick second object");
       check(scene.pick(8, 8) == "scene", "empty space clears selection");
-      var tree = new EditorSceneTree(scene);
+      final tree = new EditorSceneTree(scene);
       check(tree.childCount("scene") == 2, "hierarchy reflects scene");
       check(tree.childKeyAt("scene", 1) == "tower", "stable hierarchy identity");
-      var contentBeforeSelection = scene.revision;
-      var selectionBeforeSelection = scene.selectionRevision;
+      final contentBeforeSelection = scene.revision;
+      final selectionBeforeSelection = scene.selectionRevision;
       check(scene.select("tower"), "selection changes to another object");
       check(scene.revision == contentBeforeSelection && scene.selectionRevision > selectionBeforeSelection,
         "selection leaves scene content revision unchanged");
       scene.select("box");
 
-      var camera = new PerspectiveCamera();
+      final camera = new PerspectiveCamera();
       camera.frame(-1.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
       check(EditorPerspectiveViewport.pickScene(scene, camera, 800, 600, 400, 300) == "box",
         "perspective picking after framing");
-      var originalTarget = camera.targetX;
-      var originalRevision = scene.revision;
-      var x = new PropertyBinding(property(scene.properties(), "position-x"), scene.context());
+      final originalTarget = camera.targetX;
+      final originalRevision = scene.revision;
+      final x = new PropertyBinding(property(scene.properties(), "position-x"), scene.context());
       check((x.apply(PropertyValue.Float(-2.5))).isApplied(), "position edit accepted");
       near(scene.info("box").localTransform().element(12), -2.5, "selected object moved");
       near(scene.info("tower").localTransform().element(12), 1.1, "other object unchanged");
@@ -1812,7 +1844,7 @@ import tests.UiQuery.PaintMark;
       check(scene.document.isDirty && scene.document.canUndo, "edit recorded in document");
 
       scene.select("tower");
-      var towerX = new PropertyBinding(property(scene.properties(), "position-x"), scene.context());
+      final towerX = new PropertyBinding(property(scene.properties(), "position-x"), scene.context());
       towerX.apply(PropertyValue.Float(2.0));
       check(scene.document.history.undoCount == 2, "different objects do not coalesce edits");
       scene.document.undo();
@@ -1823,7 +1855,7 @@ import tests.UiQuery.PaintMark;
       scene.document.redo();
       near(scene.info("box").localTransform().element(12), -2.5, "redo original object");
 
-      var visibility = new PropertyBinding(property(scene.properties(), "visible"), scene.context());
+      final visibility = new PropertyBinding(property(scene.properties(), "visible"), scene.context());
       visibility.apply(PropertyValue.Bool(false));
       check(!scene.info("tower").visible(), "hide selected object");
       check(scene.pick(1.1, 0) == "scene", "hidden object cannot be picked");

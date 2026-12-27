@@ -62,23 +62,29 @@ class RrtConnect implements MotionPlanner {
     progress("endpoints", true);
     var n = space.dimension();
     if (start == null || goal == null
-      || start.length != n || goal.length != n) throw 'RRT-Connect needs a start and a goal of $n joints';
+      || start.length != n || goal.length != n) {
+      throw 'RRT-Connect needs a start and a goal of $n joints';
+    }
     var lower = space.lower(), upper = space.upper();
     // Runtime setpoints can land one ULP outside an exact stop after coupled
     // coordinates are reconstructed. Snap residue before collision checks;
     // keep the caller's arrays intact and reject physical overtravel.
     start = start.copy();
     goal = goal.copy();
-    for (q in [start, goal]) for (k in 0...n) if (!(q[k] >= lower[k] && q[k] <= upper[k])) {
-      var tolerance = 1e-12 * Math.max(1.0,
-        Math.max(Math.isFinite(lower[k]) ? Math.abs(lower[k]) : 0.0,
-        Math.isFinite(upper[k]) ? Math.abs(upper[k]) : 0.0));
-      if (Math.isFinite(q[k]) && q[k] < lower[k] && lower[k] - q[k] <= tolerance) q[k] = lower[k];
-      else if (Math.isFinite(q[k]) && q[k] > upper[k] && q[k] - upper[k] <= tolerance) q[k] = upper[k];
-      else return failed('${q == start ? "start" : "goal"} outside the joint bounds: joint $k (${q[k]}), ${lower[k]}..${upper[k]}',
-        0,
-        0,
-        began);
+    for (q in [start, goal]) {
+      for (k in 0...n) {
+        if (!(q[k] >= lower[k] && q[k] <= upper[k])) {
+          var tolerance = 1e-12 * Math.max(1.0,
+            Math.max(Math.isFinite(lower[k]) ? Math.abs(lower[k]) : 0.0,
+            Math.isFinite(upper[k]) ? Math.abs(upper[k]) : 0.0));
+          if (Math.isFinite(q[k]) && q[k] < lower[k] && lower[k] - q[k] <= tolerance) q[k] = lower[k];
+          else if (Math.isFinite(q[k]) && q[k] > upper[k] && q[k] - upper[k] <= tolerance) q[k] = upper[k];
+          else return failed('${q == start ? "start" : "goal"} outside the joint bounds: joint $k (${q[k]}), ${lower[k]}..${upper[k]}',
+            0,
+            0,
+            began);
+        }
+      }
     }
     var startProblem = timed(() -> checking.invalid(start));
     if (startProblem != null) return failed('start in collision: $startProblem', 0, 0, began);
@@ -90,8 +96,11 @@ class RrtConnect implements MotionPlanner {
     var guided:Array<Array<Float>> = [];
     for (hint in hints) {
       var valid = hint != null && hint.length == n;
-      if (valid) for (k in 0...n)
-        if (!Math.isFinite(hint[k]) || hint[k] < lower[k] || hint[k] > upper[k]) valid = false;
+      if (valid) {
+        for (k in 0...n) {
+          if (!Math.isFinite(hint[k]) || hint[k] < lower[k] || hint[k] > upper[k]) valid = false;
+        }
+      }
       if (valid && timed(() -> checking.invalid(hint)) == null) guided.push(hint.copy());
     }
     var rng = new PlannerRandom(seed);
@@ -100,20 +109,24 @@ class RrtConnect implements MotionPlanner {
       // Guides are proposals, not mandatory stops or cached collision answers.
       var vertices = [start, goal].concat(guided.slice(0, 30));
       var edges:Array<Float> = [], first:Array<Int> = [], second:Array<Int> = [];
-      for (i in 0...vertices.length) for (j in i + 1...vertices.length) {
-        for (value in vertices[i]) edges.push(value);
-        for (value in vertices[j]) edges.push(value);
-        first.push(i);
-        second.push(j);
+      for (i in 0...vertices.length) {
+        for (j in i + 1...vertices.length) {
+          for (value in vertices[i]) edges.push(value);
+          for (value in vertices[j]) edges.push(value);
+          first.push(i);
+          second.push(j);
+        }
       }
       edgeChecks += first.length;
       var checkBegan = std.time.Clock.unixTime();
       var checked = checking.edgesClear(edges, first.length);
       checkSeconds += std.time.Clock.unixTime() - checkBegan;
       var neighbours = [for (_ in vertices) new Array<Int>()];
-      for (i in 0...checked.length) if (checked[i]) {
-        neighbours[first[i]].push(second[i]);
-        neighbours[second[i]].push(first[i]);
+      for (i in 0...checked.length) {
+        if (checked[i]) {
+          neighbours[first[i]].push(second[i]);
+          neighbours[second[i]].push(first[i]);
+        }
       }
       var parent = [for (_ in vertices) -1], cost = [for (_ in vertices) Math.POSITIVE_INFINITY];
       var visited = [for (_ in vertices) false];
@@ -121,17 +134,21 @@ class RrtConnect implements MotionPlanner {
       cost[0] = 0.0;
       for (_ in 0...vertices.length) {
         var at = -1, nearest = Math.POSITIVE_INFINITY;
-        for (i in 0...vertices.length) if (!visited[i] && cost[i] < nearest) {
-          at = i;
-          nearest = cost[i];
+        for (i in 0...vertices.length) {
+          if (!visited[i] && cost[i] < nearest) {
+            at = i;
+            nearest = cost[i];
+          }
         }
         if (at < 0 || at == 1) break;
         visited[at] = true;
-        for (neighbour in neighbours[at]) if (!visited[neighbour]) {
-          var proposed = cost[at] + PlannerTree.distance(vertices[at], vertices[neighbour]);
-          if (proposed < cost[neighbour]) {
-            parent[neighbour] = at;
-            cost[neighbour] = proposed;
+        for (neighbour in neighbours[at]) {
+          if (!visited[neighbour]) {
+            var proposed = cost[at] + PlannerTree.distance(vertices[at], vertices[neighbour]);
+            if (proposed < cost[neighbour]) {
+              parent[neighbour] = at;
+              cost[neighbour] = proposed;
+            }
           }
         }
       }
@@ -225,7 +242,7 @@ class RrtConnect implements MotionPlanner {
     return flags;
   }
 
-  function timed(check:Void->Null<String>):Null<String> {
+  function timed(check:() -> Null<String>):Null<String> {
     var began = std.time.Clock.unixTime();
     progress(phase);
     var result = check();
@@ -264,10 +281,12 @@ class RrtConnect implements MotionPlanner {
       var flags = checking.edgesClear(edges, tries.length);
       checkSeconds += std.time.Clock.unixTime() - began;
       // Apply the first clear one (later ones may index a changed path).
-      for (k in 0...tries.length) if (flags[k]) {
-        var i = tries[k][0], j = tries[k][1];
-        path = path.slice(0, i + 1).concat(path.slice(j));
-        break;
+      for (k in 0...tries.length) {
+        if (flags[k]) {
+          var i = tries[k][0], j = tries[k][1];
+          path = path.slice(0, i + 1).concat(path.slice(j));
+          break;
+        }
       }
     }
     if (shortcutRounds <= 0 || visibilityCheckLimit <= 0 || path.length <= 2) return path;
@@ -292,10 +311,12 @@ class RrtConnect implements MotionPlanner {
         var flags = checking.edgesClear(edges, indices.length);
         checkSeconds += std.time.Clock.unixTime() - began;
         var found = false;
-        for (index in 0...indices.length) if (flags[index]) {
-          next = indices[index];
-          found = true;
-          break;
+        for (index in 0...indices.length) {
+          if (flags[index]) {
+            next = indices[index];
+            found = true;
+            break;
+          }
         }
         if (found) break;
       }

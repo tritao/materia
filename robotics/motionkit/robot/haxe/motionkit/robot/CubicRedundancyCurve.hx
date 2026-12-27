@@ -9,11 +9,18 @@ class CubicRedundancyCurve implements RedundancyCurve {
   public function new(distances:Array<Float>, values:Array<Float>, first:Array<Float>, ?lower:Float, ?upper:Float) {
     if (distances == null
       || distances.length < 2 || values == null || first == null || values.length != distances.length
-      || first.length != distances.length) throw "Constrained curve requires aligned values and derivatives";
+      || first.length != distances.length) {
+      throw "Constrained curve requires aligned values and derivatives";
+    }
     this.distances = distances.copy();
     coefficients = [];
-    for (i in 0...distances.length) if (!Math.isFinite(distances[i]) || !Math.isFinite(values[i])
-      || !Math.isFinite(first[i]) || i > 0 && distances[i] <= distances[i - 1]) throw "Invalid constrained curve knot";
+    for (i in 0...distances.length) {
+      if (!Math.isFinite(distances[i]) || !Math.isFinite(values[i])
+        || !Math.isFinite(first[i])
+        || (i > 0 && distances[i] <= distances[i - 1])) {
+        throw "Invalid constrained curve knot";
+      }
+    }
     for (i in 0...distances.length - 1) {
       var h = distances[i + 1] - distances[i], delta = values[i + 1] - values[i];
       coefficients.push([
@@ -45,7 +52,9 @@ class CubicRedundancyCurve implements RedundancyCurve {
         } else if (max - min > hi - lo) {
           scale = (hi - lo) / (max - min);
           shift = lo - scale * min;
-        } else shift = min < lo ? lo - min : hi - max;
+        } else {
+          shift = min < lo ? lo - min : hi - max;
+        }
         for (c in coefficients) {
           c[0] = scale * c[0] + shift;
           for (j in 1...4) c[j] *= scale;
@@ -55,7 +64,9 @@ class CubicRedundancyCurve implements RedundancyCurve {
   }
   public function evaluate(distance:Float):SplineSample {
     if (!Math.isFinite(distance) || distance < distances[0]
-      || distance > distances[distances.length - 1]) throw "Constrained curve evaluation is outside its path range";
+      || distance > distances[distances.length - 1]) {
+      throw "Constrained curve evaluation is outside its path range";
+    }
     var lo = 0, hi = distances.length - 1;
     while (hi - lo > 1) {
       var mid = ((lo + hi) / 2).toInt();

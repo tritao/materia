@@ -4,14 +4,16 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Plane as Plane;
 
 class Curve extends Model {
   public function new(shape:Shape, operation:Null<Operation> = null) {
     super(shape, operation);
     try {
       if (shape.subshapeCount(CadKit.ShapeKind.Face) > 0
-        || (!isEmpty() && shape.subshapeCount(CadKit.ShapeKind.Edge) == 0)) throw "curve requires edges or wires";
+        || (!isEmpty() && shape.subshapeCount(CadKit.ShapeKind.Edge) == 0)) {
+        throw "curve requires edges or wires";
+      }
     } catch (error:Exception) {
       close();
       throw error;
@@ -28,9 +30,9 @@ class Curve extends Model {
   }
 
   /**
-		`curve`, a single edge, with that edge named `id` (a sketch entity, a template role), so the faces swept from it
-		are named after it (plans/TOPOLOGICAL_NAMING.md). Takes ownership of `curve`.
-	**/
+    `curve`, a single edge, with that edge named `id` (a sketch entity, a template role), so the faces swept from it
+    are named after it (plans/TOPOLOGICAL_NAMING.md). Takes ownership of `curve`.
+   **/
   public static function named(curve:Curve, id:String):Curve {
     defer curve.close();
     var result = new Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
@@ -123,9 +125,10 @@ class Curve extends Model {
       for (edge in edges) edge.close();
     }
     for (curve in curves) {
-      for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge))
+      for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         edges.push(curve.shape.subshape(CadKit.ShapeKind.Edge,
           i));
+      }
     }
     var wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
     // The wire is made of every edge of the curves, in order: keyed by the curves' keys when they all have one.

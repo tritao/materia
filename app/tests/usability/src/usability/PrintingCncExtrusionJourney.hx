@@ -30,14 +30,14 @@ import materia.project.SceneArtifact.SceneArtifactPrinting;
 class PrintingCncExtrusionJourney {
   /** The window sizes every screen is audited at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 768.0], [900.0, 720.0]];
-  static inline var TIME = "Geometry time (seconds)";
-  static inline var ASSUME = "Assume input satisfied now (0 s wait)";
-  static inline var BARS = "Available bar lengths (mm, comma separated)";
-  static inline var KERF = "Saw kerf (mm)";
-  static inline var OFFCUTS = "Offcuts: profile:length:quantity; …";
-  static inline var WIDTH = "Outside width in mm";
+  static inline final TIME = "Geometry time (seconds)";
+  static inline final ASSUME = "Assume input satisfied now (0 s wait)";
+  static inline final BARS = "Available bar lengths (mm, comma separated)";
+  static inline final KERF = "Saw kerf (mm)";
+  static inline final OFFCUTS = "Offcuts: profile:length:quantity; …";
+  static inline final WIDTH = "Outside width in mm";
   /** The least contrast of text with what is behind it, as WCAG AA asks for text of the editor's sizes. */
-  static inline var READABLE = 4.5;
+  static inline final READABLE = 4.5;
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -48,12 +48,12 @@ class PrintingCncExtrusionJourney {
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var refusing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite, true));
+    final refusing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite, true));
     refusing.lookThroughAxes();
     refusing.refusePreview();
 
     suite.closeEditor();
-    var printing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite));
+    final printing = new PrintingCncExtrusionJourney(suite, launchPrinter(suite));
     printing.openPreview();
     printing.lookAroundPreview();
     printing.finishPreview();
@@ -61,13 +61,13 @@ class PrintingCncExtrusionJourney {
     printing.closePreview();
 
     suite.closeEditor();
-    var milling = new PrintingCncExtrusionJourney(suite, suite.launchMachine());
+    final milling = new PrintingCncExtrusionJourney(suite, suite.launchMachine());
     milling.refusePosition();
     milling.slowAndHold();
     milling.stopJob();
 
     suite.closeEditor();
-    var designing = new PrintingCncExtrusionJourney(suite,
+    final designing = new PrintingCncExtrusionJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     designing.filterParts();
     designing.lookUpProduct();
@@ -76,25 +76,25 @@ class PrintingCncExtrusionJourney {
     designing.mountNut();
 
     suite.closeEditor();
-    var framing = new PrintingCncExtrusionJourney(suite, launchFrame(suite));
+    final framing = new PrintingCncExtrusionJourney(suite, launchFrame(suite));
     framing.planStock();
     framing.resizeFrame();
   }
 
   static function launchPrinter(suite:UsabilitySuite, spool:Bool = false):UiDriver {
-    var folder = suite.newFolder(), path = folder + "/printer.mtrg";
+    final folder = suite.newFolder(), path = folder + "/printer.mtrg";
     PrinterFixture.write(path, spool);
-    var editor = suite.launchDocument(folder, path);
+    final editor = suite.launchDocument(folder, path);
     editor.waitFor("the printer to open", _ -> editor.visible("MACHINE CONTROL", AccessibilityRole.Text));
     return editor;
   }
 
   /** The frame Create new frame project would save, since its file dialog has no window here. */
   static function launchFrame(suite:UsabilitySuite):UiDriver {
-    var folder = suite.newFolder(), path = folder + "/frame.mtrg";
+    final folder = suite.newFolder(), path = folder + "/frame.mtrg";
     std.fs.Files.write(path, SceneArtifact.encode(new ExtrusionFrameBuilder("I5-1x1", 400, 300, 300).artifact()))
       .unwrap();
-    var editor = suite.launchDocument(folder, path);
+    final editor = suite.launchDocument(folder, path);
     editor.waitFor("the frame to open", _ -> editor.visible("Hierarchy", AccessibilityRole.Tab)
       && editor.hierarchyRows().length > 1);
     return editor;
@@ -177,7 +177,7 @@ class PrintingCncExtrusionJourney {
     editor.clickNode(editor.reveal(TIME, AccessibilityRole.Slider));
     editor.waitFor("the scrubbed time", _ -> editor.shows("Geometry paused"));
     checkOffered("Continue preview", true, "a scrubbed preview plays on");
-    var scrubbed = previewTime();
+    final scrubbed = previewTime();
     editor.click(UsabilitySuite.named(editor, ["Step", "Simulation: Step"], ""), AccessibilityRole.Button);
     editor.waitFor("one step", _ -> previewTime() > scrubbed);
     everywhere("preview scrubbed");
@@ -190,10 +190,12 @@ class PrintingCncExtrusionJourney {
 
   /** The time the panel says the preview is at. */
   function previewTime():Float {
-    var start = "Geometry time ";
-    for (text in editor.labels(AccessibilityRole.Text)) if (text.startsWith(start)) {
-      final split = text.removePrefix(start).splitOnce(" s ·");
-      if (split != null) return Float.parse(split.before).unwrap();
+    final start = "Geometry time ";
+    for (text in editor.labels(AccessibilityRole.Text)) {
+      if (text.startsWith(start)) {
+        final split = text.removePrefix(start).splitOnce(" s ·");
+        if (split != null) return Float.parse(split.before).unwrap();
+      }
     }
     throw "The panel shows no preview time";
   }
@@ -328,7 +330,7 @@ class PrintingCncExtrusionJourney {
     editor.pressKey(UiKey.Enter);
     press("Confirm fixed slot mate");
     editor.click("Hierarchy", AccessibilityRole.Tab);
-    UsabilitySuite.check(editor.hierarchyRows().filter(row -> row.toLowerCase().contains("nut")).length > 0,
+    UsabilitySuite.check(editor.hierarchyRows().any(row -> row.toLowerCase().contains("nut")),
       "the nut is in the scene");
     everywhere("nut mounted");
   }
@@ -403,10 +405,12 @@ class PrintingCncExtrusionJourney {
   function checkContrast(at:String):Void {
     editor.tree().walk(node -> {
       if (node.visualKind != LayoutVisualKind.Text || node.text == "" || !editor.onScreen(node)
-        || !UiDriver.isEnabled(node)) return;
-      var behind = backdrop(node);
+        || !UiDriver.isEnabled(node)) {
+        return;
+      }
+      final behind = backdrop(node);
       if (behind == null) return;
-      var ratio = contrast(node.textColor, behind);
+      final ratio = contrast(node.textColor, behind);
       suite.observe(ratio >= READABLE,
         '"${node.text}" has a contrast of only ${ratio.roundTo(1)} to 1 ($at)');
     });
@@ -416,7 +420,7 @@ class PrintingCncExtrusionJourney {
   static function backdrop(node:RenderNode):Null<Color> {
     var current:Null<RenderNode> = node;
     while (current != null) {
-      var background = current.style.background;
+      final background = current.style.background;
       if (background.alpha >= 1.0) return background;
       // A tint over something else is not measured.
       if (background.alpha > 0.0) return null;
@@ -426,7 +430,7 @@ class PrintingCncExtrusionJourney {
   }
 
   static function contrast(first:Color, second:Color):Float {
-    var a = luminance(first), b = luminance(second);
+    final a = luminance(first), b = luminance(second);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
@@ -442,7 +446,7 @@ class PrintingCncExtrusionJourney {
  * `MachineFixture` does for a mill. Lengths are millimetres; the job's own are metres.
  */
 private class PrinterFixture {
-  static inline var TRAVEL = 120.0;
+  static inline final TRAVEL = 120.0;
 
   /**
    * Two short beads, slow enough to pause in, with a wait for the hotend between a travel and the first of them.
@@ -464,7 +468,7 @@ private class PrinterFixture {
 
   /** With a `spool` the machine has an axis the print does not drive, which the geometry preview refuses. */
   public static function write(path:String, spool:Bool = false):Void {
-    var machine = new MachineAssembly();
+    final machine = new MachineAssembly();
     function block(id:String, width:Float, depth:Float, height:Float):Void
       machine.addComponent(id, ToolingBlock.fromBox({x: 0, y: 0, z: 0, width: width, depth: depth, height: height},
         "steel"));
@@ -498,11 +502,11 @@ private class PrinterFixture {
     turn("e", "carriage", "top", "gear");
     if (spool) turn("spool-turn", "frame", "holder", "spool");
 
-    var preview = AssemblyPreview.scene(machine, "usability-printer");
-    var assembly = preview.assemblyDefinition;
+    final preview = AssemblyPreview.scene(machine, "usability-printer");
+    final assembly = preview.assemblyDefinition;
     if (assembly == null) throw "The printer has no assembly";
     // Steppers that drive the axes through a 40 mm belt pulley, and the gear directly.
-    var actuators:Array<AssemblyActuator> = [for (joint in ["x", "y", "z", "e"]) {
+    final actuators:Array<AssemblyActuator> = [for (joint in ["x", "y", "z", "e"]) {
       id: "motor-" + joint,
       joint: joint,
       maxEffort: 0.4,
@@ -517,7 +521,7 @@ private class PrinterFixture {
       gearRatio: joint == "e" ? 1.0 : 2 * Math.PI / 40,
       gearEfficiency: 1.0
     }];
-    var printing:SceneArtifactPrinting = {
+    final printing:SceneArtifactPrinting = {
       source: program(),
       axes: ["x", "y", "z"],
       extruder: "e",
@@ -561,7 +565,7 @@ private class PrinterFixture {
       minExtrusionTemperature: 170.0,
       deposit: "printed"
     };
-    var driven:AssemblyDefinition = {
+    final driven:AssemblyDefinition = {
       schemaVersion: assembly.schemaVersion,
       id: assembly.id,
       lengthUnit: assembly.lengthUnit,
@@ -571,7 +575,7 @@ private class PrinterFixture {
       mates: assembly.mates,
       actuators: actuators
     };
-    var scene:SceneArtifactData = {
+    final scene:SceneArtifactData = {
       lengthUnit: preview.lengthUnit,
       metresPerUnit: preview.metresPerUnit,
       parts: preview.parts,

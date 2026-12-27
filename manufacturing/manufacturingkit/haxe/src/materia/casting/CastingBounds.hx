@@ -11,7 +11,9 @@ class CastingBounds {
     for (index in 0...3) {
       if (Math.abs(Math.abs(values[index]) - 1) > 1e-8) continue;
       var aligned = true;
-      for (other in 0...3) if (other != index && Math.abs(values[other]) > 1e-8) aligned = false;
+      for (other in 0...3) {
+        if (other != index && Math.abs(values[other]) > 1e-8) aligned = false;
+      }
       if (aligned) return index;
     }
     return null;

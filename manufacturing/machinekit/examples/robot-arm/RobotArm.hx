@@ -34,7 +34,9 @@ class ArmTable extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, thickness:Float = 30) {
     if (!(width > 0) || !(depth > 0) || !(thickness > 0) || !(height > thickness)
-      || width < 200 || depth < 200) throw "Table needs positive dimensions and legs under its top";
+      || width < 200 || depth < 200) {
+      throw "Table needs positive dimensions and legs under its top";
+    }
     super('TABLE-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "Work table",
       "steel",
@@ -66,9 +68,11 @@ class ArmTable extends MachineComponent {
       b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - thickness, height), "Top")
     ];
     var leg = 40.0, inset = 30.0;
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var x = sx * (width / 2 - inset - leg / 2), y = sy * (depth / 2 - inset - leg / 2);
-      parts.push(b.boxBetween(x - leg / 2, x + leg / 2, y - leg / 2, y + leg / 2, 0, height - thickness));
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        var x = sx * (width / 2 - inset - leg / 2), y = sy * (depth / 2 - inset - leg / 2);
+        parts.push(b.boxBetween(x - leg / 2, x + leg / 2, y - leg / 2, y + leg / 2, 0, height - thickness));
+      }
     }
     return b.label(b.unionAll(parts), "Table");
   }
@@ -159,17 +163,17 @@ typedef ArmJointSpec = {
  * (-Y). Without, it is the arm alone, to stand on something else by its pedestal's `floor`.
  */
 class RobotArm extends MachineAssembly {
-  public static inline var PEDESTAL_HEIGHT:Float = 300;
+  public static inline final PEDESTAL_HEIGHT:Float = 300;
   /** Work cell in front of the arm (-Y), in millimetres from the pedestal axis and the floor. */
-  public static inline var TABLE_TOP:Float = 250;
-  public static inline var TABLE_CENTRE_Y:Float = -650;
-  public static inline var WORKPIECE_WIDTH:Float = 60;
-  public static inline var WORKPIECE_HEIGHT:Float = 50;
-  public static inline var PAD_HEIGHT:Float = 2;
+  public static inline final TABLE_TOP:Float = 250;
+  public static inline final TABLE_CENTRE_Y:Float = -650;
+  public static inline final WORKPIECE_WIDTH:Float = 60;
+  public static inline final WORKPIECE_HEIGHT:Float = 50;
+  public static inline final PAD_HEIGHT:Float = 2;
   /** Two pads, side by side; the workpiece starts on the first and is carried to the second and back. */
-  public static inline var PICK_X:Float = -150;
-  public static inline var PLACE_X:Float = 150;
-  public static inline var WORK_Y:Float = -600;
+  public static inline final PICK_X:Float = -150;
+  public static inline final PLACE_X:Float = 150;
+  public static inline final WORK_Y:Float = -600;
 
   public final cls:IndustrialArmClass;
   public final reference:IndustrialArmReference.IndustrialArmReferenceRow;
@@ -181,10 +185,10 @@ class RobotArm extends MachineAssembly {
   public final links:Array<MachineComponent>;
   public final specs:Array<ArmJointSpec>;
   /**
-	 * Efficiency of every joint's gearbox. Assumption: 0.85, about a strain-wave (harmonic) gearhead's
-	 * efficiency at speed; makers quote 0.7 to 0.9.
-	 */
-  public static inline var GEARBOX_EFFICIENCY:Float = 0.85;
+   * Efficiency of every joint's gearbox. Assumption: 0.85, about a strain-wave (harmonic) gearhead's
+   * efficiency at speed; makers quote 0.7 to 0.9.
+   */
+  public static inline final GEARBOX_EFFICIENCY:Float = 0.85;
 
   /** A joint's position bounds and the source drive parts. */
   static function spec(id:String, lower:Float, upper:Float, initial:Float, servo:String, ratio:Float):ArmJointSpec {
@@ -308,9 +312,9 @@ class RobotArm extends MachineAssembly {
   }
 
   /**
-	 * Table, two pads and a workpiece in the arm's reach. The table and pads are fixed roots; the
-	 * project's `dynamicParts` frees the workpiece so the suction cup can carry it.
-	 */
+   * Table, two pads and a workpiece in the arm's reach. The table and pads are fixed roots; the
+   * project's `dynamicParts` frees the workpiece so the suction cup can carry it.
+   */
   function addCell():Void {
     function at(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.translation(x, y, z);
     group("Workholding");

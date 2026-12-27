@@ -22,9 +22,9 @@ class ConstrainedSketch {
   public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
     if (LengthUnit.tryMillimetresPerUnit(units) == null)
       throw "unsupported sketch length unit: " + units;
-    this.plane = plane == null ? Plane.XY() : plane;
+    this.plane = plane ?? Plane.XY();
     this.units = units;
-    this.settings = settings == null ? new SolverSettings() : settings;
+    this.settings = settings ?? new SolverSettings();
     pointValues = [];
     entityValues = [];
     constraintValues = [];
@@ -69,9 +69,9 @@ class ConstrainedSketch {
     return this;
   }
   /**
-		The points without copying them, for loops that run on every pointer move: the sketch's own
-		array, which later edits change. Use `points()` to keep a list across edits.
-	*/
+    The points without copying them, for loops that run on every pointer move: the sketch's own
+    array, which later edits change. Use `points()` to keep a list across edits.
+   */
   public function viewPoints():ReadonlyArray<SketchPoint> return pointValues;
   /** The entities without copying them (see `viewPoints`). */
   public function viewEntities():ReadonlyArray<SketchEntity> return entityValues;
@@ -126,19 +126,22 @@ class ConstrainedSketch {
   }
 
   public function removeEntity(id:String):Void {
-    for (constraint in constraintValues)
+    for (constraint in constraintValues) {
       if (constraint.first == id || constraint.second == id || constraint.third == id)
         throw "entity is referenced by constraint: " + constraint.id;
+    }
     removeById(entityValues, id, e -> e.id, "entity");
   }
 
   public function removePoint(id:String):Void {
-    for (entity in entityValues)
+    for (entity in entityValues) {
       if (entity.first == id || entity.second == id)
         throw "point is referenced by entity: " + entity.id;
-    for (constraint in constraintValues)
+    }
+    for (constraint in constraintValues) {
       if (constraint.first == id || constraint.second == id || constraint.third == id)
         throw "point is referenced by constraint: " + constraint.id;
+    }
     removeById(pointValues, id, p -> p.id, "point");
   }
 
@@ -154,7 +157,7 @@ class ConstrainedSketch {
     replaceById(entityValues, value.id, value, e -> e.id, "entity");
   }
 
-  private function removeById<T>(values:Array<T>, id:String, idOf:T->String, kind:String):Void {
+  private function removeById<T>(values:Array<T>, id:String, idOf:(T) -> String, kind:String):Void {
     for (index in 0...values.length) {
       if (idOf(values[index]) == id) {
         values.splice(index, 1);
@@ -165,7 +168,7 @@ class ConstrainedSketch {
     throw "unknown sketch " + kind + ": " + id;
   }
 
-  private function replaceById<T>(values:Array<T>, id:String, value:T, idOf:T->String, kind:String):Void {
+  private function replaceById<T>(values:Array<T>, id:String, value:T, idOf:(T) -> String, kind:String):Void {
     for (index in 0...values.length) {
       if (idOf(values[index]) == id) {
         values[index] = value;
@@ -181,19 +184,19 @@ class ConstrainedSketch {
   }
 
   /**
-		Solve into a temporary snapshot. A failure throws and leaves lastSolution unchanged. With `diagnose` false
-		(while dragging), parts that re-solve report their previous diagnosis instead of a new one
-		(`SolveDiagnostic.diagnosed` is then false); solve normally on release.
-	*/
-  public function solve(?seed:SolvedSketch, ?cancellationCheck:Void->Bool, diagnose:Bool = true):SolvedSketch {
-    var start = seed == null ? committed : seed;
+    Solve into a temporary snapshot. A failure throws and leaves lastSolution unchanged. With `diagnose` false
+    (while dragging), parts that re-solve report their previous diagnosis instead of a new one
+    (`SolveDiagnostic.diagnosed` is then false); solve normally on release.
+   */
+  public function solve(?seed:SolvedSketch, ?cancellationCheck:() -> Bool, diagnose:Bool = true):SolvedSketch {
+    var start = seed ?? committed;
     var candidate:SolvedSketch;
     try {
       candidate = SketchSolver.solve(this, start, cancellationCheck, diagnose);
     } catch (error:SketchSolveError) {
       // A solve that stalls after dimensions moved a long way may reach the end by walking there.
-      var walked = start != null
-        && (error.diagnostic.status == "conflicting" || error.diagnostic.status == "nonconvergent")
+      var walked = (start != null
+        && (error.diagnostic.status == "conflicting" || error.diagnostic.status == "nonconvergent"))
         ? SketchContinuation.solve(this, start, cancellationCheck, diagnose) : null;
       if (walked == null)
         throw error;
@@ -231,14 +234,14 @@ class ConstrainedSketch {
   }
 
   /**
-		One step of a soft drag (plan C5.3): the solution with each point in `targets` (sketch coordinates) pulled
-		as close to its target as the constraints allow, which all still hold. Seeded from `seed` (the previous step;
-		the last solution by default) and not diagnosed, as a drag should be; solve normally on release. The
-		authored points are unchanged: write the solution back to keep the dragged shape.
-	*/
+    One step of a soft drag (plan C5.3): the solution with each point in `targets` (sketch coordinates) pulled
+    as close to its target as the constraints allow, which all still hold. Seeded from `seed` (the previous step;
+    the last solution by default) and not diagnosed, as a drag should be; solve normally on release. The
+    authored points are unchanged: write the solution back to keep the dragged shape.
+   */
   public function drag(targets:Map<String, Array<Float>>, ?seed:SolvedSketch,
-      ?cancellationCheck:Void->Bool):SolvedSketch {
-    var candidate = SketchSolver.solve(this, seed == null ? committed : seed, cancellationCheck, false, targets);
+      ?cancellationCheck:() -> Bool):SolvedSketch {
+    var candidate = SketchSolver.solve(this, seed ?? committed, cancellationCheck, false, targets);
     committed = candidate;
     return candidate;
   }

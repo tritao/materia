@@ -1,7 +1,5 @@
 package robotkit.execution;
 
-
-
 /** Runtime output value, independent of the MotionKit authoring package. */
 enum ProcessEventValue implements Equatable {
   Digital(value:Bool);

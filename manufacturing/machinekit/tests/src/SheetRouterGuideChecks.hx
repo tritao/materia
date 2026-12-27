@@ -24,7 +24,9 @@ class SheetRouterGuideChecks {
         "closed Z side sections have valid geometry and volume");
       solid.close();
       var braces = 0;
-      for (member in machine.base.frame.analysisMembers()) if (member.name.indexOf("Brace") >= 0) braces++;
+      for (member in machine.base.frame.analysisMembers()) {
+        if (member.name.contains("Brace")) braces++;
+      }
       check(braces == 16, "sixteen frame braces selected");
       var fixed = state.worldPose("blockZ"), rail = state.worldPose("railZ");
       state.setJoint("z", machine.routerSpec.travelZ);
@@ -59,18 +61,20 @@ class SheetRouterGuideChecks {
       loading.close();
       println("SR6 Y=" + length
         + " ram clearance=" + gap + " mm; beam-to-tip=" + (beam.z - tip.z) + " mm; front-loading sweep passed");
-      for (x in [0.0, 800.0, 1600.0]) for (q in [0.0, machine.routerSpec.travelZ / 2, machine.routerSpec.travelZ]) {
-        state.setJoint("x", x);
-        state.setJoint("z", q);
-        state.forwardKinematics();
-        for (id in ["blockZ", "blockZ01", "blockZ10", "blockZ11"]) {
-          var railId = id == "blockZ" || id == "blockZ01" ? "railZ" : "railZRight";
-          var railPart = cast(machine.component(railId), LinearRail);
-          var at = F.compose(F.inverse(state.worldPose(railId)), state.worldConnector(id, "rail"));
-          check(Math.abs(at.x) + Math.abs(at.y) < 1e-6, "fixed Z block remains aligned with moving rail");
-          var reach = railPart.spec.railEndMargin + railPart.spec.blockLength / 2;
-          check(at.z >= reach - 1e-6 && at.z <= railPart.length - reach + 1e-6,
-            "moving Z rail covers each block throughout stroke");
+      for (x in [0.0, 800.0, 1600.0]) {
+        for (q in [0.0, machine.routerSpec.travelZ / 2, machine.routerSpec.travelZ]) {
+          state.setJoint("x", x);
+          state.setJoint("z", q);
+          state.forwardKinematics();
+          for (id in ["blockZ", "blockZ01", "blockZ10", "blockZ11"]) {
+            var railId = id == "blockZ" || id == "blockZ01" ? "railZ" : "railZRight";
+            var railPart = cast(machine.component(railId), LinearRail);
+            var at = F.compose(F.inverse(state.worldPose(railId)), state.worldConnector(id, "rail"));
+            check(Math.abs(at.x) + Math.abs(at.y) < 1e-6, "fixed Z block remains aligned with moving rail");
+            var reach = railPart.spec.railEndMargin + railPart.spec.blockLength / 2;
+            check(at.z >= reach - 1e-6 && at.z <= railPart.length - reach + 1e-6,
+              "moving Z rail covers each block throughout stroke");
+          }
         }
       }
       machine.check().throwIfErrors();

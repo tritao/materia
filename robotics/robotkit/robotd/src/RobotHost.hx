@@ -34,7 +34,7 @@ class RobotHost {
       identify();
       return null;
     }
-    if (args.indexOf("--help") >= 0) {
+    if (args.contains("--help")) {
       println("Usage: robotd [--server [--once]] [--port=N] [--listen=IPv4] "
         + "[--robot-id=N] [--multi-joint] [--behavior=oscillate] [--in-memory] "
         + "[--deployment=FILE] [--auth=FILE] [--camera-fixture] [--camera-fixture-stream] "
@@ -43,7 +43,7 @@ class RobotHost {
       return null;
     }
     var authorization:Null<robotkit.auth.RobotAuthorization> = null;
-    if (args.indexOf("--server") >= 0) {
+    if (args.contains("--server")) {
       var authPath = optionValue("--auth=");
       if (authPath == null || authPath == "") throw "robotd requires --auth=FILE";
       authorization = new robotkit.auth.RobotAuthorization(authPath);
@@ -57,23 +57,30 @@ class RobotHost {
     var perceptionFixtureModel = optionValue("--perception-fixture-model=");
     var deployment = deploymentPath == null ? null : new RobotDeployment(deploymentPath);
     if (optionValue("--serial=") != null || optionValue("--controller=") != null || optionValue("--target-error=")
-      != null || optionValue("--baud=") != null) throw "robotd: serial settings belong in --deployment";
+      != null || optionValue("--baud=") != null) {
+      throw "robotd: serial settings belong in --deployment";
+    }
     if (deployment != null
-      && args.indexOf("--multi-joint") >= 0) throw "robotd: --deployment cannot be combined with --multi-joint";
-    if (deployment != null && args.indexOf("--server") < 0) throw "robotd: --deployment requires --server";
+      && args.contains("--multi-joint")) {
+      throw "robotd: --deployment cannot be combined with --multi-joint";
+    }
+    if (deployment != null && !args.contains("--server")) throw "robotd: --deployment requires --server";
     if (deployment != null
-      && args.indexOf("--in-memory") >= 0) throw "robotd: --deployment cannot be combined with --in-memory";
+      && args.contains("--in-memory")) {
+      throw "robotd: --deployment cannot be combined with --in-memory";
+    }
     if (perceptionFixtureModel != null
-      && deployment != null) throw "robotd: perception fixture requires the demo robot";
+      && deployment != null) {
+      throw "robotd: perception fixture requires the demo robot";
+    }
     var behavior = parseBehavior();
-    var multiJoint = args.indexOf("--multi-joint") >= 0;
-    var cameraFixtureStream = args.indexOf("--camera-fixture-stream") >= 0 || perceptionFixtureModel != null;
-    var cameraFixture = args.indexOf("--camera-fixture") >= 0 || cameraFixtureStream;
+    var multiJoint = args.contains("--multi-joint");
+    var cameraFixtureStream = args.contains("--camera-fixture-stream") || perceptionFixtureModel != null;
+    var cameraFixture = args.contains("--camera-fixture") || cameraFixtureStream;
     if (cameraFixture && deployment != null) throw "robotd: --camera-fixture requires the demo robot";
     // A deployment plans on its binding's model, whose actuator rates are what the step tick can drive.
-    var profile = deployment == null ? new robotkit.profile.RobotProfile() : deployment.profile;
-    var robot = deployment
-      == null ? new RobotModel(multiJoint ? "demo-forklift" : "demo-arm") : deployment.binding.model;
+    var profile = deployment?.profile ?? new robotkit.profile.RobotProfile();
+    var robot = deployment?.binding?.model ?? new RobotModel(multiJoint ? "demo-forklift" : "demo-arm");
     if (deployment == null) {
       var base = robot.addLink(new Link("base"));
       if (multiJoint) {
@@ -149,19 +156,21 @@ class RobotHost {
       blueprint.serialProcessingAllowanceNs = deployment.processingAllowanceNs;
       for (channel in deployment.channels) blueprint.channels.push(channel);
     }
-    if (args.indexOf("--server") >= 0) {
+    if (args.contains("--server")) {
       if (authorization == null) throw "robotd requires --auth=FILE";
       var serverSimulation:Null<SimulationHarness> = null;
       var serverRuntime:Null<RobotRuntime> = null;
       try {
-        if (deployment != null) serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
-          deployment.serialPath,
-          deployment.controller,
-          deployment.binding,
-          deployment.targetError,
-          deployment.baud,
-          deployment.linkLossTimeoutNs,
-          deployment.clockSyncBoundNs);
+        if (deployment != null) {
+          serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
+            deployment.serialPath,
+            deployment.controller,
+            deployment.binding,
+            deployment.targetError,
+            deployment.baud,
+            deployment.linkLossTimeoutNs,
+            deployment.clockSyncBoundNs);
+        }
         else {
           var newServerSimulation = new SimulationHarness();
           serverSimulation = newServerSimulation;
@@ -169,9 +178,9 @@ class RobotHost {
         }
         if (serverRuntime == null) throw "robotd: failed to create runtime";
         var hostedRuntime:RobotRuntime = serverRuntime;
-        var fixtureTick:Null<Void->Void> = null;
+        var fixtureTick:Null<() -> Void> = null;
         if (cameraFixtureStream) {
-          var largeFixture = perceptionFixtureModel == null || args.indexOf("--perception-stall-large") >= 0;
+          var largeFixture = perceptionFixtureModel == null || args.contains("--perception-stall-large");
           var fixtureWidth = largeFixture ? 640 : 8;
           var fixtureHeight = largeFixture ? 480 : 4;
           var pixels = std.bytes.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
@@ -189,11 +198,13 @@ class RobotHost {
             fixtureSequence = std.Int64.add(fixtureSequence, std.Int64.ofInt(1));
             var oversize = oversizeImage;
             if (oversize != null && std.Int64.compare(fixtureSequence,
-              std.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame("demo/camera-oversize",
-              oversize,
-              fixtureSequence,
-              now,
-              "camera.fixture");
+              std.Int64.ofInt(1)) == 0) {
+              hostedRuntime.publishCameraFrame("demo/camera-oversize",
+                oversize,
+                fixtureSequence,
+                now,
+                "camera.fixture");
+            }
             hostedRuntime.publishCameraFrame("demo/camera", image, fixtureSequence, now, "camera.fixture");
             hostedRuntime.publishCameraFrame("demo/camera-right", image, fixtureSequence, now, "camera.fixture");
             nextFixtureNs = std.Int64.add(now, std.Int64.ofInt(20000000));
@@ -230,15 +241,15 @@ class RobotHost {
           0.0,
           0.5)]);
         defer server.dispose();
-        server.run(args.indexOf("--once") >= 0);
+        server.run(args.contains("--once"));
         requestedDeployment = server.nextDeployment;
       } catch (error:Exception) {
         if (serverSimulation != null) serverSimulation.dispose();
-        else if (serverRuntime != null) serverRuntime.dispose();
+        else serverRuntime?.dispose();
         throw error;
       }
-      if (serverRuntime != null) serverRuntime.dispose();
-      if (serverSimulation != null) serverSimulation.dispose();
+      serverRuntime?.dispose();
+      serverSimulation?.dispose();
       if (requestedDeployment != null) {
         var restartArgs = [for (arg in args) if (!arg.startsWith("--deployment=") && arg != "--multi-joint" && arg
           != "--in-memory" && !arg.startsWith("--camera-fixture") && !arg.startsWith("--perception-fixture")) arg];
@@ -247,18 +258,22 @@ class RobotHost {
       }
       return null;
     }
-    var inMemory = args.indexOf("--in-memory") >= 0;
+    var inMemory = args.contains("--in-memory");
     var simulation:Null<SimulationHarness> = null;
     var runtime:RobotRuntime;
-    if (deployment != null) runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
-      deployment.serialPath,
-      deployment.controller,
-      deployment.binding,
-      deployment.targetError,
-      deployment.baud,
-      deployment.linkLossTimeoutNs,
-      deployment.clockSyncBoundNs);
-    else if (inMemory) runtime = RobotRuntime.create(blueprint);
+    if (deployment != null) {
+      runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
+        deployment.serialPath,
+        deployment.controller,
+        deployment.binding,
+        deployment.targetError,
+        deployment.baud,
+        deployment.linkLossTimeoutNs,
+        deployment.clockSyncBoundNs);
+    }
+    else if (inMemory) {
+      runtime = RobotRuntime.create(blueprint);
+    }
     else {
       var newSimulation = new SimulationHarness();
       simulation = newSimulation;
@@ -277,7 +292,7 @@ class RobotHost {
     println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
       + 'native position=${snapshot.q.get(0)}');
     runtime.dispose();
-    if (simulation != null) simulation.dispose();
+    simulation?.dispose();
     return null;
   }
 
@@ -288,8 +303,12 @@ class RobotHost {
       case Ok(v): v;
       case Err(_): null;
     });
-    if (baud == null || [115200, 230400,
-      460800, 921600].indexOf(baud) < 0) throw "robotd: identify baud must be one of 115200, 230400, 460800, 921600";
+    if (baud == null || (switch baud {
+      case 115200 | 230400 | 460800 | 921600: false;
+      default: true;
+    })) {
+      throw "robotd: identify baud must be one of 115200, 230400, 460800, 921600";
+    }
     println(robotkit.serial.SerialRuntimeEndpoint.identify(args[1], baud));
   }
 
@@ -335,8 +354,9 @@ class RobotHost {
     if (parts.length != 4) throw "robotd: --listen requires an IPv4 address";
     for (part in parts) {
       if (part == ""
-        || part.byteLength() > 3 || !isDecimal(part))
+        || part.byteLength() > 3 || !isDecimal(part)) {
         throw "robotd: --listen requires an IPv4 address";
+      }
       var octet = (switch Int.parse(part.trim()) {
         case Ok(v): v;
         case Err(_): null;
@@ -361,7 +381,9 @@ class RobotHost {
   }
 
   function optionValue(prefix:String):Null<String> {
-    for (arg in args) if (arg.startsWith(prefix)) return arg.removePrefix(prefix).trim();
+    for (arg in args) {
+      if (arg.startsWith(prefix)) return arg.removePrefix(prefix).trim();
+    }
     return null;
   }
 

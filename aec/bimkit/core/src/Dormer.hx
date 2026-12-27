@@ -24,8 +24,12 @@ struct Dormer {
   public final overhang:Int = 150;
 
   public function resolveOpening(host:HostPlane, surface:RoofSurface, thickness:Int):Result<RoofOpening, String> {
-    if (!["auto", "intersect", "box"].contains(junction))
+    if ((switch junction {
+      case "auto" | "intersect" | "box": false;
+      default: true;
+    })) {
       return Err("Choose auto, intersect or box for the dormer junction");
+    }
     if (overhang < 0 || (overhang > 0 && overhang < 30)) return Err("Use zero or at least 30 mm of dormer overhang");
     if (junction != "box") {
       final result = new DormerJunction(this, host, thickness).opening(surface);
@@ -45,12 +49,17 @@ struct Dormer {
     final rate = alongX ? host.dy : host.dx;
     if (Math.abs(rate) < 1e-7 || Math.abs(alongX ? host.dx : host.dy) > 1e-7)
       return Err("Place a dormer on a sloping roof face");
-    if (!["gable", "shed", "flat"].contains(form) || (form != "flat" && (pitch <= 0 || pitch > 200)))
+    if ((switch form {
+      case "gable" | "shed" | "flat": false;
+      default: true;
+    }) || (form != "flat" && (pitch <= 0 || pitch > 200))) {
       return Err("Choose gable, shed or flat with a pitched slope between 1 and 200 percent");
+    }
     final t = walls.thickness, f = frame.thickness;
     if (t <= 0 || f <= 0 || glass.thickness <= 0 || glass.thickness > t || cover.thickness <= 0
-      || width <= 2 * t + 2 * f + 200 || depth <= 2 * t || height <= 2 * f + 300)
+      || width <= 2 * t + 2 * f + 200 || depth <= 2 * t || height <= 2 * f + 300) {
       return Err("Increase dormer dimensions to fit the walls and window");
+    }
     final slope = Math.abs(rate), sign = rate > 0 ? 1 : -1;
     final half = width / 2;
     final centre = alongX ? x : y;
@@ -122,7 +131,9 @@ struct Dormer {
         }
         final path = [{u: -half, z: eave}, {u: 0.0, z: eave + rise}, {u: half, z: eave}];
         roof.push(transverse(0, depth, Roof.band(path, 0, cover.thickness)));
-      } else roof.push(lengthwise(-half, half, 0, depth, eave, eave + cover.thickness, shed, shed));
+      } else {
+        roof.push(lengthwise(-half, half, 0, depth, eave, eave + cover.thickness, shed, shed));
+      }
       part("", "walls", walls, shell);
       part("roof", "roof", cover, roof);
     }

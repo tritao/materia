@@ -9,7 +9,7 @@ class Catalog<T> implements CatalogIndex {
   final metadataEntries:Map<String, CatalogMetadata> = [];
   final order:Array<String> = [];
 
-  public function new(kind:String, designation:T->String, rows:Array<T>, metadata:T->CatalogMetadata) {
+  public function new(kind:String, designation:(T) -> String, rows:Array<T>, metadata:(T) -> CatalogMetadata) {
     this.kind = kind;
     for (row in rows) {
       var key = designation(row);
@@ -21,8 +21,9 @@ class Catalog<T> implements CatalogIndex {
   }
 
   public function get(designation:String):T {
-    if (!entries.exists(designation)) throw 'Unknown $kind "$designation"; known: ${order.join(", ")}';
-    return entries.get(designation);
+    var entry = entries.get(designation);
+    if (entry == null) throw 'Unknown $kind "$designation"; known: ${order.join(", ")}';
+    return entry;
   }
 
   public function metadata(designation:String):CatalogMetadata {

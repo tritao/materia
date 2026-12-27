@@ -55,8 +55,10 @@ class DoubleCircularArc implements ToothForm {
 
   public function new(referenceModule:Float, r1:Float, c1:Float, e1:Float, r2:Float, c2:Float, e2:Float, ha:Float,
       hf:Float) {
-    for (v in [referenceModule, r1, c1, e1, r2, c2, e2, ha, hf]) if (!Math.isFinite(v))
-      throw "double-circular-arc parameters must be finite";
+    for (v in [referenceModule, r1, c1, e1, r2, c2, e2, ha, hf]) {
+      if (!Math.isFinite(v))
+        throw "double-circular-arc parameters must be finite";
+    }
     if (referenceModule <= 0) throw "double-circular-arc module must be positive";
     if (r1 <= 0) throw "double-circular-arc parameter r1 must be positive";
     if (r2 <= 0) throw "double-circular-arc parameter r2 must be positive";
@@ -136,7 +138,9 @@ class DoubleCircularArc implements ToothForm {
   /** Height of C and B (y), the segment boundaries: arc 2 below `cy`, tangent between, arc 1 above `by`. */
   function checkY(y:Float):Void {
     if (!Math.isFinite(y) || y < -hf - 1e-12
-      || y > ha + 1e-12) throw "flank height is outside the dedendum..addendum range";
+      || y > ha + 1e-12) {
+      throw "flank height is outside the dedendum..addendum range";
+    }
   }
 
   /** Right-flank x at height y (from the pitch line), dedendum to addendum. */

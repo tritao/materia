@@ -57,7 +57,7 @@ class HobberTrayProposal {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {
-      var path = std.fs.Path.of(root).parent(), parent = path == null ? "" : path.toString();
+      var path = std.fs.Path.of(root).parent(), parent = path?.toString() ?? "";
       if (parent == root || parent == "") throw "Cannot find tray proposal";
       root = parent;
     }

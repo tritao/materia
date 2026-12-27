@@ -49,7 +49,9 @@ class PrinterMirror {
     if (state == null) throw "This project has no assembly state to show";
     var driven = job.axes.concat([job.extruder]);
     var pose = new Map<String, Float>();
-    for (joint in state.jointCoordinates) if (driven.indexOf(joint.joint) >= 0) pose.set(joint.joint, joint.value);
+    for (joint in state.jointCoordinates) {
+      if (driven.contains(joint.joint)) pose.set(joint.joint, joint.value);
+    }
     return pose;
   }
 

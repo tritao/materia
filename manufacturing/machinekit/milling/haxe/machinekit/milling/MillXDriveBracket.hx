@@ -80,8 +80,10 @@ class MillXDriveBracket extends MachineComponent {
       b.label(b.boxBetween(-reach, 0, half - 15, half, -drop, rise), "Right cheek")
     ]);
     var tools = [b.label(through(parameterNumber("pilot") / 2 + 0.2, -t, 0, 0, 0), "Motor pilot")];
-    for (y in [-1, 1]) for (z in [-1, 1])
-      tools.push(b.label(through(hole, -t, 0, y * pitch / 2, z * pitch / 2), 'Motor bolt ${tools.length}'));
+    for (y in [-1, 1]) {
+      for (z in [-1, 1])
+        tools.push(b.label(through(hole, -t, 0, y * pitch / 2, z * pitch / 2), 'Motor bolt ${tools.length}'));
+    }
     return b.label(b.cutAll(b.label(body, "Weldment"), tools), "Pilot and bolts");
   }
 }

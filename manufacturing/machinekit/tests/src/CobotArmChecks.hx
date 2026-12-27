@@ -25,7 +25,7 @@ class CobotArmChecks {
     var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
     var matched = false;
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
-      if (selected.length == 0 || selected.indexOf("--class=" + '$cls') >= 0) {
+      if (selected.length == 0 || selected.contains("--class=" + '$cls')) {
         matched = true;
         PosedParts.scope(parts -> checkClass(cls, parts));
       }
@@ -94,8 +94,10 @@ class CobotArmChecks {
       Math.sqrt(length * length + offset * offset + arm.reference.d[4] * arm.reference.d[4]),
       "DH-zero shoulder reference distance");
     var torques = arm.holdingTorques(state, arm.reference.payload);
-    for (i in 0...6) if (Math.abs(torques[i]) > arm.modules[i].outputRatedTorque)
-      throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
+    for (i in 0...6) {
+      if (Math.abs(torques[i]) > arm.modules[i].outputRatedTorque)
+        throw '${arm.reference.designation} joint ${i + 1} needs ${Math.abs(torques[i])} N m, exceeds ${arm.modules[i].outputRatedTorque} N m rated torque';
+    }
     var mass = arm.armMass();
     var checkedMass = switch cls {
       case Reach500:
@@ -154,8 +156,9 @@ class CobotArmChecks {
       var rebuilt = cast(inputType.create(elbow.input.values()), CobotJoint);
       if (rebuilt.wristRotor != elbow.input.wristRotor
         || rebuilt.wristStator != elbow.input.wristStator
-        || rebuilt.geometryKey() != elbow.input.geometryKey())
+        || rebuilt.geometryKey() != elbow.input.geometryKey()) {
         throw "Wrist interface must survive a saved module recipe";
+      }
       println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
     if (!(arm.links[5] is CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
@@ -280,9 +283,13 @@ class CobotArmChecks {
     // Fixed-connected members have identical relative geometry at every pose.
     // Check each such pair once; pairs across moving joints are checked at every pose.
     var fixedParents:Map<String, String> = [], roots:Array<String> = [];
-    for (joint in state.definition.joints) if (joint.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed
-      && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) fixedParents.set(joint.child,
-      joint.parent);
+    for (joint in state.definition.joints) {
+      if (joint.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed
+        && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) {
+        fixedParents.set(joint.child,
+          joint.parent);
+      }
+    }
     for (entry in entries) {
       var root = entry.id;
       while (fixedParents.exists(root)) root = fixedParents.get(root);
@@ -302,18 +309,20 @@ class CobotArmChecks {
       return part;
     }
     try {
-      for (i in 0...entries.length) for (j in i + 1...entries.length) {
-        var rigid = roots[i] == roots[j], key = i + ":" + j;
-        if (rigid && rigidChecks.exists(key)) continue;
-        if (PosedParts.apart(boxes[i], boxes[j])) {
+      for (i in 0...entries.length) {
+        for (j in i + 1...entries.length) {
+          var rigid = roots[i] == roots[j], key = i + ":" + j;
+          if (rigid && rigidChecks.exists(key)) continue;
+          if (PosedParts.apart(boxes[i], boxes[j])) {
+            if (rigid) rigidChecks.set(key, true);
+            continue;
+          }
+          var common = at(i).intersect(at(j)), volume = common.volume();
+          common.close();
+          if (volume > 1e-3)
+            throw '${arm.reference.designation}: ${entries[i].id} overlaps ${entries[j].id} by $volume mm³';
           if (rigid) rigidChecks.set(key, true);
-          continue;
         }
-        var common = at(i).intersect(at(j)), volume = common.volume();
-        common.close();
-        if (volume > 1e-3)
-          throw '${arm.reference.designation}: ${entries[i].id} overlaps ${entries[j].id} by $volume mm³';
-        if (rigid) rigidChecks.set(key, true);
       }
     } catch (error:Exception) {
       PosedParts.closeAll([for (part in placed) if (part != null) part]);

@@ -60,7 +60,7 @@ internal class SurveyLines {
       if (locked.exists(k)) return Err("Paths cross. Add a shared survey point at the intersection.");
       pending.push(k);
     }
-    pending.sort((x, y) -> x - y);
+    pending.sort((x, y) -> std.Comparison.compare(x, y));
     final budget = pending.length * 2 + 2;
     for (_ in 0...budget) {
       final next:Array<Int> = [];
@@ -93,14 +93,18 @@ internal class SurveyLines {
   // A segment through a measured point must visit that point and use its height.
   public function path(text:String, closed:Bool):Result<Array<Int>, String> {
     final ids:Array<Int> = [];
-    for (token in text.trim().split(" ")) if (token != "") {
-      final id = index.get(token);
-      if (id == null) return Err('Unknown survey point #$token. Update the boundary or breakline first.');
-      ids.push(id);
+    for (token in text.trim().split(" ")) {
+      if (token != "") {
+        final id = index.get(token);
+        if (id == null) return Err('Unknown survey point #$token. Update the boundary or breakline first.');
+        ids.push(id);
+      }
     }
     if (closed && ids.length > 1 && ids[0] == ids[ids.length - 1]) ids.pop();
-    if (ids.length < (closed ? 3 : 2)) return Err(closed
-      ? "Choose at least three boundary points" : "Choose at least two breakline points");
+    if (ids.length < (closed ? 3 : 2)) {
+      return Err(closed
+        ? "Choose at least three boundary points" : "Choose at least two breakline points");
+    }
     final out:Array<Int> = [];
     final count = closed ? ids.length : ids.length - 1;
     for (i in 0...count) {
@@ -157,8 +161,10 @@ internal class SurveyLines {
       edges.set(key(f.c, f.a), true);
     }
     if (kept.length == 0) return Err("The site boundary must enclose a surveyed area");
-    for (k in locked.keys()) if (!edges.exists(k))
-      return Err("Keep survey paths inside the boundary and outside exclusions");
+    for (k in locked.keys()) {
+      if (!edges.exists(k))
+        return Err("Keep survey paths inside the boundary and outside exclusions");
+    }
     return Ok(kept);
   }
 }

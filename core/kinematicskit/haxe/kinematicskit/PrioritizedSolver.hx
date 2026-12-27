@@ -23,18 +23,22 @@ package kinematicskit;
 class PrioritizedSolver {
   public static function solve(problem:KinematicProblem,
       seed:KinematicState,
-      ?maxIterations:Int = 100,
-      ?damping:Float = 0.02,
-      ?rankTolerance:Float = 1e-8,
+      maxIterations:Int = 100,
+      damping:Float = 0.02,
+      rankTolerance:Float = 1e-8,
       ?workspace:SolverWorkspace,
-      ?maxStep:Float = Math.POSITIVE_INFINITY,
-      ?translationScale:Float = 1.0,
-      ?stepTolerance:Float = 1e-10):KinematicSolution {
+      maxStep:Float = Math.POSITIVE_INFINITY,
+      translationScale:Float = 1.0,
+      stepTolerance:Float = 1e-10):KinematicSolution {
     if (problem == null || seed == null
-      || seed.model != problem.model) throw "Prioritized solver requires a problem and a seed state of its model";
+      || seed.model != problem.model) {
+      throw "Prioritized solver requires a problem and a seed state of its model";
+    }
     if (maxIterations < 0 || !Math.isFinite(damping) || !(damping > 0.0) || !(maxStep > 0.0) || !(translationScale
-      > 0.0) || !(stepTolerance >= 0.0)) throw "Prioritized solver settings must be finite and positive";
-    var work = workspace == null ? new SolverWorkspace() : workspace;
+      > 0.0) || !(stepTolerance >= 0.0)) {
+      throw "Prioritized solver settings must be finite and positive";
+    }
+    var work = workspace ?? new SolverWorkspace();
     work.prepare(problem);
     var rows = problem.rowCount();
     var layout = problem.layout();
@@ -56,23 +60,27 @@ class PrioritizedSolver {
     for (iteration in 0...maxIterations) {
       problem.evaluate(state, snapshot, work.residual, work.jacobian);
       var met = problem.satisfied();
-      if (met && (!hasSoft || lastStep <= stepTolerance)) return SolverSupport.finish(problem,
-        state,
-        work,
-        KinematicStatus.Converged,
-        iteration,
-        rankTolerance,
-        false);
+      if (met && (!hasSoft || lastStep <= stepTolerance)) {
+        return SolverSupport.finish(problem,
+          state,
+          work,
+          KinematicStatus.Converged,
+          iteration,
+          rankTolerance,
+          false);
+      }
       var jacobian = work.jacobian, residual = work.residual;
       for (i in 0...width * width) normal[i] = 0.0;
       for (i in 0...width) gradient[i] = 0.0;
-      for (row in 0...rows) if (!isHard[row]) {
-        var e = residual[row];
-        for (a in 0...width) {
-          var ja = jacobian[row * width + a];
-          if (ja == 0.0) continue;
-          gradient[a] += ja * e;
-          for (b in 0...width) normal[a * width + b] += ja * jacobian[row * width + b];
+      for (row in 0...rows) {
+        if (!isHard[row]) {
+          var e = residual[row];
+          for (a in 0...width) {
+            var ja = jacobian[row * width + a];
+            if (ja == 0.0) continue;
+            gradient[a] += ja * e;
+            for (b in 0...width) normal[a * width + b] += ja * jacobian[row * width + b];
+          }
         }
       }
       for (i in 0...width) normal[i * width + i] += damping * damping;
@@ -92,18 +100,24 @@ class PrioritizedSolver {
         dofCount,
         m,
         delta,
-        pinned)) return SolverSupport.finish(problem,
-        state,
-        work,
-        KinematicStatus.NumericalFailure,
-        iteration,
-        rankTolerance,
-        false);
+        pinned)) {
+        return SolverSupport.finish(problem,
+          state,
+          work,
+          KinematicStatus.NumericalFailure,
+          iteration,
+          rankTolerance,
+          false);
+      }
       if (maxStep != Math.POSITIVE_INFINITY) {
         var ratio = 0.0;
-        for (i in 0...width) ratio = Math.max(ratio,
-          Math.abs(delta[i]) / (maxStep * DampedLeastSquares.columnScale(problem, i, translationScale)));
-        if (ratio > 1.0) for (i in 0...width) delta[i] /= ratio;
+        for (i in 0...width) {
+          ratio = Math.max(ratio,
+            Math.abs(delta[i]) / (maxStep * DampedLeastSquares.columnScale(problem, i, translationScale)));
+        }
+        if (ratio > 1.0) {
+          for (i in 0...width) delta[i] /= ratio;
+        }
       }
       lastStep = 0.0;
       for (i in 0...width) lastStep = Math.max(lastStep, Math.abs(delta[i]));
@@ -143,16 +157,24 @@ class PrioritizedSolver {
       for (a in 0...f) {
         var ca = free[a];
         var g = gradient[ca];
-        for (pinnedColumn in 0...width) if (pinned[pinnedColumn]) g -= normal[ca
-          * width + pinnedColumn] * delta[pinnedColumn];
+        for (pinnedColumn in 0...width) {
+          if (pinned[pinnedColumn]) {
+            g -= normal[ca
+              * width + pinnedColumn] * delta[pinnedColumn];
+          }
+        }
         rhs[a] = g;
         for (b in 0...f) kkt[a * n + b] = normal[ca * width + free[b]];
       }
       for (k in 0...m) {
         var row = hard[k];
         var d = residual[row];
-        for (pinnedColumn in 0...width) if (pinned[pinnedColumn]) d -= jacobian[row
-          * width + pinnedColumn] * delta[pinnedColumn];
+        for (pinnedColumn in 0...width) {
+          if (pinned[pinnedColumn]) {
+            d -= jacobian[row
+              * width + pinnedColumn] * delta[pinnedColumn];
+          }
+        }
         rhs[f + k] = d;
         for (a in 0...f) {
           var value = jacobian[row * width + free[a]];

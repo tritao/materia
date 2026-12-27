@@ -10,7 +10,7 @@ import humankit.HumanTargetBox;
  * the hands only close if they got within 2 cm of it.
  */
 class Pick extends HumanActionBase {
-  static inline var TOLERANCE = 0.02;
+  static inline final TOLERANCE = 0.02;
 
   public final target:Array<Float>;
   public final hands:Array<HumanLimb>;
@@ -40,9 +40,11 @@ class Pick extends HumanActionBase {
       fail("Pick needs a point, one or two hands, and a non-negative ramp");
       return;
     }
-    for (hand in hands) if (hand != ArmL && hand != ArmR) {
-      fail("Pick requires hands, not legs");
-      return;
+    for (hand in hands) {
+      if (hand != ArmL && hand != ArmR) {
+        fail("Pick requires hands, not legs");
+        return;
+      }
     }
     worker.setCarry([]);
     from = [];
@@ -101,7 +103,9 @@ class Pick extends HumanActionBase {
       worker.setGrip(true);
       // Close the fingers to the object's size, measured across the palm as it lies now.
       var held = object;
-      if (held != null) for (hand in hands) worker.setGrasp(hand, worker.graspDepth(hand, held));
+      if (held != null) {
+        for (hand in hands) worker.setGrasp(hand, worker.graspDepth(hand, held));
+      }
       fullTick = true;
     }
   }

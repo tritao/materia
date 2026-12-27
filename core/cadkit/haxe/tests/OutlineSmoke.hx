@@ -18,7 +18,7 @@ class OutlineSmoke {
     if (!value) throw "outline: " + message;
   }
 
-  static function faces(build:DocumentBuilder->Feature):{
+  static function faces(build:(DocumentBuilder) -> Feature):{
     names:ReadonlyArray<String>,
     swept:Feature,
     volume:Float,
@@ -59,8 +59,7 @@ class OutlineSmoke {
   /** Whether the result names a face that `swept` made from `edge`; a result's names carry the sweep's own tag. */
   static function named(result:{names:ReadonlyArray<String>, swept:Feature, volume:Float, saved:String},
       edge:String):Bool
-    return result.names.indexOf(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge))
-      >= 0;
+    return result.names.contains(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge));
 
   public static function run():Void {
     var plain = faces(b -> shaft(b, false)), grooved = faces(b -> shaft(b, true));
@@ -85,8 +84,10 @@ class OutlineSmoke {
     // Edges nothing refers to are drawn unnamed and named after their points.
     var unnamed = faces(b -> new Outline(0, 0).line(20, 0).line(20, 10).to("top", 0, 10).close().extruded(b, Plane.XY(),
       5));
-    for (edge in ["e0", "e1", "e2", "top"]) check(named(unnamed, edge),
-      'an unnamed edge is named $edge: ${unnamed.names}');
+    for (edge in ["e0", "e1", "e2", "top"]) {
+      check(named(unnamed, edge),
+        'an unnamed edge is named $edge: ${unnamed.names}');
+    }
 
     // The profile shows what code computed, by edge: positions of named square edges and radii of rounds.
     var shown = new Map<String, Float>();
@@ -111,9 +112,11 @@ class OutlineSmoke {
       () -> new Outline(0, 0).to("a", 1, 0).to("a", 1, 1).close("b").edges(),
       () -> new Outline(0, 0).to("a b", 1, 0).to("c", 1, 1).close("d").edges(),
       () -> new Outline(0, 0).to("a", 1, 0).round("r", 2).to("c", 1, 1).close("d").edges()
-    ]) try {
-      attempt();
-    } catch (_:Exception) rejected++;
+    ]) {
+      try {
+        attempt();
+      } catch (_:Exception) rejected++;
+    }
     check(rejected == 3, "repeated names, escaped characters and oversized rounds are refused");
 
     // A spline edge sweeps to one named face; a lone arc is a circle; a ball is a turned half-disc.

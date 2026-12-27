@@ -175,13 +175,15 @@ struct MepPlanIntent {
   }
 
   static function wallFacesSpace(plan:Plan, wallId:String, side:Int, spaceId:String):Bool {
-    for (level in plan.levels) for (w in level.walls) {
-      if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
-      final defaultPositive = w.owner == "" ? !w.exteriorPositive : (w.face == "east" || w.face == "south");
-      final defaultSide = defaultPositive ? 1 : -1;
-      final activeSide = side == 0 ? defaultSide : (side > 0 ? 1 : -1);
-      final hostedSpace = activeSide == defaultSide ? w.owner : w.neighbor;
-      return hostedSpace == spaceId;
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
+        final defaultPositive = w.owner == "" ? !w.exteriorPositive : (w.face == "east" || w.face == "south");
+        final defaultSide = defaultPositive ? 1 : -1;
+        final activeSide = side == 0 ? defaultSide : (side > 0 ? 1 : -1);
+        final hostedSpace = activeSide == defaultSide ? w.owner : w.neighbor;
+        return hostedSpace == spaceId;
+      }
     }
     return false;
   }

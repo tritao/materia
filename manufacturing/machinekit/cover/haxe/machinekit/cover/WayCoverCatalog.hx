@@ -104,7 +104,9 @@ class WayCoverCatalog {
   public static function ids():Array<String> return [for (row in rows()) row.id];
 
   public static function get(id:String):WayCoverRow {
-    for (row in rows()) if (row.id == id) return row;
+    for (row in rows()) {
+      if (row.id == id) return row;
+    }
     throw 'No way cover row "$id"; rows: ${ids().join(", ")}';
   }
 }

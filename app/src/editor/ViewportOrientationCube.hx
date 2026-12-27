@@ -89,13 +89,13 @@ class ViewportOrientationCube implements std.Disposable {
     isReset: false
   };
 
-  static inline var MIN_VIEWPORT_WIDTH:Float = 200.0;
-  static inline var MIN_VIEWPORT_HEIGHT:Float = 150.0;
-  static inline var CUBE_RADIUS:Float = 22.0;
-  static inline var MARGIN_RIGHT:Float = 46.0;
-  static inline var MARGIN_TOP:Float = 48.0;
-  static inline var ISO_W:Float = 34.0;
-  static inline var ISO_H:Float = 18.0;
+  static inline final MIN_VIEWPORT_WIDTH:Float = 200.0;
+  static inline final MIN_VIEWPORT_HEIGHT:Float = 150.0;
+  static inline final CUBE_RADIUS:Float = 22.0;
+  static inline final MARGIN_RIGHT:Float = 46.0;
+  static inline final MARGIN_TOP:Float = 48.0;
+  static inline final ISO_W:Float = 34.0;
+  static inline final ISO_H:Float = 18.0;
 
   // 8 corners of [-1, 1]^3 in Z-up world coordinates.
   static final VERTICES:Array<Array<Float>> = [
@@ -185,7 +185,7 @@ class ViewportOrientationCube implements std.Disposable {
       });
     }
     // Paint back-to-front; hit-test front-to-back.
-    result.sort((first, second) -> first.depth < second.depth ? -1 : first.depth > second.depth ? 1 : 0);
+    result.sort((first, second) -> std.Comparison.compare(first.depth, second.depth));
     return result;
   }
 

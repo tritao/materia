@@ -28,9 +28,10 @@ function floorSource():String return Embed.text("../../examples/floor.hxon");
       final source = expected[j].asObject() ?? throw new Exception("Expected member object");
       final bounds = source.array("bounds") ?? throw new Exception("Missing bounds");
       final box = [c.along, c.base, -c.depth, c.along + c.width, c.base + c.height, 0.0];
-      for (k in 0...6)
+      for (k in 0...6) {
         Expect.equal(Math.abs(box[k] - (bounds[k].asNumber() ?? throw new Exception("Expected number"))) < 0.00001,
           true);
+      }
       Expect.equal(m.flipped, source.bool("flipped") ?? throw new Exception("Missing flipped"));
       Expect.equal(m.profile, source.string("profile") ?? throw new Exception("Missing profile"));
       Expect.equal(m.length, source.number("length") ?? throw new Exception("Missing length"));
@@ -66,8 +67,9 @@ function floorSource():String return Embed.text("../../examples/floor.hxon");
     floorSource().replace("600mm", "75mm"),
     floorSource().replace("1800mm", "90mm"),
     floorSource().replace("floorProfile", "slab = 100mm floorProfile")
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(source).isErr(), true);
+  }
 }
 
 @:test function framingCanBeEnabledEditedAndRemovedOnAnExistingLevel():Void {

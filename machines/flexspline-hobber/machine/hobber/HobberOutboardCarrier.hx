@@ -31,7 +31,7 @@ class HobberOutboardCarrier extends HobberMadePart {
   public static function outboardHousingPins():PinnedFace return PinnedFace.atPoints("housing-pins",
     HobberOutboardCarrier.outboardHousingMountFrame(),
     [for (z in [-22.0, 22.0]) {x: 30.0, y: -100.0, z: z}], 4, 6, false);
-  /** The swivel plate's thickness (ground plate), mm: the Y scale housing's M8 are tapped through it. */
+  /* The swivel plate's thickness (ground plate), mm: the Y scale housing's M8 are tapped through it. */
   /** The wall of the outboard support's arm in front of the Y saddle's plate (x 30..45), mm. */
   public static inline final OUTBOARD_ARM_WALL = 15.0;
   public static function outboardCarrierFrame(into:Float):AssemblyFrame return BoltedFace.frameOf({
@@ -47,8 +47,8 @@ class HobberOutboardCarrier extends HobberMadePart {
     y: 1,
     z: 0
   });
-  public static function outboardCarrierPins(into:Float):machinekit.component.BoltedFace
-    .PinnedFace return PinnedFace.atPoints("outboard-pins", outboardCarrierFrame(into),
+  public static function outboardCarrierPins(into:Float):PinnedFace return PinnedFace.atPoints("outboard-pins",
+    outboardCarrierFrame(into),
     [for (z in [-45.0, 45.0]) {x: 45.0, y: 30.0, z: z}], 4.0, 6.0, false);
   public function new() {
     super("GE-outboard-carrier", new ComponentValues());

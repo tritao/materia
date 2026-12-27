@@ -19,7 +19,7 @@ class EmergencyStop extends HmiPart {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   /** Depth of the counterbore each terminal screw head sits in. */
-  static inline var TERMINAL_POCKET:Float = 1.5;
+  static inline final TERMINAL_POCKET:Float = 1.5;
 
   static function inputs():Array<ComponentParameter> return [
     R.catalog("model", ControlCatalogs.eStops(), ControlCatalogs.XB2),
@@ -45,8 +45,8 @@ class EmergencyStop extends HmiPart {
 
   public function new(?v:ComponentValues) {
     super("hmi-emergency-stop",
-      "twist-release emergency stop with " + (v == null
-      || v.get("blocks") == null ? 1 : v.integer("blocks")) + " NC contact block(s)",
+      "twist-release emergency stop with " + ((v == null
+      || v.get("blocks") == null) ? 1 : v.integer("blocks")) + " NC contact block(s)",
       "ABS red",
       inputs(),
       ControlCatalogs.withModel(ControlCatalogs.eStops(), ControlCatalogs.XB2, v));
@@ -77,9 +77,11 @@ class EmergencyStop extends HmiPart {
       "the blocks fit the base");
     addConnector("panel", Mount, AssemblyFrames.axial(0, 0, 0));
     mount(panelCutout(), panelKeepOut(), [], aboveFace(), behindFace(), rearBody(), 1e9);
-    for (i in 1...count("blocks") + 1) addConnector("block" + i,
-      Terminal,
-      AssemblyFrames.rearward(0, blockY(i - 1), blockRear()));
+    for (i in 1...count("blocks") + 1) {
+      addConnector("block" + i,
+        Terminal,
+        AssemblyFrames.rearward(0, blockY(i - 1), blockRear()));
+    }
     for (port in contactPorts()) addPort(port);
     declareMassOverGeometry(n("massGrams") / 1000.0);
   }
@@ -158,8 +160,10 @@ class EmergencyStop extends HmiPart {
     }, contactPorts()),
       new DeviceBodySpec("contact-screws", "emergency stop terminal screws", "stainless A2-70", b -> {
       var heads:Array<Feature> = [];
-      for (i in 0...count("blocks")) for (spot in terminalSpots())
-        heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
+      for (i in 0...count("blocks")) {
+        for (spot in terminalSpots())
+          heads.push(ScrewHeads.pan(b, 2.2, 1.2, 2.6, 0.7, spot.x, blockY(i) + spot.y, blockRear() + TERMINAL_POCKET));
+      }
       b.label(b.unionAll(heads), "Terminal screws");
     }),
       new DeviceBodySpec("legend", "emergency stop terminal numbers", "ABS white", b -> {
@@ -200,6 +204,5 @@ class EmergencyStop extends HmiPart {
 
   /** The block's rear face: the base's back face less the block's length. */
   function blockRear():Float return -n("panelThickness") - n("nutThickness") - n("baseLength") - n("blockLength");
-
 
 }

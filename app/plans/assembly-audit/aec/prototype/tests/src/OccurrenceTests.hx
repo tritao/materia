@@ -67,7 +67,9 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
     else if (c == "," && !quoted) {
       fields.push(field);
       field = "";
-    } else field += c;
+    } else {
+      field += c;
+    }
   }
   fields.push(field);
   fields;
@@ -170,27 +172,29 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
     final flat = AssemblyDefinitionFlattener.flatten(wallView(frame, []));
     AssemblyDefinitionCodec.validate(flat);
     var checked = 0;
-    for (run in frame.walls) for (entry in run.schedule) {
-      final c = entry.member.component, w = run.wall, section = c.section ?? throw new Exception("Missing section");
-      final pose = find(flat, '${run.storey.id}|${w.id}/${PhysicalView.segment(c.id)}').initialPose;
-      Expect.that(at(pose, PhysicalView.viewportCentre(w, run.storey, c)));
-      // The posed nominal box must fill the viewport's axis-aligned box.
-      final size = [c.depth, entry.member.length, section.horizontal ? c.height : c.width];
-      final box = [0.0, 0.0, 0.0];
-      for (i in 0...3) {
-        final v = AssemblyFrames.transformVector(pose, i == 0 ? size[0] : 0, i == 1 ? size[1] : 0,
-          i == 2 ? size[2] : 0);
-        box[0] += Math.abs(v.x);
-        box[1] += Math.abs(v.y);
-        box[2] += Math.abs(v.z);
+    for (run in frame.walls) {
+      for (entry in run.schedule) {
+        final c = entry.member.component, w = run.wall, section = c.section ?? throw new Exception("Missing section");
+        final pose = find(flat, '${run.storey.id}|${w.id}/${PhysicalView.segment(c.id)}').initialPose;
+        Expect.that(at(pose, PhysicalView.viewportCentre(w, run.storey, c)));
+        // The posed nominal box must fill the viewport's axis-aligned box.
+        final size = [c.depth, entry.member.length, section.horizontal ? c.height : c.width];
+        final box = [0.0, 0.0, 0.0];
+        for (i in 0...3) {
+          final v = AssemblyFrames.transformVector(pose, i == 0 ? size[0] : 0, i == 1 ? size[1] : 0,
+            i == 2 ? size[2] : 0);
+          box[0] += Math.abs(v.x);
+          box[1] += Math.abs(v.y);
+          box[2] += Math.abs(v.z);
+        }
+        Expect.that(close(box[0], w.vertical ? c.depth : c.width) && close(box[1], w.vertical ? c.width : c.depth)
+          && close(box[2], c.height));
+        // The box cannot tell an open flange from a web, so compare the web side with the generator's own outline.
+        final web = AssemblyFrames.transformVector(pose, 0, 0, -size[2] / 2),
+          side = section.outline(size[2], c.depth)[0][0];
+        Expect.that(close(section.horizontal ? web.z : w.vertical ? web.y : web.x, side));
+        checked++;
       }
-      Expect.that(close(box[0], w.vertical ? c.depth : c.width) && close(box[1], w.vertical ? c.width : c.depth)
-        && close(box[2], c.height));
-      // The box cannot tell an open flange from a web, so compare the web side with the generator's own outline.
-      final web = AssemblyFrames.transformVector(pose, 0, 0, -size[2] / 2),
-        side = section.outline(size[2], c.depth)[0][0];
-      Expect.that(close(section.horizontal ? web.z : w.vertical ? web.y : web.x, side));
-      checked++;
     }
     println('steel poses: $checked members match the viewport centre and box and the section side');
   }
@@ -199,11 +203,13 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
 @:test function memberIdsNeedTheirHost():Void {
   final frame = new ResolvedFraming(load(systems).building), local:Map<String, Int> = [], full:Map<String, Bool> = [];
   var marks = 0, total = 0;
-  for (run in frame.walls) for (e in run.schedule) {
-    total++;
-    local.set(e.member.component.id, (local.get(e.member.component.id) ?? 0) + 1);
-    full.set(run.storey.id + "/" + run.wall.id + "/" + e.member.component.id, true);
-    if (e.member.mark() == "S0") marks++;
+  for (run in frame.walls) {
+    for (e in run.schedule) {
+      total++;
+      local.set(e.member.component.id, (local.get(e.member.component.id) ?? 0) + 1);
+      full.set(run.storey.id + "/" + run.wall.id + "/" + e.member.component.id, true);
+      if (e.member.mark() == "S0") marks++;
+    }
   }
   final shared = [for (n in local) if (n > 1) n].length;
   println('member IDs: $total members, ${[for (n in local) n].length} local IDs, $shared used in both walls, mark S0 used $marks times');
@@ -227,12 +233,16 @@ function rows(csv:String):Array<Array<String>> return [for (line in csv.trim().s
 /** Component IDs mapped to their size and station, for steel and for boards. */
 function slots(plan:Plan, boards:Bool):Map<String, String> {
   final run = new ResolvedFraming(plan.building).walls[0], out:Map<String, String> = [];
-  if (boards) for (p in run.sheathing) {
-    final c = p.component;
-    out.set(c.id, '${c.along}/${c.base}/${c.width}/${c.height}/${c.offset}');
-  } else for (e in run.schedule) {
-    final c = e.member.component;
-    out.set(c.id, '${c.along}/${c.base}/${c.width}/${c.height}');
+  if (boards) {
+    for (p in run.sheathing) {
+      final c = p.component;
+      out.set(c.id, '${c.along}/${c.base}/${c.width}/${c.height}/${c.offset}');
+    }
+  } else {
+    for (e in run.schedule) {
+      final c = e.member.component;
+      out.set(c.id, '${c.along}/${c.base}/${c.width}/${c.height}');
+    }
   }
   return out;
 }
@@ -245,7 +255,9 @@ function compare(label:String, before:Map<String, String>, after:Map<String, Str
     else if (next == value) same++;
     else reused++;
   }
-  for (id in after.keys()) if (!before.exists(id)) added++;
+  for (id in after.keys()) {
+    if (!before.exists(id)) added++;
+  }
   println('$label: $same unchanged, $reused same ID with another place or size, $lost lost, $added new');
   return {lost: lost, reused: reused};
 }
@@ -271,10 +283,14 @@ function compare(label:String, before:Map<String, String>, after:Map<String, Str
     var fits = 0;
     for (turn in [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       var inside = true;
-      for (p in parts) for (dx in [0.0, p.component.width]) for (dy in [-0.5, 0.5]) {
-        final x = p.component.along + dx - 300, y = p.component.offset + dy * p.component.depth - 300;
-        final cx = f.bounds.x + 300 + turn[0] * x - turn[1] * y, cy = f.bounds.y + 300 + turn[1] * x + turn[0] * y;
-        inside = inside && f.bounds.contains(cx, cy);
+      for (p in parts) {
+        for (dx in [0.0, p.component.width]) {
+          for (dy in [-0.5, 0.5]) {
+            final x = p.component.along + dx - 300, y = p.component.offset + dy * p.component.depth - 300;
+            final cx = f.bounds.x + 300 + turn[0] * x - turn[1] * y, cy = f.bounds.y + 300 + turn[1] * x + turn[0] * y;
+            inside = inside && f.bounds.contains(cx, cy);
+          }
+        }
       }
       if (inside) fits++;
     }

@@ -82,9 +82,12 @@ class WeldPlanningTests {
       [Math.PI]);
     check(selected.problem.plan.start().rotation().angularDistance(rolled.start().rotation()) < 1e-7,
       "offline verification retains its permitted physical viewing side");
-    for (section in selected.problem.sections) for (primitive in section.primitives)
-      check(primitive.orientationPolicy() == processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
-      "offline station verification uses the tracked execution orientation policy");
+    for (section in selected.problem.sections) {
+      for (primitive in section.primitives) {
+        check(primitive.orientationPolicy() == processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+          "offline station verification uses the tracked execution orientation policy");
+      }
+    }
     for (index in 0...selected.curves.length) {
       var curve = selected.curves[index];
       for (sample in 0...curve.q.length) {
@@ -106,10 +109,14 @@ class WeldPlanningTests {
     ], requested.parameters);
     var tracked = new processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", 0.05, 0.0, 0.0,
       motionkit.path.OrientationPolicy.Interpolated);
-    for (alternative in [tracked, tracked.reversed(), tracked.recovery(0.02), tracked.withAirClearance(0.01)])
-      for (section in alternative.sections) for (primitive in section.primitives)
-        check(primitive.orientationPolicy() == motionkit.path.OrientationPolicy.Interpolated,
-        "tracked planning preserves full observable orientation across route alternatives");
+    for (alternative in [tracked, tracked.reversed(), tracked.recovery(0.02), tracked.withAirClearance(0.01)]) {
+      for (section in alternative.sections) {
+        for (primitive in section.primitives) {
+          check(primitive.orientationPolicy() == motionkit.path.OrientationPolicy.Interpolated,
+            "tracked planning preserves full observable orientation across route alternatives");
+        }
+      }
+    }
     near(problem.seamOffset, PARAMETERS.approach, 1e-12, "joined weld retains approach distance before deposition");
     near(problem.seamLength, requested.length(), 1e-12, "joined weld preserves deposited seam length");
     near(problem.path.length(),
@@ -187,10 +194,14 @@ class WeldPlanningTests {
     check(!drivenLimits.fixedFeed[0], "approach speed is an air cap rather than a prescribed process feed");
     for (i in 0...drivenRequest.distances.length) {
       var s = drivenRequest.distances[i];
-      if (Math.abs(s - problem.seamOffset) < 1e-12) check(drivenLimits.fixedFeed[i],
-        "outgoing weld span requires its prescribed process feed");
-      if (Math.abs(s - problem.seamEnd) < 1e-12) check(!drivenLimits.fixedFeed[i],
-        "outgoing burnback owns the weld-end feed mask");
+      if (Math.abs(s - problem.seamOffset) < 1e-12) {
+        check(drivenLimits.fixedFeed[i],
+          "outgoing weld span requires its prescribed process feed");
+      }
+      if (Math.abs(s - problem.seamEnd) < 1e-12) {
+        check(!drivenLimits.fixedFeed[i],
+          "outgoing burnback owns the weld-end feed mask");
+      }
     }
     var variableFeedRequest = problem.request(start,
       new IkTolerance(1e-6, 1e-6),
@@ -201,11 +212,15 @@ class WeldPlanningTests {
       false);
     var variableFeedLimits:motionkit.kinematics.PathDriveLimits = variableFeedRequest.drives
       ?? throw new Exception("Missing variable feed limits");
-    for (fixed in variableFeedLimits.fixedFeed) check(!fixed,
-      "Cartesian corner policy leaves every feed as a drive-limited cap");
+    for (fixed in variableFeedLimits.fixedFeed) {
+      check(!fixed,
+        "Cartesian corner policy leaves every feed as a drive-limited cap");
+    }
     for (boundary in [problem.seamOffset, problem.seamEnd, problem.burnbackEnd]) {
       var retained = false;
-      for (distance in request.distances) if (Math.abs(distance - boundary) < 1e-12) retained = true;
+      for (distance in request.distances) {
+        if (Math.abs(distance - boundary) < 1e-12) retained = true;
+      }
       check(retained, "global selection grid retains each engagement stop");
     }
     var world = cell(null).clearance.withGroup(fixture.arm);
@@ -235,10 +250,14 @@ class WeldPlanningTests {
         check(world.violation(curve.q[i], problem.contact(solver.forward(curve.q[i]))) == null,
           "joined weld curve respects physical air/contact clearance");
       }
-      if (section > 0) for (j in 0...start.length) near(curves[section - 1].q[curves[section - 1].q.length - 1][j],
-        curve.q[0][j],
-        1e-7,
-        "joined approach/seam/retreat share physical boundary joints");
+      if (section > 0) {
+        for (j in 0...start.length) {
+          near(curves[section - 1].q[curves[section - 1].q.length - 1][j],
+            curve.q[0][j],
+            1e-7,
+            "joined approach/seam/retreat share physical boundary joints");
+        }
+      }
       offset += problem.sections[section].length();
     }
     near(request.distances[request.distances.length - 1], offset, 0, "joined request covers the full global route");
@@ -252,7 +271,7 @@ class WeldPlanningTests {
     var freeCurves:Array<motionkit.planner.JointPathSamples>;
     {
       defer {
-        if (acceptedEntry != null) acceptedEntry.dispose();
+        acceptedEntry?.dispose();
       }
       freeCurves = problem.select(fixture.arm, freeRequest, null, world, (from, to) -> {
         entryChecks++;
@@ -279,10 +298,12 @@ class WeldPlanningTests {
       check(entryChecks > 0 && finalEntry != null, "free weld start checks its actual generated entry motion");
       if (finalEntry == null) throw "expected accepted free-entry trajectory";
       var entered = finalEntry.evaluate(finalEntry.durationSeconds()).positions;
-      for (j in 0...measured.length) near(entered[j],
-        freeCurves[0].q[0][j],
-        1e-7,
-        "accepted free-entry motion reaches the globally selected approach start");
+      for (j in 0...measured.length) {
+        near(entered[j],
+          freeCurves[0].q[0][j],
+          1e-7,
+          "accepted free-entry motion reaches the globally selected approach start");
+      }
       check(freeCurves.length == 4, "free entry choice covers the complete approach, weld, burnback and retreat");
       check(fixture.arm.numericSolveCount() == before, "free-start weld selection needs no numeric pose IK");
     }
@@ -357,10 +378,16 @@ class WeldPlanningTests {
               new motionkit.robot.ManipulatorProgress(recoveryCompiled.blocks.indexOf(block), block.opIndices[i],
               0.001));
             near(status.seamDistance, 0.038, 1e-12, "recovery progress stays in original seam coordinates");
-            for (event in block.plans[i].events) if (event.channel == "wire") if (event.value is Analog(rate)) {
-              if (rate == processkit.tool.WeldArcModel.MIN_WIRE_SPEED) maintenance = true;
-              else if (maintenance
-                && std.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) restored = true;
+            for (event in block.plans[i].events) {
+              if (event.channel == "wire") {
+                if (event.value is Analog(rate)) {
+                  if (rate == processkit.tool.WeldArcModel.MIN_WIRE_SPEED) maintenance = true;
+                  else if (maintenance
+                    && std.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) {
+                    restored = true;
+                  }
+                }
+              }
             }
           }
         }
@@ -426,23 +453,29 @@ class WeldPlanningTests {
           var rates = [for (event in timed.events) if (event.channel == "wire") event];
           if (problem.phases[section] == processkit.WeldPathProblem.WeldPathPhase.Weld) {
             check(rates.length > 1, "deposition rates use the actual compiled clock");
-            for (i in 0...rates.length - 1) switch rates[i].value {
-              case Analog(rate):
-                quantity += rate * std.Int64.toFloat(std.Int64.sub(rates[i + 1].timeNs, rates[i].timeNs)) * 1e-9;
-              case _:
-                throw "Expected timed wire rate";
+            for (i in 0...rates.length - 1) {
+              switch rates[i].value {
+                case Analog(rate):
+                  quantity += rate * std.Int64.toFloat(std.Int64.sub(rates[i + 1].timeNs, rates[i].timeNs)) * 1e-9;
+                case _:
+                  throw "Expected timed wire rate";
+              }
             }
           }
           if (problem.phases[section] == processkit.WeldPathProblem.WeldPathPhase.Burnback) {
-            for (event in timed.events) if (event.channel == "arc") switch event.value {
-              case Digital(false):
-                near(std.Int64.toFloat(event.timeNs) * 1e-9,
-                  timed.durationSeconds,
-                  1e-8,
-                  "arc turns off at the completed burnback lift");
-                arcEnds++;
-              case _:
-                throw "Expected burnback arc off";
+            for (event in timed.events) {
+              if (event.channel == "arc") {
+                switch event.value {
+                  case Digital(false):
+                    near(std.Int64.toFloat(event.timeNs) * 1e-9,
+                      timed.durationSeconds,
+                      1e-8,
+                      "arc turns off at the completed burnback lift");
+                    arcEnds++;
+                  case _:
+                    throw "Expected burnback arc off";
+                }
+              }
             }
           }
         }
@@ -478,17 +511,20 @@ class WeldPlanningTests {
       fixture.arm.robot.name,
       [for (link in fixture.arm.robot.links) link.name],
       [for (joint in fixture.arm.robot.joints) joint.name]);
-    robot.submit(robotkit.core.RobotCommand
-      .JointTargets([for (j in 0...6) robotkit.core.JointTarget.position(j, measured[j])],
+    robot.submit(robotkit.core.RobotCommand.JointTargets([for (j in 0...6) robotkit.core.JointTarget.position(j,
+      measured[j])],
       null));
     var tick = 0;
     for (_ in 0...400) harness.step(std.Int64.ofInt(++tick));
     var arc = false;
     var runner = processkit.WeldingPlanRunner.create(robot, fixture.arm, () -> {
       var batch = runtime.pollEvents();
-      for (event in batch.events) if (event.channel == channels.arc)
-        if (event.value is robotkit.execution.ProcessEventValue.Digital(value)) {
-        arc = value;
+      for (event in batch.events) {
+        if (event.channel == channels.arc) {
+          if (event.value is robotkit.execution.ProcessEventValue.Digital(value)) {
+            arc = value;
+          }
+        }
       }
       return batch;
     }, channels, motionkit.robot.PlanningLimits.ofGroup(fixture.arm, new robotkit.model.SteadyLoads(), 2.0), 1, world);
@@ -611,7 +647,9 @@ class WeldPlanningTests {
     for (i in 0...101) {
       var distance = original.seam.length() * i / 100;
       if (motionkit.path.PoseMath.angle(original.seam.poseAt(distance),
-        alternative.seam.poseAt(distance)) > 1e-4) changed = true;
+        alternative.seam.poseAt(distance)) > 1e-4) {
+        changed = true;
+      }
     }
     check(changed, "corner alternatives are distinct geometric problems before IK or timing");
     near(alternative.seam.length(), original.seam.length(), 1e-12, "corner alternatives preserve deposited length");
@@ -669,13 +707,17 @@ class WeldPlanningTests {
     var compiled = program.compile(compiler, group, start, std.Int64.ofInt(990));
     for (section in 0...program.sectionOps.length) {
       var found = false;
-      for (block in compiled.blocks) for (i in 0...block.opIndices.length) if (block.opIndices[i]
-        == program.sectionOps[section]) {
-        found = true;
-        near(block.pathLengths[i],
-          problem.sections[section].length(),
-          1e-12,
-          "woven execution retains the selected section extent");
+      for (block in compiled.blocks) {
+        for (i in 0...block.opIndices.length) {
+          if (block.opIndices[i]
+            == program.sectionOps[section]) {
+            found = true;
+            near(block.pathLengths[i],
+              problem.sections[section].length(),
+              1e-12,
+              "woven execution retains the selected section extent");
+          }
+        }
       }
       check(found, "woven retained geometry compiles every selected section");
     }
@@ -875,7 +917,7 @@ class WeldPlanningTests {
     var message:Null<String> = null;
     try tight.planner.plan(seam(), tight.start) catch (error:Exception) message = '$error';
     check(message != null, "a weld that cannot be done clear of the wall is refused");
-    var text = message == null ? "" : message;
+    var text = message ?? "";
     check(text.contains("wall") && (text.contains("torch") || text.contains("neck")),
       'the reason names the parts: $text');
     check(text.contains("mm") && text.contains("tip "), 'and the pose of the tip: $text');
@@ -1009,7 +1051,9 @@ class WeldPlanningTests {
   static function near(actual:Float, expected:Float, tolerance:Float, message:String):Void {
     assertions++;
     if (!(Math.abs(actual - expected)
-      <= tolerance)) throw 'Assertion failed: $message (expected $expected, got $actual)';
+      <= tolerance)) {
+      throw 'Assertion failed: $message (expected $expected, got $actual)';
+    }
   }
 
   static function check(value:Bool, message:String):Void {
@@ -1027,7 +1071,7 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
   public function forward(q:Array<Float>):Transform3 throw "The fixture only solves poses";
   public function sampleCandidates(target:Transform3,
       maxCount:Int,
-      tolerance:motionkit.kinematics.IkTolerance,
+      tolerance:IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return [
         [0.0],
         [0.5],
@@ -1035,15 +1079,14 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
       ];
   public function solvePose(target:Transform3,
       seed:Array<Float>,
-      tolerance:motionkit.kinematics.IkTolerance,
-      ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed[0] < 1.0
-    && target.x >= 0.4 ? null : seed.copy();
+      tolerance:IkTolerance,
+      ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return (seed[0] < 1.0
+    && target.x >= 0.4) ? null : seed.copy();
   public function solveDifferential(q:Array<Float>,
       twist:motionkit.kinematics.Twist6,
       ?redundancyRate:Array<Float>,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> throw "The fixture only solves poses";
-  public function solvePath(request:motionkit.kinematics
-    .PathRequest):Array<Null<Array<Float>>> throw "The fixture only solves poses";
+  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> throw "The fixture only solves poses";
 }
 
 /** The weld poses are reachable, but an approach is available only on the far side of the perimeter. */
@@ -1051,7 +1094,7 @@ private class EntryCornerFixture extends EntryBranchFixture {
   public function new() super();
   override public function sampleCandidates(target:Transform3,
       maxCount:Int,
-      tolerance:motionkit.kinematics.IkTolerance,
+      tolerance:IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return target.x >= 0.4 ? [[1.0]] : [];
 }
 
@@ -1060,7 +1103,7 @@ private class BranchJumpFixture extends EntryBranchFixture {
   public function new() super();
   override public function solvePose(target:Transform3,
       seed:Array<Float>,
-      tolerance:motionkit.kinematics.IkTolerance,
+      tolerance:IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return [seed[0] + (target.x >= 0.4 ? 1.0 : 0.0)];
 }
 
@@ -1068,7 +1111,7 @@ private class ContinuousBranchFixture extends EntryBranchFixture {
   public function new() super();
   override public function solvePose(target:Transform3,
       seed:Array<Float>,
-      tolerance:motionkit.kinematics.IkTolerance,
+      tolerance:IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed.copy();
 }
 
@@ -1077,7 +1120,7 @@ private class CurrentEntryFixture extends ContinuousBranchFixture {
   public function new() super();
   override public function sampleCandidates(target:Transform3,
       maxCount:Int,
-      tolerance:motionkit.kinematics.IkTolerance,
+      tolerance:IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> {
     discoveries++;
     return [];
@@ -1118,11 +1161,13 @@ private class EntryTrajectoryClearance implements robotkit.manipulation.Clearanc
       ?contact:Bool,
       ?maxJointStep:Float,
       ?wanted:Float,
-      ?contactAt:Array<Float>->Bool,
+      ?contactAt:(Array<Float>) -> Bool,
       ?endpointsChecked:Bool):Null<robotkit.manipulation.ClearanceViolation> {
-    var step:Float = maxJointStep == null ? 0.02 : maxJointStep, steps = 1, inner = endpointsChecked == true;
-    for (joint in 0...from.length) steps = Math.max(steps,
-      Math.ceil(Math.abs(to[joint] - from[joint]) / step)).toInt();
+    var step:Float = maxJointStep ?? 0.02, steps = 1, inner = endpointsChecked == true;
+    for (joint in 0...from.length) {
+      steps = Math.max(steps,
+        Math.ceil(Math.abs(to[joint] - from[joint]) / step)).toInt();
+    }
     for (k in (inner ? 1 : 0)...(inner ? steps : steps + 1)) {
       var found = violation([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * k / steps]);
       if (found != null) return found;
@@ -1143,8 +1188,7 @@ private class EntryTrajectoryClearance implements robotkit.manipulation.Clearanc
       perturbed:Array<Float>,
       errors:Array<Float>,
       ?envelope:kinematicskit.ClearanceMotionEnvelope):Float return unused("auditDisplacement");
-  public function withGroup(group:robotkit.manipulation.KinematicGroup):robotkit.manipulation
-    .ClearanceWorld return new EntryTrajectoryClearance(group);
+  public function withGroup(group:robotkit.manipulation.KinematicGroup):robotkit.manipulation.ClearanceWorld return new EntryTrajectoryClearance(group);
   public function pairCount():Int return 1;
   public function bodyCount():Int return 2;
   public function movingNames():Array<String> return ["torch"];

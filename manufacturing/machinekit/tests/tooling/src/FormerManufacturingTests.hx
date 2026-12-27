@@ -77,7 +77,7 @@ class FormerManufacturingTests {
     for (program in programs) {
       var code = cnckit.CncWriter.write(program.program,
         new cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
-      check(code.indexOf("G54") >= 0, "former programs export with the declared controller work offset");
+      check(code.contains("G54"), "former programs export with the declared controller work offset");
       var report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
       check(report.rapidContacts().length == 0, "former CAM never rapids through uncut material");
       check(report.collisions().length == 0, "former CAM keeps non-cutting tool zones clear");
@@ -298,10 +298,10 @@ class FormerManufacturingTests {
     var fabrication = materia.tooling.export.ToolingFabrication.plan(mold, MillFabricationSetup.spec());
     fabrication = machinekit.tooling.FormerShopExport.applyValidation(report, fabrication, mold);
     for (board in report.formers[0].boards) {
-      check(fabrication.loads.estimates.filter(load -> load.id == board.id && load.pressurePa > 0).length == 1,
+      check(fabrication.loads.estimates.count(load -> load.id == board.id && load.pressurePa > 0) == 1,
         "each hollow-former board carries the existing peak-pressure demand");
-      check(fabrication.validation.filter(row -> row.rule == "fabrication.plate." + board.id
-        && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+      check(fabrication.validation.count(row -> row.rule == "fabrication.plate." + board.id
+        && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
         "each finished hollow-former board exposes the existing structural-model gap");
     }
     for (board in report.formers[0].boards) {
@@ -327,11 +327,11 @@ class FormerManufacturingTests {
     var unsupported = FormerManufacturing.plan(drafted, recipe);
     check(switch unsupported.build {
       case Unsupported(reason):
-        reason.indexOf("leaning wall panels") >= 0;
+        reason.contains("leaning wall panels");
       default:
         false;
     }, "drafted tall former reports the missing leaning-panel construction explicitly");
-    if (std.process.Environment.arguments().indexOf("--mill") >= 0) {
+    if (std.process.Environment.arguments().contains("--mill")) {
       var started = std.time.Clock.unixTime();
       var frame = MillProject.smallFrame();
       println("FORMER production frame seconds " + (std.time.Clock.unixTime() - started));
@@ -362,33 +362,37 @@ class FormerManufacturingTests {
             true;
         }, "production former construction: " + former.volume.id);
       }
-      if (std.process.Environment.arguments().indexOf("--shop") >= 0) {
+      if (std.process.Environment.arguments().contains("--shop")) {
         var shopReport = machinekit.tooling.FormerShopExport.build(plan);
-        for (item in shopReport.formers) for (board in item.boards) {
-          var machining = board.machining;
-          if (machining == null) println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
-          else {
-            var settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
-              40,
-              30,
-              recipe.panel,
-              6,
-              2)]);
-            var programs = camkit.CamToolingFormers.build(machining, settings);
-            var accepted = programs.length > 0;
-            check(accepted,
-              "Every production board passes cutter-fit without changing its source contact: " + board.id);
-            println("FORMER-SHOP " + board.id + " programs " + programs.length);
-            var solid = switch item.construction.build {
-              case Solid(_, _, _):
-                true;
-              default:
-                false;
-            };
-            if (accepted && solid) {
-              var former = plan.formers.filter(former -> former.volume.id == item.id)[0];
-              removal(former, plan.document.recipe);
-              println("FORMER-STOCKKIT " + board.id + " passed");
+        for (item in shopReport.formers) {
+          for (board in item.boards) {
+            var machining = board.machining;
+            if (machining == null) {
+              println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
+            }
+            else {
+              var settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
+                40,
+                30,
+                recipe.panel,
+                6,
+                2)]);
+              var programs = camkit.CamToolingFormers.build(machining, settings);
+              var accepted = programs.length > 0;
+              check(accepted,
+                "Every production board passes cutter-fit without changing its source contact: " + board.id);
+              println("FORMER-SHOP " + board.id + " programs " + programs.length);
+              var solid = switch item.construction.build {
+                case Solid(_, _, _):
+                  true;
+                default:
+                  false;
+              };
+              if (accepted && solid) {
+                var former = plan.formers.filter(former -> former.volume.id == item.id)[0];
+                removal(former, plan.document.recipe);
+                println("FORMER-STOCKKIT " + board.id + " passed");
+              }
             }
           }
         }

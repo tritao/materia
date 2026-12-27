@@ -7,7 +7,7 @@ class TranslationGizmoTests {
     if (!value) throw message;
   }
   static function close(value:Float, expected:Float):Bool return Math.abs(value - expected) < 0.000001;
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "Expected gizmo rejection");
@@ -19,7 +19,9 @@ class TranslationGizmoTests {
     width,
     height);
   static function shape(layout:TranslationGizmo, handle:TranslationHandle):TranslationShape {
-    for (value in layout.shapes()) if (value.handle == handle) return value;
+    for (value in layout.shapes()) {
+      if (value.handle == handle) return value;
+    }
     throw "Missing test handle";
   }
   static function center(shape:TranslationShape):GizmoPoint {
@@ -42,9 +44,11 @@ class TranslationGizmoTests {
       check(rotation.shapes().length == 3, "Missing rotation rings");
       for (shape in rotation.shapes()) {
         var start:Null<GizmoPoint> = null;
-        for (point in shape.points()) if (rotation.pick(point.x, point.y) == shape.handle) {
-          start = point;
-          break;
+        for (point in shape.points()) {
+          if (rotation.pick(point.x, point.y) == shape.handle) {
+            start = point;
+            break;
+          }
         }
         if (start == null) throw "No pickable rotation ring";
         final startPoint = start;
@@ -179,8 +183,10 @@ class TranslationGizmoTests {
     var scaled = new TranslationGizmo(camera(100), pivot);
     for (index in 0...layout.shapes().length) {
       var a = layout.shapes()[index].points(), b = scaled.shapes()[index].points();
-      for (vertex in 0...a.length) check(close(a[vertex].x, b[vertex].x) && close(a[vertex].y, b[vertex].y),
-        "Zoom changed logical handle size");
+      for (vertex in 0...a.length) {
+        check(close(a[vertex].x, b[vertex].x) && close(a[vertex].y, b[vertex].y),
+          "Zoom changed logical handle size");
+      }
     }
     var highDpi = new TranslationGizmo(camera(10, 1600, 1200), pivot);
     var a = center(shape(layout, AxisX)), b = center(shape(highDpi, AxisX));
@@ -190,9 +196,11 @@ class TranslationGizmoTests {
       -10, 0), pivot, new Vec3(0, 0, 1), 800, 600),
       frontLayout = new TranslationGizmo(front,
         pivot);
-    for (value in frontLayout.shapes()) check(value.handle != AxisY && value.handle != PlaneXY
-      && value.handle != PlaneYZ,
-      "Edge-on constraints remained visible/pickable");
+    for (value in frontLayout.shapes()) {
+      check(value.handle != AxisY && value.handle != PlaneXY
+        && value.handle != PlaneYZ,
+        "Edge-on constraints remained visible/pickable");
+    }
     check(new TranslationGizmo(front, new Vec3(0, -20, 0)).shapes().length == 0,
       "Behind-eye pivot generated handles");
     check(new TranslationGizmo(front, new Vec3(100, 0, 0)).shapes().length == 0,

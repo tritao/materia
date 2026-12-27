@@ -28,7 +28,7 @@ class BallScrewDetailChecks {
           retainers++;
           additions.push(member);
         }
-          else if ((member.component is BallNut)) {
+        else if ((member.component is BallNut)) {
           genericNuts++;
           var nut = cast(member.component, BallNut);
           var baseline = new LeadScrewNut(nut.thread,
@@ -58,22 +58,30 @@ class BallScrewDetailChecks {
       if (retainers != 2 || genericNuts != 2 || supplierNuts != 1 || additions.length != 5)
         throw 'Expected two XY retainers, two generic XY nut details and one complete supplier Z nut; got $retainers/$genericNuts/$supplierNuts';
       var pairs = 0;
-      for (x in [-xy.xHalfTravel, 0.0, xy.xHalfTravel]) for (y in [-xy.yHalfTravel, 0.0, xy.yHalfTravel]) for (z in [
-        zLayout.lower,
-        zLayout.lower / 2,
-        0.0
-      ]) {
-        state.setJoint("xyStage/x", x);
-        state.setJoint("xyStage/y", y);
-        state.setJoint("zAxis/z", z);
-        state.forwardKinematics();
-        for (added in additions) for (other in members) if (other.id != added.id) {
-          var volume = cache.overlap(added.component,
-            state.worldPose(added.id),
-            other.component,
-            state.worldPose(other.id));
-          pairs++;
-          if (volume > 0.01) throw 'New screw detail ${added.id} overlaps ${other.id}: $volume mm3 at $x/$y/$z';
+      for (x in [-xy.xHalfTravel, 0.0, xy.xHalfTravel]) {
+        for (y in [-xy.yHalfTravel, 0.0, xy.yHalfTravel]) {
+          for (z in [
+            zLayout.lower,
+            zLayout.lower / 2,
+            0.0
+          ]) {
+            state.setJoint("xyStage/x", x);
+            state.setJoint("xyStage/y", y);
+            state.setJoint("zAxis/z", z);
+            state.forwardKinematics();
+            for (added in additions) {
+              for (other in members) {
+                if (other.id != added.id) {
+                  var volume = cache.overlap(added.component,
+                    state.worldPose(added.id),
+                    other.component,
+                    state.worldPose(other.id));
+                  pairs++;
+                  if (volume > 0.01) throw 'New screw detail ${added.id} overlaps ${other.id}: $volume mm3 at $x/$y/$z';
+                }
+              }
+            }
+          }
         }
       }
       cache.close();

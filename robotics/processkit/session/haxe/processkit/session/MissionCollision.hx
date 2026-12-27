@@ -88,7 +88,11 @@ internal class MissionCollision {
     }
     var captured = services.cellCollision(robot.robot.id(), linkPose(robotIndex, 0), ignored);
     var toolMembers:Array<String> = [];
-    for (tool in ownTools) for (member in tool.members) if (toolMembers.indexOf(member) < 0) toolMembers.push(member);
+    for (tool in ownTools) {
+      for (member in tool.members) {
+        if (!toolMembers.contains(member)) toolMembers.push(member);
+      }
+    }
     captured.mechanism(robot.robot.id(),
       robot.model,
       robot.shapes,
@@ -106,73 +110,85 @@ internal class MissionCollision {
         if (current == null) return null;
         var name = current.id.removePrefix("project:");
         var forcedMap = forcedCarriers;
-        var forced = forcedMap == null ? null : forcedMap.get(name);
+        var forced = forcedMap?.get(name);
         if (forced != null) return forced;
         var confirmed = heldCarriers.get(name);
         if (confirmed != null) return confirmed;
         var body = simulation.objectCarrier(current.object);
-        for (index in 0...robot.model.links.length) if (simulation.linkBody(robotIndex,
-          index) == body) return robot.model.links[index].id;
+        for (index in 0...robot.model.links.length) {
+          if (simulation.linkBody(robotIndex,
+            index) == body) {
+            return robot.model.links[index].id;
+          }
+        }
         current = objectsByBody.get(body.rawValue);
       }
       throw "Collision capture found a cycle in the physical object carrier graph";
     }
-    for (other in cellRobots) if (other != robot && other.parts.length > 0) {
-      var index = other.parts[0].robotIndex;
-      captured.mechanism(other.robot.id(),
-        other.model,
-        other.shapes,
-        [for (link in 0...other.model.links.length) linkPose(index, link)]);
-      var doorChannels = [
-        for (channel in other.blueprint.channels) if (channel.id == RobotInterfaceChannels.DOOR_CLOSED) channel
-      ];
-      if (doorChannels.length > 0) {
-        // A partly open jammed door still permits a checked retreat. Its actual
-        // hull remains geometry; the protected zone applies when closed or cutting.
-        var protectedZone = false;
-        for (channel in other.blueprint.channels)
-          if (channel.id == RobotInterfaceChannels.DOOR_CLOSED || channel.id == RobotInterfaceChannels.IN_CYCLE)
-            switch other.runtime.channelValue(channel.id) {
-              case Digital(value):
-                if (value) protectedZone = true;
-              case _:
-                protectedZone = true;
+    for (other in cellRobots) {
+      if (other != robot && other.parts.length > 0) {
+        var index = other.parts[0].robotIndex;
+        captured.mechanism(other.robot.id(),
+          other.model,
+          other.shapes,
+          [for (link in 0...other.model.links.length) linkPose(index, link)]);
+        var doorChannels = [
+          for (channel in other.blueprint.channels) if (channel.id == RobotInterfaceChannels.DOOR_CLOSED) channel
+        ];
+        if (doorChannels.length > 0) {
+          // A partly open jammed door still permits a checked retreat. Its actual
+          // hull remains geometry; the protected zone applies when closed or cutting.
+          var protectedZone = false;
+          for (channel in other.blueprint.channels) {
+            if (channel.id == RobotInterfaceChannels.DOOR_CLOSED || channel.id == RobotInterfaceChannels.IN_CYCLE) {
+              switch other.runtime.channelValue(channel.id) {
+                case Digital(value):
+                  if (value) protectedZone = true;
+                case _:
+                  protectedZone = true;
+              }
             }
-        if (protectedZone) for (sensor in other.blueprint.externalSensorLayout()) {
-          var boxes = sensor.zoneBoxes;
-          if (sensor.kind != "zone_input" || boxes == null) continue;
-          var mount = linkPose(index, sensor.link)
-            .compose(new Transform3(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2),
-            sensor.rotation.get(0), sensor.rotation.get(1), sensor.rotation.get(2),
-            sensor.rotation.get(3)));
-          for (box in 0...(boxes.length / 6).toInt()) {
-            var shape = collisionkit.CollisionGeometry.Box(boxes.get(6 * box + 3),
-              boxes.get(6 * box + 4),
-              boxes.get(6 * box + 5));
-            var vertices = collisionkit.CollisionBounds.of(shape, spatialkit.Transform3.identity()).corners();
-            captured.fixture('robot-zone/${other.robot.id()}/${sensor.id}/$box',
-              vertices,
-              mount.compose(Transform3.fromTranslation(boxes.get(6 * box), boxes.get(6 * box + 1),
-              boxes.get(6 * box + 2))));
+          }
+          if (protectedZone) {
+            for (sensor in other.blueprint.externalSensorLayout()) {
+              var boxes = sensor.zoneBoxes;
+              if (sensor.kind != "zone_input" || boxes == null) continue;
+              var mount = linkPose(index, sensor.link)
+                .compose(new Transform3(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2),
+                sensor.rotation.get(0), sensor.rotation.get(1), sensor.rotation.get(2),
+                sensor.rotation.get(3)));
+              for (box in 0...(boxes.length / 6).toInt()) {
+                var shape = collisionkit.CollisionGeometry.Box(boxes.get(6 * box + 3),
+                  boxes.get(6 * box + 4),
+                  boxes.get(6 * box + 5));
+                var vertices = collisionkit.CollisionBounds.of(shape, Transform3.identity()).corners();
+                captured.fixture('robot-zone/${other.robot.id()}/${sensor.id}/$box',
+                  vertices,
+                  mount.compose(Transform3.fromTranslation(boxes.get(6 * box), boxes.get(6 * box + 1),
+                  boxes.get(6 * box + 2))));
+              }
+            }
           }
         }
       }
     }
-    for (entry in objects) if (entry.id.startsWith("project:")) {
-      var name = entry.id.removePrefix("project:");
-      if (captured.includes(name)) continue;
-      var part = assemblyParts.get(entry.id);
-      if (part == null || part.pieces.length == 0) continue;
-      var pose = part.pose();
-      captured.object(name,
-        part.pieces,
-        Transform3.fromArrays(pose.position, pose.rotation),
-        carrier(entry),
-        entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
+    for (entry in objects) {
+      if (entry.id.startsWith("project:")) {
+        var name = entry.id.removePrefix("project:");
+        if (captured.includes(name)) continue;
+        var part = assemblyParts.get(entry.id);
+        if (part == null || part.pieces.length == 0) continue;
+        var pose = part.pose();
+        captured.object(name,
+          part.pieces,
+          Transform3.fromArrays(pose.position, pose.rotation),
+          carrier(entry),
+          entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
+      }
     }
     for (entry in objects) {
       var name = entry.id.removePrefix("project:");
-      if (captured.includes(name) || ignored.indexOf(name) >= 0) continue;
+      if (captured.includes(name) || ignored.contains(name)) continue;
       var vertices = entry.object.shape.convexVertices().copy();
       if (vertices.length == 0) {
         var half = entry.object.shape.boundingHalfExtents();
@@ -205,18 +221,22 @@ internal class MissionCollision {
       } {
     var scene = snapshot.describe(arm, reference, CollisionClearance.MARGIN);
     var members = MissionWelding.members(mission);
-    if (members.length > 0) processkit.ToolWorkCollisionPolicy.apply(scene,
-      scene.memberObjects(members),
-      processkit.WeldPathPlanner.AIR_MARGIN,
-      processkit.WeldPathPlanner.AIR_MARGIN,
-      CollisionClearance.CONTACT_MARGIN);
+    if (members.length > 0) {
+      processkit.ToolWorkCollisionPolicy.apply(scene,
+        scene.memberObjects(members),
+        processkit.WeldPathPlanner.AIR_MARGIN,
+        processkit.WeldPathPlanner.AIR_MARGIN,
+        CollisionClearance.CONTACT_MARGIN);
+    }
     var screwConnections = fasteningCollisionConnections();
     if (screwConnections.length > 0 || contactScrew != null) {
       var bitMember:Null<String> = null;
       if (contactScrew != null) {
         var driverTools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
         if (driverTools.length != 1 || driverTools[0].screwdriver
-          == null) throw 'Fastening collision for "$contactScrew" needs exactly one screwdriver with CAD bit identity';
+          == null) {
+          throw 'Fastening collision for "$contactScrew" needs exactly one screwdriver with CAD bit identity';
+        }
         bitMember = driverTools[0].screwdriver.bitMember;
       }
       processkit.screwdriving.ScrewCollisionPolicy.apply(scene,
@@ -225,22 +245,26 @@ internal class MissionCollision {
         bitMember,
         CollisionClearance.MARGIN);
     }
-    for (channel in handling.carrying.keys()) if (handling.carrying.get(channel) == true) {
-      var held = handling.heldParts.get(channel), tool = handling.tools.get(channel);
-      if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
-      var gripper = tool.gripper;
-      if (tool.kind == "gripper" && gripper == null) throw "Held stock lost its typed gripper contact members";
-      var cups = tool.suctionContacts;
-      if (tool.kind == "suction" && (cups == null || cups.length == 0))
-        throw "Held stock lost its typed suction contacts";
-      var contacts = gripper == null ? (cups == null ? [tool.contact.occurrence] : [for (cup in cups) cup.occurrence])
-        : gripper.padMembers;
-      var pads = scene.contacts(contacts);
-      for (name in scene.contacts([held.occurrence])) scene.payload(name,
-        pads,
-        CollisionPairRule.Allow,
-        CollisionPairStatus.ProcessContact,
-        0.0);
+    for (channel => value in handling.carrying) {
+      if (value == true) {
+        var held = handling.heldParts.get(channel), tool = handling.tools.get(channel);
+        if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
+        var gripper = tool.gripper;
+        if (tool.kind == "gripper" && gripper == null) throw "Held stock lost its typed gripper contact members";
+        var cups = tool.suctionContacts;
+        if (tool.kind == "suction" && (cups == null || cups.length == 0))
+          throw "Held stock lost its typed suction contacts";
+        var contacts = gripper == null ? (cups == null ? [tool.contact.occurrence] : [for (cup in cups) cup.occurrence])
+          : gripper.padMembers;
+        var pads = scene.contacts(contacts);
+        for (name in scene.contacts([held.occurrence])) {
+          scene.payload(name,
+            pads,
+            CollisionPairRule.Allow,
+            CollisionPairStatus.ProcessContact,
+            0.0);
+        }
+      }
     }
     var world = new NativeCollisionWorld();
     var build = scene.build(world);
@@ -258,7 +282,9 @@ internal class MissionCollision {
         && scene.bodies.carrier(scene.description.objects[i].body) == modelLink) i];
       var screwObjects = [for (name in scene.contacts([escape.screw])) scene.object(name)];
       if (spindleObjects.length
-        == 0) throw 'Lost-screw escape has no collision geometry on spindle link "${escape.link}"';
+        == 0) {
+        throw 'Lost-screw escape has no collision geometry on spindle link "${escape.link}"';
+      }
       if (screwObjects.length == 0) throw 'Lost-screw escape has no observed geometry for screw "${escape.screw}"';
 
       // The transition may start with the loose screw inside the usual margin.
@@ -268,24 +294,28 @@ internal class MissionCollision {
       var pairIndices:Array<{first:Int, second:Int}> = [];
       var pairKeys = new Map<String, Bool>();
       function addPairs(objects:Array<Int>):Void {
-        for (first in spindleObjects) for (second in objects) {
-          if (first == second
-            || scene.description.objects[first].body == scene.description.objects[second].body) continue;
-          var a = first, b = second;
-          if (a > b) {
-            var swap = a;
-            a = b;
-            b = swap;
+        for (first in spindleObjects) {
+          for (second in objects) {
+            if (first == second
+              || scene.description.objects[first].body == scene.description.objects[second].body) {
+              continue;
+            }
+            var a = first, b = second;
+            if (a > b) {
+              var swap = a;
+              a = b;
+              b = swap;
+            }
+            var key = '$a\n$b';
+            if (pairKeys.exists(key)) continue;
+            pairKeys.set(key, true);
+            pairIndices.push({first: a, second: b});
+            var firstObject = scene.description.objects[a], secondObject = scene.description.objects[b];
+            pairs.push(new collisionkit.CollisionPair(build.objects[a],
+              build.objects[b],
+              build.bodies[firstObject.body],
+              build.bodies[secondObject.body]));
           }
-          var key = '$a\n$b';
-          if (pairKeys.exists(key)) continue;
-          pairKeys.set(key, true);
-          pairIndices.push({first: a, second: b});
-          var firstObject = scene.description.objects[a], secondObject = scene.description.objects[b];
-          pairs.push(new collisionkit.CollisionPair(build.objects[a],
-            build.objects[b],
-            build.bodies[firstObject.body],
-            build.bodies[secondObject.body]));
         }
       }
       addPairs(screwObjects);
@@ -328,19 +358,23 @@ internal class MissionCollision {
       result.push({screw: screw, member: member});
     }
     var jobs:Array<SceneScrew> = [], seenJobs = new Map<String, Bool>();
-    for (step in mission.steps) if (step.screw != null) {
-      var job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
-      if (job != null && !seenJobs.exists(job.fastening)) {
-        seenJobs.set(job.fastening, true);
-        jobs.push(job);
+    for (step in mission.steps) {
+      if (step.screw != null) {
+        var job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
+        if (job != null && !seenJobs.exists(job.fastening)) {
+          seenJobs.set(job.fastening, true);
+          jobs.push(job);
+        }
       }
     }
     if (jobs.length == 0) return result;
     for (job in jobs) {
-      var replacement = job.recovery == null ? null : job.recovery.replacement.screw;
-      for (screw in [job.screw, replacement]) if (screw != null) {
-        add(screw, job.clamped);
-        add(screw, job.frame);
+      var replacement = job.recovery?.replacement?.screw;
+      for (screw in [job.screw, replacement]) {
+        if (screw != null) {
+          add(screw, job.clamped);
+          add(screw, job.frame);
+        }
       }
     }
     return result;

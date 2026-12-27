@@ -17,7 +17,7 @@ import std.collections.ReadonlyArray;
   ahead of the machine, so neither starting a long program nor running it
   waits for planning; only if execution catches up with planning does an
   update wait for the next plan.
-**/
+ **/
 class ManipulatorMotion {
   public final robot:Robot;
   public final compiler:ProgramCompiler;
@@ -40,8 +40,8 @@ class ManipulatorMotion {
    * as it starts and its elapsed time while it runs.
    */
   public var slip:Null<StepperSlip> = null;
-  final input:String->Null<EventValue>;
-  final eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool};
+  final input:(String) -> Null<EventValue>;
+  final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool};
   var executor:PlanExecutor;
   var successorExecutor:PlanExecutor;
   var successorQueued:Bool = false;
@@ -69,10 +69,9 @@ class ManipulatorMotion {
 
   /** Cumulative compilation work across programs; excludes worker lookahead waits. */
   public function planningMetrics():{seconds:Float, numericIkSolves:Int} {
-    var current = planner == null ? {
+    var current = planner?.planningMetrics() ?? {
       seconds: 0.0, numericIkSolves: 0
-    }
-      : planner.planningMetrics();
+    };
     return {
       seconds: releasedPlanningSeconds + current.seconds,
       numericIkSolves: releasedNumericIkSolves + current.numericIkSolves
@@ -90,14 +89,16 @@ class ManipulatorMotion {
 
   public function new(robot:Robot,
       compiler:ProgramCompiler,
-      input:String->Null<EventValue>,
-      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      input:(String) -> Null<EventValue>,
+      eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
       ?jointIndices:ReadonlyArray<Int>,
       ?completionPositionTolerance:Array<Float>,
       ?springFrequencies:Array<Float>,
       ?pathClock:PublishedPathClockSettings) {
     if (robot == null || compiler == null || input == null
-      || eventSource == null) throw "ManipulatorMotion needs a robot, compiler, input and event source";
+      || eventSource == null) {
+      throw "ManipulatorMotion needs a robot, compiler, input and event source";
+    }
     this.robot = robot;
     this.compiler = compiler;
     this.pathClock = pathClock;
@@ -105,13 +106,17 @@ class ManipulatorMotion {
     this.input = input;
     this.eventSource = eventSource;
     var count = robot.description().joints.length;
-    this.jointIndices = jointIndices == null ? [for (i in 0...count) i] : jointIndices.copy();
+    this.jointIndices = jointIndices?.copy() ?? [for (i in 0...count) i];
     if (this.jointIndices.length
-      != compiler.solver.jointCount()) throw "ManipulatorMotion joint count does not match compiler";
+      != compiler.solver.jointCount()) {
+      throw "ManipulatorMotion joint count does not match compiler";
+    }
     var seen = new Map<Int, Bool>();
     for (index in this.jointIndices) {
       if (index < 0
-        || index >= count || seen.exists(index)) throw "ManipulatorMotion needs distinct robot joint indices";
+        || index >= count || seen.exists(index)) {
+        throw "ManipulatorMotion needs distinct robot joint indices";
+      }
       seen.set(index, true);
     }
     executor = new PlanExecutor(robot,
@@ -141,7 +146,7 @@ class ManipulatorMotion {
    * from; null before any program has finished and after a failure, when the next one starts from
    * where the robot is.
    */
-  public function commandedPositions():Null<Array<Float>> return lastCommandedQ == null ? null : lastCommandedQ.copy();
+  public function commandedPositions():Null<Array<Float>> return lastCommandedQ?.copy();
 
   /** First unused ID for a compilation prepared while this motion is idle. */
   public function compilationPlanId():Int64 {
@@ -156,8 +161,8 @@ class ManipulatorMotion {
     planner thread while the caller keeps its frame: `running` is true meanwhile, and `update` begins the program (or
     fails it) when that plan is ready. A deterministic stepper, whose results must not depend on how long planning
     takes, waits; an interactive one does not.
-  **/
-  public function run(program:MotionProgram, ?waitForFirstPlan:Bool = true):Void {
+   **/
+  public function run(program:MotionProgram, waitForFirstPlan:Bool = true):Void {
     session.requireReady();
     if (program == null) throw "Manipulator program is required";
     if (session.isStopping()) {
@@ -181,7 +186,7 @@ class ManipulatorMotion {
       var positions = robot.snapshot().setpointPositions;
       var started = new ProgramPlanner(compiler,
         program,
-        lastCommandedQ == null ? [for (index in jointIndices) positions.get(index)] : lastCommandedQ.copy(),
+        lastCommandedQ?.copy() ?? [for (index in jointIndices) positions.get(index)],
         nextPlanId,
         0,
         LOOKAHEAD_SECONDS);
@@ -207,10 +212,14 @@ class ManipulatorMotion {
     if (compiled == null) throw "A compiled manipulator program is required";
     if (session.isStopping() || running) throw "Compiled motion requires an idle ready session";
     var expected = nextPlanId;
-    for (block in compiled.blocks) for (plan in block.plans) {
-      if (plan.jointCount != jointIndices.length || Int64.compare(plan.planId,
-        expected) < 0) throw "Compiled motion joint count or plan ids do not match this executor";
-      expected = Int64.add(plan.planId, Int64.ofInt(1));
+    for (block in compiled.blocks) {
+      for (plan in block.plans) {
+        if (plan.jointCount != jointIndices.length || Int64.compare(plan.planId,
+          expected) < 0) {
+          throw "Compiled motion joint count or plan ids do not match this executor";
+        }
+        expected = Int64.add(plan.planId, Int64.ofInt(1));
+      }
     }
     release();
     programCompleted = false;
@@ -285,7 +294,7 @@ class ManipulatorMotion {
           var block = planning.blocks.blocks[blockIndex];
           var through = executor.completed ? block.plans.length : executor.planIndex;
           while (planIndex < through) {
-            if (carrying != null) carrying.update(plansEnd);
+            carrying?.update(plansEnd);
             var consumed = block.plans[planIndex];
             lastCommandedQ = consumed.evaluate(consumed.durationSeconds).positions;
             planIndex++;
@@ -300,7 +309,9 @@ class ManipulatorMotion {
             planIndex = 0;
             planStarted = false;
             blockStreaming = false;
-          } else if (carrying != null) carrying.update(executor.elapsedSeconds);
+          } else {
+            carrying?.update(executor.elapsedSeconds);
+          }
         }
         if (!ready || session.isHolding()) return;
         advance(dtSeconds);
@@ -332,7 +343,9 @@ class ManipulatorMotion {
         }
       }
       if (session.state == Held
-        && !operatorHeld && !resumeRequested && pathClock != null && planStarted) planningStarved = true;
+        && !operatorHeld && !resumeRequested && pathClock != null && planStarted) {
+        planningStarved = true;
+      }
       if (session.state == Held && resumeRequested) {
         restartPublished();
         return;
@@ -402,7 +415,7 @@ class ManipulatorMotion {
     executor.hold();
     var work = restartWork;
     restartWork = null;
-    if (work != null) work.plan.dispose();
+    work?.plan?.dispose();
   }
   public function resume():Void {
     planningStarved = false;
@@ -438,7 +451,9 @@ class ManipulatorMotion {
     }
     var block = planning.blocks.blocks[blockIndex];
     if (block.plans.length == 0
-      || block.plans[0] != source) throw "Held source does not own the current program prefix";
+      || block.plans[0] != source) {
+      throw "Held source does not own the current program prefix";
+    }
     var work = restartWork;
     if (work == null) {
       var sources:Array<ExecutionPlan> = [];
@@ -451,7 +466,7 @@ class ManipulatorMotion {
         if (candidate == null) continue;
         var context = candidate.retainContext();
         if (context == null || !(context is PathExecutionContext)) {
-          if (context != null) context.dispose();
+          context?.dispose();
           candidate.dispose();
           throw "Held restart lost its progress metadata";
         }
@@ -533,7 +548,9 @@ class ManipulatorMotion {
       Other motions and their workers are unaffected. Returns the workers still running at timeout. */
   public function shutdownPlanning(timeoutSeconds:Float = 30.0):Int {
     if (!Math.isFinite(timeoutSeconds)
-      || timeoutSeconds < 0.0) throw "Planning shutdown timeout must be finite and nonnegative";
+      || timeoutSeconds < 0.0) {
+      throw "Planning shutdown timeout must be finite and nonnegative";
+    }
     abort();
     release();
     var polls = Math.ceil(timeoutSeconds / 0.005);
@@ -550,7 +567,7 @@ class ManipulatorMotion {
   function sourceProgress(source:ExecutionPlan, elapsed:Float):Null<ManipulatorProgress> {
     final owned = source.retainContext(), context = owned as? PathExecutionContext;
     if (context == null) {
-      if (owned != null) owned.dispose();
+      owned?.dispose();
       return null;
     }
     defer context.dispose();
@@ -564,9 +581,11 @@ class ManipulatorMotion {
   public function progress():ManipulatorProgress {
     var planning = planner;
     if (planning == null
-      || blockIndex >= planning.blocks.blocks.length) return new ManipulatorProgress(completedBlockCount + blockIndex,
-      -1,
-      0.0);
+      || blockIndex >= planning.blocks.blocks.length) {
+      return new ManipulatorProgress(completedBlockCount + blockIndex,
+        -1,
+        0.0);
+    }
     var block = planning.blocks.blocks[blockIndex];
     var op = planIndex < block.opIndices.length ? block.opIndices[planIndex] : -1;
     var distance = 0.0;
@@ -658,7 +677,9 @@ class ManipulatorMotion {
             if (!matches) {
               barrierElapsed += dt;
               if (timeoutSeconds != null && barrierElapsed
-                >= timeoutSeconds) throw 'WaitInput "$channel" timed out after $timeoutSeconds seconds';
+                >= timeoutSeconds) {
+                throw 'WaitInput "$channel" timed out after $timeoutSeconds seconds';
+              }
             }
             matches;
         };
@@ -686,7 +707,7 @@ class ManipulatorMotion {
   function waitForPlans(planning:ProgramPlanner):Void {
     if (planning.isStopped() && !planning.poll()) {
       var problem = planning.failure;
-      throw problem != null ? problem : "Program planning stopped before the program was planned";
+      throw problem ?? "Program planning stopped before the program was planned";
     }
     planning.waitForMore();
     nextPlanId = planning.nextPlanId;
@@ -712,7 +733,9 @@ class ManipulatorMotion {
     } else if ((switch (session.state) {
       case Idle: true;
       default: false;
-    })) release();
+    })) {
+      release();
+    }
   }
   /**
    * Between programs the runtime still records every output change, the controller's own writes
@@ -721,7 +744,9 @@ class ManipulatorMotion {
    */
   function drainIdleEvents():Void {
     var batch = eventSource();
-    for (event in batch.events) if (event.cause != RobotKitRuntimeConstants.RK_EVENT_CONTROLLER) events.push(event);
+    for (event in batch.events) {
+      if (event.cause != RobotKitRuntimeConstants.RK_EVENT_CONTROLLER) events.push(event);
+    }
     if (batch.overflow) {
       failure = "Runtime process event overflow";
       programCompleted = false;
@@ -732,7 +757,9 @@ class ManipulatorMotion {
     var batch = eventSource();
     for (event in batch.events) events.push(event);
     if (batch.overflow) {
-      if (running) fail("Runtime process event overflow", true);
+      if (running) {
+        fail("Runtime process event overflow", true);
+      }
       else {
         failure = "Runtime process event overflow";
         programCompleted = false;
@@ -743,7 +770,7 @@ class ManipulatorMotion {
     var checked = plan.checked;
     if (checked != null) checks.add(checked);
     var carrying = slip;
-    if (carrying != null) carrying.start(checked);
+    carrying?.start(checked);
   }
 
   function release():Void {
@@ -756,7 +783,7 @@ class ManipulatorMotion {
     startupHeld = false;
     var work = restartWork;
     restartWork = null;
-    if (work != null) work.plan.dispose();
+    work?.plan?.dispose();
     resumeRequested = false;
     operatorHeld = false;
     feedOverridePending = pathClock != null && speedOverride != 1.0;

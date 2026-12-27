@@ -16,8 +16,8 @@ import materia.assembly.AssemblyDefinition;
 
 /** Authored assembly ownership and CAD features. Physical motion does not reparent part occurrences. */
 class EditorSceneTree implements TreeViewModel {
-  public var canChangeVisibility:Null<Void->Bool>;
-  public var onVisibilityChanged:Null<Void->Void>;
+  public var canChangeVisibility:Null<() -> Bool>;
+  public var onVisibilityChanged:Null<() -> Void>;
   public final scrollController = new haxeon.ui.widgets.scroll.ScrollController();
   /** The hierarchy's selection and expansion, kept past its mount; a search shows its own (`filteredTreeController`). */
   public final treeController = new TreeController();
@@ -37,7 +37,9 @@ class EditorSceneTree implements TreeViewModel {
   function sourceFeature(key:String):Null<materia.project.SceneSourceMap.SceneSourceFeature> {
     var map = scene.sourceMap;
     if (!key.startsWith("source:") || map == null) return null;
-    for (feature in map.features) if (key == "source:" + feature.id) return feature;
+    for (feature in map.features) {
+      if (key == "source:" + feature.id) return feature;
+    }
     return null;
   }
   public function sourceFeatures():Array<materia.project.SceneSourceMap.SceneSourceFeature> {
@@ -48,15 +50,15 @@ class EditorSceneTree implements TreeViewModel {
     var id = scene.selectedId.removePrefix(PROJECT);
     if (scene.selectedCadFaceIndex >= 0) {
       var matches = map.features.filter(candidate -> candidate.occurrence == id
-        && candidate.faces.indexOf(scene.selectedCadFaceIndex) >= 0);
+        && candidate.faces.contains(scene.selectedCadFaceIndex));
       if (matches.length > 1) {
         var rootIds = materia.project.SceneSourceMap.SceneSourceMaps.sources(map, id);
-        matches = matches.filter(candidate -> rootIds.indexOf(candidate.id) < 0);
+        matches = matches.filter(candidate -> !rootIds.contains(candidate.id));
       }
       if (matches.length > 0) return matches;
     }
     var ids = materia.project.SceneSourceMap.SceneSourceMaps.sources(map, id);
-    return map.features.filter(candidate -> ids.indexOf(candidate.id) >= 0);
+    return map.features.filter(candidate -> ids.contains(candidate.id));
   }
   public function objectPath(key:String):Array<String> {
     syncProvider();
@@ -105,8 +107,12 @@ class EditorSceneTree implements TreeViewModel {
     var map = scene.sourceMap;
     if (map != null && (sourceFeature(key) != null || scene.selectedCadFaceIndex >= 0)) {
       var result:Array<String> = [];
-      for (feature in sourceFeatures()) for (id in materia.project.SceneSourceMap.SceneSourceMaps.tooling(map,
-        feature.id)) if (id != feature.occurrence && result.indexOf(PROJECT + id) < 0) result.push(PROJECT + id);
+      for (feature in sourceFeatures()) {
+        for (id in materia.project.SceneSourceMap.SceneSourceMaps.tooling(map,
+          feature.id)) {
+          if (id != feature.occurrence && !result.contains(PROJECT + id)) result.push(PROJECT + id);
+        }
+      }
       return result;
     }
     // Authored membership is fixed for this tree's lifetime; moving or hiding a member does not change it.
@@ -132,7 +138,9 @@ class EditorSceneTree implements TreeViewModel {
       visited.set(id, true);
       if (objectIds.exists(id)) result.push(id);
       var descendants = children.get(id);
-      if (descendants != null) for (child in descendants) visit(child);
+      if (descendants != null) {
+        for (child in descendants) visit(child);
+      }
     }
     visit(key);
     return result;
@@ -149,19 +157,21 @@ class EditorSceneTree implements TreeViewModel {
       return rootChildren();
     }
     var result = children.get(key);
-    return result == null ? [] : result.copy();
+    return result?.copy() ?? [];
   }
   public function visibilityLabel(key:String):String {
     if (key == "scene") return "All components";
     if (isGroup(key)) {
       var group = groups.get(key);
-      return group == null ? key : group.label;
+      return group?.label ?? key;
     }
     return displayLabel(key);
   }
   public function visibilityState(key:String):{shown:Bool, mixed:Bool, own:Bool} {
     var members = visibilityMembers(key), count = 0;
-    for (id in members) if (scene.isVisible(id)) count++;
+    for (id in members) {
+      if (scene.isVisible(id)) count++;
+    }
     var item = scene.object(key);
     return {
       shown: count > 0,
@@ -192,7 +202,7 @@ class EditorSceneTree implements TreeViewModel {
     if (changed && onVisibilityChanged != null) onVisibilityChanged();
     return changed;
   }
-  static inline var PROJECT:String = "project:";
+  static inline final PROJECT:String = "project:";
   final scene:EditorScene;
   /** Assemblies contain other assemblies and part occurrences. */
   final children:Map<String, Array<String>> = [];
@@ -227,7 +237,7 @@ class EditorSceneTree implements TreeViewModel {
   var filter:String = "";
   var filterRevision:Int = 0;
   public function setFilter(value:String):Void {
-    var next = (value == null ? "" : value).trim().toLowerCase();
+    var next = (value ?? "").trim().toLowerCase();
     if (next != filter) {
       filter = next;
       filterRevision++;
@@ -237,13 +247,15 @@ class EditorSceneTree implements TreeViewModel {
     syncProvider();
     return groups.exists(key);
   }
-  public function assemblyKey(path:String = ""):String return hierarchy == null ? "scene" : hierarchy.key(path);
+  public function assemblyKey(path:String = ""):String return hierarchy?.key(path) ?? "scene";
   public function groupInfo(key:String):Null<{label:String, path:String, kind:String, count:Int, shown:Int}> {
     syncProvider();
     var group = groups.get(key);
     if (group == null) return null;
     var members = visibilityMembers(key), shown = 0;
-    for (id in members) if (scene.isVisible(id)) shown++;
+    for (id in members) {
+      if (scene.isVisible(id)) shown++;
+    }
     return {
       label: group.label,
       path: group.path,
@@ -308,14 +320,16 @@ class EditorSceneTree implements TreeViewModel {
     }
     final sources:Map<String, Array<materia.project.SceneSourceMap.SceneSourceFeature>> = [];
     final map = scene.sourceMap;
-    if (map != null) for (feature in map.features) {
-      final owner = PROJECT + feature.occurrence;
-      var owned = sources.get(owner);
-      if (owned == null) {
-        owned = [];
-        sources.set(owner, owned);
+    if (map != null) {
+      for (feature in map.features) {
+        final owner = PROJECT + feature.occurrence;
+        var owned = sources.get(owner);
+        if (owned == null) {
+          owned = [];
+          sources.set(owner, owned);
+        }
+        owned.push(feature);
       }
-      owned.push(feature);
     }
     function visit(key:String, parent:String, level:String):Void {
       if (shownNames.exists(key)) return;
@@ -323,12 +337,18 @@ class EditorSceneTree implements TreeViewModel {
       final group = groups.get(key);
       final within = group != null && group.kind == "Storey" ? key : level;
       final members = children.get(key);
-      if (members != null) for (child in members) visit(child, key, within);
+      if (members != null) {
+        for (child in members) visit(child, key, within);
+      }
       final features = sources.get(key);
-      if (features != null) for (feature in features) add("source:" + feature.id, feature.label, key, within);
-      if (group == null) for (index in 0...scene.cadFeatureCount(key)) {
-        final feature = key + ":feature:" + index;
-        add(feature, itemName(feature), key, within);
+      if (features != null) {
+        for (feature in features) add("source:" + feature.id, feature.label, key, within);
+      }
+      if (group == null) {
+        for (index in 0...scene.cadFeatureCount(key)) {
+          final feature = key + ":feature:" + index;
+          add(feature, itemName(feature), key, within);
+        }
       }
     }
     for (key in rootChildren()) visit(key, "", "");
@@ -372,7 +392,7 @@ class EditorSceneTree implements TreeViewModel {
     var shortLabel = shortLabels.get(key);
     if (shortLabel != null) return shortLabel;
     var item = scene.object(key);
-    return item == null ? key : item.label;
+    return item?.label ?? key;
   }
   function matches(key:String):Bool {
     if (filter == "" || key == selectionKey()) return true;
@@ -382,7 +402,11 @@ class EditorSceneTree implements TreeViewModel {
     if (isGroup(key)) {
       var info = groups.get(key);
       if (info != null && info.label.toLowerCase().contains(filter)) return true;
-      if (group != null) for (child in group) if (matches(child)) return true;
+      if (group != null) {
+        for (child in group) {
+          if (matches(child)) return true;
+        }
+      }
       return false;
     }
     var item = scene.object(key);
@@ -390,13 +414,29 @@ class EditorSceneTree implements TreeViewModel {
       if (displayLabel(key).toLowerCase().contains(filter)
         || item.label.toLowerCase().contains(filter)
         || scene.objectDetail(key).toLowerCase().contains(filter)
-        || item.kind.toLowerCase().contains(filter)) return true;
-      if (group != null) for (child in group) if (matches(child)) return true;
+        || item.kind.toLowerCase().contains(filter)) {
+        return true;
+      }
+      if (group != null) {
+        for (child in group) {
+          if (matches(child)) return true;
+        }
+      }
       var map = scene.sourceMap;
-      if (map != null) for (mapped in map.features) if (PROJECT + mapped.occurrence == key
-        && mapped.label.toLowerCase().contains(filter)) return true;
-      for (index in 0...scene.cadFeatureCount(key)) if (scene.cadFeatureNameAt(key,
-        index).toLowerCase().contains(filter)) return true;
+      if (map != null) {
+        for (mapped in map.features) {
+          if (PROJECT + mapped.occurrence == key
+            && mapped.label.toLowerCase().contains(filter)) {
+            return true;
+          }
+        }
+      }
+      for (index in 0...scene.cadFeatureCount(key)) {
+        if (scene.cadFeatureNameAt(key,
+          index).toLowerCase().contains(filter)) {
+          return true;
+        }
+      }
       return false;
     }
     return key == "scene";
@@ -414,17 +454,33 @@ class EditorSceneTree implements TreeViewModel {
     if (cached != null) return cached;
     var result:Array<String> = [];
     if (parentKey == "scene") {
-      for (key in rootChildren()) if (matches(key)) result.push(key);
+      for (key in rootChildren()) {
+        if (matches(key)) result.push(key);
+      }
     } else {
       var members = children.get(parentKey);
-      if (members != null) for (child in members) if (matches(child)) result.push(child);
+      if (members != null) {
+        for (child in members) {
+          if (matches(child)) result.push(child);
+        }
+      }
       var sourceMap = scene.sourceMap;
-      if (sourceMap != null) for (feature in sourceMap.features) if (PROJECT + feature.occurrence == parentKey
-        && matches("source:" + feature.id)) result.push("source:" + feature.id);
-      if (!isGroup(parentKey)) for (index in 0...scene.cadFeatureCount(parentKey)) {
-        var key = parentKey + ":feature:" + index;
-        if (filter == "" || key == selectionKey() || scene.cadFeatureNameAt(parentKey,
-          index).toLowerCase().contains(filter)) result.push(key);
+      if (sourceMap != null) {
+        for (feature in sourceMap.features) {
+          if (PROJECT + feature.occurrence == parentKey
+            && matches("source:" + feature.id)) {
+            result.push("source:" + feature.id);
+          }
+        }
+      }
+      if (!isGroup(parentKey)) {
+        for (index in 0...scene.cadFeatureCount(parentKey)) {
+          var key = parentKey + ":feature:" + index;
+          if (filter == "" || key == selectionKey() || scene.cadFeatureNameAt(parentKey,
+            index).toLowerCase().contains(filter)) {
+            result.push(key);
+          }
+        }
       }
     }
     childCache.set(parentKey, result);
@@ -447,12 +503,14 @@ class EditorSceneTree implements TreeViewModel {
     if (active == null) return;
     var snapshot = active.build([for (item in scene.items()) item.id], id -> {
       var item = scene.object(id);
-      return item == null ? id : item.label;
+      return item?.label ?? id;
     });
     if (snapshot == null) return;
     for (key => group in snapshot.groups) groups.set(key, group);
     for (key => members in snapshot.children) children.set(key, members);
-    for (key => parent in snapshot.parents) if (parent != "scene") parentOf.set(key, parent);
+    for (key => parent in snapshot.parents) {
+      if (parent != "scene") parentOf.set(key, parent);
+    }
     for (key => label in snapshot.shortLabels) shortLabels.set(key, label);
     providerRootOrder = snapshot.rootOrder;
   }
@@ -475,25 +533,33 @@ class EditorSceneTree implements TreeViewModel {
     }
     var authored = new AssemblyHierarchy(definition, [for (item in scene.items()) item.id]);
     hierarchy = authored;
-    for (key => group in authored.groups) groups.set(key, {
-      label: group.label,
-      path: group.path,
-      kind: group.path == "" ? "Assembly" : "Group",
-      icon: IconName.Hierarchy,
-      defaultExpanded: false,
-      unitLabel: "part occurrences"
-    });
+    for (key => group in authored.groups) {
+      groups.set(key, {
+        label: group.label,
+        path: group.path,
+        kind: group.path == "" ? "Assembly" : "Group",
+        icon: IconName.Hierarchy,
+        defaultExpanded: false,
+        unitLabel: "part occurrences"
+      });
+    }
     for (key => members in authored.children) children.set(key, members);
-    for (key => parent in authored.parents) if (parent != "scene") parentOf.set(key, parent);
+    for (key => parent in authored.parents) {
+      if (parent != "scene") parentOf.set(key, parent);
+    }
     for (occurrence in authored.definition.occurrences) {
       var id = PROJECT + occurrence.id;
       if (parentOf.exists(id)) {
         partsOf.set(id, parentOf.get(id));
       }
     }
-    for (joint in authored.definition.joints) if (joint.role == "tree"
-      && joint.type != "fixed") jointOf.set(PROJECT + joint.child,
-      '${joint.type}');
+    for (joint in authored.definition.joints) {
+      if (joint.role == "tree"
+        && joint.type != "fixed") {
+        jointOf.set(PROJECT + joint.child,
+          '${joint.type}');
+      }
+    }
     var available = [for (item in scene.items()) item.id => true];
     var selections = machinekit.assembly.AssemblySets.derive(authored.definition);
     if (selections.length > 0) {
@@ -514,7 +580,9 @@ class EditorSceneTree implements TreeViewModel {
         if (members.length == 0) continue;
         var key = setKey(selection.id);
         setMembers.set(key, members);
-        for (id in members) if (all.indexOf(id) < 0) all.push(id);
+        for (id in members) {
+          if (!all.contains(id)) all.push(id);
+        }
         final label = setLabel(selection.label);
         groups.set(key, {
           label: label,
@@ -533,8 +601,14 @@ class EditorSceneTree implements TreeViewModel {
     var visibilityGroups:Map<String, Array<String>> = ["scene" => visibilityMembers("scene")];
     for (key in groups.keys()) visibilityGroups.set(key, visibilityMembers(key));
     var legacy = false;
-    for (item in scene.items()) for (key in item.hiddenBy) if (key.startsWith("parts:")
-      || key.startsWith(PROJECT)) legacy = true;
+    for (item in scene.items()) {
+      for (key in item.hiddenBy) {
+        if (key.startsWith("parts:")
+          || key.startsWith(PROJECT)) {
+          legacy = true;
+        }
+      }
+    }
     SceneVisibility.rebind(scene,
       visibilityGroups,
       legacy ? LegacyAssemblyVisibility.groups(authored.definition) : null);
@@ -545,9 +619,11 @@ class EditorSceneTree implements TreeViewModel {
     syncProvider();
     var result:Array<String> = [], seen:Map<String, Bool> = [];
     if (hierarchy == null && providerRootOrder.length > 0) {
-      for (key in providerRootOrder) if (!seen.exists(key)) {
-        seen.set(key, true);
-        result.push(key);
+      for (key in providerRootOrder) {
+        if (!seen.exists(key)) {
+          seen.set(key, true);
+          result.push(key);
+        }
       }
     }
     for (item in scene.items()) {
@@ -568,7 +644,7 @@ class EditorSceneTree implements TreeViewModel {
 
   function revealedGroup():String {
     var group = partsOf.get(scene.selectedId);
-    return group == null ? "" : group;
+    return group ?? "";
   }
   /** Top-level items are the tree's roots; an empty scene shows its Scene row. */
   function rootKeys():Array<String> {
@@ -603,7 +679,9 @@ class EditorSceneTree implements TreeViewModel {
   public function extentAt(key:String):Float return 28.0;
   function iconLabeledItem(key:String, label:String, icon:IconName, ?detail:String):View {
     var members = visibilityMembers(key), shown = 0;
-    for (id in members) if (scene.isVisible(id)) shown++;
+    for (id in members) {
+      if (scene.isVisible(id)) shown++;
+    }
     var item = scene.object(key);
     var own = visibilityGroup(key) ? !SceneVisibility.groupHidden(scene, key, members) : item == null || item.visible;
     var accessible = accessibleLabel(key);

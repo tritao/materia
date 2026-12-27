@@ -44,24 +44,28 @@ class SupplierCadCheck {
       var box = solid.bounds();
       var solidPlanes:Array<SolidPlane> = [], solidCylinders:Array<SolidCylinder> = [];
       if (solid.volume() > 10000 && solid.subshapeCount(CadKit.ShapeKind.Face)
-        < 8000) for (j in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
-        var face = solid.subshape(CadKit.ShapeKind.Face, j);
-        if (face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceArea() > 10) solidPlanes.push({
-          centre: vector(face.center()),
-          normal: vector(face.faceNormal()),
-          area: face.faceArea()
-        });
-        if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-          var a = face.faceAxis(), b = face.bounds();
-          solidCylinders.push({
-            radius: a.get_radius(),
-            origin: vector(a.get_origin()),
-            direction: vector(a.get_direction()),
-            low: vector(b.get_min()),
-            high: vector(b.get_max())
-          });
+        < 8000) {
+        for (j in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
+          var face = solid.subshape(CadKit.ShapeKind.Face, j);
+          if (face.surfaceKind() == CadKit.SurfaceKind.Plane && face.faceArea() > 10) {
+            solidPlanes.push({
+              centre: vector(face.center()),
+              normal: vector(face.faceNormal()),
+              area: face.faceArea()
+            });
+          }
+          if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
+            var a = face.faceAxis(), b = face.bounds();
+            solidCylinders.push({
+              radius: a.get_radius(),
+              origin: vector(a.get_origin()),
+              direction: vector(a.get_direction()),
+              low: vector(b.get_min()),
+              high: vector(b.get_max())
+            });
+          }
+          face.close();
         }
-        face.close();
       }
       solidGeometry.push({
         index: i,
@@ -75,25 +79,29 @@ class SupplierCadCheck {
     }
     var cylinders:Array<FaceCylinder> = [], planes:Array<FacePlane> = [];
     // Small models get full analytic-surface evidence. Large assemblies retain bounds/topology.
-    if (faceCount <= 2000) for (i in 0...faceCount) {
-      var face = shape.subshape(CadKit.ShapeKind.Face, i);
-      if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-        var axis = face.faceAxis();
-        cylinders.push({
-          face: i,
-          radius: axis.get_radius(),
-          origin: vector(axis.get_origin()),
-          direction: vector(axis.get_direction())
-        });
-      } else if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-        planes.push({face: i,
-          centre: vector(face.center()), normal: vector(face.faceNormal()), area: face.faceArea()});
+    if (faceCount <= 2000) {
+      for (i in 0...faceCount) {
+        var face = shape.subshape(CadKit.ShapeKind.Face, i);
+        if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
+          var axis = face.faceAxis();
+          cylinders.push({
+            face: i,
+            radius: axis.get_radius(),
+            origin: vector(axis.get_origin()),
+            direction: vector(axis.get_direction())
+          });
+        } else if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
+          planes.push({face: i,
+            centre: vector(face.center()), normal: vector(face.faceNormal()), area: face.faceArea()});
+        }
+        face.close();
       }
-      face.close();
     }
     var volume = shape.volume();
     var usable = valid && solidCount > 0 && invalidSolids == 0 && volume > 0 && Math.isFinite(volume);
-    for (i in 0...3) if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || high[i] <= low[i]) usable = false;
+    for (i in 0...3) {
+      if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || high[i] <= low[i]) usable = false;
+    }
     var result = {
       status: usable ? "valid_solid_geometry" : "geometry_review_required",
       lengthUnit: "mm",

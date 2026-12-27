@@ -1,6 +1,5 @@
 package motionkit.trajectory;
 
-
 import std.text.StringBuilder;
 import trajectorykit.validation.ValidationGuarantee;
 
@@ -80,18 +79,22 @@ class ValidationReport {
       utf8(nameA),
       utf8(nameB));
     if (result
-      != TrajectoryCoreConstants.MK_OK) throw 'validationReport.setCollision failed with MotionKit error $result';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'validationReport.setCollision failed with MotionKit error $result';
+    }
     collision = ValidationCheck.fromNative(native.get_collision());
     collisionPair = CollisionPairRecord.fromNative(native.get_collision_pair());
   }
 
-  static function utf8(text:String):std.bytes.Bytes return std.bytes.Bytes.ofString(text == null ? "" : text);
+  static function utf8(text:String):std.bytes.Bytes return std.bytes.Bytes.ofString(text ?? "");
 
   /** Records a task-space check sampled by the planner's kinematics layer. */
   public function setTaskSpace(status:Int, worst:Float, timeSeconds:Float, tolerance:Float, resolutionNs:Int64):Void {
     var result = TrajectoryCore.mk_report_set_task_space(native, status, worst, timeSeconds, tolerance, resolutionNs);
     if (result
-      != TrajectoryCoreConstants.MK_OK) throw 'validationReport.setTaskSpace failed with MotionKit error $result';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'validationReport.setTaskSpace failed with MotionKit error $result';
+    }
     checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE] =
       ValidationCheck.fromNative(native.get_checks(TrajectoryCoreConstants.MK_CHECK_TASK_SPACE));
   }
@@ -101,13 +104,17 @@ class ValidationReport {
   public function setTaskSpaceBound(upperBound:Float, tolerance:Float):Void {
     var result = TrajectoryCore.mk_report_set_task_space_bound(native, upperBound, tolerance);
     if (result
-      != TrajectoryCoreConstants.MK_OK) throw 'validationReport.setTaskSpaceBound failed with MotionKit error $result';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'validationReport.setTaskSpaceBound failed with MotionKit error $result';
+    }
     checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE] =
       ValidationCheck.fromNative(native.get_checks(TrajectoryCoreConstants.MK_CHECK_TASK_SPACE));
   }
 
   public function hasFailure():Bool {
-    for (check in checks) if (check.status == TrajectoryCoreConstants.MK_CHECK_FAILED) return true;
+    for (check in checks) {
+      if (check.status == TrajectoryCoreConstants.MK_CHECK_FAILED) return true;
+    }
     return collision.status == TrajectoryCoreConstants.MK_CHECK_FAILED;
   }
 
@@ -196,7 +203,7 @@ class CollisionPairRecord {
   }
 
   public static function fromNative(native:mk_collision_pair):CollisionPairRecord {
-    function text(read:Int->Int):String {
+    function text(read:(Int) -> Int):String {
       var bytes = new std.bytes.BytesBuffer();
       for (index in 0...TrajectoryCoreConstants.MK_ASSUMPTION_LENGTH) {
         var code = read(index);
@@ -206,8 +213,8 @@ class CollisionPairRecord {
       return bytes.getBytes().toString();
     }
     var a:Int = native.get_object_a(), b:Int = native.get_object_b();
-    return new CollisionPairRecord(a == -1 ? -1 : a,
-      b == -1 ? -1 : b,
+    return new CollisionPairRecord(a,
+      b,
       native.get_segment_start(),
       native.get_segment_end(),
       text(i -> native.get_name_a(i)),

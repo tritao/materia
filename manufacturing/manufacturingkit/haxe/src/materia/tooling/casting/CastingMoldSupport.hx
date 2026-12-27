@@ -31,8 +31,12 @@ class CastingMoldSupport {
     var e = rows[0], xs = [for (p in e.profile) p.x], ys = [for (p in e.profile) p.y];
     std.Comparison.sort(xs);
     std.Comparison.sort(ys);
-    for (p in e.profile) if ((p.x != xs[0]
-      && p.x != xs[3]) || (p.y != ys[0] && p.y != ys[3])) throw "Nonrectangular envelope unsupported by box template";
+    for (p in e.profile) {
+      if ((p.x != xs[0]
+        && p.x != xs[3]) || (p.y != ys[0] && p.y != ys[3])) {
+        throw "Nonrectangular envelope unsupported by box template";
+      }
+    }
     return box(xs[3] - xs[0],
       ys[3] - ys[0],
       e.height,
@@ -42,7 +46,9 @@ class CastingMoldSupport {
   public static function shellBounds(document:ToolingDocument):MoldBox {
     var region = MoldRegions.envelope(document), pieces = MoldRegions.boxes(region);
     if (pieces != null && pieces.length == 1 && document.input.envelope.length == 1
-      && document.input.envelope[0].profile.length == 4) return envelope(document);
+      && document.input.envelope[0].profile.length == 4) {
+      return envelope(document);
+    }
     return MoldRegions.exactBounds(region, document.input.id);
   }
 
@@ -70,11 +76,22 @@ class CastingMoldSupport {
   public static function box(width:Float, depth:Float, height:Float, pose:AssemblyFrame):MoldBox {
     var points = [];
     for (x in [-width / 2,
-      width / 2]) for (y in [-depth / 2, depth / 2]) for (z in [0.0, height]) points.push(F.transformPoint(pose,
-      x,
-      y,
-      z));
-    var loX = 1e30, loY = 1e30, loZ = 1e30, hiX = -1e30, hiY = -1e30, hiZ = -1e30;
+      width / 2]) {
+      for (y in [-depth / 2, depth / 2]) {
+        for (z in [0.0, height]) {
+          points.push(F.transformPoint(pose,
+            x,
+            y,
+            z));
+        }
+      }
+    }
+    var loX = Math.POSITIVE_INFINITY,
+      loY = Math.POSITIVE_INFINITY,
+      loZ = Math.POSITIVE_INFINITY,
+      hiX = Math.NEGATIVE_INFINITY,
+      hiY = Math.NEGATIVE_INFINITY,
+      hiZ = Math.NEGATIVE_INFINITY;
     for (p in points) {
       loX = Math.min(loX, p.x);
       loY = Math.min(loY, p.y);
@@ -83,9 +100,13 @@ class CastingMoldSupport {
       hiY = Math.max(hiY, p.y);
       hiZ = Math.max(hiZ, p.z);
     }
-    for (p in points) if (Math.min(Math.abs(p.x - loX), Math.abs(p.x - hiX)) > 1e-7 || Math.min(Math.abs(p.y - loY),
-      Math.abs(p.y - hiY)) > 1e-7 || Math.min(Math.abs(p.z - loZ),
-      Math.abs(p.z - hiZ)) > 1e-7) throw "Box mold needs axis-aligned setup geometry";
+    for (p in points) {
+      if (Math.min(Math.abs(p.x - loX), Math.abs(p.x - hiX)) > 1e-7 || Math.min(Math.abs(p.y - loY),
+        Math.abs(p.y - hiY)) > 1e-7 || Math.min(Math.abs(p.z - loZ),
+        Math.abs(p.z - hiZ)) > 1e-7) {
+        throw "Box mold needs axis-aligned setup geometry";
+      }
+    }
     return {x: loX, y: loY, z: loZ, width: hiX - loX, depth: hiY - loY, height: hiZ - loZ};
   }
 
@@ -111,14 +132,16 @@ class CastingMoldSupport {
     var wetted:Array<MoldBox> = [];
     for (piece in body) {
       var clippedHeight = Math.min(piece.height, document.setup.fillHeightMm - piece.z);
-      if (clippedHeight > 0) wetted.push({
-        x: piece.x,
-        y: piece.y,
-        z: piece.z,
-        width: piece.width,
-        depth: piece.depth,
-        height: clippedHeight
-      });
+      if (clippedHeight > 0) {
+        wetted.push({
+          x: piece.x,
+          y: piece.y,
+          z: piece.z,
+          width: piece.width,
+          depth: piece.depth,
+          height: clippedHeight
+        });
+      }
     }
     return BoxAlgebra.subtract(wetted, [for (feature in document.input.features) featureBox(document, feature)]);
   }
@@ -130,7 +153,9 @@ class CastingMoldSupport {
     for (feature in d.input.features) {
       if (feature.kind == CastingFeatureKind.InsertRecess) continue;
       if (feature.draft.degrees > 0 && materia.casting.CastingDraftSections.unsupportedReason(d.input.envelope,
-        feature) != null) return false;
+        feature) != null) {
+        return false;
+      }
       var region = MoldRegions.feature(d, feature.id);
       if (MoldRegions.boxes(region) == null) {
         var selected = strategies.filter(strategy -> strategy.featureId == feature.id);
@@ -140,7 +165,9 @@ class CastingMoldSupport {
         } else if (selected[0].strategy != CoreStrategy.ReusableFormer
           || selected[0].withdrawal == null || !MoldFormerAccess.supported(d,
           feature,
-          selected[0].withdrawal)) return false;
+          selected[0].withdrawal)) {
+          return false;
+        }
       }
     }
     return true;
@@ -148,9 +175,9 @@ class CastingMoldSupport {
 
   public static function requiresRegions(d:ToolingDocument):Bool {
     var body = MoldRegions.boxes(MoldRegions.envelope(d));
-    return body == null || body.length != 1 || d.input.inserts.filter(insert -> MoldRegions.boxes(MoldRegions.insert(d,
-      insert.id)) == null).length > 0 || materia.casting.CastingCavities.derive(d.input.envelope,
-      d.input.features).filter(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity)).length > 0;
+    return body == null || body.length != 1 || d.input.inserts.any(insert -> MoldRegions.boxes(MoldRegions.insert(d,
+      insert.id)) == null) || materia.casting.CastingCavities.derive(d.input.envelope,
+      d.input.features).any(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity));
   }
 
   public static function reservedDifference(source:materia.casting.CastingRegion,
@@ -166,8 +193,10 @@ class CastingMoldSupport {
       var retained = BoxAlgebra.coalesce(BoxAlgebra.subtract(boxes, boxCuts));
       if (retained.length == 0) return materia.casting.CastingRegion.Difference(source, [source]);
       material = materia.casting.CastingRegion.Union([for (box in retained) MoldRegions.box(box)]);
-    } else if (boxCuts.length > 0) material = materia.casting.CastingRegion.Difference(source,
-      [for (box in boxCuts) MoldRegions.box(box)]);
+    } else if (boxCuts.length > 0) {
+      material = materia.casting.CastingRegion.Difference(source,
+        [for (box in boxCuts) MoldRegions.box(box)]);
+    }
     var bounds = materia.casting.CastingRegionBounds.box(material);
     if (bounds == null) return material;
     other = other.filter(cut -> {
@@ -181,9 +210,11 @@ class CastingMoldSupport {
     var body = MoldRegions.boxes(MoldRegions.envelope(d));
     if (body == null) return null;
     var voids:Array<MoldBox> = [];
-    for (feature in d.input.features) if (feature.kind != CastingFeatureKind.InsertRecess) {
-      var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
-      if (boxes != null) voids = voids.concat(boxes);
+    for (feature in d.input.features) {
+      if (feature.kind != CastingFeatureKind.InsertRecess) {
+        var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
+        if (boxes != null) voids = voids.concat(boxes);
+      }
     }
     var obstacles = BoxAlgebra.subtract(body, voids);
     for (insert in d.input.inserts) {
@@ -194,8 +225,8 @@ class CastingMoldSupport {
     return obstacles;
   }
 
-  public static function formerRegion(former:MoldFormer):materia.casting.CastingRegion return materia.casting
-    .CastingRegion.Union([for (piece in former.volume.pieces) MoldRegions.box(piece)].concat(former.volume.regions));
+  public static function formerRegion(former:MoldFormer):materia.casting.CastingRegion return materia.casting.CastingRegion.Union([for (piece in former.volume
+    .pieces) MoldRegions.box(piece)].concat(former.volume.regions));
 
   public static function seed(d:ToolingDocument,
       o:CastingMoldOptions,
@@ -252,10 +283,16 @@ class CastingMoldSupport {
     var groups = new Map<String, CastingCoreUnit>();
     for (core in cores) {
       var sourceIds = [core.featureId];
-      if (allocations != null) for (allocation in allocations) if (allocation.kind == EPSFeature
-        && allocation.memberIds.indexOf(core.id) >= 0
-        && sourceIds.indexOf(allocation.featureId) < 0) sourceIds.push(allocation.featureId);
-      var sources = input.features.filter(feature -> sourceIds.indexOf(feature.id) >= 0);
+      if (allocations != null) {
+        for (allocation in allocations) {
+          if (allocation.kind == EPSFeature
+            && allocation.memberIds.contains(core.id)
+            && !sourceIds.contains(allocation.featureId)) {
+            sourceIds.push(allocation.featureId);
+          }
+        }
+      }
+      var sources = input.features.filter(feature -> sourceIds.contains(feature.id));
       if (sources.length != sourceIds.length) throw "Core has no unique source feature: " + core.id;
       for (source in sources) {
         var parent = source.id;
@@ -264,7 +301,7 @@ class CastingMoldSupport {
           group = {id: materia.tooling.ToolingIds.derive("core-unit-", parent), featureId: parent, coreIds: []};
           groups.set(parent, group);
         }
-        if (group.coreIds.indexOf(core.id) < 0) group.coreIds.push(core.id);
+        if (!group.coreIds.contains(core.id)) group.coreIds.push(core.id);
       }
     }
     var result = [for (group in groups) group];
@@ -307,6 +344,8 @@ class CastingMoldSupport {
     var existing = p.validation.filter(item -> item.rule == check.rule);
     if (existing.length == 0) p.validation.push(check);
     else if (existing.length != 1 || ToolingCodec.canonical(existing[0])
-      != ToolingCodec.canonical(check)) throw "Conflicting design-change validation: " + check.rule;
+      != ToolingCodec.canonical(check)) {
+      throw "Conflicting design-change validation: " + check.rule;
+    }
   }
 }

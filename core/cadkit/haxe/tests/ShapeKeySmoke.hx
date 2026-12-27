@@ -253,8 +253,10 @@ class ShapeKeySmoke {
     var restoredNames = [for (attribute in reference.faceAttributes()) attribute.faceName];
     check(names.join(",") == restoredNames.join(","),
       "and the same face names: " + names.join(",") + " vs " + restoredNames.join(","));
-    for (attribute in reference.faceAttributes()) check(Threads.namedIndices(reference, attribute.faceName).length == 1,
-      "every attribute's face still resolves by name in the result");
+    for (attribute in reference.faceAttributes()) {
+      check(Threads.namedIndices(reference, attribute.faceName).length == 1,
+        "every attribute's face still resolves by name in the result");
+    }
     DiskStore.useProcess(store);
     OpCache.resetStats();
     var first = shank().cut(cutter(-10));
@@ -387,7 +389,6 @@ class ShapeKeySmoke {
     store.clear();
     DiskStore.useProcess(null);
   }
-
 
   /** Sections like the hob's: closed polylines at stepped heights and twists. */
   static function sections(twist:Float):Array<Curve> {
@@ -628,14 +629,14 @@ class ShapeKeySmoke {
       try block(10).massProperties() catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
       check(message.contains("stale"), "verify mode refuses a planted wrong mass entry: " + message);
-      store.write(kfaces, std.bytes.Bytes.ofString("[]"));
+      store.write(kfaces, Bytes.ofString("[]"));
       DiskStore.forceVerify(true);
       message = "";
       try GeometricConnectors.describeFaces(block(10)) catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
       check(message.contains("stale"), "verify mode refuses planted wrong descriptors: " + message);
       // Damaged bytes are a miss, recomputed and rewritten.
-      store.write(kmass, std.bytes.Bytes.ofString("junk"));
+      store.write(kmass, Bytes.ofString("junk"));
       check(sameProps(block(10).massProperties(), p1), "a damaged entry is a miss");
       check(sameProps(block(10).massProperties(), p1), "and was rewritten whole");
     }
@@ -801,7 +802,7 @@ class ShapeKeySmoke {
       Part.cylinderSpan(3, -1, 21, -8, 0),
       Part.cylinderSpan(3, -1, 21, -5, 0),
       Part.cylinderSpan(2, -1, 21, 10, 10),
-      Part.box(6, 6, 6).translated(new cadkit.modeling.Vector(0, -12, 0))
+      Part.box(6, 6, 6).translated(new Vector(0, -12, 0))
     ];
     var base = Part.box(40, 40, 20);
     var many = tools();
@@ -831,7 +832,7 @@ class ShapeKeySmoke {
     DiskStore.useProcess(store);
     OpCache.resetStats();
     var box = Part.box(10, 10, 10);
-    var far = Part.box(10, 10, 10).translated(new cadkit.modeling.Vector(30, 0, 0));
+    var far = Part.box(10, 10, 10).translated(new Vector(30, 0, 0));
     var empty = box.shape.common(far.shape);
     var snapshot = OpCache.snapshot();
     check(empty.key != null && empty.key == box.shape.common(far.shape).key,
@@ -839,11 +840,11 @@ class ShapeKeySmoke {
     check(snapshot.misses == 0 && snapshot.hits == 0, "and runs no boolean: " + snapshot.misses + "/" + snapshot.hits);
     check(Math.abs(empty.volume()) < 1e-9 && empty.subshapeCount(CadKit.ShapeKind.Solid) == 0, "it is empty");
     check(hex(empty.canonical().toBytes()) == hex(empty.toBytes()), "in canonical form");
-    var near = Part.box(10, 10, 10).translated(new cadkit.modeling.Vector(10, 0, 0));
+    var near = Part.box(10, 10, 10).translated(new Vector(10, 0, 0));
     var touching = box.shape.common(near.shape);
     check(OpCache.snapshot().misses == 1, "boxes that touch still go to the kernel");
     check(Math.abs(touching.volume()) < 1e-9, "and share no volume");
-    var overlapping = Part.box(10, 10, 10).translated(new cadkit.modeling.Vector(5, 0, 0));
+    var overlapping = Part.box(10, 10, 10).translated(new Vector(5, 0, 0));
     check(Math.abs(box.shape.common(overlapping.shape).volume() - 500) < 1e-6, "overlapping boxes give their overlap");
   }
 

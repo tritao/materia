@@ -9,15 +9,19 @@ import framingkit.ResolvedFraming.ResolvedFloorFraming;
     U runs across the joists, V along them. Both axes rotate with the panel. */
 class BayConnections {
   public static function apply(frames:Array<ResolvedFloorFraming>):Void {
-    for (front in frames) for (back in frames) {
-      final a = front.panel, b = back.panel;
-      if (a == b || a.group() != b.group() || front.storey.id != back.storey.id || a.turned != b.turned
-        || a.thickness != b.thickness || a.base(0) != b.base(0)
-        || a.latticePattern != "" || b.latticePattern != "") continue;
-      final du = a.turned ? b.part.north() - a.part.north() : a.part.x - b.part.x;
-      final dv = a.turned ? a.part.x - b.part.x : a.part.y - b.part.y;
-      if (du == b.across()) join(front, back, true, dv);
-      if (dv == b.span()) join(front, back, false, du);
+    for (front in frames) {
+      for (back in frames) {
+        final a = front.panel, b = back.panel;
+        if (a == b || a.group() != b.group() || front.storey.id != back.storey.id || a.turned != b.turned
+          || a.thickness != b.thickness || a.base(0) != b.base(0)
+          || a.latticePattern != "" || b.latticePattern != "") {
+          continue;
+        }
+        final du = a.turned ? b.part.north() - a.part.north() : a.part.x - b.part.x;
+        final dv = a.turned ? a.part.x - b.part.x : a.part.y - b.part.y;
+        if (du == b.across()) join(front, back, true, dv);
+        if (dv == b.span()) join(front, back, false, du);
+      }
     }
   }
 

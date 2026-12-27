@@ -38,9 +38,11 @@ class SheetFlange {
     };
     var original = source.wall(wall).outline;
     var boundary = original.segment(edge.loop, edge.segment);
-    if (!boundary.isLine()) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
-      "An edge flange requires a straight wall edge",
-      ["wall:" + wall]);
+    if (!boundary.isLine()) {
+      throw new SheetDiagnosis("sheet.bend-edge-mismatch",
+        "An edge flange requires a straight wall edge",
+        ["wall:" + wall]);
+    }
     var outline = WallOutlineEditor.offset(original, edge, shift);
     ReliefGeometry.validate(outline.segment(edge.loop, edge.segment), gap1, gap2, reliefType, reliefWidth, reliefDepth);
     var relief = reliefType == None ? 0.0 : reliefWidth;
@@ -56,11 +58,19 @@ class SheetFlange {
     var identity = span.outline.identity(span.edge.loop, span.edge.segment);
     var attachment:Null<WallEdge> = null;
     var names = relieved.identities();
-    for (i in 0...names.length) for (j in 0...names[i].length) if (names[i][j] == identity) attachment = new WallEdge(j,
-      i);
-    if (attachment == null) throw new SheetDiagnosis("sheet.invalid-relief",
-      "Relief removes the bend attachment",
-      [identity]);
+    for (i in 0...names.length) {
+      for (j in 0...names[i].length) {
+        if (names[i][j] == identity) {
+          attachment = new WallEdge(j,
+            i);
+        }
+      }
+    }
+    if (attachment == null) {
+      throw new SheetDiagnosis("sheet.invalid-relief",
+        "Relief removes the bend attachment",
+        [identity]);
+    }
     span = new FlangeBoundary(relieved, attachment);
     var flange = FlangeGeometry.wall(leg,
       span.outline.segment(span.edge.loop, span.edge.segment).length(),

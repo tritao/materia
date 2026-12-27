@@ -52,11 +52,15 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
         drives.push({robotIndex: robotIndex, drive: index, supply: drive.supply, ratedPressure: drive.ratedPressure});
       }
     }
-    for (robot in robots) for (sensor in robot.blueprint.externalSensorLayout()) if (sensor.kind == "pressure_input") {
-      var supply = sensor.supply;
-      if (supply == null || !rated.exists(supply))
-        throw 'Pressure input "${sensor.id}" watches a supply that feeds no simulated cylinder';
-      switches.push(new FluidSwitchEntry(robot.runtime, sensor, supply, true));
+    for (robot in robots) {
+      for (sensor in robot.blueprint.externalSensorLayout()) {
+        if (sensor.kind == "pressure_input") {
+          var supply = sensor.supply;
+          if (supply == null || !rated.exists(supply))
+            throw 'Pressure input "${sensor.id}" watches a supply that feeds no simulated cylinder';
+          switches.push(new FluidSwitchEntry(robot.runtime, sensor, supply, true));
+        }
+      }
     }
     for (supply => pressure in rated) pressures.set(supply, pressure);
     session.addResetObserver(restoreRated);
@@ -75,8 +79,10 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
     if (!rated.exists(supply)) throw 'Unknown fluid supply "$supply"';
     if (!Math.isFinite(pressurePa) || pressurePa < 0) throw "Supply pressure must be finite and not negative";
     pressures.set(supply, pressurePa);
-    for (drive in drives) if (drive.supply == supply)
-      simulation.setCylinderPressureRatio(drive.robotIndex, drive.drive, pressurePa / drive.ratedPressure);
+    for (drive in drives) {
+      if (drive.supply == supply)
+        simulation.setCylinderPressureRatio(drive.robotIndex, drive.drive, pressurePa / drive.ratedPressure);
+    }
   }
 
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {

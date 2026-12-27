@@ -21,9 +21,11 @@ class ComparisonProject {
   public static function source(id:String):SceneArtifactData {
     if (id == "zeroerr-unrestricted") {
       var scene = source("zeroerr"), definition:AssemblyDefinition = SceneDefinitions.of(scene);
-      for (j in definition.joints) if (j.type == "revolute") {
-        j.limits.lower = null;
-        j.limits.upper = null;
+      for (j in definition.joints) {
+        if (j.type == "revolute") {
+          j.limits.lower = null;
+          j.limits.upper = null;
+        }
       }
       return scene;
     }
@@ -35,11 +37,13 @@ class ComparisonProject {
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
+        .digest(Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
         || record.string("exporterSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        != std.crypto.Sha256.digest(Bytes.ofString(std.fs.Files.readText(directory
         + "/ZeroErrArmPreview.hx").unwrap())).toHex() || StudyInput.has(record,
-        "planningWindowSha256")) throw "Original supplier arm is stale or carries modified-arm restrictions";
+        "planningWindowSha256")) {
+        throw "Original supplier arm is stale or carries modified-arm restrictions";
+      }
       return SceneArtifact.decode(bytes);
     }
     if (id == "zeroerr") {
@@ -53,24 +57,25 @@ class ComparisonProject {
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(StudyInput.text(current, "layoutPath")).unwrap()))
+        .digest(Bytes.ofString(std.fs.Files.readText(StudyInput.text(current, "layoutPath")).unwrap()))
         .toHex()
         || record.string("exporterSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        != std.crypto.Sha256.digest(Bytes.ofString(std.fs.Files.readText(directory
         + "/ZeroErrArmPreview.hx").unwrap())).toHex() || record.string("planningWindowSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes
-        .ofString(std.fs.Files.readText(directory + "/straight-planning-window.json").unwrap())).toHex()
+        != std.crypto.Sha256
+        .digest(Bytes.ofString(std.fs.Files.readText(directory + "/straight-planning-window.json").unwrap())).toHex()
         || prepared.string("configSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        != std.crypto.Sha256.digest(Bytes.ofString(std.fs.Files.readText(directory
         + "/straight-link-config.json").unwrap())).toHex() || prepared.string("generatorSha256")
         != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/straight-link.cpp").unwrap())).toHex()
+        .digest(Bytes.ofString(std.fs.Files.readText(directory + "/straight-link.cpp").unwrap())).toHex()
         || prepared.string("preparerSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        != std.crypto.Sha256.digest(Bytes.ofString(std.fs.Files.readText(directory
         + "/prepare-straight.py").unwrap())).toHex() || prepared.string("baselineLayoutSha256")
-        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/revised-layout.json").unwrap())).toHex())
+        != std.crypto.Sha256.digest(Bytes.ofString(std.fs.Files.readText(directory
+        + "/revised-layout.json").unwrap())).toHex()) {
         throw "Straight comparison source is stale; prepare and export it again";
+      }
       return SceneArtifact.decode(bytes);
     }
     return new ReferenceRobot(ROOT + "/" + id).scene;
@@ -80,7 +85,9 @@ class ComparisonProject {
     if (rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
       if (row.length != 6) throw "Comparison task requires six coordinates";
-      for (value in row) if (!Math.isFinite(value)) throw "Nonfinite comparison coordinate";
+      for (value in row) {
+        if (!Math.isFinite(value)) throw "Nonfinite comparison coordinate";
+      }
     }
     return rows;
   }
@@ -246,10 +253,12 @@ class ComparisonProject {
     var definition:AssemblyDefinition = SceneDefinitions.of(source);
     var out:AssemblyDefinition = SceneDefinitions.of(target);
     var factor = source.metresPerUnit;
-    if (definition.assemblies != null
-      && definition.assemblies.length > 0 || definition.couplings != null && definition.couplings.length > 0
-      || definition.actuators != null && definition.actuators.length > 0 || definition.mates != null
-      && definition.mates.length > 0) throw "Comparison merger supports flat uncoupled geometry sources only";
+    if ((definition.assemblies != null
+      && definition.assemblies.length > 0) || (definition.couplings != null && definition.couplings.length > 0)
+      || (definition.actuators != null && definition.actuators.length > 0) || (definition.mates != null
+      && definition.mates.length > 0)) {
+      throw "Comparison merger supports flat uncoupled geometry sources only";
+    }
     for (part in source.parts) {
       part.id = prefix + part.id;
       part.vertices = streamScaled(part.vertices, factor);
@@ -266,8 +275,10 @@ class ComparisonProject {
     for (component in definition.definitions) {
       component.id = prefix + component.id;
       for (connector in component.connectors) connector.frame = scaled(connector.frame, factor);
-      if (component.collisionHulls != null) component.collisionHulls =
-        [for (hull in component.collisionHulls)[for (value in hull) value * factor]];
+      if (component.collisionHulls != null) {
+        component.collisionHulls =
+          [for (hull in component.collisionHulls) [for (value in hull) value * factor]];
+      }
       out.definitions.push(component);
     }
     for (occurrence in definition.occurrences) {
@@ -318,7 +329,9 @@ class ComparisonProject {
       var raw = source(ids[i]);
       var report = StudyInput.read(ROOT + "/comparison/" + ids[i] + "-task.json");
       if (report.string("sourceFingerprint")
-        != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
+        != ComparisonReview.fingerprint(raw)) {
+        throw "Stale comparison task; rerun --comparison";
+      }
       var source = withTool(raw);
       var placement = new AssemblyFrame(rotation.x + (i - 1) * 1.2, rotation.y, rotation.z, rotation.qx, rotation.qy,
         rotation.qz, rotation.qw);

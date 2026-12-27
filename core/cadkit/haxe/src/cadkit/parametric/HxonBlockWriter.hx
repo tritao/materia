@@ -94,8 +94,9 @@ class HxonBlockWriter {
     var number = 1;
     while (doc.blockById(prefix + number) != null
       || (existingLabels != null && labelPrefix != null
-      && existingLabels.indexOf(labelPrefix + " " + number) >= 0))
+      && existingLabels.contains(labelPrefix + " " + number))) {
       number++;
+    }
     return {id: prefix + number, number: number};
   }
 
@@ -111,8 +112,9 @@ class HxonBlockWriter {
     final offset = target.start;
     final expectedLen = Bytes.ofString(expectedKind).length;
     if (offset < 0 || offset + expectedLen > bytes.length
-      || bytes.getString(offset, expectedLen) != expectedKind)
+      || bytes.getString(offset, expectedLen) != expectedKind) {
       return Err('Invalid $expectedKind span for #$blockId');
+    }
     return Ok(bytes.getString(0, offset) + newKind
       + bytes.getString(offset + expectedLen, bytes.length - offset - expectedLen));
   }

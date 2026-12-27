@@ -21,17 +21,16 @@ class RobotRecordingEntry {
       event:RobotRecordingEvent,
       ?sourceSequence:Int64,
       ?sourceTimestampNs:Int64,
-      ?sourceClockId:String = "unspecified",
+      sourceClockId:String = "unspecified",
       ?recordingTimestampNs:Int64,
-      ?schemaVersion:Int = VERSION) {
+      schemaVersion:Int = VERSION) {
     this.ordinal = ordinal;
     this.robotId = robotId;
     this.event = event;
-    this.sourceSequence = sourceSequence == null ? Int64.ofInt(0) : sourceSequence;
-    this.sourceTimestampNs = sourceTimestampNs == null ? Int64.ofInt(0) : sourceTimestampNs;
+    this.sourceSequence = sourceSequence ?? Int64.ofInt(0);
+    this.sourceTimestampNs = sourceTimestampNs ?? Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
-    this.recordingTimestampNs = recordingTimestampNs
-      == null ? Int64.fromFloat(std.time.Clock.unixTime() * 1000000000.0) : recordingTimestampNs;
+    this.recordingTimestampNs = recordingTimestampNs ?? Int64.fromFloat(std.time.Clock.unixTime() * 1000000000.0);
     this.schemaVersion = schemaVersion;
   }
 }

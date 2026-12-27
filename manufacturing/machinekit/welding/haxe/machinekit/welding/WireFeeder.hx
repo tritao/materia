@@ -21,15 +21,15 @@ class WireFeeder extends MachineComponent {
   public final length:Float;
   public final height:Float;
   /**
-	 * The wire it feeds, in millimetres, and its top speed in metres per minute. `depositionEfficiency` is the fraction of
-	 * the melted wire that reaches the weld (the rest is spatter and fume): a property of the wire and its shielding gas,
-	 * which `SOLID_WIRE_EFFICIENCY` gives for solid steel wire in argon-CO2. The weld recipe and the simulated weld both take
-	 * it from here, through the scene's torch block.
-	 */
+   * The wire it feeds, in millimetres, and its top speed in metres per minute. `depositionEfficiency` is the fraction of
+   * the melted wire that reaches the weld (the rest is spatter and fume): a property of the wire and its shielding gas,
+   * which `SOLID_WIRE_EFFICIENCY` gives for solid steel wire in argon-CO2. The weld recipe and the simulated weld both take
+   * it from here, through the scene's torch block.
+   */
   public final wireDiameterMm:Float;
   public final maxSpeedMPerMin:Float;
   public final depositionEfficiency:Float;
-  public static inline var SOLID_WIRE_EFFICIENCY:Float = 0.95;
+  public static inline final SOLID_WIRE_EFFICIENCY:Float = 0.95;
 
   public function new(width:Float = 160,
       length:Float = 400,

@@ -14,8 +14,7 @@ import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
-@:access(app.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main
-  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class SceneCollisionTests {
+@:access(app.EditorScene) @:access(app.editor.ScenePresentation) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class SceneCollisionTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function box(id:String, x:Float):app.SceneObjectData return new app.SceneObjectData {
@@ -86,7 +85,9 @@ import nativekit.scene.Transform;
     // Turning collision off on one object removes the pair and rebuilds once.
     scene.setPosition("b", 0, 0.08);
     check(collision.query(scene, null, 0.01).length == 1, "moved back, the boxes collide again");
-    for (item in scene.items()) if (item.id == "b") item.collisionEnabled = false;
+    for (item in scene.items()) {
+      if (item.id == "b") item.collisionEnabled = false;
+    }
     scene.setPosition("b", 0, 0.081);
     check(collision.query(scene, null, 0.01).length == 0 && collision.builds == 2,
       "an object without collision is left out, by a rebuild");
@@ -98,7 +99,7 @@ import nativekit.scene.Transform;
     TestEventRuntime.withEvents(events -> shownWithEvents(events));
   }
 
-  static function shownWithEvents(events:haxeon.platform.event.EventPump):Void {
+  static function shownWithEvents(events:EventPump):Void {
     var scene = new EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
     var collision = new SceneCollision(() -> new NativeCollisionWorld());
     var pairs = collision.query(scene, null, 0.01);
@@ -106,7 +107,7 @@ import nativekit.scene.Transform;
     check(SceneCollision.summary(pairs, id -> id.toUpperCase()) == "1 collision, 1 near · A / B 20 mm deep",
       'the toolbar line names the closest pair (${SceneCollision.summary(pairs, id -> id)})');
     check(SceneCollision.summary([], id -> id) == null, "nothing to report, no line");
-    function tinted(?with:Array<app.SceneCollision.SceneCollisionPair>):Int return scene.configureRenderView(new SceneView(),
+    function tinted(?with:Array<SceneCollisionPair>):Int return scene.configureRenderView(new SceneView(),
       Transform.identity(),
       null,
       null,

@@ -21,8 +21,9 @@ class CameraBracket extends MachineComponent {
 
   public function new(reachMm:Float, widthMm:Float = 20, thicknessMm:Float = 5, standOffMm:Float = 60) {
     if (!(reachMm > widthMm / 2) || !(widthMm > 0) || !(thicknessMm > 0) || !(standOffMm >= 0)
-      || !Math.isFinite(reachMm + widthMm + thicknessMm + standOffMm))
+      || !Math.isFinite(reachMm + widthMm + thicknessMm + standOffMm)) {
       throw "Camera bracket needs a reach beyond its own width";
+    }
     super('CAMERA-BRACKET-${reachMm}MM', "Camera bracket", "aluminium 6061");
     this.reachMm = reachMm;
     this.widthMm = widthMm;

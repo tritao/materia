@@ -94,7 +94,9 @@ class HxonSchemaInspectorTests {
   }
 
   static function findBySuffix(list:Array<PropertyDescriptor>, suffix:String):PropertyDescriptor {
-    for (item in list) if (item.id.endsWith(suffix)) return item;
+    for (item in list) {
+      if (item.id.endsWith(suffix)) return item;
+    }
     throw new Exception("Missing descriptor ending with " + suffix);
   }
 

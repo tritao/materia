@@ -17,7 +17,7 @@ class DoubleArcTests {
   }
   static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
     && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
-  static function rejects(f:Void->Void, fragment:String):Void {
+  static function rejects(f:() -> Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
     check(error.contains(fragment), 'expected "$fragment", got "$error"');
@@ -29,7 +29,7 @@ class DoubleArcTests {
   static function same(a:Vec2, b:Vec2, tolerance:Float, message:String):Void near(a.distanceTo(b), 0, tolerance,
     message);
 
-  public static function liuSet(m:Float, ?edit:Array<Float>->Void):DoubleCircularArc {
+  public static function liuSet(m:Float, ?edit:(Array<Float>) -> Void):DoubleCircularArc {
     var p = DoubleCircularArc.LIU.copy();
     for (i in 0...p.length) p[i] *= m / 0.5;
     if (edit != null) edit(p);
@@ -42,10 +42,12 @@ class DoubleArcTests {
     // Simple closed polygon: no two non-adjacent edges cross.
     var n = a.length - 1;
     function cross(o:Vec2, p:Vec2, q:Vec2):Float return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-    for (i in 0...n) for (j in i + 2...n) {
-      if (i == 0 && j == n - 1) continue;
-      var p1 = a[i], p2 = a[i + 1], p3 = a[j], p4 = a[j + 1];
-      if (cross(p1, p2, p3) * cross(p1, p2, p4) < 0 && cross(p3, p4, p1) * cross(p3, p4, p2) < 0) return false;
+    for (i in 0...n) {
+      for (j in i + 2...n) {
+        if (i == 0 && j == n - 1) continue;
+        var p1 = a[i], p2 = a[i + 1], p3 = a[j], p4 = a[j + 1];
+        if (cross(p1, p2, p3) * cross(p1, p2, p4) < 0 && cross(p3, p4, p1) * cross(p3, p4, p2) < 0) return false;
+      }
     }
     return true;
   }
@@ -143,7 +145,7 @@ class DoubleArcTests {
       var rack = ConjugateRack.of(spec.profile());
       check(!rack.hasRootFold, '$label rack root does not fold');
       new HobDesign(rack, 1, 32, 12).rakeFaceRegion(0);
-      println('  $label: delta ${f.delta * 180 / Math.PI} deg, alpha ${f.alpha * 180 / Math.PI}, beta ${f.beta * 180 / Math.PI}, h1 ${f.h1}, A half-thickness ${f.ax}, D x ${f.dx}, pitch thickness ${spec.pitchToothThickness()} of ${Math.PI * m}, hob: ${hob == null ? "ok" : hob}');
+      println('  $label: delta ${f.delta * 180 / Math.PI} deg, alpha ${f.alpha * 180 / Math.PI}, beta ${f.beta * 180 / Math.PI}, h1 ${f.h1}, A half-thickness ${f.ax}, D x ${f.dx}, pitch thickness ${spec.pitchToothThickness()} of ${Math.PI * m}, hob: ${hob ?? "ok"}');
     }
     // Scaling by module is exact: the shape in units of module is the paper's.
     var a = liuSet(0.5), b = liuSet(0.3);

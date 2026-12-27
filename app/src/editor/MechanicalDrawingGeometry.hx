@@ -40,13 +40,13 @@ typedef DrawingSnapTarget = {
  * - Exact segment-to-circle clipping and magnified circular Detail View generation
  */
 class MechanicalDrawingGeometry {
-  static inline var PAD_X_MM:Float = 6.0;
-  static inline var PAD_TOP_MM:Float = 4.0;
-  static inline var DIM_TOP_EXTRA_MM:Float = 7.0;
-  static inline var DIM_LEFT_EXTRA_MM:Float = 8.0;
-  static inline var CALLOUT_GAP_MM:Float = 7.0;
-  static inline var CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
-  static inline var CALLOUT_PITCH_MM:Float = 4.0;
+  static inline final PAD_X_MM:Float = 6.0;
+  static inline final PAD_TOP_MM:Float = 4.0;
+  static inline final DIM_TOP_EXTRA_MM:Float = 7.0;
+  static inline final DIM_LEFT_EXTRA_MM:Float = 8.0;
+  static inline final CALLOUT_GAP_MM:Float = 7.0;
+  static inline final CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
+  static inline final CALLOUT_PITCH_MM:Float = 4.0;
 
   /** Compute exact model-to-paper transforms for every projected view placed on `sheet`. */
   public static function computeViewTransforms(sheet:Sheet, views:Array<ProjectedDrawingView>,
@@ -213,7 +213,7 @@ class MechanicalDrawingGeometry {
    * Draw an ISO 128-40 cutting-plane line `A—A` with viewing direction arrows on the parent
    * orthographic view that sees the section plane edge-on. Returns the parent viewport id if drawn.
    */
-  public static function appendSectionCutLine(sheet:Sheet, transforms:Map<String, DrawingViewTransform>,
+  public static function appendSectionCutLine(_sheet:Sheet, transforms:Map<String, DrawingViewTransform>,
       sectionAxis:Int, boundsCenter:Array<Float>):Null<String> {
     // Pick the canonical parent view that cuts across `sectionAxis`:
     // axis 1 (Y cut, looking along -Y): horizontal cut line across Top view (at y = centerY).
@@ -435,7 +435,9 @@ class MechanicalDrawingGeometry {
       if (fit == null || fit.r < 0.5 || fit.r > 2000.0) continue;
       final ck = '${Math.fround(fit.cx * 10)},${Math.fround(fit.cy * 10)},${Math.fround(fit.r * 10)}';
       final cur = candidates.get(ck);
-      if (cur == null) candidates.set(ck, {cx: fit.cx, cy: fit.cy, r: fit.r, votes: 1});
+      if (cur == null) {
+        candidates.set(ck, {cx: fit.cx, cy: fit.cy, r: fit.r, votes: 1});
+      }
       else {
         final n = cur.votes + 1;
         candidates.set(ck, {

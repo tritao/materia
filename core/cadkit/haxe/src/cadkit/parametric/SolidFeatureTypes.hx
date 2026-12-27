@@ -144,7 +144,7 @@ private class SketchCodec extends SolidCodec {
       width: sketch.width.value,
       height: sketch.height.value,
       plane: SolidFeatureTypes.toPlane(sketch.plane),
-      radius: sketch.radius == null ? null : sketch.radius.value
+      radius: sketch.radius?.value
     };
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
@@ -325,7 +325,7 @@ private class ExtrudeCodec extends SolidCodec {
       x: extrude.x.value,
       y: extrude.y.value,
       z: extrude.z.value,
-      amount: extrude.amount == null ? null : extrude.amount.value,
+      amount: extrude.amount?.value,
       reversed: extrude.reversed,
       symmetric: extrude.symmetric
     };
@@ -662,7 +662,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
     var externalRecords:Null<Array<SketchExternalRecord>> = externals.length == 0
       ? null : [for (external in externals) {
         var reference = external.reference;
-        var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
+        var fingerprint = reference?.fingerprintData() ?? external.fingerprint;
         {
           id: external.id,
           kind: external.kind,
@@ -695,7 +695,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
       supportOffset: value.supportOffset,
       supportFlipped: value.supportFlipped,
       openPath: value.openPath ? true : null,
-      regions: regions == null ? null : regions.copy(),
+      regions: regions?.copy(),
       patterns: [for (p in sketch.patterns()) {
         id: p.id,
         count: p.count,
@@ -718,27 +718,31 @@ private class ConstrainedSketchCodec extends SolidCodec {
       new SolverSettings(data.settings.tolerance, data.settings.rankTolerance, data.settings.maxIterations,
       data.settings.initialDamping));
     for (point in data.points) sketch.addPoint(new SketchPoint(point.id, point.x, point.y));
-    for (entity in data.entities) sketch.addEntity(switch entity.kind {
-      case "line": SketchEntity.line(entity.id, entity.first, entity.second ?? "", entity.construction);
-      case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius, entity.construction);
-      case "arc": SketchEntity.arc(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
-        entity.clockwise, entity.construction);
-      case "spline": SketchEntity.spline(entity.id, entity.controls ?? [], entity.degree, entity.construction);
-      case "conic": SketchEntity.conic(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
-        entity.radius, entity.construction);
-      case "ellipse": SketchEntity.ellipse(entity.id, entity.first, entity.second ?? "", entity.radius,
-        entity.construction);
-      case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first, entity.second ?? "", entity.radius,
-        entity.third ?? "", entity.fourth ?? "", entity.clockwise, entity.construction);
-      case _: throw new ParametricError("unsupported constrained sketch entity");
-    });
+    for (entity in data.entities) {
+      sketch.addEntity(switch entity.kind {
+        case "line": SketchEntity.line(entity.id, entity.first, entity.second ?? "", entity.construction);
+        case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius, entity.construction);
+        case "arc": SketchEntity.arc(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
+          entity.clockwise, entity.construction);
+        case "spline": SketchEntity.spline(entity.id, entity.controls ?? [], entity.degree, entity.construction);
+        case "conic": SketchEntity.conic(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
+          entity.radius, entity.construction);
+        case "ellipse": SketchEntity.ellipse(entity.id, entity.first, entity.second ?? "", entity.radius,
+          entity.construction);
+        case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first, entity.second ?? "", entity.radius,
+          entity.third ?? "", entity.fourth ?? "", entity.clockwise, entity.construction);
+        case _: throw new ParametricError("unsupported constrained sketch entity");
+      });
+    }
     for (item in data.constraints) {
       var constraint = SketchConstraint.raw(item.id, item.kind, item.first, item.second, item.third, item.value);
       var restored = item.reference ? constraint.asReference() : constraint;
       sketch.addConstraint(item.inactive ? restored.asInactive() : restored);
     }
-    if (data.patterns != null) for (p in data.patterns)
-      sketch.addPattern(new cadkit.sketch.SketchPattern(p.id, p.count, p.members, p.links, p.helpers));
+    if (data.patterns != null) {
+      for (p in data.patterns)
+        sketch.addPattern(new cadkit.sketch.SketchPattern(p.id, p.count, p.members, p.links, p.helpers));
+    }
     var feature:ConstrainedSketchFeature;
     if (data.support == null) {
       feature = new ConstrainedSketchFeature(sketch, openPath: data.openPath == true);

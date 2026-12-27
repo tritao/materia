@@ -11,16 +11,24 @@ import std.text.StringBuilder;
  */
 class Mjcf {
   public static function write(model:KinematicModel):String {
-    for (joint in 0...model.jointCount()) if (model.jointSource[joint]
-      != -1) throw "MJCF export does not support couplings";
+    for (joint in 0...model.jointCount()) {
+      if (model.jointSource[joint]
+        != -1) {
+        throw "MJCF export does not support couplings";
+      }
+    }
     if (model.closureCount() > 0) throw "MJCF export does not support closures";
     var out = new StringBuilder();
     out.append('<mujoco model="kinematicskit-oracle"><compiler angle="radian"/><worldbody>');
-    for (body in model.bodyOrder) if (model.bodyParentJoint[body] < 0) writeBody(model,
-      body,
-      model.bodyRootPoses[body],
-      -1,
-      out);
+    for (body in model.bodyOrder) {
+      if (model.bodyParentJoint[body] < 0) {
+        writeBody(model,
+          body,
+          model.bodyRootPoses[body],
+          -1,
+          out);
+      }
+    }
     out.append('</worldbody></mujoco>');
     return out.toString();
   }
@@ -37,17 +45,21 @@ class Mjcf {
       var type = model.jointKind[joint] == JointKind.Revolute ? "hinge" : "slide";
       var dof = model.jointDof[joint];
       var lower = model.dofLower[dof], upper = model.dofUpper[dof];
-      var range = Math.isFinite(lower)
-        && Math.isFinite(upper) ? ' limited="true" range="$lower $upper"' : ' limited="false"';
+      var range = (Math.isFinite(lower)
+        && Math.isFinite(upper)) ? ' limited="true" range="$lower $upper"' : ' limited="false"';
       out.append('<joint name="${model.jointIds[joint]}" type="$type" pos="${childTJoint.x} ${childTJoint.y} ${childTJoint.z}" axis="${a.x} ${a.y} ${a.z}"$range/>');
     }
-    for (frame in 0...model.frameCount()) if (model.frameBody[frame] == body) {
-      var f = model.frameTransform(frame);
-      out.append('<site name="${model.frameIds[frame]}" pos="${f.x} ${f.y} ${f.z}" quat="${f.qw} ${f.qx} ${f.qy} ${f.qz}"/>');
+    for (frame in 0...model.frameCount()) {
+      if (model.frameBody[frame] == body) {
+        var f = model.frameTransform(frame);
+        out.append('<site name="${model.frameIds[frame]}" pos="${f.x} ${f.y} ${f.z}" quat="${f.qw} ${f.qx} ${f.qy} ${f.qz}"/>');
+      }
     }
-    for (child in 0...model.jointCount()) if (model.jointParent[child] == body) {
-      var place = flat(model.jointParentTJoint, child).compose(flat(model.jointJointTChild, child));
-      writeBody(model, model.jointChild[child], place, child, out);
+    for (child in 0...model.jointCount()) {
+      if (model.jointParent[child] == body) {
+        var place = flat(model.jointParentTJoint, child).compose(flat(model.jointJointTChild, child));
+        writeBody(model, model.jointChild[child], place, child, out);
+      }
     }
     out.append('</body>');
   }

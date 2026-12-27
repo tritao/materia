@@ -26,15 +26,20 @@ import std.test.Expect;
   Expect.that(cut.pick(-165, 10) != null);
   final courses = RoomCourse.resolve(building).filter(c -> c.role == "plinth");
   Expect.equal(courses.length, 12);
-  for (c in courses) Expect.that([2.0, 60.0, 6.0].contains(c.thickness()));
+  for (c in courses) {
+    final thickness = c.thickness();
+    Expect.that(thickness == 2.0 || thickness == 60.0 || thickness == 6.0);
+  }
 }
 
 @:test function raftExposureLowersTheDownpipeFoot():Void {
   final src = HouseFiles.source("housing-t2.hxon");
   function foot(text:String):Float {
-    for (part in FramingPipeline.load(text).unwrap().building.roofs[0].trim) for (run in part.runs) {
-      final end = run.discharge;
-      if (end != null) return end.foot.z;
+    for (part in FramingPipeline.load(text).unwrap().building.roofs[0].trim) {
+      for (run in part.runs) {
+        final end = run.discharge;
+        if (end != null) return end.foot.z;
+      }
     }
     throw new Exception("Missing downpipe");
   }

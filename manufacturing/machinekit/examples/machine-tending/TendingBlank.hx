@@ -13,7 +13,9 @@ class TendingBlank extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float) {
     if (!positive(width)
-      || !positive(depth) || !positive(height)) throw "Tending blank needs positive stock dimensions";
+      || !positive(depth) || !positive(height)) {
+      throw "Tending blank needs positive stock dimensions";
+    }
     super('TENDING-BLANK-${width}x${depth}x${height}', "Aluminium bearing block blank", "aluminium 6061", true);
     this.width = width;
     this.depth = depth;

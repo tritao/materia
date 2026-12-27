@@ -110,7 +110,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       if (value != null && !(value > 0)) throw 'eRob input $input must be positive';
     }
     if (brake == false
-      && v.optionalNumber("brakeHoldingTorque") != null) throw "eRob without brake has no holding torque";
+      && v.optionalNumber("brakeHoldingTorque") != null) {
+      throw "eRob without brake has no holding torque";
+    }
     var total = brake ? D.MASS_BRAKED : D.MASS, rotating = total * OUTPUT_MASS_FRACTION;
     if (variant == HOUSING) {
       var mass = total - rotating, r = D.BODY_DIAMETER / 2, b = D.BORE_DIAMETER / 2;
@@ -200,8 +202,10 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   /** The amplifier built into the housing: a drive binding names the housing as its own driver (`MachineAssembly.addMotor`). */
   override public function motorDriver():Null<MotorDriver> {
     if (variant != HOUSING) return null;
-    if (amplifier == null) amplifier = new MotorDriver(D.INTEGRATED_AMPLIFIER,
-      new machinekit.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
+    if (amplifier == null) {
+      amplifier = new MotorDriver(D.INTEGRATED_AMPLIFIER,
+        new machinekit.power.PhaseRmsCurrent(D.MOTOR_MAX_CURRENT));
+    }
     return amplifier;
   }
 
@@ -214,8 +218,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   public function actuator(id:String, joint:String, volts:Float, margin:Float, ?current:Float):AssemblyActuator {
     if (variant != HOUSING) throw "Only the eRob housing drives a joint";
     if (volts < D.BUS_VOLTS * (1 - D.BUS_TOLERANCE) - 1e-9
-      || volts > D.BUS_VOLTS * (1 + D.BUS_TOLERANCE) + 1e-9)
+      || volts > D.BUS_VOLTS * (1 + D.BUS_TOLERANCE) + 1e-9) {
       throw 'eRob 110 runs on ${D.BUS_VOLTS} V +-10 %, not $volts V';
+    }
     var speed = ratedSpeed();
     return {
       id: id,
@@ -267,25 +272,27 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   // Geometry -----------------------------------------------------------------------------------------------
 
   /**
-	 * The maker's bolt patterns as faces (see `BoltedFace`), from the drawing data: the housing's front face, 16 M4 tapped `FIXED_THREAD_DEPTH`
-	 * deep (the maker's rated depth, 1.75 diameters in the aluminium housing: `BoltedFace.rated`), and the output flange, 12 M4 tapped
-	 * `OUTPUT_THREAD_DEPTH` deep in steel. Frames: the face plane with +Z into the actuator (down the axis), x along the CAD x, so y runs against the CAD y.
-	 */
+   * The maker's bolt patterns as faces (see `BoltedFace`), from the drawing data: the housing's front face, 16 M4 tapped `FIXED_THREAD_DEPTH`
+   * deep (the maker's rated depth, 1.75 diameters in the aluminium housing: `BoltedFace.rated`), and the output flange, 12 M4 tapped
+   * `OUTPUT_THREAD_DEPTH` deep in steel. Frames: the face plane with +Z into the actuator (down the axis), x along the CAD x, so y runs against the CAD y.
+   */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    if (variant == HOUSING) return [machinekit.component.BoltedFace.tapped("front",
-      machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: SEAT_Z}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
-      [for (i in 0...D.FIXED_BOLT_COUNT) {
-        var p = fixedBolt(i);
-        {
-          x: p.x, y: -p.y
-        };
-      }],
-        "M4",
-        D.FIXED_THREAD_DEPTH,
-        D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z,
-        false,
-        machinekit.component.BoltedFace.ThreadMaterial.Aluminium,
-        true)];
+    if (variant == HOUSING) {
+      return [machinekit.component.BoltedFace.tapped("front",
+        machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: SEAT_Z}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
+        [for (i in 0...D.FIXED_BOLT_COUNT) {
+          var p = fixedBolt(i);
+          {
+            x: p.x, y: -p.y
+          };
+        }],
+          "M4",
+          D.FIXED_THREAD_DEPTH,
+          D.BODY_LENGTH - D.REAR_SPIGOT_HEIGHT + SEAT_Z,
+          false,
+          machinekit.component.BoltedFace.ThreadMaterial.Aluminium,
+          true)];
+    }
     return [machinekit.component.BoltedFace.tapped("output",
       machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       [for (i in 0...D.OUTPUT_BOLT_COUNT) {
@@ -340,7 +347,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   override public function massGeometry():Null<Part> return null;
 
-  /**
+  /*
    * Tool for the part that receives this side, in this component's frame. Housing: the plate that holds it, which
    * wraps the housing's front `pocketDepth` (at least 8), passes the output pilot through a bore and carries
    * clearance holes for the 16 M4 screws; its top is `runningGap` below the output face so the turning flange clears
@@ -363,7 +370,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
         y:Float
       }> {
     if (!(pocketDepth >= D.POCKET_DEPTH_MIN) || !(runningGap >= 0)
-      || !(pilotClearance >= 0)) throw "eRob mounting cutout needs a pocket of at least 8 mm and non-negative gaps";
+      || !(pilotClearance >= 0)) {
+      throw "eRob mounting cutout needs a pocket of at least 8 mm and non-negative gaps";
+    }
     var out = [];
     if (variant == HOUSING) {
       var floor = SEAT_Z, bottom = floor - pocketDepth, top = -runningGap;
@@ -432,8 +441,8 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     var axis = AssemblyFrames.transformVector(pose, 0, 0, 1);
     return [for (c in cutoutCylinders(pocketDepth, runningGap, pilotClearance, depth, outputClearance)) {
       var o = AssemblyFrames.transformPoint(pose, c.x, c.y, 0);
-      b.label(b.cylinderAlong(new cadkit.modeling.Vector(o.x, o.y, o.z),
-        new cadkit.modeling.Vector(axis.x, axis.y, axis.z), c.radius, c.z0, c.z1), c.name);
+      b.label(b.cylinderAlong(new Vector(o.x, o.y, o.z),
+        new Vector(axis.x, axis.y, axis.z), c.radius, c.z0, c.z1), c.name);
     }];
   }
 
@@ -446,12 +455,14 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
    * 12 clearance holes and the bore for the 12 M4 screws into the flange.
    */
   override public function mountingFace():Null<MountingFace> {
-    if (variant == HOUSING) return new MountingFace(D.BODY_DIAMETER, D.BODY_DIAMETER, depth -> {
-      var screw = SocketHeadCapScrew.metric("M4", 10);
-      [MountingHoles.bore("outputBore", D.OUTPUT_PILOT_DIAMETER + PILOT_BORE_CLEARANCE,
-        depth)].concat(MountingHoles.clearance([for (i in 0...D.FIXED_BOLT_COUNT)
-        fixedBolt(i)], screw.clearanceDiameter(Medium), depth, "fixedBolt"));
-    }, AssemblyFrames.translation(0, 0, SEAT_Z));
+    if (variant == HOUSING) {
+      return new MountingFace(D.BODY_DIAMETER, D.BODY_DIAMETER, depth -> {
+        var screw = SocketHeadCapScrew.metric("M4", 10);
+        [MountingHoles.bore("outputBore", D.OUTPUT_PILOT_DIAMETER + PILOT_BORE_CLEARANCE,
+          depth)].concat(MountingHoles.clearance([for (i in 0...D.FIXED_BOLT_COUNT)
+          fixedBolt(i)], screw.clearanceDiameter(Medium), depth, "fixedBolt"));
+      }, AssemblyFrames.translation(0, 0, SEAT_Z));
+    }
     return new MountingFace(D.OUTPUT_PITCH_CIRCLE, D.OUTPUT_PITCH_CIRCLE,
       depth -> MountingHoles.clearance([for (i in 0...D.OUTPUT_BOLT_COUNT) outputBolt(i)],
       D.OUTPUT_CLEARANCE_HOLE, depth, "outputBolt").concat([MountingHoles.bore("bore", D.BORE_DIAMETER + 0.4, depth)]));
@@ -467,10 +478,12 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   ])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    if (name == "mountingCutout") return variant == HOUSING ? mountingCutout(values.number("pocketDepth"),
-      values.number("runningGap"),
-      values.number("pilotClearance")) : mountingCutout(D.POCKET_DEPTH_MIN, 1, values.number("pilotClearance"),
-      values.number("depth"));
+    if (name == "mountingCutout") {
+      return variant == HOUSING ? mountingCutout(values.number("pocketDepth"),
+        values.number("runningGap"),
+        values.number("pilotClearance")) : mountingCutout(D.POCKET_DEPTH_MIN, 1, values.number("pilotClearance"),
+        values.number("depth"));
+    }
     return super.buildTool(name, values);
   }
 

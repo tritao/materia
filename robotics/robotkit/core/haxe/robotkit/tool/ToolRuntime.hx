@@ -32,7 +32,9 @@ class ToolRuntime {
       ?changerToolId:String) {
     if (tool == null) throw "Tool runtime requires a mounted tool";
     if (changerLock != null && (changerToolId == null
-      || changerToolId == "")) throw "Changer-backed tool runtime requires its physical tool ID";
+      || changerToolId == "")) {
+      throw "Changer-backed tool runtime requires its physical tool ID";
+    }
     this.tool = tool;
     this.gripper = gripper;
     this.vacuum = vacuum;
@@ -81,12 +83,14 @@ class ToolRuntime {
   }
 
   @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:Int64):Void {
-    for (channel in declaredChannels) apply(new robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
-      channel.id,
-      channel.safeValue,
-      timestampNs,
-      timestampNs,
-      0));
+    for (channel in declaredChannels) {
+      apply(new robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
+        channel.id,
+        channel.safeValue,
+        timestampNs,
+        timestampNs,
+        0));
+    }
   }
 
   @:allow(robotkit.tool.ToolRuntimeSelection,

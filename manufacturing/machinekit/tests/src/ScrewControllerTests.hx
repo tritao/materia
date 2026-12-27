@@ -32,7 +32,7 @@ private class ScriptedTighteningController implements OpenProtocolTransport {
     if (closed) throw "Scripted controller disconnected";
     if (replies.length == 0) return Bytes.alloc(0);
     var reply = replies.shift();
-    return reply == null ? Bytes.alloc(0) : reply;
+    return reply ?? Bytes.alloc(0);
   }
   public function close():Void closed = true;
 }
@@ -62,7 +62,7 @@ class ScrewControllerTests {
     count++;
     if (!ok) throw message;
   }
-  static function rejects(f:Void->Void):Void {
+  static function rejects(f:() -> Void):Void {
     var refused = false;
     try f() catch (_:Exception) refused = true;
     check(refused, "Malformed controller input must be refused");
@@ -231,7 +231,8 @@ class ScrewControllerTests {
     error.poll(0.04);
     rejected.replies.push(new OpenProtocolFrame(4, "001802").bytes);
     error.poll(0.05);
-    check(error.fault != null && error.fault.indexOf("18") >= 0 && error.fault.indexOf("2") >= 0,
+    final fault = error.fault;
+    check(fault != null && fault.contains("18") && fault.contains("2"),
       "Error names MID and published error code");
     var changed = new ScriptedTighteningController();
     var duplicate = initialized(changed);
@@ -387,7 +388,9 @@ class ScrewControllerTests {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
-            == listener.borrow().rawValue) accepted.push(new TransportHandle(data.getInt32(4)));
+            == listener.borrow().rawValue) {
+            accepted.push(new TransportHandle(data.getInt32(4)));
+          }
         case _:
           return;
       }

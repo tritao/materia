@@ -20,7 +20,9 @@ class MillDriveHatch extends MachineComponent {
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (v.number("lowerZ") < 10
-      || v.number("upperZ") - v.number("lowerZ") < 40) throw "Drive hatch has no flange or useful opening";
+      || v.number("upperZ") - v.number("lowerZ") < 40) {
+      throw "Drive hatch has no flange or useful opening";
+    }
     super("MILL-Y-DRIVE-HATCH", "Removable Y drive service hatch", "painted steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
@@ -30,9 +32,11 @@ class MillDriveHatch extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var lower = parameterNumber("lowerZ"), upper = parameterNumber("upperZ"), bolt = 0;
     var holes:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
-    for (x in [-75.0, 75.0]) for (z in [lower, upper]) {
-      holes.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), 2.25, -1, 3));
-      labels.push('bolt ${++bolt}');
+    for (x in [-75.0, 75.0]) {
+      for (z in [lower, upper]) {
+        holes.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), 2.25, -1, 3));
+        labels.push('bolt ${++bolt}');
+      }
     }
     return b.label(b.cutAll(b.label(b.boxBetween(-90, 90, 0, 2, lower - 10, upper + 10), "Hatch"), holes, labels),
       "Bolt holes");

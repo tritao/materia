@@ -37,7 +37,7 @@ class PanelCodec {
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";
     var panelVal = CastingRecordCodec.jsonField(r, "panel");
-    var panel = panelVal == null ? null : panelVal.asObject();
+    var panel = panelVal?.asObject();
     if (panel == null) throw "Expected panel object";
     if (panel.array("contactOpenings") == null) throw "Missing/invalid panel contactOpenings";
     return read(panel);
@@ -103,7 +103,7 @@ class PanelCodec {
       var id = v.asText();
       if (id == null) throw "Invalid contact opening";
       identifier(id);
-      if (openings.indexOf(id) >= 0) throw "Duplicate contact opening";
+      if (openings.contains(id)) throw "Duplicate contact opening";
       openings.push(id);
     }
     std.Comparison.sort(openings);
@@ -124,7 +124,7 @@ class PanelCodec {
     for (v in arr(raw, "allowedRotations", 2)) {
       var a = numberValue(v, "v");
       if (a != 0 && a != 90) throw "Invalid panel rotation";
-      if (rotations.indexOf(a.toInt()) >= 0) throw "Duplicate panel rotation";
+      if (rotations.contains(a.toInt())) throw "Duplicate panel rotation";
       rotations.push(a.toInt());
     }
     std.Comparison.sort(rotations);
@@ -133,7 +133,9 @@ class PanelCodec {
       direction = ToolingCodec.stockDirection(s(raw,
         "directionConstraint"));
     if (variation >= t || rotations.length == 0
-      || (direction == StockDirection.WidthAligned && rotations.indexOf(90) >= 0)) throw "Invalid panel stock";
+      || (direction == StockDirection.WidthAligned && rotations.contains(90))) {
+      throw "Invalid panel stock";
+    }
     var revision = pos(r, "revision");
     if (revision != Math.floor(revision) || revision > 1000000000) throw "Invalid panel revision";
     var p:PanelPlan = {
@@ -160,101 +162,151 @@ class PanelCodec {
     };
     identifier(p.id);
     if (p.contactFace != ContactFace.None
-      && coating != CoatedFace.Both && (p.contactFace:String) != (coating:String)) throw "Uncoated contact face";
+      && coating != CoatedFace.Both && (p.contactFace:String) != (coating:String)) {
+      throw "Uncoated contact face";
+    }
     var ids = new Map<String, Bool>(), setups = new Map<String, String>();
     for (item in arr(r, "operations", 128)) {
       var op = readOperation(CastingRecordCodec.requireObject(item, "panel"));
       identifier(op.id);
       identifier(op.setupId);
       if (setups.exists(op.setupId)
-        && setups.get(op.setupId) != (op.side:String)) throw "Setup contains opposite machining faces";
+        && setups.get(op.setupId) != (op.side:String)) {
+        throw "Setup contains opposite machining faces";
+      }
       setups.set(op.setupId, (op.side:String));
       if (ids.exists(op.id)) throw "Duplicate panel operation";
       ids.set(op.id, true);
       PanelContours.operation(op);
       if (op.depth > t
-        || (op.through && op.depth != t) || (!op.through && op.depth >= t)) throw "Invalid cut depth/through";
+        || (op.through && op.depth != t) || (!op.through && op.depth >= t)) {
+        throw "Invalid cut depth/through";
+      }
       if ((op.kind == OutsideProfile
-        || op.kind == InsideProfile) && !op.through) throw "Profile operation must be through";
+        || op.kind == InsideProfile) && !op.through) {
+        throw "Profile operation must be through";
+      }
       if ((op.kind == Pocket || op.kind == Rebate)
-        && (op.through || t - op.depth < p.minimumLigament)) throw "Pocket leaves insufficient shelf";
+        && (op.through || t - op.depth < p.minimumLigament)) {
+        throw "Pocket leaves insufficient shelf";
+      }
       if (op.kind != OutsideProfile && p.contactFace != ContactFace.None && (op.through
-        || (op.side:String) == (p.contactFace:String)) && openings.indexOf(op.id) < 0) throw "Cut pierces contact skin";
+        || (op.side:String) == (p.contactFace:String)) && !openings.contains(op.id)) {
+        throw "Cut pierces contact skin";
+      }
 
       p.operations.push(op);
     }
-    for (op in p.operations) if (op.accessVia != null) {
-      var parents = p.operations.filter(v -> v.id == op.accessVia);
-      if (parents.length != 1) throw "Unknown operation access pocket";
-      var parent = parents[0], bounds = CastingProfileGeometry.bounds(op.contour);
-      if ((parent.kind != Pocket && parent.kind != Rebate)
-        || parent.through || parent.side != op.side || op.depth <= parent.depth
-        || !CastingProfileGeometry.containsRect(parent.contour,
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        bounds.height)) throw "Invalid operation access pocket";
+    for (op in p.operations) {
+      if (op.accessVia != null) {
+        var parents = p.operations.filter(v -> v.id == op.accessVia);
+        if (parents.length != 1) throw "Unknown operation access pocket";
+        var parent = parents[0], bounds = CastingProfileGeometry.bounds(op.contour);
+        if ((parent.kind != Pocket && parent.kind != Rebate)
+          || parent.through || parent.side != op.side || op.depth <= parent.depth
+          || !CastingProfileGeometry.containsRect(parent.contour,
+          bounds.x,
+          bounds.y,
+          bounds.width,
+          bounds.height)) {
+          throw "Invalid operation access pocket";
+        }
+      }
     }
-    for (id in openings) if (!ids.exists(id)
-      || p.operations.filter(o -> o.id == id && o.kind != OutsideProfile).length != 1) throw "Unknown contact opening";
+    for (id in openings) {
+      if (!ids.exists(id)
+        || p.operations.count(o -> o.id == id && o.kind != OutsideProfile) != 1) {
+        throw "Unknown contact opening";
+      }
+    }
     p.operations.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var outline = PanelContours.outside(p), b = CastingProfileGeometry.bounds(outline);
     if (Math.abs(b.x) > 1e-7 || Math.abs(b.y) > 1e-7) throw "Panel blank origin must be lower-left";
-    if (!((b.width <= p.stock.width && b.height <= p.stock.height && rotations.indexOf(0) >= 0) || (b.width
-      <= p.stock.height && b.height <= p.stock.width && rotations.indexOf(90) >= 0))) throw "Panel exceeds stock";
-    for (op in p.operations) if (op.kind != OutsideProfile) {
-      var q = CastingProfileGeometry.bounds(op.contour), m = p.minimumLigament;
-      if (op.kind == InsideProfile || op.kind == Pocket || op.kind == Rebate) cutterFit(op, outline);
-      if (op.kind == Rebate) {
-        var meets = false;
-        for (a in outline) for (c in op.contour) if (CastingProfileGeometry.intersections(a,
-          c).length > 0) meets = true;
-        if (!meets) throw "Rebate must have an open side";
-      } else if (!CastingProfileGeometry.containsRect(outline,
-        q.x - m, q.y - m, q.width + 2 * m, q.height + 2 * m)) throw "Insufficient panel edge ligament";
-      for (other in p.operations) if (other.id < op.id
-        && other.kind != OutsideProfile && op.accessVia != other.id && other.accessVia != op.id) {
-        var a = CastingProfileGeometry.bounds(other.contour),
-          dx = Math.max(0,
-            Math.max(a.x - q.x - q.width, q.x - a.x - a.width));
-        var dy = Math.max(0, Math.max(a.y - q.y - q.height, q.y - a.y - a.height));
-        if (Math.sqrt(dx * dx + dy * dy) < m && CastingProfileGeometry.distanceBetween(op.contour, other.contour)
-          < m - 1e-7) throw "Insufficient ligament between cuts: " + p.id + "/" + other.id + ", " + op.id;
+    if (!((b.width <= p.stock.width && b.height <= p.stock.height && rotations.contains(0)) || (b.width
+      <= p.stock.height && b.height <= p.stock.width && rotations.contains(90)))) {
+      throw "Panel exceeds stock";
+    }
+    for (op in p.operations) {
+      if (op.kind != OutsideProfile) {
+        var q = CastingProfileGeometry.bounds(op.contour), m = p.minimumLigament;
+        if (op.kind == InsideProfile || op.kind == Pocket || op.kind == Rebate) cutterFit(op, outline);
+        if (op.kind == Rebate) {
+          var meets = false;
+          for (a in outline) {
+            for (c in op.contour) {
+              if (CastingProfileGeometry.intersections(a,
+                c).length > 0) {
+                meets = true;
+              }
+            }
+          }
+          if (!meets) throw "Rebate must have an open side";
+        } else if (!CastingProfileGeometry.containsRect(outline,
+          q.x - m, q.y - m, q.width + 2 * m, q.height + 2 * m)) {
+          throw "Insufficient panel edge ligament";
+        }
+        for (other in p.operations) {
+          if (other.id < op.id
+            && other.kind != OutsideProfile && op.accessVia != other.id && other.accessVia != op.id) {
+            var a = CastingProfileGeometry.bounds(other.contour),
+              dx = Math.max(0,
+                Math.max(a.x - q.x - q.width, q.x - a.x - a.width));
+            var dy = Math.max(0, Math.max(a.y - q.y - q.height, q.y - a.y - a.height));
+            if (Math.sqrt(dx * dx + dy * dy) < m && CastingProfileGeometry.distanceBetween(op.contour, other.contour)
+              < m - 1e-7) {
+              throw "Insufficient ligament between cuts: " + p.id + "/" + other.id + ", " + op.id;
+            }
+          }
+        }
       }
     }
     if (p.contactFace != ContactFace.None
-      && (p.contactFace:String) == (p.labelSide:String)) throw "Label zone on contact face";
+      && (p.contactFace:String) == (p.labelSide:String)) {
+      throw "Label zone on contact face";
+    }
     if (!CastingProfileGeometry.containsRect(outline,
       p.labelX - LABEL_WIDTH_MM / 2,
       p.labelY - LABEL_HEIGHT_MM / 2,
       LABEL_WIDTH_MM,
-      LABEL_HEIGHT_MM)) throw "Label zone outside panel";
-    for (op in p.operations) if (op.kind != OutsideProfile) {
-      var q = CastingProfileGeometry.bounds(op.contour);
-      if (q.x < p.labelX + LABEL_WIDTH_MM / 2 && q.x + q.width > p.labelX - LABEL_WIDTH_MM / 2 && q.y < p.labelY
-        + LABEL_HEIGHT_MM / 2 && q.y + q.height > p.labelY - LABEL_HEIGHT_MM / 2) throw "Label zone intersects cut";
+      LABEL_HEIGHT_MM)) {
+      throw "Label zone outside panel";
+    }
+    for (op in p.operations) {
+      if (op.kind != OutsideProfile) {
+        var q = CastingProfileGeometry.bounds(op.contour);
+        if (q.x < p.labelX + LABEL_WIDTH_MM / 2 && q.x + q.width > p.labelX - LABEL_WIDTH_MM / 2 && q.y < p.labelY
+          + LABEL_HEIGHT_MM / 2 && q.y + q.height > p.labelY - LABEL_HEIGHT_MM / 2) {
+          throw "Label zone intersects cut";
+        }
+      }
     }
     return p;
   }
 
   /** Positive curvature is an internal stock corner for a CCW removed region.
-	 * Rebate corners on/outside the blank are open approach boundaries.
-	 */
+   * Rebate corners on/outside the blank are open approach boundaries.
+   */
   public static function cutterFit(op:PanelOperation, outline:Array<CastingSegment>):Void {
     var bounds = CastingProfileGeometry.bounds(op.contour);
     var sign = op.kind == OutsideProfile ? -1 : 1;
     if (op.kind != OutsideProfile && Math.min(bounds.width,
-      bounds.height) + 1e-7 < op.toolDiameter) throw "Cutter does not fit slot: " + op.id;
+      bounds.height) + 1e-7 < op.toolDiameter) {
+      throw "Cutter does not fit slot: " + op.id;
+    }
     for (i in 0...op.contour.length) {
       var seg = op.contour[i], next = op.contour[(i + 1) % op.contour.length], c = seg.center;
       if (c != null && seg.sweep * sign > 0 && 2 * PanelContours.distance(c,
-        seg.start) + 1e-7 < op.toolDiameter) throw "Cutter exceeds internal radius: " + op.id;
+        seg.start) + 1e-7 < op.toolDiameter) {
+        throw "Cutter exceeds internal radius: " + op.id;
+      }
       var a = CastingProfileGeometry.tangent(seg, true), b = CastingProfileGeometry.tangent(next, false);
       var cross = a.x * b.y - a.y * b.x;
       if (cross * sign <= 1e-8 * Math.sqrt((a.x * a.x + a.y * a.y) * (b.x * b.x + b.y * b.y))) continue;
       var open = false;
       if (op.kind == Rebate) {
-        for (edge in outline) if (CastingProfileGeometry.on(edge, seg.end)) open = true;
+        for (edge in outline) {
+          if (CastingProfileGeometry.on(edge, seg.end)) open = true;
+        }
         if (!CastingProfileGeometry.inside(outline, seg.end.x, seg.end.y)) open = true;
       }
       if (!open) throw "Cutter cannot cut sharp internal corner: " + op.id;
@@ -279,7 +331,7 @@ class PanelCodec {
         "accessVia"
       ]);
     var rawContour = CastingRecordCodec.jsonField(o, "contour");
-    var contour = readContour(rawContour == null ? JsonValue.Null : rawContour);
+    var contour = readContour(rawContour ?? JsonValue.Null);
     var relief = CastingRecordCodec.jsonField(o, "reliefToolDiameter");
     var op:PanelOperation = {
       id: s(o, "id"),
@@ -307,7 +359,9 @@ class PanelCodec {
       for (seg in contour) {
         var c = seg.center;
         if (c != null && Math.abs(2 * PanelContours.distance(c,
-          seg.start) - op.toolDiameter) > 1e-7) throw "Relief radius does not match cutter";
+          seg.start) - op.toolDiameter) > 1e-7) {
+          throw "Relief radius does not match cutter";
+        }
       }
     }
     if (op.kind == Drill) {
@@ -317,10 +371,14 @@ class PanelCodec {
       for (seg in contour) {
         var center = seg.center;
         if (center == null || PanelContours.distance(center, c) > 1e-7 || Math.abs(2 * PanelContours.distance(center,
-          seg.start) - diameter) > 1e-7) throw "Drill needs an exact circle";
+          seg.start) - diameter) > 1e-7) {
+          throw "Drill needs an exact circle";
+        }
       }
       if (Math.abs(op.toolDiameter - diameter) > 1e-7 || Math.abs(CastingProfileGeometry.area(contour)
-        - Math.PI * diameter * diameter / 4) > 1e-6) throw "Drill tool does not match circle";
+        - Math.PI * diameter * diameter / 4) > 1e-6) {
+        throw "Drill tool does not match circle";
+      }
     }
   }
 
@@ -348,8 +406,8 @@ class PanelCodec {
       var end = CastingRecordCodec.jsonField(seg, "end");
       result.push({
         kind: curve,
-        start: point(start == null ? JsonValue.Null : start),
-        end: point(end == null ? JsonValue.Null : end),
+        start: point(start ?? JsonValue.Null),
+        end: point(end ?? JsonValue.Null),
         center: c == null ? null : point(c),
         sweep: n(seg, "sweep")
       });
@@ -368,21 +426,27 @@ class PanelCodec {
 
   static function requireObj(r:JsonObject, k:String):JsonObject {
     var v = CastingRecordCodec.jsonField(r, k);
-    var o = v == null ? null : v.asObject();
+    var o = v?.asObject();
     if (o == null) throw "Expected panel object";
     return o;
   }
 
   static function obj(r:JsonObject, fields:Array<String>):Void {
-    for (entry in r) if (fields.indexOf(entry.name) < 0) throw 'Unknown panel field ${entry.name}';
-    for (k in fields) if (!r.has(k)) throw 'Missing panel field $k';
+    for (entry in r) {
+      if (!fields.contains(entry.name)) throw 'Unknown panel field ${entry.name}';
+    }
+    for (k in fields) {
+      if (!r.has(k)) throw 'Missing panel field $k';
+    }
   }
 
   static function s(r:JsonObject, k:String):String {
     var value = r.string(k);
     if (value == null) throw 'Expected panel text $k';
     if (value.trim() == ""
-      || value.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
+      || value.byteLength() > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) {
+      throw "Invalid panel text";
+    }
     return value;
   }
 

@@ -30,9 +30,11 @@ class JointCurveTask {
     var lower = curve.q[0].copy(), upper = lower.copy();
     for (span in 0...curve.s.length - 1) {
       var controls = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
-      for (j in 0...lower.length) for (value in controls[j]) {
-        lower[j] = Math.min(lower[j], value);
-        upper[j] = Math.max(upper[j], value);
+      for (j in 0...lower.length) {
+        for (value in controls[j]) {
+          lower[j] = Math.min(lower[j], value);
+          upper[j] = Math.max(upper[j], value);
+        }
       }
     }
     lowering = [for (value in tolerance) 1.01 * value];
@@ -54,14 +56,18 @@ class JointCurveTask {
 
   public static function prove(arm:KinematicGroup,
       path:PosePath, curve:JointPathSamples, tolerance:Array<Float>):Null<JointCurveTask> {
-    if (tolerance == null || tolerance.length != curve.jointCount || tolerance.filter(value -> !Math.isFinite(value)
-      || value <= 0).length != 0 || curve.jointCount != arm.group.count()
-      || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) return null;
+    if (tolerance == null || tolerance.length != curve.jointCount || tolerance.any(value -> !Math.isFinite(value)
+      || value <= 0) || curve.jointCount != arm.group.count()
+      || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) {
+      return null;
+    }
     var allowed = path.primitives[0].startWaypoint().positionTolerance;
     for (primitive in path.primitives) {
       if (!(primitive is motionkit.path.PoseLine) && !(primitive is motionkit.path.PoseArc)) return null;
       if (primitive.startWaypoint().positionTolerance != allowed
-        || primitive.endWaypoint().positionTolerance != allowed) return null;
+        || primitive.endWaypoint().positionTolerance != allowed) {
+        return null;
+      }
     }
     var proof = new JointCurveTask(arm, path, curve, tolerance);
     return proof.check() ? proof : null;
@@ -98,10 +104,12 @@ class JointCurveTask {
     var residual = 0.0,
       numericScale = 1.0 + Math.abs(actual.x) + Math.abs(actual.y)
         + Math.abs(actual.z) + Math.abs(desired.pose.x) + Math.abs(desired.pose.y) + Math.abs(desired.pose.z);
-    for (axis in 0...3) for (j in 0...n) {
-      var magnitude = Math.abs(q[j]);
-      for (value in control[j]) magnitude = Math.max(magnitude, Math.abs(value));
-      numericScale += Math.abs(jacobian[axis * n + j]) * magnitude;
+    for (axis in 0...3) {
+      for (j in 0...n) {
+        var magnitude = Math.abs(q[j]);
+        for (value in control[j]) magnitude = Math.max(magnitude, Math.abs(value));
+        numericScale += Math.abs(jacobian[axis * n + j]) * magnitude;
+      }
     }
     var roundoff = 1e-9 + 1e-12 * numericScale;
     for (k in 0...6) {

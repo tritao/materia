@@ -54,24 +54,33 @@ struct PlanNote {
   public function width(size:Float):Float return size * (1.0 + text.codePointCount() * 0.66);
 
   internal static function validate(plan:Plan):Result<Bool, String> {
-    for (level in plan.binding.value.level) for (note in level.note) {
-      final id = try Plan.identity(note.header);
-      if (note.header.labels[0].contains("\n")
-        || note.header.labels[0].contains("\r")) return Err("Use a single line per plan note");
-      _ = try Plan.mm(note.x, '#$id.x');
-      _ = try Plan.mm(note.y, '#$id.y');
-      _ = try Plan.mm(note.along, '#$id.along');
-      _ = try Plan.mm(note.tipX, '#$id.tipX');
-      _ = try Plan.mm(note.tipY, '#$id.tipY');
+    for (level in plan.binding.value.level) {
+      for (note in level.note) {
+        final id = try Plan.identity(note.header);
+        if (note.header.labels[0].contains("\n")
+          || note.header.labels[0].contains("\r")) {
+          return Err("Use a single line per plan note");
+        }
+        _ = try Plan.mm(note.x, '#$id.x');
+        _ = try Plan.mm(note.y, '#$id.y');
+        _ = try Plan.mm(note.along, '#$id.along');
+        _ = try Plan.mm(note.tipX, '#$id.tipX');
+        _ = try Plan.mm(note.tipY, '#$id.tipY');
+      }
     }
     return Ok(true);
   }
 
   public static function list(plan:Plan, level:Storey):Array<PlanNote> {
     final notes:Array<PlanNote> = [];
-    for (input in plan.binding.value.level) if (input.header.id == level.id) for (n in input.note)
-      notes.push(new PlanNote(n.header.id ?? "", n.header.labels[0], n.x.amount, n.y.amount,
-      NoteAnchor.resolve(level, n), n.elbow));
+    for (input in plan.binding.value.level) {
+      if (input.header.id == level.id) {
+        for (n in input.note) {
+          notes.push(new PlanNote(n.header.id ?? "", n.header.labels[0], n.x.amount, n.y.amount,
+            NoteAnchor.resolve(level, n), n.elbow));
+        }
+      }
+    }
     return notes;
   }
 
@@ -106,12 +115,14 @@ struct PlanNote {
       if (block == null || block.kind != "note") return Err("Select a note");
       final old = block.field(change.name);
       if (old == null && change.value == "") continue;
-      if (old != null) switch old.expression {
-        case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
-        default: return Err("Edit the leader formula in Code");
+      if (old != null) {
+        switch old.expression {
+          case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
+          default: return Err("Edit the leader formula in Code");
+        }
       }
-      doc = switch (change.value == ""
-        && old != null ? doc.removeField(old) : doc.setField(block, change.name, change.value)) {
+      doc = switch ((change.value == ""
+        && old != null) ? doc.removeField(old) : doc.setField(block, change.name, change.value)) {
           case Ok(next): next;
           case Err(problem): return Err(problem.message);
         }
@@ -131,9 +142,11 @@ struct PlanNote {
     if (block == null || block.kind != "note") return Err("Select a note");
     final a = block.field("x"), b = block.field("y");
     if (a == null || b == null) return Err("Missing note position");
-    for (field in [a, b]) switch field.expression {
-      case Decimal(_, _), Negative(Decimal(_, _)):
-      default: return Err("Edit the note position formula in Code");
+    for (field in [a, b]) {
+      switch field.expression {
+        case Decimal(_, _), Negative(Decimal(_, _)):
+        default: return Err("Edit the note position formula in Code");
+      }
     }
     return plan.resolveBinding(try plan.binding.edit([
       {field: a, value: Number(x, "length")},

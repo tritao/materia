@@ -14,12 +14,17 @@ class PressMachineMember {
   final poseAt:(Float, Float, Float, Float) -> Location;
 
   public function new(id:String, pieces:ReadonlyArray<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location) {
-    if (id == null || id == "" || poseAt == null || pieces == null || pieces.length == 0)
+    if (id == null || id == "" || poseAt == null || pieces == null || pieces.length == 0) {
       throw new SheetDiagnosis("press.machine-volume",
         "Machine material needs an identity, kinematics and nonempty pieces");
-    for (piece in pieces) if (piece == null) throw new SheetDiagnosis("press.machine-volume",
-      "Machine material has a null piece",
-      [id]);
+    }
+    for (piece in pieces) {
+      if (piece == null) {
+        throw new SheetDiagnosis("press.machine-volume",
+          "Machine material has a null piece",
+          [id]);
+      }
+    }
     this.id = id;
     this.poseAt = poseAt;
     solids = pieces.copy();
@@ -31,7 +36,9 @@ class PressMachineMember {
     if (cachedBody != null && cachedPose != null) {
       if (pose == cachedPose) return cachedBody;
       if (same(pose.plane.origin, cachedPose.plane.origin) && same(pose.plane.xDirection, cachedPose.plane.xDirection)
-        && same(pose.plane.normal, cachedPose.plane.normal)) return cachedBody;
+        && same(pose.plane.normal, cachedPose.plane.normal)) {
+        return cachedBody;
+      }
     }
     var body = new PressCollisionBody(MachineMember(id), [for (piece in solids) piece.placed(pose)], 0);
     lastPose = pose;

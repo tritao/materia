@@ -22,13 +22,15 @@ import componentkit.Blueprint;
 
 class Materialize {
   // Published IFC property set names are part of the interchange format.
-  public static inline var SourceProperty:String = "ifc.ArchKit.Source";
+  public static inline final SourceProperty:String = "ifc.ArchKit.Source";
 
   public static function place(element:Element, x:Float, y:Float, z:Float, vertical:Bool):Void {
     final plane = element.localPlacement.location.plane;
     final origin = plane.origin;
     if (origin.x == x && origin.y == y && origin.z == z && plane.xDirection.x == (vertical ? 0 : 1)
-      && plane.xDirection.y == (vertical ? 1 : 0)) return;
+      && plane.xDirection.y == (vertical ? 1 : 0)) {
+      return;
+    }
     element.setPlacement(new Placement(new Plane(new Vector(x, y, z), vertical ? Vector.Y() : Vector.X(), Vector.Z())));
   }
 
@@ -53,21 +55,23 @@ class Materialize {
   internal static function stair(cad:Document, storey:Element, s:bimkit.core.Stair, group:String):Element {
     final pieces:Array<cadkit.parametric.Feature> = [];
     final labels:Array<String> = [];
-    for (p in s.pieces) if (s.group(p) == group) {
-      labels.push(p.role + "-" + pieces.length);
-      final flat = p.horizontal;
-      final points = [for (v in p.path) flat ? new Vector(v.u - s.spec.x, v.z - s.spec.y)
-        : new Vector(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z)];
-      final plane = flat ? new Plane(new Vector(0, 0, p.low), Vector.X(), Vector.Z())
-        : p.vertical ? new Plane(new Vector(p.low - s.spec.x, 0, 0), Vector.Y(), Vector.X())
-        : new Plane(new Vector(0, p.high - s.spec.y, 0), Vector.X(), new Vector(0, -1, 0));
-      final profile = cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
-      cad.trackFeatureCreation(profile);
-      final depth = p.high - p.low;
-      final piece = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile,
-        !flat && p.vertical ? depth : 0, !flat && !p.vertical ? -depth : 0, flat ? depth : 0));
-      cad.trackFeatureCreation(piece);
-      pieces.push(piece);
+    for (p in s.pieces) {
+      if (s.group(p) == group) {
+        labels.push(p.role + "-" + pieces.length);
+        final flat = p.horizontal;
+        final points = [for (v in p.path) flat ? new Vector(v.u - s.spec.x, v.z - s.spec.y)
+          : new Vector(v.u - (p.vertical ? s.spec.y : s.spec.x), v.z)];
+        final plane = flat ? new Plane(new Vector(0, 0, p.low), Vector.X(), Vector.Z())
+          : p.vertical ? new Plane(new Vector(p.low - s.spec.x, 0, 0), Vector.Y(), Vector.X())
+          : new Plane(new Vector(0, p.high - s.spec.y, 0), Vector.X(), new Vector(0, -1, 0));
+        final profile = cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+        cad.trackFeatureCreation(profile);
+        final depth = p.high - p.low;
+        final piece = cad.add(new cadkit.parametric.features.ExtrudeFeature(profile,
+          !flat && p.vertical ? depth : 0, !flat && !p.vertical ? -depth : 0, flat ? depth : 0));
+        cad.trackFeatureCreation(piece);
+        pieces.push(piece);
+      }
     }
     final solid:cadkit.parametric.Feature = if (pieces.length == 1) pieces[0] else if (group != ""
       || s.spec.railing.autoGuard || s.spec.railing.infill != "none") {
@@ -212,9 +216,10 @@ class Materialize {
       solid = track(new cadkit.parametric.features.BooleanFeature(solid, bore, Cut));
     }
     // Slice the upright ring between the two parallel flashing planes.
-    if (s.round && delta > 0)
+    if (s.round && delta > 0) {
       solid = track(new cadkit.parametric.features.BooleanFeature(solid,
         panel(s.width / 2 + 1, s.depth / 2 + 1, z, s.height), Common));
+    }
     return solid;
   }
 
@@ -441,35 +446,47 @@ class Materialize {
           for (s in level.spaces) {
             tag(snapshot.id, CadProjection.createSpace(cad, s.label, storey.id), s.id);
           }
-          for (s in snapshot.stairs) if (s.spec.base == level.id) for (group in s.groups) {
-            final member = stair(cad, storey, s, group);
-            tag(snapshot.id, member, s.spec.id + group);
-            checks.push({element: member, volume: s.volume(group)});
-          }
-          for (r in snapshot.roofs) if (r.spec.level == level.id) {
-            final member = roof(cad, storey, r);
-            tag(snapshot.id, member, r.spec.id);
-            checks.push({element: member, volume: r.volume()});
-            for (part in r.trim) {
-              final boards = edgeBoards(cad, storey, r, part);
-              tag(snapshot.id, boards, part.id);
-              checks.push({element: boards, volume: part.volume()});
+          for (s in snapshot.stairs) {
+            if (s.spec.base == level.id) {
+              for (group in s.groups) {
+                final member = stair(cad, storey, s, group);
+                tag(snapshot.id, member, s.spec.id + group);
+                checks.push({element: member, volume: s.volume(group)});
+              }
             }
           }
-          for (b in snapshot.beams) if (b.spec.level == level.id) {
-            final member = beam(cad, storey, b);
-            tag(snapshot.id, member, b.spec.id);
-            checks.push({element: member, volume: b.volume()});
+          for (r in snapshot.roofs) {
+            if (r.spec.level == level.id) {
+              final member = roof(cad, storey, r);
+              tag(snapshot.id, member, r.spec.id);
+              checks.push({element: member, volume: r.volume()});
+              for (part in r.trim) {
+                final boards = edgeBoards(cad, storey, r, part);
+                tag(snapshot.id, boards, part.id);
+                checks.push({element: boards, volume: part.volume()});
+              }
+            }
           }
-          for (c in snapshot.columns) if (c.base == level.id) {
-            final member = column(cad, storey, c);
-            tag(snapshot.id, member, c.id);
-            checks.push({element: member, volume: c.volume()});
+          for (b in snapshot.beams) {
+            if (b.spec.level == level.id) {
+              final member = beam(cad, storey, b);
+              tag(snapshot.id, member, b.spec.id);
+              checks.push({element: member, volume: b.volume()});
+            }
           }
-          for (pad in snapshot.pads) if (pad.column.base == level.id) {
-            final footing = SlabSolid.concrete(cad, storey, "Pad footing", pad.bottom, pad.parts);
-            tag(snapshot.id, footing, pad.id);
-            checks.push({element: footing, volume: pad.volume()});
+          for (c in snapshot.columns) {
+            if (c.base == level.id) {
+              final member = column(cad, storey, c);
+              tag(snapshot.id, member, c.id);
+              checks.push({element: member, volume: c.volume()});
+            }
+          }
+          for (pad in snapshot.pads) {
+            if (pad.column.base == level.id) {
+              final footing = SlabSolid.concrete(cad, storey, "Pad footing", pad.bottom, pad.parts);
+              tag(snapshot.id, footing, pad.id);
+              checks.push({element: footing, volume: pad.volume()});
+            }
           }
           final raft = snapshot.raft;
           if (raft != null && raft.spec.level == level.id) {

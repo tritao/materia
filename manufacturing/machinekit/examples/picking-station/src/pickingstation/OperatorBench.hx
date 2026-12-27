@@ -19,7 +19,9 @@ class OperatorBench extends MachineComponent {
   public function new(drawing:String, width:Float = 900, depth:Float = 600, height:Float = 850,
       worktopThickness:Float = 18) {
     if (!positive(width) || !positive(depth) || !positive(height)
-      || !positive(worktopThickness)) throw "Operator bench dimensions must be finite and positive";
+      || !positive(worktopThickness)) {
+      throw "Operator bench dimensions must be finite and positive";
+    }
     if (worktopThickness >= height) throw "Bench worktop is thicker than its height";
     this.width = width;
     this.depth = depth;

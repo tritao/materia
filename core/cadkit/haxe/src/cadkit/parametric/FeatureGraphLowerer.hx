@@ -45,9 +45,12 @@ class FeatureGraphLowerer {
     final solved = feature.solvedSketch();
     if (solved == null) return null;
     final authored = feature.sketch();
-    for (e in authored.viewEntities())
+    for (e in authored.viewEntities()) {
       if (!e.construction && (e.kind == "ellipse" || e.kind == "ellipseArc" || e.kind == "spline"
-        || e.kind == "conic")) return null;
+        || e.kind == "conic")) {
+        return null;
+      }
+    }
     try {
       final geom = SketchProfile.geometry(authored, solved);
       final regions = geom.regions();

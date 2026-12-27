@@ -21,8 +21,10 @@ class RecipeSceneSmoke {
     final scene = session.scene;
     check(session.architecture == null && project.document == session.document && scene.items().length == 6
       && !session.isDirty() && !domain.allowsGenericObjectEdits(session), "Invalid assembly session");
-    for (item in scene.items()) check(item.meshSnapshot != null && item.width > 0 && item.depth > 0,
-      "Missing mesh " + item.id);
+    for (item in scene.items()) {
+      check(item.meshSnapshot != null && item.width > 0 && item.depth > 0,
+        "Missing mesh " + item.id);
+    }
     final beforePaint = scene.contentRevision;
     scene.prepareCadDetails();
     check(scene.contentRevision == beforePaint, "Rendering would mutate the assembly");

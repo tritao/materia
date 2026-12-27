@@ -9,8 +9,8 @@ class HobberInterferenceChecks {
   public static function run():Void {
     var output = std.process.Environment.variable("HOBBER_INTERFERENCE_EVIDENCE");
     if (output == null) throw "HOBBER_INTERFERENCE_EVIDENCE required";
-    var reference = std.process.Environment.arguments().indexOf("reference") >= 0,
-      sweep = std.process.Environment.arguments().indexOf("sweep") >= 0;
+    var reference = std.process.Environment.arguments().contains("reference"),
+      sweep = std.process.Environment.arguments().contains("sweep");
     var machine = reference
       ? new FlexsplineHobber() : new FlexsplineHobber(new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
       4);
@@ -28,10 +28,14 @@ class HobberInterferenceChecks {
       || id.startsWith("table/");
     var groups:Map<String, String> = [], rigidVolumes:Map<String, Float> = [];
     for (m in members) groups.set(m.id, m.id);
-    for (j in definition.joints) if (j.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed) {
-      var from = groups.get(j.child), to = groups.get(j.parent);
-      if (to == null) throw "Missing group for " + j.parent;
-      for (m in members) if (groups.get(m.id) == from) groups.set(m.id, to);
+    for (j in definition.joints) {
+      if (j.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed) {
+        var from = groups.get(j.child), to = groups.get(j.parent);
+        if (to == null) throw "Missing group for " + j.parent;
+        for (m in members) {
+          if (groups.get(m.id) == from) groups.set(m.id, to);
+        }
+      }
     }
     var overlaps:Array<std.json.JsonValue> = [],
       checked = 0,
@@ -47,34 +51,48 @@ class HobberInterferenceChecks {
       a: setup.joint(FlexsplineHobber.A)
     });
     var job = FlexsplineHobberCam.job(machine);
-    for (pass in job.passes) for (z in [pass.zStart, pass.zEnd]) samples.push({
-      x: pass.centreDistance,
-      y: pass.shift,
-      z: z,
-      a: -machine.hob.design.leadAngle
-    });
-    if (sweep) for (x in [
-      machine.travel[0].lower,
-      (machine.travel[0].lower + machine.travel[0].upper) / 2,
-      machine.travel[0].upper
-    ]) for (y in [
-      -10.0,
-      0,
-      10
-    ]) for (z in [
-      -10.0,
-      90,
-      190
-    ]) for (a in [
-      -Math.PI / 12,
-      0.0,
-      Math.PI / 12
-    ]) samples.push({
-      x: x,
-      y: y,
-      z: z,
-      a: a
-    });
+    for (pass in job.passes) {
+      for (z in [pass.zStart, pass.zEnd]) {
+        samples.push({
+          x: pass.centreDistance,
+          y: pass.shift,
+          z: z,
+          a: -machine.hob.design.leadAngle
+        });
+      }
+    }
+    if (sweep) {
+      for (x in [
+        machine.travel[0].lower,
+        (machine.travel[0].lower + machine.travel[0].upper) / 2,
+        machine.travel[0].upper
+      ]) {
+        for (y in [
+          -10.0,
+          0,
+          10
+        ]) {
+          for (z in [
+            -10.0,
+            90,
+            190
+          ]) {
+            for (a in [
+              -Math.PI / 12,
+              0.0,
+              Math.PI / 12
+            ]) {
+              samples.push({
+                x: x,
+                y: y,
+                z: z,
+                a: a
+              });
+            }
+          }
+        }
+      }
+    }
     function save():Void std.fs.Files.writeText(output + "/overlaps.json",
       materia.project.CanonicalJson.write({
         reference: reference,
@@ -102,52 +120,54 @@ class HobberInterferenceChecks {
         var poses = [for (m in members) state.worldPose(m.id)],
           boxes = [for (i in 0...members.length) cache.box(members[i].component,
             poses[i])];
-        for (a in 0...members.length) for (b in a + 1...members.length) {
-          if (!inCuttingZone(members[a].id) && !inCuttingZone(members[b].id)) continue;
-          if (PosedParts.apart(boxes[a], boxes[b], 0)) continue;
-          var first = members[a], second = members[b];
-          checked++;
-          var key = first.id + ":" + second.id, rigid = groups.get(first.id) == groups.get(second.id);
-          // Identical relative poses reuse the exact solid result; no rounding or tolerance relaxation.
-          var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(poses[a]),
-            poses[b]);
-          var relativeKey = key + ":" + materia.project.CanonicalJson.write(relative);
-          var prior = rigid ? rigidVolumes.get(key) : relativeVolumes.get(relativeKey);
-          var volume:Float = prior == null ? cache.overlap(first.component,
-            poses[a], second.component, poses[b]) : prior;
-          if (prior == null) {
-            if (rigid) rigidVolumes.set(key, volume);
-            else relativeVolumes.set(relativeKey, volume);
-          }
-          if (volume > 0.001) {
-            var cutting = (first.id == "blank" && second.id == "hob") || (first.id == "hob" && second.id == "blank");
-            if (!cutting) unexpected++;
-            var row = {
-              sample: index,
-              a: first.id,
-              b: second.id,
-              volumeMm3: volume,
-              cutting: cutting,
-              directJoints: [for (j in definition.joints) if ((j.parent == first.id
-                && j.child == second.id) || (j.child == first.id && j.parent == second.id)) j.id]
-            };
-            overlaps.push(materia.project.CanonicalJson.toJsonValue(row));
-            if (!cutting) {
-              var sa = cache.posed(first.component,
-                poses[a]),
-                sb = cache.posed(second.component, poses[b]),
-                common = sa.intersect(sb);
-              sa.close();
-              sb.close();
-              var local = PosedParts.moved(common,
-                materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame()));
-              common.close();
-              var bb = PosedParts.boxOf(local);
-              local.close();
-              println("HOBBER_SOLID_OVERLAP " + materia.project.CanonicalJson.write({
-                pair: row,
-                workFrameBoundsMm: bb
-              }));
+        for (a in 0...members.length) {
+          for (b in a + 1...members.length) {
+            if (!inCuttingZone(members[a].id) && !inCuttingZone(members[b].id)) continue;
+            if (PosedParts.apart(boxes[a], boxes[b], 0)) continue;
+            var first = members[a], second = members[b];
+            checked++;
+            var key = first.id + ":" + second.id, rigid = groups.get(first.id) == groups.get(second.id);
+            // Identical relative poses reuse the exact solid result; no rounding or tolerance relaxation.
+            var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(poses[a]),
+              poses[b]);
+            var relativeKey = key + ":" + materia.project.CanonicalJson.write(relative);
+            var prior = rigid ? rigidVolumes.get(key) : relativeVolumes.get(relativeKey);
+            var volume:Float = prior ?? cache.overlap(first.component,
+              poses[a], second.component, poses[b]);
+            if (prior == null) {
+              if (rigid) rigidVolumes.set(key, volume);
+              else relativeVolumes.set(relativeKey, volume);
+            }
+            if (volume > 0.001) {
+              var cutting = (first.id == "blank" && second.id == "hob") || (first.id == "hob" && second.id == "blank");
+              if (!cutting) unexpected++;
+              var row = {
+                sample: index,
+                a: first.id,
+                b: second.id,
+                volumeMm3: volume,
+                cutting: cutting,
+                directJoints: [for (j in definition.joints) if ((j.parent == first.id
+                  && j.child == second.id) || (j.child == first.id && j.parent == second.id)) j.id]
+              };
+              overlaps.push(materia.project.CanonicalJson.toJsonValue(row));
+              if (!cutting) {
+                var sa = cache.posed(first.component,
+                  poses[a]),
+                  sb = cache.posed(second.component, poses[b]),
+                  common = sa.intersect(sb);
+                sa.close();
+                sb.close();
+                var local = PosedParts.moved(common,
+                  materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame()));
+                common.close();
+                var bb = PosedParts.boxOf(local);
+                local.close();
+                println("HOBBER_SOLID_OVERLAP " + materia.project.CanonicalJson.write({
+                  pair: row,
+                  workFrameBoundsMm: bb
+                }));
+              }
             }
           }
         }

@@ -20,7 +20,9 @@ class RouteHoles {
     var dot = helper.x * d.x + helper.y * d.y + helper.z * d.z;
     var across = {x: helper.x - dot * d.x, y: helper.y - dot * d.y, z: helper.z - dot * d.z};
     if (hole.slotLength != null
-      && hole.slotLength > 0) throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
+      && hole.slotLength > 0) {
+      throw 'Hole ${hole.id} is a slot, which a hole record does not describe yet';
+    }
     var tapped = hole.kind == "tapped";
     return {
       frame: BoltedFace.frameOf(p, d, across),

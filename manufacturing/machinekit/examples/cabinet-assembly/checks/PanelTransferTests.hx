@@ -11,7 +11,7 @@ class PanelTransferTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(work:Void->Void):Void {
+  static function refuses(work:() -> Void):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, "Invalid panel operation must refuse");
@@ -21,10 +21,13 @@ class PanelTransferTests {
     var def = scene.assemblyDefinition;
     if (def == null) throw "Missing closure definition";
     var state = new AssemblyState(def, scene.assemblyState);
-    for (id in product.modules) if (id != "controller") {
-      var target = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
-      state.setRootPose("work/" + id,
-        AssemblyFrames.compose(target, AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
+    for (id in product.modules) {
+      if (id != "controller") {
+        var target = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
+        state.setRootPose("work/" + id,
+          AssemblyFrames.compose(target,
+          AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
+      }
     }
     var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,

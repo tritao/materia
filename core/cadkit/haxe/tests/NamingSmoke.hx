@@ -8,11 +8,11 @@ class NamingSmoke {
     check(Shape.namingScheme() == 1, "naming scheme 1");
     var box = Shape.box(10, 20, 30);
     var faces = box.elementNames(CadKit.ShapeKind.Face);
-    check(faces.length == 6 && faces.indexOf("box.+z") >= 0, "box faces are named by role: " + faces.join(","));
-    check(box.elementNames(CadKit.ShapeKind.Edge).indexOf("E(box.+x|box.+z)") >= 0,
+    check(faces.length == 6 && faces.contains("box.+z"), "box faces are named by role: " + faces.join(","));
+    check(box.elementNames(CadKit.ShapeKind.Edge).contains("E(box.+x|box.+z)"),
       "box edges are named by their faces");
     var stamped = box.stamped("f3", []);
-    check(stamped.elementNames(CadKit.ShapeKind.Face).indexOf("f3:box.+z") >= 0, "stamping tags new names");
+    check(stamped.elementNames(CadKit.ShapeKind.Face).contains("f3:box.+z"), "stamping tags new names");
     var moved = stamped.translate(cadkit.Geometry.vec3(1, 2, 3));
     var again = moved.stamped("f4", [stamped]);
     check(again.elementNames(CadKit.ShapeKind.Face).join(",") == stamped.elementNames(CadKit.ShapeKind.Face).join(","),
@@ -38,7 +38,7 @@ class NamingSmoke {
       "the fused body keeps a's name: " + fused.elementNames(CadKit.ShapeKind.Solid).join(",")
       + " / " + fused.elementAliases(CadKit.ShapeKind.Solid).join(","));
     var top = fused.elementNames(CadKit.ShapeKind.Face).indexOf("a:box.+z");
-    check(top >= 0 && fused.elementAliases(CadKit.ShapeKind.Face)[top].indexOf("b:box.+z") >= 0,
+    check(top >= 0 && fused.elementAliases(CadKit.ShapeKind.Face)[top].contains("b:box.+z"),
       "b's name is an alias");
     var wanted = cadkit.parametric.TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
       CadKit.SurfaceKind.Plane,

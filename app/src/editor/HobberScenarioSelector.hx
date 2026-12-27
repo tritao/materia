@@ -31,7 +31,7 @@ class HobberScenarioSelector {
   static inline final hint:String = "Select a scenario, then press Play.";
 
   /** `notice` says why the scenario cannot change now, or what changing it would lose. */
-  public static function build(tokens:ThemeTokens, selected:String, enabled:Bool, select:String->Void,
+  public static function build(tokens:ThemeTokens, selected:String, enabled:Bool, select:(String) -> Void,
       width:Float, status:Null<String>, ?notice:String):View {
     var explanation = (notice ?? hint) + (status == null ? "" : "\n" + status);
     var style = new LayoutStyle {
@@ -43,7 +43,7 @@ class HobberScenarioSelector {
     };
     var cells:Array<Keyed> = [new Keyed("label",
       help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12))), explanation))];
-    var change:String->Void = id -> {
+    var change:(String) -> Void = id -> {
       if (id != selected) select(id);
     };
     if (width < 440) {
@@ -75,10 +75,12 @@ class HobberScenarioSelector {
       cells.push(new Keyed("selector", new Row(segments, groupStyle)));
     }
     var state = notice == null ? status : status == null ? notice : notice + " · " + status;
-    if (state != null && width >= 560) cells.push(new Keyed("state",
-      new MiddleEllipsisText(state, false,
-      TextStyleOverride.combine(TextStyleOverride.text(Length.px(12)),
-      TextStyleOverride.foreground(tokens.textSecondary)))));
+    if (state != null && width >= 560) {
+      cells.push(new Keyed("state",
+        new MiddleEllipsisText(state, false,
+        TextStyleOverride.combine(TextStyleOverride.text(Length.px(12)),
+        TextStyleOverride.foreground(tokens.textSecondary)))));
+    }
     return new Row(cells, style);
   }
 

@@ -33,7 +33,7 @@ class DhGripperPreview {
       if (std.fs.Files.metadata(candidate + "/build/vendor/PGC-140-50.step").isOk()) return candidate;
       if (std.fs.Files.metadata(current + "/build/vendor/PGC-140-50.step").isOk()) return current;
       var parent = ({var _p = std.fs.Path.of(current).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == current || parent == "") throw "Run prepare-reference.py before building the DH reference";
       current = parent;
@@ -70,7 +70,7 @@ class DhGripperPreview {
       try {
         meshes.push(face.tessellate(0.15));
       } catch (error:Exception) {
-        if ('$error'.indexOf("shape produced no triangles") < 0) throw error;
+        if (!('$error').contains("shape produced no triangles")) throw error;
         empty++;
       }
     }
@@ -86,11 +86,13 @@ class DhGripperPreview {
       vertices.blit(vo * 24, mesh.vertices, 0, mesh.vertexCount * 24);
       normals.blit(vo * 24, mesh.normals, 0, mesh.vertexCount * 24);
       for (i in 0...mesh.indexCount) indices.setInt32((io + i) * 4, mesh.indices.getInt32(i * 4) + vo);
-      for (r in mesh.faceRanges) ranges.push({
-        faceIndex: ranges.length,
-        firstIndex: io + r.firstIndex,
-        indexCount: r.indexCount
-      });
+      for (r in mesh.faceRanges) {
+        ranges.push({
+          faceIndex: ranges.length,
+          firstIndex: io + r.firstIndex,
+          indexCount: r.indexCount
+        });
+      }
       vo += mesh.vertexCount;
       io += mesh.indexCount;
     }
@@ -117,7 +119,9 @@ class DhGripperPreview {
   }
   static function cable():Part {
     if (STRAIGHT_MM < 100 || BEND_RADIUS_MM < 50
-      || DIAMETER_MM >= 2 * BEND_RADIUS_MM) throw "Cable exit clearance or bend radius is below specification";
+      || DIAMETER_MM >= 2 * BEND_RADIUS_MM) {
+      throw "Cable exit clearance or bend radius is below specification";
+    }
     var e = ends(), centre = e[0].add(new Vector(0, -BEND_RADIUS_MM, 0));
     var middle = centre.add(new Vector(BEND_RADIUS_MM, 0, 0));
     var curves = [Curve.line(EXIT, e[0]), Curve.arc(e[0], middle, e[1]), Curve.line(e[1], e[2])];
@@ -224,17 +228,23 @@ class DhGripperPreview {
         pl.close();
         pr.close();
         var carriages:Array<Shape> = [], fasteners:Array<Shape> = [];
-        for (i in 0...2) for (j in 0...3) {
-          var shape = (i == 0 ? jawLeft[j] : jawRight[j]).translate(new Vector(i == 0 ? 25 : -25, 0, 0).native());
-          owned.push(shape);
-          if (j == 0) carriages.push(shape);
-          else fasteners.push(shape);
+        for (i in 0...2) {
+          for (j in 0...3) {
+            var shape = (i == 0 ? jawLeft[j] : jawRight[j]).translate(new Vector(i == 0 ? 25 : -25, 0, 0).native());
+            owned.push(shape);
+            if (j == 0) carriages.push(shape);
+            else fasteners.push(shape);
+          }
         }
         DhCustomFingers.check(fLeft, fRight, carriages, fasteners, variant);
         // Jaw motion is X only. A separating Y plane proves housing clearance
         // for every jaw coordinate, even though supplier housing is surface-only.
-        for (finger in [fLeft, fRight]) if (finger.bounds().get_min().get_y()
-          - body.bounds().get_max().get_y() < 1) throw "Custom finger has less than 1 mm housing clearance";
+        for (finger in [fLeft, fRight]) {
+          if (finger.bounds().get_min().get_y()
+            - body.bounds().get_max().get_y() < 1) {
+            throw "Custom finger has less than 1 mm housing clearance";
+          }
+        }
         println("Custom fingers clear the fixed housing by at least 1 mm throughout X travel");
         var l = Shape.compound([left, fLeft]), r = Shape.compound([right, fRight]);
         owned.push(l);
@@ -260,7 +270,9 @@ class DhGripperPreview {
       var cableShape = owned[owned.length - 1];
       if (cableShape.distance(body) > 0.001) throw "Routed cable does not meet the fixed connector exit";
       if (cableShape.bounds().get_min().get_x()
-        < body.bounds().get_max().get_x() - 0.001) throw "Cable route enters the rigid gripper envelope";
+        < body.bounds().get_max().get_x() - 0.001) {
+        throw "Cable route enters the rigid gripper envelope";
+      }
 
       // Both connector joints are intentional contacts; these are static references.
       var envelope = Shape.compound([body, leftOpen, rightOpen]);
@@ -295,7 +307,8 @@ class DhGripperPreview {
       parts.push(renderFaces(ids[2], names[2], tail, colors[2]));
       // The supplier connector is invalid as a compound. Preserve its actual
       // faces visually and export a conservative box for composed-tool checks.
-      var tlo = new Vector(1e30, 1e30, 1e30), thi = new Vector(-1e30, -1e30, -1e30);
+      var tlo = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+        thi = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
       for (face in tail) {
         var bounds = face.bounds(), a = bounds.get_min(), hiBound = bounds.get_max();
         tlo = new Vector(Math.min(tlo.x, a.get_x()), Math.min(tlo.y, a.get_y()), Math.min(tlo.z, a.get_z()));
@@ -310,7 +323,9 @@ class DhGripperPreview {
       tailReference.exportStep(directory() + "/build/cable-end-connector-envelope.step");
       var model = new cadkit.modeling.AssemblyModel("mm");
       for (i in 0...ids.length) {
-        if (i < 2) model.add(ids[i]);
+        if (i < 2) {
+          model.add(ids[i]);
+        }
         else {
           var pose = Location.translation(offset).compose(placement).plane;
           // Assembly frame is derived from the same orthonormal cable tangent placement.
@@ -338,20 +353,23 @@ class DhGripperPreview {
       DhGripperJaws.configure(model);
       if (custom) {
         // Each screw is a separate occurrence so service instructions can move it independently.
-        for (side in 0...2) for (index in 0...2) {
-          var id = "finger-" + (side == 0 ? "left" : "right") + "-screw-" + index,
-            jaw = side == 0 ? "jaw-left" : "jaw-right";
-          var closed = (side == 0 ? jawLeft[index + 1] : jawRight[index + 1]).translate(new Vector(side == 0 ? 25 : -25,
-            0,
-            0).native());
-          owned.push(closed);
-          var screw = closed.translate(offset.native());
-          owned.push(screw);
-          parts.push(render(id, "Supplier finger mounting screw", screw, [0.68, 0.7, 0.73]));
-          model.add(id);
-          model.connector(jaw, id, materia.assembly.AssemblyFrames.identity());
-          model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
-          model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
+        for (side in 0...2) {
+          for (index in 0...2) {
+            var id = "finger-" + (side == 0 ? "left" : "right") + "-screw-" + index,
+              jaw = side == 0 ? "jaw-left" : "jaw-right";
+            var closed = (side == 0
+              ? jawLeft[index + 1] : jawRight[index + 1]).translate(new Vector(side == 0 ? 25 : -25,
+              0,
+              0).native());
+            owned.push(closed);
+            var screw = closed.translate(offset.native());
+            owned.push(screw);
+            parts.push(render(id, "Supplier finger mounting screw", screw, [0.68, 0.7, 0.73]));
+            model.add(id);
+            model.connector(jaw, id, materia.assembly.AssemblyFrames.identity());
+            model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
+            model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
+          }
         }
         std.fs.Files.createDirectory(directory() + "/build/" + variant).unwrap();
         var fLeft = fingerLeft, fRight = fingerRight;
@@ -370,20 +388,22 @@ class DhGripperPreview {
           model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
           model.mate(id + "-mount", "fixed", jaw, "finger", id, "mount");
         }
-        if (variant == "sls-pa12") for (i in 0...2) {
-          var component = new machinekit.robotics.OffsetGripperFinger(i == 0, variant);
-          var sleeves = component.compressionSleeves();
-          for (j in 0...sleeves.length) {
-            var sleeve = sleeves[j].shape.translate(offset.native());
-            sleeves[j].close();
-            owned.push(sleeve);
-            var id = 'sleeve-$i-$j', jaw = i == 0 ? "jaw-left" : "jaw-right";
-            parts.push(render(id, "Steel compression sleeve", sleeve, [0.55, 0.57, 0.6]));
-            model.add(id);
-            model.connector(jaw, id, materia.assembly.AssemblyFrames.identity());
-            model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
-            model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
-            sleeve.exportStep(directory() + '/build/$variant/$id.step');
+        if (variant == "sls-pa12") {
+          for (i in 0...2) {
+            var component = new machinekit.robotics.OffsetGripperFinger(i == 0, variant);
+            var sleeves = component.compressionSleeves();
+            for (j in 0...sleeves.length) {
+              var sleeve = sleeves[j].shape.translate(offset.native());
+              sleeves[j].close();
+              owned.push(sleeve);
+              var id = 'sleeve-$i-$j', jaw = i == 0 ? "jaw-left" : "jaw-right";
+              parts.push(render(id, "Steel compression sleeve", sleeve, [0.55, 0.57, 0.6]));
+              model.add(id);
+              model.connector(jaw, id, materia.assembly.AssemblyFrames.identity());
+              model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
+              model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
+              sleeve.exportStep(directory() + '/build/$variant/$id.step');
+            }
           }
         }
         var blank = DhCustomFingers.blank(), stock = blank.shape.translate(offset.native());
@@ -422,7 +442,9 @@ class DhGripperPreview {
         DhGripperPresentation.build(definition,
           new AssemblyVector((low.get_x() + high.get_x()) / 2 + offset.x, (low.get_y() + high.get_y()) / 2 + offset.y,
           (low.get_z() + high.get_z()) / 2 + offset.z));
-      } else null;
+      } else {
+        null;
+      }
       var artifact:materia.project.SceneArtifact.SceneArtifactData = presentation == null
         ? {
           lengthUnit: "mm",
@@ -450,8 +472,8 @@ class DhGripperPreview {
     }
   }
   public static function main():Void {
-    var custom = std.process.Environment.arguments().indexOf("--supplier") < 0;
-    var sls = std.process.Environment.arguments().indexOf("--sls") >= 0;
+    var custom = !std.process.Environment.arguments().contains("--supplier");
+    var sls = std.process.Environment.arguments().contains("--sls");
     var prefix = custom ? (sls ? "pgc-sls-fingers" : "pgc-custom-fingers") : "pgc-140-50";
     var output = directory() + '/build/$prefix.mtrg';
     if (custom) {
@@ -494,9 +516,13 @@ class DhGripperPreview {
       var updatedPresentation = if (custom && scene.presentation != null) {
         var details = scene.presentation.views.filter(view -> view.id == "jaw-detail");
         if (details.length != 1
-          || details[0].sections.length != 1) throw "Jaw detail requires exactly one guide section";
+          || details[0].sections.length != 1) {
+          throw "Jaw detail requires exactly one guide section";
+        }
         DhGripperPresentation.build(definition, details[0].sections[0].point);
-      } else scene.presentation;
+      } else {
+        scene.presentation;
+      }
       var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
         sheets: scene.sheets,
         lengthUnit: scene.lengthUnit,

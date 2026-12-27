@@ -25,7 +25,7 @@ class CastingTests {
   static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(Math.abs(a - b) <= tolerance,
     '$label: $a vs $b');
 
-  static function rejects(fn:Void->Void, label:String):Void {
+  static function rejects(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -34,11 +34,11 @@ class CastingTests {
   public static function main():Void run();
 
   public static function run():Void {
-    var input = P.resolve(InputProbe.parameters(), new ComponentValues().setNumber("length", 25));
-    var probe = new InputProbe(input);
+    final input = P.resolve(InputProbe.parameters(), new ComponentValues().setNumber("length", 25));
+    final probe = new InputProbe(input);
     input.setNumber("length", 999);
     near(probe.parameterNumber("length"), 25, 0, "constructor owns its inputs");
-    var snapshot = probe.values();
+    final snapshot = probe.values();
     snapshot.setNumber("length", 888);
     near(probe.parameterNumber("length"), 25, 0, "values are snapshots");
     probe.setMaterial("aluminium 6061");
@@ -51,13 +51,13 @@ class CastingTests {
     rejects(() -> P.resolve(InputProbe.parameters(),
       new ComponentValues().setToken("length", "x")), "wrong input type");
     rejects(() -> P.resolve([P.length("x", 1), P.length("x", 2)]), "duplicate schema input");
-    var type = InputProbe.recipeType();
+    final type = InputProbe.recipeType();
     check(type.key(type.resolve(new ComponentValues().setNumber("length",
       25).setToken("material", "aluminium 6061"))) == type.key(probe.values()),
       "constructor and recipe use the same resolver");
     rejects(() -> type.resolve(new ComponentValues().setNumber("typo", 1)), "unknown recipe input");
 
-    var core = CastingPatterns.box("core",
+    final core = CastingPatterns.box("core",
       materia.casting.CastingFeature.CastingFeatureKind.Lightening,
       [],
       120,
@@ -66,20 +66,19 @@ class CastingTests {
       0,
       0,
       20);
-    var v = new ComponentValues().setNumber("width", 200).setNumber("depth", 180).setNumber("height",
+    final v = new ComponentValues().setNumber("width", 200).setNumber("depth", 180).setNumber("height",
       100).setToken("features",
       CastingPatterns.encode([core]));
-    var casting = new MineralCasting(v), shape = casting.geometry();
+    final casting = new MineralCasting(v), shape = casting.geometry();
     near(shape.volume(), 200 * 180 * 100 - 120 * 100 * 60, 1e-5, "core removes only its own volume");
     near(casting.castingByWeight().kg, shape.volume() * 1e-9 * 2400, 1e-9, "casting mass uses shared density");
     shape.close();
-    var registry = machinekit.milling.MillingComponents.registry();
-    var parts:Array<MachineComponent> = [
+    final registry = machinekit.milling.MillingComponents.registry();
+    final parts:Array<MachineComponent> = [
       casting,
       new CastInsert(new ComponentValues().setToken("role", "generic-mount")),
       new CastInsert(new ComponentValues().setToken("role", "threaded-anchor").setToken("body",
-        materia.casting.InsertSpec
-        .InsertBodyCodec
+        materia.casting.InsertSpec.InsertBodyCodec
         .encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(12,
         40))))),
       new machinekit.milling.MillSupportTray(new ComponentValues().setNumber("width",
@@ -88,12 +87,12 @@ class CastingTests {
         30))
     ];
     for (part in parts) {
-      var recipe = part.componentType();
+      final recipe = part.componentType();
       if (recipe == null) throw "Missing casting recipe";
-      var rebuilt = registry.byId(recipe.id).create(part.values());
+      final rebuilt = registry.byId(recipe.id).create(part.values());
       check(recipe.key(part.values()) == recipe.key(rebuilt.values()), "recipe roundtrip");
       near(part.massProperties().mass, rebuilt.massProperties().mass, 1e-9, "roundtrip mass");
-      var solid = rebuilt.geometry();
+      final solid = rebuilt.geometry();
       check(solid.valid() && solid.solidCount() == 1, "registered casting/insert/tray is one valid solid");
       solid.close();
     }
@@ -107,12 +106,12 @@ class CastingTests {
     rejects(() -> CastingPatterns.decode('[{"id":"missing-dimensions"}]'), "malformed feature");
     rejects(() -> CastingPatterns.encode([core, core]), "duplicate feature ids");
     rejects(() -> CastingPatterns.grid(100, 100, 100, 60, 20, 20, 25), "impossible core dimensions");
-    var cores = CastingPatterns.grid(650, 550, 120, 30, 20, 20, 25);
+    final cores = CastingPatterns.grid(650, 550, 120, 30, 20, 20, 25);
     check(cores.length == 4, "cross-ribbed layout has four cores");
 
-    var insert = new CastInsert(CastInsert.boxValues(40, 30, 20).setToken("role", "generic-mount").setToken("label",
+    final insert = new CastInsert(CastInsert.boxValues(40, 30, 20).setToken("role", "generic-mount").setToken("label",
       "test mount"));
-    var placements:Array<CastInsertPlacement> = [{
+    final placements:Array<CastInsertPlacement> = [{
       id: "seat",
       purpose: materia.casting.InsertSpec.InsertRole.GenericMount,
       part: insert,
@@ -128,23 +127,23 @@ class CastingTests {
         openings: [CastingPatterns.face("body.z-max")],
         pose: F.translation(80, 0, 90)
       }]) catch (error:Exception) breakout = '$error';
-    check(breakout.indexOf("Undeclared casting breakout: insert-seat body.x-max") >= 0,
+    check(breakout.contains("Undeclared casting breakout: insert-seat body.x-max"),
       "source insert recess openings are declared by the caller");
-    var foundation = new MineralFoundation(v, placements);
-    var poses = foundation.solvedPoses(), body = foundation.body.geometry();
-    var seatPose = poses.get("seat");
+    final foundation = new MineralFoundation(v, placements);
+    final poses = foundation.solvedPoses(), body = foundation.body.geometry();
+    final seatPose = poses.get("seat");
     if (seatPose == null) throw "Missing seat pose";
-    var posed = new PosedParts();
-    var steel = posed.posed(insert, seatPose);
+    final posed = new PosedParts();
+    final steel = posed.posed(insert, seatPose);
     posed.close();
-    var common = body.intersect(steel);
+    final common = body.intersect(steel);
     near(common.volume(), 0, 1e-5, "insert has a matching recess, no double-counted volume");
     near(body.volume(), 200 * 180 * 100 - 120 * 100 * 60 - 40 * 30 * 10, 1e-5, "only embedded steel displaces casting");
     common.close();
     steel.close();
     body.close();
     check(!FoundationIntegrity.check(foundation).hasErrors(), "nominal insert planes");
-    var movedSeat = poses.get("seat");
+    final movedSeat = poses.get("seat");
     if (movedSeat == null) throw "Missing seat pose";
     poses.set("seat", new AssemblyFrame(movedSeat.x, movedSeat.y, movedSeat.z + 0.02, movedSeat.qx, movedSeat.qy,
       movedSeat.qz, movedSeat.qw));
@@ -153,15 +152,15 @@ class CastingTests {
       "precision mount requires steel");
     check(!FoundationIntegrity.checkMounts(foundation, [{name: "good", parent: "seat"}]).hasErrors(),
       "steel precision mount");
-    var directTable = new MachineAssembly();
+    final directTable = new MachineAssembly();
     directTable.include("foundation", foundation);
     directTable.addComponent("table", new machinekit.hobbing.TableHousing());
     directTable.addMate("direct table", "fixed", "foundation/casting", "top", "table", "mount");
-    check(FoundationIntegrity.checkMounts(directTable, []).items.filter(i -> i.subject == "direct table").length == 1,
+    check(FoundationIntegrity.checkMounts(directTable, []).items.count(i -> i.subject == "direct table") == 1,
       "PrecisionMountFacet rejects TableHousing attached directly to casting body");
     rejects(() -> new MineralFoundation(v, [placements[0], placements[0]]), "duplicate insert ids");
     rejects(() -> new MineralFoundation(v, placements, "missing"), "unknown root insert");
-    var restored = MachineAssembly.decode(foundation.encode(), registry);
+    final restored = MachineAssembly.decode(foundation.encode(), registry);
     check(restored.billOfMaterials().lines().length == 2, "casting and steel are separate BOM items");
     for (member in restored.components()) {
       var original:MachineComponent = foundation.body;
@@ -169,26 +168,26 @@ class CastingTests {
       near(member.component.massProperties().mass, original.massProperties().mass, 1e-9, "assembly roundtrip mass");
     }
     if (SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "CastingTests (hobber references)")) {
-      var references:Array<MineralFoundation> = [
+      final references:Array<MineralFoundation> = [
         new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
         new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())
       ];
       for (reference in references) {
         check(!FoundationIntegrity.check(reference).hasErrors(), "hobber insert alignment");
-        var decoded = MachineAssembly.decode(reference.encode(), registry);
+        final decoded = MachineAssembly.decode(reference.encode(), registry);
         check(decoded.components().length == reference.components().length, "hobber reference layout roundtrip");
-        var referenceBody = reference.body.geometry();
+        final referenceBody = reference.body.geometry();
         check(referenceBody.volume() > 0 && referenceBody.valid() && referenceBody.solidCount() == 1,
           "hobber casting is one valid solid");
         referenceBody.close();
       }
     }
-    var material = MaterialLibrary.require("mineral-cast").physical;
+    final material = MaterialLibrary.require("mineral-cast").physical;
     check(material.propertiesAssumed == true && material.youngsModulusPa == 35e9,
       "bulk properties retain assumed provenance");
-    var bored = new CastInsert(CastInsert.boxValues(40, 40, 20).setToken("role", "generic-mount").setToken("holes",
+    final bored = new CastInsert(CastInsert.boxValues(40, 40, 20).setToken("role", "generic-mount").setToken("holes",
       machinekit.structural.InsertHoles.through(18, 20)));
-    var boredShape = bored.geometry();
+    final boredShape = bored.geometry();
     check(boredShape.valid() && boredShape.solidCount() == 1, "bored foot seat remains one solid");
     near(boredShape.volume(), 40 * 40 * 20 - Math.PI * 9 * 9 * 20, 1e-6, "foot bore removes steel volume");
     boredShape.close();
@@ -196,7 +195,7 @@ class CastingTests {
       machinekit.structural.InsertHoles.through(40, 20))),
       "reject insert bore consuming seat");
     println('CastingTests: $assertions assertions passed');
-    if (std.process.Environment.arguments().indexOf("--recipes") >= 0) {
+    if (std.process.Environment.arguments().contains("--recipes")) {
       RecipeContractTests.run();
       println("CastingTests: registered recipe contracts passed");
     }
@@ -219,7 +218,7 @@ class InputProbe extends MachineComponent {
   }
 
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input);
+    final v = P.resolve(parameters(), input);
     super("INPUT-PROBE", "Input probe", v.get("material") == null ? "steel" : v.token("material"), false, v);
   }
 

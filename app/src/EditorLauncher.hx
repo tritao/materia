@@ -23,42 +23,50 @@ import std.json.JsonValue;
 class EditorLauncher {
   public static function main():Int {
     var args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
-    for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
-      && arg != "--simulate"
-      && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && !arg.startsWith("--sketch-demo=")
-      && arg != "--dark" && arg != "--inspection-camera"
-      && arg != "--perspective" && arg != "--demo"
-      && !arg.startsWith("--story=") && !arg.startsWith("--width=") && !arg.startsWith("--height=")
-      && !arg.startsWith("--capture-dir=") && !arg.startsWith("--frames=") && !arg.startsWith("--capture-seconds=")
-      && !arg.startsWith("--msaa=") && !arg.startsWith("--robot=") && !arg.startsWith("--setup-script=")
-      && !arg.startsWith("--project=") && !arg.startsWith("--project-action=") && !arg.startsWith("--variant=")
-      && !arg.startsWith("--example=")
-      && !arg.startsWith("--example-settle=") && arg != "--example-play" && !arg.startsWith("--frame=")
-      && arg != "--record" && !arg.startsWith("--record=") && !arg.startsWith("--character=")
-      && !arg.startsWith("--character-clip=") && !arg.startsWith("--character-hold=")
-      && !arg.startsWith("--character-display=") && !arg.startsWith("--character-route=")
-      && !arg.startsWith("--character-facility-route=") && !arg.startsWith("--character-reach=")
-      && !arg.startsWith("--character-reach-clip=") && arg != "--worker-demo=rack-to-table"
-      && arg != "--worker-demo=gallery" && !arg.startsWith("--worker-demo-step=") && arg != "--worker-demo-trace") {
-      println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
-        + "[--lab] [--sketch-demo] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
-        + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
-        + "[--robot=HOST:PORT] [--setup-script=REFERENCE] [--project=PATH] "
-        + "[--project-action=ID] [--record[=PATH]] [--character=GLTF [--character-clip=NAME] "
-        + "[--character-hold=GLTF] [--character-display=mesh|capsules|skeleton] "
-        + "[--character-route=X,Y;X,Y;... | --character-facility-route=FROM,TO] "
-        + "[--character-reach=X,Y,Z [--character-reach-clip=NAME]]] "
-        + "[--worker-demo=rack-to-table|gallery [--worker-demo-step=N [--worker-demo-trace]]] "
-        + "[--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]");
-      return 2;
+    for (arg in args) {
+      if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
+        && arg != "--simulate"
+        && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && !arg.startsWith("--sketch-demo=")
+        && arg != "--dark" && arg != "--inspection-camera"
+        && arg != "--perspective" && arg != "--demo"
+        && !arg.startsWith("--story=") && !arg.startsWith("--width=") && !arg.startsWith("--height=")
+        && !arg.startsWith("--capture-dir=") && !arg.startsWith("--frames=") && !arg.startsWith("--capture-seconds=")
+        && !arg.startsWith("--msaa=") && !arg.startsWith("--robot=") && !arg.startsWith("--setup-script=")
+        && !arg.startsWith("--project=") && !arg.startsWith("--project-action=") && !arg.startsWith("--variant=")
+        && !arg.startsWith("--example=")
+        && !arg.startsWith("--example-settle=") && arg != "--example-play" && !arg.startsWith("--frame=")
+        && arg != "--record" && !arg.startsWith("--record=") && !arg.startsWith("--character=")
+        && !arg.startsWith("--character-clip=") && !arg.startsWith("--character-hold=")
+        && !arg.startsWith("--character-display=") && !arg.startsWith("--character-route=")
+        && !arg.startsWith("--character-facility-route=") && !arg.startsWith("--character-reach=")
+        && !arg.startsWith("--character-reach-clip=") && arg != "--worker-demo=rack-to-table"
+        && arg != "--worker-demo=gallery" && !arg.startsWith("--worker-demo-step=") && arg != "--worker-demo-trace") {
+        println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
+          + "[--lab] [--sketch-demo] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
+          + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
+          + "[--robot=HOST:PORT] [--setup-script=REFERENCE] [--project=PATH] "
+          + "[--project-action=ID] [--record[=PATH]] [--character=GLTF [--character-clip=NAME] "
+          + "[--character-hold=GLTF] [--character-display=mesh|capsules|skeleton] "
+          + "[--character-route=X,Y;X,Y;... | --character-facility-route=FROM,TO] "
+          + "[--character-reach=X,Y,Z [--character-reach-clip=NAME]]] "
+          + "[--worker-demo=rack-to-table|gallery [--worker-demo-step=N [--worker-demo-trace]]] "
+          + "[--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]");
+        return 2;
+      }
     }
 
-    if (args.indexOf("--snapshot") >= 0) {
+    if (args.contains("--snapshot")) {
       var projectPath:String = "", projectVariant:Null<String> = null;
-      for (arg in args) if (arg.startsWith("--project=")) projectPath =
-        materia.project.LaunchPaths.resolve(arg.removePrefix("--project="));
-      for (arg in args) if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
-      var editor = args.indexOf("--demo") >= 0 ? new ReferenceEditorApp(null,
+      for (arg in args) {
+        if (arg.startsWith("--project=")) {
+          projectPath =
+            materia.project.LaunchPaths.resolve(arg.removePrefix("--project="));
+        }
+      }
+      for (arg in args) {
+        if (arg.startsWith("--variant=")) projectVariant = arg.removePrefix("--variant=");
+      }
+      var editor = args.contains("--demo") ? new ReferenceEditorApp(null,
         null,
         null,
         null,
@@ -73,28 +81,40 @@ class EditorLauncher {
       }
       // Opens bundled examples in order, exactly as the Start page does, for headless checks.
       var settleSeconds = 0.0;
-      for (arg in args) if (arg.startsWith("--example-settle=")) settleSeconds =
-        Float.parse(arg.removePrefix("--example-settle=").trim()).unwrapOr(Math.NaN);
-      for (arg in args) if (arg.startsWith("--example=")) for (id in arg.removePrefix("--example=").split(",")) {
-        var entry = ExampleCatalog.find(id);
-        if (entry == null) throw 'Unknown example "$id"';
-        ExampleCatalog.open(editor, entry);
-        println('Opened example ${entry.id}: document "${editor.session.label()}", '
-          + '${editor.scene.records().length} scene records');
-        if (args.indexOf("--example-play") >= 0) {
-          if (!editor.simulation.rebuild(editor.sensors,
-            editor.scene, editor.session)) println('Play rejected: ${editor.simulation.error}');
-          else editor.simulation.start();
-        }
-        // Let a running simulation step, as the interactive editor does between frames.
-        var until = std.time.Clock.unixTime() + settleSeconds;
-        while (std.time.Clock.unixTime() < until) {
-          editor.tick();
-          std.time.Clock.sleep(0.016);
+      for (arg in args) {
+        if (arg.startsWith("--example-settle=")) {
+          settleSeconds =
+            Float.parse(arg.removePrefix("--example-settle=").trim()).unwrapOr(Math.NaN);
         }
       }
-      if (args.indexOf("--reset-workspace") >= 0) editor.resetWorkspace();
-      if (args.indexOf("--worker-demo=gallery") >= 0) {
+      for (arg in args) {
+        if (arg.startsWith("--example=")) {
+          for (id in arg.removePrefix("--example=").split(",")) {
+            var entry = ExampleCatalog.find(id);
+            if (entry == null) throw 'Unknown example "$id"';
+            ExampleCatalog.open(editor, entry);
+            println('Opened example ${entry.id}: document "${editor.session.label()}", '
+              + '${editor.scene.records().length} scene records');
+            if (args.contains("--example-play")) {
+              if (!editor.simulation.rebuild(editor.sensors,
+                editor.scene, editor.session)) {
+                println('Play rejected: ${editor.simulation.error}');
+              }
+              else {
+                editor.simulation.start();
+              }
+            }
+            // Let a running simulation step, as the interactive editor does between frames.
+            var until = std.time.Clock.unixTime() + settleSeconds;
+            while (std.time.Clock.unixTime() < until) {
+              editor.tick();
+              std.time.Clock.sleep(0.016);
+            }
+          }
+        }
+      }
+      if (args.contains("--reset-workspace")) editor.resetWorkspace();
+      if (args.contains("--worker-demo=gallery")) {
         // Every worker of the gallery runs its job; the tick each finished at is kept, and the run stops when all have.
         editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
         var ids = WorkforceSessionProvider.workerIds(editor.simulation);
@@ -106,7 +126,9 @@ class EditorLauncher {
             if (!finished.exists(id) && worker != null && worker.currentJobDone()) finished.set(id, tick);
           }
           var all = true;
-          for (id in ids) if (!finished.exists(id)) all = false;
+          for (id in ids) {
+            if (!finished.exists(id)) all = false;
+          }
           if (all) break;
         }
         var workers:Array<{id:String,
@@ -127,10 +149,10 @@ class EditorLauncher {
         editor.dispose();
         return 0;
       }
-      if (args.indexOf("--worker-demo=rack-to-table") >= 0) {
+      if (args.contains("--worker-demo=rack-to-table")) {
         // With --worker-demo-trace the ticks are stepped one at a time and what the worker was doing is kept, so a
         // tool can pick the moments of a job (arriving, grasping, setting down) without guessing their times.
-        var trace = args.indexOf("--worker-demo-trace") >= 0;
+        var trace = args.contains("--worker-demo-trace");
         var ticks = workerDemoSteps(args);
         editor.enableWorkerDemo(trace ? 0 : ticks, false);
         var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
@@ -162,15 +184,17 @@ class EditorLauncher {
           jobDone: worker != null && worker.currentJobDone(),
           jobFailure: worker == null ? "missing worker" : worker.currentJobFailure(),
           part: part.length == 0 ? null : part[0].position,
-          zones: signals == null ? [] : signals.zones,
-          separation: signals == null ? null : signals.separation.get(editor.sensors.robotId)
+          zones: signals?.zones ?? [],
+          separation: signals?.separation?.get(editor.sensors.robotId)
         })));
         editor.dispose();
         return 0;
       }
-      if (args.indexOf("--simulate") >= 0) {
+      if (args.contains("--simulate")) {
         if (!editor.simulation.rebuild(editor.sensors,
-          editor.scene, editor.session)) throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
+          editor.scene, editor.session)) {
+          throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
+        }
         editor.simulation.start();
         var frame = editor.simulation.capturePresentationSnapshot();
         println(Json.print(JsonValue.Object(JsonObject.of([
@@ -182,7 +206,9 @@ class EditorLauncher {
             new JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
           ])))
         ]))));
-      } else println(editor.workspace.snapshotJson());
+      } else {
+        println(editor.workspace.snapshotJson());
+      }
       editor.dispose();
       return 0;
     }
@@ -205,21 +231,25 @@ class EditorLauncher {
     host.height = launch.windowHeight;
     var captureDirectory = launch.captureDirectory;
     // Without a delay a capture takes its frames as soon as the content is ready.
-    if (captureDirectory != null) host.diagnostics.capture = new Capture(captureDirectory,
-      launch.captureSeconds > 0.0 ? CaptureTrigger.After(launch.captureSeconds) : null);
+    if (captureDirectory != null) {
+      host.diagnostics.capture = new Capture(captureDirectory,
+        launch.captureSeconds > 0.0 ? CaptureTrigger.After(launch.captureSeconds) : null);
+    }
     host.diagnostics.recordPath = launch.recordPath;
     host.diagnostics.recordMetadata = JsonValue.Object(JsonObject.of([
       new JsonField("arguments", JsonValue.List([for (argument in args) JsonValue.Text(argument)])),
       new JsonField("cwd", JsonValue.Text(std.fs.Files.workingDirectory().toString()))
     ]));
     var activeEditor:Null<ReferenceEditorApp> = null;
-    var orbitBenchmark = args.indexOf("--orbit-benchmark") >= 0;
+    var orbitBenchmark = args.contains("--orbit-benchmark");
     // A launch project builds in the background; captures wait for it so they show the project.
     // `--simulate` presses Play once that project is open, so a capture can show a running simulation.
-    var playOnOpen = args.indexOf("--simulate") >= 0;
+    var playOnOpen = args.contains("--simulate");
     // `--frame=ID` frames the camera on that scene object once the project is open, leaving nothing selected.
     var frameId:Null<String> = null;
-    for (arg in args) if (arg.startsWith("--frame=")) frameId = arg.removePrefix("--frame=");
+    for (arg in args) {
+      if (arg.startsWith("--frame=")) frameId = arg.removePrefix("--frame=");
+    }
     final previewTrace:Null<PreviewPerformanceTrace> = launch.captureDirectory == null
       ? null : new PreviewPerformanceTrace();
     host.onFrameRendered = () -> {
@@ -227,9 +257,9 @@ class EditorLauncher {
       if (editor != null) {
         editor.projectFrameRendered();
         var trace = previewTrace;
-        if (trace != null) trace.rendered(editor.simulation);
+        trace?.rendered(editor.simulation);
       }
-      var viewport = editor == null ? null : editor.perspectiveViewport;
+      var viewport = editor?.perspectiveViewport;
       if (orbitBenchmark && editor != null && !editor.openingProject() && viewport != null)
         viewport.benchmarkOrbitStep(editor.context());
     };
@@ -242,7 +272,7 @@ class EditorLauncher {
         ready = !editor.openingProject();
       }
       var frameEditor = activeEditor;
-      var frameViewport = frameEditor == null ? null : frameEditor.perspectiveViewport;
+      var frameViewport = frameEditor?.perspectiveViewport;
       final id = frameId;
       if (ready && id != null && frameEditor != null && frameViewport != null) {
         frameId = null;
@@ -271,7 +301,7 @@ class EditorLauncher {
         var identity = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_IDENTITY") #end;
         var token = #if wasm (null:Null<String>) #else std.process.Environment.variable("ROBOTKIT_TOKEN") #end;
         var remote = new RemoteRobot("warehouse/forklift-17",
-          new robotkit.auth.ClientCredentials(identity == null ? "" : identity, token == null ? "" : token));
+          new robotkit.auth.ClientCredentials(identity ?? "", token ?? ""));
         world.attach(remote);
         remote.connect(robotHost, launch.robotPort, context.events);
       }
@@ -288,95 +318,114 @@ class EditorLauncher {
         launch.projectVariant);
       activeEditor = editor;
       Main.setLiveEditor(editor);
-      for (arg in args) if (arg.startsWith("--project-action=")) editor.projectInitialAction =
-        arg.removePrefix("--project-action=");
-      for (arg in args) if (arg.startsWith("--msaa=")) {
-        var samples = (switch Int.parse(arg.removePrefix("--msaa=").trim()) {
-          case Ok(v): (v:Null<Int>);
-          case Err(_): null;
-        });
-        if (samples == null || samples < 1) throw "--msaa takes a sample count of 1 or more";
-        editor.setAntialiasing(samples, false);
+      for (arg in args) {
+        if (arg.startsWith("--project-action=")) {
+          editor.projectInitialAction =
+            arg.removePrefix("--project-action=");
+        }
       }
-      for (arg in args) if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo="))
-        if (!app.editor.SketchDemo.start(editor.scene,
-        arg.startsWith("--sketch-demo=") ? arg.removePrefix("--sketch-demo=") : ""))
-        throw "--sketch-demo could not start a sketch";
-      if (args.indexOf("--sketch-demo=slice") >= 0 && editor.perspectiveViewport != null)
+      for (arg in args) {
+        if (arg.startsWith("--msaa=")) {
+          var samples = (switch Int.parse(arg.removePrefix("--msaa=").trim()) {
+            case Ok(v): (v:Null<Int>);
+            case Err(_): null;
+          });
+          if (samples == null || samples < 1) throw "--msaa takes a sample count of 1 or more";
+          editor.setAntialiasing(samples, false);
+        }
+      }
+      for (arg in args) {
+        if (arg == "--sketch-demo" || arg.startsWith("--sketch-demo=")) {
+          if (!app.editor.SketchDemo.start(editor.scene,
+            arg.startsWith("--sketch-demo=") ? arg.removePrefix("--sketch-demo=") : "")) {
+            throw "--sketch-demo could not start a sketch";
+          }
+        }
+      }
+      if (args.contains("--sketch-demo=slice") && editor.perspectiveViewport != null)
         editor.perspectiveViewport.toggleSlice();
       if (launch.componentLab) editor.enableComponentLab(launch.storyId);
-      for (arg in args) if (arg.startsWith("--character=")) {
-        var clip:Null<String> = null;
-        var hold:Null<String> = null;
-        var display = humankit.HumanDisplay.Mesh;
-        var route:Null<Array<Array<Float>>> = null;
-        var facilityRoute = false;
-        var reachTarget:Null<Array<Float>> = null;
-        var reachClip:Null<String> = null;
-        for (option in args) {
-          if (option.startsWith("--character-clip=")) clip = option.removePrefix("--character-clip=");
-          if (option.startsWith("--character-hold=")) hold = option.removePrefix("--character-hold=");
-          if (option.startsWith("--character-display=")) display =
-            humankit.HumanDisplays.parse(option.removePrefix("--character-display="));
-          if (option.startsWith("--character-route=")) {
-            if (facilityRoute) throw "--character-route cannot be combined with --character-facility-route";
-            route = [for (point in option.removePrefix("--character-route=").split(";")) {
-              var coordinates = point.split(",");
-              if (coordinates.length != 2) throw "--character-route takes X,Y points separated by ;";
-              [
-                Float.parse(coordinates[0].trim()).unwrapOr(Math.NaN),
-                Float.parse(coordinates[1].trim()).unwrapOr(Math.NaN)
-              ];
-            }];
+      for (arg in args) {
+        if (arg.startsWith("--character=")) {
+          var clip:Null<String> = null;
+          var hold:Null<String> = null;
+          var display = humankit.HumanDisplay.Mesh;
+          var route:Null<Array<Array<Float>>> = null;
+          var facilityRoute = false;
+          var reachTarget:Null<Array<Float>> = null;
+          var reachClip:Null<String> = null;
+          for (option in args) {
+            if (option.startsWith("--character-clip=")) clip = option.removePrefix("--character-clip=");
+            if (option.startsWith("--character-hold=")) hold = option.removePrefix("--character-hold=");
+            if (option.startsWith("--character-display=")) {
+              display =
+                humankit.HumanDisplays.parse(option.removePrefix("--character-display="));
+            }
+            if (option.startsWith("--character-route=")) {
+              if (facilityRoute) throw "--character-route cannot be combined with --character-facility-route";
+              route = [for (point in option.removePrefix("--character-route=").split(";")) {
+                var coordinates = point.split(",");
+                if (coordinates.length != 2) throw "--character-route takes X,Y points separated by ;";
+                [
+                  Float.parse(coordinates[0].trim()).unwrapOr(Math.NaN),
+                  Float.parse(coordinates[1].trim()).unwrapOr(Math.NaN)
+                ];
+              }];
+            }
+            if (option.startsWith("--character-facility-route=")) {
+              if (route != null) throw "--character-facility-route cannot be combined with --character-route";
+              var stations = option.removePrefix("--character-facility-route=").split(",");
+              if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
+              route = app.editor.FacilityRouteDemo.route(stations[0], stations[1]);
+              facilityRoute = true;
+            }
+            if (option.startsWith("--character-reach=")) {
+              var coordinates = option.removePrefix("--character-reach=").split(",");
+              if (coordinates.length != 3) throw "--character-reach takes an X,Y,Z model-space target";
+              reachTarget = [for (value in coordinates) Float.parse(value.trim()).unwrapOr(Math.NaN)];
+            }
+            if (option.startsWith("--character-reach-clip="))
+              reachClip = option.removePrefix("--character-reach-clip=");
           }
-          if (option.startsWith("--character-facility-route=")) {
-            if (route != null) throw "--character-facility-route cannot be combined with --character-route";
-            var stations = option.removePrefix("--character-facility-route=").split(",");
-            if (stations.length != 2) throw "--character-facility-route takes FROM,TO station IDs";
-            route = app.editor.FacilityRouteDemo.route(stations[0], stations[1]);
-            facilityRoute = true;
-          }
-          if (option.startsWith("--character-reach=")) {
-            var coordinates = option.removePrefix("--character-reach=").split(",");
-            if (coordinates.length != 3) throw "--character-reach takes an X,Y,Z model-space target";
-            reachTarget = [for (value in coordinates) Float.parse(value.trim()).unwrapOr(Math.NaN)];
-          }
-          if (option.startsWith("--character-reach-clip=")) reachClip = option.removePrefix("--character-reach-clip=");
+          editor.enableCharacterPreview(arg.removePrefix("--character="), clip, hold, display, route, reachTarget,
+            reachClip);
         }
-        editor.enableCharacterPreview(arg.removePrefix("--character="), clip, hold, display, route, reachTarget,
-          reachClip);
       }
-      if (args.indexOf("--reset-workspace") >= 0) editor.resetWorkspace();
-      if (args.indexOf("--worker-demo=rack-to-table") >= 0) editor.enableWorkerDemo(workerDemoSteps(args), true);
-      if (args.indexOf("--worker-demo=gallery") >= 0) editor.enableWorkerDemo(workerDemoSteps(args),
-        true,
-        ReferenceEditorApp.WORKER_GALLERY);
-      if (args.indexOf("--perspective") >= 0) editor.workspace.activate("perspective");
-      if (args.indexOf("--inspection-camera") >= 0) editor.requestInspectionCamera();
+      if (args.contains("--reset-workspace")) editor.resetWorkspace();
+      if (args.contains("--worker-demo=rack-to-table")) editor.enableWorkerDemo(workerDemoSteps(args), true);
+      if (args.contains("--worker-demo=gallery")) {
+        editor.enableWorkerDemo(workerDemoSteps(args),
+          true,
+          ReferenceEditorApp.WORKER_GALLERY);
+      }
+      if (args.contains("--perspective")) editor.workspace.activate("perspective");
+      if (args.contains("--inspection-camera")) editor.requestInspectionCamera();
       // Start shows for a plain launch; explicit documents, demos, and previews go straight to the model.
       var explicitContent = launch.projectPath != null || launch.setupScript != null
-        || launch.demo || launch.componentLab || args.indexOf("--perspective") >= 0
-        || args.indexOf("--inspection-camera") >= 0 || args.indexOf("--worker-demo=rack-to-table") >= 0
-        || args.indexOf("--worker-demo=gallery") >= 0 || args.any(arg -> arg.startsWith("--character="));
+        || launch.demo || launch.componentLab || args.contains("--perspective")
+        || args.contains("--inspection-camera") || args.contains("--worker-demo=rack-to-table")
+        || args.contains("--worker-demo=gallery") || args.any(arg -> arg.startsWith("--character="));
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
     return new EditorSession(() -> {
       var active = hosted.tick();
       var editor = activeEditor;
-      if (editor != null) editor.tick();
+      editor?.tick();
       return active;
     }, () -> hosted.dispose());
   }
 
   static function workerDemoSteps(args:Array<String>):Int {
-    for (arg in args) if (arg.startsWith("--worker-demo-step=")) {
-      var value = (switch Int.parse(arg.removePrefix("--worker-demo-step=").trim()) {
-        case Ok(v): (v:Null<Int>);
-        case Err(_): null;
-      });
-      if (value == null || value < 0 || value > 3600) throw "--worker-demo-step needs 0 to 3600 ticks";
-      return value;
+    for (arg in args) {
+      if (arg.startsWith("--worker-demo-step=")) {
+        var value = (switch Int.parse(arg.removePrefix("--worker-demo-step=").trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
+        if (value == null || value < 0 || value > 3600) throw "--worker-demo-step needs 0 to 3600 ticks";
+        return value;
+      }
     }
     return 0;
   }
@@ -418,7 +467,7 @@ class EditorLauncher {
     app.activateTab(active);
     if (selected != null) app.scene.select(selected);
     if (layout != null) app.workspace.restoreJson(layout);
-    if (app.hostContext != null) app.hostContext.requestFrame();
+    app.hostContext?.requestFrame();
   }
 
   /** Shows an animated glTF character walking around the origin; it is not saved. */
@@ -435,7 +484,7 @@ class EditorLauncher {
     app.characterPreview = preview;
     // A humanoid preview walks through the shared simulation as a person.
     app.simulation.addParticipant(preview);
-    if (app.hostContext != null) app.hostContext.requestFrame();
+    app.hostContext?.requestFrame();
   }
 
   /** Opens a saved worker example (the rack-to-table demo unless told otherwise) and steps or starts its simulation. */
@@ -446,13 +495,17 @@ class EditorLauncher {
     var path = RepositoryFiles.resolve(document);
     app.session.openExample(path);
     app.documentChanged();
-    for (record in app.scene.records()) if (record.type == "human-worker") {
-      app.scene.select(record.id);
-      break;
+    for (record in app.scene.records()) {
+      if (record.type == "human-worker") {
+        app.scene.select(record.id);
+        break;
+      }
     }
     app.simulation.setBackend(ApplicationSimulation.MUJOCO);
     if (!app.simulation.rebuild(app.sensors, app.scene,
-      app.session)) throw 'Worker demo simulation failed: ${app.simulation.error}';
+      app.session)) {
+      throw 'Worker demo simulation failed: ${app.simulation.error}';
+    }
     for (_ in 0...advanceTicks) app.simulation.step();
     if (realtime) app.simulation.start();
   }
@@ -468,11 +521,12 @@ class EditorLauncher {
   /** Machine-readable application state paired with diagnostic frame captures. */
   public static function diagnosticState(app:ReferenceEditorApp):JsonValue {
     var lab = app.componentLab;
-    if (lab != null)
+    if (lab != null) {
       return JsonValue.Object(JsonObject.of([
         new JsonField("mode", JsonValue.Text("component-lab")),
         new JsonField("lab", lab.diagnosticState())
       ]));
+    }
     // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
     return editorState(app);
   }
@@ -496,7 +550,7 @@ class EditorLauncher {
     paletteVisible: app.paletteVisible,
     settingsVisible: app.settingsPanel != null,
     contextMenuVisible: app.contextMenuVisible,
-    perspective: app.perspectiveViewport == null ? null : app.perspectiveViewport.diagnosticState(),
+    perspective: app.perspectiveViewport?.diagnosticState(),
     robot: robotDiagnosticState(app),
     panels: app.workspace.panelIds(),
     workspace: JsonText.parse(app.workspace.snapshotJson(), "the workspace snapshot"),
@@ -511,7 +565,7 @@ class EditorLauncher {
     for (id in snapshot.robotIds()) {
       var instance = currentWorld.robot(id);
       var state = snapshot.robot(id);
-      var fault = instance == null ? null : instance.fault();
+      var fault = instance?.fault();
       robots.push(DocumentCodec.toJsonValue({
         id: id,
         status: instance == null ? "missing" : '${instance.status()}',
@@ -598,7 +652,7 @@ private class ReferenceEditorLaunchOptions {
     var recordPath:Null<String> = null;
     var frames = 0;
     var captureSeconds = 0.0;
-    var lab = args.indexOf("--lab") >= 0;
+    var lab = args.contains("--lab");
     var story:Null<String> = null;
     var robotEndpoint:Null<String> = null;
     var setupScript:Null<String> = null;
@@ -608,9 +662,11 @@ private class ReferenceEditorLaunchOptions {
     var windowHeight = Main.DEFAULT_WINDOW_HEIGHT;
     for (arg in args) {
       if (arg.startsWith("--capture-dir=")) directory = arg.removePrefix("--capture-dir=");
-      else if (arg == "--record") recordPath = "app/build/recordings/materia-"
-        + '${std.time.Clock.unixTime()}'.replace(".",
-        "-") + "-" + (#if wasm 0 #else std.process.Environment.id() #end) + ".jsonl";
+      else if (arg == "--record") {
+        recordPath = "app/build/recordings/materia-"
+          + '${std.time.Clock.unixTime()}'.replace(".",
+          "-") + "-" + (#if wasm 0 #else std.process.Environment.id() #end) + ".jsonl";
+      }
       else if (arg.startsWith("--record=")) recordPath = arg.removePrefix("--record=");
       else if (arg.startsWith("--frames=")) {
         var parsed = (switch Int.parse(arg.removePrefix("--frames=").trim()) {
@@ -720,8 +776,8 @@ private class ReferenceEditorLaunchOptions {
       captureSeconds,
       lab,
       story,
-      args.indexOf("--dark") >= 0,
-      args.indexOf("--demo") >= 0,
+      args.contains("--dark"),
+      args.contains("--demo"),
       robotHost,
       robotPort,
       setupScript,

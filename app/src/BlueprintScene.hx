@@ -20,7 +20,9 @@ class BlueprintScene {
       else if (selected.startsWith(UNRESOLVED_PREFIX)) selected.removePrefix(UNRESOLVED_PREFIX)
       else selected;
     if (session.occurrence(candidate) != null || session.unresolvedOccurrence(candidate) != null
-      || session.variant(candidate) != null) return candidate;
+      || session.variant(candidate) != null) {
+      return candidate;
+    }
     return null;
   }
 

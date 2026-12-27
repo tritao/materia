@@ -20,7 +20,7 @@ private enum PlaceStage {
 /** Plans to a placement pose, lowers the forks, and waits for empty-load confirmation. */
 class PlacePallet implements Skill {
   public final navigator:Navigator;
-  public final observePerception:RobotSnapshot->PerceptionSnapshot;
+  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
   public final forks:Forks;
   public final payload:Payload;
   public final approachPose:Pose2;
@@ -37,20 +37,22 @@ class PlacePallet implements Skill {
   var approach:Null<GoTo> = null;
 
   public function new(navigator:Navigator,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       forks:Forks,
       payload:Payload,
       approachPose:Pose2,
       liftHeightMeters:Float,
       ?tiltRadians:Float,
       ?spreadMeters:Float,
-      ?positionTolerance:Float = 0.08,
-      ?headingTolerance:Float = 0.08,
-      ?blockedTimeoutSeconds:Float = 10.0) {
+      positionTolerance:Float = 0.08,
+      headingTolerance:Float = 0.08,
+      blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || observePerception == null || forks == null || payload == null
       || approachPose == null || !Math.isFinite(liftHeightMeters) || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
-      <= 0.0) throw "PlacePallet requires navigation, perception, forks, payload, and valid approach settings";
+      <= 0.0) {
+      throw "PlacePallet requires navigation, perception, forks, payload, and valid approach settings";
+    }
     this.navigator = navigator;
     this.observePerception = observePerception;
     this.forks = forks;
@@ -68,7 +70,9 @@ class PlacePallet implements Skill {
     lifecycle.begin();
     stage = Approach;
     if (!forks.loadState.secured || forks.loadState.payload
-      != payload) return lifecycle.fail("PlacePallet requires the expected payload to be secured");
+      != payload) {
+      return lifecycle.fail("PlacePallet requires the expected payload to be secured");
+    }
     var estimate = navigator.navigation.localization.state();
     if (estimate == null) return lifecycle.fail("PlacePallet has no localization state");
     var violation = forks.config.loadLimits.violation(payload, liftHeightMeters);
@@ -94,7 +98,9 @@ class PlacePallet implements Skill {
         syncApproach(value.update(snapshot, durationSeconds));
       case WaitForReleaseConfirmation:
         if (forks.loadState.observed
-          && forks.loadState.payload == null && !forks.loadState.secured) lifecycle.succeed("pallet release confirmed");
+          && forks.loadState.payload == null && !forks.loadState.secured) {
+          lifecycle.succeed("pallet release confirmed");
+        }
     }
     return lifecycle.status();
   }
@@ -102,7 +108,7 @@ class PlacePallet implements Skill {
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
-    if (value != null) value.cancel();
+    value?.cancel();
     try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
     lifecycle.cancel();
   }

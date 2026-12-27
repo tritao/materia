@@ -1,13 +1,13 @@
 package cadkit.sketch.edit;
 
 /**
-	Select, drag and delete. A click selects the point or curve under the pointer (Shift adds or removes); a double
-	click on a curve takes the chain it belongs to; a press on a point and a move drags it (the constraints decide how
-	far it goes); a press on empty space and a move draws a box, which takes what it encloses when drawn left to right
-	and everything it touches when drawn right to left. Delete removes the selection.
-*/
+  Select, drag and delete. A click selects the point or curve under the pointer (Shift adds or removes); a double
+  click on a curve takes the chain it belongs to; a press on a point and a move drags it (the constraints decide how
+  far it goes); a press on empty space and a move draws a box, which takes what it encloses when drawn left to right
+  and everything it touches when drawn right to left. Delete removes the selection.
+ */
 class SelectTool implements SketchTool {
-  private static inline var DRAG_PIXELS:Float = 3.0;
+  private static inline final DRAG_PIXELS:Float = 3.0;
 
   /** What the press landed on: "point", "entity", "empty", or null when no button is down. */
   private var pressed:Null<String> = null;
@@ -23,11 +23,13 @@ class SelectTool implements SketchTool {
   public function name():String return "select";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
-    startX = currentX = event.x;
-    startY = currentY = event.y;
+    startX = event.x;
+    currentX = event.x;
+    startY = event.y;
+    currentY = event.y;
     moved = false;
     var picker = editor.picker();
-    var pick = picker == null ? null : picker.pick(event.x, event.y, event.pixel);
+    var pick = picker?.pick(event.x, event.y, event.pixel);
     if (pick == null) {
       pressed = "empty";
       pressedId = null;
@@ -52,8 +54,9 @@ class SelectTool implements SketchTool {
     if (pressed == null)
       return;
     if (!moved && Math.sqrt((event.x - startX) * (event.x - startX) + (event.y - startY) * (event.y - startY))
-      < DRAG_PIXELS * event.pixel)
+      < DRAG_PIXELS * event.pixel) {
       return;
+    }
     moved = true;
     var id = pressedId;
     if (editor.dragOnSelect && pressed == "point" && id != null && !isExternalPoint(editor, id)) {
@@ -67,8 +70,9 @@ class SelectTool implements SketchTool {
   }
 
   static function isExternalPoint(editor:SketchEditor, id:String):Bool {
-    for (c in editor.peek().viewConstraints())
+    for (c in editor.peek().viewConstraints()) {
       if (c.kind == "fixed" && c.first == id && c.id.startsWith("ext.")) return true;
+    }
     return false;
   }
 

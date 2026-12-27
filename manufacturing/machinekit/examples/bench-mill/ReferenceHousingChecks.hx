@@ -9,8 +9,8 @@ import machinekit.component.PartRecordings;
 class ReferenceHousingChecks {
   static var assertions = 0;
   /** Lateral wall around a cut, mm: bores and pockets, and the ligament around a tapped hole. */
-  static inline var MIN_WALL:Float = 3;
-  static inline var MIN_LIGAMENT:Float = 1.5;
+  static inline final MIN_WALL:Float = 3;
+  static inline final MIN_LIGAMENT:Float = 1.5;
 
   static function check(ok:Bool, label:String):Void {
     assertions++;
@@ -53,10 +53,12 @@ class ReferenceHousingChecks {
       [box.maxY, 36.5],
       [box.minZ, -45],
       [box.maxZ, 40]
-    ]) near(pair[0],
-      pair[1],
-      0.01,
-      "envelope matches supplier housing bounds");
+    ]) {
+      near(pair[0],
+        pair[1],
+        0.01,
+        "envelope matches supplier housing bounds");
+    }
     near(ReferenceHousing.FRONT - ReferenceHousing.REAR, 85, 1e-9, "drum length between output and rear cover faces");
     near(-ReferenceHousing.SOCKET_FLOOR, 39, 1e-9, "socket floor 39 ± 0.05 from the drum axis (drawing)");
     near(2 * ReferenceHousing.SOCKET_RADIUS, 58, 1e-9, "link socket Ø58 G7 (drawing)");
@@ -73,7 +75,7 @@ class ReferenceHousingChecks {
       var setup = housing.setup(feature.setup);
       var index = setup.index(feature.approach);
       check(index != null, '${feature.id}: approach lies in the ${setup.id} rotary plane');
-      var angle:Float = index == null ? -1 : index;
+      var angle:Float = index ?? -1;
       angles.push(angle);
       if (feature.section.length > 0) {
         var path = PartRecordings.evaluate(b -> b.cylinderAlong(feature.entry.add(feature.approach.scale(0.01)),
@@ -96,7 +98,7 @@ class ReferenceHousingChecks {
     var thinnest = Math.POSITIVE_INFINITY, thinnestId = "";
     for (feature in housing.features) {
       var limit = minimumWall(feature);
-      if (limit <= 0 || exempt.indexOf(feature.id) >= 0) continue;
+      if (limit <= 0 || exempt.contains(feature.id)) continue;
       // A cut no deeper than its wall limit has no lateral wall beyond the entry; its neighbours' checks cover it.
       if (feature.depth() <= limit + 1e-9) continue;
       var inner = clipped(feature, limit);
@@ -146,8 +148,12 @@ class ReferenceHousingChecks {
     for (setup in housing.setups) {
       println('\n${setup.label}');
       var keys:Array<Float> = [];
-      for (i in 0...housing.features.length) if (housing.features[i].setup == setup.id
-        && keys.indexOf(angles[i]) < 0) keys.push(angles[i]);
+      for (i in 0...housing.features.length) {
+        if (housing.features[i].setup == setup.id
+          && !keys.contains(angles[i])) {
+          keys.push(angles[i]);
+        }
+      }
       keys.sort((a, b) -> std.Comparison.compare(a, b));
       indexCounts.push(keys.length);
       for (key in keys) {

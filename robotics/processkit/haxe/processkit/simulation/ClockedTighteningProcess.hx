@@ -15,22 +15,25 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
   public final slot:Int;
   public private(set) var elapsedSeconds = 0.0;
   final geometry:TighteningInput;
-  final attach:Void->Void;
+  final attach:() -> Void;
   var driving = false;
   var held = true;
   var cancelled = false;
   var angle:Float;
   var observed:ScrewdriverReading;
 
-  public function new(model:TighteningModel, slot:Int, sample:TighteningInput, attach:Void->Void) {
+  public function new(model:TighteningModel, slot:Int, sample:TighteningInput, attach:() -> Void) {
     if (model == null || slot <= 0 || sample == null || attach == null || sample.start || !sample.screwPresent
-      || !sample.vacuum || model.reading.result != ScrewdriverContract.NONE)
+      || !sample.vacuum || model.reading.result != ScrewdriverContract.NONE) {
       throw "Process continuation needs a stopped, retained engagement and an attachment owner";
-    for (value in [sample.angle, sample.strokeMm, sample.radialErrorMm, sample.axialErrorMm, sample.axisAngle])
+    }
+    for (value in [sample.angle, sample.strokeMm, sample.radialErrorMm, sample.axialErrorMm, sample.axisAngle]) {
       if (!Math.isFinite(value)) throw "Process handoff geometry must be finite";
+    }
     if (sample.strokeMm < 0 || sample.radialErrorMm < 0 || sample.axisAngle < 0
-      || sample.angle != model.reading.angle)
+      || sample.angle != model.reading.angle) {
       throw "Process handoff must preserve its model angle and nonnegative geometry";
+    }
     this.model = model;
     this.slot = slot;
     this.attach = attach;

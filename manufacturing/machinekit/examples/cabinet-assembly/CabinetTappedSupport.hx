@@ -26,8 +26,10 @@ class CabinetTappedSupport extends CabinetParts {
     var body:Feature = b.label(b.cylinderZ(width / 2, 0, height), "Post");
     // Long cover bosses retain the through bore, but only their top 10 mm
     // declares thread engagement; a 118 mm boss is not a 118 mm deep tap.
-    if (height > 10) body = b.label(b.cutAll(body, [b.cylinderZ(tapDrill / 2, -1, height - 10)], ["Bore"]),
-      "Bored post");
+    if (height > 10) {
+      body = b.label(b.cutAll(body, [b.cylinderZ(tapDrill / 2, -1, height - 10)], ["Bore"]),
+        "Bored post");
+    }
     return b.label(b.holes(body, [
       MountingHoles.tappedAt("tap", "M3", Math.min(height, 10), 0, 0, height, Vector.Z())
     ]), "Tapped hole");

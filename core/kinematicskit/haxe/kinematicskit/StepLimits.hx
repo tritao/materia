@@ -35,8 +35,8 @@ class StepLimits {
   public function new() {}
 
   /** Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits. */
-  public static function ofVelocity(?velocity:Array<Float>, ?limitGain:Float = 1.0):StepLimits {
-    var result = new StepLimits {velocity = velocity == null ? null : velocity.copy(), limitGain};
+  public static function ofVelocity(?velocity:Array<Float>, limitGain:Float = 1.0):StepLimits {
+    var result = new StepLimits {velocity = velocity?.copy(), limitGain};
     return result;
   }
 
@@ -60,10 +60,16 @@ class StepLimits {
     var dofCount = layout.dofs.length;
     if (!(dt > 0.0) || !Math.isFinite(dt)) throw "Step limits need a positive period";
     if (!(limitGain > 0.0) || limitGain > 1.0) throw "Step limit gain must be in (0, 1]";
-    for (values in [velocity, previousVelocity]) if (values != null
-      && values.length != width) throw 'Step limits need one value per column ($width)';
+    for (values in [velocity, previousVelocity]) {
+      if (values != null
+        && values.length != width) {
+        throw 'Step limits need one value per column ($width)';
+      }
+    }
     if (acceleration != null
-      && acceleration.length != width) throw 'Step limits need one acceleration per column ($width)';
+      && acceleration.length != width) {
+      throw 'Step limits need one acceleration per column ($width)';
+    }
     if (ramped && previousVelocity == null) throw "A ramped step needs the previous velocities";
     for (column in 0...width) {
       // Distances to the stops (infinite without one, and for moving roots); each side bounds itself.

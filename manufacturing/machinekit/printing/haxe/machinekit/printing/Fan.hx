@@ -91,15 +91,19 @@ class Fan extends MachineComponent {
       // The square frame around the rotor, its hub, and the four corner screw holes.
       var pitch = 0.8 * spec.width, through = spec.height + 0.1;
       var tools:Array<Feature> = [b.label(b.cylinderZ(0.47 * spec.width, -0.1, through), "Rotor bore")];
-      for (i in 0...4) tools.push(b.label(b.cylinderZ(1.6, -0.1, through, (i % 2 == 0 ? -1 : 1) * pitch / 2,
-        (i < 2 ? -1 : 1) * pitch / 2), 'Screw hole ${i + 1}'));
+      for (i in 0...4) {
+        tools.push(b.label(b.cylinderZ(1.6, -0.1, through, (i % 2 == 0 ? -1 : 1) * pitch / 2,
+          (i < 2 ? -1 : 1) * pitch / 2), 'Screw hole ${i + 1}'));
+      }
       var parts:Array<Feature> = [
         b.label(b.cutAll(housing(b), tools), "Frame"),
         b.label(b.cylinderZ(0.2 * spec.width, 0.1 * spec.height, 0.9 * spec.height), "Hub")
       ];
-      for (i in 0...4) parts.push(b.label(b.cylinderAlong(new Vector(0, 0, 0.3 * spec.height),
-        new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0), 0.08 * spec.height, 0,
-        0.49 * spec.width), 'Strut ${i + 1}'));
+      for (i in 0...4) {
+        parts.push(b.label(b.cylinderAlong(new Vector(0, 0, 0.3 * spec.height),
+          new Vector(Math.cos(i * Math.PI / 2), Math.sin(i * Math.PI / 2), 0), 0.08 * spec.height, 0,
+          0.49 * spec.width), 'Strut ${i + 1}'));
+      }
       return b.label(b.unionAll(parts), "Fan");
     }
     // The volute is a cylinder with a duct leaving it towards +X.

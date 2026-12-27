@@ -8,15 +8,17 @@ class Sfu20AxisLayout {
   public final screwLength:Float;
   public final railLength:Float;
   public final railSpacing:Float;
-  public static inline var SHAFT_Y:Float = 28;
-  public static inline var SCREW_Z:Float = 40;
-  public static inline var RAIL_Z:Float = 140;
-  public static inline var CARRIAGE_Z:Float = 200;
-  public static inline var CARRIAGE_Y:Float = 50;
-  public static inline var PLATE:Float = 14;
+  public static inline final SHAFT_Y:Float = 28;
+  public static inline final SCREW_Z:Float = 40;
+  public static inline final RAIL_Z:Float = 140;
+  public static inline final CARRIAGE_Z:Float = 200;
+  public static inline final CARRIAGE_Y:Float = 50;
+  public static inline final PLATE:Float = 14;
   public function new(travel:Float = 300, screwLength:Float = 600, railLength:Float = 450, railSpacing:Float = 180) {
     for (v in [travel, screwLength,
-      railLength, railSpacing]) if (!Math.isFinite(v) || v <= 0) throw "SFU20 axis needs finite positive dimensions";
+      railLength, railSpacing]) {
+      if (!Math.isFinite(v) || v <= 0) throw "SFU20 axis needs finite positive dimensions";
+    }
     if (screwLength > 4000 || screwLength < 400) throw "Unsupported SFU20 screw length";
     if (railSpacing < 150) throw "SFU20 rails must clear the DSG20 housing and hardware";
     if (CARRIAGE_Z + travel + 50 > RAIL_Z + railLength) throw "SFU20 carriage runs beyond rails";

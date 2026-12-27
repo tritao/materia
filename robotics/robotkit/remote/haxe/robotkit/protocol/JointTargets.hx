@@ -13,9 +13,9 @@ import std.Int64;
       ?targets:Array<JointTargetValue> = null,
       ?sequence:Int64 = null,
       ?expiryNs:Int64 = null) {
-    this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
-    this.targets = targets == null ? [] : targets;
-    this.sequence = sequence == null ? Int64.ofInt(0) : sequence;
-    this.expiryNs = expiryNs == null ? Int64.ofInt(0) : expiryNs;
+    this.robotId = robotId ?? Int64.ofInt(0);
+    this.targets = targets ?? [];
+    this.sequence = sequence ?? Int64.ofInt(0);
+    this.expiryNs = expiryNs ?? Int64.ofInt(0);
   }
 }

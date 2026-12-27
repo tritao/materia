@@ -8,13 +8,13 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 typedef MillSpindleXYEnvelope = {
   final xHalfTravel:Float;
   final yHalfTravel:Float;
-  final member:String->Bool;
-  final table:String->Bool;
-  final fixed:String->Bool;
+  final member:(String) -> Bool;
+  final table:(String) -> Bool;
+  final fixed:(String) -> Bool;
   /** Payload members (spindle-local ids) whose clearance to `work` belongs to the toolpath, not the structure. */
   final tooling:Array<String>;
   /** Workholding and workpiece members on the table. */
-  final work:String->Bool;
+  final work:(String) -> Bool;
 }
 
 private typedef SpindleAuditSolid = {id:String, part:Part, bounds:PartBox};
@@ -27,7 +27,9 @@ class MillSpindleIntegrity {
       ?xyEnvelope:MillSpindleXYEnvelope):Diagnostics {
     var cache = new PosedParts(), owned:Array<Part> = [], result:Diagnostics;
     try result = run(assembly, layout, cache, owned, xyEnvelope) catch (error:Exception) {
-      for (part in owned) if (!part.shape.isClosed()) part.close();
+      for (part in owned) {
+        if (!part.shape.isClosed()) part.close();
+      }
       cache.close();
       throw error;
     }
@@ -98,8 +100,10 @@ class MillSpindleIntegrity {
       var id = member.id;
       var pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';
-      if (id.startsWith("spindle/")) payload.push(keep(id.removePrefix("spindle/"),
-        cache.posed(member.component, pose)));
+      if (id.startsWith("spindle/")) {
+        payload.push(keep(id.removePrefix("spindle/"),
+          cache.posed(member.component, pose)));
+      }
       else if (id.startsWith("frame/")) fixed.push(keep(id, cache.posed(member.component, pose)));
       else if (id.startsWith("zAxis/")) {
         var row = keep(id, cache.posed(member.component, pose));
@@ -113,21 +117,29 @@ class MillSpindleIntegrity {
           b.maxX + dx / 2, b.minY - dy / 2, b.maxY + dy / 2, b.minZ, b.maxZ))));
       }
     }
-    for (i in 0...payload.length) for (j in i + 1...payload.length) {
-      var a = payload[i], b = payload[j];
-      if (!engagement(a.id, b.id) && !engagement(b.id, a.id)) noOverlap(out, a, b, 'payload ${a.id}/${b.id}');
+    for (i in 0...payload.length) {
+      for (j in i + 1...payload.length) {
+        var a = payload[i], b = payload[j];
+        if (!engagement(a.id, b.id) && !engagement(b.id, a.id)) noOverlap(out, a, b, 'payload ${a.id}/${b.id}');
+      }
     }
     for (member in payload) {
       for (other in head) {
         if ((member.id.startsWith("carrierBolt") || member.id.startsWith("collarBolt"))
-          && other.id == "zAxis/head") continue;
+          && other.id == "zAxis/head") {
+          continue;
+        }
         noOverlap(out, member, other, 'head attachment ${member.id}/${other.id}');
       }
       // The extruded bounding box contains this part throughout its Z stroke.
       var b = member.bounds;
       var swept:Part;
       var actualMotor:Null<machinekit.component.MachineComponent> = null;
-      if (member.id == "motor") for (m in assembly.components()) if (m.id == "spindle/motor") actualMotor = m.component;
+      if (member.id == "motor") {
+        for (m in assembly.components()) {
+          if (m.id == "spindle/motor") actualMotor = m.component;
+        }
+      }
       if (actualMotor != null) {
         var motor = actualMotor as? machinekit.motion.ServoMotor
           ?? throw new Exception('Expected ServoMotor for "spindle/motor"');
@@ -136,21 +148,28 @@ class MillSpindleIntegrity {
         var local = motor.axialEnvelope(0, -l.lower);
         swept = PosedParts.moved(local, motorPose);
         local.close();
-      } else swept = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY,
-        b.maxY, b.minZ + l.lower, b.maxZ));
+      } else {
+        swept = machinekit.component.PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY,
+          b.maxY, b.minZ + l.lower, b.maxZ));
+      }
       var sweep = keep(member.id, swept);
       for (other in fixed) noOverlap(out, sweep, other, 'spindle sweep ${member.id}/${other.id}');
-      for (other in xy) if (xyEnvelope.tooling.indexOf(member.id) < 0 || !xyEnvelope.work(other.id)) noOverlap(out,
-        sweep,
-        other,
-        'XYZ payload sweep ${member.id}/${other.id}');
+      for (other in xy) {
+        if (!xyEnvelope.tooling.contains(member.id) || !xyEnvelope.work(other.id)) {
+          noOverlap(out,
+            sweep,
+            other,
+            'XYZ payload sweep ${member.id}/${other.id}');
+        }
+      }
     }
     return out;
   }
 
   static function removedMember(id:String, removed:Array<String>):Bool {
-    for (entry in removed)
+    for (entry in removed) {
       if (entry.endsWith("*") ? id.startsWith(entry.removeSuffix("*")) : id == entry) return true;
+    }
     return false;
   }
 
@@ -164,7 +183,9 @@ class MillSpindleIntegrity {
   static function noOverlap(out:Diagnostics, a:SpindleAuditSolid, b:SpindleAuditSolid, label:String):Void {
     var x = a.bounds, y = b.bounds;
     if (x.maxX <= y.minX
-      || y.maxX <= x.minX || x.maxY <= y.minY || y.maxY <= x.minY || x.maxZ <= y.minZ || y.maxZ <= x.minZ) return;
+      || y.maxX <= x.minX || x.maxY <= y.minY || y.maxY <= x.minY || x.maxZ <= y.minZ || y.maxZ <= x.minZ) {
+      return;
+    }
     var common = a.part.intersect(b.part), volume:Float;
     {
       defer common.close();

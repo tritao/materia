@@ -12,7 +12,7 @@ struct GeometryStream {
 
 /** Owns the backing arrays used to describe one geometry resource. */
 class GeometryData {
-  public static inline var EDGE_SUBELEMENT_TAG:Int = 0x40000000;
+  public static inline final EDGE_SUBELEMENT_TAG:Int = 0x40000000;
   final value:nkscene_geometry_data;
   final vertices:Array<nkscene_geometry_vertex> = [];
   final subelements:Array<nkscene_subelement_range> = [];
@@ -40,7 +40,9 @@ class GeometryData {
   /** Describes a box primitive; native SceneKit generates its faces, normals, and edges. */
   public static function box(width:Float, height:Float, depth:Float):GeometryData {
     if (!Math.isFinite(width) || !Math.isFinite(height) || !Math.isFinite(depth)
-      || width <= 0.0 || height <= 0.0 || depth <= 0.0) throw "Box dimensions must be positive finite values";
+      || width <= 0.0 || height <= 0.0 || depth <= 0.0) {
+      throw "Box dimensions must be positive finite values";
+    }
     return new GeometryData().setPrimitiveType(NkscenePrimitiveType.Box).setBounds(
       -width / 2.0,
       -height / 2.0,
@@ -142,7 +144,9 @@ class GeometryData {
     if (!(step >= 0.0) || !Math.isFinite(step)) throw "Stroke step must be finite and not negative";
     // The faces the edge bounds, as the subelement ids `addSubelement` gives their triangles; -1 where unknown.
     if (faceA < -1 || faceB < -1 || faceA >= 1 << 24
-      || faceB >= 1 << 24) throw "Stroke faces must be subelement ids below 2^24";
+      || faceB >= 1 << 24) {
+      throw "Stroke faces must be subelement ids below 2^24";
+    }
     var segment = new nkscene_stroke_segment();
     segment.set_start(0, startX);
     segment.set_start(1, startY);
@@ -164,7 +168,7 @@ class GeometryData {
   public function vertexCount():Int {
     if (vertices.length != 0) return vertices.length;
     var count = positionStreamCount;
-    return count == null ? 0 : count;
+    return count ?? 0;
   }
 
   public function triangleCount():Int return ((packedIndices
@@ -172,54 +176,65 @@ class GeometryData {
 
   /** Read a stream without copying it, for overlays on the same tessellation. */
   public function stream(semantic:NksceneVertexSemantic):Null<GeometryStream> {
-    for (index in 0...streamSemantics.length) if (streamSemantics[index] == semantic)
-      return new GeometryStream(bytes: streamData[index],
-      format: streamFormats[index],
-      count: streamCounts[index],
-      stride: streamStrides[index]);
+    for (index in 0...streamSemantics.length) {
+      if (streamSemantics[index] == semantic) {
+        return new GeometryStream(bytes: streamData[index],
+          format: streamFormats[index],
+          count: streamCounts[index],
+          stride: streamStrides[index]);
+      }
+    }
     return null;
   }
 
   public function indexAt(index:Int):Int {
     var count = packedIndices == null ? indexValues.length : packedIndexCount;
     if (index < 0 || index >= count) throw "Geometry index is out of range";
-    return packedIndices == null ? indexValues[index] : packedIndices.getInt32(index * 4);
+    return packedIndices?.getInt32(index * 4) ?? indexValues[index];
   }
 
   /**
-	 * Builds a renderable geometry containing only one subelement's triangles.
-	 * This is used for face overlays while retaining the source vertex streams.
-	 */
+   * Builds a renderable geometry containing only one subelement's triangles.
+   * This is used for face overlays while retaining the source vertex streams.
+   */
   public function subelementGeometry(subelement:Int):Null<GeometryData> {
     if (subelement < 0 || streams.length == 0) return null;
     var primitiveCount = 0;
-    for (range in subelements) if (range.get_subelement() == subelement) primitiveCount += range.get_primitive_count();
+    for (range in subelements) {
+      if (range.get_subelement() == subelement) primitiveCount += range.get_primitive_count();
+    }
     if (primitiveCount == 0 || (packedIndices == null && indexValues.length == 0)) return null;
 
     var result = new GeometryData();
-    for (index in 0...streams.length) result.addStream(streamSemantics[index],
-      streamFormats[index],
-      streamData[index],
-      streamCounts[index],
-      streamStrides[index]);
-    if (boundsValid) result.setBounds(boundsMinimum[0],
-      boundsMinimum[1],
-      boundsMinimum[2],
-      boundsMaximum[0],
-      boundsMaximum[1],
-      boundsMaximum[2]);
+    for (index in 0...streams.length) {
+      result.addStream(streamSemantics[index],
+        streamFormats[index],
+        streamData[index],
+        streamCounts[index],
+        streamStrides[index]);
+    }
+    if (boundsValid) {
+      result.setBounds(boundsMinimum[0],
+        boundsMinimum[1],
+        boundsMinimum[2],
+        boundsMaximum[0],
+        boundsMaximum[1],
+        boundsMaximum[2]);
+    }
 
     var selectedIndices = Bytes.alloc(primitiveCount * 3 * 4);
     var targetIndex = 0;
-    for (range in subelements) if (range.get_subelement() == subelement) {
-      var firstPrimitive = range.get_first_primitive();
-      var endPrimitive = firstPrimitive + range.get_primitive_count();
-      for (primitive in firstPrimitive...endPrimitive) {
-        for (corner in 0...3) {
-          var sourceIndex = primitive * 3 + corner;
-          var vertexIndex = packedIndices == null ? indexValues[sourceIndex] : packedIndices.getInt32(sourceIndex * 4);
-          selectedIndices.setInt32(targetIndex * 4, vertexIndex);
-          targetIndex++;
+    for (range in subelements) {
+      if (range.get_subelement() == subelement) {
+        var firstPrimitive = range.get_first_primitive();
+        var endPrimitive = firstPrimitive + range.get_primitive_count();
+        for (primitive in firstPrimitive...endPrimitive) {
+          for (corner in 0...3) {
+            var sourceIndex = primitive * 3 + corner;
+            var vertexIndex = packedIndices?.getInt32(sourceIndex * 4) ?? indexValues[sourceIndex];
+            selectedIndices.setInt32(targetIndex * 4, vertexIndex);
+            targetIndex++;
+          }
         }
       }
     }
@@ -231,7 +246,9 @@ class GeometryData {
   /** Supplies a tightly packed uint32 index stream without per-index Haxe allocations. */
   public function setIndexBuffer(data:Bytes, count:Int):GeometryData {
     if (data == null || count < 0 || count % 3 != 0
-      || data.length != count * 4 || indexValues.length != 0) throw "Packed triangle index buffer has an invalid size";
+      || data.length != count * 4 || indexValues.length != 0) {
+      throw "Packed triangle index buffer has an invalid size";
+    }
     packedIndices = data;
     packedIndexCount = count;
     return this;

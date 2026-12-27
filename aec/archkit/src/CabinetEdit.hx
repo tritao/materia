@@ -18,10 +18,15 @@ class CabinetEdit {
   public static function place(plan:Plan, wallId:String, count:Int, side:String):Result<Plan, String> {
     if (count < 1) return Err("Enter one cabinet or more");
     if (side != "positive" && side != "negative") return Err("Choose the positive or negative side");
-    for (level in plan.levels) for (wall in level.walls) if (wall.id == wallId) {
-      if (!wall.independent()) return Err("Cabinets need a standalone wall. This one belongs to a room.");
-      final along = try position(level, wall, count);
-      return wall.cabinetRun == null ? insert(plan, wall, along, count, side) : update(plan, wall, along, count, side);
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        if (wall.id == wallId) {
+          if (!wall.independent()) return Err("Cabinets need a standalone wall. This one belongs to a room.");
+          final along = try position(level, wall, count);
+          return wall.cabinetRun == null
+            ? insert(plan, wall, along, count, side) : update(plan, wall, along, count, side);
+        }
+      }
     }
     return Err("Select a wall");
   }
@@ -38,11 +43,15 @@ class CabinetEdit {
     }
     final low = wall.openings.filter(o -> o.sill < CABINET_HEIGHT);
     final starts = [first].concat([for (o in low) o.along + o.width]);
-    starts.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    starts.sort((a, b) -> std.Comparison.compare(a, b));
     final run = wall.cabinetRun;
     if (run != null) starts.unshift(run.along);
-    for (at in starts) if (at >= wall.startTrim && at + span <= end
-      && !low.exists(o -> o.along < at + span && o.along + o.width > at)) return Ok(at);
+    for (at in starts) {
+      if (at >= wall.startTrim && at + span <= end
+        && !low.exists(o -> o.along < at + span && o.along + o.width > at)) {
+        return Ok(at);
+      }
+    }
     return Err('No clear stretch of this wall fits $count ${count == 1 ? "cabinet" : "cabinets"}');
   }
 

@@ -53,9 +53,11 @@ class WallSheathing {
       ?head:SteelRoofHead):Array<SheathingPiece> {
     final result = faces(wall, storey, network, head);
     final cavity = wall.assembly.cavity;
-    if (cavity != null) WallInfill.append(result, wall, cavity, heightAtPeak(wall, storey, head),
-      SteelFraming.members(wall, storey, network, head, true),
-      joints(wall, cavity, (network ?? storey.wallNetwork()).along(wall.id)), head);
+    if (cavity != null) {
+      WallInfill.append(result, wall, cavity, heightAtPeak(wall, storey, head),
+        SteelFraming.members(wall, storey, network, head, true),
+        joints(wall, cavity, (network ?? storey.wallNetwork()).along(wall.id)), head);
+    }
     return result;
   }
 
@@ -73,7 +75,7 @@ class WallSheathing {
     for (i => node in junctions) {
       final end = i == 0 || i == junctions.length - 1;
       // Outside, walls in line meet edge to edge. A corner is closed by its wrap and a branch stays inside.
-      if (node.kind == FreeEnd || exterior && (!end || node.kind == Corner)) continue;
+      if (node.kind == FreeEnd || (exterior && (!end || node.kind == Corner))) continue;
       // The through wall at a corner runs past the steel it is fixed to.
       final station = (wall.vertical ? node.y - wall.y : node.x - wall.x) - wall.startTrim;
       result.push(Math.max(0, Math.min(wall.span(), station)));
@@ -93,8 +95,8 @@ class WallSheathing {
     final wrapStart = ownsWrap(wall, startNode, true);
     final wrapEnd = ownsWrap(wall, endNode, false);
     // FreeCAD's strip width is measured from its asymmetric wall frame datum.
-    final wrap = wall.independent()
-      && wall.exteriorPositive ? wall.faceDepth(true) + core / 2 : assembly.exteriorFinish;
+    final wrap = (wall.independent()
+      && wall.exteriorPositive) ? wall.faceDepth(true) + core / 2 : assembly.exteriorFinish;
     final width = Math.min(wrap, wall.span() / (wrapStart && wrapEnd ? 2 : 1));
     final startWrap = wrapStart ? width : 0.0;
     final endWrap = wrapEnd ? width : 0.0;
@@ -107,20 +109,20 @@ class WallSheathing {
       row -= 2400;
     }
     final openings = [for (o in wall.openings) o.framingCut()];
-    openings.sort((a, b) -> a.along - b.along);
+    openings.sort((a, b) -> std.Comparison.compare(a.along, b.along));
     final clearOpenings = [for (opening in openings) new SheetCutout(opening.along - wall.startTrim,
       opening.along - wall.startTrim + opening.width, opening.cutBase(), opening.sill + opening.height)];
     for (opening in openings) {
       bands.push(opening.cutBase());
       bands.push(opening.sill + opening.height);
     }
-    bands.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    bands.sort((a, b) -> std.Comparison.compare(a, b));
 
     var inside = core / 2, outside = core / 2;
     final interiorCuts = clearOpenings.concat(interiorNotches);
-    interiorCuts.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+    interiorCuts.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     final exteriorCuts = clearOpenings.concat(exteriorNotches);
-    exteriorCuts.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+    exteriorCuts.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     for (layer in assembly.layers) {
       if (layer.face == "") continue;
       final exterior = layer.face == "exterior";
@@ -134,7 +136,9 @@ class WallSheathing {
         if (endWrap > 0) cornerPieces(result, wall, layer, height, false, endWrap, offset, edge);
         outside += layer.thickness;
       }
-        else inside += layer.thickness;
+      else {
+        inside += layer.thickness;
+      }
 
       final cuts = exterior ? exteriorCuts : interiorCuts;
       // Room walls extend to the outer face of the peer. Stop the inner lining at its core.
@@ -144,7 +148,9 @@ class WallSheathing {
       final joints = joints(wall, layer, junctions);
       final stops:Array<Float> = [];
       for (x in joints) {
-        if (layer.jointSetback == 0) stops.push(x);
+        if (layer.jointSetback == 0) {
+          stops.push(x);
+        }
         else {
           stops.push(x - layer.jointSetback);
           stops.push(x + layer.jointSetback);
@@ -152,7 +158,9 @@ class WallSheathing {
       }
       stops.sort((a, b) -> std.Comparison.compare(a, b));
       final rows = bands.copy();
-      for (z in [layer.workshopBase, layer.workshopTop]) if (z > 0 && z < height) rows.push(z);
+      for (z in [layer.workshopBase, layer.workshopTop]) {
+        if (z > 0 && z < height) rows.push(z);
+      }
       rows.sort((a, b) -> std.Comparison.compare(a, b));
       for (band in 0...rows.length - 1) {
         final bottom = rows[band], top = rows[band + 1];
@@ -177,7 +185,9 @@ class WallSheathing {
           }
         }
         function span(end:Float):Void {
-          for (x in stops) if (x > start && x < end) boards(x);
+          for (x in stops) {
+            if (x > start && x < end) boards(x);
+          }
           boards(end);
         }
         for (cut in cuts) {
@@ -193,29 +203,33 @@ class WallSheathing {
       final copies = liner.material == "Gypsum" && liner.thickness == 25 ? 2 : 1;
       final thickness = liner.thickness / copies;
       final liningMaterial = liner.material;
-      for (opening in openings) for (copy in 0...copies) {
-        final prior = copy * thickness;
-        final left = opening.along - wall.startTrim - prior - thickness;
-        final right = opening.along - wall.startTrim + opening.width + prior;
-        final top = opening.sill + opening.height + prior;
-        final bottom = opening.cutBase() > 0 ? opening.cutBase() - prior : 0.0;
-        function reveal(side:String, along:Float, base:Float, rWidth:Float, rHeight:Float):Void {
-          final id = 'sheathing/${opening.id}/$side' + (copy == 0 ? "" : "/outer");
-          final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, rWidth, rHeight,
-            core);
-          result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source: liner));
+      for (opening in openings) {
+        for (copy in 0...copies) {
+          final prior = copy * thickness;
+          final left = opening.along - wall.startTrim - prior - thickness;
+          final right = opening.along - wall.startTrim + opening.width + prior;
+          final top = opening.sill + opening.height + prior;
+          final bottom = opening.cutBase() > 0 ? opening.cutBase() - prior : 0.0;
+          function reveal(side:String, along:Float, base:Float, rWidth:Float, rHeight:Float):Void {
+            final id = 'sheathing/${opening.id}/$side' + (copy == 0 ? "" : "/outer");
+            final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, rWidth, rHeight,
+              core);
+            result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source: liner));
+          }
+          reveal("head", left, top, right - left + thickness, thickness);
+          if (opening.cutBase() > 0)
+            reveal("sill", left, bottom - thickness, right - left + thickness, thickness);
+          reveal("start", left, bottom, thickness, top - bottom);
+          reveal("end", right, bottom, thickness, top - bottom);
         }
-        reveal("head", left, top, right - left + thickness, thickness);
-        if (opening.cutBase() > 0)
-          reveal("sill", left, bottom - thickness, right - left + thickness, thickness);
-        reveal("start", left, bottom, thickness, top - bottom);
-        reveal("end", right, bottom, thickness, top - bottom);
       }
     }
     if (startNode.kind == FreeEnd) caps(result, wall, height, true);
     if (endNode.kind == FreeEnd) caps(result, wall, height, false);
     final fitted:Array<SheathingPiece> = [];
-    if (head != null) for (piece in result) clip(fitted, piece, head);
+    if (head != null) {
+      for (piece in result) clip(fitted, piece, head);
+    }
     return head == null ? result : fitted;
   }
 
@@ -236,9 +250,11 @@ class WallSheathing {
       final slope = (head.at(b) - head.at(a)) / (b - a);
       final start = head.at(a) - inset * Math.sqrt(1 + slope * slope) - c.base;
       final cuts = [a, b];
-      if (Math.abs(slope) > 0.000001) for (h in [0.0, c.height]) {
-        final x = a + (h - start) / slope;
-        if (x > a && x < b) cuts.push(x);
+      if (Math.abs(slope) > 0.000001) {
+        for (h in [0.0, c.height]) {
+          final x = a + (h - start) / slope;
+          if (x > a && x < b) cuts.push(x);
+        }
       }
       cuts.sort((u, v) -> std.Comparison.compare(u, v));
       function at(x:Float):Float return Math.max(0, Math.min(c.height, start + slope * (x - a)));
@@ -273,7 +289,9 @@ class WallSheathing {
       final station = (wall.vertical ? node.y - wall.y : node.x - wall.x) - wall.startTrim;
       for (branch in node.contacts) {
         if (branch.wall.vertical == wall.vertical || branch.through()
-          || branch.wall.assembly.wallContribution != SteelFraming.ID) continue;
+          || branch.wall.assembly.wallContribution != SteelFraming.ID) {
+          continue;
+        }
         final positive = (branch.along == 0) != wall.vertical;
         if ((positive == wall.exteriorPositive) != exterior) continue;
         final half = SteelFraming.preset(branch.wall).web / 2;
@@ -340,7 +358,7 @@ class WallSheathing {
   public static function takeoff(building:Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
       return takeoff(building, new ResolvedFraming(building));
-    if (resolved != null) resolved.requireSnapshot(building);
+    resolved?.requireSnapshot(building);
     final csv = new StringBuilder();
     final stock = LatticeJoist.present(building) || BaseAnchor.present(building)
       || building.storeys.exists(l -> l.ceilings.length > 0 || l.slabs.exists(p -> p.floorFoundation > 0));
@@ -355,8 +373,10 @@ class WallSheathing {
       }
       final specs = [for (spec in totals.keys()) spec];
       specs.sort((a, b) -> std.Comparison.compare(a, b));
-      for (spec in specs) csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
-        + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
+      for (spec in specs) {
+        csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
+          + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
+      }
     }
     function generalRoofHardware(level:String, host:String,
         connections:Array<GeneralRoofFraming.RoofConnection>):Void {
@@ -367,8 +387,10 @@ class WallSheathing {
       }
       final specs = [for (spec in totals.keys()) spec];
       specs.sort((a, b) -> std.Comparison.compare(a, b));
-      for (spec in specs) csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
-        + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
+      for (spec in specs) {
+        csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
+          + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
+      }
     }
     csv.append("storey,wall,material,specification,pieces,length_m,area_m2,volume_m3" + (stock ? ",sku,stock_kg" : "")
       + "\n");
@@ -426,9 +448,11 @@ class WallSheathing {
       if (resolved != null) {
         final fixings = resolved.bearings.filter(a -> a.spec.frame == floor.panel.id);
         final labels:Array<String> = [];
-        for (a in fixings) if (!labels.contains(a.description())) labels.push(a.description());
+        for (a in fixings) {
+          if (!labels.contains(a.description())) labels.push(a.description());
+        }
         for (label in labels) {
-          final count = fixings.filter(a -> a.description() == label).length;
+          final count = fixings.count(a -> a.description() == label);
           csv.append(SteelFraming.quote(floor.storey.id) + "," + SteelFraming.quote(floor.panel.id)
             + ',Fastener,$label,$count,0,0,0,,\n');
         }
@@ -441,7 +465,7 @@ class WallSheathing {
         final m = entry.member;
         final piece = m.sheetPiece;
         if (piece == null) continue;
-        final holes = entry.operations.filter(op -> op.bore != null).length;
+        final holes = entry.operations.count(op -> op.bore != null);
         final removed = holes * Math.PI * Math.pow(ConnectionPattern.hole / 2, 2) * unit.joint.gauge;
         final stockVolume = m.length * piece.blank * unit.joint.gauge / 1e9;
         csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},Steel,${m.profile},'
@@ -449,10 +473,12 @@ class WallSheathing {
       }
       hardware(unit.roof.spec.level, unit.id, unit.rivets);
       if (unit.roof.spec.cassetteCover != null) {
-        for (part in unit.roof.trim) if (part.covering) {
-          final area = unit.length * unit.width;
-          csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
-            + '${part.layer.thickness} mm,1,0,${round(area/1e6)},${round(area*part.layer.thickness/1e9)},,\n');
+        for (part in unit.roof.trim) {
+          if (part.covering) {
+            final area = unit.length * unit.width;
+            csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
+              + '${part.layer.thickness} mm,1,0,${round(area/1e6)},${round(area*part.layer.thickness/1e9)},,\n');
+          }
         }
         return;
       }
@@ -471,40 +497,47 @@ class WallSheathing {
     if (resolved == null) {
       for (storey in building.storeys) {
         final network = storey.walls.exists(wall -> wall.assembly.coreThickness > 0) ? storey.wallNetwork() : null;
-        for (wall in storey.walls)
+        for (wall in storey.walls) {
           row(storey.id, wall.id,
             SteelFraming.members(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)),
             pieces(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)));
+        }
       }
       for (floor in ResolvedFraming.resolveFloors(building)) emitFloor(floor);
       for (unit in ResolvedFraming.resolveCassettes(building)) emitCassette(unit);
       for (roofFrame in ResolvedFraming.resolveGeneralRoofs(building)) emitGeneralRoof(roofFrame);
-    } else for (host in resolved.hosts()) switch host.source {
-      case WallHost(wall):
-        row(wall.storey.id, wall.wall.id, wall.schedule.map(entry -> entry.member), wall.sheathing);
-      case FloorHost(floor):
-        emitFloor(floor);
-      case CassetteHost(unit):
-        emitCassette(unit);
-      case GeneralRoofHost(roofFrame):
-        emitGeneralRoof(roofFrame);
+    } else {
+      for (host in resolved.hosts()) {
+        switch host.source {
+          case WallHost(wall):
+            row(wall.storey.id, wall.wall.id, wall.schedule.map(entry -> entry.member), wall.sheathing);
+          case FloorHost(floor):
+            emitFloor(floor);
+          case CassetteHost(unit):
+            emitCassette(unit);
+          case GeneralRoofHost(roofFrame):
+            emitGeneralRoof(roofFrame);
+        }
+      }
     }
     if (resolved != null && resolved.dowels.length > 0) {
       final pins = resolved.dowels;
       function dowels(level:String, id:String):Void {
-        final n = pins.filter(p -> p.host == id).length;
+        final n = pins.count(p -> p.host == id);
         if (n > 0)
           csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(id)},Fastener,${ConcreteJoint.label},$n,0,0,0,,\n');
       }
       for (b in building.beams) dowels(b.spec.level, b.spec.id);
       for (c in building.columns) dowels(c.base, c.id);
     }
-    if (resolved != null) for (run in resolved.walls) {
-      hardware(run.storey.id, run.wall.id, run.rivets);
-      final anchors = resolved.anchors.filter(a -> a.run.wall.id == run.wall.id);
-      if (anchors.length == 0) continue;
-      csv.append('${SteelFraming.quote(run.storey.id)},${SteelFraming.quote(run.wall.id)},Fastener,'
-        + '${anchors[0].description()},${anchors.length},0,0,0,,\n');
+    if (resolved != null) {
+      for (run in resolved.walls) {
+        hardware(run.storey.id, run.wall.id, run.rivets);
+        final anchors = resolved.anchors.filter(a -> a.run.wall.id == run.wall.id);
+        if (anchors.length == 0) continue;
+        csv.append('${SteelFraming.quote(run.storey.id)},${SteelFraming.quote(run.wall.id)},Fastener,'
+          + '${anchors[0].description()},${anchors.length},0,0,0,,\n');
+      }
     }
     for (item in RoomCourse.resolve(building)) {
       final material = SteelFraming.quote(item.course.layer.material);

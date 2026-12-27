@@ -389,7 +389,9 @@ class PurePartComponent {
 
   static function parseUnitVec(values:Array<Float>, owner:String):Result<Array<Float>, String> {
     if (values.length != 3) return Err('$owner requires exactly 3 components');
-    for (v in values) if (!Math.isFinite(v)) return Err('$owner components must be finite');
+    for (v in values) {
+      if (!Math.isFinite(v)) return Err('$owner components must be finite');
+    }
     final len = len3(values);
     if (len < 1e-12) return Err('$owner must not be zero');
     return Ok([values[0] / len, values[1] / len, values[2] / len]);
@@ -422,7 +424,9 @@ class PurePartComponent {
     return switch model.resolve(prefix + "." + key) {
       case Ok(List(items)):
         final out:Array<Float> = [];
-        for (item in items) if (item is Number(n, _)) out.push(n);
+        for (item in items) {
+          if (item is Number(n, _)) out.push(n);
+        }
         out;
       default: null;
     };

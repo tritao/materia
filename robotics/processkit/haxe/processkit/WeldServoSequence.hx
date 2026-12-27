@@ -16,7 +16,7 @@ class WeldServoSequence {
   public private(set) var completed:Bool = false;
   public private(set) var failure:Null<String> = null;
   final servo:ServoSession;
-  final input:String->Null<EventValue>;
+  final input:(String) -> Null<EventValue>;
   final acknowledgmentTimeout:Float;
   var ops:Array<MotionOp> = [];
   var cursor:Int = 0;
@@ -26,7 +26,7 @@ class WeldServoSequence {
   var boundary:Float = 0.0;
   var active:Bool = false;
 
-  public function new(servo:ServoSession, input:String->Null<EventValue>, acknowledgmentTimeout:Float = 1.0) {
+  public function new(servo:ServoSession, input:(String) -> Null<EventValue>, acknowledgmentTimeout:Float = 1.0) {
     if (servo == null || input == null || !(acknowledgmentTimeout > 0.0) || !Math.isFinite(acknowledgmentTimeout))
       throw "Weld servo sequence needs its stream, input reader and positive acknowledgment timeout";
     this.servo = servo;
@@ -37,15 +37,17 @@ class WeldServoSequence {
   public function start(operations:Array<MotionOp>):Void {
     if (active) throw "Weld servo sequence is already active";
     if (operations == null || operations.length > 256) throw "Invalid weld servo sequence";
-    for (op in operations) switch op {
-      case SetOutput(_, _):
-      case Dwell(seconds):
-        if (!Math.isFinite(seconds) || seconds < 0) throw "Invalid weld servo dwell";
-      case WaitInput(_, _, timeout):
-        if (timeout == null || !Math.isFinite(timeout) || timeout <= 0)
-          throw "Invalid weld servo input timeout";
-      default:
-        throw "Weld servo sequence accepts only outputs, waits and dwells";
+    for (op in operations) {
+      switch op {
+        case SetOutput(_, _):
+        case Dwell(seconds):
+          if (!Math.isFinite(seconds) || seconds < 0) throw "Invalid weld servo dwell";
+        case WaitInput(_, _, timeout):
+          if (timeout == null || !Math.isFinite(timeout) || timeout <= 0)
+            throw "Invalid weld servo input timeout";
+        default:
+          throw "Weld servo sequence accepts only outputs, waits and dwells";
+      }
     }
     ops = operations.copy();
     cursor = 0;
@@ -94,39 +96,43 @@ class WeldServoSequence {
         pending = [];
         pendingCursor = 0;
       }
-      while (cursor < ops.length) switch ops[cursor] {
-        case SetOutput(_, _):
-          var events:Array<ProcessTimedEvent> = [];
-          var consecutive = true;
-          while (cursor < ops.length && consecutive) switch ops[cursor] {
-            case SetOutput(channel, value):
-              events.push(new ProcessTimedEvent(Int64.ofInt(0), channel, toRuntime(value)));
+      while (cursor < ops.length) {
+        switch ops[cursor] {
+          case SetOutput(_, _):
+            var events:Array<ProcessTimedEvent> = [];
+            var consecutive = true;
+            while (cursor < ops.length && consecutive) {
+              switch ops[cursor] {
+                case SetOutput(channel, value):
+                  events.push(new ProcessTimedEvent(Int64.ofInt(0), channel, toRuntime(value)));
+                  cursor++;
+                default:
+                  consecutive = false;
+              }
+            }
+            servo.queueEvents(events);
+            pending = events;
+            queuedAt = time;
+            return;
+          case WaitInput(channel, predicate, timeout):
+            var expected = switch predicate {
+              case Equals(value): value;
+            };
+            var actual = input(channel);
+            if (actual != null && same(toRuntime(actual), toRuntime(expected))) {
               cursor++;
-            default:
-              consecutive = false;
-          }
-          servo.queueEvents(events);
-          pending = events;
-          queuedAt = time;
-          return;
-        case WaitInput(channel, predicate, timeout):
-          var expected = switch predicate {
-            case Equals(value): value;
-          };
-          var actual = input(channel);
-          if (actual != null && same(toRuntime(actual), toRuntime(expected))) {
+              boundary = time;
+            } else {
+              if (timeout != null && time - boundary > timeout) throw 'Timed out waiting for $channel';
+              return;
+            }
+          case Dwell(seconds):
+            if (time - boundary + 1e-9 < seconds) return;
             cursor++;
             boundary = time;
-          } else {
-            if (timeout != null && time - boundary > timeout) throw 'Timed out waiting for $channel';
-            return;
-          }
-        case Dwell(seconds):
-          if (time - boundary + 1e-9 < seconds) return;
-          cursor++;
-          boundary = time;
-        default:
-          throw "Invalid weld servo sequence operation";
+          default:
+            throw "Invalid weld servo sequence operation";
+        }
       }
       active = false;
       completed = true;

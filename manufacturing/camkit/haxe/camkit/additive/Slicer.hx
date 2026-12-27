@@ -51,11 +51,11 @@ class SliceResult {
  */
 class Slicer {
   public static function slice(part:Part,
-      settings:SlicerSettings, ?profile:PrinterProfile, ?objectName:String = "part"):SliceResult {
+      settings:SlicerSettings, ?profile:PrinterProfile, objectName:String = "part"):SliceResult {
     if (part == null || settings == null) throw "slicing needs a part and settings";
     settings.validate();
     var began = std.time.Clock.unixTime();
-    var machine = profile == null ? PrinterProfile.bed220() : profile;
+    var machine = profile ?? PrinterProfile.bed220();
     var run = new SliceRun(part, settings, machine, objectName);
     defer run.close();
     var program = run.run();
@@ -99,7 +99,7 @@ private class SliceRun implements std.Disposable {
   public function close():Void {
     for (region in regions) region.close();
     regions.truncate(0);
-    if (placed != null) placed.close();
+    placed?.close();
     placed = null;
   }
 
@@ -170,9 +170,11 @@ private class SliceRun implements std.Disposable {
     var from = profile.purgeStart, to = profile.purgeEnd;
     travelTo(from.x, from.y, from.z, start);
     unretract(start);
-    if (profile.purgePrimeLength > 0.0) ops.push(ToolpathOp.FilamentMove(profile.purgePrimeLength,
-      settings.retractSpeed,
-      start));
+    if (profile.purgePrimeLength > 0.0) {
+      ops.push(ToolpathOp.FilamentMove(profile.purgePrimeLength,
+        settings.retractSpeed,
+        start));
+    }
     var purgeWidth = profile.purgeWidth, purgeHeight = profile.purgeHeight;
     var area = toolpathkit.path.BeadSection.area(purgeWidth, purgeHeight);
     ops.push(ToolpathOp.Deposit(area, purgeWidth, purgeHeight, start));
@@ -234,7 +236,9 @@ private class SliceRun implements std.Disposable {
       var skirt:Array<PlanarLoop> = [];
       for (k in 0...s.skirtLoops) {
         var grown = keep(section.offset((s.skirtDistance + s.lineWidth / 2.0 + k * spacing) * millimetres));
-        for (loop in grown.loops()) if (loop.outer) skirt.push(loop);
+        for (loop in grown.loops()) {
+          if (loop.outer) skirt.push(loop);
+        }
       }
       printLoops(skirt, top, thickness, PrintFeature.Skirt, layer, "skirt", s.skirtSpeed);
     }
@@ -277,15 +281,17 @@ private class SliceRun implements std.Disposable {
         "solid-infill",
         layer == 0 ? s.firstLayerSpeed : (topmost ? s.topSolidInfillSpeed : s.solidInfillSpeed));
     }
-    if (sparse != null && !sparse.isEmpty()) printFill(sparse,
-      angle,
-      s.lineWidth / s.infillDensity,
-      top,
-      thickness,
-      PrintFeature.Infill,
-      layer,
-      "infill",
-      layer == 0 ? s.firstLayerSpeed : s.infillSpeed);
+    if (sparse != null && !sparse.isEmpty()) {
+      printFill(sparse,
+        angle,
+        s.lineWidth / s.infillDensity,
+        top,
+        thickness,
+        PrintFeature.Infill,
+        layer,
+        "infill",
+        layer == 0 ? s.firstLayerSpeed : s.infillSpeed);
+    }
   }
 
   /** Is layer `layer` the last of its stack, with nothing above it? */
@@ -383,7 +389,7 @@ private class SliceRun implements std.Disposable {
   }
 
   /** Scanline passes across every face of the region, as [x0, y0, x1, y1] in metres. */
-  function fillLines(region:PlanarRegion, angle:Float, spacing:Float, top:Float):Array<Array<Float>> {
+  function fillLines(region:PlanarRegion, angle:Float, spacing:Float, _top:Float):Array<Array<Float>> {
     var cosine = Math.cos(angle), sine = Math.sin(angle);
     var faces = new Map<Int, Array<PlanarLoop>>();
     var order:Array<Int> = [];

@@ -82,10 +82,9 @@ class LaminatedPanel {
     this.fabrication = fabrication;
     this.jointMethod = jointMethod;
     this.coating = coating;
-    this.qualifications = qualifications == null ? {
+    this.qualifications = qualifications ?? {
       coolantRecord: null, heatLimitC: null, fireClass: null, fireRecord: null, impactRecord: null
-    }
-      : qualifications;
+    };
     this.stiffnessPa = stiffnessPa;
     this.costPerM2 = costPerM2;
     validate();
@@ -97,7 +96,9 @@ class LaminatedPanel {
   function property(value:Null<PanelProperty>, name:String, positive:Bool):Void {
     if (value == null) return;
     if (!Math.isFinite(value.value)
-      || (positive && value.value <= 0) || blank(value.source)) fail('invalid $name or missing source');
+      || (positive && value.value <= 0) || blank(value.source)) {
+      fail('invalid $name or missing source');
+    }
   }
 
   public function validate():Void {
@@ -111,9 +112,13 @@ class LaminatedPanel {
     property(costPerM2, "cost", true);
     property(qualifications.heatLimitC, "heat limit", false);
     for (record in [qualifications.coolantRecord, qualifications.fireRecord,
-      qualifications.impactRecord]) if (record != null && blank(record)) fail("empty qualification record");
+      qualifications.impactRecord]) {
+      if (record != null && blank(record)) fail("empty qualification record");
+    }
     if ((qualifications.fireClass
-      == null) != (qualifications.fireRecord == null)) fail("fire class requires a source record and vice versa");
+      == null) != (qualifications.fireRecord == null)) {
+      fail("fire class requires a source record and vice versa");
+    }
     if (qualifications.fireClass != null && blank(qualifications.fireClass)) fail("empty fire class");
   }
 
@@ -126,8 +131,10 @@ class LaminatedPanel {
   public function arealMassKgM2():Float {
     validate();
     var result = 0.0;
-    for (layer in layers) result += MaterialLibrary.require(layer.materialId).physical.density
-      * layer.thicknessMm / 1000;
+    for (layer in layers) {
+      result += MaterialLibrary.require(layer.materialId).physical.density
+        * layer.thicknessMm / 1000;
+    }
     return result;
   }
 

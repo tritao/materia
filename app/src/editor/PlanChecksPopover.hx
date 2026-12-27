@@ -100,10 +100,14 @@ class PlanChecksPopover {
         accessibilityLabel: "Go to " + name + ": " + warning.reason)),
       new Keyed("reason", new Text(warning.reason, reason, tokens.textSecondary, wrapped))
     ], text))];
-    if (needsDoor(warning.reason)) cells.push(new Keyed("door", new Button("Add door", null,
-      () -> state.addDoorFor(warning), null, ButtonVariant.Secondary, accessibilityLabel: "Add door to " + name)));
-    else if (needsFlip(warning.reason)) cells.push(new Keyed("flip", new Button("Flip swing", null,
-      () -> flipSwing(state, warning), null, ButtonVariant.Secondary, accessibilityLabel: "Flip swing of " + name)));
+    if (needsDoor(warning.reason)) {
+      cells.push(new Keyed("door", new Button("Add door", null,
+        () -> state.addDoorFor(warning), null, ButtonVariant.Secondary, accessibilityLabel: "Add door to " + name)));
+    }
+    else if (needsFlip(warning.reason)) {
+      cells.push(new Keyed("flip", new Button("Flip swing", null,
+        () -> flipSwing(state, warning), null, ButtonVariant.Secondary, accessibilityLabel: "Flip swing of " + name)));
+    }
     final style = new LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,

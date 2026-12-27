@@ -47,7 +47,9 @@ class CastingProcessAnalysis {
     if (fabrication != null) fabrication = materia.tooling.export.FabricationSpec.FabricationSpecs.copy(fabrication);
     var spec = ProcessSpecs.copy(raw);
     if (spec.recipeFingerprint
-      != ToolingCodec.recipeFingerprint(p.document.recipe)) throw "Stale process recipe fingerprint";
+      != ToolingCodec.recipeFingerprint(p.document.recipe)) {
+      throw "Stale process recipe fingerprint";
+    }
     var sourceFingerprint = CastingMoldPlanner.fingerprint(p);
     var fingerprint = CastingProcessAnalysis.fingerprint(p, spec, gravityMps2, fabrication);
     var projection = FillTooling.project(p);
@@ -55,11 +57,17 @@ class CastingProcessAnalysis {
       var bounds =
         materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(member.panel));
       var bottom = Math.POSITIVE_INFINITY;
-      for (x in [bounds.x, bounds.x + bounds.width]) for (y in [bounds.y, bounds.y + bounds.height]) for (z in [
-        0.0,
-        member.panel.stock.measuredThickness
-      ]) bottom = Math.min(bottom,
-        materia.assembly.AssemblyFrames.transformPoint(member.pose, x, y, z).z);
+      for (x in [bounds.x, bounds.x + bounds.width]) {
+        for (y in [bounds.y, bounds.y + bounds.height]) {
+          for (z in [
+            0.0,
+            member.panel.stock.measuredThickness
+          ]) {
+            bottom = Math.min(bottom,
+              materia.assembly.AssemblyFrames.transformPoint(member.pose, x, y, z).z);
+          }
+        }
+      }
       {
         id: member.panel.id, bottomMm: Math.max(p.envelope.z, bottom)
       };
@@ -81,18 +89,23 @@ class CastingProcessAnalysis {
     var geometry = materia.tooling.casting.CastingSourceRegions.derive(p.document);
     var pourGeometry = materia.tooling.casting.CastingSourceRegions.derive(p.document);
     var fillAssessment:FillAssessment;
-    if (pourGeometry.regions == null) fillAssessment = exactFill == null ? {
-      report: null,
-      validation: materia.tooling.casting.CastingSourceRegions.checks(pourGeometry, "process.fill.geometry")
+    if (pourGeometry.regions == null) {
+      fillAssessment = exactFill == null ? {
+        report: null,
+        validation: materia.tooling.casting.CastingSourceRegions.checks(pourGeometry, "process.fill.geometry")
+      }
+        : exactFill(p, fillSettings);
     }
-      : exactFill(p, fillSettings);
-    else fillAssessment = FillAnalysis.assessRegions(pourGeometry, p.document.setup.fillHeightMm, fillSettings);
-    if (projection.unsupportedIds.length > 0)
+    else {
+      fillAssessment = FillAnalysis.assessRegions(pourGeometry, p.document.setup.fillHeightMm, fillSettings);
+    }
+    if (projection.unsupportedIds.length > 0) {
       fillAssessment.validation.push(FillAnalysis.check("process.fill.tooling-projection",
         projection.unsupportedIds,
         Unsupported,
         "Exact tooling projection is unavailable for these members.",
         []));
+    }
     var fill = fillAssessment.report;
     var sectionAssessment = OrthogonalSections.assessRegions(geometry, sourceFingerprint);
     var sections = sectionAssessment.report;
@@ -100,11 +113,15 @@ class CastingProcessAnalysis {
     if (exactAggregate != null) {
       aggregate = exactAggregate(p, spec.castability);
       if (aggregate.sourceFingerprint != sourceFingerprint || ToolingCodec.canonical(aggregate.limits)
-        != ToolingCodec.canonical(spec.castability)) throw "Stale aggregate wall geometry or mix-design limits";
-    } else if (sections != null) aggregate = AggregateGate.fromSections(p.document,
-      sourceFingerprint,
-      spec.castability,
-      sections);
+        != ToolingCodec.canonical(spec.castability)) {
+        throw "Stale aggregate wall geometry or mix-design limits";
+      }
+    } else if (sections != null) {
+      aggregate = AggregateGate.fromSections(p.document,
+        sourceFingerprint,
+        spec.castability,
+        sections);
+    }
     if (aggregate != null) aggregate = AggregateGate.withFill(p.document.input.id, aggregate, fill);
     var castability = CastabilityAnalysis.analyze(p.document,
       spec,
@@ -118,9 +135,13 @@ class CastingProcessAnalysis {
     var compound = compoundCheck(p.document.input.id, spec, sections, pour, fabrication);
     if (compound.status == Unsupported && sections == null) {
       var ids = compound.affectedIds.copy();
-      for (finding in sectionAssessment.validation) if (finding.status == Unsupported) for (id in finding.affectedIds) {
-        var owner = id;
-        if (ids.indexOf(owner) < 0) ids.push(owner);
+      for (finding in sectionAssessment.validation) {
+        if (finding.status == Unsupported) {
+          for (id in finding.affectedIds) {
+            var owner = id;
+            if (!ids.contains(owner)) ids.push(owner);
+          }
+        }
       }
       std.Comparison.sort(ids);
       compound = {
@@ -140,7 +161,9 @@ class CastingProcessAnalysis {
     for (check in checks) {
       var previous = unique.get(check.rule);
       if (previous != null && ToolingCodec.canonical(previous)
-        != ToolingCodec.canonical(check)) throw "Conflicting process validation: " + check.rule;
+        != ToolingCodec.canonical(check)) {
+        throw "Conflicting process validation: " + check.rule;
+      }
       unique.set(check.rule, check);
     }
     checks = [for (check in unique) check];
@@ -189,7 +212,9 @@ class CastingProcessAnalysis {
     message:String
   } {
     if (!Math.isFinite(lowerMm + upperMm)
-      || lowerMm < 0 || upperMm < lowerMm || upperMm <= 0) throw "Invalid certified section interval";
+      || lowerMm < 0 || upperMm < lowerMm || upperMm <= 0) {
+      throw "Invalid certified section interval";
+    }
     return switch limit {
       case Unresolved(reason):
         {status: Pending, message: reason};
@@ -220,7 +245,7 @@ class CastingProcessAnalysis {
       notes:Array<String> = [],
       evidence:Array<String> = [];
     var ids = [sourceId];
-    var schedule = pour == null ? null : pour.schedule;
+    var schedule = pour?.schedule;
     switch spec.compound.reference {
       case Unresolved(reason):
         missing.push(reason);
@@ -230,16 +255,22 @@ class CastingProcessAnalysis {
         else if (reference != fabrication.resinReference)
           failures.push("Compound datasheet and fabrication name different resin systems");
         if (spec.mixComposition != null && reference != spec.mixComposition
-          .compoundReference) failures.push("Compound datasheet and weighed mix name different resin systems");
+          .compoundReference) {
+          failures.push("Compound datasheet and weighed mix name different resin systems");
+        }
     }
     switch spec.compound.thickness {
       case Unresolved(reason):
         missing.push(reason);
       case Section(maximum):
-        if (sections == null) unsupported.push("Exact non-box maximum section is unsupported");
+        if (sections == null) {
+          unsupported.push("Exact non-box maximum section is unsupported");
+        }
         else {
           var bound = sections.junction;
-          for (id in bound.witnessSourceIds) if (ids.indexOf(id) < 0) ids.push(id);
+          for (id in bound.witnessSourceIds) {
+            if (!ids.contains(id)) ids.push(id);
+          }
           notes.push("Section diameter "
             + bound.lowerDiameterMm + ".." + bound.upperDiameterMm + " mm; datasheet maximum " + maximum + " mm");
           var section = sectionLimit(bound.lowerDiameterMm, bound.upperDiameterMm, spec.compound.thickness);
@@ -247,7 +278,9 @@ class CastingProcessAnalysis {
           else if (section.status == Pending) missing.push(section.message);
         }
       case Layer(maximum):
-        if (schedule == null) missing.push("Mixer and batch level ranges");
+        if (schedule == null) {
+          missing.push("Mixer and batch level ranges");
+        }
         else {
           var layer = schedule.batches[schedule.batches.length - 1].upperHeightMm - schedule.batches[0].lowerHeightMm;
           notes.push("Continuous poured layer "
@@ -259,7 +292,9 @@ class CastingProcessAnalysis {
       case Unresolved(reason):
         missing.push(reason);
       case Known(maximum):
-        if (pour == null) missing.push("Exact pour quantity");
+        if (pour == null) {
+          missing.push("Exact pour quantity");
+        }
         else {
           var mass = pour.totalMixMassKg;
           notes.push("Continuous lift mass " + mass

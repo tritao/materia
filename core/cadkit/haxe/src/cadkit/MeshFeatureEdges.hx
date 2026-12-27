@@ -5,7 +5,7 @@ private typedef EdgeSides = {
   var normals:Array<Array<Float>>;
 }
 
-/**
+/*
  * Which tessellated edge segments are feature edges worth drawing, without changing the topology: only a segment
  * shared by exactly two triangles whose analytic normals agree at both ends is smooth (a cylinder's seam, a face
  * split across a plane). Open, non-manifold, unmatched or degenerate segments stay visible, and a BRep edge is
@@ -38,7 +38,7 @@ private class StepBoundary {
 
 class MeshFeatureEdges {
   /** Faces whose normals differ by less than this are parallel for a step (cos 1 degree). */
-  static inline var PARALLEL_COS = 0.9998476951563913;
+  static inline final PARALLEL_COS = 0.9998476951563913;
 
   /**
    * One step height per segment of `edgeSegments`, in mesh units: how far apart the two parallel faces are that this
@@ -57,7 +57,7 @@ class MeshFeatureEdges {
     edgeSegments, edgeIds, false);
 
   /** Pixels an edge must span to read as a line: one smaller than this is a dot, and fades. */
-  static inline var READABLE_PIXELS = 2.0;
+  static inline final READABLE_PIXELS = 2.0;
 
   /**
    * The size each segment of `edgeSegments` needs on screen to draw fully, in mesh units; it draws in proportion below
@@ -111,31 +111,39 @@ class MeshFeatureEdges {
         list.push(t);
       }
     }
-    for (list in edgeTriangles) for (x in list) for (y in list) {
-      var f = triangleFaces[x], g = triangleFaces[y];
-      var entry = f >= 0 && g >= 0 && f != g ? faces.get(f) : null;
-      if (entry != null) entry.neighbours.set(g, true);
+    for (list in edgeTriangles) {
+      for (x in list) {
+        for (y in list) {
+          var f = triangleFaces[x], g = triangleFaces[y];
+          var entry = f >= 0 && g >= 0 && f != g ? faces.get(f) : null;
+          entry?.neighbours?.set(g, true);
+        }
+      }
     }
     // Each face's boundary: mesh edges it shares with another face, with their end points.
     var edgeEnds:Map<String, Array<Int>> = [];
-    for (t in 0...triangleCount) for (j in 0...3) {
-      var a = indices.getInt32((t * 3 + j) * 4), b = indices.getInt32((t * 3 + (j + 1) % 3) * 4);
-      var key = pairKey(points[a], points[b]);
-      if (!edgeEnds.exists(key)) edgeEnds.set(key, [a, b]);
+    for (t in 0...triangleCount) {
+      for (j in 0...3) {
+        var a = indices.getInt32((t * 3 + j) * 4), b = indices.getInt32((t * 3 + (j + 1) % 3) * 4);
+        var key = pairKey(points[a], points[b]);
+        if (!edgeEnds.exists(key)) edgeEnds.set(key, [a, b]);
+      }
     }
     for (key => list in edgeTriangles) {
       var ends = edgeEnds.get(key);
       if (ends == null) continue;
-      for (x in list) for (y in list) {
-        var f = triangleFaces[x], g = triangleFaces[y];
-        var entry = f >= 0 && g >= 0 && f != g ? faces.get(f) : null;
-        if (entry != null) entry.boundary.push(new StepBoundary([
-          vertex(ends[0], 0),
-          vertex(ends[0], 1),
-          vertex(ends[0], 2)
-        ],
-          [vertex(ends[1], 0), vertex(ends[1], 1), vertex(ends[1], 2)],
-          g));
+      for (x in list) {
+        for (y in list) {
+          var f = triangleFaces[x], g = triangleFaces[y];
+          var entry = f >= 0 && g >= 0 && f != g ? faces.get(f) : null;
+          entry?.boundary?.push(new StepBoundary([
+            vertex(ends[0], 0),
+            vertex(ends[0], 1),
+            vertex(ends[0], 2)
+          ],
+            [vertex(ends[1], 0), vertex(ends[1], 1), vertex(ends[1], 2)],
+            g));
+        }
       }
     }
     // A face is planar when every vertex lies on the plane of its area-weighted normal.
@@ -157,10 +165,14 @@ class MeshFeatureEdges {
       var first = indices.getInt32(face.triangles[0] * 12);
       var offset = n[0] * vertex(first, 0) + n[1] * vertex(first, 1) + n[2] * vertex(first, 2);
       var planar = true, tolerance = Math.max(1e-7, scale * 1e-6);
-      for (t in face.triangles) for (j in 0...3) {
-        var v = indices.getInt32((t * 3 + j) * 4);
-        if (Math.abs(n[0] * vertex(v, 0) + n[1] * vertex(v, 1) + n[2] * vertex(v, 2) - offset) > tolerance) planar =
-          false;
+      for (t in face.triangles) {
+        for (j in 0...3) {
+          var v = indices.getInt32((t * 3 + j) * 4);
+          if (Math.abs(n[0] * vertex(v, 0) + n[1] * vertex(v, 1) + n[2] * vertex(v, 2) - offset) > tolerance) {
+            planar =
+              false;
+          }
+        }
       }
       face.planar = planar;
       face.normal = n;
@@ -190,15 +202,23 @@ class MeshFeatureEdges {
       // Into `narrow` is the side its triangle at this edge lies on, not where the rest of the face is: a ring's
       // far side lies opposite its near side.
       var inward = 0.0;
-      for (t in touching) if (triangleFaces[t] == narrow) for (j in 0...3) {
-        var v = indices.getInt32((t * 3 + j) * 4);
-        var along = (vertex(v, 0) - p0[0]) * u[0] + (vertex(v, 1) - p0[1]) * u[1] + (vertex(v, 2) - p0[2]) * u[2];
-        if (Math.abs(along) > Math.abs(inward)) inward = along;
+      for (t in touching) {
+        if (triangleFaces[t] == narrow) {
+          for (j in 0...3) {
+            var v = indices.getInt32((t * 3 + j) * 4);
+            var along = (vertex(v, 0) - p0[0]) * u[0] + (vertex(v, 1) - p0[1]) * u[1] + (vertex(v, 2) - p0[2]) * u[2];
+            if (Math.abs(along) > Math.abs(inward)) inward = along;
+          }
+        }
       }
       if (inward == 0.0) return 0.0;
-      if (inward < 0.0) for (axis in 0...3) u[axis] = -u[axis];
-      for (edge in n.boundary) for (q in [edge.start, edge.end])
-        scale = Math.max(scale, Math.abs((q[0] - p0[0]) * u[0] + (q[1] - p0[1]) * u[1] + (q[2] - p0[2]) * u[2]));
+      if (inward < 0.0) {
+        for (axis in 0...3) u[axis] = -u[axis];
+      }
+      for (edge in n.boundary) {
+        for (q in [edge.start, edge.end])
+          scale = Math.max(scale, Math.abs((q[0] - p0[0]) * u[0] + (q[1] - p0[1]) * u[1] + (q[2] - p0[2]) * u[2]));
+      }
       var tolerance = Math.max(1e-7, scale * 1e-7);
       for (edge in n.boundary) {
         var e = [edge.end[0] - edge.start[0], edge.end[1] - edge.start[1], edge.end[2] - edge.start[2]];
@@ -228,9 +248,11 @@ class MeshFeatureEdges {
         pointKey(strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)));
       var beside:Array<Int> = [];
       var list = edgeTriangles.get(key);
-      if (list != null) for (t in list) {
-        var f = triangleFaces[t];
-        if (f >= 0 && beside.indexOf(f) < 0) beside.push(f);
+      if (list != null) {
+        for (t in list) {
+          var f = triangleFaces[t];
+          if (f >= 0 && !beside.contains(f)) beside.push(f);
+        }
       }
       // The two faces this segment bounds, -1 where it has fewer (an open boundary) or none is known.
       if (strokeFaces != null) {
@@ -270,10 +292,12 @@ class MeshFeatureEdges {
             low.set(id, lo);
             high.set(id, hi);
           }
-          for (end in 0...2) for (axis in 0...3) {
-            var v = strokes.getDouble(i * 48 + end * 24 + axis * 8);
-            lo[axis] = Math.min(lo[axis], v);
-            hi[axis] = Math.max(hi[axis], v);
+          for (end in 0...2) {
+            for (axis in 0...3) {
+              var v = strokes.getDouble(i * 48 + end * 24 + axis * 8);
+              lo[axis] = Math.min(lo[axis], v);
+              hi[axis] = Math.max(hi[axis], v);
+            }
           }
         }
         for (i in 0...count) {
@@ -292,9 +316,11 @@ class MeshFeatureEdges {
   public static function triangleFaces(indexCount:Int, faceIndices:Array<Int>, firstIndices:Array<Int>,
       indexCounts:Array<Int>):Array<Int> {
     var result = [for (_ in 0...(indexCount / 3).toInt()) -1];
-    for (r in 0...faceIndices.length)
-      for (t in (firstIndices[r] / 3).toInt()...((firstIndices[r] + indexCounts[r]) / 3).toInt())
+    for (r in 0...faceIndices.length) {
+      for (t in (firstIndices[r] / 3).toInt()...((firstIndices[r] + indexCounts[r]) / 3).toInt()) {
         if (t >= 0 && t < result.length) result[t] = faceIndices[r];
+      }
+    }
     return result;
   }
 
@@ -338,9 +364,11 @@ class MeshFeatureEdges {
       requested.set(key, {normals: []});
     }
     var points:Array<String> = [];
-    for (i in 0...vertexCount) points.push(point(vertices.getDouble(i * 24),
-      vertices.getDouble(i * 24 + 8),
-      vertices.getDouble(i * 24 + 16)));
+    for (i in 0...vertexCount) {
+      points.push(point(vertices.getDouble(i * 24),
+        vertices.getDouble(i * 24 + 8),
+        vertices.getDouble(i * 24 + 16)));
+    }
     for (i in 0...(indexCount / 3).toInt()) {
       var triangle = [indices.getInt32(i * 12), indices.getInt32(i * 12 + 4), indices.getInt32(i * 12 + 8)];
       for (j in 0...3) {
@@ -355,7 +383,9 @@ class MeshFeatureEdges {
           b = swap;
         }
         var pairNormals:Array<Float> = [];
-        for (v in [a, b]) for (axis in 0...3) pairNormals.push(normals.getDouble(v * 24 + axis * 8));
+        for (v in [a, b]) {
+          for (axis in 0...3) pairNormals.push(normals.getDouble(v * 24 + axis * 8));
+        }
         sides.normals.push(pairNormals);
       }
     }
@@ -363,19 +393,27 @@ class MeshFeatureEdges {
     var ids:Null<Bytes> = edgeIds != null && edgeIds.length == count * 4 ? edgeIds : null;
     for (i in 0...count) {
       var sides = requested.get(keys[i]), smooth = sides != null && sides.normals.length == 2;
-      if (smooth && sides != null) for (endpoint in 0...2) {
-        var a = sides.normals[0], b = sides.normals[1], o = endpoint * 3;
-        var aa = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2];
-        var bb = b[o] * b[o] + b[o + 1] * b[o + 1] + b[o + 2] * b[o + 2];
-        var dot = a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2];
-        if (!Math.isFinite(dot + aa + bb)
-          || aa < 1e-20 || bb < 1e-20 || dot / Math.sqrt(aa * bb) < threshold) smooth = false;
+      if (smooth && sides != null) {
+        for (endpoint in 0...2) {
+          var a = sides.normals[0], b = sides.normals[1], o = endpoint * 3;
+          var aa = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2];
+          var bb = b[o] * b[o] + b[o + 1] * b[o + 1] + b[o + 2] * b[o + 2];
+          var dot = a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2];
+          if (!Math.isFinite(dot + aa + bb)
+            || aa < 1e-20 || bb < 1e-20 || dot / Math.sqrt(aa * bb) < threshold) {
+            smooth = false;
+          }
+        }
       }
       result.push(!smooth);
       if (!smooth && ids != null) features.set(ids.getInt32(i * 4), true);
     }
     // Never draw only part of one BRep edge when an endpoint/triangulation is uncertain.
-    if (ids != null) for (i in 0...count) if (features.exists(ids.getInt32(i * 4))) result[i] = true;
+    if (ids != null) {
+      for (i in 0...count) {
+        if (features.exists(ids.getInt32(i * 4))) result[i] = true;
+      }
+    }
     return result;
   }
 }

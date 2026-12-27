@@ -52,7 +52,7 @@ class MaterialPanel implements Observable {
   public function catalogName(id:String):String {
     if (id == "") return "";
     final item = builtins.find(m -> m.id == id);
-    return item == null ? "" : item.name;
+    return item?.name ?? "";
   }
 
   /**
@@ -69,7 +69,7 @@ class MaterialPanel implements Observable {
   /** Save was tried, so empty fields are reported too. */
   var tried = false;
   /** What to do once the user agrees to lose the form's changes; non-null while the panel asks. */
-  var leaving:Null<Void->Void> = null;
+  var leaving:Null<() -> Void> = null;
 
   public function new() {}
 
@@ -87,7 +87,7 @@ class MaterialPanel implements Observable {
   public function unsaved():Bool return form && [name, color, density].join("\n") != given.join("\n");
 
   /** Ends the form and goes on with `next`, asking first when that loses changes. */
-  function leave(next:Void->Void):Void {
+  function leave(next:() -> Void):Void {
     if (unsaved()) {
       leaving = next;
       return;
@@ -177,7 +177,7 @@ class MaterialPanel implements Observable {
     }
   }
 
-  function appendMaterialForm(editor:ArchitectureSession, plan:Plan, asked:Null<Void->Void>, rows:Array<Keyed>):Void {
+  function appendMaterialForm(editor:ArchitectureSession, plan:Plan, asked:Null<() -> Void>, rows:Array<Keyed>):Void {
     final missing = editing != "" && !exists(plan, editing);
     final submit = (_:String) -> save(editor);
     function problem(key:String, message:Null<String>, typed:Bool):Void
@@ -235,19 +235,21 @@ class MaterialPanel implements Observable {
     }
     pushText(rows, "uses", "Used in " + count + (count == 1 ? " place" : " places"));
     if (target == "") pushText(rows, "help", "Choose Material on an assembly layer to link it here.");
-    for (a in plan.binding.value.assembly) for (part in a.layer) {
-      final linked = part.material != "" && MaterialLibrary.reference(plan, part.material).key() == reference;
-      final title = a.header.labels[0] + " / " + part.header.labels[0];
-      if (part.header.id == target) {
-        pushText(rows, "target", "Selected layer · " + title);
-        pushRow(rows, "assign", [new Keyed("link", new Button(linked ? "Linked" : "Link material", null, () -> {
-          if (editor.create(MaterialLibrary.assign(plan, target, reference))) open = false;
-        }, !linked)),
-          new Keyed("unlink", new Button("Unlink", null, () -> {
-          if (editor.create(MaterialLibrary.assign(plan, target, ""))) open = false;
-        }, part.material != ""))]);
+    for (a in plan.binding.value.assembly) {
+      for (part in a.layer) {
+        final linked = part.material != "" && MaterialLibrary.reference(plan, part.material).key() == reference;
+        final title = a.header.labels[0] + " / " + part.header.labels[0];
+        if (part.header.id == target) {
+          pushText(rows, "target", "Selected layer · " + title);
+          pushRow(rows, "assign", [new Keyed("link", new Button(linked ? "Linked" : "Link material", null, () -> {
+            if (editor.create(MaterialLibrary.assign(plan, target, reference))) open = false;
+          }, !linked)),
+            new Keyed("unlink", new Button("Unlink", null, () -> {
+            if (editor.create(MaterialLibrary.assign(plan, target, ""))) open = false;
+          }, part.material != ""))]);
+        }
+        if (linked) pushText(rows, "use-" + part.header.id, title);
       }
-      if (linked) pushText(rows, "use-" + part.header.id, title);
     }
   }
 
@@ -273,8 +275,10 @@ class MaterialPanel implements Observable {
           catalog = true;
           search = "";
         }, !catalog))]);
-      if (catalog) rows.push(new Keyed("search", new TextField(search, s -> search = s, field(),
-        "Search catalog", placeholder: "Search name, ID or specification")));
+      if (catalog) {
+        rows.push(new Keyed("search", new TextField(search, s -> search = s, field(),
+          "Search catalog", placeholder: "Search name, ID or specification")));
+      }
     }
     final asked = leaving;
     if (form && asked != null) {
@@ -286,8 +290,10 @@ class MaterialPanel implements Observable {
           asked();
         }))]);
     }
-    if (pending) pushText(rows, "pending", form ? "Apply or revert the HXON draft first. The material form is kept."
-      : "Apply or revert the HXON draft first.");
+    if (pending) {
+      pushText(rows, "pending", form ? "Apply or revert the HXON draft first. The material form is kept."
+        : "Apply or revert the HXON draft first.");
+    }
     else if (form) appendMaterialForm(editor, plan, asked, rows);
     else if (catalog && shared == null) pushText(rows, "empty", "No matching materials.");
     else if (!catalog && item == null)

@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.SensorFrame;
 import spatialkit.Pose2;
 

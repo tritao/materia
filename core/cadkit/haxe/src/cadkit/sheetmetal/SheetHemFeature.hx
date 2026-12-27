@@ -32,12 +32,14 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
       case Open(_): HemType.Open;
       case Teardrop(_, _): HemType.Teardrop;
     };
-    _length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
+    _length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
     gap = switch (spec) {
       case Closed:
         null;
       case Open(value) | Teardrop(value, _):
-        new Parameter(this, "sheet.hem.gap", value, -1e300, false, 1e300, ParameterKind.Length);
+        new Parameter(this, "sheet.hem.gap", value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+          ParameterKind.Length);
     };
     radius = switch (spec) {
       case Closed | Open(_):
@@ -46,20 +48,20 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
         bulb == null ? null : new Parameter(this,
           "sheet.hem.radius",
           bulb,
-          -1e300,
+          Math.NEGATIVE_INFINITY,
           false,
-          1e300,
+          Math.POSITIVE_INFINITY,
           ParameterKind.Length);
     };
     setEvaluator(this);
   }
   public function gapValue():Float {
     var value = gap;
-    return value == null ? 0 : value.value;
+    return value?.value ?? 0;
   }
   public function radiusValue():Null<Float> {
     var value = radius;
-    return value == null ? null : value.value;
+    return value?.value;
   }
   public function authoredSpec():HemSpec {
     return switch (type) {

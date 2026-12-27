@@ -59,9 +59,13 @@ class PhysicalView {
     final extent = [c.width, c.depth, c.height];
     final axes:Array<Array<Float>> = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     final fits:Array<Array<Int>> = [];
-    for (i in 0...3) for (j in 0...3) if (i != j) {
-      final k = 3 - i - j;
-      if (extent[i] == length && extent[j] == width && extent[k] == thickness) fits.push([i, j]);
+    for (i in 0...3) {
+      for (j in 0...3) {
+        if (i != j) {
+          final k = 3 - i - j;
+          if (extent[i] == length && extent[j] == width && extent[k] == thickness) fits.push([i, j]);
+        }
+      }
     }
     if (fits.length != 1) throw new Exception('${c.id} matches its cut size in ${fits.length} orientations');
     final x = axes[fits[0][0]], y = axes[fits[0][1]];
@@ -76,7 +80,9 @@ class PhysicalView {
   public static function channel(entry:MemberSchedule, wall:Wall, storey:Storey):Null<Piece> {
     final m = entry.member, c = m.component, section = c.section;
     if (section == null || m.strap != null || m.sheetPiece != null || m.braceRise != 0 || m.trackSlope != 0
-      || m.lattice || m.role == "opening-header" || m.role == "block-clip") return null;
+      || m.lattice || m.role == "opening-header" || m.role == "block-clip") {
+      return null;
+    }
     // Same axes as MachinedProfile.placement: across the web, along the member, up the flange.
     final sign = section.flipped ? -1.0 : 1.0;
     final station = section.horizontal ? [1.0, 0.0, 0.0] : [0.0, 0.0, 1.0];
@@ -114,9 +120,11 @@ class PhysicalView {
   public static function distinct(pieces:Array<Piece>):Array<String> {
     final out:Array<String> = [];
     final seen:Map<String, Bool> = [];
-    for (p in pieces) if (!seen.exists(p.part)) {
-      seen.set(p.part, true);
-      out.push(p.part);
+    for (p in pieces) {
+      if (!seen.exists(p.part)) {
+        seen.set(p.part, true);
+        out.push(p.part);
+      }
     }
     return out;
   }
@@ -124,7 +132,7 @@ class PhysicalView {
   static function definitions(pieces:Array<Piece>):Array<AssemblyComponentDefinition>
     return [for (part in distinct(pieces)) {id: segment(part), connectors: []}];
 
-  static function members(pieces:Array<Piece>, name:Piece->String):Array<AssemblyComponentOccurrence>
+  static function members(pieces:Array<Piece>, name:(Piece) -> String):Array<AssemblyComponentOccurrence>
     return [for (p in pieces) {id: segment(name(p)), definition: segment(p.part), initialPose: p.local}];
 
   static function root(id:String, occurrences:Array<AssemblyComponentOccurrence>,
@@ -149,7 +157,7 @@ class PhysicalView {
    * generated ID prefix and its origin is recovered from the "left" slot, both checked by the caller.
    */
   public static function cabinetRun(id:String, wall:Wall, storey:Storey, pieces:Array<Piece>,
-      origin:String->Float):AssemblyDefinition {
+      origin:(String) -> Float):AssemblyDefinition {
     final cabinets:Array<String> = [];
     for (p in pieces) {
       final cabinet = p.component.substr(0, p.component.lastIndexOf("/"));
@@ -161,8 +169,12 @@ class PhysicalView {
     final first = own(cabinets[0]);
     for (cabinet in cabinets) {
       final other = own(cabinet);
-      for (i in 0...first.length) if (other[i].component != first[i].component || other[i].part != first[i].part
-        || !near(other[i].local, first[i].local)) throw new Exception('$cabinet differs from ${cabinets[0]}');
+      for (i in 0...first.length) {
+        if (other[i].component != first[i].component || other[i].part != first[i].part
+          || !near(other[i].local, first[i].local)) {
+          throw new Exception('$cabinet differs from ${cabinets[0]}');
+        }
+      }
     }
     return root(id, [{
       id: segment(storey.id + "/" + wall.id), definition: "run", assembly: "run", initialPose: hostFrame(wall, storey)

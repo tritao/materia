@@ -12,8 +12,8 @@ import materia.casting.FoundationJointSources;
 class FoundationJointContacts {
   public static function contacts(source:FoundationJointSources,
       joint:FoundationJoint,
-      local:String->Part,
-      pose:String->AssemblyFrame):Array<{
+      local:(String) -> Part,
+      pose:(String) -> AssemblyFrame):Array<{
         id:String,
         report:PlanarContactCad.PlanarCoverage
       }> {

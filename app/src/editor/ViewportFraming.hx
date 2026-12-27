@@ -13,7 +13,7 @@ import spatialkit.Transform3;
 class ViewportFraming {
   public static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
     var rigid = Transform3.fromArrays(position, rotation);
-    return target == null ? Transform.fromRigidTransform(rigid) : target.setRigidTransform(rigid);
+    return target?.setRigidTransform(rigid) ?? Transform.fromRigidTransform(rigid);
   }
 
   /** World bounds of a centred box under `transform`, written to `target` when one is given. */
@@ -29,7 +29,7 @@ class ViewportFraming {
       * hx + Math.abs(transform.element(5)) * hy + Math.abs(transform.element(9)) * hz;
     var ez = Math.abs(transform.element(2))
       * hx + Math.abs(transform.element(6)) * hy + Math.abs(transform.element(10)) * hz;
-    var result = target == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : target;
+    var result = target ?? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     result[0] = x - ex;
     result[1] = y - ey;
     result[2] = z - ez;
@@ -92,7 +92,10 @@ class ViewportFraming {
   /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
   public static function frameSketch(camera:PerspectiveCamera, space:SketchSpace, curves:Array<SketchOverlayCurve>,
       aspect:Float):Void {
-    var minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
+    var minX = Math.POSITIVE_INFINITY,
+      minY = Math.POSITIVE_INFINITY,
+      maxX = Math.NEGATIVE_INFINITY,
+      maxY = Math.NEGATIVE_INFINITY;
     for (curve in curves) {
       var index = 0;
       while (index + 1 < curve.points.length) {

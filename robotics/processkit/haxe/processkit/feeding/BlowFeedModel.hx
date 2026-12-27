@@ -5,7 +5,7 @@ import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
 /** Metered bulk transport into an idle tool; air pulse and receipt are separate observations. */
 class BlowFeedModel implements ScrewFeederDevice {
   public final transport:ScrewFeederModel;
-  final receiverReady:Void->Bool;
+  final receiverReady:() -> Bool;
   final airPulse:Float;
   final receiptTimeout:Float;
   var now = -1.0;
@@ -23,12 +23,13 @@ class BlowFeedModel implements ScrewFeederDevice {
       timeout:Float,
       airPulse:Float,
       clockId:String,
-      receiverReady:Void->Bool,
-      received:Void->Bool,
-      deposit:String->Void) {
+      receiverReady:() -> Bool,
+      received:() -> Bool,
+      deposit:(String) -> Void) {
     if (receiverReady == null || !Math.isFinite(airPulse) || airPulse <= 0 || airPulse
-      >= timeout)
+      >= timeout) {
       throw "Blow feed needs receiver readiness and a commissioned finite air pulse shorter than its timeout";
+    }
     this.receiverReady = receiverReady;
     this.airPulse = airPulse;
     receiptTimeout = timeout;
@@ -37,7 +38,7 @@ class BlowFeedModel implements ScrewFeederDevice {
         if (!transitLoss) deposit(identity);
       });
   }
-  public function faultDetail():Null<String> return fault == null ? transport.faultDetail() : fault;
+  public function faultDetail():Null<String> return fault ?? transport.faultDetail();
   public function reading():Null<ScrewFeederReading> {
     var value = transport.reading();
     return value == null ? null : {
@@ -80,7 +81,9 @@ class BlowFeedModel implements ScrewFeederDevice {
   public function confirmConsumed(identity:String):Void transport.confirmPickup(identity);
   public function recover():Void {
     if (blocked || noseJam
-      || airOn || !receiverReady()) throw "Blow-feed recovery needs cleared tube/nosepiece and a safe idle receiver";
+      || airOn || !receiverReady()) {
+      throw "Blow-feed recovery needs cleared tube/nosepiece and a safe idle receiver";
+    }
     transport.recover();
     fault = null;
   }
@@ -116,7 +119,9 @@ class BlowFeedModel implements ScrewFeederDevice {
     }
     if (requestedAt >= 0 && time - requestedAt >= airPulse) airOn = false;
     if (inflight
-      && time - requestedAt > receiptTimeout) fault = "Blow-feed receipt timed out: screw missing at nosepiece";
+      && time - requestedAt > receiptTimeout) {
+      fault = "Blow-feed receipt timed out: screw missing at nosepiece";
+    }
     if (faultDetail() != null) safe();
   }
 }

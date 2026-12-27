@@ -13,26 +13,26 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimDeliverablesJourney {
-  static inline var VIEW = "Document view";
-  static inline var CODE = "HXON source";
+  static inline final VIEW = "Document view";
+  static inline final CODE = "HXON source";
 
-  static inline var SCHEDULE = "Schedule";
-  static inline var SAVED = "Door schedule";
-  static inline var COPY = "Door schedule copy";
+  static inline final SCHEDULE = "Schedule";
+  static inline final SAVED = "Door schedule";
+  static inline final COPY = "Door schedule copy";
   /** What the saved schedule is called after the edit in Code. */
-  static inline var RENAMED = "Entry schedule";
+  static inline final RENAMED = "Entry schedule";
 
-  static inline var PLACED = "Viewport on sheet";
-  static inline var TO_PLACE = "View to place";
+  static inline final PLACED = "Viewport on sheet";
+  static inline final TO_PLACE = "View to place";
   /** How both lists of the sheet's form name the saved schedule. */
-  static inline var TABLE = "Schedule / Door schedule";
-  static inline var SHOW_CHAINS = "Show dimension chains";
-  static inline var HIDE_CHAINS = "Hide dimension chains";
+  static inline final TABLE = "Schedule / Door schedule";
+  static inline final SHOW_CHAINS = "Show dimension chains";
+  static inline final HIDE_CHAINS = "Hide dimension chains";
 
   /** The apartment's rooms, doors and windows. */
-  static inline var ROOMS = 4;
-  static inline var DOORS = 4;
-  static inline var WINDOWS = 4;
+  static inline final ROOMS = 4;
+  static inline final DOORS = 4;
+  static inline final WINDOWS = 4;
 
   final suite:UsabilitySuite;
   final editor:UiDriver;

@@ -48,7 +48,9 @@ struct FloorAnchor {
           if (x < 60 || y < 60 || x > p.across() - 60 || y > p.span() - 60) continue;
           if (joist && (station < 70 || station > m.length - 70)) continue;
           if (!joist && floor.schedule.exists(e -> e.member.panel == m.panel && e.member.role == "stud"
-            && Math.abs(e.member.centerX() - x) < 70)) continue;
+            && Math.abs(e.member.centerX() - x) < 70)) {
+            continue;
+          }
           if (entry.operations.exists(op -> op.bore != null && Math.abs(op.station - station) < 35)) continue;
           if (floor.foundations.exists(a -> Math.abs(a.x - p.planX(x, y)) < 35 && Math.abs(a.y - p.planY(x, y)) < 35))
             continue;

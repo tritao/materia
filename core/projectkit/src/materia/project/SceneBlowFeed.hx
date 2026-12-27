@@ -37,8 +37,8 @@ class SceneBlowFeeds {
     };
     var inputField = JsonText.parse(source, "blow feeds").field("value");
     var outputField = JsonText.parse(JsonWire.encode(result), "encoded blow feeds").field("value");
-    var inputs = inputField == null ? null : inputField.asList();
-    var outputs = outputField == null ? null : outputField.asList();
+    var inputs = inputField?.asList();
+    var outputs = outputField?.asList();
     if (inputs == null || outputs == null) throw "Blow feed wire envelope missing value list";
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
@@ -49,28 +49,48 @@ class SceneBlowFeeds {
     var jobs = [for (step in mission.steps) if (step.kind == "screw") SceneScrewInvocation.job(step.screw,
       mission.steps)];
     var ids:Map<String, Bool> = [], bodies:Map<String, Bool> = [], receivers:Map<String, Bool> = [];
-    if (mission.screwFeeders != null) for (feeder in mission.screwFeeders) for (id in feeder.inventory) bodies.set(id,
-      true);
+    if (mission.screwFeeders != null) {
+      for (feeder in mission.screwFeeders) {
+        for (id in feeder.inventory) {
+          bodies.set(id,
+            true);
+        }
+      }
+    }
     if (paths != null) {
       if (scene.assemblyDefinition == null
-        || paths.length == 0 || paths.length > 32) throw "Blow feed needs bounded paths and actual assembly data";
+        || paths.length == 0 || paths.length > 32) {
+        throw "Blow feed needs bounded paths and actual assembly data";
+      }
       var flat = AssemblyDefinitionFlattener.flattenView(scene.assemblyDefinition);
       for (path in paths) {
         if (path == null || path.id == null || path.id == "" || ids.exists(path.id)
-          || receivers.exists(path.receiver)) throw "Blow-feed paths need distinct identities and receivers";
+          || receivers.exists(path.receiver)) {
+          throw "Blow-feed paths need distinct identities and receivers";
+        }
         ids.set(path.id, true);
         receivers.set(path.receiver, true);
-        for (member in [path.receiver, path.tube]) if ([for (item in flat.occurrences) if (item.id
-          == member) item].length != 1) throw 'Blow-feed "${path.id}" lost its CAD occurrence "$member"';
+        for (member in [path.receiver, path.tube]) {
+          if ([for (item in flat.occurrences) if (item.id
+            == member) item].length != 1) {
+            throw 'Blow-feed "${path.id}" lost its CAD occurrence "$member"';
+          }
+        }
         var receiver = [for (item in flat.occurrences) if (item.id == path.receiver) item][0];
         var component = [for (item in flat.definitions) if (item.id == receiver.definition) item][0];
         if ([for (connector in component.connectors) if (connector.name == path.socketConnector) connector].length
-          != 1) throw 'Blow-feed "${path.id}" lost its named receiving socket';
+          != 1) {
+          throw 'Blow-feed "${path.id}" lost its named receiving socket';
+        }
         if (flat.sensors == null || [for (sensor in flat.sensors) if (sensor.id == path.receiptSensor
           && sensor.kind == "presence" && sensor.occurrence
-          == path.receiver) sensor].length != 1) throw 'Blow-feed "${path.id}" needs actual receiving presence';
+          == path.receiver) sensor].length != 1) {
+          throw 'Blow-feed "${path.id}" needs actual receiving presence';
+        }
         if (path.inventory == null || path.inventory.length == 0 || path.inventory.length > 256 || path.bufferCapacity
-          < 1 || path.bufferCapacity > 256) throw "Blow feed needs bounded identified inventory and buffering";
+          < 1 || path.bufferCapacity > 256) {
+          throw "Blow feed needs bounded identified inventory and buffering";
+        }
         for (value in [
           path.trackDelay,
           path.deliveryDelay,
@@ -81,38 +101,54 @@ class SceneBlowFeeds {
           path.minimumBendRadiusMm,
           path.receivingAngularSpeed,
           path.receivingFeedSpeed
-        ]) if (!Math.isFinite(value)
-          || value <= 0) throw "Blow-feed commissioned timing, air and routing inputs must be positive and finite";
+        ]) {
+          if (!Math.isFinite(value)
+            || value <= 0) {
+            throw "Blow-feed commissioned timing, air and routing inputs must be positive and finite";
+          }
+        }
         if (path.deliveryTimeout <= path.deliveryDelay
           || path.deliveryTimeout <= path.airPulse || path.externalTubeLengthMm <= 2 * Math.PI
-          * path.minimumBendRadiusMm) throw "Blow-feed receipt timeout or reserved tube bend/slack is inconsistent";
+          * path.minimumBendRadiusMm) {
+          throw "Blow-feed receipt timeout or reserved tube bend/slack is inconsistent";
+        }
         var actual:Array<SceneScrew> = [];
-        for (job in jobs) if (job != null) switch job.delivery {
-          case BlowFeed(id):
-            if (id == path.id) actual.push(job);
-          case Presented:
-            {}
+        for (job in jobs) {
+          if (job != null) {
+            switch job.delivery {
+              case BlowFeed(id):
+                if (id == path.id) actual.push(job);
+              case Presented:
+                {}
+            }
+          }
         }
         if (actual.length == 0) throw 'Blow-feed "${path.id}" supplies no named fastening';
         var expected = [for (item in flat.occurrences) if (item.id == actual[0].screw) item.definition];
         if (expected.length != 1) throw "Blow feed lost its commissioned screw recipe";
-        for (job in actual) if (path.inventory.indexOf(job.screw)
-          < 0) throw 'Blow-feed "${path.id}" does not own "${job.screw}"';
+        for (job in actual) {
+          if (!path.inventory.contains(job.screw)) throw 'Blow-feed "${path.id}" does not own "${job.screw}"';
+        }
         for (body in path.inventory) {
           var found = [for (item in flat.occurrences) if (item.id == body) item];
           if (bodies.exists(body) || found.length != 1 || found[0].definition != expected[0]
             || [for (joint in flat.joints) if (joint.parent == body || joint.child == body) joint].length
-            != 0)
+            != 0) {
             throw 'Blow-feed "${path.id}" supply "$body" must be a distinct free instance of the actual commissioned screw';
+          }
           bodies.set(body, true);
         }
       }
     }
-    for (job in jobs) if (job != null) switch job.delivery {
-      case BlowFeed(id):
-        if (!ids.exists(id)) throw 'Fastening "${job.fastening}" lost blow-feed path "$id"';
-      case Presented:
-        {}
+    for (job in jobs) {
+      if (job != null) {
+        switch job.delivery {
+          case BlowFeed(id):
+            if (!ids.exists(id)) throw 'Fastening "${job.fastening}" lost blow-feed path "$id"';
+          case Presented:
+            {}
+        }
+      }
     }
   }
 }

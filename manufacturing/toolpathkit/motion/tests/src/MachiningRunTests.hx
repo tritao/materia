@@ -29,17 +29,21 @@ import toolpathkit.tool.ToolLibrary;
 
 class MachiningRunTests {
   public static function run():Void {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.02,
       0.08);
     blueprint = ToolpathTestSupport.deployedDrives(blueprint);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
-      ProcessEventValue.Analog(0.0)));
-    for (channel in ["coolant.mist", "coolant.flood"])
+      "spindle.direction"]) {
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+        ProcessEventValue.Analog(0.0)));
+    }
+    for (channel in ["coolant.mist", "coolant.flood"]) {
       blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
         ProcessEventValue.Digital(false)));
+    }
     var simulationHarness = new SimulationHarness(0.01);
 
     var simulation = simulationHarness.simulation;
@@ -67,9 +71,13 @@ class MachiningRunTests {
     var baseline = ToolpathMotion.lower(cam, binding);
     var controlledOps = cam.ops.copy();
     var firstMove = -1;
-    for (index in 0...controlledOps.length) if (firstMove < 0) if (controlledOps[index] is ToolpathOp.Move(_, _, _, _,
-      _)) {
-      firstMove = index;
+    for (index in 0...controlledOps.length) {
+      if (firstMove < 0) {
+        if (controlledOps[index] is ToolpathOp.Move(_, _, _, _,
+          _)) {
+          firstMove = index;
+        }
+      }
     }
     if (firstMove < 0) throw "CAM pocket has no motion";
     controlledOps.insert(firstMove + 1, ToolpathOp.Coolant(true, false, Provenance.cam(90)));
@@ -80,22 +88,28 @@ class MachiningRunTests {
     var baselineProgram:MotionProgram = baseline.program ?? throw new Exception("Missing baseline program");
     if (program.ops.length != baselineProgram.ops.length) throw "coolant changes added exact stops to the CAM pocket";
     var hasCoolantEvent = false;
-    for (op in program.ops) if (op is MotionOp.FollowPath(_, _, _, events)) {
-      for (event in events) if (event.channel == "coolant.mist") hasCoolantEvent = true;
+    for (op in program.ops) {
+      if (op is MotionOp.FollowPath(_, _, _, events)) {
+        for (event in events) {
+          if (event.channel == "coolant.mist") hasCoolantEvent = true;
+        }
+      }
     }
     if (!hasCoolantEvent) throw "CAM pocket lost coolant path events";
     var target = -1, targetLength = 0.0;
-    for (index in 0...program.ops.length) if (program.ops[index] is MotionOp.FollowPath(path, _, _, _)) {
-      if (path.length() > targetLength && path.length() > 0.003) {
-        target = index;
-        targetLength = path.length();
+    for (index in 0...program.ops.length) {
+      if (program.ops[index] is MotionOp.FollowPath(path, _, _, _)) {
+        if (path.length() > targetLength && path.length() > 0.003) {
+          target = index;
+          targetLength = path.length();
+        }
       }
     }
     if (target < 0) throw "CAM pocket needs a restartable cutting path";
     var motion = new ManipulatorMotion(robot,
       robotBinding.compiler,
-      channel -> channel == "spindle.at_speed"
-      || channel.startsWith("cnc.tool_change.") ? EventValue.Digital(true) : null,
+      channel -> (channel == "spindle.at_speed"
+      || channel.startsWith("cnc.tool_change.")) ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
       null,
@@ -122,12 +136,16 @@ class MachiningRunTests {
       if ((switch (motion.sessionState()) {
         case SessionState.Held: true;
         default: false;
-      })) break;
+      })) {
+        break;
+      }
     }
     if (!(switch (motion.sessionState()) {
       case SessionState.Held: true;
       default: false;
-    })) throw "machining feed hold did not reach rest";
+    })) {
+      throw "machining feed hold did not reach rest";
+    }
     var continuation = run.prepareRestart(target, heldAt);
     // A held stop can be beyond the restart point. Clear the work and allow a
     // traverse at clearance before reloading the tool and restoring process outputs.
@@ -146,11 +164,15 @@ class MachiningRunTests {
       toolIndex++;
     }
     if (toolIndex >= continuation.program.ops.length || toolIndex < 1
-      || toolIndex > 2) throw "restart needs a clearance lift, at most one clearance traverse, then the tool";
+      || toolIndex > 2) {
+      throw "restart needs a clearance lift, at most one clearance traverse, then the tool";
+    }
     var slicedLength = 0.0;
-    for (op in continuation.program.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
-      slicedLength = path.length();
-      break;
+    for (op in continuation.program.ops) {
+      if (op is MotionOp.FollowPath(path, _, _, _)) {
+        slicedLength = path.length();
+        break;
+      }
     }
     if (slicedLength <= 0.0 || slicedLength >= targetLength) throw "mid-path restart did not slice the pocket path";
     var settled = false;
@@ -249,16 +271,19 @@ class MachiningRunTests {
   /**
     Ticks a small CAM pocket takes on a fresh gantry when the speed override
     is set to `override` a little way in through the published executor clock.
-  **/
+   **/
   static function pocketTicks(override:Float):Int {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.02,
       0.08);
     blueprint = ToolpathTestSupport.deployedDrives(blueprint);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
-      ProcessEventValue.Analog(0.0)));
+      "spindle.direction"]) {
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+        ProcessEventValue.Analog(0.0)));
+    }
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(blueprint.runtime);
     var robot = new SimulatedRobot("override-pocket",
@@ -283,8 +308,8 @@ class MachiningRunTests {
       blueprint,
       runtime.snapshot().modelRevision,
       runtime.snapshot().calibrationRevision).compiler,
-      channel -> channel == "spindle.at_speed"
-      || channel.startsWith("cnc.tool_change.") ? EventValue.Digital(true) : null,
+      channel -> (channel == "spindle.at_speed"
+      || channel.startsWith("cnc.tool_change.")) ? EventValue.Digital(true) : null,
       () -> runtime.pollEvents(),
       null,
       null,
@@ -303,7 +328,9 @@ class MachiningRunTests {
       }
     }
     if (!motion.completed
-      || motion.failure != null) throw 'a pocket under a speed override completes: ${motion.failure}';
+      || motion.failure != null) {
+      throw 'a pocket under a speed override completes: ${motion.failure}';
+    }
     harness.dispose();
     return tick;
   }

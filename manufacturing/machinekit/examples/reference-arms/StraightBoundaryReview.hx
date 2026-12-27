@@ -29,8 +29,15 @@ class StraightBoundaryReview {
     var configPath = directory + "/clearance-review-config.json";
     var config = StudyInput.read(configPath);
     var label = "revised";
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--review-label=")) label = arg.substr(15);
-    if (["baseline", "revised"].indexOf(label) < 0) throw "Unknown boundary review label";
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--review-label=")) label = arg.substr(15);
+    }
+    if ((switch label {
+      case "baseline" | "revised": false;
+      default: true;
+    })) {
+      throw "Unknown boundary review label";
+    }
     var stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";
     var bytes = std.fs.Files.read(stem).unwrap();
@@ -42,9 +49,11 @@ class StraightBoundaryReview {
       : std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(StudyInput.text(current, "layoutPath")).unwrap())).toHex();
     // Mapping probes deliberately extend outside the proposed planning window.
-    for (joint in definition.joints) if (joint.type == "revolute") {
-      joint.limits.lower = null;
-      joint.limits.upper = null;
+    for (joint in definition.joints) {
+      if (joint.type == "revolute") {
+        joint.limits.lower = null;
+        joint.limits.upper = null;
+      }
     }
     var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));

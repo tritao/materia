@@ -24,17 +24,17 @@ class JacobianCheckResult {
 }
 
 /**
-	Test oracle for analytic Jacobians: compares one against central
-	differences. Jacobians are row-major, one row per residual and one column
-	per variable. Not solver code: it evaluates the residual 2n times. The
-	step for each variable is 1e-6 of its magnitude (at least 1e-3 of the
-	largest variable's).
-*/
+  Test oracle for analytic Jacobians: compares one against central
+  differences. Jacobians are row-major, one row per residual and one column
+  per variable. Not solver code: it evaluates the residual 2n times. The
+  step for each variable is 1e-6 of its magnitude (at least 1e-3 of the
+  largest variable's).
+ */
 class JacobianCheck {
-  public static inline var DEFAULT_TOLERANCE:Float = 1e-6;
+  public static inline final DEFAULT_TOLERANCE:Float = 1e-6;
 
-  public static function compare(residual:Array<Float>->Array<Float>,
-      jacobian:Array<Float>->Array<Float>,
+  public static function compare(residual:(Array<Float>) -> Array<Float>,
+      jacobian:(Array<Float>) -> Array<Float>,
       x:Array<Float>,
       tolerance:Float = DEFAULT_TOLERANCE):JacobianCheckResult {
     if (x == null || x.length == 0) throw "Jacobian check needs at least one variable";
@@ -63,18 +63,22 @@ class JacobianCheck {
     var worst:Null<JacobianCheckResult> = null;
     for (row in 0...rows) {
       var rowScale = 0.0;
-      for (column in 0...columns) rowScale = Math.max(rowScale,
-        Math.max(Math.abs(numeric[row * columns + column]), Math.abs(analytic[row * columns + column])));
+      for (column in 0...columns) {
+        rowScale = Math.max(rowScale,
+          Math.max(Math.abs(numeric[row * columns + column]), Math.abs(analytic[row * columns + column])));
+      }
       for (column in 0...columns) {
         var value = analytic[row * columns + column], expected = numeric[row * columns + column];
         var error = rowScale == 0 ? 0 : Math.abs(value - expected) / rowScale;
         if (!Math.isFinite(error)) error = Math.POSITIVE_INFINITY;
-        if (worst == null || error > worst.error) worst = new JacobianCheckResult(error <= tolerance,
-          row,
-          column,
-          value,
-          expected,
-          error);
+        if (worst == null || error > worst.error) {
+          worst = new JacobianCheckResult(error <= tolerance,
+            row,
+            column,
+            value,
+            expected,
+            error);
+        }
       }
     }
     if (worst == null) return new JacobianCheckResult(true, -1, -1, 0, 0, 0);

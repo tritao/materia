@@ -34,13 +34,17 @@ class SheetBoundaryOriginSmoke {
   }
   static function count(outline:WallOutline, cut:Bool):Int {
     var result = 0;
-    for (roles in outline.origins()) for (origin in roles) switch (origin) {
-      case Cut(_):
-        if (cut) result++;
-      case Relief(_):
-        if (!cut) result++;
-      case Authored:
-        {}
+    for (roles in outline.origins()) {
+      for (origin in roles) {
+        switch (origin) {
+          case Cut(_):
+            if (cut) result++;
+          case Relief(_):
+            if (!cut) result++;
+          case Authored:
+            {}
+        }
+      }
     }
     return result;
   }
@@ -50,11 +54,15 @@ class SheetBoundaryOriginSmoke {
     var tool = new WallOutline([Segment.arc(new Vec2(39, 10), 2, 0, 2 * Math.PI)]);
     var notch = OutlineBoolean.subtract(stock, tool, "notch");
     check(count(notch, true) > 0 && count(notch, false) == 0, "actual notch boundaries have typed cut purpose");
-    for (roles in notch.origins()) for (origin in roles) switch (origin) {
-      case Cut(owner):
-        check(owner == "notch", "cut owner is authored data");
-      case _:
-        {}
+    for (roles in notch.origins()) {
+      for (origin in roles) {
+        switch (origin) {
+          case Cut(owner):
+            check(owner == "notch", "cut owner is authored data");
+          case _:
+            {}
+        }
+      }
     }
     var relief = ReliefGeometry.cut(stock, stock.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
     check(count(relief, false) > 0 && count(relief, true) == 0, "relief slots retain their explicit purpose");
@@ -72,11 +80,17 @@ class SheetBoundaryOriginSmoke {
       Plane.XY(), new Plane(new Vector(), Vector.X(), Vector.Z().scale(-1)));
     var originals:Map<String, String> = [];
     var ids = notch.identities();
-    for (i in 0...ids.length) for (j in 0...ids[i].length) originals.set(ids[i][j], key(notch.origin(i, j)));
+    for (i in 0...ids.length) {
+      for (j in 0...ids[i].length) originals.set(ids[i][j], key(notch.origin(i, j)));
+    }
     var reflectedIds = reflected.identities();
-    for (i in 0...reflectedIds.length) for (j in 0...reflectedIds[i].length) check(originals.get(reflectedIds[i][j])
-      == key(reflected.origin(i, j)),
-      "normal reversal maps identities and purposes together");
+    for (i in 0...reflectedIds.length) {
+      for (j in 0...reflectedIds[i].length) {
+        check(originals.get(reflectedIds[i][j])
+          == key(reflected.origin(i, j)),
+          "normal reversal maps identities and purposes together");
+      }
+    }
     var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
     sheetPart.wall(relief);
     check(count(FlatPattern.of(sheet).regions()[0], false) == count(relief, false),

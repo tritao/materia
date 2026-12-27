@@ -77,7 +77,9 @@ function channel(id:String, length:Float):ShopPart {
         ids.set(piece.key, true);
       }
     }
-    if (batch.sheet) for (piece in batch.pieces) ids.set(piece.key, true);
+    if (batch.sheet) {
+      for (piece in batch.pieces) ids.set(piece.key, true);
+    }
   }
   Expect.equal([for (id in ids.keys()) id].length, audit.members);
   for (p in plan.loads[0].pieces) Expect.that(ids.exists(p.key));

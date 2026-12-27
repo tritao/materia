@@ -31,7 +31,7 @@ class WirePathTests {
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-9):Void
     check(Math.abs(actual - expected) <= tolerance, '$message: expected $expected, got $actual');
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -344,9 +344,10 @@ class WirePathTests {
       for (i in 0...101) {
         var rates = map.mapCoordinates(primitive.stationRatesAt(i == 100 ? primitive.length() : primitive.length()
           * (i / 100)));
-        for (j in [0, 2])
+        for (j in [0, 2]) {
           check(feed * Math.sqrt(rates[j] * rates[j] + rates[j + 1] * rates[j + 1]) <= 0.100000000001,
             "curved rapid conservatively bounds each tower throughout the arc");
+        }
       }
     }
     near(durations[0], durations[1], "rapid timing is independent of declared material station planes");

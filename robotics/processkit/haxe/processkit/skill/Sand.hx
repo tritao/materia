@@ -30,7 +30,7 @@ class Sand implements Skill {
       map_T_surface:Transform3,
       surface:WorkSurface,
       spec:FinishSpec,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       sander:Sander,
       speedRpm:Float,
       contactForceNewtons:Float,

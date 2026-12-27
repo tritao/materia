@@ -13,13 +13,13 @@ import std.bytes.Bytes;
 
 /** Materia project entrypoint for the differential-drive mobile base. */
 class MobileBasePreview {
-  public static inline var ASSEMBLY_ID:String = "mobile-base";
-  public static inline var CELL_ID:String = "mobile-base-cell";
+  public static inline final ASSEMBLY_ID:String = "mobile-base";
+  public static inline final CELL_ID:String = "mobile-base-cell";
 
   /**
-	 * Geometry, joints and initial pose of the base (parts with equal designations share geometry), and
-	 * its drive: the wheel joints, with the wheel radius and track measured from the assembly.
-	 */
+   * Geometry, joints and initial pose of the base (parts with equal designations share geometry), and
+   * its drive: the wheel joints, with the wheel radius and track measured from the assembly.
+   */
   public static function base():Bytes {
     var robot = new MobileBase();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
@@ -146,14 +146,24 @@ class MobileBaseChecks {
     var definition = scene.assemblyDefinition;
     var robot = new MobileBase();
     if (definition == null || definition.occurrences.length
-      != robot.components().length) throw "Mobile base preview has the wrong number of occurrences";
-    for (part in scene.parts) if (part.volume == null
-      || part.volume <= 0 || part.inertia == null) throw 'Mobile base part "${part.id}" has no mass properties';
+      != robot.components().length) {
+      throw "Mobile base preview has the wrong number of occurrences";
+    }
+    for (part in scene.parts) {
+      if (part.volume == null
+        || part.volume <= 0 || part.inertia == null) {
+        throw 'Mobile base part "${part.id}" has no mass properties';
+      }
+    }
     var continuous = [for (joint in definition.joints) if ('${joint.type}' == "continuous") joint.id];
     if (continuous.join(",")
-      != "wheel_l,wheel_r") throw 'Mobile base should have wheel joints wheel_l, wheel_r, got $continuous';
+      != "wheel_l,wheel_r") {
+      throw 'Mobile base should have wheel joints wheel_l, wheel_r, got $continuous';
+    }
     if (definition.joints.length
-      != robot.components().length - 1) throw "Every member but the base plate should hang off one joint";
+      != robot.components().length - 1) {
+      throw "Every member but the base plate should hang off one joint";
+    }
 
     var model = new AssemblyModel("mm");
     robot.addTo(model, "");
@@ -165,10 +175,12 @@ class MobileBaseChecks {
       near(centre.z, robot.wheel.radius, '$id axle height', 1e-9);
       near(centre.x, 0, '$id sits on the centre line of the base', 1e-9);
     }
-    for (id in ["casterFront", "casterRear"]) near(state.worldConnector(id, "floor").z,
-      0,
-      '$id touches the floor',
-      1e-9);
+    for (id in ["casterFront", "casterRear"]) {
+      near(state.worldConnector(id, "floor").z,
+        0,
+        '$id touches the floor',
+        1e-9);
+    }
     near(robot.trackWidth(), 380, "track width", 1e-9);
     near(state.worldConnector("wheelLeft", "centre").y,
       -state.worldConnector("wheelRight", "centre").y,
@@ -179,12 +191,14 @@ class MobileBaseChecks {
     near(drive.wheelRadius, robot.wheel.radius / 1000, "declared wheel radius", 1e-12);
     near(drive.trackWidth, 0.38, "declared track width", 1e-12);
     // The wheel limits come from the wheels' drive: each stepper through its gearhead.
-    var wheelDrives = scene.assemblyDefinition == null ? null : scene.assemblyDefinition.actuators;
+    var wheelDrives = scene.assemblyDefinition?.actuators;
     if (wheelDrives == null || wheelDrives.length != 2) throw "Mobile base should drive each wheel with a motor";
     for (motor in wheelDrives) {
       var ratioValue = motor.gearRatio, efficiencyValue = motor.gearEfficiency;
       if (ratioValue == null || efficiencyValue == null || (motor.joint != "wheel_l"
-        && motor.joint != "wheel_r")) throw 'Mobile base motor ${motor.id} should drive a wheel through a gearhead';
+        && motor.joint != "wheel_r")) {
+        throw 'Mobile base motor ${motor.id} should drive a wheel through a gearhead';
+      }
       var ratio:Float = ratioValue, efficiency:Float = efficiencyValue;
       near(ratio, MobileBase.WHEEL_GEARBOX.ratio, "wheel gearhead ratio");
       near(motor.maxRate / ratio, robot.wheelSpeed(), "wheel speed is the stepper's over the gearhead ratio", 1e-9);
@@ -198,7 +212,9 @@ class MobileBaseChecks {
     var envelope = new kinematicskit.UnicycleEnvelope(robot.wheelSpeed() * drive.wheelRadius, drive.trackWidth);
     var bounded = envelope.constrain(MobileBase.MAX_LINEAR_SPEED, MobileBase.MAX_ANGULAR_SPEED);
     if (Math.abs(bounded.linear) + Math.abs(bounded.angular) * drive.trackWidth / 2
-      > robot.wheelSpeed() * drive.wheelRadius + 1e-12) throw "Combined base motion exceeds its wheel limits";
+      > robot.wheelSpeed() * drive.wheelRadius + 1e-12) {
+      throw "Combined base motion exceeds its wheel limits";
+    }
     var higherVoltage = new MobileBase(null, 48);
     if (!(higherVoltage.wheelSpeed() > robot.wheelSpeed())) throw "A 48 V battery must raise the resolved wheel speed";
     var scan = state.worldConnector("lidar", "scan");
@@ -211,7 +227,9 @@ class MobileBaseChecks {
     var sensors = scene.robotSensors;
     if (sensors == null || sensors.length != 1) throw "Mobile base preview should declare its lidar";
     if (sensors[0].mount.occurrence != "lidar" || sensors[0].mount.connector != "scan"
-      || sensors[0].kind != "lidar") throw "Mobile base lidar should be mounted at the puck's scan connector";
+      || sensors[0].kind != "lidar") {
+      throw "Mobile base lidar should be mounted at the puck's scan connector";
+    }
     var lidar = sensors[0].lidar;
     if (lidar == null) throw "Mobile base lidar should carry its scan model";
     near(lidar.maxRange, LidarPuck.RANGE, "declared lidar range", 1e-12);
@@ -254,9 +272,11 @@ class MobileBaseChecks {
       state.forwardKinematics();
       var solids = [for (id in ids) posed(robot, state, id)];
       var boxes = [for (solid in solids) PosedParts.boxOf(solid)];
-      for (i in 0...ids.length) for (j in i + 1...ids.length) {
-        var volume = PosedParts.commonVolume(solids[i], boxes[i], solids[j], boxes[j]);
-        if (volume > 1e-3) throw '${ids[i]} collides with ${ids[j]} at wheel angle $angle: ${Math.round(volume)} mm³';
+      for (i in 0...ids.length) {
+        for (j in i + 1...ids.length) {
+          var volume = PosedParts.commonVolume(solids[i], boxes[i], solids[j], boxes[j]);
+          if (volume > 1e-3) throw '${ids[i]} collides with ${ids[j]} at wheel angle $angle: ${Math.round(volume)} mm³';
+        }
       }
       for (solid in solids) solid.close();
     }
@@ -269,14 +289,16 @@ class MobileBaseChecks {
   }
 
   /**
-	 * In its room the robot starts clear of everything, and every goal leaves a disc as wide as the chassis'
-	 * corners, plus margin, clear of the room's fixed blocks: the planner can stand the robot there.
-	 */
+   * In its room the robot starts clear of everything, and every goal leaves a disc as wide as the chassis'
+   * corners, plus margin, clear of the room's fixed blocks: the planner can stand the robot there.
+   */
   static function checkCell():Void {
     var scene = SceneArtifact.decode(MobileBasePreview.cell());
     if (scene.mobileBase == null || scene.missions == null) throw "Mobile base cell should carry its drive and mission";
     if (scene.robotSensors == null || scene.robotSensors[0].mount.occurrence
-      != "robot/lidar") throw "Mobile base cell should carry its lidar, mounted on the robot's puck";
+      != "robot/lidar") {
+      throw "Mobile base cell should carry its lidar, mounted on the robot's puck";
+    }
     var cell = new MobileBaseCell();
     var model = new AssemblyModel("mm");
     cell.addTo(model, "");
@@ -304,22 +326,26 @@ class MobileBaseChecks {
     PosedParts.closeAll(robotSolids);
     // The chassis' corner radius plus the planner's half-cell margin.
     var radius = Math.sqrt(Math.pow(MobileBase.LENGTH / 2, 2) + Math.pow(MobileBase.WIDTH / 2, 2)) + 40;
-    for (goal in MobileBaseCell.GOALS) for (block in blocks) {
-      if (block.id == "workpiece") continue;
-      var solid = posed(cell, state, block.id);
-      var box = solid.shape.bounds();
-      // The floor slab lies under the robot, not in its way.
-      if (box.get_max().get_z() <= 1e-6) {
+    for (goal in MobileBaseCell.GOALS) {
+      for (block in blocks) {
+        if (block.id == "workpiece") continue;
+        var solid = posed(cell, state, block.id);
+        var box = solid.shape.bounds();
+        // The floor slab lies under the robot, not in its way.
+        if (box.get_max().get_z() <= 1e-6) {
+          solid.close();
+          continue;
+        }
+        var minX = box.get_min().get_x(), maxX = box.get_max().get_x();
+        var minY = box.get_min().get_y(), maxY = box.get_max().get_y();
         solid.close();
-        continue;
+        var dx = Math.max(0, Math.max(minX - goal.x, goal.x - maxX));
+        var dy = Math.max(0, Math.max(minY - goal.y, goal.y - maxY));
+        if (!(Math.sqrt(dx * dx + dy * dy)
+          >= radius)) {
+          throw 'Goal at ${goal.x}, ${goal.y} is within ${Math.round(radius)} mm of ${block.id}';
+        }
       }
-      var minX = box.get_min().get_x(), maxX = box.get_max().get_x();
-      var minY = box.get_min().get_y(), maxY = box.get_max().get_y();
-      solid.close();
-      var dx = Math.max(0, Math.max(minX - goal.x, goal.x - maxX));
-      var dy = Math.max(0, Math.max(minY - goal.y, goal.y - maxY));
-      if (!(Math.sqrt(dx * dx + dy * dy)
-        >= radius)) throw 'Goal at ${goal.x}, ${goal.y} is within ${Math.round(radius)} mm of ${block.id}';
     }
     // At each table the place seat is where the arm reaches, on the table top.
     for (table in ["tableNorth", "tableEast"]) {
@@ -331,9 +357,9 @@ class MobileBaseChecks {
   }
 
   /**
-	 * The arm stands on the deck working ahead of the robot: in its ready pose the cup hangs ahead of the
-	 * chassis on the centre line, and no arm part meets a part of the base.
-	 */
+   * The arm stands on the deck working ahead of the robot: in its ready pose the cup hangs ahead of the
+   * chassis on the centre line, and no arm part meets a part of the base.
+   */
   static function checkArm(robot:MobileBase):Void {
     var model = new AssemblyModel("mm");
     robot.addTo(model, "");
@@ -341,8 +367,9 @@ class MobileBaseChecks {
     state.forwardKinematics();
     var cup = state.worldConnector("arm/tool/cup", "contact");
     if (!(cup.x > MobileBase.LENGTH / 2) || !(Math.abs(cup.y)
-      < 50))
+      < 50)) {
       throw 'The arm should work ahead of the robot, its cup is at ${Math.round(cup.x)}, ${Math.round(cup.y)} mm';
+    }
     var floor = state.worldConnector("arm/pedestal", "floor");
     near(floor.z, MobileBase.DECK_Z + MobileBase.DECK_THICKNESS, "the arm stands on the deck", 1e-9);
     var armIds = [for (entry in robot.components()) if (entry.id.startsWith("arm/")) entry.id];
@@ -353,13 +380,15 @@ class MobileBaseChecks {
         id)];
     var armBoxes = [for (solid in armSolids) PosedParts.boxOf(solid)],
       baseBoxes = [for (solid in baseSolids) PosedParts.boxOf(solid)];
-    for (a in 0...armIds.length) for (b in 0...baseIds.length) {
-      if (armIds[a] == "arm/pedestal" && baseIds[b] == "deck") continue;
-      var volume = PosedParts.commonVolume(armSolids[a], armBoxes[a], baseSolids[b], baseBoxes[b]);
-      if (volume > 1e-3) {
-        PosedParts.closeAll(armSolids);
-        PosedParts.closeAll(baseSolids);
-        throw '${armIds[a]} collides with ${baseIds[b]} on the mobile manipulator: ${Math.round(volume)} mm³';
+    for (a in 0...armIds.length) {
+      for (b in 0...baseIds.length) {
+        if (armIds[a] == "arm/pedestal" && baseIds[b] == "deck") continue;
+        var volume = PosedParts.commonVolume(armSolids[a], armBoxes[a], baseSolids[b], baseBoxes[b]);
+        if (volume > 1e-3) {
+          PosedParts.closeAll(armSolids);
+          PosedParts.closeAll(baseSolids);
+          throw '${armIds[a]} collides with ${baseIds[b]} on the mobile manipulator: ${Math.round(volume)} mm³';
+        }
       }
     }
     PosedParts.closeAll(armSolids);

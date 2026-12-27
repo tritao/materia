@@ -85,7 +85,7 @@ class RecordingRobot implements Robot implements std.Disposable {
   public function stop(mode:StopMode):Void source.stop(mode);
   public function resetSafety():Void source.resetSafety();
 
-  public function setChangeListener(listener:Null<RobotId->Void>):Void source.setChangeListener(listener);
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void source.setChangeListener(listener);
 
   public function close():Void {
     streamRecording.cancel();
@@ -97,7 +97,7 @@ class RecordingRobot implements Robot implements std.Disposable {
     close();
   }
 
-  function record(action:Void->Void):Void {
+  function record(action:() -> Void):Void {
     try action() catch (error:Exception) {
       if (recordingError == null) recordingError = '$error';
     }

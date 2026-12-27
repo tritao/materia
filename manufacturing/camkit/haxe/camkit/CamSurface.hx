@@ -29,18 +29,18 @@ enum CamSurfaceCutter {
 }
 
 /**
-	Finishing over a part's surface, in work coordinates with the tool along +Z: guide curves drawn in XY are dropped onto
-	the part, the cutter's tip coming to rest at each point where it first touches the part from above (the drop-cutter).
+  Finishing over a part's surface, in work coordinates with the tool along +Z: guide curves drawn in XY are dropped onto
+  the part, the cutter's tip coming to rest at each point where it first touches the part from above (the drop-cutter).
 
-	- A ball finishes the surface it rests on; it covers its shank, so a tip height clear of the part is clear for the
-	  whole cutter.
-	- A flat end mill run just off a wall rests on whatever stands below the wall's foot, and its side takes what is left
-	  on the wall above (a rest lap) at the lowest height the part lets it.
+  - A ball finishes the surface it rests on; it covers its shank, so a tip height clear of the part is clear for the
+    whole cutter.
+  - A flat end mill run just off a wall rests on whatever stands below the wall's foot, and its side takes what is left
+    on the wall above (a rest lap) at the lowest height the part lets it.
 
-	Holders are left to the caller's stock simulation. The part is tessellated once (`deflection` chordal tolerance) and its
-	triangles bucketed by XY; each drop tests the facets, edges and vertices within the cutter's reach. Solids and guides
-	are in millimetres; paths come out in metres.
-**/
+  Holders are left to the caller's stock simulation. The part is tessellated once (`deflection` chordal tolerance) and its
+  triangles bucketed by XY; each drop tests the facets, edges and vertices within the cutter's reach. Solids and guides
+  are in millimetres; paths come out in metres.
+ **/
 class CamSurface {
   public final cutter:CamSurfaceCutter;
   public final radius:Float;
@@ -98,7 +98,7 @@ class CamSurface {
     minY = lowY - radius;
     columns = ((highX + radius - minX) / cell).toInt() + 1;
     rows = ((highY + radius - minY) / cell).toInt() + 1;
-    buckets = [for (_ in 0...columns * rows)[]];
+    buckets = [for (_ in 0...columns * rows) []];
     var t = 0;
     while (t < triangles.length) {
       var a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
@@ -106,7 +106,9 @@ class CamSurface {
         i1 = column(Math.max(xs[a], Math.max(xs[b], xs[c])) + radius);
       var j0 = row(Math.min(ys[a], Math.min(ys[b], ys[c])) - radius),
         j1 = row(Math.max(ys[a], Math.max(ys[b], ys[c])) + radius);
-      for (j in j0...j1 + 1) for (i in i0...i1 + 1) buckets[j * columns + i].push(t);
+      for (j in j0...j1 + 1) {
+        for (i in i0...i1 + 1) buckets[j * columns + i].push(t);
+      }
       t += 3;
     }
   }
@@ -119,15 +121,17 @@ class CamSurface {
   public function tip(x:Float, y:Float):Float return drop(x, y).tip;
 
   /**
-		The cutter resting over (`x`, `y`): its tip height (negative infinity where nothing is under it) and the Z component
-		of the part's normal where it touches, which is how much of a stock layer's thickness lies along the tool axis (1
-		under a flat end, which rests on its bottom).
-	**/
+    The cutter resting over (`x`, `y`): its tip height (negative infinity where nothing is under it) and the Z component
+    of the part's normal where it touches, which is how much of a stock layer's thickness lies along the tool axis (1
+    under a flat end, which rests on its bottom).
+   **/
   public function drop(x:Float, y:Float):{tip:Float, normalZ:Float} {
-    if (x < minX || y < minY || x > minX + columns * cell || y > minY + rows * cell) return {
-      tip: Math.NEGATIVE_INFINITY,
-      normalZ: 0
-    };
+    if (x < minX || y < minY || x > minX + columns * cell || y > minY + rows * cell) {
+      return {
+        tip: Math.NEGATIVE_INFINITY,
+        normalZ: 0
+      };
+    }
     if (!ball) return {tip: flat(x, y), normalZ: 1};
     var centre = Math.NEGATIVE_INFINITY, normalZ = 0.0, r2 = radius * radius;
     function touch(height:Float, nz:Float):Void if (height > centre) {
@@ -155,7 +159,9 @@ class CamSurface {
     var top = Math.NEGATIVE_INFINITY, r2 = radius * radius;
     for (t in buckets[row(y) * columns + column(x)]) {
       var a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
-      for (v in [a, b, c]) if ((x - xs[v]) * (x - xs[v]) + (y - ys[v]) * (y - ys[v]) <= r2) top = Math.max(top, zs[v]);
+      for (v in [a, b, c]) {
+        if ((x - xs[v]) * (x - xs[v]) + (y - ys[v]) * (y - ys[v]) <= r2) top = Math.max(top, zs[v]);
+      }
       // Along an edge the height is linear: the highest of it under the disc is an end of the stretch within it.
       for (e in [[a, b], [b, c], [c, a]]) {
         var p = e[0], q = e[1], ux = xs[q] - xs[p], uy = ys[q] - ys[p], dx = xs[p] - x, dy = ys[p] - y;
@@ -238,16 +244,16 @@ class CamSurface {
   }
 
   /** A layer of stock is never treated as more than this many times its thickness along the tool axis. */
-  static inline var STEEPEST_APPROACH:Float = 10;
+  static inline final STEEPEST_APPROACH:Float = 10;
 
   /**
-		Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip
-		would fall below `floor` (off the surface to be finished). A path is kept to the points where its direction changes
-		by more than `tolerance` from the straight line between its neighbours.
+    Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip
+    would fall below `floor` (off the surface to be finished). A path is kept to the points where its direction changes
+    by more than `tolerance` from the straight line between its neighbours.
 
-		With `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps
-		that stock, as it lies along the tool axis there, plus nothing else above its start for the approach.
-	**/
+    With `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps
+    that stock, as it lies along the tool axis there, plus nothing else above its start for the approach.
+   **/
   public function project(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool, stock:Float,
       tolerance:Float = 1e-4):Array<CamSurfacePath> {
     var runs = drops(guide, step, floor, closed, tolerance);
@@ -299,12 +305,12 @@ class CamSurface {
   }
 
   /** Rest heights within this of the straight move between two drops are left to it, mm. */
-  static inline var CHORD:Float = 0.002;
+  static inline final CHORD:Float = 0.002;
   /** Halvings of a step where the surface stands above the straight move. */
-  static inline var REFINEMENTS:Int = 12;
+  static inline final REFINEMENTS:Int = 12;
 
   /** Adds to `run` the drops between its last point `a` and (`x`, `y`, `z`) where the part stands above the straight move:
-	 * the rest height can rise faster than a step resolves (a cutter coming onto a round's flank). */
+   * the rest height can rise faster than a step resolves (a cutter coming onto a round's flank). */
   function refine(run:Array<Vec3>, a:Vec3, x:Float, y:Float, z:Float, depth:Int):Void {
     if (depth >= REFINEMENTS) return;
     var mx = (LengthUnit.metresToMm(a.x) + x) / 2, my = (LengthUnit.metresToMm(a.y) + y) / 2, mz = tip(mx, my);
@@ -316,10 +322,11 @@ class CamSurface {
   }
 
   /** The points of `points` that keep every dropped one within `tolerance` (mm) of the straight move replacing it
-	 * (Douglas–Peucker). */
+   * (Douglas–Peucker). */
   static function simplify(points:Array<Vec3>, tolerance:Float):Array<Vec3> {
     var keep = [for (_ in points) false];
-    keep[0] = keep[points.length - 1] = true;
+    keep[0] = true;
+    keep[points.length - 1] = true;
     var spans = [{from: 0, to: points.length - 1}];
     while (spans.length > 0) {
       var span = spans.pop();

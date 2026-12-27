@@ -14,16 +14,20 @@ import std.json.JsonValue;
 class Main {
   static function main():Int {
     var args = std.process.Environment.arguments(),
-      verify = args.indexOf("--verify") >= 0,
+      verify = args.contains("--verify"),
       reference = TwoRobotSetupScript.REFERENCE;
-    for (arg in args) if (arg != "--verify") reference = arg;
+    for (arg in args) {
+      if (arg != "--verify") reference = arg;
+    }
     var ownership:Null<ScriptOwnership> = null, world:Null<RobotWorld> = null;
     var simulation:Null<ApplicationSimulation> = null;
     try {
       ownership = new ScriptOwnership(reference);
       var setup = ownership.materialize();
       if (setup.sensors.configuredRobotIds().length != 2 || setup.scene.records().length != 1 || setup.backend
-        != ApplicationSimulation.MUJOCO) throw "Scripted setup does not match the authoritative contract";
+        != ApplicationSimulation.MUJOCO) {
+        throw "Scripted setup does not match the authoritative contract";
+      }
       if (verify) {
         var lidar:robotkit.model.Sensor = setup.sensors.selected()
           ?? throw new Exception("Scripted setup selects no sensor");
@@ -41,14 +45,16 @@ class Main {
         var frame:robotkit.model.Frame = overridden.frame
           ?? throw new Exception("Overridden sensor has no mounting frame");
         if (overridden.noiseStddev != 0.03125 || frame.position[2] != 0.25 || setup.scene.records()[0].height != 1.5
-          || setup.timestep != 0.02) throw "Typed script overrides do not reproduce headlessly";
+          || setup.timestep != 0.02) {
+          throw "Typed script overrides do not reproduce headlessly";
+        }
       }
       world = new RobotWorld();
       simulation = new ApplicationSimulation(world);
       simulation.setBackend(setup.backend);
       simulation.setTimestep(setup.timestep);
       if (!simulation.rebuild(setup.sensors, setup.scene)) {
-        throw simulation.error != null ? simulation.error : "Simulation rebuild failed";
+        throw simulation.error ?? "Simulation rebuild failed";
       }
       println(Json.print(JsonValue.Object(JsonObject.of([
         new JsonField("reference", JsonValue.Text(reference)),
@@ -66,9 +72,9 @@ class Main {
       ownership.dispose();
       return 0;
     } catch (error:Exception) {
-      if (simulation != null) simulation.dispose();
-      if (world != null) world.close();
-      if (ownership != null) ownership.dispose();
+      simulation?.dispose();
+      world?.close();
+      ownership?.dispose();
       _ = std.io.Stdio.stderr().writeText("Scripted setup failed: " + '$error' + "\n");
       return 1;
     }

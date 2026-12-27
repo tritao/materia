@@ -36,7 +36,7 @@ class ExtrusionLibraryTests {
     return result;
   }
 
-  static function reject(fn:Void->Void):Void {
+  static function reject(fn:() -> Void):Void {
     var rejected = false;
     try fn() catch (_:Exception) rejected = true;
     check(rejected, "Invalid input is rejected");
@@ -129,8 +129,10 @@ class ExtrusionLibraryTests {
         check(bar.remaining >= 0, "No bar is overfilled");
         if (!bar.reused) purchased += bar.length;
       }
-      for (key in requested.keys()) check(actual.get(key) == requested.get(key),
-        "Every requested cut appears exactly once");
+      for (key => value in requested) {
+        check(actual.get(key) == value,
+          "Every requested cut appears exactly once");
+      }
       for (key in actual.keys()) check(requested.exists(key), "Plan invents no pieces or profile substitutions");
       near(purchased, result.purchasedLength, "Purchasing total agrees with purchased bars");
       check(result.csv() == new machinekit.extrusion.ExtrusionStockPlan(lines, [2000, 1000], trial % 5, 100,
@@ -242,8 +244,12 @@ class ExtrusionLibraryTests {
       var runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
       var tilted = runtime.record();
-      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = new AssemblyFrame(100, 200, 300,
-        Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
+      for (root in tilted.rootPoses) {
+        if (root.occurrence == "post-0-0") {
+          root.pose = new AssemblyFrame(100, 200, 300,
+            Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
+        }
+      }
       session.applyAssemblyStateRecord(tilted);
       var oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
       var origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
@@ -266,9 +272,12 @@ class ExtrusionLibraryTests {
       var recipeText = artifact.recipeDocument;
       if (recipeText == null) throw "Missing fixture recipe";
       var legacy = cadkit.parametric.DocumentCodec.decode(recipeText);
-      for (element in legacy.allElements()) if (element.property(machinekit.extrusion.ExtrusionFrameSettings.KEY)
-        != null)
-        legacy.removeElement(element.id);
+      for (element in legacy.allElements()) {
+        if (element.property(machinekit.extrusion.ExtrusionFrameSettings.KEY)
+          != null) {
+          legacy.removeElement(element.id);
+        }
+      }
       var inferred = machinekit.extrusion.ExtrusionFrameSettings.read(legacy, true);
       check(inferred != null && inferred.width == 400 && inferred.height == 300,
         "Legacy rectangular frames infer their whole-design parameters");
@@ -371,7 +380,7 @@ class ExtrusionLibraryTests {
     check(session.document.redo() && session.scene.object(id) != null,
       "Supplier import redo restores geometry and identity");
     session.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 100);
-    var nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, app.CadExtrusionModel);
+    var nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, CadExtrusionModel);
     var nativeProduct = nativeModel.supplierProduct();
     check(nativeProduct != null && nativeProduct.sku == "1076",
       "Native supplier profile also carries real SKU metadata");
@@ -466,12 +475,16 @@ class ExtrusionLibraryTests {
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
         var member = cast(entry.component, machinekit.extrusion.ExtrusionMember), pose = model.pose(entry.id);
-        for (x in [-g / 2, g / 2]) for (y in [-g / 2, g / 2]) for (z in [0.0, member.length]) {
-          var point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
-          var coordinates = [point.x, point.y, point.z];
-          for (axis in 0...3) {
-            minimum[axis] = Math.min(minimum[axis], coordinates[axis]);
-            maximum[axis] = Math.max(maximum[axis], coordinates[axis]);
+        for (x in [-g / 2, g / 2]) {
+          for (y in [-g / 2, g / 2]) {
+            for (z in [0.0, member.length]) {
+              var point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
+              var coordinates = [point.x, point.y, point.z];
+              for (axis in 0...3) {
+                minimum[axis] = Math.min(minimum[axis], coordinates[axis]);
+                maximum[axis] = Math.max(maximum[axis], coordinates[axis]);
+              }
+            }
           }
         }
       }
@@ -481,16 +494,21 @@ class ExtrusionLibraryTests {
         near(minimum[axis], 0, "Stock minimum");
         near(maximum[axis], [12 * g, 10 * g, 9 * g][axis], "Stock outside dimension");
       }
-      for (level in 0...2) for (axis in 0...2) for (side in 0...2) {
-        var railId = 'rail-$level-$axis-$side', inverse = materia.assembly.AssemblyFrames.inverse(model.pose(railId));
-        for (end in 0...2) {
-          var bracketId = axis == 0 ? 'bracket-$level-$end-$side-0' : 'bracket-$level-$side-$end-1';
-          var nut = model.pose(bracketId + "-rail-nut");
-          var p = materia.assembly.AssemblyFrames.transformPoint(inverse, nut.x, nut.y, nut.z);
-          near(p.x, 0, "Rail nut is centred across the slot");
-          near(p.y, g / 2, "Rail nut seats on the rail face");
-          near(p.z, end == 0 ? 0.55 * g : (axis == 0 ? builder.width : builder.depth) - 2.55 * g,
-            "Both rail ends align with corner hardware");
+      for (level in 0...2) {
+        for (axis in 0...2) {
+          for (side in 0...2) {
+            var railId = 'rail-$level-$axis-$side',
+              inverse = materia.assembly.AssemblyFrames.inverse(model.pose(railId));
+            for (end in 0...2) {
+              var bracketId = axis == 0 ? 'bracket-$level-$end-$side-0' : 'bracket-$level-$side-$end-1';
+              var nut = model.pose(bracketId + "-rail-nut");
+              var p = materia.assembly.AssemblyFrames.transformPoint(inverse, nut.x, nut.y, nut.z);
+              near(p.x, 0, "Rail nut is centred across the slot");
+              near(p.y, g / 2, "Rail nut seats on the rail face");
+              near(p.z, end == 0 ? 0.55 * g : (axis == 0 ? builder.width : builder.depth) - 2.55 * g,
+                "Both rail ends align with corner hardware");
+            }
+          }
         }
       }
       check(machinekit.assembly.MachineAssembly.decode(assembly.encode(),
@@ -735,7 +753,7 @@ class ExtrusionLibraryTests {
   static function generatedSlotMates():Void {
     var assembly = new machinekit.assembly.MachineAssembly();
     var member = new machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
+    var pose:AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
@@ -863,7 +881,7 @@ class ExtrusionLibraryTests {
     check(editor.workspace.isOpen("extrusions"), "Add command opens the docked library");
     var frame = new LayoutFrame(1600, 1000), root = editor.submit(frame);
     var heading = UiQuery.find(root, "EXTRUSION LIBRARY", AccessibilityRole.Text);
-    var panel = heading == null ? null : heading.parent;
+    var panel = heading?.parent;
     check(panel != null, "Browser panel is mounted");
     if (panel == null) throw "Browser panel missing";
     check(UiQuery.find(panel, "Search parts…", AccessibilityRole.TextField) != null
@@ -1007,7 +1025,7 @@ class ExtrusionLibraryTests {
       editor.invalidateView();
       var narrow = editor.submit(new LayoutFrame(width, 768));
       var narrowHeading = UiQuery.find(narrow, "EXTRUSION LIBRARY", AccessibilityRole.Text);
-      var narrowPanel = narrowHeading == null ? null : narrowHeading.parent;
+      var narrowPanel = narrowHeading?.parent;
       if (narrowPanel == null) throw "Missing narrow library panel";
       var panelBounds = narrowPanel.globalBounds();
       for (item in [

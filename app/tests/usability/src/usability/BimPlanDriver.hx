@@ -14,9 +14,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimPlanDriver {
-  public static inline var PLAN = "2D floor plan";
+  public static inline final PLAN = "2D floor plan";
   /** The strip below the drawing that holds the plan's caption and scale bar. */
-  static inline var CAPTION_HEIGHT = 30.0;
+  static inline final CAPTION_HEIGHT = 30.0;
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -90,7 +90,9 @@ class BimPlanDriver {
     if (at.x < shown.x || at.y < shown.y || at.x >= shown.x + shown.width || at.y >= shown.y + shown.height)
       throw 'The plan point $x, $y is outside the plan';
     var over:Null<RenderNode> = null;
-    for (hit in editor.ui.events.hitTestPath(at.x, at.y)) if (hit.semantics != null) over = hit;
+    for (hit in editor.ui.events.hitTestPath(at.x, at.y)) {
+      if (hit.semantics != null) over = hit;
+    }
     if (over != plan)
       throw 'The plan point $x, $y is under ' + (over == null ? "nothing" : UiDriver.describe(over));
     return at;
@@ -131,7 +133,7 @@ class BimPlanDriver {
     UsabilitySuite.check(editor.onScreen(editor.reveal(name, role)), '"$name" can be reached' + at);
 
   /** Checks and audits the screen at each window size, and leaves the window at the first. */
-  public function eachSize(name:String, check:String->Void):Void {
+  public function eachSize(name:String, check:(String) -> Void):Void {
     for (size in UsabilitySuite.PART_WINDOWS) {
       final at = UsabilitySuite.resizePart(editor, size);
       check(at);

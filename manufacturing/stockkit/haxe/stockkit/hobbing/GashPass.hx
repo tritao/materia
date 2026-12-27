@@ -11,7 +11,9 @@ class GashPass {
   public final end:Float;
   public function new(gash:Int, pass:Int, start:Float, center:Float, end:Float) {
     if (gash < 0 || pass < 0 || !Math.isFinite(start)
-      || !Math.isFinite(center) || !Math.isFinite(end) || start >= end) throw "invalid gash pass";
+      || !Math.isFinite(center) || !Math.isFinite(end) || start >= end) {
+      throw "invalid gash pass";
+    }
     this.gash = gash;
     this.pass = pass;
     this.start = start;
@@ -22,10 +24,14 @@ class GashPass {
   public static function constantSpeed(gashes:Int, rpm:Float, duration:Float, halfAngle:Float):Array<GashPass> {
     if (gashes < 2
       || !Math.isFinite(rpm) || rpm <= 0 || !Math.isFinite(duration) || duration <= 0 || !Math.isFinite(halfAngle)
-      || halfAngle <= 0 || halfAngle >= Math.PI) throw "invalid constant-speed gash schedule";
+      || halfAngle <= 0 || halfAngle >= Math.PI) {
+      throw "invalid constant-speed gash schedule";
+    }
     var omega = rpm * 2 * Math.PI / 60, step = 2 * Math.PI / gashes;
     if (!Math.isFinite(omega) || !Math.isFinite(duration * omega)
-      || duration * omega / step > 1999000) throw "gash schedule exceeds finite phase limit";
+      || duration * omega / step > 1999000) {
+      throw "gash schedule exceeds finite phase limit";
+    }
     var first = Math.floor(-halfAngle / step), last = Math.ceil((duration * omega + halfAngle) / step);
     if (last - first > 2000000) throw "gash schedule exceeds two million passes";
     var result:Array<GashPass> = [];
@@ -44,10 +50,14 @@ class GashPass {
   /** Exact phase crossings under piecewise-linear master interpolation. */
   public static function fromMotion(motion:HobbingMotion, gashes:Int, halfAngle:Float):Array<GashPass> {
     if (gashes < 2
-      || !Math.isFinite(halfAngle) || halfAngle <= 0 || halfAngle >= Math.PI) throw "invalid gash schedule";
+      || !Math.isFinite(halfAngle) || halfAngle <= 0 || halfAngle >= Math.PI) {
+      throw "invalid gash schedule";
+    }
     var frames = motion.samples(), start = frames[0], end = frames[frames.length - 1], step = 2 * Math.PI / gashes;
     if (Math.abs(start.axes.b / step) > 1000000000 || Math.abs(end.axes.b / step) > 1000000000
-      || (end.axes.b - start.axes.b) / step > 1999000) throw "master phase outside scheduling limits";
+      || (end.axes.b - start.axes.b) / step > 1999000) {
+      throw "master phase outside scheduling limits";
+    }
     motion.timeAtMaster(start.axes.b);
     var first = Math.floor((start.axes.b - halfAngle) / step),
       last = Math.ceil((end.axes.b + halfAngle) / step),

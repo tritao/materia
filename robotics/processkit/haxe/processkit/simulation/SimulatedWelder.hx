@@ -68,7 +68,9 @@ class SimulatedWelder implements SimulationStepObserver {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || work == null
       || tipPosition == null || tipPosition.length != 3 || wireDirection == null || wireDirection.length != 3
       || arcChannel == null || wireSpeedChannel == null || voltageChannel == null || sensorId
-      == null) throw "Simulated welder needs a simulation, robot, link, tip, wire direction, work, channels and sensor";
+      == null) {
+      throw "Simulated welder needs a simulation, robot, link, tip, wire direction, work, channels and sensor";
+    }
     var length = Math.sqrt(wireDirection[0]
       * wireDirection[0] + wireDirection[1] * wireDirection[1] + wireDirection[2] * wireDirection[2]);
     if (!(length > 0)) throw "Simulated welder needs a wire direction";
@@ -138,7 +140,7 @@ class SimulatedWelder implements SimulationStepObserver {
   /** The session reset restored the robot's channels: forget the arc and any fault. */
   public function reset():Void {
     model.reset();
-    if (supply != null) supply.reset();
+    supply?.reset();
     lastTimestampNs = null;
   }
 

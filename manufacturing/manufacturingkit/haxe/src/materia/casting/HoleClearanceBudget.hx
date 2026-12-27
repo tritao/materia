@@ -61,7 +61,7 @@ class HoleClearanceBudgets {
     }
     function input(name:String):CastingInput {
       var field = CastingRecordCodec.jsonField(obj, name);
-      var result = I.number(field == null ? JsonValue.Null : field);
+      var result = I.number(field ?? JsonValue.Null);
       if (result is Known(value)) {
         if (value < 0) throw "Negative hole clearance budget: " + name;
       }
@@ -115,10 +115,10 @@ class HoleClearanceBudgets {
   public static function copy(value:HoleClearanceBudget):HoleClearanceBudget return snapshot(record(value));
 
   /** Worst-case vector magnitudes add; no statistical independence is assumed.
-	 * Rotation contributes the chord displacement from the actual datum lever arm.
-	 * Transfer drilling removes casting placement, adjustment, bow and pitch error;
-	 * its drill/guide error and the required clearance margin still apply.
-	 */
+   * Rotation contributes the chord displacement from the actual datum lever arm.
+   * Transfer drilling removes casting placement, adjustment, bow and pitch error;
+   * its drill/guide error and the required clearance margin still apply.
+   */
   public static function assess(raw:HoleClearanceBudget):HoleClearanceAssessment {
     var budget = copy(raw);
     var missing = I.missing([
@@ -155,13 +155,15 @@ class HoleClearanceBudgets {
     var seen:Array<InsertHoleRoute> = [];
     for (route in permitted) {
       if (route != InsertHoleRoute.BeforeCasting
-        && route != InsertHoleRoute.TransferAfterCasting) throw "Unknown permitted hole route";
-      if (seen.indexOf(route) >= 0) throw "Duplicate permitted hole route";
+        && route != InsertHoleRoute.TransferAfterCasting) {
+        throw "Unknown permitted hole route";
+      }
+      if (seen.contains(route)) throw "Duplicate permitted hole route";
       seen.push(route);
     }
     var result = assess(raw), before = result.beforeCastingMarginMm, transfer = result.transferMarginMm;
-    var allowBefore = permitted.indexOf(InsertHoleRoute.BeforeCasting) >= 0;
-    var allowTransfer = permitted.indexOf(InsertHoleRoute.TransferAfterCasting) >= 0;
+    var allowBefore = permitted.contains(InsertHoleRoute.BeforeCasting);
+    var allowTransfer = permitted.contains(InsertHoleRoute.TransferAfterCasting);
     if (allowBefore && before != null && before >= 0) return UsePreCast(before);
     if (allowTransfer) {
       if (transfer == null) return ProposeTransfer(result.missingTransferInputs);

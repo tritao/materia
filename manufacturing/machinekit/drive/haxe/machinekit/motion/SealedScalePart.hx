@@ -84,14 +84,20 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
     mountSpacer = v.number("mountSpacer");
     if (airPort != "none" && series.airThread == null) throw '${series.series} has no air port';
     var ok = false;
-    for (ml in series.lengths) if (Math.abs(ml - measuringLength) < 1e-9) ok = true;
+    for (ml in series.lengths) {
+      if (Math.abs(ml - measuringLength) < 1e-9) ok = true;
+    }
     if (!ok) throw '${series.series} has no ${measuringLength} mm measuring length; use SealedScaleData.standardLength';
     if (mountingPlate && series.overhangWithPlate == null) throw '${series.series} has no mounting plate';
     var from = series.plateRequiredFrom;
     if (!mountingPlate && from != null
-      && measuringLength >= from) throw '${series.series} needs the mounting plate from ML $from';
+      && measuringLength >= from) {
+      throw '${series.series} needs the mounting plate from ML $from';
+    }
     if (accuracy == 3
-      && measuringLength > series.maxMlFor3um) throw '${series.series} is +-3 um only up to ML ${series.maxMlFor3um}';
+      && measuringLength > series.maxMlFor3um) {
+      throw '${series.series} is +-3 um only up to ML ${series.maxMlFor3um}';
+    }
     var tag =
       '${series.series}-ML${Dimension.format(measuringLength)}${mountingPlate ? "P" : ""}-A${Dimension.format(accuracy)}-R${Dimension.format(resolutionNm)}-BISSC';
     super(variant == HOUSING ? tag : tag + "-HEAD",
@@ -134,8 +140,10 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
       if (series.headHoleDiameter == null) hx = side * headCentreX();
       addConnector("hole1", Mount, AssemblyFrames.alongY(hx, 0, holeZ(-1), 0, -1, 0));
       addConnector("hole2", Mount, AssemblyFrames.alongY(hx, 0, holeZ(1), 0, -1, 0));
-      if (series.cableDiameter > 0) addConnector("cable", Mount,
-        AssemblyFrames.alongY(side * headCentreX(), t / 2, cableEnd(), 0, 0, -1));
+      if (series.cableDiameter > 0) {
+        addConnector("cable", Mount,
+          AssemblyFrames.alongY(side * headCentreX(), t / 2, cableEnd(), 0, 0, -1));
+      }
       addPort({name: "biss", kind: Signal, role: Supply, iface: Unspecified, required: true});
     }
   }
@@ -158,8 +166,12 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
       .setToken("accuracy", accuracy).setToken("resolution", resolution)
       .setBoolean("mountingPlate", plate || (from != null && ml >= from));
     // Installation choices: which side the head stands (`headSide`), the housing's air port and the head's cable bend; the head takes only the first and the last.
-    if (options != null) for (name in ["headSide", "airPort", "cableBend"]) if (options.get(name) != null)
-      values.setToken(name, options.token(name));
+    if (options != null) {
+      for (name in ["headSide", "airPort", "cableBend"]) {
+        if (options.get(name) != null)
+          values.setToken(name, options.token(name));
+      }
+    }
     return {
       housing: new SealedScalePart(values.copy().setToken("variant", HOUSING).setNumber("mountSpacer",
         options == null || options.get("mountSpacer") == null ? 0 : options.number("mountSpacer"))),
@@ -189,14 +201,16 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
   /** The housing's body and the head's (without strain relief and cable) as boxes of the part frame, mirrored for `headSide`: {x0, x1, y0, y1, z0, z1}. */
   public function bodyBox():Array<Float> {
     var t = series.housingThickness;
-    if (variant == HOUSING) return [
-      Math.min(side * bottomFace(), side * readingFace()),
-      Math.max(side * bottomFace(), side * readingFace()),
-      0,
-      t,
-      0,
-      overallLength()
-    ];
+    if (variant == HOUSING) {
+      return [
+        Math.min(side * bottomFace(), side * readingFace()),
+        Math.max(side * bottomFace(), side * readingFace()),
+        0,
+        t,
+        0,
+        overallLength()
+      ];
+    }
     var x0 = side * gapFace(), x1 = side * (gapFace() + series.headWidth);
     return [Math.min(x0, x1), Math.max(x0, x1), 0, t, bodyStart(), bodyStart() + series.headLength];
   }
@@ -374,8 +388,12 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
       b.cylinderAlong(new Vector(s * xc, t / 2, bootEnd() + 0.1), new Vector(0, 0, -1), rc, 0,
         series.cableStraight + 0.1)
     ];
-    if (cableBend != "none" && detail != Envelope) for (piece in cableBendPieces(b,
-      new Vector(s * xc, t / 2, cableEnd()), rc)) pieces.push(piece);
+    if (cableBend != "none" && detail != Envelope) {
+      for (piece in cableBendPieces(b,
+        new Vector(s * xc, t / 2, cableEnd()), rc)) {
+        pieces.push(piece);
+      }
+    }
     return b.label(b.unionAll(pieces), "Strain relief and cable");
   }
 

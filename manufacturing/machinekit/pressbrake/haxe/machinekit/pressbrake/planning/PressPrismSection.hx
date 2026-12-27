@@ -8,7 +8,9 @@ import spatialkit.Vec2;
 class PressPrismSection {
   public static function of(prism:ConvexPrism, first:Float, last:Float, tolerance:Float = 1e-8):Null<WallOutline> {
     if (!Math.isFinite(first)
-      || !Math.isFinite(last) || last <= first) throw "Prism section needs a finite positive bed interval";
+      || !Math.isFinite(last) || last <= first) {
+      throw "Prism section needs a finite positive bed interval";
+    }
     var vertices = prism.vertices(), count = (vertices.length / 2).toInt(), points:Array<Vec2> = [];
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
     for (point in vertices) {
@@ -16,7 +18,9 @@ class PressPrismSection {
       high = Math.max(high, point.x);
     }
     if (Math.min(high, last) - Math.max(low, first) <= tolerance) return null;
-    for (point in vertices) if (point.x >= first && point.x <= last) points.push(new Vec2(point.y, point.z));
+    for (point in vertices) {
+      if (point.x >= first && point.x <= last) points.push(new Vec2(point.y, point.z));
+    }
     for (i in 0...count) {
       crossings(points, vertices[i], vertices[(i + 1) % count], first, last);
       crossings(points, vertices[i + count], vertices[(i + 1) % count + count], first, last);
@@ -25,8 +29,12 @@ class PressPrismSection {
     points.sort(function(a:Vec2,
         b:Vec2):Int return a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
     var unique:Array<Vec2> = [];
-    for (point in points) if (unique.length == 0
-      || point.distanceTo(unique[unique.length - 1]) > 0) unique.push(point);
+    for (point in points) {
+      if (unique.length == 0
+        || point.distanceTo(unique[unique.length - 1]) > 0) {
+        unique.push(point);
+      }
+    }
     if (unique.length < 3) return null;
     var lower:Array<Vec2> = [], upper:Array<Vec2> = [];
     for (point in unique) append(lower, point);
@@ -47,9 +55,11 @@ class PressPrismSection {
     for (p in points) scale = Math.max(scale, Math.max(Math.abs(p.x), Math.abs(p.y)));
     while (true) {
       var short = -1, count = hull.length;
-      for (i in 0...count) if (hull[i].distanceTo(hull[(i + 1) % count]) <= 1e-9) {
-        short = i;
-        break;
+      for (i in 0...count) {
+        if (hull[i].distanceTo(hull[(i + 1) % count]) <= 1e-9) {
+          short = i;
+          break;
+        }
       }
       if (short < 0) return WallOutline.polygon(hull);
       if (count <= 3) return bounds(points);
@@ -70,8 +80,12 @@ class PressPrismSection {
       var enclosed = points.concat(reduced);
       for (i in 0...reduced.length) {
         var ra = reduced[i], rb = reduced[(i + 1) % reduced.length], length = ra.distanceTo(rb);
-        for (point in enclosed) if ((rb.x - ra.x) * (point.y - ra.y) - (rb.y - ra.y) * (point.x - ra.x) < -1e-12 * scale
-          * length) return bounds(points);
+        for (point in enclosed) {
+          if ((rb.x - ra.x) * (point.y - ra.y) - (rb.y - ra.y) * (point.x - ra.x) < -1e-12 * scale
+            * length) {
+            return bounds(points);
+          }
+        }
       }
       hull = reduced;
     }
@@ -111,8 +125,10 @@ class PressPrismSection {
     if (a.x == b.x) return;
     for (x in [first, last]) {
       var fraction = (x - a.x) / (b.x - a.x);
-      if (fraction >= 0 && fraction <= 1) points.push(new Vec2(a.y + fraction * (b.y - a.y),
-        a.z + fraction * (b.z - a.z)));
+      if (fraction >= 0 && fraction <= 1) {
+        points.push(new Vec2(a.y + fraction * (b.y - a.y),
+          a.z + fraction * (b.z - a.z)));
+      }
     }
   }
 }

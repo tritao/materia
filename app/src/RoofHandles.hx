@@ -16,9 +16,11 @@ class RoofHandles {
     return new Rect(frame.x(end.x()) - 13, frame.y(end.y()) - 11, 26, 22);
 
   public static function pick(frame:PlanFrame, roof:Roof, x:Float, y:Float):Null<RoofEnd> {
-    if (roof.spec.form == "hip") for (end in roof.ends) {
-      final r = handle(frame, end);
-      if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) return end;
+    if (roof.spec.form == "hip") {
+      for (end in roof.ends) {
+        final r = handle(frame, end);
+        if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) return end;
+      }
     }
     return null;
   }
@@ -33,25 +35,27 @@ class RoofHandles {
       path.lineTo(frame.x(b.x), frame.y(b.y));
       canvas.strokeTransient(path.build(), t.accent, edge.kind == Perimeter ? 2 : 1);
     }
-    for (part in roof.trim) if (part.label == "Parapet") {
-      function strip(x:Float, y:Float, right:Float, north:Float):Void {
-        canvas.fillRoundedRect(new Rect(frame.x(x), frame.y(north), (right - x) * frame.view.scale,
-          (north - y) * frame.view.scale), 0, t.accent);
-      }
-      for (face in part.panels.faces) {
-        final a = face[0], b = face[2];
-        strip(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y));
-      }
-      // Draw the two base segments either side of each scupper.
-      for (wall in part.prisms) {
-        final base = wall.path[0].z;
-        var a = wall.path[0];
-        for (b in wall.path) {
-          if (a.z == base && b.z == base && b.u > a.u) {
-            if (wall.vertical) strip(wall.start, a.u, wall.end, b.u);
-            else strip(a.u, wall.start, b.u, wall.end);
+    for (part in roof.trim) {
+      if (part.label == "Parapet") {
+        function strip(x:Float, y:Float, right:Float, north:Float):Void {
+          canvas.fillRoundedRect(new Rect(frame.x(x), frame.y(north), (right - x) * frame.view.scale,
+            (north - y) * frame.view.scale), 0, t.accent);
+        }
+        for (face in part.panels.faces) {
+          final a = face[0], b = face[2];
+          strip(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y));
+        }
+        // Draw the two base segments either side of each scupper.
+        for (wall in part.prisms) {
+          final base = wall.path[0].z;
+          var a = wall.path[0];
+          for (b in wall.path) {
+            if (a.z == base && b.z == base && b.u > a.u) {
+              if (wall.vertical) strip(wall.start, a.u, wall.end, b.u);
+              else strip(a.u, wall.start, b.u, wall.end);
+            }
+            a = b;
           }
-          a = b;
         }
       }
     }
@@ -126,23 +130,27 @@ class RoofHandles {
       path.lineTo(right, top);
       canvas.strokeTransient(path.build(), t.accent, 1.3);
     }
-    for (part in roof.trim) for (run in part.runs) {
-      function x(u:Float):Float return frame.x(run.horizontal ? u : run.centre);
-      function y(u:Float):Float return frame.y(run.horizontal ? run.centre : u);
-      final path = new PathBuilder();
-      path.moveTo(x(run.start), y(run.start));
-      path.lineTo(x(run.end), y(run.end));
-      canvas.strokeTransient(path.build(), t.accent, 1);
-      final u = run.outlet;
-      if (u != null) canvas.fillRoundedRect(new Rect(x(u) - 3, y(u) - 3, 6, 6), 1, t.accent);
+    for (part in roof.trim) {
+      for (run in part.runs) {
+        function x(u:Float):Float return frame.x(run.horizontal ? u : run.centre);
+        function y(u:Float):Float return frame.y(run.horizontal ? run.centre : u);
+        final path = new PathBuilder();
+        path.moveTo(x(run.start), y(run.start));
+        path.lineTo(x(run.end), y(run.end));
+        canvas.strokeTransient(path.build(), t.accent, 1);
+        final u = run.outlet;
+        if (u != null) canvas.fillRoundedRect(new Rect(x(u) - 3, y(u) - 3, 6, 6), 1, t.accent);
+      }
     }
-    if (roof.spec.form == "hip") for (end in roof.ends) {
-      final r = handle(frame, end);
-      final gable = end.gableId != null;
-      canvas.fillRoundedRect(r, 5, gable ? t.accent : t.surfaceRaised);
-      canvas.drawRectBorder(r, 1, t.accent);
-      surface.label(canvas, fonts, gable ? "G" : "H", r.x + r.width / 2, r.y + r.height / 2, 24,
-        gable ? t.textOnAccent : t.textPrimary, 13);
+    if (roof.spec.form == "hip") {
+      for (end in roof.ends) {
+        final r = handle(frame, end);
+        final gable = end.gableId != null;
+        canvas.fillRoundedRect(r, 5, gable ? t.accent : t.surfaceRaised);
+        canvas.drawRectBorder(r, 1, t.accent);
+        surface.label(canvas, fonts, gable ? "G" : "H", r.x + r.width / 2, r.y + r.height / 2, 24,
+          gable ? t.textOnAccent : t.textPrimary, 13);
+      }
     }
   }
 }

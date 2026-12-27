@@ -21,7 +21,7 @@ private class RouterFrameMassView extends MachineAssembly {
     this.excluded = excluded;
   }
   override public function components():Array<MachineAssemblyComponent> return [for (row in source.components())
-    if (excluded.indexOf(row.id) < 0) row];
+    if (!excluded.contains(row.id)) row];
   override public function mateParents():Map<String, String> return source.mateParents();
   override public function solvedPoses(?state:AssemblyState):Map<String, AssemblyFrame> return source.solvedPoses(state);
 }
@@ -85,7 +85,7 @@ class SheetRouterRackMountExport {
       var cursor:Null<String> = member.id, seen:Map<String, Bool> = [], independent = false;
       while (cursor != null && !seen.exists(cursor)) {
         seen.set(cursor, true);
-        if (floorSeeds.indexOf(cursor) >= 0) {
+        if (floorSeeds.contains(cursor)) {
           independent = true;
           break;
         }
@@ -108,7 +108,7 @@ class SheetRouterRackMountExport {
         centreOfMassMm: centre,
         poseMm: F.record(pose),
         materialId: member.component.materialId,
-        centroidalInertiaKgMm2World: mass.inertia == null ? null : mass.inertia.rotated(pose.qx,
+        centroidalInertiaKgMm2World: mass.inertia?.rotated(pose.qx,
           pose.qy,
           pose.qz,
           pose.qw),
@@ -149,7 +149,9 @@ class SheetRouterRackMountExport {
     for (member in machine.components()) {
       var part = member.component;
       if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !(part is RectTubeMember)
-        && !(part is MountDrilledPlate) && !(part is GearRackRun)) continue;
+        && !(part is MountDrilledPlate) && !(part is GearRackRun)) {
+        continue;
+      }
       var fields:Array<std.json.JsonField> = [
         new std.json.JsonField("id", materia.project.CanonicalJson.toJsonValue(member.id)),
         new std.json.JsonField("designation", materia.project.CanonicalJson.toJsonValue(part.designation)),

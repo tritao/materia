@@ -18,36 +18,40 @@ class QuantityExport {
       if (summary.total.skirtingM > 0) keys.insert(2, "skirting");
     }
     final header = ["Key", "Material ID"];
-    for (key in keys) header.push(switch key {
-      case "name": "Name";
-      case "elements": "Elements";
-      case "area": "Net layer area (m2)";
-      case "length": "Length (m)";
-      case "skirting": "Skirting (m)";
-      case "raftEdge": "Raft edge layers (m)";
-      case "projected": "Roof projected (m2)";
-      case "surface": "Roof surface (m2)";
-      case "volume": "Volume (m3)";
-      case "mass": "Mass (kg)";
-      default: throw new Exception('Unknown schedule column "$key"');
-    });
+    for (key in keys) {
+      header.push(switch key {
+        case "name": "Name";
+        case "elements": "Elements";
+        case "area": "Net layer area (m2)";
+        case "length": "Length (m)";
+        case "skirting": "Skirting (m)";
+        case "raftEdge": "Raft edge layers (m)";
+        case "projected": "Roof projected (m2)";
+        case "surface": "Roof surface (m2)";
+        case "volume": "Volume (m3)";
+        case "mass": "Mass (kg)";
+        default: throw new Exception('Unknown schedule column "$key"');
+      });
+    }
     header.push("Status");
     final lines = [header.join(",")];
     for (row in summary.rows) {
       final values = [field(row.key), field(row.material)];
-      for (key in keys) values.push(switch key {
-        case "name": field(row.name);
-        case "elements": '${row.elements.length}';
-        case "area": '${row.netLayerM2}';
-        case "length": '${row.lengthM}';
-        case "skirting": '${row.skirtingM}';
-        case "raftEdge": '${row.raftEdgeM}';
-        case "projected": '${row.roofProjectedM2}';
-        case "surface": '${row.roofSurfaceM2}';
-        case "volume": '${row.volumeM3}';
-        case "mass": row.complete ? '${row.knownKg}' : "";
-        default: throw new Exception('Unknown schedule column "$key"');
-      });
+      for (key in keys) {
+        values.push(switch key {
+          case "name": field(row.name);
+          case "elements": '${row.elements.length}';
+          case "area": '${row.netLayerM2}';
+          case "length": '${row.lengthM}';
+          case "skirting": '${row.skirtingM}';
+          case "raftEdge": '${row.raftEdgeM}';
+          case "projected": '${row.roofProjectedM2}';
+          case "surface": '${row.roofSurfaceM2}';
+          case "volume": '${row.volumeM3}';
+          case "mass": row.complete ? '${row.knownKg}' : "";
+          default: throw new Exception('Unknown schedule column "$key"');
+        });
+      }
       values.push(row.material == "" ? "Unlinked" : row.complete ? "OK" : "Unknown density");
       lines.push(values.join(","));
     }

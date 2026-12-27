@@ -121,8 +121,10 @@ class SketchConicSmoke {
     var curved = new ConstrainedSketch();
     for (point in join.points()) curved.addPoint(point);
     for (entity in join.entities()) curved.addEntity(entity);
-    for (constraint in join.constraints()) curved.addConstraint(constraint.kind == "g1" ? SketchConstraint.g2("smooth",
-      "run", "arc", "s") : constraint);
+    for (constraint in join.constraints()) {
+      curved.addConstraint(constraint.kind == "g1" ? SketchConstraint.g2("smooth",
+        "run", "arc", "s") : constraint);
+    }
     var thrownG2 = false;
     try curved.solve() catch (_:SketchSolveError) thrownG2 = true;
     check(thrownG2, "G2 with a conic is refused");
@@ -190,9 +192,10 @@ class SketchConicSmoke {
     check(editor.sketch().entities().length == 0, "nothing until the shoulder or Enter");
     harness.click(2 + 2 * 0.41421356, 2 + 2 * 0.41421356);
     var found:Null<SketchEntity> = null;
-    for (entity in editor.sketch().entities())
+    for (entity in editor.sketch().entities()) {
       if (entity.kind == "conic")
         found = entity;
+    }
     check(found != null, "a conic was made");
     var conic:SketchEntity = found ?? throw new Exception("Missing conic");
     near(conic.radius, 0.41421356, "rho from the shoulder click", 1e-6);
@@ -213,9 +216,10 @@ class SketchConicSmoke {
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
-    for (entity in loaded.sketch().entities())
+    for (entity in loaded.sketch().entities()) {
       if (entity.id == "arc")
         found = entity;
+    }
     var arc:SketchEntity = found ?? throw new Exception("Missing arc");
     check(arc.kind == "conic" && arc.first == "s" && arc.second == "p" && arc.third == "e" && arc.radius > 0.4,
       "the conic survives a save");

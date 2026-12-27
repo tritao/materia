@@ -33,7 +33,7 @@ class FidelityPreviewTests {
     if (!ok) throw message;
   }
 
-  static function until(cursor:KinematicPreview, done:Void->Bool):Void {
+  static function until(cursor:KinematicPreview, done:() -> Bool):Void {
     var deadline = std.time.Clock.unixTime() + 30.0;
     while (!done() && std.time.Clock.unixTime() < deadline) {
       cursor.pump();

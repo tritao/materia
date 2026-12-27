@@ -15,9 +15,9 @@ class PrinterConfirmation {
   public final detail:String;
   /** The label of the button that agrees. */
   public final confirmLabel:String;
-  internal final action:Void->Void;
+  internal final action:() -> Void;
 
-  internal function new(title:String, detail:String, confirmLabel:String, action:Void->Void) {
+  internal function new(title:String, detail:String, confirmLabel:String, action:() -> Void) {
     this.title = title;
     this.detail = detail;
     this.confirmLabel = confirmLabel;
@@ -64,15 +64,15 @@ private class Sending {
  */
 class PrinterLink {
   /** The port Moonraker listens on unless the endpoint names another. */
-  public static inline var DEFAULT_PORT:Int = 7125;
+  public static inline final DEFAULT_PORT:Int = 7125;
   /** Seconds a question may take: a busy wireless link can need more than a moment. */
-  public static inline var ANSWER_SECONDS:Float = 5.0;
+  public static inline final ANSWER_SECONDS:Float = 5.0;
   /** Seconds that `actionNote` is kept. */
-  public static inline var NOTE_SECONDS:Float = 10.0;
+  public static inline final NOTE_SECONDS:Float = 10.0;
   /** The longest wait between two attempts to reach a lost printer, seconds. */
-  public static inline var RETRY_SECONDS:Float = 15.0;
+  public static inline final RETRY_SECONDS:Float = 15.0;
 
-  public var onStatus:Null<MoonrakerStatus->Void> = null;
+  public var onStatus:Null<(MoonrakerStatus) -> Void> = null;
   /** Told once what came of an action, or of the link itself: the text, and whether it is a failure. */
   public var onEvent:Null<(String, Bool) -> Void> = null;
   public private(set) var endpoint:String = "";
@@ -122,8 +122,9 @@ class PrinterLink {
     if (text.startsWith("[")) {
       var pair = text.removePrefix("[").splitOnce("]");
       if (pair == null || pair.before == ""
-        || (pair.after != "" && !pair.after.startsWith(":")))
+        || (pair.after != "" && !pair.after.startsWith(":"))) {
         throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
+      }
       var number:Null<Int> = pair.after == "" ? DEFAULT_PORT : (switch Int.parse(pair.after.removePrefix(":").trim()) {
         case Ok(v): v;
         case Err(_): null;
@@ -138,7 +139,9 @@ class PrinterLink {
       case Err(_): null;
     });
     if (pair.before == ""
-      || port == null || port <= 0 || port > 65535) throw 'The printer address "$text" is not host or host:port';
+      || port == null || port <= 0 || port > 65535) {
+      throw 'The printer address "$text" is not host or host:port';
+    }
     return {host: pair.before, port: port};
   }
 
@@ -160,7 +163,7 @@ class PrinterLink {
     if (!established) return PrinterPhase.Connecting;
     if (klipperProblem() != null) return PrinterPhase.Failed;
     var seen = status;
-    return switch (seen == null ? "" : seen.state) {
+    return switch (seen?.state ?? "") {
       case "printing": PrinterPhase.Printing;
       case "paused": PrinterPhase.Paused;
       case "error": PrinterPhase.Failed;
@@ -181,14 +184,14 @@ class PrinterLink {
    */
   public function pauseBlocked():Null<String> {
     var blocked = orderBlocked(), state = status?.state;
-    return blocked != null ? blocked : state == "printing" ? null : state == "paused" ? "The print is already paused."
-      : "The printer is not printing.";
+    return blocked ?? (state == "printing" ? null : state == "paused" ? "The print is already paused."
+      : "The printer is not printing.");
   }
 
   /** Why the print cannot be resumed, or null when it can. */
   public function resumeBlocked():Null<String> {
     var blocked = orderBlocked();
-    return blocked != null ? blocked : status?.state == "paused" ? null : "No print is paused.";
+    return blocked ?? (status?.state == "paused" ? null : "No print is paused.");
   }
 
   /** Why there is nothing to cancel, or null when a print runs, is paused, or is being uploaded to start. */
@@ -196,7 +199,7 @@ class PrinterLink {
     var current = sending;
     if (current != null && current.print) return null;
     var blocked = orderBlocked();
-    return blocked != null ? blocked : printing() ? null : "The printer has no print to cancel.";
+    return blocked ?? (printing() ? null : "The printer has no print to cancel.");
   }
 
   /** Between `connect` and `disconnect`, also while a lost link is being opened again. */
@@ -244,8 +247,8 @@ class PrinterLink {
     target = null;
     client = null;
     socket = null;
-    if (web != null) web.close();
-    if (push != null) push.close();
+    web?.close();
+    push?.close();
     installer = null;
     sending = null;
     status = null;
@@ -301,7 +304,7 @@ class PrinterLink {
     if (listener != null) listener(text, failed);
   }
 
-  function refused(what:String):MoonrakerError->Void return error -> {
+  function refused(what:String):(MoonrakerError) -> Void return error -> {
     switch error {
       case HttpError(_, _, _):
         report('$what was refused: ${MoonrakerErrors.format(error)}', true);
@@ -326,7 +329,7 @@ class PrinterLink {
   /** The part of the program being sent that has gone out, 0 to 1; null when none is being sent. */
   public function sendProgress():Null<Float> {
     var current = sending;
-    return current == null ? null : current.request.progress();
+    return current?.request?.progress();
   }
 
   /** Uploads `program` as `name` and, with `print`, starts it. */
@@ -382,7 +385,7 @@ class PrinterLink {
       axis:String,
       start:Float,
       end:Float,
-      complete:ResonanceMeasurement->Void):Void {
+      complete:(ResonanceMeasurement) -> Void):Void {
     if (installer != null) throw "Wait for the configuration install before importing resonance data";
     processkit.moonraker.ResonanceImport.read(requests(), root, spectrum, decay, axis, start, end, complete,
       refused("Reading the resonance measurement"));
@@ -411,7 +414,7 @@ class PrinterLink {
   }
 
   /** Holds `action` until the user agrees to it (`confirm`) or not (`dismissConfirmation`); it replaces one still waiting. */
-  public function ask(title:String, detail:String, confirmLabel:String, action:Void->Void):Void {
+  public function ask(title:String, detail:String, confirmLabel:String, action:() -> Void):Void {
     confirmation = new PrinterConfirmation(title, detail, confirmLabel, action);
   }
 
@@ -419,7 +422,7 @@ class PrinterLink {
   public function confirm():Void {
     var asked = confirmation;
     confirmation = null;
-    if (asked != null) asked.action();
+    asked?.action();
   }
 
   public function dismissConfirmation():Void {
@@ -433,9 +436,11 @@ class PrinterLink {
   /** Why Klipper itself is not running, though the printer answers; null when it is. */
   function klipperProblem():Null<String> {
     var seen = status, push = socket;
-    if (seen != null && seen.halted()) return 'Klipper stopped (${seen.klippyState})'
-      + (seen.klippyMessage == "" ? "" : ": " + oneLine(seen.klippyMessage));
-    return push == null ? null : push.klippyProblem;
+    if (seen != null && seen.halted()) {
+      return 'Klipper stopped (${seen.klippyState})'
+        + (seen.klippyMessage == "" ? "" : ": " + oneLine(seen.klippyMessage));
+    }
+    return push?.klippyProblem;
   }
 
   /** The state in a line, for the log and the panel. */
@@ -449,9 +454,10 @@ class PrinterLink {
     if (problem != null) parts.push(problem);
     if (seen != null) {
       // Once Klipper has stopped, the state of the print is only the last it had.
-      if (problem == null)
+      if (problem == null) {
         parts.push('${seen.state}${seen.filename == "" ? "" : " " + seen.filename} ${Math.round(seen.progress * 100)} %'
           + (seen.message == "" ? "" : ": " + oneLine(seen.message)));
+      }
       parts.push('hotend ${Math.round(seen.extruder.temperature)}/${Math.round(seen.extruder.target)} C');
       parts.push('bed ${Math.round(seen.bed.temperature)}/${Math.round(seen.bed.target)} C');
     } else if (problem == null) parts.push('Connecting to $endpoint');
@@ -485,7 +491,7 @@ class PrinterLink {
   function drop(why:String):Void {
     var push = socket;
     socket = null;
-    if (push != null) push.close();
+    push?.close();
     if (!established) {
       end();
       error = why;
@@ -505,7 +511,7 @@ class PrinterLink {
     clock = now;
     if (actionNote != null && now - notedAt >= NOTE_SECONDS) actionNote = null;
     var web = client;
-    if (web != null) web.poll(now);
+    web?.poll(now);
     var install = installer;
     if (install != null) {
       install.poll(now);
@@ -523,7 +529,9 @@ class PrinterLink {
     }
     var push = socket;
     if (push == null) {
-      if (now >= retryAt) try openSocket() catch (failure:Exception) drop(failure.message);
+      if (now >= retryAt) {
+        try openSocket() catch (failure:Exception) drop(failure.message);
+      }
       return;
     }
     push.poll(now);

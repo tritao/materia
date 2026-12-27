@@ -18,11 +18,15 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace implements std.Dispos
       arm:Manipulator, reference:Array<Float>, ?fullReference:Array<Float>) {
     this.inner = inner;
     this.arm = arm;
-    this.reference = fullReference == null ? arm.stateOf(reference).q.copy() : fullReference.copy();
+    this.reference = fullReference?.copy() ?? arm.stateOf(reference).q.copy();
     if (this.reference.length
-      != inner.bodies.model.dofCount()) throw "Manipulator collision reference has the wrong complete-model dimension";
-    for (value in this.reference) if (!Math.isFinite(value))
-      throw "Manipulator planner needs finite reference coordinates";
+      != inner.bodies.model.dofCount()) {
+      throw "Manipulator collision reference has the wrong complete-model dimension";
+    }
+    for (value in this.reference) {
+      if (!Math.isFinite(value))
+        throw "Manipulator planner needs finite reference coordinates";
+    }
     var zero = [for (_ in 0...arm.dofCount()) 0.0];
     var base = arm.stateOf(zero).q;
     dofs = [];
@@ -31,9 +35,11 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace implements std.Dispos
       unit[i] = 1.0;
       var changed = arm.stateOf(unit).q;
       var found = -1;
-      for (j in 0...changed.length) if (Math.abs(changed[j] - base[j]) > 0.5) {
-        if (found >= 0) throw "Manipulator coordinate maps to more than one collision DOF";
-        found = j;
+      for (j in 0...changed.length) {
+        if (Math.abs(changed[j] - base[j]) > 0.5) {
+          if (found >= 0) throw "Manipulator coordinate maps to more than one collision DOF";
+          found = j;
+        }
       }
       if (found < 0) throw 'Manipulator coordinate $i has no collision DOF';
       dofs.push(found);
@@ -60,10 +66,12 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace implements std.Dispos
     var n = dimension(), mapped = mappedBuffer;
     mapped.truncate(0);
     if (edges == null || edges.length != count * n * 2) throw "Manipulator planner edges have the wrong dimension";
-    for (edge in 0...count) for (endpoint in 0...2) {
-      var offset = mapped.length;
-      for (value in reference) mapped.push(value);
-      for (i in 0...n) mapped[offset + dofs[i]] = edges[(edge * 2 + endpoint) * n + i];
+    for (edge in 0...count) {
+      for (endpoint in 0...2) {
+        var offset = mapped.length;
+        for (value in reference) mapped.push(value);
+        for (i in 0...n) mapped[offset + dofs[i]] = edges[(edge * 2 + endpoint) * n + i];
+      }
     }
     return inner.edgesClear(mapped, count);
   }
@@ -73,7 +81,9 @@ class ManipulatorPlannerSpace implements BoxClearanceSpace implements std.Dispos
     fullCentres.truncate(0);
     fullWidths.truncate(0);
     if (centres == null || halfWidths == null || centres.length != count * n
-      || halfWidths.length != count * n) throw "Manipulator planner boxes have the wrong dimension";
+      || halfWidths.length != count * n) {
+      throw "Manipulator planner boxes have the wrong dimension";
+    }
     for (box in 0...count) {
       var offset = fullCentres.length;
       for (value in reference) {

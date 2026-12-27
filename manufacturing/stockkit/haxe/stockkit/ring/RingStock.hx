@@ -76,7 +76,9 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
     for (c in cuts) {
       grid.radius(c.radialIndex);
       if (c.axialFirst >= grid.axialCount
-        || c.axialCount > grid.axialCount - c.axialFirst) throw "ring cut axial range is outside grid";
+        || c.axialCount > grid.axialCount - c.axialFirst) {
+        throw "ring cut axial range is outside grid";
+      }
       var v = new sk_ring_cut();
       v.set_struct_size(sk_ring_cut.byteSize());
       v.set_radial_index(c.radialIndex);
@@ -154,8 +156,10 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
     var colors = StockKitNative.sk_mesh_copy_colors(handle);
     var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
     for (status in [info.status,
-      positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
-      "contour streams");
+      positions.status, normals.status, indices.status, colors.status, sources.status]) {
+      check(status,
+        "contour streams");
+    }
     var result = new StockMesh(info.out_info.get_vertex_count(),
       info.out_info.get_triangle_count(),
       positions.output,

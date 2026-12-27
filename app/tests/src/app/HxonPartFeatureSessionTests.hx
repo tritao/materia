@@ -450,7 +450,9 @@ class HxonPartFeatureSessionTests {
         final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
         defer edge.close();
         if (edge.curveKind() == CadKit.CurveKind.Circle
-          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) {
+          index = i;
+        }
       }
       check(index >= 0, "find the original arc");
       session.scene.showPartEdges(part.objectId, [index]);
@@ -554,7 +556,9 @@ class HxonPartFeatureSessionTests {
         final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
         defer edge.close();
         if (edge.curveKind() == CadKit.CurveKind.Circle
-          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+          && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) {
+          index = i;
+        }
       }
       check(index >= 0, "locate guide on rebuilt support");
       trial = repair.replace(index).unwrap();
@@ -1259,7 +1263,7 @@ class HxonPartFeatureSessionTests {
     check(part.selectSketch("a2") && part.beginSketch(), "reopen projected outline");
     final pose = scene.sketchDraftSolution() ?? throw new Exception("Missing outline solution");
     final sketch = scene.sketchDraftSnapshot() ?? throw new Exception("Missing projected outline");
-    check(sketch.points().filter(p -> p.id.startsWith("e") && Math.abs(pose.x(p.id) + 70) < 0.01).length == 4,
+    check(sketch.points().count(p -> p.id.startsWith("e") && Math.abs(pose.x(p.id) + 70) < 0.01) == 4,
       "both adjoining edges follow the extended end");
     part.cancelSketch();
   }

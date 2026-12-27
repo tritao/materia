@@ -23,16 +23,24 @@ class BendTimeModel {
       transferSpeed:Float,
       gaugeSpeed:Float,
       dwellSec:Float) {
-    if (phases == null) throw new SheetDiagnosis("press.time-model",
-      "Bend timing needs authored hydraulic phase speeds");
+    if (phases == null) {
+      throw new SheetDiagnosis("press.time-model",
+        "Bend timing needs authored hydraulic phase speeds");
+    }
     for (value in [handlingSec, flipSec,
-      turnSec, regripSec, stationSec, dwellSec]) if (!Math.isFinite(value)
-      || value < 0) throw new SheetDiagnosis("press.time-model",
-      "Handling and dwell times must be finite nonnegative seconds");
+      turnSec, regripSec, stationSec, dwellSec]) {
+      if (!Math.isFinite(value)
+        || value < 0) {
+        throw new SheetDiagnosis("press.time-model",
+          "Handling and dwell times must be finite nonnegative seconds");
+      }
+    }
     if (!Math.isFinite(transferSpeed)
       || !Math.isFinite(gaugeSpeed) || transferSpeed <= 0
-      || gaugeSpeed <= 0) throw new SheetDiagnosis("press.time-model",
-      "Handling and backgauge speeds must be finite positive mm/s");
+      || gaugeSpeed <= 0) {
+      throw new SheetDiagnosis("press.time-model",
+        "Handling and backgauge speeds must be finite positive mm/s");
+    }
     this.phases = phases;
     this.handlingSec = handlingSec;
     this.flipSec = flipSec;
@@ -45,8 +53,10 @@ class BendTimeModel {
   }
   public function cycleTime(travel:Float):Float {
     if (!Math.isFinite(travel) || travel < 0
-      || travel > phases.stroke) throw new SheetDiagnosis("press.time-model-travel",
-      "Bend travel exceeds the hydraulic timing profile");
+      || travel > phases.stroke) {
+      throw new SheetDiagnosis("press.time-model-travel",
+        "Bend travel exceeds the hydraulic timing profile");
+    }
     return phases.extensionTime(0, travel) + phases.returnTime(travel, 0) + dwellSec;
   }
   /** Omit optional handling, station and registration moves to obtain an admissible action bound. */
@@ -61,10 +71,10 @@ class BendTimeModel {
       flip:Bool,
       regrip:Bool):BendTimeBreakdown {
     var turn = previous != null && previous.setup.orientation.reverse != setup.orientation.reverse;
-    var previousCenter = previous == null ? 0.0 : previous.setup.orientation.bedCenter;
+    var previousCenter = previous?.setup?.orientation?.bedCenter ?? 0.0;
     var station = Math.abs(setup.orientation.bedCenter - previousCenter) / transferSpeed;
     if (previous != null && previous.setup.station != setup.station) station += stationSec;
-    var x = previous == null ? 0.0 : previous.gauge.strokeX, r = previous == null ? 0.0 : previous.gauge.r;
+    var x = previous?.gauge?.strokeX ?? 0.0, r = previous?.gauge?.r ?? 0.0;
     var backgauge = (Math.abs(gauge.registeredX
       - x) + Math.abs(gauge.r - r) + gauge.strokeX - gauge.registeredX) / gaugeSpeed;
     var bend = cycleTime(setup.ramTravel);

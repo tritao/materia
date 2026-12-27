@@ -22,8 +22,9 @@ function main():Void {
   final audit = args.length > 0 && args[0] == "--audit";
   if (fabrication || audit) args.shift();
   if (args.length != 2 || !args[0].endsWith(".hxon")
-    || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc"))
+    || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc")) {
     throw new Exception("Expected building.hxon output.ifc, --audit building.hxon report.csv, --fabrication building.hxon issue.zip or --solid-clashes building.hxon [--csv]");
+  }
   final source = switch DocumentVariant.open(args[0]) {
     case Ok(text): text;
     case Err(error): throw new Exception(error);

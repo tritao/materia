@@ -87,7 +87,9 @@ class NativePartFixture implements robotkit.simulation.SimulationObjectFixture {
       simulation.stopForTopologyChange();
       if (carries(body)) simulation.releaseObject(body);
       rigidRetentions.set(key, simulation.createObjectMeasuredFixedJoint(carrier, body));
-    } else retain(body, simulation.objectPose(body));
+    } else {
+      retain(body, simulation.objectPose(body));
+    }
   }
 
   public function releaseRigid(body:SimObject):Void {
@@ -97,13 +99,17 @@ class NativePartFixture implements robotkit.simulation.SimulationObjectFixture {
       simulation.stopForTopologyChange();
       joint.dispose();
       rigidRetentions.remove(key);
-    } else simulation.releaseObject(body);
+    } else {
+      simulation.releaseObject(body);
+    }
   }
 
   public function carries(body:SimObject):Bool {
     var member = part, carrier = object;
-    if (member != null) return simulation.objectCarrier(body) == simulation.linkBody(member.robotIndex,
-      member.linkIndex);
+    if (member != null) {
+      return simulation.objectCarrier(body) == simulation.linkBody(member.robotIndex,
+        member.linkIndex);
+    }
     return carrier != null && simulation.objectCarrier(body) == simulation.objectBody(carrier);
   }
 
@@ -221,7 +227,7 @@ class SimulationAssemblyParts {
     this.simulation = simulation;
     this.robots = robots.copy();
     this.objects = objects;
-    this.carriers = carriers == null ? new Map<String, SimulationPartCarrier>():carriers;
+    this.carriers = carriers ?? new Map<String, SimulationPartCarrier>();
     this.project = project;
     var assembly = project.assemblyDefinition();
     if (assembly == null) throw "Simulated assembly parts require an assembly";
@@ -231,7 +237,7 @@ class SimulationAssemblyParts {
   }
 
   /** Resolve a named CAD connector in metres from the current rebuilt component definition. */
-  public function connectorFrame(id:String, name:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+  public function connectorFrame(id:String, name:String):AssemblyFrame {
     var key = definitions.get(id), component = key == null ? null : components.get(key);
     var physical = project.physical();
     if (component == null || physical == null) throw 'No CAD connector definition for "$id/$name"';
@@ -258,15 +264,15 @@ class SimulationAssemblyParts {
     if (custom == null) {
       var source = materia.assembly.AssemblyPhysical.collisionPieces(id, component, found[0]);
       if (source.length == 0) throw 'No CAD collision hull for "$id"';
-      pieces = [for (piece in source)[for (value in piece) value * physical.metresPerUnit]];
+      pieces = [for (piece in source) [for (value in piece) value * physical.metresPerUnit]];
     }
     var parts = [for (robot in robots) for (part in robot.parts) if (part.id == id) part];
     var bodies = [for (entry in objects) if (entry.id == id) entry.object];
     if (parts.length + bodies.length != 1) throw 'No unique simulation carrier for "$id"';
     var centreMetres = [for (value in centre) value * physical.metresPerUnit];
-    var carrier:SimulationPartCarrier = custom != null ? custom : parts.length == 1
+    var carrier:SimulationPartCarrier = custom ?? (parts.length == 1
       ? new ArticulatedPartCarrier(simulation, parts[0], pieces)
-      : new RigidObjectCarrier(simulation, bodies[0], centreMetres, pieces);
+      : new RigidObjectCarrier(simulation, bodies[0], centreMetres, pieces));
     var result = new SimulationAssemblyPart(id, centreMetres, carrier);
     cache.set(id, result);
     return result;

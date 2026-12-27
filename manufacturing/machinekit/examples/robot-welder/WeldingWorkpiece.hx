@@ -57,20 +57,20 @@ class FrameMemberComponent extends MachineComponent {
  * where the seams are is not: they come from the members' faces.
  */
 class WeldingWorkpiece extends MachineAssembly {
-  public static inline var PLATE_LENGTH:Float = 180;
-  public static inline var PLATE_WIDTH:Float = 150;
-  public static inline var PLATE_THICKNESS:Float = 10;
-  public static inline var UPRIGHT_THICKNESS:Float = 8;
-  public static inline var UPRIGHT_HEIGHT:Float = 80;
+  public static inline final PLATE_LENGTH:Float = 180;
+  public static inline final PLATE_WIDTH:Float = 150;
+  public static inline final PLATE_THICKNESS:Float = 10;
+  public static inline final UPRIGHT_THICKNESS:Float = 8;
+  public static inline final UPRIGHT_HEIGHT:Float = 80;
   /** The frame's origin, on the table beside the plate, measured from the plate's centre. */
-  public static inline var FRAME_OFFSET:Float = 290;
-  public static inline var TUBE_WALL:Float = 3;
+  public static inline final FRAME_OFFSET:Float = 290;
+  public static inline final TUBE_WALL:Float = 3;
   /** How much wider than the posts the beam is. */
-  public static inline var BEAM_EXTRA:Float = 20;
-  public static inline var POST_HEIGHT:Float = 60;
+  public static inline final BEAM_EXTRA:Float = 20;
+  public static inline final POST_HEIGHT:Float = 60;
   /** Distance from the beam's centre to each post's centre. */
-  public static inline var POST_SPACING:Float = 80;
-  public static inline var LEG_SIZE:Float = 5;
+  public static inline final POST_SPACING:Float = 80;
+  public static inline final LEG_SIZE:Float = 5;
 
   public final uprightLength:Float;
   public final tubeSize:Float;

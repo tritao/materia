@@ -107,8 +107,9 @@ class RobotSessionIntegration {
         if (!hadEvent) controller.wait(0.01);
       }
       if (!controller.hasControlLease()
-        || Math.abs(positionOf(controller) - 0.25) > 1e-3)
+        || Math.abs(positionOf(controller) - 0.25) > 1e-3) {
         throw "active RobotClient did not keep its control lease renewed";
+      }
 
       // A silent controller must also lose a plan that is still in flight.
       controller.stop("prepare lease plan", false);
@@ -147,7 +148,7 @@ class RobotSessionIntegration {
       waitFor(controller,
         () -> controller.latestState != null && Int64.compare(controller.latestState.activePlanId,
         Int64.ofInt(801)) == 0,
-        'lease test plan did not start: fault=${controller.lastFault} id=${controller.latestState == null ? "null" : ("" + controller.latestState.activePlanId)} safety=${controller.latestState == null ? -1 : controller.latestState.safety} q=${controller.latestState == null ? -1.0 : controller.latestState.q[0]}');
+        'lease test plan did not start: fault=${controller.lastFault} id=${controller.latestState == null ? "null" : ("" + controller.latestState.activePlanId)} safety=${controller.latestState?.safety ?? -1} q=${controller.latestState == null ? -1.0 : controller.latestState.q[0]}');
 
       // Do not poll, wait, or send anything during the silent interval. The
       // controller socket stays open locally while robotd's monotonic timer
@@ -254,7 +255,9 @@ class RobotSessionIntegration {
         () -> controller.hasControlLease(),
         "controller did not receive the control lease");
       if (Int64.compare(sessionOf(observer),
-        sessionOf(controller)) == 0) throw "observer and controller reused a session ID";
+        sessionOf(controller)) == 0) {
+        throw "observer and controller reused a session ID";
+      }
 
       var observerCommandRejected = false;
       try {
@@ -313,7 +316,9 @@ class RobotSessionIntegration {
       waitFor(controller, () -> controller.lastFault != null, "rejected plan did not return a fault");
       var planFault = controller.lastFault;
       if (planFault == null || planFault.code
-        != RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE) throw "rejected plan lost its native error code";
+        != RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE) {
+        throw "rejected plan lost its native error code";
+      }
 
       var oldSession = sessionOf(controller);
       stage = "controller disconnect";
@@ -334,10 +339,13 @@ class RobotSessionIntegration {
           () -> reconnect.hasControlLease() && reconnect.latestState != null,
           "reconnected controller did not receive the lease and first state");
         if (Int64.compare(oldSession,
-          sessionOf(reconnect)) == 0) throw "reconnect reused the old controller session ID";
+          sessionOf(reconnect)) == 0) {
+          throw "reconnect reused the old controller session ID";
+        }
         if (reconnect.latestState == null
-          || reconnect.latestState.safety != RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP)
+          || reconnect.latestState.safety != RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
           throw "new controller did not inherit latched emergency stop";
+        }
         stage = "reconnect reset";
         reconnect.resetSafety();
         waitFor(reconnect,
@@ -368,7 +376,7 @@ class RobotSessionIntegration {
     }
   }
 
-  static function waitFor(client:RobotClient, condition:Void->Bool, failure:String):Void {
+  static function waitFor(client:RobotClient, condition:() -> Bool, failure:String):Void {
     var start = NativeKit.nk_time_now_ns();
     var timeout = Int64.fromFloat(5000000000.0);
     while (Int64.compare(Int64.sub(NativeKit.nk_time_now_ns(), start), timeout) < 0) {
@@ -402,6 +410,6 @@ class RobotSessionIntegration {
 
   static function safetyOf(client:RobotClient):Int {
     var state = client.latestState;
-    return state == null ? -1 : state.safety;
+    return state?.safety ?? -1;
   }
 }

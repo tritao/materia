@@ -14,8 +14,9 @@ class HeaterBinding {
       supply, using resistance at the nominal cutting temperature. */
   public function new(?resistance:Float, maxVolts:Float = 0, maxAmps:Float = 0, wires:Int = 1) {
     if (resistance != null) {
-      for (v in [resistance, maxVolts, maxAmps])
+      for (v in [resistance, maxVolts, maxAmps]) {
         if (!Math.isFinite(v) || v <= 0) throw "Wire heating needs positive resistance, voltage and current limits";
+      }
       if (wires < 1) throw "Wire heating needs at least one wire";
     }
     this.resistance = resistance;

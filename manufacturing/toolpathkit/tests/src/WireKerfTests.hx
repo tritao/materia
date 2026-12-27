@@ -12,7 +12,7 @@ class WireKerfTests {
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-12, '$message: $actual versus $expected');
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');

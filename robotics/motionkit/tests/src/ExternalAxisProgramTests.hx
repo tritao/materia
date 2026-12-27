@@ -56,7 +56,7 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
 
     // A joint rate for a tool twist moves the swivel exactly at the asked rate.
     var askedSwivelRate = 0.7;
-    var twist = new motionkit.kinematics.Twist6(0.05, 0.0, -0.02, 0.0, 0.1, 0.0);
+    var twist = new Twist6(0.05, 0.0, -0.02, 0.0, 0.1, 0.0);
     var rate = solver.solveDifferential(start, twist, [askedSwivelRate], null);
     check(rate != null, "a 7-axis arm has a joint rate for a tool twist");
     if (rate == null) throw "expected joint rate for tool twist";
@@ -189,9 +189,11 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     for (k in 0...(samples + 1)) {
       var joints = plan.evaluate(plan.durationSeconds * k / samples).positions;
       angles.push(arm.swivelAngle(joints));
-      if (previous != null) for (j in 0...7) {
-        worstJump = Math.max(worstJump, Math.abs(joints[j] - previous[j]));
-        planTravel += Math.abs(joints[j] - previous[j]);
+      if (previous != null) {
+        for (j in 0...7) {
+          worstJump = Math.max(worstJump, Math.abs(joints[j] - previous[j]));
+          planTravel += Math.abs(joints[j] - previous[j]);
+        }
       }
       previous = joints;
     }
@@ -293,7 +295,9 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     var options = solver.sampleCandidates(points[0], 8, tolerance, null);
     check(options.length > 0, "the circle's first point is reachable");
     var entry = options[0];
-    for (option in options) if (Math.abs(option[7]) < Math.abs(entry[7])) entry = option;
+    for (option in options) {
+      if (Math.abs(option[7]) < Math.abs(entry[7])) entry = option;
+    }
     solver.preferredPosture = entry;
     var moved = entry.copy();
     moved[0] += 0.5;
@@ -303,11 +307,13 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
       preferences.cost(cell, points[0], entry),
       "the preferred posture is the arm's: moving the rail and turntable costs nothing",
       1e-12);
-    for (k in 0...32) lines.push(new PoseLine(new PoseWaypoint(points[k], 0.0005, 0.005),
-      new PoseWaypoint(points[k + 1], 0.0005, 0.005),
-      OrientationPolicy.Interpolated,
-      0.1,
-      0.1));
+    for (k in 0...32) {
+      lines.push(new PoseLine(new PoseWaypoint(points[k], 0.0005, 0.005),
+        new PoseWaypoint(points[k + 1], 0.0005, 0.005),
+        OrientationPolicy.Interpolated,
+        0.1,
+        0.1));
+    }
     var path = new PosePath("work", lines);
     var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
     var limits = new ValidationLimits(8, Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision));
@@ -328,17 +334,21 @@ class ExternalAxisProgramTests extends MotionKitTestSupport {
     // The polygon's corners are sharp, so the circle is one plan per side, each stopping at its corner.
     var plans = [for (block in compiled.blocks) for (plan in block.plans) plan];
     check(plans.length == 32, 'the circle is planned side by side (${plans.length} plans)');
-    for (plan in plans) check(plan.report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
-      == TrajectoryCoreConstants.MK_CHECK_PASSED,
-      "the tool follows the circle on the turning workpiece");
+    for (plan in plans) {
+      check(plan.report.checks[TrajectoryCoreConstants.MK_CHECK_TASK_SPACE].status
+        == TrajectoryCoreConstants.MK_CHECK_PASSED,
+        "the tool follows the circle on the turning workpiece");
+    }
     var plan = plans[plans.length - 1];
     var turned = 0.0, railMoved = 0.0, armMoved = 0.0;
     var first = plans[0].evaluate(0.0).positions;
-    for (each in plans) for (k in 0...11) {
-      var q = each.evaluate(each.durationSeconds * k / 10).positions;
-      turned = Math.max(turned, Math.abs(q[7] - first[7]));
-      railMoved = Math.max(railMoved, Math.abs(q[0] - first[0]));
-      for (j in 1...7) armMoved = Math.max(armMoved, Math.abs(q[j] - first[j]));
+    for (each in plans) {
+      for (k in 0...11) {
+        var q = each.evaluate(each.durationSeconds * k / 10).positions;
+        turned = Math.max(turned, Math.abs(q[7] - first[7]));
+        railMoved = Math.max(railMoved, Math.abs(q[0] - first[0]));
+        for (j in 1...7) armMoved = Math.max(armMoved, Math.abs(q[j] - first[j]));
+      }
     }
     check(turned > Math.PI, 'the positioner turns the workpiece round ($turned rad)');
     // The search weighs external-axis motion at a tenth of the arm's: the work turns, the arm barely moves.

@@ -86,7 +86,7 @@ class SourceSteel implements std.Disposable {
   public function box(index:Int):PartBox return bounds[index];
 
   public function close():Void {
-    for (part in solids) if (part != null) part.close();
+    for (part in solids) part?.close();
     solids.truncate(0);
     screws.close();
   }

@@ -31,8 +31,10 @@ internal class AxisDriver {
     for (mate in mates) {
       final key = mate.child + "." + mate.axis;
       final other = drivers.get(key);
-      if (other != null) throw new RecipeFailure("directed.driver", mate.id,
-        '#$key is already driven by mate #${other.id}. Release it first.');
+      if (other != null) {
+        throw new RecipeFailure("directed.driver", mate.id,
+          '#$key is already driven by mate #${other.id}. Release it first.');
+      }
       drivers.set(key, mate);
     }
     final queue:Array<String> = [];
@@ -48,8 +50,12 @@ internal class AxisDriver {
       waiting.set(key, dependencies);
       if (dependencies.length == 0) queue.push(key);
       for (input in dependencies) {
-        if (!children.exists(input)) children.set(input, []);
-        children.get(input).push(key);
+        var list = children.get(input);
+        if (list == null) {
+          list = [];
+          children.set(input, list);
+        }
+        list.push(key);
       }
     }
     function driver(key:String):AxisDriver return drivers.get(key) ?? throw new Exception("Missing driver " + key);
@@ -59,10 +65,12 @@ internal class AxisDriver {
     while (index < queue.length) {
       final next = queue[index++];
       final dependents = children.get(next);
-      if (dependents != null) for (key in dependents) {
-        final remaining = inputsFor(key);
-        remaining.remove(next);
-        if (remaining.length == 0) queue.push(key);
+      if (dependents != null) {
+        for (key in dependents) {
+          final remaining = inputsFor(key);
+          remaining.remove(next);
+          if (remaining.length == 0) queue.push(key);
+        }
       }
     }
     if (queue.length != mates.length) {
@@ -85,9 +93,11 @@ internal class AxisDriver {
       joints:Array<PrismaticJoint>, turns:Array<RevoluteJoint>):Void {
     if (mates.length == 0) return;
     final instances = new Map<String, InstanceElement>();
-    for (element in cad.allElements()) if (element is InstanceElement) {
-      final key = element.property(RecipeDocument.occurrenceProperty);
-      if (key != null) instances.set(key.value.asString(), element);
+    for (element in cad.allElements()) {
+      if (element is InstanceElement) {
+        final key = element.property(RecipeDocument.occurrenceProperty);
+        if (key != null) instances.set(key.value.asString(), element);
+      }
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing mate occurrence #" + id);

@@ -6,7 +6,7 @@ import haxeon.ui.widgets.text.Text;
 
 /** The clips of an animated glTF, one row each. */
 class ClipList implements ListViewModel {
-  static inline var ROW:Float = 26.0;
+  static inline final ROW:Float = 26.0;
   final names:Array<String>;
   final durations:Array<Float>;
 

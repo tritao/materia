@@ -53,7 +53,9 @@ class OrthographicState implements Disposable {
   public function cut(building:Building, settings:SectionSettings):Orthographic {
     final value = cached;
     if (value != null && previous == building && side == null && alongX == settings.alongX
-      && offset == settings.offset) return value;
+      && offset == settings.offset) {
+      return value;
+    }
     previous = building;
     side = null;
     alongX = settings.alongX;
@@ -71,11 +73,11 @@ class OrthographicView implements Stateful<OrthographicState> {
   final scene:EditorScene;
   final exterior:Bool;
   final camera:DrawingCamera;
-  static inline var gutter = 88;
-  static inline var footer = 32;
+  static inline final gutter = 88;
+  static inline final footer = 32;
   /** The dashes of the existing ground, in pixels along the line, and their distance from start to start. */
-  static inline var DASH = 9.0;
-  static inline var DASH_PERIOD = 14.0;
+  static inline final DASH = 9.0;
+  static inline final DASH_PERIOD = 14.0;
 
   public function new(editor:ArchitectureSession, scene:EditorScene) {
     this.editor = editor;
@@ -154,7 +156,7 @@ class OrthographicView implements Stateful<OrthographicState> {
    */
   static function dashGround(path:PathBuilder, cut:Orthographic, f:DrawingFrame, width:Float, height:Float):Bool {
     final pieces = [for (s in cut.ground) s.u <= s.endU ? s : {u: s.endU, z: s.endZ, endU: s.u, endZ: s.z}];
-    pieces.sort((a, b) -> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
+    pieces.sort((a, b) -> std.Comparison.compare(a.u, b.u));
     var travelled = 0.0;
     var visible = false;
     for (s in pieces) {
@@ -204,8 +206,12 @@ class OrthographicView implements Stateful<OrthographicState> {
     for (i in 0...entries.length) {
       final entry = entries[i], y = 18.0 + i * 18, x = left + 6, room = entry.text.codePointCount() * 6.5;
       final path = new PathBuilder();
-      if (entry.dashed) for (k in 0...3) path.moveTo(x + k * DASH_PERIOD, y).lineTo(x + k * DASH_PERIOD + DASH, y);
-      else path.moveTo(x, y).lineTo(x + sample, y);
+      if (entry.dashed) {
+        for (k in 0...3) path.moveTo(x + k * DASH_PERIOD, y).lineTo(x + k * DASH_PERIOD + DASH, y);
+      }
+      else {
+        path.moveTo(x, y).lineTo(x + sample, y);
+      }
       canvas.strokeTransient(path.build(), entry.dashed ? TerrainComparison.existing() : TerrainComparison.proposed(),
         2);
       surface.label(canvas, fonts, entry.text, x + sample + 8 + room / 2, y, room + 8, t.textPrimary, 11);
@@ -239,12 +245,12 @@ class OrthographicView implements Stateful<OrthographicState> {
     for (face in cut.faces) {
       final selected = scene.selectedId == "hxon:" + face.id;
       final layer = face.layer;
-      final material = layer == null ? null : layer.definition;
+      final material = layer?.definition;
       final rgb = material == null ? 0 : materialkit.MaterialProperties.rgb(material);
       final color = material != null ? Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255,
         (rgb & 255) / 255, 1) : switch face.kind {
-          case Floor: face.layer != null
-            && face.layerIndex % 2 == 1 ? Color.rgba(0.75, 0.84, 0.85, 1) : Color.rgba(0.52, 0.66, 0.69, 1);
+          case Floor: (face.layer != null
+            && face.layerIndex % 2 == 1) ? Color.rgba(0.75, 0.84, 0.85, 1) : Color.rgba(0.52, 0.66, 0.69, 1);
           case WallBody: exterior ? Color.rgba(0.83, 0.81, 0.75, 1)
             : face.layerIndex % 2 == 1 ? Color.rgba(0.68, 0.72, 0.76, 1) : t.textSecondary;
           case Window: Color.rgba(0.48, 0.70, 0.79, 1);
@@ -269,9 +275,10 @@ class OrthographicView implements Stateful<OrthographicState> {
       canvas.drawRectBorder(r, 1, t.textPrimary);
       if ((face.kind == Window || face.kind == Door) && r.width > 8 && r.height > 8) {
         final inset = Math.min(5, Math.max(2, 60 * f.scale));
-        if (r.width > inset * 2 && r.height > inset * 2)
+        if (r.width > inset * 2 && r.height > inset * 2) {
           canvas.drawRectBorder(new Rect(r.x + inset, r.y + inset, r.width - inset * 2, r.height - inset * 2), 1,
             t.textPrimary);
+        }
       }
       if (selected && !exterior) caption = caption + "   ·   Cut " + w + " × " + d + " mm";
     }
@@ -290,16 +297,20 @@ class OrthographicView implements Stateful<OrthographicState> {
     }
     if (cut.channelConflicts.length > 0) {
       final labels:Array<String> = [];
-      for (concrete in [false, true]) for (hit in cut.channelConflicts) if (hit.concrete == concrete) {
-        final path = new PathBuilder();
-        for (i in 0...hit.path.length) {
-          final p = hit.path[i];
-          final x = f.x(editor.section.alongX ? p.x : p.y), y = f.y(p.z);
-          if (i == 0) path.moveTo(x, y);
-          else path.lineTo(x, y);
+      for (concrete in [false, true]) {
+        for (hit in cut.channelConflicts) {
+          if (hit.concrete == concrete) {
+            final path = new PathBuilder();
+            for (i in 0...hit.path.length) {
+              final p = hit.path[i];
+              final x = f.x(editor.section.alongX ? p.x : p.y), y = f.y(p.z);
+              if (i == 0) path.moveTo(x, y);
+              else path.lineTo(x, y);
+            }
+            canvas.fillTransient(path.close().build(), concrete ? t.danger : t.warning);
+            if (!labels.contains(hit.message)) labels.push(hit.message);
+          }
         }
-        canvas.fillTransient(path.close().build(), concrete ? t.danger : t.warning);
-        if (!labels.contains(hit.message)) labels.push(hit.message);
       }
       caption = labels.join(" · ");
     }

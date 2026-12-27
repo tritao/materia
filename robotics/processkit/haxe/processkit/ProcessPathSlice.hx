@@ -7,7 +7,9 @@ import motionkit.path.PosePrimitive;
 class ProcessPathSlice {
   public static function from(path:PosePath, startDistance:Float):PosePath {
     if (path == null || !Math.isFinite(startDistance) || startDistance < 0.0
-      || startDistance >= path.length()) throw "Process path restart distance lies outside the path";
+      || startDistance >= path.length()) {
+      throw "Process path restart distance lies outside the path";
+    }
     var pieces:Array<PosePrimitive> = [];
     var offset = 0.0;
     for (primitive in path.primitives) {

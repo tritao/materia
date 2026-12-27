@@ -13,10 +13,10 @@ import machinekit.component.PartRecordings;
  * positions (see PendantCase) it also carries M3 counterbored holes for the posts of the shell.
  */
 class PanelFacePlate {
-  public static inline var CORNER_RADIUS:Float = 8.0;
-  public static inline var SCREW_HOLE:Float = 3.4;
-  public static inline var COUNTERBORE:Float = 6.2;
-  public static inline var COUNTERBORE_DEPTH:Float = 1.8;
+  public static inline final CORNER_RADIUS:Float = 8.0;
+  public static inline final SCREW_HOLE:Float = 3.4;
+  public static inline final COUNTERBORE:Float = 6.2;
+  public static inline final COUNTERBORE_DEPTH:Float = 1.8;
 
   public static function part(face:PanelLayout,
       ?fasteners:Array<{x:Float, y:Float}>, ?extraBosses:Array<PanelBoss>):Part {
@@ -28,31 +28,39 @@ class PanelFacePlate {
     }
     for (c in face.controls) {
       tools.push(FootprintGeometry.solid(c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
-      for (hole in c.holes()) tools.push(FootprintGeometry.solid(Circle(hole.diameter),
-        c.x + hole.x,
-        c.y + hole.y,
-        -1.0,
-        face.thickness + 1.0));
+      for (hole in c.holes()) {
+        tools.push(FootprintGeometry.solid(Circle(hole.diameter),
+          c.x + hole.x,
+          c.y + hole.y,
+          -1.0,
+          face.thickness + 1.0));
+      }
     }
-    if (fasteners != null) for (screw in fasteners) {
-      tools.push(FootprintGeometry.solid(Circle(SCREW_HOLE), screw.x, screw.y, -1.0, face.thickness + 1.0));
-      tools.push(PartRecordings.evaluate(b -> b.cylinderZ(COUNTERBORE / 2,
-        face.thickness - COUNTERBORE_DEPTH,
-        face.thickness + 1.0,
-        screw.x,
-        screw.y)));
+    if (fasteners != null) {
+      for (screw in fasteners) {
+        tools.push(FootprintGeometry.solid(Circle(SCREW_HOLE), screw.x, screw.y, -1.0, face.thickness + 1.0));
+        tools.push(PartRecordings.evaluate(b -> b.cylinderZ(COUNTERBORE / 2,
+          face.thickness - COUNTERBORE_DEPTH,
+          face.thickness + 1.0,
+          screw.x,
+          screw.y)));
+      }
     }
     // Bosses stand on the plate's back (z below 0) and are fused to it before the holes are cut.
     var raised = plate;
-    var bosses:Array<PanelBoss> = extraBosses == null ? [] : extraBosses.copy();
-    for (c in face.controls) for (b in c.bosses()) bosses.push({
-      x: c.x + b.x,
-      y: c.y + b.y,
-      diameter: b.diameter,
-      height: b.height,
-      pilotDiameter: b.pilotDiameter,
-      pilotDepth: b.pilotDepth
-    });
+    var bosses:Array<PanelBoss> = extraBosses?.copy() ?? [];
+    for (c in face.controls) {
+      for (b in c.bosses()) {
+        bosses.push({
+          x: c.x + b.x,
+          y: c.y + b.y,
+          diameter: b.diameter,
+          height: b.height,
+          pilotDiameter: b.pilotDiameter,
+          pilotDepth: b.pilotDepth
+        });
+      }
+    }
     for (b in bosses) {
       var boss = PartRecordings.evaluate(doc -> doc.cylinderZ(b.diameter / 2, -b.height, 0.5, b.x, b.y));
       var fused = raised.combine(boss);

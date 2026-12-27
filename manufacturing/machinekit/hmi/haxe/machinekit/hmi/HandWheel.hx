@@ -25,8 +25,8 @@ class HandWheel extends HmiPart {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   /** The black seal round the flange's foot. */
-  static inline var GASKET_WIDTH:Float = 1.6;
-  static inline var GASKET_HEIGHT:Float = 1.4;
+  static inline final GASKET_WIDTH:Float = 1.6;
+  static inline final GASKET_HEIGHT:Float = 1.4;
 
   static function inputs():Array<ComponentParameter> return [
     R.catalog("model", ControlCatalogs.wheels(), ControlCatalogs.YUMO),
@@ -186,12 +186,14 @@ class HandWheel extends HmiPart {
     var parts:Array<Feature> = [];
     var specs = bodies();
     if (specs == null) return null;
-    for (spec in specs) parts.push(switch spec.id {
-      case "studs": studs(b, false);
-      case "nuts": nuts(b, false);
-      case "wheel" if (detail == Envelope || textured()): plainWheel(b);
-      case _: b.label(spec.record(b), spec.label);
-    });
+    for (spec in specs) {
+      parts.push(switch spec.id {
+        case "studs": studs(b, false);
+        case "nuts": nuts(b, false);
+        case "wheel" if (detail == Envelope || textured()): plainWheel(b);
+        case _: b.label(spec.record(b), spec.label);
+      });
+    }
     return b.label(b.unionAll(parts), "Device");
   }
 
@@ -294,11 +296,11 @@ class HandWheel extends HmiPart {
     var parts:Array<Feature> = [];
     if (textured()) {
       // The knurling on the grip and the scale on the skirt are cosmetic details of those two faces.
-      var knurled = b.label(b.surfaceDetail(body, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "grip"),
+      var knurled = b.label(b.surfaceDetail(body, DocumentBuilder.sweptFace(body, "grip"),
         Knurl(count("knurlTeeth"), n("knurlDepth"))), "Knurling");
       var rise = n("coneHeight"), reach = n("ringDiameter") / 2 - n("outerDiameter") / 2;
       parts.push(count("scaleDivisions") > 0
-        ? b.label(b.surfaceDetail(knurled, cadkit.parametric.recording.DocumentBuilder.sweptFace(body, "cone"),
+        ? b.label(b.surfaceDetail(knurled, DocumentBuilder.sweptFace(body, "cone"),
         Graduation(count("scaleDivisions"), 10, Math.sqrt(rise * rise + reach * reach), n("ringDiameter") / 2)),
         "Scale") : knurled);
     } else {

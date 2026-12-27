@@ -55,7 +55,7 @@ class FrameDeflection {
  * inertia of an unsymmetric section, an angle's, is left out) and acts along its node line.
  */
 class FrameAnalysis {
-  public static inline var ELEMENTS:Int = 8;
+  public static inline final ELEMENTS:Int = 8;
   /** Structural steel and 6063 aluminium. */
   public static final STEEL:FrameMaterial = {youngs: 205000, shear: 79000, density: 7850};
   public static final ALUMINIUM:FrameMaterial = {youngs: 69000, shear: 26000, density: 2700};
@@ -78,7 +78,7 @@ class FrameAnalysis {
   public final material:FrameMaterial;
 
   public function new(?material:FrameMaterial) {
-    this.material = material == null ? STEEL : material;
+    this.material = material ?? STEEL;
   }
 
   /** The members and nodes of `frame`, each member's section measured from its profile. */
@@ -139,10 +139,16 @@ class FrameAnalysis {
     var ex = cross(ey, ez);
     // Nodes at the uniform splits and at each requested station (where another member joins it), in order.
     var cuts = [for (k in 1...ELEMENTS) k * length / ELEMENTS];
-    if (stations != null) for (at in stations) if (at > 1e-6 && at < length - 1e-6) cuts.push(at);
-    cuts.sort((x, y) -> x < y ? -1 : x > y ? 1 : 0);
+    if (stations != null) {
+      for (at in stations) {
+        if (at > 1e-6 && at < length - 1e-6) cuts.push(at);
+      }
+    }
+    cuts.sort((x, y) -> std.Comparison.compare(x, y));
     var places:Array<Float> = [];
-    for (at in cuts) if (places.length == 0 || at - places[places.length - 1] > 1e-6) places.push(at);
+    for (at in cuts) {
+      if (places.length == 0 || at - places[places.length - 1] > 1e-6) places.push(at);
+    }
     var previous = index(start), list = [{at: 0.0, node: previous}];
     for (k in 0...places.length + 1) {
       var next = if (k == places.length) index(end) else {
@@ -156,7 +162,7 @@ class FrameAnalysis {
         a: previous,
         b: next,
         section: section,
-        material: memberMaterial == null ? material : memberMaterial,
+        material: memberMaterial ?? material,
         axes: [ez, ex, ey]
       });
       factored = null;
@@ -250,14 +256,16 @@ class FrameAnalysis {
         stations.get(member.name));
     }
     var links = 0;
-    for (joint in joints) for (k in 0...joint.fromA.length) {
-      var from = analysis.nodeAt(joint.a, joint.fromA[k]), to = analysis.nodeAt(joint.b, joint.onB[k]);
-      if (from == to) continue;
-      var gap = analysis.distance(from, to);
-      if (gap < 1e-6)
-        throw 'Member "${joint.a}" meets "${joint.b}" on its centreline: give the frame a shared point there';
-      analysis.link('weld$links', from, to);
-      links++;
+    for (joint in joints) {
+      for (k in 0...joint.fromA.length) {
+        var from = analysis.nodeAt(joint.a, joint.fromA[k]), to = analysis.nodeAt(joint.b, joint.onB[k]);
+        if (from == to) continue;
+        var gap = analysis.distance(from, to);
+        if (gap < 1e-6)
+          throw 'Member "${joint.a}" meets "${joint.b}" on its centreline: give the frame a shared point there';
+        analysis.link('weld$links', from, to);
+        links++;
+      }
     }
     return analysis;
   }
@@ -266,7 +274,9 @@ class FrameAnalysis {
   function nodeAt(name:String, at:Float):Int {
     var list = memberNodes.get(name);
     if (list == null) throw 'The frame has no member "$name"';
-    for (entry in list) if (Math.abs(entry.at - at) <= 1e-6) return entry.node;
+    for (entry in list) {
+      if (Math.abs(entry.at - at) <= 1e-6) return entry.node;
+    }
     throw 'Member "$name" has no node at $at mm';
   }
 
@@ -276,7 +286,7 @@ class FrameAnalysis {
   }
 
   /** A stiff link element between nodes `a` and `b` (a weld's gap): one element, its own axes. */
-  function link(name:String, a:Int, b:Int):Void {
+  function link(_name:String, a:Int, b:Int):Void {
     var pa = positions[a], pb = positions[b];
     var axis = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]], length = norm(axis);
     var ez = [for (v in axis) v / length];
@@ -307,7 +317,9 @@ class FrameAnalysis {
   /** Fixes node `name`'s degrees of freedom (all six, or those `which` marks: x, y, z, rx, ry, rz). */
   public function fix(name:String, ?which:Array<Bool>):Void {
     var at = index(name);
-    for (dof in 0...6) if (which == null || which[dof]) fixed.set(6 * at + dof, true);
+    for (dof in 0...6) {
+      if (which == null || which[dof]) fixed.set(6 * at + dof, true);
+    }
     factored = null;
   }
 
@@ -316,7 +328,7 @@ class FrameAnalysis {
     if (!(kilograms >= 0)) throw "A frame point mass is non-negative";
     var at = index(name);
     var before = masses.get(at);
-    masses.set(at, (before == null ? 0.0 : before) + kilograms / 1000);
+    masses.set(at, (before ?? 0.0) + kilograms / 1000);
   }
 
   /** The nodes' displacements under `loads`. */
@@ -387,18 +399,24 @@ class FrameAnalysis {
 
   function globalStiffness():Array<Array<Float>> {
     var count = 6 * positions.length;
-    var k = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
+    var k = [for (_ in 0...count) [for (_ in 0...count) 0.0]];
     for (element in elements) {
       var local = elementStiffness(element);
       var t = element.axes;
       // Rotate each 3x3 block to world axes: K = T^T k T with T rows the element's axes.
-      for (bi in 0...4) for (bj in 0...4) {
-        var gi = 6 * (bi < 2 ? element.a : element.b) + 3 * (bi % 2);
-        var gj = 6 * (bj < 2 ? element.a : element.b) + 3 * (bj % 2);
-        for (r in 0...3) for (c in 0...3) {
-          var sum = 0.0;
-          for (p in 0...3) for (q in 0...3) sum += t[p][r] * local[3 * bi + p][3 * bj + q] * t[q][c];
-          k[gi + r][gj + c] += sum;
+      for (bi in 0...4) {
+        for (bj in 0...4) {
+          var gi = 6 * (bi < 2 ? element.a : element.b) + 3 * (bi % 2);
+          var gj = 6 * (bj < 2 ? element.a : element.b) + 3 * (bj % 2);
+          for (r in 0...3) {
+            for (c in 0...3) {
+              var sum = 0.0;
+              for (p in 0...3) {
+                for (q in 0...3) sum += t[p][r] * local[3 * bi + p][3 * bj + q] * t[q][c];
+              }
+              k[gi + r][gj + c] += sum;
+            }
+          }
         }
       }
     }
@@ -418,7 +436,7 @@ class FrameAnalysis {
     var e = element.material.youngs, g = element.material.shear, s = element.section;
     // Bending in e2 (v) is about e3: the profile's ∫x² (iyy); bending in e3 (w) is about e2: its ∫y² (ixx).
     var iz = s.iyy, iy = s.ixx;
-    var k = [for (_ in 0...12)[for (_ in 0...12) 0.0]];
+    var k = [for (_ in 0...12) [for (_ in 0...12) 0.0]];
     function put(i:Int, j:Int, value:Float):Void {
       k[i][j] += value;
       if (i != j) k[j][i] += value;
@@ -469,17 +487,19 @@ class FrameAnalysis {
         for (i in 3...6) mass[6 * end + i] += rotary;
       }
     }
-    for (at => tonnes in masses) for (i in 0...3) mass[6 * at + i] += tonnes;
+    for (at => tonnes in masses) {
+      for (i in 0...3) mass[6 * at + i] += tonnes;
+    }
     return mass;
   }
 
   static function reduced(full:Array<Array<Float>>, free:Array<Int>):Array<Array<Float>>
-    return [for (i in free)[for (j in free) full[i][j]]];
+    return [for (i in free) [for (j in free) full[i][j]]];
 
   /** Lower triangle L with K = L L^T; throws when the frame is a mechanism (not supported enough). */
   static function cholesky(k:Array<Array<Float>>):Array<Array<Float>> {
     var n = k.length;
-    var l = [for (_ in 0...n)[for (_ in 0...n) 0.0]];
+    var l = [for (_ in 0...n) [for (_ in 0...n) 0.0]];
     for (j in 0...n) {
       var sum = k[j][j];
       for (p in 0...j) sum -= l[j][p] * l[j][p];

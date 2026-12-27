@@ -64,12 +64,14 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   var industrialDoors = 0;
   var personnelDoors = 0;
   var windows = 0;
-  for (wall in b.storeys[0].walls) for (o in wall.openings) {
-    if (o.kind == "door") {
-      if (o.width == 4000 && o.height == 4200) industrialDoors++;
-      else if (wall.neighbor == "" && o.width == 1000 && o.height == 2100) personnelDoors++;
-    } else if (o.kind == "window") {
-      windows++;
+  for (wall in b.storeys[0].walls) {
+    for (o in wall.openings) {
+      if (o.kind == "door") {
+        if (o.width == 4000 && o.height == 4200) industrialDoors++;
+        else if (wall.neighbor == "" && o.width == 1000 && o.height == 2100) personnelDoors++;
+      } else if (o.kind == "window") {
+        windows++;
+      }
     }
   }
   Expect.equal(industrialDoors, 2);
@@ -152,7 +154,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 
   // Works on Z-purlin roof variant and captures bought-in roof steel kg alongside shop steel.
   final zVariant = DocumentVariant.load("housing-t2-z-roof.hxon", plotLoader).unwrap();
-  final zPlan = Plan.load(zVariant != null ? zVariant.source : zRoofSource).unwrap();
+  final zPlan = Plan.load(zVariant?.source ?? zRoofSource).unwrap();
   final zBudget = BuildingBudget.compute(zPlan, revision: "HZ-R1").unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());
   Expect.that(zBudget.shopSteelKg > 1500.0);

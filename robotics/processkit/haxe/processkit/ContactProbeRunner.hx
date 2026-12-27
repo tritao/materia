@@ -61,10 +61,14 @@ class ContactProbeRequest {
       || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(coarseSpeed) || !(coarseSpeed > 0)
       || !Math.isFinite(fineSpeed) || !(fineSpeed > 0) || fineSpeed > coarseSpeed || !Math.isFinite(backoff)
       || !(backoff > contactOffset) || !Math.isFinite(contactOffset) || contactOffset < 0 || contactOffset
-      > 0.002) throw "Contact probe needs a prepared pose, finite bounded search and calibrated refinement";
+      > 0.002) {
+      throw "Contact probe needs a prepared pose, finite bounded search and calibrated refinement";
+    }
     if ((contactToolPrefix == null) != (contactTarget == null)
-      || contactToolPrefix != null && contactTarget != null && (contactToolPrefix == "" || contactTarget
-      == "")) throw "Contact probe contact window needs both an exact tool prefix and CAD member";
+      || (contactToolPrefix != null && contactTarget != null && (contactToolPrefix == "" || contactTarget
+      == ""))) {
+      throw "Contact probe contact window needs both an exact tool prefix and CAD member";
+    }
     this.approach = approach;
     this.direction = direction.normalized();
     this.distance = distance;
@@ -73,7 +77,7 @@ class ContactProbeRequest {
     this.backoff = backoff;
     this.contactOffset = contactOffset;
     calibratedError = 0.0;
-    this.approachJoints = approachJoints == null ? null : approachJoints.copy();
+    this.approachJoints = approachJoints?.copy();
     this.contactToolPrefix = contactToolPrefix;
     this.contactTarget = contactTarget;
   }
@@ -82,7 +86,9 @@ class ContactProbeRequest {
   public function precontactDistance(nominalTravel:Float, normalTravel:Float):Float {
     if (!Math.isFinite(nominalTravel)
       || nominalTravel <= 0 || nominalTravel > distance + 1e-8 || !Math.isFinite(normalTravel) || normalTravel
-      < 0) throw "Probe pre-contact clearance needs a nominal plane inside its search and finite uncertainty";
+      < 0) {
+      throw "Probe pre-contact clearance needs a nominal plane inside its search and finite uncertainty";
+    }
     var travel = nominalTravel - normalTravel - contactOffset;
     if (!(travel > 0)) throw "Probe approach has no guaranteed pre-contact clearance interval";
     return travel;
@@ -92,8 +98,9 @@ class ContactProbeRequest {
   public function withPrecision(error:Float, calibratedError:Float, maxAgeSeconds:Float):ContactProbeRequest {
     if (!Math.isFinite(error) || !(error > 0) || !Math.isFinite(calibratedError)
       || calibratedError < 0 || calibratedError >= error || !Math.isFinite(maxAgeSeconds) || !(maxAgeSeconds
-      > 0))
+      > 0)) {
       throw "Contact probe precision needs a total error above its calibrated sensor bound and a positive age bound";
+    }
     var speed = Math.min(fineSpeed, (error - calibratedError) / maxAgeSeconds);
     var retreat = Math.min(backoff, contactOffset + 2 * coarseSpeed * maxAgeSeconds + 2 * error);
     var result = new ContactProbeRequest(approach,
@@ -129,7 +136,7 @@ class ContactProbeRequest {
 
 /** One exclusive owner alternates checked motion programs with contact servo searches. */
 class ContactProbeRunner {
-  public static inline var SEARCH_AGE_SECONDS:Float = 0.02;
+  public static inline final SEARCH_AGE_SECONDS:Float = 0.02;
   public final motion:ManipulatorMotion;
   public final planner:ProbeMotionPlanner;
   public final channels:Null<WelderChannels>;
@@ -139,7 +146,7 @@ class ContactProbeRunner {
   public private(set) var contact:Null<Vec3> = null;
   public private(set) var contactMeasurement:Null<processkit.perception.ContactMeasurement> = null;
   public private(set) var failure:Null<String> = null;
-  final makeServo:Void->ServoSession;
+  final makeServo:() -> ServoSession;
   var phase:ProbePhase = Idle;
   var request:Null<ContactProbeRequest> = null;
   var search:Null<ContactSearchRunner> = null;
@@ -156,28 +163,39 @@ class ContactProbeRunner {
       planner:ProbeMotionPlanner,
       channels:Null<WelderChannels>,
       sensor:String,
-      makeServo:Void->ServoSession,
+      makeServo:() -> ServoSession,
       ?mappings:robotkit.time.ClockMappings,
       sensorKind:String = processkit.tool.WeldSensor.KIND,
       coordinateFrame:String = "root",
       ?safeOutputs:Array<MotionOp>) {
     if (motion == null
       || planner == null || motion.compiler != planner.compiler || sensor == null || sensor == "" || makeServo
-      == null)
+      == null) {
       throw "Contact probe needs one motion owner, its checked planner, an identified sensor and a fresh servo factory";
+    }
     if (sensorKind != processkit.tool.WeldSensor.KIND
-      && sensorKind != "tool_contact") throw "Contact probe needs welding feedback or a digital tool-contact sensor";
+      && sensorKind != "tool_contact") {
+      throw "Contact probe needs welding feedback or a digital tool-contact sensor";
+    }
     if (coordinateFrame == null || coordinateFrame == "") throw "Contact probe needs a measured coordinate frame";
-    var selectedSafe = safeOutputs == null ? [] : safeOutputs.copy();
+    var selectedSafe = safeOutputs?.copy() ?? [];
     if (channels != null) {
-      for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
-        || name.trim() == "") throw "Contact probe needs three valid torch channels";
+      for (name in [channels.arc, channels.wireSpeed, channels.voltage]) {
+        if (name == null
+          || name.trim() == "") {
+          throw "Contact probe needs three valid torch channels";
+        }
+      }
       if (channels.arc == channels.wireSpeed || channels.arc == channels.voltage
-        || channels.wireSpeed == channels.voltage) throw "Contact probe torch channels must be distinct";
-      if (selectedSafe.length == 0) selectedSafe = [
-        MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)),
-        MotionOp.SetOutput(channels.arc, EventValue.Digital(false))
-      ];
+        || channels.wireSpeed == channels.voltage) {
+        throw "Contact probe torch channels must be distinct";
+      }
+      if (selectedSafe.length == 0) {
+        selectedSafe = [
+          MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0.0)),
+          MotionOp.SetOutput(channels.arc, EventValue.Digital(false))
+        ];
+      }
     }
     if (selectedSafe.length == 0) throw "Contact probe needs explicit safe process outputs";
     this.motion = motion;
@@ -203,7 +221,9 @@ class ContactProbeRunner {
 
   public function start(request:ContactProbeRequest):Void {
     if (request == null
-      || running() || motion.running) throw "Contact probe cannot start without an idle exclusive motion owner";
+      || running() || motion.running) {
+      throw "Contact probe cannot start without an idle exclusive motion owner";
+    }
     this.request = request;
     contact = null;
     contactMeasurement = null;
@@ -217,9 +237,13 @@ class ContactProbeRunner {
       var at = planner.arm.tcpPose(move.endJoints);
       if (at.translation().sub(request.approach.translation()).norm() > planner.compiler.ikTolerance.position
         || at.rotation().angularDistance(request.approach.rotation())
-        > planner.compiler.ikTolerance.orientation) throw "Prepared probe joint goal does not match its TCP approach";
+        > planner.compiler.ikTolerance.orientation) {
+        throw "Prepared probe joint goal does not match its TCP approach";
+      }
       if (!planner.corridorReachable(move.endJoints,
-        request.direction, request.distance)) throw "Probe sensing corridor leaves the executed IK branch";
+        request.direction, request.distance)) {
+        throw "Probe sensing corridor leaves the executed IK branch";
+      }
       approachGoal = move.endJoints.copy();
       // These records precede every movement; stop policy also keeps them safe through servo ownership.
       motion.run(new MotionProgram(safeOutputs.concat(move.program.ops)));
@@ -238,7 +262,7 @@ class ContactProbeRunner {
       2 * SEARCH_AGE_SECONDS);
     var servo = makeServo();
     if (servo == null || servo.robot != motion.robot || servo.manipulator != planner.arm) {
-      if (servo != null) servo.dispose();
+      servo?.dispose();
       throw "Contact probe servo factory returned a different robot or arm";
     }
     try {
@@ -263,7 +287,7 @@ class ContactProbeRunner {
 
   function releaseSearch():Void {
     var active = search;
-    if (active != null) active.servo.dispose();
+    active?.servo?.dispose();
     search = null;
   }
 
@@ -308,7 +332,9 @@ class ContactProbeRunner {
           var indices = motion.jointIndices;
           var joints = [for (index in indices) snapshot.positions.get(index)];
           var velocity = [for (index in indices) snapshot.velocities.get(index)];
-          for (speed in velocity) if (Math.abs(speed) > 1e-5) return;
+          for (speed in velocity) {
+            if (Math.abs(speed) > 1e-5) return;
+          }
           if (planner.stoppingViolation(joints, velocity, SEARCH_AGE_SECONDS) != null) return;
           if (phase == HandoffFine) closeContactWindow(joints);
           motion.reset();
@@ -328,20 +354,23 @@ class ContactProbeRunner {
           var velocity = [for (index in indices) snapshot.velocities.get(index)];
           var hit = planner.stoppingViolation(joints, velocity, 0.02);
           if (hit != null && contactWindow == null
-            && openContactWindow(hit, joints)) hit = planner.stoppingViolation(joints,
-            velocity,
-            0.02);
+            && openContactWindow(hit, joints)) {
+            hit = planner.stoppingViolation(joints,
+              velocity,
+              0.02);
+          }
           if (hit
-            != null)
+            != null) {
             throw 'Contact probe predicted braking motion is obstructed: ${hit.a} against ${hit.b}, clearance ${hit.distance} m (required ${hit.required} m); '
               + 'contact target=${requested.contactTarget}, tool prefix=${requested.contactToolPrefix}, '
               + 'open window=${contactWindow == null ? "none" : contactWindow.a + "/" + contactWindow.b}; '
               + 'joints=${joints.join(",")}; velocity=${velocity.join(",")}';
+          }
           active.update();
           if (active.stopped) {
             if (!active.completed()) {
               var reason = active.search.failure;
-              throw reason == null ? "Contact search failed" : reason;
+              throw reason ?? "Contact search failed";
             }
             var measured = active.search.contact;
             if (measured == null) throw "Contact probe completed without a contact point";
@@ -356,8 +385,12 @@ class ContactProbeRunner {
           var snapshot = motion.robot.snapshot();
           if (snapshot.sourceTimestampNs <= handoffAt) return;
           if (snapshot.sourceTimestampNs - handoffAt
-            > Int64.fromFloat(2e9)) throw "Contact probe position hold did not settle";
-          for (index in motion.jointIndices) if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
+            > Int64.fromFloat(2e9)) {
+            throw "Contact probe position hold did not settle";
+          }
+          for (index in motion.jointIndices) {
+            if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
+          }
           motion.reset();
           var q = positions();
           var current = planner.arm.tcpPose(q);
@@ -396,7 +429,9 @@ class ContactProbeRunner {
     var work = isTarget(hit.a) ? hit.a : isTarget(hit.b) ? hit.b : null;
     if (tool == null || work == null) return false;
     if (clearanceScene
-      == null) throw "Contact probe has a named CAD target but no mutable collision scene for its contact window";
+      == null) {
+      throw "Contact probe has a named CAD target but no mutable collision scene for its contact window";
+    }
     clearanceScene.apply(ClearanceChange.OpenWindow(tool, work, null), joints);
     contactWindow = {a: tool, b: work};
     return true;
@@ -412,7 +447,7 @@ class ContactProbeRunner {
 
   function fail(reason:String):Void {
     var active = search;
-    if (active != null) active.cancel();
+    active?.cancel();
     try motion.robot.stop(StopMode.Normal) catch (_:Exception) {}
     try motion.abort() catch (_:Exception) {}
     var cleanup = "";

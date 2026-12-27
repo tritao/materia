@@ -40,7 +40,9 @@ class RobotInterfaceAlarms {
       RobotInterfaceAlarm.ToolChangeRequired,
       RobotInterfaceAlarm.RobotInZone,
       RobotInterfaceAlarm.AirPressureLow
-    ]) if ((alarm:Int) == code) return true;
+    ]) {
+      if ((alarm:Int) == code) return true;
+    }
     return false;
   }
 }

@@ -24,15 +24,19 @@ class TranslationGizmo {
       hitRadius:Float = 8,
       basis:Null<GizmoBasis> = null) {
     if (camera == null || !pivot.isFinite() || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512
-      || !Math.isFinite(hitRadius) || hitRadius <= 0 || hitRadius > 64) throw "Invalid translation gizmo layout";
-    this.basis = basis == null ? GizmoBasis.world() : basis;
+      || !Math.isFinite(hitRadius) || hitRadius <= 0 || hitRadius > 64) {
+      throw "Invalid translation gizmo layout";
+    }
+    this.basis = basis ?? GizmoBasis.world();
     this.camera = camera;
     this.pivot = pivot;
     this.hitRadius = hitRadius;
     var projected = camera.project(pivot);
     worldSize = projected == null ? 0 : camera.worldLength(pivot, pixels);
     if (projected == null || !camera.contains(projected.x,
-      projected.y) || !Math.isFinite(worldSize) || worldSize <= 0) return;
+      projected.y) || !Math.isFinite(worldSize) || worldSize <= 0) {
+      return;
+    }
     var eyeDirection = camera.eye.sub(pivot).normalized();
     for (handle in [AxisX, AxisY, AxisZ]) {
       var direction = this.basis.axis(handle);
@@ -84,7 +88,7 @@ class TranslationGizmo {
   }
   public function pick(x:Float, y:Float):Null<TranslationHandle> {
     if (!camera.contains(x, y)) return null;
-    var best:Null<TranslationHandle> = null, bestDistance = 1e300, bestDepth = 1e300;
+    var best:Null<TranslationHandle> = null, bestDistance = Math.POSITIVE_INFINITY, bestDepth = Math.POSITIVE_INFINITY;
     // Stable enum order resolves exact ties after distance and depth.
     for (shape in geometry) {
       var distance = shape.distance(x, y);

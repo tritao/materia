@@ -1,12 +1,11 @@
 package app;
 
-
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.text.StringBuilder;
 /** Disposable derived data. Never stores native handles or replaces the source artifact. */
 class PreparedProjectCache {
-  static inline var VERSION:String = "materia-prepared-scene/2:centered:float32:hull-thickness=0.0005m";
+  static inline final VERSION:String = "materia-prepared-scene/2:centered:float32:hull-thickness=0.0005m";
   final context:Null<PreparedSceneCaches.PreparedSceneCacheContext>;
   final key:String;
 

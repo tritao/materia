@@ -5,8 +5,8 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.FileAccess;
-import materialkit.MaterialLibrary;
 import materia.project.Patterns;
+import materialkit.MaterialLibrary;
 import std.crypto.Sha256;
 
 typedef FemMountTermRecord = {
@@ -58,55 +58,57 @@ typedef FemPartRecord = {
 class AssemblyFemExport {
   /** Preserve geometry while stabilizing timestamps and OCCT's Product N labels. */
   public static function stepText(text:String, memberId:String):String {
-    var split = text.splitOnce("DATA;");
+    final split = text.splitOnce("DATA;");
     if (split == null) throw "STEP export has no DATA section";
-    var timestamp = Patterns.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
-    var normalized = timestamp.replace(split.before, "1970-01-01T00:00:00") + "DATA;" + split.after;
-    var product = Patterns.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'");
-    var label = memberId.replace("'", "''");
+    final timestamp = Patterns.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
+    final normalized = timestamp.replace(split.before, "1970-01-01T00:00:00") + "DATA;" + split.after;
+    final product = Patterns.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'");
+    final label = memberId.replace("'", "''");
     return product.replace(normalized, "PRODUCT('" + label + "','" + label + "'");
   }
 
   public static function bodies(assembly:MachineAssembly,
       state:AssemblyState,
       folder:String,
-      exportSolid:String->Bool):{
+      exportSolid:(String) -> Bool):{
         parts:Array<FemPartRecord>,
         materials:Array<FemMaterialRecord>,
         totalMassKg:Float,
         solidMassKg:Float,
         mounts:Array<FemMountRecord>
       } {
-    var poses = assembly.solvedPoses(state),
+    final poses = assembly.solvedPoses(state),
       parts:Array<FemPartRecord> = [],
       materials:Array<FemMaterialRecord> = [],
       materialIds:Array<String> = [];
-    var members = assembly.components(), parents = assembly.mateParents();
+    final members = assembly.components(), parents = assembly.mateParents();
     members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var mounts:Array<FemMountRecord> = [], memberIds:Map<String, Bool> = [];
+    final mounts:Array<FemMountRecord> = [], memberIds:Map<String, Bool> = [];
     for (member in members) memberIds.set(member.id, true);
     // Resolve interfaces before expensive CAD work. Mass remains owned by bodies;
     // these records add flexibility only, never a second lumped mount mass.
     for (member in members) {
-      var facet = machinekit.structural.LinearMountCompliance.of(member.component);
+      final facet = machinekit.structural.LinearMountCompliance.of(member.component);
       if (facet == null) continue;
-      var record = facet.snapshot(), parent = member.id.splitOnceLast("/")?.before;
-      var prefix = parent == null ? "" : parent + "/";
+      final record = facet.snapshot(), parent = member.id.splitOnceLast("/")?.before;
+      final prefix = parent == null ? "" : parent + "/";
       function resolve(id:String):String {
-        var path = prefix + id;
+        final path = prefix + id;
         if (!memberIds.exists(path)) throw "Missing FEM mount load-path member: " + path;
         return path;
       }
-      var host = resolve(record.host), element = resolve(record.element);
-      var terms:Array<FemMountTermRecord> = [];
-      for (term in record.terms) terms.push({
-        name: term.name,
-        members: term.members.map(resolve),
-        flexibilityMPerN: {x: term.xMPerN, y: term.yMPerN, z: term.zMPerN},
-        reference: term.reference,
-        assumed: term.assumed
-      });
-      var pose = poses.get(member.id);
+      final host = resolve(record.host), element = resolve(record.element);
+      final terms:Array<FemMountTermRecord> = [];
+      for (term in record.terms) {
+        terms.push({
+          name: term.name,
+          members: term.members.map(resolve),
+          flexibilityMPerN: {x: term.xMPerN, y: term.yMPerN, z: term.zMPerN},
+          reference: term.reference,
+          assumed: term.assumed
+        });
+      }
+      final pose = poses.get(member.id);
       if (pose == null) throw "Missing FEM mount pose: " + member.id;
       mounts.push({
         receiverId: member.id,
@@ -122,11 +124,11 @@ class AssemblyFemExport {
     var totalMass = 0.0, solidMass = 0.0;
     PosedParts.scope(cache -> {
       for (member in members) {
-        var id = member.id, component = member.component, pose = poses.get(id);
+        final id = member.id, component = member.component, pose = poses.get(id);
         if (pose == null) throw 'No FEM pose for $id';
         materia.assembly.AssemblyCodec.validateFrame(pose);
-        var material = MaterialLibrary.require(component.materialId);
-        if (materialIds.indexOf(material.id) < 0) {
+        final material = MaterialLibrary.require(component.materialId);
+        if (!materialIds.contains(material.id)) {
           materialIds.push(material.id);
           materials.push({
             id: material.id,
@@ -137,35 +139,38 @@ class AssemblyFemExport {
             source: "core/projectkit/src/materia/project/MaterialLibrary.hx"
           });
         }
-        var mass = component.massProperties(), c = mass.centreOfMass;
+        final mass = component.massProperties(), c = mass.centreOfMass;
         if (!Math.isFinite(mass.mass) || mass.mass <= 0) throw 'Invalid FEM mass: $id';
-        var centre = F.transformPoint(pose, c.x, c.y, c.z);
-        var inertia = mass.inertia == null ? null : mass.inertia.rotated(pose.qx, pose.qy, pose.qz, pose.qw);
+        final centre = F.transformPoint(pose, c.x, c.y, c.z);
+        var inertia = mass.inertia?.rotated(pose.qx, pose.qy, pose.qz, pose.qw);
         var inertiaSource = mass.inertia == null ? "missing" : "component centroidal tensor rotated to world axes";
         var solid = exportSolid(id), file:Null<String> = null, digest:Null<String> = null;
         var volume:Null<Float> = null, bounds:Null<machinekit.assembly.PosedParts.PartBox> = null;
         {
-          var part = cache.posed(component, pose);
+          final part = cache.posed(component, pose);
           {
             defer part.close();
             volume = part.volume();
             if (!part.valid() || (solid && part.solidCount() != 1) || !Math.isFinite(volume)
-              || volume <= 0) throw 'FEM solid must be valid, connected and positive-volume: $id';
+              || volume <= 0) {
+              throw 'FEM solid must be valid, connected and positive-volume: $id';
+            }
             bounds = PosedParts.boxOf(part);
             if (inertia == null) {
-              var physical = part.massProperties();
+              final physical = part.massProperties();
               if (Math.abs(physical.centerOfMass.x
                 - centre.x) + Math.abs(physical.centerOfMass.y - centre.y)
                 + Math.abs(physical.centerOfMass.z - centre.z)
-                > 1e-5)
+                > 1e-5) {
                 throw 'Declared FEM mass needs an explicit centroidal tensor when its COM differs from CAD: $id';
+              }
               inertia = physical.inertiaAtDensity(mass.mass / physical.volume);
               inertiaSource = "assumed CAD mass distribution scaled to declared component mass";
             }
             if (solid) {
               file = id.replace("/", "__") + ".step";
               part.shape.exportStep(folder + "/" + file);
-              var text = stepText(FileAccess.readText(folder + "/" + file), id);
+              final text = stepText(FileAccess.readText(folder + "/" + file), id);
               FileAccess.writeText(folder + "/" + file, text);
               digest = Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
             }
@@ -173,7 +178,7 @@ class AssemblyFemExport {
           if (solid) solidMass += mass.mass;
         }
         totalMass += mass.mass;
-        var massSource = switch (mass.source) {
+        final massSource = switch (mass.source) {
           case Computed(_):
             "Computed";
           case Declared:

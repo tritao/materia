@@ -122,7 +122,9 @@ private class AssemblyRewrite {
     }
 
     final placed = data.occurrence.copy();
-    for (group in data.group) for (item in group.occurrence) placed.push(item);
+    for (group in data.group) {
+      for (item in group.occurrence) placed.push(item);
+    }
     for (item in after.occurrences) {
       final old = before.occurrences.find(other -> other.id == item.id);
       if (old == item) continue;
@@ -149,16 +151,20 @@ private class AssemblyRewrite {
     final mates = after.mates ?? [];
     function sourceOf(id:String):Null<String>
       return data.mate.find(item -> (item.id ?? nameOf(item.header)) == id)?.header?.id;
-    for (old in before.mates ?? []) if (!mates.exists(item -> item.id == old.id)) {
-      final block = try editable(sourceOf(old.id), 'mate "${old.id}"');
-      document = try checked(document.restructure([Delete(block)], HxonPath.blockPath));
+    for (old in before.mates ?? []) {
+      if (!mates.exists(item -> item.id == old.id)) {
+        final block = try editable(sourceOf(old.id), 'mate "${old.id}"');
+        document = try checked(document.restructure([Delete(block)], HxonPath.blockPath));
+      }
     }
     for (mate in mates) {
       final old = (before.mates ?? []).find(item -> item.id == mate.id);
       if (old == mate) continue;
       if (old == null) {
         try insert(document.roots[0], "mate", mate.id, "id", mate.id, mateFields(mate));
-      } else try update(sourceOf(mate.id), 'mate "${mate.id}"', mateFields(old), mateFields(mate));
+      } else {
+        try update(sourceOf(mate.id), 'mate "${mate.id}"', mateFields(old), mateFields(mate));
+      }
     }
     return Ok(document.source);
   }
@@ -172,7 +178,9 @@ private class AssemblyRewrite {
       if (text == null) try leaveOut(id, what, field.name);
       else document = try checked(document.setField(try editable(id, what), field.name, text));
       // The quaternion says the whole rotation, so angles beside it would only mislead.
-      if (field.name == "quaternion") for (angle in ["rx", "ry", "rz"]) try leaveOut(id, what, angle);
+      if (field.name == "quaternion") {
+        for (angle in ["rx", "ry", "rz"]) try leaveOut(id, what, angle);
+      }
     }
     return Ok();
   }
@@ -191,7 +199,9 @@ private class AssemblyRewrite {
     paths.set(kind + "." + HxonPath.slug(label), true);
     do lastId++ while (document.byId('$lastId') != null);
     final lines = ['  $key = ${quote(value)}'];
-    for (field in fields) if (field.text != null) lines.push('  ${field.name} = ${field.text}');
+    for (field in fields) {
+      if (field.text != null) lines.push('  ${field.name} = ${field.text}');
+    }
     final source = '$kind ${quote(label)} #$lastId {\n${lines.join("\n")}\n}';
     document = try checked(document.restructure([Insert(parent, source)], HxonPath.blockPath));
     return Ok();

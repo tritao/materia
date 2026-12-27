@@ -13,12 +13,12 @@ class BendMissionSkill implements BendOperation {
   public final runner:BendRunner;
   public final stroke:SimulatedSheetStroke;
   final press:PressBrakeDevice;
-  final toolContact:Void->Bool;
+  final toolContact:() -> Bool;
 
   public function new(runner:BendRunner,
       stroke:SimulatedSheetStroke,
       press:PressBrakeDevice,
-      toolContact:Void->Bool) {
+      toolContact:() -> Bool) {
     if (runner == null || stroke == null || press == null || toolContact == null)
       throw "A bend mission needs its process runner, physical stroke, wired press and contact observer";
     this.runner = runner;

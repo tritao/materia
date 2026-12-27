@@ -18,7 +18,9 @@ class OpeningTypeInspector {
     final policy = ArchitectureInspector.schemaPolicy(state, plan, (_, _, _, value) -> switch value {
       case Enum(id):
         if (state.plan != plan || state.revision() != revision
-          || state.draft != state.accepted) PropertyEditResult.Rejected("Select the opening again");
+          || state.draft != state.accepted) {
+          PropertyEditResult.Rejected("Select the opening again");
+        }
         else {
           final change = id == ":create" ? OpeningTypes.create(plan, o.id, o.label)
             : OpeningTypes.assign(plan, o.id, id == ":individual" ? "" : id);
@@ -31,8 +33,9 @@ class OpeningTypeInspector {
     policy.labelFor = (_, _, _, _, isFormula) -> isFormula ? "Type (fx)" : "Type";
     policy.choicesFor = (b, _, rule) -> {
       final opts = [new PropertyOption(":individual", "Individual")];
-      for (opt in HxonSchemaInspector.referenceOptions(plan.binding.document, b, rule, o.kind + "Type"))
+      for (opt in HxonSchemaInspector.referenceOptions(plan.binding.document, b, rule, o.kind + "Type")) {
         if (opt.key != HxonSchemaInspector.NONE_KEY) opts.push(opt);
+      }
       if (current == "") opts.push(new PropertyOption(":create", "Create from opening"));
       return opts;
     };

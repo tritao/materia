@@ -55,9 +55,9 @@ class Sensor {
   /** A `camera`'s nominal image size and intrinsics; its frame looks along +X with +Z up. */
   public var camera:Null<CameraIntrinsics>;
 
-  public function new(name:String, kind:String, ?updateRate:Float = 0.0, ?id:SensorId) {
+  public function new(name:String, kind:String, updateRate:Float = 0.0, ?id:SensorId) {
     // Authors can use the initial name once; imports pass the stored ID.
-    this.id = id == null ? name : id;
+    this.id = id ?? name;
     this.name = name;
     this.kind = kind;
     this.updateRate = updateRate;
@@ -66,8 +66,12 @@ class Sensor {
   /** Whether `boxes` holds one or more boxes of a finite centre and three positive half extents. */
   public static function validZoneBoxes(boxes:Null<Array<Float>>):Bool {
     if (boxes == null || boxes.length == 0 || boxes.length % 6 != 0) return false;
-    for (index in 0...boxes.length) if (!Math.isFinite(boxes[index])
-      || (index % 6 >= 3 && !(boxes[index] > 0.0))) return false;
+    for (index in 0...boxes.length) {
+      if (!Math.isFinite(boxes[index])
+        || (index % 6 >= 3 && !(boxes[index] > 0.0))) {
+        return false;
+      }
+    }
     return true;
   }
 }

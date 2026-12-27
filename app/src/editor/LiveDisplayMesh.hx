@@ -9,7 +9,7 @@ import std.bytes.Bytes;
 /** A display's picture: a quad or disc just above the face, with texture coordinates running over the picture. */
 class LiveDisplayMesh {
   /** The segments round a disc's rim. */
-  static inline var RIM:Int = 32;
+  static inline final RIM:Int = 32;
 
   /** A fan's points for a disc inscribed in the square: the centre, then the rim counter-clockwise. */
   static function disc(rim:Int):Array<Array<Float>> {
@@ -24,7 +24,12 @@ class LiveDisplayMesh {
     var corners = detail.source.round ? disc(RIM) : [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
     var count = corners.length;
     var positions = Bytes.alloc(count * 12), normals = Bytes.alloc(count * 12), uvs = Bytes.alloc(count * 8);
-    var low = [1e300, 1e300, 1e300], high = [-1e300, -1e300, -1e300];
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      high = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ];
     for (i in 0...count) {
       var point = frame.toWorld(new cadkit.modeling.Vector(corners[i][0] * halfWidth,
         corners[i][1] * halfHeight, lift));

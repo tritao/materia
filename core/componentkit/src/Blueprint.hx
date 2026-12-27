@@ -164,7 +164,9 @@ struct BlueprintPose {
 
   public function isValid():Bool {
     final values = [ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz];
-    for (v in values) if (!Math.isFinite(v)) return false;
+    for (v in values) {
+      if (!Math.isFinite(v)) return false;
+    }
     final xLen = Math.sqrt(xx * xx + xy * xy + xz * xz);
     final yLen = Math.sqrt(yx * yx + yy * yy + yz * yz);
     final zLen = Math.sqrt(zx * zx + zy * zy + zz * zz);
@@ -254,12 +256,16 @@ struct Blueprint {
   public final findings:ReadonlyArray<ComponentDiagnostic>;
 
   public function port(name:String):Null<BlueprintPort> {
-    for (item in ports) if (item.name == name) return item;
+    for (item in ports) {
+      if (item.name == name) return item;
+    }
     return null;
   }
 
   public function facet(kind:String):Null<BlueprintFacet> {
-    for (item in facets) if (item.kind == kind) return item;
+    for (item in facets) {
+      if (item.kind == kind) return item;
+    }
     return null;
   }
 
@@ -267,7 +273,9 @@ struct Blueprint {
     return [for (item in facets) if (item.kind == kind) item];
 
   public function hasErrors():Bool {
-    for (finding in findings) if (finding.severity == Error) return true;
+    for (finding in findings) {
+      if (finding.severity == Error) return true;
+    }
     return false;
   }
 

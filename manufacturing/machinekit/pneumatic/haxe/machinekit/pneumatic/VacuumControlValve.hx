@@ -37,8 +37,8 @@ class VacuumControlValve extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(VacuumControlValve)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("tubeOdMm", switch port("vacuumIn").iface {
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("tubeOdMm", switch port("vacuumIn").iface {
       case PushIn(d):
         d;
       case _:

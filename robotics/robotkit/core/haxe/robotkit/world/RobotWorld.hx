@@ -26,7 +26,7 @@ class RobotWorld implements std.Disposable {
   final robotMap:Map<RobotId, Robot>;
   final pendingEvents:Array<RobotWorldEvent> = [];
   final eventMutex = new Mutex();
-  final observers:Array<RobotWorldEvent->Void> = [];
+  final observers:Array<(RobotWorldEvent) -> Void> = [];
   var pendingEventCountValue:Int = 0;
 
   var sequence:Int = 0;
@@ -92,7 +92,7 @@ class RobotWorld implements std.Disposable {
   }
 
   /** Observes lifecycle and adapter changes; callbacks run during pump(). */
-  public function subscribe(listener:RobotWorldEvent->Void):RobotWorldSubscription {
+  public function subscribe(listener:(RobotWorldEvent) -> Void):RobotWorldSubscription {
     ensureOpen();
     ensureOwner();
     if (listener == null) throw "RobotWorld subscription requires a listener";
@@ -119,15 +119,17 @@ class RobotWorld implements std.Disposable {
     var connecting = 0;
     var disconnected = 0;
     var faulted = 0;
-    for (robot in allRobots()) switch robot.status() {
-      case Ready:
-        ready++;
-      case Connecting:
-        connecting++;
-      case Disconnected:
-        disconnected++;
-      case Fault:
-        faulted++;
+    for (robot in allRobots()) {
+      switch robot.status() {
+        case Ready:
+          ready++;
+        case Connecting:
+          connecting++;
+        case Disconnected:
+          disconnected++;
+        case Fault:
+          faulted++;
+      }
     }
     var total = 0;
     for (_ in robotMap.keys()) total++;
@@ -265,7 +267,9 @@ class RobotWorld implements std.Disposable {
 
   function ensureOwner():Void {
     if (RobotThreadToken.current()
-      != ownerThread) throw "RobotWorld is single-owner; enqueue an event for the owner thread";
+      != ownerThread) {
+      throw "RobotWorld is single-owner; enqueue an event for the owner thread";
+    }
   }
 
   function requireRobot(id:RobotId):Robot {

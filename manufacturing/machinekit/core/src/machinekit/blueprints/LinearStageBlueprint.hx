@@ -90,7 +90,9 @@ class LinearStageBlueprint {
   ];
 
   public static function seriesRow(series:String):Null<LinearStageSeriesRow> {
-    for (row in SERIES) if (row.series == series) return row;
+    for (row in SERIES) {
+      if (row.series == series) return row;
+    }
     return null;
   }
 

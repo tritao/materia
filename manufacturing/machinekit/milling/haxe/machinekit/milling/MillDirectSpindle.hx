@@ -11,21 +11,21 @@ import machinekit.assembly.MachineAssembly;
  */
 class MillDirectSpindle implements MillSpindlePackage {
   /** Head block that clamps the cartridge; the motor stands on its own adapter above it. */
-  public static inline var HEAD_HEIGHT:Float = 170;
-  public static inline var ADAPTER_FLANGE:Float = 252;
-  public static inline var COUPLING_BOTTOM:Float = 248;
-  public static inline var COUPLING_TOP:Float = 318;
-  public static inline var COUPLING_RADIUS:Float = 31.5;
+  public static inline final HEAD_HEIGHT:Float = 170;
+  public static inline final ADAPTER_FLANGE:Float = 252;
+  public static inline final COUPLING_BOTTOM:Float = 248;
+  public static inline final COUPLING_TOP:Float = 318;
+  public static inline final COUPLING_RADIUS:Float = 31.5;
   /** Motor mounting face. */
-  public static inline var FACE:Float = 330;
-  public static inline var MOTOR_TOP:Float = FACE + 330;
-  public static inline var DRAWBAR_TOP:Float = MOTOR_TOP + 6;
-  public static inline var CYLINDER_BOTTOM:Float = MOTOR_TOP + 2;
+  public static inline final FACE:Float = 330;
+  public static inline final MOTOR_TOP:Float = FACE + 330;
+  public static inline final DRAWBAR_TOP:Float = MOTOR_TOP + 6;
+  public static inline final CYLINDER_BOTTOM:Float = MOTOR_TOP + 2;
   /** Piston rod tip to drawbar top when clamped. */
-  public static inline var RELEASE_GAP:Float = 2;
-  public static inline var PISTON_BOTTOM:Float = CYLINDER_BOTTOM + 18;
+  public static inline final RELEASE_GAP:Float = 2;
+  public static inline final PISTON_BOTTOM:Float = CYLINDER_BOTTOM + 18;
   /** Drawbar travel that releases the tool, as in the belt head. */
-  public static inline var DRAWBAR_STROKE:Float = 4.5;
+  public static inline final DRAWBAR_STROKE:Float = 4.5;
 
   public final motor:MillSpindleServo;
 
@@ -42,7 +42,7 @@ class MillDirectSpindle implements MillSpindlePackage {
   public function assembly(l:MillZAxisLayout):MachineAssembly return new MillDirectSpindleHead(l, this);
 
   /** The release cylinder and union come off the motor's rear first; the drawbar stays in the spindle and passes
-	 * through the motor's bore as it lifts. */
+   * through the motor's bore as it lifts. */
   public function motorRemoval():Array<String> return [
     "motor",
     "motorBolt*",

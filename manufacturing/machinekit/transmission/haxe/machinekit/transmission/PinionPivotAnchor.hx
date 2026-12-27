@@ -23,12 +23,14 @@ class PinionPivotAnchor extends MachineComponent {
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
-    for (z in [-9.0, 16.0]) bores.push({
-      id: 'hinge-' + z,
-      frame: FrameMath.orient(0, 0, z, [0.0, 1, 0], [0.0, 0, 1]),
-      diameter: 10,
-      depth: 8
-    });
+    for (z in [-9.0, 16.0]) {
+      bores.push({
+        id: 'hinge-' + z,
+        frame: FrameMath.orient(0, 0, z, [0.0, 1, 0], [0.0, 0, 1]),
+        diameter: 10,
+        depth: 8
+      });
+    }
     bores.push({
       id: "spring-seat-M10",
       frame: FrameMath.orient(-56, -29, 7.5, [1.0, 0, 0], [0.0, -1, 0]),
@@ -49,16 +51,20 @@ class PinionPivotAnchor extends MachineComponent {
     });
     // X root screws sit outside the reach-arm side walls, with room for
     // the washer and socket. Bolting on a wall centre traps the head.
-    for (x in (topMount ? [-6.0, 16.0] : [-28.0, 38.0])) for (row in 0...2) bores.push(topMount ? {
-      id: 'host-$x-$row', frame: FrameMath.orient(x,
-        30, hostZ + (row == 0 ? 14 : 40), [1.0, 0, 0], [0.0, -1, 0]), diameter: 8.6, depth: 6.0
+    for (x in (topMount ? [-6.0, 16.0] : [-28.0, 38.0])) {
+      for (row in 0...2) {
+        bores.push(topMount ? {
+          id: 'host-$x-$row', frame: FrameMath.orient(x,
+            30, hostZ + (row == 0 ? 14 : 40), [1.0, 0, 0], [0.0, -1, 0]), diameter: 8.6, depth: 6.0
+        }
+          : {
+            id: 'host-$x-$row',
+            frame: FrameMath.orient(x, row == 0 ? -12.0 : 48.0, hostZ - 8, [1.0, 0, 0], [0.0, 0, 1]),
+            diameter: 8.6,
+            depth: 8.0
+          });
+      }
     }
-      : {
-        id: 'host-$x-$row',
-        frame: FrameMath.orient(x, row == 0 ? -12.0 : 48.0, hostZ - 8, [1.0, 0, 0], [0.0, 0, 1]),
-        diameter: 8.6,
-        depth: 8.0
-      });
     for (bore in bores) addConnector(bore.id, Mount, bore.frame);
   }
   override public function revisionFingerprint():Null<String> {

@@ -35,23 +35,29 @@ class TendingReachReuse {
 
   public static function validPosition(q:Array<Float>, count:Int):Bool {
     if (q == null || q.length != count) return false;
-    for (v in q) if (!Math.isFinite(v)) return false;
+    for (v in q) {
+      if (!Math.isFinite(v)) return false;
+    }
     return true;
   }
   public static function findPose(r:TendingReachResult,
       pose:TendingPoses.TendingPose,
       tool:String):Null<TendingReachPose> {
     var result:Null<TendingReachPose> = null;
-    for (p in r.poses) if (TendingPoses.same(p.pose, pose) && p.tool == tool) {
-      if (result != null) return null;
-      result = p;
+    for (p in r.poses) {
+      if (TendingPoses.same(p.pose, pose) && p.tool == tool) {
+        if (result != null) return null;
+        result = p;
+      }
     }
     return result;
   }
   /** Use the study's 1e-10 tolerances and its existing small-angle rotation residual. */
   public static function sameFrame(a:AssemblyFrame, b:AssemblyFrame):Bool {
     if (a == null || b == null) return false;
-    for (v in frame(a).concat(frame(b))) if (!Math.isFinite(v)) return false;
+    for (v in frame(a).concat(frame(b))) {
+      if (!Math.isFinite(v)) return false;
+    }
     var an = a.qx * a.qx + a.qy * a.qy + a.qz * a.qz + a.qw * a.qw;
     var bn = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
     if (Math.abs(an - 1) > 1e-4 || Math.abs(bn - 1) > 1e-4) return false;
@@ -66,9 +72,11 @@ class TendingReachReuse {
       b:TendingTransferRequest):Bool return TendingCyclePlan.sameRequest(a, b);
   public static function findRoute(r:TendingReachResult, request:TendingTransferRequest):Null<Array<Array<Float>>> {
     var result:Null<Array<Array<Float>>> = null;
-    for (t in r.transfers) if (sameRequest(t.request, request)) {
-      if (result != null) return null;
-      result = t.positions;
+    for (t in r.transfers) {
+      if (sameRequest(t.request, request)) {
+        if (result != null) return null;
+        result = t.positions;
+      }
     }
     return result;
   }

@@ -49,7 +49,7 @@ class InsertAnchorHardware {
     for (point in points) {
       materia.casting.CastingFeatureCodec.identifier(point.id);
       if (!Math.isFinite(point.xMm + point.yMm)) throw "Anchor coordinates must be finite: " + point.id;
-      if (spec.holes.filter(hole -> hole.id == point.id).length > 0) throw "Duplicate source anchor hole: " + point.id;
+      if (spec.holes.any(hole -> hole.id == point.id)) throw "Duplicate source anchor hole: " + point.id;
       var baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height,
         source.insertMaterial().grade))[0];
       var hole:materia.casting.InsertHole = {
@@ -97,10 +97,12 @@ class InsertAnchorHardware {
     var loads:Array<{holeId:String, preloadN:Float}> = [];
     for (hole in spec.holes) {
       var thread = hole.thread;
-      if (thread != null && occupied.indexOf(hole.id) < 0) loads.push({
-        holeId: hole.id,
-        preloadN: machinekit.design.ThreadedHolePolicy.assemblyPreloadN(InsertHoles.threadSpec(thread))
-      });
+      if (thread != null && !occupied.contains(hole.id)) {
+        loads.push({
+          holeId: hole.id,
+          preloadN: machinekit.design.ThreadedHolePolicy.assemblyPreloadN(InsertHoles.threadSpec(thread))
+        });
+      }
     }
     loads.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
     return {
@@ -118,7 +120,9 @@ class InsertAnchorHardware {
     for (choice in choices) {
       var holes = spec.holes.filter(hole -> hole.id == choice.holeId);
       if (holes.length != 1
-        || holes[0].thread == null) throw "Anchor choice requires a declared source tap: " + choice.id;
+        || holes[0].thread == null) {
+        throw "Anchor choice requires a declared source tap: " + choice.id;
+      }
       var thread = holes[0].thread;
       if (thread == null) throw "Missing source anchor thread";
       var screw = HexFlangeBolt.metric(thread.designation, choice.lengthMm, Steel88);
@@ -150,7 +154,9 @@ class InsertAnchorHardware {
             anchor);
         var screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
         if (!sameScrew(screwRecord(screw),
-          anchor.screw)) throw "Anchor hardware differs from selected standard components: " + anchor.id;
+          anchor.screw)) {
+          throw "Anchor hardware differs from selected standard components: " + anchor.id;
+        }
         var headInRaw = F.compose(F.inverse(hole.frame), bearing);
         if (headInRaw.z > 1e-8) throw "Anchor flange intersects pre-cast steel: " + anchor.id;
         var failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
@@ -160,8 +166,10 @@ class InsertAnchorHardware {
           hole.frame,
           {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
           anchor.id)).filter(finding -> !finding.passed);
-        if (failures.length > 0) throw "Anchor source thread fit fails: "
-          + anchor.id + ": " + [for (f in failures) f.message].join("; ");
+        if (failures.length > 0) {
+          throw "Anchor source thread fit fails: "
+            + anchor.id + ": " + [for (f in failures) f.message].join("; ");
+        }
         result.push({
           role: "bolt" + (result.length + 1),
           anchorId: anchor.id,
@@ -192,15 +200,15 @@ class InsertAnchorHardware {
   static function checkHoleClearance(spec:InsertSpec):Void {
     var occupied = C.occupiedHoleIds(spec.anchorage);
     if (occupied.length == 0) return;
-    var shapes:Map<String, cadkit.modeling.Part> = [];
-    @:borrowed function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
+    var shapes:Map<String, Part> = [];
+    @:borrowed function envelope(hole:materia.casting.InsertHole):Part {
       var cached = shapes.get(hole.id);
       if (cached != null) return cached;
       var shape = machinekit.component.PartRecordings.evaluate(b -> {
         var features:Array<cadkit.parametric.Feature> = [];
         function add(radius:Float, from:Float, to:Float):Void
           features.push(b.placeFrame(b.cylinderZ(radius, from, to), hole.frame));
-        add((hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2, 0, hole.depth);
+        add((hole.thread?.majorDiameter ?? hole.diameter) / 2, 0, hole.depth);
         if (hole.counterbore != null) add(hole.counterbore.diameter / 2, 0, hole.counterbore.depth);
         if (hole.relief != null) add(hole.relief.diameter / 2, hole.relief.start, hole.depth);
         return b.unionAll(features);
@@ -213,21 +221,25 @@ class InsertAnchorHardware {
     }
     for (id in occupied) {
       var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
-      for (other in spec.holes) if (other.id != id) {
-        var minimum = requiredHoleLigament(hole, other);
-        var first = envelope(hole), second = envelope(other);
-        var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
-        var a = firstBounds.get_min(), b = firstBounds.get_max();
-        var c = secondBounds.get_min(), d = secondBounds.get_max();
-        var dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
-        var dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
-        var dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
-        // Box distance is a lower bound: only definitely separated holes
-        // bypass the exact solid distance, including rotated bore spans.
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
-        var measured = first.distance(second);
-        if (measured + 1e-7 < minimum) throw new HoleClearanceFailure("Anchor "
-          + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
+      for (other in spec.holes) {
+        if (other.id != id) {
+          var minimum = requiredHoleLigament(hole, other);
+          var first = envelope(hole), second = envelope(other);
+          var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
+          var a = firstBounds.get_min(), b = firstBounds.get_max();
+          var c = secondBounds.get_min(), d = secondBounds.get_max();
+          var dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
+          var dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
+          var dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
+          // Box distance is a lower bound: only definitely separated holes
+          // bypass the exact solid distance, including rotated bore spans.
+          if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
+          var measured = first.distance(second);
+          if (measured + 1e-7 < minimum) {
+            throw new HoleClearanceFailure("Anchor "
+              + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
+          }
+        }
       }
     }
   }

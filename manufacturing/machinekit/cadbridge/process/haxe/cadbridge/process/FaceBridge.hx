@@ -34,7 +34,7 @@ class FaceBridge {
       frameId:String,
       ?provenance:Provenance,
       ?surfaceFrameId:String,
-      ?scale:Float = 1.0):WorkSurface {
+      scale:Float = 1.0):WorkSurface {
     if (face == null) throw "Face bridge requires a face";
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw "Face bridge only supports planar faces";
     if (!Math.isFinite(scale) || scale <= 0.0) throw "Face bridge scale must be positive and finite";
@@ -69,9 +69,13 @@ class FaceBridge {
     faceShape.close();
 
     var outerIndex = 0;
-    for (i in 1...polygons.length) if (areas[i] > areas[outerIndex]) outerIndex = i;
+    for (i in 1...polygons.length) {
+      if (areas[i] > areas[outerIndex]) outerIndex = i;
+    }
     var exclusions:Array<Polygon2> = [];
-    for (i in 0...polygons.length) if (i != outerIndex) exclusions.push(polygons[i]);
+    for (i in 0...polygons.length) {
+      if (i != outerIndex) exclusions.push(polygons[i]);
+    }
 
     var rotation = Quat.fromColumnMajorMatrix([
       basisU.x,
@@ -106,7 +110,9 @@ class FaceBridge {
       var edgeShape = wireShape.subshape(CadKit.ShapeKind.Edge, i);
       defer edgeShape.close();
       if (edgeShape.subshapeCount(CadKit.ShapeKind.Vertex)
-        != 2) throw "Face bridge requires two endpoints for every wire edge";
+        != 2) {
+        throw "Face bridge requires two endpoints for every wire edge";
+      }
       var startShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 0);
       var endShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 1);
       starts.push(toVec3(startShape.position(), scale));
@@ -124,16 +130,18 @@ class FaceBridge {
     for (_ in 1...edgeCount) {
       var nextIndex = -1;
       var next:Null<Vec3> = null;
-      for (candidate in 0...edgeCount) if (!used[candidate]) {
-        if (samePoint(current, starts[candidate], tolerance)) {
-          nextIndex = candidate;
-          next = ends[candidate];
-          break;
-        }
-        if (samePoint(current, ends[candidate], tolerance)) {
-          nextIndex = candidate;
-          next = starts[candidate];
-          break;
+      for (candidate in 0...edgeCount) {
+        if (!used[candidate]) {
+          if (samePoint(current, starts[candidate], tolerance)) {
+            nextIndex = candidate;
+            next = ends[candidate];
+            break;
+          }
+          if (samePoint(current, ends[candidate], tolerance)) {
+            nextIndex = candidate;
+            next = starts[candidate];
+            break;
+          }
         }
       }
       if (nextIndex < 0 || next == null) throw "Face bridge could not follow a connected wire edge chain";

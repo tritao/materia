@@ -24,7 +24,7 @@ typedef ChainTool = {
   has a closed form: a tube around a smooth path whose curvature radius is at
   least the tool radius sweeps its cross-section along the path length
   (Pappus), plus one whole tool for the two open ends of an open path.
-**/
+ **/
 class ChainFixtures {
   static inline final DEPTH_TOLERANCE = 1e-7; // relative volume
   static inline final RADIUS = 0.003;
@@ -37,7 +37,7 @@ class ChainFixtures {
   /**
     The cases as independent groups, one per tool and one for the refusal check, so a test program can run them as parallel
     shards. Together they are what `run` does.
-  **/
+   **/
   public static function groups():Array<TestGroup> {
     var result:Array<TestGroup> = [for (tool in tools()) toolGroup(tool)];
     result.push({name: "ChainFixtures ball arc refused", run: ballArcRefused, weight: 0.1});
@@ -83,9 +83,11 @@ class ChainFixtures {
 
   static function runTool(tool:ChainTool):Void {
     var origins = origins();
-    for (corner in tool.corners) for (origin in origins) {
-      var label = '${tool.name} corner ${corner} at (${origin.x}, ${origin.y}, ${origin.z})';
-      roundedRectangle(tool.profile, tool.depth, corner, origin, label);
+    for (corner in tool.corners) {
+      for (origin in origins) {
+        var label = '${tool.name} corner ${corner} at (${origin.x}, ${origin.y}, ${origin.z})';
+        roundedRectangle(tool.profile, tool.depth, corner, origin, label);
+      }
     }
     sCurve(tool.profile, tool.depth, 1.5 * RADIUS, origins[1], '${tool.name} S-curve');
   }

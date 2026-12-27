@@ -8,7 +8,7 @@ class MetrologyTests {
   }
   static function near(a:Float,
       b:Float, e:Float, message:String):Void check(Math.abs(a - b) <= e, '$message: $a vs $b');
-  static function rejects(fn:Void->Void, message:String):Void {
+  static function rejects(fn:() -> Void, message:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, message);
@@ -30,10 +30,12 @@ class MetrologyTests {
       5.91799969390635396648009314846,
       5.46035057165220652840003492160
     ];
-    for (i in 0...expected.length) near(Iso1328.tolerance(s, Iso1328.parameters[i], 5, false),
-      expected[i],
-      0.00001,
-      'class 5 equation ${Iso1328.parameters[i]}');
+    for (i in 0...expected.length) {
+      near(Iso1328.tolerance(s, Iso1328.parameters[i], 5, false),
+        expected[i],
+        0.00001,
+        'class 5 equation ${Iso1328.parameters[i]}');
+    }
     near(Iso1328.tolerance(s, "fp", 1), 1.3, 1e-12, "class 1 rounding 0.1 um");
     near(Iso1328.tolerance(s, "fp", 5), 5.5, 1e-12, "class 5 rounding 0.5 um");
     near(Iso1328.tolerance(s, "Fp", 5), 16, 1e-12, "integer rounding");
@@ -54,10 +56,12 @@ class MetrologyTests {
       q = s.pitchRadius() * Math.sin(delta) / Math.cos(s.form.pressureAngle() + delta);
     var ballCentre = Math.sqrt(s.pitchRadius()
       * s.pitchRadius() + q * q + 2 * s.pitchRadius() * q * Math.sin(s.form.pressureAngle()));
-    for (v in perfect.dimensionsOverBalls) near(v,
-      2 * ballCentre + 2 * q,
-      1e-10,
-      "over balls matches independent tangent-contact construction");
+    for (v in perfect.dimensionsOverBalls) {
+      near(v,
+        2 * ballCentre + 2 * q,
+        1e-10,
+        "over balls matches independent tangent-contact construction");
+    }
     check(perfect.profiles.length == 200 && perfect.helices.length == 200, "every tooth and both flanks");
     var ecc = new SyntheticGearRings(s, control, 0.005);
     var measured = GearMeasurement.fromRings(ecc, s, cfg);
@@ -71,9 +75,11 @@ class MetrologyTests {
         cs += (v[t] - mean) * Math.cos(a) * 2 / s.teeth;
         sn += (v[t] - mean) * Math.sin(a) * 2 / s.teeth;
       }
-      for (t in 0...s.teeth) power +=
-        Math.pow(v[t] - mean - cs * Math.cos(2 * Math.PI * t / s.teeth) - sn * Math.sin(2 * Math.PI * t / s.teeth),
-        2) / s.teeth;
+      for (t in 0...s.teeth) {
+        power +=
+          Math.pow(v[t] - mean - cs * Math.cos(2 * Math.PI * t / s.teeth) - sn * Math.sin(2 * Math.PI * t / s.teeth),
+          2) / s.teeth;
+      }
       near(Math.sqrt(cs * cs + sn * sn),
         5 * s.pitchRadius() / Involute.baseRadius(s),
         0.005,
@@ -162,30 +168,32 @@ class SyntheticGearRings implements GearRings {
     var tau = 2 * Math.PI, rb = Involute.baseRadius(s);
     if (!byRadius.exists(r)) {
       var ends:Array<Float> = [];
-      for (t in 0...s.teeth) for (f in 0...2) {
-        var side = f == 0 ? -1 : 1;
-        function point(rho:Float):Array<Float> {
-          var alpha = Math.acos(rb / rho);
-          var h = s.pitchToothThickness() / (2
-            * s.pitchRadius()) + s.sign()
-            * (Math.tan(s.form.pressureAngle()) - s.form.pressureAngle() - Math.tan(alpha) + alpha);
-          // Independent of the profile interface: involute roll length from the base circle.
-          function roll(radius:Float):Float return Math.sqrt(Math.max(0, radius * radius - rb * rb));
-          var u = roll(rho), start = roll(control), tip = roll(s.tipRadius());
-          var angle = Math.PI / 2 + t * tau / s.teeth + side * (h + slope * (u - start) / (tip - start) / 1000 / rb);
-          return [rho * Math.cos(angle) + eccentricity, rho * Math.sin(angle)];
+      for (t in 0...s.teeth) {
+        for (f in 0...2) {
+          var side = f == 0 ? -1 : 1;
+          function point(rho:Float):Array<Float> {
+            var alpha = Math.acos(rb / rho);
+            var h = s.pitchToothThickness() / (2
+              * s.pitchRadius()) + s.sign()
+              * (Math.tan(s.form.pressureAngle()) - s.form.pressureAngle() - Math.tan(alpha) + alpha);
+            // Independent of the profile interface: involute roll length from the base circle.
+            function roll(radius:Float):Float return Math.sqrt(Math.max(0, radius * radius - rb * rb));
+            var u = roll(rho), start = roll(control), tip = roll(s.tipRadius());
+            var angle = Math.PI / 2 + t * tau / s.teeth + side * (h + slope * (u - start) / (tip - start) / 1000 / rb);
+            return [rho * Math.cos(angle) + eccentricity, rho * Math.sin(angle)];
+          }
+          var lo = rr[r] - 2 * Math.abs(eccentricity) - 1e-10, hi = rr[r] + 2 * Math.abs(eccentricity) + 1e-10;
+          var iterations = eccentricity == 0 ? 0 : 42;
+          for (_ in 0...iterations) {
+            var mid = (lo + hi) / 2, p = point(mid);
+            if (Math.sqrt(p[0] * p[0] + p[1] * p[1]) < rr[r]) lo = mid;
+            else hi = mid;
+          }
+          var p = point((lo + hi) / 2);
+          var a = Math.atan2(p[1], p[0]);
+          if (a < 0) a += tau;
+          ends.push(a);
         }
-        var lo = rr[r] - 2 * Math.abs(eccentricity) - 1e-10, hi = rr[r] + 2 * Math.abs(eccentricity) + 1e-10;
-        var iterations = eccentricity == 0 ? 0 : 42;
-        for (_ in 0...iterations) {
-          var mid = (lo + hi) / 2, p = point(mid);
-          if (Math.sqrt(p[0] * p[0] + p[1] * p[1]) < rr[r]) lo = mid;
-          else hi = mid;
-        }
-        var p = point((lo + hi) / 2);
-        var a = Math.atan2(p[1], p[0]);
-        if (a < 0) a += tau;
-        ends.push(a);
       }
       // Pair material intervals by winding, including seam teeth.
       var spans:Array<Array<Float>> = [];
@@ -194,7 +202,9 @@ class SyntheticGearRings implements GearRings {
         if (hi < lo) {
           spans.push([0, hi]);
           spans.push([lo, tau]);
-        } else spans.push([lo, hi]);
+        } else {
+          spans.push([lo, hi]);
+        }
       }
       spans.sort((a, b) -> a[0] < b[0] ? -1 : 1);
       var result:Array<Float> = [];
@@ -219,7 +229,9 @@ class SyntheticGearRings implements GearRings {
       if (hi < lo) {
         spans.push([0, hi]);
         spans.push([lo, tau]);
-      } else spans.push([lo, hi]);
+      } else {
+        spans.push([lo, hi]);
+      }
     }
     spans.sort((a, b) -> a[0] < b[0] ? -1 : 1);
     var result:Array<Float> = [];

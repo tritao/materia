@@ -25,10 +25,10 @@ function assembly(count:Int):AssemblyPlan {
     Expect.that(guide.members.exists(m -> f.tags.contains(m.tag) && m.step <= f.step));
   }
   for (i in 0...5) {
-    Expect.equal(guide.members.filter(m -> m.step == i + 1).length, [2, 18, 6, 12, 0][i]);
-    Expect.equal(guide.fixings.filter(f -> f.step == i + 1).length, [0, 36, 12, 24, 69][i]);
+    Expect.equal(guide.members.count(m -> m.step == i + 1), [2, 18, 6, 12, 0][i]);
+    Expect.equal(guide.fixings.count(f -> f.step == i + 1), [0, 36, 12, 24, 69][i]);
   }
-  Expect.equal(guide.fixings.filter(f -> f.group == "Base").length, 19);
+  Expect.equal(guide.fixings.count(f -> f.group == "Base"), 19);
   Expect.that(guide.csv().contains("P141"));
   final html = guide.html();
   Expect.that(html.contains("M2-A01") && !html.contains("WALL_GUIDE_DATA"));

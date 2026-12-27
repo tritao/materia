@@ -20,9 +20,9 @@ class MatePickTool {
   public private(set) var mateId:Null<String> = null;
   /** The face mate whose parent this tool is replacing, or null when it adds a mate. */
   public private(set) var reparenting:Null<FaceMate> = null;
-  var reparentLive:Null<Void->Bool>;
+  var reparentLive:Null<() -> Bool>;
   final session:ProjectDocumentSession;
-  final unchanged:Void->Bool;
+  final unchanged:() -> Bool;
   final linked:Bool;
   var first:Null<MateTarget>;
   var pending:Null<{draft:PartInsertion, child:CylinderPick}>;
@@ -37,7 +37,7 @@ class MatePickTool {
 
   /** Picks a new parent for an existing face mate. The child, axis, side and gap stay as they are. */
   public static function forFaceParent(session:ProjectDocumentSession, project:RecipeProject, mate:FaceMate,
-      blocked:Void->Bool):MatePickTool {
+      blocked:() -> Bool):MatePickTool {
     final tool = new MatePickTool(session, AssemblyMateKind.Planar);
     final view = project.current;
     tool.reparenting = mate;

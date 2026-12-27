@@ -69,7 +69,7 @@ class TendingZonePlanningTests {
     function position():Float return Present.of(cnc).robot.robot.snapshot().positions.get(door);
     function request(channel:String, value:Bool):Void
       Present.of(mission).robot.runtime.writeOutput(channel, ProcessEventValue.Digital(value));
-    function wait(label:String, condition:Void->Bool, seconds:Float):Void {
+    function wait(label:String, condition:() -> Bool, seconds:Float):Void {
       var deadline = Present.of(active).simulationTime() + seconds;
       while (!condition() && Present.of(active).simulationTime() < deadline) app.step();
       ProjectSourceTestSupport.check(condition(),
@@ -93,12 +93,15 @@ class TendingZonePlanningTests {
     // Replace only this scanner's simulation adapter with an occupied field-device image.
     // Other field feedback and the valve/cylinder/contact simulation stay live.
     var physical:Simulation = Present.of(@:privateAccess app.simulation);
-    for (observer in physical.stepObservers.copy())
+    for (observer in physical.stepObservers.copy()) {
       if ((observer.observer is SimulatedRobotZoneAdapter)) physical.removeStepObserver(observer.id);
+    }
     var scanner = (@:privateAccess bridge.sensorIds).robotZone;
     var sequence = Int64.ofInt(1);
-    for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId == scanner)
-      sequence = Int64.add(frame.sequence, Int64.ofInt(1));
+    for (frame in runtime.snapshot().sensors.toArray()) {
+      if (frame.sensorId == scanner)
+        sequence = Int64.add(frame.sequence, Int64.ofInt(1));
+    }
     runtime.publishSensorFrame(scanner, [1.0], sequence, physical.sourceTimestampNs(), runtime.sourceClockId);
     var entered = position(), least = entered;
     for (_ in 0...10) {

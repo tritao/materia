@@ -12,40 +12,49 @@ class BodyClearanceProbe {
     var character = std.process.Environment.variable("HUMANKIT_CHARACTER") != null
       ? std.process.Environment.variable("HUMANKIT_CHARACTER")
       : "quaternius/worker-ual.glb";
-    for (hand in ["right", "left"]) for (surface in [1.06, 0.7, 0.4, 0.35]) for (half in [0.2, 0.4]) {
-      var layout:RackLayout = {hand: hand, surface: surface, yaw: 0.0, surfaceHalf: half, character: character};
-      var scenario = RackScenario.build(true, layout);
-      var body = scenario.worker.body;
-      var proxy = HumanBodyProxy.standard(body.character.pose, body.description);
-      var worst:Map<String, {depth:Float, tick:Int, phase:String}> = new Map();
-      var ticks = 0;
-      while (!scenario.worker.currentJobDone() && ticks++ < 1500) {
-        scenario.tick();
-        var placed = proxy.place(body.character.pose, body.rootTransform());
-        for (index in 0...proxy.capsules.length) {
-          var capsule = proxy.capsules[index], at = placed[index];
-          var axis = rotate(at.rotation, [0.0, 0.0, 1.0]);
-          var halfLen = capsule.length * 0.5;
-          for (box in [scenario.rack, scenario.table]) for (step in 0...9) {
-            var k = -halfLen + capsule.length * step / 8.0;
-            var point = [at.center[0] + axis[0] * k, at.center[1] + axis[1] * k, at.center[2] + axis[2] * k];
-            var depth = capsule.radius - distance(point, box);
-            var known = worst.get(capsule.name);
-            if (depth > 0.0 && (known == null || depth > known.depth)) worst.set(capsule.name, {
-              depth: depth,
-              tick: ticks,
-              phase: scenario.worker.currentActionLabel() + (body.walker.isWalking() ? "+walking" : "")
-                + (body.kneelAmount() > 0.02 ? "+kneeling" : "") + (body.crouchAmount() > 0.02 ? "+crouched" : "")
-            });
+    for (hand in ["right", "left"]) {
+      for (surface in [1.06, 0.7, 0.4, 0.35]) {
+        for (half in [0.2, 0.4]) {
+          var layout:RackLayout = {hand: hand, surface: surface, yaw: 0.0, surfaceHalf: half, character: character};
+          var scenario = RackScenario.build(true, layout);
+          var body = scenario.worker.body;
+          var proxy = HumanBodyProxy.standard(body.character.pose, body.description);
+          var worst:Map<String, {depth:Float, tick:Int, phase:String}> = new Map();
+          var ticks = 0;
+          while (!scenario.worker.currentJobDone() && ticks++ < 1500) {
+            scenario.tick();
+            var placed = proxy.place(body.character.pose, body.rootTransform());
+            for (index in 0...proxy.capsules.length) {
+              var capsule = proxy.capsules[index], at = placed[index];
+              var axis = rotate(at.rotation, [0.0, 0.0, 1.0]);
+              var halfLen = capsule.length * 0.5;
+              for (box in [scenario.rack, scenario.table]) {
+                for (step in 0...9) {
+                  var k = -halfLen + capsule.length * step / 8.0;
+                  var point = [at.center[0] + axis[0] * k, at.center[1] + axis[1] * k, at.center[2] + axis[2] * k];
+                  var depth = capsule.radius - distance(point, box);
+                  var known = worst.get(capsule.name);
+                  if (depth > 0.0 && (known == null || depth > known.depth)) {
+                    worst.set(capsule.name, {
+                      depth: depth,
+                      tick: ticks,
+                      phase: scenario.worker.currentActionLabel() + (body.walker.isWalking() ? "+walking" : "")
+                        + (body.kneelAmount() > 0.02 ? "+kneeling" : "") + (body.crouchAmount() > 0.02
+                        ? "+crouched" : "")
+                    });
+                  }
+                }
+              }
+            }
           }
+          var lines:Array<String> = [];
+          for (name => entry in worst)
+            lines.push('$name ${Math.round(entry.depth * 1000)} mm at ${entry.tick} (${entry.phase})');
+          lines.sort((a, b) -> std.Comparison.compare(a, b));
+          println('CLEAR hand=$hand surface=$surface half=$half: ' + (lines.length
+            == 0 ? "no capsule inside a box" : lines.join("; ")));
         }
       }
-      var lines:Array<String> = [];
-      for (name => entry in worst)
-        lines.push('$name ${Math.round(entry.depth * 1000)} mm at ${entry.tick} (${entry.phase})');
-      lines.sort((a, b) -> std.Comparison.compare(a, b));
-      println('CLEAR hand=$hand surface=$surface half=$half: ' + (lines.length
-        == 0 ? "no capsule inside a box" : lines.join("; ")));
     }
   }
 

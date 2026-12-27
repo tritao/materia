@@ -239,15 +239,19 @@ class SheetInspector {
 
   // A saved file's path has no spaces to break at.
   static function pushNote(rows:Array<Keyed>, key:String, text:String):Void {
-    if (text != "") rows.push(new Keyed(key,
-      new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (text != "") {
+      rows.push(new Keyed(key,
+        new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
   }
 
   static function appendExportNotes(settings:SheetSettings, plan:Plan, rows:Array<Keyed>):Void {
     pushNote(rows, "exported", settings.exporting ? settings.exportLabel : settings.exported);
-    if (BuildingIfc.hasFraming(plan.building)) rows.push(new Keyed("steelFraming",
-      new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
-      enabled: !settings.exporting)));
+    if (BuildingIfc.hasFraming(plan.building)) {
+      rows.push(new Keyed("steelFraming",
+        new Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
+        enabled: !settings.exporting)));
+    }
   }
 
   static function appendSheetForm(editor:ArchitectureSession, settings:SheetSettings, plan:Plan, setButton:Button,
@@ -290,9 +294,11 @@ class SheetInspector {
       }, enabled: edited, accessibilityLabel: "Apply sheet changes")),
         new Keyed("revert", new Button("Revert", null, () -> settings.revert(editor), enabled: edited,
         accessibilityLabel: "Revert sheet changes"))]);
-    if (edited) rows.push(new Keyed("pending",
-      new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
-      TextStyleOverride.paragraph(TextWrap.Word))));
+    if (edited) {
+      rows.push(new Keyed("pending",
+        new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
+        TextStyleOverride.paragraph(TextWrap.Word))));
+    }
     pushRow(rows, "manage", [
       new Keyed("set", setButton),
       new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true),
@@ -355,14 +361,17 @@ class SheetInspector {
     rows.push(new Keyed("source",
       new Select<String>(options, target, key -> settings.target = key, field(260),
       accessibilityLabel: "View to place")));
-    if (Sheets.isTable(plan, target))
+    if (Sheets.isTable(plan, target)) {
       rows.push(new Keyed("placeTable", new Button(target == Sheets.registerView ? "Place drawing register"
         : "Place schedule", null, () -> settings.size(editor, true, target))));
-    else pushRow(rows, "scale", [
-      new Keyed("ratio", new Text("1 /")),
-      new Keyed("scale", new TextField(settings.scale, s -> settings.scale = s, field(82), "Scale denominator")),
-      new Keyed("place", new Button("Place", null, () -> settings.size(editor, true, target)))
-    ]);
+    }
+    else {
+      pushRow(rows, "scale", [
+        new Keyed("ratio", new Text("1 /")),
+        new Keyed("scale", new TextField(settings.scale, s -> settings.scale = s, field(82), "Scale denominator")),
+        new Keyed("place", new Button("Place", null, () -> settings.size(editor, true, target)))
+      ]);
+    }
     return target;
   }
 
@@ -386,14 +395,18 @@ class SheetInspector {
     }
     rows.push(new Keyed("viewports", new Select<String>(items, settings.selected, key -> settings.select(plan, key),
       field(260), accessibilityLabel: "Viewport on sheet")));
-    if (tableSelected) rows.push(new Keyed("removeTable",
-      new Button(registerSelected ? "Remove drawing register" : "Remove schedule", null,
-      () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
-    else if (settings.selected != "") pushRow(rows, "edit", [
-      new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),
-      new Keyed("remove",
-        new Button("Remove view", null, () -> editor.create(SheetEdit.remove(plan, settings.selected))))
-    ]);
+    if (tableSelected) {
+      rows.push(new Keyed("removeTable",
+        new Button(registerSelected ? "Remove drawing register" : "Remove schedule", null,
+        () -> editor.create(SheetEdit.remove(plan, settings.selected)))));
+    }
+    else if (settings.selected != "") {
+      pushRow(rows, "edit", [
+        new Keyed("rescale", new Button("Set scale", null, () -> settings.size(editor, false, target))),
+        new Keyed("remove",
+          new Button("Remove view", null, () -> editor.create(SheetEdit.remove(plan, settings.selected))))
+      ]);
+    }
     final selected = sheet.viewport.find(v -> v.header.id == settings.selected);
     if (selected != null && plan.levels.exists(l -> l.id == selected.view)) {
       pushRow(rows, "planDims", [

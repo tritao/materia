@@ -26,12 +26,16 @@ class CabinetHarnessPlan {
   public final product:CabinetProduct;
   public function new(product:CabinetProduct) this.product = product;
   public function connection(id:String):CabinetConnection {
-    for (value in product.connections) if (value.id == id) return {
-      id: value.id,
-      harness: value.harness,
-      from: {part: value.from.part, connector: value.from.connector},
-      to: {part: value.to.part, connector: value.to.connector}
-    };
+    for (value in product.connections) {
+      if (value.id == id) {
+        return {
+          id: value.id,
+          harness: value.harness,
+          from: {part: value.from.part, connector: value.from.connector},
+          to: {part: value.to.part, connector: value.to.connector}
+        };
+      }
+    }
     throw "Unknown cabinet connection";
   }
   /** Explicit nominal kit identity for reference process tests; hardware must supply its own observation. */
@@ -49,7 +53,7 @@ class CabinetHarnessPlan {
   public function solids(id:String):Array<Array<Float>> {
     var facet = CollisionHullFacet.of(product.member(connection(id).harness).component);
     if (facet == null) throw "Harness lost its authored route solids";
-    return [for (hull in facet.hulls)[for (value in hull) value * 0.001]];
+    return [for (hull in facet.hulls) [for (value in hull) value * 0.001]];
   }
   public function capsules(id:String):Array<CabinetCollisionProxies.CabinetProxyPrimitive> {
     var cable = cast(product.member(connection(id).harness).component, CabinetParts.CabinetHarness);
@@ -62,7 +66,9 @@ class CabinetHarnessPlan {
     if (observation == null || !observation.present || observation.harness != c.harness || observation.from == null
       || observation.to == null || observation.from.part != c.from.part
       || observation.from.connector != c.from.connector || observation.to.part != c.to.part
-      || observation.to.connector != c.to.connector) throw "Missing harness or wrong endpoint identity";
+      || observation.to.connector != c.to.connector) {
+      throw "Missing harness or wrong endpoint identity";
+    }
     var component = product.member(c.harness).component, position = 0.0, angle = 0.0;
     var endpoints:Array<{part:String, pose:Transform3}> = [];
     for (end in ["from", "to"]) {
@@ -77,26 +83,34 @@ class CabinetHarnessPlan {
       endpoints.push({part: matched[0].id, pose: actual});
     }
     if (!Math.isFinite(position) || !Math.isFinite(angle) || position > 0.0005
-      || angle > 0.02) throw "Harness endpoint poses exceed the reference mating tolerance";
+      || angle > 0.02) {
+      throw "Harness endpoint poses exceed the reference mating tolerance";
+    }
     var world = new NativeCollisionWorld(), objects:Map<Int, String> = [];
     try {
       var environment:Map<String, Array<Int>> = [];
-      for (part in parts) if (part.id != "work/" + c.harness) {
-        if (environment.exists(part.id)) throw "Harness clearance needs distinct scene members";
-        var body = world.addBody(0);
-        world.setBodyStatic(body, true);
-        world.setBodyPose(body, collisionPose(part.pose));
-        var shapes = [];
-        if (part.capsules != null) for (piece in part.capsules) {
-          var object = world.add(body, collisionPose(piece.pose), piece.geometry);
-          shapes.push(object);
-          objects.set(object, part.id);
-        } else for (hull in part.hulls) {
-          var object = world.add(body, Transform3.identity(), Convex(hull));
-          shapes.push(object);
-          objects.set(object, part.id);
+      for (part in parts) {
+        if (part.id != "work/" + c.harness) {
+          if (environment.exists(part.id)) throw "Harness clearance needs distinct scene members";
+          var body = world.addBody(0);
+          world.setBodyStatic(body, true);
+          world.setBodyPose(body, collisionPose(part.pose));
+          var shapes = [];
+          if (part.capsules != null) {
+            for (piece in part.capsules) {
+              var object = world.add(body, collisionPose(piece.pose), piece.geometry);
+              shapes.push(object);
+              objects.set(object, part.id);
+            }
+          } else {
+            for (hull in part.hulls) {
+              var object = world.add(body, Transform3.identity(), Convex(hull));
+              shapes.push(object);
+              objects.set(object, part.id);
+            }
+          }
+          environment.set(part.id, shapes);
         }
-        environment.set(part.id, shapes);
       }
       var cableBody = world.addBody(0);
       world.setBodyPose(cableBody, collisionPose(pose));
@@ -106,8 +120,10 @@ class CabinetHarnessPlan {
         objects.set(shape, "route/" + id + "/" + i);
         var mate = i == 0 ? endpoints[0].part : i == pieces.length - 1 ? endpoints[1].part : null;
         var mateObjects = mate != null ? environment.get(mate) : null;
-        if (mateObjects != null) for (object in mateObjects)
-          world.setObjectRule(shape, object, Allow, ProcessContact);
+        if (mateObjects != null) {
+          for (object in mateObjects)
+            world.setObjectRule(shape, object, Allow, ProcessContact);
+        }
       }
       // Reference operator plug-access envelope: a 6 mm diameter approach,
       // 15 mm above each socket. This is not robot/tool reach qualification.
@@ -131,7 +147,9 @@ class CabinetHarnessPlan {
             {
               id: part.id, pose: part.pose, hulls: part.refine(), refine: null
             };
-          } else part;
+          } else {
+            part;
+          }
         }];
         if (refined) {
           world.dispose();

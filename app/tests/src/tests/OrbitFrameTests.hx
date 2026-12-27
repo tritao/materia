@@ -11,7 +11,7 @@ import haxeon.ui.host.UiHostContext;
  */
 @:access(app.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport)
 class OrbitFrameTests {
-  static inline var STEPS:Int = 12;
+  static inline final STEPS:Int = 12;
 
   static function check(value:Bool, message:String):Void if (!value) throw message;
 

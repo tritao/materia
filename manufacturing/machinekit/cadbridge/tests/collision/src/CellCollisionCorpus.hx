@@ -158,13 +158,17 @@ class CellCollisionCorpus {
           Transform3.from(new Vec3(0.02 + fixture.gap, 0, 0), Quat.identity()))
       ]);
     var scene = captured.describe(arm, [0.0], 0.005);
-    if (fixture.touch) processkit.HandlingCollisionPolicy.seatedStock(scene,
-      scene.memberObjects([fixture.first]),
-      scene.memberObjects([fixture.second]));
-    else if (fixture.welding) processkit.WeldCollisionPolicy.apply(scene,
-      scene.memberObjects([fixture.second]),
-      fixture.margin,
-      0.0005);
+    if (fixture.touch) {
+      processkit.HandlingCollisionPolicy.seatedStock(scene,
+        scene.memberObjects([fixture.first]),
+        scene.memberObjects([fixture.second]));
+    }
+    else if (fixture.welding) {
+      processkit.WeldCollisionPolicy.apply(scene,
+        scene.memberObjects([fixture.second]),
+        fixture.margin,
+        0.0005);
+    }
     var build = scene.build(new NativeCollisionWorld());
     var planner = new ManipulatorPlannerSpace(new CollisionPlannerSpace(scene.description, build, scene.bodies,
       scene.margins()),
@@ -200,8 +204,10 @@ class CellCollisionCorpus {
       scene.margins()),
       arm,
       [0.0]);
-    for (q in [0.0, Math.PI / 2, Math.PI]) check(planner.violation([q]) == null,
-      "thin edge is clear at ends and midpoint");
+    for (q in [0.0, Math.PI / 2, Math.PI]) {
+      check(planner.violation([q]) == null,
+        "thin edge is clear at ends and midpoint");
+    }
     check(planner.violation([Math.PI / 4]) != null, "thin edge intersects inside the motion");
     check(!planner.edgesClear([0.0, Math.PI], 1)[0], "native continuous certificate refuses the hidden thin edge");
     planner.dispose();
@@ -247,8 +253,8 @@ class CellCollisionCorpus {
     var clearance = scene.clearance(() -> new NativeCollisionWorld());
     check(clearance.violation([0.0]) != null, "a foreign controller's door never inherits arm reference exclusions");
     var foreign = false;
-    for (id in scene.ownership.keys()) {
-      var metadata = scene.ownership.get(id);
+    for (id => value in scene.ownership) {
+      var metadata = value;
       if (metadata == null) throw "Missing collision ownership";
       if (metadata.owner is Mechanism(controller, link)) {
         if (id == "mill/door") foreign = controller == "mill" && link == "moving";
@@ -315,7 +321,7 @@ class CellCollisionCorpus {
     var ratio = clearance.auditDisplacement([0.0], [0.001], [0.001], envelope);
     check(ratio > 0 && ratio <= 1, "described attached hulls keep conservative displacement bounds");
     clearance.apply(robotkit.manipulation.ClearanceChange.Detach("loose"), [Math.PI / 2]);
-    check(clearance.movingNames().indexOf("loose") < 0, "a detached part is independent of arm motion");
+    check(!clearance.movingNames().contains("loose"), "a detached part is independent of arm motion");
     clearance.reset();
     clearance.apply(robotkit.manipulation.ClearanceChange.Attach("loose", "moving", []), [0.0]);
     check(clearance.violation([0.0]) == null && clearance.violation([Math.PI / 2]) != null,

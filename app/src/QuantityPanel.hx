@@ -78,7 +78,9 @@ class QuantityPanel {
           break;
         }
       }
-    } else state.choose(editor.plan, state.active);
+    } else {
+      state.choose(editor.plan, state.active);
+    }
     highlight(scene);
   }
 
@@ -161,8 +163,9 @@ class QuantityPanel {
 
   /** The assembly that lists the layer, or the element a generated layer such as a roof's fascia is named after. */
   static function layerOwner(plan:Plan, id:String):String {
-    for (assembly in plan.binding.value.assembly)
+    for (assembly in plan.binding.value.assembly) {
       if (assembly.layer.exists(layer -> layer.header.id == id)) return assembly.header.labels[0];
+    }
     var end = id.endIndex();
     final start = id.startIndex();
     while (start.isBefore(end)) {
@@ -188,32 +191,34 @@ class QuantityPanel {
     final boards:Array<BoardArea> = [];
     final runs:Array<Keyed> = [];
     var cabinets = 0, panels = 0;
-    for (storey in editor.plan.building.storeys) for (wall in storey.walls) {
-      final run = wall.cabinetRun;
-      if (run == null) continue;
-      final parts = BaseCabinets.parts(wall, storey);
-      cabinets += run.count;
-      panels += parts.length;
-      final name = run.label == "" ? "Base run" : run.label;
-      runs.push(new Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
-        + counted(run.count, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
-          editor.setTool("Select");
-          editor.selectFloor(storey.id);
-          _ = scene.select("hxon:" + wall.id);
-        })));
-      for (part in parts) {
-        final names = part.component.label.split(" / ");
-        final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
-          + number(part.thickness) + " mm";
-        final size = sizes.find(s -> s.label == label);
-        if (size == null) sizes.push(new PanelCount(label, 1));
-        else size.count++;
-        final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
-          + " mm";
-        final area = part.length * part.width / 1e6;
-        final board = boards.find(b -> b.label == stock);
-        if (board == null) boards.push(new BoardArea(stock, area));
-        else board.m2 += area;
+    for (storey in editor.plan.building.storeys) {
+      for (wall in storey.walls) {
+        final run = wall.cabinetRun;
+        if (run == null) continue;
+        final parts = BaseCabinets.parts(wall, storey);
+        cabinets += run.count;
+        panels += parts.length;
+        final name = run.label == "" ? "Base run" : run.label;
+        runs.push(new Keyed("run:" + run.id, rowButton(name + "  #" + run.id + "  ·  " + storey.label + "  ·  "
+          + counted(run.count, "cabinet") + "  ·  " + counted(parts.length, "panel"), () -> {
+            editor.setTool("Select");
+            editor.selectFloor(storey.id);
+            _ = scene.select("hxon:" + wall.id);
+          })));
+        for (part in parts) {
+          final names = part.component.label.split(" / ");
+          final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
+            + number(part.thickness) + " mm";
+          final size = sizes.find(s -> s.label == label);
+          if (size == null) sizes.push(new PanelCount(label, 1));
+          else size.count++;
+          final stock = (part.material == "back" ? "Back board" : "Carcass board") + "   ·   " + number(part.thickness)
+            + " mm";
+          final area = part.length * part.width / 1e6;
+          final board = boards.find(b -> b.label == stock);
+          if (board == null) boards.push(new BoardArea(stock, area));
+          else board.m2 += area;
+        }
       }
     }
     if (runs.length == 0) {
@@ -233,7 +238,7 @@ class QuantityPanel {
   static function number(v:Float):String return '${v.roundTo(3)}';
 
   /** A button that picks a row. In a narrow pane its text takes more lines instead of running past the edge. */
-  static function rowButton(label:String, pick:Void->Void):Button {
+  static function rowButton(label:String, pick:() -> Void):Button {
     final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()};
     return new Button(label, style, pick,
       labelView: new Text(label, new LayoutStyle {width = LayoutAxis.grow()}, null,
@@ -244,16 +249,18 @@ class QuantityPanel {
     final mass = row.complete ? number(row.knownKg) + " kg" : row.material == "" ? "Unlinked" : "Unknown density";
     if (columns != null) {
       final values:Array<String> = [];
-      for (column in columns) switch column {
-        case "length": values.push(number(row.lengthM) + " m");
-        case "skirting": values.push(number(row.skirtingM) + " m skirting");
-        case "raftEdge": values.push(number(row.raftEdgeM) + " m raft edge");
-        case "area": values.push(number(row.netLayerM2) + " m² net");
-        case "projected": if (row.roofProjectedM2 > 0) values.push(number(row.roofProjectedM2) + " m² plan");
-        case "surface": if (row.roofSurfaceM2 > 0) values.push(number(row.roofSurfaceM2) + " m² surface");
-        case "volume": values.push(number(row.volumeM3) + " m³");
-        case "mass": values.push(mass);
-        default:
+      for (column in columns) {
+        switch column {
+          case "length": values.push(number(row.lengthM) + " m");
+          case "skirting": values.push(number(row.skirtingM) + " m skirting");
+          case "raftEdge": values.push(number(row.raftEdgeM) + " m raft edge");
+          case "area": values.push(number(row.netLayerM2) + " m² net");
+          case "projected": if (row.roofProjectedM2 > 0) values.push(number(row.roofProjectedM2) + " m² plan");
+          case "surface": if (row.roofSurfaceM2 > 0) values.push(number(row.roofSurfaceM2) + " m² surface");
+          case "volume": values.push(number(row.volumeM3) + " m³");
+          case "mass": values.push(mass);
+          default:
+        }
       }
       return values.join(" · ");
     }
@@ -287,7 +294,7 @@ class QuantityPanel {
   }
 
   function filterSelect(scene:EditorScene, label:String, options:Array<QuantityOption>, active:String,
-      choose:String->Void):Keyed {
+      choose:(String) -> Void):Keyed {
     final style = new LayoutStyle {width = LayoutAxis.grow(100, 195, 1, 0), height = LayoutAxis.fixed(30)};
     final choices = [new SelectOption<String>("all", "All " + label, "")];
     var found = active == "";
@@ -295,8 +302,10 @@ class QuantityPanel {
       if (o.id == active) found = true;
       choices.push(new SelectOption<String>("id:" + o.id, o.label, o.id));
     }
-    if (!found) choices.push(new SelectOption<String>("missing",
-      active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
+    if (!found) {
+      choices.push(new SelectOption<String>("missing",
+        active.startsWith(LAYER) ? "Missing layer" : "Missing · " + active, active));
+    }
     return new Keyed(label, new Select<String>(choices, active, id -> {
       choose(id);
       highlight(scene);
@@ -351,12 +360,15 @@ class QuantityPanel {
         comparison(key, key.replace("_", " "), before.get(key), current.get(key));
       pushText(rows, "quantities", "Measured quantities");
       final keys = baseline.keys.copy();
-      for (key in current.measures.keys) if (!keys.contains(key)) keys.push(key);
+      for (key in current.measures.keys) {
+        if (!keys.contains(key)) keys.push(key);
+      }
       for (key in keys) comparison(key, key.replace("_", " "), baseline.get(key), current.measures.get(key));
       pushText(rows, "details", "Cost lines · 02 and 03 are alternative assembly options");
-      for (item in current.prices.rows)
+      for (item in current.prices.rows) {
         comparison(item.id, item.group + " · " + item.label + (item.measure == "fixed" ? " (fixed)" : ""),
           item.amount(baseline), item.amount(current.measures));
+      }
     }
     return new ScrollView(new Column(rows, stackStyle()), viewportStyle());
   }
@@ -391,12 +403,16 @@ class QuantityPanel {
           highlight(scene);
         }
       }, !pending, accessibilityLabel: state.confirming ? "Confirm delete schedule" : "Delete schedule")));
-      if (state.confirming) controls.push(new Keyed("keep", new Button("Cancel", null, () -> state.confirming = false,
-        accessibilityLabel: "Cancel deleting schedule")));
-      else if (state.modified()) controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
-        state.choose(editor.plan, activeId);
-        highlight(scene);
-      })));
+      if (state.confirming) {
+        controls.push(new Keyed("keep", new Button("Cancel", null, () -> state.confirming = false,
+          accessibilityLabel: "Cancel deleting schedule")));
+      }
+      else if (state.modified()) {
+        controls.push(new Keyed("cancel", new Button("Revert", null, () -> {
+          state.choose(editor.plan, activeId);
+          highlight(scene);
+        })));
+      }
     }
     pushLine(rows, "manage", controls);
   }
@@ -408,8 +424,10 @@ class QuantityPanel {
     final stages = earth.stages;
     final balance = earth.balanceM3();
     final summary = (balance >= 0 ? " · Surplus " : " · Deficit ") + volume(Math.abs(balance));
-    if (stages == null) pushText(rows, "earth",
-      "Whole site · Cut " + volume(earth.cutM3) + " · Fill " + volume(earth.fillM3) + summary);
+    if (stages == null) {
+      pushText(rows, "earth",
+        "Whole site · Cut " + volume(earth.cutM3) + " · Fill " + volume(earth.fillM3) + summary);
+    }
     else {
       pushText(rows, "earth",
         "Whole site · Excavated " + volume(stages.excavationM3) + " · Placed " + volume(stages.placedM3()) + summary);
@@ -420,17 +438,27 @@ class QuantityPanel {
       pushText(rows, "placement", "Formation fill " + volume(stages.formationFillM3) + " · Backfill "
         + volume(stages.backfillM3) + " · Buried concrete " + volume(stages.foundationM3));
     }
-    if (earth.channelM3 > 0) pushText(rows, "channelCut",
-      "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
-    if (earth.wallLength > 0) pushText(rows, "retaining",
-      "Retaining walls · " + earth.wallLength.roundTo(3) + " m · "
-      + earth.wallM2.roundTo(3) + " m² face · " + volume(earth.wallM3) + " stem");
-    if (earth.wallBaseM3 > 0) pushText(rows, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
-      + " concrete · " + volume(earth.wallBaseCutM3) + " excavation");
-    if (earth.platformOutsideM2 > 0) pushText(rows, "outsidePad",
-      earth.platformOutsideM2.roundTo(3) + " m² of platform outside the survey excluded.");
-    if (earth.outsideM2 > 0) pushText(rows, "excluded",
-      earth.outsideM2.roundTo(3) + " m² of excavation outside the survey excluded.");
+    if (earth.channelM3 > 0) {
+      pushText(rows, "channelCut",
+        "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
+    }
+    if (earth.wallLength > 0) {
+      pushText(rows, "retaining",
+        "Retaining walls · " + earth.wallLength.roundTo(3) + " m · "
+        + earth.wallM2.roundTo(3) + " m² face · " + volume(earth.wallM3) + " stem");
+    }
+    if (earth.wallBaseM3 > 0) {
+      pushText(rows, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
+        + " concrete · " + volume(earth.wallBaseCutM3) + " excavation");
+    }
+    if (earth.platformOutsideM2 > 0) {
+      pushText(rows, "outsidePad",
+        earth.platformOutsideM2.roundTo(3) + " m² of platform outside the survey excluded.");
+    }
+    if (earth.outsideM2 > 0) {
+      pushText(rows, "excluded",
+        earth.outsideM2.roundTo(3) + " m² of excavation outside the survey excluded.");
+    }
   }
 
   function appendOpeningsSection(editor:ArchitectureSession, scene:EditorScene, plan:Plan, cuts:OpeningSchedule,
@@ -468,11 +496,13 @@ class QuantityPanel {
           for (key in keys) {
             if (key == "quantity" || key == "name" || key == "tag") continue;
             final value = OpeningSchedule.cell(row, key);
-            if (value != "") summaryValues.push(switch key {
-              case "width", "height", "sill": key + " " + value + " mm";
-              case "area": value + " m²";
-              default: value;
-            });
+            if (value != "") {
+              summaryValues.push(switch key {
+                case "width", "height", "sill": key + " " + value + " mm";
+                case "area": value + " m²";
+                default: value;
+              });
+            }
           }
           final head = row.quantity + " × " + row.name + (row.tag == "" ? "" : "  ·  " + row.tag);
           pushText(rows, "openingSummary" + group++,
@@ -494,20 +524,24 @@ class QuantityPanel {
       for (key in keys) {
         if (key == "tag" || key == "name" || key == "storey") continue;
         final value = OpeningSchedule.cell(row, key);
-        if (value != "") values.push(switch key {
-          case "width", "height", "sill": key + " " + value + " mm";
-          case "wall": "wall #" + value;
-          case "area": value + " m²";
-          case "operation": value;
-          default: key + " " + value;
-        });
+        if (value != "") {
+          values.push(switch key {
+            case "width", "height", "sill": key + " " + value + " mm";
+            case "wall": "wall #" + value;
+            case "area": value + " m²";
+            case "operation": value;
+            default: key + " " + value;
+          });
+        }
       }
       if (values.length > 0) pushText(rows, "openingValues:" + row.id, values.join(" · "));
-      if (active) rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
-        editor.setTool("Select");
-        editor.selectFloor(row.level);
-        _ = scene.select("hxon:" + row.id);
-      })));
+      if (active) {
+        rows.push(new Keyed("locate:" + row.id, new Button("Show in plan", null, () -> {
+          editor.setTool("Select");
+          editor.selectFloor(row.level);
+          _ = scene.select("hxon:" + row.id);
+        })));
+      }
     }
   }
 
@@ -594,27 +628,28 @@ class QuantityPanel {
       final issue = checks.check(row.id);
       if (review && issue == null) continue;
       final active = state.roomId == row.id;
-      final labels = review ? [row.storey, row.name, "#" + row.id] : [for (k in keys) if ([
-        "number",
-        "name",
-        "storey",
-        "use"
-      ].contains(k)) RoomSchedule.cell(row, k)];
+      final labels = review ? [row.storey, row.name, "#" + row.id] : [for (k in keys) if ((switch k {
+        case "number" | "name" | "storey" | "use": true;
+        default: false;
+      })) RoomSchedule.cell(row, k)];
       rows.push(new Keyed("room:" + row.id,
         rowButton((active ? "Clear  ·  " : "") + labels.join(" · "), () -> {
           state.selectRoom(state.roomId == row.id ? "" : row.id);
           highlight(scene);
         })));
-      if (review && issue != null)
+      if (review && issue != null) {
         pushText(rows, "issue:" + row.id, issue.problem + (issue.proposal == "" ? "" : "   →   " + issue.proposal));
+      }
       else {
         final values = measures(row);
         if (values != "") pushText(rows, "roomValues:" + row.id, values);
       }
       if (!active) continue;
       if (!state.editingRoom) {
-        for (level in plan.levels) if (level.id == row.level)
-          rows.push(new Keyed("locator:" + row.id, new RoomLocator(level, row.id)));
+        for (level in plan.levels) {
+          if (level.id == row.level)
+            rows.push(new Keyed("locator:" + row.id, new RoomLocator(level, row.id)));
+        }
         rows.push(new Keyed("edit:" + row.id, new Button("Edit room", null, () -> state.editRoom(row), !pending)));
         continue;
       }
@@ -667,8 +702,10 @@ class QuantityPanel {
       + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));
     if (total.skirtingM > 0) pushText(rows, "skirting", "Skirting   ·   " + number(total.skirtingM) + " m");
     if (total.raftEdgeM > 0) pushText(rows, "raftEdge", "Raft edge layers   ·   " + number(total.raftEdgeM) + " m");
-    if (total.roofProjectedM2 > 0) pushText(rows, "roof", "Roof layers   ·   " + number(total.roofProjectedM2)
-      + " m² projected   ·   " + number(total.roofSurfaceM2) + " m² surface");
+    if (total.roofProjectedM2 > 0) {
+      pushText(rows, "roof", "Roof layers   ·   " + number(total.roofProjectedM2)
+        + " m² projected   ·   " + number(total.roofSurfaceM2) + " m² surface");
+    }
     pushText(rows, "basis", "Net layer area uses projected roof area. Select a material to highlight its elements.");
     for (row in result.rows) {
       final active = state.selected?.key == row.key;
@@ -695,18 +732,22 @@ class QuantityPanel {
 
     final rows:Array<Keyed> = [];
     final plan = editor.plan;
-    if (isCostStudy(plan)) pushLine(rows, "pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null,
-      () -> {
-        costs.active = true;
-        costs.refresh(editor.plan);
-      }, !pending))]);
+    if (isCostStudy(plan)) {
+      pushLine(rows, "pricing", [new Keyed("costs", new Button("Compare costs · Pataias", null,
+        () -> {
+          costs.active = true;
+          costs.refresh(editor.plan);
+        }, !pending))]);
+    }
     final cabinets = state.mode == CABINETS;
     final fitted = hasCabinets(plan);
     final actions = [new Keyed("plan", new Button("Back to plan", null, () -> editor.setTool("Select")))];
-    if (!cabinets) actions.push(new Keyed("reset", new Button("Reset", null, () -> {
-      state.reset();
-      highlight(scene);
-    }, accessibilityLabel: "Reset schedule filters")));
+    if (!cabinets) {
+      actions.push(new Keyed("reset", new Button("Reset", null, () -> {
+        state.reset();
+        highlight(scene);
+      }, accessibilityLabel: "Reset schedule filters")));
+    }
     actions.push(new Keyed("csv", new Button("Export CSV", null, () -> exportCsv(editor, files),
       files != null && !pending && !exporting
       && (cabinets ? fitted : cuts != null ? cuts.count > 0 : rooms != null ? rooms.count > 0
@@ -737,8 +778,10 @@ class QuantityPanel {
     // A saved file's path has no spaces to break at.
     function report():Void {
       if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
-      if (state.status != "") rows.push(new Keyed("status",
-        new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (state.status != "") {
+        rows.push(new Keyed("status",
+          new Text(state.status, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
     }
     if (cabinets) {
       pushLine(rows, "schedule", [picker]);

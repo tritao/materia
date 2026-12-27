@@ -7,7 +7,7 @@ import machinekit.pneumatic.SolenoidValve;
  * assembly members; the controller exposes one close command and the simulator
  * pulses the cylinder valve's two digital coil outputs. */
 class ArmGripperTool implements ArmTool {
-  public static inline var TCP_PART:String = "tool/gripper/body";
+  public static inline final TCP_PART:String = "tool/gripper/body";
   public final spec:ParallelGripperSpec;
 
   public function new(size:Int = 32,
@@ -47,8 +47,10 @@ class ArmGripperTool implements ArmTool {
     result.addMate("valve-mount", "fixed", "gripper/body", "valveSeat", "valve", "mount");
     var poses = result.solvedPoses();
     result.withGroup("Pneumatics", () -> {
-      for (outlet in ["A", "B"]) GripperAirRouting.add(result, poses, "gripper", "valve", spec, outlet,
-        "airHose" + outlet);
+      for (outlet in ["A", "B"]) {
+        GripperAirRouting.add(result, poses, "gripper", "valve", spec, outlet,
+          "airHose" + outlet);
+      }
     });
     result.exposePort("close", "gripper/body", "close");
     result.exposePort("open", "gripper/body", "open");

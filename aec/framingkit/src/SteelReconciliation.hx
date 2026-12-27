@@ -58,14 +58,17 @@ class SteelReconciliation {
       }
       line.add(length, kg);
     }
-    for (f in audit.families) for (p in f.parts) {
-      final m = p.entry.member;
-      count(p.pieceId(), f.stock, SHOP, m.sheetPiece == null ? ShopChannel : ShopSheet,
-        m.profile, "framing", m.length, m.length * f.kgPerMetre / 1000);
+    for (f in audit.families) {
+      for (p in f.parts) {
+        final m = p.entry.member;
+        count(p.pieceId(), f.stock, SHOP, m.sheetPiece == null ? ShopChannel : ShopSheet,
+          m.profile, "framing", m.length, m.length * f.kgPerMetre / 1000);
+      }
     }
-    for (b in audit.roofParts)
+    for (b in audit.roofParts) {
       count(b.pieceId(), b.part.section.profile, ROOF, b.part.section.route,
         b.part.section.profile, b.part.role, b.part.length, b.kg());
+    }
     lines.sort((a, b) -> a.scope != b.scope ? (a.scope == SHOP ? -1 : 1)
       : a.route != b.route ? std.Comparison.compare((a.route:String), (b.route:String))
       : a.profile != b.profile ? std.Comparison.compare(a.profile, b.profile) : std.Comparison.compare(a.role, b.role));
@@ -74,14 +77,18 @@ class SteelReconciliation {
   /** Pieces in one scope, or in both. */
   public function pieces(?scope:String):Int {
     var n = 0;
-    for (l in lines) if (scope == null || l.scope == scope) n += l.pieces;
+    for (l in lines) {
+      if (scope == null || l.scope == scope) n += l.pieces;
+    }
     return n;
   }
 
   /** Net mass in one scope, or in both. */
   public function kg(?scope:String):Float {
     var mass = 0.0;
-    for (l in lines) if (scope == null || l.scope == scope) mass += l.kg;
+    for (l in lines) {
+      if (scope == null || l.scope == scope) mass += l.kg;
+    }
     return mass;
   }
 
@@ -91,9 +98,10 @@ class SteelReconciliation {
   public function csv():String {
     final out = new StringBuilder();
     out.append("scope,route,profile,role,pieces,length_m,net_kg\n");
-    for (l in lines)
+    for (l in lines) {
       out.append('${l.scope},${l.route},${SteelFraming.quote(l.profile)},${l.role},${l.pieces},'
         + '${round(l.mm / 1000, 1e6)},${round(l.kg, 1e6)}\n');
+    }
     return out.toString();
   }
 

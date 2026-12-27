@@ -11,7 +11,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
   final blockedPin:Null<Int>;
   final noseJamPin:Null<Int>;
   final airPulse:Float;
-  final receiverReady:Void->Bool;
+  final receiverReady:() -> Bool;
   var now = -1.0;
   var requestAt = -1.0;
   var pending = false;
@@ -23,19 +23,24 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
       airPulse:Float,
       blockedPin:Null<Int>,
       noseJamPin:Null<Int>,
-      receiverReady:Void->Bool) {
+      receiverReady:() -> Bool) {
     if (profile == null
       || source == null || receiverReady == null || airPin < 0 || airPin > 65535 || airPin == profile.enablePin
       || airPin == profile.requestPin || !Math.isFinite(airPulse) || airPulse <= 0
-      || airPulse >= profile.deliveryTimeout)
+      || airPulse >= profile.deliveryTimeout) {
       throw "Blow-feed I/O needs distinct air/metering outputs, commissioned air timing and receiver readiness";
+    }
     var inputs = [profile.readyPin, profile.presentPin];
     if (profile.emptyPin != null) inputs.push(profile.emptyPin);
     if (profile.jamPin != null) inputs.push(profile.jamPin);
-    for (pin in [blockedPin, noseJamPin]) if (pin != null) {
-      if (pin < 0
-        || pin > 65535 || inputs.indexOf(pin) >= 0) throw "Blow-feed diagnostic inputs must be distinct and bounded";
-      inputs.push(pin);
+    for (pin in [blockedPin, noseJamPin]) {
+      if (pin != null) {
+        if (pin < 0
+          || pin > 65535 || inputs.contains(pin)) {
+          throw "Blow-feed diagnostic inputs must be distinct and bounded";
+        }
+        inputs.push(pin);
+      }
     }
     io = new ObservedBlowIo(source);
     feeder = new DiscreteScrewFeeder(io, profile);
@@ -46,7 +51,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
     this.receiverReady = receiverReady;
     safe();
   }
-  public function faultDetail():Null<String> return fault == null ? feeder.faultDetail() : fault;
+  public function faultDetail():Null<String> return fault ?? feeder.faultDetail();
   public function reading():Null<ScrewFeederReading> {
     var value = feeder.reading();
     return value == null ? null : {
@@ -109,8 +114,12 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
       now = time;
       var sample = io.latest;
       if (sample != null) {
-        for (pin in [blockedPin, noseJamPin]) if (pin != null
-          && pin >= sample.inputs.length) throw "Blow-feed acquisition omitted a commissioned diagnostic input";
+        for (pin in [blockedPin, noseJamPin]) {
+          if (pin != null
+            && pin >= sample.inputs.length) {
+            throw "Blow-feed acquisition omitted a commissioned diagnostic input";
+          }
+        }
         if (blockedPin != null && sample.inputs[blockedPin]) throw "Blow-feed tube is blocked";
         if (noseJamPin != null && sample.inputs[noseJamPin]) throw "Blow-feed receiving nosepiece is jammed";
       }

@@ -18,8 +18,12 @@ class ControllerCabinetFacet implements ComponentFacet {
 
   /** Whether `port` is an analog terminal; every other signal terminal is digital. */
   public function analogTerminal(port:String):Bool {
-    for (i in 0...analogInputs) if (port == 'analogInput${i + 1}') return true;
-    for (i in 0...analogOutputs) if (port == 'analogOutput${i + 1}') return true;
+    for (i in 0...analogInputs) {
+      if (port == 'analogInput${i + 1}') return true;
+    }
+    for (i in 0...analogOutputs) {
+      if (port == 'analogOutput${i + 1}') return true;
+    }
     return false;
   }
 
@@ -32,7 +36,9 @@ class ControllerCabinetFacet implements ComponentFacet {
   public function describe():String return 'controller cabinet $kind';
 
   public static function of(component:MachineComponent):Null<ControllerCabinetFacet> {
-    for (facet in component.facets()) if (facet is ControllerCabinetFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is ControllerCabinetFacet) return facet;
+    }
     return null;
   }
 }

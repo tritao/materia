@@ -29,14 +29,18 @@ class CartesianAnalyticIk implements AnalyticIk {
       var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
       if (joint.type != JointType.Fixed) {
         if (index >= count || joint.id
-          != group.group.jointIds[index]) throw "Cartesian analytic IK requires independent joints in chain order";
+          != group.group.jointIds[index]) {
+          throw "Cartesian analytic IK requires independent joints in chain order";
+        }
         var axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized().toArray();
         if (index < 3) {
           if (joint.type != JointType.Prismatic) throw "Cartesian analytic IK requires three leading prismatic joints";
           for (i in 0...3) native.set_translation_axes(index * 3 + i, axis[i]);
         } else {
           if (joint.type != JointType.Revolute
-            && joint.type != JointType.Continuous) throw "Cartesian analytic head requires revolute C/A joints";
+            && joint.type != JointType.Continuous) {
+            throw "Cartesian analytic head requires revolute C/A joints";
+          }
           var origin = frame.translation().toArray();
           for (i in 0...3) {
             native.set_rotary_axes((index - 3) * 3 + i, axis[i]);
@@ -60,7 +64,9 @@ class CartesianAnalyticIk implements AnalyticIk {
       var p = new Vec3(predicted.x, predicted.y, predicted.z);
       var qr = new spatialkit.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw);
       if (p.sub(actual.translation()).norm() > 1e-7
-        || qr.angularDistance(actual.rotation()) > 1e-7) throw "Cartesian analytic extraction fails model FK agreement";
+        || qr.angularDistance(actual.rotation()) > 1e-7) {
+        throw "Cartesian analytic extraction fails model FK agreement";
+      }
     }
   }
 
@@ -80,7 +86,9 @@ class CartesianAnalyticIk implements AnalyticIk {
     if (q == null || q.length != jointCount()) throw "Cartesian analytic FK needs complete joints";
     var result = MotionKitNative.mk_analytic_cartesian_forward(native, q);
     if (result.status
-      != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic FK failed with MotionKit error ${result.status}';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'Cartesian analytic FK failed with MotionKit error ${result.status}';
+    }
     var p = result.out_pose;
     return new Transform3(p.get_position(0),
       p.get_position(1),
@@ -94,7 +102,9 @@ class CartesianAnalyticIk implements AnalyticIk {
   public function branches(target:Transform3, seed:Array<Float>,
       ?freedom:OrientationPolicy):Array<AnalyticBranch> {
     if (target == null
-      || seed == null || seed.length != jointCount()) throw "Cartesian analytic IK needs a target and complete seed";
+      || seed == null || seed.length != jointCount()) {
+      throw "Cartesian analytic IK needs a target and complete seed";
+    }
     var axisOnly = switch freedom {
       case null | Fixed | Interpolated:
         false;
@@ -114,14 +124,17 @@ class CartesianAnalyticIk implements AnalyticIk {
       jointCount() > 3 ? seed[3] : 0.0,
       2);
     if (result.status
-      != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic IK failed with MotionKit error ${result.status}';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'Cartesian analytic IK failed with MotionKit error ${result.status}';
+    }
     var answers:Array<AnalyticBranch> = [];
     for (i in 0...result.out_count) {
       var raw = result.out_solutions[i];
-      for (lift in lifts.enumerate([for (joint in 0...jointCount()) raw.get_joints(joint)]))
+      for (lift in lifts.enumerate([for (joint in 0...jointCount()) raw.get_joints(joint)])) {
         answers.push(new AnalyticBranch(lift.q,
           raw.get_branch(),
           raw.get_singular() != 0));
+      }
     }
     return answers;
   }

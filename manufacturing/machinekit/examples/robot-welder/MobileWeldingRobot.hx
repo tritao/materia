@@ -9,12 +9,12 @@ import materia.assembly.AssemblyFrames;
 
 /** The same torch arm on a payload platform, with its welding services carried onboard. */
 class MobileWeldingRobot extends MobileBase {
-  public static inline var EQUIPMENT_GAP:Float = 40;
+  public static inline final EQUIPMENT_GAP:Float = 40;
   /** Fixed load for the onboard controller, safety system and network switches. */
-  public static inline var COMPUTER_LOAD_WATTS:Float = 120;
+  public static inline final COMPUTER_LOAD_WATTS:Float = 120;
   /** Explicit motor and driver efficiency assumptions used to convert measured joint work to DC draw. */
-  public static inline var ARM_DRIVE_EFFICIENCY:Float = 0.72;
-  public static inline var DRIVE_MOTOR_EFFICIENCY:Float = 0.68;
+  public static inline final ARM_DRIVE_EFFICIENCY:Float = 0.72;
+  public static inline final DRIVE_MOTOR_EFFICIENCY:Float = 0.68;
   public final source:WeldingPowerSource;
   public final inverter:Inverter;
   public final cylinder:GasCylinder;
@@ -25,11 +25,13 @@ class MobileWeldingRobot extends MobileBase {
 
   public function new(?pack:BatteryPack, ?powerSource:WeldingPowerSource, ?powerInverter:Inverter,
       tracking:Bool = false) {
-    var storage = pack == null ? new BatteryPack(48, 25000, 1000, 600, 180, 230, 4) : pack;
-    var supply = powerSource == null ? new WeldingPowerSource() : powerSource;
-    var conversion = powerInverter == null ? new Inverter(48, 230, 10000, 600, 400, 300, 45) : powerInverter;
+    var storage = pack ?? new BatteryPack(48, 25000, 1000, 600, 180, 230, 4);
+    var supply = powerSource ?? new WeldingPowerSource();
+    var conversion = powerInverter ?? new Inverter(48, 230, 10000, 600, 400, 300, 45);
     if (storage.nominalVolts != conversion.inputVolts
-      || storage.outlets < 4) throw "The mobile welding pack must match the inverter and supply four branches";
+      || storage.outlets < 4) {
+      throw "The mobile welding pack must match the inverter and supply four branches";
+    }
     var weldingArm = new RobotArm(false, new ArmWeldingTool(45, tracking));
     // The isolated 48 V branch supports the low-voltage arm windings and regeneration.
     var armConversion = new IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);

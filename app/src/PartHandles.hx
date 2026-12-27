@@ -65,11 +65,11 @@ private class ActivePartDrag {
  * Shell thickness, Pattern spacing/radius, and Hole diameter/depth.
  */
 class PartHandles implements ViewportParameters implements PrecisionDrag implements InlineNumericEdit implements std.Disposable {
-  static inline var SHAFT_PIXELS:Float = 58.0;
-  static inline var HIT_RADIUS_PIXELS:Float = 14.0;
-  static inline var FLIP_OFFSET_PIXELS:Float = 24.0;
-  static inline var FAST_PREVIEW_INTERVAL_SECONDS:Float = 0.016;
-  static inline var EXACT_PREVIEW_INTERVAL_SECONDS:Float = 0.06;
+  static inline final SHAFT_PIXELS:Float = 58.0;
+  static inline final HIT_RADIUS_PIXELS:Float = 14.0;
+  static inline final FLIP_OFFSET_PIXELS:Float = 24.0;
+  static inline final FAST_PREVIEW_INTERVAL_SECONDS:Float = 0.016;
+  static inline final EXACT_PREVIEW_INTERVAL_SECONDS:Float = 0.06;
   public static inline final FAST_PREVIEW_BADGE:String = ViewportHandleGizmo.FAST_PREVIEW_BADGE;
 
   final part:HxonPartProject;
@@ -231,7 +231,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
     if (active == null) return;
     if (commit) {
       if (part.previewScheduler != null && part.fastPreviewActive) {
-        if (part.lengthDraft != null) part.previewLengthAsync(formatNum(active.value) + " mm", active.flipped);
+        if (part.lengthDraft != null) {
+          part.previewLengthAsync(formatNum(active.value) + " mm", active.flipped);
+        }
         else {
           _ = active.spec.apply(active.value, active.flipped, true);
           part.previewFeatureAsync();
@@ -336,7 +338,9 @@ class PartHandles implements ViewportParameters implements PrecisionDrag impleme
         final res = DimensionInput.parse(trimmed, kind, unit);
         if (res.ok && Math.isFinite(res.canonical)) {
           spec.unit == "deg" ? res.canonical * 180.0 / Math.PI : res.canonical;
-        } else null;
+        } else {
+          null;
+        }
     };
     if (parsedVal == null || parsedVal < spec.minValue || parsedVal > spec.maxValue) {
       inlineError = 'Enter ${formatNum(spec.minValue)}..${formatNum(spec.maxValue)} ${spec.unit}';

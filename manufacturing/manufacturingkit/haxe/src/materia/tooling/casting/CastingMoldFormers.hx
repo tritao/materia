@@ -43,8 +43,8 @@ class CastingMoldFormers {
     // A source mounting face already seated on a panel fixes through that
     // panel, as in the single-pocket case. Separate datums bridge a gap.
     var direct = r.hardware.fixtureReceiver == materia.tooling.ToolingRecipe.FixtureReceiver.PanelWhenCoplanar;
-    var receiver = direct || face.z < e.z - 1e-7
-      || normal.z > -1 + 1e-8 ? DatumFixtures.panelOnFace(result.panels.members.concat(result.supportPanels),
+    var receiver = (direct || face.z < e.z - 1e-7
+      || normal.z > -1 + 1e-8) ? DatumFixtures.panelOnFace(result.panels.members.concat(result.supportPanels),
       face) : null;
     if (receiver != null || normal.z > -1 + 1e-8) {
       if (receiver == null && normal.z > 1 - 1e-8) receiver = CoreSupports.insertCarrier(result, i.id, face, body);
@@ -58,11 +58,13 @@ class CastingMoldFormers {
       return;
     }
     var dt = r.hardware.datumThickness, pw = InsertFixturePlanner.requiredPostWidth(d.input, r);
-    for (hole in InsertFixturePlanner.availableHoles(i)) if (InsertFixturePlanner.facing(F.compose(pose, hole.frame),
-      face)) {
-      var diameter = hole.thread == null ? hole.diameter : hole.thread.majorDiameter;
-      if (hole.counterbore != null) diameter = Math.max(diameter, hole.counterbore.diameter);
-      pw = Math.max(pw, diameter + 2 * r.minimumLigament);
+    for (hole in InsertFixturePlanner.availableHoles(i)) {
+      if (InsertFixturePlanner.facing(F.compose(pose, hole.frame),
+        face)) {
+        var diameter = hole.thread?.majorDiameter ?? hole.diameter;
+        if (hole.counterbore != null) diameter = Math.max(diameter, hole.counterbore.diameter);
+        pw = Math.max(pw, diameter + 2 * r.minimumLigament);
+      }
     }
     var pocketId:Null<String> = null;
     var pad:MoldBox = {x: body.x,
@@ -100,7 +102,9 @@ class CastingMoldFormers {
         depth: bedPadDepth,
         height: pad.height
       };
-    } else BoxAlgebra.copy(pad);
+    } else {
+      BoxAlgebra.copy(pad);
+    }
     var bedPieces = [bedPad];
     if (postHeight > 1e-7) bedPieces.push(BoxAlgebra.copy(post));
     var obstacles = postObstacles;
@@ -108,17 +112,19 @@ class CastingMoldFormers {
     if (obstacles != null) {
       bedClear = true;
       for (piece in bedPieces) {
-        for (obstacle in obstacles) if (BoxAlgebra.intersection(piece, obstacle) != null) {
-          bedClear = false;
-          break;
+        for (obstacle in obstacles) {
+          if (BoxAlgebra.intersection(piece, obstacle) != null) {
+            bedClear = false;
+            break;
+          }
         }
         if (!bedClear) break;
       }
     }
     var access = bedClear ? [] : ordered.filter(f -> f.kind != CastingFeatureKind.InsertRecess
-      && strategies.filter(s -> s.featureId == f.id
+      && strategies.count(s -> s.featureId == f.id
       && (s.strategy == CoreStrategy.ReusableFormer || s.strategy == CoreStrategy.SacrificialEPS)
-      && s.withdrawal != null && Math.abs(s.withdrawal.x) > 0.9).length == 1
+      && s.withdrawal != null && Math.abs(s.withdrawal.x) > 0.9) == 1
       && MoldRegions.overlaps(MoldRegions.feature(d, f.id),
       MoldRegions.box(pad),
       1e-7,
@@ -153,18 +159,22 @@ class CastingMoldFormers {
           height: dt
         };
         if (pad.width <= r.routerDiameter
-          || pad.depth <= r.routerDiameter) throw "Insert too small for sealed relieved datum socket: " + i.id;
+          || pad.depth <= r.routerDiameter) {
+          throw "Insert too small for sealed relieved datum socket: " + i.id;
+        }
       }
       pieces = [pad];
       var padBaseZ = Math.min(pad.z, b.z - dt), height = pad.z - padBaseZ;
-      if (height > 1e-8) pieces.push({
-        x: padEntersBed ? pad.x : post.x,
-        y: padEntersBed ? pad.y : post.y,
-        z: padBaseZ,
-        width: padEntersBed ? pad.width : post.width,
-        depth: padEntersBed ? pad.depth : post.depth,
-        height: height
-      });
+      if (height > 1e-8) {
+        pieces.push({
+          x: padEntersBed ? pad.x : post.x,
+          y: padEntersBed ? pad.y : post.y,
+          z: padBaseZ,
+          width: padEntersBed ? pad.width : post.width,
+          depth: padEntersBed ? pad.depth : post.depth,
+          height: height
+        });
+      }
       // A pad less than one datum thickness above the bed crosses its
       // surface. Its full section, including locator support, needs a socket.
       var socket:MoldBox = padEntersBed ? {
@@ -297,12 +307,20 @@ class CastingMoldFormers {
       }
       if (section == null) throw "Envelope filler is not a straight prism: " + plan.document.input.id;
       var sections = [section];
-      for (slice in sections) for (outer in slice.contours) if (outer.depth % 2 == 0) {
-        var contours = [outer];
-        for (hole in slice.contours) if (hole.depth == outer.depth + 1 && CastingProfileGeometry.inside(outer.contour,
-          hole.contour[0].start.x,
-          hole.contour[0].start.y)) contours.push(hole);
-        regions.push(MoldRegions.section(contours, slice.pose, slice.depth));
+      for (slice in sections) {
+        for (outer in slice.contours) {
+          if (outer.depth % 2 == 0) {
+            var contours = [outer];
+            for (hole in slice.contours) {
+              if (hole.depth == outer.depth + 1 && CastingProfileGeometry.inside(outer.contour,
+                hole.contour[0].start.x,
+                hole.contour[0].start.y)) {
+                contours.push(hole);
+              }
+            }
+            regions.push(MoldRegions.section(contours, slice.pose, slice.depth));
+          }
+        }
       }
     }
     regions.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
@@ -328,7 +346,7 @@ class CastingMoldFormers {
         volume: {
           id: id,
           material: FormerStock,
-          pieces: pieces == null ? [] : pieces,
+          pieces: pieces ?? [],
           regions: pieces == null ? [region] : [],
           profiles: [],
           cuts: []
@@ -343,48 +361,61 @@ class CastingMoldFormers {
   public static function finish(result:CastingMoldPlan,
       strategies:Array<materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy>):CastingMoldPlan {
     var d = result.document, o = result.options;
-    for (strategy in strategies) if (strategy.strategy == CoreStrategy.ReusableFormer) {
-      var feature = d.input.features.filter(feature -> feature.id == strategy.featureId)[0];
-      var axis = F.transformVector(d.setup.sourceToMold,
-        feature.draft.axis.x,
-        feature.draft.axis.y,
-        feature.draft.axis.z);
-      var direction = strategy.withdrawal;
-      var aligned = direction != null && axis.x * direction.x + axis.y * direction.y + axis.z * direction.z > 1 - 1e-8;
-      if (feature.draft.degrees == 0 || !aligned) CastingMoldSupport.request(result,
-        "draft-" + feature.id,
-        ReleaseAlternative,
-        [feature.id],
-        "Rigid former needs positive source draft aligned with its withdrawal, or a declared sacrificial alternative.",
-        "tooling.former.draft." + feature.id);
-      else result.validation.push(materia.tooling.process.FillAnalysis.check("tooling.former.draft." + feature.id,
-        [feature.id],
-        Pass,
-        "Positive source draft is aligned with the declared withdrawal; CAD verifies the complete removal sweep.",
-        []));
+    for (strategy in strategies) {
+      if (strategy.strategy == CoreStrategy.ReusableFormer) {
+        var feature = d.input.features.filter(feature -> feature.id == strategy.featureId)[0];
+        var axis = F.transformVector(d.setup.sourceToMold,
+          feature.draft.axis.x,
+          feature.draft.axis.y,
+          feature.draft.axis.z);
+        var direction = strategy.withdrawal;
+        var aligned = direction != null
+          && axis.x * direction.x + axis.y * direction.y + axis.z * direction.z > 1 - 1e-8;
+        if (feature.draft.degrees == 0 || !aligned) {
+          CastingMoldSupport.request(result,
+            "draft-" + feature.id,
+            ReleaseAlternative,
+            [feature.id],
+            "Rigid former needs positive source draft aligned with its withdrawal, or a declared sacrificial alternative.",
+            "tooling.former.draft." + feature.id);
+        }
+        else {
+          result.validation.push(materia.tooling.process.FillAnalysis.check("tooling.former.draft." + feature.id,
+            [feature.id],
+            Pass,
+            "Positive source draft is aligned with the declared withdrawal; CAD verifies the complete removal sweep.",
+            []));
+        }
+      }
     }
-    for (former in result.formers) if (former.featureIds.length == 0 && former.draftDegrees == 0)
-      CastingMoldSupport.request(result,
-      "draft-" + former.volume.id,
-      ReleaseAlternative,
-      [former.volume.id],
-      (former.volume.id.startsWith("envelope-former-")
-      ? "Envelope-shaping zero-draft rigid former needs release qualification or a supported source/setup alternative."
-      : "Bed-backing zero-draft rigid former needs a source/setup or supported sacrificial-tooling change; draft on a different feature does not qualify this part."),
-      "tooling.former.draft." + former.volume.id);
+    for (former in result.formers) {
+      if (former.featureIds.length == 0 && former.draftDegrees == 0) {
+        CastingMoldSupport.request(result,
+          "draft-" + former.volume.id,
+          ReleaseAlternative,
+          [former.volume.id],
+          (former.volume.id.startsWith("envelope-former-")
+          ? "Envelope-shaping zero-draft rigid former needs release qualification or a supported source/setup alternative."
+          : "Bed-backing zero-draft rigid former needs a source/setup or supported sacrificial-tooling change; draft on a different feature does not qualify this part."),
+          "tooling.former.draft." + former.volume.id);
+      }
+    }
     var handlingQualified = CastHandling.qualified(d, o, result.handling);
-    if (result.handling.requiresFlip && !CastHandling.sourceDeclared(d) && !handlingQualified)
+    if (result.handling.requiresFlip && !CastHandling.sourceDeclared(d) && !handlingQualified) {
       CastingMoldSupport.request(result,
         "handling-source-points",
         LiftingPoints,
         [d.input.id],
         "Declare lifting inserts with unoccupied pre-cast threads, or a qualified external cradle.",
         "tooling.handling.lifting-points");
-    else result.validation.push(materia.tooling.process.FillAnalysis.check("tooling.handling.lifting-points",
-      [d.input.id].concat(CastHandling.liftingIds(d)),
-      Pass,
-      "Source lifting connections are declared, a cradle is qualified, or this setup needs no flip.",
-      []));
+    }
+    else {
+      result.validation.push(materia.tooling.process.FillAnalysis.check("tooling.handling.lifting-points",
+        [d.input.id].concat(CastHandling.liftingIds(d)),
+        Pass,
+        "Source lifting connections are declared, a cradle is qualified, or this setup needs no flip.",
+        []));
+    }
     result.validation.push(materia.tooling.process.FillAnalysis.check("tooling.handling.flip",
       [d.input.id],
       !result.handling.requiresFlip || handlingQualified ? Pass : Pending,
@@ -398,22 +429,28 @@ class CastingMoldFormers {
       var replication = InterfaceQualification.replicationRequirement(source, seat);
       if (replication != null) result.validation.push(replication);
     }
-    for (insert in d.input.inserts) if (insert.origin is Fabricated(manufacturing)) {
-      for (report in InsertManufacturingPlan.mountingHoleReports(manufacturing)) if (report.status
-        == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) {
-        var rule = InsertManufacturingPlan.mountingRule(insert.id, report.holeId);
-        var finding = result.validation.filter(check -> check.rule == rule)[0];
-        CastingMoldSupport.requestDecision(result,
-          "hole-route-" + insert.id + "-" + report.holeId,
-          DesignChangeKind.MountingHoleRoute,
-          finding);
+    for (insert in d.input.inserts) {
+      if (insert.origin is Fabricated(manufacturing)) {
+        for (report in InsertManufacturingPlan.mountingHoleReports(manufacturing)) {
+          if (report.status
+            == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) {
+            var rule = InsertManufacturingPlan.mountingRule(insert.id, report.holeId);
+            var finding = result.validation.filter(check -> check.rule == rule)[0];
+            CastingMoldSupport.requestDecision(result,
+              "hole-route-" + insert.id + "-" + report.holeId,
+              DesignChangeKind.MountingHoleRoute,
+              finding);
+          }
+        }
       }
     }
     var missingJoint = FoundationJointQualification.missingSource(d.input);
-    if (missingJoint != null) CastingMoldSupport.requestDecision(result,
-      "foundation-joint-source",
-      DesignChangeKind.FoundationJointDefinition,
-      missingJoint);
+    if (missingJoint != null) {
+      CastingMoldSupport.requestDecision(result,
+        "foundation-joint-source",
+        DesignChangeKind.FoundationJointDefinition,
+        missingJoint);
+    }
 
     var validation = result.validation.concat([
       materia.tooling.ToolingValidation.ToolingReadiness.pending("closure-loads",
@@ -429,10 +466,11 @@ class CastingMoldFormers {
         [d.input.id],
         "Anchorage and compaction loads require evidence")
     ]);
-    if (d.input.inserts.length > 0)
+    if (d.input.inserts.length > 0) {
       validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("insert-fixtures",
         [for (i in d.input.inserts) i.id],
         "Attachment, datum accuracy and thread protection require evidence"));
+    }
     var finished:CastingMoldPlan = {
       construction: result.construction,
       id: result.id,

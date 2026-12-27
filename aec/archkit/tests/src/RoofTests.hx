@@ -67,9 +67,9 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   Expect.equal(roof.peak(), 4240.0);
   Expect.equal(surface.faces.length, 4);
   Expect.equal(surface.vertices.length, 6);
-  Expect.equal(surface.edges.filter(e -> e.kind == Hip).length, 4);
-  Expect.equal(surface.edges.filter(e -> e.kind == Ridge).length, 1);
-  Expect.equal(surface.edges.filter(e -> e.kind == Perimeter).length, 4);
+  Expect.equal(surface.edges.count(e -> e.kind == Hip), 4);
+  Expect.equal(surface.edges.count(e -> e.kind == Ridge), 1);
+  Expect.equal(surface.edges.count(e -> e.kind == Perimeter), 4);
   final long = surface.section(true, 2500);
   Expect.equal(long.length, 4);
   Expect.equal(long[1].u, 2500.0);
@@ -109,7 +109,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final east = level.walls.find(w -> w.face == "east");
   if (east == null) throw new Exception("Missing east wall");
   final side = new Orthographic(plan.building, Exterior(East));
-  Expect.equal(side.faces.filter(f -> f.id == east.id).length, 1);
+  Expect.equal(side.faces.count(f -> f.id == east.id), 1);
   Expect.equal(side.pick(2500, 3500) ?? "", east.id);
   Expect.equal(side.pick(2500, 4100) ?? "", "c1");
   final end = new Orthographic(plan.building, Cut(false, 8000));
@@ -175,11 +175,11 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
     }
     Expect.equal(roof.surface.sections(true, 4000).length, 2);
     final cut = new Orthographic(built, Cut(true, 4000));
-    Expect.equal(cut.faces.filter(f -> f.id == roof.spec.id).length, 2);
+    Expect.equal(cut.faces.count(f -> f.id == roof.spec.id), 2);
     Expect.that(!cut.faces.exists(f -> f.id == roof.spec.id && f.contains(4000, 3300)));
     if (form == "hip") {
       Expect.equal(roof.peak(), 3500.0);
-      Expect.equal(roof.surface.edges.filter(e -> e.kind == Valley).length, 4);
+      Expect.equal(roof.surface.edges.count(e -> e.kind == Valley), 4);
     }
   }
   final closed = RoofEdit.save(plan, "2", "hip", "x", 30, 200, 2000).unwrap().building.roofs[0];
@@ -200,7 +200,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final roof = built.roofs[0];
   Expect.equal(roof.volume(), 22000000.0 * 200);
   final cut = new Orthographic(built, Cut(true, 1500));
-  Expect.equal(cut.faces.filter(f -> f.id == roof.spec.id).length, 2);
+  Expect.equal(cut.faces.count(f -> f.id == roof.spec.id), 2);
   Expect.that(cut.pick(1500, 3300) == null);
   Expect.equal(cut.pick(4000, 3500) ?? "", roof.spec.id);
   Expect.equal(cut.pick(-2000, 3700) ?? "", roof.spec.id);
@@ -245,7 +245,7 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxon")).
   final mono = toggle(gable, "north").unwrap();
   Expect.equal(mono.building.roofs[0].peak(), 5440.0);
   Expect.that(toggle(mono, "south").isErr());
-  Expect.equal(mono.building.roofs[0].ends.filter(e -> e.gableId != null).length, 3);
+  Expect.equal(mono.building.roofs[0].ends.count(e -> e.gableId != null), 3);
   final wings = Plan.load(Embed.text("../../examples/valley.hxon")).unwrap();
   Expect.equal(wings.building.roofs[0].ends.length, 4);
   final mixed = toggle(wings, "north").unwrap();
@@ -391,7 +391,7 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   Expect.equal(faces[1].layer?.material ?? "", "Insulation");
   Expect.that(faces[0].contains(2500, 4050) && faces[1].contains(2500, 4100) && faces[2].contains(2500, 4235));
   Expect.equal(cut.pick(2500, 4100) ?? "", "c1");
-  Expect.equal(new Orthographic(p.building, Exterior(East)).faces.filter(f -> f.id == "c1").length, 1);
+  Expect.equal(new Orthographic(p.building, Exterior(East)).faces.count(f -> f.id == "c1"), 1);
   Expect.that(archkit.Sheets.compose(p, "f1").isOk());
   final changed = p.setLength("e4", "thickness", 180).unwrap();
   Expect.equal(changed.building.roofs[0].peak(), roof.peak() + 40);
@@ -639,8 +639,10 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
   final q = new bimkit.core.QuantitySchedule(p.building).summarize(new bimkit.core.QuantityQuery(category: Roofs));
   Expect.that(Math.abs(q.total.roofSurfaceM2 - 3 * net * Math.sqrt(1.16) / 1e6) < 0.00001);
   var mass = 0.0;
-  for (part in roof.trim) mass += part.volume()
-    * (part.layer.material == "Brick" ? 1800 : part.layer.material == "Steel" ? 7850 : 7140) / 1e9;
+  for (part in roof.trim) {
+    mass += part.volume()
+      * (part.layer.material == "Brick" ? 1800 : part.layer.material == "Steel" ? 7850 : 7140) / 1e9;
+  }
   Expect.that(Math.abs(q.total.knownKg - mass) < 0.00001);
   Expect.equal(archkit.MaterialLibrary.users(p, "a3"), 3);
   Expect.that(archkit.Sheets.compose(p, "f1").isOk());

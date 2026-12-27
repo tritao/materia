@@ -14,7 +14,9 @@ struct HobbingAxes {
   public final offset:Null<HobbingPoseOffset>;
   public function new(x:Float, y:Float, z:Float, a:Float, b:Float, c:Float, ?offset:HobbingPoseOffset) {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z) || !Math.isFinite(a) || !Math.isFinite(b)
-      || !Math.isFinite(c)) throw "hobbing axes must be finite";
+      || !Math.isFinite(c)) {
+      throw "hobbing axes must be finite";
+    }
     this.offset = offset;
     this.x = x;
     this.y = y;
@@ -55,7 +57,9 @@ struct HobbingAxes {
       if (off.workTiltX != 0 || off.workTiltY != 0) {
         // Inverse of Rx(tiltX)*Ry(tiltY), about the bearing centre.
         if (!Math.isFinite(off.workTiltX) || !Math.isFinite(off.workTiltY)
-          || !Math.isFinite(off.workPivotZ)) throw "non-finite table tilt";
+          || !Math.isFinite(off.workPivotZ)) {
+          throw "non-finite table tilt";
+        }
         var cx = Math.cos(off.workTiltX),
           sx = Math.sin(off.workTiltX),
           cy = Math.cos(off.workTiltY),

@@ -4,7 +4,7 @@ import cadkit.solve.SparseRow;
 /** Rank, dependency groups and feasibility on hand-built Jacobians whose answers are known. */
 class ConstraintDiagnosisSmoke {
   /** The hand-built cases probe the dense QR at a tolerance finer than the CAD default (and the sparse path's reach). */
-  static inline var FINE_TOLERANCE:Float = 1e-9;
+  static inline final FINE_TOLERANCE:Float = 1e-9;
 
   public static function run():Void {
     var independent = diagnose([1, 0, 0, 1], 2, ["a", "b"], [0, 0]);
@@ -76,9 +76,11 @@ class ConstraintDiagnosisSmoke {
     });
     var rows = [for (row in 0...owners.length) {
       var index:Array<Int> = [], value:Array<Float> = [];
-      for (column in 0...variables) if (jacobian[row * variables + column] != 0) {
-        index.push(column);
-        value.push(jacobian[row * variables + column]);
+      for (column in 0...variables) {
+        if (jacobian[row * variables + column] != 0) {
+          index.push(column);
+          value.push(jacobian[row * variables + column]);
+        }
       }
       new SparseRow(index:, value:);
     }];

@@ -24,8 +24,10 @@ class RobotArmPhysicalTests {
       expected.set(item.partNumber,
         (expected.exists(item.partNumber) ? expected.get(item.partNumber) : 0) + item.quantity);
     }
-    for (number in expected.keys()) check(bom.quantity(number) == expected.get(number),
-      "BOM must retain every authored component quantity");
+    for (number => value in expected) {
+      check(bom.quantity(number) == value,
+        "BOM must retain every authored component quantity");
+    }
     var scene =
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       "industrial-physical")));
@@ -49,8 +51,10 @@ class RobotArmPhysicalTests {
     for (index in 0...6) {
       var id = arm.jointIds()[index];
       var motors:Array<robotkit.model.Actuator> = [];
-      for (motor in model.actuators) if (motor.transmission is SimpleTransmission(joint, _, _)) {
-        if (joint == id) motors.push(motor);
+      for (motor in model.actuators) {
+        if (motor.transmission is SimpleTransmission(joint, _, _)) {
+          if (joint == id) motors.push(motor);
+        }
       }
       check(motors.length == 1, "Every industrial joint must have one servo");
       var motor = motors[0];
@@ -92,21 +96,27 @@ class RobotArmPhysicalTests {
     var poses:Array<{name:String, q:Array<Float>}> = [{name: "ready", q: home}];
     var zero = [for (index in 0...6) -authored.specs[index].initial];
     poses.push({name: "industrial-zero", q: zero});
-    for (index in 0...6) for (side in 0...2) {
-      var q = home.copy(), bounds = arm.group.limitsOf(index);
-      q[index] = side == 0 ? bounds.lower : bounds.upper;
-      poses.push({name: 'j${index+1}-${side==0?"lower":"upper"}', q: q});
+    for (index in 0...6) {
+      for (side in 0...2) {
+        var q = home.copy(), bounds = arm.group.limitsOf(index);
+        q[index] = side == 0 ? bounds.lower : bounds.upper;
+        poses.push({name: 'j${index+1}-${side==0?"lower":"upper"}', q: q});
+      }
     }
     // Verify travel to each stop as well as its endpoint; joint combinations
     // still use the planner's clearance checks for their actual route.
-    for (endpoint in poses.copy()) if (endpoint.name.startsWith("j")) {
-      var angle = 0.0;
-      for (value in endpoint.q) angle = Math.max(angle, Math.abs(value));
-      var steps = Math.ceil(angle / 0.05);
-      for (sample in 1...steps) poses.push({
-        name: '${endpoint.name}-travel-$sample',
-        q: [for (value in endpoint.q) value * sample / steps]
-      });
+    for (endpoint in poses.copy()) {
+      if (endpoint.name.startsWith("j")) {
+        var angle = 0.0;
+        for (value in endpoint.q) angle = Math.max(angle, Math.abs(value));
+        var steps = Math.ceil(angle / 0.05);
+        for (sample in 1...steps) {
+          poses.push({
+            name: '${endpoint.name}-travel-$sample',
+            q: [for (value in endpoint.q) value * sample / steps]
+          });
+        }
+      }
     }
     var cadModel = new cadkit.modeling.AssemblyModel("mm");
     authored.addTo(cadModel, "");
@@ -122,8 +132,9 @@ class RobotArmPhysicalTests {
           1);
       var source = component.geometry();
       defer source.close();
-      var result = source.placed(new cadkit.modeling
-        .Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
+      var result =
+        source.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(frame.x,
+        frame.y, frame.z),
         new cadkit.modeling.Vector(x.x, x.y, x.z),
         new cadkit.modeling.Vector(z.x, z.y, z.z))));
       return result;
@@ -153,8 +164,10 @@ class RobotArmPhysicalTests {
         worst[index] = Math.max(worst[index], Math.abs((potential(high) - potential(low)) / 2e-5));
       }
     }
-    for (index in 0...6) check(Math.isFinite(worst[index]) && worst[index] < continuous[index],
-      'Industrial j${index+1} cannot hold sampled static gravity continuously');
+    for (index in 0...6) {
+      check(Math.isFinite(worst[index]) && worst[index] < continuous[index],
+        'Industrial j${index+1} cannot hold sampled static gravity continuously');
+    }
     check(violations.length == 0,
       'Industrial ${authored.reference.designation} limit interference: ${violations.join("; ")}');
     println('physical ${authored.reference.designation}: samples=${poses.length}, mass=${mass.mass}, BOM=${bom.lines().length}, continuous=$continuous, gravity=$worst, collisions=$violations');

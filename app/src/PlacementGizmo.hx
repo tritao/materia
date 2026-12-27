@@ -26,7 +26,7 @@ class PlacementGizmo {
   public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>,
       ?travel:Array<Float>, ?frame:Plane) {
     this.travel = travel;
-    basis = frame == null ? null : [for (v in [frame.xDirection, frame.yDirection, frame.normal])[v.x, v.y, v.z]];
+    basis = frame == null ? null : [for (v in [frame.xDirection, frame.yDirection, frame.normal]) [v.x, v.y, v.z]];
     this.camera = camera;
     this.width = width;
     this.height = height;
@@ -42,11 +42,13 @@ class PlacementGizmo {
     for (i in 0...3) depth += (eye[i] - origin[i]) * back[i];
     final scale = camera.pixelSizeAt(camera.orthographic ? camera.distance : depth, height);
     final size = 108 * scale;
-    for (i in 0...3) if (enabled[i]) {
-      final v = direction(i);
-      final length = size / Math.sqrt(dot(v, v));
-      final tip = point(v[0] * length, v[1] * length, v[2] * length);
-      if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
+    for (i in 0...3) {
+      if (enabled[i]) {
+        final v = direction(i);
+        final length = size / Math.sqrt(dot(v, v));
+        final tip = point(v[0] * length, v[1] * length, v[2] * length);
+        if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
+      }
     }
     final u = unit(0), v = unit(1), n = unit(2);
     final facing = camera.orthographic ? dot(back, n) : dot([for (i in 0...3) eye[i] - origin[i]], n) / depth;
@@ -83,7 +85,9 @@ class PlacementGizmo {
         axis = i;
       }
     }
-    for (i in 1...ring.length) if (distance(x, y, ring[i - 1], ring[i]) < best) return 3;
+    for (i in 1...ring.length) {
+      if (distance(x, y, ring[i - 1], ring[i]) < best) return 3;
+    }
     return axis;
   }
 
@@ -170,8 +174,8 @@ class PlacementGizmo {
         canvas.fillRoundedRect(new Rect(target.x - 7, target.y - 7, 14, 14), 7, white);
         canvas.fillRoundedRect(new Rect(target.x - 5, target.y - 5, 10, 10), 5, accent);
       }
-      final suffix = gap ? "" : target != null ? " · " + target.kind : input == ""
-        && step > 0 ? " · Snap " + step + unit : "";
+      final suffix = gap ? "" : target != null ? " · " + target.kind : (input == ""
+        && step > 0) ? " · Snap " + step + unit : "";
       canvas.fillRoundedRect(new Rect(x - 102, y - 13, 204, 26), 6, ink);
       final label = !gap ? axes[active].toUpperCase() + " " + amount + unit + suffix
         : !valid ? (input != "" && target != null ? "Check gap or face" : "Pick parallel outer face")

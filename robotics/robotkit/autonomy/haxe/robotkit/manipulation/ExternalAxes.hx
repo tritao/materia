@@ -10,16 +10,20 @@ import robotkit.model.RobotModel;
 class ExternalAxes {
   public static function derive(robot:RobotModel, root:LinkId, tool:FrameId):Array<JointId> {
     var target:Null<Frame> = null;
-    for (frame in robot.frames) if (frame.id == tool) target = frame;
+    for (frame in robot.frames) {
+      if (frame.id == tool) target = frame;
+    }
     if (target == null) throw 'Cannot derive external axes: missing tool frame "$tool"';
     var path = KinematicGroup.walk(robot, root, target.link.id);
     var link = target.link.id;
     var owner:Null<String> = null;
     var index = path.length;
     while (true) {
-      for (frame in robot.frames) if (frame.link.id == link && frame.flangeIncludePath != null) {
-        if (owner != null && owner != frame.flangeIncludePath) throw 'Ambiguous flange ownership on link "$link"';
-        owner = frame.flangeIncludePath;
+      for (frame in robot.frames) {
+        if (frame.link.id == link && frame.flangeIncludePath != null) {
+          if (owner != null && owner != frame.flangeIncludePath) throw 'Ambiguous flange ownership on link "$link"';
+          owner = frame.flangeIncludePath;
+        }
       }
       if (owner != null || index == 0) break;
       index--;

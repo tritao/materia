@@ -14,7 +14,7 @@ class BendingHandlingTests {
     while (!Files.metadata(root
       + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon").isOk()) {
       var parent = ({var _p = Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;
@@ -27,7 +27,7 @@ class BendingHandlingTests {
   }
 
   /** No access overrides: every observation comes from a public application or runtime surface. */
-  public static function run(root:String, check:Bool->String->Void):Void {
+  public static function run(root:String, check:(Bool, String) -> Void):Void {
     var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.handling.project.hxon";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
@@ -61,7 +61,7 @@ class BendingHandlingTests {
       if (!verifiedPickup && mission.completed >= 1) {
         verifiedPickup = true;
         pickupLift = active.objectPose(rootObject).z - start.z;
-        check(SimulatedToolsSessionProvider.heldIds(simulation).indexOf(stock.id) >= 0
+        check(SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)
           && active.objectCarrier(rootObject).rawValue != 0,
           "The grouped tool carries the authored sheet root after pickup");
         check(pickupLift > 0.075, "The sheet lifts from the source stock table");
@@ -85,28 +85,34 @@ class BendingHandlingTests {
         // These are material/process observations, not contact by the robot geometry.
         if (contact.carriedObject != 0) {
           var carriedSheet = false;
-          for (part in stock.sheet.physicalParts())
+          for (part in stock.sheet.physicalParts()) {
             if (part.object.handle.rawValue == contact.carriedObject) carriedSheet = true;
+          }
           if (!carriedSheet) throw "Bending handling arm carries an unexpected payload";
           continue;
         }
         var intended = false;
         if (contact.linkIndex == carrier.linkIndex
-          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object)
-          for (wall in stock.sheet.wallBodies())
+          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+          for (wall in stock.sheet.wallBodies()) {
             if (wall.handle.rawValue == contact.otherObject) intended = true;
-        if (intended) intendedContacts++;
+          }
+        }
+        if (intended) {
+          intendedContacts++;
+        }
         else {
           collisions++;
           if (firstCollision == "") {
             var body = robot.model.links[contact.linkIndex].id;
             var other = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink
               ? 'robot ${contact.otherRobot}, link ${contact.otherLink}' : 'object ${contact.otherObject}';
-            if (contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object)
+            if (contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
               for (visual in simulation.environmentVisualState()) {
                 var object = simulation.environmentObject(visual.id);
                 if (object != null && object.handle.rawValue == contact.otherObject) other = visual.id;
               }
+            }
             firstCollision = 'time ${active.simulationTime()}, $body / $other, depth ${contact.distance}';
           }
         }
@@ -117,7 +123,7 @@ class BendingHandlingTests {
       'Bending handling joint margin $minimumMargin at $minimumJoint, $minimumPosition rad, $minimumTime s');
     check(collisions == 0, 'Bending handling unplanned contacts $collisions: $firstCollision');
     check(intendedContacts > 0, "Bending handling reaches actual tool-to-sheet contacts");
-    check(SimulatedToolsSessionProvider.heldIds(simulation).indexOf(stock.id) < 0
+    check(!SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)
       && active.objectCarrier(rootObject).rawValue == 0,
       "The grouped tool releases the same authored sheet root onto the outfeed");
     var model:Null<materia.project.SceneArtifactSuction> = record.suction;

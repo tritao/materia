@@ -18,7 +18,7 @@ import materia.project.CanonicalJson;
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function refuses(action:Void->Void):Void {
+  static function refuses(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "invalid job metadata is rejected");

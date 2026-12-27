@@ -36,24 +36,28 @@ class WorkshopFrame {
     final box = steel.spec;
     final wet = ServiceLayout.segments(plan).filter(s -> s.system == "cold" || s.system == "hot");
     final uses:Map<String, Int> = [];
-    for (s in wet) for (p in [s.a, s.b]) uses.set(p.id, (uses.get(p.id) ?? 0) + 1);
+    for (s in wet) {
+      for (p in [s.a, s.b]) uses.set(p.id, (uses.get(p.id) ?? 0) + 1);
+    }
     var taps = 0, joints = 0;
-    for (s in wet) if (s.a.level == box.level) {
-      final range = inside(s, box);
-      if (range == null) continue;
-      final a = along(s, range.from), b = along(s, range.to);
-      pipes.push({run: s, a: a, b: b});
-      for (end in [
-        {t: range.from, limit: 0.0, p: s.a, at: a, far: s.a},
-        {t: range.to, limit: 1.0, p: s.b, at: b,
-          far: s.b}
-      ]) {
-        if (end.t != end.limit) {
-          final peer = plan.building.serviceFrames.find(f -> f.id != box.id && f.level == box.level
-            && inside(s, f) != null);
-          ends.push(new FrameEnd('J${++joints}', "joint", s, end.at.x, end.at.y, end.at.z, peer?.id ?? ""));
-        } else if (uses.get(end.p.id) == 1)
-          ends.push(new FrameEnd('T${++taps}', "tap", s, end.at.x, end.at.y, end.at.z, ""));
+    for (s in wet) {
+      if (s.a.level == box.level) {
+        final range = inside(s, box);
+        if (range == null) continue;
+        final a = along(s, range.from), b = along(s, range.to);
+        pipes.push({run: s, a: a, b: b});
+        for (end in [
+          {t: range.from, limit: 0.0, p: s.a, at: a, far: s.a},
+          {t: range.to, limit: 1.0, p: s.b, at: b,
+            far: s.b}
+        ]) {
+          if (end.t != end.limit) {
+            final peer = plan.building.serviceFrames.find(f -> f.id != box.id && f.level == box.level
+              && inside(s, f) != null);
+            ends.push(new FrameEnd('J${++joints}', "joint", s, end.at.x, end.at.y, end.at.z, peer?.id ?? ""));
+          } else if (uses.get(end.p.id) == 1)
+            ends.push(new FrameEnd('T${++taps}', "tap", s, end.at.x, end.at.y, end.at.z, ""));
+        }
       }
     }
   }
@@ -82,8 +86,12 @@ class WorkshopFrame {
 
   public function pipeMetres(system:String):Float {
     var sum = 0.0;
-    for (p in pipes) if (p.run.system == system) sum += Math.sqrt(square(p.b.x - p.a.x) + square(p.b.y - p.a.y)
-      + square(p.b.z - p.a.z)) / 1000;
+    for (p in pipes) {
+      if (p.run.system == system) {
+        sum += Math.sqrt(square(p.b.x - p.a.x) + square(p.b.y - p.a.y)
+          + square(p.b.z - p.a.z)) / 1000;
+      }
+    }
     return sum;
   }
 
@@ -105,8 +113,10 @@ class WorkshopFrame {
       final a = u(box.low[0], box.low[1]), b = u(box.low[0] + box.size[0], box.low[1] + box.size[1]);
       view.rect(Math.min(a, b), z, Math.max(a, b), z + box.size[2], p.role == "post" ? "#9fb4c0" : "#c4d1d9");
     }
-    for (p in pipes) view.marks.push(Line(view.px(u(p.a.x, p.a.y)), view.py(p.a.z - s.elevation),
-      view.px(u(p.b.x, p.b.y)), view.py(p.b.z - s.elevation), p.run.ink(), 0.7));
+    for (p in pipes) {
+      view.marks.push(Line(view.px(u(p.a.x, p.a.y)), view.py(p.a.z - s.elevation),
+        view.px(u(p.b.x, p.b.y)), view.py(p.b.z - s.elevation), p.run.ink(), 0.7));
+    }
     for (e in ends) {
       final x = view.px(u(e.x, e.y)), y = view.py(e.z - s.elevation);
       view.marks.push(Box(x - 2.4, y - 1.7, 4.8, 3.4, "#ffffff", 0.18));
@@ -121,13 +131,15 @@ class WorkshopFrame {
     function row(y:Float, cells:Array<String>, ink:String):Void
       for (i => text in cells) view.label(left + columns[i], y, text, 2.3, i == 1 ? 26 : i == 2 ? 28 : 19, ink);
     row(6, ["", "Pipe", "End", "From left", "Height"], Sheet.accent);
-    for (i => e in ends) row(10.5 + i * 4.2, [
-      e.tag,
-      '${e.run.system} ${e.run.diameter}',
-      e.kind == "tap" ? "fitting" : e.to != "" ? "to next frame" : "site joint",
-      '${Math.round(u(e.x, e.y))}',
-      '${Math.round(e.z - s.elevation)}'
-    ], Sheet.dark);
+    for (i => e in ends) {
+      row(10.5 + i * 4.2, [
+        e.tag,
+        '${e.run.system} ${e.run.diameter}',
+        e.kind == "tap" ? "fitting" : e.to != "" ? "to next frame" : "site joint",
+        '${Math.round(u(e.x, e.y))}',
+        '${Math.round(e.z - s.elevation)}'
+      ], Sheet.dark);
+    }
     view.label(left + 50, 14 + ends.length * 4.2,
       '${s.profile} posts and rails, ${s.height} high, ${s.reach()} deep, ${Math.round(steel.kg())} kg steel', 2.4, 100,
       Sheet.accent);
@@ -146,9 +158,11 @@ class WorkshopFrame {
       }
       for (system in ["cold", "hot"])
         rows.push('$name,pipe,${text(system)},"",${n(frame.pipeMetres(system) * 1000)},,,,');
-      for (e in frame.ends) rows.push('$name,${e.kind},${text(e.tag)},'
-        + '${text(e.run.label + ", " + e.run.system + " " + e.run.diameter + (e.to == "" ? "" : ", to " + e.to))},,,'
-        + '${n(e.x)},${n(e.y)},${n(e.z)}');
+      for (e in frame.ends) {
+        rows.push('$name,${e.kind},${text(e.tag)},'
+          + '${text(e.run.label + ", " + e.run.system + " " + e.run.diameter + (e.to == "" ? "" : ", to " + e.to))},,,'
+          + '${n(e.x)},${n(e.y)},${n(e.z)}');
+      }
     }
     return rows.join("\r\n") + "\r\n";
   }

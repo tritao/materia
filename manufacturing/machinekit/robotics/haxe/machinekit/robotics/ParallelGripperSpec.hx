@@ -5,23 +5,23 @@ package machinekit.robotics;
  * generic catalogue values, not a vendor's verified row. */
 class ParallelGripperSpec {
   /** Assumed side clearance between the housing and the open-jaw envelope. */
-  public static inline var HOUSING_SIDE_CLEARANCE:Float = 1.0;
+  public static inline final HOUSING_SIDE_CLEARANCE:Float = 1.0;
   /** Assumed carriage tongue running on the housing's relieved guide floor. */
-  public static inline var GUIDE_TONGUE_REACH:Float = 3.0;
-  public static inline var GUIDE_TONGUE_HEIGHT:Float = 2.0;
+  public static inline final GUIDE_TONGUE_REACH:Float = 3.0;
+  public static inline final GUIDE_TONGUE_HEIGHT:Float = 2.0;
   /** Assumed side bracket plate thickness and attachment overlap on the housing. */
-  public static inline var CYLINDER_BRACKET_THICKNESS:Float = 3.0;
-  public static inline var CYLINDER_BRACKET_LAP:Float = 5.0;
+  public static inline final CYLINDER_BRACKET_THICKNESS:Float = 3.0;
+  public static inline final CYLINDER_BRACKET_LAP:Float = 5.0;
   /** Nominal endpoint switch window and clearance between it and width feedback, in mm. */
-  public static inline var SWITCH_EDGE_CLEARANCE:Float = 0.5;
+  public static inline final SWITCH_EDGE_CLEARANCE:Float = 0.5;
   /** Assumed static/kinetic rubber-to-workpiece contact coefficient for the replaceable pads. */
-  public static inline var FINGER_PAD_FRICTION_COEFFICIENT:Float = 1.5;
+  public static inline final FINGER_PAD_FRICTION_COEFFICIENT:Float = 1.5;
   /** Legacy hard-contact assumption; replace with calibrated pad response when available. */
-  public static inline var FINGER_PAD_CONTACT_TIME_CONSTANT_SEC:Float = 0.0005;
+  public static inline final FINGER_PAD_CONTACT_TIME_CONSTANT_SEC:Float = 0.0005;
   /** Inward reach of each optional support step beneath the blank. */
-  public static inline var FINGER_SUPPORT_STEP_PROJECTION:Float = 6.0;
+  public static inline final FINGER_SUPPORT_STEP_PROJECTION:Float = 6.0;
   /** Small overlap joins the step to the finger without leaving a collision seam. */
-  public static inline var FINGER_SUPPORT_STEP_ROOT_OVERLAP:Float = 0.1;
+  public static inline final FINGER_SUPPORT_STEP_ROOT_OVERLAP:Float = 0.1;
   public final size:Int;
   public final bodyWidth:Float;
   public final bodyDepth:Float;
@@ -62,17 +62,18 @@ class ParallelGripperSpec {
     if (size != 25 && size != 32 && size != 40) throw 'Unsupported assumed gripper size $size; use 25, 32 or 40 mm';
     if (!(expectedPartWidth > openingTravel)
       || !(fingerLength > 0) || !(openingTravel > 2.0) || !Math.isFinite(expectedPartWidth + fingerLength
-      + openingTravel))
+      + openingTravel)) {
       throw "Gripper width and finger length must be finite and positive, with more than 2 mm of opening travel";
+    }
     this.size = size;
     this.bodyDepth = size == 25 ? 48 : size == 32 ? 50 : 58;
-    var actualFingerDepth = fingerDepth == null ? bodyDepth : fingerDepth;
+    var actualFingerDepth = fingerDepth ?? bodyDepth;
     if (!(actualFingerDepth > 0 && actualFingerDepth <= bodyDepth) || !Math.isFinite(actualFingerDepth))
       throw 'Gripper contact finger depth must be positive and fit its ${bodyDepth} mm housing';
     this.bodyLength = 80;
     this.jawWidth = 10;
     this.jawHeight = 20;
-    var actualFingerWidth = fingerWidth == null ? 8.0 : fingerWidth;
+    var actualFingerWidth = fingerWidth ?? 8.0;
     if (!(actualFingerWidth > 0 && actualFingerWidth <= jawWidth) || !Math.isFinite(actualFingerWidth))
       throw 'Gripper contact finger width must be positive and fit its ${jawWidth} mm jaw';
     this.totalJawTravel = openingTravel * 2;
@@ -85,8 +86,9 @@ class ParallelGripperSpec {
     this.fingerLength = fingerLength;
     this.fingerPadFrictionCoefficient = FINGER_PAD_FRICTION_COEFFICIENT;
     if (!Math.isFinite(fingerPadContactTimeConstantSec) || fingerPadContactTimeConstantSec <= 0
-      || !Math.isFinite(fingerPadContactDampingRatio) || fingerPadContactDampingRatio <= 0)
+      || !Math.isFinite(fingerPadContactDampingRatio) || fingerPadContactDampingRatio <= 0) {
       throw "Gripper pad contact time constant and damping ratio must be finite and positive";
+    }
     this.fingerPadContactTimeConstantSec = fingerPadContactTimeConstantSec;
     this.fingerPadContactDampingRatio = fingerPadContactDampingRatio;
     this.fingerPadTorsionalFrictionMm = FINGER_PAD_FRICTION_COEFFICIENT * actualFingerWidth / 2;
@@ -119,8 +121,7 @@ class ParallelGripperSpec {
   public function jawTravel():Float return totalJawTravel / 2.0;
 
   /** The only physical cylinder specification used by the gripper assembly and housing frames. */
-  public function cylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
-    .PneumaticCylinder(cylinderFamily,
+  public function cylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder(cylinderFamily,
     cylinderBore,
     jawTravel(),
     cylinderSpeed);

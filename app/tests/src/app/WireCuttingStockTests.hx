@@ -56,7 +56,11 @@ class WireCuttingStockTests {
     job.heatTransfer.cuttingOnsetCelsius = 60;
     var configuration = new WireCutConfiguration(job), center = [0.015, 0.03, 0.035];
     var positions:Array<Float> = [];
-    for (z in [0.03, 0.04]) for (y in [0.02, 0.04]) for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
+    for (z in [0.03, 0.04]) {
+      for (y in [0.02, 0.04]) {
+        for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
+      }
+    }
     var indices = [
       0,
       2,
@@ -211,8 +215,10 @@ class WireCuttingStockTests {
       var body = part.bodyPose();
       part.setBodyPose(body.position, body.rotation);
       var roundTrip = part.bodyPose();
-      for (i in 0...3) check(Math.abs(roundTrip.position[i] - body.position[i]) < 1e-15,
-        "Centred CAD and body frames round-trip");
+      for (i in 0...3) {
+        check(Math.abs(roundTrip.position[i] - body.position[i]) < 1e-15,
+          "Centred CAD and body frames round-trip");
+      }
       body.position[2] += 0.1;
       part.setBodyPose(body.position, body.rotation);
       body.position[2] += 1;
@@ -271,16 +277,20 @@ class WireCuttingStockTests {
       var a = immediate.stocks[0].stock, b = buffered.stocks[0].stock;
       check(a.history.length == b.history.length && a.history.length == buffered.slabCount,
         "Every slab remains in native history");
-      for (i in 0...a.history.length)
+      for (i in 0...a.history.length) {
         check(a.history[i].provenance.line == b.history[i].provenance.line && a.history[i].kind == b.history[i].kind,
           "Batched slabs preserve operation provenance and rapid diagnostics");
+      }
       check(immediate.rapidContacts == buffered.rapidContacts,
         "Batched rapid-contact reports retain per-move semantics");
       for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
         var grid = a.lattice.grid(axis);
-        for (j in 0...grid.countV) for (i in 0...grid.countU)
-          check(raySignature(a.ray(i, j, axis)) == raySignature(b.ray(i, j, axis)),
-          "Batched stock depths, normals and source IDs match immediate cutting");
+        for (j in 0...grid.countV) {
+          for (i in 0...grid.countU) {
+            check(raySignature(a.ray(i, j, axis)) == raySignature(b.ray(i, j, axis)),
+              "Batched stock depths, normals and source IDs match immediate cutting");
+          }
+        }
       }
       // Reset with an actual pending tail must discard it without replay.
       buffered.follow(observe(0.0041, path.length * 0.02, 0.002), bufferedPlant, Cut, 0, new Provenance(0, 0, 0));
@@ -459,13 +469,14 @@ class WireCuttingStockTests {
       ];
       for (i in 0...entry.rays.length) {
         var intervals = [for (piece in rays) for (interval in piece[i]) interval];
-        intervals.sort((left, right) -> left.lo < right.lo ? -1 : left.lo > right.lo ? 1 : 0);
+        intervals.sort((left, right) -> std.Comparison.compare(left.lo, right.lo));
         var before = entry.rays[i];
         check(intervals.length == before.length, "split partitions every material interval on every axis");
-        for (j in 0...before.length)
+        for (j in 0...before.length) {
           check(intervals[j].lo == before[j].lo && intervals[j].hi == before[j].hi
             && intervals[j].loSource == before[j].loSource && intervals[j].hiSource == before[j].hiSource,
             "split preserves exact interval depths and cut sources");
+        }
       }
     }
     cutting.commitSplit(split);
@@ -530,7 +541,11 @@ class WireCuttingStockTests {
     ];
     function box(x0:Float, x1:Float, z0:Float, z1:Float):Void {
       var base = (positions.length / 3).toInt();
-      for (z in [z0, z1]) for (y in [0.02, 0.04]) for (x in [x0, x1]) positions = positions.concat([x, y, z]);
+      for (z in [z0, z1]) {
+        for (y in [0.02, 0.04]) {
+          for (x in [x0, x1]) positions = positions.concat([x, y, z]);
+        }
+      }
       for (index in faces) indices.push(base + index);
     }
     box(0.014, 0.016, 0.03, 0.033);

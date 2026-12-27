@@ -112,7 +112,9 @@ class HxonPartProject implements std.Observable {
     if (editingFeature || index < -1 || index > shownIndex || current.isDisposed) return false;
     final step = index < 0 ? null : timeline[index];
     if (!rolledBack && step != null && step.active && step.kind == "constrained"
-      && !activateSketch(step.id)) return false;
+      && !activateSketch(step.id)) {
+      return false;
+    }
     renameStep = null;
     focusedStep = step;
     scene.partFocusChanged();
@@ -150,8 +152,8 @@ class HxonPartProject implements std.Observable {
       final preview = project(current, revision, null, false);
       final nextFaces = part.faceIndex();
       final guide = end ? null : solvedFeature(current, timeline[index].id);
-      final path = guide != null
-        && guide.openPath ? PartSketch.fromFeature(timeline[index].id, guide, part.part.length_unit, revision) : null;
+      final path = (guide != null
+        && guide.openPath) ? PartSketch.fromFeature(timeline[index].id, guide, part.part.length_unit, revision) : null;
       scene.replacePartGeometry(preview.item, preview.meshes);
       fastPreviewActive = false;
       sheetFlatView = false;
@@ -174,12 +176,12 @@ class HxonPartProject implements std.Observable {
   var selectedSketch:Null<PartSketch>;
   var historyPath:Null<PartSketch>;
   public var overlaySketch:Null<PartSketch> {
-    get return rolledBack ? historyPath : scene.partEdgeSegments == null
-      && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
+    get return rolledBack ? historyPath : (scene.partEdgeSegments == null
+      && (focusedStep == null || focusedStep?.id == activeSketch?.id)) ? activeSketch : null;
   }
   public var activeSketch:Null<PartSketch> {
-    get return rolledBack
-      || featureDraft != null ? null : (binding?.view ?? selectedSketch);
+    get return (rolledBack
+      || featureDraft != null) ? null : (binding?.view ?? selectedSketch);
   }
   public var creatingSketch:Bool {
     get return binding?.newBlock != null;
@@ -190,7 +192,7 @@ class HxonPartProject implements std.Observable {
     get return binding != null;
   }
   /** The depth a new pad or pocket starts with. */
-  static inline var EXTRUSION_DEPTH:String = "5 mm";
+  static inline final EXTRUSION_DEPTH:String = "5 mm";
   var feedback:String = "";
   var feedbackRevision:Int = -1;
   public var sketchMessage:String {
@@ -219,12 +221,12 @@ class HxonPartProject implements std.Observable {
   }
 
   /** A part with no features. Its first sketch and pad are drawn in the editor. */
-  public static inline var EMPTY_SOURCE:String = 'part "Part" #a0 {\n}\n';
+  public static inline final EMPTY_SOURCE:String = 'part "Part" #a0 {\n}\n';
 
   /** The side of the square a view frames while a part has no geometry, in metres. */
-  static inline var EMPTY_VIEW_SIZE:Float = 0.1;
+  static inline final EMPTY_VIEW_SIZE:Float = 0.1;
 
-  static function loadPart(source:String, ?onFailure:String->Void):HxonDocumentSession {
+  static function loadPart(source:String, ?onFailure:(String) -> Void):HxonDocumentSession {
     return switch HxonDocumentSession.openPart(source, onFailure:) {
       case Ok(session): session;
       case Err(reason): throw new Exception(reason);
@@ -281,7 +283,9 @@ class HxonPartProject implements std.Observable {
       steps.push({id: id, label: block.labels[0] ?? id, kind: block.kind, active: active, nativeIndex: -1});
     }
     for (block in doc.hxon.binding.document.roots[0].children) {
-      if (block.kind == "body") for (child in block.children) add(child);
+      if (block.kind == "body") {
+        for (child in block.children) add(child);
+      }
       else if (block.kind != "param") add(block);
     }
     timeline = steps;
@@ -373,12 +377,14 @@ class HxonPartProject implements std.Observable {
       red = 0.54, green = 0.62, blue = 0.71, visible, mass = 0.0, dynamicBody = false, collisionEnabled = false
     };
     var activeSketch:Null<PartSketch> = null;
-    if (withSketch) for (node in session.sceneTree()) {
-      if (node.kind != "constrained" || (preferred != null && preferred != node.id)) continue;
-      final solved = solvedFeature(session, node.id);
-      if (solved == null) continue;
-      activeSketch = PartSketch.fromFeature(node.id, solved, part.part.length_unit, revision);
-      break;
+    if (withSketch) {
+      for (node in session.sceneTree()) {
+        if (node.kind != "constrained" || (preferred != null && preferred != node.id)) continue;
+        final solved = solvedFeature(session, node.id);
+        if (solved == null) continue;
+        activeSketch = PartSketch.fromFeature(node.id, solved, part.part.length_unit, revision);
+        break;
+      }
     }
     if (preferred != null && activeSketch == null) throw new Exception("The active sketch is no longer solved");
     return {item: item, meshes: meshes, activeSketch: activeSketch};
@@ -497,7 +503,7 @@ class HxonPartProject implements std.Observable {
     clearFastPreviewCache();
     pickingEdges = false;
     final previous = featureDraft?.replacement;
-    if (previous != null) previous.repair.close();
+    previous?.repair?.close();
     featureDraft = null;
   }
 
@@ -639,7 +645,7 @@ class HxonPartProject implements std.Observable {
   }
 
   /** Set final length input and refine exact OCCT preview asynchronously when a UI scheduler is attached. */
-  public function previewLengthAsync(text:String, reversed:Bool, ?onDone:Bool->Void):Void {
+  public function previewLengthAsync(text:String, reversed:Bool, ?onDone:(Bool) -> Void):Void {
     final length = lengthDraft;
     if (length == null) {
       if (onDone != null) onDone(false);
@@ -853,7 +859,7 @@ class HxonPartProject implements std.Observable {
    * when `previewScheduler != null`. Keeps displaying the Manifold mesh until OCCT finishes on the
    * serialized background worker, then swaps cleanly on the UI scheduler.
    */
-  public function previewFeatureAsync(?onDone:Bool->Void):Void {
+  public function previewFeatureAsync(?onDone:(Bool) -> Void):Void {
     final draft = featureDraft;
     final doc = current.partDocument;
     if (draft == null || doc == null || pickingEdges) {
@@ -889,7 +895,7 @@ class HxonPartProject implements std.Observable {
             }
             try {
               final solid = draft.solid;
-              if (solid != null) solid.validate(trial.partDocument ?? throw new Exception("Missing preview"));
+              solid?.validate(trial.partDocument ?? throw new Exception("Missing preview"));
               showFeature(trial, draft.input.id);
               draft.validSource = source;
               fastPreviewActive = false;
@@ -926,9 +932,11 @@ class HxonPartProject implements std.Observable {
       final trial = loadPart(source, markFailure);
       defer trial.dispose();
       final solid = draft.solid;
-      if (solid != null) solid.validate(trial.partDocument ?? throw new Exception("Missing preview"));
+      solid?.validate(trial.partDocument ?? throw new Exception("Missing preview"));
       final replacement = draft.replacement;
-      if (replacement == null) showFeature(trial, draft.input.id);
+      if (replacement == null) {
+        showFeature(trial, draft.input.id);
+      }
       else {
         final preview = project(trial, revision, null, false, null, ++previewSerial);
         scene.replacePartGeometry(preview.item, preview.meshes);
@@ -1391,9 +1399,11 @@ class HxonPartProject implements std.Observable {
     if (row == null || !row.isEditableLiteral) return Err(current.drivenDimensionProblem());
     final part = current.partDocument;
     if (part == null) return Err("Missing part");
-    if (field == "angle" && part.blockById(id)?.kind == "revolve") switch value {
-      case Number(amount, _) if (!PartSolidDraft.validAngle(amount)): return Err("Choose a nonzero angle up to 360°");
-      default:
+    if (field == "angle" && part.blockById(id)?.kind == "revolve") {
+      switch value {
+        case Number(amount, _) if (!PartSolidDraft.validAngle(amount)): return Err("Choose a nonzero angle up to 360°");
+        default:
+      }
     }
     final after = (try part.hxon.editField(id, field, value)).source;
     return publish("Edit part " + field, after);
@@ -1489,7 +1499,7 @@ class HxonPartProject implements std.Observable {
     final view = selectedSketch;
     final doc = current.partDocument;
     if (doc == null || view == null || view.revision != revision) return Err("Choose a sketch on the current solid");
-    final depth = cadkit.sketch.edit.DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length,
+    final depth = DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length,
       doc.part.length_unit);
     if (!depth.ok || depth.name != null || !Math.isFinite(depth.canonical) || depth.canonical <= 0)
       return Err("Enter a positive extrusion depth");
@@ -1502,7 +1512,7 @@ class HxonPartProject implements std.Observable {
   function newExtrusion(doc:cadkit.parametric.DocumentHxon, view:PartSketch,
       operation:String):{
         id:String,
-        block:Float->String
+        block:(Float) -> String
       } {
     final label = operation == "pad" ? "Pad" : "Pocket";
     final alloc = HxonBlockWriter.nextId(doc, "b", current.sceneTree().map(n -> n.label), label);
@@ -1539,7 +1549,9 @@ class HxonPartProject implements std.Observable {
     final pick = scene.pickedFace;
     final point = pick?.pointMm;
     if (doc == null || editingFeature || rolledBack || pick == null || point == null
-      || scene.selectedId != objectId) return false;
+      || scene.selectedId != objectId) {
+      return false;
+    }
     try {
       final shape = doc.result();
       final support = new HxonFaceSupport(doc, pick.index, cadkit.parametric.DocumentHxon.holeXDirection);
@@ -1657,7 +1669,9 @@ class HxonPartProject implements std.Observable {
   public function beginEdgeSet(kind:String, indices:Array<Int>):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || indices.length == 0
-      || (kind != "fillet" && kind != "chamfer")) return false;
+      || (kind != "fillet" && kind != "chamfer")) {
+      return false;
+    }
     try {
       final output = doc.document.outputFeature();
       final nodes = current.sceneTree();
@@ -1691,7 +1705,9 @@ class HxonPartProject implements std.Observable {
   public function toggleStep(id:String, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
     if (doc == null || revision != expected || editingFeature
-      || rolledBack) return Err("Part history is read only or stale");
+      || rolledBack) {
+      return Err("Part history is read only or stale");
+    }
     final step = timeline.find(item -> item.id == id);
     if (step == null) return Err("Unknown feature");
     final source = try doc.toggleSource(id);
@@ -1702,7 +1718,9 @@ class HxonPartProject implements std.Observable {
   public function deleteStep(id:String, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
     if (doc == null || revision != expected || editingFeature
-      || rolledBack) return Err("Part history is read only or stale");
+      || rolledBack) {
+      return Err("Part history is read only or stale");
+    }
     final step = timeline.find(item -> item.id == id);
     if (step == null) return Err("Unknown feature");
     final source = try doc.deleteSource(id);
@@ -1753,7 +1771,9 @@ class HxonPartProject implements std.Observable {
   public function renameFeature(id:String, name:String, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
     if (doc == null || revision != expected || editingFeature
-      || rolledBack) return Err("Part history is read only or stale");
+      || rolledBack) {
+      return Err("Part history is read only or stale");
+    }
     final step = timeline.find(item -> item.id == id);
     if (step == null) return Err("Unknown feature");
     final source = try doc.renameSource(id, name);
@@ -1786,7 +1806,9 @@ class HxonPartProject implements std.Observable {
   public function moveStepTo(id:String, destination:Int, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
     if (doc == null || revision != expected || editingFeature
-      || rolledBack) return Err("Part history is read only or stale");
+      || rolledBack) {
+      return Err("Part history is read only or stale");
+    }
     final edit = try doc.moveSource(id, destination);
     return publish("Move feature", edit.source, null, id, edit.order);
   }
@@ -1839,21 +1861,26 @@ class HxonPartProject implements std.Observable {
         final view = activeSketch ?? throw new Exception("Missing active sketch");
         final actual = solvedFeature(next, view.id)?.solvedSketch();
         if (actual == null
-          || !patch.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
+          || !patch.matches(actual)) {
+          throw new Exception("The saved sketch would differ from the preview");
+        }
       }
       final preview = project(next, revision + 1, preferred, !partial);
       final candidate = next.partDocument ?? throw new Exception("Missing part");
       final steps = candidate.timeline();
       if (order != null) {
         if (steps.length != order.length) throw new Exception("Feature count changed");
-        for (i in 0...steps.length)
+        for (i in 0...steps.length) {
           if (steps[i].id != order[i]) throw new Exception("Dependencies require a different evaluation order");
+        }
         final previous = current.partDocument ?? throw new Exception("Missing part");
         final output = previous.document.outputFeature();
-        for (step in timeline)
+        for (step in timeline) {
           if (previous.featureByBlockId(step.id) == output
-            && candidate.featureByBlockId(step.id) != candidate.document.outputFeature())
+            && candidate.featureByBlockId(step.id) != candidate.document.outputFeature()) {
             throw new Exception("Set an explicit output before changing the final solid");
+          }
+        }
       }
       final nextFaces = candidate.faceIndex();
       scene.replacePartGeometry(preview.item, preview.meshes);

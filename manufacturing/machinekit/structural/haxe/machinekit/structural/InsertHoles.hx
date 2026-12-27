@@ -49,7 +49,9 @@ class InsertHoles {
   public static function metricThread(thread:cadkit.threads.ThreadSpec):ThreadedHoleChoice {
     var spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread.designation);
     if (!thread.internal
-      || thread.pitch != spec.pitch) throw "Insert hole choice requires a catalogue internal coarse metric thread";
+      || thread.pitch != spec.pitch) {
+      throw "Insert hole choice requires a catalogue internal coarse metric thread";
+    }
     // ISO 273, medium series; use the shared catalogue machining dimensions.
     return {thread: thread, tapDrill: spec.tapDrill, clearanceDiameter: spec.clearanceMedium};
   }
@@ -75,8 +77,8 @@ class InsertHoles {
   }
 
   /** Flat-bottom blind bore (flat-bottom drill or end mill), followed by tapping.
-	 * Cylindrical depth includes the tip gap and bottoming-tap runout; back wall is
-	 * checked against the actual insert thickness before a recipe is emitted. */
+   * Cylindrical depth includes the tip gap and bottoming-tap runout; back wall is
+   * checked against the actual insert thickness before a recipe is emitted. */
   public static function tappedBlind(choice:ThreadedHoleChoice,
       thickness:Float,
       material:materia.casting.InsertMaterial = C45Bright):String {
@@ -84,7 +86,9 @@ class InsertHoles {
     var depth = thickness - limits.minBack;
     var usable = depth - choice.thread.pitch * machinekit.design.ThreadedHolePolicy.TAP_RUNOUT_PITCHES;
     if (usable < limits.minEngagement
-      + limits.minTipGap) throw "Blind insert thread needs thicker stock: " + choice.thread.designation;
+      + limits.minTipGap) {
+      throw "Blind insert thread needs thicker stock: " + choice.thread.designation;
+    }
     var holes = records(tappedThrough(choice, thickness));
     var first = holes[0];
     holes[0] = {
@@ -106,7 +110,9 @@ class InsertHoles {
 
   public static function through(diameter:Float, depth:Float, ?thread:cadkit.threads.ThreadSpec):String {
     if (!Math.isFinite(diameter + depth)
-      || diameter <= 0 || depth <= 0) throw "Insert drilling dimensions must be finite and positive";
+      || diameter <= 0 || depth <= 0) {
+      throw "Insert drilling dimensions must be finite and positive";
+    }
     return materia.project.CanonicalJson.write({
       version: 5,
       holes: [{
@@ -146,7 +152,7 @@ class InsertHoles {
   public static function facet(holes:Array<InsertHole>, width:Float, depth:Float, height:Float):DesignInterfaces {
     var rows:Array<HoleInterface> = [];
     for (h in holes) {
-      var boreDiameter = h.relief == null ? h.diameter : h.relief.diameter;
+      var boreDiameter = h.relief?.diameter ?? h.diameter;
       if (h.counterbore != null) boreDiameter = Math.max(boreDiameter, h.counterbore.diameter);
       if (boreDiameter >= Math.min(width, depth)) throw "Insert hole consumes its seat: " + h.id;
       var thread:Null<BlindThreadInterface> = null;
@@ -205,8 +211,8 @@ class InsertHoles {
     return InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([for (h in facet.holes) {
       id: h.id, limits: h.insertLimits, frame: h.frame, diameter: 2 * h.radius, depth: h.depth,
       extent: h.through == true ? Through : Blind, thread: h.thread == null ? null : threadRecord(h.thread.spec),
-      tapDrill: h.thread == null ? null : h.thread.tapDrill,
-      threadDepth: h.thread == null ? null : h.thread.usableDepth, relief: h.relief == null ? null : {
+      tapDrill: h.thread?.tapDrill,
+      threadDepth: h.thread?.usableDepth, relief: h.relief == null ? null : {
         diameter: h.relief.diameter,
         start: h.relief.start
       }, clearanceDiameter: h.insertClearanceDiameter, counterbore: h.counterbore == null ? null : {

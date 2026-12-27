@@ -9,7 +9,9 @@ class TranslationShape {
   final vertices:Array<GizmoPoint>;
   public function new(handle:TranslationHandle, label:String, vertices:Array<GizmoPoint>) {
     if (vertices == null || (vertices.length != 2 && vertices.length != 4)) throw "Invalid translation primitive";
-    for (point in vertices) if (point == null) throw "Invalid translation primitive point";
+    for (point in vertices) {
+      if (point == null) throw "Invalid translation primitive point";
+    }
     this.handle = handle;
     this.label = label;
     this.vertices = vertices.copy();

@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import spatialkit.Pose2;
 
 /** Detected dock pose and a configured approach pose in the same frame. */

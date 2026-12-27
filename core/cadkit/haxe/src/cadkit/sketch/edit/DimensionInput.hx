@@ -8,12 +8,12 @@ import cadkit.sketch.SketchNumbers;
 import materia.project.Patterns;
 
 /**
-	What a user types into a dimension field, understood without any
-	widget: `42`, `42 mm`, `1.5 in + 2`, `width / 2`, `45 deg`, or `x = 42 mm` (a new named parameter).
-	A bare number is in the sketch's length unit, or in degrees for an angle. The result is canonical
-	(millimetres or radians), plus the expression text when the value depends on named parameters, so
-	the caller can bind it rather than store a number.
-*/
+  What a user types into a dimension field, understood without any
+  widget: `42`, `42 mm`, `1.5 in + 2`, `width / 2`, `45 deg`, or `x = 42 mm` (a new named parameter).
+  A bare number is in the sketch's length unit, or in degrees for an angle. The result is canonical
+  (millimetres or radians), plus the expression text when the value depends on named parameters, so
+  the caller can bind it rather than store a number.
+ */
 class DimensionInput {
   /** The value in millimetres or radians; meaningful only when `error` is null. */
   public final canonical:Float;
@@ -43,16 +43,16 @@ class DimensionInput {
   }
 
   /**
-		`kind` is `ParameterKind.Length` or `ParameterKind.Angle`; `units` is the sketch's length unit;
-		`resolve` finds a named parameter's canonical value (null for an unknown name).
-	*/
+    `kind` is `ParameterKind.Length` or `ParameterKind.Angle`; `units` is the sketch's length unit;
+    `resolve` finds a named parameter's canonical value (null for an unknown name).
+   */
   public static function parse(text:String, kind:String, units:String,
-      ?resolve:String->Null<ExpressionValue>):DimensionInput {
+      ?resolve:(String) -> Null<ExpressionValue>):DimensionInput {
     if (kind == ParameterKind.Count)
       return parseCount(text, resolve);
     if (kind != ParameterKind.Length && kind != ParameterKind.Angle)
       return failure("a dimension is a length or an angle");
-    var source = text == null ? "" : text.trim();
+    var source = text?.trim() ?? "";
     if (source == "")
       return failure("type a value");
     var name:Null<String> = null;
@@ -60,22 +60,23 @@ class DimensionInput {
     if (assignment != null) {
       name = assignment.group(1);
       var rhs = assignment.group(2);
-      source = rhs == null ? "" : rhs.trim();
+      source = rhs?.trim() ?? "";
       if (source == "")
         return failure("type a value after " + name + " =");
     }
     try {
       var expression = new ParameterExpression(source);
       // Names first: an unknown or self-referencing name would otherwise show up as a confusing type error.
-      if (name != null && expression.dependencies.indexOf(name) >= 0)
+      if (name != null && expression.dependencies.contains(name))
         return failure(name + " cannot depend on itself");
-      for (dependency in expression.dependencies)
+      for (dependency in expression.dependencies) {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
+      }
       var value = expression.evaluate(function(identifier:String):ExpressionValue {
         var resolver = resolve;
         var found = resolver == null ? null : resolver(identifier);
-        return found == null ? new ExpressionValue(1, ParameterKind.Scalar) : found;
+        return found ?? new ExpressionValue(1, ParameterKind.Scalar);
       });
       var canonical:Float;
       if (value.kind == ParameterKind.Scalar) {
@@ -99,19 +100,20 @@ class DimensionInput {
   }
 
   /** A whole number of things (the sides of a polygon): `6`, or an expression that comes to a whole number. */
-  private static function parseCount(text:String, resolve:Null<String->Null<ExpressionValue>>):DimensionInput {
-    var source = text == null ? "" : text.trim();
+  private static function parseCount(text:String, resolve:Null<(String) -> Null<ExpressionValue>>):DimensionInput {
+    var source = text?.trim() ?? "";
     if (source == "")
       return failure("type a value");
     try {
       var expression = new ParameterExpression(source);
-      for (dependency in expression.dependencies)
+      for (dependency in expression.dependencies) {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
+      }
       var value = expression.evaluate(function(identifier:String):ExpressionValue {
         var resolver = resolve;
         var found = resolver == null ? null : resolver(identifier);
-        return found == null ? new ExpressionValue(1, ParameterKind.Scalar) : found;
+        return found ?? new ExpressionValue(1, ParameterKind.Scalar);
       });
       if (value.kind != ParameterKind.Scalar && value.kind != ParameterKind.Count)
         return failure("expected a whole number, got " + describe(value.kind));

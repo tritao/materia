@@ -34,24 +34,32 @@ class ReliefGeometry {
       gap1:Float, gap2:Float, type:ReliefType, width:Float, depth:Float):Void {
     if (type == None) return;
     if (!Math.isFinite(width) || !Math.isFinite(depth) || width <= 0
-      || depth <= 0) throw new SheetDiagnosis("sheet.invalid-relief",
-      "Relief width and depth must be finite and positive");
-    if (type == Obround && depth < width / 2) throw new SheetDiagnosis("sheet.invalid-relief",
-      "An obround relief must contain its semicircular cap");
+      || depth <= 0) {
+      throw new SheetDiagnosis("sheet.invalid-relief",
+        "Relief width and depth must be finite and positive");
+    }
+    if (type == Obround && depth < width / 2) {
+      throw new SheetDiagnosis("sheet.invalid-relief",
+        "An obround relief must contain its semicircular cap");
+    }
     if (!boundary.isLine() || !Math.isFinite(gap1) || !Math.isFinite(gap2)
       || gap1 < 0 || gap2 < 0
-      || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) throw new SheetDiagnosis("sheet.invalid-relief",
-      "Reliefs and end gaps must leave a straight bend attachment");
+      || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) {
+      throw new SheetDiagnosis("sheet.invalid-relief",
+        "Reliefs and end gaps must leave a straight bend attachment");
+    }
   }
   static function slot(type:ReliefType, width:Float, depth:Float, origin:Vec2, dx:Float, dy:Float):WallOutline {
     var reach = Math.max(width, depth) + 1;
     var local:Array<Segment>;
-    if (type == Rectangular) local = WallOutline.polygon([
-      new Vec2(0, -reach),
-      new Vec2(width, -reach),
-      new Vec2(width, depth),
-      new Vec2(0, depth)
-    ]).loops()[0];
+    if (type == Rectangular) {
+      local = WallOutline.polygon([
+        new Vec2(0, -reach),
+        new Vec2(width, -reach),
+        new Vec2(width, depth),
+        new Vec2(0, depth)
+      ]).loops()[0];
+    }
     else {
       var radius = width / 2;
       local = [
@@ -63,12 +71,16 @@ class ReliefGeometry {
     }
     var transformed:Array<Segment> = [];
     for (segment in local) {
-      if (segment.isLine()) transformed.push(Segment.line(point(segment.start, origin, dx, dy),
-        point(segment.end, origin, dx, dy)));
-      else transformed.push(Segment.arc(point(segment.arcCenter(), origin, dx, dy),
-        segment.radius,
-        segment.startAngle + Math.atan2(dy, dx),
-        segment.sweep));
+      if (segment.isLine()) {
+        transformed.push(Segment.line(point(segment.start, origin, dx, dy),
+          point(segment.end, origin, dx, dy)));
+      }
+      else {
+        transformed.push(Segment.arc(point(segment.arcCenter(), origin, dx, dy),
+          segment.radius,
+          segment.startAngle + Math.atan2(dy, dx),
+          segment.sweep));
+      }
     }
     return new WallOutline(transformed);
   }

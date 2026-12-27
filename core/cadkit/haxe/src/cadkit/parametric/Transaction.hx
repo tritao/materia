@@ -1,9 +1,6 @@
 package cadkit.parametric;
 
 import cadkit.parametric.Document;
-import cadkit.parametric.Parameter;
-import cadkit.parametric.ParameterChange;
-import cadkit.parametric.ParametricError;
 
 /** Explicit grouping boundary for parameter edits. */
 class Transaction {

@@ -46,7 +46,9 @@ class MotorBracket extends MachineComponent {
       flangeThickness:Float) {
     if (!(width > motor.variant.bodyFace)
       || !(below > motor.variant.bodyFace / 2) || !(above - flangeThickness > motor.variant.bodyFace / 2)
-      || !(thickness > 0) || !(flangeDepth > 0)) throw "Motor bracket must clear its motor's body";
+      || !(thickness > 0) || !(flangeDepth > 0)) {
+      throw "Motor bracket must clear its motor's body";
+    }
     super('MOTOR-BRACKET-${motor.spec.frame}-${Dimension.format(width)}x${Dimension.format(below + above)}x${Dimension.format(thickness)}',
       'Motor bracket for NEMA ${motor.spec.frame}',
       "aluminium 6061",
@@ -87,19 +89,19 @@ class MotorBracket extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
 
-  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+  override public function record(b:DocumentBuilder,
+      detail:ComponentDetail):Null<Feature> {
     var plate = b.label(b.boxBetween(-width / 2, width / 2, -below, above, 0, thickness), "Plate");
     var flange = b.label(b.boxBetween(-width / 2, width / 2, above - flangeThickness, above, -flangeDepth, thickness),
       "Flange");
     var body = b.label(b.unionAll([plate, flange]), "Bracket");
     if (detail == Envelope) return body;
-    var bolts:Array<cadkit.parametric.Feature> = [for (x in [-holeOffset, holeOffset])
+    var bolts:Array<Feature> = [for (x in [-holeOffset, holeOffset])
       b.cylinderAlong(new cadkit.modeling.Vector(x, 0, flangeHoleZ()), cadkit.modeling.Vector.Y(), holeDiameter / 2,
       above - flangeThickness - 1, above + 1)];
     var drilled = b.label(b.cutAll(body, bolts, ["Flange hole 1", "Flange hole 2"]), "Drilled bracket");
     var holes = machinekit.component.MountingHoles.placed(motor.mountingHoles(thickness + 0.2),
-      materia.assembly.AssemblyFrames.translation(0, 0, -0.1));
+      AssemblyFrames.translation(0, 0, -0.1));
     return b.label(b.holes(drilled, holes), "Motor mounting");
   }
 }
@@ -155,13 +157,13 @@ class TubePost extends MachineComponent {
  * connector is the optical centre, with the scan plane horizontal and its zero bearing along +X.
  */
 class LidarPuck extends MachineComponent {
-  public static inline var DIAMETER:Float = 76;
-  public static inline var HEIGHT:Float = 70;
-  public static inline var SCAN_HEIGHT:Float = 50;
+  public static inline final DIAMETER:Float = 76;
+  public static inline final HEIGHT:Float = 70;
+  public static inline final SCAN_HEIGHT:Float = 50;
   /** One return per degree (the most a RobotKit sensor reports), ten scans a second, out to six metres. */
-  public static inline var RAYS:Int = 360;
-  public static inline var RANGE:Float = 6;
-  public static inline var RATE:Float = 10;
+  public static inline final RAYS:Int = 360;
+  public static inline final RANGE:Float = 6;
+  public static inline final RATE:Float = 10;
 
   public function new() {
     super("LIDAR-D76-H70", "Planar scanning lidar", "plastic", true);
@@ -214,7 +216,6 @@ typedef MobileBaseLayout = {
   @:optional var driveSupply:IsolatedDcConverter;
 }
 
-
 /**
  * Differential-drive mobile base: an aluminium base plate with two wheel slots, two NEMA 23 steppers
  * on brackets under it driving 150 mm wheels directly, a swivel caster front and rear, a battery,
@@ -228,37 +229,37 @@ typedef MobileBaseLayout = {
  * right wheel backward, as each motor's encoder counts it.
  */
 class MobileBase extends MachineAssembly {
-  public static inline var LENGTH:Float = 600;
-  public static inline var MINIMUM_WEB:Float = 10;
-  public static inline var WHEEL_HUB_LENGTH:Float = 10;
-  public static inline var WHEEL_DIAMETER:Float = 150;
-  public static inline var WHEEL_WIDTH:Float = 40;
+  public static inline final LENGTH:Float = 600;
+  public static inline final MINIMUM_WEB:Float = 10;
+  public static inline final WHEEL_HUB_LENGTH:Float = 10;
+  public static inline final WHEEL_DIAMETER:Float = 150;
+  public static inline final WHEEL_WIDTH:Float = 40;
   /** Underside of the base plate. */
-  public static inline var BASE_Z:Float = 110;
-  public static inline var BASE_THICKNESS:Float = 10;
+  public static inline final BASE_Z:Float = 110;
+  public static inline final BASE_THICKNESS:Float = 10;
   /** Underside of the upper deck. */
-  public static inline var DECK_Z:Float = 320;
-  public static inline var DECK_THICKNESS:Float = 8;
+  public static inline final DECK_Z:Float = 320;
+  public static inline final DECK_THICKNESS:Float = 8;
   /** Inner face of each motor bracket, where the motor's face sits, from the centre line. */
-  public static inline var BRACKET_Y:Float = 110;
-  public static inline var BRACKET_THICKNESS:Float = 8;
+  public static inline final BRACKET_Y:Float = 110;
+  public static inline final BRACKET_THICKNESS:Float = 8;
   /** Gap between a bracket's outer face and its wheel's hub. */
-  public static inline var HUB_GAP:Float = 2;
-  public static inline var CASTER_X:Float = 230;
-  public static inline var LIDAR_X:Float = 220;
+  public static inline final HUB_GAP:Float = 2;
+  public static inline final CASTER_X:Float = 230;
+  public static inline final LIDAR_X:Float = 220;
   /** The payload seat, where an arm stands: on the centre line, turned so the arm works ahead (+X). */
-  public static inline var PAYLOAD_X:Float = 0;
+  public static inline final PAYLOAD_X:Float = 0;
   /** Post centres, inset from the plate corners. */
-  public static inline var POST_X:Float = 260;
-  public static inline var POST_Y:Float = 180;
+  public static inline final POST_X:Float = 260;
+  public static inline final POST_Y:Float = 180;
   /**
-	 * The wheel drive: each NEMA 23 turns its wheel through a 10:1 gearhead at 90% efficiency, on a 24 V
-	 * supply with half the holding torque relied on (`NemaStepper.actuator`'s default margin). The gearhead
-	 * ratio, its efficiency and the supply are assumptions (a planetary gearhead on a NEMA 23 is typically 3:1
-	 * to 100:1 at 0.8 to 0.95). The model includes the gearhead housing between motor and wheel.
-	 */
+   * The wheel drive: each NEMA 23 turns its wheel through a 10:1 gearhead at 90% efficiency, on a 24 V
+   * supply with half the holding torque relied on (`NemaStepper.actuator`'s default margin). The gearhead
+   * ratio, its efficiency and the supply are assumptions (a planetary gearhead on a NEMA 23 is typically 3:1
+   * to 100:1 at 0.8 to 0.95). The model includes the gearhead housing between motor and wheel.
+   */
   public static final WHEEL_GEARBOX = new Gearbox(10, 0.9, 60, 40, 6.35, true);
-  public static inline var WHEEL_SUPPLY:Float = 24;
+  public static inline final WHEEL_SUPPLY:Float = 24;
   public static final WIDTH:Float = 2 * (BRACKET_Y
     + BRACKET_THICKNESS + HUB_GAP + WHEEL_GEARBOX.length + WHEEL_HUB_LENGTH + WHEEL_WIDTH + 6 + MINIMUM_WEB);
   static function wheelDriver():MotorDriver return new MotorDriver("GENERIC-DM542",
@@ -272,13 +273,13 @@ class MobileBase extends MachineAssembly {
     return actuatorFor("driveLeft").maxEffort * WHEEL_GEARBOX.ratio * WHEEL_GEARBOX.efficiency;
   }
   /**
-	 * Drive limits the base is run at: m/s, rad/s, m/s², rad/s². Operating limits, assumed, set under what the
-	 * wheels can do (`wheelSpeed()` times the wheel radius is the ground speed they top out at).
-	 */
-  public static inline var MAX_LINEAR_SPEED:Float = 0.8;
-  public static inline var MAX_ANGULAR_SPEED:Float = 2.0;
-  public static inline var MAX_LINEAR_ACCELERATION:Float = 0.5;
-  public static inline var MAX_ANGULAR_ACCELERATION:Float = 1.5;
+   * Drive limits the base is run at: m/s, rad/s, m/s², rad/s². Operating limits, assumed, set under what the
+   * wheels can do (`wheelSpeed()` times the wheel radius is the ground speed they top out at).
+   */
+  public static inline final MAX_LINEAR_SPEED:Float = 0.8;
+  public static inline final MAX_ANGULAR_SPEED:Float = 2.0;
+  public static inline final MAX_LINEAR_ACCELERATION:Float = 0.5;
+  public static inline final MAX_ANGULAR_ACCELERATION:Float = 1.5;
   /** Turn of the payload seat about its up axis. */
   public static final ARM_TURN:Float = Math.PI / 2;
 
@@ -309,23 +310,27 @@ class MobileBase extends MachineAssembly {
   ];
 
   /**
-	 * The bare base, or with `arm` standing on the deck's payload seat by its pedestal's `floor`; the arm
-	 * then joins the robot as `arm/...`, its joints `arm/j1`..`arm/j6`.
-	 */
+   * The bare base, or with `arm` standing on the deck's payload seat by its pedestal's `floor`; the arm
+   * then joins the robot as `arm/...`, its joints `arm/j1`..`arm/j6`.
+   */
   public function new(?arm:RobotArm, supplyVoltage:Float = WHEEL_SUPPLY, ?layout:MobileBaseLayout) {
     super();
     this.arm = arm;
-    length = layout == null ? LENGTH : layout.length;
-    width = layout == null ? WIDTH : layout.width;
-    payloadX = layout == null ? PAYLOAD_X : layout.payloadX;
-    batteryX = layout == null ? 0 : layout.batteryX;
-    driveSupply = layout == null ? null : layout.driveSupply;
-    battery = layout == null ? new BatteryPack(supplyVoltage, 480, 260, 180, 110, 5.148, 2) : layout.battery;
+    length = layout?.length ?? LENGTH;
+    width = layout?.width ?? WIDTH;
+    payloadX = layout?.payloadX ?? PAYLOAD_X;
+    batteryX = layout?.batteryX ?? 0;
+    driveSupply = layout?.driveSupply;
+    battery = layout?.battery ?? new BatteryPack(supplyVoltage, 480, 260, 180, 110, 5.148, 2);
     if (!Math.isFinite(length) || !Math.isFinite(width) || length < LENGTH || width < WIDTH || !Math.isFinite(payloadX)
-      || !Math.isFinite(batteryX) || battery == null || battery.outlets < 2) throw "Invalid mobile base payload layout";
+      || !Math.isFinite(batteryX) || battery == null || battery.outlets < 2) {
+      throw "Invalid mobile base payload layout";
+    }
     if (Math.abs(batteryX) + battery.length / 2 > length / 2 - MINIMUM_WEB
       || battery.width > width - 2 * MINIMUM_WEB || battery.height
-      > DECK_Z - BASE_Z - BASE_THICKNESS) throw "Battery enclosure does not fit between the chassis plates";
+      > DECK_Z - BASE_Z - BASE_THICKNESS) {
+      throw "Battery enclosure does not fit between the chassis plates";
+    }
     motor = NemaStepper.frame(23);
     wheel = new DriveWheel(WHEEL_DIAMETER, WHEEL_WIDTH, motor.variant.shaftDiameter, 40, WHEEL_HUB_LENGTH);
     caster = new CasterWheel(75, 25, BASE_Z, 30, 60);
@@ -334,8 +339,12 @@ class MobileBase extends MachineAssembly {
     post = new TubePost(new RectTube(40, 40, 3), DECK_Z - BASE_Z - BASE_THICKNESS);
     group("Chassis");
 
-    for (slot in wheelSlots()) if (width / 2 - Math.abs(slot.y) - slot.width / 2
-      < MINIMUM_WEB) throw "Base plate needs its minimum wheel-slot web";
+    for (slot in wheelSlots()) {
+      if (width / 2 - Math.abs(slot.y) - slot.width / 2
+        < MINIMUM_WEB) {
+        throw "Base plate needs its minimum wheel-slot web";
+      }
+    }
     addComponent("basePlate",
       new SeatedPlate("MOBILE-BASE-PLATE", length, width, BASE_THICKNESS, "Base plate", baseSeats(), wheelSlots()),
       AssemblyFrames.translation(0, 0, BASE_Z));
@@ -345,7 +354,9 @@ class MobileBase extends MachineAssembly {
     addMate("battery-mount", "fixed", "basePlate", "battery", "battery", "base");
     if (driveSupply != null) {
       if (driveSupply.inputVolts != battery.nominalVolts
-        || driveSupply.outlets < 2) throw "Drive supply must match the pack and feed both wheel drivers";
+        || driveSupply.outlets < 2) {
+        throw "Drive supply must match the pack and feed both wheel drivers";
+      }
       addComponent("driveSupply", driveSupply);
       addMemberConnector("basePlate", "driveSupply", AssemblyFrames.axial(200, -180, BASE_THICKNESS));
       addMate("drive-supply-mount", "fixed", "basePlate", "driveSupply", "driveSupply", "mount");
@@ -440,7 +451,8 @@ class MobileBase extends MachineAssembly {
     }
     var casterHoles = caster.plateSize / 2 - 8;
     for (end in [{name: "Front", x: length / 2 - 70},
-      {name: "Rear", x: -length / 2 + 70}]) seats.push({
+      {name: "Rear", x: -length / 2 + 70}]) {
+      seats.push({
         name: 'caster${end.name}',
         frame: SeatedPlate.underneath(end.x,
           0),
@@ -454,6 +466,7 @@ class MobileBase extends MachineAssembly {
           x: end.x + dx * casterHoles, y: dy * casterHoles, diameter: 6.6
         }]
       });
+    }
     seats.push({name: "battery", frame: SeatedPlate.onTop(batteryX, 0, BASE_THICKNESS), holes: []});
     for (corner in CORNERS) {
       var x = corner.x * (length / 2 - 40), y = corner.y * (width / 2 - (WIDTH / 2 - POST_Y));

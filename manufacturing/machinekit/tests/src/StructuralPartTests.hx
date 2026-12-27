@@ -316,9 +316,11 @@ class StructuralPartTests {
     var model = axis.assembly();
     var definition = model.definition("linear-axis");
     check(definition.joints.length == 16, "linear axis joint count");
-    for (joint in definition.joints) if (joint.id == "carriage-slide") {
-      check(joint.limits.lower != null && joint.limits.lower == axis.travelMin, "carriage lower limit");
-      check(joint.limits.upper != null && joint.limits.upper == axis.travelMax, "carriage upper limit");
+    for (joint in definition.joints) {
+      if (joint.id == "carriage-slide") {
+        check(joint.limits.lower != null && joint.limits.lower == axis.travelMin, "carriage lower limit");
+        check(joint.limits.upper != null && joint.limits.upper == axis.travelMax, "carriage upper limit");
+      }
     }
     var state = model.initialState("linear-axis");
     near(state.worldConnector("coupling", "axis").z, 21, "coupling centred on the motor shaft tip");
@@ -464,22 +466,28 @@ class StructuralPartTests {
     var clearWidth = config.rackWidth - 2 * frame.profile.size;
     var clearDepth = config.rackDepth - 2 * frame.profile.size;
     for (cut in frame.memberCuts()) {
-      if (cut.name.indexOf("front-rail-") == 0 || cut.name.indexOf("back-rail-") == 0) near(cut.length,
-        clearWidth,
-        cut.name + " is trimmed to the post faces");
-      else if (cut.name.indexOf("left-rail-") == 0 || cut.name.indexOf("right-rail-") == 0) near(cut.length,
-        clearDepth,
-        cut.name + " is trimmed to the post faces");
+      if (cut.name.indexOf("front-rail-") == 0 || cut.name.indexOf("back-rail-") == 0) {
+        near(cut.length,
+          clearWidth,
+          cut.name + " is trimmed to the post faces");
+      }
+      else if (cut.name.indexOf("left-rail-") == 0 || cut.name.indexOf("right-rail-") == 0) {
+        near(cut.length,
+          clearDepth,
+          cut.name + " is trimmed to the post faces");
+      }
     }
     var feet = 0;
-    for (entry in rack.instances()) if (entry.id.indexOf("rack-01/feet/") == 0) {
-      feet++;
-      near(Math.abs(entry.pose.x),
-        config.rackWidth / 2 - frame.profile.size / 2,
-        "adjustable foot aligns with its post in X");
-      near(Math.abs(entry.pose.y),
-        config.rackDepth / 2 - frame.profile.size / 2,
-        "adjustable foot aligns with its post in Y");
+    for (entry in rack.instances()) {
+      if (entry.id.indexOf("rack-01/feet/") == 0) {
+        feet++;
+        near(Math.abs(entry.pose.x),
+          config.rackWidth / 2 - frame.profile.size / 2,
+          "adjustable foot aligns with its post in X");
+        near(Math.abs(entry.pose.y),
+          config.rackDepth / 2 - frame.profile.size / 2,
+          "adjustable foot aligns with its post in Y");
+      }
     }
     check(feet == 4, "rack has one foot aligned to each post");
     check(rack.instances("rack-02")[0].id == "rack-02/frame", "storage rack instance listing accepts a caller prefix");

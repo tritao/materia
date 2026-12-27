@@ -21,7 +21,7 @@ typedef CabinetExchangePart = {
   var hulls:Array<Array<Float>>;
   var pose:Transform3;
   @:optional var capsules:Array<CabinetCollisionProxies.CabinetProxyPrimitive>;
-  @:optional var refine:Void->Array<Array<Float>>;
+  @:optional var refine:() -> Array<Array<Float>>;
 };
 typedef CabinetExchangeTool = {
   root:String, parts:Array<CabinetExchangePart>, rootTtcp:Transform3,
@@ -71,10 +71,12 @@ class CabinetToolExchange implements std.Disposable {
 
   public static function prepare(?preparedScene:SceneArtifact.SceneArtifactData,
       ?available:Array<String>):CabinetExchangeAssets {
-    var scene = preparedScene == null ? CabinetScrewdrivingCell.scene(false, true, null, false, true) : preparedScene;
-    var selected = available == null ? ["gripper", "driver"] : available.copy();
-    if (selected.indexOf("gripper") < 0
-      || selected.indexOf("driver") < 0) throw "Cabinet ownership needs its initial gripper and driver";
+    var scene = preparedScene ?? CabinetScrewdrivingCell.scene(false, true, null, false, true);
+    var selected = available?.copy() ?? ["gripper", "driver"];
+    if (!selected.contains("gripper")
+      || !selected.contains("driver")) {
+      throw "Cabinet ownership needs its initial gripper and driver";
+    }
     var physical = CabinetPathPlanner.physicalData(scene), tools:Map<String, CabinetExchangeTool> = [];
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Cabinet tool exchange needs its actual CAD definition";
@@ -82,51 +84,59 @@ class CabinetToolExchange implements std.Disposable {
     var detached = AssemblySimulationBridge.subtree(definition, toolRoot, scene.assemblyState);
     var main = parts(scene, physical, "");
     var routing = new CabinetHarnessPlan(new CabinetProduct());
-    for (c in routing.product.connections) for (i in 0...main.length) if (main[i].id == "work/" + c.harness) {
-      var part = main[i];
-      main[i] = {
-        id: part.id,
-        hulls: part.hulls,
-        pose: part.pose,
-        capsules: routing.capsules(c.id),
-        refine: part.refine
-      };
+    for (c in routing.product.connections) {
+      for (i in 0...main.length) {
+        if (main[i].id == "work/" + c.harness) {
+          var part = main[i];
+          main[i] = {
+            id: part.id,
+            hulls: part.hulls,
+            pose: part.pose,
+            capsules: routing.capsules(c.id),
+            refine: part.refine
+          };
+        }
+      }
     }
     var robotTools = scene.robotTools;
     if (robotTools == null || robotTools.length == 0) throw "Cabinet tool exchange needs its robot tool";
     var at = robotTools[0].contact;
     tools.set("driver", {
       root: toolRoot,
-      parts: [for (part in main) if (detached.occurrences.indexOf(part.id) >= 0) part],
+      parts: [for (part in main) if (detached.occurrences.contains(part.id)) part],
       rootTtcp: metric(state.worldPose(toolRoot)).inverse()
         .compose(metric(state.worldConnector(at.occurrence, at.connector))),
       definition: null,
       rest: null
     });
-    for (id in selected) if (id != "driver") {
-      var gripper = CabinetToolSet.tool(new machinekit.robotics.RobotFlange(50), id);
-      var tooling = new machinekit.assembly.MachineAssembly();
-      tooling.include(id, gripper);
-      if (id != "lifter") {
-        tooling.addComponent("air", new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),
-          AssemblyFrames.translation(1000, 0, 0));
-        var inlet = gripper.port("air1");
-        tooling.connectPorts("gripper-air", "air", "air", id + "/" + inlet.instanceId, inlet.portName);
+    for (id in selected) {
+      if (id != "driver") {
+        var gripper = CabinetToolSet.tool(new machinekit.robotics.RobotFlange(50), id);
+        var tooling = new machinekit.assembly.MachineAssembly();
+        tooling.include(id, gripper);
+        if (id != "lifter") {
+          tooling.addComponent("air", new machinekit.pneumatic.AirSupply(CabinetPlacementCell.GRIPPER_PRESSURE_PA),
+            AssemblyFrames.translation(1000, 0, 0));
+          var inlet = gripper.port("air1");
+          tooling.connectPorts("gripper-air", "air", "air", id + "/" + inlet.instanceId, inlet.portName);
+        }
+        for (name in gripper.portNames()) {
+          if (id == "lifter" || name != "air1") {
+            var port = gripper.port(name);
+            tooling.exposePort(name, id + "/" + port.instanceId, port.portName);
+          }
+        }
+        var gripScene = machinekit.assembly.AssemblyPreview.scene(tooling, "cabinet-parked-" + id, 0, null, false);
+        var gripPhysical = CabinetPathPlanner.physicalData(gripScene);
+        tools.set(id, {
+          root: id + "/half",
+          parts: [for (part in parts(gripScene, gripPhysical, "")) if ((part.id).startsWith(id + "/")) part],
+          rootTtcp: metric(gripper.memberConnectorFrame("half",
+            "master")).compose(metric(gripper.mountTFrame("contact").raw())),
+          definition: gripScene.assemblyDefinition,
+          rest: gripScene.assemblyState
+        });
       }
-      for (name in gripper.portNames()) if (id == "lifter" || name != "air1") {
-        var port = gripper.port(name);
-        tooling.exposePort(name, id + "/" + port.instanceId, port.portName);
-      }
-      var gripScene = machinekit.assembly.AssemblyPreview.scene(tooling, "cabinet-parked-" + id, 0, null, false);
-      var gripPhysical = CabinetPathPlanner.physicalData(gripScene);
-      tools.set(id, {
-        root: id + "/half",
-        parts: [for (part in parts(gripScene, gripPhysical, "")) if ((part.id).startsWith(id + "/")) part],
-        rootTtcp: metric(gripper.memberConnectorFrame("half",
-          "master")).compose(metric(gripper.mountTFrame("contact").raw())),
-        definition: gripScene.assemblyDefinition,
-        rest: gripScene.assemblyState
-      });
     }
     return {
       scene: scene,
@@ -183,10 +193,11 @@ class CabinetToolExchange implements std.Disposable {
     }
     var state = planner.state;
     var nominal = metric(state.worldPose("work/controller"));
-    var observed = observedController == null ? nominal : observedController;
+    var observed = observedController ?? nominal;
     if (observed.translation().sub(nominal.translation()).norm() > 0.0005
-      || observed.rotation().angularDistance(nominal.rotation()) > 0.02)
+      || observed.rotation().angularDistance(nominal.rotation()) > 0.02) {
       throw "Controller seating observation is outside the retained placement gate tolerances";
+    }
     var coupling = metric(state.worldConnector(master, "tool"));
     flangeTcoupling = metric(state.worldConnector(flange, "face")).inverse().compose(coupling);
     halfMate =
@@ -208,35 +219,46 @@ class CabinetToolExchange implements std.Disposable {
     docks.set("lifter", Transform3.from(new Vec3(0.05, 0.45, 0.6), new Quat(1, 0, 0, 0)));
     var dock = new CabinetToolDock(), facet = machinekit.component.CollisionHullFacet.of(dock);
     if (facet == null) throw "Dock lost its authored CAD solids";
-    collar = [for (piece in facet.hulls)[for (v in piece) v * 0.001]];
+    collar = [for (piece in facet.hulls) [for (v in piece) v * 0.001]];
     cell = new KinematicCell(new NativeCollisionWorld(), 0.001);
     lock = new SimulatedChangerLock("gripper", "cabinet-exchange");
     runtime = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(assets.design, "contact", "gripper",
       Int64.fromFloat(cell.timeSeconds * 1e9), Int64.ofInt(100000000), null, lock);
     try {
       for (part in assets.main) {
-        var driver = assets.driver.indexOf(part.id) >= 0;
+        var driver = assets.driver.contains(part.id);
         var pose = driver ? part.pose : metric(state.worldPose(part.id));
         var arm = (part.id).startsWith("arm/") && !driver;
         cell.add(part.id, part.id == "work/controller" ? observed : pose,
           part.capsules == null ? [CabinetCollisionProxies.box(part.hulls)] : null,
-          !arm && !driver && screws.indexOf(part.id) < 0 && (movable == null || movable.indexOf(part.id) < 0),
+          !arm && !driver && !screws.contains(part.id) && (movable == null || !movable.contains(part.id)),
           part.capsules == null ? null : [for (cap in part.capsules) {pose: cap.pose, geometry: cap.geometry}]);
         if (arm) moving.push(part.id);
       }
-      for (id in assets.available) if (id != "driver") for (part in groupOf(id)) cell.add(part.id, part.pose,
-        [CabinetCollisionProxies.box(part.hulls)]);
+      for (id in assets.available) {
+        if (id != "driver") {
+          for (part in groupOf(id)) {
+            cell.add(part.id, part.pose,
+              [CabinetCollisionProxies.box(part.hulls)]);
+          }
+        }
+      }
       for (id in assets.available) {
         var root = rootOf(id), origin = cell.pose(root);
-        for (part in groupOf(id)) if (part.id != root)
-          cell.attach(part.id, root, Transform3.identity(), origin.inverse().compose(cell.pose(part.id)), 0.0002,
-          0.001);
+        for (part in groupOf(id)) {
+          if (part.id != root) {
+            cell.attach(part.id, root, Transform3.identity(), origin.inverse().compose(cell.pose(part.id)), 0.0002,
+              0.001);
+          }
+        }
         cell.add("dock/" + id, dockOf(id), collar, true);
       }
-      for (id in assets.available) if (id != "gripper") {
-        var root = rootOf(id);
-        cell.observe(root, dockOf(id));
-        cell.attach(root, "dock/" + id, halfMate, halfMate, 0.0002, 0.001);
+      for (id in assets.available) {
+        if (id != "gripper") {
+          var root = rootOf(id);
+          cell.observe(root, dockOf(id));
+          cell.attach(root, "dock/" + id, halfMate, halfMate, 0.0002, 0.001);
+        }
       }
       var masterMate = metricConnector(master, "tool");
       cell.observe(gripperRoot, cell.pose(master).compose(masterMate).compose(halfMate.inverse()));
@@ -283,54 +305,81 @@ class CabinetToolExchange implements std.Disposable {
   }
   function exactGeometry(member:String):Null<Array<Array<Float>>> {
     // Arm source hulls already use the mechanism's link-local offsets.
-    if ((member).startsWith("arm/") && assets.driver.indexOf(member) < 0) return null;
+    if ((member).startsWith("arm/") && !assets.driver.contains(member)) return null;
     if ((member).startsWith("dock/")) return collar;
-    for (part in assets.main.concat(processParts)) if (part.id == member) return part.refine == null
-      ? part.hulls : part.refine();
-    for (id in assets.available) for (part in groupOf(id)) if (part.id == member) {
-      var swept = toolSweep.get(member);
-      return swept != null ? swept : part.refine == null ? part.hulls : part.refine();
+    for (part in assets.main.concat(processParts)) {
+      if (part.id == member) {
+        return part.refine == null
+          ? part.hulls : part.refine();
+      }
+    }
+    for (id in assets.available) {
+      for (part in groupOf(id)) {
+        if (part.id == member) {
+          var swept = toolSweep.get(member);
+          return swept ?? (part.refine == null ? part.hulls : part.refine());
+        }
+      }
     }
     return null;
   }
-  function observations(base:CellCollisionSnapshot, q:Array<Float>):CellCollisionSnapshot {
+  function observations(base:CellCollisionSnapshot, _q:Array<Float>):CellCollisionSnapshot {
     // Accepted screws follow their live support/plate attachment, including
     // during panel carrying. Loose screws retain the shared driver's observer.
     var retained = [for (id in screws) if (cell.parent(id) != null) id];
     var hulls =
-      [for (hull in base.hulls) if (assets.driver.indexOf(hull.member) < 0 && retained.indexOf(hull.member) < 0
-      && ((hull.member).startsWith("arm/") || screws.indexOf(hull.member) >= 0 || !known.exists(hull.member))) hull];
+      [for (hull in base.hulls) if (!assets.driver.contains(hull.member) && !retained.contains(hull.member)
+      && ((hull.member).startsWith("arm/") || screws.contains(hull.member) || !known.exists(hull.member))) hull];
     var carrier = planner.carrierLink(flange), world = planner.carrierPose(flange, planner.coordinates());
-    for (part in assets.main.concat(processParts)) if (!(part.id).startsWith("arm/")
-      && (screws.indexOf(part.id) < 0 || retained.indexOf(part.id) >= 0)) {
-      var held = carriedMember(part.id), pose = cell.pose(part.id);
-      var owner = held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",
-        carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture;
-      var local = held ? world.inverse().compose(pose) : pose;
-      var capsules = part.capsules;
-      if (capsules != null) for (i in 0...capsules.length) {
-        var cap = capsules[i];
-        hulls.push(CellCollisionSnapshot.observation(part.id + "/capsule/" + i, owner,
-          cap.bounds, local.compose(cap.pose), false, part.id, cap.geometry));
-      } else for (i in 0...part.hulls.length) hulls.push(CellCollisionSnapshot.observation(part.id + "/observed/" + i,
-        owner, part.hulls[i], local, false, part.id));
+    for (part in assets.main.concat(processParts)) {
+      if (!(part.id).startsWith("arm/")
+        && (!screws.contains(part.id) || retained.contains(part.id))) {
+        var held = carriedMember(part.id), pose = cell.pose(part.id);
+        var owner = held ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Held("cabinet-planning",
+          carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture;
+        var local = held ? world.inverse().compose(pose) : pose;
+        var capsules = part.capsules;
+        if (capsules != null) {
+          for (i in 0...capsules.length) {
+            var cap = capsules[i];
+            hulls.push(CellCollisionSnapshot.observation(part.id + "/capsule/" + i, owner,
+              cap.bounds, local.compose(cap.pose), false, part.id, cap.geometry));
+          }
+        } else {
+          for (i in 0...part.hulls.length) {
+            hulls.push(CellCollisionSnapshot.observation(part.id + "/observed/" + i,
+              owner, part.hulls[i], local, false, part.id));
+          }
+        }
+      }
     }
-    for (id in assets.available) for (part in groupOf(id)) {
-      var attached = active == id, pose = cell.pose(part.id);
-      var swept = toolSweep.get(part.id);
-      var solids = swept != null ? swept : part.hulls;
-      for (i in 0...solids.length) hulls.push(CellCollisionSnapshot.observation(part.id + "/exchange/" + i,
-        attached ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Mechanism("cabinet-planning",
-        carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
-        solids[i], attached ? world.inverse().compose(pose) : pose, attached, part.id));
+    for (id in assets.available) {
+      for (part in groupOf(id)) {
+        var attached = active == id, pose = cell.pose(part.id);
+        var swept = toolSweep.get(part.id);
+        var solids = swept ?? part.hulls;
+        for (i in 0...solids.length) {
+          hulls.push(CellCollisionSnapshot.observation(part.id + "/exchange/" + i,
+            attached ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Mechanism("cabinet-planning",
+            carrier) : robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+            solids[i], attached ? world.inverse().compose(pose) : pose, attached, part.id));
+        }
+      }
     }
-    for (id in assets.available) for (i in 0...collar.length)
-      hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',
-      robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
-      collar[i], dockOf(id), false, "dock/" + id));
+    for (id in assets.available) {
+      for (i in 0...collar.length) {
+        hulls.push(CellCollisionSnapshot.observation('dock/$id/$i',
+          robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+          collar[i], dockOf(id), false, "dock/" + id));
+      }
+    }
     var result = new CellCollisionSnapshot(base.controller, base.root, [], hulls);
-    for (part in base.parts) if (screws.indexOf(part.member) >= 0
-      && retained.indexOf(part.member) < 0) result.part(part);
+    for (part in base.parts) {
+      if (screws.contains(part.member)
+        && !retained.contains(part.member)) {
+        result.part(part);
+      }
+    }
     return result;
   }
   function carriedMember(member:String):Bool {
@@ -354,8 +403,12 @@ class CabinetToolExchange implements std.Disposable {
     if (pickupContact != null) {
       var pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
       var presenter = pickup.presenter;
-      if (presenter != null) for (a in scene.contacts([pickup.screw])) for (b in scene.contacts([presenter]))
-        scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0, 0);
+      if (presenter != null) {
+        for (a in scene.contacts([pickup.screw])) {
+          for (b in scene.contacts([presenter]))
+            scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0, 0);
+        }
+      }
     }
     if (threadContact != null) {
       var thread:materia.project.SceneScrewDefinition.SceneScrew = threadContact;
@@ -365,42 +418,59 @@ class CabinetToolExchange implements std.Disposable {
         var head = switch scene.description.objects[a].geometry {
           case Convex(points):
             var above = true;
-            for (i in 0...(points.length / 3).toInt()) if (points[i * 3 + 2] < -1e-9) above = false;
+            for (i in 0...(points.length / 3).toInt()) {
+              if (points[i * 3 + 2] < -1e-9) above = false;
+            }
             above;
           case _: false;
         };
-        if (head) for (b in scene.contacts([thread.clamped]))
-          scene.pair(scene.description.objects[a].name, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact,
-          0, 0);
+        if (head) {
+          for (b in scene.contacts([thread.clamped])) {
+            scene.pair(scene.description.objects[a].name, b, CollisionPairRule.Allow,
+              CollisionPairStatus.ProcessContact,
+              0, 0);
+          }
+        }
       }
-      for (a in scene.contacts([driverCapacity().bitMember])) for (b in scene.contacts([thread.clamped, thread.frame]))
-        scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.ProcessContact, 0, 0);
+      for (a in scene.contacts([driverCapacity().bitMember])) {
+        for (b in scene.contacts([thread.clamped, thread.frame]))
+          scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.ProcessContact, 0, 0);
+      }
       // The module stack also ends at the backplate bore/mating face. Check
       // actual material there at contact clearance, rather than inflating the
       // designed bore/short screw-tip gap by the free-space margin.
       var backing = thread.clamped == "work/backplate" ? "work/enclosure" : thread.clamped == "work/cover"
         ? null : "work/backplate";
-      if (backing != null)
-        for (a in scene.contacts([thread.screw])) for (b in scene.contacts([backing]))
-          scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.ProcessContact, 0, 0);
-      for (a in scene.contacts([thread.screw])) for (b in scene.contacts([thread.frame]))
-        scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0);
+      if (backing != null) {
+        for (a in scene.contacts([thread.screw])) {
+          for (b in scene.contacts([backing]))
+            scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.ProcessContact, 0, 0);
+        }
+      }
+      for (a in scene.contacts([thread.screw])) {
+        for (b in scene.contacts([thread.frame]))
+          scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0);
+      }
     }
     var activeLifter = lifterContact;
     if (activeLifter != null && active == "lifter") {
       // After measured capture these interfaces are fixed in the carried
       // assembly. Before pickup and after seating they remain Touch checks.
-      for (i in 0...4) interfaces.pair('lifter/payload/cup$i', activeLifter,
-        payload == activeLifter ? CollisionPairRule.Allow : CollisionPairRule.Touch,
-        CollisionPairStatus.ProcessContact);
+      for (i in 0...4) {
+        interfaces.pair('lifter/payload/cup$i', activeLifter,
+          payload == activeLifter ? CollisionPairRule.Allow : CollisionPairRule.Touch,
+          CollisionPairStatus.ProcessContact);
+      }
     }
     var activeGrip = gripContact, mounted = active;
     if (activeGrip != null && mounted != null) {
       // The declared compliant pad/module interface is checked by grasp-frame
       // capture and jaw travel. Other tool parts and all external objects remain checked.
       var fingers = [for (part in groupOf(mounted)) if (part.id.contains("/finger")) part.id];
-      for (a in scene.contacts(fingers)) for (b in scene.contacts([activeGrip]))
-        scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0);
+      for (a in scene.contacts(fingers)) {
+        for (b in scene.contacts([activeGrip]))
+          scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0);
+      }
     }
     var carried = payload;
     if (carried != null) {
@@ -412,10 +482,12 @@ class CabinetToolExchange implements std.Disposable {
         var bodies:Array<Int> = [];
         for (name in scene.contacts(members)) {
           var body = scene.description.objects[scene.object(name)].body;
-          if (bodies.indexOf(body) < 0) bodies.push(body);
+          if (!bodies.contains(body)) bodies.push(body);
         }
-        for (i in 0...bodies.length) for (j in i + 1...bodies.length)
-          scene.description.setBodyRule(bodies[i], bodies[j], CollisionPairRule.Allow, CollisionPairStatus.Rigid);
+        for (i in 0...bodies.length) {
+          for (j in i + 1...bodies.length)
+            scene.description.setBodyRule(bodies[i], bodies[j], CollisionPairRule.Allow, CollisionPairStatus.Rigid);
+        }
       }
       var module = carried.removePrefix("work/");
       var rests = carried == "work/backplate" ? [
@@ -434,12 +506,20 @@ class CabinetToolExchange implements std.Disposable {
         'work/$module-support1',
         'work/$module-support2'
       ];
-      for (part in assets.main) if ((part.id).startsWith('kit/$module/')) rests.push(part.id);
+      for (part in assets.main) {
+        if ((part.id).startsWith('kit/$module/')) rests.push(part.id);
+      }
       if (carried == "work/backplate" || carried == "work/cover") {
-        for (rest in rests) interfaces.pair(carried, rest, CollisionPairRule.Touch,
-          CollisionPairStatus.DeclaredContact);
-      } else for (a in scene.contacts([carried])) for (b in scene.contacts(rests))
-        scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.DeclaredContact, 0);
+        for (rest in rests) {
+          interfaces.pair(carried, rest, CollisionPairRule.Touch,
+            CollisionPairStatus.DeclaredContact);
+        }
+      } else {
+        for (a in scene.contacts([carried])) {
+          for (b in scene.contacts(rests))
+            scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.DeclaredContact, 0);
+        }
+      }
     }
     for (id in assets.available) {
       // Internal coordinates are held for air/dock motion: the mounted tool
@@ -447,13 +527,21 @@ class CabinetToolExchange implements std.Disposable {
       // outside that compound. Contact/process owners qualify configuration changes.
       if (active == id) {
         var contacts = scene.contacts([for (part in groupOf(id)) part.id]);
-        for (i in 0...contacts.length) for (j in i + 1...contacts.length)
-          scene.pair(contacts[i], contacts[j], CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact, 0);
+        for (i in 0...contacts.length) {
+          for (j in i + 1...contacts.length)
+            scene.pair(contacts[i], contacts[j], CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact, 0);
+        }
       }
-      for (a in scene.contacts([rootOf(id)])) for (b in scene.contacts(["dock/" + id]))
-        scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.DeclaredContact, 0);
-      if (active == id || docking == id) for (a in scene.contacts([rootOf(id)])) for (b in scene.contacts([master]))
-        scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact, 0);
+      for (a in scene.contacts([rootOf(id)])) {
+        for (b in scene.contacts(["dock/" + id]))
+          scene.pair(a, b, CollisionPairRule.Touch, CollisionPairStatus.DeclaredContact, 0);
+      }
+      if (active == id || docking == id) {
+        for (a in scene.contacts([rootOf(id)])) {
+          for (b in scene.contacts([master]))
+            scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.DeclaredContact, 0);
+        }
+      }
     }
   }
   function moveCoupling(target:Transform3):Void {
@@ -482,8 +570,9 @@ class CabinetToolExchange implements std.Disposable {
   public function run():Void select("driver");
   public function select(incoming:String):Void {
     if (!groups.exists(incoming) || payload != null || closedOn != null || lifterContact != null
-      || [for (id in screws) if (carriedMember(id)) id].length > 0)
+      || [for (id in screws) if (carriedMember(id)) id].length > 0) {
       throw "Tool exchange needs an available tool and no carried/contacting part";
+    }
     if (active == incoming) return;
     planner.withCollisionChecks(() -> {
       exchangeTo(incoming);
@@ -542,7 +631,9 @@ class CabinetToolExchange implements std.Disposable {
   public function gripWidth(width:Null<Float>, module:Null<String>):Void {
     var id = active;
     if (id == null || (id != "gripper" && id != "terminals")
-      || !toolStates.exists(id)) throw "Mounted tool is not a gripper";
+      || !toolStates.exists(id)) {
+      throw "Mounted tool is not a gripper";
+    }
     var state = toolStates.get(id), spec = CabinetToolSet.gripperTool(id).spec;
     if (state == null) throw "Mounted gripper has no actual CAD joint state";
     var travel = width == null ? 0.0 : (spec.maximumPartWidth() - width) / 2;
@@ -597,7 +688,9 @@ class CabinetToolExchange implements std.Disposable {
   }
   public function captureModule(module:String, grasp:Transform3):Void {
     if (payload != null || closedOn != module || active == null
-      || active == "driver") throw "Module capture needs an empty mounted gripper";
+      || active == "driver") {
+      throw "Module capture needs an empty mounted gripper";
+    }
     cell.attach(module, master, grasp, cell.pose(master).inverse().compose(activeToolFrame()), 0.00005, 0.0001);
     payload = module;
     gripContact = module;
@@ -623,8 +716,9 @@ class CabinetToolExchange implements std.Disposable {
   }
   public function capturePanel(panel:String, grasp:Transform3, fixtureReleased:Bool, vacuumReady:Bool):Void {
     if (active != "lifter" || lifterContact != panel || payload != null || !vacuumReady || (cell.parent(panel) != null
-      && cell.parent(panel) != "fixture") || (cell.parent(panel) == "fixture" && !fixtureReleased))
+      && cell.parent(panel) != "fixture") || (cell.parent(panel) == "fixture" && !fixtureReleased)) {
       throw "Panel capture needs a sealed empty lifter and a released fixture/kit member";
+    }
     cell.attach(panel, master, grasp, cell.pose(master).inverse().compose(activeToolFrame()), 0.00005, 0.0001);
     payload = panel;
     planner.observationsChanged();
@@ -646,11 +740,12 @@ class CabinetToolExchange implements std.Disposable {
     var target = cell.pose(parent).compose(metricConnector(parent, id));
     var assemblyDef = assets.scene.assemblyDefinition;
     if (assemblyDef == null) throw "Cabinet tool exchange lost its assembly definition";
-    var declared = [for (joint in materia.assembly.AssemblyDefinitionFlattener.flatten(assemblyDef).joints)
+    var declared = [for (joint in AssemblyDefinitionFlattener.flatten(assemblyDef).joints)
       if (joint.child == module && joint.parent == parent) joint].length > 0;
     if ((cell.parent(module) != parent && !(declared && cell.parent(module) == null)) || actual.translation()
-      .sub(target.translation()).norm() > 0.0005 || actual.rotation().angularDistance(target.rotation()) > 0.02)
+      .sub(target.translation()).norm() > 0.0005 || actual.rotation().angularDistance(target.rotation()) > 0.02) {
       throw 'Cabinet module $module is not seated';
+    }
   }
 
   /** Return from the dock through certified approach segments to the actual
@@ -697,11 +792,13 @@ class CabinetToolExchange implements std.Disposable {
    * process parts. A frozen query snapshot, never the source design's poses.
    */
   public function collisionParts(?precise:Array<String>):Array<CabinetExchangePart> {
-    var parts = [for (part in assets.main) if (assets.driver.indexOf(part.id) < 0) part];
-    for (id in assets.available) for (part in groupOf(id)) parts.push(part);
+    var parts = [for (part in assets.main) if (!assets.driver.contains(part.id)) part];
+    for (id in assets.available) {
+      for (part in groupOf(id)) parts.push(part);
+    }
     for (part in processParts) parts.push(part);
     var result:Array<CabinetExchangePart> = [for (part in parts) {
-      var selected = precise != null && precise.indexOf(part.id) >= 0;
+      var selected = precise != null && precise.contains(part.id);
       var exact = selected && part.refine != null ? part.refine() : part.hulls;
       {
         id: part.id, pose: cell.pose(part.id),
@@ -709,11 +806,13 @@ class CabinetToolExchange implements std.Disposable {
         capsules: part.capsules, refine: part.refine
       };
     }];
-    for (id in assets.available) result.push({
-      id: "dock/" + id,
-      pose: dockOf(id),
-      hulls: [for (hull in collar) hull.copy()]
-    });
+    for (id in assets.available) {
+      result.push({
+        id: "dock/" + id,
+        pose: dockOf(id),
+        hulls: [for (hull in collar) hull.copy()]
+      });
+    }
     return result;
   }
   public function toolFrame():Transform3 {
@@ -729,33 +828,39 @@ class CabinetToolExchange implements std.Disposable {
   }
   public function prepareScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
     if (pickupContact != null || threadContact != null
-      || cell.parent(job.screw) != null) throw "Screw phase needs a fresh supplied job";
+      || cell.parent(job.screw) != null) {
+      throw "Screw phase needs a fresh supplied job";
+    }
     var presenter = job.presenter, pickupFrame = job.pickup;
     if (presenter == null || pickupFrame == null) throw "Screw phase needs its named presenter and pickup frame";
     var pickup = worldPose(presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(pickupFrame));
     var actual = worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(pickup.translation()).norm() > 0.00005
-      || actual.rotation().angularDistance(pickup.rotation()) > 0.0001)
+      || actual.rotation().angularDistance(pickup.rotation()) > 0.0001) {
       throw "Supplied screw does not match its named presenter mate";
+    }
     pickupContact = job;
     planner.observationsChanged();
   }
   public function leavePickup(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
     if (pickupContact == null) return;
     if (pickupContact != job
-      || cell.parent(job.screw) != driverCapacity().bitMember) throw "Pickup departure needs its retained screw";
+      || cell.parent(job.screw) != driverCapacity().bitMember) {
+      throw "Pickup departure needs its retained screw";
+    }
     var presenter = job.presenter, pickupFrame = job.pickup;
     if (presenter == null || pickupFrame == null) throw "Pickup departure needs its named presenter and pickup frame";
     var pickup = worldPose(presenter).compose(processkit.screwdriving.ScrewScenePlan.frame(pickupFrame));
     var expected = processkit.screwdriving.ScrewPlan.along(pickup, -job.approach);
     if (toolFrame().translation().sub(expected.translation()).norm() > 0.00005
-      || toolFrame().rotation().angularDistance(expected.rotation()) > 0.0001)
+      || toolFrame().rotation().angularDistance(expected.rotation()) > 0.0001) {
       throw "Pickup departure needs its qualified retraction";
+    }
     pickupContact = null;
     planner.observationsChanged();
   }
   public function pickupScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
-    if (screws.indexOf(job.screw) < 0 || cell.parent(job.screw) != null || active != "driver")
+    if (!screws.contains(job.screw) || cell.parent(job.screw) != null || active != "driver")
       throw "Pickup needs a new supplied screw and the mounted driver";
     var bit = driverCapacity().bitMember;
     cell.attach(job.screw, bit, processkit.screwdriving.ScrewScenePlan.frame(job.socket),
@@ -772,7 +877,9 @@ class CabinetToolExchange implements std.Disposable {
     var plan = processkit.screwdriving.ScrewScenePlan.plan(job, worldPose(presenter), worldPose(job.frame));
     var expected = processkit.screwdriving.ScrewPlan.along(plan.entry, -plan.approach);
     if (toolFrame().translation().sub(expected.translation()).norm() > 0.00005 || toolFrame().rotation()
-      .angularDistance(expected.rotation()) > 0.0001) throw "Entry must start at its qualified actual approach";
+      .angularDistance(expected.rotation()) > 0.0001) {
+      throw "Entry must start at its qualified actual approach";
+    }
     threadContact = job;
     planner.observationsChanged();
     planner.requireExact([job.screw, job.clamped, job.frame, driverCapacity().bitMember]);
@@ -783,8 +890,9 @@ class CabinetToolExchange implements std.Disposable {
     var entry = worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.entry));
     var actual = worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(entry.translation()).norm() > 0.00005
-      || actual.rotation().angularDistance(entry.rotation()) > 0.0001)
+      || actual.rotation().angularDistance(entry.rotation()) > 0.0001) {
       throw "Modeled start is outside its actual CAD entry";
+    }
   }
   public function attachScrew(job:materia.project.SceneScrewDefinition.SceneScrew, pose:Transform3):Void {
     if (threadContact != job || cell.parent(job.screw) != driverCapacity().bitMember)
@@ -792,23 +900,26 @@ class CabinetToolExchange implements std.Disposable {
     var seat = worldPose(job.frame).compose(processkit.screwdriving.ScrewScenePlan.frame(job.seat));
     var actual = pose.compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
     if (actual.translation().sub(seat.translation()).norm() > 0.00005
-      || actual.rotation().angularDistance(seat.rotation()) > 0.0001)
+      || actual.rotation().angularDistance(seat.rotation()) > 0.0001) {
       throw "Accepted screw has not reached its CAD seat";
+    }
     cell.attach(job.screw, job.frame, Transform3.identity(), cell.pose(job.frame).inverse().compose(pose), 0.00005,
       0.0001);
     planner.observationsChanged();
   }
   public function finishScrew(job:materia.project.SceneScrewDefinition.SceneScrew):Void {
     if (threadContact != job
-      || cell.parent(job.screw) != job.frame) throw "Finishing needs its accepted support attachment";
+      || cell.parent(job.screw) != job.frame) {
+      throw "Finishing needs its accepted support attachment";
+    }
     threadContact = null;
     pickupContact = null;
     planner.observationsChanged();
   }
   public function dispose():Void cell.dispose();
-  public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
+  public static function metric(p:AssemblyFrame):Transform3
     return Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001), new Quat(p.qx, p.qy, p.qz, p.qw));
-  static function source(p:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame
+  static function source(p:Transform3):AssemblyFrame
     return new AssemblyFrame(p.translation().x * 1000, p.translation().y * 1000, p.translation().z * 1000,
       p.rotation().x, p.rotation().y, p.rotation().z, p.rotation().w);
 }

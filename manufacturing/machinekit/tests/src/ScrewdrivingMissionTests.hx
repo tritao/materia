@@ -91,7 +91,7 @@ class ScrewdrivingMissionTests {
     check(blocked.steps.length == 0 && access.visited.length == 4,
       "Access checks every connection and forbids partial missions");
     check(blocked.diagnostics.items.length == 1 && blocked.diagnostics.items[0].subject == mission.fastenings[1].name()
-      && blocked.diagnostics.items[0].message.indexOf("Fixture blocks") >= 0,
+      && blocked.diagnostics.items[0].message.contains("Fixture blocks"),
       "Clearance diagnostics identify the exact blocked fastening");
     var refused = false;
     try {

@@ -29,8 +29,9 @@ import std.test.Expect;
     slab.replace("500mm", "0mm"),
     slab.replace('= "foundation"', '= "floor"'),
     floor.replace('= "floor"', '= "foundation"')
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
   Expect.equal(new ResolvedFraming(FramingPipeline.load(slab.replace('= "foundation"', '= "none"')).unwrap().building)
     .anchors
     .length, 0);

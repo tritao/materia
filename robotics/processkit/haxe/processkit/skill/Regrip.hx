@@ -8,21 +8,21 @@ import robotkit.skill.SkillStatus;
 
 /** Release onto a support before observing and contacting the next grip. Each child confirms its tool state. */
 class Regrip implements Skill {
-  final place:Void->Skill;
-  final pick:Void->Skill;
-  final placed:Void->Void;
-  final picked:Void->Void;
-  final reposition:Null<Void->Skill>;
+  final place:() -> Skill;
+  final pick:() -> Skill;
+  final placed:() -> Void;
+  final picked:() -> Void;
+  final reposition:Null<() -> Skill>;
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var active:Null<Skill> = null;
   var placing:Bool = true;
   var transferring:Bool = false;
 
-  public function new(place:Void->Skill,
-      pick:Void->Skill,
-      placed:Void->Void,
-      picked:Void->Void,
-      ?reposition:Void->Skill) {
+  public function new(place:() -> Skill,
+      pick:() -> Skill,
+      placed:() -> Void,
+      picked:() -> Void,
+      ?reposition:() -> Skill) {
     if (place == null || pick == null || placed == null || picked == null)
       throw "Regrip requires supported placement, observed pickup and confirmed-state callbacks";
     this.place = place;
@@ -40,7 +40,7 @@ class Regrip implements Skill {
     try begin(place) catch (failure:Exception) fail('$failure');
   }
 
-  function begin(factory:Void->Skill):Void {
+  function begin(factory:() -> Skill):Void {
     var child = factory();
     if (child == null) throw "Regrip factory returned no handling skill";
     active = child;
@@ -59,7 +59,9 @@ class Regrip implements Skill {
             placed();
             placing = false;
             var move = reposition;
-            if (move == null) begin(pick);
+            if (move == null) {
+              begin(pick);
+            }
             else {
               transferring = true;
               begin(move);
@@ -97,7 +99,7 @@ class Regrip implements Skill {
   function stopChild():Void {
     var child = active;
     active = null;
-    if (child != null) child.cancel();
+    child?.cancel();
   }
 
   function fail(reason:String):Void {

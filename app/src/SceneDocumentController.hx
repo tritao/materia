@@ -6,49 +6,47 @@ import std.Observable;
 /** Document workflow shared by commands, native close requests and confirmation UI. */
 class SceneDocumentController implements Observable {
   public final session:ProjectDocumentSession;
-  final choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void;
-  final changed:Void->Void;
-  final commitPendingEdit:Void->Void;
+  final choosePath:(Bool, Null<String>, (Null<String> -> Null<String> -> Void)) -> Void;
+  final changed:() -> Void;
+  final commitPendingEdit:() -> Void;
   /** Abandons a pointer gesture in progress. It must not discard anything `isDirty` counts, such as an open sketch. */
-  final cancelPendingEdit:Void->Void;
-  var pending:Null<Void->Void> = null;
+  final cancelPendingEdit:() -> Void;
+  var pending:Null<() -> Void> = null;
   var nativeConfirmation = false;
   /** The save that prompted, when the prompt is about an unfinished part edit rather than leaving the document. */
   var pendingSaveAs:Null<Bool> = null;
   /** While prompting: why the building's Code text cannot be saved, so that only its last valid version can. */
   public private(set) var codeProblem:Null<String> = null;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
-  public var confirmUnsaved:Null<String-> (Null<String> -> Void) -> Void> = null;
+  public var confirmUnsaved:Null < (String, (Null<String> -> Void)) -> Void > = null;
   /** Opens the file under review once its code is trusted, and reports it as installed unless it loads in the background. */
-  var trustedOpen:Null<Void->Void> = null;
+  var trustedOpen:Null<() -> Void> = null;
   public private(set) var trustReference:Null<String> = null;
   public private(set) var choosing:Bool = false;
   public private(set) var error:Null<String> = null;
   /** Set by the host while something outside the controller, such as a background project load, owns the document. */
-  public var busy:Null<Void->Bool> = null;
+  public var busy:Null<() -> Bool> = null;
   /**
    * Builds a project away from the window, with progress and Cancel, and installs it later. It gets the reviewed manifest
    * of a source project, or null for a prebuilt artifact. Null loads both in place.
    */
   public var openInBackground:Null<(String, Null<ProjectManifestSnapshot>) -> Void> = null;
-  public var openDesignProject:Null<DesignProject.DesignSelection->Void> = null;
+  public var openDesignProject:Null<(DesignProject.DesignSelection) -> Void> = null;
   /** Called after New or Open has installed its document, but not when it was cancelled or failed. */
-  public var opened:Null<Void->Void> = null;
+  public var opened:Null<() -> Void> = null;
   /** Called after Save or Save As has written the document, before anything that was waiting for the save goes on. */
-  public var saved:Null<Void->Void> = null;
+  public var saved:Null<() -> Void> = null;
 
   public function new(session:ProjectDocumentSession,
-      choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void,
-      changed:Void->Void,
-      ?commitPendingEdit:Void->Void,
-      ?cancelPendingEdit:Void->Void) {
+      choosePath:(Bool, Null<String>, (Null<String> -> Null<String> -> Void)) -> Void,
+      changed:() -> Void,
+      ?commitPendingEdit:() -> Void,
+      ?cancelPendingEdit:() -> Void) {
     this.session = session;
     this.choosePath = choosePath;
     this.changed = changed;
-    this.commitPendingEdit = commitPendingEdit == null ? () -> {}
-      : commitPendingEdit;
-    this.cancelPendingEdit = cancelPendingEdit == null ? () -> {}
-      : cancelPendingEdit;
+    this.commitPendingEdit = commitPendingEdit ?? (() -> {});
+    this.cancelPendingEdit = cancelPendingEdit ?? (() -> {});
   }
 
   public function needsConfirmation():Bool return pending != null && !nativeConfirmation;
@@ -60,7 +58,7 @@ class SceneDocumentController implements Observable {
 
   public function requestNewPart():Void create(session.newPart);
 
-  function create(build:Void->Void):Void interrupt(() -> {
+  function create(build:() -> Void):Void interrupt(() -> {
     try build() catch (failure:Exception) {
       fail(failure);
       return;
@@ -79,7 +77,7 @@ class SceneDocumentController implements Observable {
    * Opens files that are not stored yet, with the same prompts. `store` runs once the open document can be replaced, and
    * returns the path to open.
    */
-  public function requestOpenFiles(store:Void->String):Void interrupt(() -> {
+  public function requestOpenFiles(store:() -> String):Void interrupt(() -> {
     var path:String;
     try path = store() catch (failure:Exception) {
       fail(failure);
@@ -98,10 +96,10 @@ class SceneDocumentController implements Observable {
     openAccepted(path, install);
   }
 
-  function installHere(load:ProjectDocumentSession->Void):Void load(session);
+  function installHere(load:(ProjectDocumentSession) -> Void):Void load(session);
 
   /** Runs a document-replacing action after the unsaved-change prompt, reporting failures as errors. */
-  public function requestRun(action:Void->Void):Void interrupt(() -> {
+  public function requestRun(action:() -> Void):Void interrupt(() -> {
     try action() catch (failure:Exception) {
       fail(failure);
       return;
@@ -116,7 +114,9 @@ class SceneDocumentController implements Observable {
       final selection = DesignProject.inspect(path);
       if (selection == null) return false;
       final open = openDesignProject;
-      if (open != null) open(selection);
+      if (open != null) {
+        open(selection);
+      }
       else {
         session.openLinked(selection);
         changed();
@@ -167,17 +167,19 @@ class SceneDocumentController implements Observable {
       final root = SceneCodec.parse(source);
       final project = SceneCodec.decodeProjectRoot(root);
       final script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
-      if (project != null && !ProjectSourceLoader.isPrebuilt(project.reference) || script != null) {
+      if ((project != null && !ProjectSourceLoader.isPrebuilt(project.reference)) || script != null) {
         final reference = project == null ? null : ProjectDocumentSession.projectFile(absolute, project.reference);
         final manifest = reference != null && std.fs.Files.metadata(reference).isOk()
           ? new ProjectManifestSnapshot(reference) : null;
-        trustReference = project != null ? (manifest == null ? project.reference : manifest.describe(project.variantId))
+        trustReference = project != null ? (manifest?.describe(project.variantId) ?? project.reference)
           : script?.reference;
         trustedOpen = () -> {
           if (FileAccess.readText(absolute) != source)
             throw new Exception("Scene changed. Open the scene again to review it.");
           if (reference != null
-            && manifest == null) throw new Exception("Project was unavailable. Open the scene again.");
+            && manifest == null) {
+            throw new Exception("Project was unavailable. Open the scene again.");
+          }
           install(target -> target.openContent(absolute, source, manifest));
           installed();
         };
@@ -209,7 +211,7 @@ class SceneDocumentController implements Observable {
     try launch() catch (failure:Exception) fail(failure);
   }
 
-  public function requestClose(close:Void->Void):Void interrupt(close);
+  public function requestClose(close:() -> Void):Void interrupt(close);
 
   public function save(as:Bool = false):Void {
     if (blocked()) return;
@@ -299,7 +301,7 @@ class SceneDocumentController implements Observable {
     changed();
   }
 
-  function protect(action:Void->Void, dirty:Bool):Void {
+  function protect(action:() -> Void, dirty:Bool):Void {
     if (dirty) {
       pending = action;
       codeProblem = invalidCode();
@@ -315,10 +317,12 @@ class SceneDocumentController implements Observable {
         }) catch (_:Exception) nativeConfirmation = false;
       }
       changed();
-    } else action();
+    } else {
+      action();
+    }
   }
 
-  function interrupt(action:Void->Void):Void {
+  function interrupt(action:() -> Void):Void {
     if (blocked()) return;
     // Asked first, so that nothing the cancellation does can hide unsaved work from the prompt.
     final dirty = session.isDirty();
@@ -326,7 +330,7 @@ class SceneDocumentController implements Observable {
     protect(action, dirty);
   }
 
-  function saveThen(as:Bool, after:Null<Void->Void>, lastValid:Bool = false):Void {
+  function saveThen(as:Bool, after:Null<() -> Void>, lastValid:Bool = false):Void {
     final afterSave = after;
     var write = (path:String) -> {
       try {
@@ -347,7 +351,7 @@ class SceneDocumentController implements Observable {
     else choose(true, write);
   }
 
-  function choose(save:Bool, accepted:String->Void):Void {
+  function choose(save:Bool, accepted:(String) -> Void):Void {
     choosing = true;
     changed();
     final suggestion = !save || session.path != null ? session.path

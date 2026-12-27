@@ -10,7 +10,7 @@ import std.bytes.Bytes;
 
 /** Materia project entrypoint for the CoreXY pen plotter. */
 class CoreXyPlotterPreview {
-  public static inline var ASSEMBLY_ID:String = "corexy-plotter";
+  public static inline final ASSEMBLY_ID:String = "corexy-plotter";
 
   /** Geometry, joints and initial pose of the plotter (parts with equal designations share geometry). */
   public static function plotter():Bytes {
@@ -108,14 +108,22 @@ class CoreXyPlotterChecks {
     var definition = scene.assemblyDefinition;
     var plotter = new CoreXyPlotter();
     if (definition == null || definition.occurrences.length
-      != plotter.components().length) throw "CoreXY plotter preview has the wrong number of occurrences";
-    for (part in scene.parts) if (part.volume == null
-      || part.volume <= 0 || part.inertia == null) throw 'CoreXY plotter part "${part.id}" has no mass properties';
+      != plotter.components().length) {
+      throw "CoreXY plotter preview has the wrong number of occurrences";
+    }
+    for (part in scene.parts) {
+      if (part.volume == null
+        || part.volume <= 0 || part.inertia == null) {
+        throw 'CoreXY plotter part "${part.id}" has no mass properties';
+      }
+    }
     var prismatic = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (prismatic.join(",") != "y,x") throw 'CoreXY plotter should have prismatic joints y, x, got $prismatic';
     var turning = [for (joint in definition.joints) if ('${joint.type}' == "continuous") joint.id];
     if (turning.length
-      != TERMS.length) throw 'CoreXY plotter should have ${TERMS.length} turning pulleys, got $turning';
+      != TERMS.length) {
+      throw 'CoreXY plotter should have ${TERMS.length} turning pulleys, got $turning';
+    }
     var motors = [for (entry in plotter.components()) if ((entry.component is machinekit.motion.NemaStepper)) entry.id];
     if (motors.join(",") != "motorA,motorB") throw 'CoreXY plotter should have motors A and B, got $motors';
 
@@ -126,7 +134,9 @@ class CoreXyPlotterChecks {
     var expectedCouplings = 0;
     for (term in TERMS) expectedCouplings += (term.x != 0 ? 1 : 0) + (term.y != 0 ? 1 : 0);
     if (couplings.length
-      != expectedCouplings) throw 'CoreXY plotter should have $expectedCouplings couplings, got ${couplings.length}';
+      != expectedCouplings) {
+      throw 'CoreXY plotter should have $expectedCouplings couplings, got ${couplings.length}';
+    }
     for (coupling in couplings) {
       var drive = plotter.transmissionFor(coupling.id);
       if (drive == null || !switch drive.source {
@@ -134,13 +144,17 @@ class CoreXyPlotterChecks {
           pulley + "-turn" == coupling.target;
         default:
           false;
-      }) throw 'coupling ${coupling.id} should be the belt drive of its pulley';
+      }) {
+        throw 'coupling ${coupling.id} should be the belt drive of its pulley';
+      }
       near(Math.abs(coupling.ratio), 1 / radius, '${coupling.id} turns one pitch radius per radian', 1e-12);
     }
     // Only the motors' pulleys have two leaders.
     var leaders = new Map<String, Int>();
-    for (coupling in couplings) leaders.set(coupling.target,
-      (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1);
+    for (coupling in couplings) {
+      leaders.set(coupling.target,
+        (leaders.exists(coupling.target) ? leaders.get(coupling.target) : 0) + 1);
+    }
     for (term in TERMS) {
       var count = leaders.get(term.id + "-turn");
       var wanted = (term.x != 0 ? 1 : 0) + (term.y != 0 ? 1 : 0);
@@ -162,10 +176,12 @@ class CoreXyPlotterChecks {
       near(tip.x, at[0], '$label, x', 1e-6);
       near(tip.y - at[1], -13, '$label, y (the pen sits 13 mm in front of the middle line of the gantry)', 1e-6);
       near(tip.z, CoreXyPlotter.PEN_BASE, '$label, height', 1e-6);
-      for (term in TERMS) near(state.joint(term.id + "-turn"),
-        (term.x * at[0] + term.y * at[1]) / radius,
-        '$label: ${term.id}',
-        1e-9);
+      for (term in TERMS) {
+        near(state.joint(term.id + "-turn"),
+          (term.x * at[0] + term.y * at[1]) / radius,
+          '$label: ${term.id}',
+          1e-9);
+      }
       near(state.joint("pulleyA-turn"), (at[0] - at[1]) / radius, '$label: motor A', 1e-9);
       near(state.joint("pulleyB-turn"), (at[0] + at[1]) / radius, '$label: motor B', 1e-9);
       near(state.worldPose("base").x + state.worldPose("base").y + state.worldPose("base").z,
@@ -281,7 +297,9 @@ class CoreXyPlotterChecks {
       }
     }
     if (!(plotter.axisOvertravel("x") > 0
-      && plotter.axisOvertravel("y") > 0)) throw "each axis has room past its travel";
+      && plotter.axisOvertravel("y") > 0)) {
+      throw "each axis has room past its travel";
+    }
 
     // At home each belt is clamped by the carriage's pad on exactly its one strand, and clear of everything else.
     var clamp = 24.0 * 1.38 * CoreXyPlotter.BELT_WIDTH;
@@ -305,11 +323,15 @@ class CoreXyPlotterChecks {
         "idlerAEndPin",
         "idlerBStartPin",
         "idlerBEndPin"
-      ]) if (overlap(plotter,
-        state,
-        [0, 0],
-        "belt" + letter,
-        other) > 1e-3) throw 'belt $letter runs through $other';
+      ]) {
+        if (overlap(plotter,
+          state,
+          [0, 0],
+          "belt" + letter,
+          other) > 1e-3) {
+          throw 'belt $letter runs through $other';
+        }
+      }
     }
     var mass = plotter.massProperties().mass;
     println('corexy plotter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
@@ -317,18 +339,24 @@ class CoreXyPlotterChecks {
   }
 
   static function beltOf(plotter:CoreXyPlotter, id:String):TimingBelt {
-    for (entry in plotter.components()) if (entry.id == id) return cast(entry.component,
-      machinekit.transmission.TimingBelt);
+    for (entry in plotter.components()) {
+      if (entry.id == id) {
+        return cast(entry.component,
+          TimingBelt);
+      }
+    }
     throw 'CoreXY plotter has no member "$id"';
   }
 
   /** Belt `letter`'s loop with the gantry's idlers at `y`, the frame's where they are. */
   static function loopAt(plotter:CoreXyPlotter, letter:String, y:Float):TimingBelt {
     var wraps = beltOf(plotter, "belt" + letter).wraps().copy();
-    for (index in 0...2) wraps[index] = new BeltWrap(wraps[index].x,
-      wraps[index].y + y,
-      wraps[index].radius,
-      wraps[index].side);
+    for (index in 0...2) {
+      wraps[index] = new BeltWrap(wraps[index].x,
+        wraps[index].y + y,
+        wraps[index].radius,
+        wraps[index].side);
+    }
     return new TimingBelt(GT2, CoreXyPlotter.BELT_WIDTH, wraps);
   }
 

@@ -8,11 +8,11 @@ import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	midpoint, collinear, point symmetry, the signed horizontal, vertical and
-	point-to-line distances, diameter and arc length, and the inactive flag. The analytic Jacobians are checked by
-	`SketchJacobianSmoke`; this checks that each kind means what its name says once solved, measures as a
-	reference dimension, and survives a save.
-*/
+  midpoint, collinear, point symmetry, the signed horizontal, vertical and
+  point-to-line distances, diameter and arc length, and the inactive flag. The analytic Jacobians are checked by
+  `SketchJacobianSmoke`; this checks that each kind means what its name says once solved, measures as a
+  reference dimension, and survives a save.
+ */
 class SketchConstraintKindsSmoke {
   public static function run():Void {
     geometry();

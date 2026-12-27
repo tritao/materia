@@ -23,7 +23,7 @@ class RecipeInsert {
     contract = source.binding;
   }
 
-  internal function shareFormula(id:String):Bool return false;
+  internal function shareFormula(_id:String):Bool return false;
 
   function fresh(prefix:String):String {
     var index = 1;
@@ -46,8 +46,9 @@ class RecipeInsert {
     var index = 1;
     var candidate = preferred;
     while (contract.family(candidate) != null || contract.family(candidate + "Type") != null
-      || root.children.exists(block -> block.kind == candidate || block.kind == candidate + "Type"))
+      || root.children.exists(block -> block.kind == candidate || block.kind == candidate + "Type")) {
       candidate = preferred + (++index);
+    }
     switch (project ? contract.withFamily(candidate, recipe) : contract.withRecipe(candidate, recipe)) {
       case Ok(value): contract = value;
       case Err(reason): failure = reason;
@@ -58,20 +59,24 @@ class RecipeInsert {
   }
 
   internal function occurrence(alias:String, label:String, typeName:String, fields:String,
-      matches:ComponentValues->Bool):String {
+      matches:(ComponentValues) -> Bool):String {
     final root = source.document.roots[0];
     final key = alias + "/" + fields;
     var type = types.get(key);
-    if (type == null) for (block in root.children) if (type == null && block.kind == alias + "Type") {
-      final id = block.id ?? continue;
-      if (block.fields.exists(field -> !TypeFamily.literal(field.expression)) && !shareFormula(id)) continue;
-      final current = switch source.values(id) {
-        case Ok(value): value;
-        case Err(reason):
-          failure = reason;
-          continue;
-      };
-      if (matches(current)) type = id;
+    if (type == null) {
+      for (block in root.children) {
+        if (type == null && block.kind == alias + "Type") {
+          final id = block.id ?? continue;
+          if (block.fields.exists(field -> !TypeFamily.literal(field.expression)) && !shareFormula(id)) continue;
+          final current = switch source.values(id) {
+            case Ok(value): value;
+            case Err(reason):
+              failure = reason;
+              continue;
+          };
+          if (matches(current)) type = id;
+        }
+      }
     }
     if (type == null) {
       final id = fresh("a");
@@ -81,7 +86,9 @@ class RecipeInsert {
     types.set(key, type);
     var number = 1;
     while (labels.exists('$label $number')
-      || root.children.exists(block -> block.labels.length > 0 && block.labels[0] == '$label $number')) number++;
+      || root.children.exists(block -> block.labels.length > 0 && block.labels[0] == '$label $number')) {
+      number++;
+    }
     labels.set('$label $number', true);
     final member = fresh("c");
     declarations.push('$alias ${Json.print(Text(label + " " + number))} #$member { type = ${Json.print(Text(type))} }');

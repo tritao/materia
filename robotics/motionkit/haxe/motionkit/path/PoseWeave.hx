@@ -2,7 +2,6 @@ package motionkit.path;
 
 import spatialkit.Transform3;
 
-
 /** A single smooth span of a weave, measured in the base primitive's seam progress. */
 class PoseWeave implements PosePrimitive {
   public final base:PosePrimitive;
@@ -25,7 +24,9 @@ class PoseWeave implements PosePrimitive {
       taper:Float,
       phase:Float) {
     if (base == null || profile == null || frame == null || from < 0.0
-      || to > base.length() || to <= from) throw "Pose weave needs a positive span inside its base primitive";
+      || to > base.length() || to <= from) {
+      throw "Pose weave needs a positive span inside its base primitive";
+    }
     this.base = base;
     this.from = from;
     this.to = to;
@@ -45,7 +46,9 @@ class PoseWeave implements PosePrimitive {
 
   function local(distance:Float):Float {
     if (!Math.isFinite(distance)
-      || distance < -1e-12 || distance > length() + 1e-12) throw "Pose-weave distance outside span";
+      || distance < -1e-12 || distance > length() + 1e-12) {
+      throw "Pose-weave distance outside span";
+    }
     return Math.max(from, Math.min(to, from + distance));
   }
 

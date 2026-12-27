@@ -13,7 +13,7 @@ struct StockMaterialBox {
   Adjacent faces may grow by at most a quarter of their original gap, so at
   least half each gap stays open. Grid uncertainty is separate. This envelope
   supplies geometry, never mass.
-**/
+ **/
 typedef StockMaterialBoxes = {
   final boxes:Array<StockMaterialBox>;
   final axialMargin:Float;

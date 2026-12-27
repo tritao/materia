@@ -74,10 +74,10 @@ class PosedParts implements std.Disposable {
   }
 
   /**
-	 * A box holding `component` at `pose`, without moving its geometry: the box of its kept geometry carried to the pose. It
-	 * contains the box `boxOf` measures on the posed part and is larger when the pose rotates the part, so a pair whose boxes
-	 * are `apart` here is apart in fact.
-	 */
+   * A box holding `component` at `pose`, without moving its geometry: the box of its kept geometry carried to the pose. It
+   * contains the box `boxOf` measures on the posed part and is larger when the pose rotates the part, so a pair whose boxes
+   * are `apart` here is apart in fact.
+   */
   public function box(component:MachineComponent, pose:AssemblyFrame, detail:ComponentDetail = Preview):PartBox {
     var key = component.geometryCacheKey(detail), own = localBoxes.get(key);
     if (own == null) {
@@ -88,9 +88,9 @@ class PosedParts implements std.Disposable {
   }
 
   /**
-	 * The volume (mm³) `a` at `poseA` shares with `b` at `poseB`. Pairs whose posed boxes are `apart` share none, which is
-	 * settled without moving either part.
-	 */
+   * The volume (mm³) `a` at `poseA` shares with `b` at `poseB`. Pairs whose posed boxes are `apart` share none, which is
+   * settled without moving either part.
+   */
   public function overlap(a:MachineComponent,
       poseA:AssemblyFrame,
       b:MachineComponent,
@@ -117,10 +117,10 @@ class PosedParts implements std.Disposable {
     state.worldPose(b));
 
   /**
-	 * Throws, worded by `describe(moving, other, volume)`, for the first member of `moving` that shares more than `limit` mm³
-	 * with a member of `others`, trying pairs in order. Each member is posed at most once for all its pairs, and only when a
-	 * pair's boxes are not apart.
-	 */
+   * Throws, worded by `describe(moving, other, volume)`, for the first member of `moving` that shares more than `limit` mm³
+   * with a member of `others`, trying pairs in order. Each member is posed at most once for all its pairs, and only when a
+   * pair's boxes are not apart.
+   */
   public function checkClear(assembly:MachineAssembly,
       state:AssemblyState,
       label:String,
@@ -140,22 +140,26 @@ class PosedParts implements std.Disposable {
       }
       return part;
     }
-    function closePlaced():Void for (part in placed) if (part != null) part.close();
+    function closePlaced():Void for (part in placed) part?.close();
     defer closePlaced();
-    for (a in 0...moving.length) for (b in moving.length...ids.length) {
-      if (apart(boxes[a], boxes[b])) continue;
-      var shared = sharedVolume(at(a), at(b));
-      if (shared > limit) throw describe(ids[a], ids[b], shared);
+    for (a in 0...moving.length) {
+      for (b in moving.length...ids.length) {
+        if (apart(boxes[a], boxes[b])) continue;
+        var shared = sharedVolume(at(a), at(b));
+        if (shared > limit) throw describe(ids[a], ids[b], shared);
+      }
     }
   }
 
   static function component(assembly:MachineAssembly, label:String, id:String):MachineComponent {
-    for (entry in assembly.components()) if (entry.id == id) return entry.component;
+    for (entry in assembly.components()) {
+      if (entry.id == id) return entry.component;
+    }
     throw '$label has no member "$id"';
   }
 
   /** Runs `body` with a new `PosedParts` and closes it afterwards, including when `body` throws. */
-  public static function scope(body:PosedParts->Void):Void {
+  public static function scope(body:(PosedParts) -> Void):Void {
     var parts = new PosedParts();
     defer parts.close();
     body(parts);
@@ -178,22 +182,22 @@ class PosedParts implements std.Disposable {
   }
 
   /**
-	 * Whether the boxes are separated by more than `margin` along some axis, so the parts inside them cannot touch.
-	 *
-	 * `boxOf` is CadKit's tightest box: it ignores the shapes' own tolerances and, where a shape has been meshed, follows the
-	 * mesh, which on a curved surface lies slightly inside it. The margin is far larger than either, so only parts that are
-	 * clearly separated skip the boolean, which is where nearly all of its cost was; parts within a millimetre of each other
-	 * are always tested exactly.
-	 */
+   * Whether the boxes are separated by more than `margin` along some axis, so the parts inside them cannot touch.
+   *
+   * `boxOf` is CadKit's tightest box: it ignores the shapes' own tolerances and, where a shape has been meshed, follows the
+   * mesh, which on a curved surface lies slightly inside it. The margin is far larger than either, so only parts that are
+   * clearly separated skip the boolean, which is where nearly all of its cost was; parts within a millimetre of each other
+   * are always tested exactly.
+   */
   public static function apart(a:PartBox,
       b:PartBox, margin:Float = APART_MARGIN):Bool return a.minX > b.maxX + margin || b.minX > a.maxX + margin
     || a.minY > b.maxY + margin || b.minY > a.maxY + margin || a.minZ > b.maxZ + margin || b.minZ > a.maxZ + margin;
 
   /**
-	 * The volume the two parts share. Parts whose boxes are apart share none, which is settled without a solid boolean, the
-	 * expensive part of a check across many pairs. The boxes are the parts' own (see `boxOf`), computed once by a caller that
-	 * tests a part against several others.
-	 */
+   * The volume the two parts share. Parts whose boxes are apart share none, which is settled without a solid boolean, the
+   * expensive part of a check across many pairs. The boxes are the parts' own (see `boxOf`), computed once by a caller that
+   * tests a part against several others.
+   */
   public static function commonVolume(first:Part, firstBox:PartBox, second:Part,
       secondBox:PartBox):Float return apart(firstBox,
     secondBox) ? 0 : sharedVolume(first,
@@ -207,14 +211,18 @@ class PosedParts implements std.Disposable {
   public static function carried(box:PartBox, pose:AssemblyFrame):PartBox {
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
-    for (x in [box.minX, box.maxX]) for (y in [box.minY, box.maxY]) for (z in [box.minZ, box.maxZ]) {
-      var corner = AssemblyFrames.transformPoint(pose, x, y, z);
-      minX = Math.min(minX, corner.x);
-      minY = Math.min(minY, corner.y);
-      minZ = Math.min(minZ, corner.z);
-      maxX = Math.max(maxX, corner.x);
-      maxY = Math.max(maxY, corner.y);
-      maxZ = Math.max(maxZ, corner.z);
+    for (x in [box.minX, box.maxX]) {
+      for (y in [box.minY, box.maxY]) {
+        for (z in [box.minZ, box.maxZ]) {
+          var corner = AssemblyFrames.transformPoint(pose, x, y, z);
+          minX = Math.min(minX, corner.x);
+          minY = Math.min(minY, corner.y);
+          minZ = Math.min(minZ, corner.z);
+          maxX = Math.max(maxX, corner.x);
+          maxY = Math.max(maxY, corner.y);
+          maxZ = Math.max(maxZ, corner.z);
+        }
+      }
     }
     return new PartBox(minX, minY, minZ, maxX, maxY, maxZ);
   }

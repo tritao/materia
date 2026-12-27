@@ -56,17 +56,25 @@ class LinearDriveSizing {
       motor.ratedSpeed,
       motor.maxSpeed,
       motor.rotorInertia
-    ]) if (!Math.isFinite(value) || value <= 0) throw "Sizing requires finite positive mass, motion and drive ratings";
+    ]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Sizing requires finite positive mass, motion and drive ratings";
+    }
     if (input.motors < 1
-      || input.efficiency > 1 || input.reserve < 1) throw "Invalid drive sharing, efficiency or reserve";
+      || input.efficiency > 1 || input.reserve < 1) {
+      throw "Invalid drive sharing, efficiency or reserve";
+    }
     for (value in [
       input.rotaryInertiaKgM2,
       input.cuttingForceN,
       input.dragForceN,
       input.gravityForceN,
       input.rotaryDragNm
-    ]) if (!Math.isFinite(value)
-      || value < 0) throw "Sizing inertia and force allowances must be finite and nonnegative";
+    ]) {
+      if (!Math.isFinite(value)
+        || value < 0) {
+        throw "Sizing inertia and force allowances must be finite and nonnegative";
+      }
+    }
     var q = input.metresPerRadian, share = 1.0 / input.motors, rotor = motor.rotorInertia;
     var velocity = Math.min(input.velocity, Math.sqrt(input.strokeM * input.acceleration));
     var ramp = velocity / input.acceleration, cruise = Math.max(0, input.strokeM / velocity - ramp);
@@ -91,11 +99,15 @@ class LinearDriveSizing {
     var rms = Math.sqrt(squares / time), rpm = input.velocity / q * 60 / (2 * Math.PI), failures:Array<String> = [];
     // Use only the nameplate constant-torque region; no invented high-speed curve.
     if (rpm > motor.ratedSpeed
-      * 60 / (2 * Math.PI)) failures.push(motor.designation + ": required speed exceeds qualified rated-speed region");
+      * 60 / (2 * Math.PI)) {
+      failures.push(motor.designation + ": required speed exceeds qualified rated-speed region");
+    }
     if (peak * input.reserve > motor.peakTorque) failures.push(motor.designation + ": peak torque with reserve");
     if (rms * input.reserve > motor.ratedTorque) failures.push(motor.designation + ": duty RMS torque with reserve");
     if (sustained * input.reserve
-      > motor.ratedTorque) failures.push(motor.designation + ": sustained cutting torque with reserve");
+      > motor.ratedTorque) {
+      failures.push(motor.designation + ": sustained cutting torque with reserve");
+    }
     return {
       peakNm: peak,
       rmsNm: rms,

@@ -6,11 +6,11 @@ import spatialkit.Transform3;
 /** Deposited station triangles extruded along the seam; shared by sensing and clearance. */
 class WeldBeadWork implements WeldWork {
   public final bead:WeldBead;
-  final pose:Void->Transform3;
+  final pose:() -> Transform3;
   final sizes:Array<Float>;
   final solids:Array<Null<ConvexSolid>>;
 
-  public function new(bead:WeldBead, pose:Void->Transform3) {
+  public function new(bead:WeldBead, pose:() -> Transform3) {
     if (bead == null || pose == null) throw "Bead work needs a bead and its live frame";
     this.bead = bead;
     this.pose = pose;
@@ -26,7 +26,9 @@ class WeldBeadWork implements WeldWork {
     for (distance in [bead.stationAt(station), bead.stationAt(station) + bead.binLength(station)]) {
       var base = bead.pointAt(distance);
       for (direction in [[0.0,
-        0.0, 0.0], bead.legA, bead.legB]) for (axis in 0...3) result.push(base[axis] + direction[axis] * leg);
+        0.0, 0.0], bead.legA, bead.legB]) {
+        for (axis in 0...3) result.push(base[axis] + direction[axis] * leg);
+      }
     }
     return result;
   }
@@ -81,8 +83,10 @@ class WeldBeadWork implements WeldWork {
       var start = bead.stationAt(station);
       if (start > high + 1e-9 || start + bead.binLength(station) < low - 1e-9) continue;
       var hull = solid(station);
-      if (hull != null) result = Math.min(result,
-        hull.ray(origin[0], origin[1], origin[2], direction[0], direction[1], direction[2], range));
+      if (hull != null) {
+        result = Math.min(result,
+          hull.ray(origin[0], origin[1], origin[2], direction[0], direction[1], direction[2], range));
+      }
     }
     return result;
   }

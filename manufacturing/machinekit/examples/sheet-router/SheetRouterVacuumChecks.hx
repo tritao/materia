@@ -27,11 +27,13 @@ class SheetRouterVacuumChecks {
           Cut,
           4,
           new Provenance(43, 1, 1)));
-      } else moves.push(new CutMove(tool,
-        Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
-        Cut,
-        i,
-        new Provenance(40 + i, 1, 1)));
+      } else {
+        moves.push(new CutMove(tool,
+          Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
+          Cut,
+          i,
+          new Provenance(40 + i, 1, 1)));
+      }
     }
     stock.cut(moves);
   }
@@ -61,10 +63,14 @@ class SheetRouterVacuumChecks {
       var through = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
       check(through.components.length == 2, "through-cut frees the part");
       var found = false;
-      for (warning in through.warnings) if (warning.code == "freed_part_slipping" && warning.line == 43) found = true;
+      for (warning in through.warnings) {
+        if (warning.code == "freed_part_slipping" && warning.line == 43) found = true;
+      }
       check(found, "50 mm part slipping names final cut line 43");
       var small = through.components[0];
-      for (part in through.components) if (part.supportAreaM2 < small.supportAreaM2) small = part;
+      for (part in through.components) {
+        if (part.supportAreaM2 < small.supportAreaM2) small = part;
+      }
       check(Math.abs(small.supportAreaM2 - 0.0025) < 1e-9 && !small.passes && small.margin < 1,
         "actual 50 mm support footprint fails 600 N requirement");
       check(through.throughKerfAreaM2 > 0 && through.equivalentThroughKerfLengthM > 0,
@@ -89,7 +95,9 @@ class SheetRouterVacuumChecks {
       var onion = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
       check(onion.components.length == 1, "0.5 mm onion skin keeps connected stock");
       var freed = false;
-      for (warning in onion.warnings) if (warning.code == "freed_part_slipping") freed = true;
+      for (warning in onion.warnings) {
+        if (warning.code == "freed_part_slipping") freed = true;
+      }
       check(!freed && onion.retainedWebNeedsForceQualification,
         "onion skin avoids freed-part warning but needs web force qualification");
       check(onion.minimumSupportThicknessMm > 0.49 && onion.minimumSupportThicknessMm < 0.51,

@@ -25,7 +25,9 @@ class RobotOnlyRecoveryTests {
       }
       session.openGeneratedProject(generated, null);
       if (!simulation.rebuild(session.sensors,
-        session.scene, session)) throw 'Robot recovery rebuild: ${simulation.error}';
+        session.scene, session)) {
+        throw 'Robot recovery rebuild: ${simulation.error}';
+      }
       var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Robot recovery needs its controller program";
       simulation.step();
@@ -43,7 +45,9 @@ class RobotOnlyRecoveryTests {
         if (mission.failure == null) break;
       }
       if (mission.failure != null || mission.completed != completed || mission.stepIndex
-        != step) throw 'Robot-only retry must preserve progress without a machine reset: ${mission.failure}';
+        != step) {
+        throw 'Robot-only retry must preserve progress without a machine reset: ${mission.failure}';
+      }
       for (_ in 0...10) simulation.step();
       if (mission.failure != null) throw 'Robot-only retry must remain ready: ${mission.failure}';
       println('Robot-only local recovery passed backend $backend');

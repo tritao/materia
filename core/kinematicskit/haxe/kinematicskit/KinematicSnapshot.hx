@@ -47,22 +47,30 @@ class KinematicSnapshot {
   public function evaluate(state:KinematicState):Void {
     if (state == null || state.model != model) throw "Kinematic snapshot requires a state of its own model";
     if (state.q.length
-      != model.dofCount()) throw 'Kinematic snapshot requires ${model.dofCount()} DOF values, got ${state.q.length}';
+      != model.dofCount()) {
+      throw 'Kinematic snapshot requires ${model.dofCount()} DOF values, got ${state.q.length}';
+    }
     var same = evaluated;
     // Driving joints retain the evaluated DOF values, independent of the
     // caller's mutable q array. Reuse them rather than copying another key.
-    if (same) for (i in 0...model.dofCount()) if (state.q[i] != values[model.dofJoint[i]]) {
-      same = false;
-      break;
+    if (same) {
+      for (i in 0...model.dofCount()) {
+        if (state.q[i] != values[model.dofJoint[i]]) {
+          same = false;
+          break;
+        }
+      }
     }
-    if (same) for (i in 0...roots.length) {
-      var root = state.rootPose(roots[i]);
-      var o = i * 7;
-      if (root.x != previousRoots[o] || root.y != previousRoots[o + 1] || root.z != previousRoots[o + 2]
-        || root.qx != previousRoots[o + 3] || root.qy != previousRoots[o + 4] || root.qz != previousRoots[o + 5]
-        || root.qw != previousRoots[o + 6]) {
-        same = false;
-        break;
+    if (same) {
+      for (i in 0...roots.length) {
+        var root = state.rootPose(roots[i]);
+        var o = i * 7;
+        if (root.x != previousRoots[o] || root.y != previousRoots[o + 1] || root.z != previousRoots[o + 2]
+          || root.qx != previousRoots[o + 3] || root.qy != previousRoots[o + 4] || root.qz != previousRoots[o + 5]
+          || root.qw != previousRoots[o + 6]) {
+          same = false;
+          break;
+        }
       }
     }
     if (same) return;
@@ -126,14 +134,18 @@ class KinematicSnapshot {
 
   function evaluateValues(q:Array<Float>):Void {
     if (q.length
-      != model.dofCount()) throw 'Kinematic snapshot requires ${model.dofCount()} DOF values, got ${q.length}';
+      != model.dofCount()) {
+      throw 'Kinematic snapshot requires ${model.dofCount()} DOF values, got ${q.length}';
+    }
     for (joint in model.jointValueOrder) {
       var source = model.jointSource[joint];
       if (source >= 0) values[joint] = values[source] * model.jointRatio[joint] + model.jointOffset[joint];
       else if (source == KinematicModel.COMBINED) {
         var sum = model.jointConstant[joint];
         for (term in model.jointTermStart[joint]...model.jointTermStart[joint
-          + 1]) sum += model.jointTermScale[term] * q[model.jointTermDof[term]];
+          + 1]) {
+          sum += model.jointTermScale[term] * q[model.jointTermDof[term]];
+        }
         values[joint] = sum;
       } else {
         var dof = model.jointDof[joint];
@@ -237,7 +249,7 @@ class KinematicSnapshot {
   public function pointJacobian(body:Int, px:Float, py:Float, pz:Float, ?out:Array<Float>):Array<Float> {
     requireEvaluated();
     var n = model.dofCount();
-    var result = out == null ? [] : out;
+    var result = out ?? [];
     var size = 6 * n;
     if (result.length != size) result.resize(size);
     for (i in 0...size) result[i] = 0.0;

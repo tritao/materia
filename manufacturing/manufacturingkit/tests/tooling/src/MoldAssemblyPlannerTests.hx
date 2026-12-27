@@ -39,8 +39,12 @@ class MoldAssemblyPlannerTests {
     var ordered = MoldAssemblyPlanner.order(source), ids = [for (value in ordered) value.id];
     check(ids.join(",") == "base,wall,support,insert-a,fix-a,insert-b,closure",
       "Build supports first, promptly fasten their insert, and defer obstructing closure");
-    for (value in ordered) for (dependency in value.dependsOn) check(ids.indexOf(dependency) < ids.indexOf(value.id),
-      "Every dependency precedes its operation");
+    for (value in ordered) {
+      for (dependency in value.dependsOn) {
+        check(ids.indexOf(dependency) < ids.indexOf(value.id),
+          "Every dependency precedes its operation");
+      }
+    }
     check([for (value in source) value.id].join(",") == original, "Ordering leaves input records intact");
     source.reverse();
     check([for (value in MoldAssemblyPlanner.order(source)) value.id].join(",") == ids.join(","),

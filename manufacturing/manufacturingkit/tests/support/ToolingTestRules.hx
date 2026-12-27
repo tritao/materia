@@ -16,13 +16,15 @@ class ToolingTestRules {
       priority:Int = 0,
       ?direction:{x:Float, y:Float, z:Float}):ToolingDocument {
     var featureIndex = -1;
-    for (i in 0...d.input.features.length) if (d.input.features[i].id == id) {
-      featureIndex = i;
-      break;
+    for (i in 0...d.input.features.length) {
+      if (d.input.features[i].id == id) {
+        featureIndex = i;
+        break;
+      }
     }
     var feature = featureIndex < 0 ? null : d.input.features[featureIndex];
     if (feature == null || feature.kind == InsertRecess) throw "Invalid test source feature: " + id;
-    var opening = feature.openings.filter(o -> o.kind == BodyFace).length == 0 ? Enclosed : BodyOpening;
+    var opening = !feature.openings.any(o -> o.kind == BodyFace) ? Enclosed : BodyOpening;
     var ruleIndex = -1;
     for (i in 0...d.recipe.featureRules.length) {
       var candidate = d.recipe.featureRules[i];

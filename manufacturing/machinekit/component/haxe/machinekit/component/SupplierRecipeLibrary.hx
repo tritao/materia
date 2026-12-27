@@ -45,42 +45,50 @@ class SupplierRecipeLibrary {
       if (name == null) throw "Invalid supplier recipe required_inputs";
       name;
     }];
-    if (requested != null) for (name in requested.names()) if (required.indexOf(name)
-      < 0) throw 'Cannot override supplier-bound parameter "$name"';
-    var valuesObj = entry.object("values");
-    if (valuesObj != null) for (binding in valuesObj) {
-      var name = binding.name;
-      var found = false;
-      for (parameter in type.parameters()) if (parameter.name == name) {
-        found = true;
-        switch parameter.type {
-          case Scalar, Length, Angle:
-            var num = binding.value.asNumber();
-            if (num == null) throw 'Invalid numeric binding "$name"';
-            values.setNumber(name, num);
-          case Choice(_), CatalogDesignation(_), Text:
-            var text = binding.value.asText();
-            if (text == null) throw 'Invalid token binding "$name"';
-            values.setToken(name, text);
-          case Bool:
-            var flag = binding.value.asBool();
-            if (flag == null) throw 'Invalid boolean binding "$name"';
-            values.setBoolean(name, flag);
-          case Count:
-            var count = switch binding.value {
-              case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
-              case _: null;
-            };
-            if (count == null) throw 'Invalid count binding "$name"';
-            values.setInteger(name, count);
-          case Optional(_):
-            throw "Optional supplier-bound inputs require an explicit codec";
-        }
+    if (requested != null) {
+      for (name in requested.names()) {
+        if (!required.contains(name))
+          throw 'Cannot override supplier-bound parameter "$name"';
       }
-      if (!found) throw 'Unknown recipe parameter "$name"';
+    }
+    var valuesObj = entry.object("values");
+    if (valuesObj != null) {
+      for (binding in valuesObj) {
+        var name = binding.name;
+        var found = false;
+        for (parameter in type.parameters()) {
+          if (parameter.name == name) {
+            found = true;
+            switch parameter.type {
+              case Scalar, Length, Angle:
+                var num = binding.value.asNumber();
+                if (num == null) throw 'Invalid numeric binding "$name"';
+                values.setNumber(name, num);
+              case Choice(_), CatalogDesignation(_), Text:
+                var text = binding.value.asText();
+                if (text == null) throw 'Invalid token binding "$name"';
+                values.setToken(name, text);
+              case Bool:
+                var flag = binding.value.asBool();
+                if (flag == null) throw 'Invalid boolean binding "$name"';
+                values.setBoolean(name, flag);
+              case Count:
+                var count = switch binding.value {
+                  case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
+                  case _: null;
+                };
+                if (count == null) throw 'Invalid count binding "$name"';
+                values.setInteger(name, count);
+              case Optional(_):
+                throw "Optional supplier-bound inputs require an explicit codec";
+            }
+          }
+        }
+        if (!found) throw 'Unknown recipe parameter "$name"';
+      }
     }
     for (name in required) {
-      var reqValue = requested == null ? null : requested.get(name);
+      var reqValue = requested?.get(name);
       if (reqValue == null) throw 'Supplier recipe requires "$name"';
       if (values.get(name) != null) throw "Required input conflicts with bound recipe value";
       values.set(name, reqValue);

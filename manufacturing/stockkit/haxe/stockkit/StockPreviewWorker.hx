@@ -13,7 +13,7 @@ import std.thread.Thread;
   changed and posts their meshes, which `take` returns on the caller's
   thread. Only the caller's thread touches `source`. In the browser, which has no
   worker thread, `refresh` contours before it returns.
-**/
+ **/
 class StockPreviewWorker implements std.Disposable {
   public final source:Stock;
   final coloring:StockColoring;
@@ -61,7 +61,7 @@ class StockPreviewWorker implements std.Disposable {
       snapshot = source.snapshot(withHistory);
       revisions = source.tileRevisions();
     } catch (error:Exception) {
-      if (snapshot != null) snapshot.dispose();
+      snapshot?.dispose();
       condition.acquire();
       busy = false;
       condition.release();
@@ -122,7 +122,7 @@ class StockPreviewWorker implements std.Disposable {
       var stop = stopping;
       condition.release();
       if (stop || snapshot == null) {
-        if (snapshot != null) snapshot.dispose();
+        snapshot?.dispose();
         break;
       }
       contour(snapshot, revisions);
@@ -172,7 +172,7 @@ class StockPreviewWorker implements std.Disposable {
 
   function finish():Void {
     var shown = display;
-    if (shown != null) shown.dispose();
+    shown?.dispose();
     condition.acquire();
     stopped = true;
     condition.broadcast();

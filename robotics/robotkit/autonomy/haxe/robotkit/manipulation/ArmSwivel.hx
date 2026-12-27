@@ -30,14 +30,16 @@ class ArmSwivel {
       wrist:Vec3,
       ?reference:Vec3) {
     if (shoulderLink == null || elbowLink == null || wristLink == null || shoulder == null
-      || elbow == null || wrist == null) throw "An arm swivel needs a shoulder, an elbow and a wrist point";
+      || elbow == null || wrist == null) {
+      throw "An arm swivel needs a shoulder, an elbow and a wrist point";
+    }
     this.shoulderLink = shoulderLink;
     this.shoulder = shoulder;
     this.elbowLink = elbowLink;
     this.elbow = elbow;
     this.wristLink = wristLink;
     this.wrist = wrist;
-    this.reference = reference == null ? new Vec3(0.0, 0.0, 1.0) : reference;
+    this.reference = reference ?? new Vec3(0.0, 0.0, 1.0);
   }
 
   /**

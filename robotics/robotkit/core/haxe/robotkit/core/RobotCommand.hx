@@ -2,7 +2,6 @@ package robotkit.core;
 
 import robotkit.execution.ExecutionPlanSubmission;
 
-
 /** Transport-independent commands accepted by a logical robot. */
 enum RobotCommand {
   /**
@@ -15,7 +14,7 @@ enum RobotCommand {
    */
   JointTargets(targets:Array<JointTarget>, expiryNs:Null<Int64>);
   /** Submit or replace a revision-bound execution plan. */
-  ExecutionPlan(plan:robotkit.execution.ExecutionPlanSubmission);
+  ExecutionPlan(plan:ExecutionPlanSubmission);
   /** Pause the native path clock while retaining its queue. */
   Hold;
   /** Resume a held native path. */

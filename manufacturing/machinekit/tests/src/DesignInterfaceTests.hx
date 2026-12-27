@@ -47,7 +47,7 @@ class DesignInterfaceTests {
       "counterbore leaves sufficient full-thread engagement for the declared screw");
     counterbored.replaceComponent("clamp", SocketHeadCapScrew.metric("M6", 12));
     var shortCounterbore = AssemblyDesignChecks.check(counterbored);
-    check(shortCounterbore.items.filter(item -> item.message.contains("thread engagement")).length > 0,
+    check(shortCounterbore.items.any(item -> item.message.contains("thread engagement")),
       "counterbore depth cannot count as full-thread engagement");
     var rebuilt = MachineAssembly.decode(pump.encode(), registry);
     check(rebuilt.designRequirements().length == pump.designRequirements().length,
@@ -73,7 +73,7 @@ class DesignInterfaceTests {
     var guard = F.compose(pose, F.translation(12, 0, 25));
     nested.addComponent("guard", new DesignFixturePart(new ComponentValues().setBoolean("plate", true)), guard);
     var blocked = AssemblyDesignChecks.check(nested);
-    check(blocked.items.filter(e -> e.code == "design.access-blocked" && e.subject.contains("guard")).length > 0,
+    check(blocked.items.any(e -> e.code == "design.access-blocked" && e.subject.contains("guard")),
       "parent guard obstructs nested lubrication port");
     for (mode in [
       "short",
@@ -153,7 +153,7 @@ class DesignInterfaceTests {
       [],
       InstalledMembers(["pump/housing"])));
     var benchAudit = AssemblyDesignChecks.check(bench);
-    check(benchAudit.items.filter(e -> e.subject.startsWith("bench/")).length == 0,
+    check(!benchAudit.items.any(e -> e.subject.startsWith("bench/")),
       "declared bench phase uses only installed parts");
     var moving = fixture([{joint: "guard-slide", value: 100}]), posed = new MachineAssembly();
     posed.include("unit", moving, pose);
@@ -247,7 +247,7 @@ class DesignInterfaceTests {
     a.addDesignRequirement(AccessPath("lubrication",
       {member: "housing", feature: "lubrication"},
       [{id: "connector", frame: F.identity(), volume: CylinderVolume(4, 1, 16)}],
-      servicePose == null ? [] : servicePose,
+      servicePose ?? [],
       WholeAssembly));
     return a;
   }
@@ -262,8 +262,10 @@ private class DesignFixturePart extends MachineComponent {
     P.flag("counterbored", false)
   ];
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("test.design.pump-part",
-      parameters(), v -> new DesignFixturePart(v));
+    if (recipe == null) {
+      recipe = new ComponentType("test.design.pump-part",
+        parameters(), v -> new DesignFixturePart(v));
+    }
     return recipe;
   }
   public function new(?v:ComponentValues) {

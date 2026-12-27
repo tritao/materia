@@ -79,16 +79,18 @@ class MillXYStageIntegrity {
     var fixedX = [for (m in components) if (!tableMember(m.id) && (m.id.contains("X")
       || m.id == "saddle") && m.id != "screwX" && m.id != "motorShaftX" && m.id != "couplingX") m];
     // X moving parts against their stationary saddle and drive.
-    for (m in components) if (tableMember(m.id)) {
-      var moving = sweep(axis, m.id, 2 * l.xHalfTravel, 0, owned, cache);
-      for (other in fixedX) {
-        if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
-        var fixed = cache.posed(other.component, axis.zeroPose(other.id));
-        owned.push(fixed);
-        noOverlap(out, moving, fixed, 'X sweep ${m.id}/${other.id}');
-        fixed.close();
+    for (m in components) {
+      if (tableMember(m.id)) {
+        var moving = sweep(axis, m.id, 2 * l.xHalfTravel, 0, owned, cache);
+        for (other in fixedX) {
+          if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
+          var fixed = cache.posed(other.component, axis.zeroPose(other.id));
+          owned.push(fixed);
+          noOverlap(out, moving, fixed, 'X sweep ${m.id}/${other.id}');
+          fixed.close();
+        }
+        moving.close();
       }
-      moving.close();
     }
     var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
     var frameParts:Array<{id:String, part:Part}> = [];
@@ -100,34 +102,38 @@ class MillXYStageIntegrity {
       frameParts.push({id: member.id, part: part});
     }
     // Stationary Y hardware is now inside the casting: prove the bays and shaft tunnel, too.
-    for (m in components) if (yFixed(m.id)) {
-      var part = cache.posed(m.component, axis.zeroPose(m.id));
-      owned.push(part);
-      for (other in frameParts) {
-        // Nominal threads intentionally engage their matching steel hatch anchor.
-        if (expectedHatchThread(m.id, other.id)) continue;
-        noOverlap(out, part, other.part, 'stationary Y ${m.id}/frame/${other.id}');
+    for (m in components) {
+      if (yFixed(m.id)) {
+        var part = cache.posed(m.component, axis.zeroPose(m.id));
+        owned.push(part);
+        for (other in frameParts) {
+          // Nominal threads intentionally engage their matching steel hatch anchor.
+          if (expectedHatchThread(m.id, other.id)) continue;
+          noOverlap(out, part, other.part, 'stationary Y ${m.id}/frame/${other.id}');
+        }
+        part.close();
       }
-      part.close();
     }
 
-    for (m in components) if (!yFixed(m.id)) {
-      var moving = sweep(axis, m.id, tableMember(m.id) ? 2 * l.xHalfTravel : 0, 2 * l.yHalfTravel, owned, cache);
-      for (other in fixedY) {
-        if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
-        var fixed = cache.posed(other.component, axis.zeroPose(other.id));
-        owned.push(fixed);
-        noOverlap(out, moving, fixed, 'XY sweep ${m.id}/${other.id}');
-        fixed.close();
+    for (m in components) {
+      if (!yFixed(m.id)) {
+        var moving = sweep(axis, m.id, tableMember(m.id) ? 2 * l.xHalfTravel : 0, 2 * l.yHalfTravel, owned, cache);
+        for (other in fixedY) {
+          if (checkedRunningPair(axis, m.id, other.id, out, cache)) continue;
+          var fixed = cache.posed(other.component, axis.zeroPose(other.id));
+          owned.push(fixed);
+          noOverlap(out, moving, fixed, 'XY sweep ${m.id}/${other.id}');
+          fixed.close();
+        }
+        for (other in frameParts) noOverlap(out, moving, other.part, 'XY sweep ${m.id}/frame/${other.id}');
+        if (m.id == "saddle") {
+          var shaft = cache.posed(l.yDriveScrew, axis.zeroPose("screwY"));
+          owned.push(shaft);
+          noOverlap(out, moving, shaft, "Y shaft clears the complete saddle sweep");
+          shaft.close();
+        }
+        moving.close();
       }
-      for (other in frameParts) noOverlap(out, moving, other.part, 'XY sweep ${m.id}/frame/${other.id}');
-      if (m.id == "saddle") {
-        var shaft = cache.posed(l.yDriveScrew, axis.zeroPose("screwY"));
-        owned.push(shaft);
-        noOverlap(out, moving, shaft, "Y shaft clears the complete saddle sweep");
-        shaft.close();
-      }
-      moving.close();
     }
     if (frame.zAxis != null) {
       var zAxis = new MillZAxis(frame.zAxis);
@@ -138,7 +144,9 @@ class MillXYStageIntegrity {
           var b = cache.box(member.component, pose);
           part = PartRecordings.evaluate(doc -> doc.boxBetween(b.minX, b.maxX, b.minY, b.maxY,
             b.minZ + zAxis.layout.lower, b.maxZ));
-        } else part = cache.posed(member.component, pose);
+        } else {
+          part = cache.posed(member.component, pose);
+        }
         owned.push(part);
         zParts.push({id: member.id, part: part});
       }
@@ -155,9 +163,11 @@ class MillXYStageIntegrity {
       }
     }
     if (frame.zAxis != null
-      && l.tableTop + l.clearance > frame.zAxis.headBottom + frame.zAxis.lower) out.error("mill-xy.z-envelope",
-      "table/head",
-      "Table enters the lower Z head envelope");
+      && l.tableTop + l.clearance > frame.zAxis.headBottom + frame.zAxis.lower) {
+      out.error("mill-xy.z-envelope",
+        "table/head",
+        "Table enters the lower Z head envelope");
+    }
     var design = MillYNutDesignChecks.check(axis, frame);
     for (item in design.items) out.add(item.severity, item.code, item.subject, item.message);
     var mounts = FoundationIntegrity.checkMounts(frame,
@@ -170,17 +180,19 @@ class MillXYStageIntegrity {
   }
 
   /** A translating detailed block surrounds its rail, so its bounding box cannot
-  * prove running clearance. Check the exact block against an undrilled, uniform
-  * rail section longer than the block: this is a superset of the real rail at
-  * every travel position. Other parts still use the conservative swept boxes.
-  */
+   * prove running clearance. Check the exact block against an undrilled, uniform
+   * rail section longer than the block: this is a superset of the real rail at
+   * every travel position. Other parts still use the conservative swept boxes.
+   */
   static function checkedRunningPair(axis:MillXYStage,
       blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
     final carriage = axis.component(blockId) as? machinekit.motion.LinearRailBlock,
       rail = axis.component(railId) as? machinekit.motion.LinearRail;
     if (carriage == null || rail == null) return false;
     if (carriage.drawing != machinekit.motion.LinearRailBlock.SUPPLIER || carriage.spec.rail != rail.spec.rail
-      || !machinekit.motion.LinearRail.hasMeasuredSection(rail.spec)) return false;
+      || !machinekit.motion.LinearRail.hasMeasuredSection(rail.spec)) {
+      return false;
+    }
     var railPose = axis.zeroPose(railId), blockPose = axis.zeroPose(blockId);
     var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(railPose),
       blockPose);
@@ -191,7 +203,9 @@ class MillXYStageIntegrity {
         1,
         0);
     if (Math.abs(relative.x) > 1e-6
-      || Math.abs(relative.y) > 1e-6 || Math.abs(along.z - 1) > 1e-6 || Math.abs(up.y - 1) > 1e-6) return false;
+      || Math.abs(relative.y) > 1e-6 || Math.abs(along.z - 1) > 1e-6 || Math.abs(up.y - 1) > 1e-6) {
+      return false;
+    }
     var raw = machinekit.motion.LinearRail.measuredSection(rail.spec.rail, 200);
     var uniform = PosedParts.moved(raw,
       materia.assembly.AssemblyFrames.compose(railPose,
@@ -209,12 +223,24 @@ class MillXYStageIntegrity {
   }
 
   static function expectedHatchThread(bolt:String, insert:String):Bool {
-    for (floating in [false, true]) for (x in [-42.0, 42]) if (bolt == 'seatYAnchor${floating}$x'
-      && insert == (floating ? "base/driveYFloating" : "base/driveYFixed")) return true;
-    for (end in ["Front", "Rear"]) for (side in [-1, 1]) for (name in ["Lower", "Upper"]) {
-      var prefix = end == "Front" ? "frontCoverBoltY" : "rearCoverBoltY";
-      if (bolt == '$prefix$side$name'
-        && insert == '${end == "Rear" ? "column" : "base"}/hatch$end${side < 0 ? "Left" : "Right"}${name}') return true;
+    for (floating in [false, true]) {
+      for (x in [-42.0, 42]) {
+        if (bolt == 'seatYAnchor${floating}$x'
+          && insert == (floating ? "base/driveYFloating" : "base/driveYFixed")) {
+          return true;
+        }
+      }
+    }
+    for (end in ["Front", "Rear"]) {
+      for (side in [-1, 1]) {
+        for (name in ["Lower", "Upper"]) {
+          var prefix = end == "Front" ? "frontCoverBoltY" : "rearCoverBoltY";
+          if (bolt == '$prefix$side$name'
+            && insert == '${end == "Rear" ? "column" : "base"}/hatch$end${side < 0 ? "Left" : "Right"}${name}') {
+            return true;
+          }
+        }
+      }
     }
     return false;
   }

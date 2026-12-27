@@ -15,17 +15,19 @@ class HarnessExecutionTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(work:Void->Void):Void {
+  static function refuses(work:() -> Void):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, "Invalid harness execution must refuse");
   }
   public static function prepare(assembly:CabinetBackplateAssembly):Void {
     var owner = assembly.owner, recipe = assembly.recipe;
-    for (id in assembly.layout.product.modules) if (id != "controller") {
-      owner.cell.attach("work/" + id, "work/backplate", owner.metricConnector("work/" + id, "mount"),
-        owner.metricConnector("work/backplate", id), 0.0005, 0.02);
-      recipe.placed(id);
+    for (id in assembly.layout.product.modules) {
+      if (id != "controller") {
+        owner.cell.attach("work/" + id, "work/backplate", owner.metricConnector("work/" + id, "mount"),
+          owner.metricConnector("work/backplate", id), 0.0005, 0.02);
+        recipe.placed(id);
+      }
     }
     var scene = owner.assets.scene;
     var missions = scene.missions;
@@ -34,7 +36,7 @@ class HarnessExecutionTests {
       var foundJob = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
       if (foundJob == null) throw "Missing fixture fastening";
       final job = foundJob;
-      if (assembly.layout.product.modules.indexOf(job.clamped.removePrefix("work/")) < 0) continue;
+      if (!assembly.layout.product.modules.contains(job.clamped.removePrefix("work/"))) continue;
       recipe.requireJob(job, recipe.run.generation);
       var model = new TighteningModel(new TighteningProgram(job.program), ScrewScenePlan.joint(job, 1000));
       var process = new ClockedTighteningProcess(model, job.slot, new TighteningInput(screwPresent: true,
@@ -109,13 +111,17 @@ class HarnessExecutionTests {
       "Missing/wrong kit must preserve process time, kit pose and ownership");
     var after = owner.planner.coordinates();
     for (i in 0...q.length) check(q[i] == after[i], "A refused kit moved the arm");
-    for (i in 0...product.connections.length) check(owner.cell.parent("work/" + product.connections[i].harness)
-      == (i < 2 ? "work/backplate" : null),
-      "A later missing harness must retain preceding attachments and leave later kit untouched");
+    for (i in 0...product.connections.length) {
+      check(owner.cell.parent("work/" + product.connections[i].harness)
+        == (i < 2 ? "work/backplate" : null),
+        "A later missing harness must retain preceding attachments and leave later kit untouched");
+    }
     refuses(() -> stage.requireInstalled());
     refuses(() -> assembly.recipe.requireReady("inspect-backplate"));
-    for (i in 2...product.connections.length) stage.install(product.connections[i].id,
-      stage.plan.referenceKit(product.connections[i].id));
+    for (i in 2...product.connections.length) {
+      stage.install(product.connections[i].id,
+        stage.plan.referenceKit(product.connections[i].id));
+    }
     stage.requireInstalled();
     assembly.recipe.requireReady("inspect-backplate");
     check(assembly.recipe.run.completed().length == 27 && owner.cell.timeSeconds == owner.planner.timeSeconds,

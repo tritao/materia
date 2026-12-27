@@ -28,9 +28,11 @@ class EaikChain implements std.Disposable {
     armIndices = [for (i in 0...group.group.count()) if (!group.external[i]) i];
     if (armIndices.length != 6) throw "EAIK requires six independent arm joints";
     var root:Null<LinkId> = null;
-    for (joint in group.pathJoints()) if (joint.id == group.group.jointIds[armIndices[0]]) {
-      root = joint.parent.id;
-      break;
+    for (joint in group.pathJoints()) {
+      if (joint.id == group.group.jointIds[armIndices[0]]) {
+        root = joint.parent.id;
+        break;
+      }
     }
     if (root == null) throw "EAIK cannot locate the arm root";
     armRoot = root;
@@ -44,7 +46,9 @@ class EaikChain implements std.Disposable {
         case Revolute | Continuous:
           var i = axes.length;
           if (i >= 6 || joint.id
-            != group.group.jointIds[armIndices[i]]) throw "EAIK arm ordering differs from the compiled chain";
+            != group.group.jointIds[armIndices[i]]) {
+            throw "EAIK arm ordering differs from the compiled chain";
+          }
           axes.push(frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized());
           origins.push(frame.translation());
         case Fixed:
@@ -77,7 +81,9 @@ class EaikChain implements std.Disposable {
   }
   public function localTarget(target:Transform3, seed:Array<Float>):mk_analytic_pose {
     if (seed == null
-      || seed.length != group.group.count() || target == null) throw "EAIK target requires a complete lattice cell";
+      || seed.length != group.group.count() || target == null) {
+      throw "EAIK target requires a complete lattice cell";
+    }
     var requested = Transform3.from(new Vec3(target.x, target.y, target.z),
       new Quat(target.qx, target.qy, target.qz, target.qw));
     var local = group.linkPoses(seed, [armRoot])[0].inverse().compose(requested).compose(chain.flangeTTcp.inverse());

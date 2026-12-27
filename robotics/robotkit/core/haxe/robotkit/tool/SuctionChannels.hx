@@ -9,7 +9,7 @@ import robotkit.execution.ProcessEventValue;
  * fault or an emergency stop still takes it to off. The opposite of a welder's (`WeldChannels`).
  */
 class SuctionChannels implements ToolChannels {
-  public static inline var KEEPS_ON_STOP:Bool = true;
+  public static inline final KEEPS_ON_STOP:Bool = true;
 
   public final channel:String;
 

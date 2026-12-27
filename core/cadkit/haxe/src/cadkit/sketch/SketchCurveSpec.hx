@@ -1,9 +1,9 @@
 package cadkit.sketch;
 
 /**
-	A curve as the native geometry takes it, by coordinates alone (no points, no constraints): so a tool can ask about a curve that is not
-	in the sketch yet, such as a line carried past its end or a circle that an arc lies on. Lengths in the sketch's unit, angles in radians.
-*/
+  A curve as the native geometry takes it, by coordinates alone (no points, no constraints): so a tool can ask about a curve that is not
+  in the sketch yet, such as a line carried past its end or a circle that an arc lies on. Lengths in the sketch's unit, angles in radians.
+ */
 class SketchCurveSpec {
   /** What the answers call it. */
   public final id:String;
@@ -35,7 +35,7 @@ class SketchCurveSpec {
     this.e = e;
     this.f = f;
     this.g = g;
-    this.poles = poles == null ? [] : poles;
+    this.poles = poles ?? [];
     this.degree = degree;
     this.clockwise = clockwise;
     this.construction = construction;
@@ -54,9 +54,9 @@ class SketchCurveSpec {
     return new SketchCurveSpec(id, 3, cx, cy, radius, startAngle, endAngle, clockwise, construction);
 
   /**
-		An ellipse about (cx, cy) with semi-axis `along` in the direction `rotation` (radians from +x) and `across` the semi-axis at a quarter turn
-		from it; either may be the longer.
-	*/
+    An ellipse about (cx, cy) with semi-axis `along` in the direction `rotation` (radians from +x) and `across` the semi-axis at a quarter turn
+    from it; either may be the longer.
+   */
   public static function ellipse(id:String, cx:Float, cy:Float, along:Float, across:Float, rotation:Float,
       construction:Bool = false):SketchCurveSpec
     return new SketchCurveSpec(id, 4, cx, cy, along, across, rotation, false, construction);
@@ -78,6 +78,6 @@ class SketchCurveSpec {
 
   /** The whole circle or ellipse an arc, circle, ellipse or elliptic arc lies on. */
   public function carrier():SketchCurveSpec
-    return kind == 1 || kind == 4 || kind == 6
-      || kind == 7 ? this : (kind == 5 ? ellipse(id, a, b, c, d, e, construction) : circle(id, a, b, c, construction));
+    return (kind == 1 || kind == 4 || kind == 6
+      || kind == 7) ? this : (kind == 5 ? ellipse(id, a, b, c, d, e, construction) : circle(id, a, b, c, construction));
 }

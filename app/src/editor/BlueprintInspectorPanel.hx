@@ -85,10 +85,10 @@ class BlueprintInspectorPanel {
   }
 
   static function appendTargetHeader(session:BlueprintAssemblySession,
-      assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly,
+      assembly:EvaluatedAssembly,
       resolved:Null<projectkit.authoring.ComponentAssembly.ResolvedOccurrence>,
       unresolved:Null<projectkit.authoring.ComponentAssembly.UnresolvedOccurrence>,
-      variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>, enabled:Bool, onRetry:Null<Void->Void>,
+      variant:Null<projectkit.authoring.ComponentAssembly.AssemblyVariant>, enabled:Bool, onRetry:Null<() -> Void>,
       tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride, rows:Array<Keyed>):Void {
     if (resolved != null) {
       rows.push(new Keyed("header",
@@ -200,7 +200,7 @@ class BlueprintInspectorPanel {
   }
 
   public static function build(session:BlueprintAssemblySession, targetId:String, context:BuildContext,
-      enabled:Bool = true, ?onRetry:Void->Void, ?onExport:BlueprintExportKind->Void):View {
+      enabled:Bool = true, ?onRetry:() -> Void, ?onExport:(BlueprintExportKind) -> Void):View {
     // Subscribe reactively to session mutations, unit toggle, validation errors, joint/parameter preview, integrity, and exports.
     _ = session.revision;
     _ = session.integrityRevision;
@@ -291,7 +291,7 @@ class BlueprintInspectorPanel {
 
   /** Assembly-level overview panel shown when an ADR-006 assembly is open with no single target selected. */
   public static function buildAssemblyOverview(session:BlueprintAssemblySession, context:BuildContext,
-      enabled:Bool = true, ?onRetry:Void->Void, ?onExport:BlueprintExportKind->Void):View {
+      enabled:Bool = true, ?onRetry:() -> Void, ?onExport:(BlueprintExportKind) -> Void):View {
     _ = session.revision;
     _ = session.integrityRevision;
     _ = session.jointPreviewRevision;
@@ -352,7 +352,7 @@ class BlueprintInspectorPanel {
   }
 
   static function appendAssemblySections(rows:Array<Keyed>, session:BlueprintAssemblySession,
-      assembly:EvaluatedAssembly, enabled:Bool, onExport:Null<BlueprintExportKind->Void>, tokens:ThemeTokens,
+      assembly:EvaluatedAssembly, enabled:Bool, onExport:Null<(BlueprintExportKind) -> Void>, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     final jointsSection = BlueprintInspectorSections.buildJointsSection(session, enabled, tokens, caption);
     if (jointsSection != null) {
@@ -545,7 +545,7 @@ class BlueprintInspectorPanel {
   }
 
   static function buildUnresolvedBanner(componentId:String, version:Null<String>, message:String, enabled:Bool,
-      onRetry:Null<Void->Void>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
+      onRetry:Null<() -> Void>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final verText = (version != null && version != "") ? ("@" + version) : "";
     final bannerRows:Array<Keyed> = [
       new Keyed("title", new Text('Unresolved package: $componentId$verText', null, tokens.warning, wrap)),
@@ -745,7 +745,7 @@ class BlueprintInspectorPanel {
     };
   }
 
-  static function freshVariantId(assembly:projectkit.authoring.ComponentAssembly.EvaluatedAssembly,
+  static function freshVariantId(assembly:EvaluatedAssembly,
       baseId:String):String {
     var index = 1;
     while (assembly.document.byId('${baseId}_u$index') != null) index++;

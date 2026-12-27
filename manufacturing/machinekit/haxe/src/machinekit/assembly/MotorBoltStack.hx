@@ -43,9 +43,12 @@ class MotorBoltStack {
     // The washer keeps the wall the fastener rules ask for beyond a bearing face.
     final edge = JointFasteners.requiredEdgeRadius(SocketHeadCapScrew.catalog().get(size).diameter,
       washer.outerDiameter);
-    for (hole in flange.holes) if (Math.abs(hole.x) + edge > plate.size / 2 + 1e-9
-      || Math.abs(hole.y) + edge > plate.size / 2 + 1e-9)
-      return Err('The plate edge is too close to a bolt hole for an $size washer. Increase the plate margin');
+    for (hole in flange.holes) {
+      if (Math.abs(hole.x) + edge > plate.size / 2 + 1e-9
+        || Math.abs(hole.y) + edge > plate.size / 2 + 1e-9) {
+        return Err('The plate edge is too close to a bolt hole for an $size washer. Increase the plate margin');
+      }
+    }
 
     // Both faces meet on the motor mounting plane, z = 0: the plate lies ahead of it and the flange behind it.
     final assembly = new MachineAssembly();

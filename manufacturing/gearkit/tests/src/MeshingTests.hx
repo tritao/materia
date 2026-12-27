@@ -15,7 +15,7 @@ class MeshingTests {
   }
 
   static function f(x:Float, digits:Int = 4):String {
-    var k = Math.pow(10, digits);
+    final k = Math.pow(10, digits);
     return '${Math.fround(x * k) / k}';
   }
 
@@ -29,8 +29,8 @@ class MeshingTests {
   }
 
   public static function run():Void {
-    var d1 = new StrainWavePair(ToothDesigns.d1());
-    var r1 = MeshingAnalysis.run(d1, THRESHOLD);
+    final d1 = new StrainWavePair(ToothDesigns.d1());
+    final r1 = MeshingAnalysis.run(d1, THRESHOLD);
     println('  ' + row(r1, HobCheck.problem(d1.flex)));
     check(r1.interference.length == 0, 'D1 has no interference: ${r1.interference}');
     check(r1.penetration <= r1.fitBound, "D1 penetration within the fit bound");
@@ -40,9 +40,9 @@ class MeshingTests {
 
     // D2 (Liu 2025 optimum): the unscaled paper case and the same shape scaled to our gear, both free of interference.
     for (input in [ToothDesigns.d2(), ToothDesigns.d2Scaled()]) {
-      var pair = new StrainWavePair(input);
-      var r = MeshingAnalysis.run(pair, THRESHOLD);
-      var hob = HobCheck.problem(pair.flex);
+      final pair = new StrainWavePair(input);
+      final r = MeshingAnalysis.run(pair, THRESHOLD);
+      final hob = HobCheck.problem(pair.flex);
       println('  ' + row(r, hob));
       check(r.interference.length == 0, '${input.name} has no interference: ${r.interference}');
       check(r.penetration <= r.fitBound, '${input.name} penetration within the fit bound');
@@ -51,13 +51,13 @@ class MeshingTests {
       check(hob == null, '${input.name} is hobbable: $hob');
     }
     // D2 bottoms in the root above kappa ~1.12 (root clearance hf - ha = 0.122 m); named as kappa too large.
-    var d2hi = MeshingAnalysis.run(new StrainWavePair(ToothDesigns.d2Scaled(1.2)), THRESHOLD, 16);
+    final d2hi = MeshingAnalysis.run(new StrainWavePair(ToothDesigns.d2Scaled(1.2)), THRESHOLD, 16);
     check(d2hi.interference.length > 0 && d2hi.interference[0].contains("kappa too large"),
       "D2 at kappa 1.2 is refused, naming kappa");
 
     // D4: a deliberately bad design is refused, naming kappa, with tooth index and wave-generator angle.
-    var d4 = new StrainWavePair(ToothDesigns.d4());
-    var r4 = MeshingAnalysis.run(d4, THRESHOLD);
+    final d4 = new StrainWavePair(ToothDesigns.d4());
+    final r4 = MeshingAnalysis.run(d4, THRESHOLD);
     println('  ' + row(r4, HobCheck.problem(d4.flex)));
     println('    D4 reasons: ${r4.interference.join(" | ")}');
     check(r4.interference.length > 0, "D4 is rejected");
@@ -67,8 +67,8 @@ class MeshingTests {
 
     // Flank engagement and tip edge contact versus kappa for D1 (informational; see TOOTH_DESIGN_PLAN.md).
     for (k in [1.0, 1.1, 1.2]) {
-      var input = new StrainWaveInput("D1k", "involute", 0.3, 200, 202, k, "cosine", 20 * ToothDesigns.DEG);
-      var r = MeshingAnalysis.run(new StrainWavePair(input), THRESHOLD, 16);
+      final input = new StrainWaveInput("D1k", "involute", 0.3, 200, 202, k, "cosine", 20 * ToothDesigns.DEG);
+      final r = MeshingAnalysis.run(new StrainWavePair(input), THRESHOLD, 16);
       println('    D1 kappa $k: flank engaged ${f(r.flankEngagedFraction * 100, 1)}%, tip edge ${f(r.tipContactFraction * 100, 1)}%, rootClr ${f(r.rootClearance * 1000, 1)} um, derivedTip ${f(r.derivedTipRadius, 4)}');
       check(r.interference.length == 0 && r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1,
         'D1 at kappa $k meshes');

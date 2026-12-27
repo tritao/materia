@@ -34,10 +34,12 @@ function flow(plan:Plan):terrainkit.Drainage {
   final finished = flow(Authoring.foundationOption(plan, "e7", "earthworkStage", Text("finished")).unwrap());
   Expect.equal(d.trappedM2, finished.trappedM2);
   Expect.equal(d.nodes.length, finished.nodes.length);
-  for (n in d.nodes) if (n.next >= 0) {
-    final p = n.point, q = d.nodes[n.next].point;
-    Expect.that(p.x != q.x || p.y != q.y);
-    Expect.that(q.z <= p.z + 0.0001);
+  for (n in d.nodes) {
+    if (n.next >= 0) {
+      final p = n.point, q = d.nodes[n.next].point;
+      Expect.that(p.x != q.x || p.y != q.y);
+      Expect.that(q.z <= p.z + 0.0001);
+    }
   }
   final flat = flow(Plan.load(source.replace('platformEdge = "retained"', 'platformEdge = "retained" showRunoff = true')
     .replace("slopeY = -1.5", "slopeY = 0")).unwrap());
@@ -104,7 +106,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final site = Embed.text("../../examples/site-drainage.hxon");
   final normal = Plan.load(site).unwrap();
   final checks = normal.building.drainageIssues;
-  Expect.equal(checks.filter(c -> c.kind == "trapped").length, 1);
+  Expect.equal(checks.count(c -> c.kind == "trapped"), 1);
   Expect.that(!checks.exists(c -> c.kind == "crossing"));
   final incoming = checks.find(c -> c.kind == "foundation" && c.from.x == 4000 && c.from.y == 8500)
     ?? throw new Exception("Missing incoming flow at north raft edge");
@@ -160,7 +162,9 @@ function flow(plan:Plan):terrainkit.Drainage {
     ?? throw new Exception("Missing channel cut");
   function close(actual:Float, expected:Float):Void {
     if (!actual.isFinite()
-      || Math.abs(actual - expected) > 1e-6) throw new Exception('Expected $expected, got $actual');
+      || Math.abs(actual - expected) > 1e-6) {
+      throw new Exception('Expected $expected, got $actual');
+    }
   }
   // 14 m on plan, 5% longitudinal fall. Verify the actual surface and a transverse section.
   final bank = work(plan);
@@ -177,9 +181,10 @@ function flow(plan:Plan):terrainkit.Drainage {
   final walls = work(rect);
   close(walls.channelM3, 14 * 0.4 * 0.3);
   close(walls.sample(1000, 2850)?.point?.z ?? 0, -800);
-  for (side in [2300, 2700])
+  for (side in [2300, 2700]) {
     Expect.that(walls.section(false,
       1000).exists(s -> Math.abs(s.a.y - side) < 1e-6 && Math.abs(s.b.y - side) < 1e-6 && Math.abs(s.b.z - s.a.z) > 1));
+  }
   final wider = rect.setLength("e7", "channelWidth", 600).unwrap();
   close(work(Plan.load(wider.binding.document.source).unwrap()).channelM3, 14 * 0.6 * 0.3);
   final short = archkit.DrainageEdit.begin(plan, 0).unwrap().back().unwrap().preview;
@@ -198,8 +203,9 @@ function flow(plan:Plan):terrainkit.Drainage {
     source.replace("channelBatter = 1", "channelBatter = -1"),
     source.replace("channelWidth = 400mm", "channelWidth = 0mm"),
     source.replace("channelDepth = 300mm", "channelDepth = -1mm")
-  ])
+  ]) {
     Expect.that(Plan.load(bad).isErr());
+  }
 }
 
 @:test function channelJunctions():Void {
@@ -232,7 +238,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   function model(width:Int, batter:Int, datum:String):Plan
     return Plan.load(source.replace("channelWidth = 400mm", "channelWidth = " + width + "mm")
       .replace("channelBatter = 1", "channelBatter = " + batter).replace("100.6m", datum)).unwrap();
-  function count(plan:Plan, kind:String):Int return plan.building.drainageIssues.filter(i -> i.kind == kind).length;
+  function count(plan:Plan, kind:String):Int return plan.building.drainageIssues.count(i -> i.kind == kind);
   final tangent = model(2600, 0, "100.4m");
   Expect.equal(count(tangent, "channelFoundation"), 0);
   final edge = model(2700, 0, "100.4m");
@@ -246,8 +252,12 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.that(hit.y > 3800 && hit.y < 4000);
   final section = new bimkit.core.Orthographic(banks.building, Cut(false, 1000));
   Expect.that(section.channelConflicts.exists(c -> c.concrete));
-  for (c in section.channelConflicts) if (c.concrete) for (p in c.path)
-    Expect.that(p.y >= 3799.999 && p.y <= 4000.001 && p.z >= -750.001 && p.z <= -199.999);
+  for (c in section.channelConflicts) {
+    if (c.concrete) {
+      for (p in c.path)
+        Expect.that(p.y >= 3799.999 && p.y <= 4000.001 && p.z >= -750.001 && p.z <= -199.999);
+    }
+  }
   Expect.equal(new bimkit.core.Orthographic(banks.building, Cut(true, 2500)).channelConflicts.length, 0);
   Expect.equal(new bimkit.core.Orthographic(banks.building, Cut(false, 8000)).channelConflicts.length, 0);
   final below = model(2400, 1, "102m");
@@ -286,7 +296,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final excavation = Authoring.foundationOption(pad, "e7", "excavate", Boolean(true)).unwrap();
   final finished = Authoring.foundationOption(excavation, "e7", "earthworkStage", Text("finished")).unwrap();
   for (p in [excavation, finished])
-    Expect.equal(p.building.drainageIssues.filter(i -> i.kind == "channelFoundation").length, 1);
+    Expect.equal(p.building.drainageIssues.count(i -> i.kind == "channelFoundation"), 1);
 }
 
 @:test function channelWallBase():Void {
@@ -297,7 +307,7 @@ function flow(plan:Plan):terrainkit.Drainage {
   final short = Authoring.foundationOption(plan, "e7", "wallToe", Number(50, "length")).unwrap();
   Expect.that(!short.building.drainageIssues.exists(i -> i.message.contains("retaining wall base")));
   for (p in [plan, Authoring.foundationOption(plan, "e7", "earthworkStage", Text("finished")).unwrap()])
-    Expect.equal(p.building.drainageIssues.filter(i -> i.message.contains("retaining wall base")).length, 1);
+    Expect.equal(p.building.drainageIssues.count(i -> i.message.contains("retaining wall base")), 1);
 }
 
 /** A platform's outline cuts the whole terrain, so it also splits channels it stays clear of. */
@@ -343,5 +353,5 @@ function flow(plan:Plan):terrainkit.Drainage {
   Expect.that(issues.exists(i -> i.message == "Trapped runoff at C · 126 m²"));
   Expect.that(issues.exists(i -> i.message == "Runoff from N enters foundation footprint"));
   final clash = Plan.load(source.replace("a72 a71 a70", "a77 a74")).unwrap().building.drainageIssues;
-  Expect.equal(clash.filter(i -> i.message == "Channel from N crosses building").length, 1);
+  Expect.equal(clash.count(i -> i.message == "Channel from N crosses building"), 1);
 }

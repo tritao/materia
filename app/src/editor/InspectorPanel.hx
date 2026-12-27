@@ -33,7 +33,7 @@ import materialkit.MaterialLibrary;
 /** Selected-object inspector dock panel. */
 class InspectorPanel {
   static function buildBlueprintSection(app:ReferenceEditorApp, blueprint:app.BlueprintAssemblySession, groupKey:String,
-      context:BuildContext, style:LayoutStyle):View {
+      context:BuildContext, _style:LayoutStyle):View {
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final targetId = app.session.selectedBlueprintTarget() ?? BlueprintScene.targetId(blueprint, groupKey);
     final onRetry = () -> {
@@ -52,21 +52,27 @@ class InspectorPanel {
     if (part.pickingEdges) return new Text("Choose edges on the input solid", style);
     final replacement = draft?.replacement;
     if (replacement != null) {
-      if (replacement.picking) return new Text(replacement.repair.edge
-        ? "Select an edge on the source solid" : "Select a flat face on the source solid", style);
+      if (replacement.picking) {
+        return new Text(replacement.repair.edge
+          ? "Select an edge on the source solid" : "Select a flat face on the source solid", style);
+      }
       return new Text(draft?.validSource == null ? "Partial preview • continue repairs" : "Previewing rebuilt part",
         style);
     }
-    if (draft != null) return new Text(draft.pending ? "Waiting for input" : (draft.validSource == null
-      ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind)
-      : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
+    if (draft != null) {
+      return new Text(draft.pending ? "Waiting for input" : (draft.validSource == null
+        ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind)
+        : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
+    }
     final rows = PartInspector.rows(part);
     final focus = part.focusedStep;
     final title = focus == null ? "Part dimensions" : focus.label;
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final family = app.session.familyDraft();
     var content:View;
-    if (rows.length == 0) content = new Text(title + " • No dimensions", family == null ? null : style);
+    if (rows.length == 0) {
+      content = new Text(title + " • No dimensions", family == null ? null : style);
+    }
     else {
       final inspector = HxonSchemaInspector.render(rows, label: title, style:,
         controller: app.inspectorState("part:" + app.session.generation + ":" + (focus?.id ?? "")),
@@ -103,20 +109,26 @@ class InspectorPanel {
     if (assembly != null && selected != null) {
       final path = mechanical.current.memberOf(scene.selectedId);
       final part = path == null ? null : assembly.occurrence(path).part;
-      if (part != null) rows.push(new Keyed("linked-quantity",
-        new Text('Part #$part · Quantity in assembly: ${assembly.partQuantity(part)}')));
+      if (part != null) {
+        rows.push(new Keyed("linked-quantity",
+          new Text('Part #$part · Quantity in assembly: ${assembly.partQuantity(part)}')));
+      }
     }
     _ = scene.contentRevision;
     function warning(key:String, message:Null<String>):Void {
-      if (message != null) rows.push(new Keyed(key, new Text(message, null, app.appearance.theme.tokens.danger,
-        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (message != null) {
+        rows.push(new Keyed(key, new Text(message, null, app.appearance.theme.tokens.danger,
+          TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
     }
     warning("refresh-warning", session.assemblyRefreshError);
     warning("placement-warning", session.placementError);
     final insertion = session.activeInsertion();
     final advisory = session.placementReport;
-    if (advisory != null) InterferenceResults.appendPreview(rows, session, advisory, insertion,
-      app.appearance.theme.tokens.danger);
+    if (advisory != null) {
+      InterferenceResults.appendPreview(rows, session, advisory, insertion,
+        app.appearance.theme.tokens.danger);
+    }
     if (insertion != null) {
       AssemblyLinkInspector.placement(rows, session, insertion, app.perspectiveViewport,
         key -> app.treeModel.selectKey(key),
@@ -125,32 +137,44 @@ class InspectorPanel {
     }
     final member = mechanical.current.memberOf(scene.selectedId);
     if (componentRows(rows, app, mechanical, member)) return scrollingRows(rows, style);
-    if (member != null && session.canSaveAssembly()) MateInspector.appendFreedom(rows, mechanical.current.source,
-      member);
+    if (member != null && session.canSaveAssembly()) {
+      MateInspector.appendFreedom(rows, mechanical.current.source,
+        member);
+    }
     AssemblyLinkInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
       () -> app.session != session || app.documents.blocked() || app.perspectiveViewport?.activeMatePick() != null
       || app.treeModel.selectionKey() != groupKey);
-    if (session.canSaveAssembly()) rows.push(new Keyed("concentric",
-      app.sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
-    final isStale = () -> app.session != session || app.documents.blocked();
-    for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
-      MateInspector.appendConcentric(rows, session, mechanical, mate, isStale);
-    for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
-      final joint = mechanical.current.source.prismaticJoints().find(other -> other.mate.id == mate.id);
-      if (joint != null) MateInspector.appendPrismatic(rows, session, mechanical, joint, isStale);
-      else if (session.prismaticCandidate(RecipeScene.objectId(mate.child))?.id == mate.id)
-        rows.push(new Keyed("convert-mates-to-joint",
-          app.sceneAction("assembly.convert-to-joint", "Make Prismatic joint", IconName.Plus)));
-      else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null)
-        rows.push(new Keyed("prismatic-hint", new Text("Set a twist to allow a prismatic joint")));
-      final turn = mechanical.current.source.revoluteJoints().find(other -> other.mate.id == mate.id);
-      if (turn != null) MateInspector.appendRevolute(rows, session, mechanical, turn, isStale);
-      else if (session.revoluteCandidate(RecipeScene.objectId(mate.child))?.id == mate.id)
-        rows.push(new Keyed("convert-mates-to-joint",
-          app.sceneAction("assembly.convert-to-joint", "Make Revolute joint", IconName.Plus)));
+    if (session.canSaveAssembly()) {
+      rows.push(new Keyed("concentric",
+        app.sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
     }
-    for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
-      MateInspector.append(rows, session, mechanical, mate, isStale, app.perspectiveViewport);
+    final isStale = () -> app.session != session || app.documents.blocked();
+    for (mate in mechanical.current.source.coaxialMates()) {
+      if (scene.selectedId == RecipeScene.objectId(mate.child))
+        MateInspector.appendConcentric(rows, session, mechanical, mate, isStale);
+    }
+    for (mate in mechanical.current.source.coaxialMates()) {
+      if (scene.selectedId == RecipeScene.objectId(mate.child)) {
+        final joint = mechanical.current.source.prismaticJoints().find(other -> other.mate.id == mate.id);
+        if (joint != null) MateInspector.appendPrismatic(rows, session, mechanical, joint, isStale);
+        else if (session.prismaticCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
+          rows.push(new Keyed("convert-mates-to-joint",
+            app.sceneAction("assembly.convert-to-joint", "Make Prismatic joint", IconName.Plus)));
+        }
+        else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null)
+          rows.push(new Keyed("prismatic-hint", new Text("Set a twist to allow a prismatic joint")));
+        final turn = mechanical.current.source.revoluteJoints().find(other -> other.mate.id == mate.id);
+        if (turn != null) MateInspector.appendRevolute(rows, session, mechanical, turn, isStale);
+        else if (session.revoluteCandidate(RecipeScene.objectId(mate.child))?.id == mate.id) {
+          rows.push(new Keyed("convert-mates-to-joint",
+            app.sceneAction("assembly.convert-to-joint", "Make Revolute joint", IconName.Plus)));
+        }
+      }
+    }
+    for (mate in mechanical.current.source.faceMates()) {
+      if (scene.selectedId == RecipeScene.objectId(mate.child))
+        MateInspector.append(rows, session, mechanical, mate, isStale, app.perspectiveViewport);
+    }
     FastenerInspector.append(rows, session, mechanical, isStale);
     PatternInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key), isStale,
       () -> app.invalidateView());
@@ -165,16 +189,16 @@ class InspectorPanel {
 
   static function buildGroupSection(app:ReferenceEditorApp, groupKey:String,
       group:{label:String, path:String, kind:String, count:Int, shown:Int}, style:LayoutStyle):View {
-    var editable = !app.documents.blocked();
-    var noun = group.kind.toLowerCase();
-    var shown = app.treeModel.visibilityState(groupKey).own;
-    var visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, () -> {
+    final editable = !app.documents.blocked();
+    final noun = group.kind.toLowerCase();
+    final shown = app.treeModel.visibilityState(groupKey).own;
+    final visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, () -> {
       if (!app.documents.blocked()) app.treeModel.toggleVisibility(groupKey);
     }, editable);
-    var isolate = new Button("Isolate " + noun, null, () -> {
+    final isolate = new Button("Isolate " + noun, null, () -> {
       if (!app.documents.blocked()) app.treeModel.isolateSelected();
     }, editable);
-    var rows:Array<Keyed> = [
+    final rows:Array<Keyed> = [
       new Keyed("heading", app.sectionHeading(group.label)),
       new Keyed("assembly-summary",
         new Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")),
@@ -190,16 +214,19 @@ class InspectorPanel {
     final scene = app.scene;
     final session = app.session;
     if (!scene.canCreateExtrusion() && !scene.canCreateSheetFlange()) return;
-    var input = scene.sheetAuthoring;
-    var entries:Array<{key:String, label:String, read:Void->String, write:String->Void}> = [];
+    final input = scene.sheetAuthoring;
+    final entries:Array<{key:String, label:String, read:() -> String, write:(String) -> Void}> = [];
     if (scene.canCreateExtrusion()) {
-      var grades = MaterialLibrary.sheetMaterials();
-      for (grade in session.customMaterials) if (grade.sheet != null) grades.push(grade);
-      var options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
+      final grades = MaterialLibrary.sheetMaterials();
+      for (grade in session.customMaterials) {
+        if (grade.sheet != null) grades.push(grade);
+      }
+      final options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
       // Without this the list would show its first grade as if it were chosen.
-      if ([for (grade in grades) if (grade.id == input.materialId) grade].length == 0)
+      if ([for (grade in grades) if (grade.id == input.materialId) grade].length == 0) {
         options.unshift(new SelectOption<String>("unlisted",
           input.materialId == "" ? "Choose a sheet grade" : "Other: " + input.materialId, input.materialId));
+      }
       rows.push(new Keyed("sheet-material-select",
         new Select<String>(options, input.materialId, value -> {
           input.materialId = value;
@@ -251,9 +278,10 @@ class InspectorPanel {
       });
     }
     final fieldStyle = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
-    for (entry in entries)
+    for (entry in entries) {
       rows.push(new Keyed("sheet-input-" + entry.key, new TextField(entry.read(), entry.write, fieldStyle,
         label: entry.label)));
+    }
   }
 
   static function appendSketchAndReferenceStatus(app:ReferenceEditorApp, selected:EditorSceneObject,
@@ -264,15 +292,21 @@ class InspectorPanel {
         ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(scene.selectedSheetBends()))));
     }
     if (scene.hasActiveSketchEdit()) {
-      var summary = scene.sketchEditSummary();
+      final summary = scene.sketchEditSummary();
       if (summary != null) rows.push(new Keyed("sketch-draft-status", new Text(summary)));
-      var sketchTools:Array<Keyed> = [];
-      if (scene.canAddSketchDraftRectangle()) sketchTools.push(new Keyed("add-rectangle",
-        app.sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
-      if (scene.canClearSketchDraft()) sketchTools.push(new Keyed("clear-sketch",
-        app.sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
-      if (sketchTools.length > 0) rows.push(new Keyed("sketch-draft-tools",
-        new Row(sketchTools, ReferenceEditorApp.actionRowStyle())));
+      final sketchTools:Array<Keyed> = [];
+      if (scene.canAddSketchDraftRectangle()) {
+        sketchTools.push(new Keyed("add-rectangle",
+          app.sceneAction("scene.add-sketch-rectangle", "Add rectangle", IconName.Plus)));
+      }
+      if (scene.canClearSketchDraft()) {
+        sketchTools.push(new Keyed("clear-sketch",
+          app.sceneAction("scene.clear-sketch-draft", "Clear sketch", IconName.Close)));
+      }
+      if (sketchTools.length > 0) {
+        rows.push(new Keyed("sketch-draft-tools",
+          new Row(sketchTools, ReferenceEditorApp.actionRowStyle())));
+      }
       rows.push(new Keyed("sketch-draft-actions", new Row([
         new Keyed("apply", app.sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)),
         new Keyed("cancel", app.sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
@@ -282,24 +316,26 @@ class InspectorPanel {
         app.sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));
     }
     // An edit waiting for the user to say which element a reference means (TN7).
-    var pending = scene.pendingReferenceChoice();
+    final pending = scene.pendingReferenceChoice();
     if (pending != null) {
       rows.push(new Keyed("pending-choice-status", new Text(pending.message)));
-      for (candidate in 0...pending.candidates.length) rows.push(new Keyed("pending-choice-" + candidate,
-        new Button("Use " + pending.candidates[candidate], null, () -> {
-          app.runSceneEdit("Could not apply the edit", () -> app.scene.resolvePendingReferenceChoice(candidate));
-        })));
+      for (candidate in 0...pending.candidates.length) {
+        rows.push(new Keyed("pending-choice-" + candidate,
+          new Button("Use " + pending.candidates[candidate], null, () -> {
+            app.runSceneEdit("Could not apply the edit", () -> app.scene.resolvePendingReferenceChoice(candidate));
+          })));
+      }
       rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, () -> {
         app.scene.cancelPendingReferenceChoice();
       })));
     }
     // References that need a look (TN5): what each lost, with a button per element it could mean now.
-    var referenceIssues = scene.selectedReferenceIssues();
+    final referenceIssues = scene.selectedReferenceIssues();
     for (issue in referenceIssues) {
-      var key = "reference-" + issue.index;
+      final key = "reference-" + issue.index;
       rows.push(new Keyed(key + "-status", new Text(issue.message)));
       for (candidate in 0...issue.candidates.length) {
-        var referenceIndex = issue.index;
+        final referenceIndex = issue.index;
         rows.push(new Keyed(key + "-candidate-" + candidate,
           new Button("Use " + issue.candidates[candidate], null, () -> {
             app.runSceneEdit("Could not repair reference",
@@ -307,34 +343,40 @@ class InspectorPanel {
           })));
       }
       if (issue.pickable) {
-        var pickedIndex = issue.index;
+        final pickedIndex = issue.index;
         rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, () -> {
           app.runSceneEdit("Could not repair reference",
             () -> app.scene.repairSelectedReferenceWithPick(pickedIndex));
         })));
       }
     }
-    var supportStatus = scene.selectedSketchSupportStatus();
+    final supportStatus = scene.selectedSketchSupportStatus();
     if (supportStatus != null) {
       if (referenceIssues.length == 0) rows.push(new Keyed("sketch-support-status", new Text(supportStatus)));
-      if (scene.canRepairSelectedSketchSupportFace()) rows.push(new Keyed("repair-sketch-support",
-        app.sceneAction("scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
+      if (scene.canRepairSelectedSketchSupportFace()) {
+        rows.push(new Keyed("repair-sketch-support",
+          app.sceneAction("scene.repair-sketch-support-face", "Repair support face", IconName.Inspect)));
+      }
     }
-    var pickedLabel = scene.selectedElementLabel();
+    final pickedLabel = scene.selectedElementLabel();
     if (pickedLabel != null) rows.push(new Keyed("picked-element", new Text(pickedLabel)));
-    if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) rows.push(new Keyed("face-selection",
-      new Text(scene.selectedCadEdgeIndex >= 0 ? "Selected edge " + (scene.selectedCadEdgeIndex + 1)
-      : scene.selectedCadFaceIndex < 0 ? "Click a CAD face or edge to select it" : selected.kind
-      == "cad-plate" ? "Selected face " + (scene.selectedCadFaceIndex + 1) + " · Add hole uses the picked location"
-      : "Selected face " + (scene.selectedCadFaceIndex + 1))));
-    if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) rows.push(new Keyed("edge-selection",
-      new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
+    if (scene.isCadPart(selected.id) && scene.hasCadOutput(selected.id)) {
+      rows.push(new Keyed("face-selection",
+        new Text(scene.selectedCadEdgeIndex >= 0 ? "Selected edge " + (scene.selectedCadEdgeIndex + 1)
+        : scene.selectedCadFaceIndex < 0 ? "Click a CAD face or edge to select it" : selected.kind
+        == "cad-plate" ? "Selected face " + (scene.selectedCadFaceIndex + 1) + " · Add hole uses the picked location"
+        : "Selected face " + (scene.selectedCadFaceIndex + 1))));
+    }
+    if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) {
+      rows.push(new Keyed("edge-selection",
+        new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
+    }
   }
 
   static function appendKindCommands(app:ReferenceEditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
-    var kindProvider = ObjectKindRegistry.find(selected.kind);
+    final kindProvider = ObjectKindRegistry.find(selected.kind);
     if (kindProvider == null) return;
-    var jobSteps:Array<Keyed> = [];
+    final jobSteps:Array<Keyed> = [];
     for (commandId in kindProvider.commands(app.scene, selected.id)) {
       switch commandId {
         case "scene.create-sketch":
@@ -374,7 +416,7 @@ class InspectorPanel {
       }
     }
     if (jobSteps.length > 0) {
-      var stepStyle = ReferenceEditorApp.actionRowStyle();
+      final stepStyle = ReferenceEditorApp.actionRowStyle();
       stepStyle.childGap = 6.0;
       stepStyle.rowGap = 6.0;
       rows.push(new Keyed("worker-steps", new Row(jobSteps, stepStyle)));
@@ -383,11 +425,11 @@ class InspectorPanel {
 
   static function buildSelectedObjectSection(app:ReferenceEditorApp, selected:EditorSceneObject, context:BuildContext,
       style:LayoutStyle):View {
-    var scene = app.scene;
-    var session = app.session;
-    var simulation = app.simulation;
-    var feature = scene.selectedFeatureKey;
-    var modelKey = session.generation + ":" + selected.id.byteLength() + ":" + selected.id + ":"
+    final scene = app.scene;
+    final session = app.session;
+    final simulation = app.simulation;
+    final feature = scene.selectedFeatureKey;
+    final modelKey = session.generation + ":" + selected.id.byteLength() + ":" + selected.id + ":"
       + (feature == null ? "-1:" : feature.byteLength() + ":" + feature);
     // The rows edit the selected object: they are made again only when the selection changes, so an equal
     // description keeps the inspector's body.
@@ -399,39 +441,49 @@ class InspectorPanel {
       app.scenePropertiesKey = modelKey;
       app.inspectorSelectionRevision = scene.selectionRevision;
     }
-    var propertyStyle = style;
+    final propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
-    var widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
-    var ownership = session.scriptOwnership;
-    var inspectorState = app.inspectorState(modelKey);
-    var inspector = new PropertyInspector(properties, propertyStyle, null, null, inspectorState,
+    final widthClass = app.viewportWidth < 760.0 ? 0 : app.viewportWidth < 1180.0 ? 1 : 2;
+    final ownership = session.scriptOwnership;
+    final inspectorState = app.inspectorState(modelKey);
+    final inspector = new PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
       labelWidth: widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0,
       scrollable: false);
     app.sceneInspector = inspector;
-    var rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
-    if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      HierarchyPanel.simulationLockHint(app, context)));
-    var assembly = session.projectAssemblyDefinition;
-    var instanceId = session.assemblyOccurrenceId(selected.id);
+    final rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
+    if (simulation.isActive()) {
+      rows.push(new Keyed("simulation-hint",
+        HierarchyPanel.simulationLockHint(app, context)));
+    }
+    final assembly = session.projectAssemblyDefinition;
+    final instanceId = session.assemblyOccurrenceId(selected.id);
     if (assembly != null && instanceId != null) {
-      var jointLines:Array<String> = [];
-      for (joint in assembly.joints) if (joint.parent == instanceId
-        || joint.child == instanceId) jointLines.push(joint.id
-        + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
+      final jointLines:Array<String> = [];
+      for (joint in assembly.joints) {
+        if (joint.parent == instanceId
+          || joint.child == instanceId) {
+          jointLines.push(joint.id
+            + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
+        }
+      }
       if (jointLines.length > 0) rows.push(new Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
     }
     if (instanceId != null) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
-      var mateJoint = session.assemblyMateJoint(selected.id);
-      var mateJointType = mateJoint == null ? null : mateJoint.type;
-      if (session.assemblyPartStillFree(selected.id)) rows.push(new Keyed("mate-freedom",
-        new Text("Still free to move under its mates", null, app.appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))));
-      if (mateJointType != null) rows.push(new Keyed("convert-mates-to-joint",
-        app.sceneAction("assembly.convert-to-joint", "Make " + mateJointType + " joint", IconName.Plus)));
+      final mateJoint = session.assemblyMateJoint(selected.id);
+      final mateJointType = mateJoint?.type;
+      if (session.assemblyPartStillFree(selected.id)) {
+        rows.push(new Keyed("mate-freedom",
+          new Text("Still free to move under its mates", null, app.appearance.theme.tokens.textSecondary,
+          TextStyleOverride.text(Length.px(12.0)))));
+      }
+      if (mateJointType != null) {
+        rows.push(new Keyed("convert-mates-to-joint",
+          app.sceneAction("assembly.convert-to-joint", "Make " + mateJointType + " joint", IconName.Plus)));
+      }
     }
     appendSheetAuthoring(app, rows);
     appendSketchAndReferenceStatus(app, selected, rows);
@@ -454,27 +506,31 @@ class InspectorPanel {
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
     final architecture = app.session.architecture;
     if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, app.files);
-    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxon-source"),
-      app.files, context.theme.tokens);
+    if (architecture != null) {
+      return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxon-source"),
+        app.files, context.theme.tokens);
+    }
     final openSite = app.session.site;
-    if (openSite != null) return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens,
-      app.session.path);
+    if (openSite != null) {
+      return AecDeliveryPanel.build(openSite.delivery, null, context.theme.tokens,
+        app.session.path);
+    }
     _ = app.perspectiveViewport;
-    var style = ReferenceEditorApp.fillStyle();
+    final style = ReferenceEditorApp.fillStyle();
     style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     style.background = app.appearance.theme.tokens.surface;
-    var groupKey = app.treeModel.selectionKey();
+    final groupKey = app.treeModel.selectionKey();
     final blueprint = app.session.blueprintAssembly;
     if (blueprint != null) return buildBlueprintSection(app, blueprint, groupKey, context, style);
     final part = app.scene.part;
     if (part != null) return buildPartSection(app, part, context, style);
-    var group = app.treeModel.groupInfo(groupKey);
+    final group = app.treeModel.groupInfo(groupKey);
     final mechanical = app.session.mechanical;
     if (mechanical != null) return buildMechanicalSection(app, mechanical, groupKey, group, style);
     if (group != null) return buildGroupSection(app, groupKey, group, style);
-    var selected = app.scene.object(app.scene.selectedId);
+    final selected = app.scene.object(app.scene.selectedId);
     if (selected == null) {
-      var emptyRows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("INSPECTOR"))];
+      final emptyRows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("INSPECTOR"))];
       // The hint is for an Inspector with nothing else to show.
       if (!addProjectSections(app, emptyRows))
         emptyRows.push(new Keyed("hint", new Text("Select an object to edit its properties.")));
@@ -485,12 +541,12 @@ class InspectorPanel {
 
   /** Adds the project's own panel and its cutting plan, each below a divider. Returns whether there was either. */
   static function addProjectSections(app:ReferenceEditorApp, rows:Array<Keyed>):Bool {
-    var projectPanel = app.projectUiPanel();
+    final projectPanel = app.projectUiPanel();
     if (projectPanel != null) {
       rows.push(new Keyed("project-ui-divider", sectionDivider(app)));
       rows.push(new Keyed("project-ui", projectPanel));
     }
-    var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
+    final sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
     if (sheetWorkflow != null) {
       rows.push(new Keyed("sheet-workflow-divider", sectionDivider(app)));
       rows.push(new Keyed("sheet-workflow", sheetWorkflow));
@@ -500,7 +556,7 @@ class InspectorPanel {
 
   /** A line with room above and below it, between two sections of the Inspector. */
   static function sectionDivider(app:ReferenceEditorApp):View {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(0.0, 12.0, 0.0, 12.0)};
+    final style = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(0.0, 12.0, 0.0, 12.0)};
     return new Column([
       new Keyed("line",
         new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), app.appearance.theme.tokens.border))
@@ -527,10 +583,12 @@ class InspectorPanel {
       return false;
     }
     final fields = draft.rows();
-    if (fields.length > 0) rows.push(new Keyed("component-fields",
-      HxonSchemaInspector.render(fields, label: "Component parameters",
-      style: new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
-      enabled: available(), labelWidth: 112.0, scrollable: false)));
+    if (fields.length > 0) {
+      rows.push(new Keyed("component-fields",
+        HxonSchemaInspector.render(fields, label: "Component parameters",
+        style: new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()},
+        enabled: available(), labelWidth: 112.0, scrollable: false)));
+    }
     function current():Bool return available() && session.recipeDraft == draft && draft.live(session);
     rows.push(new Keyed("component-apply", new Button("Apply", null, () -> {
       if (!current()) return;
@@ -552,9 +610,9 @@ class InspectorPanel {
   /** Metadata and property editors share one scroll document, so wrapping can grow naturally. */
   static function scrollingRows(rows:Array<Keyed>, style:LayoutStyle,
       ?controller:ScrollController):View {
-    var contentStyle = style;
+    final contentStyle = style;
     contentStyle.height = LayoutAxis.fit();
-    var viewportStyle = style;
+    final viewportStyle = style;
     viewportStyle.padding = new Insets(0, 0, 0, 0);
     viewportStyle.childGap = 0;
     return new ScrollView(new Column(rows, contentStyle),
@@ -573,7 +631,7 @@ private class ObservableInspectorHeading implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
-    var id = context.id("heading-root");
+    final id = context.id("heading-root");
     return new Column([
       new Keyed("text", app.sectionHeading(selected.label))
     ]).buildWithId(context, id);

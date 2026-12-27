@@ -3,7 +3,6 @@ package robotkit.streams;
 import robotkit.core.HexDigits;
 import std.collections.ReadonlyArray;
 
-
 /** Immutable model output with the source image's identity and distinct clocks. */
 class ImageDetectionObservation {
   public final producerId:String;
@@ -46,8 +45,12 @@ class ImageDetectionObservation {
       || !HexDigits.isLower(modelDigest, 64) || sourceFrameId == null
       || sourceFrameId == "" || sourceClockId == null || sourceClockId == "" || receivedClockId == null
       || receivedClockId == "" || completedClockId == null || completedClockId == "" || detections == null
-      || droppedFrames < 0) throw "ImageDetectionObservation requires provenance, clocks, and detections";
-    for (value in detections) if (value == null) throw "Null image detection";
+      || droppedFrames < 0) {
+      throw "ImageDetectionObservation requires provenance, clocks, and detections";
+    }
+    for (value in detections) {
+      if (value == null) throw "Null image detection";
+    }
     this.producerId = producerId;
     this.pipelineId = pipelineId;
     this.sensorId = sensorId;

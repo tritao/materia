@@ -1,6 +1,5 @@
 package cnckit.parse;
 
-
 import std.text.StringBuilder;
 import std.text.Utf8Bytes;
 import toolpathkit.path.Provenance;
@@ -12,9 +11,9 @@ import cnckit.CncDialect;
   Numeric words and both LinuxCNC comment forms, with line recovery. The printer dialect keeps
   comments as data, reads string words (`A"name"`), takes the rest of an M117/M118 line as a
   message, ignores line numbers and checksums, and reads Klipper extended commands.
-**/
+ **/
 class CncLexer {
-  public static function parse(source:String, ?dialect:CncDialect = LinuxCnc):CncParseResult {
+  public static function parse(source:String, dialect:CncDialect = LinuxCnc):CncParseResult {
     var printer = dialect == Printer;
     var blocks:Array<CncBlock> = [];
     var diagnostics:Array<CncDiagnostic> = [];
@@ -25,10 +24,12 @@ class CncLexer {
       try {
         var block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
         var slash = line.splitOnce("/");
-        if (slash != null && slash.before.trim() == "") diagnostics.push(new CncDiagnostic(Warning,
-          "CNC_BLOCK_DELETE_IGNORED",
-          new Provenance(index + 1, slash.before.byteLength() + 1, 1),
-          "block-delete marker ignored; block executed"));
+        if (slash != null && slash.before.trim() == "") {
+          diagnostics.push(new CncDiagnostic(Warning,
+            "CNC_BLOCK_DELETE_IGNORED",
+            new Provenance(index + 1, slash.before.byteLength() + 1, 1),
+            "block-delete marker ignored; block executed"));
+        }
         if (block.words.length > 0 || block.command != null || block.comments.length > 0) blocks.push(block);
       } catch (error:CncDiagnostic) {
         diagnostics.push(error);
@@ -72,7 +73,9 @@ class CncLexer {
         } else if (currentCode == ".".code) {
           dots++;
           index++;
-        } else break;
+        } else {
+          break;
+        }
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
       var number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
@@ -98,8 +101,10 @@ class CncLexer {
       var body = semicolon < 0
         ? line.slice(bytes.textIndex(end))
         : line.slice(bytes.textIndex(end), bytes.textIndex(semicolon));
-      if (semicolon >= 0) comments.push(new CncComment(line.slice(bytes.textIndex(semicolon + 1)).trim(),
-        new Provenance(lineNumber, semicolon + 1, len - semicolon)));
+      if (semicolon >= 0) {
+        comments.push(new CncComment(line.slice(bytes.textIndex(semicolon + 1)).trim(),
+          new Provenance(lineNumber, semicolon + 1, len - semicolon)));
+      }
       var arguments = new Map<String, String>();
       for (token in splitArguments(body)) {
         var pair = token.splitOnce("=");
@@ -160,7 +165,9 @@ class CncLexer {
         } else if (currentCode == ".".code) {
           dots++;
           index++;
-        } else break;
+        } else {
+          break;
+        }
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
       var number = Float.parse(line.slice(bytes.textIndex(start), bytes.textIndex(index)).trim()).unwrapOr(Float.NaN);
@@ -170,8 +177,10 @@ class CncLexer {
       // The rest of a display message is text, not words.
       if (letter == "M" && (number == 117 || number == 118)) {
         var message = line.slice(bytes.textIndex(index)).trim();
-        if (message != "") comments.push(new CncComment(message,
-          new Provenance(lineNumber, index + 1, len - index)));
+        if (message != "") {
+          comments.push(new CncComment(message,
+            new Provenance(lineNumber, index + 1, len - index)));
+        }
         break;
       }
     }
@@ -181,7 +190,9 @@ class CncLexer {
   }
 
   static function findByte(bytes:Utf8Bytes, target:Int, from:Int):Int {
-    for (i in from...bytes.length) if (bytes.get(i) == target) return i;
+    for (i in from...bytes.length) {
+      if (bytes.get(i) == target) return i;
+    }
     return -1;
   }
 
@@ -223,8 +234,10 @@ class CncLexer {
     var bytes = value.utf8Bytes();
     if (bytes.length >= 2 && (bytes.get(0) == '"'.code
       || bytes.get(0) == "'".code)
-      && bytes.get(bytes.length - 1) == bytes.get(0)) return value.slice(bytes.textIndex(1),
-      bytes.textIndex(bytes.length - 1));
+      && bytes.get(bytes.length - 1) == bytes.get(0)) {
+      return value.slice(bytes.textIndex(1),
+        bytes.textIndex(bytes.length - 1));
+    }
     return value;
   }
 

@@ -16,13 +16,15 @@ class SwivelHead extends MachineAssembly {
   public function new(?motor:TorqueMotor, ?clamp:RotaryClamp, maxTilt:Float = Math.PI / 4) {
     super();
     if (!Math.isFinite(maxTilt) || maxTilt <= 0 || maxTilt > Math.PI / 4) throw "invalid swivel tilt range";
-    this.motor = motor == null ? new TorqueMotor(new ComponentValues().setNumber("height", 20).setNumber("ratedSpeed",
+    this.motor = motor ?? new TorqueMotor(new ComponentValues().setNumber("height", 20).setNumber("ratedSpeed",
       Math.PI / 12).setNumber("maxSpeed",
-      Math.PI / 6)) : motor;
-    this.clamp = clamp == null ? new RotaryClamp(new ComponentValues().setNumber("outside",
-      200).setNumber("bore", 180)) : clamp;
+      Math.PI / 6));
+    this.clamp = clamp ?? new RotaryClamp(new ComponentValues().setNumber("outside",
+      200).setNumber("bore", 180));
     if (this.motor.parameterNumber("outside") > 150
-      || this.motor.parameterNumber("height") > 20) throw "swivel motor exceeds reference housing seat";
+      || this.motor.parameterNumber("height") > 20) {
+      throw "swivel motor exceeds reference housing seat";
+    }
     bearing = new machinekit.motion.CrossedRollerBearing(new ComponentValues().setNumber("outside",
       180).setNumber("bore",
       150));

@@ -22,7 +22,9 @@ class MillMotorCover extends MachineComponent {
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (Math.min(v.number("width"),
-      Math.min(v.number("depth"), v.number("height"))) <= 4) throw "Motor hood has no interior";
+      Math.min(v.number("depth"), v.number("height"))) <= 4) {
+      throw "Motor hood has no interior";
+    }
     super("MILL-MOTOR-HOOD", "Removable motor hood, mounting detail pending", "painted steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }

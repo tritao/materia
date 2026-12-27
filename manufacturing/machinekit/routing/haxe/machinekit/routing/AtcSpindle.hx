@@ -48,13 +48,15 @@ class AtcSpindle extends AssumedCatalogComponent {
     addConnector("gauge", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, n("length") / 2));
     addConnector("release", Mount, AssemblyFrames.axial(0, 0, n("length")));
-    for (name in ["release_air", "purge_air"]) addPort({
-      name: name,
-      kind: Pneumatic,
-      role: Consumer,
-      iface: PushIn(6),
-      required: true
-    });
+    for (name in ["release_air", "purge_air"]) {
+      addPort({
+        name: name,
+        kind: Pneumatic,
+        role: Consumer,
+        iface: PushIn(6),
+        required: true
+      });
+    }
     addPort({name: "motor", kind: ElectricalPower, role: Consumer, iface: Plug("3-phase-PE", 4), required: true});
   }
   public static function recipeType():ComponentType {
@@ -82,8 +84,10 @@ class AtcSpindle extends AssumedCatalogComponent {
     var body = new Outline(0, 0).line(0.72 * r, 0).line(0.72 * r, 0.05 * l).line(0.9 * r, 0.07 * l).line(r, 0.09 * l)
       .line(r, 0.8 * l).line(0.92 * r, 0.82 * l).line(0.92 * r, 0.95 * l).line(0.6 * r, l).line(0, l).close().turned(b);
     var tools = [taper(b)];
-    for (k => z in [0.35 * l, 0.6 * l]) tools.push(b.label(new Outline(r - 1.5, z).line(r + 1, z).line(r + 1, z + 3)
-      .line(r - 1.5, z + 3).close().turned(b), 'Coolant groove ${k + 1}'));
+    for (k => z in [0.35 * l, 0.6 * l]) {
+      tools.push(b.label(new Outline(r - 1.5, z).line(r + 1, z).line(r + 1, z + 3)
+        .line(r - 1.5, z + 3).close().turned(b), 'Coolant groove ${k + 1}'));
+    }
     return b.label(b.cutAll(b.label(body, "Spindle body"), tools), "Taper and grooves");
   }
 
@@ -99,8 +103,7 @@ class AtcSpindle extends AssumedCatalogComponent {
       .line(0, length).close().turned(b), "ISO30 taper");
   }
   /** Reference cylinder body, assembled as a separate BOM component in SR3. */
-  public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
-    .PneumaticCylinder("ISO15552",
+  public function releaseCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic.PneumaticCylinder("ISO15552",
     n("releaseBore"),
     n("releaseStroke"),
     50);

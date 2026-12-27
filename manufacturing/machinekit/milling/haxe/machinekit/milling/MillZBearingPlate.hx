@@ -35,10 +35,14 @@ class MillZBearingPlate extends MachineComponent {
     if (v.number("width") <= v.number("anchorSpacing") + 12
       || v.number("height") < 20 || v.number("thickness") <= 0 || v.number("bearingZ") < 6
       || v.number("bearingZ") > v.number("height") - 6 || v.number("anchorZ") < 6 || v.number("anchorZ")
-      > v.number("height") - 6) throw "Bearing plate must retain material around its mounting holes";
+      > v.number("height") - 6) {
+      throw "Bearing plate must retain material around its mounting holes";
+    }
     var cross = v.number("crossShaftZ");
     if (cross > 0 && (cross < 18 || cross + 18 > v.number("height") || Math.abs(cross - v.number("bearingZ"))
-      < 31)) throw "Cross-axis shaft passage leaves insufficient bearing-plate material";
+      < 31)) {
+      throw "Cross-axis shaft passage leaves insufficient bearing-plate material";
+    }
     super("MILL-Z-BEARING-PLATE",
       "Machined Z screw bearing crossplate",
       v.get("material") == null ? "steel" : v.token("material"),
@@ -57,20 +61,28 @@ class MillZBearingPlate extends MachineComponent {
       labels.push(label);
     }
     var tap = parameterNumber("bearingTapDepth"), pitch = parameterNumber("bearingPitch") / 2;
-    for (k => x in [-pitch, pitch])
+    for (k => x in [-pitch, pitch]) {
       across(parameterNumber("bearingHole") / 2, tap > 0 ? t / 2 - tap : -t / 2 - 1, x, parameterNumber("bearingZ"),
         'bearing ${k + 1}');
-    for (k => side in [-1, 1]) across(3.3, -t / 2 - 1, side * parameterNumber("anchorSpacing") / 2,
-      parameterNumber("anchorZ"), 'anchor ${k + 1}');
-    if (parameterNumber("crossShaftZ") > 0) across(12, -t / 2 - 1, 0, parameterNumber("crossShaftZ"), "cross shaft");
-    if (values().boolean("guideRelief")) for (k => side in [-1, 1]) {
-      var x = side * parameterNumber("guideSpacing") / 2, half = (parameterNumber("guideWidth") + 6) / 2;
-      tools.push(b.boxBetween(x - half, x + half, -t / 2 - 1, -t / 2 + 6, -1, 18));
-      labels.push('guide relief ${k + 1}');
     }
-    if (values().boolean("topAnchors")) for (k => x in [-70.0, 70.0]) {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14, h + 1));
-      labels.push('top anchor ${k + 1}');
+    for (k => side in [-1, 1]) {
+      across(3.3, -t / 2 - 1, side * parameterNumber("anchorSpacing") / 2,
+        parameterNumber("anchorZ"), 'anchor ${k + 1}');
+    }
+    if (parameterNumber("crossShaftZ") > 0) across(12, -t / 2 - 1, 0, parameterNumber("crossShaftZ"), "cross shaft");
+    if (values().boolean("guideRelief")) {
+      for (k => side in [-1, 1]) {
+        var x = side * parameterNumber("guideSpacing") / 2, half = (parameterNumber("guideWidth") + 6) / 2;
+        tools.push(b.boxBetween(x - half, x + half, -t / 2 - 1, -t / 2 + 6, -1, 18));
+        labels.push('guide relief ${k + 1}');
+      }
+    }
+    if (values().boolean("topAnchors")) {
+      for (k => x in [-70.0, 70.0]) {
+        tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, 0), cadkit.modeling.Vector.Z(), 2.5, h - 14,
+          h + 1));
+        labels.push('top anchor ${k + 1}');
+      }
     }
     var plate = b.label(b.boxBetween(-w / 2, w / 2, -t / 2, t / 2, 0, h), "Plate");
     return b.label(b.cutAll(plate, tools, labels), "Bores and reliefs");

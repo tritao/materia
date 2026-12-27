@@ -4,7 +4,9 @@ import materia.assembly.PositionStiffness;
 class PositionStiffnessTests {
   static function near(value:Float, expected:Float):Void {
     if (Math.abs(value - expected) > 1e-7 * Math.max(1.0,
-      Math.abs(expected))) throw 'Stiffness $value differs from $expected';
+      Math.abs(expected))) {
+      throw 'Stiffness $value differs from $expected';
+    }
   }
   public static function run():Void {
     // EA = 1000 N, two one-metre paths together; q redistributes length between them.
@@ -18,7 +20,9 @@ class PositionStiffnessTests {
     near(range.minimum, 4000.0);
     near(range.maximum, 1000 * (1.0 / 0.1 + 1.0 / 0.9));
     if (range.minimum > 4000
-      || range.maximum < 1000 * (1.0 / 0.1 + 1.0 / 0.9)) throw "Range must enclose the analytic extrema";
+      || range.maximum < 1000 * (1.0 / 0.1 + 1.0 / 0.9)) {
+      throw "Range must enclose the analytic extrema";
+    }
     // A skewed box: the minimum lies on a face, not at a sampled centre or vertex.
     var skew = new PositionStiffness([
       {compliance: 0.0001, coordinates: [{joint: "x", coefficient: 0.001}, {joint: "y", coefficient: 0.001}]},

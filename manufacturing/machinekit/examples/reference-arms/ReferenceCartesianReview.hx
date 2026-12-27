@@ -70,13 +70,15 @@ class ReferenceCartesianReview {
       defer clearance.world.dispose();
       for (i in 0...samples.length) {
         var violation = clearance.violation(samples[i]);
-        if (violation != null) violations.push({
-          sample: i,
-          a: violation.a,
-          b: violation.b,
-          distance: violation.distance,
-          required: violation.required
-        });
+        if (violation != null) {
+          violations.push({
+            sample: i,
+            a: violation.a,
+            b: violation.b,
+            distance: violation.distance,
+            required: violation.required
+          });
+        }
       }
     }
     var report = {

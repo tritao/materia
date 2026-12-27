@@ -242,7 +242,7 @@ class RoofFaceNode {
       final n = e.neighborFace;
       if (n != null && !result.contains(n)) result.push(n);
     }
-    result.sort((a, b) -> a - b);
+    result.sort((a, b) -> std.Comparison.compare(a, b));
     return result;
   }
 }
@@ -312,7 +312,7 @@ class RoofTopology {
     for (e in surface.edges) surfaceEdgeByKey.set(edgeKey(e.a, e.b), e);
 
     // Collect every face's boundary sub-segments in CCW order, handling split edges on multi-wing roofs.
-    final faceSubEdges:Array<Array<{u:Int, v:Int, key:String}>> = [for (_ in faces)[]];
+    final faceSubEdges:Array<Array<{u:Int, v:Int, key:String}>> = [for (_ in faces) []];
     final incidences:Map<String, Array<{faceIndex:Int, u:Int, v:Int}>> = [];
     final orderedKeys:Array<String> = [];
 
@@ -330,7 +330,9 @@ class RoofTopology {
           if (list == null) {
             incidences.set(key, [{faceIndex: faceIndex, u: u, v: v}]);
             orderedKeys.push(key);
-          } else list.push({faceIndex: faceIndex, u: u, v: v});
+          } else {
+            list.push({faceIndex: faceIndex, u: u, v: v});
+          }
         }
       }
     }
@@ -339,7 +341,7 @@ class RoofTopology {
     final edgeIndexByKey:Map<String, Int> = [];
     for (key in orderedKeys) {
       final refs = incidences.get(key) ?? throw new Exception('Missing edge incidences for $key');
-      refs.sort((a, b) -> a.faceIndex - b.faceIndex);
+      refs.sort((a, b) -> std.Comparison.compare(a.faceIndex, b.faceIndex));
       final primary = refs[0];
       final secondary = refs.length > 1 ? refs[1] : null;
       final faceA = faces[primary.faceIndex - 1];

@@ -8,9 +8,9 @@ import std.collections.ReadonlyMap;
  * (terminal names, key legends), where the text is read in a few millimetres.
  */
 class StrokeText {
-  public static inline var CELL_WIDTH:Float = 4.0;
-  public static inline var CELL_HEIGHT:Float = 6.0;
-  public static inline var GAP:Float = 1.5;
+  public static inline final CELL_WIDTH:Float = 4.0;
+  public static inline final CELL_HEIGHT:Float = 6.0;
+  public static inline final GAP:Float = 1.5;
   @:processWide("the parsed constant font, published whole and never changed")
   static var font:Null<Map<String, Array<Array<Float>>>>;
 
@@ -105,7 +105,9 @@ class StrokeText {
       placeY:Float = 0.0,
       rotation:Float = 0.0):Part {
     if (!(height > 0)
-      || !(stroke > 0) || !(z1 > z0) || text == "") throw "Text needs a height, a stroke, a depth and characters";
+      || !(stroke > 0) || !(z1 > z0) || text == "") {
+      throw "Text needs a height, a stroke, a depth and characters";
+    }
     var scale = height / CELL_HEIGHT, half = stroke / 2, total = width(text, height);
     var pieces:Array<Part> = [];
     try {
@@ -146,7 +148,9 @@ class StrokeText {
         pieces.push(glyph[glyph.length - 1].refined());
       }
       var result = pieces.length == 1 ? pieces[0] : Part.fuseAll(pieces);
-      if (pieces.length > 1) for (piece in pieces) piece.close();
+      if (pieces.length > 1) {
+        for (piece in pieces) piece.close();
+      }
       return result;
     } catch (error:Exception) {
       for (piece in pieces) piece.close();
@@ -168,7 +172,9 @@ class StrokeText {
     var offsets:Array<Vector> = [];
     for (i in 0...count) {
       if (i == 0) offsets.push(new Vector(normals[0].x * half, normals[0].y * half));
-      else if (i == count - 1) offsets.push(new Vector(normals[count - 2].x * half, normals[count - 2].y * half));
+      else if (i == count - 1) {
+        offsets.push(new Vector(normals[count - 2].x * half, normals[count - 2].y * half));
+      }
       else {
         var a = normals[i - 1], b = normals[i], dot = a.x * b.x + a.y * b.y;
         var scaleMiter = half / Math.max(1.0 + dot, 1e-6);

@@ -17,9 +17,11 @@ class SimulationTruthLocalization implements Localization {
   var currentState:Null<LocalizationState> = null;
 
   public function new(simulation:Simulation,
-      robotIndex:Int, ?referenceFrame:String = "map", ?bodyFrame:String = "base") {
+      robotIndex:Int, referenceFrame:String = "map", bodyFrame:String = "base") {
     if (simulation == null
-      || robotIndex < 0) throw "Simulation truth localization requires a simulation and valid robot index";
+      || robotIndex < 0) {
+      throw "Simulation truth localization requires a simulation and valid robot index";
+    }
     this.simulation = simulation;
     this.robotIndex = robotIndex;
     this.referenceFrame = referenceFrame;
@@ -36,7 +38,7 @@ class SimulationTruthLocalization implements Localization {
     var qw = value.rotation[3];
     var norm = qx * qx + qy * qy + qz * qz + qw * qw;
     if (!Math.isFinite(norm) || norm <= 1e-12) throw "Simulation returned an invalid base orientation";
-    var scale = 1.0 / Math.pow(norm, 0.5);
+    var scale = 1.0 / Math.sqrt(norm);
     qx *= scale;
     qy *= scale;
     qz *= scale;

@@ -35,7 +35,7 @@ class TableAngle extends MachineComponent {
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var horizontal = b.label(b.boxBetween(0, span, -width / 2, width / 2, -thickness, 0), "Horizontal leg");
     var vertical = b.label(b.boxBetween(0, thickness, -width / 2, width / 2, -span, 0), "Vertical leg");
-    var holes:Array<cadkit.parametric.Feature> = [
+    var holes:Array<Feature> = [
       b.cylinderZ(hole / 2, -thickness - 0.1, 0.1, span / 2, 0),
       b.cylinderAlong(new Vector(0, 0, -span / 2), Vector.X(), hole / 2, -0.1, thickness + 0.1)
     ];
@@ -90,8 +90,10 @@ class TableTop extends MachineComponent {
     var sizes = [width, depth, thickness],
       readable = "TABLE-TOP-" + [for (size in sizes) machinekit.component.Dimension.format(size)].join("x");
     var exact = mounts.length == 0;
-    for (size in sizes) if (Float.parse(machinekit.component.Dimension.format(size).trim()).unwrapOr(Float.NaN) != size)
-      exact = false;
+    for (size in sizes) {
+      if (Float.parse(machinekit.component.Dimension.format(size).trim()).unwrapOr(Float.NaN) != size)
+        exact = false;
+    }
     if (exact && readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     return machinekit.component.PartNumbers.geometry("TABLE-TOP", "drilled",
       machinekit.component.PartNumbers.exactKey(sizes) + machinekit.component.PartNumbers.exactKey(mounts));
@@ -130,8 +132,10 @@ class TableExtrusion extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    if (detail == Envelope) return b.label(b.boxBetween(-profile.size / 2, profile.size / 2, -profile.height / 2,
-      profile.height / 2, 0, length), "Envelope");
+    if (detail == Envelope) {
+      return b.label(b.boxBetween(-profile.size / 2, profile.size / 2, -profile.height / 2,
+        profile.height / 2, 0, length), "Envelope");
+    }
     var body = profile.record(b, length), hardware = foot;
     if (hardware == null) return body;
     var screw = hardware.footSpec();
@@ -158,7 +162,7 @@ class TableRearBrace extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var strap = b.label(b.boxBetween(-width / 2, width / 2, -width / 2, length + width / 2, 0, thickness), "Strap");
-    var holes:Array<cadkit.parametric.Feature> = [for (y in [0, length]) b.cylinderZ(hole / 2, -0.1, thickness + 0.1, 0,
+    var holes:Array<Feature> = [for (y in [0, length]) b.cylinderZ(hole / 2, -0.1, thickness + 0.1, 0,
       y)];
     return b.label(b.cutAll(strap, holes, ["Hole 1", "Hole 2"]), "Drilled strap");
   }

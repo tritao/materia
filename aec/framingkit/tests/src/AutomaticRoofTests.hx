@@ -86,31 +86,33 @@ function layout(text:String,
 @:test function monoRoofBothAxesAndSigns():Void {
   final text = Embed.text("../../examples/mono-roof.hxon")
     .replace('cassettePattern = "WARREN"', '').replace('cassetteSpacing = 600mm', '');
-  for (axis in ["x", "y"]) for (pitch in [20, -20]) {
-    final input = text.replace("pitch = 20", "pitch = " + pitch);
-    final p = layout(axis == "x" ? input : input.replace('ridge = "x"', 'ridge = "y"')
-      .replace("south", "west").replace("north", "east"), onlyRoof());
-    Expect.equal(p.supports.roofs.length, 1);
-    Expect.equal(p.frame.cassettes.length, 1);
-    Expect.equal(p.audit.errors + p.audit.reviews, 0);
-    final u = p.frame.cassettes[0];
-    Expect.equal(u.normal.z > 0 && u.y.z > 0, true);
-    Expect.equal(u.neighbor, 0);
-    Expect.equal(u.bearings.length, 2);
-    Expect.equal(u.schedule.exists(e -> e.member.panel == "ridge"), false);
-    Expect.equal(u.rivets.exists(r -> r.id.contains("/seam/")), false);
-    Expect.equal(u.panels.exists(panel -> Math.abs(panel.y + panel.width - u.width) < 0.001), true);
-    for (b in u.bearings) {
-      Expect.equal(b.high, b.wall.id == (pitch > 0 ? "a3" : "a2"));
-      Expect.equal(b.tieStations.length, b.stations.length);
-      final run = p.frame.walls.find(w -> w.wall.id == b.wall.id) ?? throw new Exception("Missing support");
-      final top = run.schedule.find(e -> e.member.role == "top-track") ?? throw new Exception("Missing track");
-      final point = b.section.points[0];
-      final foot = u.point(b.stations[0], point.y, point.z - u.roof.spec.thickness);
-      Expect.equal(Math.abs(foot.z - run.storey.elevation - top.member.elevation) < 0.001, true);
-      Expect.equal(top.member.elevation > run.storey.clearHeight, b.high);
+  for (axis in ["x", "y"]) {
+    for (pitch in [20, -20]) {
+      final input = text.replace("pitch = 20", "pitch = " + pitch);
+      final p = layout(axis == "x" ? input : input.replace('ridge = "x"', 'ridge = "y"')
+        .replace("south", "west").replace("north", "east"), onlyRoof());
+      Expect.equal(p.supports.roofs.length, 1);
+      Expect.equal(p.frame.cassettes.length, 1);
+      Expect.equal(p.audit.errors + p.audit.reviews, 0);
+      final u = p.frame.cassettes[0];
+      Expect.equal(u.normal.z > 0 && u.y.z > 0, true);
+      Expect.equal(u.neighbor, 0);
+      Expect.equal(u.bearings.length, 2);
+      Expect.equal(u.schedule.exists(e -> e.member.panel == "ridge"), false);
+      Expect.equal(u.rivets.exists(r -> r.id.contains("/seam/")), false);
+      Expect.equal(u.panels.exists(panel -> Math.abs(panel.y + panel.width - u.width) < 0.001), true);
+      for (b in u.bearings) {
+        Expect.equal(b.high, b.wall.id == (pitch > 0 ? "a3" : "a2"));
+        Expect.equal(b.tieStations.length, b.stations.length);
+        final run = p.frame.walls.find(w -> w.wall.id == b.wall.id) ?? throw new Exception("Missing support");
+        final top = run.schedule.find(e -> e.member.role == "top-track") ?? throw new Exception("Missing track");
+        final point = b.section.points[0];
+        final foot = u.point(b.stations[0], point.y, point.z - u.roof.spec.thickness);
+        Expect.equal(Math.abs(foot.z - run.storey.elevation - top.member.elevation) < 0.001, true);
+        Expect.equal(top.member.elevation > run.storey.clearHeight, b.high);
+      }
+      for (e in u.schedule) Expect.equal(p.audit.steps(u.id + "/" + e.member.component.id).length > 0, true);
     }
-    for (e in u.schedule) Expect.equal(p.audit.steps(u.id + "/" + e.member.component.id).length > 0, true);
   }
   for (id in ["a2", "a3"]) {
     final missing = layout(text.replace('#' + id + ' {\n    owner = "a1"',

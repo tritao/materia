@@ -65,7 +65,9 @@ class PrintedPatternTextures {
           nz = part.normals.getDouble(index * 24 + 16);
         // On the printed plane, with the outward normal along the pattern's -X.
         if (Math.abs(dx * ax[0] + dy * ax[1] + dz * ax[2]) > 1e-3
-          || -(nx * ax[0] + ny * ax[1] + nz * ax[2]) < 0.999) continue;
+          || -(nx * ax[0] + ny * ax[1] + nz * ax[2]) < 0.999) {
+          continue;
+        }
         var u = -(dx * ay[0] + dy * ay[1] + dz * ay[2]), v = -(dx * az[0] + dy * az[1] + dz * az[2]);
         face.vertices.push(index);
         face.u.push(u);
@@ -78,8 +80,9 @@ class PrintedPatternTextures {
       }
       if (face.vertices.length < 3) throw 'Part "${part.id}" has no face under its printed pattern';
       if (face.u0 > -pattern.widthMm / 2 + 1e-6 || face.u1 < pattern.widthMm / 2 - 1e-6
-        || face.v0 > -pattern.heightMm / 2 + 1e-6 || face.v1 < pattern.heightMm / 2 - 1e-6)
+        || face.v0 > -pattern.heightMm / 2 + 1e-6 || face.v1 < pattern.heightMm / 2 - 1e-6) {
         throw 'Part "${part.id}" has a printed pattern larger than its face';
+      }
       face.width = Math.ceil((face.u1 - face.u0) * PIXELS_PER_MM);
       face.height = Math.ceil((face.v1 - face.v0) * PIXELS_PER_MM);
       faces.push(face);
@@ -115,13 +118,17 @@ class PrintedPatternTextures {
           board.squareMm / 1000,
           board.markerMm / 1000,
           board.dictionary).image(patternWidth, patternHeight);
-      } else throw 'Part "${part.id}" has a printed pattern that is neither a marker nor a board';
+      } else {
+        throw 'Part "${part.id}" has a printed pattern that is neither a marker nor a board';
+      }
       var left = face.x + Math.round((-pattern.widthMm / 2 - face.u0) * PIXELS_PER_MM);
       var top = Math.round((-pattern.heightMm / 2 - face.v0) * PIXELS_PER_MM);
-      for (row in 0...patternHeight) for (column in 0...patternWidth) {
-        var x = left + column, y = top + row;
-        if (x >= face.x && x < face.x + face.width && y >= 0 && y < height)
-          pixels.set(y * width + x, image.get(row * patternWidth + column));
+      for (row in 0...patternHeight) {
+        for (column in 0...patternWidth) {
+          var x = left + column, y = top + row;
+          if (x >= face.x && x < face.x + face.width && y >= 0 && y < height)
+            pixels.set(y * width + x, image.get(row * patternWidth + column));
+        }
       }
       for (index in 0...face.vertices.length) {
         var vertex = face.vertices[index];

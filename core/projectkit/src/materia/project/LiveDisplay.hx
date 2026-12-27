@@ -31,7 +31,7 @@ class LiveDisplayConfig {
 
   public function joint(signal:String):String {
     var joint = bindings.get(signal);
-    return joint == null ? "" : joint;
+    return joint ?? "";
   }
 }
 
@@ -77,7 +77,7 @@ class LiveDisplays {
   static final drivers:Map<String, LiveDisplayConfig -> LiveDisplaySource> = [];
 
   /** Makes `source` available; a package that knows how to drive a kind of display calls this once. */
-  public static function register(source:String, make:LiveDisplayConfig->LiveDisplaySource):Void {
+  public static function register(source:String, make:(LiveDisplayConfig) -> LiveDisplaySource):Void {
     lock.acquire();
     defer lock.release();
     drivers.set(source, make);
@@ -89,7 +89,7 @@ class LiveDisplays {
     return make == null ? null : make(config);
   }
 
-  static function driver(source:String):Null<LiveDisplayConfig->LiveDisplaySource> {
+  static function driver(source:String):Null<(LiveDisplayConfig) -> LiveDisplaySource> {
     lock.acquire();
     defer lock.release();
     return drivers.get(source);

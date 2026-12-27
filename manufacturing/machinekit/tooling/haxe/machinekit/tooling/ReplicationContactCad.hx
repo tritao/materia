@@ -22,67 +22,72 @@ private enum ContactTarget {
 class ReplicationContactCad {
   public static function review(input:CastingToolingInput, jigs:Array<ReplicationJig>):Array<ToolingValidation> {
     var checks:Array<ToolingValidation> = [], context = input.interfaceContext;
-    for (jig in jigs) for (master in jig.masters) {
-      var prefix = "tooling.replication.cad." + jig.id + "." + master.id;
-      var ids = [input.id, jig.id, master.id];
-      if (master.kind == ReplicationMasterKind.AxisMaster) {
-        checks.push(result(prefix + ".axis-contact",
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Axis reference placement is checked separately; source shaft/connector contact geometry and arbor fixing are not recorded."));
-        continue;
-      }
-      if (context == null) {
-        checks.push(ToolingReadiness.pending(prefix + ".context",
-          ids,
-          "Source assembly context is required for finite contact coverage."));
-        continue;
-      }
-      for (member in master.members) {
-        var key = R.memberKey(member),
-          rule = prefix + ".coverage." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
-        var sources = context.sources
-          .filter(source -> materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceKey(source) == key);
-        if (sources.length != 1) {
-          checks.push(result(rule, ids, ToolingCheckStatus.Fail, "Unknown or ambiguous source contact member: " + key));
+    for (jig in jigs) {
+      for (master in jig.masters) {
+        var prefix = "tooling.replication.cad." + jig.id + "." + master.id;
+        var ids = [input.id, jig.id, master.id];
+        if (master.kind == ReplicationMasterKind.AxisMaster) {
+          checks.push(result(prefix + ".axis-contact",
+            ids,
+            ToolingCheckStatus.Unsupported,
+            "Axis reference placement is checked separately; source shaft/connector contact geometry and arbor fixing are not recorded."));
           continue;
         }
-        var parts:Array<Part> = [];
-        function own(part:Part):Part {
-          parts.push(part);
-          return part;
+        if (context == null) {
+          checks.push(ToolingReadiness.pending(prefix + ".context",
+            ids,
+            "Source assembly context is required for finite contact coverage."));
+          continue;
         }
-        defer {
-          for (part in parts) part.close();
-        }
-        switch sources[0] {
-          case Axis(_, _, _):
-            checks.push(result(rule,
-              ids,
-              ToolingCheckStatus.Unsupported,
-              "A plane master has no finite source-axis contact boundary."));
-          case Precision(owner, requirement, pose):
-            switch requirement.geometry {
-              case Line(_):
-                checks.push(result(rule,
-                  ids,
-                  ToolingCheckStatus.Unsupported,
-                  "Native reference-edge contact geometry is not implemented: " + key));
-              case Plane(_):
-                switch target(input, owner, requirement, parts) {
-                  case ContactUnsupported(reason):
-                    checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
-                  case RealizedContact(contact):
-                    var masterPose = F.compose(jig.pose, master.pose);
-                    var body = own(machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(machinekit.structural
-                      .CastingSolids.record(b, master.body), masterPose)));
-                    var report = machinekit.structural.PlanarContactCad.coverage(body,
-                      F.compose(masterPose, master.reference),
-                      contact,
-                      F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
-                    checks.push(result(rule, ids, report.status, key + ": " + report.message));
-                }
-            }
+        for (member in master.members) {
+          var key = R.memberKey(member),
+            rule = prefix + ".coverage." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+          var sources = context.sources
+            .filter(source -> materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceKey(source)
+            == key);
+          if (sources.length != 1) {
+            checks.push(result(rule, ids, ToolingCheckStatus.Fail,
+              "Unknown or ambiguous source contact member: " + key));
+            continue;
+          }
+          var parts:Array<Part> = [];
+          function own(part:Part):Part {
+            parts.push(part);
+            return part;
+          }
+          defer {
+            for (part in parts) part.close();
+          }
+          switch sources[0] {
+            case Axis(_, _, _):
+              checks.push(result(rule,
+                ids,
+                ToolingCheckStatus.Unsupported,
+                "A plane master has no finite source-axis contact boundary."));
+            case Precision(owner, requirement, pose):
+              switch requirement.geometry {
+                case Line(_):
+                  checks.push(result(rule,
+                    ids,
+                    ToolingCheckStatus.Unsupported,
+                    "Native reference-edge contact geometry is not implemented: " + key));
+                case Plane(_):
+                  switch target(input, owner, requirement, parts) {
+                    case ContactUnsupported(reason):
+                      checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
+                    case RealizedContact(contact):
+                      var masterPose = F.compose(jig.pose, master.pose);
+                      var body = own(machinekit.component.PartRecordings
+                        .evaluate(b -> b.placeFrame(machinekit.structural.CastingSolids.record(b, master.body),
+                        masterPose)));
+                      var report = machinekit.structural.PlanarContactCad.coverage(body,
+                        F.compose(masterPose, master.reference),
+                        contact,
+                        F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
+                      checks.push(result(rule, ids, report.status, key + ": " + report.message));
+                  }
+              }
+          }
         }
       }
     }
@@ -105,7 +110,9 @@ class ReplicationContactCad {
     }
     var bindings = context.inserts.filter(binding -> binding.member == owner);
     if (bindings.length
-      != 1) return ContactUnsupported("External member's finite source geometry is absent from this casting snapshot.");
+      != 1) {
+      return ContactUnsupported("External member's finite source geometry is absent from this casting snapshot.");
+    }
     var matches = input.inserts.filter(insert -> insert.id == bindings[0].id);
     if (matches.length != 1) throw "Source binding has no unique insert geometry: " + bindings[0].id;
     var insert = matches[0];
@@ -133,10 +140,10 @@ class ReplicationContactCad {
   }
 
   /** Detect only holes present before finishing whose opening can enter this
-	 * layer. A blind back-face anchor is not a front-face replication penetration.
-	 * Entry protection extends outward; through drilling is checked in both
-	 * directions. These are protection envelopes, never substituted design cuts.
-	 */
+   * layer. A blind back-face anchor is not a front-face replication penetration.
+   * Entry protection extends outward; through drilling is checked in both
+   * directions. These are protection envelopes, never substituted design cuts.
+   */
   static function layerProtection(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
       box:materia.casting.Box3,
       layer:Part,
@@ -153,14 +160,18 @@ class ReplicationContactCad {
         present = choices[0].route == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting;
       }
       if (!present) continue;
-      var radius = (hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2;
+      var radius = (hole.thread?.majorDiameter ?? hole.diameter) / 2;
       if (hole.counterbore != null) radius = Math.max(radius, hole.counterbore.diameter / 2);
       if (hole.relief != null) radius = Math.max(radius, hole.relief.diameter / 2);
       var farthest = 0.0;
       for (x in [box.x,
-        box.x + box.width]) for (y in [box.y, box.y + box.depth]) for (z in [box.z, box.z + box.height]) {
-        var dx = x - hole.frame.x, dy = y - hole.frame.y, dz = z - hole.frame.z;
-        farthest = Math.max(farthest, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        box.x + box.width]) {
+        for (y in [box.y, box.y + box.depth]) {
+          for (z in [box.z, box.z + box.height]) {
+            var dx = x - hole.frame.x, dy = y - hole.frame.y, dz = z - hole.frame.z;
+            farthest = Math.max(farthest, Math.sqrt(dx * dx + dy * dy + dz * dz));
+          }
+        }
       }
       var travel = farthest + Math.sqrt(box.width * box.width + box.depth * box.depth + box.height * box.height);
       var placed = own(machinekit.component.PartRecordings.evaluate(doc -> doc.placeFrame(doc.cylinderZ(radius,

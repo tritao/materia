@@ -40,8 +40,10 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
       ?retimingBudget:RetimingErrorBudget) {
     if (distance == null || distance.jointCount() != 1 || (path == null) != (curve == null)
       || !Math.isFinite(distanceOffset) || !Math.isFinite(feed) || (path == null ? feed != 0 : feed <= 0)
-      || retimingBudget != null && curve != null && retimingBudget.jointCount()
-      != curve.jointCount) throw "Path publication needs scalar progress, exact geometry metadata and finite bounds";
+      || (retimingBudget != null && curve != null && retimingBudget.jointCount()
+      != curve.jointCount)) {
+      throw "Path publication needs scalar progress, exact geometry metadata and finite bounds";
+    }
     this.distance = distance;
     this.path = path;
     this.curve = curve;
@@ -50,7 +52,7 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
     this.opIndex = opIndex;
     this.shaped = shaped;
     this.retimingBudget = retimingBudget;
-    this.authoredPolyline = authoredPolyline == null ? null : authoredPolyline.copy();
+    this.authoredPolyline = authoredPolyline?.copy();
     this.blendTolerance = blendTolerance;
   }
 
@@ -88,7 +90,9 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
       blendTolerance:Float = 0.0,
       ?retimingBudget:RetimingErrorBudget):PathExecutionContext {
     if (timing == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(lagNs,
-      Int64.ofInt(0)) < 0) throw "Path publication needs a positive output-clock interval";
+      Int64.ofInt(0)) < 0) {
+      throw "Path publication needs a positive output-clock interval";
+    }
     var begin = Int64.sub(beginNs, lagNs), end = Int64.sub(endNs, lagNs);
     var parts:Array<Trajectory> = [];
     function constant(duration:Int64, at:Int64):Void {
@@ -101,15 +105,18 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
       }]));
     }
     try {
-      if (Int64.compare(begin, timing.beginNs) < 0)
+      if (Int64.compare(begin, timing.beginNs) < 0) {
         constant(Int64.sub(Int64.compare(end, timing.beginNs) < 0 ? end : timing.beginNs, begin),
           timing.beginNs);
+      }
       var low = Int64.compare(begin, timing.beginNs) > 0 ? begin : timing.beginNs;
       var high = Int64.compare(end, timing.endNs) < 0 ? end : timing.endNs;
       if (Int64.compare(low, high) < 0) parts.push(timing.copyTrajectory(low, high));
-      if (Int64.compare(end, timing.endNs) > 0) constant(Int64.sub(end,
-        Int64.compare(begin, timing.endNs) > 0 ? begin : timing.endNs),
-        timing.endNs);
+      if (Int64.compare(end, timing.endNs) > 0) {
+        constant(Int64.sub(end,
+          Int64.compare(begin, timing.endNs) > 0 ? begin : timing.endNs),
+          timing.endNs);
+      }
       var flattened = Trajectory.concatenate(parts);
       for (part in parts) part.dispose();
       try return new PathExecutionContext(flattened,
@@ -139,7 +146,7 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
   }
   public function checkerAt(plan:motionkit.trajectory.ExecutionPlan, clock:Int64):Null<PlanCheck> {
     live();
-    return checkHistory == null ? null : checkHistory.at(plan, clock);
+    return checkHistory?.at(plan, clock);
   }
   public function copyDistance():Trajectory {
     live();
@@ -171,7 +178,7 @@ class PathExecutionContext implements ExecutionPlanContext implements std.Dispos
   }
   public function referencePolyline():Null<Array<Transform3>> {
     live();
-    return authoredPolyline == null ? null : authoredPolyline.copy();
+    return authoredPolyline?.copy();
   }
   public function dispose():Void {
     if (!disposed) {

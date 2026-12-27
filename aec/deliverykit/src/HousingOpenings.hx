@@ -24,40 +24,44 @@ class HousingOpenings {
       lots.set(key, tags);
     }
     final text = QuantityExport.field;
-    for (level in plan.levels) for (w in level.walls) for (o in w.openings) {
-      final tag = plan.openingTag(o.id), depth = o.depthIn(w.assembly.thickness);
-      final win = o.kind == "window";
-      final door = plan.door(o.id);
-      final price = win ? "PT22" : w.neighbor == "" ? "PT23" : "PT38";
-      final fields = [
-        price,
-        o.kind,
-        '${o.width}',
-        '${o.height}',
-        text(o.operation),
-        text(o.hinged() || o.operation == "single" ? o.hinge : ""),
-        text(door == null || o.sliding() ? "" : door.swing),
-        text(o.handleStyle()),
-        text(o.materials?.frame?.name ?? o.frameFinish),
-        '${o.frame()}',
-        '${depth}',
-        text(o.materials?.panel?.name ?? ""),
-        '${o.panelDepth(depth)}',
-        '${o.paneCount()}',
-        '${o.mullions}',
-        '${o.transoms}',
-        '${o.sillThickness}',
-        '${o.sillProjection}',
-        text(o.trim?.threshold ?? "none"),
-        '${(o.trim?.threshold ?? "none") == "none" ? 0 : (o.trim?.thickness ?? 0)}',
-        '${glassM2(o).roundTo(6)}'
-      ];
-      add(fields, tag);
-      if (o.shadeProjection > 0) {
-        final hood = ["PT24", "hood", '${o.width}', '${o.shadeProjection}'];
-        while (hood.length < fields.length) hood.push("");
-        hood[12] = '${o.shadeHeight()}';
-        add(hood, tag);
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        for (o in w.openings) {
+          final tag = plan.openingTag(o.id), depth = o.depthIn(w.assembly.thickness);
+          final win = o.kind == "window";
+          final door = plan.door(o.id);
+          final price = win ? "PT22" : w.neighbor == "" ? "PT23" : "PT38";
+          final fields = [
+            price,
+            o.kind,
+            '${o.width}',
+            '${o.height}',
+            text(o.operation),
+            text(o.hinged() || o.operation == "single" ? o.hinge : ""),
+            text(door == null || o.sliding() ? "" : door.swing),
+            text(o.handleStyle()),
+            text(o.materials?.frame?.name ?? o.frameFinish),
+            '${o.frame()}',
+            '${depth}',
+            text(o.materials?.panel?.name ?? ""),
+            '${o.panelDepth(depth)}',
+            '${o.paneCount()}',
+            '${o.mullions}',
+            '${o.transoms}',
+            '${o.sillThickness}',
+            '${o.sillProjection}',
+            text(o.trim?.threshold ?? "none"),
+            '${(o.trim?.threshold ?? "none") == "none" ? 0 : (o.trim?.thickness ?? 0)}',
+            '${glassM2(o).roundTo(6)}'
+          ];
+          add(fields, tag);
+          if (o.shadeProjection > 0) {
+            final hood = ["PT24", "hood", '${o.width}', '${o.shadeProjection}'];
+            while (hood.length < fields.length) hood.push("");
+            hood[12] = '${o.shadeHeight()}';
+            add(hood, tag);
+          }
+        }
       }
     }
     final rows =

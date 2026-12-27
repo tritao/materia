@@ -5,28 +5,28 @@ import cadkit.sketch.SketchNumbers;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	Snapping while drawing, in sketch coordinates and pixels. Candidates, best first: an
-	existing point, a line's midpoint, a curve, alignment with another point's x or y, the grid. Ctrl (or switching
-	snapping off) turns it all off. It only reads the sketch; it never edits it.
-*/
+  Snapping while drawing, in sketch coordinates and pixels. Candidates, best first: an
+  existing point, a line's midpoint, a curve, alignment with another point's x or y, the grid. Ctrl (or switching
+  snapping off) turns it all off. It only reads the sketch; it never edits it.
+ */
 class SketchInference {
   /** How close, in pixels, a candidate must be to take hold. */
-  public static inline var REACH_PIXELS:Float = 8.0;
+  public static inline final REACH_PIXELS:Float = 8.0;
   /** How close, in pixels, an x or y must be to another point's to align with it. */
-  public static inline var ALIGN_PIXELS:Float = 5.0;
+  public static inline final ALIGN_PIXELS:Float = 5.0;
 
   public static function snap(sketch:ConstrainedSketch, solved:Null<SolvedSketch>, picker:Null<SketchPicker>, x:Float,
       y:Float, pixel:Float,
       gridStep:Float = 0, exclude:Array<String> = null, enabled:Bool = true):SketchSnap {
     if (!enabled)
       return new SketchSnap("free", x, y);
-    var skip = exclude == null ? [] : exclude;
+    var skip = exclude ?? [];
     var reach = REACH_PIXELS * pixel;
     if (solved != null) {
       // An existing point.
       var bestPoint:Null<String> = null, bestDistance = reach;
       for (point in sketch.viewPoints()) {
-        if (skip.indexOf(point.id) >= 0)
+        if (skip.contains(point.id))
           continue;
         var at = solved.viewPoint(point.id);
         var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
@@ -45,7 +45,7 @@ class SketchInference {
       bestDistance = reach;
       for (entity in sketch.viewEntities()) {
         final second = entity.second;
-        if (entity.kind != "line" || second == null || skip.indexOf(entity.id) >= 0)
+        if (entity.kind != "line" || second == null || skip.contains(entity.id))
           continue;
         var a = solved.viewPoint(entity.first), b = solved.viewPoint(second);
         var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
@@ -63,7 +63,7 @@ class SketchInference {
     // A curve.
     if (picker != null) {
       var pick = picker.pick(x, y, pixel, REACH_PIXELS);
-      if (pick != null && pick.kind == "entity" && skip.indexOf(pick.id) < 0)
+      if (pick != null && pick.kind == "entity" && !skip.contains(pick.id))
         return new SketchSnap("curve", pick.x, pick.y, null, pick.id);
     }
     // Alignment with another point's x or y, then the grid.
@@ -72,7 +72,7 @@ class SketchInference {
     if (solved != null) {
       var reachX = ALIGN_PIXELS * pixel, reachY = ALIGN_PIXELS * pixel;
       for (point in sketch.viewPoints()) {
-        if (skip.indexOf(point.id) >= 0)
+        if (skip.contains(point.id))
           continue;
         var at = solved.viewPoint(point.id);
         if (Math.abs(at[0] - x) < reachX) {

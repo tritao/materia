@@ -2,8 +2,8 @@ package spatialkit;
 
 /** Canonical length-unit conversions between authored units, millimetres, and SI metres. */
 class LengthUnit {
-  public static inline var METRES_PER_MM:Float = 0.001;
-  public static inline var MM_PER_METRE:Float = 1000.0;
+  public static inline final METRES_PER_MM:Float = 0.001;
+  public static inline final MM_PER_METRE:Float = 1000.0;
 
   public static inline function mmToMetres(mm:Float):Float return mm * METRES_PER_MM;
 
@@ -50,7 +50,9 @@ class LengthUnit {
 
   /** Recovers the canonical unit name from a metres-per-unit scale; throws on unknown scales. */
   public static function fromScale(scale:Float):String {
-    for (unit in ["mm", "cm", "m", "in", "ft"]) if (Math.abs(metresPerUnit(unit) - scale) < 1e-12) return unit;
+    for (unit in ["mm", "cm", "m", "in", "ft"]) {
+      if (Math.abs(metresPerUnit(unit) - scale) < 1e-12) return unit;
+    }
     throw "Unsupported model length scale";
   }
 }

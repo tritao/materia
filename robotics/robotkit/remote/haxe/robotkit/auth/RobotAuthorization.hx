@@ -1,6 +1,5 @@
 package robotkit.auth;
 
-
 import robotkit.core.HexDigits;
 import std.crypto.Sha256;
 import std.json.Json;
@@ -32,37 +31,44 @@ class RobotAuthorization {
       keys(value, ["id", "tokenSha256", "permissions"]);
       var id = text(value, "id"), digest = text(value, "tokenSha256");
       if (principals.exists(id)
-        || !HexDigits.isLower(digest, 64))
+        || !HexDigits.isLower(digest, 64)) {
         throw "Invalid or duplicate authorization identity";
+      }
       var raw = value.array("permissions");
       if (raw == null) throw "Authorization permissions must be an array";
       var permissions:Array<String> = [];
       for (rawPermission in raw) {
         var permission = rawPermission.asText();
         if (permission == null || (permission != "observe" && permission != "command" && permission != "deployment")
-          || permissions.contains(permission)) throw "Unknown or duplicate authorization permission";
+          || permissions.contains(permission)) {
+          throw "Unknown or duplicate authorization permission";
+        }
         permissions.push(permission);
       }
       principals.set(id, new AuthPrincipal(id, permissions));
       hashes.set(id, digest);
     }
     var configured = root.object("deployments");
-    if (configured != null) for (entry in configured) {
-      var relative = text(configured, entry.name);
-      deployments.set(entry.name,
-        std.fs.Path.of(relative).isAbsolute() ? relative : std.fs.Path.of(({var _p = std.fs.Path.of(path).parent();
-      _p == null ? "" : _p.toString();
-      })).join(relative).toString());
+    if (configured != null) {
+      for (entry in configured) {
+        var relative = text(configured, entry.name);
+        deployments.set(entry.name,
+          std.fs.Path.of(relative).isAbsolute() ? relative : std.fs.Path.of(({var _p = std.fs.Path.of(path).parent();
+        _p?.toString() ?? "";
+        })).join(relative).toString());
+      }
     }
   }
   public function authenticate(identity:String, token:String):AuthPrincipal {
     if (identity == null || token == null || token.codePointCount() < 16
-      || token.byteLength() > 4096) throw "Authentication failed";
+      || token.byteLength() > 4096) {
+      throw "Authentication failed";
+    }
     var expected = hashes.get(identity);
     var actual = tokenDigest(token);
     var different = 0;
     // Compare all digest bytes even for an unknown identity.
-    var reference = expected == null ? "".padStart(64, "0") : expected;
+    var reference = expected ?? "".padStart(64, "0");
     var referenceBytes = reference.utf8Bytes();
     var actualBytes = actual.utf8Bytes();
     for (index in 0...64) different |= referenceBytes.get(index) ^ actualBytes.get(index);
@@ -88,6 +94,8 @@ class RobotAuthorization {
     return result;
   }
   static function keys(value:JsonObject, allowed:Array<String>):Void {
-    for (entry in value) if (!allowed.contains(entry.name)) throw "Unknown authorization field";
+    for (entry in value) {
+      if (!allowed.contains(entry.name)) throw "Unknown authorization field";
+    }
   }
 }

@@ -32,7 +32,9 @@ class WeldStationPlanFailure {
   public final reason:String;
   public function new(stationId:String, seams:Array<String>, reason:String) {
     if (stationId == null || stationId == "" || seams == null || seams.length == 0 || reason == null
-      || reason == "") throw "A station-plan failure needs a station, assigned seams and a reason";
+      || reason == "") {
+      throw "A station-plan failure needs a station, assigned seams and a reason";
+    }
     this.stationId = stationId;
     this.seams = seams.copy();
     this.reason = reason;
@@ -59,7 +61,7 @@ class WeldStationPlanner {
       screen:(WeldStationCandidate, String) -> Null<String>,
       verify:(WeldStationCandidate, String) -> Null<String>,
       route:(Pose2, Pose2) -> Null<Float>,
-      ?verifyPlan:WeldStationPlan->Null<WeldStationPlanFailure>):WeldStationPlan {
+      ?verifyPlan:(WeldStationPlan) -> Null<WeldStationPlanFailure>):WeldStationPlan {
     if (screen == null || verify == null) throw "Verified station planning requires a screen and full motion check";
     return new StationVerification(screen, verify, verifyPlan).solve(required, candidates, start, route);
   }
@@ -70,7 +72,9 @@ class WeldStationPlanner {
       access:(WeldStationCandidate, String) -> Null<String>,
       route:(Pose2, Pose2) -> Null<Float>):WeldStationPlan {
     if (required == null || candidates == null || start == null || access == null
-      || route == null) throw "Station planning requires seams, candidates, start, access and navigation";
+      || route == null) {
+      throw "Station planning requires seams, candidates, start, access and navigation";
+    }
     var names = new Map<String, Bool>();
     for (name in required) {
       if (name == null || name == "" || names.exists(name)) throw "Station seams must have unique nonempty names";
@@ -89,13 +93,13 @@ class WeldStationPlanner {
 private class StationVerification {
   final screen:(WeldStationCandidate, String) -> Null<String>;
   final verify:(WeldStationCandidate, String) -> Null<String>;
-  final verifyPlan:Null<WeldStationPlan->Null<WeldStationPlanFailure>>;
+  final verifyPlan:Null<(WeldStationPlan) -> Null<WeldStationPlanFailure>>;
   final screened:Map<String, Map<String, Null<String>>> = new Map();
   final verified:Map<String, Map<String, Null<String>>> = new Map();
 
   public function new(screen:(WeldStationCandidate, String) -> Null<String>,
       verify:(WeldStationCandidate, String) -> Null<String>,
-      verifyPlan:Null<WeldStationPlan->Null<WeldStationPlanFailure>>) {
+      verifyPlan:Null<(WeldStationPlan) -> Null<WeldStationPlanFailure>>) {
     this.screen = screen;
     this.verify = verify;
     this.verifyPlan = verifyPlan;
@@ -137,13 +141,15 @@ private class StationVerification {
         var failure = verifyPlan(plan);
         if (failure == null) return plan;
         var stationIndex = -1;
-        for (index in 0...plan.stations.length) if (plan.stations[index].id == failure.stationId) stationIndex = index;
+        for (index in 0...plan.stations.length) {
+          if (plan.stations[index].id == failure.stationId) stationIndex = index;
+        }
         if (stationIndex < 0) throw "Station-plan verification rejected a station outside the proposed plan";
         var full = results(verified, failure.stationId);
         var rejected = 0;
         for (seam in failure.seams) {
-          if (plan.seams[stationIndex].indexOf(seam)
-            < 0) throw 'Station-plan verification rejected unassigned seam "$seam"';
+          if (!plan.seams[stationIndex].contains(seam))
+            throw 'Station-plan verification rejected unassigned seam "$seam"';
           if (full.get(seam) == null) {
             full.set(seam, failure.reason);
             rejected++;
@@ -174,7 +180,7 @@ private class StationSearch {
     this.candidates = candidates.copy();
     this.start = start;
     this.route = route;
-    var failures:Array<Array<String>> = [for (_ in required)[]];
+    var failures:Array<Array<String>> = [for (_ in required) []];
     for (candidate in candidates) {
       var covered:Array<Bool> = [];
       for (index in 0...required.length) {
@@ -186,21 +192,27 @@ private class StationSearch {
     }
     for (index in 0...required.length) {
       var reachable = false;
-      for (coverage in covers) if (coverage[index]) reachable = true;
+      for (coverage in covers) {
+        if (coverage[index]) reachable = true;
+      }
       if (!reachable) throw 'No welding station covers ${required[index]}: ${failures[index].join("; ")}';
     }
   }
 
   static function checkedCost(value:Null<Float>):Null<Float> {
     if (value != null && (!Math.isFinite(value)
-      || value < 0)) throw "Navigation route costs must be finite and nonnegative, or null for unreachable";
+      || value < 0)) {
+      throw "Navigation route costs must be finite and nonnegative, or null for unreachable";
+    }
     return value;
   }
 
   function edgeCost(from:Int, to:Int):Null<Float> {
     var key = '$from>$to';
-    if (!costs.exists(key)) costs.set(key,
-      checkedCost(route(from < 0 ? start : candidates[from].pose, candidates[to].pose)));
+    if (!costs.exists(key)) {
+      costs.set(key,
+        checkedCost(route(from < 0 ? start : candidates[from].pose, candidates[to].pose)));
+    }
     return costs.get(key);
   }
 
@@ -212,9 +224,11 @@ private class StationSearch {
         var groups:Array<Array<String>> = [];
         for (index in best) {
           var group:Array<String> = [];
-          for (seam in 0...required.length) if (covers[index][seam] && !assigned.exists(required[seam])) {
-            group.push(required[seam]);
-            assigned.set(required[seam], true);
+          for (seam in 0...required.length) {
+            if (covers[index][seam] && !assigned.exists(required[seam])) {
+              group.push(required[seam]);
+              assigned.set(required[seam], true);
+            }
           }
           groups.push(group);
         }
@@ -229,7 +243,7 @@ private class StationSearch {
 
     function search(selected:Array<Int>):Void {
       var keyParts = selected.copy();
-      keyParts.sort((a, b) -> a - b);
+      keyParts.sort((a, b) -> std.Comparison.compare(a, b));
       var key = keyParts.join(",");
       if (visited.exists(key)) return;
       visited.set(key, true);
@@ -241,16 +255,18 @@ private class StationSearch {
       var pivotCount = candidates.length + 1;
       for (seam in 0...required.length) {
         var alreadyCovered = false;
-        for (index in selected) if (covers[index][seam]) {
-          alreadyCovered = true;
-          break;
+        for (index in selected) {
+          if (covers[index][seam]) {
+            alreadyCovered = true;
+            break;
+          }
         }
         if (alreadyCovered) continue;
         complete = false;
         uncovered++;
         var options:Array<Int> = [];
         for (index in 0...candidates.length) {
-          if (selected.indexOf(index) < 0 && covers[index][seam]) options.push(index);
+          if (!selected.contains(index) && covers[index][seam]) options.push(index);
         }
         if (options.length == 0) return;
         if (options.length < pivotCount) {
@@ -268,25 +284,31 @@ private class StationSearch {
       if (complete) {
         // A routeable minimum cover can need a redundant station when smaller covers are
         // disconnected. Enumerate the fillers only after all seam coverage is established.
-        for (index in 0...candidates.length) if (selected.indexOf(index) < 0) {
-          var extended = selected.copy();
-          extended.push(index);
-          search(extended);
+        for (index in 0...candidates.length) {
+          if (!selected.contains(index)) {
+            var extended = selected.copy();
+            extended.push(index);
+            search(extended);
+          }
         }
         return;
       }
 
-      for (index in 0...candidates.length) if (selected.indexOf(index) < 0) {
-        var gain = 0;
-        for (seam in 0...required.length) {
-          var covered = false;
-          for (chosen in selected) if (covers[chosen][seam]) {
-            covered = true;
-            break;
+      for (index in 0...candidates.length) {
+        if (!selected.contains(index)) {
+          var gain = 0;
+          for (seam in 0...required.length) {
+            var covered = false;
+            for (chosen in selected) {
+              if (covers[chosen][seam]) {
+                covered = true;
+                break;
+              }
+            }
+            if (!covered && covers[index][seam]) gain++;
           }
-          if (!covered && covers[index][seam]) gain++;
+          maximumGain = Math.max(maximumGain, gain).toInt();
         }
-        maximumGain = Math.max(maximumGain, gain).toInt();
       }
       if (maximumGain == 0 || selected.length + Math.ceil(uncovered / maximumGain) > size) return;
 

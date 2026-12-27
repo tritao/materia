@@ -51,11 +51,11 @@ class RayCamera implements std.Disposable {
     desc.set_far_plane(spec.farPlane);
     desc.set_clear_color(3, 1.0);
     desc.set_gain(1.0);
-    desc.set_noise_stddev(spec.imageNoise == null ? 0.0 : spec.imageNoise);
-    desc.set_depth_stddev_constant(spec.depthNoiseConstant == null ? 0.0 : spec.depthNoiseConstant);
-    desc.set_depth_stddev_quadratic(spec.depthNoiseQuadratic == null ? 0.0 : spec.depthNoiseQuadratic);
-    desc.set_depth_quantization(spec.depthQuantization == null ? 0.0 : spec.depthQuantization);
-    desc.set_seed(Int64.ofInt(spec.seed == null ? 0 : spec.seed));
+    desc.set_noise_stddev(spec.imageNoise ?? 0.0);
+    desc.set_depth_stddev_constant(spec.depthNoiseConstant ?? 0.0);
+    desc.set_depth_stddev_quadratic(spec.depthNoiseQuadratic ?? 0.0);
+    desc.set_depth_quantization(spec.depthQuantization ?? 0.0);
+    desc.set_seed(Int64.ofInt(spec.seed ?? 0));
     var created = NativeKitSensorSim.nksensor_ray_camera_create(desc);
     if (created.status != NksensorResult.Ok)
       throw 'Ray camera creation failed with SensorKit error ${created.status}';
@@ -79,7 +79,7 @@ class RayCamera implements std.Disposable {
     var depth = Bytes.alloc(pixels * 4);
     var result = NativeKitSensorSim.nksensor_ray_camera_capture(owner.borrow(),
       snapshot.nativeHandle(),
-      view == null ? null : view.nativeValue(),
+      view?.nativeValue(),
       pose,
       Int64.ofInt(sequence),
       rgb,

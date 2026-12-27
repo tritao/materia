@@ -33,7 +33,7 @@ class RailReferenceChecks {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/linear-rail-reference").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Repository not found";
       root = parent;
@@ -60,9 +60,11 @@ class RailReferenceChecks {
     var tampered = output + "tampered",
       file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
     for (dir in [tampered, tampered + "/cad", ({var _p = std.fs.Path.of(file).parent();
-    _p == null ? "" : _p.toString();
-    })]) if (!std.fs.Files.metadata(dir).isOk())
-      std.fs.Files.createDirectory(dir).unwrap();
+    _p?.toString() ?? "";
+    })]) {
+      if (!std.fs.Files.metadata(dir).isOk())
+        std.fs.Files.createDirectory(dir).unwrap();
+    }
     std.fs.Files.writeText(file, "ISO-10303-21; unreviewed replacement").unwrap();
     std.process.Environment.setVariable("MATERIA_HG_REFERENCE", tampered);
     var rejected = false;
@@ -71,8 +73,10 @@ class RailReferenceChecks {
     } catch (_:Exception) rejected = true;
     std.fs.Files.delete(file).unwrap();
     for (dir in [({var _p = std.fs.Path.of(file).parent();
-    _p == null ? "" : _p.toString();
-    }), tampered + "/cad", tampered]) std.fs.Files.delete(dir).unwrap();
+    _p?.toString() ?? "";
+    }), tampered + "/cad", tampered]) {
+      std.fs.Files.delete(dir).unwrap();
+    }
     check(rejected, "Reject unreviewed supplier bytes");
     std.process.Environment.setVariable("MATERIA_HG_REFERENCE",
       configured == null || configured == "" ? cache : configured);
@@ -150,13 +154,15 @@ class RailReferenceChecks {
         part.close();
       }
       // All four tapped holes, independently of the connector coordinates.
-      for (c in block.connectors()) if (c.name.startsWith("mount")) {
-        var hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
-          c.frame.z), Vector.Y(), size.tap, c.frame.y - 5, c.frame.y + 1));
-        var common = preview.intersect(hole);
-        check(common.volume() < 0.001, "Mount connector aligns with supplier tapped hole " + size.profile);
-        common.close();
-        hole.close();
+      for (c in block.connectors()) {
+        if (c.name.startsWith("mount")) {
+          var hole = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
+            c.frame.z), Vector.Y(), size.tap, c.frame.y - 5, c.frame.y + 1));
+          var common = preview.intersect(hole);
+          check(common.volume() < 0.001, "Mount connector aligns with supplier tapped hole " + size.profile);
+          common.close();
+          hole.close();
+        }
       }
       var nominalRail = LinearRail.metric(size.profile, 150,
         LinearRail.NOMINAL),

@@ -26,7 +26,7 @@ class RobotRuntimeJointBlueprint {
   public final childFramePosition:Array<Float>;
   public final childFrameRotation:Array<Float>;
   public final axis:Array<Float>;
-  /** Passive dynamics: reflected inertia, viscous damping and dry friction. */
+  /* Passive dynamics: reflected inertia, viscous damping and dry friction. */
   /** How far past its limits the joint's end stops sit; see `JointLimits.overtravel`. */
   public var overtravel:Float = 0.0;
   /**
@@ -78,11 +78,11 @@ class RobotRuntimeJointBlueprint {
     this.maxRate = maxRate;
     this.maxAcceleration = maxAcceleration;
     this.maxJerk = maxJerk;
-    this.parentFramePosition = parentFramePosition == null ? [0.0, 0.0, 0.0] : parentFramePosition.copy();
-    this.parentFrameRotation = parentFrameRotation == null ? [0.0, 0.0, 0.0, 1.0] : parentFrameRotation.copy();
-    this.childFramePosition = childFramePosition == null ? [0.0, 0.0, 0.0] : childFramePosition.copy();
-    this.childFrameRotation = childFrameRotation == null ? [0.0, 0.0, 0.0, 1.0] : childFrameRotation.copy();
-    this.axis = axis == null ? [0.0, 0.0, 1.0] : axis.copy();
+    this.parentFramePosition = parentFramePosition?.copy() ?? [0.0, 0.0, 0.0];
+    this.parentFrameRotation = parentFrameRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
+    this.childFramePosition = childFramePosition?.copy() ?? [0.0, 0.0, 0.0];
+    this.childFrameRotation = childFrameRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
+    this.axis = axis?.copy() ?? [0.0, 0.0, 1.0];
   }
 
   public function requireRate():Float {
@@ -105,10 +105,10 @@ class RobotRuntimeJointBlueprint {
     value.set_child_link(childLink);
     value.set_lower_limit(lowerLimit);
     value.set_upper_limit(upperLimit);
-    value.set_max_effort(maxEffort == null ? 0.0 : maxEffort);
-    value.set_max_acceleration(maxAcceleration == null ? 0.0 : maxAcceleration);
-    value.set_max_velocity(maxRate == null ? 0.0 : maxRate);
-    value.set_max_jerk(maxJerk == null ? 0.0 : maxJerk);
+    value.set_max_effort(maxEffort ?? 0.0);
+    value.set_max_acceleration(maxAcceleration ?? 0.0);
+    value.set_max_velocity(maxRate ?? 0.0);
+    value.set_max_jerk(maxJerk ?? 0.0);
     value.set_limit_flags((maxEffort == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_EFFORT) | (maxRate
       == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_VELOCITY) | (maxAcceleration
       == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_ACCELERATION) | (maxJerk

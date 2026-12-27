@@ -55,8 +55,9 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxo
     source.replace('scale = 50', 'scale = 0'),
     source.replace('number = "A201"', 'number = "A101"'),
     source.replace('number = "A101"', 'number = "A101" paper = "A9"')
-  ])
+  ]) {
     Expect.that(Plan.load(bad).isErr());
+  }
   Expect.that(archkit.NamedSection.remove(plan, "f1").isErr());
   Expect.that(archkit.NamedElevation.remove(plan, "f2").isErr());
   final edited = plan.setLength("a1", "width", 6500).unwrap();
@@ -136,8 +137,12 @@ function expectPrintable(plan:Plan):Void {
     for (v in page.views) {
       Expect.that(v.width > 0 && v.height > 0);
       Expect.that(v.x >= 9 && v.y >= 9 && v.x + v.width <= page.width - 9 && v.y + v.height <= page.height - 30);
-      for (o in page.views) if (o != v) Expect.that(v.x + v.width <= o.x || o.x + o.width <= v.x
-        || v.y + v.height <= o.y || o.y + o.height <= v.y);
+      for (o in page.views) {
+        if (o != v) {
+          Expect.that(v.x + v.width <= o.x || o.x + o.width <= v.x
+            || v.y + v.height <= o.y || o.y + o.height <= v.y);
+        }
+      }
     }
   }
 }
@@ -146,8 +151,10 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   var source = 'Building "Tower" #1 {\n  exterior = "e0"\n  partition = "e1"\n'
     + '  assembly "Envelope" #e0 { layer "Exterior" #e01 { thickness = 300mm } }\n'
     + '  assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }\n';
-  for (i in 0...storeys) source += '  level "Floor $i" #f$i { elevation = ${i * 3}m height = 3m slab = 200mm\n'
-    + '    space "Room" #b$i { use = "room" width = ${width}m depth = ${depth}m }\n  }\n';
+  for (i in 0...storeys) {
+    source += '  level "Floor $i" #f$i { elevation = ${i * 3}m height = 3m slab = 200mm\n'
+      + '    space "Room" #b$i { use = "room" width = ${width}m depth = ${depth}m }\n  }\n';
+  }
   return Plan.load(source + "}").unwrap();
 }
 
@@ -158,7 +165,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final elevations = archkit.NamedElevation.list(plan);
   Expect.equal(elevations.length, 4);
   for (side in [bimkit.core.Boundary.Face.South, North, East, West])
-    Expect.equal(elevations.filter(e -> e.side == side && e.name == archkit.NamedElevation.title(side)).length, 1);
+    Expect.equal(elevations.count(e -> e.side == side && e.name == archkit.NamedElevation.title(side)), 1);
   final sections = archkit.NamedSection.list(plan);
   Expect.equal(sections.length, 1);
   Expect.that(sections[0].name == "A" && sections[0].alongX && sections[0].offset == 1500);
@@ -242,32 +249,32 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final plan = sheetHouse();
   final touched = Sheets.move(plan, "f12", 26, 40).unwrap();
   final outside = Sheets.move(touched, "f21", 1, 1).unwrap();
-  final report = archkit.SheetExport.review(outside, null);
+  final report = SheetExport.review(outside, null);
   Expect.equal(report.errors.length, 2);
   Expect.that(report.errors[0].contains("A101") && report.errors[0].contains("Ground floor")
     && report.errors[0].contains("Upper floor") && report.errors[0].contains("overlap"));
   Expect.that(report.errors[1].contains("A201") && report.errors[1].contains("South - Street")
     && report.errors[1].contains("drawing area"));
   Expect.that(report.write("invalid").isErr());
-  final single = archkit.SheetExport.review(touched, "f20");
+  final single = SheetExport.review(touched, "f20");
   Expect.equal(single.pages.length, 1);
   Expect.equal(single.errors.length, 0);
   Expect.equal(single.warnings.length, 1);
   Expect.that(single.warnings[0].contains("A201") && single.warnings[0].contains("revision"));
-  Expect.that(archkit.SheetExport.review(plan, "missing").errors.length == 1);
+  Expect.that(SheetExport.review(plan, "missing").errors.length == 1);
 }
 
 @:test function issueDetails():Void {
   final plan = archkit.SheetEdit.create(sheetHouse()).unwrap();
   final id = plan.binding.value.sheet[2].header.id ?? "";
-  final blank = archkit.SheetExport.review(plan, id);
+  final blank = SheetExport.review(plan, id);
   Expect.equal(blank.errors.length, 0);
   Expect.that(blank.warnings.join(" ").contains("No views") && blank.warnings.join(" ").contains("title"));
   final updated = archkit.SheetEdit.update(plan, id, "A000", "Index", "A3", false,
     new SheetDetails("JS", "AM", "Draft")).unwrap();
   final revised = archkit.SheetEdit.revise(updated, id, "P01", "2026-12-23", "Review").unwrap();
   final ready = archkit.SheetEdit.place(revised, id, Sheets.registerView, 1).unwrap();
-  final review = archkit.SheetExport.review(ready, id);
+  final review = SheetExport.review(ready, id);
   Expect.equal(review.errors.length, 0);
   Expect.equal(review.warnings.length, 0);
 }
@@ -276,7 +283,7 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   final plan = sheetHouse();
   final first = archkit.SheetEdit.revise(plan, "f10", "P01", "2026-12-10", "First").unwrap();
   final latest = archkit.SheetEdit.revise(first, "f10", "P02", "2026-12-23", "Review").unwrap();
-  final batch = archkit.SheetExport.review(latest, null, ["f20", "f10", "f20"]);
+  final batch = SheetExport.review(latest, null, ["f20", "f10", "f20"]);
   Expect.that(batch.batch && !batch.all);
   Expect.equal(batch.errors.length, 0);
   Expect.equal(batch.pages.length, 2);
@@ -285,13 +292,13 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.equal(batch.names[1], "A201 - Exterior elevations");
   Expect.that(batch.write("bad.pdf").isErr());
   final moved = Sheets.move(latest, "f12", 26, 40).unwrap();
-  final valid = archkit.SheetExport.review(moved, null, ["f20"]);
+  final valid = SheetExport.review(moved, null, ["f20"]);
   Expect.equal(valid.pages.length, 1);
   Expect.equal(valid.errors.length, 0);
   Expect.equal(valid.warnings.length, 1);
-  Expect.that(archkit.SheetExport.review(moved, null, ["f10", "f20"]).errors.length > 0);
-  Expect.that(archkit.SheetExport.review(plan, null, []).errors.length > 0);
-  Expect.that(archkit.SheetExport.review(plan, null, ["f10", "missing"]).errors.length > 0);
+  Expect.that(SheetExport.review(moved, null, ["f10", "f20"]).errors.length > 0);
+  Expect.that(SheetExport.review(plan, null, []).errors.length > 0);
+  Expect.that(SheetExport.review(plan, null, ["f10", "missing"]).errors.length > 0);
 }
 
 @:test function pinnedDimensionsOnSheets():Void {
@@ -314,12 +321,14 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   Expect.that(svg.contains(">6000</text>") && svg.contains(">3000</text>") && svg.contains(">1600</text>"));
   for (view in page.views) {
     var baseline = false, window = false, depth = false;
-    for (mark in view.marks) switch mark {
-      case Line(x, y, u, v, _, _) if (x == view.px(0) && u == view.px(6000) && v == y && y == view.py(-1250)):
-        baseline = true;
-      case Label(x, _, "1200", _, _) if (Math.abs(x - view.px(4200)) < 0.001): window = true;
-      case VerticalLabel(_, y, "3000", _, _) if (Math.abs(y - view.py(1500)) < 0.001): depth = true;
-      default:
+    for (mark in view.marks) {
+      switch mark {
+        case Line(x, y, u, v, _, _) if (x == view.px(0) && u == view.px(6000) && v == y && y == view.py(-1250)):
+          baseline = true;
+        case Label(x, _, "1200", _, _) if (Math.abs(x - view.px(4200)) < 0.001): window = true;
+        case VerticalLabel(_, y, "3000", _, _) if (Math.abs(y - view.py(1500)) < 0.001): depth = true;
+        default:
+      }
     }
     Expect.that(baseline && window && depth);
   }
@@ -358,12 +367,14 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
     for (view in Sheets.compose(model, "b01").unwrap().views) {
       var height = false, width = false;
       final crossing = view.py(3150 + 8 * view.scale);
-      for (mark in view.marks) switch mark {
-        case VerticalLabel(x, y, "2000", _, _):
-          height = manual ? x < view.px(1850) : x > view.px(2150) && Math.abs(y - crossing) > 4;
-        case Line(x, y, u, v, _, _) if (x == view.px(2000) && u == view.px(6000) && y == v):
-          width = Math.abs(y - crossing) < 0.01;
-        default:
+      for (mark in view.marks) {
+        switch mark {
+          case VerticalLabel(x, y, "2000", _, _):
+            height = manual ? x < view.px(1850) : x > view.px(2150) && Math.abs(y - crossing) > 4;
+          case Line(x, y, u, v, _, _) if (x == view.px(2000) && u == view.px(6000) && y == v):
+            width = Math.abs(y - crossing) < 0.01;
+          default:
+        }
       }
       Expect.that(height && width);
     }
@@ -420,12 +431,14 @@ function tower(storeys:Int, width:Int, depth:Int):Plan {
   for (v in [ticks, arrowView, dotView]) {
     Expect.equal(v.px(5000) - v.px(0), 100.0);
     var strokes = 0, heads = 0, circles = 0, size = 0.0;
-    for (mark in v.marks) switch mark {
-      case Line(_, _, _, _, _, pen) if (pen == archkit.DimensionFormat.tickPen): strokes++;
-      case Polygon(points, ink, _) if (points.length == 3 && ink == Sheet.dark): heads++;
-      case Polygon(points, _, _) if (points.length == 16): circles++;
-      case Label(_, _, "10300", height, _): size = height;
-      default:
+    for (mark in v.marks) {
+      switch mark {
+        case Line(_, _, _, _, _, pen) if (pen == archkit.DimensionFormat.tickPen): strokes++;
+        case Polygon(points, ink, _) if (points.length == 3 && ink == Sheet.dark): heads++;
+        case Polygon(points, _, _) if (points.length == 16): circles++;
+        case Label(_, _, "10300", height, _): size = height;
+        default:
+      }
     }
     Expect.equal(size, v == ticks ? 2.5 : v == arrowView ? 3.5 : 3.0);
     Expect.that((strokes > 0) == (v == ticks));

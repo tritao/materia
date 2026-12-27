@@ -10,16 +10,24 @@ class AnimKitTests {
     var asset = AnimationAsset.load(path);
     if (asset.warnings.length != 0) throw 'Unexpected import warnings: ${asset.warnings.join("; ")}';
     if (asset.primitives.length != 2 || !asset.primitives[0].skinned
-      || !asset.primitives[0].hasTexcoords) throw "Soldier meshes did not import as skinned, textured primitives";
+      || !asset.primitives[0].hasTexcoords) {
+      throw "Soldier meshes did not import as skinned, textured primitives";
+    }
     if (asset.materials.length != 1 || asset.materials[0].baseColorImage != 0
-      || asset.imageCount != 1) throw "Soldier material did not keep its colormap texture";
+      || asset.imageCount != 1) {
+      throw "Soldier material did not keep its colormap texture";
+    }
     if (asset.imageWidth(0) <= 0 || asset.readImage(0).length
-      != asset.imageWidth(0) * asset.imageHeight(0) * 4) throw "Soldier colormap did not decode to RGBA8";
+      != asset.imageWidth(0) * asset.imageHeight(0) * 4) {
+      throw "Soldier colormap did not decode to RGBA8";
+    }
     var walk = asset.clipIndex("walk");
     var idle = asset.clipIndex("idle");
     if (walk < 0 || idle < 0 || asset.clipDurations[walk] <= 0.0) throw "Soldier clips are missing";
     if (asset.readIndices(0).length
-      != asset.primitives[0].indexCount * 4) throw "Index buffer size does not match the primitive";
+      != asset.primitives[0].indexCount * 4) {
+      throw "Index buffer size does not match the primitive";
+    }
 
     var instance = new AnimationInstance(asset);
     var rest = instance.bounds();
@@ -36,7 +44,9 @@ class AnimKitTests {
     player.advance(0.1);
     if (player.currentClip() != idle) throw "Crossfade did not switch the current clip";
     if (instance.readJointMatrices().length
-      != asset.jointNames.length * 64) throw "Joint matrix buffer has the wrong size";
+      != asset.jointNames.length * 64) {
+      throw "Joint matrix buffer has the wrong size";
+    }
 
     // A clip started in the middle of a crossfade continues from the blend it was in: the pose
     // must not snap to the current clip alone.
@@ -50,7 +60,9 @@ class AnimKitTests {
     settled.advance(0.2);
     var idleOnly = instance.readJointMatrices();
     if (matrixGap(blended, idleOnly)
-      < 1e-3) throw "The mid-fade blend is indistinguishable from the current clip, so the test proves nothing";
+      < 1e-3) {
+      throw "The mid-fade blend is indistinguishable from the current clip, so the test proves nothing";
+    }
     player.restart(walk);
     player.advance(asset.clipDurations[walk] * 0.25);
     player.play(idle, 0.4);
@@ -59,7 +71,9 @@ class AnimKitTests {
     player.advance(0.0);
     var continued = instance.readJointMatrices();
     if (matrixGap(blended,
-      continued) > 1e-3) throw 'Starting a clip mid-fade snapped the pose by ${matrixGap(blended, continued)}';
+      continued) > 1e-3) {
+      throw 'Starting a clip mid-fade snapped the pose by ${matrixGap(blended, continued)}';
+    }
 
     // An overlay mixes a clip over the playing one at the weight it is given: none is the clip alone, all is the
     // overlay alone, and half is a pose of neither.
@@ -77,12 +91,16 @@ class AnimKitTests {
     walkAlone.restart(walk);
     walkAlone.advance(0.0);
     if (matrixGap(onlyOverlay,
-      instance.readJointMatrices()) > 1e-4) throw "An overlay at full weight is not the overlay clip alone";
+      instance.readJointMatrices()) > 1e-4) {
+      throw "An overlay at full weight is not the overlay clip alone";
+    }
     overlay.setOverlay(walk, 0.5);
     overlay.advance(0.0);
     var halfway = instance.readJointMatrices();
     if (matrixGap(halfway, plain) < 1e-3 || matrixGap(halfway,
-      onlyOverlay) < 1e-3) throw "An overlay at half weight is not between the two poses";
+      onlyOverlay) < 1e-3) {
+      throw "An overlay at half weight is not between the two poses";
+    }
     // Held at a time, the overlay is the clip at that time however long it has been playing.
     overlay.setOverlay(walk, 1.0, asset.clipDurations[walk] * 0.4);
     overlay.advance(1.7);
@@ -102,9 +120,13 @@ class AnimKitTests {
     var skinned = instance.readPositions(0);
     overlay.pose(asset.clipDurations[walk] * 0.2);
     if (matrixGap(instance.readJointMatrices(),
-      matricesBefore) < 1e-3) throw "Evaluating a pose did not move the joints";
+      matricesBefore) < 1e-3) {
+      throw "Evaluating a pose did not move the joints";
+    }
     if (instance.readPositions(0).compare(skinned) != 0
-      || skinned.compare(before) == 0) throw "Evaluating a pose alone skinned the geometry, or the test moved nothing";
+      || skinned.compare(before) == 0) {
+      throw "Evaluating a pose alone skinned the geometry, or the test moved nothing";
+    }
     overlay.advance(0.0);
     if (instance.readPositions(0).compare(skinned) == 0) throw "A full evaluation after a pose did not skin";
     // Taking the overlay out and putting it back keeps its clock: it does not start over.
@@ -139,8 +161,10 @@ class AnimKitTests {
 
   static function matrixGap(a:std.bytes.Bytes, b:std.bytes.Bytes):Float {
     var worst = 0.0;
-    for (index in 0...(a.length / 4).toInt()) worst = Math.max(worst,
-      Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4)));
+    for (index in 0...(a.length / 4).toInt()) {
+      worst = Math.max(worst,
+        Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4)));
+    }
     return worst;
   }
 

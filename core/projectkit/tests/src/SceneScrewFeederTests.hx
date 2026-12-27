@@ -42,7 +42,7 @@ class SceneScrewFeederTests {
       "Mission wire retains deposit units and buffering");
     var envelope = std.json.Json.parse(std.wire.JsonWire.encode([feeder])).unwrap();
     var valueField = envelope.field("value");
-    var value = valueField == null ? null : valueField.asList();
+    var value = valueField?.asList();
     if (value == null) throw "Generated feeder schema missing value";
     var fields = value[0].asList();
     if (fields == null) throw "Generated feeder schema missing fields";
@@ -115,7 +115,7 @@ class SceneScrewFeederTests {
     SceneScrewFeeders.validate([feed], feedMission, scene);
     check(true, "Feeder packet resolves its named free supply and sensor");
     function withFeed(f:SceneScrewFeeder, ?presentSensor:String, ?inventory:Array<String>,
-        ?deposit:materia.assembly.AssemblyRecord.AssemblyFrame, ?bufferCapacity:Int,
+        ?deposit:AssemblyFrame, ?bufferCapacity:Int,
         ?deliveryTimeout:Float):SceneScrewFeeder return {
           id: f.id,
           presenter: f.presenter,

@@ -87,7 +87,9 @@ class ScenePropertyFields {
             null;
         };
         if (number == null || !Math.isFinite(number) || (!signed
-          && number <= 0)) return signed ? "Position must be finite" : "Dimension must be finite and positive";
+          && number <= 0)) {
+          return signed ? "Position must be finite" : "Dimension must be finite and positive";
+        }
         return null;
       }
     };
@@ -111,8 +113,8 @@ class ScenePropertyFields {
   public static function bracketProperty(scene:EditorScene, id:String,
       key:String,
       label:String,
-      read:CadBracketModel->Float,
-      write:Float->Void,
+      read:(CadBracketModel) -> Float,
+      write:(Float) -> Void,
       prefix:String):PropertyDescriptor {
     var options = new PropertyDescriptorOptions {recordHistory = false, category = "Geometry", unit = "m", step = 0.001,
       minimum = 0.000001, maximum = 1000000.0, validator = (_, value) -> {
@@ -154,8 +156,8 @@ class ScenePropertyFields {
           default:
             null;
         };
-        return number == null
-          || !Math.isFinite(number) || number <= 0 ? "Extrusion depth must be finite and positive" : null;
+        return (number == null
+          || !Math.isFinite(number) || number <= 0) ? "Extrusion depth must be finite and positive" : null;
       }
     };
     return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
@@ -188,8 +190,8 @@ class ScenePropertyFields {
           default:
             null;
         };
-        return number == null
-          || !Math.isFinite(number) || number <= 0 ? "Fillet radius must be finite and positive" : null;
+        return (number == null
+          || !Math.isFinite(number) || number <= 0) ? "Fillet radius must be finite and positive" : null;
       }
     };
     return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
@@ -212,7 +214,7 @@ class ScenePropertyFields {
   public static function boolProperty(scene:EditorScene, id:String,
       key:String,
       label:String,
-      read:EditorSceneObject->Bool,
+      read:(EditorSceneObject) -> Bool,
       category:String,
       prefix:String):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
@@ -222,9 +224,11 @@ class ScenePropertyFields {
       value) -> switch value {
         case Bool(next):
           var data = scene.records();
-          for (item in data) if (item.id == id) {
-            if (key == "collision") item.collisionEnabled = next;
-            else item.dynamicBody = next;
+          for (item in data) {
+            if (item.id == id) {
+              if (key == "collision") item.collisionEnabled = next;
+              else item.dynamicBody = next;
+            }
           }
           scene.replaceObjects(data, scene.selectedId);
         default:
@@ -235,7 +239,7 @@ class ScenePropertyFields {
   public static function numberProperty(scene:EditorScene, id:String,
       key:String,
       label:String,
-      read:EditorSceneObject->Float,
+      read:(EditorSceneObject) -> Float,
       min:Float,
       max:Float,
       unit:String,
@@ -261,7 +265,9 @@ class ScenePropertyFields {
         };
         if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
         var data = scene.records();
-        for (item in data) if (item.id == id) item.mass = next;
+        for (item in data) {
+          if (item.id == id) item.mass = next;
+        }
         scene.replaceObjects(data, scene.selectedId);
       }, options);
   }
@@ -283,11 +289,13 @@ class ScenePropertyFields {
         {name: "gap2", label: "End gap"},
         {name: "extend1", label: "Start extension"},
         {name: "extend2", label: "End extension"}
-      ]) fields.push({
-        name: "sheet." + field.name,
-        label: field.label,
-        unit: "mm"
-      });
+      ]) {
+        fields.push({
+          name: "sheet." + field.name,
+          label: field.label,
+          unit: "mm"
+        });
+      }
     }
     if (selected == null || !selected.active) return;
     var featureId = selected.id.toInt();
@@ -383,8 +391,10 @@ class ScenePropertyFields {
   /** A reference dimension's measured value in the draft's solution (its stored value until it has one). */
   static function measuredDimension(scene:EditorScene, constraintId:String):Float {
     var solution = scene.sketchController.solution();
-    if (solution != null) try return solution.measured(constraintId) catch (_:Exception) {
-      // The solution has no measurement for it yet: the stored value stands.
+    if (solution != null) {
+      try return solution.measured(constraintId) catch (_:Exception) {
+        // The solution has no measurement for it yet: the stored value stands.
+      }
     }
     return sketchConstraint(scene, constraintId).value;
   }
@@ -414,8 +424,8 @@ class ScenePropertyFields {
       label:String,
       unit:String,
       positive:Bool,
-      read:Void->Float,
-      write:Null<Float->Void>):PropertyDescriptor {
+      read:() -> Float,
+      write:Null<(Float) -> Void>):PropertyDescriptor {
     var options = new PropertyDescriptorOptions {category = "Sketch draft", recordHistory = false, readOnly = write
       == null, unit, minimum = positive ? 0.000001 : null, step = 0.1, validator = (_, value) -> {
         var number:Null<Float> = switch (value) {
@@ -426,8 +436,8 @@ class ScenePropertyFields {
           default:
             null;
         };
-        return number == null || !Math.isFinite(number)
-          || (positive && number <= 0)
+        return (number == null || !Math.isFinite(number)
+          || (positive && number <= 0))
           ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
       }
     };
@@ -443,8 +453,10 @@ class ScenePropertyFields {
             throw "Sketch values must be numeric";
         };
         if (!Math.isFinite(number)
-          || (positive && number <= 0)) throw (positive
-          ? "Value must be finite and positive" : "Value must be finite");
+          || (positive && number <= 0)) {
+          throw (positive
+            ? "Value must be finite and positive" : "Value must be finite");
+        }
         var apply = write;
         if (apply == null) throw "This value is measured, not edited";
         apply(number);
@@ -455,17 +467,21 @@ class ScenePropertyFields {
   static function sketchPoint(scene:EditorScene, id:String):SketchPoint {
     var draft = scene.activeSketchEdit;
     if (draft == null) throw "Sketch draft is no longer active";
-    for (point in draft.sketch.snapshot().points()) if (point.id == id) return point;
+    for (point in draft.sketch.snapshot().points()) {
+      if (point.id == id) return point;
+    }
     throw "Sketch draft point no longer exists: " + id;
   }
 
   static function sketchConstraint(scene:EditorScene, id:String):SketchConstraint {
     var draft = scene.activeSketchEdit;
     if (draft == null) throw "Sketch draft is no longer active";
-    for (constraint in draft.sketch.snapshot().constraints()) if (constraint.id == id) return constraint;
+    for (constraint in draft.sketch.snapshot().constraints()) {
+      if (constraint.id == id) return constraint;
+    }
     throw "Sketch draft constraint no longer exists: " + id;
   }
 
   static function editSketchDraft(scene:EditorScene,
-      change:ConstrainedSketch->Void):Void scene.sketchController.edit(change);
+      change:(ConstrainedSketch) -> Void):Void scene.sketchController.edit(change);
 }

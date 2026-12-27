@@ -35,9 +35,9 @@ private class TypedParameterProbeFeature extends Feature {
 
   public function new() {
     super();
-    _permissive = new Parameter(this, "probe.permissive", 10, 0, false, 1e300, ParameterKind.Length);
-    _restrictive = new Parameter(this, "probe.restrictive", 10, 4, false, 1e300, ParameterKind.Length);
-    _looseCount = new Parameter(this, "probe.count", 2, 0, false, 1e300, ParameterKind.Count);
+    _permissive = new Parameter(this, "probe.permissive", 10, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    _restrictive = new Parameter(this, "probe.restrictive", 10, 4, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    _looseCount = new Parameter(this, "probe.count", 2, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Count);
   }
 }
 

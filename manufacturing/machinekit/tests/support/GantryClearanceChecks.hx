@@ -30,8 +30,12 @@ class GantryClearanceChecks {
   final pinions:Map<String, machinekit.component.MachineComponent> = [];
 
   public function new(gantry:Gantry, definition:AssemblyDefinition, ?seatedInterfaces:Array<{a:String, b:String}>) {
-    if (seatedInterfaces != null) for (pair in seatedInterfaces) allow(pair.a, pair.b);
-    for (group in AssemblyBodies.of(definition)) for (member in group.occurrences) body.set(member, group.id);
+    if (seatedInterfaces != null) {
+      for (pair in seatedInterfaces) allow(pair.a, pair.b);
+    }
+    for (group in AssemblyBodies.of(definition)) {
+      for (member in group.occurrences) body.set(member, group.id);
+    }
     for (binding in gantry.cableChainBindings) {
       var entry = {id: binding.member, axis: binding.axis, chain: binding.chain, offset: binding.positionOffset};
       chains.push(entry);
@@ -41,33 +45,43 @@ class GantryClearanceChecks {
       body.set(binding.member, binding.member);
     }
     // A shaft is seated inside the motor or journal on its moving mate.
-    for (joint in definition.joints) if (joint.type
-      == materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous) {
-      shaftJoints.set(joint.child, joint.id);
-      allow(joint.parent, joint.child);
-      shaftSeatings.push({parent: joint.parent, child: joint.child});
+    for (joint in definition.joints) {
+      if (joint.type
+        == materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous) {
+        shaftJoints.set(joint.child, joint.id);
+        allow(joint.parent, joint.child);
+        shaftSeatings.push({parent: joint.parent, child: joint.child});
+      }
     }
     var description = gantry.describe().machine;
-    if (definition.switches != null) for (contact in definition.switches) sensors.set(contact.part, true);
+    if (definition.switches != null) {
+      for (contact in definition.switches) sensors.set(contact.part, true);
+    }
     var transmissions = description.transmissions;
-    if (transmissions != null) for (relation in transmissions) switch relation.source {
-      case LeadScrew(screw, nut):
-        allow(screw, nut);
-      case TimingBelt(belt, pulley) | BeltIdler(belt, pulley):
-        allow(belt, pulley);
-      case RackAndPinion(pinion, rack):
-        if (rack != null) {
-          allow(pinion, rack);
-          rackMeshes.push({pinion: pinion, rack: rack});
-          pinions.set(pinion, gantry.component(pinion));
+    if (transmissions != null) {
+      for (relation in transmissions) {
+        switch relation.source {
+          case LeadScrew(screw, nut):
+            allow(screw, nut);
+          case TimingBelt(belt, pulley) | BeltIdler(belt, pulley):
+            allow(belt, pulley);
+          case RackAndPinion(pinion, rack):
+            if (rack != null) {
+              allow(pinion, rack);
+              rackMeshes.push({pinion: pinion, rack: rack});
+              pinions.set(pinion, gantry.component(pinion));
+            }
+          case _:
+            throw "Unexpected drive in the translational gantry";
         }
-      case _:
-        throw "Unexpected drive in the translational gantry";
+      }
     }
     var paths = description.beltPaths;
-    if (paths != null) for (path in paths) {
-      var clamp = path.clamp;
-      if (clamp != null) allow(path.belt, clamp.instanceId);
+    if (paths != null) {
+      for (path in paths) {
+        var clamp = path.clamp;
+        if (clamp != null) allow(path.belt, clamp.instanceId);
+      }
     }
     try {
       for (member in gantry.components()) {
@@ -103,7 +117,9 @@ class GantryClearanceChecks {
     var boxes = new Map<String, PartBox>();
     var ids:Array<String> = [];
     function dispose():Void {
-      for (part in placed) if (!part.shape.isClosed()) part.close();
+      for (part in placed) {
+        if (!part.shape.isClosed()) part.close();
+      }
     }
     function at(id:String):Part {
       var world = placed.get(id);
@@ -128,7 +144,9 @@ class GantryClearanceChecks {
         materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(state.worldPose(a)),
         state.worldPose(b));
       var rotation = [relative.qx, relative.qy, relative.qz, relative.qw], largest = 0;
-      for (i in 1...4) if (Math.abs(rotation[i]) > Math.abs(rotation[largest])) largest = i;
+      for (i in 1...4) {
+        if (Math.abs(rotation[i]) > Math.abs(rotation[largest])) largest = i;
+      }
       if (rotation[largest] < 0) rotation = [for (value in rotation) -value];
       var values = [relative.x, relative.y, relative.z].concat(rotation);
       return a + "|" + b + "|" + [for (value in values) '${Math.ffloor(value
@@ -161,23 +179,27 @@ class GantryClearanceChecks {
         ids.push(id);
       }
       var clashes:Array<String> = [];
-      for (i in 0...ids.length) for (j in i + 1...ids.length) {
-        var a = ids[i], b = ids[j];
-        // Separate sensor bodies cannot occupy the same space even when
-        // both mounts belong to one fixed structural body.
-        var sensorPair = sensors.exists(a) && sensors.exists(b);
-        if ((!sensorPair && body.get(a) == body.get(b)) || interfaces.exists(a + "|" + b)) continue;
-        var boxA = boxes.get(a), boxB = boxes.get(b);
-        if (boxA == null || boxB == null) throw "Missing gantry bounds";
-        if (!boxesOverlap(boxA, boxB)) continue;
-        var key = signature(a, b);
-        if (clearPairs.exists(key)) continue;
-        var volume = overlap(a, b);
-        if (volume <= 1e-3) clearPairs.set(key, true);
-        if (volume > 1e-3) clashes.push('$a / $b: $volume mm³');
+      for (i in 0...ids.length) {
+        for (j in i + 1...ids.length) {
+          var a = ids[i], b = ids[j];
+          // Separate sensor bodies cannot occupy the same space even when
+          // both mounts belong to one fixed structural body.
+          var sensorPair = sensors.exists(a) && sensors.exists(b);
+          if ((!sensorPair && body.get(a) == body.get(b)) || interfaces.exists(a + "|" + b)) continue;
+          var boxA = boxes.get(a), boxB = boxes.get(b);
+          if (boxA == null || boxB == null) throw "Missing gantry bounds";
+          if (!boxesOverlap(boxA, boxB)) continue;
+          var key = signature(a, b);
+          if (clearPairs.exists(key)) continue;
+          var volume = overlap(a, b);
+          if (volume <= 1e-3) clearPairs.set(key, true);
+          if (volume > 1e-3) clashes.push('$a / $b: $volume mm³');
+        }
       }
-      if (clashes.length > 0) throw "Gantry interference at " + [state.joint("x"),
-        state.joint("y"), state.joint("z")].join(", ") + ":\n" + clashes.join("\n");
+      if (clashes.length > 0) {
+        throw "Gantry interference at " + [state.joint("x"),
+          state.joint("y"), state.joint("z")].join(", ") + ":\n" + clashes.join("\n");
+      }
       for (pair in shaftSeatings) {
         var parentBox = boxes.get(pair.parent), childBox = boxes.get(pair.child);
         if (parentBox == null || childBox == null) throw "Missing shaft seating bounds";

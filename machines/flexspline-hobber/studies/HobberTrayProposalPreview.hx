@@ -122,7 +122,9 @@ class HobberTrayProposalPreview {
     var recreatedSocket = recreated.components()[0].component as? machinekit.structural.CastInsert
       ?? throw new Exception("Expected CastInsert for recreated socket");
     if (recreatedSocket.insertSpec().holes[0].threadDepth != 6
-      || recreatedSocket.insertSpec().holes[0].depth != 25) throw "Socket recipe lost dimensions";
+      || recreatedSocket.insertSpec().holes[0].depth != 25) {
+      throw "Socket recipe lost dimensions";
+    }
     for (i in 0...points.length) {
       var pt = points[i];
       add("anchor-socket-" + i,
@@ -179,27 +181,26 @@ class HobberTrayProposalPreview {
     println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
   }
 
-  static function withoutCollisionHulls(definition:materia.assembly.AssemblyDefinition):materia.assembly
-    .AssemblyDefinition return {
-      schemaVersion: definition.schemaVersion,
-      id: definition.id,
-      lengthUnit: definition.lengthUnit,
-      definitions: [for (d in definition.definitions) {
-        id: d.id,
-        connectors: d.connectors,
-        robotFlangeConnector: d.robotFlangeConnector,
-        collisionHulls: []
-      }],
-      occurrences: definition.occurrences,
-      joints: definition.joints,
-      couplings: definition.couplings,
-      assemblies: definition.assemblies,
-      exposedConnectors: definition.exposedConnectors,
-      mates: definition.mates,
-      actuators: definition.actuators,
-      encoders: definition.encoders,
-      elasticNetworks: definition.elasticNetworks,
-      sensors: definition.sensors,
-      switches: definition.switches
-    };
+  static function withoutCollisionHulls(definition:materia.assembly.AssemblyDefinition):materia.assembly.AssemblyDefinition return {
+    schemaVersion: definition.schemaVersion,
+    id: definition.id,
+    lengthUnit: definition.lengthUnit,
+    definitions: [for (d in definition.definitions) {
+      id: d.id,
+      connectors: d.connectors,
+      robotFlangeConnector: d.robotFlangeConnector,
+      collisionHulls: []
+    }],
+    occurrences: definition.occurrences,
+    joints: definition.joints,
+    couplings: definition.couplings,
+    assemblies: definition.assemblies,
+    exposedConnectors: definition.exposedConnectors,
+    mates: definition.mates,
+    actuators: definition.actuators,
+    encoders: definition.encoders,
+    elasticNetworks: definition.elasticNetworks,
+    sensors: definition.sensors,
+    switches: definition.switches
+  };
 }

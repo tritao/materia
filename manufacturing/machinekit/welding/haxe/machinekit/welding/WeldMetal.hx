@@ -17,7 +17,7 @@ import materia.assembly.AssemblyFrames;
  * CAD frame: the cube stands on z=0, centred over its origin. Connector `base` (z=0, to mate to the workpiece).
  */
 class WeldMetal extends MachineComponent {
-  public static inline var SIZE:Float = 1;
+  public static inline final SIZE:Float = 1;
 
   public function new() {
     super("WELD-METAL-ER70S-6", "Weld metal, ER70S-6 steel wire deposited along the seams", "steel", true);
@@ -29,17 +29,22 @@ class WeldMetal extends MachineComponent {
   }
 
   /**
-	 * The occurrence that carries the bead of `weldment` in `assembly`: the weld metal part mated to the weldment's reference
-	 * member. It is found, not named, so the mission follows whatever the CAD calls it and where it is; a weldment with no
-	 * weld metal, or with two, is an error.
-	 */
+   * The occurrence that carries the bead of `weldment` in `assembly`: the weld metal part mated to the weldment's reference
+   * member. It is found, not named, so the mission follows whatever the CAD calls it and where it is; a weldment with no
+   * weld metal, or with two, is an error.
+   */
   public static function carrierOf(assembly:MachineAssembly, weldment:Weldment):String {
     var carriers:Array<String> = [];
-    for (entry in assembly.components()) if ((entry.component is WeldMetal)
-      && assembly.matedMembers(entry.id).indexOf(weldment.reference) >= 0) carriers.push(entry.id);
+    for (entry in assembly.components()) {
+      if ((entry.component is WeldMetal)
+        && assembly.matedMembers(entry.id).contains(weldment.reference)) {
+        carriers.push(entry.id);
+      }
+    }
     if (carriers.length
-      != 1)
+      != 1) {
       throw 'The weldment of "${weldment.reference}" needs exactly one weld metal part mated to its reference member, found ${carriers.length}';
+    }
     return carriers[0];
   }
 

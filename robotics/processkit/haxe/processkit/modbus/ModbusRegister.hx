@@ -8,7 +8,9 @@ class ModbusRegister {
 
   public function new(address:Int, scale:Float = 1.0, offset:Float = 0.0) {
     if (address < 0 || address > 65535
-      || !Math.isFinite(scale) || scale <= 0.0 || !Math.isFinite(offset)) throw "Invalid Modbus register mapping";
+      || !Math.isFinite(scale) || scale <= 0.0 || !Math.isFinite(offset)) {
+      throw "Invalid Modbus register mapping";
+    }
     this.address = address;
     this.scale = scale;
     this.offset = offset;

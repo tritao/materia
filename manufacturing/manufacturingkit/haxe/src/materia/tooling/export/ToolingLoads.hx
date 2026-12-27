@@ -66,23 +66,27 @@ class ToolingLoads {
   }
 
   /** Navier odd Fourier series for an isotropic, four-edge simply-supported rectangle under uniform p.
-	 * Returns centre deflection and maximum centre bending stress. Cutouts/orthotropy are unsupported.
-	 */
+   * Returns centre deflection and maximum centre bending stress. Cutouts/orthotropy are unsupported.
+   */
   public static function plate(p:Float, a:Float, b:Float, t:Float, e:Float, nu:Float, terms:Int = 63):{
     deflectionMm:Float,
     stressPa:Float
   } {
     for (v in [a, b, t, e]) positive(v);
     if (!Math.isFinite(p) || p < 0
-      || !Math.isFinite(nu) || nu < 0 || nu >= 0.5 || terms < 3 || terms > 127) throw "Invalid plate model input";
+      || !Math.isFinite(nu) || nu < 0 || nu >= 0.5 || terms < 3 || terms > 127) {
+      throw "Invalid plate model input";
+    }
     var d = e * t * t * t / (12 * (1 - nu * nu)), w = 0.0, mx = 0.0, my = 0.0;
-    for (i in 0...terms) for (j in 0...terms) {
-      var m = 2 * i + 1, n = 2 * j + 1, aa = m * m / (a * a), bb = n * n / (b * b);
-      var sign = (i + j) % 2 == 0 ? 1.0 : -1.0;
-      var coeff = 16 * p * sign / (Math.pow(Math.PI, 6) * d * m * n * Math.pow(aa + bb, 2));
-      w += coeff;
-      mx += d * Math.PI * Math.PI * (aa + nu * bb) * coeff;
-      my += d * Math.PI * Math.PI * (nu * aa + bb) * coeff;
+    for (i in 0...terms) {
+      for (j in 0...terms) {
+        var m = 2 * i + 1, n = 2 * j + 1, aa = m * m / (a * a), bb = n * n / (b * b);
+        var sign = (i + j) % 2 == 0 ? 1.0 : -1.0;
+        var coeff = 16 * p * sign / (Math.pow(Math.PI, 6) * d * m * n * Math.pow(aa + bb, 2));
+        w += coeff;
+        mx += d * Math.PI * Math.PI * (aa + nu * bb) * coeff;
+        my += d * Math.PI * Math.PI * (nu * aa + bb) * coeff;
+      }
     }
     if (!Math.isFinite(w) || !Math.isFinite(mx) || !Math.isFinite(my)) throw "Plate calculation exceeds numeric range";
     return {deflectionMm: Math.abs(w) * 1000, stressPa: 6 * Math.max(Math.abs(mx), Math.abs(my)) / (t * t)};
@@ -104,14 +108,15 @@ class ToolingLoads {
   public static function report(p:CastingMoldPlan,
       s:FabricationSpec,
       ?formerPanels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):LoadReport {
-    var extraWalls:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = formerPanels == null
-      ? [] : formerPanels;
+    var extraWalls:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = formerPanels ?? [];
     var walls = p.panels.members.concat(extraWalls);
     positive(s.gravityMps2);
     positive(s.loadFactor);
     if (s.loadFactor < 1) throw "Load factor must be at least one";
     if (s.compactionPressurePa != null
-      && (!Math.isFinite(s.compactionPressurePa) || s.compactionPressurePa < 0)) throw "Invalid compaction pressure";
+      && (!Math.isFinite(s.compactionPressurePa) || s.compactionPressurePa < 0)) {
+      throw "Invalid compaction pressure";
+    }
     var r:LoadReport = {estimates: [], validation: []};
     var declared = p.options.compaction.method != "undeclared";
     var compact = declared
@@ -121,7 +126,7 @@ class ToolingLoads {
       compact ? Pass : Pending,
       "Additional peak pressure requires a declared compaction method and evidence; hydrostatic alone does not qualify vibration.",
       s.compactionEvidence));
-    var extra = s.compactionPressurePa == null ? 0.0 : s.compactionPressurePa;
+    var extra = s.compactionPressurePa ?? 0.0;
     var demands = new Map<String, LoadEstimate>();
     var cores = p.cores.copy();
     cores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -160,16 +165,18 @@ class ToolingLoads {
     }
     for (m in walls.concat(p.supportPanels)) {
       var b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
-      var zmin = 1e30, zmax = -1e30;
-      for (x in [b.x, b.x + b.width]) for (y in [b.y, b.y + b.height]) {
-        var q = F.transformPoint(m.pose, x, y, 0);
-        zmin = Math.min(zmin, q.z);
-        zmax = Math.max(zmax, q.z);
+      var zmin = Math.POSITIVE_INFINITY, zmax = Math.NEGATIVE_INFINITY;
+      for (x in [b.x, b.x + b.width]) {
+        for (y in [b.y, b.y + b.height]) {
+          var q = F.transformPoint(m.pose, x, y, 0);
+          zmin = Math.min(zmin, q.z);
+          zmax = Math.max(zmax, q.z);
+        }
       }
       var head = Math.max(0, p.document.setup.fillHeightMm - Math.max(p.cavity.z, zmin)) * 0.001;
       var pressure = p.document.recipe.mixDensityKgM3 * s.gravityMps2 * head;
       // Bounding face area and maximum pressure are conservative; external supports have zero fluid contact.
-      var isWall = walls.indexOf(m) >= 0;
+      var isWall = walls.contains(m);
       if (!isWall) pressure = 0;
       var design = (pressure + (isWall ? extra : 0)) * s.loadFactor;
       var demandKind:LoadEstimateKind = PanelPeakBound;
@@ -177,10 +184,16 @@ class ToolingLoads {
       var demandPressurePa = design;
       if (!isWall) {
         demandKind = SupportUplift;
-        for (c in cores) if (c.support.kind
-          == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) if (MoldCores.bridgeId(c) == m.panel.id
-          || MoldCores.carrierId(c) == m.panel.id) demandForceN += value(coreForces,
-          c.id);
+        for (c in cores) {
+          if (c.support.kind
+            == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) {
+            if (MoldCores.bridgeId(c) == m.panel.id
+              || MoldCores.carrierId(c) == m.panel.id) {
+              demandForceN += value(coreForces,
+                c.id);
+            }
+          }
+        }
         demandPressurePa = demandForceN / (b.width * b.height * 1e-6);
         r.validation.push(check("fabrication.support-loadpath." + m.panel.id,
           [m.panel.id],
@@ -192,12 +205,14 @@ class ToolingLoads {
       var stressPa:Null<Float> = null;
       var outline = PanelContours.outside(m.panel);
       var plain = m.panel.operations.length == 1 && outline.length == 4
-        && outline.filter(e -> e.center != null).length == 0 && outline.filter(e -> Math.abs(e.end.x - e.start.x) > 1e-7
-        && Math.abs(e.end.y - e.start.y) > 1e-7).length == 0;
-      var isFormer = extraWalls.indexOf(m) >= 0;
+        && !outline.any(e -> e.center != null) && !outline.any(e -> Math.abs(e.end.x - e.start.x) > 1e-7
+        && Math.abs(e.end.y - e.start.y) > 1e-7);
+      var isFormer = extraWalls.contains(m);
       if (!plain || !isWall || isFormer) {
-        if (s.plates.filter(v -> v.panelId
-          == m.panel.id).length > 0) throw "Plate support supplied for panel without structural model: " + m.panel.id;
+        if (s.plates.any(v -> v.panelId
+          == m.panel.id)) {
+          throw "Plate support supplied for panel without structural model: " + m.panel.id;
+        }
         r.validation.push(check("fabrication.plate." + m.panel.id,
           [m.panel.id],
           Unsupported,
@@ -267,10 +282,12 @@ class ToolingLoads {
         for (n in [v.allowableN, v.bearingAreaMm2, v.allowableBearingPa]) positive(n);
         if (v.bearingAreaMm2 > (c.support.kind
           == materia.tooling.casting.CoreSupport.CoreSupportKind.RegisteredFlange ? c.support.clampBearingAreaMm2
-          : c.support.bondAreaMm2)) throw "Core restraint area exceeds planned contact area";
+          : c.support.bondAreaMm2)) {
+          throw "Core restraint area exceeds planned contact area";
+        }
         evidence = v.evidence;
-        status = design > v.allowableN || design / (v.bearingAreaMm2 * 1e-6) > v.allowableBearingPa ? Fail : compact
-          && evidence.length > 0 ? Pass : Pending;
+        status = design > v.allowableN || design / (v.bearingAreaMm2 * 1e-6) > v.allowableBearingPa ? Fail : (compact
+          && evidence.length > 0) ? Pass : Pending;
       }
       r.validation.push(check("fabrication.core-restraint." + c.id,
         [c.id],
@@ -286,14 +303,16 @@ class ToolingLoads {
         var wet = BoxAlgebra.intersection(box, p.envelope);
         if (wet != null) {
           var height = Math.min(wet.height, p.document.setup.fillHeightMm - wet.z);
-          if (height > 1e-7) clipped.push({
-            x: wet.x,
-            y: wet.y,
-            z: wet.z,
-            width: wet.width,
-            depth: wet.depth,
-            height: height
-          });
+          if (height > 1e-7) {
+            clipped.push({
+              x: wet.x,
+              y: wet.y,
+              z: wet.z,
+              width: wet.width,
+              depth: wet.depth,
+              height: height
+            });
+          }
         }
       }
       var volume = BoxAlgebra.volume(clipped), zmin = p.document.setup.fillHeightMm;
@@ -335,8 +354,8 @@ class ToolingLoads {
         var restraint = restraints[0];
         for (n in [restraint.upliftCapacityN, restraint.lateralXCapacityN, restraint.lateralYCapacityN]) positive(n);
         evidence = restraint.evidence;
-        status = uplift > restraint.upliftCapacityN || lateralX > restraint.lateralXCapacityN
-          || lateralY > restraint.lateralYCapacityN ? Fail : compact && evidence.length > 0 ? Pass : Pending;
+        status = (uplift > restraint.upliftCapacityN || lateralX > restraint.lateralXCapacityN
+          || lateralY > restraint.lateralYCapacityN) ? Fail : compact && evidence.length > 0 ? Pass : Pending;
       }
       r.validation.push(check("fabrication.rigid-restraint." + member.id,
         [member.id],
@@ -344,10 +363,18 @@ class ToolingLoads {
         "Gross displaced-volume uplift and unbalanced X/Y peak-pressure bounds, with no self-weight credit. Profile bounds and ignored holes are conservative; uplift and lateral attachment capacities need evidence.",
         evidence));
     }
-    for (restraint in s.rigidRestraints) if (rigid.filter(v -> v.id
-      == restraint.memberId).length != 1) throw "Unknown rigid tooling restraint member";
-    for (v in s.plates) if (!demands.exists(v.panelId)) throw "Unknown plate panel";
-    for (v in s.coreRestraints) if (cores.filter(c -> c.id == v.coreId).length != 1) throw "Unknown restraint core";
+    for (restraint in s.rigidRestraints) {
+      if (rigid.count(v -> v.id
+        == restraint.memberId) != 1) {
+        throw "Unknown rigid tooling restraint member";
+      }
+    }
+    for (v in s.plates) {
+      if (!demands.exists(v.panelId)) throw "Unknown plate panel";
+    }
+    for (v in s.coreRestraints) {
+      if (cores.count(c -> c.id == v.coreId) != 1) throw "Unknown restraint core";
+    }
     var ids = new Map<String, Bool>();
     for (v in s.braces) {
       materia.tooling.ToolingIds.validate(v.id);
@@ -359,7 +386,9 @@ class ToolingLoads {
       if (v.panelIds.length == 0) throw "Brace needs panel references";
       for (id in v.panelIds) {
         if (!demands.exists(id)
-          || walls.concat(p.supportPanels).filter(m -> m.panel.id == id).length != 1) throw "Unknown brace panel";
+          || walls.concat(p.supportPanels).count(m -> m.panel.id == id) != 1) {
+          throw "Unknown brace panel";
+        }
         pressure = Math.max(pressure, demands.get(id).pressurePa);
       }
       var value = beam(pressure,
@@ -379,25 +408,33 @@ class ToolingLoads {
       });
       r.validation.push(check("fabrication.brace." + v.id,
         v.panelIds,
-        value.stressPa > v.allowableStressPa
-        || value.deflectionMm > v.maximumDeflectionMm ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
+        (value.stressPa > v.allowableStressPa
+        || value.deflectionMm > v.maximumDeflectionMm) ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
         "Simply-supported rectangular brace, uniform tributary peak pressure; connection geometry remains separately qualified.",
         v.evidence));
     }
-    if (s.braces.length == 0) r.validation.push(check("fabrication.braces",
-      [p.document.input.id],
-      Pending,
-      "No qualified brace geometry/capacity supplied.",
-      []));
+    if (s.braces.length == 0) {
+      r.validation.push(check("fabrication.braces",
+        [p.document.input.id],
+        Pending,
+        "No qualified brace geometry/capacity supplied.",
+        []));
+    }
     for (v in s.fasteners) {
       materia.tooling.ToolingIds.validate(v.id);
       if (ids.exists(v.id)) throw "Duplicate structural ID";
       ids.set(v.id, true);
       positive(v.allowableN);
       if (v.hardwareIds.length < 1
-        || v.hardwareIds.length > 10000 || v.loadIds.length == 0) throw "Invalid fastener capacity group";
-      for (id in v.hardwareIds) if (p.hardware.filter(h -> h.id
-        == id).length != 1) throw "Unknown structural fastener hardware";
+        || v.hardwareIds.length > 10000 || v.loadIds.length == 0) {
+        throw "Invalid fastener capacity group";
+      }
+      for (id in v.hardwareIds) {
+        if (p.hardware.count(h -> h.id
+          == id) != 1) {
+          throw "Unknown structural fastener hardware";
+        }
+      }
       var force = 0.0, seen = new Map<String, Bool>();
       for (id in v.loadIds) {
         if (!demands.exists(id) || seen.exists(id)) throw "Invalid fastener load reference";
@@ -419,11 +456,13 @@ class ToolingLoads {
         "Equal reaction shares require connection/load-distribution evidence; diameter alone is not capacity.",
         v.evidence));
     }
-    if (s.fasteners.length == 0) r.validation.push(check("fabrication.fasteners",
-      [p.document.input.id],
-      Pending,
-      "No qualified closure/fastener capacities supplied.",
-      []));
+    if (s.fasteners.length == 0) {
+      r.validation.push(check("fabrication.fasteners",
+        [p.document.input.id],
+        Pending,
+        "No qualified closure/fastener capacities supplied.",
+        []));
+    }
     r.estimates.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     r.validation.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return r;

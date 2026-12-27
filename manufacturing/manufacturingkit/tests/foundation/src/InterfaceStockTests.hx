@@ -12,12 +12,12 @@ class InterfaceStockTests {
   }
   static function requirement(?id:String, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
-        id: id == null ? "stock-face" : id,
-        geometry: geometry == null ? Plane(F.translation(0, 0, 20)) : geometry,
-        route: route == null ? InterfaceRoute.Ground : route,
-        allowanceMm: allowanceMm == null ? 1 : allowanceMm,
+        id: id ?? "stock-face",
+        geometry: geometry ?? Plane(F.translation(0, 0, 20)),
+        route: route ?? InterfaceRoute.Ground,
+        allowanceMm: allowanceMm ?? 1,
         finishingProcessErrorMm: materia.casting.CastingInput.Unresolved("Finishing process error allocation"),
-        permittedFinishes: permittedFinishes == null ? [InterfaceFinish.Ground] : permittedFinishes,
+        permittedFinishes: permittedFinishes ?? [InterfaceFinish.Ground],
         positionToleranceMm: 0.01,
         datumReference: "primary",
         relationshipIds: []
@@ -110,7 +110,7 @@ class InterfaceStockTests {
     var conflict = requirement("conflicting-face", Plane(F.translation(0, 0, 19)), null, 2);
     check(switch materia.casting.InsertFinishing.assess(raw, [ground, conflict]) {
       case Invalid(issues):
-        issues[0].interfaceIds.indexOf("stock-face") >= 0;
+        issues[0].interfaceIds.contains("stock-face");
       default:
         false;
     }, "conflicting finished faces retain their source interface IDs");

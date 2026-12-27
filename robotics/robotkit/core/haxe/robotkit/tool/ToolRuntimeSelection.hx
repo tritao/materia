@@ -30,9 +30,11 @@ class ToolRuntimeSelection {
     if (processOwner != null) throw 'Tool process "$owner" cannot take the tool from live process "$processOwner"';
     var unsafe = selected.unsafeChannels();
     if (unsafe.length
-      != 0) throw 'Tool process "$owner" cannot start while tool outputs are unsafe: ${unsafe.join(", ")}';
+      != 0) {
+      throw 'Tool process "$owner" cannot start while tool outputs are unsafe: ${unsafe.join(", ")}';
+    }
     processOwner = owner;
-    processToolId = selected.changerToolId == null ? selected.tool.id : selected.changerToolId;
+    processToolId = selected.changerToolId ?? selected.tool.id;
     processRuntimeToolId = selected.tool.id;
   }
 
@@ -42,10 +44,14 @@ class ToolRuntimeSelection {
     if (owner != processOwner) throw 'Tool process "$owner" cannot release owner "$processOwner"';
     var selected:Null<ToolRuntime> = current;
     if (selected == null
-      || selected.tool.id != processRuntimeToolId) throw 'Tool process "$owner" lost its mounted tool "$processToolId"';
+      || selected.tool.id != processRuntimeToolId) {
+      throw 'Tool process "$owner" lost its mounted tool "$processToolId"';
+    }
     var unsafe = selected.unsafeChannels();
     if (unsafe.length
-      != 0) throw 'Tool process "$owner" cannot release its lease while outputs are unsafe: ${unsafe.join(", ")}';
+      != 0) {
+      throw 'Tool process "$owner" cannot release its lease while outputs are unsafe: ${unsafe.join(", ")}';
+    }
     processOwner = null;
     processToolId = null;
     processRuntimeToolId = null;
@@ -56,23 +62,30 @@ class ToolRuntimeSelection {
    * Passing null disables process routing and safes the current controls; it
    * does not claim that the physical tool detached from the changer.
    */
-  public function select(next:Null<ToolRuntime>, timestampNs:Int64, ?sourceClockId:String = "robotkit.monotonic"):Void {
+  public function select(next:Null<ToolRuntime>, timestampNs:Int64, sourceClockId:String = "robotkit.monotonic"):Void {
     if (sourceClockId == null || sourceClockId == "") throw "Tool selection needs a source clock";
     if (next != null) {
       var nextLock = next.changerLock;
-      var currentLock = current == null ? null : current.changerLock;
+      var currentLock = current?.changerLock;
       if (nextLock != null) {
         if (current != null && currentLock
-          != nextLock) throw "Tool configurations must share one changer lock before selection can change";
+          != nextLock) {
+          throw "Tool configurations must share one changer lock before selection can change";
+        }
         var observed = nextLock.observation();
         if (observed == null) throw "Changer returned no lock/tool observation";
         if (observed.sourceClockId == null
-          || observed.sourceClockId == "") throw "Changer feedback has no source clock identity";
+          || observed.sourceClockId == "") {
+          throw "Changer feedback has no source clock identity";
+        }
         if (observed.sourceClockId
-          != sourceClockId)
+          != sourceClockId) {
           throw 'Changer feedback clock "${observed.sourceClockId}" does not match selection clock "$sourceClockId"';
+        }
         if (Int64.compare(observed.sourceTimestampNs,
-          timestampNs) > 0) throw "Changer feedback is newer than the tool selection event";
+          timestampNs) > 0) {
+          throw "Changer feedback is newer than the tool selection event";
+        }
         if (!observed.locked) throw 'Cannot select tool "${next.tool.id}" before changer state reports engagement';
         if (observed.toolId == null || observed.toolId != next.changerToolId)
           throw 'Changer reports tool "${observed.toolId}"; selection requested "${next.changerToolId}"';
@@ -82,10 +95,12 @@ class ToolRuntimeSelection {
     }
     if (current == next) return;
     if (processOwner
-      != null) throw 'Cannot change mounted tool while process "$processOwner" owns tool "$processToolId"';
+      != null) {
+      throw 'Cannot change mounted tool while process "$processOwner" owns tool "$processToolId"';
+    }
     var previous = current;
-    if (previous != null) previous.applySafeValues(timestampNs);
-    if (next != null) next.applySafeValues(timestampNs);
+    previous?.applySafeValues(timestampNs);
+    next?.applySafeValues(timestampNs);
     current = next;
     selectedAt = timestampNs;
     clockId = sourceClockId;
@@ -104,7 +119,9 @@ class ToolRuntimeSelection {
     if (owner != processOwner) throw 'Tool output owner "$owner" does not own "$processOwner"';
     var selected:Null<ToolRuntime> = current;
     if (selected == null || selected.tool.id
-      != processRuntimeToolId) throw 'Tool process "$processOwner" lost its mounted tool "$processToolId"';
+      != processRuntimeToolId) {
+      throw 'Tool process "$processOwner" lost its mounted tool "$processToolId"';
+    }
     selected.apply(event);
   }
 }

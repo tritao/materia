@@ -26,7 +26,9 @@ class FlatEndMill extends MachineComponent {
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (v.number("diameter") <= 0 || v.number("fluteLength") <= 0 || v.number("stickout")
-      < v.number("fluteLength")) throw "Cutter needs positive dimensions and flutes within stickout";
+      < v.number("fluteLength")) {
+      throw "Cutter needs positive dimensions and flutes within stickout";
+    }
     super("FLAT-END-MILL", "Flat end mill — nominal visible envelope", "steel", false, v);
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }

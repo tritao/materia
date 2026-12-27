@@ -53,7 +53,9 @@ class CircularSpline {
       wr.push(Math.sqrt(wx[k] * wx[k] + wy[k] * wy[k]));
       wa.push(Math.atan2(wx[k], wy[k]));
     }
-    for (k in 0...wr.length) if (wr[k] <= tipRadius + 1e-9) landEnd = k;
+    for (k in 0...wr.length) {
+      if (wr[k] <= tipRadius + 1e-9) landEnd = k;
+    }
   }
 
   /** The circular spline of a design state: the envelope of its flexspline tooth swept through the wave, cut off where it is
@@ -148,8 +150,10 @@ class CircularSpline {
       k++;
     }
     var best = d;
-    for (q in Math.max(0, k - 6).toInt()...Math.min(last, k + 6).toInt() + 1) best = Math.min(best,
-      segmentDistance(q, px, py));
+    for (q in Math.max(0, k - 6).toInt()...Math.min(last, k + 6).toInt() + 1) {
+      best = Math.min(best,
+        segmentDistance(q, px, py));
+    }
     if (r < tipRadius) return best;
     var j = Math.min(wr.length - 2, i).toInt(),
       f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;

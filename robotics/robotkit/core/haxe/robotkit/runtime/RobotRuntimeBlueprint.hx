@@ -35,9 +35,13 @@ class RobotRuntimeBlueprint {
    * through a spring, whose own inertia is only the rotor's and the pulley's, or of those that hold it rigidly. */
   public function servoStabilityInterval(onCompliantLoads:Bool):Float {
     var interval = Math.POSITIVE_INFINITY;
-    for (joint in joints) if (joint.servoStiffness > 0
-      && joint.reflectedInertia > 0 && joint.compliantLoad == onCompliantLoads) interval = Math.min(interval,
-      0.5 * Math.sqrt(joint.reflectedInertia / joint.servoStiffness));
+    for (joint in joints) {
+      if (joint.servoStiffness > 0
+        && joint.reflectedInertia > 0 && joint.compliantLoad == onCompliantLoads) {
+        interval = Math.min(interval,
+          0.5 * Math.sqrt(joint.reflectedInertia / joint.servoStiffness));
+      }
+    }
     return interval;
   }
   /** Maximum physics interval for pressure-loaded cylinder end stops, seconds.
@@ -46,10 +50,14 @@ class RobotRuntimeBlueprint {
     var interval = Math.POSITIVE_INFINITY;
     for (drive in cylinderDrives) {
       if (drive.joint < 0
-        || drive.joint >= joints.length) throw 'Pneumatic stability references unknown joint ${drive.joint}';
+        || drive.joint >= joints.length) {
+        throw 'Pneumatic stability references unknown joint ${drive.joint}';
+      }
       var joint = joints[drive.joint];
       if (joint.childLink < 0 || joint.childLink
-        >= links.length) throw 'Pneumatic stability for joint ${drive.joint} references unknown child link';
+        >= links.length) {
+        throw 'Pneumatic stability for joint ${drive.joint} references unknown child link';
+      }
       var cushion = joint.overtravel;
       var mass = links[joint.childLink].mass;
       var force = Math.max(drive.extensionForce, drive.retractionForce);
@@ -92,15 +100,21 @@ class RobotRuntimeBlueprint {
       if (drive.joint < 0 || drive.joint >= joints.length) throw "Velocity drive joint is outside the blueprint";
       owned[drive.joint] = true;
     }
-    for (coupling in couplings) if (coupling.leader < 0 || coupling.leader >= joints.length
-      || coupling.follower < 0 || coupling.follower >= joints.length) throw "Coupling joint is outside the blueprint";
+    for (coupling in couplings) {
+      if (coupling.leader < 0 || coupling.leader >= joints.length
+        || coupling.follower < 0 || coupling.follower >= joints.length) {
+        throw "Coupling joint is outside the blueprint";
+      }
+    }
     var changed = true;
     while (changed) {
       changed = false;
-      for (coupling in couplings) if (owned[coupling.leader] || owned[coupling.follower]) {
-        if (!owned[coupling.leader] || !owned[coupling.follower]) changed = true;
-        owned[coupling.leader] = true;
-        owned[coupling.follower] = true;
+      for (coupling in couplings) {
+        if (owned[coupling.leader] || owned[coupling.follower]) {
+          if (!owned[coupling.leader] || !owned[coupling.follower]) changed = true;
+          owned[coupling.leader] = true;
+          owned[coupling.follower] = true;
+        }
       }
     }
     return owned;
@@ -119,10 +133,14 @@ class RobotRuntimeBlueprint {
   /** Adds a declaration once, requiring every owner to agree on its typed safe value and stop policy. */
   public function addChannel(declaration:ProcessChannelDeclaration):Void {
     if (declaration == null) throw "A process channel declaration is required";
-    for (channel in channels) if (channel.id == declaration.id) {
-      if (channel.keepOnStop != declaration.keepOnStop || !RobotRuntimeBlueprint.sameValue(channel.safeValue,
-        declaration.safeValue)) throw 'Channel "${declaration.id}" has conflicting safe values or stop policies';
-      return;
+    for (channel in channels) {
+      if (channel.id == declaration.id) {
+        if (channel.keepOnStop != declaration.keepOnStop || !RobotRuntimeBlueprint.sameValue(channel.safeValue,
+          declaration.safeValue)) {
+          throw 'Channel "${declaration.id}" has conflicting safe values or stop policies';
+        }
+        return;
+      }
     }
     channels.push(declaration);
   }
@@ -168,9 +186,11 @@ class RobotRuntimeBlueprint {
     if (sensors.length > 0) return sensors;
     var children = [for (joint in joints) joint.childLink];
     var root = 0;
-    for (i in 0...linkCount) if (children.indexOf(i) < 0) {
-      root = i;
-      break;
+    for (i in 0...linkCount) {
+      if (!children.contains(i)) {
+        root = i;
+        break;
+      }
     }
     return RobotRuntimeSensorBlueprint.defaults(root, "base_link");
   }
@@ -181,9 +201,11 @@ class RobotRuntimeBlueprint {
     if (native.length > 0) return native;
     var children = [for (joint in joints) joint.childLink];
     var root = 0;
-    for (i in 0...linkCount) if (children.indexOf(i) < 0) {
-      root = i;
-      break;
+    for (i in 0...linkCount) {
+      if (!children.contains(i)) {
+        root = i;
+        break;
+      }
     }
     return RobotRuntimeSensorBlueprint.defaults(root, "base_link");
   }
@@ -195,13 +217,15 @@ class RobotRuntimeBlueprint {
   public function new(revision:Int,
       jointCount:Int,
       linkCount:Int,
-      ?frameCount:Int = 0,
+      frameCount:Int = 0,
       ?identity:RobotRuntimeIdentity,
       ?configuration:RobotRuntimeConfiguration,
-      ?calibrationRevision:Int = 0) {
+      calibrationRevision:Int = 0) {
     if (revision < 0 || jointCount < 0 || jointCount > RobotKitRuntimeConstants.RK_MAX_JOINTS
       || linkCount < 1 || linkCount > RobotKitRuntimeConstants.RK_MAX_LINKS
-      || frameCount < 0 || calibrationRevision < 0) throw "Invalid RobotKit runtime blueprint";
+      || frameCount < 0 || calibrationRevision < 0) {
+      throw "Invalid RobotKit runtime blueprint";
+    }
     this.identity = identity;
     this.revision = revision;
     this.calibrationRevision = calibrationRevision;
@@ -209,9 +233,11 @@ class RobotRuntimeBlueprint {
     followingErrorBounds = [for (_ in 0...jointCount) 0.0];
     this.linkCount = linkCount;
     this.frameCount = frameCount;
-    for (_ in 0...linkCount) links.push(new RobotRuntimeLinkBlueprint(1.0,
-      [0.0, 0.0, 0.0],
-      [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]));
+    for (_ in 0...linkCount) {
+      links.push(new RobotRuntimeLinkBlueprint(1.0,
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]));
+    }
     this.configuration = configuration;
   }
 
@@ -227,8 +253,12 @@ class RobotRuntimeBlueprint {
       var index = identity.sensorIndex(id);
       if (index >= 0 && index < sensors.length && sensors[index].id == id) return sensors[index];
     }
-    for (sensor in sensors) if (sensor.id == id) return sensor;
-    for (sensor in sensorLayout()) if (sensor.id == id) return sensor;
+    for (sensor in sensors) {
+      if (sensor.id == id) return sensor;
+    }
+    for (sensor in sensorLayout()) {
+      if (sensor.id == id) return sensor;
+    }
     return null;
   }
 
@@ -260,20 +290,26 @@ class RobotRuntimeBlueprint {
         var unit = joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_PRISMATIC
           ? "m" : joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE ? "rad" : null;
         if (unit == null
-          || row.unit != unit) throw 'Clock-step units for ${row.id} do not match its compiled joint type';
+          || row.unit != unit) {
+          throw 'Clock-step units for ${row.id} do not match its compiled joint type';
+        }
         policy.set_acceleration_step(index, row.accelerationStep);
         policy.set_coefficient_acceleration_resolution(index, row.coefficientAccelerationResolution);
       }
       value.set_clock_step_admission(policy);
     }
     if (std.Int64.compare(serialProcessingAllowanceNs,
-      std.Int64.ofInt(0)) < 0) throw "Invalid serial processing allowance";
+      std.Int64.ofInt(0)) < 0) {
+      throw "Invalid serial processing allowance";
+    }
     value.set_serial_processing_allowance_ns(serialProcessingAllowanceNs);
     if (channels.length > RobotKitRuntimeConstants.RK_MAX_PROCESS_CHANNELS) throw "Too many runtime process channels";
     value.set_channel_count(channels.length);
     for (index in 0...channels.length) {
       var channel = channels[index];
-      for (earlier in 0...index) if (channels[earlier].id == channel.id) throw "Duplicate runtime process channel";
+      for (earlier in 0...index) {
+        if (channels[earlier].id == channel.id) throw "Duplicate runtime process channel";
+      }
       var nativeChannel = new rk_channel_declaration();
       var idBytes = channel.id.utf8Bytes();
       for (i in 0...idBytes.length) nativeChannel.set_id(i, idBytes.get(i));
@@ -288,12 +324,16 @@ class RobotRuntimeBlueprint {
     var processJointIds = new Map<Int, Bool>();
     for (joint in processModelJoints) {
       if (joint < 0
-        || joint >= jointCount || processJointIds.exists(joint)) throw "Invalid or duplicate process model joint";
+        || joint >= jointCount || processJointIds.exists(joint)) {
+        throw "Invalid or duplicate process model joint";
+      }
       processJointIds.set(joint, true);
     }
     for (drive in cylinderDrives) {
       if (drive.joint < 0
-        || drive.joint >= jointCount) throw 'Cylinder process drive references unknown joint ${drive.joint}';
+        || drive.joint >= jointCount) {
+        throw 'Cylinder process drive references unknown joint ${drive.joint}';
+      }
       if (joints[drive.joint].passive) throw 'Process drive cannot command passive joint ${drive.joint}';
       if (processJointIds.exists(drive.joint)) throw 'Multiple process drives reference joint ${drive.joint}';
       processJointIds.set(drive.joint, true);
@@ -302,39 +342,52 @@ class RobotRuntimeBlueprint {
         if (channel.id == drive.channelA && (switch (channel.safeValue) {
           case Digital(false): true;
           default: false;
-        })) channelA = true;
+        })) {
+          channelA = true;
+        }
         if (drive.channelB != null
           && channel.id == drive.channelB && (switch (channel.safeValue) {
             case Digital(false): true;
             default: false;
-          })) channelB = true;
+          })) {
+          channelB = true;
+        }
       }
       if (!channelA || !channelB) throw 'Cylinder drive on joint ${drive.joint} needs declared digital coil channels';
     }
     if (velocityDrives.length > RobotKitRuntimeConstants.RK_MAX_JOINTS) throw "Too many process-driven joints";
     for (drive in velocityDrives) {
       if (drive.joint < 0
-        || drive.joint >= jointCount) throw 'Velocity process drive references unknown joint ${drive.joint}';
+        || drive.joint >= jointCount) {
+        throw 'Velocity process drive references unknown joint ${drive.joint}';
+      }
       if (joints[drive.joint].passive) throw 'Process drive cannot command passive joint ${drive.joint}';
       if (processJointIds.exists(drive.joint)) throw 'Multiple process drives reference joint ${drive.joint}';
       processJointIds.set(drive.joint, true);
       if (!(drive.radiansPerSpeedUnit > 0.0) || !Math.isFinite(drive.radiansPerSpeedUnit)
         || !(drive.maxRate > 0.0) || !Math.isFinite(drive.maxRate) || !Math.isFinite(drive.maxEffort)
-        || drive.maxEffort < 0.0) throw 'Velocity process drive on joint ${drive.joint} has invalid ratings';
+        || drive.maxEffort < 0.0) {
+        throw 'Velocity process drive on joint ${drive.joint} has invalid ratings';
+      }
       var speedChannel = false, directionChannel = false;
       for (channel in channels) {
         if (channel.id == drive.speedChannel && (switch (channel.safeValue) {
           case Analog(0.0): true;
           default: false;
-        })) speedChannel = true;
+        })) {
+          speedChannel = true;
+        }
         if (channel.id == drive.directionChannel && (switch (channel.safeValue) {
           case Analog(0.0): true;
           default: false;
-        })) directionChannel = true;
+        })) {
+          directionChannel = true;
+        }
       }
       if (!speedChannel
-        || !directionChannel)
+        || !directionChannel) {
         throw 'Velocity drive on joint ${drive.joint} needs declared analog speed and direction channels';
+      }
     }
     for (joint in 0...jointCount) {
       var bound = followingErrorBounds[joint];
@@ -355,7 +408,9 @@ class RobotRuntimeBlueprint {
     value.set_self_collision(selfCollision ? 1 : 2);
     value.set_floating_base(floatingBase ? 1 : 0);
     if (!Math.isFinite(observedLimitTolerance)
-      || observedLimitTolerance < 0.0) throw "Observed limit tolerance must be finite and non-negative";
+      || observedLimitTolerance < 0.0) {
+      throw "Observed limit tolerance must be finite and non-negative";
+    }
     value.set_observed_limit_tolerance(observedLimitTolerance);
     var layout = nativeSensorLayout();
     if (layout.length > RobotKitRuntimeConstants.RK_MAX_SENSORS) throw "Too many sensors";
@@ -381,26 +436,40 @@ class RobotRuntimeBlueprint {
       if (brake.joint < 0 || brake.joint >= jointCount || std.Int64.compare(brake.releaseTimeoutNs,
         std.Int64.ofInt(0)) <= 0 || std.Int64.compare(brake.feedbackMaxAgeNs,
         std.Int64.ofInt(0)) <= 0 || std.Int64.compare(brake.feedbackMaxAgeNs,
-        brake.releaseTimeoutNs) > 0) throw "Invalid brake interlock limits";
-      for (j in 0...i) if (brakes[j].joint == brake.joint
-        || brakes[j].releaseChannel == brake.releaseChannel || brakes[j].releasedSensor
-        == brake.releasedSensor) throw "Brake interlocks must have distinct joints, release outputs and feedback";
-      var channelIndex = -1, sensorIndex = -1;
-      for (j in 0...channels.length) if (channels[j].id == brake.releaseChannel) {
-        var valid = switch channels[j].safeValue {
-          case Digital(false):
-            true;
-          case _:
-            false;
-        };
-        if (!valid || !channels[j]
-          .keepOnStop) throw "Brake release needs a de-energized digital safe value and keep-on-stop policy";
-        channelIndex = j;
+        brake.releaseTimeoutNs) > 0) {
+        throw "Invalid brake interlock limits";
       }
-      for (j in 0...layout.length) if (layout[j].id == brake.releasedSensor) {
-        if (layout[j].kind != "brake_released"
-          || layout[j].joint != brake.joint) throw "Brake feedback must read its mechanical joint";
-        sensorIndex = j;
+      for (j in 0...i) {
+        if (brakes[j].joint == brake.joint
+          || brakes[j].releaseChannel == brake.releaseChannel || brakes[j].releasedSensor
+          == brake.releasedSensor) {
+          throw "Brake interlocks must have distinct joints, release outputs and feedback";
+        }
+      }
+      var channelIndex = -1, sensorIndex = -1;
+      for (j in 0...channels.length) {
+        if (channels[j].id == brake.releaseChannel) {
+          var valid = switch channels[j].safeValue {
+            case Digital(false):
+              true;
+            case _:
+              false;
+          };
+          if (!valid || !channels[j]
+            .keepOnStop) {
+            throw "Brake release needs a de-energized digital safe value and keep-on-stop policy";
+          }
+          channelIndex = j;
+        }
+      }
+      for (j in 0...layout.length) {
+        if (layout[j].id == brake.releasedSensor) {
+          if (layout[j].kind != "brake_released"
+            || layout[j].joint != brake.joint) {
+            throw "Brake feedback must read its mechanical joint";
+          }
+          sensorIndex = j;
+        }
       }
       if (channelIndex < 0 || sensorIndex < 0) throw "Brake release output or feedback is undeclared";
       var nativeBrake = new rk_robot_brake_interlock();
@@ -416,7 +485,9 @@ class RobotRuntimeBlueprint {
       value.set_joints(index, joint.nativeValue());
       if (joint.passive) value.set_external_joint(index, 1);
       if (!Math.isFinite(joint.overtravel)
-        || joint.overtravel < 0.0) throw "Joint overtravel must be finite and non-negative";
+        || joint.overtravel < 0.0) {
+        throw "Joint overtravel must be finite and non-negative";
+      }
       value.set_joint_overtravel(index, joint.overtravel);
       var dynamics = new rk_robot_joint_dynamics();
       dynamics.set_armature(joint.armature);
@@ -430,8 +501,9 @@ class RobotRuntimeBlueprint {
       value.set_joint_dynamics(index, dynamics);
       if (!Math.isFinite(joint.servoStiffness) || joint.servoStiffness < 0.0 || !Math.isFinite(joint.servoDamping)
         || joint.servoDamping < 0.0 || !Math.isFinite(joint.servoGravityCompensation)
-        || joint.servoGravityCompensation < 0.0 || joint.servoGravityCompensation > 1.0)
+        || joint.servoGravityCompensation < 0.0 || joint.servoGravityCompensation > 1.0) {
         throw "Joint servo gains must be finite and non-negative";
+      }
       var servo = new rk_robot_joint_servo();
       servo.set_stiffness(joint.servoStiffness);
       servo.set_damping(joint.servoDamping);

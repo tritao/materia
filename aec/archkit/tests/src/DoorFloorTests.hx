@@ -5,8 +5,18 @@ import std.test.Expect;
 
 function entrance(plan:Plan, id:String):Opening {
   final level = plan.levels[0];
-  for (wall in level.walls) for (o in wall.openings) if (o.id == id) return o;
-  for (room in level.polygons) for (part in room.parts) for (o in part.openings) if (o.id == id) return o;
+  for (wall in level.walls) {
+    for (o in wall.openings) {
+      if (o.id == id) return o;
+    }
+  }
+  for (room in level.polygons) {
+    for (part in room.parts) {
+      for (o in part.openings) {
+        if (o.id == id) return o;
+      }
+    }
+  }
   throw new Exception('Missing opening #$id');
 }
 

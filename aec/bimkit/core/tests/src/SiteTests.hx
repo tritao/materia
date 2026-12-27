@@ -99,11 +99,13 @@ function slopedMultiPlot():Terrain {
   final xs = [0.0, 35000.0, 70000.0];
   final ys = [0.0, 25000.0, 50000.0];
   var idx = 0;
-  for (yi in 0...ys.length) for (xi in 0...xs.length) {
-    final id = 'sp$idx';
-    final name = idx == 2 ? "SE Outfall" : idx == 0 ? "SW Head" : 'P$idx';
-    pts.push(new SurveyPoint(id, name, xs[xi], ys[yi], zAt(xs[xi], ys[yi])));
-    idx++;
+  for (yi in 0...ys.length) {
+    for (xi in 0...xs.length) {
+      final id = 'sp$idx';
+      final name = idx == 2 ? "SE Outfall" : idx == 0 ? "SW Head" : 'P$idx';
+      pts.push(new SurveyPoint(id, name, xs[xi], ys[yi], zAt(xs[xi], ys[yi])));
+      idx++;
+    }
   }
   final parcel = Parcel.create([
     new Vertex(0, 0, 0),

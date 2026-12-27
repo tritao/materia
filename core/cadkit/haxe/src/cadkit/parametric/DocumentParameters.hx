@@ -1,13 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ExpressionValue;
-import cadkit.parametric.NamedParameterChange;
-import cadkit.parametric.ParameterExpression;
-import cadkit.parametric.ParameterExpressionChange;
-import cadkit.parametric.ParameterKind;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.UnitConversion;
-
 /** Named parameter definitions, expression evaluation, synchronization, and binding helpers for `Document`. */
 class DocumentParameters {
   public static function defineTypedParameter(doc:Document,
@@ -17,9 +9,15 @@ class DocumentParameters {
       unit:String):NamedParameter {
     doc.ensureOpen();
     if (name == null || name.trim() == ""
-      || !Math.isFinite(value)) throw new ParametricError("named parameter needs a nonempty name and finite value");
-    for (existing in doc.dimensions) if (existing.name
-      == name) throw new ParametricError("duplicate named parameter: " + name);
+      || !Math.isFinite(value)) {
+      throw new ParametricError("named parameter needs a nonempty name and finite value");
+    }
+    for (existing in doc.dimensions) {
+      if (existing.name
+        == name) {
+        throw new ParametricError("duplicate named parameter: " + name);
+      }
+    }
     var validatedKind = ParameterKind.validate(kind);
     var validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
     var result = new NamedParameter(doc,
@@ -38,9 +36,15 @@ class DocumentParameters {
       source:String):NamedParameter {
     doc.ensureOpen();
     if (name == null
-      || name.trim() == "") throw new ParametricError("named parameter needs a nonempty name");
-    for (existing in doc.dimensions) if (existing.name
-      == name) throw new ParametricError("duplicate named parameter: " + name);
+      || name.trim() == "") {
+      throw new ParametricError("named parameter needs a nonempty name");
+    }
+    for (existing in doc.dimensions) {
+      if (existing.name
+        == name) {
+        throw new ParametricError("duplicate named parameter: " + name);
+      }
+    }
     var parsed = new ParameterExpression(source);
     for (dependency in parsed.dependencies) {
       if (dependency == name) throw new ParametricError("parameter expression cycle detected: " + name);
@@ -80,8 +84,10 @@ class DocumentParameters {
       named.synchronize(previousValue);
       throw error;
     }
-    if (record) doc.recordDocumentChange(new ParameterExpressionChange(named, previous, parsed, previousValue,
-      nextValue));
+    if (record) {
+      doc.recordDocumentChange(new ParameterExpressionChange(named, previous, parsed, previousValue,
+        nextValue));
+    }
   }
 
   public static function setNamedParameter(doc:Document, parameter:Parameter, next:Float):Bool {
@@ -101,10 +107,10 @@ class DocumentParameters {
         doc.updatingNamedParameter = false;
       } catch (error:Exception) {
         doc.updatingNamedParameter = false;
-        if (ownTransaction != null) ownTransaction.cancel();
+        ownTransaction?.cancel();
         throw error;
       }
-      if (ownTransaction != null) ownTransaction.commit();
+      ownTransaction?.commit();
       return true;
     }
     return false;
@@ -113,7 +119,9 @@ class DocumentParameters {
   public static function setStandaloneNamedParameter(doc:Document, parameter:NamedParameter, next:Float):Void {
     doc.ensureOpen();
     if (parameter.document != doc || doc.parameter(parameter.name)
-      != parameter) throw new ParametricError("named parameter belongs to another document");
+      != parameter) {
+      throw new ParametricError("named parameter belongs to another document");
+    }
     parameter.validateCanonical(next);
     var previous = parameter.value;
     if (previous == next) return;
@@ -156,10 +164,14 @@ class DocumentParameters {
       result = named.expression.evaluate((dependency:String) -> {
         return evaluateNamed(doc, doc.parameter(dependency), visiting, cached);
       });
-      if (result.kind != named.kind) throw new ParametricError("expression for "
-        + named.name + " produces " + result.kind + ", expected " + named.kind);
+      if (result.kind != named.kind) {
+        throw new ParametricError("expression for "
+          + named.name + " produces " + result.kind + ", expected " + named.kind);
+      }
       if (named.kind == ParameterKind.Count && result.value
-        != result.value.toInt()) throw new ParametricError("count expression must produce an integer: " + named.name);
+        != result.value.toInt()) {
+        throw new ParametricError("count expression must produce an integer: " + named.name);
+      }
     }
     visiting.remove(named.name);
     cached.set(named.name, result);

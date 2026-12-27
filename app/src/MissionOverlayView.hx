@@ -17,8 +17,8 @@ import robotkit.perception.Obstacle;
  */
 class MissionOverlayView {
   /** Height above the floor the lines are drawn at, in metres, to keep clear of it. */
-  public static inline var LIFT:Float = 0.02;
-  static inline var CIRCLE_SEGMENTS:Int = 12;
+  public static inline final LIFT:Float = 0.02;
+  static inline final CIRCLE_SEGMENTS:Int = 12;
 
   var overlay:Null<MissionOverlay> = null;
   /** The costmap's blocked-area edge as x0, y0, x1, y1 runs, and what it was drawn from. */
@@ -33,7 +33,7 @@ class MissionOverlayView {
   /** What to draw from now on; null draws nothing. */
   public function set(next:Null<MissionOverlay>):Void {
     overlay = next;
-    var map = next == null ? null : next.costmap;
+    var map = next?.costmap;
     if (map == null) {
       edge = [];
       edgeMap = null;
@@ -69,14 +69,16 @@ class MissionOverlayView {
     stroke(canvas, sensed, Color.rgba(1.0, 0.3, 0.85, 0.9), 2.0);
 
     var route = new PathBuilder();
-    for (point in 1...drawn.route.length) segment(route,
-      camera,
-      width,
-      height,
-      drawn.route[point - 1].x,
-      drawn.route[point - 1].y,
-      drawn.route[point].x,
-      drawn.route[point].y);
+    for (point in 1...drawn.route.length) {
+      segment(route,
+        camera,
+        width,
+        height,
+        drawn.route[point - 1].x,
+        drawn.route[point - 1].y,
+        drawn.route[point].x,
+        drawn.route[point].y);
+    }
     stroke(canvas, route, blocked ? Color.rgba(1.0, 0.2, 0.2, 0.95) : Color.rgba(1.0, 0.8, 0.2, 0.95), 2.0);
 
     var ghost = new PathBuilder();
@@ -86,14 +88,16 @@ class MissionOverlayView {
       segment(ghost, camera, width, height, corners[corner].x, corners[corner].y, next.x, next.y);
     }
     var at = drawn.odometry;
-    if (at != null) segment(ghost,
-      camera,
-      width,
-      height,
-      at.x,
-      at.y,
-      at.x + 0.3 * Math.cos(at.yaw),
-      at.y + 0.3 * Math.sin(at.yaw));
+    if (at != null) {
+      segment(ghost,
+        camera,
+        width,
+        height,
+        at.x,
+        at.y,
+        at.x + 0.3 * Math.cos(at.yaw),
+        at.y + 0.3 * Math.sin(at.yaw));
+    }
     stroke(canvas, ghost, Color.rgba(0.6, 0.85, 1.0, 0.9), 1.5);
   }
 

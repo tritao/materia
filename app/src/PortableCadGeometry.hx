@@ -20,7 +20,9 @@ class PortableCadGeometry {
       ?origin:Array<Float>):PreparedCadGeometry {
     if (!finite(scale) || scale <= 0 || part.vertexCount <= 0 || part.indexCount <= 0 || part.indexCount % 3 != 0
       || part.vertices.length != part.vertexCount * 24 || part.normals.length != part.vertexCount * 24
-      || part.indices.length != part.indexCount * 4) throw "CAD mesh has inconsistent streams";
+      || part.indices.length != part.indexCount * 4) {
+      throw "CAD mesh has inconsistent streams";
+    }
     var positions = Bytes.alloc(part.vertexCount * 12);
     var normals = Bytes.alloc(part.vertexCount * 12);
     var centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
@@ -35,7 +37,9 @@ class PortableCadGeometry {
         ny = part.normals.getDouble(source + 8),
         nz = part.normals.getDouble(source + 16);
       if (!finite(x) || !finite(y) || !finite(z)
-        || !finite(nx) || !finite(ny) || !finite(nz)) throw "CAD mesh contains a non-finite vertex or normal";
+        || !finite(nx) || !finite(ny) || !finite(nz)) {
+        throw "CAD mesh contains a non-finite vertex or normal";
+      }
       positions.setFloat(target, x);
       positions.setFloat(target + 4, y);
       positions.setFloat(target + 8, z);

@@ -7,7 +7,7 @@ class FasteningPhaseTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(action:Void->Void):Void {
+  static function refuses(action:() -> Void):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, "Invalid phase must refuse");
@@ -44,7 +44,7 @@ class FasteningPhaseTests {
         == null, "Whole-phase preflight refusals must preserve the clock and every attachment");
       seq.runJobs([controller[0].screw], job -> assembly.recipe.requireJob(job, generation));
       check(seq.results.length == 1 && seq.attached(controller[0])
-        && assembly.recipe.run.completed().indexOf("fasten-controller") < 0,
+        && !assembly.recipe.run.completed().contains("fasten-controller"),
         "First phase must retain its screw while the two-screw recipe operation stays incomplete");
       clock = owner.cell.timeSeconds;
       refuses(() -> seq.runJobs([controller[1].screw, controller[0].screw]));
@@ -73,7 +73,7 @@ class FasteningPhaseTests {
         phaseCompleted = true;
       });
       check(phaseCompleted && sequence.planner == owner.planner && sequence.results.length == 2
-        && assembly.recipe.run.completed().indexOf("fasten-controller") >= 0,
+        && assembly.recipe.run.completed().contains("fasten-controller"),
         "Later phase must reuse the runner owner and complete bound recipe receipts");
       for (job in controller) {
         var actual = owner.worldPose(job.screw).compose(processkit.screwdriving.ScrewScenePlan.frame(job.socket));
@@ -88,7 +88,7 @@ class FasteningPhaseTests {
       sequence.dispose();
       assembly.dispose();
     } catch (error:Exception) {
-      if (sequence != null) sequence.dispose();
+      sequence?.dispose();
       assembly.dispose();
       throw error;
     }

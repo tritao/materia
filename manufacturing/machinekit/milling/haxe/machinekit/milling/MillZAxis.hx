@@ -41,9 +41,13 @@ class MillZAxis extends AxisBuilder {
     var railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
     for (placed in MillRailPlacement.z(l)) attach(placed.memberId, placed.rail, placed.pose, "fixedMount");
     var blockPoses:Array<AssemblyFrame> = [];
-    for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) blockPoses.push(F.compose(F.translation(side
-      * f.zRailSpacing / 2, f.columnFront - l.block.spec.railHeight, l.headCentre + span),
-      railPose));
+    for (side in [-1, 1]) {
+      for (span in [-l.blockSpan, l.blockSpan]) {
+        blockPoses.push(F.compose(F.translation(side
+          * f.zRailSpacing / 2, f.columnFront - l.block.spec.railHeight, l.headCentre + span),
+          railPose));
+      }
+    }
     slide({id: "z", lower: l.lower, upper: 0, initial: 0, motion: l.axisMotion},
       "railLeft",
       "blockLeftLower",
@@ -60,23 +64,29 @@ class MillZAxis extends AxisBuilder {
     for (i in 1...names.length) attach(names[i], l.block, blockPoses[i], "carriage");
     attach("nut", l.nut, down(0, l.screwY, l.headCentre + l.nut.bodyLength / 2), "carriage");
     attach("head", head, F.translation(0, l.headBack, l.headBottom), "carriage");
-    for (side in [-1, 1]) for (row in [-1, 1]) attach('headBolt$side$row',
-      SocketHeadCapScrew.metric("M6", l.headBoltLength),
-      F.fromRotationMatrix(side * head.parameterNumber("boltX"),
-      l.headBack - head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH,
-      l.headCentre + row * head.parameterNumber("boltZ"),
-      [1, 0, 0, 0, 0, -1, 0, 1, 0]),
-      "head");
+    for (side in [-1, 1]) {
+      for (row in [-1, 1]) {
+        attach('headBolt$side$row',
+          SocketHeadCapScrew.metric("M6", l.headBoltLength),
+          F.fromRotationMatrix(side * head.parameterNumber("boltX"),
+          l.headBack - head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH,
+          l.headCentre + row * head.parameterNumber("boltZ"),
+          [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+          "head");
+      }
+    }
     var barrel = l.counterbalanceBarrel, rod = l.counterbalanceRod;
-    if (barrel != null && rod != null) for (side in [-1, 1]) {
-      attach('counterbalanceBarrel$side',
-        new MillZCounterbalance(barrel),
-        F.translation(side * l.counterbalanceX, l.counterbalanceY, l.barrelBottom),
-        "fixedMount");
-      attach('counterbalanceRod$side',
-        new MillZCounterbalance(rod),
-        F.translation(side * l.counterbalanceX, l.counterbalanceY, l.lugBottom),
-        "carriage");
+    if (barrel != null && rod != null) {
+      for (side in [-1, 1]) {
+        attach('counterbalanceBarrel$side',
+          new MillZCounterbalance(barrel),
+          F.translation(side * l.counterbalanceX, l.counterbalanceY, l.barrelBottom),
+          "fixedMount");
+        attach('counterbalanceRod$side',
+          new MillZCounterbalance(rod),
+          F.translation(side * l.counterbalanceX, l.counterbalanceY, l.lugBottom),
+          "carriage");
+      }
     }
     addCoupling("z-lead", "z", "screw-turn", -2 * Math.PI / l.screw.thread.signedLead());
     // Supplier bearing stiffness/preload is not published: kinematic coupling only.

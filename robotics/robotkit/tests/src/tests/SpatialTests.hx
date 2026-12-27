@@ -207,7 +207,7 @@ class SpatialTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function throws(action:Void->Void, message:String):Void {
+  static function throws(action:() -> Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);

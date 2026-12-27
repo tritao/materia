@@ -15,7 +15,9 @@ class PosePathRefinement {
   }
   public function at(distance:Float):RefinementTarget {
     if (!Math.isFinite(distance)
-      || distance < 0 || distance > path.length()) throw "Refinement distance outside pose path";
+      || distance < 0 || distance > path.length()) {
+      throw "Refinement distance outside pose path";
+    }
     var index = path.indexAfter(distance), local = distance - path.startOf(index);
     var primitive = path.primitives[index], policy = primitive.orientationPolicy();
     // The globally checked endpoint can subtract to slightly more than the
@@ -29,9 +31,13 @@ class PosePathRefinement {
       incoming = centreRates(previous.endWaypoint().pose,
         previous.orientationPolicy(),
         previous.derivativesAt(previous.length()));
-      for (axis in 0...3) if (Math.abs(incoming.linear[axis] - outgoing.linear[axis]) > 1e-6
-        || Math.abs(incoming.angular[axis] - outgoing.angular[axis])
-        > 1e-6) throw "Refinement must split or blend a task-velocity discontinuity";
+      for (axis in 0...3) {
+        if (Math.abs(incoming.linear[axis] - outgoing.linear[axis]) > 1e-6
+          || Math.abs(incoming.angular[axis] - outgoing.angular[axis])
+          > 1e-6) {
+          throw "Refinement must split or blend a task-velocity discontinuity";
+        }
+      }
     }
     return new RefinementTarget(pose,
       policy,

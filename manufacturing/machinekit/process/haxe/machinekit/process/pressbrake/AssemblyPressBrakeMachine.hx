@@ -45,20 +45,28 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
       throw "Press controller needs its hydraulic ram binding";
     for (drive in cylinders) {
       if (drive.channelB == null || drive.channelA != cylinders[0].channelA || drive.channelB != cylinders[0].channelB
-        || drive.extendSign != 1)
+        || drive.extendSign != 1) {
         throw "Press controller needs one shared closed-centre valve and downward-positive ram travel";
+      }
       if (drive.joint != ram && [
         for (coupling in robot.blueprint.couplings) if (coupling.leader == ram && coupling.follower == drive.joint
           && coupling.ratio == 1 && coupling.offset == 0) coupling
-      ].length != 1) throw "Stop-controlled press cylinders must follow the measured ram";
+      ].length != 1) {
+        throw "Stop-controlled press cylinders must follow the measured ram";
+      }
     }
-    for (id in [authored.topSwitch].concat(authored.fingerSwitches))
+    for (id in [authored.topSwitch].concat(authored.fingerSwitches)) {
       if ([for (sensor in robot.blueprint.sensors) if (sensor.id == id && sensor.kind == "joint_switch") sensor].length
-        != 1) throw 'Press controller lost measured switch "$id"';
+        != 1) {
+        throw 'Press controller lost measured switch "$id"';
+      }
+    }
   }
 
   function joint(id:String):Int {
-    for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == id) return i;
+    for (i in 0...robot.model.joints.length) {
+      if (robot.model.joints[i].id == id) return i;
+    }
     throw 'Press controller lost joint "$id"';
   }
 
@@ -90,7 +98,9 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
   public function ramVelocityMmPerSecond():Float return snapshot().velocities.get(ram) * 1000;
 
   public function ramReturnSpeedMmPerSecond():Float {
-    for (drive in cylinders) if (drive.joint == ram) return drive.returnSpeed * 1000;
+    for (drive in cylinders) {
+      if (drive.joint == ram) return drive.returnSpeed * 1000;
+    }
     throw "Press machine lost its primary ram cylinder";
   }
 
@@ -152,7 +162,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
 
   public function stop():Void {
     var active = move;
-    if (active != null) active.beforeReset();
+    active?.beforeReset();
     robot.robot.stop(robotkit.core.StopMode.Normal);
   }
 

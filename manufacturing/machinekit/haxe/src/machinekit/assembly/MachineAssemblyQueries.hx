@@ -36,7 +36,7 @@ class MachineAssemblyQueries {
     std.Comparison.sort(ids);
     for (id in ids) {
       var path = groups.get(id);
-      if (path != null && path.split("/").indexOf("Ungrouped") >= 0)
+      if (path != null && path.split("/").contains("Ungrouped"))
         result.warning("assembly.ungrouped", id, 'Member "$id" has no authored functional group');
     }
     return result;
@@ -87,14 +87,18 @@ class MachineAssemblyQueries {
     if (included == null) throw 'Missing construction assembly "$id"';
     var local = solvedPoses(included.assembly).get(split.after);
     if (local == null) throw 'Missing included construction pose "$id"';
-    return AssemblyFrames.compose(included.pose == null ? AssemblyFrames.identity() : included.pose, local);
+    return AssemblyFrames.compose(included.pose ?? AssemblyFrames.identity(), local);
   }
 
   /** Parent links in the mate tree; constraints do not attach members. */
   public static function mateParents(assembly:MachineAssembly):Map<String, String> {
     var result:Map<String, String> = [];
-    for (joint in assembly.flat().definition.joints) if (joint.role == AssemblyJointRole.Tree) result.set(joint.child,
-      joint.parent);
+    for (joint in assembly.flat().definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree) {
+        result.set(joint.child,
+          joint.parent);
+      }
+    }
     return result;
   }
 
@@ -104,7 +108,7 @@ class MachineAssemblyQueries {
     var result:Array<String> = [];
     for (joint in assembly.flat().definition.joints) {
       var other = joint.parent == instanceId ? joint.child : joint.child == instanceId ? joint.parent : null;
-      if (other != null && result.indexOf(other) < 0) result.push(other);
+      if (other != null && !result.contains(other)) result.push(other);
     }
     return result;
   }
@@ -143,11 +147,17 @@ class MachineAssemblyQueries {
 
   /** Connector `name` of the member at `path` as this level sees it, or null. */
   public static function connectorFrame(assembly:MachineAssembly, path:String, name:String):Null<AssemblyFrame> {
-    for (entry in assembly.mechanical.memberConnectors) if (entry.instanceId == path
-      && entry.name == name) return entry.frame;
+    for (entry in assembly.mechanical.memberConnectors) {
+      if (entry.instanceId == path
+        && entry.name == name) {
+        return entry.frame;
+      }
+    }
     var own = assembly.mechanical.member(path);
     if (own != null) {
-      for (connector in own.component.connectors()) if (connector.name == name) return connector.frame;
+      for (connector in own.component.connectors()) {
+        if (connector.name == name) return connector.frame;
+      }
       return null;
     }
     var split = path.splitOnce("/");
@@ -165,7 +175,9 @@ class MachineAssemblyQueries {
   public static function requireConnector(assembly:MachineAssembly, path:String, name:String):Void {
     requireMember(assembly, path);
     if (name == null || name == ""
-      || connectorFrame(assembly, path, name) == null) throw 'Unknown connector "$path/$name"';
+      || connectorFrame(assembly, path, name) == null) {
+      throw 'Unknown connector "$path/$name"';
+    }
   }
 
   /** A port of a member, or a port a subassembly exposes, named by the subassembly's path. */
@@ -184,22 +196,37 @@ class MachineAssemblyQueries {
   public static function requirePort(assembly:MachineAssembly, reference:PortRef):machinekit.component.ComponentPort {
     var member = requireMember(assembly, reference.instanceId);
     if (reference.portName == null || reference.portName == ""
-      || !member.hasPort(reference.portName)) throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
+      || !member.hasPort(reference.portName)) {
+      throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
+    }
     return member.port(reference.portName);
   }
 
   /** Joint, coupling and connection ids share one namespace with those of subassemblies. */
   public static function requireOperationId(assembly:MachineAssembly, id:String):Void {
     if (id == null || id == "") throw "Assembly operation needs an id";
-    for (joint in assembly.mechanical.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
-    for (coupling in assembly.mechanical.couplings) if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
-    for (existing in assembly.services.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+    for (joint in assembly.mechanical.joints) {
+      if (joint.id == id) throw 'Duplicate assembly operation "$id"';
+    }
+    for (coupling in assembly.mechanical.couplings) {
+      if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
+    }
+    for (existing in assembly.services.connections) {
+      if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+    }
     if (!id.contains("/")) return;
     var flat = assembly.flat();
-    for (joint in flat.definition.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
+    for (joint in flat.definition.joints) {
+      if (joint.id == id) throw 'Duplicate assembly operation "$id"';
+    }
     var flatCouplings = flat.definition.couplings;
-    if (flatCouplings != null) for (coupling in flatCouplings)
-      if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
-    for (existing in flat.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+    if (flatCouplings != null) {
+      for (coupling in flatCouplings) {
+        if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
+      }
+    }
+    for (existing in flat.connections) {
+      if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+    }
   }
 }

@@ -22,23 +22,27 @@ class LevenbergMarquardt {
     A stop is stationary when ‖Jᵀe‖ <= this × ‖J‖‖e‖ (plus a tiny absolute floor). A large-residual problem,
     such as an unclosable loop, approaches its least-squares point only linearly, so an absolute test let it run
     out of iterations there: an unclosable four-bar ends at ≈ 1e-6 while unfinished solves sit at 0.1–1.
-  */
-  public static inline var STATIONARY_RATIO:Float = 1e-4;
+   */
+  public static inline final STATIONARY_RATIO:Float = 1e-4;
 
   public static function solve(problem:KinematicProblem,
       seed:KinematicState,
-      ?maxIterations:Int = 100,
-      ?initialDamping:Float = 1e-3,
-      ?rankTolerance:Float = 1e-8,
-      ?translationScale:Float = 1.0,
+      maxIterations:Int = 100,
+      initialDamping:Float = 1e-3,
+      rankTolerance:Float = 1e-8,
+      translationScale:Float = 1.0,
       ?workspace:SolverWorkspace,
-      ?levenberg:Bool = false):KinematicSolution {
+      levenberg:Bool = false):KinematicSolution {
     if (problem == null || seed == null
-      || seed.model != problem.model) throw "Levenberg-Marquardt requires a problem and a seed state of its model";
+      || seed.model != problem.model) {
+      throw "Levenberg-Marquardt requires a problem and a seed state of its model";
+    }
     if (maxIterations <= 0 || !(initialDamping > 0.0)
       || !Math.isFinite(initialDamping) || !(rankTolerance > 0.0) || !(translationScale > 0.0)
-      || !Math.isFinite(translationScale)) throw "Levenberg-Marquardt settings must be finite and positive";
-    var work = workspace == null ? new SolverWorkspace() : workspace;
+      || !Math.isFinite(translationScale)) {
+      throw "Levenberg-Marquardt settings must be finite and positive";
+    }
+    var work = workspace ?? new SolverWorkspace();
     work.prepare(problem);
     var rows = problem.rowCount();
     var active = problem.layout().dofs;
@@ -64,7 +68,9 @@ class LevenbergMarquardt {
       limitStalled = false;
       iterations++;
       // The residual and Jacobian always describe the last accepted state here.
-      for (k in 0...rows) for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
+      for (k in 0...rows) {
+        for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
+      }
       LinearAlgebra.normalEquationsDense(scaled, rows, count, residual, normal, rhs);
       if (levenberg) {
         // λ · max(diag) · I: the minimum-norm step when JᵀJ is rank-deficient (an under-determined problem,
@@ -73,7 +79,9 @@ class LevenbergMarquardt {
         var largest = 1e-12;
         for (j in 0...count) largest = Math.max(largest, normal[j * count + j]);
         for (j in 0...count) normal[j * count + j] += damping * largest;
-      } else for (j in 0...count) normal[j * count + j] += damping * Math.max(normal[j * count + j], 1e-12);
+      } else {
+        for (j in 0...count) normal[j * count + j] += damping * Math.max(normal[j * count + j], 1e-12);
+      }
       if (!LinearAlgebra.solveInPlace(normal, rhs, count, delta, 1e-30)) {
         damping = Math.min(1e16, damping * 10);
         if (damping >= 1e16) {
@@ -95,7 +103,9 @@ class LevenbergMarquardt {
         var value = Math.min(Math.max(requested, problem.lower[dof]), problem.upper[dof]);
         if (Math.abs(value - current) > 1e-14) moved = true;
         else if (Math.abs(requested - current) > 1e-14 && ((current <= problem.lower[dof]
-          && requested < current) || (current >= problem.upper[dof] && requested > current))) outwardAtLimit = true;
+          && requested < current) || (current >= problem.upper[dof] && requested > current))) {
+          outwardAtLimit = true;
+        }
         state.q[dof] = value;
         step[j] = 0.0;
       }
@@ -138,15 +148,19 @@ class LevenbergMarquardt {
       }
     }
 
-    if (problem.satisfied()) return SolverSupport.finish(problem,
-      state,
-      work,
-      KinematicStatus.Converged,
-      iterations,
-      rankTolerance,
-      true);
+    if (problem.satisfied()) {
+      return SolverSupport.finish(problem,
+        state,
+        work,
+        KinematicStatus.Converged,
+        iterations,
+        rankTolerance,
+        true);
+    }
     // Stationary test on the scaled gradient Jᵀe at the final state.
-    for (k in 0...rows) for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
+    for (k in 0...rows) {
+      for (j in 0...count) scaled[k * count + j] = jacobian[k * count + j] * scales[j];
+    }
     LinearAlgebra.normalEquationsDense(scaled, rows, count, residual, normal, rhs);
     var gradientNorm = LinearAlgebra.norm(rhs, count);
     var jacobianNorm = LinearAlgebra.norm(scaled, rows * count);
@@ -158,10 +172,12 @@ class LevenbergMarquardt {
     for (j in 0...dofCount) {
       var dof = active[j];
       if ((state.q[dof] >= problem.upper[dof]
-        && rhs[j] > threshold) || (state.q[dof] <= problem.lower[dof] && rhs[j] < -threshold)) blocked = true;
+        && rhs[j] > threshold) || (state.q[dof] <= problem.lower[dof] && rhs[j] < -threshold)) {
+        blocked = true;
+      }
     }
-    var status = limitStalled || blocked ? KinematicStatus.LimitBlocked : stationary
-      || exhausted ? KinematicStatus.Conflicting : KinematicStatus.IterationLimit;
+    var status = limitStalled || blocked ? KinematicStatus.LimitBlocked : (stationary
+      || exhausted) ? KinematicStatus.Conflicting : KinematicStatus.IterationLimit;
     return SolverSupport.finish(problem, state, work, status, iterations, rankTolerance, true);
   }
 }

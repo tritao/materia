@@ -9,7 +9,6 @@ import materia.assembly.AssemblyJointStop;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
-import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import materialkit.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
@@ -27,13 +26,13 @@ class ProjectKitTestSupport {
       message:String):Void check(Math.abs(actual - expected) < 1e-8,
     message);
 
-  public static function rejects(action:Void->Void, message:String):Void {
+  public static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);
   }
 
-  public static function rejectsSheet(action:Void->Void, code:String):Void {
+  public static function rejectsSheet(action:() -> Void, code:String):Void {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -44,7 +43,7 @@ class ProjectKitTestSupport {
   }
 
   /** The message of the error `action` throws, or empty when it does not throw. */
-  public static function refusal(action:Void->Void):String {
+  public static function refusal(action:() -> Void):String {
     try action() catch (error:Exception) return '$error';
     return "";
   }
@@ -172,7 +171,7 @@ class ProjectKitTestSupport {
         includePath: j.includePath
       };
 
-  public static function withLimits(l:AssemblyJointLimits, ?lower:Null<Float>, ?upper:Null<Float>,
+  public static function withLimits(l:AssemblyJointLimits, ?lower:Float, ?upper:Float,
       clearUpper:Bool = false,
       ?jerk:materia.assembly.AssemblyDefinition.AssemblyJointJerkLimit, ?detents:Array<Float>,
       ?rest:Float):AssemblyJointLimits return {
@@ -203,9 +202,9 @@ class ProjectKitTestSupport {
         includeFolder: o.includeFolder
       };
 
-  public static function withMotion(m:SceneArtifactMachineMotion, ?program:Null<SceneArtifactAxisProgram>,
+  public static function withMotion(m:SceneArtifactMachineMotion, ?program:SceneArtifactAxisProgram,
       clearProgram:Bool = false, ?virtualDevice:Bool, ?contacts:Array<SceneArtifactHullContact>,
-      ?digitalProgram:Null<SceneArtifactDigitalProgram>, clearDigital:Bool = false,
+      ?digitalProgram:SceneArtifactDigitalProgram, clearDigital:Bool = false,
       ?pressBrake:SceneArtifactPressBrake):SceneArtifactMachineMotion return {
         belts: m.belts,
         program: clearProgram ? null : (program ?? m.program),
@@ -219,12 +218,12 @@ class ProjectKitTestSupport {
         printedPatterns: m.printedPatterns
       };
 
-  public static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float, ?z:Float,
-      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z,
+  public static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float,
+      ?qw:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z,
     f.qx, f.qy, f.qz, qw ?? f.qw);
 
   public static function definition():AssemblyDefinition {
-    var frame = AssemblyFrames.identity();
+    final frame = AssemblyFrames.identity();
     return {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "fixture",
@@ -250,13 +249,13 @@ class ProjectKitTestSupport {
   }
 
   public static function sceneData():materia.project.SceneArtifact.SceneArtifactData {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [{

@@ -5,7 +5,7 @@ import spatialkit.Vec3;
 /**
   A rigid frame in the workpiece: its origin and its unit, right-handed axes, in workpiece coordinates (metres). A
   point given in the frame sits at origin + x px + y py + z pz.
-**/
+ **/
 class CutFrame {
   public final origin:Vec3;
   public final x:Vec3;
@@ -13,12 +13,16 @@ class CutFrame {
   public final z:Vec3;
 
   public function new(origin:Vec3, x:Vec3, y:Vec3, z:Vec3) {
-    for (p in [origin, x, y, z]) if (p == null || !Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.z))
-      throw "cut frame needs a finite origin and axes";
+    for (p in [origin, x, y, z]) {
+      if (p == null || !Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.z))
+        throw "cut frame needs a finite origin and axes";
+    }
     var axes = [x, y, z];
-    for (a in 0...3) for (b in 0...3) {
-      var dot = axes[a].x * axes[b].x + axes[a].y * axes[b].y + axes[a].z * axes[b].z;
-      if (Math.abs(dot - (a == b ? 1.0 : 0.0)) > 1e-9) throw "cut frame axes must be orthonormal";
+    for (a in 0...3) {
+      for (b in 0...3) {
+        var dot = axes[a].x * axes[b].x + axes[a].y * axes[b].y + axes[a].z * axes[b].z;
+        if (Math.abs(dot - (a == b ? 1.0 : 0.0)) > 1e-9) throw "cut frame axes must be orthonormal";
+      }
     }
     var handed = (x.y * y.z - x.z * y.y) * z.x + (x.z * y.x - x.x * y.z) * z.y + (x.x * y.y - x.y * y.x) * z.z;
     if (handed < 0) throw "cut frame axes must be right-handed";

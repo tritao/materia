@@ -34,9 +34,9 @@ import std.Int64;
  * Usage: haxeon run --project tools/humanoid/haxeon.toml -- mixed <g1 robot.json>
  */
 class MixedScene {
-  static inline var TIMESTEP = 0.01;
-  static inline var SUBSTEPS = 5;
-  static inline var TICKS = 300;
+  static inline final TIMESTEP = 0.01;
+  static inline final SUBSTEPS = 5;
+  static inline final TICKS = 300;
   @:processWide("counts the failed checks of this program, which runs once on one thread")
   static var failures = 0;
 
@@ -96,8 +96,12 @@ class MixedScene {
         Math.min(rate * 0.5 / frequency, acceleration * 0.5 / (frequency * frequency)));
       positions[i] = mid + span * Math.sin(frequency * t);
     }
-    for (_ in blueprint.couplings) for (coupling in blueprint.couplings) positions[coupling.follower] = coupling.ratio
-      * positions[coupling.leader] + coupling.offset;
+    for (_ in blueprint.couplings) {
+      for (coupling in blueprint.couplings) {
+        positions[coupling.follower] = coupling.ratio
+          * positions[coupling.leader] + coupling.offset;
+      }
+    }
     return positions;
   }
 
@@ -159,8 +163,10 @@ class MixedScene {
       armRuntime.submitPositions(armTargets(tick), sequence);
       gantryRuntime.submitPositions(gantryTargets(gantryBlueprint, tick), sequence);
       // A policy-like client: a fresh batch every tick, also after the fall.
-      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (_:Exception) {
-        // Post-fault rejections are expected while checking the robot stays faulted.
+      if (g1 != null) {
+        try g1.submitPositions(g1Zero, sequence) catch (_:Exception) {
+          // Post-fault rejections are expected while checking the robot stays faulted.
+        }
       }
       sequence++;
       try harness.step(Int64.ofInt(tick)) catch (_:Exception) failed++;
@@ -170,7 +176,7 @@ class MixedScene {
       trace: trace,
       failedSteps: failed,
       safeties: [for (runtime in present) runtime.snapshot().safety],
-      humanoidSafety: g1 == null ? -1 : g1.snapshot().safety,
+      humanoidSafety: g1?.snapshot()?.safety ?? -1,
       record: armBlueprint.jointCount
         * 3 + armBlueprint.linkCount * 7 + gantryBlueprint.jointCount * 3 + gantryBlueprint.linkCount * 7
     };

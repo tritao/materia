@@ -16,9 +16,9 @@ class ZppComponent extends MachineComponent {
   /** A role's solids, unplaced, by model and role: a role's members are drawn many times, each from its own copy. */
   static final groups = machinekit.cache.Memos.parts("zpp-role-solids", 32);
   public final role:String;
-  public static inline var VISE_BOTTOM:Float = 23.3172156163821;
-  public static inline var BED:Float = VISE_BOTTOM + 11.684;
-  public static inline var RAW_GAP:Float = 59;
+  public static inline final VISE_BOTTOM:Float = 23.3172156163821;
+  public static inline final BED:Float = VISE_BOTTOM + 11.684;
+  public static inline final RAW_GAP:Float = 59;
   public static function roles():Array<String> return [
     "body",
     "positive-jaw",
@@ -39,7 +39,7 @@ class ZppComponent extends MachineComponent {
     "stud-link96"
   ];
   public function new(role:String = "body") {
-    if (roles().indexOf(role) < 0) throw "Unknown ZPP workholding member";
+    if (!roles().contains(role)) throw "Unknown ZPP workholding member";
     this.role = role;
     var suffix = if (isLink())(role == "stud-link96" ? "NOMINAL-M10x20" : "NOMINAL-M8x16") else {
       var digest = hash(model());
@@ -50,10 +50,12 @@ class ZppComponent extends MachineComponent {
       isLink() ? "Nominal threaded pull-stud connection envelope" : "ZPP " + model() + " supplier STEP: " + role,
       (role == "ar-body" || role.contains("soft-jaw")) ? "aluminium 6061" : "steel");
     addConnector("mount", Mount, F.axial(0, 0, 0));
-    if (role == "ar-body") for (i in 0...2) {
-      var name = i == 0 ? "airA" : "airB";
-      addConnector(name, Face, F.alongY(77.5, i == 0 ? -11 : 11, 10, 1, 0, 0));
-      addPort({name: name, kind: Pneumatic, role: Consumer, iface: Unspecified, required: false, connector: name});
+    if (role == "ar-body") {
+      for (i in 0...2) {
+        var name = i == 0 ? "airA" : "airB";
+        addConnector(name, Face, F.alongY(77.5, i == 0 ? -11 : 11, 10, 1, 0, 0));
+        addPort({name: name, kind: Pneumatic, role: Consumer, iface: Unspecified, required: false, connector: name});
+      }
     }
 
   }

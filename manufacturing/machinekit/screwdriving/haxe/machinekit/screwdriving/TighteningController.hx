@@ -14,7 +14,7 @@ class TighteningController extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.choice("controlInterface", '$controlInterface'),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, 230),
       machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1",
-        programs == null ? 4 : programs.length)
+        programs?.length ?? 4)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -40,7 +40,7 @@ class TighteningController extends MachineComponent {
       iface: ScrewdrivingInterfaces.control(controlInterface),
       required: true
     });
-    addFacet(new TighteningSupplyFacet(programs == null ? [1, 2, 3, 4] : programs, controlInterface));
+    addFacet(new TighteningSupplyFacet(programs ?? [1, 2, 3, 4], controlInterface));
   }
   override public function revisionFingerprint():Null<String> {
     var supply = TighteningSupplyFacet.of(this);

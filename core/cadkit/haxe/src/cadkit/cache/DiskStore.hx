@@ -102,7 +102,7 @@ class DiskStore {
 
   /** The file name for a key. */
   public function fileFor(key:String):String return directory + "/"
-    + Sha256.digest(std.bytes.Bytes.ofString(key)).toHex() + ".memo";
+    + Sha256.digest(Bytes.ofString(key)).toHex() + ".memo";
 
   public function read(key:String):Null<Bytes> {
     var path = fileFor(key);
@@ -115,7 +115,9 @@ class DiskStore {
       case Err(_): return null;
     };
     if (stored.length < headerBytes || stored.getInt32(0) != magic
-      || stored.getInt32(4) != stored.length - headerBytes) return null;
+      || stored.getInt32(4) != stored.length - headerBytes) {
+      return null;
+    }
     if (std.time.Clock.unixTime().toInt() - meta.modified.toInt() > refreshSeconds) publish(path, stored);
     return stored.sub(headerBytes, stored.length - headerBytes);
   }

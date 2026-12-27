@@ -77,8 +77,9 @@ class PartTray extends MachineAssembly {
       throw "Part tray markers need four ids of the 4x4_50 dictionary";
     if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth)
       || !positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH || pitchY < partDepth
-      + PAD_EDGE_DEPTH)
+      + PAD_EDGE_DEPTH) {
       throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
+    }
     if (seatConnector == null || seatConnector.trim() == "") throw "Tray seat needs a named connector";
     this.seatConnector = seatConnector;
     this.rows = rows;
@@ -123,32 +124,39 @@ class PartTray extends MachineAssembly {
         addBox('rail-r$row-$side', width, PAD_EDGE_DEPTH, RAIL_HEIGHT, 0, railY, 0);
       }
     }
-    for (side in [-1, 1]) addBox('side-rail-$side',
-      PAD_EDGE_WIDTH,
-      depth,
-      RAIL_HEIGHT,
-      side * (width * 0.5 - PAD_EDGE_WIDTH * 0.5),
-      0,
-      0);
-    for (row in 0...rows) for (column in 0...columns) {
-      var slotX = (column - (columns - 1) * 0.5) * pitchX;
-      var slotY = (row - (rows - 1) * 0.5) * pitchY;
-      var padMember:Null<String> = null;
-      for (sideX in [-1, 1]) for (sideY in [-1, 1]) {
-        var x = slotX + sideX * (partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5);
-        var y = slotY + sideY * (partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5);
-        var id = 'seat-r$row-c$column-x$sideX-y$sideY';
-        addPad(id, x, y);
-        if (sideX == -1 && sideY == -1) padMember = id;
+    for (side in [-1, 1]) {
+      addBox('side-rail-$side',
+        PAD_EDGE_WIDTH,
+        depth,
+        RAIL_HEIGHT,
+        side * (width * 0.5 - PAD_EDGE_WIDTH * 0.5),
+        0,
+        0);
+    }
+    for (row in 0...rows) {
+      for (column in 0...columns) {
+        var slotX = (column - (columns - 1) * 0.5) * pitchX;
+        var slotY = (row - (rows - 1) * 0.5) * pitchY;
+        var padMember:Null<String> = null;
+        for (sideX in [-1, 1]) {
+          for (sideY in [-1, 1]) {
+            var x = slotX + sideX * (partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5);
+            var y = slotY + sideY * (partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5);
+            var id = 'seat-r$row-c$column-x$sideX-y$sideY';
+            addPad(id, x, y);
+            if (sideX == -1 && sideY == -1) padMember = id;
+          }
+        }
+        var member = padMember;
+        if (member == null) throw 'Part tray slot $row-$column has no datum pad';
+        var name = slot(row, column);
+        addMemberConnector(member,
+          seatConnector,
+          new AssemblyFrame(partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5, partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5, PAD_HEIGHT,
+          0,
+          0, 0, 1));
+        exposeConnector(name, member, seatConnector);
       }
-      var member = padMember;
-      if (member == null) throw 'Part tray slot $row-$column has no datum pad';
-      var name = slot(row, column);
-      addMemberConnector(member,
-        seatConnector,
-        new AssemblyFrame(partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5, partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5, PAD_HEIGHT, 0,
-        0, 0, 1));
-      exposeConnector(name, member, seatConnector);
     }
   }
 
@@ -157,7 +165,9 @@ class PartTray extends MachineAssembly {
 
   public function slot(row:Int, column:Int):String {
     if (row < 0 || row >= rows
-      || column < 0 || column >= columns) throw 'Part tray slot $row-$column is outside ${rows}x${columns}';
+      || column < 0 || column >= columns) {
+      throw 'Part tray slot $row-$column is outside ${rows}x${columns}';
+    }
     return 'slot-$row-$column';
   }
 
@@ -176,12 +186,16 @@ class PartTray extends MachineAssembly {
 
   public function seatFrames():Array<PartTraySlot> {
     var result:Array<PartTraySlot> = [];
-    for (row in 0...rows) for (column in 0...columns) result.push({
-      name: slot(row, column),
-      row: row,
-      column: column,
-      frame: seat(row, column)
-    });
+    for (row in 0...rows) {
+      for (column in 0...columns) {
+        result.push({
+          name: slot(row, column),
+          row: row,
+          column: column,
+          frame: seat(row, column)
+        });
+      }
+    }
     return result;
   }
 
@@ -195,10 +209,15 @@ class PartTray extends MachineAssembly {
   /** The four top corners of each marker label, in tray coordinates (mm). */
   public function markerLabelCorners():Array<Array<Float>> {
     var labels = [for (index in 0...4) markerOccurrence(index)], result:Array<Array<Float>> = [];
-    for (piece in pieces) if (labels.indexOf(piece.id) >= 0)
-      for (x in [-piece.width / 2, piece.width / 2]) for (y in [-piece.depth / 2, piece.depth / 2]) {
-      var point = AssemblyFrames.transformPoint(piece.frame, x, y, piece.height);
-      result.push([point.x, point.y, point.z]);
+    for (piece in pieces) {
+      if (labels.contains(piece.id)) {
+        for (x in [-piece.width / 2, piece.width / 2]) {
+          for (y in [-piece.depth / 2, piece.depth / 2]) {
+            var point = AssemblyFrames.transformPoint(piece.frame, x, y, piece.height);
+            result.push([point.x, point.y, point.z]);
+          }
+        }
+      }
     }
     return result;
   }
@@ -207,13 +226,17 @@ class PartTray extends MachineAssembly {
   public function collisionPieces():Array<{id:String, frame:AssemblyFrame,
     vertices:Array<Float>}> return [for (piece in pieces) {
       var vertices:Array<Float> = [];
-      for (x in [-piece.width * 0.5, piece.width * 0.5]) for (y in [-piece.depth * 0.5, piece.depth * 0.5]) for (z in [
-        0.0,
-        piece.height
-      ]) {
-        vertices.push(x);
-        vertices.push(y);
-        vertices.push(z);
+      for (x in [-piece.width * 0.5, piece.width * 0.5]) {
+        for (y in [-piece.depth * 0.5, piece.depth * 0.5]) {
+          for (z in [
+            0.0,
+            piece.height
+          ]) {
+            vertices.push(x);
+            vertices.push(y);
+            vertices.push(z);
+          }
+        }
       }
       {
         id: piece.id, frame: piece.frame, vertices: vertices
@@ -247,7 +270,9 @@ class PartTraySeatPad extends MachineComponent {
   public function new(width:Float, depth:Float, height:Float, chamfer:Float) {
     super('Tray seat pad ${width}x${depth}x${height}', "Chamfered blank seat land", "steel", true);
     if (!(width > 2 * chamfer)
-      || !(depth > 0) || !(height > chamfer)) throw "Tray seat chamfer must fit inside its pad";
+      || !(depth > 0) || !(height > chamfer)) {
+      throw "Tray seat chamfer must fit inside its pad";
+    }
     this.width = width;
     this.depth = depth;
     this.height = height;
@@ -256,10 +281,14 @@ class PartTraySeatPad extends MachineComponent {
     // The loft is a convex eight-vertex solid. Preserve the exact seat datum
     // rather than adding a mesh-hull offset at intended stock contact.
     var vertices:Array<Float> = [];
-    for (z in [0.0, height]) for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) {
-      vertices.push(x * (z == 0 ? width : width - 2 * chamfer) * 0.5);
-      vertices.push(y * depth * 0.5);
-      vertices.push(z);
+    for (z in [0.0, height]) {
+      for (x in [-1.0, 1.0]) {
+        for (y in [-1.0, 1.0]) {
+          vertices.push(x * (z == 0 ? width : width - 2 * chamfer) * 0.5);
+          vertices.push(y * depth * 0.5);
+          vertices.push(z);
+        }
+      }
     }
     addFacet(new machinekit.component.CollisionHullFacet([vertices]));
   }
@@ -285,13 +314,21 @@ class PartTrayChecks {
   public static function run():Void {
     var tray = new PartTray(2, 3, 60, 60, 80, 80, 0);
     if (tray.width != 260 || tray.depth != 180 || tray.connectorNames().length != 6 || tray.collisionPieces().length
-      != 35) throw 'Part tray frame, seats or separate collision pieces changed: ${tray.width}x${tray.depth}, '
-      + '${tray.connectorNames().length} seats, ${tray.collisionPieces().length} bodies';
+      != 35) {
+      throw 'Part tray frame, seats or separate collision pieces changed: ${tray.width}x${tray.depth}, '
+        + '${tray.connectorNames().length} seats, ${tray.collisionPieces().length} bodies';
+    }
     var first = tray.seat(0, 0), last = tray.seat(1, 2);
     if (first.x != -80 || first.y != -40 || first.z != 14 || last.x != 80
-      || last.y != 40 || last.z != 14) throw 'Part tray seat datums do not follow the configured grid: $first / $last';
-    for (piece in tray.collisionPieces()) if (piece.vertices.length
-      != 24) throw 'Part tray piece "${piece.id}" is not an independent convex box';
+      || last.y != 40 || last.z != 14) {
+      throw 'Part tray seat datums do not follow the configured grid: $first / $last';
+    }
+    for (piece in tray.collisionPieces()) {
+      if (piece.vertices.length
+        != 24) {
+        throw 'Part tray piece "${piece.id}" is not an independent convex box';
+      }
+    }
     var unmarked = new PartTray(2, 3, 60, 60, 80, 80);
     if (unmarked.collisionPieces().length != 30) throw "Unmarked part tray lost its 30 rail/seat bodies";
     var rejected = false;

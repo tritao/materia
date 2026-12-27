@@ -20,8 +20,8 @@ import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
 import framingkit.authoring.FramingAuthoring;
 import framingkit.authoring.FramingPipeline;
-import projectkit.commands.CommandError;
 import projectkit.authoring.DocumentVariant;
+import projectkit.commands.CommandError;
 import std.fs.Files;
 import std.fs.Path;
 import std.rpc.ServiceDispatch;
@@ -331,7 +331,9 @@ class AecCommandHandler implements AecCommandService {
       spaces += level.spaces.length + level.polygons.length;
       walls += level.walls.length;
       for (wall in level.walls) openings += wall.openings.length;
-      for (poly in level.polygons) for (part in poly.parts) openings += part.openings.length;
+      for (poly in level.polygons) {
+        for (part in poly.parts) openings += part.openings.length;
+      }
     }
 
     final buildingSummary = new AecBuildingSummary(building.id, building.label, building.storeys.length, spaces,

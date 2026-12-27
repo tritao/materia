@@ -18,32 +18,38 @@ class RbkSfuAxisPreview {
     // Keep the manual design coordinate independent; screwTurn follows its lead coupling.
     for (j in 0...definition.joints.length) {
       var joint = definition.joints[j];
-      if (joint.id == "travel") definition.joints[j] = {
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        closureTolerance: joint.closureTolerance,
-        driven: true,
-        includePath: joint.includePath,
-        passive: joint.passive,
-        stop: joint.stop,
-        biasForce: joint.biasForce
-      };
+      if (joint.id == "travel") {
+        definition.joints[j] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: true,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     var state = new cadkit.modeling.AssemblyState(definition);
-    if (state.dependentJoints().indexOf("travel") >= 0) throw "Travel must remain an input";
+    if (state.dependentJoints().contains("travel")) throw "Travel must remain an input";
     for (position in [0.0, 100, 200]) {
       state.setJoint("travel", position);
       state.forwardKinematics();
-      for (residual in state.closureResiduals()) if (residual.position > 1e-6
-        || residual.axis > 1e-9 || residual.rotation > 1e-9) throw "Axis closure changed during travel";
+      for (residual in state.closureResiduals()) {
+        if (residual.position > 1e-6
+          || residual.axis > 1e-9 || residual.rotation > 1e-9) {
+          throw "Axis closure changed during travel";
+        }
+      }
       if (Math.abs(state.joint("screwTurn") + position * 2 * Math.PI / 5) > 1e-8) throw "Lost screw lead coupling";
     }
     // Look from the component side (+Y), rather than through the base plate.
@@ -81,7 +87,9 @@ class RbkSfuAxisPreview {
     switch view.camera {
       case Frame(_, yaw, pitch, _):
         if (Math.abs(yaw - (Math.PI - 0.9652516631899266)) > 1e-10
-          || Math.abs(pitch - 0.5639426413606289) > 1e-10) throw "Axis preview changed its preferred view";
+          || Math.abs(pitch - 0.5639426413606289) > 1e-10) {
+          throw "Axis preview changed its preferred view";
+        }
       case _:
         throw "Axis preview lost its framing camera";
     }

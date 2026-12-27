@@ -23,8 +23,7 @@ class TablePlaten extends MachineComponent {
       v -> new TablePlaten(v)).numbered(_ -> "HOBBER-TABLE-PLATEN").procured(_ -> Make("CNC machining"))
       .requiringInputs(["outside", "bore", "height", "faceBoltPcd"]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table platen",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table platen",
     "TABLE-PLATEN-160",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -42,7 +41,6 @@ class TablePlaten extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
 
-
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
@@ -52,7 +50,9 @@ class TablePlaten extends MachineComponent {
       inner = parameterNumber("stemBore"),
       height = parameterNumber("stemHeight");
     if (inner <= parameterNumber("bore")
-      || outer <= inner || outer > parameterNumber("outside") || height <= 0) throw "Invalid integral table hub";
+      || outer <= inner || outer > parameterNumber("outside") || height <= 0) {
+      throw "Invalid integral table hub";
+    }
     var hub = b.label(b.cutAll(b.label(b.cylinderZ(outer / 2, -height, 0), "Hub"),
       [b.cylinderZ(inner / 2, -height - 0.1, 0.1)], ["Hub bore"]), "Bored hub");
     return b.label(b.unionAll([disk, hub]), "Platen");

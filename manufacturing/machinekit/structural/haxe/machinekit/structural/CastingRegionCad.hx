@@ -74,9 +74,10 @@ class CastingRegionCad {
           var common = scope.own(new Model(result.shape.common(tool.shape)));
           var solids:Array<Shape> = [];
           for (solidIndex in 0.
-            ..common.shape.subshapeCount(CadKit.ShapeKind.Solid))
+            ..common.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
             solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid,
               solidIndex))).shape);
+          }
           result = scope.own(new Part(Shape.compound(solids)));
         }
         result;
@@ -89,8 +90,8 @@ class CastingRegionCad {
             if (!tool.isEmpty() && !boxesDisjoint3D(srcBox, PosedParts.boxOf(tool))) tools.push(tool);
           }
         }
-        scope.own(source.isEmpty()
-          || tools.length == 0 ? new Part(source.shape.cloneShape()) : source.subtractAll(tools));
+        scope.own((source.isEmpty()
+          || tools.length == 0) ? new Part(source.shape.cloneShape()) : source.subtractAll(tools));
     };
   }
 }

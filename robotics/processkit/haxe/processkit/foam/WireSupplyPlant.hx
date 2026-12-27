@@ -44,8 +44,9 @@ class WireSupplyPlant {
       if (names.exists(wire.name) || !(wire.ohms(ambient) > 0)) throw "Invalid or duplicate wire";
       names.set(wire.name, true);
     }
-    for (v in [maxVolts, ratedCurrent, transformerCapacity, transformerLoss, ratedRise])
+    for (v in [maxVolts, ratedCurrent, transformerCapacity, transformerLoss, ratedRise]) {
       if (!(v > 0) || !Math.isFinite(v)) throw "Invalid wire supply parameters";
+    }
     if (!Math.isFinite(ambient) || !Math.isFinite(cutoutCelsius) || cutoutCelsius <= ambient)
       throw "The supply cutout must be above ambient";
     this.wires = wires.copy();
@@ -82,8 +83,9 @@ class WireSupplyPlant {
   }
 
   public function setRemovalRate(index:Int, cubicMetresPerSecond:Float, joulesPerCubicMetre:Float):Void {
-    for (v in [cubicMetresPerSecond, joulesPerCubicMetre])
+    for (v in [cubicMetresPerSecond, joulesPerCubicMetre]) {
       if (!Math.isFinite(v) || v < 0) throw "Wire removal rate and specific energy must be non-negative";
+    }
     setCuttingLoad(index, cubicMetresPerSecond * joulesPerCubicMetre);
   }
 
@@ -98,8 +100,9 @@ class WireSupplyPlant {
     checkIndex(index);
     if (model.cuttingOnsetCelsius <= ambient || !Math.isFinite(wireLength) || wireLength <= 0
       || !Math.isFinite(contactLength) || contactLength < 0 || contactLength > wireLength
-      || !Math.isFinite(contactLength * model.conductancePerLength))
+      || !Math.isFinite(contactLength * model.conductancePerLength)) {
       throw "Foam contact needs its transfer model and physical lengths";
+    }
     if (cuttingLoads[index] != 0)
       throw "Measured cutting loads and a foam transfer boundary cannot be counted together";
     foamContacts[index] = new FoamContact(model:, wireLength:, contactLength:);
@@ -146,8 +149,9 @@ class WireSupplyPlant {
   public function settled(rateCelsiusPerSecond:Float = 0.5):Bool {
     if (!(rateCelsiusPerSecond > 0) || !Math.isFinite(rateCelsiusPerSecond)) throw "Invalid settling rate";
     if (duty == 0 || tripped) return false;
-    for (i in 0...wires.length)
+    for (i in 0...wires.length) {
       if (connected[i] && Math.abs(derivative(i, temperatures[i])) > rateCelsiusPerSecond) return false;
+    }
     return true;
   }
 
@@ -162,8 +166,9 @@ class WireSupplyPlant {
       maxSamples:Int = 100000):Float {
     if (!Math.isFinite(outputDuty) || outputDuty <= 0 || outputDuty > 1 || !Math.isFinite(targetCelsius)
       || targetCelsius <= ambient || !Math.isFinite(maxSeconds) || maxSeconds <= 0 || !Math.isFinite(sampleSeconds)
-      || sampleSeconds <= 0 || maxSamples < 1)
+      || sampleSeconds <= 0 || maxSamples < 1) {
       throw "Wire preheat needs positive duty, target above ambient and finite positive forecast budgets";
+    }
     var voltage = maxVolts * outputDuty;
     for (wire in wires) {
       var net = voltage * voltage / wire.ohms(targetCelsius) - wire.loss * (targetCelsius - ambient);
@@ -178,9 +183,11 @@ class WireSupplyPlant {
       forecast.step(Math.min(sampleSeconds, maxSeconds - forecast.elapsed), outputDuty);
       if (forecast.tripped) throw "Wire supply thermal cutout trips before preheat completes";
       var ready = true;
-      for (i in 0...wires.length) if (forecast.temperature(i) < targetCelsius) {
-        ready = false;
-        break;
+      for (i in 0...wires.length) {
+        if (forecast.temperature(i) < targetCelsius) {
+          ready = false;
+          break;
+        }
       }
       if (ready) return forecast.elapsed;
     }
@@ -196,8 +203,10 @@ class WireSupplyPlant {
       var wire = wires[i];
       var contact = foamContacts[i];
       var conductance = wire.loss;
-      if (contact != null && connected[i]) conductance = wire.loss * (1 - contact.contactLength / contact.wireLength)
-        + contact.contactLength * contact.model.conductancePerLength;
+      if (contact != null && connected[i]) {
+        conductance = wire.loss * (1 - contact.contactLength / contact.wireLength)
+          + contact.contactLength * contact.model.conductancePerLength;
+      }
       if (conductance > 0) maxStep = Math.min(maxStep, wire.capacity / conductance / 20);
     }
     maxStep = Math.min(maxStep, transformerCapacity / transformerLoss / 20);
@@ -244,8 +253,10 @@ class WireSupplyPlant {
     var p = connected[index] && !tripped ? volts * volts / wire.ohms(temperature) : 0.0;
     var contact = foamContacts[index];
     var loss = wire.loss * (temperature - ambient);
-    if (contact != null && connected[index]) loss = loss * (1 - contact.contactLength / contact.wireLength)
-      + contact.contactLength * contact.model.heatPerLength(temperature, ambient);
+    if (contact != null && connected[index]) {
+      loss = loss * (1 - contact.contactLength / contact.wireLength)
+        + contact.contactLength * contact.model.heatPerLength(temperature, ambient);
+    }
     return (p - loss - (connected[index] ? cuttingLoads[index] : 0.0)) / wire.capacity;
   }
 

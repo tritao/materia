@@ -43,7 +43,9 @@ class WeldTrackingGpuTests {
   public static function run(gpu:Renderer):Void {
     var renderer = SceneRenderer.create(gpu.nativeHandle()), scene = Scene.create();
     var geometry = scene.createGeometry(), mesh = new GeometryData();
-    for (y in [-0.1, 0.001, 0.1]) for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    for (y in [-0.1, 0.001, 0.1]) {
+      for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    }
     mesh.addTriangle(0, 3, 2);
     mesh.addTriangle(0, 1, 3);
     mesh.addTriangle(2, 5, 4);
@@ -90,10 +92,14 @@ class WeldTrackingGpuTests {
       new ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 0.02));
     function box(z0:Float, z1:Float, size:Float):Array<Float> {
       var vertices:Array<Float> = [];
-      for (x in [-size, size]) for (y in [-size, size]) for (z in [z0, z1]) {
-        vertices.push(x);
-        vertices.push(y);
-        vertices.push(z);
+      for (x in [-size, size]) {
+        for (y in [-size, size]) {
+          for (z in [z0, z1]) {
+            vertices.push(x);
+            vertices.push(y);
+            vertices.push(z);
+          }
+        }
       }
       return vertices;
     }
@@ -238,7 +244,9 @@ class WeldTrackingGpuTests {
       if (firstArc == null && switch runtime.channelValue("fixture.arc") {
         case Digital(value): value;
         default: false;
-      }) firstArc = Int64.toFloat(servo.nowNs()) * 1e-9;
+      }) {
+        firstArc = Int64.toFloat(servo.nowNs()) * 1e-9;
+      }
       if (engagement.completed) break;
     }
     var arcTime = firstArc;
@@ -305,9 +313,11 @@ class WeldTrackingGpuTests {
     available = true;
     owner.start();
     var reacquired = false;
-    for (_ in 0...50) if (advance(progress, 0) != null) {
-      reacquired = true;
-      break;
+    for (_ in 0...50) {
+      if (advance(progress, 0) != null) {
+        reacquired = true;
+        break;
+      }
     }
     check(reacquired, "A new motion acquisition must receive a capture from its own epoch");
     var recoveryIgnitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
@@ -343,7 +353,9 @@ class WeldTrackingGpuTests {
     for (_ in 0...100) harness.step(Int64.ofInt(++tick));
     check(owner.atRest(), "Stale-observation abort must reach observed rest");
     owner.start();
-    for (_ in 0...50) if (advance(progress, 0) != null) break;
+    for (_ in 0...50) {
+      if (advance(progress, 0) != null) break;
+    }
     servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0), "fixture.arc", ProcessEventValue.Digital(true))]);
     var minimumGap = 1.0;
     for (_ in 0...500) {

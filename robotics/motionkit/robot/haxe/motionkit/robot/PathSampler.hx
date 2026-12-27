@@ -18,20 +18,22 @@ class PathSampler {
     Most samples one timed section holds. An arm's samples each cost an inverse-kinematics search, so its budget is
     small; on a machine whose joints are an exact affine map a straight piece is one sample, and what a section costs is
     native memory (a sample is 2 KB).
-  **/
+   **/
   public static inline final MAX_SECTION_SAMPLES = 10000;
   public static inline final MAX_AFFINE_SECTION_SAMPLES = 100000;
 
   /** Check the number of spans, excluding the initial sample, against the solver's sampling budget. */
   public static function requireBudget(spans:Int, affine:Bool, opIndex:Int):Void {
     if (spans > (affine ? MAX_AFFINE_SECTION_SAMPLES
-      : MAX_SECTION_SAMPLES)) throw 'Motion program op $opIndex exceeds Cartesian sample budget';
+      : MAX_SECTION_SAMPLES)) {
+      throw 'Motion program op $opIndex exceeds Cartesian sample budget';
+    }
   }
 
   /**
     `path` split at its sharp corners, where one primitive's end tangent is not the next one's start tangent (authored
     task-velocity discontinuities, each timed from rest to rest), with each section's distance along it.
-  **/
+   **/
   public static function timingSections(path:PosePath):Array<{path:PosePath, offset:Float}> {
     var result:Array<{path:PosePath, offset:Float}> = [];
     var cursor = new TimingSectionCursor(path);
@@ -47,7 +49,7 @@ class PathSampler {
     each span lies on one primitive, and inside each primitive at most
     `cartesianResolution` apart and a quarter radian of turning apart. A
     boundary sample also names the primitive arriving at it.
-  **/
+   **/
   public static function samples(path:PosePath,
       cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample> {
     var first = path.primitives[0];
@@ -55,7 +57,7 @@ class PathSampler {
     var samples:Array<PathSample> = [new PathSample(distance: 0.0, primitive: first, local: 0.0, arriving: null)];
     var start = 0.0;
     // A distance-driven joint changes its rate's slope at its stations: they are sampled too.
-    var stations = path.drive == null ? [] : path.drive.stations();
+    var stations = path.drive?.stations() ?? [];
     var stationAt = 0;
     for (k in 0...path.primitives.length) {
       var primitive = path.primitives[k], length = primitive.length();
@@ -96,15 +98,18 @@ class PathSampler {
   /** A path has one coordinate domain throughout. */
   public static function ruled(path:PosePath):Bool {
     var value = (path.primitives[0] is RuledPathPrimitive);
-    for (primitive in path.primitives)
+    for (primitive in path.primitives) {
       if ((primitive is RuledPathPrimitive) != value)
         throw "A path cannot mix tool-point and ruled-station coordinates";
+    }
     return value;
   }
 
   public static function stationValues(values:Array<Float>):Array<Float> {
     if (values == null || values.length != 6) throw "Ruled coordinates need both three-dimensional station points";
-    for (value in values) if (!Math.isFinite(value)) throw "Ruled coordinates must be finite";
+    for (value in values) {
+      if (!Math.isFinite(value)) throw "Ruled coordinates must be finite";
+    }
     return values;
   }
 
@@ -159,9 +164,11 @@ class TimingSectionCursor {
         leaving.angular,
         after.orientationPolicy());
       var turn = PathSampler.stationTurn(before, after);
-      for (axis in 0...3) turn = Math.max(turn,
-        Math.max(Math.abs(arriving.linear[axis] - leaving.linear[axis]),
-        Math.abs(beforeAngular[axis] - afterAngular[axis])));
+      for (axis in 0...3) {
+        turn = Math.max(turn,
+          Math.max(Math.abs(arriving.linear[axis] - leaving.linear[axis]),
+          Math.abs(beforeAngular[axis] - afterAngular[axis])));
+      }
       if (turn > 1e-6) {
         end = k;
         break;

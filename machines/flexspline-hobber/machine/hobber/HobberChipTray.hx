@@ -7,8 +7,8 @@ import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-/** GE-chip-tray; owns its stock, interfaces and manufacturing route. */
 /**
+ * GE-chip-tray; owns its stock, interfaces and manufacturing route.
  * The removable chip skirt and tray around the C table: a revolved skirt (5 mm radial face clearance, 15 mm housing clearance,
  * 2 mm sheet; the lower skirt covers the full table height) and a flat tray with side walls running forward to the work well.
  * Recorded in its own frame, the table axis at the table seat (`frameFor`). Its inputs are the table it fits.

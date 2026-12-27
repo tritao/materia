@@ -10,8 +10,10 @@ import std.json.Json;
 /** Named schedules persist a query and column order. Quantities always come from the current building. */
 class Schedules {
   public static function columns(s:ScheduleInput):Array<String> {
-    if (OpeningSchedule.supports(s.type)) return OpeningSchedule.displayColumns(OpeningSchedule.fromDefinition(s),
-      s.columns);
+    if (OpeningSchedule.supports(s.type)) {
+      return OpeningSchedule.displayColumns(OpeningSchedule.fromDefinition(s),
+        s.columns);
+    }
     if (s.columns.length > 0) return s.columns;
     if (s.type == "materials" && s.category == "skirting") return ["name", "skirting", "volume", "mass"];
     return defaults(s.type);
@@ -62,25 +64,42 @@ class Schedules {
         return Err('Empty columns on schedule #$id');
       if (OpeningSchedule.supports(s.type)) {
         if (s.category != "" || s.assembly != "" || s.material != "" || s.use != ""
-          || !["", "storey", "size", "type", "summary", "none"].contains(s.groupBy))
+          || (switch s.groupBy {
+            case "" | "storey" | "size" | "type" | "summary" | "none": false;
+            default: true;
+          })) {
           return Err('Invalid opening filters or grouping on schedule #$id');
+        }
       } else if (s.type == "rooms") {
         if (s.category != "" || s.assembly != "" || s.material != ""
-          || !["", "storey", "use", "none"].contains(s.groupBy))
+          || (switch s.groupBy {
+            case "" | "storey" | "use" | "none": false;
+            default: true;
+          })) {
           return Err('Invalid room filters or grouping on schedule #$id');
+        }
       } else {
         if (s.use != ""
-          || (s.groupBy != "" && s.groupBy != "material")) return Err('Unsupported use or grouping on schedule #$id');
+          || (s.groupBy != "" && s.groupBy != "material")) {
+          return Err('Unsupported use or grouping on schedule #$id');
+        }
         if (s.material != "" && !["project:", "catalog:", "layer:",
-          "plain:"].exists(p -> s.material.startsWith(p) && s.material != p))
+          "plain:"].exists(p -> s.material.startsWith(p) && s.material != p)) {
           return Err('Expected a scoped material key on schedule #$id');
+        }
       }
       final keys = columns(s);
       final allowed = defaults(s.type);
       if (OpeningSchedule.supports(s.type)) allowed.push("quantity");
       if (s.type == "windows") allowed.push("hinge");
-      if (s.type == "rooms") for (key in RoomSchedule.finishColumns()) if (!allowed.contains(key)) allowed.push(key);
-      if (s.type == "materials") for (column in ["length", "skirting", "raftEdge"]) allowed.push(column);
+      if (s.type == "rooms") {
+        for (key in RoomSchedule.finishColumns()) {
+          if (!allowed.contains(key)) allowed.push(key);
+        }
+      }
+      if (s.type == "materials") {
+        for (column in ["length", "skirting", "raftEdge"]) allowed.push(column);
+      }
       if (!keys.contains("name")) return Err('Schedule #$id needs a name column');
       final seen:Map<String, Bool> = [];
       for (column in keys) {
@@ -118,9 +137,13 @@ class Schedules {
     final next = roomFilters(q);
     if (id == "") {
       var fields = '  type = "rooms"\n';
-      if (finishes) fields += '  columns = [' + [for (key in RoomSchedule.finishColumns()) quote(key)].join(", ")
-        + ']\n';
-      for (f in next) if (f.value != "") fields += '  ${f.name} = ${quote(f.value)}\n';
+      if (finishes) {
+        fields += '  columns = [' + [for (key in RoomSchedule.finishColumns()) quote(key)].join(", ")
+          + ']\n';
+      }
+      for (f in next) {
+        if (f.value != "") fields += '  ${f.name} = ${quote(f.value)}\n';
+      }
       return insert(plan, title, fields);
     }
     final original = find(plan, id);
@@ -136,7 +159,9 @@ class Schedules {
     final next = fields(q);
     if (id == "") {
       var text = '  type = ${quote(q.type)}\n';
-      for (f in next) if (f.value != "") text += '  ${f.name} = ${quote(f.value)}\n';
+      for (f in next) {
+        if (f.value != "") text += '  ${f.name} = ${quote(f.value)}\n';
+      }
       return insert(plan, title, text);
     }
     final original = find(plan, id);
@@ -152,7 +177,9 @@ class Schedules {
 
   public static function create(plan:Plan, title:String, q:QuantityQuery):Result<Plan, String> {
     var fields = '  type = "materials"\n';
-    for (f in filters(q)) if (f.value != "") fields += '  ${f.name} = ${quote(f.value)}\n';
+    for (f in filters(q)) {
+      if (f.value != "") fields += '  ${f.name} = ${quote(f.value)}\n';
+    }
     return insert(plan, title, fields);
   }
 
@@ -185,15 +212,19 @@ class Schedules {
       final block = doc.byId(id);
       if (block == null) return Err("Missing schedule");
       final field = block.field(change.name);
-      if (field != null) switch field.expression {
-        case Text(_), Reference(_), Nil:
-        default: return Err('Edit the ${change.name} expression in HXON');
+      if (field != null) {
+        switch field.expression {
+          case Text(_), Reference(_), Nil:
+          default: return Err('Edit the ${change.name} expression in HXON');
+        }
       }
       doc = try Plan.setText(doc, block, change.name, change.value);
     }
     final binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
-    if (title.trim() == original.header.labels[0]) return binding == plan.binding
-      ? Ok(plan) : plan.resolveBinding(binding);
+    if (title.trim() == original.header.labels[0]) {
+      return binding == plan.binding
+        ? Ok(plan) : plan.resolveBinding(binding);
+    }
     final target = binding.document.byId(id);
     if (target == null) return Err("Missing schedule");
     return plan.resolveBinding(try binding.restructure([Rename(target, 0, title.trim())]));
@@ -202,8 +233,10 @@ class Schedules {
   public static function remove(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "schedule") return Err("Missing schedule");
-    for (sheet in plan.binding.value.sheet) if (sheet.viewport.exists(v -> v.view == id))
-      return Err('Remove the schedule from sheet ${sheet.number} first');
+    for (sheet in plan.binding.value.sheet) {
+      if (sheet.viewport.exists(v -> v.view == id))
+        return Err('Remove the schedule from sheet ${sheet.number} first');
+    }
     return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
   }
 }

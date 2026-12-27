@@ -20,26 +20,30 @@ class ToolingProcessExport {
       ?foundation:machinekit.structural.MineralFoundation,
       ?existing:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport,
       ?interfaceContext:materia.casting.CastingInterfaceContext):Array<ToolingValidation> {
-    var report = existing == null ? CastingProcessAnalysis.analyze(p,
+    var report = existing ?? CastingProcessAnalysis.analyze(p,
       spec,
       gravityMps2,
       fabrication,
       CastingFillAnalysis.fromPlan,
-      CastingWallReview.fromPlan) : existing;
+      CastingWallReview.fromPlan);
     if (report.sourceFingerprint != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)
       || report.processFingerprint != CastingProcessAnalysis.fingerprint(p,
       spec,
       gravityMps2,
       fabrication) || report.castability.sourceFingerprint != report.sourceFingerprint
-      || report.castability.processFingerprint != report.processFingerprint) throw "Stale process export report";
+      || report.castability.processFingerprint != report.processFingerprint) {
+      throw "Stale process export report";
+    }
     var checks = report.validation.filter(v -> v.rule.startsWith("process."));
-    if (report.fill != null) checks = checks.concat(cadVolume(p,
-      report.fill,
-      report.sourceFingerprint,
-      dir,
-      review,
-      foundation,
-      interfaceContext));
+    if (report.fill != null) {
+      checks = checks.concat(cadVolume(p,
+        report.fill,
+        report.sourceFingerprint,
+        dir,
+        review,
+        foundation,
+        interfaceContext));
+    }
     else {
       checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
@@ -55,7 +59,7 @@ class ToolingProcessExport {
     FileAccess.writeText(dir + "/compound-datasheet-check.json",
       ToolingCodec.canonical(report.compound) + "\n");
     FileAccess.writeText(dir + "/junction-thickness.json",
-      ToolingCodec.canonical(report.sections == null ? null : report.sections.junction) + "\n");
+      ToolingCodec.canonical(report.sections?.junction) + "\n");
     FileAccess.writeText(dir + "/section-geometry.json", ToolingCodec.canonical(report.sections) + "\n");
     writePour(report, dir);
     return checks;
@@ -160,10 +164,14 @@ class ToolingProcessExport {
       ];
       row = row.concat(location(gap.region));
       var witness = gap.witness;
-      if (witness == null) for (_ in 0...6) row.push("");
-      else for (point in [witness.first, witness.second]) {
-        var source = materia.assembly.AssemblyFrames.transformPoint(inverse, point.x, point.y, point.z);
-        for (value in [source.x, source.y, source.z]) row.push('$value');
+      if (witness == null) {
+        for (_ in 0...6) row.push("");
+      }
+      else {
+        for (point in [witness.first, witness.second]) {
+          var source = materia.assembly.AssemblyFrames.transformPoint(inverse, point.x, point.y, point.z);
+          for (value in [source.x, source.y, source.z]) row.push('$value');
+        }
       }
       row.push(gap.method);
       witnesses.push(row);
@@ -207,16 +215,22 @@ class ToolingProcessExport {
         + " mm; numerical tolerance reached: " + junction.converged + ". Witness: "
         + ToolingCodec.canonical(junction.witness) + "; nearby source faces: " + junction.witnessSourceIds.join(", ")
         + ".");
-    } else text.push("Orthogonal section and junction measurements are Unsupported; available source, fill and release findings follow.\n");
+    } else {
+      text.push("Orthogonal section and junction measurements are Unsupported; available source, fill and release findings follow.\n");
+    }
     if (fill == null) text.push("Exact fill geometry is Unsupported; no air-pocket or vent locations are inferred.\n");
-    for (v in castability.validation) text.push("- `"
-      + v.rule + "` (" + v.status + ") [" + v.affectedIds.join(", ") + "]: " + v.message);
+    for (v in castability.validation) {
+      text.push("- `"
+        + v.rule + "` (" + v.status + ") [" + v.affectedIds.join(", ") + "]: " + v.message);
+    }
     text.push("\n## Suggested actions\n");
     for (proposal in castability.proposals) {
       text.push("- `" + proposal.id + "` — " + proposal.action + " (" + proposal.owner + "), sources: "
         + proposal.sourceIds.join(", ") + "; blocking rule: `" + proposal.rule + "`. " + proposal.instruction);
-      if (proposal.measuredMm != null || proposal.targetMm != null) text.push("  Measured: "
-        + proposal.measuredMm + " mm; target: " + proposal.targetMm + " mm; axis: " + proposal.axis + ".");
+      if (proposal.measuredMm != null || proposal.targetMm != null) {
+        text.push("  Measured: "
+          + proposal.measuredMm + " mm; target: " + proposal.targetMm + " mm; axis: " + proposal.axis + ".");
+      }
       if (proposal.point != null) text.push("  Candidate point: " + ToolingCodec.canonical(proposal.point) + ".");
     }
     FileAccess.writeText(dir + "/castability-review.md", text.join("\n") + "\n");
@@ -244,7 +258,9 @@ class ToolingProcessExport {
         p.document.input.revision,
         interfaceContext);
       if (ToolingCodec.inputFingerprint(actualInput)
-        != ToolingCodec.inputFingerprint(p.document.input)) throw "Process CAD foundation differs from source revision";
+        != ToolingCodec.inputFingerprint(p.document.input)) {
+        throw "Process CAD foundation differs from source revision";
+      }
       var resources:Array<cadkit.modeling.Part> = [];
       var difference = 0.0;
       {
@@ -256,7 +272,9 @@ class ToolingProcessExport {
         var actual = machinekit.assembly.PosedParts.moved(local, p.document.setup.sourceToMold);
         resources.push(actual);
         if (Math.abs(fill.geometricResinVolumeMm3 - actual.volume()) > Math.max(1e-5,
-          actual.volume() * 1e-9)) throw "Fill geometric resin volume differs from actual foundation CAD volume";
+          actual.volume() * 1e-9)) {
+          throw "Fill geometric resin volume differs from actual foundation CAD volume";
+        }
         var region = CastingMoldCad.source(p);
         resources.push(region);
         var missing = actual.subtractAll([region]);
@@ -265,7 +283,9 @@ class ToolingProcessExport {
         resources.push(extra);
         difference = missing.volume() + extra.volume();
         if (!Math.isFinite(difference) || difference > Math.max(1e-5,
-          actual.volume() * 1e-9)) throw "Fill-region/actual foundation symmetric difference: " + difference;
+          actual.volume() * 1e-9)) {
+          throw "Fill-region/actual foundation symmetric difference: " + difference;
+        }
       }
       FileAccess.writeText(dir + "/fill-foundation-cad-check.json",
         ToolingCodec.canonical({
@@ -320,10 +340,16 @@ class ToolingProcessExport {
       ""
     ];
     if (report.spec.mixComposition
-      == null) text.push("Weighed material quantities are pending the declared mix fractions.");
-    else text.push("Weighing quantities: pour-quantities.csv.");
+      == null) {
+      text.push("Weighed material quantities are pending the declared mix fractions.");
+    }
+    else {
+      text.push("Weighing quantities: pour-quantities.csv.");
+    }
     var schedule = pour.schedule;
-    if (schedule == null) text.push("Batch schedule is unresolved; see the validation records below.");
+    if (schedule == null) {
+      text.push("Batch schedule is unresolved; see the validation records below.");
+    }
     else {
       for (batch in schedule.batches) {
         batches.push([
@@ -335,12 +361,14 @@ class ToolingProcessExport {
           '${batch.pourStartSeconds}',
           '${batch.pourEndSeconds}'
         ]);
-        for (q in batch.quantities) batchQuantities.push([
-          '${batch.index}',
-          q.ingredientId,
-          q.materialReference,
-          '${q.massKg}'
-        ]);
+        for (q in batch.quantities) {
+          batchQuantities.push([
+            '${batch.index}',
+            q.ingredientId,
+            q.materialReference,
+            '${q.massKg}'
+          ]);
+        }
       }
       text.push("Batch sequence: pour-batches.csv. "
         + schedule.batches.length + " batches; elapsed " + schedule.totalElapsedSeconds

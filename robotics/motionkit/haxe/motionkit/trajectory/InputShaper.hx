@@ -26,7 +26,7 @@ class InputShaper {
   public final impulses:ShaperImpulses;
 
   /** Vibration the extra-insensitive shaper tolerates at its design frequency, as a fraction of the unshaped one. */
-  static inline var EI_VIBRATION:Float = 0.05;
+  static inline final EI_VIBRATION:Float = 0.05;
 
   /** A shaper by the name its kind goes by in a project (`zv`, `zvd`, `mzv`, `ei`). */
   public static function named(kind:String, frequency:Float, damping:Float):InputShaper {
@@ -54,12 +54,15 @@ class InputShaper {
       maximumResidual:Float = 0.2):InputShaper {
     if (!(lower > 0.0) || upper < lower
       || !Math.isFinite(upper) || !Math.isFinite(uncertainty) || uncertainty < 0.0 || uncertainty >= 1.0
-      || !(maximumResidual > 0.0) || maximumResidual >= 1.0) throw "Invalid input shaping frequency envelope";
+      || !(maximumResidual > 0.0) || maximumResidual >= 1.0) {
+      throw "Invalid input shaping frequency envelope";
+    }
     var shaped = new InputShaper(kind, Math.sqrt(lower * upper), damping);
     var residual = shaped.impulses.residualBound(lower * (1 - uncertainty), upper * (1 + uncertainty), damping);
     if (residual
-      > maximumResidual)
+      > maximumResidual) {
       throw 'Fixed input shaper cannot cover $lower..$upper Hz with $uncertainty uncertainty: residual $residual';
+    }
     return shaped;
   }
 

@@ -29,7 +29,7 @@ class PresentationController implements Observable {
   public private(set) var animating:Bool = false;
   /** The cut in place of the view's own sections, or null to show the view as authored. */
   var inspection:Null<InspectionSection> = null;
-  static inline var MOTION_SECONDS:Float = 0.6;
+  static inline final MOTION_SECONDS:Float = 0.6;
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     sourceDefinition = definition;
     sourceRecord = record;
@@ -49,9 +49,11 @@ class PresentationController implements Observable {
   }
   /** Adopts a cursor if this record still has its view and procedure step; returns whether it did. */
   public function restoreCursor(next:PresentationCursor):Bool {
-    if (record.views.filter(v -> v.id == next.view).length == 0) return false;
+    if (!record.views.any(v -> v.id == next.view)) return false;
     if (next.procedure != null
-      && record.procedures.filter(p -> p.id == next.procedure && p.steps.length >= next.step).length == 0) return false;
+      && !record.procedures.any(p -> p.id == next.procedure && p.steps.length >= next.step)) {
+      return false;
+    }
     cursor = new PresentationCursor(next.view, next.explode, next.procedure, next.step, next.progress);
     return true;
   }
@@ -60,12 +62,12 @@ class PresentationController implements Observable {
    * chosen. `camera` is the state before the inspection moved it; moving to another cut keeps the first one.
    */
   public function showInspection(planes:Array<SectionPlane>, ?camera:Array<Float>):Void {
-    var current = inspection, returnTo = current == null ? null : current.camera;
-    inspection = {planes: planes, camera: returnTo == null ? camera : returnTo};
+    var current = inspection, returnTo = current?.camera;
+    inspection = {planes: planes, camera: returnTo ?? camera};
   }
   /** Ends an inspection and returns the camera to restore. Without one, hides the view's own sections until it is chosen again. */
   public function closeInspection():Null<Array<Float>> {
-    var current = inspection, camera = current == null ? null : current.camera;
+    var current = inspection, camera = current?.camera;
     inspection = camera == null ? {planes: [], camera: null} : null;
     return camera;
   }
@@ -75,11 +77,13 @@ class PresentationController implements Observable {
     cursor = PresentationEvaluator.reset(record);
   }
   public function selectView(id:String):Void {
-    for (view in record.views) if (view.id == id) {
-      animating = false;
-      inspection = null;
-      cursor = new PresentationCursor(id, view.explode, null, 0, 0);
-      return;
+    for (view in record.views) {
+      if (view.id == id) {
+        animating = false;
+        inspection = null;
+        cursor = new PresentationCursor(id, view.explode, null, 0, 0);
+        return;
+      }
     }
     throw 'Unknown presentation view "$id"';
   }
@@ -90,11 +94,13 @@ class PresentationController implements Observable {
     }
   }
   public function selectedProcedure():Null<Procedure> {
-    for (procedure in record.procedures) if (procedure.id == cursor.procedure) return procedure;
+    for (procedure in record.procedures) {
+      if (procedure.id == cursor.procedure) return procedure;
+    }
     return null;
   }
   public function selectProcedure(id:Null<String>):Void {
-    if (id != null && record.procedures.filter(p -> p.id == id).length == 0) throw 'Unknown procedure "$id"';
+    if (id != null && !record.procedures.any(p -> p.id == id)) throw 'Unknown procedure "$id"';
     animating = false;
     cursor = new PresentationCursor(cursor.view, 0, id, 0, 0);
   }
@@ -141,8 +147,10 @@ class PresentationController implements Observable {
     var frame = compiled.evaluate(solved, cursor, fingerprint, playing), cut = inspection;
     if (cut == null) return frame;
     var display:Null<AssemblyFrame> = null;
-    for (view in record.views) if (view.id == frame.view) display = view.displayTransform;
-    var shown = display == null ? AssemblyFrames.identity() : display;
+    for (view in record.views) {
+      if (view.id == frame.view) display = view.displayTransform;
+    }
+    var shown = display ?? AssemblyFrames.identity();
     var sections = [for (plane in cut.planes) {
       var p = AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z);
       var n = AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z);

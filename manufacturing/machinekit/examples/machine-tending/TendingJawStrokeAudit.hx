@@ -23,45 +23,47 @@ class TendingJawStrokeAudit {
     var result:Array<TendingFingerEnvelopeCheck> = [];
     var offset = TendingElectricReports.referenceFrame(std.fs.Files.readText(DhGripperPreview.directory()
       + "/build/reference-frame.json").unwrap()).offset;
-    for (variant in ["cnc-aluminium", "sls-pa12"]) for (left in [true, false]) {
-      var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(),
-        boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(left,
-          variant);
-      var mesh = part.shape.tessellate(0.01);
-      for (i in 0...mesh.vertexCount) {
-        var inside = false;
-        for (b in boxes) {
-          var fits = true;
-          for (a in 0...3) {
-            var v = mesh.vertices.getDouble(i * 24 + a * 8);
-            if (v < b[a * 2] - 1e-6 || v > b[a * 2 + 1] + 1e-6) fits = false;
+    for (variant in ["cnc-aluminium", "sls-pa12"]) {
+      for (left in [true, false]) {
+        var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(),
+          boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(left,
+            variant);
+        var mesh = part.shape.tessellate(0.01);
+        for (i in 0...mesh.vertexCount) {
+          var inside = false;
+          for (b in boxes) {
+            var fits = true;
+            for (a in 0...3) {
+              var v = mesh.vertices.getDouble(i * 24 + a * 8);
+              if (v < b[a * 2] - 1e-6 || v > b[a * 2 + 1] + 1e-6) fits = false;
+            }
+            if (fits) inside = true;
           }
-          if (fits) inside = true;
+          if (!inside) throw "Finger construction envelope misses fine CAD";
         }
-        if (!inside) throw "Finger construction envelope misses fine CAD";
+        var difference = 0.0;
+        if (variant == "cnc-aluminium") {
+          var local = part.shape.translate(new cadkit.modeling.Vector(offset[0], offset[1], offset[2]).native());
+          var cached = cadkit.Shape.importStep(DhGripperPreview.directory() + "/build/cnc-aluminium/finger-" + (left
+            ? "left" : "right") + ".step");
+          var extra = local.cut(cached), missing = cached.cut(local);
+          if (extra.subshapeCount(CadKit.ShapeKind.Solid) > 0) difference += extra.volume();
+          if (missing.subshapeCount(CadKit.ShapeKind.Solid) > 0) difference += missing.volume();
+          extra.close();
+          missing.close();
+          cached.close();
+          local.close();
+          if (difference > 0.001) throw "Authored finger differs from the cached STEP used in the tool";
+        }
+        result.push({
+          variant: variant,
+          side: left ? "left" : "right",
+          fineVerticesCovered: mesh.vertexCount,
+          tessellationMm: 0.01,
+          cachedStepDifferenceMm3: variant == "cnc-aluminium" ? difference : null
+        });
+        part.close();
       }
-      var difference = 0.0;
-      if (variant == "cnc-aluminium") {
-        var local = part.shape.translate(new cadkit.modeling.Vector(offset[0], offset[1], offset[2]).native());
-        var cached = cadkit.Shape.importStep(DhGripperPreview.directory() + "/build/cnc-aluminium/finger-" + (left
-          ? "left" : "right") + ".step");
-        var extra = local.cut(cached), missing = cached.cut(local);
-        if (extra.subshapeCount(CadKit.ShapeKind.Solid) > 0) difference += extra.volume();
-        if (missing.subshapeCount(CadKit.ShapeKind.Solid) > 0) difference += missing.volume();
-        extra.close();
-        missing.close();
-        cached.close();
-        local.close();
-        if (difference > 0.001) throw "Authored finger differs from the cached STEP used in the tool";
-      }
-      result.push({
-        variant: variant,
-        side: left ? "left" : "right",
-        fineVerticesCovered: mesh.vertexCount,
-        tessellationMm: 0.01,
-        cachedStepDifferenceMm3: variant == "cnc-aluminium" ? difference : null
-      });
-      part.close();
     }
     return result;
   }
@@ -75,18 +77,24 @@ class TendingJawStrokeAudit {
       Math.POSITIVE_INFINITY,
       Math.NEGATIVE_INFINITY
     ];
-    for (i in 0...(vertices.length / 3).toInt()) for (a in 0...3) {
-      b[a * 2] = Math.min(b[a * 2], vertices[i * 3 + a]);
-      b[a * 2 + 1] = Math.max(b[a * 2 + 1], vertices[i * 3 + a]);
+    for (i in 0...(vertices.length / 3).toInt()) {
+      for (a in 0...3) {
+        b[a * 2] = Math.min(b[a * 2], vertices[i * 3 + a]);
+        b[a * 2 + 1] = Math.max(b[a * 2 + 1], vertices[i * 3 + a]);
+      }
     }
     return b;
   }
   static function points(b:Array<Float>):Array<Float> {
     var out:Array<Float> = [];
-    for (x in [b[0], b[1]]) for (y in [b[2], b[3]]) for (z in [b[4], b[5]]) {
-      out.push(x);
-      out.push(y);
-      out.push(z);
+    for (x in [b[0], b[1]]) {
+      for (y in [b[2], b[3]]) {
+        for (z in [b[4], b[5]]) {
+          out.push(x);
+          out.push(y);
+          out.push(z);
+        }
+      }
     }
     return out;
   }
@@ -111,21 +119,23 @@ class TendingJawStrokeAudit {
     }
     var moving = [for (m in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) side + "-" + m];
     for (group in [{state: fixtures, key: "cell:",
-      kind: "fixture"}, {state: arm, key: "arm:", kind: "arm"}]) for (o in group.state.definition.occurrences) {
-      if (group.kind == "fixture" && o.id == hidden) continue;
-      var pieces = hulls.get(group.key + o.definition);
-      if (pieces == null) continue;
-      var f = group.state.worldPose(o.id);
-      if (group.kind == "arm") f = AssemblyFrames.compose(placement, f);
-      for (piece in pieces) {
-        var id = world.add(fixed, pose(f), Convex(piece));
-        names.set(id, group.kind + "/" + o.id);
-        obstacles.push({object: id, id: o.id, kind: group.kind});
+      kind: "fixture"}, {state: arm, key: "arm:", kind: "arm"}]) {
+      for (o in group.state.definition.occurrences) {
+        if (group.kind == "fixture" && o.id == hidden) continue;
+        var pieces = hulls.get(group.key + o.definition);
+        if (pieces == null) continue;
+        var f = group.state.worldPose(o.id);
+        if (group.kind == "arm") f = AssemblyFrames.compose(placement, f);
+        for (piece in pieces) {
+          var id = world.add(fixed, pose(f), Convex(piece));
+          names.set(id, group.kind + "/" + o.id);
+          obstacles.push({object: id, id: o.id, kind: group.kind});
+        }
       }
     }
     var stockVertices:Array<Float> = [], stockPose = AssemblyFrames.identity();
     for (o in closed.definition.occurrences) {
-      if (moving.indexOf(o.id) >= 0) continue;
+      if (moving.contains(o.id)) continue;
       var part = [for (p in tool.parts) if (p.id == o.definition) p][0];
       var vertices = [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)];
       var geometry:CollisionGeometry = o.id.endsWith("blank-60") ? Convex(vertices) : Mesh(vertices,
@@ -150,11 +160,13 @@ class TendingJawStrokeAudit {
       var delta = AssemblyFrames.compose(AssemblyFrames.inverse(from), to);
       if (Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz) > 1e-9) throw "Jaw stroke must be a translation";
       var pieces:Array<Array<Float>> = [];
-      if (member.indexOf("finger-") >= 0) {
+      if (member.contains("finger-")) {
         var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(member.endsWith("left"));
-        for (b in boxes) for (a in 0...3) {
-          b[a * 2] += offset[a];
-          b[a * 2 + 1] += offset[a];
+        for (b in boxes) {
+          for (a in 0...3) {
+            b[a * 2] += offset[a];
+            b[a * 2 + 1] += offset[a];
+          }
         }
         // Reject stale imported fingers before using the authored construction bounds.
         for (i in 0...part.vertexCount) {
@@ -198,16 +210,18 @@ class TendingJawStrokeAudit {
         names.set(id, "sweep/" + member);
         sweeps.push({object: id, id: member});
         for (o in obstacles) {
-          var slider = member.indexOf("jaw-") >= 0 && o.id == side + "-pgc-140-50";
+          var slider = member.contains("jaw-") && o.id == side + "-pgc-140-50";
           if (slider) {
             world.setObjectRule(id, o.object, Allow, DeclaredContact);
             exclusions.push(member + " / supplier carriage guide");
             continue;
           }
-          if (member.indexOf("finger-") >= 0 && o.id == side + "-blank-60") {
+          if (member.contains("finger-") && o.id == side + "-blank-60") {
             var box = bounds(sweep), separation = Math.NEGATIVE_INFINITY;
-            for (a in 0...3) separation = Math.max(separation,
-              Math.max(stockBox[a * 2] - box[a * 2 + 1], box[a * 2] - stockBox[a * 2 + 1]));
+            for (a in 0...3) {
+              separation = Math.max(separation,
+                Math.max(stockBox[a * 2] - box[a * 2 + 1], box[a * 2] - stockBox[a * 2 + 1]));
+            }
             if (separation < -1e-6) throw "Finger stroke has no separating plane from stock";
             world.setObjectRule(id, o.object, Allow, DeclaredContact);
             proofs.push({
@@ -222,17 +236,25 @@ class TendingJawStrokeAudit {
         }
       }
     }
-    for (i in 0...sweeps.length) for (j in i + 1...sweeps.length) {
-      var a = sweeps[i], b = sweeps[j];
-      if (a.id.endsWith("left") == b.id.endsWith("left")) world.setObjectRule(a.object,
-        b.object,
-        Allow,
-        Rigid);
-      else world.setObjectMargins(a.object, b.object, 0.5, 0.5);
+    for (i in 0...sweeps.length) {
+      for (j in i + 1...sweeps.length) {
+        var a = sweeps[i], b = sweeps[j];
+        if (a.id.endsWith("left") == b.id.endsWith("left")) {
+          world.setObjectRule(a.object,
+            b.object,
+            Allow,
+            Rigid);
+        }
+        else {
+          world.setObjectMargins(a.object, b.object, 0.5, 0.5);
+        }
+      }
     }
     var failure = world.violation(CollisionMargins.uniform(5)), message:Null<String> = null;
-    if (failure != null) message = names.get(failure.a)
-      + " / " + names.get(failure.b) + " (" + failure.distance + " mm; requires " + failure.required + " mm)";
+    if (failure != null) {
+      message = names.get(failure.a)
+        + " / " + names.get(failure.b) + " (" + failure.distance + " mm; requires " + failure.required + " mm)";
+    }
     world.dispose();
     return {
       clear: failure == null,

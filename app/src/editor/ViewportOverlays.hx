@@ -26,7 +26,7 @@ import spatialkit.Vec3;
  */
 class ViewportOverlays {
   /** The closest pairs drawn in the viewport; the toolbar counts all of them. */
-  static inline var MAX_DRAWN_COLLISIONS:Int = 16;
+  static inline final MAX_DRAWN_COLLISIONS:Int = 16;
 
   static final LINK_MARKER_COLOR = Color.rgba(0.2, 0.85, 0.55, 0.9);
   static final SENSOR_MARKER_COLOR = Color.rgba(1.0, 0.75, 0.2, 0.95);
@@ -81,21 +81,23 @@ class ViewportOverlays {
     var eye = camera.eyePosition();
     var extent = Math.max(gridStep * 8.0, camera.distance * 1.5);
     var hasIntersection = false, hasHorizon = false;
-    for (screenX in [0.0, width]) for (screenY in [0.0, height]) {
-      var ray = camera.screenRay(screenX, screenY, width, height);
-      if (Math.abs(ray.directionZ) < 0.000001) {
-        hasHorizon = true;
-        continue;
+    for (screenX in [0.0, width]) {
+      for (screenY in [0.0, height]) {
+        var ray = camera.screenRay(screenX, screenY, width, height);
+        if (Math.abs(ray.directionZ) < 0.000001) {
+          hasHorizon = true;
+          continue;
+        }
+        var distance = -eye[2] / ray.directionZ;
+        if (distance <= 0.0) {
+          hasHorizon = true;
+          continue;
+        }
+        hasIntersection = true;
+        var x = eye[0] + ray.directionX * distance;
+        var y = eye[1] + ray.directionY * distance;
+        extent = Math.max(extent, Math.max(Math.abs(x - camera.targetX), Math.abs(y - camera.targetY)) * 1.2);
       }
-      var distance = -eye[2] / ray.directionZ;
-      if (distance <= 0.0) {
-        hasHorizon = true;
-        continue;
-      }
-      hasIntersection = true;
-      var x = eye[0] + ray.directionX * distance;
-      var y = eye[1] + ray.directionY * distance;
-      extent = Math.max(extent, Math.max(Math.abs(x - camera.targetX), Math.abs(y - camera.targetY)) * 1.2);
     }
     if (hasIntersection && hasHorizon) extent = Math.max(extent, camera.distance * 80.0);
     return Math.min(5000.0, extent);
@@ -138,9 +140,11 @@ class ViewportOverlays {
         path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
         visible = true;
       }
-      if (visible) canvas.strokeTransient(path.build(),
-        bend.up() ? Color.rgba(0.2, 0.65, 1, 1) : Color.rgba(1, 0.55, 0.15, 1),
-        1.5);
+      if (visible) {
+        canvas.strokeTransient(path.build(),
+          bend.up() ? Color.rgba(0.2, 0.65, 1, 1) : Color.rgba(1, 0.55, 0.15, 1),
+          1.5);
+      }
     }
   }
 
@@ -168,18 +172,20 @@ class ViewportOverlays {
       sensorMarkerPath.clear();
       sensorRayPath.clear();
       var hasLinkMarkers = false, hasSensorMarkers = false, visibleRays = 0;
-      if (annotations.linksVisible()) for (link in robot.links) {
-        var point = camera.projectWithMatrix(projection,
-          link.position[0],
-          link.position[1],
-          link.position[2],
-          width,
-          height);
-        if (point != null && visible(occlusionView, link.position[0], link.position[1], link.position[2],
-          point.x, point.y, width, height)) {
-          paintFrame(canvas, projection, link.position, link.rotation, width, height, occlusionView);
-          appendMarker(linkMarkerPath, point.x, point.y, 4.0);
-          hasLinkMarkers = true;
+      if (annotations.linksVisible()) {
+        for (link in robot.links) {
+          var point = camera.projectWithMatrix(projection,
+            link.position[0],
+            link.position[1],
+            link.position[2],
+            width,
+            height);
+          if (point != null && visible(occlusionView, link.position[0], link.position[1], link.position[2],
+            point.x, point.y, width, height)) {
+            paintFrame(canvas, projection, link.position, link.rotation, width, height, occlusionView);
+            appendMarker(linkMarkerPath, point.x, point.y, 4.0);
+            hasLinkMarkers = true;
+          }
         }
       }
       for (sensor in robot.sensors) {
@@ -187,10 +193,12 @@ class ViewportOverlays {
         var showReadings = annotations.readingsVisible(robot.id, sensor.id);
         if (!showMount && !showReadings) continue;
         var linkPosition = robot.position, linkRotation = robot.rotation;
-        for (link in robot.links) if (link.id == sensor.linkId) {
-          linkPosition = link.position;
-          linkRotation = link.rotation;
-          break;
+        for (link in robot.links) {
+          if (link.id == sensor.linkId) {
+            linkPosition = link.position;
+            linkRotation = link.rotation;
+            break;
+          }
         }
         var mountPosition = sensor.position;
         var mx = mountPosition[0], my = mountPosition[1], mz = mountPosition[2];
@@ -216,11 +224,15 @@ class ViewportOverlays {
           * mountRotation[2] + qx * mountRotation[1] - qy * mountRotation[0] + qz * mountRotation[3];
         var rw = qw
           * mountRotation[3] - qx * mountRotation[0] - qy * mountRotation[1] - qz * mountRotation[2];
-        if (showMount && visibleMount) paintFrame(canvas, projection, [originX, originY, originZ],
-          [rx, ry, rz, rw], width, height, occlusionView);
+        if (showMount && visibleMount) {
+          paintFrame(canvas, projection, [originX, originY, originZ],
+            [rx, ry, rz, rw], width, height, occlusionView);
+        }
         var reading = sensor.reading;
         if (!showReadings || sensor.kind != "lidar" || reading == null || reading.values.length == 0
-          || !visibleMount) continue;
+          || !visibleMount) {
+          continue;
+        }
         var values = reading.values;
         for (index in 0...values.length) {
           var angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
@@ -262,7 +274,9 @@ class ViewportOverlays {
       var segment = camera.projectSegmentWithMatrix(projection, position[0], position[1], position[2],
         end.x, end.y, end.z, width, height);
       if (segment == null || !visible(occlusionView, end.x, end.y, end.z,
-        segment[1].x, segment[1].y, width, height)) continue;
+        segment[1].x, segment[1].y, width, height)) {
+        continue;
+      }
       var path = new PathBuilder();
       path.moveTo(segment[0].x, segment[0].y).lineTo(segment[1].x, segment[1].y);
       canvas.strokeTransient(path.build(), colors[axis], 1.5);
@@ -323,9 +337,15 @@ class ViewportOverlays {
     for (index in 0...a.length) {
       var left = a[index], right = b[index];
       if (left.a != right.a
-        || left.b != right.b || left.distance != right.distance || left.colliding() != right.colliding()) return false;
-      for (axis in 0...3) if (left.pointA[axis] != right.pointA[axis]
-        || left.pointB[axis] != right.pointB[axis]) return false;
+        || left.b != right.b || left.distance != right.distance || left.colliding() != right.colliding()) {
+        return false;
+      }
+      for (axis in 0...3) {
+        if (left.pointA[axis] != right.pointA[axis]
+          || left.pointB[axis] != right.pointB[axis]) {
+          return false;
+        }
+      }
     }
     return true;
   }

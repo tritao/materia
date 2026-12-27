@@ -13,10 +13,10 @@ private typedef DragSolver = {
   /** Follows a target in the assembly's length unit. */
   var follow:(Float, Float, Float) -> {following:Bool, message:String};
   var grabbed:() -> Array<Float>;
-  var poseOf:String->AssemblyFrame;
+  var poseOf:(String) -> AssemblyFrame;
   /** The configuration the current preview amounts to. */
   var record:() -> AssemblyStateRecord;
-  var freeDetents:Bool->Void;
+  var freeDetents:(Bool) -> Void;
 }
 
 /**
@@ -27,7 +27,7 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
   final session:ProjectDocumentSession;
   final solver:DragSolver;
   final before:AssemblyStateRecord;
-  final unchanged:Void->Bool;
+  final unchanged:() -> Bool;
   final metresPerUnit:Float;
   var currentTarget:Array<Float>;
   var lastMessage = "Following";

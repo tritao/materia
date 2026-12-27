@@ -15,7 +15,9 @@ class Involute implements ToothForm {
 
   public function new(pressureAngle:Float, addendumFactor:Float = 1.0, ?tipRelief:TipRelief) {
     if (!Math.isFinite(pressureAngle) || pressureAngle <= 0
-      || pressureAngle >= Math.PI / 2) throw "gear pressure angle must be between zero and pi/2 radians";
+      || pressureAngle >= Math.PI / 2) {
+      throw "gear pressure angle must be between zero and pi/2 radians";
+    }
     if (!Math.isFinite(addendumFactor) || addendumFactor <= 0) throw "gear addendum factor must be finite and positive";
     angle = pressureAngle;
     this.addendumFactor = addendumFactor;

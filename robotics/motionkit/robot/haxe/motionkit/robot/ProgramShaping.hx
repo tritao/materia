@@ -32,7 +32,7 @@ class ProgramShaping {
     average, so everything stays in step, and the path's events with it. Joints that follow others are shaped through
     their leaders. Shaping is only meaningful where a joint's motion is the tool's (Cartesian axes): the task-space
     check allows the shaped tool the spread that the impulses can open between the motion and its delayed copy.
-  **/
+   **/
   public static function coordinate(shapers:Null<Array<Null<InputShaper>>>,
       maxVelocity:Array<Float>,
       maxAcceleration:Array<Float>,
@@ -40,11 +40,15 @@ class ProgramShaping {
     if (shapers == null) return empty();
     if (shapers.length != maxVelocity.length) throw "Input shaping needs a shaper or null for each joint";
     var any = false;
-    for (shaper in shapers) if (shaper != null) any = true;
+    for (shaper in shapers) {
+      if (shaper != null) any = true;
+    }
     if (!any) return empty();
     // The deviation is the tool's, in metres: each shaped joint is one Cartesian axis of an exact affine machine.
     if (map
-      == null) throw "Input shaping needs a machine whose joints are an exact affine map of the tool (Cartesian axes)";
+      == null) {
+      throw "Input shaping needs a machine whose joints are an exact affine map of the tool (Cartesian axes)";
+    }
     var sources:Array<Null<ShaperImpulses>> = [for (shaper in shapers) shaper == null
       ? null : new ShaperImpulses(shaper.impulses.delays,
       shaper.impulses.amplitudes)];
@@ -58,15 +62,19 @@ class ProgramShaping {
       // largest acceleration (the velocity term cancels because d is the mean).
       if (shaper != null) {
         var sum = 0.0;
-        for (index in 0...lined.delays.length) sum += lined.amplitudes[index]
-          * Math.pow(lined.delays[index] - reference,
-          2);
+        for (index in 0...lined.delays.length) {
+          sum += lined.amplitudes[index]
+            * Math.pow(lined.delays[index] - reference,
+            2);
+        }
         // The joint's travel per metre of its axis; a shaped joint that moves with more than one axis (a CoreXY motor)
         // is shaped through its axes instead.
         var perMetre = 0.0, axes = 0;
-        for (column in map.columns) if (column[joint] != 0.0) {
-          perMetre = Math.abs(column[joint]);
-          axes++;
+        for (column in map.columns) {
+          if (column[joint] != 0.0) {
+            perMetre = Math.abs(column[joint]);
+            axes++;
+          }
         }
         if (axes != 1) throw 'Joint $joint is shaped but is not one Cartesian axis: shape the axes it follows';
         var metres = 0.5 * sum * maxAcceleration[joint] / perMetre;

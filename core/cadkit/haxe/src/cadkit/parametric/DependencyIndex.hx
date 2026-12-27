@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.LevelElement;
 import std.collections.ReadonlyArray;
 
 /** Reverse dependency index shared by document invalidation paths. */
@@ -20,17 +18,22 @@ class DependencyIndex {
     }
 
     for (element in document.allElements()) {
-      if (element.output != null) add(DependencyNode.FeatureNode(element.output.id.toInt()),
-        DependencyNode.ElementNode(element.id.value));
+      if (element.output != null) {
+        add(DependencyNode.FeatureNode(element.output.id.toInt()),
+          DependencyNode.ElementNode(element.id.value));
+      }
 
-      if (element.placementParent != null) add(DependencyNode.ElementNode(element.placementParent.elementId.value),
-        DependencyNode.ElementNode(element.id.value));
+      if (element.placementParent != null) {
+        add(DependencyNode.ElementNode(element.placementParent.elementId.value),
+          DependencyNode.ElementNode(element.id.value));
+      }
 
       final level = element as? LevelElement;
       if (level != null) {
-        if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value)
+        if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value) {
           add(DependencyNode.ElementNode(level.relativeTo.elementId.value),
             DependencyNode.ElementNode(level.id.value));
+        }
       }
 
       final instance = element as? InstanceElement;
@@ -40,8 +43,10 @@ class DependencyIndex {
     }
 
     for (named in document.namedParameters()) {
-      for (dependency in named.dependencies()) add(DependencyNode.ParameterNode(dependency),
-        DependencyNode.ParameterNode(named.name));
+      for (dependency in named.dependencies()) {
+        add(DependencyNode.ParameterNode(dependency),
+          DependencyNode.ParameterNode(named.name));
+      }
       for (binding in named.bindings()) {
         var owner = DependencyNode.FeatureNode(binding.ownerFeature().id.toInt());
         var parameter = DependencyNode.ParameterNode(named.name);

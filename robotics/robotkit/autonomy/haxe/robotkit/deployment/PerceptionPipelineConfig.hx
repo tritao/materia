@@ -26,9 +26,9 @@ class PerceptionPipelineConfig {
       scoreThreshold:Float,
       maxRateHz:Float,
       iouThreshold:Float,
-      ?threads:Int = 1,
-      ?dynamicWidth:Int = 0,
-      ?dynamicHeight:Int = 0) {
+      threads:Int = 1,
+      dynamicWidth:Int = 0,
+      dynamicHeight:Int = 0) {
     this.id = id;
     this.input = input;
     this.pipeline = pipeline;

@@ -44,7 +44,7 @@ class ScrewPresenter extends MachineAssembly {
 }
 private class PresenterNest extends MachineComponent {
   final screw:SocketHeadCapScrew;
-  static inline var BORE_FLOOR:Float = 14;
+  static inline final BORE_FLOOR:Float = 14;
   final height:Float;
 
   public function new(screw:SocketHeadCapScrew, drawing:String) {

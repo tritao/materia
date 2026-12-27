@@ -14,13 +14,13 @@ import materia.project.SceneArtifact;
  */
 class MachineFixture {
   /** What the Mission panel and the scene card call the job. */
-  public static inline var JOB = "Face test plate";
+  public static inline final JOB = "Face test plate";
   /** The furthest each of X and Y goes, from 0. */
-  public static inline var TRAVEL = 200.0;
+  public static inline final TRAVEL = 200.0;
   /** Where X and Y start. */
-  public static inline var START = 50.0;
-  static inline var TOOL_LENGTH = 0.03;
-  static inline var PASSES = 4;
+  public static inline final START = 50.0;
+  static inline final TOOL_LENGTH = 0.03;
+  static inline final PASSES = 4;
 
   /**
    * The job's program. The first pass, line 5, takes 12 s, so the program is still running while a journey holds it and

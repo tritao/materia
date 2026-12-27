@@ -76,26 +76,28 @@ class VacuumTable extends AssumedCatalogComponent {
         height - wall));
       labels.push('plenum ${i + 1}');
     }
-    if (detail == Preview) for (i in 0...zoneCount()) {
-      var f = zoneFrame(i), gw = n("grooveWidth"), pitch = n("gridPitch"), floor = height - n("grooveDepth");
-      var hx = w / 2 - wall, hy = l / 2 - wall;
-      var nx = ((w - 2 * wall) / pitch).toInt(), ny = ((l - 2 * wall) / pitch).toInt();
-      if (nx + ny > 0) {
-        var islands:Array<cadkit.parametric.Feature> =
-          [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
-          for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw))
-          b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
-          height + 2)];
-        var pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
-        tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands,
-          [for (k in 0...islands.length) 'island ${k + 1}']),
-          'Groove grid ${i + 1}'));
-        labels.push('groove grid ${i + 1}');
+    if (detail == Preview) {
+      for (i in 0...zoneCount()) {
+        var f = zoneFrame(i), gw = n("grooveWidth"), pitch = n("gridPitch"), floor = height - n("grooveDepth");
+        var hx = w / 2 - wall, hy = l / 2 - wall;
+        var nx = ((w - 2 * wall) / pitch).toInt(), ny = ((l - 2 * wall) / pitch).toInt();
+        if (nx + ny > 0) {
+          var islands:Array<cadkit.parametric.Feature> =
+            [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
+            for (y in between(f.y - hy, f.y + hy, [for (k in 0...ny) f.y + (k - (ny - 1) / 2) * pitch], gw))
+            b.boxBetween(x.from, x.to, y.from, y.to, floor - 1,
+            height + 2)];
+          var pocket = b.boxBetween(f.x - hx, f.x + hx, f.y - hy, f.y + hy, floor, height + 1);
+          tools.push(b.label(islands.length == 0 ? pocket : b.cutAll(pocket, islands,
+            [for (k in 0...islands.length) 'island ${k + 1}']),
+            'Groove grid ${i + 1}'));
+          labels.push('groove grid ${i + 1}');
+        }
+        // A nominal through-port ties each zone's top grid to its plenum.
+        tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
+          n("zonePortDiameter") / 2, -1, height + 1));
+        labels.push('port ${i + 1}');
       }
-      // A nominal through-port ties each zone's top grid to its plenum.
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(f.x, f.y, 0), cadkit.modeling.Vector.Z(),
-        n("zonePortDiameter") / 2, -1, height + 1));
-      labels.push('port ${i + 1}');
     }
     var table = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0, height), "Table");
     return b.label(b.cutAll(table, tools, labels), "Plenums, grooves and ports");

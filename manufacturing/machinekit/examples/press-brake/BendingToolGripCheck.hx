@@ -24,7 +24,7 @@ import spatialkit.Vec3;
 
 /** Mounted tool hulls filter supported grips before bend-order search; the robot filter extends this check. */
 class BendingToolGripCheck implements GripCheck {
-  static inline var MESH_ERROR_MM:Float = 0.1;
+  static inline final MESH_ERROR_MM:Float = 0.1;
   final patch:GeometricGripCheck;
   final press:PressGeometry;
   final hulls:Array<Array<Float>> = [];
@@ -34,31 +34,33 @@ class BendingToolGripCheck implements GripCheck {
   public function new(press:PressGeometry, patch:GeometricGripCheck, ?mounted:EndEffector) {
     this.press = press;
     this.patch = patch;
-    var tool = mounted == null ? new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50)) : mounted;
+    var tool = mounted ?? new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
     var primaryFrame = tool.primaryFrame;
     if (primaryFrame == null) throw "Tool grip checking needs an explicit primary contact frame";
     var contactMembers = BendingStockClearance.contacts(tool);
     var solved = tool.solve();
     var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(primaryFrame).raw());
-    for (member in tool.components()) if (member.component.hasGeometry()) {
-      var frame = solved.poses.get(member.id);
-      if (frame == null) throw 'Tool grip check lost ${member.id}';
-      var tcpFromMember = transform(AssemblyFrames.compose(AssemblyFrames.inverse(contact), frame));
-      var part = member.component.geometry();
-      defer part.close();
-      var mesh = part.shape.tessellate(MESH_ERROR_MM);
-      var enclosing = ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, MESH_ERROR_MM, 0);
-      var points = enclosing.vertices, hull:Array<Float> = [];
-      for (i in 0...(points.length / 3).toInt()) {
-        var p = tcpFromMember.transformPointVec(new Vec3(points[i * 3] * 0.001, points[i * 3 + 1] * 0.001,
-          points[i * 3 + 2] * 0.001));
-        hull.push(p.x);
-        hull.push(p.y);
-        hull.push(p.z);
+    for (member in tool.components()) {
+      if (member.component.hasGeometry()) {
+        var frame = solved.poses.get(member.id);
+        if (frame == null) throw 'Tool grip check lost ${member.id}';
+        var tcpFromMember = transform(AssemblyFrames.compose(AssemblyFrames.inverse(contact), frame));
+        var part = member.component.geometry();
+        defer part.close();
+        var mesh = part.shape.tessellate(MESH_ERROR_MM);
+        var enclosing = ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, MESH_ERROR_MM, 0);
+        var points = enclosing.vertices, hull:Array<Float> = [];
+        for (i in 0...(points.length / 3).toInt()) {
+          var p = tcpFromMember.transformPointVec(new Vec3(points[i * 3] * 0.001, points[i * 3 + 1] * 0.001,
+            points[i * 3 + 2] * 0.001));
+          hull.push(p.x);
+          hull.push(p.y);
+          hull.push(p.z);
+        }
+        hulls.push(hull);
+        names.push(member.id);
+        cupHulls.push(contactMembers.contains(member.id));
       }
-      hulls.push(hull);
-      names.push(member.id);
-      cupHulls.push(contactMembers.indexOf(member.id) >= 0);
     }
   }
 
@@ -80,8 +82,10 @@ class BendingToolGripCheck implements GripCheck {
     var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
     for (sample in 0...(clampOnly ? 1 : stroke.length)) {
       var remaining = false;
-      for (candidate in result) if (candidate is GripAccepted(_)) {
-        remaining = true;
+      for (candidate in result) {
+        if (candidate is GripAccepted(_)) {
+          remaining = true;
+        }
       }
       if (!remaining) break;
       var pose = stroke[sample], travel = station.ramTravel(pose.depth);
@@ -95,27 +99,30 @@ class BendingToolGripCheck implements GripCheck {
         if (cupHulls[i]) cupObjects.push(object);
       }
       addFixtures(world, labels, PressCollisionGeometry.tools(press, travel), 1);
-      for (x in clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
+      for (x in clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX]) {
         addFixtures(world, labels,
           PressCollisionGeometry.machineMembers(press, travel, x, gauge.r,
           station.ramTravel(stroke[stroke.length - 1].depth)),
           1);
+      }
       var stockObjects = addFixtures(world, labels, PressCollisionGeometry.sheet(sheet, pose), 2);
       BendingStockClearance.apply(world, stockObjects, cupObjects);
-      for (i in 0...grips.length) if (result[i] is GripAccepted(grip)) {
-        var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
-        world.setBodyPose(carrier, target);
-        var hit = world.violation(margins);
-        if (hit != null) {
-          var a = labels.get(hit.a), b = labels.get(hit.b);
-          if (a == null || b == null) throw "Tool grip check lost collision object ownership";
-          result[i] = GripRejected(grip,
-            new SheetDiagnosis("press.tool-grip-clearance",
-            '$a/$b at sample $sample: ${hit.distance} m, required ${hit.required} m', [
-              "wall:" + grip.wall,
-              a + "/" + b,
-              'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}'
-            ]));
+      for (i in 0...grips.length) {
+        if (result[i] is GripAccepted(grip)) {
+          var target = PressBendFollowTarget.atPose(sheet, pose, grip, Transform3.identity(), gripFromTcp);
+          world.setBodyPose(carrier, target);
+          var hit = world.violation(margins);
+          if (hit != null) {
+            var a = labels.get(hit.a), b = labels.get(hit.b);
+            if (a == null || b == null) throw "Tool grip check lost collision object ownership";
+            result[i] = GripRejected(grip,
+              new SheetDiagnosis("press.tool-grip-clearance",
+              '$a/$b at sample $sample: ${hit.distance} m, required ${hit.required} m', [
+                "wall:" + grip.wall,
+                a + "/" + b,
+                'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}'
+              ]));
+          }
         }
       }
     }

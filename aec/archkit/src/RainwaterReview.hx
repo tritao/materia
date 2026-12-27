@@ -70,7 +70,9 @@ class RainwaterReview {
         to = Math.min(to, Math.max(p, q));
       }
       if (from <= to) return -s.diameter / 2;
-      for (x in [box.west, box.east]) for (y in [box.south, box.north]) gap = Math.min(gap, toSegment(x, y, s));
+      for (x in [box.west, box.east]) {
+        for (y in [box.south, box.north]) gap = Math.min(gap, toSegment(x, y, s));
+      }
       for (p in [s.a, s.b]) gap = Math.min(gap, toBox(p.x, p.y, box));
     }
     return gap - s.diameter / 2 - edging;
@@ -99,7 +101,9 @@ class RainwaterReview {
 
   static function raftEdging(plan:Plan):Float {
     final seen:Map<String, Float> = [];
-    for (p in plan.building.raftEdge) for (c in p.layers()) seen.set(c.layer.id, p.depth);
+    for (p in plan.building.raftEdge) {
+      for (c in p.layers()) seen.set(c.layer.id, p.depth);
+    }
     var total = 0.0;
     for (depth in seen) total += depth;
     return total;
@@ -122,43 +126,53 @@ class RainwaterReview {
     for (roof in plan.building.roofs) {
       final drainage = roof.spec.trim?.drainage;
       if (drainage == null) continue;
-      if (drainage.round || drainage.scupperEdge != "" || !["gable", "mono"].contains(roof.spec.form))
+      if (drainage.round || drainage.scupperEdge != "" || (switch roof.spec.form {
+        case "gable" | "mono": false;
+        default: true;
+      })) {
         return Err('Rainwater review needs rectangular gutters on a gable or mono-pitch roof #${roof.spec.id}');
+      }
       final width = drainage.width - 2 * drainage.gutter.thickness;
       final depth = (drainage.depth - drainage.gutter.thickness) * rain.fill;
       final bore = drainage.size - 2 * drainage.pipe.thickness;
-      for (part in roof.trim) for (i in 0...part.runs.length) {
-        final run = part.runs[i], id = '${roof.spec.id}/${i + 1}';
-        final foot = run.discharge?.foot, outlet = run.outlet;
-        if (foot == null || outlet == null) return Err('Gutter $id has no downpipe');
-        var area = 0.0;
-        for (face in roof.surface.faces) {
-          final ring = [for (v in face) roof.surface.vertices[v]];
-          var low = ring[0], sum = 0.0;
-          for (p in ring) if (p.z < low.z) low = p;
-          final edge = run.horizontal ? low.y : low.x;
-          // The other eave is a whole roof slope away.
-          if (part.runs.exists(r -> r.horizontal == run.horizontal
-            && Math.abs(r.centre - edge) < Math.abs(run.centre - edge))) continue;
-          var last = ring[ring.length - 1];
-          for (p in ring) {
-            sum += last.x * p.y - p.x * last.y;
-            last = p;
+      for (part in roof.trim) {
+        for (i in 0...part.runs.length) {
+          final run = part.runs[i], id = '${roof.spec.id}/${i + 1}';
+          final foot = run.discharge?.foot, outlet = run.outlet;
+          if (foot == null || outlet == null) return Err('Gutter $id has no downpipe');
+          var area = 0.0;
+          for (face in roof.surface.faces) {
+            final ring = [for (v in face) roof.surface.vertices[v]];
+            var low = ring[0], sum = 0.0;
+            for (p in ring) {
+              if (p.z < low.z) low = p;
+            }
+            final edge = run.horizontal ? low.y : low.x;
+            // The other eave is a whole roof slope away.
+            if (part.runs.exists(r -> r.horizontal == run.horizontal
+              && Math.abs(r.centre - edge) < Math.abs(run.centre - edge))) {
+              continue;
+            }
+            var last = ring[ring.length - 1];
+            for (p in ring) {
+              sum += last.x * p.y - p.x * last.y;
+              last = p;
+            }
+            area += Math.abs(sum) / 2 + (run.end - run.start) * (Math.abs(run.centre - edge) + drainage.width / 2);
           }
-          area += Math.abs(sum) / 2 + (run.end - run.start) * (Math.abs(run.centre - edge) + drainage.width / 2);
+          area /= 1e6;
+          final flow = area * rain.intensity / 3600;
+          final length = Math.max(outlet - run.start, run.end - outlet);
+          final carries = gutterCapacity(width, depth, length);
+          row("gutter", id, area, flow, carries, length, 0, run.horizontal ? outlet : run.centre,
+            run.horizontal ? run.centre : outlet, foot.z, null, null, null, flow <= carries);
+          final drop = segments.find(s -> s.vertical() && Math.abs(s.a.x - foot.x) <= ALIGN
+            && Math.abs(s.a.y - foot.y) <= ALIGN && s.a.z <= foot.z);
+          if (drop != null) arriving.set(drop.a.id, (arriving.get(drop.a.id) ?? 0) + flow);
+          final limit = downpipeCapacity(bore);
+          row("downpipe", id, null, flow, limit, 0, null, foot.x, foot.y, foot.z, null, null, null,
+            drop != null && flow <= limit);
         }
-        area /= 1e6;
-        final flow = area * rain.intensity / 3600;
-        final length = Math.max(outlet - run.start, run.end - outlet);
-        final carries = gutterCapacity(width, depth, length);
-        row("gutter", id, area, flow, carries, length, 0, run.horizontal ? outlet : run.centre,
-          run.horizontal ? run.centre : outlet, foot.z, null, null, null, flow <= carries);
-        final drop = segments.find(s -> s.vertical() && Math.abs(s.a.x - foot.x) <= ALIGN
-          && Math.abs(s.a.y - foot.y) <= ALIGN && s.a.z <= foot.z);
-        if (drop != null) arriving.set(drop.a.id, (arriving.get(drop.a.id) ?? 0) + flow);
-        final limit = downpipeCapacity(bore);
-        row("downpipe", id, null, flow, limit, 0, null, foot.x, foot.y, foot.z, null, null, null,
-          drop != null && flow <= limit);
       }
     }
     final raft = plan.building.raft;
@@ -168,7 +182,7 @@ class RainwaterReview {
     order.sort((p, q) -> std.Comparison.compare(q.a.z, p.a.z));
     for (i in 0...order.length) {
       final s = order[i];
-      if (order.filter(o -> o.a.id == s.a.id).length > 1) return Err('Rain run #${s.id} splits at #${s.a.id}');
+      if (order.count(o -> o.a.id == s.a.id) > 1) return Err('Rain run #${s.id} splits at #${s.a.id}');
       final flow = arriving.get(s.a.id) ?? 0.0;
       arriving.set(s.b.id, (arriving.get(s.b.id) ?? 0) + flow);
       final bore = s.diameter - 2 * rain.pipeWall, gap = raftGap(plan, s, edging);
@@ -180,7 +194,7 @@ class RainwaterReview {
       final margin = trenchMargin(plan, s);
       final carries = fall == null ? downpipeCapacity(bore) : drainCapacity(bore, fall, rain.strickler);
       final ok = flow > 0 && flow <= carries && s.diameter >= 100 && (gap == null || gap > 0)
-        && (fall == null || fall >= 5 && fall <= 40) && (cover == null || cover >= rain.cover)
+        && (fall == null || (fall >= 5 && fall <= 40)) && (cover == null || cover >= rain.cover)
         && (margin == null || margin >= 0);
       row(s.vertical() ? "gully" : "drain", '${s.id}/${s.index}', null, flow, carries, s.length(), fall, s.b.x, s.b.y,
         s.b.z, gap, cover, margin, ok);

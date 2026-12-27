@@ -2,7 +2,6 @@ package app.bim;
 
 import app.ArchKitPanel;
 import app.ArchitectureSession;
-import app.bim.PlanToolbars;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
@@ -34,7 +33,7 @@ class SurveyReviewPanel {
     function label(id:String, text:String):Keyed return new Keyed(id,
       new Text(text, null, tokens.textSecondary, TextStyleOverride.text(haxeon.ui.Length.px(12.0))));
     function menu(id:String, title:String, options:Array<String>, names:Array<String>, value:String, width:Float,
-        change:String->Void):Keyed {
+        change:(String) -> Void):Keyed {
       final choices = [for (i in 0...options.length) new SelectOption<String>(options[i], names[i], options[i])];
       return new Keyed(id, new Select<String>(choices, value, v -> {
         change(v);
@@ -49,24 +48,34 @@ class SurveyReviewPanel {
       new Keyed("cancel", new Button("Cancel", null, () -> state.surveyReview = null))
     ];
     final report = data.check;
-    if (!stale && report != null) actions.push(new Keyed("show",
-      new Button("Show in plan", null, () -> state.showControls(data), null, ButtonVariant.Primary)));
+    if (!stale && report != null) {
+      actions.push(new Keyed("show",
+        new Button("Show in plan", null, () -> state.showControls(data), null, ButtonVariant.Primary)));
+    }
     final candidate = data.candidate;
-    if (!stale && candidate != null) actions.push(new Keyed("apply",
-      new Button(fresh ? "Import" : "Replace survey", null, () -> {
-        if (state.plan != data.before || data.candidate != candidate) return;
-        if (state.create(Ok(candidate))) {
-          state.surveyReview = null;
-          state.surveyPoint = "";
-          state.fit();
-        } else data.error = state.message;
-      }, null, ButtonVariant.Primary)));
+    if (!stale && candidate != null) {
+      actions.push(new Keyed("apply",
+        new Button(fresh ? "Import" : "Replace survey", null, () -> {
+          if (state.plan != data.before || data.candidate != candidate) return;
+          if (state.create(Ok(candidate))) {
+            state.surveyReview = null;
+            state.surveyPoint = "";
+            state.fit();
+          } else {
+            data.error = state.message;
+          }
+        }, null, ButtonVariant.Primary)));
+    }
     final header = new Row(actions, PlanToolbars.contextBarStyle(tokens));
-    if (stale || data.error != "") rows.push(new Keyed("problem",
-      new Text(stale ? "Project changed. Cancel and reopen the survey." : data.error,
-      null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
-    for (i in 0...data.warnings.length) rows.push(new Keyed("warning" + i,
-      new Text(data.warnings[i], null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
+    if (stale || data.error != "") {
+      rows.push(new Keyed("problem",
+        new Text(stale ? "Project changed. Cancel and reopen the survey." : data.error,
+        null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
+    }
+    for (i in 0...data.warnings.length) {
+      rows.push(new Keyed("warning" + i,
+        new Text(data.warnings[i], null, tokens.danger, TextStyleOverride.paragraph(TextWrap.Word))));
+    }
     rows.push(new Keyed("divider", PlanToolbars.dividerH(tokens)));
     final settings = [
       label("format", data.format + " · " + data.rows.length + " points"),
@@ -75,17 +84,25 @@ class SurveyReviewPanel {
         data.units, 128, v -> data.units = v)
     ];
     if (data.controlsOnly) settings.push(label("mode", "Read only"));
-    else if (data.faces.length == 0) settings.push(menu("duplicates", "Duplicate IDs or positions", ["stop", "skip"],
-      ["Reject duplicates", "Keep first"], data.skipDuplicates ? "skip" : "stop", 162,
-      v -> data.skipDuplicates = v == "skip"));
-    else settings.push(label("faces", (data.faces.length / 3).toInt() + " supplied triangles"));
+    else if (data.faces.length == 0) {
+      settings.push(menu("duplicates", "Duplicate IDs or positions", ["stop", "skip"],
+        ["Reject duplicates", "Keep first"], data.skipDuplicates ? "skip" : "stop", 162,
+        v -> data.skipDuplicates = v == "skip"));
+    }
+    else {
+      settings.push(label("faces", (data.faces.length / 3).toInt() + " supplied triangles"));
+    }
     row("settings", settings);
     if (data.surfaces.length > 0) {
       final names = [for (s in data.surfaces) s.name == "" ? "Unnamed surface" : s.name];
       final keys = [for (i in 0...names.length) '${i}'];
       final selected = data.surface;
       var index = -1;
-      if (selected != null) for (i in 0...data.surfaces.length) if (data.surfaces[i].name == selected.name) index = i;
+      if (selected != null) {
+        for (i in 0...data.surfaces.length) {
+          if (data.surfaces[i].name == selected.name) index = i;
+        }
+      }
       if (index < 0) {
         names.unshift("Choose surface");
         keys.unshift("-1");
@@ -136,8 +153,10 @@ class SurveyReviewPanel {
         controls.push(new Keyed("field" + i, new Column([label("title", fields[i]), pick])));
       }
       row("mapping", controls);
-      if (!data.controlsOnly && data.mapping[0] < 0) row("warning",
-        [label("ids", "Row IDs depend on file order. Use a stable ID column for replacement.")]);
+      if (!data.controlsOnly && data.mapping[0] < 0) {
+        row("warning",
+          [label("ids", "Row IDs depend on file order. Use a stable ID column for replacement.")]);
+      }
     }
     final placement:Array<Keyed> = [];
     if (fresh) {
@@ -158,11 +177,13 @@ class SurveyReviewPanel {
       placement.push(label("system", "Grid"));
       placement.push(menu("crs", "Coordinate system", ["", "EPSG:3763"], ["Local grid", "Portugal TM06 · 3763"],
         data.crs, 194, v -> data.crs = v));
-    } else placement.push(label("frame",
-      "Keep project origin and datum · " + (data.crs == "" ? "Local grid" : data.crs)));
+    } else {
+      placement.push(label("frame",
+        "Keep project origin and datum · " + (data.crs == "" ? "Local grid" : data.crs)));
+    }
     row("placement", placement);
     row("note", [label("note", "Coordinates must already use this grid. No reprojection is applied.")]);
-    final site = candidate == null ? null : candidate.building.terrain;
+    final site = candidate?.building?.terrain;
     if (report != null) {
       row("summary", [new Keyed("stats", new Text(report.summary()))]);
       row("sign", [label("text", "Δ = existing terrain − control · Uncovered points excluded")]);
@@ -205,7 +226,9 @@ class SurveyReviewPanel {
           candidate == null ? "" : candidate.binding.value.terrain[0].surveyPoint[i].code
         ], false);
       }
-    } else for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
+    } else {
+      for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
+    }
     final viewport = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return new Column([
       new Keyed("actions", header),

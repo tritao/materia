@@ -18,7 +18,9 @@ class Relationship implements Observable {
       source:ElementReference,
       target:ElementReference) {
     if (typeName == null
-      || typeName.trim() == "") throw new ParametricError("relationship type name must not be empty");
+      || typeName.trim() == "") {
+      throw new ParametricError("relationship type name must not be empty");
+    }
     if (source == null || target == null) throw new ParametricError("relationship endpoints must not be null");
     this.document = document;
     this.id = id;
@@ -49,7 +51,9 @@ class Relationship implements Observable {
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
     var next = new Map<String, TypedProperty>();
-    for (key in propertyValues.keys()) if (key != name) next.set(key, propertyValues.get(key));
+    for (key => value in propertyValues) {
+      if (key != name) next.set(key, value);
+    }
     if (value != null) next.set(name, value);
     propertyValues = next;
   }

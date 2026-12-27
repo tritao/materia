@@ -4,9 +4,9 @@ import materia.tooling.casting.CastingMoldPlanner;
 /** Phase 4 acceptance is a test suite, independent of full artifact export. */
 class MillMoldSuite {
   public static function main():Void {
-    var small = std.process.Environment.arguments().indexOf("--small") >= 0;
+    var small = std.process.Environment.arguments().contains("--small");
     var frame = MillProject.smallFrame();
-    if (std.process.Environment.arguments().indexOf("--column-plan") >= 0) {
+    if (std.process.Environment.arguments().contains("--column-plan")) {
       MillMoldChecks.columnPlan(frame);
       return;
     }
@@ -14,8 +14,10 @@ class MillMoldSuite {
       : CastingMoldCad.plan(MillMoldSetup.document(frame),
       MillMoldSetup.options(frame));
     var review = CastingMoldCad.review(p);
-    if (!small && std.process.Environment.arguments().indexOf("--assembly-only") < 0) MillMoldChecks.run(frame, p,
-      review);
+    if (!small && !std.process.Environment.arguments().contains("--assembly-only")) {
+      MillMoldChecks.run(frame, p,
+        review);
+    }
     var baseScene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
     var presentation = machinekit.tooling.ToolingPresentation.casting(p, baseScene, review);
     var scene:materia.project.SceneArtifact.SceneArtifactData = {
@@ -42,26 +44,38 @@ class MillMoldSuite {
     };
     var steps = presentation.procedures[0].steps;
     if (steps.length != review.demoldingSteps.length) throw "Casting presentation omitted planned steps";
-    for (index in 0...steps.length) if (steps[index].id
-      != review.demoldingSteps[index].id) throw "Casting presentation reordered planned steps";
+    for (index in 0...steps.length) {
+      if (steps[index].id
+        != review.demoldingSteps[index].id) {
+        throw "Casting presentation reordered planned steps";
+      }
+    }
     var assembly = presentation.procedures[1];
     var planned = review.assemblyPlan.steps, byStep = new Map<String, Int>();
     if (assembly.steps.length != planned.length) throw "Presentation changed the assembly operation count";
     for (index in 0...planned.length) {
       var step = planned[index];
       if (assembly.steps[index].id != step.id) throw "Presentation reordered the manufacturing plan";
-      for (dependency in step.dependsOn) if (!byStep.exists(dependency)) throw "Unmet planned assembly dependency";
+      for (dependency in step.dependsOn) {
+        if (!byStep.exists(dependency)) throw "Unmet planned assembly dependency";
+      }
       byStep.set(step.id, index);
       if (step.evidence.kind == materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyEvidenceKind.ManualOperation) {
         if (step.clearance.x != 0
-          || step.clearance.y != 0 || step.clearance.z != 0) throw "Manual operation invented a motion path";
-        for (member in materia.presentation
-          .StepMotions.members(assembly.steps[index].action)) if (member.motion.evidence != materia.presentation
-          .AssemblyPresentation.MotionEvidence.Illustrative) throw "Manual operation claims checked motion evidence";
+          || step.clearance.y != 0 || step.clearance.z != 0) {
+          throw "Manual operation invented a motion path";
+        }
+        for (member in materia.presentation.StepMotions.members(assembly.steps[index].action)) {
+          if (member.motion.evidence != materia.presentation.AssemblyPresentation.MotionEvidence.Illustrative) {
+            throw "Manual operation claims checked motion evidence";
+          }
+        }
       }
     }
     if (assembly.kind
-      != materia.presentation.AssemblyPresentation.ProcedureKind.Assembly) throw "Missing assembly procedure";
+      != materia.presentation.AssemblyPresentation.ProcedureKind.Assembly) {
+      throw "Missing assembly procedure";
+    }
     function steelId(id:String):String return switch p.construction {
       case SinglePocket:
         id;
@@ -70,9 +84,11 @@ class MillMoldSuite {
     };
     var installed = new Map<String, Int>();
     for (index in 0
-      ...assembly.steps.length) for (member in materia.presentation.StepMotions.members(assembly.steps[index].action)) {
-      if (installed.exists(member.select.occurrence)) throw "Duplicate installation: " + member.select.occurrence;
-      installed.set(member.select.occurrence, index);
+      ...assembly.steps.length) {
+      for (member in materia.presentation.StepMotions.members(assembly.steps[index].action)) {
+        if (installed.exists(member.select.occurrence)) throw "Duplicate installation: " + member.select.occurrence;
+        installed.set(member.select.occurrence, index);
+      }
     }
     function indexOf(id:String):Int {
       var index = installed.get(id);
@@ -90,9 +106,15 @@ class MillMoldSuite {
           volume.id;
       };
       if (!installed.exists(insert) || !installed.exists(support)
-        || indexOf(support) >= indexOf(insert)) throw "Steel insert must follow its locating support: " + insert;
-      for (fixing in fixture.fixings) if (indexOf(fixing.hardwareId)
-        <= indexOf(insert)) throw "Fixings must follow steel placement";
+        || indexOf(support) >= indexOf(insert)) {
+        throw "Steel insert must follow its locating support: " + insert;
+      }
+      for (fixing in fixture.fixings) {
+        if (indexOf(fixing.hardwareId)
+          <= indexOf(insert)) {
+          throw "Fixings must follow steel placement";
+        }
+      }
     }
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing mold assembly definition";
@@ -112,8 +134,12 @@ class MillMoldSuite {
       scenePresentation,
       cursor,
       review.fingerprint);
-    for (insert in p.document.input.inserts) if (initial.visibility.get(steelId(insert.id))
-      != materia.presentation.AssemblyPresentation.VisibilityMode.Hidden) throw "Unplaced steel must be hidden";
+    for (insert in p.document.input.inserts) {
+      if (initial.visibility.get(steelId(insert.id))
+        != materia.presentation.AssemblyPresentation.VisibilityMode.Hidden) {
+        throw "Unplaced steel must be hidden";
+      }
+    }
     cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
       cursor.procedure, assembly.steps.length, cursor.progress);
     var complete = materia.presentation.PresentationEvaluator.evaluate(definition,
@@ -121,15 +147,22 @@ class MillMoldSuite {
       scenePresentation,
       cursor,
       review.fingerprint);
-    for (part in flat.occurrences) if (complete.visibility.get(part.id) != materia.presentation.AssemblyPresentation
-      .VisibilityMode.Shown) throw "Completed assembly must show every part";
+    for (part in flat.occurrences) {
+      if (complete.visibility.get(part.id) != materia.presentation.AssemblyPresentation.VisibilityMode.Shown) {
+        throw "Completed assembly must show every part";
+      }
+    }
     materia.project.SceneArtifact.encode(scene);
     var playback = machinekit.tooling.MoldPlayback.frames(p, review, [for (part in flat.occurrences) part.id]);
     var assemblyFrames = playback.filter(entry -> entry.phase
       == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Assembly);
     if (assemblyFrames.length != planned.length) throw "Playback changed the manufacturing operation count";
-    for (index in 0...planned.length) if (assemblyFrames[index].stepId
-      != planned[index].id) throw "Playback reordered the manufacturing assembly plan";
+    for (index in 0...planned.length) {
+      if (assemblyFrames[index].stepId
+        != planned[index].id) {
+        throw "Playback reordered the manufacturing assembly plan";
+      }
+    }
     var orphan:materia.tooling.casting.CoreSupport.SupportHardware = {
       id: "orphan-fastener",
       kind: LocatingPin,
@@ -143,7 +176,7 @@ class MillMoldSuite {
       review.assembly,
       review.assemblyMotions,
       review.assemblyGroups.concat(review.permanentGroups)) catch (error:Exception) rejected =
-      '$error'.indexOf("Missing hardware attachment relationship") >= 0;
+      '$error'.contains("Missing hardware attachment relationship");
     p.hardware.pop();
     if (!rejected) throw "Unclassified hardware received a fallback assembly step";
     println("Casting presentation: planner step order and artifact validation passed");

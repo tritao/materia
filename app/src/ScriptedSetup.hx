@@ -24,7 +24,7 @@ class ScriptedSetup implements std.Disposable {
     this.timestep = timestep;
   }
   public function dispose():Void {
-    if (sensors != null) sensors.dispose();
+    sensors?.dispose();
     sensors = null;
   }
 }

@@ -5,15 +5,15 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 
 /**
-	Lines, chained: click the start, then each next click ends a segment and starts the next. A click on the first
-	point closes the loop and ends the chain; Enter, a double click or Escape end it too. Snaps turn into constraints
-	(a click on a point reuses it; on a midpoint or a curve it adds the matching constraint). A segment within 1.5
-	degrees of horizontal or vertical is made so, and one within 1.5 degrees of parallel or perpendicular to the
-	segment before it is made so. Press A for the next segment to be an arc tangent to the last one, L for a line again.
-*/
+  Lines, chained: click the start, then each next click ends a segment and starts the next. A click on the first
+  point closes the loop and ends the chain; Enter, a double click or Escape end it too. Snaps turn into constraints
+  (a click on a point reuses it; on a midpoint or a curve it adds the matching constraint). A segment within 1.5
+  degrees of horizontal or vertical is made so, and one within 1.5 degrees of parallel or perpendicular to the
+  segment before it is made so. Press A for the next segment to be an arc tangent to the last one, L for a line again.
+ */
 class LineTool implements SketchHudTool {
   /** How near, in degrees, a segment must be to horizontal, vertical, parallel or perpendicular to be made so. */
-  public static inline var ANGLE_TOLERANCE_DEGREES:Float = 1.5;
+  public static inline final ANGLE_TOLERANCE_DEGREES:Float = 1.5;
 
   private var startX:Float = 0;
   private var startY:Float = 0;
@@ -86,7 +86,7 @@ class LineTool implements SketchHudTool {
       currentSnap = new SketchSnap("free", effectiveX(), effectiveY());
     if (drawing) {
       var picker = editor.picker();
-      var pick = picker == null ? null : picker.pick(event.x, event.y, event.pixel);
+      var pick = picker?.pick(event.x, event.y, event.pixel);
       if (pick != null && pick.kind == "entity" && pick.id != lastEntity && isLineIn(editor, pick.id))
         awake = pick.id;
       final snapNow = currentSnap;
@@ -116,7 +116,7 @@ class LineTool implements SketchHudTool {
     }
     final woken = awake;
     if (woken != null) {
-      if (references.indexOf(woken) < 0)
+      if (!references.contains(woken))
         references.push(woken);
     }
     for (reference in references) {
@@ -135,9 +135,10 @@ class LineTool implements SketchHudTool {
   }
 
   private static function isLineIn(editor:SketchEditor, id:String):Bool {
-    for (entity in editor.peek().viewEntities())
+    for (entity in editor.peek().viewEntities()) {
       if (entity.id == id)
         return entity.kind == "line";
+    }
     return false;
   }
 
@@ -145,11 +146,12 @@ class LineTool implements SketchHudTool {
     var solved = editor.solution();
     if (solved == null)
       return null;
-    for (entity in editor.peek().viewEntities())
+    for (entity in editor.peek().viewEntities()) {
       if (entity.id == id && entity.kind == "line" && entity.second != null) {
         var a = solved.point(entity.first), b = solved.point(entity.second);
         return [b[0] - a[0], b[1] - a[1]];
       }
+    }
     return null;
   }
 
@@ -179,12 +181,12 @@ class LineTool implements SketchHudTool {
 
   private function effectiveLength():Float {
     final locked = lockedLength;
-    return locked != null ? locked : cursorLength();
+    return locked ?? cursorLength();
   }
 
   private function effectiveAngle():Float {
     final locked = lockedAngle;
-    return locked != null ? locked : cursorAngle();
+    return locked ?? cursorAngle();
   }
 
   private function effectiveX():Float return startX + effectiveLength() * Math.cos(effectiveAngle());
@@ -285,10 +287,10 @@ class LineTool implements SketchHudTool {
     return result;
   }
 
-  private function create(editor:SketchEditor, end:SketchSnap, pixel:Float):Void {
+  private function create(editor:SketchEditor, end:SketchSnap, _pixel:Float):Void {
     var solved = editor.solution();
-    var previousDirection = lastEntity == null || startId == null
-      || solved == null ? null : tangentAt(editor, lastEntity, startId);
+    var previousDirection = (lastEntity == null || startId == null
+      || solved == null) ? null : tangentAt(editor, lastEntity, startId);
     var asArc = arcMode && previousDirection != null && lastEntity != null;
     var dx = end.x - startX, dy = end.y - startY;
     var made:Array<String> = [];
@@ -371,9 +373,10 @@ class LineTool implements SketchHudTool {
   }
 
   private function firstPointOf(editor:SketchEditor, entityId:String):Null<String> {
-    for (entity in editor.peek().viewEntities())
+    for (entity in editor.peek().viewEntities()) {
       if (entity.id == entityId)
         return entity.kind == "line" ? entity.first : entity.second;
+    }
     return null;
   }
 

@@ -26,7 +26,7 @@ function expectText(value:Null<Value>, expected:String):Void {
 
 function facetField(bp:Blueprint, facetKind:String, fieldName:String):Null<Value> {
   final facet = bp.facet(facetKind);
-  return facet == null ? null : facet.fields.get(fieldName);
+  return facet?.fields?.get(fieldName);
 }
 
 function expectAllPosesValid(bp:Blueprint):Void {

@@ -32,38 +32,40 @@ class FidelityPanel {
   ];
 
   /** How the message of a preview that could not be opened starts. */
-  static inline var REFUSED = "Preview rejected: ";
+  static inline final REFUSED = "Preview rejected: ";
 
   public static function build(app:ReferenceEditorApp):View {
-    var style = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
-    var levelEditable = app.simulationBuild == null && app.simulationStop == null && !app.simulation.isActive();
-    var buttons:Array<Keyed> = [], reasons:Array<Keyed> = [];
+    final style = new LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
+    final levelEditable = app.simulationBuild == null && app.simulationStop == null && !app.simulation.isActive();
+    final buttons:Array<Keyed> = [], reasons:Array<Keyed> = [];
     if (!levelEditable) reasons.push(new Keyed("locked", paragraph("Stop the simulation to choose another level.")));
     for (level in LEVELS) {
-      var chosen = level;
-      var label = SimulationCheck.label(chosen);
-      var blocked = app.simulation.previewBlock(chosen, app.session);
-      var button = new Button(label, null, () -> {
+      final chosen = level;
+      final label = SimulationCheck.label(chosen);
+      final blocked = app.simulation.previewBlock(chosen, app.session);
+      final button = new Button(label, null, () -> {
         app.previewFidelity = chosen;
         app.invalidateView();
       }, enabled: levelEditable && blocked == null, selected: blocked == null && app.previewFidelity == chosen);
       buttons.push(new Keyed(label, button));
-      if (blocked != null) reasons.push(new Keyed("blocked-" + label,
-        paragraph(label + " is unavailable: " + blocked)));
+      if (blocked != null) {
+        reasons.push(new Keyed("blocked-" + label,
+          paragraph(label + " is unavailable: " + blocked)));
+      }
     }
-    var preview = app.kinematicPreview, danger = app.appearance.theme.tokens.danger;
-    var actual = preview != null ? "Kinematic · geometry only" : app.simulation.isActive()
+    final preview = app.kinematicPreview, danger = app.appearance.theme.tokens.danger;
+    final actual = preview != null ? "Kinematic · geometry only" : app.simulation.isActive()
       ? app.simulation.fidelityLabel() : "No active session";
-    var levelsStyle = new LayoutStyle {
+    final levelsStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
       wrapMode = LayoutWrapMode.Wrap,
       childGap = 6.0,
       rowGap = 4.0
     };
     // Why the level was refused, beside the button that asked for it: the status bar is far from it.
-    var failure = app.lastFailure, refusals:Array<Keyed> = [];
+    final failure = app.lastFailure, refusals:Array<Keyed> = [];
     if (failure != null && failure.startsWith(REFUSED)) refusals.push(new Keyed("reason", paragraph(failure, danger)));
-    var rows:Array<Keyed> = [
+    final rows:Array<Keyed> = [
       new Keyed("actual", paragraph("Active: " + actual)),
       new Keyed("levels", new Row(buttons, levelsStyle)),
       new Keyed("reasons", new Column(reasons, style)),
@@ -72,18 +74,19 @@ class FidelityPanel {
         paragraph("Kinematic: geometry and scrubbing. Play resumes an open geometry preview, and otherwise uses "
         + "physical dynamics; Test stays diagnostic."))
     ];
-    var transport = app.previewTransport;
+    final transport = app.previewTransport;
     // An open geometry preview is played on and paused below; opening it again would do nothing new.
     if (preview == null || app.previewFidelity != SimulationFidelity.Kinematic) {
-      var previewLabel = "Preview " + SimulationCheck.label(app.previewFidelity);
+      final previewLabel = "Preview " + SimulationCheck.label(app.previewFidelity);
       rows.insert(3, new Keyed("preview", app.simulation.previewBlock(app.previewFidelity, app.session) == null
         ? new CommandButton("sim.preview", app.commands, displayLabel: previewLabel)
         : new Button(previewLabel, null, () -> {}, enabled: false)));
     }
     if (preview != null && transport != null) {
-      var cursor = preview.cursor;
-      var waiting = transport.waitingForInput();
-      var play = new Button(cursor.playing ? "Pause preview" : cursor.completed ? "Replay preview" : "Continue preview",
+      final cursor = preview.cursor;
+      final waiting = transport.waitingForInput();
+      final play = new Button(cursor.playing ? "Pause preview" : cursor.completed
+        ? "Replay preview" : "Continue preview",
         null, () -> _ = app.commands.execute("sim.toggle"), enabled: cursor.failure == null && !waiting);
       rows.push(new Keyed("transport", new Row([
         new Keyed("play",
@@ -101,14 +104,14 @@ class FidelityPanel {
         + 'computed through ${cursor.furthest.roundTo(3)} s')));
       rows.push(new Keyed("material-time",
         paragraph('Material sampled through ${preview.stockTime.roundTo(4)} s')));
-      var scrubStyle = new LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
+      final scrubStyle = new LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
       rows.push(new Keyed("scrub",
         new Slider("Geometry time (seconds)", transport.shownTime(), 0.0, Math.max(1.0, cursor.furthest), 0.001,
         value -> {
           transport.scrub(value);
           app.invalidateView();
         }, scrubStyle)));
-      var assume = new Button("Assume input now", null, () -> {
+      final assume = new Button("Assume input now", null, () -> {
         try transport.assumeInput() catch (error:Exception) app.log("Preview assumption rejected: " + '$error');
         app.invalidateView();
       }, enabled: waiting, accessibilityLabel: "Assume input satisfied now (0 s wait)");
@@ -136,7 +139,7 @@ class GeometryPreviewTransport implements Observable {
   static inline final SETTLE_SECONDS:Float = 0.15;
 
   final cursor:KinematicPreview;
-  final log:String->Void;
+  final log:(String) -> Void;
   /** The time asked for while the cursor is not there yet. */
   var requested:Null<Float> = null;
   /** When the slider last moved to a time a replay has to reach; null when no seek is waiting. */
@@ -145,7 +148,7 @@ class GeometryPreviewTransport implements Observable {
   @:unobservable var assumedInputs:Int = 0;
   @:unobservable var passedInputs:Int = 0;
 
-  public function new(cursor:KinematicPreview, log:String->Void) {
+  public function new(cursor:KinematicPreview, log:(String) -> Void) {
     this.cursor = cursor;
     this.log = log;
   }
@@ -167,7 +170,9 @@ class GeometryPreviewTransport implements Observable {
     if (seconds < cursor.time) {
       cursor.pause();
       movedAt = std.time.Clock.unixTime();
-    } else seek(seconds);
+    } else {
+      seek(seconds);
+    }
     requested = seconds;
   }
 
@@ -181,7 +186,7 @@ class GeometryPreviewTransport implements Observable {
 
   /** Continues from the shown time, or from the start once the program has finished or failed. */
   public function resume():Void {
-    var target = requested;
+    final target = requested;
     if (movedAt != null && target != null) seek(target);
     else if (cursor.completed || cursor.failure != null) seek(0.0);
     requested = null;
@@ -203,7 +208,7 @@ class GeometryPreviewTransport implements Observable {
 
   /** One frame of work: starts a settled seek, replays towards the target, and passes inputs assumed before. */
   public function advance():Void {
-    var target = requested, moved = movedAt;
+    final target = requested, moved = movedAt;
     try {
       if (moved != null && target != null) {
         if (std.time.Clock.unixTime() - moved < SETTLE_SECONDS) return;

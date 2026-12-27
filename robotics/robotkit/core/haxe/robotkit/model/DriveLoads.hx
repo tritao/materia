@@ -93,8 +93,10 @@ class AxisLoad {
       var actuator = motor.actuator;
       final microsteps = actuator.microsteps;
       if (actuator.fullStepsPerRevolution > 0.0
-        && microsteps != null && microsteps > 0) resolution = Math.max(resolution,
-        2.0 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(motor.ratio)));
+        && microsteps != null && microsteps > 0) {
+        resolution = Math.max(resolution,
+          2.0 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(motor.ratio)));
+      }
     }
     return resolution;
   }
@@ -160,7 +162,9 @@ class DriveLoads {
 
   /** The load on axis `id`, or null when it is not an axis or no actuator drives it. */
   public static function forAxis(model:RobotModel, id:JointId, ?steady:SteadyLoads):Null<AxisLoad> {
-    for (load in of(model, steady)) if (load.axis == id) return load;
+    for (load in of(model, steady)) {
+      if (load.axis == id) return load;
+    }
     return null;
   }
 
@@ -176,33 +180,49 @@ class DriveLoads {
     var changed = true;
     while (changed) {
       changed = false;
-      for (coupling in model.couplings) if (connected.exists(coupling.leader) != connected.exists(coupling.follower)) {
-        connected.set(coupling.leader, true);
-        connected.set(coupling.follower, true);
-        changed = true;
+      for (coupling in model.couplings) {
+        if (connected.exists(coupling.leader) != connected.exists(coupling.follower)) {
+          connected.set(coupling.leader, true);
+          connected.set(coupling.follower, true);
+          changed = true;
+        }
       }
     }
     var damping = 1.0;
-    for (coupling in model.couplings) if (coupling.stiffness > 0.0
-      && connected.exists(coupling.leader)) damping = Math.min(damping,
-      coupling.dampingRatio);
+    for (coupling in model.couplings) {
+      if (coupling.stiffness > 0.0
+        && connected.exists(coupling.leader)) {
+        damping = Math.min(damping,
+          coupling.dampingRatio);
+      }
+    }
     if (!(damping > 0.0)) throw "An undamped compliant drive has no finite rapid displacement bound";
     var decay = damping < 1.0 ? Math.exp(-Math.PI * damping / Math.sqrt(1.0 - damping * damping)) : 0.0;
     var gain = (1.0 + decay) / (1.0 - decay);
     var forces = [for (load in loads) load.mass * model.coupledLimits(load.axis,
       steady).requireAcceleration() + load.holdingForce() + load.friction];
     var holds = new Map<String, Null<MotorHold>>();
-    for (load in loads) for (motor in load.motors) if (!holds.exists(motor.actuator.id))
-      holds.set(motor.actuator.id, MotorHold.of(model, motor.actuator));
+    for (load in loads) {
+      for (motor in load.motors) {
+        if (!holds.exists(motor.actuator.id))
+          holds.set(motor.actuator.id, MotorHold.of(model, motor.actuator));
+      }
+    }
     return [for (id in axes) {
       var index = -1;
-      for (i in 0...loads.length) if (loads[i].axis == id) index = i;
+      for (i in 0...loads.length) {
+        if (loads[i].axis == id) index = i;
+      }
       if (index < 0) throw 'Rapid axis "$id" has no motor load';
       var load = loads[index], displacement = load.backlash + load.stepResolution(), hold = 0.0;
       var holdForce = forces[index], acceleration = model.coupledLimits(load.axis, steady).requireAcceleration();
       var elastic = load.elastic;
-      if (elastic != null) for (column in 0...loads.length) displacement += gain
-        * Math.abs(elastic.compliance[index][column]) * forces[column];
+      if (elastic != null) {
+        for (column in 0...loads.length) {
+          displacement += gain
+            * Math.abs(elastic.compliance[index][column]) * forces[column];
+        }
+      }
       for (motor in load.motors) {
         var spring = holds.get(motor.actuator.id);
         if (spring == null) continue;
@@ -225,21 +245,25 @@ class DriveLoads {
 
   /** Steady force needs this axis's drag and gravity, not a shared stiffness inversion. */
   public static function basicForAxis(model:RobotModel, id:JointId, ?steady:SteadyLoads):Null<AxisLoad> {
-    for (joint in model.joints) if (joint.id == id) return axisLoad(model,
-      joint,
-      steady == null ? new SteadyLoads() : steady);
+    for (joint in model.joints) {
+      if (joint.id == id) {
+        return axisLoad(model,
+          joint,
+          steady ?? new SteadyLoads());
+      }
+    }
     return null;
   }
 
   public static function of(model:RobotModel,
       ?steady:SteadyLoads,
       ?axisIds:Array<String>,
-      ?stiffness:JointCoupling->Float):Array<AxisLoad> {
+      ?stiffness:(JointCoupling) -> Float):Array<AxisLoad> {
     var result = basic(model, steady, stiffness);
     if (result.length > 0) {
       var elastic = new DriveCompliance(result, model, null, stiffness);
       if (axisIds != null) {
-        var selected = [for (load in result) if (axisIds.indexOf(load.axis) >= 0) load];
+        var selected = [for (load in result) if (axisIds.contains(load.axis)) load];
         DriveCompliance.project(elastic, result, selected);
         return selected;
       }
@@ -249,25 +273,31 @@ class DriveLoads {
 
   /** Physical-pose stiffness for inspection/calibration; the default of() uses the certified minimum for planning. */
   public static function atPosition(model:RobotModel,
-      position:String->Float,
+      position:(String) -> Float,
       ?steady:SteadyLoads,
       ?axes:Array<String>):Array<AxisLoad> return of(model,
     steady,
     axes,
-    coupling -> coupling.stiffnessLaw == null ? coupling.stiffness : coupling.stiffnessLaw.at(position));
+    coupling -> coupling.stiffnessLaw?.at(position) ?? coupling.stiffness);
 
   /** Stiffest envelope, paired with of()'s softest envelope when validating a fixed shaper over travel. */
   public static function stiffest(model:RobotModel, ?steady:SteadyLoads, ?axes:Array<String>):Array<AxisLoad> {
     var maxima = new Map<String, Float>();
-    for (coupling in model.couplings) if (coupling.stiffnessLaw != null) {
-      var range = coupling.stiffnessLaw.range(id -> {
-        for (joint in model.joints) if (joint.id == id) return {
-          lower: joint.limits.lower - joint.limits.overtravel,
-          upper: joint.limits.upper + joint.limits.overtravel
-        };
-        throw 'Unknown stiffness joint "$id"';
-      });
-      maxima.set(coupling.id, range.maximum);
+    for (coupling in model.couplings) {
+      if (coupling.stiffnessLaw != null) {
+        var range = coupling.stiffnessLaw.range(id -> {
+          for (joint in model.joints) {
+            if (joint.id == id) {
+              return {
+                lower: joint.limits.lower - joint.limits.overtravel,
+                upper: joint.limits.upper + joint.limits.overtravel
+              };
+            }
+          }
+          throw 'Unknown stiffness joint "$id"';
+        });
+        maxima.set(coupling.id, range.maximum);
+      }
     }
     return of(model,
       steady,
@@ -277,8 +307,8 @@ class DriveLoads {
 
   /** Build force loads and their motor Jacobian without solving elasticity. */
   public static function basic(model:RobotModel,
-      ?steady:SteadyLoads, ?stiffness:JointCoupling->Float):Array<AxisLoad> {
-    var loads = steady == null ? new SteadyLoads() : steady;
+      ?steady:SteadyLoads, ?stiffness:(JointCoupling) -> Float):Array<AxisLoad> {
+    var loads = steady ?? new SteadyLoads();
     var followers = new Map<String, Bool>();
     for (coupling in model.couplings) followers.set(coupling.follower, true);
     var result:Array<AxisLoad> = [];
@@ -295,14 +325,18 @@ class DriveLoads {
     var followers = new Map<String, Bool>();
     for (coupling in model.couplings) followers.set(coupling.follower, true);
     var axes:Array<AxisLoad> = [];
-    for (joint in model.joints) if (!followers.exists(joint.id)) {
-      var load = new AxisLoad(joint.id, joint.type == JointType.Prismatic, 0, 0, false, 0);
-      for (actuator in model.actuators) switch actuator.transmission {
-        case SimpleTransmission(target, transmissionRatio, _):
-          var ratio = transmissionRatio * derivative(model, target, joint.id);
-          if (ratio != 0.0) load.motors.push(new MotorLoad(actuator, target, ratio, 1, 0, 0));
+    for (joint in model.joints) {
+      if (!followers.exists(joint.id)) {
+        var load = new AxisLoad(joint.id, joint.type == JointType.Prismatic, 0, 0, false, 0);
+        for (actuator in model.actuators) {
+          switch actuator.transmission {
+            case SimpleTransmission(target, transmissionRatio, _):
+              var ratio = transmissionRatio * derivative(model, target, joint.id);
+              if (ratio != 0.0) load.motors.push(new MotorLoad(actuator, target, ratio, 1, 0, 0));
+          }
+        }
+        if (load.motors.length > 0) axes.push(load);
       }
-      if (load.motors.length > 0) axes.push(load);
     }
     return uncontrolledAxes(axes);
   }
@@ -310,20 +344,33 @@ class DriveLoads {
   /** Axes whose motor-coordinate Jacobian has insufficient independent rows. */
   public static function uncontrolledAxes(loads:Array<AxisLoad>):Array<String> {
     var rows:Array<Array<Float>> = [], motors:Array<String> = [];
-    for (load in loads) for (motor in load.motors) if (motors.indexOf(motor.actuator.id)
-      < 0) motors.push(motor.actuator.id);
+    for (load in loads) {
+      for (motor in load.motors) {
+        if (!motors.contains(motor.actuator.id)) {
+          motors.push(motor.actuator.id);
+        }
+      }
+    }
     for (id in motors) {
       var row = [for (_ in loads) 0.0];
-      for (axis in 0...loads.length) for (motor in loads[axis].motors) if (motor.actuator.id
-        == id) row[axis] = motor.ratio;
+      for (axis in 0...loads.length) {
+        for (motor in loads[axis].motors) {
+          if (motor.actuator.id
+            == id) {
+            row[axis] = motor.ratio;
+          }
+        }
+      }
       rows.push(row);
     }
     var pivoted:Array<Bool> = [for (_ in loads) false], rank = 0;
     for (column in 0...loads.length) {
       var pivot = -1;
-      for (row in rank...rows.length) if (Math.abs(rows[row][column]) > 1e-10) {
-        pivot = row;
-        break;
+      for (row in rank...rows.length) {
+        if (Math.abs(rows[row][column]) > 1e-10) {
+          pivot = row;
+          break;
+        }
       }
       if (pivot < 0) continue;
       var swap = rows[rank];
@@ -346,14 +393,18 @@ class DriveLoads {
   static function derivative(model:RobotModel, joint:JointId, axis:JointId):Float {
     if (joint == axis) return 1.0;
     var result = 0.0;
-    for (coupling in model.couplings) if (coupling.follower == joint) result += coupling.ratio * derivative(model,
-      coupling.leader,
-      axis);
+    for (coupling in model.couplings) {
+      if (coupling.follower == joint) {
+        result += coupling.ratio * derivative(model,
+          coupling.leader,
+          axis);
+      }
+    }
     return result;
   }
 
   static function axisLoad(model:RobotModel,
-      axis:Joint, steady:SteadyLoads, ?stiffness:JointCoupling->Float):Null<AxisLoad> {
+      axis:Joint, steady:SteadyLoads, ?stiffness:(JointCoupling) -> Float):Null<AxisLoad> {
     var reached:Array<Joint> = [axis];
     var ratios:Array<Float> = [1.0];
     var efficiencies:Array<Float> = [1.0];
@@ -367,29 +418,35 @@ class DriveLoads {
     while (next < reached.length) {
       var leader = reached[next], leaderRatio = ratios[next];
       var at = next++;
-      for (coupling in model.couplings) if (coupling.leader == leader.id) {
-        var follower:Null<Joint> = null;
-        for (candidate in model.joints) if (candidate.id == coupling.follower) follower = candidate;
-        if (follower == null || reached.indexOf(follower) >= 0) continue;
-        var ratio = derivative(model, follower.id, axis.id);
-        if (ratio == 0.0) continue;
-        reached.push(follower);
-        var labels = assumed[at].copy();
-        for (label in coupling.assumed) if (labels.indexOf(label) < 0) labels.push(label);
-        assumed.push(labels);
-        var fields = quantities[at].copy();
-        EngineeringAssumptions.merge(fields, coupling.assumptions);
-        quantities.push(fields);
-        ratios.push(ratio);
-        efficiencies.push(efficiencies[at] * coupling.efficiency);
-        // Stiffness is at the coupling's leader, which moves |leaderRatio| per unit of the axis.
-        var leaderScale = Math.abs(leaderRatio);
-        var value = stiffness == null ? coupling.stiffness : stiffness(coupling);
-        var soft = value > 0.0;
-        compliance.push(compliance[at] + (soft ? 1.0 / (value * leaderScale * leaderScale) : 0.0));
-        backlash.push(backlash[at] + coupling.backlash / leaderScale);
-        // Drag is in the follower's units; further down the chain it reaches the motor through the ratios.
-        drag.push(drag[at] * Math.abs(coupling.ratio) + coupling.drag);
+      for (coupling in model.couplings) {
+        if (coupling.leader == leader.id) {
+          var follower:Null<Joint> = null;
+          for (candidate in model.joints) {
+            if (candidate.id == coupling.follower) follower = candidate;
+          }
+          if (follower == null || reached.contains(follower)) continue;
+          var ratio = derivative(model, follower.id, axis.id);
+          if (ratio == 0.0) continue;
+          reached.push(follower);
+          var labels = assumed[at].copy();
+          for (label in coupling.assumed) {
+            if (!labels.contains(label)) labels.push(label);
+          }
+          assumed.push(labels);
+          var fields = quantities[at].copy();
+          EngineeringAssumptions.merge(fields, coupling.assumptions);
+          quantities.push(fields);
+          ratios.push(ratio);
+          efficiencies.push(efficiencies[at] * coupling.efficiency);
+          // Stiffness is at the coupling's leader, which moves |leaderRatio| per unit of the axis.
+          var leaderScale = Math.abs(leaderRatio);
+          var value = stiffness == null ? coupling.stiffness : stiffness(coupling);
+          var soft = value > 0.0;
+          compliance.push(compliance[at] + (soft ? 1.0 / (value * leaderScale * leaderScale) : 0.0));
+          backlash.push(backlash[at] + coupling.backlash / leaderScale);
+          // Drag is in the follower's units; further down the chain it reaches the motor through the ratios.
+          drag.push(drag[at] * Math.abs(coupling.ratio) + coupling.drag);
+        }
       }
     }
     var motors:Array<MotorLoad> = [];
@@ -402,7 +459,9 @@ class DriveLoads {
       switch actuator.transmission {
         case SimpleTransmission(target, transmissionRatio, _):
           var index = -1;
-          for (candidate in 0...reached.length) if (reached[candidate].id == target) index = candidate;
+          for (candidate in 0...reached.length) {
+            if (reached[candidate].id == target) index = candidate;
+          }
           if (index < 0) continue;
           var motorRatio = transmissionRatio * ratios[index];
           if (motorRatio == 0.0) continue;
@@ -423,20 +482,27 @@ class DriveLoads {
               assumptions = quantities[index].copy()
             };
           EngineeringAssumptions.merge(motor.assumptions, actuator.assumptions);
-          for (label in actuator.assumed) if (motor.assumed.indexOf(label) < 0) motor.assumed.push(label);
+          for (label in actuator.assumed) {
+            if (!motor.assumed.contains(label)) motor.assumed.push(label);
+          }
           motors.push(motor);
           motorJoints.push(reached[index]);
           total += efficiencies[index] * actuator.efficiency * actuator.requireEffort() * Math.abs(motorRatio);
       }
     }
     if (motors.length == 0) return null;
-    for (motor in motors) motor.share = total
-      > 0.0 ? motor.efficiency * motor.actuator.requireEffort() * Math.abs(motor.ratio) / total : 1.0 / motors.length;
+    for (motor in motors) {
+      motor.share = total
+        > 0.0 ? motor.efficiency * motor.actuator.requireEffort() * Math.abs(motor.ratio) / total : 1.0 / motors.length;
+    }
     var sliding = axis.type == JointType.Prismatic;
     var mass = sliding ? model.carriedMass(axis) + axis.armature : model.turningInertia(axis);
     // Coupled joints that no motor turns are inertia on the axis, through their own couplings.
-    for (index in 1...reached.length) if (motorJoints.indexOf(reached[index])
-      < 0) mass += efficiencies[index] * model.turningInertia(reached[index]) * ratios[index] * ratios[index];
+    for (index in 1...reached.length) {
+      if (!motorJoints.contains(reached[index])) {
+        mass += efficiencies[index] * model.turningInertia(reached[index]) * ratios[index] * ratios[index];
+      }
+    }
     var gravityForce = 0.0, worst = false;
     if (sliding) {
       var along = gravityAlong(model, axis);
@@ -444,32 +510,51 @@ class DriveLoads {
       if (along == null) {
         worst = true;
         gravityForce = carried * steady.gravity;
-      } else gravityForce = carried * steady.gravity * along;
+      } else {
+        gravityForce = carried * steady.gravity * along;
+      }
     }
     var passiveDrag = 0.0;
-    for (index in 1...reached.length) if (motorJoints.indexOf(reached[index]) < 0) {
-      var jointDrag = 0.0;
-      for (coupling in model.couplings) if (coupling.follower == reached[index].id) jointDrag = Math.max(jointDrag,
-        coupling.drag);
-      passiveDrag += jointDrag * Math.abs(ratios[index]);
+    for (index in 1...reached.length) {
+      if (!motorJoints.contains(reached[index])) {
+        var jointDrag = 0.0;
+        for (coupling in model.couplings) {
+          if (coupling.follower == reached[index].id) {
+            jointDrag = Math.max(jointDrag,
+              coupling.drag);
+          }
+        }
+        passiveDrag += jointDrag * Math.abs(ratios[index]);
+      }
     }
     var load = new AxisLoad(axis.id, sliding, mass, gravityForce, worst, steady.friction(axis) + passiveDrag);
     // A bias force on a coupled joint reaches the axis through its ratio (virtual work: F = sum f_j dq_j/dq).
     for (index in 0...reached.length) load.biasForce += reached[index].biasForce * ratios[index];
-    for (index in 1...reached.length) if (motorJoints.indexOf(reached[index])
-      < 0) for (value in quantities[index]) if (value.quantity == "drag") {
-      EngineeringAssumptions.add(load.assumptions, value.quantity, value.label);
-      for (motor in motors) EngineeringAssumptions.add(motor.assumptions, value.quantity, value.label);
+    for (index in 1...reached.length) {
+      if (!motorJoints.contains(reached[index])) {
+        for (value in quantities[index]) {
+          if (value.quantity == "drag") {
+            EngineeringAssumptions.add(load.assumptions, value.quantity, value.label);
+            for (motor in motors) EngineeringAssumptions.add(motor.assumptions, value.quantity, value.label);
+          }
+        }
+      }
     }
     for (motor in motors) {
       load.motors.push(motor);
       EngineeringAssumptions.merge(load.assumptions, motor.assumptions);
-      for (label in motor.assumed) if (load.assumed.indexOf(label) < 0) load.assumed.push(label);
+      for (label in motor.assumed) {
+        if (!load.assumed.contains(label)) load.assumed.push(label);
+      }
     }
     if (sliding && axis.frictionLoss <= 0.0) EngineeringAssumptions.add(load.assumptions, "drag", "rail drag");
-    if (sliding && axis.frictionLoss <= 0.0) for (motor in motors) EngineeringAssumptions.add(motor.assumptions,
-      "drag",
-      "rail drag");
+    if (sliding && axis.frictionLoss <= 0.0) {
+      for (motor in motors) {
+        EngineeringAssumptions.add(motor.assumptions,
+          "drag",
+          "rail drag");
+      }
+    }
     std.Comparison.sort(load.assumed);
     return load;
   }
@@ -484,7 +569,9 @@ class DriveLoads {
     var guard = 0;
     while (guard++ < 4096) {
       var above:Null<Joint> = null;
-      for (candidate in model.joints) if (candidate.child == link) above = candidate;
+      for (candidate in model.joints) {
+        if (candidate.child == link) above = candidate;
+      }
       if (above == null) break;
       path.push(above);
       link = above.parent;

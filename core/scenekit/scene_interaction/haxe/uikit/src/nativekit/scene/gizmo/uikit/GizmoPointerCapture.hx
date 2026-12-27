@@ -12,7 +12,9 @@ class GizmoPointerCapture {
   public function begin(event:UiEvent, key:String, width:Float, height:Float):Void {
     if (pointer != null || event == null
       || event.kind != UiEventKind.PointerDown || key == null || key.length == 0 || !Math.isFinite(width)
-      || !Math.isFinite(height) || width <= 0 || height <= 0) throw "Invalid or active gizmo capture";
+      || !Math.isFinite(height) || width <= 0 || height <= 0) {
+      throw "Invalid or active gizmo capture";
+    }
     pointer = event.pointerId;
     generation = key;
     this.width = width;

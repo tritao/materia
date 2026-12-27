@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /** In-memory `Sander` that records every commanded state change with its timestamp. */
 class SimulatedSander implements Sander {
   public final history:Array<SanderEvent> = [];

@@ -27,9 +27,9 @@ private typedef V3 = {
  */
 class ReplicationPlacement {
   /** Rigid-transform roundoff, not a fixture manufacturing allowance. Source
-	 * axes have exact nominal lines; their physical placement budget is unqualified.
-	 */
-  static inline var FRAME_ROUNDOFF_MM = 1e-8;
+   * axes have exact nominal lines; their physical placement budget is unqualified.
+   */
+  static inline final FRAME_ROUNDOFF_MM = 1e-8;
   public static function check(jig:ReplicationJig,
       master:ReplicationMaster,
       source:InterfaceContextSource,
@@ -40,9 +40,13 @@ class ReplicationPlacement {
       + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
     var ids = [jig.id, master.id];
     if (source is Precision(owner, requirement, _)) {
-      for (binding in context.inserts) if (binding.member == owner
-        && ids.indexOf(binding.id) < 0) ids.push(binding.id);
-      if (ids.indexOf(requirement.id) < 0) ids.push(requirement.id);
+      for (binding in context.inserts) {
+        if (binding.member == owner
+          && !ids.contains(binding.id)) {
+          ids.push(binding.id);
+        }
+      }
+      if (!ids.contains(requirement.id)) ids.push(requirement.id);
     }
     var frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
     var radius = stockRadius(master.body, master.reference), worst = 0.0;
@@ -66,12 +70,16 @@ class ReplicationPlacement {
         };
         var bound = offset + radius * length(cross(normal, actual));
         worst = bound;
-        if (!Math.isFinite(bound)) return result(rule,
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Master placement bound is not numerically representable.");
-        if (bound > requirement.positionToleranceMm) failures.push("Interface " + requirement.id + " placement bound "
-          + bound + " mm exceeds source position tolerance " + requirement.positionToleranceMm + " mm");
+        if (!Math.isFinite(bound)) {
+          return result(rule,
+            ids,
+            ToolingCheckStatus.Unsupported,
+            "Master placement bound is not numerically representable.");
+        }
+        if (bound > requirement.positionToleranceMm) {
+          failures.push("Interface " + requirement.id + " placement bound "
+            + bound + " mm exceeds source position tolerance " + requirement.positionToleranceMm + " mm");
+        }
       case Axis(_, targetFrame, localDirection):
         var target = unit(F.transformVector(targetFrame, localDirection.x, localDirection.y, localDirection.z));
         var actual = direction(frame, 2),
@@ -81,33 +89,45 @@ class ReplicationPlacement {
             z: frame.z - targetFrame.z
           };
         var offset = length(cross(delta, target)), sine = length(cross(target, actual)), count = 0;
-        if (!Math.isFinite(offset)) return result(rule,
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Nominal axis offset is not numerically representable.");
+        if (!Math.isFinite(offset)) {
+          return result(rule,
+            ids,
+            ToolingCheckStatus.Unsupported,
+            "Nominal axis offset is not numerically representable.");
+        }
         if (offset > FRAME_ROUNDOFF_MM)
           failures.push("Master axis is not nominally coaxial with the source axis; lateral offset " + offset + " mm");
-        for (instance in context.relationships) if (instance.relationship.members.filter(member -> R.memberKey(member)
-          == key).length > 0) switch instance.relationship.tolerance {
-          case Linear(_):
-          // A distance tolerance is not an angular allowance.
-          case PerLength(tolerance, span):
-            var cosine = Math.abs(dot(target, actual));
-            // The gage span is on the reference axis, so lateral rise is L*tan(theta), not L*sin(theta).
-            var bound = cosine == 0 ? Math.POSITIVE_INFINITY : span * sine / cosine;
-            worst = Math.max(worst, bound);
-            count++;
-            if (Math.isNaN(bound)) return result(rule,
-              ids,
-              ToolingCheckStatus.Unsupported,
-              "Axis-master angular bound is not numerically representable.");
-            if (bound > tolerance) failures.push("Axis angular deviation "
-              + bound + " mm at " + span + " mm exceeds " + instance.id + " tolerance " + tolerance + " mm");
+        for (instance in context.relationships) {
+          if (instance.relationship.members.any(member -> R.memberKey(member)
+            == key)) {
+            switch instance.relationship.tolerance {
+              case Linear(_):
+              // A distance tolerance is not an angular allowance.
+              case PerLength(tolerance, span):
+                var cosine = Math.abs(dot(target, actual));
+                // The gage span is on the reference axis, so lateral rise is L*tan(theta), not L*sin(theta).
+                var bound = cosine == 0 ? Math.POSITIVE_INFINITY : span * sine / cosine;
+                worst = Math.max(worst, bound);
+                count++;
+                if (Math.isNaN(bound)) {
+                  return result(rule,
+                    ids,
+                    ToolingCheckStatus.Unsupported,
+                    "Axis-master angular bound is not numerically representable.");
+                }
+                if (bound > tolerance) {
+                  failures.push("Axis angular deviation "
+                    + bound + " mm at " + span + " mm exceeds " + instance.id + " tolerance " + tolerance + " mm");
+                }
+            }
+          }
         }
-        if (count == 0 && failures.length == 0) return result(rule,
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Axis master has no source angular tolerance; no positional or angular manufacturing budget is invented.");
+        if (count == 0 && failures.length == 0) {
+          return result(rule,
+            ids,
+            ToolingCheckStatus.Unsupported,
+            "Axis master has no source angular tolerance; no positional or angular manufacturing budget is invented.");
+        }
     }
     return failures.length > 0 ? result(rule, ids, ToolingCheckStatus.Fail,
       key + ": " + failures.join("; ")) : result(rule,
@@ -118,9 +138,9 @@ class ReplicationPlacement {
   }
 
   /** Farthest distance from the contact-reference origin to the stock. Boxes
-	 * use the exact corner extrema of a convex norm; cylinders use radial support
-	 * and the farthest cap analytically. This is a bound, not sampled CAD coverage.
-	 */
+   * use the exact corner extrema of a convex norm; cylinders use radial support
+   * and the farthest cap analytically. This is a bound, not sampled CAD coverage.
+   */
   public static function stockRadius(body:CastingSolid, reference:AssemblyFrame):Float return switch body {
     case Box(w, d, h):
       var x = w / 2 + Math.abs(reference.x),

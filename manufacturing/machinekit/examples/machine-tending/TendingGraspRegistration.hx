@@ -109,7 +109,8 @@ class TendingGraspRegistration {
     world.setBodyPose(bb, pose(objectFrame(sim, b)));
     var aa = [for (vertices in pieces(a)) world.add(ba, identity, Convex(vertices))];
     var ab = [for (vertices in pieces(b)) world.add(bb, identity, Convex(vertices))];
-    var pairs = [for (i in aa) for (j in ab) new collisionkit.CollisionPair(i, j, ba, bb)], minimum = 1e100;
+    var pairs = [for (i in aa) for (j in ab) new collisionkit.CollisionPair(i, j, ba, bb)],
+      minimum = Math.POSITIVE_INFINITY;
     if (pairs.length == 0) throw "Stop-gap query needs both physical hulls";
     for (row in world.pairDistances(pairs)) {
       if (!Math.isFinite(row.distance)) throw "Stop-gap query is unproven";
@@ -196,12 +197,16 @@ class TendingGraspRegistration {
       syntheticOverlap:Bool = false,
       ?path:Array<Array<Float>>):TendingObservedPathProof {
     if (from.length != 6 || to.length != 6
-      || !Math.isFinite(maximumPointMotionMm) || maximumPointMotionMm < 0) throw "Invalid observed edge";
-    var route:Array<Array<Float>> = path == null ? [from, to] : path;
+      || !Math.isFinite(maximumPointMotionMm) || maximumPointMotionMm < 0) {
+      throw "Invalid observed edge";
+    }
+    var route:Array<Array<Float>> = path ?? [from, to];
     if (route.length < 2) throw "Observed path needs endpoints";
     for (q in route) {
       if (q.length != 6) throw "Observed path needs six arm coordinates";
-      for (v in q) if (!Math.isFinite(v)) throw "Observed path must be finite";
+      for (v in q) {
+        if (!Math.isFinite(v)) throw "Observed path must be finite";
+      }
     }
     var model = scene.arm.model,
       kinematic = robotkit.kinematics.RobotKinematics.compile(model),
@@ -209,7 +214,7 @@ class TendingGraspRegistration {
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {
       var measured = sim.jointSample(0, identity.jointIndex(model.joints[kinematic.dofJoint[i]].id)).get_position();
-      if (armDofs.indexOf(i) < 0) {
+      if (!armDofs.contains(i)) {
         var clipped = Math.max(kinematic.dofLower[i], Math.min(kinematic.dofUpper[i], measured));
         if (Math.abs(clipped - measured) > 1e-5) throw "Observed process joint is outside its collision model";
         measured = clipped;
@@ -236,10 +241,14 @@ class TendingGraspRegistration {
         scene.flangeLink));
     var tool = bodies.carry(flange, "observed-constant-jaws", 2), groups = KinematicBodyPairs.rigidGroups(kinematic);
     // These geometries share a constant carrier during an arm-only correction.
-    for (i in 0...groups.length) if (groups[i] == groups[flange]) description.setBodyRule(tool,
-      bodies.bodies[i],
-      Allow,
-      Rigid);
+    for (i in 0...groups.length) {
+      if (groups[i] == groups[flange]) {
+        description.setBodyRule(tool,
+          bodies.bodies[i],
+          Allow,
+          Rigid);
+      }
+    }
     var travel = [for (_ in 0...kinematic.dofCount()) 0.0];
     for (i in 0...6) {
       if (armDofs[i] < 0 || !Math.isFinite(to[i]) || !Math.isFinite(from[i])) throw "Invalid observed arm edge";
@@ -272,10 +281,12 @@ class TendingGraspRegistration {
         offset.qz,
         offset.qw));
       var radius = 0.0;
-      for (i in 0...(vertices.length / 3).toInt()) radius = Math.max(radius,
-        Math.sqrt(vertices[i
-        * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
-        * vertices[i * 3 + 2]));
+      for (i in 0...(vertices.length / 3).toInt()) {
+        radius = Math.max(radius,
+          Math.sqrt(vertices[i
+          * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
+          * vertices[i * 3 + 2]));
+      }
       var dx = predicted.x - actual.x,
         dy = predicted.y - actual.y,
         dz = predicted.z - actual.z,
@@ -312,39 +323,63 @@ class TendingGraspRegistration {
           "observed grasp");
         if (payload.object.handle.rawValue == activeObject) active.push(object);
         var jaws:Array<Int> = scene.jawLinks.get(payload.side) ?? throw new Exception("Missing jaw link");
-        for (piece in toolObjects) if (jaws.indexOf(piece.link) >= 0) description.setObjectRule(object,
-          piece.id,
-          Allow,
-          DeclaredContact);
+        for (piece in toolObjects) {
+          if (jaws.contains(piece.link)) {
+            description.setObjectRule(object,
+              piece.id,
+              Allow,
+              DeclaredContact);
+          }
+        }
         var radius = payload.object.shape.boundingRadius()
           + Math.sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
         maximumMotion = Math.max(maximumMotion, reach.bound(flange, radius, travel));
       }
     }
     if (maximumPointMotionMm > 0 && maximumMotion * 1000
-      > maximumPointMotionMm) throw "Observed grasp correction exceeds its point-motion budget: "
-      + maximumMotion * 1000;
+      > maximumPointMotionMm) {
+      throw "Observed grasp correction exceeds its point-motion budget: "
+        + maximumMotion * 1000;
+    }
     var moving = bodies.all();
-    for (i in 0...moving.length) for (j in i + 1...moving.length) if (description.bodyRule(moving[i],
-      moving[j]) == null) description.setBodyRule(moving[i],
-      moving[j],
-      Check,
-      Checked);
-    for (item in fixed) for (vertices in pieces(item.object)) {
-      var object = description.addFixed(item.name,
-        pose(objectFrame(sim, item.object)),
-        Convex(vertices),
-        0,
-        0,
-        "observed fixture/stock");
-      if (item.name == "armRiser") for (piece in toolObjects) if (piece.link == 0) description.setObjectRule(piece.id,
-        object,
-        Allow,
-        Rigid); // Matches the explicit physical base/riser exclusion.
-      if (fixtureCommandContacts.indexOf(item.name) >= 0) for (stock in active) description.setObjectRule(stock,
-        object,
-        Allow,
-        DeclaredContact);
+    for (i in 0...moving.length) {
+      for (j in i + 1...moving.length) {
+        if (description.bodyRule(moving[i],
+          moving[j]) == null) {
+          description.setBodyRule(moving[i],
+            moving[j],
+            Check,
+            Checked);
+        }
+      }
+    }
+    for (item in fixed) {
+      for (vertices in pieces(item.object)) {
+        var object = description.addFixed(item.name,
+          pose(objectFrame(sim, item.object)),
+          Convex(vertices),
+          0,
+          0,
+          "observed fixture/stock");
+        if (item.name == "armRiser") {
+          for (piece in toolObjects) {
+            if (piece.link == 0) {
+              description.setObjectRule(piece.id,
+                object,
+                Allow,
+                Rigid);
+            }
+          }
+        } // Matches the explicit physical base/riser exclusion.
+        if (fixtureCommandContacts.contains(item.name)) {
+          for (stock in active) {
+            description.setObjectRule(stock,
+              object,
+              Allow,
+              DeclaredContact);
+          }
+        }
+      }
     }
     if (syntheticOverlap) {
       var added = false;
@@ -353,7 +388,9 @@ class TendingGraspRegistration {
         if (!added && pieceId != null && pieceId.startsWith("electric/")) {
           var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = (vertices.length / 3).toInt();
           if (count < 4) throw "Collision control needs a solid physical hull";
-          for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
+          for (i in 0...count) {
+            for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
+          }
           var at = AssemblyFrames.transformPoint(physical(sim, piece.link), centre[0], centre[1], centre[2]);
           description.addFixed("synthetic query-only overlapping obstacle",
             new Transform3(at.x, at.y, at.z, 0, 0, 0, 1),
@@ -376,10 +413,18 @@ class TendingGraspRegistration {
       return value;
     }
     var packed:Array<Float> = [];
-    for (i in 1...route.length) for (q in [route[i - 1], route[i]]) for (v in full(q)) packed.push(v);
+    for (i in 1...route.length) {
+      for (q in [route[i - 1], route[i]]) {
+        for (v in full(q)) packed.push(v);
+      }
+    }
     var checks = space.edgesClear(packed, route.length - 1);
-    for (i in 0...checks.length) if (!checks[i]) throw "Observed grasp edge is blocked or unproven: "
-      + i + "; " + space.invalid(full(route[i + 1]));
+    for (i in 0...checks.length) {
+      if (!checks[i]) {
+        throw "Observed grasp edge is blocked or unproven: "
+          + i + "; " + space.invalid(full(route[i + 1]));
+      }
+    }
     var result = {
       passed: true,
       continuous: true,
@@ -399,7 +444,7 @@ class TendingGraspRegistration {
     var time = sim.simulationTime(), q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()];
     var positive = check(scene, sim, fixed, carried, q, q, 0.12, -1, []), rejected = false;
     try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Exception) {
-      if ('$error'.indexOf("blocked or unproven") < 0) throw error;
+      if (!'$error'.contains("blocked or unproven")) throw error;
       rejected = true;
     }
     if (!rejected || sim.simulationTime() != time) throw "Observed grasp collision controls failed or advanced physics";

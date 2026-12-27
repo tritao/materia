@@ -53,13 +53,13 @@ class JointPathTiming {
   }
 
   /**
-	 * Time a certified joint path passing its interior waypoints without stopping where `space`
-	 * proves the curved motion clear. Each waypoint gets a pass velocity: per joint, the slower
-	 * of its two edges' average speeds when both edges move it the same way, else zero. A segment
-	 * whose motion `space` cannot cover with clear boxes halves the pass speeds at its ends, down
-	 * to the certified straight edge stopped at both ends, so the result is never less clear than
-	 * `trajectory(path)`; it is used only when it is also faster.
-	 */
+   * Time a certified joint path passing its interior waypoints without stopping where `space`
+   * proves the curved motion clear. Each waypoint gets a pass velocity: per joint, the slower
+   * of its two edges' average speeds when both edges move it the same way, else zero. A segment
+   * whose motion `space` cannot cover with clear boxes halves the pass speeds at its ends, down
+   * to the certified straight edge stopped at both ends, so the result is never less clear than
+   * `trajectory(path)`; it is used only when it is also faster.
+   */
   public function blended(path:Array<Array<Float>>,
       space:motionkit.planner.BoxClearanceSpace, depthLimit:Int = 14):Trajectory {
     if (path == null || path.length < 2) throw "Joint path timing needs its two endpoints";
@@ -93,7 +93,9 @@ class JointPathTiming {
     var scale = [for (_ in 0...path.length) 1.0];
     function moving(index:Int):Bool {
       if (scale[index] == 0.0) return false;
-      for (value in pass[index]) if (value != 0.0) return true;
+      for (value in pass[index]) {
+        if (value != 0.0) return true;
+      }
       return false;
     }
     function velocityAt(index:Int):Array<Float> return [for (value in pass[index]) value * scale[index]];
@@ -129,7 +131,9 @@ class JointPathTiming {
         if (!straight && !certified(space, motion, velocity, depthLimit)) {
           motion.dispose();
           settled = false;
-          for (end in [from, index]) if (scale[end] > 0.0) scale[end] = scale[end] > 0.125 ? scale[end] / 2 : 0.0;
+          for (end in [from, index]) {
+            if (scale[end] > 0.0) scale[end] = scale[end] > 0.125 ? scale[end] / 2 : 0.0;
+          }
           break;
         }
         var end = Int64.ofInt(0);
@@ -159,20 +163,23 @@ class JointPathTiming {
   }
 
   /**
-	 * Whether `space` proves every configuration `motion` passes clear: each time interval's box
-	 * encloses its actual polynomials, falling back to the speed bound if unrepresentable. Intervals that are
-	 * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
-	 */
+   * Whether `space` proves every configuration `motion` passes clear: each time interval's box
+   * encloses its actual polynomials, falling back to the speed bound if unrepresentable. Intervals that are
+   * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
+   */
   public static function certified(space:motionkit.planner.BoxClearanceSpace,
       motion:Trajectory,
       speed:Array<Float>,
       depthLimit:Int,
-      ?onFailure:String->Void):Bool {
+      ?onFailure:(String) -> Void):Bool {
     if (space == null || motion == null || speed == null || depthLimit < 0
-      || speed.length != space.dimension() || motion.jointCount() != speed.length)
+      || speed.length != space.dimension() || motion.jointCount() != speed.length) {
       throw "Motion certification requires matching space, trajectory and speed dimensions and a nonnegative depth";
-    for (value in speed) if (!Math.isFinite(value) || value < 0)
-      throw "Motion certification requires finite nonnegative joint speed bounds";
+    }
+    for (value in speed) {
+      if (!Math.isFinite(value) || value < 0)
+        throw "Motion certification requires finite nonnegative joint speed bounds";
+    }
     var count = speed.length, lower = space.lower(), upper = space.upper();
     var durationNs = motion.durationNanoseconds();
     var two = Int64.ofInt(2);
@@ -204,24 +211,36 @@ class JointPathTiming {
       }
       var clear = space.boxesClear(centres, widths, pending.length);
       // A box must also stay within the joint limits, which the curve can overshoot.
-      for (index in 0...pending.length) for (joint in 0...count) if (centres[index
-        * count + joint] - widths[index * count + joint] < lower[joint]
-        || centres[index * count + joint] + widths[index * count + joint] > upper[joint]) clear[index] = false;
-      var next:Array<{start:Int64, end:Int64, depth:Int}> = [];
-      for (index in 0...pending.length) if (!clear[index]) {
-        var interval = pending[index], middle = middles[index];
-        var outside = false;
-        for (joint in 0...count) if (middle[joint] < lower[joint] || middle[joint] > upper[joint]) outside = true;
-        var violation = outside ? "joint limit" : space.invalid(middle);
-        if (interval.depth >= depthLimit || Int64.compare(interval.end - interval.start, Int64.ofInt(1)) <= 0
-          || violation != null) {
-          if (onFailure != null) onFailure('interval ${interval.start}..${interval.end} ns: '
-            + (violation == null ? "clearance bound remains open" : violation));
-          return false;
+      for (index in 0...pending.length) {
+        for (joint in 0...count) {
+          if (centres[index
+            * count + joint] - widths[index * count + joint] < lower[joint]
+            || centres[index * count + joint] + widths[index * count + joint] > upper[joint]) {
+            clear[index] = false;
+          }
         }
-        var half = interval.start + (interval.end - interval.start) / two;
-        next.push({start: interval.start, end: half, depth: interval.depth + 1});
-        next.push({start: half, end: interval.end, depth: interval.depth + 1});
+      }
+      var next:Array<{start:Int64, end:Int64, depth:Int}> = [];
+      for (index in 0...pending.length) {
+        if (!clear[index]) {
+          var interval = pending[index], middle = middles[index];
+          var outside = false;
+          for (joint in 0...count) {
+            if (middle[joint] < lower[joint] || middle[joint] > upper[joint]) outside = true;
+          }
+          var violation = outside ? "joint limit" : space.invalid(middle);
+          if (interval.depth >= depthLimit || Int64.compare(interval.end - interval.start, Int64.ofInt(1)) <= 0
+            || violation != null) {
+            if (onFailure != null) {
+              onFailure('interval ${interval.start}..${interval.end} ns: '
+                + (violation ?? "clearance bound remains open"));
+            }
+            return false;
+          }
+          var half = interval.start + (interval.end - interval.start) / two;
+          next.push({start: interval.start, end: half, depth: interval.depth + 1});
+          next.push({start: half, end: interval.end, depth: interval.depth + 1});
+        }
       }
       pending = next;
     }
@@ -232,10 +251,20 @@ class JointPathTiming {
   public function duration(path:Array<Array<Float>>):Float {
     if (path == null || path.length < 2) throw "Joint path timing needs its two endpoints";
     var moving = false;
-    for (point in path) if (point.length
-      != velocity.length) throw "Joint path timing received the wrong joint dimension";
-    for (index in 1...path.length) for (joint in 0...velocity.length) if (path[index - 1][joint]
-      != path[index][joint]) moving = true;
+    for (point in path) {
+      if (point.length
+        != velocity.length) {
+        throw "Joint path timing received the wrong joint dimension";
+      }
+    }
+    for (index in 1...path.length) {
+      for (joint in 0...velocity.length) {
+        if (path[index - 1][joint]
+          != path[index][joint]) {
+          moving = true;
+        }
+      }
+    }
     if (!moving) return 0.0;
     var total = Int64.ofInt(0);
     for (index in 1...path.length) {
@@ -253,7 +282,9 @@ class JointPathTiming {
         }
         edgeTimes.set(key, duration);
         edgeTimeCount++;
-      } else durationCacheHits++;
+      } else {
+        durationCacheHits++;
+      }
       total = total + duration;
     }
     return Int64.toFloat(total) * 1e-9;
@@ -267,17 +298,23 @@ class JointPathTiming {
   public function refine(space:motionkit.planner.PlannerSpace,
       path:Array<Array<Float>>, passes:Int = 4):Null<Array<Array<Float>>> {
     if (path == null || path.length < 2 || passes < 0 || space.dimension()
-      != velocity.length) throw "Joint path refinement needs a path, matching space and nonnegative pass count";
+      != velocity.length) {
+      throw "Joint path refinement needs a path, matching space and nonnegative pass count";
+    }
     var result = [for (point in path) point.copy()], originalEdges:Array<Float> = [];
     for (point in result) {
       if (point.length != velocity.length
-        || space.invalid(point) != null) throw "Joint path refinement received an invalid configuration";
+        || space.invalid(point) != null) {
+        throw "Joint path refinement received an invalid configuration";
+      }
     }
     for (index in 1...result.length) {
       for (value in result[index - 1]) originalEdges.push(value);
       for (value in result[index]) originalEdges.push(value);
     }
-    for (clear in space.edgesClear(originalEdges, result.length - 1)) if (!clear) return null;
+    for (clear in space.edgesClear(originalEdges, result.length - 1)) {
+      if (!clear) return null;
+    }
     for (pass in 0...passes) {
       var improved = false;
       for (offset in 1...result.length - 1) {
@@ -308,7 +345,9 @@ class JointPathTiming {
           1)[0]) {
           result.splice(index, 1);
           improved = true;
-        } else index++;
+        } else {
+          index++;
+        }
       }
       if (!improved) break;
     }
@@ -318,7 +357,9 @@ class JointPathTiming {
   /** Independent joint minima bound any rest-to-rest path, including detours. */
   public function lowerBound(from:Array<Float>, to:Array<Float>):Float {
     if (from.length != velocity.length
-      || to.length != velocity.length) throw "Joint timing endpoints must match the joint rates";
+      || to.length != velocity.length) {
+      throw "Joint timing endpoints must match the joint rates";
+    }
     var key = motionkit.planner.PlannerQueryKey.of(from) + motionkit.planner.PlannerQueryKey.of(to);
     if (lowerTimes.exists(key)) {
       lowerBoundCacheHits++;

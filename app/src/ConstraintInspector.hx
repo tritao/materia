@@ -8,7 +8,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
 class ConstraintInspector {
   static function picker(state:ArchitectureSession, property:String, prompt:String, drivers:Array<PropertyOption>,
-      capture:String->Result<archkit.Plan, String>, result:Array<PropertyDescriptor>):Void {
+      capture:(String) -> Result<archkit.Plan, String>, result:Array<PropertyDescriptor>):Void {
     if (drivers.length == 0) return;
     final plan = state.plan;
     final options = new PropertyDescriptorOptions {
@@ -31,7 +31,9 @@ class ConstraintInspector {
       result:Array<PropertyDescriptor>):Void {
     if (!wall.independent()) return;
     final plan = state.plan;
-    for (input in plan.binding.value.level) if (input.wallDistance.exists(item -> item.target == wall.id)) return;
+    for (input in plan.binding.value.level) {
+      if (input.wallDistance.exists(item -> item.target == wall.id)) return;
+    }
     final drivers = [for (other in level.walls) if (archkit.WallDistance.parallel(other, wall))
       new PropertyOption(other.id, other.label + " #" + other.id)];
     picker(state, "constraint.wall." + wall.id, "Choose wall", drivers,

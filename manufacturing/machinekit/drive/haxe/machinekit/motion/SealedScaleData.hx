@@ -120,7 +120,9 @@ class SealedScaleData {
   public static function all():Array<SealedScaleSeries> return [slim(), full()];
 
   public static function series(name:String):SealedScaleSeries {
-    for (s in all()) if (s.series == name) return s;
+    for (s in all()) {
+      if (s.series == name) return s;
+    }
     throw 'Unknown sealed scale series "$name"; offered: JFT-40, JFT-10';
   }
 
@@ -222,7 +224,9 @@ class SealedScaleData {
   public static function standardLength(name:String, travel:Float):Float {
     if (!(travel > 0) || !Math.isFinite(travel)) throw "Sealed scale needs a positive travel";
     var s = series(name);
-    for (ml in s.lengths) if (ml >= travel - 1e-9) return ml;
+    for (ml in s.lengths) {
+      if (ml >= travel - 1e-9) return ml;
+    }
     throw 'No $name measuring length covers ${travel} mm; longest is ${s.lengths[s.lengths.length - 1]}';
   }
 }

@@ -245,13 +245,15 @@ class SiteSession implements Observable implements std.Disposable {
 
   function prunePreviewCaches(activeKeys:Map<String, Bool>):Void {
     final stale:Array<String> = [];
-    for (key in previewCaches.keys()) if (!activeKeys.exists(key)) stale.push(key);
+    for (key in previewCaches.keys()) {
+      if (!activeKeys.exists(key)) stale.push(key);
+    }
     for (key in stale) {
       final geom = previewGeometries.get(key);
-      if (geom != null) geom.clearFastPreviewCache();
+      geom?.clearFastPreviewCache();
       previewGeometries.remove(key);
       final cache = previewCaches.get(key);
-      if (cache != null) cache.clear();
+      cache?.clear();
       previewCaches.remove(key);
     }
   }

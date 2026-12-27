@@ -164,8 +164,8 @@ class ProjectFamilyTests {
     final two = app.SubassemblyEdit.insertFamily(target, recipe, recipe.current.source, "b1").unwrap();
     check(one != two, "Duplicate occurrence ID");
     final blocks = recipe.current.source.document.roots[0].children;
-    check(blocks.filter(block -> block.kind == "recipe").length == 1, "Duplicate recipe declaration");
-    check(blocks.filter(block -> block.kind.endsWith("Type")).length == 1, "Duplicate shared type");
+    check(blocks.count(block -> block.kind == "recipe") == 1, "Duplicate recipe declaration");
+    check(blocks.count(block -> block.kind.endsWith("Type")) == 1, "Duplicate shared type");
     edit(recipe, one, 7);
     target.save();
     final reload = new ProjectDocumentSession(false);

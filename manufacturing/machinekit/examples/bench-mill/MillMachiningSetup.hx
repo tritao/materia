@@ -37,11 +37,15 @@ class MillMachiningSetup {
     var vise = new ZppWorkholding(block.depth, block.width);
     var minimumBottom = gauge.z + lower - toolLength;
     if (tableTop + vise.seat.z < minimumBottom
-      - 1e-6) throw "Vise stock seat is below the tool's reachable Z range; select a qualified mounting adapter";
+      - 1e-6) {
+      throw "Vise stock seat is below the tool's reachable Z range; select a qualified mounting adapter";
+    }
     var tablePart:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
       == table) row.component][0];
     if (tablePart.parameterNumber("width") < 204
-      || tablePart.parameterNumber("depth") < 194) throw "Table cannot support the 200 x 190 mm workholding adapter";
+      || tablePart.parameterNumber("depth") < 194) {
+      throw "Table cannot support the 200 x 190 mm workholding adapter";
+    }
     var origin = F.translation(gauge.x, gauge.y, tableTop);
     assembly.group("Workholding");
     assembly.include("workholding", vise, origin);
@@ -67,7 +71,7 @@ class MillMachiningSetup {
     var baseDefinition = data.assemblyDefinition;
     if (baseDefinition == null) throw "Machining setup needs an assembly definition";
     // No drive ratings are synthesized for this packaging model. Bound preview motion explicitly.
-    var boundedJoints = [for (joint in baseDefinition.joints) if (axes.indexOf(joint.id) >= 0)({
+    var boundedJoints = [for (joint in baseDefinition.joints) if (axes.contains(joint.id))({
       id: joint.id,
       type: joint.type,
       role: joint.role,
@@ -127,32 +131,38 @@ class MillMachiningSetup {
     var fixtures:Array<Fixture> = [];
     var inverse = F.inverse(F.translation(stock.x - block.width / 2,
       stock.y - block.depth / 2, stock.z + block.height));
-    for (row in assembly.components()) if (row.id.startsWith("workholding/")) {
-      var rowId = row.id;
-      var component = row.component;
-      var geometry = component.geometry(), bounds = geometry.shape.bounds();
-      var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(rowId));
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
-        high = [
-          Math.NEGATIVE_INFINITY,
-          Math.NEGATIVE_INFINITY,
-          Math.NEGATIVE_INFINITY
-        ];
-      for (x in [lo.get_x(), hi.get_x()]) for (y in [lo.get_y(), hi.get_y()]) for (z in [lo.get_z(), hi.get_z()]) {
-        var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
-        for (i in 0...3) {
-          low[i] = Math.min(low[i], v[i]);
-          high[i] = Math.max(high[i], v[i]);
+    for (row in assembly.components()) {
+      if (row.id.startsWith("workholding/")) {
+        var rowId = row.id;
+        var component = row.component;
+        var geometry = component.geometry(), bounds = geometry.shape.bounds();
+        var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(rowId));
+        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+          high = [
+            Math.NEGATIVE_INFINITY,
+            Math.NEGATIVE_INFINITY,
+            Math.NEGATIVE_INFINITY
+          ];
+        for (x in [lo.get_x(), hi.get_x()]) {
+          for (y in [lo.get_y(), hi.get_y()]) {
+            for (z in [lo.get_z(), hi.get_z()]) {
+              var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
+              for (i in 0...3) {
+                low[i] = Math.min(low[i], v[i]);
+                high[i] = Math.max(high[i], v[i]);
+              }
+            }
+          }
         }
+        geometry.close();
+        fixtures.push(new Fixture(rowId,
+          low[0] / 1000,
+          high[0] / 1000,
+          low[1] / 1000,
+          high[1] / 1000,
+          low[2] / 1000,
+          high[2] / 1000));
       }
-      geometry.close();
-      fixtures.push(new Fixture(rowId,
-        low[0] / 1000,
-        high[0] / 1000,
-        low[1] / 1000,
-        high[1] / 1000,
-        low[2] / 1000,
-        high[2] / 1000));
     }
     var reference = new BenchMill(false, false);
     var holder:machinekit.component.MachineComponent = [for (row in assembly.components()) if (row.id
@@ -171,7 +181,7 @@ class MillMachiningSetup {
     data.parts.push(AssemblyPreview.part("machining-target",
       "Finished bearing block", target, block.materialId, 0.002));
     target.close();
-    var diagnostics = data.recipeDiagnostics == null ? [] : data.recipeDiagnostics.copy();
+    var diagnostics = data.recipeDiagnostics?.copy() ?? [];
     diagnostics.push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");
     diagnostics.push("Bearing-block mission uses kinematic preview limits: 20 mm/s and 100 mm/s². Drive performance and cutting loads are not qualified.");
     var result:materia.project.SceneArtifact.SceneArtifactData = {

@@ -32,18 +32,18 @@ class AssemblyMateDragResult {
 }
 
 /**
-	Drags a point of a mated part towards world targets while every mate and
-	closure holds (plan C4.5d), for the editor: a pin in a bore turns about its
-	axis when pulled sideways, a part on a plane slides on it.
+  Drags a point of a mated part towards world targets while every mate and
+  closure holds (plan C4.5d), for the editor: a pin in a bore turns about its
+  axis when pulled sideways, a part on a plane slides on it.
 
-	Each update solves twice from the previous preview, both with
-	Levenberg-Marquardt's minimal steps: first the mates and closures at their
-	full (tolerance-scaled) weight with a light pull of the grabbed point
-	towards the target, which finds the nearest placement the mates allow;
-	then the mates and closures alone, which puts the preview exactly on them.
-	The movable coordinates are the mate solver's (`AssemblyMateSolver.setup`):
-	free roots and the joints between mated parts and their roots.
-*/
+  Each update solves twice from the previous preview, both with
+  Levenberg-Marquardt's minimal steps: first the mates and closures at their
+  full (tolerance-scaled) weight with a light pull of the grabbed point
+  towards the target, which finds the nearest placement the mates allow;
+  then the mates and closures alone, which puts the preview exactly on them.
+  The movable coordinates are the mate solver's (`AssemblyMateSolver.setup`):
+  free roots and the joints between mated parts and their roots.
+ */
 class AssemblyMateDrag {
   public final occurrence:String;
   final definition:AssemblyDefinition;
@@ -56,10 +56,10 @@ class AssemblyMateDrag {
   var preview:KinematicState;
 
   /**
-		`definition` with its mates (nested definitions are flattened, and `occurrence` is then a flattened id),
-		`state` the configuration to start from, `grabPoint` the point that follows the targets, in the occurrence's
-		own frame and the assembly's length unit. Throws when the mates cannot move the occurrence.
-	*/
+    `definition` with its mates (nested definitions are flattened, and `occurrence` is then a flattened id),
+    `state` the configuration to start from, `grabPoint` the point that follows the targets, in the occurrence's
+    own frame and the assembly's length unit. Throws when the mates cannot move the occurrence.
+   */
   public function new(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vec3) {
     this.definition = definition;
     this.start = state;
@@ -102,7 +102,7 @@ class AssemblyMateDrag {
     .body(occurrenceId)));
 
   /** Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it. */
-  public function drag(target:Vec3, ?maxIterations:Int = 40):AssemblyMateDragResult {
+  public function drag(target:Vec3, maxIterations:Int = 40):AssemblyMateDragResult {
     task.setTarget(Transform3.fromTranslation(target.x, target.y, target.z));
     var settings = setup.settings;
     var pulled = LevenbergMarquardt.solve(pull,
@@ -130,7 +130,7 @@ class AssemblyMateDrag {
     var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     // On target to a thousandth of the assembly's size: the cursor's own precision, not the solver's.
     if (distance <= 1e-3 * setup.scale) return new AssemblyMateDragResult(true, "Following", distance);
-    var unit = setup.flat.lengthUnit == null ? "mm" : setup.flat.lengthUnit;
+    var unit = setup.flat.lengthUnit ?? "mm";
     return new AssemblyMateDragResult(false,
       held.converged()
       ? 'Held by its mates ${distance.roundTo(1)} $unit from the cursor' : "The mates cannot hold here",
@@ -146,9 +146,15 @@ class AssemblyMateDrag {
   /** Whether a free root or a movable joint carries `body`. */
   static function moves(setup:AssemblyMateSetup, body:Int):Bool {
     var kinematics = setup.kinematics, model = kinematics.model;
-    for (id in setup.freeRoots) if (model.bodyRoot[body] == kinematics.body(id)) return true;
-    for (joint in model.bodyChain[body]) for (term in model.jointTermStart[joint]...model.jointTermStart[joint
-      + 1]) if (setup.dofs.indexOf(model.jointTermDof[term]) >= 0) return true;
+    for (id in setup.freeRoots) {
+      if (model.bodyRoot[body] == kinematics.body(id)) return true;
+    }
+    for (joint in model.bodyChain[body]) {
+      for (term in model.jointTermStart[joint]...model.jointTermStart[joint
+        + 1]) {
+        if (setup.dofs.contains(model.jointTermDof[term])) return true;
+      }
+    }
     return false;
   }
 }

@@ -112,12 +112,18 @@ class SheetRouterServiceChecks {
       else i++;
     }
     var out = [input[0]];
-    for (j in 2...p.length - 1) if (p[j].subtract(p[j - 1]).length()
-      < 2 * radius - 0.01) throw 'Service route ' + id + ' has overlapping adjacent bends at ' + j;
+    for (j in 2...p.length - 1) {
+      if (p[j].subtract(p[j - 1]).length()
+        < 2 * radius - 0.01) {
+        throw 'Service route ' + id + ' has overlapping adjacent bends at ' + j;
+      }
+    }
     for (j in 1...p.length - 1) {
       var before = p[j].subtract(p[j - 1]), after = p[j + 1].subtract(p[j]);
-      if (before.length() < radius || after.length() < radius) throw "Service route "
-        + id + " cannot fit bend R" + radius + " at " + j + ": " + before.length() + " / " + after.length();
+      if (before.length() < radius || after.length() < radius) {
+        throw "Service route "
+          + id + " cannot fit bend R" + radius + " at " + j + ": " + before.length() + " / " + after.length();
+      }
       var a = before.normalized(), b = after.normalized();
       if (Math.abs(a.dot(b)) > 0.001) throw "Expected orthogonal service route";
       var centre = p[j].subtract(a.scale(radius)).add(b.scale(radius));
@@ -136,7 +142,9 @@ class SheetRouterServiceChecks {
     return {lo: [a.get_x(), a.get_y(), a.get_z()], hi: [b.get_x(), b.get_y(), b.get_z()]};
   }
   static function overlaps(a:SheetServiceProbe, b:{lo:Array<Float>, hi:Array<Float>}):Bool {
-    for (i in 0...3) if (a.lo[i] > b.hi[i] || a.hi[i] < b.lo[i]) return false;
+    for (i in 0...3) {
+      if (a.lo[i] > b.hi[i] || a.hi[i] < b.lo[i]) return false;
+    }
     return true;
   }
   public static function check(machine:SheetRouter, prep:SheetRouterFramePreparation):SheetServiceReport {
@@ -156,11 +164,13 @@ class SheetRouterServiceChecks {
     }
     function clear(id:String, part:Part, checks:Array<SheetServiceProbe>):Void {
       var box = bounds(part);
-      for (probe in checks) if (overlaps(probe, box)) {
-        var common = probe.part.shape.common(part.shape), volume = common.volume();
-        common.close();
-        assertions++;
-        if (volume > 0.1) errors.push(probe.id + " versus " + id + ": " + volume + " mm3");
+      for (probe in checks) {
+        if (overlaps(probe, box)) {
+          var common = probe.part.shape.common(part.shape), volume = common.volume();
+          common.close();
+          assertions++;
+          if (volume > 0.1) errors.push(probe.id + " versus " + id + ": " + volume + " mm3");
+        }
       }
     }
     for (stock in prep.stocks) clear(stock.id, stock.raw, probes);
@@ -206,28 +216,40 @@ class SheetRouterServiceChecks {
       placed.close();
     }
     var state = new AssemblyState(machine.definition());
-    for (y in [0.0, machine.routerSpec.workY / 2, machine.spec.travelY]) for (x in [0.0, 800.0, 1600.0]) for (z in [
-      0.0,
-      200.0
-    ]) {
-      state.setJoint("x", x);
-      state.setJoint("y", y);
-      state.setJoint("z", z);
-      state.forwardKinematics();
-      for (id in ["beam",
-        "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) {
-        var placed = cache.posed(machine.component(id), state.worldPose(id));
-        clear(id + " at " + x + "/" + y + "/" + z, placed, probes);
-        placed.close();
-      }
-      for (axis in ["x", "y"]) {
-        var position = axis == "x" ? x : y;
-        var binding = machine.cableChainBindings[axis == "x" ? 1 : 0];
-        var placed = machinekit.component.PartRecordings
-          .evaluate(doc -> doc.placeFrame(binding.chain.recordAt(doc, position + binding.positionOffset, Preview),
-          state.worldPose(binding.member)));
-        clear("chain " + axis, placed, probes);
-        placed.close();
+    for (y in [0.0, machine.routerSpec.workY / 2, machine.spec.travelY]) {
+      for (x in [0.0, 800.0, 1600.0]) {
+        for (z in [
+          0.0,
+          200.0
+        ]) {
+          state.setJoint("x", x);
+          state.setJoint("y", y);
+          state.setJoint("z", z);
+          state.forwardKinematics();
+          for (id in [
+            "beam",
+            "beamFootLeft",
+            "beamFootRight",
+            "xCarriage",
+            "zCarriage",
+            "spindleMount",
+            "spindle",
+            "shoe"
+          ]) {
+            var placed = cache.posed(machine.component(id), state.worldPose(id));
+            clear(id + " at " + x + "/" + y + "/" + z, placed, probes);
+            placed.close();
+          }
+          for (axis in ["x", "y"]) {
+            var position = axis == "x" ? x : y;
+            var binding = machine.cableChainBindings[axis == "x" ? 1 : 0];
+            var placed = machinekit.component.PartRecordings
+              .evaluate(doc -> doc.placeFrame(binding.chain.recordAt(doc, position + binding.positionOffset, Preview),
+              state.worldPose(binding.member)));
+            clear("chain " + axis, placed, probes);
+            placed.close();
+          }
+        }
       }
     }
     var placedTable = cache.posed(machine.table, machine.zeroPose("vacuumTable"));

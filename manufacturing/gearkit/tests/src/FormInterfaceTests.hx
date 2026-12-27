@@ -113,7 +113,9 @@ class FormInterfaceTests {
       }
       check(!mo.values.exists("Fr") && mp.values.exists("Fr"), "involute-only runout is skipped for other forms");
       check(mo.warnings.length == mp.warnings.length + 1, "skipped runout is disclosed");
-      for (g in Iso1328.parameters) if (g != "Fr") check(mo.grades.get(g) == mp.grades.get(g), 'grade $g');
+      for (g in Iso1328.parameters) {
+        if (g != "Fr") check(mo.grades.get(g) == mp.grades.get(g), 'grade $g');
+      }
       check(Iso1328.tolerance(opaque, "Falpha", 5) == Iso1328.tolerance(plain, "Falpha", 5), "ISO tolerance");
     }
     var rejected = "";

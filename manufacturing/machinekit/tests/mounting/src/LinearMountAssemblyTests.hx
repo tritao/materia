@@ -156,7 +156,7 @@ class LinearMountAssemblyTests {
       return p;
     }
     function placed(c:MachineComponent,
-        p:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(cache.posed(c, p));
+        p:AssemblyFrame):Part return own(cache.posed(c, p));
     function clear(a:Part, b:Part, text:String):Void {
       var common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);

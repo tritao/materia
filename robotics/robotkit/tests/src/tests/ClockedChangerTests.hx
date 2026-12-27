@@ -19,7 +19,7 @@ class ClockedChangerTests {
     if (!ok) throw message;
   }
 
-  static function refuses(reason:String, action:Void->Void):Void {
+  static function refuses(reason:String, action:() -> Void):Void {
     var message:Null<String> = null;
     try action() catch (error:Exception) message = '$error';
     check(message != null && message.contains(reason), 'Expected "$reason", got "$message"');
@@ -30,7 +30,7 @@ class ClockedChangerTests {
     var names = ["locked", "id-0", "id-1"];
     return {
       sourceClockId: "plc",
-      sourceTimestampNs: Int64.ofInt(now == null ? stamp : now),
+      sourceTimestampNs: Int64.ofInt(now ?? stamp),
       frames: [for (i in 0...3) new SensorFrame(names[i], "digital_input", "changer", Int64.ofInt(sequence),
         Int64.ofInt(stamp), [values[i]], null, "", null, null, "plc")]
     };

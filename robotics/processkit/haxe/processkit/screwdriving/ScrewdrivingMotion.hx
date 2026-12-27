@@ -2,7 +2,6 @@ package processkit.screwdriving;
 
 import spatialkit.Transform3;
 
-
 /** Position motion of the arm alone; feed and spindle belong to the screwdriver. */
 interface ScrewdrivingMotion {
   function move(target:Transform3, contact:Bool):Void;

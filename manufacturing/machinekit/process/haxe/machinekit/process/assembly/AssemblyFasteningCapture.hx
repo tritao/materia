@@ -36,7 +36,7 @@ class AssemblyFasteningCapture {
       var retained = retention;
       if (retained != null) return retained.phase;
       var acquired = drive;
-      return acquired == null ? Rundown : acquired.phase;
+      return acquired?.phase ?? Rundown;
     }
   }
   public var failure:Null<String> {
@@ -46,7 +46,7 @@ class AssemblyFasteningCapture {
       var retained = retention;
       if (retained != null && retained.failure != null) return retained.failure;
       var acquired = drive;
-      return acquired == null ? null : acquired.failure;
+      return acquired?.failure;
     }
   }
 
@@ -64,8 +64,9 @@ class AssemblyFasteningCapture {
     fastenerId = check.subject;
     requiresMeasuredStart = check.fasteningLeadInM != null;
     if (check.kind != "fastener" || check.fasteningPolicy == null || check.fasteningTorqueSource == null
-      || (check.fasteningScope == Installed && check.fasteningRetention == null))
+      || (check.fasteningScope == Installed && check.fasteningRetention == null)) {
       throw "Fastening capture needs authored joint, torque and withdrawal qualifications";
+    }
   }
 
   /**
@@ -138,12 +139,12 @@ class AssemblyFasteningCapture {
 
   public function driveAcquisitions():Array<FasteningAcquisition> {
     var acquired = drive;
-    return acquired == null ? [] : acquired.snapshot();
+    return acquired?.snapshot() ?? [];
   }
 
   public function withdrawalAcquisitions():Array<FasteningRetentionAcquisition> {
     var retained = retention;
-    return retained == null ? [] : retained.snapshot();
+    return retained?.snapshot() ?? [];
   }
 
   public function rejectedDriveAcquisition():Null<FasteningAcquisition>
@@ -168,7 +169,7 @@ class AssemblyFasteningCapture {
    * against the run's immutable recipe before recording the whole operation.
    */
   public function complete(?otherChecks:Array<AssemblyEvidence>):Void {
-    var records = otherChecks == null ? [] : otherChecks.copy();
+    var records = otherChecks?.copy() ?? [];
     records.push(evidence());
     run.complete(operationId, run.mode, records);
   }

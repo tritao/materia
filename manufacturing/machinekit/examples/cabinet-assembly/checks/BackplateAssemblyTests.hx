@@ -22,7 +22,7 @@ class BackplateAssemblyTests {
     check(assembly.recipe.run.mode == "planning" && !assembly.recipe.run.finished(),
       "Backplate completion must remain an explicit partial planning recipe");
     for (id in assembly.layout.product.modules) {
-      check(assembly.recipe.run.completed().indexOf('fasten-$id') >= 0,
+      check(assembly.recipe.run.completed().contains('fasten-$id'),
         "Actual shared results must complete each module's recipe operation");
       assembly.owner.requireSeatedModule("work/" + id);
       check(assembly.owner.cell.parent("work/" + id) == "work/backplate",
@@ -42,8 +42,8 @@ class BackplateAssemblyTests {
         "Accepted screw must remain at its actual seat after withdrawal");
     }
     assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
-    check(assembly.layout.product.connections.filter(c -> assembly.recipe.run.completed().indexOf("connect-" + c.id)
-      >= 0).length == 8,
+    check(assembly.layout.product.connections.count(c -> assembly.recipe.run.completed().contains("connect-" + c.id))
+      == 8,
       "Continuous scene must install every harness after actual module fastening");
     check(assembly.owner.cell.timeSeconds == assembly.owner.planner.timeSeconds,
       "All stages must share one continuous clock");

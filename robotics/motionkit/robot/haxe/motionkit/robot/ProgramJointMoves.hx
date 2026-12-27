@@ -18,16 +18,20 @@ class ProgramJointMoves {
     var settings = compiler.publicationClock;
     if (settings == null) return 1;
     var physical = compiler.limits.nativeValue(), scale = 1.0;
-    for (joint in 0...velocity.length) if (active[joint]) {
-      if ((physical.get_derivative_claimed(joint) & 7)
-        != 7) throw 'Published rapid joint $joint needs physical V/A/J claims';
-      scale = Math.min(scale,
-        settings.sourceDerivativeScale(velocity[joint],
-        acceleration[joint],
-        jerk[joint],
-        physical.get_max_velocity(joint),
-        physical.get_max_acceleration(joint),
-        physical.get_max_jerk(joint)));
+    for (joint in 0...velocity.length) {
+      if (active[joint]) {
+        if ((physical.get_derivative_claimed(joint) & 7)
+          != 7) {
+          throw 'Published rapid joint $joint needs physical V/A/J claims';
+        }
+        scale = Math.min(scale,
+          settings.sourceDerivativeScale(velocity[joint],
+          acceleration[joint],
+          jerk[joint],
+          physical.get_max_velocity(joint),
+          physical.get_max_acceleration(joint),
+          physical.get_max_jerk(joint)));
+      }
     }
     return scale;
   }
@@ -35,7 +39,9 @@ class ProgramJointMoves {
   public static function pathActiveJoints(path:Array<Array<Float>>):Array<Bool> {
     return [for (joint in 0...path[0].length) {
       var active = false;
-      for (point in path) if (point[joint] != path[0][joint]) active = true;
+      for (point in path) {
+        if (point[joint] != path[0][joint]) active = true;
+      }
       active;
     }];
   }
@@ -43,7 +49,7 @@ class ProgramJointMoves {
   /**
     Ruckig keeps its normal geometry/synchronization. Uniform derivative
     scaling reserves the complete published/rest-start chain before generation.
-  **/
+   **/
   public static function freeMove(compiler:ProgramCompiler,
       from:Array<Float>,
       to:Array<Float>,
@@ -63,12 +69,14 @@ class ProgramJointMoves {
       jerk,
       [for (joint in 0...from.length) from[joint] != to[joint]]);
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MOTIONKIT_MEASURE_DERIVATIVES") #end)
-      == "1") println("PUBLICATION_RAPID_RESERVE "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("scale", std.json.JsonValue.Number(scale)),
-        new std.json.JsonField("motorRows",
-          std.json.JsonValue.Integer(Int64.ofInt(motors == null ? 0 : motors.rows.length)))
-      ]))));
+      == "1") {
+      println("PUBLICATION_RAPID_RESERVE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("scale", std.json.JsonValue.Number(scale)),
+          new std.json.JsonField("motorRows",
+            std.json.JsonValue.Integer(Int64.ofInt(motors?.rows?.length ?? 0)))
+        ]))));
+    }
     if (motors != null) return motors.move(from, to, velocity, acceleration, jerk, scale);
     var zero = zeros(compiler);
     return Trajectory.generateStateToState(from,
@@ -84,19 +92,29 @@ class ProgramJointMoves {
   /**
     The stopped joint transition used for free path entry/exit checks.
     Caller owns and must dispose the returned trajectory.
-  **/
+   **/
   public static function generateEntry(compiler:ProgramCompiler, from:Array<Float>, to:Array<Float>):Trajectory {
     if (from == null || to == null || from.length != compiler.solver.jointCount()
-      || to.length != from.length) throw "Generated entry requires aligned joint configurations";
+      || to.length != from.length) {
+      throw "Generated entry requires aligned joint configurations";
+    }
     for (q in [from,
-      to]) for (value in q) if (!Math.isFinite(value)) throw "Generated entry requires finite joint positions";
+      to]) {
+      for (value in q) {
+        if (!Math.isFinite(value)) throw "Generated entry requires finite joint positions";
+      }
+    }
     var moved = false;
-    for (joint in 0...from.length) if (Math.abs(from[joint] - to[joint]) > 1e-7) moved = true;
-    if (!moved) return Trajectory.fromSegments([{
-      timeFromStartNs: Int64.ofInt(0),
-      durationNs: Trajectory.nanoseconds(compiler.controllerPeriodSeconds),
-      coefficients: [for (position in from)[position, 0.0]]
-    }]);
+    for (joint in 0...from.length) {
+      if (Math.abs(from[joint] - to[joint]) > 1e-7) moved = true;
+    }
+    if (!moved) {
+      return Trajectory.fromSegments([{
+        timeFromStartNs: Int64.ofInt(0),
+        durationNs: Trajectory.nanoseconds(compiler.controllerPeriodSeconds),
+        coefficients: [for (position in from) [position, 0.0]]
+      }]);
+    }
     var generated = freeMove(compiler, from, to, compiler.maxVelocity, compiler.maxAcceleration, compiler.maxJerk);
     if (compiler.projection != null) {
       defer generated.dispose();
@@ -110,7 +128,8 @@ class ProgramJointMoves {
   public static function positionBounds(compiler:ProgramCompiler, count:Int, upper:Bool):Array<Float> {
     var claims = compiler.limits.nativeValue();
     return [for (joint in 0...count) claims.get_position_claimed(joint)
-      == 0 ? (upper ? 1e300 : -1e300) : (upper ? claims.get_position_upper(joint) : claims.get_position_lower(joint))];
+      == 0 ? (upper ? Math.POSITIVE_INFINITY : Math.NEGATIVE_INFINITY)
+      : (upper ? claims.get_position_upper(joint) : claims.get_position_lower(joint))];
   }
 
   /**
@@ -128,7 +147,9 @@ class ProgramJointMoves {
       index:Int):Trajectory {
     var planner = compiler.motionPlanner;
     if (planner
-      == null) throw 'Motion program op $index asks for a planned move, but the compiler has no motion planner';
+      == null) {
+      throw 'Motion program op $index asks for a planned move, but the compiler has no motion planner';
+    }
     if (compiler.motorSpace != null) throw 'Motion program op $index: planned moves in motor space are not supported';
     var plan = planner.plan(from, to);
     profileJointRoute(index, plan);
@@ -183,26 +204,28 @@ class ProgramJointMoves {
     var velocity = compiler.maxVelocity.copy();
     var acceleration = compiler.maxAcceleration.copy();
     var jerk = compiler.maxJerk.copy();
-    for (index in first...last + 1) switch program.ops[index] {
-      case MoveJ(target, options, _):
-        var goal = resolveTarget(compiler, target, at, index);
-        ProgramPathLowering.checkJointPosition(compiler, goal, index, null);
-        var v = effective(compiler.maxVelocity, options.maxVelocity);
-        var a = effective(compiler.maxAcceleration, options.maxAcceleration);
-        var j = effective(compiler.maxJerk, options.maxJerk);
-        for (joint in 0...velocity.length) {
-          velocity[joint] = Math.min(velocity[joint], v[joint]);
-          acceleration[joint] = Math.min(acceleration[joint], a[joint]);
-          jerk[joint] = Math.min(jerk[joint], j[joint]);
-        }
-        var plan = planner.plan(at, goal);
-        profileJointRoute(index, plan);
-        var waypoints = plan.waypoints;
-        if (waypoints == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
-        for (waypoint in 1...waypoints.length) path.push(waypoints[waypoint]);
-        at = goal;
-      case _:
-        throw 'Motion program op $index cannot fly by';
+    for (index in first...last + 1) {
+      switch program.ops[index] {
+        case MoveJ(target, options, _):
+          var goal = resolveTarget(compiler, target, at, index);
+          ProgramPathLowering.checkJointPosition(compiler, goal, index, null);
+          var v = effective(compiler.maxVelocity, options.maxVelocity);
+          var a = effective(compiler.maxAcceleration, options.maxAcceleration);
+          var j = effective(compiler.maxJerk, options.maxJerk);
+          for (joint in 0...velocity.length) {
+            velocity[joint] = Math.min(velocity[joint], v[joint]);
+            acceleration[joint] = Math.min(acceleration[joint], a[joint]);
+            jerk[joint] = Math.min(jerk[joint], j[joint]);
+          }
+          var plan = planner.plan(at, goal);
+          profileJointRoute(index, plan);
+          var waypoints = plan.waypoints;
+          if (waypoints == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
+          for (waypoint in 1...waypoints.length) path.push(waypoints[waypoint]);
+          at = goal;
+        case _:
+          throw 'Motion program op $index cannot fly by';
+      }
     }
     var scale = publishedJointScale(compiler, velocity, acceleration, jerk, pathActiveJoints(path));
     var timing =
@@ -210,7 +233,7 @@ class ProgramJointMoves {
       acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale)]);
     var began = std.time.Clock.unixTime();
     var trajectory = timing.blended(path, space);
-    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       println("JOINT_MOTION_FLY_BY " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(first))),
         new std.json.JsonField("lastOp", std.json.JsonValue.Integer(Int64.ofInt(last))),
@@ -218,6 +241,7 @@ class ProgramJointMoves {
         new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
         new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(trajectory.durationSeconds()))
       ]))));
+    }
     return new PendingMotion(first, start, at, trajectory, [], null, null);
   }
 
@@ -235,7 +259,7 @@ class ProgramJointMoves {
       new std.json.JsonField("collisionSeconds", std.json.JsonValue.Number(plan.checkSeconds)),
       new std.json.JsonField("seconds", std.json.JsonValue.Number(plan.totalSeconds)),
       new std.json.JsonField("waypoints",
-        std.json.JsonValue.Integer(Int64.ofInt(plan.waypoints == null ? 0 : plan.waypoints.length)))
+        std.json.JsonValue.Integer(Int64.ofInt(plan.waypoints?.length ?? 0)))
     ]))));
   }
 
@@ -249,14 +273,18 @@ class ProgramJointMoves {
         joints.copy();
       case JointPosition(joint, position):
         if (joint
-          >= start.length) throw 'Motion program op $index joint position names a joint the machine does not have';
+          >= start.length) {
+          throw 'Motion program op $index joint position names a joint the machine does not have';
+        }
         var moved = start.copy();
         moved[joint] = position;
         compiler.completeCoupled(moved);
         moved;
       case JointOffset(joint, delta):
         if (joint
-          >= start.length) throw 'Motion program op $index joint offset names a joint the machine does not have';
+          >= start.length) {
+          throw 'Motion program op $index joint offset names a joint the machine does not have';
+        }
         var moved = start.copy();
         moved[joint] += delta;
         compiler.completeCoupled(moved);

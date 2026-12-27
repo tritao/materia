@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /** In-memory `Sprayer` that records every commanded state change with its timestamp. */
 class SimulatedSprayer implements Sprayer {
   public final history:Array<SprayerEvent> = [];

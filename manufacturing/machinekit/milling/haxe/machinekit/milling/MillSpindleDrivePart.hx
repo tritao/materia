@@ -56,16 +56,22 @@ class MillSpindleDrivePart extends MachineComponent {
     if (role != "carrier" && role != "guard") throw "Unknown drive part role";
     v = P.resolve(parameters(role), v);
     if (v.integer("motorTeeth") < 8 || v.integer("motorTeeth") > 160 || v.integer("spindleTeeth") < 8
-      || v.integer("spindleTeeth") > 160) throw "Drive study pulleys require 8–160 teeth";
+      || v.integer("spindleTeeth") > 160) {
+      throw "Drive study pulleys require 8–160 teeth";
+    }
     if (v.number("centres") < 100 || v.number("centres") > 400 || v.number("faceZ") - v.number("mountBottom")
-      < 42) throw "Drive study needs 100–400 mm centres and bracing space below its plate";
+      < 42) {
+      throw "Drive study needs 100–400 mm centres and bracing space below its plate";
+    }
     super("MILL-SPINDLE-DRIVE-" + v.token("role"), "Selectable spindle drive " + v.token("role"), "steel", false, v);
     // Validate tooth counts against actual shaft bores, not just belt pitch.
     motorPulley();
     spindlePulley();
     if (parameterNumber("guardRearLimit") > 0
       && parameterNumber("guardRearLimit") < centres() + motorPulley().pitchDiameter
-      / 2 + 5) throw "Guard rear wall needs at least 5 mm clearance beyond the motor pulley pitch circle";
+      / 2 + 5) {
+      throw "Guard rear wall needs at least 5 mm clearance beyond the motor pulley pitch circle";
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   public function motor():ServoMotor return parameterToken("motor")
@@ -184,17 +190,24 @@ class MillSpindleDrivePart extends MachineComponent {
     var wall = b.label(b.cutAll(capsule(radius, 250, top - 250, "Wall"),
       [capsule(radius - 2, 249, top - 248, "Inside", true)], ["inside"]), "Wall");
     var parts:Array<Feature> = [wall, capsule(radius, top - 2, 2, "Lid")];
-    for (side in [-1, 1]) parts.push(b.label(box(b, 20, 20, top - 4, top - 2, side * (radius + 4), guardBoltY()),
-      "Bolt lug " + sided(side)));
+    for (side in [-1, 1]) {
+      parts.push(b.label(box(b, 20, 20, top - 4, top - 2, side * (radius + 4), guardBoltY()),
+        "Bolt lug " + sided(side)));
+    }
     var body = b.label(b.unionAll(parts), "Guard");
     cut(box(b, width + 2, rear - front, top - 3, top + 1, 0, (front + rear) / 2), "plate clearance");
     cut(hole(b, 12, 249, top + 1, 0, 0), "drawbar clearance");
     if (top > MillDrawbarLayout.BRIDGE_BOTTOM - 8) cut(box(b, 144, 104, top - 3, top + 1), "bridge clearance");
-    for (x in [-60.0, 60.0]) for (y in [-35.0, 35.0])
-      cut(hole(b, 8, 249, top + 1, x, y),
-      "pillar clearance " + (y < 0 ? "front " : "back ") + (x < 0 ? "left" : "right"));
-    for (side in [-1, 1]) cut(hole(b, 2.25, top - 5, top + 1, side * guardBoltX(), guardBoltY()),
-      "guard bolt " + sided(side));
+    for (x in [-60.0, 60.0]) {
+      for (y in [-35.0, 35.0]) {
+        cut(hole(b, 8, 249, top + 1, x, y),
+          "pillar clearance " + (y < 0 ? "front " : "back ") + (x < 0 ? "left" : "right"));
+      }
+    }
+    for (side in [-1, 1]) {
+      cut(hole(b, 2.25, top - 5, top + 1, side * guardBoltX(), guardBoltY()),
+        "guard bolt " + sided(side));
+    }
     return b.label(b.cutAll(body, tools, labels), "Clearances and guard bolts");
   }
 }

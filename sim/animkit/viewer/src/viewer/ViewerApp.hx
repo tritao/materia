@@ -28,8 +28,8 @@ import std.json.JsonValue;
 
 /** A clip list, a 3D view of the animated model, and a timeline with transport buttons. */
 class ViewerApp implements UiApplication implements UiDiagnosticsProvider implements std.Disposable {
-  static inline var FRAME:Float = 1.0 / 30.0;
-  static inline var LIST_WIDTH:Float = 340.0;
+  static inline final FRAME:Float = 1.0 / 30.0;
+  static inline final LIST_WIDTH:Float = 340.0;
   final ui:UiContext;
   final theme:Theme = Theme.dark();
   final host:DesktopUiHostContext;
@@ -117,7 +117,9 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
     var length = duration();
     time += elapsed;
     if (time >= length) {
-      if (looping && length > 0.0) time = time - Math.floor(time / length) * length;
+      if (looping && length > 0.0) {
+        time = time - Math.floor(time / length) * length;
+      }
       else {
         time = length;
         playing = false;

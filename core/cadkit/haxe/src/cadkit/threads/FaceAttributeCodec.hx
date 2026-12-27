@@ -105,7 +105,9 @@ class FaceAttributeCodec {
       var starts = input.tryReadInt32();
       var handTag = input.tryReadByte();
       if (faceName == null || designation == null || majorDiameter == null || pitch == null || starts == null
-        || handTag == null) return Err("Damaged face attribute bytes");
+        || handTag == null) {
+        return Err("Damaged face attribute bytes");
+      }
       var hand = switch handTag {
         case 1:
           ThreadHand.RightHand;
@@ -153,7 +155,9 @@ class FaceAttributeCodec {
           var divisions = input.tryReadInt32(), numberedEvery = input.tryReadInt32();
           var slant = input.tryReadDouble(), endRadius = input.tryReadDouble();
           if (divisions == null || numberedEvery == null || slant == null
-            || endRadius == null) return Err("Damaged face attribute bytes");
+            || endRadius == null) {
+            return Err("Damaged face attribute bytes");
+          }
           Graduation(divisions, numberedEvery, slant, endRadius);
         case 3:
           var width = input.tryReadDouble(), height = input.tryReadDouble();
@@ -162,7 +166,9 @@ class FaceAttributeCodec {
           var bindingCount = input.tryReadInt32();
           if (width == null || height == null || offsetX == null || offsetY == null || source == null
             || profileName == null || bindingCount == null || bindingCount < 0
-            || bindingCount > bytes.length) return Err("Damaged face attribute bytes");
+            || bindingCount > bytes.length) {
+            return Err("Damaged face attribute bytes");
+          }
           var bindings:Array<DisplayBinding> = [];
           for (_ in 0...bindingCount) {
             var signal = tryReadText(input, bytes);

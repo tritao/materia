@@ -11,14 +11,14 @@ class SceneBlowFeedTests {
     if (!on) throw label;
     checks++;
   }
-  static function rejects(run:Void->Void, label:String):Void {
+  static function rejects(run:() -> Void, label:String):Void {
     var failed = false;
     try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function withJob(j:SceneScrewDefinition.SceneScrew,
       ?delivery:materia.project.SceneScrewDefinition.ScrewDeliveryMode,
-      ?pickup:Null<materia.assembly.AssemblyRecord.AssemblyFrame>,
+      ?pickup:materia.assembly.AssemblyRecord.AssemblyFrame,
       clearPresenter:Bool = false):SceneScrewDefinition.SceneScrew return {
         fastening: j.fastening,
         screw: j.screw,
@@ -143,7 +143,7 @@ class SceneBlowFeedTests {
     invalid(withFeed(path, null, null, ["screw1", "screw1"]));
     var envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
     var valueField = envelope.field("value");
-    var entries = valueField == null ? null : valueField.asList();
+    var entries = valueField?.asList();
     if (entries == null) throw "Blow feed wire envelope missing value";
     var fields = entries[0].asList();
     if (fields == null) throw "Blow feed wire envelope missing fields";

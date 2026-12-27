@@ -66,7 +66,7 @@ class TrajectoryClearanceProof {
   final trajectory:TimedJointTrajectory;
   final velocity:Array<Float>;
   final contact:Bool;
-  final contactAt:Null<Array<Float>->Bool>;
+  final contactAt:Null<(Array<Float>) -> Bool>;
   final neighbourhood:Null<(Array<Float>, Float) -> Bool>;
   final depthLimit:Int;
   final ranges:Null<JointRangeBound>;
@@ -75,7 +75,7 @@ class TrajectoryClearanceProof {
       trajectory:TimedJointTrajectory,
       velocity:Array<Float>,
       contact:Bool,
-      contactAt:Null<Array<Float>->Bool>,
+      contactAt:Null<(Array<Float>) -> Bool>,
       neighbourhood:Null<(Array<Float>, Float) -> Bool>,
       depthLimit:Int) {
     this.world = world;
@@ -98,17 +98,19 @@ class TrajectoryClearanceProof {
       trajectory:TimedJointTrajectory,
       velocity:Array<Float>,
       contact:Bool,
-      ?contactAt:Array<Float>->Bool,
+      ?contactAt:(Array<Float>) -> Bool,
       ?neighbourhood:(Array<Float>, Float) -> Bool,
       ?events:Array<ClearanceEvent>,
       depthLimit:Int = 16,
       closestSamples:Int = 8):TrajectoryClearanceProof {
     if (world == null || trajectory == null || velocity == null || depthLimit
-      < 0) throw "A trajectory clearance proof needs a world, a motion, joint speed bounds and a depth limit";
+      < 0) {
+      throw "A trajectory clearance proof needs a world, a motion, joint speed bounds and a depth limit";
+    }
     var proof = new TrajectoryClearanceProof(world,
       trajectory, velocity, contact, contactAt, neighbourhood, depthLimit);
-    var changes = events == null ? [] : events.copy();
-    changes.sort((x, y) -> x.timeSeconds < y.timeSeconds ? -1 : x.timeSeconds > y.timeSeconds ? 1 : 0);
+    var changes = events?.copy() ?? [];
+    changes.sort((x, y) -> std.Comparison.compare(x.timeSeconds, y.timeSeconds));
     var scene:Null<ClearanceScene> = null;
     if (changes.length > 0) {
       if (!(world is ClearanceScene)) throw "Clearance events need a world that replays changes (a ClearanceScene)";
@@ -116,8 +118,12 @@ class TrajectoryClearanceProof {
     }
     var duration = trajectory.duration();
     var bounds = [0.0];
-    for (event in changes) if (event.timeSeconds > bounds[bounds.length - 1]
-      && event.timeSeconds < duration) bounds.push(event.timeSeconds);
+    for (event in changes) {
+      if (event.timeSeconds > bounds[bounds.length - 1]
+        && event.timeSeconds < duration) {
+        bounds.push(event.timeSeconds);
+      }
+    }
     bounds.push(duration);
     var next = 0;
     for (k in 0...bounds.length - 1) {
@@ -125,7 +131,7 @@ class TrajectoryClearanceProof {
       // Changes at or before this interval's start happen first, with the arm where it then is.
       while (next < changes.length && changes[next].timeSeconds <= start + 1e-12) {
         var at = trajectory.evaluate(Math.min(changes[next].timeSeconds, duration)).positions;
-        if (scene != null) scene.apply(changes[next].change, at);
+        scene?.apply(changes[next].change, at);
         next++;
       }
       if (end > start) {
@@ -141,7 +147,7 @@ class TrajectoryClearanceProof {
     }
     // Changes at the very end still happen, so the scene carries on to the next motion.
     while (next < changes.length) {
-      if (scene != null) scene.apply(changes[next].change, trajectory.evaluate(duration).positions);
+      scene?.apply(changes[next].change, trajectory.evaluate(duration).positions);
       next++;
     }
     return proof;
@@ -166,7 +172,7 @@ class TrajectoryClearanceProof {
     var q = trajectory.evaluate(t).positions;
     var errors:Array<Float> = [];
     var bounded = true;
-    var local = ranges == null ? null : ranges.deviation(t0, t1, q);
+    var local = ranges?.deviation(t0, t1, q);
     for (j in 0...q.length) {
       var speed = j < velocity.length ? velocity[j] : Math.POSITIVE_INFINITY;
       var error = Math.isFinite(speed) && speed >= 0 ? speed * half * (1 + 1e-9) + 1e-12 : Math.POSITIVE_INFINITY;

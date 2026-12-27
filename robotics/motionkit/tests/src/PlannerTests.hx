@@ -58,7 +58,6 @@ import spatialkit.Transform3;
 import std.Int64;
 import trajectorykit.validation.ValidationGuarantee;
 
-
 class PlannerTests extends MotionKitTestSupport {
   public function testPolynomialRestrictions():Void {
     var controls = [[-0.1, 0.03, 0.14, 0.24, -0.4, 1.2], [10000.0, 10000.2, 9999.6, 10000.1, 9999.8, 10000.4]];
@@ -73,18 +72,24 @@ class PlannerTests extends MotionKitTestSupport {
     for (interval in intervals) {
       var from = interval[0], to = interval[1];
       var restricted = motionkit.math.QuinticPolynomial.slice(controls, from, to);
-      for (axis in 0...2) for (sample in 0...101) {
-        var u = sample / 100.0, expected = value(original[axis], from + (to - from) * u);
-        check(Math.abs(value(restricted[axis], u) - expected) <= 256 * 2.220446049250313e-16 * Math.max(1.0,
-          Math.abs(expected)),
-          "Subcurve Bernstein evaluation preserves the original polynomial, including translated/tiny intervals");
+      for (axis in 0...2) {
+        for (sample in 0...101) {
+          var u = sample / 100.0, expected = value(original[axis], from + (to - from) * u);
+          check(Math.abs(value(restricted[axis], u) - expected) <= 256 * 2.220446049250313e-16 * Math.max(1.0,
+            Math.abs(expected)),
+            "Subcurve Bernstein evaluation preserves the original polynomial, including translated/tiny intervals");
+        }
       }
     }
-    for (axis in 0...2) for (i in 0...6) check(controls[axis][i] == original[axis][i],
-      "Polynomial restriction does not mutate its source controls");
-    var line = new motionkit.path.LineSegment(new motionkit.path.PathPoint(1e6, -0.4, 0.2),
-      new motionkit.path.PathPoint(1e6 + 10, 2.4, 1.7));
-    var lineControls = [for (axis in 0...3)[for (k in 0...6) {
+    for (axis in 0...2) {
+      for (i in 0...6) {
+        check(controls[axis][i] == original[axis][i],
+          "Polynomial restriction does not mutate its source controls");
+      }
+    }
+    var line = new LineSegment(new PathPoint(1e6, -0.4, 0.2),
+      new PathPoint(1e6 + 10, 2.4, 1.7));
+    var lineControls = [for (axis in 0...3) [for (k in 0...6) {
       var p = line.pointAt(line.length() * (k / 5.0));
       axis == 0 ? p.x + 1e-5 : axis == 1 ? p.y - 2e-5 : p.z + 1e-5;
     }]];
@@ -143,10 +148,12 @@ class PlannerTests extends MotionKitTestSupport {
     var distances = law.timesToDistances([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, -1.0]);
     var expected = [0.0, 0.5, 1.0, 1.5, 2.0, 2.0, 0.0];
     check(distances.length == expected.length, "time-to-distance returns one distance per time");
-    for (index in 0...expected.length) near(distances[index],
-      expected[index],
-      "time-to-distance follows the stages",
-      1e-12);
+    for (index in 0...expected.length) {
+      near(distances[index],
+        expected[index],
+        "time-to-distance follows the stages",
+        1e-12);
+    }
     check(law.timesToDistances([]).length == 0, "time-to-distance accepts an empty batch");
     throws(() -> law.timesToDistances([0.5, Math.NaN]), "time-to-distance rejects non-finite times");
     var trajectory = path.lower(law, 1e-6);
@@ -221,8 +228,10 @@ class PlannerTests extends MotionKitTestSupport {
         time,
         "captured timing survives series retirement and independent snapshot disposal",
         1e-12);
-      if (time == 1) check(at.localNs == Int64.ofInt(0),
-        "snapshot clock ownership is right-continuous at window boundaries");
+      if (time == 1) {
+        check(at.localNs == Int64.ofInt(0),
+          "snapshot clock ownership is right-continuous at window boundaries");
+      }
       at.law.dispose();
     }
     var at = boundary.retainAt(Trajectory.nanoseconds(1));
@@ -302,10 +311,12 @@ class PlannerTests extends MotionKitTestSupport {
     throws(() -> spliced.retainAt(Trajectory.nanoseconds(2.3)), "replacement timing ends at its new domain");
     var bulk = spliced.distancesAt([for (time in [2.25, 0.75, 1.25, 1.0, 1.5, 1.25]) Trajectory.nanoseconds(time)]);
     var expectedBulk = [1.75, 0.75, 1.25, 1.0, 1.375, 1.25];
-    for (i in 0...bulk.length) near(bulk[i],
-      expectedBulk[i],
-      "bulk retained inverse preserves order and splice epochs",
-      1e-12);
+    for (i in 0...bulk.length) {
+      near(bulk[i],
+        expectedBulk[i],
+        "bulk retained inverse preserves order and splice epochs",
+        1e-12);
+    }
     check(spliced.distancesAt([]).length == 0, "bulk retained inverse accepts an empty request");
     throws(() -> spliced.distancesAt([Trajectory.nanoseconds(2.3)]),
       "bulk retained inverse refuses an uncovered clock");
@@ -328,19 +339,21 @@ class PlannerTests extends MotionKitTestSupport {
     stream.shapeDistance(new motionkit.trajectory.ShaperImpulses([0.0, 0.02, 0.04], [1.0, 2.0, 1.0]), 8192);
     var captured:Array<motionkit.planner.PathTimingSource> = [];
     var done = false;
-    while (!done) switch stream.step() {
-      case Waiting:
-      case Done:
-        done = true;
-      case Ready(preview):
-        var timed = preview.commitTiming();
-        var law = timed.retainLaw();
-        var source = law.retainSource();
-        if (source == null) throw "Affine timing did not retain its source preparation";
-        captured.push(source);
-        law.dispose();
-        timed.releaseDistanceMap();
-        timed.trajectory.dispose();
+    while (!done) {
+      switch stream.step() {
+        case Waiting:
+        case Done:
+          done = true;
+        case Ready(preview):
+          var timed = preview.commitTiming();
+          var law = timed.retainLaw();
+          var source = law.retainSource();
+          if (source == null) throw "Affine timing did not retain its source preparation";
+          captured.push(source);
+          law.dispose();
+          timed.releaseDistanceMap();
+          timed.trajectory.dispose();
+      }
     }
     stream.dispose();
     check(captured.length > 2, "source fixture crosses production ten-second windows");
@@ -351,15 +364,19 @@ class PlannerTests extends MotionKitTestSupport {
       check(source.rawStageCount > 0 && source.blockCount > 0,
         "retained source survives stream and original owner disposal");
       check(Int64.compare(source.rawBeginNs, source.outputEpochNs) <= 0, "source retains the delayed raw halo");
-      if (i > 0) check(Int64.compare(source.rawBeginNs, source.outputEpochNs) < 0,
-        "moving shaped windows preserve pre-boundary source history");
+      if (i > 0) {
+        check(Int64.compare(source.rawBeginNs, source.outputEpochNs) < 0,
+          "moving shaped windows preserve pre-boundary source history");
+      }
       var raw = source.rawStages(8192);
       check(raw.length == source.rawStageCount && raw[0].startNs == source.rawBeginNs,
         "raw stages preserve the original global source clock");
       check(Int64.add(raw[raw.length - 1].startNs, raw[raw.length - 1].durationNs) == source.rawEndNs,
         "raw source clock covers its retained endpoint");
-      if (source.rawStageCount > 1) throws(() -> source.rawStages(source.rawStageCount - 1),
-        "retained history refuses a resource budget below its actual size");
+      if (source.rawStageCount > 1) {
+        throws(() -> source.rawStages(source.rawStageCount - 1),
+          "retained history refuses a resource budget below its actual size");
+      }
       var block = source.blockAt(12.5);
       check(block.beginDistance <= 12.5 && block.endDistance >= 12.5 && block.maxJerk > 0 && block.generatingJerk > 0,
         "preparation retains safe jerk bounds and distinct generating controls");
@@ -490,7 +507,7 @@ class PlannerTests extends MotionKitTestSupport {
   /**
     Queries along a long path cost what a short one does: distance to a path through its grid, the primitive at a
     distance by bisection, and a smooth path longer than a section is cut (and rests) at a primitive boundary.
-  **/
+   **/
   public function testLongPathQueries():Void {
     var seed = 20241009;
     function random():Float {
@@ -519,8 +536,12 @@ class PlannerTests extends MotionKitTestSupport {
             ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy + (point.z - line.start.z) * dz) / length2));
           best = Math.min(best,
             point.distanceTo(new PathPoint(line.start.x + t * dx, line.start.y + t * dy, line.start.z + t * dz)));
-        } else for (step in 0...4001) best = Math.min(best,
-          point.distanceTo(primitive.pointAt(primitive.length() * step / 4000)));
+        } else {
+          for (step in 0...4001) {
+            best = Math.min(best,
+              point.distanceTo(primitive.pointAt(primitive.length() * step / 4000)));
+          }
+        }
       }
       return best;
     }
@@ -594,7 +615,7 @@ class PlannerTests extends MotionKitTestSupport {
   /**
     A distance-driven joint (an extruder): continuous rate with ramps, the nominal feed conserved exactly over every
     run, joint position the integral of the rate, slices that start and end at rest.
-  **/
+   **/
   public function testDistanceDrive():Void {
     var drive = new motionkit.path.DistanceDrive(7,
       [
@@ -758,7 +779,7 @@ class PlannerTests extends MotionKitTestSupport {
     unchecked.jerk(0, 1.0);
     check((unchecked.nativeValue().get_derivative_claimed(0) & 12) == 4,
       "a new jerk claim clears the unchecked summary scope");
-    new motionkit.planner.PathTimingLimits([1, 1, 1],
+    new PathTimingLimits([1, 1, 1],
       [3, 3, 3],
       null,
       0,
@@ -792,7 +813,7 @@ class PlannerTests extends MotionKitTestSupport {
       new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(5), Int64.ofInt(1), [x]);
     }, "short clock groups still fit at most four executor ticks");
     refuses(() -> {
-      new motionkit.planner.PathTimingLimits([1], [3], null, 0, 0, false, null, null, null, policy);
+      new PathTimingLimits([1], [3], null, 0, 0, false, null, null, null, policy);
     }, "path timing cannot borrow a differently indexed clock allocation");
     refuses(() -> {
       new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1)).admitClockSteps(policy);
@@ -908,9 +929,11 @@ class PlannerTests extends MotionKitTestSupport {
     for (time in [0.0, plan.durationSeconds * 0.5, plan.durationSeconds]) {
       plan.evaluatePositionsInto(time, reusedPositions);
       var complete = plan.evaluate(time);
-      for (joint in 0...reusedPositions.length) near(reusedPositions[joint],
-        complete.positions[joint],
-        "reused position output agrees with complete native evaluation");
+      for (joint in 0...reusedPositions.length) {
+        near(reusedPositions[joint],
+          complete.positions[joint],
+          "reused position output agrees with complete native evaluation");
+      }
     }
     reusedPositions[0] = 999;
     check(plan.evaluatePositions(0.0)[0] != 999, "caller-owned output does not alias the native evaluation buffer");
@@ -959,7 +982,7 @@ class PlannerTests extends MotionKitTestSupport {
     A path lowered to hundreds of short segments a second is merged into longer ones where a quintic follows them: a
     ramp of constant-acceleration pieces becomes a few segments that keep every position, speed and acceleration of
     the original; a zigzag that no quintic follows is left as it was; chords are never merged.
-  **/
+   **/
   public function testMergedSegmentsFollowTheOriginals():Void {
     var pieces = 400, dt = 0.0001;
     var segments = [];
@@ -974,7 +997,7 @@ class PlannerTests extends MotionKitTestSupport {
       position += speed * dt + 0.5 * acceleration * dt * dt;
       speed += acceleration * dt;
     }
-    var ramp = motionkit.trajectory.Trajectory.fromSegments(segments);
+    var ramp = Trajectory.fromSegments(segments);
     var merged = ramp.mergeSegments([1e-6, 2e-6],
       [0.01, 0.02],
       [1.0, 2.0],
@@ -1022,7 +1045,7 @@ class PlannerTests extends MotionKitTestSupport {
         [0.0, 0.0, 0.0]
       ]
     }];
-    var saw = motionkit.trajectory.Trajectory.fromSegments(zigzag);
+    var saw = Trajectory.fromSegments(zigzag);
     var kept = saw.mergeSegments([1e-6, 1e-6],
       [0.01, 0.01],
       [1.0, 1.0],
@@ -1039,12 +1062,11 @@ class PlannerTests extends MotionKitTestSupport {
     kept.dispose();
   }
 
-
   /**
     Input shaping: the shaped motion is the weighted sum of the original delayed by each impulse, held at rest beyond its
     ends, so it ends the longest delay later at the same place, never goes faster or harder than the original, and a joint
     given only a delay is the original that much later. The shapers' impulses add up to one and cancel their own mode.
-  **/
+   **/
   public function testShapingUsesOnlyMovingAxes():Void {
     var geometry = new JointPathSamples([0.0, 1.0],
       [[0.0, 4.0, 0.0], [0.1, 4.0, 0.01]],
@@ -1105,16 +1127,16 @@ class PlannerTests extends MotionKitTestSupport {
   /** Shaping reads its tables while it runs, so they must hold while another thread collects and reuses what it frees. */
   public function testShapingDuringCollections():Void {
     var joints = 16, pieces = 1000;
-    var original = motionkit.trajectory.Trajectory.fromSegments([for (piece in 0...pieces) {
+    var original = Trajectory.fromSegments([for (piece in 0...pieces) {
       timeFromStartNs: Int64.ofInt(piece * 1000000),
       durationNs: Int64.ofInt(1000000),
-      coefficients: [for (joint in 0...joints)[piece * 0.001 * (joint + 1), joint + 1.0]]
+      coefficients: [for (joint in 0...joints) [piece * 0.001 * (joint + 1), joint + 1.0]]
     }]);
     defer original.dispose();
     // Equal impulses 1 ms apart delay a constant velocity by their mean.
-    var impulses = motionkit.trajectory.Trajectory.MAX_SHAPER_IMPULSES;
-    var delays = [for (_ in 0...joints)[for (i in 0...impulses) i * 0.001]];
-    var amplitudes = [for (_ in 0...joints)[for (_ in 0...impulses) 1.0 / impulses]];
+    var impulses = Trajectory.MAX_SHAPER_IMPULSES;
+    var delays = [for (_ in 0...joints) [for (i in 0...impulses) i * 0.001]];
+    var amplitudes = [for (_ in 0...joints) [for (_ in 0...impulses) 1.0 / impulses]];
     var stop = new std.thread.Semaphore(), stopped = new std.thread.Semaphore();
     std.thread.Thread.spawn("Collections", () -> {
       while (!stop.tryAcquire()) {
@@ -1129,8 +1151,10 @@ class PlannerTests extends MotionKitTestSupport {
       var shaped = original.shape(delays, amplitudes);
       for (step in 1...10) {
         var time = 0.1 * step, positions = shaped.evaluatePositions(time);
-        for (joint in 0...joints) worst = Math.max(worst,
-          Math.abs(positions[joint] - (joint + 1) * (time - 0.0005 * (impulses - 1))));
+        for (joint in 0...joints) {
+          worst = Math.max(worst,
+            Math.abs(positions[joint] - (joint + 1) * (time - 0.0005 * (impulses - 1))));
+        }
       }
       shaped.dispose();
       runs++;
@@ -1161,7 +1185,7 @@ class PlannerTests extends MotionKitTestSupport {
         coefficients: [[d1 + d2, v, -0.5 * a], [2.0 * (d1 + d2), 2.0 * v, -a]]
       }
     ];
-    var original = motionkit.trajectory.Trajectory.fromSegments(segments);
+    var original = Trajectory.fromSegments(segments);
     var shaper = new motionkit.trajectory.InputShaper(motionkit.trajectory.InputShaper.InputShaperKind.MZV, 50.0, 0.1);
     var impulses = shaper.impulses;
     var delayOnly = motionkit.trajectory.ShaperImpulses.delay(impulses.meanDelay());
@@ -1170,7 +1194,7 @@ class PlannerTests extends MotionKitTestSupport {
       original.durationSeconds() + impulses.tail(),
       "shaping ends the shaper's tail later",
       2e-9);
-    function held(trajectory:motionkit.trajectory.Trajectory,
+    function held(trajectory:Trajectory,
         joint:Int, time:Float):Float return trajectory.evaluate(Math.min(Math.max(time, 0.0),
       trajectory.durationSeconds())).positions[joint];
     var worst = 0.0, fastest = 0.0, hardest = 0.0, original_fastest = 0.0, original_hardest = 0.0;
@@ -1224,9 +1248,11 @@ class PlannerTests extends MotionKitTestSupport {
       check(residual <= (kind == motionkit.trajectory.InputShaper.InputShaperKind.EI
         ? 0.0501 : kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV ? 0.03 : 1e-9),
         'the $kind shaper leaves $residual of its own mode');
-      if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) check(each.impulses.residual(45.0, 0.1) < 0.1
-        && each.impulses.residual(55.0, 0.1) < 0.1,
-        "MZV keeps under 10 % for a frequency 10 % off");
+      if (kind == motionkit.trajectory.InputShaper.InputShaperKind.MZV) {
+        check(each.impulses.residual(45.0, 0.1) < 0.1
+          && each.impulses.residual(55.0, 0.1) < 0.1,
+          "MZV keeps under 10 % for a frequency 10 % off");
+      }
     }
     var band = motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.EI,
       50.0,
@@ -1234,8 +1260,10 @@ class PlannerTests extends MotionKitTestSupport {
       0.1);
     var bound = band.impulses.residualBound(45.0, 66.0, 0.1);
     check(bound <= 0.2, "a fixed EI shaper covers the physical band and frequency uncertainty");
-    for (index in 0...1001) check(band.impulses.residual(45.0 + 21.0 * index / 1000, 0.1) <= bound,
-      "continuous residual bound encloses a dense independent scan");
+    for (index in 0...1001) {
+      check(band.impulses.residual(45.0 + 21.0 * index / 1000, 0.1) <= bound,
+        "continuous residual bound encloses a dense independent scan");
+    }
     var bandRefused = false;
     try motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.ZV,
       10.0,
@@ -1351,8 +1379,10 @@ class PlannerTests extends MotionKitTestSupport {
     runMotion(machine, simulationHarness);
 
     var diagonal = planned(machine.moveLinear(Pose.xyz(0.03, 0.03, 0.03), Feed.metresPerSecond(0.2), options));
-    for (joint in 0...3) check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
-      "diagonal moveLinear chords stay within per-axis acceleration caps");
+    for (joint in 0...3) {
+      check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
+        "diagonal moveLinear chords stay within per-axis acceleration caps");
+    }
     throws(() -> {
       machine.moveLinear(Pose.xyz(0.080000001, homeY, homeZ), Feed.metresPerSecond(0.2), options);
     }, "path limits reject a 1 nm excursion while accepting homing roundoff");
@@ -1363,7 +1393,9 @@ class PlannerTests extends MotionKitTestSupport {
     var tolerance = 0.0005;
     var blueprint = gantryBlueprint();
     function home(id:String):Float {
-      for (axis in blueprint.axes) if (axis.id == id) return axis.homePosition;
+      for (axis in blueprint.axes) {
+        if (axis.id == id) return axis.homePosition;
+      }
       throw 'Gantry blueprint has no "$id" axis';
     }
     var origin = new PathPoint(home("x"), home("y"), home("z"));
@@ -1545,7 +1577,9 @@ class PlannerTests extends MotionKitTestSupport {
     for (segment in fallback.segments()) {
       var state = fallback.evaluate(Int64.toFloat(segment.timeFromStartNs) * 1e-9);
       if (Math.abs(state.positions[0] - reverseCorner.x) < 1e-8 && Math.abs(state.positions[1] - reverseCorner.y) < 1e-8
-        && Math.abs(state.velocities[0]) < 1e-7 && Math.abs(state.velocities[1]) < 1e-7) stoppedAtCorner = true;
+        && Math.abs(state.velocities[0]) < 1e-7 && Math.abs(state.velocities[1]) < 1e-7) {
+        stoppedAtCorner = true;
+      }
     }
     check(stoppedAtCorner, "near reversal stops at the authored corner");
     reverseRig.harness.dispose();
@@ -1584,9 +1618,11 @@ class PlannerTests extends MotionKitTestSupport {
     var strict = new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0));
     throws(() -> strict.plan(start, {path: path(budget * 0.5), pathOptions: null, motionOptions: null}),
       "unconfigured path admission retains its original 10 nm bound");
-    for (invalid in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) throws(() -> new motionkit.robot.PathPlanner(axes, 0.01,
-      Int64.ofInt(1), Int64.ofInt(0), ["x" => invalid]),
-      "invalid path-start budgets are rejected");
+    for (invalid in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
+      throws(() -> new motionkit.robot.PathPlanner(axes, 0.01,
+        Int64.ofInt(1), Int64.ofInt(0), ["x" => invalid]),
+        "invalid path-start budgets are rejected");
+    }
     throws(() -> new motionkit.robot.PathPlanner(axes, 0.01, Int64.ofInt(1), Int64.ofInt(0), ["absent" => budget]),
       "unknown-axis path-start budgets are rejected");
     rig.harness.dispose();
@@ -1691,8 +1727,9 @@ class PlannerTests extends MotionKitTestSupport {
       check(blendedRun.durationSeconds() > 0.0 && blendedRig.machine.lastPathPlanningDiagnostics.length == 1,
         'helical $plane stays executable with an exact-stop blend fallback');
       blendedRig.harness.dispose();
-      var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-        .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+      var blueprint =
+        MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+        200)),
         0.1,
         0.4);
       var solver = new AxisKinematics(blueprint, "x", "y", "z");
@@ -1702,8 +1739,12 @@ class PlannerTests extends MotionKitTestSupport {
         Int64.ofInt(blueprint.runtime.calibrationRevision));
       var ids = [for (joint in blueprint.model.joints) joint.id];
       var scales = [for (_ in ids) 0.0];
-      for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[slot])] =
-        Math.abs(axis.jointScales[slot]);
+      for (axis in blueprint.axes) {
+        for (slot in 0...axis.jointIds.length) {
+          scales[ids.indexOf(axis.jointIds[slot])] =
+            Math.abs(axis.jointScales[slot]);
+        }
+      }
       var velocity = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
       var acceleration = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
       var jerk = [for (scale in scales) 10.0 * scale];
@@ -1743,6 +1784,5 @@ class PlannerTests extends MotionKitTestSupport {
       compiled.dispose();
     }
   }
-
 
 }

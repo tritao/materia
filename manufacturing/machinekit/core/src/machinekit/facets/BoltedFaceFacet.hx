@@ -195,8 +195,9 @@ struct BoltedFaceFacet {
           return Err('Clamped face "$id" needs positive clearance and grip');
         if (recess != null
           && (!recess.diameter.isFinite() || recess.diameter <= clearance || !recess.depth.isFinite()
-          || recess.depth <= Length.zero()))
+          || recess.depth <= Length.zero())) {
           return Err('Clamped face "$id" has an invalid recess');
+        }
       case Through(_, clearance, thickness):
         if (holes == null) return Err('Through face "$id" needs explicit holes');
         if (!clearance.isFinite() || clearance <= Length.zero() || !thickness.isFinite() || thickness <= Length.zero())
@@ -211,8 +212,9 @@ struct BoltedFaceFacet {
     }
     if (slot != null) {
       if (!drawn || !slot.width.isFinite() || slot.width <= Length.zero() || !slot.halfTravel.isFinite()
-        || slot.halfTravel <= Length.zero() || (slot.axis != "x" && slot.axis != "y"))
+        || slot.halfTravel <= Length.zero() || (slot.axis != "x" && slot.axis != "y")) {
         return Err('BoltedFaceFacet "$id" has invalid slots');
+      }
     }
     return Ok();
   }

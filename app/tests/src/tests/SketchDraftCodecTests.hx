@@ -42,7 +42,9 @@ class SketchDraftCodecTests {
       new SketchPoint("k0", 20, 0),
       new SketchPoint("k1", 25, 6),
       new SketchPoint("k2", 30, 0)
-    ]) sketch.addPoint(point);
+    ]) {
+      sketch.addPoint(point);
+    }
     sketch.addEntity(SketchEntity.line("side", "o", "a"));
     sketch.addEntity(SketchEntity.arc("quarter", "o", "a", "b"));
     sketch.addEntity(SketchEntity.ellipse("oval", "o", "m", 4.0, true));

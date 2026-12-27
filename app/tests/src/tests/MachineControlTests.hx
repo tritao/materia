@@ -8,9 +8,7 @@ import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
-@:access(app.Main
-  .ReferenceEditorApp) @:access(app.ProjectDocumentSession) @:access(app.EditorScene) @:access(app.editor
-  .MachineControlPanel) class MachineControlTests {
+@:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession) @:access(app.EditorScene) @:access(app.editor.MachineControlPanel) class MachineControlTests {
   static function panelView(panel:app.editor.MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
@@ -25,23 +23,23 @@ import materia.assembly.AssemblyFrames;
     if (a == null) throw message + ": missing value";
     check(Math.abs(a - b) < 1e-7, message + ': $a != $b');
   }
-  static function refused(fn:Void->Void, message:String):Void {
+  static function refused(fn:() -> Void, message:String):Void {
     var rejected = false;
     try fn() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
   static function topology(session:ProjectDocumentSession):cadkit.modeling.CompiledAssembly {
-    var state = session.assemblyRuntime;
+    final state = session.assemblyRuntime;
     if (state == null) throw "Missing assembly runtime";
     return state.model;
   }
   static function slidePosition(session:ProjectDocumentSession):Float {
-    var object = session.scene.object("project:slide");
+    final object = session.scene.object("project:slide");
     if (object == null) throw "Missing slide";
     return object.x;
   }
   static function fixture(unit:String, ?existing:ProjectDocumentSession):ProjectDocumentSession {
-    var model = new AssemblyModel(unit);
+    final model = new AssemblyModel(unit);
     for (id in ["base", "slide", "screw", "head", "rotor"]) {
       model.add(id);
       model.connector(id, "axis", AssemblyFrames.identity());
@@ -67,14 +65,14 @@ import materia.assembly.AssemblyFrames;
       {lower: -Math.PI / 2, upper: Math.PI / 2, velocity: null, effort: null});
     model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1));
     model.couple("drive", "x", "screw-turn", unit == "mm" ? Math.PI * 2 / 5 : Math.PI * 2 / 0.005);
-    var data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) new SceneObjectData {
+    final data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) new SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0, width = 0.01, height = 0.01,
       depth = 0.01, collisionEnabled = false, dynamicBody = false, mass = 1.0, red = 0.5, green = 0.5, blue = 0.5,
       visible = true
     }];
-    var centers:Map<String, Array<Float>> = [];
+    final centers:Map<String, Array<Float>> = [];
     for (id in ["base", "slide", "screw", "head", "rotor"]) centers.set(id, [0, 0, 0]);
-    var session = existing == null ? new ProjectDocumentSession(false) : existing;
+    final session = existing ?? new ProjectDocumentSession(false);
     session.openGeneratedScene(data,
       null,
       null,
@@ -85,9 +83,9 @@ import materia.assembly.AssemblyFrames;
     return session;
   }
   static function gestureChecks(session:ProjectDocumentSession):Void {
-    var before = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
+    final before = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
     var history = session.document.history.undoCount, model = topology(session);
-    var drag = session.beginAssemblyJointEdit("x");
+    final drag = session.beginAssemblyJointEdit("x");
     for (value in [10.0, 20.0, 35.0]) {
       drag.update(MachineControlModel.nativePosition(session, "x", value, true));
       check(topology(session) == model, "preview reuses compiled assembly topology");
@@ -104,14 +102,14 @@ import materia.assembly.AssemblyFrames;
     near(slidePosition(session), 0.035, "redo restores final position");
     check(topology(session) == model, "commit, undo and redo reuse compiled topology");
     history = session.document.history.undoCount;
-    var cancelled = session.beginAssemblyJointEdit("x");
+    final cancelled = session.beginAssemblyJointEdit("x");
     cancelled.update(MachineControlModel.nativePosition(session, "x", -50, true));
     cancelled.cancel();
     near(slidePosition(session), 0.035, "cancel restores starting position");
     check(session.document.history.undoCount == history, "cancel adds no undo entry");
-    var noOp = session.beginAssemblyJointEdit("x");
+    final noOp = session.beginAssemblyJointEdit("x");
     check(!noOp.commit(), "unchanged click adds no undo entry");
-    var returned = session.beginAssemblyJointEdit("x");
+    final returned = session.beginAssemblyJointEdit("x");
     returned.update(MachineControlModel.nativePosition(session, "x", 70, true));
     returned.update(MachineControlModel.nativePosition(session, "x", 35, true));
     check(!returned.commit(), "returning to starting position is a no-op");
@@ -120,20 +118,20 @@ import materia.assembly.AssemblyFrames;
     }, "coupled target cannot begin a gesture");
   }
   static function sliderRouting():Void {
-    var fonts = haxeon.ui.FontCollection.create();
-    var ui = new haxeon.ui.core.UiContext(null, fonts), session = fixture("mm");
+    final fonts = haxeon.ui.FontCollection.create();
+    final ui = new haxeon.ui.core.UiContext(null, fonts), session = fixture("mm");
     var edit:Null<app.ProjectJointEdit> = null;
-    var frame = new haxeon.ui.LayoutFrame(256, 100);
+    final frame = new haxeon.ui.LayoutFrame(256, 100);
     function slider():app.editor.MachineControlSlider {
-      var value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
+      final value = MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value;
       return new app.editor.MachineControlSlider("X", value, -100, 100, 0.1, next -> {
-        var current = edit;
+        final current = edit;
         if (current == null) MachineControlModel.set(session, "x", next, true);
         else current.update(next);
       }, _ -> {
         edit = session.beginAssemblyJointEdit("x");
       }, commit -> {
-        var current = edit;
+        final current = edit;
         edit = null;
         if (current != null) {
           if (commit) current.commit();
@@ -147,8 +145,8 @@ import materia.assembly.AssemblyFrames;
       session.dispose();
     }
     var view = slider(), root = ui.submit(view, frame), bounds = root.globalBounds();
-    var x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
-    var history = session.document.history.undoCount;
+    final x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
+    final history = session.document.history.undoCount;
     ui.pointerDown(x + width * 0.2, y, 0);
     root = ui.submit(slider(), frame);
     ui.pointerMove(x + width * 0.8, y);
@@ -170,7 +168,7 @@ import materia.assembly.AssemblyFrames;
     check(session.document.history.undoCount == history + 1, "keyboard slider edits remain immediate");
   }
   static function angleSemantics(node:haxeon.ui.core.RenderNode):haxeon.ui.semantics.Semantics {
-    var semantics = node.semantics;
+    final semantics = node.semantics;
     if (semantics == null) throw "Missing angle semantics";
     return semantics;
   }
@@ -182,21 +180,21 @@ import materia.assembly.AssemblyFrames;
       "rotor label is readable");
     check(app.editor.MachineControlPanel.rotaryTitle("mill/spindle/rotor-turn") == "mill · Spindle rotation",
       "multiple machines retain their scope labels");
-    var session = fixture("mm"), fonts = haxeon.ui.FontCollection.create();
-    var ui = new haxeon.ui.core.UiContext(null, fonts), frame = new haxeon.ui.LayoutFrame(256, 100);
+    final session = fixture("mm"), fonts = haxeon.ui.FontCollection.create();
+    final ui = new haxeon.ui.core.UiContext(null, fonts), frame = new haxeon.ui.LayoutFrame(256, 100);
     var edit:Null<app.ProjectJointEdit> = null;
-    var id = "spindle/rotor-turn";
+    final id = "spindle/rotor-turn";
     function value():Float return MachineControlModel.axes(session).filter(a -> a.id == id)[0].value;
     function control(dial:Bool, enabled:Bool = true, ?minimum:Float, ?maximum:Float):app.editor.MachineAngleControl {
-      var result = new app.editor.MachineAngleControl("Rotation", value(), dial, next -> {
-        var current = edit;
-        var native = MachineControlModel.nativePosition(session, id, next, true);
+      final result = new app.editor.MachineAngleControl("Rotation", value(), dial, next -> {
+        final current = edit;
+        final native = MachineControlModel.nativePosition(session, id, next, true);
         if (current == null) MachineControlModel.set(session, id, next, true);
         else current.update(native);
       }, _ -> {
         edit = session.beginAssemblyJointEdit(id);
       }, commit -> {
-        var current = edit;
+        final current = edit;
         edit = null;
         if (current != null) {
           if (commit) current.commit();
@@ -233,7 +231,7 @@ import materia.assembly.AssemblyFrames;
     MachineControlModel.set(session, id, 350, true);
     root = ui.submit(control(true), frame);
     bounds = root.globalBounds();
-    var cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
+    final cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
     function px(a:Float):Float return cx + 24 * Math.sin(a * Math.PI / 180);
     function py(a:Float):Float return cy - 24 * Math.cos(a * Math.PI / 180);
     history = session.document.history.undoCount;
@@ -297,8 +295,8 @@ import materia.assembly.AssemblyFrames;
     near(angleSemantics(root).numericValue, 0, "keyboard wraps displayed orientation at zero");
   }
   static function retainedControls():Void {
-    var fonts = haxeon.ui.FontCollection.create();
-    var frame = new haxeon.ui.LayoutFrame(256, 100);
+    final fonts = haxeon.ui.FontCollection.create();
+    final frame = new haxeon.ui.LayoutFrame(256, 100);
     for (angular in [false, true]) {
       // The owner keeps the value and describes the control again when it changes, as a machine panel does.
       var ui = new haxeon.ui.core.UiContext(null, fonts),
@@ -306,10 +304,10 @@ import materia.assembly.AssemblyFrames;
         calls = 0,
         begins = 0,
         finishes = 0;
-      var listener = new haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
+      final listener = new haxeon.ui.core.RootModifier().on(haxeon.ui.core.UiEvent.UiEventKind.KeyDown,
         _ -> calls++);
       function view():haxeon.ui.core.View return new DecoratedMachineControl(context -> {
-        var control:haxeon.ui.core.View = angular
+        final control:haxeon.ui.core.View = angular
           ? new app.editor.MachineAngleControl("Angle", value.value, false,
           next -> value.value = next,
           _ -> begins++, _ -> finishes++)
@@ -327,11 +325,11 @@ import materia.assembly.AssemblyFrames;
         near(angleSemantics(root).numericValue, i + 1, "a stepped machine control shows its new value");
         check(calls == i + 1, "machine control keeps its caller's listener");
         check(ui.verifyRetention(frame) == null, "a stepped machine control matches a fresh build");
-        var mounted = ui.root;
+        final mounted = ui.root;
         if (mounted == null) throw "Machine control verification lost its root";
         root = mounted;
       }
-      var bounds = root.globalBounds(), x = bounds.x + 30, y = bounds.y + bounds.height / 2;
+      final bounds = root.globalBounds(), x = bounds.x + 30, y = bounds.y + bounds.height / 2;
       ui.pointerDown(x, y, 0);
       root = submit();
       ui.pointerMove(x + 10, y);
@@ -346,7 +344,7 @@ import materia.assembly.AssemblyFrames;
     fonts.dispose();
   }
   static function orientationEntry():Void {
-    var session = fixture("mm"), id = "spindle/rotor-turn";
+    final session = fixture("mm"), id = "spindle/rotor-turn";
     function axis():app.MachineControlModel.MachineControlAxis return MachineControlModel.axes(session).filter(a -> a.id
       == id)[0];
     defer session.dispose();
@@ -366,7 +364,7 @@ import materia.assembly.AssemblyFrames;
     near(axis().value, 370, "undo restores the continuous coordinate");
     session.document.redo();
     near(axis().value, 450, "redo restores the continuous coordinate");
-    var bounded = MachineControlModel.axes(session).filter(a -> a.id == "tilt")[0];
+    final bounded = MachineControlModel.axes(session).filter(a -> a.id == "tilt")[0];
     check(!MachineControlModel.wrapsAngle(bounded), "bounded rotary joints retain authored ranges");
     near(MachineControlModel.enteredPosition(bounded,
       450), 450, "bounded numeric entry does not wrap past its stops");
@@ -375,10 +373,10 @@ import materia.assembly.AssemblyFrames;
     }, "bounded rotary stops still reject wrapped equivalents");
   }
   static function orientationPanel():Void {
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    var session = fixture("mm",
+    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = fixture("mm",
       editor.session),
       panel = new app.editor.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(360,
@@ -423,11 +421,11 @@ import materia.assembly.AssemblyFrames;
   }
   /** Live readouts follow the simulated joints, and a tab switch asks before it discards that simulation. */
   static function simulatedPanel():Void {
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    var session = fixture("mm", editor.session), panel = editor.machineControlPanel;
-    var frame = new haxeon.ui.LayoutFrame(1600, 2400);
+    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = fixture("mm", editor.session), panel = editor.machineControlPanel;
+    final frame = new haxeon.ui.LayoutFrame(1600, 2400);
     defer {
       editor.dispose();
       fonts.dispose();
@@ -452,11 +450,11 @@ import materia.assembly.AssemblyFrames;
     function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
     check(shows("X · design 25 mm"), "the design position is named as such");
     check(shows("Live · 25 mm"), "a live axis starts at its design position");
-    var id = editor.simulation.simulatedRobotIds()[0], robot = Present.of(editor.simulation.world.robot(id));
-    var x = robot.description().joints.indexOf("x");
+    final id = editor.simulation.simulatedRobotIds()[0], robot = Present.of(editor.simulation.world.robot(id));
+    final x = robot.description().joints.indexOf("x");
     robot.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(x, 0.01)], null));
     for (_ in 0...400) editor.simulation.step();
-    var moved = robot.snapshot().positions.get(x) * 1000;
+    final moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
     editor.submit(frame);
     check(panel.live.get("x") == '${(25 + moved).roundTo(2)} mm',
@@ -465,7 +463,7 @@ import materia.assembly.AssemblyFrames;
     near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");
 
     editor.openTabs.push(editor.makeTab(new ProjectDocumentSession(false)));
-    var button = haxeon.ui.semantics.Semantics.AccessibilityRole.Button;
+    final button = haxeon.ui.semantics.Semantics.AccessibilityRole.Button;
     function press(label:String):Void
       UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
     _ = editor.commands.execute("editor.next-tab");
@@ -485,10 +483,10 @@ import materia.assembly.AssemblyFrames;
     check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    var generated = app.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
+    final generated = app.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    var session = editor.session,
+    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = editor.session,
       panel = new app.editor.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(320,
         1000);
@@ -499,40 +497,42 @@ import materia.assembly.AssemblyFrames;
       editor.dispose();
       fonts.dispose();
     }
-    for (axis in MachineControlModel.axes(session)) if (axis.follows == null) {
-      var samples:Array<Float> = [], layouts:Array<Float> = [], start = axis.value;
-      var span = axis.minimum != null && axis.maximum != null ? (axis.maximum - axis.minimum) * 0.1 : 90.0;
-      var low = axis.minimum == null ? start - span / 2 : Math.max(axis.minimum, start - span / 2);
-      var high = axis.maximum == null ? start + span / 2 : Math.min(axis.maximum, start + span / 2);
-      var edit = session.beginAssemblyJointEdit(axis.id);
-      for (i in 0...110) {
-        var value = low + (high - low) * (i % 20) / 19;
-        var began = std.time.Clock.unixTime();
-        edit.update(MachineControlModel.nativePosition(session, axis.id, value, true));
-        var updated = std.time.Clock.unixTime();
-        editor.ui.submit(panelView(panel, editor), frame);
-        if (i >= 10) {
-          samples.push((updated - began) * 1000);
-          layouts.push((std.time.Clock.unixTime() - began) * 1000);
+    for (axis in MachineControlModel.axes(session)) {
+      if (axis.follows == null) {
+        final samples:Array<Float> = [], layouts:Array<Float> = [], start = axis.value;
+        final span = axis.minimum != null && axis.maximum != null ? (axis.maximum - axis.minimum) * 0.1 : 90.0;
+        final low = axis.minimum == null ? start - span / 2 : Math.max(axis.minimum, start - span / 2);
+        final high = axis.maximum == null ? start + span / 2 : Math.min(axis.maximum, start + span / 2);
+        final edit = session.beginAssemblyJointEdit(axis.id);
+        for (i in 0...110) {
+          final value = low + (high - low) * (i % 20) / 19;
+          final began = std.time.Clock.unixTime();
+          edit.update(MachineControlModel.nativePosition(session, axis.id, value, true));
+          final updated = std.time.Clock.unixTime();
+          editor.ui.submit(panelView(panel, editor), frame);
+          if (i >= 10) {
+            samples.push((updated - began) * 1000);
+            layouts.push((std.time.Clock.unixTime() - began) * 1000);
+          }
         }
+        edit.cancel();
+        samples.sort((a, b) -> std.Comparison.compare(a, b));
+        layouts.sort((a, b) -> std.Comparison.compare(a, b));
+        final began = std.time.Clock.unixTime();
+        MachineControlModel.set(session, axis.id, high, true);
+        editor.documentChanged();
+        editor.ui.submit(panelView(panel, editor), frame);
+        final apply = (std.time.Clock.unixTime() - began) * 1000;
+        session.document.undo();
+        trace('Machine response ${axis.id}: preview median=${samples[50]}ms p95=${samples[95]}ms max=${samples[99]}ms; including panel layout p95=${layouts[95]}ms; numeric apply and layout=${apply}ms');
       }
-      edit.cancel();
-      samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-      layouts.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-      var began = std.time.Clock.unixTime();
-      MachineControlModel.set(session, axis.id, high, true);
-      editor.documentChanged();
-      editor.ui.submit(panelView(panel, editor), frame);
-      var apply = (std.time.Clock.unixTime() - began) * 1000;
-      session.document.undo();
-      trace('Machine response ${axis.id}: preview median=${samples[50]}ms p95=${samples[95]}ms max=${samples[99]}ms; including panel layout p95=${layouts[95]}ms; numeric apply and layout=${apply}ms');
     }
   }
   /** Whether the Apply button beside an angle field (the field's row holds the two) can be pressed. */
   static function applyEnabled(field:haxeon.ui.core.RenderNode):Bool {
-    var row = field.parent;
+    final row = field.parent;
     if (row == null || row.children.length != 2) throw "The angle field is not in a row with its Apply button";
-    var apply = findControlByPrefix(row.children[1], "Apply");
+    final apply = findControlByPrefix(row.children[1], "Apply");
     if (apply == null || apply.semantics == null) throw "Missing Apply button beside the angle field";
     return !apply.semantics.states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled);
   }
@@ -540,7 +540,7 @@ import materia.assembly.AssemblyFrames;
   static function findControl(node:haxeon.ui.core.RenderNode, label:String):Null<haxeon.ui.core.RenderNode> {
     if (node.semantics != null && node.semantics.label == label) return node;
     for (child in node.children) {
-      var found = findControl(child, label);
+      final found = findControl(child, label);
       if (found != null) return found;
     }
     return null;
@@ -548,17 +548,19 @@ import materia.assembly.AssemblyFrames;
 
   static function findControlByPrefix(node:haxeon.ui.core.RenderNode, prefix:String):Null<haxeon.ui.core.RenderNode> {
     if (node.semantics != null && node.semantics.label != null
-      && (node.semantics.label == prefix || node.semantics.label.startsWith(prefix + " "))) return node;
+      && (node.semantics.label == prefix || node.semantics.label.startsWith(prefix + " "))) {
+      return node;
+    }
     for (child in node.children) {
-      var found = findControlByPrefix(child, prefix);
+      final found = findControlByPrefix(child, prefix);
       if (found != null) return found;
     }
     return null;
   }
   static function nativePose(scene:app.EditorScene, id:String):Array<Float> {
-    var node = scene.snapshot.findNode(scene.runtimeFor("project:" + id).node);
+    final node = scene.snapshot.findNode(scene.runtimeFor("project:" + id).node);
     if (node == null) throw "Missing native node: " + id;
-    var transform = node.worldTransform();
+    final transform = node.worldTransform();
     return [for (i in 0...16) transform.element(i)];
   }
   static function spindleView(path:String):Void {
@@ -566,20 +568,20 @@ import materia.assembly.AssemblyFrames;
   }
 
   static function spindleViewWithEvents(path:String, events:haxeon.platform.event.EventPump):Void {
-    var fonts = haxeon.ui.FontCollection.create();
+    final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
-    var session = editor.session,
+    final editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    final session = editor.session,
       panel = new app.editor.MachineControlPanel(),
       frame = new haxeon.ui.LayoutFrame(360,
         2000);
     try {
       session.openGeneratedProject(app.ProjectSourceLoader.load(path), path);
       editor.documentChanged();
-      var host = haxeon.ui.host.UiHostContext.detached(fonts, events);
-      var viewport = new app.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
+      final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
+      final viewport = new app.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
       editor.perspectiveViewport = viewport;
-      var housing = nativePose(session.scene, "spindle/spindle");
+      final housing = nativePose(session.scene, "spindle/spindle");
       for (test in [
         {
           id: "spindle/rotor-turn",
@@ -593,56 +595,58 @@ import materia.assembly.AssemblyFrames;
           parts: ["pistonRod", "piston"]
         }
       ]) {
-        var sectionRoot = editor.ui.submit(panelView(panel, editor), frame),
+        final sectionRoot = editor.ui.submit(panelView(panel, editor), frame),
           inspect = findControl(sectionRoot,
             "Inspect " + test.id);
         if (inspect == null) throw "Missing axis inspection button: " + test.id;
-        var buttonBounds = inspect.globalBounds(),
+        final buttonBounds = inspect.globalBounds(),
           bx = buttonBounds.x + buttonBounds.width / 2,
           by = buttonBounds.y + buttonBounds.height / 2;
-        var inspectionHistory = session.document.history.undoCount;
+        final inspectionHistory = session.document.history.undoCount;
         editor.ui.pointerDown(bx, by, 0);
         editor.ui.pointerUp(bx, by, 0);
         check(viewport.sectionActive(), "axis Inspect opens a live section: " + test.id);
         check(session.document.history.undoCount == inspectionHistory,
           "Inspect opens a temporary section without editing the document");
-        var before = [for (part in test.parts) nativePose(session.scene, "spindle/" + part)];
-        var visual = session.scene.visualRevision, history = session.document.history.undoCount;
-        var root = editor.ui.submit(panelView(panel, editor), frame), control = findControl(root, test.label);
+        final before = [for (part in test.parts) nativePose(session.scene, "spindle/" + part)];
+        final visual = session.scene.visualRevision, history = session.document.history.undoCount;
+        final root = editor.ui.submit(panelView(panel, editor), frame), control = findControl(root, test.label);
         if (control == null) throw "Missing machine control: " + test.label;
         var bounds = control.globalBounds(), x = bounds.x + 10, y = bounds.y + bounds.height / 2;
-        var rotary = test.id == "spindle/rotor-turn";
+        final rotary = test.id == "spindle/rotor-turn";
         if (!rotary) x = bounds.x + 10 + (bounds.width - 20) * 0.2;
         editor.ui.pointerDown(x, y, 0);
-        var end = rotary ? x + 47 : bounds.x + 10 + (bounds.width - 20) * 0.8;
+        final end = rotary ? x + 47 : bounds.x + 10 + (bounds.width - 20) * 0.8;
         editor.ui.pointerMove(end, y);
         editor.ui.submit(panelView(panel, editor), frame);
         editor.ui.pointerUp(end, y, 0);
         check(session.scene.visualRevision > visual, "spindle gesture invalidates rendered scene: " + test.id);
         check(session.document.history.undoCount == history + 1, "spindle pane gesture records one edit: " + test.id);
-        var axis = MachineControlModel.axes(session).filter(a -> a.id == test.id)[0];
+        final axis = MachineControlModel.axes(session).filter(a -> a.id == test.id)[0];
         near(axis.value,
           rotary ? 47 : test.id == "spindle/drawbar-release" ? 3.6 : 5.2,
           "spindle pane changes its own joint");
         for (i in 0...test.parts.length) {
           var after = nativePose(session.scene, "spindle/" + test.parts[i]), changed = false;
-          for (j in 0...16) if (Math.abs(after[j] - before[i][j]) > 1e-8) changed = true;
+          for (j in 0...16) {
+            if (Math.abs(after[j] - before[i][j]) > 1e-8) changed = true;
+          }
           check(changed, "native rendered transform moves: " + test.parts[i]);
           if (!rotary) near(after[14] - before[i][14], -axis.value / 1000, "native release travel is in metres");
         }
-        var fixed = nativePose(session.scene, "spindle/spindle");
+        final fixed = nativePose(session.scene, "spindle/spindle");
         for (i in 0...16) near(fixed[i], housing[i], "spindle housing remains stationary");
         println('Spindle view: ${test.id}=${axis.value}${axis.unit}; native transforms updated for ${test.parts.join(", ")}');
         session.document.undo();
         for (i in 0...test.parts.length) {
-          var restored = nativePose(session.scene, "spindle/" + test.parts[i]);
+          final restored = nativePose(session.scene, "spindle/" + test.parts[i]);
           for (j in 0...16) near(restored[j], before[i][j], "undo restores native spindle transform");
         }
       }
-      var closeRoot = editor.ui.submit(panelView(panel, editor), frame),
+      final closeRoot = editor.ui.submit(panelView(panel, editor), frame),
         close = findControl(closeRoot, "Close section");
       if (close == null) throw "Missing close section action";
-      var closeBounds = close.globalBounds();
+      final closeBounds = close.globalBounds();
       editor.ui.pointerDown(closeBounds.x + 8, closeBounds.y + 8, 0);
       editor.ui.pointerUp(closeBounds.x + 8, closeBounds.y + 8, 0);
       check(!viewport.sectionActive(), "Machine pane closes inspection");
@@ -658,8 +662,8 @@ import materia.assembly.AssemblyFrames;
   static function posePersistenceChecks():Void {
     var document = new haxeon.ui.editing.EditorDocument("persistence"), value = 0;
     function operation(persistent:Bool,
-        from:Int, to:Int):haxeon.ui.editing.EditHistory.EditOperation return new haxeon.ui.editing.EditHistory
-      .EditOperation("Change",
+        from:Int, to:Int):haxeon.ui.editing.EditHistory.EditOperation return new haxeon.ui
+      .editing.EditHistory.EditOperation("Change",
       () -> value = to,
       () -> value = from,
       null,
@@ -702,7 +706,7 @@ import materia.assembly.AssemblyFrames;
     document.undo();
     check(!document.isDirty, "mixed transaction undo restores savepoint");
     document.markSaved();
-    var count = document.history.undoCount;
+    final count = document.history.undoCount;
     transaction = document.begin("Travel drag", "travel");
     transaction.apply(operation(false, 5, 6));
     transaction.commit();
@@ -712,21 +716,21 @@ import materia.assembly.AssemblyFrames;
     check(document.history.undoCount == count + 1 && !document.isDirty, "coalesced session transactions remain clean");
     document.undo();
     check(value == 5 && !document.isDirty, "coalesced session undo restores its start");
-    var session = fixture("mm");
+    final session = fixture("mm");
     defer session.dispose();
     session.document.markSaved();
     MachineControlModel.set(session, "x", 25, true);
     check(!session.isDirty(), "travel does not trigger close prompt");
     var closed = false;
-    var controller = new app.SceneDocumentController(session, (_, _, _) -> {
+    final controller = new app.SceneDocumentController(session, (_, _, _) -> {
       throw "Unexpected path dialog";
     }, () -> {});
     controller.requestClose(() -> closed = true);
     check(closed && !controller.needsConfirmation(), "native close workflow skips confirmation after travel only");
-    var initial = session.initialAssemblyState;
+    final initial = session.initialAssemblyState;
     check(initial != null, "initial assembly pose retained");
     near(session.initialJointCoordinate("x", -1), 0, "preview leaves initial pose unchanged");
-    var gesture = session.beginAssemblyJointEdit("x");
+    final gesture = session.beginAssemblyJointEdit("x");
     gesture.update(50);
     gesture.commit();
     check(!session.isDirty(), "slider gesture remains session-only");
@@ -749,15 +753,19 @@ import materia.assembly.AssemblyFrames;
     // Ordinary saves serialize the initial pose, not the live preview.
     session.projectReference = TestPaths.of("app/tests/haxeon.toml");
     session.projectBaseline = session.scene.recordsForSave();
-    var saved = session.projectSaveData("/tmp/materia-pose-persistence.materia");
-    var definition = session.projectAssemblyDefinition;
+    final saved = session.projectSaveData("/tmp/materia-pose-persistence.materia");
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Missing fixture definition";
-    var encoded = saved.record.assemblyState;
+    final encoded = saved.record.assemblyState;
     if (encoded == null) throw "Missing saved initial pose";
-    var restored = materia.assembly.AssemblyDefinitionCodec.decodeState(definition, encoded);
-    for (joint in restored.jointCoordinates) if (joint.joint == "x") near(joint.value,
-      50,
-      "ordinary save excludes live preview");
+    final restored = materia.assembly.AssemblyDefinitionCodec.decodeState(definition, encoded);
+    for (joint in restored.jointCoordinates) {
+      if (joint.joint == "x") {
+        near(joint.value,
+          50,
+          "ordinary save excludes live preview");
+      }
+    }
     session.document.undo();
     check(!session.isDirty(), "undo travel after save stays clean");
     session.document.undo();
@@ -765,7 +773,7 @@ import materia.assembly.AssemblyFrames;
     near(session.initialJointCoordinate("x", -1), 0, "undo initial pose restores previous authoring state");
   }
   public static function main():Int {
-    var args = std.process.Environment.arguments();
+    final args = std.process.Environment.arguments();
     if (args.length == 2 && args[0] == "--responsiveness") {
       responsiveness(args[1]);
       return 0;
@@ -774,22 +782,22 @@ import materia.assembly.AssemblyFrames;
       spindleView(args[1]);
       return 0;
     }
-    var empty = new ProjectDocumentSession(false);
+    final empty = new ProjectDocumentSession(false);
     check(MachineControlModel.axes(empty).length == 0, "empty documents have no axes");
     empty.dispose();
     for (unit in ["mm", "m"]) {
-      var session = fixture(unit);
+      final session = fixture(unit);
       defer session.dispose();
-      var axes = MachineControlModel.axes(session);
+      final axes = MachineControlModel.axes(session);
       check(axes.length == 4, "movable joints only");
-      var x = axes.filter(a -> a.id == "x")[0],
+      final x = axes.filter(a -> a.id == "x")[0],
         turn = axes.filter(a -> a.id == "screw-turn")[0],
         tilt = axes.filter(a -> a.id == "tilt")[0];
       near(x.minimum, -100, "linear lower displayed in mm");
       near(x.maximum, 100, "linear upper displayed in mm");
       near(tilt.maximum, 90, "rotary limits displayed in degrees");
       check(turn.follows == "x", "coupled targets are read-only");
-      var history = session.document.history.undoCount;
+      final history = session.document.history.undoCount;
       check(MachineControlModel.set(session, "x", 75, true), "axis change applies");
       near(slidePosition(session), 0.075, "axis moves geometry in metres");
       near(MachineControlModel.axes(session).filter(a -> a.id == "screw-turn")[0].value,
@@ -833,9 +841,11 @@ import materia.assembly.AssemblyFrames;
     orientationPanel();
     simulatedPanel();
     near(MachineControlModel.parsePosition(" -1.25e2 "), -125, "numeric entry accepts scientific notation");
-    for (text in ["", "-", "1abc", "NaN", "Infinity"]) refused(() -> {
-      MachineControlModel.parsePosition(text);
-    }, "invalid numeric input rejected");
+    for (text in ["", "-", "1abc", "NaN", "Infinity"]) {
+      refused(() -> {
+        MachineControlModel.parsePosition(text);
+      }, "invalid numeric input rejected");
+    }
     check(EditorWorkspaceLayoutTests.main() == 0, "machine tab layout regression");
     trace('MachineControlTests passed ($checks checks)');
     return 0;
@@ -843,8 +853,8 @@ import materia.assembly.AssemblyFrames;
 }
 
 private class DecoratedMachineControl implements haxeon.ui.core.View {
-  final buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot;
-  public function new(buildControl:haxeon.ui.core.BuildContext->haxeon.ui.core.ViewRoot) this.buildControl =
+  final buildControl:(haxeon.ui.core.BuildContext) -> haxeon.ui.core.ViewRoot;
+  public function new(buildControl:(haxeon.ui.core.BuildContext) -> haxeon.ui.core.ViewRoot) this.buildControl =
     buildControl;
   public function build(context:haxeon.ui.core.BuildContext):haxeon.ui.core.ViewRoot return buildControl(context);
 }

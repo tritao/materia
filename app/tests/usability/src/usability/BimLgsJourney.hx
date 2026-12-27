@@ -12,22 +12,22 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  * The exports are not here: they are offered only with the system's file dialogs, which this suite has no window for.
  */
 @:access(usability.UsabilitySuite) class BimLgsJourney {
-  static inline var EXAMPLES = "aec/framingkit/examples/";
+  static inline final EXAMPLES = "aec/framingkit/examples/";
   /** Steel walls between a steel floor and steel roof cassettes. */
-  static inline var FRAMED = "roof-to-foundation.hxon";
+  static inline final FRAMED = "roof-to-foundation.hxon";
   /** Five unframed walls and a framed one, with a system for each kind of wall. */
-  static inline var UNFRAMED = "automatic-walls.hxon";
+  static inline final UNFRAMED = "automatic-walls.hxon";
 
-  static inline var TOGGLE = "Toggle framing controls";
-  static inline var HEADER = "LGS workbench";
-  static inline var WALL = "Wall";
-  static inline var MEMBER = "Wall member";
-  static inline var VISIBILITY = "3D visibility";
-  static inline var FASTENERS = "Locate fastener";
-  static inline var MATES = "Connected members";
-  static inline var SYSTEM = "Wall framing system";
-  static inline var PREVIEW = "Preview framing";
-  static inline var STARTERS = "Add interior and exterior systems";
+  static inline final TOGGLE = "Toggle framing controls";
+  static inline final HEADER = "LGS workbench";
+  static inline final WALL = "Wall";
+  static inline final MEMBER = "Wall member";
+  static inline final VISIBILITY = "3D visibility";
+  static inline final FASTENERS = "Locate fastener";
+  static inline final MATES = "Connected members";
+  static inline final SYSTEM = "Wall framing system";
+  static inline final PREVIEW = "Preview framing";
+  static inline final STARTERS = "Add interior and exterior systems";
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
 
   final suite:UsabilitySuite;
@@ -194,7 +194,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
         "Affected walls and member counts",
         "Wall junction clashes and automatic fixes",
         "Building connection audit"
-      ]) bim.checkReached(menu, AccessibilityRole.ComboBox, at);
+      ]) {
+        bim.checkReached(menu, AccessibilityRole.ComboBox, at);
+      }
       checkProperties(at);
     });
 

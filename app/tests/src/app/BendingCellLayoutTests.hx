@@ -37,12 +37,14 @@ class BendingCellLayoutTests {
     position(outfeed, 950, -500, 800, "narrow outfeed retains the accepted handling placement");
     position(state.worldPose("blank"), stock.x, stock.y, stock.z, "stock comes from its support seat");
     if (cell.baseFromPress.translation().sub(new Vec3(0, 0.550, -0.450)).norm() > 1e-9
-      || cell.baseFromPress.rotation().angularDistance(Quat.identity()) > 1e-7)
+      || cell.baseFromPress.rotation().angularDistance(Quat.identity()) > 1e-7) {
       throw "Solved cell placements changed the accepted press-to-arm transform";
+    }
     var origin = transform(state.worldConnector(cell.pressFrame.occurrence, cell.pressFrame.connector));
     if (origin.translation().sub(cell.cellFromPress.translation()).norm() > 1e-9
-      || origin.rotation().angularDistance(cell.cellFromPress.rotation()) > 1e-7)
+      || origin.rotation().angularDistance(cell.cellFromPress.rotation()) > 1e-7) {
       throw "The press process frame disagrees with its actual installed assembly";
+    }
     var tool = cell.arm.tool;
     if (tool == null || tool.primaryFrame == null) throw "Cell layout lost its tool";
     var contact = tool.workingFrameReference(tool.primaryFrame);
@@ -50,13 +52,15 @@ class BendingCellLayoutTests {
     var grip = transform(state.worldConnector(cell.bendToolFrame.occurrence, cell.bendToolFrame.connector))
       .compose(BendingVacuumTool.gripFromTcp());
     if (grip.translation().sub(tcp.translation()).norm() > 1e-9
-      || grip.rotation().angularDistance(tcp.rotation()) > 1e-7)
+      || grip.rotation().angularDistance(tcp.rotation()) > 1e-7) {
       throw "The sheet grip datum must preserve the mounted tool's declared contact transform";
+    }
     var encoded = JsonWire.encode(cell.bendingRecord());
     var restored:SceneArtifactPressBending = JsonWire.decode<SceneArtifactPressBending>(encoded).unwrap();
     if (restored.frame.occurrence != cell.pressFrame.occurrence || restored.frame.connector != cell.pressFrame.connector
-      || restored.carrier != cell.pressCarrier || restored.stations.length != part.press.toolLayout.stations().length)
+      || restored.carrier != cell.pressCarrier || restored.stations.length != part.press.toolLayout.stations().length) {
       throw "The typed press binding lost its process frame, carrier or installed stations";
+    }
     for (station in restored.stations) {
       var installed = part.press.toolLayout.stations();
       var matches = [for (item in installed) if (item.id == station.id) item];
@@ -151,7 +155,7 @@ class BendingCellLayoutTests {
     SceneBending.validateBend(bend, stock, 1);
   }
 
-  static function rejected(label:String, action:Void->Void, reason:String):Void {
+  static function rejected(label:String, action:() -> Void, reason:String):Void {
     var observed:Null<String> = null;
     try action() catch (failure:Exception) observed = '$failure';
     if (observed == null || !observed.contains(reason))

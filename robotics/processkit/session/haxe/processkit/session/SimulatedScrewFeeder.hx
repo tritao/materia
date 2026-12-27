@@ -50,7 +50,7 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
       });
   }
   public function select(identity:String):ScrewFeederDevice {
-    if (definition.inventory.indexOf(identity) < 0) throw 'Feeder "${definition.id}" does not supply "$identity"';
+    if (!definition.inventory.contains(identity)) throw 'Feeder "${definition.id}" does not supply "$identity"';
     selected = identity;
     return this;
   }
@@ -64,13 +64,17 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
   public function poll(now:Float):Void model.poll(now);
   public function request():Void {
     if (selected == null || model.nextIdentity()
-      != selected) throw 'Feeder "${definition.id}" next buffered identity does not match requested screw "$selected"';
+      != selected) {
+      throw 'Feeder "${definition.id}" next buffered identity does not match requested screw "$selected"';
+    }
     model.request();
   }
   public function reading():Null<ScrewFeederReading> {
     var value = model.reading();
     if (value != null && value.present
-      && model.delivered != selected) throw 'Feeder "${definition.id}" pickup nest contains an unexpected screw';
+      && model.delivered != selected) {
+      throw 'Feeder "${definition.id}" pickup nest contains an unexpected screw';
+    }
     return value;
   }
   function present():Bool {
@@ -79,7 +83,9 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
       var sensor = state.sensors.get(i);
       if (sensor.sensorId == definition.presentSensor) {
         if (sensor.kind != "presence_input"
-          || sensor.values.length != 1) throw 'Feeder "${definition.id}" presence acquisition is invalid';
+          || sensor.values.length != 1) {
+          throw 'Feeder "${definition.id}" presence acquisition is invalid';
+        }
         return sensor.values.get(0) >= 0.5;
       }
     }
@@ -88,10 +94,14 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
   public function afterSimulationStep(timestamp:Int64):Void {
     var safety = runtime.snapshot().safety;
     if (safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
-      || safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) model.safe();
+      || safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
+      model.safe();
+    }
     var delivered = model.delivered;
     if (delivered != null
-      && !present() && driver.carried() == parts.get("project:" + delivered).freeBody()) model.confirmPickup(delivered);
+      && !present() && driver.carried() == parts.get("project:" + delivered).freeBody()) {
+      model.confirmPickup(delivered);
+    }
     model.poll(Int64.toFloat(timestamp) * 1e-9);
   }
 }

@@ -24,7 +24,9 @@ class StorageBin extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, wallThickness:Float = 3) {
     if (!positive(width) || !positive(depth)
-      || !positive(height) || !positive(wallThickness)) throw "Storage bin dimensions must be finite and positive";
+      || !positive(height) || !positive(wallThickness)) {
+      throw "Storage bin dimensions must be finite and positive";
+    }
     if (2 * wallThickness >= Math.min(width, Math.min(depth, height))) throw "Storage bin wall thickness is too large";
     this.width = width;
     this.depth = depth;
@@ -40,8 +42,10 @@ class StorageBin extends MachineComponent {
   public function externalEnvelope():StorageBinEnvelope return {width: width, depth: depth, height: height};
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    if (detail == Envelope) return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height),
-      "Envelope");
+    if (detail == Envelope) {
+      return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height),
+        "Envelope");
+    }
     var inner = width - 2 * wallThickness;
     return b.label(b.unionAll([
       wall(b, "bottom", width, depth, wallThickness, 0, 0),

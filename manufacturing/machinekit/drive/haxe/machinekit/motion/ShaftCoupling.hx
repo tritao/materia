@@ -31,7 +31,7 @@ typedef ShaftCouplingSetScrew = {
 class ShaftCoupling extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
+    return AssemblyFrames.identity();
   override public function fastensByForm():Bool return true;
 
   public final boreA:Float;
@@ -50,8 +50,8 @@ class ShaftCoupling extends MachineComponent {
     if (!(boreA > 0) || !(boreB > 0)) throw "Shaft coupling needs positive bore diameters";
     var maxBore = Math.max(boreA, boreB);
     var wall = Math.max(3, maxBore * 0.4);
-    var od = outerDiameter == null ? maxBore + 2 * wall : outerDiameter;
-    var len = length == null ? maxBore * 3 : length;
+    var od = outerDiameter ?? maxBore + 2 * wall;
+    var len = length ?? maxBore * 3;
     if (!(od > maxBore)) throw "Shaft coupling outer diameter must be larger than both bores";
     if (!(len > 0)) throw "Shaft coupling needs a positive length";
     var a = Dimension.format(boreA),
@@ -64,7 +64,7 @@ class ShaftCoupling extends MachineComponent {
     this.length = len;
     setScrew = this.outerDiameter <= 20 ? "M3" : this.outerDiameter <= 30 ? "M4" : "M5";
     setScrewHoleDiameter = SocketHeadCapScrew.catalog().get(setScrew).tapDrill;
-    var resolvedScrews = setScrews == null ? defaultSetScrews(len) : setScrews.copy();
+    var resolvedScrews = setScrews?.copy() ?? defaultSetScrews(len);
     this.setScrews = resolvedScrews;
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -103,8 +103,8 @@ class ShaftCoupling extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(ShaftCoupling) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("boreA",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("boreA",
     boreA).setNumber("boreB",
     boreB).setNumber("outerDiameter",
     outerDiameter).setNumber("length",
@@ -126,11 +126,13 @@ class ShaftCoupling extends MachineComponent {
         "bore A",
         "bore B"
       ];
-    if (detail != Envelope) for (i in 0...setScrews.length) {
-      var hole = setScrews[i], radial = new Vector(Math.cos(hole.angle), Math.sin(hole.angle), 0);
-      tools.push(b.cylinderAlong(new Vector(0, 0, hole.z), radial, setScrewHoleDiameter / 2, 0,
-        outerDiameter / 2 + 0.1));
-      labels.push('set screw ${i + 1}');
+    if (detail != Envelope) {
+      for (i in 0...setScrews.length) {
+        var hole = setScrews[i], radial = new Vector(Math.cos(hole.angle), Math.sin(hole.angle), 0);
+        tools.push(b.cylinderAlong(new Vector(0, 0, hole.z), radial, setScrewHoleDiameter / 2, 0,
+          outerDiameter / 2 + 0.1));
+        labels.push('set screw ${i + 1}');
+      }
     }
     return b.label(b.cutAll(body, tools, labels), detail == Envelope ? "Bores" : "Bores and set-screw holes");
   }
@@ -156,10 +158,15 @@ class ShaftCoupling extends MachineComponent {
       var hole = holes[i];
       var endMargin = setScrewPart(10).diameter * 1.5;
       if (hole == null || hole.z < endMargin || hole.z > length - endMargin || !Math.isFinite(hole.z)
-        || !Math.isFinite(hole.angle))
+        || !Math.isFinite(hole.angle)) {
         throw "Shaft coupling set screw location must clear both ends by 1.5 screw diameters";
-      for (j in 0...i) if (Math.abs(holes[j].z - hole.z) < 1e-6
-        && Math.abs(holes[j].angle - hole.angle) < 1e-6) throw "Shaft coupling set screw locations must be unique";
+      }
+      for (j in 0...i) {
+        if (Math.abs(holes[j].z - hole.z) < 1e-6
+          && Math.abs(holes[j].angle - hole.angle) < 1e-6) {
+          throw "Shaft coupling set screw locations must be unique";
+        }
+      }
     }
   }
 

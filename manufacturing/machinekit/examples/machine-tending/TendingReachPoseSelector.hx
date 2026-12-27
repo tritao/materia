@@ -58,7 +58,7 @@ typedef ReachSelectionState = {
 class TendingReachPoseSelector {
   public static function selectAll(ctx:TendingStudyContext,
       state:ReachSelectionState,
-      progress:String->Void):{
+      progress:(String) -> Void):{
         valid:Bool,
         failedAt:Null<String>,
         failedReason:Null<String>
@@ -71,23 +71,33 @@ class TendingReachPoseSelector {
       progress('pose ${selectionOrder.indexOf(i) + 1}/${selectionOrder.length}: ${TendingPoses.name(request.pose)}@${request.tool}');
       var incoming = ctx.trayEntry(request.pose, request.tool);
       var clearanceIndex = -1;
-      if (incoming != null) for (index in 0...requests.length)
-        if (requests[index].tool == request.tool && TendingPoses.same(requests[index].pose, incoming.to))
-        clearanceIndex = index;
+      if (incoming != null) {
+        for (index in 0...requests.length) {
+          if (requests[index].tool == request.tool && TendingPoses.same(requests[index].pose, incoming.to))
+            clearanceIndex = index;
+        }
+      }
       if (incoming != null && clearanceIndex < 0) throw "Tray task lost its clearance endpoint";
       // Door routes share one bounded turn convention. Ranking against
       // successive intermediate poses can accumulate a full wrist turn
       // that remains after those poses are pruned from the mission.
       var turnReference = solved[i];
-      if (TendingReachGeometry.transitWaypoint(request.pose) || TendingPoses.viseContact(request.pose))
-        for (index in 0...requests.length)
+      if (TendingReachGeometry.transitWaypoint(request.pose) || TendingPoses.viseContact(request.pose)) {
+        for (index in 0...requests.length) {
           if (requests[index].tool == request.tool
-            && TendingPoses.same(requests[index].pose, Guide(OutsideStaging))) turnReference = solved[index];
+            && TendingPoses.same(requests[index].pose, Guide(OutsideStaging))) {
+            turnReference = solved[index];
+          }
+        }
+      }
       if (incoming != null) {
         var from = -1;
-        for (index in 0...requests.length)
+        for (index in 0...requests.length) {
           if (requests[index].tool == incoming.fromTool
-            && TendingPoses.same(requests[index].pose, incoming.from)) from = index;
+            && TendingPoses.same(requests[index].pose, incoming.from)) {
+            from = index;
+          }
+        }
         if (from < 0) throw "Tray selection lost its production entry posture";
         turnReference = solved[from];
       }
@@ -102,10 +112,10 @@ class TendingReachPoseSelector {
       var pointBodies:Array<CellHullObservation> = [];
       for (index in 0...state.bodies.length) {
         var body = state.bodies[index];
-        if (!exterior && ctx.closedDoorIds.indexOf(body.id) >= 0) continue;
-        var active = activeGripper.envelopeMembers.indexOf(body.member) >= 0;
-        var vertices = index < ctx.loadedHulls.length
-          && active ? ctx.loadedHulls[index].shape.convexVertices() : body.vertices;
+        if (!exterior && ctx.closedDoorIds.contains(body.id)) continue;
+        var active = activeGripper.envelopeMembers.contains(body.member);
+        var vertices = (index < ctx.loadedHulls.length
+          && active) ? ctx.loadedHulls[index].shape.convexVertices() : body.vertices;
         pointBodies.push(CellCollisionSnapshot.observation(body.id,
           body.owner,
           vertices,
@@ -158,9 +168,12 @@ class TendingReachPoseSelector {
         ctx.seatMembers);
       var paired = -1;
       var pairedPose = TendingPoses.contactOf(request.pose);
-      if (pairedPose != null) for (index in 0...requests.length)
-        if (TendingPoses.same(requests[index].pose, pairedPose) && requests[index].tool == request.tool)
-        paired = index;
+      if (pairedPose != null) {
+        for (index in 0...requests.length) {
+          if (TendingPoses.same(requests[index].pose, pairedPose) && requests[index].tool == request.tool)
+            paired = index;
+        }
+      }
       var pairedClearance:Array<ReachClearanceCheck> = [];
       if (paired >= 0) {
         var pairedStock = TendingReachGeometry.trayStock(requests[paired].pose);
@@ -168,7 +181,7 @@ class TendingReachPoseSelector {
         if (pairedStock != null) pairedBodies.push("machine:" + pairedStock);
         var contactGeometry = [
           for (body in pointBodies)
-            if (body.id != state.seatedBody.id && [for (part in state.clampedBodies) part.id].indexOf(body.id) < 0) body
+            if (body.id != state.seatedBody.id && !([for (part in state.clampedBodies) part.id]).contains(body.id)) body
         ];
         pairedClearance = TendingReachCollision.reachClearances(arm,
           contactGeometry,
@@ -192,7 +205,7 @@ class TendingReachPoseSelector {
       var yaws = [for (yaw in rolls) if (ctx.viewFits(request, yaw)) yaw];
       if (i > 0 && requests[i - 1].tool == request.tool) {
         var precedingYaw = yawsSolved[i - 1];
-        if (yaws.indexOf(precedingYaw) >= 0)
+        if (yaws.contains(precedingYaw))
           yaws = [precedingYaw].concat([for (yaw in yaws) if (yaw != precedingYaw) yaw]);
       }
       if (incoming != null) {
@@ -204,9 +217,10 @@ class TendingReachPoseSelector {
           case _: At(Vise, Approach);
         };
         var viseIndex = -1;
-        for (index in 0...requests.length)
+        for (index in 0...requests.length) {
           if (requests[index].tool == request.tool && TendingPoses.same(requests[index].pose, visePose))
             viseIndex = index;
+        }
         if (viseIndex < 0 || !state.resolvedPoses.exists(viseIndex))
           throw "Inventory grasp lost its resolved vise heading";
         yaws = [yawsSolved[viseIndex]];
@@ -216,37 +230,48 @@ class TendingReachPoseSelector {
       // Rank an exchange when its other endpoint is already final. The
       // selected path is retained, so export cannot choose a different detour.
       var exchangeRequests:Array<TendingTransferRequest> = [];
-      for (needed in ctx.transferRequests) if (needed.role == Exchange
-        && ((needed.tool == request.tool && TendingPoses.same(needed.to, request.pose))
-        || (needed.fromTool == request.tool && TendingPoses.same(needed.from, request.pose)))) {
-        var otherTool = needed.tool == request.tool ? needed.fromTool : needed.tool;
-        var otherPose = needed.tool == request.tool ? needed.from : needed.to;
-        for (index in 0...requests.length)
-          if (requests[index].tool == otherTool && TendingPoses.same(requests[index].pose, otherPose)
-            && state.resolvedPoses.exists(index)) exchangeRequests.push(needed);
+      for (needed in ctx.transferRequests) {
+        if (needed.role == Exchange
+          && ((needed.tool == request.tool && TendingPoses.same(needed.to, request.pose))
+          || (needed.fromTool == request.tool && TendingPoses.same(needed.from, request.pose)))) {
+          var otherTool = needed.tool == request.tool ? needed.fromTool : needed.tool;
+          var otherPose = needed.tool == request.tool ? needed.from : needed.to;
+          for (index in 0...requests.length) {
+            if (requests[index].tool == otherTool && TendingPoses.same(requests[index].pose, otherPose)
+              && state.resolvedPoses.exists(index)) {
+              exchangeRequests.push(needed);
+            }
+          }
+        }
       }
       var exchangeSeeds:Array<Array<Float>> = [];
       var exchangeYaws:Array<Float> = [];
       for (needed in exchangeRequests) {
         var otherTool = needed.tool == request.tool ? needed.fromTool : needed.tool;
         var otherPose = needed.tool == request.tool ? needed.from : needed.to;
-        for (index in 0...requests.length)
+        for (index in 0...requests.length) {
           if (requests[index].tool == otherTool && TendingPoses.same(requests[index].pose, otherPose)) {
             exchangeSeeds.push(solved[index]);
             exchangeYaws.push(yawsSolved[index]);
           }
+        }
       }
       if (exchangeYaws.length > 0)
         yaws = exchangeYaws.concat([for (yaw in yaws) if (!exchangeYaws.contains(yaw)) yaw]);
       var prepareStaging = TendingPoses.same(request.pose, At(ViseLoad, Approach)), stagingIndex = -1;
-      for (index in 0...requests.length)
+      for (index in 0...requests.length) {
         if (requests[index].tool == request.tool
-          && TendingPoses.same(requests[index].pose, Guide(OutsideStaging))) stagingIndex = index;
+          && TendingPoses.same(requests[index].pose, Guide(OutsideStaging))) {
+          stagingIndex = index;
+        }
+      }
       var stagingChecks:Array<ReachClearanceCheck> = [];
       if (prepareStaging) {
         if (stagingIndex < 0) throw "Approach ranking lost its cell-derived staging pose";
         var stagingBodies = pointBodies.copy();
-        for (body in state.bodies) if (ctx.closedDoorIds.indexOf(body.id) >= 0) stagingBodies.push(body);
+        for (body in state.bodies) {
+          if (ctx.closedDoorIds.contains(body.id)) stagingBodies.push(body);
+        }
         for (body in state.sweptDoorBodies) stagingBodies.push(body);
         stagingChecks = TendingReachCollision.reachClearances(arm,
           stagingBodies,
@@ -268,7 +293,7 @@ class TendingReachPoseSelector {
             problem = "saved contact collides";
           else if (rankEntry) problem = TendingReachGeometry.insertionFailure(arm, solved[i], solved[paired]);
         }
-        if (problem == null && incoming != null && yaws.indexOf(yawsSolved[i]) < 0)
+        if (problem == null && incoming != null && !yaws.contains(yawsSolved[i]))
           problem = "inventory grasp roll changed";
         if (problem == null && i > 0 && requests[i - 1].tool == request.tool
           && TendingReachGeometry.transitWaypoint(request.pose)) {
@@ -279,11 +304,13 @@ class TendingReachPoseSelector {
         if (problem == null && TendingPoses.same(request.pose, Guide(OutsideStaging))
           && !TendingReachCollision.outsideFront(arm, solved[i], pointBodies,
           TendingReachGeometry.transform(state.armPlacement),
-          ctx.cell.opening.y - CollisionClearance.MARGIN * 1000))
+          ctx.cell.opening.y - CollisionClearance.MARGIN * 1000)) {
           problem = "saved holding posture extends into the enclosure";
+        }
         if (problem == null && prepareStaging
-          && TendingReachCollision.firstViolation(stagingChecks, solved[stagingIndex]) != null)
+          && TendingReachCollision.firstViolation(stagingChecks, solved[stagingIndex]) != null) {
           problem = "saved staging posture no longer clears its physical states";
+        }
         TendingReachCollision.disposeClearances(pointClearance);
         TendingReachCollision.disposeClearances(pairedClearance);
         TendingReachCollision.disposeClearances(stagingChecks);
@@ -297,10 +324,12 @@ class TendingReachPoseSelector {
       if (incoming != null) routeSeeds.push(turnReference);
       if (i > 0 && requests[i - 1].tool == request.tool) routeSeeds.push(solved[i - 1]);
       routeSeeds.push(solved[i]);
-      for (pan in [-Math.PI / 2, 0.0, Math.PI / 2, Math.PI])
-        for (elbow in [-Math.PI / 2, Math.PI / 2])
+      for (pan in [-Math.PI / 2, 0.0, Math.PI / 2, Math.PI]) {
+        for (elbow in [-Math.PI / 2, Math.PI / 2]) {
           for (wristSeed in [-Math.PI / 2, Math.PI / 2])
             routeSeeds.push([pan, -Math.PI / 2, elbow, -elbow, wristSeed, 0.0]);
+        }
+      }
       for (yaw in yaws) {
         if (selected != null && !rankEntry) break;
         var reportedPairFailure = false;
@@ -480,7 +509,7 @@ class TendingReachPoseSelector {
               var key = !attempt.converged ? "IK" : !TendingReachGeometry.withinMargins(arm, attempt.q)
                 ? "margin" : own != null ? 'self ${own.a}/${own.b}' : obstacle != null
                 ? 'cell ${obstacle.a}/${obstacle.b}' : "unknown";
-              if (poseFailures.length < 8 && poseFailureKeys.indexOf(key) < 0) {
+              if (poseFailures.length < 8 && !poseFailureKeys.contains(key)) {
                 poseFailureKeys.push(key);
                 poseFailures.push('roll=$yaw $key: ' + (!attempt.converged
                   ? '${attempt.positionError}/${attempt.orientationError}'
@@ -520,9 +549,14 @@ class TendingReachPoseSelector {
           var entry = selected.entry;
           if (entry == null) throw "A selected production station must own its certified entry";
           var owned:Null<TendingTransferRequest> = incoming;
-          if (owned == null) for (needed in ctx.transferRequests)
-            if (needed.role == ViseEntry && needed.tool == request.tool
-            && TendingPoses.same(needed.to, request.pose)) owned = needed;
+          if (owned == null) {
+            for (needed in ctx.transferRequests) {
+              if (needed.role == ViseEntry && needed.tool == request.tool
+                && TendingPoses.same(needed.to, request.pose)) {
+                owned = needed;
+              }
+            }
+          }
           if (owned != null)
             state.certifiedEntries.set(TendingReachGeometry.certificateKey(owned), {request: owned, positions: entry});
           if (incoming != null) {
@@ -532,11 +566,13 @@ class TendingReachPoseSelector {
             targets[clearanceIndex] = lifted.target;
             yawsSolved[clearanceIndex] = lifted.toolYaw;
             state.retainedPoses.set(clearanceIndex, true);
-            for (needed in ctx.transferRequests)
+            for (needed in ctx.transferRequests) {
               if (needed.role == TrayApproach && needed.tool == request.tool
-                && TendingPoses.same(needed.to, request.pose))
+                && TendingPoses.same(needed.to, request.pose)) {
                 state.certifiedEntries.set(TendingReachGeometry.certificateKey(needed),
                   {request: needed, positions: descent});
+              }
+            }
           }
         }
       } else {
@@ -570,7 +606,7 @@ class TendingReachPoseSelector {
       exchangeRequests:Array<TendingTransferRequest>,
       reportedPairFailure:Bool,
       pairFailures:Array<String>,
-      progress:String->Void):{
+      progress:(String) -> Void):{
         ok:Bool,
         reportedPairFailure:Bool,
         seconds:Float,
@@ -639,11 +675,13 @@ class TendingReachPoseSelector {
     if (rawSpace == null) throw "Station ranking lost its payload collision space";
     var space = rawSpace;
     var entryPlanner = new RrtConnect(space, 17);
-    if (rankApproach) entryPlanner.hints = [for (index in 0...requests.length)
-      if (requests[index].tool == request.tool && switch requests[index].pose {
-        case Guide(_): true;
-        case _: false;
-      }) solved[index]];
+    if (rankApproach) {
+      entryPlanner.hints = [for (index in 0...requests.length)
+        if (requests[index].tool == request.tool && switch requests[index].pose {
+          case Guide(_): true;
+          case _: false;
+        }) solved[index]];
+    }
     if (rankApproach) {
       // Forward guides may lie on another wrist/elbow branch. Also propose guides
       // solved backward from this goal; the planner checks every point and edge.
@@ -709,12 +747,13 @@ class TendingReachPoseSelector {
     }
     if (!reportedPairFailure && selected == null && entryPlanner.hints.length > 0)
       progress('entry endpoints: ' + candidateFrom.join(",") + ' -> ' + entryGoal.join(","));
-    if (!reportedPairFailure && selected == null && entryPlanner.hints.length > 0)
+    if (!reportedPairFailure && selected == null && entryPlanner.hints.length > 0) {
       progress('entry hints for ${TendingPoses.name(request.pose)}: '
         + [for (hint in entryPlanner.hints) {
           var problem = space.invalid(hint);
-          problem == null ? "clear" : problem;
+          problem ?? "clear";
         }].join("; "));
+    }
     if (selected == null && rankApproach) progress('trying entry winding: ' + entryGoal.join(","));
     var entry = entryPlanner.plan(candidateFrom, entryGoal);
     if (entry.waypoints == null && candidateStaging != null) {
@@ -760,18 +799,22 @@ class TendingReachPoseSelector {
             var witness = holding.exterior.copy();
             if (!TendingReachGeometry.samePosition(witness[witness.length - 1], anchor)) witness.push(anchor);
             var edges:Array<Float> = [], validWitness = true;
-            for (point in witness) if (closedSpace.invalid(point) != null) {
-              validWitness = false;
-              break;
+            for (point in witness) {
+              if (closedSpace.invalid(point) != null) {
+                validWitness = false;
+                break;
+              }
             }
             if (validWitness) {
               for (index in 1...witness.length) {
                 for (value in witness[index - 1]) edges.push(value);
                 for (value in witness[index]) edges.push(value);
               }
-              if (witness.length > 1)
-                for (clear in closedSpace.edgesClear(edges, witness.length - 1))
+              if (witness.length > 1) {
+                for (clear in closedSpace.edgesClear(edges, witness.length - 1)) {
                   if (!clear) validWitness = false;
+                }
+              }
             }
             if (validWitness) continue;
             var outsidePlanner = new RrtConnect(closedSpace, 17);
@@ -808,10 +851,12 @@ class TendingReachPoseSelector {
     for (needed in exchangeRequests) {
       var other = -1;
       var destination = needed.tool == request.tool;
-      for (index in 0...requests.length)
+      for (index in 0...requests.length) {
         if (requests[index].tool == (destination ? needed.fromTool : needed.tool)
-          && TendingPoses.same(requests[index].pose, destination ? needed.from : needed.to))
+          && TendingPoses.same(requests[index].pose, destination ? needed.from : needed.to)) {
           other = index;
+        }
+      }
       if (other < 0) throw "Exchange ranking lost its other endpoint";
       var exchangeSpace = state.exchangeSpaces.get(needed.tool);
       if (exchangeSpace == null) throw "Exchange ranking lost its two-payload collision space";

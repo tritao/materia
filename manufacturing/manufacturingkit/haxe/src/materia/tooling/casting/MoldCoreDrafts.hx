@@ -16,12 +16,12 @@ typedef CoreDraftSection = {
 
 /** Supported ruled draft intent, proven against the whole finished cavity. */
 class MoldCoreDrafts {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   public static function hasDraft(region:CastingRegion, id:String):Bool {
     var found:Array<CoreDraftSection> = [];
     collect(region, id, found);
-    return found.filter(candidate -> candidate.degrees > 0).length > 0;
+    return found.any(candidate -> candidate.degrees > 0);
   }
 
   public static function section(region:CastingRegion, id:String, toleranceMm3:Float):Null<CoreDraftSection> {
@@ -30,7 +30,9 @@ class MoldCoreDrafts {
     if (found.length != 1) return null;
     var candidate = found[0], normal = F.transformVector(candidate.pose, 0, 0, 1);
     if (Math.abs(normal.x) > EPS || Math.abs(normal.y) > EPS
-      || normal.z < 1 - EPS || candidate.degrees <= 0 || !tangentArcs(candidate.opening)) return null;
+      || normal.z < 1 - EPS || candidate.degrees <= 0 || !tangentArcs(candidate.opening)) {
+      return null;
+    }
     var missing = MoldRegions.volume(CastingRegion.Difference(region, [candidate.region]), id);
     var excess = MoldRegions.volume(CastingRegion.Difference(candidate.region, [region]), id);
     return missing + excess <= toleranceMm3 ? candidate : null;
@@ -39,14 +41,16 @@ class MoldCoreDrafts {
   static function collect(region:CastingRegion, id:String, found:Array<CoreDraftSection>):Void {
     switch region {
       case Drafted(featureId, opening, pose, depth, degrees):
-        if (featureId == id) found.push({
-          region: region,
-          featureId: featureId,
-          opening: opening,
-          pose: pose,
-          depth: depth,
-          degrees: degrees
-        });
+        if (featureId == id) {
+          found.push({
+            region: region,
+            featureId: featureId,
+            opening: opening,
+            pose: pose,
+            depth: depth,
+            degrees: degrees
+          });
+        }
       case Union(children), Intersection(children):
         for (child in children) collect(child, id, found);
       case Difference(body, cuts):
@@ -57,9 +61,9 @@ class MoldCoreDrafts {
   }
 
   /** Offset tangent arcs retain their angular limits, so their ruled walls
-	 * remain exact cones. Non-tangent arc trims require a different construction.
-	 * Sharp line/line corners still have exact planar draft faces.
-	 */
+   * remain exact cones. Non-tangent arc trims require a different construction.
+   * Sharp line/line corners still have exact planar draft faces.
+   */
   static function tangentArcs(profile:Array<CastingSegment>):Bool {
     for (index in 0...profile.length) {
       var a = profile[index], b = profile[(index + 1) % profile.length];

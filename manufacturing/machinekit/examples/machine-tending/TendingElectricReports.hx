@@ -223,10 +223,14 @@ class TendingElectricReports {
   public static function withFields(object:JsonObject, changes:Array<JsonField>):JsonObject {
     var result:Array<JsonField> = [for (field in object) {
       var kept = field;
-      for (change in changes) if (change.name == field.name) kept = change;
+      for (change in changes) {
+        if (change.name == field.name) kept = change;
+      }
       kept;
     }];
-    for (change in changes) if (!object.has(change.name)) result.push(change);
+    for (change in changes) {
+      if (!object.has(change.name)) result.push(change);
+    }
     return JsonObject.of(result);
   }
 }

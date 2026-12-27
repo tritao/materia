@@ -15,7 +15,7 @@ class PlanningScrewTests {
     if (!ok) throw message;
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, message);
@@ -146,9 +146,10 @@ class PlanningScrewTests {
     } else {
       check(!runner.completed() && runner.failure() != null && retained == 0,
         "A fault must not produce an accepted support attachment");
-      if (mode == "missing-presence")
+      if (mode == "missing-presence") {
         check(pickups == 0 && prepared == 0 && cell.parent("screw") == null,
           "Missing presence must refuse before pickup");
+      }
       else {
         check(pickups == 1 && cell.parent("screw") == "driver",
           "Failed processes must preserve explicit retained ownership for rework");

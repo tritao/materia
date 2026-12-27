@@ -57,9 +57,13 @@ class TighteningModel {
       joint.springRate,
       joint.stiffnessNmPerRad,
       joint.stripTorque
-    ]) if (!Math.isFinite(value) || value <= 0) throw "Tightening joint needs finite positive geometry and response";
+    ]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Tightening joint needs finite positive geometry and response";
+    }
     if (!Math.isFinite(joint.runDownMm) || joint.runDownMm < 0 || !Math.isFinite(joint.prevailingTorque)
-      || joint.prevailingTorque < 0) throw "Tightening joint has invalid run-down or prevailing torque";
+      || joint.prevailingTorque < 0) {
+      throw "Tightening joint has invalid run-down or prevailing torque";
+    }
     this.program = program;
     this.joint = {
       leadMm: joint.leadMm,
@@ -94,17 +98,23 @@ class TighteningModel {
   /** Continue a successfully seated joint without losing its calibrated travel or elastic rotation. */
   public function retighten(next:TighteningProgram, qualified:TighteningJoint):TighteningModel {
     if (result != ScrewdriverContract.OK
-      || !engaged || !started || advanceMm != contactRunDownMm) throw "Retightening needs a successfully seated screw";
+      || !engaged || !started || advanceMm != contactRunDownMm) {
+      throw "Retightening needs a successfully seated screw";
+    }
     var resumed = new TighteningModel(next, qualified);
     var other = resumed.joint;
     if (joint.leadMm != other.leadMm || joint.runDownMm != other.runDownMm
       || joint.leadInMm != other.leadInMm || joint.maximumAxisAngle != other.maximumAxisAngle
       || joint.springRate != other.springRate || joint.prevailingTorque != other.prevailingTorque
       || joint.stiffnessNmPerRad != other.stiffnessNmPerRad || joint.stripTorque
-      != other.stripTorque) throw "Retightening cannot change the engaged joint's geometry or response";
+      != other.stripTorque) {
+      throw "Retightening cannot change the engaged joint's geometry or response";
+    }
     if (next.stopAtSeat) throw "Retightening needs a final program, not another head-seat stop";
     if (next.settings.targetTorque <= torqueNm || next.settings.maximumRunDownAngle
-      < snugAngle) throw "Retightening needs a higher target and the original run-down allowance";
+      < snugAngle) {
+      throw "Retightening needs a higher target and the original run-down allowance";
+    }
     resumed.contactRunDownMm = contactRunDownMm;
     resumed.advanceMm = advanceMm;
     resumed.snugAngle = snugAngle;
@@ -144,17 +154,21 @@ class TighteningModel {
     contactRunDownMm = travelled;
     snugAngle = angle;
   }
-  public function speed():Float return result != ScrewdriverContract.NONE
-    || !started ? 0 : (phase == ScrewdriverContract.FINAL
+  public function speed():Float return (result != ScrewdriverContract.NONE
+    || !started) ? 0 : (phase == ScrewdriverContract.FINAL
     || phase == ScrewdriverContract.SNUG) ? program.settings.finalSpeed : program.settings.runDownSpeed;
 
   /** `speed` is the requested rate; the simulation sensor replaces it with measured shaft speed. */
   public function step(input:TighteningInput):ScrewdriverReading {
     if (input == null) throw "Tightening model needs a sampled screw state";
     for (value in [input.angle, input.strokeMm, input.radialErrorMm,
-      input.axialErrorMm, input.axisAngle]) if (!Math.isFinite(value)) throw "Tightening sample must be finite";
+      input.axialErrorMm, input.axisAngle]) {
+      if (!Math.isFinite(value)) throw "Tightening sample must be finite";
+    }
     if (input.strokeMm < 0
-      || input.radialErrorMm < 0 || input.axisAngle < 0) throw "Tightening sample has negative geometry";
+      || input.radialErrorMm < 0 || input.axisAngle < 0) {
+      throw "Tightening sample has negative geometry";
+    }
     strokeMm = input.strokeMm;
     vacuum = input.vacuum;
     shaftSpeed = 0;
@@ -177,10 +191,14 @@ class TighteningModel {
     var minimumForce = joint.springRate * settings.minimumStroke;
     var maximumForce = joint.springRate * settings.maximumStroke;
     if (engaged
-      && (force < minimumForce - 1e-9 || force > maximumForce + 1e-9)) return finish(ScrewdriverContract.NO_START);
+      && (force < minimumForce - 1e-9 || force > maximumForce + 1e-9)) {
+      return finish(ScrewdriverContract.NO_START);
+    }
     if (recontact) {
       if (input.radialErrorMm > joint.leadInMm
-        || input.axisAngle > joint.maximumAxisAngle) return finish(ScrewdriverContract.NO_START);
+        || input.axisAngle > joint.maximumAxisAngle) {
+        return finish(ScrewdriverContract.NO_START);
+      }
       recontact = false;
     }
     if (!engaged) {

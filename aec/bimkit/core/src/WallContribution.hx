@@ -25,15 +25,17 @@ struct WallSection {
   public function outline(flange:Float, web:Float):Array<Array<Float>> {
     final t = thickness;
     final sign = flipped ? -1 : 1;
-    if (lip == 0) return [
-      [0.0, 0.0], [flange, 0.0], [flange, t], [t, t], [t, web - t], [flange, web - t], [flange, web], [
-        0.0,
-        web
-      ]
-    ].map(point -> [
-      sign * (point[0] - flange / 2),
-      point[1] - web / 2
-    ]);
+    if (lip == 0) {
+      return [
+        [0.0, 0.0], [flange, 0.0], [flange, t], [t, t], [t, web - t], [flange, web - t], [flange, web], [
+          0.0,
+          web
+        ]
+      ].map(point -> [
+        sign * (point[0] - flange / 2),
+        point[1] - web / 2
+      ]);
+    }
     return [
       [0.0, 0.0], [flange, 0.0], [flange, lip], [flange - t, lip],
       [flange - t, t], [t, t], [t, web - t], [flange - t, web - t],

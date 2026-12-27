@@ -15,8 +15,8 @@ class MillFabricationPreview {
       foundation:machinekit.structural.MineralFoundation,
       stem:String,
       processId:String,
-      ?extraChecks:materia.tooling.casting.CastingMoldPlan->machinekit.tooling.CastingMoldCad
-    .CastingMoldReview->Void):Void {
+      ?extraChecks:(materia.tooling.casting.CastingMoldPlan,
+    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void):Void {
     var cwd = std.fs.Files.workingDirectory().toString();
     var root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/manufacturing/machinekit/examples/bench-mill" : cwd;

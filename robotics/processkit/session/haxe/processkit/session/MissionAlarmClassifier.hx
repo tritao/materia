@@ -16,13 +16,14 @@ class MissionAlarmClassifier {
       emergencyStopped:Bool,
       ?look:MissionPerception.PerceptionFailure):RobotCellAlarm {
     if (emergencyStopped) return EmergencyStop;
-    if (step.kind == "look" || step.kind == "solveCamera")
+    if (step.kind == "look" || step.kind == "solveCamera") {
       return look != null && look.missingPart ? EmptyInfeed : look != null && look.unexpectedPart ? OutfeedOccupied
         : VisionFailure;
+    }
     var condition = step.waitFor;
     if (step.kind == "waitFor" && condition != null) {
       var alarm = condition.alarm;
-      return alarm == null ? WaitTimeout : alarm;
+      return alarm ?? WaitTimeout;
     }
     if (missedGrasp) return MissedGrasp;
     return MotionFailure;

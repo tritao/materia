@@ -3,16 +3,16 @@ package machinekit.pendant.device;
 import MachineKitPendant;
 import std.bytes.Bytes;
 /**
-	The pendant firmware's own core (machinekit/pendant_core), running in the simulator: feed it the controls and the
-	controller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond
-	clock.
-**/
+  The pendant firmware's own core (machinekit/pendant_core), running in the simulator: feed it the controls and the
+  controller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond
+  clock.
+ **/
 class VirtualPendant implements std.Disposable {
-  public static inline var WIDTH = 128;
-  public static inline var HEIGHT = 64;
-  public static inline var POWER_ON = 0;
-  public static inline var POWER_DIM = 1;
-  public static inline var POWER_OFF = 2;
+  public static inline final WIDTH = 128;
+  public static inline final HEIGHT = 64;
+  public static inline final POWER_ON = 0;
+  public static inline final POWER_DIM = 1;
+  public static inline final POWER_OFF = 2;
 
   final owner:Ownedpendant_virtual_handle;
 
@@ -45,10 +45,10 @@ class VirtualPendant implements std.Disposable {
   }
 
   /**
-	 * Attaches the cabinet-node operator service as the pendant's controller, with the host's part played inside: an allowing
-	 * state and the profile's labels. `profile`, `reasons` and `labels` are a compiled profile's records (`CompiledPendant`).
-	 * From then on the screen and the LEDs follow the controller.
-	 **/
+   * Attaches the cabinet-node operator service as the pendant's controller, with the host's part played inside: an allowing
+   * state and the profile's labels. `profile`, `reasons` and `labels` are a compiled profile's records (`CompiledPendant`).
+   * From then on the screen and the LEDs follow the controller.
+   **/
   public function attachController(nowMs:Int, profile:Bytes, reasons:Array<Bytes>, labels:Array<Bytes>):Void {
     var status = MachineKitPendant.pendant_virtual_attach_controller(owner.borrow(),
       nowMs,

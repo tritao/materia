@@ -33,7 +33,7 @@ class SheetHemSmoke {
   static function near(actual:Float, expected:Float, message:String):Void {
     check(Math.abs(actual - expected) < 1e-7, message);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     var refused = false;
     try {
       action();
@@ -83,45 +83,47 @@ class SheetHemSmoke {
   }
   static function documentCases():Void {
     for (spec in [HemSpec.Closed,
-      HemSpec.Open(2), HemSpec.Teardrop(0, null), HemSpec.Teardrop(0.2, 1.2)]) for (side in [
+      HemSpec.Open(2), HemSpec.Teardrop(0, null), HemSpec.Teardrop(0.2, 1.2)]) {
+      for (side in [
         SheetSide.A,
         SheetSide.B
       ]) {
-      var document = new Document();
-      var source = document.add(new ConstrainedSketchFeature(sketch()));
-      var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
-      document.recompute();
-      var feature = document.add(new SheetHemFeature(base, [pick(base)], spec, 10, side));
-      document.setOutput(feature);
-      document.recompute();
-      var originalNames = names(feature);
-      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(feature).borrowHandle()) != 0, "document hem is valid");
-      var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = loaded.featureById(feature.id.toInt()) as? SheetHemFeature;
-      if (restored == null) throw "unexpected saved hem type";
-      check(restored.type == feature.type && restored.side == side, "typed hem choice and side round trip");
-      near(restored.sheet().bend(restored.bendIds()[0]).radius,
-        feature.sheet().bend(feature.bendIds()[0]).radius,
-        "derived hem radius round trips");
-      check(names(restored) == originalNames, "hem face names round trip");
-      check(restored.wallIds()[0] == feature.wallIds()[0] && restored.bendIds()[0] == feature.bendIds()[0],
-        "hem authored ids round trip");
-      feature.length.set(11);
-      document.recompute();
-      near(feature.sheet().wall(feature.wallIds()[0]).outline.area(), 220, "hem length parameter edits return area");
-      check(names(feature) == originalNames, "hem length edits preserve surviving face names");
-      check(document.undo(), "undo hem length edit");
-      document.recompute();
-      near(feature.length.value, 10, "undo restores hem dimensions");
-      check(document.redo(), "redo hem length edit");
-      document.recompute();
-      if (feature.type == HemType.Teardrop && feature.radius == null) {
-        base.thickness.set(3);
+        var document = new Document();
+        var source = document.add(new ConstrainedSketchFeature(sketch()));
+        var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
         document.recompute();
-        near(feature.sheet().bend(feature.bendIds()[0]).radius, 2, "hem default bulb radius derives from thickness");
+        var feature = document.add(new SheetHemFeature(base, [pick(base)], spec, 10, side));
+        document.setOutput(feature);
+        document.recompute();
+        var originalNames = names(feature);
+        check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(feature).borrowHandle()) != 0, "document hem is valid");
+        var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+        var restored = loaded.featureById(feature.id.toInt()) as? SheetHemFeature;
+        if (restored == null) throw "unexpected saved hem type";
+        check(restored.type == feature.type && restored.side == side, "typed hem choice and side round trip");
+        near(restored.sheet().bend(restored.bendIds()[0]).radius,
+          feature.sheet().bend(feature.bendIds()[0]).radius,
+          "derived hem radius round trips");
+        check(names(restored) == originalNames, "hem face names round trip");
+        check(restored.wallIds()[0] == feature.wallIds()[0] && restored.bendIds()[0] == feature.bendIds()[0],
+          "hem authored ids round trip");
+        feature.length.set(11);
+        document.recompute();
+        near(feature.sheet().wall(feature.wallIds()[0]).outline.area(), 220, "hem length parameter edits return area");
+        check(names(feature) == originalNames, "hem length edits preserve surviving face names");
+        check(document.undo(), "undo hem length edit");
+        document.recompute();
+        near(feature.length.value, 10, "undo restores hem dimensions");
+        check(document.redo(), "redo hem length edit");
+        document.recompute();
+        if (feature.type == HemType.Teardrop && feature.radius == null) {
+          base.thickness.set(3);
+          document.recompute();
+          near(feature.sheet().bend(feature.bendIds()[0]).radius, 2, "hem default bulb radius derives from thickness");
+        }
+        loaded.close();
+        document.close();
       }
-      loaded.close();
-      document.close();
     }
     var builder = new DocumentBuilder();
     var length = builder.length("hem.return", 10);
@@ -138,33 +140,38 @@ class SheetHemSmoke {
   }
   public static function run():Int {
     assertions = 0;
-    for (type in [HemType.Closed, HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-      var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet;
-      var wall = graphPart.wall(WallOutline.rectangle(30, 20));
-      var gap = type == Open ? 2.0 : 0.0;
-      var hem = SheetHem.add(graph, wall.id, new WallEdge(1), graphPart.nextWall(), graphPart.nextBend(), type, 10, gap,
-        side);
-      var bend = hem.bends()[0];
-      near(bend.radius, type == Closed ? 0 : 1, "hem radius follows its type");
-      check((side == A && bend.angle > 0) || (side == B && bend.angle < 0), "hem side selects the fold sign");
-      if (type == Teardrop) {
-        near(bend.radius * (1 - Math.cos(Math.abs(bend.angle))) + 10 * Math.sin(Math.abs(bend.angle)),
+    for (type in [HemType.Closed, HemType.Open, HemType.Teardrop]) {
+      for (side in [SheetSide.A, SheetSide.B]) {
+        var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet;
+        var wall = graphPart.wall(WallOutline.rectangle(30, 20));
+        var gap = type == Open ? 2.0 : 0.0;
+        var hem = SheetHem.add(graph, wall.id, new WallEdge(1), graphPart.nextWall(), graphPart.nextBend(), type, 10,
           gap,
-          "teardrop tip reaches its authored gap");
-        check(Math.abs(bend.angle) > Math.PI, "teardrop return passes a half turn");
-      }
-      for (state in [hem.flat(), hem.flat().set(bend.id, bend.angle / 2), hem.folded()]) {
-        var solid = SheetSolid.build(hem, state);
-        check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "exact hem flat/folded solid is valid");
-        check(solid.subshapeCount(CadKit.ShapeKind.Solid) == 1, "hem material remains one solid");
-        var currentAngle = Math.abs(state.angle(bend.id));
-        near(solid.volume(),
-          1200 + 20 * 1.5 * (Math.abs(bend.angle) * (bend.radius + 0.57) + currentAngle * 0.18),
-          "hem state volume follows independent neutral-length integral");
-        if (currentAngle > 0) near(hem.evaluate(state).bend(bend.id).curvedNeutralRadius() * currentAngle,
-          Math.abs(bend.angle) * (bend.radius + 0.57),
-          "hem partial state conserves neutral length");
-        solid.close();
+          side);
+        var bend = hem.bends()[0];
+        near(bend.radius, type == Closed ? 0 : 1, "hem radius follows its type");
+        check((side == A && bend.angle > 0) || (side == B && bend.angle < 0), "hem side selects the fold sign");
+        if (type == Teardrop) {
+          near(bend.radius * (1 - Math.cos(Math.abs(bend.angle))) + 10 * Math.sin(Math.abs(bend.angle)),
+            gap,
+            "teardrop tip reaches its authored gap");
+          check(Math.abs(bend.angle) > Math.PI, "teardrop return passes a half turn");
+        }
+        for (state in [hem.flat(), hem.flat().set(bend.id, bend.angle / 2), hem.folded()]) {
+          var solid = SheetSolid.build(hem, state);
+          check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "exact hem flat/folded solid is valid");
+          check(solid.subshapeCount(CadKit.ShapeKind.Solid) == 1, "hem material remains one solid");
+          var currentAngle = Math.abs(state.angle(bend.id));
+          near(solid.volume(),
+            1200 + 20 * 1.5 * (Math.abs(bend.angle) * (bend.radius + 0.57) + currentAngle * 0.18),
+            "hem state volume follows independent neutral-length integral");
+          if (currentAngle > 0) {
+            near(hem.evaluate(state).bend(bend.id).curvedNeutralRadius() * currentAngle,
+              Math.abs(bend.angle) * (bend.radius + 0.57),
+              "hem partial state conserves neutral length");
+          }
+          solid.close();
+        }
       }
     }
     var opened = HemGeometry.derive(Teardrop, 10, 0.2, 1.5, 1);

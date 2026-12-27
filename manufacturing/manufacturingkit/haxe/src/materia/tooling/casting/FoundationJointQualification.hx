@@ -12,15 +12,25 @@ import materia.tooling.ToolingValidation.ToolingReadiness;
 class FoundationJointQualification {
   public static function missingSource(input:CastingToolingInput):Null<ToolingValidation> {
     var missing:Array<String> = [], context = input.interfaceContext;
-    for (insert in input.inserts) if (insert.role == materia.casting.InsertSpec.InsertRole.ColumnMount) {
-      var found = false;
-      if (context != null) {
-        var bindings = context.inserts.filter(binding -> binding.id == insert.id);
-        if (bindings.length
-          == 1) for (instance in context.foundationJoints) for (seat in instance.joint.seats) if (seat.lower.member
-          == bindings[0].member || seat.upper.member == bindings[0].member) found = true;
+    for (insert in input.inserts) {
+      if (insert.role == materia.casting.InsertSpec.InsertRole.ColumnMount) {
+        var found = false;
+        if (context != null) {
+          var bindings = context.inserts.filter(binding -> binding.id == insert.id);
+          if (bindings.length
+            == 1) {
+            for (instance in context.foundationJoints) {
+              for (seat in instance.joint.seats) {
+                if (seat.lower.member
+                  == bindings[0].member || seat.upper.member == bindings[0].member) {
+                  found = true;
+                }
+              }
+            }
+          }
+        }
+        if (!found) missing.push(insert.id);
       }
-      if (!found) missing.push(insert.id);
     }
     if (missing.length == 0) return null;
     std.Comparison.sort(missing);
@@ -32,8 +42,12 @@ class FoundationJointQualification {
   public static function analyze(input:CastingToolingInput,
       processes:Array<CastingMoldPlan.FoundationJointProcess>):Array<ToolingValidation> {
     var context = input.interfaceContext, result:Array<ToolingValidation> = [];
-    for (process in processes) if (context == null || context.foundationJoints.filter(j -> j.id
-      == process.jointId).length != 1) throw "Unknown source foundation joint process: " + process.jointId;
+    for (process in processes) {
+      if (context == null || context.foundationJoints.count(j -> j.id
+        == process.jointId) != 1) {
+        throw "Unknown source foundation joint process: " + process.jointId;
+      }
+    }
     if (context == null) return result;
     for (instance in context.foundationJoints) {
       var prefix = "tooling.foundation-joint."
@@ -83,7 +97,8 @@ class FoundationJointQualification {
     expected.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     var stored = actual.filter(check -> check.rule.startsWith("tooling.foundation-joint."));
     stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
-    if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling
-      .ToolingCodec.canonical(stored)) throw "Foundation joint validation differs from source and process choices";
+    if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec.canonical(stored)) {
+      throw "Foundation joint validation differs from source and process choices";
+    }
   }
 }

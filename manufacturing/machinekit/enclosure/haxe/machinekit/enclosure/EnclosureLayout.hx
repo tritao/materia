@@ -25,11 +25,17 @@ class EnclosureLayout {
   public final stroke:Float;
   public function new(input:EnclosureLayoutInput) {
     for (box in [input.swept,
-      input.loading, input.plinth]) if (!Math.isFinite(box.minX + box.minY + box.minZ + box.maxX + box.maxY + box.maxZ)
-      || box.minX >= box.maxX
-      || box.minY >= box.maxY || box.minZ >= box.maxZ) throw "Enclosure layout needs finite nonempty bounds";
+      input.loading, input.plinth]) {
+      if (!Math.isFinite(box.minX + box.minY + box.minZ + box.maxX + box.maxY + box.maxZ)
+        || box.minX >= box.maxX
+        || box.minY >= box.maxY || box.minZ >= box.maxZ) {
+        throw "Enclosure layout needs finite nonempty bounds";
+      }
+    }
     if (!(input.margin >= 50) || !(input.openingWidth > 0)
-      || !Math.isFinite(input.margin + input.openingWidth + input.floorZ)) throw "Invalid enclosure layout allowances";
+      || !Math.isFinite(input.margin + input.openingWidth + input.floorZ)) {
+      throw "Invalid enclosure layout allowances";
+    }
     this.input = input;
     doorX = (input.loading.minX + input.loading.maxX) / 2;
     doorWidth = Math.max(input.openingWidth, input.loading.maxX - input.loading.minX + 2 * input.margin);
@@ -41,9 +47,13 @@ class EnclosureLayout {
     rearY = input.swept.maxY + input.margin;
     roofZ = Math.max(input.swept.maxZ, input.loading.maxZ) + input.margin;
     if (input.floorZ + 40 >= input.loading.minZ
-      || input.floorZ >= roofZ) throw "Tray datum obstructs the loading opening";
+      || input.floorZ >= roofZ) {
+      throw "Tray datum obstructs the loading opening";
+    }
     if (input.plinth.minX <= lowX || input.plinth.maxX >= highX
-      || input.plinth.minY <= frontY || input.plinth.maxY >= rearY) throw "Plinth interface must fit inside tray";
+      || input.plinth.minY <= frontY || input.plinth.maxY >= rearY) {
+      throw "Plinth interface must fit inside tray";
+    }
   }
   public function width():Float return highX - lowX;
   public function depth():Float return rearY - frontY;

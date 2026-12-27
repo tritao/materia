@@ -6,7 +6,7 @@ import humankit.HumanLimb;
 /** Reaches a button, holds contact briefly, and releases the arm. */
 class Press extends HumanActionBase {
   public private(set) var point:Array<Float>;
-  final pointProvider:Null<Void->Array<Float>>;
+  final pointProvider:Null<() -> Array<Float>>;
   public final limb:HumanLimb;
   public final ramp:Float;
   public final hold:Float;
@@ -20,7 +20,7 @@ class Press extends HumanActionBase {
       limb:HumanLimb = ArmR,
       ramp:Float = 0.2,
       hold:Float = 0.15,
-      ?pointProvider:Void->Array<Float>) {
+      ?pointProvider:() -> Array<Float>) {
     super();
     this.point = point.copy();
     this.limb = limb;
@@ -66,7 +66,9 @@ class Press extends HumanActionBase {
       if (progress >= 1.0) {
         worker.clearReach(limb);
         done = true;
-      } else worker.setReachWorld(limb, point, 1.0 - HumanActionBase.smooth(progress));
+      } else {
+        worker.setReachWorld(limb, point, 1.0 - HumanActionBase.smooth(progress));
+      }
     }
   }
 }

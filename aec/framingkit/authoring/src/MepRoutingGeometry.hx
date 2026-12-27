@@ -156,9 +156,10 @@ internal class MepRoutingGeometry {
     final wallHead = storey.elevation + storey.clearHeight;
     final horizZ = Math.max(cur.z, target.z) >= wallHead - 200.0 ? Math.max(cur.z, target.z) : cur.z;
     if (Math.abs(cur.z - horizZ) > 0.5) cur = appendPt(cur, new Pt3(cur.x, cur.y, horizZ), path);
-    if (Math.abs(cur.x - target.x) > 0.5 || Math.abs(cur.y - target.y) > 0.5)
+    if (Math.abs(cur.x - target.x) > 0.5 || Math.abs(cur.y - target.y) > 0.5) {
       cur = routeLoftSpan(router, cur, new Pt3(target.x, target.y, horizZ), 0.0, radius, clearanceMm, storey, hops,
         path);
+    }
     if (Math.abs(cur.z - target.z) > 0.5) cur = appendPt(cur, target, path);
     else if (target.pinned) {
       path[path.length - 1] = target;
@@ -374,7 +375,7 @@ internal class MepRoutingGeometry {
     else list.push(along);
   }
 
-  internal static function targetLoftEntry(target:ResolvedEndpoint, trunkZ:Float, radius:Float):{x:Float, y:Float} {
+  internal static function targetLoftEntry(target:ResolvedEndpoint, _trunkZ:Float, _radius:Float):{x:Float, y:Float} {
     final wall = target.wall;
     if (wall == null) return {x: target.point.x, y: target.point.y};
     final room = wallAt(wall, target.wallAlong, target.wallSide, MepRouter.ROOM_EXIT_OFFSET);
@@ -522,16 +523,18 @@ internal class MepRoutingGeometry {
         north:Float
       } {
     var west = 60.0 + insetMm, east = 60.0 + insetMm, south = 60.0 + insetMm, north = 60.0 + insetMm;
-    for (storey in router.plan.levels) for (w in storey.walls) {
-      if (w.owner != space.id && w.neighbor != space.id) continue;
-      final side = wallSideTowardSpace(storey, w, space.id);
-      final faceDepth = side > 0 ? w.faceDepth(true) : w.faceDepth(false);
-      if (w.vertical) {
-        if (Math.abs(w.x - space.x) < 5) west = faceDepth + insetMm;
-        else if (Math.abs(w.x - space.east()) < 5) east = faceDepth + insetMm;
-      } else {
-        if (Math.abs(w.y - space.y) < 5) south = faceDepth + insetMm;
-        else if (Math.abs(w.y - space.north()) < 5) north = faceDepth + insetMm;
+    for (storey in router.plan.levels) {
+      for (w in storey.walls) {
+        if (w.owner != space.id && w.neighbor != space.id) continue;
+        final side = wallSideTowardSpace(storey, w, space.id);
+        final faceDepth = side > 0 ? w.faceDepth(true) : w.faceDepth(false);
+        if (w.vertical) {
+          if (Math.abs(w.x - space.x) < 5) west = faceDepth + insetMm;
+          else if (Math.abs(w.x - space.east()) < 5) east = faceDepth + insetMm;
+        } else {
+          if (Math.abs(w.y - space.y) < 5) south = faceDepth + insetMm;
+          else if (Math.abs(w.y - space.north()) < 5) north = faceDepth + insetMm;
+        }
       }
     }
     return {west: west, east: east, south: south, north: north};
@@ -562,14 +565,16 @@ internal class MepRoutingGeometry {
         if (cutZ > skirtingZ + radius + 5.0) continue; // Window above skirting does not interrupt skirting.
         final mid = wallAt(w, o.along + o.width / 2.0, wallSideTowardSpace(storey, w, space.id), 5.0);
         final pos = perimeterCoord(space, mid.x, mid.y);
-        for (wrap in [pos, pos + perim]) if (wrap > s0 + 5.0 && wrap < s1 - 5.0) return true;
+        for (wrap in [pos, pos + perim]) {
+          if (wrap > s0 + 5.0 && wrap < s1 - 5.0) return true;
+        }
       }
     }
     return false;
   }
 
   internal static function chooseSafeWallDrop(router:MepRouter, storey:Storey, wall:Wall, side:Int,
-      preferredAlong:Float, skirtingZ:Float, insetMm:Float, trunkZ:Float, radius:Float, ?avoidAlongs:Array<Float>):{
+      preferredAlong:Float, skirtingZ:Float, insetMm:Float, _trunkZ:Float, radius:Float, ?avoidAlongs:Array<Float>):{
         along:Float,
         plenumZ:Float,
         roomX:Float,
@@ -616,7 +621,9 @@ internal class MepRoutingGeometry {
 
     // Keep skirting feeder drops separated from socket risers and previously placed wall drops.
     final keepClear = radius * 2.0 + 30.0;
-    if (avoidAlongs != null) for (a in avoidAlongs) blocked.push({lo: a - keepClear, hi: a + keepClear});
+    if (avoidAlongs != null) {
+      for (a in avoidAlongs) blocked.push({lo: a - keepClear, hi: a + keepClear});
+    }
     final existingDrops = router.usedWallDrops.get(wall.id);
     if (existingDrops != null) {
       final dropClear = radius * 2.0 + 24.0;
@@ -688,7 +695,9 @@ internal class MepRoutingGeometry {
   internal static function auditClashes(router:MepRouter):Array<ServiceClash> {
     final result:Array<ServiceClash> = [];
     final allSegments:Array<ServiceSegment> = [];
-    for (r in router.runs) for (s in r.toServiceSegments()) allSegments.push(s);
+    for (r in router.runs) {
+      for (s in r.toServiceSegments()) allSegments.push(s);
+    }
 
     for (i in 0...allSegments.length) {
       final s = allSegments[i], radius = s.diameter / 2.0;
@@ -725,9 +734,10 @@ internal class MepRoutingGeometry {
             'Segment $i on #${r.id} does not descend (${a.z}mm -> ${b.z}mm)'));
         } else if (horiz > 1e-3) {
           final slope = (dz / horiz) * 100.0;
-          if (slope < minSlope - 1e-4)
+          if (slope < minSlope - 1e-4) {
             violations.push(new SlopeViolation(r.id, i, slope.roundTo(2), minSlope,
               'Segment $i on #${r.id} slope ${slope.roundTo(2)}% is below minimum ${minSlope}%'));
+          }
         }
       }
     }
@@ -795,7 +805,9 @@ internal class MepRoutingGeometry {
         drop:Float,
         clearance:Float
       } {
-    if (overrideLoft != null) if (overrideLoft is LoftTrunk(d, c)) return {drop: d, clearance: c};
+    if (overrideLoft != null) {
+      if (overrideLoft is LoftTrunk(d, c)) return {drop: d, clearance: c};
+    }
     return switch corridor {
       case LoftTrunk(d, c): {drop: d, clearance: c};
       default: {drop: MepRouter.DEFAULT_LOFT_DROP, clearance: MepRouter.DEFAULT_GIRDER_CLEARANCE};
@@ -803,7 +815,7 @@ internal class MepRoutingGeometry {
   }
 
   internal static function loftZAt(router:MepRouter, storey:Storey, x:Float, y:Float, dropBelowCeilingMm:Float,
-      radius:Float):Float {
+      _radius:Float):Float {
     final ceil = ceilingAt(router, storey, x, y);
     return Math.round(ceil - dropBelowCeilingMm);
   }
@@ -817,8 +829,11 @@ internal class MepRoutingGeometry {
         z = Math.min(z, panel.base(storey.elevation) - (panel.ceiling?.board() ?? 0.0));
     }
     final rooms = [for (s in storey.spaces) s.id].concat([for (r in storey.polygons) r.id]);
-    for (room in rooms) for (part in router.plan.building.roomCeilings.get(room) ?? [])
-      if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
+    for (room in rooms) {
+      for (part in router.plan.building.roomCeilings.get(room) ?? []) {
+        if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
+      }
+    }
     return z == Math.POSITIVE_INFINITY ? storeyTop : Math.min(z, storeyTop);
   }
 
@@ -871,11 +886,13 @@ internal class MepRoutingGeometry {
   }
 
   internal static function resolveSkirtingZ(router:MepRouter, storey:Storey, heightMm:Float, radius:Float):Float {
-    for (parts in router.plan.building.skirtings) for (p in parts) {
-      if (p.depth < radius * 2) continue;
-      final absZ = storey.elevation + heightMm;
-      if (absZ > p.bottom + 1.0 && absZ < p.bottom + p.height - 1.0) return absZ;
-      if (heightMm > 1.0 && heightMm < p.height - 1.0) return p.bottom + heightMm;
+    for (parts in router.plan.building.skirtings) {
+      for (p in parts) {
+        if (p.depth < radius * 2) continue;
+        final absZ = storey.elevation + heightMm;
+        if (absZ > p.bottom + 1.0 && absZ < p.bottom + p.height - 1.0) return absZ;
+        if (heightMm > 1.0 && heightMm < p.height - 1.0) return p.bottom + heightMm;
+      }
     }
     return storey.elevation + heightMm;
   }
@@ -918,9 +935,11 @@ internal class MepRoutingGeometry {
     final s = new ServiceSegment("probe", "probe", "electrical", Math.round(radius * 2), 1,
       new ServicePoint("", "", "", a.id != "" ? a.id : "__pa", "", "", a.x, a.y, a.z, ""),
       new ServicePoint("", "", "", b.id != "" ? b.id : "__pb", "", "", b.x, b.y, b.z, ""));
-    for (r in router.runs) for (o in r.toServiceSegments()) {
-      if (segmentsJoined(s, o)) continue;
-      if (segmentToSegmentDistance(s, o) < radius + o.diameter / 2.0 - 0.1) return false;
+    for (r in router.runs) {
+      for (o in r.toServiceSegments()) {
+        if (segmentsJoined(s, o)) continue;
+        if (segmentToSegmentDistance(s, o) < radius + o.diameter / 2.0 - 0.1) return false;
+      }
     }
     return true;
   }
@@ -967,9 +986,11 @@ internal class MepRoutingGeometry {
           new ServicePoint("", "", "", eb.id != "" ? eb.id : 'e$j', "", "", eb.x, eb.y, eb.z, ""));
         if (segmentToSegmentDistance(s, o) < radius * 2.0 - 0.1) hits++;
       }
-      for (r in router.runs) for (o in r.toServiceSegments()) {
-        if (segmentsJoined(s, o)) continue;
-        if (segmentToSegmentDistance(s, o) < radius + o.diameter / 2.0 - 0.1) hits++;
+      for (r in router.runs) {
+        for (o in r.toServiceSegments()) {
+          if (segmentsJoined(s, o)) continue;
+          if (segmentToSegmentDistance(s, o) < radius + o.diameter / 2.0 - 0.1) hits++;
+        }
       }
     }
     return hits;
@@ -983,7 +1004,7 @@ internal class MepRoutingGeometry {
   static function ownsServiceBox(router:MepRouter, boxId:String, s:ServiceSegment):Bool {
     final box = router.plan.building.serviceBoxes.find(b -> b.id == boxId);
     return box != null && (s.system == (box.spaces > 0 ? "electrical" : "telecom")
-      || s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
+      || (s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z)));
   }
 
   internal static function wallDefaultSide(w:Wall):Int {
@@ -1024,9 +1045,14 @@ internal class MepRoutingGeometry {
   }
 
   internal static function roomAt(storey:Storey, x:Float, y:Float):Null<String> {
-    for (s in storey.spaces) for (p in s.parts)
-      if (x >= p.x && x <= p.east() && y >= p.y && y <= p.north()) return s.id;
-    for (r in storey.polygons) if (PolygonRoom.contains(r.corners, x, y)) return r.id;
+    for (s in storey.spaces) {
+      for (p in s.parts) {
+        if (x >= p.x && x <= p.east() && y >= p.y && y <= p.north()) return s.id;
+      }
+    }
+    for (r in storey.polygons) {
+      if (PolygonRoom.contains(r.corners, x, y)) return r.id;
+    }
     return null;
   }
 
@@ -1065,7 +1091,9 @@ internal class MepRoutingGeometry {
   internal static function dedupXY(pts:Array<{x:Float, y:Float}>):Array<{x:Float, y:Float}> {
     final out:Array<{x:Float, y:Float}> = [];
     for (p in pts) {
-      if (out.length == 0) out.push(p);
+      if (out.length == 0) {
+        out.push(p);
+      }
       else {
         final prev = out[out.length - 1];
         if (Math.abs(prev.x - p.x) > 0.05 || Math.abs(prev.y - p.y) > 0.05) out.push(p);

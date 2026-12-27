@@ -13,7 +13,9 @@ class ScaleGizmo {
   final geometry:Array<ScaleShape> = [];
   public function new(camera:GizmoCamera, pivot:Vec3, basis:GizmoBasis, pixels:Float = 90) {
     if (camera == null || !pivot.isFinite()
-      || basis == null || !Math.isFinite(pixels) || pixels < 24 || pixels > 512) throw "Invalid scale layout";
+      || basis == null || !Math.isFinite(pixels) || pixels < 24 || pixels > 512) {
+      throw "Invalid scale layout";
+    }
     this.camera = camera;
     this.pivot = pivot;
     this.basis = basis;
@@ -49,7 +51,9 @@ class ScaleGizmo {
   public function shapes():ReadonlyArray<ScaleShape> return geometry;
   public function pick(x:Float, y:Float):Null<ScaleHandle> {
     if (!camera.contains(x, y)) return null;
-    for (shape in geometry) if (shape.handle == Uniform && shape.distance(x, y) == 0) return Uniform;
+    for (shape in geometry) {
+      if (shape.handle == Uniform && shape.distance(x, y) == 0) return Uniform;
+    }
     var best:Null<ScaleHandle> = null, distance = 8.0;
     for (shape in geometry) {
       var value = shape.distance(x, y);
@@ -65,13 +69,17 @@ class ScaleGizmo {
     var center = camera.project(pivot);
     if (center == null) throw "Missing scale pivot";
     var dx = 1 / Math.sqrt(2), dy = -dx, span = pixels;
-    if (handle != Uniform) for (shape in geometry) if (shape.handle == handle) {
-      var points = shape.points(), tip = points[1];
-      dx = tip.x - center.x;
-      dy = tip.y - center.y;
-      span = Math.sqrt(dx * dx + dy * dy);
-      dx /= span;
-      dy /= span;
+    if (handle != Uniform) {
+      for (shape in geometry) {
+        if (shape.handle == handle) {
+          var points = shape.points(), tip = points[1];
+          dx = tip.x - center.x;
+          dy = tip.y - center.y;
+          span = Math.sqrt(dx * dx + dy * dy);
+          dx /= span;
+          dy /= span;
+        }
+      }
     }
     return new ScaleDrag(handle, x, y, dx, dy, span, snapFactor);
   }

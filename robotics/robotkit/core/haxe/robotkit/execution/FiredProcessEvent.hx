@@ -1,8 +1,5 @@
 package robotkit.execution;
 
-
-
-
 /** One runtime output change, including synthetic safety transitions. */
 class FiredProcessEvent {
   public final planId:Int64;

@@ -8,7 +8,7 @@ class Placement {
   public final location:Location;
 
   public function new(?plane:Plane) {
-    location = new Location(plane == null ? Plane.XY() : plane);
+    location = new Location(plane ?? Plane.XY());
   }
 
   public static function identity():Placement return new Placement();

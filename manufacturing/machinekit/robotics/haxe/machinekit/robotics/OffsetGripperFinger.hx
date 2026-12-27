@@ -42,7 +42,9 @@ class OffsetGripperFinger extends MachineComponent {
       ])
   ];
   static function lookup(id:String):ManufacturingVariant {
-    for (v in variants()) if (v.id == id) return v;
+    for (v in variants()) {
+      if (v.id == id) return v;
+    }
     throw 'Unknown offset finger variant "$id"';
   }
   public function new(left:Bool = true, variantId:String = "cnc-aluminium") {
@@ -86,7 +88,7 @@ class OffsetGripperFinger extends MachineComponent {
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+      detail:ComponentDetail):Null<Feature>
     return OffsetFingerGeometry.record(b, spec.left, variant.id);
   /** Owned sleeve solids; explicitly instantiate them in an assembly/BOM as hardware. */
   public function compressionSleeves():Array<Part> {

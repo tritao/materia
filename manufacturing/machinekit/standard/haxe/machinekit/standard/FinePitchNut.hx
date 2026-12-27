@@ -20,7 +20,9 @@ class FinePitchNut extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public function new(diameter:Float = 15, pitch:Float = 1, acrossFlats:Float = 22, height:Float = 6) {
     if (!Math.isFinite(diameter + pitch + acrossFlats + height) || diameter <= 0
-      || pitch <= 0 || acrossFlats <= diameter || height <= 0) throw "Invalid fine-pitch nut dimensions";
+      || pitch <= 0 || acrossFlats <= diameter || height <= 0) {
+      throw "Invalid fine-pitch nut dimensions";
+    }
     super('FINE-NUT-M${Dimension.format(diameter)}x${Dimension.format(pitch)}-AF${Dimension.format(acrossFlats)}-H${Dimension.format(height)}',
       "Fine-pitch retaining nut (explicit dimensions)",
       "steel 8");

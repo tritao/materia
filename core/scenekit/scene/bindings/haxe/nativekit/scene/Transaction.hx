@@ -27,7 +27,7 @@ class Transaction implements std.Disposable {
 
   public function setParent(node:NodeId, parent:Null<NodeId>):Void {
     ensureOpen();
-    var parentValue = parent == null ? new nkscene_node_id() : parent.nativeValue();
+    var parentValue = parent?.nativeValue() ?? new nkscene_node_id();
     check(NativeKitScene.nkscene_tx_set_parent(owner.borrow(), node.nativeValue(), parentValue),
       "transaction.setParent");
   }
@@ -71,13 +71,13 @@ class Transaction implements std.Disposable {
 
   public function setCamera(node:NodeId, camera:Null<Camera>):Void {
     ensureOpen();
-    var value = camera == null ? new nkscene_camera_id() : camera.id();
+    var value = camera?.id() ?? new nkscene_camera_id();
     check(NativeKitScene.nkscene_tx_set_camera(owner.borrow(), node.nativeValue(), value), "transaction.setCamera");
   }
 
   public function setLight(node:NodeId, light:Null<Light>):Void {
     ensureOpen();
-    var value = light == null ? new nkscene_light_id() : light.id();
+    var value = light?.id() ?? new nkscene_light_id();
     check(NativeKitScene.nkscene_tx_set_light(owner.borrow(), node.nativeValue(), value), "transaction.setLight");
   }
 

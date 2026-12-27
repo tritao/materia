@@ -7,15 +7,15 @@ import cadkit.parametric.TopologyResolution.ResolutionMethod;
 import std.collections.ReadonlyArray;
 
 /**
-	One conservative resolution policy shared by features, references, and editor adapters (plans/TOPOLOGICAL_NAMING.md,
-	TN-D9): the element's name first, its geometry as the tie-breaker among names and as the last resort. Ties are
-	reported as ambiguous with their candidates, never guessed.
-*/
+  One conservative resolution policy shared by features, references, and editor adapters (plans/TOPOLOGICAL_NAMING.md,
+  TN-D9): the element's name first, its geometry as the tie-breaker among names and as the last resort. Ties are
+  reported as ambiguous with their candidates, never guessed.
+ */
 class TopologyResolver {
-  private static inline var InvalidScore:Float = -1.0e30;
-  private static inline var AmbiguityMargin:Float = 0.025;
+  private static inline final InvalidScore:Float = -1.0e30;
+  private static inline final AmbiguityMargin:Float = 0.025;
   /** A relative name match must beat the next by this much overlap to win without the geometry. */
-  private static inline var RelativeMargin:Float = 0.05;
+  private static inline final RelativeMargin:Float = 0.05;
 
   /** A persistent pick may follow one strong name or alias. It must never choose a nearby replacement. */
   public static function resolveName(shape:Shape, kind:CadKit.ShapeKind, name:String):TopologyResolution {
@@ -43,8 +43,10 @@ class TopologyResolver {
       for (index in 0...count) {
         var candidate = shape.subshape(kind, index);
         defer candidate.close();
-        if (identity.sameAs(candidate)) return new TopologyResolution(index, ReferenceState.Resolved,
-          ResolutionMethod.Identity);
+        if (identity.sameAs(candidate)) {
+          return new TopologyResolution(index, ReferenceState.Resolved,
+            ResolutionMethod.Identity);
+        }
       }
     }
     var geometric = rank([for (index in 0...count) index], geometry);
@@ -53,14 +55,14 @@ class TopologyResolver {
   }
 
   /**
-		`resolve` over candidates' fingerprints instead of their shapes (an editor holding face descriptors but
-		not the B-rep): the index into `candidates` that matches, under the same policy.
-	*/
+    `resolve` over candidates' fingerprints instead of their shapes (an editor holding face descriptors but
+    not the B-rep): the index into `candidates` that matches, under the same policy.
+   */
   public static function resolveAmong(candidates:Array<TopologyFingerprint>,
       fingerprint:TopologyFingerprint):TopologyResolution {
     var geometry = (index:Int) -> fingerprint.scoreAgainst(candidates[index]);
     var named = fingerprint.name == null ? null : byName(fingerprint.name,
-      [for (candidate in candidates) candidate.name == null ? "" : candidate.name],
+      [for (candidate in candidates) candidate.name ?? ""],
       geometry);
     if (named != null && named.state != ReferenceState.Ambiguous) return named;
     var geometric = rank([for (index in 0...candidates.length) index], geometry);
@@ -68,12 +70,12 @@ class TopologyResolver {
   }
 
   /**
-		Resolution by name, or null to fall back to geometry: one exact name resolves; several exact names, weak names
-		and tied relatives are decided by `geometry` among those candidates only. A weak name the geometry does not
-		confirm falls back; named candidates the geometry cannot separate are ambiguous.
-	*/
+    Resolution by name, or null to fall back to geometry: one exact name resolves; several exact names, weak names
+    and tied relatives are decided by `geometry` among those candidates only. A weak name the geometry does not
+    confirm falls back; named candidates the geometry cannot separate are ambiguous.
+   */
   static function byName(reference:String,
-      names:ReadonlyArray<String>, geometry:Null<Int->Float>,
+      names:ReadonlyArray<String>, geometry:Null<(Int) -> Float>,
       ?aliases:ReadonlyArray<ReadonlyArray<String>>):Null<TopologyResolution> {
     var matches = ElementNames.match(reference, names);
     var exact:Array<Int> = [], weak:Array<Int> = [], relative:Array<Int> = [];
@@ -85,21 +87,30 @@ class TopologyResolver {
     }
     if (geometry == null) {
       final candidates = exact.copy();
-      if (aliases != null) for (index in 0...aliases.length)
-        if (aliases[index].contains(reference) && !candidates.contains(index)) candidates.push(index);
-      if (candidates.length == 1) return new TopologyResolution(candidates[0], ReferenceState.Resolved,
-        ResolutionMethod.Name);
-      if (candidates.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
-        candidates);
-      if (relative.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
-        relative);
+      if (aliases != null) {
+        for (index in 0...aliases.length) {
+          if (aliases[index].contains(reference) && !candidates.contains(index)) candidates.push(index);
+        }
+      }
+      if (candidates.length == 1) {
+        return new TopologyResolution(candidates[0], ReferenceState.Resolved,
+          ResolutionMethod.Name);
+      }
+      if (candidates.length > 1) {
+        return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
+          candidates);
+      }
+      if (relative.length > 1) {
+        return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound,
+          relative);
+      }
       return null;
     }
     if (exact.length == 1) return new TopologyResolution(exact[0], ReferenceState.Resolved, ResolutionMethod.Name);
     if (exact.length > 1) return named(rank(exact, geometry), ResolutionMethod.Name, exact);
     // A merged element keeps the names it was made from as aliases.
     var aliased = aliases
-      == null ? [] : [for (index in 0...aliases.length) if (aliases[index].indexOf(reference) >= 0) index];
+      == null ? [] : [for (index in 0...aliases.length) if (aliases[index].contains(reference)) index];
     if (aliased.length == 1) return new TopologyResolution(aliased[0], ReferenceState.Resolved, ResolutionMethod.Name);
     if (aliased.length > 1) return named(rank(aliased, geometry), ResolutionMethod.Name, aliased);
     if (weak.length > 0) {
@@ -119,14 +130,16 @@ class TopologyResolver {
 
   /** `ranked` among named candidates: resolved by `method`, or ambiguous between all of `candidates`. */
   static function named(ranked:TopologyResolution, method:ResolutionMethod, candidates:Array<Int>):TopologyResolution {
-    if (ranked.state == ReferenceState.Resolved) return new TopologyResolution(ranked.index,
-      ReferenceState.Resolved,
-      method);
+    if (ranked.state == ReferenceState.Resolved) {
+      return new TopologyResolution(ranked.index,
+        ReferenceState.Resolved,
+        method);
+    }
     return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, candidates);
   }
 
   /** The one of `indices` the geometry picks, or ambiguous between the near-best, or unresolved. */
-  static function rank(indices:Array<Int>, geometry:Int->Float):TopologyResolution {
+  static function rank(indices:Array<Int>, geometry:(Int) -> Float):TopologyResolution {
     var scored:Array<{index:Int, score:Float}> = [];
     for (index in indices) {
       var score = geometry(index);
@@ -134,11 +147,13 @@ class TopologyResolver {
     }
     scored.sort((a, b) -> b.score > a.score ? 1 : b.score < a.score ? -1 : a.index - b.index);
     if (scored.length == 0 || scored[0].score < 0.5) return new TopologyResolution(-1, ReferenceState.Unresolved);
-    if (scored.length > 1 && scored[0].score - scored[1].score <= AmbiguityMargin) return new TopologyResolution(
-      -1,
-      ReferenceState.Ambiguous,
-      ResolutionMethod.NotFound,
-      [for (entry in scored) if (scored[0].score - entry.score <= AmbiguityMargin) entry.index]);
+    if (scored.length > 1 && scored[0].score - scored[1].score <= AmbiguityMargin) {
+      return new TopologyResolution(
+        -1,
+        ReferenceState.Ambiguous,
+        ResolutionMethod.NotFound,
+        [for (entry in scored) if (scored[0].score - entry.score <= AmbiguityMargin) entry.index]);
+    }
     return new TopologyResolution(scored[0].index, ReferenceState.Resolved, ResolutionMethod.Geometry);
   }
 }

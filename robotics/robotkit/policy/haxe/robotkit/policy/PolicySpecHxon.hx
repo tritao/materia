@@ -174,7 +174,9 @@ class PolicySpecHxon {
     if (data.hold.length == 1) {
       final holdData = data.hold[0];
       if (!Math.isFinite(holdData.kp.amount) || holdData.kp.amount < 0.0 || !Math.isFinite(holdData.kd.amount)
-        || holdData.kd.amount < 0.0) return Err('policy spec "$name": hold gains must be finite and non-negative');
+        || holdData.kd.amount < 0.0) {
+        return Err('policy spec "$name": hold gains must be finite and non-negative');
+      }
       final pose = new Map<String, Float>();
       for (entry in holdData.hold_pose) {
         final jointId = entry.id ?? labelOf(entry.header);
@@ -236,7 +238,7 @@ class PolicySpecHxon {
   static function compileObservation(obs:HxonPolicyObservation):Result<ObservationTerm, String> {
     final kind = obs.term ?? labelOf(obs.header);
     final rawScale = obs.scale;
-    final scale = rawScale == null ? [1.0] : rawScale.copy();
+    final scale = rawScale?.copy() ?? [1.0];
     return switch kind {
       case "angularVelocity", "angular_velocity":
         Ok(AngularVelocity(scale));

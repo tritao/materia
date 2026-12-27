@@ -32,19 +32,21 @@ import std.test.Expect;
   var turns = 0;
   for (wall in level.walls) {
     final parts = framingkit.WallSheathing.faces(wall, level);
-    for (p in parts) if (p.face == "wrap-return") {
-      final c = p.component;
-      final start = c.id.contains("/start/");
-      final face = parts.find(f -> f.component.id == c.id.replace("wrap-return", "wrap-face"))
-        ?? throw new Exception("Missing corner face");
-      final a = face.component;
-      final sign = wall.exteriorPositive ? 1 : -1;
-      Expect.equal(start ? c.along : c.along + c.width, start ? a.along : a.along + a.width);
-      Expect.equal(sign * c.offset + c.depth / 2, sign * a.offset - a.depth / 2);
-      Expect.equal(c.depth / 2 - sign * c.offset, 89.0);
-      Expect.equal(start ? a.along + a.width : wall.span() - a.along, 98.0);
-      Expect.that(c.along >= 0 && c.along + c.width <= wall.span());
-      turns++;
+    for (p in parts) {
+      if (p.face == "wrap-return") {
+        final c = p.component;
+        final start = c.id.contains("/start/");
+        final face = parts.find(f -> f.component.id == c.id.replace("wrap-return", "wrap-face"))
+          ?? throw new Exception("Missing corner face");
+        final a = face.component;
+        final sign = wall.exteriorPositive ? 1 : -1;
+        Expect.equal(start ? c.along : c.along + c.width, start ? a.along : a.along + a.width);
+        Expect.equal(sign * c.offset + c.depth / 2, sign * a.offset - a.depth / 2);
+        Expect.equal(c.depth / 2 - sign * c.offset, 89.0);
+        Expect.equal(start ? a.along + a.width : wall.span() - a.along, 98.0);
+        Expect.that(c.along >= 0 && c.along + c.width <= wall.span());
+        turns++;
+      }
     }
   }
   Expect.equal(turns, 12);
@@ -54,14 +56,16 @@ import std.test.Expect;
   final source = HouseFiles.source("housing-t2.hxon");
   final level = FramingPipeline.load(source).unwrap().building.storeys[0];
   var count = 0;
-  for (wall in level.walls) for (o in wall.openings) {
-    final cut = o.framingCut();
-    final gap = wall.assembly.id == "c2" ? 10 : 0;
-    Expect.equal(cut.along, o.along - gap);
-    Expect.equal(cut.width, o.width + 2 * gap);
-    Expect.equal(cut.cutBase(), o.cutBase() - gap);
-    Expect.equal(cut.sill + cut.height, o.sill + o.height + gap);
-    if (gap > 0) count++;
+  for (wall in level.walls) {
+    for (o in wall.openings) {
+      final cut = o.framingCut();
+      final gap = wall.assembly.id == "c2" ? 10 : 0;
+      Expect.equal(cut.along, o.along - gap);
+      Expect.equal(cut.width, o.width + 2 * gap);
+      Expect.equal(cut.cutBase(), o.cutBase() - gap);
+      Expect.equal(cut.sill + cut.height, o.sill + o.height + gap);
+      if (gap > 0) count++;
+    }
   }
   Expect.equal(count, 8);
   for (value in ["-1mm", "140mm"])

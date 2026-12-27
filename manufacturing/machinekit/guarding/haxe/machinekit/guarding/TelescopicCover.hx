@@ -1,18 +1,18 @@
 package machinekit.guarding;
 
 /**
-	A telescopic steel way cover: `sections` nested boxes of `sectionLength`, each `step` smaller than the one it slides
-	in. It covers lengths from its compressed length (the sections stacked, each end wall `wall` thick) to its extended
-	length (every section still overlapping the next by `overlap`). Millimetres; the section rule and the nesting step
-	are catalogue-class assumptions until a cover supplier is chosen.
-**/
+  A telescopic steel way cover: `sections` nested boxes of `sectionLength`, each `step` smaller than the one it slides
+  in. It covers lengths from its compressed length (the sections stacked, each end wall `wall` thick) to its extended
+  length (every section still overlapping the next by `overlap`). Millimetres; the section rule and the nesting step
+  are catalogue-class assumptions until a cover supplier is chosen.
+ **/
 class TelescopicCover {
   /** Section end walls, stacked when compressed. */
-  public static inline var WALL:Float = 12;
+  public static inline final WALL:Float = 12;
   /** Each section nests this much smaller across, so a cover stands this much taller per section. */
-  public static inline var STEP:Float = 8;
+  public static inline final STEP:Float = 8;
   /** What each section keeps inside the next at full extension. */
-  public static inline var OVERLAP:Float = 30;
+  public static inline final OVERLAP:Float = 30;
 
   public final sections:Int;
   public final sectionLength:Float;
@@ -38,9 +38,9 @@ class TelescopicCover {
   public function covers(length:Float):Bool return length >= compressed() - 1e-9 && length <= extended() + 1e-9;
 
   /**
-		The cover with fewest sections that spans `shortest` to `longest`: each section as long as the compressed length
-		allows. Null when no section count up to `maxSections` reaches.
-	**/
+    The cover with fewest sections that spans `shortest` to `longest`: each section as long as the compressed length
+    allows. Null when no section count up to `maxSections` reaches.
+   **/
   public static function spanning(shortest:Float, longest:Float, width:Float, height:Float,
       maxSections:Int = 12):Null<TelescopicCover> {
     if (!(longest > shortest) || !(shortest > 0)) throw "A way cover spans a positive, growing length";

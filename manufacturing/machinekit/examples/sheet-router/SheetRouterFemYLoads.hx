@@ -31,8 +31,12 @@ class SheetRouterFemYLoads {
     var output:Array<JsonValue> = [];
     for (length in [2600.0, 3150.0]) {
       var worst:Null<JsonObject> = null;
-      for (row in loads) if (number(row, "workY") == length
-        && (worst == null || number(row, "reservedPeakForceN") > number(worst, "reservedPeakForceN"))) worst = row;
+      for (row in loads) {
+        if (number(row, "workY") == length
+          && (worst == null || number(row, "reservedPeakForceN") > number(worst, "reservedPeakForceN"))) {
+          worst = row;
+        }
+      }
       if (worst == null) throw "Missing FE Y branch reactions";
       var machine = new SheetRouter(new SheetRouterSpec(length));
       var baseline = SheetRouterSizing.report(machine, "y");
@@ -57,9 +61,13 @@ class SheetRouterFemYLoads {
       var outputRated = (input.cuttingForceN + input.dragForceN) * radius / rack.n("efficiency");
       var radial = tooth.radialBearingN + preload.preload() * input.reserve;
       if (outputPeak * input.reserve
-        > reducer.n("peakOutputTorque")) failures.push("reducer: eccentric peak output torque");
+        > reducer.n("peakOutputTorque")) {
+        failures.push("reducer: eccentric peak output torque");
+      }
       if (outputRated * input.reserve
-        > reducer.n("ratedOutputTorque")) failures.push("reducer: eccentric rated output torque");
+        > reducer.n("ratedOutputTorque")) {
+        failures.push("reducer: eccentric rated output torque");
+      }
       if (tooth.axialN > reducer.n("axialLoad")) failures.push("reducer: eccentric axial load");
       if (radial > reducer.n("radialLoad")) failures.push("reducer: eccentric radial load including preload");
       if (rack.n("faceWidth") < pinion.n("faceWidth")) throw "Tooth screen requires full engaged face width";

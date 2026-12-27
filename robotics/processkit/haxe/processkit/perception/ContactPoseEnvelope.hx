@@ -53,7 +53,9 @@ class ContactRegionBounds {
   public final tiltV:Float;
   public function new(halfU:Float, halfV:Float, normalTravel:Float, tiltU:Float, tiltV:Float) {
     for (value in [halfU, halfV, normalTravel, tiltU,
-      tiltV]) if (!Math.isFinite(value) || value < 0) throw "Contact region bounds must be finite and non-negative";
+      tiltV]) {
+      if (!Math.isFinite(value) || value < 0) throw "Contact region bounds must be finite and non-negative";
+    }
     this.halfU = halfU;
     this.halfV = halfV;
     this.normalTravel = normalTravel;
@@ -85,8 +87,9 @@ class ContactPoseEnvelope {
       || translation == null || rotation == null || translation.x < 0 || translation.y < 0 || translation.z < 0
       || rotation.x < 0 || rotation.y < 0 || rotation.z < 0 || rotation.x >= Math.PI / 2 || rotation.y >= Math.PI / 2
       || rotation.z >= Math.PI / 2 || !Math.isFinite(measurementError) || !(measurementError
-      > 0))
+      > 0)) {
       throw "Contact pose envelope needs a finite bounded chassis error and positive calibrated observation error";
+    }
     this.nominalWork = nominalWork;
     this.translationBound = translation;
     this.rotationBound = rotation;
@@ -116,8 +119,12 @@ class ContactPoseEnvelope {
       rotationBound.y,
       rotationBound.z
     ];
-    for (index in 0...6) if (!Math.isFinite(values[index]) || values[index] < -limits[index] - 1e-10
-      || values[index] > limits[index] + 1e-10) return false;
+    for (index in 0...6) {
+      if (!Math.isFinite(values[index]) || values[index] < -limits[index] - 1e-10
+        || values[index] > limits[index] + 1e-10) {
+        return false;
+      }
+    }
     for (constraint in lastConstraints) {
       var mapped = error.rotation().rotate(constraint.point);
       if (constraint.translated) mapped = mapped.add(error.translation());
@@ -139,7 +146,9 @@ class ContactPoseEnvelope {
       angles.pitch,
       angles.yaw
     ];
-    for (value in values) if (!Math.isFinite(value)) return null;
+    for (value in values) {
+      if (!Math.isFinite(value)) return null;
+    }
     function frame(candidate:Array<Float>):Transform3 {
       var boundedError = Transform3.from(new Vec3(candidate[0], candidate[1], candidate[2]),
         Quat.fromRollPitchYaw(candidate[3], candidate[4], candidate[5]));
@@ -159,40 +168,49 @@ class ContactPoseEnvelope {
         var widths = [for (index in 0...6) box.hi[index] - box.lo[index]];
         for (_ in 0...256) {
           if (containsWorkFrame(bounded)) break;
-          for (constraint in lastConstraints) if (constraint.translated) {
-            function residual(at:Array<Float>):Float {
-              var rotation = Quat.fromRollPitchYaw(at[3], at[4], at[5]);
-              return constraint.normal.dot(rotation.rotate(constraint.point).add(new Vec3(at[0], at[1], at[2])))
-                - constraint.offset;
-            }
-            var value = residual(candidate);
-            var excess = value - Math.max(-constraint.tolerance, Math.min(constraint.tolerance, value));
-            if (Math.abs(excess) <= 1e-12) continue;
-            var normal = constraint.normal.toArray();
-            var gradient = [for (_ in 0...6) 0.0], square = 0.0;
-            for (index in 0...6) if (widths[index] > 0) {
-              var derivative = index < 3 ? normal[index] : 0.0;
-              if (index >= 3) {
-                var plus = candidate.copy(), minus = candidate.copy();
-                plus[index] += 1e-6;
-                minus[index] -= 1e-6;
-                derivative = (residual(plus) - residual(minus)) / 2e-6;
+          for (constraint in lastConstraints) {
+            if (constraint.translated) {
+              function residual(at:Array<Float>):Float {
+                var rotation = Quat.fromRollPitchYaw(at[3], at[4], at[5]);
+                return constraint.normal.dot(rotation.rotate(constraint.point).add(new Vec3(at[0], at[1], at[2])))
+                  - constraint.offset;
               }
-              gradient[index] = derivative * widths[index];
-              square += gradient[index] * gradient[index];
+              var value = residual(candidate);
+              var excess = value - Math.max(-constraint.tolerance, Math.min(constraint.tolerance, value));
+              if (Math.abs(excess) <= 1e-12) continue;
+              var normal = constraint.normal.toArray();
+              var gradient = [for (_ in 0...6) 0.0], square = 0.0;
+              for (index in 0...6) {
+                if (widths[index] > 0) {
+                  var derivative = index < 3 ? normal[index] : 0.0;
+                  if (index >= 3) {
+                    var plus = candidate.copy(), minus = candidate.copy();
+                    plus[index] += 1e-6;
+                    minus[index] -= 1e-6;
+                    derivative = (residual(plus) - residual(minus)) / 2e-6;
+                  }
+                  gradient[index] = derivative * widths[index];
+                  square += gradient[index] * gradient[index];
+                }
+              }
+              if (square <= 1e-30) continue;
+              for (index in 0...6) {
+                candidate[index] = Math.max(box.lo[index], Math.min(box.hi[index],
+                  candidate[index] - excess * gradient[index] * widths[index] / square));
+              }
             }
-            if (square <= 1e-30) continue;
-            for (index in 0...6) candidate[index] = Math.max(box.lo[index], Math.min(box.hi[index],
-              candidate[index] - excess * gradient[index] * widths[index] / square));
           }
           bounded = frame(candidate);
         }
         // Cells are conservative outer bounds, not permission to accept a fit.
         if (!containsWorkFrame(bounded)) continue;
         var candidateError = nominalWork.compose(bounded.inverse()), cost = 0.0;
-        for (constraint in lastConstraints) if (constraint.translated) {
-          var residual = constraint.normal.dot(candidateError.transformPointVec(constraint.point)) - constraint.offset;
-          cost += residual * residual;
+        for (constraint in lastConstraints) {
+          if (constraint.translated) {
+            var residual = constraint.normal.dot(candidateError.transformPointVec(constraint.point))
+              - constraint.offset;
+            cost += residual * residual;
+          }
         }
         if (cost < bestCost) {
           best = bounded;
@@ -235,9 +253,11 @@ class ContactPoseEnvelope {
       maximumPlaneResidual = Math.max(maximumPlaneResidual, Math.abs(residual));
     }
     var low = [for (_ in 0...6) Math.POSITIVE_INFINITY], high = [for (_ in 0...6) Math.NEGATIVE_INFINITY];
-    for (box in boxes) for (index in 0...6) {
-      low[index] = Math.min(low[index], box.lo[index]);
-      high[index] = Math.max(high[index], box.hi[index]);
+    for (box in boxes) {
+      for (index in 0...6) {
+        low[index] = Math.min(low[index], box.lo[index]);
+        high[index] = Math.max(high[index], box.hi[index]);
+      }
     }
     var labels = ["x", "y", "z", "roll", "pitch", "yaw"];
     var ranges = [for (index in 0...6) '${labels[index]}=${values[index]} in [${low[index]},${high[index]}]'];
@@ -264,7 +284,9 @@ class ContactPoseEnvelope {
 
   static function transformed(box:PoseBox, point:Vec3, translated:Bool):Array<Span> {
     var result = rotate(box, point);
-    if (translated) for (i in 0...3) result[i] = result[i].add(new Span(box.lo[i], box.hi[i]));
+    if (translated) {
+      for (i in 0...3) result[i] = result[i].add(new Span(box.lo[i], box.hi[i]));
+    }
     return result;
   }
 
@@ -280,19 +302,27 @@ class ContactPoseEnvelope {
 
   /** Exact linear contraction of each translation coordinate, conservative in all other variables. */
   static function contract(box:PoseBox, constraints:Array<PlaneConstraint>):Bool {
-    for (_ in 0...3) for (constraint in constraints) if (constraint.translated) {
-      var rotated = dot(rotate(box, constraint.point), constraint.normal).add(new Span(
-        -constraint.offset,
-        -constraint.offset));
-      var normal = constraint.normal.toArray();
-      for (axis in 0...3) if (Math.abs(normal[axis]) > 1e-12) {
-        var others = rotated;
-        for (i in 0...3) if (i != axis) others = others.add(new Span(box.lo[i], box.hi[i]).scale(normal[i]));
-        var possible = new Span(-constraint.tolerance - others.hi,
-          constraint.tolerance - others.lo).scale(1.0 / normal[axis]);
-        box.lo[axis] = Math.max(box.lo[axis], possible.lo);
-        box.hi[axis] = Math.min(box.hi[axis], possible.hi);
-        if (box.lo[axis] > box.hi[axis]) return false;
+    for (_ in 0...3) {
+      for (constraint in constraints) {
+        if (constraint.translated) {
+          var rotated = dot(rotate(box, constraint.point), constraint.normal).add(new Span(
+            -constraint.offset,
+            -constraint.offset));
+          var normal = constraint.normal.toArray();
+          for (axis in 0...3) {
+            if (Math.abs(normal[axis]) > 1e-12) {
+              var others = rotated;
+              for (i in 0...3) {
+                if (i != axis) others = others.add(new Span(box.lo[i], box.hi[i]).scale(normal[i]));
+              }
+              var possible = new Span(-constraint.tolerance - others.hi,
+                constraint.tolerance - others.lo).scale(1.0 / normal[axis]);
+              box.lo[axis] = Math.max(box.lo[axis], possible.lo);
+              box.hi[axis] = Math.min(box.hi[axis], possible.hi);
+              if (box.lo[axis] > box.hi[axis]) return false;
+            }
+          }
+        }
       }
     }
     return compatible(box, constraints);
@@ -307,7 +337,9 @@ class ContactPoseEnvelope {
     if (contacts == null
       || contacts.length == 0 || splitBudget < 0 || maxCells < 1 || !Math.isFinite(translationResolution)
       || !(translationResolution > 0) || !Math.isFinite(rotationResolution) || !(rotationResolution
-      > 0)) throw "Contact envelope refinement needs observations and finite positive resolutions";
+      > 0)) {
+      throw "Contact envelope refinement needs observations and finite positive resolutions";
+    }
     var constraints:Array<PlaneConstraint> = [];
     for (contact in contacts) {
       if (contact == null) throw "Contact envelope cannot contain a missing observation";
@@ -319,19 +351,26 @@ class ContactPoseEnvelope {
         tolerance: measurementError));
     }
     // Differences on one plane eliminate unknown translation before angular refinement.
-    for (i in 0...contacts.length) for (j in i
-      + 1...contacts.length) if (contacts[i].normal.sub(contacts[j].normal).norm() < 1e-12)
-      constraints.push(new PlaneConstraint(normal: nominalWork.rotation().rotate(contacts[i].normal),
-      point: contacts[i].measured.sub(contacts[j].measured),
-      offset: contacts[i].offset - contacts[j].offset,
-      translated: false,
-      tolerance: 2 * measurementError));
+    for (i in 0...contacts.length) {
+      for (j in i
+        + 1...contacts.length) {
+        if (contacts[i].normal.sub(contacts[j].normal).norm() < 1e-12) {
+          constraints.push(new PlaneConstraint(normal: nominalWork.rotation().rotate(contacts[i].normal),
+            point: contacts[i].measured.sub(contacts[j].measured),
+            offset: contacts[i].offset - contacts[j].offset,
+            translated: false,
+            tolerance: 2 * measurementError));
+        }
+      }
+    }
     var pending:Array<PoseBox> = [for (box in boxes) new PoseBox(lo: box.lo.copy(), hi: box.hi.copy())];
     if (pending.length > maxCells) {
       var hull:PoseBox = new PoseBox(lo: pending[0].lo.copy(), hi: pending[0].hi.copy());
-      for (box in pending) for (i in 0...6) {
-        hull.lo[i] = Math.min(hull.lo[i], box.lo[i]);
-        hull.hi[i] = Math.max(hull.hi[i], box.hi[i]);
+      for (box in pending) {
+        for (i in 0...6) {
+          hull.lo[i] = Math.min(hull.lo[i], box.lo[i]);
+          hull.hi[i] = Math.max(hull.hi[i], box.hi[i]);
+        }
       }
       pending = [hull];
     }
@@ -355,11 +394,13 @@ class ContactPoseEnvelope {
       if (box == null) continue;
       if (!contract(box, constraints)) continue;
       var axis = -1, width = 1.0;
-      for (i in 0...6) if (sensitivities[i] > 1e-12) {
-        var ratio = (box.hi[i] - box.lo[i]) / (i < 3 ? translationResolution : rotationResolution);
-        if (ratio > width) {
-          axis = i;
-          width = ratio;
+      for (i in 0...6) {
+        if (sensitivities[i] > 1e-12) {
+          var ratio = (box.hi[i] - box.lo[i]) / (i < 3 ? translationResolution : rotationResolution);
+          if (ratio > width) {
+            axis = i;
+            width = ratio;
+          }
         }
       }
       if (axis < 0 || splits >= splitBudget || kept.length + pending.length + 2 > maxCells) {
@@ -384,9 +425,11 @@ class ContactPoseEnvelope {
   /** A provisional centre for placing probes; this never authorizes welding or discards the set-valued bounds. */
   public function estimate():Transform3 {
     var low = boxes[0].lo.copy(), high = boxes[0].hi.copy();
-    for (box in boxes) for (i in 0...6) {
-      low[i] = Math.min(low[i], box.lo[i]);
-      high[i] = Math.max(high[i], box.hi[i]);
+    for (box in boxes) {
+      for (i in 0...6) {
+        low[i] = Math.min(low[i], box.lo[i]);
+        high[i] = Math.max(high[i], box.hi[i]);
+      }
     }
     var middle = [for (i in 0...6)(low[i] + high[i]) / 2];
     var error = Transform3.from(new Vec3(middle[0], middle[1], middle[2]),
@@ -399,7 +442,9 @@ class ContactPoseEnvelope {
     if (point == null || normal == null || u == null
       || v == null || estimate == null || Math.abs(normal.norm() - 1) > 1e-8 || Math.abs(u.norm() - 1) > 1e-8
       || Math.abs(v.norm() - 1) > 1e-8 || Math.abs(normal.dot(u)) > 1e-8 || Math.abs(normal.dot(v)) > 1e-8
-      || Math.abs(u.dot(v)) > 1e-8) throw "Contact region needs a unit orthogonal CAD plane frame and provisional pose";
+      || Math.abs(u.dot(v)) > 1e-8) {
+      throw "Contact region needs a unit orthogonal CAD plane frame and provisional pose";
+    }
     var command = estimate.transformPointVec(point), outward = estimate.rotation().rotate(normal);
     var nominalNormal = nominalWork.rotation().rotate(normal),
       nominalU = nominalWork.rotation().rotate(u),

@@ -28,8 +28,10 @@ class WireSetKinematicsTests {
       check(Math.abs(points[i][5] - points[0][5] - i * 0.02) < 1e-12, "installed tip spacing follows each guide");
     }
     var third = new WireSetKinematics(wires, 3), expected = wires[3].stationPoints(q), actual = third.stationPoints(q);
-    for (i in 0...6) check(Math.abs(expected[i] - actual[i]) < 1e-12,
-      "selected base defines authored station coordinates");
+    for (i in 0...6) {
+      check(Math.abs(expected[i] - actual[i]) < 1e-12,
+        "selected base defines authored station coordinates");
+    }
     var limited = wires.copy();
     limited[5] = wire(5, 1, 0.001);
     var fragile = new WireSetKinematics(limited), tapered = [0.0, 0, 0.1, 0];

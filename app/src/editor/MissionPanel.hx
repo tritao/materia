@@ -78,7 +78,7 @@ class MissionPanel implements Observable {
     model.show(mission, controller.snapshot().progress);
   }
 
-  public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:Void->Void):View {
+  public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:() -> Void):View {
     return new MissionPanelView(this, controller, tokens, showProgram);
   }
 
@@ -108,16 +108,20 @@ class MissionPanel implements Observable {
       wrapMode = LayoutWrapMode.Wrap
     };
     var actions:Array<Keyed> = [];
-    if (retry) actions.push(new Keyed("retry",
-      explained(new Button("Retry step", null, () -> retryStep(controller)),
-      "Run the failed step again and keep the finished ones")));
+    if (retry) {
+      actions.push(new Keyed("retry",
+        explained(new Button("Retry step", null, () -> retryStep(controller)),
+        "Run the failed step again and keep the finished ones")));
+    }
     actions.push(new Keyed("restart",
       explained(new Button("Restart mission", null, () -> restartMission(controller)),
       "Run everything again from the start")));
     var rows = [new Keyed("actions", new Row(actions, actionStyle))];
     var notice = retryNotice;
-    if (notice != null) rows.push(new Keyed("notice",
-      new Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (notice != null) {
+      rows.push(new Keyed("notice",
+        new Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
@@ -133,17 +137,23 @@ class MissionPanel implements Observable {
   /** A joint target in the units the machine controls use; a joint the open assembly does not have keeps its number. */
   static function jointTarget(controller:MissionController, joint:String, position:Float):String {
     var definition = controller.session.projectAssemblyDefinition;
-    if (definition != null) for (candidate in definition.joints) if (candidate.id == joint) return joint + ": "
-      + switch (candidate.type) {
-        case Prismatic: rounded(Metres.of(position).toMillimetres().value, 100) + " mm";
-        case Revolute, Continuous: rounded(Radians.of(position).toDegrees().value, 100) + "°";
-        default: rounded(position, 1000);
-      };
+    if (definition != null) {
+      for (candidate in definition.joints) {
+        if (candidate.id == joint) {
+          return joint + ": "
+            + switch (candidate.type) {
+              case Prismatic: rounded(Metres.of(position).toMillimetres().value, 100) + " mm";
+              case Revolute, Continuous: rounded(Radians.of(position).toDegrees().value, 100) + "°";
+              default: rounded(position, 1000);
+            };
+        }
+      }
+    }
     return joint + ": " + rounded(position, 1000);
   }
 
-  internal function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens,
-      showProgram:Null<Void->Void>):View {
+  internal function describe(_context:BuildContext, controller:MissionController, tokens:ThemeTokens,
+      showProgram:Null<() -> Void>):View {
     var state = controller.snapshot();
     var mission = state.mission;
     var style = fill();
@@ -158,35 +168,43 @@ class MissionPanel implements Observable {
     // A cell with several robot controllers runs one program on each; the panel follows one at a time.
     if (state.programs.length > 1) {
       items.push(new Keyed("programs", new Text("Robot program", null, tokens.textSecondary)));
-      for (id in state.programs) items.push(new Keyed("program-" + id,
-        new Button(id, null, () -> controller.selectProgram(id), selected: id == state.selectedProgram)));
+      for (id in state.programs) {
+        items.push(new Keyed("program-" + id,
+          new Button(id, null, () -> controller.selectProgram(id), selected: id == state.selectedProgram)));
+      }
     }
     if (state.machining != null) {
       items.push(new Keyed("machining-label", paragraph(state.machining.label)));
       items.push(new Keyed("machining-status",
         paragraph(state.machiningStatus, machiningFailed ? tokens.danger : tokens.textPrimary)));
-      if (showProgram != null) items.push(new Keyed("program",
-        new Button("Open CNC program", null, showProgram)));
+      if (showProgram != null) {
+        items.push(new Keyed("program",
+          new Button("Open CNC program", null, showProgram)));
+      }
       items.push(new Keyed("machining-task",
         paragraph("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.",
         tokens.textSecondary)));
     }
     if (mission == null || mission.steps.length == 0) {
-      if (!state.hasWork) items.push(new Keyed("empty",
-        paragraph("This project has no mission.", tokens.textSecondary)));
+      if (!state.hasWork) {
+        items.push(new Keyed("empty",
+          paragraph("This project has no mission.", tokens.textSecondary)));
+      }
       return new Column(items, style);
     }
     var active = controller.activeStep();
     // Before the mission starts there is no step to follow, only a picked one to let go of.
-    if (!following && (active >= 0 || selected >= 0)) items.push(new Keyed("follow",
-      new Button(active >= 0 ? "Follow current step" : "Clear selection", null, () -> {
-        following = true;
-        followed = -1;
-        selected = -1;
-        scroll.jumpTo(scroll.offsetX, scroll.offsetY);
-        lastOffset = scroll.offsetY;
-        controller.requestRefresh();
-      })));
+    if (!following && (active >= 0 || selected >= 0)) {
+      items.push(new Keyed("follow",
+        new Button(active >= 0 ? "Follow current step" : "Clear selection", null, () -> {
+          following = true;
+          followed = -1;
+          selected = -1;
+          scroll.jumpTo(scroll.offsetX, scroll.offsetY);
+          lastOffset = scroll.offsetY;
+          controller.requestRefresh();
+        })));
+    }
     var listStyle = fill();
     listStyle.clipVertical = true;
     var list = new ListView(model, listStyle, scroll, 300.0, selected, index -> {
@@ -209,13 +227,19 @@ class MissionPanel implements Observable {
         >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))));
       if (step.at != null) items.push(new Keyed("connector", paragraph("Connector: " + step.at.connector)));
       var pose = step.pose;
-      if (pose != null) items.push(new Keyed("pose",
-        paragraph('Target: x ${rounded(pose.x, 1000)} m, y ${rounded(pose.y, 1000)} m · heading '
-        + '${Math.round(pose.yaw * 180 / Math.PI)}°')));
-      if (step.joints != null) items.push(new Keyed("joints",
-        paragraph([for (joint in step.joints) jointTarget(controller, joint.joint, joint.position)].join("\n"))));
-      if (selected >= 0 && MissionStepPresentation.targetOf(step) == null) items.push(new Keyed("no-target",
-        paragraph("This step has no part of its own to show in the 3D view.", tokens.textSecondary)));
+      if (pose != null) {
+        items.push(new Keyed("pose",
+          paragraph('Target: x ${rounded(pose.x, 1000)} m, y ${rounded(pose.y, 1000)} m · heading '
+          + '${Math.round(pose.yaw * 180 / Math.PI)}°')));
+      }
+      if (step.joints != null) {
+        items.push(new Keyed("joints",
+          paragraph([for (joint in step.joints) jointTarget(controller, joint.joint, joint.position)].join("\n"))));
+      }
+      if (selected >= 0 && MissionStepPresentation.targetOf(step) == null) {
+        items.push(new Keyed("no-target",
+          paragraph("This step has no part of its own to show in the 3D view.", tokens.textSecondary)));
+      }
     }
     return new Column(items, style);
   }
@@ -241,15 +265,15 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
 
   public function show(mission:Null<SceneArtifactMission>,
       progress:Null<processkit.session.MissionPlayer.MissionProgress>):Void {
-    var nextPhase = progress == null ? "" : progress.phase, nextStep = progress == null ? -1 : progress.stepIndex;
-    var nextCompleted = progress == null ? 0 : progress.completedInLoop;
+    var nextPhase = progress?.phase ?? "", nextStep = progress?.stepIndex ?? -1;
+    var nextCompleted = progress?.completedInLoop ?? 0;
     if (this.mission != mission) this.mission = mission;
     if (phase != nextPhase) phase = nextPhase;
     if (stepIndex != nextStep) stepIndex = nextStep;
     if (completedInLoop != nextCompleted) completedInLoop = nextCompleted;
   }
 
-  public function count():Int return mission == null ? 0 : mission.steps.length;
+  public function count():Int return mission?.steps?.length ?? 0;
   public function keyAt(index:Int):String return 'step-$index';
   public function estimatedExtent():Float return MissionPanel.ROW_HEIGHT;
   public function extentIsUniform():Bool return true;
@@ -313,9 +337,9 @@ private class MissionPanelView implements View {
   final panel:MissionPanel;
   final controller:MissionController;
   final tokens:ThemeTokens;
-  final showProgram:Null<Void->Void>;
+  final showProgram:Null<() -> Void>;
   public function new(panel:MissionPanel, controller:MissionController, tokens:ThemeTokens,
-      showProgram:Null<Void->Void>) {
+      showProgram:Null<() -> Void>) {
     this.panel = panel;
     this.controller = controller;
     this.tokens = tokens;

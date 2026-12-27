@@ -59,7 +59,9 @@ class DefinitionInput implements Observable {
       ?allowedValues:ReadonlyArray<String>,
       editedByUser:Bool = false) {
     if (name == null
-      || name.trim() == "") throw new ParametricError("definition input name must not be empty");
+      || name.trim() == "") {
+      throw new ParametricError("definition input name must not be empty");
+    }
     this.name = name;
     this.kind = switch kind {
       case TypedProperty.TypeBoolean, TypedProperty.TypeInteger, TypedProperty.TypeText, TypedProperty.TypeToken:
@@ -71,11 +73,15 @@ class DefinitionInput implements Observable {
       unit) : (this.kind == TypedProperty.TypeInteger ? "count" : "1");
     if (this.kind == TypedProperty.TypeToken) {
       if (allowedValues == null
-        || allowedValues.length == 0) throw new ParametricError("token input needs allowed values: " + name);
+        || allowedValues.length == 0) {
+        throw new ParametricError("token input needs allowed values: " + name);
+      }
       var seen = new Map<String, Bool>();
       for (allowed in allowedValues) {
         if (allowed == null || allowed == ""
-          || seen.exists(allowed)) throw new ParametricError("token input has invalid allowed values: " + name);
+          || seen.exists(allowed)) {
+          throw new ParametricError("token input has invalid allowed values: " + name);
+        }
         seen.set(allowed, true);
       }
       this.allowedValues = allowedValues.copy();
@@ -116,7 +122,7 @@ class DefinitionInput implements Observable {
   public function normalize(value:DefinitionValue, ?sourceUnit:String):DefinitionValue {
     if (isNumeric()) {
       if (!(value is Int) && !(value is Float)) throw new ParametricError("numeric input requires a number: " + name);
-      return UnitConversion.toCanonical(value.toFloat(), kind, sourceUnit == null ? unit : sourceUnit);
+      return UnitConversion.toCanonical(value.toFloat(), kind, sourceUnit ?? unit);
     }
     if (sourceUnit != null && sourceUnit != unit) throw new ParametricError("unit is not valid for input: " + name);
     switch kind {
@@ -129,7 +135,9 @@ class DefinitionInput implements Observable {
       case TypedProperty.TypeToken:
         var allowed = allowedValues;
         if (!(value is String) || allowed == null
-          || allowed.indexOf(value) < 0) throw new ParametricError("token is outside allowed values: " + name);
+          || !allowed.contains(value)) {
+          throw new ParametricError("token is outside allowed values: " + name);
+        }
     }
     return value;
   }

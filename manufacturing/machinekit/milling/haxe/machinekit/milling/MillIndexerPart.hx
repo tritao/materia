@@ -19,9 +19,9 @@ import materia.assembly.AssemblyFrames as F;
  * - jaw: origin on its grip face at the chuck's front face, opening along +Z.
  */
 class MillIndexerPart extends MachineComponent {
-  public static inline var JAW_LENGTH:Float = 25;
+  public static inline final JAW_LENGTH:Float = 25;
   /** Centre point and quill ahead of the tailstock body. */
-  public static inline var QUILL_REACH:Float = 40;
+  public static inline final QUILL_REACH:Float = 40;
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
@@ -129,8 +129,10 @@ class MillIndexerPart extends MachineComponent {
 
   /** The generic catalogue servo of the spec's power, standing for the unpublished vendor motor. */
   public function servo():machinekit.motion.ServoMotor {
-    if (servoMotor == null) servoMotor =
-      machinekit.motion.ServoMotor.model('GENERIC-SERVO-${spec.number("servoPower").toInt()}W');
+    if (servoMotor == null) {
+      servoMotor =
+        machinekit.motion.ServoMotor.model('GENERIC-SERVO-${spec.number("servoPower").toInt()}W');
+    }
     return servoMotor;
   }
 

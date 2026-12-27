@@ -13,7 +13,9 @@ class PrecisionMountFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<PrecisionMountFacet> {
-    for (facet in component.facets()) if (facet is PrecisionMountFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is PrecisionMountFacet) return facet;
+    }
     return null;
   }
 }

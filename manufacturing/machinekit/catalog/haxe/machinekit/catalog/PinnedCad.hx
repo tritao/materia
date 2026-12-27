@@ -1,6 +1,5 @@
 package machinekit.catalog;
 
-
 import materia.project.FileAccess;
 import std.text.StringBuilder;
 /** Reviewed supplier CAD files pinned by content: geometry loads only a file whose SHA-256 matches its review. */

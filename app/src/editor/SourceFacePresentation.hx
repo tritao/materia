@@ -25,11 +25,13 @@ class SourceFacePresentation {
       final focus = project.focusedStep;
       if (focus != null) targets.push({id: project.objectId, label: focus.id, faces: project.highlightedFaces});
     } else if (selected != null) {
-      for (feature in selected()) targets.push({
-        id: "project:" + feature.occurrence,
-        label: feature.id,
-        faces: feature.whole ? [-1] : feature.faces
-      });
+      for (feature in selected()) {
+        targets.push({
+          id: "project:" + feature.occurrence,
+          label: feature.id,
+          faces: feature.whole ? [-1] : feature.faces
+        });
+      }
     }
     active = [];
     var stale:Array<String> = [];
@@ -56,7 +58,7 @@ class SourceFacePresentation {
       if (meshSnapshot == null) continue;
       for (face in target.faces) {
         var key = id + ":" + face;
-        if (active.indexOf(key) >= 0) continue;
+        if (active.contains(key)) continue;
         active.push(key);
         if (entries.exists(key)) continue;
         var data = face < 0 ? null : owner.previewGeometry(meshSnapshot).subelementGeometry(face);
@@ -89,11 +91,15 @@ class SourceFacePresentation {
     if (changed) owner.publish();
   }
   public function owner(node:NodeId):Null<String> {
-    for (entry in entries) if (entry.node.equals(node)) return entry.id;
+    for (entry in entries) {
+      if (entry.node.equals(node)) return entry.id;
+    }
     return null;
   }
   public function face(node:NodeId):Int {
-    for (entry in entries) if (entry.node.equals(node)) return entry.face;
+    for (entry in entries) {
+      if (entry.node.equals(node)) return entry.face;
+    }
     return -1;
   }
   /**
@@ -130,7 +136,9 @@ class SourceFacePresentation {
     defer edit.dispose();
     for (entry in entries) edit.destroyNode(entry.node);
     edit.commit();
-    for (entry in entries) if (entry.owned) entry.geometry.dispose();
+    for (entry in entries) {
+      if (entry.owned) entry.geometry.dispose();
+    }
     entries.clear();
     active = [];
   }

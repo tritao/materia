@@ -6,20 +6,28 @@ class SheetRouterElectricalExport {
     var beds:Array<{bed:Float, channels:Array<{id:String, kind:String}>}> = [];
     for (bed in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(bed)), channels:Array<{id:String, kind:String}> = [];
-      for (member in machine.components()) if ((member.component is AssumedCatalogComponent)) {
-        var io = cast(member.component, AssumedCatalogComponent).io();
-        for (name in io.inputs) channels.push({
-          id: member.id + "." + name,
-          kind: member.id == "setter" && name == "trigger" ? "fast-input" : "input"
-        });
-        for (name in io.outputs) channels.push({id: member.id + "." + name, kind: "output"});
-        for (name in io.analogOutputs) channels.push({id: member.id + "." + name, kind: "analog"});
+      for (member in machine.components()) {
+        if ((member.component is AssumedCatalogComponent)) {
+          var io = cast(member.component, AssumedCatalogComponent).io();
+          for (name in io.inputs) {
+            channels.push({
+              id: member.id + "." + name,
+              kind: member.id == "setter" && name == "trigger" ? "fast-input" : "input"
+            });
+          }
+          for (name in io.outputs) channels.push({id: member.id + "." + name, kind: "output"});
+          for (name in io.analogOutputs) channels.push({id: member.id + "." + name, kind: "analog"});
+        }
       }
       var definition = machine.definition();
-      if (definition.switches != null) for (contact in definition.switches) channels.push({
-        id: contact.id,
-        kind: "fast-input"
-      });
+      if (definition.switches != null) {
+        for (contact in definition.switches) {
+          channels.push({
+            id: contact.id,
+            kind: "fast-input"
+          });
+        }
+      }
       channels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       beds.push({bed: bed, channels: channels});
     }

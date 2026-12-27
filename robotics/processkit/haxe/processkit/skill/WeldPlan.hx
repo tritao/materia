@@ -5,7 +5,6 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
-
 /**
  * How a weld is run: the arc (wire speed in metres per minute, voltage in volts), the travel speed along the path
  * in metres per second, and the sequence around it. The torch comes in from `approach` metres out along the wire, strikes
@@ -44,7 +43,7 @@ class WeldSegment {
     if (!(stop.translation().sub(start.translation()).norm() > 1e-6)) throw "A weld segment needs a length";
     this.start = start;
     this.stop = stop;
-    this.name = name == null ? "" : name;
+    this.name = name ?? "";
     this.open = open;
     this.joint = joint;
   }
@@ -60,13 +59,13 @@ class WeldSegment {
  */
 class WeldPlan {
   /** Positions of consecutive segments this close are joined, in metres. */
-  public static inline var JOIN:Float = 1e-5;
+  public static inline final JOIN:Float = 1e-5;
   /**
    * The least time the arc burns back with the wire stopped before it is switched off, in seconds. With none, wire and
    * arc would stop at the same instant and the wire would stick in the pool (the arc model does not flag that, a real
    * supply's burnback does it).
    */
-  public static inline var MIN_BURNBACK:Float = 0.05;
+  public static inline final MIN_BURNBACK:Float = 0.05;
 
   public final segments:Array<WeldSegment>;
   public final parameters:WeldParameters;
@@ -77,20 +76,29 @@ class WeldPlan {
   public function new(segments:Array<WeldSegment>, parameters:WeldParameters, weaveStart:Float = 0.0,
       ?weaveTotal:Float) {
     if (segments == null
-      || segments.length == 0 || parameters == null) throw "A weld plan needs segments and parameters";
-    for (index in 1...segments.length) if (segments[index].start.translation().sub(segments[index
-      - 1].stop.translation()).norm() > JOIN) throw 'Weld segment $index does not start where the one before it ends';
+      || segments.length == 0 || parameters == null) {
+      throw "A weld plan needs segments and parameters";
+    }
+    for (index in 1...segments.length) {
+      if (segments[index].start.translation().sub(segments[index
+        - 1].stop.translation()).norm() > JOIN) {
+        throw 'Weld segment $index does not start where the one before it ends';
+      }
+    }
     if (!(parameters.wireSpeed > 0)
       || !(parameters.voltage > 0) || !(parameters.travelSpeed > 0) || !(parameters.approach > 0)
       || !(parameters.startDwell >= 0) || !(parameters.craterDwell >= 0) || !(parameters.burnback
-      >= MIN_BURNBACK))
+      >= MIN_BURNBACK)) {
       throw 'A weld plan needs positive wire speed, voltage, travel speed and approach, dwells of zero or more, and a burnback of at least $MIN_BURNBACK s';
+    }
     this.segments = segments.copy();
     this.parameters = parameters;
     this.weaveStart = weaveStart;
-    this.weaveTotal = weaveTotal == null ? length() : weaveTotal;
+    this.weaveTotal = weaveTotal ?? length();
     if (!Math.isFinite(weaveStart) || weaveStart < 0 || !Math.isFinite(this.weaveTotal)
-      || weaveStart + length() > this.weaveTotal + 1e-10) throw "Invalid complete-pass weave coordinates";
+      || weaveStart + length() > this.weaveTotal + 1e-10) {
+      throw "Invalid complete-pass weave coordinates";
+    }
   }
 
   /** A plan for one straight seam from `start` to `stop`. */
@@ -134,7 +142,7 @@ class WeldPlan {
         Transform3.from(segment.start.translation(), reversed(segment.start.rotation())),
         segment.name,
         segment.open,
-        segment.joint == null ? null : segment.joint.reversed()));
+        segment.joint?.reversed()));
     }
     return new WeldPlan(reversedSegments, parameters, Math.max(0.0, weaveTotal - weaveStart - length()), weaveTotal);
   }
@@ -155,6 +163,6 @@ class WeldPlan {
     frame_T_this.compose(segment.stop),
     segment.name,
     segment.open == null ? null : frame_T_this.transformVectorVec(segment.open),
-    segment.joint == null ? null : segment.joint.transformed(frame_T_this))],
+    segment.joint?.transformed(frame_T_this))],
     parameters, weaveStart, weaveTotal);
 }

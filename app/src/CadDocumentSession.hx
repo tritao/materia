@@ -73,7 +73,7 @@ class CadDocumentSession {
 
   public function geometry():GeometryData {
     ensureOpen();
-    return publishedGeometry == null ? new GeometryData() : publishedGeometry;
+    return publishedGeometry ?? new GeometryData();
   }
 
   /** Convex collision envelope of the published CAD result, in viewport metres
@@ -116,7 +116,7 @@ class CadDocumentSession {
   /** Start an unattached sketch draft; no feature exists until a valid profile is applied. */
   public function beginNewSketchEdit(?plane:Plane, units:String = "mm", ?draft:ConstrainedSketch):CadSketchEditSession {
     ensureOpen();
-    return new CadSketchEditSession(this, null, draft == null ? new ConstrainedSketch(plane, units) : draft);
+    return new CadSketchEditSession(this, null, draft ?? new ConstrainedSketch(plane, units));
   }
 
   public function performanceMetrics():CadPerformanceMetrics {
@@ -140,7 +140,7 @@ class CadDocumentSession {
   }
 
   /** Run an authored edit, stage its render result, then clear CadKit-local history. */
-  public function perform(edit:CadDocumentSession->Void):Void {
+  public function perform(edit:(CadDocumentSession) -> Void):Void {
     ensureOpen();
     var ticket = beginEvaluation();
     final previousCancellationCheck = document.evaluationCancellationCheck;
@@ -230,7 +230,7 @@ class CadDocumentSession {
       candidate.close();
       return false;
     }
-    if (previewResult != null) previewResult.close();
+    previewResult?.close();
     previewResult = candidate;
     return true;
   }
@@ -267,7 +267,9 @@ class CadDocumentSession {
       if (sheetFlatView && sheetOutput != null) {
         var graph = sheetOutput.sheet();
         candidate = SheetSolid.build(graph, graph.flat());
-      } else candidate = source.cloneShape();
+      } else {
+        candidate = source.cloneShape();
+      }
       nextShape = candidate;
       nextGeometry = model.geometryFor(candidate, true);
       // Only a body with volume collides: a part showing just a sketch profile (a flat face) has no proxy.
@@ -276,7 +278,7 @@ class CadDocumentSession {
       ensureEvaluationCurrent(ticket);
     } catch (error:Exception) {
       lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
-      if (nextShape != null) nextShape.close();
+      nextShape?.close();
       throw error;
     }
 
@@ -291,7 +293,7 @@ class CadDocumentSession {
     flatPatternSnapshot = null;
     revision++;
     lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
-    if (priorShape != null) priorShape.close();
+    priorShape?.close();
   }
 
   function publishEmpty(ticket:Int):Void {
@@ -307,7 +309,7 @@ class CadDocumentSession {
     flatPatternSnapshot = null;
     revision++;
     lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
-    if (priorShape != null) priorShape.close();
+    priorShape?.close();
   }
 
   public function needsGeometryRefinement():Bool return !closed && pendingFineGeometry && publishedShape != null;
@@ -345,7 +347,7 @@ class CadDocumentSession {
     if (closed) return;
     closed = true;
     cancelPreview();
-    if (publishedShape != null) publishedShape.close();
+    publishedShape?.close();
     publishedShape = null;
     publishedGeometry = null;
     collisionBounds = null;

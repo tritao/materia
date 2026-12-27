@@ -13,11 +13,11 @@ import humankit.HumanTargetBox;
  */
 class RouteAround {
   /** Boxes whose vertical span lies wholly outside this band, in metres above the floor, are walked over or under. */
-  public static inline var BODY_BOTTOM = 0.15;
-  public static inline var BODY_TOP = 1.7;
+  public static inline final BODY_BOTTOM = 0.15;
+  public static inline final BODY_TOP = 1.7;
   /** How far inside a footprint a route may graze its edge, and how far the corners are pushed out so a route round one clears it. */
-  static inline var GRAZE = 1e-4;
-  static inline var CLEAR = 2e-3;
+  static inline final GRAZE = 1e-4;
+  static inline final CLEAR = 2e-3;
 
   /** How far a footprint is grown for this body: its shoulder half-width and a hand's breadth. */
   public static function paddingFor(body:HumanBody):Float return body.description.shoulderWidth * 0.5 + 0.08;
@@ -98,9 +98,11 @@ class RouteAround {
         var lx = corner[0] * (g.hx + CLEAR), ly = corner[1] * (g.hy + CLEAR);
         var point = [g.box.center[0] + c * lx - s * ly, g.box.center[1] + s * lx + c * ly];
         var inside = false;
-        for (other in grown) if (within(point, other, 0.0)) {
-          inside = true;
-          break;
+        for (other in grown) {
+          if (within(point, other, 0.0)) {
+            inside = true;
+            break;
+          }
         }
         if (!inside) nodes.push(point);
       }
@@ -113,7 +115,9 @@ class RouteAround {
     best[0] = 0.0;
     for (_ in 0...count) {
       var at = -1;
-      for (n in 0...count) if (!done[n] && (at < 0 || best[n] < best[at])) at = n;
+      for (n in 0...count) {
+        if (!done[n] && (at < 0 || best[n] < best[at])) at = n;
+      }
       if (at < 0 || best[at] == Math.POSITIVE_INFINITY) break;
       done[at] = true;
       if (at == 1) break;

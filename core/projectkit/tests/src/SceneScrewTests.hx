@@ -53,8 +53,8 @@ class SceneScrewTests {
       simulation: {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.1, stiffnessNmPerRad: 20, stripTorque: 15}
     };
   }
-  static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?z:Float, ?qx:Float,
-      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x ?? f.x, f.y, z ?? f.z,
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float, ?qx:Float,
+      ?qw:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, f.y, z ?? f.z,
     qx ?? f.qx, f.qy, f.qz, qw ?? f.qw);
 
   static function withProgram(p:SceneScrewDefinition.TighteningSettings, ?targetTorqueSource:String,
@@ -83,9 +83,9 @@ class SceneScrewTests {
       };
 
   static function withJob(j:SceneScrew, ?fastening:String, ?screw:String, ?clamped:String, ?threadFace:String,
-      ?presentSensor:String, ?pickup:materia.assembly.AssemblyRecord.AssemblyFrame,
-      ?entry:materia.assembly.AssemblyRecord.AssemblyFrame, ?seat:materia.assembly.AssemblyRecord.AssemblyFrame,
-      ?hole:materia.assembly.AssemblyRecord.AssemblyFrame, ?leadMm:Float, ?hand:Int,
+      ?presentSensor:String, ?pickup:AssemblyFrame,
+      ?entry:AssemblyFrame, ?seat:AssemblyFrame,
+      ?hole:AssemblyFrame, ?leadMm:Float, ?hand:Int,
       ?program:SceneScrewDefinition.TighteningSettings, ?simulation:SceneScrewDefinition.ScrewSimulationSettings,
       ?recovery:SceneScrewDefinition.ScrewRecovery):SceneScrew return {
         fastening: fastening ?? j.fastening,
@@ -192,7 +192,7 @@ class SceneScrewTests {
       occurrences: occs,
       sensors: sensors
     };
-    var hole:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(0.004, 0.005, 0.006, 1, 0, 0, 0);
+    var hole:AssemblyFrame = new AssemblyFrame(0.004, 0.005, 0.006, 1, 0, 0, 0);
     var candidate = withJob(job(), null, null, null, null, null, null, hole,
       AssemblyFrames.compose(hole, AssemblyFrames.translation(0, 0, 0.01)), hole, 2, -1);
     SceneScrewDefinition.validateScene(candidate, flat, data);

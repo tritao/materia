@@ -16,7 +16,9 @@ struct LorryLimits {
     for (degrees in 0...91) {
       final a = degrees * Math.PI / 180;
       if (stand * Math.cos(a) + thickness * Math.sin(a) <= height - deck
-        && stand * Math.sin(a) + thickness * Math.cos(a) <= width) return degrees;
+        && stand * Math.sin(a) + thickness * Math.cos(a) <= width) {
+        return degrees;
+      }
     }
     return null;
   }
@@ -93,8 +95,12 @@ struct ShopPanel {
       if (m.role == "stud") top = Math.max(top, c.base + m.length);
     }
     var depth = wall.assembly.coreThickness;
-    for (l in wall.assembly.layers) if (l.workshop
-      && (l.face == "exterior" || l.face == "interior")) depth += l.thickness;
+    for (l in wall.assembly.layers) {
+      if (l.workshop
+        && (l.face == "exterior" || l.face == "interior")) {
+        depth += l.thickness;
+      }
+    }
     for (p in run.sheathing) {
       final c = p.component, source = p.source;
       if (source == null || !source.workshop || !here(c.along + c.width / 2)) continue;
@@ -115,16 +121,18 @@ struct ShopPanel {
     }
     if (count == 0) return Err('Panel $id has no steel');
     final openings = wall.openings.filter(o -> here(o.along - wall.startTrim + o.width / 2));
-    for (o in openings) if (o.workshop) {
-      final kg = 1.0 * o.width * o.height / 1e6 * openingWeight;
-      glazing += kg;
-      add(kg, o.along - wall.startTrim + o.width / 2, o.sill + o.height / 2);
+    for (o in openings) {
+      if (o.workshop) {
+        final kg = 1.0 * o.width * o.height / 1e6 * openingWeight;
+        glazing += kg;
+        add(kg, o.along - wall.startTrim + o.width / 2, o.sill + o.height / 2);
+      }
     }
     final total = steel + layers + glazing;
     return Ok(new ShopPanel(id, run, low, high - low, top, depth, count, steel, layers, glazing, sumX / total - low,
       sumZ / total, openings, outside, inside, fill,
-      frame.anchors.filter(a -> a.run.storey.id == run.storey.id && a.run.wall.id == wall.id
-      && here((wall.vertical ? a.y - wall.y : a.x - wall.x) - wall.startTrim)).length));
+      frame.anchors.count(a -> a.run.storey.id == run.storey.id && a.run.wall.id == wall.id
+      && here((wall.vertical ? a.y - wall.y : a.x - wall.x) - wall.startTrim))));
   }
 
   public static function all(frame:ResolvedFraming):Result<Array<ShopPanel>, String> {

@@ -34,14 +34,20 @@ struct Grading {
   public function validate():Result<Bool, String> {
     if (pitBatter < 0 || !pitBatter.isFinite()) return Err("Excavation batter must be nonnegative");
     if (!bounded) return Ok(true);
-    if (!["vertical", "batter", "retained"].contains(edge)) return Err("Choose vertical, batter or retained edges");
-    final bank = footprint == null ? edge == "batter" : footprint.uses("batter", edge);
-    final wall = footprint == null ? edge == "retained" : footprint.uses("retained", edge);
+    if ((switch edge {
+      case "vertical" | "batter" | "retained": false;
+      default: true;
+    })) {
+      return Err("Choose vertical, batter or retained edges");
+    }
+    final bank = footprint?.uses("batter", edge) ?? edge == "batter";
+    final wall = footprint?.uses("retained", edge) ?? edge == "retained";
     if (bank && (!batter.isFinite() || batter <= 0)) return Err("Platform batter must be positive");
     if (wall && (!thickness.isFinite() || thickness <= 0)) return Err("Wall thickness must be positive");
     if (wall && base != null && (!base.thickness.isFinite() || base.thickness <= 0 || !base.toe.isFinite()
-      || !base.heel.isFinite() || base.toe < 0 || base.heel < 0))
+      || !base.heel.isFinite() || base.toe < 0 || base.heel < 0)) {
       return Err("Use a positive wall base thickness and nonnegative toe and heel projections");
+    }
     if (footprint != null) {
       _ = try footprint.validate();
       if (wall) _ = try footprint.checkWalls(envelope(), edge);
@@ -120,7 +126,9 @@ internal struct Patch {
   public function select(other:Surface, lower:Bool, out:Array<Patch>):Void {
     final a = lower ? other : plane, b = lower ? plane : other;
     if (!poly.exists(p -> a.value(p) < b.value(p))) out.push(this);
-    else if (!poly.exists(p -> a.value(p) > b.value(p))) out.push(new Patch(poly, other));
+    else if (!poly.exists(p -> a.value(p) > b.value(p))) {
+      out.push(new Patch(poly, other));
+    }
     else {
       out.push(new Patch(half(poly, a, b), plane));
       out.push(new Patch(half(poly, b, a), other));
@@ -212,16 +220,20 @@ internal struct Patch {
     if (owner >= 0) return Ok([new Patch(poly, pads[owner].plane)]);
     var parts = [new Patch(poly, new Surface(0, 0, 0, true))];
     final regions = [for (p in pads) p.shape.region(poly)];
-    for (cut in [false, true]) for (i in 0...pads.length) {
-      final p = pads[i];
-      parts = banks(parts, p.plane, p.shape, p.spec.batter, regions[i], p.spec.edge, [cut]);
+    for (cut in [false, true]) {
+      for (i in 0...pads.length) {
+        final p = pads[i];
+        parts = banks(parts, p.plane, p.shape, p.spec.batter, regions[i], p.spec.edge, [cut]);
+      }
     }
     for (i in 0...pads.length) {
       final p = pads[i];
       for (part in parts) {
         final test = banks([part], p.plane, p.shape, p.spec.batter, regions[i], p.spec.edge, [false]);
-        for (piece in test) if (piece.poly.exists(v -> piece.plane.value(v) - part.plane.value(v) > 1e-5))
-          return Err("Platform batters conflict. Increase spacing, steepen the slopes or use a retaining wall");
+        for (piece in test) {
+          if (piece.poly.exists(v -> piece.plane.value(v) - part.plane.value(v) > 1e-5))
+            return Err("Platform batters conflict. Increase spacing, steepen the slopes or use a retaining wall");
+        }
       }
     }
     return Ok(parts);
@@ -237,11 +249,15 @@ internal struct Patch {
     else if (g.footprint != null) {
       final sx = g.slopeX / 100, sy = g.slopeY / 100;
       final pad = new Surface(sx, sy, grade - sx * g.footprint.west - sy * g.footprint.south);
-      if (region >= 0) parts = banks([new Patch(poly, ground)], pad, g.footprint, g.batter, region, g.edge, [
-        true,
-        false
-      ]);
-      else parts.push(new Patch(poly, pad));
+      if (region >= 0) {
+        parts = banks([new Patch(poly, ground)], pad, g.footprint, g.batter, region, g.edge, [
+          true,
+          false
+        ]);
+      }
+      else {
+        parts.push(new Patch(poly, pad));
+      }
     } else {
       final x = mx < g.west ? g.west : mx > g.east() ? g.east() : mx;
       final y = my < g.south ? g.south : my > g.north() ? g.north() : my;
@@ -249,24 +265,30 @@ internal struct Patch {
       final base = grade + (x - g.west) * g.slopeX / 100 + (y - g.south) * g.slopeY / 100;
       final pad = new Patch(poly, new Surface(sx, sy, base - sx * mx - sy * my));
       if (mx == x && my == y) parts.push(pad);
-      else if (g.edge == "batter") pad.ramp(new Excavation(g.west, g.south, g.east(), g.north(), grade), mx, my,
-        g.batter, true, parts);
-      else parts.push(new Patch(poly, ground));
+      else if (g.edge == "batter") {
+        pad.ramp(new Excavation(g.west, g.south, g.east(), g.north(), grade), mx, my,
+          g.batter, true, parts);
+      }
+      else {
+        parts.push(new Patch(poly, ground));
+      }
     }
     if (limit.isFinite()) {
       final capped:Array<Patch> = [];
       for (part in parts) part.select(new Surface(0, 0, limit), true, capped);
       parts = capped;
     }
-    if (g.pitBatter > 0) for (pit in pits) {
-      if (pit.bottom >= limit) continue;
-      final next:Array<Patch> = [];
-      for (part in parts) {
-        if (part.poly.exists(p -> part.plane.value(p) > pit.bottom))
-          part.ramp(pit, mx, my, g.pitBatter, false, next);
-        else next.push(part);
+    if (g.pitBatter > 0) {
+      for (pit in pits) {
+        if (pit.bottom >= limit) continue;
+        final next:Array<Patch> = [];
+        for (part in parts) {
+          if (part.poly.exists(p -> part.plane.value(p) > pit.bottom))
+            part.ramp(pit, mx, my, g.pitBatter, false, next);
+          else next.push(part);
+        }
+        parts = next;
       }
-      parts = next;
     }
     return Ok(parts);
   }
@@ -277,7 +299,9 @@ internal struct Patch {
   public function splitDepth():Array<Patch> {
     final ground = new Surface(0, 0, 0, true);
     if (plane.ground || !poly.exists(p -> p.z < plane.value(p))
-      || !poly.exists(p -> p.z > plane.value(p))) return [this];
+      || !poly.exists(p -> p.z > plane.value(p))) {
+      return [this];
+    }
     return [new Patch(half(poly, ground, plane), plane), new Patch(half(poly, plane, ground), plane)];
   }
 }

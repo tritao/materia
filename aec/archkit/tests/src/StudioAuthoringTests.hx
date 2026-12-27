@@ -3,7 +3,11 @@ import archkit.Plan;
 import std.test.Expect;
 
 function studioWindow(plan:Plan, id:String):bimkit.core.Opening {
-  for (wall in plan.levels[0].walls) for (o in wall.openings) if (o.id == id) return o;
+  for (wall in plan.levels[0].walls) {
+    for (o in wall.openings) {
+      if (o.id == id) return o;
+    }
+  }
   throw new Exception("Missing Studio window " + id);
 }
 

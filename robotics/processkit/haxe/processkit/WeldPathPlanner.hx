@@ -111,23 +111,23 @@ private struct Way {
  */
 class WeldPathPlanner {
   /** Spacing of the poses checked along a straight stretch, in metres. */
-  public static inline var STEP:Float = 0.002;
+  public static inline final STEP:Float = 0.002;
   /** The tip is working the seam within this distance of the weld path, in metres. */
-  public static inline var CONTACT_ZONE:Float = 0.025;
+  public static inline final CONTACT_ZONE:Float = 0.025;
   /** How far over the approach pose a high entry comes from, in metres. */
-  public static inline var VIA_HEIGHT:Float = 0.10;
+  public static inline final VIA_HEIGHT:Float = 0.10;
   /** How far the torch lifts while the arc burns back, in metres. */
-  public static inline var LIFT:Float = 0.005;
+  public static inline final LIFT:Float = 0.005;
   /** The most segment tries from each reachable entry configuration. */
-  public static inline var BUDGET:Int = 1024;
+  public static inline final BUDGET:Int = 1024;
   /** The welding cell's margin for arm and air motions, in metres. */
-  public static inline var AIR_MARGIN:Float = 0.003;
+  public static inline final AIR_MARGIN:Float = 0.003;
   /** How far a revolute arm joint prefers to stay from its stops while welding, in radians: a radian
    * leaves the torch room to reorient through corners and recoveries without reaching a stop. */
-  public static inline var LIMIT_CLEARANCE:Float = 1.0;
-  static inline var AIR_STEP:Float = 0.02;
+  public static inline final LIMIT_CLEARANCE:Float = 1.0;
+  static inline final AIR_STEP:Float = 0.02;
   /** How many distinct IK branches are useful before sweeping each around the wrist. */
-  static inline var GOALS:Int = 4;
+  static inline final GOALS:Int = 4;
   /** The rolls about the wire tried for a segment, in radians: a quarter turns, and the eighths between. */
   public static final ROLLS:Array<Float> = [
     0.0,
@@ -145,11 +145,14 @@ class WeldPathPlanner {
     var ids = group.group.jointIds;
     return [for (joint in 0...group.group.count()) {
       var revolute = false;
-      for (record in group.pathJoints()) if (record.id == ids[joint])
-        switch record.type {
-        case Revolute | Continuous:
-          revolute = true;
-        default:
+      for (record in group.pathJoints()) {
+        if (record.id == ids[joint]) {
+          switch record.type {
+            case Revolute | Continuous:
+              revolute = true;
+            default:
+          }
+        }
       }
       revolute && !group.external[joint] ? LIMIT_CLEARANCE : 0.0;
     }];
@@ -185,7 +188,9 @@ class WeldPathPlanner {
       ?maxJointJump:Array<Float>,
       ?compileMotion:(PlannedWeld, Array<Float>) -> CompiledProgram) {
     if (solver == null || tolerance == null || velocity == null
-      || wrist == null) throw "A weld planner needs a solver, tolerances, joint speeds and the wrist's limits";
+      || wrist == null) {
+      throw "A weld planner needs a solver, tolerances, joint speeds and the wrist's limits";
+    }
     this.solver = solver;
     this.tolerance = tolerance;
     this.velocity = velocity;
@@ -194,8 +199,12 @@ class WeldPathPlanner {
     this.compileMotion = compileMotion;
     this.maxJointJump = maxJointJump == null ? [for (_ in 0...solver.jointCount()) 0.2] : maxJointJump.copy();
     if (this.maxJointJump.length != solver.jointCount()) throw "A weld planner needs one continuity bound per joint";
-    for (jump in this.maxJointJump) if (!(jump > 0.0)
-      || !Math.isFinite(jump)) throw "Weld continuity bounds must be finite and positive";
+    for (jump in this.maxJointJump) {
+      if (!(jump > 0.0)
+        || !Math.isFinite(jump)) {
+        throw "Weld continuity bounds must be finite and positive";
+      }
+    }
   }
 
   /**
@@ -239,8 +248,12 @@ class WeldPathPlanner {
     }
     if (found == null) {
       var names:Array<String> = [];
-      for (segment in requested.segments) if (segment.name != ""
-        && names.indexOf(segment.name) < 0) names.push(segment.name);
+      for (segment in requested.segments) {
+        if (segment.name != ""
+          && !names.contains(segment.name)) {
+          names.push(segment.name);
+        }
+      }
       var label = names.length == 0 ? "the weld" : 'the weld of ${names.join(", ")}';
       // Keep both kinds of failure visible; a large number of collisions must not hide the reach failures.
       var all:Array<String> = [];
@@ -249,7 +262,9 @@ class WeldPathPlanner {
         if (index < unreachable.length) all.push(unreachable[index]);
       }
       var reasons:Array<String> = [];
-      for (reason in all) if (reasons.indexOf(reason) < 0) reasons.push(reason);
+      for (reason in all) {
+        if (!reasons.contains(reason)) reasons.push(reason);
+      }
       var shown = reasons.slice(0, 80);
       throw 'Cannot plan $label: no roll of the torch is both reachable and clear of the work ($attempts tries); '
         + shown.join("; ") + (reasons.length > shown.length ? '; and ${reasons.length - shown.length} more' : "");
@@ -374,31 +389,39 @@ class WeldPathPlanner {
       var speed = 0.0;
       for (limit in velocity) speed = Math.max(speed, limit);
       var interval = AIR_STEP / speed;
-      if (clearance != null) for (block in compiled.blocks) for (index in 0...block.plans.length) {
-        var trajectory = block.plans[index];
-        var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
-        for (sample in 0...samples + 1) {
-          var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
-          var tip = solver.forward(q);
-          var contact = block.opIndices[index] != 0 && near(new Vec3(tip.x, tip.y, tip.z));
-          var hit = clearance.violation(q, contact);
-          checked++;
-          if (hit != null) {
-            // Later seam rolls cannot change the same entry or approach. Try
-            // another entry rather than rechecking this blocked trajectory.
-            if (block.opIndices[index] <= candidate.entry.moves.length + 1) entryMotionBlocked = true;
-            throw describe(hit,
-              tip) + ' in operation ${block.opIndices[index]} at ${trajectory.durationSeconds * sample / samples}s';
+      if (clearance != null) {
+        for (block in compiled.blocks) {
+          for (index in 0...block.plans.length) {
+            var trajectory = block.plans[index];
+            var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
+            for (sample in 0...samples + 1) {
+              var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
+              var tip = solver.forward(q);
+              var contact = block.opIndices[index] != 0 && near(new Vec3(tip.x, tip.y, tip.z));
+              var hit = clearance.violation(q, contact);
+              checked++;
+              if (hit != null) {
+                // Later seam rolls cannot change the same entry or approach. Try
+                // another entry rather than rechecking this blocked trajectory.
+                if (block.opIndices[index] <= candidate.entry.moves.length + 1) entryMotionBlocked = true;
+                throw describe(hit,
+                  tip) + ' in operation ${block.opIndices[index]} at ${trajectory.durationSeconds * sample / samples}s';
+              }
+            }
           }
         }
       }
       var end = candidate.endJoints.copy();
-      for (block in compiled.blocks) for (trajectory in block.plans) end =
-        trajectory.evaluate(trajectory.durationSeconds).positions.copy();
+      for (block in compiled.blocks) {
+        for (trajectory in block.plans) {
+          end =
+            trajectory.evaluate(trajectory.durationSeconds).positions.copy();
+        }
+      }
       compiled.dispose();
       return end;
     } catch (error:Exception) {
-      if (compiled != null) compiled.dispose();
+      compiled?.dispose();
       unreachable.push('$label, compiled motion: $error');
       return null;
     }
@@ -437,18 +460,22 @@ class WeldPathPlanner {
             var duplicate = false;
             if (continued != null) {
               var separation = 0.0;
-              for (joint in 0...goal.length) separation += (goal[joint]
-                - continued[joint]) * (goal[joint] - continued[joint]);
+              for (joint in 0...goal.length) {
+                separation += (goal[joint]
+                  - continued[joint]) * (goal[joint] - continued[joint]);
+              }
               duplicate = separation < tolerance.candidateSeparation * tolerance.candidateSeparation;
             }
             if (!duplicate) goals.push(goal);
           }
         }
         if (discovery && continued == null && goals.length
-          == 0) unreachable.push('$label, ${way.name}: no entry IK configuration at ' + where(poses[0]));
+          == 0) {
+          unreachable.push('$label, ${way.name}: no entry IK configuration at ' + where(poses[0]));
+        }
         goals.sort((a, b) -> std.Comparison.compare(cost(a, start), cost(b, start)));
         for (goal in goals) {
-          var air = clearance == null ? null : clearance.sweep(start, goal, false, AIR_STEP);
+          var air = clearance?.sweep(start, goal, false, AIR_STEP);
           if (air != null) {
             collisions.push('$label, ${way.name}: the joint move to the entry (tip bound for '
               + where(poses[0]) + ') ' + describeHit(air));
@@ -544,17 +571,19 @@ class WeldPathPlanner {
         steps,
         false);
       // The two halves of the turn, the wire swinging along the shortest arc (`WeldCorner.orientationAt`).
-      if (outer > 0.0) turn(corner.sub(back.scale(outer)),
-        corner,
-        before.stop.rotation(),
-        segment.start.rotation(),
-        0.0,
-        0.5,
-        back,
-        forward,
-        style,
-        steps,
-        true);
+      if (outer > 0.0) {
+        turn(corner.sub(back.scale(outer)),
+          corner,
+          before.stop.rotation(),
+          segment.start.rotation(),
+          0.0,
+          0.5,
+          back,
+          forward,
+          style,
+          steps,
+          true);
+      }
       if (inner > 0.0) {
         turn(a,
           a.add(forward.scale(inner)),
@@ -629,13 +658,15 @@ class WeldPathPlanner {
           break;
         }
         var jump = false;
-        for (joint in 0...q.length) if (Math.abs(q[joint] - previous[joint]) > maxJointJump[joint]) jump = true;
+        for (joint in 0...q.length) {
+          if (Math.abs(q[joint] - previous[joint]) > maxJointJump[joint]) jump = true;
+        }
         if (jump) {
           failure = 'IK branch discontinuity at ' + where(step.pose);
           q = null;
           break;
         }
-        var hit = clearance == null ? null : clearance.violation(q, step.contact);
+        var hit = clearance?.violation(q, step.contact);
         checked++;
         if (hit != null) {
           failure = describe(hit, step.pose);
@@ -657,8 +688,7 @@ class WeldPathPlanner {
   static function styleName(style:Int):String return style
     == WeldCorner.AROUND ? "around the corner" : style == WeldCorner.ARC ? "along the wire's arc" : "by rotation";
 
-  static function describeHit(hit:robotkit.manipulation
-    .ClearanceViolation):String return '${hit.a} is ${Math.fround(hit.distance * 10000.0) / 10.0} mm from ${hit.b} (needs ${Math.fround(hit.required * 10000.0) / 10.0} mm)';
+  static function describeHit(hit:robotkit.manipulation.ClearanceViolation):String return '${hit.a} is ${Math.fround(hit.distance * 10000.0) / 10.0} mm from ${hit.b} (needs ${Math.fround(hit.required * 10000.0) / 10.0} mm)';
 
   static function describe(hit:robotkit.manipulation.ClearanceViolation,
       pose:Transform3):String return describeHit(hit) + ' with the tip at ' + where(pose);

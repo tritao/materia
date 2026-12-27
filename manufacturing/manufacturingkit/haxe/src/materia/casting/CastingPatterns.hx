@@ -32,7 +32,7 @@ class CastingPatterns {
         draft: {degrees: 0, axis: {x: 0, y: 0, z: 1}},
         cornerRadius: 0,
         owner: owner,
-        adjustable: adjustable == null ? [] : adjustable
+        adjustable: adjustable ?? []
       };
 
   public static function face(target:String):CastingOpening return {kind: BodyFace, target: target};
@@ -53,7 +53,9 @@ class CastingPatterns {
       columns:Int = 2,
       rows:Int = 2):Array<CastingFeature> {
     if (columns < 1 || rows < 1
-      || columns * rows > 256 || wall <= 0 || sole < 0 || roof < 0 || rib <= 0) throw "Invalid casting grid";
+      || columns * rows > 256 || wall <= 0 || sole < 0 || roof < 0 || rib <= 0) {
+      throw "Invalid casting grid";
+    }
     var w = (width - 2 * wall - (columns - 1) * rib) / columns,
       d = (depth - 2 * wall - (rows - 1) * rib) / rows,
       h = height - sole - roof;

@@ -26,7 +26,7 @@ class SheetCornerSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();

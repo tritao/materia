@@ -29,8 +29,10 @@ class MachineGroupTreeTests {
     var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     defer saved.dispose();
     new EditorSceneTree(saved, definition);
-    for (item in saved.items()) expect(saved.isVisible(item.id) == (members.indexOf(item.id) >= 0),
-      label + " persists " + item.id);
+    for (item in saved.items()) {
+      expect(saved.isVisible(item.id) == (members.contains(item.id)),
+        label + " persists " + item.id);
+    }
   }
   static function verify(machine:MachineAssembly, name:String, group:String, fixed:String, moving:String):Void {
     expect(machine.checkGroups().items.length == 0, name + " every member has functional ownership");
@@ -41,7 +43,7 @@ class MachineGroupTreeTests {
     var scene = new EditorScene(records(machine)), tree = new EditorSceneTree(scene, definition);
     defer scene.dispose();
     var key = tree.assemblyKey(group), members = tree.visibilityMembers(key);
-    expect(members.indexOf("project:" + fixed) >= 0 && members.indexOf("project:" + moving) >= 0,
+    expect(members.contains("project:" + fixed) && members.contains("project:" + moving),
       name + " group contains fixed and moving parts");
     tree.toggleVisibility(key);
     expect(!scene.isVisible("project:" + fixed) && !scene.info("project:" + moving).visible(),
@@ -60,8 +62,10 @@ class MachineGroupTreeTests {
     tree.toggleVisibility(tree.assemblyKey());
     tree.selectKey(key);
     tree.isolateSelected();
-    for (item in scene.items()) expect(scene.isVisible(item.id) == (members.indexOf(item.id) >= 0),
-      name + " isolate " + item.id);
+    for (item in scene.items()) {
+      expect(scene.isVisible(item.id) == (members.contains(item.id)),
+        name + " isolate " + item.id);
+    }
     isolatedRoundTrip(scene, definition, members, name + " group isolate through hidden root");
     evidence.push(name + " functional tree");
     function list(parent:String, depth:Int):Void {

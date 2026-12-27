@@ -28,7 +28,7 @@ typedef ThermistorSpec = {
 class Thermistor extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<ThermistorSpec>>();
   static final recipe = new machinekit.cache.Once<ComponentType>();
-  public static inline var KELVIN:Float = 273.15;
+  public static inline final KELVIN:Float = 273.15;
   public final spec:ThermistorSpec;
 
   public static function catalog():Catalog<ThermistorSpec> {

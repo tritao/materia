@@ -81,7 +81,9 @@ class BeltDriveBlueprint {
   ];
 
   public static function beltSpec(beltType:String):Null<BeltSpecRow> {
-    for (row in BELTS) if (row.beltType == beltType) return row;
+    for (row in BELTS) {
+      if (row.beltType == beltType) return row;
+    }
     return null;
   }
 

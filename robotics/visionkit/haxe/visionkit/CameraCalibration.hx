@@ -23,7 +23,9 @@ class CameraCalibration {
       source:String) {
     if (model == null || !Math.isFinite(rmsReprojectionError)
       || rmsReprojectionError < 0 || calibrationTime == null || calibrationTime == "" || boardDescription == null
-      || boardDescription == "" || source == null || source == "") throw "Invalid camera calibration";
+      || boardDescription == "" || source == null || source == "") {
+      throw "Invalid camera calibration";
+    }
     this.model = model;
     this.rmsReprojectionError = rmsReprojectionError;
     this.calibrationTime = calibrationTime;

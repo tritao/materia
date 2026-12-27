@@ -15,7 +15,9 @@ class ToolingExplode {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     var library = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
-    if (definition.assemblies != null) for (entry in definition.assemblies) library.set(entry.id, entry);
+    if (definition.assemblies != null) {
+      for (entry in definition.assemblies) library.set(entry.id, entry);
+    }
     function collect(members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
         prefix:String,
         base:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
@@ -34,21 +36,27 @@ class ToolingExplode {
       var delta = displacements.get(part.id);
       if (delta == null) continue;
       var parent:Null<String> = null;
-      for (joint in flat.joints) if (joint.role == "tree" && joint.child == part.id) parent = joint.parent;
+      for (joint in flat.joints) {
+        if (joint.role == "tree" && joint.child == part.id) parent = joint.parent;
+      }
       if (parent == null) parent = part.id.splitOnceLast("/")?.before;
       var pose = parent == null ? null : poses.get(parent);
       var local = pose == null
         ? delta : AssemblyVector.of(F.transformVector(F.inverse(pose), delta.x, delta.y, delta.z));
       var length = Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
-      if (length > 0) result.explode.push({
-        select: {occurrence: part.id, subtree: false},
-        direction: new AssemblyVector(local.x / length, local.y / length, local.z / length),
-        distance: length,
-        stage: 1,
-        source: Generated(producer)
-      });
+      if (length > 0) {
+        result.explode.push({
+          select: {occurrence: part.id, subtree: false},
+          direction: new AssemblyVector(local.x / length, local.y / length, local.z / length),
+          distance: length,
+          stage: 1,
+          source: Generated(producer)
+        });
+      }
     }
-    for (id in displacements.keys()) if (!poses.exists(id)) throw 'Unknown tooling explode occurrence "$id"';
+    for (id in displacements.keys()) {
+      if (!poses.exists(id)) throw 'Unknown tooling explode occurrence "$id"';
+    }
     materia.presentation.PresentationCodec.validate(definition, result);
     return result;
   }

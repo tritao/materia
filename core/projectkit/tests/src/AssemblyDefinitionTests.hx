@@ -24,42 +24,41 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
-import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import spatialkit.LengthUnit;
 
 /** Assembly definitions: validation, homing order, frames, occurrence bodies and hydraulic drives. */
 class AssemblyDefinitionTests {
   public static function assembly():Void {
-    var frame = AssemblyFrames.identity();
+    final frame = AssemblyFrames.identity();
     var model = definition();
-    var decoded = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
+    final decoded = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     check(decoded.joints[0].role == AssemblyJointRole.Tree, "tree role round trip");
-    var jerkBase = definition();
-    var statedJerk = {maximum: 35.0, source: "ProjectKit fixture explicit rotary drive bound"};
-    var jerkModel = withDef(jerkBase, null, null, null, null, null,
+    final jerkBase = definition();
+    final statedJerk = {maximum: 35.0, source: "ProjectKit fixture explicit rotary drive bound"};
+    final jerkModel = withDef(jerkBase, null, null, null, null, null,
       [withJoint(jerkBase.joints[0], null, null, null, null, null,
       withLimits(jerkBase.joints[0].limits, null, null, false, statedJerk, [-1.0, 0.0, 1.0], 0.0))]);
-    var savedJerk = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(jerkModel));
-    var actualJerk = savedJerk.joints[0].limits.jerk;
+    final savedJerk = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(jerkModel));
+    final actualJerk = savedJerk.joints[0].limits.jerk;
     check(actualJerk != null && actualJerk.maximum == 35.0 && actualJerk.source == statedJerk.source,
       "stated jerk and provenance survive assembly transport");
-    var savedDetents = savedJerk.joints[0].limits.detents;
+    final savedDetents = savedJerk.joints[0].limits.detents;
     check(savedDetents != null && savedDetents.join(",") == "-1,0,1" && savedJerk.joints[0].limits.rest == 0.0,
       "jerk, detents and spring rest remain distinct transport fields");
-    var badJerkModel = withDef(jerkModel, null, null, null, null, null,
+    final badJerkModel = withDef(jerkModel, null, null, null, null, null,
       [withJoint(jerkModel.joints[0], null, null, null, null, null,
       withLimits(jerkModel.joints[0].limits, null, null, false, {maximum: 35.0, source: ""}))]);
     rejects(() -> AssemblyDefinitionCodec.encode(badJerkModel), "jerk without provenance is rejected");
     check(decoded.occurrences[1].visible != false, "Legacy occurrences default visible");
-    var hiddenModel = withDef(model, null, null, null, null,
+    final hiddenModel = withDef(model, null, null, null, null,
       [model.occurrences[0], withOcc(model.occurrences[1], null, false)]);
-    var hidden = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(hiddenModel));
+    final hidden = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(hiddenModel));
     check(hidden.occurrences[1].visible == false, "Authored occurrence visibility survives round trip");
-    var springBase = definition();
-    var motor = withJoint(springBase.joints[0], "motor", null, null, "rotor");
-    var springStiffnessLaw = [{compliance: 0.001, coordinates: [{joint: "hinge", coefficient: 0.0001}]}];
-    var springCouplings = [{
+    final springBase = definition();
+    final motor = withJoint(springBase.joints[0], "motor", null, null, "rotor");
+    final springStiffnessLaw = [{compliance: 0.001, coordinates: [{joint: "hinge", coefficient: 0.0001}]}];
+    final springCouplings = [{
       id: "belt",
       source: "hinge",
       target: "motor",
@@ -68,15 +67,15 @@ class AssemblyDefinitionTests {
       stiffness: 4000.0,
       stiffnessLaw: springStiffnessLaw
     }];
-    var springModel = withDef(springBase, null, null, null, null,
+    final springModel = withDef(springBase, null, null, null, null,
       springBase.occurrences.concat([{id: "rotor", definition: "body", initialPose: frame}]),
       springBase.joints.concat([motor]), springCouplings);
-    var savedSpring = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(springModel));
-    var savedCouplings = savedSpring.couplings;
-    var savedLaw = savedCouplings == null || savedCouplings.length == 0 ? null : savedCouplings[0].stiffnessLaw;
+    final savedSpring = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(springModel));
+    final savedCouplings = savedSpring.couplings;
+    final savedLaw = savedCouplings == null || savedCouplings.length == 0 ? null : savedCouplings[0].stiffnessLaw;
     if (savedLaw == null) throw "Saved assembly lost compliance law";
     near(savedLaw[0].coordinates[0].coefficient, 0.0001, "compliance wire round trip");
-    var nestedSpring:AssemblyDefinition = {
+    final nestedSpring:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "cell",
       lengthUnit: "mm",
@@ -91,34 +90,36 @@ class AssemblyDefinitionTests {
         couplings: springModel.couplings
       }]
     };
-    var flatSpring =
+    final flatSpring =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nestedSpring)));
-    var flatCouplings = flatSpring.couplings;
-    var flatLaw = flatCouplings == null || flatCouplings.length == 0 ? null : flatCouplings[0].stiffnessLaw;
+    final flatCouplings = flatSpring.couplings;
+    final flatLaw = flatCouplings == null || flatCouplings.length == 0 ? null : flatCouplings[0].stiffnessLaw;
     if (flatLaw == null) throw "Flattened assembly lost compliance law";
     check(flatLaw[0].coordinates[0].joint == "printer/hinge",
       "nested compliance coordinate follows joint scope");
-    var hiddenNested = withDef(nestedSpring, null, null, null, null,
+    final hiddenNested = withDef(nestedSpring, null, null, null, null,
       [withOcc(nestedSpring.occurrences[0], null, false)]);
-    var hiddenInclude =
+    final hiddenInclude =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(hiddenNested)));
-    for (occurrence in hiddenInclude.occurrences) check(occurrence.visible == false,
-      "Hidden include propagates to leaf occurrences");
+    for (occurrence in hiddenInclude.occurrences) {
+      check(occurrence.visible == false,
+        "Hidden include propagates to leaf occurrences");
+    }
     flatLaw[0].coordinates[0] = {joint: flatLaw[0].coordinates[0].joint, coefficient: 1.0};
     near(springStiffnessLaw[0].coordinates[0].coefficient,
       0.0001,
       "flattened compliance owns its data");
-    var response:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 1.0};
+    final response:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 1.0};
     model = withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null, null, null, null, null, response)]);
-    var stopped = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
-    var stop = stopped.joints[0].stop;
+    final stopped = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
+    final stop = stopped.joints[0].stop;
     if (stop == null) throw "Saved assembly lost its mechanical end stop";
     near(stop.timeConstantSec, 0.001, "end-stop response time round trip");
     near(stop.dampingRatio, 1, "end-stop damping round trip");
     for (original in [stopped, nestedSpring]) {
-      var before = AssemblyDefinitionCodec.encode(original);
-      var edited = AssemblyDefinitionFlattener.flatten(original);
+      final before = AssemblyDefinitionCodec.encode(original);
+      final edited = AssemblyDefinitionFlattener.flatten(original);
       AssemblyDefinitionCodec.validate(edited);
       edited.occurrences[0].id = "edited";
       edited.definitions[0].connectors.push({name: "edited", frame: AssemblyFrames.identity()});
@@ -126,29 +127,29 @@ class AssemblyDefinitionTests {
     }
     check(AssemblyDefinitionCodec.encode(AssemblyDefinitionFlattener.flatten(stopped))
       == AssemblyDefinitionCodec.encode(stopped), "the copy of a flat definition is the same definition");
-    var flattenedStop = AssemblyDefinitionFlattener.flatten(stopped).joints[0].stop;
+    final flattenedStop = AssemblyDefinitionFlattener.flatten(stopped).joints[0].stop;
     check(flattenedStop != null && flattenedStop.timeConstantSec == stop.timeConstantSec,
       "flattening retains the authored mechanical end stop");
     for (value in [0.0, -1.0, Math.NaN]) {
-      var badResponse:AssemblyJointStop = {timeConstantSec: value, dampingRatio: 1.0};
-      var invalidBase = definition();
-      var invalid = withDef(invalidBase, null, null, null, null, null,
+      final badResponse:AssemblyJointStop = {timeConstantSec: value, dampingRatio: 1.0};
+      final invalidBase = definition();
+      final invalid = withDef(invalidBase, null, null, null, null, null,
         [withJoint(invalidBase.joints[0], null, null, null, null, null, null, null, null, badResponse)]);
       rejects(() -> AssemblyDefinitionCodec.encode(invalid), "invalid mechanical stop response");
     }
-    var undampedBase = definition();
-    var noDamping:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 0.0};
-    var undamped = withDef(undampedBase, null, null, null, null, null,
+    final undampedBase = definition();
+    final noDamping:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 0.0};
+    final undamped = withDef(undampedBase, null, null, null, null, null,
       [withJoint(undampedBase.joints[0], null, null, null, null, null, null, null, null, noDamping)]);
     rejects(() -> AssemblyDefinitionCodec.encode(undamped), "mechanical stop needs positive damping");
-    var fixedStopBase = definition();
-    var fixedStop = withDef(fixedStopBase, null, null, null, null, null,
+    final fixedStopBase = definition();
+    final fixedStop = withDef(fixedStopBase, null, null, null, null, null,
       [withJoint(fixedStopBase.joints[0], null, AssemblyJointType.Fixed, null, null, null, null, null, null,
       response)]);
     rejects(() -> AssemblyDefinitionCodec.encode(fixedStop), "fixed joint cannot have moving end stops");
-    var passiveModel = withDef(model, null, null, null, null, null,
+    final passiveModel = withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null, null, null, null, true)]);
-    var passive = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(passiveModel));
+    final passive = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(passiveModel));
     check(passive.joints[0].passive == true, "passive ownership round trip");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveModel, null, null, null, null, null,
       [withJoint(passiveModel.joints[0], null, null, null, null, null, null, true)])),
@@ -162,16 +163,16 @@ class AssemblyDefinitionTests {
       == AssemblyJointRole.Closure,
       "closure role round trip");
     model = definition();
-    var state:AssemblyStateRecord = {
+    final state:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: model.id,
       jointCoordinates: [{joint: "hinge", value: 0.25}],
       rootPoses: [{occurrence: "base", pose: AssemblyFrames.translation(1, 2, 3)}]
     };
-    var restored = AssemblyDefinitionCodec.decodeState(model, AssemblyDefinitionCodec.encodeState(model, state));
+    final restored = AssemblyDefinitionCodec.decodeState(model, AssemblyDefinitionCodec.encodeState(model, state));
     near(restored.jointCoordinates[0].value, 0.25, "state coordinate round trip");
     near(restored.rootPoses[0].pose.z, 3, "state root round trip");
-    var badState:AssemblyStateRecord = {
+    final badState:AssemblyStateRecord = {
       schemaVersion: state.schemaVersion,
       definition: state.definition,
       jointCoordinates: [{joint: "hinge", value: 2}],
@@ -189,7 +190,7 @@ class AssemblyDefinitionTests {
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null, null, withLimits(model.joints[0].limits, 2))])),
       "inverted joint limits");
-    var cylModel = withDef(model, AssemblyDefinitionCodec.VERSION, null, null, null, null,
+    final cylModel = withDef(model, AssemblyDefinitionCodec.VERSION, null, null, null, null,
       [withJoint(model.joints[0], null, AssemblyJointType.Prismatic)], null, null, [{
         id: "air",
         joint: "hinge",
@@ -211,7 +212,7 @@ class AssemblyDefinitionTests {
   }
 
   public static function homingDependencies():Void {
-    var baseModel = definition();
+    final baseModel = definition();
     var model = withDef(baseModel, null, null, null, null,
       baseModel.occurrences.concat([{id: "tool", definition: "body", initialPose: AssemblyFrames.identity()}]),
       [
@@ -246,7 +247,7 @@ class AssemblyDefinitionTests {
       homeAfter: homeAfter,
       limitOnceReferenced: s.limitOnceReferenced
     };
-    var switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [
+    final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [
       {
         id: "homeLift",
         joint: "hinge",
@@ -278,15 +279,15 @@ class AssemblyDefinitionTests {
       }
     ];
     model = withDef(model, null, null, null, null, null, null, null, null, null, null, false, switches);
-    var restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
-    var restoredSwitches = restored.switches;
-    var restoredHomeAfter = restoredSwitches == null
-      || restoredSwitches.length < 2 ? null : restoredSwitches[1].homeAfter;
+    final restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
+    final restoredSwitches = restored.switches;
+    final restoredHomeAfter = (restoredSwitches == null
+      || restoredSwitches.length < 2) ? null : restoredSwitches[1].homeAfter;
     check(restoredHomeAfter != null && restoredHomeAfter[0] == "hinge",
       "home dependency survives assembly serialization");
     if (restoredSwitches == null || restoredSwitches.length < 2) throw "Restored assembly lost switches";
-    var scoped = materia.assembly.AssemblyDefinitionFlattener.copySwitch(restoredSwitches[1], id -> "cell/" + id);
-    var scopedHomeAfter = scoped.homeAfter;
+    final scoped = AssemblyDefinitionFlattener.copySwitch(restoredSwitches[1], id -> "cell/" + id);
+    final scopedHomeAfter = scoped.homeAfter;
     check(scoped.joint == "cell/slide" && scopedHomeAfter != null && scopedHomeAfter[0] == "cell/hinge",
       "included machines scope home dependencies with their joints");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null, null, null, null, null,
@@ -301,43 +302,43 @@ class AssemblyDefinitionTests {
   }
 
   public static function frames():Void {
-    var turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, new AssemblyVector(0, 0, 1), Math.PI / 2);
+    final turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, new AssemblyVector(0, 0, 1), Math.PI / 2);
     near(turn.qz, Math.sin(Math.PI / 4), "quaternion z component");
     near(turn.qw, Math.cos(Math.PI / 4), "quaternion w component");
     near(turn.qx, 0, "quaternion x component");
     near(turn.qy, 0, "quaternion y component");
-    var placed = AssemblyFrames.compose(AssemblyFrames.translation(2, 3, 4), turn);
-    var point = AssemblyFrames.transformPoint(placed, 1, 0, 0);
+    final placed = AssemblyFrames.compose(AssemblyFrames.translation(2, 3, 4), turn);
+    final point = AssemblyFrames.transformPoint(placed, 1, 0, 0);
     near(point.x, 2, "composed x");
     near(point.y, 4, "composed y");
-    var rotatedVec = AssemblyFrames.transformVector(AssemblyFrames.compose(AssemblyFrames.translation(1e9, -2e9, 3e9),
+    final rotatedVec = AssemblyFrames.transformVector(AssemblyFrames.compose(AssemblyFrames.translation(1e9, -2e9, 3e9),
       turn), 1, 2, 3);
     near(rotatedVec.x, -2, "transformVector x independent of large translation");
     near(rotatedVec.y, 1, "transformVector y independent of large translation");
     near(rotatedVec.z, 3, "transformVector z independent of large translation");
-    var childComposed = AssemblyFrames.compose(placed, AssemblyFrames.translation(1, -2, 3));
+    final childComposed = AssemblyFrames.compose(placed, AssemblyFrames.translation(1, -2, 3));
     near(childComposed.x, 4, "inlined compose x");
     near(childComposed.y, 4, "inlined compose y");
     near(childComposed.z, 7, "inlined compose z");
-    var identity = AssemblyFrames.compose(placed, AssemblyFrames.inverse(placed));
+    final identity = AssemblyFrames.compose(placed, AssemblyFrames.inverse(placed));
     near(identity.x, 0, "inverse x");
     near(identity.y, 0, "inverse y");
     near(identity.qw, 1, "inverse rotation");
-    var shifted = AssemblyFrames.translated(placed, 10, -5, 2);
+    final shifted = AssemblyFrames.translated(placed, 10, -5, 2);
     near(shifted.x, 12, "translated x");
     near(shifted.y, -2, "translated y");
     near(shifted.z, 6, "translated z");
     near(shifted.qz, placed.qz, "translated preserves qz");
     near(shifted.qw, placed.qw, "translated preserves qw");
     near(placed.x, 2, "translated does not mutate input");
-    var moved = AssemblyFrames.withTranslation(placed, -1, 0, 9);
+    final moved = AssemblyFrames.withTranslation(placed, -1, 0, 9);
     near(moved.x, -1, "withTranslation x");
     near(moved.y, 0, "withTranslation y");
     near(moved.z, 9, "withTranslation z");
     near(moved.qz, placed.qz, "withTranslation preserves qz");
     near(moved.qw, placed.qw, "withTranslation preserves qw");
     near(placed.z, 4, "withTranslation does not mutate input");
-    var t = AssemblyFrames.toTransform(placed);
+    final t = AssemblyFrames.toTransform(placed);
     near(t.x, placed.x, "toTransform x");
     near(t.y, placed.y, "toTransform y");
     near(t.z, placed.z, "toTransform z");
@@ -345,17 +346,17 @@ class AssemblyDefinitionTests {
     near(t.qy, placed.qy, "toTransform qy");
     near(t.qz, placed.qz, "toTransform qz");
     near(t.qw, placed.qw, "toTransform qw");
-    var restored = AssemblyFrames.fromTransform(t);
+    final restored = AssemblyFrames.fromTransform(t);
     near(restored.x, placed.x, "fromTransform x");
     near(restored.y, placed.y, "fromTransform y");
     near(restored.z, placed.z, "fromTransform z");
     near(restored.qz, placed.qz, "fromTransform qz");
     near(restored.qw, placed.qw, "fromTransform qw");
-    var inMetres = AssemblyFrames.toTransform(placed, LengthUnit.METRES_PER_MM);
+    final inMetres = AssemblyFrames.toTransform(placed, LengthUnit.METRES_PER_MM);
     near(inMetres.x, 0.002, "toTransform mm to m x");
     near(inMetres.y, 0.003, "toTransform mm to m y");
     near(inMetres.z, 0.004, "toTransform mm to m z");
-    var backMm = AssemblyFrames.fromTransform(inMetres, LengthUnit.MM_PER_METRE);
+    final backMm = AssemblyFrames.fromTransform(inMetres, LengthUnit.MM_PER_METRE);
     near(backMm.x, 2, "fromTransform m to mm x");
     near(backMm.y, 3, "fromTransform m to mm y");
     near(backMm.z, 4, "fromTransform m to mm z");
@@ -365,13 +366,13 @@ class AssemblyDefinitionTests {
   }
 
   public static function bodies():Void {
-    var frame = AssemblyFrames.identity();
+    final frame = AssemblyFrames.identity();
     function joint(id:String, type:AssemblyJointType,
         parent:String, child:String,
         ?role:AssemblyJointRole):materia.assembly.AssemblyDefinition.KinematicJoint return {
           id: id,
           type: type,
-          role: role == null ? AssemblyJointRole.Tree : role,
+          role: role ?? AssemblyJointRole.Tree,
           parent: parent,
           parentConnector: "pin",
           child: child,
@@ -380,7 +381,7 @@ class AssemblyDefinitionTests {
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0.0
         };
-    var chain:AssemblyDefinition = {
+    final chain:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "chain",
       lengthUnit: "mm",
@@ -405,12 +406,12 @@ class AssemblyDefinitionTests {
         joint("loop", AssemblyJointType.Revolute, "tip", "base", AssemblyJointRole.Closure)
       ]
     };
-    var found = AssemblyBodies.of(chain);
+    final found = AssemblyBodies.of(chain);
     check(found.length == 3, "fixed joints merge occurrences into bodies");
-    var byId = new Map<String, materia.assembly.AssemblyBodies.AssemblyBody>();
+    final byId = new Map<String, materia.assembly.AssemblyBodies.AssemblyBody>();
     for (body in found) byId.set(body.id, body);
     function named(id:String):materia.assembly.AssemblyBodies.AssemblyBody {
-      var body = byId.get(id);
+      final body = byId.get(id);
       if (body == null) throw 'missing body "$id"';
       return body;
     }
@@ -428,27 +429,27 @@ class AssemblyDefinitionTests {
     check(AssemblyBodies.displayName("tool/suctionCup") == "Tool › Suction cup", "path segments");
     check(AssemblyBodies.displayName("rack-frame_2") == "Rack frame 2", "separators");
     check(AssemblyBodies.displayName("ARM") == "Arm", "capitals in a row stay one word");
-    var roleIds = ["machine/rightHanger1", "machine/railYLeft", "machine/enclosure-seat00-bolt2"];
-    var roles = AssemblyBodies.occurrenceLabels(roleIds);
+    final roleIds = ["machine/rightHanger1", "machine/railYLeft", "machine/enclosure-seat00-bolt2"];
+    final roles = AssemblyBodies.occurrenceLabels(roleIds);
     check(roles.get(roleIds[0]) == "Right hanger 1", "role omits the occurrence path");
     check(roles.get(roleIds[1]) == "Rail Y left", "role splits axis words");
     check(roles.get(roleIds[2]) == "Enclosure seat 00 bolt 2", "role retains local indices");
     check(AssemblyBodies.displayName("XYZDrive") == "Xyz drive", "acronym before a word");
     check(AssemblyBodies.displayName("rail--z_left") == "Rail Z left", "axis words and repeated separators");
-    var duplicates = AssemblyBodies.occurrenceLabels(["left/bolt", "right/bolt"]);
+    final duplicates = AssemblyBodies.occurrenceLabels(["left/bolt", "right/bolt"]);
     check(duplicates.get("left/bolt") == "Bolt (1)" && duplicates.get("right/bolt") == "Bolt (2)",
       "duplicate sibling roles use short suffixes");
-    var normalized = AssemblyBodies.occurrenceLabels(["group/rail-left", "group/railLeft"]);
+    final normalized = AssemblyBodies.occurrenceLabels(["group/rail-left", "group/railLeft"]);
     check(normalized.get("group/rail-left") == "Rail left (1)"
       && normalized.get("group/railLeft") == "Rail left (2)", "normalized sibling spellings remain distinct");
-    var reordered = AssemblyBodies.occurrenceLabels(["right/bolt", "left/bolt"]);
+    final reordered = AssemblyBodies.occurrenceLabels(["right/bolt", "left/bolt"]);
     check(duplicates.get("left/bolt") == reordered.get("left/bolt"), "suffixes do not depend on traversal order");
   }
 
   /** A home switch that is a limit once referenced: validation, codec round trip and flattening. */
   public static function homeSwitchLimit():Void {
-    var switchFrame = AssemblyFrames.identity();
-    var switchAssembly:AssemblyDefinition = {
+    final switchFrame = AssemblyFrames.identity();
+    final switchAssembly:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "home-limit-test",
       lengthUnit: "mm",
@@ -485,18 +486,18 @@ class AssemblyDefinitionTests {
         limitOnceReferenced: true
       }]
     };
-    var decodedSwitchAssembly = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(switchAssembly));
-    var decodedSwitches = decodedSwitchAssembly.switches;
+    final decodedSwitchAssembly = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(switchAssembly));
+    final decodedSwitches = decodedSwitchAssembly.switches;
     check(decodedSwitches != null && decodedSwitches.length == 1 && decodedSwitches[0].limitOnceReferenced == true,
       "limitOnceReferenced survives AssemblyDefinitionCodec round trip");
-    var flatSwitchAssembly = AssemblyDefinitionFlattener.flatten(decodedSwitchAssembly);
-    var flatSwitches = flatSwitchAssembly.switches;
+    final flatSwitchAssembly = AssemblyDefinitionFlattener.flatten(decodedSwitchAssembly);
+    final flatSwitches = flatSwitchAssembly.switches;
     check(flatSwitches != null && flatSwitches.length == 1 && flatSwitches[0].limitOnceReferenced == true,
       "limitOnceReferenced survives AssemblyDefinitionFlattener");
     var badSwitchAssembly = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(switchAssembly));
-    var badSwitches = badSwitchAssembly.switches;
+    final badSwitches = badSwitchAssembly.switches;
     if (badSwitches != null) {
-      var sw0 = badSwitches[0];
+      final sw0 = badSwitches[0];
       badSwitchAssembly = withDef(badSwitchAssembly, null, null, null, null, null, null, null, null, null, null,
         false, [{
           id: sw0.id,
@@ -571,7 +572,7 @@ class AssemblyDefinitionTests {
       };
 
   static function hydraulicDefinition():AssemblyDefinition {
-    var base = definition();
+    final base = definition();
     return withDef(base, null, "hydraulic-reference", null, null, null,
       [withJoint(base.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
       withLimits(base.joints[0].limits, 0, 100))], null, null, [{
@@ -594,23 +595,23 @@ class AssemblyDefinitionTests {
       }]);
   }
 
-  static function rejectHydraulic(change:AssemblyCylinderDrive->AssemblyCylinderDrive, message:String):Void {
-    var model = hydraulicDefinition();
-    var actuators = model.actuators;
-    var hydraulic = actuators == null || actuators.length == 0 ? null : actuators[0].cylinder;
+  static function rejectHydraulic(change:(AssemblyCylinderDrive) -> AssemblyCylinderDrive, message:String):Void {
+    final model = hydraulicDefinition();
+    final actuators = model.actuators;
+    final hydraulic = actuators == null || actuators.length == 0 ? null : actuators[0].cylinder;
     if (actuators == null || hydraulic == null) throw "Missing hydraulic fixture data";
-    var badModel = withDef(model, null, null, null, null, null, null, null, null,
+    final badModel = withDef(model, null, null, null, null, null, null, null, null,
       [withActuator(actuators[0], null, false, null, change(hydraulic))]);
     rejects(() -> AssemblyDefinitionCodec.encode(badModel), message);
   }
 
   public static function hydraulic():Void {
-    var model = hydraulicDefinition();
-    var encoded = AssemblyDefinitionCodec.encode(model);
-    var restored = AssemblyDefinitionCodec.decode(encoded);
-    var restoredActuators = restored.actuators;
+    final model = hydraulicDefinition();
+    final encoded = AssemblyDefinitionCodec.encode(model);
+    final restored = AssemblyDefinitionCodec.decode(encoded);
+    final restoredActuators = restored.actuators;
     if (restoredActuators == null || restoredActuators.length == 0) throw "Hydraulic round trip lost actuators";
-    var h = restoredActuators[0].cylinder;
+    final h = restoredActuators[0].cylinder;
     if (h == null) throw "Hydraulic round trip lost its typed drive";
     check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restoredActuators[0].drive == "cylinder",
       "current cylinder format");
@@ -629,16 +630,16 @@ class AssemblyDefinitionTests {
     }
     near(h.extendSign, 1, "hydraulic extension sign round trip");
     check(h.supply == "hydraulicSupply", "hydraulic supply round trip");
-    var copy = AssemblyDefinitionFlattener.copyActuator(restoredActuators[0], "press/ram", "press/hinge", "press/");
-    var copied = copy.cylinder;
+    final copy = AssemblyDefinitionFlattener.copyActuator(restoredActuators[0], "press/ram", "press/hinge", "press/");
+    final copied = copy.cylinder;
     if (copied == null) throw "Hydraulic copy lost its drive";
     check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB"
       && copied.supply == "press/hydraulicSupply",
       "hydraulic channels and supply follow nested member scope");
-    var detachedCopy = withCyl(copied, null, 1);
+    final detachedCopy = withCyl(copied, null, 1);
     _ = detachedCopy;
     near(h.pressurePa, 10e6, "hydraulic copies own their data");
-    var nested:AssemblyDefinition = {
+    final nested:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "cell",
       lengthUnit: "mm",
@@ -653,24 +654,26 @@ class AssemblyDefinitionTests {
         actuators: model.actuators
       }]
     };
-    var flat =
+    final flat =
       AssemblyDefinitionFlattener.flatten(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested)));
-    var flatActuators = flat.actuators;
+    final flatActuators = flat.actuators;
     if (flatActuators == null || flatActuators.length == 0) throw "Flattening lost hydraulic actuators";
     check(flatActuators[0].joint == "press/hinge", "nested hydraulic joint scope");
-    var flatDrive = flatActuators[0].cylinder;
+    final flatDrive = flatActuators[0].cylinder;
     if (flatDrive == null) throw "Flattening lost hydraulic data";
     check(flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB"
       && flatDrive.supply == "press/hydraulicSupply",
       "nested hydraulic valve channels and supply scope");
-    var fixture = "fixtures/hydraulic-assembly.json";
-    if (std.process.Environment.variable("PROJECTKIT_WRITE_FIXTURES") == "1") std.fs.Files.writeText(fixture,
-      encoded + "\n").unwrap();
+    final fixture = "fixtures/hydraulic-assembly.json";
+    if (std.process.Environment.variable("PROJECTKIT_WRITE_FIXTURES") == "1") {
+      std.fs.Files.writeText(fixture,
+        encoded + "\n").unwrap();
+    }
     check(AssemblyDefinitionCodec.encode(AssemblyDefinitionCodec.decode(std.fs.Files.readText(fixture).unwrap()))
       == encoded,
       "hydraulic fixture is generated by the current codec");
     for (version in 3...AssemblyDefinitionCodec.VERSION) {
-      var old = withDef(hydraulicDefinition(), version);
+      final old = withDef(hydraulicDefinition(), version);
       rejects(() -> AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
     rejectHydraulic(c -> withCyl(c, 100), "hydraulic rod consumes its bore");
@@ -687,31 +690,37 @@ class AssemblyDefinitionTests {
     rejectHydraulic(c -> withCyl(c, null, null, c.channelA), "hydraulic coils share a channel");
     rejectHydraulic(c -> withCyl(c, null, null, null, false, 0), "invalid hydraulic direction");
     rejectHydraulic(c -> withCyl(c, null, null, null, false, null, null, ""), "missing cylinder supply");
-    var passiveBase = hydraulicDefinition();
+    final passiveBase = hydraulicDefinition();
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(passiveBase, null, null, null, null, null,
       [withJoint(passiveBase.joints[0], null, null, null, null, null, null, null, true)])),
       "passive ram cannot have a hydraulic actuator");
-    var rotatingBase = hydraulicDefinition();
+    final rotatingBase = hydraulicDefinition();
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(rotatingBase, null, null, null, null, null,
       [withJoint(rotatingBase.joints[0], null, AssemblyJointType.Revolute)])), "hydraulic joint cannot rotate");
-    var wrongKindBase = hydraulicDefinition();
-    var wrongActuators = wrongKindBase.actuators;
-    if (wrongActuators != null) rejects(() -> AssemblyDefinitionCodec.encode(withDef(wrongKindBase, null, null, null,
-      null, null, null, null, null, [withActuator(wrongActuators[0], "servo")])),
-      "hydraulic data cannot describe an electric drive");
-    var untypedBase = hydraulicDefinition();
-    var untypedActuators = untypedBase.actuators;
-    if (untypedActuators != null) rejects(() -> AssemblyDefinitionCodec.encode(withDef(untypedBase, null, null, null,
-      null, null, null, null, null, [withActuator(untypedActuators[0], null, true)])),
-      "hydraulic data needs a declared drive kind");
-    var shortGuideBase = hydraulicDefinition();
+    final wrongKindBase = hydraulicDefinition();
+    final wrongActuators = wrongKindBase.actuators;
+    if (wrongActuators != null) {
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(wrongKindBase, null, null, null,
+        null, null, null, null, null, [withActuator(wrongActuators[0], "servo")])),
+        "hydraulic data cannot describe an electric drive");
+    }
+    final untypedBase = hydraulicDefinition();
+    final untypedActuators = untypedBase.actuators;
+    if (untypedActuators != null) {
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(untypedBase, null, null, null,
+        null, null, null, null, null, [withActuator(untypedActuators[0], null, true)])),
+        "hydraulic data needs a declared drive kind");
+    }
+    final shortGuideBase = hydraulicDefinition();
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(shortGuideBase, null, null, null, null, null,
       [withJoint(shortGuideBase.joints[0], null, null, null, null, null,
       withLimits(shortGuideBase.joints[0].limits, null, 99))])), "hydraulic stroke differs from guide travel");
-    var lowCeilingBase = hydraulicDefinition();
-    var lowActuators = lowCeilingBase.actuators;
-    if (lowActuators != null) rejects(() -> AssemblyDefinitionCodec.encode(withDef(lowCeilingBase, null, null, null,
-      null, null, null, null, null, [withActuator(lowActuators[0], null, false, 79)])),
-      "hydraulic phase speed exceeds ceiling");
+    final lowCeilingBase = hydraulicDefinition();
+    final lowActuators = lowCeilingBase.actuators;
+    if (lowActuators != null) {
+      rejects(() -> AssemblyDefinitionCodec.encode(withDef(lowCeilingBase, null, null, null,
+        null, null, null, null, null, [withActuator(lowActuators[0], null, false, 79)])),
+        "hydraulic phase speed exceeds ceiling");
+    }
   }
 }

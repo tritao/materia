@@ -6,11 +6,15 @@ class WristRightAngleCandidate {
     var root = ReferenceAssetLocation.DIRECTORY;
     var file = root + "/cad/right-angle-candidate/889D-E5AC-2.stp";
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
-      != "30ab9dd25f3605885a66fd69ff466d67a67fce81725dd07c7e1832100ef08ea1") throw "Changed right-angle supplier STEP";
+      != "30ab9dd25f3605885a66fd69ff466d67a67fce81725dd07c7e1832100ef08ea1") {
+      throw "Changed right-angle supplier STEP";
+    }
     var directory = root + "/wrist-right-angle-candidate";
     var shape = WristPlugCandidate.inspectFile(file, directory, "Rockwell 889D-E5AC-* right-angle supplier reference");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1
-      || shape.subshapeCount(CadKit.ShapeKind.Face) != 488) throw "Changed right-angle topology";
+      || shape.subshapeCount(CadKit.ShapeKind.Face) != 488) {
+      throw "Changed right-angle topology";
+    }
     // Keep the complete connector and 5.08 mm of the original cable; remove the
     // supplier illustration's long cable, label sleeve and stripped wire ends.
     var box = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-25, 75, 5.226 - 25, 5.226 + 25, -40,

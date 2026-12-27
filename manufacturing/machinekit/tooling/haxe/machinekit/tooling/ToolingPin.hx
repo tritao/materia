@@ -36,8 +36,10 @@ class ToolingPin extends MachineComponent {
     if (v.number("diameter") <= 0 || v.number("length") <= 0) throw "Pin dimensions must be positive";
     var headDiameter = v.number("headDiameter"), headLength = v.number("headLength");
     if (headDiameter < 0 || headLength < 0
-      || (headDiameter == 0) != (headLength == 0) || headDiameter > 0 && (headDiameter <= v.number("diameter")
-      || headLength >= v.number("length"))) throw "Invalid stepped tooling pin head";
+      || (headDiameter == 0) != (headLength == 0) || (headDiameter > 0 && (headDiameter <= v.number("diameter")
+      || headLength >= v.number("length")))) {
+      throw "Invalid stepped tooling pin head";
+    }
     if (v.get("material") != null && v.token("material") != "steel") throw "Tooling pin requires steel";
     var suffix = headDiameter == 0 ? "" : "-HEAD-" + headDiameter + "x" + headLength;
     var description = headDiameter == 0 ? "Nominal plain locating pin" : "Nominal stepped bore mask";
@@ -51,9 +53,8 @@ class ToolingPin extends MachineComponent {
     super.setMaterial(spec);
   }
   /** A bore mask's frame in its hole's frame (z = 0 at the entry, +z into the bore): a pin already runs along
-     *  +z; a threaded mask is a set screw, which is turned so its socket stays at the entry. */
-  public static function boreSeat(mask:MachineComponent):materia.assembly.AssemblyRecord
-    .AssemblyFrame return (mask is machinekit.standard.SocketSetScrew)
+   *  +z; a threaded mask is a set screw, which is turned so its socket stays at the entry. */
+  public static function boreSeat(mask:MachineComponent):materia.assembly.AssemblyRecord.AssemblyFrame return (mask is machinekit.standard.SocketSetScrew)
     ? machinekit.standard.SocketSetScrew.boreSeat() : F.identity();
 
   public static function boreMask(hole:materia.casting.InsertHole, ?plugLength:Float):MachineComponent {
@@ -66,8 +67,8 @@ class ToolingPin extends MachineComponent {
     }
     return new ToolingPin(new ComponentValues().setNumber("diameter",
       hole.diameter).setNumber("length", hole.depth).setNumber("headDiameter",
-      hole.counterbore == null ? 0 : hole.counterbore.diameter).setNumber("headLength",
-      hole.counterbore == null ? 0 : hole.counterbore.depth));
+      hole.counterbore?.diameter ?? 0).setNumber("headLength",
+      hole.counterbore?.depth ?? 0));
   }
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

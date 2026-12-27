@@ -38,11 +38,13 @@ class RoomLocator implements Stateful<LocatorState> {
       if (w <= 0 || h <= 0) return;
       final scale = Math.min((bounds.width - 8) / w, (bounds.height - 8) / h);
       final x = (bounds.width - w * scale) / 2, y = (bounds.height - h * scale) / 2;
-      for (room in level.spaces) for (part in room.parts) {
-        final r = new Rect(x + (part.x - b.west) * scale, y + (b.north - part.north()) * scale, part.width * scale,
-          part.depth * scale);
-        canvas.fillRect(r, room.id == id ? t.accent : t.surfaceSunken);
-        canvas.drawRectBorder(r, 1, t.textSecondary);
+      for (room in level.spaces) {
+        for (part in room.parts) {
+          final r = new Rect(x + (part.x - b.west) * scale, y + (b.north - part.north()) * scale, part.width * scale,
+            part.depth * scale);
+          canvas.fillRect(r, room.id == id ? t.accent : t.surfaceSunken);
+          canvas.drawRectBorder(r, 1, t.textSecondary);
+        }
       }
     });
     return node;

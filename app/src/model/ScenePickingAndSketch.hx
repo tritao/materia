@@ -28,7 +28,7 @@ import nativekit.scene.SceneView;
 /** Ray picking, hover, face/edge selection, CAD history rollback, and sketch-draft lifecycle for `EditorScene`. */
 class ScenePickingAndSketch {
   public static function runCadEdit(s:EditorScene,
-      id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
+      id:String, edit:(CadDocumentSession) -> Void, rollback:(CadDocumentSession) -> Void):Void {
     final session = s.requireCadSession(id);
     session.perform(edit);
     try syncCadSession(s, id) catch (error:Exception) {
@@ -80,8 +80,8 @@ class ScenePickingAndSketch {
   public static function advanceCadMeshRefinement(s:EditorScene):Bool {
     var requestFrame = false;
     var refined:Array<String> = [];
-    for (id in s.cadSessions.keys()) {
-      var session = s.cadSessions.get(id);
+    for (id => value in s.cadSessions) {
+      var session = value;
       if (session == null || !session.needsGeometryRefinement()) continue;
       if (session.requestRefinementFrame()) {
         requestFrame = true;
@@ -99,7 +99,7 @@ class ScenePickingAndSketch {
       priorFace:Null<Shape>, fingerprint:TopologyFingerprint):Int {
     if (priorFace == null) return -1;
     var output = session.document.outputFeatureOrNull();
-    var resultShape = output == null ? null : output.currentShape();
+    var resultShape = output?.currentShape();
     if (resultShape == null) return -1;
     var index = -1;
     var resolution = TopologyResolver.resolve(resultShape, fingerprint, CadKit.ShapeKind.Face, priorFace);
@@ -109,7 +109,7 @@ class ScenePickingAndSketch {
     try {
       var currentFingerprint = session.model.faceFingerprint(index);
       var previousFace = s.selectedCadFace;
-      if (previousFace != null) previousFace.close();
+      previousFace?.close();
       s.selection.selectedCadFace = currentFace;
       s.selection.selectedCadFaceIndex = index;
       s.selection.selectedCadFaceFingerprint = currentFingerprint;
@@ -126,7 +126,7 @@ class ScenePickingAndSketch {
     try {
       var fingerprint = session.model.faceFingerprint(index);
       var previousFace = s.selectedCadFace;
-      if (previousFace != null) previousFace.close();
+      previousFace?.close();
       s.selection.selectedCadFace = face;
       s.selection.selectedCadFaceIndex = index;
       s.selection.selectedCadFaceFingerprint = fingerprint;
@@ -145,7 +145,7 @@ class ScenePickingAndSketch {
     var session = s.cadSessions.get(s.selectedId);
     if (session != null) session.selectedTopology = null;
     var previousFace = s.selectedCadFace;
-    if (previousFace != null) previousFace.close();
+    previousFace?.close();
     s.selection.selectedCadFace = null;
     s.selection.selectedCadFaceIndex = -1;
     s.selection.selectedCadFaceFingerprint = null;
@@ -296,9 +296,11 @@ class ScenePickingAndSketch {
   public static function beginSketchDraftPointDrag(s:EditorScene, pointId:String):Bool {
     var draft = s.activeSketchEdit;
     if (draft == null) return false;
-    for (point in draft.sketch.snapshot().points()) if (point.id == pointId) {
-      s.sketchPointDrag = pointId;
-      return true;
+    for (point in draft.sketch.snapshot().points()) {
+      if (point.id == pointId) {
+        s.sketchPointDrag = pointId;
+        return true;
+      }
     }
     return false;
   }
@@ -332,8 +334,10 @@ class ScenePickingAndSketch {
     var best:Null<String> = null, bestDistance = radius;
     for (point in sketch.points()) {
       var at = [point.x, point.y];
-      if (solution != null) try at = solution.point(point.id) catch (_:Exception) {
-        // A point the solution does not hold is picked where the sketch has it.
+      if (solution != null) {
+        try at = solution.point(point.id) catch (_:Exception) {
+          // A point the solution does not hold is picked where the sketch has it.
+        }
       }
       var d = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
       if (d <= bestDistance) {
@@ -384,7 +388,7 @@ class ScenePickingAndSketch {
     final units = session.draft.editor.peek().units;
     s.sketchController.open(session.draft, () -> {
       final item = s.object(id);
-      var rotation:Null<Array<Float>> = item == null ? null : item.rotation;
+      var rotation:Null<Array<Float>> = item?.rotation;
       if (rotation != null && rotation.length != 4) rotation = null;
       return new cadkit.sketch.edit.SketchSpace(plane, units,
         item == null ? null : new Vector(item.x, item.y, item.z), rotation);
@@ -417,7 +421,9 @@ class ScenePickingAndSketch {
       var feature = session.document.featureAt(restored.featureIndex);
       var sketchFeature = feature as? ConstrainedSketchFeature;
       if (sketchFeature == null
-        || !sketchFeature.active) throw "sketch draft must reference an active constrained sketch feature";
+        || !sketchFeature.active) {
+        throw "sketch draft must reference an active constrained sketch feature";
+      }
       openCadSketch(s, owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch),
         sketchFeature.workplane());
       s.selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
@@ -433,8 +439,12 @@ class ScenePickingAndSketch {
     var ownerId = s.activeSketchObjectId;
     if (ownerId == null) throw "sketch draft has no owning CAD object";
     var session = s.requireCadSession(ownerId);
-    for (index in 0...session.document.featureCount()) if (session.document.featureAt(index)
-      == draft.feature) return index;
+    for (index in 0...session.document.featureCount()) {
+      if (session.document.featureAt(index)
+        == draft.feature) {
+        return index;
+      }
+    }
     throw "sketch draft feature is no longer in its document";
   }
 
@@ -452,10 +462,12 @@ class ScenePickingAndSketch {
 
   public static function applySelectedSketchEdit(s:EditorScene):Bool {
     final project = s.part;
-    if (project != null) return switch project.applySketch() {
-      case Ok(_): true;
-      case Err(_): false;
-    };
+    if (project != null) {
+      return switch project.applySketch() {
+        case Ok(_): true;
+        case Err(_): false;
+      };
+    }
     var draft = s.activeSketchEdit;
     if (draft == null) return false;
     var id = s.activeSketchObjectId;
@@ -656,7 +668,9 @@ class ScenePickingAndSketch {
     var id = idForHit(s, hit);
     // A missed toggle must leave the current edge set intact.
     if ((s.part?.pickingEdges == true || (toggle && prior.length > 0))
-      && (id != s.selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) return s.selectedId;
+      && (id != s.selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) {
+      return s.selectedId;
+    }
     // Keep a selected feature-tree row while picking a replacement face on the same part.
     if (id != s.selectedId || (s.activeSketchEdit != null && s.selectedFeatureKey != null)) s.select(id);
     clearSelectedCadFace(s);
@@ -666,7 +680,9 @@ class ScenePickingAndSketch {
     if (sourceFace >= 0) subelement = sourceFace;
     // Stock meshes have no subelement ranges: the hit reports its triangle plus one.
     if (item != null && item.kind == StockSimulationSession.KIND
-      && subelement > 0 && (subelement & 0x40000000) == 0) s.stockSimulation(id).pick(subelement - 1);
+      && subelement > 0 && (subelement & 0x40000000) == 0) {
+      s.stockSimulation(id).pick(subelement - 1);
+    }
     if (item != null && (EditorScene.isCadKind(item.kind)
       || ObjectKindRegistry.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
       s.selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
@@ -688,7 +704,7 @@ class ScenePickingAndSketch {
       try {
         var index = hit.subelement();
         var output = session.document.outputFeatureOrNull();
-        var shape = output == null ? null : output.currentShape();
+        var shape = output?.currentShape();
         if (shape == null) throw "CAD output has no evaluated faces";
         var face = shape.subshape(CadKit.ShapeKind.Face, index);
         installSelectedCadFace(s, session, face, index, hit.worldX() - item.x, hit.worldY() - item.y);
@@ -698,14 +714,18 @@ class ScenePickingAndSketch {
     }
     var sources = s.sourceMap;
     if (item != null && item.kind == "cad-preview" && sources != null && subelement >= 0
-      && (subelement & 0x40000000) == 0 && sources.features.filter(feature -> "project:" + feature.occurrence
-      == id).length > 0) s.selection.selectedCadFaceIndex = subelement;
+      && (subelement & 0x40000000) == 0 && sources.features.any(feature -> "project:" + feature.occurrence
+      == id)) {
+      s.selection.selectedCadFaceIndex = subelement;
+    }
     var previousPicked = s.selection.pickedFace;
     s.selection.pickedFace = pickedFaceOf(s, id, item, hit, subelement);
     final focused = syncPartPick(s, id);
     if (focused || prior.length != s.partEdgeIndices.length || previousFace != s.selectedCadFaceIndex
       || previousEdge != s.selectedCadEdgeIndex
-      || !samePickedFace(previousPicked, s.selection.pickedFace)) s.selection.changed(s);
+      || !samePickedFace(previousPicked, s.selection.pickedFace)) {
+      s.selection.changed(s);
+    }
     return id;
   }
 
@@ -716,7 +736,9 @@ class ScenePickingAndSketch {
   static function pickedFaceOf(s:EditorScene,
       id:String, item:Null<EditorSceneObject>, hit:PickResult, subelement:Int):Null<PickedFace> {
     if (item == null || id == "scene" || subelement < 0 || (subelement & 0x40000000) != 0
-      || item.kind == StockSimulationSession.KIND) return null;
+      || item.kind == StockSimulationSession.KIND) {
+      return null;
+    }
     var index = EditorScene.isCadKind(item.kind) ? s.selectedCadFaceIndex : subelement;
     if (index < 0) return null;
     var point:Null<Array<Float>> = null;
@@ -728,13 +750,17 @@ class ScenePickingAndSketch {
       // Leave the local hit point null when the node transform is unavailable.
     }
     var name:Null<String> = null;
-    if (EditorScene.isCadKind(item.kind)) try {
-      var output = s.requireCadSession(id).document.outputFeatureOrNull();
-      var shape = output == null ? null : output.currentShape();
-      if (shape != null
-        && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
-    } catch (_:Exception) {
-      // Leave the face name null when the CAD output shape is unavailable.
+    if (EditorScene.isCadKind(item.kind)) {
+      try {
+        var output = s.requireCadSession(id).document.outputFeatureOrNull();
+        var shape = output?.currentShape();
+        if (shape != null
+          && index < shape.subshapeCount(CadKit.ShapeKind.Face)) {
+          name = shape.elementName(CadKit.ShapeKind.Face, index);
+        }
+      } catch (_:Exception) {
+        // Leave the face name null when the CAD output shape is unavailable.
+      }
     }
     final project = s.part;
     if (project != null && id == project.objectId) name = project.faceName(index);
@@ -747,12 +773,12 @@ class ScenePickingAndSketch {
     return project.focusPickedFace(id == project.objectId ? (s.pickedFace?.index ?? -1) : -1);
   }
 
-  static function samePickedFace(a:Null<PickedFace>, b:Null<PickedFace>):Bool return a == null ? b == null : a.same(b);
+  static function samePickedFace(a:Null<PickedFace>, b:Null<PickedFace>):Bool return a?.same(b) ?? b == null;
 
   static function idForHit(s:EditorScene, hit:PickResult):String {
     var id = s.bridge.idForNode(hit.node());
     if (id == null) id = s.presentation.sourceFaces.owner(hit.node());
-    return id == null ? "scene" : id;
+    return id ?? "scene";
   }
 
   /** Orthographic world-space picking against the same published geometry. */

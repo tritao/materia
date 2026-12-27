@@ -41,10 +41,14 @@ class DocumentSet {
   /** Every file in the set that `path` needs, directly or through others. */
   function reached(path:String):Array<String> {
     final result:Array<String> = [], open = [path];
-    while (open.length > 0) for (next in uses.get(open.pop() ?? "") ?? []) if (paths.contains(next)
-      && !result.contains(next)) {
-      result.push(next);
-      open.push(next);
+    while (open.length > 0) {
+      for (next in uses.get(open.pop() ?? "") ?? []) {
+        if (paths.contains(next)
+          && !result.contains(next)) {
+          result.push(next);
+          open.push(next);
+        }
+      }
     }
     return result;
   }
@@ -54,12 +58,14 @@ class DocumentSet {
     if (!path.endsWith(".hxon")) return [];
     final directory = Path.of(path).parent() ?? Path.of(".");
     var sources:Array<String> = [];
-    if (path.endsWith(".project.hxon")) switch ProjectReader.parseHxon(text) {
-      case Ok(model): switch model.content {
-          case Documents(_, links): sources = [for (link in links) link.source];
-          case Generator(_): generators.push(path);
-        }
-      case Err(_):
+    if (path.endsWith(".project.hxon")) {
+      switch ProjectReader.parseHxon(text) {
+        case Ok(model): switch model.content {
+            case Documents(_, links): sources = [for (link in links) link.source];
+            case Generator(_): generators.push(path);
+          }
+        case Err(_):
+      }
     } else if (DocumentVariant.sourcesOf(text) is Ok(found)) {
       sources = found ?? [];
     }

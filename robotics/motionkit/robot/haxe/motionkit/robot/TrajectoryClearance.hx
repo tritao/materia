@@ -10,9 +10,11 @@ class TrajectoryClearance {
       trajectory:Trajectory,
       contact:Bool = false,
       stepSeconds:Float = 0.01,
-      ?contactAt:Array<Float>->Bool):Null<ClearanceViolation> {
+      ?contactAt:(Array<Float>) -> Bool):Null<ClearanceViolation> {
     if (world == null || trajectory == null || !Math.isFinite(stepSeconds)
-      || stepSeconds <= 0.0) throw "Trajectory clearance requires a world, motion and positive sample step";
+      || stepSeconds <= 0.0) {
+      throw "Trajectory clearance requires a world, motion and positive sample step";
+    }
     var duration = trajectory.durationSeconds();
     var steps = Math.ceil(duration / stepSeconds);
     if (steps < 1) steps = 1;

@@ -21,7 +21,7 @@ import toolpathkit.tool.Tool;
   whose swept volume has a closed B-rep form: horizontal lines, vertical
   lines, and XY arcs at constant height. Everything else is rejected rather
   than approximated, so a passing comparison is always against exact geometry.
-**/
+ **/
 class ExactOracle {
   /** The tool as a solid with its tip at `tip`. */
   public static function toolSolid(profile:CutterProfile, tip:Vec3):Part {
@@ -35,7 +35,7 @@ class ExactOracle {
     The region swept by the tool along one move. Each result is checked
     against its closed-form volume, so a boolean that returns a valid but
     wrong solid fails here instead of skewing a comparison.
-  **/
+   **/
   public static function sweptSolid(profile:CutterProfile, geometry:PathGeometry):Part {
     if (!profile.isRadiallyMonotonic()) throw "exact oracle needs a tool whose radius never shrinks upwards";
     var section = 2 * profile.halfSectionArea(), tool = profile.volume();
@@ -54,7 +54,9 @@ class ExactOracle {
           var top = profile.topRadius();
           expected = tool + Math.PI * top * top * Math.abs(dz);
           verticalLine(profile, start.z < end.z ? start : end, Math.abs(dz));
-        } else throw "exact oracle cannot sweep a line that moves in XY and Z together";
+        } else {
+          throw "exact oracle cannot sweep a line that moves in XY and Z together";
+        }
       case Arc(center, radius, startAngle, sweep):
         // Pappus: the section is symmetric about the arc radius.
         expected = Math.abs(sweep)
@@ -81,7 +83,7 @@ class ExactOracle {
     step must remove no more than that move's (already checked) swept volume
     and never add material; a boolean that goes wrong between moves fails at
     the move that caused it rather than skewing the final stock.
-  **/
+   **/
   public static function cut(stock:Part, moves:Array<CutMove>):Part {
     var current = new Part(stock.shape.cloneShape());
     var volume = current.volume();
@@ -111,7 +113,9 @@ class ExactOracle {
         var removed = volume - remaining;
         var slack = VOLUME_TOLERANCE * sweepVolume;
         if (removed < -slack
-          || removed > sweepVolume + slack) throw 'exact oracle move $index removed $removed, outside 0..$sweepVolume';
+          || removed > sweepVolume + slack) {
+          throw 'exact oracle move $index removed $removed, outside 0..$sweepVolume';
+        }
         volume = remaining;
       }
       return current;
@@ -135,7 +139,7 @@ class ExactOracle {
     Material intervals along a ray, as distances from `origin` along the unit
     `direction`, clipped to `length`. This is what a dexel stores, so it is
     the exact reference for comparing simulated rays.
-  **/
+   **/
   public static function rayIntervals(part:Part, origin:Vector, direction:Vector, length:Float):Array<{
     enter:Float,
     exit:Float
@@ -159,7 +163,7 @@ class ExactOracle {
         edge.close();
         if (b > a) intervals.push({enter: a, exit: b});
       }
-      intervals.sort((p, q) -> p.enter < q.enter ? -1 : p.enter > q.enter ? 1 : 0);
+      intervals.sort((p, q) -> std.Comparison.compare(p.enter, q.enter));
       var merged:Array<{enter:Float, exit:Float}> = [];
       for (interval in intervals) {
         var last = merged.length == 0 ? null : merged[merged.length - 1];
@@ -171,7 +175,7 @@ class ExactOracle {
       probe.close();
       return merged;
     } catch (error:Exception) {
-      if (inside != null) inside.close();
+      inside?.close();
       probe.close();
       throw error;
     }
@@ -205,7 +209,7 @@ class ExactOracle {
     clockwise. End caps built this way meet the swept body on a shared planar
     face, which OCCT fuses reliably; whole tools would touch a revolved body
     only tangentially, which it does not.
-  **/
+   **/
   static function halfTool(profile:CutterProfile, tip:Vector, side:Vector, counterClockwise:Bool):Part {
     var section = sectionFace(profile, tip, side, 0.0, true);
     defer section.close();
@@ -217,7 +221,7 @@ class ExactOracle {
     With a radius that never shrinks upwards, the widest slice at any height is
     the one from the lowest tip position; above that tool's top, the top radius
     continues to the highest position's top.
-  **/
+   **/
   static function verticalLine(profile:CutterProfile, lower:Vec3, rise:Float):Part {
     var parts:Array<Part> = [];
     try {
@@ -240,16 +244,22 @@ class ExactOracle {
     // the axis tangentially and revolves into a horn torus, which OCCT builds
     // invalid at some positions. Straight segments meet the axis at a corner
     // and revolve reliably.
-    for (segment in profile.segments) if (segment is Arc(_, _, r0, _, r1, _, _)) {
-      if (Math.max(r0,
-        r1) >= radius - 1e-12) throw "exact oracle cannot sweep an arc whose radius a curved tool edge reaches";
+    for (segment in profile.segments) {
+      if (segment is Arc(_, _, r0, _, r1, _, _)) {
+        if (Math.max(r0,
+          r1) >= radius - 1e-12) {
+          throw "exact oracle cannot sweep an arc whose radius a curved tool edge reaches";
+        }
+      }
     }
     // Each half-tool cap reaches asin(R / radius) past its end of the arc. If
     // the caps reach round into the swept body, the closed-form volume check no
     // longer holds, so such arcs are rejected rather than left unchecked.
     var capAngle = Math.asin(Math.min(1.0, maxRadius / radius));
     if (Math.abs(sweep) < 2 * Math.PI - 1e-12 && Math.abs(sweep)
-      > 2 * Math.PI - 2 * capAngle) throw "exact oracle cannot check an arc whose end caps overlap its own sweep";
+      > 2 * Math.PI - 2 * capAngle) {
+      throw "exact oracle cannot check an arc whose end caps overlap its own sweep";
+    }
     var c = new Vector(center.x, center.y, center.z);
     var u = new Vector(Math.cos(startAngle), Math.sin(startAngle), 0);
     var parts:Array<Part> = [];
@@ -280,7 +290,7 @@ class ExactOracle {
     `side` and +Z: material between `offset - r(z)` and `offset + r(z)` along
     `side`. With `halfOnly` the inner side is the tool axis itself, which is
     what revolving the tool needs.
-  **/
+   **/
   static function sectionFace(profile:CutterProfile, origin:Vector, side:Vector, offset:Float, halfOnly:Bool):Sketch {
     var up = Vector.Z();
     function at(s:Float, z:Float):Vector return origin.add(side.scale(offset + s)).add(up.scale(z));
@@ -289,9 +299,11 @@ class ExactOracle {
     function segmentCurve(segment:toolpathkit.tool.CutterSegment, sign:Float, reversed:Bool):Void {
       switch segment {
         case Line(r0, z0, r1, z1, _):
-          if (Math.abs(r1 - r0) > 1e-15 || Math.abs(z1 - z0) > 1e-15) add(reversed ? Curve.line(at(sign * r1, z1),
-            at(sign * r0, z0)) : Curve.line(at(sign * r0, z0),
-            at(sign * r1, z1)));
+          if (Math.abs(r1 - r0) > 1e-15 || Math.abs(z1 - z0) > 1e-15) {
+            add(reversed ? Curve.line(at(sign * r1, z1),
+              at(sign * r0, z0)) : Curve.line(at(sign * r0, z0),
+              at(sign * r1, z1)));
+          }
         case Arc(cr, cz, r0, z0, r1, z1, _):
           var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
           var mr = (r0 + r1) / 2 - cr, mz = (z0 + z1) / 2 - cz;

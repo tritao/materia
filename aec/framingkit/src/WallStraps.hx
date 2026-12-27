@@ -61,8 +61,9 @@ class WallStraps {
         final start = o.along - w.startTrim;
         final za = a + (start - left) * dz / dx, zb = za + o.width * dz / dx;
         if (Math.max(za, zb) + width / (2 * dx) >= o.cutBase()
-          && Math.min(za, zb) - width / (2 * dx) <= o.sill + o.height)
+          && Math.min(za, zb) - width / (2 * dx) <= o.sill + o.height) {
           fail('Strip crosses opening #${o.id}');
+        }
       }
       final y = side * system.web / 2;
       final item = new WallComponent(id, "Wall strap " + name, x, z, extent, height, t,
@@ -85,8 +86,9 @@ class WallStraps {
           continue;
         }
         if (station < edge - 0.001 || station > length - edge + 0.001 || s < edge || s > m.length - edge
-          || c.offset != 0)
+          || c.offset != 0) {
           fail('Insufficient bearing on ${c.id}');
+        }
         for (op in e.operations) {
           if (op.kind == ConnectionHole && op.bore?.dy == -side) continue;
           final margin = Math.max(12, edge) + (op.diameter ?? 0) / 2;
@@ -106,8 +108,10 @@ class WallStraps {
     }
     final face = rule.flangeSide == "positive" ? 1.0 : -1.0;
     if (spec.pattern == "rising" || spec.pattern == "cross") add("rising", face, low, high);
-    if (spec.pattern == "falling" || spec.pattern == "cross") add("falling", spec.pattern == "cross" ? -face : face,
-      high, low);
+    if (spec.pattern == "falling" || spec.pattern == "cross") {
+      add("falling", spec.pattern == "cross" ? -face : face,
+        high, low);
+    }
     if (spec.bridge > 0) add("bridge", spec.pattern == "none" ? face : -face, spec.bridge, spec.bridge);
   }
 }

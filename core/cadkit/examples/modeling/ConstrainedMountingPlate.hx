@@ -78,7 +78,9 @@ class ConstrainedMountingPlate {
       new SketchPoint("tr", hw - clearance, hh - clearance),
       new SketchPoint("leftAnchor", -hw, -hh + clearance),
       new SketchPoint("bottomAnchor", -hw + clearance, -hh)
-    ]) s.addPoint(p);
+    ]) {
+      s.addPoint(p);
+    }
     s.addEntity(SketchEntity.line("bottom",
       "q0", "q1")).addEntity(SketchEntity.line("right", "q1", "q2")).addEntity(SketchEntity.line("top",
       "q2",
@@ -145,8 +147,9 @@ class ConstrainedMountingPlate {
   /** Grouped edit; validation or recompute failure restores parameters and the last solid. */
   public function resize(width:Float, height:Float, clearance:Float, radius:Float):Void {
     if (width <= 2 * (clearance + radius) || height <= 2 * (clearance
-      + radius))
+      + radius)) {
       throw new ParametricError("constraints width, height, clearance.x, clearance.y, and hole.radius conflict");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);

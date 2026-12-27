@@ -14,9 +14,9 @@ import cadkit.sketch.edit.SketchToolHarness;
 import std.collections.ReadonlyArray;
 
 /**
-	the parts that need no window: what a dimension field accepts, where a sketch is in the scene, and the editor's tools, selection, picking and undo
-	() driven by scripted pointer input.
-*/
+  the parts that need no window: what a dimension field accepts, where a sketch is in the scene, and the editor's tools, selection, picking and undo
+  () driven by scripted pointer input.
+ */
 class SketchEditorSmoke {
   public static function run():Void {
     dimensionInput();
@@ -181,9 +181,10 @@ class SketchEditorSmoke {
 
     // Repeated edits with one key are one undo step.
     var merged = newEditor().editor;
-    for (step in 0...3)
+    for (step in 0...3) {
       merged.edit("Nudge", function(draft:ConstrainedSketch):Void draft.addPoint(new SketchPoint("n" + step, step, 0)),
         "nudge");
+    }
     expect(merged.sketch().points().length == 3 && merged.undo() && merged.sketch().points().length == 0,
       "edits with one key undo together");
   }
@@ -224,7 +225,7 @@ class SketchEditorSmoke {
     expect(selection.points().join(",") == "hub" && selection.entities().join(",") == "ring",
       "the same box drawn backwards also takes the circle it touches: " + selection.describe());
     harness.drag(6, 1, 4, -1, 5, true);
-    expect(selection.entities().indexOf("line0") >= 0 && selection.entities().indexOf("ring") >= 0
+    expect(selection.entities().contains("line0") && selection.entities().contains("ring")
       && selection.points().join(",") == "hub",
       "shift keeps the selection and adds to it: " + selection.describe());
 
@@ -294,7 +295,7 @@ class SketchEditorSmoke {
     harness.click(0.01, 0.01);
     harness.key("Delete");
     sketch = editor.sketch();
-    expect(sketch.points().filter(p -> p.id == "p0").length == 0, "the point is gone");
+    expect(!sketch.points().any(p -> p.id == "p0"), "the point is gone");
     expect(sketch.entities().length == 2,
       "with the two lines that ended at it: " + [for (e in sketch.entities()) e.id].join(","));
     expect(!editor.keyDown("Delete"), "with nothing selected, Delete is not used");

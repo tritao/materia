@@ -33,9 +33,9 @@ class PostureState {
     Math.min(1.0, amount)) : 0.0;
 
   /**
-	 * Where the body is asked to kneel (0 stands, 1 the lowest the kneeling clip goes); it eases there. A kneel and a crouch are
-	 * different ways down, so a body kneels only from standing: ask for a crouch of nothing first.
-	 */
+   * Where the body is asked to kneel (0 stands, 1 the lowest the kneeling clip goes); it eases there. A kneel and a crouch are
+   * different ways down, so a body kneels only from standing: ask for a crouch of nothing first.
+   */
   public function setKneel(amount:Float):Void kneelGoal = character.canKneel() ? Math.max(0.0,
     Math.min(1.0, amount)) : 0.0;
 
@@ -95,10 +95,10 @@ class PostureState {
   }
 
   /**
-	 * Lean and hinge both pitch the torso, so they share one rate: moving both at the full rate would pitch the torso
-	 * at twice the pace the posture sets, and carry the shoulder, and the hand with it, past the limits on hand speed.
-	 * Each moves the same share of what it has to go, so the two arrive together.
-	 */
+   * Lean and hinge both pitch the torso, so they share one rate: moving both at the full rate would pitch the torso
+   * at twice the pace the posture sets, and carry the shoulder, and the hand with it, past the limits on hand speed.
+   * Each moves the same share of what it has to go, so the two arrive together.
+   */
   function moveSpine(seconds:Float):Void {
     var leanGap = leanGoal - leanNow, hingeGap = hingeGoal - hingeNow;
     var total = Math.abs(leanGap) + Math.abs(hingeGap);

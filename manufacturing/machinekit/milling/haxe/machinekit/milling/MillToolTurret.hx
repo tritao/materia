@@ -29,7 +29,7 @@ class MillToolTurret extends MachineAssembly {
 
   public function new(?values:ComponentValues) {
     super();
-    disc = new MillTurretPart(values == null ? null : values.copy().setToken("role", "disc"));
+    disc = new MillTurretPart(values?.copy()?.setToken("role", "disc"));
     this.values = disc.values().copy();
     pockets = this.values.integer("pockets");
     pitchRadius = this.values.number("pitchRadius");

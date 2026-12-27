@@ -43,20 +43,28 @@ class Facility {
     var to = stationsById.get(lane.toStationId);
     if (from == null || to == null) throw "Lane endpoints must exist in the facility";
     if (from.frameId != to.frameId
-      || lane.centerline.frameId != from.frameId) throw "Lane and endpoint station frames must match";
+      || lane.centerline.frameId != from.frameId) {
+      throw "Lane and endpoint station frames must match";
+    }
     lanesById.set(lane.id, lane);
   }
 
   public function addIntersection(intersection:Intersection):Void {
     if (intersection == null
-      || intersectionsById.exists(intersection.id)) throw "Facility intersection ID is missing or duplicated";
+      || intersectionsById.exists(intersection.id)) {
+      throw "Facility intersection ID is missing or duplicated";
+    }
     var zone = zonesById.get(intersection.zoneId);
     if (zone == null
-      || zone.frameId != intersection.frameId) throw "Intersection must reference an existing zone in the same frame";
+      || zone.frameId != intersection.frameId) {
+      throw "Intersection must reference an existing zone in the same frame";
+    }
     for (laneId in intersection.lanes()) {
       var lane = lanesById.get(laneId);
       if (lane == null || lane.centerline.frameId
-        != intersection.frameId) throw 'Intersection references an unknown or mismatched lane "$laneId"';
+        != intersection.frameId) {
+        throw 'Intersection references an unknown or mismatched lane "$laneId"';
+      }
     }
     intersectionsById.set(intersection.id, intersection);
   }
@@ -75,8 +83,8 @@ class Facility {
 
   function requireStation(station:Station):Void {
     if (station == null || stationsById.exists(station.id)) throw "Facility station ID is missing or duplicated";
-    if (!zonesById.exists(station.zoneId)) throw "Station zone must exist in the facility";
     var zone = zonesById.get(station.zoneId);
+    if (zone == null) throw "Station zone must exist in the facility";
     if (zone.frameId != station.frameId) throw "Station and zone frames must match";
     stationsById.set(station.id, station);
   }

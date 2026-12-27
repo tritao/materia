@@ -10,7 +10,7 @@ interface WorkforceScene {
   function runtimeContentScene():Scene;
 
   /** Publishes the given runtime nodes after a change. */
-  function publishRuntimeNodes(nodes:Array<NodeId>, ?changes:Null<ChangeSet>):Void;
+  function publishRuntimeNodes(nodes:Array<NodeId>, ?changes:ChangeSet):Void;
 }
 
 /** One authored worker: where it stands, its character asset, its job and its zones. */

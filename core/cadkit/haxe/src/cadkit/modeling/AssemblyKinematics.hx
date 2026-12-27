@@ -52,101 +52,115 @@ class AssemblyKinematics {
     }
 
     var hasParent = new Map<String, Bool>();
-    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) {
-      hasParent.set(joint.child, true);
-      var parentFrame = connectorFrames.get(connectorKey(joint.parent, joint.parentConnector));
-      var childFrame = connectorFrames.get(connectorKey(joint.child, joint.childConnector));
-      if (parentFrame == null) throw 'Missing assembly connector "${joint.parent}/${joint.parentConnector}"';
-      if (childFrame == null) throw 'Missing assembly connector "${joint.child}/${joint.childConnector}"';
-      var kind = switch joint.type {
-        case AssemblyJointType.Fixed:
-          JointKind.Fixed;
-        case AssemblyJointType.Prismatic:
-          JointKind.Prismatic;
-        case AssemblyJointType.Revolute | AssemblyJointType.Continuous:
-          JointKind.Revolute;
-        default:
-          throw 'Unsupported assembly joint type "${joint.type}"';
-      };
-      var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
-      var lower:Null<Float> = null, upper:Null<Float> = null;
-      if (joint.limits != null) {
-        lower = joint.limits.lower;
-        upper = joint.limits.upper;
+    for (joint in definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree) {
+        hasParent.set(joint.child, true);
+        var parentFrame = connectorFrames.get(connectorKey(joint.parent, joint.parentConnector));
+        var childFrame = connectorFrames.get(connectorKey(joint.child, joint.childConnector));
+        if (parentFrame == null) throw 'Missing assembly connector "${joint.parent}/${joint.parentConnector}"';
+        if (childFrame == null) throw 'Missing assembly connector "${joint.child}/${joint.childConnector}"';
+        var kind = switch joint.type {
+          case AssemblyJointType.Fixed:
+            JointKind.Fixed;
+          case AssemblyJointType.Prismatic:
+            JointKind.Prismatic;
+          case AssemblyJointType.Revolute | AssemblyJointType.Continuous:
+            JointKind.Revolute;
+          default:
+            throw 'Unsupported assembly joint type "${joint.type}"';
+        };
+        var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
+        var lower:Null<Float> = null, upper:Null<Float> = null;
+        if (joint.limits != null) {
+          lower = joint.limits.lower;
+          upper = joint.limits.upper;
+        }
+        builder.addJoint(joint.id,
+          kind,
+          bodyOf(bodies, joint.parent),
+          bodyOf(bodies, joint.child),
+          AssemblyFrames.toTransform(parentFrame),
+          AssemblyFrames.toTransform(childFrame).inverse(),
+          axis,
+          lower,
+          upper,
+          kind == JointKind.Fixed ? 0.0 : joint.defaultValue,
+          joint.type == AssemblyJointType.Continuous);
       }
-      builder.addJoint(joint.id,
-        kind,
-        bodyOf(bodies, joint.parent),
-        bodyOf(bodies, joint.child),
-        AssemblyFrames.toTransform(parentFrame),
-        AssemblyFrames.toTransform(childFrame).inverse(),
-        axis,
-        lower,
-        upper,
-        kind == JointKind.Fixed ? 0.0 : joint.defaultValue,
-        joint.type == AssemblyJointType.Continuous);
     }
-    for (occurrence in definition.occurrences) if (!hasParent.exists(occurrence.id)) builder.setRootPose(bodyOf(bodies,
-      occurrence.id),
-      AssemblyFrames.toTransform(occurrence.initialPose));
-    if (definition.couplings != null) for (coupling in definition.couplings) builder.couple(coupling.target,
-      coupling.source,
-      coupling.ratio,
-      coupling.offset);
+    for (occurrence in definition.occurrences) {
+      if (!hasParent.exists(occurrence.id)) {
+        builder.setRootPose(bodyOf(bodies,
+          occurrence.id),
+          AssemblyFrames.toTransform(occurrence.initialPose));
+      }
+    }
+    if (definition.couplings != null) {
+      for (coupling in definition.couplings) {
+        builder.couple(coupling.target,
+          coupling.source,
+          coupling.ratio,
+          coupling.offset);
+      }
+    }
 
-    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Closure) {
-      var kind = switch joint.type {
-        case AssemblyJointType.Fixed:
-          ClosureKind.Fixed;
-        case AssemblyJointType.Prismatic:
-          ClosureKind.Prismatic;
-        case AssemblyJointType.Revolute | AssemblyJointType.Continuous:
-          ClosureKind.Revolute;
-        case AssemblyJointType.Spherical:
-          ClosureKind.Spherical;
-        case AssemblyJointType.Cylindrical:
-          ClosureKind.Cylindrical;
-        case AssemblyJointType.Planar:
-          ClosureKind.Planar;
-        default:
-          throw 'Unsupported assembly closure type "${joint.type}"';
-      };
-      var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
-      builder.addClosure(joint.id,
-        kind,
-        frameIndexIn(builder, joint.parent, joint.parentConnector),
-        frameIndexIn(builder, joint.child, joint.childConnector),
-        axis,
-        joint.closureTolerance);
+    for (joint in definition.joints) {
+      if (joint.role == AssemblyJointRole.Closure) {
+        var kind = switch joint.type {
+          case AssemblyJointType.Fixed:
+            ClosureKind.Fixed;
+          case AssemblyJointType.Prismatic:
+            ClosureKind.Prismatic;
+          case AssemblyJointType.Revolute | AssemblyJointType.Continuous:
+            ClosureKind.Revolute;
+          case AssemblyJointType.Spherical:
+            ClosureKind.Spherical;
+          case AssemblyJointType.Cylindrical:
+            ClosureKind.Cylindrical;
+          case AssemblyJointType.Planar:
+            ClosureKind.Planar;
+          default:
+            throw 'Unsupported assembly closure type "${joint.type}"';
+        };
+        var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
+        builder.addClosure(joint.id,
+          kind,
+          frameIndexIn(builder, joint.parent, joint.parentConnector),
+          frameIndexIn(builder, joint.child, joint.childConnector),
+          axis,
+          joint.closureTolerance);
+      }
     }
-    if (withMates && definition.mates != null) for (mate in definition.mates) {
-      var kind = switch mate.kind {
-        case AssemblyMateKind.Coincident:
-          ClosureKind.Spherical;
-        case AssemblyMateKind.Coaxial:
-          ClosureKind.Cylindrical;
-        case AssemblyMateKind.Planar:
-          ClosureKind.Planar;
-        case AssemblyMateKind.Parallel:
-          ClosureKind.Parallel;
-        case AssemblyMateKind.Perpendicular:
-          ClosureKind.Perpendicular;
-        case AssemblyMateKind.Distance:
-          ClosureKind.Distance;
-        case AssemblyMateKind.Angle:
-          ClosureKind.Angle;
-        case AssemblyMateKind.Lock:
-          ClosureKind.Fixed;
-        default:
-          throw 'Unsupported assembly mate kind "${mate.kind}"';
-      };
-      builder.addClosure(mate.id,
-        kind,
-        frameIndexIn(builder, mate.first, mate.firstConnector),
-        frameIndexIn(builder, mate.second, mate.secondConnector),
-        new Vec3(mate.axis.x, mate.axis.y, mate.axis.z),
-        null,
-        mate.value == null ? 0.0 : mate.value);
+    if (withMates && definition.mates != null) {
+      for (mate in definition.mates) {
+        var kind = switch mate.kind {
+          case AssemblyMateKind.Coincident:
+            ClosureKind.Spherical;
+          case AssemblyMateKind.Coaxial:
+            ClosureKind.Cylindrical;
+          case AssemblyMateKind.Planar:
+            ClosureKind.Planar;
+          case AssemblyMateKind.Parallel:
+            ClosureKind.Parallel;
+          case AssemblyMateKind.Perpendicular:
+            ClosureKind.Perpendicular;
+          case AssemblyMateKind.Distance:
+            ClosureKind.Distance;
+          case AssemblyMateKind.Angle:
+            ClosureKind.Angle;
+          case AssemblyMateKind.Lock:
+            ClosureKind.Fixed;
+          default:
+            throw 'Unsupported assembly mate kind "${mate.kind}"';
+        };
+        builder.addClosure(mate.id,
+          kind,
+          frameIndexIn(builder, mate.first, mate.firstConnector),
+          frameIndexIn(builder, mate.second, mate.secondConnector),
+          new Vec3(mate.axis.x, mate.axis.y, mate.axis.z),
+          null,
+          mate.value ?? 0.0);
+      }
     }
     return new AssemblyKinematics(builder.build());
   }

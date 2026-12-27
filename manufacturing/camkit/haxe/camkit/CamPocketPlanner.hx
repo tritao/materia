@@ -51,9 +51,11 @@ class CamPocketPlanner {
           if (forbidden != null) intervals = subtract(intervals, forbidden);
         }
       }
-      for (interval in intervals) if (interval.right - interval.left > 1e-8) {
-        if (passes.length >= 100000) throw "CAM pocket exceeds 100000 clearing passes";
-        passes.push(new CamPocketPass(row, interval.left, interval.right));
+      for (interval in intervals) {
+        if (interval.right - interval.left > 1e-8) {
+          if (passes.length >= 100000) throw "CAM pocket exceeds 100000 clearing passes";
+          passes.push(new CamPocketPass(row, interval.left, interval.right));
+        }
       }
     }
     if (passes.length == 0) throw "Tool does not fit inside CAM pocket";
@@ -61,10 +63,10 @@ class CamPocketPlanner {
   }
 
   /**
-		Horizontal passes across a face, one on every line `y = k * spacing` of a lattice through the origin
-		that crosses it: the face's own interior, with no cutter eroding the edges. Because the lattice does
-		not depend on the face, passes of neighbouring layers line up. The islands are holes.
-	**/
+    Horizontal passes across a face, one on every line `y = k * spacing` of a lattice through the origin
+    that crosses it: the face's own interior, with no cutter eroding the edges. Because the lattice does
+    not depend on the face, passes of neighbouring layers line up. The islands are holes.
+   **/
   public static function fill(contour:CamContour, spacing:Float, ?islands:Array<CamContour>):Array<CamPocketPass> {
     if (!(spacing > 0.0) || !Math.isFinite(spacing)) throw "CAM fill needs a positive spacing";
     var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
@@ -79,11 +81,19 @@ class CamPocketPlanner {
     while (row <= last) {
       var y = row * spacing;
       var intervals = interiorIntervals(contour, y);
-      if (islands != null) for (island in islands) for (blocked in interiorIntervals(island, y)) intervals =
-        subtract(intervals,
-        blocked);
-      for (interval in intervals) if (interval.right - interval.left > 1e-8)
-        passes.push(new CamPocketPass(y, interval.left, interval.right));
+      if (islands != null) {
+        for (island in islands) {
+          for (blocked in interiorIntervals(island, y)) {
+            intervals =
+              subtract(intervals,
+              blocked);
+          }
+        }
+      }
+      for (interval in intervals) {
+        if (interval.right - interval.left > 1e-8)
+          passes.push(new CamPocketPass(y, interval.left, interval.right));
+      }
       row += 1;
     }
     return passes;
@@ -93,10 +103,12 @@ class CamPocketPlanner {
   public static function canLink(contour:CamContour, islands:Array<CamContour>, radius:Float, a:Vec3, b:Vec3):Bool {
     var x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     function inside(c:CamContour):Bool {
-      return interiorIntervals(c, y).filter(v -> x >= v.left - 1e-10 && x <= v.right + 1e-10).length > 0;
+      return interiorIntervals(c, y).any(v -> x >= v.left - 1e-10 && x <= v.right + 1e-10);
     }
     if (!inside(contour)) return false;
-    for (island in islands) if (inside(island)) return false;
+    for (island in islands) {
+      if (inside(island)) return false;
+    }
     function pointDistance(p:Vec3, u:Vec3, v:Vec3):Float {
       var dx = v.x - u.x, dy = v.y - u.y, square = dx * dx + dy * dy;
       var t = square == 0 ? 0 : Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / square));
@@ -113,21 +125,27 @@ class CamPocketPlanner {
           if (t >= 0 && t <= 1 && q >= 0 && q <= 1) return false;
         }
         if (Math.min(Math.min(pointDistance(a, u, v), pointDistance(b, u, v)),
-          Math.min(pointDistance(u, a, b), pointDistance(v, a, b))) < guardedRadius - 1e-9) return false;
+          Math.min(pointDistance(u, a, b), pointDistance(v, a, b))) < guardedRadius - 1e-9) {
+          return false;
+        }
       }
     }
     return true;
   }
 
   /** Chordal clearing must stay on the removable side of the exact arcs.
-	 * Their declared maximum sagitta is a conservative boundary clearance;
-	 * the final offset pass still follows the exact finished boundary.
-	 */
+   * Their declared maximum sagitta is a conservative boundary clearance;
+   * the final offset pass still follows the exact finished boundary.
+   */
   static function clearanceRadius(contour:CamContour, radius:Float):Float {
     if (contour.exactBoundary == null
-      || contour.exactBoundary.filter(segment -> !segment.isLine()).length == 0) return radius;
+      || !contour.exactBoundary.any(segment -> !segment.isLine())) {
+      return radius;
+    }
     if (!Math.isFinite(contour.chordTolerance)
-      || contour.chordTolerance <= 0) throw "CAM curved clearing needs a positive chord tolerance";
+      || contour.chordTolerance <= 0) {
+      throw "CAM curved clearing needs a positive chord tolerance";
+    }
     return radius + contour.chordTolerance;
   }
 
@@ -136,9 +154,11 @@ class CamPocketPlanner {
     for (i in 0...vertices.length) {
       var a = vertices[i], b = vertices[(i + 1) % vertices.length];
       if ((a.y <= row
-        && row < b.y) || (b.y <= row && row < a.y)) crossings.push(a.x + (row - a.y) * (b.x - a.x) / (b.y - a.y));
+        && row < b.y) || (b.y <= row && row < a.y)) {
+        crossings.push(a.x + (row - a.y) * (b.x - a.x) / (b.y - a.y));
+      }
     }
-    crossings.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+    crossings.sort((a, b) -> std.Comparison.compare(a, b));
     if (crossings.length % 2 != 0) throw "CAM pocket contour has unmatched scanline crossings";
     return [for (i in 0...(crossings.length / 2).toInt()) {
       left: crossings[2 * i], right: crossings[2 * i + 1]

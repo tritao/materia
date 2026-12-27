@@ -21,7 +21,7 @@ class KinematicReplayTests {
     if (!ok) throw message;
   }
 
-  static function throws(run:Void->Void, message:String):Void {
+  static function throws(run:() -> Void, message:String):Void {
     var rejected = false;
     try run() catch (_:Exception) rejected = true;
     check(rejected, message);
@@ -31,7 +31,9 @@ class KinematicReplayTests {
     var x = Bytes.alloc(8), y = Bytes.alloc(8);
     x.setDouble(0, a);
     y.setDouble(0, b);
-    for (index in 0...8) if (x.get(index) != y.get(index)) return false;
+    for (index in 0...8) {
+      if (x.get(index) != y.get(index)) return false;
+    }
     return true;
   }
 
@@ -94,16 +96,18 @@ class KinematicReplayTests {
       [true, true, true, false],
       [false, false, false, true]
     ];
-    for (actual in 0...4) for (minimum in 0...4) {
-      var accepted = false;
-      try {
-        var declared = new nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
-        declared.check(true, "supported property");
-        accepted = true;
-      } catch (_:Exception) {
-        // Rejected fidelity combinations leave accepted false for the truth-table check below.
+    for (actual in 0...4) {
+      for (minimum in 0...4) {
+        var accepted = false;
+        try {
+          var declared = new nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
+          declared.check(true, "supported property");
+          accepted = true;
+        } catch (_:Exception) {
+          // Rejected fidelity combinations leave accepted false for the truth-table check below.
+        }
+        check(accepted == expected[actual][minimum], "explicit fidelity truth table");
       }
-      check(accepted == expected[actual][minimum], "explicit fidelity truth table");
     }
     throws(() -> session.acceptance("force accuracy", SimulationFidelity.Physical),
       "Kinematic cannot pass force acceptance");
@@ -206,8 +210,12 @@ class KinematicReplayTests {
             [expectedState.velocities, frame.state.velocities],
             [expectedState.accelerations, frame.state.accelerations],
             [expectedState.jerks, frame.state.jerks]
-          ]) for (joint in 0...values[0].length) check(sameFloat(values[0][joint], values[1][joint]),
-            "replay state is bit-identical to native plan evaluation");
+          ]) {
+            for (joint in 0...values[0].length) {
+              check(sameFloat(values[0][joint], values[1][joint]),
+                "replay state is bit-identical to native plan evaluation");
+            }
+          }
           for (event in frame.events) {
             events++;
             check(same(event.timeNs, frame.localTimeNs), "event emitted at its exact polynomial sample");

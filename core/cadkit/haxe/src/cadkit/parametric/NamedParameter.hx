@@ -1,8 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ParameterExpression;
-import cadkit.parametric.ParameterKind;
-import cadkit.parametric.UnitConversion;
 import std.collections.ReadonlyArray;
 
 /** Document-owned typed value, optionally derived from an expression and bound to feature slots. */
@@ -80,28 +77,40 @@ class NamedParameter {
   }
 
   public function dependencies():ReadonlyArray<String> {
-    return expression == null ? [] : expression.dependencies;
+    return expression?.dependencies ?? [];
   }
 
   public function contains(parameter:Parameter):Bool {
-    return targets.indexOf(parameter) >= 0;
+    return targets.contains(parameter);
   }
 
   public function bind(parameter:Parameter):Void {
     if (document.isClosed() || parameter.ownerFeature().document
-      != document) throw new ParametricError("named parameter binding belongs to another document");
-    if (!parameter.isRegistered()) throw new ParametricError("cannot bind an inactive feature parameter: "
-      + parameter.name);
+      != document) {
+      throw new ParametricError("named parameter binding belongs to another document");
+    }
+    if (!parameter.isRegistered()) {
+      throw new ParametricError("cannot bind an inactive feature parameter: "
+        + parameter.name);
+    }
     if (document.parameter(name) != this) throw new ParametricError("named parameter is not registered");
     if (contains(parameter)) throw new ParametricError("duplicate named parameter binding");
-    if (kind != ParameterKind.Scalar && parameter.kind != kind) throw new ParametricError("named parameter type "
-      + kind + " cannot bind to " + parameter.kind + " feature parameter " + parameter.name);
-    for (named in document.namedParameters()) if (named != this
-      && named.contains(parameter)) throw new ParametricError("feature parameter is already named");
+    if (kind != ParameterKind.Scalar && parameter.kind != kind) {
+      throw new ParametricError("named parameter type "
+        + kind + " cannot bind to " + parameter.kind + " feature parameter " + parameter.name);
+    }
+    for (named in document.namedParameters()) {
+      if (named != this
+        && named.contains(parameter)) {
+        throw new ParametricError("feature parameter is already named");
+      }
+    }
     var canonical = value;
     parameter.validateValue(canonical);
     if (parameter.value
-      != canonical) throw new ParametricError("named parameter binding value differs from its dimension");
+      != canonical) {
+      throw new ParametricError("named parameter binding value differs from its dimension");
+    }
     targets.push(parameter);
   }
 
@@ -116,7 +125,7 @@ class NamedParameter {
   public function set(next:Float, ?inputUnit:String):Void {
     if (document.isClosed()) throw new ParametricError("document is closed");
     if (expression != null) throw new ParametricError("expression parameters are read-only");
-    var canonical = UnitConversion.toCanonical(next, kind, inputUnit == null ? unit : inputUnit);
+    var canonical = UnitConversion.toCanonical(next, kind, inputUnit ?? unit);
     if (targets.length == 0) {
       document.setStandaloneNamedParameter(this, canonical);
       return;
@@ -146,6 +155,8 @@ class NamedParameter {
   public function validateCanonical(next:Float):Void {
     if (!Math.isFinite(next)) throw new ParametricError("named parameter must be finite: " + name);
     if (kind == ParameterKind.Count
-      && next != next.toInt()) throw new ParametricError("count parameter must be an integer: " + name);
+      && next != next.toInt()) {
+      throw new ParametricError("count parameter must be an integer: " + name);
+    }
   }
 }

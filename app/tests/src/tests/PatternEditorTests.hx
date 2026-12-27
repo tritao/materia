@@ -284,7 +284,9 @@ class PatternEditorTests {
         "centerX" => "25",
         "centerY" => "-40",
         "centerZ" => "15"
-      ]) draft.set(key, value);
+      ]) {
+        draft.set(key, value);
+      }
       draft.toggle(2);
       final pattern = switch draft.preview {
         case Ok(value): value;

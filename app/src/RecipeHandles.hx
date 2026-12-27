@@ -64,14 +64,14 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;
-  final preview:Null<Array<SimulationPoseVisual>>->Void;
+  final preview:(Null<Array<SimulationPoseVisual>>) -> Void;
   final surface = new DrawingSurface();
   var drag:Null<PlacementDrag>;
   /** Jointed parts have one authored coordinate instead of a free placement. */
   final joints:JointHandles;
 
   public function new(session:ProjectDocumentSession, project:RecipeProject,
-      preview:Null<Array<SimulationPoseVisual>>->Void) {
+      preview:(Null<Array<SimulationPoseVisual>>) -> Void) {
     this.session = session;
     this.project = project;
     this.preview = preview;
@@ -96,8 +96,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   function gizmo(id:String, camera:PerspectiveCamera, width:Float, height:Float):PlacementGizmo {
     final base = project.current.source;
     final draft = session.activeInsertion();
-    if (draft != null) return new PlacementGizmo(camera, width, height,
-      [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)], draft.travelVector());
+    if (draft != null) {
+      return new PlacementGizmo(camera, width, height,
+        [for (i in 0...3) draft.pose[i] / 1000], [for (i in 0...4) draft.free(i)], draft.travelVector());
+    }
     var origin = project.current.placementOrigin(id);
     final active = drag;
     if (active != null && active.axis < 3) origin = active.motion().transformPointVec(Vec3.fromArray(origin)).toArray();
@@ -115,8 +117,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     surface.beginPaint();
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
-    if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
-      drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept(), drag?.persistent == true);
+    if (id != null) {
+      gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
+        drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept(),
+        drag?.persistent == true);
+    }
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -228,14 +233,14 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   function updatePreview(active:PlacementDrag):Void {
     final axis = active.axis;
     final alignment = active.alignment;
-    final snap = alignment != null
-      || (active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0))
+    final snap = (alignment != null
+      || (active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0)))
       ? active.gizmo.snap(scene, active.insertion == null ? RecipeScene.objectId(active.id) : null,
       active.x + active.dx, active.y + active.dy,
       alignment != null) : null;
     active.target = snap;
-    final offset = alignment == null
-      || snap == null ? null : alignment.translation(snap, active.input == "" ? 0.0 : typed(active.input));
+    final offset = (alignment == null
+      || snap == null) ? null : alignment.translation(snap, active.input == "" ? 0.0 : typed(active.input));
     active.aligned = offset != null;
     final target = if (alignment != null) active.initial + (offset ?? 0.0)
       else if (active.input != "") typed(active.input)
@@ -282,8 +287,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   static function proposal(active:PlacementDrag):std.Result<RecipeDocument, String> {
     final axis = PlacementGizmo.axes[active.axis];
     final alignment = active.alignment;
-    if (active.persistent && alignment != null) return active.base.constrainFace(active.id,
-      alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input));
+    if (active.persistent && alignment != null) {
+      return active.base.constrainFace(active.id,
+        alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input));
+    }
     return active.base.setEditablePlacement(active.id, axis, active.value);
   }
 
@@ -306,7 +313,9 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     }
     showMotion(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
-      || (!active.persistent && active.value == active.initial)) return;
+      || (!active.persistent && active.value == active.initial)) {
+      return;
+    }
     switch project.apply(active.base, proposal(active)) {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
@@ -360,7 +369,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
   }
 
   function sample(draft:Null<PartInsertion>, id:String, pose:String,
-      evaluate:PlacementInterference->InterferenceReport):Bool {
+      evaluate:(PlacementInterference) -> InterferenceReport):Bool {
     final same = checker?.current == project.current && checkedDraft == draft;
     if (same && checkedPose == pose && session.placementReport != null) return false;
     final now = PlatformClock.now();
@@ -405,10 +414,12 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (draft == null) return null;
     final corners = draft.corners();
     final bounds = [for (i in 0...6) corners[0][i % 3] * CadSceneGeometry.METRES_PER_MILLIMETRE];
-    for (point in corners) for (axis in 0...3) {
-      final value = point[axis] * CadSceneGeometry.METRES_PER_MILLIMETRE;
-      bounds[axis] = Math.min(bounds[axis], value);
-      bounds[axis + 3] = Math.max(bounds[axis + 3], value);
+    for (point in corners) {
+      for (axis in 0...3) {
+        final value = point[axis] * CadSceneGeometry.METRES_PER_MILLIMETRE;
+        bounds[axis] = Math.min(bounds[axis], value);
+        bounds[axis + 3] = Math.max(bounds[axis + 3], value);
+      }
     }
     return bounds;
   }

@@ -45,35 +45,39 @@ class LeadshineServoLargeCatalog {
     var result:Array<LeadshineServoSpec> = [];
     function family(frame:LargeFrame,
         variants:Array<LargeVariant>):Void {
-      for (v in variants) for (brake in [false, true]) result.push({
-        designation: '${frame.prefix}-${("" + v.watts).padStart(4, "0")}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',
-        series: "ELM2",
-        brake: brake,
-        watts: v.watts,
-        voltage: frame.voltage,
-        ratedRpm: frame.ratedRpm,
-        maxRpm: v.maxRpm,
-        face: frame.face,
-        bodyLength: brake ? v.brakeLength : v.length,
-        shaftDiameter: v.shaftDiameter,
-        shaftLength: v.shaftLength,
-        boltCircle: frame.boltCircle,
-        holeDiameter: frame.holeDiameter,
-        flangeThickness: frame.flangeThickness,
-        pilotDiameter: frame.pilotDiameter,
-        pilotHeight: frame.pilotHeight,
-        connectorHeight: frame.connectorHeight,
-        keyLength: v.keyLength,
-        keyWidth: v.keyWidth,
-        keyHeight: v.keyHeight,
-        keyFloor: v.keyFloor,
-        ratedTorque: v.ratedTorque,
-        peakTorque: v.peakTorque,
-        ratedCurrent: v.ratedCurrent,
-        peakCurrent: v.peakCurrent,
-        rotorInertia: (brake ? v.brakeInertia : v.inertia) * 1e-4,
-        mass: brake ? v.brakeMass : v.mass
-      });
+      for (v in variants) {
+        for (brake in [false, true]) {
+          result.push({
+            designation: '${frame.prefix}-${("" + v.watts).padStart(4, "0")}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',
+            series: "ELM2",
+            brake: brake,
+            watts: v.watts,
+            voltage: frame.voltage,
+            ratedRpm: frame.ratedRpm,
+            maxRpm: v.maxRpm,
+            face: frame.face,
+            bodyLength: brake ? v.brakeLength : v.length,
+            shaftDiameter: v.shaftDiameter,
+            shaftLength: v.shaftLength,
+            boltCircle: frame.boltCircle,
+            holeDiameter: frame.holeDiameter,
+            flangeThickness: frame.flangeThickness,
+            pilotDiameter: frame.pilotDiameter,
+            pilotHeight: frame.pilotHeight,
+            connectorHeight: frame.connectorHeight,
+            keyLength: v.keyLength,
+            keyWidth: v.keyWidth,
+            keyHeight: v.keyHeight,
+            keyFloor: v.keyFloor,
+            ratedTorque: v.ratedTorque,
+            peakTorque: v.peakTorque,
+            ratedCurrent: v.ratedCurrent,
+            peakCurrent: v.peakCurrent,
+            rotorInertia: (brake ? v.brakeInertia : v.inertia) * 1e-4,
+            mass: brake ? v.brakeMass : v.mass
+          });
+        }
+      }
     }
     // Dimension and rating tables distinguish voltage and connector variants.
     family({

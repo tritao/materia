@@ -19,7 +19,9 @@ class HolonomicDrive implements DriveModel {
 
   public function new(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float) {
     if (wheelJoints == null
-      || wheelJoints.length != 3) throw "Holonomic drive requires exactly three wheel joint indices";
+      || wheelJoints.length != 3) {
+      throw "Holonomic drive requires exactly three wheel joint indices";
+    }
     var seen = new Map<Int, Bool>();
     for (joint in wheelJoints) {
       if (joint < 0) throw "Holonomic drive wheel joint indices must be non-negative";
@@ -27,7 +29,9 @@ class HolonomicDrive implements DriveModel {
       seen.set(joint, true);
     }
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0 || !Math.isFinite(baseRadius)
-      || baseRadius <= 0.0) throw "Holonomic drive dimensions must be finite and positive";
+      || baseRadius <= 0.0) {
+      throw "Holonomic drive dimensions must be finite and positive";
+    }
     this.wheelJoints = wheelJoints.copy();
     this.wheelRadius = wheelRadius;
     this.baseRadius = baseRadius;

@@ -1,6 +1,5 @@
 package processkit.screwdriving;
 
-
 /** One atomic I/O and measured-process acquisition in the owner's declared clock.
     Values use ScrewdriverSensor's seven-value SI contract, including a cumulative
     spindle angle with the commissioned engagement datum, not an angle-from-snug result. */

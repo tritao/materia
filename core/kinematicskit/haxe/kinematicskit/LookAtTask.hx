@@ -43,7 +43,7 @@ class LookAtTask implements KinematicTask {
       offsetFlat,
       0);
     this.tolerance = tolerance;
-    this.name = name == null ? model.bodyIds[body] : name;
+    this.name = name ?? model.bodyIds[body];
     setTarget(target);
   }
 
@@ -61,7 +61,9 @@ class LookAtTask implements KinematicTask {
 
   public function setTarget(target:Vec3):Void {
     if (!Math.isFinite(target.x)
-      || !Math.isFinite(target.y) || !Math.isFinite(target.z)) throw "Look-at task target must be finite";
+      || !Math.isFinite(target.y) || !Math.isFinite(target.z)) {
+      throw "Look-at task target must be finite";
+    }
     point[0] = target.x;
     point[1] = target.y;
     point[2] = target.z;
@@ -99,9 +101,11 @@ class LookAtTask implements KinematicTask {
       // d(a·p) ≈ (a × p)·ω + p·v / distance: the axis turns with the frame, and the
       // line of sight turns as the frame moves across it.
       var cx = ay * pz - az * py, cy = az * px - ax * pz, cz = ax * py - ay * px;
-      for (c in 0...w) jacobian[(row
-        + k) * w + c] = weight * (cx * pointJacobian[3 * w + c] + cy * pointJacobian[4 * w + c] + cz * pointJacobian[5
-        * w + c] + (px * pointJacobian[c] + py * pointJacobian[w + c] + pz * pointJacobian[2 * w + c]) / distance);
+      for (c in 0...w) {
+        jacobian[(row
+          + k) * w + c] = weight * (cx * pointJacobian[3 * w + c] + cy * pointJacobian[4 * w + c] + cz * pointJacobian[5
+          * w + c] + (px * pointJacobian[c] + py * pointJacobian[w + c] + pz * pointJacobian[2 * w + c]) / distance);
+      }
     }
   }
 }

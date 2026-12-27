@@ -14,10 +14,14 @@ class TendingCameraView {
     for (corner in corners) {
       var p = inverse.transformPointVec(corner);
       if (!Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.z) || p.x < model.nearPlane
-        || p.x > model.farPlane) return false;
+        || p.x > model.farPlane) {
+        return false;
+      }
       var u = model.cx - model.fx * p.y / p.x, v = model.cy - model.fy * p.z / p.x;
       if (u < EDGE_MARGIN_PIXELS || u > model.width - 1 - EDGE_MARGIN_PIXELS || v < EDGE_MARGIN_PIXELS
-        || v > model.height - 1 - EDGE_MARGIN_PIXELS) return false;
+        || v > model.height - 1 - EDGE_MARGIN_PIXELS) {
+        return false;
+      }
     }
     return corners.length > 0;
   }
@@ -56,8 +60,10 @@ class TendingCameraViewChecks {
       Quat.fromAxisAngle(new Vec3(0, 1, 0), -0.20),
       Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.20),
       Quat.fromAxisAngle(new Vec3(0, 0, 1), -0.20)
-    ]) require(TendingCameraView.contains(model, camera(rotation, 0.43), corners),
-      "the wide view contains labels through both calibration tilts");
+    ]) {
+      require(TendingCameraView.contains(model, camera(rotation, 0.43), corners),
+        "the wide view contains labels through both calibration tilts");
+    }
     require(!TendingCameraView.contains(model, camera(Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI / 2), 0.4),
       corners),
       "a portrait roll that clips the wide tray is rejected");

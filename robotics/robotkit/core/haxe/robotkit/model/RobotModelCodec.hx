@@ -7,7 +7,6 @@ import materia.hardware.HardwareAssumption.QuantityAssumption;
 import robotkit.model.ActuatorDrive;
 import robotkit.model.CollisionShape;
 import robotkit.model.CollisionShape.ContactSurface;
-import robotkit.model.ProcessVelocityDrive;
 import robotkit.model.RobotModelWire;
 import robotkit.model.Transmission;
 import std.bytes.Bytes;
@@ -194,14 +193,20 @@ class RobotModelCodec {
       model.addCoupling(coupling);
     }
 
-    if (wire.elasticNetworks != null) for (spec in wire.elasticNetworks) {
-      var network = ElasticNetwork.fromSpec(spec);
-      model.elasticNetworks.push(network);
+    if (wire.elasticNetworks != null) {
+      for (spec in wire.elasticNetworks) {
+        var network = ElasticNetwork.fromSpec(spec);
+        model.elasticNetworks.push(network);
+      }
     }
 
     for (rec in wire.actuators) model.addActuator(actuatorFromWire(rec));
-    if (wire.encoders != null) for (spec in wire.encoders) model.addEncoder(Encoder.fromSpec(spec));
-    if (wire.brakes != null) for (spec in wire.brakes) model.brakes.push(Brake.fromJointSpec(spec));
+    if (wire.encoders != null) {
+      for (spec in wire.encoders) model.addEncoder(Encoder.fromSpec(spec));
+    }
+    if (wire.brakes != null) {
+      for (spec in wire.brakes) model.brakes.push(Brake.fromJointSpec(spec));
+    }
 
     var frames = new Map<String, Frame>();
     for (rec in wire.frames) {
@@ -216,7 +221,9 @@ class RobotModelCodec {
       frames.set(rec.id, frame);
     }
 
-    if (wire.switches != null) for (spec in wire.switches) model.addSwitch(JointSwitch.fromSpec(spec));
+    if (wire.switches != null) {
+      for (spec in wire.switches) model.addSwitch(JointSwitch.fromSpec(spec));
+    }
 
     for (rec in wire.sensors) {
       var sensor = model.addSensor(new Sensor(rec.name, rec.kind, finite(rec.updateRate, "sensor updateRate"), rec.id));
@@ -239,8 +246,10 @@ class RobotModelCodec {
       sensor.role = rec.role;
       if (rec.zoneBoxes != null) sensor.zoneBoxes = rec.zoneBoxes.copy();
       var cam = rec.camera;
-      if (cam != null) sensor.camera = new Sensor.CameraIntrinsics(cam.width, cam.height, cam.fx, cam.fy, cam.cx,
-        cam.cy);
+      if (cam != null) {
+        sensor.camera = new Sensor.CameraIntrinsics(cam.width, cam.height, cam.fx, cam.fy, cam.cx,
+          cam.cy);
+      }
     }
 
     for (rec in wire.contactPairs) {
@@ -290,8 +299,9 @@ class RobotModelCodec {
       if (pair == null) throw "Robot contact pair is null";
       if (!linkShapes.exists(pair.linkA) || !linkShapes.exists(pair.linkB) || pair.linkA == pair.linkB
         || pair.shapeA < 0 || pair.shapeA >= linkShapes.get(pair.linkA)
-        || pair.shapeB < 0 || pair.shapeB >= linkShapes.get(pair.linkB))
+        || pair.shapeB < 0 || pair.shapeB >= linkShapes.get(pair.linkB)) {
         throw 'Contact pair ${pair.linkA}/${pair.shapeA} - ${pair.linkB}/${pair.shapeB} references no shape on two links';
+      }
       var error = pair.surface == null ? "contact pair surface is null" : pair.surface.validate();
       if (error != null) throw error;
     }
@@ -327,8 +337,10 @@ class RobotModelCodec {
       finite(joint.limits.upper, "joint limits.upper");
       if (joint.limits.velocity != null) finite(joint.limits.velocity, "joint limits.velocity");
       if (joint.limits.effort != null) finite(joint.limits.effort, "joint limits.effort");
-      if (joint.limits.maxAcceleration != null) nonNegative(joint.limits.maxAcceleration,
-        "joint limits.maxAcceleration");
+      if (joint.limits.maxAcceleration != null) {
+        nonNegative(joint.limits.maxAcceleration,
+          "joint limits.maxAcceleration");
+      }
       nonNegative(joint.limits.rackingTolerance, "joint limits.rackingTolerance");
       nonNegative(joint.limits.overtravel, "joint limits.overtravel");
       jointTypeName(joint.type);
@@ -338,8 +350,10 @@ class RobotModelCodec {
       validateActuator(actuator, joints);
       switch actuator.transmission {
         case SimpleTransmission(jointId, _, _):
-          for (joint in model.joints) if (joint.id == jointId && joint.passive)
-            throw 'Actuator ${actuator.id} cannot drive passive joint $jointId';
+          for (joint in model.joints) {
+            if (joint.id == jointId && joint.passive)
+              throw 'Actuator ${actuator.id} cannot drive passive joint $jointId';
+          }
       }
       if (actuators.exists(actuator.id)) throw 'Duplicate robot actuator ${actuator.id}';
       actuators.set(actuator.id, true);
@@ -353,8 +367,10 @@ class RobotModelCodec {
       if (!joints.exists(encoder.joint)) throw 'Encoder ${encoder.id} references unknown joint ${encoder.joint}';
       finite(encoder.countsPerUnit, "encoder countsPerUnit");
     }
-    for (actuator in model.actuators) if (actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
-      throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
+    for (actuator in model.actuators) {
+      if (actuator.encoder != "" && !encoderIds.exists(actuator.encoder))
+        throw 'Actuator ${actuator.id} references unknown encoder ${actuator.encoder}';
+    }
     var couplingIds = new Map<String, Bool>();
     var pairs = new Map<String, Bool>();
     for (coupling in model.couplings) {
@@ -372,10 +388,10 @@ class RobotModelCodec {
     var networkIds:Array<String> = [], networkOwners:Array<String> = [];
     for (network in model.elasticNetworks) {
       network.validate(model.joints, model.couplings);
-      if (networkIds.indexOf(network.id) >= 0) throw "Duplicate elastic network";
+      if (networkIds.contains(network.id)) throw "Duplicate elastic network";
       networkIds.push(network.id);
       for (owner in network.couplings) {
-        if (networkOwners.indexOf(owner) >= 0) throw "A motion coupling belongs to several elastic networks";
+        if (networkOwners.contains(owner)) throw "A motion coupling belongs to several elastic networks";
         networkOwners.push(owner);
       }
     }
@@ -387,8 +403,9 @@ class RobotModelCodec {
       if (switchIds.exists(contact.id)) throw 'Duplicate robot switch ${contact.id}';
       switchIds.set(contact.id, true);
       if (!joints.exists(contact.joint) || !frames.exists(contact.frameId)
-        || (contact.driveJoint != null && !joints.exists(contact.driveJoint)))
+        || (contact.driveJoint != null && !joints.exists(contact.driveJoint))) {
         throw 'Switch ${contact.id} references an unknown joint or frame';
+      }
     }
     var sensors = new Map<String, Bool>();
     for (sensor in model.sensors) {
@@ -415,15 +432,18 @@ class RobotModelCodec {
         if (sensor.kind == "joint_switch" && (sensor.windowLower > sensor.windowUpper || sensor.hysteresis < 0.0))
           throw 'Sensor ${sensor.id} has an invalid switch window';
         if (sensor.kind == "at_speed" && (sensor.windowLower <= 0.0 || sensor.windowLower >= 1.0
-          || sensor.hysteresis >= 1.0)) throw 'Sensor ${sensor.id} needs a positive at-speed threshold';
+          || sensor.hysteresis >= 1.0)) {
+          throw 'Sensor ${sensor.id} needs a positive at-speed threshold';
+        }
       }
       if ((sensor.kind == "pressure_input") != (sensor.supply != null))
         throw 'Sensor ${sensor.id} names a supply exactly when it is a pressure input';
       if (sensor.kind == "presence" && sensor.maxRange <= 0.0)
         throw 'Sensor ${sensor.id} needs a positive presence range';
       if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null)
-        || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes)))
+        || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes))) {
         throw 'Sensor ${sensor.id} needs zone boxes exactly when it is a zone input';
+      }
       if (sensor.camera != null && sensor.kind != "camera")
         throw 'Sensor ${sensor.id} carries camera intrinsics but is no camera';
     }
@@ -436,18 +456,25 @@ class RobotModelCodec {
     for (brake in model.brakes) {
       if (brake == null) throw "Robot brake is null";
       if (ids.exists(brake.id) || joints.exists(brake.joint) || outputs.exists(brake.releaseChannel)
-        || contacts.exists(brake.releasedSensor))
+        || contacts.exists(brake.releasedSensor)) {
         throw 'Brake ${brake.id} has duplicate identity, joint, output or contact ownership';
+      }
       ids.set(brake.id, true);
       joints.set(brake.joint, true);
       outputs.set(brake.releaseChannel, true);
       contacts.set(brake.releasedSensor, true);
       var found = false;
-      for (joint in model.joints) if (joint.id == brake.joint) found = true;
+      for (joint in model.joints) {
+        if (joint.id == brake.joint) found = true;
+      }
       if (!found) throw 'Brake ${brake.id} references unknown joint ${brake.joint}';
       var contact = false;
-      for (sensor in model.sensors) if (sensor.id == brake.releasedSensor && sensor.kind == "brake_released"
-        && sensor.joint == brake.joint) contact = true;
+      for (sensor in model.sensors) {
+        if (sensor.id == brake.releasedSensor && sensor.kind == "brake_released"
+          && sensor.joint == brake.joint) {
+          contact = true;
+        }
+      }
       if (!contact) throw 'Brake ${brake.id} needs a released-contact sensor on its joint';
     }
   }
@@ -461,8 +488,9 @@ class RobotModelCodec {
     if (value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0) {
       if (value.drive == null || value.drive.servo() == null || value.processVelocity != null
         || !(value.servoBandwidthHz > 0.0) || !(value.servoDampingRatio > 0.0)
-        || value.servoStiffness != 0.0 || value.servoDamping != 0.0)
+        || value.servoStiffness != 0.0 || value.servoDamping != 0.0) {
         throw "Servo bandwidth tuning needs both positive parameters and cannot also author gains";
+      }
     }
     nonNegative(value.transmissionStiffness, "actuator transmissionStiffness");
     if (value.servoEncoderPlacement != "motor" && value.servoEncoderPlacement != "output")
@@ -506,7 +534,7 @@ class RobotModelCodec {
       inflation: shape.inflation,
       position: shape.position,
       rotation: shape.rotation,
-      surface: shape.surface == null ? null : shape.surface.toSpec(),
+      surface: shape.surface?.toSpec(),
       contact: shape.contact
     };
   }
@@ -548,7 +576,7 @@ class RobotModelCodec {
       childLink: joint.child.id,
       includePath: joint.includePath,
       limits: joint.limits.toSpec(),
-      mechanicalLimits: joint.mechanicalLimits == null ? null : joint.mechanicalLimits.toSpec(),
+      mechanicalLimits: joint.mechanicalLimits?.toSpec(),
       parentFramePosition: joint.parentFramePosition,
       parentFrameRotation: joint.parentFrameRotation,
       childFramePosition: joint.childFramePosition,
@@ -583,8 +611,8 @@ class RobotModelCodec {
       microsteps: value.microsteps,
       maxStepRate: value.maxStepRate,
       efficiency: value.efficiency == 1.0 ? null : value.efficiency,
-      processVelocity: value.processVelocity == null ? null : value.processVelocity.toSpec(),
-      drive: value.drive == null ? null : value.drive.toSpec()
+      processVelocity: value.processVelocity?.toSpec(),
+      drive: value.drive?.toSpec()
     };
   }
 
@@ -612,7 +640,7 @@ class RobotModelCodec {
       : nonNegative(rec.transmissionStiffness, "actuator transmissionStiffness");
     if (rec.drive != null) actuator.drive = ActuatorDrive.fromSpec(rec.drive);
     if (rec.processVelocity != null) actuator.processVelocity = ProcessVelocityDrive.fromSpec(rec.processVelocity);
-    actuator.encoder = rec.encoder == null ? "" : rec.encoder;
+    actuator.encoder = rec.encoder ?? "";
     actuator.efficiency = rec.efficiency == null ? 1.0 : finite(rec.efficiency, "actuator efficiency");
     actuator.microsteps = rec.microsteps;
     actuator.maxStepRate = rec.maxStepRate;
@@ -629,7 +657,7 @@ class RobotModelCodec {
     offset: coupling.offset,
     efficiency: coupling.efficiency,
     calibration: coupling.calibration,
-    stiffnessLaw: coupling.stiffnessLaw == null ? null : coupling.stiffnessLaw.springs,
+    stiffnessLaw: coupling.stiffnessLaw?.springs,
     stiffness: coupling.stiffness == 0.0 ? null : nonNegative(coupling.stiffness, "coupling stiffness"),
     dampingRatio: coupling.dampingRatio == 0.0 ? null : nonNegative(coupling.dampingRatio, "coupling damping ratio"),
     backlash: coupling.backlash == 0.0 ? null : nonNegative(coupling.backlash, "coupling backlash"),
@@ -647,7 +675,7 @@ class RobotModelCodec {
       name: sensor.name,
       kind: sensor.kind,
       updateRate: sensor.updateRate,
-      frame: sensor.frame == null ? null : sensor.frame.id,
+      frame: sensor.frame?.id,
       rayCount: sensor.rayCount,
       maxRange: sensor.maxRange,
       startAngleRadians: sensor.startAngleRadians,
@@ -709,8 +737,10 @@ class RobotModelCodec {
 
   static function validateIncludeScope(scope:Null<String>):Null<String> {
     if (scope == null || scope == "") return scope;
-    for (segment in scope.split("/")) if (segment == "" || segment == "." || segment == "..")
-      throw 'Invalid include scope "$scope"';
+    for (segment in scope.split("/")) {
+      if (segment == "" || segment == "." || segment == "..")
+        throw 'Invalid include scope "$scope"';
+    }
     return scope;
   }
 

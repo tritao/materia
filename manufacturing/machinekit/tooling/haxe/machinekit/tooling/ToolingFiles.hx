@@ -9,11 +9,13 @@ class ToolingFiles {
       if (!(switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw "Tooling output path is not a directory: " + path;
+      })) {
+        throw "Tooling output path is not a directory: " + path;
+      }
       return;
     }
     var parent = ({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     if (parent != "" && parent != path) directory(parent);
     FileAccess.createDirectory(path);
@@ -21,6 +23,8 @@ class ToolingFiles {
       || !(switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw "Could not create tooling output directory: " + path;
+      })) {
+      throw "Could not create tooling output directory: " + path;
+    }
   }
 }

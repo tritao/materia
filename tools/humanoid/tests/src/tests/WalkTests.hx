@@ -42,7 +42,7 @@ class WalkTests {
   static function require(condition:Bool, what:String):Void if (!condition) throw what;
 
   static function summary(result:WalkResult):String {
-    var last = result.samples[result.samples.length - 1];
+    final last = result.samples[result.samples.length - 1];
     return 'end (${round(last.x)}, ${round(last.y)}, z ${round(last.z)}), yaw ${round(last.yaw)}, worst tilt ${round(result.worstTilt)}, '
       + 'fell ${result.fell}${result.fell ? " at " + result.fallTime : ""}';
   }
@@ -50,7 +50,7 @@ class WalkTests {
   static function round(value:Float):Float return value.roundTo(3);
 
   static function uprightAtEnd(result:WalkResult, what:String):Void {
-    var last = result.samples[result.samples.length - 1];
+    final last = result.samples[result.samples.length - 1];
     require(!result.fell && last.z > 0.72 && last.tilt < 0.25, '$what: not upright at the end: ${summary(result)}');
   }
 
@@ -59,9 +59,9 @@ class WalkTests {
     '$what: the gravity estimate was ${result.worstEstimateError} rad off');
 
   static function stands():Void {
-    var result = WalkRun.run(scenario(10.0, 0.0, 0.0, 0.0));
+    final result = WalkRun.run(scenario(10.0, 0.0, 0.0, 0.0));
     uprightAtEnd(result, "stand");
-    var last = result.samples[result.samples.length - 1];
+    final last = result.samples[result.samples.length - 1];
     require(result.worstTilt < 0.25 && Math.sqrt(last.x * last.x + last.y * last.y) < 1.0,
       'stand drifted: ${summary(result)}');
     estimateIsClose(result, "stand");
@@ -69,13 +69,13 @@ class WalkTests {
   }
 
   static function walksOneMetrePerSecondForThirtySeconds():Void {
-    var result = WalkRun.run(scenario(30.0, 1.0, 0.0, 0.0));
+    final result = WalkRun.run(scenario(30.0, 1.0, 0.0, 0.0));
     uprightAtEnd(result, "walk");
-    var mean = WalkRun.meanVelocity(result, 5.0, 30.0);
+    final mean = WalkRun.meanVelocity(result, 5.0, 30.0);
     // Plain MuJoCo reaches 0.87 m/s for this command; the run must be walking, not shuffling.
     require(mean.vx > 0.75 && mean.vx < 1.15, 'walk: mean forward speed ${round(mean.vx)} m/s for a 1 m/s command');
     require(Math.abs(mean.vy) < 0.3, 'walk: mean sideways speed ${round(mean.vy)} m/s');
-    var last = result.samples[result.samples.length - 1];
+    final last = result.samples[result.samples.length - 1];
     require(last.x > 20.0, 'walk: covered only ${round(last.x)} m in 30 s');
     estimateIsClose(result, "walk");
     println('walk 1 m/s, 30 s: mean vx ${round(mean.vx)} m/s, ${summary(result)}');
@@ -84,15 +84,15 @@ class WalkTests {
   static function turns():Void {
     // The policy turns at about a third of the commanded rate, in plain MuJoCo too.
     for (turn in [{wz: 0.5, sign: 1.0}, {wz: -0.5, sign: -1.0}]) {
-      var walking = WalkRun.run(scenario(10.0, 0.5, 0.0, turn.wz));
+      final walking = WalkRun.run(scenario(10.0, 0.5, 0.0, turn.wz));
       uprightAtEnd(walking, 'turn ${turn.wz} while walking');
-      var yaw = walking.samples[walking.samples.length - 1].yaw;
+      final yaw = walking.samples[walking.samples.length - 1].yaw;
       require(yaw * turn.sign > 1.0 && yaw * turn.sign < 2.6,
         'walking turn ${turn.wz}: heading changed by ${round(yaw)} rad');
       estimateIsClose(walking, "walking turn");
-      var inPlace = WalkRun.run(scenario(10.0, 0.0, 0.0, turn.wz));
+      final inPlace = WalkRun.run(scenario(10.0, 0.0, 0.0, turn.wz));
       uprightAtEnd(inPlace, 'turn ${turn.wz} in place');
-      var inPlaceYaw = inPlace.samples[inPlace.samples.length - 1].yaw;
+      final inPlaceYaw = inPlace.samples[inPlace.samples.length - 1].yaw;
       require(inPlaceYaw * turn.sign > 0.8 && inPlaceYaw * turn.sign < 2.6,
         'in-place turn ${turn.wz}: heading changed by ${round(inPlaceYaw)} rad');
       println('turn ${turn.wz}: walking ${round(yaw)} rad, in place ${round(inPlaceYaw)} rad in 10 s');
@@ -107,55 +107,61 @@ class WalkTests {
   static function survivesPushes():Void {
     for (push in [[100.0, 0.0], [-100.0, 0.0], [0.0, 100.0], [0.0, -100.0]]) {
       for (walking in [false, true]) {
-        var s = scenario(9.0, walking ? 0.5 : 0.0, 0.0, 0.0);
+        final s = scenario(9.0, walking ? 0.5 : 0.0, 0.0, 0.0);
         s.pushes.push({at: 4.0, force: [push[0], push[1], 0.0], duration: 0.2});
-        var result = WalkRun.run(s);
+        final result = WalkRun.run(s);
         uprightAtEnd(result, 'push ${push} ${walking ? "walking" : "standing"}');
         println('push $push ${walking ? "walking" : "standing"}: ${summary(result)}');
       }
     }
     // The push really lands: an unpushed robot ends elsewhere than a pushed one.
-    var quiet = WalkRun.run(scenario(6.0, 0.0, 0.0, 0.0));
-    var pushed = scenario(6.0, 0.0, 0.0, 0.0);
+    final quiet = WalkRun.run(scenario(6.0, 0.0, 0.0, 0.0));
+    final pushed = scenario(6.0, 0.0, 0.0, 0.0);
     pushed.pushes.push({at: 3.0, force: [-200.0, 0.0, 0.0], duration: 0.2});
-    var shoved = WalkRun.run(pushed);
+    final shoved = WalkRun.run(pushed);
     uprightAtEnd(shoved, "backward 200 N push");
-    var q = quiet.samples[quiet.samples.length - 1], p = shoved.samples[shoved.samples.length - 1];
+    final q = quiet.samples[quiet.samples.length - 1], p = shoved.samples[shoved.samples.length - 1];
     require(p.x < q.x - 0.5, 'a 200 N push moved the robot only ${round(q.x - p.x)} m');
   }
 
   static function recordsToMcapAndReplays():Void {
-    var path = '/tmp/robotkit-${std.process.Environment.id()}-g1-walk.mcap';
-    var walk = scenario(6.0, 0.5, 0.0, 0.0, path);
-    var result = WalkRun.run(walk);
+    final path = '/tmp/robotkit-${std.process.Environment.id()}-g1-walk.mcap';
+    final walk = scenario(6.0, 0.5, 0.0, 0.0, path);
+    final result = WalkRun.run(walk);
     uprightAtEnd(result, "recorded walk");
-    var recording = McapRecordingReader.load(path);
+    final recording = McapRecordingReader.load(path);
     // One snapshot per 2 ms tick, one servo batch per 20 ms control period and one to start.
     require(recording.snapshots.length == 3000, 'recorded ${recording.snapshots.length} snapshots');
     require(recording.commands.length == 301, 'recorded ${recording.commands.length} commands');
     var first:Array<JointTarget> = [], last:Array<JointTarget> = [];
     var seen = false;
-    for (command in recording.commands) switch command {
-      case JointTargets(targets, _):
-        for (target in targets) require(target.mode == JointTargetMode.Servo,
-          "a recorded joint target lost its servo mode");
-        if (!seen) first = targets;
-        seen = true;
-        last = targets;
-      case _:
-        throw "unexpected command in a policy recording";
+    for (command in recording.commands) {
+      switch command {
+        case JointTargets(targets, _):
+          for (target in targets) {
+            require(target.mode == JointTargetMode.Servo,
+              "a recorded joint target lost its servo mode");
+          }
+          if (!seen) first = targets;
+          seen = true;
+          last = targets;
+        case _:
+          throw "unexpected command in a policy recording";
+      }
     }
     require(first.length == 12 && first[3].stiffness == 150.0 && first[3].damping == 4.0 && first[3].target == 0.3,
       "the recorded stand command must carry the default pose and its gains");
     require(last[0].target != first[0].target || last[3].target != first[3].target,
       "the policy's targets were not recorded");
     // Replaying the recorded servo targets into a fresh simulation, with no policy, gives the same run.
-    var replayed = WalkRun.replay(walk, recording);
+    final replayed = WalkRun.replay(walk, recording);
     require(replayed.steps == 3000, 'replayed ${replayed.steps} steps');
     require(replayed.worstJoint < 1e-9 && replayed.worstTime == 0.0,
       'replay differs from the recording by ${replayed.worstJoint} rad');
     println('recorded ${recording.snapshots.length} snapshots and ${recording.commands.length} servo batches; replay differs by ${replayed.worstJoint} rad');
     for (leftover in [path,
-      path + ".incomplete.status"]) if (std.fs.Files.metadata(leftover).isOk()) std.fs.Files.delete(leftover).unwrap();
+      path + ".incomplete.status"]) {
+      if (std.fs.Files.metadata(leftover).isOk()) std.fs.Files.delete(leftover).unwrap();
+    }
   }
 }

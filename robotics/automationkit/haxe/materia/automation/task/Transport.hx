@@ -12,7 +12,9 @@ class Transport extends Task {
     super(id, TaskKind.Transport);
     if (pickupStationId == null || pickupStationId == ""
       || destinationStationId == null || destinationStationId == "" || pickupStationId == destinationStationId
-      || payload == null) throw "Transport requires distinct stations and a payload";
+      || payload == null) {
+      throw "Transport requires distinct stations and a payload";
+    }
     this.pickupStationId = pickupStationId;
     this.destinationStationId = destinationStationId;
     this.payload = payload;

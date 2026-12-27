@@ -1,8 +1,6 @@
 package cadkit;
 
 import CadKit;
-import cadkit.Face;
-import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
 import cadkit.Shape;
 

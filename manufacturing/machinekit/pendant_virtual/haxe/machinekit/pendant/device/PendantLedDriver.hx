@@ -10,9 +10,9 @@ import std.bytes.Bytes;
  */
 class PendantLedDriver implements LiveDisplaySource implements std.Disposable {
   /** The picture is a single colour; the cap's face is a disc that shows it. */
-  static inline var SIZE:Int = 4;
+  static inline final SIZE:Int = 4;
   /** The share of the colour an unlit cap keeps. */
-  static inline var OFF:Float = 0.25;
+  static inline final OFF:Float = 0.25;
 
   final device:PendantDevice;
   final bit:Int;

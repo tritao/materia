@@ -56,10 +56,14 @@ class ArmFixture {
   /** The corners of an axis-aligned box, as hull vertices. */
   public static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Array<Float> {
     var result:Array<Float> = [];
-    for (x in [x0, x1]) for (y in [y0, y1]) for (z in [z0, z1]) {
-      result.push(x);
-      result.push(y);
-      result.push(z);
+    for (x in [x0, x1]) {
+      for (y in [y0, y1]) {
+        for (z in [z0, z1]) {
+          result.push(x);
+          result.push(y);
+          result.push(z);
+        }
+      }
     }
     return result;
   }

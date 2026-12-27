@@ -51,8 +51,9 @@ class RoofPanelLayout {
   public function add(unit:RoofFace, rows:Array<Float>, limit:Int = 20000, lap:Int = 150):Result<Bool, String> {
     final spec = unit.roof.spec, cover = spec.cassetteCover;
     if (cover == null || cover.layers.length != 1 || cover.layers[0].material != product.material
-      || cover.thickness != product.thickness || unit.roof.openings.length > 0)
+      || cover.thickness != product.thickness || unit.roof.openings.length > 0) {
       return Err("Panel needs an uninterrupted matching single-layer cover");
+    }
     final cap = Math.min(limit, product.longest);
     if (cap <= lap || lap < 50 || lap > 250) return Err("Invalid panel length or end lap");
     if (Math.abs(spec.pitch) < (unit.width > cap ? 10 : 7)) return Err("Panel slope outside catalogue limits");
@@ -63,8 +64,10 @@ class RoofPanelLayout {
       if (end - y > cap) {
         // Put the lap centre over a chord. Never create an unsupported joint.
         end = y;
-        for (row in rows) if (row - lap / 2 > y && row + lap / 2 <= y + cap)
-          end = row + lap / 2;
+        for (row in rows) {
+          if (row - lap / 2 > y && row + lap / 2 <= y + cap)
+            end = row + lap / 2;
+        }
         if (end == y) return Err("No support for panel lap on " + unit.id);
       }
       spans.push({start: y, end: end});

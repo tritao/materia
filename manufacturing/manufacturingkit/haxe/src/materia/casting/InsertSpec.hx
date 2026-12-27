@@ -23,13 +23,11 @@ class InsertSpecCodec {
     var holesRaw = CastingRecordCodec.jsonField(obj, "holes");
     var interfacesRaw = CastingRecordCodec.jsonField(obj, "interfaces");
     var anchorageRaw = CastingRecordCodec.jsonField(obj, "anchorage");
-    var body = InsertBodyCodec.snapshot(bodyRaw == null ? std.json.JsonValue.Null : bodyRaw);
-    var holes = InsertHole.InsertHoleCodec.snapshot(holesRaw == null ? std.json.JsonValue.Null : holesRaw);
-    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(interfacesRaw == null
-      ? std.json.JsonValue.Null : interfacesRaw);
+    var body = InsertBodyCodec.snapshot(bodyRaw ?? std.json.JsonValue.Null);
+    var holes = InsertHole.InsertHoleCodec.snapshot(holesRaw ?? std.json.JsonValue.Null);
+    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(interfacesRaw ?? std.json.JsonValue.Null);
     var origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.jsonField(obj, "origin"), body, holes);
-    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw == null
-      ? std.json.JsonValue.Null : anchorageRaw);
+    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw ?? std.json.JsonValue.Null);
     InsertAnchorage.InsertAnchorageCodec.references(anchorage, body, holes, origin, interfaces);
     if (origin is Fabricated(manufacturing)) {
       InsertManufacturing.InsertManufacturingCodec.references(manufacturing, holes, interfaces);
@@ -74,13 +72,13 @@ class InsertBodyCodec {
       case "primitive":
         CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
         var solid = CastingRecordCodec.jsonField(obj, "solid");
-        Primitive(CastingSolid.CastingSolidCodec.snapshot(solid == null ? std.json.JsonValue.Null : solid));
+        Primitive(CastingSolid.CastingSolidCodec.snapshot(solid ?? std.json.JsonValue.Null));
       case "crimped-socket":
         CastingRecordCodec.jsonFields(obj, ["kind", "mouth", "tail"]);
         var mouth = CastingRecordCodec.jsonField(obj, "mouth");
         var tail = CastingRecordCodec.requireFieldObject(obj, "tail", "insert crimped tail");
         CastingRecordCodec.jsonFields(tail, ["length", "width", "thickness", "wave", "blend"]);
-        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(mouth == null ? std.json.JsonValue.Null : mouth),
+        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(mouth ?? std.json.JsonValue.Null),
           {
             length: CastingRecordCodec.jsonNumber(tail, "length"),
             width: CastingRecordCodec.jsonNumber(tail, "width"),
@@ -124,11 +122,17 @@ class InsertBodyCodec {
             throw "Crimped socket mouth must be cylindrical";
         };
         if (tail == null) throw "Missing insert crimped tail";
-        for (value in [tail.length, tail.width, tail.thickness, tail.wave, tail.blend]) if (!Math.isFinite(value)
-          || value <= 0) throw "Insert tail dimensions must be finite and positive";
+        for (value in [tail.length, tail.width, tail.thickness, tail.wave, tail.blend]) {
+          if (!Math.isFinite(value)
+            || value <= 0) {
+            throw "Insert tail dimensions must be finite and positive";
+          }
+        }
         if (tail.width < dimensions.diameter || tail.thickness >= dimensions.diameter
           || tail.blend >= Math.min(dimensions.height,
-          tail.length)) throw "Inconsistent insert crimped tail";
+          tail.length)) {
+          throw "Inconsistent insert crimped tail";
+        }
     }
   }
   public static function box(body:InsertBody, id:String):{width:Float, depth:Float, height:Float} {
@@ -150,8 +154,8 @@ class InsertBodyCodec {
     };
   }
   /** Exact planar end frames, positive end first. A crimped tail is not a
-	 * second planar receiver. Frames describe the source body without changing
-	 * its geometry or the authored hole coordinates. */
+   * second planar receiver. Frames describe the source body without changing
+   * its geometry or the authored hole coordinates. */
   public static function planarEndFrames(body:InsertBody):Array<materia.assembly.AssemblyRecord.AssemblyFrame> {
     var frames = [materia.assembly.AssemblyFrames.translation(0, 0, height(body))];
     if (body is Primitive(_)) {
@@ -202,7 +206,9 @@ class InsertFinishes {
   ];
 
   public static function read(token:String):InsertFinish {
-    for (finish in values()) if ((finish:String) == token) return finish;
+    for (finish in values()) {
+      if ((finish:String) == token) return finish;
+    }
     throw "Invalid insert finish: " + token;
   }
   public static function tokens():Array<String> return [for (finish in values())(finish:String)];
@@ -226,7 +232,9 @@ class InsertRoles {
   ];
 
   public static function read(token:String):InsertRole {
-    for (role in values()) if ((role:String) == token) return role;
+    for (role in values()) {
+      if ((role:String) == token) return role;
+    }
     throw "Invalid insert role: " + token;
   }
   public static function tokens():Array<String> return [for (role in values())(role:String)];

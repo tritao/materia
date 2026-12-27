@@ -138,7 +138,9 @@ class PourPlanning {
     for (level in fill.levels) {
       var time = level.timeSeconds;
       if (time == null || !near(time * flow,
-        level.mixMassKg, mass)) throw "Fill times disagree with the declared mass flow";
+        level.mixMassKg, mass)) {
+        throw "Fill times disagree with the declared mass flow";
+      }
     }
     var dead = declaredMixer.mixingSeconds + declaredMixer.transferSeconds;
     var finalCapacity = Math.min(declaredMixer.capacityKg, flow * (declaredMixer.workingTimeSeconds - dead));
@@ -177,10 +179,14 @@ class PourPlanning {
       var amount = i == count - 1 ? mass - cumulative : Math.min(regularCapacity, mass - cumulative);
       var start = elapsed + dead, endTime = start + amount / flow;
       if (amount <= 0
-        || amount > declaredMixer.capacityKg + RELATIVE_TOLERANCE * mass) throw "Invalid computed batch mass";
+        || amount > declaredMixer.capacityKg + RELATIVE_TOLERANCE * mass) {
+        throw "Invalid computed batch mass";
+      }
       margin = Math.min(margin, declaredMixer.workingTimeSeconds - (endTime - elapsed));
-      if (i > 0) margin = Math.min(margin,
-        declaredMixer.workingTimeSeconds - (start - batches[i - 1].mixingStartSeconds));
+      if (i > 0) {
+        margin = Math.min(margin,
+          declaredMixer.workingTimeSeconds - (start - batches[i - 1].mixingStartSeconds));
+      }
       batches.push({
         index: i + 1,
         massKg: amount,
@@ -195,7 +201,9 @@ class PourPlanning {
       elapsed = endTime;
     }
     if (!near(cumulative, mass, mass) || margin < -RELATIVE_TOLERANCE
-      * declaredMixer.workingTimeSeconds) throw "Computed batch schedule exceeds its mass or working-time budget";
+      * declaredMixer.workingTimeSeconds) {
+      throw "Computed batch schedule exceeds its mass or working-time budget";
+    }
     var schedule:PourSchedule = {
       batches: batches,
       totalElapsedSeconds: elapsed,
@@ -219,17 +227,23 @@ class PourPlanning {
 
   static function validateCurve(fill:FillReport):Float {
     if (fill == null || fill.levels == null || fill.levels.length < 2 || fill.totalMixVolumeMm3 <= 0
-      || !Math.isFinite(fill.totalMixVolumeMm3)) throw "Invalid fill curve for batch planning";
+      || !Math.isFinite(fill.totalMixVolumeMm3)) {
+      throw "Invalid fill curve for batch planning";
+    }
     var end = fill.levels[fill.levels.length - 1], mass = end.mixMassKg;
     if (!Math.isFinite(mass) || mass <= 0 || !near(end.mixVolumeMm3,
-      fill.totalMixVolumeMm3, fill.totalMixVolumeMm3)) throw "Fill curve does not reach its declared total";
+      fill.totalMixVolumeMm3, fill.totalMixVolumeMm3)) {
+      throw "Fill curve does not reach its declared total";
+    }
     var previousHeight = fill.levels[0].heightMm - 1, previousMass = 0.0;
     for (level in fill.levels) {
       if (!Math.isFinite(level.heightMm) || level.heightMm <= previousHeight || !Math.isFinite(level.mixMassKg)
         || level.mixMassKg < previousMass || !Math.isFinite(level.mixVolumeMm3) || level.mixVolumeMm3 < 0
         || !near(level.mixMassKg,
         mass * level.mixVolumeMm3 / fill.totalMixVolumeMm3,
-        mass)) throw "Invalid monotone fill mass curve";
+        mass)) {
+        throw "Invalid monotone fill mass curve";
+      }
       previousHeight = level.heightMm;
       previousMass = level.mixMassKg;
     }
@@ -306,13 +320,17 @@ class PourPlanning {
       workingTimeReference: text(obj, "workingTimeReference")
     };
     if (result.capacityKg <= 0 || result.mixingSeconds <= 0
-      || result.transferSeconds < 0 || result.workingTimeSeconds <= 0) throw "Invalid mixer capacity or times";
+      || result.transferSeconds < 0 || result.workingTimeSeconds <= 0) {
+      throw "Invalid mixer capacity or times";
+    }
     return result;
   }
   static function text(obj:std.json.JsonObject, field:String):String {
     var value = CastingRecordCodec.jsonString(obj, field);
     if (value.trim() == ""
-      || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid pour specification reference";
+      || materia.assembly.AssemblyCodec.containsNul(value)) {
+      throw "Invalid pour specification reference";
+    }
     return value;
   }
   static function near(a:Float, b:Float, scale:Float):Bool return Math.abs(a - b) <= RELATIVE_TOLERANCE * Math.max(1,

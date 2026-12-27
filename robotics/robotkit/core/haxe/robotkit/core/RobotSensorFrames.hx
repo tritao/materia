@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 import robotkit.runtime.RobotSnapshot;
 
 /** Shared projection of measured runtime state, never synthesized sensor data. */

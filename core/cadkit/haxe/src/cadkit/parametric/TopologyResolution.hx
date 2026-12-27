@@ -27,8 +27,7 @@ class TopologyResolution {
   public function new(index:Int, state:ReferenceState, ?method:ResolutionMethod, ?candidates:Array<Int>) {
     this.index = index;
     this.state = state;
-    this.method = method
-      == null ? (state == ReferenceState.Resolved ? ResolutionMethod.Geometry : ResolutionMethod.NotFound) : method;
-    this.candidates = candidates == null ? [] : candidates;
+    this.method = method ?? (state == ReferenceState.Resolved ? ResolutionMethod.Geometry : ResolutionMethod.NotFound);
+    this.candidates = candidates ?? [];
   }
 }

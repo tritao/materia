@@ -15,7 +15,7 @@ class PickingStation {
   final benchX:Float;
 
   public function new(?config:PickingStationConfig) {
-    this.config = config == null ? PickingStationConfig.defaults() : config;
+    this.config = config ?? PickingStationConfig.defaults();
     rack = new StorageRack(this.config);
     bench = new OperatorBench("PICK-STATION-OPERATOR-BENCH", this.config.benchWidth, this.config.benchDepth,
       this.config.benchHeight);
@@ -48,7 +48,9 @@ class PickingStation {
   public function billOfMaterials():Bom return assembly().billOfMaterials();
 
   public function componentByInstanceId(id:String):StationInstance {
-    for (entry in instances()) if (entry.id == id) return entry;
+    for (entry in instances()) {
+      if (entry.id == id) return entry;
+    }
     throw 'Unknown picking-station instance "$id"';
   }
 }

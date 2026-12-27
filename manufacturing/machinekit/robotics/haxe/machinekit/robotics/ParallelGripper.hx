@@ -9,8 +9,8 @@ import materia.assembly.AssemblyFrames;
 /** A complete, assumed double-acting pneumatic parallel gripper. One cylinder moves
  * the left jaw; the second jaw follows through a mirrored mechanical coupling. */
 class ParallelGripper extends MachineAssembly {
-  public static inline var FINGER_LEFT:String = "fingerLeft";
-  public static inline var FINGER_RIGHT:String = "fingerRight";
+  public static inline final FINGER_LEFT:String = "fingerLeft";
+  public static inline final FINGER_RIGHT:String = "fingerRight";
   public final spec:ParallelGripperSpec;
 
   public function new(spec:ParallelGripperSpec) {

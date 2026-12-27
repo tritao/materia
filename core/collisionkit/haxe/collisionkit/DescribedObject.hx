@@ -30,7 +30,7 @@ class DescribedObject {
       tool:Bool = false) {
     this.name = name;
     this.tool = tool;
-    this.member = member == null ? name : member;
+    this.member = member ?? name;
     this.body = body;
     this.offset = offset;
     this.geometry = geometry;

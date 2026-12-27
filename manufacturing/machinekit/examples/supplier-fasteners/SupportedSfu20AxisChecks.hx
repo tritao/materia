@@ -17,7 +17,7 @@ class SupportedSfu20AxisChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, label + ': $a != $b');
-  static function rejects(fn:Void->Void, label:String):Void {
+  static function rejects(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -115,14 +115,18 @@ class SupportedSfu20AxisChecks {
     var library = new SupplierRecipeLibrary(materia.project.CanonicalJson.write(data), registry);
     for (selection in selections) {
       var source:Null<JsonObject> = null;
-      for (row in bindings) if (row.string("sku") == selection.sku) source = row;
+      for (row in bindings) {
+        if (row.string("sku") == selection.sku) source = row;
+      }
       if (source == null) throw "Missing Vallder binding " + selection.sku;
       var requested = new ComponentValues(),
         required = SupplierJson.texts(source, "required_inputs");
-      for (name in required) requested.setNumber(name,
-        name == "length"
-        ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth"
-        ? 12 : 10);
+      for (name in required) {
+        requested.setNumber(name,
+          name == "length"
+          ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth"
+          ? 12 : 10);
+      }
       var bound = library.create("vallder", selection.sku, requested), component = byId.get(selection.id);
       if (component == null) throw "Missing sourced component";
       check(bound.bom.partNumber == component.bom.partNumber, "Exact source recipe identity " + selection.sku);
@@ -150,24 +154,26 @@ class SupportedSfu20AxisChecks {
     if (definition == null) throw "Missing preview definition";
     for (j in 0...definition.joints.length) {
       var joint = definition.joints[j];
-      if (joint.id == "travel") definition.joints[j] = {
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        closureTolerance: joint.closureTolerance,
-        driven: true,
-        includePath: joint.includePath,
-        passive: joint.passive,
-        stop: joint.stop,
-        biasForce: joint.biasForce
-      };
+      if (joint.id == "travel") {
+        definition.joints[j] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: true,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     scene = {
       sheets: scene.sheets,

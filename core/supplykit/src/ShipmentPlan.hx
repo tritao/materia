@@ -25,7 +25,7 @@ struct ShipmentOrder {
   public function imported():Float return sum(line -> line.offer.total());
   public function local():Float return sum(line -> line.local.total());
 
-  function sum(cost:ShipmentLine->Float):Float {
+  function sum(cost:(ShipmentLine) -> Float):Float {
     var total = 0.0;
     for (line in lines) total += cost(line);
     return total;
@@ -60,16 +60,18 @@ class ShipmentPlan {
   function order(designs:Int):Result<ShipmentOrder, String> {
     final lines:Array<ShipmentLine> = [], seen:Array<String> = [];
     var volume = 0.0, mass = 0.0;
-    for (part in plan.parts) for (item in part.items) {
-      final id = item.supply.product.id();
-      if (seen.contains(id)) continue;
-      seen.push(id);
-      final supply = try plan.supply(id, item.supply.need * designs);
-      final line = candidate(supply, designs == 1);
-      if (line == null) continue;
-      lines.push(line);
-      volume += line.volume;
-      mass += line.mass;
+    for (part in plan.parts) {
+      for (item in part.items) {
+        final id = item.supply.product.id();
+        if (seen.contains(id)) continue;
+        seen.push(id);
+        final supply = try plan.supply(id, item.supply.need * designs);
+        final line = candidate(supply, designs == 1);
+        if (line == null) continue;
+        lines.push(line);
+        volume += line.volume;
+        mass += line.mass;
+      }
     }
     final fill = Math.max(volume / shipment.volume, mass / shipment.mass), loads = Math.ceil(fill - 1e-9);
     final freight = loads * shipment.freight / plan.catalog.perEuro(shipment.currency);
@@ -107,9 +109,10 @@ class ShipmentPlan {
     }
     if (best == null) return skip(duty ? "No price" : "Its duty is not known");
     if (local == null) return skip("No complete local price to compare with");
-    if (best.total() >= local.total())
+    if (best.total() >= local.total()) {
       return skip('${SupplyPlan.euros(best.total())} for ${best.packs} packs before freight, against '
         + '${SupplyPlan.euros(local.total())} here');
+    }
     return new ShipmentLine(name, best, local, best.packs * (best.offer.volume ?? 0),
       best.packs * (best.offer.mass ?? 0));
   }
@@ -125,10 +128,11 @@ class ShipmentPlan {
       out.push("");
       out.push("| Designs | Loads | Full | Imported | Bought here | Saving | Goods |");
       out.push("| ---: | ---: | ---: | ---: | ---: | ---: | --- |");
-      for (order in entry.orders)
+      for (order in entry.orders) {
         out.push('| ${order.designs} | ${order.loads} | ${Numbers.fixed(order.fill * 100, 0)}% | '
           + '${euros(order.imported())} | ${euros(order.local())} | ${euros(order.local() - order.imported())} | '
           + '${order.lines.map(line -> SupplyPlan.cell(line.product)).join(", ")} |');
+      }
       final first = entry.orders[0];
       if (first.lines.length > 0) {
         out.push("");
@@ -137,9 +141,11 @@ class ShipmentPlan {
         out.push("| Product | Packs | m³ | kg | Imported | Bought here | Check |");
         out.push("| --- | ---: | ---: | ---: | ---: | ---: | --- |");
       }
-      for (line in first.lines) out.push('| ${SupplyPlan.cell(line.product)} | ${line.offer.packs} | '
-        + '${Numbers.fixed(line.volume, 2)} | ${Numbers.fixed(line.mass, 0)} | ${euros(line.offer.total())} | '
-        + '${euros(line.local.total())} | ${line.offer.flags().filter(flag -> flag != "in a shipment").join(", ")} |');
+      for (line in first.lines) {
+        out.push('| ${SupplyPlan.cell(line.product)} | ${line.offer.packs} | '
+          + '${Numbers.fixed(line.volume, 2)} | ${Numbers.fixed(line.mass, 0)} | ${euros(line.offer.total())} | '
+          + '${euros(line.local.total())} | ${line.offer.flags().filter(flag -> flag != "in a shipment").join(", ")} |');
+      }
       if (entry.skipped.length > 0) {
         out.push("");
         out.push("Left out:");

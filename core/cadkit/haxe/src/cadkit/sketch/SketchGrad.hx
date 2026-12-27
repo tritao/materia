@@ -1,10 +1,10 @@
 package cadkit.sketch;
 
 /**
-	A value with its gradient over a fixed list of variables (forward-mode differentiation). The constraint rows that are long to
-	differentiate by hand (an ellipse, later splines) are written once in their natural form with these, and the Jacobian comes out of
-	the same code, so it cannot disagree with the residual; `SketchJacobianSmoke` still checks it against finite differences.
-*/
+  A value with its gradient over a fixed list of variables (forward-mode differentiation). The constraint rows that are long to
+  differentiate by hand (an ellipse, later splines) are written once in their natural form with these, and the Jacobian comes out of
+  the same code, so it cannot disagree with the residual; `SketchJacobianSmoke` still checks it against finite differences.
+ */
 class SketchGrad {
   public final v:Float;
   public final g:Array<Float>;

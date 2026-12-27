@@ -12,7 +12,9 @@ class SkippedFinalFastening implements FasteningExecution {
   public function new(snug:FasteningRunReport) {
     if (snug == null
       || snug.pass != SnugPass || !snug.finished || !snug.failed || snug.fault != null || snug.installed()
-      != null) throw "Skipping final needs a completed failed snug report without a controller fault";
+      != null) {
+      throw "Skipping final needs a completed failed snug report without a controller fault";
+    }
     report = new FasteningRunReport(snug.fastening, FinalPass);
   }
   public function start():Void {

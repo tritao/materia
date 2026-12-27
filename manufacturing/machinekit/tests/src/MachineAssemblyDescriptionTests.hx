@@ -52,10 +52,12 @@ class MachineAssemblyDescriptionTests {
     var rebuiltBom = rebuilt.billOfMaterials().lines();
     originalBom.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     rebuiltBom.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
-    if (!Same.bom(originalBom, rebuiltBom)) throw '$label BOM changed after round trip: '
-      + [for (line in originalBom) line.partNumber + "x"
-      + line.quantity].join(",") + ' versus '
-      + [for (line in rebuiltBom) line.partNumber + "x" + line.quantity].join(",");
+    if (!Same.bom(originalBom, rebuiltBom)) {
+      throw '$label BOM changed after round trip: '
+        + [for (line in originalBom) line.partNumber + "x"
+        + line.quantity].join(",") + ' versus '
+        + [for (line in rebuiltBom) line.partNumber + "x" + line.quantity].join(",");
+    }
     var originalFindings = assembly.check().items, rebuiltFindings = rebuilt.check().items;
     if (!Same.diagnostics(originalFindings, rebuiltFindings)) {
       var before = [for (item in originalFindings.slice(0, 3)) item.code + " " + item.subject].join("; ");
@@ -70,9 +72,13 @@ class MachineAssemblyDescriptionTests {
       close(originalMass.centreOfMass.z, restoredMass.centreOfMass.z, '$label mass centre z');
       if (!Same.strings(originalMass.unaccounted, restoredMass.unaccounted)
         || !Same.strings(originalMass.unaccountedInertia,
-        restoredMass.unaccountedInertia)) throw '$label mass accounting changed after round trip';
+        restoredMass.unaccountedInertia)) {
+        throw '$label mass accounting changed after round trip';
+      }
       if ((originalMass.inertia
-        == null) != (restoredMass.inertia == null)) throw '$label inertia availability changed after round trip';
+        == null) != (restoredMass.inertia == null)) {
+        throw '$label inertia availability changed after round trip';
+      }
       if (originalMass.inertia != null) {
         var first = requireInertia(originalMass.inertia);
         var second = requireInertia(restoredMass.inertia);
@@ -85,18 +91,23 @@ class MachineAssemblyDescriptionTests {
       }
     }
     var poses = assembly.solvedPoses(), restored = rebuilt.solvedPoses();
-    for (member in assembly.components()) if (JsonWire.encode(poses.get(member.id))
-      != JsonWire.encode(restored.get(member.id))) throw '$label pose changed for ${member.id}';
+    for (member in assembly.components()) {
+      if (JsonWire.encode(poses.get(member.id))
+        != JsonWire.encode(restored.get(member.id))) {
+        throw '$label pose changed for ${member.id}';
+      }
+    }
     if ((assembly is EndEffector)) {
       var originalPieces = cadbridge.EndEffectorCollision.pieces(assembly);
-      var rebuiltPieces = cadbridge.EndEffectorCollision.pieces(cast(rebuilt, machinekit.robotics.EndEffector));
+      var rebuiltPieces = cadbridge.EndEffectorCollision.pieces(cast(rebuilt, EndEffector));
       if (!Same.strings(collisionSignature(originalPieces),
-        collisionSignature(rebuiltPieces))) throw '$label collision pieces changed after round trip';
+        collisionSignature(rebuiltPieces))) {
+        throw '$label collision pieces changed after round trip';
+      }
     }
   }
 
-  public static function collisionSignature(result:cadbridge.EndEffectorCollision
-    .EndEffectorCollisionResult):Array<String> {
+  public static function collisionSignature(result:cadbridge.EndEffectorCollision.EndEffectorCollisionResult):Array<String> {
     var signatures:Array<String> = [];
     for (piece in result.pieces) {
       var members = piece.memberIds.copy();
@@ -134,7 +145,9 @@ class MachineAssemblyDescriptionTests {
     assembly.exposeConnector("mount", "first", "face");
     assembly.addBomItem({partNumber: "EXTRA", description: "Unmodelled extra", quantity: 1, material: null});
     if (assembly.describe().mechanical.definitions.length
-      != 1) throw "Identical recipe parts should share a mechanical definition";
+      != 1) {
+      throw "Identical recipe parts should share a mechanical definition";
+    }
     var detached = assembly.describe();
     var editableCopy = detached.mechanical;
     var firstOcc = editableCopy.occurrences[0];
@@ -150,19 +163,25 @@ class MachineAssemblyDescriptionTests {
     };
     if (editableCopy.occurrences[0].initialPose.x != 42
       || assembly.describe().mechanical.occurrences[0].initialPose.x
-      == 42) throw "Description retained a mutable connector or pose from the builder";
+      == 42) {
+      throw "Description retained a mutable connector or pose from the builder";
+    }
     var encoded = assembly.encode();
     var rebuilt = MachineAssembly.decode(encoded);
     if (JsonWire.encode(assembly.describe()) != JsonWire.encode(rebuilt.describe()))
       throw "Machine assembly description changed after wire round trip";
     if (rebuilt.components().length != 2) throw "Machine assembly lost a member";
     if (rebuilt.connectorNames()[0] != "mount"
-      || rebuilt.billOfMaterials().lines().length != 2) throw "Machine assembly lost its exposure or BOM extra";
+      || rebuilt.billOfMaterials().lines().length != 2) {
+      throw "Machine assembly lost its exposure or BOM extra";
+    }
     var flangePart = new RobotFlange(50).bom.partNumber;
     var beforeEdit = rebuilt.billOfMaterials().quantity(flangePart);
     rebuilt.addComponent("third", new RobotFlange(50));
     if (rebuilt.billOfMaterials().quantity(flangePart)
-      != beforeEdit + 1) throw "Editing a rebuilt assembly did not update its evaluated BOM";
+      != beforeEdit + 1) {
+      throw "Editing a rebuilt assembly did not update its evaluated BOM";
+    }
     nestedRoundTrip();
     MachineAssemblyDriveTests.tripSwitchRoundTrip();
     includedConnectorRuntime();
@@ -215,10 +234,14 @@ class MachineAssemblyDescriptionTests {
     var restored = MachineAssembly.decode(outer.encode());
     var motors = restored.derived().motors;
     if (motors == null
-      || motors.length != 1 || motors[0].actuator != "mill/spindle") throw "A nested rebuild dropped its spindle motor";
+      || motors.length != 1 || motors[0].actuator != "mill/spindle") {
+      throw "A nested rebuild dropped its spindle motor";
+    }
     var binding = motors[0].processVelocity;
     if (binding == null
-      || binding.speedChannel != "mill/spindle.speed") throw "A nested rebuild dropped its spindle velocity drive";
+      || binding.speedChannel != "mill/spindle.speed") {
+      throw "A nested rebuild dropped its spindle velocity drive";
+    }
     var two = new MachineAssembly();
     two.include("first", spindle);
     two.include("second", spindle);
@@ -227,14 +250,18 @@ class MachineAssemblyDescriptionTests {
     var firstDrive = pair[0].processVelocity, secondDrive = pair[1].processVelocity;
     if (firstDrive == null || secondDrive == null || firstDrive.speedChannel != "first/spindle.speed"
       || secondDrive.speedChannel != "second/spindle.speed" || firstDrive.directionChannel
-      == secondDrive.directionChannel) throw "Two included mills lost their distinct process channels";
+      == secondDrive.directionChannel) {
+      throw "Two included mills lost their distinct process channels";
+    }
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, outer);
     var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
     var fromDocument = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     var savedMotors = fromDocument.derived().motors;
     if (savedMotors == null || savedMotors.length != 1
-      || savedMotors[0].processVelocity == null) throw "A saved nested assembly dropped its spindle velocity drive";
+      || savedMotors[0].processVelocity == null) {
+      throw "A saved nested assembly dropped its spindle velocity drive";
+    }
     reopened.close();
     document.close();
   }
@@ -251,9 +278,13 @@ class MachineAssemblyDescriptionTests {
     if (outer.massProperties().mass <= 0) throw "Outer connector was lost during mass solve";
     var restored = MachineAssembly.decode(outer.encode());
     if (JsonWire.encode(outer.solvedPoses().get("unit/part")) != JsonWire.encode(restored.solvedPoses()
-      .get("unit/part"))) throw "Outer connector was lost during nested round trip";
+      .get("unit/part"))) {
+      throw "Outer connector was lost during nested round trip";
+    }
     if (restored.subassemblies().length != 1
-      || restored.subassemblies()[0].id != "unit") throw "Included builder was not restored";
+      || restored.subassemblies()[0].id != "unit") {
+      throw "Included builder was not restored";
+    }
   }
 
   static function suctionInterfaceRoundTrip():Void {
@@ -285,20 +316,32 @@ class MachineAssemblyDescriptionTests {
     outer.exposeConnector("tip", "unit/pair/second", "face");
     var description = outer.describe();
     if (description.mechanical.assemblies == null || description.mechanical.assemblies.length
-      != 2) throw "Included assemblies were not preserved as nested definitions";
+      != 2) {
+      throw "Included assemblies were not preserved as nested definitions";
+    }
     if (description.mechanical.occurrences.length
-      != 2) throw "Included members were not grouped into an assembly occurrence";
+      != 2) {
+      throw "Included members were not grouped into an assembly occurrence";
+    }
     var flat = AssemblyDefinitionFlattener.flatten(description.mechanical);
     if (flat.occurrences.length != outer.components().length
-      || flat.joints.length != 3) throw "Nested assembly did not flatten to the original members and joints";
+      || flat.joints.length != 3) {
+      throw "Nested assembly did not flatten to the original members and joints";
+    }
     var expected = ["base", "unit/pair/first", "unit/pair/second"];
-    for (index in 0...expected.length) if (flat.occurrences[index].id
-      != expected[index]) throw 'Nested member path changed at $index';
+    for (index in 0...expected.length) {
+      if (flat.occurrences[index].id
+        != expected[index]) {
+        throw 'Nested member path changed at $index';
+      }
+    }
     var jointById = new Map<String, materia.assembly.AssemblyDefinition.KinematicJoint>();
     for (joint in flat.joints) jointById.set(joint.id, joint);
     var nestedClosure = jointById.get("unit/pair/closure");
     if (!jointById.exists("unit/pair/join") || nestedClosure == null || nestedClosure.closureTolerance != 0.2
-      || !jointById.exists("attach")) throw "Nested joint paths changed during flattening";
+      || !jointById.exists("attach")) {
+      throw "Nested joint paths changed during flattening";
+    }
     roundTrip(outer, "nested assembly");
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, outer);
@@ -307,10 +350,14 @@ class MachineAssemblyDescriptionTests {
     if (JsonWire.encode(outer.describe()) != JsonWire.encode(restored.describe()))
       throw "Nested MachineKit assembly changed after document round trip";
     var nestedInstance:Null<InstanceElement> = null;
-    for (element in reopened.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
-      if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
-        && instance.name == "unit") nestedInstance = instance;
+    for (element in reopened.allElements()) {
+      if (element.kind == "instance") {
+        var instance = cast(element, InstanceElement);
+        if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
+          && instance.name == "unit") {
+          nestedInstance = instance;
+        }
+      }
     }
     if (nestedInstance == null) throw "Nested assembly is not a document instance";
     var nestedShape = reopened.definitionOutput(nestedInstance, "body");
@@ -338,9 +385,13 @@ class MachineAssemblyDescriptionTests {
     var rebuilt = MachineAssembly.decode(outer.encode());
     var flattened = definition(rebuilt);
     if (flattened.joints.length != 1 || flattened.joints[0].id != "gauge/hinge" || flattened.joints[0].passive
-      != true) throw "Included passive joint did not survive machine assembly round trip";
+      != true) {
+      throw "Included passive joint did not survive machine assembly round trip";
+    }
     if (definition(rebuilt.subassemblies()[0].assembly).joints[0].passive
-      != true) throw "Nested machine assembly lost its passive joint";
+      != true) {
+      throw "Nested machine assembly lost its passive joint";
+    }
   }
 
   static function mechanicalRecords():Void {
@@ -353,31 +404,45 @@ class MachineAssemblyDescriptionTests {
     var defCouplings = definition.couplings;
     if (defCouplings == null || definition.joints.length != 2 || definition.joints[0].id != "first"
       || definition.joints[1].id != "second"
-      || defCouplings[0].id != "linked") throw "Builder did not retain authored mechanical records";
+      || defCouplings[0].id != "linked") {
+      throw "Builder did not retain authored mechanical records";
+    }
     var model = new AssemblyModel();
     assembly.addTo(model, "");
     var modelState = model.initialState(), savedState = new AssemblyState(definition);
     modelState.setJoint("first", 5);
     savedState.setJoint("first", 5);
-    for (id in ["a", "b", "c"]) if (JsonWire.encode(modelState.worldPose(id))
-      != JsonWire.encode(savedState.worldPose(id))) throw 'Saved definition changed the pose of "$id"';
+    for (id in ["a", "b", "c"]) {
+      if (JsonWire.encode(modelState.worldPose(id))
+        != JsonWire.encode(savedState.worldPose(id))) {
+        throw 'Saved definition changed the pose of "$id"';
+      }
+    }
     assembly.addMate("extra", "fixed", "a", "face", "c", "face");
     var found = false;
-    for (item in assembly.check().items) if (item.code == "assembly.multiple-parents"
-      && item.subject == "c") found = true;
+    for (item in assembly.check().items) {
+      if (item.code == "assembly.multiple-parents"
+        && item.subject == "c") {
+        found = true;
+      }
+    }
     if (!found) throw "Direct mechanical records lost the multiple-parent diagnostic";
     var closure = new MachineAssembly();
     closure.addComponent("root", new RobotFlange(50));
-    closure.addComponent("offset", new RobotFlange(50), materia.assembly.AssemblyFrames.translation(10, 0, 0));
+    closure.addComponent("offset", new RobotFlange(50), AssemblyFrames.translation(10, 0, 0));
     closure.addConstraint("check", "fixed", "root", "face", "offset", "face", 0.1);
     if (!rejectsClosure(closure) || closure.describe().mechanical.joints[0].closureTolerance != 0.1
-      || !rejectsClosure(MachineAssembly.decode(closure.encode()))) throw "Saved definition lost closure tolerance";
+      || !rejectsClosure(MachineAssembly.decode(closure.encode()))) {
+      throw "Saved definition lost closure tolerance";
+    }
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, closure);
     var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
     var restored = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     if (restored.describe().mechanical.joints[0].closureTolerance != 0.1
-      || !rejectsClosure(restored)) throw "Document lost closure tolerance";
+      || !rejectsClosure(restored)) {
+      throw "Document lost closure tolerance";
+    }
     reopened.close();
     document.close();
     var defaultClosure = new MachineAssembly();
@@ -385,7 +450,9 @@ class MachineAssemblyDescriptionTests {
     defaultClosure.addComponent("b", new RobotFlange(50), AssemblyFrames.translation(0.002, 0, 0));
     defaultClosure.addConstraint("default", "fixed", "a", "face", "b", "face");
     if (defaultClosure.describe().mechanical.joints[0].closureTolerance != null
-      || !rejectsClosure(defaultClosure)) throw "Default closure tolerance was stored or not checked";
+      || !rejectsClosure(defaultClosure)) {
+      throw "Default closure tolerance was stored or not checked";
+    }
     var metreModel = new AssemblyModel("m");
     metreModel.add("a");
     metreModel.add("b", AssemblyFrames.translation(0.000002, 0, 0));
@@ -393,14 +460,16 @@ class MachineAssemblyDescriptionTests {
     metreModel.connector("b", "point", AssemblyFrames.identity());
     metreModel.constrain("default", "fixed", "a", "point", "b", "point");
     if (metreModel.definition().joints[0].closureTolerance
-      != null) throw "AssemblyModel stored its default closure tolerance";
+      != null) {
+      throw "AssemblyModel stored its default closure tolerance";
+    }
     var metreRejected = false;
-    try metreModel.solve() catch (error:Exception) metreRejected = error.message.indexOf("separated connectors") >= 0;
+    try metreModel.solve() catch (error:Exception) metreRejected = error.message.contains("separated connectors");
     if (!metreRejected) throw "Metre closure did not use the length-unit default";
   }
 
   static function rejectsClosure(assembly:MachineAssembly):Bool {
-    try assembly.solvedPoses() catch (error:Exception) return error.message.indexOf("separated connectors") >= 0;
+    try assembly.solvedPoses() catch (error:Exception) return error.message.contains("separated connectors");
     return false;
   }
 

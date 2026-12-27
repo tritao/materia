@@ -49,16 +49,20 @@ class InspectionRingStock implements GearRings implements std.Disposable {
       var baseLow = min + lo * step, baseHigh = hi == values.length - 1 ? max : min + (hi + 1) * step;
       // Rounded domain bounds can otherwise move a retained centre by one ULP.
       // Search nearby bounds, accepting ONLY exact original sample coordinates.
-      for (da in -2...3) for (db in -2...3) {
-        var a = baseLow + da * ulp(baseLow),
-          b = baseHigh + db * ulp(baseHigh),
-          delta = (b - a) / (hi - lo + 1),
-          same = true;
-        for (i in lo...hi + 1) if (a + (i - lo + 0.5) * delta != values[i]) {
-          same = false;
-          break;
+      for (da in -2...3) {
+        for (db in -2...3) {
+          var a = baseLow + da * ulp(baseLow),
+            b = baseHigh + db * ulp(baseHigh),
+            delta = (b - a) / (hi - lo + 1),
+            same = true;
+          for (i in lo...hi + 1) {
+            if (a + (i - lo + 0.5) * delta != values[i]) {
+              same = false;
+              break;
+            }
+          }
+          if (same) return new InspectionSlice(first: lo, last: hi, low: a, high: b);
         }
-        if (same) return new InspectionSlice(first: lo, last: hi, low: a, high: b);
       }
     }
     return null;
@@ -84,11 +88,21 @@ class InspectionRingStock implements GearRings implements std.Disposable {
       (radial.high - radial.low) / (radial.last - radial.first + 1),
       grid.axialStep);
     if (pg.radialCount != grid.radialCount || pg.axialCount != axial.last - axial.first + 1
-      || lg.radialCount != radial.last - radial.first + 1 || lg.axialCount != grid.axialCount) return null;
-    for (i in 0...pg.radialCount) if (pg.radius(i) != rs[i]) return null;
-    for (i in 0...pg.axialCount) if (pg.z(i) != zs[i + axial.first]) return null;
-    for (i in 0...lg.radialCount) if (lg.radius(i) != rs[i + radial.first]) return null;
-    for (i in 0...lg.axialCount) if (lg.z(i) != zs[i]) return null;
+      || lg.radialCount != radial.last - radial.first + 1 || lg.axialCount != grid.axialCount) {
+      return null;
+    }
+    for (i in 0...pg.radialCount) {
+      if (pg.radius(i) != rs[i]) return null;
+    }
+    for (i in 0...pg.axialCount) {
+      if (pg.z(i) != zs[i + axial.first]) return null;
+    }
+    for (i in 0...lg.radialCount) {
+      if (lg.radius(i) != rs[i + radial.first]) return null;
+    }
+    for (i in 0...lg.axialCount) {
+      if (lg.z(i) != zs[i]) return null;
+    }
     var profile = RingStock.annulus(pg);
     try {
       return new InspectionRingStock(grid, radial, axial, profile, RingStock.annulus(lg));
@@ -117,12 +131,19 @@ class InspectionRingStock implements GearRings implements std.Disposable {
     return out;
   }
   public function assertOverlap():Void {
-    for (r in radial.first...radial.last + 1) for (z in axial.first...axial.last + 1) {
-      var a = stocks[0].circle(r, z - axial.first), b = stocks[1].circle(r - radial.first, z);
-      if (a.length != b.length) throw "inspection slice overlap topology differs";
-      for (i in 0...a.length) if (a[i].lo != b[i].lo
-        || a[i].hi != b[i].hi || a[i].loGash != b[i].loGash || a[i].hiGash != b[i].hiGash || a[i].loPass != b[i].loPass
-        || a[i].hiPass != b[i].hiPass) throw "inspection slice overlap endpoint/provenance differs";
+    for (r in radial.first...radial.last + 1) {
+      for (z in axial.first...axial.last + 1) {
+        var a = stocks[0].circle(r, z - axial.first), b = stocks[1].circle(r - radial.first, z);
+        if (a.length != b.length) throw "inspection slice overlap topology differs";
+        for (i in 0...a.length) {
+          if (a[i].lo != b[i].lo
+            || a[i].hi != b[i].hi || a[i].loGash != b[i].loGash || a[i].hiGash != b[i].hiGash
+            || a[i].loPass != b[i].loPass
+            || a[i].hiPass != b[i].hiPass) {
+            throw "inspection slice overlap endpoint/provenance differs";
+          }
+        }
+      }
     }
   }
   public function dispose():Void for (stock in stocks) stock.dispose();

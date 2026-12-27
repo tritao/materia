@@ -12,7 +12,7 @@ class SectionTests {
     if (!ok) throw label;
   }
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), "Expected " + expected + ", got " + message);
@@ -21,7 +21,7 @@ class SectionTests {
   static function close(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6,
     label + ": " + a + " vs " + b);
 
-  public static function run(p:CastingMoldPlan, s:materia.tooling.process.CastingProcessSpec):Void {
+  public static function run(p:CastingMoldPlan, _s:materia.tooling.process.CastingProcessSpec):Void {
     var box = {x: 0.0, y: 0.0, z: 0.0, width: 100.0, depth: 60.0, height: 20.0};
     var split = [
       {x: 0.0, y: 0.0, z: 0.0, width: 30.0, depth: 60.0, height: 20.0},
@@ -40,8 +40,8 @@ class SectionTests {
     var junction = OrthogonalSections.analyze("body", "hash", shape, []);
     check(junction.maximumInscribedThicknessMm == null,
       "nonrectangular junction never uses a chord as an inscribed diameter");
-    check(junction.validation.filter(v -> v.rule == "process.sections.junction-thickness"
-      && v.status == "pass").length == 1,
+    check(junction.validation.count(v -> v.rule == "process.sections.junction-thickness"
+      && v.status == "pass") == 1,
       "junction diameter has converged bounds without claiming thermal coverage");
     for (axis in junction.coveredVolumeByAxisMm3) close(axis.volumeMm3, 128000, "junction coverage exact");
     shape.reverse();

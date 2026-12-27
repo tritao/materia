@@ -61,9 +61,12 @@ class FixtureExport {
       var toolDef = toolScene.assemblyDefinition;
       if (toolDef == null) throw "Missing tool scene assembly definition";
       var gripState = new cadkit.modeling.AssemblyState(toolDef);
-      for (channel in ["A", "B"]) if (holding.indexOf(channel) >= 0)
-        gripState.setJoint('tool/gripper$channel/jaw-left-slide',
-        (tool.spec.maximumPartWidth() - BenchMill.STOCK_WIDTH) / 2);
+      for (channel in ["A", "B"]) {
+        if (holding.contains(channel)) {
+          gripState.setJoint('tool/gripper$channel/jaw-left-slide',
+            (tool.spec.maximumPartWidth() - BenchMill.STOCK_WIDTH) / 2);
+        }
+      }
       toolScene.assemblyState = gripState.record();
       var packed = SceneArtifact.encode(toolScene);
       var name = 'tool-$holding.mtrg';
@@ -84,7 +87,9 @@ class FixtureExport {
         0,
         1);
     if (Math.abs(normalY.x - normalZ.x) > 1e-10 || Math.abs(normalY.y - normalZ.y) > 1e-10
-      || Math.abs(normalY.z - normalZ.z) > 1e-10) throw "Tool mount normal conversion differs";
+      || Math.abs(normalY.z - normalZ.z) > 1e-10) {
+      throw "Tool mount normal conversion differs";
+    }
     var savedMill = SceneArtifact.decode(bytes), savedTool = SceneArtifact.decode(toolBytes);
     var savedMillDef = savedMill.assemblyDefinition, savedToolDef = savedTool.assemblyDefinition;
     if (savedMillDef == null || savedToolDef == null) throw "Saved scene missing assembly definition";
@@ -93,12 +98,16 @@ class FixtureExport {
     for (name in ["mill/vise/body", "mill/stock"]) {
       var expected = state.worldPose(name), actual = millCheck.worldPose(name);
       if (Math.abs(expected.x - actual.x) + Math.abs(expected.y - actual.y) + Math.abs(expected.z - actual.z)
-        > 1e-8) throw "Saved fixture position differs";
+        > 1e-8) {
+        throw "Saved fixture position differs";
+      }
     }
     for (name in ["tool/plate", "tool/gripperA/body", "tool/gripperB/body"]) {
       var expected = toolState.worldPose(name), actual = toolCheck.worldPose(name);
       if (Math.abs(expected.x - actual.x) + Math.abs(expected.y - actual.y) + Math.abs(expected.z - actual.z)
-        > 1e-8) throw "Saved tool position differs";
+        > 1e-8) {
+        throw "Saved tool position differs";
+      }
     }
     var frames = {
       millLoad: state.worldConnector("mill/vise/body", "load"),
@@ -146,10 +155,14 @@ class FixtureExport {
       trays.include(name,
         new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], index * 4),
         placement);
-      for (row in 0...rows) for (column in 0...columns) seats.push(StudyReport.row([
-        "name" => '$name-$row-$column',
-        "frame" => AssemblyFrames.record(AssemblyFrames.compose(placement, bank.seat(row, column)))
-      ]));
+      for (row in 0...rows) {
+        for (column in 0...columns) {
+          seats.push(StudyReport.row([
+            "name" => '$name-$row-$column',
+            "frame" => AssemblyFrames.record(AssemblyFrames.compose(placement, bank.seat(row, column)))
+          ]));
+        }
+      }
     }
     var trayBytes = SceneArtifact.encode(AssemblyPreview.scene(trays, "candidate-tending-trays"));
     std.fs.Files.write(directory + "/trays.mtrg", trayBytes).unwrap();

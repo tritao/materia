@@ -70,13 +70,15 @@ import std.test.Expect;
       check.add(w.id, w.id, part, new Plane(center.add(local.origin), local.xDirection, local.normal));
       count++;
     }
-    for (pin in run.rivets) if (pin.secondHost != "") {
-      final axes = CassetteGeometry.rivetAxes(pin);
-      final stock = CassetteGeometry.rivet(pin);
-      defer stock.close();
-      check.add(pin.id, pin.id, stock,
-        new Plane(world(pin.x, pin.y, pin.z), rotate(axes.xDirection), rotate(axes.normal)));
-      count++;
+    for (pin in run.rivets) {
+      if (pin.secondHost != "") {
+        final axes = CassetteGeometry.rivetAxes(pin);
+        final stock = CassetteGeometry.rivet(pin);
+        defer stock.close();
+        check.add(pin.id, pin.id, stock,
+          new Plane(world(pin.x, pin.y, pin.z), rotate(axes.xDirection), rotate(axes.normal)));
+        count++;
+      }
     }
   }
   Expect.equal(count, 34);

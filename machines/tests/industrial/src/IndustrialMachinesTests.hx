@@ -53,7 +53,9 @@ class IndustrialMachinesTests {
   }
 
   static function findBomLine(lines:Array<BomLine>, partNumber:String):Null<BomLine> {
-    for (line in lines) if (line.partNumber == partNumber) return line;
+    for (line in lines) {
+      if (line.partNumber == partNumber) return line;
+    }
     return null;
   }
 

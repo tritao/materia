@@ -11,9 +11,13 @@ class DieGroove {
   public function new(vWidth:Float, includedAngle:Float, shoulderRadius:Float) {
     if (!Math.isFinite(vWidth) || !(vWidth > 0)) throw "Die groove needs a positive opening";
     if (!Math.isFinite(includedAngle) || !(includedAngle > 0
-      && includedAngle < Math.PI)) throw "Die groove needs an included angle between zero and pi";
+      && includedAngle < Math.PI)) {
+      throw "Die groove needs an included angle between zero and pi";
+    }
     if (!Math.isFinite(shoulderRadius)
-      || shoulderRadius < 0) throw "Die groove needs a finite nonnegative shoulder radius";
+      || shoulderRadius < 0) {
+      throw "Die groove needs a finite nonnegative shoulder radius";
+    }
     this.vWidth = vWidth;
     this.includedAngle = includedAngle;
     this.shoulderRadius = shoulderRadius;

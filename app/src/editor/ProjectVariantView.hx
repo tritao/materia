@@ -25,7 +25,7 @@ class ProjectVariantView {
    * either; it is offered beside the reason for the lock.
    */
   public static function build(controller:ProjectVariantController, tokens:ThemeTokens, previewing:Bool = false,
-      ?stop:Void->Void):View {
+      ?stop:() -> Void):View {
     var state = controller.snapshot(), rows:Array<Keyed> = [];
     function paragraph(text:String):Text
       return new Text(text, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter));
@@ -38,13 +38,15 @@ class ProjectVariantView {
         default:
           "Study";
       };
-      var active = variants.filter(v -> v.id == state.selected).length == 1;
+      var active = variants.count(v -> v.id == state.selected) == 1;
       var options:Array<SelectOption<String>> = [];
       // Only while nothing here is installed: it is then the current value, so choosing it changes nothing.
       if (!active) options.push(new SelectOption<String>("choose", "Choose " + label.toLowerCase() + "…", ""));
-      for (variant in variants) options.push(new SelectOption<String>("variant-" + variant.id,
-        variant.label,
-        variant.id));
+      for (variant in variants) {
+        options.push(new SelectOption<String>("variant-" + variant.id,
+          variant.label,
+          variant.id));
+      }
       var style = new LayoutStyle();
       style.width = LayoutAxis.grow();
       var selectedValue = active && state.selected != null ? state.selected : "";
@@ -55,30 +57,38 @@ class ProjectVariantView {
       // A select keeps the user's choice, so each attempt mounts a new one that names the installed variant.
       rows.push(new Keyed(group + "-" + state.attempt, select));
     }
-    var studies = state.variants.filter(v -> v.kind == "study").length;
+    var studies = state.variants.count(v -> v.kind == "study");
     if (studies > 0 && studies < state.variants.length)
       rows.push(new Keyed("exclusive", paragraph("A study replaces the configuration. Only one is open at a time.")));
-    if (state.activeLabel != null) rows.push(new Keyed("active",
-      new Text("Active: " + state.activeLabel, null, tokens.accent,
-      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (state.activeLabel != null) {
+      rows.push(new Keyed("active",
+        new Text("Active: " + state.activeLabel, null, tokens.accent,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     if (state.summary != "") rows.push(new Keyed("summary", paragraph(state.summary)));
     var others = state.variants.filter(v -> v.id != state.selected && v.summary != "");
     if (others.length > 0) {
       rows.push(new Keyed("compare",
         new Button(controller.comparing ? "Hide other variants" : "Describe other variants", null,
         () -> controller.comparing = !controller.comparing)));
-      if (controller.comparing) for (variant in others)
-        rows.push(new Keyed("other-" + variant.id, paragraph(variant.label + ": " + variant.summary)));
+      if (controller.comparing) {
+        for (variant in others)
+          rows.push(new Keyed("other-" + variant.id, paragraph(variant.label + ": " + variant.summary)));
+      }
     }
     if (state.variants.length > 0) {
       if (state.simulationActive || previewing) {
         rows.push(new Keyed("locked", paragraph(state.simulationActive
           ? "Variants are locked during a simulation. Stop it to switch."
           : "Variants are locked during a geometry preview. Stop it to switch.")));
-        if (stop != null) rows.push(new Keyed("stop",
-          new Button("Stop", null, stop, leadingIcon: IconName.Stop, accessibilityLabel: "Stop to switch variants")));
-      } else if (!state.switchAllowed && !state.loading) rows.push(new Keyed("locked",
-        paragraph("Variants are locked until the open dialog or file operation finishes.")));
+        if (stop != null) {
+          rows.push(new Keyed("stop",
+            new Button("Stop", null, stop, leadingIcon: IconName.Stop, accessibilityLabel: "Stop to switch variants")));
+        }
+      } else if (!state.switchAllowed && !state.loading) {
+        rows.push(new Keyed("locked",
+          paragraph("Variants are locked until the open dialog or file operation finishes.")));
+      }
     }
     if (state.loading) {
       var progressStyle = new LayoutStyle {
@@ -100,8 +110,10 @@ class ProjectVariantView {
         new Text(state.error, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       rows.push(new Keyed("retry", new Button("Try again", null, controller.retry, enabled: state.switchAllowed)));
     }
-    if (state.variants.length == 0 && state.error == null) rows.push(new Keyed("empty",
-      new Text("This scene has no source project variants.")));
+    if (state.variants.length == 0 && state.error == null) {
+      rows.push(new Keyed("empty",
+        new Text("This scene has no source project variants.")));
+    }
     var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6};
     return new Column(rows, style);
   }

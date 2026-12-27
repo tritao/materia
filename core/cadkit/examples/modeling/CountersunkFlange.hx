@@ -72,7 +72,9 @@ class CountersunkFlange {
 
   public function resize(flangeRadius:Float, thickness:Float, holeCount:Int, circleRadius:Float):Void {
     if (flangeRadius <= 0 || thickness <= 3 || holeCount < 1 || circleRadius <= 0 || circleRadius + 5
-      >= flangeRadius) throw new ParametricError("countersunk holes must remain inside a sufficiently thick flange");
+      >= flangeRadius) {
+      throw new ParametricError("countersunk holes must remain inside a sufficiently thick flange");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("flange.radius").set(flangeRadius);

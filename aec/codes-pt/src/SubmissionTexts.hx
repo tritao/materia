@@ -85,7 +85,9 @@ class SubmissionTexts {
   internal function subject(r:RuleResult):String {
     if (owner(r) != "electrical") return words.text(r.subject);
     final cursor = new TextCursor(r.subject);
-    for (_ in 0...3) if (cursor.advance() < 0) break;
+    for (_ in 0...3) {
+      if (cursor.advance() < 0) break;
+    }
     final split = cursor.index();
     return r.subject.slice(r.subject.startIndex(), split) + words.text(r.subject.slice(split));
   }
@@ -101,12 +103,15 @@ class SubmissionTexts {
     final bedrooms = [for (level in plan.levels) for (room in level.spaces) if (room.use == "bedroom") room].length;
     lines.push('Moradia unifamiliar T$bedrooms com ${plan.levels.length} ${plan.levels.length == 1 ? "piso" : "pisos"}.');
     lines.push(row(["Compartimento", "Uso", "Área útil (m²)"]));
-    for (level in plan.levels) for (room in level.spaces)
-      lines.push(row([
-        words.text(room.label),
-        words.text(room.use),
-        RuleResult.number(plan.roomMeasure(level, room).areaM2, 2)
-      ]));
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        lines.push(row([
+          words.text(room.label),
+          words.text(room.use),
+          RuleResult.number(plan.roomMeasure(level, room).areaM2, 2)
+        ]));
+      }
+    }
     lines.push(row(["Total", "", RuleResult.number(plan.usableAreaM2(), 2)]));
     lines.push("## Solução construtiva");
     lines.push("Estrutura e fundações: conforme o projeto de estabilidade.");
@@ -120,10 +125,18 @@ class SubmissionTexts {
         '${words.text(l.definition?.name ?? l.material)} ${RuleResult.number(l.thickness, 1)} mm'];
       if (layers.length > 0) lines.push(row([name, layers.join(", ")]));
     }
-    for (level in plan.levels) for (w in level.walls) if (!w.independent())
-      element(w.neighbor == "" ? "Parede exterior" : "Parede interior", w.assembly);
-    for (parts in plan.building.floorFinishes) for (p in parts) element("Pavimento", p.assembly);
-    for (parts in plan.building.roomCeilings) for (p in parts) element("Teto", p.assembly);
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (!w.independent())
+          element(w.neighbor == "" ? "Parede exterior" : "Parede interior", w.assembly);
+      }
+    }
+    for (parts in plan.building.floorFinishes) {
+      for (p in parts) element("Pavimento", p.assembly);
+    }
+    for (parts in plan.building.roomCeilings) {
+      for (p in parts) element("Teto", p.assembly);
+    }
     lines.push('Cobertura, cores e materiais das fachadas: ver alçados e cortes. $blank');
     lines.push("## Ligação às redes públicas");
     lines.push('Água, esgotos, eletricidade e telecomunicações: $blank');
@@ -149,7 +162,7 @@ class SubmissionTexts {
       "Mais longe (m)",
       "Queda de tensão (%)"
     ]));
-    for (c in board.circuits)
+    for (c in board.circuits) {
       lines.push(row([
         c.code,
         words.text(c.label),
@@ -159,6 +172,7 @@ class SubmissionTexts {
         RuleResult.number(c.farthest, 1),
         RuleResult.number(c.drop(), 1)
       ]));
+    }
     lines.push('Proteção diferencial, curtos-circuitos, seletividade e esquema unifilar: $blank');
     return Ok(lines);
   }
@@ -175,9 +189,11 @@ class SubmissionTexts {
     final routes = try ServiceLayout.resolve(plan);
     for (system in systems) {
       final lengths:Map<Int, Float> = [];
-      for (s in routes) if (s.system == system) lengths.set(s.diameter, (lengths.get(s.diameter) ?? 0) + s.length());
+      for (s in routes) {
+        if (s.system == system) lengths.set(s.diameter, (lengths.get(s.diameter) ?? 0) + s.length());
+      }
       final sizes = [for (d in lengths.keys()) d];
-      sizes.sort((a, b) -> a - b);
+      sizes.sort((a, b) -> std.Comparison.compare(a, b));
       for (d in sizes)
         lines.push(row([names.get(system) ?? system, '$d', RuleResult.number((lengths.get(d) ?? 0) / 1000, 1)]));
     }

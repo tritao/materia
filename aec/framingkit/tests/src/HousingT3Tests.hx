@@ -18,7 +18,9 @@ function openVariant(name:String):Plan {
 
 function problems(plan:Plan):String {
   final found = [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run} into ${c.other}'];
-  for (r in RuleResult.all(plan).unwrap()) if (r.status == RuleStatus.Fail) found.push('${r.rule}: ${r.subject}');
+  for (r in RuleResult.all(plan).unwrap()) {
+    if (r.status == RuleStatus.Fail) found.push('${r.rule}: ${r.subject}');
+  }
   return found.join("; ");
 }
 
@@ -65,10 +67,10 @@ function problems(plan:Plan):String {
     Expect.equal(new ConnectionAudit(frame).errors, 0);
     final steel = PurlinRoof.resolve(plan.building)[0];
     Expect.that(Math.abs(steel.bay - 3600) < 1e-6);
-    Expect.equal(steel.parts.filter(p -> p.role == "girder").length, 3);
+    Expect.equal(steel.parts.count(p -> p.role == "girder"), 3);
     Expect.that(steel.parts.exists(p -> p.role == "girder" && p.section.profile == "IPE200"));
-    Expect.equal(steel.parts.filter(p -> p.role == "purlin").length, 9);
-    Expect.equal(steel.parts.filter(p -> p.role == "post").length, 9);
-    Expect.equal(steel.parts.filter(p -> p.role == "carrier").length, 14);
+    Expect.equal(steel.parts.count(p -> p.role == "purlin"), 9);
+    Expect.equal(steel.parts.count(p -> p.role == "post"), 9);
+    Expect.equal(steel.parts.count(p -> p.role == "carrier"), 14);
   }
 }

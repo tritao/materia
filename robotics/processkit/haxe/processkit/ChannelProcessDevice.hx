@@ -9,13 +9,15 @@ import std.Int64;
 class ChannelProcessDevice implements ProcessDevice {
   public final adapter:ChannelToolAdapter;
   public final channel:String;
-  final clock:Void->Int64;
+  final clock:() -> Int64;
   var prepared:Bool = false;
   var currentFault:Null<String> = null;
 
-  public function new(adapter:ChannelToolAdapter, channel:String, clock:Void->Int64) {
+  public function new(adapter:ChannelToolAdapter, channel:String, clock:() -> Int64) {
     if (adapter == null || channel == null
-      || channel == "" || clock == null) throw "Channel process device needs adapter, channel and clock";
+      || channel == "" || clock == null) {
+      throw "Channel process device needs adapter, channel and clock";
+    }
     this.adapter = adapter;
     this.channel = channel;
     this.clock = clock;

@@ -42,7 +42,9 @@ class BendingOpeningChecks {
       }
       if (setup == null) throw "No opening setup";
       if (number == 2 && (Math.abs(setup.registration.x - 58.54569107384201) > 0.000001
-        || Math.abs(setup.registration.r - 3.3731707317073187) > 0.000001)) continue;
+        || Math.abs(setup.registration.r - 3.3731707317073187) > 0.000001)) {
+        continue;
+      }
       matches++;
       var gauge = new BackgaugeStroke(setup.registration, 20);
       var result = checker.checkCandidates(sheet, setup, [grip], gauge);
@@ -59,7 +61,7 @@ class BendingOpeningChecks {
         case GripRejected(_, reason):
           var text = '$reason';
           reasons.push(text);
-          if (!accept && text.indexOf("Opening") >= 0) return;
+          if (!accept && text.contains("Opening")) return;
       }
     }
     throw 'P$number opening fixture found $matches setups but no expected outcome: ' + reasons.join("; ");

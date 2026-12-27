@@ -17,21 +17,29 @@ class HobGeometryTests {
     return volume;
   }
   public static function run():Void {
-    var reference = std.process.Environment.arguments().indexOf("reference") >= 0,
-      short = std.process.Environment.arguments().indexOf("short") >= 0;
+    var reference = std.process.Environment.arguments().contains("reference"),
+      short = std.process.Environment.arguments().contains("short");
     var spec = reference ? new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)) : new GearSpec(1, 40, 4,
       new Involute(20 * Math.PI / 180));
-    var starts = std.process.Environment.arguments().indexOf("two-start") >= 0 ? 2 : 1,
-      rake = std.process.Environment.arguments().indexOf("rake") >= 0 ? 0.12 : 0.0;
+    var starts = std.process.Environment.arguments().contains("two-start") ? 2 : 1,
+      rake = std.process.Environment.arguments().contains("rake") ? 0.12 : 0.0;
     var design = new HobDesign(ConjugateRack.of(spec.profile()), starts, 32, reference ? 12 : 4, rake);
     var hob = Hob.fromDesign(design, spec, short ? 8 : 40, 16, true);
-    if (std.process.Environment.arguments().indexOf("keyed") >= 0) hob =
-      new Hob(hob.values().copy().setNumber("keywayWidth", 5));
-    for (g in 0...design.gashes) for (thread in 0...design.starts) for (turn in [-1, 0, 1]) {
-      var edge = design.rakeFaceRegion(g, thread, turn), section = design.relievedFaceRegion(g, thread, turn, 0, 0);
-      for (i in 0...edge.length) check(edge[i].x == section[i].x && edge[i].y == section[i].y
-        && edge[i].z == section[i].z,
-        "CAD front section differs from cutting edge");
+    if (std.process.Environment.arguments().contains("keyed")) {
+      hob =
+        new Hob(hob.values().copy().setNumber("keywayWidth", 5));
+    }
+    for (g in 0...design.gashes) {
+      for (thread in 0...design.starts) {
+        for (turn in [-1, 0, 1]) {
+          var edge = design.rakeFaceRegion(g, thread, turn), section = design.relievedFaceRegion(g, thread, turn, 0, 0);
+          for (i in 0...edge.length) {
+            check(edge[i].x == section[i].x && edge[i].y == section[i].y
+              && edge[i].z == section[i].z,
+              "CAD front section differs from cutting edge");
+          }
+        }
+      }
     }
     var started = std.time.Clock.unixTime();
     println("HOB_DETAIL_BUILD_START reference=" + reference + " short=" + short);
@@ -70,14 +78,17 @@ class HobGeometryTests {
         land / 2,
         0),
       tip = back[0];
-    for (p in back) if (p.x * p.x + p.y * p.y > tip.x * tip.x + tip.y * tip.y) tip = p;
+    for (p in back) {
+      if (p.x * p.x + p.y * p.y > tip.x * tip.x + tip.y * tip.y) tip = p;
+    }
     check(probeVolume(shape, tip.x, tip.y, tip.z + hob.parameterNumber("height") / 2) < 1e-10,
       "back of land actually clears the unrelieved cutting surface");
     if (short) {
       var edges:Array<cadkit.Shape> = [];
-      for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge))
+      for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         edges.push(shape.shape.subshape(CadKit.ShapeKind.Edge,
           i));
+      }
       var boundary = cadkit.Shape.compound(edges);
       for (edge in edges) edge.close();
       defer boundary.close();

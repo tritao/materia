@@ -29,9 +29,9 @@ class WireCutPlayerTests {
     if (!ok) throw message;
   }
 
-  public static function run(root:String):Void runInstalled(new FoamCutter(), false);
-  public static function runHot(root:String):Void runInstalled(new FoamCutter(), false, true);
-  public static function runMulti(root:String):Void runInstalled(new FoamCutter([0, 5, 10, 15, 20, 25]), true);
+  public static function run(_root:String):Void runInstalled(new FoamCutter(), false);
+  public static function runHot(_root:String):Void runInstalled(new FoamCutter(), false, true);
+  public static function runMulti(_root:String):Void runInstalled(new FoamCutter([0, 5, 10, 15, 20, 25]), true);
 
   static function runInstalled(cutter:FoamCutter, skew:Bool, hot:Bool = false):Void {
     var data = AssemblyPreview.scene(cutter, "wire-player");
@@ -40,8 +40,10 @@ class WireCutPlayerTests {
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(data);
     var previewModel = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, data.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
-    for (row in cutter.components()) if ((row.component is machinekit.motion.NemaStepper))
-      motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
+    for (row in cutter.components()) {
+      if ((row.component is machinekit.motion.NemaStepper))
+        motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
+    }
     cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, ["x", "y", "u", "v"],
       FoamCutter.SUPPLY_VOLTS, 0.1, physical.metresPerUnit,
       "foam-cutter commissioning; configuration-invariant tower inertia");
@@ -137,7 +139,9 @@ class WireCutPlayerTests {
     var startupSamples = 0, independentApproachSamples = 0;
     var physicalDeflection = 0.0, lowestCutTemperature = Math.POSITIVE_INFINITY, highestContact = 0.0;
     var initialMaterialVolume = 0.0;
-    if (hot) for (piece in player.cutting.stocks) initialMaterialVolume += piece.stock.volume();
+    if (hot) {
+      for (piece in player.cutting.stocks) initialMaterialVolume += piece.stock.volume();
+    }
     var programStartedAt = Math.NaN, programWallStartedAt = Math.NaN;
     var submitWall = 0.0, submitSimulationSeconds = 0.0;
     for (i in 0...30000) {
@@ -152,12 +156,17 @@ class WireCutPlayerTests {
       }
       if (i == 0) {
         var current = observer.sample(engine.simulationTime()), old = observer.presentation(captured);
-        for (w in 0...old.length) for (axis in 0...6)
-          check(old[w][axis] == capturedGuides[w][axis],
-          "presentation uses its captured physical frame, not later live guides");
+        for (w in 0...old.length) {
+          for (axis in 0...6) {
+            check(old[w][axis] == capturedGuides[w][axis],
+              "presentation uses its captured physical frame, not later live guides");
+          }
+        }
         var stable = observer.sample(engine.simulationTime());
-        for (axis in 0...6) check(stable[0].velocities[axis] == current[0].velocities[axis],
-          "presentation cannot advance or rewind cutting velocity history");
+        for (axis in 0...6) {
+          check(stable[0].velocities[axis] == current[0].velocities[axis],
+            "presentation cannot advance or rewind cutting velocity history");
+        }
         captured.dispose();
       }
       if (player.failure != null) {
@@ -167,7 +176,7 @@ class WireCutPlayerTests {
         var state = built.runtime.snapshot();
         var native = @:privateAccess simulation.simulation;
         var home = @:privateAccess player.homing;
-        throw 'Wire playback failed: ${player.failure}; splits=${player.offcuts.splitCount} reconfigurations=${player.offcuts.reconfigurationCount}; safety=${state.safety} fault=${state.faultCode} rejection=${native == null ? -999 : native.rejection()} time=${native == null ? -1 : native.simulationTime()} home=${home == null ? "none" : home.homingStatus()} plans=${player.certifiedPlanCount} line=${player.currentLine} q=${state.q.toArray()} held=${built.robot.snapshot().setpointPositions.toArray()}';
+        throw 'Wire playback failed: ${player.failure}; splits=${player.offcuts.splitCount} reconfigurations=${player.offcuts.reconfigurationCount}; safety=${state.safety} fault=${state.faultCode} rejection=${native?.rejection() ?? -999} time=${native?.simulationTime() ?? -1} home=${home?.homingStatus() ?? "none"} plans=${player.certifiedPlanCount} line=${player.currentLine} q=${state.q.toArray()} held=${built.robot.snapshot().setpointPositions.toArray()}';
       }
       if (hot && player.cutting.contactLengths[0] > 0) {
         lowestCutTemperature = Math.min(lowestCutTemperature, player.plant.temperature(0));
@@ -196,9 +205,12 @@ class WireCutPlayerTests {
             points.push(AssemblyRobot.compose(AssemblyRobot.partPose(engine, monitored.part(id)),
               placed.connectorFrame(id, "slot" + cutter.wireSlots[w])).position);
           }
-          for (side in 0...2) for (axis in 0...3)
-            check(Math.abs(samples[w].positions[side * 3 + axis] - points[side][axis]) < 1e-12,
-            "serialized guide seats resolve to the actual CAD comb slots");
+          for (side in 0...2) {
+            for (axis in 0...3) {
+              check(Math.abs(samples[w].positions[side * 3 + axis] - points[side][axis]) < 1e-12,
+                "serialized guide seats resolve to the actual CAD comb slots");
+            }
+          }
           var nominal = player.configuration.geometry.wires[w].guides(logical);
           for (axis in 0...3) {
             physicalDeflection = Math.max(physicalDeflection,
@@ -219,7 +231,7 @@ class WireCutPlayerTests {
       var home = @:privateAccess player.homing, motion = @:privateAccess player.motion;
       var built = @:privateAccess player.robot;
       var seen = built.robot.snapshot();
-      throw 'Wire pass did not complete: home=${home == null ? "none" : home.homingStatus()} homeSeconds=${player.homingSeconds} certified=${player.certifiedPlanCount} line=${player.currentLine} running=${motion.running} completed=${motion.completed} positions=${seen.positions.toArray()} held=${seen.setpointPositions.toArray()}';
+      throw 'Wire pass did not complete: home=${home?.homingStatus() ?? "none"} homeSeconds=${player.homingSeconds} certified=${player.certifiedPlanCount} line=${player.currentLine} running=${motion.running} completed=${motion.completed} positions=${seen.positions.toArray()} held=${seen.setpointPositions.toArray()}';
     }
 
     var executedSeconds = engine.simulationTime() - programStartedAt;
@@ -266,15 +278,20 @@ class WireCutPlayerTests {
       check(Math.abs(retainedVolume + player.cutting.removed - initialMaterialVolume) <= volumeRoundoff,
         "released aggregates plus removed material conserve the original represented volume");
       var spacing = player.cutting.stocks[0].stock.lattice.spacing;
-      for (piece in pieces) if (piece.volume == 0)
-        check(Math.max(piece.max.x - piece.min.x, Math.max(piece.max.y - piece.min.y, piece.max.z - piece.min.z))
-        <= spacing,
-        "zero-Z-volume unmatched fringes stay below lattice resolution; they are retained, never silently discarded as offcuts");
+      for (piece in pieces) {
+        if (piece.volume == 0) {
+          check(Math.max(piece.max.x - piece.min.x, Math.max(piece.max.y - piece.min.y, piece.max.z - piece.min.z))
+            <= spacing,
+            "zero-Z-volume unmatched fringes stay below lattice resolution; they are retained, never silently discarded as offcuts");
+        }
+      }
       check(lowestCutTemperature > job.heatTransfer.cuttingOnsetCelsius,
         "the model keeps cutting heat throughout the observed stock crossing");
       println('Heated stock: ${player.cutting.removed * 1e9} mm3 removed, ${physicalVolumes.length} physical aggregates (${physicalVolumes} m3), ${supported.length} positive-Z raw components, ${pieces.length - supported.length} retained transverse fringes; minimum cutting temperature $lowestCutTemperature C, contact $highestContact m, S$hotS, preheat $preheat s');
       check(player.cutting.rapidContacts == 0, "the certified hot program has no rapid stock contacts");
-    } else check(player.cutting.removed == 0, "outside-stock native playback leaves the physical foam untouched");
+    } else {
+      check(player.cutting.removed == 0, "outside-stock native playback leaves the physical foam untouched");
+    }
     check(player.cutting.contactLengths[0] == 0, "outside-stock wire has no foam heat load");
     check(player.homingSeconds > 0, "wire playback physically references its switch-equipped axes first");
     check(startupSamples > 10, "spring qualification samples actual native guide positions throughout startup");
@@ -289,8 +306,10 @@ class WireCutPlayerTests {
     var clockRefused = false;
     try observer.sample(0) catch (_:Exception) clockRefused = true;
     check(clockRefused, "physical guide observations refuse a backwards source clock");
-    if (skew) check(independentApproachSamples > 0,
-      "unequal towers physically finish their switch approaches independently");
+    if (skew) {
+      check(independentApproachSamples > 0,
+        "unequal towers physically finish their switch approaches independently");
+    }
     var built = @:privateAccess player.robot;
     var observed = built.robot.snapshot();
     var axisIds = ["x", "y", "u", "v"], expected = hot ? [1.4, 0.35, 1.4, 0.35] : [0.9, 0.35, 0.9, 0.35];
@@ -313,17 +332,19 @@ class WireCutPlayerTests {
       var pose = AssemblyRobot.compose(AssemblyRobot.partPose(native, built.part(id)),
         parts.connectorFrame(id, "slot0"));
       var wanted = side == "Left" ? guides.left : guides.right;
-      for (axis in 0...3) if (Math.abs(pose.position[axis] - wanted[axis]) > job.tolerance) {
-        // Preserve the completion failure while distinguishing a persistent
-        // datum error from a guide that is still mechanically settling.
-        for (_ in 0...100) simulation.step();
-        var settled = AssemblyRobot.compose(AssemblyRobot.partPose(native, built.part(id)),
-          parts.connectorFrame(id, "slot0"));
-        var offsets = [for (name in axisIds) {
-          var index = [for (j in 0...built.model.joints.length) if (built.model.joints[j].id == name) j][0];
-          built.runtime.referenceOffset(index);
-        }];
-        throw 'Simulated $side guide axis $axis disagrees with absolute wire geometry at completion: ${pose.position} vs $wanted; after 1 s ${settled.position}; reference offsets $offsets';
+      for (axis in 0...3) {
+        if (Math.abs(pose.position[axis] - wanted[axis]) > job.tolerance) {
+          // Preserve the completion failure while distinguishing a persistent
+          // datum error from a guide that is still mechanically settling.
+          for (_ in 0...100) simulation.step();
+          var settled = AssemblyRobot.compose(AssemblyRobot.partPose(native, built.part(id)),
+            parts.connectorFrame(id, "slot0"));
+          var offsets = [for (name in axisIds) {
+            var index = [for (j in 0...built.model.joints.length) if (built.model.joints[j].id == name) j][0];
+            built.runtime.referenceOffset(index);
+          }];
+          throw 'Simulated $side guide axis $axis disagrees with absolute wire geometry at completion: ${pose.position} vs $wanted; after 1 s ${settled.position}; reference offsets $offsets';
+        }
       }
     }
     check(player.certifiedPlanCount > 0 && player.plannedMotionSeconds > 0,
@@ -335,13 +356,17 @@ class WireCutPlayerTests {
     var displayedStock = player.stockVisuals.nodeIds();
     check(player.offcuts.bodies().length == player.cutting.stocks.length,
       "every current material piece has its own native body");
-    if (hot) check(player.offcuts.splitCount > 0 && player.offcuts.bodies().length >= 2,
-      "heated default-link playback releases native physical offcuts");
+    if (hot) {
+      check(player.offcuts.splitCount > 0 && player.offcuts.bodies().length >= 2,
+        "heated default-link playback releases native physical offcuts");
+    }
     if (hot) {
       var bodies = player.offcuts.bodies(), separated = false;
-      for (i in 0...bodies.length) for (j in i + 1...bodies.length) {
-        var a = native.objectPose(bodies[i].body), b = native.objectPose(bodies[j].body);
-        if (Math.abs(a.z - b.z) > 2 * job.tolerance) separated = true;
+      for (i in 0...bodies.length) {
+        for (j in i + 1...bodies.length) {
+          var a = native.objectPose(bodies[i].body), b = native.objectPose(bodies[j].body);
+          if (Math.abs(a.z - b.z) > 2 * job.tolerance) separated = true;
+        }
       }
       check(separated, "released native pieces acquire independent vertical motion under gravity");
     }
@@ -350,8 +375,10 @@ class WireCutPlayerTests {
     player.present();
     check((@:privateAccess player.stockVisuals.installed.exists("project:foam")),
       "the live UI hides the authored stock only after its replacement is ready");
-    for (node in displayedStock) check((@:privateAccess document.scene.bridge.idForNode(node)) == "project:foam",
-      "independent material chunks still pick as their source occurrence");
+    for (node in displayedStock) {
+      check((@:privateAccess document.scene.bridge.idForNode(node)) == "project:foam",
+        "independent material chunks still pick as their source occurrence");
+    }
     check(document.scene.runtimeNodesForSource("project:foam").length == displayedStock.length,
       "source selection and hover include its independently transformed material chunks");
     var refused = false;
@@ -379,17 +406,21 @@ class WireCutPlayerTests {
       "cold rapid reports stock preflight: " + error);
     println('Wire player (${cutter.wireSlots.length} wires, unequal startup=$skew, hot cut=$hot): pass completed using ${player.certifiedPlanCount} checked plans, ${player.plannedMotionSeconds} s motion');
     check(simulation.reset(), "wire reset restores the accepted live configuration after a rejected document edit");
-    if (hot) check(player.cutting.stocks.length == 1 && player.cutting.removed == 0
-      && Math.abs(player.cutting.stocks[0].stock.volume() - initialMaterialVolume) <= initialMaterialVolume * 1e-9,
-      "hot reset restores the complete original material and represented volume");
+    if (hot) {
+      check(player.cutting.stocks.length == 1 && player.cutting.removed == 0
+        && Math.abs(player.cutting.stocks[0].stock.volume() - initialMaterialVolume) <= initialMaterialVolume * 1e-9,
+        "hot reset restores the complete original material and represented volume");
+    }
     check(player.stockVisuals.nodeIds().length == 0
       && !(@:privateAccess document.scene.ownedRuntimeGeometry.exists("project:foam"))
       && document.scene.runtimeNodesForSource("project:foam").length == 0,
       "reset removes material chunks and restores the authored source geometry");
     var resetGraph = document.scene.runtimeContentScene().snapshot();
-    for (node in displayedStock) check(resetGraph.findNode(node) == null
-      && (@:privateAccess document.scene.bridge.idForNode(node)) == null,
-      "reset removes retired native nodes and their source-picking mappings");
+    for (node in displayedStock) {
+      check(resetGraph.findNode(node) == null
+        && (@:privateAccess document.scene.bridge.idForNode(node)) == null,
+        "reset removes retired native nodes and their source-picking mappings");
+    }
     resetGraph.dispose();
   }
 

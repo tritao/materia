@@ -57,7 +57,9 @@ class GradeFootprint {
         final other = source[j];
         final p = other.a, q = other.b;
         if (Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > eps
-          || Math.abs((q.x - a.x) * y - (q.y - a.y) * x) > eps) continue;
+          || Math.abs((q.x - a.x) * y - (q.y - a.y) * x) > eps) {
+          continue;
+        }
         final u = (p.x - a.x) * x + (p.y - a.y) * y, v = (q.x - a.x) * x + (q.y - a.y) * y;
         final l = Math.max(0, Math.min(u, v)), r = Math.min(len, Math.max(u, v));
         if (r - l > eps) joins.push({start: l, end: r});
@@ -90,9 +92,11 @@ class GradeFootprint {
       return across(e.a) + t * (across(e.b) - across(e.a));
     }
     final cuts = [lo, hi];
-    for (e in edges) for (p in [e.a, e.b]) {
-      final u = along(p);
-      if (u > lo && u < hi) cuts.push(u);
+    for (e in edges) {
+      for (p in [e.a, e.b]) {
+        final u = along(p);
+        if (u > lo && u < hi) cuts.push(u);
+      }
     }
     cuts.sort((a, b) -> std.Comparison.compare(a, b));
     final pieces:Array<Array<Vertex>> = [];
@@ -164,8 +168,9 @@ class GradeFootprint {
         for (i in 0...n) {
           final j = (i + 1) % n;
           if ((face[j].x - face[i].x) * (ring[j].x - ring[i].x) + (face[j].y - face[i].y) * (ring[j].y - ring[i].y)
-            <= 0)
+            <= 0) {
             return Err(error);
+          }
         }
         shifted.push(face);
       }
@@ -195,10 +200,14 @@ class GradeFootprint {
 
   internal function cap(index:Int, p:Vertex, fallback:String):Bool {
     final e = edges[index];
-    for (i in 0...edges.length) if (i != index && owners[i] == owners[index] && treatment(i, fallback) == "retained") {
-      final s = edges[i];
-      if ((Math.abs(s.a.x - p.x) < 1e-6 && Math.abs(s.a.y - p.y) < 1e-6)
-        || (Math.abs(s.b.x - p.x) < 1e-6 && Math.abs(s.b.y - p.y) < 1e-6)) return false;
+    for (i in 0...edges.length) {
+      if (i != index && owners[i] == owners[index] && treatment(i, fallback) == "retained") {
+        final s = edges[i];
+        if ((Math.abs(s.a.x - p.x) < 1e-6 && Math.abs(s.a.y - p.y) < 1e-6)
+          || (Math.abs(s.b.x - p.x) < 1e-6 && Math.abs(s.b.y - p.y) < 1e-6)) {
+          return false;
+        }
+      }
     }
     return (Math.abs(e.a.x - p.x) < 1e-6 && Math.abs(e.a.y - p.y) < 1e-6)
       || (Math.abs(e.b.x - p.x) < 1e-6 && Math.abs(e.b.y - p.y) < 1e-6);
@@ -222,10 +231,14 @@ class GradeFootprint {
 
   /** Boundaries cannot cross or touch. A pad may sit inside a courtyard. */
   public function overlaps(other:GradeFootprint):Bool {
-    for (e in edges) for (f in other.edges) {
-      final a = e.a, b = e.b, c = f.a, d = f.b;
-      if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
-        && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) return true;
+    for (e in edges) {
+      for (f in other.edges) {
+        final a = e.a, b = e.b, c = f.a, d = f.b;
+        if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
+          && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) {
+          return true;
+        }
+      }
     }
     return region([other.rings[0][0]]) == -1 || other.region([rings[0][0]]) == -1;
   }
@@ -243,7 +256,9 @@ class GradeFootprint {
   }
 
   function onBoundary(x:Float, y:Float, tol:Float = 1e-6):Bool {
-    for (e in edges) if (pointToSegmentDistance(x, y, e.a, e.b) <= tol) return true;
+    for (e in edges) {
+      if (pointToSegmentDistance(x, y, e.a, e.b) <= tol) return true;
+    }
     return false;
   }
 
@@ -339,9 +354,21 @@ class GradeFootprint {
     }
     if (east <= other.west + 1e-6 || oEast <= west + 1e-6 || north <= other.south + 1e-6 || oNorth <= south + 1e-6)
       return false;
-    for (e in edges) for (f in other.edges) if (strictCross(e.a, e.b, f.a, f.b)) return true;
-    for (ring in rings) for (p in ring) if (other.containsPointStrict(p.x, p.y)) return true;
-    for (ring in other.rings) for (p in ring) if (containsPointStrict(p.x, p.y)) return true;
+    for (e in edges) {
+      for (f in other.edges) {
+        if (strictCross(e.a, e.b, f.a, f.b)) return true;
+      }
+    }
+    for (ring in rings) {
+      for (p in ring) {
+        if (other.containsPointStrict(p.x, p.y)) return true;
+      }
+    }
+    for (ring in other.rings) {
+      for (p in ring) {
+        if (containsPointStrict(p.x, p.y)) return true;
+      }
+    }
     for (e in edges) {
       final cuts = segmentHits(e.a, e.b, other.edges);
       for (i in 1...cuts.length) {
@@ -367,7 +394,11 @@ class GradeFootprint {
 
   /** Whether every point of `inner` lies inside or on the boundary of this footprint. */
   public function containsFootprint(inner:GradeFootprint):Bool {
-    for (ring in inner.rings) for (p in ring) if (!containsPoint(p.x, p.y)) return false;
+    for (ring in inner.rings) {
+      for (p in ring) {
+        if (!containsPoint(p.x, p.y)) return false;
+      }
+    }
     for (e in inner.edges) {
       final cuts = segmentHits(e.a, e.b, edges);
       for (i in 1...cuts.length) {
@@ -391,10 +422,18 @@ class GradeFootprint {
   public function distanceTo(other:GradeFootprint):Float {
     if (overlaps(other)) return 0.0;
     var best = Math.POSITIVE_INFINITY;
-    for (ring in rings) for (p in ring) for (e in other.edges)
-      best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
-    for (ring in other.rings) for (p in ring) for (e in edges)
-      best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
+    for (ring in rings) {
+      for (p in ring) {
+        for (e in other.edges)
+          best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
+      }
+    }
+    for (ring in other.rings) {
+      for (p in ring) {
+        for (e in edges)
+          best = Math.min(best, pointToSegmentDistance(p.x, p.y, e.a, e.b));
+      }
+    }
     return best.isFinite() ? best : 0.0;
   }
 
@@ -442,7 +481,11 @@ class GradeFootprint {
       for (i in 1...rings.length) {
         final hole = new GradeFootprint([rings[i]]);
         final nextCells:Array<Array<Vertex>> = [];
-        for (cell in cells) for (piece in hole.split(cell)) if (hole.region(piece) != -1) nextCells.push(piece);
+        for (cell in cells) {
+          for (piece in hole.split(cell)) {
+            if (hole.region(piece) != -1) nextCells.push(piece);
+          }
+        }
         cells = nextCells;
       }
       return cells;
@@ -452,8 +495,12 @@ class GradeFootprint {
 
   public function validate():Result<Bool, String> {
     if (treatments.length != edges.length
-      || treatments.exists(m -> !["", "vertical", "batter", "retained"].contains(m)))
+      || treatments.exists(m -> (switch m {
+        case "" | "vertical" | "batter" | "retained": false;
+        default: true;
+      }))) {
       return Err("Choose vertical, batter or retained for each platform edge");
+    }
     if (rings.length == 0 || edges.length > 256) return Err("Use a platform with up to 256 total corners");
     var start = 0;
     for (ring in rings) {
@@ -466,11 +513,12 @@ class GradeFootprint {
         if (cross(prev, a, b) == 0 && (prev.x - a.x) * (b.x - a.x) + (prev.y - a.y) * (b.y - a.y) > 0)
           return Err("Platform edges cannot double back");
         for (j in 0...start + i) {
-          if (j == start + i - 1 && i > 0 || j == start && i == n - 1) continue;
+          if ((j == start + i - 1 && i > 0) || (j == start && i == n - 1)) continue;
           final c = edges[j].a, d = edges[j].b;
           if (!separate(a.x, b.x, c.x, d.x) && !separate(a.y, b.y, c.y, d.y)
-            && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0)
+            && cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0) {
             return Err("Platform and exclusion edges cannot cross or touch");
+          }
         }
       }
       start += n;
@@ -478,8 +526,10 @@ class GradeFootprint {
     for (i in 1...rings.length) {
       final p = rings[i][0];
       if (!inside(rings[0], p.x, p.y)) return Err("Exclusions must be inside the platform");
-      for (j in 1...rings.length) if (i != j && inside(rings[j], p.x, p.y))
-        return Err("Exclusions cannot contain each other");
+      for (j in 1...rings.length) {
+        if (i != j && inside(rings[j], p.x, p.y))
+          return Err("Exclusions cannot contain each other");
+      }
     }
     if (areaM2 <= 0 || !areaM2.isFinite()) return Err("Platform needs positive area");
     return Ok(true);
@@ -502,7 +552,9 @@ class GradeFootprint {
       return hit ? -1 : 0;
     }
     // -1 is graded, 0 is exterior, positive indices identify exclusions.
-    for (i in 0...rings.length) if (inside(rings[i], x / poly.length, y / poly.length) != (i == 0)) return i;
+    for (i in 0...rings.length) {
+      if (inside(rings[i], x / poly.length, y / poly.length) != (i == 0)) return i;
+    }
     return -1;
   }
 
@@ -522,7 +574,9 @@ class GradeFootprint {
           && cell.exists(p -> (p.x - b.x) * dx + (p.y - b.y) * dy <= 1e-7)) {
           next.push(Patch.half(cell, side, zero));
           next.push(Patch.half(cell, zero, side));
-        } else next.push(cell);
+        } else {
+          next.push(cell);
+        }
       }
       cells = next;
     }

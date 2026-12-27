@@ -164,10 +164,14 @@ class ClearanceTests {
   /** The vertices of the box spanning the given ranges. */
   static function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Array<Float> {
     var result:Array<Float> = [];
-    for (x in [x0, x1]) for (y in [y0, y1]) for (z in [z0, z1]) {
-      result.push(x);
-      result.push(y);
-      result.push(z);
+    for (x in [x0, x1]) {
+      for (y in [y0, y1]) {
+        for (z in [z0, z1]) {
+          result.push(x);
+          result.push(y);
+          result.push(z);
+        }
+      }
     }
     return result;
   }
@@ -177,7 +181,7 @@ class ClearanceTests {
    * the tool.
    */
   static function rig(fixed:Array<{name:String, vertices:Array<Float>}>,
-      ?linkWidth:Float = 0.025,
+      linkWidth:Float = 0.025,
       ?reference:Array<Float>):{
         arm:Manipulator,
         clearance:CollisionClearance
@@ -194,7 +198,7 @@ class ClearanceTests {
     var tip = model.addFrame(new Frame("tip", link2));
     tip.position = [0.3, 0.0, 0.0];
     var arm = new Manipulator(model, base.id, tip.id);
-    var pose = reference == null ? [0.0, 0.0] : reference;
+    var pose = reference ?? [0.0, 0.0];
     var fixture = new CollisionFixture(arm, pose);
     fixture.mechanism("upper", link1.id, box(0.0, 0.3, -linkWidth, linkWidth, -linkWidth, linkWidth));
     fixture.mechanism("forearm", link2.id, box(0.0, 0.3, -linkWidth, linkWidth, -linkWidth, linkWidth), true);
@@ -246,7 +250,7 @@ class ClearanceTests {
     var strict = wideFixture.clearance();
     var found = strict.violation([0.0, 0.0]);
     check(found != null && Math.abs(found.distance - 0.0123) < 1e-6,
-      'the distance between parallel faces is measured, got ${found == null ? -1 : found.distance}');
+      'the distance between parallel faces is measured, got ${found?.distance ?? -1}');
   }
 
   static function testMultiHullContactWindow():Void {
@@ -379,12 +383,14 @@ class ClearanceTests {
     // corner to the face is the distance. Prisms are symmetric and give flat simplices, which a naive search takes for overlap.
     for (tilt in [0.0, Math.PI / 4, 1.0]) {
       var prism:Array<Float> = [];
-      for (end in [0.0, 0.05]) for (side in 0...24) {
-        var angle = 2 * Math.PI * side / 24;
-        var x = 0.013 * Math.cos(angle), y = 0.013 * Math.sin(angle), z = end;
-        prism.push(x * Math.cos(tilt) + z * Math.sin(tilt) + 0.05);
-        prism.push(y);
-        prism.push(-x * Math.sin(tilt) + z * Math.cos(tilt) + 0.2);
+      for (end in [0.0, 0.05]) {
+        for (side in 0...24) {
+          var angle = 2 * Math.PI * side / 24;
+          var x = 0.013 * Math.cos(angle), y = 0.013 * Math.sin(angle), z = end;
+          prism.push(x * Math.cos(tilt) + z * Math.sin(tilt) + 0.05);
+          prism.push(y);
+          prism.push(-x * Math.sin(tilt) + z * Math.cos(tilt) + 0.2);
+        }
       }
       var lowest = Math.POSITIVE_INFINITY;
       for (i in 0...48) lowest = Math.min(lowest, prism[3 * i + 2]);
@@ -401,7 +407,9 @@ class ClearanceTests {
   static function near(actual:Float, expected:Float, tolerance:Float, message:String):Void {
     assertions++;
     if (!(Math.abs(actual - expected)
-      <= tolerance)) throw 'Assertion failed: $message (expected $expected, got $actual)';
+      <= tolerance)) {
+      throw 'Assertion failed: $message (expected $expected, got $actual)';
+    }
 
   }
 

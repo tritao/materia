@@ -19,7 +19,7 @@ class SheetProcessSmoke {
   static function near(actual:Float, expected:Float, tolerance:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) <= tolerance, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();
@@ -131,16 +131,18 @@ class SheetProcessSmoke {
       2 / (4 * ratio * ratio * ratio - 3 * ratio + 1),
       1e-12,
       "published cubic radius relation");
-    for (thickness in [0.5, 1.5, 2.0]) for (radius in [0.8, 1.5, 2.5]) {
-      var tooling = new ProcessTooling("acute", "v16", 0.5, Math.PI / 9, 16, Math.PI / 9, 0.5);
-      for (degrees in 20...151) {
-        var angle = degrees * Math.PI / 180;
-        near(AirBending.depth(thickness, radius, tooling, angle),
-          numericDepth(thickness, radius, tooling, angle),
-          0.001,
-          "three-circle depth");
+    for (thickness in [0.5, 1.5, 2.0]) {
+      for (radius in [0.8, 1.5, 2.5]) {
+        var tooling = new ProcessTooling("acute", "v16", 0.5, Math.PI / 9, 16, Math.PI / 9, 0.5);
+        for (degrees in 20...151) {
+          var angle = degrees * Math.PI / 180;
+          near(AirBending.depth(thickness, radius, tooling, angle),
+            numericDepth(thickness, radius, tooling, angle),
+            0.001,
+            "three-circle depth");
+        }
+        near(AirBending.depth(thickness, radius, tooling, 0), -thickness, 1e-12, "flat sheet contact above die top");
       }
-      near(AirBending.depth(thickness, radius, tooling, 0), -thickness, 1e-12, "flat sheet contact above die top");
     }
     var largeTip = new ProcessTooling("radius-punch", "v16", 3, Math.PI / 6, 16, Math.PI / 6, 0.5);
     var radiusBend = process.predict(steel, largeTip, Math.PI / 2, 120);

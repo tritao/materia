@@ -14,8 +14,8 @@ class ResonanceImport {
       axis:String,
       start:Float,
       end:Float,
-      complete:ResonanceMeasurement->Void,
-      ?failed:MoonrakerError->Void):Void {
+      complete:(ResonanceMeasurement) -> Void,
+      ?failed:(MoonrakerError) -> Void):Void {
     client.downloadFile(root, spectrum, psd -> {
       client.downloadFile(root,
         decay,

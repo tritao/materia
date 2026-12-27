@@ -1,12 +1,11 @@
 package toolpathkit.path;
 
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.Provenance;
 
 /**
   Controller-independent machining operations: milling and turning in LinuxCNC block order, with
   electronic gearing for lathes and the printing operations below.
-**/
+ **/
 enum ToolpathOp {
   // Setups and motion.
 
@@ -16,7 +15,7 @@ enum ToolpathOp {
     Programmed points in the active setup's work coordinates, as G-code
     writes them: with G43 active they name the tool tip, and the machine's
     controlled point is the active length above. `ToolpathFrame` maps them.
-  **/
+   **/
   Move(kind:MoveKind, geometry:PathGeometry, feed:Float, tolerance:Float, provenance:Provenance);
   /** A move of the controlled point in absolute machine coordinates. */
   MachineMove(kind:MoveKind, geometry:PathGeometry, feed:Float, tolerance:Float, provenance:Provenance);
@@ -43,7 +42,7 @@ enum ToolpathOp {
   /**
     G43 Hn sets tool length offset `number` (G49 is number 0). Later `Move`
     points are programmed at the tip, `length` below the controlled point.
-  **/
+   **/
   ToolLengthOffset(number:Int, length:Float, span:Provenance);
   OptionalStop(span:Provenance);
   ProgramStop(span:Provenance);
@@ -57,20 +56,20 @@ enum ToolpathOp {
     Modal: every following `Cut` move lays a bead of this cross-section until the next `Deposit` or
     `DepositOff`. `area` is in m², and `width` by `height` is the bead's footprint, which its
     rounded cross-section cannot exceed. `Rapid`, `Link` and `Retract` moves never deposit.
-  **/
+   **/
   Deposit(area:Float, width:Float, height:Float, provenance:Provenance);
   /** Ends deposition: following `Cut` moves lay nothing. */
   DepositOff(provenance:Provenance);
   /**
     An extruder-only move, in metres of filament at `speed` metres of filament per second.
     Positive primes, negative retracts. It is how retraction, unretraction and purge are written.
-  **/
+   **/
   FilamentMove(length:Float, speed:Float, provenance:Provenance);
   /**
     Sets temperature (Celsius) or power (watts per wire), as the heater
     binding permits. With wait, later moves wait for temperature or for the
     open-loop plant to settle. Zero switches heat off.
-  **/
+   **/
   Heat(heater:String, setpoint:HeatSetpoint, wait:Bool, provenance:Provenance);
   /** Sets a fan to a duty from 0 to 1. */
   Fan(fan:String, duty:Float, provenance:Provenance);

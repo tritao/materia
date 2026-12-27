@@ -8,13 +8,12 @@ import materia.casting.InsertSpec.InsertRole;
  * insert footprints, holes and anchors; no workshop capacity is assumed. */
 class FoundationSizing {
   /** Native nominal mass in the pour state: transferred holes and finishing
-	 * removal do not yet exist. Embedded anchor hardware remains real components. */
-  public static function asCastMass(foundation:MineralFoundation):machinekit.assembly.MachineAssembly
-    .MachineAssemblyMassProperties {
+   * removal do not yet exist. Embedded anchor hardware remains real components. */
+  public static function asCastMass(foundation:MineralFoundation):machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties {
     var raw = new machinekit.assembly.MachineAssembly(), poses = foundation.solvedPoses();
     var members = foundation.castingMemberIds();
     for (member in foundation.components()) {
-      if (members.indexOf(member.id) < 0) continue;
+      if (!members.contains(member.id)) continue;
       var part = member.component;
       if ((part is MineralCasting)) {
         part = new MineralCasting(part.values().copy().setToken("buildStage",
@@ -45,7 +44,7 @@ class FoundationSizing {
       };
 
   /** Minimum declared stock width admitted by the same demand/steel selector.
-	 * The final placement still needs casting cover and whole-body confirmation. */
+   * The final placement still needs casting cover and whole-body confirmation. */
   public static function anchorPadWidth(id:String,
       prototype:CastInsert,
       minimum:Float,
@@ -95,24 +94,30 @@ class FoundationSizing {
       var lifting = rows.filter(row -> row.part.parameterToken("role")
         == materia.casting.InsertSpec.InsertRole.LiftingMount);
       var points = materia.casting.CastingLiftingPoint.CastingLiftingPoints
-        .snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting.CastingLiftingPoint
-        .CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints)));
+        .snapshot(materia.project.CanonicalJson
+        .toJsonValue(materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(liftingPoints ?? [])));
       materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(points, [for (row in rows) {
         id: row.id, role: materia.casting.InsertSpec.InsertRoles.read(row.part.parameterToken("role")),
         spec: row.part.insertSpec()
       }]);
-      for (row in lifting) if (points.filter(point -> point.insertId
-        == row.id).length == 0) throw "Lifting anchor demand requires declared source threads: " + row.id;
+      for (row in lifting) {
+        if (!points.any(point -> point.insertId
+          == row.id)) {
+          throw "Lifting anchor demand requires declared source threads: " + row.id;
+        }
+      }
       var loadPaths = Math.min(rule.liftingLoadPaths, points.length);
       // Several active points may load one plate; cap its share at the
       // complete casting weight instead of assuming one thread per insert.
       function shareCount(id:String):Float return Math.min(loadPaths,
-        points.filter(point -> point.insertId == id).length);
+        points.count(point -> point.insertId == id));
       function share(placed:Array<CastInsertPlacement>):Float {
         if (lifting.length == 0) return 0;
         var mass = asCastMass(new MineralFoundation(castingValues.copy().setToken("postCureBonds", "[]"), placed));
         if (mass.unaccounted.length > 0 || !Math.isFinite(mass.mass)
-          || mass.mass <= 0) throw "Anchor lifting demand requires the actual source casting mass";
+          || mass.mass <= 0) {
+          throw "Anchor lifting demand requires the actual source casting mass";
+        }
         return mass.mass * rule.gravityMps2 / loadPaths;
       }
       var liftingShare = share(rows);

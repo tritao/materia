@@ -38,7 +38,9 @@ class AssemblySolveSettings {
     if (!(positionTolerance > 0)
       || !Math.isFinite(positionTolerance) || !(angularTolerance > 0) || !Math.isFinite(angularTolerance)
       || maxIterations <= 0 || !(initialDamping > 0) || !Math.isFinite(initialDamping) || !(rankTolerance > 0)
-      || !Math.isFinite(rankTolerance)) throw "Assembly solver settings must be finite and positive";
+      || !Math.isFinite(rankTolerance)) {
+      throw "Assembly solver settings must be finite and positive";
+    }
     this.positionTolerance = positionTolerance;
     this.angularTolerance = angularTolerance;
     this.maxIterations = maxIterations;
@@ -54,9 +56,9 @@ class AssemblySolveOutcome {
   public final status:String;
   public final report:DiagnosisReport;
   /**
-		The rows' dependency belongs to the solved pose only (a linkage at a toggle, mates at a singular
-		placement): at a nearby solved pose the rows are independent, and `report` is that pose's diagnosis.
-	*/
+    The rows' dependency belongs to the solved pose only (a linkage at a toggle, mates at a singular
+    placement): at a nearby solved pose the rows are independent, and `report` is that pose's diagnosis.
+   */
   public final degenerate:Bool;
 
   public function new(solution:KinematicSolution, status:String, report:DiagnosisReport, degenerate:Bool) {
@@ -68,23 +70,23 @@ class AssemblySolveOutcome {
 }
 
 /**
-	The solve both assembly solvers share (`AssemblyLoopSolver` closes loops
-	through dependent joints; `AssemblyMateSolver` places parts by mates):
-	one tolerance policy, one assembly scale, Levenberg-Marquardt, the
-	closure diagnosis, and the witness check for degenerate poses. The solvers
-	differ only in what may move and in how a witness pose is reached.
-*/
+  The solve both assembly solvers share (`AssemblyLoopSolver` closes loops
+  through dependent joints; `AssemblyMateSolver` places parts by mates):
+  one tolerance policy, one assembly scale, Levenberg-Marquardt, the
+  closure diagnosis, and the witness check for degenerate poses. The solvers
+  differ only in what may move and in how a witness pose is reached.
+ */
 class AssemblySolve {
-  static inline var DEFAULT_POSITION_TOLERANCE_METRES:Float = 1e-6;
-  static inline var DEFAULT_ANGULAR_TOLERANCE:Float = 1e-6;
-  static inline var DEFAULT_MAX_ITERATIONS:Int = 200;
-  static inline var DEFAULT_DAMPING:Float = 1e-3;
-  static inline var DEFAULT_RANK_TOLERANCE:Float = 1e-8;
+  static inline final DEFAULT_POSITION_TOLERANCE_METRES:Float = 1e-6;
+  static inline final DEFAULT_ANGULAR_TOLERANCE:Float = 1e-6;
+  static inline final DEFAULT_MAX_ITERATIONS:Int = 200;
+  static inline final DEFAULT_DAMPING:Float = 1e-3;
+  static inline final DEFAULT_RANK_TOLERANCE:Float = 1e-8;
   /** How far a witness pose is moved: radians, or this share of the assembly scale. */
-  public static inline var WITNESS_STEP:Float = 1e-3;
+  public static inline final WITNESS_STEP:Float = 1e-3;
 
   public static function settings(lengthUnit:Null<String>, options:Null<AssemblySolveOptions>):AssemblySolveSettings {
-    var metresPerUnit = LengthUnit.metresPerUnit(lengthUnit == null ? "mm" : lengthUnit);
+    var metresPerUnit = LengthUnit.metresPerUnit(lengthUnit ?? "mm");
     var positionTolerance = DEFAULT_POSITION_TOLERANCE_METRES / metresPerUnit,
       angularTolerance = DEFAULT_ANGULAR_TOLERANCE;
     var maxIterations = DEFAULT_MAX_ITERATIONS,
@@ -103,10 +105,10 @@ class AssemblySolve {
   }
 
   /**
-		The assembly's characteristic length, in which translations are solved: the diagonal of the box
-		around its occurrences' initial origins, widened by the farthest connector from its part's origin.
-		At least one unit.
-	*/
+    The assembly's characteristic length, in which translations are solved: the diagonal of the box
+    around its occurrences' initial origins, widened by the farthest connector from its part's origin.
+    At least one unit.
+   */
   public static function scale(definition:AssemblyDefinition):Float {
     var components = new Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) components.set(component.id, component);
@@ -114,9 +116,12 @@ class AssemblySolve {
     for (occurrence in definition.occurrences) {
       var pose = occurrence.initialPose;
       if (first) {
-        minX = maxX = pose.x;
-        minY = maxY = pose.y;
-        minZ = maxZ = pose.z;
+        minX = pose.x;
+        maxX = pose.x;
+        minY = pose.y;
+        maxY = pose.y;
+        minZ = pose.z;
+        maxZ = pose.z;
         first = false;
       }
       minX = Math.min(minX, pose.x);
@@ -126,9 +131,11 @@ class AssemblySolve {
       maxY = Math.max(maxY, pose.y);
       maxZ = Math.max(maxZ, pose.z);
       var component = components.get(occurrence.definition);
-      if (component != null) for (connector in component.connectors) {
-        var frame = connector.frame;
-        reach = Math.max(reach, Math.sqrt(frame.x * frame.x + frame.y * frame.y + frame.z * frame.z));
+      if (component != null) {
+        for (connector in component.connectors) {
+          var frame = connector.frame;
+          reach = Math.max(reach, Math.sqrt(frame.x * frame.x + frame.y * frame.y + frame.z * frame.z));
+        }
       }
     }
     var diagonal = Math.sqrt((maxX
@@ -137,10 +144,10 @@ class AssemblySolve {
   }
 
   /**
-		Solves `problem` from `seed`, diagnoses the result, and, when the rows are dependent at the solution,
-		re-solves from `witness(solution, sign)` (a nearby seed, or null when there is none) for each sign:
-		if the rows are independent there, the dependency was the pose's, and that pose's report is returned.
-	*/
+    Solves `problem` from `seed`, diagnoses the result, and, when the rows are dependent at the solution,
+    re-solves from `witness(solution, sign)` (a nearby seed, or null when there is none) for each sign:
+    if the rows are independent there, the dependency was the pose's, and that pose's report is returned.
+   */
   public static function run(problem:KinematicProblem,
       seed:KinematicState,
       settings:AssemblySolveSettings,

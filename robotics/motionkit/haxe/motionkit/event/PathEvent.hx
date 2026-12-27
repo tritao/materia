@@ -11,7 +11,7 @@ class PathEvent {
   public function new(distance:Float,
       channel:String,
       value:EventValue,
-      ?leadSeconds:Float = 0.0,
+      leadSeconds:Float = 0.0,
       ?holdPolicy:HoldPolicy) {
     if (!Math.isFinite(distance) || distance < 0.0) throw "Path-event distance must be finite and non-negative";
     if (channel == null || channel.trim() == "") throw "Path event needs a non-empty channel ID";
@@ -21,6 +21,6 @@ class PathEvent {
     this.channel = channel;
     this.value = value;
     this.leadSeconds = leadSeconds;
-    this.holdPolicy = holdPolicy == null ? HoldPolicy.Keep : holdPolicy;
+    this.holdPolicy = holdPolicy ?? HoldPolicy.Keep;
   }
 }

@@ -15,14 +15,14 @@ import haxeon.ui.properties.PropertyValue;
 class SceneViewCommands {
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("scene.frame-selected", "Frame selected", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.frameSelected();
+      app.perspectiveViewport?.frameSelected();
       app.log("Framed " + app.scene.selectedId);
     }, new Shortcut(UiKey.F), () -> !app.documents.blocked() && app.scene.items().length > 0));
     app.commands.register(new Command("scene.fit-all", "Fit all", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.fitAll();
+      app.perspectiveViewport?.fitAll();
     }, new Shortcut(UiKey.Home), () -> !app.documents.blocked() && app.perspectiveViewport != null));
     app.commands.register(new Command("scene.reset-perspective", "Reset perspective view", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
+      app.perspectiveViewport?.resetView();
       app.log("Perspective view reset");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
     for (view in [
@@ -36,7 +36,7 @@ class SceneViewCommands {
     ]) {
       final preset = view.target;
       app.commands.register(new Command(view.id, view.label, () -> {
-        if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(preset);
+        app.perspectiveViewport?.applyOrientationTarget(preset);
       }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
     }
     app.commands.register(new Command("scene.toggle-orthographic", "Toggle orthographic view", () -> {

@@ -31,15 +31,19 @@ class ServiceFrameSteel {
     final up:RoofVertex = {x: 0, y: 0, z: 1}, forward = along.x + along.y > 0;
     // A post's outline grows against the sweep direction of a rail.
     final posts = centres(s.run(), web, s.spacing);
-    for (i => centre in posts) parts.push(new RoofSteelPart('${s.id}/post/${i + 1}', 'Post ${i + 1}', "post", section,
-      at(centre + (forward ? web / 2 : -web / 2), 0), out, up, s.height));
+    for (i => centre in posts) {
+      parts.push(new RoofSteelPart('${s.id}/post/${i + 1}', 'Post ${i + 1}', "post", section,
+        at(centre + (forward ? web / 2 : -web / 2), 0), out, up, s.height));
+    }
     final levels = [0.0];
     for (z in s.rails) levels.push(z);
     levels.push(s.height - web);
-    for (row => z in levels) for (i in 1...posts.length) {
-      final left = posts[i - 1] + web / 2, right = posts[i] - web / 2;
-      parts.push(new RoofSteelPart('${s.id}/rail/${row + 1}/$i', 'Rail ${row + 1}.$i', "rail", section,
-        at(forward ? left : right, z), out, along, right - left));
+    for (row => z in levels) {
+      for (i in 1...posts.length) {
+        final left = posts[i - 1] + web / 2, right = posts[i] - web / 2;
+        parts.push(new RoofSteelPart('${s.id}/rail/${row + 1}/$i', 'Rail ${row + 1}.$i', "rail", section,
+          at(forward ? left : right, z), out, along, right - left));
+      }
     }
   }
 
@@ -66,15 +70,17 @@ class ServiceFrameSteel {
     };
     final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (v in p.section.outline) for (t in [0.0, p.length]) {
-      final q = [
-        p.origin.x + p.across.x * v.y + up.x * v.z + p.along.x * t,
-        p.origin.y + p.across.y * v.y + up.y * v.z + p.along.y * t,
-        p.origin.z + p.across.z * v.y + up.z * v.z + p.along.z * t
-      ];
-      for (k in 0...3) {
-        low[k] = Math.min(low[k], q[k]);
-        high[k] = Math.max(high[k], q[k]);
+    for (v in p.section.outline) {
+      for (t in [0.0, p.length]) {
+        final q = [
+          p.origin.x + p.across.x * v.y + up.x * v.z + p.along.x * t,
+          p.origin.y + p.across.y * v.y + up.y * v.z + p.along.y * t,
+          p.origin.z + p.across.z * v.y + up.z * v.z + p.along.z * t
+        ];
+        for (k in 0...3) {
+          low[k] = Math.min(low[k], q[k]);
+          high[k] = Math.max(high[k], q[k]);
+        }
       }
     }
     return {low: low, size: [for (k in 0...3) high[k] - low[k]]};

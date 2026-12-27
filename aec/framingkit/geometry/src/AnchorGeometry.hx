@@ -99,8 +99,10 @@ class AnchorGeometry {
     defer slab.close();
     final tools:Array<Part> = [];
     defer close(tools);
-    for (a in holes) tools.push(Part.cylinderSpan(BaseAnchor.bit / 2, depth - BaseAnchor.drillDepth, depth + 1, a.x,
-      a.y));
+    for (a in holes) {
+      tools.push(Part.cylinderSpan(BaseAnchor.bit / 2, depth - BaseAnchor.drillDepth, depth + 1, a.x,
+        a.y));
+    }
     final cut = slab.subtractAll(tools);
     defer cut.close();
     return cut.refined();

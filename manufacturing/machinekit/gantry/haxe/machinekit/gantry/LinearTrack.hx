@@ -49,7 +49,9 @@ class LinearTrack extends AxisBuilder {
   public function new(travel:Float = 3000, initial:Float = 0) {
     super();
     if (!Math.isFinite(travel) || travel <= 0 || !Math.isFinite(initial) || initial < 0
-      || initial > travel) throw "Track needs positive finite travel and an initial coordinate inside it";
+      || initial > travel) {
+      throw "Track needs positive finite travel and an initial coordinate inside it";
+    }
     axis = {id: "track", lower: 0.0, upper: travel, initial: initial};
     flange = new RobotFlange(63);
     var guide = LinearRailBlock.metric("HGH15CA").spec;
@@ -68,14 +70,18 @@ class LinearTrack extends AxisBuilder {
     place("frameLeft", new GantryExtrusion(frame, length), AxisBuilder.orient(start, -170, 40, up, along));
     attach("frameRight",
       new GantryExtrusion(frame, length), AxisBuilder.orient(start, 170, 40, up, along), "frameLeft");
-    for (end in [0, 1]) attach('frameEnd$end',
-      new GantryPlate(drawing("frameEnd"), "track end", 80, 420, 40),
-      AssemblyFrames.translation(end == 0 ? start - 40 : start + length + 40, 0, 0),
-      "frameLeft");
-    for (side in ["Left", "Right"]) attach('rail$side',
-      LinearRail.metric("HGH15CA", length),
-      AxisBuilder.orient(start, side == "Left" ? -170 : 170, railTop, up, along),
-      'frame$side');
+    for (end in [0, 1]) {
+      attach('frameEnd$end',
+        new GantryPlate(drawing("frameEnd"), "track end", 80, 420, 40),
+        AssemblyFrames.translation(end == 0 ? start - 40 : start + length + 40, 0, 0),
+        "frameLeft");
+    }
+    for (side in ["Left", "Right"]) {
+      attach('rail$side',
+        LinearRail.metric("HGH15CA", length),
+        AxisBuilder.orient(start, side == "Left" ? -170 : 170, railTop, up, along),
+        'frame$side');
+    }
     slide(axis,
       "railLeft",
       "blockLeftRear",
@@ -86,13 +92,16 @@ class LinearTrack extends AxisBuilder {
       new GantryPlate(drawing("carriage"), "track carriage", 520, 560, 25),
       AssemblyFrames.translation(0, 0, carriageBottom),
       "blockLeftRear");
-    for (side in ["Left", "Right"]) for (end in ["Rear", "Front"]) {
-      var id = 'block$side$end';
-      if (id == "blockLeftRear") continue;
-      attach(id,
-        LinearRailBlock.metric("HGH15CA"),
-        AxisBuilder.orient(end == "Rear" ? -blockOffset : blockOffset, side == "Left" ? -170 : 170, railTop, up, along),
-        "carriage");
+    for (side in ["Left", "Right"]) {
+      for (end in ["Rear", "Front"]) {
+        var id = 'block$side$end';
+        if (id == "blockLeftRear") continue;
+        attach(id,
+          LinearRailBlock.metric("HGH15CA"),
+          AxisBuilder.orient(end == "Rear" ? -blockOffset : blockOffset, side == "Left" ? -170 : 170, railTop, up,
+          along),
+          "carriage");
+      }
     }
     attach("armMount", flange, flangeZero, "carriage");
     attach("armAdapter",
@@ -114,10 +123,12 @@ class LinearTrack extends AxisBuilder {
     var driverCurrent = Math.min(rating.ratedCurrent, 3.0);
     var motorFace = AxisBuilder.orient(0, -310, 98, up, [0.0, 1, 0]);
     // Two side struts leave the pinion's complete swept disc clear.
-    for (side in [-1, 1]) attach(side < 0 ? "motorSupportLeft" : "motorSupportRight",
-      new GantryPlate(drawing("motorSupport"), "track motor strut", 20, 36, 12),
-      AssemblyFrames.translation(side * 38, -292, carriageBottom - 12),
-      "carriage");
+    for (side in [-1, 1]) {
+      attach(side < 0 ? "motorSupportLeft" : "motorSupportRight",
+        new GantryPlate(drawing("motorSupport"), "track motor strut", 20, 36, 12),
+        AssemblyFrames.translation(side * 38, -292, carriageBottom - 12),
+        "carriage");
+    }
     attach("motorPlate",
       new GantryPlate(drawing("motorPlate"),
       "track motor mount",

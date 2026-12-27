@@ -66,8 +66,9 @@ class Fastening {
   public static function copyTorqueTarget(value:Null<TighteningTorqueTarget>):Null<TighteningTorqueTarget> {
     if (value == null) return null;
     if (!Math.isFinite(value.torqueNm) || value.torqueNm <= 0 || value.source == null
-      || value.source.trim() == "" || value.source.byteLength() > 4096)
+      || value.source.trim() == "" || value.source.byteLength() > 4096) {
       throw "Joint torque target needs a positive finite torque and an identified source";
+    }
     return {torqueNm: value.torqueNm, source: value.source};
   }
 

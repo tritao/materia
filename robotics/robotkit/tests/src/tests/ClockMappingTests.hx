@@ -12,7 +12,7 @@ class ClockMappingTests {
   }
   static function equal(value:Int64, expected:Int64, message:String):Void check(Int64.compare(value, expected) == 0,
     message + ': got ' + Int64.toStr(value));
-  static function throws(action:Void->Void, fragment:String):Void {
+  static function throws(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -119,9 +119,11 @@ class ClockMappingTests {
     var negative = new ClockMapping("a", "b", Int64.ofInt(0), -100000.0, Int64.ofInt(0), Int64.ofInt(0), "test");
     var negativeResult = negative.map(Int64.parseString("30000000000000"));
     check(negativeResult != null, "negative skew maps long intervals");
-    if (negativeResult != null) equal(negativeResult.valueNs,
-      Int64.parseString("29997000000000"),
-      "negative skew correction is not truncated");
+    if (negativeResult != null) {
+      equal(negativeResult.valueNs,
+        Int64.parseString("29997000000000"),
+        "negative skew correction is not truncated");
+    }
     var nearMax = new ClockMapping("a",
       "b",
       Int64.ofInt(0),

@@ -18,8 +18,12 @@ class AssumedCatalogComponent extends MachineComponent {
   public function io():MachineIo return {inputs: [], outputs: [], analogOutputs: []};
   public function n(name:String):Float return parameterNumber(name);
   public function positive(names:Array<String>):Void {
-    for (name in names) if (!Math.isFinite(n(name))
-      || n(name) <= 0) throw designation + ": " + name + " must be finite and positive";
+    for (name in names) {
+      if (!Math.isFinite(n(name))
+        || n(name) <= 0) {
+        throw designation + ": " + name + " must be finite and positive";
+      }
+    }
   }
   public function require(ok:Bool, message:String):Void {
     if (!ok) throw designation + ": " + message;

@@ -18,7 +18,9 @@ class IsolatedDcConverter extends PowerSupply {
       massKg:Float = 2,
       regenerativePower:Float = 0) {
     if (!Math.isFinite(inputVolts) || inputVolts <= 0 || !Math.isFinite(efficiency) || efficiency <= 0
-      || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) throw "Invalid isolated DC converter ratings";
+      || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) {
+      throw "Invalid isolated DC converter ratings";
+    }
     super(new DcVoltage(outputVolts), new DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
     this.inputVolts = inputVolts;
     this.efficiency = efficiency;
@@ -81,7 +83,9 @@ class IsolatedDcConverter extends PowerSupply {
   }
   public function inputPower(watts:Float):Float {
     if (!Math.isFinite(watts)
-      || watts < 0 || watts > voltage.volts() * current.amps()) throw "DC converter load exceeds its output rating";
+      || watts < 0 || watts > voltage.volts() * current.amps()) {
+      throw "DC converter load exceeds its output rating";
+    }
     return watts / efficiency;
   }
 }

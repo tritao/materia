@@ -22,18 +22,24 @@ class ClearanceMotionBounds {
       tcpOffset:Transform3,
       workFrame:Int = -1) {
     if (model == null || state == null || state.model != model || error == null || error.length
-      != dofs.length) throw "Motion bounds require one finite neighborhood per coordinate and a state of their model";
+      != dofs.length) {
+      throw "Motion bounds require one finite neighborhood per coordinate and a state of their model";
+    }
     this.model = model;
     this.state = state.copy();
     this.flangeFrame = flangeFrame;
     this.tcpOffset = Transform3.checked(tcpOffset, "Motion bounds TCP offset");
     this.workFrame = workFrame;
     if (flangeFrame < 0 || flangeFrame >= model.frameCount()
-      || workFrame < -1 || workFrame >= model.frameCount()) throw "Invalid motion bound frame";
+      || workFrame < -1 || workFrame >= model.frameCount()) {
+      throw "Invalid motion bound frame";
+    }
     for (i in 0...error.length) {
       if (dofs[i] < 0 || dofs[i] >= model.dofCount() || dofs.indexOf(dofs[i]) != i) throw "Invalid motion bound DOFs";
       if (!Math.isFinite(state.q[dofs[i]])
-        || !Math.isFinite(error[i]) || error[i] < 0) throw "Motion neighborhoods must be finite and nonnegative";
+        || !Math.isFinite(error[i]) || error[i] < 0) {
+        throw "Motion neighborhoods must be finite and nonnegative";
+      }
     }
     values = [];
     errors = [];

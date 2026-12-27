@@ -18,7 +18,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   final regionKeys:Array<String> = [];
   final massCache:Map<String, CastingMassProperties> = [];
   final massKeys:Array<String> = [];
-  static inline var CACHE_LIMIT = 4096;
+  static inline final CACHE_LIMIT = 4096;
 
   public function new() {}
 
@@ -119,7 +119,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         affectedId) catch (error:Exception) {
           var message = '$error';
           if (!message.contains("Unsupported section curve")
-            && !message.contains("Ambiguous section junction")) throw error;
+            && !message.contains("Ambiguous section junction")) {
+            throw error;
+          }
           scope.close();
           return null;
         }
@@ -158,7 +160,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     }
     std.Comparison.sort(levels);
     var unique:Array<Float> = [];
-    for (level in levels) if (unique.length == 0 || level - unique[unique.length - 1] > 1e-7) unique.push(level);
+    for (level in levels) {
+      if (unique.length == 0 || level - unique[unique.length - 1] > 1e-7) unique.push(level);
+    }
     levels = unique;
     if (levels.length < 2) throw "Solid has no positive prismatic depth: " + id;
     levels[0] = 0;
@@ -198,7 +202,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     var result = {volumeMm3: volume,
       firstMomentMm4: {x: volume * center.x, y: volume * center.y, z: volume * center.z}};
     for (value in [volume, result.firstMomentMm4.x, result.firstMomentMm4.y,
-      result.firstMomentMm4.z]) if (!Math.isFinite(value)) throw "Nonfinite native casting moments";
+      result.firstMomentMm4.z]) {
+      if (!Math.isFinite(value)) throw "Nonfinite native casting moments";
+    }
     if (volume < 0) throw "Negative native casting volume";
     return result;
   }
@@ -237,7 +243,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       }
     }
     if (!Math.isFinite(total.mass + total.x + total.y + total.z)
-      || total.mass <= 0) throw "Invalid native casting mass: " + d.input.id;
+      || total.mass <= 0) {
+      throw "Invalid native casting mass: " + d.input.id;
+    }
     var result = {
       massKg: total.mass,
       centerOfMassMoldMm: {x: total.x / total.mass, y: total.y / total.mass, z: total.z / total.mass}
@@ -278,7 +286,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
         volumes.push(filled.intersectionVolume(candidate));
       }
-    } else for (_ in regions) volumes.push(0);
+    } else {
+      for (_ in regions) volumes.push(0);
+    }
     return volumes;
   }
 

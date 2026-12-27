@@ -75,7 +75,9 @@ struct Transform3 implements Hashable {
    */
   public static function checked(value:Transform3, what:String = "Transform3", tolerance:Float = 1e-4):Transform3 {
     if (!Math.isFinite(value.x) || !Math.isFinite(value.y) || !Math.isFinite(value.z) || !Math.isFinite(value.qx)
-      || !Math.isFinite(value.qy) || !Math.isFinite(value.qz) || !Math.isFinite(value.qw)) throw '$what must be finite';
+      || !Math.isFinite(value.qy) || !Math.isFinite(value.qz) || !Math.isFinite(value.qw)) {
+      throw '$what must be finite';
+    }
     var squared = value.qx * value.qx + value.qy * value.qy + value.qz * value.qz + value.qw * value.qw;
     if (Math.abs(squared - 1.0) > tolerance) throw '$what rotation must be a unit quaternion';
     var norm = Math.sqrt(squared);

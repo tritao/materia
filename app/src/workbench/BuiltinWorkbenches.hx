@@ -170,7 +170,9 @@ class BuiltinWorkbenches {
       "cancel-sketch",
       "add-sketch-rectangle",
       "clear-sketch-draft"
-    ]) ids.push("scene." + name);
+    ]) {
+      ids.push("scene." + name);
+    }
     for (name in [
       "fully-define",
       "select-culprits",
@@ -186,7 +188,9 @@ class BuiltinWorkbenches {
       "paste",
       "escape",
       "enter"
-    ]) ids.push("sketch." + name);
+    ]) {
+      ids.push("sketch." + name);
+    }
     return ids;
   }
 }

@@ -70,11 +70,13 @@ class Parcel {
       final nx = -dy * sign / len, ny = dx * sign / len;
       var bestDist = Math.POSITIVE_INFINITY;
       for (fp in footprints) {
-        for (fpRing in fp.rings) for (p in fpRing) {
-          final dist = GradeFootprint.pointToSegmentDistance(p.x, p.y, edge.a, edge.b);
-          final proj = (p.x - edge.a.x) * nx + (p.y - edge.a.y) * ny;
-          final signedDist = !boundary.containsPoint(p.x, p.y) && proj < -1e-6 ? -dist : dist;
-          bestDist = Math.min(bestDist, signedDist);
+        for (fpRing in fp.rings) {
+          for (p in fpRing) {
+            final dist = GradeFootprint.pointToSegmentDistance(p.x, p.y, edge.a, edge.b);
+            final proj = (p.x - edge.a.x) * nx + (p.y - edge.a.y) * ny;
+            final signedDist = !boundary.containsPoint(p.x, p.y) && proj < -1e-6 ? -dist : dist;
+            bestDist = Math.min(bestDist, signedDist);
+          }
         }
         // Check if any boundary vertex is closest to a footprint edge.
         for (e in fp.edges) {
@@ -91,11 +93,15 @@ class Parcel {
     if (!inBuild && minMargin >= 0) {
       // Concave buildable corner encroachment where every individual edge distance stayed positive.
       var worst = 0.0;
-      for (fp in footprints) for (fpRing in fp.rings) for (p in fpRing) {
-        if (!buildable.containsPoint(p.x, p.y)) {
-          var d = Math.POSITIVE_INFINITY;
-          for (be in buildable.edges) d = Math.min(d, GradeFootprint.pointToSegmentDistance(p.x, p.y, be.a, be.b));
-          worst = Math.max(worst, d);
+      for (fp in footprints) {
+        for (fpRing in fp.rings) {
+          for (p in fpRing) {
+            if (!buildable.containsPoint(p.x, p.y)) {
+              var d = Math.POSITIVE_INFINITY;
+              for (be in buildable.edges) d = Math.min(d, GradeFootprint.pointToSegmentDistance(p.x, p.y, be.a, be.b));
+              worst = Math.max(worst, d);
+            }
+          }
         }
       }
       minMargin = -worst;
@@ -106,7 +112,9 @@ class Parcel {
   public static function create(points:Array<Vertex>, distances:Array<Float>):Result<Parcel, String> {
     final n = points.length;
     if (n < 3 || n > 256
-      || n != distances.length) return Err("Use 3 to 256 property corners with one setback per edge");
+      || n != distances.length) {
+      return Err("Use 3 to 256 property corners with one setback per edge");
+    }
     if (distances.exists(d -> !d.isFinite() || d < 0)) return Err("Setbacks must be non-negative");
     final shape = new GradeFootprint([points]);
     if (shape.validate().isErr()) return Err("Draw a closed property line without crossings or repeated corners");
@@ -131,7 +139,9 @@ class Parcel {
       if (Math.abs(det) < 1e-10) {
         if (u != v) return Err("Use the same setback on adjoining straight segments");
         inset.push(new Vertex(p.x + b.x * v, p.y + b.y * v, 0));
-      } else inset.push(new Vertex(p.x + (u * b.y - v * a.y) / det, p.y + (v * a.x - u * b.x) / det, 0));
+      } else {
+        inset.push(new Vertex(p.x + (u * b.y - v * a.y) / det, p.y + (v * a.x - u * b.x) / det, 0));
+      }
     }
     final inner = new GradeFootprint([inset]);
     final error = "Reduce setbacks to keep one continuous buildable area";

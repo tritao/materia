@@ -33,9 +33,10 @@ class CylinderAlongFeature extends Feature {
     if (axis.length() < 1e-12) throw new ParametricError("cylinder axis must not be zero");
     this.origin = origin;
     this.axis = axis.normalized();
-    new Parameter(this, "cylinder.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "cylinder.from", from, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "cylinder.to", to, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "cylinder.radius", radius, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "cylinder.from", from, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    new Parameter(this, "cylinder.to", to, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   /** A cylinder up +Z from the origin to `height`. */

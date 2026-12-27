@@ -39,7 +39,7 @@ class ReviewContractTests {
     if (!ok) throw message;
   }
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
@@ -52,8 +52,8 @@ class ReviewContractTests {
       ?setup:CastingSetup,
       ?recipe:ToolingRecipe):ToolingDocument return {
         input: d.input,
-        setup: setup == null ? d.setup : setup,
-        recipe: recipe == null ? d.recipe : recipe
+        setup: setup ?? d.setup,
+        recipe: recipe ?? d.recipe
       };
 
   static function withSetup(d:ToolingDocument,
@@ -61,9 +61,9 @@ class ReviewContractTests {
       ?fillHeightMm:Float):ToolingDocument return withDocument(d, {
         id: d.setup.id,
         revision: d.setup.revision,
-        sourceFingerprint: sourceFingerprint == null ? d.setup.sourceFingerprint : sourceFingerprint,
+        sourceFingerprint: sourceFingerprint ?? d.setup.sourceFingerprint,
         sourceToMold: d.setup.sourceToMold,
-        fillHeightMm: fillHeightMm == null ? d.setup.fillHeightMm : fillHeightMm,
+        fillHeightMm: fillHeightMm ?? d.setup.fillHeightMm,
         freeboardMm: d.setup.freeboardMm
       });
 
@@ -106,12 +106,12 @@ class ReviewContractTests {
       ?minimumFixingAccessMm:Float,
       ?minimumLiftingPoints:Int,
       ?removalClearanceMm:Float):CastingReviewLimits return {
-        minimumCornerRadiusMm: minimumCornerRadiusMm == null ? l.minimumCornerRadiusMm : minimumCornerRadiusMm,
-        minimumInsertCoverMm: minimumInsertCoverMm == null ? l.minimumInsertCoverMm : minimumInsertCoverMm,
-        minimumInsertEdgeMm: minimumInsertEdgeMm == null ? l.minimumInsertEdgeMm : minimumInsertEdgeMm,
-        minimumFixingAccessMm: minimumFixingAccessMm == null ? l.minimumFixingAccessMm : minimumFixingAccessMm,
-        minimumLiftingPoints: minimumLiftingPoints == null ? l.minimumLiftingPoints : minimumLiftingPoints,
-        removalClearanceMm: removalClearanceMm == null ? l.removalClearanceMm : removalClearanceMm
+        minimumCornerRadiusMm: minimumCornerRadiusMm ?? l.minimumCornerRadiusMm,
+        minimumInsertCoverMm: minimumInsertCoverMm ?? l.minimumInsertCoverMm,
+        minimumInsertEdgeMm: minimumInsertEdgeMm ?? l.minimumInsertEdgeMm,
+        minimumFixingAccessMm: minimumFixingAccessMm ?? l.minimumFixingAccessMm,
+        minimumLiftingPoints: minimumLiftingPoints ?? l.minimumLiftingPoints,
+        removalClearanceMm: removalClearanceMm ?? l.removalClearanceMm
       };
 
   static function withInsert(ins:CastingToolingInsert,
@@ -123,13 +123,13 @@ class ReviewContractTests {
         holes: ins.holes,
         origin: ins.origin,
         anchorage: ins.anchorage,
-        interfaces: interfaces == null ? ins.interfaces : interfaces,
+        interfaces: interfaces ?? ins.interfaces,
         material: ins.material,
-        pose: pose == null ? ins.pose : pose,
+        pose: pose ?? ins.pose,
         role: ins.role,
         label: ins.label,
         positionTolerance: ins.positionTolerance,
-        finish: finish == null ? ins.finish : finish
+        finish: finish ?? ins.finish
       };
 
   static function withFeature(f:CastingFeature,
@@ -138,10 +138,10 @@ class ReviewContractTests {
       ?cornerRadius:Float):CastingFeature return {
         id: f.id,
         kind: f.kind,
-        geometry: geometry == null ? f.geometry : geometry,
-        openings: openings == null ? f.openings : openings,
+        geometry: geometry ?? f.geometry,
+        openings: openings ?? f.openings,
         draft: f.draft,
-        cornerRadius: cornerRadius == null ? f.cornerRadius : cornerRadius,
+        cornerRadius: cornerRadius ?? f.cornerRadius,
         owner: f.owner,
         adjustable: f.adjustable
       };
@@ -153,10 +153,10 @@ class ReviewContractTests {
       clearMaster:Bool = false,
       clearRelease:Bool = false):PrecisionInterface return {
         insertId: p.insertId,
-        jigReference: jigReference == null ? p.jigReference : jigReference,
-        masterReference: clearMaster ? null : (masterReference == null ? p.masterReference : masterReference),
+        jigReference: jigReference ?? p.jigReference,
+        masterReference: clearMaster ? null : (masterReference ?? p.masterReference),
         masterFlatnessMm: p.masterFlatnessMm,
-        releaseSpec: clearRelease ? null : (releaseSpec == null ? p.releaseSpec : releaseSpec),
+        releaseSpec: clearRelease ? null : (releaseSpec ?? p.releaseSpec),
         holeProtectionReference: p.holeProtectionReference,
         evidence: p.evidence
       };
@@ -193,17 +193,17 @@ class ReviewContractTests {
       ?plates:Array<PlateSupport>):FabricationSpec return {
         revision: s.revision,
         sheetMaterialId: s.sheetMaterialId,
-        solvent: solvent == null ? s.solvent : solvent,
+        solvent: solvent ?? s.solvent,
         adhesiveContainsEPS: s.adhesiveContainsEPS,
         resinReference: s.resinReference,
-        compatibilityEvidence: compatibilityEvidence == null ? s.compatibilityEvidence : compatibilityEvidence,
+        compatibilityEvidence: compatibilityEvidence ?? s.compatibilityEvidence,
         gravityMps2: s.gravityMps2,
         loadFactor: s.loadFactor,
         mixBearingStressMPa: s.mixBearingStressMPa,
         mixTensileStrengthMPa: s.mixTensileStrengthMPa,
         compactionPressurePa: s.compactionPressurePa,
         compactionEvidence: s.compactionEvidence,
-        plates: plates == null ? s.plates : plates,
+        plates: plates ?? s.plates,
         braces: s.braces,
         fasteners: s.fasteners,
         coreRestraints: s.coreRestraints,
@@ -239,8 +239,8 @@ class ReviewContractTests {
       materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting);
     source = withRefreshedFingerprint(source);
     o.precision[0] = withPrecision(o.precision[0], null, null, null, true);
-    check(CastingMoldPlanner.plan(source, o).validation.filter(v -> v.rule
-      == "tooling.precision.replication." + o.precision[0].insertId && v.status == "pending").length == 1,
+    check(CastingMoldPlanner.plan(source, o).validation.count(v -> v.rule
+      == "tooling.precision.replication." + o.precision[0].insertId && v.status == "pending") == 1,
       "missing replication master has its explicit validation rule");
     var missing = CastingMoldPlanner.plan(source, o);
     var missingValidation = missing.validation.filter(v -> v.rule
@@ -262,21 +262,21 @@ class ReviewContractTests {
     check(MoldOptions.copy(o).precision[0].jigReference == "synthetic-jig",
       "jig reference is an explicit process choice");
     o.precision[0] = withPrecision(o.precision[0], null, "synthetic-master", "synthetic-release");
-    check(CastingMoldPlanner.plan(source,
-      o).validation.filter(v -> v.rule == "tooling.precision.replication." + o.precision[0].insertId).length == 0,
+    check(!CastingMoldPlanner.plan(source,
+      o).validation.any(v -> v.rule == "tooling.precision.replication." + o.precision[0].insertId),
       "identified master and release clear only the replication prerequisites");
     source.input.inserts[0] = withInsert(source.input.inserts[0],
       null,
       materia.casting.InsertSpec.InsertFinish.AsSupplied);
     source = withRefreshedFingerprint(source);
     o.precision[0] = withPrecision(o.precision[0], null, null, null, true, true);
-    check(CastingMoldPlanner.plan(source,
-      o).validation.filter(v -> v.rule == "tooling.precision.replication." + o.precision[0].insertId).length == 0,
+    check(!CastingMoldPlanner.plan(source,
+      o).validation.any(v -> v.rule == "tooling.precision.replication." + o.precision[0].insertId),
       "process options cannot introduce replication into an as-supplied source");
     var sourceInsert = withInsert(source.input.inserts[0], null, null, [{
       id: "replicated-plane",
-      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry
-        .Plane(materia.assembly.AssemblyFrames.translation(0,
+      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(materia.assembly.AssemblyFrames
+        .translation(0,
         0,
         21)),
       route: materia.casting.InterfaceRequirement.InterfaceRoute.Replicated,
@@ -302,12 +302,14 @@ class ReviewContractTests {
     // An independently authored inset seat permits width changes without changing openings.
     changed.input.inserts[0] = withInsert(changed.input.inserts[0],
       withFrameX(changed.input.inserts[0].pose, 78));
-    for (i in 0...changed.input.features.length) if (changed.input.features[i].owner == "seat") {
-      var recess = changed.input.features[i];
-      changed.input.features[i] = withFeature(recess,
-        {solid: recess.geometry.solid, pose: withFrameX(recess.geometry.pose, 78)},
-        recess.openings.filter(opening -> opening.target != "body.x-max"));
-      break;
+    for (i in 0...changed.input.features.length) {
+      if (changed.input.features[i].owner == "seat") {
+        var recess = changed.input.features[i];
+        changed.input.features[i] = withFeature(recess,
+          {solid: recess.geometry.solid, pose: withFrameX(recess.geometry.pose, 78)},
+          recess.openings.filter(opening -> opening.target != "body.x-max"));
+        break;
+      }
     }
     changed = withRefreshedFingerprint(changed);
     var review = CastabilityAnalysis.sourceReview(changed);
@@ -322,8 +324,8 @@ class ReviewContractTests {
     check(InsertBodies.box(replanned.document.input.inserts[0].body,
       "seat").width == 34 && replanned.sourceFingerprint != p.sourceFingerprint,
       "accepted source proposal updates linked recess and successfully replans");
-    check(CastabilityAnalysis.sourceReview(accepted).validation.filter(v -> v.rule == "process.level1.insert-edge.seat"
-      && v.status == "pass").length == 1,
+    check(CastabilityAnalysis.sourceReview(accepted).validation.count(v -> v.rule == "process.level1.insert-edge.seat"
+      && v.status == "pass") == 1,
       "accepted width change clears the actual source edge rule");
     rejects(() -> CastabilityAnalysis.apply(accepted, proposals[0]), "stale source proposal");
     var limits = ToolingCodec.copy(changed);
@@ -347,10 +349,12 @@ class ReviewContractTests {
       {rule: "insert-edge.seat", id: "seat"},
       {rule: "fixing-access.seat", id: "seat"},
       {rule: "lifting-points", id: limits.input.id}
-    ]) sourceFinding(levelOne,
-      row.rule,
-      row.id,
-      "fail");
+    ]) {
+      sourceFinding(levelOne,
+        row.rule,
+        row.id,
+        "fail");
+    }
     sourceFinding(levelOne, "removal-direction.pocket", "pocket", "pass");
     var passing = ToolingCodec.copy(accepted);
     passing = withRecipeLimits(passing, withLimits(passing.recipe.designReview, null, 9, null, 10, null, 0));
@@ -363,14 +367,18 @@ class ReviewContractTests {
       {rule: "insert-edge.seat", id: "seat"},
       {rule: "fixing-access.seat", id: "seat"},
       {rule: "removal-direction.pocket", id: "pocket"}
-    ]) sourceFinding(positive,
-      row.rule,
-      row.id,
-      "pass");
+    ]) {
+      sourceFinding(positive,
+        row.rule,
+        row.id,
+        "pass");
+    }
     var rounded = ToolingCodec.copy(passing);
-    for (i in 0...rounded.input.features.length) if (rounded.input.features[i].id == "pocket") {
-      rounded.input.features[i] = withFeature(rounded.input.features[i], null, null, 3);
-      break;
+    for (i in 0...rounded.input.features.length) {
+      if (rounded.input.features[i].id == "pocket") {
+        rounded.input.features[i] = withFeature(rounded.input.features[i], null, null, 3);
+        break;
+      }
     }
     rounded = withRefreshedFingerprint(withRecipeLimits(rounded, withLimits(rounded.recipe.designReview, 2)));
     sourceFinding(CastabilityAnalysis.sourceReview(rounded), "corner-radius.pocket", "pocket", "pass");
@@ -390,13 +398,12 @@ class ReviewContractTests {
       materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail,
       "test",
       []);
-    invalid = withValidationSeverity(invalid, cast("unknown", materia.tooling.ToolingDiagnostic.ToolingSeverity));
+    invalid = withValidationSeverity(invalid, cast("unknown", ToolingSeverity));
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");
     invalid = withValidationSeverity(invalid, materia.tooling.ToolingDiagnostic.ToolingSeverity.Info);
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");
     var lower = withSetup(ToolingCodec.copy(p.document), null, p.envelope.z + p.envelope.height / 2);
-    check(CastingMoldPlanner.resinAtFill(lower).filter(b -> b.z + b.height > lower.setup.fillHeightMm + 1e-7).length
-      == 0,
+    check(!CastingMoldPlanner.resinAtFill(lower).any(b -> b.z + b.height > lower.setup.fillHeightMm + 1e-7),
       "neutral datum/resin mask excludes material above fill height");
     var bridges = CastingMoldPlanner.plan(p.document, p.options);
     var firstCore = CastingMoldPlanner.plan(p.document, p.options).cores[0];
@@ -416,18 +423,20 @@ class ReviewContractTests {
     check(Math.abs(bridges.cores[0].support.bridgeBondAreaMm2 - foam.width * foam.depth) < 1e-7,
       "a wider row beam never credits bond area beyond the smaller foam pad");
     var rigid = ToolingCodec.copy(p.document);
-    for (strategy in materia.tooling.casting.CastingStrategies.resolve(rigid)) if (strategy.strategy
-      == materia.tooling.casting.CastingSetup.CoreStrategy.SacrificialEPS) {
-      rigid = ToolingTestRules.set(rigid,
-        strategy.featureId,
-        materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer,
-        0,
-        {x: 0, y: 0, z: 1});
+    for (strategy in materia.tooling.casting.CastingStrategies.resolve(rigid)) {
+      if (strategy.strategy
+        == materia.tooling.casting.CastingSetup.CoreStrategy.SacrificialEPS) {
+        rigid = ToolingTestRules.set(rigid,
+          strategy.featureId,
+          materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer,
+          0,
+          {x: 0, y: 0, z: 1});
+      }
     }
     var noCore = CastingMoldPlanner.plan(rigid, p.options);
     s = withSpec(SpecFixtures.fabrication(), StyreneBearing, ["test resin"]);
     check(noCore.cores.length == 0 && ToolingFabrication.plan(noCore,
-      s).validation.filter(v -> v.rule == "fabrication.materials.compatibility" && v.status == "fail").length == 1,
+      s).validation.count(v -> v.rule == "fabrication.materials.compatibility" && v.status == "fail") == 1,
       "unknown adhesive plus styrene fails without cores");
     println('ReviewContractTests: $assertions assertions passed');
   }

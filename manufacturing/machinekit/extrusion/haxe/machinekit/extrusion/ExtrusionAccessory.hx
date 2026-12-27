@@ -47,7 +47,7 @@ class ExtrusionAccessory extends MachineComponent {
       profile:String,
       ?nominal:ExtrusionAccessoryNominal) {
     var series = ExtrusionCatalog.series(seriesId);
-    if (kind == "nut" && series.threads.indexOf(thread) < 0)
+    if (kind == "nut" && !series.threads.contains(thread))
       throw 'Thread "$thread" does not fit series "$seriesId"';
     if (kind == "bracket" && units != 1 && units != 2) throw "Extrusion brackets span one or two grid units";
     var partNumber = switch kind {
@@ -55,8 +55,8 @@ class ExtrusionAccessory extends MachineComponent {
       case "bracket": 'EXTRUSION-BRACKET-$seriesId-$units';
       default: 'EXTRUSION-CAP-$profile';
     };
-    super(nominal == null ? partNumber : nominal.designation,
-      nominal == null ? 'Extrusion $kind ($seriesId)' : nominal.description,
+    super(nominal?.designation ?? partNumber,
+      nominal?.description ?? 'Extrusion $kind ($seriesId)',
       kind == "nut" ? "steel" : kind == "cap" ? "plastic" : "aluminium 6061");
     this.nominal = nominal;
     this.kind = kind;
@@ -68,15 +68,15 @@ class ExtrusionAccessory extends MachineComponent {
       nominal != null ? nominal.mount : kind == "cap" ? AssemblyFrames.axial(0, 0, 0) : AssemblyFrames.identity());
     if (kind == "bracket") {
       addConnector("cross-mount", Mount,
-        nominal != null ? nominal.crossMount : AssemblyFrames.fromRotationMatrix(0, series.grid * 0.55,
+        nominal?.crossMount ?? AssemblyFrames.fromRotationMatrix(0, series.grid * 0.55,
         -series.grid * 0.55 - thickness(), [-1, 0, 0, 0, 0, 1, 0, 1, 0]));
       var middle = series.grid * 0.55;
       for (i in 0...units) {
         var x = (i - (units - 1) / 2) * series.grid;
         addConnector('screw-$i', Mount,
-          nominal != null ? nominal.screwSeat : AssemblyFrames.translation(x, thickness(), 0));
+          nominal?.screwSeat ?? AssemblyFrames.translation(x, thickness(), 0));
         addConnector('cross-screw-$i', Mount,
-          nominal != null ? nominal.crossScrewSeat : AssemblyFrames.alongY(x, middle, -middle - thickness(), 0, 0, 1));
+          nominal?.crossScrewSeat ?? AssemblyFrames.alongY(x, middle, -middle - thickness(), 0, 0, 1));
       }
     }
   }
@@ -92,7 +92,7 @@ class ExtrusionAccessory extends MachineComponent {
     return new ExtrusionAccessory("cap", section.spec.series, "", 1, profile);
   }
 
-  public function thickness():Float return nominal == null ? Math.max(2, series.grid * 0.12) : nominal.wall;
+  public function thickness():Float return nominal?.wall ?? Math.max(2, series.grid * 0.12);
 
   public function longitudinalLimits():{minimum:Float, maximum:Float} return nominal != null ? {
     minimum: nominal.minimum,
@@ -102,7 +102,7 @@ class ExtrusionAccessory extends MachineComponent {
     maximum: kind == "nut" ? series.undercut / 2 : series.grid * 0.45
   };
 
-  public function endPenetration():Float return nominal == null ? 4 : nominal.penetration;
+  public function endPenetration():Float return nominal?.penetration ?? 4;
 
   /** Compatible screw; caller chooses length to suit the real joint stack. */
   public function screw(length:Float):SocketHeadCapScrew {
@@ -138,9 +138,12 @@ class ExtrusionAccessory extends MachineComponent {
       b.label(b.boxBetween(-halfWidth, halfWidth, -halfHeight, halfHeight, -2, 0), "Cover")
     ];
     // Bore pegs also work with closed-face profiles. Radial clearance is 0.2 mm.
-    for (x in 0...section.spec.columns) for (y in 0...section.spec.rows)
-      parts.push(b.label(b.cylinderZ(series.bore / 2 - 0.2, -0.1, 4, (x + 0.5) * series.grid - halfWidth,
-      (y + 0.5) * series.grid - halfHeight), 'Peg ${parts.length}'));
+    for (x in 0...section.spec.columns) {
+      for (y in 0...section.spec.rows) {
+        parts.push(b.label(b.cylinderZ(series.bore / 2 - 0.2, -0.1, 4, (x + 0.5) * series.grid - halfWidth,
+          (y + 0.5) * series.grid - halfHeight), 'Peg ${parts.length}'));
+      }
+    }
     return b.label(b.unionAll(parts), "Cap");
   }
 
@@ -157,9 +160,10 @@ class ExtrusionAccessory extends MachineComponent {
       var x = (i - (units - 1) / 2) * series.grid;
       for (span in [[-middle + 1, -relief], [relief, leg - middle - 1]])
         parts.push(b.label(b.boxBetween(x - keyHalf, x + keyHalf, -keyDepth, 0.1, span[0], span[1]), "Key"));
-      for (span in [[1.0, middle - relief], [middle + relief, leg - 1]])
+      for (span in [[1.0, middle - relief], [middle + relief, leg - 1]]) {
         parts.push(b.label(b.boxBetween(x - keyHalf, x + keyHalf, span[0], span[1], -middle - t - keyDepth,
           -middle - t + 0.1), "Cross key"));
+      }
       holes.push(b.label(b.cylinderAlong(new Vector(x, 0, 0), Vector.Y(), radius, -series.lip - 1, t + 1),
         'Screw ${i + 1}'));
       holes.push(b.label(b.cylinderZ(radius, -middle - t - 1, -middle + 1, x, middle), 'Cross screw ${i + 1}'));

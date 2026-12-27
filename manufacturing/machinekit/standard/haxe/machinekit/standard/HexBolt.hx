@@ -170,11 +170,13 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     if (!(length > 0) || !Math.isFinite(length)) throw 'Bolt ${spec.size} needs a positive length';
     if (propertyClass == null) throw 'Bolt ${spec.size} needs a property class';
     if (!(spec.diameter > 0) || !(spec.acrossFlats > spec.diameter) || !(spec.headHeight > 0) || !(spec.tapDrill
-      < spec.diameter) || !(spec.clearanceFine > spec.diameter)) throw 'Bolt ${spec.size} has inconsistent dimensions';
+      < spec.diameter) || !(spec.clearanceFine > spec.diameter)) {
+      throw 'Bolt ${spec.size} has inconsistent dimensions';
+    }
     var name = '${spec.size}x${Dimension.format(length)}';
     var classSuffix = propertyClass == Steel88 ? "" : '-' + PropertyClasses.token(propertyClass);
     var designation = 'ISO4017-$name$classSuffix';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("HEX-BOLT-" + spec.size, {
+    super(codeOnly ? MachineComponent.customDesignation("HEX-BOLT-" + spec.size, {
       spec: spec,
       length: length,
       propertyClass: PropertyClasses.token(propertyClass)
@@ -188,7 +190,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
     drive = HexHead(spec.acrossFlats);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 4017")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
@@ -203,12 +205,12 @@ class HexBolt extends MachineComponent implements ScrewFastener {
 
   override public function hasGeometry():Bool return true;
 
-  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
+  public function bearingFrame():AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
     0, 0);
   public function headClearanceRadius():Float return acrossCorners / 2;
   public function headBearingRadius():Float return spec.acrossFlats / 2;
   public function screwDrive():ScrewDrive return drive;
-  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0,
+  public function driveFrame():AssemblyFrame return new AssemblyFrame(0, 0,
     spec.headHeight, 1, 0, 0, 0);
   public function threadSpec():ThreadSpec return thread;
   public function fastenerClass():PropertyClass return propertyClass;
@@ -223,8 +225,7 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   }
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var shank = b.label(b.cylinderZ(diameter / 2, -length, 0), "Shank");
@@ -256,8 +257,8 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public function tapHole(depth:Float):Part return Threads.tappedBore(thread.mating(), spec.tapDrill, depth);
 
   /** Counterbored through-hole tool, sized with a 0.5 mm diametral clearance around the hex
-	 * head's corners and 0.5 mm axial clearance above it. The bolt's `head` sits at z=-headHeight-0.5.
-	 */
+   * head's corners and 0.5 mm axial clearance above it. The bolt's `head` sits at z=-headHeight-0.5.
+   */
   public function counterboreHole(depth:Float, fit:ClearanceFit = Medium):Part {
     var seatDepth = spec.headHeight + 0.5;
     if (!(depth > seatDepth)) throw 'Counterbore for ${spec.size} needs depth over $seatDepth';

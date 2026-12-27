@@ -70,9 +70,11 @@ class SweptRemoval {
         var kind = face.surfaceKind();
         try {
           if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-            if (Math.abs(Vector.fromNative(face.faceNormal()).dot(delta.normalized())) > 1e-10) prism(face,
-              delta,
-              pieces);
+            if (Math.abs(Vector.fromNative(face.faceNormal()).dot(delta.normalized())) > 1e-10) {
+              prism(face,
+                delta,
+                pieces);
+            }
           } else if (face.surfaceKind() == CadKit.SurfaceKind.Cone) {
             var axis = Vector.fromNative(face.faceAxis().get_direction()).normalized();
             if (axis.cross(delta.normalized()).length() <= 1e-10) prism(face, delta, pieces);
@@ -98,7 +100,9 @@ class SweptRemoval {
       }
       return {part: result, complete: complete};
     } catch (e:Exception) {
-      for (p in pieces) if (!p.shape.isClosed()) p.close();
+      for (p in pieces) {
+        if (!p.shape.isClosed()) p.close();
+      }
       throw e;
     }
   }
@@ -117,10 +121,14 @@ class SweptRemoval {
   /** Full-set diagonal clears every possible projected bound along a unit direction. */
   public static function analyze(members:Array<RemovalMember>, contactVolumeToleranceMm3:Float = 1e-5):RemovalReport {
     if (members == null || members.length == 0 || members.length > 256
-      || !Math.isFinite(contactVolumeToleranceMm3) || contactVolumeToleranceMm3 < 0) throw "Invalid removal analysis";
-    var ids:Array<String> = [], low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
+      || !Math.isFinite(contactVolumeToleranceMm3) || contactVolumeToleranceMm3 < 0) {
+      throw "Invalid removal analysis";
+    }
+    var ids:Array<String> = [],
+      low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (m in members) {
-      if (ids.indexOf(m.id) >= 0 || m.id == null || m.id == "") throw "Duplicate/invalid removal member";
+      if (ids.contains(m.id) || m.id == null || m.id == "") throw "Duplicate/invalid removal member";
       ids.push(m.id);
       if (Math.abs(m.direction.length() - 1) > 1e-8) throw "Removal direction must be unit length";
       var b = m.part.shape.bounds(), a = Vector.fromNative(b.get_min()), c = Vector.fromNative(b.get_max());
@@ -142,10 +150,12 @@ class SweptRemoval {
         bh.z) > Math.max(al.z,
         bl.z);
     }
-    for (i in 0...members.length) for (j in i + 1...members.length) {
-      if (!meets(members[i].part, members[j].part)) continue;
-      var volume = intersectionVolume(members[i].part, members[j].part);
-      if (volume > contactVolumeToleranceMm3) throw 'Initial overlap ${members[i].id}/${members[j].id}';
+    for (i in 0...members.length) {
+      for (j in i + 1...members.length) {
+        if (!meets(members[i].part, members[j].part)) continue;
+        var volume = intersectionVolume(members[i].part, members[j].part);
+        if (volume > contactVolumeToleranceMm3) throw 'Initial overlap ${members[i].id}/${members[j].id}';
+      }
     }
     for (a in members) {
       var delta = a.direction.scale(travel);
@@ -174,7 +184,7 @@ class SweptRemoval {
       var outer:Null<Part> = null;
       defer {
         swept.part.close();
-        if (outer != null) outer.close();
+        outer?.close();
       }
       if (!swept.complete) {
         outer = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(outerLo.x, outerHi.x, outerLo.y,

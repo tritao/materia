@@ -22,7 +22,8 @@ class SphereFeature extends Feature {
   public function new(centre:Vector, radius:Float) {
     super();
     this.centre = centre;
-    this.radius = new Parameter(this, "sphere.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
+    this.radius = new Parameter(this, "sphere.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
   }
 
   override public function serializationType():String return "sphere";

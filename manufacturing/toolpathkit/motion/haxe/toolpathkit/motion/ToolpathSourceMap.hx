@@ -21,10 +21,12 @@ class ToolpathSourceMap {
   public function provenanceAt(opIndex:Int, distance:Float):Null<Provenance> {
     if (!Math.isFinite(distance) || distance < 0.0) return null;
     var last:Null<ToolpathSourceMapEntry> = null;
-    for (entry in entries) if (entry.opIndex == opIndex) {
-      if (entry.startDistance <= distance && distance < entry.endDistance) return entry.provenance;
-      if (entry.startDistance == 0.0 && entry.endDistance == 0.0 && distance == 0.0) return entry.provenance;
-      last = entry;
+    for (entry in entries) {
+      if (entry.opIndex == opIndex) {
+        if (entry.startDistance <= distance && distance < entry.endDistance) return entry.provenance;
+        if (entry.startDistance == 0.0 && entry.endDistance == 0.0 && distance == 0.0) return entry.provenance;
+        last = entry;
+      }
     }
     return last != null && Math.abs(distance - last.endDistance) <= 1e-12 ? last.provenance : null;
   }

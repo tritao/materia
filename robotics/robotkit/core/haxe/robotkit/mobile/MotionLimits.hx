@@ -11,10 +11,10 @@ class MotionLimits {
 
   public function new(maxLinearSpeed:Float,
       maxAngularSpeed:Float,
-      ?maxLinearAcceleration:Float = 1.0e300,
-      ?maxAngularAcceleration:Float = 1.0e300,
-      ?maxLateralSpeed:Float = -1.0,
-      ?maxLateralAcceleration:Float = -1.0) {
+      maxLinearAcceleration:Float = 1.0e300,
+      maxAngularAcceleration:Float = 1.0e300,
+      maxLateralSpeed:Float = -1.0,
+      maxLateralAcceleration:Float = -1.0) {
     requirePositive(maxLinearSpeed, "maxLinearSpeed");
     requirePositive(maxAngularSpeed, "maxAngularSpeed");
     requirePositive(maxLinearAcceleration, "maxLinearAcceleration");
@@ -39,8 +39,10 @@ class MotionLimits {
     var lateral = clamp(target.lateral, maxLateralSpeed);
     if (durationSeconds != null) {
       if (!Math.isFinite(durationSeconds)
-        || durationSeconds <= 0.0) throw "Acceleration limiting requires a finite positive duration";
-      var origin = previous == null ? Twist2.zero() : previous;
+        || durationSeconds <= 0.0) {
+        throw "Acceleration limiting requires a finite positive duration";
+      }
+      var origin = previous ?? Twist2.zero();
       linear = approach(origin.linear, linear, maxLinearAcceleration * durationSeconds);
       angular = approach(origin.angular, angular, maxAngularAcceleration * durationSeconds);
       lateral = approach(origin.lateral, lateral, maxLateralAcceleration * durationSeconds);

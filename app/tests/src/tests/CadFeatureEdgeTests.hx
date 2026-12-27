@@ -69,8 +69,10 @@ import std.bytes.Bytes;
     check(data.strokeSegments.length == 0, "Shaded omits CAD edge overlay");
     data.setEdgeMode(Feature);
     check(data.strokeSegments.length == features, "Feature mode restores exact stroke count");
-    for (i in 0...features) check(data.strokeSegments[i].get_subelement() == featureIds[i],
-      "Edge selection identity survives display changes");
+    for (i in 0...features) {
+      check(data.strokeSegments[i].get_subelement() == featureIds[i],
+        "Edge selection identity survives display changes");
+    }
     check(data.vertexCount() == streams, "Display modes do not alter surface geometry");
     var scene = new EditorScene([]);
     scene.createRectangle();

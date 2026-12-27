@@ -148,8 +148,9 @@ class ReplicationContactTests {
       "an undecided hole route cannot become a qualified layer footprint");
     jigs = withMasterBody(materia.casting.CastingSolid.Box(50, 40, 2));
     var b0 =
-      machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
-      .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
+      machinekit.structural.InsertHoles
+      .records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
+      .metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
       20))[0];
     var back:materia.casting.InsertHole = {
       id: b0.id,
@@ -233,8 +234,8 @@ class ReplicationContactTests {
       relationshipIds: g0.relationshipIds
     };
     var roundValues = values.copy().setToken("body",
-      materia.casting.InsertSpec
-      .InsertBodyCodec.encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40,
+      materia.casting.InsertSpec.InsertBodyCodec
+      .encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40,
       20)))).setToken("interfaces",
       materia.project.CanonicalJson.write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([ground])))
       .setToken("finish",
@@ -296,7 +297,7 @@ class ReplicationContactTests {
         "exact contact coverage is invariant under a common oblique rigid transform");
       near(areas(report).target, 64, "oblique planar boolean area");
       report = machinekit.structural.PlanarContactCad.coverage(master, F.translation(0, 0, 1), target, F.identity());
-      check(report.status == ToolingCheckStatus.Fail && report.message.indexOf("actual planar stock boundary") >= 0,
+      check(report.status == ToolingCheckStatus.Fail && report.message.contains("actual planar stock boundary"),
         "interior volume section is rejected as a master boundary");
       check(switch report.areas {
         case NotEvaluated:
@@ -306,7 +307,7 @@ class ReplicationContactTests {
       }, "unevaluated coverage areas are not reported as zero");
       var penetrating = own(master.translated(new Vector(0, 0, -2)));
       report = machinekit.structural.PlanarContactCad.coverage(penetrating, F.identity(), target, F.identity());
-      check(report.status == ToolingCheckStatus.Fail && report.message.indexOf("overlaps") >= 0,
+      check(report.status == ToolingCheckStatus.Fail && report.message.contains("overlaps"),
         "coplanar faces with solid interpenetration are rejected");
       var separated = own(target.translated(new Vector(0, 0, -0.005)));
       report = machinekit.structural.PlanarContactCad.coverage(master,
@@ -316,11 +317,11 @@ class ReplicationContactTests {
       check(report.status == ToolingCheckStatus.Unsupported,
         "noncoincident planes do not become an invented tolerance-aware layer projection");
       var bi = F.identity(), error = "";
-      var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(bi.x, bi.y, bi.z, bi.qx, bi.qy,
+      var invalid:AssemblyFrame = new AssemblyFrame(bi.x, bi.y, bi.z, bi.qx, bi.qy,
         bi.qz, 0);
       try machinekit.structural.PlanarContactCad.coverage(master,
         F.identity(), target, invalid) catch (failure:Exception) error = '$failure';
-      check(error.indexOf("finite position and unit rotation") >= 0,
+      check(error.contains("finite position and unit rotation"),
         "invalid reference frames are rejected before native contact operations");
       check(master.valid() && target.valid(), "coverage borrows and preserves its source solids");
       near(master.volume(), 200, "borrowed master remains usable after repeated checks");

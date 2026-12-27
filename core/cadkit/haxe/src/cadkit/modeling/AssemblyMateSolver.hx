@@ -33,10 +33,10 @@ class AssemblyMateSolveResult {
   /** The mates are dependent only at the solved placement (see `AssemblySolveOutcome.degenerate`); `report` is a nearby one's. */
   public final degenerate:Bool;
   /**
-		Mates and closures that add nothing (`AssemblyClosureDiagnosis.impliedOwners`): what to tell a user is
-		redundant. `report.redundantOwners()` also lists overlapping ones, such as a planar and a coaxial mate
-		that both hold one axis, which is how such pairs are meant to be used.
-	*/
+    Mates and closures that add nothing (`AssemblyClosureDiagnosis.impliedOwners`): what to tell a user is
+    redundant. `report.redundantOwners()` also lists overlapping ones, such as a planar and a coaxial mate
+    that both hold one axis, which is how such pairs are meant to be used.
+   */
   public final implied:Array<String>;
   /** Occurrences the mates still let move (a free root, or a part on a movable joint that is still free), when converged. */
   public final movable:Array<String>;
@@ -85,7 +85,7 @@ class AssemblyMateSolveResult {
   }
 }
 
-/**
+/*
 	Places parts by their mates (plan C4.3). Every root occurrence except the
 	grounded ones (or, when none is grounded, the first root) is a free rigid
 	body; the movable joints between a mated occurrence and its root that are
@@ -95,9 +95,9 @@ class AssemblyMateSolveResult {
 	diagnosed: the report's degrees of freedom are what the mates leave free.
 */
 /**
-	What a mate solve works on (see `AssemblyMateSolver.setup`): the flattened definition and its kinematics, the
-	problem of every mate and closure over what may move, the seed state, and the solve settings.
-*/
+  What a mate solve works on (see `AssemblyMateSolver.setup`): the flattened definition and its kinematics, the
+  problem of every mate and closure over what may move, the seed state, and the solve settings.
+ */
 class AssemblyMateSetup {
   public final flat:AssemblyDefinition;
   public final kinematics:AssemblyKinematics;
@@ -176,8 +176,8 @@ class AssemblyMateSolver {
       });
     var solution = outcome.solution, report = outcome.report;
     var redundant = report.redundantOwners();
-    var implied = outcome.status == "converged"
-      && redundant.length > 0 ? AssemblyClosureDiagnosis.impliedOwners(problem,
+    var implied = (outcome.status == "converged"
+      && redundant.length > 0) ? AssemblyClosureDiagnosis.impliedOwners(problem,
       solution.state,
       scale,
       redundant) : [];
@@ -211,10 +211,10 @@ class AssemblyMateSolver {
   }
 
   /**
-		The problem a mate solve or drag works on. Every root occurrence except the grounded ones (or, when none is
-		grounded, the first root) is a free rigid body; the movable joints between a mated occurrence and its root
-		that are neither driven nor coupled may move too.
-	*/
+    The problem a mate solve or drag works on. Every root occurrence except the grounded ones (or, when none is
+    grounded, the first root) is a free rigid body; the movable joints between a mated occurrence and its root
+    that are neither driven nor coupled may move too.
+   */
   public static function setup(definition:AssemblyDefinition,
       ?state:AssemblyStateRecord,
       ?options:AssemblyMateSolveOptions):AssemblyMateSetup {
@@ -228,7 +228,7 @@ class AssemblyMateSolver {
     var rootIds = [for (occurrence in flat.occurrences) if (roots.exists(occurrence.id)) occurrence];
     var grounded = [for (occurrence in rootIds) if (occurrence.grounded == true) occurrence.id];
     if (grounded.length == 0 && rootIds.length > 0) grounded.push(rootIds[0].id);
-    var freeRoots = [for (occurrence in rootIds) if (grounded.indexOf(occurrence.id) < 0) occurrence.id];
+    var freeRoots = [for (occurrence in rootIds) if (!grounded.contains(occurrence.id)) occurrence.id];
     var dofs = reachedDofs(flat, model);
     var seed = new KinematicState(model);
     if (flatState != null) {
@@ -236,22 +236,26 @@ class AssemblyMateSolver {
         var dof = model.dofIndex(coordinate.joint);
         if (dof >= 0) seed.q[dof] = coordinate.value;
       }
-      for (root in flatState.rootPoses) seed.setRootPose(kinematics.body(root.occurrence),
-        AssemblyFrames.toTransform(root.pose));
+      for (root in flatState.rootPoses) {
+        seed.setRootPose(kinematics.body(root.occurrence),
+          AssemblyFrames.toTransform(root.pose));
+      }
     }
     var problem = new KinematicProblem(model).setActiveDofs(dofs);
     for (id in freeRoots) problem.setRootMotion(kinematics.body(id), RootMotion.Floating);
-    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(model,
-      closure,
-      settings.positionTolerance,
-      settings.angularTolerance));
+    for (closure in 0...model.closureCount()) {
+      problem.add(new ClosureTask(model,
+        closure,
+        settings.positionTolerance,
+        settings.angularTolerance));
+    }
     return new AssemblyMateSetup(flat, kinematics, problem, dofs, freeRoots, seed, settings, AssemblySolve.scale(flat));
   }
 
   /**
-		`state` with `rootPoses` and `jointCoordinates` written over it: a solve's or drag's placement as a
-		configuration of `definition` that keeps every coordinate the mates did not move.
-	*/
+    `state` with `rootPoses` and `jointCoordinates` written over it: a solve's or drag's placement as a
+    configuration of `definition` that keeps every coordinate the mates did not move.
+   */
   public static function merge(definition:AssemblyDefinition,
       state:AssemblyStateRecord,
       rootPoses:Array<AssemblyRootPose>,
@@ -261,9 +265,11 @@ class AssemblyMateSolver {
     }];
     for (solved in jointCoordinates) {
       var found = false;
-      for (i in 0...coordinates.length) if (coordinates[i].joint == solved.joint) {
-        coordinates[i] = {joint: coordinates[i].joint, value: solved.value};
-        found = true;
+      for (i in 0...coordinates.length) {
+        if (coordinates[i].joint == solved.joint) {
+          coordinates[i] = {joint: coordinates[i].joint, value: solved.value};
+          found = true;
+        }
       }
       if (!found) coordinates.push({joint: solved.joint, value: solved.value});
     }
@@ -272,9 +278,11 @@ class AssemblyMateSolver {
     }];
     for (solved in rootPoses) {
       var found = false;
-      for (i in 0...poses.length) if (poses[i].occurrence == solved.occurrence) {
-        poses[i] = {occurrence: poses[i].occurrence, pose: solved.pose};
-        found = true;
+      for (i in 0...poses.length) {
+        if (poses[i].occurrence == solved.occurrence) {
+          poses[i] = {occurrence: poses[i].occurrence, pose: solved.pose};
+          found = true;
+        }
       }
       if (!found) poses.push({occurrence: solved.occurrence, pose: solved.pose});
     }
@@ -299,8 +307,12 @@ class AssemblyMateSolver {
       var block = layout.blockOfRoot[model.bodyRoot[body]];
       if (block >= 0) {
         var firstColumn = layout.rootColumns[block];
-        for (k in 0...kinematicskit.JacobianLayout.columnsFor(layout.rootModes[block])) if (freeColumn(firstColumn
-          + k)) moves = true;
+        for (k in 0...kinematicskit.JacobianLayout.columnsFor(layout.rootModes[block])) {
+          if (freeColumn(firstColumn
+            + k)) {
+            moves = true;
+          }
+        }
       }
       for (joint in model.bodyChain[body]) {
         for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) {
@@ -317,19 +329,22 @@ class AssemblyMateSolver {
   static function nudge(k:Int):Float return AssemblySolve.WITNESS_STEP * [1.0, 0.6, 0.8][k % 3];
 
   /**
-		`definition` with each solved free root's initial pose and each reached
-		joint's default value replaced by the solve: the design-time placement.
-		Only for definitions without nested assemblies (a nested member's pose
-		is not an occurrence of the root definition).
-	*/
+    `definition` with each solved free root's initial pose and each reached
+    joint's default value replaced by the solve: the design-time placement.
+    Only for definitions without nested assemblies (a nested member's pose
+    is not an occurrence of the root definition).
+   */
   public static function place(definition:AssemblyDefinition, result:AssemblyMateSolveResult):AssemblyDefinition {
     if (definition.assemblies != null && definition.assemblies.length
-      > 0)
+      > 0) {
       throw "Placing mates into a definition with nested assemblies is not supported; use the solve's state instead";
+    }
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
     var occurrences = [for (occurrence in copy.occurrences) {
       var nextPose = occurrence.initialPose;
-      for (root in result.rootPoses) if (occurrence.id == root.occurrence) nextPose = root.pose;
+      for (root in result.rootPoses) {
+        if (occurrence.id == root.occurrence) nextPose = root.pose;
+      }
       nextPose == occurrence.initialPose ? occurrence : {
         id: occurrence.id,
         definition: occurrence.definition,
@@ -345,7 +360,9 @@ class AssemblyMateSolver {
     }];
     var joints = [for (joint in copy.joints) {
       var nextValue = joint.defaultValue;
-      for (coordinate in result.jointCoordinates) if (joint.id == coordinate.joint) nextValue = coordinate.value;
+      for (coordinate in result.jointCoordinates) {
+        if (joint.id == coordinate.joint) nextValue = coordinate.value;
+      }
       nextValue == joint.defaultValue ? joint : {
         id: joint.id,
         type: joint.type,
@@ -389,23 +406,35 @@ class AssemblyMateSolver {
   /** Movable tree joints between each mate's occurrences and their roots that are neither driven nor coupled. */
   static function reachedDofs(flat:AssemblyDefinition, model:kinematicskit.KinematicModel):Array<Int> {
     var parentJoint = new Map<String, KinematicJoint>();
-    for (joint in flat.joints) if (joint.role == AssemblyJointRole.Tree) parentJoint.set(joint.child, joint);
+    for (joint in flat.joints) {
+      if (joint.role == AssemblyJointRole.Tree) parentJoint.set(joint.child, joint);
+    }
     var coupled = new Map<String, Bool>();
-    if (flat.couplings != null) for (coupling in flat.couplings) coupled.set(coupling.target, true);
+    if (flat.couplings != null) {
+      for (coupling in flat.couplings) coupled.set(coupling.target, true);
+    }
     var reached = new Map<String, Bool>();
-    if (flat.mates != null) for (mate in flat.mates) for (start in [mate.first, mate.second]) {
-      var current:Null<String> = start;
-      while (current != null) {
-        var joint = parentJoint.get(current);
-        if (joint == null) break;
-        reached.set(joint.id, true);
-        current = joint.parent;
+    if (flat.mates != null) {
+      for (mate in flat.mates) {
+        for (start in [mate.first, mate.second]) {
+          var current:Null<String> = start;
+          while (current != null) {
+            var joint = parentJoint.get(current);
+            if (joint == null) break;
+            reached.set(joint.id, true);
+            current = joint.parent;
+          }
+        }
       }
     }
     var dofs:Array<Int> = [];
-    for (joint in flat.joints) if (reached.exists(joint.id)
-      && AssemblyDefinitionCodec.hasCoordinate(joint.type) && joint.driven != true
-      && !coupled.exists(joint.id) && model.dofIndex(joint.id) >= 0) dofs.push(model.dofIndex(joint.id));
+    for (joint in flat.joints) {
+      if (reached.exists(joint.id)
+        && AssemblyDefinitionCodec.hasCoordinate(joint.type) && joint.driven != true
+        && !coupled.exists(joint.id) && model.dofIndex(joint.id) >= 0) {
+        dofs.push(model.dofIndex(joint.id));
+      }
+    }
     return dofs;
   }
 }

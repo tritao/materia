@@ -20,8 +20,7 @@ class TableHousing extends MachineComponent {
       parameters(),
       v -> new TableHousing(v)).numbered(_ -> "HOBBER-TABLE-HOUSING").procured(_ -> Make("casting and machining")));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table housing",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary table housing",
     "TABLE-HOUSING-180",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -54,6 +53,5 @@ class TableHousing extends MachineComponent {
     return b.label(b.cutAll(ComponentEnvelopes.recordAnnular(b, values()), tools, labels), "Seats");
   }
   override public function componentType():Null<ComponentType> return recipeType();
-
 
 }

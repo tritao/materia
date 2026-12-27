@@ -10,7 +10,7 @@ import motionkit.program.MotionProgram;
   first plans while later ones are still to be made. Each step delivers what
   it plans to `sink`, which owns the plans from then on; a compilation owns
   only the motion it has not finished planning.
-**/
+ **/
 @:allow(motionkit.robot.ProgramCompiler)
 @:allow(motionkit.robot.ProgramSectionLowering)
 class ProgramCompilation implements ProgramPlanningWork implements std.Disposable {
@@ -34,8 +34,8 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
   var sectionIndex:Int = 0;
   var sectionCursor:Null<motionkit.robot.PathSampler.TimingSectionCursor> = null;
   var streaming:Null<StreamingPathMotion> = null;
-  var streamingComplete:Null<Void->Void> = null;
-  var streamingCleanup:Null<Void->Void> = null;
+  var streamingComplete:Null<() -> Void> = null;
+  var streamingCleanup:Null<() -> Void> = null;
   var sectionCurves:Null<Array<motionkit.planner.JointPathSamples>> = null;
   var sectionFeed:Float = 0.0;
   var sectionEvents:Array<PathEvent> = [];
@@ -48,8 +48,12 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
       sink:ProgramSink) {
     if (sink == null) throw "Program compilation needs a sink";
     if (program == null || initialQ == null || initialQ.length
-      != compiler.solver.jointCount()) throw "Program compiler needs a program and complete start position";
-    for (value in initialQ) if (!Math.isFinite(value)) throw "Non-finite program start position";
+      != compiler.solver.jointCount()) {
+      throw "Program compiler needs a program and complete start position";
+    }
+    for (value in initialQ) {
+      if (!Math.isFinite(value)) throw "Non-finite program start position";
+    }
     this.compiler = compiler;
     this.program = program;
     this.q = initialQ.copy();
@@ -59,8 +63,6 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
   }
 
   public function workerCompiler():ProgramCompiler return compiler;
-
-
 
   /** Plans the next op, or the next stretch of a path op. Returns false once the whole program is planned. */
   public function step():Bool return compiler.advance(this);
@@ -76,7 +78,7 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
       var abandon = unfinished.abandon;
       if (abandon != null) abandon();
     }
-    if (streaming != null) streaming.dispose();
+    streaming?.dispose();
     var cleanup = streamingCleanup;
     if (cleanup != null) cleanup();
     streaming = null;

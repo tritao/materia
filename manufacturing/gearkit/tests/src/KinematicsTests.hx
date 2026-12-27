@@ -22,7 +22,7 @@ class KinematicsTests {
   }
   static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.isFinite(a)
     && Math.abs(a - b) <= tolerance, '$message: $a versus $b (tol $tolerance)');
-  static function rejects(f:Void->Void, fragment:String):Void {
+  static function rejects(f:() -> Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
     check(error.contains(fragment), 'expected "$fragment", got "$error"');
@@ -109,8 +109,11 @@ class KinematicsTests {
       var phi = 0.0173 * i + 0.003;
       // The stencil is only valid away from arc joins, where w'' jumps.
       var nearJoin = false;
-      for (b in cam.breakpoints()) for (m in [b, Math.PI - b, Math.PI + b, 2 * Math.PI - b, 2 * Math.PI + b])
-        if (Math.abs(phi - m) < 4 * h) nearJoin = true;
+      for (b in cam.breakpoints()) {
+        for (m in [b, Math.PI - b, Math.PI + b, 2 * Math.PI - b, 2 * Math.PI + b]) {
+          if (Math.abs(phi - m) < 4 * h) nearJoin = true;
+        }
+      }
       if (nearJoin) continue;
       var dv = (-d.v(phi + 2 * h) + 8 * d.v(phi + h) - 8 * d.v(phi - h) + d.v(phi - 2 * h)) / (12 * h);
       worstInextensible = Math.max(worstInextensible, Math.abs(cam.w(phi) + dv));
@@ -167,14 +170,16 @@ class KinematicsTests {
     for (cam in cams()) {
       var kin = new StrainWaveKinematics(200, 202, new WaveDeformation(cam, RN));
       var q = new Vec2(0.07, 29.9);
-      for (theta in [0.0, 0.3, 1.1, 2.9]) for (delta in [0.0, 0.05, 0.4, 0.9, 1.4]) {
-        var p = kin.poseAt(theta, delta).apply(q);
-        var m = kin.poseAt(theta, -delta).apply(new Vec2(-q.x, q.y));
-        // reflect p about the axis through the origin at angle theta from +Y
-        var r = p.rotated(-theta);
-        var reflected = new Vec2(-r.x, r.y).rotated(theta);
-        near(reflected.x, m.x, 1e-11, '${cam.name()} mirrored pose x');
-        near(reflected.y, m.y, 1e-11, '${cam.name()} mirrored pose y');
+      for (theta in [0.0, 0.3, 1.1, 2.9]) {
+        for (delta in [0.0, 0.05, 0.4, 0.9, 1.4]) {
+          var p = kin.poseAt(theta, delta).apply(q);
+          var m = kin.poseAt(theta, -delta).apply(new Vec2(-q.x, q.y));
+          // reflect p about the axis through the origin at angle theta from +Y
+          var r = p.rotated(-theta);
+          var reflected = new Vec2(-r.x, r.y).rotated(theta);
+          near(reflected.x, m.x, 1e-11, '${cam.name()} mirrored pose x');
+          near(reflected.y, m.y, 1e-11, '${cam.name()} mirrored pose y');
+        }
       }
       // At the major axis the tooth sits W0 farther out, untilted; at the minor axis W < 0.
       var major = kin.poseAt(0, 0);

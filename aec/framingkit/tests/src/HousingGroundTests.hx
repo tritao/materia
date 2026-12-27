@@ -42,19 +42,22 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
   final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-g1.hxon")).unwrap();
   final rows = HousingFloor.cuts(plan).unwrap().trim().split("\n");
   rows.shift();
-  for (axis in ["X", "Y"]) for (batch in ["separate", "pooled"]) {
-    var area = 0.0;
-    final sheets:Map<String, Bool> = [];
-    for (row in rows) {
-      final f = row.split(",");
-      if (f[0] != axis || f[1] != batch) continue;
-      sheets.set(f[2] + "/" + f[3], true);
-      final w = Float.parse(f[9]).unwrapOr(Math.NaN), h = Float.parse(f[10]).unwrapOr(Math.NaN);
-      Expect.that(Float.parse(f[7]).unwrapOr(Math.NaN) + w <= 1200 && Float.parse(f[8]).unwrapOr(Math.NaN) + h <= 600);
-      area += w * h;
+  for (axis in ["X", "Y"]) {
+    for (batch in ["separate", "pooled"]) {
+      var area = 0.0;
+      final sheets:Map<String, Bool> = [];
+      for (row in rows) {
+        final f = row.split(",");
+        if (f[0] != axis || f[1] != batch) continue;
+        sheets.set(f[2] + "/" + f[3], true);
+        final w = Float.parse(f[9]).unwrapOr(Math.NaN), h = Float.parse(f[10]).unwrapOr(Math.NaN);
+        Expect.that(Float.parse(f[7]).unwrapOr(Math.NaN) + w <= 1200
+          && Float.parse(f[8]).unwrapOr(Math.NaN) + h <= 600);
+        area += w * h;
+      }
+      final count = [for (id in sheets.keys()) id].length;
+      Expect.equal(count, batch == "pooled" ? (axis == "Y" ? 123 : 126) : (axis == "Y" ? 128 : 129));
+      closeGround(area / 1e6, 84.82328);
     }
-    final count = [for (id in sheets.keys()) id].length;
-    Expect.equal(count, batch == "pooled" ? (axis == "Y" ? 123 : 126) : (axis == "Y" ? 128 : 129));
-    closeGround(area / 1e6, 84.82328);
   }
 }

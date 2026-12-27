@@ -41,7 +41,9 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
       welder:SimulatedWelder) {
     if (profile == null || mobileBase == null
       || robot == null || simulation == null || robotIndex < 0 || !Math.isFinite(timestep) || timestep <= 0
-      || welder == null) throw "Mobile power simulation needs its CAD profile, robot, timestep and welder";
+      || welder == null) {
+      throw "Mobile power simulation needs its CAD profile, robot, timestep and welder";
+    }
     this.profile = profile;
     this.mobileBase = mobileBase;
     this.robot = robot;
@@ -96,7 +98,9 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
     var names = robot.robot.description().joints;
     var leftWheel = profileWheel("left"), rightWheel = profileWheel("right");
     if (names.length != snapshot.efforts.length || names.length
-      != snapshot.velocities.length) throw "Mobile power snapshot and CAD joint map have different lengths";
+      != snapshot.velocities.length) {
+      throw "Mobile power snapshot and CAD joint map have different lengths";
+    }
     for (index in 0...names.length) {
       var mechanical = snapshot.efforts.get(index) * snapshot.velocities.get(index);
       // The stepper drives do not regenerate during braking; negative joint work is dissipated.
@@ -151,11 +155,14 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
       "simulation",
       "simulation",
       initial.remainingEnergyWattHours);
-    armMechanicalWatts = driveMechanicalWatts = weldAcWatts = packLoadWatts = 0;
+    armMechanicalWatts = 0;
+    driveMechanicalWatts = 0;
+    weldAcWatts = 0;
+    packLoadWatts = 0;
     welder.supplyReady = battery.supplyAvailable;
   }
 
   public function present():Void {}
   /** Nothing to retire: the session's own release takes what this member holds. */
-  public function dispose(?releases:Array<Void->Void>):Void {}
+  public function dispose(?releases:Array<() -> Void>):Void {}
 }

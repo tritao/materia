@@ -21,14 +21,18 @@ class MoldVolumeBounds {
       var bounds = CastingProfileGeometry.bounds(profile.contour);
       var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (x in [bounds.x, bounds.x + bounds.width]) for (y in [bounds.y, bounds.y + bounds.height]) for (z in [
-        0.0,
-        profile.depth
-      ]) {
-        var point = F.transformPoint(profile.pose, x, y, z), coordinates = [point.x, point.y, point.z];
-        for (axis in 0...3) {
-          low[axis] = Math.min(low[axis], coordinates[axis]);
-          high[axis] = Math.max(high[axis], coordinates[axis]);
+      for (x in [bounds.x, bounds.x + bounds.width]) {
+        for (y in [bounds.y, bounds.y + bounds.height]) {
+          for (z in [
+            0.0,
+            profile.depth
+          ]) {
+            var point = F.transformPoint(profile.pose, x, y, z), coordinates = [point.x, point.y, point.z];
+            for (axis in 0...3) {
+              low[axis] = Math.min(low[axis], coordinates[axis]);
+              high[axis] = Math.max(high[axis], coordinates[axis]);
+            }
+          }
         }
       }
       boxes.push({

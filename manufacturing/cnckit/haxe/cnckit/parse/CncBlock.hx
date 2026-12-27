@@ -19,8 +19,8 @@ class CncBlock {
       ?arguments:Map<String, String>) {
     this.words = words.copy();
     this.span = span;
-    this.comments = comments == null ? [] : comments.copy();
+    this.comments = comments?.copy() ?? [];
     this.command = command;
-    this.arguments = arguments == null ? new Map() : arguments;
+    this.arguments = arguments ?? new Map();
   }
 }

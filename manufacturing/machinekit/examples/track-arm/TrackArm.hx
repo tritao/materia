@@ -22,9 +22,11 @@ class TrackArm extends LinearTrack {
       RobotArm.PAD_HEIGHT,
       "rubber",
       "track station", true);
-    for (station in [0, 1]) addComponent(station == 0 ? "padPick" : "padPlace",
-      pad,
-      AssemblyFrames.translation(station * axis.upper + RobotArm.PICK_X, RobotArm.WORK_Y, tableTop));
+    for (station in [0, 1]) {
+      addComponent(station == 0 ? "padPick" : "padPlace",
+        pad,
+        AssemblyFrames.translation(station * axis.upper + RobotArm.PICK_X, RobotArm.WORK_Y, tableTop));
+    }
     addComponent("workpiece",
       new ArmBlock(RobotArm.WORKPIECE_WIDTH,
       RobotArm.WORKPIECE_WIDTH,

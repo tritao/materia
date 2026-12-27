@@ -22,10 +22,10 @@ class PrinterOpCoverage {
   }
 
   static function near(actual:Float, expected:Float, message:String,
-      ?tolerance:Float = 1e-12):Void check(Math.abs(actual - expected) <= tolerance,
+      tolerance:Float = 1e-12):Void check(Math.abs(actual - expected) <= tolerance,
     '$message: expected $expected, got $actual');
 
-  static function rejects(action:Void->Void, fragment:String):Void {
+  static function rejects(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'expected "$fragment" in "$message"');
@@ -37,7 +37,7 @@ class PrinterOpCoverage {
     new ToolLibrary(),
     [new Setup("1", new Vec3(0, 0, 0))]);
 
-  static function line(x0:Float, x1:Float, ?z:Float = 0.0):ToolpathOp return ToolpathOp.Move(Cut,
+  static function line(x0:Float, x1:Float, z:Float = 0.0):ToolpathOp return ToolpathOp.Move(Cut,
     PathGeometry.Line(new Vec3(x0, 0, z), new Vec3(x1, 0, z)),
     0.05,
     0.0,

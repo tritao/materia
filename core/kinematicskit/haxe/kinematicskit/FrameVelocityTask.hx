@@ -29,13 +29,15 @@ class FrameVelocityTask implements KinematicTask {
 
   public function new(model:KinematicModel, body:Int, ?offset:Transform3, ?name:String) {
     if (model == null
-      || body < 0 || body >= model.bodyCount()) throw "Frame velocity task requires a body of the model";
+      || body < 0 || body >= model.bodyCount()) {
+      throw "Frame velocity task requires a body of the model";
+    }
     this.body = body;
     FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset,
       "Frame velocity task offset"),
       offsetFlat,
       0);
-    this.name = name == null ? model.bodyIds[body] + " velocity" : name;
+    this.name = name ?? model.bodyIds[body] + " velocity";
   }
 
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
@@ -49,7 +51,9 @@ class FrameVelocityTask implements KinematicTask {
   /** Expresses the twist relative to the frame `reference · referenceOffset`. Returns this. */
   public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameVelocityTask {
     if (reference < 0
-      || reference >= model.bodyCount()) throw "Frame velocity task reference must be a body of the model";
+      || reference >= model.bodyCount()) {
+      throw "Frame velocity task reference must be a body of the model";
+    }
     referenceBody = reference;
     FlatTransform.write(referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
       "Frame velocity task reference offset"),
@@ -113,7 +117,9 @@ class FrameVelocityTask implements KinematicTask {
       residual[row + 3 * block + 1] = scale * world.y;
       residual[row + 3 * block + 2] = scale * world.z;
     }
-    for (r in 0...6) for (c in 0...w)
-      jacobian[(row + r) * w + c] = weight * (r < 3 ? 1.0 : angularLength) * pointJacobian[r * w + c];
+    for (r in 0...6) {
+      for (c in 0...w)
+        jacobian[(row + r) * w + c] = weight * (r < 3 ? 1.0 : angularLength) * pointJacobian[r * w + c];
+    }
   }
 }

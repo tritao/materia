@@ -14,7 +14,7 @@ import toolpathkit.setup.WireSet;
   Four linear tower coordinates with the controller's feed words. Curves become
   synchronized chords with conservative face/tower bounds. Initial axes
   are explicit: export never invents an approach to a discontinuous path.
-**/
+ **/
 class HotWireWriter {
   public static function write(program:ToolpathProgram,
       controller:CncController, initial:Array<Float>, ?options:HotWirePostSettings):String {
@@ -22,7 +22,7 @@ class HotWireWriter {
     if (rawSettings == null) throw "Hot-wire export needs a program and configured controller";
     final settings:HotWireSettings = rawSettings;
     HotWireSettings.requireAxes(initial);
-    var budget = options == null ? new HotWirePostSettings() : options;
+    var budget = options ?? new HotWirePostSettings();
     var frame = ToolpathFrame.of(program), letters = settings.axisLetters(), offset = settings.workOffset(54);
     var marlin = settings.marlin;
     var lines = marlin != null ? ["G21", "G90", "M5"] : [
@@ -44,12 +44,14 @@ class HotWireWriter {
       var wire = setup.wireFrame;
       if (wire == null || Math.abs(wire.direction.x) > 1e-10 || Math.abs(wire.direction.z) > 1e-10)
         throw "Hot-wire tower export needs material planes parallel to the tower planes";
-      var declared = setup.wireSet == null ? WireSet.single() : setup.wireSet;
+      var declared = setup.wireSet ?? WireSet.single();
       if (declared.count != settings.wires.count)
         throw "Hot-wire export wire count differs from controller configuration";
       var actual = settings.wires.offsets, wanted = declared.offsets;
-      for (i in 0...actual.length) if (wire.vector(wanted[i]).distanceTo(settings.frame.vector(actual[i])) > 1e-9)
-        throw "Hot-wire export wire order or offsets differ from controller configuration";
+      for (i in 0...actual.length) {
+        if (wire.vector(wanted[i]).distanceTo(settings.frame.vector(actual[i])) > 1e-9)
+          throw "Hot-wire export wire order or offsets differ from controller configuration";
+      }
     }
     if (settings.flavour == LinuxCnc && letters.join("") == "XYUV") {
       // AXIS foam preview displays tower planes in its own Z direction.
@@ -83,17 +85,20 @@ class HotWireWriter {
             if (Math.abs(pair.a.z - wireFrame.stationA) > 1e-12 || Math.abs(pair.b.z - wireFrame.stationB) > 1e-12)
               throw "Hot-wire geometry is outside its declared material station planes";
           }
-          for (i in 0...4) if (Math.abs(start[i] - current[i]) > Math.min(1e-8, budget.tolerance / 16))
-            throw "Discontinuous hot-wire path: initial/previous tower coordinates do not match its start";
+          for (i in 0...4) {
+            if (Math.abs(start[i] - current[i]) > Math.min(1e-8, budget.tolerance / 16))
+              throw "Discontinuous hot-wire path: initial/previous tower coordinates do not match its start";
+          }
           var rapid = kind == Rapid || kind == Link || kind == Retract;
           if (!rapid && (!(speed > 0) || !Math.isFinite(speed))) throw "Hot-wire feed needs positive finite speed";
           var beginning = frame.wirePoints(geometry, 0, machine),
             finish = frame.wirePoints(geometry, length, machine);
           var span = beginning.b.y - beginning.a.y;
           if (!(Math.abs(span) > 1e-12)) throw "Hot-wire stations must be apart along the towers";
-          for (pair in [beginning, finish])
+          for (pair in [beginning, finish]) {
             if (Math.abs(pair.a.y - beginning.a.y) > 1e-10 || Math.abs(pair.b.y - beginning.b.y) > 1e-10)
               throw "Hot-wire material planes must remain fixed";
+          }
           var gainA = 1.0, gainB = 1.0;
           for (guide in [settings.left, settings.right]) {
             var t = (guide.y - beginning.a.y) / span;
@@ -106,13 +111,15 @@ class HotWireWriter {
           if (pieces > budget.maxSegments - segments) throw "Hot-wire chord subdivision exceeds the segment budget";
           var seconds = rapid ? 0.0 : length / speed / pieces;
           var rapidSpeed:Null<Float> = budget.rapidGuideSpeed;
-          if (marlin != null && rapid) switch marlin.rapid {
-            case FixedFeed(fixed):
-              if (rapidSpeed != null && Math.abs(rapidSpeed - fixed) > 1e-12)
-                throw "Post rapid speed differs from fixed Marlin G0_FEEDRATE";
-              rapidSpeed = fixed;
-            case _:
-              if (rapidSpeed == null) throw "Marlin rapid export needs explicit guide speed";
+          if (marlin != null && rapid) {
+            switch marlin.rapid {
+              case FixedFeed(fixed):
+                if (rapidSpeed != null && Math.abs(rapidSpeed - fixed) > 1e-12)
+                  throw "Post rapid speed differs from fixed Marlin G0_FEEDRATE";
+                rapidSpeed = fixed;
+              case _:
+                if (rapidSpeed == null) throw "Marlin rapid export needs explicit guide speed";
+            }
           }
           pathControl(rapid ? 0 : tolerance);
           var previous = current.copy();
@@ -137,7 +144,9 @@ class HotWireWriter {
             if (Math.sqrt(2) * quantization * materialGain > budget.tolerance / 2)
               throw "Hot-wire coordinates exceed decimal geometry precision";
             var moved = false;
-            for (axis in 0...4) if (represented[axis] != previous[axis]) moved = true;
+            for (axis in 0...4) {
+              if (represented[axis] != previous[axis]) moved = true;
+            }
             if (!rapid || marlin != null) {
               if (!moved) throw "Hot-wire feed chord collapses at decimal coordinate precision";
               var f = 60 / seconds;
@@ -145,7 +154,9 @@ class HotWireWriter {
                 if (rapid) {
                   if (rapidSpeed == null) throw "Marlin rapid needs guide speed";
                   f = rapidSpeed * 60000;
-                } else f = settings.feedDistance(previous, represented) * 60000 / seconds;
+                } else {
+                  f = settings.feedDistance(previous, represented) * 60000 / seconds;
+                }
               }
               var word = decimal(f), parsed = Float.parse(word).unwrapOr(Float.NaN);
               if (!(parsed > 0) || Math.abs(f - parsed) > budget.relativeTimeTolerance * f)

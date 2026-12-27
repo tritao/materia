@@ -6,9 +6,9 @@ import std.bytes.Bytes;
 /** Intersects the calibrated laser sheet with the measured depth surface. */
 class DepthLaserProfiler {
   /** Bound the amplification of local surface-normal error at the stripe. */
-  public static inline var MAX_NORMAL_AMPLIFICATION:Float = 5;
+  public static inline final MAX_NORMAL_AMPLIFICATION:Float = 5;
   /** A local tangent needs smooth direction evidence from three pixels. */
-  public static inline var MAX_PATCH_TURN_RADIANS:Float = 0.08726646259971647;
+  public static inline final MAX_PATCH_TURN_RADIANS:Float = 0.08726646259971647;
   static final MIN_PATCH_DIRECTION_DOT_SQUARED = Math.cos(MAX_PATCH_TURN_RADIANS) * Math.cos(MAX_PATCH_TURN_RADIANS);
 
   public final calibration:LaserCalibration;
@@ -24,22 +24,26 @@ class DepthLaserProfiler {
     if (depth.length != c.width * c.height * 4) throw "Laser depth dimensions differ from calibration";
     var vertices:Array<Null<LaserPoint>> = [];
     var tangent = Math.tan(c.fovY / 2), aspect = c.width / c.height;
-    for (row in 0...c.height) for (column in 0...c.width) {
-      var value = depth.getFloat((row * c.width + column) * 4);
-      if (!Math.isFinite(value) || value < 0 || value >= 1) {
-        vertices.push(null);
-        continue;
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        var value = depth.getFloat((row * c.width + column) * 4);
+        if (!Math.isFinite(value) || value < 0 || value >= 1) {
+          vertices.push(null);
+          continue;
+        }
+        var x = 2 * c.nearMeters * c.farMeters
+          / (c.farMeters + c.nearMeters - (2 * value - 1) * (c.farMeters - c.nearMeters));
+        // Screen right is -Y; image rows increase downwards, opposite camera +Z.
+        vertices.push(new LaserPoint(x, -(2 * (column + 0.5) / c.width - 1) * tangent * aspect * x,
+          (1 - 2 * (row + 0.5) / c.height) * tangent * x));
       }
-      var x = 2 * c.nearMeters * c.farMeters
-        / (c.farMeters + c.nearMeters - (2 * value - 1) * (c.farMeters - c.nearMeters));
-      // Screen right is -Y; image rows increase downwards, opposite camera +Z.
-      vertices.push(new LaserPoint(x, -(2 * (column + 0.5) / c.width - 1) * tangent * aspect * x,
-        (1 - 2 * (row + 0.5) / c.height) * tangent * x));
     }
     var points:Array<LaserPoint> = [];
-    for (row in 0...c.height) for (column in 0...c.width) {
-      var point = surfacePoint(vertices, row, column, tangent, aspect);
-      if (point != null) points.push(point);
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        var point = surfacePoint(vertices, row, column, tangent, aspect);
+        if (point != null) points.push(point);
+      }
     }
     points.sort((a, b) -> {
       var aa = LaserCalibration.dot(a, c.axis), bb = LaserCalibration.dot(b, c.axis);

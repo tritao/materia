@@ -14,7 +14,9 @@ class EngineeringMetadata implements ComponentFacet {
     errorsBasis = basis(values.token("errorsBasis"));
     source = values.token("source");
     if ((ratingsBasis == Catalog
-      || errorsBasis == Catalog) && source.trim() == "") throw "Catalog basis requires a source";
+      || errorsBasis == Catalog) && source.trim() == "") {
+      throw "Catalog basis requires a source";
+    }
   }
   /** Ratings and errors both assumed, with what the assumption rests on (or what is still unqualified). */
   public static function assumed(source:String):EngineeringMetadata
@@ -42,7 +44,9 @@ class EngineeringMetadata implements ComponentFacet {
   public function check(component:MachineComponent):Void {}
   public function describe():String return 'ratings: $ratingsBasis; errors: $errorsBasis; source: $source';
   public static function of(component:MachineComponent):Null<EngineeringMetadata> {
-    for (f in component.facets()) if (f is EngineeringMetadata) return f;
+    for (f in component.facets()) {
+      if (f is EngineeringMetadata) return f;
+    }
     return null;
   }
   /** An unverified reference row carries its source instead of implying catalogue verification. */

@@ -21,7 +21,9 @@ class VacuumSourceFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<VacuumSourceFacet> {
-    for (facet in component.facets()) if (facet is VacuumSourceFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is VacuumSourceFacet) return facet;
+    }
     return null;
   }
 }

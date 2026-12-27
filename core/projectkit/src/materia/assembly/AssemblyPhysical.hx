@@ -27,7 +27,6 @@ typedef AssemblyPhysicalData = {
   var parts:Array<AssemblyPhysicalPart>;
 }
 
-
 class AssemblyPhysical {
   /**
    * An occurrence's convex collision pieces, in CAD units in its component's frame: the component's
@@ -37,13 +36,17 @@ class AssemblyPhysical {
   public static function collisionPieces(occurrence:String,
       component:AssemblyComponentDefinition,
       part:Null<AssemblyPhysicalPart>):Array<Array<Float>> {
-    var pieces = component.collisionHulls != null ? component.collisionHulls : part != null
-      && part.collisionHull != null ? [part.collisionHull] : [];
+    var pieces = component.collisionHulls ?? ((part != null
+      && part.collisionHull != null) ? [part.collisionHull] : []);
     for (hull in pieces) {
       if (hull.length < 12 || hull.length > 64 * 3
-        || hull.length % 3 != 0) throw 'Assembly occurrence "$occurrence" has an invalid collision hull';
-      for (value in hull) if (!Math.isFinite(value))
-        throw 'Assembly occurrence "$occurrence" has a non-finite collision hull';
+        || hull.length % 3 != 0) {
+        throw 'Assembly occurrence "$occurrence" has an invalid collision hull';
+      }
+      for (value in hull) {
+        if (!Math.isFinite(value))
+          throw 'Assembly occurrence "$occurrence" has a non-finite collision hull';
+      }
     }
     return pieces;
   }

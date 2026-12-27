@@ -118,11 +118,13 @@ class ServiceRouteGeometry {
       final n = [Math.sin(polar) * Math.cos(angle), Math.sin(polar) * Math.sin(angle), Math.cos(polar)];
       return mesh.vertex([for (c in n) c * radius], n);
     }
-    for (ring in 0...RINGS) for (side in 0...SIDES) {
-      final a = corner(ring, side), b = corner(ring + 1, side);
-      final c = corner(ring + 1, side + 1), d = corner(ring, side + 1);
-      if (ring < RINGS - 1) mesh.face(a, b, c);
-      if (ring > 0) mesh.face(a, c, d);
+    for (ring in 0...RINGS) {
+      for (side in 0...SIDES) {
+        final a = corner(ring, side), b = corner(ring + 1, side);
+        final c = corner(ring + 1, side + 1), d = corner(ring, side + 1);
+        if (ring < RINGS - 1) mesh.face(a, b, c);
+        if (ring > 0) mesh.face(a, c, d);
+      }
     }
     return mesh.geometry([2 * radius, 2 * radius, 2 * radius]);
   }

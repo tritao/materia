@@ -39,9 +39,11 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
       for (part in building.roomCeilings.get(room.id) ?? []) nearGround(part.bottom, height + 2650);
     }
     for (wall in level.walls) {
-      for (opening in wall.openings) if (opening.kind == "door") {
-        Expect.equal(opening.sill, height);
-        Expect.equal(opening.floorStep, 0);
+      for (opening in wall.openings) {
+        if (opening.kind == "door") {
+          Expect.equal(opening.sill, height);
+          Expect.equal(opening.floorStep, 0);
+        }
       }
       final layers = WallLayer.ordered(wall);
       final core = layers.find(p -> p.layer.face == "") ?? throw new Exception("Missing core");
@@ -51,9 +53,13 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
         Expect.equal(outside.layer.material, "Render");
       }
     }
-    for (run in frame.walls) for (o in run.wall.openings) if (o.kind == "door") {
-      Expect.that(run.schedule.exists(e -> e.member.component.id == o.id + "/sill"));
-      Expect.that(!run.schedule.exists(e -> e.member.component.id == o.id + "/bottom-track"));
+    for (run in frame.walls) {
+      for (o in run.wall.openings) {
+        if (o.kind == "door") {
+          Expect.that(run.schedule.exists(e -> e.member.component.id == o.id + "/sill"));
+          Expect.that(!run.schedule.exists(e -> e.member.component.id == o.id + "/bottom-track"));
+        }
+      }
     }
     final svg = RaftDetail.svg(frame, "w_south");
     Expect.that(svg.contains("Finished level   +" + height + " mm"));

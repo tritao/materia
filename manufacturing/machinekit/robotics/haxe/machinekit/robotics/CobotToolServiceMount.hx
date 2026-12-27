@@ -46,22 +46,30 @@ class CobotToolServiceMount extends MachineComponent {
       radius + 12 - 0.2, 12);
     var pieces:Array<cadkit.parametric.Feature> = [b.label(b.intersect(ring, half),
       cap ? "Socket half" : "Lower half")];
-    for (k => x in [-radius - 5, radius + 5]) pieces.push(b.label(box(x, cap ? 3.1 : -3.1, centre - 6, 10, 5.8, 12),
-      'Clamp lug ${k + 1}'));
+    for (k => x in [-radius - 5, radius + 5]) {
+      pieces.push(b.label(box(x, cap ? 3.1 : -3.1, centre - 6, 10, 5.8, 12),
+        'Clamp lug ${k + 1}'));
+    }
     if (cap) {
       pieces.push(b.label(box(0, radius + 6, centre - 14, 32, 4, 28), "Socket plate"));
       var low = Math.sqrt(Math.pow(radius + 4, 2) - 13 * 13) - 1;
-      for (k => x in [-10.0, 10.0]) pieces.push(b.label(box(x, (low + radius + 8) / 2, centre - 6, 6, radius + 8 - low,
-        12), 'Socket rib ${k + 1}'));
+      for (k => x in [-10.0, 10.0]) {
+        pieces.push(b.label(box(x, (low + radius + 8) / 2, centre - 6, 6, radius + 8 - low,
+          12), 'Socket rib ${k + 1}'));
+      }
     }
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
     for (k => x in [-radius - 5, radius + 5]) {
       tools.push(b.cylinderAlong(new Vector(x, -8, centre), Vector.Y(), 1.7, 0, 16));
       labels.push('Clamp screw ${k + 1}');
     }
-    if (cap) for (x in [-10.0, 10.0]) for (z in [-9.0, 9.0]) {
-      tools.push(b.cylinderAlong(new Vector(x, radius + 3, centre + z), Vector.Y(), 1.25, 0, 6));
-      labels.push('Socket screw ${tools.length - 2}');
+    if (cap) {
+      for (x in [-10.0, 10.0]) {
+        for (z in [-9.0, 9.0]) {
+          tools.push(b.cylinderAlong(new Vector(x, radius + 3, centre + z), Vector.Y(), 1.25, 0, 6));
+          labels.push('Socket screw ${tools.length - 2}');
+        }
+      }
     }
     return b.label(b.cutAll(b.label(b.unionAll(pieces), "Collar"), tools, labels), "Drilled collar");
   }

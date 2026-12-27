@@ -11,10 +11,10 @@ import robotkit.skill.SkillStatus;
 internal class MissionSignalSkill implements Skill {
   final name:String;
   final value:Bool;
-  final write:String->Bool->Void;
+  final write:(String, Bool) -> Void;
   final lifecycle = new SkillLifecycle();
 
-  public function new(name:String, value:Bool, write:String->Bool->Void) {
+  public function new(name:String, value:Bool, write:(String, Bool) -> Void) {
     this.name = name;
     this.value = value;
     this.write = write;
@@ -37,11 +37,11 @@ internal class MissionWaitSkill implements Skill {
   final name:String;
   final expected:Bool;
   final timeout:Float;
-  final read:String->Null<EventValue>;
+  final read:(String) -> Null<EventValue>;
   final lifecycle = new SkillLifecycle();
   var elapsed = 0.0;
 
-  public function new(name:String, expected:Bool, timeout:Float, read:String->Null<EventValue>) {
+  public function new(name:String, expected:Bool, timeout:Float, read:(String) -> Null<EventValue>) {
     this.name = name;
     this.expected = expected;
     this.timeout = timeout;

@@ -20,7 +20,9 @@ class SheetCoreSmoke {
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-9):Void {
     checks++;
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > tolerance) throw message + ": expected " + expected + ", got " + actual;
+      || Math.abs(actual - expected) > tolerance) {
+      throw message + ": expected " + expected + ", got " + actual;
+    }
   }
   static function vector(actual:Vector, expected:Vector, message:String):Void {
     near(actual.x, expected.x, message + " x");
@@ -32,7 +34,7 @@ class SheetCoreSmoke {
     vector(actual.plane.xDirection, expected.plane.xDirection, message + " x direction");
     vector(actual.plane.normal, expected.plane.normal, message + " normal");
   }
-  static function failure(code:String, action:Void->Void):Void {
+  static function failure(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();

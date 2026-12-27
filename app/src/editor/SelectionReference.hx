@@ -29,12 +29,14 @@ class SelectionReference {
   /** The object reference (`SceneTreeReference.text()`) followed by what is known about the picked face. */
   public static function copyText(reference:String, face:Null<PickedFace>):String {
     if (face == null) return reference;
-    var lines = [reference, "Face: " + face.index];
+    final lines = [reference, "Face: " + face.index];
     if (face.name != null && face.name != "") lines.push("Face name: " + singleLine(face.name));
-    var point = face.pointMm;
+    final point = face.pointMm;
     if (point != null
-      && point.length == 3) lines.push("Point: " + number(point[0]) + " " + number(point[1]) + " " + number(point[2])
-      + " (part frame, mm)");
+      && point.length == 3) {
+      lines.push("Point: " + number(point[0]) + " " + number(point[1]) + " " + number(point[2])
+        + " (part frame, mm)");
+    }
     return lines.join("\n");
   }
 
@@ -44,8 +46,8 @@ class SelectionReference {
    */
   public static function localPointMm(matrix:Array<Float>, x:Float, y:Float, z:Float):Null<Array<Float>> {
     if (matrix == null || matrix.length != 16) return null;
-    var dx = x - matrix[12], dy = y - matrix[13], dz = z - matrix[14];
-    var local = [
+    final dx = x - matrix[12], dy = y - matrix[13], dz = z - matrix[14];
+    final local = [
       matrix[0] * dx + matrix[1] * dy + matrix[2] * dz,
       matrix[4] * dx + matrix[5] * dy + matrix[6] * dz,
       matrix[8] * dx + matrix[9] * dy + matrix[10] * dz
@@ -55,9 +57,9 @@ class SelectionReference {
 
   /** Three decimals, trailing zeros dropped, no exponent, and no negative zero. */
   public static function number(value:Float):String {
-    var rounded = value.roundTo(3);
+    final rounded = value.roundTo(3);
     if (rounded == 0.0) return "0";
-    var text = '$rounded';
+    final text = '$rounded';
     return text;
   }
 

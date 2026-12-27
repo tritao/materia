@@ -51,22 +51,26 @@ class ExtrusionLibrary {
       });
     }
     for (id in ExtrusionCatalog.seriesIds()) {
-      for (thread in ExtrusionCatalog.series(id).threads) entries.push({
-        id: 'nut:$id:$thread',
-        title: '$id slot nut $thread',
-        series: id,
-        kind: "nut",
-        type: ExtrusionAccessory.nutType(),
-        values: ExtrusionAccessory.nut(id, thread).values()
-      });
-      for (width in [1, 2]) entries.push({
-        id: 'bracket:$id:$width',
-        title: '$id angle bracket $width grid wide',
-        series: id,
-        kind: "bracket",
-        type: ExtrusionAccessory.bracketType(),
-        values: ExtrusionAccessory.bracket(id, width).values()
-      });
+      for (thread in ExtrusionCatalog.series(id).threads) {
+        entries.push({
+          id: 'nut:$id:$thread',
+          title: '$id slot nut $thread',
+          series: id,
+          kind: "nut",
+          type: ExtrusionAccessory.nutType(),
+          values: ExtrusionAccessory.nut(id, thread).values()
+        });
+      }
+      for (width in [1, 2]) {
+        entries.push({
+          id: 'bracket:$id:$width',
+          title: '$id angle bracket $width grid wide',
+          series: id,
+          kind: "bracket",
+          type: ExtrusionAccessory.bracketType(),
+          values: ExtrusionAccessory.bracket(id, width).values()
+        });
+      }
     }
     var words = splitWords(query);
     return [for (entry in entries) if ((series == null || entry.series == series)
@@ -92,14 +96,18 @@ class ExtrusionLibrary {
     var system = entry.series.startsWith("I") ? "Type-I" : "Type-B";
     var slot = entry.series == "" ? "" : entry.series.slice(entry.series.indexAfter(entry.series.startIndex()));
     var text = (entry.id + " " + entry.title + " " + system + " slot " + slot).toLowerCase();
-    for (word in words) if (!text.contains(word)) return false;
+    for (word in words) {
+      if (!text.contains(word)) return false;
+    }
     return true;
   }
 
   public static function component(id:String, length:Float = 100):MachineComponent {
-    for (entry in search()) if (entry.id == id) {
-      if (entry.kind == "profile") entry.values.setNumber("length", length);
-      return entry.type.create(entry.values);
+    for (entry in search()) {
+      if (entry.id == id) {
+        if (entry.kind == "profile") entry.values.setNumber("length", length);
+        return entry.type.create(entry.values);
+      }
     }
     throw 'Unknown extrusion library part "$id"';
   }

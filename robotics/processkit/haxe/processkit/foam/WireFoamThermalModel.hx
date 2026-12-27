@@ -40,8 +40,9 @@ class WireFoamThermalModel {
       immersedLength:Float,
       foamWatts:Float,
       cuttingOnsetCelsius:Float):WireFoamThermalModel {
-    for (value in [wireCelsius, ambient, immersedLength, foamWatts, cuttingOnsetCelsius])
+    for (value in [wireCelsius, ambient, immersedLength, foamWatts, cuttingOnsetCelsius]) {
       if (!Math.isFinite(value)) throw "Foam heat calibration needs finite measurements";
+    }
     if (wireCelsius <= ambient || immersedLength <= 0 || foamWatts <= 0 || cuttingOnsetCelsius <= ambient)
       throw "Foam heat calibration needs positive independently measured heat and contact length";
     return new WireFoamThermalModel(foamWatts / immersedLength / (wireCelsius - ambient), cuttingOnsetCelsius, false);

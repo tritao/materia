@@ -29,7 +29,7 @@ class RetainingRing extends MachineComponent {
   override public function carriesJournal():Bool return true;
 
   static final table = new machinekit.cache.Once<Catalog<RetainingRingSpec>>();
-  static inline var GAP:Float = Math.PI * 2 / 9;
+  static inline final GAP:Float = Math.PI * 2 / 9;
 
   public final spec:RetainingRingSpec;
   public var thickness:Float {
@@ -70,17 +70,18 @@ class RetainingRing extends MachineComponent {
   private function new(spec:RetainingRingSpec, codeOnly:Bool = false) {
     if (!(spec.grooveWidth > spec.thickness) || !(spec.thickness > 0)
       || !(spec.grooveDiameter > 0) || !(spec.grooveDiameter < spec.shaftDiameter)
-      || !(spec.outerDiameter > spec.shaftDiameter))
+      || !(spec.outerDiameter > spec.shaftDiameter)) {
       throw 'Retaining ring for ${Dimension.format(spec.shaftDiameter)} mm shaft has inconsistent dimensions';
+    }
     var shaft = Dimension.format(spec.shaftDiameter);
     var designation = 'DIN471-$shaft';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
+    super(codeOnly ? MachineComponent.customDesignation("RETAINING-RING", spec) : designation,
       'External retaining ring for $shaft mm shaft',
       "spring steel",
       codeOnly);
     this.spec = spec;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 471")));
     addConnector("seat", Axis, AssemblyFrames.axial(0, 0, spec.thickness / 2));
@@ -89,8 +90,7 @@ class RetainingRing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var id = spec.grooveDiameter / 2, od = spec.outerDiameter / 2, height = spec.thickness;

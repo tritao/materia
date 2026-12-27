@@ -15,7 +15,7 @@ class RepositoryRootTests {
 
   static function directories(path:String):Void {
     var parent = ({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     if (parent != path && parent != "" && !std.fs.Files.metadata(parent).isOk()) directories(parent);
     if (!std.fs.Files.metadata(path).isOk()) std.fs.Files.createDirectory(path).unwrap();
@@ -73,12 +73,12 @@ class RepositoryRootTests {
       std.process.Environment.setVariable("MATERIA_HZMOTION_ROOT", "");
       std.process.Environment.setVariable("MATERIA_ZPP_ROOT", "");
       var zppDir = machinekit.milling.ZppComponent.directory();
-      same(zppDir.contains("/build/suppliers/zppcnc") && !zppDir.startsWith("/build/suppliers/zppcnc")
-        && zppDir.startsWith(fake) ? "ok" : zppDir,
+      same((zppDir.contains("/build/suppliers/zppcnc") && !zppDir.startsWith("/build/suppliers/zppcnc")
+        && zppDir.startsWith(fake)) ? "ok" : zppDir,
         "ok",
         "zpp library inside the found root");
       std.process.Environment.setVariable("MATERIA_HG_REFERENCE", "");
-      same(machinekit.catalog.SupplierLibraries.hg(),
+      same(SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
         "HG reference inside the found root");
       std.process.Environment.setVariable("MATERIA_EXTRUSION_HARDWARE_ROOT", "");
@@ -98,11 +98,11 @@ class RepositoryRootTests {
       check(SupplierLibraries.isInstalled("zpp"), "existing library directory reports installed");
     } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(home).unwrap();
-      std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
+      std.process.Environment.setVariable("MATERIA_ROOT", savedRoot ?? "");
       throw error;
     }
     std.fs.Files.setWorkingDirectory(home).unwrap();
-    std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
+    std.process.Environment.setVariable("MATERIA_ROOT", savedRoot ?? "");
     println("repository root tests: " + passed + " checks passed");
   }
 }

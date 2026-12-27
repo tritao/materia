@@ -16,7 +16,9 @@ class CabinetProcessProgram {
   public final unit:String;
   public function new(product:CabinetProduct, unit:String, source:String = "cabinet-reference-process") {
     if (product == null || unit == null || (unit).trim() == "" || source == null
-      || source == "") throw "Process program needs a product and identified result source";
+      || source == "") {
+      throw "Process program needs a product and identified result source";
+    }
     this.product = product;
     this.unit = unit;
     this.source = source;
@@ -62,19 +64,23 @@ class CabinetProcessProgram {
       || sample.clock != "cabinet-planning" || sample.operation != operation || sample.generation != generation
       || !Math.isFinite(now) || now < 0 || !Math.isFinite(sample.startedAt) || Math.abs(sample.startedAt - now) > 1e-9
       || !Math.isFinite(sample.seconds) || sample.seconds < seconds(operation) || sample.seconds > 120
-      || sample.values == null || sample.values.length != policy.length)
+      || sample.values == null || sample.values.length != policy.length) {
       throw "Process result has wrong identity, generation, clock, start or duration/check count";
+    }
     var values:Map<String, Float> = [], failed:Array<String> = [];
     for (value in sample.values) {
       if (value == null || values.exists(value.id)
-        || [for (limit in policy) if (limit.id == value.id) limit].length != 1)
+        || [for (limit in policy) if (limit.id == value.id) limit].length != 1) {
         throw "Process result needs distinct identified recipe channels";
+      }
       values.set(value.id, value.value);
     }
     for (limit in policy) {
       var value = values.get(limit.id);
       if (value == null || !Math.isFinite(value) || value < limit.minimum
-        || value > limit.maximum) failed.push(limit.id);
+        || value > limit.maximum) {
+        failed.push(limit.id);
+      }
     }
     return {seconds: sample.seconds, failed: failed};
   }

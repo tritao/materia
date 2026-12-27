@@ -16,15 +16,17 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
   public function new(?motor:TorqueMotor,
       ?bearing:CrossedRollerBearing, ?encoder:RotaryEncoderRing, ?clamp:RotaryClamp) {
     super();
-    this.motor = motor == null ? new TorqueMotor() : motor;
-    this.bearing = bearing == null ? new CrossedRollerBearing() : bearing;
-    this.encoder = encoder == null ? new RotaryEncoderRing() : encoder;
-    this.clamp = clamp == null ? new RotaryClamp() : clamp;
+    this.motor = motor ?? new TorqueMotor();
+    this.bearing = bearing ?? new CrossedRollerBearing();
+    this.encoder = encoder ?? new RotaryEncoderRing();
+    this.clamp = clamp ?? new RotaryClamp();
     var large = this.bearing.parameterNumber("outside") == 220;
     if (this.motor.parameterNumber("outside") > 150 || this.motor.parameterNumber("height") > 45 || (!large
       && this.bearing.parameterNumber("outside") != 120) || this.bearing.parameterNumber("height") != (large ? 20 : 16)
       || this.encoder.parameterNumber("outside") > 130 || this.encoder.parameterNumber("height") > 8
-      || this.clamp.parameterNumber("height") > 10) throw "rotary table reference seats do not fit installed parts";
+      || this.clamp.parameterNumber("height") > 10) {
+      throw "rotary table reference seats do not fit installed parts";
+    }
     addComponent("housing",
       new TableHousing(large ? new ComponentValues().setNumber("outside", 270).setNumber("bearingSeat",
       220).setNumber("bearingWidth",
@@ -78,9 +80,11 @@ class RotaryTable extends MachineAssembly implements machinekit.assembly.Precisi
   public function specification():machinekit.motion.RotaryAxisSpec {
     var v = machinekit.component.ComponentRecipeSupport.resolve(machinekit.motion.RotaryAxisSpec.parameters());
     // The existing built assembly retains its own assumed engineering values.
-    for (row in machinekit.motion.RotaryAxisSpec.defaults()) v.setToken(row.name + "Basis",
-      "Assumed").setToken(row.name + "Reason",
-      "Built-up reference assembly; constituent engineering assumptions, not catalogue qualification.");
+    for (row in machinekit.motion.RotaryAxisSpec.defaults()) {
+      v.setToken(row.name + "Basis",
+        "Assumed").setToken(row.name + "Reason",
+        "Built-up reference assembly; constituent engineering assumptions, not catalogue qualification.");
+    }
     v.setNumber("height", 118).setNumber("faceDiameter",
       components().filter(m -> m.id == "platen")[0].component.parameterNumber("outside")).setNumber("bore",
       40).setNumber("housingDiameter",

@@ -10,7 +10,9 @@ class WeldPassPath {
   public static function offset(segments:Array<WeldSegment>,
       normals:Array<Array<Vec3>>, faceA:Float, faceB:Float):Array<WeldSegment> {
     if (segments == null || segments.length == 0 || normals == null
-      || normals.length != segments.length) throw "A pass offset needs a seam path and its face normals";
+      || normals.length != segments.length) {
+      throw "A pass offset needs a seam path and its face normals";
+    }
     if (!(Math.isFinite(faceA) && Math.isFinite(faceB) && faceA >= 0 && faceB >= 0)) throw "Invalid pass offset";
     if (faceA == 0 && faceB == 0) return segments;
     var starts:Array<Vec3> = [], stops:Array<Vec3> = [];
@@ -24,17 +26,21 @@ class WeldPassPath {
     for (index in 1...segments.length) join(segments, starts, stops, index - 1, index);
     if (segments.length > 1
       && segments[0].start.translation().sub(segments[segments.length - 1].stop.translation()).norm()
-      <= WeldPlan.JOIN) join(segments,
-      starts,
-      stops,
-      segments.length - 1,
-      0);
+      <= WeldPlan.JOIN) {
+      join(segments,
+        starts,
+        stops,
+        segments.length - 1,
+        0);
+    }
     var result:Array<WeldSegment> = [];
     for (index in 0...segments.length) {
       var segment = segments[index];
       var direction = segment.stop.translation().sub(segment.start.translation()).normalized();
       if (!(stops[index].sub(starts[index]).dot(direction)
-        > WeldPlan.JOIN)) throw 'Pass offset consumes seam "${segment.name}"';
+        > WeldPlan.JOIN)) {
+        throw 'Pass offset consumes seam "${segment.name}"';
+      }
       result.push(new WeldSegment(Transform3.from(starts[index], segment.start.rotation()),
         Transform3.from(stops[index], segment.stop.rotation()),
         segment.name,
@@ -64,7 +70,9 @@ class WeldPassPath {
     if (onFirst.sub(onSecond).norm() > WeldPlan.JOIN) throw 'Offset seams "${a.name}" and "${b.name}" are skew';
     var bound = Math.min(a.length(), b.length()) * 0.45;
     if (Math.abs(alongFirst) > bound
-      || Math.abs(alongSecond) > bound) throw 'Pass offset consumes the corner between "${a.name}" and "${b.name}"';
+      || Math.abs(alongSecond) > bound) {
+      throw 'Pass offset consumes the corner between "${a.name}" and "${b.name}"';
+    }
     var corner = onFirst.add(onSecond).scale(0.5);
     stops[previous] = corner;
     starts[next] = corner;

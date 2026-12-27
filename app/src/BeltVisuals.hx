@@ -55,7 +55,7 @@ class BeltVisuals {
   final driverPositions:Array<Float>;
   final scale:Float;
   // Display-only tolerance in millimetres, well below a pixel; physics retains its full precision.
-  static inline var DISPLAY_TOLERANCE:Float = 0.01;
+  static inline final DISPLAY_TOLERANCE:Float = 0.01;
   public private(set) var updates:Int = 0;
 
   public function new(project:ProjectDocumentSession,
@@ -98,7 +98,7 @@ class BeltVisuals {
   }
 
   function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
-    var link = poses == null ? null : poses.linkPose(part.robotIndex, part.linkIndex);
+    var link = poses?.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
       var pose = simulation.linkPose(part.robotIndex, part.linkIndex);
       return AssemblyRobot.composeFrame(pose.position, pose.rotation, part.offset);
@@ -125,7 +125,9 @@ class BeltVisuals {
         var x = display.currentX[i] = local.x / scale;
         var y = display.currentY[i] = local.y / scale;
         if (display.parts != null && (Math.abs(x - display.route[i].x) > DISPLAY_TOLERANCE
-          || Math.abs(y - display.route[i].y) > DISPLAY_TOLERANCE)) routeChanged = true;
+          || Math.abs(y - display.route[i].y) > DISPLAY_TOLERANCE)) {
+          routeChanged = true;
+        }
       }
       var side = visual.wraps[visual.driverWrap].side;
       var phase = driverPositions[display.driver] * visual.wraps[visual.driverWrap].radius * side * visual.driverSign;

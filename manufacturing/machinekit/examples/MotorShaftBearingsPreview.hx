@@ -58,12 +58,14 @@ class MotorShaftBearingsPreview {
   static function previewDocument(editable:Document, diagnostics:Array<String>):Bytes {
     var example = new MotorShaftBearings();
     var instances = new Map<String, InstanceElement>();
-    for (element in editable.allElements()) if (element.kind == "instance") {
-      var instance = cast(element, InstanceElement);
-      var identity = instance.property("machinekit.occurrence");
-      var id:String = identity == null ? instance.name : cast(identity.value, String);
-      if (instances.exists(id)) throw 'Duplicate MachineKit occurrence "$id"';
-      instances.set(id, instance);
+    for (element in editable.allElements()) {
+      if (element.kind == "instance") {
+        var instance = cast(element, InstanceElement);
+        var identity = instance.property("machinekit.occurrence");
+        var id:String = identity == null ? instance.name : cast(identity.value, String);
+        if (instances.exists(id)) throw 'Duplicate MachineKit occurrence "$id"';
+        instances.set(id, instance);
+      }
     }
     var model = example.assembly(instances);
     var parts:Array<SceneArtifactPart> = [];
@@ -104,10 +106,12 @@ class MotorShaftBearingsPreview {
       model.connector(shieldId, "front", AssemblyFrames.axial(0, 0, 0));
       model.mate(shieldId + "-seat", "fixed", bearingId, "front", shieldId, "front");
       definitionByOccurrence.set(shieldId, "bearingA-shields");
-      if (bearingId == "bearingA") parts.push(AssemblyPreview.part(shieldId,
-        example.bearing.designation + " shields",
-        example.bearing.shieldGeometry(),
-        "black-oxide"));
+      if (bearingId == "bearingA") {
+        parts.push(AssemblyPreview.part(shieldId,
+          example.bearing.designation + " shields",
+          example.bearing.shieldGeometry(),
+          "black-oxide"));
+      }
     }
     var definition = model.definition("motor-shaft-bearings");
     var state = model.initialState("motor-shaft-bearings").record();
@@ -129,20 +133,37 @@ function main():Void {
   var scene = SceneArtifact.decode(MotorShaftBearingsPreview.preview());
   var definition = scene.assemblyDefinition;
   if (scene.parts.length != 8
-    || definition == null || definition.occurrences.length != 13) throw "Bearing preview has missing render regions";
-  for (part in scene.parts) if (part.materialId == null || part.materialDensity == null || part.materialDensity <= 0
-    || part.materialSpec == null || part.volume == null || part.volume <= 0 || part.centerOfMass == null || part.inertia
-    == null || part.inertia.length != 9) throw 'Bearing preview has no resolved material for "${part.id}"';
+    || definition == null || definition.occurrences.length != 13) {
+    throw "Bearing preview has missing render regions";
+  }
+  for (part in scene.parts) {
+    if (part.materialId == null || part.materialDensity == null || part.materialDensity <= 0
+      || part.materialSpec == null || part.volume == null || part.volume <= 0 || part.centerOfMass == null
+      || part.inertia
+      == null || part.inertia.length != 9) {
+      throw 'Bearing preview has no resolved material for "${part.id}"';
+    }
+  }
   var shield:Null<SceneArtifactPart> = null;
-  for (part in scene.parts) if (part.id == "bearingA-shields") shield = part;
+  for (part in scene.parts) {
+    if (part.id == "bearingA-shields") shield = part;
+  }
   if (shield == null || shield.appearance == null
-    || shield.appearance.finish != "black-oxide") throw "Bearing preview has no shared shield finish";
+    || shield.appearance.finish != "black-oxide") {
+    throw "Bearing preview has no shared shield finish";
+  }
   for (bearingId in ["bearingA", "bearingB"]) {
     var shieldId = bearingId + "-shields";
     var attached = false, shared = false;
-    for (joint in definition.joints) if (joint.parent == bearingId && joint.child == shieldId) attached = true;
-    for (occurrence in definition.occurrences) if (occurrence.id == shieldId
-      && occurrence.definition == "bearingA-shields") shared = true;
+    for (joint in definition.joints) {
+      if (joint.parent == bearingId && joint.child == shieldId) attached = true;
+    }
+    for (occurrence in definition.occurrences) {
+      if (occurrence.id == shieldId
+        && occurrence.definition == "bearingA-shields") {
+        shared = true;
+      }
+    }
     if (!attached || !shared) throw 'Bearing shield "$shieldId" does not share its geometry';
   }
   println('Generated ${scene.parts.length} preview regions');

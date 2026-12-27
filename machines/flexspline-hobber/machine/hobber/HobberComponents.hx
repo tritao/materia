@@ -26,8 +26,9 @@ class HobberComponents {
       HobberChipCover.recipeType(),
       HobberYPart.recipeType(),
       HobberZBellowsPart.recipeType()
-    ])
+    ]) {
       if (!registry.has(recipe.id)) registry.register(recipe);
+    }
     registry.classify(HobberXCarriage.carriageType().id, "Structure", ComponentKind.MachinePart);
     registry.classify(HobberDriveBar.barType().id, "Structure", ComponentKind.MachinePart);
     registry.classify(HobberScaleSeat.seatType().id, "Structure", ComponentKind.MachinePart);

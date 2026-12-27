@@ -23,14 +23,16 @@ class Words {
   }
 
   function marks(list:Array<Mark>):Void {
-    for (i in 0...list.length) switch list[i] {
-      case Label(x, y, text, size, ink):
-        final other = this.text(text);
-        list[i] = Label(x, y, other, fit(size, text, other), ink);
-      case VerticalLabel(x, y, text, size, ink):
-        final other = this.text(text);
-        list[i] = VerticalLabel(x, y, other, fit(size, text, other), ink);
-      default:
+    for (i in 0...list.length) {
+      switch list[i] {
+        case Label(x, y, text, size, ink):
+          final other = this.text(text);
+          list[i] = Label(x, y, other, fit(size, text, other), ink);
+        case VerticalLabel(x, y, text, size, ink):
+          final other = this.text(text);
+          list[i] = VerticalLabel(x, y, other, fit(size, text, other), ink);
+        default:
+      }
     }
   }
 

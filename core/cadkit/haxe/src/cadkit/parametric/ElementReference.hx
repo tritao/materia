@@ -1,15 +1,13 @@
 package cadkit.parametric;
 
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentId;
-import cadkit.parametric.ElementId;
 
 /** Reserved cross-document identity pair. External document loading is intentionally absent. */
 class ElementReference {
-  public static inline var Resolved:String = "resolved";
-  public static inline var UnresolvedDocument:String = "unresolved-document";
-  public static inline var UnresolvedElement:String = "unresolved-element";
-  public static inline var IncompatibleKind:String = "incompatible-kind";
+  public static inline final Resolved:String = "resolved";
+  public static inline final UnresolvedDocument:String = "unresolved-document";
+  public static inline final UnresolvedElement:String = "unresolved-element";
+  public static inline final IncompatibleKind:String = "incompatible-kind";
 
   public final documentId:DocumentId;
   public final elementId:ElementId;

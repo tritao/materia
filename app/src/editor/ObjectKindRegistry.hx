@@ -47,7 +47,9 @@ class ObjectKindRegistry {
   public static function all():ReadonlyArray<ObjectKindProvider> return providers;
 
   public static function find(id:String):Null<ObjectKindProvider> {
-    for (provider in providers) if (provider.id() == id) return provider;
+    for (provider in providers) {
+      if (provider.id() == id) return provider;
+    }
     return null;
   }
 
@@ -59,8 +61,12 @@ class ObjectKindRegistry {
 
   public static function addMenuCommands(section:String):Array<String> {
     var result:Array<String> = [];
-    for (provider in providers) if (provider.addSection() == section
-      && provider.addCommand() != "") result.push(provider.addCommand());
+    for (provider in providers) {
+      if (provider.addSection() == section
+        && provider.addCommand() != "") {
+        result.push(provider.addCommand());
+      }
+    }
     return result;
   }
 }

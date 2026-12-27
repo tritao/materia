@@ -14,54 +14,68 @@ class ScrewLinearModuleChecks {
     var derived = axis.derivedFasteners();
     if (derived == null) throw "Missing scale hardware";
     var poses = axis.solvedPoses(), cache = new PosedParts(), count = 0;
-    for (joint in derived.joints) if (joint.clampedMember == "scaleHead") {
-      var host = axis.component(joint.receivingMember),
-        face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var receivingPose = poses.get(joint.receivingMember);
-      if (receivingPose == null) throw 'Missing pose for ${joint.receivingMember}';
-      var frame = F.compose(receivingPose, face.frame);
-      for (volume in joint.volumes) if (volume.access) for (targetIndex => hole in joint.hostHoles) {
-        var stub = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(1.75,
-          volume.to - ScrewLinearModuleSpec.KEY_LEG, volume.to, hole.x, hole.y), frame));
-        var elbow = F.transformPoint(frame, hole.x, hole.y, volume.to - ScrewLinearModuleSpec.KEY_LEG);
-        var handle =
-          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(elbow.x,
-          elbow.y, elbow.z), new cadkit.modeling.Vector(-1, 0, 0), 1.75, 0, 90));
-        for (tool in [stub, handle]) {
-          var box = PosedParts.boxOf(tool);
-          for (other in axis.components()) {
-            var pose = poses.get(other.id);
-            if (pose == null) throw 'Missing pose for ${other.id}';
-            if (PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
-            var part = cache.posed(other.component, pose), common = part.intersect(tool), overlap = common.volume();
-            common.close();
-            part.close();
-            check(overlap < 0.001, "Scale head key clears " + other.id);
-          }
-          for (otherJoint in derived.joints) {
-            var receiving = axis.component(otherJoint.receivingMember),
-              otherFace = receiving.fasteningFaces().filter(f -> f.id == otherJoint.receivingFace)[0];
-            var otherReceivingPose = poses.get(otherJoint.receivingMember);
-            if (otherReceivingPose == null) throw 'Missing pose for ${otherJoint.receivingMember}';
-            var otherFrame = F.compose(otherReceivingPose, otherFace.frame);
-            for (physical in otherJoint.volumes) if (["head", "head washer", "nut",
-              "nut washer"].contains(physical.name)) for (index => atHole in otherJoint.hostHoles) {
-              if (otherJoint.id == joint.id && index == targetIndex) continue;
-              var hardware =
-                machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(physical.diameter
-                / 2, physical.from, physical.to, atHole.x, atHole.y), otherFrame));
-              if (!PosedParts.apart(box, PosedParts.boxOf(hardware), 0)) {
-                var common = tool.intersect(hardware), overlap = common.volume();
-                common.close();
-                check(overlap < 0.001, "Head key clears hardware " + otherJoint.id);
+    for (joint in derived.joints) {
+      if (joint.clampedMember == "scaleHead") {
+        var host = axis.component(joint.receivingMember),
+          face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+        var receivingPose = poses.get(joint.receivingMember);
+        if (receivingPose == null) throw 'Missing pose for ${joint.receivingMember}';
+        var frame = F.compose(receivingPose, face.frame);
+        for (volume in joint.volumes) {
+          if (volume.access) {
+            for (targetIndex => hole in joint.hostHoles) {
+              var stub = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(1.75,
+                volume.to - ScrewLinearModuleSpec.KEY_LEG, volume.to, hole.x, hole.y), frame));
+              var elbow = F.transformPoint(frame, hole.x, hole.y, volume.to - ScrewLinearModuleSpec.KEY_LEG);
+              var handle =
+                machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(elbow.x,
+                elbow.y, elbow.z), new cadkit.modeling.Vector(-1, 0, 0), 1.75, 0, 90));
+              for (tool in [stub, handle]) {
+                var box = PosedParts.boxOf(tool);
+                for (other in axis.components()) {
+                  var pose = poses.get(other.id);
+                  if (pose == null) throw 'Missing pose for ${other.id}';
+                  if (PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
+                  var part = cache.posed(other.component, pose),
+                    common = part.intersect(tool),
+                    overlap = common.volume();
+                  common.close();
+                  part.close();
+                  check(overlap < 0.001, "Scale head key clears " + other.id);
+                }
+                for (otherJoint in derived.joints) {
+                  var receiving = axis.component(otherJoint.receivingMember),
+                    otherFace = receiving.fasteningFaces().filter(f -> f.id == otherJoint.receivingFace)[0];
+                  var otherReceivingPose = poses.get(otherJoint.receivingMember);
+                  if (otherReceivingPose == null) throw 'Missing pose for ${otherJoint.receivingMember}';
+                  var otherFrame = F.compose(otherReceivingPose, otherFace.frame);
+                  for (physical in otherJoint.volumes) {
+                    if ((switch physical.name {
+                      case "head" | "head washer" | "nut" | "nut washer": true;
+                      default: false;
+                    })) {
+                      for (index => atHole in otherJoint.hostHoles) {
+                        if (otherJoint.id == joint.id && index == targetIndex) continue;
+                        var hardware =
+                          machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(physical.diameter
+                          / 2, physical.from, physical.to, atHole.x, atHole.y), otherFrame));
+                        if (!PosedParts.apart(box, PosedParts.boxOf(hardware), 0)) {
+                          var common = tool.intersect(hardware), overlap = common.volume();
+                          common.close();
+                          check(overlap < 0.001, "Head key clears hardware " + otherJoint.id);
+                        }
+                        hardware.close();
+                      }
+                    }
+                  }
+                }
               }
-              hardware.close();
+              stub.close();
+              handle.close();
+              count++;
             }
           }
         }
-        stub.close();
-        handle.close();
-        count++;
       }
     }
     check(count == 2, "Two serviceable scale head screws");
@@ -70,14 +84,16 @@ class ScrewLinearModuleChecks {
     var air = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(port.x,
       port.y, port.z), new cadkit.modeling.Vector(direction.x, direction.y, direction.z), 7, 0, 35)),
       airBox = PosedParts.boxOf(air);
-    for (other in axis.components()) if (other.id != "scaleHousing") {
-      var pose = poses.get(other.id);
-      if (pose == null) throw 'Missing pose for ${other.id}';
-      if (PosedParts.apart(airBox, cache.box(other.component, pose), 0)) continue;
-      var part = cache.posed(other.component, pose), common = part.intersect(air), overlap = common.volume();
-      common.close();
-      part.close();
-      check(overlap < 0.001, "ASSUMED D14 air-fitting tool clears " + other.id);
+    for (other in axis.components()) {
+      if (other.id != "scaleHousing") {
+        var pose = poses.get(other.id);
+        if (pose == null) throw 'Missing pose for ${other.id}';
+        if (PosedParts.apart(airBox, cache.box(other.component, pose), 0)) continue;
+        var part = cache.posed(other.component, pose), common = part.intersect(air), overlap = common.volume();
+        common.close();
+        part.close();
+        check(overlap < 0.001, "ASSUMED D14 air-fitting tool clears " + other.id);
+      }
     }
     air.close();
     cache.close();
@@ -86,252 +102,273 @@ class ScrewLinearModuleChecks {
 
   public static function run(?requested:Array<String>):Void {
     if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "ScrewLinearModuleChecks")
-      || !SupplierCadAvailability.hasHg(["HGH15CA"], "ScrewLinearModuleChecks")) return;
+      || !SupplierCadAvailability.hasHg(["HGH15CA"], "ScrewLinearModuleChecks")) {
+      return;
+    }
     HobberComponents.install();
-    var filter = requested == null ? [] : requested, selected = 0;
+    var filter = requested ?? [], selected = 0;
     for (size in [
       {profile: "HGH15CA", stroke: 20.0, spacing: 150.0, blocks: 80.0},
       {profile: "HGH15CA", stroke: 30.0, spacing: 150.0, blocks: 80.0}
-    ]) if (filter.length == 0
-      || filter.contains("stroke=" + machinekit.component.Dimension.format(size.stroke))) {
-      selected++;
-      var spec = size.stroke == 30 ? hobber.HobberSkeleton.reference().moduleSpec()
-        : new ScrewLinearModuleSpec(size.profile, size.stroke, size.spacing, size.blocks);
-      var host = new ScrewLinearModulePart(spec.values().setToken("role", "carriage")),
-        axis = new ScrewLinearModule(spec, null, host);
-      check(axis.component("carriage") == host, "Containing machine supplies its carriage interface");
-      check(axis.validate().length == 0, "Module assembly validation");
-      var fasteners = axis.deriveFasteners();
-      check(!fasteners.diagnostics.hasErrors(), "Joint-derived module hardware");
-      check([for (method in axis.alignment()) method].length == fasteners.joints.length,
-        "Every module joint declares alignment");
-      for (step in axis.assemblySteps()) {
-        check(step.parts.length > 0 && step.tools.length > 0 && step.measurement.length > 0,
-          "Assembly step declares parts tools and measurement");
-        for (id in step.parts) check(axis.component(id) != null, "Assembly step references a modelled part: " + id);
-      }
-      // Match-pins are installer holes: verify the chosen sites in the bought feet.
-      var pinPoses = axis.solvedPoses(), pinCache = new PosedParts();
-      defer pinCache.close();
-      for (id in ["motorMount", "floatingBearing"]) {
-        var pinPose = pinPoses.get(id);
-        if (pinPose == null) throw 'Missing pose for $id';
-        final resolvedPinPose = pinPose;
-        var component = axis.component(id), foot = pinCache.posed(component, resolvedPinPose);
-        for (face in component.pinnedFaces()) for (hole in face.holes) {
-          var probe =
-            machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinderZ(face.diameter
-            / 2 + 1, spec.supportLift + 0.05, face.depth - 0.05, hole.x, hole.y),
-            b.cylinderZ(face.diameter / 2 + 0.01, spec.supportLift, face.depth + 1, hole.x, hole.y)),
-            F.compose(resolvedPinPose, face.frame)));
-          var material = foot.intersect(probe);
-          var share = material.volume() / probe.volume();
-          check(share > 0.99999, 'Match-pin bearing material in $id at ${hole.x},${hole.y}: $share');
-          material.close();
+    ]) {
+      if (filter.length == 0
+        || filter.contains("stroke=" + machinekit.component.Dimension.format(size.stroke))) {
+        selected++;
+        var spec = size.stroke == 30 ? hobber.HobberSkeleton.reference().moduleSpec()
+          : new ScrewLinearModuleSpec(size.profile, size.stroke, size.spacing, size.blocks);
+        var host = new ScrewLinearModulePart(spec.values().setToken("role", "carriage")),
+          axis = new ScrewLinearModule(spec, null, host);
+        check(axis.component("carriage") == host, "Containing machine supplies its carriage interface");
+        check(axis.validate().length == 0, "Module assembly validation");
+        var fasteners = axis.deriveFasteners();
+        check(!fasteners.diagnostics.hasErrors(), "Joint-derived module hardware");
+        check([for (method in axis.alignment()) method].length == fasteners.joints.length,
+          "Every module joint declares alignment");
+        for (step in axis.assemblySteps()) {
+          check(step.parts.length > 0 && step.tools.length > 0 && step.measurement.length > 0,
+            "Assembly step declares parts tools and measurement");
+          for (id in step.parts) check(axis.component(id) != null, "Assembly step references a modelled part: " + id);
+        }
+        // Match-pins are installer holes: verify the chosen sites in the bought feet.
+        var pinPoses = axis.solvedPoses(), pinCache = new PosedParts();
+        defer pinCache.close();
+        for (id in ["motorMount", "floatingBearing"]) {
+          var pinPose = pinPoses.get(id);
+          if (pinPose == null) throw 'Missing pose for $id';
+          final resolvedPinPose = pinPose;
+          var component = axis.component(id), foot = pinCache.posed(component, resolvedPinPose);
+          for (face in component.pinnedFaces()) {
+            for (hole in face.holes) {
+              var probe =
+                machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.subtract(b.cylinderZ(face.diameter
+                / 2 + 1, spec.supportLift + 0.05, face.depth - 0.05, hole.x, hole.y),
+                b.cylinderZ(face.diameter / 2 + 0.01, spec.supportLift, face.depth + 1, hole.x, hole.y)),
+                F.compose(resolvedPinPose, face.frame)));
+              var material = foot.intersect(probe);
+              var share = material.volume() / probe.volume();
+              check(share > 0.99999, 'Match-pin bearing material in $id at ${hole.x},${hole.y}: $share');
+              material.close();
+              probe.close();
+            }
+          }
+          foot.close();
+        }
+        // The virtual foot joint includes packing: subtract it for actual foot bearing.
+        for (joint in fasteners.dowels) {
+          if (joint.memberA == "motorMount" || joint.memberB == "motorMount") {
+            var actualA = joint.engagementA - (joint.memberA == "motorMount" ? spec.supportLift : 0);
+            var actualB = joint.engagementB - (joint.memberB == "motorMount" ? spec.supportLift : 0);
+            var load = axis.loads({peak: 1000.0, momentary: 2000.0}).filter(l -> l.label == "Fixed screw support")[0];
+            var result = machinekit.assembly.JointSlip.check(load, [], [{
+              id: joint.id,
+              diameter: joint.diameter,
+              engagement: Math.min(actualA, actualB),
+              points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+            }])[0];
+            check(result.peakFactor >= machinekit.assembly.JointSlip.PEAK_FACTOR,
+              "Fixed support pins pass with packing excluded from bearing engagement");
+            var momentary = result.momentaryFactor;
+            check(momentary != null && momentary >= machinekit.assembly.JointSlip.MOMENTARY_FACTOR,
+              "Fixed support pins pass peak motor thrust with actual foot engagement");
+            println('Packed support pin actual foot engagement ' + Math.min(actualA,
+              actualB) + ' mm; bearing factors ' + result.peakFactor + ' / ' + momentary + ' (strengths ASSUMED).');
+          }
+        }
+        axis.checkJointLoads(axis.loads({peak: 1000.0, momentary: 2000.0}));
+        var normalFactor = Math.POSITIVE_INFINITY,
+          crashFactor = Math.POSITIVE_INFINITY,
+          scaleFactor = Math.POSITIVE_INFINITY;
+        for (slip in fasteners.slips) {
+          normalFactor = Math.min(normalFactor, slip.peakFactor);
+          var momentary = slip.momentaryFactor;
+          if (momentary != null) crashFactor = Math.min(crashFactor, momentary);
+          if (slip.label.startsWith("Scale ")) scaleFactor = Math.min(scaleFactor, slip.peakFactor);
+        }
+        println('Joint slip minimum factors normal $normalFactor / momentary $crashFactor; scale-only normal $scaleFactor (20/40 N ASSUMED).');
+        for (finding in fasteners.diagnostics.items) println(finding.code + " " + finding.message);
+        println('Module ${size.profile} stroke ${size.stroke}: screw ${spec.screwLength}, rail ${spec.railLength}, walls ${spec.wallWidth} x ${spec.wallHeight}, carriage plane ${spec.carriageBottom()}, ${fasteners.count()} screws / ${fasteners.dowelCount()} pins.');
+        var report = AssemblyIntegrity.check(axis, {
+          strict: true,
+          runningGap: 2.0,
+          fittedBefore: axis.fittingOrder(),
+          processContacts: axis.stopContacts()
+        });
+        for (finding in report.diagnostics.items) println(finding.code + " " + finding.message);
+        check([for (finding in report.diagnostics.items) if (finding.code == "fasteners.edge-support") finding].length
+          == 0, "Made module parts pass edge support");
+        check(report.errors().length == 0, "Module integrity/clearance/fastener access");
+        scaleAccess(axis);
+        if (size.stroke <= 20) {
+          var rotated = new AxisBuilder();
+          rotated.include("module", axis, F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
+          var removal = AssemblyIntegrity.service(rotated, {serviceProcedures: ["module/motor"]});
+          check(removal.errors().length == 0, "Rotated module motor withdraws along its included axis");
+        }
+        var fit = axis.scaleAdjustment();
+        check(fit.normalFit >= fit.normalStack, "Head fitting covers ASSUMED normal stack");
+        check(fit.gapAdjustment >= fit.gapStack, "Head gap setting covers ASSUMED lateral stack");
+        check(axis.hasPort("position-feedback"), "Sealed scale BiSS feedback exposed");
+        check(spec.scaleHousing.measuringLength >= size.stroke + 2 * spec.overtravel, "Scale window covers overtravel");
+        var lengths = SealedScaleData.series("JFT-40").lengths;
+        check([for (length in lengths) if (length < spec.scaleHousing.measuringLength
+          && length >= size.stroke + 2 * spec.overtravel) length].length == 0, "Smallest standard measuring length");
+        println('Scale ML ${spec.scaleHousing.measuringLength}, housing ${spec.scaleHousing.overallLength()}, outside wall ${spec.wallWidth} x ${spec.wallHeight}, head normal stack ${fit.normalStack} / fit +/-${fit.normalFit}, gap stack ${fit.gapStack} / adjustment +/-${fit.gapAdjustment} mm; stack assumptions unqualified.');
+        var cache = new PosedParts(), carriage = axis.component("nutCarrier");
+        for (role in ["stopFront", "stopRear"]) {
+          var coordinate = (role.startsWith("stopFront") ? -1 : 1) * (size.stroke / 2 + spec.overtravel);
+          var moving = cache.posed(carriage, F.translation(coordinate, 0, 0)),
+            fixed = cache.posed(axis.component(role), F.identity());
+          check(moving.shape.distance(fixed.shape) < 0.001, "Hard stop contact at overtravel: " + role);
+          var common = moving.intersect(fixed);
+          check(common.volume() < 0.001, "Stop has no penetration: " + role);
+          common.close();
+          moving.close();
+          fixed.close();
+        }
+        check(axis.components().count(m -> m.id.startsWith("wall")) == 2,
+          "Two structural side walls");
+        for (id in ["wallLeft", "wallRight"]) {
+          var wall = axis.component(id).geometry(), bounds = PosedParts.boxOf(wall);
+          wall.close();
+          check(Math.abs(bounds.minX - spec.baseMin) < 0.001 && Math.abs(bounds.maxX - spec.baseMax) < 0.001,
+            "Walls span full body length");
+        }
+        var floor = axis.component("base").geometry();
+        for (offset in [-spec.stroke / 2 - spec.overtravel, 0.0, spec.stroke / 2 + spec.overtravel]) {
+          var probe = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(1, 1, 0.25),
+            spec.centre + offset, 0, spec.baseThickness - 0.5));
+          var common = floor.intersect(probe);
+          check(common.volume() > 0.2499, "Full floor thickness under the nut-carrier travel; no relief pocket");
+          common.close();
           probe.close();
         }
-        foot.close();
-      }
-      // The virtual foot joint includes packing: subtract it for actual foot bearing.
-      for (joint in fasteners.dowels) if (joint.memberA == "motorMount" || joint.memberB == "motorMount") {
-        var actualA = joint.engagementA - (joint.memberA == "motorMount" ? spec.supportLift : 0);
-        var actualB = joint.engagementB - (joint.memberB == "motorMount" ? spec.supportLift : 0);
-        var load = axis.loads({peak: 1000.0, momentary: 2000.0}).filter(l -> l.label == "Fixed screw support")[0];
-        var result = machinekit.assembly.JointSlip.check(load, [], [{
-          id: joint.id,
-          diameter: joint.diameter,
-          engagement: Math.min(actualA, actualB),
-          points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
-        }])[0];
-        check(result.peakFactor >= machinekit.assembly.JointSlip.PEAK_FACTOR,
-          "Fixed support pins pass with packing excluded from bearing engagement");
-        var momentary = result.momentaryFactor;
-        check(momentary != null && momentary >= machinekit.assembly.JointSlip.MOMENTARY_FACTOR,
-          "Fixed support pins pass peak motor thrust with actual foot engagement");
-        println('Packed support pin actual foot engagement ' + Math.min(actualA,
-          actualB) + ' mm; bearing factors ' + result.peakFactor + ' / ' + momentary + ' (strengths ASSUMED).');
-      }
-      axis.checkJointLoads(axis.loads({peak: 1000.0, momentary: 2000.0}));
-      var normalFactor = 1e30, crashFactor = 1e30, scaleFactor = 1e30;
-      for (slip in fasteners.slips) {
-        normalFactor = Math.min(normalFactor, slip.peakFactor);
-        var momentary = slip.momentaryFactor;
-        if (momentary != null) crashFactor = Math.min(crashFactor, momentary);
-        if (slip.label.startsWith("Scale ")) scaleFactor = Math.min(scaleFactor, slip.peakFactor);
-      }
-      println('Joint slip minimum factors normal $normalFactor / momentary $crashFactor; scale-only normal $scaleFactor (20/40 N ASSUMED).');
-      for (finding in fasteners.diagnostics.items) println(finding.code + " " + finding.message);
-      println('Module ${size.profile} stroke ${size.stroke}: screw ${spec.screwLength}, rail ${spec.railLength}, walls ${spec.wallWidth} x ${spec.wallHeight}, carriage plane ${spec.carriageBottom()}, ${fasteners.count()} screws / ${fasteners.dowelCount()} pins.');
-      var report = AssemblyIntegrity.check(axis, {
-        strict: true,
-        runningGap: 2.0,
-        fittedBefore: axis.fittingOrder(),
-        processContacts: axis.stopContacts()
-      });
-      for (finding in report.diagnostics.items) println(finding.code + " " + finding.message);
-      check([for (finding in report.diagnostics.items) if (finding.code == "fasteners.edge-support") finding].length
-        == 0, "Made module parts pass edge support");
-      check(report.errors().length == 0, "Module integrity/clearance/fastener access");
-      scaleAccess(axis);
-      if (size.stroke <= 20) {
-        var rotated = new AxisBuilder();
-        rotated.include("module", axis, F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
-        var removal = AssemblyIntegrity.service(rotated, {serviceProcedures: ["module/motor"]});
-        check(removal.errors().length == 0, "Rotated module motor withdraws along its included axis");
-      }
-      var fit = axis.scaleAdjustment();
-      check(fit.normalFit >= fit.normalStack, "Head fitting covers ASSUMED normal stack");
-      check(fit.gapAdjustment >= fit.gapStack, "Head gap setting covers ASSUMED lateral stack");
-      check(axis.hasPort("position-feedback"), "Sealed scale BiSS feedback exposed");
-      check(spec.scaleHousing.measuringLength >= size.stroke + 2 * spec.overtravel, "Scale window covers overtravel");
-      var lengths = SealedScaleData.series("JFT-40").lengths;
-      check([for (length in lengths) if (length < spec.scaleHousing.measuringLength
-        && length >= size.stroke + 2 * spec.overtravel) length].length == 0, "Smallest standard measuring length");
-      println('Scale ML ${spec.scaleHousing.measuringLength}, housing ${spec.scaleHousing.overallLength()}, outside wall ${spec.wallWidth} x ${spec.wallHeight}, head normal stack ${fit.normalStack} / fit +/-${fit.normalFit}, gap stack ${fit.gapStack} / adjustment +/-${fit.gapAdjustment} mm; stack assumptions unqualified.');
-      var cache = new PosedParts(), carriage = axis.component("nutCarrier");
-      for (role in ["stopFront", "stopRear"]) {
-        var coordinate = (role.startsWith("stopFront") ? -1 : 1) * (size.stroke / 2 + spec.overtravel);
-        var moving = cache.posed(carriage, F.translation(coordinate, 0, 0)),
-          fixed = cache.posed(axis.component(role), F.identity());
-        check(moving.shape.distance(fixed.shape) < 0.001, "Hard stop contact at overtravel: " + role);
-        var common = moving.intersect(fixed);
-        check(common.volume() < 0.001, "Stop has no penetration: " + role);
-        common.close();
-        moving.close();
-        fixed.close();
-      }
-      check(axis.components().filter(m -> m.id.startsWith("wall")).length == 2,
-        "Two structural side walls");
-      for (id in ["wallLeft", "wallRight"]) {
-        var wall = axis.component(id).geometry(), bounds = PosedParts.boxOf(wall);
-        wall.close();
-        check(Math.abs(bounds.minX - spec.baseMin) < 0.001 && Math.abs(bounds.maxX - spec.baseMax) < 0.001,
-          "Walls span full body length");
-      }
-      var floor = axis.component("base").geometry();
-      for (offset in [-spec.stroke / 2 - spec.overtravel, 0.0, spec.stroke / 2 + spec.overtravel]) {
-        var probe = machinekit.component.PartRecordings.evaluate(b -> b.translate(b.block(1, 1, 0.25),
-          spec.centre + offset, 0, spec.baseThickness - 0.5));
-        var common = floor.intersect(probe);
-        check(common.volume() > 0.2499, "Full floor thickness under the nut-carrier travel; no relief pocket");
-        common.close();
-        probe.close();
-      }
-      floor.close();
-      // Packing is an intermediate clamped layer: inspect its real bolt lands too.
-      for (support in ["fixed", "floating"]) {
-        var pad = axis.component(support == "fixed" ? "fixedPad" : "floatingPad").geometry();
-        for (h in spec.drive.seatHoles(spec.axis(), spec.screwLength)) if (h.support == support && h.kind == "tapped") {
-          var thread = h.thread;
-          if (thread == null) throw "Missing seat hole thread";
-          var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
-          var ring =
-            machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(JointFasteners.EDGE_DIAMETERS
-            * bolt.diameter, spec.baseThickness + 0.01, spec.baseThickness + 0.21, h.position.x, h.position.y),
-            b.cylinderZ(bolt.clearanceMedium / 2 + 0.01, spec.baseThickness, spec.baseThickness + 1, h.position.x,
-            h.position.y)));
-          var supported = pad.intersect(ring);
-          check(supported.volume() / ring.volume() > 0.99999, "Support pad has the required 1.5d clearance-hole land");
-          supported.close();
-          ring.close();
+        floor.close();
+        // Packing is an intermediate clamped layer: inspect its real bolt lands too.
+        for (support in ["fixed", "floating"]) {
+          var pad = axis.component(support == "fixed" ? "fixedPad" : "floatingPad").geometry();
+          for (h in spec.drive.seatHoles(spec.axis(), spec.screwLength)) {
+            if (h.support == support && h.kind == "tapped") {
+              var thread = h.thread;
+              if (thread == null) throw "Missing seat hole thread";
+              var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+              var ring =
+                machinekit.component.PartRecordings.evaluate(b -> b.subtract(b.cylinderZ(JointFasteners.EDGE_DIAMETERS
+                * bolt.diameter, spec.baseThickness + 0.01, spec.baseThickness + 0.21, h.position.x, h.position.y),
+                b.cylinderZ(bolt.clearanceMedium / 2 + 0.01, spec.baseThickness, spec.baseThickness + 1, h.position.x,
+                h.position.y)));
+              var supported = pad.intersect(ring);
+              check(supported.volume() / ring.volume() > 0.99999,
+                "Support pad has the required 1.5d clearance-hole land");
+              supported.close();
+              ring.close();
+            }
+          }
+          pad.close();
         }
-        pad.close();
-      }
-      for (id in ["fixedPad", "floatingPad"]) {
-        var pad = axis.component(id).geometry(), bounds = PosedParts.boxOf(pad);
-        pad.close();
-        check(Math.abs(bounds.maxZ - bounds.minZ - 2) < 1e-6, "Matched 2 mm screw-support pad");
-      }
-      for (member in axis.components()) check(!member.id.startsWith("riser")
-        && !member.id.startsWith("lip") && !member.id.startsWith("retainer"),
-        "No replaced v1 parts");
-      cache.close();
-      var rebuilt = MachineAssembly.decode(axis.encode());
-      check(rebuilt.components().length == axis.components().length, "Module round trip");
-      check(rebuilt.components().filter(m -> m.id == "scaleHousing")[0].component.values().number("mountSpacer") == 7,
-        "Scale housing packing survives persistence");
-      check(axis.component("scaleSpacerFront").bom.partNumber == axis.component("scaleSpacerRear").bom.partNumber,
-        "Both scale spacers are one manufactured part design");
-      for (id in ["motorMount", "floatingBearing"]) check(rebuilt.components().filter(m -> m.id
-        == id)[0].component.values().number("footSpacer") == 2, "Support clamp packing survives persistence");
-      var savedPinEnds = 0;
-      for (member in rebuilt.components()) for (face in member.component.pinnedFaces()) savedPinEnds +=
-        face.holes.length;
-      check(savedPinEnds == 2 * fasteners.dowelCount(),
-        "Both ends of every match-pin survive snapshot and persistence");
-      var model = new cadkit.modeling.AssemblyModel("mm");
-      axis.addTo(model, "");
-      var state = model.initialState();
-      var line = state.worldConnector("scaleHousing", "axis"), mount = state.worldConnector("carriage", "interface");
-      println('Scale Abbe from carriage interface: ${Math.abs(line.y-mount.y)} across / ${Math.abs(line.z-mount.z)} normal mm; cable R${SealedScaleData.CABLE_BEND_RADIUS}.');
-      var overDefinition = model.definition("physical-overtravel");
-      for (i in 0...overDefinition.joints.length) {
-        var joint = overDefinition.joints[i];
-        if (joint.id == "travel") {
-          var l = joint.limits;
-          overDefinition.joints[i] = {
-            id: joint.id,
-            type: joint.type,
-            role: joint.role,
-            parent: joint.parent,
-            parentConnector: joint.parentConnector,
-            child: joint.child,
-            childConnector: joint.childConnector,
-            axis: joint.axis,
-            limits: {
-              lower: -size.stroke / 2 - spec.overtravel,
-              upper: size.stroke / 2 + spec.overtravel,
-              velocity: l.velocity,
-              effort: l.effort,
-              overtravel: l.overtravel,
-              acceleration: l.acceleration,
-              jerk: l.jerk,
-              rackingTolerance: l.rackingTolerance,
-              assumptions: l.assumptions,
-              detents: l.detents,
-              rest: l.rest
-            },
-            defaultValue: joint.defaultValue,
-            closureTolerance: joint.closureTolerance,
-            driven: joint.driven,
-            includePath: joint.includePath,
-            passive: joint.passive,
-            stop: joint.stop,
-            biasForce: joint.biasForce
-          };
+        for (id in ["fixedPad", "floatingPad"]) {
+          var pad = axis.component(id).geometry(), bounds = PosedParts.boxOf(pad);
+          pad.close();
+          check(Math.abs(bounds.maxZ - bounds.minZ - 2) < 1e-6, "Matched 2 mm screw-support pad");
         }
+        for (member in axis.components()) {
+          check(!member.id.startsWith("riser")
+            && !member.id.startsWith("lip") && !member.id.startsWith("retainer"),
+            "No replaced v1 parts");
+        }
+        cache.close();
+        var rebuilt = MachineAssembly.decode(axis.encode());
+        check(rebuilt.components().length == axis.components().length, "Module round trip");
+        check(rebuilt.components().filter(m -> m.id == "scaleHousing")[0].component.values().number("mountSpacer") == 7,
+          "Scale housing packing survives persistence");
+        check(axis.component("scaleSpacerFront").bom.partNumber == axis.component("scaleSpacerRear").bom.partNumber,
+          "Both scale spacers are one manufactured part design");
+        for (id in ["motorMount", "floatingBearing"]) {
+          check(rebuilt.components().filter(m -> m.id
+            == id)[0].component.values().number("footSpacer") == 2, "Support clamp packing survives persistence");
+        }
+        var savedPinEnds = 0;
+        for (member in rebuilt.components()) {
+          for (face in member.component.pinnedFaces()) {
+            savedPinEnds +=
+              face.holes.length;
+          }
+        }
+        check(savedPinEnds == 2 * fasteners.dowelCount(),
+          "Both ends of every match-pin survive snapshot and persistence");
+        var model = new cadkit.modeling.AssemblyModel("mm");
+        axis.addTo(model, "");
+        var state = model.initialState();
+        var line = state.worldConnector("scaleHousing", "axis"), mount = state.worldConnector("carriage", "interface");
+        println('Scale Abbe from carriage interface: ${Math.abs(line.y-mount.y)} across / ${Math.abs(line.z-mount.z)} normal mm; cable R${SealedScaleData.CABLE_BEND_RADIUS}.');
+        var overDefinition = model.definition("physical-overtravel");
+        for (i in 0...overDefinition.joints.length) {
+          var joint = overDefinition.joints[i];
+          if (joint.id == "travel") {
+            var l = joint.limits;
+            overDefinition.joints[i] = {
+              id: joint.id,
+              type: joint.type,
+              role: joint.role,
+              parent: joint.parent,
+              parentConnector: joint.parentConnector,
+              child: joint.child,
+              childConnector: joint.childConnector,
+              axis: joint.axis,
+              limits: {
+                lower: -size.stroke / 2 - spec.overtravel,
+                upper: size.stroke / 2 + spec.overtravel,
+                velocity: l.velocity,
+                effort: l.effort,
+                overtravel: l.overtravel,
+                acceleration: l.acceleration,
+                jerk: l.jerk,
+                rackingTolerance: l.rackingTolerance,
+                assumptions: l.assumptions,
+                detents: l.detents,
+                rest: l.rest
+              },
+              defaultValue: joint.defaultValue,
+              closureTolerance: joint.closureTolerance,
+              driven: joint.driven,
+              includePath: joint.includePath,
+              passive: joint.passive,
+              stop: joint.stop,
+              biasForce: joint.biasForce
+            };
+          }
+        }
+        var overState = new cadkit.modeling.AssemblyState(overDefinition);
+        for (endpoint in [-size.stroke / 2 - spec.overtravel, size.stroke / 2 + spec.overtravel]) {
+          overState.setJoint("travel", endpoint);
+          overState.forwardKinematics();
+          var reading = overState.worldPose("scaleHousing").x - overState.worldPose("scaleHead").x;
+          check(reading >= spec.scaleHousing.startOffset() - 1e-7 && reading <= spec.scaleHousing.startOffset()
+            + spec.scaleHousing.measuringLength + 1e-7, "Actual head stays inside reading window through overtravel");
+        }
+        for (x in [-size.stroke / 2, size.stroke / 2]) {
+          state.setJoint("travel", x);
+          state.forwardKinematics();
+          check(Math.abs(state.worldPose("carriage").x - x) < 1e-7, "Carriage follows module travel");
+        }
+        axis.place("test-driver", new MotorDriver("GENERIC-400V-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5), 1,
+          new machinekit.power.DcVoltage(565)), F.translation(1000, 1000, 1000));
+        axis.place("test-supply", new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(ThreePhase,
+          new machinekit.power.AcRmsVoltage(400), 50), new machinekit.power.DcCurrent(40), 1, 240, 120, 100, 15000),
+          F.translation(1500, 1000, 1000));
+        axis.exposePort("test-mains", "test-supply", "mains");
+        axis.connectPorts("test-power", "test-supply", "power1", "test-driver", "power");
+        axis.addMotor("test-drive", "screw-turn", "motor", "test-driver", 1);
+        var controlled = new cadkit.modeling.AssemblyModel("mm");
+        axis.addTo(controlled, "");
+        var definition = controlled.definition("dual-loop");
+        var encoders = definition.encoders;
+        if (encoders == null) throw "Missing encoders";
+        check([for (encoder in encoders) if (encoder.id == "position" && encoder.joint == "travel") encoder]
+          .length == 1, "Independent load position encoder");
+        check([for (encoder in encoders) if (encoder.id == "test-drive.encoder"
+          && encoder.joint == "screw-turn") encoder].length == 1, "Native motor velocity feedback survives load scale");
+        println(axis.stockAcceptance());
       }
-      var overState = new cadkit.modeling.AssemblyState(overDefinition);
-      for (endpoint in [-size.stroke / 2 - spec.overtravel, size.stroke / 2 + spec.overtravel]) {
-        overState.setJoint("travel", endpoint);
-        overState.forwardKinematics();
-        var reading = overState.worldPose("scaleHousing").x - overState.worldPose("scaleHead").x;
-        check(reading >= spec.scaleHousing.startOffset() - 1e-7 && reading <= spec.scaleHousing.startOffset()
-          + spec.scaleHousing.measuringLength + 1e-7, "Actual head stays inside reading window through overtravel");
-      }
-      for (x in [-size.stroke / 2, size.stroke / 2]) {
-        state.setJoint("travel", x);
-        state.forwardKinematics();
-        check(Math.abs(state.worldPose("carriage").x - x) < 1e-7, "Carriage follows module travel");
-      }
-      axis.place("test-driver", new MotorDriver("GENERIC-400V-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5), 1,
-        new machinekit.power.DcVoltage(565)), F.translation(1000, 1000, 1000));
-      axis.place("test-supply", new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(ThreePhase,
-        new machinekit.power.AcRmsVoltage(400), 50), new machinekit.power.DcCurrent(40), 1, 240, 120, 100, 15000),
-        F.translation(1500, 1000, 1000));
-      axis.exposePort("test-mains", "test-supply", "mains");
-      axis.connectPorts("test-power", "test-supply", "power1", "test-driver", "power");
-      axis.addMotor("test-drive", "screw-turn", "motor", "test-driver", 1);
-      var controlled = new cadkit.modeling.AssemblyModel("mm");
-      axis.addTo(controlled, "");
-      var definition = controlled.definition("dual-loop");
-      var encoders = definition.encoders;
-      if (encoders == null) throw "Missing encoders";
-      check([for (encoder in encoders) if (encoder.id == "position" && encoder.joint == "travel") encoder]
-        .length == 1, "Independent load position encoder");
-      check([for (encoder in encoders) if (encoder.id == "test-drive.encoder"
-        && encoder.joint == "screw-turn") encoder].length == 1, "Native motor velocity feedback survives load scale");
-      println(axis.stockAcceptance());
     }
     check(selected > 0, "Requested module size exists");
     println('ScrewLinearModuleChecks: $assertions assertions passed');

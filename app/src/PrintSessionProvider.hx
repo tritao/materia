@@ -23,22 +23,24 @@ class PrintSessionProvider implements SessionProvider {
 
   /** The project's print job player, or null when the project has none. */
   public static function player(members:SessionMembers):Null<PrintProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? PrintProgramPlayer
-      ?? throw new Exception("Expected PrintProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? PrintProgramPlayer
+        ?? throw new Exception("Expected PrintProgramPlayer session member");
+    }
     return null;
   }
 
   /** Why the project's print stopped, or null while it runs or when there is none. */
   public static function failure(members:SessionMembers):Null<String> {
     var print = player(members);
-    return print == null ? null : print.failure;
+    return print?.failure;
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     var document = build.get(AppSessionProviders.DOCUMENT);
-    var job = document == null ? null : document.printJob;
+    var job = document?.printJob;
     var context = build.context;
     if (document == null || context == null || job == null || robot.heaters == null) return;
     build.claim(controller.robotId, SessionClaimKind.Print);

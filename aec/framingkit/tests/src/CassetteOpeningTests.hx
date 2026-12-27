@@ -24,11 +24,13 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     Expect.equal(units.length, 1);
     final u = units[0], cut = u.cuts[0];
     final opening = u.roof.openings[0];
-    for (p in opening.envelope()) for (z in [-u.roof.spec.thickness - 41.0, 20 + 0.015 * u.width]) {
-      final dx = p.x - u.origin.x, dy = p.y - u.origin.y;
-      final x = dx * u.x.x + dy * u.x.y;
-      final y = ((dx * u.y.x + dy * u.y.y) / u.normal.z + z * u.y.z) / u.normal.z;
-      Expect.equal(x > cut.left && x < cut.right && y > cut.low && y < cut.high, true);
+    for (p in opening.envelope()) {
+      for (z in [-u.roof.spec.thickness - 41.0, 20 + 0.015 * u.width]) {
+        final dx = p.x - u.origin.x, dy = p.y - u.origin.y;
+        final x = dx * u.x.x + dy * u.x.y;
+        final y = ((dx * u.y.x + dy * u.y.y) / u.normal.z + z * u.y.z) / u.normal.z;
+        Expect.equal(x > cut.left && x < cut.right && y > cut.low && y < cut.high, true);
+      }
     }
     var area = 0.0;
     for (p in u.panels) {
@@ -43,7 +45,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     for (h in headers) {
       final id = h.member.component.id;
       final pins = u.rivets.filter(p -> p.first == id);
-      Expect.equal(pins.filter(p -> p.second.startsWith("lattice/trimmer/")).length, 4);
+      Expect.equal(pins.count(p -> p.second.startsWith("lattice/trimmer/")), 4);
       Expect.equal(pins.exists(p -> p.second.startsWith("lattice/short/")), true);
       final axis = audit.memberAxis(u.id + "/" + id);
       Expect.equal(Math.abs(axis[0].z - axis[1].z) > 1, true);
@@ -78,7 +80,9 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
     light().replace("x = 1200mm", "x = 420mm"),
     light().replace("y = 1200mm", "y = 500mm"),
     flue().replace("3300mm", "2200mm")
-  ]) Expect.equal(FramingPipeline.load(input).isErr(), true);
+  ]) {
+    Expect.equal(FramingPipeline.load(input).isErr(), true);
+  }
 }
 
 @:test function sideBySideLights():Void {
@@ -87,7 +91,7 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
   final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
   final u = frame.cassettes[0];
   Expect.equal(u.cuts.length, 2);
-  Expect.equal(u.schedule.filter(e -> e.member.role == "opening-header").length, 4);
+  Expect.equal(u.schedule.count(e -> e.member.role == "opening-header"), 4);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors + audit.reviews, 0);
 }
@@ -96,13 +100,19 @@ function flue():String return Embed.text("../../examples/roof-flue.hxon");
   final frame = new ResolvedFraming(FramingPipeline.load(light()).unwrap().building);
   final u = frame.cassettes[0];
   final pin = u.rivets.find(p -> p.first.startsWith("opening-header/")) ?? throw new Exception("Missing header pin");
-  for (i in 0...u.rivets.length) if (u.rivets[i].id == pin.id) {
-    u.rivets.splice(i, 1);
-    break;
+  for (i in 0...u.rivets.length) {
+    if (u.rivets[i].id == pin.id) {
+      u.rivets.splice(i, 1);
+      break;
+    }
   }
-  for (entry in u.schedule) for (i in 0...entry.operations.length) if (entry.operations[i].bore?.id == pin.id) {
-    entry.operations.splice(i, 1);
-    break;
+  for (entry in u.schedule) {
+    for (i in 0...entry.operations.length) {
+      if (entry.operations[i].bore?.id == pin.id) {
+        entry.operations.splice(i, 1);
+        break;
+      }
+    }
   }
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.findings.exists(f -> f.code == "HEADER_CONNECTION" && f.connection == pin.id), true);

@@ -64,18 +64,18 @@ class ConfigInstaller {
   }
 
   /** The handler of a request the install cannot go on without. */
-  function needs(what:String):MoonrakerError->Void return error -> {
+  function needs(what:String):(MoonrakerError) -> Void return error -> {
     if (client.fault != null) stop('Moonraker connection failed: ${client.fault}');
     else stop('$what: ${MoonrakerErrors.format(error)}');
   }
 
   /** Begins: the first question goes out with the client's next turn. */
-  public function start(now:Float):Void {
+  public function start(_now:Float):Void {
     if (started) throw "The config install has started";
     started = true;
     var unknown = needs("Could not check whether the printer is printing");
     client.serverInfo(info -> {
-      var state = info == null ? null : info.string("klippy_state");
+      var state = info?.string("klippy_state");
       // Klippy that is not running prints nothing, and often is what the new file is to repair.
       if (state == "error" || state == "shutdown" || state == "disconnected") keepPrevious();
       else client.status(status -> {
@@ -106,7 +106,9 @@ class ConfigInstaller {
 
   static function same(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...a.length) if (a.get(index) != b.get(index)) return false;
+    for (index in 0...a.length) {
+      if (a.get(index) != b.get(index)) return false;
+    }
     return true;
   }
 
@@ -146,18 +148,22 @@ class ConfigInstaller {
       ready = false;
       lastRefusal = MoonrakerErrors.format(error);
     }
-    if (!ready) client.serverInfo(info -> {
-      inFlight = false;
-      var state = info == null ? null : info.string("klippy_state");
-      if (state == "ready") ready = true;
-      else if (state == "error" || state == "shutdown") {
-        var why = info == null ? null : info.string("state_message");
-        stop('Klippy did not start ($state): ${why == null ? "no message" : why}');
-      }
-    }, refused);
-    else client.runningConfig(running -> {
-      inFlight = false;
-      finish(ConfigReadback.compare(expected, running.settings, running.warnings));
-    }, refused);
+    if (!ready) {
+      client.serverInfo(info -> {
+        inFlight = false;
+        var state = info?.string("klippy_state");
+        if (state == "ready") ready = true;
+        else if (state == "error" || state == "shutdown") {
+          var why = info?.string("state_message");
+          stop('Klippy did not start ($state): ${why ?? "no message"}');
+        }
+      }, refused);
+    }
+    else {
+      client.runningConfig(running -> {
+        inFlight = false;
+        finish(ConfigReadback.compare(expected, running.settings, running.warnings));
+      }, refused);
+    }
   }
 }

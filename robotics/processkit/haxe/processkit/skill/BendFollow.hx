@@ -56,8 +56,9 @@ class BendFollow implements std.Disposable {
       maximumLinearSpeed:Float,
       maximumAngularSpeed:Float) {
     if (target == null || plans == null) throw "Bend follow requires a target and execution-plan streaming options";
-    for (value in [period, gain, maximumLinearSpeed, maximumAngularSpeed])
+    for (value in [period, gain, maximumLinearSpeed, maximumAngularSpeed]) {
       if (!Math.isFinite(value) || value <= 0) throw "Bend follow control settings must be finite and positive";
+    }
     this.target = target;
     this.period = period;
     this.gain = gain;
@@ -125,10 +126,10 @@ class BendFollow implements std.Disposable {
       deviationMetres: sampled.deviationMetres,
       angularDeviationRadians: sampled.angularDeviationRadians,
       commandedVelocity: tick.velocity.copy(),
-      limited: step == null ? [] : step.limited.copy(),
-      fallback: step == null ? false : step.fallback,
-      qpStatus: step == null ? null : step.qpStatus,
-      qpIterations: step == null ? null : step.iterations,
+      limited: step?.limited?.copy() ?? [],
+      fallback: step?.fallback ?? false,
+      qpStatus: step?.qpStatus,
+      qpIterations: step?.iterations,
       qpFailures: qpFailures,
       maximumQpIterations: maximumQpIterations
     };

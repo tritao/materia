@@ -14,7 +14,9 @@ class KinematicState {
   public function new(model:KinematicModel, ?q:Array<Float>) {
     if (model == null) throw "Kinematic state requires a model";
     this.model = model;
-    if (q == null) this.q = [for (dof in 0...model.dofCount()) model.jointDefault[model.dofJoint[dof]]];
+    if (q == null) {
+      this.q = [for (dof in 0...model.dofCount()) model.jointDefault[model.dofJoint[dof]]];
+    }
     else {
       if (q.length != model.dofCount()) throw 'Kinematic state requires ${model.dofCount()} values, got ${q.length}';
       this.q = q.copy();
@@ -24,14 +26,16 @@ class KinematicState {
 
   public function setRootPose(body:Int, pose:Transform3):Void {
     if (body < 0
-      || body >= model.bodyCount() || model.bodyParentJoint[body] >= 0) throw 'Kinematic body $body is not a root';
+      || body >= model.bodyCount() || model.bodyParentJoint[body] >= 0) {
+      throw 'Kinematic body $body is not a root';
+    }
     rootPoses[body] = Transform3.checked(pose, "Kinematic root pose");
   }
 
   /** The root's pose in this state: its override, or the model's pose. */
   public function rootPose(body:Int):Transform3 {
     var pose = rootPoses[body];
-    return pose == null ? model.bodyRootPoses[body] : pose;
+    return pose ?? model.bodyRootPoses[body];
   }
 
   public function copy():KinematicState {

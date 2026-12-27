@@ -18,7 +18,9 @@ class MillMissionTests {
   }
   static function find(node:haxeon.ui.core.RenderNode, label:String):Bool {
     if (node.semantics != null && node.semantics.label == label) return true;
-    for (child in node.children) if (find(child, label)) return true;
+    for (child in node.children) {
+      if (find(child, label)) return true;
+    }
     return false;
   }
   static function programView(panel:app.editor.CncPanel, simulation:ApplicationSimulation,
@@ -87,7 +89,9 @@ class MillMissionTests {
       check(simulation.reset(), "speed benchmark resets the real machine");
       select(1.0);
       for (_ in 0...600) simulation.step();
-      if (scale <= 1) select(scale);
+      if (scale <= 1) {
+        select(scale);
+      }
       else {
         player.setSpeedOverride(scale);
         check(player.speedOverride == 1, id + " caps API requests above 100 percent");

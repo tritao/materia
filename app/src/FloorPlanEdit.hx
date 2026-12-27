@@ -52,14 +52,18 @@ class PlanFrame {
     final allowance = 42 / DrawingCamera.fitScale(bounds.east - bounds.west, bounds.north - bounds.south, width, height,
       54);
     var left:Float = bounds.west, right:Float = bounds.east, bottom:Float = bounds.south, top:Float = bounds.north;
-    for (wall in active.walls) for (cut in wall.openings) if (cut.kind == "door" && cut.width > allowance) {
-      final extra = cut.width - allowance;
-      if (wall.vertical) {
-        left = Math.min(left, wall.x - extra);
-        right = Math.max(right, wall.x + extra);
-      } else {
-        bottom = Math.min(bottom, wall.y - extra);
-        top = Math.max(top, wall.y + extra);
+    for (wall in active.walls) {
+      for (cut in wall.openings) {
+        if (cut.kind == "door" && cut.width > allowance) {
+          final extra = cut.width - allowance;
+          if (wall.vertical) {
+            left = Math.min(left, wall.x - extra);
+            right = Math.max(right, wall.x + extra);
+          } else {
+            bottom = Math.min(bottom, wall.y - extra);
+            top = Math.max(top, wall.y + extra);
+          }
+        }
       }
     }
     if (placing && site != null) {
@@ -75,7 +79,9 @@ class PlanFrame {
       }
       for (p in site.vertices) include(p);
       final property = site.parcel;
-      if (property != null) for (p in property.boundary.rings[0]) include(p);
+      if (property != null) {
+        for (p in property.boundary.rings[0]) include(p);
+      }
       left = x0;
       bottom = y0;
       right = x1;
@@ -86,11 +92,13 @@ class PlanFrame {
       right = Math.max(right, site.high.x);
       top = Math.max(top, site.high.y);
       final plot = site.parcel;
-      if (plot != null) for (p in plot.boundary.rings[0]) {
-        left = Math.min(left, p.x);
-        bottom = Math.min(bottom, p.y);
-        right = Math.max(right, p.x);
-        top = Math.max(top, p.y);
+      if (plot != null) {
+        for (p in plot.boundary.rings[0]) {
+          left = Math.min(left, p.x);
+          bottom = Math.min(bottom, p.y);
+          right = Math.max(right, p.x);
+          top = Math.max(top, p.y);
+        }
       }
     }
     view = cam.frame(left, bottom, right, top, width, height, 54);
@@ -133,7 +141,7 @@ class PlanPreview implements haxeon.ui.animation.Animation {
   public function flush():Void {
     final current = edit;
     edit = null;
-    if (current != null) current.move(x, y);
+    current?.move(x, y);
   }
 
   public function advance(deltaSeconds:Float):Bool {
@@ -247,8 +255,8 @@ class FloorPlanEdit implements Observable {
       final pick = dx * dx + dy * dy < 1 ? null : archkit.PolygonSnap.pick(frame.level,
         p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p, frame.guides);
       polygonTarget = pick;
-      final px = pick == null ? p.x : pick.x;
-      final py = pick == null ? p.y : pick.y;
+      final px = pick?.x ?? p.x;
+      final py = pick?.y ?? p.y;
       if (px == target && py == targetY) return;
       target = Math.round(px);
       targetY = py;
@@ -267,9 +275,9 @@ class FloorPlanEdit implements Observable {
       case Aperture(_, _, _): PlanSnaps.openingRadius(frame.view.scale);
       default: 8.0;
     };
-    pointerSnap = snaps == null
-      || Math.abs(pixels) < 1 ? null : snaps.pick(raw, across, frame.view.scale, step, radius);
-    pointerDelta = Math.fround(pointerSnap == null ? raw : pointerSnap.at) - origin;
+    pointerSnap = (snaps == null
+      || Math.abs(pixels) < 1) ? null : snaps.pick(raw, across, frame.view.scale, step, radius);
+    pointerDelta = Math.fround(pointerSnap?.at ?? raw) - origin;
     if (input == "") {
       snap = pointerSnap;
       propose(pointerDelta);
@@ -311,17 +319,22 @@ class FloorPlanEdit implements Observable {
           preview = base;
           target = origin;
           problem = "Enter a positive length in mm or metres";
-        } else propose(delta);
+        } else {
+          propose(delta);
+        }
       }
       return true;
     }
     final code = key.rawValue;
     final zero = UiKey.Value0.rawValue;
     final keypad = UiKey.Kp0.rawValue;
-    if (key == UiKey.Backspace) input = input == "" ? "" : input.slice(input.startIndex(),
-      input.indexBefore(input.endIndex()));
-    else if (key == UiKey.Minus || key == UiKey.KpSubtract)
+    if (key == UiKey.Backspace) {
+      input = input == "" ? "" : input.slice(input.startIndex(),
+        input.indexBefore(input.endIndex()));
+    }
+    else if (key == UiKey.Minus || key == UiKey.KpSubtract) {
       input = input.startsWith("-") ? input.removePrefix("-") : "-" + input;
+    }
     else {
       final digit = code >= keypad ? code - keypad : code - zero;
       if (digit < 0 || digit > 9) return false;
@@ -332,7 +345,9 @@ class FloorPlanEdit implements Observable {
       preview = base;
       target = origin;
       problem = "Enter a distance";
-    } else propose(input == "" ? pointerDelta : Float.parse(input).unwrapOr(Math.NaN));
+    } else {
+      propose(input == "" ? pointerDelta : Float.parse(input).unwrapOr(Math.NaN));
+    }
     refreshMeasures();
     return true;
   }

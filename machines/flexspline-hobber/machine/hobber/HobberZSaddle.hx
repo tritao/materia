@@ -58,9 +58,9 @@ class HobberZSaddle extends HobberMadePart {
   }
   /** The Z saddle's eRob output bore (the housing's screws and the pocket are derived or cut from the actuator's mounting cut-out), in the saddle's frame. */
   public static function erobPilotBore(skeleton:HobberSkeleton):Array<machinekit.component.ManufacturingRoute.RouteHole> {
-    var web = skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
+    var web = skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT;
     var d = machinekit.motion.ErobActuatorData.OUTPUT_PILOT_DIAMETER
-      + machinekit.motion.ErobActuatorPart.PILOT_BORE_CLEARANCE;
+      + ErobActuatorPart.PILOT_BORE_CLEARANCE;
     return [{
       id: "P1",
       kind: "bore",
@@ -103,16 +103,19 @@ class HobberZSaddle extends HobberMadePart {
     var tools = new ErobActuatorPart().recordMountingCutout(b, actuatorPose(skeleton), swivelPocketDepth(skeleton),
       swivelRunningGap(skeleton), 0.4, 0, ErobActuatorPart.PILOT_BORE_CLEARANCE);
     var seat = b.label(b.cutAll(plate, tools, [for (t in tools) t.label]), "eRob seat");
-    for (side in [-1, 1]) for (row in [0.0, skeleton.zBlockSpacing])
-      HobberRecording.datum(b, blockId(side, row), BoltedFace.frameOf({x: 148.0, y: side * 145.0, z: row}, {
-        x: -1.0,
-        y: 0,
-        z: 0
-      }, {
-        x: 0.0,
-        y: 1,
-        z: 0
-      }));
+    for (side in [-1, 1]) {
+      for (row in [0.0, skeleton.zBlockSpacing]) {
+        HobberRecording.datum(b, blockId(side, row), BoltedFace.frameOf({x: 148.0, y: side * 145.0, z: row}, {
+          x: -1.0,
+          y: 0,
+          z: 0
+        }, {
+          x: 0.0,
+          y: 1,
+          z: 0
+        }));
+      }
+    }
     HobberRecording.datum(b, "erob", erobFrame(skeleton));
     // Where the other parts mate with it: the Z nut block (and its dowels) and the Z bellows' moving ends.
     for (face in matingFaces(skeleton)) HobberRecording.datum(b, "face:" + face.id, face.frame);
@@ -123,7 +126,7 @@ class HobberZSaddle extends HobberMadePart {
   static function blockId(side:Int,
       row:Float):String return "block" + (side < 0 ? "L" : "R") + (row == 0 ? "1" : "2");
   static function erobFrame(skeleton:HobberSkeleton):AssemblyFrame return BoltedFace.frameOf({
-    x: skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z,
+    x: skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z,
     y: 0.0,
     z: 0.0
   },
@@ -168,19 +171,22 @@ class HobberZSaddle extends HobberMadePart {
     var faces:Array<BoltedFace>=
       [for (face in skeleton.zBellowsSaddleReceivers()) face.at(recordedDatum("face:" + face.id))];
     var block = machinekit.motion.LinearRailBlock.metric("HGH15CA", machinekit.motion.LinearRailBlock.SUPPLIER);
-    for (side in [-1, 1]) for (row in [0.0, skeleton.zBlockSpacing])
-      faces.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 13,
-      PLATE_BLOCK_SOLE));
+    for (side in [-1, 1]) {
+      for (row in [0.0, skeleton.zBlockSpacing]) {
+        faces.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 13,
+          PLATE_BLOCK_SOLE));
+      }
+    }
     faces.push(nutFace(skeleton).at(recordedDatum("face:" + nutFace(skeleton).id)));
     // The eRob housing's 16 M4 into its front face, passed through the 5 mm web from the front (x 135): the plane is the housing's front face.
     faces.push(BoltedFace.clamped("erob", recordedDatum("erob"),
       [for (i in 0...machinekit.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
-        var b = machinekit.motion.ErobActuatorPart.fixedBolt(i);
+        var b = ErobActuatorPart.fixedBolt(i);
         {
           x: b.x, y: b.y
         };
       }], machinekit.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
-        skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT,
+        skeleton.swivelNativeX - ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT,
         "M4", null, false));
     return faces;
   }

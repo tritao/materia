@@ -27,10 +27,10 @@ class ArchitectureSession implements Observable implements std.Disposable {
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;
   public private(set) var sourcePath:Null<String>;
-  public var frameSelection:Null<Void->Void>;
+  public var frameSelection:Null<() -> Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
   /** Optional UI hook to reveal/activate the HXON Code dock tab when focusing a block. */
-  public var openCodePanel:Null<Void->Void> = null;
+  public var openCodePanel:Null<() -> Void> = null;
   public private(set) var plan:Plan;
   internal final session:ProjectDocumentSession;
 
@@ -104,31 +104,45 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final overrideId = plan.wallBlock(clean)?.id;
     if (overrideId != null) return overrideId;
     for (level in plan.levels) {
-      for (panel in level.slabs) if (panel.id == clean) {
-        if (doc.byId(panel.part.id) != null) return panel.part.id;
-        if (doc.byId(panel.space.id) != null) return panel.space.id;
+      for (panel in level.slabs) {
+        if (panel.id == clean) {
+          if (doc.byId(panel.part.id) != null) return panel.part.id;
+          if (doc.byId(panel.space.id) != null) return panel.space.id;
+        }
       }
-      for (panel in level.ceilings) if (panel.id == clean) {
-        final src = panel.ceiling?.source;
-        if (src != null && doc.byId(src) != null) return src;
+      for (panel in level.ceilings) {
+        if (panel.id == clean) {
+          final src = panel.ceiling?.source;
+          if (src != null && doc.byId(src) != null) return src;
+        }
       }
-      for (wall in level.walls) if (wall.id == clean) {
-        final blockId = plan.wallBlock(wall.id)?.id;
-        if (blockId != null) return blockId;
-        if (wall.owner != "" && doc.byId(wall.owner) != null) return wall.owner;
+      for (wall in level.walls) {
+        if (wall.id == clean) {
+          final blockId = plan.wallBlock(wall.id)?.id;
+          if (blockId != null) return blockId;
+          if (wall.owner != "" && doc.byId(wall.owner) != null) return wall.owner;
+        }
       }
-      for (polygon in level.polygons) if (polygon.id == clean || polygon.parts.exists(p -> p.id == clean)) {
-        if (doc.byId(polygon.id) != null) return polygon.id;
+      for (polygon in level.polygons) {
+        if (polygon.id == clean || polygon.parts.exists(p -> p.id == clean)) {
+          if (doc.byId(polygon.id) != null) return polygon.id;
+        }
       }
-      for (space in level.spaces) for (item in space.furniture) if (item.bounds.id == clean) {
-        if (doc.byId(space.id) != null) return space.id;
+      for (space in level.spaces) {
+        for (item in space.furniture) {
+          if (item.bounds.id == clean) {
+            if (doc.byId(space.id) != null) return space.id;
+          }
+        }
       }
     }
     final raft = plan.building.raft;
     if (raft != null && raft.id == clean && doc.byId(raft.spec.level) != null) return raft.spec.level;
     final strip = plan.building.foundation;
     if (strip != null && strip.id == clean && doc.byId(strip.spec.level) != null) return strip.spec.level;
-    for (pad in plan.building.pads) if (pad.id == clean && doc.byId(pad.column.id) != null) return pad.column.id;
+    for (pad in plan.building.pads) {
+      if (pad.id == clean && doc.byId(pad.column.id) != null) return pad.column.id;
+    }
     final slash = clean.splitOnce("/");
     if (slash != null && slash.before != "" && slash.before != clean) {
       final head = resolveBlockId(slash.before);
@@ -142,11 +156,19 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final input = plan.binding.value;
     function matchMepId(blockId:Null<String>):Bool
       return blockId != null && blockId != "" && (clean == blockId || clean.startsWith(blockId + "_"));
-    for (c in input.mepCircuit) if (matchMepId(c.header.id)) return c.header.id;
-    for (p in input.mepPipe) if (matchMepId(p.header.id)) return p.header.id;
+    for (c in input.mepCircuit) {
+      if (matchMepId(c.header.id)) return c.header.id;
+    }
+    for (p in input.mepPipe) {
+      if (matchMepId(p.header.id)) return p.header.id;
+    }
     for (lvl in input.level) {
-      for (c in lvl.mepCircuit) if (matchMepId(c.header.id)) return c.header.id;
-      for (p in lvl.mepPipe) if (matchMepId(p.header.id)) return p.header.id;
+      for (c in lvl.mepCircuit) {
+        if (matchMepId(c.header.id)) return c.header.id;
+      }
+      for (p in lvl.mepPipe) {
+        if (matchMepId(p.header.id)) return p.header.id;
+      }
     }
     return null;
   }
@@ -181,11 +203,15 @@ class ArchitectureSession implements Observable implements std.Disposable {
       if (derived != null) {
         final hostId = derived.before;
         final suffix = derived.after;
-        for (level in plan.levels) for (wall in level.walls) if (wall.id == hostId) {
-          final run = wall.cabinetRun;
-          if (run != null && suffix.startsWith(run.id + "/")) {
-            final resolvedRun = resolveBlockId(run.id);
-            if (resolvedRun != null) return resolvedRun;
+        for (level in plan.levels) {
+          for (wall in level.walls) {
+            if (wall.id == hostId) {
+              final run = wall.cabinetRun;
+              if (run != null && suffix.startsWith(run.id + "/")) {
+                final resolvedRun = resolveBlockId(run.id);
+                if (resolvedRun != null) return resolvedRun;
+              }
+            }
           }
         }
         return resolveBlockId(hostId);
@@ -264,12 +290,14 @@ class ArchitectureSession implements Observable implements std.Disposable {
         _ = session.scene.select("hxon:" + panel.id);
         return true;
       }
-      for (ceiling in level.ceilings) if (ceiling.ceiling?.source == clean) {
-        showFloor(i);
-        code.localRoom = "";
-        if (session.scene.object("hxon:" + ceiling.id) != null) {
-          _ = session.scene.select("hxon:" + ceiling.id);
-          return true;
+      for (ceiling in level.ceilings) {
+        if (ceiling.ceiling?.source == clean) {
+          showFloor(i);
+          code.localRoom = "";
+          if (session.scene.object("hxon:" + ceiling.id) != null) {
+            _ = session.scene.select("hxon:" + ceiling.id);
+            return true;
+          }
         }
       }
       for (space in level.spaces) {
@@ -289,24 +317,28 @@ class ArchitectureSession implements Observable implements std.Disposable {
     }
     final services = shownServices();
     if (services != null) {
-      for (seg in services.segments) if (seg.id == clean || seg.id.startsWith(clean + "_")) {
-        final segKey = ServiceRouteGeometry.segmentId(seg);
-        if (session.scene.object(segKey) != null) {
-          selectFloor(seg.a.level);
-          code.localRoom = "";
-          _ = session.scene.select(segKey);
-          return true;
+      for (seg in services.segments) {
+        if (seg.id == clean || seg.id.startsWith(clean + "_")) {
+          final segKey = ServiceRouteGeometry.segmentId(seg);
+          if (session.scene.object(segKey) != null) {
+            selectFloor(seg.a.level);
+            code.localRoom = "";
+            _ = session.scene.select(segKey);
+            return true;
+          }
         }
       }
     }
-    for (frame in plan.building.serviceFrames) if (frame.id == clean) {
-      final prefix = "hxon:" + frame.id + ":derived:";
-      final rec = session.scene.records().find(r -> r.id.startsWith(prefix));
-      if (rec != null) {
-        selectFloor(frame.level);
-        code.localRoom = "";
-        _ = session.scene.select(rec.id);
-        return true;
+    for (frame in plan.building.serviceFrames) {
+      if (frame.id == clean) {
+        final prefix = "hxon:" + frame.id + ":derived:";
+        final rec = session.scene.records().find(r -> r.id.startsWith(prefix));
+        if (rec != null) {
+          selectFloor(frame.level);
+          code.localRoom = "";
+          _ = session.scene.select(rec.id);
+          return true;
+        }
       }
     }
     final derivedRec = session.scene.records().find(r -> r.id.startsWith("hxon:" + clean + ":derived:"));
@@ -537,7 +569,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
           final pads = plan.binding.value.terrain[0].platform;
           platformId = pads[pads.length - 1].header.id ?? "";
         }
-      } else create(archkit.Survey.setPlatformRing(plan, ringIndex, remove ? [] : ringDraft, platformId));
+      } else {
+        create(archkit.Survey.setPlatformRing(plan, ringIndex, remove ? [] : ringDraft, platformId));
+      }
       return;
     }
     if (site == null || lineIndex < -1) return;
@@ -688,7 +722,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
     final y = clicked && freeDepth ? stroke.startY + roomPreset.depth : stroke.y;
     // The stroke itself explains a size that is mistyped or has no area.
     if (PlanCreation.dimension(roomWidth) < 0 || PlanCreation.dimension(roomDepth) < 0 || x == stroke.startX
-      || y == stroke.startY) return stroke.result();
+      || y == stroke.startY) {
+      return stroke.result();
+    }
     final left = x.min(stroke.startX), bottom = y.min(stroke.startY);
     final level = plan.levels[floorIndex];
     return archkit.Authoring.room(plan, level.id, left, bottom, x.max(stroke.startX) - left,
@@ -822,8 +858,12 @@ class ArchitectureSession implements Observable implements std.Disposable {
     if (!key.startsWith("hxon:")) return Err("Select an element to delete");
     final id = ArchitectureGeometry.sourceId(key);
     final part = key.removePrefix("hxon:").removePrefix(id);
-    if (part != "" && ![":derived:frame", ":derived:trim", ":derived:casing", ":derived:threshold"].contains(part))
+    if (part != "" && (switch part {
+      case ":derived:frame" | ":derived:trim" | ":derived:casing" | ":derived:threshold": false;
+      default: true;
+    })) {
       return Err("This part is generated. Select the element it belongs to, or change it in the Inspector");
+    }
     for (level in plan.levels) {
       final panel = level.slabs.find(p -> p.id == id);
       if (panel != null) return Ok(panel.space.id);
@@ -914,9 +954,11 @@ class ArchitectureSession implements Observable implements std.Disposable {
   }
 
   public function selectFloor(id:String):Void {
-    for (i in 0...plan.levels.length) if (plan.levels[i].id == id) {
-      showFloor(i);
-      return;
+    for (i in 0...plan.levels.length) {
+      if (plan.levels[i].id == id) {
+        showFloor(i);
+        return;
+      }
     }
   }
 
@@ -961,36 +1003,50 @@ class ArchitectureSession implements Observable implements std.Disposable {
     }
     if (!selected.startsWith("hxon:")) return;
     final id = ArchitectureGeometry.sourceId(selected);
-    for (s in plan.building.stairs) if (s.spec.id == id) {
-      if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
-      return;
+    for (s in plan.building.stairs) {
+      if (s.spec.id == id) {
+        if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
+        return;
+      }
     }
     final services = shownServices();
     if (services != null) {
-      for (p in services.points) if (p.id == id) {
-        selectFloor(p.level);
+      for (p in services.points) {
+        if (p.id == id) {
+          selectFloor(p.level);
+          return;
+        }
+      }
+      for (s in services.segments) {
+        if (s.id == id) {
+          selectFloor(s.a.level);
+          return;
+        }
+      }
+    }
+    for (r in plan.building.roofs) {
+      if (r.spec.id == selected.removePrefix("hxon:")) {
+        selectFloor(r.spec.level);
         return;
       }
-      for (s in services.segments) if (s.id == id) {
-        selectFloor(s.a.level);
+    }
+    for (b in plan.building.beams) {
+      if (b.spec.id == id) {
+        selectFloor(b.spec.level);
         return;
       }
     }
-    for (r in plan.building.roofs) if (r.spec.id == selected.removePrefix("hxon:")) {
-      selectFloor(r.spec.level);
-      return;
+    for (c in plan.building.columns) {
+      if (c.id == id) {
+        if (!c.crosses(plan.levels[floorIndex])) selectFloor(c.base);
+        return;
+      }
     }
-    for (b in plan.building.beams) if (b.spec.id == id) {
-      selectFloor(b.spec.level);
-      return;
-    }
-    for (c in plan.building.columns) if (c.id == id) {
-      if (!c.crosses(plan.levels[floorIndex])) selectFloor(c.base);
-      return;
-    }
-    for (i in 0...plan.levels.length) if (archkit.PlanDrawing.contains(plan.levels[i], id)) {
-      showFloor(i);
-      return;
+    for (i in 0...plan.levels.length) {
+      if (archkit.PlanDrawing.contains(plan.levels[i], id)) {
+        showFloor(i);
+        return;
+      }
     }
   }
 
@@ -1132,7 +1188,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
     for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
-      && plan.levels[0].polygons.length == 0) setTool("Room");
+      && plan.levels[0].polygons.length == 0) {
+      setTool("Room");
+    }
   }
 
   /**
@@ -1177,7 +1235,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
   public function finishCreation(stroke:PlanCreation):Void {
     if (stroke.base != plan || stroke.tool != tool || draft != accepted
       || stroke.frame.reference?.id != referenceFloor()?.id
-      || stroke.frame.level.id != plan.levels[floorIndex].id) return;
+      || stroke.frame.level.id != plan.levels[floorIndex].id) {
+      return;
+    }
     if (tool == "Wall" && stroke.x == stroke.startX && stroke.y == stroke.startY) {
       wallStart = {x: stroke.x, y: stroke.y};
       status = "";
@@ -1201,7 +1261,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
       _ = revertDraft();
       return;
     }
-    if (transact(plan, text, true)) draftToken = session.document.history.stateToken;
+    if (transact(plan, text, true)) {
+      draftToken = session.document.history.stateToken;
+    }
     else {
       draft = text;
       draftError = "";
@@ -1306,7 +1368,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
         final old = plan.levels.find(previous -> previous.id == l.id);
         return old == null || old.polygons.length != l.polygons.length || old.spaces.length != l.spaces.length
           || old.slabs.length != l.slabs.length || old.walls.length != l.walls.length;
-      })) fitScene = true;
+      })) {
+      fitScene = true;
+    }
     beamStart = null;
     polygonDraft = [];
     wallStart = null;
@@ -1336,7 +1400,9 @@ class ArchitectureSession implements Observable implements std.Disposable {
     if (tool == "Delivery") delivery.refreshFromPlan(plan, session.path);
     chooseAssembly();
     floorIndex = 0;
-    for (i in 0...plan.levels.length) if (plan.levels[i].id == storey) floorIndex = i;
+    for (i in 0...plan.levels.length) {
+      if (plan.levels[i].id == storey) floorIndex = i;
+    }
     if (referenceId != "" && referenceFloor() == null) setReference("");
     else if (plan.levels[floorIndex].id != storey) fit();
     status = "";
@@ -1396,11 +1462,13 @@ class ArchitectureSession implements Observable implements std.Disposable {
   function commit(candidate:Plan, code:Bool = false):Void {
     // An edit the variant's own file cannot hold is refused now, not when the building is saved.
     var problem = session.variantProblem(candidate.binding.document.source) ?? "";
-    if (problem == "") try {
-      if (!transact(candidate, candidate.binding.document.source, code))
-        problem = "This edit exceeds the project history budget.";
-      else if (code) session.document.history.breakCoalescing();
-    } catch (error:Exception) problem = error.message;
+    if (problem == "") {
+      try {
+        if (!transact(candidate, candidate.binding.document.source, code))
+          problem = "This edit exceeds the project history budget.";
+        else if (code) session.document.history.breakCoalescing();
+      } catch (error:Exception) problem = error.message;
+    }
     if (problem == "") return;
     if (code) draftError = problem;
     else status = problem;
@@ -1418,9 +1486,11 @@ class ArchitectureSession implements Observable implements std.Disposable {
 
   public function write(id:String, name:String, scalar:std.expression.Value):Void {
     final kind = plan.binding.document.byId(id)?.kind;
-    if (kind == "corner" || kind == "polygonRoom") if (scalar is Number(mm, "length")) {
-      create(plan.setLength(id, name, mm));
-      return;
+    if (kind == "corner" || kind == "polygonRoom") {
+      if (scalar is Number(mm, "length")) {
+        create(plan.setLength(id, name, mm));
+        return;
+      }
     }
     applyFields(plan, [{id: id, name: name, scalar: scalar}]);
   }

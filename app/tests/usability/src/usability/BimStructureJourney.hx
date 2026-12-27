@@ -10,11 +10,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
 class BimStructureJourney {
-  static inline var BEAM_NEEDS = "Beams span two columns. Place two on this level first.";
-  static inline var STAIR_NEEDS = "Stairs need a level above this one.";
-  static inline var PADS = "Automatic pads";
-  static inline var STRIP_DEPTH = "Strip depth (mm)";
-  static inline var RAFT_THICKNESS = "Raft thickness (mm)";
+  static inline final BEAM_NEEDS = "Beams span two columns. Place two on this level first.";
+  static inline final STAIR_NEEDS = "Stairs need a level above this one.";
+  static inline final PADS = "Automatic pads";
+  static inline final STRIP_DEPTH = "Strip depth (mm)";
+  static inline final RAFT_THICKNESS = "Raft thickness (mm)";
 
   /** Points in the starter apartment, in millimetres: two in its kitchen, and a stair along its living room. */
   static final COLUMNS = [{x: 5600.0, y: 1500.0}, {x: 7400.0, y: 1500.0}];
@@ -60,9 +60,10 @@ class BimStructureJourney {
       "Add or edit a roof",
       "Place a stair",
       "Import or edit site terrain"
-    ])
+    ]) {
       UsabilitySuite.check(editor.visible(UsabilitySuite.startingWith(editor, name), AccessibilityRole.Button),
         'Structure offers "$name"');
+    }
     suite.stepAtEverySize("structure tools");
 
     bim.chooseTool("Structure", "View foundations and edit support along a wall");

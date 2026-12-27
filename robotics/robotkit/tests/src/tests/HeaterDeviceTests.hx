@@ -29,11 +29,11 @@ import std.Int64;
  */
 class HeaterDeviceTests {
   static var assertions = 0;
-  static inline var HOTEND = "heater.hotend.target";
-  static inline var BED = "heater.bed.target";
-  static inline var FAN = "fan.part";
+  static inline final HOTEND = "heater.hotend.target";
+  static inline final BED = "heater.bed.target";
+  static inline final FAN = "fan.part";
   /** Seconds per simulation step. */
-  static inline var STEP = 0.01;
+  static inline final STEP = 0.01;
 
   static function check(ok:Bool, message:String):Void {
     assertions++;
@@ -52,7 +52,7 @@ class HeaterDeviceTests {
 
   static function setups(feed:Int):Array<HeaterSetup> {
     // A 100 k NTC of beta 3950 on a 4.7 k pull-up to 3.3 V, as the printer's controller wires it.
-    var hotend = new HeaterSetup("hotend",
+    final hotend = new HeaterSetup("hotend",
       "hotend",
       0,
       HOTEND,
@@ -83,7 +83,7 @@ class HeaterDeviceTests {
         extruder = new HeaterExtruder(0, feed),
         minExtrusionTemperature = 170.0
       };
-    var bed = new HeaterSetup("bed",
+    final bed = new HeaterSetup("bed",
       "bed",
       1,
       BED,
@@ -121,31 +121,33 @@ class HeaterDeviceTests {
         heaters:VirtualHeaters,
         ticks:Int
       } {
-    var model = new RobotModel("heaters");
-    var base = model.addLink(new Link("base"));
-    var tool = model.addLink(new Link("tool"));
-    var axis = model.addJoint(new Joint("extruder", JointType.Revolute, base, tool));
+    final model = new RobotModel("heaters");
+    final base = model.addLink(new Link("base"));
+    final tool = model.addLink(new Link("tool"));
+    final axis = model.addJoint(new Joint("extruder", JointType.Revolute, base, tool));
     axis.limits = new JointLimits(-100.0, 100.0, 50.0, 100.0, 100.0);
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    final blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     blueprint.addTool(new HeaterChannels(HOTEND, FAN));
     blueprint.addTool(new HeaterChannels(BED));
-    for (name in ["hotend", "bed"]) blueprint.sensors.push(new RobotRuntimeSensorBlueprint(name,
-      HeaterSensor.KIND,
-      "tip",
-      "tool",
-      1,
-      [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]));
-    var options = new VirtualDeviceOptions();
+    for (name in ["hotend", "bed"]) {
+      blueprint.sensors.push(new RobotRuntimeSensorBlueprint(name,
+        HeaterSensor.KIND,
+        "tip",
+        "tool",
+        1,
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0]));
+    }
+    final options = new VirtualDeviceOptions();
     options.stepsPerUnit = [1000.0];
     VirtualHeaters.configure(options, blueprint, setups(feed));
-    var harness = new SimulationHarness(STEP);
-    var runtime = harness.simulation.addRobot(blueprint, null, options);
-    var heaters = new VirtualHeaters(harness.simulation, runtime, 0, setups(feed));
+    final harness = new SimulationHarness(STEP);
+    final runtime = harness.simulation.addRobot(blueprint, null, options);
+    final heaters = new VirtualHeaters(harness.simulation, runtime, 0, setups(feed));
     var tick = 0;
     for (_ in 1...21) harness.step(Int64.ofInt(++tick));
-    var segment = new TrajectorySegment(Int64.ofInt(0),
-      Int64.fromFloat(seconds * 1e9), [joint == null ? [0.0] : joint]);
+    final segment = new TrajectorySegment(Int64.ofInt(0),
+      Int64.fromFloat(seconds * 1e9), [joint ?? [0.0]]);
     runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(900),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
@@ -182,12 +184,12 @@ class HeaterDeviceTests {
   }
 
   static function testHeatUpAndHold():Void {
-    var r = rig(400.0, 210.0, 60.0, 0.0);
+    final r = rig(400.0, 210.0, 60.0, 0.0);
     var hotendAt = -1.0, bedAt = -1.0, tick = r.ticks, peak = 0.0;
     for (step in 0...Math.round(200.0 / STEP)) {
       r.harness.step(Int64.ofInt(++tick));
       r.heaters.observe();
-      var seconds = (step + 1) * STEP;
+      final seconds = (step + 1) * STEP;
       if (hotendAt < 0 && r.heaters.reading("hotend").atTarget) hotendAt = seconds;
       if (bedAt < 0 && r.heaters.reading("bed").atTarget) bedAt = seconds;
       peak = Math.max(peak, r.heaters.reading("hotend").celsius);
@@ -195,13 +197,15 @@ class HeaterDeviceTests {
     println('heaters: hotend at 210 C after ${hotendAt.roundTo(1)} s (peak ${peak.roundTo(1)} C), bed at 60 C after ${bedAt.roundTo(1)} s');
     check(hotendAt > 40 && hotendAt < 100, 'the hotend reaches 210 C in about a minute, took $hotendAt s');
     check(bedAt > 50 && bedAt < 160, 'the bed reaches 60 C in a minute or two, took $bedAt s');
-    var hotend = r.heaters.reading("hotend");
+    final hotend = r.heaters.reading("hotend");
     check(hotend.fault == 0 && Math.abs(hotend.celsius - 210.0) < 2.0
       && hotend.targetCelsius == 210.0 && hotend.duty > 0.0 && hotend.duty < 1.0,
       "the hotend holds its target with a duty between off and full");
     // The sensors in the runtime carry the same frame, in the order the contract fixes.
     var frame:Null<robotkit.core.SensorFrame> = null;
-    for (candidate in r.runtime.snapshot().sensors.toArray()) if (candidate.sensorId == "hotend") frame = candidate;
+    for (candidate in r.runtime.snapshot().sensors.toArray()) {
+      if (candidate.sensorId == "hotend") frame = candidate;
+    }
     check(frame != null && frame.kind == HeaterSensor.KIND && frame.values.length == HeaterSensor.COUNT
       && Math.abs(frame.values.get(HeaterSensor.TEMPERATURE) - hotend.celsius) < 1.0,
       "the runtime's tool_heater sensor holds the reading");
@@ -218,10 +222,10 @@ class HeaterDeviceTests {
       {label: "a broken thermistor wire", kind: VirtualHeaters.SENSOR_OPEN, value: 1.0, code: HeaterSensor.SENSOR_OPEN},
       {label: "a shorted thermistor", kind: VirtualHeaters.SENSOR_SHORT, value: 1.0, code: HeaterSensor.SENSOR_SHORT}
     ]) {
-      var r = rig(400.0, 210.0, 60.0, 0.0);
+      final r = rig(400.0, 210.0, 60.0, 0.0);
       r.heaters.setInput("hotend", case_.kind, case_.value);
       advance(r, 60.0);
-      var hotend = r.heaters.reading("hotend");
+      final hotend = r.heaters.reading("hotend");
       check(hotend.fault == case_.code,
         '${case_.label} is reported as fault ${case_.code}, got ${hotend.fault}: ${HeaterSensor.faultMessage(hotend.fault)}');
       check(hotend.duty == 0.0, '${case_.label} switches the hotend off');
@@ -236,14 +240,14 @@ class HeaterDeviceTests {
 
   static function testStopsAndPauses():Void {
     // A commanded stop (a pause) keeps both targets; an emergency stop lets go of them and the heaters cool.
-    var held = rig(400.0, 210.0, 60.0, 0.0);
+    final held = rig(400.0, 210.0, 60.0, 0.0);
     advance(held, 80.0);
     held.runtime.submitStop(2, false);
     advance(held, 20.0);
     check(held.heaters.reading("hotend").targetCelsius == 210.0 && held.heaters.reading("hotend").celsius > 200.0,
       "a pause keeps the hotend hot");
     held.harness.dispose();
-    var cut = rig(400.0, 210.0, 60.0, 0.0);
+    final cut = rig(400.0, 210.0, 60.0, 0.0);
     advance(cut, 80.0);
     cut.runtime.submitStop(2, true);
     advance(cut, 5.0);
@@ -255,21 +259,21 @@ class HeaterDeviceTests {
 
   static function testColdExtrusion():Void {
     // The extruder's joint moves forward while the hotend is cold: the board faults.
-    var r = rig(60.0, 210.0, 0.0, 0.0, [0.0, 0.05]);
+    final r = rig(60.0, 210.0, 0.0, 0.0, [0.0, 0.05]);
     advance(r, 10.0);
-    var hotend = r.heaters.reading("hotend");
+    final hotend = r.heaters.reading("hotend");
     check(hotend.fault == HeaterSensor.COLD_EXTRUSION, 'a cold hotend may not extrude: fault ${hotend.fault}');
-    var faultMessage = HeaterSensor.faultMessage(hotend.fault);
+    final faultMessage = HeaterSensor.faultMessage(hotend.fault);
     check(faultMessage != null && faultMessage.contains("cold extrusion"), "and says so");
     r.harness.dispose();
     // A motor geared the other way round (the printer's, through one gear mesh) pushes filament as its steps count
     // down: the joint turning back is pushing, and turning forward is a retraction.
-    var pushing = rig(60.0, 210.0, 0.0, 0.0, [0.0, -0.05], -1);
+    final pushing = rig(60.0, 210.0, 0.0, 0.0, [0.0, -0.05], -1);
     advance(pushing, 10.0);
     check(pushing.heaters.reading("hotend").fault == HeaterSensor.COLD_EXTRUSION,
       'a reversed extruder pushing into a cold hotend faults: ${pushing.heaters.reading("hotend").fault}');
     pushing.harness.dispose();
-    var retracting = rig(60.0, 210.0, 0.0, 0.0, [0.0, 0.05], -1);
+    final retracting = rig(60.0, 210.0, 0.0, 0.0, [0.0, 0.05], -1);
     advance(retracting, 10.0);
     check(retracting.heaters.reading("hotend").fault == 0,
       'a reversed extruder retracting from a cold hotend does not: ${retracting.heaters.reading("hotend").fault}');

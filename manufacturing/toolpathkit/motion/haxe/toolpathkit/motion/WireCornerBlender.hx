@@ -73,7 +73,7 @@ class WireCornerBlender {
         from = fitted.reach;
       }
     }
-    stops.sort((a, b) -> a - b);
+    stops.sort((a, b) -> std.Comparison.compare(a, b));
     return new RoundedWirePath(primitives:, stops:);
   }
 

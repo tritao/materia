@@ -12,7 +12,7 @@ class ConfigurableAxisChecks {
     checks++;
     if (!ok) throw label;
   }
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, label);
@@ -97,9 +97,13 @@ class ConfigurableAxisChecks {
       check(Math.abs(secondState.joint("screwTurn") + travel * 2 * Math.PI / 5) < 1e-6,
         "Second supplier retains screw lead");
     }
-    for (h in candidate.hardware) if (h.interfacePair == "motor/rbk") check(h.grip == 5 && h.engagement == 7
-      && h.engagement <= h.availableDepth,
-      "Bare M4x12 has 7 mm receiving-thread engagement");
+    for (h in candidate.hardware) {
+      if (h.interfacePair == "motor/rbk") {
+        check(h.grip == 5 && h.engagement == 7
+          && h.engagement <= h.availableDepth,
+          "Bare M4x12 has 7 mm receiving-thread engagement");
+      }
+    }
     println("Second supplier axis passed all travel states");
     var state = new AssemblyState(loaded.definition());
     for (h in axis.hardware) {
@@ -135,24 +139,26 @@ class ConfigurableAxisChecks {
     if (definition == null) throw "Missing assembly definition";
     for (j in 0...definition.joints.length) {
       var joint = definition.joints[j];
-      if (joint.id == "travel") definition.joints[j] = {
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        closureTolerance: joint.closureTolerance,
-        driven: true,
-        includePath: joint.includePath,
-        passive: joint.passive,
-        stop: joint.stop,
-        biasForce: joint.biasForce
-      };
+      if (joint.id == "travel") {
+        definition.joints[j] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: true,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     scene = {
       sheets: scene.sheets,
@@ -193,24 +199,26 @@ class ConfigurableAxisChecks {
     if (secondDefinition == null) throw "Missing second assembly definition";
     for (j in 0...secondDefinition.joints.length) {
       var joint = secondDefinition.joints[j];
-      if (joint.id == "travel") secondDefinition.joints[j] = {
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        closureTolerance: joint.closureTolerance,
-        driven: true,
-        includePath: joint.includePath,
-        passive: joint.passive,
-        stop: joint.stop,
-        biasForce: joint.biasForce
-      };
+      if (joint.id == "travel") {
+        secondDefinition.joints[j] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: true,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     secondScene = {
       sheets: secondScene.sheets,

@@ -37,8 +37,9 @@ class SketchAxisDistanceSmoke {
       {id: "p1", x: 9.0, y: 0.0},
       {id: "p2", x: 9.0, y: 4.0},
       {id: "p3", x: 0.0, y: 4.0}
-    ])
+    ]) {
       rectangle.addPoint(new SketchPoint(p.id, p.x, p.y));
+    }
     for (i in 0...4) rectangle.addEntity(SketchEntity.line('e$i', 'p$i', 'p${(i + 1) % 4}'));
     rectangle.addConstraint(SketchConstraint.fixed("origin", "p0"))
       .addConstraint(SketchConstraint.horizontal("bottom", "e0"))

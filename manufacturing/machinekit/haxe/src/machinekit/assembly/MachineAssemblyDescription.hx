@@ -179,7 +179,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   @:id(3) var wraps:Array<ConnectorReference>;
 }
 
-/**
+/*
  * The MachineKit facts of one assembly level. Every member reference is a path below that level, so
  * a record may name a member of a subassembly (`arm/link1`).
  */

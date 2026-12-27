@@ -71,7 +71,7 @@ class TimelineModel {
         active: feature.active,
         rolledBack: document.rollbackIndex >= 0 && index > document.rollbackIndex,
         parent: parents.exists(id) ? parents.get(id) : -1,
-        faces: owned == null ? [] : owned
+        faces: owned ?? []
       });
     }
     return rows;
@@ -81,7 +81,7 @@ class TimelineModel {
   static function defaultLabel(feature:Feature):String {
     var type = feature.serializationType();
     var codec = FeatureTypeRegistry.codec(type);
-    return codec == null ? type : codec.defaultLabel(feature);
+    return codec?.defaultLabel(feature) ?? type;
   }
 
   /**
@@ -99,16 +99,24 @@ class TimelineModel {
         var base = new Map<Int, Bool>();
         collect(cutAll.target, base);
         var tools = new Map<Int, Bool>();
-        for (tool in cutAll.tools) if (tool.active) collectTool(tool, tools);
-        for (id in tools.keys()) if (!base.exists(id) && !owners.exists(id)) owners.set(id, cutAll.id.toInt());
+        for (tool in cutAll.tools) {
+          if (tool.active) collectTool(tool, tools);
+        }
+        for (id in tools.keys()) {
+          if (!base.exists(id) && !owners.exists(id)) owners.set(id, cutAll.id.toInt());
+        }
         continue;
       }
       // A union is made of its parts: they are its sub-steps, so the union's row carries their faces.
       var union = feature as? cadkit.parametric.features.UnionAllFeature;
       if (union != null) {
         var parts = new Map<Int, Bool>();
-        for (part in union.parts) if (part.active) collectTool(part, parts);
-        for (id in parts.keys()) if (!owners.exists(id)) owners.set(id, union.id.toInt());
+        for (part in union.parts) {
+          if (part.active) collectTool(part, parts);
+        }
+        for (id in parts.keys()) {
+          if (!owners.exists(id)) owners.set(id, union.id.toInt());
+        }
         continue;
       }
       var boolean = feature as? BooleanFeature;
@@ -117,7 +125,9 @@ class TimelineModel {
       collect(boolean.first, base);
       var tool = new Map<Int, Bool>();
       collectTool(boolean.second, tool);
-      for (id in tool.keys()) if (!base.exists(id) && !owners.exists(id)) owners.set(id, boolean.id.toInt());
+      for (id in tool.keys()) {
+        if (!base.exists(id) && !owners.exists(id)) owners.set(id, boolean.id.toInt());
+      }
     }
     return owners;
   }
@@ -127,14 +137,18 @@ class TimelineModel {
     var id = feature.id.toInt();
     if (into.exists(id)) return;
     into.set(id, true);
-    for (dependency in feature.dependencyFeatures()) if (dependency.active) collectTool(dependency, into);
+    for (dependency in feature.dependencyFeatures()) {
+      if (dependency.active) collectTool(dependency, into);
+    }
   }
 
   static function collect(feature:Feature, into:Map<Int, Bool>):Void {
     var id = feature.id.toInt();
     if (into.exists(id)) return;
     into.set(id, true);
-    for (dependency in feature.dependencyFeatures()) if (dependency.active) collect(dependency, into);
+    for (dependency in feature.dependencyFeatures()) {
+      if (dependency.active) collect(dependency, into);
+    }
   }
 }
 

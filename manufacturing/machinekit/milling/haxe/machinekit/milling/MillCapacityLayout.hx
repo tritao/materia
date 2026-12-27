@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-
 typedef MillCapacityOptions = {
   /** Spindle the head carries; defaults to the belt-driven BT30. */
   ?spindle:MillSpindlePackage;
@@ -80,7 +79,9 @@ class MillCapacityLayout {
 
   public function new(xTravel:Float = 400, yTravel:Float = 300, zTravel:Float = 380, ?options:MillCapacityOptions) {
     for (v in [xTravel,
-      yTravel, zTravel]) if (!Math.isFinite(v) || v <= 0) throw "Capacity travel must be finite and positive";
+      yTravel, zTravel]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Capacity travel must be finite and positive";
+    }
     this.xTravel = xTravel;
     this.yTravel = yTravel;
     this.zTravel = zTravel;
@@ -96,9 +97,13 @@ class MillCapacityLayout {
     riserHeight = options.riserHeight ?? 60;
     yDrive = options.yDrive;
     for (v in [headHeight, fixtureHeight,
-      noseMin]) if (!Math.isFinite(v) || v <= 0) throw "Capacity head, fixture and nose must be finite and positive";
+      noseMin]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Capacity head, fixture and nose must be finite and positive";
+    }
     if (!Math.isFinite(toolChangeHeight)
-      || toolChangeHeight < 0) throw "Tool-change height must be finite and not negative";
+      || toolChangeHeight < 0) {
+      throw "Tool-change height must be finite and not negative";
+    }
     var guide = machinekit.motion.LinearRailSystem.catalog().get("HGH25CA"), baseHeight = 280.0, railPlane = baseHeight;
     tableWidth = xTravel + 300;
     tableDepth = yTravel + 100;
@@ -163,7 +168,9 @@ class MillCapacityLayout {
       || saddleDepth < 2 * yBlockSpan + guide.blockLength + clearance || carriageHeight < 2
       * zBlockSpan + guide.blockLength + clearance || carriageWidth < frame.zRailSpacing + guide.blockWidth + clearance
       || spindleY + yTravel / 2 + tableDepth / 2 + guide.railHeight + clearance > 0 || noseMin
-      <= fixtureHeight + clearance) throw "Capacity study cannot retain guide support, fixture or column clearance";
+      <= fixtureHeight + clearance) {
+      throw "Capacity study cannot retain guide support, fixture or column clearance";
+    }
   }
 
   public function guidedXY():MillGuidedXYStage.MillGuidedXYLayout return {

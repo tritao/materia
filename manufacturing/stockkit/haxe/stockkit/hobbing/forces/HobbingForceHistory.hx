@@ -1,6 +1,5 @@
 package stockkit.hobbing.forces;
 
-
 import std.text.StringBuilder;
 /** Radial force over an interval of the history; `basis` states how the values are formed. */
 typedef HobbingForceStatistics = {
@@ -42,7 +41,7 @@ class HobbingForceHistory {
       events.push({time: s.pass.start, delta: s.radialForce});
       events.push({time: s.pass.end, delta: -s.radialForce});
     }
-    events.sort((a, b) -> a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+    events.sort((a, b) -> std.Comparison.compare(a.time, b.time));
     times = [];
     radial = [];
     var i = 0, force = 0.0;
@@ -73,7 +72,7 @@ class HobbingForceHistory {
   public function statistics(start:Float, end:Float):HobbingForceStatistics {
     if (!Math.isFinite(start) || !Math.isFinite(end) || start >= end) throw "invalid force history interval";
     prepare();
-    var integral = 0.0, square = 0.0, activeTime = 0.0, min = 1e300, max = 0.0;
+    var integral = 0.0, square = 0.0, activeTime = 0.0, min = Math.POSITIVE_INFINITY, max = 0.0;
     var t = start, f = radialAt(start);
     for (i in 0...times.length) {
       if (times[i] <= start) continue;
@@ -96,20 +95,22 @@ class HobbingForceHistory {
     var mean = integral / (end - start),
       stepSquare = 0.0,
       maxStep = 0.0,
-      passMin = 1e300,
+      passMin = Math.POSITIVE_INFINITY,
       passMax = 0.0,
       previous = 0.0,
       count = 0;
-    for (s in samples) if (s.pass.start >= start && s.pass.start < end) {
-      if (count > 0) {
-        var delta = s.radialForce - previous;
-        maxStep = Math.max(maxStep, Math.abs(delta));
-        stepSquare += delta * delta;
+    for (s in samples) {
+      if (s.pass.start >= start && s.pass.start < end) {
+        if (count > 0) {
+          var delta = s.radialForce - previous;
+          maxStep = Math.max(maxStep, Math.abs(delta));
+          stepSquare += delta * delta;
+        }
+        previous = s.radialForce;
+        passMin = Math.min(passMin, previous);
+        passMax = Math.max(passMax, previous);
+        count++;
       }
-      previous = s.radialForce;
-      passMin = Math.min(passMin, previous);
-      passMax = Math.max(passMax, previous);
-      count++;
     }
     return {
       radialMeanN: mean,

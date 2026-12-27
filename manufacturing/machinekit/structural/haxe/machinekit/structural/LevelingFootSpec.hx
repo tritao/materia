@@ -50,7 +50,9 @@ class LevelingFootCodec {
       case Foot(d, h, thread, bottom, top, mount, envelope, collar):
         positive([d, h, top, mount]);
         if (!Math.isFinite(bottom) || bottom < 0
-          || bottom > h || top <= h || mount > top) throw "Foot stem must meet the pad and contain the mounting datum";
+          || bottom > h || top <= h || mount > top) {
+          throw "Foot stem must meet the pad and contain the mounting datum";
+        }
         if (thread.majorDiameter >= d) throw "Foot stem must be smaller than its pad";
         var c:JsonValue = switch collar {
           case NoCollar:
@@ -58,7 +60,9 @@ class LevelingFootCodec {
           case RoundCollar(cd, ch, z):
             positive([cd, ch]);
             if (!Math.isFinite(z)
-              || z < h || z + ch > top || cd <= thread.majorDiameter) throw "Foot collar must surround the stem";
+              || z < h || z + ch > top || cd <= thread.majorDiameter) {
+              throw "Foot collar must surround the stem";
+            }
             JsonValue.Object(JsonObject.of([
               new std.json.JsonField("kind", JsonValue.Text("round")),
               new std.json.JsonField("diameter", JsonValue.Number(cd)),
@@ -193,7 +197,9 @@ class LevelingFootCodec {
 
   static function threadJson(t:ThreadSpec):JsonValue {
     if (t == null || t.internal || t.profile != Metric || t.hand != RightHand || t.starts != 1
-      || t.toleranceClass != "6g") throw "Foot hardware requires a single-start right-hand metric external thread";
+      || t.toleranceClass != "6g") {
+      throw "Foot hardware requires a single-start right-hand metric external thread";
+    }
     if (t.externalMinorDiameter() <= 0) throw "Foot thread must have a positive root diameter";
     return JsonValue.Object(JsonObject.of([
       new std.json.JsonField("diameter", JsonValue.Number(t.majorDiameter)),
@@ -219,7 +225,9 @@ class LevelingFootCodec {
       throw "Unknown foot stem envelope";
   };
   static function positive(values:Array<Float>):Void {
-    for (v in values) if (!Math.isFinite(v) || v <= 0) throw "Foot dimensions must be finite and positive";
+    for (v in values) {
+      if (!Math.isFinite(v) || v <= 0) throw "Foot dimensions must be finite and positive";
+    }
   }
   static function requireObject(p:JsonObject, key:String):JsonObject {
     var obj = p.object(key);
@@ -228,7 +236,9 @@ class LevelingFootCodec {
   }
   static function fields(obj:JsonObject, names:Array<String>):Void {
     if (obj.length != names.length) throw "Unexpected leveling-foot fields";
-    for (n in names) if (!obj.has(n)) throw 'Missing leveling-foot field $n';
+    for (n in names) {
+      if (!obj.has(n)) throw 'Missing leveling-foot field $n';
+    }
   }
   static function token(obj:JsonObject, key:String):String {
     var value = obj.string(key);

@@ -42,7 +42,8 @@ class BoxBetweenFeature extends Feature {
     extent("box.z1", z1);
   }
 
-  function extent(name:String, value:Float):Parameter return new Parameter(this, name, value, -1e300, false, 1e300,
+  function extent(name:String, value:Float):Parameter return new Parameter(this, name, value, Math.NEGATIVE_INFINITY,
+    false, Math.POSITIVE_INFINITY,
     ParameterKind.Length);
 
   override public function serializationType():String return "box-between";

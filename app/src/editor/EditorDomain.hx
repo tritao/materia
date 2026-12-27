@@ -13,7 +13,7 @@ interface EditorDomain {
   public function isActive(session:ProjectDocumentSession):Bool;
   public function registerPanels(workspace:DockWorkspaceModel,
       contents:Array<DockPanelContent>,
-      getSession:Void->ProjectDocumentSession,
+      getSession:() -> ProjectDocumentSession,
       files:Null<SceneFileDialogs>):Void;
   public function syncLayout(workspace:DockWorkspaceModel,
       session:ProjectDocumentSession,
@@ -27,7 +27,7 @@ interface EditorDomain {
   public function statusSummary(session:ProjectDocumentSession):Null<String>;
   public function tick(session:ProjectDocumentSession,
       viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:Void->Void):Void;
+      requestFrame:() -> Void):Void;
   public function onDocumentLoaded(session:ProjectDocumentSession,
       workspace:DockWorkspaceModel,
       viewport:EditorPerspectiveViewport):Void;
@@ -36,5 +36,5 @@ interface EditorDomain {
       scene:EditorScene):Void;
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool;
   public function projectSections(session:ProjectDocumentSession,
-      openPanel:String->Void):Null<Array<ProjectBrowserSection>>;
+      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>>;
 }

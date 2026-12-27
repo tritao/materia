@@ -36,9 +36,9 @@ class MachiningStock implements std.Disposable {
   /** Deviation below this counts as on target, in metres. */
   public static inline final TOLERANCE = 0.00002;
   /**
-	 * Contact below this volume (cubic metres, a thousandth of a cubic millimetre) is the ray stock's
-	 * numerical grazing where a move ends at a surface, not a rapid or holder entering the stock.
-	 */
+   * Contact below this volume (cubic metres, a thousandth of a cubic millimetre) is the ray stock's
+   * numerical grazing where a move ends at a surface, not a rapid or holder entering the stock.
+   */
   static inline final CONTACT_VOLUME = 1e-12;
   /** Tool motion shorter than this since the last cut is left for the next one, in metres. */
   static inline final MIN_SEGMENT = 1e-6;
@@ -68,10 +68,10 @@ class MachiningStock implements std.Disposable {
   public private(set) var collisions:Int = 0;
 
   /**
-	 * `minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview
-	 * centre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that
-	 * box. `spacing` is the stock's ray spacing.
-	 */
+   * `minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview
+   * centre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that
+   * box. `spacing` is the stock's ray spacing.
+   */
   public function new(minimum:Array<Float>,
       maximum:Array<Float>,
       center:Array<Float>,
@@ -129,9 +129,9 @@ class MachiningStock implements std.Disposable {
   }
 
   /**
-	 * Cuts from where the tool tip was at the last call to where it is now. `kind`, `opIndex` and
-	 * `provenance` describe the program move under way, for diagnostics and picking.
-	 */
+   * Cuts from where the tool tip was at the last call to where it is now. `kind`, `opIndex` and
+   * `provenance` describe the program move under way, for diagnostics and picking.
+   */
   public function follow(kind:MoveKind, opIndex:Int, provenance:Provenance):Void {
     var loaded = tool;
     if (loaded == null) return;
@@ -162,9 +162,9 @@ class MachiningStock implements std.Disposable {
   public function refreshPreview():Bool return meshes.refresh();
 
   /**
-	 * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
-	 * `previewChunks` is how many chunks the stock shows as.
-	 */
+   * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
+   * `previewChunks` is how many chunks the stock shows as.
+   */
   public function takePreview():Null<Map<Int, GeometryData>> return meshes.take();
 
   public function previewChunks():Int return meshes.chunks();
@@ -211,9 +211,9 @@ class MachiningStock implements std.Disposable {
     v);
 
   /**
-	 * How the stock compares with the target: stock left on the part and material cut from it, in
-	 * cubic metres, taking each from the grid that sees the most of it (Z sees floors, X and Y walls).
-	 */
+   * How the stock compares with the target: stock left on the part and material cut from it, in
+   * cubic metres, taking each from the grid that sees the most of it (Z sees floors, X and Y walls).
+   */
   public function deviation():{leftover:Float, gouge:Float} {
     var finished = target;
     if (finished == null) throw "The machining job has no target part";
@@ -229,6 +229,6 @@ class MachiningStock implements std.Disposable {
     // The worker reads the target while it contours: stop it first.
     meshes.dispose();
     stock.dispose();
-    if (target != null) target.dispose();
+    target?.dispose();
   }
 }

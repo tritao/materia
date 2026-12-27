@@ -33,21 +33,33 @@ class GearRackRun extends MachineComponent {
     if (count > maximum) throw "Rack run exceeds the assembly connector limit for " + section.spec.designation;
     finishPinDiameter = v.number("finishPinDiameter");
     if (finishPinDiameter != 0
-      && finishPinDiameter != 6) throw "Only the reviewed 6 H7 match-ream operation is supported";
+      && finishPinDiameter != 6) {
+      throw "Only the reviewed 6 H7 match-ream operation is supported";
+    }
     if (finishPinDiameter > 0
-      && section.spec.pinPilotMm >= finishPinDiameter) throw "Locating pin needs reaming allowance";
+      && section.spec.pinPilotMm >= finishPinDiameter) {
+      throw "Locating pin needs reaming allowance";
+    }
     super("RACK-RUN-" + section.spec.designation + "-" + count, "Joined catalogue rack sections", "steel", false, v);
-    for (i in 0...count) for (c in section.mountingConnectors()) addConnector('section${i+1}-' + c.name,
-      Mount,
-      F.compose(F.translation(0, 0, i * section.spec.lengthMm), c.frame));
-    for (i in 0...count) for (pin in 1...3) addConnector('section${i+1}-pinPilot$pin',
-      Mount,
-      F.compose(F.translation(0, 0, i * section.spec.lengthMm), section.connector('pinPilot$pin').frame));
+    for (i in 0...count) {
+      for (c in section.mountingConnectors()) {
+        addConnector('section${i+1}-' + c.name,
+          Mount,
+          F.compose(F.translation(0, 0, i * section.spec.lengthMm), c.frame));
+      }
+    }
+    for (i in 0...count) {
+      for (pin in 1...3) {
+        addConnector('section${i+1}-pinPilot$pin',
+          Mount,
+          F.compose(F.translation(0, 0, i * section.spec.lengthMm), section.connector('pinPilot$pin').frame));
+      }
+    }
     var removed = finishPinDiameter == 0 ? 0 : 2 * Math.PI / 4 * (finishPinDiameter
       * finishPinDiameter - section.spec.pinPilotMm * section.spec.pinPilotMm) * section.spec.faceWidthMm * 7.85e-6;
     var m = count * (section.spec.massKg - removed), b = section.spec.faceWidthMm, h = section.spec.overallHeightMm;
     declareMass(m,
-      new cadkit.modeling.Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
+      new Vector(b / 2, -section.spec.pitchHeightMm + h / 2, length / 2),
       new cadkit.InertiaTensor(m * (h * h + length * length) / 12,
       0,
       0,
@@ -70,7 +82,7 @@ class GearRackRun extends MachineComponent {
     ));
   }
   /** Procurement remains catalogue sections; the run owns geometry/mass once.
-     * Match reaming is a shop operation, not a new supplier purchase identity. */
+   * Match reaming is a shop operation, not a new supplier purchase identity. */
   override function get_bom():BomItem {
     var source = section.bom;
     return {
@@ -97,11 +109,13 @@ class GearRackRun extends MachineComponent {
     var drawn = section.record(b, detail);
     if (drawn == null) return null;
     var body:Feature = drawn;
-    if (finishPinDiameter > 0) body = b.label(b.cutAll(body, [for (pin in 1...3) {
-      var at = section.connector('pinPilot$pin').frame, axis = F.transformVector(at, 0, -1, 0);
-      b.label(b.cylinderAlong(new Vector(at.x, at.y, at.z), new Vector(axis.x, axis.y, axis.z), finishPinDiameter / 2,
-        -0.1, section.spec.faceWidthMm + 0.1), 'Finish pin $pin');
-    }]), "Reamed section");
+    if (finishPinDiameter > 0) {
+      body = b.label(b.cutAll(body, [for (pin in 1...3) {
+        var at = section.connector('pinPilot$pin').frame, axis = F.transformVector(at, 0, -1, 0);
+        b.label(b.cylinderAlong(new Vector(at.x, at.y, at.z), new Vector(axis.x, axis.y, axis.z), finishPinDiameter / 2,
+          -0.1, section.spec.faceWidthMm + 0.1), 'Finish pin $pin');
+      }]), "Reamed section");
+    }
     if (count == 1) return body;
     // Separate catalogue sections meet at adjustable joints; do not fuse
     // them into an unearned continuous structural bar.

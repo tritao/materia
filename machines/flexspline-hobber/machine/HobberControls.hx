@@ -10,15 +10,19 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberControls {
   public static function install(machine:FlexsplineHobber):Void {
-    for (axis in ["X", "Z"]) machine.addMotor(axis + "drive", HobberDrives.member(axis, "screw-turn"),
-      HobberDrives.member(axis, "motor"), axis + "drive-driver", 1);
+    for (axis in ["X", "Z"]) {
+      machine.addMotor(axis + "drive", HobberDrives.member(axis, "screw-turn"),
+        HobberDrives.member(axis, "motor"), axis + "drive-driver", 1);
+    }
     machine.bindMotorBrake("Zdrive", "Zmotor", "Z.brakeRelease", "Z.brakeReleased", 250, 30);
     machine.addMotor("Ydrive", "Ymodule/screw-turn", "Ymodule/motor", "Ydrive-driver", 1);
-    for (i in 0...3) machine.connectPorts(["X", "Y", "Z"][i] + "-biss", [
-      "XscaleHead",
-      "Ymodule/scaleHead",
-      "ZscaleHead"
-    ][i], "biss", "bissMaster", "ch" + (i + 1));
+    for (i in 0...3) {
+      machine.connectPorts(["X", "Y", "Z"][i] + "-biss", [
+        "XscaleHead",
+        "Ymodule/scaleHead",
+        "ZscaleHead"
+      ][i], "biss", "bissMaster", "ch" + (i + 1));
+    }
     machine.addMotor("table-drive", FlexsplineHobber.C, "table/" + machine.tableSpec.drivePart,
       "table-drive-driver", 1);
     machine.connectPorts("swivel-power", "supply48", "power1", "swivel/housing", "power");

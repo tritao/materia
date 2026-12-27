@@ -69,9 +69,10 @@ class MachineAndWorkbenchJourneys {
     suite.step("preview at ideal" + at);
 
     editor.clickNode(editor.reveal("Test backend", AccessibilityRole.Button));
-    for (level in ["Kinematic", "Ideal", "Physical"])
+    for (level in ["Kinematic", "Ideal", "Physical"]) {
       UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, level),
         '"$level" cannot be chosen on the Test backend' + at);
+    }
     editor.reveal("Ideal is unavailable: it needs the MuJoCo backend; the Test backend is only diagnostic",
       AccessibilityRole.Text);
     UsabilitySuite.check(!editor.enabled(preview, AccessibilityRole.Button), "the toolbar's Preview is disabled" + at);
@@ -399,9 +400,10 @@ class MachineAndWorkbenchJourneys {
   function checkMachineSensors(editor:UiDriver, at:String):Void {
     editor.click("Sensors", AccessibilityRole.Tab);
     editor.reveal("Sensors of this machine are defined in its project", AccessibilityRole.Text);
-    for (kind in ["LiDAR", "IMU", "Camera mount"])
+    for (kind in ["LiDAR", "IMU", "Camera mount"]) {
       UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, kind),
         '"$kind" cannot be added to a generated machine' + at);
+    }
     UsabilitySuite.check(editor.find("Add robot configuration") == null,
       "no robot can be added to a generated machine" + at);
     suite.step("machine sensors" + at);
@@ -413,25 +415,29 @@ class MachineAndWorkbenchJourneys {
     editor.click("Simulate", AccessibilityRole.Button);
     // The scene card has a view picker of its own, named like the camera's.
     editor.click("Collapse scene controls", AccessibilityRole.Button);
-    for (size in UsabilitySuite.PART_WINDOWS) for (escape in [false, true]) {
-      var at = UsabilitySuite.resizePart(editor, size);
-      editor.click("Open inspection camera", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel" + at);
-      suite.step("inspection camera docked" + at);
-      UsabilitySuite.press(editor, "Picture in picture");
-      UsabilitySuite.check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
-        && editor.visible("Close inspection camera", AccessibilityRole.Button),
-        "the camera moves from its panel to the 3D view" + at);
-      suite.step("picture in picture" + at);
-      if (escape) {
-        zoomToLimit(editor, size == UsabilitySuite.PART_WINDOWS[0], at);
-        // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
-        editor.pressKey(UiKey.Escape);
-      } else editor.click("Close inspection camera", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.find("Close inspection camera") == null
-        && editor.find("Inspection camera", AccessibilityRole.Tab) == null,
-        (escape ? "Escape" : "Close") + " closes the camera without docking it" + at);
-      suite.step("inspection camera closed" + at);
+    for (size in UsabilitySuite.PART_WINDOWS) {
+      for (escape in [false, true]) {
+        var at = UsabilitySuite.resizePart(editor, size);
+        editor.click("Open inspection camera", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel" + at);
+        suite.step("inspection camera docked" + at);
+        UsabilitySuite.press(editor, "Picture in picture");
+        UsabilitySuite.check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
+          && editor.visible("Close inspection camera", AccessibilityRole.Button),
+          "the camera moves from its panel to the 3D view" + at);
+        suite.step("picture in picture" + at);
+        if (escape) {
+          zoomToLimit(editor, size == UsabilitySuite.PART_WINDOWS[0], at);
+          // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
+          editor.pressKey(UiKey.Escape);
+        } else {
+          editor.click("Close inspection camera", AccessibilityRole.Button);
+        }
+        UsabilitySuite.check(editor.find("Close inspection camera") == null
+          && editor.find("Inspection camera", AccessibilityRole.Tab) == null,
+          (escape ? "Escape" : "Close") + " closes the camera without docking it" + at);
+        suite.step("inspection camera closed" + at);
+      }
     }
   }
 
@@ -440,9 +446,15 @@ class MachineAndWorkbenchJourneys {
     var button = closer ? "Zoom +" : "Zoom -";
     editor.click(button, AccessibilityRole.Button);
     if (closer) {
-      for (_ in 0...20) if (editor.enabled(button, AccessibilityRole.Button)) editor.click(button,
-        AccessibilityRole.Button);
-    } else editor.scroll("Inspection camera GPU view", 4000.0, AccessibilityRole.Image);
+      for (_ in 0...20) {
+        if (editor.enabled(button, AccessibilityRole.Button)) {
+          editor.click(button,
+            AccessibilityRole.Button);
+        }
+      }
+    } else {
+      editor.scroll("Inspection camera GPU view", 4000.0, AccessibilityRole.Image);
+    }
     UsabilitySuite.check(!editor.enabled(button, AccessibilityRole.Button), '"$button" stops at its limit' + at);
   }
 

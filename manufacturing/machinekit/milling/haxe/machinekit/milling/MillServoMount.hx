@@ -27,7 +27,9 @@ class MillServoMount extends MachineComponent {
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (v.number("width") < 84
-      || v.number("shaftHeight") < 40 || v.number("pedestalHeight") < 15) throw "Motor mount cannot fit drive";
+      || v.number("shaftHeight") < 40 || v.number("pedestalHeight") < 15) {
+      throw "Motor mount cannot fit drive";
+    }
     super("MILL-SERVO-MOUNT", "Two plate direct servo mount", "steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }

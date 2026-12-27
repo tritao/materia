@@ -25,7 +25,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   final clearance:Null<ClearanceWorld>;
   final collisionRounds:Int;
   final contact:Bool;
-  final contactPose:Null<spatialkit.Transform3->Bool>;
+  final contactPose:Null<(spatialkit.Transform3) -> Bool>;
   /** Proves contact permission throughout a TCP position ball. */
   final contactGuard:Null<(spatialkit.Transform3, Float) -> Bool>;
   final retreat:Null<Array<Float>>;
@@ -44,32 +44,42 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       ?weights:Array<Float>,
       rollWeight:Float = 0,
       ?preferenceSource:ManipulatorKinematics,
-      ?contactPose:spatialkit.Transform3->Bool,
+      ?contactPose:(spatialkit.Transform3) -> Bool,
       ?contactGuard:(spatialkit.Transform3, Float) -> Bool) {
     if (group == null
-      || collisionRounds < 1) throw "Joint path planner requires a compiled group and positive collision round budget";
+      || collisionRounds < 1) {
+      throw "Joint path planner requires a compiled group and positive collision round budget";
+    }
     if (!Math.isFinite(rollWeight) || rollWeight < 0) throw "Roll motion cost must be finite and nonnegative";
     if (weights != null) {
       if (weights.length != group.group.count()) throw "Joint motion weights must match compiled joints";
-      for (weight in weights) if (!Math.isFinite(weight)
-        || weight < 0) throw "Joint motion weights must be finite and nonnegative";
+      for (weight in weights) {
+        if (!Math.isFinite(weight)
+          || weight < 0) {
+          throw "Joint motion weights must be finite and nonnegative";
+        }
+      }
     }
     if (preferenceSource != null
-      && preferenceSource.manipulator != group) throw "Planner preferences must belong to its compiled group";
+      && preferenceSource.manipulator != group) {
+      throw "Planner preferences must belong to its compiled group";
+    }
     this.preferenceSource = preferenceSource;
     this.contactPose = contactPose;
     this.contactGuard = contactGuard;
-    this.weights = weights == null ? null : weights.copy();
+    this.weights = weights?.copy();
     this.rollWeight = rollWeight;
     if (retreat != null) {
       if (retreat.length != group.group.count()) throw "Retreat target must match compiled joints";
       for (joint in 0...retreat.length) {
         var limits = group.group.limitsOf(joint);
-        if (!Math.isFinite(retreat[joint]) || limits.lower < limits.upper && (retreat[joint] < limits.lower
-          || retreat[joint] > limits.upper)) throw 'Retreat target violates joint $joint planning limits';
+        if (!Math.isFinite(retreat[joint]) || (limits.lower < limits.upper && (retreat[joint] < limits.lower
+          || retreat[joint] > limits.upper))) {
+          throw 'Retreat target violates joint $joint planning limits';
+        }
       }
     }
-    this.retreat = retreat == null ? null : retreat.copy();
+    this.retreat = retreat?.copy();
     this.group = group;
     this.sampling = sampling;
     this.coarse = coarse;
@@ -89,21 +99,23 @@ class StructuredJointPathPlanner implements JointPathPlanner {
    */
   public static function forGroup(group:KinematicGroup, ?preferences:ManipulatorKinematics):StructuredJointPathPlanner {
     var sampling = new CandidateSamplingOptions(12, 3, 8, true, null, null, null, true);
-    var weights = group.external.indexOf(true) < 0 ? null : [
+    var weights = !group.external.contains(true) ? null : [
       for (external in group.external) external ? EXTERNAL_MOTION_COST : 1.0
     ];
     return new StructuredJointPathPlanner(group, sampling, null, null, 8, false, null, null, weights, 0, preferences);
   }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
     if (configuration == null) throw "Configuration pin is required";
-    var original = sampling == null ? new CandidateSamplingOptions() : sampling;
+    var original = sampling ?? new CandidateSamplingOptions();
     var existing = original.configuration;
     if (existing != null) {
       var geometric = new motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
         configuration.elbow,
         configuration.wrist);
-      if (!geometric.accepts(existing) || existing.turns != null && configuration.turns != null
-        && !existing.accepts(configuration)) throw "Conflicting planner and program configuration pins";
+      if (!geometric.accepts(existing) || (existing.turns != null && configuration.turns != null
+        && !existing.accepts(configuration))) {
+        throw "Conflicting planner and program configuration pins";
+      }
       if (configuration.turns == null) configuration = existing;
     }
     var settings = original.withConfiguration(configuration);
@@ -134,7 +146,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     return new StructuredJointPathPlanner(workerGroup,
       sampling,
       coarse,
-      clearance == null ? null : clearance.withGroup(workerGroup),
+      clearance?.withGroup(workerGroup),
       collisionRounds,
       contact,
       stateCost,
@@ -168,7 +180,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         a == b;
     };
   }
-  public function retreatTarget():Null<Array<Float>> return retreat == null ? null : retreat.copy();
+  public function retreatTarget():Null<Array<Float>> return retreat?.copy();
   public function allowsFreeStart():Bool return sampling != null && !sampling.pinStart;
   function contactAt(q:Array<Float>):Bool {
     if (contactPose == null) return contact;
@@ -186,7 +198,9 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     if (contactPose != null && contactGuard == null) return false;
     final retained = path.clearanceProof as? JointCurveClearance;
     if (retained != null && retained.samePolicy(clearance, contact, contactPose, contactGuard)
-      && retained.covers(path, tolerance)) return true;
+      && retained.covers(path, tolerance)) {
+      return true;
+    }
     var proof = new JointCurveClearance(clearance,
       path, tolerance, contact, contactPose, contactGuard),
       began = std.time.Clock.unixTime();
@@ -197,15 +211,17 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     path.clearanceProof = proof;
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
-      == "1") println("PROCESS_PATH_GEOMETRY_CLEARANCE "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
-        new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
-        new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-        new std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
-          std.json.JsonValue.Number(value)])),
-        new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
-      ]))));
+      == "1") {
+      println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+          new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
+          new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+          new std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
+            std.json.JsonValue.Number(value)])),
+          new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+        ]))));
+    }
     return true;
   }
   public function proveMotion(trajectory:motionkit.trajectory.Trajectory,
@@ -250,7 +266,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       request:PathRequest,
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>):JointPathSamples {
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>):JointPathSamples {
     return planSections([path], request, pinStart, entryCheck, exitCheck)[0];
   }
 
@@ -259,9 +275,11 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       request:PathRequest,
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>):Array<JointPathSamples> {
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>):Array<JointPathSamples> {
     if (paths == null || paths.length == 0 || request == null || request.distances.length < 2
-      || request.distances[0] != 0) throw "Joint path sections require a complete sampled request";
+      || request.distances[0] != 0) {
+      throw "Joint path sections require a complete sampled request";
+    }
     var offsets:Array<Float> = [], providers:Array<PosePathRefinement> = [], total = 0.0;
     for (path in paths) {
       if (path == null) throw "Missing authored path section";
@@ -271,11 +289,13 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       total += path.length();
     }
     if (request.distances[request.distances.length - 1]
-      != total) throw "Joint path request must span all authored sections";
+      != total) {
+      throw "Joint path request must span all authored sections";
+    }
     // Require every stop as a ladder knot. At a stop, the outgoing task is
     // sampled; the incoming task must describe the same hard geometry.
     for (section in 1...paths.length) {
-      if (request.distances.indexOf(offsets[section]) < 0) throw "Timing stop must be a sampled route knot";
+      if (!request.distances.contains(offsets[section])) throw "Timing stop must be a sampled route knot";
       var incoming = paths[section - 1].primitives[paths[section - 1].primitives.length - 1];
       var outgoing = paths[section].primitives[0];
       if (!sameFreedom(incoming.orientationPolicy(), outgoing.orientationPolicy())
@@ -283,31 +303,39 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         outgoing.startWaypoint().pose) > request.tolerance.position
         || ToolFreedom.orientationError(incoming.endWaypoint().pose,
         outgoing.startWaypoint().pose,
-        outgoing.orientationPolicy()) > request.tolerance.orientation)
+        outgoing.orientationPolicy()) > request.tolerance.orientation) {
         throw "Timing sections must share their hard endpoint task";
+      }
     }
     for (i in 0...request.distances.length) {
       var section = paths.length - 1;
-      for (k in 1...paths.length) if (request.distances[i] < offsets[k]) {
-        section = k - 1;
-        break;
+      for (k in 1...paths.length) {
+        if (request.distances[i] < offsets[k]) {
+          section = k - 1;
+          break;
+        }
       }
       var local = Math.max(0.0, Math.min(paths[section].length(), request.distances[i] - offsets[section]));
       var task = providers[section].at(local);
       if (!sameFreedom(task.freedom,
-        request.freedoms[i])) throw 'Joint path request differs from authored freedom at sample $i';
+        request.freedoms[i])) {
+        throw 'Joint path request differs from authored freedom at sample $i';
+      }
       if (PoseMath.distance(task.pose, request.poses[i]) > request.tolerance.position
         || ToolFreedom.orientationError(task.pose,
         request.poses[i],
-        task.freedom) > request.tolerance.orientation)
+        task.freedom) > request.tolerance.orientation) {
         throw 'Joint path request differs from authored geometry at sample $i';
+      }
     }
     var tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
     for (distance in request.distances) {
       var section = paths.length - 1;
-      for (k in 1...paths.length) if (distance < offsets[k]) {
-        section = k - 1;
-        break;
+      for (k in 1...paths.length) {
+        if (distance < offsets[k]) {
+          section = k - 1;
+          break;
+        }
       }
       tasks.push(providers[section].at(Math.max(0.0, Math.min(paths[section].length(), distance - offsets[section]))));
     }
@@ -361,21 +389,21 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   function select(request:PathRequest,
       pinStart:Null<Bool>,
       entryCheck:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>>,
-      exitCheck:Null<Array<Float>->Null<ClearanceViolation>>,
+      exitCheck:Null<(Array<Float>) -> Null<ClearanceViolation>>,
       tasks:Array<AnalyticPathRefiner.RefinementTarget>,
       sections:Array<{first:Int, last:Int}>,
       sectionCurve:(AnalyticPathRefiner, Int) -> JointPathSamples):Array<JointPathSamples> {
     selectionCost = null;
     var settings = sampling;
     if (pinStart != null) {
-      var original = settings == null ? new CandidateSamplingOptions() : settings;
+      var original = settings ?? new CandidateSamplingOptions();
       settings = original.withPinStart(pinStart);
     }
     var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1";
     var buildStarted = profile ? std.time.Clock.unixTime() : 0.0;
     var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
-    var orientationAtTarget:Null<spatialkit.Transform3->Null<spatialkit.Transform3>> = null;
+    var orientationAtTarget:Null<(spatialkit.Transform3) -> Null<spatialkit.Transform3>> = null;
     if (preferences != null) {
       final activePreferences = preferences;
       orientationAtTarget = target -> activePreferences.orientationAt(target);
@@ -398,30 +426,36 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     var world = clearance;
     var preferenceCost:(Int,
-      motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = preferences == null ? (sample,
-      candidate) -> 0.0 : preferences.forProblem(group,
-      problem);
-    var baseCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = stateCost == null
-      ? (_, _) -> 0.0 : stateCost;
+      motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = preferences?.forProblem(group,
+      problem) ?? ((sample,
+      candidate) -> 0.0);
+    var baseCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = stateCost
+      ?? ((_, _) -> 0.0);
     var cost:Null<(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float> = preferences == null
       ? stateCost : (sample:Int,
       candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> baseCost(sample,
       candidate) + preferenceCost(sample, candidate);
     if (exitCheck != null && retreat != null) {
       var destination:Array<Float> = retreat.copy();
-      var precedingCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = cost == null
-        ? (_, _) -> 0.0 : cost;
+      var precedingCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = cost
+        ?? ((_, _) -> 0.0);
       cost = (sample:Int,
         candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> {
           var value = precedingCost(sample, candidate);
-          if (sample == problem.samples.length - 1) for (joint in 0...destination.length) value += (weights
-            == null ? 1.0 : weights[joint]) * Math.abs(destination[joint] - candidate.q[joint])
-            / request.velocity[joint];
+          if (sample == problem.samples.length - 1) {
+            for (joint in 0...destination.length) {
+              value += (weights
+                == null ? 1.0 : weights[joint]) * Math.abs(destination[joint] - candidate.q[joint])
+                / request.velocity[joint];
+            }
+          }
           return value;
         };
     }
     function moved(a:Array<Float>, b:Array<Float>):Bool {
-      for (j in 0...a.length) if (Math.abs(a[j] - b[j]) > 1e-7) return true;
+      for (j in 0...a.length) {
+        if (Math.abs(a[j] - b[j]) > 1e-7) return true;
+      }
       return false;
     }
     var continuousClearance = contactPose == null || contactGuard != null;
@@ -432,16 +466,16 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     } else {
       final activeWorld = world;
       var entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
-        : entryCheck != null ? entryCheck : (from, to) -> activeWorld.sweep(from,
+        : entryCheck ?? ((from, to) -> activeWorld.sweep(from,
         to,
         contact,
         0.02,
         null,
-        contactPose == null ? null : contactAt);
+        contactPose == null ? null : contactAt));
       // The continuous certificate rejects the actual refined path and feeds
       // its failed span back to lazy edge blocking. Checking the discarded
       // sampled ladder path first duplicates work and can reject a safe fit.
-      var candidateCheck:Array<Float>->Null<ClearanceViolation> = continuousClearance
+      var candidateCheck:(Array<Float>) -> Null<ClearanceViolation> = continuousClearance
         ? q -> null : q -> activeWorld.violation(q, contactAt(q));
       var candidateSweep:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = continuousClearance
         ? null : (from, to) -> activeWorld.sweep(from, to, contact, 0.02, null, contactAt, true);
@@ -473,23 +507,32 @@ class StructuredJointPathPlanner implements JointPathPlanner {
                   failure);
               }
               curve.clearanceProof = proof;
-              if (profile) println("PROCESS_PATH_GEOMETRY_CLEARANCE "
-                + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-                  new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
-                  new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - proofBegan)),
-                  new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
-                  new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-                  new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
-                  new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
-                ]))));
-            } else for (i in 0...curve.q.length) {
-              var sample = base + i, failure = activeWorld.violation(curve.q[i], contactAt(curve.q[i]));
-              if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
-                failure);
-              if (i > 0) {
-                failure = activeWorld.sweep(curve.q[i - 1], curve.q[i], contact, 0.02, null, contactAt);
-                if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
-                  failure);
+              if (profile) {
+                println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+                  + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+                    new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
+                    new std.json.JsonField("seconds",
+                      std.json.JsonValue.Number(std.time.Clock.unixTime() - proofBegan)),
+                    new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
+                    new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+                    new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
+                    new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+                  ]))));
+              }
+            } else {
+              for (i in 0...curve.q.length) {
+                var sample = base + i, failure = activeWorld.violation(curve.q[i], contactAt(curve.q[i]));
+                if (failure != null) {
+                  return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
+                    failure);
+                }
+                if (i > 0) {
+                  failure = activeWorld.sweep(curve.q[i - 1], curve.q[i], contact, 0.02, null, contactAt);
+                  if (failure != null) {
+                    return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
+                      failure);
+                  }
+                }
               }
             }
           }
@@ -504,9 +547,10 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           var exitFn = activeExitCheck;
           if (exitFn != null && moved(end, route.candidates[route.candidates.length - 1].q)) {
             var failure = exitFn(end);
-            if (failure != null)
+            if (failure != null) {
               return new motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
                 failure);
+            }
           }
           refined = curves;
           return null;

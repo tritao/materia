@@ -8,7 +8,7 @@ class CabinetChecks {
   static function require(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     require(rejected, message);
@@ -61,21 +61,23 @@ class CabinetChecks {
       "Edits to authoring or recipe views must not bypass execution prerequisites");
     for (id in ["fixture-backplate", "supports-controller"])
       bound.complete(id, "simulation", CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
-    for (operation in bound.ready()) if (operation.id == boundPlace.id) {
-      var readyCheck = operation.checks[0];
-      operation.checks[0] = {
-        id: readyCheck.id,
-        kind: readyCheck.kind,
-        subject: readyCheck.subject,
-        positionToleranceMm: 100,
-        angleToleranceRad: readyCheck.angleToleranceRad,
-        fasteningPolicy: readyCheck.fasteningPolicy,
-        fasteningTorqueSource: readyCheck.fasteningTorqueSource,
-        fasteningScope: readyCheck.fasteningScope,
-        fasteningRetention: readyCheck.fasteningRetention,
-        fasteningLeadInM: readyCheck.fasteningLeadInM,
-        planningFastening: readyCheck.planningFastening
-      };
+    for (operation in bound.ready()) {
+      if (operation.id == boundPlace.id) {
+        var readyCheck = operation.checks[0];
+        operation.checks[0] = {
+          id: readyCheck.id,
+          kind: readyCheck.kind,
+          subject: readyCheck.subject,
+          positionToleranceMm: 100,
+          angleToleranceRad: readyCheck.angleToleranceRad,
+          fasteningPolicy: readyCheck.fasteningPolicy,
+          fasteningTorqueSource: readyCheck.fasteningTorqueSource,
+          fasteningScope: readyCheck.fasteningScope,
+          fasteningRetention: readyCheck.fasteningRetention,
+          fasteningLeadInM: readyCheck.fasteningLeadInM,
+          planningFastening: readyCheck.planningFastening
+        };
+      }
     }
     var boundCheck = bound.recipe.operation(boundPlace.id).checks[0];
     bound.recipe.operation(boundPlace.id).checks[0] = {
@@ -138,8 +140,10 @@ class CabinetChecks {
     var place = recipe.operation("place-controller");
     rejects(() -> run.complete(place.id, "simulation", CabinetAssembly.demonstrationEvidence(place)),
       "Cannot place before supports");
-    for (id in ["fixture-backplate", "supports-controller"]) run.complete(id, "simulation",
-      CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
+    for (id in ["fixture-backplate", "supports-controller"]) {
+      run.complete(id, "simulation",
+        CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
+    }
     var badPose = CabinetAssembly.demonstrationEvidence(place);
     var badPoseFirst = badPose[0];
     badPose[0] = {
@@ -183,18 +187,20 @@ class CabinetChecks {
     };
     rejects(() -> run.complete(fasten.id, "simulation", evidence),
       "A failed screw must keep the whole operation pending");
-    require(run.completed().indexOf(fasten.id) < 0, "Failed evidence must not partially complete an operation");
+    require(!run.completed().contains(fasten.id), "Failed evidence must not partially complete an operation");
     var demonstration = new AssemblyRun(recipe, "walkthrough");
-    for (op in recipe.ordered()) demonstration.complete(op.id, "walkthrough",
-      CabinetAssembly.demonstrationEvidence(op));
+    for (op in recipe.ordered()) {
+      demonstration.complete(op.id, "walkthrough",
+        CabinetAssembly.demonstrationEvidence(op));
+    }
     require(demonstration.finished(), "Complete walkthrough must reach final acceptance");
     rejects(() -> demonstration.complete(place.id, "walkthrough", CabinetAssembly.demonstrationEvidence(place)),
       "Cannot complete an operation twice");
     var removed = demonstration.invalidate("fasten-controller");
-    require(removed.indexOf("test-backplate") >= 0 && removed.indexOf("accept-product") >= 0
+    require(removed.contains("test-backplate") && removed.contains("accept-product")
       && !demonstration.finished(),
       "Rework must invalidate dependent inspections, tests and final acceptance");
-    require(demonstration.completed().indexOf("fasten-drive-x") >= 0, "Rework should preserve independent assemblies");
+    require(demonstration.completed().contains("fasten-drive-x"), "Rework should preserve independent assemblies");
     var actions:Array<{kind:String, id:String}> = [];
     for (_ in 0...recipe.data.operations.length) actions.push({kind: "action", id: "next"});
     var ui = CabinetUiExtension.render(materia.project.CanonicalJson.toJsonValue({
@@ -286,8 +292,10 @@ class CabinetChecks {
       "Finished scene must include the complete product");
     require(kitDefinition.joints.length == 0, "Kit must not constrain loose parts to final mates");
     require(kitDefinition.occurrences.length == product.members.length + 1, "Kit must include the fixture");
-    for (part in finished.parts) require(part.volume != null && part.volume > 0 && part.inertia != null,
-      'Missing physical properties for ${part.id}');
+    for (part in finished.parts) {
+      require(part.volume != null && part.volume > 0 && part.inertia != null,
+        'Missing physical properties for ${part.id}');
+    }
     var backplate = SceneArtifact.decode(CabinetAssembly.backplate());
     var backplateDefinition = backplate.assemblyDefinition;
     if (backplateDefinition == null) throw "Backplate scene needs an assembly definition";

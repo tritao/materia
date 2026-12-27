@@ -27,7 +27,7 @@ class ConstructionGuides implements Observable {
     if (snap) {
       final mark = PlanSnaps.creation(frame.level, vertical, frame.reference, frame.guides)
         .pick(at, vertical ? wy : wx, scale, 0, 6);
-      base = mark == null ? Math.fround(at / 100) * 100 : mark.at;
+      base = mark?.at ?? Math.fround(at / 100) * 100;
     }
     return PlanGuide.offset(vertical, base, offset);
   }

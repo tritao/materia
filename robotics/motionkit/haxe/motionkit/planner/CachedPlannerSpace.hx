@@ -47,7 +47,9 @@ class CachedPlannerSpace implements PlannerSpace {
   public function edgesClear(values:Array<Float>, count:Int):Array<Bool> {
     var width = dimension() * 2;
     if (values == null
-      || count < 0 || values.length != count * width) throw "Cached planner edges have the wrong dimension";
+      || count < 0 || values.length != count * width) {
+      throw "Cached planner edges have the wrong dimension";
+    }
     var result = [for (_ in 0...count) false], missing:Array<Float> = [], keys:Array<String> = [];
     var pending:Map<String, Int> = [], slots:Array<Int> = [];
     for (i in 0...count) {
@@ -64,13 +66,17 @@ class CachedPlannerSpace implements PlannerSpace {
         pending.set(key, slot);
         keys.push(key);
         for (k in 0...width) missing.push(values[i * width + k]);
-      } else edgeHits++;
+      } else {
+        edgeHits++;
+      }
       slots.push(slot);
     }
     if (keys.length == 0) return result;
     var checked = inner.edgesClear(missing, keys.length);
     if (checked.length != keys.length) throw "Planner returned the wrong edge count";
-    for (i in 0...count) if (slots[i] >= 0) result[i] = checked[slots[i]];
+    for (i in 0...count) {
+      if (slots[i] >= 0) result[i] = checked[slots[i]];
+    }
     for (i in 0...keys.length) {
       if (edgeCount >= capacity) {
         edges = [];

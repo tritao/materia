@@ -5,7 +5,9 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 class TendingPhysicalMassChecks {
   static function near(actual:Float, expected:Float):Void {
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > 1e-12) throw 'Mass-property mismatch: $actual versus $expected';
+      || Math.abs(actual - expected) > 1e-12) {
+      throw 'Mass-property mismatch: $actual versus $expected';
+    }
   }
   public static function main():Void {
     // A 60 x 60 x 20 mm solid; CAD tensor is centroidal at unit density, in mm^5.

@@ -8,7 +8,7 @@ class WalkTo extends HumanActionBase {
   public final speed:Float;
   final point:Null<Array<Float>>;
   final path:Null<Array<Array<Float>>>;
-  final pointProvider:Null<Void->Array<Float>>;
+  final pointProvider:Null<() -> Array<Float>>;
   final preserveFacing:Bool;
   /** The route to start once the body has stood up from a crouch; null when walking or not yet planned. */
   var waiting:Null<Array<Array<Float>>> = null;
@@ -25,7 +25,7 @@ class WalkTo extends HumanActionBase {
   }
 
   /** Resolve a destination from the worker's pose when this action starts. */
-  public static function deferred(pointProvider:Void->Array<Float>,
+  public static function deferred(pointProvider:() -> Array<Float>,
       speed:Float, preserveFacing:Bool = false):WalkTo return new WalkTo(null,
     speed,
     null,
@@ -33,7 +33,7 @@ class WalkTo extends HumanActionBase {
     preserveFacing);
 
   public static function along(path:Array<Array<Float>>,
-      speed:Float, ?destination:Void->Array<Float>):WalkTo return new WalkTo(null,
+      speed:Float, ?destination:() -> Array<Float>):WalkTo return new WalkTo(null,
     speed,
     path,
     destination);
@@ -41,10 +41,10 @@ class WalkTo extends HumanActionBase {
   public function new(point:Null<Array<Float>>,
       speed:Float,
       ?path:Array<Array<Float>>,
-      ?pointProvider:Void->Array<Float>,
+      ?pointProvider:() -> Array<Float>,
       preserveFacing:Bool = false) {
     super();
-    this.point = point == null ? null : point.copy();
+    this.point = point?.copy();
     this.path = path == null ? null : [for (p in path) p.copy()];
     this.speed = speed;
     this.pointProvider = pointProvider;
@@ -73,10 +73,12 @@ class WalkTo extends HumanActionBase {
           return;
         }
         if (Math.sqrt(Math.pow(p[0] - route[route.length - 1][0],
-          2) + Math.pow(p[1] - route[route.length - 1][1], 2)) > 1e-5) route.push([
+          2) + Math.pow(p[1] - route[route.length - 1][1], 2)) > 1e-5) {
+          route.push([
             p[0],
             p[1]
           ]);
+        }
       }
       if (pointProvider != null) {
         var destination = pointProvider();
@@ -87,10 +89,12 @@ class WalkTo extends HumanActionBase {
         }
         if (Math.sqrt(Math.pow(destination[0] - route[route.length - 1][0],
           2) + Math.pow(destination[1] - route[route.length - 1][1],
-          2)) > 1e-5) route.push([
+          2)) > 1e-5) {
+          route.push([
             destination[0],
             destination[1]
           ]);
+        }
       }
     } else {
       var goal = pointProvider == null ? point : pointProvider();
@@ -110,7 +114,9 @@ class WalkTo extends HumanActionBase {
     if (back != null) {
       stepOut = [route[0], back];
       route = RouteAround.route([back].concat(route.slice(1)), obstacles, pad);
-    } else route = RouteAround.route(route, obstacles, pad);
+    } else {
+      route = RouteAround.route(route, obstacles, pad);
+    }
     // A crouched or bent body does not walk: it stands up first, and the walk starts when it has. A torso still leaned over a
     // platform would sweep through it as the body turns to go.
     if (!standing(worker)) {

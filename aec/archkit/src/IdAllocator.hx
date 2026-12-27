@@ -16,9 +16,11 @@ internal class IdAllocator {
       }
       if (block.kind == "note") {
         final target = block.field("target");
-        if (target != null) if (target.expression is Text(t)) {
-          final n = parseSerial(t);
-          if (n > highest) highest = n;
+        if (target != null) {
+          if (target.expression is Text(t)) {
+            final n = parseSerial(t);
+            if (n > highest) highest = n;
+          }
         }
       }
       for (child in block.children) visit(child);
@@ -43,7 +45,7 @@ internal class IdAllocator {
   }
 
   /** Allocate fresh monotonic IDs strictly above `maxSerial(document)` and `minSerial`. */
-  public static function reserve(document:Document, minSerial:Int = 0):Void->String {
+  public static function reserve(document:Document, minSerial:Int = 0):() -> String {
     var serial = maxSerial(document).max(minSerial) + 1;
     return () -> {
       while (document.byId("a" + serial) != null) serial++;

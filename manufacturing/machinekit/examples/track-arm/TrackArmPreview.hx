@@ -54,10 +54,14 @@ class TrackArmChecks {
   public static function run():Void {
     var scene = SceneArtifact.decode(TrackArmPreview.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
-      || scene.robotTools.length != 1) throw "Track arm needs a sensed suction tool and six positioning steps";
+      || scene.robotTools.length != 1) {
+      throw "Track arm needs a sensed suction tool and six positioning steps";
+    }
     var definition = scene.assemblyDefinition;
     if (definition == null || definition.actuators == null
-      || definition.actuators.length != 7) throw "Track arm must retain six arm drives and the rack drive";
+      || definition.actuators.length != 7) {
+      throw "Track arm must retain six arm drives and the rack drive";
+    }
     var arm = [for (occurrence in definition.occurrences) if (occurrence.id == "arm/toolFlange") occurrence];
     if (arm.length != 1 || arm[0].includePath != "arm") throw "The arm must own its tool flange";
     println("Track arm: 3 m rack axis, whole six-axis arm, two table stations");

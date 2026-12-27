@@ -71,7 +71,7 @@ class SupplierSectionData {
   }
 
   public static function loops(id:String):Array<Array<Array<Float>>>
-    return [for (loop in entry(id).loops)[for (curve in loop) curve.copy()]];
+    return [for (loop in entry(id).loops) [for (curve in loop) curve.copy()]];
 
   public static function ids():Array<String> return tables().ids.copy();
 
@@ -89,31 +89,31 @@ class SupplierSectionData {
   }
 
   static function requireObject(value:Null<JsonValue>, label:String):JsonObject {
-    var obj = value == null ? null : value.asObject();
+    var obj = value?.asObject();
     if (obj == null) throw "Invalid supplier section data: expected object for " + label;
     return obj;
   }
 
   static function requireArray(value:Null<JsonValue>, label:String):Array<JsonValue> {
-    var items = value == null ? null : value.asList();
+    var items = value?.asList();
     if (items == null) throw "Invalid supplier section data: expected array for " + label;
     return items;
   }
 
   static function requireString(value:Null<JsonValue>, label:String):String {
-    var text = value == null ? null : value.asText();
+    var text = value?.asText();
     if (text == null) throw "Invalid supplier section data: expected string for " + label;
     return text;
   }
 
   static function requireNumber(value:Null<JsonValue>, label:String):Float {
-    var number = value == null ? null : value.asNumber();
+    var number = value?.asNumber();
     if (number == null) throw "Invalid supplier section data: expected number for " + label;
     return number;
   }
 
   static function requireInt(value:Null<JsonValue>, label:String):Int {
-    var number = value == null ? null : value.asNumber();
+    var number = value?.asNumber();
     if (number == null) throw "Invalid supplier section data: expected int for " + label;
     return number.truncate().toInt();
   }

@@ -42,9 +42,13 @@ class Gearbox extends MachineComponent {
       outputStiffness:Float = 0.0,
       stiffnessAssumed:Bool = false) {
     for (value in [ratio, efficiency, diameter, length,
-      bore]) if (!(value > 0) || !Math.isFinite(value)) throw "A gearbox needs finite positive ratings and dimensions";
+      bore]) {
+      if (!(value > 0) || !Math.isFinite(value)) throw "A gearbox needs finite positive ratings and dimensions";
+    }
     if (efficiency > 1
-      || bore >= diameter) throw "A gearbox needs efficiency at most one and a bore inside its housing";
+      || bore >= diameter) {
+      throw "A gearbox needs efficiency at most one and a bore inside its housing";
+    }
     if (!Math.isFinite(inputInertia) || inputInertia < 0) throw "Gearbox input inertia must be finite and non-negative";
     if (!Math.isFinite(outputStiffness) || outputStiffness < 0 || (outputStiffness == 0 && stiffnessAssumed))
       throw "Gearbox stiffness must be finite and nonnegative; a fixed assumption needs a positive value";
@@ -70,8 +74,8 @@ class Gearbox extends MachineComponent {
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", assumed ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
-    var radial = (diameter * diameter + bore * bore) / 4;
-    var transverse = this.massKg * (3 * radial + length * length) / 12;
+    final radial = (diameter * diameter + bore * bore) / 4;
+    final transverse = this.massKg * (3 * radial + length * length) / 12;
     declareMass(this.massKg,
       new cadkit.modeling.Vector(0, 0, length / 2),
       new cadkit.InertiaTensor(transverse, 0, 0, transverse, 0, this.massKg * radial / 2));
@@ -140,12 +144,12 @@ class Gearbox extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
   /**
-	 * The envelope is the bored cylinder. The preview has a bolted output flange at z = 0, the gear housing and an
-	 * input adapter at the far end, around the bore.
-	 */
+   * The envelope is the bored cylinder. The preview has a bolted output flange at z = 0, the gear housing and an
+   * input adapter at the far end, around the bore.
+   */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var flange = length * 0.14, adapter = length * 0.22;
+    final flange = length * 0.14, adapter = length * 0.22;
     if (detail == Envelope) return RingParts.annulus(b, diameter, bore, length);
     return RoundHousing.record(b, [
       new HousingStep(z0: 0, z1: flange, diameter:),

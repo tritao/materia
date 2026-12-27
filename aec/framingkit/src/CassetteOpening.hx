@@ -15,8 +15,10 @@ class CassetteOpening {
   public static function report(units:Array<RoofCassette>):String {
     final csv = new StringBuilder();
     csv.append("cassette,opening,clear_left_mm,clear_right_mm,clear_low_mm,clear_high_mm,left_header_outer_mm,right_header_outer_mm\n");
-    for (unit in units) for (cut in unit.cuts)
-      csv.append('${SteelFraming.quote(unit.id)},${SteelFraming.quote(cut.id)},${cut.left},${cut.right},${cut.low},${cut.high},${cut.start},${cut.end}\n');
+    for (unit in units) {
+      for (cut in unit.cuts)
+        csv.append('${SteelFraming.quote(unit.id)},${SteelFraming.quote(cut.id)},${cut.left},${cut.right},${cut.low},${cut.high},${cut.start},${cut.end}\n');
+    }
     return csv.toString();
   }
 
@@ -93,8 +95,9 @@ class CassetteOpening {
       final cut = sorted.shift() ?? throw new Exception("Missing roof opening");
       final group = [cut];
       while (sorted.length > 0 && Math.abs(sorted[0].low - cut.low) < 0.001
-        && Math.abs(sorted[0].high - cut.high) < 0.001)
+        && Math.abs(sorted[0].high - cut.high) < 0.001) {
         group.push(sorted.shift() ?? throw new Exception("Missing roof opening"));
+      }
       group.sort((a, b) -> std.Comparison.compare(a.left, b.left));
       final bottom = cut.low - web - step, top = cut.high + step;
       if (bottom < previous + step || top > last - step)
@@ -130,23 +133,29 @@ class CassetteOpening {
         from = o.end - overlap;
       }
       segments.push({x: from, length: u.length - from});
-      for (segment in segments) if (segment.length < 300)
-        throw new Exception('Insufficient joist length beside opening #${cut.id}');
+      for (segment in segments) {
+        if (segment.length < 300)
+          throw new Exception('Insufficient joist length beside opening #${cut.id}');
+      }
       final count = Math.ceil((cut.high - cut.low + web) / pitch);
-      final shortened:Array<Array<MemberSchedule>> = [for (_ in segments)[]];
+      final shortened:Array<Array<MemberSchedule>> = [for (_ in segments) []];
       for (i in 1...count) {
         final y = cut.low - web + (cut.high - cut.low + web) * i / count;
         if (y < cut.low + gap
-          || y + web > cut.high - gap) throw new Exception('Insufficient row clearance at #${cut.id}');
+          || y + web > cut.high - gap) {
+          throw new Exception('Insufficient row clearance at #${cut.id}');
+        }
         for (j in 0...segments.length) {
           final a = segments[j];
           shortened[j].push(row("short/" + cut.id + "/" + i + "/" + j, y, a.x, a.length));
         }
       }
-      for (j in 0...group.length) for (side in 0...2) {
-        final o = group[j], left = side == 0;
-        final x = left ? o.start : o.end - web;
-        rows.push(o.header(u, left, x, bottom, top + web - bottom, overlap, trimmers.concat(shortened[j + side])));
+      for (j in 0...group.length) {
+        for (side in 0...2) {
+          final o = group[j], left = side == 0;
+          final x = left ? o.start : o.end - web;
+          rows.push(o.header(u, left, x, bottom, top + web - bottom, overlap, trimmers.concat(shortened[j + side])));
+        }
       }
       previous = top;
     }
@@ -173,7 +182,9 @@ class CassetteOpening {
       final pin = u.id + "/fastener/" + name + "/" + chord.panel;
       final station = pos - c.along;
       if (station < 10
-        || station > chord.length - 10) throw new Exception('Insufficient header overlap at #${id}');
+        || station > chord.length - 10) {
+        throw new Exception('Insufficient header overlap at #${id}');
+      }
       u.rivets.push(new Rivet(pin, pos, c.offset, 0, 0, -1, t, t, name, c.id));
       entry.operations.push(new MachiningOperation(ConnectionHole, c.offset - bottom,
         diameter: ConnectionPattern.hole,

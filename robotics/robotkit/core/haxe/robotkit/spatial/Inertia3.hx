@@ -13,7 +13,9 @@ class Inertia3 {
   public final zz:Float;
 
   public function new(xx:Float, xy:Float, xz:Float, yy:Float, yz:Float, zz:Float) {
-    for (value in [xx, xy, xz, yy, yz, zz]) if (!Math.isFinite(value)) throw "Inertia tensor must be finite";
+    for (value in [xx, xy, xz, yy, yz, zz]) {
+      if (!Math.isFinite(value)) throw "Inertia tensor must be finite";
+    }
     if (xx < 0 || yy < 0 || zz < 0) throw "Inertia diagonal must be non-negative";
     this.xx = xx;
     this.xy = xy;
@@ -44,9 +46,17 @@ class Inertia3 {
       [basis[0].z, basis[1].z, basis[2].z]
     ];
     var tensor = [[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]];
-    var result = [for (_ in 0...3)[0.0, 0.0, 0.0]];
-    for (i in 0...3) for (j in 0...3) for (k in 0...3) for (l in 0...3) result[i][j] += r[i][k]
-      * tensor[k][l] * r[j][l];
+    var result = [for (_ in 0...3) [0.0, 0.0, 0.0]];
+    for (i in 0...3) {
+      for (j in 0...3) {
+        for (k in 0...3) {
+          for (l in 0...3) {
+            result[i][j] += r[i][k]
+              * tensor[k][l] * r[j][l];
+          }
+        }
+      }
+    }
     return new Inertia3(result[0][0],
       (result[0][1] + result[1][0]) * 0.5,
       (result[0][2] + result[2][0]) * 0.5,

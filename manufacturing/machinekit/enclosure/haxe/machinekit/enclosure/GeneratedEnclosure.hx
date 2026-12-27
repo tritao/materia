@@ -9,7 +9,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class GeneratedEnclosure extends MachineAssembly {
   public final layout:EnclosureLayout;
   public final servicePanelIds:Array<String> = ["hobService", "swivelService"];
-  public final serviceAccess:Array<{panelId:String, bounds:machinekit.assembly.PosedParts.PartBox}>;
+  public final serviceAccess:Array<{panelId:String, bounds:PartBox}>;
   public final seamMethod:String =
     "Continuous wet-rated sealant on tray seams; gasketed removable panels and plinth interface (unqualified)";
   public function new(layout:EnclosureLayout, motorBay:{halfWidth:Float, rearY:Float}) {
@@ -97,7 +97,7 @@ class GeneratedEnclosure extends MachineAssembly {
         pose:AssemblyFrame,
         material:Null<String> = null):Void {
       addComponent(id,
-        new machinekit.structural.BlockBracket(id, blocks, material == null ? "aluminium 6061" : material), pose);
+        new machinekit.structural.BlockBracket(id, blocks, material ?? "aluminium 6061"), pose);
       addMemberConnector(id, "mount", F.identity());
       addMemberConnector("frame/post00", id, F.compose(F.inverse(root), pose));
       addMate(id + "-mount", "fixed", "frame/post00", id, id, "mount");
@@ -157,11 +157,13 @@ class GeneratedEnclosure extends MachineAssembly {
       new EnclosurePanel(w + 2, 30, "steel-2"),
       F.translation(cx, layout.frontY, floor + TraySeat.TOP));
     add("trayRearLip", new EnclosurePanel(w + 2, 30, "steel-2"), F.translation(cx, layout.rearY, floor + TraySeat.TOP));
-    for (side in [-1, 1]) add(side < 0 ? "trayLeftLip" : "trayRightLip",
-      new EnclosurePanel(d - 2, 30, "steel-2"),
-      F.fromRotationMatrix(side < 0 ? layout.lowX : layout.highX,
-      cy,
-      floor + TraySeat.TOP,
-      [0, -1, 0, 1, 0, 0, 0, 0, 1]));
+    for (side in [-1, 1]) {
+      add(side < 0 ? "trayLeftLip" : "trayRightLip",
+        new EnclosurePanel(d - 2, 30, "steel-2"),
+        F.fromRotationMatrix(side < 0 ? layout.lowX : layout.highX,
+        cy,
+        floor + TraySeat.TOP,
+        [0, -1, 0, 1, 0, 0, 0, 0, 1]));
+    }
   }
 }

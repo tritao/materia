@@ -144,7 +144,7 @@ class LinearMountAccessTests {
       var pullBody = placed(pull, pullPose);
       clear(pullBody, host, "service pull screw is accessible through the open tube end");
       check(5 >= 3.9 && 6 - 5 >= 0.5, "M3 service pull screw has engagement and blind-tip reserve");
-      check(cage.serviceThreads().filter(h -> h.id == "pull-front" || h.id == "pull-back").length == 2,
+      check(cage.serviceThreads().count(h -> h.id == "pull-front" || h.id == "pull-back") == 2,
         "both cassette ends have physical extraction threads");
       // A 24 x 12 cassette fits the 88 x 88 open end with a 2 mm service allowance.
       check(24 + 4 < 88 && 12 + 4 < 88, "end mouth clears the cassette and service allowance");

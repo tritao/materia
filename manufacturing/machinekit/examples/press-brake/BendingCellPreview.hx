@@ -33,12 +33,14 @@ class BendingCellPreview {
     var firstGrip = program.steps()[0].grip, pickup = firstGrip;
     if (clampRegrip) {
       var selected = false;
-      for (shift in [3.0, -3.0]) if (!selected) {
-        var candidate = new machinekit.pressbrake.planning.SheetGrip(firstGrip.wall,
-          new Vec2(firstGrip.center.x + shift, firstGrip.center.y), firstGrip.faceA, firstGrip.rotation);
-        if (factory.checkedGrip(part.sheet, program.steps()[0], candidate) != null) {
-          pickup = candidate;
-          selected = true;
+      for (shift in [3.0, -3.0]) {
+        if (!selected) {
+          var candidate = new machinekit.pressbrake.planning.SheetGrip(firstGrip.wall,
+            new Vec2(firstGrip.center.x + shift, firstGrip.center.y), firstGrip.faceA, firstGrip.rotation);
+          if (factory.checkedGrip(part.sheet, program.steps()[0], candidate) != null) {
+            pickup = candidate;
+            selected = true;
+          }
         }
       }
       if (!selected) throw "No checked source grip is available for the clamp handoff";

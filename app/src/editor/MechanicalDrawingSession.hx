@@ -138,7 +138,7 @@ private typedef AsyncProjectionOutcome = {
  * - Native PDF/A-2b (`SheetPdf`), SVG (`SheetSvg`), and R12 ASCII DXF (`SheetDxf`) export.
  */
 class MechanicalDrawingSession implements Observable implements Disposable {
-  static inline var MAX_HISTORY:Int = 64;
+  static inline final MAX_HISTORY:Int = 64;
 
   public final camera = new DrawingCamera();
 
@@ -354,7 +354,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
 
   public function clearAnnotations():Void {
     if (balloons.length == 0 && gdtFrames.length == 0 && dimensions.length == 0
-      && assocDimensions.length == 0 && diameterDims.length == 0 && detailViews.length == 0) return;
+      && assocDimensions.length == 0 && diameterDims.length == 0 && detailViews.length == 0) {
+      return;
+    }
     pushUndo();
     balloons.truncate(0);
     gdtFrames.truncate(0);
@@ -698,7 +700,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * (if available) and invoking `onReady` on `scheduler` once projections finish.
    */
   public function composeOrSchedule(scene:EditorScene, ?blueprint:BlueprintAssemblySession,
-      scheduler:Null<Scheduler>, escaping ?onReady:Void->Void):Result<Sheet, String> {
+      scheduler:Null<Scheduler>, escaping ?onReady:() -> Void):Result<Sheet, String> {
     if (scheduler == null) return compose(scene, blueprint);
     final source = switch resolveSource(scene, blueprint) {
       case Ok(s): s;

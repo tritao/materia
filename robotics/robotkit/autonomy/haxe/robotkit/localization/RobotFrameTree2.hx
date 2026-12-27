@@ -20,40 +20,54 @@ class RobotFrameTree2 {
       snapshot:RobotSnapshot,
       bodyLinkId:String):FrameTree2 {
     if (model == null || blueprint == null || snapshot == null || bodyLinkId == null || bodyLinkId
-      == "") throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
+      == "") {
+      throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
+    }
     var identity = blueprint.identity;
     if (identity == null || blueprint.linkCount != model.links.length
       || blueprint.jointCount != model.joints.length || blueprint.frameCount != model.frames.length
       || blueprint.joints.length != model.joints.length || snapshot.positions.length
-      != blueprint.jointCount) throw "Robot frame inputs do not describe the same compiled joint state";
+      != blueprint.jointCount) {
+      throw "Robot frame inputs do not describe the same compiled joint state";
+    }
 
     var linkIds:Array<String> = [];
     var roots:Array<Link> = [];
     var children:Array<String> = [];
     for (link in model.links) {
       if (link == null || link.id == null || link.id == ""
-        || linkIds.indexOf(link.id) >= 0) throw "Robot frame model has a null link or duplicate link ID";
+        || linkIds.contains(link.id)) {
+        throw "Robot frame model has a null link or duplicate link ID";
+      }
       linkIds.push(link.id);
       var linkIndex = identity.linkIndex(link.id);
       if (linkIndex < 0
-        || identity.linkId(linkIndex) != link.id) throw 'Compiled robot identity is missing model link "${link.id}"';
+        || identity.linkId(linkIndex) != link.id) {
+        throw 'Compiled robot identity is missing model link "${link.id}"';
+      }
     }
-    if (linkIds.indexOf(bodyLinkId) < 0) throw 'Robot frame model has no body link "$bodyLinkId"';
+    if (!linkIds.contains(bodyLinkId)) throw 'Robot frame model has no body link "$bodyLinkId"';
 
     for (joint in model.joints) {
       if (joint == null || joint.id == null
-        || joint.id == "" || joint.parent == null || joint.child == null || linkIds.indexOf(joint.parent.id) < 0
-        || linkIds.indexOf(joint.child.id) < 0 || model.links.indexOf(joint.parent) < 0
-        || model.links.indexOf(joint.child) < 0) throw "Robot frame model has a joint with a missing link";
-      if (children.indexOf(joint.child.id)
-        >= 0) throw 'Robot frame link "${joint.child.id}" has more than one parent joint';
+        || joint.id == "" || joint.parent == null || joint.child == null || !linkIds.contains(joint.parent.id)
+        || !linkIds.contains(joint.child.id) || !model.links.contains(joint.parent)
+        || !model.links.contains(joint.child)) {
+        throw "Robot frame model has a joint with a missing link";
+      }
+      if (children.contains(joint.child.id))
+        throw 'Robot frame link "${joint.child.id}" has more than one parent joint';
       children.push(joint.child.id);
       var jointIndex = identity.jointIndex(joint.id);
       if (jointIndex < 0 || identity.jointId(jointIndex) != joint.id
         || jointIndex >= blueprint.joints.length || blueprint.joints[jointIndex].joint
-        != jointIndex) throw 'Compiled robot identity is missing model joint "${joint.id}"';
+        != jointIndex) {
+        throw 'Compiled robot identity is missing model joint "${joint.id}"';
+      }
     }
-    for (link in model.links) if (children.indexOf(link.id) < 0) roots.push(link);
+    for (link in model.links) {
+      if (!children.contains(link.id)) roots.push(link);
+    }
     if (roots.length != 1) throw 'Robot frame model must have one root link, found ${roots.length}';
 
     var rootFromLink = new Map<String, SpatialPose3>();
@@ -99,13 +113,16 @@ class RobotFrameTree2 {
 
     for (frame in model.frames) {
       if (frame == null
-        || frame.id == null || frame.id == "" || frame.link == null || model.links.indexOf(frame.link) < 0)
+        || frame.id == null || frame.id == "" || frame.link == null || !model.links.contains(frame.link)) {
         throw "Robot frame model has a frame attached to a missing link";
+      }
       var bodyFromFrame = bodyFromLink.get(frame.link.id);
       if (bodyFromFrame == null) throw "Robot frame model has a frame attached to a missing link";
       var frameIndex = identity.frameIndex(frame.id);
       if (frameIndex < 0 || identity.frameId(frameIndex) != frame.id || identity.frameLinkId(frameIndex)
-        != frame.link.id) throw 'Compiled robot identity is missing model frame "${frame.id}"';
+        != frame.link.id) {
+        throw 'Compiled robot identity is missing model frame "${frame.id}"';
+      }
       var linkFromFrame = new SpatialPose3(frame.position, frame.rotation);
       var transform = bodyFromFrame.compose(linkFromFrame).toPlanar();
       if (transform != null) result.add(new FrameTransform2(bodyLinkId, frame.id, transform));
@@ -116,7 +133,9 @@ class RobotFrameTree2 {
   static function jointMotion(joint:Joint, value:Float):SpatialPose3 {
     var axis = joint.axis;
     if (axis == null || axis.length != 3 || !Math.isFinite(axis[0])
-      || !Math.isFinite(axis[1]) || !Math.isFinite(axis[2])) throw 'Joint "${joint.id}" has an invalid motion axis';
+      || !Math.isFinite(axis[1]) || !Math.isFinite(axis[2])) {
+      throw 'Joint "${joint.id}" has an invalid motion axis';
+    }
     var norm = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
     if (Math.abs(norm - 1.0) > 1e-6) throw 'Joint "${joint.id}" motion axis must be unit length';
     return switch joint.type {
@@ -140,9 +159,15 @@ private class SpatialPose3 {
 
   public function new(position:Array<Float>, rotation:Array<Float>) {
     if (position == null || position.length != 3 || rotation == null
-      || rotation.length != 4) throw "Spatial transform requires a three-vector and xyzw quaternion";
-    for (value in position) if (!Math.isFinite(value)) throw "Spatial transform position must be finite";
-    for (value in rotation) if (!Math.isFinite(value)) throw "Spatial transform quaternion must be finite";
+      || rotation.length != 4) {
+      throw "Spatial transform requires a three-vector and xyzw quaternion";
+    }
+    for (value in position) {
+      if (!Math.isFinite(value)) throw "Spatial transform position must be finite";
+    }
+    for (value in rotation) {
+      if (!Math.isFinite(value)) throw "Spatial transform quaternion must be finite";
+    }
     var norm = Math.sqrt(rotation[0]
       * rotation[0] + rotation[1] * rotation[1] + rotation[2] * rotation[2] + rotation[3] * rotation[3]);
     if (!Math.isFinite(norm) || norm <= 1e-12) throw "Spatial transform quaternion must be non-zero";

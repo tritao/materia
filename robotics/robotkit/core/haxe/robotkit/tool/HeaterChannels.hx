@@ -12,8 +12,8 @@ import robotkit.execution.ProcessEventValue;
  * hotend, and a held temperature is the controller's to hold. The fan keeps its duty too.
  */
 class HeaterChannels implements ToolChannels {
-  public static inline var TARGET_KEEPS_ON_STOP:Bool = true;
-  public static inline var FAN_KEEPS_ON_STOP:Bool = true;
+  public static inline final TARGET_KEEPS_ON_STOP:Bool = true;
+  public static inline final FAN_KEEPS_ON_STOP:Bool = true;
 
   public final target:String;
   public final fan:Null<String>;

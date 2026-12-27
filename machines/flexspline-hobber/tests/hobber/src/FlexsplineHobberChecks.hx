@@ -87,17 +87,20 @@ class FlexsplineHobberChecks {
         var expected = machinekit.structural.MineralFoundation.purposeGroup(insert.purpose)
           + (anchored ? "/" + insert.id : "");
         check(groups.get(insert.id) == expected, "insert belongs to its declared purpose " + insert.id);
-        for (member in foundation.components()) if (member.id.startsWith(insert.id + "-bolt")) {
-          anchorCount++;
-          var actual = groups.get(member.id);
-          check(actual == expected || (actual != null && actual.startsWith(expected + "/")),
-            "anchor shares insert purpose " + member.id);
+        for (member in foundation.components()) {
+          if (member.id.startsWith(insert.id + "-bolt")) {
+            anchorCount++;
+            var actual = groups.get(member.id);
+            check(actual == expected || (actual != null && actual.startsWith(expected + "/")),
+              "anchor shares insert purpose " + member.id);
+          }
         }
       }
       check(anchorCount > 0, "foundation grouping test exercises actual anchor hardware");
-      for (insert in foundation.postCureLocations())
+      for (insert in foundation.postCureLocations()) {
         check(groups.get(insert.id) == machinekit.structural.MineralFoundation.purposeGroup(insert.purpose),
           "post-cure insert belongs to its installation purpose " + insert.id);
+      }
     }
     var groupingProbe = new machinekit.structural.MineralFoundation(new machinekit.component.ComponentValues(), []);
     groupingProbe.addComponent("unassignedProbe", groupingProbe.body);
@@ -124,10 +127,10 @@ class FlexsplineHobberChecks {
     }
     var selections = machine.sets();
     var movesX = selections.filter(s -> s.id == "moves:X")[0].members;
-    check(movesX.indexOf("Xbridge") >= 0 && movesX.indexOf("column/casting") >= 0
-      && movesX.indexOf("railXLeft") < 0, "moves-with X follows joint descendants across functional groups");
+    check(movesX.contains("Xbridge") && movesX.contains("column/casting")
+      && !movesX.contains("railXLeft"), "moves-with X follows joint descendants across functional groups");
     var covers = selections.filter(s -> s.id == "kind:Covers and wipers")[0].members;
-    check(covers.indexOf("Xskirt") >= 0 && covers.indexOf("ZbellowsLeftLower-fixed") >= 0,
+    check(covers.contains("Xskirt") && covers.contains("ZbellowsLeftLower-fixed"),
       "covers set derives from component metadata");
     println("Hobber groups: " + count + " members, no ungrouped members; " + selections.length + " derived sets");
     assertions += HobberXAssembly.check(machine);
@@ -149,9 +152,10 @@ class FlexsplineHobberChecks {
       check(runtimeModel.encoderFor(drive) != null && drive.positionLoopRate == 4000,
         "hobber gear drive has explicitly bound installed encoder and loop rate");
     }
-    for (joint in [FlexsplineHobber.A, FlexsplineHobber.C])
+    for (joint in [FlexsplineHobber.A, FlexsplineHobber.C]) {
       check(runtimeModel.coupledLimits(joint).requireAcceleration() > 0,
         "auxiliary rotary positioning acceleration is stated");
+    }
     var compiled = robotkit.runtime.RobotRuntimeCompiler.compile(runtimeModel, new robotkit.profile.RobotProfile());
     var tilt = [for (i in 0...runtimeModel.joints.length) if (runtimeModel.joints[i].id == FlexsplineHobber.A) i][0];
     // The eRob states no loop gains or bandwidth, and drive defaults are not a model of its servo (`MotorHold`): the swivel
@@ -242,47 +246,53 @@ class FlexsplineHobberChecks {
     {
       defer parts.close();
       for (x in [machine.travel[0].lower,
-        machine.travel[0].upper]) for (y in [-10.0, 10]) for (z in [-10.0, 190]) for (a in [
-          -Math.PI / 12,
-          Math.PI / 12
-        ]) {
-        var b = 0.73, c = 1.13;
-        state.setJoint("X", x);
-        state.setJoint(FlexsplineHobber.Y, y);
-        state.setJoint("Z", z);
-        state.setJoint(FlexsplineHobber.A, a);
-        state.setJoint(FlexsplineHobber.B, b);
-        state.setJoint(FlexsplineHobber.C, c);
-        state.forwardKinematics();
-        var actual = machine.hobToWork(state), expected = new HobbingAxes(x, y, z, a, b, c).pose();
-        near(actual.x, expected.get_translation(0), 1e-8, "mechanical hob/work frame X");
-        near(actual.y, expected.get_translation(1), 1e-8, "mechanical hob/work frame Y");
-        near(actual.z, expected.get_translation(2), 1e-8, "mechanical hob/work frame Z");
-        for (j in 0...3) {
-          var v = F.transformVector(actual, j == 0 ? 1 : 0, j == 1 ? 1 : 0, j == 2 ? 1 : 0);
-          near(v.x, expected.get_rotation(j), 1e-8, "mechanical rotation X");
-          near(v.y, expected.get_rotation(3 + j), 1e-8, "mechanical rotation Y");
-          near(v.z, expected.get_rotation(6 + j), 1e-8, "mechanical rotation Z");
-        }
-        var cutter = parts.posed(machine.hob, state.worldPose("hob"));
-        defer cutter.close();
-        for (id in ["mandrel", "table/platen"]) {
-          var p = machine.components().filter(m -> m.id == id)[0].component;
-          var fixture = parts.posed(p, state.worldPose(id));
-          defer fixture.close();
-          var volume = PosedParts.sharedVolume(cutter, fixture), gap = cutter.distance(fixture);
-          check(volume < 1e-6, 'hob intersects $id at travel corner: $volume mm3');
-          check(gap > 0.05, 'hob clearance from $id at travel corner: $gap mm');
+        machine.travel[0].upper]) {
+        for (y in [-10.0, 10]) {
+          for (z in [-10.0, 190]) {
+            for (a in [
+              -Math.PI / 12,
+              Math.PI / 12
+            ]) {
+              var b = 0.73, c = 1.13;
+              state.setJoint("X", x);
+              state.setJoint(FlexsplineHobber.Y, y);
+              state.setJoint("Z", z);
+              state.setJoint(FlexsplineHobber.A, a);
+              state.setJoint(FlexsplineHobber.B, b);
+              state.setJoint(FlexsplineHobber.C, c);
+              state.forwardKinematics();
+              var actual = machine.hobToWork(state), expected = new HobbingAxes(x, y, z, a, b, c).pose();
+              near(actual.x, expected.get_translation(0), 1e-8, "mechanical hob/work frame X");
+              near(actual.y, expected.get_translation(1), 1e-8, "mechanical hob/work frame Y");
+              near(actual.z, expected.get_translation(2), 1e-8, "mechanical hob/work frame Z");
+              for (j in 0...3) {
+                var v = F.transformVector(actual, j == 0 ? 1 : 0, j == 1 ? 1 : 0, j == 2 ? 1 : 0);
+                near(v.x, expected.get_rotation(j), 1e-8, "mechanical rotation X");
+                near(v.y, expected.get_rotation(3 + j), 1e-8, "mechanical rotation Y");
+                near(v.z, expected.get_rotation(6 + j), 1e-8, "mechanical rotation Z");
+              }
+              var cutter = parts.posed(machine.hob, state.worldPose("hob"));
+              defer cutter.close();
+              for (id in ["mandrel", "table/platen"]) {
+                var p = machine.components().filter(m -> m.id == id)[0].component;
+                var fixture = parts.posed(p, state.worldPose(id));
+                defer fixture.close();
+                var volume = PosedParts.sharedVolume(cutter, fixture), gap = cutter.distance(fixture);
+                check(volume < 1e-6, 'hob intersects $id at travel corner: $volume mm3');
+                check(gap > 0.05, 'hob clearance from $id at travel corner: $gap mm');
+              }
+            }
+          }
         }
       }
       var joint = model.definition("hobber").joints;
-      check(joint.filter(j -> j.id == FlexsplineHobber.C).length == 1, "independent table C joint");
+      check(joint.count(j -> j.id == FlexsplineHobber.C) == 1, "independent table C joint");
       var definition = model.definition("hobber");
       var couplings = definition.couplings;
       if (couplings == null) throw "missing couplings";
-      check(couplings.filter(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
-        || (k.source == FlexsplineHobber.C && k.target == FlexsplineHobber.B)).length == 0
-        && couplings.filter(k -> k.source == FlexsplineHobber.B).length == 1,
+      check(!couplings.any(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
+        || (k.source == FlexsplineHobber.C && k.target == FlexsplineHobber.B))
+        && couplings.count(k -> k.source == FlexsplineHobber.B) == 1,
         "B/C have no mechanical gear coupling (B's only coupling is the belt to its servo)");
       for (axis in ["X", "Y", "Z"]) {
         var matching = joint.filter(k -> k.id == hobber.HobberDrives.jointId(axis));
@@ -367,8 +377,10 @@ class FlexsplineHobberChecks {
         0.0001,
         inspection);
       var measured = job.run(["wall"]), delta = 0.0;
-      for (i in 0...measured.thickness.length) delta = Math.max(delta,
-        Math.abs(measured.thickness[i] - baseline.thickness[i]) * 1000);
+      for (i in 0...measured.thickness.length) {
+        delta = Math.max(delta,
+          Math.abs(measured.thickness[i] - baseline.thickness[i]) * 1000);
+      }
       check(measured.thickness.length == spec.teeth && delta > 0, "physical wall-source cut changes thickness");
       rows.push({factor: factor, thicknessChangeUm: delta, profileUm: measured.value("Falpha")});
     }
@@ -484,17 +496,21 @@ class FlexsplineHobberChecks {
       sufficientEffectiveSupportNPerMm: required,
       sufficientNominalFor03RangeNPerMm: required / 0.3,
       acceptance: !forceValidated
-        ? "provisional: force-study acceptance or measured force data pending" : rows.filter(r -> !r.passes).length
-        == 0 ? "wall allocation passed, dependent on assumed support/contact and force bounds"
+        ? "provisional: force-study acceptance or measured force data pending" : !rows.any(r -> !r.passes)
+        ? "wall allocation passed, dependent on assumed support/contact and force bounds"
         : "open: sufficient stiffness requirement; justify design or measure stiffness",
       scope: "wall-only quasistatic mean/variation bounds; full HB11 combined-source budget and physical reference inspection remain open"
     }));
     check(rows.length == 3, "three stiffness sensitivity factors reported");
-    if (seated) check(rows[0].meanDeflectionUm > rows[1].meanDeflectionUm
-      && rows[1].meanDeflectionUm > rows[2].meanDeflectionUm,
-      "support sensitivity decreases mean deflection");
-    else check(rows[0].supportNPerMm == 0 && rows[2].supportNPerMm == 0,
-      "unseated or unsupported rim uses only cup wall ring stiffness");
+    if (seated) {
+      check(rows[0].meanDeflectionUm > rows[1].meanDeflectionUm
+        && rows[1].meanDeflectionUm > rows[2].meanDeflectionUm,
+        "support sensitivity decreases mean deflection");
+    }
+    else {
+      check(rows[0].supportNPerMm == 0 && rows[2].supportNPerMm == 0,
+        "unseated or unsupported rim uses only cup wall ring stiffness");
+    }
   }
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
@@ -517,7 +533,9 @@ class FlexsplineHobberChecks {
     if (history != null) {
       var measuredRange = materia.casting.CastingRecordCodec.optionalNumber(history, "radialRangeN");
       if (measuredRange == null
-        || !Math.isFinite(measuredRange) || measuredRange < 0) throw "invalid measured radial variation";
+        || !Math.isFinite(measuredRange) || measuredRange < 0) {
+        throw "invalid measured radial variation";
+      }
       range = measuredRange;
     }
     // X compensation concerns the material-engaged mean. Retain the whole-stroke
@@ -597,39 +615,39 @@ class FlexsplineHobberChecks {
     println('Reference load ratings: $assertions checks passed');
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("casting-mass") >= 0) {
+    if (std.process.Environment.arguments().contains("casting-mass")) {
       println('casting mass: ${HobberCastingMassChecks.run(new FlexsplineHobber())} assertions passed');
       return;
     }
-    if (std.process.Environment.arguments().indexOf("z-drive-checks") >= 0) {
+    if (std.process.Environment.arguments().contains("z-drive-checks")) {
       HobberZDriveChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("casting-support") >= 0) {
+    if (std.process.Environment.arguments().contains("casting-support")) {
       HobberDriveSupportChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("foot-checks") >= 0) {
+    if (std.process.Environment.arguments().contains("foot-checks")) {
       HobberFootChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("purchased-table") >= 0) {
+    if (std.process.Environment.arguments().contains("purchased-table")) {
       HobberPurchasedTableChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("loading-sizing") >= 0) {
+    if (std.process.Environment.arguments().contains("loading-sizing")) {
       HobberLoadingSizing.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("table-tilt-checks") >= 0) {
+    if (std.process.Environment.arguments().contains("table-tilt-checks")) {
       HobberTableTiltChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("base-report") >= 0) {
+    if (std.process.Environment.arguments().contains("base-report")) {
       println(materia.project.CanonicalJson.write(FlexsplineHobberBaseReport.measure(new FlexsplineHobber())));
       return;
     }
-    if (std.process.Environment.arguments().indexOf("loading-checks") >= 0) {
+    if (std.process.Environment.arguments().contains("loading-checks")) {
       HobberLoadingChecks.run();
       return;
     }
@@ -704,6 +722,8 @@ class FlexsplineHobberChecks {
       check(actuators.length == 7 && data.parts.length > 30,
         "project preview exports complete mechanical scene and drives");
       println('FlexsplineHobber scene: $assertions assertions passed, ${data.parts.length} definitions');
-    } else run();
+    } else {
+      run();
+    }
   }
 }

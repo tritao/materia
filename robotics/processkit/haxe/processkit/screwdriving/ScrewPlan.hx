@@ -3,7 +3,6 @@ package processkit.screwdriving;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
-
 /** Measured installed socket and retained thread advancement, in the same reference as the plan. */
 typedef ScrewFinalContact = {
   var socket:Transform3;
@@ -37,9 +36,15 @@ class ScrewPlan {
       toolFed:Bool = false) {
     if (fastening == null || fastening == ""
       || slot <= 0 || program == null || (!toolFed && pickup == null) || (toolFed && pickup != null)
-      || entry == null) throw "Screw plan needs a named fastening, qualified slot, pickup and entry frames";
-    for (value in [leadMm, approach]) if (!Math.isFinite(value)
-      || value <= 0) throw 'Fastening "$fastening" needs positive finite lead and approach';
+      || entry == null) {
+      throw "Screw plan needs a named fastening, qualified slot, pickup and entry frames";
+    }
+    for (value in [leadMm, approach]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw 'Fastening "$fastening" needs positive finite lead and approach';
+      }
+    }
     if (!Math.isFinite(runDownMm) || runDownMm < 0) throw 'Fastening "$fastening" has invalid run-down';
     this.fastening = fastening;
     this.slot = slot;
@@ -51,12 +56,16 @@ class ScrewPlan {
     this.approach = approach;
     if (finalContact != null
       && (finalContact.socket == null || !Math.isFinite(finalContact.advanceMm) || finalContact.advanceMm
-      < 0)) throw 'Fastening "$fastening" needs its installed socket and retained advancement';
+      < 0)) {
+      throw 'Fastening "$fastening" needs its installed socket and retained advancement';
+    }
     this.finalContact = finalContact == null ? null : {socket: finalContact.socket,
       advanceMm: finalContact.advanceMm};
     this.entry = finalContact == null ? entry : along(finalContact.socket, -finalContact.advanceMm / 1000);
     if (program.settings.minimumStroke
-      >= program.settings.maximumStroke) throw 'Fastening "$fastening" needs a feed window with room to follow';
+      >= program.settings.maximumStroke) {
+      throw 'Fastening "$fastening" needs a feed window with room to follow';
+    }
     strokeMm = (program.settings.minimumStroke + program.settings.maximumStroke) / 2;
     if (strokeMm <= 0) throw 'Fastening "$fastening" needs compliant feed compression';
   }

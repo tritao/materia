@@ -1,10 +1,8 @@
 package cadkit;
 
 import CadKit;
-import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
 import cadkit.Shape;
-import cadkit.Vertex;
 
 /** Deterministic, lazy vertex selector. Returned vertices are caller-owned. */
 class VertexQuery implements std.Disposable {

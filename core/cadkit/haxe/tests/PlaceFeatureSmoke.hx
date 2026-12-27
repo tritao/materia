@@ -17,12 +17,17 @@ class PlaceFeatureSmoke {
 
   /** The box's eight corners taken through `frames` (innermost first), as min/max bounds. */
   static function expectedBounds(w:Float, d:Float, h:Float, frames:Array<Plane>):{min:Vector, max:Vector} {
-    var lo = new Vector(1e300, 1e300, 1e300), hi = new Vector(-1e300, -1e300, -1e300);
-    for (cx in [0.0, w]) for (cy in [0.0, d]) for (cz in [0.0, h]) {
-      var p = new Vector(cx, cy, cz);
-      for (frame in frames) p = frame.toWorld(p);
-      lo = new Vector(Math.min(lo.x, p.x), Math.min(lo.y, p.y), Math.min(lo.z, p.z));
-      hi = new Vector(Math.max(hi.x, p.x), Math.max(hi.y, p.y), Math.max(hi.z, p.z));
+    var lo = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+      hi = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    for (cx in [0.0, w]) {
+      for (cy in [0.0, d]) {
+        for (cz in [0.0, h]) {
+          var p = new Vector(cx, cy, cz);
+          for (frame in frames) p = frame.toWorld(p);
+          lo = new Vector(Math.min(lo.x, p.x), Math.min(lo.y, p.y), Math.min(lo.z, p.z));
+          hi = new Vector(Math.max(hi.x, p.x), Math.max(hi.y, p.y), Math.max(hi.z, p.z));
+        }
+      }
     }
     return {min: lo, max: hi};
   }

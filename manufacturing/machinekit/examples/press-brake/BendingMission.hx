@@ -26,7 +26,7 @@ class BendingMission {
       ?clampPickup:machinekit.pressbrake.planning.SheetGrip):SceneArtifactMission {
     var steps = program.steps();
     if (steps.length == 0) throw "Bending cell needs at least one planned bend";
-    var firstGrip = clampPickup == null ? steps[0].grip : clampPickup;
+    var firstGrip = clampPickup ?? steps[0].grip;
     var model = new AssemblyModel("mm");
     cell.addTo(model, "");
     var state = new AssemblyState(model.definition("bending-mission"));
@@ -62,7 +62,7 @@ class BendingMission {
       var entryGrip:machinekit.pressbrake.planning.SheetGrip = if (index == 0 && clampPickup != null) clampPickup
         else if (clampEntry != null && previous != null) previous
         else grip;
-      var entryJoints = clampEntry == null ? null : clampEntry.entry;
+      var entryJoints = clampEntry?.entry;
       if (entryJoints == null) {
         var witness = entryGrip == grip ? checked : factory.checkedGrip(part.sheet, step, entryGrip);
         if (witness == null) throw "Clamp entry grip has no checked robot branch";
@@ -174,7 +174,7 @@ class BendingMission {
           .rotate(new Vec3(0, 0, 1));
         var nextNormal = grip.frame(part.sheet, step.setup.stroke()[0]).plane.normal;
         timing.clampRegrip(held, next, entryJoints, cell.baseFromPress.rotation().rotate(normal),
-          clampEntry == null ? null : clampEntry.approach,
+          clampEntry?.approach,
           cell.baseFromPress.rotation().rotate(new Vec3(nextNormal.x, nextNormal.y, nextNormal.z)));
       }
       released.set(step.setup.bend, step.setup.process.targetAngle);

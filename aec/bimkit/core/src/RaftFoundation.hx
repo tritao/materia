@@ -46,18 +46,24 @@ class RaftFoundation {
       return total;
     }
     area = polygon == null ? course(footprint, seat, top) : PolygonMat.pour(polygon.deck, seat, top, parts);
-    edgeArea = polygon == null
-      || polygon.rim == null ? course(edges, bottom, seat) : PolygonMat.pour(polygon.rim, bottom, seat, parts);
+    edgeArea = (polygon == null
+      || polygon.rim == null) ? course(edges, bottom, seat) : PolygonMat.pour(polygon.rim, bottom, seat, parts);
   }
 
   public function volume():Float return area * spec.thickness + edgeArea * spec.edgeDrop;
 
   public function key():String {
     final values:Array<Float> = [];
-    for (p in parts) for (v in [p.west, p.south, p.bottom, p.east, p.north, p.top]) values.push(v);
-    for (p in parts) if (p.path != null) for (v in p.path) {
-      values.push(v.x);
-      values.push(v.y);
+    for (p in parts) {
+      for (v in [p.west, p.south, p.bottom, p.east, p.north, p.top]) values.push(v);
+    }
+    for (p in parts) {
+      if (p.path != null) {
+        for (v in p.path) {
+          values.push(v.x);
+          values.push(v.y);
+        }
+      }
     }
     return "raft:" + values.join("/");
   }
@@ -67,21 +73,27 @@ class RaftFoundation {
     if (spec.level != level.id || spec.slab < 0 || spec.thickness <= 0 || spec.projection < 0
       || spec.edgeWidth < 0 || spec.edgeDrop < 0 || (spec.edgeDrop > 0 && spec.edgeWidth == 0)
       || spec.exposure < 0 || spec.exposure > spec.thickness + spec.edgeDrop
-      || top - spec.thickness - spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
+      || top - spec.thickness - spec.edgeDrop < -2147483648.0) {
+      return Err("Invalid raft dimensions or level");
+    }
     final margin = spec.projection * 1.0;
     if (level.polygons.length > 0) {
       // Rooms named inside standalone walls have no boundaries to offset.
-      for (space in level.spaces) if (!level.boundaries.exists(e -> e.owner == space.id || e.neighbor == space.id))
-        return Err('Draw room #${space.id} as a rectangle to put it on a raft with polygon rooms');
+      for (space in level.spaces) {
+        if (!level.boundaries.exists(e -> e.owner == space.id || e.neighbor == space.id))
+          return Err('Draw room #${space.id} as a rectangle to put it on a raft with polygon rooms');
+      }
       final mat = try PolygonMat.resolve(level, margin, spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
       return Ok(new RaftFoundation(spec, top, [], [], mat));
     }
     final rooms:Array<StripRect> = [];
-    for (space in level.spaces) for (p in space.parts) {
-      final r = new StripRect(p.x - margin, p.y - margin, p.east() + margin, p.north() + margin);
-      if (r.west < -2147483648.0 || r.south < -2147483648.0 || r.east > 2147483647.0 || r.north > 2147483647.0)
-        return Err("Raft projection exceeds coordinate range");
-      rooms.push(r);
+    for (space in level.spaces) {
+      for (p in space.parts) {
+        final r = new StripRect(p.x - margin, p.y - margin, p.east() + margin, p.north() + margin);
+        if (r.west < -2147483648.0 || r.south < -2147483648.0 || r.east > 2147483647.0 || r.north > 2147483647.0)
+          return Err("Raft projection exceeds coordinate range");
+        rooms.push(r);
+      }
     }
     if (rooms.length == 0) return Err("Draw the lowest level footprint before adding a raft");
     final footprint = StripFoundation.union(rooms);
@@ -106,10 +118,12 @@ class RaftFoundation {
       empty = next;
     }
     final band:Array<StripRect> = [];
-    for (p in empty) for (r in mat) {
-      final x = Math.max(r.west, p.west - width), y = Math.max(r.south, p.south - width);
-      final east = Math.min(r.east, p.east + width), northEdge = Math.min(r.north, p.north + width);
-      if (x < east && y < northEdge) band.push(new StripRect(x, y, east, northEdge));
+    for (p in empty) {
+      for (r in mat) {
+        final x = Math.max(r.west, p.west - width), y = Math.max(r.south, p.south - width);
+        final east = Math.min(r.east, p.east + width), northEdge = Math.min(r.north, p.north + width);
+        if (x < east && y < northEdge) band.push(new StripRect(x, y, east, northEdge));
+      }
     }
     return StripFoundation.union(band);
   }

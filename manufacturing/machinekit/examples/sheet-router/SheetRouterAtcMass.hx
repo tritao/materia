@@ -20,7 +20,9 @@ class SheetRouterAtcMass {
         var id = member.id;
         if (id != "rackSupport" && id != "setterPad" && id != "setter"
           && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !id.startsWith("fork")
-          && !id.startsWith("rackCoverLift") && !id.startsWith("atc")) continue;
+          && !id.startsWith("rackCoverLift") && !id.startsWith("atc")) {
+          continue;
+        }
         var component = member.component,
           pose = state.worldPose(id),
           mass = component.massProperties(),
@@ -32,11 +34,10 @@ class SheetRouterAtcMass {
           cache.close();
         }
         var physical = part.massProperties(),
-          inertia = mass.inertia
-            == null ? physical.inertiaAtDensity(mass.mass / physical.volume) : mass.inertia.rotated(pose.qx,
+          inertia = mass.inertia?.rotated(pose.qx,
             pose.qy,
             pose.qz,
-            pose.qw);
+            pose.qw) ?? physical.inertiaAtDensity(mass.mass / physical.volume);
         rows.push({
           id: id,
           parentId: parents.get(id),

@@ -19,9 +19,9 @@ typedef TurretSignals = {
 /** One interlock: the condition a step needs, the signal values that satisfy it and a change that breaks it. */
 typedef TurretInterlock = {
   name:String,
-  ok:TurretSignals->Bool,
-  holds:TurretSignals->TurretSignals,
-  breaks:TurretSignals->TurretSignals
+  ok:(TurretSignals) -> Bool,
+  holds:(TurretSignals) -> TurretSignals,
+  breaks:(TurretSignals) -> TurretSignals
 };
 
 /** One exchange step: the joint targets it commands (Z, swing, index in the turret's joint units; drawbar release
@@ -41,15 +41,15 @@ typedef TurretStep = {
  * only when a step completes. Durations are assumed actuator figures and the DT3 Z rapid, until hardware measures them.
  */
 class DrillTapAtc {
-  public static inline var MIN_AIR:Float = 500000;
-  public static inline var STOP_SECONDS:Float = 0.6;
-  public static inline var ORIENT_SECONDS:Float = 0.3;
-  public static inline var SWING_SECONDS:Float = 0.35;
-  public static inline var DRAWBAR_SECONDS:Float = 0.12;
-  public static inline var INDEX_SETTLE_SECONDS:Float = 0.15;
+  public static inline final MIN_AIR:Float = 500000;
+  public static inline final STOP_SECONDS:Float = 0.6;
+  public static inline final ORIENT_SECONDS:Float = 0.3;
+  public static inline final SWING_SECONDS:Float = 0.35;
+  public static inline final DRAWBAR_SECONDS:Float = 0.12;
+  public static inline final INDEX_SETTLE_SECONDS:Float = 0.15;
   /** Z rapid and acceleration (drill-tap requirements: 30 m/min, 5 m/s²). */
-  public static inline var Z_RAPID:Float = 500;
-  public static inline var Z_ACCELERATION:Float = 5000;
+  public static inline final Z_RAPID:Float = 500;
+  public static inline final Z_ACCELERATION:Float = 5000;
 
   public final turret:MillToolTurret;
   public final exchangeZ:Float;
@@ -78,8 +78,8 @@ class DrillTapAtc {
     return d <= ramp ? 2 * Math.sqrt(d / acceleration) : d / speed + speed / acceleration;
   }
 
-  static function require(name:String, ok:TurretSignals->Bool, holds:TurretSignals->TurretSignals,
-      breaks:TurretSignals->TurretSignals):TurretInterlock
+  static function require(name:String, ok:(TurretSignals) -> Bool, holds:(TurretSignals) -> TurretSignals,
+      breaks:(TurretSignals) -> TurretSignals):TurretInterlock
     return {name: name, ok: ok, holds: holds, breaks: breaks};
 
   static function withSignals(s:TurretSignals,
@@ -96,18 +96,18 @@ class DrillTapAtc {
       ?doorClosed:Bool,
       ?pocketOccupied:Array<Bool>):TurretSignals
     return {
-      spindleStopped: spindleStopped == null ? s.spindleStopped : spindleStopped,
-      oriented: oriented == null ? s.oriented : oriented,
-      airPa: airPa == null ? s.airPa : airPa,
-      clamped: clamped == null ? s.clamped : clamped,
-      released: released == null ? s.released : released,
-      toolPresent: toolPresent == null ? s.toolPresent : toolPresent,
-      swungIn: swungIn == null ? s.swungIn : swungIn,
-      parked: parked == null ? s.parked : parked,
-      indexed: indexed == null ? s.indexed : indexed,
-      zAtTarget: zAtTarget == null ? s.zAtTarget : zAtTarget,
-      doorClosed: doorClosed == null ? s.doorClosed : doorClosed,
-      pocketOccupied: pocketOccupied == null ? s.pocketOccupied : pocketOccupied
+      spindleStopped: spindleStopped ?? s.spindleStopped,
+      oriented: oriented ?? s.oriented,
+      airPa: airPa ?? s.airPa,
+      clamped: clamped ?? s.clamped,
+      released: released ?? s.released,
+      toolPresent: toolPresent ?? s.toolPresent,
+      swungIn: swungIn ?? s.swungIn,
+      parked: parked ?? s.parked,
+      indexed: indexed ?? s.indexed,
+      zAtTarget: zAtTarget ?? s.zAtTarget,
+      doorClosed: doorClosed ?? s.doorClosed,
+      pocketOccupied: pocketOccupied ?? s.pocketOccupied
     };
 
   /** Steps from the loaded tool to `next`. */
@@ -244,7 +244,9 @@ class DrillTapAtc {
 
   /** The fault that stops `step`, or null. */
   public static function interlock(step:TurretStep, s:TurretSignals):Null<String> {
-    for (r in step.requires) if (!r.ok(s)) return r.name;
+    for (r in step.requires) {
+      if (!r.ok(s)) return r.name;
+    }
     return null;
   }
 

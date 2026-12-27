@@ -46,13 +46,15 @@ class PolicySession {
     this.robot = robot;
     this.controller = controller;
     var period = controller.spec.controlPeriod;
-    this.tickSeconds = tickSeconds == null ? period : tickSeconds;
+    this.tickSeconds = tickSeconds ?? period;
     var ratio = period / this.tickSeconds;
     ticksPerControl = Math.round(ratio);
     if (ticksPerControl < 1 || Math.abs(ratio - ticksPerControl)
-      > 1e-6) throw 'the control period ($period s) must be a whole number of ticks of $tickSeconds s';
+      > 1e-6) {
+      throw 'the control period ($period s) must be a whole number of ticks of $tickSeconds s';
+    }
     var limits = controller.spec.command;
-    this.reference = reference == null ? new VelocityReference(limits.limit, limits.acceleration) : reference;
+    this.reference = reference ?? new VelocityReference(limits.limit, limits.acceleration);
   }
 
   /**
@@ -61,7 +63,7 @@ class PolicySession {
    * as a real robot's would while it stands before the walking controller is
    * enabled.
    */
-  public function start(?warmupSeconds:Float = 0.0):Void {
+  public function start(warmupSeconds:Float = 0.0):Void {
     controller.reset();
     ticks = 0;
     warmupTicks = Math.round(warmupSeconds / tickSeconds);

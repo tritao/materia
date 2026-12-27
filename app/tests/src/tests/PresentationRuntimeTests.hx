@@ -30,9 +30,9 @@ import std.wire.JsonWire;
       if (pose == null) throw "Missing display pose";
       id + ":" + JsonWire.encode(pose) + ":" + '${frame.visibility.get(id)}';
     }].join("|") + ":" + JsonWire.encode(frame.sections) + ":" + frame.highlight.join(",") + ":" + frame.evidence + ":"
-      + (frame.activeStep == null ? "" : frame.activeStep.id) + ":" + JsonWire.encode(frame.camera) + ":" + frame.view;
+      + (frame.activeStep?.id ?? "") + ":" + JsonWire.encode(frame.camera) + ":" + frame.view;
   }
-  static function rejected(action:Void->Void):Bool {
+  static function rejected(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }
@@ -412,7 +412,7 @@ import std.wire.JsonWire;
     var edited = session.presentation;
     if (edited == null) throw "Missing authored offset";
     check(session.document.history.undoCount == offsetHistory + 1
-      && edited.explode.filter(offset -> offset.select.occurrence == "cover").length == 1,
+      && edited.explode.count(offset -> offset.select.occurrence == "cover") == 1,
       "Offset commit replaces the generated offset as one undoable edit");
     check(edited.explode.filter(offset -> offset.select.occurrence == "cover")[0].distance == 75
       && record.explode[0].distance != 75,

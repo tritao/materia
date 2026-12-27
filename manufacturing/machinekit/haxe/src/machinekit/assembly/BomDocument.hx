@@ -76,7 +76,9 @@ class BomDocument {
   public function new(machineId:String, sourceCommit:String, generatedAt:String, assembly:BomAssemblyNode,
       ?releases:machinekit.component.BomReleases) {
     if (machineId == null || machineId == "" || sourceCommit == null || sourceCommit == ""
-      || generatedAt == null || generatedAt == "") throw "BOM provenance is required";
+      || generatedAt == null || generatedAt == "") {
+      throw "BOM provenance is required";
+    }
     this.machineId = machineId;
     this.sourceCommit = sourceCommit;
     this.generatedAt = generatedAt;
@@ -98,15 +100,17 @@ class BomDocument {
       case "l": Litre;
       case _: throw "Unknown BOM quantity unit";
     };
-    var perItem = properties != null ? properties.areaM2 : item.measure == null ? 1.0 : item.measure.value;
+    var perItem = properties != null ? properties.areaM2 : item.measure?.value ?? 1.0;
     if (!Math.isFinite(perItem) || perItem <= 0) throw "BOM measure must be finite and positive";
     var amount = item.quantity * count * perItem;
     var cuts:Array<BomCut> = [], cutLength = 0.0;
-    if (item.cuts != null) for (cut in item.cuts) {
-      if (unit != Metre || !Math.isFinite(cut.length) || cut.length <= 0 || cut.count <= 0)
-        throw "BOM cuts need positive lengths and counts in metres";
-      cutLength += cut.length * cut.count;
-      cuts.push({length: cut.length, count: cut.count * item.quantity * count});
+    if (item.cuts != null) {
+      for (cut in item.cuts) {
+        if (unit != Metre || !Math.isFinite(cut.length) || cut.length <= 0 || cut.count <= 0)
+          throw "BOM cuts need positive lengths and counts in metres";
+        cutLength += cut.length * cut.count;
+        cuts.push({length: cut.length, count: cut.count * item.quantity * count});
+      }
     }
     if (cutLength > perItem + 0.000000001) throw "BOM cuts exceed the ordered length";
     var requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements);
@@ -192,18 +196,26 @@ class BomDocument {
     validatePurchaseOwners(root);
     var order:Array<BomDocumentLine> = [], byNumber:Map<String, BomDocumentLine> = [], owners:Array<String> = [];
     collect(root, order, byNumber, owners);
-    for (owner in owners) if (!byNumber.exists(owner)) throw 'Included purchase owner missing from BOM: $owner';
+    for (owner in owners) {
+      if (!byNumber.exists(owner)) throw 'Included purchase owner missing from BOM: $owner';
+    }
     return order;
   }
 
   /** A repeated part number in another subassembly cannot satisfy an orphan. */
   static function validatePurchaseOwners(node:BomAssemblyNode):Void {
     var local:Map<String, Bool> = [];
-    for (line in node.lines) if (line.item.includedIn == null
-      && line.item.procurement != null && line.item.procurement.kind != "NotSupplied") local.set(line.item.partNumber,
-      true);
-    for (line in node.lines) if (line.item.includedIn != null && !local.exists(line.item.includedIn))
-      throw 'Included purchase owner missing from assembly "${node.path}": ${line.item.includedIn}';
+    for (line in node.lines) {
+      if (line.item.includedIn == null
+        && line.item.procurement != null && line.item.procurement.kind != "NotSupplied") {
+        local.set(line.item.partNumber,
+          true);
+      }
+    }
+    for (line in node.lines) {
+      if (line.item.includedIn != null && !local.exists(line.item.includedIn))
+        throw 'Included purchase owner missing from assembly "${node.path}": ${line.item.includedIn}';
+    }
     for (child in node.children) validatePurchaseOwners(child);
   }
 
@@ -255,8 +267,9 @@ class BomDocument {
           || materia.project.CanonicalJson.write(old.requirements)
           != materia.project.CanonicalJson.write(item.requirements)
           || old.fingerprint != item.fingerprint || old.releasedRevision != item.releasedRevision
-          || old.releaseCurrent != item.releaseCurrent)
+          || old.releaseCurrent != item.releaseCurrent) {
           throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
+        }
         var updatedItem:BomDocumentItem = {
           partNumber: old.partNumber,
           description: old.description,

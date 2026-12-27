@@ -23,10 +23,12 @@ class RackBuilderIntegrationChecks {
       for (id in [for (m in gantry.components()) if (m.id.startsWith("rackSupport") || m.id.startsWith("switchY")
         || m.id.startsWith("switchTriggerY") || m.id == "motorZSupport") m.id]) {
         var part = gantry.component(id);
-        for (member in gantry.components()) if (member.id != id) {
-          var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
-          assertions++;
-          if (!Math.isFinite(volume) || volume > 0.001) conflicts.push('$id / ${member.id}: $volume mm3');
+        for (member in gantry.components()) {
+          if (member.id != id) {
+            var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));
+            assertions++;
+            if (!Math.isFinite(volume) || volume > 0.001) conflicts.push('$id / ${member.id}: $volume mm3');
+          }
         }
       }
     });
@@ -42,8 +44,10 @@ class RackBuilderIntegrationChecks {
       check(couplings != null && couplings.length == (dual ? 4 : 3),
         "all X/Y/Z rack drives retain their physical rolling couplings");
       if (couplings == null) throw "Missing rack couplings";
-      for (coupling in couplings) check(Math.isFinite(coupling.ratio) && coupling.ratio != 0,
-        "rack ratio remains finite and nonzero");
+      for (coupling in couplings) {
+        check(Math.isFinite(coupling.ratio) && coupling.ratio != 0,
+          "rack ratio remains finite and nonzero");
+      }
       var state = new AssemblyState(definition), rackX = state.worldPose("rackX"), flange = state.worldPose("flange");
       state.setJoint("x", 50);
       state.forwardKinematics();

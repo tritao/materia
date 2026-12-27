@@ -35,19 +35,29 @@ class SupplierHardwareVerification {
       for (profile in profiles) {
         var member = new ExtrusionMember(profile, 200), stock = member.geometry();
         var specs:Array<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate> = [];
-        if (hardware.kind == "cap") for (end in 0...2) specs.push({
-          parent: "rail",
-          face: 0,
-          slot: 0,
-          distance: 0,
-          end: end
-        });
-        else for (face in 0...4) for (slot in 0...member.section.slotCount(face)) specs.push({
-          parent: "rail",
-          face: face,
-          slot: slot,
-          distance: 100
-        });
+        if (hardware.kind == "cap") {
+          for (end in 0...2) {
+            specs.push({
+              parent: "rail",
+              face: 0,
+              slot: 0,
+              distance: 0,
+              end: end
+            });
+          }
+        }
+        else {
+          for (face in 0...4) {
+            for (slot in 0...member.section.slotCount(face)) {
+              specs.push({
+                parent: "rail",
+                face: face,
+                slot: slot,
+                distance: 100
+              });
+            }
+          }
+        }
         for (spec in specs) {
           var pose = ExtrusionMount.placement(member, hardware, spec);
           var placed = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(placed);
@@ -64,11 +74,13 @@ class SupplierHardwareVerification {
             var b = placed.shape.bounds(), low = b.get_min(), high = b.get_max(), section = member.section;
             if (Math.abs((low.get_x() + high.get_x()) / 2) > 1e-6 || Math.abs((low.get_y() + high.get_y()) / 2) > 1e-6
               || Math.abs(high.get_x() - low.get_x() - section.width) > 1e-6
-              || Math.abs(high.get_y() - low.get_y() - section.height) > 1e-6)
+              || Math.abs(high.get_y() - low.get_y() - section.height) > 1e-6) {
               throw "Source cap does not center on the intended profile section";
-            if (spec.end == 0 && Math.abs(low.get_z() + 2.5) > 1e-6
-              || spec.end == 1 && Math.abs(high.get_z() - 202.5) > 1e-6)
+            }
+            if ((spec.end == 0 && Math.abs(low.get_z() + 2.5) > 1e-6)
+              || (spec.end == 1 && Math.abs(high.get_z() - 202.5) > 1e-6)) {
               throw "Source cap seating rim is not on the cut end";
+            }
           }
           common.close();
           placed.close();
@@ -110,41 +122,43 @@ class SupplierHardwareVerification {
       throw "Invalid hardware source solid";
     for (profile in ["MOTEDIS-20x20-I5", "MOTEDIS-20x40-I5"]) {
       var member = new ExtrusionMember(profile, 200), stock = member.geometry();
-      for (face in 0...4) for (slot in 0...member.section.slotCount(face)) {
-        var spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
-          parent: "rail",
-          face: face,
-          slot: slot,
-          distance: 100
-        };
-        var pose = ExtrusionMount.placement(member, hardware, spec);
-        var mounted = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(mounted);
-        var volume = common.volume(), contact = common.shape.bounds();
-        var contactMin = contact.get_min(), contactMax = contact.get_max();
-        common.close();
-        mounted.close();
-        var station = member.section.slotFrame(face, slot, 100);
-        var seated = AssemblyFrames.compose(pose, hardware.connector("mount").frame);
-        if (Math.abs(seated.x - station.x) + Math.abs(seated.y - station.y) + Math.abs(seated.z - station.z) > 1e-7)
-          throw "Source mounting frame did not seat on the slot station";
-        if (Math.abs(volume - 0.021111843315) > 1e-6)
-          throw 'Hardware intersects $profile face $face slot $slot by $volume mm3';
-        report.push(materia.project.CanonicalJson.toJsonValue({
-          product: hardware.productId,
-          profile: profile,
-          face: face,
-          slot: slot,
-          collisionVolume: volume,
-          contactBounds: [
-            contactMin.get_x(),
-            contactMin.get_y(),
-            contactMin.get_z(),
-            contactMax.get_x(),
-            contactMax.get_y(),
-            contactMax.get_z()
-          ],
-          sourceVolume: raw.volume()
-        }));
+      for (face in 0...4) {
+        for (slot in 0...member.section.slotCount(face)) {
+          var spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+            parent: "rail",
+            face: face,
+            slot: slot,
+            distance: 100
+          };
+          var pose = ExtrusionMount.placement(member, hardware, spec);
+          var mounted = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(mounted);
+          var volume = common.volume(), contact = common.shape.bounds();
+          var contactMin = contact.get_min(), contactMax = contact.get_max();
+          common.close();
+          mounted.close();
+          var station = member.section.slotFrame(face, slot, 100);
+          var seated = AssemblyFrames.compose(pose, hardware.connector("mount").frame);
+          if (Math.abs(seated.x - station.x) + Math.abs(seated.y - station.y) + Math.abs(seated.z - station.z) > 1e-7)
+            throw "Source mounting frame did not seat on the slot station";
+          if (Math.abs(volume - 0.021111843315) > 1e-6)
+            throw 'Hardware intersects $profile face $face slot $slot by $volume mm3';
+          report.push(materia.project.CanonicalJson.toJsonValue({
+            product: hardware.productId,
+            profile: profile,
+            face: face,
+            slot: slot,
+            collisionVolume: volume,
+            contactBounds: [
+              contactMin.get_x(),
+              contactMin.get_y(),
+              contactMin.get_z(),
+              contactMax.get_x(),
+              contactMax.get_y(),
+              contactMax.get_z()
+            ],
+            sourceVolume: raw.volume()
+          }));
+        }
       }
       stock.close();
     }

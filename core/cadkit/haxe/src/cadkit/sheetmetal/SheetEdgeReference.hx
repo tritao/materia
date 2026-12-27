@@ -15,9 +15,10 @@ class SheetEdgeReference {
   public final identity:String;
 
   public function new(wall:Int, identity:String) {
-    if (wall <= 0 || identity == null || identity == "")
+    if (wall <= 0 || identity == null || identity == "") {
       throw new SheetDiagnosis("sheet.edge-selection",
         "An edge reference needs a wall and an authored segment identity");
+    }
     this.wall = wall;
     this.identity = identity;
   }
@@ -25,8 +26,11 @@ class SheetEdgeReference {
   /** The segment's current loop and index on its wall. */
   public function resolve(sheet:Sheet):WallEdge {
     var names = sheet.wall(wall).outline.identities();
-    for (i in 0...names.length) for (j in 0...names[i].length)
-      if (names[i][j] == identity) return new WallEdge(j, i);
+    for (i in 0...names.length) {
+      for (j in 0...names[i].length) {
+        if (names[i][j] == identity) return new WallEdge(j, i);
+      }
+    }
     throw new SheetDiagnosis("sheet.edge-selection", "An earlier graph edit removed the selected edge",
       ["wall:" + wall, identity]);
   }
@@ -49,25 +53,29 @@ class SheetEdgeReference {
     for (wall in sheet.walls()) {
       var placement = evaluated.wall(wall.id), loops = wall.outline.loops();
       var depthAxis = placement.direction(Vector.Z());
-      for (loop in 0...loops.length) for (index in 0...loops[loop].length) {
-        var segment = loops[loop][index];
-        if (!segment.isLine()) continue;
-        var length = segment.length();
-        var tangent = placement.direction(new Vector(segment.end.x - segment.start.x,
-          segment.end.y - segment.start.y, 0).normalized());
-        var outward = placement.direction(new Vector(segment.end.y - segment.start.y,
-          segment.start.x - segment.end.x, 0).normalized());
-        if (normal.dot(outward) < 1 - 1e-9) continue;
-        var offset = center.subtract(placement.plane.toWorld(new Vector(segment.start.x, segment.start.y, 0)));
-        var along = offset.dot(tangent), depth = offset.dot(depthAxis);
-        if (Math.abs(offset.dot(outward)) <= tolerance && along >= -tolerance && along <= length + tolerance
-          && depth <= tolerance && depth >= -thickness - tolerance)
-          found.push(new SheetEdgeReference(wall.id, wall.outline.identity(loop, index)));
+      for (loop in 0...loops.length) {
+        for (index in 0...loops[loop].length) {
+          var segment = loops[loop][index];
+          if (!segment.isLine()) continue;
+          var length = segment.length();
+          var tangent = placement.direction(new Vector(segment.end.x - segment.start.x,
+            segment.end.y - segment.start.y, 0).normalized());
+          var outward = placement.direction(new Vector(segment.end.y - segment.start.y,
+            segment.start.x - segment.end.x, 0).normalized());
+          if (normal.dot(outward) < 1 - 1e-9) continue;
+          var offset = center.subtract(placement.plane.toWorld(new Vector(segment.start.x, segment.start.y, 0)));
+          var along = offset.dot(tangent), depth = offset.dot(depthAxis);
+          if (Math.abs(offset.dot(outward)) <= tolerance && along >= -tolerance && along <= length + tolerance
+            && depth <= tolerance && depth >= -thickness - tolerance) {
+            found.push(new SheetEdgeReference(wall.id, wall.outline.identity(loop, index)));
+          }
+        }
       }
     }
-    if (found.length != 1)
+    if (found.length != 1) {
       throw new SheetDiagnosis("sheet.edge-selection", "The picked face lies on " + found.length
         + " straight wall sides; a selection needs exactly one");
+    }
     return found[0];
   }
 }

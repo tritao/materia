@@ -10,19 +10,25 @@ class HobberDriveSupportChecks {
   public static function ribProbes(body:Part):Array<{label:String, missingMm3:Float}> {
     var l = HobberSkeleton.reference().xNominal(), c = l.bedCentre, start = l.deckStart - c, end = l.motorFace - c;
     var probes:Array<{label:String, bounds:Array<Float>}> = [];
-    for (side in [-1, 1]) probes.push({
-      label: 'longitudinal web ' + side,
-      bounds: [start, side * 112.5 - 17.5, 85, end, side * 112.5 + 17.5, 660]
-    });
-    for (station in [l.floatingCentre, l.screwStart]) probes.push({
-      label: 'bearing cross-rib ' + station,
-      bounds: [station - c - 15, -275, 230, station - c + 15, 275, 660]
-    });
+    for (side in [-1, 1]) {
+      probes.push({
+        label: 'longitudinal web ' + side,
+        bounds: [start, side * 112.5 - 17.5, 85, end, side * 112.5 + 17.5, 660]
+      });
+    }
+    for (station in [l.floatingCentre, l.screwStart]) {
+      probes.push({
+        label: 'bearing cross-rib ' + station,
+        bounds: [station - c - 15, -275, 230, station - c + 15, 275, 660]
+      });
+    }
     var rear = HobberSkeleton.reference().feet()[2];
-    for (side in [-1, 1]) probes.push({
-      label: 'rear foot boss/web junction ' + side,
-      bounds: [rear.x - 40, side < 0 ? -95.0 : 90.0, 160, rear.x + 40, side < 0 ? -90.0 : 95.0, 230]
-    });
+    for (side in [-1, 1]) {
+      probes.push({
+        label: 'rear foot boss/web junction ' + side,
+        bounds: [rear.x - 40, side < 0 ? -95.0 : 90.0, 160, rear.x + 40, side < 0 ? -90.0 : 95.0, 230]
+      });
+    }
     return [for (p in probes) {
       var solid = box(p.bounds), gap = solid.subtract(body), v = gap.volume();
       gap.close();
@@ -38,8 +44,12 @@ class HobberDriveSupportChecks {
         ['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1050" viewBox="0 0 1000 1050"><rect width="1000" height="1050" fill="white"/><g font-family="sans-serif" fill="#222"><text x="50" y="35" font-size="21">Bed transverse section: work X = '
         + workX
         + ' mm</text><text x="50" y="62" font-size="15">Dark: exact box intermediate BEFORE round socket and anchor cuts. Dimensions in mm.</text>'];
-    for (b in cells) if (x > b[0] && x < b[3]) parts.push('<rect x="' + (500 + b[1])
-      + '" y="' + (920 - b[5]) + '" width="' + (b[4] - b[1]) + '" height="' + (b[5] - b[2]) + '" fill="#515862"/>');
+    for (b in cells) {
+      if (x > b[0] && x < b[3]) {
+        parts.push('<rect x="' + (500 + b[1])
+          + '" y="' + (920 - b[5]) + '" width="' + (b[4] - b[1]) + '" height="' + (b[5] - b[2]) + '" fill="#515862"/>');
+      }
+    }
     for (z in [0, 85, 660, 710, 720, 800]) {
       parts.push('<path d="M 80 ' + (920 - z) + ' H 920" stroke="#aab1ba" stroke-dasharray="3 5"/><text x="20" y="'
         + (925 - z) + '" font-size="14">' + z + '</text>');
@@ -53,7 +63,7 @@ class HobberDriveSupportChecks {
     var composite = machine.bed.asCastCompositeGeometry();
     var cavities = source.finishedCavities(),
       boxIds = [for (cavity in cavities) if (CastingCavities.supportsBoxes(cavity)) cavity.featureId];
-    var boxFeatures = source.castingFeatures().filter(feature -> boxIds.indexOf(feature.id) >= 0);
+    var boxFeatures = source.castingFeatures().filter(feature -> boxIds.contains(feature.id));
     // This exact intermediate validates the shared BOX algebra. It is never published
     // as the final casting's collision hull or stiffness result.
     var values = source.values().copy().setToken("features",
@@ -71,7 +81,7 @@ class HobberDriveSupportChecks {
     missing.close();
     backing.close();
     var n = 0,
-      measureOnly = std.process.Environment.arguments().indexOf("measure-only") >= 0,
+      measureOnly = std.process.Environment.arguments().contains("measure-only"),
       probes:Array<{label:String, missingMm3:Float}> = [];
     defer {
       intermediate.close();
@@ -80,7 +90,9 @@ class HobberDriveSupportChecks {
     }
     n++;
     if (!measureOnly
-      && missingVolume > 0.001) throw 'X drive seat lacks 50 mm full-footprint casting backing: $missingVolume mm3';
+      && missingVolume > 0.001) {
+      throw 'X drive seat lacks 50 mm full-footprint casting backing: $missingVolume mm3';
+    }
     for (p in ribProbes(body)) {
       n++;
       probes.push(p);
@@ -90,21 +102,29 @@ class HobberDriveSupportChecks {
     if (body.solidCount() != 1) throw "Bed casting is disconnected";
     n++;
     if (Math.abs(BoxAlgebra.volume(cells) - intermediate.volume())
-      > intermediate.volume() * 1e-9) throw "Box intermediate disagrees with its exact CAD";
+      > intermediate.volume() * 1e-9) {
+      throw "Box intermediate disagrees with its exact CAD";
+    }
     var compact = BoxAlgebra.compact(cells), cuts = cavities.filter(cavity -> CastingCavities.supportsBoxes(cavity));
     n++;
     if (Math.abs(BoxAlgebra.volume(compact) - intermediate.volume())
-      > intermediate.volume() * 1e-9) throw "Compaction changes the box intermediate";
+      > intermediate.volume() * 1e-9) {
+      throw "Compaction changes the box intermediate";
+    }
     for (cell in compact) {
       var b = BoxAlgebra.limits(cell);
       n++;
       if (b[0] < -source.parameterNumber("width") / 2 || b[3] > source.parameterNumber("width") / 2 || b[1] < -400
-        || b[4] > 400 || b[2] < 0 || b[5] > 800) throw "Intermediate collision box leaves casting envelope";
-      for (cut in cuts) for (piece in CastingCavities.boxes(cut)) {
-        var c = BoxAlgebra.limits(piece), v = 1.0;
-        for (a in 0...3) v *= Math.max(0, Math.min(b[a + 3], c[a + 3]) - Math.max(b[a], c[a]));
-        n++;
-        if (v > 0.001) throw "Compacted intermediate box fills casting void " + cut.featureId;
+        || b[4] > 400 || b[2] < 0 || b[5] > 800) {
+        throw "Intermediate collision box leaves casting envelope";
+      }
+      for (cut in cuts) {
+        for (piece in CastingCavities.boxes(cut)) {
+          var c = BoxAlgebra.limits(piece), v = 1.0;
+          for (a in 0...3) v *= Math.max(0, Math.min(b[a + 3], c[a + 3]) - Math.max(b[a], c[a]));
+          n++;
+          if (v > 0.001) throw "Compacted intermediate box fills casting void " + cut.featureId;
+        }
       }
     }
     var toolScope = new cadkit.modeling.Scope();
@@ -129,15 +149,17 @@ class HobberDriveSupportChecks {
     }
     n++;
     if (nonbox.length != 12 || source.collisionHullQualification.status
-      != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus
-      .Unsupported) throw "Final box-only hull must identify the twelve source socket recesses";
+      != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported) {
+      throw "Final box-only hull must identify the twelve source socket recesses";
+    }
     var unsupported = "";
     try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
       HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Exception) unsupported = '$error';
     n++;
     if (!unsupported.startsWith("Unsupported non-box anchor material for inserts: ")
-      || source.embeddedAnchors().filter(anchor -> !unsupported.contains(anchor.owner)).length > 0)
+      || source.embeddedAnchors().any(anchor -> !unsupported.contains(anchor.owner))) {
       throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
+    }
     var output = std.process.Environment.variable("HOBBER_DRIVE_SUPPORT_EVIDENCE");
     if (output != null) {
       section(output + "-box-intermediate-motor-flange.svg",
@@ -165,8 +187,10 @@ class HobberDriveSupportChecks {
       castingMassKg: machine.bed.castingByWeight().kg,
       scope: "Exact native support continuity and box-intermediate regression; final round-cavity and anchor occupancy box hull/stiffness unsupported. Not structural qualification."
     };
-    if (output != null) std.fs.Files.writeText(output + ".json",
-      materia.project.CanonicalJson.write(result)).unwrap();
+    if (output != null) {
+      std.fs.Files.writeText(output + ".json",
+        materia.project.CanonicalJson.write(result)).unwrap();
+    }
     println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
   }
 }

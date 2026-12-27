@@ -2,11 +2,11 @@ package pickingstation;
 
 /** Validated dimensions shared by the station layout and its example scenario. */
 class PickingStationConfig {
-  public static inline var FRAME_SIZE:Float = 20;
-  public static inline var FOOT_HEIGHT:Float = 25;
-  public static inline var BIN_GAP:Float = 20;
-  public static inline var BIN_SIDE_CLEARANCE:Float = 20;
-  public static inline var INDICATOR_DEPTH:Float = 24;
+  public static inline final FRAME_SIZE:Float = 20;
+  public static inline final FOOT_HEIGHT:Float = 25;
+  public static inline final BIN_GAP:Float = 20;
+  public static inline final BIN_SIDE_CLEARANCE:Float = 20;
+  public static inline final INDICATOR_DEPTH:Float = 24;
 
   public final binWidth:Float;
   public final binDepth:Float;
@@ -43,12 +43,18 @@ class PickingStationConfig {
       benchWidth,
       benchHeight,
       benchDepth
-    ]) if (!finitePositive(value)) throw "Picking-station dimensions must be finite and positive";
+    ]) {
+      if (!finitePositive(value)) throw "Picking-station dimensions must be finite and positive";
+    }
     if (binsPerShelf < 1 || shelfCount < 1) throw "Picking station needs bins and shelves";
     if (binWallThickness * 2 >= Math.min(binWidth,
-      Math.min(binDepth, binHeight))) throw "Bin wall thickness leaves no usable bin envelope";
+      Math.min(binDepth, binHeight))) {
+      throw "Bin wall thickness leaves no usable bin envelope";
+    }
     if (!Math.isFinite(shelfInclinationDegrees)
-      || Math.abs(shelfInclinationDegrees) > 30) throw "Shelf inclination must be between -30 and 30 degrees";
+      || Math.abs(shelfInclinationDegrees) > 30) {
+      throw "Shelf inclination must be between -30 and 30 degrees";
+    }
     this.binWidth = binWidth;
     this.binDepth = binDepth;
     this.binHeight = binHeight;
@@ -64,7 +70,9 @@ class PickingStationConfig {
     if (rackDepth < binDepth + 70) throw "Rack depth does not leave clearance around the bins";
     var inclination = Math.abs(shelfInclinationDegrees) * Math.PI / 180;
     if (shelfSpacing <= binHeight * Math.cos(inclination)
-      + binDepth * Math.sin(inclination) + 50) throw "Shelf spacing does not leave bin clearance";
+      + binDepth * Math.sin(inclination) + 50) {
+      throw "Shelf spacing does not leave bin clearance";
+    }
     if (benchHeight <= 100 || benchWidth <= 100 || benchDepth <= 100) throw "Bench dimensions are too small";
   }
 

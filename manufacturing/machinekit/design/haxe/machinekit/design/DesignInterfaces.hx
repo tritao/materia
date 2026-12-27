@@ -65,13 +65,15 @@ class DesignInterfaces implements ComponentFacet {
     this.holes = holes;
     this.datums = datums;
     this.material = material;
-    var declarations:Array<materia.casting.InterfaceRequirement> = precision == null ? [] : precision;
+    var declarations:Array<materia.casting.InterfaceRequirement> = precision ?? [];
     this.precision = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(declarations);
   }
-  public function precisionRequirements():Array<materia.casting.InterfaceRequirement> return materia.casting
-    .InterfaceRequirement.InterfaceRequirements.copy(precision);
+  public function precisionRequirements():Array<materia.casting.InterfaceRequirement> return materia.casting.InterfaceRequirement.InterfaceRequirements
+    .copy(precision);
   public static function of(component:MachineComponent):Null<DesignInterfaces> {
-    for (facet in component.facets()) if (facet is DesignInterfaces) return facet;
+    for (facet in component.facets()) {
+      if (facet is DesignInterfaces) return facet;
+    }
     return null;
   }
   public function describe():String return 'Manufacturing interfaces: ${holes.length} holes, ${datums.length} datums, ${material.length} material regions';
@@ -95,10 +97,14 @@ class DesignInterfaces implements ComponentFacet {
       if (h.thread != null) {
         var t = h.thread;
         for (v in [t.tapDrill,
-          t.usableDepth, t.cylindricalDepth, t.stock, t.minEngagement, t.minTipGap, t.minBack]) positive(v);
+          t.usableDepth, t.cylindricalDepth, t.stock, t.minEngagement, t.minTipGap, t.minBack]) {
+          positive(v);
+        }
         if (!Math.isFinite(t.point)
           || t.point < 0 || t.spec == null || !t.spec.internal || t.tapDrill <= 0 || t.tapDrill >= t.spec.majorDiameter
-          || Math.abs(h.depth - t.cylindricalDepth - t.point) > 1e-6) throw "Inconsistent blind drilling depth";
+          || Math.abs(h.depth - t.cylindricalDepth - t.point) > 1e-6) {
+          throw "Inconsistent blind drilling depth";
+        }
       }
       if (h.relief != null) {
         var r = h.relief;
@@ -106,7 +112,9 @@ class DesignInterfaces implements ComponentFacet {
         positive(r.start);
         if (h.thread == null || h.through == true
           || h.counterbore != null || r.diameter <= h.thread.spec.majorDiameter || r.start >= h.depth
-          || Math.abs(r.start - h.thread.usableDepth) > 1e-8) throw "Invalid interface thread relief";
+          || Math.abs(r.start - h.thread.usableDepth) > 1e-8) {
+          throw "Invalid interface thread relief";
+        }
       }
       var approach = h.approach;
       if (approach != null) {
@@ -140,14 +148,24 @@ class DesignInterfaces implements ComponentFacet {
     DesignGeometry.validateFrame(f);
   }
   public function frame(id:String):AssemblyFrame {
-    for (h in holes) if (h.id == id) return h.frame;
-    for (d in datums) if (d.id == id) return d.frame;
-    for (requirement in precision) if (requirement.id
-      == id) return materia.casting.InterfaceRequirement.InterfaceRequirements.geometryFrame(requirement.geometry);
+    for (h in holes) {
+      if (h.id == id) return h.frame;
+    }
+    for (d in datums) {
+      if (d.id == id) return d.frame;
+    }
+    for (requirement in precision) {
+      if (requirement.id
+        == id) {
+        return materia.casting.InterfaceRequirement.InterfaceRequirements.geometryFrame(requirement.geometry);
+      }
+    }
     throw 'Unknown design interface "$id"';
   }
   public function hole(id:String):HoleInterface {
-    for (h in holes) if (h.id == id) return h;
+    for (h in holes) {
+      if (h.id == id) return h;
+    }
     throw 'Unknown hole "$id"';
   }
   /** The tools that drill every declared hole, each named `<hole id>-bore`, `-relief` or `-counterbore`, so the faces they cut are strong. */
@@ -155,10 +173,14 @@ class DesignInterfaces implements ComponentFacet {
     var tools:Array<Part> = [];
     try for (h in holes) {
       tools.push(drillingTool(h.radius, -1, h.depth + (h.through == true ? 1 : 0), h.frame, h.id + "-bore"));
-      if (h.relief != null) tools.push(drillingTool(h.relief.diameter / 2, h.relief.start, h.depth, h.frame,
-        h.id + "-relief"));
-      if (h.counterbore != null) tools.push(drillingTool(h.counterbore.radius, -1, h.counterbore.depth, h.frame,
-        h.id + "-counterbore"));
+      if (h.relief != null) {
+        tools.push(drillingTool(h.relief.diameter / 2, h.relief.start, h.depth, h.frame,
+          h.id + "-relief"));
+      }
+      if (h.counterbore != null) {
+        tools.push(drillingTool(h.counterbore.radius, -1, h.counterbore.depth, h.frame,
+          h.id + "-counterbore"));
+      }
     } catch (e:Exception) {
       for (t in tools) t.close();
       throw e;

@@ -15,9 +15,9 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 
 private class PendantStageFixture extends Gantry {
-  public static inline var TRAVEL_X:Float = 200;
-  public static inline var TRAVEL_Y:Float = 150;
-  public static inline var TRAVEL_Z:Float = 100;
+  public static inline final TRAVEL_X:Float = 200;
+  public static inline final TRAVEL_Y:Float = 150;
+  public static inline final TRAVEL_Z:Float = 100;
 
   public function new() {
     var screw:GantryDrive = Screw(new LeadScrewThread(MetricTrapezoidal, 12, 3));
@@ -27,8 +27,8 @@ private class PendantStageFixture extends Gantry {
 }
 
 private class PendantLinearAxisFixture {
-  public static inline var TRAVEL:Float = 200;
-  public static inline var JOINT:String = "carriage-slide";
+  public static inline final TRAVEL:Float = 200;
+  public static inline final JOINT:String = "carriage-slide";
 
   public static function axis():LinearAxis return LinearAxis.forRailProfile("MGN12C", 23, 10, TRAVEL);
 
@@ -125,8 +125,10 @@ class PendantAttachTests {
     var linearDefinition = linearScene.assemblyDefinition;
     if (linearDefinition == null) throw "the linear stage scene has an assembly";
     var linearIds = [for (j in linearDefinition.joints) j.id => true];
-    for (id in [PendantLinearAxisFixture.JOINT, "pendant/jog/wheel/encoder"]) check(linearIds.exists(id),
-      "the linear stage scene has the joint " + id);
+    for (id in [PendantLinearAxisFixture.JOINT, "pendant/jog/wheel/encoder"]) {
+      check(linearIds.exists(id),
+        "the linear stage scene has the joint " + id);
+    }
     println("pendant attach tests passed");
   }
 }

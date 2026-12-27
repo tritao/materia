@@ -16,7 +16,7 @@ import std.bytes.Bytes;
  */
 class PendantDevice {
   /** The 100 PPR wheel, read in quadrature. */
-  static inline var COUNTS_PER_TURN:Int = 400;
+  static inline final COUNTS_PER_TURN:Int = 400;
 
   /** Guards `shared` and every device's `users`. */
   @:processWide("guards shared and every user count")
@@ -85,7 +85,9 @@ class PendantDevice {
     var counts = Math.round(inputs.position(config.joint(PendantDisplaySignals.WHEEL)) / 360 * COUNTS_PER_TURN);
     var keys = 0;
     var names = PendantDisplaySignals.keys();
-    for (bit in 0...names.length) if (inputs.pressed(config.joint(names[bit]))) keys |= 1 << bit;
+    for (bit in 0...names.length) {
+      if (inputs.pressed(config.joint(names[bit]))) keys |= 1 << bit;
+    }
     var axis = inputs.detentIndex(config.joint(PendantDisplaySignals.AXIS));
     var step = inputs.detentIndex(config.joint(PendantDisplaySignals.STEP));
     var enabled = inputs.pressed(config.joint(PendantDisplaySignals.WHEEL_ENABLE));

@@ -104,11 +104,19 @@ class HobbingErrorTests {
       knots,
       4);
     var localized = job.run([source.id]);
-    for (k in direct.values.keys()) check(direct.value(k) == localized.value(k),
-      'localized motion knots preserve $k exactly');
+    for (k in direct.values.keys()) {
+      check(direct.value(k) == localized.value(k),
+        'localized motion knots preserve $k exactly');
+    }
     for (pair in [{a: direct.profiles, b: localized.profiles},
-      {a: direct.helices, b: localized.helices}]) for (i in 0...pair.a.length) for (j in 0...pair.a[i].filtered
-      .length) if (pair.a[i].filtered[j] != pair.b[i].filtered[j]) throw "localized knots change a measured trace";
+      {a: direct.helices, b: localized.helices}]) {
+      for (i in 0...pair.a.length) {
+        for (j in 0...pair.a[i].filtered
+          .length) {
+          if (pair.a[i].filtered[j] != pair.b[i].filtered[j]) throw "localized knots change a measured trace";
+        }
+      }
+    }
     check(true, "localized unsorted/duplicate/outside knots preserve every profile and lead trace");
     println('Motion knot parity: $checks assertions passed');
   }
@@ -176,12 +184,22 @@ class HobbingErrorTests {
         "same grading qualification");
       check(dense.warnings.join(";") == sparse.warnings.join(";"), "same coverage/filter warnings");
       for (pair in [{a: dense.profiles, b: sparse.profiles},
-        {a: dense.helices, b: sparse.helices}]) for (i in 0...pair.a.length) for (j in 0...pair.a[i].filtered
-        .length) if (pair.a[i].filtered[j] != pair.b[i].filtered[j]) throw "inspection cross changes a measured trace";
+        {a: dense.helices, b: sparse.helices}]) {
+        for (i in 0...pair.a.length) {
+          for (j in 0...pair.a[i].filtered
+            .length) {
+            if (pair.a[i].filtered[j] != pair.b[i].filtered[j]) throw "inspection cross changes a measured trace";
+          }
+        }
+      }
       for (pair in [
         {a: dense.thickness, b: sparse.thickness},
         {a: dense.radialMeasurements, b: sparse.radialMeasurements}
-      ]) for (i in 0...pair.a.length) if (pair.a[i] != pair.b[i]) throw "inspection cross changes thickness or runout";
+      ]) {
+        for (i in 0...pair.a.length) {
+          if (pair.a[i] != pair.b[i]) throw "inspection cross changes thickness or runout";
+        }
+      }
       check(true, "all profile/lead/thickness/runout traces identical, baseline and combined warped cutter");
     }
     println('Inspection cross parity: $checks assertions passed');
@@ -213,12 +231,14 @@ class HobbingErrorTests {
         if (excess) {
           sweep.cutPassMany(covered.stocks.slice(0, covered.stocks.length - 1), motion.axesAt, pass, 0.000025 / 16);
           sweep.cutPass(covered.stocks[covered.stocks.length - 1], endMotion, pass, 0.000025 / 16);
-        } else sweep.cutPassMany(covered.stocks, motion.axesAt, pass, 0.000025 / 16);
+        } else {
+          sweep.cutPassMany(covered.stocks, motion.axesAt, pass, 0.000025 / 16);
+        }
       }
       legacy.push(GearMeasurement.fromRings(interior, spec, cfg));
       var report = GearMeasurement.fromRings(covered, spec, cfg);
       reports.push(report);
-      check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
+      check(!report.warnings.contains("Face endpoints not sampled; end excess material unchecked"),
         "real endpoint cuts resolve face coverage warning");
     }
     println('FACE_END_FIXTURE ' + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
@@ -234,7 +254,7 @@ class HobbingErrorTests {
       legacy[0].value("Fbeta"),
       1e-12,
       "interior-only inspection misses the injected end-only excess");
-    check(legacy[0].warnings.indexOf("Face endpoints not sampled; end excess material unchecked") >= 0,
+    check(legacy[0].warnings.contains("Face endpoints not sampled; end excess material unchecked"),
       "legacy inset inspection retains its coverage warning");
     near(reports[1].value("Fp"),
       reports[0].value("Fp"),
@@ -267,11 +287,13 @@ class HobbingErrorTests {
       false,
       true,
       leadGrid).run([]);
-    for (key in ["fp", "Fp", "Fr", "Fbeta", "ffbeta", "fHbeta"]) near(focused.value(key),
-      reports[0].value(key),
-      1e-12,
-      'focused lead/end domain preserves $key');
-    check(focused.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
+    for (key in ["fp", "Fp", "Fr", "Fbeta", "ffbeta", "fHbeta"]) {
+      near(focused.value(key),
+        reports[0].value(key),
+        1e-12,
+        'focused lead/end domain preserves $key');
+    }
+    check(!focused.warnings.contains("Face endpoints not sampled; end excess material unchecked"),
       "focused domain has actual face-end coverage");
     var sparse = new HobbingErrorJob(spec,
       hob,
@@ -289,10 +311,12 @@ class HobbingErrorTests {
       4,
       true,
       true).run([]);
-    for (key in reports[0].values.keys()) near(sparse.value(key),
-      reports[0].value(key),
-      1e-12,
-      'sparse end planes preserve $key');
+    for (key in reports[0].values.keys()) {
+      near(sparse.value(key),
+        reports[0].value(key),
+        1e-12,
+        'sparse end planes preserve $key');
+    }
     println('Face-end inspection: $checks assertions passed; baseline Fbeta=${reports[0].value("Fbeta")} um; end-excess Fbeta=${reports[1].value("Fbeta")} um');
   }
   static function multiConvergence():Void {
@@ -326,8 +350,10 @@ class HobbingErrorTests {
         case Comparison(_, _, _, maxArcChangeMm, _, _, domains, _, _):
           comparisons++;
           check(domains.length == 2, "diagnostics cover every inspection domain");
-          for (domain in domains) check(domain.maxArcChangeMm <= maxArcChangeMm,
-            "domain change bounded by reported maximum");
+          for (domain in domains) {
+            check(domain.maxArcChangeMm <= maxArcChangeMm,
+              "domain change bounded by reported maximum");
+          }
         case Cut(_, completed, windows, _, _):
           if (completed == windows) finished++;
         case Start(_, _, _, _):
@@ -338,8 +364,12 @@ class HobbingErrorTests {
       "shared-domain convergence matches existing dense sweep");
     for (part in [a, b]) {
       var comparison = part.compareStock(dense);
-      for (v in comparison.leftover) if (v != 0) throw "multi-domain stock differs";
-      for (v in comparison.gouge) if (v != 0) throw "multi-domain stock differs";
+      for (v in comparison.leftover) {
+        if (v != 0) throw "multi-domain stock differs";
+      }
+      for (v in comparison.gouge) {
+        if (v != 0) throw "multi-domain stock differs";
+      }
     }
     check(true, "one/four threads and shared poses preserve converged stock exactly");
     sweep.dispose();
@@ -349,27 +379,27 @@ class HobbingErrorTests {
     println('Multi-domain convergence: $checks assertions passed');
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("multi-convergence") >= 0) {
+    if (std.process.Environment.arguments().contains("multi-convergence")) {
       multiConvergence();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("face-ends") >= 0) {
+    if (std.process.Environment.arguments().contains("face-ends")) {
       faceEnds();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("cross-parity") >= 0) {
+    if (std.process.Environment.arguments().contains("cross-parity")) {
       crossParity();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("knot-parity") >= 0) {
+    if (std.process.Environment.arguments().contains("knot-parity")) {
       knotParity();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("physical-fine") >= 0) {
+    if (std.process.Environment.arguments().contains("physical-fine")) {
       physical(0.000025, 8);
       return;
     }
-    if (std.process.Environment.arguments().indexOf("physical") >= 0) {
+    if (std.process.Environment.arguments().contains("physical")) {
       physical();
       return;
     }
@@ -446,9 +476,9 @@ class HobbingErrorTests {
     ], ids -> {
       return GearMeasurement.fromRings(new SyntheticGearRings(spec,
         control,
-        ids.indexOf("mandrel") >= 0 ? e : 0,
+        ids.contains("mandrel") ? e : 0,
         0,
-        ids.indexOf("lead") >= 0 ? 2 : 0,
+        ids.contains("lead") ? 2 : 0,
         65,
         65),
         spec,

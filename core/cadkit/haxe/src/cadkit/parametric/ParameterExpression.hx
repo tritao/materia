@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ExpressionValue;
-import cadkit.parametric.ParameterKind;
 import std.text.Utf8Bytes;
 
 /**
@@ -14,23 +12,25 @@ class ParameterExpression {
 
   private final bytes:Utf8Bytes;
   private var index:Int;
-  private var lookup:String->ExpressionValue;
+  private var lookup:(String) -> ExpressionValue;
 
   public function new(source:String) {
     if (source == null
-      || source.trim() == "") throw new ParametricError("parameter expression must not be empty");
+      || source.trim() == "") {
+      throw new ParametricError("parameter expression must not be empty");
+    }
     this.source = source;
     bytes = source.utf8Bytes();
     dependencies = [];
     index = 0;
     lookup = name -> new ExpressionValue(0, ParameterKind.Scalar);
     parse(name -> {
-      if (dependencies.indexOf(name) < 0) dependencies.push(name);
+      if (!dependencies.contains(name)) dependencies.push(name);
       return new ExpressionValue(1, ParameterKind.Scalar);
     }, false);
   }
 
-  public function evaluate(resolve:String->ExpressionValue):ExpressionValue {
+  public function evaluate(resolve:(String) -> ExpressionValue):ExpressionValue {
     return parse(resolve, true);
   }
 
@@ -38,14 +38,16 @@ class ParameterExpression {
     return pos >= 0 && pos < bytes.length ? bytes.get(pos) : -1;
   }
 
-  private function parse(resolve:String->ExpressionValue, dimensional:Bool):ExpressionValue {
+  private function parse(resolve:(String) -> ExpressionValue, dimensional:Bool):ExpressionValue {
     index = 0;
     lookup = resolve;
     var result = addition(dimensional);
     skipSpace();
     if (index != bytes.length) throw new ParametricError("unexpected expression token at " + index);
     if (dimensional
-      && !Math.isFinite(result.value)) throw new ParametricError("parameter expression produced a non-finite value");
+      && !Math.isFinite(result.value)) {
+      throw new ParametricError("parameter expression produced a non-finite value");
+    }
     return result;
   }
 
@@ -59,7 +61,9 @@ class ParameterExpression {
       else return left;
       var right = multiplication(dimensional);
       if (dimensional
-        && left.kind != right.kind) throw new ParametricError("expression addition requires matching parameter types");
+        && left.kind != right.kind) {
+        throw new ParametricError("expression addition requires matching parameter types");
+      }
       left = dimensional ? new ExpressionValue(operator == "+" ? left.value + right.value : left.value - right.value,
         left.kind) : new ExpressionValue(1,
         ParameterKind.Scalar);
@@ -124,12 +128,18 @@ class ParameterExpression {
     }
     var identifierStart = byteAt(index);
     if (!isLetter(identifierStart)
-      && identifierStart != 95) throw new ParametricError("expected expression value at " + index);
+      && identifierStart != 95) {
+      throw new ParametricError("expected expression value at " + index);
+    }
     while (index < bytes.length) {
       var code = bytes.get(index);
       if ((code >= 65 && code <= 90)
-        || (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code == 95 || code == 46) index++;
-      else break;
+        || (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code == 95 || code == 46) {
+        index++;
+      }
+      else {
+        break;
+      }
     }
     if (index == start) throw new ParametricError("expected expression value at " + index);
     return lookup(source.slice(bytes.textIndex(start), bytes.textIndex(index)));
@@ -183,7 +193,9 @@ class ParameterExpression {
       if (right == ParameterKind.Count) return left;
       if (left == ParameterKind.Length && right == ParameterKind.Length) return ParameterKind.Area;
       if ((left == ParameterKind.Area && right == ParameterKind.Length)
-        || (left == ParameterKind.Length && right == ParameterKind.Area)) return ParameterKind.Volume;
+        || (left == ParameterKind.Length && right == ParameterKind.Area)) {
+        return ParameterKind.Volume;
+      }
     } else {
       if (right == ParameterKind.Scalar || right == ParameterKind.Count) return left;
       if (left == right) return ParameterKind.Scalar;

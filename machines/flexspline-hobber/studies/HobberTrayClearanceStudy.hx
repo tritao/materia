@@ -29,27 +29,35 @@ class HobberTrayClearanceStudy {
         cache.close();
         posed.close();
       }
-      var ranges = [for (t in machine.travel)[t.lower, t.upper]];
-      for (x in ranges[0]) for (y in ranges[1]) for (zPos in ranges[2]) for (a in [-Math.PI / 12, 0.0, Math.PI / 12])
-        {
-        state.setJoint("X", x);
-        state.setJoint(FlexsplineHobber.Y, y);
-        state.setJoint("Z", zPos);
-        state.setJoint(FlexsplineHobber.A, a);
-        state.forwardKinematics();
-        for (row in machine.components()) if (!HobberEnclosureFit.external(row.id)) {
-          var pose = state.worldPose(row.id), key = row.id + materia.project.CanonicalJson.write(pose);
-          if (verified.exists(key) || PosedParts.apart(box, cache.box(row.component, pose), 0)) continue;
-          verified.set(key, true);
-          exact++;
-          var other = cache.posed(row.component, pose),
-            common = posed.intersect(other),
-            volume = common.volume();
-          common.close();
-          other.close();
-          if (volume > 0.001) conflicts.push({part: row.id, overlapMm3: volume, X: x, Y: y, Z: zPos, A: a});
+      var ranges = [for (t in machine.travel) [t.lower, t.upper]];
+      for (x in ranges[0]) {
+        for (y in ranges[1]) {
+          for (zPos in ranges[2]) {
+            for (a in [-Math.PI / 12, 0.0, Math.PI / 12])
+              {
+              state.setJoint("X", x);
+              state.setJoint(FlexsplineHobber.Y, y);
+              state.setJoint("Z", zPos);
+              state.setJoint(FlexsplineHobber.A, a);
+              state.forwardKinematics();
+              for (row in machine.components()) {
+                if (!HobberEnclosureFit.external(row.id)) {
+                  var pose = state.worldPose(row.id), key = row.id + materia.project.CanonicalJson.write(pose);
+                  if (verified.exists(key) || PosedParts.apart(box, cache.box(row.component, pose), 0)) continue;
+                  verified.set(key, true);
+                  exact++;
+                  var other = cache.posed(row.component, pose),
+                    common = posed.intersect(other),
+                    volume = common.volume();
+                  common.close();
+                  other.close();
+                  if (volume > 0.001) conflicts.push({part: row.id, overlapMm3: volume, X: x, Y: y, Z: zPos, A: a});
+                }
+              }
+              samples++;
+            }
+          }
         }
-        samples++;
       }
     }
     FileAccess.writeText(proposal.folder + "/studies/data/tray-clearance-screen.json",

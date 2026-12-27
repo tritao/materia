@@ -14,14 +14,14 @@ import materia.assembly.AssemblyFrames;
 
 /** Six cartons move from the infeed to a two-row pallet pattern. */
 class GantryPicker extends Gantry {
-  public static inline var TABLE_TOP:Float = 200;
-  public static inline var PAD_HEIGHT:Float = 10;
-  public static inline var BOX_WIDTH:Float = 70;
-  public static inline var BOX_HEIGHT:Float = 50;
-  public static inline var BOX_COUNT:Int = 6;
+  public static inline final TABLE_TOP:Float = 200;
+  public static inline final PAD_HEIGHT:Float = 10;
+  public static inline final BOX_WIDTH:Float = 70;
+  public static inline final BOX_HEIGHT:Float = 50;
+  public static inline final BOX_COUNT:Int = 6;
   public final tool:SuctionTool;
 
-  public function new(?headKind:GantryHead = GantryHead.None) {
+  public function new(headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
     var driveBus = headKind
       == GantryHead.None ? new machinekit.power.DcVoltage(24) : machinekit.motion.ServoMotor.LOW_VOLTAGE_BUS;
@@ -49,7 +49,7 @@ class GantryPicker extends Gantry {
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head == null ? new RobotFlange(50) : head.flange;
+    var flange:RobotFlange = head?.flange ?? new RobotFlange(50);
     tool = new SuctionTool(flange);
     if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
@@ -107,9 +107,11 @@ class PickerTable extends MachineComponent {
     var parts:Array<Feature> = [
       b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, height - 20, height), "Top")
     ];
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var x = sx * (width / 2 - 30), y = sy * (depth / 2 - 30);
-      parts.push(b.boxBetween(x - 15, x + 15, y - 15, y + 15, 0, height - 20));
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        var x = sx * (width / 2 - 30), y = sy * (depth / 2 - 30);
+        parts.push(b.boxBetween(x - 15, x + 15, y - 15, y + 15, 0, height - 20));
+      }
     }
     return b.label(b.unionAll(parts), "Table");
   }

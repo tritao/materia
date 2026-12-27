@@ -27,9 +27,12 @@ class WireMotionKerf {
       binding:WireBinding, material:HotWireMaterial, powerPerLength:Array<Float>,
       ?materialPlanes:Array<Float>):Array<WireStationKerf> {
     if (solver == null || binding == null || binding.process == null || velocities == null
-      || velocities.length != solver.jointCount())
+      || velocities.length != solver.jointCount()) {
       throw "Motion kerf needs physical joint state, installed wire axes and a process envelope";
-    for (value in velocities) if (!Math.isFinite(value)) throw "Wire joint velocities must be finite";
+    }
+    for (value in velocities) {
+      if (!Math.isFinite(value)) throw "Wire joint velocities must be finite";
+    }
     var q = solver.logical(positions),
       rates = [for (axis in solver.axes) velocities[axis.jointIndices[0]] / axis.jointScale(0)];
     var wires = WireTrajectoryChecks.installedWires(binding);
@@ -40,8 +43,9 @@ class WireMotionKerf {
     var explicitPlanes = false, planeA = 0.0, planeB = 0.0;
     if (materialPlanes != null) {
       if (materialPlanes.length != 2 || !Math.isFinite(materialPlanes[0]) || !Math.isFinite(materialPlanes[1])
-        || materialPlanes[0] == materialPlanes[1])
+        || materialPlanes[0] == materialPlanes[1]) {
         throw "Motion kerf needs two distinct finite material planes";
+      }
       explicitPlanes = true;
       planeA = materialPlanes[0];
       planeB = materialPlanes[1];

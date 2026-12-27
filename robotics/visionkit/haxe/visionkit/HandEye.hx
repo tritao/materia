@@ -37,7 +37,9 @@ class HandEye {
    */
   public static function solve(baseTFlange:Array<Transform3>, cameraTTarget:Array<Transform3>):HandEyeSolution {
     if (baseTFlange == null || cameraTTarget == null || baseTFlange.length != cameraTTarget.length
-      || baseTFlange.length < 3) throw "Hand-eye calibration needs three or more paired views";
+      || baseTFlange.length < 3) {
+      throw "Hand-eye calibration needs three or more paired views";
+    }
     var out = new vk_pose3();
     out.set_struct_size(vk_pose3.byteSize());
     var residual = new vk_hand_eye_residual();
@@ -57,8 +59,9 @@ class HandEye {
       cameraTTarget:Array<Transform3>, objectPoints:Array<{x:Float, y:Float, z:Float}>,
       pixels:Array<{x:Float, y:Float}>, viewIndices:Array<Int>):HandEyeSolution {
     if (baseTFlange.length < 3 || baseTFlange.length != cameraTTarget.length
-      || objectPoints.length != pixels.length || pixels.length != viewIndices.length)
+      || objectPoints.length != pixels.length || pixels.length != viewIndices.length) {
       throw "Hand-eye refinement needs paired views and indexed image corners";
+    }
     var objects:Array<vk_point3> = [], images:Array<vk_pixel> = [];
     for (point in objectPoints) {
       var value = new vk_point3();

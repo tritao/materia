@@ -72,14 +72,14 @@ class MissionPerception {
   public static inline final MINIMUM_FACE_POINTS:Int = 200;
 
   final robot:AssemblyRobot;
-  final linkPose:Int->Transform3;
-  final partFrame:String->AssemblyFrame;
-  final connectorFrame:SceneArtifactPlace->AssemblyFrame;
+  final linkPose:(Int) -> Transform3;
+  final partFrame:(String) -> AssemblyFrame;
+  final connectorFrame:(SceneArtifactPlace) -> AssemblyFrame;
   /** A part's design extent in its own frame, metres: the box its collision pieces span. */
-  final partBounds:String-> {minimum:Array<Float>, maximum:Array<Float>};
+  final partBounds:(String) -> {minimum:Array<Float>, maximum:Array<Float>};
   final metres:Float;
   final patterns:Array<SceneArtifactPrintedPattern>;
-  public var trigger:Null<String->Void> = null;
+  public var trigger:Null<(String) -> Void> = null;
   final views = new Map<String, Array<CalibrationView>>();
   final extrinsics = new Map<String, Transform3>();
   /** Measured world frames of parts and of registered targets' places. */
@@ -89,10 +89,10 @@ class MissionPerception {
   public final targets = new Map<String, AssemblyFrame>();
 
   public function new(robot:AssemblyRobot,
-      linkPose:Int->Transform3,
-      partFrame:String->AssemblyFrame,
-      connectorFrame:SceneArtifactPlace->AssemblyFrame,
-      partBounds:String-> {minimum:Array<Float>, maximum:Array<Float>},
+      linkPose:(Int) -> Transform3,
+      partFrame:(String) -> AssemblyFrame,
+      connectorFrame:(SceneArtifactPlace) -> AssemblyFrame,
+      partBounds:(String) -> {minimum:Array<Float>, maximum:Array<Float>},
       metres:Float,
       patterns:Array<SceneArtifactPrintedPattern>) {
     this.robot = robot;
@@ -141,7 +141,9 @@ class MissionPerception {
 
   @:allow(processkit.session.LookSkill)
   function latest(stream:String):Null<SensorFrame> {
-    for (frame in robot.robot.streams().latestFrames()) if (frame.sensorId == stream) return frame;
+    for (frame in robot.robot.streams().latestFrames()) {
+      if (frame.sensorId == stream) return frame;
+    }
     return null;
   }
 
@@ -207,16 +209,18 @@ class MissionPerception {
   function solve(view:SceneArtifactLook):Null<PerceptionFailure> {
     var list = views.get(view.camera);
     if (list == null || list.length < 3)
-      return new PerceptionFailure('camera "${view.camera}" has ${list == null ? 0 : list.length} calibration views, not three');
+      return new PerceptionFailure('camera "${view.camera}" has ${list?.length ?? 0} calibration views, not three');
     var k = sensor(view.camera).camera;
     if (k == null) throw "Calibration camera has no intrinsics";
     var points:Array<{x:Float, y:Float, z:Float}> = [],
       pixels:Array<{x:Float, y:Float}> = [],
       indices:Array<Int> = [];
-    for (index in 0...list.length) for (corner in 0...list[index].objectPoints.length) {
-      points.push(list[index].objectPoints[corner]);
-      pixels.push(list[index].imagePoints[corner]);
-      indices.push(index);
+    for (index in 0...list.length) {
+      for (corner in 0...list[index].objectPoints.length) {
+        points.push(list[index].objectPoints[corner]);
+        pixels.push(list[index].imagePoints[corner]);
+        indices.push(index);
+      }
     }
     var solution = HandEye.refine(new CameraModel(k.width, k.height, k.fx, k.fy, k.cx, k.cy),
       [for (item in list) item.link],
@@ -224,9 +228,10 @@ class MissionPerception {
       points,
       pixels,
       indices);
-    if (solution.translationSpread > CALIBRATION_SPREAD_M || solution.rotationSpread > CALIBRATION_SPREAD_RAD)
+    if (solution.translationSpread > CALIBRATION_SPREAD_M || solution.rotationSpread > CALIBRATION_SPREAD_RAD) {
       return new PerceptionFailure('camera "${view.camera}" calibration views disagree by ${solution.translationSpread * 1000} mm and '
         + '${solution.rotationSpread} rad');
+    }
     extrinsics.set(view.camera, solution.flangeTCamera);
     views.remove(view.camera);
     return null;
@@ -291,7 +296,7 @@ class MissionPerception {
    * its height down to its origin, turned by its yaw. The face's long axis gives the yaw up to half a turn; the part
    * lies as it was placed, so the turn nearest the place's own axes is taken.
    */
-  function partInRegion(top:BoxTop, part:String, halfHeight:Float):AssemblyFrame {
+  function partInRegion(top:BoxTop, part:String, _halfHeight:Float):AssemblyFrame {
     var bounds = partBounds(part);
     var longAlongY = bounds.maximum[1] - bounds.minimum[1] > bounds.maximum[0] - bounds.minimum[0];
     var yaw = top.yaw - (longAlongY ? Math.PI / 2 : 0.0);
@@ -356,8 +361,8 @@ class LookSkill implements Skill {
     sourceClockId = snapshot.sourceClockId;
     var colour = perception.latest(view.camera + "/" + MissionPerception.COLOR);
     var depth = perception.latest(view.camera + "/" + MissionPerception.DEPTH);
-    colourBefore = colour == null ? Int64.ofInt(-1) : colour.sequence;
-    depthBefore = depth == null ? Int64.ofInt(-1) : depth.sequence;
+    colourBefore = colour?.sequence ?? Int64.ofInt(-1);
+    depthBefore = depth?.sequence ?? Int64.ofInt(-1);
     // The arm holds still for the exposure, so the mount link's pose now is its pose in the frame.
     link = perception.mountLinkPose(view.camera);
     trigger(view.camera);

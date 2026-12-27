@@ -52,12 +52,14 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
     }
     enabled = true;
     var value = latest;
-    enabledAfter = value == null ? Int64.ofInt(0) : value.sequence;
+    enabledAfter = value?.sequence ?? Int64.ofInt(0);
   }
   public function request():Void {
     var value = reading();
     if (value == null || !value.ready || now < 0 || now - value.acquiredAt
-      > profile.maximumAge) throw "Screw feeder request needs fresh ready feedback and an empty pickup nest";
+      > profile.maximumAge) {
+      throw "Screw feeder request needs fresh ready feedback and an empty pickup nest";
+    }
     try io.write(profile.requestPin, true) catch (error:Exception) {
       fail('$error');
       throw error;
@@ -93,19 +95,29 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
           || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > time
           || Int64.compare(sample.sequence,
           Int64.ofInt(0)) <= 0
-          || sample.inputs == null) throw "Screw feeder acquisition has invalid source clock, time or sequence";
+          || sample.inputs == null) {
+          throw "Screw feeder acquisition has invalid source clock, time or sequence";
+        }
         var pins = [profile.readyPin, profile.presentPin];
         var emptyPin = profile.emptyPin, jamPin = profile.jamPin;
         if (emptyPin != null) pins.push(emptyPin);
         if (jamPin != null) pins.push(jamPin);
-        for (pin in pins) if (pin
-          >= sample.inputs.length) throw "Screw feeder acquisition omitted a commissioned input";
+        for (pin in pins) {
+          if (pin
+            >= sample.inputs.length) {
+            throw "Screw feeder acquisition omitted a commissioned input";
+          }
+        }
         var prior = latest;
         if (prior != null && Int64.compare(sample.sequence,
-          prior.sequence) < 0) throw "Screw feeder source sequence moved backwards";
+          prior.sequence) < 0) {
+          throw "Screw feeder source sequence moved backwards";
+        }
         if (prior == null || Int64.compare(sample.sequence, prior.sequence) > 0) {
           if (prior != null
-            && sample.acquiredAt < prior.acquiredAt) throw "Screw feeder acquisition time moved backwards";
+            && sample.acquiredAt < prior.acquiredAt) {
+            throw "Screw feeder acquisition time moved backwards";
+          }
           inputs = sample.inputs.copy();
           latest = {
             sequence: sample.sequence,
@@ -118,14 +130,19 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
           };
         } else {
           if (sample.acquiredAt != prior.acquiredAt
-            || sample.inputs.length != inputs.length) throw "Screw feeder repeated acquisition changed";
-          for (i in 0...inputs.length) if (inputs[i]
-            != sample.inputs[i]) throw "Screw feeder repeated acquisition changed";
+            || sample.inputs.length != inputs.length) {
+            throw "Screw feeder repeated acquisition changed";
+          }
+          for (i in 0...inputs.length) {
+            if (inputs[i]
+              != sample.inputs[i]) {
+              throw "Screw feeder repeated acquisition changed";
+            }
+          }
         }
       }
       var value = latest;
-      if (time - (value
-        == null ? firstPoll : value.acquiredAt) > profile.maximumAge) throw "Screw feeder feedback is stale";
+      if (time - (value?.acquiredAt ?? firstPoll) > profile.maximumAge) throw "Screw feeder feedback is stale";
       if (value != null && value.jammed == true) throw "Screw feeder jam input is active";
       if (pending && value != null && value.present && Int64.compare(value.sequence, requestedAfter) > 0) {
         io.write(profile.requestPin, false);

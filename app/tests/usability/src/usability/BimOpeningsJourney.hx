@@ -12,13 +12,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimOpeningsJourney {
   /** How far from the wall's start a door is centred to stand near the room's south-west corner, in mm. */
-  static inline var NEAR_CORNER = 850.0;
-  static inline var DOOR_WIDTH = "Width (mm)";
+  static inline final NEAR_CORNER = 850.0;
+  static inline final DOOR_WIDTH = "Width (mm)";
   /** The width of a door that has its type's. */
-  static inline var TYPED_WIDTH = "Width (type) (mm)";
+  static inline final TYPED_WIDTH = "Width (type) (mm)";
   /** How the names of the warnings' quick fix and of the type's Edit button start; the element's name follows. */
-  static inline var FLIP = "Flip swing of ";
-  static inline var EDIT_TYPE = "Edit Entry door #";
+  static inline final FLIP = "Flip swing of ";
+  static inline final EDIT_TYPE = "Edit Entry door #";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;

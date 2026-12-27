@@ -105,8 +105,9 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
     "a//file.hxon",
     "./other.hxon",
     "a/./file.hxon"
-  ])
+  ]) {
     rejects(ProjectReader.parseHxon(mixed.replace("aec/archkit/examples/house.hxon", path)), "project-relative");
+  }
   rejects(ProjectReader.parseHxon(mixed.replace('root = #a1', 'root = "00"')), "no block has the ID #00");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1 {", "{")), "Missing document");
   rejects(ProjectReader.parseHxon(mixed.replace("#b1", "#a1")), "Duplicate");

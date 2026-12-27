@@ -69,13 +69,20 @@ class PlanWarnings {
   }
 
   public function new(plan:Plan, level:Storey) {
-    for (wall in level.walls) for (change in wall.studOverrides) if (change.spacing == null)
-      warn(change.id,
-      'No spacing recorded for ${change.member}. Check the stud and add spacing = ${wall.studSpacing}mm');
+    for (wall in level.walls) {
+      for (change in wall.studOverrides) {
+        if (change.spacing == null) {
+          warn(change.id,
+            'No spacing recorded for ${change.member}. Check the stud and add spacing = ${wall.studSpacing}mm');
+        }
+      }
+    }
     final links = new Map<String, Array<String>>();
     links.set("", []);
     final floors = plan.building.stairs.length == 0 ? [level] : plan.levels;
-    for (floor in floors) for (room in floor.spaces) links.set(room.id, []);
+    for (floor in floors) {
+      for (room in floor.spaces) links.set(room.id, []);
+    }
     function connect(a:String, b:String):Void {
       if (a == b) return;
       final first = links.get(a), second = links.get(b);
@@ -89,15 +96,21 @@ class PlanWarnings {
     final reached = new Map<String, Bool>();
     reached.set("", true);
     var index = 0;
-    while (index < queue.length) for (next in (links.get(queue[index++]) ?? [])) if (!reached.exists(next)) {
-      reached.set(next, true);
-      queue.push(next);
+    while (index < queue.length) {
+      for (next in (links.get(queue[index++]) ?? [])) {
+        if (!reached.exists(next)) {
+          reached.set(next, true);
+          queue.push(next);
+        }
+      }
     }
     final trace = plan.building.stairs.length > 0 || queue.length > 1
       || !plan.levels.exists(l -> l.elevation < level.elevation);
-    for (room in level.spaces) if (!reached.exists(room.id)) {
-      if (links.get(room.id)?.length == 0) warn(room.id, "No clear entrance");
-      else if (trace) warn(room.id, "No route to exterior");
+    for (room in level.spaces) {
+      if (!reached.exists(room.id)) {
+        if (links.get(room.id)?.length == 0) warn(room.id, "No clear entrance");
+        else if (trace) warn(room.id, "No route to exterior");
+      }
     }
   }
 
@@ -121,46 +134,68 @@ class PlanWarnings {
     for (edge in level.boundaries) {
       if (plan.followsWalls(edge.owner)) continue;
       if (!level.walls.exists(w -> w.owner == edge.owner && w.x == edge.x1 && w.y == edge.y1
-        && w.endX() == edge.x2 && w.endY() == edge.y2)) connect(edge.owner, edge.neighbor ?? "");
+        && w.endX() == edge.x2 && w.endY() == edge.y2)) {
+        connect(edge.owner, edge.neighbor ?? "");
+      }
     }
-    for (room in level.polygons) for (part in room.parts) for (o in part.openings)
-      if (o.floorStep > 0) report(o.id, "Floor step of " + o.floorStep + " mm");
+    for (room in level.polygons) {
+      for (part in room.parts) {
+        for (o in part.openings) {
+          if (o.floorStep > 0) report(o.id, "Floor step of " + o.floorStep + " mm");
+        }
+      }
+    }
     final swings:Array<Swing> = [];
-    for (wall in level.walls) for (cut in wall.openings) {
-      final door = cut.kind == "door";
-      final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) new Swing(plan, wall, cut,
-        dir)];
-      final along = cut.along + cut.width / 2;
-      final x = wall.x + (wall.vertical ? 0.0 : along);
-      final y = wall.y + (wall.vertical ? along : 0.0);
-      final halfX = (wall.vertical ? wall.assembly.thickness : cut.width) / 2;
-      final halfY = (wall.vertical ? cut.width : wall.assembly.thickness) / 2;
-      function obstacle(left:Float, bottom:Float, right:Float, top:Float, label:String):Void {
-        if (left < x + halfX && right > x - halfX && bottom < y + halfY && top > y - halfY)
-          report(cut.id, "Opening blocked by " + label);
-        else if (leaves.exists(s -> s.hits(left, bottom, right, top)))
-          report(cut.id, "Door swing hits " + label);
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        final door = cut.kind == "door";
+        final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) new Swing(plan, wall,
+          cut,
+          dir)];
+        final along = cut.along + cut.width / 2;
+        final x = wall.x + (wall.vertical ? 0.0 : along);
+        final y = wall.y + (wall.vertical ? along : 0.0);
+        final halfX = (wall.vertical ? wall.assembly.thickness : cut.width) / 2;
+        final halfY = (wall.vertical ? cut.width : wall.assembly.thickness) / 2;
+        function obstacle(left:Float, bottom:Float, right:Float, top:Float, label:String):Void {
+          if (left < x + halfX && right > x - halfX && bottom < y + halfY && top > y - halfY)
+            report(cut.id, "Opening blocked by " + label);
+          else if (leaves.exists(s -> s.hits(left, bottom, right, top)))
+            report(cut.id, "Door swing hits " + label);
+        }
+        for (c in plan.building.columns) {
+          if (c.crosses(level))
+            obstacle(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, c.label);
+        }
+        for (w in level.walls) {
+          if (w.id != wall.id) obstacle(w.left(), w.bottom(), w.right(), w.top(), w.label);
+        }
+        if (!door) continue;
+        for (stair in plan.building.stairs) {
+          if (stair.visible(level.id)) {
+            if (level.id == stair.spec.top) {
+              for (g in stair.guards) {
+                obstacle(g.x, g.y, g.east(), g.north(),
+                  stair.spec.label);
+              }
+            }
+            for (part in stair.parts(level.id)) obstacle(part.x, part.y, part.east(), part.north(), stair.spec.label);
+          }
+        }
+        if (!messages.exists(cut.id)) {
+          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          connect(PlanDrawing.room(level, x - dx, y - dy)?.id ?? "", PlanDrawing.room(level, x + dx, y + dy)?.id ?? "");
+        }
+        for (other in swings) {
+          if (leaves.exists(s -> s.conflicts(other))) {
+            report(cut.id, "Swing conflicts with " + openingName(plan, level, other.cut));
+            report(other.cut.id, "Swing conflicts with " + openingName(plan, level, cut));
+          }
+        }
+        // An uneven threshold is advisory and does not disconnect the rooms.
+        if (cut.floorStep > 0) report(cut.id, "Floor step of " + cut.floorStep + " mm");
+        for (leaf in leaves) swings.push(leaf);
       }
-      for (c in plan.building.columns) if (c.crosses(level))
-        obstacle(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, c.label);
-      for (w in level.walls) if (w.id != wall.id) obstacle(w.left(), w.bottom(), w.right(), w.top(), w.label);
-      if (!door) continue;
-      for (stair in plan.building.stairs) if (stair.visible(level.id)) {
-        if (level.id == stair.spec.top) for (g in stair.guards) obstacle(g.x, g.y, g.east(), g.north(),
-          stair.spec.label);
-        for (part in stair.parts(level.id)) obstacle(part.x, part.y, part.east(), part.north(), stair.spec.label);
-      }
-      if (!messages.exists(cut.id)) {
-        final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
-        connect(PlanDrawing.room(level, x - dx, y - dy)?.id ?? "", PlanDrawing.room(level, x + dx, y + dy)?.id ?? "");
-      }
-      for (other in swings) if (leaves.exists(s -> s.conflicts(other))) {
-        report(cut.id, "Swing conflicts with " + openingName(plan, level, other.cut));
-        report(other.cut.id, "Swing conflicts with " + openingName(plan, level, cut));
-      }
-      // An uneven threshold is advisory and does not disconnect the rooms.
-      if (cut.floorStep > 0) report(cut.id, "Floor step of " + cut.floorStep + " mm");
-      for (leaf in leaves) swings.push(leaf);
     }
   }
 }

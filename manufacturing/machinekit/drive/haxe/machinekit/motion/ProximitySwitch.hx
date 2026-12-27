@@ -94,8 +94,8 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   /**
    * The envelope is the barrel's cylinder. The preview has a connector end at the mount (z = 0), a fine-pitch
    * metric threaded barrel (a cosmetic thread, M8x1 or M12x1) and the sensing cap at the face (z = length).
+   * Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder.
    */
-  /** Turned: the connector plug and collar, the threaded barrel and the sensing face; the envelope is the barrel's cylinder. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var d = spec.diameter, l = spec.length, connector = l * 0.22, cap = l * 0.08;

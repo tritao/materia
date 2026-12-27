@@ -2,14 +2,14 @@ package cadkit.sketch;
 
 /** One piece of a region's boundary: part of an entity between two meeting points, or a whole circle. */
 class SketchRegionPiece {
-  public static inline var LINE:Int = 1;
-  public static inline var CIRCLE:Int = 2;
-  public static inline var ARC:Int = 3;
+  public static inline final LINE:Int = 1;
+  public static inline final CIRCLE:Int = 2;
+  public static inline final ARC:Int = 3;
   /** A whole ellipse, and part of one (its entity says which ellipse). */
-  public static inline var ELLIPSE:Int = 4;
-  public static inline var ELLIPSE_ARC:Int = 5;
+  public static inline final ELLIPSE:Int = 4;
+  public static inline final ELLIPSE_ARC:Int = 5;
   /** Part of a spline: its `startT` and `endT` say which part. */
-  public static inline var SPLINE:Int = 6;
+  public static inline final SPLINE:Int = 6;
 
   /** The sketch entity the piece lies on. */
   public final entityId:String;

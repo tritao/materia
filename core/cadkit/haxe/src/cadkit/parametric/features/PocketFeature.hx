@@ -26,7 +26,7 @@ class PocketFeature extends Feature {
     this.target = target;
     this.profile = profile;
     this.mode = mode;
-    depth = new Parameter(this, "pocket.depth", depthValue, 0, false, 1e300, ParameterKind.Length);
+    depth = new Parameter(this, "pocket.depth", depthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   public static function blind(target:Feature, profile:Feature, depth:Float):PocketFeature {
@@ -66,7 +66,7 @@ class PocketFeature extends Feature {
       return EvaluationResult.fromOperation(operation);
     } catch (error:Exception) {
       start.close();
-      if (tool != null) tool.close();
+      tool?.close();
       throw error;
     }
   }

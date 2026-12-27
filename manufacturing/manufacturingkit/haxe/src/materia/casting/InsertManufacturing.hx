@@ -52,8 +52,7 @@ class InsertManufacturingCodec {
     holeRoutes: [],
     mountingRequirements: [],
     inspections: [],
-    processReference: CastingInput.CastingTextInput
-      .Unresolved("shop process, including workholding and surface preparation")
+    processReference: CastingInput.CastingTextInput.Unresolved("shop process, including workholding and surface preparation")
   };
 
   public static function snapshot(raw:std.json.JsonValue):InsertManufacturing {
@@ -69,7 +68,7 @@ class InsertManufacturingCodec {
         CastingRecordCodec.jsonFields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
         var solidRaw = CastingRecordCodec.jsonField(blankRaw, "solid");
         Stock(text(blankRaw, "reference"),
-          CastingSolid.CastingSolidCodec.snapshot(solidRaw == null ? std.json.JsonValue.Null : solidRaw),
+          CastingSolid.CastingSolidCodec.snapshot(solidRaw ?? std.json.JsonValue.Null),
           CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(blankRaw, "partToStock")));
       default:
         throw "Unknown insert blank kind";
@@ -126,18 +125,18 @@ class InsertManufacturingCodec {
     }
     inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
     var refRaw = CastingRecordCodec.jsonField(obj, "processReference");
-    var reference = CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw);
+    var reference = CastingInput.CastingInputs.text(refRaw ?? std.json.JsonValue.Null);
     if (reference is Known(value)) {
       validText(value);
     }
     var materialRaw = CastingRecordCodec.jsonField(obj, "material");
     var reqRaw = CastingRecordCodec.jsonField(obj, "mountingRequirements");
     return {
-      material: InsertMaterial.InsertMaterials.snapshot(materialRaw == null ? std.json.JsonValue.Null : materialRaw),
+      material: InsertMaterial.InsertMaterials.snapshot(materialRaw ?? std.json.JsonValue.Null),
       blank: blank,
       holeRoutes: routes,
       mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements
-        .snapshot(reqRaw == null ? std.json.JsonValue.Null : reqRaw),
+        .snapshot(reqRaw ?? std.json.JsonValue.Null),
       inspections: inspections,
       processReference: reference
     };
@@ -146,7 +145,9 @@ class InsertManufacturingCodec {
   public static function record(plan:InsertManufacturing):std.json.JsonValue {
     if (plan == null) throw "Missing insert manufacturing record";
     if (plan.inspections == null
-      || plan.holeRoutes == null || plan.mountingRequirements == null) throw "Invalid insert manufacturing lists";
+      || plan.holeRoutes == null || plan.mountingRequirements == null) {
+      throw "Invalid insert manufacturing lists";
+    }
     var copy = snapshot(materia.project.CanonicalJson.toJsonValue({
       material: plan.material,
       blank: blankRecord(plan.blank),
@@ -182,23 +183,30 @@ class InsertManufacturingCodec {
         };
       var choices = plan.holeRoutes.filter(choice -> choice.holeId == requirement.holeId);
       if (expected == null ? choices.length != 0 : choices.length != 1 || choices[0].route
-        != expected) throw "Manufacturing hole route differs from clearance budget: " + requirement.holeId;
+        != expected) {
+        throw "Manufacturing hole route differs from clearance budget: " + requirement.holeId;
+      }
     }
-    for (choice in plan.holeRoutes) if (holeIds.indexOf(choice.holeId)
-      < 0) throw "Manufacturing route names unknown insert hole: " + choice.holeId;
-    for (inspection in plan.inspections) switch inspection {
-      case HolePosition(id, _):
-        if (holeIds.indexOf(id) < 0) throw "Inspection names unknown insert hole: " + id;
-      case ThreadGauge(id):
-        if (holes.filter(hole -> hole.id == id
-          && hole.thread != null).length != 1) throw "Thread inspection requires a source threaded hole: " + id;
-      case FaceFlatness(id, _):
-        if (interfaceIds.indexOf(id) < 0) throw "Inspection names unknown source interface: " + id;
-        var requirement = interfaces.filter(requirement -> requirement.id == id)[0];
-        if (requirement.geometry is Line(_)) {
-          throw "Flatness inspection requires a plane: " + id;
-        }
-      case MaterialIdentity, BlankDimensions(_), BondSurface:
+    for (choice in plan.holeRoutes) {
+      if (!holeIds.contains(choice.holeId)) throw "Manufacturing route names unknown insert hole: " + choice.holeId;
+    }
+    for (inspection in plan.inspections) {
+      switch inspection {
+        case HolePosition(id, _):
+          if (!holeIds.contains(id)) throw "Inspection names unknown insert hole: " + id;
+        case ThreadGauge(id):
+          if (holes.count(hole -> hole.id == id
+            && hole.thread != null) != 1) {
+            throw "Thread inspection requires a source threaded hole: " + id;
+          }
+        case FaceFlatness(id, _):
+          if (!interfaceIds.contains(id)) throw "Inspection names unknown source interface: " + id;
+          var requirement = interfaces.filter(requirement -> requirement.id == id)[0];
+          if (requirement.geometry is Line(_)) {
+            throw "Flatness inspection requires a plane: " + id;
+          }
+        case MaterialIdentity, BlankDimensions(_), BondSurface:
+      }
     }
   }
 
@@ -263,7 +271,9 @@ class InsertManufacturingCodec {
   }
   static function validText(value:String):Void {
     if (value == null || value.trim() == ""
-      || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert manufacturing text";
+      || materia.assembly.AssemblyCodec.containsNul(value)) {
+      throw "Invalid insert manufacturing text";
+    }
   }
   static function text(obj:std.json.JsonObject, field:String):String {
     var value = CastingRecordCodec.jsonString(obj, field);

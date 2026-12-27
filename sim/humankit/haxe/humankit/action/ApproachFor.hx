@@ -20,11 +20,11 @@ class ApproachFor extends HumanActionBase {
   public final speed:Float;
   public final bothHands:Bool;
   /**
-	 * How far short of the surface's edge the belly ends, in metres, once the lean and the stretch are spent:
-	 * zero when the stance clears it. A surface too deep for the arm to reach over (a crouch does not help: it
-	 * lowers the shoulder, not carries it over the edge), or a body that cannot crouch at a low one, leaves this above
-	 * zero; the job still runs, with the belly over the edge by about this much.
-	 */
+   * How far short of the surface's edge the belly ends, in metres, once the lean and the stretch are spent:
+   * zero when the stance clears it. A surface too deep for the arm to reach over (a crouch does not help: it
+   * lowers the shoulder, not carries it over the edge), or a body that cannot crouch at a low one, leaves this above
+   * zero; the job still runs, with the belly over the edge by about this much.
+   */
   public private(set) var shortfall:Float = 0.0;
   /** How deep a crouch the worker takes at the stand (0 upright, 1 the clip's full crouch), once it has arrived. */
   public private(set) var crouch:Float = 0.0;
@@ -39,7 +39,7 @@ class ApproachFor extends HumanActionBase {
   var waiting:Null<Array<Array<Float>>> = null;
   var faceAngle:Float = 0.0;
   var turnIssued:Bool = false;
-  final targetProvider:Null<Void->Array<Float>>;
+  final targetProvider:Null<() -> Array<Float>>;
   final support:Null<HumanTargetBox>;
   var obstacles:Array<HumanTargetBox> = [];
 
@@ -53,7 +53,7 @@ class ApproachFor extends HumanActionBase {
       limb:HumanLimb,
       speed:Float = 1.0,
       bothHands:Bool = false,
-      ?targetProvider:Void->Array<Float>,
+      ?targetProvider:() -> Array<Float>,
       ?support:HumanTargetBox) {
     super();
     this.support = support;
@@ -100,7 +100,9 @@ class ApproachFor extends HumanActionBase {
         worker.setCrouch(0.0);
         worker.setKneel(0.0);
         waiting = route;
-      } else worker.walker.continueAlong(route, speed);
+      } else {
+        worker.walker.continueAlong(route, speed);
+      }
     } else {
       worker.walker.face(faceAngle);
       turnIssued = true;

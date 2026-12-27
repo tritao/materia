@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 import processkit.path.Toolpath;
 import spatialkit.Vec2;
 
@@ -27,7 +26,7 @@ class DigCyclePlan {
     this.sweepTo = sweepTo;
     this.sweepHalfWidth = sweepHalfWidth;
     this.sweepEdgeHeight = sweepEdgeHeight;
-    this.cuttingEdgeFrom = cuttingEdgeFrom == null ? sweepFrom : cuttingEdgeFrom;
-    this.cuttingEdgeTo = cuttingEdgeTo == null ? sweepTo : cuttingEdgeTo;
+    this.cuttingEdgeFrom = cuttingEdgeFrom ?? sweepFrom;
+    this.cuttingEdgeTo = cuttingEdgeTo ?? sweepTo;
   }
 }

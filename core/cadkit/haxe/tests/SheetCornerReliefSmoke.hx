@@ -22,7 +22,7 @@ class SheetCornerReliefSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();
@@ -59,20 +59,25 @@ class SheetCornerReliefSmoke {
         check(bend.hasCuts(), "corner tool crosses each adjoining bend strip");
         near(bend.edgeA.span.length(), source.bend(bend.id).edgeA.span.length(), "nominal seam remains a datum");
         var count = 0;
-        for (region in bend.materialRegions(result.bendAllowance(bend))) for (loop in region.origins())
-          for (origin in loop) {
-          if (origin is Relief(owner)) {
-            check(owner == "corner-test", "bend relief retains authored owner");
-            count++;
+        for (region in bend.materialRegions(result.bendAllowance(bend))) {
+          for (loop in region.origins()) {
+            for (origin in loop) {
+              if (origin is Relief(owner)) {
+                check(owner == "corner-test", "bend relief retains authored owner");
+                count++;
+              }
+            }
           }
         }
         check(count > 0, "bend contour retains relief purpose");
       }
       var wallReliefs = 0;
-      for (loop in result.wall(1).outline.origins()) for (origin in loop) {
-        if (origin is Relief(owner)) {
-          check(owner == "corner-test", "wall relief retains authored owner");
-          wallReliefs++;
+      for (loop in result.wall(1).outline.origins()) {
+        for (origin in loop) {
+          if (origin is Relief(owner)) {
+            check(owner == "corner-test", "wall relief retains authored owner");
+            wallReliefs++;
+          }
         }
       }
       check(wallReliefs > 0, "parent contour names corner relief");

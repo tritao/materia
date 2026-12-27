@@ -20,7 +20,7 @@ class BendingHandlingReach {
       ?separatelyChecked:Array<String>):collisionkit.CollisionDescription {
     var result = new collisionkit.CollisionDescription(), poses = cell.solvedPoses();
     for (member in cell.components()) {
-      if (separatelyChecked != null && separatelyChecked.indexOf(member.id) >= 0) continue;
+      if (separatelyChecked != null && separatelyChecked.contains(member.id)) continue;
       if (member.id.startsWith("arm/") || member.id == "blank" || !member.component.hasGeometry()) continue;
       var frame = poses.get(member.id);
       if (frame == null) throw 'Cell fixture "${member.id}" has no solved pose';
@@ -28,7 +28,9 @@ class BendingHandlingReach {
         new Quat(frame.qx, frame.qy, frame.qz, frame.qw)));
       var authored = machinekit.component.CollisionHullFacet.of(member.component);
       var hulls:Array<Array<Float>> = [];
-      if (authored != null) hulls = authored.hulls;
+      if (authored != null) {
+        hulls = authored.hulls;
+      }
       else {
         var part = member.component.geometry();
         defer part.close();
@@ -36,9 +38,11 @@ class BendingHandlingReach {
         hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
           mesh.linearDeflection).vertices);
       }
-      for (i in 0...hulls.length) result.addFixed(hulls.length == 1 ? member.id : member.id + '/piece-$i', pose,
-        collisionkit.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0,
-        "complete authored fixture");
+      for (i in 0...hulls.length) {
+        result.addFixed(hulls.length == 1 ? member.id : member.id + '/piece-$i', pose,
+          collisionkit.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0,
+          "complete authored fixture");
+      }
     }
     return result;
   }
@@ -48,7 +52,7 @@ class BendingHandlingReach {
       fixtures:collisionkit.CollisionDescription, sheet:Sheet, blankFromTool:Transform3, ?evaluation:SheetEvaluation,
       preferUnwound:Bool = false):Array<Float> {
     var pressFromBlank = rootFromPress.inverse().compose(target).compose(blankFromTool.inverse());
-    var actual = evaluation == null ? sheet.evaluate(sheet.flat()) : evaluation;
+    var actual = evaluation ?? sheet.evaluate(sheet.flat());
     var stock = PressCollisionGeometry.placed(sheet, actual, millimetres(pressFromBlank));
     return solveFixed(arm, reference, target, rootFromPress, [], stock, fixtures, preferUnwound, null, true);
   }
@@ -71,7 +75,7 @@ class BendingHandlingReach {
     var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;
     {
       defer {
-        if (clearance != null) clearance.dispose();
+        clearance?.dispose();
       }
       for (seed in starts) {
         var result = arm.solve(target, seed, options);
@@ -86,7 +90,7 @@ class BendingHandlingReach {
         if (preferUnwound || BendingRobotGripCheck.marginFailure(arm, result.q) != null)
           q = BendingRobotGeometry.leastWound(arm, lifts, result.q);
         if (q == null) {
-          if (reasons.indexOf("No bounded joint lift has the required margin") < 0)
+          if (!reasons.contains("No bounded joint lift has the required margin"))
             reasons.push("No bounded joint lift has the required margin");
           continue;
         }
@@ -102,7 +106,7 @@ class BendingHandlingReach {
         if (clearance == null) throw "Handling reach lost its clearance world";
         var reason = clearance.violation(q);
         if (reason != null) {
-          if (reasons.indexOf(reason) < 0) reasons.push(reason);
+          if (!reasons.contains(reason)) reasons.push(reason);
           continue;
         }
         var cost = 0.0;
@@ -114,9 +118,10 @@ class BendingHandlingReach {
       }
     }
     if (chosen == null) {
-      if (converged == 0)
+      if (converged == 0) {
         throw new SheetDiagnosis("press.handling-reach",
           'No declared IK seed converges: smallest position residual $minimumPosition m, corresponding orientation residual $correspondingAngle rad');
+      }
       throw new SheetDiagnosis("press.handling-reach",
         "No converged IK branch clears the target: " + reasons.join("; "));
     }

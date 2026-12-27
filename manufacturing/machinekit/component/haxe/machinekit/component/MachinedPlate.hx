@@ -3,7 +3,6 @@ package machinekit.component;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
-import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Mounting plate, centred in X/Y with its bottom at Z=0. */
@@ -21,25 +20,31 @@ class MachinedPlate extends MachineComponent {
       ?motor:MachineComponent,
       ?motorFace:AssemblyFrame) {
     for (value in [width,
-      depth, height]) if (!Math.isFinite(value) || value <= 0) throw "Gantry plate dimensions must be positive";
+      depth, height]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Gantry plate dimensions must be positive";
+    }
     if ((motor == null) != (motorFace == null)) throw "A motor mounting plate needs its motor face";
     var dimensions = [width, depth, height];
-    if (motorFace != null) for (value in [
-      motorFace.x,
-      motorFace.y,
-      motorFace.z,
-      motorFace.qx,
-      motorFace.qy,
-      motorFace.qz,
-      motorFace.qw
-    ]) dimensions.push(value);
+    if (motorFace != null) {
+      for (value in [
+        motorFace.x,
+        motorFace.y,
+        motorFace.z,
+        motorFace.qx,
+        motorFace.qy,
+        motorFace.qz,
+        motorFace.qw
+      ]) {
+        dimensions.push(value);
+      }
+    }
     var identity:Array<Null<String>> = [
       dimensions.map(machinekit.component.ComponentNumberKey.encode).join(":"),
-      motor == null ? "none" : motor.designation,
-      motor == null ? "none" : motor.bom.fingerprint
+      motor?.designation ?? "none",
+      motor?.bom?.fingerprint ?? "none"
     ];
     var key = materia.project.CanonicalJson.write(identity);
-    super(drawing == null ? machinekit.component.PartNumbers.geometry("GANTRY", name, key) : drawing,
+    super(drawing ?? machinekit.component.PartNumbers.geometry("GANTRY", name, key),
       "Gantry " + name,
       "aluminium 6061",
       true);

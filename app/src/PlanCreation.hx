@@ -152,7 +152,7 @@ class PlanCreation implements Observable {
         x = startX;
         guideX = null;
       }
-        else {
+      else {
         y = startY;
         guideY = null;
       }
@@ -270,10 +270,12 @@ class PlanCreation implements Observable {
     final x = frame.view.worldX(px), y = frame.view.worldY(py);
     if (editor.tool == "Balcony" || editor.tool == "Terrace") {
       final hit = PlanDrawing.element(level, x, y, 5 / frame.view.scale);
-      for (w in level.walls) if (w.id == hit || w.openings.exists(o -> o.id == hit)) {
-        final u = w.vertical ? y - w.y : x - w.x;
-        final step = editor.camera.snap ? 100 : 1;
-        return Authoring.deck(editor.plan, w.id, editor.tool.toLowerCase(), Math.round(u / step) * step);
+      for (w in level.walls) {
+        if (w.id == hit || w.openings.exists(o -> o.id == hit)) {
+          final u = w.vertical ? y - w.y : x - w.x;
+          final step = editor.camera.snap ? 100 : 1;
+          return Authoring.deck(editor.plan, w.id, editor.tool.toLowerCase(), Math.round(u / step) * step);
+        }
       }
       return Err("Click a straight exterior room wall or its door");
     }
@@ -292,11 +294,15 @@ class PlanCreation implements Observable {
     }
     if (editor.tool == "Door" || editor.tool == "Window") {
       final spec = try editor.openingSpec();
-      for (room in level.polygons) for (part in room.parts) if (!part.floor
-        && bimkit.core.PolygonRoom.contains(part.path, x, y)) {
-        if (editor.openingCount() != 1) return Err("Place one opening at a time on polygon walls");
-        final step = editor.camera.snap ? 100 : 1;
-        return spec.place(editor.plan, part.id, Math.round((part.along(x, y) - spec.width / 2) / step) * step);
+      for (room in level.polygons) {
+        for (part in room.parts) {
+          if (!part.floor
+            && bimkit.core.PolygonRoom.contains(part.path, x, y)) {
+            if (editor.openingCount() != 1) return Err("Place one opening at a time on polygon walls");
+            final step = editor.camera.snap ? 100 : 1;
+            return spec.place(editor.plan, part.id, Math.round((part.along(x, y) - spec.width / 2) / step) * step);
+          }
+        }
       }
       final placement = PlanOpening.placement(frame, x, y, editor.tool == "Door", editor.camera.snap, spec,
         editor.openingCount());
@@ -340,10 +346,12 @@ class PlanCreation implements Observable {
     }
     if (id == null) return Err("Select a wall");
     if (editor.tool == "Merge") return Authoring.merge(editor.plan, id);
-    for (w in level.walls) if (w.id == id) {
-      if (editor.tool == "Split") {
-        final step = editor.camera.snap ? 100 : 1;
-        return archkit.WallEdit.split(editor.plan, id, Math.round((w.vertical ? y : x) / step) * step);
+    for (w in level.walls) {
+      if (w.id == id) {
+        if (editor.tool == "Split") {
+          final step = editor.camera.snap ? 100 : 1;
+          return archkit.WallEdit.split(editor.plan, id, Math.round((w.vertical ? y : x) / step) * step);
+        }
       }
     }
     return Err("Select a wall");

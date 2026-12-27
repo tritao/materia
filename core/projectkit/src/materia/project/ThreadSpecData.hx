@@ -33,8 +33,12 @@ class ThreadSpecDataValues {
     if (!Math.isFinite(data.majorDiameter) || data.majorDiameter <= 0) throw "Thread needs a positive major diameter";
     if (!Math.isFinite(data.pitch) || data.pitch <= 0) throw "Thread needs a positive pitch";
     if (data.starts < 1
-      || !Math.isFinite(data.pitch * data.starts)) throw "Thread needs a finite lead and at least one start";
+      || !Math.isFinite(data.pitch * data.starts)) {
+      throw "Thread needs a finite lead and at least one start";
+    }
     if (data.hand == null || data.profile == null || data.toleranceClass == null
-      || data.toleranceClass.trim() == "") throw "Thread needs a hand, profile and tolerance class";
+      || data.toleranceClass.trim() == "") {
+      throw "Thread needs a hand, profile and tolerance class";
+    }
   }
 }

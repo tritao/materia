@@ -5,14 +5,14 @@ package app;
  * `ProjectDocumentSession`.
  */
 class ProjectExternalReloadController {
-  public static function startFileWatch(session:ProjectDocumentSession, ?onWake:Void->Void):Bool {
+  public static function startFileWatch(session:ProjectDocumentSession, ?onWake:() -> Void):Bool {
     if (session.fileWatcher == null) session.fileWatcher = new HxonFileWatcher(onWake);
     return session.fileWatcher.watch(watchedHxonDirectories(session));
   }
 
   public static function syncFileWatch(session:ProjectDocumentSession):Bool {
     final active = session.fileWatcher;
-    return active == null ? false : active.watch(watchedHxonDirectories(session));
+    return active?.watch(watchedHxonDirectories(session)) ?? false;
   }
 
   public static function pollFileWatch(session:ProjectDocumentSession):Bool {
@@ -57,14 +57,18 @@ class ProjectExternalReloadController {
     if (editing != null) {
       addParent(currentPath);
       final layers = session.variant;
-      if (layers != null) for (layer in layers.layers) addParent(layer.path);
+      if (layers != null) {
+        for (layer in layers.layers) addParent(layer.path);
+      }
       for (imp in editing.importedFilePaths()) addParent(imp);
       return dirs;
     }
     if (session.scene.part != null) {
       addParent(currentPath);
       final layers = session.variant;
-      if (layers != null) for (layer in layers.layers) addParent(layer.path);
+      if (layers != null) {
+        for (layer in layers.layers) addParent(layer.path);
+      }
     }
     return dirs;
   }

@@ -21,13 +21,15 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
 
   /** The live session's hobbing player, or null when the machine does not hob. */
   public static function player(members:SessionMembers):Null<HobbingProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? HobbingProgramPlayer
-      ?? throw new Exception("Expected HobbingProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? HobbingProgramPlayer
+        ?? throw new Exception("Expected HobbingProgramPlayer session member");
+    }
     return null;
   }
 
   public function timestep(context:Null<SessionBuildContext>):Null<Float> {
-    var machine = context == null ? null : context.machineMotion();
+    var machine = context?.machineMotion();
     return machine == null || machine.hobbing == null ? null : 1 / machine.hobbing.controllerHz;
   }
 
@@ -37,7 +39,7 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
 
   public function environmentBuilt(build:SessionBuild):Void {
     var context = build.context;
-    var machine = context == null ? null : context.machineMotion();
+    var machine = context?.machineMotion();
     if (machine == null || machine.hobbing == null) return;
     var assembly = build.assembly;
     if (assembly == null || context == null) throw "Hobbing needs its simulated assembly";

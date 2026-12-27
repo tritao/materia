@@ -53,19 +53,21 @@ typedef ReleaseSystem = {
 
 class ReleaseSystems {
   /** Examples declare coat counts; actual products and their datasheet times
-	 * remain shop inputs. There are no library defaults for these choices.
-	 */
+   * remain shop inputs. There are no library defaults for these choices.
+   */
   public static function unresolved(sealerCoats:Int,
       agentCoats:Int, pvaCoats:Null<Int>, kind:EPSCoveringKind):ReleaseSystem {
     var seal = "Select an exposed-board sealer and supply its product timing data";
     var agent = "Select a mold-release wax and supply its product timing data";
     var film = "Select PVA release film and supply its product drying data";
     var pva:Null<ReleaseFilm> = null;
-    if (pvaCoats != null) pva = {
-      reference: CastingTextInput.Unresolved(film),
-      coats: pvaCoats,
-      drySeconds: CastingInput.Unresolved(film)
-    };
+    if (pvaCoats != null) {
+      pva = {
+        reference: CastingTextInput.Unresolved(film),
+        coats: pvaCoats,
+        drySeconds: CastingInput.Unresolved(film)
+      };
+    }
     return copy({
       sealer: {
         reference: CastingTextInput.Unresolved(seal),
@@ -143,7 +145,7 @@ class ReleaseSystems {
 
   static function seconds(obj:std.json.JsonObject, key:String):CastingInput {
     var raw = CastingRecordCodec.jsonField(obj, key);
-    var value = CastingInputs.number(raw == null ? std.json.JsonValue.Null : raw);
+    var value = CastingInputs.number(raw ?? std.json.JsonValue.Null);
     if (value is Known(number)) {
       if (number < 0) throw "Negative release process time: " + key;
     }
@@ -165,7 +167,7 @@ class ReleaseSystems {
       CastingRecordCodec.jsonFields(pvaObj, ["reference", "coats", "drySeconds"]);
       var pvaRef = CastingRecordCodec.jsonField(pvaObj, "reference");
       pva = {
-        reference: CastingInputs.text(pvaRef == null ? std.json.JsonValue.Null : pvaRef),
+        reference: CastingInputs.text(pvaRef ?? std.json.JsonValue.Null),
         coats: coats(pvaObj),
         drySeconds: seconds(pvaObj, "drySeconds")
       };
@@ -178,13 +180,13 @@ class ReleaseSystems {
     var epsSafetyRaw = CastingRecordCodec.jsonField(obj, "epsSafety");
     return {
       sealer: {
-        reference: CastingInputs.text(sealerRef == null ? std.json.JsonValue.Null : sealerRef),
+        reference: CastingInputs.text(sealerRef ?? std.json.JsonValue.Null),
         coats: coats(sealer),
         drySeconds: seconds(sealer, "drySeconds"),
         cureSeconds: seconds(sealer, "cureSeconds")
       },
       agent: {
-        reference: CastingInputs.text(agentRef == null ? std.json.JsonValue.Null : agentRef),
+        reference: CastingInputs.text(agentRef ?? std.json.JsonValue.Null),
         coats: coats(agent),
         drySeconds: seconds(agent, "drySeconds"),
         buffSeconds: seconds(agent, "buffSeconds"),
@@ -194,9 +196,9 @@ class ReleaseSystems {
       pva: pva,
       epsCovering: {
         kind: covering(CastingRecordCodec.jsonString(eps, "kind")),
-        reference: CastingInputs.text(epsRef == null ? std.json.JsonValue.Null : epsRef)
+        reference: CastingInputs.text(epsRef ?? std.json.JsonValue.Null)
       },
-      epsSafety: safety(epsSafetyRaw == null ? std.json.JsonValue.Null : epsSafetyRaw)
+      epsSafety: safety(epsSafetyRaw ?? std.json.JsonValue.Null)
     };
   }
 
@@ -245,7 +247,7 @@ class ReleaseSystems {
     function add(reason:String, block:String):Void {
       var existing = result.filter(item -> item.reason == reason);
       if (existing.length == 0) result.push({reason: reason, blocks: [block]});
-      else if (existing[0].blocks.indexOf(block) < 0) existing[0].blocks.push(block);
+      else if (!existing[0].blocks.contains(block)) existing[0].blocks.push(block);
     }
     function text(value:CastingTextInput, block:String):Void switch value {
       case Known(_):

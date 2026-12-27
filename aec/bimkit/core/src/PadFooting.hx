@@ -78,9 +78,11 @@ class PadFooting {
     final values:Array<Float> = [];
     for (p in parts) {
       for (v in [p.west, p.south, p.bottom, p.east, p.north, p.top, p.path?.length ?? 0]) values.push(v);
-      if (p.path != null) for (v in p.path) {
-        values.push(v.x);
-        values.push(v.y);
+      if (p.path != null) {
+        for (v in p.path) {
+          values.push(v.x);
+          values.push(v.y);
+        }
       }
     }
     return "pad:" + values.join("/");
@@ -92,7 +94,9 @@ class PadFooting {
       strip:Null<StripFoundation>):Result<Array<PadFooting>, String> {
     final pads:Array<PadFooting> = [];
     final occupied:Array<ConcreteBox> = [];
-    if (strip != null) for (p in strip.boxes) occupied.push(p);
+    if (strip != null) {
+      for (p in strip.boxes) occupied.push(p);
+    }
     final shape = strip?.polygonFootprint();
     for (c in columns) {
       final s = c.pad;
@@ -107,16 +111,21 @@ class PadFooting {
         return Err('Pad must cover column and pedestal #${c.id}');
       if (s.pedestal < 0 || s.slab < 0 || s.thickness <= 0 || seat - s.thickness < -2147483648.0
         || c.x - w / 2 < -2147483648.0 || c.x + w / 2 > 2147483647.0 || c.y - d / 2 < -2147483648.0
-        || c.y + d / 2 > 2147483647.0)
+        || c.y + d / 2 > 2147483647.0) {
         return Err('Invalid footing dimensions #${c.id}');
+      }
       final base = new ConcreteBox(c.x - w / 2, c.y - d / 2, seat - s.thickness, c.x + w / 2, c.y + d / 2, seat);
       final gross = [base];
-      if (s.pedestal > 0) gross.push(new ConcreteBox(c.left() - 75, c.south() - 75, seat,
-        c.left() + c.width + 75, c.south() + c.depth + 75, top));
+      if (s.pedestal > 0) {
+        gross.push(new ConcreteBox(c.left() - 75, c.south() - 75, seat,
+          c.left() + c.width + 75, c.south() + c.depth + 75, top));
+      }
       var parts = gross;
       for (other in occupied) {
         if (other.east <= base.west || other.west >= base.east || other.north <= base.south
-          || other.south >= base.north) continue;
+          || other.south >= base.north) {
+          continue;
+        }
         final next:Array<ConcreteBox> = [];
         for (box in parts) box.subtract(other, next);
         parts = next;

@@ -29,8 +29,8 @@ private typedef OccurrenceMesh = {id:String, material:Null<String>, vertices:Arr
 
 class ZeroErrArmPreview {
   public static final DIRECTORY = "manufacturing/machinekit/examples/zeroerr-arm";
-  static function straight():Bool return std.process.Environment.arguments().indexOf("--straight") >= 0;
-  static function revised():Bool return straight() || std.process.Environment.arguments().indexOf("--revised") >= 0;
+  static function straight():Bool return std.process.Environment.arguments().contains("--straight");
+  static function revised():Bool return straight() || std.process.Environment.arguments().contains("--revised");
   static function buildDirectory():String return DIRECTORY + (straight()
     ? "/build/straight" : revised() ? "/build/revised" : "/build");
   static function layoutPath():String return straight() ? StraightArmPreparation.paths().layoutPath
@@ -53,11 +53,13 @@ class ZeroErrArmPreview {
     var active:Map<String, Bool> = [], cursor = id;
     while (cursor != "base") {
       var found = false;
-      for (joint in joints) if (joint.child == cursor) {
-        if (joint.type == "revolute") active.set(joint.id, true);
-        cursor = joint.parent;
-        found = true;
-        break;
+      for (joint in joints) {
+        if (joint.child == cursor) {
+          if (joint.type == "revolute") active.set(joint.id, true);
+          cursor = joint.parent;
+          found = true;
+          break;
+        }
       }
       if (!found) throw "Reference arm has a disconnected tree";
     }
@@ -90,8 +92,12 @@ class ZeroErrArmPreview {
     var definition = model.definition("zeroerr-5kg");
     var moving = [for (j in definition.joints) if (j.type == "revolute") j];
     if (moving.length != 6) throw "ZeroErr arm must have six revolute joints";
-    for (j in moving) if (j.passive != true
-      || j.driven == true) throw "Uncommissioned reference joints must be passive";
+    for (j in moving) {
+      if (j.passive != true
+        || j.driven == true) {
+        throw "Uncommissioned reference joints must be passive";
+      }
+    }
     var state = new AssemblyState(definition);
     for (entry in arm.components()) {
       var actual = state.worldPose(entry.id);
@@ -105,10 +111,12 @@ class ZeroErrArmPreview {
     }
     PosedParts.scope(parts -> {
       var checked:Array<machinekit.component.MachineComponent> = [];
-      for (entry in arm.components()) if (checked.indexOf(entry.component) < 0) {
-        var part = parts.local(entry.component);
-        if (!part.valid() || part.solidCount() != 1) throw 'Invalid supplier solid: ${entry.id}';
-        checked.push(entry.component);
+      for (entry in arm.components()) {
+        if (!checked.contains(entry.component)) {
+          var part = parts.local(entry.component);
+          if (!part.valid() || part.solidCount() != 1) throw 'Invalid supplier solid: ${entry.id}';
+          checked.push(entry.component);
+        }
       }
       if (!revised()) {
         // Actual supplier geometry must reproduce the complete supplier assembly bounds.
@@ -156,10 +164,18 @@ class ZeroErrArmPreview {
       "joint5-stator",
       "joint5-rotor"
     ];
-    for (entry in arm.components()) if (entry.id.endsWith("-outputSpigot")
-      && probes.indexOf(entry.id) < 0) probes.push(entry.id);
-    if (straight()) for (id in ["forearm-proximal",
-      "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) probes.push(id);
+    for (entry in arm.components()) {
+      if (entry.id.endsWith("-outputSpigot")
+        && !probes.contains(entry.id)) {
+        probes.push(entry.id);
+      }
+    }
+    if (straight()) {
+      for (id in ["forearm-proximal",
+        "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) {
+        probes.push(id);
+      }
+    }
     for (q in poses) {
       for (i in 0...6) state.setJoint('j${i+1}', q[i]);
       for (id in probes) {
@@ -209,11 +225,19 @@ class ZeroErrArmPreview {
       "joint6-rotor",
       "toolFlange"
     ];
-    for (entry in arm.components()) if (entry.id.endsWith("-outputSpigot")
-      && ids.indexOf(entry.id) < 0) ids.push(entry.id);
-    if (straight()) for (id in ["forearm-proximal",
-      "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) ids.push(id);
-    var entries = [for (id in ids)[for (e in arm.components()) if (e.id == id) e][0]];
+    for (entry in arm.components()) {
+      if (entry.id.endsWith("-outputSpigot")
+        && !ids.contains(entry.id)) {
+        ids.push(entry.id);
+      }
+    }
+    if (straight()) {
+      for (id in ["forearm-proximal",
+        "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) {
+        ids.push(id);
+      }
+    }
+    var entries = [for (id in ids) [for (e in arm.components()) if (e.id == id) e][0]];
     var report:Array<ClearanceObservation> = [];
     var samples:Array<Array<Float>> = [[0.0, 0, 0, 0, 0, 0], ready()];
     if (screen) {
@@ -232,10 +256,12 @@ class ZeroErrArmPreview {
         }
         samples.push(q);
       }
-      for (j in 0...6) for (sign in [-1, 1]) {
-        var q = ready();
-        q[j] = sign * Math.PI / 2;
-        samples.push(q);
+      for (j in 0...6) {
+        for (sign in [-1, 1]) {
+          var q = ready();
+          q[j] = sign * Math.PI / 2;
+          samples.push(q);
+        }
       }
     }
     if (revised() && screen) {
@@ -255,10 +281,12 @@ class ZeroErrArmPreview {
         }
         samples.push(q);
       }
-      for (j in 0...6) for (sign in [-1, 1]) {
-        var q = ready();
-        q[j] = sign * 170 * Math.PI / 180;
-        samples.push(q);
+      for (j in 0...6) {
+        for (sign in [-1, 1]) {
+          var q = ready();
+          q[j] = sign * 170 * Math.PI / 180;
+          samples.push(q);
+        }
       }
       for (q in [
         [0.2, -0.8, 1.0, 0.1, -0.6, 0.2],
@@ -268,7 +296,9 @@ class ZeroErrArmPreview {
         [-0.4, -0.7, 0.8, -0.1, -0.7, 0.2],
         [-0.4, -0.8, 0.9, -0.1, -0.8, 0.2],
         [-0.4, -0.7, 0.8, -0.1, -0.7, 0.2]
-      ]) samples.push(q);
+      ]) {
+        samples.push(q);
+      }
     }
     var shard = 0, shards = 1;
     for (arg in std.process.Environment.arguments()) {
@@ -278,26 +308,28 @@ class ZeroErrArmPreview {
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];
     var custom = false, poseFile:Null<String> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--pose-file=")) {
-      poseFile = arg.substr(12);
-      var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
-      if (rows == null) throw "Motion probes must be a list of poses";
-      custom = true;
-      samples = [];
-      for (row in rows) {
-        var values = row.asList(), q:Array<Float> = [];
-        if (values == null || values.length != 6) throw "A motion probe needs six coordinates";
-        for (v in values) {
-          var coordinate = v.asNumber();
-          if (coordinate == null || !Math.isFinite(coordinate)) throw "Nonfinite motion probe";
-          q.push(coordinate);
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--pose-file=")) {
+        poseFile = arg.substr(12);
+        var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
+        if (rows == null) throw "Motion probes must be a list of poses";
+        custom = true;
+        samples = [];
+        for (row in rows) {
+          var values = row.asList(), q:Array<Float> = [];
+          if (values == null || values.length != 6) throw "A motion probe needs six coordinates";
+          for (v in values) {
+            var coordinate = v.asNumber();
+            if (coordinate == null || !Math.isFinite(coordinate)) throw "Nonfinite motion probe";
+            q.push(coordinate);
+          }
+          samples.push(q);
         }
-        samples.push(q);
       }
     }
     var reportPath = buildDirectory() + "/" + (screen ? (custom ? 'motion-screen-custom-$shard.json'
       : (shards > 1 ? 'motion-screen-$shard.json' : "motion-screen.json")) : "clearance-report.json");
-    var coversOnly = std.process.Environment.arguments().indexOf("--cover-regression") >= 0;
+    var coversOnly = std.process.Environment.arguments().contains("--cover-regression");
     if (coversOnly) {
       if (!straight() || !screen || !custom) throw "Cover regression requires straight custom motion probes";
       reportPath = buildDirectory() + '/cover-motion-$shard.json';
@@ -329,10 +361,12 @@ class ZeroErrArmPreview {
       var cursor = id, searching = true;
       while (searching) {
         searching = false;
-        for (j in joints) if (j.child == cursor && j.type == "fixed") {
-          cursor = j.parent;
-          searching = true;
-          break;
+        for (j in joints) {
+          if (j.child == cursor && j.type == "fixed") {
+            cursor = j.parent;
+            searching = true;
+            break;
+          }
         }
       }
       roots.set(id, cursor);
@@ -349,37 +383,39 @@ class ZeroErrArmPreview {
         var placed:Array<Null<Part>> = [for (_ in entries) null];
         {
           defer {
-            for (p in placed) if (p != null) p.close();
+            for (p in placed) p?.close();
           }
-          for (i in 0...entries.length) for (j in i + 1...entries.length) {
-            if (coversOnly && !entries[i].id.endsWith("-cover") && !entries[j].id.endsWith("-cover")) continue;
-            var key = entries[i].id + "/" + entries[j].id;
-            var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
-            if (fixedPair && fixedVolumes.exists(key)) {
-              var v:Float = fixedVolumes.get(key);
+          for (i in 0...entries.length) {
+            for (j in i + 1...entries.length) {
+              if (coversOnly && !entries[i].id.endsWith("-cover") && !entries[j].id.endsWith("-cover")) continue;
+              var key = entries[i].id + "/" + entries[j].id;
+              var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
+              if (fixedPair && fixedVolumes.exists(key)) {
+                var v:Float = fixedVolumes.get(key);
+                if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
+                continue;
+              }
+              if (PosedParts.apart(boxes[i], boxes[j])) {
+                if (fixedPair) fixedVolumes.set(key, 0);
+                continue;
+              }
+              if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
+              if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
+              var first:Part = placed[i] ?? throw new Exception('Missing placed part ${entries[i].id}'),
+                second:Part = placed[j] ?? throw new Exception('Missing placed part ${entries[j].id}');
+              // Face-only contact is legal; it need not construct a solid Part.
+              var v:Float;
+              try {
+                var common = first.shape.common(second.shape);
+                defer common.close();
+                v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
+              } catch (error:Exception) {
+                indeterminate.push({a: entries[i].id, b: entries[j].id, error: '$error'});
+                continue;
+              }
+              if (fixedPair) fixedVolumes.set(key, v);
               if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
-              continue;
             }
-            if (PosedParts.apart(boxes[i], boxes[j])) {
-              if (fixedPair) fixedVolumes.set(key, 0);
-              continue;
-            }
-            if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
-            if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
-            var first:Part = placed[i] ?? throw new Exception('Missing placed part ${entries[i].id}'),
-              second:Part = placed[j] ?? throw new Exception('Missing placed part ${entries[j].id}');
-            // Face-only contact is legal; it need not construct a solid Part.
-            var v:Float;
-            try {
-              var common = first.shape.common(second.shape);
-              defer common.close();
-              v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
-            } catch (error:Exception) {
-              indeterminate.push({a: entries[i].id, b: entries[j].id, error: '$error'});
-              continue;
-            }
-            if (fixedPair) fixedVolumes.set(key, v);
-            if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
           }
         }
         report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
@@ -458,7 +494,7 @@ class ZeroErrArmPreview {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "ZeroErr review scene lost its assembly definition";
     var planningHash:Null<String> = null;
-    var geometryReview = std.process.Environment.arguments().indexOf("--geometry-review-export") >= 0;
+    var geometryReview = std.process.Environment.arguments().contains("--geometry-review-export");
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
     var diagnostics = scene.recipeDiagnostics;
     if (straight() && !geometryReview) {
@@ -483,7 +519,9 @@ class ZeroErrArmPreview {
           robotFlangeConnector: "flangeZ",
           collisionHulls: component.collisionHulls
         };
-      } else component;
+      } else {
+        component;
+      }
     }];
     definition = {
       schemaVersion: definition.schemaVersion,
@@ -544,23 +582,25 @@ class ZeroErrArmPreview {
     var meshes:Array<OccurrenceMesh> = [];
     for (occurrence in definition.occurrences) {
       var pose = state.worldPose(occurrence.id);
-      for (part in scene.parts) if (part.id == occurrence.definition) {
-        var v:Array<Float> = [];
-        for (i in 0...part.vertexCount) {
-          var p = AssemblyFrames.transformPoint(pose,
-            part.vertices.getDouble(i * 24),
-            part.vertices.getDouble(i * 24 + 8),
-            part.vertices.getDouble(i * 24 + 16));
-          v.push(p.x);
-          v.push(p.y);
-          v.push(p.z);
+      for (part in scene.parts) {
+        if (part.id == occurrence.definition) {
+          var v:Array<Float> = [];
+          for (i in 0...part.vertexCount) {
+            var p = AssemblyFrames.transformPoint(pose,
+              part.vertices.getDouble(i * 24),
+              part.vertices.getDouble(i * 24 + 8),
+              part.vertices.getDouble(i * 24 + 16));
+            v.push(p.x);
+            v.push(p.y);
+            v.push(p.z);
+          }
+          meshes.push({
+            id: occurrence.id,
+            material: part.materialId,
+            vertices: v,
+            indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
+          });
         }
-        meshes.push({
-          id: occurrence.id,
-          material: part.materialId,
-          vertices: v,
-          indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
-        });
       }
     }
     std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
@@ -581,7 +621,9 @@ class ZeroErrArmPreview {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layout).unwrap())).toHex()
       || exporterSha256
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
+      + "/ZeroErrArmPreview.hx").unwrap())).toHex()) {
+      throw "Geometry review export is stale";
+    }
     var scene = SceneArtifact.decode(bytes);
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Geometry review export lost its assembly definition";
@@ -633,7 +675,7 @@ class ZeroErrArmPreview {
   }
 
   public static function run():Void {
-    if (std.process.Environment.arguments().indexOf("--apply-planning-window") >= 0) {
+    if (std.process.Environment.arguments().contains("--apply-planning-window")) {
       applyPlanningWindow();
       return;
     }
@@ -641,12 +683,14 @@ class ZeroErrArmPreview {
     _ = std.io.Stdio.stdout().flush();
     var arm = make();
     defer arm.close();
-    if (std.process.Environment.arguments().indexOf("--cover-regression") < 0
-      || std.process.Environment.arguments().indexOf("--export") >= 0) check(arm);
-    if (std.process.Environment.arguments().indexOf("--clearance") >= 0) clearance(arm);
-    if (std.process.Environment.arguments().indexOf("--engineering") >= 0) engineering(arm);
-    if (std.process.Environment.arguments().indexOf("--export") >= 0) export(arm);
-    if (std.process.Environment.arguments().indexOf("--motion-screen") >= 0) clearance(arm, true);
+    if (!std.process.Environment.arguments().contains("--cover-regression")
+      || std.process.Environment.arguments().contains("--export")) {
+      check(arm);
+    }
+    if (std.process.Environment.arguments().contains("--clearance")) clearance(arm);
+    if (std.process.Environment.arguments().contains("--engineering")) engineering(arm);
+    if (std.process.Environment.arguments().contains("--export")) export(arm);
+    if (std.process.Environment.arguments().contains("--motion-screen")) clearance(arm, true);
   }
 }
 

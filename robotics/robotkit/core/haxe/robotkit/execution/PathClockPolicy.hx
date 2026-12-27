@@ -16,7 +16,9 @@ class PathClockPolicy {
   public function new(widthPeriods:Int, primaryDurationNs:Int64, derivativeMargin:Float, restartFromHeld:Bool = false) {
     if (widthPeriods < 1 || widthPeriods > 8192 || primaryDurationNs == null || Int64.compare(primaryDurationNs,
       Int64.ofInt(0)) <= 0 || !Math.isFinite(derivativeMargin) || derivativeMargin <= 0 || derivativeMargin
-      >= 1) throw "Path clock policy requires bounded width, positive primary duration and derivative reserve";
+      >= 1) {
+      throw "Path clock policy requires bounded width, positive primary duration and derivative reserve";
+    }
     this.widthPeriods = widthPeriods;
     this.primaryDurationNs = primaryDurationNs;
     this.derivativeMargin = derivativeMargin;

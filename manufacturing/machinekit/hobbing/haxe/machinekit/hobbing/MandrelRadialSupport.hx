@@ -23,7 +23,7 @@ class MandrelRadialSupport {
   public function new(mandrel:ExpandingMandrel, band:Float, ?rimStart:Float, ?rimBoreRadius:Float) {
     sleeveStart = mandrel.parameterNumber("sleeveStart");
     sleeveEnd = sleeveStart + mandrel.parameterNumber("sleeveLength");
-    bandStart = rimStart == null ? mandrel.parameterNumber("workSeat") : rimStart;
+    bandStart = rimStart ?? mandrel.parameterNumber("workSeat");
     bandEnd = bandStart + band;
     radialGap = rimBoreRadius
       == null ? mandrel.parameterNumber("radialFitGap") : rimBoreRadius - mandrel.parameterNumber("outside") / 2;

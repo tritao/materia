@@ -22,7 +22,9 @@ class ForkState {
       sourceClockId:String,
       receivedClockId:String) {
     if (robotId == null || lift == null || sourceClockId == null || sourceClockId == "" || receivedClockId == null
-      || receivedClockId == "") throw "Fork state requires robot, lift, and clock identities";
+      || receivedClockId == "") {
+      throw "Fork state requires robot, lift, and clock identities";
+    }
     this.robotId = robotId;
     this.lift = lift;
     this.tilt = tilt;

@@ -13,8 +13,9 @@ class WristGeometryInspection {
     var directory = root + "/wrist-geometry-inspection";
     std.fs.Files.createDirectory(directory).unwrap();
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
-      != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be")
+      != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be") {
       throw "FR5 source STEP changed; review subshape evidence before inspection";
+    }
     var source = Shape.importStep(file), model = new AssemblyModel("mm");
     var parts:Array<SceneArtifactPart> = [], records:Array<JsonObject> = [];
     var count = source.subshapeCount(CadKit.ShapeKind.Solid);
@@ -51,26 +52,30 @@ class WristGeometryInspection {
         }
         face.close();
       }
-      if (i == 36) for (k in 0...solid.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = solid.subshape(CadKit.ShapeKind.Edge, k), eb = edge.bounds();
-        if (edge.curveKind() == CadKit.CurveKind.Circle) {
-          var axis = edge.edgeAxis();
-          edges.push(StudyReport.row([
-            "edge" => k,
-            "kind" => "circle",
-            "origin" => vector(axis.get_origin()),
-            "direction" => vector(axis.get_direction()),
-            "radius" => axis.get_radius(),
-            "low" => vector(eb.get_min()),
-            "high" => vector(eb.get_max())
-          ]));
-        } else if (edge.curveKind() == CadKit.CurveKind.Line) edges.push(StudyReport.row([
-          "edge" => k,
-          "kind" => "line",
-          "low" => vector(eb.get_min()),
-          "high" => vector(eb.get_max())
-        ]));
-        edge.close();
+      if (i == 36) {
+        for (k in 0...solid.subshapeCount(CadKit.ShapeKind.Edge)) {
+          var edge = solid.subshape(CadKit.ShapeKind.Edge, k), eb = edge.bounds();
+          if (edge.curveKind() == CadKit.CurveKind.Circle) {
+            var axis = edge.edgeAxis();
+            edges.push(StudyReport.row([
+              "edge" => k,
+              "kind" => "circle",
+              "origin" => vector(axis.get_origin()),
+              "direction" => vector(axis.get_direction()),
+              "radius" => axis.get_radius(),
+              "low" => vector(eb.get_min()),
+              "high" => vector(eb.get_max())
+            ]));
+          } else if (edge.curveKind() == CadKit.CurveKind.Line) {
+            edges.push(StudyReport.row([
+              "edge" => k,
+              "kind" => "line",
+              "low" => vector(eb.get_min()),
+              "high" => vector(eb.get_max())
+            ]));
+          }
+          edge.close();
+        }
       }
       var mesh = solid.tessellate(0.15), id = "step-solid-" + i;
       std.fs.Files.write(directory + "/" + id + ".vertices", mesh.vertices).unwrap();

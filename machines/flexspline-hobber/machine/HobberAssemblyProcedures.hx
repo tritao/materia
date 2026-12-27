@@ -354,10 +354,12 @@ class HobberAssemblyProcedures {
 
   public static function serviceAxes(machine:FlexsplineHobber):Array<Procedure> {
     var module:Array<String> = [], xStroke = 0.0;
-    for (r in machine.serviceRemovals()) switch r {
-      case ServiceRemoval("erobWithSaddle", members, _, _, _): module = members;
-      case ServiceRemoval("xScrewWithdrawal", _, steps, _, _): xStroke = steps[0].distance;
-      default:
+    for (r in machine.serviceRemovals()) {
+      switch r {
+        case ServiceRemoval("erobWithSaddle", members, _, _, _): module = members;
+        case ServiceRemoval("xScrewWithdrawal", _, steps, _, _): xStroke = steps[0].distance;
+        default:
+      }
     }
     var kg = HobberJointLoads.massOf(machine, module).roundTo(2);
     return [
@@ -464,10 +466,14 @@ class HobberAssemblyProcedures {
         step.measurement + " Tools: " + step.tools.join(", ") + ".", step.parts)],
       source: Generated("hobber")
     });
-    for (travel in machine.travel) if (travel.id == "Z") result.push(alignScrewSupports(travel.id, {
-      lower: travel.lower,
-      upper: travel.upper
-    }));
+    for (travel in machine.travel) {
+      if (travel.id == "Z") {
+        result.push(alignScrewSupports(travel.id, {
+          lower: travel.lower,
+          upper: travel.upper
+        }));
+      }
+    }
     result.push({
       id: "y-assembly",
       label: "Y: assemble and indicate the screw module",
@@ -508,10 +514,14 @@ class HobberAssemblyProcedures {
       "Y" => ["Ymodule/railLeft", "Ymodule/railRight"],
       "Z" => ["railZLeft", "railZRight"]
     ];
-    for (travel in machine.travel) if (rails.exists(travel.id)) result.push(compensateTilt(travel.id, {
-      lower: travel.lower,
-      upper: travel.upper
-    }, rails.get(travel.id)));
+    for (travel in machine.travel) {
+      if (rails.exists(travel.id)) {
+        result.push(compensateTilt(travel.id, {
+          lower: travel.lower,
+          upper: travel.upper
+        }, rails.get(travel.id)));
+      }
+    }
     return result;
   }
 }

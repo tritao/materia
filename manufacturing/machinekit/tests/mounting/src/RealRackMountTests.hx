@@ -8,7 +8,7 @@ class RealRackMountTests {
     assertions++;
     if (!v) throw s;
   }
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var rejected = false;
     try fn() catch (_:Exception) rejected = true;
     check(rejected, label);
@@ -54,7 +54,9 @@ class RealRackMountTests {
     check(Math.abs(ownedMass.massProperties().mass - 4 * run.section.massProperties().mass) < 1e-9,
       "section purchase count does not multiply owned run mass twice");
 
-    for (i in 1...5) for (pin in 1...3) run.connector('section$i-pinPilot$pin');
+    for (i in 1...5) {
+      for (pin in 1...3) run.connector('section$i-pinPilot$pin');
+    }
     check(MountedElement.of(run).connectors.length == 16, "all source connectors");
     var cleat = new LinearMountCleat(), body = cleat.geometry();
     check(body.valid() && body.solidCount() == 1, "cleat is a connected drilled solid");
@@ -120,13 +122,15 @@ class RealRackMountTests {
       changedDatum.qy, changedDatum.qz, changedDatum.qw);
     check(changedDatum.z == originalZ + 100 && built.mount.datum.z == originalZ,
       "mount datum is immutable through its public view");
-    for (id in built.members) if (id.endsWith("Receiver")) {
-      var receiver = cast(b.component(id), LinearMountSteel);
-      check(receiver.length == 498, "receiver joints retain a 2 mm clearance on the 500 mm rack pitch");
-      for (requirement in receiver.mountingRequirements()) {
-        check(requirement.componentPath == "rack", "lineage names the installed rack occurrence");
-        check(requirement.connectorId.startsWith("section1-"), "lineage names the run connector");
-        one.connector(requirement.connectorId);
+    for (id in built.members) {
+      if (id.endsWith("Receiver")) {
+        var receiver = cast(b.component(id), LinearMountSteel);
+        check(receiver.length == 498, "receiver joints retain a 2 mm clearance on the 500 mm rack pitch");
+        for (requirement in receiver.mountingRequirements()) {
+          check(requirement.componentPath == "rack", "lineage names the installed rack occurrence");
+          check(requirement.connectorId.startsWith("section1-"), "lineage names the run connector");
+          one.connector(requirement.connectorId);
+        }
       }
     }
     var cassettes = [for (id in built.members) if (id.endsWith("NutCassette")) id];
@@ -140,11 +144,13 @@ class RealRackMountTests {
       shape.close();
     }
     machinekit.assembly.PosedParts.scope(cache -> {
-      for (i in 1...6) for (y in [-18, 18]) {
-        var layer = "rackMountSection1Cleat" + i + "Replication",
-          bolt = "rackMountSection1Cleat" + i + "BaseBolt" + (y < 0 ? 1 : 2);
-        check(cache.overlap(b.component(layer), b.zeroPose(layer), b.component(bolt), b.zeroPose(bolt)) < 0.001,
-          "bedding clearance follows the placed end-cleat datum: " + bolt);
+      for (i in 1...6) {
+        for (y in [-18, 18]) {
+          var layer = "rackMountSection1Cleat" + i + "Replication",
+            bolt = "rackMountSection1Cleat" + i + "BaseBolt" + (y < 0 ? 1 : 2);
+          check(cache.overlap(b.component(layer), b.zeroPose(layer), b.component(bolt), b.zeroPose(bolt)) < 0.001,
+            "bedding clearance follows the placed end-cleat datum: " + bolt);
+        }
       }
     });
     var location = machinekit.assembly.RackMesh.layout({id: "y", lower: 0.0, upper: 100.0, initial: 0.0},
@@ -210,7 +216,7 @@ class RealRackMountTests {
       "  ")).unwrap();
 
     println("RealRackMountTests: " + assertions + " local source/contact assertions passed");
-    if (std.process.Environment.arguments().indexOf("--fixture-only") >= 0) return;
+    if (std.process.Environment.arguments().contains("--fixture-only")) return;
     for (bed in [2600.0, 3150.0]) {
       println("Building router " + bed);
       _ = std.io.Stdio.stdout().flush();

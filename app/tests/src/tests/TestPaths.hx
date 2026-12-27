@@ -1,6 +1,5 @@
 package tests;
 
-
 /**
  * Paths for the app tests from the repository root (`RepositoryFiles.root`), wherever the suite was started inside it.
  * Tests whose code writes or reads relative to the working directory run through `fromRepository`, which restores it.
@@ -26,7 +25,7 @@ class TestPaths {
   public static function of(relative:String):String return repository() + "/" + relative;
 
   /** Runs `body` from the repository root and restores the working directory afterwards, also when `body` throws. */
-  public static function fromRepository(body:Void->Void):Void {
+  public static function fromRepository(body:() -> Void):Void {
     var started = std.fs.Files.workingDirectory().toString();
     std.fs.Files.setWorkingDirectory(repository()).unwrap();
     try {

@@ -26,9 +26,13 @@ class Surface {
       offsetY:Float = 0.0,
       yaw:Float = 0.0) {
     if (!(halfWidth > 0.0) || !(halfDepth > 0.0)
-      || !Math.isFinite(halfWidth) || !Math.isFinite(halfDepth)) throw "A surface needs a positive width and depth";
+      || !Math.isFinite(halfWidth) || !Math.isFinite(halfDepth)) {
+      throw "A surface needs a positive width and depth";
+    }
     if (!Math.isFinite(top) || !Math.isFinite(offsetX)
-      || !Math.isFinite(offsetY) || !Math.isFinite(yaw)) throw "A surface needs a finite height, position, and turn";
+      || !Math.isFinite(offsetY) || !Math.isFinite(yaw)) {
+      throw "A surface needs a finite height, position, and turn";
+    }
     this.halfWidth = halfWidth;
     this.halfDepth = halfDepth;
     this.top = top;

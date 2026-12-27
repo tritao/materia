@@ -43,7 +43,9 @@ class RadialPinionAssembly {
     var frame = F.compose(F.translation(-ARM * along.x, -ARM * along.y, -ARM * along.z), face);
     var inverse = F.inverse(frame), centre = F.transformPoint(inverse, pinionCentre.x, pinionCentre.y, pinionCentre.z);
     if (Math.abs(centre.x - ARM) > 1e-6
-      || Math.abs(centre.y) > 1e-6) throw "Pivot carrier does not meet the pinion shaft";
+      || Math.abs(centre.y) > 1e-6) {
+      throw "Pivot carrier does not meet the pinion shaft";
+    }
     var contact = F.transformPoint(inverse, hostFace.x, hostFace.y, hostFace.z);
     if (topMount && Math.abs(contact.y - 24) > 1e-6) throw "Y anchor requires the declared foot top 24 mm above shaft";
     var carrier = new RadialPinionCarrier(carrierPurchaseNumber, motor, spec, centre.z),
@@ -73,7 +75,9 @@ class RadialPinionAssembly {
       [{name: "ringA", z0: 2.0, width: 1.1, diameter: 9.6}, {name: "ringB", z0: 38.0, width: 1.1, diameter: 9.6}]);
     put("PivotPin", pin, F.translation(0, 0, -13), anchorId);
     for (name in ["ringA",
-      "ringB"]) builder.mount(id + name, RetainingRing.forShaft(10), "seat", id + "PivotPin", name);
+      "ringB"]) {
+      builder.mount(id + name, RetainingRing.forShaft(10), "seat", id + "PivotPin", name);
+    }
     put("PivotBush", new Bushing(10.05, 14, 15), F.identity(), carrierId);
     // Select/finish these bronze thrust shims against the measured clevis
     // gap: 0.01..0.02 mm total endplay, not the empty 1 mm gaps per side.
@@ -112,12 +116,16 @@ class RadialPinionAssembly {
     // repeated here. Through screws clamp flange and lever, clear of reducer.
     var flange = machinekit.motion.AxisMotor.of(motor).flange;
     if (flange.thread != null
-      || flange.holes.length != 4) throw "This carrier requires a four-hole drilled motor flange";
+      || flange.holes.length != 4) {
+      throw "This carrier requires a four-hole drilled motor flange";
+    }
     var sizes:Array<String> = [];
     for (size in ["M3", "M4", "M5", "M6"]) {
       var data = SocketHeadCapScrew.catalog().get(size);
       if (flange.holeDiameter >= data.clearanceFine - 1e-6
-        && flange.holeDiameter <= data.clearanceCoarse + 1e-6) sizes.push(size);
+        && flange.holeDiameter <= data.clearanceCoarse + 1e-6) {
+        sizes.push(size);
+      }
     }
     if (sizes.length != 1) throw "Motor flange needs an explicit compatible through-fastener selection";
     var motorSize = sizes[0], motorFlat = FlatWasher.metric(motorSize), motorNut = HexNut.metric(motorSize);
@@ -146,33 +154,39 @@ class RadialPinionAssembly {
     var drilling:Array<InsertHole> = [];
     if (host is MountDrilledPlate) drilling = host.holes();
     var washer = FlatWasher.metric("M8");
-    for (bore in anchor.bores) if (bore.id.startsWith("host-")) {
-      var direction = F.transformVector(bore.frame, 0, 0, 1);
-      var hostEntry = F.compose(bore.frame, F.translation(0, 0, bore.depth));
-      var worldEntry = at(hostEntry), local = F.compose(F.inverse(builder.zeroPose(hostId)), worldEntry);
-      var record = MountHostThreads.blindM8(host.materialSpec(), host.height, local, id + "-" + bore.id);
-      drilling.push(record);
-      var screw = SocketHeadCapScrew.metric("M8", topMount ? 25 : 35, Steel88);
-      var grip = bore.depth + washer.thickness, engagement = screw.length - grip;
-      var threadDepth = record.threadDepth;
-      if (threadDepth == null) throw "Anchor host thread is missing thread depth";
-      var threadEnd:Float = threadDepth,
-        rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(record);
-      if (engagement < MountHostThreads.minimumEngagement(host.materialSpec()) || threadEnd - engagement
-        < rules.minTipGap || record.depth - engagement < 2.5) throw "Anchor screw does not fit its blind host thread";
-      // 15% upper tightening scatter plus a conservative 6 kN external
-      // increment. Model reactions and installation evidence must replace it.
-      if (MountHostThreads.strippingCapacityN(host.materialSpec(),
-        engagement) < 9000 * 1.15 + 6000) throw "Anchor host thread fails stripping screen";
-      // Head +Z points away from the contact; shank points into host.
-      var outward = AxisBuilder.orient(bore.frame.x,
-        bore.frame.y,
-        bore.frame.z,
-        [direction.y == 0 ? 0.0 : 1.0, direction.y == 0 ? 1.0 : 0.0, 0],
-        [-direction.x, -direction.y, -direction.z]);
-      put(bore.id + "Washer", washer, outward, anchorId);
-      put(bore.id + "Bolt", screw, F.compose(outward, F.translation(0, 0, washer.thickness)), anchorId);
+    for (bore in anchor.bores) {
+      if (bore.id.startsWith("host-")) {
+        var direction = F.transformVector(bore.frame, 0, 0, 1);
+        var hostEntry = F.compose(bore.frame, F.translation(0, 0, bore.depth));
+        var worldEntry = at(hostEntry), local = F.compose(F.inverse(builder.zeroPose(hostId)), worldEntry);
+        var record = MountHostThreads.blindM8(host.materialSpec(), host.height, local, id + "-" + bore.id);
+        drilling.push(record);
+        var screw = SocketHeadCapScrew.metric("M8", topMount ? 25 : 35, Steel88);
+        var grip = bore.depth + washer.thickness, engagement = screw.length - grip;
+        var threadDepth = record.threadDepth;
+        if (threadDepth == null) throw "Anchor host thread is missing thread depth";
+        var threadEnd:Float = threadDepth,
+          rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(record);
+        if (engagement < MountHostThreads.minimumEngagement(host.materialSpec()) || threadEnd - engagement
+          < rules.minTipGap || record.depth - engagement < 2.5) {
+          throw "Anchor screw does not fit its blind host thread";
+        }
+        // 15% upper tightening scatter plus a conservative 6 kN external
+        // increment. Model reactions and installation evidence must replace it.
+        if (MountHostThreads.strippingCapacityN(host.materialSpec(),
+          engagement) < 9000 * 1.15 + 6000) {
+          throw "Anchor host thread fails stripping screen";
+        }
+        // Head +Z points away from the contact; shank points into host.
+        var outward = AxisBuilder.orient(bore.frame.x,
+          bore.frame.y,
+          bore.frame.z,
+          [direction.y == 0 ? 0.0 : 1.0, direction.y == 0 ? 1.0 : 0.0, 0],
+          [-direction.x, -direction.y, -direction.z]);
+        put(bore.id + "Washer", washer, outward, anchorId);
+        put(bore.id + "Bolt", screw, F.compose(outward, F.translation(0, 0, washer.thickness)), anchorId);
 
+      }
     }
     builder.replaceComponent(hostId,
       new MountDrilledPlate(new ComponentValues().setNumber("width",

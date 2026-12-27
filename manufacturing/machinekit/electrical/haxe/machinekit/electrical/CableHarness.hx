@@ -23,7 +23,9 @@ class CableHarness {
     if (root == null) throw "Expected reference cable geometry plan v1 in mm";
     plan = root;
     if (plan.int("schema_version") != 1 || plan.string("units") != "mm"
-      || plan.bool("manufacturing_qualified") != false) throw "Expected reference cable geometry plan v1 in mm";
+      || plan.bool("manufacturing_qualified") != false) {
+      throw "Expected reference cable geometry plan v1 in mm";
+    }
     var wires = requireArray(plan.field("wires"), "Cable plan needs wires and ends"),
       ends = requireArray(plan.field("ends"), "Cable plan needs wires and ends");
     if (wires.length == 0 || ends.length == 0) throw "Cable plan needs wires and ends";
@@ -42,7 +44,9 @@ class CableHarness {
       for (i in 1...points.length) {
         var delta = point(points[i]).subtract(first), distance = delta.dot(direction) / length;
         if (delta.cross(direction).length() > 1e-6
-          || distance <= previous || distance > length + 1e-6) throw "Geometry v1 requires a straight ordered route";
+          || distance <= previous || distance > length + 1e-6) {
+          throw "Geometry v1 requires a straight ordered route";
+        }
         previous = distance;
       }
     }
@@ -56,7 +60,9 @@ class CableHarness {
       point(end.field("origin"));
       var exit = point(end.field("exit_direction")), up = point(end.field("up"));
       if (Math.abs(exit.length() - 1) > 1e-8 || Math.abs(up.length() - 1) > 1e-8
-        || Math.abs(exit.dot(up)) > 1e-8) throw "Connector frame must be orthonormal";
+        || Math.abs(exit.dot(up)) > 1e-8) {
+        throw "Connector frame must be orthonormal";
+      }
     }
   }
 
@@ -66,7 +72,9 @@ class CableHarness {
   }
   static function positive(value:Null<Float>):Void {
     if (value == null || !Math.isFinite(value)
-      || value <= 0) throw "Expected finite positive cable dimension";
+      || value <= 0) {
+      throw "Expected finite positive cable dimension";
+    }
   }
   static function requireObject(raw:JsonValue, message:String):JsonObject {
     var obj = raw.asObject();
@@ -74,7 +82,7 @@ class CableHarness {
     return obj;
   }
   static function requireArray(raw:Null<JsonValue>, message:String):Array<JsonValue> {
-    var items = raw == null ? null : raw.asList();
+    var items = raw?.asList();
     if (items == null) throw message;
     return items;
   }

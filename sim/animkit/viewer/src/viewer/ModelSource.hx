@@ -43,13 +43,13 @@ class ModelSource implements SceneViewportSource implements std.Disposable {
   public function bounds():Null<Array<Float>> return instance.bounds();
 
   public function snapshot():SceneSnapshot {
-    if (snapshotOut != null) snapshotOut.dispose();
+    snapshotOut?.dispose();
     snapshotOut = scene.snapshot();
     return snapshotOut;
   }
 
   public function dispose():Void {
-    if (snapshotOut != null) snapshotOut.dispose();
+    snapshotOut?.dispose();
     snapshotOut = null;
     scene.dispose();
     instance.dispose();

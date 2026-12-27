@@ -20,8 +20,9 @@ class LatticeJoist {
     if (panel.part.depth < 2 * system.web || panel.joistSpacing < system.web)
       return 'Insufficient width or spacing for lattice joists on #${panel.id}';
     if (panel.part.width < 2 * system.flange || panel.braceSpacing < 4 * system.flange
-      || panel.latticeDepth < 2 * (system.flange * 1.05 + system.thickness + 2))
+      || panel.latticeDepth < 2 * (system.flange * 1.05 + system.thickness + 2)) {
       return 'Insufficient room for lattice bracing on #${panel.id}';
+    }
     return null;
   }
 

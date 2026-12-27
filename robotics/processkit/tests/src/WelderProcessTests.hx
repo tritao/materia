@@ -60,13 +60,15 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
 
   /** Lets `seconds` pass over a flat work whose top is the plane z = 0. */
   public function elapse(seconds:Float):Void {
-    for (_ in 0...Math.round(seconds / 0.01)) model.step(0.01,
-      new WeldArcInput(arcCommanded: arc,
-      wireSpeed:,
-      voltageSet: voltage,
-      supplyReady: true,
-      tipDistance: height,
-      wireDistance: height));
+    for (_ in 0...Math.round(seconds / 0.01)) {
+      model.step(0.01,
+        new WeldArcInput(arcCommanded: arc,
+        wireSpeed:,
+        voltageSet: voltage,
+        supplyReady: true,
+        tipDistance: height,
+        wireDistance: height));
+    }
   }
 }
 
@@ -495,7 +497,7 @@ class WelderProcessTests {
     if (!(Math.abs(actual - expected) < 1e-9)) throw '$message: expected $expected, got $actual';
   }
 
-  static function expectFailure(action:Void->Void, message:String):Void {
+  static function expectFailure(action:() -> Void, message:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, message);

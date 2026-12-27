@@ -35,11 +35,13 @@ class ClosureTask implements KinematicTask {
   /** For an Angle of 0 (+1) or π (−1): the sign B's axis must have along A's; 0 otherwise. */
   final alignedSign:Float;
   /** How close to 0 or π (in sin of the angle) an Angle closure becomes an aligned one. */
-  static inline var ALIGNED_ANGLE:Float = 1e-6;
+  static inline final ALIGNED_ANGLE:Float = 1e-6;
 
   public function new(model:KinematicModel, closure:Int, positionTolerance:Float, angularTolerance:Float) {
     if (model == null
-      || closure < 0 || closure >= model.closureCount()) throw "Closure task requires a closure of the model";
+      || closure < 0 || closure >= model.closureCount()) {
+      throw "Closure task requires a closure of the model";
+    }
     if (!(positionTolerance > 0.0) || !(angularTolerance > 0.0)) throw "Closure task tolerances must be positive";
     this.model = model;
     this.closure = closure;
@@ -47,8 +49,8 @@ class ClosureTask implements KinematicTask {
     this.angularTolerance = angularTolerance;
     kind = model.closureKind[closure];
     var value = model.closureValue[closure];
-    alignedSign = kind == ClosureKind.Angle
-      && Math.abs(Math.sin(value)) < ALIGNED_ANGLE ? (Math.cos(value) > 0 ? 1.0 : -1.0) : 0.0;
+    alignedSign = (kind == ClosureKind.Angle
+      && Math.abs(Math.sin(value)) < ALIGNED_ANGLE) ? (Math.cos(value) > 0 ? 1.0 : -1.0) : 0.0;
     rows = alignedSign != 0 ? 2 : switch kind {
       case ClosureKind.Fixed:
         6;
@@ -163,8 +165,10 @@ class ClosureTask implements KinematicTask {
         var value = ax * bx + ay * by + az * bz;
         var cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
         residual[r] = -g * value;
-        for (c in 0...w) jacobian[r * w + c] = g * (cx * (jacobianA[3 * w + c] - jacobianB[3 * w + c])
-          + cy * (jacobianA[4 * w + c] - jacobianB[4 * w + c]) + cz * (jacobianA[5 * w + c] - jacobianB[5 * w + c]));
+        for (c in 0...w) {
+          jacobian[r * w + c] = g * (cx * (jacobianA[3 * w + c] - jacobianB[3 * w + c])
+            + cy * (jacobianA[4 * w + c] - jacobianB[4 * w + c]) + cz * (jacobianA[5 * w + c] - jacobianB[5 * w + c]));
+        }
         lastPositionError = 0;
         lastOrientationError = Math.abs(value);
       case ClosureKind.Angle:
@@ -176,8 +180,10 @@ class ClosureTask implements KinematicTask {
         var value = angle - model.closureValue[closure];
         residual[r] = -g * value;
         var inverse = sine > 1e-12 ? 1.0 / sine : 0.0;
-        for (c in 0...w) jacobian[r * w + c] = g * inverse * (cx * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
-          + cy * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + cz * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+        for (c in 0...w) {
+          jacobian[r * w + c] = g * inverse * (cx * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
+            + cy * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + cz * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+        }
         lastPositionError = 0;
         lastOrientationError = Math.abs(value);
       case ClosureKind.Distance:
@@ -188,8 +194,10 @@ class ClosureTask implements KinematicTask {
         var ux = length > 0 ? dx / length : 0.0,
           uy = length > 0 ? dy / length : 0.0,
           uz = length > 0 ? dz / length : 0.0;
-        for (c in 0...w) jacobian[r * w + c] = p * (ux * (jacobianB[c] - jacobianA[c])
-          + uy * (jacobianB[w + c] - jacobianA[w + c]) + uz * (jacobianB[2 * w + c] - jacobianA[2 * w + c]));
+        for (c in 0...w) {
+          jacobian[r * w + c] = p * (ux * (jacobianB[c] - jacobianA[c])
+            + uy * (jacobianB[w + c] - jacobianA[w + c]) + uz * (jacobianB[2 * w + c] - jacobianA[2 * w + c]));
+        }
         lastPositionError = Math.abs(value);
         lastOrientationError = 0;
       default:
@@ -224,8 +232,11 @@ class ClosureTask implements KinematicTask {
           lastOrientationError = Math.max(lastOrientationError, Math.abs(twist));
           var twistRow = r + 2;
           residual[twistRow] = -g * twist;
-          for (c in 0...w) jacobian[twistRow * w + c] = g * (ax * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
-            + ay * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + az * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+          for (c in 0...w) {
+            jacobian[twistRow * w + c] = g * (ax * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
+              + ay * (jacobianB[4 * w + c] - jacobianA[4 * w + c])
+              + az * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+          }
         }
     }
   }
@@ -242,8 +253,12 @@ class ClosureTask implements KinematicTask {
     residual[row] = -scale * dx;
     residual[row + 1] = -scale * dy;
     residual[row + 2] = -scale * dz;
-    for (axis in 0...3) for (c in 0...w) jacobian[(row
-      + axis) * w + c] = scale * (jacobianB[axis * w + c] - jacobianA[axis * w + c]);
+    for (axis in 0...3) {
+      for (c in 0...w) {
+        jacobian[(row
+          + axis) * w + c] = scale * (jacobianB[axis * w + c] - jacobianA[axis * w + c]);
+      }
+    }
     return row + 3;
   }
 
@@ -258,8 +273,10 @@ class ClosureTask implements KinematicTask {
       residual[row] = -scale * sign * (bx * ux + by * uy + bz * uz);
       // d(b·u) ≈ (b × u)·(ω_B − ω_A) near closure.
       var cx = by * uz - bz * uy, cy = bz * ux - bx * uz, cz = bx * uy - by * ux;
-      for (c in 0...w) jacobian[row * w + c] = scale * sign * (cx * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
-        + cy * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + cz * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+      for (c in 0...w) {
+        jacobian[row * w + c] = scale * sign * (cx * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
+          + cy * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + cz * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
+      }
       row++;
     }
   }
@@ -269,7 +286,7 @@ class ClosureTask implements KinematicTask {
     across a, `2σ(b·u)/(1 + σ a·b)` for the two directions u across a. Unlike the axis rows it vanishes only at
     σb = a and grows without bound towards the opposite direction, so a solve cannot settle on the wrong one.
     Jacobian: the quotient rule on d(b·u) ≈ (b × u)·(ω_B − ω_A) and d(a·b) = (a × b)·(ω_A − ω_B), exact at closure.
-  */
+   */
   function alignedRows(residual:Array<Float>, jacobian:Array<Float>, row:Int, w:Int, scale:Float, sign:Float):Void {
     var s = scratch;
     var ax = s[14], ay = s[15], az = s[16], bx = s[17], by = s[18], bz = s[19];

@@ -12,17 +12,17 @@ enum SketchSolveOutcomeError {
 }
 
 /**
-	Solves a constrained sketch and diagnoses it, entirely in Haxeon. The work
-	is split by concern:
-	- `SketchLayout`: variables, constraints, validation, scale, starting pose;
-	- `SketchEquations`: each constraint kind's residual and analytic Jacobian;
-	- `SketchPartition`: parts (constraints sharing variables) and their orderings;
-	- `SketchPartSolver`: Levenberg-Marquardt over one part with a sparse Cholesky;
-	- `SketchPartDiagnosis`: `ConstraintDiagnosis` per part and the witness pose;
-	- `SketchSolveCache`: how parts are recognised across solves.
-	This class only orchestrates: each part is reused from the seed when nothing
-	it depends on changed, otherwise solved and diagnosed; reports merge.
-*/
+  Solves a constrained sketch and diagnoses it, entirely in Haxeon. The work
+  is split by concern:
+  - `SketchLayout`: variables, constraints, validation, scale, starting pose;
+  - `SketchEquations`: each constraint kind's residual and analytic Jacobian;
+  - `SketchPartition`: parts (constraints sharing variables) and their orderings;
+  - `SketchPartSolver`: Levenberg-Marquardt over one part with a sparse Cholesky;
+  - `SketchPartDiagnosis`: `ConstraintDiagnosis` per part and the witness pose;
+  - `SketchSolveCache`: how parts are recognised across solves.
+  This class only orchestrates: each part is reused from the seed when nothing
+  it depends on changed, otherwise solved and diagnosed; reports merge.
+ */
 class SketchSolver {
   final layout:SketchLayout;
   final equations:SketchEquations;
@@ -31,9 +31,9 @@ class SketchSolver {
   /** Points being dragged and where to (soft drag targets, plan C5.3); null for a plain solve. */
   final targets:Null<Map<String, Array<Float>>>;
   /** How lightly a drag target pulls against the constraints (see `SketchPartSolver.pull`). */
-  static inline var DRAG_WEIGHT:Float = 1e-3;
+  static inline final DRAG_WEIGHT:Float = 1e-3;
 
-  function new(sketch:ConstrainedSketch, seed:Null<SolvedSketch>, cancellationCheck:Null<Void->Bool>, diagnose:Bool,
+  function new(sketch:ConstrainedSketch, seed:Null<SolvedSketch>, cancellationCheck:Null<() -> Bool>, diagnose:Bool,
       ?targets:Map<String, Array<Float>>) {
     this.targets = targets;
     layout = new SketchLayout(sketch, cancellationCheck);
@@ -43,11 +43,11 @@ class SketchSolver {
   }
 
   /**
-		With `diagnose` false (while dragging), parts that re-solve report their
-		previous diagnosis (`SolveDiagnostic.diagnosed` is then false).
-	*/
+    With `diagnose` false (while dragging), parts that re-solve report their
+    previous diagnosis (`SolveDiagnostic.diagnosed` is then false).
+   */
   public static function trySolve(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null,
-      cancellationCheck:Null<Void->Bool> = null, diagnose:Bool = true,
+      cancellationCheck:Null<() -> Bool> = null, diagnose:Bool = true,
       ?targets:Map<String, Array<Float>>):Result<SolvedSketch, SketchSolveOutcomeError> {
     try {
       return Ok(new SketchSolver(sketch, seed, cancellationCheck, diagnose, targets).run());
@@ -59,7 +59,7 @@ class SketchSolver {
   }
 
   public static function solve(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null,
-      cancellationCheck:Null<Void->Bool> = null, diagnose:Bool = true,
+      cancellationCheck:Null<() -> Bool> = null, diagnose:Bool = true,
       ?targets:Map<String, Array<Float>>):SolvedSketch return switch trySolve(sketch, seed, cancellationCheck,
     diagnose, targets) {
       case Ok(solved): solved;
@@ -68,16 +68,16 @@ class SketchSolver {
     };
 
   /**
-		Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point
-		x/y pairs, then radii) and the residuals and analytic Jacobian as
-		functions of them, in sketch units, with each row's constraint and the
-		residual a solve accepts as satisfied. Tangent sides and branches are
-		fixed from the authored pose, as a solve would fix them.
-	*/
+    Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point
+    x/y pairs, then radii) and the residuals and analytic Jacobian as
+    functions of them, in sketch units, with each row's constraint and the
+    residual a solve accepts as satisfied. Tangent sides and branches are
+    fixed from the authored pose, as a solve would fix them.
+   */
   public static function probe(sketch:ConstrainedSketch):{
     variables:Array<Float>,
-    residuals:Array<Float>->Array<Float>,
-    jacobian:Array<Float>->Array<Float>,
+    residuals:(Array<Float>) -> Array<Float>,
+    jacobian:(Array<Float>) -> Array<Float>,
     owners:Array<String>,
     satisfiedWithin:Float
   } {
@@ -96,10 +96,12 @@ class SketchSolver {
           equations.residuals(values, layout.allConstraints).values.length, writer);
         // Entries are with respect to x / s; dividing by s gives them with respect to x.
         var dense = [for (_ in 0...rows.length * layout.variableCount) 0.0];
-        for (row in 0...rows.length)
-          for (e in 0...rows[row].index.length)
+        for (row in 0...rows.length) {
+          for (e in 0...rows[row].index.length) {
             dense[row * layout.variableCount + rows[row].index[e]] += rows[row].value[e]
               / layout.variableScale(rows[row].index[e]);
+          }
+        }
         return dense;
       },
         owners: equations.residuals(x, layout.allConstraints).owners,
@@ -123,7 +125,7 @@ class SketchSolver {
     // Drag targets by variable; a dragged point no constraint touches simply goes there.
     var targetVariables:Array<{variable:Int, value:Float}> = [];
     var dragged = targets;
-    if (dragged != null)
+    if (dragged != null) {
       for (id => target in dragged) {
         var index = layout.pointIndex.get(id);
         if (index == null || target.length != 2) throw layout.invalid("a drag target names a missing point", [id]);
@@ -132,6 +134,7 @@ class SketchSolver {
           if (partition.partOf(index + axis) < 0) x[index + axis] = target[axis];
         }
       }
+    }
     var diagnosis = new SketchPartDiagnosis(layout, equations, partition, solver);
     var tolerance = layout.solveTolerance;
 
@@ -141,12 +144,12 @@ class SketchSolver {
     var reports:Array<DiagnosisReport> = [], free:Array<Int> = [];
     var cache = new Map<String, CachedPart>(), structures = new Map<String, PartStructure>();
     reports.reserve(partition.parts.length);
-    var previous = seed == null ? null : seed.partCache, previousStructures = seed == null ? null : seed.structures;
+    var previous = seed?.partCache, previousStructures = seed?.structures;
     for (part in partition.parts) {
       layout.checkCancelled();
       var key = SketchSolveCache.key(layout, part), values = SketchSolveCache.values(layout, part);
       // The same structure (a drag changes only values) keeps its orderings and its last diagnosis.
-      var known = previousStructures == null ? null : previousStructures.get(key);
+      var known = previousStructures?.get(key);
       if (known != null) {
         part.position = known.position;
         part.first = known.first;
@@ -154,12 +157,14 @@ class SketchSolver {
       }
       // Unchanged constraints, fixed positions and settings, seeded from its own solution: already solved.
       var partTargets:Null<Array<{variable:Int, value:Float}>> = null;
-      if (targetVariables.length > 0)
-        for (target in targetVariables)
+      if (targetVariables.length > 0) {
+        for (target in targetVariables) {
           if (partition.partOf(target.variable) == part.id) {
             if (partTargets == null) partTargets = [];
             partTargets.push(target);
           }
+        }
+      }
       var hasTargets = partTargets != null;
       var cached = previous == null || hasTargets ? null : previous.get(key);
       if (cached != null && SketchSolveCache.sameValues(cached.values, values)) {
@@ -191,8 +196,8 @@ class SketchSolver {
         });
         continue;
       }
-      var rows = known != null
-        && known.rows != null ? known.rows : diagnosis.structuralRows(part, solved.set.values.length);
+      var rows = (known != null
+        && known.rows != null) ? known.rows : diagnosis.structuralRows(part, solved.set.values.length);
       var local = diagnosis.localRows(x, part, solved.set.values.length);
       var report = diagnosis.diagnose(x, part, solved.set, rows, local), partDegenerate = false, diagnosedAt = x;
       var freeLocal:Null<Array<SparseRow>> = local;
@@ -202,10 +207,18 @@ class SketchSolver {
         var limit = Math.max(layout.sketch.settings.rankTolerance, tolerance * 10) * (1 + solved.norm);
         if (layout.norm(solver.gradient(x, part, solved.set)) > limit)
           stationary = false;
-        for (id in report.conflictingOwners()) if (conflictingIds.indexOf(id) < 0
-          && !layout.internalIds.exists(id)) conflictingIds.push(id);
-        for (id in failingOwners(solved.set, tolerance * 10)) if (failingIds.indexOf(id) < 0
-          && !layout.internalIds.exists(id)) failingIds.push(id);
+        for (id in report.conflictingOwners()) {
+          if (!conflictingIds.contains(id)
+            && !layout.internalIds.exists(id)) {
+            conflictingIds.push(id);
+          }
+        }
+        for (id in failingOwners(solved.set, tolerance * 10)) {
+          if (!failingIds.contains(id)
+            && !layout.internalIds.exists(id)) {
+            failingIds.push(id);
+          }
+        }
       } else if (report.rank < solved.set.values.length) {
         // A dependency here may belong to this pose only: compare with the rank at a nearby pose of the same shape.
         // Snapshot `solved.set` before `witnessPose` invokes `solver.solve` and reuses its residual buffers.
@@ -284,7 +297,9 @@ class SketchSolver {
     // Free: what a part's constraints leave free, and every variable no constraint touches.
     var isFree:Array<Bool> = [];
     isFree.resize(layout.variableCount, true);
-    for (part in partition.parts) for (variable in part.variables) isFree[variable] = false;
+    for (part in partition.parts) {
+      for (variable in part.variables) isFree[variable] = false;
+    }
     for (variable in free) isFree[variable] = true;
     var freePoints:Array<String> = [];
     for (point in rawPoints) {
@@ -302,12 +317,14 @@ class SketchSolver {
     }
     for (entity in rawEntities) {
       var moves = false;
-      if (freePointSet != null)
-        for (i in 0...entity.pointCount())
+      if (freePointSet != null) {
+        for (i in 0...entity.pointCount()) {
           if (freePointSet.exists(entity.pointAt(i))) {
             moves = true;
             break;
           }
+        }
+      }
       var r = layout.radiusIndex.get(entity.id);
       if (r != null && isFree[r]) moves = true;
       if (moves) freeEntities.push(entity.id);
@@ -325,35 +342,37 @@ class SketchSolver {
       final i = layout.pointIndex.get(point.id);
       if (i == null) throw layout.invalid("missing point: " + point.id, [point.id]);
       coordinates.set(point.id, [x[i], x[i + 1]]);
-      if (failedParts.indexOf(partition.partOf(i)) >= 0 || failedParts.indexOf(partition.partOf(i + 1)) >= 0)
+      if (failedParts.contains(partition.partOf(i)) || failedParts.contains(partition.partOf(i + 1)))
         failedPoints.push(point.id);
     }
     var radii:Map<String, Float> = new Map();
     for (entity in layout.sketch.viewEntities()) {
       var r = layout.radiusIndex.get(entity.id);
       if (r != null) radii.set(entity.id, x[r]);
-      var failedHere = r != null && failedParts.indexOf(partition.partOf(r)) >= 0;
-      for (i in 0...entity.pointCount())
-        if (failedPoints.indexOf(entity.pointAt(i)) >= 0) {
+      var failedHere = r != null && failedParts.contains(partition.partOf(r));
+      for (i in 0...entity.pointCount()) {
+        if (failedPoints.contains(entity.pointAt(i))) {
           failedHere = true;
           break;
         }
+      }
       if (failedHere) failedEntities.push(entity.id);
     }
     return new SolvedSketch(coordinates, radii, diagnostic, null, null, null, null, null, failedPoints, failedEntities);
   }
 
   /**
-		The reference dimensions measured on the solved geometry, as their driving rows define them: the distance
-		between two points, a circle's radius, and the signed angle from the first line's direction to the second's.
-	*/
+    The reference dimensions measured on the solved geometry, as their driving rows define them: the distance
+    between two points, a circle's radius, and the signed angle from the first line's direction to the second's.
+   */
   function measureReferences(coordinates:Map<String, Array<Float>>, radii:Map<String, Float>):Map<String, Float> {
     var result = new Map<String, Float>();
     for (constraint in layout.referenceList) {
       var measured = SketchMeasure.value(constraint, layout.entities, coordinates, radii);
-      if (measured == null)
+      if (measured == null) {
         throw layout.invalid("a " + constraint.kind + " reference dimension cannot be measured on what it names",
           [constraint.id]);
+      }
       result.set(constraint.id, measured);
     }
     return result;
@@ -361,8 +380,9 @@ class SketchSolver {
 
   static function failingOwners(set:SketchResidualSet, tolerance:Float):Array<String> {
     var out:Array<String> = [];
-    for (i in 0...set.values.length)
-      if (Math.abs(set.values[i]) > tolerance && out.indexOf(set.owners[i]) < 0) out.push(set.owners[i]);
+    for (i in 0...set.values.length) {
+      if (Math.abs(set.values[i]) > tolerance && !out.contains(set.owners[i])) out.push(set.owners[i]);
+    }
     return out;
   }
 }

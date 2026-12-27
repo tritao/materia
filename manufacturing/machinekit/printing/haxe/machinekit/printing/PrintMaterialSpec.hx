@@ -15,9 +15,15 @@ class PrintMaterialSpec {
   public function new(name:String, filamentDiameter:Float, minExtrusionTemperature:Float, meltLag:Float) {
     if (name == null || name.trim() == "") throw "Print material needs a name";
     if (!Math.isFinite(filamentDiameter)
-      || filamentDiameter <= 0) throw "Material filament diameter must be finite and positive";
-    for (value in [minExtrusionTemperature, meltLag]) if (!Math.isFinite(value)
-      || value < 0) throw "Material temperature threshold and lag must be finite and nonnegative";
+      || filamentDiameter <= 0) {
+      throw "Material filament diameter must be finite and positive";
+    }
+    for (value in [minExtrusionTemperature, meltLag]) {
+      if (!Math.isFinite(value)
+        || value < 0) {
+        throw "Material temperature threshold and lag must be finite and nonnegative";
+      }
+    }
     this.name = name;
     this.filamentDiameter = filamentDiameter;
     this.minExtrusionTemperature = minExtrusionTemperature;

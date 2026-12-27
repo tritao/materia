@@ -23,7 +23,7 @@ class RuledCurvesTests {
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-11, '$message: expected $expected, got $actual');
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -74,11 +74,13 @@ class RuledCurvesTests {
     closedProgram(cone);
     var quarters = new RuledCurves(circle(1, 0), circle(0.5, 1, true));
     check(quarters.spans.length == 4, "tip arc boundaries split the root arc");
-    for (span in quarters.spans) switch span {
-      case Ruled(Arc(_, _, _, a), Arc(_, _, _, b)):
-        near(a, Math.PI / 2, "split root sweep");
-        near(b, Math.PI / 2, "tip sweep");
-      case _: throw "splitting arcs lost their exact geometry";
+    for (span in quarters.spans) {
+      switch span {
+        case Ruled(Arc(_, _, _, a), Arc(_, _, _, b)):
+          near(a, Math.PI / 2, "split root sweep");
+          near(b, Math.PI / 2, "tip sweep");
+        case _: throw "splitting arcs lost their exact geometry";
+      }
     }
     closedProgram(quarters);
     var irregular = new FoamProfile([

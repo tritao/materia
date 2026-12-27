@@ -1,6 +1,5 @@
 package robotkit.policy;
 
-
 import RobotKitPolicy;
 import RobotKitRuntime;
 import std.text.StringBuilder;
@@ -65,7 +64,9 @@ class OnnxPolicy implements std.Disposable {
   public function output(name:String):PolicyTensor return find(outputs, name, "output");
 
   static function find(tensors:Array<PolicyTensor>, name:String, kind:String):PolicyTensor {
-    for (tensor in tensors) if (tensor.name == name) return tensor;
+    for (tensor in tensors) {
+      if (tensor.name == name) return tensor;
+    }
     throw 'the policy has no $kind "$name"';
   }
 
@@ -79,7 +80,9 @@ class OnnxPolicy implements std.Disposable {
       var given = values.get(tensor.name);
       if (given == null) throw 'missing policy input "${tensor.name}"';
       if (given.length
-        != tensor.elements) throw 'policy input "${tensor.name}" needs ${tensor.elements} values, got ${given.length}';
+        != tensor.elements) {
+        throw 'policy input "${tensor.name}" needs ${tensor.elements} values, got ${given.length}';
+      }
       for (i in 0...tensor.elements) io.set_inputs(tensor.offset + i, given[i]);
     }
     check(RobotKitPolicy.rk_policy_run(owner.borrow(), io).status, "policy.run");

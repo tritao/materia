@@ -8,7 +8,7 @@ class BuildLine implements std.Disposable {
   private var closed:Bool;
 
   public function new(?plane:Plane) {
-    this.plane = plane == null ? Plane.XY() : plane;
+    this.plane = plane ?? Plane.XY();
     curves = [];
     closed = false;
   }
@@ -51,7 +51,7 @@ class BuildLine implements std.Disposable {
     close();
   }
 
-  public static function build(callback:BuildLine->Void, ?plane:Plane):Curve {
+  public static function build(callback:(BuildLine) -> Void, ?plane:Plane):Curve {
     var builder = new BuildLine(plane);
     defer builder.close();
     callback(builder);

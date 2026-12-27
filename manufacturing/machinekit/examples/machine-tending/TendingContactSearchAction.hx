@@ -53,19 +53,31 @@ class TendingContactSearchAction {
     stableRequired = policy.stableSamples;
     restGapLimit = policy.restGapLimitMm;
     if (restGapLimit != null && (!Math.isFinite(restGapLimit) || restGapLimit <= 0 || restGapLimit > 0.01
-      || expected.length != 1)) throw "Touch-and-rest locating needs one stop and at most 0.01 mm observed gap";
+      || expected.length != 1)) {
+      throw "Touch-and-rest locating needs one stop and at most 0.01 mm observed gap";
+    }
     if (expected.length == 0 || stableRequired < 1
-      || policy.numericalPenetrationLimitMm != 0.001) throw "Invalid locating identity or penetration policy";
-    for (i in 0...expected.length) if (expected[i].length == 0
-      || expected.indexOf(expected[i]) != i) throw "Invalid contact search identity";
+      || policy.numericalPenetrationLimitMm != 0.001) {
+      throw "Invalid locating identity or penetration policy";
+    }
+    for (i in 0...expected.length) {
+      if (expected[i].length == 0
+        || expected.indexOf(expected[i]) != i) {
+        throw "Invalid contact search identity";
+      }
+    }
     for (v in [travelLimit, timeout, forceLimit,
-      threshold, speedLimit, totalSpeedLimit]) if (!Math.isFinite(v) || v <= 0) throw "Invalid locating bound";
+      threshold, speedLimit, totalSpeedLimit]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Invalid locating bound";
+    }
     if (totalSpeedLimit < speedLimit) throw "Total point speed cannot be below the closing point-speed limit";
     if (threshold >= forceLimit) throw "Locating threshold must be below its force limit";
     {
       var command = policy.commandSpeedMmPerSecond;
       if (!Math.isFinite(command) || command <= 0
-        || command > speedLimit * 0.25) throw "Locating command needs explicit margin below measured point-speed limit";
+        || command > speedLimit * 0.25) {
+        throw "Locating command needs explicit margin below measured point-speed limit";
+      }
     }
   }
   /** The contacts `policy` searches for, by name. */
@@ -85,28 +97,37 @@ class TendingContactSearchAction {
       ?totalPointSpeedMmPerSecond:Float,
       ?observedGapMm:Float):Void {
     if (stopped || complete) return;
-    var totalSpeed:Float = totalPointSpeedMmPerSecond
-      == null ? speedMmPerSecond : totalPointSpeedMmPerSecond;
+    var totalSpeed:Float = totalPointSpeedMmPerSecond ?? speedMmPerSecond;
     elapsed += dt;
     if (holding) holdElapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || contacts == null) {
       stop("invalid locating feedback");
       return;
     }
-    for (v in [travelMm, forceN, penetrationMm, speedMmPerSecond, totalSpeed]) if (!Math.isFinite(v) || v < 0) {
-      stop("invalid locating feedback");
-      return;
+    for (v in [travelMm, forceN, penetrationMm, speedMmPerSecond, totalSpeed]) {
+      if (!Math.isFinite(v) || v < 0) {
+        stop("invalid locating feedback");
+        return;
+      }
     }
     var loaded = false;
-    if (forceN >= threshold) for (name in contacts) if (expected.indexOf(name) >= 0) loaded = true;
+    if (forceN >= threshold) {
+      for (name in contacts) {
+        if (expected.contains(name)) loaded = true;
+      }
+    }
     if (elapsed > timeout || holdElapsed > 2) stop("locating timeout");
     else if (travelMm > travelLimit + 0.000001) stop("locating travel exceeded");
     else if (penetrationMm > 0.001) stop("locating penetration exceeded");
     else if (forceN > forceLimit) stop("locating force exceeded");
     else if (!holding && !loaded && speedMmPerSecond > speedLimit) stop("locating closing speed exceeded");
-    else if (totalSpeed > totalSpeedLimit) stop("locating total point speed exceeded");
+    else if (totalSpeed > totalSpeedLimit) {
+      stop("locating total point speed exceeded");
+    }
     else {
-      for (name in contacts) if (expected.indexOf(name) < 0) stop("unexpected locating contact: " + name);
+      for (name in contacts) {
+        if (!expected.contains(name)) stop("unexpected locating contact: " + name);
+      }
       if (stopped) return;
       if (loaded) holding = true;
       var nearStop = false;
@@ -142,7 +163,9 @@ class TendingContactSearchAction {
     var vector = [0.0, 0, 0], axial = 0.0, maximum = 0.0, summed = 0.0;
     for (contact in contacts) {
       if ((contact.bodyA
-        == body) == (contact.bodyB == body)) throw "Contact load must belong to exactly one selected body";
+        == body) == (contact.bodyB == body)) {
+        throw "Contact load must belong to exactly one selected body";
+      }
       var force = contact.force;
       if (force.length != 3) throw "Contact load requires a measured force vector";
       var sign = contact.bodyA == body ? 1.0 : -1.0, squared = 0.0, projection = 0.0;
@@ -216,7 +239,9 @@ class TendingContactSearchAction {
     if (closingPointSpeed(0.000156,
       0, 0.04) != 0 || closingPointSpeed(-0.000156, 0, 0.04) != 0.000156 || Math.abs(closingPointSpeed(0.000156,
       0.01,
-      0.04) - 0.0004) > 1e-12) throw "Directional point-speed bound lost recoil or rotation";
+      0.04) - 0.0004) > 1e-12) {
+      throw "Directional point-speed bound lost recoil or rotation";
+    }
     var recoil = new TendingContactSearchAction(p);
     recoil.observe(0.01, 0.5, [], 0, 0, 0, false, 0.051);
     if (!recoil.stopped) throw "Outward recoil bypassed its total-speed limit";
@@ -224,7 +249,9 @@ class TendingContactSearchAction {
     settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.005, false, 0.005);
     settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.02, false, 0.03);
     if (settling.stopped
-      || settling.complete || !settling.holding) throw "Bounded contact settling must hold without releasing";
+      || settling.complete || !settling.holding) {
+      throw "Bounded contact settling must hold without releasing";
+    }
     settling.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.02, false, 0.051);
     if (!settling.stopped) throw "Contact hold bypassed its total point-speed ceiling";
     var touch = new TendingContactSearchAction(p);
@@ -259,7 +286,9 @@ class TendingContactSearchAction {
     var load = contactLoad(forces, 7, [0.0, 0, 1]);
     if (Math.abs(load.axialN - 3.95) > 1e-12
       || load.resultantN >= 5 || load.summedMagnitudesN <= 5 || load.maximumContactN
-      >= 5) throw "Opposing friction must cancel only in the resultant, not axial/contact loads";
+      >= 5) {
+      throw "Opposing friction must cancel only in the resultant, not axial/contact loads";
+    }
     var swapped = [
       measured(8, 7, [-1.7, 0.0, -2.35]),
       measured(7, 8, [-1.55, 0.0, 1.6])
@@ -275,7 +304,9 @@ class TendingContactSearchAction {
     recoiled.observe(0.01, 0.5, [stop], 0.2, 0.0001, 0.005, false, 0.005, -0.0001);
     for (_ in 0...10) recoiled.observe(0.01, 0.5, [], 0, 0, 0, true, 0, 0.002);
     if (!recoiled.complete
-      || recoiled.stopped) throw "Measured touch followed by bounded stationary recoil did not locate";
+      || recoiled.stopped) {
+      throw "Measured touch followed by bounded stationary recoil did not locate";
+    }
     var untouched = new TendingContactSearchAction(datum);
     for (_ in 0...10) untouched.observe(0.01, 0.5, [], 0, 0, 0, true, 0, 0.002);
     if (untouched.holding || untouched.complete) throw "Near-stop geometry fabricated a touch";

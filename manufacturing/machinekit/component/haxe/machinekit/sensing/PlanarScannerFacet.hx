@@ -20,14 +20,18 @@ class PlanarScannerFacet implements ComponentFacet {
   public function check(component:MachineComponent):Void {
     component.connector(scanConnector);
     if (rayCount < 2 || !(maxRangeMeters > 0)
-      || !(rateHz > 0)) throw 'Planar scanner on "${component.designation}" needs rays, a range and a rate';
+      || !(rateHz > 0)) {
+      throw 'Planar scanner on "${component.designation}" needs rays, a range and a rate';
+    }
   }
 
   public function describe():String return 'planar scanner $scanConnector $rayCount rays $maxRangeMeters m $rateHz Hz';
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<PlanarScannerFacet> {
-    for (facet in component.facets()) if (facet is PlanarScannerFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is PlanarScannerFacet) return facet;
+    }
     return null;
   }
 }

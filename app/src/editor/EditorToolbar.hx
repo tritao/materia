@@ -45,9 +45,10 @@ class EditorToolbar {
       new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow()))
     ];
     final part = app.scene.part;
-    if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0)
+    if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0) {
       viewportRows.push(new Keyed("part-timeline", PartTimeline.build(part,
         !part.editingFeature && !app.documents.blocked() && !app.simulation.isActive(), app.invalidateView)));
+    }
     if (hobberControls != null) viewportRows.insert(1, new Keyed("machine-scenario", hobberControls));
     return new Column(viewportRows, ReferenceEditorApp.fillStyle());
   }
@@ -79,14 +80,18 @@ class EditorToolbar {
     function toolWidth(label:String, iconSize:Float, iconCount:Int = 1):Float {
       var labelWidth = 0.0;
       if (label != "") {
-        if (context.fonts == null) labelWidth = label.codePointCount() * labelTextStyle.fontSize;
+        if (context.fonts == null) {
+          labelWidth = label.codePointCount() * labelTextStyle.fontSize;
+        }
         else {
           var layout = labelLayout;
           if (layout == null) {
             layout = TextLayout.create(context.fonts, label, 100000.0,
               labelTextStyle, labelParagraphStyle);
             labelLayout = layout;
-          } else layout.setText(label);
+          } else {
+            layout.setText(label);
+          }
           labelWidth = layout.measure().width;
         }
       }
@@ -111,7 +116,7 @@ class EditorToolbar {
     // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
     var cramped = tiny && availableWidth < 310.0;
     var triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
-    if (labelLayout != null) labelLayout.dispose();
+    labelLayout?.dispose();
     var toolStyle = new LayoutStyle {padding = new Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
 
     var options = new Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
@@ -155,8 +160,10 @@ class EditorToolbar {
     var groupDivider = new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
       app.appearance.theme.tokens.border);
     controls.push(new Keyed("group-divider", groupDivider));
-    for (tool in gridActions) controls.push(new Keyed(tool.key,
-      action(app, tool.command, tool.label, tool.icon, compact, toolStyle)));
+    for (tool in gridActions) {
+      controls.push(new Keyed(tool.key,
+        action(app, tool.command, tool.label, tool.icon, compact, toolStyle)));
+    }
     controls.push(new Keyed("options", compact
       ? new Tooltip(options, new Text("View options · grid " + spacing + " m"), 0.0, 34.0) : options));
     var visibilityLabel = compact ? "" : "Visibility";
@@ -188,10 +195,10 @@ class EditorToolbar {
       ? new Tooltip(edgeMode, new Text("CAD display: " + edgeLabel), 0.0, 34.0) : edgeMode));
 
     // While a jointed part is dragged, say whether it follows the cursor and why.
-    var dragMessage = app.perspectiveViewport == null ? null : app.perspectiveViewport.assemblyDragMessage();
-    var mateMessage = app.perspectiveViewport == null ? null : app.perspectiveViewport.matePickMessage();
-    var message:Null<String> = mateMessage != null ? mateMessage : dragMessage != null ? dragMessage
-      : app.collisionSummary;
+    var dragMessage = app.perspectiveViewport?.assemblyDragMessage();
+    var mateMessage = app.perspectiveViewport?.matePickMessage();
+    var message:Null<String> = mateMessage ?? (dragMessage != null ? dragMessage
+      : app.collisionSummary);
     if (message != null) {
       var status = new MiddleEllipsisText(message, false,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
@@ -269,30 +276,36 @@ class EditorToolbar {
         () -> app.addPresentationStep(controlsViewport),
         () -> app.editPresentationOffset(controlsViewport))));
     }
-    if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed("project",
-      ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens, app.kinematicPreview != null,
-      app.stopForVariants)));
-    if (app.missionController.hasWork()) sceneControls.push(new Keyed("mission",
-      MissionStatusView.build(app.missionController, app.appearance.theme.tokens, () -> {
-        app.workspace.open("mission", app.workspace.isOpen("sensors") ? "sensors" : "inspector");
-        app.workspace.activate("mission");
-        app.invalidateView();
-      })));
-    if (sceneControls.length > 0) layers.push(new StackChild("project-controls",
-      app.sceneCard.layer(sceneControls,
-      SceneControlsCard.summary(app.perspectiveViewport != null && app.perspectiveViewport.presentation != null
-      ? PresentationControls.lastViewLabel : null,
-      SceneControlsCard.variantLabel(variantState.variants, variantState.selected)),
-      app.simulation.isRunning(),
-      availableWidth,
-      () -> app.invalidateView(),
-      app.appearance.theme.tokens),
-      0,
-      0,
-      2,
-      LayoutAxis.grow(),
-      LayoutAxis.grow(),
-      false));
+    if (variantState.variants.length > 0 || variantState.error != null) {
+      sceneControls.push(new Keyed("project",
+        ProjectVariantView.build(app.projectVariants, app.appearance.theme.tokens, app.kinematicPreview != null,
+        app.stopForVariants)));
+    }
+    if (app.missionController.hasWork()) {
+      sceneControls.push(new Keyed("mission",
+        MissionStatusView.build(app.missionController, app.appearance.theme.tokens, () -> {
+          app.workspace.open("mission", app.workspace.isOpen("sensors") ? "sensors" : "inspector");
+          app.workspace.activate("mission");
+          app.invalidateView();
+        })));
+    }
+    if (sceneControls.length > 0) {
+      layers.push(new StackChild("project-controls",
+        app.sceneCard.layer(sceneControls,
+        SceneControlsCard.summary(app.perspectiveViewport != null && app.perspectiveViewport.presentation != null
+        ? PresentationControls.lastViewLabel : null,
+        SceneControlsCard.variantLabel(variantState.variants, variantState.selected)),
+        app.simulation.isRunning(),
+        availableWidth,
+        () -> app.invalidateView(),
+        app.appearance.theme.tokens),
+        0,
+        0,
+        2,
+        LayoutAxis.grow(),
+        LayoutAxis.grow(),
+        false));
+    }
     if (app.mode == EditorMode.Simulate && app.inspectionCamera.overlay) {
       var cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
       // The layer is as high as the 3D view, so the picture shrinks to end inside it. Around the picture the pointer

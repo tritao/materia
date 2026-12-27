@@ -13,9 +13,11 @@ class AssemblyPartInertia {
       } {
     if (part == null || !Math.isFinite(scale) || scale <= 0 || !Math.isFinite(mass) || mass <= 0
       || !Math.isFinite(part.volume) || part.volume <= 0 || part.centerOfMass == null || part.centerOfMass.length != 3
-      || origin == null || origin.length != 3) throw "CAD body inertia needs valid mass, units, volume and origin";
+      || origin == null || origin.length != 3) {
+      throw "CAD body inertia needs valid mass, units, volume and origin";
+    }
     var physicalInertia = part.physicalInertiaKgM2;
-    var source = physicalInertia == null ? part.inertia : physicalInertia;
+    var source = physicalInertia ?? part.inertia;
     if (source == null || source.length != 9) throw "CAD body inertia needs a centroidal tensor";
     var factor = mass / part.volume * scale * scale;
     if (physicalInertia != null) {
@@ -26,8 +28,12 @@ class AssemblyPartInertia {
     }
     var center = [for (i in 0...3)(part.centerOfMass[i] - origin[i]) * scale];
     var tensor = [for (value in source) value * factor];
-    for (value in center) if (!Math.isFinite(value)) throw "CAD body centre must be finite";
-    for (value in tensor) if (!Math.isFinite(value)) throw "CAD body inertia must be finite";
+    for (value in center) {
+      if (!Math.isFinite(value)) throw "CAD body centre must be finite";
+    }
+    for (value in tensor) {
+      if (!Math.isFinite(value)) throw "CAD body inertia must be finite";
+    }
     return {center: center, tensor: tensor};
   }
 }

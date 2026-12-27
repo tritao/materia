@@ -29,47 +29,47 @@ class OledModule extends HmiPart {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   // Vendor drawing 2_42inch_oled_module-sku25742 (millimetres).
-  static inline var GLASS_WIDTH:Float = 60.5;
-  static inline var GLASS_HEIGHT:Float = 37.0;
-  static inline var GLASS_THICKNESS:Float = 1.5;
-  static inline var VIEW_WIDTH:Float = 57.01;
-  static inline var VIEW_HEIGHT:Float = 29.49;
+  static inline final GLASS_WIDTH:Float = 60.5;
+  static inline final GLASS_HEIGHT:Float = 37.0;
+  static inline final GLASS_THICKNESS:Float = 1.5;
+  static inline final VIEW_WIDTH:Float = 57.01;
+  static inline final VIEW_HEIGHT:Float = 29.49;
   /** The active area's centre is this far above the glass's centre. */
-  static inline var ACTIVE_OFFSET:Float = 2.675;
-  static inline var PCB_WIDTH:Float = 61.5;
-  static inline var PCB_HEIGHT:Float = 39.5;
-  static inline var PCB_THICKNESS:Float = 1.6;
-  static inline var PCB_CORNER:Float = 1.25;
+  static inline final ACTIVE_OFFSET:Float = 2.675;
+  static inline final PCB_WIDTH:Float = 61.5;
+  static inline final PCB_HEIGHT:Float = 39.5;
+  static inline final PCB_THICKNESS:Float = 1.6;
+  static inline final PCB_CORNER:Float = 1.25;
   /** Front of the board behind the glass's front. */
-  static inline var PCB_DEPTH:Float = 4.0;
-  static inline var HOLE_DX:Float = 27.75;
-  static inline var HOLE_DY:Float = 16.25;
-  static inline var HOLE_DIAMETER:Float = 2.7;
-  static inline var BOSS_DIAMETER:Float = 6.4;
+  static inline final PCB_DEPTH:Float = 4.0;
+  static inline final HOLE_DX:Float = 27.75;
+  static inline final HOLE_DY:Float = 16.25;
+  static inline final HOLE_DIAMETER:Float = 2.7;
+  static inline final BOSS_DIAMETER:Float = 6.4;
   /** Clamp bar bosses: just outside the board's edges, in the strip above the flex connector. */
-  static inline var CLAMP_X:Float = 34.5;
-  static inline var CLAMP_THICKNESS:Float = 2.5;
+  static inline final CLAMP_X:Float = 34.5;
+  static inline final CLAMP_THICKNESS:Float = 2.5;
   /** The frame's rails over the board's back edge: side rails and top and bottom rails (to the opening's edge). */
-  static inline var RAIL_SIDE:Float = 3.15;
-  static inline var RAIL_END:Float = 4.55;
+  static inline final RAIL_SIDE:Float = 3.15;
+  static inline final RAIL_END:Float = 4.55;
   /** The ears' rows, from the board's centre line. */
-  static inline var CLAMP_ROW:Float = 17.3;
-  static inline var EAR_WIDTH:Float = 4.25;
+  static inline final CLAMP_ROW:Float = 17.3;
+  static inline final EAR_WIDTH:Float = 4.25;
   /** The flex circuit passes through the bottom rail here (half width), and small parts under it need this relief. */
-  static inline var FLEX_OPENING:Float = 8.5;
-  static inline var RELIEF_FROM:Float = -24.2;
-  static inline var RELIEF_TO:Float = -13.2;
-  static inline var RELIEF_DEPTH:Float = 1.3;
-  static inline var CLAMP_HOLE:Float = 2.7;
+  static inline final FLEX_OPENING:Float = 8.5;
+  static inline final RELIEF_FROM:Float = -24.2;
+  static inline final RELIEF_TO:Float = -13.2;
+  static inline final RELIEF_DEPTH:Float = 1.3;
+  static inline final CLAMP_HOLE:Float = 2.7;
   /** Locating pegs through the board's upper holes: 2.4 mm in the 2.7 mm holes, ending 0.7 mm short of the glass. */
-  static inline var PEG_DIAMETER:Float = 2.4;
-  static inline var PEG_PAD:Float = 5.0;
-  static inline var PEG_CLEARANCE:Float = 0.7;
-  static inline var HEADER_PITCH:Float = 2.54;
-  static inline var HEADER_PINS:Int = 7;
+  static inline final PEG_DIAMETER:Float = 2.4;
+  static inline final PEG_PAD:Float = 5.0;
+  static inline final PEG_CLEARANCE:Float = 0.7;
+  static inline final HEADER_PITCH:Float = 2.54;
+  static inline final HEADER_PINS:Int = 7;
   /** From the header body's inboard face to the pins' ends. */
-  static inline var HEADER_LENGTH:Float = 11.1;
-  static inline var CONNECTOR_HEIGHT:Float = 3.4;
+  static inline final HEADER_LENGTH:Float = 11.1;
+  static inline final CONNECTOR_HEIGHT:Float = 3.4;
 
   static function inputs():Array<ComponentParameter> return [
     HmiPart.basisParameter("catalog"),
@@ -116,7 +116,6 @@ class OledModule extends HmiPart {
   }
   override public function componentType():Null<ComponentType> return recipeType();
 
-
   /** The glass's centre, and the board's, below the active area's. */
   static function boardCentre():Float return -ACTIVE_OFFSET;
   /** The board's front stands this far behind the glass's back: the boss that holds it off the plate. */
@@ -136,11 +135,13 @@ class OledModule extends HmiPart {
       boardCentre(),
       boardBack() - CLAMP_THICKNESS)];
     var i = 0;
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      i++;
-      var y = boardCentre() + sy * CLAMP_ROW;
-      result.push(new PanelHardware('insert-$i', insert, sx * CLAMP_X, y, boardBack(), true));
-      result.push(new PanelHardware('screw-$i', screw, sx * CLAMP_X, y, boardBack() - CLAMP_THICKNESS, true));
+    for (sx in [-1.0, 1.0]) {
+      for (sy in [-1.0, 1.0]) {
+        i++;
+        var y = boardCentre() + sy * CLAMP_ROW;
+        result.push(new PanelHardware('insert-$i', insert, sx * CLAMP_X, y, boardBack(), true));
+        result.push(new PanelHardware('screw-$i', screw, sx * CLAMP_X, y, boardBack() - CLAMP_THICKNESS, true));
+      }
     }
     return result;
   }
@@ -158,23 +159,27 @@ class OledModule extends HmiPart {
       [box(b, PCB_WIDTH - 2 * RAIL_SIDE, PCB_HEIGHT - 2 * RAIL_END, CLAMP_THICKNESS + 2.0, 0.0, 0.0, -1.0)],
       ["opening"]), "Ring");
     var parts:Array<Feature> = [ring];
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      var at = (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper");
-      // An ear: a web out from the rail to a boss-sized pad around the screw.
-      var webX = (halfW + CLAMP_X) / 2;
-      parts.push(b.label(box(b, CLAMP_X - halfW + 1.0, EAR_WIDTH, CLAMP_THICKNESS, sx * webX, sy * CLAMP_ROW, 0.0),
-        'Ear web $at'));
-      parts.push(b.label(post(b, BOSS_DIAMETER / 2, 0.0, CLAMP_THICKNESS, sx * CLAMP_X, sy * CLAMP_ROW),
-        'Ear pad $at'));
-      // A peg through the board's hole, on a pad that fills the corner of the opening.
-      parts.push(b.label(post(b, PEG_PAD / 2, 0.0, CLAMP_THICKNESS, sx * HOLE_DX, sy * HOLE_DY), 'Peg pad $at'));
-      parts.push(b.label(post(b, PEG_DIAMETER / 2, CLAMP_THICKNESS, CLAMP_THICKNESS + PCB_THICKNESS + PEG_CLEARANCE,
-        sx * HOLE_DX, sy * HOLE_DY), 'Peg $at'));
+    for (sx in [-1.0, 1.0]) {
+      for (sy in [-1.0, 1.0]) {
+        var at = (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper");
+        // An ear: a web out from the rail to a boss-sized pad around the screw.
+        var webX = (halfW + CLAMP_X) / 2;
+        parts.push(b.label(box(b, CLAMP_X - halfW + 1.0, EAR_WIDTH, CLAMP_THICKNESS, sx * webX, sy * CLAMP_ROW, 0.0),
+          'Ear web $at'));
+        parts.push(b.label(post(b, BOSS_DIAMETER / 2, 0.0, CLAMP_THICKNESS, sx * CLAMP_X, sy * CLAMP_ROW),
+          'Ear pad $at'));
+        // A peg through the board's hole, on a pad that fills the corner of the opening.
+        parts.push(b.label(post(b, PEG_PAD / 2, 0.0, CLAMP_THICKNESS, sx * HOLE_DX, sy * HOLE_DY), 'Peg pad $at'));
+        parts.push(b.label(post(b, PEG_DIAMETER / 2, CLAMP_THICKNESS, CLAMP_THICKNESS + PCB_THICKNESS + PEG_CLEARANCE,
+          sx * HOLE_DX, sy * HOLE_DY), 'Peg $at'));
+      }
     }
     var tools:Array<Feature> = [], labels:Array<String> = [];
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      tools.push(post(b, CLAMP_HOLE / 2, -1.0, CLAMP_THICKNESS + 1.0, sx * CLAMP_X, sy * CLAMP_ROW));
-      labels.push("screw hole " + (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper"));
+    for (sx in [-1.0, 1.0]) {
+      for (sy in [-1.0, 1.0]) {
+        tools.push(post(b, CLAMP_HOLE / 2, -1.0, CLAMP_THICKNESS + 1.0, sx * CLAMP_X, sy * CLAMP_ROW));
+        labels.push("screw hole " + (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper"));
+      }
     }
     // The flex circuit passes through the bottom rail; small parts under it get a shallow relief.
     tools.push(box(b, 2 * FLEX_OPENING, RAIL_END + 1.0, CLAMP_THICKNESS + 2.0, 0.0, -halfH + RAIL_END / 2 - 0.5, -1.0));
@@ -215,10 +220,12 @@ class OledModule extends HmiPart {
     var board = b.label(b.extrude(b.roundedRectangle(PCB_WIDTH, PCB_HEIGHT, PCB_CORNER,
       plane(0.0, boardCentre(), boardBack())), PCB_THICKNESS), "Board");
     var tools:Array<Feature> = [], labels:Array<String> = [];
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) {
-      tools.push(post(b, HOLE_DIAMETER / 2, boardBack() - 1.0, boardBack() + PCB_THICKNESS + 1.0, sx * HOLE_DX,
-        boardCentre() + sy * HOLE_DY));
-      labels.push("mounting hole " + (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper"));
+    for (sx in [-1.0, 1.0]) {
+      for (sy in [-1.0, 1.0]) {
+        tools.push(post(b, HOLE_DIAMETER / 2, boardBack() - 1.0, boardBack() + PCB_THICKNESS + 1.0, sx * HOLE_DX,
+          boardCentre() + sy * HOLE_DY));
+        labels.push("mounting hole " + (sx < 0 ? "left " : "right ") + (sy < 0 ? "lower" : "upper"));
+      }
     }
     return b.label(b.cutAll(board, tools, labels), "Mounting holes");
   }

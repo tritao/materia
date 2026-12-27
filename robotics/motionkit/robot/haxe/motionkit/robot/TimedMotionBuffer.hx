@@ -43,7 +43,7 @@ private class BufferRevision {
     if (disposed) return;
     disposed = true;
     trajectory.dispose();
-    if (nextBuffer != null) nextBuffer.dispose();
+    nextBuffer?.dispose();
     nextBuffer = null;
   }
 }
@@ -81,7 +81,9 @@ class TimedMotionBuffer implements std.Disposable {
     if (settings == null || !Math.isFinite(settings.pressureAdvance) || settings.pressureAdvance < 0
       || !Math.isFinite(settings.pressureAdvanceWindow) || settings.pressureAdvanceWindow <= 0
       || !Math.isFinite(settings.shapingDelay) || settings.shapingDelay < 0 || !Math.isFinite(eventLeadSeconds)
-      || eventLeadSeconds < 0) throw "Motion filter settings must be finite with a positive pressure window";
+      || eventLeadSeconds < 0) {
+      throw "Motion filter settings must be finite with a positive pressure window";
+    }
     this.projection = projection;
     this.drivenJoint = drivenJoint;
     pressureAdvance = settings.pressureAdvance;
@@ -90,7 +92,9 @@ class TimedMotionBuffer implements std.Disposable {
     impulses = authored == null ? null : [for (joint in authored) new ShaperImpulses(joint.delays, joint.amplitudes)];
     lagSeconds = impulses == null ? 0.0 : settings.shapingDelay;
     var tail = 0.0;
-    if (impulses != null) for (joint in impulses) tail = Math.max(tail, joint.tail());
+    if (impulses != null) {
+      for (joint in impulses) tail = Math.max(tail, joint.tail());
+    }
     tailNs = Trajectory.nanoseconds(tail);
     var half = Trajectory.nanoseconds(pressureWindow * 0.5);
     if (Int64.compare(half, Int64.ofInt(1)) < 0) half = Int64.ofInt(1);
@@ -105,7 +109,9 @@ class TimedMotionBuffer implements std.Disposable {
     futureNs = Int64.compare(eventFuture, taperNs) > 0 ? eventFuture : taperNs;
     maximumNs = maximumChunkSeconds == null ? null : Trajectory.nanoseconds(maximumChunkSeconds);
     if (maximumNs != null && Int64.compare(maximumNs,
-      Int64.ofInt(0)) <= 0) throw "A publication budget must contain an integer clock tick";
+      Int64.ofInt(0)) <= 0) {
+      throw "A publication budget must contain an integer clock tick";
+    }
   }
 
   public function publishedThrough():Int64 return published;
@@ -125,17 +131,25 @@ class TimedMotionBuffer implements std.Disposable {
     if (history == null || replacement == null || Int64.compare(outputAnchorNs, history.originNs) < 0
       || Int64.compare(inputAnchorNs,
       outputAnchorNs) < 0 || Int64.compare(inputAnchorNs,
-      history.endNs) > 0) throw "Replacement filter clocks lie outside retained source history";
+      history.endNs) > 0) {
+      throw "Replacement filter clocks lie outside retained source history";
+    }
     var result = new TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
     if (Int64.compare(history.originNs, Int64.ofInt(0)) > 0
       && Int64.compare(Int64.sub(outputAnchorNs, history.originNs),
-      result.pastNs) < 0) throw "Replacement filter has insufficient retained past context";
+      result.pastNs) < 0) {
+      throw "Replacement filter has insufficient retained past context";
+    }
     var nextEnd = Int64.add(inputAnchorNs, replacement.durationNanoseconds());
     if (Int64.compare(nextEnd, inputAnchorNs) <= 0 || Int64.compare(Int64.add(nextEnd,
-      result.tailNs), nextEnd) < 0) throw "Replacement filter duration is empty or overflows the clock";
+      result.tailNs), nextEnd) < 0) {
+      throw "Replacement filter duration is empty or overflows the clock";
+    }
     var begin = Int64.sub(outputAnchorNs, result.pastNs);
     if (Int64.compare(begin,
-      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) {
+      begin = history.originNs;
+    }
     var prefix:Null<Trajectory> = null;
     try {
       if (Int64.compare(inputAnchorNs, begin) > 0) prefix = history.copyRange(begin, inputAnchorNs);
@@ -148,10 +162,10 @@ class TimedMotionBuffer implements std.Disposable {
       result.end = nextEnd;
       result.published = outputAnchorNs;
       result.finalInput = true;
-      if (prefix != null) prefix.dispose();
+      prefix?.dispose();
       return result;
     } catch (error:Exception) {
-      if (prefix != null) prefix.dispose();
+      prefix?.dispose();
       result.dispose();
       throw error;
     }
@@ -168,7 +182,9 @@ class TimedMotionBuffer implements std.Disposable {
       eventLeadSeconds:Float = 0.0):TimedMotionBuffer {
     if (history == null || Int64.compare(outputAnchorNs, history.originNs) < 0 || Int64.compare(inputAnchorNs,
       outputAnchorNs) < 0 || Int64.compare(inputAnchorNs,
-      history.endNs) > 0) throw "Continuation clocks lie outside retained source history";
+      history.endNs) > 0) {
+      throw "Continuation clocks lie outside retained source history";
+    }
     var result = new TimedMotionBuffer(history.filters(),
       history.projection(),
       history.drivenJoint,
@@ -176,10 +192,14 @@ class TimedMotionBuffer implements std.Disposable {
       eventLeadSeconds);
     if (Int64.compare(history.originNs, Int64.ofInt(0)) > 0
       && Int64.compare(Int64.sub(outputAnchorNs, history.originNs),
-      result.pastNs) < 0) throw "Continuation filter has insufficient retained past context";
+      result.pastNs) < 0) {
+      throw "Continuation filter has insufficient retained past context";
+    }
     var begin = Int64.sub(outputAnchorNs, result.pastNs);
     if (Int64.compare(begin,
-      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) {
+      begin = history.originNs;
+    }
     if (Int64.compare(inputAnchorNs, begin) > 0) result.buffer = history.copyRange(begin, inputAnchorNs);
     result.origin = begin;
     result.end = inputAnchorNs;
@@ -197,10 +217,14 @@ class TimedMotionBuffer implements std.Disposable {
     var finish = Int64.add(history.endNs, result.tailNs);
     if (Int64.compare(finish, history.endNs) <= 0 || Int64.compare(outputAnchorNs, history.endNs) < 0
       || Int64.compare(outputAnchorNs,
-      finish) >= 0) throw "Final filter-tail anchor lies outside its remaining output";
+      finish) >= 0) {
+      throw "Final filter-tail anchor lies outside its remaining output";
+    }
     var begin = Int64.sub(outputAnchorNs, result.pastNs);
     if (Int64.compare(begin,
-      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) {
+      begin = history.originNs;
+    }
     result.buffer = history.copyRange(begin, history.endNs);
     result.origin = begin;
     result.end = history.endNs;
@@ -216,7 +240,9 @@ class TimedMotionBuffer implements std.Disposable {
     ensureLive();
     var source = buffer;
     if (source == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(beginNs,
-      published) != 0) throw "Motion history needs the current unpublished interval";
+      published) != 0) {
+      throw "Motion history needs the current unpublished interval";
+    }
     var begin = Int64.sub(beginNs, pastNs), finish = Int64.add(endNs, futureNs);
     if (Int64.compare(begin, origin) < 0) begin = origin;
     if (Int64.compare(finish, endNs) < 0 || Int64.compare(finish, end) > 0) finish = end;
@@ -248,14 +274,16 @@ class TimedMotionBuffer implements std.Disposable {
     var duration = raw.durationNanoseconds(), nextEnd = Int64.add(end, duration);
     if (Int64.compare(duration, Int64.ofInt(0)) <= 0 || Int64.compare(nextEnd, end) <= 0
       || Int64.compare(Int64.add(nextEnd, tailNs),
-      nextEnd) < 0) throw "Motion filter input duration is empty or overflows the clock";
+      nextEnd) < 0) {
+      throw "Motion filter input duration is empty or overflows the clock";
+    }
     var previous = buffer;
     var copied = previous == null ? raw.sliceTicks(Int64.ofInt(0), duration) : Trajectory.concatenate([previous, raw]);
     buffer = copied;
     end = nextEnd;
     finalInput = finalRange;
     revision = null;
-    if (previous != null) previous.dispose();
+    previous?.dispose();
   }
 
   public function preview():Null<TimedMotionChunk> {
@@ -272,7 +300,9 @@ class TimedMotionBuffer implements std.Disposable {
     // may be shorter because its endpoint is independently certified at rest.
     if (!finalInput && limit != null && Int64.compare(Int64.sub(available, published), limit) < 0) return null;
     if (limit != null && Int64.compare(limit,
-      Int64.sub(available, published)) < 0) wanted = Int64.add(published, limit);
+      Int64.sub(available, published)) < 0) {
+      wanted = Int64.add(published, limit);
+    }
     var current = new BufferRevision();
     var owned:Array<Trajectory> = [];
     var output:Null<Trajectory> = null, retained:Null<Trajectory> = null;
@@ -316,8 +346,8 @@ class TimedMotionBuffer implements std.Disposable {
       return result;
     } catch (error:Exception) {
       for (part in owned) part.dispose();
-      if (output != null) output.dispose();
-      if (retained != null) retained.dispose();
+      output?.dispose();
+      retained?.dispose();
       throw error;
     }
   }
@@ -327,7 +357,9 @@ class TimedMotionBuffer implements std.Disposable {
     ensureLive();
     if (chunk == null || chunk.disposed || revision == null || chunk.revision != revision
       || Int64.compare(chunk.startNs,
-      published) != 0) throw "Motion filter preview is stale or foreign";
+      published) != 0) {
+      throw "Motion filter preview is stale or foreign";
+    }
     var previous = buffer;
     buffer = chunk.nextBuffer;
     chunk.nextBuffer = null;
@@ -335,14 +367,14 @@ class TimedMotionBuffer implements std.Disposable {
     published = chunk.endNs;
     done = chunk.finalChunk;
     revision = null;
-    if (previous != null) previous.dispose();
+    previous?.dispose();
   }
 
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
     revision = null;
-    if (buffer != null) buffer.dispose();
+    buffer?.dispose();
     buffer = null;
   }
   function ensureLive():Void {

@@ -5,32 +5,32 @@ import cadkit.modeling.Vector;
 typedef BlendGuide = {points:Array<Vector>, closed:Bool};
 
 /**
-	Guides the program drops onto the part and the process plan times (DT9c), in the part frame.
+  Guides the program drops onto the part and the process plan times (DT9c), in the part frame.
 
-	The Ø16 finisher's waterline laps step 20 mm down a wall; where something stands out below the wall's foot (the drum
-	under the stem, a tab or the stem under the drum) it cannot come back in under a lap that was pushed off, and the
-	roughing allowance stays on the wall above it. A rest lap runs the finisher once round the wall, just off it, its bottom
-	resting on whatever stands below, and its side takes that allowance.
+  The Ø16 finisher's waterline laps step 20 mm down a wall; where something stands out below the wall's foot (the drum
+  under the stem, a tab or the stem under the drum) it cannot come back in under a lap that was pushed off, and the
+  roughing allowance stays on the wall above it. A rest lap runs the finisher once round the wall, just off it, its bottom
+  resting on whatever stands below, and its side takes that allowance.
 
-	Where the Ø6 ball (T05) finishes the housing's blends:
+  Where the Ø6 ball (T05) finishes the housing's blends:
 
-	- The drum–stem junction, from Op 1's socket index: loops round the stem from where the ball meets the stem wall out
-	  across the band the Ø16 finisher leaves in the concave corner (its radius), over the drum while its surface faces the
-	  spindle within `STEEPEST`.
-	- Each tab's blend into the drum, from Op 2's tab index: lines along the drum's straight generators over the tab and
-	  the corners Op 1's finisher left round it.
+  - The drum–stem junction, from Op 1's socket index: loops round the stem from where the ball meets the stem wall out
+    across the band the Ø16 finisher leaves in the concave corner (its radius), over the drum while its surface faces the
+    spindle within `STEEPEST`.
+  - Each tab's blend into the drum, from Op 2's tab index: lines along the drum's straight generators over the tab and
+    the corners Op 1's finisher left round it.
 
-	Lines are a stepover apart that leaves `SCALLOP` between ball passes on a surface square to the tool.
-**/
+  Lines are a stepover apart that leaves `SCALLOP` between ball passes on a surface square to the tool.
+ **/
 class DrillTapGuides {
   /** Cusp height left between ball passes, mm: a tenth of the blends' tolerance, a fine cosmetic finish. */
-  public static inline var SCALLOP:Float = 0.01;
+  public static inline final SCALLOP:Float = 0.01;
   /** The drum is finished from the socket index while its normal is within this of the tool axis, degrees. */
-  public static inline var STEEPEST:Float = 75;
+  public static inline final STEEPEST:Float = 75;
   /** Ball loops and rest laps keep this far off a wall the finisher has already cut, mm. */
-  public static inline var WALL_CLEARANCE:Float = 0.02;
+  public static inline final WALL_CLEARANCE:Float = 0.02;
   /** Guide sampling along a loop or line, mm. */
-  public static inline var STEP:Float = 0.25;
+  public static inline final STEP:Float = 0.25;
 
   public static function stepover(ball:Float):Float return 2 * Math.sqrt(SCALLOP * (2 * ball - SCALLOP));
 
@@ -38,7 +38,7 @@ class DrillTapGuides {
   public static function junctionReach():Float return ReferenceHousing.RADIUS * Math.sin(STEEPEST * Math.PI / 180);
 
   /** The finisher's rest lap round a contour feature's wall: the drum about Z, the stem about Y, its side off the wall by
-	 * `WALL_CLEARANCE`. */
+   * `WALL_CLEARANCE`. */
   public static function restLap(feature:HousingFeature, tooling:DrillTapTooling):BlendGuide {
     var rho = ReferenceHousing.RADIUS + tooling.get("T03").diameter / 2 + WALL_CLEARANCE, e = feature.entry;
     var n = Math.ceil(2 * Math.PI * rho / STEP), stem = Math.abs(feature.approach.y) > 0.5;

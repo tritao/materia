@@ -32,19 +32,19 @@ import haxeon.ui.widgets.layout.ScopedStyleSheet;
  */
 class StartExamplePreview {
   /** The size the drawings are laid out in. A wider or narrower card keeps them centred. */
-  static inline var DRAWING_WIDTH:Float = 226.0;
-  static inline var DRAWING_HEIGHT:Float = 88.0;
+  static inline final DRAWING_WIDTH:Float = 226.0;
+  static inline final DRAWING_HEIGHT:Float = 88.0;
 
   /** The gap between a screenshot and the card's edge. */
-  static inline var FRAME_MARGIN:Float = 4.0;
-  static inline var FRAME_BORDER:Float = 1.0;
-  static inline var FRAME_RADIUS:Float = 5.0;
+  static inline final FRAME_MARGIN:Float = 4.0;
+  static inline final FRAME_BORDER:Float = 1.0;
+  static inline final FRAME_RADIUS:Float = 5.0;
 
   /** Where screenshots ship, from the repository root. */
-  static inline var REPOSITORY_DIRECTORY = "app/assets/previews";
+  static inline final REPOSITORY_DIRECTORY = "app/assets/previews";
 
   /** Where they ship beside an installed program, and in `app/`. */
-  static inline var INSTALLED_DIRECTORY = "assets/previews";
+  static inline final INSTALLED_DIRECTORY = "assets/previews";
 
   /** Screenshots by example or family id; null records one that is missing or failed to load, so it is tried once. */
   @:processWide("shipped pictures, which do not change during a run, on the editor's thread")
@@ -121,13 +121,15 @@ class StartExamplePreview {
 
   /** The first readable `id`.png, then `id`.jpg; null without one, or without a renderer to hold it. */
   static function load(id:String):Null<Image> {
-    for (extension in ["png", "jpg"]) for (directory in directories()) {
-      var path = std.fs.Path.of(directory).join(id + "." + extension).toString();
-      if (!std.fs.Files.metadata(path).isOk()) continue;
-      try {
-        return Image.loadFile(path, ImageFilter.Linear);
-      } catch (_:Exception) {
-        // Missing or unreadable screenshot candidate; try the next extension/directory.
+    for (extension in ["png", "jpg"]) {
+      for (directory in directories()) {
+        var path = std.fs.Path.of(directory).join(id + "." + extension).toString();
+        if (!std.fs.Files.metadata(path).isOk()) continue;
+        try {
+          return Image.loadFile(path, ImageFilter.Linear);
+        } catch (_:Exception) {
+          // Missing or unreadable screenshot candidate; try the next extension/directory.
+        }
       }
     }
     return null;
@@ -252,11 +254,13 @@ class StartExamplePreview {
     o.line([38, 80, 38, 10, 128, 10, 128, 80]);
     o.line([38, 40, 128, 40]);
     o.line([38, 70, 128, 70]);
-    for (row in 0...2) for (column in 0...3) {
-      var x = 43.0 + column * 28.0;
-      var y = 22.0 + row * 30.0;
-      d.line([x, y, x + 3, y + 15, x + 21, y + 15, x + 24, y], true);
-      d.circle(x + 12, y - 6, 2);
+    for (row in 0...2) {
+      for (column in 0...3) {
+        var x = 43.0 + column * 28.0;
+        var y = 22.0 + row * 30.0;
+        d.line([x, y, x + 3, y + 15, x + 21, y + 15, x + 24, y], true);
+        d.circle(x + 12, y - 6, 2);
+      }
     }
     o.line([142, 56, 198, 56]);
     o.line([147, 56, 147, 80]);
@@ -798,11 +802,13 @@ private class PreviewPen {
   public function gear(x:Float, y:Float, root:Float, tip:Float, teeth:Int):Void {
     var points:Array<Float> = [];
     var pitch = 2.0 * Math.PI / teeth;
-    for (tooth in 0...teeth) for (corner in 0...4) {
-      var angle = (tooth + corner * 0.25) * pitch;
-      var radius = corner == 0 || corner == 3 ? root : tip;
-      points.push(x + Math.cos(angle) * radius);
-      points.push(y + Math.sin(angle) * radius);
+    for (tooth in 0...teeth) {
+      for (corner in 0...4) {
+        var angle = (tooth + corner * 0.25) * pitch;
+        var radius = corner == 0 || corner == 3 ? root : tip;
+        points.push(x + Math.cos(angle) * radius);
+        points.push(y + Math.sin(angle) * radius);
+      }
     }
     line(points, true);
   }

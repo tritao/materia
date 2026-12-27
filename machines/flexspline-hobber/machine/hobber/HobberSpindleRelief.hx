@@ -142,28 +142,34 @@ class HobberSpindleRelief {
       as = [for (i in -steps...steps + 1) range * i / steps];
     var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, count = 0;
     var governing = "";
-    for (xv in xs) for (yv in ys) for (zv in zs) for (a in as) {
-      count++;
-      var pose = F.compose(motion(skeleton, xv, yv, zv, a), zero);
-      for (b in boxes) {
-        var g = RUNNING_GAP;
-        var placed = PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(b.x0 - g, b.x1 + g, b.y0 - g,
-          b.y1 + g, b.z0 - g, b.z1 + g),
-          pose));
-        var inside = placed.intersect(wall);
-        placed.close();
-        if (inside.volume() > 1e-6) {
-          var bb = PosedParts.boxOf(inside);
-          minX = Math.min(minX, bb.minX);
-          maxX = Math.max(maxX, bb.maxX);
-          minY = Math.min(minY, bb.minY);
-          maxY = Math.max(maxY, bb.maxY);
-          if (bb.minZ < minZ) {
-            minZ = bb.minZ;
-            governing = '${b.name} at X $xv, Y $yv, Z $zv, A ${Math.fround(a * 1800 / Math.PI) / 10} deg';
+    for (xv in xs) {
+      for (yv in ys) {
+        for (zv in zs) {
+          for (a in as) {
+            count++;
+            var pose = F.compose(motion(skeleton, xv, yv, zv, a), zero);
+            for (b in boxes) {
+              var g = RUNNING_GAP;
+              var placed = PartRecordings.evaluate(doc -> doc.placeFrame(doc.boxBetween(b.x0 - g, b.x1 + g, b.y0 - g,
+                b.y1 + g, b.z0 - g, b.z1 + g),
+                pose));
+              var inside = placed.intersect(wall);
+              placed.close();
+              if (inside.volume() > 1e-6) {
+                var bb = PosedParts.boxOf(inside);
+                minX = Math.min(minX, bb.minX);
+                maxX = Math.max(maxX, bb.maxX);
+                minY = Math.min(minY, bb.minY);
+                maxY = Math.max(maxY, bb.maxY);
+                if (bb.minZ < minZ) {
+                  minZ = bb.minZ;
+                  governing = '${b.name} at X $xv, Y $yv, Z $zv, A ${Math.fround(a * 1800 / Math.PI) / 10} deg';
+                }
+              }
+              inside.close();
+            }
           }
         }
-        inside.close();
       }
     }
     wall.close();

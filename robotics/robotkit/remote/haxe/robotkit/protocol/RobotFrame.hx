@@ -32,29 +32,36 @@ class RobotFrame {
 
   public function new(messageType:Int,
       payload:Bytes,
-      ?flags:Int = 0,
+      flags:Int = 0,
       ?attachments:Array<Bytes> = null,
       ?sessionId:Int64 = null,
       ?sequence:Int64 = null,
       ?timestampNs:Int64 = null) {
     if (messageType <= 0
-      || messageType > 0xffff) throw new WireFailure(Malformed("RobotFrame message type must fit in u16"));
+      || messageType > 0xffff) {
+      throw new WireFailure(Malformed("RobotFrame message type must fit in u16"));
+    }
     // Haxe Int is a signed 32-bit bit pattern. Negative values represent
     // valid u32 flags with the high bit set, so preserve all 32 bits here.
     if (payload == null
-      || payload.length > MAX_PAYLOAD)
+      || payload.length > MAX_PAYLOAD) {
       throw new WireFailure(LimitExceeded("RobotFrame payload exceeds the configured limit"));
+    }
     this.messageType = messageType;
     this.flags = flags;
     this.payload = payload;
-    this.attachments = attachments == null ? [] : attachments.copy();
+    this.attachments = attachments?.copy() ?? [];
     if (this.attachments.length > MAX_ATTACHMENTS)
       throw new WireFailure(LimitExceeded("RobotFrame has too many attachments"));
-    for (attachment in this.attachments) if (attachment == null || attachment.length
-      > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
-    this.sessionId = sessionId == null ? std.Int64.ofInt(0) : sessionId;
-    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
-    this.timestampNs = timestampNs == null ? std.Int64.ofInt(0) : timestampNs;
+    for (attachment in this.attachments) {
+      if (attachment == null || attachment.length
+        > MAX_PAYLOAD) {
+        throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
+      }
+    }
+    this.sessionId = sessionId ?? std.Int64.ofInt(0);
+    this.sequence = sequence ?? std.Int64.ofInt(0);
+    this.timestampNs = timestampNs ?? std.Int64.ofInt(0);
   }
 
   public function encode():Bytes {
@@ -84,14 +91,18 @@ class RobotFrame {
     var input = new FrameCursor(bytes);
     if (input.readByte() != 0x52 || input.readByte() != 0x4b
       || input.readByte() != 0x46
-      || input.readByte() != 0x31) throw new WireFailure(Malformed("Invalid RobotFrame magic"));
+      || input.readByte() != 0x31) {
+      throw new WireFailure(Malformed("Invalid RobotFrame magic"));
+    }
     if (readU16(input) != VERSION) throw new WireFailure(Malformed("Unsupported RobotFrame version"));
     var messageType = readU16(input);
     var flags = readU32(input);
     var payloadLength = readLength(input, "payload");
     var attachmentCount = readU32(input);
     if (attachmentCount < 0
-      || attachmentCount > MAX_ATTACHMENTS) throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
+      || attachmentCount > MAX_ATTACHMENTS) {
+      throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
+    }
     var sessionId = readU64(input);
     var sequence = readU64(input);
     var timestampNs = readU64(input);
@@ -102,27 +113,35 @@ class RobotFrame {
     return new RobotFrame(messageType, payload, flags, attachments, sessionId, sequence, timestampNs);
   }
 
-  public static function requiredLengthAt(length:Int, readByte:Int->Int):Int {
+  public static function requiredLengthAt(length:Int, readByte:(Int) -> Int):Int {
     if (length < HEADER_BYTES) return 0;
     if (readByte(0) != 0x52 || readByte(1) != 0x4b
-      || readByte(2) != 0x46 || readByte(3) != 0x31) throw new WireFailure(Malformed("Invalid RobotFrame magic"));
+      || readByte(2) != 0x46 || readByte(3) != 0x31) {
+      throw new WireFailure(Malformed("Invalid RobotFrame magic"));
+    }
     var payloadLength = readU32At(readByte, 12);
     if (payloadLength < 0
-      || payloadLength > MAX_PAYLOAD)
+      || payloadLength > MAX_PAYLOAD) {
       throw new WireFailure(LimitExceeded("RobotFrame payload exceeds the configured limit"));
+    }
     var attachmentCount = readU32At(readByte, 16);
     if (attachmentCount < 0
-      || attachmentCount > MAX_ATTACHMENTS) throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
+      || attachmentCount > MAX_ATTACHMENTS) {
+      throw new WireFailure(Malformed("RobotFrame attachment count is invalid"));
+    }
     var position = HEADER_BYTES + payloadLength;
     for (_ in 0...attachmentCount) {
       if (length < position + 4) return 0;
       var attachmentLength = readU32At(readByte, position);
       if (attachmentLength < 0 || attachmentLength
-        > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
+        > MAX_PAYLOAD) {
+        throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
+      }
       position += 4 + attachmentLength;
       if (position < 0 || position
-        > HEADER_BYTES + MAX_PAYLOAD * (MAX_ATTACHMENTS + 1))
+        > HEADER_BYTES + MAX_PAYLOAD * (MAX_ATTACHMENTS + 1)) {
         throw new WireFailure(Malformed("RobotFrame is too large"));
+      }
       if (length < position) return 0;
     }
     return position;
@@ -131,7 +150,9 @@ class RobotFrame {
   static function readLength(input:FrameCursor, name:String):Int {
     var length = readU32(input);
     if (length < 0
-      || length > MAX_PAYLOAD) throw new WireFailure(LimitExceeded('RobotFrame $name exceeds the configured limit'));
+      || length > MAX_PAYLOAD) {
+      throw new WireFailure(LimitExceeded('RobotFrame $name exceeds the configured limit'));
+    }
     return length;
   }
 
@@ -146,7 +167,7 @@ class RobotFrame {
   static function readU64(input:FrameCursor):Int64
     return std.Int64.make(input.readInt32BE(), input.readInt32BE());
 
-  static function readU32At(readByte:Int->Int, offset:Int):Int {
+  static function readU32At(readByte:(Int) -> Int, offset:Int):Int {
     var high = readByte(offset);
     var value = (high << 24) | (readByte(offset + 1) << 16) | (readByte(offset + 2) << 8) | readByte(offset + 3);
     return high > 0x7f ? -1 : value;

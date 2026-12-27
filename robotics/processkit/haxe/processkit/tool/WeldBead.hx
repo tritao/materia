@@ -26,11 +26,11 @@ import robotkit.tool.*;
  */
 class WeldBead {
   /** Length of one station along the seam, in metres. */
-  public static inline var BIN:Float = 0.001;
+  public static inline final BIN:Float = 0.001;
   /** How far from the seam line the wire tip may be and still deposit into the seam, in metres. */
-  public static inline var REACH:Float = 0.008;
+  public static inline final REACH:Float = 0.008;
   /** How far past an end of the seam the tip may be and still deposit into its end station, in metres. */
-  public static inline var OVERRUN:Float = 0.004;
+  public static inline final OVERRUN:Float = 0.004;
 
   public final start:Array<Float>;
   public final stop:Array<Float>;
@@ -75,8 +75,9 @@ class WeldBead {
     if (start == null || stop == null
       || normalA == null || normalB == null || start.length != 3 || stop.length != 3 || normalA.length != 3
       || normalB.length != 3 || !(wireDiameterMm > 0) || !(depositionEfficiency > 0 && depositionEfficiency
-      <= 1))
+      <= 1)) {
       throw "A weld bead needs a seam, the faces' normals, a wire diameter and a deposition efficiency in (0, 1]";
+    }
     this.depositionEfficiency = depositionEfficiency;
     var along = [for (axis in 0...3) stop[axis] - start[axis]];
     var seamLength = norm(along);
@@ -175,16 +176,20 @@ class WeldBead {
   /** Stations with metal in them. */
   public function covered():Int {
     var n = 0;
-    for (i in 0...count) if (volume[i] > 0.0) n++;
+    for (i in 0...count) {
+      if (volume[i] > 0.0) n++;
+    }
     return n;
   }
 
   /** The first and last stations with metal, or null for a bare seam. */
   function span():Null<{first:Int, last:Int}> {
     var first = -1, last = -1;
-    for (i in 0...count) if (volume[i] > 0.0) {
-      if (first < 0) first = i;
-      last = i;
+    for (i in 0...count) {
+      if (volume[i] > 0.0) {
+        if (first < 0) first = i;
+        last = i;
+      }
     }
     return first < 0 ? null : {first: first, last: last};
   }
@@ -200,7 +205,9 @@ class WeldBead {
     var found = span();
     if (found == null) return 0;
     var n = 0;
-    for (i in found.first...found.last + 1) if (volume[i] <= 0.0) n++;
+    for (i in found.first...found.last + 1) {
+      if (volume[i] <= 0.0) n++;
+    }
     return n;
   }
 

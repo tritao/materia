@@ -47,23 +47,29 @@ class KlipperResonance {
 
   /** Small least-squares system with pivoting for amplitudes, phase and DC bias. */
   static function solve(rows:Array<Array<Float>>, ys:Array<Float>):Array<Float> {
-    var a = [for (_ in 0...3)[0.0, 0.0, 0.0, 0.0]];
-    for (i in 0...rows.length) for (r in 0...3) {
-      for (c in 0...3) a[r][c] += rows[i][r] * rows[i][c];
-      a[r][3] += rows[i][r] * ys[i];
+    var a = [for (_ in 0...3) [0.0, 0.0, 0.0, 0.0]];
+    for (i in 0...rows.length) {
+      for (r in 0...3) {
+        for (c in 0...3) a[r][c] += rows[i][r] * rows[i][c];
+        a[r][3] += rows[i][r] * ys[i];
+      }
     }
     for (i in 0...3) {
       var pivot = i;
-      for (j in i + 1...3) if (Math.abs(a[j][i]) > Math.abs(a[pivot][i])) pivot = j;
+      for (j in i + 1...3) {
+        if (Math.abs(a[j][i]) > Math.abs(a[pivot][i])) pivot = j;
+      }
       if (!(Math.abs(a[pivot][i]) > 1e-20)) throw "Resonance trace has no identifiable mode";
       var swap = a[i];
       a[i] = a[pivot];
       a[pivot] = swap;
       var div = a[i][i];
       for (c in i...4) a[i][c] /= div;
-      for (j in 0...3) if (j != i) {
-        var scale = a[j][i];
-        for (c in i...4) a[j][c] -= scale * a[i][c];
+      for (j in 0...3) {
+        if (j != i) {
+          var scale = a[j][i];
+          for (c in i...4) a[j][c] -= scale * a[i][c];
+        }
       }
     }
     return [for (i in 0...3) a[i][3]];
@@ -81,18 +87,26 @@ class KlipperResonance {
       decayPath:String):ResonanceMeasurement {
     if (axis != "x" && axis != "y") throw "Belt calibration measures Cartesian x or y";
     if (!Math.isFinite(start)
-      || !Math.isFinite(end) || end <= start) throw "Free-decay interval must be finite and ordered";
+      || !Math.isFinite(end) || end <= start) {
+      throw "Free-decay interval must be finite and ordered";
+    }
     var raw = csv(decay), channel = raw.header.indexOf("accel_" + axis);
     if (raw.header[0] != "time" || channel < 0) throw "Free-decay capture needs Klipper time/accel columns";
     if (start < raw.rows[0][0]
-      || end > raw.rows[raw.rows.length - 1][0]) throw "Free-decay interval lies outside the capture";
+      || end > raw.rows[raw.rows.length - 1][0]) {
+      throw "Free-decay interval lies outside the capture";
+    }
     var samples = [for (row in raw.rows) if (row[0] >= start && row[0] <= end) row];
     if (samples.length < 40) throw "Free decay needs at least forty samples";
     var origin = samples[0][0],
       duration = samples[samples.length - 1][0] - origin,
       dt = duration / (samples.length - 1);
-    for (i in 1...samples.length) if (Math.abs((samples[i][0] - samples[i - 1][0]) / dt - 1)
-      > 0.02) throw "Free-decay sample clock is irregular or has gaps";
+    for (i in 1...samples.length) {
+      if (Math.abs((samples[i][0] - samples[i - 1][0]) / dt - 1)
+        > 0.02) {
+        throw "Free-decay sample clock is irregular or has gaps";
+      }
+    }
     var centre = 0.0, scale = 0.0;
     for (row in samples) centre += row[channel] / samples.length;
     for (row in samples) scale = Math.max(scale, Math.abs(row[channel] - centre));
@@ -102,14 +116,18 @@ class KlipperResonance {
     if (psd.header[0] != "freq" || power < 0) throw "Resonance spectrum needs Klipper freq/psd columns";
     var peak = psd.rows[0], peakIndex = 0;
     for (i in 0...psd.rows.length) {
-      for (value in psd.rows[i]) if (value < 0) throw "Resonance power/frequencies must be nonnegative";
+      for (value in psd.rows[i]) {
+        if (value < 0) throw "Resonance power/frequencies must be nonnegative";
+      }
       if (psd.rows[i][power] > peak[power]) {
         peak = psd.rows[i];
         peakIndex = i;
       }
     }
     if (!(peak[power] > 0)
-      || peakIndex == 0 || peakIndex == psd.rows.length - 1) throw "Spectrum does not enclose a resonance peak";
+      || peakIndex == 0 || peakIndex == psd.rows.length - 1) {
+      throw "Spectrum does not enclose a resonance peak";
+    }
     var bin = Math.max(peak[0] - psd.rows[peakIndex - 1][0], psd.rows[peakIndex + 1][0] - peak[0]);
     if (bin > peak[0] * 0.1) throw "Spectrum is too coarse to identify the same mode";
     var band = Math.max(2 * bin, 0.15 * peak[0]), low = Math.max(0.001, peak[0] - band), high = peak[0] + band;
@@ -132,25 +150,29 @@ class KlipperResonance {
       return Math.sqrt(squared / energy);
     }
     var frequency = peak[0], damping = 0.1, error = Math.POSITIVE_INFINITY;
-    for (i in 0...9) for (zeta in [0.002, 0.01, 0.03, 0.06, 0.1, 0.15, 0.22, 0.35, 0.49]) {
-      var hz = low + (high - low) * i / 8, candidate = errorAt(hz, zeta);
-      if (candidate < error) {
-        frequency = hz;
-        damping = zeta;
-        error = candidate;
+    for (i in 0...9) {
+      for (zeta in [0.002, 0.01, 0.03, 0.06, 0.1, 0.15, 0.22, 0.35, 0.49]) {
+        var hz = low + (high - low) * i / 8, candidate = errorAt(hz, zeta);
+        if (candidate < error) {
+          frequency = hz;
+          damping = zeta;
+          error = candidate;
+        }
       }
     }
     var hzStep = (high - low) / 8, dampingStep = 0.08;
     for (_ in 0...56) {
       var nextFrequency = frequency, nextDamping = damping, best = error;
-      for (i in -1...2) for (j in -1...2) {
-        var hz = frequency + i * hzStep, zeta = damping + j * dampingStep;
-        if (hz < low || hz > high || zeta < 0.002 || zeta >= 0.5) continue;
-        var candidate = errorAt(hz, zeta);
-        if (candidate < best) {
-          nextFrequency = hz;
-          nextDamping = zeta;
-          best = candidate;
+      for (i in -1...2) {
+        for (j in -1...2) {
+          var hz = frequency + i * hzStep, zeta = damping + j * dampingStep;
+          if (hz < low || hz > high || zeta < 0.002 || zeta >= 0.5) continue;
+          var candidate = errorAt(hz, zeta);
+          if (candidate < best) {
+            nextFrequency = hz;
+            nextDamping = zeta;
+            best = candidate;
+          }
         }
       }
       if (best < error) {
@@ -164,8 +186,9 @@ class KlipperResonance {
     }
     var omega = 2 * Math.PI * frequency, omegaD = omega * Math.sqrt(1 - damping * damping);
     if (duration * omegaD / (2 * Math.PI) < 4 || omegaD * dt > Math.PI / 4 || damping * omega * duration
-      < 0.4)
+      < 0.4) {
       throw "Free decay needs four resolved cycles, eight samples per cycle and an identifiable amplitude decrease";
+    }
     if (!(error <= 0.05)) throw 'Free decay is not explained by one mode (relative RMS $error)';
     return {
       axis: axis,

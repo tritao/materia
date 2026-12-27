@@ -152,7 +152,7 @@ class ScrewRecoveryTests {
     count++;
     if (!value) throw message;
   }
-  static function refuses(run:Void->Void):Void {
+  static function refuses(run:() -> Void):Void {
     var refused = false;
     try run() catch (_:Exception) refused = true;
     check(refused, "Invalid screw recovery must be refused");
@@ -169,20 +169,22 @@ class ScrewRecoveryTests {
     2);
   static function patchReading(r:ScrewdriverReading, ?torqueNm:Float, ?angle:Float, ?speed:Float,
       ?strokeMm:Float, ?result:Int,
-      ?vacuum:Bool):ScrewdriverReading return new ScrewdriverReading(torqueNm: torqueNm != null ? torqueNm : r.torqueNm,
-    angle: angle != null ? angle : r.angle,
-    speed: speed != null ? speed : r.speed,
-    strokeMm: strokeMm != null ? strokeMm : r.strokeMm,
+      ?vacuum:Bool):ScrewdriverReading return new ScrewdriverReading(torqueNm: torqueNm ?? r.torqueNm,
+    angle: angle ?? r.angle,
+    speed: speed ?? r.speed,
+    strokeMm: strokeMm ?? r.strokeMm,
     phase: r.phase,
-    result: result != null ? result : r.result,
-    vacuum: vacuum != null ? vacuum : r.vacuum);
+    result: result ?? r.result,
+    vacuum: vacuum ?? r.vacuum);
   static function failed(motion:RecoveryMotion, outputs:RecoveryOutputs):ScrewdrivingRunner {
     var runner = new ScrewdrivingRunner(motion, outputs, () -> true), request = plan();
     runner.run(request);
     var feedback = patchReading(ScrewdriverSensor.idle(), null, null, null, request.strokeMm);
-    for (_ in 0...20) if (!outputs.startOn) {
-      feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
-      runner.update(0.01, feedback);
+    for (_ in 0...20) {
+      if (!outputs.startOn) {
+        feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
+        runner.update(0.01, feedback);
+      }
     }
     feedback = patchReading(feedback, 1, 0.3, null, null, ScrewdriverContract.CROSS_THREAD, true);
     runner.update(0.01, feedback);
@@ -203,9 +205,11 @@ class ScrewRecoveryTests {
     });
     skill.start();
     var feedback = patchReading(ScrewdriverSensor.idle(), null, null, null, request.strokeMm);
-    for (_ in 0...20) if (!outputs.startOn) {
-      feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
-      drive.update(0.01, feedback);
+    for (_ in 0...20) {
+      if (!outputs.startOn) {
+        feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
+        drive.update(0.01, feedback);
+      }
     }
     feedback = patchReading(feedback, null, 0.4);
     drive.update(0.01, feedback);
@@ -233,9 +237,11 @@ class ScrewRecoveryTests {
     refuses(() -> runner.resume());
     runner.run(request);
     var feedback = patchReading(ScrewdriverSensor.idle(), null, null, null, request.strokeMm);
-    for (_ in 0...20) if (!outputs.startOn) {
-      feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
-      runner.update(0.01, feedback);
+    for (_ in 0...20) {
+      if (!outputs.startOn) {
+        feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
+        runner.update(0.01, feedback);
+      }
     }
     check(outputs.startOn, "Interruption probe reaches actual driving");
     feedback = patchReading(feedback, null, 0.4, null, feedback.strokeMm - 1);
@@ -349,7 +355,9 @@ class ScrewRecoveryTests {
     var emptyOutputs = new RecoveryOutputs(), emptyMotion = new RecoveryMotion();
     var empty = new ScrewdrivingRunner(emptyMotion, emptyOutputs, () -> false);
     empty.run(plan());
-    for (_ in 0...10) if (empty.running()) empty.update(0.01, ScrewdriverSensor.idle());
+    for (_ in 0...10) {
+      if (empty.running()) empty.update(0.01, ScrewdriverSensor.idle());
+    }
     empty.recover(reject);
     empty.update(0.01, ScrewdriverSensor.idle());
     empty.update(0.01, ScrewdriverSensor.idle());
@@ -369,9 +377,11 @@ class ScrewRecoveryTests {
     var request = plan(), runner = new ScrewdrivingRunner(motion, outputs, () -> true, (_) -> search);
     runner.run(request);
     var feedback = patchReading(ScrewdriverSensor.idle(), null, null, null, request.strokeMm);
-    for (_ in 0...12) if (search.problem == null) {
-      feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
-      runner.update(0.01, feedback);
+    for (_ in 0...12) {
+      if (search.problem == null) {
+        feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
+        runner.update(0.01, feedback);
+      }
     }
     check(search.problem == "registered spiral exhausted"
       && runner.running() && outputs.vacuumOn && !outputs.startOn && runner.tighteningResult == null,
@@ -383,7 +393,7 @@ class ScrewRecoveryTests {
     var result = runner.tighteningResult;
     var failure = runner.failure();
     check(failure != null
-      && failure.indexOf("registered spiral exhausted") >= 0 && motion.synchronizations == 1
+      && failure.contains("registered spiral exhausted") && motion.synchronizations == 1
       && retreat.translation().x == safe.translation().x && retreat.translation().z == safe.translation().z
       && !motion.contacts[motion.contacts.length - 1] && outputs.vacuumOn && !outputs.startOn && result != null
       && result.outcome == ScrewdriverContract.NO_START && result.diagnostic == "registered spiral exhausted",
@@ -420,14 +430,16 @@ class ScrewRecoveryTests {
   static function runRemainingBudget():Void {
     count = 0;
     var created = 0, outputs = new RecoveryOutputs();
-    var attempt:Int->processkit.skill.DriveFastening.ScrewAttempt = (index) -> {
+    var attempt:(Int) -> processkit.skill.DriveFastening.ScrewAttempt = (index) -> {
       if (index != 0
-        || created != 0) throw "Final pass requested a supply after exhausting its shared budget";
+        || created != 0) {
+        throw "Final pass requested a supply after exhausting its shared budget";
+      }
       created++;
       var drive = failed(new RecoveryMotion(), outputs);
       return {screw: "installed-reserve", runner: drive, skill: new AttemptSkillFixture(drive)};
     };
-    var recover:ScrewdrivingRunner->Skill = (drive) -> new RecoverySkillFixture(drive, outputs);
+    var recover:(ScrewdrivingRunner) -> Skill = (drive) -> new RecoverySkillFixture(drive, outputs);
     refuses(() -> {
       new DriveFastening("recovery-probe", attempt, recover, 0);
     });
@@ -501,9 +513,11 @@ class ScrewRecoveryTests {
     runner.run(requested);
     var feedback = patchReading(ScrewdriverSensor.idle(), null, null, null, requested.strokeMm);
     var targetCount = pickup ? 3 : 4;
-    for (_ in 0...10) if (motion.targets.length < targetCount) {
-      feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
-      runner.update(0.01, feedback);
+    for (_ in 0...10) {
+      if (motion.targets.length < targetCount) {
+        feedback = patchReading(feedback, null, null, null, null, null, outputs.vacuumOn);
+        runner.update(0.01, feedback);
+      }
     }
     motion.stopWait = 3;
     feedback = patchReading(feedback, null, null, null, null, null, false);
@@ -533,9 +547,11 @@ class ScrewRecoveryTests {
     var faultyMotion = new RecoveryMotion(), faultyOutputs = new RecoveryOutputs();
     var faulty = new ScrewdrivingRunner(faultyMotion, faultyOutputs, () -> true);
     faulty.run(requested);
-    for (_ in 0...10) if (faultyMotion.targets.length < targetCount) {
-      feedback = patchReading(feedback, null, null, null, null, null, faultyOutputs.vacuumOn);
-      faulty.update(0.01, feedback);
+    for (_ in 0...10) {
+      if (faultyMotion.targets.length < targetCount) {
+        feedback = patchReading(feedback, null, null, null, null, null, faultyOutputs.vacuumOn);
+        faulty.update(0.01, feedback);
+      }
     }
     faultyMotion.stopWait = 3;
     feedback = patchReading(feedback, null, null, null, null, null, false);
@@ -555,19 +571,25 @@ class ScrewRecoveryTests {
       created++;
       var device = new RecoveryOutputs(), motion = new RecoveryMotion();
       var drive:ScrewdrivingRunner;
-      if (index == 0 || exhausted) drive = failed(motion, device);
+      if (index == 0 || exhausted) {
+        drive = failed(motion, device);
+      }
       else {
         drive = new ScrewdrivingRunner(motion, device, () -> true);
         drive.run(plan());
         var feedback = patchReading(reading(0), null, null, null, null, ScrewdriverContract.NONE);
-        for (_ in 0...20) if (!device.startOn) {
-          feedback = patchReading(feedback, null, null, null, null, null, device.vacuumOn);
-          drive.update(0.01, feedback);
+        for (_ in 0...20) {
+          if (!device.startOn) {
+            feedback = patchReading(feedback, null, null, null, null, null, device.vacuumOn);
+            drive.update(0.01, feedback);
+          }
         }
         feedback = patchReading(feedback, 9.9, 4 * Math.PI + 0.5, null, null, ScrewdriverContract.OK);
-        for (_ in 0...10) if (drive.running()) {
-          feedback = patchReading(feedback, null, null, null, null, null, device.vacuumOn);
-          drive.update(0.01, feedback);
+        for (_ in 0...10) {
+          if (drive.running()) {
+            feedback = patchReading(feedback, null, null, null, null, null, device.vacuumOn);
+            drive.update(0.01, feedback);
+          }
         }
       }
       devices.push({runner: drive, outputs: device});

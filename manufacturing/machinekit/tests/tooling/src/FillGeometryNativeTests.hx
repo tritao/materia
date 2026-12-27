@@ -42,7 +42,7 @@ class FillGeometryNativeTests {
     return PartRecordings.evaluate(b -> b.unionAll([for (box in boxes) b.boxBetween(box.x, box.x + box.width, box.y,
       box.y + box.depth, box.z, box.z + box.height)]));
   /** The washer is against the anchor's head, not clamped against the insert.
-	 * Its clearance bore is open below; the real head closes its upper end. */
+   * Its clearance bore is open below; the real head closes its upper end. */
   static function anchorWasherPocket():Void {
     var scope = new cadkit.modeling.Scope(), cache = new PosedParts();
     defer {
@@ -201,12 +201,12 @@ class FillGeometryNativeTests {
       panels: baseWide.panels
     };
     check(CastingFillAnalysis.analyze("side-neck",
-      part, 10, narrow).validation.filter(row -> row.rule == "process.fill.air-escape-width"
-      && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 1,
+      part, 10, narrow).validation.count(row -> row.rule == "process.fill.air-escape-width"
+      && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) == 1,
       "native ceiling width screen rejects a wider roof");
     check(CastingFillAnalysis.analyze("side-neck",
-      part, 10, wide).validation.filter(row -> row.rule == "process.fill.air-escape-width"
-      && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      part, 10, wide).validation.count(row -> row.rule == "process.fill.air-escape-width"
+      && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "native ceiling width screen accepts the declared conservative bound");
     var baseDense = settings();
     var dense:FillSourceSettings = {
@@ -269,7 +269,7 @@ class FillGeometryNativeTests {
     var message = "";
     try CastingFillAnalysis.analyze("sloped-ceiling",
       slope, 40, s, [], [{id: "cover", part: fullCover}]) catch (error:Exception) message = '$error';
-    check(message.indexOf("Fill face has zero open area") >= 0,
+    check(message.contains("Fill face has zero open area"),
       "overhead tooling that closes the last opening is rejected");
     fullCover.close();
     cover.close();

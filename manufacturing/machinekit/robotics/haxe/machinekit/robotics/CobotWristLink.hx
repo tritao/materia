@@ -15,9 +15,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * not a bearing or fatigue rating.
  */
 class CobotWristLink extends MachineComponent {
-  public static inline var CLEARANCE:Float = 1.5;
-  public static inline var WALL:Float = 2.5;
-  public static inline var HUB_DEPTH:Float = 5;
+  public static inline final CLEARANCE:Float = 1.5;
+  public static inline final WALL:Float = 2.5;
+  public static inline final HUB_DEPTH:Float = 5;
   public final seat:AssemblyFrame;
   public final radius:Float;
   public final input:CobotJoint;
@@ -27,11 +27,15 @@ class CobotWristLink extends MachineComponent {
 
   public function new(drawing:String, d:Float, alpha:Float, input:CobotJoint, output:CobotJoint) {
     if (!Math.isFinite(d) || !Math.isFinite(alpha) || Math.abs(Math.abs(alpha) - Math.PI / 2)
-      > 1e-9) throw "Wrist elbow needs a finite offset and perpendicular module axes";
+      > 1e-9) {
+      throw "Wrist elbow needs a finite offset and perpendicular module axes";
+    }
     var length = d - input.length;
     var gap = length - output.diameter / 2;
     if (gap < HUB_DEPTH
-      + CLEARANCE + 2 * WALL) throw "Wrist elbow needs room for its hub, clearance and two structural walls";
+      + CLEARANCE + 2 * WALL) {
+      throw "Wrist elbow needs room for its hub, clearance and two structural walls";
+    }
     super('COBOT-WRIST-${Dimension.format(d)}-${Dimension.format(alpha)}-${input.size}-${output.size}',
       "Hollow wrist elbow with relieved saddle and locating hubs",
       "aluminium 6061",
@@ -60,13 +64,17 @@ class CobotWristLink extends MachineComponent {
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
-    for (point in CobotWristMount.points(input)) addConnector('inputBolt${index++}',
-      Mount,
-      AssemblyFrames.axial(point.x, point.y, HUB_DEPTH));
+    for (point in CobotWristMount.points(input)) {
+      addConnector('inputBolt${index++}',
+        Mount,
+        AssemblyFrames.axial(point.x, point.y, HUB_DEPTH));
+    }
     index = 1;
-    for (point in CobotWristMount.points(output)) addConnector('outputBolt${index++}',
-      Mount,
-      AssemblyFrames.compose(seat, AssemblyFrames.alongY(point.x, point.y, -HUB_DEPTH, 0, 0, -1)));
+    for (point in CobotWristMount.points(output)) {
+      addConnector('outputBolt${index++}',
+        Mount,
+        AssemblyFrames.compose(seat, AssemblyFrames.alongY(point.x, point.y, -HUB_DEPTH, 0, 0, -1)));
+    }
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -151,7 +159,6 @@ class CobotWristLink extends MachineComponent {
       radius, z + HUB_DEPTH - bevel)
       .line(radius - bevel, z + HUB_DEPTH).line(0, z + HUB_DEPTH).close().turned(b);
   }
-
 
   /** `feature`, authored in the next module's frame, placed there. */
   function atOutput(b:cadkit.parametric.recording.DocumentBuilder,

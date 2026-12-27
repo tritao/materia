@@ -111,7 +111,9 @@ class CadCollision {
       for (hull in hulls) {
         if (hull == null || hull.length < 12 || hull.length > 192 || hull.length % 3 != 0)
           throw 'Part "$name" has an invalid collision piece';
-        for (value in hull) if (!Math.isFinite(value)) throw 'Part "$name" has a nonfinite collision piece';
+        for (value in hull) {
+          if (!Math.isFinite(value)) throw 'Part "$name" has a nonfinite collision piece';
+        }
       }
     }
     var body = description.addBody(name, group, true, AssemblyFrames.toTransform(pose, metresPerUnit));
@@ -145,10 +147,10 @@ class CadCollision {
       case Decomposed(shape, deflection, maxPieces):
         if (decomposer == null) throw 'Part "$name" needs a convex decomposer';
         var mesh = CadCollisionMesh.of(shape.tessellate(deflection), metresPerUnit);
-        var pieces = cache == null ? decomposer.decompose(mesh.vertices, mesh.indices, maxPieces, 0.0) : cache.get(name,
+        var pieces = cache?.get(name,
           mesh,
           maxPieces,
-          decomposer);
+          decomposer) ?? decomposer.decompose(mesh.vertices, mesh.indices, maxPieces, 0.0);
         description.note('Part "$name" is ${pieces.pieces.length} convex pieces inflated by ${pieces.inflation} m to enclose its tessellation (measured ${pieces.measured} m, sampled every ${pieces.spacing} m); the tessellation lies within ${mesh.linearDeflection} m of the part');
         [for (i in 0...pieces.pieces.length) description.addObject('$name/piece$i',
           body,

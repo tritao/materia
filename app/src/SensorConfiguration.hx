@@ -4,7 +4,6 @@ import std.Observable;
 
 import haxeon.ui.widgets.text.Text;
 
-
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -58,7 +57,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   final enteredAngles:Map<String, {rotation:Array<Float>, angles:Array<Float>}> = new Map();
 
   public function new(?data:Any, ?sharedDocument:EditorDocument, empty:Bool = false) {
-    document = sharedDocument == null ? new EditorDocument("sensors") : sharedDocument;
+    document = sharedDocument ?? new EditorDocument("sensors");
     active = new robotkit.model.RobotDefinition(new RobotModel("Materia robot"), new robotkit.profile.RobotProfile());
     var base = model.addLink(new Link("Base", "base"));
     model.addFrame(new Frame("Base sensor mount", base, "base/sensors"));
@@ -98,8 +97,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
     if (sharedDocument == null) document.markSaved();
   }
 
-  public function selected():Null<Sensor> return selectedIndex < 0
-    || selectedIndex >= model.sensors.length ? null : model.sensors[selectedIndex];
+  public function selected():Null<Sensor> return (selectedIndex < 0
+    || selectedIndex >= model.sensors.length) ? null : model.sensors[selectedIndex];
   public function select(index:Int):Bool {
     if (index < 0 || index >= model.sensors.length || index == selectedIndex) return false;
     selectedIndex = index;
@@ -107,7 +106,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   /** Shows a robot that already has a configuration. Unlike `selectRobot`, it never edits the document. */
   public function showRobot(id:String):Bool {
-    if (id == robotId || configuredRobotIds().indexOf(id) < 0) return false;
+    if (id == robotId || !configuredRobotIds().contains(id)) return false;
     activate(id, configurations.get(id));
     return true;
   }
@@ -115,7 +114,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   public function addRobotConfiguration(taken:Array<String>):Bool {
     var used = configuredRobotIds().concat(taken);
     var id = "materia/robot", suffix = 2;
-    while (used.indexOf(id) >= 0) id = "materia/robot-" + suffix++;
+    while (used.contains(id)) id = "materia/robot-" + suffix++;
     return selectRobot(id);
   }
   /** Selects a robot, adding a configuration for it when it has none. */
@@ -169,7 +168,9 @@ class SensorConfiguration implements Observable implements std.Disposable {
     if (empty) return [];
     captureCurrent();
     var result = [for (id in configurations.keys()) id];
-    for (id in liveModels.keys()) if (result.indexOf(id) < 0) result.push(id);
+    for (id in liveModels.keys()) {
+      if (!result.contains(id)) result.push(id);
+    }
     std.Comparison.sort(result);
     return result;
   }
@@ -223,7 +224,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
         configurations.set(ownerId, singleRecord());
         liveModels.set(ownerId, ownerDefinition);
       }
-      if (owner.sensors.indexOf(sensor) < 0) owner.addSensor(sensor);
+      if (!owner.sensors.contains(sensor)) owner.addSensor(sensor);
       if (robotId == ownerId) selectedIndex = owner.sensors.indexOf(sensor);
     }, () -> {
       owner.sensors.remove(sensor);
@@ -245,8 +246,10 @@ class SensorConfiguration implements Observable implements std.Disposable {
     var sensor = owner.sensors[index];
     document.apply(new EditOperation("Remove sensor", () -> {
       owner.sensors.remove(sensor);
-      if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Math.min(index,
-        owner.sensors.length - 1).toInt();
+      if (robotId == ownerId) {
+        selectedIndex = owner.sensors.length == 0 ? -1 : Math.min(index,
+          owner.sensors.length - 1).toInt();
+      }
     }, () -> {
       owner.sensors.insert(index, sensor);
       if (robotId == ownerId) selectedIndex = index;
@@ -256,7 +259,9 @@ class SensorConfiguration implements Observable implements std.Disposable {
 
   function createSensor(kind:String):Sensor {
     if (kind != "lidar"
-      && kind != "imu" && kind != "joint_encoder" && kind != "camera") throw "Unsupported sensor kind";
+      && kind != "imu" && kind != "joint_encoder" && kind != "camera") {
+      throw "Unsupported sensor kind";
+    }
     // A renamed sensor may already have the next default name.
     while (nameTaken(model, kind + " " + nextId, null)) nextId++;
     var sensor = new Sensor(kind + " " + nextId, kind, 0.0, "sensor/" + nextId++);
@@ -300,11 +305,14 @@ class SensorConfiguration implements Observable implements std.Disposable {
       rotation:Array<Float>
     }> = [];
     for (id in configuredRobotIds()) {
-      if (!liveModels.exists(id)) try loadRobot(configurations.get(id)) catch (error:Exception) {
-        activate(selected, configurations.get(selected));
-        throw error;
-      }
       var live = liveModels.get(id);
+      if (live == null) {
+        try loadRobot(configurations.get(id)) catch (error:Exception) {
+          activate(selected, configurations.get(selected));
+          throw error;
+        }
+        live = liveModels.get(id);
+      }
       if (live == null) throw 'Robot "$id" has no editable model';
       result.push({
         id: id,
@@ -336,14 +344,16 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
   function activate(id:String, record:Null<JsonValue>):Void {
     var live = liveModels.get(id);
-    if (live == null) loadRobot(record);
+    if (live == null) {
+      loadRobot(record);
+    }
     else {
       robotId = id;
       active = live;
       var selected = selections.get(id);
-      selectedIndex = selected == null ? 0 : selected;
+      selectedIndex = selected ?? 0;
       var savedNextId = nextIds.get(id);
-      nextId = savedNextId == null ? 1 : savedNextId;
+      nextId = savedNextId ?? 1;
     }
   }
   function createDefault(id:String):Void {
@@ -358,11 +368,11 @@ class SensorConfiguration implements Observable implements std.Disposable {
 
   public function robotPosition(id:String):Array<Float> {
     var value = positions.get(id);
-    return value == null ? [0.0, 0.0, 0.0] : value.copy();
+    return value?.copy() ?? [0.0, 0.0, 0.0];
   }
   public function robotRotation(id:String):Array<Float> {
     var value = rotations.get(id);
-    return value == null ? [0.0, 0.0, 0.0, 1.0] : value.copy();
+    return value?.copy() ?? [0.0, 0.0, 0.0, 1.0];
   }
   public function setRobotPose(id:String, position:Array<Float>, rotation:Array<Float>):Bool {
     ensureEditableRobot(id);
@@ -390,7 +400,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
 
   function loadRobot(data:Null<JsonValue>):Void {
-    var obj = data == null ? null : data.asObject();
+    var obj = data?.asObject();
     if (obj == null) throw "Invalid robot authoring record";
     var loadedId = requiredString(obj, "robotId");
     if (obj.int("schemaVersion") != 1) throw "Unsupported robot authoring schema version";
@@ -436,7 +446,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
       for (value in frame.rotation) norm += value * value;
       if (Math.abs(norm - 1.0) <= 1e-9) continue;
       var unit = unitRotation(frame.rotation);
-      frame.rotation = unit == null ? [0.0, 0.0, 0.0, 1.0] : unit;
+      frame.rotation = unit ?? [0.0, 0.0, 0.0, 1.0];
       if (unit == null) repairs.push('Mount "${frame.name}" had no valid rotation when opened; it was reset');
       else if (Math.abs(norm - 1.0) > 1e-3)
         repairs.push('Mount "${frame.name}" had a rotation of the wrong length when opened; it was normalized');
@@ -487,7 +497,9 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return Math.fround(Radians.of(value).toDegrees().value * 1e9) / 1e9;
 
   static function nameTaken(owner:RobotModel, name:String, except:Null<Sensor>):Bool {
-    for (sensor in owner.sensors) if (sensor != except && sensor.name == name) return true;
+    for (sensor in owner.sensors) {
+      if (sensor != except && sensor.name == name) return true;
+    }
     return false;
   }
 
@@ -523,7 +535,9 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return result;
   }
   static function equalVector(left:Array<Float>, right:Array<Float>):Bool {
-    for (index in 0...left.length) if (left[index] != right[index]) return false;
+    for (index in 0...left.length) {
+      if (left[index] != right[index]) return false;
+    }
     return true;
   }
 
@@ -581,25 +595,29 @@ class SensorConfiguration implements Observable implements std.Disposable {
       result.push(scanAngle(sensor, "field-of-view", "Field of view", () -> sensor.fieldOfViewRadians,
         value -> sensor.fieldOfViewRadians = value, 0.0, null));
     }
-    if (!mountOnly) result.push(number(sensor,
-      "noise",
-      "Noise σ",
-      () -> sensor.noiseStddev,
-      value -> sensor.noiseStddev = value,
-      0.0,
-      1000000.0,
-      noiseUnit(sensor.kind),
-      0.001,
-      sensor.kind == "imu" ? "Standard deviation, in rad/s for turning and m/s² for acceleration"
-      : "Standard deviation of each measured value"));
-    if (!mountOnly) result.push(integer(sensor,
-      "seed",
-      "Noise seed",
-      () -> sensor.noiseSeed,
-      value -> sensor.noiseSeed = value,
-      0,
-      2147483647,
-      false));
+    if (!mountOnly) {
+      result.push(number(sensor,
+        "noise",
+        "Noise σ",
+        () -> sensor.noiseStddev,
+        value -> sensor.noiseStddev = value,
+        0.0,
+        1000000.0,
+        noiseUnit(sensor.kind),
+        0.001,
+        sensor.kind == "imu" ? "Standard deviation, in rad/s for turning and m/s² for acceleration"
+        : "Standard deviation of each measured value"));
+    }
+    if (!mountOnly) {
+      result.push(integer(sensor,
+        "seed",
+        "Noise seed",
+        () -> sensor.noiseSeed,
+        value -> sensor.noiseSeed = value,
+        0,
+        2147483647,
+        false));
+    }
     result.push(mountChoice(owner,
       sensor,
       "mount-mode",
@@ -616,11 +634,13 @@ class SensorConfiguration implements Observable implements std.Disposable {
       value -> sensorLinkFrame(owner, sensor, value),
       [for (link in owner.links) new PropertyOption(link.id, link.name)]));
     // A mount change gives the sensor another frame, so these rows look it up at every read and write.
-    for (axis in 0...3) result.push(number(sensor, "position-" + ["x", "y", "z"][axis],
-      "Mount " + ["X", "Y", "Z"][axis], () -> {
-        var frame = sensor.frame;
-        return frame == null ? 0.0 : frame.position[axis];
-      }, value -> mountFrame(sensor).position[axis] = value, -1000000.0, 1000000.0, "m", 0.01));
+    for (axis in 0...3) {
+      result.push(number(sensor, "position-" + ["x", "y", "z"][axis],
+        "Mount " + ["X", "Y", "Z"][axis], () -> {
+          var frame = sensor.frame;
+          return frame == null ? 0.0 : frame.position[axis];
+        }, value -> mountFrame(sensor).position[axis] = value, -1000000.0, 1000000.0, "m", 0.01));
+    }
     for (axis in 0...3) result.push(mountAngle(sensor, axis));
     return result;
   }
@@ -666,7 +686,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
     var label = ["Roll", "Pitch", "Yaw"][axis], id = ["roll", "pitch", "yaw"][axis];
     // Another robot may be selected when the edit is undone.
     final robot = robotId;
-    function keyOf(frame:Null<Frame>):String return robot + "|" + (frame == null ? "" : frame.id);
+    function keyOf(frame:Null<Frame>):String return robot + "|" + (frame?.id ?? "");
     var limit = axis == 1 ? 90.0 : 180.0;
     var options = settings("Mount", -limit, limit, "°", 1.0);
     options.description = [
@@ -681,7 +701,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
       var angles = mountAngles(key, frame);
       angles[axis] = floatValue(value);
       return recordValues("Set mount " + label.toLowerCase(),
-        coalesceKey == null ? 'property:${sensor.id}:$id' : coalesceKey, angles, next -> {
+        coalesceKey ?? 'property:${sensor.id}:$id', angles, next -> {
           var rotation = rotationFromDegrees(next);
           enteredAngles.set(key, {rotation: rotation.copy(), angles: next.copy()});
           frame.rotation = rotation;
@@ -700,14 +720,14 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
 
   /** A scan angle, stored in radians and edited in degrees up to a full turn. Undo restores the stored value exactly. */
-  function scanAngle(sensor:Sensor, id:String, label:String, read:Void->Float, write:Float->Void,
+  function scanAngle(sensor:Sensor, id:String, label:String, read:() -> Float, write:(Float) -> Void,
       minimum:Float, description:Null<String>):PropertyDescriptor {
     var options = settings("Acquisition", minimum, 360.0, "°", 1.0);
     options.description = description;
     if (minimum == 0.0) options.validator = (_, value) -> floatValue(value) > 0.0 ? null : '$label must be above 0°';
     options.commit = (_, value, coalesceKey) -> {
       var before = read();
-      return recordValues("Set " + label, coalesceKey == null ? 'property:${sensor.id}:$id' : coalesceKey,
+      return recordValues("Set " + label, coalesceKey ?? 'property:${sensor.id}:$id',
         [floatValue(value)], next -> write(Math.min(radians(next[0]), Math.PI * 2.0)), () -> write(before));
     };
     return new PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Float, () -> {
@@ -717,8 +737,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
   }
 
   /** Applies `values` through the history. Edits with one `key` merge, as during a slider drag. */
-  function recordValues(label:String, key:String, values:Array<Float>, apply:Array<Float>->Void,
-      restore:Void->Void):PropertyEditResult {
+  function recordValues(label:String, key:String, values:Array<Float>, apply:(Array<Float>) -> Void,
+      restore:() -> Void):PropertyEditResult {
     var latest = values;
     var applied = document.apply(new EditOperation(label, () -> apply(latest), restore, key, next -> {
       final merged:Null<Array<Float>> = next.mergeData;
@@ -735,12 +755,14 @@ class SensorConfiguration implements Observable implements std.Disposable {
   };
 
   function sensorLink(owner:RobotModel,
-      sensor:Sensor):Link return sensor.frame == null ? owner.links[0] : sensor.frame.link;
+      sensor:Sensor):Link return sensor.frame?.link ?? owner.links[0];
   function mountMode(owner:RobotModel, sensor:Sensor):String {
     var frame = sensor.frame;
     if (frame == null) return "independent";
     var users = 0;
-    for (candidate in owner.sensors) if (candidate.frame == frame) users++;
+    for (candidate in owner.sensors) {
+      if (candidate.frame == frame) users++;
+    }
     return users > 1 || frame == owner.frames[0] || isSharedMount(frame) ? "shared" : "independent";
   }
   /** Whether a link's sensors share `frame` by its name, also while only one of them does. */
@@ -751,20 +773,30 @@ class SensorConfiguration implements Observable implements std.Disposable {
     var link = sensorLink(owner, sensor);
     if (mode == "independent") return independentFrame(owner, sensor, link);
     if (mode != "shared") throw "Unknown sensor mount ownership";
-    for (frame in owner.frames) if (frame.link == link && isSharedMount(frame)) return frame;
+    for (frame in owner.frames) {
+      if (frame.link == link && isSharedMount(frame)) return frame;
+    }
     if (owner.frames[0].link == link) return owner.frames[0];
     return new Frame(link.name + " shared sensor mount", link, link.id + "/sensors/shared");
   }
   function sensorLinkFrame(owner:RobotModel, sensor:Sensor, linkId:String):Frame {
-    for (link in owner.links) if (link.id == linkId) return independentFrame(owner, sensor, link);
+    for (link in owner.links) {
+      if (link.id == linkId) return independentFrame(owner, sensor, link);
+    }
     throw "Unknown sensor link";
   }
 
   /** The sensor's own frame on `link`: the one it had there before, or a new one at its present pose. */
   static function independentFrame(owner:RobotModel, sensor:Sensor, link:Link):Frame {
     var ownId = sensor.id + "/mount", linkedId = ownId + "/" + link.id;
-    for (id in [linkedId, ownId]) for (frame in owner.frames) if (frame.id == id && frame.link == link
-      && !usedByAnother(owner, sensor, frame)) return frame;
+    for (id in [linkedId, ownId]) {
+      for (frame in owner.frames) {
+        if (frame.id == id && frame.link == link
+          && !usedByAnother(owner, sensor, frame)) {
+          return frame;
+        }
+      }
+    }
     var frameId = linkedId, suffix = 2;
     while (hasFrame(owner, frameId)) frameId = linkedId + "-" + suffix++;
     var frame = new Frame(sensor.name + " mount", link, frameId);
@@ -776,11 +808,15 @@ class SensorConfiguration implements Observable implements std.Disposable {
     return frame;
   }
   static function usedByAnother(owner:RobotModel, sensor:Sensor, frame:Frame):Bool {
-    for (other in owner.sensors) if (other != sensor && other.frame == frame) return true;
+    for (other in owner.sensors) {
+      if (other != sensor && other.frame == frame) return true;
+    }
     return false;
   }
   static function hasFrame(owner:RobotModel, id:String):Bool {
-    for (frame in owner.frames) if (frame.id == id) return true;
+    for (frame in owner.frames) {
+      if (frame.id == id) return true;
+    }
     return false;
   }
 
@@ -807,8 +843,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
   function number(sensor:Sensor,
       id:String,
       label:String,
-      read:Void->Float,
-      write:Float->Void,
+      read:() -> Float,
+      write:(Float) -> Void,
       min:Float,
       max:Float,
       unit:Null<String>,
@@ -828,8 +864,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
       return PropertyValue.Float(read());
     }, (_, value) -> write(floatValue(value)), options);
   }
-  static function integer(sensor:Sensor, id:String, label:String, read:Void->Int,
-      write:Int->Void, min:Int, max:Int, slider:Bool):PropertyDescriptor {
+  static function integer(sensor:Sensor, id:String, label:String, read:() -> Int,
+      write:(Int) -> Void, min:Int, max:Int, slider:Bool):PropertyDescriptor {
     var options = settings("Acquisition", min, slider ? max : null, null, 1);
     return new PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Int, () -> PropertyValue.Int(read()),
       (_, value) -> switch value {
@@ -847,8 +883,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
       sensor:Sensor,
       id:String,
       label:String,
-      read:Void->String,
-      choose:String->Frame,
+      read:() -> String,
+      choose:(String) -> Frame,
       choices:Array<PropertyOption>):PropertyDescriptor {
     var options = settings("Mount", null, null, null, 1);
     options.options = choices;
@@ -858,7 +894,7 @@ class SensorConfiguration implements Observable implements std.Disposable {
         case Enum(key): choose(key);
         default: throw "Sensor option required";
       };
-      var added = owner.frames.indexOf(next) < 0;
+      var added = !owner.frames.contains(next);
       var applied = document.apply(new EditOperation("Set " + label, () -> {
         if (added) owner.addFrame(next);
         sensor.frame = next;
@@ -874,7 +910,8 @@ class SensorConfiguration implements Observable implements std.Disposable {
     }, (_, _) -> throw "Mount edits go through their committer", options);
   }
   static function text(sensor:Sensor,
-      id:String, label:String, read:Void->String, write:String->Void, problem:String->Null<String>):PropertyDescriptor {
+      id:String, label:String, read:() -> String, write:(String) -> Void,
+      problem:(String) -> Null<String>):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
     options.validator = (_, value) -> switch value {
       case Text(next):

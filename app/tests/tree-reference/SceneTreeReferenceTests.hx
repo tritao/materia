@@ -21,7 +21,9 @@ class SceneTreeReferenceTests {
     var found:Null<RenderNode> = null;
     root.walk(node -> {
       if (node.semantics != null && node.semantics.role == AccessibilityRole.MenuItem
-        && node.semantics.label == label) found = node;
+        && node.semantics.label == label) {
+        found = node;
+      }
     });
     if (found == null) throw "Missing menu action: " + label;
     return found;
@@ -89,7 +91,7 @@ class SceneTreeReferenceTests {
     ui.pointerUp(copy.x + 8, copy.y + 8, 0);
     check(copied.length == 1 && copied[0] == reference.text(), "routed menu click copied a different selection");
     var copyName = actions[1];
-    if (copyName.onSelect != null) copyName.onSelect.call();
+    copyName.onSelect?.call();
     check(copied.length == 2 && copied[1] == "M6 bolt", "Copy name included IDs or display decorations");
     check(scene.document.history.undoCount == history, "copy actions added undo entries");
     ui.dispose();

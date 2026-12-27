@@ -20,10 +20,11 @@ class ToolChangerTool extends MachineComponent {
   public final diameter:Float;
   public final thickness:Float;
 
-
   public function new(airChannels:Int, diameter:Float = 60, thickness:Float = 12) {
     if (airChannels < 1 || !Math.isFinite(diameter) || diameter <= 0
-      || !Math.isFinite(thickness) || thickness <= 0) throw "Tool changer tool needs positive channels and dimensions";
+      || !Math.isFinite(thickness) || thickness <= 0) {
+      throw "Tool changer tool needs positive channels and dimensions";
+    }
     super('CHANGER-TOOL-$airChannels-${Dimension.format(diameter)}',
       'Generic $airChannels-channel tool-side changer',
       "aluminium 6061",
@@ -61,8 +62,8 @@ class ToolChangerTool extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(ToolChangerTool) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setInteger("airChannels",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setInteger("airChannels",
     airChannels).setNumber("diameter",
     diameter).setNumber("thickness",
     thickness).setToken("material",

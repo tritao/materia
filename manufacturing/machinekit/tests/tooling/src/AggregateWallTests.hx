@@ -27,8 +27,8 @@ class AggregateWallTests {
     var bounds = part.shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
     return {
       ids: [id],
-      featureIds: [owner == null ? id : owner],
-      assemblyIds: insert ? [owner == null ? id : owner] : [],
+      featureIds: [owner ?? id],
+      assemblyIds: insert ? [owner ?? id] : [],
       tooling: !insert,
       insert: insert,
       part: part,
@@ -61,11 +61,11 @@ class AggregateWallTests {
         [obstacle("local-steel-contact", support, true)],
         limits(),
         scope);
-      check(mixed.filter(gap -> gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.Wall
-        && Math.abs(gap.measuredMm - 30) < 1e-6).length > 0,
+      check(mixed.any(gap -> gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.Wall
+        && Math.abs(gap.measuredMm - 30) < 1e-6),
         "a local insert contact does not turn the entire coplanar wall into a passage");
-      check(mixed.filter(gap -> gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.SteelCover
-        && gap.sourceIds.indexOf("local-steel-contact") >= 0 && Math.abs(gap.measuredMm - 30) < 1e-6).length > 0,
+      check(mixed.any(gap -> gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.SteelCover
+        && gap.sourceIds.contains("local-steel-contact") && Math.abs(gap.measuredMm - 30) < 1e-6),
         "the actual insert contact footprint retains its own passage attribution");
       var baseProfile = P.box("rounded-bay", Lightening, [P.face("body.z-min")], 40, 40, 42);
       var profile:materia.casting.CastingFeature = {
@@ -87,10 +87,10 @@ class AggregateWallTests {
       var source = scope.own(casting.geometry()),
         cut = scope.own(machinekit.structural.CastingCavityCad.part(casting.finishedCavities()[0]));
       var gaps = CastingWallReview.measure("rounded", source, [obstacle("rounded-bay", cut)], limits(), scope);
-      check(gaps.filter(gap -> Math.abs(gap.measuredMm - 18) < 1e-6
-        && gap.sourceIds.indexOf("rounded-bay") >= 0).length > 0,
+      check(gaps.any(gap -> Math.abs(gap.measuredMm - 18) < 1e-6
+        && gap.sourceIds.contains("rounded-bay")),
         "finished rounded cavity has the exact 18 mm roof");
-      check(gaps.filter(gap -> gap.measuredMm < 18 - 1e-6).length == 0,
+      check(!gaps.any(gap -> gap.measuredMm < 18 - 1e-6),
         "corner arcs do not invent thin material partitions");
       var body = scope.own(PartRecordings.evaluate(b -> b.block(120, 100, 80))), voids:Array<Part> = [];
       for (item in [{id: "left",
@@ -103,16 +103,16 @@ class AggregateWallTests {
         [for (index in 0...voids.length) obstacle(["left", "bridge", "right"][index], voids[index])],
         limits(),
         scope);
-      check(networkGaps.filter(gap -> gap.region.x >= -10 - 1e-6 && gap.region.x + gap.region.width <= 10 + 1e-6
+      check(!networkGaps.any(gap -> gap.region.x >= -10 - 1e-6 && gap.region.x + gap.region.width <= 10 + 1e-6
         && gap.region.y >= -20 - 1e-6 && gap.region.y + gap.region.depth <= 20 + 1e-6
-        && gap.region.z >= 20 - 1e-6 && gap.region.z + gap.region.height <= 60 + 1e-6).length == 0,
+        && gap.region.z >= 20 - 1e-6 && gap.region.z + gap.region.height <= 60 + 1e-6),
         "a 20 mm air bridge between two cavities is not reported as a material wall");
       var slabWithBubble = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 30)));
       var bubble = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(20, 20, 5), 0, 0, 12))),
         bubbleSource = scope.own(slabWithBubble.subtract(bubble));
       var bubbleGaps = CastingWallReview.measure("bubble", bubbleSource, [obstacle("bubble", bubble)], limits(), scope);
-      check(bubbleGaps.filter(gap -> Math.abs(gap.measuredMm - 12) < 1e-6).length > 0
-        && bubbleGaps.filter(gap -> Math.abs(gap.measuredMm - 13) < 1e-6).length > 0,
+      check(bubbleGaps.any(gap -> Math.abs(gap.measuredMm - 12) < 1e-6)
+        && bubbleGaps.any(gap -> Math.abs(gap.measuredMm - 13) < 1e-6),
         "intervening voids retain their real 12 and 13 mm walls without inventing partition thicknesses");
       var insertBody = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 60)));
       var insert = scope.own(PartRecordings.evaluate(b -> b.cylinderZ(4, 40, 60, 40, 0))),
@@ -130,8 +130,7 @@ class AggregateWallTests {
         std.crypto.Sha256.digest(std.bytes.Bytes.ofString("insert")).toHex(),
         limits(),
         insertGaps);
-      check(insertReport.failures.filter(row -> Math.abs(row.gap.measuredMm - 6) < 1e-6 && row.requiredMm == 13).length
-        > 0,
+      check(insertReport.failures.any(row -> Math.abs(row.gap.measuredMm - 6) < 1e-6 && row.requiredMm == 13),
         "steel cover uses dg+5, separately from flow passages and 5x walls");
       for (sample in [
         {
@@ -181,10 +180,10 @@ class AggregateWallTests {
         loftBody,
         coverage);
       check(coverage.length > 0
-        && coverage.filter(row -> row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
-        && row.affectedIds.indexOf("crimped-socket") >= 0).length == coverage.length,
+        && coverage.count(row -> row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
+        && row.affectedIds.contains("crimped-socket")) == coverage.length,
         "unsupported loft shadows name their owner without stopping independent wall checks");
-      check(loftGaps.filter(row -> Math.abs(row.measuredMm - 5) < 1e-6).length > 0,
+      check(loftGaps.any(row -> Math.abs(row.measuredMm - 5) < 1e-6),
         "known roof and floor gaps survive a separate loft-shadow capability gap");
       var assemblyBody = scope.own(PartRecordings.evaluate(b -> b.block(100, 80, 60)));
       var plate = scope.own(PartRecordings.evaluate(b -> b.translate(b.block(40, 40, 5), 0, 0, 20))),
@@ -237,9 +236,9 @@ class AggregateWallTests {
         scope,
         assemblyBody);
       var touchingReport = AggregateGate.evaluate("assembly", "source", limits(), touchingGaps, fill);
-      check(touchingReport.groups.filter(group -> group.kind
+      check(touchingReport.groups.count(group -> group.kind
         == materia.tooling.process.AggregateGate.AggregateGapKind.SteelSpacing
-        && group.minimumMeasuredMm == 0 && group.status == "fail").length == 1,
+        && group.minimumMeasuredMm == 0 && group.status == "fail") == 1,
         "a zero-width contact between separate inserts cannot disappear from the resin-only spacing check");
       var neck:Array<materia.casting.Box3> = [
         {x: 0, y: 0, z: 0, width: 2, depth: 2, height: 10},
@@ -271,7 +270,7 @@ class AggregateWallTests {
       var message = "";
       try left.shape.distanceWitness(right.shape,
         witness.get_count()) catch (error:Exception) message = '$error';
-      check(message.indexOf("index out of range") >= 0, "native witness rejects an invalid solution index");
+      check(message.contains("index out of range"), "native witness rejects an invalid solution index");
       var contact = left.shape.distanceWitness(left.shape);
       check(contact.get_count() == 0 && contact.get_distance() == 0, "contact has no positive-gap witness");
     }

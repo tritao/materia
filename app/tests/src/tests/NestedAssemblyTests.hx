@@ -114,8 +114,10 @@ class NestedAssemblyTests {
     rejects(top, with('assembly "Empty" { version = 1 contract = "machinekit.recipe" }'), "no linked parts");
     // Each level links the next twice; the bound stops it long before all leaves exist.
     final wide = with(assembly(link("ab1", "w1") + link("ab2", "w1")));
-    for (i in 1...12) wide.set("w" + i,
-      i == 11 ? pair : assembly(link("ab1", "w" + (i + 1)) + link("ab2", "w" + (i + 1))));
+    for (i in 1...12) {
+      wide.set("w" + i,
+        i == 11 ? pair : assembly(link("ab1", "w" + (i + 1)) + link("ab2", "w" + (i + 1))));
+    }
     rejects(top, wide, "expansion exceeds 1000 occurrences");
     final deep = with(assembly(link("ab1", "w1")));
     for (i in 1...20) deep.set("w" + i, assembly(link("ab1", "w" + (i + 1))));
@@ -223,9 +225,10 @@ class NestedAssemblyTests {
       final current = (parent.mechanical ?? throw new Exception("Lost parent")).current;
       final assembly = current.assembly ?? throw new Exception("Missing parent assembly");
       check(assembly.partQuantity(part.id) == (present ? 6 : 4), "Wrong quantity after child edit");
-      for (row in ["e1", "e2"])
+      for (row in ["e1", "e2"]) {
         check((parent.scene.object(RecipeScene.objectId(row + "/" + added)) != null) == present,
           "Stale occurrence in " + row);
+      }
     }
     checkParent(false);
     editor.documents.save();

@@ -41,26 +41,38 @@ class DxfSpline {
       tolerance:Float):Array<Segment> {
     if (degree < 1 || degree > 16
       || points.length <= degree || knots.length != points.length + degree + 1 || weights.length != points.length
-      || !Math.isFinite(tolerance) || tolerance <= 0) throw "Invalid DXF spline dimensions";
-    for (i in 0...knots.length) if (!Math.isFinite(knots[i])
-      || (i > 0 && knots[i] < knots[i - 1])) throw "Invalid DXF spline knots";
-    for (w in weights) if (!Math.isFinite(w) || w <= 0) throw "DXF spline requires positive rational weights";
-    var p = [for (i in 0...points.length)[points[i].x * weights[i], points[i].y * weights[i], weights[i]]];
+      || !Math.isFinite(tolerance) || tolerance <= 0) {
+      throw "Invalid DXF spline dimensions";
+    }
+    for (i in 0...knots.length) {
+      if (!Math.isFinite(knots[i])
+        || (i > 0 && knots[i] < knots[i - 1])) {
+        throw "Invalid DXF spline knots";
+      }
+    }
+    for (w in weights) {
+      if (!Math.isFinite(w) || w <= 0) throw "DXF spline requires positive rational weights";
+    }
+    var p = [for (i in 0...points.length) [points[i].x * weights[i], points[i].y * weights[i], weights[i]]];
     var u = knots.copy(), lo = u[degree], hi = u[points.length];
     if (hi <= lo) throw "Empty DXF spline domain";
     // Insert each domain knot until adjacent spans have independent Bezier controls.
     var unique:Array<Float> = [];
-    for (value in u) if (value >= lo && value <= hi && unique.indexOf(value) < 0) unique.push(value);
+    for (value in u) {
+      if (value >= lo && value <= hi && !unique.contains(value)) unique.push(value);
+    }
     for (value in unique) {
       var multiplicity = 0;
-      for (v in u) if (v == value) multiplicity++;
+      for (v in u) {
+        if (v == value) multiplicity++;
+      }
       if (multiplicity > degree + 1) throw "Invalid DXF spline knot multiplicity";
       while (multiplicity < degree) {
         var n = p.length - 1, k = degree;
         // At an unclamped domain end the insertion span can lie beyond n;
         // clamping it to n would change the endpoint instead of refining it.
         while (k + 1 < u.length && u[k + 1] <= value) k++;
-        var q:Array<Array<Float>> = [for (_ in 0...p.length + 1)[0.0, 0.0, 1.0]];
+        var q:Array<Array<Float>> = [for (_ in 0...p.length + 1) [0.0, 0.0, 1.0]];
         for (i in 0...k - degree + 1) q[i] = p[i];
         for (i in k - multiplicity...n + 1) q[i + 1] = p[i];
         for (i in k - degree + 1...k - multiplicity + 1) {
@@ -74,11 +86,15 @@ class DxfSpline {
       }
     }
     var out:Array<Segment> = [];
-    for (k in degree...p.length) if (u[k] >= lo && u[k + 1] <= hi
-      && u[k + 1] > u[k]) flatten([for (i in k - degree...k + 1) p[i]],
-      tolerance,
-      out,
-      0);
+    for (k in degree...p.length) {
+      if (u[k] >= lo && u[k + 1] <= hi
+        && u[k + 1] > u[k]) {
+        flatten([for (i in k - degree...k + 1) p[i]],
+          tolerance,
+          out,
+          0);
+      }
+    }
     if (out.length == 0) throw "DXF spline is degenerate at the requested tolerance";
     return out;
   }

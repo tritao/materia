@@ -122,7 +122,7 @@ class SketchCheckSmoke {
     var overlap = issuesOf(o.sketch());
     expect(kinds(overlap).contains("overlap"), "a line along a side overlaps it: " + kinds(overlap));
     var named = [for (issue in overlap) if (issue.kind == "overlap") issue][0];
-    expect(named.entityIds.indexOf("double") >= 0, "and names it");
+    expect(named.entityIds.contains("double"), "and names it");
     // Curves that enclose nothing.
     var none = new SketchBuilder();
     none.line(none.point(0, 0), none.point(10, 0), "one");

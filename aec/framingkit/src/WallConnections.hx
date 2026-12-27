@@ -10,31 +10,35 @@ import framingkit.ResolvedFraming.ResolvedWallFraming;
 class WallConnections {
   public static function visit(walls:Array<ResolvedWallFraming>,
       accept:(ResolvedWallFraming, ResolvedWallFraming, String, Array<Rivet>) -> Void):Void {
-    for (branch in walls) for (node in branch.junctions) {
-      if (node.kind != Corner && node.kind != Tee && node.kind != Cross) continue;
-      final w = branch.wall;
-      final contact = node.contacts.find(c -> c.wall.id == w.id);
-      if (contact == null || contact.through()) continue;
-      final start = contact.along == 0;
-      final hostAxis = node.hostVertical();
-      // A split host has two mating webs. The positive segment owns the splice.
-      final splice = w.vertical == hostAxis;
-      if (splice && (!start || node.kind == Corner)) continue;
-      for (peer in node.contacts) {
-        if (peer.wall.vertical != hostAxis || peer.wall.id == w.id || (splice && peer.along == 0)) continue;
-        final host = walls.find(r -> r.wall.id == peer.wall.id && r.storey.id == branch.storey.id);
-        if (host == null) continue;
-        final kind = splice ? "splice" : node.kind == Cross ? "cross" : node.kind == Tee ? "tee" : "corner";
-        final prefix = w.id + "/fastener/" + kind + "/" + host.wall.id + "/";
-        final seam = host.wall.panelBreak;
-        if (peer.through() && seam != null && seam.along == peer.along) {
-          for (side in ["left-end", "right-end"]) {
-            final member = "panel-break/" + seam.id + "/" + side;
-            final row = prefix + member + "/";
-            accept(branch, host, row, plan(branch, host, start, row, member));
+    for (branch in walls) {
+      for (node in branch.junctions) {
+        if (node.kind != Corner && node.kind != Tee && node.kind != Cross) continue;
+        final w = branch.wall;
+        final contact = node.contacts.find(c -> c.wall.id == w.id);
+        if (contact == null || contact.through()) continue;
+        final start = contact.along == 0;
+        final hostAxis = node.hostVertical();
+        // A split host has two mating webs. The positive segment owns the splice.
+        final splice = w.vertical == hostAxis;
+        if (splice && (!start || node.kind == Corner)) continue;
+        for (peer in node.contacts) {
+          if (peer.wall.vertical != hostAxis || peer.wall.id == w.id || (splice && peer.along == 0)) continue;
+          final host = walls.find(r -> r.wall.id == peer.wall.id && r.storey.id == branch.storey.id);
+          if (host == null) continue;
+          final kind = splice ? "splice" : node.kind == Cross ? "cross" : node.kind == Tee ? "tee" : "corner";
+          final prefix = w.id + "/fastener/" + kind + "/" + host.wall.id + "/";
+          final seam = host.wall.panelBreak;
+          if (peer.through() && seam != null && seam.along == peer.along) {
+            for (side in ["left-end", "right-end"]) {
+              final member = "panel-break/" + seam.id + "/" + side;
+              final row = prefix + member + "/";
+              accept(branch, host, row, plan(branch, host, start, row, member));
+            }
+          } else {
+            accept(branch, host, prefix,
+              splice ? joinEnds(branch, host, prefix) : plan(branch, host, start, prefix));
           }
-        } else accept(branch, host, prefix,
-          splice ? joinEnds(branch, host, prefix) : plan(branch, host, start, prefix));
+        }
       }
     }
   }
@@ -78,7 +82,9 @@ class WallConnections {
       final stud = candidate.member;
       if (target != "" && stud.component.id != target) continue;
       if (stud.role != "stud" || stud.component.id.endsWith("/above") || stud.component.id.endsWith("/below")
-        || stud.component.offset != 0 || Math.abs(stud.component.depth / 2 - studFace) > 0.001) continue;
+        || stud.component.offset != 0 || Math.abs(stud.component.depth / 2 - studFace) > 0.001) {
+        continue;
+      }
       final distance = Math.abs(stud.centerX() - center);
       if (distance > limit) continue;
       limit = distance;

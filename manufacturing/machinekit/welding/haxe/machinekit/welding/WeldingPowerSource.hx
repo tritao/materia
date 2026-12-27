@@ -19,7 +19,7 @@ import materia.assembly.AssemblyFrames;
  */
 class WeldingPowerSource extends MachineComponent {
   /** The port the work lead leaves by, which the work clamp's lead plugs into. */
-  public static inline var WORK_LEAD:String = "weldNegative";
+  public static inline final WORK_LEAD:String = "weldNegative";
 
   public final width:Float;
   public final depth:Float;
@@ -35,7 +35,9 @@ class WeldingPowerSource extends MachineComponent {
       efficiency:Float = 0.88) {
     if (!(efficiency > 0 && efficiency <= 1)) throw "Welding power source needs an efficiency in (0, 1]";
     if (!(maxCurrentA > 0) || !(width > 0)
-      || !(depth > 0) || !(height > 0)) throw "Welding power source needs a positive rating and dimensions";
+      || !(depth > 0) || !(height > 0)) {
+      throw "Welding power source needs a positive rating and dimensions";
+    }
     super('WELD-SOURCE-${Dimension.format(maxCurrentA)}A-230V',
       'MIG/MAG power source, ${Dimension.format(maxCurrentA)} A, 230 V single-phase',
       "painted steel",

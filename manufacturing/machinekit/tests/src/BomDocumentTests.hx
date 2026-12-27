@@ -67,8 +67,9 @@ class BomDocumentTests {
     if (released.procurement[0].item.fingerprint != fingerprint || released.procurement[0].item.releasedRevision != "A"
       || released.procurement[0].item.releaseCurrent != true || released.assembly.lines[0].item.releaseCurrent != true
       || released.procurement[0].item.quantity.value != 3
-      || released.assembly.children[0].lines[0].item.fingerprint != fingerprint)
+      || released.assembly.children[0].lines[0].item.fingerprint != fingerprint) {
       throw "Current release must be visible in engineering and procurement";
+    }
     var stale = machinekit.component.BomReleases.parse(materia.project.CanonicalJson.write({
       version: 1,
       releases: [
@@ -81,8 +82,9 @@ class BomDocumentTests {
       ]
     }));
     if (releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z",
-      stale).procurement[0].item.releaseCurrent != false)
+      stale).procurement[0].item.releaseCurrent != false) {
       throw "A release pinned to another fingerprint must be stale";
+    }
     var history = machinekit.component.BomReleases.parse(materia.project.CanonicalJson.write({
       version: 1,
       releases: [
@@ -172,24 +174,34 @@ class BomDocumentTests {
     heat = {value: 200, basis: heat.basis, source: heat.source};
     var doc = root.bomDocument("example", "abc", "2026-01-01T00:00:00Z");
     if (doc.version != 1 || doc.machineId != "example" || doc.assembly.children.length != 1
-      || doc.assembly.children[0].path != "child" || doc.procurement.length != 3) throw "BOM document structure";
+      || doc.assembly.children[0].path != "child" || doc.procurement.length != 3) {
+      throw "BOM document structure";
+    }
     var part = doc.procurement[0], wire = doc.procurement[1];
     if (part.item.partNumber != "TEST-PART" || part.item.quantity.value != 4 || part.item.quantity.unit != "piece"
       || part.uses.length != 3
       || part.uses[0].path != "second" || part.uses[1].path != "child/first"
       || part.uses[0].kind != "member" || part.uses[2].kind != "inventory"
-      || part.uses[2].path != "child/@inventory/0" || part.uses[2].quantity.value != 2) throw "BOM member uses";
+      || part.uses[2].path != "child/@inventory/0" || part.uses[2].quantity.value != 2) {
+      throw "BOM member uses";
+    }
     if (wire.item.partNumber != "WIRE" || wire.item.quantity.value != 6 || wire.uses.length != 1
-      || wire.uses[0].path != "child/@inventory/1" || wire.uses[0].quantity.value != 6) throw "BOM inventory uses";
+      || wire.uses[0].path != "child/@inventory/1" || wire.uses[0].quantity.value != 6) {
+      throw "BOM inventory uses";
+    }
     var firstUse = part.uses[0];
     part.uses[0] = {kind: firstUse.kind, path: firstUse.path, quantity: {value: 99, unit: firstUse.quantity.unit}};
     if (part.uses[0].quantity.value != 99 || doc.assembly.lines[0].uses[0].quantity.value != 1)
       throw "Procurement uses must not alias the engineering tree";
     var panel = doc.procurement[2].item.properties;
     if (doc.procurement[2].item.quantity.value != 0.02
-      || doc.procurement[2].item.quantity.unit != "m2") throw "Panel area quantity";
+      || doc.procurement[2].item.quantity.unit != "m2") {
+      throw "Panel area quantity";
+    }
     if (panel == null || panel.widthMm != 100 || panel.heightMm != 200
-      || panel.construction.constructionId != "fr-acm-4") throw "Nested inventory must retain panel metadata";
+      || panel.construction.constructionId != "fr-acm-4") {
+      throw "Nested inventory must retain panel metadata";
+    }
     if (panel.construction.layers[0].thicknessMm != originalThickness) throw "Included panel must be a snapshot";
     var exportedHeat = panel.construction.qualifications.heatLimitC;
     if (exportedHeat == null || exportedHeat.value != 80) throw "Panel qualification must be a snapshot";
@@ -206,8 +218,9 @@ class BomDocumentTests {
     var json = materia.project.CanonicalJson.write(doc);
     var parsed = machinekit.component.BomJson.parse(json);
     if (parsed.schema != "machinekit.bom" || parsed.version != 1
-      || parsed.procurement[0].item.partNumber != doc.procurement[0].item.partNumber)
+      || parsed.procurement[0].item.partNumber != doc.procurement[0].item.partNumber) {
       throw "BOM JSON reader";
+    }
     // Inspect the raw export: the typed reader deliberately copies known fields.
     var raw = cadkit.parametric.DocumentCodec.parseJsonValue(json);
     expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
@@ -301,8 +314,9 @@ class BomDocumentTests {
     var stockDoc = stock.bomDocument("stock", "abc", "2026-01-01T00:00:00Z");
     var stockLine = stockDoc.procurement[0].item;
     if (stockLine.quantity.unit != "m" || stockLine.quantity.value != 5 || stockLine.cuts.length != 1
-      || stockLine.cuts[0].length != 1.2 || stockLine.cuts[0].count != 4)
+      || stockLine.cuts[0].length != 1.2 || stockLine.cuts[0].count != 4) {
       throw "Stock quantities and cuts must retain their units and multiplicity";
+    }
     var measure = cable.measure;
     if (measure == null) throw "The cable line lost its measure";
     measure = {value: 9, unit: measure.unit};
@@ -331,7 +345,9 @@ class BomDocumentTests {
     ambiguous.addBomItem(new BomTestPart().bom);
     var distinct = ambiguous.bomDocument("ambiguous", "abc", "2026-01-01T00:00:00Z").procurement[0].uses;
     if (distinct.length != 2 || distinct[0].path != distinct[1].path || distinct[0].kind != "member"
-      || distinct[1].kind != "inventory") throw "Member and inventory uses must be distinguishable";
+      || distinct[1].kind != "inventory") {
+      throw "Member and inventory uses must be distinguishable";
+    }
 
     var purchase = new MachineAssembly();
     purchase.addComponent("owner", new BomTestPart());
@@ -340,7 +356,9 @@ class BomDocumentTests {
     if (purchaseDoc.assembly.lines.length != 2 || purchaseDoc.assembly.lines[1].item.includedIn != "TEST-PART")
       throw "Engineering tree must retain included purchase pieces";
     if (purchaseDoc.procurement.length != 1 || purchaseDoc.procurement[0].uses.length != 1
-      || purchaseDoc.procurement[0].uses[0].path != "owner") throw "Included piece is not a purchase line";
+      || purchaseDoc.procurement[0].uses[0].path != "owner") {
+      throw "Included piece is not a purchase line";
+    }
     var orphan = new MachineAssembly();
     orphan.addComponent("piece", new BomIncludedPart("MISSING"));
     var rejected = false;
@@ -362,22 +380,25 @@ class BomDocumentTests {
     copiedCylinder.include("cylinderAssembly", cylinderAssembly);
     var cylinderDoc = copiedCylinder.bomDocument("cylinder", "abc", "2026-01-01T00:00:00Z");
     if (cylinderDoc.procurement.length != 1 || cylinderDoc.assembly.children[0].lines.length != 2
-      || cylinderDoc.assembly.children[0].lines[1].item.includedIn != cylinder.bom.partNumber)
+      || cylinderDoc.assembly.children[0].lines[1].item.includedIn != cylinder.bom.partNumber) {
       throw "A cylinder rod must remain included after an assembly snapshot";
+    }
 
     var blueprintDoc = machinekit.assembly.BlueprintBom.fromAssemblyFile("xyz-stage",
       "machines/xyz-stage/xyz-stage.assembly.hxon", "abc", "2026-01-01T00:00:00Z");
     var blueprintJson = materia.project.CanonicalJson.write(blueprintDoc);
     var blueprintParsed = machinekit.component.BomJson.parse(blueprintJson);
     if (blueprintParsed.schema != "machinekit.bom" || blueprintParsed.version != 1
-      || blueprintDoc.machineId != "xyz-stage" || blueprintDoc.procurement.length != 7)
+      || blueprintDoc.machineId != "xyz-stage" || blueprintDoc.procurement.length != 7) {
       throw "Blueprint XYZ stage BOM must export all 7 schema-v1 procurement lines";
+    }
     var blueprintParts = [for (line in blueprintDoc.procurement) line.item.partNumber => line.item];
     var frameItem = blueprintParts.get("MK-FRM-4040-600X500X400-FT-CB");
     var chainItem = blueprintParts.get("MK-CC-10X20");
     if (frameItem == null || frameItem.quantity.unit != Piece || frameItem.quantity.value != 1
-      || frameItem.fingerprint == null || frameItem.fingerprint.codePointCount() != 64)
+      || frameItem.fingerprint == null || frameItem.fingerprint.codePointCount() != 64) {
       throw "Blueprint XYZ stage frame line must carry piece quantity and 64-char blueprint hash";
+    }
     if (chainItem == null || chainItem.quantity.unit != Metre || Math.abs(chainItem.quantity.value - 1.2) > 1e-9)
       throw "Blueprint XYZ stage cable chain must preserve metre quantity";
   }

@@ -8,9 +8,13 @@ import std.test.Expect;
 
 function marks(sheet:Sheet):Array<String> {
   final list:Array<String> = [];
-  for (view in sheet.views) for (mark in view.marks) switch mark {
-    case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
-    default:
+  for (view in sheet.views) {
+    for (mark in view.marks) {
+      switch mark {
+        case Label(_, _, text, _, _) | VerticalLabel(_, _, text, _, _): list.push(text);
+        default:
+      }
+    }
   }
   return list;
 }

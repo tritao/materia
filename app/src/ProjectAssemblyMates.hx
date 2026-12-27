@@ -29,14 +29,14 @@ import std.wire.WireFailure;
 }
 
 /**
-	Mates authored in the editor over a project's generated assembly (plan
-	C4.5): the project process owns the definition, so the editor keeps its
-	mates, and the face connectors they name, beside it and lays them over it
-	(`effective`). Face connectors are captured from the face descriptors the
-	project wrote into its artifact and framed again from them after every
-	rebuild (`reframe`). Immutable: an edit makes a new overlay, so undo is a
-	swap.
-*/
+  Mates authored in the editor over a project's generated assembly (plan
+  C4.5): the project process owns the definition, so the editor keeps its
+  mates, and the face connectors they name, beside it and lays them over it
+  (`effective`). Face connectors are captured from the face descriptors the
+  project wrote into its artifact and framed again from them after every
+  rebuild (`reframe`). Immutable: an edit makes a new overlay, so undo is a
+  swap.
+ */
 class ProjectAssemblyMates {
   public final connectors:Array<AssemblyOverlayConnector>;
   public final mates:Array<AssemblyMate>;
@@ -45,9 +45,9 @@ class ProjectAssemblyMates {
   public function new(?connectors:Array<AssemblyOverlayConnector>,
       ?mates:Array<AssemblyMate>,
       ?joints:Array<KinematicJoint>) {
-    this.connectors = connectors == null ? [] : connectors.copy();
-    this.mates = mates == null ? [] : mates.copy();
-    this.joints = joints == null ? [] : joints.copy();
+    this.connectors = connectors?.copy() ?? [];
+    this.mates = mates?.copy() ?? [];
+    this.joints = joints?.copy() ?? [];
   }
 
   public static function empty():ProjectAssemblyMates return new ProjectAssemblyMates();
@@ -78,17 +78,23 @@ class ProjectAssemblyMates {
     };
     for (added in connectors) {
       var found = false;
-      for (component in copy.definitions) if (component.id == added.component) {
-        for (existing in component.connectors) if (existing.name == added.connector
-          .name) throw 'Component "${added.component}" already has a connector named "${added.connector.name}"';
-        component.connectors.push(added.connector);
-        found = true;
+      for (component in copy.definitions) {
+        if (component.id == added.component) {
+          for (existing in component.connectors) {
+            if (existing.name == added.connector
+              .name) {
+              throw 'Component "${added.component}" already has a connector named "${added.connector.name}"';
+            }
+          }
+          component.connectors.push(added.connector);
+          found = true;
+        }
       }
       if (!found) throw 'The project no longer has component "${added.component}"';
     }
     for (joint in joints) copy.joints.push(joint);
     if (mates.length > 0) {
-      var all = copy.mates == null ? [] : copy.mates.copy();
+      var all = copy.mates?.copy() ?? [];
       for (mate in mates) all.push(mate);
       copy = {
         schemaVersion: copy.schemaVersion,
@@ -114,9 +120,9 @@ class ProjectAssemblyMates {
   }
 
   /**
-		This overlay with its face connectors framed again from the components' current face descriptors
-		(`faceDescriptors` by component id). Throws `GeometricConnectorError` when a face is lost or ambiguous.
-	*/
+    This overlay with its face connectors framed again from the components' current face descriptors
+    (`faceDescriptors` by component id). Throws `GeometricConnectorError` when a face is lost or ambiguous.
+   */
   public function reframe(generated:AssemblyDefinition, faceDescriptors:Map<String, String>):ProjectAssemblyMates {
     if (connectors.length == 0) return this;
     var framed = GeometricConnectors.reframe(effective(generated),
@@ -125,41 +131,59 @@ class ProjectAssemblyMates {
         return descriptors == null ? [] : [GeometricCandidates.ofDescriptors(descriptors)];
       });
     var next:Array<AssemblyOverlayConnector> = [];
-    for (added in connectors) for (component in framed.definitions) if (component.id
-      == added.component) for (connector in component.connectors) if (connector.name
-      == added.connector.name) next.push({
-        component: added.component,
-        connector: connector
-      });
+    for (added in connectors) {
+      for (component in framed.definitions) {
+        if (component.id
+          == added.component) {
+          for (connector in component.connectors) {
+            if (connector.name
+              == added.connector.name) {
+              next.push({
+                component: added.component,
+                connector: connector
+              });
+            }
+          }
+        }
+      }
+    }
     return new ProjectAssemblyMates(next, mates, joints);
   }
 
   /**
-		The name of the connector on face `faceIndex` of `component`, and the overlay that has it: an existing
-		connector that `descriptors` place on that face is reused, else one is captured as "face<index>". A rebuild
-		can renumber faces while connectors follow theirs, so a connector's name does not say which face it is on;
-		when another face's connector has the name, the new one is "face<index>-2" and so on.
-	*/
+    The name of the connector on face `faceIndex` of `component`, and the overlay that has it: an existing
+    connector that `descriptors` place on that face is reused, else one is captured as "face<index>". A rebuild
+    can renumber faces while connectors follow theirs, so a connector's name does not say which face it is on;
+    when another face's connector has the name, the new one is "face<index>-2" and so on.
+   */
   public function faceConnector(component:String, faceIndex:Int, descriptors:Null<String>,
       ?reserved:Array<String>):{
         name:String,
         overlay:ProjectAssemblyMates
       } {
     if (descriptors
-      == null) throw 'Component "$component" has no face descriptors; rebuild the project to mate its faces';
+      == null) {
+      throw 'Component "$component" has no face descriptors; rebuild the project to mate its faces';
+    }
     var candidates = GeometricCandidates.ofDescriptors(descriptors);
     var taken = new Map<String, Bool>();
-    for (added in connectors) if (added.component == component) {
-      var geometric = GeometricConnectors.reference(added.connector);
-      if (geometric != null && !geometric.flip
-        && GeometricConnectors.faceIndexAmong(candidates, added.connector) == faceIndex) return {
-          name: added.connector.name,
-          overlay: this
-        };
-      taken.set(added.connector.name, true);
+    for (added in connectors) {
+      if (added.component == component) {
+        var geometric = GeometricConnectors.reference(added.connector);
+        if (geometric != null && !geometric.flip
+          && GeometricConnectors.faceIndexAmong(candidates, added.connector) == faceIndex) {
+          return {
+            name: added.connector.name,
+            overlay: this
+          };
+        }
+        taken.set(added.connector.name, true);
+      }
     }
     // Components can also have connectors supplied by the generator.
-    if (reserved != null) for (name in reserved) taken.set(name, true);
+    if (reserved != null) {
+      for (name in reserved) taken.set(name, true);
+    }
     var base = "face" + faceIndex, name = base, suffix = 2;
     while (taken.exists(name)) name = base + "-" + suffix++;
     var connector = GeometricConnectors.captureDescribed(name, descriptors, faceIndex);
@@ -197,7 +221,9 @@ class ProjectAssemblyMates {
   }
 
   public function withMate(mate:AssemblyMate):ProjectAssemblyMates {
-    for (existing in mates) if (existing.id == mate.id) throw 'A mate named "${mate.id}" already exists';
+    for (existing in mates) {
+      if (existing.id == mate.id) throw 'A mate named "${mate.id}" already exists';
+    }
     var next = mates.copy();
     next.push(mate);
     return new ProjectAssemblyMates(connectors, next, joints);
@@ -211,12 +237,11 @@ class ProjectAssemblyMates {
   }
 
   /**
-		This overlay with `conversion`'s joint (and the connectors it needs) in place of the mates it replaces; the
-		face connectors only those mates named go too.
-	*/
-  public function withJoint(conversion:cadkit.modeling.AssemblyMateJoints
-    .AssemblyMateJointConversion):ProjectAssemblyMates {
-    var remaining = [for (mate in mates) if (conversion.mates.indexOf(mate.id) < 0) mate];
+    This overlay with `conversion`'s joint (and the connectors it needs) in place of the mates it replaces; the
+    face connectors only those mates named go too.
+   */
+  public function withJoint(conversion:cadkit.modeling.AssemblyMateJoints.AssemblyMateJointConversion):ProjectAssemblyMates {
+    var remaining = [for (mate in mates) if (!conversion.mates.contains(mate.id)) mate];
     var nextJoints = joints.copy();
     nextJoints.push(conversion.joint);
     var kept = [for (added in connectors) if (usedBy(added, remaining, nextJoints)) added];
@@ -231,16 +256,18 @@ class ProjectAssemblyMates {
     while (true) {
       var candidate = prefix + index;
       var taken = false;
-      for (mate in mates) if (mate.id == candidate) taken = true;
+      for (mate in mates) {
+        if (mate.id == candidate) taken = true;
+      }
       if (!taken) return candidate;
       index++;
     }
   }
 
   /**
-		Places the parts by the generated assembly's mates and this overlay's, starting from `state` (a configuration of
-		`effective(generated)`); the result keeps every coordinate the mates did not move.
-	*/
+    Places the parts by the generated assembly's mates and this overlay's, starting from `state` (a configuration of
+    `effective(generated)`); the result keeps every coordinate the mates did not move.
+   */
   public function solve(generated:AssemblyDefinition, state:AssemblyStateRecord):{
     result:AssemblyMateSolveResult,
     state:AssemblyStateRecord
@@ -257,8 +284,12 @@ class ProjectAssemblyMates {
   static function usedBy(added:AssemblyOverlayConnector,
       remaining:Array<AssemblyMate>, joints:Array<KinematicJoint>):Bool {
     var name = added.connector.name;
-    for (mate in remaining) if (mate.firstConnector == name || mate.secondConnector == name) return true;
-    for (joint in joints) if (joint.parentConnector == name || joint.childConnector == name) return true;
+    for (mate in remaining) {
+      if (mate.firstConnector == name || mate.secondConnector == name) return true;
+    }
+    for (joint in joints) {
+      if (joint.parentConnector == name || joint.childConnector == name) return true;
+    }
     return false;
   }
 }

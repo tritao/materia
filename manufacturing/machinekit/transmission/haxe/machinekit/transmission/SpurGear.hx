@@ -27,14 +27,14 @@ import materia.assembly.AssemblyFrames;
 class SpurGear extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
-  public static inline var STANDARD_PRESSURE_ANGLE:Float = 0.3490658503988659; // 20 degrees
+    return AssemblyFrames.identity();
+  public static inline final STANDARD_PRESSURE_ANGLE:Float = 0.3490658503988659; // 20 degrees
   /** Accepted pressure-angle range, 14.5 to 25 degrees: the standard involute systems. */
-  public static inline var MIN_PRESSURE_ANGLE:Float = 0.25307274153917777; // 14.5 degrees
-  public static inline var MAX_PRESSURE_ANGLE:Float = 0.4363323129985824; // 25 degrees
+  public static inline final MIN_PRESSURE_ANGLE:Float = 0.25307274153917777; // 14.5 degrees
+  public static inline final MAX_PRESSURE_ANGLE:Float = 0.4363323129985824; // 25 degrees
 
   /** Involute points each flank spline passes through. */
-  static inline var FLANK_SAMPLES:Int = 6;
+  static inline final FLANK_SAMPLES:Int = 6;
 
   public final moduleSize:Float;
   public final teeth:Int;
@@ -65,11 +65,15 @@ class SpurGear extends MachineComponent {
     if (!(faceWidth > 0)) throw "Spur gear needs a positive face width";
     if (!validPressureAngle(pressureAngle)) throw "Spur gear pressure angle must be between 14.5 and 25 degrees";
     if (!Math.isFinite(profileShift) || profileShift <= -1
-      || profileShift >= 1.25) throw "Spur gear profile shift must be finite and between -1 and 1.25";
+      || profileShift >= 1.25) {
+      throw "Spur gear profile shift must be finite and between -1 and 1.25";
+    }
     if (!Math.isFinite(backlash) || backlash < 0) throw "Spur gear backlash must be finite and non-negative";
-    if (profileShift < minimumProfileShift(teeth, pressureAngle) - 1e-10) throw profileShift
-      == 0 ? "Unshifted spur gear would require undercut; use a positive profile shift or more teeth"
-      : "Spur gear profile shift is insufficient to avoid undercut";
+    if (profileShift < minimumProfileShift(teeth, pressureAngle) - 1e-10) {
+      throw profileShift
+        == 0 ? "Unshifted spur gear would require undercut; use a positive profile shift or more teeth"
+        : "Spur gear profile shift is insufficient to avoid undercut";
+    }
     var pitchDiameter = moduleSize * teeth;
     var baseDiameter = pitchDiameter * Math.cos(pressureAngle);
     var outsideDiameter = pitchDiameter + 2 * moduleSize * (1 + profileShift);
@@ -78,12 +82,16 @@ class SpurGear extends MachineComponent {
     var toothThickness = Math.PI * moduleSize / 2 + 2 * moduleSize * profileShift * Math.tan(pressureAngle) - backlash;
     if (!(toothThickness > 0)) throw "Spur gear backlash leaves no tooth thickness";
     if (!Math.isFinite(boreDiameter) || boreDiameter < 0 || boreDiameter
-      >= rootDiameter) throw "Spur gear bore must be non-negative and leave material inside the tooth roots";
+      >= rootDiameter) {
+      throw "Spur gear bore must be non-negative and leave material inside the tooth roots";
+    }
     var tipToothThickness = outsideDiameter * (toothThickness / pitchDiameter + involuteRollAngle(pitchDiameter / 2,
       baseDiameter / 2) - involuteRollAngle(outsideDiameter / 2,
       baseDiameter / 2));
     if (!Math.isFinite(tipToothThickness)
-      || tipToothThickness < 0.25 * moduleSize) throw "Spur gear tip tooth thickness must be at least 0.25 module";
+      || tipToothThickness < 0.25 * moduleSize) {
+      throw "Spur gear tip tooth thickness must be at least 0.25 module";
+    }
     var moduleText = Dimension.format(moduleSize);
     var shiftSuffix = profileShift == 0 ? "" : '-X${Dimension.format(profileShift)}';
     var backlashSuffix = backlash == 0 ? "" : '-B${Dimension.format(backlash)}';
@@ -104,9 +112,10 @@ class SpurGear extends MachineComponent {
     this.outsideDiameter = outsideDiameter;
     this.rootDiameter = rootDiameter;
     this.tipToothThickness = tipToothThickness;
-    if (isExactly(SpurGear))
+    if (isExactly(SpurGear)) {
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    }
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, faceWidth / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(0, -pitchDiameter / 2, faceWidth / 2));
   }
@@ -130,18 +139,21 @@ class SpurGear extends MachineComponent {
     && angle <= MAX_PRESSURE_ANGLE + 1e-12;
 
   /** Centre distance to mesh with `other`, including the sum of both profile shifts. Both gears
-	 * must share a module and pressure angle. Backlash changes tooth thickness, not centre distance.
-	 */
+   * must share a module and pressure angle. Backlash changes tooth thickness, not centre distance.
+   */
   public function centerDistance(other:SpurGear):Float {
-    if (moduleSize != other.moduleSize) throw new machinekit.transmission
-      .TransmissionDesignError("Meshing gears have different modules; update the driven gear to match the driver");
-    if (Math.abs(pressureAngle - other.pressureAngle) > 1e-10) throw new machinekit.transmission
-      .TransmissionDesignError("Meshing gears have different pressure angles; update the driven gear to match the driver");
+    if (moduleSize != other.moduleSize) {
+      throw new machinekit.transmission.TransmissionDesignError("Meshing gears have different modules; update the driven gear to match the driver");
+    }
+    if (Math.abs(pressureAngle - other.pressureAngle) > 1e-10) {
+      throw new machinekit.transmission.TransmissionDesignError("Meshing gears have different pressure angles; update the driven gear to match the driver");
+    }
     var teethSum = teeth + other.teeth;
     var shiftedInvolute = involuteRollAngle(pitchDiameter / 2,
       baseDiameter / 2) + 2 * (profileShift + other.profileShift) * Math.tan(pressureAngle) / teethSum;
-    if (shiftedInvolute < -1e-12 || !Math.isFinite(shiftedInvolute)) throw new machinekit.transmission
-      .TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+    if (shiftedInvolute < -1e-12 || !Math.isFinite(shiftedInvolute)) {
+      throw new machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+    }
     var operatingAngle = solveInvolute(shiftedInvolute);
     return (pitchDiameter + other.pitchDiameter) / 2 * Math.cos(pressureAngle) / Math.cos(operatingAngle);
   }
@@ -265,7 +277,9 @@ class SpurGear extends MachineComponent {
         result.push(Named('$tooth.root-left', Straight(leftEnd, rootA)));
         result.push(Named('$tooth.root', Arc(centre, rf, angleOf(rootA), angleOf(rootB), false)));
         result.push(Named('$tooth.root-right', Straight(rootB, next)));
-      } else result.push(Named('$tooth.root', Arc(centre, rf, angleOf(leftEnd), angleOf(next), false)));
+      } else {
+        result.push(Named('$tooth.root', Arc(centre, rf, angleOf(leftEnd), angleOf(next), false)));
+      }
     }
     return result;
   }

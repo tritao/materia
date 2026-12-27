@@ -15,7 +15,7 @@ class SheetRouterPartsTests {
   }
   static function near(a:Float, b:Float, tol:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tol,
     label + ': ' + a + ' vs ' + b);
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -204,8 +204,10 @@ class SheetRouterPartsTests {
     near(straightPinion.pitchDiameter, 40, 1e-9, 'existing spur pitch unchanged');
     near(Rack.relation(straightPinion,
       straightRack, 1).ratio, 0.05, 1e-12, 'existing straight-rack relation unchanged');
-    for (profile in ['MGN12C', 'MGN12H', 'MGN9C', 'HGH15CA']) check(LinearRailSystem.catalog().exists(profile),
-      'existing rail row retained ' + profile);
+    for (profile in ['MGN12C', 'MGN12H', 'MGN9C', 'HGH15CA']) {
+      check(LinearRailSystem.catalog().exists(profile),
+        'existing rail row retained ' + profile);
+    }
     near(new Spoilboard().permeabilityM2(), 1e-12, 1e-20, 'spoilboard SI permeability');
     reject(() -> new AtcSpindle(new ComponentValues().setNumber('releaseBore', 32)), 'undersized release cylinder');
     reject(() -> new PlanetaryReducer(new ComponentValues().setNumber('efficiency', 1.1)),

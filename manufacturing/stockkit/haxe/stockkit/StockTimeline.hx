@@ -4,7 +4,7 @@ package stockkit;
   Scrubs through a program: the stock after any number of its moves. Cuts
   the whole program once, keeping a snapshot every `interval` moves; seeking
   restores the nearest snapshot at or before the position and cuts forward.
-**/
+ **/
 class StockTimeline implements std.Disposable {
   public final stock:Stock;
   public final moves:Array<CutMove>;

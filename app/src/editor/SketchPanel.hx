@@ -44,7 +44,7 @@ class SketchPanel {
     // The editor changes in place; its revision is what says so.
     var _ = scene.sketchRevision();
     var tool = scene.sketchToolName();
-    var label = "Sketch · " + (tool == null ? "" : tool);
+    var label = "Sketch · " + (tool ?? "");
     if (tool == "project-face") label = scene.sketchMessage() == "" ? "Pick a solid face" : scene.sketchMessage();
     if (tool == "project-edge") label = scene.sketchMessage() == "" ? "Pick a solid edge" : scene.sketchMessage();
     var apply = new CommandButton("scene.apply-sketch", app.commands, variant: ButtonVariant.Primary,
@@ -180,11 +180,15 @@ class SketchPanel {
         }, editor.selection.points().length == 1, accessibilityLabel: "Use selected point as center · " + id)));
       } else {
         var vector = editor.peek().viewEntities().find(e -> e.id == link.third);
-        if (vector != null) for (c in editor.peek().viewConstraints())
-          if (!c.reference && c.first == vector.first && c.second == vector.second
-          && (c.kind == "horizontalDistance" || c.kind == "verticalDistance"))
-          field((c.kind == "horizontalDistance" ? "X" : "Y") + " step (" + editor.peek().units + ")",
-          formatValue(c), "dimension", c.id);
+        if (vector != null) {
+          for (c in editor.peek().viewConstraints()) {
+            if (!c.reference && c.first == vector.first && c.second == vector.second
+              && (c.kind == "horizontalDistance" || c.kind == "verticalDistance")) {
+              field((c.kind == "horizontalDistance" ? "X" : "Y") + " step (" + editor.peek().units + ")",
+                formatValue(c), "dimension", c.id);
+            }
+          }
+        }
       }
     }
     var groups = ["create" => "DRAW", "modify" => "MODIFY", "constrain" => "DIMENSION"];
@@ -192,15 +196,20 @@ class SketchPanel {
       var title = groups.get(group);
 
       var buttons:Array<Keyed> = [];
-      for (tool in SketchCommands.tools())
-        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(new Keyed("sketch-tool-"
-          + tool[0], toolButton(app, tool[0], tool[1])));
+      for (tool in SketchCommands.tools()) {
+        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) {
+          buttons.push(new Keyed("sketch-tool-"
+            + tool[0], toolButton(app, tool[0], tool[1])));
+        }
+      }
       if (buttons.length == 0) continue;
-      result.push(sectionHeader(app, group, title == null ? group : title));
+      result.push(sectionHeader(app, group, title ?? group));
       pack(result, "sketch-" + group, buttons, rowStyle);
     }
-    if (scene.sketchToolName() == "move") result.push(new Keyed("move-hint",
-      new Text("Shift-drag to move fixed anchors")));
+    if (scene.sketchToolName() == "move") {
+      result.push(new Keyed("move-hint",
+        new Text("Shift-drag to move fixed anchors")));
+    }
     if (scene.sketchRemoval() != null)
       result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
     result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
@@ -217,9 +226,11 @@ class SketchPanel {
       inConflict(editor) ? app.appearance.theme.tokens.danger : null)));
     var message = scene.sketchMessage();
     if (message == "") message = scene.part?.sketchMessage ?? "";
-    if (message != "") result.push(new Keyed("sketch-message", new Text(message, null,
-      scene.sketchController.refused || scene.part?.sketchMessage == message ? app.appearance.theme.tokens.danger
-      : null)));
+    if (message != "") {
+      result.push(new Keyed("sketch-message", new Text(message, null,
+        scene.sketchController.refused || scene.part?.sketchMessage == message ? app.appearance.theme.tokens.danger
+        : null)));
+    }
     var repairs:Array<Keyed> = [];
     if (scene.sketchSupportsCommand("fully-define"))
       repairs.push(button("sketch-fully-define", "sketch.fully-define", "Fully define"));
@@ -247,7 +258,7 @@ class SketchPanel {
       final names = authoredNames(app);
       result.push(sectionHeader(app, "list", "CONSTRAINT LIST (" + constraints.length + ")"));
       var picked = editor.selection.constraints();
-      for (constraint in constraints)
+      for (constraint in constraints) {
         if (picked.length == 1 && constraint.id == picked[0] && canType(app, constraint)) {
           var id = constraint.id;
           var fieldStyle = new LayoutStyle();
@@ -259,6 +270,7 @@ class SketchPanel {
             });
           result.push(new Keyed("sketch-dimension-field:" + id + ":" + constraint.value, field));
         }
+      }
       for (constraint in constraints) {
         var id = constraint.id;
         var row = new Button(describe(constraint, editor, names.get(id)), null, () -> {
@@ -276,9 +288,12 @@ class SketchPanel {
     final names = new Map<String, String>();
     final part = app.scene.part;
     final sketch = part?.activeSketch?.id;
-    if (part != null && sketch != null) for (node in part.current.sceneTree())
-      if (node.parentId == sketch && node.label != "" && node.label != node.id && node.label != node.kind)
-      names.set(node.id, node.label);
+    if (part != null && sketch != null) {
+      for (node in part.current.sceneTree()) {
+        if (node.parentId == sketch && node.label != "" && node.label != node.id && node.label != node.kind)
+          names.set(node.id, node.label);
+      }
+    }
     return names;
   }
 
@@ -306,8 +321,8 @@ class SketchPanel {
 
   static function describe(constraint:SketchConstraint, editor:SketchEditor, name:Null<String>):String {
     final pose = editor.solution();
-    var value = constraint.reference
-      && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
+    var value = (constraint.reference
+      && pose != null) ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
       : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
     final kind = kindLabel(constraint.kind);
     return (name == null ? kind + " · " + constraint.id : name + " · " + kind) + value
@@ -319,7 +334,7 @@ class SketchPanel {
       : constraint.value, 4))) + (constraint.kind == "angle" ? " deg" : "");
 
   /** Lays a group's buttons out in one row that wraps where the panel ends, so a narrow one leaves no gaps in it. */
-  static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:Void->LayoutStyle):Void
+  static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:() -> LayoutStyle):Void
     if (buttons.length > 0) result.push(new Keyed(prefix + "-row", new Row(buttons, rowStyle())));
 
   /** A flat heading, set as the other panels' are, that folds the rows under it away; what is folded is kept on the app by section name. */
@@ -381,9 +396,12 @@ class SketchPanel {
     style.rowGap = 4.0;
     style.width = LayoutAxis.stretch();
     var buttons:Array<Keyed> = [];
-    for (name in STRIP_TOOLS) for (tool in SketchCommands.tools())
-      if (tool[0] == name && app.scene.sketchSupportsTool(name))
-      buttons.push(new Keyed("sketch-strip-" + name, toolButton(app, name, tool[1])));
+    for (name in STRIP_TOOLS) {
+      for (tool in SketchCommands.tools()) {
+        if (tool[0] == name && app.scene.sketchSupportsTool(name))
+          buttons.push(new Keyed("sketch-strip-" + name, toolButton(app, name, tool[1])));
+      }
+    }
     buttons.push(new Keyed("sketch-strip-construction",
       new Tooltip(new CommandButton("sketch.construction", app.commands, displayLabel: "Construction"),
       new Text("Construction" + app.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));

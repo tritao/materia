@@ -61,9 +61,11 @@ class ManufacturingVariantChecks {
       assembly.addComponent(side + "-sls", sls);
     }
     check(bom.lines().length == 4, "Manufacturing BOM collapsed alternatives");
-    for (line in bom.lines()) check(line.familyId == family.id && line.manufacturingVariant != null
-      && line.manufacturingProcess != null,
-      "BOM metadata lost");
+    for (line in bom.lines()) {
+      check(line.familyId == family.id && line.manufacturingVariant != null
+        && line.manufacturingProcess != null,
+        "BOM metadata lost");
+    }
     assembly.addBomItem(bom.lines()[0], 2);
     var saved = MachineAssemblyCodec.encode(MachineAssemblyCodec.describe(assembly));
     var restored = new MachineAssembly();
@@ -75,8 +77,10 @@ class ManufacturingVariantChecks {
         "Saved variant metadata lost");
     }
     var restoredBom = restored.billOfMaterials();
-    for (line in restoredBom.lines()) check(line.familyId == family.id && line.manufacturingVariant != null,
-      "Saved BOM-extra metadata lost");
+    for (line in restoredBom.lines()) {
+      check(line.familyId == family.id && line.manufacturingVariant != null,
+        "Saved BOM-extra metadata lost");
+    }
     check(restoredBom.quantity(bom.lines()[0].partNumber) == 3, "Saved BOM-extra quantity lost");
     var rejected = false;
     try {

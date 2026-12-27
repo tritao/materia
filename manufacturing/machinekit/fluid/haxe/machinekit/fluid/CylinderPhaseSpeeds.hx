@@ -11,7 +11,9 @@ class CylinderPhaseSpeeds {
   public function new(stroke:Float, approach:Float, working:Float, returning:Float, changePoint:Float) {
     if (!(stroke > 0 && approach > 0 && working > 0 && returning > 0)
       || !Math.isFinite(stroke + approach + working + returning + changePoint) || changePoint < 0 || changePoint
-      > stroke) throw "Cylinder phase speeds need finite positive stroke and rates, with a change point within travel";
+      > stroke) {
+      throw "Cylinder phase speeds need finite positive stroke and rates, with a change point within travel";
+    }
     this.stroke = stroke;
     this.approach = approach;
     this.working = working;
@@ -47,6 +49,8 @@ class CylinderPhaseSpeeds {
   }
   function checkPosition(position:Float):Void {
     if (!Math.isFinite(position)
-      || position < 0 || position > stroke) throw "Cylinder timing position is outside its nominal travel";
+      || position < 0 || position > stroke) {
+      throw "Cylinder timing position is outside its nominal travel";
+    }
   }
 }

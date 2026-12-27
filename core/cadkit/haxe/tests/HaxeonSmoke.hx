@@ -152,7 +152,9 @@ class HaxeonSmoke {
     if (!std.fs.Files.metadata(stepPath).isOk()) return 79;
     var importedStep = Shape.importStep(stepPath);
     if (Math.abs(importedStep.volume() - box.volume()) > 0.000001
-      || importedStep.bounds().get_max().get_z() != 30.0) return 80;
+      || importedStep.bounds().get_max().get_z() != 30.0) {
+      return 80;
+    }
     importedStep.close();
     std.fs.Files.delete(stepPath).unwrap();
     if (box.kind() != CadKit.ShapeKind.Solid) return 2;
@@ -164,7 +166,9 @@ class HaxeonSmoke {
     if (face.area() <= 0.0) return 5;
     var faceNormal = face.normal();
     if (faceNormal.get_x() * faceNormal.get_x()
-      + faceNormal.get_y() * faceNormal.get_y() + faceNormal.get_z() * faceNormal.get_z() < 0.99) return 6;
+      + faceNormal.get_y() * faceNormal.get_y() + faceNormal.get_z() * faceNormal.get_z() < 0.99) {
+      return 6;
+    }
     var faceAgain = faces.at(0);
     if (!face.sameAs(faceAgain)) return 7;
     var upward = faces.first(candidate -> candidate.normal().get_z() > 0.99);
@@ -191,7 +195,9 @@ class HaxeonSmoke {
     if (edge.curveKind() != CadKit.CurveKind.Line || edge.length() <= 0.0) return 10;
     var edgeTangent = edge.tangentAt();
     if (edgeTangent.get_x() * edgeTangent.get_x()
-      + edgeTangent.get_y() * edgeTangent.get_y() + edgeTangent.get_z() * edgeTangent.get_z() < 0.99) return 11;
+      + edgeTangent.get_y() * edgeTangent.get_y() + edgeTangent.get_z() * edgeTangent.get_z() < 0.99) {
+      return 11;
+    }
     edge.close();
     var tenEdges = box.edges().query().curve(CadKit.CurveKind.Line).tangentParallelTo(Geometry.vec3(2.0,
       0.0, 0.0)).lengthAtLeast(9.99).lengthAtMost(10.01).all();
@@ -237,12 +243,16 @@ class HaxeonSmoke {
     if (selectedFilletResult.volume() <= filletShape.volume()
       || selectedFilletOperation.historyCount(CadKit.HistoryRelation.Generated)
       + selectedFilletOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + selectedFilletOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 77;
+      + selectedFilletOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 77;
+    }
     var filletOperation = box.filletOperation(1.0);
     var filletResult = filletOperation.resultShape();
     if (filletResult.volume() <= 0.0 || filletOperation.historyCount(CadKit.HistoryRelation.Generated)
       + filletOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + filletOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 73;
+      + filletOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 73;
+    }
     var chamferShape = box.chamfer(1.0);
     if (chamferShape.volume() <= 0.0 || chamferShape.volume() >= box.volume()) return 74;
     var selectedChamferShape = box.chamferEdges([selectedEdge], 1.0);
@@ -251,12 +261,16 @@ class HaxeonSmoke {
     var selectedChamferResult = selectedChamferOperation.resultShape();
     if (selectedChamferResult.volume() <= 0.0 || selectedChamferOperation.historyCount(CadKit.HistoryRelation.Generated)
       + selectedChamferOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + selectedChamferOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 79;
+      + selectedChamferOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 79;
+    }
     var chamferOperation = box.chamferOperation(1.0);
     var chamferResult = chamferOperation.resultShape();
     if (chamferResult.volume() <= 0.0 || chamferOperation.historyCount(CadKit.HistoryRelation.Generated)
       + chamferOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + chamferOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 75;
+      + chamferOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 75;
+    }
     filletShape.close();
     selectedEdge.close();
     selectedFilletShape.close();
@@ -283,7 +297,9 @@ class HaxeonSmoke {
     var extrudeResult = extrudeOperation.resultShape();
     if (extrudeResult.volume() <= 0.0 || extrudeOperation.historyCount(CadKit.HistoryRelation.Generated)
       + extrudeOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + extrudeOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 65;
+      + extrudeOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 65;
+    }
     var revolved = profile.revolve(Geometry.vec3(0.0, 0.0, 0.0), Geometry.vec3(0.0, 0.0, 1.0), 1.5707963267948966);
     if (revolved.volume() <= 0.0) return 66;
     var revolveOperation = profile.revolveOperation(Geometry.vec3(0.0, 0.0, 0.0),
@@ -292,7 +308,9 @@ class HaxeonSmoke {
     var revolveResult = revolveOperation.resultShape();
     if (revolveResult.volume() <= 0.0 || revolveOperation.historyCount(CadKit.HistoryRelation.Generated)
       + revolveOperation.historyCount(CadKit.HistoryRelation.Modified)
-      + revolveOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) return 67;
+      + revolveOperation.historyCount(CadKit.HistoryRelation.Deleted) <= 0) {
+      return 67;
+    }
     profileFace.close();
     extruded.close();
     extrudeResult.close();
@@ -342,7 +360,9 @@ class HaxeonSmoke {
     var extrudePrototype = new ExtrudeFeature(baseFeature, 0.0, 0.0, 5.0);
     var revolvePrototype = new RevolveFeature(baseFeature, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.5707963267948966);
     if (extrudePrototype.serializationType() != "extrude"
-      || revolvePrototype.serializationType() != "revolve") return 68;
+      || revolvePrototype.serializationType() != "revolve") {
+      return 68;
+    }
     extrudePrototype.close();
     revolvePrototype.close();
     var foreignDocument = new Document();
@@ -424,7 +444,9 @@ class HaxeonSmoke {
     if (expandedShape == null || expandedShape.volume() <= originalVolume) return 30;
     if (!baseReference.isResolved() || !resultReference.isResolved()) return 31;
     if (baseReference.state != ReferenceState.Remapped
-      || resultReference.state != ReferenceState.Remapped || document.lastRemapReport.remapped < 2) return 56;
+      || resultReference.state != ReferenceState.Remapped || document.lastRemapReport.remapped < 2) {
+      return 56;
+    }
     var expandedReferenceShape = baseReference.currentShape();
     if (expandedReferenceShape == null || expandedReferenceShape.surfaceKind() != CadKit.SurfaceKind.Plane) return 32;
 
@@ -480,14 +502,18 @@ class HaxeonSmoke {
     if (sweepExtrudeShape == null || sweepExtrudeShape.volume() <= 0.0
       || sweepRevolveShape == null || sweepRevolveShape.volume() <= 0.0
       || sweepFilletShape == null || sweepFilletShape.volume() <= 0.0 || sweepChamferShape
-      == null || sweepChamferShape.volume() <= 0.0 || sweepProfile.fingerprintData() == null) return 76;
+      == null || sweepChamferShape.volume() <= 0.0 || sweepProfile.fingerprintData() == null) {
+      return 76;
+    }
     var sweepTransaction = sweepDocument.beginTransaction();
     sweepBase.x.set(12.0);
     sweepTransaction.commit();
     sweepDocument.recompute();
     var updatedSweepExtrude = sweepExtrude.currentShape();
     if (sweepProfile.currentShape() == null
-      || updatedSweepExtrude == null || updatedSweepExtrude.volume() <= 0.0) return 77;
+      || updatedSweepExtrude == null || updatedSweepExtrude.volume() <= 0.0) {
+      return 77;
+    }
     var sweepSerialized = DocumentCodec.encode(sweepDocument);
     var loadedSweep = DocumentCodec.decode(sweepSerialized);
     if (loadedSweep.featureCount() != 6) return 78;
@@ -497,7 +523,9 @@ class HaxeonSmoke {
     var loadedSweep5 = loadedSweep.featureAt(5).currentShape();
     if (loadedSweep2 == null || loadedSweep3 == null || loadedSweep4 == null || loadedSweep5 == null
       || loadedSweep2.volume() <= 0.0 || loadedSweep3.volume() <= 0.0
-      || loadedSweep4.volume() <= 0.0 || loadedSweep5.volume() <= 0.0) return 78;
+      || loadedSweep4.volume() <= 0.0 || loadedSweep5.volume() <= 0.0) {
+      return 78;
+    }
     loadedSweep.close();
     sweepDocument.close();
 
@@ -517,14 +545,18 @@ class HaxeonSmoke {
       || selectedChamferFeature.edgeReferences.length != 1 || !selectedFilletFeature.edgeReferences[0].isResolved()
       || !selectedChamferFeature.edgeReferences[0].isResolved() || currentFilletShape == null
       || currentFilletShape.volume() <= 0.0 || currentChamferShape == null
-      || currentChamferShape.volume() <= 0.0) return 82;
+      || currentChamferShape.volume() <= 0.0) {
+      return 82;
+    }
 
     var selectedTransaction = selectedDocument.beginTransaction();
     selectedBase.x.set(12.0);
     selectedTransaction.commit();
     selectedDocument.recompute();
     if (!selectedFilletFeature.edgeReferences[0].isResolved() || !selectedChamferFeature.edgeReferences[0].isResolved()
-      || selectedDocument.lastRemapReport.remapped < 2) return 83;
+      || selectedDocument.lastRemapReport.remapped < 2) {
+      return 83;
+    }
 
     var selectedSerialized = DocumentCodec.encode(selectedDocument);
     // Wire field IDs are numeric. Check selected edges through both codecs.
@@ -532,7 +564,9 @@ class HaxeonSmoke {
     var binaryFillet = cast(binarySelected.featureAt(1), FilletFeature);
     var binaryChamfer = cast(binarySelected.featureAt(2), ChamferFeature);
     if (binaryFillet.edgeReferences.length != 1 || !binaryFillet.edgeReferences[0].isResolved()
-      || binaryChamfer.edgeReferences.length != 1 || !binaryChamfer.edgeReferences[0].isResolved()) return 84;
+      || binaryChamfer.edgeReferences.length != 1 || !binaryChamfer.edgeReferences[0].isResolved()) {
+      return 84;
+    }
     binarySelected.close();
     var loadedSelected = DocumentCodec.decode(selectedSerialized);
     if (loadedSelected.featureCount() != 3) return 85;
@@ -544,7 +578,9 @@ class HaxeonSmoke {
       || loadedSelectedChamfer.edgeReferences.length != 1 || !loadedSelectedFillet.edgeReferences[0].isResolved()
       || !loadedSelectedChamfer.edgeReferences[0].isResolved() || loadedSelectedFilletShape == null
       || loadedSelectedFilletShape.volume() <= 0.0 || loadedSelectedChamferShape == null
-      || loadedSelectedChamferShape.volume() <= 0.0) return 86;
+      || loadedSelectedChamferShape.volume() <= 0.0) {
+      return 86;
+    }
     loadedSelected.close();
     selectedDocument.close();
 
@@ -609,7 +645,9 @@ class HaxeonSmoke {
       == ReferenceState.Deleted ? deletedDocument.lastRemapReport.deleted : deletedDocument.lastRemapReport.unresolved;
     if (deletedFailure == null
       || (redoneDeletedState != ReferenceState.Deleted && redoneDeletedState != ReferenceState.Unresolved)
-      || redoneReferenceReportCount != 1 || deletedFailure.referenceState != redoneDeletedState) return 94;
+      || redoneReferenceReportCount != 1 || deletedFailure.referenceState != redoneDeletedState) {
+      return 94;
+    }
     deletedDocument.close();
 
     var ambiguousDocument = new Document();
@@ -638,7 +676,9 @@ class HaxeonSmoke {
     if (ambiguousResolution.state != ReferenceState.Ambiguous) return 98;
     if (ambiguousFingerprint.name == null || TopologyResolver.resolve(ambiguousShape,
       ambiguousFingerprint,
-      CadKit.ShapeKind.Edge).state != ReferenceState.Resolved) return 98;
+      CadKit.ShapeKind.Edge).state != ReferenceState.Resolved) {
+      return 98;
+    }
     var farFingerprint = TopologyFingerprint.fromData(CadKit.ShapeKind.Edge,
       CadKit.SurfaceKind.Unknown,
       CadKit.CurveKind.Circle,
@@ -689,7 +729,9 @@ class HaxeonSmoke {
     }
     if (ambiguousFailure == null || ambiguousFillet.edgeReferences[0].state != ReferenceState.Ambiguous
       || ambiguousDocument.lastRemapReport.ambiguous != 1
-      || ambiguousFailure.referenceState != ReferenceState.Ambiguous) return 90;
+      || ambiguousFailure.referenceState != ReferenceState.Ambiguous) {
+      return 90;
+    }
     ambiguousDocument.close();
 
     cut.close();

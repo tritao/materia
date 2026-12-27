@@ -69,9 +69,9 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 @:wire typedef SceneArtifactRobotTool = {
   @:id(1) var kind:String;
   /**
-	 * The robot controller whose arm carries the tool; only that controller's program uses it. A scene without
-	 * modelled controllers is one robot with an implicit controller, and its tools name none.
-	 */
+   * The robot controller whose arm carries the tool; only that controller's program uses it. A scene without
+   * modelled controllers is one robot with an implicit controller, and its tools name none.
+   */
   @:id(2) @:optional var controller:String;
   /** Exact CAD members of the complete mounted tool, including its plate and services. */
   @:id(3) var members:Array<String>;
@@ -205,7 +205,7 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
   @:id(25) var dockHeadingToleranceRadians:Float;
 }
 
-/**
+/*
  * Work the assembly's robot does on its own when the simulation runs: its
  * steps in order, starting over after the last when `loop`. Steps name what they act on in the
  * assembly, so where they lead follows the model. Picking and placing work the robot's one suction

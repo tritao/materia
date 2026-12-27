@@ -24,7 +24,9 @@ class MillScrewPedestal extends MachineComponent {
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
     if (v.number("width") < 80
-      || v.number("height") < 15 || v.number("depth") < 20) throw "Screw pedestal is too small";
+      || v.number("height") < 15 || v.number("depth") < 20) {
+      throw "Screw pedestal is too small";
+    }
     super("MILL-SCREW-PEDESTAL", "Machined bearing and motor mounting pedestal", "steel", false, v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
@@ -42,13 +44,17 @@ class MillScrewPedestal extends MachineComponent {
       tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, y, z), axis, r, from, to));
       labels.push(label);
     }
-    for (k => x in [-23.0, 23.0]) drill(2.5, cadkit.modeling.Vector.Z(), Math.max(-1, h - 16), h + 1, x, 0, 0,
-      'support tap ${k + 1}');
+    for (k => x in [-23.0, 23.0]) {
+      drill(2.5, cadkit.modeling.Vector.Z(), Math.max(-1, h - 16), h + 1, x, 0, 0,
+        'support tap ${k + 1}');
+    }
     for (k => s in [-1, 1]) {
       var x = s * (w / 2 - 8);
       drill(3.3, cadkit.modeling.Vector.Z(), -1, h + 1, x, -d / 2 + 6, 0, 'anchor ${k + 1}');
-      if (values().boolean("motorAnchors")) drill(2.5, cadkit.modeling.Vector.Y(), d / 2 - 12, d / 2 + 1, x, 0, h / 2,
-        'motor anchor ${k + 1}');
+      if (values().boolean("motorAnchors")) {
+        drill(2.5, cadkit.modeling.Vector.Y(), d / 2 - 12, d / 2 + 1, x, 0, h / 2,
+          'motor anchor ${k + 1}');
+      }
     }
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -d / 2, d / 2, 0, h), "Pedestal"), tools, labels),
       "Taps and anchors");

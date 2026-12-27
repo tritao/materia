@@ -2,14 +2,13 @@ package app;
 
 import materia.project.FileAccess;
 
-
 /**
  * Files that ship in the Materia repository (examples, worker documents, animation assets), named by their path from the
  * repository root. The root is the nearest directory holding `materia.workspace.toml` above the running program, so these
  * resolve the same whichever directory the app was started from. Paths the user types go through `LaunchPaths` instead.
  */
 class RepositoryFiles {
-  public static inline var MARKER = "materia.workspace.toml";
+  public static inline final MARKER = "materia.workspace.toml";
 
   @:processWide("the checkout the program runs from, which every thread finds alike")
   static var found:Null<String> = null;
@@ -17,11 +16,15 @@ class RepositoryFiles {
   /** The repository root, or null when the program runs outside a checkout (an installed build). */
   public static function root():Null<String> {
     #if !wasm
-    if (found == null) found =
-      search(FileAccess.canonical(std.process.Environment.programPath().toString()).parent()?.toString() ?? "");
+    if (found == null) {
+      found =
+        search(FileAccess.canonical(std.process.Environment.programPath().toString()).parent()?.toString() ?? "");
+    }
     #end
-    if (found == null) found =
-      search(FileAccess.canonical(std.fs.Files.workingDirectory().toString()).toString());
+    if (found == null) {
+      found =
+        search(FileAccess.canonical(std.fs.Files.workingDirectory().toString()).toString());
+    }
     return found;
   }
 
@@ -39,7 +42,7 @@ class RepositoryFiles {
     while (directory != null && directory != "") {
       if (std.fs.Files.metadata(std.fs.Path.of(directory).join(MARKER).toString()).isOk()) return directory;
       var parent = ({var _p = std.fs.Path.of(directory).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == directory) return null;
       directory = parent;

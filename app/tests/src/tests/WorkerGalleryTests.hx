@@ -11,8 +11,8 @@ import app.WorkforceSessionProvider;
  * sweeps; here it is that the saved document, with its characters, heights and jobs, still does it.
  */
 class WorkerGalleryTests {
-  static inline var LANES = 6;
-  static inline var LIMIT = 2400;
+  static inline final LANES = 6;
+  static inline final LIMIT = 2400;
 
   public static function main():Int {
     try {
@@ -32,58 +32,65 @@ class WorkerGalleryTests {
    * work back (a mesh skinned for every tick, the physics model recompiled or stepped once per body) fails here.
    * CPU time is not wall time, so a busy machine does not fail it.
    */
-  static inline var CPU_MS_PER_TICK_LIMIT = 5.0;
-  static inline var COST_FRAMES = 40;
-  static inline var TICKS_PER_FRAME = 5;
+  static inline final CPU_MS_PER_TICK_LIMIT = 5.0;
+  static inline final COST_FRAMES = 40;
+  static inline final TICKS_PER_FRAME = 5;
 
   static function measureCost(editor:ReferenceEditorApp):Void {
     editor.simulation.start();
     editor.simulation.runTicks(TICKS_PER_FRAME);
-    var started = std.time.Clock.processCpuTime();
+    final started = std.time.Clock.processCpuTime();
     for (_ in 0...COST_FRAMES) editor.simulation.runTicks(TICKS_PER_FRAME);
-    var perTick = (std.time.Clock.processCpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
+    final perTick = (std.time.Clock.processCpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
     println('worker gallery: ${perTick.roundTo(2)} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
     if (perTick
-      > CPU_MS_PER_TICK_LIMIT)
+      > CPU_MS_PER_TICK_LIMIT) {
       throw 'The gallery costs ${perTick.roundTo(1)} ms of CPU per tick, over the limit of $CPU_MS_PER_TICK_LIMIT ms';
+    }
     editor.simulation.stop();
   }
 
   static function run():Void {
-    var editor = new ReferenceEditorApp();
+    final editor = new ReferenceEditorApp();
     editor.enableWorkerDemo(0, false, ReferenceEditorApp.WORKER_GALLERY);
     measureCost(editor);
-    var ids = WorkforceSessionProvider.workerIds(editor.simulation);
+    final ids = WorkforceSessionProvider.workerIds(editor.simulation);
     if (ids.length != LANES) throw 'The gallery has ${ids.length} workers, not $LANES';
     var tick = 0;
     while (tick++ < LIMIT) {
       editor.simulation.step();
       var all = true;
       for (id in ids) {
-        var worker = WorkforceSessionProvider.worker(editor.simulation, id);
+        final worker = WorkforceSessionProvider.worker(editor.simulation, id);
         if (worker == null) throw 'Worker $id was not created';
         if (worker.currentJobFailure() != null) throw '$id failed: ${worker.currentJobFailure()}';
         if (!worker.currentJobDone()) all = false;
       }
       if (all) break;
     }
-    for (id in ids) if (!Present.of(WorkforceSessionProvider.worker(editor.simulation, id)).currentJobDone())
-      throw '$id had not finished after $LIMIT ticks';
-    var state = editor.simulation.environmentVisualState();
-    var find = function(wanted:String):Array<Float> {
-      for (entry in state) if (entry.id == wanted) return entry.position;
+    for (id in ids) {
+      if (!Present.of(WorkforceSessionProvider.worker(editor.simulation, id)).currentJobDone())
+        throw '$id had not finished after $LIMIT ticks';
+    }
+    final state = editor.simulation.environmentVisualState();
+    final find = function(wanted:String):Array<Float> {
+      for (entry in state) {
+        if (entry.id == wanted) return entry.position;
+      }
       throw 'The gallery has no object $wanted';
     };
     for (lane in 0...LANES) {
-      var part = find('gallery-$lane-part'), table = find('gallery-$lane-table');
+      final part = find('gallery-$lane-part'), table = find('gallery-$lane-table');
       // The table's centre is half its thickness (0.05 m) under its top, and the part's half height (0.04 m) above it.
-      var across = Math.sqrt(Math.pow(part[0] - table[0], 2) + Math.pow(part[1] - table[1], 2));
+      final across = Math.sqrt(Math.pow(part[0] - table[0], 2) + Math.pow(part[1] - table[1], 2));
       if (across
-        > 0.15)
+        > 0.15) {
         throw 'Lane $lane: the part came to rest ${across.roundTo(2)} m from the middle of its table';
+      }
       if (Math.abs(part[2] - (table[2] + 0.09))
-        > 0.04)
+        > 0.04) {
         throw 'Lane $lane: the part is at height ${part[2]}, not resting on a table whose centre is at ${table[2]}';
+      }
     }
   }
 }

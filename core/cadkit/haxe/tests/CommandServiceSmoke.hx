@@ -89,9 +89,11 @@ class CommandServiceSmoke {
     defer cad.dispose();
     final assembly = new AssemblyCommandHandler();
     final commands = cadCommands(cad).concat(assemblyCommands(assembly));
-    for (command in commands) check(command.doc != ""
-      && command.errorSchema?.field("properties")?.field("code") != null,
-      '${command.name} describes itself and its error');
+    for (command in commands) {
+      check(command.doc != ""
+        && command.errorSchema?.field("properties")?.field("code") != null,
+        '${command.name} describes itself and its error');
+    }
     check([for (command in commands) if (command.readOnly) command.name].join(" ") == "cad.read_document "
       + "cad.inspect_document cad.measure_bounds cad.measure_mass assembly.read_definition assembly.list_occurrences "
       + "assembly.inspect_occurrence assembly.check_mates", "the commands that change nothing");

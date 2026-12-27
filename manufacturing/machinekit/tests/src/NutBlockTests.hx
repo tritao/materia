@@ -15,7 +15,7 @@ class NutBlockTests {
     if (!condition) throw 'Nut block: $message';
   }
 
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, '$label should be rejected');
@@ -55,7 +55,7 @@ class NutBlockTests {
       var wrong = AssemblyIntegrity.check(seated(nut, plain,
         AssemblyFrames.compose(AssemblyFrames.translation(0, block.length / 2 - 25, 0), block.nutPose())),
         {flangeCutouts: true});
-      check([for (item in wrong.errors()) item.code].indexOf("integrity.mount.cutout") >= 0,
+      check([for (item in wrong.errors()) item.code].contains("integrity.mount.cutout"),
         "an uncut bar lacks the nut's cut-out");
       rejects(() -> new NutBlock("NB-LOW", nut, nut.flangeDiameter / 2 - 2), "a centre height under the flange rim");
     }

@@ -13,7 +13,7 @@ class FilePreparedSceneStore implements PreparedSceneStore {
     if (bytes.length != 64) throw "Invalid prepared cache key";
     for (index in 0...bytes.length) {
       var code = bytes.get(index);
-      if (!(code >= 48 && code <= 57 || code >= 97 && code <= 102)) throw "Invalid prepared cache key";
+      if (!((code >= 48 && code <= 57) || (code >= 97 && code <= 102))) throw "Invalid prepared cache key";
     }
     return directory + "/" + key + ".mtrp";
   }

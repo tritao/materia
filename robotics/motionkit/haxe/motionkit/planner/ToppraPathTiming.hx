@@ -10,13 +10,15 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
     Paths timed in more than one window, and how many times their windows' boundary speeds had to be lowered before
     they could be timed (each lowering costs speed; three are a rest at every boundary). Diagnostics of this instance's
     plans, for a caller that times on one thread.
-  **/
+   **/
   public private(set) var windowedPaths:Int = 0;
   public private(set) var boundaryLowerings:Int = 0;
 
-  public function new(?loweringTolerance:Float = 1e-6) {
+  public function new(loweringTolerance:Float = 1e-6) {
     if (!Math.isFinite(loweringTolerance)
-      || loweringTolerance <= 0.0) throw "TOPP-RA lowering tolerance must be finite and positive";
+      || loweringTolerance <= 0.0) {
+      throw "TOPP-RA lowering tolerance must be finite and positive";
+    }
     this.loweringTolerance = loweringTolerance;
   }
 
@@ -45,7 +47,9 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
     if (path == null || limits == null) throw "TOPP-RA needs a path and limits";
     if (limits.maxVelocity.length != path.jointCount) throw "TOPP-RA joint-limit count does not match the path";
     if (limits.speedCaps.length != 0
-      && limits.speedCaps.length != path.s.length - 1) throw "TOPP-RA needs one speed cap per path span";
+      && limits.speedCaps.length != path.s.length - 1) {
+      throw "TOPP-RA needs one speed cap per path span";
+    }
   }
 
   /** Whole-path timing is the same stream drained to completion, retaining its exact distance laws. */

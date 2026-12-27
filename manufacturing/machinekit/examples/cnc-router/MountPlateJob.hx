@@ -25,14 +25,14 @@ class MountPlateJob {
   static final DEPTH = CncRouter.STOCK_DEPTH;
   static final HEIGHT = CncRouter.STOCK_HEIGHT;
   /**
-	 * How closely the part's round edges are followed, in metres: CAM samples them within this, and fits
-	 * its cutting lines back into arcs within it, so circles are cut as G2/G3.
-	 */
+   * How closely the part's round edges are followed, in metres: CAM samples them within this, and fits
+   * its cutting lines back into arcs within it, so circles are cut as G2/G3.
+   */
   static inline final CHORD = 0.00002;
   /**
-	 * How far cutting moves may round the corners left between them (G64 P), in metres: half the 0.02 mm
-	 * the app counts as on target.
-	 */
+   * How far cutting moves may round the corners left between them (G64 P), in metres: half the 0.02 mm
+   * the app counts as on target.
+   */
   static inline final BLEND = 0.00001;
   /** How far the drill's full diameter goes past the plate's underside, in millimetres. */
   static inline final BREAKTHROUGH = 0.5;
@@ -50,8 +50,9 @@ class MountPlateJob {
     if (outlines.length == 0) throw "The motor plate's top face has no recesses";
     var tools = router.tools(), mill = tools[0], drill = tools[1];
     if (Math.abs(router.drill.diameter - plate.holeDiameter)
-      > 1e-9)
+      > 1e-9) {
       throw 'The router\'s ${router.drill.diameter} mm drill does not make the plate\'s ${plate.holeDiameter} mm holes';
+    }
     // The drill's point and then its full diameter go through into the spoilboard, which is there to be cut.
     var drillDepth = HEIGHT + TwistDrill.pointHeight(router.drill.diameter) + BREAKTHROUGH;
     // Step clamps hold the stock's left and right edges: bar and bolt, 18 mm above its top.
@@ -99,7 +100,9 @@ class MountPlateJob {
     for (face in upward) {
       var center = face.center();
       if (center.get_z() < top - 1e-6
-        && Math.abs(center.get_x() - cx) < 1e-3 && Math.abs(center.get_y() - cy) < 1e-3) return center.get_z();
+        && Math.abs(center.get_x() - cx) < 1e-3 && Math.abs(center.get_y() - cy) < 1e-3) {
+        return center.get_z();
+      }
     }
     throw 'No floor under the recess at ($cx, $cy)';
   }

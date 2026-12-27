@@ -42,7 +42,7 @@ class McpProtocol {
    * The answer to a message, or null for a notification, which gets none. A `tools/call` whose `_meta` has a `progressToken` first
    * passes `notify` a `notifications/progress` message for each step the command reports, while it runs.
    */
-  public function handle(message:String, escaping ?notify:String->Void):Null<String> {
+  public function handle(message:String, escaping ?notify:(String) -> Void):Null<String> {
     final response = switch Json.parse(message) {
       case Ok(request): respond(request, notify);
       case Err(error): failed(JsonValue.Null, RpcError(ParseError, 'Invalid JSON: $error'));
@@ -50,16 +50,19 @@ class McpProtocol {
     return response == null ? null : Json.print(response);
   }
 
-  function respond(message:JsonValue, escaping ?notify:String->Void):Null<JsonValue> {
+  function respond(message:JsonValue, escaping ?notify:(String) -> Void):Null<JsonValue> {
     final request = message.asObject();
-    if (request == null) return failed(JsonValue.Null,
-      RpcError(InvalidRequest, "Expected one JSON-RPC request object"));
+    if (request == null) {
+      return failed(JsonValue.Null,
+        RpcError(InvalidRequest, "Expected one JSON-RPC request object"));
+    }
     final id = request.field("id");
     final validId = id == null || id.match(Text(_)) || id.match(Integer(_));
     final method = request.string("method");
-    if (request.string("jsonrpc") != "2.0" || method == null || !validId)
+    if (request.string("jsonrpc") != "2.0" || method == null || !validId) {
       return failed(validId && id != null ? id : JsonValue.Null,
         RpcError(InvalidRequest, 'A request needs "jsonrpc": "2.0", a "method" and a string or integer "id"'));
+    }
     // Nothing a client only notifies of, `notifications/initialized` included, needs acting on.
     if (id == null) return null;
     final params = (request.field("params") ?? object([])).asObject();
@@ -71,7 +74,7 @@ class McpProtocol {
   }
 
   function call(method:String, params:JsonObject,
-      escaping ?notify:String->Void):Result<JsonValue, RpcError> return switch method {
+      escaping ?notify:(String) -> Void):Result<JsonValue, RpcError> return switch method {
         case "initialize": Ok(initialize(params));
         case "ping": Ok(object([]));
         case "tools/list": Ok(object([JsonField("tools", List([for (command in registry.list()) object([
@@ -97,15 +100,15 @@ class McpProtocol {
    * Arguments the command does not take are a JSON-RPC error, as it was not called. Its own refusal is a result with `isError`,
    * which the model that called reads, and its error's JSON is in `structuredContent`.
    */
-  function callTool(params:JsonObject, escaping ?notify:String->Void):Result<JsonValue, RpcError> {
+  function callTool(params:JsonObject, escaping ?notify:(String) -> Void):Result<JsonValue, RpcError> {
     final name = params.string("name");
     if (name == null) return Err(RpcError(InvalidParams, '"name" must be a string'));
     if (registry.find(name) == null) return Err(RpcError(InvalidParams, 'Unknown tool "$name"'));
     final args = params.field("arguments") ?? object([]);
     if (args.asObject() == null) return Err(RpcError(InvalidParams, '"arguments" must be an object'));
     // Without a token nothing is reported, and the command need not make reports.
-    final listener:Null<ProgressEvent->Void> = notify == null
-      || params.field("_meta")?.field("progressToken") == null ? null
+    final listener:Null<(ProgressEvent) -> Void> = (notify == null
+      || params.field("_meta")?.field("progressToken") == null) ? null
       : ServiceDispatch.progressNotifications(Object(params), message -> notify(Json.print(message)));
     try {
       return Ok(switch registry.dispatchJson(name, args, listener) {

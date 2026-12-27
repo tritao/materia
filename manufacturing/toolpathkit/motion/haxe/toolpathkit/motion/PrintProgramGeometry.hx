@@ -32,22 +32,26 @@ class PrintProgramGeometry {
       maxBound[1] = Math.max(maxBound[1], point.y + width / 2.0);
       maxBound[2] = Math.max(maxBound[2], point.z);
     }
-    for (op in compiled.ops) switch op {
-      case Deposit(_, beadWidth, beadHeight, provenance):
-        depositing = true;
-        width = beadWidth;
-        parsedHeightLines.push(provenance.line);
-        parsedHeights.push(beadHeight);
-      case DepositOff(_):
-        depositing = false;
-      case Feature(kind, provenance):
-        parsedFeatureLines.push(provenance.line);
-        parsedFeatures.push(kind);
-      case Move(Cut, geometry, _, _, _) if (depositing):
-        var length = GeometryTools.length(geometry);
-        for (step in 0...Math.ceil(length / 0.0005) + 1) include(GeometryTools.pointAt(geometry,
-          Math.min(length, step * 0.0005)));
-      case _:
+    for (op in compiled.ops) {
+      switch op {
+        case Deposit(_, beadWidth, beadHeight, provenance):
+          depositing = true;
+          width = beadWidth;
+          parsedHeightLines.push(provenance.line);
+          parsedHeights.push(beadHeight);
+        case DepositOff(_):
+          depositing = false;
+        case Feature(kind, provenance):
+          parsedFeatureLines.push(provenance.line);
+          parsedFeatures.push(kind);
+        case Move(Cut, geometry, _, _, _) if (depositing):
+          var length = GeometryTools.length(geometry);
+          for (step in 0...Math.ceil(length / 0.0005) + 1) {
+            include(GeometryTools.pointAt(geometry,
+              Math.min(length, step * 0.0005)));
+          }
+        case _:
+      }
     }
     if (!(minBound[0] <= maxBound[0])) {
       minBound = [0.0, 0.0, 0.0];

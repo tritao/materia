@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 /** Aggregate health counts; it contains no adapter references. */
 class RobotHealthSummary {
   public final total:Int;

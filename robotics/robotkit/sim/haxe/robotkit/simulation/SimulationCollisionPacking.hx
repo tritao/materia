@@ -15,9 +15,11 @@ class SimulationCollisionPacking {
       } {
     if (maxShapes < 0 || maxHulls < 0) throw "Collision capacities must be non-negative";
     var referenced = new Map<Int, Bool>();
-    for (pair in pairs) for (index in [pair.shapeA, pair.shapeB]) {
-      if (index < 0 || index >= shapes.length) throw "Contact pair references an unknown shape";
-      referenced.set(index, true);
+    for (pair in pairs) {
+      for (index in [pair.shapeA, pair.shapeB]) {
+        if (index < 0 || index >= shapes.length) throw "Contact pair references an unknown shape";
+        referenced.set(index, true);
+      }
     }
     var overflow = Math.max(0, shapes.length - maxShapes).toInt(), hulls:Array<Int> = [], kept:Array<Int> = [];
     if (overflow > maxHulls) throw "Simulation collision geometry exceeds primitive and hull capacities";

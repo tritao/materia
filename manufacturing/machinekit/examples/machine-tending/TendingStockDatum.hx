@@ -5,7 +5,9 @@ class TendingStockDatum {
   public static function local(reference:{grasp:Array<Float>, offset:Array<Float>}, profile:String):AssemblyFrame {
     var g = reference.grasp, o = reference.offset;
     if (g.length != 3 || o.length != 3) throw "Stock datum requires its reviewed reference frame";
-    for (v in g.concat(o)) if (!Math.isFinite(v)) throw "Stock datum must be finite";
+    for (v in g.concat(o)) {
+      if (!Math.isFinite(v)) throw "Stock datum must be finite";
+    }
     return switch profile {
       case "reference-side-entry":
         new AssemblyFrame(g[0], g[1], g[2] - 10, 0.0, 0.0, 0.0, 1.0);
@@ -23,7 +25,9 @@ class TendingStockDatum {
     var cy = top.y + y + top.qw * ty + top.qz * tx - top.qx * tz;
     var cz = top.z + z + top.qw * tz + top.qx * ty - top.qy * tx;
     if (Math.abs(cx + 4.8) > 1e-9 || Math.abs(cy - 78.2783) > 1e-9
-      || Math.abs(cz - 67.5) > 1e-9) throw "Top-entry bottom datum changed its physical stock axes";
+      || Math.abs(cz - 67.5) > 1e-9) {
+      throw "Top-entry bottom datum changed its physical stock axes";
+    }
     var side = local(r, "reference-side-entry");
     if (side.z != 27.5 || side.y != 108.2783) throw "Side-entry datum changed";
     var rejected = false;

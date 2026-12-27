@@ -11,7 +11,9 @@ class PressureAdvanceLimits {
   } {
     if (!Math.isFinite(velocity) || velocity <= 0
       || !Math.isFinite(acceleration) || acceleration <= 0 || !Math.isFinite(jerk) || jerk <= 0 || !Math.isFinite(lead)
-      || lead < 0 || !Math.isFinite(window) || window <= 0) throw "Invalid pressure-advance drive limits or timing";
+      || lead < 0 || !Math.isFinite(window) || window <= 0) {
+      throw "Invalid pressure-advance drive limits or timing";
+    }
     if (lead == 0) return {velocity: velocity, acceleration: acceleration, jerk: jerk};
     // Match the native transform's nanosecond-rounded half window, including its one-nanosecond minimum.
     var w = 2 * Math.max(1, Math.floor(window * 0.5e9 + 0.5)) * 1e-9;

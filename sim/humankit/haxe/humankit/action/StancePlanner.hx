@@ -97,13 +97,13 @@ class StancePlanner {
       // A crouch is kept unless the kneel is clearly the easier way: people crouch for a bench and kneel for the floor.
       if (kneeling != null && (chosen == null || discomfort(kneeling) < discomfort(chosen) - 0.25)) chosen = kneeling;
     }
-    return chosen != null ? chosen : failed(failure == null ? "Target is out of reach" : failure);
+    return chosen ?? failed(failure == null ? "Target is out of reach" : failure);
   }
 
   /**
-	 * How hard a stance is: how far short of the edge it leaves the worker, how far past comfortable reach, how near the
-	 * arm's limit it stretches, how far past a comfortable lean, and how far it bends at the hips.
-	 */
+   * How hard a stance is: how far short of the edge it leaves the worker, how far past comfortable reach, how near the
+   * arm's limit it stretches, how far past a comfortable lean, and how far it bends at the hips.
+   */
   function discomfort(stance:Stance):Float {
     var posture = worker.posture;
     return stance.shortfall * 4.0 + (stance.comfortable
@@ -116,9 +116,9 @@ class StancePlanner {
     && stance.lean <= worker.posture.comfortLean && stance.comfortable;
 
   /**
-	 * Where the worker would stand, and how it would hold its body, to reach the target with its body down `depth`, crouched or
-	 * (with `kneeling`) kneeling; or why it cannot at that depth.
-	 */
+   * Where the worker would stand, and how it would hold its body, to reach the target with its body down `depth`, crouched or
+   * (with `kneeling`) kneeling; or why it cannot at that depth.
+   */
   function stanceAt(depth:Float, kneeling:Bool):Stance {
     var drop = kneeling ? worker.kneelShift(bone, depth) : worker.crouchShift(bone, depth);
     var shoulder = [standingShoulder[0] + drop[0], standingShoulder[1] + drop[1], standingShoulder[2] + drop[2]];
@@ -172,10 +172,10 @@ class StancePlanner {
   }
 
   /**
-	 * A worker at a surface stands square to the edge it works at, not along the line it walked up: the nearest of the four
-	 * directions the box's edges face, so the belly and the knees meet the edge head on and the stand-off is the true one.
-	 * Without a surface it faces the point from where it stands.
-	 */
+   * A worker at a surface stands square to the edge it works at, not along the line it walked up: the nearest of the four
+   * directions the box's edges face, so the belly and the knees meet the edge head on and the stand-off is the true one.
+   * Without a surface it faces the point from where it stands.
+   */
   function faceTheSurface(stance:StanceDraft):Void {
     var dx = target[0] - root[12], dy = target[1] - root[13];
     var distance = Math.sqrt(dx * dx + dy * dy);
@@ -198,9 +198,9 @@ class StancePlanner {
   }
 
   /**
-	 * How far from the target the worker has to stand for the belly and, when the body is down, the knees and thighs to stay
-	 * behind the surface's near edge.
-	 */
+   * How far from the target the worker has to stand for the belly and, when the body is down, the knees and thighs to stay
+   * behind the surface's near edge.
+   */
   function standOffFor(surface:HumanTargetBox, stance:StanceDraft, depth:Float, kneeling:Bool):Float {
     var belly = standingBelly;
     if (belly != null) {
@@ -218,7 +218,9 @@ class StancePlanner {
     // knees and thighs, below, still have to stay behind.
     var top = surface.center[2] + surface.halfExtents[2];
     if (belly != null && root[14] + belly[2] - worker.posture.bellyHalfHeight - worker.posture.bellyOverhangMargin
-      > top + worker.posture.slabMargin) required = 0.0;
+      > top + worker.posture.slabMargin) {
+      required = 0.0;
+    }
     // A body that is down puts its knees and thighs at about the height of a low top, where they would meet the slab:
     // the legs have to stay behind the edge wherever they cross the slab's thickness.
     if (depth > 0.0) {
@@ -232,12 +234,14 @@ class StancePlanner {
           chain.push([base[0] + move[0], base[1] + move[1], base[2] + move[2]]);
         }
         if (chain.length < 3) continue;
-        for (segment in 0...2) for (part in 0...6) {
-          var t = part / 6.0, from = chain[segment], to = chain[segment + 1];
-          var z = root[14] + from[2] + (to[2] - from[2]) * t;
-          if (z > top + worker.posture.slabMargin || z < top - thickness) continue;
-          required = Math.max(required,
-            edge + from[0] + (to[0] - from[0]) * t + worker.posture.legRadius + worker.posture.edgeGap);
+        for (segment in 0...2) {
+          for (part in 0...6) {
+            var t = part / 6.0, from = chain[segment], to = chain[segment + 1];
+            var z = root[14] + from[2] + (to[2] - from[2]) * t;
+            if (z > top + worker.posture.slabMargin || z < top - thickness) continue;
+            required = Math.max(required,
+              edge + from[0] + (to[0] - from[0]) * t + worker.posture.legRadius + worker.posture.edgeGap);
+          }
         }
       }
     }
@@ -245,12 +249,12 @@ class StancePlanner {
   }
 
   /**
-	 * Standing back from the edge leaves the shoulder short of the point: lean to make it up, and bend at the hips as well for a
-	 * top too deep to reach across by leaning. The lean carries the shoulder forward and also lowers it, both as measured, and
-	 * the arm then stretches past its comfortable reach, but no further from the shoulder where it ends up than the posture
-	 * allows. Sets the stance's lean, hinge, stand-off and shortfall; returns how far the point is above (+) or below (-) the
-	 * shoulder where it ends up.
-	 */
+   * Standing back from the edge leaves the shoulder short of the point: lean to make it up, and bend at the hips as well for a
+   * top too deep to reach across by leaning. The lean carries the shoulder forward and also lowers it, both as measured, and
+   * the arm then stretches past its comfortable reach, but no further from the shoulder where it ends up than the posture
+   * allows. Sets the stance's lean, hinge, stand-off and shortfall; returns how far the point is above (+) or below (-) the
+   * shoulder where it ends up.
+   */
   function makeUpByPitch(stance:StanceDraft,
       requiredAtFirst:Float,
       shoulder:Array<Float>,
@@ -324,9 +328,9 @@ class StancePlanner {
       sideways:Float):Float return radius > sideways ? Math.sqrt(radius * radius - sideways * sideways) : 0.0;
 
   /**
-	 * How far back from `point` along (-ux, -uy) the surface's footprint runs: the walk from the
-	 * point out to the edge the worker stands at. Zero when the point is not over the footprint.
-	 */
+   * How far back from `point` along (-ux, -uy) the surface's footprint runs: the walk from the
+   * point out to the edge the worker stands at. Zero when the point is not over the footprint.
+   */
   static function edgeDistance(box:HumanTargetBox, point:Array<Float>, ux:Float, uy:Float):Float {
     var c = Math.cos(box.yaw), s = Math.sin(box.yaw);
     var dx = point[0] - box.center[0], dy = point[1] - box.center[1];

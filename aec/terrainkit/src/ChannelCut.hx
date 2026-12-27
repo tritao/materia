@@ -123,10 +123,12 @@ class ChannelCut {
       north = Math.max(north, p.y);
     }
     var pieces = [part];
-    for (facet in facets) if (facet.overlaps(west, south, east, north)) {
-      final out:Array<Patch> = [];
-      for (piece in pieces) facet.cut(piece, out);
-      pieces = out;
+    for (facet in facets) {
+      if (facet.overlaps(west, south, east, north)) {
+        final out:Array<Patch> = [];
+        for (piece in pieces) facet.cut(piece, out);
+        pieces = out;
+      }
     }
     return pieces;
   }

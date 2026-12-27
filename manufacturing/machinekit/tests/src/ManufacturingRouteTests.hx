@@ -7,7 +7,7 @@ class ManufacturingRouteTests {
     if (!condition) throw 'Manufacturing route: $message';
   }
 
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, '$label should be rejected');

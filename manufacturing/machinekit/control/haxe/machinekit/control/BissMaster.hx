@@ -25,8 +25,12 @@ class BissMaster extends MachineComponent {
 
   public function new(channels:Int = 4, clockMHz:Float = 10, width:Float = 100, height:Float = 90, depth:Float = 60) {
     if (channels < 1 || channels > 16) throw "A BiSS master needs 1 to 16 channels";
-    for (value in [clockMHz, width, height, depth]) if (!(value > 0)
-      || !Math.isFinite(value)) throw "A BiSS master needs finite positive ratings and dimensions";
+    for (value in [clockMHz, width, height, depth]) {
+      if (!(value > 0)
+        || !Math.isFinite(value)) {
+        throw "A BiSS master needs finite positive ratings and dimensions";
+      }
+    }
     super('BISS-MASTER-$channels', "Controller BiSS-C master module (assumed ratings and envelope)", "device housing");
     this.channels = channels;
     this.clockMHz = clockMHz;
@@ -35,13 +39,15 @@ class BissMaster extends MachineComponent {
     this.depth = depth;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    for (slot in 0...channels) addPort({
-      name: channelName(slot),
-      kind: Signal,
-      role: Consumer,
-      iface: Unspecified,
-      required: false
-    });
+    for (slot in 0...channels) {
+      addPort({
+        name: channelName(slot),
+        kind: Signal,
+        role: Consumer,
+        iface: Unspecified,
+        required: false
+      });
+    }
   }
 
   /** The port of channel `slot` (0-based). */
@@ -87,7 +93,6 @@ class BissMaster extends MachineComponent {
 
   override public function massGeometry():Null<Part> return geometry(Envelope);
 
-
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power
-    .DeviceHousing.panelView();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.power.DeviceHousing
+    .panelView();
 }

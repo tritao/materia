@@ -61,7 +61,7 @@ class BlueprintBom {
       final usePath = firstOcc != null
         ? line.sources.join(",")
         : "@inventory/" + (line.sources.length > 0 ? line.sources[0] : line.partNumber);
-      final typeId = firstOcc != null ? firstOcc.descriptor.id : null;
+      final typeId = firstOcc?.descriptor?.id;
       final fallbackFingerprint = BomRevision.fingerprint([
         "blueprint",
         line.partNumber,

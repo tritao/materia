@@ -514,7 +514,9 @@ class EvaluatedAssembly {
     this.ports = ports;
     this.diagnostics = diagnostics;
     usesByAlias = new Map();
-    for (u in uses) if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
+    for (u in uses) {
+      if (!usesByAlias.exists(u.alias)) usesByAlias.set(u.alias, u);
+    }
     paramsByName = new Map();
     paramsById = new Map();
     for (p in params) {
@@ -522,11 +524,17 @@ class EvaluatedAssembly {
       if (p.id != null && !paramsById.exists(p.id)) paramsById.set(p.id, p);
     }
     variantsById = new Map();
-    for (v in variants) if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
+    for (v in variants) {
+      if (!variantsById.exists(v.id)) variantsById.set(v.id, v);
+    }
     resolvedById = new Map();
-    for (r in resolved) if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
+    for (r in resolved) {
+      if (!resolvedById.exists(r.id)) resolvedById.set(r.id, r);
+    }
     unresolvedById = new Map();
-    for (u in unresolved) if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
+    for (u in unresolved) {
+      if (!unresolvedById.exists(u.id)) unresolvedById.set(u.id, u);
+    }
     restPosesById = new Map();
     if (restPoses != null) {
       for (k => p in restPoses) restPosesById.set(k, p);
@@ -556,8 +564,7 @@ class EvaluatedAssembly {
   public function hash(id:String):Null<String> return resolvedById.get(id)?.hash;
 
   public function hasErrors():Bool {
-    for (d in diagnostics) if (d.severity == Error) return true;
-    return false;
+    return diagnostics.any(d -> d.severity == Error);
   }
 
   /**
@@ -628,7 +635,7 @@ class EvaluatedAssembly {
     }
 
     for (item in bomItems) {
-      final tag = item.id != null ? item.id : item.description;
+      final tag = item.id ?? item.description;
       addLine(item.partNumber, item.description, item.quantity, item.unit, item.category, item.manufacturer, tag);
     }
 
@@ -710,7 +717,9 @@ class EvaluatedAssembly {
       if (p.resolved != null) promoted.push(p.resolved);
     }
     final combinedFacets = rollupFacets();
-    if (facets != null) for (f in facets) combinedFacets.push(f);
+    if (facets != null) {
+      for (f in facets) combinedFacets.push(f);
+    }
     return new Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics);
   }
 
@@ -1083,7 +1092,9 @@ class ComponentAssembly {
   public static function inspectParam(assembly:EvaluatedAssembly, targetId:String,
       paramName:String):Result<AssemblyParameterState, String> {
     final states = try inspect(assembly, targetId);
-    for (state in states) if (state.spec.name == paramName) return Ok(state);
+    for (state in states) {
+      if (state.spec.name == paramName) return Ok(state);
+    }
     return Err('Unknown parameter "$paramName" on #$targetId');
   }
 
@@ -1115,7 +1126,9 @@ class ComponentAssembly {
     final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
     final names = new Map<String, Bool>();
     for (k in occ.authoredInputs.keys()) names.set(k, true);
-    if (variant != null) for (k in variant.authoredInputs.keys()) names.set(k, true);
+    if (variant != null) {
+      for (k in variant.authoredInputs.keys()) names.set(k, true);
+    }
     final sorted = [for (k in names.keys()) k];
     sorted.sort((a, b) -> std.Comparison.compare(a, b));
     final result:Array<AssemblyParameterState> = [];

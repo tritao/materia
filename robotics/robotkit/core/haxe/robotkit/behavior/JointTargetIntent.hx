@@ -1,6 +1,5 @@
 package robotkit.behavior;
 
-
 /** One expiring joint command emitted by a Haxeon behavior. */
 class JointTargetIntent {
   public final joint:Int;

@@ -98,7 +98,7 @@ class EndEffectorSetTests {
 
   static function fails(action:() -> Void, fragment:String):Void {
     try action() catch (e:Exception) {
-      if ('$e'.indexOf(fragment) < 0) throw 'Expected "$fragment", got $e';
+      if (!'$e'.contains(fragment)) throw 'Expected "$fragment", got $e';
       return;
     }
     throw 'Expected failure containing "$fragment"';
@@ -138,7 +138,9 @@ class EndEffectorSetTests {
     var emptySet = new EndEffectorSet();
     var emptyFindings = emptySet.check().items;
     if (emptyFindings.length != 2 || emptyFindings[0].code != "eoat.missing-mount" || emptyFindings[1].code
-      != "changer.missing") throw "End effector set diagnostics must report mount and changer faults";
+      != "changer.missing") {
+      throw "End effector set diagnostics must report mount and changer faults";
+    }
 
     var sxtSet = new EndEffectorSet();
     sxtSet.addComponent("master", new BayonetChangerMaster("10.07.13.00013"));
@@ -161,12 +163,16 @@ class EndEffectorSetTests {
     if (coupledSxt.upstream("tool/half",
       "airOut1").port.instanceId != "robot/master" || coupledSxt.billOfMaterials().quantity("10.07.13.00013") != 1
       || coupledSxt.billOfMaterials().quantity("10.07.13.00018")
-      != 1) throw "SXT catalog halves must couple and bridge the keyed air passage";
+      != 1) {
+      throw "SXT catalog halves must couple and bridge the keyed air passage";
+    }
     var gripper = new ParallelGripper(new ParallelGripperSpec(40, 60, 60, 16));
     if (gripper.validate().length != 0 || gripper.spec.totalJawTravel != 32 || gripper.spec.ratedGripForce <= 0
       || gripper.port("airA").instanceId != "cylinder" || gripper.port("airA").portName != "A"
-      || gripper.components().filter(entry -> entry.id == "jawLeft" || entry.id == "jawRight").length
-      != 2) throw "Parallel gripper must validate with its mirrored jaws and exposed cylinder ports";
+      || gripper.components().count(entry -> entry.id == "jawLeft" || entry.id == "jawRight")
+      != 2) {
+      throw "Parallel gripper must validate with its mirrored jaws and exposed cylinder ports";
+    }
     var body = new ParallelGripperBody(new ParallelGripperSpec(40, 60, 60, 16));
     var preview = body.geometry(Preview), previewBox = preview.shape.bounds();
     close(previewBox.get_max().get_x() - previewBox.get_min().get_x(),
@@ -189,14 +195,22 @@ class EndEffectorSetTests {
     close(long.mountTFrame("contact").raw().y, 55, "long contact");
     if (short.primaryFrame != "contact"
       || short.billOfMaterials().quantity("TEST-CUP") != 1 || short.billOfMaterials().quantity("TEST-MASTER")
-      != 1) throw "Configuration did not preserve selected frame and BOM";
-    if (short.portNames().indexOf("air") < 0 || short.portNames().indexOf("lock") < 0
-      || short.portNames().indexOf("coupleAir") >= 0) throw "Configuration has the wrong robot-side interface";
+      != 1) {
+      throw "Configuration did not preserve selected frame and BOM";
+    }
+    if (!short.portNames().contains("air") || !short.portNames().contains("lock")
+      || short.portNames().contains("coupleAir")) {
+      throw "Configuration has the wrong robot-side interface";
+    }
     var upstream = short.upstream("tool/cup", "vacuum");
     if (upstream.port.instanceId != "robot/master" || upstream.port.portName != "airIn"
-      || !upstream.external) throw 'Wrong changer upstream: ${upstream.port.instanceId}/${upstream.port.portName}';
+      || !upstream.external) {
+      throw 'Wrong changer upstream: ${upstream.port.instanceId}/${upstream.port.portName}';
+    }
     if (short.components().length != 3
-      || long.components().length != 3) throw "Configuration contains inactive components";
+      || long.components().length != 3) {
+      throw "Configuration contains inactive components";
+    }
     set.addTool("unmapped", tool(1, 20, true));
     fails(() -> set.configuration("unmapped"), "Required consumer port");
     var missingPort = new EndEffector();
@@ -211,7 +225,7 @@ class EndEffectorSetTests {
     generic.exposePort("coupledAir", "master", "airOut1");
     generic.changer("coupling", "master", "tool", [{robot: "coupledAir", tool: "air"}]);
     generic.addTool("matching", genericTool(1, 60));
-    if (generic.toolIds().indexOf("matching") < 0) throw "Matching generic changer was rejected";
+    if (!generic.toolIds().contains("matching")) throw "Matching generic changer was rejected";
     fails(() -> generic.addTool("wrong-diameter", genericTool(1, 55)), "does not fit");
     fails(() -> generic.addTool("wrong-channels", genericTool(2, 60)), "does not fit");
     fails(() -> generic.addTool("wrong-half", tool(1, 20)), "matching coupling interface");

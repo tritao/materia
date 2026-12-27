@@ -27,33 +27,33 @@ import spatialkit.Transform3;
 /** A job-driven animated worker and its physical capsule actor. */
 class HumanWorker implements std.Disposable {
   /** The tick about to run completes one step ahead of the session clock. */
-  static inline var LEAD_TICKS:Int = 1;
+  static inline final LEAD_TICKS:Int = 1;
   /** Pin a part where it rests: a reach toward it has started, or the hand has just opened on it. */
-  static inline var PIN:Int = 0;
+  static inline final PIN:Int = 0;
   /** Move the part to the hand, at the hand's grip-time pose. */
-  static inline var HOLD:Int = 1;
+  static inline final HOLD:Int = 1;
   /** Let a pinned part go, once the hands are clear of it. */
-  static inline var FREE:Int = 2;
+  static inline final FREE:Int = 2;
   /** Re-hold a part at a new offset from the same hand (its carrier field is the offset). */
-  static inline var REHOLD:Int = 3;
+  static inline final REHOLD:Int = 3;
   /** How fast a Place turns a tilted part upright in the hand, in rad/s. */
-  static inline var LEVEL_RATE:Float = 1.5;
+  static inline final LEVEL_RATE:Float = 1.5;
   /** Where the stabiliser that pins parts during a reach sits, out of the way. */
   static final STABILISER_POSE = new Transform3(0.0, 0.0, -10.0);
   public final session:SimSession;
   public final body:HumanBody;
   public final actor:HumanActor;
   public final zones:Array<HumanZone> = [];
-  public var onTick:Null<HumanWorker->HumanWorkerSignals->Void>;
+  public var onTick:Null<(HumanWorker, HumanWorkerSignals) -> Void>;
   /** Farthest an object's origin may be from the hand's grip point when a hold starts, in metres. */
   public var maxHoldDistance:Float = 0.15;
   /**
-	 * A fixed, tiny body that pins a part exactly where it is while the hand
-	 * works on it: from the start of a Pick's reach until the hand closes, and
-	 * from the moment a Place opens the hand until the hand has withdrawn. The
-	 * hand's collision capsule covers the fingers coarsely and overlaps the part
-	 * at those moments; it would otherwise knock or fling it.
-	 */
+   * A fixed, tiny body that pins a part exactly where it is while the hand
+   * works on it: from the start of a Pick's reach until the hand closes, and
+   * from the moment a Place opens the hand until the hand has withdrawn. The
+   * hand's collision capsule covers the fingers coarsely and overlaps the part
+   * at those moments; it would otherwise knock or fling it.
+   */
   final stabiliser:SimActor;
   final twoHandCarrier:SimActor;
   var pinned:Array<SimObject> = [];
@@ -76,12 +76,12 @@ class HumanWorker implements std.Disposable {
   var bindings:Array<{action:HumanAction, object:SimObject, hand:HumanLimb, both:Bool, grasp:Array<Float>}> = [];
   var lastPick:Null<Pick> = null;
   var lastPlace:Null<Place> = null;
-  var links:Array<{id:String, pose:Void->Transform3, radius:Float}> = [];
+  var links:Array<{id:String, pose:() -> Transform3, radius:Float}> = [];
   /**
-	 * What one tick's pin, hold, free and re-hold decisions do. The decisions are
-	 * all made first and carried out together at the end of the tick, so none of
-	 * them sees the effect of another; empty between ticks.
-	 */
+   * What one tick's pin, hold, free and re-hold decisions do. The decisions are
+   * all made first and carried out together at the end of the tick, so none of
+   * them sees the effect of another; empty between ticks.
+   */
   final tickEvents:Array<{
     object:SimObject,
     hand:HumanLimb,
@@ -146,8 +146,8 @@ class HumanWorker implements std.Disposable {
     bindings.push({action: action, object: object, hand: hand, both: both, grasp: graspPoint.copy()});
   }
 
-  public function pickError():Null<Float> return lastPick == null ? null : lastPick.pickError;
-  public function placementError():Null<Float> return lastPlace == null ? null : lastPlace.placementError;
+  public function pickError():Null<Float> return lastPick?.pickError;
+  public function placementError():Null<Float> return lastPlace?.placementError;
 
   public function run(job:HumanJob):Void {
     if (disposed) throw "Worker is disposed";
@@ -179,10 +179,12 @@ class HumanWorker implements std.Disposable {
     actionSteps = built.actionSteps;
     var failure:Null<String> = null;
     for (hold in built.holds) {
-      if (seen.indexOf(hold.action) >= 0) continue;
+      if (seen.contains(hold.action)) continue;
       seen.push(hold.action);
       var both = false;
-      for (other in built.holds) if (other.action == hold.action && other.hand != hold.hand) both = true;
+      for (other in built.holds) {
+        if (other.action == hold.action && other.hand != hold.hand) both = true;
+      }
       var object = objectsById.get(hold.objectId);
       if (object == null || object.motion != Dynamic) {
         failure = 'Job object "${hold.objectId}" is missing or not a dynamic SimObject';
@@ -205,13 +207,13 @@ class HumanWorker implements std.Disposable {
   }
 
   /**
-	 * Returns the worker to where its session starts. The session's own reset has
-	 * already put its objects, actors and stabilisers back; this restores what
-	 * lives beside the session: the body at its start pose with nothing reaching,
-	 * carried or held, every hold and pin forgotten, and a document job started
-	 * again from its first step. A job given to run() cannot be rewound, so that
-	 * worker stands idle at its start pose.
-	 */
+   * Returns the worker to where its session starts. The session's own reset has
+   * already put its objects, actors and stabilisers back; this restores what
+   * lives beside the session: the body at its start pose with nothing reaching,
+   * carried or held, every hold and pin forgotten, and a document job started
+   * again from its first step. A job given to run() cannot be rewound, so that
+   * worker stands idle at its start pose.
+   */
   public function reset():Void {
     if (disposed) throw "Worker is disposed";
     pinned = [];
@@ -233,18 +235,20 @@ class HumanWorker implements std.Disposable {
 
   public function currentJobDone():Bool return job != null && job.isDone();
 
-  public function currentJobFailure():Null<String> return job == null ? null : job.failure();
+  public function currentJobFailure():Null<String> return job?.failure();
 
   /**
-	 * The most any approach in the current job fell short of standing clear of its surface, in metres: above
-	 * zero where the reach needs a crouch the body does not do. See `ApproachFor.shortfall`.
-	 */
+   * The most any approach in the current job fell short of standing clear of its surface, in metres: above
+   * zero where the reach needs a crouch the body does not do. See `ApproachFor.shortfall`.
+   */
   public function approachShortfall():Float {
     var worst = 0.0;
-    if (job != null) for (action in job.orderedActions()) {
-      final approach = action as? ApproachFor;
-      if (approach != null) {
-        worst = Math.max(worst, approach.shortfall);
+    if (job != null) {
+      for (action in job.orderedActions()) {
+        final approach = action as? ApproachFor;
+        if (approach != null) {
+          worst = Math.max(worst, approach.shortfall);
+        }
       }
     }
     return worst;
@@ -252,7 +256,7 @@ class HumanWorker implements std.Disposable {
 
   /** What the job is doing now, in a word, for reports: the running action's kind, or "idle". */
   public function currentActionLabel():String {
-    var action = job == null ? null : job.currentAction();
+    var action = job?.currentAction();
     if (action == null) return "idle";
     if ((action is ApproachFor)) return "approach";
     if ((action is Pick)) return "pick";
@@ -284,22 +288,24 @@ class HumanWorker implements std.Disposable {
   }
 
   /** Samples a robot runtime link's collision center after each physics tick. */
-  public function addRobotLinkPose(id:String, pose:Void->Transform3, radius:Float):Void {
+  public function addRobotLinkPose(id:String, pose:() -> Transform3, radius:Float):Void {
     if (radius < 0.0) throw "Robot link radius must be non-negative";
     links.push({id: id, pose: pose, radius: radius});
   }
 
   /**
-	 * Call once before every tick of the session, however the session is driven
-	 * (`SimSession.stepPaced` from the owner's loop, or `step`). The job and the
-	 * actor pose run one tick ahead: the pose for the tick about to complete, and
-	 * the pin, hold and release events that belong to it, land before it runs.
-	 */
+   * Call once before every tick of the session, however the session is driven
+   * (`SimSession.stepPaced` from the owner's loop, or `step`). The job and the
+   * actor pose run one tick ahead: the pose for the tick about to complete, and
+   * the pin, hold and release events that belong to it, land before it runs.
+   */
   public function advance():Void {
     if (disposed) throw "Worker is disposed";
     var activeJob = job;
     if (loopSpec != null && activeJob != null && activeJob.isDone()) {
-      if (activeJob.failure() != null) loopSpec = null;
+      if (activeJob.failure() != null) {
+        loopSpec = null;
+      }
       else {
         var spec = loopSpec, targets = loopTargets, objects = loopObjects;
         if (spec != null && targets != null && objects != null) runSpec(spec, targets, objects);
@@ -323,27 +329,33 @@ class HumanWorker implements std.Disposable {
       else body.advance(elapsed);
       animationTime = target;
       actor.pushPose(target, body.character.pose, body.rootTransform());
-      var current = job == null ? null : job.currentAction();
+      var current = job?.currentAction();
       var carryWithBoth = false;
-      for (entry in held) if (entry.both) carryWithBoth = true;
-      if ((current is Pick) && current.hands.length == 2 || (current is Place)
-        && current.hands.length == 2) carryWithBoth = true;
+      for (entry in held) {
+        if (entry.both) carryWithBoth = true;
+      }
+      if (((current is Pick) && current.hands.length == 2) || ((current is Place)
+        && current.hands.length == 2)) {
+        carryWithBoth = true;
+      }
       twoHandCarrier.pushKeyframe(target, [carryWithBoth ? twoHandPose() : STABILISER_POSE]);
       var placed = placing;
       if (placed != null && placed.action != current) {
         releasing.push({object: placed.object, hand: placed.hand, both: placed.both});
         placing = null;
       }
-      for (waiting in releasing.copy()) if (armsReleased(waiting) && handsClear(waiting.object)) {
-        tickEvents.push({
-          object: waiting.object,
-          hand: waiting.hand,
-          both: waiting.both,
-          kind: FREE,
-          carrier: null,
-          touch: null
-        });
-        releasing.remove(waiting);
+      for (waiting in releasing.copy()) {
+        if (armsReleased(waiting) && handsClear(waiting.object)) {
+          tickEvents.push({
+            object: waiting.object,
+            hand: waiting.hand,
+            both: waiting.both,
+            kind: FREE,
+            carrier: null,
+            touch: null
+          });
+          releasing.remove(waiting);
+        }
       }
       for (binding in bindings) {
         if (binding.action == current) {
@@ -351,14 +363,16 @@ class HumanWorker implements std.Disposable {
             ? current.grip : false;
           if (current != lastAction) {
             lastGrip = (current is Place);
-            if ((current is Pick)) tickEvents.push({
-              object: binding.object,
-              hand: binding.hand,
-              both: binding.both,
-              kind: PIN,
-              carrier: null,
-              touch: null
-            });
+            if ((current is Pick)) {
+              tickEvents.push({
+                object: binding.object,
+                hand: binding.hand,
+                both: binding.both,
+                kind: PIN,
+                carrier: null,
+                touch: null
+              });
+            }
           }
           // The session carries a held object on the hand capsule's pose at
           // the event time, which is the animation pose right now.
@@ -371,12 +385,14 @@ class HumanWorker implements std.Disposable {
               carrier: grip ? (binding.both ? twoHandPose() : handPlacement(binding.hand)) : null,
               touch: grip ? body.gripPoint(binding.hand) : null
             });
-            if (!grip) placing = {
-              action: binding.action,
-              object: binding.object,
-              hand: binding.hand,
-              both: binding.both
-            };
+            if (!grip) {
+              placing = {
+                action: binding.action,
+                object: binding.object,
+                hand: binding.hand,
+                both: binding.both
+              };
+            }
           }
           lastGrip = grip;
           lastAction = current;
@@ -388,10 +404,10 @@ class HumanWorker implements std.Disposable {
   }
 
   /**
-	 * Turns a held part toward upright (keeping its heading) about its own
-	 * centre, at LEVEL_RATE, while a Place lowers it: the hand rolls during a
-	 * carry, and a part set down tilted would tip over on release.
-	 */
+   * Turns a held part toward upright (keeping its heading) about its own
+   * centre, at LEVEL_RATE, while a Place lowers it: the hand rolls during a
+   * carry, and a part set down tilted would tip over on release.
+   */
   function level(object:SimObject, seconds:Float):Void {
     for (index in 0...held.length) {
       var entry = held[index];
@@ -449,15 +465,17 @@ class HumanWorker implements std.Disposable {
         var objectPose = frame.objectPose(event.object);
         frame.dispose();
         session.holdObject(event.object, stabiliser.partBody(0), relative(STABILISER_POSE, objectPose));
-        if (pinned.indexOf(event.object) < 0) pinned.push(event.object);
+        if (!pinned.contains(event.object)) pinned.push(event.object);
         body.setHeldPoint(event.hand, null);
         if (event.both) body.setHeldPoint(ArmR, null);
         forgetHeld(event.object);
       } else if (event.kind == REHOLD) {
         var offset = event.carrier;
-        if (offset != null) session.holdObject(event.object,
-          event.both ? twoHandCarrier.partBody(0) : handBody(event.hand),
-          offset);
+        if (offset != null) {
+          session.holdObject(event.object,
+            event.both ? twoHandCarrier.partBody(0) : handBody(event.hand),
+            offset);
+        }
       } else if (event.kind == HOLD) {
         var index = handIndex(event.hand);
         var carrierPose = event.carrier;
@@ -472,7 +490,7 @@ class HumanWorker implements std.Disposable {
           2) + Math.pow(objectPose.z - touch[2],
           2));
         if (reach > maxHoldDistance) {
-          if (job != null) job.abort('the object is $reach m from the hand, beyond the $maxHoldDistance m hold limit');
+          job?.abort('the object is $reach m from the hand, beyond the $maxHoldDistance m hold limit');
           events.truncate(0);
           return;
         }
@@ -482,7 +500,7 @@ class HumanWorker implements std.Disposable {
             2) + Math.pow(objectPose.y - right[1], 2) + Math.pow(objectPose.z - right[2],
             2));
           if (rightReach > maxHoldDistance) {
-            if (job != null) job.abort('the object is $rightReach m from the right hand');
+            job?.abort('the object is $rightReach m from the right hand');
             events.truncate(0);
             return;
           }
@@ -501,12 +519,14 @@ class HumanWorker implements std.Disposable {
           var side = both ? 0.08 : 0.0;
           return [carrier.x + point[0] + root[4] * side, carrier.y + point[1] + root[5] * side, carrier.z + point[2]];
         });
-        if (event.both) body.setHeldPoint(ArmR, () -> {
-          var carrier = twoHandPose();
-          var point = rotate(carrier, offset.x, offset.y, offset.z);
-          var root = body.rootTransform();
-          return [carrier.x + point[0] - root[4] * 0.08, carrier.y + point[1] - root[5] * 0.08, carrier.z + point[2]];
-        });
+        if (event.both) {
+          body.setHeldPoint(ArmR, () -> {
+            var carrier = twoHandPose();
+            var point = rotate(carrier, offset.x, offset.y, offset.z);
+            var root = body.rootTransform();
+            return [carrier.x + point[0] - root[4] * 0.08, carrier.y + point[1] - root[5] * 0.08, carrier.z + point[2]];
+          });
+        }
       } else if (pinned.remove(event.object)) {
         session.releaseObject(event.object);
       }
@@ -515,20 +535,22 @@ class HumanWorker implements std.Disposable {
   }
 
   /**
-	 * True once the hands that placed a part are back on their animation, or the job has ended. While
-	 * a hand is still held out by IK, the retreat is under way and the arm's pose can still swing
-	 * back toward the part, so a part freed on one moment of clearance could be knocked off a table.
-	 */
+   * True once the hands that placed a part are back on their animation, or the job has ended. While
+   * a hand is still held out by IK, the retreat is under way and the arm's pose can still swing
+   * back toward the part, so a part freed on one moment of clearance could be knocked off a table.
+   */
   function armsReleased(waiting:{object:SimObject, hand:HumanLimb, both:Bool}):Bool {
     if (job == null || job.isDone()) return true;
-    for (hand in waiting.both ? [ArmL, ArmR] : [waiting.hand]) if (body.reachWeight(hand) > 0.0) return false;
+    for (hand in waiting.both ? [ArmL, ArmR] : [waiting.hand]) {
+      if (body.reachWeight(hand) > 0.0) return false;
+    }
     return true;
   }
 
   /**
-	 * True when no hand or forearm capsule, at the current animation pose, comes
-	 * within the object's bounding sphere (plus 5 mm).
-	 */
+   * True when no hand or forearm capsule, at the current animation pose, comes
+   * within the object's bounding sphere (plus 5 mm).
+   */
   function handsClear(object:SimObject):Bool {
     var frame = session.capture();
     var pose = frame.objectPose(object);
@@ -589,8 +611,14 @@ class HumanWorker implements std.Disposable {
   function handIndex(hand:HumanLimb):Int {
     var suffix = hand == ArmL ? ".L" : ".R";
     for (name in ["hand" + suffix,
-      "forearm" + suffix]) for (index in 0...actor.proxy.capsules.length) if (actor.proxy.capsules[index].name
-      == name) return index;
+      "forearm" + suffix]) {
+      for (index in 0...actor.proxy.capsules.length) {
+        if (actor.proxy.capsules[index].name
+          == name) {
+          return index;
+        }
+      }
+    }
     throw 'No capsule for $hand';
   }
 
@@ -602,10 +630,10 @@ class HumanWorker implements std.Disposable {
   }
 
   /**
-	 * What the body is touching or near as of the last tick: the zones it stands in and its distance to each tracked
-	 * link. Reading captures the physics world, so a display asks when it draws; `onTick` is for a reader that wants
-	 * every tick.
-	 */
+   * What the body is touching or near as of the last tick: the zones it stands in and its distance to each tracked
+   * link. Reading captures the physics world, so a display asks when it draws; `onTick` is for a reader that wants
+   * every tick.
+   */
   public function readSignals():Null<HumanWorkerSignals> {
     if (disposed) return null;
     var frame = session.capture();
@@ -617,11 +645,13 @@ class HumanWorker implements std.Disposable {
       var axis = axisZ(pose);
       var half = capsule.length * 0.5;
       for (zone in zones) {
-        if (occupied.indexOf(zone.id) >= 0) continue;
+        if (occupied.contains(zone.id)) continue;
         if (zone.contains(pose.x,
           pose.y) || zone.contains(pose.x + axis[0] * half, pose.y + axis[1] * half)
           || zone.contains(pose.x - axis[0] * half,
-          pose.y - axis[1] * half)) occupied.push(zone.id);
+          pose.y - axis[1] * half)) {
+          occupied.push(zone.id);
+        }
       }
       for (link in links) {
         var other = link.pose();

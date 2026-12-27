@@ -85,12 +85,14 @@ class HobberAssemblyTooling {
   }
   public static function steps(machine:FlexsplineHobber):Array<HobberToolStep> {
     var out:Array<HobberToolStep>= [];
-    for (s in HobberXAssembly.steps()) out.push({
-      id: "X/" + s.id,
-      parts: s.parts,
-      tools: s.tools,
-      measurement: s.measurement
-    });
+    for (s in HobberXAssembly.steps()) {
+      out.push({
+        id: "X/" + s.id,
+        parts: s.parts,
+        tools: s.tools,
+        measurement: s.measurement
+      });
+    }
     out = out.concat(ySteps(machine));
     out = out.concat(zSteps(machine));
     out.push({
@@ -120,13 +122,19 @@ class HobberAssemblyTooling {
     var catalog = new Map<String, HobberToolRow>(), count = 0, members = [for (m in machine.components()) m.id];
     for (r in rows()) {
       if (catalog.exists(r.id) || r.category != "Tooling" || r.quantity <= 0 || r.unitPriceEur <= 0
-        || !r.basis.contains("ASSUMED")) throw "Invalid tooling BOM row: " + r.id;
+        || !r.basis.contains("ASSUMED")) {
+        throw "Invalid tooling BOM row: " + r.id;
+      }
       catalog.set(r.id, r);
     }
     for (s in steps(machine)) {
       if (s.tools.length == 0
-        || s.measurement.trim() == "") throw "Assembly step lacks tools/measurement: " + s.id;
-      for (id in s.parts) if (!members.contains(id)) throw "Unknown assembly step part: " + s.id + " / " + id;
+        || s.measurement.trim() == "") {
+        throw "Assembly step lacks tools/measurement: " + s.id;
+      }
+      for (id in s.parts) {
+        if (!members.contains(id)) throw "Unknown assembly step part: " + s.id + " / " + id;
+      }
       for (id in s.tools) {
         if (!catalog.exists(id)) throw "Assembly step names undeclared tooling: " + s.id + " / " + id;
         count++;
@@ -140,15 +148,17 @@ class HobberAssemblyTooling {
     check(machine);
     var lines = ["category,tool_id,description,quantity,unit_price_eur,basis,used_by_step"],
       declarations = steps(machine);
-    for (r in rows()) lines.push([
-      r.category,
-      r.id,
-      r.description,
-      '${r.quantity}',
-      '${r.unitPriceEur}',
-      r.basis,
-      [for (s in declarations) if (s.tools.contains(r.id)) s.id].join("; ")
-    ].map(csv).join(","));
+    for (r in rows()) {
+      lines.push([
+        r.category,
+        r.id,
+        r.description,
+        '${r.quantity}',
+        '${r.unitPriceEur}',
+        r.basis,
+        [for (s in declarations) if (s.tools.contains(r.id)) s.id].join("; ")
+      ].map(csv).join(","));
+    }
     FileAccess.writeText(path, lines.join("\n") + "\n");
   }
 }

@@ -9,7 +9,7 @@ package humankit;
  */
 class HumanPosture {
   /** The height of the bundled worker rig the lengths below were tuned on, as its bounds measure it, in metres. */
-  public static inline var REFERENCE_STATURE = 1.834;
+  public static inline final REFERENCE_STATURE = 1.834;
 
   // Reaching.
 
@@ -18,16 +18,16 @@ class HumanPosture {
   /** Beyond this fraction of the arm's length a wrist goal is out of reach. */
   public var reachLimit:Float = 0.95;
   /**
-	 * How much of the arm's length a worker will stretch to keep clear of a surface's edge, once the lean is
-	 * spent: more than the comfortable reach, and short of the limit the solver refuses at.
-	 */
+   * How much of the arm's length a worker will stretch to keep clear of a surface's edge, once the lean is
+   * spent: more than the comfortable reach, and short of the limit the solver refuses at.
+   */
   public var stretch:Float = 0.91;
 
   /**
-	 * Reach held back from the stretch when a stance is planned, in metres: the shoulder is measured at one moment
-	 * and the grasp point is not exactly the planned one, so a stance planned to the stretch would sometimes be a
-	 * little past what the arm can reach.
-	 */
+   * Reach held back from the stretch when a stance is planned, in metres: the shoulder is measured at one moment
+   * and the grasp point is not exactly the planned one, so a stance planned to the stretch would sometimes be a
+   * little past what the arm can reach.
+   */
   public var reachSlack:Float = 0.03;
 
   /** With two hands on one object, how far each hand's grasp point sits to its own side of the object's centre, in metres. */
@@ -49,9 +49,9 @@ class HumanPosture {
   /** How fast the fingers open and close, in full curls per second. */
   public var curlRate:Float = 5.0;
   /**
-	 * A held object thinner than this (across the palm, in metres) is pinched: thumb and index close on it and
-	 * the other fingers stay relaxed. The thumb closes this share of the fingers' curl.
-	 */
+   * A held object thinner than this (across the palm, in metres) is pinched: thumb and index close on it and
+   * the other fingers stay relaxed. The thumb closes this share of the fingers' curl.
+   */
   public var pinchBelow:Float = 0.025;
   public var thumbShare:Float = 0.6;
   /** How many curl steps are measured to find the curl that brings a fingertip to a held object's far side. */
@@ -85,10 +85,10 @@ class HumanPosture {
   public var bellyOverhangMargin:Float = 0.12;
 
   /**
-	 * How fast, in metres per second, a wrist is allowed to go at the peak of the easing as a reach blends in from
-	 * the animation or out to it, working from the straight-line distance it has to cover. The wrist follows an arc
-	 * and the IK blend is not linear in position, so its real peak is about twice this.
-	 */
+   * How fast, in metres per second, a wrist is allowed to go at the peak of the easing as a reach blends in from
+   * the animation or out to it, working from the straight-line distance it has to cover. The wrist follows an arc
+   * and the IK blend is not linear in position, so its real peak is about twice this.
+   */
   public var blendSpeed:Float = 1.0;
 
   // Feet.
@@ -131,10 +131,10 @@ class HumanPosture {
   public static function standard():HumanPosture return new HumanPosture();
 
   /**
-	 * The tuning for a body of `stature` metres: every length, and the speed the wrist may go at, grows with
-	 * the body. Angles, fractions of the arm's length, curls and times do not depend on size and are kept.
-	 * `edgeGap` is also kept: it is the clearance left to a surface, which is not a matter of the worker's size.
-	 */
+   * The tuning for a body of `stature` metres: every length, and the speed the wrist may go at, grows with
+   * the body. Angles, fractions of the arm's length, curls and times do not depend on size and are kept.
+   * `edgeGap` is also kept: it is the clearance left to a surface, which is not a matter of the worker's size.
+   */
   public static function forStature(stature:Float):HumanPosture {
     if (!(stature > 0.0)) throw "A posture needs a positive stature";
     var posture = new HumanPosture(), k = stature / REFERENCE_STATURE;

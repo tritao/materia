@@ -16,9 +16,10 @@ class ConjunctionPlannerSpace implements PlannerSpace {
       if (space.dimension() != first.dimension()) throw "Planner spaces have different joint dimensions";
       var otherLow = space.lower();
       var otherHigh = space.upper();
-      for (joint in 0...low.length)
+      for (joint in 0...low.length) {
         if (low[joint] != otherLow[joint] || high[joint] != otherHigh[joint])
           throw "Planner spaces have different joint bounds";
+      }
     }
   }
 

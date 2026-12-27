@@ -21,9 +21,9 @@ class CouplingProjection {
   function new() {}
 
   /**
-	 * The projection of `terms` (joint indices below `jointCount`). Followers are ordered by dependency, and the terms of a
-	 * follower keep their authored order (the sum is taken in that order). Throws on a cycle.
-	 */
+   * The projection of `terms` (joint indices below `jointCount`). Followers are ordered by dependency, and the terms of a
+   * follower keep their authored order (the sum is taken in that order). Throws on a cycle.
+   */
   public static function of(terms:Array<{leader:Int,
     follower:Int, ratio:Float, offset:Float}>, jointCount:Int):CouplingProjection {
     var result = new CouplingProjection();
@@ -33,7 +33,9 @@ class CouplingProjection {
       var next = -1;
       for (index in 0...pending.length) {
         var depends = false;
-        for (other in pending) if (other.follower == pending[index].leader) depends = true;
+        for (other in pending) {
+          if (other.follower == pending[index].leader) depends = true;
+        }
         if (!depends) {
           next = index;
           break;
@@ -45,12 +47,18 @@ class CouplingProjection {
     // A follower is complete once its last term is placed, which is after every leader is.
     var remaining = [for (_ in 0...jointCount) 0];
     for (term in ordered) remaining[term.follower]++;
-    for (term in ordered) if (--remaining[term.follower] == 0) result.followers.push(term.follower);
-    for (follower in result.followers) for (term in ordered) if (term.follower == follower) {
-      result.termFollowers.push(follower);
-      result.termLeaders.push(term.leader);
-      result.termRatios.push(term.ratio);
-      result.termOffsets.push(term.offset);
+    for (term in ordered) {
+      if (--remaining[term.follower] == 0) result.followers.push(term.follower);
+    }
+    for (follower in result.followers) {
+      for (term in ordered) {
+        if (term.follower == follower) {
+          result.termFollowers.push(follower);
+          result.termLeaders.push(term.leader);
+          result.termRatios.push(term.ratio);
+          result.termOffsets.push(term.offset);
+        }
+      }
     }
     return result;
   }
@@ -67,7 +75,7 @@ class CouplingProjection {
       throw "Rate relation references a joint outside the projection";
     var ratio:Null<Float> = null;
     for (root in 0...jointCount) {
-      if (followers.indexOf(root) >= 0) continue;
+      if (followers.contains(root)) continue;
       var rates = [for (_ in 0...jointCount) 0.0];
       rates[root] = 1.0;
       complete(rates, false);
@@ -87,11 +95,15 @@ class CouplingProjection {
   /** The terms of `follower` as (leader, ratio, offset), in the order they are summed. */
   public function termsOf(follower:Int):Array<{leader:Int, ratio:Float, offset:Float}> {
     var result = [];
-    for (at in 0...termFollowers.length) if (termFollowers[at] == follower) result.push({
-      leader: termLeaders[at],
-      ratio: termRatios[at],
-      offset: termOffsets[at]
-    });
+    for (at in 0...termFollowers.length) {
+      if (termFollowers[at] == follower) {
+        result.push({
+          leader: termLeaders[at],
+          ratio: termRatios[at],
+          offset: termOffsets[at]
+        });
+      }
+    }
     return result;
   }
 

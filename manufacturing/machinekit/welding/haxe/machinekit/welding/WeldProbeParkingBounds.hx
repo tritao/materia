@@ -31,10 +31,13 @@ class WeldProbeParkingBounds implements WeldProbeUncertainty {
   public function new(rootInWork:AssemblyFrame, translation:Vector, yaw:Float) {
     if (rootInWork == null || translation == null
       || translation.x < 0 || translation.y < 0 || translation.z < 0 || !Math.isFinite(yaw) || yaw < 0 || yaw >= Math.PI
-      / 2)
+      / 2) {
       throw "Probe parking uncertainty needs a nominal chassis frame, nonnegative translation and yaw below 90 degrees";
+    }
     var values = [rootInWork.x, rootInWork.y, rootInWork.z, rootInWork.qx, rootInWork.qy, rootInWork.qz, rootInWork.qw];
-    for (value in values) if (!Math.isFinite(value)) throw "Probe parking frame must be finite";
+    for (value in values) {
+      if (!Math.isFinite(value)) throw "Probe parking frame must be finite";
+    }
     var norm = rootInWork.qx
       * rootInWork.qx + rootInWork.qy * rootInWork.qy + rootInWork.qz * rootInWork.qz + rootInWork.qw * rootInWork.qw;
     if (Math.abs(norm - 1) > 1e-6) throw "Probe parking frame needs a unit rotation";

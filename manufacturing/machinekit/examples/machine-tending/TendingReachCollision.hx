@@ -73,7 +73,7 @@ class ReachPlannerStates extends ConjunctionPlannerSpace implements std.Disposab
 
 /** Collision-world construction, swept envelopes and holding-posture checks for `TendingReach`. */
 class TendingReachCollision {
-  public static inline var SEATED_STOCK:String = "machine:mill/seated-stock";
+  public static inline final SEATED_STOCK:String = "machine:mill/seated-stock";
 
   /** Main's description owns fixed geometry, articulation and pair-specific contact rules. */
   public static function reachClearances(arm:Manipulator,
@@ -90,22 +90,34 @@ class TendingReachCollision {
     var snapshot = reachSnapshot(data);
     var scene = snapshot.describe(arm, reference, CollisionClearance.MARGIN);
     var description = scene.description, bodies = scene.bodies;
-    if (seatMembers != null) processkit.HandlingCollisionPolicy.seatedStock(scene,
-      scene.memberObjects([SEATED_STOCK]),
-      scene.memberObjects(seatMembers));
-    for (pair in interfaces) for (first in scene.contacts([pair.first])) for (second in scene.contacts([pair.second]))
-      scene.pair(first, second, CollisionPairRule.Default, CollisionPairStatus.DeclaredContact, 0.001);
-    if (contact) processkit.HandlingCollisionPolicy.workInterfaces(scene,
-      scene.memberObjects(contactTools == null ? [] : contactTools),
-      scene.memberObjects(contactNames),
-      scene.memberObjects(contactPads == null ? [] : contactPads),
-      scene.memberObjects(pressureTargets == null ? [] : pressureTargets),
-      CollisionClearance.CONTACT_MARGIN);
-    if (payloads != null) for (payload in payloads) {
-      var members = payload.contacts.copy();
-      if (payload.active && contact) for (target in contactNames) members.push(target);
-      var contacts = scene.contacts(members);
-      scene.payload(payload.body.id, contacts, CollisionPairRule.Touch, CollisionPairStatus.Checked, 0.0);
+    if (seatMembers != null) {
+      processkit.HandlingCollisionPolicy.seatedStock(scene,
+        scene.memberObjects([SEATED_STOCK]),
+        scene.memberObjects(seatMembers));
+    }
+    for (pair in interfaces) {
+      for (first in scene.contacts([pair.first])) {
+        for (second in scene.contacts([pair.second]))
+          scene.pair(first, second, CollisionPairRule.Default, CollisionPairStatus.DeclaredContact, 0.001);
+      }
+    }
+    if (contact) {
+      processkit.HandlingCollisionPolicy.workInterfaces(scene,
+        scene.memberObjects(contactTools ?? []),
+        scene.memberObjects(contactNames),
+        scene.memberObjects(contactPads ?? []),
+        scene.memberObjects(pressureTargets ?? []),
+        CollisionClearance.CONTACT_MARGIN);
+    }
+    if (payloads != null) {
+      for (payload in payloads) {
+        var members = payload.contacts.copy();
+        if (payload.active && contact) {
+          for (target in contactNames) members.push(target);
+        }
+        var contacts = scene.contacts(members);
+        scene.payload(payload.body.id, contacts, CollisionPairRule.Touch, CollisionPairStatus.Checked, 0.0);
+      }
     }
     TendingReachGeometry.memory("before collision build: objects=" + scene.description.objects.length
       + " bodyRules=" + scene.description.bodyRules.length + " objectRules=" + scene.description.objectRules.length);
@@ -180,7 +192,7 @@ class TendingReachCollision {
       placement:Transform3,
       frontMm:Float,
       checks:Array<ReachClearanceCheck>,
-      visit:ReachHoldingPath->Bool):Void {
+      visit:(ReachHoldingPath) -> Bool):Void {
     var moving = [for (body in data) if (switch body.owner {
       case Mechanism(_, _) | Held(_, _): true;
       case _: false;
@@ -218,7 +230,9 @@ class TendingReachCollision {
           var exteriorSegment = entry.slice(0, edge + 1);
           exteriorSegment.reverse();
           if (exteriorSegment.length > 0
-            && TendingReachGeometry.samePosition(q, exteriorSegment[0])) exteriorSegment = exteriorSegment.slice(1);
+            && TendingReachGeometry.samePosition(q, exteriorSegment[0])) {
+            exteriorSegment = exteriorSegment.slice(1);
+          }
           if (visit({position: q, entry: [q].concat(tail), exterior: [q].concat(exteriorSegment)})) return;
         }
       }
@@ -245,17 +259,21 @@ class TendingReachCollision {
         0,
         "installed cell fixture hull")
     ];
-    for (door in doorObjects) for (part in fixtureObjects)
-      description.setObjectRule(door, part, CollisionPairRule.Check, CollisionPairStatus.Checked);
+    for (door in doorObjects) {
+      for (part in fixtureObjects)
+        description.setObjectRule(door, part, CollisionPairRule.Check, CollisionPairStatus.Checked);
+    }
     var world = new NativeCollisionWorld();
     var problem:Null<String> = null;
     {
       defer world.dispose();
       var build = description.build(world);
       var hit = world.violation(new CollisionMargins(2, CollisionClearance.MARGIN));
-      if (hit != null) problem = 'Cell fixture intersects the door sweep: '
-        + description.objects[build.objectOf(hit.a)].name + "/" + description.objects[build.objectOf(hit.b)].name
-        + ' (${hit.distance} m, needs ${hit.required} m)';
+      if (hit != null) {
+        problem = 'Cell fixture intersects the door sweep: '
+          + description.objects[build.objectOf(hit.a)].name + "/" + description.objects[build.objectOf(hit.b)].name
+          + ' (${hit.distance} m, needs ${hit.required} m)';
+      }
     }
     if (problem != null) throw problem;
   }
@@ -263,7 +281,7 @@ class TendingReachCollision {
   /** Keep independent observations posed in the articulation's cell frame. */
   public static function environmentBodies(data:Array<ReachEnvironmentHull>,
       inverse:Transform3,
-      rootLink:String):Array<CellHullObservation> return [
+      _rootLink:String):Array<CellHullObservation> return [
         for (body in data) CellCollisionSnapshot.observation("machine:" + body.id,
           body.loose ? Loose : Fixture,
           localVertices(body),
@@ -288,7 +306,7 @@ class TendingReachCollision {
   ];
 
   public static function posedVertices(part:ReachEnvironmentHull):Array<Float>
-    return robotkit.collision.CollisionClearance.placed(localVertices(part), metricPose(part.frame, part.scale));
+    return CollisionClearance.placed(localVertices(part), metricPose(part.frame, part.scale));
 
   /** Independent CAD observations enter through part(), retaining typed ownership. */
   public static function reachSnapshot(data:Array<CellHullObservation>):CellCollisionSnapshot {
@@ -297,17 +315,19 @@ class TendingReachCollision {
       case _: false;
     })) body];
     var snapshot = new CellCollisionSnapshot("reach-arm", Transform3.identity(), [], raw);
-    for (body in data) switch body.owner {
-      case Fixture | Loose if (body.id == body.member):
-        var p = body.pose.translation(), q = body.pose.rotation();
-        snapshot.part({
-          member: body.member,
-          frame: new AssemblyFrame(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
-          metresPerUnit: 1.0,
-          collision: cadbridge.CadCollision.CadPartCollision.Hull(body.vertices),
-          owner: body.owner
-        });
-      case _:
+    for (body in data) {
+      switch body.owner {
+        case Fixture | Loose if (body.id == body.member):
+          var p = body.pose.translation(), q = body.pose.rotation();
+          snapshot.part({
+            member: body.member,
+            frame: new AssemblyFrame(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
+            metresPerUnit: 1.0,
+            collision: cadbridge.CadCollision.CadPartCollision.Hull(body.vertices),
+            owner: body.owner
+          });
+        case _:
+      }
     }
     return snapshot;
   }

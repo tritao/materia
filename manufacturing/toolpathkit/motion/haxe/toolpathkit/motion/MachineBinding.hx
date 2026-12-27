@@ -4,7 +4,7 @@ import toolpathkit.setup.TravelEnvelope;
 
 /** Machine axes and execution limits, independent of a G-code controller. */
 class MachineBinding {
-  /** Installed runtime joint order and explicitly declared encoder timing (SI). */
+  /* Installed runtime joint order and explicitly declared encoder timing (SI). */
   /** Process spindle joint used to resolve per-work-revolution feeds. */
   public var auxiliaryJoints:Array<String> = [];
   public var spindleJointId:String = "";
@@ -28,7 +28,7 @@ class MachineBinding {
   /**
     The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded
     corner (`CornerBlender.minimumRadius`). Zero until the motion binding sets it from the axes' limits.
-  **/
+   **/
   public private(set) var cornerAcceleration:Float = 0.0;
   /** Set by the timing binding; unbound geometry requests retain G2 continuity. */
   public private(set) var blendContinuity:motionkit.path.BlendContinuity = Curvature;
@@ -37,7 +37,7 @@ class MachineBinding {
     Whether `Rapid`, `Link` and `Retract` moves run at their own feed (bounded by `rapidSpeed`) and round
     their corners within their tolerance, as a printer's travels do, instead of at `rapidSpeed` with
     exact stops, as a mill's rapids do.
-  **/
+   **/
   public private(set) var rapidsAtFeed:Bool = false;
   /** The extruder and heaters, when the machine prints. */
   public private(set) var printer:Null<PrinterBinding> = null;
@@ -55,11 +55,15 @@ class MachineBinding {
       maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
     if (frameId == null || frameId == "" || xAxisId == null || yAxisId == null
       || zAxisId == null || xAxisId == "" || yAxisId == "" || zAxisId == "" || xAxisId == yAxisId
-      || xAxisId == zAxisId || yAxisId == zAxisId) throw "machine binding needs a frame and three distinct axes";
+      || xAxisId == zAxisId || yAxisId == zAxisId) {
+      throw "machine binding needs a frame and three distinct axes";
+    }
     if (!Math.isFinite(rapidSpeed) || rapidSpeed <= 0.0
       || !Math.isFinite(positionTolerance) || positionTolerance <= 0.0 || !Math.isFinite(orientationTolerance)
       || orientationTolerance <= 0.0 || !Math.isFinite(maxBlendTurnAngleRadians) || maxBlendTurnAngleRadians <= 0.0
-      || maxBlendTurnAngleRadians >= Math.PI) throw "machine binding needs positive speed and tolerances";
+      || maxBlendTurnAngleRadians >= Math.PI) {
+      throw "machine binding needs positive speed and tolerances";
+    }
     if (channels == null) throw "machine binding needs its controller channels";
     this.channels = channels;
     this.frameId = frameId;
@@ -89,7 +93,9 @@ class MachineBinding {
 
   public function setCornerAcceleration(value:Float):Void {
     if (!(value >= 0.0)
-      || !Math.isFinite(value)) throw "machine binding needs a finite non-negative corner acceleration";
+      || !Math.isFinite(value)) {
+      throw "machine binding needs a finite non-negative corner acceleration";
+    }
     cornerAcceleration = value;
   }
 

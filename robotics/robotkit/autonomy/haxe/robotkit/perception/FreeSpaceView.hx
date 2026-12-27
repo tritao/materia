@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 /** The places a sensor sees through right now, in the localization reference frame. */
 interface FreeSpaceView {
   /**

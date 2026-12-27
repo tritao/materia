@@ -50,10 +50,14 @@ class PressFingerContactTests {
     shape.surface = surface;
     shape.contact = ShapeContact.PairsAndEnvironment;
     var vertices:Array<Float> = [];
-    for (x in [-0.010, 0.010]) for (y in [-0.050, 0.010]) for (z in [0.0, 0.021]) {
-      vertices.push(x);
-      vertices.push(y);
-      vertices.push(z);
+    for (x in [-0.010, 0.010]) {
+      for (y in [-0.050, 0.010]) {
+        for (z in [0.0, 0.021]) {
+          vertices.push(x);
+          vertices.push(y);
+          vertices.push(z);
+        }
+      }
     }
     if (useHull) {
       shape = new CollisionShape(collisionkit.CollisionGeometry.Convex(vertices));

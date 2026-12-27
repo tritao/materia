@@ -15,8 +15,8 @@ class Payload {
       widthMeters:Float,
       heightMeters:Float,
       centerOfMassForwardMeters:Float,
-      ?centerOfMassLateralMeters:Float = 0.0,
-      ?centerOfMassAboveBaseMeters:Float = 0.0) {
+      centerOfMassLateralMeters:Float = 0.0,
+      centerOfMassAboveBaseMeters:Float = 0.0) {
     for (value in [
       massKg,
       lengthMeters,
@@ -25,10 +25,14 @@ class Payload {
       centerOfMassForwardMeters,
       centerOfMassLateralMeters,
       centerOfMassAboveBaseMeters
-    ]) if (!Math.isFinite(value)) throw "Payload values must be finite";
+    ]) {
+      if (!Math.isFinite(value)) throw "Payload values must be finite";
+    }
     if (massKg <= 0.0 || lengthMeters <= 0.0
       || widthMeters <= 0.0 || heightMeters <= 0.0 || centerOfMassForwardMeters < 0.0 || centerOfMassAboveBaseMeters
-      < 0.0) throw "Payload mass, dimensions, and center of mass must be physically valid";
+      < 0.0) {
+      throw "Payload mass, dimensions, and center of mass must be physically valid";
+    }
     this.massKg = massKg;
     this.lengthMeters = lengthMeters;
     this.widthMeters = widthMeters;

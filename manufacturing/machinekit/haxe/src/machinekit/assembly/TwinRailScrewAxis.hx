@@ -41,7 +41,7 @@ class TwinRailScrewAxis extends MachineAssembly {
   public final selected:ScrewAxisComponents;
   public function new(layout:ScrewAxisLayout,
       selected:ScrewAxisComponents,
-      ?fabricate:String->MachineComponent,
+      ?fabricate:(String) -> MachineComponent,
       ?coupling:ShaftCoupling) {
     super();
     selected.check(layout);
@@ -55,7 +55,9 @@ class TwinRailScrewAxis extends MachineAssembly {
     if (Math.abs(coupling.boreA - selected.motor.variant.shaftDiameter) > 1e-6 || Math.abs(coupling.boreB - 10) > 1e-6
       || Math.abs(coupling.connector("motorEnd").frame.z - (selected.motor.variant.shaftLength - 12)) > 1e-6
       || Math.abs(coupling.connector("screwEnd").frame.z - 28.5) > 1e-6 || coupling.length != 40
-      || coupling.outerDiameter != 25) throw "Incompatible axis coupling bores or engagement connectors";
+      || coupling.outerDiameter != 25) {
+      throw "Incompatible axis coupling bores or engagement connectors";
+    }
     addComponent("base", fabricate("base"));
     addComponent("rbk", mount);
     addMate("rbk-base", "fixed", "base", "rbk", "rbk", "base");
@@ -102,7 +104,7 @@ class TwinRailScrewAxis extends MachineAssembly {
     // penetration is intentional; no preload or load rating is inferred.
     var baseHoles = mount.spec.baseHoles;
     for (i in 0...baseHoles.length) {
-      var h = baseHoles[i], recess:Float = h.counterboreDepth == null ? 0 : h.counterboreDepth, top = h.topY;
+      var h = baseHoles[i], recess:Float = h.counterboreDepth ?? 0, top = h.topY;
       if (top == null) throw "Mount base hole has no measured seat height";
       var grip:Float = top - recess;
       tappedBolt("rbkBolt" + i,
@@ -115,67 +117,90 @@ class TwinRailScrewAxis extends MachineAssembly {
         "rbk/base",
         h.z == 40);
     }
-    for (i in 0...2) tappedBolt("bfBolt" + i,
-      "M6",
-      40,
-      "base",
-      F.alongY(i == 0 ? -23 : 23, 31, layout.floatingZ(), 0, 1, 0),
-      31,
-      12,
-      "bf12/base");
-    for (side in [-1, 1]) for (z in layout.riserBolts()) tappedBolt('riser-$side-$z',
-      "M6",
-      40,
-      "base",
-      F.alongY(side * (layout.halfSpacing() + ScrewAxisPart.RISER_BOLT_OFFSET),
-      ScrewAxisPart.riserBoltSeat(),
-      z,
-      0,
-      1,
-      0),
-      ScrewAxisPart.riserBoltSeat(),
-      12,
-      "riser/base");
-    for (side in ["Left", "Right"]) for (z in selected.rail.holePositions) {
-      var x = side == "Left" ? -layout.halfSpacing() : layout.halfSpacing();
-      bolt('rail-$side-$z', "M4", 20, "base", F.alongY(x, 46.7, z + 100, 0, 1, 0), 9.7, 12, "rail/riser", 6);
+    for (i in 0...2) {
+      tappedBolt("bfBolt" + i,
+        "M6",
+        40,
+        "base",
+        F.alongY(i == 0 ? -23 : 23, 31, layout.floatingZ(), 0, 1, 0),
+        31,
+        12,
+        "bf12/base");
+    }
+    for (side in [-1, 1]) {
+      for (z in layout.riserBolts()) {
+        tappedBolt('riser-$side-$z',
+          "M6",
+          40,
+          "base",
+          F.alongY(side * (layout.halfSpacing() + ScrewAxisPart.RISER_BOLT_OFFSET),
+          ScrewAxisPart.riserBoltSeat(),
+          z,
+          0,
+          1,
+          0),
+          ScrewAxisPart.riserBoltSeat(),
+          12,
+          "riser/base");
+      }
+    }
+    for (side in ["Left", "Right"]) {
+      for (z in selected.rail.holePositions) {
+        var x = side == "Left" ? -layout.halfSpacing() : layout.halfSpacing();
+        bolt('rail-$side-$z', "M4", 20, "base", F.alongY(x, 46.7, z + 100, 0, 1, 0), 9.7, 12, "rail/riser", 6);
+      }
     }
     for (p in selected.motor.boltPattern()) {
       var id = 'motor-${hardware.length}';
       var grip = selected.motor.variant.mountHoleDepth + (selected.motorWasher ? 0.8 : 0);
       bolt(id, "M4", 12, "base", F.alongY(p.x, 25 + p.y, -grip, 0, 0, -1), grip, 12, "motor/rbk");
-      if (selected.motorWasher) attach(id + "-washer",
-        FlatWasher.metric("M4"),
-        "base",
-        F.alongY(p.x, 25 + p.y, -grip, 0, 0, 1));
+      if (selected.motorWasher) {
+        attach(id + "-washer",
+          FlatWasher.metric("M4"),
+          "base",
+          F.alongY(p.x, 25 + p.y, -grip, 0, 0, 1));
+      }
     }
     var points = nut.boltPattern();
     for (i in 0...points.length) {
       var p = points[i];
       tappedBolt("nutBolt" + i, "M5", 20, "bracket", F.alongY(p.x, 25 + p.y, 0, 0, 0, -1), 10, 10, "nut/bracket", true);
     }
-    for (x in [-30.0, 30]) for (z in [-10.0, 10]) tappedBolt('foot-$x-$z',
-      "M6",
-      20,
-      "carriage",
-      F.alongY(x, 10, z, 0, 1, 0),
-      10,
-      10,
-      "carriage/bracket");
-    for (side in [-layout.halfSpacing(), layout.halfSpacing()]) for (x in [-13.0, 13]) for (z in [-13.0, 13])
-      bolt('block-$side-$x-$z',
-      "M4",
-      12,
-      "carriage",
-      F.alongY(side + x, 7.5, z, 0, 1, 0),
-      7.5,
-      selected.blockThreadDepth,
-      "carriage/block",
-      4);
+    for (x in [-30.0, 30]) {
+      for (z in [-10.0, 10]) {
+        tappedBolt('foot-$x-$z',
+          "M6",
+          20,
+          "carriage",
+          F.alongY(x, 10, z, 0, 1, 0),
+          10,
+          10,
+          "carriage/bracket");
+      }
+    }
+    for (side in [-layout.halfSpacing(), layout.halfSpacing()]) {
+      for (x in [-13.0, 13]) {
+        for (z in [-13.0, 13]) {
+          bolt('block-$side-$x-$z',
+            "M4",
+            12,
+            "carriage",
+            F.alongY(side + x, 7.5, z, 0, 1, 0),
+            7.5,
+            selected.blockThreadDepth,
+            "carriage/block",
+            4);
+        }
+      }
+    }
     bolt("clampA", "M4", 10, "coupling", F.alongY(0, 12.5, 6, 0, 1, 0), 9.825, 10, "coupling/motor shaft contact");
     bolt("clampB", "M4", 8, "coupling", F.alongY(0, 12.5, 34, 0, 1, 0), 7.5, 8, "coupling/screw shaft contact");
-    for (h in hardware) if (!h.interfacePair.startsWith("coupling/") && (h.engagement < h.minimumEngagement
-      || h.engagement > h.availableDepth)) throw "Incompatible axis screw engagement: " + h.id;
+    for (h in hardware) {
+      if (!h.interfacePair.startsWith("coupling/") && (h.engagement < h.minimumEngagement
+        || h.engagement > h.availableDepth)) {
+        throw "Incompatible axis screw engagement: " + h.id;
+      }
+    }
   }
   function attach(id:String, part:MachineComponent, parent:String, pose:AssemblyFrame):Void {
     addComponent(id, part);
@@ -226,8 +251,8 @@ class TwinRailScrewAxis extends MachineAssembly {
       size, length, parent, headSeat, stack, depth, pair, 1.5 * SocketHeadCapScrew.metric(size, length).diameter);
   }
   /** Nominal solid intersections at start, midpoint and end. Thread penetration is intentional;
-     * only installation pairs which must clear are tested. This is not a load/preload qualification.
-     */
+   * only installation pairs which must clear are tested. This is not a load/preload qualification.
+   */
   public function installationClearances():Array<AxisClearance> {
     var state = new AssemblyState(definition()), cache = new PosedParts();
     var entries:Map<String, MachineComponent> = [];
@@ -261,7 +286,9 @@ class TwinRailScrewAxis extends MachineAssembly {
         pairs.push(["motor", h.id]);
         if (entries.exists(h.id + "-washer")) pairs.push(["motor", h.id + "-washer"]);
       }
-      if (h.interfacePair == "riser/base") for (side in ["Left", "Right"]) pairs.push(["block" + side, h.id]);
+      if (h.interfacePair == "riser/base") {
+        for (side in ["Left", "Right"]) pairs.push(["block" + side, h.id]);
+      }
       if (h.interfacePair == "carriage/block") pairs.push(["carriage", h.id]);
       if (h.interfacePair == "nut/bracket") pairs.push(["ballNut", h.id]);
       if (h.interfacePair == "rbk/base") pairs.push(["rbk", h.id]);
@@ -291,8 +318,12 @@ class TwinRailScrewAxis extends MachineAssembly {
   }
   public function validateInstallation():Void {
     validate();
-    for (row in installationClearances()) if (row.intersectionMm3 > 0.001) throw "Axis installation clash "
-      + row.a + "/" + row.b + " at " + row.travel + " mm: " + row.intersectionMm3 + " mm3";
+    for (row in installationClearances()) {
+      if (row.intersectionMm3 > 0.001) {
+        throw "Axis installation clash "
+          + row.a + "/" + row.b + " at " + row.travel + " mm: " + row.intersectionMm3 + " mm3";
+      }
+    }
   }
   public function setTravel(state:AssemblyState, value:Float):Void {
     if (!Math.isFinite(value) || value < 0 || value > layout.travel) throw "Travel outside configured axis limits";

@@ -34,9 +34,13 @@ class MountHoleDerivation {
       permitted:Array<InsertHoleRoute>,
       allocation:MountHoleErrorAllocation):DerivedMountHoles {
     if (connectors.length == 0 || path.trim() == ""
-      || fingerprint.trim() == "") throw "Mount holes require placed-element identity and connectors";
+      || fingerprint.trim() == "") {
+      throw "Mount holes require placed-element identity and connectors";
+    }
     for (value in [stock.x, stock.y, stock.z, stock.width,
-      stock.depth, stock.height]) if (!Math.isFinite(value)) throw "Receiver steel must have finite dimensions";
+      stock.depth, stock.height]) {
+      if (!Math.isFinite(value)) throw "Receiver steel must have finite dimensions";
+    }
     if (stock.width <= 0 || stock.depth <= 0 || stock.height <= 0) throw "Receiver steel must have positive dimensions";
     machinekit.design.DesignGeometry.validateFrame(placement);
     var result:DerivedMountHoles = {holes: [], requirements: [], routes: []};
@@ -49,7 +53,9 @@ class MountHoleDerivation {
       var connector = F.compose(placement, component.connector(name).frame);
       var axis = F.transformVector(connector, 0, 1, 0);
       if (Math.abs(axis.x) > 1e-9 || Math.abs(axis.y) > 1e-9 || Math.abs(axis.z - 1)
-        > 1e-9) throw "Mounting connector is not outward normal to receiver steel: " + path + "/" + name;
+        > 1e-9) {
+        throw "Mounting connector is not outward normal to receiver steel: " + path + "/" + name;
+      }
       var baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height, material))[0];
       var holeFrame = F.compose(connector, drill);
       var hole:InsertHole = {

@@ -15,7 +15,7 @@ typedef StockMaterialPrism = {
   flat patches have constant loZ/hiZ. Every column interval is enclosed at all
   four corners, outward axial growth stays within axialMargin and at most a
   quarter of any adjacent axial gap, and transverse holes stay empty.
-**/
+ **/
 typedef StockMaterialPrisms = {
   final prisms:Array<StockMaterialPrism>;
   final axialMargin:Float;

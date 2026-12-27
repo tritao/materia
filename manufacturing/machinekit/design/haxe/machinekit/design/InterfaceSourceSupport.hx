@@ -16,9 +16,10 @@ class InterfaceSourceSupport {
     if (interfaces == null) throw "Relationship component has no design interfaces: " + partId;
     var matches = interfaces.precisionRequirements().filter(requirement -> requirement.id == interfaceId);
     if (matches.length != 1) throw "Unknown relationship precision interface: " + partId + "/" + interfaceId;
-    if (matches[0].relationshipIds.indexOf(definitionId)
-      < 0) throw "Source interface omits participating relationship: "
-      + partId + "/" + interfaceId + ": " + definitionId;
+    if (!matches[0].relationshipIds.contains(definitionId)) {
+      throw "Source interface omits participating relationship: "
+        + partId + "/" + interfaceId + ": " + definitionId;
+    }
     return matches[0];
   }
 
@@ -26,9 +27,11 @@ class InterfaceSourceSupport {
     var joints = definition.joints.filter(joint -> joint.id == id);
     if (joints.length != 1) throw "Unknown relationship machine axis: " + id;
     var kind = joints[0].type;
-    if (kind != materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute
-      && kind != materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous && kind != materia.assembly
-      .AssemblyDefinition.AssemblyJointType.Prismatic) throw "Relationship axis needs a single directed joint: " + id;
+    if (kind != AssemblyDefinition.AssemblyJointType.Revolute
+      && kind != AssemblyDefinition.AssemblyJointType.Continuous
+      && kind != AssemblyDefinition.AssemblyJointType.Prismatic) {
+      throw "Relationship axis needs a single directed joint: " + id;
+    }
     return joints[0];
   }
 }

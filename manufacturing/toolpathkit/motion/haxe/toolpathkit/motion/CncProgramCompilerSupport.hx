@@ -39,17 +39,19 @@ class CncProgramCompilerSupport {
         start:Array<Float>,
         rapid:Float
       } {
-    var axes:Array<MotionAxisBlueprint> = [];
-    var start:Array<Float> = [];
+    final axes:Array<MotionAxisBlueprint> = [];
+    final start:Array<Float> = [];
     var rapid = 0.0;
     for (id in job.axes) {
-      var joint = [for (joint in definition.joints) if (joint.id == id) joint];
+      final joint = [for (joint in definition.joints) if (joint.id == id) joint];
       if (joint.length != 1
-        || '${joint[0].type}' != "prismatic") throw 'CNC axis "$id" must be a prismatic joint of the machine';
-      var limits = joint[0].limits;
-      var lower = limits.lower, upper = limits.upper;
+        || '${joint[0].type}' != "prismatic") {
+        throw 'CNC axis "$id" must be a prismatic joint of the machine';
+      }
+      final limits = joint[0].limits;
+      final lower = limits.lower, upper = limits.upper;
       if (lower == null || upper == null) throw 'CNC axis "$id" needs travel limits';
-      var initial = placement.joint(id) * metresPerUnit;
+      final initial = placement.joint(id) * metresPerUnit;
       start.push(initial);
       // The axis is as fast as the joints turning with it and their motors allow.
       // Gravity, rail friction and the drives' drag come off what the motors can accelerate with.
@@ -60,7 +62,9 @@ class CncProgramCompilerSupport {
         coupled = machineModel.coupledLimits(id, steady, false, coupled.velocity);
       if (coupled.velocity == null
         || coupled.maxAcceleration == null || !(coupled.velocity > 0) || !(coupled.maxAcceleration
-        > 0)) throw 'CNC axis "$id" needs velocity and acceleration limits, its own or its motors\'';
+        > 0)) {
+        throw 'CNC axis "$id" needs velocity and acceleration limits, its own or its motors\'';
+      }
       rapid = Math.max(rapid, coupled.velocity);
       axes.push(new MotionAxisBlueprint(id,
         [id],
@@ -81,30 +85,37 @@ class CncProgramCompilerSupport {
       metresPerUnit:Float,
       interfaceManaged:Bool,
       rotary:Null<String>):Array<ClearanceStock> {
-    var clearanceStocks:Array<ClearanceStock> = [];
+    final clearanceStocks:Array<ClearanceStock> = [];
     // Fixed stock has a known machine frame at compile time. Robot-tended blanks move before their CNC cycle;
     // an indexed stock turns under the spindle.
-    if (!interfaceManaged && rotary == null) for (source in job.stockSources) {
-      var relative = AssemblyFrames.compose(AssemblyFrames.inverse(placement.worldPose(job.spindle)),
-        placement.worldPose(source.occurrence));
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (x in [source.minimum[0], source.maximum[0]]) for (y in [source.minimum[1], source.maximum[1]]) for (z in [
-        source.minimum[2],
-        source.maximum[2]
-      ]) {
-        var point = AssemblyFrames.transformPoint(relative, x / metresPerUnit, y / metresPerUnit, z / metresPerUnit);
-        var coordinates = [
-          point.x * metresPerUnit + start[0],
-          point.y * metresPerUnit + start[1],
-          point.z * metresPerUnit + start[2]
-        ];
-        for (axis in 0...3) {
-          low[axis] = Math.min(low[axis], coordinates[axis]);
-          high[axis] = Math.max(high[axis], coordinates[axis]);
+    if (!interfaceManaged && rotary == null) {
+      for (source in job.stockSources) {
+        final relative = AssemblyFrames.compose(AssemblyFrames.inverse(placement.worldPose(job.spindle)),
+          placement.worldPose(source.occurrence));
+        final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+        for (x in [source.minimum[0], source.maximum[0]]) {
+          for (y in [source.minimum[1], source.maximum[1]]) {
+            for (z in [
+              source.minimum[2],
+              source.maximum[2]
+            ]) {
+              final point = AssemblyFrames.transformPoint(relative, x / metresPerUnit, y / metresPerUnit,
+                z / metresPerUnit);
+              final coordinates = [
+                point.x * metresPerUnit + start[0],
+                point.y * metresPerUnit + start[1],
+                point.z * metresPerUnit + start[2]
+              ];
+              for (axis in 0...3) {
+                low[axis] = Math.min(low[axis], coordinates[axis]);
+                high[axis] = Math.max(high[axis], coordinates[axis]);
+              }
+            }
+          }
         }
+        clearanceStocks.push({minimum: low, maximum: high});
       }
-      clearanceStocks.push({minimum: low, maximum: high});
     }
     return clearanceStocks;
   }
@@ -126,45 +137,53 @@ class CncProgramCompilerSupport {
     // Homing reports the physical position, which can straddle an authored
     // stop within the nearest-step cell. Canonicalize only the compiler's
     // initial point; retain measured feedback and strict target/travel checks.
-    var coordinates = [position.x, position.y, position.z];
-    var travel = machine.travel;
+    final coordinates = [position.x, position.y, position.z];
+    final travel = machine.travel;
     if (travel != null) {
-      var lows = [travel.lower.x, travel.lower.y, travel.lower.z];
-      var highs = [travel.upper.x, travel.upper.y, travel.upper.z];
+      final lows = [travel.lower.x, travel.lower.y, travel.lower.z];
+      final highs = [travel.upper.x, travel.upper.y, travel.upper.z];
       for (index in 0...3) {
-        var load = startLoads[index];
-        if (load != null) coordinates[index] = load.planningStartAtStop(coordinates[index], lows[index],
-          highs[index]);
+        final load = startLoads[index];
+        if (load != null) {
+          coordinates[index] = load.planningStartAtStop(coordinates[index], lows[index],
+            highs[index]);
+        }
       }
     }
-    var initial = new Vec3(coordinates[0], coordinates[1], coordinates[2]);
-    var compiled = CncCompiler.compileDetailed(job.source, controller, initial, machine.travel);
-    var sourceLines = job.source.split("\n");
-    var errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) {
+    final initial = new Vec3(coordinates[0], coordinates[1], coordinates[2]);
+    final compiled = CncCompiler.compileDetailed(job.source, controller, initial, machine.travel);
+    final sourceLines = job.source.split("\n");
+    final errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) {
       var message = diagnostic.toString();
       if (diagnostic.span.line > 0
-        && diagnostic.span.line <= sourceLines.length) message += ' [${sourceLines[diagnostic.span.line - 1]}]';
+        && diagnostic.span.line <= sourceLines.length) {
+        message += ' [${sourceLines[diagnostic.span.line - 1]}]';
+      }
       message;
     }];
     if (errors.length
-      > 0)
+      > 0) {
       throw 'The machining program from [${position.x}, ${position.y}, ${position.z}] with G54 ${job.workOffset}: ${errors.join("; ")}';
+    }
     checkProgramEndFor(compiled.program, interfaceManaged, loadPosition);
-    var protectedProgram = RapidClearance.apply(compiled.program,
+    final protectedProgram = RapidClearance.apply(compiled.program,
       clearanceStocks,
       rapidDisplacement,
-      job.loadedTool == null ? -1 : job.loadedTool);
-    var kinds = new Map<Provenance, MoveKind>();
-    for (op in protectedProgram.ops) switch op {
-      case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
-        kinds.set(provenance, kind);
-      case _:
+      job.loadedTool ?? -1);
+    final kinds = new Map<Provenance, MoveKind>();
+    for (op in protectedProgram.ops) {
+      switch op {
+        case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
+          kinds.set(provenance, kind);
+        case _:
+      }
     }
-    var lowered = ToolpathMotion.lower(protectedProgram, machine);
-    var loweredProgram = lowered.program;
+    final lowered = ToolpathMotion.lower(protectedProgram, machine);
+    final loweredProgram = lowered.program;
     if (loweredProgram
-      == null)
+      == null) {
       throw 'The machining program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
+    }
     return {
       compiled: compiled.program,
       program: loweredProgram,
@@ -177,17 +196,17 @@ class CncProgramCompilerSupport {
       machine:MachineBinding,
       start:Array<Float>,
       loadPosition:Array<Float>):MotionProgram {
-    var parkSource = 'G21 G90 G53 G0 X${machineMillimetres(loadPosition[0])} '
+    final parkSource = 'G21 G90 G53 G0 X${machineMillimetres(loadPosition[0])} '
       + 'Y${machineMillimetres(loadPosition[1])} Z${machineMillimetres(loadPosition[2])}\nM2';
-    var parked = CncCompiler.compileDetailed(parkSource,
+    final parked = CncCompiler.compileDetailed(parkSource,
       controller,
       new Vec3(start[0], start[1], start[2]),
       machine.travel);
-    var parkErrors = [for (diagnostic in parked.diagnostics) if (diagnostic.severity
+    final parkErrors = [for (diagnostic in parked.diagnostics) if (diagnostic.severity
       == CncSeverity.Error) diagnostic.toString()];
     if (parkErrors.length > 0) throw 'Machine load-position move: ${parkErrors.join("; ")}';
-    var loweredPark = ToolpathMotion.lower(parked.program, machine);
-    var parkProgram = loweredPark.program;
+    final loweredPark = ToolpathMotion.lower(parked.program, machine);
+    final parkProgram = loweredPark.program;
     if (parkProgram == null) throw "Machine load-position move did not lower";
     return parkProgram;
   }
@@ -200,34 +219,38 @@ class CncProgramCompilerSupport {
       spindle:String,
       placement:SessionAssemblyPlacement,
       project:SessionBuildContext,
-      metresPerUnit:Float):Tool->GeometryData {
-        var definition = project.assemblyDefinition();
-        var occurrence = definition == null ? [] : [for (item in definition.occurrences) if (item.id == toolPart) item];
-        var center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
-        if (center == null) throw 'CNC tool part "$toolPart" is not a part of the machine';
-        var fromSpindle = AssemblyFrames.compose(AssemblyFrames.inverse(placement.worldPose(toolPart)),
-          placement.worldPose(spindle));
-        return tool -> CutterGeometry.revolved(tool.profile(), (x, y, z) -> {
-          var local = AssemblyFrames.transformPoint(fromSpindle,
-            x / metresPerUnit,
-            y / metresPerUnit,
-            (z - tool.length) / metresPerUnit);
-          return [
-            (local.x - center[0]) * metresPerUnit,
-            (local.y - center[1]) * metresPerUnit,
-            (local.z - center[2]) * metresPerUnit
-          ];
-        }, (x, y, z) -> {
-          var turned = AssemblyFrames.transformVector(fromSpindle, x, y, z);
-          return [turned.x, turned.y, turned.z];
-        });
-      }
+      metresPerUnit:Float):(Tool) -> GeometryData {
+    final definition = project.assemblyDefinition();
+    final occurrence = definition == null ? [] : [for (item in definition.occurrences) if (item.id == toolPart) item];
+    final center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
+    if (center == null) throw 'CNC tool part "$toolPart" is not a part of the machine';
+    final fromSpindle = AssemblyFrames.compose(AssemblyFrames.inverse(placement.worldPose(toolPart)),
+      placement.worldPose(spindle));
+    return tool -> CutterGeometry.revolved(tool.profile(), (x, y, z) -> {
+      final local = AssemblyFrames.transformPoint(fromSpindle,
+        x / metresPerUnit,
+        y / metresPerUnit,
+        (z - tool.length) / metresPerUnit);
+      return [
+        (local.x - center[0]) * metresPerUnit,
+        (local.y - center[1]) * metresPerUnit,
+        (local.z - center[2]) * metresPerUnit
+      ];
+    }, (x, y, z) -> {
+      final turned = AssemblyFrames.transformVector(fromSpindle, x, y, z);
+      return [turned.x, turned.y, turned.z];
+    });
+  }
 
   static function pneumaticDriveFor(robot:AssemblyRobot,
       jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
-    for (drive in robot.blueprint.cylinderDrives) if (drive.isPneumatic()
-      && drive.joint >= 0
-      && drive.joint < robot.model.joints.length && robot.model.joints[drive.joint].id == jointId) return drive;
+    for (drive in robot.blueprint.cylinderDrives) {
+      if (drive.isPneumatic()
+        && drive.joint >= 0
+        && drive.joint < robot.model.joints.length && robot.model.joints[drive.joint].id == jointId) {
+        return drive;
+      }
+    }
     throw 'Robot-tended CNC machine is missing its pneumatic actuator on joint "$jointId"';
   }
 
@@ -236,9 +259,11 @@ class CncProgramCompilerSupport {
       interfaceManaged:Bool,
       loadPosition:Array<Float>):Void {
     if (!interfaceManaged) return;
-    var end = finalMachinePositionFor(program, interfaceManaged);
-    for (axis in 0...3) if (Math.abs(end[axis] - loadPosition[axis]) > 1e-9)
-      throw 'Robot-tended CNC program ends at $end, not at its load position $loadPosition';
+    final end = finalMachinePositionFor(program, interfaceManaged);
+    for (axis in 0...3) {
+      if (Math.abs(end[axis] - loadPosition[axis]) > 1e-9)
+        throw 'Robot-tended CNC program ends at $end, not at its load position $loadPosition';
+    }
   }
 
   static function finalMachinePositionFor(program:ToolpathProgram, interfaceManaged:Bool):Array<Float> {
@@ -248,12 +273,12 @@ class CncProgramCompilerSupport {
       frame.advance(op);
       switch op {
         case Move(_, geometry, _, _, _):
-          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-          var offset = frame.toMachine();
+          final point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+          final offset = frame.toMachine();
           result = [point.x + offset[0], point.y + offset[1], point.z + offset[2]];
           lastWasMachineMove = false;
         case MachineMove(_, geometry, _, _, _):
-          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+          final point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
           result = [point.x, point.y, point.z];
           lastWasMachineMove = true;
         case _:
@@ -261,7 +286,9 @@ class CncProgramCompilerSupport {
     }
     if (result == null) throw "CNC program has no final machine position";
     if (interfaceManaged
-      && !lastWasMachineMove) throw "Robot-tended CNC program must end with a G53 move to its load position";
+      && !lastWasMachineMove) {
+      throw "Robot-tended CNC program must end with a G53 move to its load position";
+    }
     return result;
   }
 
@@ -272,16 +299,18 @@ class CncProgramCompilerSupport {
    * it (an axis through its screw).
    */
   static function requireDriven(model:RobotModel, joints:Array<String>):Void {
-    var driven = new Map<String, Bool>();
-    for (actuator in model.actuators) switch actuator.transmission {
-      case SimpleTransmission(id, _, _):
-        driven.set(id, true);
+    final driven = new Map<String, Bool>();
+    for (actuator in model.actuators) {
+      switch actuator.transmission {
+        case SimpleTransmission(id, _, _):
+          driven.set(id, true);
+      }
     }
     var changed = true;
     while (changed) {
       changed = false;
       for (coupling in model.couplings) {
-        var leader:String = coupling.leader, follower:String = coupling.follower;
+        final leader:String = coupling.leader, follower:String = coupling.follower;
         if (driven.exists(leader) != driven.exists(follower)) {
           driven.set(leader, true);
           driven.set(follower, true);
@@ -289,9 +318,12 @@ class CncProgramCompilerSupport {
         }
       }
     }
-    for (joint in joints) if (!driven.exists(joint))
-      throw 'The program moves "$joint", which nothing drives in the simulation: give it a motor or cylinder, '
-      + 'or run the job as a kinematic preview';
+    for (joint in joints) {
+      if (!driven.exists(joint)) {
+        throw 'The program moves "$joint", which nothing drives in the simulation: give it a motor or cylinder, '
+          + 'or run the job as a kinematic preview';
+      }
+    }
   }
 
   /**
@@ -302,18 +334,20 @@ class CncProgramCompilerSupport {
     model:RobotModel,
     indices:Array<Int>
   } {
-    var planning = new RobotModel(model.name + ".axes");
+    final planning = new RobotModel(model.name + ".axes");
     var parent = planning.addLink(new Link("machine.base"));
-    var indices:Array<Int> = [];
-    var limits = PlanningLimits.of(model, axes, steady);
+    final indices:Array<Int> = [];
+    final limits = PlanningLimits.of(model, axes, steady);
     for (slot in 0...axes.length) {
-      var id = axes[slot];
+      final id = axes[slot];
       var index = -1;
-      for (candidate in 0...model.joints.length) if ('${model.joints[candidate].id}' == id) index = candidate;
+      for (candidate in 0...model.joints.length) {
+        if ('${model.joints[candidate].id}' == id) index = candidate;
+      }
       if (index < 0) throw 'CNC axis "$id" is not a joint of the machine';
-      var source = model.joints[index];
-      var child = planning.addLink(new Link(id + ".carriage"));
-      var joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
+      final source = model.joints[index];
+      final child = planning.addLink(new Link(id + ".carriage"));
+      final joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
       joint.axis = source.axis.copy();
       joint.limits = model.coupledLimits(id, steady, false, limits.velocity[slot]);
       indices.push(index);

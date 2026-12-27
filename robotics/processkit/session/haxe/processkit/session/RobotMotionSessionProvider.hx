@@ -16,11 +16,13 @@ class RobotMotionSessionProvider implements SessionProvider {
 
   public function environmentBuilt(build:SessionBuild):Void {
     var context = build.context;
-    var tracks = RobotMotionPlayer.resolve(context == null ? [] : context.robotMotions(), build.robotIds,
+    var tracks = RobotMotionPlayer.resolve(context?.robotMotions() ?? [], build.robotIds,
       build.robotModels);
     for (track in tracks) build.claim(track.robotId, SessionClaimKind.MotionTrack);
-    if (tracks.length > 0) build.add(ID, new RobotMotionPlayer(build.world, build.session, tracks),
-      SessionOrder.MOTIONS);
+    if (tracks.length > 0) {
+      build.add(ID, new RobotMotionPlayer(build.world, build.session, tracks),
+        SessionOrder.MOTIONS);
+    }
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

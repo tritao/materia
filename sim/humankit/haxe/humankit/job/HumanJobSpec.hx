@@ -86,7 +86,9 @@ class HumanJobSpec {
           var id = string(step, "object", label);
           var from = step.has("from") ? string(step, "from", label) : null;
           var chosenHand = hand(step, label);
-          for (h in hands(chosenHand)) if (held.exists(h)) throw '$label: hand $h already holds an object';
+          for (h in hands(chosenHand)) {
+            if (held.exists(h)) throw '$label: hand $h already holds an object';
+          }
           for (h in hands(chosenHand)) held.set(h, id);
           if (from != null)({action: action, object: id, from: from, hand: chosenHand});
           else ({action: action, object: id, hand: chosenHand});
@@ -123,7 +125,9 @@ class HumanJobSpec {
           if (anchorValue != null && anchorValue != JsonValue.Null) {
             anchor = anchorValue.asText();
             if (anchor != "top" && anchor != "front"
-              && anchor != "center") throw '$label.target.anchor must be top, front, or center';
+              && anchor != "center") {
+              throw '$label.target.anchor must be top, front, or center';
+            }
           }
           if (hasPoint && anchor != null) throw '$label.target.anchor needs an object';
           var resolved:HumanJobTarget = if (hasObject) {
@@ -220,7 +224,7 @@ class HumanJobSpec {
       var id:Null<String> = null;
       switch action {
         case "walkTo", "press":
-          id = step.target == null ? null : step.target.object;
+          id = step.target?.object;
         case "pick":
           id = step.object;
         case "place":
@@ -256,26 +260,32 @@ class HumanJobSpec {
         if (chosenHand == "both") {
           heldByHand.set("left", id);
           heldByHand.set("right", id);
-        } else heldByHand.set(chosenHand, id);
+        } else {
+          heldByHand.set(chosenHand, id);
+        }
       } else if (action == "place") {
         var chosenHand = step.hand ?? "right";
         if (chosenHand == "both") {
           heldByHand.remove("left");
           heldByHand.remove("right");
-        } else heldByHand.remove(chosenHand);
+        } else {
+          heldByHand.remove(chosenHand);
+        }
       }
     }
     return warnings;
   }
 
   static function object(value:Null<JsonValue>, label:String):JsonObject {
-    var result = value == null ? null : value.asObject();
+    var result = value?.asObject();
     if (result == null) throw '$label must be an object';
     return result;
   }
 
   static function fields(value:JsonObject, allowed:Array<String>, label:String):Void {
-    for (entry in value) if (allowed.indexOf(entry.name) < 0) throw '$label has unknown field "${entry.name}"';
+    for (entry in value) {
+      if (!allowed.contains(entry.name)) throw '$label has unknown field "${entry.name}"';
+    }
   }
 
   static function string(value:JsonObject, field:String, label:String):String {
@@ -285,7 +295,7 @@ class HumanJobSpec {
   }
 
   static function number(value:Null<JsonValue>, label:String):Float {
-    var result = value == null ? null : value.asNumber();
+    var result = value?.asNumber();
     if (result == null || !Math.isFinite(result)) throw '$label must be a finite number';
     return result;
   }
@@ -306,7 +316,7 @@ class HumanJobSpec {
   }
 
   static function pointValue(value:Null<JsonValue>, label:String):Array<Float> {
-    var pair = value == null ? null : value.asList();
+    var pair = value?.asList();
     if (pair == null || pair.length != 2) throw '$label needs [x, y]';
     return [number(pair[0], '$label[0]'), number(pair[1], '$label[1]')];
   }
@@ -315,7 +325,9 @@ class HumanJobSpec {
     if (!value.has("hand")) return "right";
     var result = value.string("hand");
     if (result == null
-      || (result != "right" && result != "left" && result != "both")) throw '$label.hand must be right, left, or both';
+      || (result != "right" && result != "left" && result != "both")) {
+      throw '$label.hand must be right, left, or both';
+    }
     return result;
   }
 

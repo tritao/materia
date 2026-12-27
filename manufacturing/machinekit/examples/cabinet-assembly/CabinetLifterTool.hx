@@ -27,7 +27,9 @@ private class CabinetLifterFrame extends MachineComponent {
       [-155, -135, 80, 155, -115, 100],
       [-155, 115, 80, 155, 135, 100]
     ];
-    for (x in [-145.0, 145.0]) for (y in [-125.0, 125.0]) boxes.push([x - 10, y - 10, 100, x + 10, y + 10, 220]);
+    for (x in [-145.0, 145.0]) {
+      for (y in [-125.0, 125.0]) boxes.push([x - 10, y - 10, 100, x + 10, y + 10, 220]);
+    }
     addFacet(CollisionHullFacet.fromBoxes(boxes));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("contact", Face, AssemblyFrames.translation(0, 0, 230));

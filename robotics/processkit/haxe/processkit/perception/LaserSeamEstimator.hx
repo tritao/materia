@@ -42,7 +42,9 @@ class LaserSeamLimits {
       || !Math.isFinite(maxCorrectionMeters) || maxCorrectionMeters <= 0 || !Math.isFinite(ambiguityMeters)
       || ambiguityMeters <= 0 || !Math.isFinite(maxFaceExtrapolationMeters) || maxFaceExtrapolationMeters <= 0
       || (maxIntersectionUncertaintyMeters != null && (!Math.isFinite(maxIntersectionUncertaintyMeters)
-      || maxIntersectionUncertaintyMeters <= 0))) throw "Invalid laser seam limits";
+      || maxIntersectionUncertaintyMeters <= 0))) {
+      throw "Invalid laser seam limits";
+    }
     this.minFaceSamples = minFaceSamples;
     this.maxResidualMeters = maxResidualMeters;
     this.maxNormalAngle = maxNormalAngle;
@@ -83,12 +85,14 @@ class LaserSeamObservation {
 class LaserSeamEstimator {
   public final limits:LaserSeamLimits;
 
-  public function new(?limits:LaserSeamLimits) this.limits = limits == null ? new LaserSeamLimits() : limits;
+  public function new(?limits:LaserSeamLimits) this.limits = limits ?? new LaserSeamLimits();
 
   public function estimate(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3,
       nominalPoint:Vec3, tangent:Vec3, faceA:Vec3, faceB:Vec3):LaserSeamObservation {
     if (profile == null || calibration == null || captureToWork == null || nominalPoint == null || tangent == null
-      || faceA == null || faceB == null) throw "Missing laser seam context";
+      || faceA == null || faceB == null) {
+      throw "Missing laser seam context";
+    }
     var points = profile.points;
     if (points.length < 2 * limits.minFaceSamples) throw "Insufficient laser profile for two faces";
     var normal = new Vec3(calibration.normal.x, calibration.normal.y, calibration.normal.z);
@@ -109,58 +113,68 @@ class LaserSeamEstimator {
         throw "Laser points lie outside their calibrated sheet";
       measured.push(new ProfilePoint(value.dot(uAxis), value.dot(vAxis)));
     }
-    measured.sort((left, right) -> left.u < right.u ? -1 : left.u > right.u ? 1 : 0);
+    measured.sort((left, right) -> std.Comparison.compare(left.u, right.u));
     var candidates:Array<{point:Vec3, residual:Float, supportA:Int, supportB:Int}> = [];
     var rejectedUncertainty = Math.POSITIVE_INFINITY;
     var cameraNominal = captureToWork.inverse().transformPointVec(nominalPoint);
     var association = new ProfilePoint(cameraNominal.dot(uAxis), cameraNominal.dot(vAxis));
     var supports = faceSupports(measured, expectedA, expectedB, calibration.maxSurfaceStepMeters);
     var tracesA:Array<FaceTrace> = [], tracesB:Array<FaceTrace> = [];
-    for (supportPoints in supports.a) for (trace in traces(supportPoints, expectedA, association)) tracesA.push(trace);
-    for (supportPoints in supports.b) for (trace in traces(supportPoints, expectedB, association)) tracesB.push(trace);
-    for (traceA in tracesA) for (traceB in tracesB) {
-      var left = traceA.line, right = traceB.line;
-      var determinant = left.u * right.v - left.v * right.u;
-      if (Math.abs(determinant) < 0.2) continue;
-      var u = (left.offset * right.v - left.v * right.offset) / determinant;
-      var v = (left.u * right.offset - left.offset * right.u) / determinant;
-      if (nearest(traceA.points, traceA.start, traceA.end, u, v) > limits.maxFaceExtrapolationMeters
-        || nearest(traceB.points, traceB.start, traceB.end, u, v) > limits.maxFaceExtrapolationMeters) continue;
-      var uncertainty = limits.maxIntersectionUncertaintyMeters;
-      if (uncertainty != null) {
-        var fitUncertainty = (uncertaintyAt(traceA.points, traceA, u, v) + uncertaintyAt(traceB.points, traceB, u, v))
-          / Math.abs(determinant);
-        if (fitUncertainty > uncertainty) {
-          rejectedUncertainty = Math.min(rejectedUncertainty, fitUncertainty);
+    for (supportPoints in supports.a) {
+      for (trace in traces(supportPoints, expectedA, association)) tracesA.push(trace);
+    }
+    for (supportPoints in supports.b) {
+      for (trace in traces(supportPoints, expectedB, association)) tracesB.push(trace);
+    }
+    for (traceA in tracesA) {
+      for (traceB in tracesB) {
+        var left = traceA.line, right = traceB.line;
+        var determinant = left.u * right.v - left.v * right.u;
+        if (Math.abs(determinant) < 0.2) continue;
+        var u = (left.offset * right.v - left.v * right.offset) / determinant;
+        var v = (left.u * right.offset - left.offset * right.u) / determinant;
+        if (nearest(traceA.points, traceA.start, traceA.end, u, v) > limits.maxFaceExtrapolationMeters
+          || nearest(traceB.points, traceB.start, traceB.end, u, v) > limits.maxFaceExtrapolationMeters) {
           continue;
         }
+        var uncertainty = limits.maxIntersectionUncertaintyMeters;
+        if (uncertainty != null) {
+          var fitUncertainty = (uncertaintyAt(traceA.points, traceA, u, v) + uncertaintyAt(traceB.points, traceB, u, v))
+            / Math.abs(determinant);
+          if (fitUncertainty > uncertainty) {
+            rejectedUncertainty = Math.min(rejectedUncertainty, fitUncertainty);
+            continue;
+          }
+        }
+        var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
+        var workPoint = captureToWork.transformPointVec(cameraPoint);
+        var delta = workPoint.sub(nominalPoint);
+        if (delta.sub(direction.scale(delta.dot(direction))).norm() > limits.maxCorrectionMeters) continue;
+        candidates.push({
+          point: workPoint,
+          residual: Math.max(left.residual, right.residual),
+          supportA: traceA.end - traceA.start,
+          supportB: traceB.end - traceB.start
+        });
       }
-      var cameraPoint = uAxis.scale(u).add(vAxis.scale(v)).add(normal.scale(calibration.offsetMeters));
-      var workPoint = captureToWork.transformPointVec(cameraPoint);
-      var delta = workPoint.sub(nominalPoint);
-      if (delta.sub(direction.scale(delta.dot(direction))).norm() > limits.maxCorrectionMeters) continue;
-      candidates.push({
-        point: workPoint,
-        residual: Math.max(left.residual, right.residual),
-        supportA: traceA.end - traceA.start,
-        supportB: traceB.end - traceB.start
-      });
     }
     if (candidates.length == 0) {
       if (Math.isFinite(rejectedUncertainty))
         throw 'Measured laser root fit uncertainty ${rejectedUncertainty * 1000} mm exceeds its declared limit';
       throw "Measured laser faces do not match the CAD seam";
     }
-    candidates.sort((left, right) -> left.residual < right.residual ? -1 : left.residual > right.residual ? 1 : 0);
+    candidates.sort((left, right) -> std.Comparison.compare(left.residual, right.residual));
     var best = candidates[0];
-    for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters) {
-      var first = best.point.sub(nominalPoint), second = candidate.point.sub(nominalPoint);
-      var normalA = faceA.normalized(), normalB = faceB.normalized();
-      throw 'Ambiguous measured laser seam intersection: face offsets '
-        + '${first.dot(normalA) * 1000}/${first.dot(normalB) * 1000} mm versus '
-        + '${second.dot(normalA) * 1000}/${second.dot(normalB) * 1000} mm; residuals '
-        + '${best.residual * 1000}/${candidate.residual * 1000} mm; support '
-        + '${best.supportA}/${best.supportB} versus ${candidate.supportA}/${candidate.supportB} samples';
+    for (candidate in candidates) {
+      if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters) {
+        var first = best.point.sub(nominalPoint), second = candidate.point.sub(nominalPoint);
+        var normalA = faceA.normalized(), normalB = faceB.normalized();
+        throw 'Ambiguous measured laser seam intersection: face offsets '
+          + '${first.dot(normalA) * 1000}/${first.dot(normalB) * 1000} mm versus '
+          + '${second.dot(normalA) * 1000}/${second.dot(normalB) * 1000} mm; residuals '
+          + '${best.residual * 1000}/${candidate.residual * 1000} mm; support '
+          + '${best.supportA}/${best.supportB} versus ${candidate.supportA}/${candidate.supportB} samples';
+      }
     }
     var displacement = best.point.sub(nominalPoint);
     var correction = displacement.sub(direction.scale(displacement.dot(direction)));
@@ -192,25 +206,31 @@ class LaserSeamEstimator {
         if (na * na >= threshold * squared) insertNeighbour(left, other, squared, count);
         else if (nb * nb >= threshold * squared) insertNeighbour(right, other, squared, count);
       }
-      var family = left.length == 0 ? (right.length == 0 ? -1 : 1) : right.length == 0
-        || left[0].distance <= right[0].distance ? 0 : 1;
+      var family = left.length == 0 ? (right.length == 0 ? -1 : 1) : (right.length == 0
+        || left[0].distance <= right[0].distance) ? 0 : 1;
       labels[index] = family;
       neighbours.push(family < 0 ? [] : [for (value in family == 0 ? left : right) value.index]);
     }
-    for (index in 0...points.length) for (other in neighbours[index]) if (labels[index] == labels[other]) {
-      var first = supportRoot(parents, index), second = supportRoot(parents, other);
-      if (first != second) parents[second] = first;
+    for (index in 0...points.length) {
+      for (other in neighbours[index]) {
+        if (labels[index] == labels[other]) {
+          var first = supportRoot(parents, index), second = supportRoot(parents, other);
+          if (first != second) parents[second] = first;
+        }
+      }
     }
     var leftGroups = new Map<Int, Array<ProfilePoint>>(), rightGroups = new Map<Int, Array<ProfilePoint>>();
-    for (index in 0...points.length) if (labels[index] >= 0) {
-      var groups = labels[index] == 0 ? leftGroups : rightGroups,
-        key = supportRoot(parents, index),
-        group = groups.get(key);
-      if (group == null) {
-        group = [];
-        groups.set(key, group);
+    for (index in 0...points.length) {
+      if (labels[index] >= 0) {
+        var groups = labels[index] == 0 ? leftGroups : rightGroups,
+          key = supportRoot(parents, index),
+          group = groups.get(key);
+        if (group == null) {
+          group = [];
+          groups.set(key, group);
+        }
+        group.push(points[index]);
       }
-      group.push(points[index]);
     }
     return {a: orderedSupports(leftGroups, a), b: orderedSupports(rightGroups, b)};
   }
@@ -237,12 +257,14 @@ class LaserSeamEstimator {
 
   function orderedSupports(groups:Map<Int, Array<ProfilePoint>>, normal:ProfilePoint):Array<Array<ProfilePoint>> {
     var result:Array<Array<ProfilePoint>> = [];
-    for (group in groups) if (group.length >= limits.minFaceSamples) {
-      group.sort((a, b) -> {
-        var left = -normal.v * a.u + normal.u * a.v, right = -normal.v * b.u + normal.u * b.v;
-        return left < right ? -1 : left > right ? 1 : 0;
-      });
-      result.push(group);
+    for (group in groups) {
+      if (group.length >= limits.minFaceSamples) {
+        group.sort((a, b) -> {
+          var left = -normal.v * a.u + normal.u * a.v, right = -normal.v * b.u + normal.u * b.v;
+          return left < right ? -1 : left > right ? 1 : 0;
+        });
+        result.push(group);
+      }
     }
     return result;
   }
@@ -327,8 +349,10 @@ class LaserSeamEstimator {
     if (uu + vv < 1e-10) return null;
     var angle = 0.5 * Math.atan2(2 * uv, uu - vv);
     var nu = -Math.sin(angle), nv = Math.cos(angle), offset = nu * u + nv * v, residual = 0.0;
-    for (index in start...end) residual = Math.max(residual,
-      Math.abs(nu * points[index].u + nv * points[index].v - offset));
+    for (index in start...end) {
+      residual = Math.max(residual,
+        Math.abs(nu * points[index].u + nv * points[index].v - offset));
+    }
     return new ProfileLine(nu, nv, offset, residual);
   }
 }

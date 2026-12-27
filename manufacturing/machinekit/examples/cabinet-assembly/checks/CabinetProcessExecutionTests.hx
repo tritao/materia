@@ -10,7 +10,7 @@ class CabinetProcessExecutionTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(action:Void->Void):Void {
+  static function refuses(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "Invalid acceptance stage must refuse");
@@ -45,7 +45,7 @@ class CabinetProcessExecutionTests {
     };
     clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("test-backplate", bad));
-    check(owner.cell.timeSeconds == clock + 10 && assembly.recipe.run.completed().indexOf("test-backplate") < 0,
+    check(owner.cell.timeSeconds == clock + 10 && !assembly.recipe.run.completed().contains("test-backplate"),
       "Failed continuity consumes the modeled test and leaves electrical acceptance pending");
     refuses(() -> process.execute("release-fixture",
       program.reference("release-fixture", owner.cell.timeSeconds, 0)));
@@ -69,13 +69,13 @@ class CabinetProcessExecutionTests {
     clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("release-fixture", clamped));
     check(owner.cell.timeSeconds == clock + 0.5 && owner.cell.parent("work/backplate") == "fixture"
-      && assembly.recipe.run.completed().indexOf("release-fixture") < 0,
+      && !assembly.recipe.run.completed().contains("release-fixture"),
       "Uncleared clamps must preserve fixture ownership and block release");
     process.execute("release-fixture", program.reference("release-fixture", owner.cell.timeSeconds, 0));
     var connection = product.connections[2];
     assembly.harnesses.remove(connection.id);
-    check(assembly.recipe.run.generation == 1 && assembly.recipe.run.completed().indexOf("test-backplate") < 0
-      && assembly.recipe.run.completed().indexOf("release-fixture") < 0,
+    check(assembly.recipe.run.generation == 1 && !assembly.recipe.run.completed().contains("test-backplate")
+      && !assembly.recipe.run.completed().contains("release-fixture"),
       "Connection rework must revoke testing and release");
     assembly.harnesses.install(connection.id, assembly.harnesses.plan.referenceKit(connection.id));
     clock = owner.cell.timeSeconds;
@@ -99,7 +99,7 @@ class CabinetProcessExecutionTests {
     check(failed.length == 2 && failed[0].failed[0] == "continuity/power-controller"
       && failed[1].failed[0] == "clamps-clear",
       "Process results must retain the numerical failure channels and consumed clock windows");
-    check(results.filter(r -> r.unit != "reference-process-unit").length == 0,
+    check(!results.any(r -> r.unit != "reference-process-unit"),
       "Every result must retain its bound unit identity");
     var r0 = results[0];
     var r0Values = r0.values.copy();

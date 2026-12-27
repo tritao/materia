@@ -81,7 +81,7 @@ class CncPanel implements Observable {
   var displayedFailure:Null<String>;
   final report = new HobbingReportData();
   final nextReport = new HobbingReportData();
-  var player:Null<toolpathkit.motion.ToolpathPlayer>;
+  var player:Null<ToolpathPlayer>;
   var hobbing:Null<hobber.session.HobbingProgramPlayer>;
   /** Bumped when the hobbing report's data, which is edited in place, changes: the report view reads it. */
   var reportRevision = 0;
@@ -99,11 +99,11 @@ class CncPanel implements Observable {
   public function update(simulation:ApplicationSimulation, ?project:ProjectDocumentSession):Void {
     var nextPlayer = CncSessionProvider.toolpath(simulation),
       nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
-    var cnc = project == null ? null : project.cncJob, print = project == null ? null : project.printJob;
-    var wire = project == null ? null : project.wireJob;
-    var text = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
-      ? print.source : wire != null ? wire.specification.program.source : null;
-    var nextGeneration = project == null ? -1 : project.generation;
+    var cnc = project?.cncJob, print = project?.printJob;
+    var wire = project?.wireJob;
+    var text:Null<String> = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
+      ? print.source : wire?.specification?.program?.source;
+    var nextGeneration = project?.generation ?? -1;
     if (source != text || generation != nextGeneration) {
       source = text;
       generation = nextGeneration;
@@ -119,7 +119,7 @@ class CncPanel implements Observable {
       restartOutcome = null;
       restartNotice = outcome;
     }
-    var failure = nextPlayer == null ? null : nextPlayer.failure;
+    var failure = nextPlayer?.failure;
     if (failure != lastFailure) {
       lastFailure = failure;
       errorDetails = false;
@@ -127,20 +127,20 @@ class CncPanel implements Observable {
     if (following && nextPlayer != null && nextPlayer.currentLine > 0 && nextPlayer.currentLine != followedLine) {
       showLine(nextPlayer.currentLine);
     }
-    model.show(text, nextPlayer == null ? 0 : nextPlayer.currentLine);
+    model.show(text, nextPlayer?.currentLine ?? 0);
     nextPresentation.source = text;
     nextPresentation.generation = nextGeneration;
     nextPresentation.print = print != null;
     nextPresentation.running = simulation.isRunning();
-    nextPresentation.line = nextPlayer == null ? 0 : nextPlayer.currentLine;
+    nextPresentation.line = nextPlayer?.currentLine ?? 0;
     nextPresentation.failure = failure;
     nextPresentation.held = nextPlayer != null && nextPlayer.held();
     nextPresentation.finished = nextPlayer != null && nextPlayer.finished();
     nextPresentation.started = nextPlayer != null && nextPlayer.hasStarted();
     nextPresentation.restart = nextPlayer != null && nextPlayer.canRestart();
-    nextPresentation.speed = nextPlayer == null ? 1 : nextPlayer.speedOverride;
+    nextPresentation.speed = nextPlayer?.speedOverride ?? 1;
     nextPresentation.title = nextPlayer != null ? nextPlayer.title() : wire != null ? "WIRE PROGRAM" : null;
-    nextPresentation.detail = nextPlayer == null ? null : nextPlayer.statusDetail();
+    nextPresentation.detail = nextPlayer?.statusDetail();
     var reportChanged = false;
     var mask = std.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
@@ -183,7 +183,7 @@ class CncPanel implements Observable {
       tokens:ThemeTokens,
       ?printer:String,
       ?printerLink:app.PrinterLink,
-      ?onPrinterChanged:Void->Void):View {
+      ?onPrinterChanged:() -> Void):View {
     return new CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
 
@@ -191,7 +191,7 @@ class CncPanel implements Observable {
       tokens:ThemeTokens,
       printer:Null<String>,
       printerLink:Null<app.PrinterLink>,
-      onPrinterChanged:Null<Void->Void>):View {
+      onPrinterChanged:Null<() -> Void>):View {
     var style = fill();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
@@ -204,14 +204,16 @@ class CncPanel implements Observable {
       return new EqualInputs<CncHeading>("label", props,
         value -> sectionTitle(value.printing ? "SIMULATED PRINT" : value.title ?? "CNC PROGRAM", tokens));
     }));
-    var printerError = printerLink == null ? null : printerLink.errorMessage();
+    var printerError = printerLink?.errorMessage();
     // A project with a print job can always reach its printer from here; a link outlives the project it was opened for.
     var linked = printer != null || printerError != null || headingState.printing;
     var link = new Keyed("printer", printerBlock(printer, printerError, printerLink, onPrinterChanged, tokens));
     if (player == null) {
       var items = linked ? [link, heading] : [heading];
-      if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.", null,
-        tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (text == null) {
+        items.push(new Keyed("empty", new Text("This project has no machining or print program.", null,
+          tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
       else {
         items.push(new Keyed("status", printSkipped
           ? new Text(app.PrintSessionProvider.SKIPPED, null, tokens.danger,
@@ -239,7 +241,7 @@ class CncPanel implements Observable {
       var blocked = restartBlocked(activePlayer, line, move, controls.restart);
       var restart = new Tooltip(new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null,
         () -> restartAt(simulation, line, move), blocked == null),
-        new Text(blocked == null ? 'Run the program again from line $move' : blocked),
+        new Text(blocked ?? 'Run the program again from line $move'),
         placement: TooltipPlacement.Below);
       var holdHelp = explained(hold, holdBlocked(controls)
         ?? "Feed hold: the machine slows to a stop on its path while the simulation runs on. Pause stops the simulation.");
@@ -250,12 +252,16 @@ class CncPanel implements Observable {
         buttonsStyle))];
       // A picked line that cannot restart says why without hovering; otherwise the last restart's result.
       var note = line > 0 && blocked != null ? blocked : restartNotice;
-      if (note != null) rows.push(new Keyed("restart-note",
-        new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-      if (!following) rows.push(new Keyed("follow", new Button("Follow current line", null, () -> {
-        following = true;
-        showLine(presentation.line);
-      })));
+      if (note != null) {
+        rows.push(new Keyed("restart-note",
+          new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
+      if (!following) {
+        rows.push(new Keyed("follow", new Button("Follow current line", null, () -> {
+          following = true;
+          showLine(presentation.line);
+        })));
+      }
       var controlsStyle = wide();
       controlsStyle.childGap = 6.0;
       return new Column(rows, controlsStyle);
@@ -290,8 +296,10 @@ class CncPanel implements Observable {
     }, wide()));
     var gcode = new Keyed("gcode", new TrackedScope("live-list", programList, fill()));
     var items:Array<Keyed> = linked ? [link, heading, state] : [heading, state];
-    if (speedReason != null) items.push(new Keyed("cnc-speed-reason",
-      new Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (speedReason != null) {
+      items.push(new Keyed("cnc-speed-reason",
+        new Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     if (problem != null) {
       items.push(new Keyed("recovery",
         new Text(problem.recovery, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
@@ -305,8 +313,10 @@ class CncPanel implements Observable {
         });
       items.push(new Keyed("recovery-actions",
         new Row([new Keyed("reset", reset), new Keyed("details", details)], buttonsStyle)));
-      if (errorDetails && failure != null) items.push(new Keyed("error-details",
-        new Text(failure, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (errorDetails && failure != null) {
+        items.push(new Keyed("error-details",
+          new Text(failure, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
     }
     items.push(buttons);
     items.push(speedRow);
@@ -318,7 +328,7 @@ class CncPanel implements Observable {
   function printerBlock(printer:Null<String>,
       printerError:Null<String>,
       printerLink:Null<app.PrinterLink>,
-      onPrinterChanged:Null<Void->Void>,
+      onPrinterChanged:Null<() -> Void>,
       tokens:ThemeTokens):View {
     var rows = [
       new Keyed("title", sectionTitle("REAL PRINTER", tokens)),
@@ -326,13 +336,17 @@ class CncPanel implements Observable {
         new Text("Printer: " + (printer ?? "Not connected"), null, null,
         TextStyleOverride.paragraph(TextWrap.WordCharacter)))
     ];
-    if (printerError != null) rows.push(new Keyed("error",
-      new Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (printerError != null) {
+      rows.push(new Keyed("error",
+        new Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     var note = mirrorNote;
-    if (note != null) rows.push(new Keyed("mirror",
-      new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (note != null) {
+      rows.push(new Keyed("mirror",
+        new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     var actions:Array<Keyed> = [];
-    final changed:Void->Void = onPrinterChanged ?? () -> {};
+    final changed:() -> Void = onPrinterChanged ?? () -> {};
     var controls = printerControls;
     if (controls != null) {
       final link = controls.link, commands = controls.commands;
@@ -343,24 +357,30 @@ class CncPanel implements Observable {
         }, commands.get(id)?.isEnabled() ?? false), help)));
       }
       if (link.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
-      if (link.active()) add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
+      if (link.active()) {
+        add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
+      }
       else {
         add("Connect", "printer.connect", "Connect to the address under Editor Settings > Machine > Printer");
         add("Open printer settings", "printer.settings", "Set the printer's address and its Klipper config file");
       }
-      if (headingState.printing) add("Upload & print…", "printer.send",
-        link.sendProgress() != null ? "A program is still being sent."
-        : link.connecting() ? "The printer has not answered yet."
-        : link.printing() ? "The printer is already printing." : "Send this program to the printer and start it");
+      if (headingState.printing) {
+        add("Upload & print…", "printer.send",
+          link.sendProgress() != null ? "A program is still being sent."
+          : link.connecting() ? "The printer has not answered yet."
+          : link.printing() ? "The printer is already printing." : "Send this program to the printer and start it");
+      }
       add("Pause print", "printer.pause", link.pauseBlocked() ?? "Pause the print on the real printer");
       add("Resume print", "printer.resume", link.resumeBlocked() ?? "Resume the print on the real printer");
       add("Cancel print…", "printer.cancel", link.cancelBlocked() ?? "End the print on the real printer");
     }
-    if (printerLink != null && printerLink.dismissable()) actions.push(new Keyed("dismiss",
-      new Button("Dismiss", null, () -> {
-        printerLink.clearError();
-        changed();
-      })));
+    if (printerLink != null && printerLink.dismissable()) {
+      actions.push(new Keyed("dismiss",
+        new Button("Dismiss", null, () -> {
+          printerLink.clearError();
+          changed();
+        })));
+    }
     if (actions.length > 0) {
       var rowStyle = wide();
       rowStyle.childGap = 6.0;
@@ -479,7 +499,7 @@ private class GcodeListModel implements ListViewModel implements ListViewItemMet
   public function show(source:Null<String>, running:Int):Void {
     if (source != this.source) {
       this.source = source;
-      lines = source == null ? [] : source.split("\n");
+      lines = source?.split("\n") ?? [];
     }
     if (running != this.running) this.running = running;
   }
@@ -634,13 +654,13 @@ private class CncPanelView implements View {
   final tokens:ThemeTokens;
   final printer:Null<String>;
   final printerLink:Null<app.PrinterLink>;
-  final onPrinterChanged:Null<Void->Void>;
+  final onPrinterChanged:Null<() -> Void>;
   public function new(panel:CncPanel,
       simulation:ApplicationSimulation,
       tokens:ThemeTokens,
       printer:Null<String>,
       printerLink:Null<app.PrinterLink>,
-      onPrinterChanged:Null<Void->Void>) {
+      onPrinterChanged:Null<() -> Void>) {
     this.panel = panel;
     this.simulation = simulation;
     this.tokens = tokens;

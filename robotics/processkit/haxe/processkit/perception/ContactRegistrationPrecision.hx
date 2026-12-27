@@ -2,7 +2,6 @@ package processkit.perception;
 
 import spatialkit.Vec3;
 
-
 /** Allocate a rigid-registration error budget over a measured 3-2-1 pattern and its work extent. */
 class ContactRegistrationPrecision {
   public static inline final DEFAULT_WORK_ERROR = 0.0001;
@@ -11,9 +10,15 @@ class ContactRegistrationPrecision {
 
   public function new(targets:Array<Vec3>, workError:Float = DEFAULT_WORK_ERROR) {
     if (targets == null || targets.length == 0 || !Math.isFinite(workError)
-      || !(workError > 0)) throw "Registration precision needs a work extent and positive finite error budget";
-    for (point in targets) if (point == null || !Math.isFinite(point.x)
-      || !Math.isFinite(point.y) || !Math.isFinite(point.z)) throw "Registration precision has a non-finite work point";
+      || !(workError > 0)) {
+      throw "Registration precision needs a work extent and positive finite error budget";
+    }
+    for (point in targets) {
+      if (point == null || !Math.isFinite(point.x)
+        || !Math.isFinite(point.y) || !Math.isFinite(point.z)) {
+        throw "Registration precision has a non-finite work point";
+      }
+    }
     this.targets = targets.copy();
     this.workError = workError;
   }
@@ -23,7 +28,9 @@ class ContactRegistrationPrecision {
     if (points == null
       || previous == null || points.length != 3 - previous.length || points.length < 1 || normal == null
       || !Math.isFinite(normal.norm()) || normal.norm() < 1e-12 || !Math.isFinite(maximumError) || !(maximumError
-      > 0)) throw "Registration precision needs an observable 3-2-1 stage and a total observation-error bound";
+      > 0)) {
+      throw "Registration precision needs an observable 3-2-1 stage and a total observation-error bound";
+    }
     var n = normal.normalized();
     var gain = 1.0;
     if (points.length == 3) {

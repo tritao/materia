@@ -23,14 +23,22 @@ class BlowFeedTool extends ArmScrewdrivingTool {
       minimumBendRadius:Float,
       externalTubeLength:Float) {
     if (screw == null || bit == null
-      || !bit.matches(screw.screwDrive())) throw "Blow-feed tooling needs the actual compatible screw drive";
-    for (value in [innerDiameter, outerDiameter, minimumBendRadius, externalTubeLength]) if (!Math.isFinite(value)
-      || value <= 0) throw "Blow-feed tube dimensions must be finite and positive";
+      || !bit.matches(screw.screwDrive())) {
+      throw "Blow-feed tooling needs the actual compatible screw drive";
+    }
+    for (value in [innerDiameter, outerDiameter, minimumBendRadius, externalTubeLength]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw "Blow-feed tube dimensions must be finite and positive";
+      }
+    }
     var gap = (innerDiameter - screw.spec.headDiameter) / 2, span = screw.length + screw.spec.headHeight;
     if (externalTubeLength <= 2 * Math.PI * minimumBendRadius || gap <= 0
       || outerDiameter <= innerDiameter || innerDiameter / 2 <= bit.sleeveRadius || minimumBendRadius <= span / 2
       || minimumBendRadius - Math.sqrt(minimumBendRadius * minimumBendRadius - span * span / 4)
-      > gap) throw "Blow-feed tube cannot clear the commissioned screw envelope, sleeve or rigid-span bend";
+      > gap) {
+      throw "Blow-feed tube cannot clear the commissioned screw envelope, sleeve or rigid-span bend";
+    }
     super(bit);
     this.screw = screw;
     this.innerDiameter = innerDiameter;

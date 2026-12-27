@@ -21,7 +21,7 @@ class ModbusFixture {
     this.fake = fake;
   }
 
-  public static function run(port:Int, scenario:ModbusFixture->Void):Void {
+  public static function run(port:Int, scenario:(ModbusFixture) -> Void):Void {
     var runtime = Runtime.start();
     var listener = TransportInterop.listen(port);
     var accepted:Array<TransportHandle> = [];
@@ -29,7 +29,9 @@ class ModbusFixture {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
-            == listener.borrow().rawValue) accepted.push(new TransportHandle(data.getInt32(4)));
+            == listener.borrow().rawValue) {
+            accepted.push(new TransportHandle(data.getInt32(4)));
+          }
         case _:
           return;
       }
@@ -78,7 +80,9 @@ class ModbusFixture {
         runtime.events.wait(0.001);
       }
       if (done.length != 4
-        || client.fault != null || !fake.arc || fake.wire != 8) throw 'Modbus TCP outputs failed: ${client.fault}';
+        || client.fault != null || !fake.arc || fake.wire != 8) {
+        throw 'Modbus TCP outputs failed: ${client.fault}';
+      }
       if (fake.register(map.voltage.address) != 2400) throw "Modbus voltage scale failed";
       fixture.stage = "feedback";
       fake.setRegister(map.statusAddress, map.establishedMask | map.faultMask);
@@ -92,7 +96,9 @@ class ModbusFixture {
         runtime.events.wait(0.001);
       }
       if (feedback.length != 1
-        || feedback[0] != (map.establishedMask | map.faultMask)) throw "Modbus feedback bits failed";
+        || feedback[0] != (map.establishedMask | map.faultMask)) {
+        throw "Modbus feedback bits failed";
+      }
       scenario(fixture);
     } catch (error:Exception) failure =
       'Modbus TCP ${fixture.stage}: client=${client.fault}, sent=${client.sentBytes}, requests=${fake.requests}, bytes=${fake.received}, error=$error';

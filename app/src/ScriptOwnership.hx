@@ -26,8 +26,8 @@ private class ScriptSettings {
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
 class ScriptOwnership implements std.Disposable {
-  public static inline var OVERRIDE_VERSION:Int = 2;
-  public static inline var SIMULATION_TARGET:String = "simulation";
+  public static inline final OVERRIDE_VERSION:Int = 2;
+  public static inline final SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;
   public private(set) var reference:String;
   public private(set) var configurationVersion:Int;
@@ -41,7 +41,7 @@ class ScriptOwnership implements std.Disposable {
   final overrides:Map<String, ScriptOverrideRecord> = new Map();
 
   public function new(reference:String, ?record:ScriptOwnershipRecord, ?sharedDocument:EditorDocument) {
-    document = sharedDocument == null ? new EditorDocument("script-overrides") : sharedDocument;
+    document = sharedDocument ?? new EditorDocument("script-overrides");
     this.reference = reference;
     if (record == null) {
       overridesEnabled = false;
@@ -64,9 +64,11 @@ class ScriptOwnership implements std.Disposable {
     }
     configurationVersion = baseline.version;
     configurationSha256 = contentHash(baseline);
-    if (record != null) try verifyIdentity(record) catch (error:Exception) {
-      baseline.dispose();
-      throw error;
+    if (record != null) {
+      try verifyIdentity(record) catch (error:Exception) {
+        baseline.dispose();
+        throw error;
+      }
     }
     if (record != null) refreshDiagnostics();
     document.markSaved();
@@ -109,7 +111,9 @@ class ScriptOwnership implements std.Disposable {
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
       if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
-        || !Math.isFinite(settings.timestep) || settings.timestep <= 0) throw "Invalid overridden simulation settings";
+        || !Math.isFinite(settings.timestep) || settings.timestep <= 0) {
+        throw "Invalid overridden simulation settings";
+      }
       var scene = new EditorScene(objects, document);
       return {scene: scene, sensors: sensors, backend: settings.backend, timestep: settings.timestep};
     } catch (error:Exception) {
@@ -165,9 +169,9 @@ class ScriptOwnership implements std.Disposable {
     refreshDiagnostics();
     return true;
   }
-  public function origin(targetId:String, property:String):String return overridesEnabled
+  public function origin(targetId:String, property:String):String return (overridesEnabled
     && overrides.exists(key(targetId,
-    property)) ? "override" : "script";
+    property))) ? "override" : "script";
   public function propertyOrigins(targetId:String,
       properties:Array<String>):Array<String> return [for (property in properties) property + ": " + origin(targetId,
     property)];
@@ -217,7 +221,7 @@ class ScriptOwnership implements std.Disposable {
   public function record():ScriptOwnershipRecord {
     var packageIdentity = SetupScriptRegistry.identity(reference);
     var values:Array<ScriptOverrideRecord> = [];
-    for (k in overrides.keys()) values.push(copyOverride(overrides.get(k)));
+    for (value in overrides) values.push(copyOverride(value));
     values.sort((a, b) -> std.Comparison.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
     return {
       reference: reference,
@@ -247,11 +251,15 @@ class ScriptOwnership implements std.Disposable {
     var packageIdentity = SetupScriptRegistry.identity(reference);
     // Earlier files have no identity. They acquire one on their next save.
     if (record.identityVersion == null && record.packageId == null
-      && record.packageVersion == null && record.sourceSha256 == null && record.configurationSha256 == null) return;
+      && record.packageVersion == null && record.sourceSha256 == null && record.configurationSha256 == null) {
+      return;
+    }
     if (record.identityVersion != 1
       || record.packageId != packageIdentity.packageId || record.packageVersion != packageIdentity.packageVersion
       || record.sourceSha256 != packageIdentity.sourceSha256 || record.configurationSha256
-      != configurationSha256) identityMismatch = 'Setup script identity mismatch: $reference';
+      != configurationSha256) {
+      identityMismatch = 'Setup script identity mismatch: $reference';
+    }
   }
   function applyOverrides(sensors:SensorConfiguration, objects:Array<SceneObjectData>, settings:ScriptSettings):Void {
     var found = new Map<String, Bool>();
@@ -265,13 +273,23 @@ class ScriptOwnership implements std.Disposable {
       var item = overrides.get(k) ?? throw "Missing script override: " + k;
       var applied = false;
       if (item.targetId == SIMULATION_TARGET) applied = applySimulation(item, settings);
-      if (!applied) for (robot in sensors.robotModels()) {
-        if (item.targetId == robot.id) applied = applyRobot(item, robot.position, robot.rotation, sensors, robot.id);
-        for (sensor in robot.model.sensors) if (item.targetId == robot.id + "/" + sensor.id) applied = applySensor(item,
-          sensor,
-          robot.model);
+      if (!applied) {
+        for (robot in sensors.robotModels()) {
+          if (item.targetId == robot.id) applied = applyRobot(item, robot.position, robot.rotation, sensors, robot.id);
+          for (sensor in robot.model.sensors) {
+            if (item.targetId == robot.id + "/" + sensor.id) {
+              applied = applySensor(item,
+                sensor,
+                robot.model);
+            }
+          }
+        }
       }
-      if (!applied) for (object in objects) if (item.targetId == object.id) applied = applyObject(item, object);
+      if (!applied) {
+        for (object in objects) {
+          if (item.targetId == object.id) applied = applyObject(item, object);
+        }
+      }
       if (applied) found.set(k, true);
     }
     diagnostics = [];
@@ -279,9 +297,11 @@ class ScriptOwnership implements std.Disposable {
     staleOverrides = [];
     if (savedVersion > 0 && savedVersion != configurationVersion)
       diagnostics.push('Configuration version changed from $savedVersion to $configurationVersion; stable-ID overrides were revalidated');
-    for (k in orderedKeys) if (!found.exists(k)) {
-      staleOverrides.push(k);
-      diagnostics.push("Stale or unsupported override: " + k);
+    for (k in orderedKeys) {
+      if (!found.exists(k)) {
+        staleOverrides.push(k);
+        diagnostics.push("Stale or unsupported override: " + k);
+      }
     }
     std.Comparison.sort(staleOverrides);
   }
@@ -298,7 +318,7 @@ class ScriptOwnership implements std.Disposable {
     } catch (error:Exception) {
       if (diagnostics.length == 0) diagnostics = ['$error'];
     }
-    if (sensors != null) sensors.dispose();
+    sensors?.dispose();
   }
   function validateCandidate(changedKey:String):Void {
     var source = baseline.sensors;
@@ -309,13 +329,19 @@ class ScriptOwnership implements std.Disposable {
     var settings = new ScriptSettings(baseline.backend, baseline.timestep);
     applyOverrides(sensors, objects, settings);
     validateSensors(sensors);
-    if (staleOverrides.indexOf(changedKey) >= 0) throw "Unknown override target or property: " + changedKey;
+    if (staleOverrides.contains(changedKey)) throw "Unknown override target or property: " + changedKey;
     if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
-      || !Math.isFinite(settings.timestep) || settings.timestep <= 0) throw "Invalid overridden simulation settings";
-    for (object in objects) if (!Math.isFinite(object.x) || !Math.isFinite(object.y)
-      || !Math.isFinite(object.z) || !Math.isFinite(object.width) || !Math.isFinite(object.height)
-      || !Math.isFinite(object.depth) || object.width <= 0 || object.height <= 0 || object.depth <= 0
-      || !Math.isFinite(object.mass) || object.mass <= 0) throw "Invalid overridden environment object";
+      || !Math.isFinite(settings.timestep) || settings.timestep <= 0) {
+      throw "Invalid overridden simulation settings";
+    }
+    for (object in objects) {
+      if (!Math.isFinite(object.x) || !Math.isFinite(object.y)
+        || !Math.isFinite(object.z) || !Math.isFinite(object.width) || !Math.isFinite(object.height)
+        || !Math.isFinite(object.depth) || object.width <= 0 || object.height <= 0 || object.depth <= 0
+        || !Math.isFinite(object.mass) || object.mass <= 0) {
+        throw "Invalid overridden environment object";
+      }
+    }
   }
   static function validateSensors(sensors:SensorConfiguration):Void for (robot in sensors.robotModels()) {
     var issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);
@@ -333,9 +359,13 @@ class ScriptOwnership implements std.Disposable {
   static function validateSetup(value:ScriptedSetup, expectedReference:String):Void {
     if (value.reference != expectedReference || value.reference.trim() == ""
       || value.version < 1 || value.sensors == null || value.objects == null
-      || !Math.isFinite(value.timestep) || value.timestep <= 0) throw "Invalid setup script result";
+      || !Math.isFinite(value.timestep) || value.timestep <= 0) {
+      throw "Invalid setup script result";
+    }
     if (value.backend != ApplicationSimulation.DETERMINISTIC
-      && value.backend != ApplicationSimulation.MUJOCO) throw "Unsupported setup physics backend";
+      && value.backend != ApplicationSimulation.MUJOCO) {
+      throw "Unsupported setup physics backend";
+    }
     var sensors:SensorConfiguration = value.sensors;
     validateSensors(sensors);
   }
@@ -352,8 +382,8 @@ class ScriptOwnership implements std.Disposable {
       return false;
   }
   function applyRobot(item:ScriptOverrideRecord,
-      position:Array<Float>,
-      rotation:Array<Float>,
+      _position:Array<Float>,
+      _rotation:Array<Float>,
       sensors:SensorConfiguration,
       robotId:String):Bool switch item.property {
     case "position":
@@ -400,7 +430,9 @@ class ScriptOwnership implements std.Disposable {
       case "mount.frameId":
         if (item.kind != "text") return false;
         var next:Null<robotkit.model.Frame> = null;
-        for (candidate in model.frames) if (candidate.id == overrideValue(item)) next = candidate;
+        for (candidate in model.frames) {
+          if (candidate.id == overrideValue(item)) next = candidate;
+        }
         if (next == null) return false;
         if (overridesEnabled) sensor.frame = next;
       default:
@@ -452,7 +484,9 @@ class ScriptOwnership implements std.Disposable {
   }
   static function validateOverride(item:ScriptOverrideRecord):Void {
     if (item.targetId == null || item.targetId.trim() == "" || item.property == null
-      || item.property.trim() == "") throw "Override target and property are required";
+      || item.property.trim() == "") {
+      throw "Override target and property are required";
+    }
     switch item.kind {
       case "number":
         var raw = overrideValue(item);
@@ -468,11 +502,15 @@ class ScriptOwnership implements std.Disposable {
         var raw = overrideValue(item);
         var value = raw as? Array;
         if (value == null || value.length < 2
-          || value.length > 4) throw "Override vector must contain two to four values";
+          || value.length > 4) {
+          throw "Override vector must contain two to four values";
+        }
         for (component in value) {
           var number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
           if ((component is Bool) || (component is String)
-            || !Math.isFinite(number)) throw "Override vector must be finite";
+            || !Math.isFinite(number)) {
+            throw "Override vector must be finite";
+          }
         }
       default:
         throw "Unsupported override type";
@@ -481,7 +519,9 @@ class ScriptOwnership implements std.Disposable {
     switch item.property {
       case "backend":
         if (item.kind != "integer" || (numeric != ApplicationSimulation.DETERMINISTIC
-          && numeric != ApplicationSimulation.MUJOCO)) throw "Unsupported setup physics backend";
+          && numeric != ApplicationSimulation.MUJOCO)) {
+          throw "Unsupported setup physics backend";
+        }
       case "timestep":
         if (item.kind != "number" || numeric <= 0) throw "Simulation timestep must be positive";
       case "updateRate":
@@ -502,7 +542,9 @@ class ScriptOwnership implements std.Disposable {
       case "dimensions":
         requireVector(item, 3);
         var dimensions = vectorValue(item);
-        for (component in dimensions) if (component <= 0) throw "Object dimensions must be positive";
+        for (component in dimensions) {
+          if (component <= 0) throw "Object dimensions must be positive";
+        }
       case "rotation" | "mount.rotation":
         requireVector(item, 4);
         var norm = 0.0;

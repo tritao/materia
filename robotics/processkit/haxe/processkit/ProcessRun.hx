@@ -36,7 +36,9 @@ class ProcessRun {
       motionState:ProcessMotionState) {
     if (recipe == null || path == null
       || path.length() <= 0.0 || device == null || channel == null || channel.trim() == ""
-      || motionState == null) throw "Process run needs a recipe, path, device, channel and motion state";
+      || motionState == null) {
+      throw "Process run needs a recipe, path, device, channel and motion state";
+    }
     this.recipe = recipe;
     this.path = path;
     this.device = device;
@@ -102,7 +104,7 @@ class ProcessRun {
     var engagement = recipe.engagement;
     var ops:Array<MotionOp> = [MotionOp.MoveL(continuation.waypointAt(0.0).pose,
       path.frameId,
-      approach == null ? currentFeed : approach,
+      approach ?? currentFeed,
       Blend.ExactStop,
       recipe.orientationPolicy)];
     if (engagement != null) {
@@ -111,7 +113,9 @@ class ProcessRun {
     }
     followOp = ops.length;
     ops.push(MotionOp.FollowPath(continuation, path.frameId, currentFeed, events));
-    if (engagement != null) for (op in engagement.exit) ops.push(op);
+    if (engagement != null) {
+      for (op in engagement.exit) ops.push(op);
+    }
     if (closing != null) ops.push(closing);
     if (ops[ops.length - 1] is SetOutput(_, _)) {
       throw "A process program may not end on an output change: give the closing motion that follows the engagement exit";
@@ -126,7 +130,9 @@ class ProcessRun {
   public function activatePrepared(startDistance:Float):Void {
     var expected = availableStart();
     if (!Math.isFinite(startDistance) || Math.abs(startDistance - expected)
-      > 1e-12) throw "Prepared process program does not match the current recovery start";
+      > 1e-12) {
+      throw "Prepared process program does not match the current recovery start";
+    }
     lastProgramStart = expected;
     transition(ProcessRunState.Active, expected, expected > 0.0 ? "resume after backoff" : "begin process");
   }
@@ -135,8 +141,10 @@ class ProcessRun {
   public function preparedStart():Float return availableStart();
 
   function availableStart():Float {
-    if (state == null || state != ProcessRunState.Ready
-      && state != ProcessRunState.Recovery) throw "Process program is available only when ready or recovering";
+    if (state == null || (state != ProcessRunState.Ready
+      && state != ProcessRunState.Recovery)) {
+      throw "Process program is available only when ready or recovering";
+    }
     if (pausedForFeed) throw "Process feed override is paused";
     if (state == ProcessRunState.Recovery && !canRecover()) throw "Process recovery requires a ready motion owner";
     if (!device.ready()) throw "Process device is not ready";
@@ -163,7 +171,9 @@ class ProcessRun {
   public function interruptNow(distance:Float, reason:String):Void {
     requireDistance(distance);
     if (state != ProcessRunState.Active && state != ProcessRunState.Ready
-      && state != ProcessRunState.Recovery) throw "Only a running process can be interrupted";
+      && state != ProcessRunState.Recovery) {
+      throw "Only a running process can be interrupted";
+    }
     interrupt(distance, reason, recipe.recoveryBackoff);
   }
 
@@ -210,9 +220,11 @@ class ProcessRun {
 
   function processEvents(startDistance:Float, feed:Float):Array<PathEvent> {
     var active = true;
-    for (event in path.events) if (event.channel == channel) {
-      active = false;
-      break;
+    for (event in path.events) {
+      if (event.channel == channel) {
+        active = false;
+        break;
+      }
     }
     for (event in path.events) {
       if (event.distance > startDistance) break;
@@ -250,7 +262,9 @@ class ProcessRun {
 
   function requireDistance(distance:Float):Void {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > path.length()) throw "Observed process distance lies outside path";
+      || distance < 0.0 || distance > path.length()) {
+      throw "Observed process distance lies outside path";
+    }
   }
 
   function transition(next:ProcessRunState, distance:Float, reason:String):Void {

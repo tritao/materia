@@ -329,10 +329,10 @@ class LocalizationAndPerceptionTests {
         left:Float,
         right:Float,
         gyro:Float,
-        ?frameId:String = "imu-frame",
-        ?sampleTimestamp:Int = -1,
-        ?sourceClock:String = "clock",
-        ?receiveClock:String = "host"):RobotSnapshot {
+        frameId:String = "imu-frame",
+        sampleTimestamp:Int = -1,
+        sourceClock:String = "clock",
+        receiveClock:String = "host"):RobotSnapshot {
       if (sampleTimestamp < 0) sampleTimestamp = timestamp;
       var sensor = new SensorFrame("imu",
         "imu",
@@ -871,7 +871,11 @@ class LocalizationAndPerceptionTests {
       50),
       "a segment blocks the cells along it and nothing far past its ends or sides");
     var cells = 0;
-    for (x in 0...100) for (y in 0...100) if (!map.isTraversable(x, y)) cells++;
+    for (x in 0...100) {
+      for (y in 0...100) {
+        if (!map.isTraversable(x, y)) cells++;
+      }
+    }
     check(cells < 12 * 4 + 20, 'a 1.2 m segment blocks a strip, not a wide disk (${cells} cells)');
     var touched = map.revision;
     map.senseObstacles([along], null, 0.1);

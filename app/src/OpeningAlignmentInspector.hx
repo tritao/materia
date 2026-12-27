@@ -24,14 +24,18 @@ class OpeningAlignmentInspector {
     options.options.push(new PropertyOption("none", "Unlinked"));
     for (level in plan.levels) {
       if (level.id == levelId) continue;
-      for (wall in level.walls) if (wall.vertical == vertical) for (cut in wall.openings) {
-        if (reference != null && reference.id != level.id && current?.driver != cut.id) continue;
-        final mark = plan.openingTag(cut.id);
-        final title = level.label + " · " + (mark == "" ? "#" + cut.id : mark);
-        for (side in ["centre", "start", "end"]) {
-          final edge = side == "centre" ? "Centre" : side == "start" ? (vertical ? "South" : "West")
-            : vertical ? "North" : "East";
-          options.options.push(new PropertyOption(side + ":" + cut.id, title + " · " + edge));
+      for (wall in level.walls) {
+        if (wall.vertical == vertical) {
+          for (cut in wall.openings) {
+            if (reference != null && reference.id != level.id && current?.driver != cut.id) continue;
+            final mark = plan.openingTag(cut.id);
+            final title = level.label + " · " + (mark == "" ? "#" + cut.id : mark);
+            for (side in ["centre", "start", "end"]) {
+              final edge = side == "centre" ? "Centre" : side == "start" ? (vertical ? "South" : "West")
+                : vertical ? "North" : "East";
+              options.options.push(new PropertyOption(side + ":" + cut.id, title + " · " + edge));
+            }
+          }
         }
       }
     }

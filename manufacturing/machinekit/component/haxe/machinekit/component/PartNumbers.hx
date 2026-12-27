@@ -1,6 +1,5 @@
 package machinekit.component;
 
-
 import std.text.StringBuilder;
 /** Compact geometry identities; human role text and exact defining inputs have separate jobs. */
 class PartNumbers {
@@ -85,7 +84,9 @@ class PartNumbers {
         if (separator && result.length > 0) result.append("-");
         result.appendChar(code);
         separator = false;
-      } else separator = true;
+      } else {
+        separator = true;
+      }
     }
     var value = result.toString();
     if (value == "") throw "Part-number family and role need letters or digits";

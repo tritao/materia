@@ -12,14 +12,14 @@ import sensorkit.LaserProfile.LaserPoint;
 
 /** Camera window at the origin, near the housing edge; +X forward, +Z up. */
 class LaserLineProfiler extends MachineComponent {
-  public static inline var LENGTH:Float = 25;
-  public static inline var WIDTH:Float = 25;
-  public static inline var HEIGHT:Float = 40;
-  public static inline var MASS:Float = 0.15;
+  public static inline final LENGTH:Float = 25;
+  public static inline final WIDTH:Float = 25;
+  public static inline final HEIGHT:Float = 40;
+  public static inline final MASS:Float = 0.15;
   /** Window centre inset from the housing's -Y edge, millimetres. */
-  public static inline var WINDOW_INSET:Float = 3;
+  public static inline final WINDOW_INSET:Float = 3;
   /** Installation clearance between the central optical ray and the gas nozzle, millimetres. */
-  public static inline var OPTICAL_CLEARANCE:Float = 3;
+  public static inline final OPTICAL_CLEARANCE:Float = 3;
 
   public function new(?calibration:LaserCalibration) {
     super(calibration == null ? "LASER-PROFILER-256X64" : 'LASER-PROFILER-${calibration.width}X${calibration.height}',
@@ -27,8 +27,8 @@ class LaserLineProfiler extends MachineComponent {
     addFacet(new ProcurementIntent(Buy(null, null, null)));
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("camera", Mount, AssemblyFrames.identity());
-    var optical = calibration == null ? new LaserCalibration(256, 64, 0.4, 0.02, 0.25, new LaserPoint(0, 0, 1), 0,
-      new LaserPoint(0, -1, 0), 0.01) : calibration;
+    var optical = calibration ?? new LaserCalibration(256, 64, 0.4, 0.02, 0.25, new LaserPoint(0, 0, 1), 0,
+      new LaserPoint(0, -1, 0), 0.01);
     addFacet(new LaserLineProfilerFacet("camera", optical, 50, 0.02));
     declareMass(MASS, new Vector(-LENGTH / 2, WIDTH / 2 - WINDOW_INSET, 0));
   }

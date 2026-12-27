@@ -47,7 +47,7 @@ class StockComponents {
       supportPlaneZ:Float = 0,
       tolerance:Float = 1e-12,
       regionCount:Int = 1,
-      regionAt:Null<Float->Float->Int> = null):Array<StockComponent> return fromRows(stock.grid,
+      regionAt:Null<(Float, Float) -> Int> = null):Array<StockComponent> return fromRows(stock.grid,
     row -> stock.rays(0, row, stock.grid.countU, 1),
     supportPlaneZ,
     tolerance,
@@ -55,16 +55,18 @@ class StockComponents {
     regionAt);
 
   public static function fromRows(grid:StockGrid,
-      readRow:Int->Array<Array<StockInterval>>,
+      readRow:(Int) -> Array<Array<StockInterval>>,
       supportPlaneZ:Float = 0,
       tolerance:Float = 1e-12,
       regionCount:Int = 1,
-      regionAt:Null<Float->Float->Int> = null):Array<StockComponent> {
+      regionAt:Null<(Float, Float) -> Int> = null):Array<StockComponent> {
     if (grid.axis != Z || grid.countU < 1
       || grid.countV < 1 || !Math.isFinite(grid.spacing) || grid.spacing <= 0 || !Math.isFinite(grid.originU)
       || !Math.isFinite(grid.originV) || regionCount < 1 || !Math.isFinite(supportPlaneZ) || !Math.isFinite(tolerance)
-      || tolerance < 0) throw "Component scan needs a valid Z grid, support plane and tolerance";
-    var nodes:Array<ComponentAccum> = [], previous:Array<Array<LabelledInterval>> = [for (_ in 0...grid.countU)[]];
+      || tolerance < 0) {
+      throw "Component scan needs a valid Z grid, support plane and tolerance";
+    }
+    var nodes:Array<ComponentAccum> = [], previous:Array<Array<LabelledInterval>> = [for (_ in 0...grid.countU) []];
     function root(label:Int):Int {
       var found = label;
       while (nodes[found].parent != found) found = nodes[found].parent;
@@ -93,17 +95,29 @@ class StockComponents {
         var ray:Array<LabelledInterval> = [], lastHi = Math.NEGATIVE_INFINITY;
         for (interval in rays[i]) {
           if (!Math.isFinite(interval.lo) || !Math.isFinite(interval.hi) || interval.hi <= interval.lo
-            || interval.lo < lastHi - tolerance) throw "Component input intervals are invalid or overlapping";
+            || interval.lo < lastHi - tolerance) {
+            throw "Component input intervals are invalid or overlapping";
+          }
           lastHi = interval.hi;
           if (interval.hi - interval.lo <= tolerance) continue;
-          var label = ray.length > 0
-            && Math.abs(ray[ray.length - 1].hi - interval.lo) <= tolerance ? root(ray[ray.length - 1].label) : -1;
-          if (i > 0) for (other in current[i - 1]) if (Math.min(interval.hi,
-            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(label,
-            other.label);
-          for (other in previous[i]) if (Math.min(interval.hi,
-            other.hi) - Math.max(interval.lo, other.lo) > tolerance) label = label < 0 ? root(other.label) : join(label,
-            other.label);
+          var label = (ray.length > 0
+            && Math.abs(ray[ray.length - 1].hi - interval.lo) <= tolerance) ? root(ray[ray.length - 1].label) : -1;
+          if (i > 0) {
+            for (other in current[i - 1]) {
+              if (Math.min(interval.hi,
+                other.hi) - Math.max(interval.lo, other.lo) > tolerance) {
+                label = label < 0 ? root(other.label) : join(label,
+                  other.label);
+              }
+            }
+          }
+          for (other in previous[i]) {
+            if (Math.min(interval.hi,
+              other.hi) - Math.max(interval.lo, other.lo) > tolerance) {
+              label = label < 0 ? root(other.label) : join(label,
+                other.label);
+            }
+          }
           if (label < 0) {
             label = nodes.length;
             nodes.push(new ComponentAccum(label, j * grid.countU + i, interval.lo, regionCount));
@@ -131,11 +145,14 @@ class StockComponents {
       previous = current;
     }
     var result:Array<StockComponent> = [];
-    for (i in 0...nodes.length) if (root(i) == i) {
-      var n = nodes[i], areas = [for (samples in n.supportSamples) samples * cellArea];
-      var area = 0.0;
-      for (value in areas) area += value;
-      result.push(new StockComponent(n.seedRay, n.seedZ, area, n.volume, n.min.copy(), n.max.copy(), n.samples, areas));
+    for (i in 0...nodes.length) {
+      if (root(i) == i) {
+        var n = nodes[i], areas = [for (samples in n.supportSamples) samples * cellArea];
+        var area = 0.0;
+        for (value in areas) area += value;
+        result.push(new StockComponent(n.seedRay, n.seedZ, area, n.volume, n.min.copy(), n.max.copy(), n.samples,
+          areas));
+      }
     }
     result.sort((a,
       b) -> a.seedRay == b.seedRay ? (a.seedZ < b.seedZ ? -1 : a.seedZ > b.seedZ ? 1 : 0) : a.seedRay - b.seedRay);

@@ -51,7 +51,9 @@ class CartesianCandidateSampler {
       tiltRings:Int = 3,
       azimuthCount:Int = 8):Array<LatticeCandidate> {
     if (target == null || seed == null
-      || seed.length != group.group.count()) throw "Cartesian candidate sampling requires a target and complete seed";
+      || seed.length != group.group.count()) {
+      throw "Cartesian candidate sampling requires a target and complete seed";
+    }
     var orientation = OrientationLattice.describe(freedom, rollCount, tiltRings, azimuthCount);
     var centre = OrientationLattice.centre(target, freedom);
     var pose = new mk_analytic_pose();
@@ -67,15 +69,18 @@ class CartesianCandidateSampler {
       pose,
       seed);
     if (result.status
-      != TrajectoryCoreConstants.MK_OK) throw 'Native Cartesian candidate generation failed: ${result.status}';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'Native Cartesian candidate generation failed: ${result.status}';
+    }
     return NativeCandidateBatch.decode(result.out_batch, result.out_count, seed.length, 0);
   }
   public static function compactLengths(count:Int, joints:Int, externals:Int):{joints:Int, coordinates:Int} {
     if (count < 0
       || joints < 1 || joints > 64 || externals < 0 || externals > joints
       || count > (268435456 / Math.max(joints * 8,
-      (externals + 5) * 4)).toInt())
+      (externals + 5) * 4)).toInt()) {
       throw "Native candidate layer exceeds compact FFI array dimensions; streaming sampling is required";
+    }
     return {joints: count * joints, coordinates: count * (externals + 5)};
   }
   public static function decodeCompact(joints:Array<Float>,
@@ -111,9 +116,11 @@ class LatticeCandidate {
   var armIndices:Null<Array<Int>>;
   public var configuration:Null<SixAxisConfiguration> {
     get {
-      if (labelledConfiguration == null && armIndices != null) labelledConfiguration = SixAxisConfiguration.of("EAIK",
-        branch,
-        [for (index in armIndices) q[index]]);
+      if (labelledConfiguration == null && armIndices != null) {
+        labelledConfiguration = SixAxisConfiguration.of("EAIK",
+          branch,
+          [for (index in armIndices) q[index]]);
+      }
       return labelledConfiguration;
     }
     set(value) {

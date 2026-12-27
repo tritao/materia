@@ -16,15 +16,17 @@ class StepLimitTests {
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= 1e-10 * Math.max(1e-12, Math.abs(b)),
     message);
   public static function main():Void {
-    for (distance in [1e-9, 0.001, 1.0]) for (acceleration in [1e-6, 1.0, 1e12, Math.POSITIVE_INFINITY]) {
-      var speed = StepLimits.brakingSpeed(acceleration, 0.01, distance);
-      close(speed * 0.01 + speed * speed / (2 * acceleration),
-        distance,
-        "Cyclic speed satisfies travel plus braking across scales");
-      var ramped = StepLimits.rampedBrakingSpeed(acceleration, 0.01, 0.0, distance);
-      close(ramped * 0.005 + ramped * ramped / (2 * acceleration),
-        distance,
-        "Ramped speed satisfies travel plus braking across scales");
+    for (distance in [1e-9, 0.001, 1.0]) {
+      for (acceleration in [1e-6, 1.0, 1e12, Math.POSITIVE_INFINITY]) {
+        var speed = StepLimits.brakingSpeed(acceleration, 0.01, distance);
+        close(speed * 0.01 + speed * speed / (2 * acceleration),
+          distance,
+          "Cyclic speed satisfies travel plus braking across scales");
+        var ramped = StepLimits.rampedBrakingSpeed(acceleration, 0.01, 0.0, distance);
+        close(ramped * 0.005 + ramped * ramped / (2 * acceleration),
+          distance,
+          "Ramped speed satisfies travel plus braking across scales");
+      }
     }
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base"), tip = builder.addBody("tip");
@@ -37,19 +39,21 @@ class StepLimitTests {
       new Vec3(0, 0, 1));
     var model = builder.build();
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1);
-    for (ramped in [false, true]) for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {
-      var limits = new StepLimits {
-        velocity = [0.1],
-        previousVelocity = [0.0],
-        acceleration = [acceleration],
-        ramped
-      };
-      var low = [0.0], high = [0.0];
-      limits.bounds(problem, new KinematicState(model, [0.0]), 0.01, low, high);
-      close(low[0], -0.001, "Unlimited acceleration retains the velocity lower bound");
-      close(high[0], 0.001, "Unlimited acceleration retains the velocity upper bound");
-      limits.bounds(problem, new KinematicState(model, [0.0999]), 0.01, low, high);
-      close(high[0], ramped ? 0.0002 : 0.0001, "Unlimited acceleration retains the position stop");
+    for (ramped in [false, true]) {
+      for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {
+        var limits = new StepLimits {
+          velocity = [0.1],
+          previousVelocity = [0.0],
+          acceleration = [acceleration],
+          ramped
+        };
+        var low = [0.0], high = [0.0];
+        limits.bounds(problem, new KinematicState(model, [0.0]), 0.01, low, high);
+        close(low[0], -0.001, "Unlimited acceleration retains the velocity lower bound");
+        close(high[0], 0.001, "Unlimited acceleration retains the velocity upper bound");
+        limits.bounds(problem, new KinematicState(model, [0.0999]), 0.01, low, high);
+        close(high[0], ramped ? 0.0002 : 0.0001, "Unlimited acceleration retains the position stop");
+      }
     }
     // An endpoint inside the range is insufficient: a linear ramp may overshoot before turning.
     for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {

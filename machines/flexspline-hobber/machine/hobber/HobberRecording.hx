@@ -19,12 +19,21 @@ class HobberRecording {
    */
   public static function box(b:DocumentBuilder, toOwn:AssemblyFrame, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float,
       z1:Float):Feature {
-    var lo = [1e300, 1e300, 1e300], hi = [-1e300, -1e300, -1e300];
-    for (x in [x0, x1]) for (y in [y0, y1]) for (z in [z0, z1]) {
-      var p = F.transformPoint(toOwn, x, y, z), v = [p.x, p.y, p.z];
-      for (i in 0...3) {
-        lo[i] = Math.min(lo[i], v[i]);
-        hi[i] = Math.max(hi[i], v[i]);
+    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      hi = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ];
+    for (x in [x0, x1]) {
+      for (y in [y0, y1]) {
+        for (z in [z0, z1]) {
+          var p = F.transformPoint(toOwn, x, y, z), v = [p.x, p.y, p.z];
+          for (i in 0...3) {
+            lo[i] = Math.min(lo[i], v[i]);
+            hi[i] = Math.max(hi[i], v[i]);
+          }
+        }
       }
     }
     return b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]);

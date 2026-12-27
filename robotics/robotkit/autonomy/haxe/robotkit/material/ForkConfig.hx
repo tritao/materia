@@ -12,7 +12,7 @@ class ForkConfig {
     var names = [lift.jointName];
     for (axis in [tilt, spread]) {
       if (axis != null) {
-        if (names.indexOf(axis.jointName) >= 0) throw "Fork axes must map to distinct robot joints";
+        if (names.contains(axis.jointName)) throw "Fork axes must map to distinct robot joints";
         names.push(axis.jointName);
       }
     }

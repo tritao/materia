@@ -145,9 +145,9 @@ class MateSolverSmoke {
   }
 
   /**
-		Dragging a mated part (plan C4.5d): a point on the seated motor's flange pulled sideways turns the motor about
-		its shaft and it stays seated; pulled straight up, the mates hold it; a grounded part is not dragged.
-	*/
+    Dragging a mated part (plan C4.5d): a point on the seated motor's flange pulled sideways turns the motor about
+    its shaft and it stays seated; pulled straight up, the mates hold it; a grounded part is not dragged.
+   */
   static function checkDrag(placed:AssemblyDefinition):Void {
     var start = new AssemblyState(placed).record();
     var drag = new AssemblyMateDrag(placed, start, "motor", new spatialkit.Vec3(50, 0, 0));
@@ -179,10 +179,10 @@ class MateSolverSmoke {
   }
 
   /**
-		Mates to joints (plan C4.5e): planar + coaxial leave the motor a turn about its shaft, which becomes a
-		revolute joint that keeps the placement at 0 and turns the motor about the shaft; coaxial + parallel x axes
-		leave a slide (prismatic); coaxial alone leaves two motions, which make no joint.
-	*/
+    Mates to joints (plan C4.5e): planar + coaxial leave the motor a turn about its shaft, which becomes a
+    revolute joint that keeps the placement at 0 and turns the motor about the shaft; coaxial + parallel x axes
+    leave a slide (prismatic); coaxial alone leaves two motions, which make no joint.
+   */
   static function checkJoints(placed:AssemblyDefinition):Void {
     var start = new AssemblyState(placed).record();
     var revolute = AssemblyMateJoints.infer(placed, start, "motor");
@@ -236,7 +236,7 @@ class MateSolverSmoke {
       if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
     }
     copy.joints.push(conversion.joint);
-    var mates = copy.mates == null ? [] : copy.mates;
+    var mates = copy.mates ?? [];
     var updated:AssemblyDefinition = {
       schemaVersion: copy.schemaVersion,
       id: copy.id,
@@ -247,7 +247,7 @@ class MateSolverSmoke {
       couplings: copy.couplings,
       assemblies: copy.assemblies,
       exposedConnectors: copy.exposedConnectors,
-      mates: [for (mate in mates) if (conversion.mates.indexOf(mate.id) < 0) mate],
+      mates: [for (mate in mates) if (!conversion.mates.contains(mate.id)) mate],
       actuators: copy.actuators,
       encoders: copy.encoders,
       elasticNetworks: copy.elasticNetworks,
@@ -266,7 +266,7 @@ class MateSolverSmoke {
       false,
       false);
     var back = cadkit.parametric.AssemblyDocuments.toDefinition(reloaded.element(root.id));
-    var mates = back.mates == null ? [] : back.mates;
+    var mates = back.mates ?? [];
     var ids = [for (m in mates) m.id + ":" + m.kind + ":" + m.firstConnector + ">" + m.secondConnector];
     check(ids.join(",") == "seat:planar:face>flange,shaft:coaxial:bore>axis", 'mates survive documents: $ids');
     var bracket = [for (o in back.occurrences) if (o.id == "bracket") o][0];
@@ -281,9 +281,9 @@ class MateSolverSmoke {
       id: id,
       kind: kind,
       first: "bracket",
-      firstConnector: first == null ? "face" : first,
+      firstConnector: first ?? "face",
       second: "motor",
-      secondConnector: second == null ? "flange" : second,
+      secondConnector: second ?? "flange",
       axis: new AssemblyVector(0, 0, 1),
       value: value
     };

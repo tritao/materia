@@ -22,19 +22,21 @@ class CastingFillGeometry implements std.Disposable {
   final padding:Float;
   var closed = false;
   var heightsCache:Null<Array<Float>>;
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   public function new(sourceId:String, part:Part) {
     if (part.volume() <= EPS || part.shape.subshapeCount(CadKit.ShapeKind.Solid)
-      == 0) throw "Fill geometry needs a positive solid: " + sourceId;
-    var bounds = part.shape.bounds();
+      == 0) {
+      throw "Fill geometry needs a positive solid: " + sourceId;
+    }
+    final bounds = part.shape.bounds();
     this.sourceId = sourceId;
     low = Vector.fromNative(bounds.get_min());
     high = Vector.fromNative(bounds.get_max());
     padding = Math.max(1, high.subtract(low).length());
-    var cloned = part.shape.cloneShape();
+    final cloned = part.shape.cloneShape();
     cloned.setThreadedFaces([]);
-    var unnamed = cloned.withoutNames();
+    final unnamed = cloned.withoutNames();
     cloned.close();
     unnamed.key = null;
     source = new Part(unnamed);
@@ -45,64 +47,68 @@ class CastingFillGeometry implements std.Disposable {
   }
 
   /** Exact global height interval. Bounds only place enclosing planes; native
-	 * shape distance determines the actual extrema, including curved edges.
-	 */
+   * shape distance determines the actual extrema, including curved edges.
+   */
   public function heightInterval():Array<Float> {
     ensureOpen();
-    var scope = new Scope();
+    final scope = new Scope();
     defer scope.close();
-    var lower = low.z - padding, upper = high.z + padding;
-    var bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
-    var result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
+    final lower = low.z - padding, upper = high.z + padding;
+    final bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
+    final result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
     return result;
   }
 
   /** The complete height extrema of each conic/straight boundary edge, plus
-	 * its vertices. Finite planes enclose the whole XY projection, so exact
-	 * shape distance measures height rather than a distance to a plane edge.
-	 * Higher-order boundary curves need a stationary-point solver; never use
-	 * their bounds as a claimed critical level.
-	 */
+   * its vertices. Finite planes enclose the whole XY projection, so exact
+   * shape distance measures height rather than a distance to a plane edge.
+   * Higher-order boundary curves need a stationary-point solver; never use
+   * their bounds as a claimed critical level.
+   */
   public function criticalHeights():ReadonlyArray<Float> {
     ensureOpen();
     if (heightsCache != null) return heightsCache;
-    var scope = new Scope();
+    final scope = new Scope();
     try {
-      var lower = low.z - padding, upper = high.z + padding;
-      var bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
-      var heights:Array<Float> = [];
+      final lower = low.z - padding, upper = high.z + padding;
+      final bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
+      final heights:Array<Float> = [];
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-        var vertex = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Vertex, index)));
+        final vertex = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Vertex, index)));
         heights.push(vertex.shape.position().get_z());
       }
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
-        var edge = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Edge, index)));
-        var kind = edge.shape.curveKind();
+        final edge = scope.own(new Model(source.shape.subshape(CadKit.ShapeKind.Edge, index)));
+        final kind = edge.shape.curveKind();
         if (kind == CadKit.CurveKind.Line) continue;
         if (kind == CadKit.CurveKind.Circle) {
-          var axis = edge.shape.edgeAxis();
-          var nz = axis.get_direction().get_z();
-          var cz = axis.get_origin().get_z();
+          final axis = edge.shape.edgeAxis();
+          final nz = axis.get_direction().get_z();
+          final cz = axis.get_origin().get_z();
           if (Math.abs(nz) >= 1.0 - 1e-12) {
             heights.push(cz);
             continue;
           }
-          var r = axis.get_radius();
+          final r = axis.get_radius();
           if (Math.abs(edge.shape.edgeLength() - 2.0 * Math.PI * r) <= 1e-4 * Math.max(1.0, r)) {
-            var dz = r * Math.sqrt(Math.max(0.0, 1.0 - nz * nz));
+            final dz = r * Math.sqrt(Math.max(0.0, 1.0 - nz * nz));
             heights.push(cz - dz);
             heights.push(cz + dz);
             continue;
           }
         } else if (kind != CadKit.CurveKind.Ellipse && kind != CadKit.CurveKind.Parabola
-          && kind != CadKit.CurveKind.Hyperbola) throw "Unsupported fill critical-height curve: "
-          + sourceId + " (kind " + kind + ")";
+          && kind != CadKit.CurveKind.Hyperbola) {
+          throw "Unsupported fill critical-height curve: "
+            + sourceId + " (kind " + kind + ")";
+        }
         heights.push(lower + edge.shape.distance(bottom.shape));
         heights.push(upper - edge.shape.distance(top.shape));
       }
       std.Comparison.sort(heights);
-      var result:Array<Float> = [];
-      for (height in heights) if (result.length == 0 || height - result[result.length - 1] > EPS) result.push(height);
+      final result:Array<Float> = [];
+      for (height in heights) {
+        if (result.length == 0 || height - result[result.length - 1] > EPS) result.push(height);
+      }
       scope.close();
       heightsCache = result.copy();
       return result;
@@ -119,10 +125,10 @@ class CastingFillGeometry implements std.Disposable {
   }
 
   function clipBox(minZ:Float, maxZ:Float):Part {
-    var raw = Shape.box(high.x - low.x + 2 * padding, high.y - low.y + 2 * padding, maxZ - minZ);
-    var unnamed = raw.withoutNames();
+    final raw = Shape.box(high.x - low.x + 2 * padding, high.y - low.y + 2 * padding, maxZ - minZ);
+    final unnamed = raw.withoutNames();
     raw.close();
-    var shifted = unnamed.translate(new Vector(low.x - padding, low.y - padding, minZ).native());
+    final shifted = unnamed.translate(new Vector(low.x - padding, low.y - padding, minZ).native());
     unnamed.close();
     shifted.key = null;
     return new Part(shifted);
@@ -131,15 +137,15 @@ class CastingFillGeometry implements std.Disposable {
   function clipShapeSolids(target:Shape, minZ:Float, maxZ:Float):Part {
     ensureOpen();
     if (!Math.isFinite(minZ + maxZ) || maxZ <= minZ) throw "Invalid fill clipping interval: " + sourceId;
-    var count = target.subshapeCount(CadKit.ShapeKind.Solid);
+    final count = target.subshapeCount(CadKit.ShapeKind.Solid);
     if (count == 0) return new Part(Shape.compound([]));
     return Scope.run(scope -> {
-      var solids:Array<Shape> = [];
-      var straddling:Array<Shape> = [];
+      final solids:Array<Shape> = [];
+      final straddling:Array<Shape> = [];
       for (index in 0...count) {
-        var solid = scope.own(new Model(target.subshape(CadKit.ShapeKind.Solid, index))).shape;
-        var b = solid.bounds();
-        var z0 = b.get_min().get_z(), z1 = b.get_max().get_z();
+        final solid = scope.own(new Model(target.subshape(CadKit.ShapeKind.Solid, index))).shape;
+        final b = solid.bounds();
+        final z0 = b.get_min().get_z(), z1 = b.get_max().get_z();
         if (z1 <= minZ + EPS || z0 >= maxZ - EPS) continue;
         if (z0 >= minZ - EPS && z1 <= maxZ + EPS) {
           solids.push(solid);
@@ -148,10 +154,10 @@ class CastingFillGeometry implements std.Disposable {
         }
       }
       if (straddling.length > 0) {
-        var tool = scope.own(clipBox(minZ, maxZ));
-        var input = straddling.length == 1 ? straddling[0] : scope.own(new Model(Shape.compound(straddling))).shape;
+        final tool = scope.own(clipBox(minZ, maxZ));
+        final input = straddling.length == 1 ? straddling[0] : scope.own(new Model(Shape.compound(straddling))).shape;
         input.key = null;
-        var common = scope.own(new Model(input.common(tool.shape)));
+        final common = scope.own(new Model(input.common(tool.shape)));
         // At an exact event plane the common may also contain a cap face or
         // edge. Only solids are air/resin volume; retain no lower-dimensional
         // contact as a connection or as a stand-in solid.
@@ -159,7 +165,7 @@ class CastingFillGeometry implements std.Disposable {
           solids.push(scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Solid, index))).shape);
         }
       }
-      var result = Shape.compound(solids);
+      final result = Shape.compound(solids);
       result.key = null;
       return scope.own(new Part(result));
     });
@@ -180,23 +186,25 @@ class CastingFillGeometry implements std.Disposable {
 
   /** Extract sorted positive-volume solid air components from an already-clipped `above` region. */
   public static function solidComponents(region:Part):Array<Part> {
-    var parts:Array<Part> = [];
+    final parts:Array<Part> = [];
     try {
       for (index in 0...region.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
-        var s = region.shape.subshape(CadKit.ShapeKind.Solid, index);
+        final s = region.shape.subshape(CadKit.ShapeKind.Solid, index);
         s.key = null;
-        var part = new Part(s);
+        final part = new Part(s);
         if (part.volume() > EPS) parts.push(part);
         else part.close();
       }
       parts.sort((a, b) -> {
-        var x = a.massProperties(), y = b.massProperties();
+        final x = a.massProperties(), y = b.massProperties();
         for (difference in [
           x.centerOfMass.x - y.centerOfMass.x,
           x.centerOfMass.y - y.centerOfMass.y,
           x.centerOfMass.z - y.centerOfMass.z,
           x.volume - y.volume
-        ]) if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        ]) {
+          if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        }
         return 0;
       });
       return parts;
@@ -242,25 +250,27 @@ class CastingFillGeometry implements std.Disposable {
   }
 
   /** Boolean solids preserve positive-area connectivity. A mere point or edge
-	 * at an event plane cannot join two air volumes into one solid.
-	 */
+   * at an event plane cannot join two air volumes into one solid.
+   */
   public function airComponents(height:Float):Array<Part> {
-    var region = above(height), parts:Array<Part> = [];
+    final region = above(height), parts:Array<Part> = [];
     try {
       for (index in 0...region.shape.subshapeCount(CadKit.ShapeKind.Solid)) {
-        var part = new Part(region.shape.subshape(CadKit.ShapeKind.Solid, index));
+        final part = new Part(region.shape.subshape(CadKit.ShapeKind.Solid, index));
         if (part.volume() > EPS) parts.push(part);
         else part.close();
       }
       region.close();
       parts.sort((a, b) -> {
-        var x = a.massProperties(), y = b.massProperties();
+        final x = a.massProperties(), y = b.massProperties();
         for (difference in [
           x.centerOfMass.x - y.centerOfMass.x,
           x.centerOfMass.y - y.centerOfMass.y,
           x.centerOfMass.z - y.centerOfMass.z,
           x.volume - y.volume
-        ]) if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        ]) {
+          if (Math.abs(difference) > EPS) return difference < 0 ? -1 : 1;
+        }
         return 0;
       });
       return parts;
@@ -272,30 +282,30 @@ class CastingFillGeometry implements std.Disposable {
   }
 
   /** Geometry identity within one fingerprinted source/level. A duplicate key
-	 * among disconnected components is rejected by the fill analysis rather
-	 * than resolved by native topology order. Rounding is for identity only.
-	 */
+   * among disconnected components is rejected by the fill analysis rather
+   * than resolved by native topology order. Rounding is for identity only.
+   */
   public static function componentKey(part:Part):String {
-    var p = part.massProperties(), c = p.centerOfMass, t = p.inertia;
-    var values = [p.volume, p.surfaceArea, c.x, c.y, c.z, t.xx, t.xy, t.xz, t.yy, t.yz, t.zz];
-    var quantized = [for (value in values) value.roundTo(6)];
+    final p = part.massProperties(), c = p.centerOfMass, t = p.inertia;
+    final values = [p.volume, p.surfaceArea, c.x, c.y, c.z, t.xx, t.xy, t.xz, t.yy, t.yz, t.zz];
+    final quantized = [for (value in values) value.roundTo(6)];
     var vertices:Array<Array<Float>> = [];
     for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-      var vertex = part.shape.subshape(CadKit.ShapeKind.Vertex, index);
+      final vertex = part.shape.subshape(CadKit.ShapeKind.Vertex, index);
       defer vertex.close();
-      var point = vertex.position();
+      final point = vertex.position();
       vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) value.roundTo(6)]);
     }
     // Canonical strings determine the existing order; compute each once,
     // rather than allocating two JSON trees on every sort comparison.
-    var keyed = [for (vertex in vertices) {
+    final keyed = [for (vertex in vertices) {
       vertex: vertex, key: materia.tooling.ToolingCodec.canonical(vertex)
     }];
     keyed.sort((a, b) -> std.Comparison.compare(a.key, b.key));
     vertices = [for (row in keyed) row.vertex];
     // No bounding box enters identity: native bounds may include triangulation
     // tolerances and are reserved for sizing Boolean tools.
-    var digest = materia.tooling.ToolingCodec.digest({
+    final digest = materia.tooling.ToolingCodec.digest({
       moments: quantized,
       vertices: vertices
     });
@@ -304,45 +314,48 @@ class CastingFillGeometry implements std.Disposable {
 
   public function highestPoint():Vector {
     ensureOpen();
-    var heights = criticalHeights(), height = heights[heights.length - 1];
-    var scope = new Scope();
+    final heights = criticalHeights(), height = heights[heights.length - 1];
+    final scope = new Scope();
     defer scope.close();
-    var cap = scope.own(plane(height));
-    var common = scope.own(new Model(source.shape.common(cap.shape)));
-    var points:Array<Vector> = [];
+    final cap = scope.own(plane(height));
+    final common = scope.own(new Model(source.shape.common(cap.shape)));
+    final points:Array<Vector> = [];
     for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-      var vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
+      final vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
       points.push(Vector.fromNative(vertex.shape.position()));
     }
     points.sort((a, b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : std.Comparison.compare(a.y, b.y));
     if (points.length == 0
-      || Math.abs(points[0].z - height) > 1e-5) throw "Unsupported exact fill ceiling point: " + sourceId;
-    var result = points[0];
+      || Math.abs(points[0].z - height) > 1e-5) {
+      throw "Unsupported exact fill ceiling point: " + sourceId;
+    }
+    final result = points[0];
     return result;
   }
 
   /** Project all tooling at/above the fill plane, including a contacting face.
-	 * The existing exact swept-volume construction supplies the projection.
-	 */
+   * The existing exact swept-volume construction supplies the projection.
+   */
   public function projectedOpening(height:Float):Model {
     ensureOpen();
     return Scope.run(scope -> {
-      var contact = scope.own(section(height)), upper = scope.own(above(height));
+      final contact = scope.own(section(height)), upper = scope.own(above(height));
       if (upper.volume() <= EPS) return contact;
-      var sweep = scope.own(SweptRemoval.sweep(upper, new Vector(0, 0, -(high.z - height + padding))));
-      var projected = scope.own(new Model(sweep.shape.section(new Vector(0, 0, height).native(), Vector.Z().native())));
+      final sweep = scope.own(SweptRemoval.sweep(upper, new Vector(0, 0, -(high.z - height + padding))));
+      final projected =
+        scope.own(new Model(sweep.shape.section(new Vector(0, 0, height).native(), Vector.Z().native())));
       return scope.own(new Model(projected.shape.fuse(contact.shape)));
     });
   }
 
   /** Conservative projected widths of potential ceiling patches. Refinement
-	 * joins same-domain faces before measuring, so Boolean seams cannot turn a
-	 * broad roof into apparently narrow strips. A non-axial curved face uses
-	 * its full projected width; it may overestimate its upward-facing portion.
-	 */
+   * joins same-domain faces before measuring, so Boolean seams cannot turn a
+   * broad roof into apparently narrow strips. A non-axial curved face uses
+   * its full projected width; it may overestimate its upward-facing portion.
+   */
   public function ceilingWidths(opening:Model):Array<{widthMm:Float, face:Model}> {
     ensureOpen();
-    var refined = source.refined(), result:Array<{widthMm:Float, face:Model}> = [];
+    final refined = source.refined(), result:Array<{widthMm:Float, face:Model}> = [];
     try {
       for (index in 0...refined.shape.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = new Model(refined.shape.subshape(CadKit.ShapeKind.Face, index));
@@ -350,24 +363,26 @@ class CastingFillGeometry implements std.Disposable {
           var kind = face.shape.surfaceKind(), possible = false;
           if (kind == CadKit.SurfaceKind.Plane) possible = face.shape.faceNormal().get_z() > 1e-10;
           else if (kind == CadKit.SurfaceKind.Cylinder) {
-            var axis = Vector.fromNative(face.shape.faceAxis().get_direction()).normalized();
+            final axis = Vector.fromNative(face.shape.faceAxis().get_direction()).normalized();
             possible = Math.abs(axis.z) < 1 - 1e-10;
           } else if (kind == CadKit.SurfaceKind.Cone) {
-            var axis = Vector.fromNative(face.shape.faceAxis().get_direction()).normalized();
+            final axis = Vector.fromNative(face.shape.faceAxis().get_direction()).normalized();
             possible = Math.abs(axis.z) < 1 - 1e-10 || face.shape.faceNormal().get_z() > 1e-10;
-          } else throw "Unsupported fill ceiling surface: " + sourceId;
+          } else {
+            throw "Unsupported fill ceiling surface: " + sourceId;
+          }
           if (!possible) {
             face.close();
             continue;
           }
-          var remaining = new Model(face.shape.cut(opening.shape));
+          final remaining = new Model(face.shape.cut(opening.shape));
           face.close();
           face = remaining;
           if (face.shape.area() <= EPS) {
             face.close();
             continue;
           }
-          var bounds = face.shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
+          final bounds = face.shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
           result.push({widthMm: Math.min(b.get_x() - a.get_x(), b.get_y() - a.get_y()), face: face});
         } catch (error:Exception) {
           if (!face.shape.isClosed()) face.close();

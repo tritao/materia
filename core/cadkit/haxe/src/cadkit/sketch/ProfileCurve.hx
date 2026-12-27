@@ -30,7 +30,7 @@ class ProfileCurve {
     this.radius = radius;
     this.startAngle = startAngle;
     this.sweep = sweep;
-    this.through = through == null ? null : through.copy();
+    this.through = through?.copy();
   }
 
   /** An interpolating spline through `points`, in order. */

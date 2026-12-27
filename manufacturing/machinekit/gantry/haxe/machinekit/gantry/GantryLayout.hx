@@ -35,9 +35,11 @@ class GantryLayout {
     var guideOvertravel = (spec.frontGuides
       == null ? railMargin : xGuideMargin) - guide.railEndMargin - guide.blockLength / 2;
     var zDriveX = 40 + Math.max((AxisMotor.of(spec.motorPart("z")).face + 12) / 2, 30) + 12 + 3;
-    if (spec.frontGuides != null) zDriveX = Math.max(zDriveX,
-      (spec.frontGuides.zRailSpacing + guide.railWidth + 40) / 2 + (AxisMotor.of(spec.motorPart("z")).face + 12) / 2
-      + 3);
+    if (spec.frontGuides != null) {
+      zDriveX = Math.max(zDriveX,
+        (spec.frontGuides.zRailSpacing + guide.railWidth + 40) / 2 + (AxisMotor.of(spec.motorPart("z")).face + 12) / 2
+        + 3);
+    }
     var sideRoom = Math.max(Math.max(spec.frontGuides == null ? railMargin : xGuideMargin,
       headRadius + frame.size / 2 + 3),
       zDriveX + Math.max((AxisMotor.of(spec.motorPart("z")).face + 12) / 2, 30) + frame.size / 2 + 3);
@@ -73,12 +75,14 @@ class GantryLayout {
         frame.member(back - front + 2 * endAllowance),
         AxisBuilder.orient(x, front - endAllowance, frameZ, up, alongY),
         "frameFront");
-      if (!spec.tableMounted) for (end in [0, 1]) {
-        var id = 'post$name${end == 0 ? "Front" : "Back"}';
-        gantry.attach(id,
-          frame.member(frameZ - frame.height / 2),
-          AxisBuilder.orient(x, end == 0 ? front : back, 0, [0.0, 1, 0], up),
-          "frameFront");
+      if (!spec.tableMounted) {
+        for (end in [0, 1]) {
+          var id = 'post$name${end == 0 ? "Front" : "Back"}';
+          gantry.attach(id,
+            frame.member(frameZ - frame.height / 2),
+            AxisBuilder.orient(x, end == 0 ? front : back, 0, [0.0, 1, 0], up),
+            "frameFront");
+        }
       }
     }
     var railYTop = frameZ + frame.height / 2 + spec.railPadHeight + guideY.railHeight;
@@ -128,16 +132,22 @@ class GantryLayout {
       LinearRailBlock.metric(spec.railProfileY),
       AxisBuilder.orient(right, spec.yBlockSpacing == 0 ? 0 : -spec.yBlockSpacing / 2, railYTop, up, alongY),
       "beamFootRight");
-    if (spec.yBlockSpacing > 0) for (side in ["Left", "Right"]) gantry.attach('blockY${side}Rear',
-      LinearRailBlock.metric(spec.railProfileY),
-      AxisBuilder.orient(side == "Left" ? left : right, spec.yBlockSpacing / 2, railYTop, up, alongY),
-      'beamFoot$side');
+    if (spec.yBlockSpacing > 0) {
+      for (side in ["Left", "Right"]) {
+        gantry.attach('blockY${side}Rear',
+          LinearRailBlock.metric(spec.railProfileY),
+          AxisBuilder.orient(side == "Left" ? left : right, spec.yBlockSpacing / 2, railYTop, up, alongY),
+          'beamFoot$side');
+      }
+    }
     var xPlateZ:Float, columnLength:Float, zPlateY:Float, mountZero:AssemblyFrame;
     if (spec.frontGuides != null) {
       var layout = spec.frontGuides;
       if (layout.xRailSpacing > beam.height - 40) throw "X rail seats must fit the vertical beam face";
       if (layout.xBlockSpacing < guide.blockLength + 3 || layout.zBlockSpacing < guide.blockLength + 3
-        || layout.zRailSpacing < guide.blockWidth + 3) throw "Front guide blocks need physical separation";
+        || layout.zRailSpacing < guide.blockWidth + 3) {
+        throw "Front guide blocks need physical separation";
+      }
       var railY = -beam.size / 2 - guide.railHeight;
       var plateY = -beam.size / 2 - guide.blockHeight;
       var railLength = spec.travelX + 2 * xGuideMargin + layout.xBlockSpacing;
@@ -159,7 +169,7 @@ class GantryLayout {
         [AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]);
       var plateWidth = Math.max(layout.xBlockSpacing + guide.blockLength + 30,
         layout.zRailSpacing + guide.blockWidth + 30);
-      var guideOffset:Float = layout.zGuideOffset == null ? 0 : layout.zGuideOffset;
+      var guideOffset:Float = layout.zGuideOffset ?? 0;
       var lowerZ = beamZ + guideOffset;
       var upperZ = lowerZ + layout.zBlockSpacing;
       var bottom = Math.min(lowerZ - guide.blockLength / 2 - 30,
@@ -170,16 +180,20 @@ class GantryLayout {
         new GantryPlate(gantry.drawing("xCarriage"), "X carriage", plateWidth, top - bottom, layout.carriageThickness),
         AxisBuilder.orient(0, plateY, (bottom + top) / 2, [0.0, 0, 1], [0.0, -1, 0]),
         "blockX");
-      for (row in 0...2) for (side in 0...2) if (row != 0 || side != 0) {
-        var id = 'blockX${row}${side}';
-        gantry.attach(id,
-          LinearRailBlock.metric(spec.railProfile),
-          AxisBuilder.orient((side == 0 ? -1 : 1) * layout.xBlockSpacing / 2,
-          railY,
-          beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2,
-          [0.0, -1, 0],
-          alongX),
-          "xCarriage");
+      for (row in 0...2) {
+        for (side in 0...2) {
+          if (row != 0 || side != 0) {
+            var id = 'blockX${row}${side}';
+            gantry.attach(id,
+              LinearRailBlock.metric(spec.railProfile),
+              AxisBuilder.orient((side == 0 ? -1 : 1) * layout.xBlockSpacing / 2,
+              railY,
+              beamZ + (row == 0 ? 1 : -1) * layout.xRailSpacing / 2,
+              [0.0, -1, 0],
+              alongX),
+              "xCarriage");
+          }
+        }
       }
       var movingY = plateY - layout.carriageThickness - guide.blockHeight;
       var zRailY = movingY + guide.railHeight;
@@ -187,15 +201,17 @@ class GantryLayout {
       var railBottom = lowerZ - margin;
       columnLength = spec.travelZ + layout.zBlockSpacing + 2 * margin;
       var fixedBlocks:Array<AssemblyFrame> = [];
-      for (side in 0...2) for (row in 0...2) {
-        var pose = AxisBuilder.orient((side == 0 ? -1 : 1) * layout.zRailSpacing / 2,
-          zRailY,
-          row == 0 ? lowerZ : upperZ,
-          [0.0, 1, 0],
-          up);
-        var id = side == 0 && row == 0 ? "blockZ" : 'blockZ${side}${row}';
-        gantry.attach(id, LinearRailBlock.metric(spec.railProfile), pose, "xCarriage");
-        if (side == 0) fixedBlocks.push(pose);
+      for (side in 0...2) {
+        for (row in 0...2) {
+          var pose = AxisBuilder.orient((side == 0 ? -1 : 1) * layout.zRailSpacing / 2,
+            zRailY,
+            row == 0 ? lowerZ : upperZ,
+            [0.0, 1, 0],
+            up);
+          var id = side == 0 && row == 0 ? "blockZ" : 'blockZ${side}${row}';
+          gantry.attach(id, LinearRailBlock.metric(spec.railProfile), pose, "xCarriage");
+          if (side == 0) fixedBlocks.push(pose);
+        }
       }
       gantry.slideRail(axes[2],
         "xCarriage",
@@ -206,8 +222,8 @@ class GantryLayout {
         fixedBlocks);
       var zWidth = layout.zRailSpacing + guide.railWidth + 40;
       var ribDepth = layout.zRibDepth, ribWidth = layout.zRibWidth, ribWall = layout.zRibWall;
-      var zPlate:GantryPlate = ribDepth == null || ribWidth == null
-        || ribWall == null ? new GantryPlate(gantry.drawing("zCarriage"),
+      var zPlate:GantryPlate = (ribDepth == null || ribWidth == null
+        || ribWall == null) ? new GantryPlate(gantry.drawing("zCarriage"),
         "Z carriage",
         zWidth,
         columnLength,
@@ -285,7 +301,9 @@ class GantryLayout {
     else if (head != null) throw "Front-guide output requires a plate-mounted tool";
     if (head == null) {
       gantry.flangeZero = mountZero;
-      if (spec.frontGuides == null) gantry.exposeConnector("toolFlange", "flange", "face");
+      if (spec.frontGuides == null) {
+        gantry.exposeConnector("toolFlange", "flange", "face");
+      }
       else {
         gantry.seatAt("zCarriage", "toolMount", mountZero);
         gantry.exposeConnector("toolFlange", "zCarriage", "toolMount");
@@ -298,17 +316,19 @@ class GantryLayout {
       gantry.headMountZero = state.worldPose("head/mount");
       gantry.flangeZero = state.worldPose("head/outputFlange");
     }
-    var power = GantryDrives.axisPower(gantry), headRegen = head == null ? 0.0 : head.regenerativePower;
+    var power = GantryDrives.axisPower(gantry), headRegen = head?.regenerativePower ?? 0.0;
     var sourceAmps = new machinekit.power.DcCurrent(Math.max(20,
       1.1 * (power.peak + 2 * headRegen) / spec.supplyVoltage.volts()));
     var requestedCurrent = spec.supplyCurrent;
     if (requestedCurrent != null) sourceAmps = requestedCurrent;
     if (!Math.isFinite(sourceAmps.amps()) || sourceAmps.amps()
-      <= 0) throw 'Invalid gantry source current ${sourceAmps.amps()}, request ${requestedCurrent}, peak ${power.peak}';
+      <= 0) {
+      throw 'Invalid gantry source current ${sourceAmps.amps()}, request ${requestedCurrent}, peak ${power.peak}';
+    }
     gantry.attach("powerSupply",
       new PowerSupply(spec.supplyVoltage,
       sourceAmps,
-      (spec.dualY ? 4 : 3) + (head == null ? 0 : head.rotaryJoints.length),
+      (spec.dualY ? 4 : 3) + (head?.rotaryJoints?.length ?? 0),
       120,
       60,
       30,
@@ -317,14 +337,16 @@ class GantryLayout {
       "frameFront");
     GantryDrives.buildDrive(gantry, axes[1], spec.driveY, "YLeft", "frameLeft", "beamFootLeft",
       [left - 70, 0.0, feetZ + 6], alongY);
-    if (spec.dualY) GantryDrives.buildDrive(gantry,
-      axes[1],
-      spec.driveY,
-      "YRight",
-      "frameRight",
-      "beamFootRight",
-      [right + 70, 0.0, feetZ + 6],
-      alongY);
+    if (spec.dualY) {
+      GantryDrives.buildDrive(gantry,
+        axes[1],
+        spec.driveY,
+        "YRight",
+        "frameRight",
+        "beamFootRight",
+        [right + 70, 0.0, feetZ + 6],
+        alongY);
+    }
     GantryDrives.buildDrive(gantry, axes[0],
       spec.driveX,
       "X",
@@ -363,8 +385,10 @@ class GantryLayout {
       head.bindDrives(gantry, "head", drivers);
     }
     GantrySwitches.buildSwitches(gantry, axes[1], "YLeft", "frameLeft", "beamFootLeft", 0, -1, alongY);
-    if (spec.dualY) GantrySwitches.buildSwitches(gantry, axes[1], "YRight", "frameRight", "beamFootRight", 0, 1,
-      alongY);
+    if (spec.dualY) {
+      GantrySwitches.buildSwitches(gantry, axes[1], "YRight", "frameRight", "beamFootRight", 0, 1,
+        alongY);
+    }
     GantrySwitches.buildSwitches(gantry, axes[0], "X", "beam", "xCarriage", 1, -1, alongX);
     GantrySwitches.buildSwitches(gantry, axes[2], "Z", spec.frontGuides == null ? "zColumn" : "xCarriage",
       "zCarriage", 0, -1, [0.0, 0, -1]);

@@ -39,8 +39,9 @@ class ContactMeasurement {
       Int64.ofInt(0)) < 0 || clockErrorNs == null || Int64.compare(clockErrorNs,
       Int64.ofInt(0)) < 0 || point == null || !Math.isFinite(point.x)
       || !Math.isFinite(point.y) || !Math.isFinite(point.z) || !Math.isFinite(uncertaintyMeters) || uncertaintyMeters
-      < 0)
+      < 0) {
       throw "Contact measurement needs an identified fresh source, metre-valued point, clock bound and uncertainty";
+    }
     this.sensorId = sensorId;
     this.sensorFrame = sensorFrame;
     this.sensorKind = sensorKind;

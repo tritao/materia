@@ -49,10 +49,10 @@ typedef SizingResult = {
 
 class Sizing {
   /** Minimum ratio of PWM switching frequency to fundamental electrical frequency for FOC. */
-  public static inline var MIN_PWM_TO_ELECTRICAL_RATIO:Float = 10.0;
+  public static inline final MIN_PWM_TO_ELECTRICAL_RATIO:Float = 10.0;
 
   static function addFailure(failures:Array<String>, reason:String):Void {
-    if (failures.indexOf(reason) < 0) failures.push(reason);
+    if (!failures.contains(reason)) failures.push(reason);
   }
 
   /**
@@ -76,8 +76,9 @@ class Sizing {
     if (!(c.motorRatedOperatingSpeedRpm.value > 0 && Math.isFinite(c.motorRatedOperatingSpeedRpm.value)))
       throw "invalid rated operating speed";
     if (!(c.brakeLengthMm.value >= 0 && Math.isFinite(c.brakeLengthMm.value)
-      && c.additionalLengthMm.value >= 0 && Math.isFinite(c.additionalLengthMm.value)))
+      && c.additionalLengthMm.value >= 0 && Math.isFinite(c.additionalLengthMm.value))) {
       throw "invalid candidate length";
+    }
 
     var rated = Math.min(r.ratedTorqueNm.value, m.ratedTorqueNm.value * ratio * eta);
     var ratedVal = Values.derived(rated, [r.ratedTorqueNm.basis, m.ratedTorqueNm.basis, r.ratio.basis, etaVal.basis]);
@@ -134,7 +135,9 @@ class Sizing {
       || r.envelope.outerDiameterMm.value > c.outerDiameterMm.value || r.envelope.lengthMm.value > c.lengthMm.value
       || r.envelope.boreMm.value < c.boreMm.value || m.outerDiameterMm.value > c.outerDiameterMm.value
       || m.input.innerBoreMm.value < c.boreMm.value || m.input.lengthMm.value > c.lengthMm.value
-      || !radialNestOk) addFailure(failures, "envelope");
+      || !radialNestOk) {
+      addFailure(failures, "envelope");
+    }
     if (stackedLen > c.lengthMm.value) addFailure(failures, "axial stack");
     if (spec.brake && !(c.brakeLengthMm.value > 0)) addFailure(failures, "brake");
 
@@ -145,8 +148,9 @@ class Sizing {
     if (m.input.busVoltageV.value > spec.busVoltageV || m.input.maxPhaseCurrentRmsA.value > spec.maxPhaseCurrentRmsA)
       addFailure(failures, "electrical limits");
     if (spec.pwmKhz > 0
-      && m.input.polePairs * (spec.maxSpeedRpm * ratio) / 60.0 > spec.pwmKhz * 1000.0 / MIN_PWM_TO_ELECTRICAL_RATIO)
+      && m.input.polePairs * (spec.maxSpeedRpm * ratio) / 60.0 > spec.pwmKhz * 1000.0 / MIN_PWM_TO_ELECTRICAL_RATIO) {
       addFailure(failures, "pwm frequency");
+    }
 
     if (spec.dutyProfile.length == 0) throw "empty duty profile";
     var r20 = m.resistance20COhm.value;
@@ -186,8 +190,9 @@ class Sizing {
       if (r.maxInputSpeedRpm != null && Math.abs(motorSpeedRpm) > r.maxInputSpeedRpm.value)
         addFailure(failures, "duty reducer input speed");
       if (spec.pwmKhz > 0
-        && m.input.polePairs * Math.abs(motorSpeedRpm) / 60.0 > spec.pwmKhz * 1000.0 / MIN_PWM_TO_ELECTRICAL_RATIO)
+        && m.input.polePairs * Math.abs(motorSpeedRpm) / 60.0 > spec.pwmKhz * 1000.0 / MIN_PWM_TO_ELECTRICAL_RATIO) {
         addFailure(failures, "pwm frequency");
+      }
       if (MotorModel.phaseVoltageRms(m, motorTorque, motorSpeedRpm) > vMax)
         addFailure(failures, "duty speed voltage");
 

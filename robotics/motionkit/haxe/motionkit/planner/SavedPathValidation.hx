@@ -8,10 +8,14 @@ class SavedPathValidation {
     var n = space.dimension(), low = space.lower(), high = space.upper();
     for (q in path) {
       if (q == null || q.length != n) return "wrong route dimension";
-      for (i in 0...n) if (!Math.isFinite(q[i]) || q[i] < low[i] || q[i] > high[i]) return "route outside joint bounds";
+      for (i in 0...n) {
+        if (!Math.isFinite(q[i]) || q[i] < low[i] || q[i] > high[i]) return "route outside joint bounds";
+      }
     }
     if (from.length != n || to.length != n) return "wrong endpoint dimension";
-    for (i in 0...n) if (path[0][i] != from[i] || path[path.length - 1][i] != to[i]) return "route endpoints changed";
+    for (i in 0...n) {
+      if (path[0][i] != from[i] || path[path.length - 1][i] != to[i]) return "route endpoints changed";
+    }
     for (q in path) {
       var problem = space.invalid(q);
       if (problem != null) return problem;
@@ -23,7 +27,9 @@ class SavedPathValidation {
     }
     var checked = space.edgesClear(edges, path.length - 1);
     if (checked.length != path.length - 1) throw "Planner returned the wrong edge count";
-    for (clear in checked) if (!clear) return "route edge is not certified";
+    for (clear in checked) {
+      if (!clear) return "route edge is not certified";
+    }
     return null;
   }
 }

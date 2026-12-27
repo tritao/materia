@@ -17,7 +17,7 @@ import materia.project.SceneArtifact.SceneArtifactData;
  */
 class PendantScene {
   /** The occurrence whose Inspector carries the case's inputs. */
-  public static inline var RECIPE_OCCURRENCE:String = "case/plate";
+  public static inline final RECIPE_OCCURRENCE:String = "case/plate";
 
   /**
    * The pendant of a machine: `machine` is the scene's root and the pendant is included in it under `PendantMachine.ACCESSORY` at
@@ -37,7 +37,7 @@ class PendantScene {
       ?machine:PendantMachine,
       ?root:MachineAssembly,
       ?pose:AssemblyFrame):SceneArtifactData {
-    var prefix = machine == null ? "" : machine.prefix;
+    var prefix = machine?.prefix ?? "";
     var recipeOccurrence = prefix + RECIPE_OCCURRENCE;
     machinekit.hmi.HmiComponents.registerDefault();
     PendantComponents.registerDefault();

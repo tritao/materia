@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /**
  * In-memory `Gripper` with separate commands and contact observations.
  * Closing does not imply a grasp; a simulation sensor calls observeContact.

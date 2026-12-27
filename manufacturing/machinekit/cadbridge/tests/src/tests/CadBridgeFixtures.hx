@@ -58,13 +58,15 @@ class BridgeServiceSourcePart extends MachineComponent {
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("contact", Face, AssemblyFrames.axial(0, 0, 10));
     addPort({name: "air", kind: Pneumatic, role: Supply, iface: Unspecified, required: false});
-    for (name in ["open", "close"]) addPort({
-      name: name,
-      kind: Signal,
-      role: Supply,
-      iface: Plug("24V-input", 2),
-      required: false
-    });
+    for (name in ["open", "close"]) {
+      addPort({
+        name: name,
+        kind: Signal,
+        role: Supply,
+        iface: Plug("24V-input", 2),
+        required: false
+      });
+    }
     addPort({name: "valveCommand", kind: Signal, role: Supply, iface: Plug("digital-valve", 2), required: false});
     declareMass(1, new Vector(0, 0, 5), InertiaTensor.zero());
   }

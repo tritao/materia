@@ -17,13 +17,17 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MachineAssemblyMechanical {
   public static function checkedGroup(path:String):String {
     if (path == null || path == "") throw "Group path must not be empty";
-    for (segment in path.split("/")) if (segment == "" || segment.trim() != segment
-      || segment == "." || segment == "..") throw 'Invalid group path "$path"';
+    for (segment in path.split("/")) {
+      if (segment == "" || segment.trim() != segment
+        || segment == "." || segment == "..") {
+        throw 'Invalid group path "$path"';
+      }
+    }
     return path;
   }
 
   public static function assignGroup(assembly:MachineAssembly, id:String, path:String):Void {
-    if (assembly.mechanical.order.indexOf(id) < 0) throw 'Unknown local group member "$id"';
+    if (!assembly.mechanical.order.contains(id)) throw 'Unknown local group member "$id"';
     assembly.memberGroups.set(id, checkedGroup(path));
     assembly.changed();
   }
@@ -33,20 +37,26 @@ class MachineAssemblyMechanical {
     var id = machinekit.design.DesignRequirements.id(requirement);
     if (id == null || id == "") throw "Design requirement needs an id";
     InstancePath.segment(id);
-    for (r in assembly.designRequirementList) if (machinekit.design.DesignRequirements.id(r)
-      == id) throw 'Duplicate design requirement "$id"';
+    for (r in assembly.designRequirementList) {
+      if (machinekit.design.DesignRequirements.id(r)
+        == id) {
+        throw 'Duplicate design requirement "$id"';
+      }
+    }
     assembly.designRequirementList.push(machinekit.design.DesignRequirements.copy(requirement, same));
     assembly.changed();
   }
 
   public static function takeServiceRemoval(assembly:MachineAssembly,
       id:String):machinekit.design.DesignRequirement {
-    for (i in 0...assembly.designRequirementList.length) switch assembly.designRequirementList[i] {
-      case ServiceRemoval(name, _, _, _, _) if (name == id):
-        var taken = assembly.designRequirementList.splice(i, 1)[0];
-        assembly.changed();
-        return machinekit.design.DesignRequirements.copy(taken, same);
-      case _:
+    for (i in 0...assembly.designRequirementList.length) {
+      switch assembly.designRequirementList[i] {
+        case ServiceRemoval(name, _, _, _, _) if (name == id):
+          var taken = assembly.designRequirementList.splice(i, 1)[0];
+          assembly.changed();
+          return machinekit.design.DesignRequirements.copy(taken, same);
+        case _:
+      }
     }
     throw 'No local service procedure "$id"';
   }
@@ -54,19 +64,23 @@ class MachineAssemblyMechanical {
   public static function addServicePrerequisites(assembly:MachineAssembly,
       id:String,
       off:Array<String>):Void {
-    for (i in 0...assembly.designRequirementList.length) switch assembly.designRequirementList[i] {
-      case ServiceRemoval(name, movers, legs, prerequisites, at) if (name == id):
-        var combined = prerequisites.copy();
-        for (member in off) if (combined.indexOf(member) < 0) combined.push(member);
-        assembly.designRequirementList[i] = machinekit.design.DesignRequirements.copy(ServiceRemoval(name,
-          movers,
-          legs,
-          combined,
-          at),
-          same);
-        assembly.changed();
-        return;
-      case _:
+    for (i in 0...assembly.designRequirementList.length) {
+      switch assembly.designRequirementList[i] {
+        case ServiceRemoval(name, movers, legs, prerequisites, at) if (name == id):
+          var combined = prerequisites.copy();
+          for (member in off) {
+            if (!combined.contains(member)) combined.push(member);
+          }
+          assembly.designRequirementList[i] = machinekit.design.DesignRequirements.copy(ServiceRemoval(name,
+            movers,
+            legs,
+            combined,
+            at),
+            same);
+          assembly.changed();
+          return;
+        case _:
+      }
     }
     throw 'No local service procedure "$id"';
   }
@@ -82,7 +96,9 @@ class MachineAssemblyMechanical {
       var replacement = component.port(port.name);
       if (replacement.kind != port.kind
         || replacement.role != port.role || !machinekit.component.PortInterfaces.compatible(replacement.iface,
-        port.iface)) throw 'Replacement changes the port interface "$id/${port.name}"';
+        port.iface)) {
+        throw 'Replacement changes the port interface "$id/${port.name}"';
+      }
     }
     assembly.mechanical.replaceMember(id, component);
     assembly.changed();
@@ -93,7 +109,7 @@ class MachineAssemblyMechanical {
       component:MachineComponent,
       ?pose:AssemblyFrame):Void {
     if (id == null || id == "" || component == null) throw "Assembly component needs an id and component";
-    assembly.mechanical.addMember(id, component, pose == null ? AssemblyFrames.identity() : pose);
+    assembly.mechanical.addMember(id, component, pose ?? AssemblyFrames.identity());
     assembly.memberGroups.set(id, assembly.activeGroup);
     assembly.changed();
   }
@@ -103,10 +119,14 @@ class MachineAssemblyMechanical {
       child:MachineAssembly,
       ?pose:AssemblyFrame):Void {
     if (id == null || id == ""
-      || child == null || child == assembly) throw "Included assembly needs a distinct id and assembly";
+      || child == null || child == assembly) {
+      throw "Included assembly needs a distinct id and assembly";
+    }
     InstancePath.segment(id);
-    for (member in assembly.mechanical.members) if (member.id.startsWith(id + "/"))
-      throw 'Included assembly "$id" would hide member "${member.id}"';
+    for (member in assembly.mechanical.members) {
+      if (member.id.startsWith(id + "/"))
+        throw 'Included assembly "$id" would hide member "${member.id}"';
+    }
     child.validateStructure();
     assembly.mechanical.addSubassembly({
       id: id,
@@ -125,7 +145,9 @@ class MachineAssemblyMechanical {
       keepMemberIds:Bool = false):Void {
     if (keepMemberIds) {
       if (child == null || child == assembly
-        || pose != null) throw "Inline group needs a distinct assembly in the containing frame";
+        || pose != null) {
+        throw "Inline group needs a distinct assembly in the containing frame";
+      }
       InstancePath.segment(id);
       checkedGroup(path);
       var exposedPorts = assembly.services.exposures.length;
@@ -147,28 +169,32 @@ class MachineAssemblyMechanical {
     assembly.requireOperationId(joint.id);
     if (joint.type != AssemblyJointType.Fixed
       && joint.type != AssemblyJointType.Revolute && joint.type != AssemblyJointType.Continuous
-      && joint.type != AssemblyJointType.Prismatic) throw 'Unsupported assembly joint "${joint.type}"';
+      && joint.type != AssemblyJointType.Prismatic) {
+      throw 'Unsupported assembly joint "${joint.type}"';
+    }
     assembly.requireConnector(joint.parent, joint.parentConnector);
     assembly.requireConnector(joint.child, joint.childConnector);
     var saved = MechanicalAssembly.copyJoint(joint, same);
-    if (joint.role == AssemblyJointRole.Closure && tolerance != null) saved = {
-      id: saved.id,
-      type: saved.type,
-      role: saved.role,
-      parent: saved.parent,
-      parentConnector: saved.parentConnector,
-      child: saved.child,
-      childConnector: saved.childConnector,
-      axis: saved.axis,
-      limits: saved.limits,
-      defaultValue: saved.defaultValue,
-      closureTolerance: tolerance,
-      driven: saved.driven,
-      includePath: saved.includePath,
-      passive: saved.passive,
-      stop: saved.stop,
-      biasForce: saved.biasForce
-    };
+    if (joint.role == AssemblyJointRole.Closure && tolerance != null) {
+      saved = {
+        id: saved.id,
+        type: saved.type,
+        role: saved.role,
+        parent: saved.parent,
+        parentConnector: saved.parentConnector,
+        child: saved.child,
+        childConnector: saved.childConnector,
+        axis: saved.axis,
+        limits: saved.limits,
+        defaultValue: saved.defaultValue,
+        closureTolerance: tolerance,
+        driven: saved.driven,
+        includePath: saved.includePath,
+        passive: saved.passive,
+        stop: saved.stop,
+        biasForce: saved.biasForce
+      };
+    }
     assembly.mechanical.joints.push(saved);
     assembly.changed();
   }
@@ -178,7 +204,9 @@ class MachineAssemblyMechanical {
       maximum:Float,
       source:String):Void {
     if (!Math.isFinite(maximum) || maximum < 0 || source == null || source.trim()
-      == "") throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
+      == "") {
+      throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
+    }
     for (i in 0...assembly.mechanical.joints.length) {
       var joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
@@ -227,13 +255,23 @@ class MachineAssemblyMechanical {
       var joint = assembly.mechanical.joints[i];
       if (joint.id == jointId) {
         if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
-          || (passive && joint.driven == true)) throw 'Assembly joint "$jointId" cannot be passive';
+          || (passive && joint.driven == true)) {
+          throw 'Assembly joint "$jointId" cannot be passive';
+        }
         var nextPassive:Null<Bool> = null;
         if (passive) {
-          for (motor in assembly.drives.motors) if (motor.joint
-            == jointId) throw 'Passive assembly joint "$jointId" cannot have a motor';
-          for (cylinder in assembly.drives.cylinders) if (cylinder.joint
-            == jointId) throw 'Passive assembly joint "$jointId" cannot have a cylinder';
+          for (motor in assembly.drives.motors) {
+            if (motor.joint
+              == jointId) {
+              throw 'Passive assembly joint "$jointId" cannot have a motor';
+            }
+          }
+          for (cylinder in assembly.drives.cylinders) {
+            if (cylinder.joint
+              == jointId) {
+              throw 'Passive assembly joint "$jointId" cannot have a cylinder';
+            }
+          }
           nextPassive = true;
         }
         assembly.mechanical.joints[i] = {
@@ -270,7 +308,9 @@ class MachineAssemblyMechanical {
       if (joint.id == jointId) {
         if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
           || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
-          >= joint.limits.upper) throw 'Assembly joint "$jointId" needs bounded tree travel for its end stops';
+          >= joint.limits.upper) {
+          throw 'Assembly joint "$jointId" needs bounded tree travel for its end stops';
+        }
         assembly.mechanical.joints[i] = {
           id: joint.id,
           type: joint.type,
@@ -312,10 +352,14 @@ class MachineAssemblyMechanical {
       ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
       ?calibration:materia.assembly.BeltCalibration):Void {
     if (assembly.drives.transmission(id)
-      != null) throw 'Transmission coupling "$id" is read-only; edit its parts or allowances';
+      != null) {
+      throw 'Transmission coupling "$id" is read-only; edit its parts or allowances';
+    }
     assembly.requireOperationId(id);
     if (source == null || source == ""
-      || target == null || target == "") throw 'Assembly coupling "$id" needs source and target';
+      || target == null || target == "") {
+      throw 'Assembly coupling "$id" needs source and target';
+    }
     var coupling:materia.assembly.AssemblyDefinition.AssemblyJointCoupling = {
       id: id,
       source: source,
@@ -361,7 +405,7 @@ class MachineAssemblyMechanical {
       connectorName:String):Void {
     if (name == null || name == "") throw "External assembly connector needs a name";
     assembly.requireConnector(instanceId, connectorName);
-    if (connectorNames(assembly).indexOf(name) >= 0) throw 'Duplicate external assembly connector "$name"';
+    if (connectorNames(assembly).contains(name)) throw 'Duplicate external assembly connector "$name"';
     assembly.mechanical.connectorExposures.push({
       name: name,
       instanceId: instanceId,
@@ -371,18 +415,26 @@ class MachineAssemblyMechanical {
 
   public static function connectorNames(assembly:MachineAssembly):Array<String> {
     var result = [for (entry in assembly.mechanical.connectorExposures) entry.name];
-    for (entry in assembly.mechanical.subassemblies) for (name in connectorNames(entry.assembly)) result.push(entry.id
-      + "/" + name);
+    for (entry in assembly.mechanical.subassemblies) {
+      for (name in connectorNames(entry.assembly)) {
+        result.push(entry.id
+          + "/" + name);
+      }
+    }
     return result;
   }
 
   public static function connector(assembly:MachineAssembly,
       name:String,
       prefix:String = ""):MachineAssemblyConnector {
-    for (entry in assembly.mechanical.connectorExposures) if (entry.name == name) return {
-      instanceId: MachineAssembly.join(prefix, entry.instanceId),
-      connectorName: entry.connectorName
-    };
+    for (entry in assembly.mechanical.connectorExposures) {
+      if (entry.name == name) {
+        return {
+          instanceId: MachineAssembly.join(prefix, entry.instanceId),
+          connectorName: entry.connectorName
+        };
+      }
+    }
     var split = name.splitOnce("/");
     if (split != null && split.before != "") {
       var entry = assembly.mechanical.subassembly(split.before);
@@ -406,10 +458,12 @@ class MachineAssemblyMechanical {
       from = to;
       to = old;
     }
-    if (line == null) switch lineMass {
-      case Point(_, _) | Attached(_, _, _):
-        throw "Connection line mass needs a BOM item";
-      case Unknown:
+    if (line == null) {
+      switch lineMass {
+        case Point(_, _) | Attached(_, _, _):
+          throw "Connection line mass needs a BOM item";
+        case Unknown:
+      }
     }
     assembly.requireOperationId(id);
     assembly.services.connections.push({
@@ -434,8 +488,7 @@ class MachineAssemblyMechanical {
     assembly.changed();
   }
 
-  public static function resolvedLimits(limits:Null<AssemblyJointLimits>):AssemblyJointLimits return limits == null ? {
+  public static function resolvedLimits(limits:Null<AssemblyJointLimits>):AssemblyJointLimits return limits ?? {
     lower: null, upper: null, velocity: null, effort: null
-  }
-    : limits;
+  };
 }

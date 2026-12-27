@@ -9,9 +9,11 @@ class SheetState {
     angles = new Map();
   }
   public function set(bend:Int, angle:Float):SheetState {
-    if (!Math.isFinite(angle)) throw new SheetDiagnosis("sheet.invalid-state",
-      "State angles must be finite",
-      ["bend:" + bend]);
+    if (!Math.isFinite(angle)) {
+      throw new SheetDiagnosis("sheet.invalid-state",
+        "State angles must be finite",
+        ["bend:" + bend]);
+    }
     angles.set(bend, angle);
     return this;
   }

@@ -47,10 +47,14 @@ class RigidCollisionQueryTests {
         source.setObjectMargins(first, second, 0.011, 0.011);
       }
       var carrierObject = -1;
-      if (scenario == "compound-external") carrierObject = source.addObject("carrier-material", mapping.bodies[slider],
-        Transform3.identity(), Sphere(0.02));
-      if (scenario == "rule") source.setObjectRule(first, second, CollisionPairRule.Allow,
-        CollisionPairStatus.ProcessContact);
+      if (scenario == "compound-external") {
+        carrierObject = source.addObject("carrier-material", mapping.bodies[slider],
+          Transform3.identity(), Sphere(0.02));
+      }
+      if (scenario == "rule") {
+        source.setObjectRule(first, second, CollisionPairRule.Allow,
+          CollisionPairStatus.ProcessContact);
+      }
       if (scenario == "margin") source.setObjectMargins(first, second, 0.011, 0.011);
       if (scenario == "world-rule") {
         source.setBodyRule(mapping.bodies[slider], -1, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact);
@@ -68,9 +72,11 @@ class RigidCollisionQueryTests {
         "Only equivalent margins may share a rigid query body");
       check(query.objects[first].member == source.objects[first].member,
         "Projection must retain physical member identity");
-      if (scenario == "compound-external") check(query.objects[first].body != query.objects[carrierObject].body
-        && query.objectRules.length == 0,
-        "A qualified compound must stay distinct from colliding carrier material without dense shape exceptions");
+      if (scenario == "compound-external") {
+        check(query.objects[first].body != query.objects[carrierObject].body
+          && query.objectRules.length == 0,
+          "A qualified compound must stay distinct from colliding carrier material without dense shape exceptions");
+      }
       if (scenario == "overlap" || scenario == "margin" || scenario == "compound-override"
         || scenario == "compound-external") {
         check(space.invalid([-0.5]) != null, "Rigid internal/external penetration must still refuse a point");
@@ -80,19 +86,25 @@ class RigidCollisionQueryTests {
         var clear = space.edgesClear([-0.5, 0.5], 1)[0];
         check(clear == (scenario != "wall" && scenario != "world-rule"),
           "Projection must preserve swept external obstacle refusal");
-        if (!clear) check(space.blockedState != null && space.lastViolation != null,
-          "Blocked edge must record blockedState and lastViolation");
+        if (!clear) {
+          check(space.blockedState != null && space.lastViolation != null,
+            "Blocked edge must record blockedState and lastViolation");
+        }
         if (scenario == "clear") {
           check(space.queries == 1, "Rigid internal clearance must not force global-motion subdivision");
           check(world.pairStatus(build.objects[first], build.objects[second]) == CollisionPairStatus.Checked,
             "Rigid internal clearance must remain checked, not exempted");
         }
-        if (scenario == "rigid-compound") check(world.pairStatus(build.objects[first],
-          build.objects[second]) == CollisionPairStatus.Rigid,
-          "Qualified fixed payload children must retain their rigid policy after projection");
-        if (scenario == "rule") check(world.pairStatus(build.objects[first],
-          build.objects[second]) == CollisionPairStatus.ProcessContact,
-          "Authored process-contact status must survive projection");
+        if (scenario == "rigid-compound") {
+          check(world.pairStatus(build.objects[first],
+            build.objects[second]) == CollisionPairStatus.Rigid,
+            "Qualified fixed payload children must retain their rigid policy after projection");
+        }
+        if (scenario == "rule") {
+          check(world.pairStatus(build.objects[first],
+            build.objects[second]) == CollisionPairStatus.ProcessContact,
+            "Authored process-contact status must survive projection");
+        }
       }
     }
     println("Rigid collision projection: internal checks, external sweep refusal and authored rules/margins passed.");

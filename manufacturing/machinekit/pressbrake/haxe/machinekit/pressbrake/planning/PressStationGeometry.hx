@@ -10,7 +10,9 @@ class PressStationGeometry {
   public function ramTravel(depth:Float):Float return openTipHeight - dieTopHeight + depth;
   public function new(id:String, dieTopHeight:Float, punchLineY:Float, openTipHeight:Float) {
     if (id == null || id == "" || !Math.isFinite(dieTopHeight) || !Math.isFinite(punchLineY)
-      || !Math.isFinite(openTipHeight) || openTipHeight <= dieTopHeight) throw "Invalid open tooling station datums";
+      || !Math.isFinite(openTipHeight) || openTipHeight <= dieTopHeight) {
+      throw "Invalid open tooling station datums";
+    }
     this.id = id;
     this.dieTopHeight = dieTopHeight;
     this.punchLineY = punchLineY;

@@ -13,7 +13,7 @@ class CastingDraftSectionTests {
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,
     message + ": " + actual + " vs " + expected);
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), "Expected " + expected + ", got " + message);
@@ -22,16 +22,16 @@ class CastingDraftSectionTests {
     frame.qx, frame.qy, frame.qz, frame.qw);
   static function withDraft(draft:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {
-        degrees: degrees == null ? draft.degrees : degrees,
-        axis: axis == null ? draft.axis : axis
+        degrees: degrees ?? draft.degrees,
+        axis: axis ?? draft.axis
       };
   static function withFeature(feature:CastingFeature, ?geometry:CastingGeometry, ?openings:Array<CastingOpening>,
       ?draft:CastingDraft):CastingFeature return {
         id: feature.id,
         kind: feature.kind,
-        geometry: geometry == null ? feature.geometry : geometry,
-        openings: openings == null ? feature.openings : openings,
-        draft: draft == null ? feature.draft : draft,
+        geometry: geometry ?? feature.geometry,
+        openings: openings ?? feature.openings,
+        draft: draft ?? feature.draft,
         cornerRadius: feature.cornerRadius,
         owner: feature.owner,
         adjustable: feature.adjustable

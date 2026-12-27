@@ -15,10 +15,10 @@ import materia.assembly.AssemblyFrames;
  */
 class PneumaticBodies {
   /**
-	 * A spool valve: a chamfered body over the spool length `spool`, solenoid coil blocks beyond it at one end, or
-	 * both when `coils` is 2, and ports of `portDiameter` drilled into the top at `ports` (x). A push-in port's bore is the
-	 * tube's outside diameter, so a tube started at the port's mouth sits on its rim.
-	 */
+   * A spool valve: a chamfered body over the spool length `spool`, solenoid coil blocks beyond it at one end, or
+   * both when `coils` is 2, and ports of `portDiameter` drilled into the top at `ports` (x). A push-in port's bore is the
+   * tube's outside diameter, so a tube started at the port's mouth sits on its rim.
+   */
   public static function valve(b:DocumentBuilder, width:Float, depth:Float, height:Float, spool:Float, coils:Int,
       ports:Array<Float>,
       portDiameter:Float):Feature {

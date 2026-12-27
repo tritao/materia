@@ -51,7 +51,9 @@ class HexStandoff extends MachineComponent {
 
   /** The shortest standard length that is at least `atLeast`. */
   public static function standardLength(atLeast:Float):Float {
-    for (l in STANDARD_LENGTHS) if (l >= atLeast - 1e-9) return l;
+    for (l in STANDARD_LENGTHS) {
+      if (l >= atLeast - 1e-9) return l;
+    }
     throw 'No standard standoff length reaches $atLeast mm';
   }
 

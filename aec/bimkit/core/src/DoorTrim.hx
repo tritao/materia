@@ -37,7 +37,12 @@ struct DoorTrim {
     final finishes = ["white", "black", "timber", "aluminium"];
     if (!profiles.contains(interior) || !profiles.contains(exterior)) return "Unknown casing profile";
     if (!finishes.contains(finish) || !finishes.contains(thresholdFinish)) return "Unknown trim finish";
-    if (!["none", "raised", "flush", "recessed"].contains(threshold)) return "Unknown threshold profile";
+    if ((switch threshold {
+      case "none" | "raised" | "flush" | "recessed": false;
+      default: true;
+    })) {
+      return "Unknown threshold profile";
+    }
     if (width <= 0 || depth <= 0 || thickness <= 0 || recess < 0 || rise() >= o.height - o.frame())
       return "Invalid casing or threshold dimensions";
     return null;
@@ -70,7 +75,9 @@ struct DoorTrim {
 
   public function plan(o:Opening, wall:Float, draw:(Float, Float, Float, Float, Bool) -> Void):Void {
     if (threshold != "none") draw(0, -wall / 2, o.width, wall, true);
-    for (p in casing(o, wall)) if (p.z == rise()) draw(p.x, p.y - wall / 2, p.width, p.depth, false);
+    for (p in casing(o, wall)) {
+      if (p.z == rise()) draw(p.x, p.y - wall / 2, p.width, p.depth, false);
+    }
   }
 
   public function strip(o:Opening, wall:Float):TrimBox

@@ -32,9 +32,9 @@ class ToolingPanel extends MachineComponent {
     PanelCodec.encode(plan)).setToken("material",
     material));
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input), p = PanelCodec.decode(v.token("plan"));
+    final v = P.resolve(parameters(), input), p = PanelCodec.decode(v.token("plan"));
     v.setToken("plan", PanelCodec.encode(p));
-    var fp = PanelCodec.fingerprint(p);
+    final fp = PanelCodec.fingerprint(p);
     super(machinekit.component.PartNumbers.bounded("PANEL-" + p.id + "-"
       + fp.slice(fp.startIndex(), fp.utf8Bytes().textIndex(12))),
       "Tooling panel " + p.id,
@@ -44,16 +44,18 @@ class ToolingPanel extends MachineComponent {
     panelPlan = p;
     addConnector("mount", Mount, F.identity());
     addConnector("top", Mount, F.axial(0, 0, p.stock.measuredThickness));
-    for (op in p.operations) if (op.kind != OutsideProfile) {
-      var b = CastingProfileGeometry.bounds(op.contour), positive = op.side == MachiningSide.PositiveZ;
-      addConnector("cut-" + op.id,
-        Mount,
-        F.alongY(b.x + b.width / 2,
-        b.y + b.height / 2,
-        positive ? p.stock.measuredThickness : 0,
-        0,
-        0,
-        positive ? 1 : -1));
+    for (op in p.operations) {
+      if (op.kind != OutsideProfile) {
+        final b = CastingProfileGeometry.bounds(op.contour), positive = op.side == MachiningSide.PositiveZ;
+        addConnector("cut-" + op.id,
+          Mount,
+          F.alongY(b.x + b.width / 2,
+          b.y + b.height / 2,
+          positive ? p.stock.measuredThickness : 0,
+          0,
+          0,
+          positive ? 1 : -1));
+      }
     }
   }
   public function plan():PanelPlan return PanelCodec.copy(panelPlan);
@@ -61,14 +63,16 @@ class ToolingPanel extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var t = panelPlan.stock.measuredThickness, outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
-    var body = b.label(PanelCad.recordPrism(b, outer, 0, t), "Panel");
-    var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
-    for (op in panelPlan.operations) if (op.kind != OutsideProfile) {
-      var z0 = op.through ? -1e-5 : (op.side == MachiningSide.PositiveZ ? t - op.depth : -1e-5);
-      var z1 = op.through ? t + 1e-5 : (op.side == MachiningSide.PositiveZ ? t + 1e-5 : op.depth);
-      tools.push(PanelCad.recordPrism(b, op, z0, z1));
-      labels.push(op.id);
+    final t = panelPlan.stock.measuredThickness, outer = panelPlan.operations.filter(o -> o.kind == OutsideProfile)[0];
+    final body = b.label(PanelCad.recordPrism(b, outer, 0, t), "Panel");
+    final tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
+    for (op in panelPlan.operations) {
+      if (op.kind != OutsideProfile) {
+        final z0 = op.through ? -1e-5 : (op.side == MachiningSide.PositiveZ ? t - op.depth : -1e-5);
+        final z1 = op.through ? t + 1e-5 : (op.side == MachiningSide.PositiveZ ? t + 1e-5 : op.depth);
+        tools.push(PanelCad.recordPrism(b, op, z0, z1));
+        labels.push(op.id);
+      }
     }
     return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Machined panel");
   }

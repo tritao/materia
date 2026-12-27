@@ -184,7 +184,8 @@ class SurveyImport implements std.Observable {
         data.error = problem;
       }
       return Ok(data);
-    } else if (name.endsWith(".xml") || name.endsWith(".landxml")) {
+    }
+    if (name.endsWith(".xml") || name.endsWith(".landxml")) {
       data.format = "LandXML";
       data.file = path.replace("\\", "/").split("/").pop() ?? "";
       try {
@@ -202,7 +203,9 @@ class SurveyImport implements std.Observable {
           if (row.length < 3 || row.length > 64) return Err("Expected 3 to 64 survey columns");
           final names = [for (v in row) v.trim().toLowerCase()];
           function find(keys:Array<String>):Int {
-            for (i in 0...names.length) if (keys.contains(names[i])) return i;
+            for (i in 0...names.length) {
+              if (keys.contains(names[i])) return i;
+            }
             return -1;
           }
           final east = find(["x", "e", "east", "easting"]), north = find(["y", "n", "north", "northing"]);
@@ -229,7 +232,8 @@ class SurveyImport implements std.Observable {
     }
     if (data.paths.length > 0) _ = try data.linkPaths();
     if (controlsOnly && data.rows.length == 0) return Err("Supply at least one control point");
-    if (!controlsOnly && data.rows.length < 3 || data.rows.length > 2000) return Err("Supply 3 to 2000 survey points");
+    if ((!controlsOnly && data.rows.length < 3) || data.rows.length > 2000)
+      return Err("Supply 3 to 2000 survey points");
     return Ok(data);
   }
 
@@ -265,7 +269,9 @@ class SurveyImport implements std.Observable {
           lines.push(rows.length);
         }
         if (!path.outer && refs.length > 0 && refs[refs.length - 1] == label && refs.length > 2
-          && refs[0] == label) continue;
+          && refs[0] == label) {
+          continue;
+        }
         refs.push(label);
       }
       if (refs.length < (path.outer || path.hole ? 3 : 2)) return Err("Incomplete survey line");
@@ -273,7 +279,9 @@ class SurveyImport implements std.Observable {
       else if (path.outer) {
         if (boundary.length != 0) return Err("Import one outer site boundary at a time");
         for (ref in refs) boundary.push(ref);
-      } else breaklines.push(refs);
+      } else {
+        breaklines.push(refs);
+      }
     }
     return Ok(true);
   }
@@ -295,38 +303,44 @@ class SurveyImport implements std.Observable {
   function land(root:XmlElement):Result<Bool, String> {
     fixed();
     if (root.localName() != "LandXML") return Err("Expected a LandXML document");
-    for (group in root.elements("Units")) for (unit in group.children) {
-      units = switch unit.get("linearUnit") {
-        case "meter": "m";
-        case "millimeter": "mm";
-        case "centimeter": "cm";
-        case "foot": "ft";
-        default: return Err("Unsupported LandXML linear unit");
+    for (group in root.elements("Units")) {
+      for (unit in group.children) {
+        units = switch unit.get("linearUnit") {
+          case "meter": "m";
+          case "millimeter": "mm";
+          case "centimeter": "cm";
+          case "foot": "ft";
+          default: return Err("Unsupported LandXML linear unit");
+        }
+        declaredUnits = units;
       }
-      declaredUnits = units;
     }
     final sites = before.binding.value.terrain;
     final saved = sites.length == 0 || sites[0].importLandXML.length == 0 ? null : sites[0].importLandXML[0];
     final names:Map<String, Bool> = [];
-    for (group in root.elements("Surfaces")) for (node in group.elements("Surface")) {
-      final defs = node.elements("Definition");
-      if (defs.length == 0) continue;
-      if (defs.length > 1) return Err("Use one definition per LandXML surface");
-      final name = (node.get("name") ?? "").trim();
-      if (names.exists(name)) return Err("LandXML surface names must be unique");
-      names.set(name, true);
-      var count = 0, low = Math.POSITIVE_INFINITY, high = -low;
-      for (points in defs[0].elements("Pnts")) for (p in points.elements("P")) {
-        final xyz = words(p.text);
-        count++;
-        if (xyz.length != 3) continue;
-        final z = Float.parse(xyz[2]).unwrapOr(Math.NaN);
-        if (z.isFinite()) {
-          low = Math.min(low, z);
-          high = Math.max(high, z);
+    for (group in root.elements("Surfaces")) {
+      for (node in group.elements("Surface")) {
+        final defs = node.elements("Definition");
+        if (defs.length == 0) continue;
+        if (defs.length > 1) return Err("Use one definition per LandXML surface");
+        final name = (node.get("name") ?? "").trim();
+        if (names.exists(name)) return Err("LandXML surface names must be unique");
+        names.set(name, true);
+        var count = 0, low = Math.POSITIVE_INFINITY, high = -low;
+        for (points in defs[0].elements("Pnts")) {
+          for (p in points.elements("P")) {
+            final xyz = words(p.text);
+            count++;
+            if (xyz.length != 3) continue;
+            final z = Float.parse(xyz[2]).unwrapOr(Math.NaN);
+            if (z.isFinite()) {
+              low = Math.min(low, z);
+              high = Math.max(high, z);
+            }
+          }
         }
+        surfaces.push(new LandSurface(name, count, low.isFinite() ? low + " … " + high : "Unavailable", node, defs[0]));
       }
-      surfaces.push(new LandSurface(name, count, low.isFinite() ? low + " … " + high : "Unavailable", node, defs[0]));
     }
     if (surfaces.length == 0) {
       if (saved != null) return Err("The replacement has no LandXML surfaces");
@@ -335,9 +349,11 @@ class SurveyImport implements std.Observable {
     if (surfaces.length > 1 && names.exists("")) return Err("Name each LandXML surface before importing");
     if (saved != null && declaredUnits == "") units = saved.units;
     if (saved != null || surfaces.length == 1) {
-      chooseSurface(saved == null ? surfaces[0].name : saved.surface);
+      chooseSurface(saved?.surface ?? surfaces[0].name);
       if (surfaces.length == 1 && surface != null && selectionError != "") return Err(selectionError);
-    } else selectionError = "Choose a LandXML surface";
+    } else {
+      selectionError = "Choose a LandXML surface";
+    }
     return Ok(true);
   }
 
@@ -367,25 +383,30 @@ class SurveyImport implements std.Observable {
     return selectionError == "" ? Ok(true) : Err(selectionError);
 
   function readSurface(choice:LandSurface):Result<Bool, String> {
-    for (source in choice.node.elements("SourceData")) for (outer in [true, false])
-      for (container in source.elements(outer ? "Boundaries" : "Breaklines"))
-      for (line in container.elements(outer ? "Boundary" : "Breakline")) {
-      final kind = outer ? line.get("bndType") : "breakline";
-      if (outer && kind != "outer" && kind != "hide") return Err("Use outer or hide survey boundaries");
-      final lists = line.elements("PntList3D");
-      if (lists.length != 1) return Err("Supply one PntList3D for each LandXML survey line");
-      final values = words(lists[0].text);
-      if (values.length % 3 != 0) return Err("Incomplete LandXML survey coordinates");
-      final vertices:Array<Array<String>> = [];
-      for (i in 0...(values.length / 3).toInt())
-        vertices.push([
-          "L" + paths.length + "V" + i,
-          values[3 * i + 1],
-          values[3 * i],
-          values[3 * i + 2],
-          outer ? "BOUNDARY" : "BREAKLINE"
-        ]);
-      paths.push({outer: outer, hole: kind == "hide", vertices: vertices});
+    for (source in choice.node.elements("SourceData")) {
+      for (outer in [true, false]) {
+        for (container in source.elements(outer ? "Boundaries" : "Breaklines")) {
+          for (line in container.elements(outer ? "Boundary" : "Breakline")) {
+            final kind = outer ? line.get("bndType") : "breakline";
+            if (outer && kind != "outer" && kind != "hide") return Err("Use outer or hide survey boundaries");
+            final lists = line.elements("PntList3D");
+            if (lists.length != 1) return Err("Supply one PntList3D for each LandXML survey line");
+            final values = words(lists[0].text);
+            if (values.length % 3 != 0) return Err("Incomplete LandXML survey coordinates");
+            final vertices:Array<Array<String>> = [];
+            for (i in 0...(values.length / 3).toInt()) {
+              vertices.push([
+                "L" + paths.length + "V" + i,
+                values[3 * i + 1],
+                values[3 * i],
+                values[3 * i + 2],
+                outer ? "BOUNDARY" : "BREAKLINE"
+              ]);
+            }
+            paths.push({outer: outer, hole: kind == "hide", vertices: vertices});
+          }
+        }
+      }
     }
     _ = try readPoints(choice.definition, true);
     if (paths.length > 0) _ = try linkPaths();
@@ -396,23 +417,31 @@ class SurveyImport implements std.Observable {
   function readPoints(parent:XmlElement, tin:Bool):Result<Bool, String> {
     final visible:Map<String, Bool> = [];
     final omitted:Map<String, Bool> = [];
-    if (tin) for (group in parent.elements("Faces")) for (f in group.elements("F")) {
-      final ids = words(f.text);
-      if (ids.length != 3
-        || faces.length / 3 + hidden >= 4000) return Err("Expected up to 4000 triangular LandXML faces");
-      final ignore = f.get("i") == "1" || f.get("i") == "true";
-      if (ignore) hidden++;
-      for (id in ids) {
-        if (ignore) omitted.set(id, true);
-        else {
-          visible.set(id, true);
-          faces.push(id);
+    if (tin) {
+      for (group in parent.elements("Faces")) {
+        for (f in group.elements("F")) {
+          final ids = words(f.text);
+          if (ids.length != 3
+            || faces.length / 3 + hidden >= 4000) {
+            return Err("Expected up to 4000 triangular LandXML faces");
+          }
+          final ignore = f.get("i") == "1" || f.get("i") == "true";
+          if (ignore) hidden++;
+          for (id in ids) {
+            if (ignore) {
+              omitted.set(id, true);
+            }
+            else {
+              visible.set(id, true);
+              faces.push(id);
+            }
+          }
         }
       }
     }
     // Never let an empty visible mesh fall back to automatic triangulation.
     if (hidden > 0 && faces.length == 0) return Err("The selected surface has no visible triangles");
-    for (group in parent.elements(tin ? "Pnts" : "CgPoints"))
+    for (group in parent.elements(tin ? "Pnts" : "CgPoints")) {
       for (p in group.elements(tin ? "P" : "CgPoint")) {
         final xyz = words(p.text);
         final id = p.get(tin ? "id" : "name");
@@ -421,12 +450,13 @@ class SurveyImport implements std.Observable {
         rows.push([id, xyz[1], xyz[0], xyz[2], p.get("code") ?? ""]);
         lines.push(rows.length);
       }
+    }
     return Ok(true);
   }
 
   internal function declaration(id:String):String {
     final choice = surface;
-    if (choice == null) return drawing == null ? "" : drawing.declaration(this, id);
+    if (choice == null) return drawing?.declaration(this, id) ?? "";
     return "importLandXML " + Json.print(Text(file)) + " #" + id + " { surface = " + Json.print(Text(choice.name))
       + " units = " + Json.print(Text(units)) + (boundary.length > 0 ? " mappedBoundary = true" : "")
       + (breaklines.length > 0 ? " mappedBreaklines = true" : "") + " }";

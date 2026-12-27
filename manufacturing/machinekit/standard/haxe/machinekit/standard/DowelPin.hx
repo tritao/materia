@@ -82,7 +82,9 @@ class DowelPin extends MachineComponent {
 
   /** The shortest standard length of at least `minimum` mm, or null where the series ends before it. */
   public static function standardLengthAtLeast(minimum:Float):Null<Float> {
-    for (length in standardLengths()) if (length >= minimum - 1e-9) return length;
+    for (length in standardLengths()) {
+      if (length >= minimum - 1e-9) return length;
+    }
     return null;
   }
 
@@ -95,7 +97,7 @@ class DowelPin extends MachineComponent {
     if (spec == null || !(spec.diameter > 0) || !(spec.chamfer >= 0) || !(length > 2 * spec.chamfer))
       throw "Dowel pin specification has inconsistent ISO 8734 dimensions";
     var designation = 'ISO8734-${spec.size}x${Dimension.format(length)}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("DOWEL",
+    super(codeOnly ? MachineComponent.customDesignation("DOWEL",
       {spec: spec, length: length}) : designation,
       'Dowel pin ${Dimension.format(spec.diameter)} m6 x ${Dimension.format(length)} mm',
       "steel",
@@ -103,7 +105,7 @@ class DowelPin extends MachineComponent {
     this.spec = spec;
     this.length = length;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 8734")));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, length / 2));
@@ -111,8 +113,7 @@ class DowelPin extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.cylinderZ(spec.diameter / 2, 0, length), "Pin");

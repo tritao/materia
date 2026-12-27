@@ -51,10 +51,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
       "path problem pins the first complete configuration");
     check(problem.samples[1].candidates.length > request.maxCandidates,
       "native candidate problem retains all branches beyond the legacy cap");
-    for (joint in 0...6) near(problem.samples[0].candidates[0].q[joint],
-      start[joint],
-      "pinned start stays exact",
-      1e-12);
+    for (joint in 0...6) {
+      near(problem.samples[0].candidates[0].q[joint],
+        start[joint],
+        "pinned start stays exact",
+        1e-12);
+    }
     var repeated = new motionkit.robot.CandidateProblem(fixture.arm, request);
     for (sample in 0...2) {
       check(problem.samples[sample].candidates.length == repeated.samples[sample].candidates.length,
@@ -62,16 +64,20 @@ class CandidateProblemTests extends MotionKitTestSupport {
       for (i in 0...problem.samples[sample].candidates.length) {
         var candidate = problem.samples[sample].candidates[i], again = repeated.samples[sample].candidates[i];
         check(candidate.branch == again.branch, "candidate problem branch order is deterministic");
-        for (joint in 0...6) near(candidate.q[joint],
-          again.q[joint],
-          "candidate problem joints are deterministic",
-          1e-12);
+        for (joint in 0...6) {
+          near(candidate.q[joint],
+            again.q[joint],
+            "candidate problem joints are deterministic",
+            1e-12);
+        }
       }
     }
-    for (layer in problem.samples) for (candidate in layer.candidates) {
-      var expectedLabel = motionkit.kinematics.SixAxisConfiguration.of("EAIK", candidate.branch, candidate.q);
-      check(expectedLabel.accepts(candidate.configuration),
-        "deferred labels preserve native branches and physical turns");
+    for (layer in problem.samples) {
+      for (candidate in layer.candidates) {
+        var expectedLabel = motionkit.kinematics.SixAxisConfiguration.of("EAIK", candidate.branch, candidate.q);
+        check(expectedLabel.accepts(candidate.configuration),
+          "deferred labels preserve native branches and physical turns");
+      }
     }
     check(fixture.arm.numericSolveCount() == before,
       "native PathRequest candidate construction makes no numeric IK calls");
@@ -101,12 +107,15 @@ class CandidateProblemTests extends MotionKitTestSupport {
     var cellPreferences = new motionkit.robot.JointPathPreferences(solver);
     var cachedCost = cellPreferences.forProblem(fixture.arm, shiftedSpinProblem);
     for (sample in 0
-      ...shiftedSpinProblem.samples.length) for (candidate in shiftedSpinProblem.samples[sample].candidates)
-      near(cachedCost(sample, candidate),
-      motionkit.robot.JointPathPreferences.sampleWeight(shiftedSpinProblem.request.distances, sample)
-      * cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q),
-      "analytic cell preference matches per-state FK across branches and turns",
-      1e-8);
+      ...shiftedSpinProblem.samples.length) {
+      for (candidate in shiftedSpinProblem.samples[sample].candidates) {
+        near(cachedCost(sample, candidate),
+          motionkit.robot.JointPathPreferences.sampleWeight(shiftedSpinProblem.request.distances, sample)
+          * cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q),
+          "analytic cell preference matches per-state FK across branches and turns",
+          1e-8);
+      }
+    }
     var referenceCost = motionkit.robot.StructuredLadder.search(shiftedSpinProblem,
       null,
       0,
@@ -139,11 +148,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 2, 4)).plan(freeOrientationPath,
       freeOrientationRequest);
     check(fixture.arm.numericSolveCount() == freeBefore, "UR full-free structured refinement needs no numeric pose IK");
-    for (i in 0...freeOrientationCurve.q.length)
+    for (i in 0...freeOrientationCurve.q.length) {
       near(motionkit.path.PoseMath.distance(solver.forward(freeOrientationCurve.q[i]), freeOrientationRequest.poses[i]),
         0,
         "full-free serial refinement retains its hard position task",
         1e-6);
+    }
     var freeCompiler = new ProgramCompiler(solver,
       new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
       "task",
@@ -168,10 +178,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
       defer freeCompiled.dispose();
       check(freeCompiled.blocks[0].plans.length > 0, "full-free serial path reaches native validated timing");
       var nativePath = freeCompiled.blocks[0].plans[0];
-      for (j in 0...start.length) near(nativePath.evaluate(0).positions[j],
-        start[j],
-        "compiled full-free path preserves the pinned configuration",
-        1e-12);
+      for (j in 0...start.length) {
+        near(nativePath.evaluate(0).positions[j],
+          start[j],
+          "compiled full-free path preserves the pinned configuration",
+          1e-12);
+      }
     }
     var flippedFreeWaypoints = [for (p in request.poses) {
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
@@ -200,15 +212,21 @@ class CandidateProblemTests extends MotionKitTestSupport {
     flippedRefiner.constrain([for (s in freeOrientationDistances) flippedTask(s)],
       [{first: 0, last: freeOrientationDistances.length - 1}]);
     var flippedCurve = flippedRefiner.refinePath(freeOrientationDistances, flippedTask);
-    for (i in 0...flippedCurve.q.length) near(motionkit.path.PoseMath.distance(solver.forward(flippedCurve.q[i]),
-      flippedFreeRequest.poses[i]),
-      0,
-      "antipodal authored free orientation does not invalidate the selected path",
-      1e-6);
-    for (i in 0...flippedCurve.q.length) for (j in 0...start.length) near(flippedCurve.q[i][j],
-      freeOrientationCurve.q[i][j],
-      "unconstrained authored rotations do not shift the free candidate lattice",
-      1e-10);
+    for (i in 0...flippedCurve.q.length) {
+      near(motionkit.path.PoseMath.distance(solver.forward(flippedCurve.q[i]),
+        flippedFreeRequest.poses[i]),
+        0,
+        "antipodal authored free orientation does not invalidate the selected path",
+        1e-6);
+    }
+    for (i in 0...flippedCurve.q.length) {
+      for (j in 0...start.length) {
+        near(flippedCurve.q[i][j],
+          freeOrientationCurve.q[i][j],
+          "unconstrained authored rotations do not shift the free candidate lattice",
+          1e-10);
+      }
+    }
     var freeMotion = flippedRefiner.orientationMotion(freeOrientationDistances[1],
       flippedFreeRequest.poses[1],
       OrientationPolicy.Free,
@@ -252,7 +270,9 @@ class CandidateProblemTests extends MotionKitTestSupport {
         var found = false;
         for (actual in constructedBounded.samples[i].candidates) {
           var same = candidate.branch == actual.branch;
-          for (j in 0...start.length) if (Math.abs(candidate.q[j] - actual.q[j]) > 1e-10) same = false;
+          for (j in 0...start.length) {
+            if (Math.abs(candidate.q[j] - actual.q[j]) > 1e-10) same = false;
+          }
           if (same) found = true;
         }
         check(found, "bounded construction retains every feasible branch and periodic lift");
@@ -260,10 +280,14 @@ class CandidateProblemTests extends MotionKitTestSupport {
     }
     check(boundedRoute.diagnostic == null, "bounded candidate problem retains a complete route");
     near(boundedRoute.cost, selected.cost, "forward bounds preserve the exact optimal route cost", 1e-12);
-    for (i in 0...selected.candidates.length) for (j in 0...start.length) near(boundedRoute.candidates[i].q[j],
-      selected.candidates[i].q[j],
-      "forward bounds preserve selected physical joints",
-      1e-12);
+    for (i in 0...selected.candidates.length) {
+      for (j in 0...start.length) {
+        near(boundedRoute.candidates[i].q[j],
+          selected.candidates[i].q[j],
+          "forward bounds preserve selected physical joints",
+          1e-12);
+      }
+    }
     var serialSampler = new motionkit.robot.SerialCandidateSampler(fixture.arm);
     var boundedSamples = serialSampler.sample(solver.forward(end),
       start,
@@ -282,7 +306,9 @@ class CandidateProblemTests extends MotionKitTestSupport {
       1);
     var feasible = [for (candidate in allSamples) {
       var legal = true;
-      for (j in 0...start.length) if (Math.abs(candidate.q[j] - start[j]) > request.maxJump[j] + 1e-12) legal = false;
+      for (j in 0...start.length) {
+        if (Math.abs(candidate.q[j] - start[j]) > request.maxJump[j] + 1e-12) legal = false;
+      }
       if (legal) candidate;
     }];
     check(boundedSamples.length == feasible.length && boundedSamples.length > 0,
@@ -291,7 +317,9 @@ class CandidateProblemTests extends MotionKitTestSupport {
       var found = false;
       for (actual in boundedSamples) {
         var same = candidate.branch == actual.branch;
-        for (j in 0...start.length) if (Math.abs(candidate.q[j] - actual.q[j]) > 1e-10) same = false;
+        for (j in 0...start.length) {
+          if (Math.abs(candidate.q[j] - actual.q[j]) > 1e-10) same = false;
+        }
         if (same) found = true;
       }
       check(found, "native bounded sampling preserves feasible branches and joints");
@@ -315,10 +343,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
         0,
         "selected native route retains task orientation",
         1e-6);
-      for (j in 0...6) near(selected.candidates[sample].q[j],
-        selectedAgain.candidates[sample].q[j],
-        "structured route is deterministic",
-        1e-12);
+      for (j in 0...6) {
+        near(selected.candidates[sample].q[j],
+          selectedAgain.candidates[sample].q[j],
+          "structured route is deterministic",
+          1e-12);
+      }
     }
     var collisionChecks = 0;
     var collisionRoute = motionkit.robot.LazyCollisionLadder.selectWithChecks(problem, q -> {
@@ -369,8 +399,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
     for (i in 1...entries.length) {
       check(entries[i].cost >= entries[i - 1].cost - 1e-12, "alternative entries retain cost order");
       var distinct = false;
-      for (joint in 0...start.length) if (Math.abs(entries[i].candidates[0].q[joint]
-        - entries[0].candidates[0].q[joint]) > 1e-7) distinct = true;
+      for (joint in 0...start.length) {
+        if (Math.abs(entries[i].candidates[0].q[joint]
+          - entries[0].candidates[0].q[joint]) > 1e-7) {
+          distinct = true;
+        }
+      }
       check(distinct, "alternative entry changes physical joints");
     }
     var entryChecks = 0;
@@ -400,8 +434,8 @@ class CandidateProblemTests extends MotionKitTestSupport {
     check(motionkit.robot.StructuredLadder.kBestStarts(problem, 3).length == 1,
       "a pinned start produces one entry alternative");
 
-    var preference = (sample:Int, candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> sample == 1
-      && candidate == initialRoute.candidates[1] ? 1000.0 : 0.0;
+    var preference = (sample:Int, candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> (sample == 1
+      && candidate == initialRoute.candidates[1]) ? 1000.0 : 0.0;
     var preferredRoute = motionkit.robot.StructuredLadder.search(rerouteProblem, null, 0, preference);
     var preferredClearRoute = motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem,
       q -> null,
@@ -562,10 +596,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
         0,
         "refined analytic TCP preserves the task",
         1e-6);
-      for (j in 0...q.length) near(refined.q[j],
-        q[j],
-        "fixed-orientation refinement retains the continuous joint lift",
-        1e-6);
+      for (j in 0...q.length) {
+        near(refined.q[j],
+          q[j],
+          "fixed-orientation refinement retains the continuous joint lift",
+          1e-6);
+      }
       previous = refined.q;
     }
     var h = 1e-4, at = start.copy(), minus = start.copy(), plus = start.copy();
@@ -611,13 +647,15 @@ class CandidateProblemTests extends MotionKitTestSupport {
         [-0.75 * p.y, 0.75 * p.x, 0.0, 0.0, 0.0, 0.75],
         [-0.5625 * p.x, -0.5625 * p.y, 0.0, 0.0, 0.0, 0.0]);
     });
-    for (i in 0...refinedPath.s.length) for (j in 0...start.length) {
-      near(refinedPath.q[i][j],
-        start[j] + (j == 0 ? 0.75 * refinedPath.s[i] : 0),
-        "refined joint path retains the exact analytic curve",
-        1e-6);
-      near(refinedPath.qPrime[i][j], j == 0 ? 0.75 : 0, "refined joint path carries differential velocity", 1e-6);
-      near(refinedPath.qDoublePrime[i][j], 0, "refined joint path carries differential curvature", 1e-5);
+    for (i in 0...refinedPath.s.length) {
+      for (j in 0...start.length) {
+        near(refinedPath.q[i][j],
+          start[j] + (j == 0 ? 0.75 * refinedPath.s[i] : 0),
+          "refined joint path retains the exact analytic curve",
+          1e-6);
+        near(refinedPath.qPrime[i][j], j == 0 ? 0.75 : 0, "refined joint path carries differential velocity", 1e-6);
+        near(refinedPath.qDoublePrime[i][j], 0, "refined joint path carries differential curvature", 1e-5);
+      }
     }
     var globalTask = (distance:Float) -> {
       var q = start.copy();
@@ -643,23 +681,27 @@ class CandidateProblemTests extends MotionKitTestSupport {
     var sectionRefiner = new motionkit.robot.AnalyticPathRefiner(fixture.arm, sectionProblem, sectionSelection);
     var firstSection = sectionRefiner.refineSection(refinedPath.s.slice(0, 11), globalTask);
     var secondSection = sectionRefiner.refineSection(refinedPath.s.slice(10), globalTask);
-    for (section in [firstSection, secondSection]) for (i in 0...section.s.length) {
-      var globalIndex = Math.round(section.s[i] / 0.002);
-      for (j in 0...start.length) {
-        near(section.q[i][j],
-          refinedPath.q[globalIndex][j],
-          "section refinement retains global selected geometry",
-          1e-9);
-        near(section.qPrime[i][j],
-          refinedPath.qPrime[globalIndex][j],
-          "section refinement retains global redundancy rates",
-          1e-9);
+    for (section in [firstSection, secondSection]) {
+      for (i in 0...section.s.length) {
+        var globalIndex = Math.round(section.s[i] / 0.002);
+        for (j in 0...start.length) {
+          near(section.q[i][j],
+            refinedPath.q[globalIndex][j],
+            "section refinement retains global selected geometry",
+            1e-9);
+          near(section.qPrime[i][j],
+            refinedPath.qPrime[globalIndex][j],
+            "section refinement retains global redundancy rates",
+            1e-9);
+        }
       }
     }
-    for (j in 0...start.length) near(firstSection.q[firstSection.q.length - 1][j],
-      secondSection.q[0][j],
-      "independently timed sections share the same physical knot",
-      1e-9);
+    for (j in 0...start.length) {
+      near(firstSection.q[firstSection.q.length - 1][j],
+        secondSection.q[0][j],
+        "independently timed sections share the same physical knot",
+        1e-9);
+    }
     var reversalProblem = new motionkit.robot.CandidateProblem(fixture.arm,
       new PathRequest([0.0, 0.02, 0.04],
       [globalTask(0).pose, globalTask(0.02).pose, globalTask(0).pose],
@@ -683,10 +725,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
           [for (value in task.velocity) -value],
           task.acceleration);
       });
-    for (j in 0...start.length) near(arrivingSection.q[2][j],
-      departingSection.q[0][j],
-      "stop-and-reverse sections share their selected physical corner",
-      1e-9);
+    for (j in 0...start.length) {
+      near(arrivingSection.q[2][j],
+        departingSection.q[0][j],
+        "stop-and-reverse sections share their selected physical corner",
+        1e-9);
+    }
     near(arrivingSection.qPrime[2][0], 0.75, "corner arrival retains its own derivative", 1e-6);
     near(departingSection.qPrime[0][0], -0.75, "corner departure retains its own derivative", 1e-6);
     throws(() -> refiner.refineSection([0.001, 0.04], globalTask),
@@ -714,10 +758,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
       check(!timed.trajectory.validate(exactLimits).hasFailure(),
         "native extrema validation proves refined trajectory bounds");
       var finalState = timed.trajectory.evaluate(duration);
-      for (j in 0...start.length) near(finalState.positions[j],
-        end[j],
-        "timed refinement reaches the complete path endpoint",
-        1e-6);
+      for (j in 0...start.length) {
+        near(finalState.positions[j],
+          end[j],
+          "timed refinement reaches the complete path endpoint",
+          1e-6);
+      }
     } catch (error:Exception) {
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
@@ -842,7 +888,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
       MotionOp.FollowPath(entryPath,
         "task",
         0.1,
-        [new motionkit.event.PathEvent(0.0, "process-on", motionkit.event.EventValue.Digital(true))])
+        [new PathEvent(0.0, "process-on", motionkit.event.EventValue.Digital(true))])
     ]);
     var entryCompiled = entryCompiler.compile(entryProgram, current, Int64.ofInt(924));
     var entryBlock = entryCompiled.blocks[0];
@@ -911,7 +957,7 @@ class CandidateProblemTests extends MotionKitTestSupport {
     near(retainedRetreat[0], current[0], "retreat target is protected from caller mutation");
     var coneStartPose = solver.forward(start), coneEndPose = solver.forward(end);
     var coneAxis = fixture.arm.tcpPose(start).transformVectorVec(new Vec3(0, 0, 1)).toArray();
-    var authoredCone = new motionkit.path.PosePath("task",
+    var authoredCone = new PosePath("task",
       [new PoseLine(new PoseWaypoint(coneStartPose, 1e-6, 1e-6),
       new PoseWaypoint(coneEndPose, 1e-6, 1e-6),
       motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(coneAxis), 0.1),
@@ -1008,12 +1054,18 @@ class CandidateProblemTests extends MotionKitTestSupport {
         0,
         "smoothed free roll remains within task freedom",
         1e-6);
-      if (i == 0) for (j in 0...q.length) near(refined.q[j],
-        start[j],
-        "refinement recovers pinned spin from actual FK",
-        1e-6);
-      for (j in 0...q.length) check(Math.abs(refined.q[j] - previous[j]) < request.maxJump[j],
-        "free-roll refinement stays continuous");
+      if (i == 0) {
+        for (j in 0...q.length) {
+          near(refined.q[j],
+            start[j],
+            "refinement recovers pinned spin from actual FK",
+            1e-6);
+        }
+      }
+      for (j in 0...q.length) {
+        check(Math.abs(refined.q[j] - previous[j]) < request.maxJump[j],
+          "free-roll refinement stays continuous");
+      }
       previous = refined.q;
     }
     var excluded = motionkit.robot.StructuredLadder.search(problem,
@@ -1041,15 +1093,16 @@ class CandidateProblemTests extends MotionKitTestSupport {
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1));
     check(coneProblem.samples[0].candidates.length == 1,
       "pinned cone start preserves its exact spin beyond the orientation grid");
-    for (joint in 0...6) near(coneProblem.samples[0].candidates[0].q[joint],
-      start[joint],
-      "pinned cone start remains exact",
-      1e-12);
+    for (joint in 0...6) {
+      near(coneProblem.samples[0].candidates[0].q[joint],
+        start[joint],
+        "pinned cone start remains exact",
+        1e-12);
+    }
     problem.samples[1].candidates.truncate(0);
     var empty = motionkit.robot.StructuredLadder.search(problem);
     check(empty.failedSample == 1 && empty.diagnostic == "no candidates (unreachable or joint limits)",
       "Haxe native ladder distinguishes an empty candidate layer");
-
 
   }
 
@@ -1071,10 +1124,12 @@ class CandidateProblemTests extends MotionKitTestSupport {
       near(r.second, 0, "period-aware roll curvature", 1e-10);
     }
     var nonlinear = new motionkit.robot.RedundancySpline(knots, [0.0, 0.4, -0.1, 0.2]);
-    for (i in 0...knots.length) near(nonlinear.evaluate(knots[i]).value,
-      [0.0, 0.4, -0.1, 0.2][i],
-      "spline interpolates each selected knot",
-      1e-10);
+    for (i in 0...knots.length) {
+      near(nonlinear.evaluate(knots[i]).value,
+        [0.0, 0.4, -0.1, 0.2][i],
+        "spline interpolates each selected knot",
+        1e-10);
+    }
     for (i in 1...100) {
       var x = i / 100.0,
         step = 1e-5,
@@ -1155,7 +1210,6 @@ class CandidateProblemTests extends MotionKitTestSupport {
       pulls) catch (error:Exception) diagnosis = '$error';
     check(diagnosis.contains("coordinate 0") && diagnosis.contains("sustainable feed"),
       "infeasible feed reports its binding coordinate and sustainable scale");
-
 
   }
 

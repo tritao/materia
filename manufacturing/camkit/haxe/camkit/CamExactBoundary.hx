@@ -34,17 +34,19 @@ class CamExactBoundary {
   }
 
   /** Matched-radius relief centres may be isolated points discarded by regular offsets.
-	 * Supply separate vertical entries within the SAME operation/provenance, after
-	 * proving that the complete cutter disc fits the source's removable region.
-	 */
+   * Supply separate vertical entries within the SAME operation/provenance, after
+   * proving that the complete cutter disc fits the source's removable region.
+   */
   public static function reliefCenters(contour:CamContour, radius:Float, outside:Bool):Array<Vec3> {
     var result:Array<Vec3> = [], source = contour.exactBoundary;
     if (source == null) return result;
     var orientation = contour.signedArea > 0 ? 1 : -1;
-    for (s in source) if (s.center != null
-      && Math.abs(s.radius - radius) < 1e-10 && (outside ? s.sweep * orientation < 0 : s.sweep * orientation > 0)) {
-      var p = new Vec3(s.center.x, s.center.y, 0);
-      if (result.filter(q -> q.distanceTo(p) < 1e-10).length == 0) result.push(p);
+    for (s in source) {
+      if (s.center != null
+        && Math.abs(s.radius - radius) < 1e-10 && (outside ? s.sweep * orientation < 0 : s.sweep * orientation > 0)) {
+        var p = new Vec3(s.center.x, s.center.y, 0);
+        if (!result.any(q -> q.distanceTo(p) < 1e-10)) result.push(p);
+      }
     }
     if (result.length == 0) return result;
     var boundary = wire(contour), face:Null<Sketch> = null;
@@ -63,7 +65,7 @@ class CamExactBoundary {
           if (area > 1e-6) throw "CAM matched-radius relief would gouge the source boundary";
           disc.close();
         } catch (e:Exception) {
-          if (overlap != null) overlap.close();
+          overlap?.close();
           disc.close();
           throw e;
         }
@@ -72,7 +74,7 @@ class CamExactBoundary {
       boundary.close();
       return result;
     } catch (e:Exception) {
-      if (face != null) face.close();
+      face?.close();
       boundary.close();
       throw e;
     }
@@ -84,20 +86,26 @@ class CamExactBoundary {
     // A cutter-sized circular hole has a point centreline, supplied by reliefCenters.
     if (!outside && source.length > 0 && source[0].center != null) {
       var center = source[0].center;
-      if (source.filter(s -> s.center == null
-        || s.center.distanceTo(center) > 1e-10 || Math.abs(s.radius - radius) > 1e-10).length == 0) return [];
+      if (!source.any(s -> s.center == null
+        || s.center.distanceTo(center) > 1e-10 || Math.abs(s.radius - radius) > 1e-10)) {
+        return [];
+      }
     }
     var boundary = wire(contour), shifted:Null<Curve> = null;
     var owned:Array<cadkit.Edge> = [];
     try {
       shifted = boundary.offset((outside ? 1 : -1) * LengthUnit.metresToMm(radius));
       if (shifted.shape.subshapeCount(CadKit.ShapeKind.Wire)
-        != 1) throw "CAM exact offset splits or exhausts the profile";
+        != 1) {
+        throw "CAM exact offset splits or exhausts the profile";
+      }
       var edges = shifted.shape.edges();
       for (i in 0...edges.count()) owned.push(edges.at(i));
       var sampled = CamContour.fromEdges(owned, "mm", contour.chordTolerance);
       if (outside ? Math.abs(sampled.signedArea) <= Math.abs(contour.signedArea) : Math.abs(sampled.signedArea)
-        >= Math.abs(contour.signedArea)) throw "CAM exact offset has incorrect material side";
+        >= Math.abs(contour.signedArea)) {
+        throw "CAM exact offset has incorrect material side";
+      }
       var result:Array<PathGeometry> = [];
       for (edge in owned) {
         var shape = edge.cloneShape();
@@ -105,14 +113,18 @@ class CamExactBoundary {
         var kind = shape.curveKind();
         var a = shape.positionAt(0), b = shape.positionAt(1);
         if (Math.abs(a.get_z()) > 1e-7
-          || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
+          || Math.abs(b.get_z()) > 1e-7) {
+          throw "CAM exact offset is outside its work plane";
+        }
         if (kind == CadKit.CurveKind.Line) {
           result.push(Line(new Vec3(LengthUnit.mmToMetres(a.get_x()), LengthUnit.mmToMetres(a.get_y()), depth),
             new Vec3(LengthUnit.mmToMetres(b.get_x()), LengthUnit.mmToMetres(b.get_y()), depth)));
         } else if (kind == CadKit.CurveKind.Circle) {
           var axis = shape.edgeAxis(), center = axis.get_origin(), circleRadius = axis.get_radius();
           if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
-            || circleRadius <= 0) throw "CAM exact offset circle is outside its work plane";
+            || circleRadius <= 0) {
+            throw "CAM exact offset circle is outside its work plane";
+          }
           // positionAt follows increasing curve parameters; edge topology
           // can reverse tangentAt, so the axis determines the arc sign.
           var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
@@ -122,7 +134,9 @@ class CamExactBoundary {
             LengthUnit.mmToMetres(circleRadius),
             Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
             sign * shape.edgeLength() / circleRadius));
-        } else throw "CAM exact offset needs planar lines and arcs";
+        } else {
+          throw "CAM exact offset needs planar lines and arcs";
+        }
       }
       result = connect(result);
       for (e in owned) e.close();
@@ -133,15 +147,15 @@ class CamExactBoundary {
       return result;
     } catch (e:Exception) {
       for (edge in owned) edge.close();
-      if (shifted != null) shifted.close();
+      shifted?.close();
       boundary.close();
       throw e;
     }
   }
 
   /** Native edge enumeration is unordered. Join exact endpoints, reversing
-	 * each line/arc as needed; never bridge a gap with an extra cutting move.
-	 */
+   * each line/arc as needed; never bridge a gap with an extra cutting move.
+   */
   static function connect(edges:Array<PathGeometry>):Array<PathGeometry> {
     if (edges.length == 0) throw "CAM exact offset has no edges";
     var remaining = edges.copy(), first = remaining.shift();
@@ -162,18 +176,22 @@ class CamExactBoundary {
       }
       if (match < 0) throw "CAM exact offset has an open boundary";
       var edge = remaining.splice(match, 1)[0];
-      if (reverse) edge = switch edge {
-        case Line(a, b):
-          Line(b, a);
-        case Arc(center, radius, start, sweep):
-          Arc(center, radius, start + sweep, -sweep);
-        case _:
-          throw "CAM exact offset needs planar lines and arcs";
-      };
+      if (reverse) {
+        edge = switch edge {
+          case Line(a, b):
+            Line(b, a);
+          case Arc(center, radius, start, sweep):
+            Arc(center, radius, start + sweep, -sweep);
+          case _:
+            throw "CAM exact offset needs planar lines and arcs";
+        };
+      }
       result.push(edge);
     }
     if (point(result[result.length - 1],
-      true).distanceTo(point(result[0], false)) >= 1e-9) throw "CAM exact offset has an open boundary";
+      true).distanceTo(point(result[0], false)) >= 1e-9) {
+      throw "CAM exact offset has an open boundary";
+    }
     return result;
   }
 

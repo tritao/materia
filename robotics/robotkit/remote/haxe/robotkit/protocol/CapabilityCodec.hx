@@ -39,7 +39,9 @@ class CapabilityCodec {
   }
   public static function decode(value:RobotCapabilities, id:robotkit.core.RobotId):robotkit.core.RobotCapabilities {
     if (value == null || value.controlModes == null
-      || value.execution == null || value.timing == null || value.streams == null) throw "Invalid robot capabilities";
+      || value.execution == null || value.timing == null || value.streams == null) {
+      throw "Invalid robot capabilities";
+    }
     var modes:Array<robotkit.core.JointTargetMode> = [for (mode in value.controlModes) switch mode {
       case "position":
         Position;

@@ -116,7 +116,7 @@ class DocumentHxonProjection {
         sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
         sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
         final radiusParam = sketchFeature.radius;
-        if (radiusParam != null) radiusParam.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        radiusParam?.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "cylinder":
         final cylFeature = feature as? CylinderAlongFeature
           ?? throw new ParametricError("expected cylinder feature: " + prefix);
@@ -127,7 +127,7 @@ class DocumentHxonProjection {
         final amt:Null<Parameter> = if (feature is PocketFeature) feature.depth
           else if (feature is ExtrudeFeature) feature.amount
           else throw new ParametricError("expected extrude or pocket feature: " + prefix);
-        if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
+        amt?.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
         final revFeature = feature as? RevolveFeature
           ?? throw new ParametricError("expected revolve feature: " + prefix);
@@ -169,8 +169,8 @@ class DocumentHxonProjection {
       case "sheetHem":
         final sh = feature as? SheetHemFeature ?? throw new ParametricError("expected sheetHem feature: " + prefix);
         sh.length.set(requireLength(evaluator, prefix + ".length", mmPerUnit));
-        if (sh.gap != null) sh.gap.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
-        if (sh.radius != null) sh.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        sh.gap?.set(requireLength(evaluator, prefix + ".gap", mmPerUnit));
+        sh.radius?.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "sheetCorner":
         final sc = feature as? SheetCornerFeature
           ?? throw new ParametricError("expected sheetCorner feature: " + prefix);

@@ -26,8 +26,8 @@ class CastInsert extends MachineComponent {
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(Undeclared))),
     P.text("body", InsertBodyCodec.encode(Primitive(Box(35, 400, 20)))),
     P.text("origin",
-      materia.project.CanonicalJson.write(materia.casting
-      .InsertOrigin.InsertOriginCodec.record(Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec
+      .record(Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec
       .draft(materia.casting.InsertMaterial.InsertMaterials
       .specification(materia.casting.InsertMaterial.C45Bright)))))),
     P.length("positionTolerance", 0.01),
@@ -48,12 +48,12 @@ class CastInsert extends MachineComponent {
       null,
       false,
       new ComponentValues().setToken("role", InsertRole.GenericMount)).numbered(v -> {
-        var id = v.token("partId");
+        final id = v.token("partId");
         return 'CAST-INSERT-${(id == "" ? v.token("label") : id).toUpperCase().split(" ").join("-")}';
       }).procured(v -> {
-      var body = InsertBodyCodec.decode(v.token("body"));
-      var holes = InsertHoles.records(v.token("holes"));
-      var origin = materia.casting.InsertOrigin.InsertOriginCodec
+      final body = InsertBodyCodec.decode(v.token("body"));
+      final holes = InsertHoles.records(v.token("holes"));
+      final origin = materia.casting.InsertOrigin.InsertOriginCodec
         .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")), body,
         holes);
       return switch origin {
@@ -61,8 +61,8 @@ class CastInsert extends MachineComponent {
         case Catalogue(product): Buy(product.manufacturer, product.reference, null);
       };
     }).requiring(v -> {
-      var body = InsertBodyCodec.decode(v.token("body"));
-      var terms = [
+      final body = InsertBodyCodec.decode(v.token("body"));
+      final terms = [
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null,
           InsertBodyCodec.height(body)),
         machinekit.component.Procurement.ProcurementCodec.requirement("positionTolerance", "mm", null,
@@ -82,23 +82,25 @@ class CastInsert extends MachineComponent {
   }
 
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(parameters(), overrides);
-    var body = InsertBodyCodec.decode(v.token("body"));
-    var holes = InsertHoles.records(v.token("holes"));
+    final v = P.resolve(parameters(), overrides);
+    final body = InsertBodyCodec.decode(v.token("body"));
+    final holes = InsertHoles.records(v.token("holes"));
     v.setToken("body", InsertBodyCodec.encode(body));
     v.setToken("holes", InsertHoles.fromNeutral(holes));
     v.setToken("interfaces",
       materia.project.CanonicalJson
-      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(materia.casting
-      .InterfaceRequirement.InterfaceRequirements
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements
+      .records(materia.casting.InterfaceRequirement.InterfaceRequirements
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))))));
-    var origin = materia.casting.InsertOrigin.InsertOriginCodec
+    final origin = materia.casting.InsertOrigin.InsertOriginCodec
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")),
       body,
       holes);
     if (origin is Fabricated(manufacturing)) {
       if (manufacturing.material.grade
-        != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
+        != v.token("stockMaterial")) {
+        throw "Insert manufacturing grade differs from source stock";
+      }
       materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
         holes,
         materia.casting.InterfaceRequirement.InterfaceRequirements
@@ -106,7 +108,7 @@ class CastInsert extends MachineComponent {
     }
     v.setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
-    var anchorage =
+    final anchorage =
       materia.casting.InsertAnchorage.InsertAnchorageCodec
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("anchorage")));
     materia.casting.InsertAnchorage.InsertAnchorageCodec.references(anchorage,
@@ -119,42 +121,48 @@ class CastInsert extends MachineComponent {
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
     if (v.token("label").trim() == "") throw "Insert needs a label";
-    var materialId = stockMaterialId(materia.casting.InsertMaterial.InsertMaterials.read(v.token("stockMaterial")));
+    final materialId = stockMaterialId(materia.casting.InsertMaterial.InsertMaterials.read(v.token("stockMaterial")));
     if (v.get("material") != null && materialkit.MaterialLibrary.fromSpec(v.token("material"))
-      != materialId) throw "Cast insert material differs from its declared stock grade";
+      != materialId) {
+      throw "Cast insert material differs from its declared stock grade";
+    }
     super("CAST-IN-INSERT",
       "Cast-in steel " + v.token("label") + ", " + v.token("finish"),
       materialkit.MaterialLibrary.require(materialId).physical.spec,
       false,
       v);
-    var basis = switch origin {
+    final basis = switch origin {
       case Fabricated(_): "Stated";
       case Catalogue(product): product.geometryBasis == NominalStudy ? "Assumed" : "Catalog";
     };
-    var source = switch origin {
+    final source = switch origin {
       case Fabricated(_): "";
       case Catalogue(product): product.document;
     };
-    var stock = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(body) {
+    final stock = switch InsertBodyCodec.mouth(body) {
       case Box(width, depth, height):
         {width: width, depth: depth, height: height};
       case Cylinder(diameter, _):
-        {width: diameter, depth: diameter, height: materia.casting.InsertSpec.InsertBodyCodec.height(body)};
+        {width: diameter, depth: diameter, height: InsertBodyCodec.height(body)};
     };
-    var interfaces =
+    final interfaces =
       materia.casting.InterfaceRequirement.InterfaceRequirements
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces")));
-    var finished = switch materia.casting.InsertFinishing.assess(body, interfaces) {
+    final finished = switch materia.casting.InsertFinishing.assess(body, interfaces) {
       case Resolved(steel):
         steel;
       case Invalid(_), Unsupported(_):
         null;
     };
-    var serviceStock = finished == null ? null : materia.casting.InsertFinishing.box(finished);
+    final serviceStock = finished == null ? null : materia.casting.InsertFinishing.box(finished);
     if (serviceStock != null && finished != null
-      && finished.removedSteel.length > 0) for (hole in holes) materia.casting.InsertStages.validateServiceHole(hole,
-      serviceStock);
-    var holeInterfaces = serviceStock == null ? InsertHoles.facet(holes,
+      && finished.removedSteel.length > 0) {
+      for (hole in holes) {
+        materia.casting.InsertStages.validateServiceHole(hole,
+          serviceStock);
+      }
+    }
+    final holeInterfaces = serviceStock == null ? InsertHoles.facet(holes,
       stock.width, stock.depth, stock.height) : InsertHoles.facet(holes,
       serviceStock.width,
       serviceStock.depth,
@@ -166,10 +174,12 @@ class CastInsert extends MachineComponent {
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", basis).setToken("errorsBasis", "Assumed").setToken("source", source)));
-    if (buildStage() == materia.casting.InsertStages.InsertStage.Service) addFacet(sourceDesign);
+    if (buildStage() == materia.casting.InsertStages.InsertStage.Service) {
+      addFacet(sourceDesign);
+    }
     else {
       sourceDesign.check(this);
-      var selected = materia.casting.InsertStages.holes({
+      final selected = materia.casting.InsertStages.holes({
         body: body,
         holes: holes,
         origin: origin,
@@ -177,16 +187,20 @@ class CastInsert extends MachineComponent {
         interfaces: sourceDesign.precisionRequirements()
       },
         buildStage());
-      var physical = InsertHoles.facet(selected, stock.width, stock.depth, stock.height);
+      final physical = InsertHoles.facet(selected, stock.width, stock.depth, stock.height);
       addFacet(physical);
     }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    if (buildStage() == materia.casting.InsertStages.InsertStage.Service && serviceStock != null) addConnector("top",
-      Mount,
-      AssemblyFrames.axial(serviceStock.x + serviceStock.width / 2,
-      serviceStock.y + serviceStock.depth / 2,
-      serviceStock.z + serviceStock.height));
-    else addConnector("top", Mount, AssemblyFrames.axial(0, 0, stock.height));
+    if (buildStage() == materia.casting.InsertStages.InsertStage.Service && serviceStock != null) {
+      addConnector("top",
+        Mount,
+        AssemblyFrames.axial(serviceStock.x + serviceStock.width / 2,
+        serviceStock.y + serviceStock.depth / 2,
+        serviceStock.z + serviceStock.height));
+    }
+    else {
+      addConnector("top", Mount, AssemblyFrames.axial(0, 0, stock.height));
+    }
   }
 
   public static function boxValues(width:Float, depth:Float,
@@ -194,25 +208,26 @@ class CastInsert extends MachineComponent {
     InsertBodyCodec.encode(Primitive(Box(width, depth, height))));
 
   /** Grade and the attached manufacturing choices are authored together, so a
-	 * recipe rebuild never depends on whether defaults were resolved beforehand.
-	 */
-  public static function manufacturedValues(material:materia.casting
-    .InsertMaterial):ComponentValues return new ComponentValues().setToken("stockMaterial",
+   * recipe rebuild never depends on whether defaults were resolved beforehand.
+   */
+  public static function manufacturedValues(material:materia.casting.InsertMaterial):ComponentValues return new ComponentValues()
+    .setToken("stockMaterial",
     material).setToken("origin",
     materia.project.CanonicalJson
-    .write(materia.casting.InsertOrigin.InsertOriginCodec.record(Fabricated(materia.casting.InsertManufacturing
-    .InsertManufacturingCodec.draft(materia.casting.InsertMaterial.InsertMaterials.specification(material))))));
+    .write(materia.casting.InsertOrigin.InsertOriginCodec
+    .record(Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec
+    .draft(materia.casting.InsertMaterial.InsertMaterials.specification(material))))));
 
   /** Explicit source authoring for holes which must exist during the pour.
-	 * Bought-part mounting holes use their separate connector/clearance-budget route.
-	 */
+   * Bought-part mounting holes use their separate connector/clearance-budget route.
+   */
   public static function precastHoles(values:ComponentValues, encodedHoles:String):ComponentValues {
-    var result = values.copy(), holes = InsertHoles.records(encodedHoles);
-    var origin = materia.casting.InsertOrigin.InsertOriginCodec
+    final result = values.copy(), holes = InsertHoles.records(encodedHoles);
+    final origin = materia.casting.InsertOrigin.InsertOriginCodec
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
       holes);
-    var updatedOrigin = switch origin {
+    final updatedOrigin = switch origin {
       case Fabricated(manufacturing):
         materia.casting.InsertOrigin.Fabricated({
           material: manufacturing.material,
@@ -237,8 +252,7 @@ class CastInsert extends MachineComponent {
     height:Float} return InsertBodyCodec.box(bodySpec(),
     id);
 
-  public function insertMaterial():materia.casting.InsertMaterial.InsertMaterialSpec return materia.casting
-    .InsertMaterial.InsertMaterials
+  public function insertMaterial():materia.casting.InsertMaterial.InsertMaterialSpec return materia.casting.InsertMaterial.InsertMaterials
     .specification(materia.casting.InsertMaterial.InsertMaterials.read(parameterToken("stockMaterial")));
 
   public function buildStage():materia.casting.InsertStages.InsertStage return materia.casting.InsertStages
@@ -246,7 +260,7 @@ class CastInsert extends MachineComponent {
 
   /** Complete source design; the published physical facet follows buildStage. */
   public function insertSpec():materia.casting.InsertSpec {
-    var body = bodySpec(), holes = InsertHoles.copy(sourceDesign);
+    final body = bodySpec(), holes = InsertHoles.copy(sourceDesign);
     return {
       body: body,
       anchorage: materia.casting.InsertAnchorage.InsertAnchorageCodec
@@ -261,7 +275,7 @@ class CastInsert extends MachineComponent {
   }
 
   override function get_bom():BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return switch insertSpec().origin {
       case Fabricated(_):
         {
@@ -306,19 +320,19 @@ class CastInsert extends MachineComponent {
    * against the insert's own pattern. Steel; the thread is the full-thread depth the hole records, through or blind as drilled.
    */
   override public function fasteningFaces():Array<BoltedFace> {
-    var faces:Array<BoltedFace> = [],
+    final faces:Array<BoltedFace> = [],
       groups:Array<{
         frame:materia.assembly.AssemblyRecord.AssemblyFrame,
         holes:Array<materia.casting.InsertHole>
       }> = [];
     for (hole in insertSpec().holes) {
-      var thread = hole.thread;
+      final thread = hole.thread;
       if (thread == null || Math.abs(thread.majorDiameter - Math.round(thread.majorDiameter)) > 1e-9) continue;
       var found = false;
       for (group in groups) {
-        var local = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(group.frame),
+        final local = AssemblyFrames.compose(AssemblyFrames.inverse(group.frame),
           hole.frame);
-        var z = materia.assembly.AssemblyFrames.transformVector(local, 0, 0, 1);
+        final z = AssemblyFrames.transformVector(local, 0, 0, 1);
         if (Math.abs(local.z) < 1e-6 && z.z > 0.9999) {
           group.holes.push(hole);
           found = true;
@@ -330,21 +344,25 @@ class CastInsert extends MachineComponent {
     var index = 0;
     for (group in groups) {
       // One thread size and depth per face: holes of other sizes in the plane are another face.
-      var sizes = new Map<String, Array<materia.casting.InsertHole>>();
+      final sizes = new Map<String, Array<materia.casting.InsertHole>>();
       for (hole in group.holes) {
-        var thread = hole.thread;
+        final thread = hole.thread;
         if (thread == null) continue;
-        var size = "M" + Math.round(thread.majorDiameter);
-        if (!sizes.exists(size)) sizes.set(size, []);
-        sizes.get(size).push(hole);
+        final size = "M" + Math.round(thread.majorDiameter);
+        var list = sizes.get(size);
+        if (list == null) {
+          list = [];
+          sizes.set(size, list);
+        }
+        list.push(hole);
       }
-      var names = [for (name in sizes.keys()) name];
+      final names = [for (name in sizes.keys()) name];
       std.Comparison.sort(names);
       for (size in names) {
-        var holes = sizes.get(size), first = holes[0];
-        var points = [for (hole in holes) {
-          var at = materia.assembly.AssemblyFrames.transformPoint(materia.assembly.AssemblyFrames
-            .compose(materia.assembly.AssemblyFrames.inverse(group.frame), hole.frame), 0, 0, 0);
+        final holes = sizes.get(size), first = holes[0];
+        final points = [for (hole in holes) {
+          final at = AssemblyFrames.transformPoint(AssemblyFrames.compose(AssemblyFrames.inverse(group.frame),
+            hole.frame), 0, 0, 0);
           ({x: at.x, y: at.y}:machinekit.component.BoltedFace.BoltHole);
         }];
         var depth = first.threadDepth ?? first.depth;
@@ -363,7 +381,9 @@ class CastInsert extends MachineComponent {
 
   override public function setMaterial(spec:String):Void {
     if (materialkit.MaterialLibrary.fromSpec(spec) != stockMaterialId(materia.casting.InsertMaterial.InsertMaterials
-      .read(parameterToken("stockMaterial")))) throw "Cast insert material differs from its declared stock grade";
+      .read(parameterToken("stockMaterial")))) {
+      throw "Cast insert material differs from its declared stock grade";
+    }
     super.setMaterial(spec);
   }
 }

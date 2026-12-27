@@ -60,10 +60,10 @@ internal class CadProjection {
     try {
       final result = cad.createObject(name);
       result.setProperty(TypedProperty.token("bim.class", BimSchema.Project, BimSchema.ElementClass));
-      if (tx != null) tx.commit();
+      tx?.commit();
       return result;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -93,10 +93,10 @@ internal class CadProjection {
       cad.createRelationship(BimSchema.Contains,
         new ElementReference(cad.id, storeyId),
         new ElementReference(cad.id, result.id));
-      if (tx != null) tx.commit();
+      tx?.commit();
       return result;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -118,16 +118,16 @@ internal class CadProjection {
       final member = cad.createElement(name, body);
       member.setProperty(TypedProperty.token("bim.class", kind, BimSchema.ElementClass));
       if (tx != null) cad.recompute();
-      if (tx != null) tx.commit();
+      tx?.commit();
       return member;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
 
   static function createAggregatedObject(cad:Document, name:String, classification:String, parentId:ElementId,
-      parentClass:String, ?configure:Element->Void):Element {
+      parentClass:String, ?configure:(Element) -> Void):Element {
     final parent = cad.element(parentId);
     if (bimClass(parent) != parentClass)
       throw new BimError("expected " + parentClass + " aggregate parent: " + parentId.value);
@@ -139,10 +139,10 @@ internal class CadProjection {
       cad.createRelationship(BimSchema.Aggregates,
         new ElementReference(cad.id, parentId),
         new ElementReference(cad.id, result.id));
-      if (tx != null) tx.commit();
+      tx?.commit();
       return result;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -151,10 +151,10 @@ internal class CadProjection {
     final tx = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       final result = stageAddToStorey(cad, storeyId, elementId);
-      if (tx != null) tx.commit();
+      tx?.commit();
       return result;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -193,9 +193,9 @@ internal class CadProjection {
     try {
       removeContainmentFor(cad, elementId);
       cad.removeElement(elementId);
-      if (tx != null) tx.commit();
+      tx?.commit();
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -204,21 +204,30 @@ internal class CadProjection {
     final element = cad.element(elementId);
     final classification = bimClass(element);
     if (classification != BimSchema.Project && classification != BimSchema.Site
-      && classification != BimSchema.Building && classification != BimSchema.Storey)
+      && classification != BimSchema.Building && classification != BimSchema.Storey) {
       throw new BimError("element is not a BIM spatial container: " + elementId.value);
-    for (relationship in cad.relationshipsForElement(elementId)) if ((relationship.typeName == BimSchema.Aggregates
-      || relationship.typeName == BimSchema.Contains)
-      && relationship.source.documentId.value == cad.id.value && relationship.source.elementId.value == elementId.value)
-      throw new BimError("spatial container still has children: " + elementId.value);
+    }
+    for (relationship in cad.relationshipsForElement(elementId)) {
+      if ((relationship.typeName == BimSchema.Aggregates
+        || relationship.typeName == BimSchema.Contains)
+        && relationship.source.documentId.value == cad.id.value
+        && relationship.source.elementId.value == elementId.value) {
+        throw new BimError("spatial container still has children: " + elementId.value);
+      }
+    }
     final tx = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
-      for (relationship in cad.relationshipsForElement(elementId)) if ((relationship.typeName == BimSchema.Aggregates
-        || relationship.typeName == BimSchema.Contains) && relationship.target.documentId.value == cad.id.value
-        && relationship.target.elementId.value == elementId.value) cad.removeRelationship(relationship.id);
+      for (relationship in cad.relationshipsForElement(elementId)) {
+        if ((relationship.typeName == BimSchema.Aggregates
+          || relationship.typeName == BimSchema.Contains) && relationship.target.documentId.value == cad.id.value
+          && relationship.target.elementId.value == elementId.value) {
+          cad.removeRelationship(relationship.id);
+        }
+      }
       cad.removeElement(elementId);
-      if (tx != null) tx.commit();
+      tx?.commit();
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -258,9 +267,12 @@ internal class CadProjection {
     if (!cad.hasActiveTransaction()) throw new BimError("wall removal requires an active transaction");
     wallRole(cad, wallId);
     if (openingsForWall(cad, wallId).length != 0) throw new BimError("wall still hosts openings: " + wallId.value);
-    for (element in cad.allElements()) if (element.placementParent != null
-      && element.placementParent.elementId.value == wallId.value)
-      throw new BimError("wall still has placement child: " + element.id.value);
+    for (element in cad.allElements()) {
+      if (element.placementParent != null
+        && element.placementParent.elementId.value == wallId.value) {
+        throw new BimError("wall still has placement child: " + element.id.value);
+      }
+    }
     removeContainmentFor(cad, wallId);
     cad.removeElement(wallId);
   }
@@ -271,8 +283,9 @@ internal class CadProjection {
     final authored = element.property("bim.authoredFeature");
     if (classification == null || classification.type != TypedProperty.TypeToken
       || classification.tokenDomain != "bim.element-class" || classification.value != "wall"
-      || authored == null || authored.type != TypedProperty.TypeFeatureReference)
+      || authored == null || authored.type != TypedProperty.TypeFeatureReference) {
       throw new BimError("element is not a hosted wall: " + id.value);
+    }
     final reference = authored.value.asReference();
     if (reference.documentId != cad.id.value || reference.targetType != PersistentReference.FeatureTarget)
       throw new BimError("wall authored feature reference is invalid: " + id.value);
@@ -341,16 +354,17 @@ internal class CadProjection {
     if (definition.document != cad) throw new BimError(label + " definition belongs to another document");
     final typeClass = definition.property("bim.class");
     if (typeClass == null || typeClass.type != TypedProperty.TypeToken
-      || typeClass.tokenDomain != BimSchema.DefinitionClass || typeClass.value != expectedType)
+      || typeClass.tokenDomain != BimSchema.DefinitionClass || typeClass.value != expectedType) {
       throw new BimError("definition is not a BIM " + label + " Type: " + definition.id.value);
+    }
     final tx = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       final result = cad.createInstance(name, definition);
       result.setProperty(TypedProperty.token("bim.class", elementClass, BimSchema.ElementClass));
-      if (tx != null) tx.commit();
+      tx?.commit();
       return result;
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       throw error;
     }
   }
@@ -365,8 +379,9 @@ internal class CadProjection {
 
   public static function stageOpeningDimension(cad:Document, opening:InstanceElement, name:String, mm:Float):Void {
     if (!cad.hasActiveTransaction() || opening.document != cad
-      || hostRelationshipForOpening(cad, opening.id) == null)
+      || hostRelationshipForOpening(cad, opening.id) == null) {
       throw new BimError("hosted opening edit requires an active transaction");
+    }
     if (name != "width" && name != "height" && name != "depth" && name != "frameThickness")
       throw new BimError("unknown opening dimension " + name);
     final def = cad.definition(opening.definitionId);
@@ -404,9 +419,9 @@ internal class CadProjection {
       removeContainmentFor(cad, openingId);
       cad.removeElement(openingId);
       if (tx != null) cad.recompute();
-      if (tx != null) tx.commit();
+      tx?.commit();
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       synchronizeHostPlacementAuthority(cad);
       throw error;
     }
@@ -420,25 +435,33 @@ internal class CadProjection {
 
   public static function openingsForWall(cad:Document, wallId:ElementId):Array<HostRelationship> {
     final result:Array<HostRelationship> = [];
-    for (rel in cad.allRelationships()) if (rel.typeName == "bim.host"
-      && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == wallId.value)
-      result.push(toHostRelationship(cad, rel));
+    for (rel in cad.allRelationships()) {
+      if (rel.typeName == "bim.host"
+        && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == wallId.value) {
+        result.push(toHostRelationship(cad, rel));
+      }
+    }
     result.sort((a, b) -> std.Comparison.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 
   public static function allRelationships(cad:Document):Array<HostRelationship> {
     final result:Array<HostRelationship> = [];
-    for (rel in cad.allRelationships()) if (rel.typeName == "bim.host")
-      result.push(toHostRelationship(cad, rel));
+    for (rel in cad.allRelationships()) {
+      if (rel.typeName == "bim.host")
+        result.push(toHostRelationship(cad, rel));
+    }
     result.sort((a, b) -> std.Comparison.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 
   static function hostRelationshipForOpening(cad:Document, openingId:ElementId):Null<Relationship> {
-    for (rel in cad.relationshipsForElement(openingId)) if (rel.typeName == "bim.host"
-      && rel.source.documentId.value == cad.id.value && rel.source.elementId.value == openingId.value)
-      return rel;
+    for (rel in cad.relationshipsForElement(openingId)) {
+      if (rel.typeName == "bim.host"
+        && rel.source.documentId.value == cad.id.value && rel.source.elementId.value == openingId.value) {
+        return rel;
+      }
+    }
     return null;
   }
 
@@ -452,8 +475,9 @@ internal class CadProjection {
     final outputProperty = relationship.property("output");
     if (unhostPlacementProperty == null || unhostPlacementProperty.type != TypedProperty.TypePlacement
       || outputProperty == null || outputProperty.type != TypedProperty.TypeToken
-      || outputProperty.tokenDomain != "bim.host-output")
+      || outputProperty.tokenDomain != "bim.host-output") {
       throw new BimError("BIM host relationship metadata is incomplete: " + relationship.id.value);
+    }
     var parent:Null<ElementReference> = null;
     final parentProperty = relationship.property("unhostParent");
     if (parentProperty != null) {
@@ -534,9 +558,9 @@ internal class CadProjection {
       if (before != null && before.wallId.value != next.wallId.value) rebuildWall(cad, before.wallId);
       rebuildWall(cad, next.wallId);
       if (tx != null) cad.recompute();
-      if (tx != null) tx.commit();
+      tx?.commit();
     } catch (error:Exception) {
-      if (tx != null) tx.cancel();
+      tx?.cancel();
       synchronizeHostPlacementAuthority(cad);
       throw error;
     }
@@ -560,13 +584,15 @@ internal class CadProjection {
       || Math.abs(origin.z - candidate.sill) > 1e-7 || Math.abs(plane.xDirection.x - 1) > 1e-7
       || Math.abs(plane.xDirection.y) > 1e-7 || Math.abs(plane.xDirection.z) > 1e-7
       || Math.abs(plane.normal.x) > 1e-7 || Math.abs(plane.normal.y) > 1e-7
-      || Math.abs(plane.normal.z - 1) > 1e-7))
+      || Math.abs(plane.normal.z - 1) > 1e-7)) {
       throw new BimError("opening " + opening.id.value + " placement does not match its host coordinates");
+    }
     if (checkDepth && Math.abs(opening.resolved("depth") - wall.thickness) > 1e-7)
       throw new BimError("opening " + opening.id.value + " depth does not match wall " + wall.elementId.value);
     if (candidate.along < 0 || candidate.sill < 0 || candidate.along + width > wall.length
-      || candidate.sill + height > wall.height)
+      || candidate.sill + height > wall.height) {
       throw new BimError("opening " + opening.id.value + " lies outside wall " + wall.elementId.value);
+    }
     for (other in openingsForWall(cad, wall.elementId)) {
       if (other.openingId.value == opening.id.value) continue;
       final otherInstance = cad.element(other.openingId) as? InstanceElement
@@ -574,8 +600,9 @@ internal class CadProjection {
       if (candidate.along < other.along + otherInstance.resolved("width")
         && other.along < candidate.along + width
         && candidate.sill < other.sill + otherInstance.resolved("height")
-        && other.sill < candidate.sill + height)
+        && other.sill < candidate.sill + height) {
         throw new BimError("opening " + opening.id.value + " overlaps opening " + other.openingId.value);
+      }
     }
   }
 
@@ -593,19 +620,22 @@ internal class CadProjection {
 
   public static function synchronizeHostPlacementAuthority(cad:Document):Void {
     final hosted = new Map<String, Bool>();
-    for (rel in cad.allRelationships()) if (rel.typeName == "bim.host" && rel.source.documentId.value == cad.id.value) {
-      hosted.set(rel.source.elementId.value, true);
-      final value = toHostRelationship(cad, rel);
-      final opening = cad.element(value.openingId);
-      opening.restorePlacementDerived(true);
-      final plane = opening.localPlacement.location.plane;
-      final desired = new Placement(new Plane(new Vector(value.along, 0, value.sill), Vector.X(), Vector.Z()));
-      if (opening.placementParent == null || opening.placementParent.documentId.value != cad.id.value
-        || opening.placementParent.elementId.value != value.wallId.value
-        || plane.origin.x != value.along || plane.origin.y != 0 || plane.origin.z != value.sill
-        || plane.xDirection.x != 1 || plane.xDirection.y != 0 || plane.xDirection.z != 0
-        || plane.normal.x != 0 || plane.normal.y != 0 || plane.normal.z != 1)
-        cad.restoreElementPlacement(opening, desired, new ElementReference(cad.id, value.wallId));
+    for (rel in cad.allRelationships()) {
+      if (rel.typeName == "bim.host" && rel.source.documentId.value == cad.id.value) {
+        hosted.set(rel.source.elementId.value, true);
+        final value = toHostRelationship(cad, rel);
+        final opening = cad.element(value.openingId);
+        opening.restorePlacementDerived(true);
+        final plane = opening.localPlacement.location.plane;
+        final desired = new Placement(new Plane(new Vector(value.along, 0, value.sill), Vector.X(), Vector.Z()));
+        if (opening.placementParent == null || opening.placementParent.documentId.value != cad.id.value
+          || opening.placementParent.elementId.value != value.wallId.value
+          || plane.origin.x != value.along || plane.origin.y != 0 || plane.origin.z != value.sill
+          || plane.xDirection.x != 1 || plane.xDirection.y != 0 || plane.xDirection.z != 0
+          || plane.normal.x != 0 || plane.normal.y != 0 || plane.normal.z != 1) {
+          cad.restoreElementPlacement(opening, desired, new ElementReference(cad.id, value.wallId));
+        }
+      }
     }
     for (element in cad.allElements()) {
       if (element.kind != "instance") continue;
@@ -618,15 +648,19 @@ internal class CadProjection {
 
   static function synchronizeLevelPlacements(cad:Document):Void {
     synchronizeHostPlacementAuthority(cad);
-    for (wall in allWallRoles(cad)) if (wall.levelBody != null) {
-      final element = cad.element(wall.elementId);
-      final origin = element.localPlacement.location.plane.origin;
-      final desired = wall.baseElevation();
-      if (origin.z != desired) cad.restoreElementPlacement(element,
-        new Placement(new Plane(new Vector(origin.x, origin.y, desired),
-        element.localPlacement.location.plane.xDirection,
-        element.localPlacement.location.plane.normal)),
-        element.placementParent);
+    for (wall in allWallRoles(cad)) {
+      if (wall.levelBody != null) {
+        final element = cad.element(wall.elementId);
+        final origin = element.localPlacement.location.plane.origin;
+        final desired = wall.baseElevation();
+        if (origin.z != desired) {
+          cad.restoreElementPlacement(element,
+            new Placement(new Plane(new Vector(origin.x, origin.y, desired),
+            element.localPlacement.location.plane.xDirection,
+            element.localPlacement.location.plane.normal)),
+            element.placementParent);
+        }
+      }
     }
   }
 
@@ -636,9 +670,10 @@ internal class CadProjection {
     final layers = WallLayers.detach(cad, wall);
     var oldCut:Null<BooleanFeature> = null;
     final currentOutput = wall.output;
-    if (currentOutput != null && currentOutput != role.uncutOutput)
+    if (currentOutput != null && currentOutput != role.uncutOutput) {
       oldCut = currentOutput as? BooleanFeature
         ?? throw new BimError("Expected boolean cut feature on wall: " + wallId.value);
+    }
     if (oldCut != null) {
       final oldCollection = oldCut.second as? ToolCollectionFeature
         ?? throw new BimError("Expected tool collection on wall cut: " + wallId.value);
@@ -692,14 +727,20 @@ internal class CadProjection {
       || classification == BimSchema.Slab;
 
   static function ensureNoSpatialParent(cad:Document, childId:ElementId, relationshipType:String):Void {
-    for (rel in cad.relationshipsForElement(childId)) if (rel.typeName == relationshipType
-      && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == childId.value)
-      throw new BimError("BIM spatial object already has a " + relationshipType + " parent: " + childId.value);
+    for (rel in cad.relationshipsForElement(childId)) {
+      if (rel.typeName == relationshipType
+        && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == childId.value) {
+        throw new BimError("BIM spatial object already has a " + relationshipType + " parent: " + childId.value);
+      }
+    }
   }
 
   static function removeContainmentFor(cad:Document, elementId:ElementId):Void {
-    for (rel in cad.relationshipsForElement(elementId)) if (rel.typeName == BimSchema.Contains
-      && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == elementId.value)
-      cad.removeRelationship(rel.id);
+    for (rel in cad.relationshipsForElement(elementId)) {
+      if (rel.typeName == BimSchema.Contains
+        && rel.target.documentId.value == cad.id.value && rel.target.elementId.value == elementId.value) {
+        cad.removeRelationship(rel.id);
+      }
+    }
   }
 }

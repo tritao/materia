@@ -18,7 +18,9 @@ class AssemblyModelSmoke {
     if (reversed.definition() == reversed.definition()) throw "Definition exposes mutable model data";
     var namedA = reversed.definition("a"), namedB = reversed.definition("b");
     if (namedA.id != "a"
-      || namedB.id != "b" || reversed.definition().id != "assembly") throw "Definition export changed the model id";
+      || namedB.id != "b" || reversed.definition().id != "assembly") {
+      throw "Definition export changed the model id";
+    }
     near(reversed.definition().occurrences[2].initialPose.x, 0, "definition retains recorded placement");
     throws(() -> reversed.place("leaf", AssemblyFrames.identity()), "cannot be placed independently");
     reversed.place("root", at(200));
@@ -135,7 +137,7 @@ class AssemblyModelSmoke {
     return model;
   }
 
-  static function at(x:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0,
+  static function at(x:Float):AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0,
     1);
 
   static function near(actual:Float, expected:Float, label:String):Void {
@@ -156,7 +158,9 @@ class AssemblyModelSmoke {
     model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", new AssemblyVector(0, 0, 1));
     var roles = [for (joint in model.definition().joints) joint.id + ":" + joint.role].join(",");
     if (roles
-      != "crank:tree,coupler:tree,rocker:tree,pin:closure") throw 'the loop-closing joint becomes a closure: $roles';
+      != "crank:tree,coupler:tree,rocker:tree,pin:closure") {
+      throw 'the loop-closing joint becomes a closure: $roles';
+    }
     // Mating back up the tree (the parent hangs below the child) closes a loop too.
     model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", new AssemblyVector(0, 0, 1));
     if (model.definition().joints[4].role != "closure") throw "a joint whose parent hangs below its child is a closure";
@@ -165,7 +169,7 @@ class AssemblyModelSmoke {
       "no coordinate of its own");
   }
 
-  static function throws(action:Void->Void, fragment:String):Void {
+  static function throws(action:() -> Void, fragment:String):Void {
     try {
       action();
     } catch (error:Exception) {

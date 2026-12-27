@@ -33,7 +33,7 @@ class SupplierFasteners {
     var assembly = new MachineAssembly(), plan = new SourcingPlan();
     assembly.group("Hardware samples");
     var geometry:Array<JsonValue> = [];
-    var exportStep = std.process.Environment.arguments().indexOf("--export-step") >= 0;
+    var exportStep = std.process.Environment.arguments().contains("--export-step");
     var directory = output + "/step";
     if (exportStep && !std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (i in 0...mappings.length) {
@@ -41,7 +41,9 @@ class SupplierFasteners {
       var typeId = mapping.string("type_id"), propertyClass = values.string("propertyClass");
       var supplierId = SupplierJson.text(mapping, "supplier_id"), sku = SupplierJson.text(mapping, "sku");
       if (typeId != "machinekit.standard.socket-head-cap-screw"
-        || (propertyClass != "A2-70" && propertyClass != "8.8")) throw "Unsupported fastener mapping";
+        || (propertyClass != "A2-70" && propertyClass != "8.8")) {
+        throw "Unsupported fastener mapping";
+      }
       var screw = cast(library.create(supplierId, sku), SocketHeadCapScrew);
       var part = screw.geometry();
       var filename = screw.designation + ".step";
@@ -55,7 +57,9 @@ class SupplierFasteners {
           {
             defer roundtrip.close();
             if (!roundtrip.valid()
-              || Math.abs(roundtrip.volume() - part.volume()) > 0.0001) throw "STEP roundtrip changed fastener volume";
+              || Math.abs(roundtrip.volume() - part.volume()) > 0.0001) {
+              throw "STEP roundtrip changed fastener volume";
+            }
           }
           var bytes = std.crypto.Sha256.digest(std.fs.Files.read(directory + "/" + filename).unwrap());
           var hex = new StringBuilder();
@@ -90,9 +94,13 @@ class SupplierFasteners {
       }));
     }
     var bom = assembly.billOfMaterials();
-    for (line in bom.lines()) if (line.quantity != 2) throw "Expected two occurrences per engineering part";
+    for (line in bom.lines()) {
+      if (line.quantity != 2) throw "Expected two occurrences per engineering part";
+    }
     var sourced = plan.lines(SourcingDocuments.procurement(assembly));
-    for (line in sourced) if (line.status != "review_required") throw "Unreviewed offer qualified unexpectedly";
+    for (line in sourced) {
+      if (line.status != "review_required") throw "Unreviewed offer qualified unexpectedly";
+    }
     save(output + "/geometry.json", geometry);
     save(output + "/engineering-bom.json", bom.lines());
     save(output + "/sourcing-bom.json", sourced);
@@ -134,7 +142,9 @@ class SupplierFasteners {
       ]);
       var other = new DrawingExtrusionProfile(changedSource);
       if (drawing.profileDesignation()
-        != other.profileDesignation()) throw "Supplier changed section geometry identity";
+        != other.profileDesignation()) {
+        throw "Supplier changed section geometry identity";
+      }
       if (systemId != null) {
         var mismatchedBoundsRejected = false;
         try TSlotExtrusion.forSystem("TSLOT-40-SLOT8",
@@ -148,17 +158,22 @@ class SupplierFasteners {
         drawing);
       var member = new ProfileMember(profile, 100, "unspecified"), shape = member.geometry();
       profileAssembly.addComponent("profile-" + sku, member);
-      for (offer in profileOffers) if (offer.string("sku") == sku
-        && offer.string("source_section_sha256") == section.string("source_sha256")) {
-        var offerSupplier = SupplierJson.text(offer, "supplier_id");
-        // The published price is per metre, so it is no unit price of a cut length.
-        profilePlan.add(SupplierJson.offer(offer, offerSupplier + ":" + sku, member.bom.partNumber, offerSupplier, sku,
-          null),
-          SourcingPlan.find(SourcingDocuments.procurement(profileAssembly), member.bom.partNumber));
+      for (offer in profileOffers) {
+        if (offer.string("sku") == sku
+          && offer.string("source_section_sha256") == section.string("source_sha256")) {
+          var offerSupplier = SupplierJson.text(offer, "supplier_id");
+          // The published price is per metre, so it is no unit price of a cut length.
+          profilePlan.add(SupplierJson.offer(offer, offerSupplier + ":" + sku, member.bom.partNumber, offerSupplier,
+            sku,
+            null),
+            SourcingPlan.find(SourcingDocuments.procurement(profileAssembly), member.bom.partNumber));
+        }
       }
       var bounds = shape.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
       if (Math.abs(high.get_x() - low.get_x() - dimensions[0]) > 0.02 || Math.abs(high.get_y()
-        - low.get_y() - dimensions[1]) > 0.02) throw "Drawing section native bounds differ from supplier dimensions";
+        - low.get_y() - dimensions[1]) > 0.02) {
+        throw "Drawing section native bounds differ from supplier dimensions";
+      }
       var volume = shape.volume();
       shape.close();
       var longer = profile.geometry(250);
@@ -182,13 +197,16 @@ class SupplierFasteners {
     save(output + "/profile-validation.json", profileResults);
     var savedProfiles = profileAssembly.encode(), reloadedProfiles = MachineAssembly.decode(savedProfiles);
     if (CanonicalJson.write(profileAssembly.billOfMaterials().lines())
-      != CanonicalJson.write(reloadedProfiles.billOfMaterials().lines()))
+      != CanonicalJson.write(reloadedProfiles.billOfMaterials().lines())) {
       throw "Measured profile BOM changed on reload";
+    }
     var originalProfiles = profileAssembly.components(), restoredProfiles = reloadedProfiles.components();
     for (i in 0...originalProfiles.length) {
       var original = originalProfiles[i].component, restored = restoredProfiles[i].component;
       if (original.geometryKey()
-        != restored.geometryKey()) throw "Measured section geometry identity changed on reload";
+        != restored.geometryKey()) {
+        throw "Measured section geometry identity changed on reload";
+      }
       var a = original.geometry(), b = restored.geometry();
       if (!b.valid() || Math.abs(a.volume() - b.volume()) > 0.001) throw "Measured section geometry changed on reload";
       a.close();
@@ -196,37 +214,45 @@ class SupplierFasteners {
     }
     std.fs.Files.writeText(output + "/profiles.assembly.json", savedProfiles).unwrap();
     var profileLines = profilePlan.lines(SourcingDocuments.procurement(profileAssembly));
-    for (line in profileLines) if (line.selected != null || line.offers.length != 1 || line.estimatedLinePriceMinor
-      != null) throw "Profile sourcing must remain optional and require a cut-length quote";
+    for (line in profileLines) {
+      if (line.selected != null || line.offers.length != 1 || line.estimatedLinePriceMinor
+        != null) {
+        throw "Profile sourcing must remain optional and require a cut-length quote";
+      }
+    }
     save(output + "/profile-sourcing-bom.json", profileLines);
     var assets = SupplierJson.rows(SupplierJson.read(output + "/cad/library.json"), "assets");
-    for (asset in assets) if (asset.bool("usable_geometry") == true
-      && asset.string("identity_status") == "table_linked") {
-      var file = SupplierJson.text(asset, "file"), sha256 = SupplierJson.text(asset, "sha256");
-      var wrongHashRejected = false;
-      try new SupplierCadComponent(output + "/" + file,
-        "invalid", "test", "Test") catch (_:Exception) wrongHashRejected = true;
-      if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
-      var reference = new SupplierCadComponent(output + "/" + file,
-        sha256,
-        "CAD-" + sha256.substr(0, 16).toUpperCase(),
-        "Supplier reference; mounting interfaces unqualified");
-      var shape = reference.geometry();
-      reference.close();
-      if (!shape.valid()
-        || reference.connectors().length != 0) throw "Invalid CAD reference ownership or inferred mounts";
-      shape.close();
-      var useAfterCloseRejected = false;
-      try reference.geometry() catch (_:Exception) useAfterCloseRejected = true;
-      if (!useAfterCloseRejected) throw "Supplier import did not close";
-      save(output + "/imported-reference-example.json",
-        {
-          bom: reference.bom,
-          assetId: asset.field("asset_id"),
-          geometrySource: "supplier_cad",
-          mountingFrameStatus: "unverified"
-        });
-      break;
+    for (asset in assets) {
+      if (asset.bool("usable_geometry") == true
+        && asset.string("identity_status") == "table_linked") {
+        var file = SupplierJson.text(asset, "file"), sha256 = SupplierJson.text(asset, "sha256");
+        var wrongHashRejected = false;
+        try new SupplierCadComponent(output + "/" + file,
+          "invalid", "test", "Test") catch (_:Exception) wrongHashRejected = true;
+        if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
+        var reference = new SupplierCadComponent(output + "/" + file,
+          sha256,
+          "CAD-" + sha256.substr(0, 16).toUpperCase(),
+          "Supplier reference; mounting interfaces unqualified");
+        var shape = reference.geometry();
+        reference.close();
+        if (!shape.valid()
+          || reference.connectors().length != 0) {
+          throw "Invalid CAD reference ownership or inferred mounts";
+        }
+        shape.close();
+        var useAfterCloseRejected = false;
+        try reference.geometry() catch (_:Exception) useAfterCloseRejected = true;
+        if (!useAfterCloseRejected) throw "Supplier import did not close";
+        save(output + "/imported-reference-example.json",
+          {
+            bom: reference.bom,
+            assetId: asset.field("asset_id"),
+            geometrySource: "supplier_cad",
+            mountingFrameStatus: "unverified"
+          });
+        break;
+      }
     }
     println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
   }

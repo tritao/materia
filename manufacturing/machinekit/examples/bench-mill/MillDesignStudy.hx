@@ -77,62 +77,66 @@ class MillDesignStudy {
       var total = 0.0;
       for (mass in masses) total += mass.mass;
       var worst = 0.0;
-      for (x in [-l.xHalfTravel, l.xHalfTravel]) for (y in [-l.yHalfTravel, l.yHalfTravel]) for (q in [z.lower, 0.0]) {
-        state.setJoint("xyStage/x", x);
-        state.setJoint("xyStage/y", y);
-        state.setJoint("zAxis/z", q);
-        state.forwardKinematics();
-        var inverse = F.inverse(state.worldPose(study.rail));
-        var points = [for (id in study.blocks) {
-          var p = state.worldConnector(id, "top");
-          F.transformPoint(inverse, p.x, p.y, p.z);
-        }];
-        var cx = 0.0, cy = 0.0, cz = 0.0;
-        var minX = points[0].x, maxX = minX, minZ = points[0].z, maxZ = minZ;
-        for (p in points) {
-          cx += p.x / 4;
-          cy += p.y / 4;
-          cz += p.z / 4;
-          minX = Math.min(minX, p.x);
-          maxX = Math.max(maxX, p.x);
-          minZ = Math.min(minZ, p.z);
-          maxZ = Math.max(maxZ, p.z);
-        }
-        var shaft = state.worldPose(study.screw), drive = F.transformPoint(inverse, shaft.x, shaft.y, shaft.z);
-        var support = new GuideSupport((maxX - minX) * 0.001,
-          (maxZ - minZ) * 0.001,
-          (drive.x - cx) * 0.001,
-          (drive.y - cy) * 0.001);
-        var tool = state.worldConnector("spindle/tool", "tip");
-        var tip = F.transformPoint(inverse, tool.x, tool.y, study.id == "z" ? tool.z : l.tableTop + 50);
-        for (loadCase in 0...8) {
-          var w:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
-          var ax = (loadCase & 1) == 0 ? -1.0 : 1.0,
-            ay = (loadCase & 2) == 0 ? -1.0 : 1.0,
-            az = (loadCase & 4) == 0 ? -1.0 : 1.0;
-          for (i in 0...moving.length) {
-            var mass = masses[i], c = mass.centreOfMass;
-            var world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
-            var p = F.transformPoint(inverse, world.x, world.y, world.z);
-            var force = F.transformVector(inverse, -mass.mass * ax, -mass.mass * ay, mass.mass * (-9.80665 - az));
-            w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
-          }
-          if (study.id != "z") {
-            var p = F.transformPoint(inverse, 0, l.centreY, l.tableTop + 50);
-            var force = F.transformVector(inverse, -20 * ax, -20 * ay, 20 * (-9.80665 - az));
-            w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
-          }
-          for (cuttingCase in 0...8) {
-            var force = F.transformVector(inverse,
-              (cuttingCase & 1) == 0 ? -500 : 500,
-              (cuttingCase & 2) == 0 ? -500 : 500,
-              (cuttingCase & 4) == 0 ? -500 : 500);
-            var cut = add(w, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001,
-              (tip.z - cz) * 0.001);
-            worst = Math.max(worst,
-              support.requireCapacity(cut,
-              machinekit.motion.LinearRailSystem.rating(study.id == "z" ? z.block.spec : l.block.spec).staticLoad,
-              2));
+      for (x in [-l.xHalfTravel, l.xHalfTravel]) {
+        for (y in [-l.yHalfTravel, l.yHalfTravel]) {
+          for (q in [z.lower, 0.0]) {
+            state.setJoint("xyStage/x", x);
+            state.setJoint("xyStage/y", y);
+            state.setJoint("zAxis/z", q);
+            state.forwardKinematics();
+            var inverse = F.inverse(state.worldPose(study.rail));
+            var points = [for (id in study.blocks) {
+              var p = state.worldConnector(id, "top");
+              F.transformPoint(inverse, p.x, p.y, p.z);
+            }];
+            var cx = 0.0, cy = 0.0, cz = 0.0;
+            var minX = points[0].x, maxX = minX, minZ = points[0].z, maxZ = minZ;
+            for (p in points) {
+              cx += p.x / 4;
+              cy += p.y / 4;
+              cz += p.z / 4;
+              minX = Math.min(minX, p.x);
+              maxX = Math.max(maxX, p.x);
+              minZ = Math.min(minZ, p.z);
+              maxZ = Math.max(maxZ, p.z);
+            }
+            var shaft = state.worldPose(study.screw), drive = F.transformPoint(inverse, shaft.x, shaft.y, shaft.z);
+            var support = new GuideSupport((maxX - minX) * 0.001,
+              (maxZ - minZ) * 0.001,
+              (drive.x - cx) * 0.001,
+              (drive.y - cy) * 0.001);
+            var tool = state.worldConnector("spindle/tool", "tip");
+            var tip = F.transformPoint(inverse, tool.x, tool.y, study.id == "z" ? tool.z : l.tableTop + 50);
+            for (loadCase in 0...8) {
+              var w:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
+              var ax = (loadCase & 1) == 0 ? -1.0 : 1.0,
+                ay = (loadCase & 2) == 0 ? -1.0 : 1.0,
+                az = (loadCase & 4) == 0 ? -1.0 : 1.0;
+              for (i in 0...moving.length) {
+                var mass = masses[i], c = mass.centreOfMass;
+                var world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
+                var p = F.transformPoint(inverse, world.x, world.y, world.z);
+                var force = F.transformVector(inverse, -mass.mass * ax, -mass.mass * ay, mass.mass * (-9.80665 - az));
+                w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
+              }
+              if (study.id != "z") {
+                var p = F.transformPoint(inverse, 0, l.centreY, l.tableTop + 50);
+                var force = F.transformVector(inverse, -20 * ax, -20 * ay, 20 * (-9.80665 - az));
+                w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
+              }
+              for (cuttingCase in 0...8) {
+                var force = F.transformVector(inverse,
+                  (cuttingCase & 1) == 0 ? -500 : 500,
+                  (cuttingCase & 2) == 0 ? -500 : 500,
+                  (cuttingCase & 4) == 0 ? -500 : 500);
+                var cut = add(w, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001,
+                  (tip.z - cz) * 0.001);
+                worst = Math.max(worst,
+                  support.requireCapacity(cut,
+                  machinekit.motion.LinearRailSystem.rating(study.id == "z" ? z.block.spec : l.block.spec).staticLoad,
+                  2));
+              }
+            }
           }
         }
       }

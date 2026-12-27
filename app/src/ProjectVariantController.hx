@@ -25,10 +25,10 @@ class ProjectVariantController implements Observable {
   final session:ProjectDocumentSession;
   final simulation:ApplicationSimulation;
   final requestChange:(Void -> Void) -> Void;
-  final changed:Void->Void;
-  final installed:Void->Void;
-  final blocked:Void->Bool;
-  final events:Null<Void->Null<EventPump>>;
+  final changed:() -> Void;
+  final installed:() -> Void;
+  final blocked:() -> Bool;
+  final events:Null<() -> Null<EventPump>>;
   var generation = -1;
   var variants:Array<ProjectVariant> = [];
   @:allow(tests.HeadlessEditorProfile) var failure:Null<String> = null;
@@ -50,10 +50,10 @@ class ProjectVariantController implements Observable {
   public function new(session:ProjectDocumentSession,
       simulation:ApplicationSimulation,
       requestChange:(Void -> Void) -> Void,
-      changed:Void->Void,
-      installed:Void->Void,
-      blocked:Void->Bool,
-      ?events:Void->Null<EventPump>) {
+      changed:() -> Void,
+      installed:() -> Void,
+      blocked:() -> Bool,
+      ?events:() -> Null<EventPump>) {
     this.session = session;
     this.simulation = simulation;
     this.requestChange = requestChange;
@@ -106,14 +106,18 @@ class ProjectVariantController implements Observable {
     failure = null;
     failedLoad = null;
     var path = session.projectReference;
-    if (path != null && !ProjectSourceLoader.isPrebuilt(path)) try variants =
-      ProjectVariants.read(path) catch (error:Exception) failure = '$error';
+    if (path != null && !ProjectSourceLoader.isPrebuilt(path)) {
+      try variants =
+        ProjectVariants.read(path) catch (error:Exception) failure = '$error';
+    }
   }
   public function snapshot():ProjectVariantState {
     var selected = session.projectVariant, summary = "", activeLabel:Null<String> = null;
-    for (variant in variants) if (variant.id == selected) {
-      summary = variant.summary;
-      activeLabel = variant.label;
+    for (variant in variants) {
+      if (variant.id == selected) {
+        summary = variant.summary;
+        activeLabel = variant.label;
+      }
     }
     return {
       variants: variants.copy(),
@@ -132,21 +136,29 @@ class ProjectVariantController implements Observable {
   public function navigation(occurrence:String):Null<materia.project.SceneSourceMap.SceneNavigation> {
     var id = app.editor.ViewportPresentation.occurrenceId(occurrence);
     var state = snapshot(), links = session.navigation;
-    if (links != null) for (link in links) if (link.occurrence == id
-      && state.variants.filter(variant -> variant.id == link.variant).length == 1) return link;
+    if (links != null) {
+      for (link in links) {
+        if (link.occurrence == id
+          && state.variants.count(variant -> variant.id == link.variant) == 1) {
+          return link;
+        }
+      }
+    }
     return null;
   }
   public function navigate(link:materia.project.SceneSourceMap.SceneNavigation):Void {
     var declared = navigation(link.occurrence);
     if (declared == null
-      || declared.variant != link.variant || declared.target != link.target) throw "Unknown scene navigation";
+      || declared.variant != link.variant || declared.target != link.target) {
+      throw "Unknown scene navigation";
+    }
     select(link.variant, link.target);
   }
   public function select(id:String, ?target:String):Void {
     attempt++;
     var state = snapshot();
     if (!state.switchAllowed || id == state.selected) return;
-    if (state.variants.filter(v -> v.id == id).length != 1) throw 'Unknown project variant "$id"';
+    if (state.variants.count(v -> v.id == id) != 1) throw 'Unknown project variant "$id"';
     var path = session.projectReference, expectedGeneration = session.generation;
     if (path == null) return;
     final selectedPath = path;
@@ -158,7 +170,9 @@ class ProjectVariantController implements Observable {
       failedLoad = null;
       requested = id;
       targetSelection = target;
-      for (variant in variants) if (variant.id == id) loadingLabel = variant.label;
+      for (variant in variants) {
+        if (variant.id == id) loadingLabel = variant.label;
+      }
       final pump = events == null ? null : events();
       loading = new ProjectLoadJob(selectedPath, id, pump == null ? null : new WakingLoadControl(pump));
       syncLoadingStatus();
@@ -177,22 +191,26 @@ class ProjectVariantController implements Observable {
       return;
     }
     loading = null;
-    if (!task.wasCancelled()) try {
-      var candidate = task.take();
-      if (simulation.isActive()) throw "Stop simulation before changing project variants";
-      var path = reference;
-      if (path == null) throw "Project source is missing";
-      var target = targetSelection;
-      if (target != null && candidate.objects.filter(item -> item.id
-        == ProjectSceneId.of(target)).length != 1) throw "Linked project occurrence is missing: " + target;
-      session.openGeneratedProject(candidate, path);
-      if (target != null) session.scene.select(session.assemblySceneId(target));
-      targetSelection = null;
-      sync();
-      installed();
-    } catch (error:Exception) {
-      failure = "Could not load project variant: " + '$error';
-      failedLoad = {id: requested, target: targetSelection};
+    if (!task.wasCancelled()) {
+      try {
+        var candidate = task.take();
+        if (simulation.isActive()) throw "Stop simulation before changing project variants";
+        var path = reference;
+        if (path == null) throw "Project source is missing";
+        var target = targetSelection;
+        if (target != null && candidate.objects.count(item -> item.id
+          == ProjectSceneId.of(target)) != 1) {
+          throw "Linked project occurrence is missing: " + target;
+        }
+        session.openGeneratedProject(candidate, path);
+        if (target != null) session.scene.select(session.assemblySceneId(target));
+        targetSelection = null;
+        sync();
+        installed();
+      } catch (error:Exception) {
+        failure = "Could not load project variant: " + '$error';
+        failedLoad = {id: requested, target: targetSelection};
+      }
     }
     changed();
   }
@@ -201,7 +219,7 @@ class ProjectVariantController implements Observable {
     if (task != null) {
       task.control.cancel();
       final waking = task.control as? WakingLoadControl;
-      if (waking != null) waking.wakeOn(null);
+      waking?.wakeOn(null);
     }
     loading = null;
     loadingPhase = "";
@@ -213,8 +231,8 @@ class ProjectVariantController implements Observable {
 
   function syncLoadingStatus():Bool {
     var task = loading;
-    var phase = task == null ? "" : task.control.currentPhase();
-    var elapsed = task == null ? 0 : task.elapsedSeconds().toInt();
+    var phase = task?.control?.currentPhase() ?? "";
+    var elapsed = task?.elapsedSeconds()?.toInt() ?? 0;
     var cancelling = task != null && task.control.isCancelled();
     if (phase == loadingPhase && elapsed == loadingElapsedSeconds && cancelling == loadingCancelling)
       return false;

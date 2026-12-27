@@ -333,7 +333,9 @@ internal class MepRoutePlanners {
       if (list == null) {
         roomOrder.push(key);
         byRoom.set(key, [t]);
-      } else list.push(t);
+      } else {
+        list.push(t);
+      }
     }
 
     // Build loft trunk path through any pinned via waypoints first.
@@ -363,7 +365,7 @@ internal class MepRoutePlanners {
       final space = storey.spaces.find(s -> s.id == roomKey);
       final chains = space != null
         ? MepRoutingGeometry.partitionSkirtingChains(storey, space, group, skirtingZ, insetMm, radius)
-        : [for (ep in group)[MepRoutingGeometry.makeDirectSkirtingEntry(storey, ep, insetMm)]];
+        : [for (ep in group) [MepRoutingGeometry.makeDirectSkirtingEntry(storey, ep, insetMm)]];
       for (chain in chains) allChains.push({roomKey: roomKey, space: space, chain: chain});
     }
 
@@ -410,9 +412,10 @@ internal class MepRoutePlanners {
         for (ci in indices) {
           final jx = Math.round(dropSpecs[ci].roomX) * 1.0;
           final targetSpine = new Pt3(jx, spineY, trunkZ);
-          if (Math.abs(targetSpine.x - spineCur.x) >= 1.0)
+          if (Math.abs(targetSpine.x - spineCur.x) >= 1.0) {
             spineCur = MepRoutingGeometry.routeLoftSpan(router, spineCur, targetSpine, 0.0, radius, loft.clearance,
               storey, spineHops, spinePath);
+          }
           final jId = '${circuit.id}_tj${ci + 1}';
           final jNode = new Pt3(spineCur.x, spineCur.y, spineCur.z, jId, true);
           spinePath[spinePath.length - 1] = jNode;
@@ -454,10 +457,13 @@ internal class MepRoutePlanners {
       final footNodes:Array<Pt3> = [];
       for (idx in 0...chain.length) {
         final entry = chain[idx];
-        if (space != null)
+        if (space != null) {
           cur = MepRoutingGeometry.appendSkirtingWalk(router, cur, space, entry.footX, entry.footY, skirtingZ, insetMm,
             path);
-        else cur = MepRoutingGeometry.appendOrthogonalXY(cur, entry.footX, entry.footY, skirtingZ, path);
+        }
+        else {
+          cur = MepRoutingGeometry.appendOrthogonalXY(cur, entry.footX, entry.footY, skirtingZ, path);
+        }
         final footId = idx < chain.length - 1 ? '${chainId}_foot_${idx + 1}' : "";
         final footNode = new Pt3(entry.footX, entry.footY, skirtingZ, footId, footId != "");
         if (MepRoutingGeometry.dist3(path[path.length - 1], footNode) < 0.05) path[path.length - 1] = footNode;
@@ -628,11 +634,12 @@ internal class MepRoutePlanners {
         trunkZ:Float
       } {
     final total = router.boardCircuitTotals.get(source.point.id) ?? 1;
-    if (total <= 1 || circuit.via.length > 0)
+    if (total <= 1 || circuit.via.length > 0) {
       return {
         anchor: ensureBoardLoftRoot(router, circuit, source, requestedTrunkZ, radius, clearance),
         trunkZ: requestedTrunkZ
       };
+    }
 
     var hubs = router.boardHubs.get(source.point.id);
     final baseZ = router.boardHubBaseZ.get(source.point.id) ?? requestedTrunkZ;
@@ -828,9 +835,10 @@ internal class MepRoutePlanners {
     // Build orthogonal XY polyline according to corridor policy.
     final xy = buildPipeXY(router, storey, from, to, pipe.corridor, pipe.diameterMm / 2);
     var totalHoriz = 0.0;
-    for (i in 1...xy.length)
+    for (i in 1...xy.length) {
       totalHoriz += Math.sqrt((xy[i].x - xy[i - 1].x) * (xy[i].x - xy[i - 1].x)
         + (xy[i].y - xy[i - 1].y) * (xy[i].y - xy[i - 1].y));
+    }
 
     final availableFall = from.point.z - to.point.z;
     final requiredFall = totalHoriz * (minSlopePercent / 100.0);
@@ -976,12 +984,14 @@ internal class MepRoutePlanners {
       final frame = findServiceFrameOnWall(router, storey, wallId);
       if (frame != null) {
         final chaseCoord = serviceFramePipeCoord(router, frame, radius);
-        if (frame.alongX()) return MepRoutingGeometry.dedupXY([
-          {x: ax, y: ay},
-          {x: ax, y: chaseCoord},
-          {x: bx, y: chaseCoord},
-          {x: bx, y: by}
-        ]);
+        if (frame.alongX()) {
+          return MepRoutingGeometry.dedupXY([
+            {x: ax, y: ay},
+            {x: ax, y: chaseCoord},
+            {x: bx, y: chaseCoord},
+            {x: bx, y: by}
+          ]);
+        }
         return MepRoutingGeometry.dedupXY([
           {x: ax, y: ay},
           {x: chaseCoord, y: ay},
@@ -992,12 +1002,14 @@ internal class MepRoutePlanners {
       final wall = storey.walls.find(w -> w.id == wallId || router.plan.wallBlock(w.id)?.id == wallId);
       if (wall != null) {
         final face = MepRoutingGeometry.wallAt(wall, 0.0, MepRoutingGeometry.wallDefaultSide(wall), radius + 15.0);
-        if (wall.vertical) return MepRoutingGeometry.dedupXY([
-          {x: ax, y: ay},
-          {x: face.x, y: ay},
-          {x: face.x, y: by},
-          {x: bx, y: by}
-        ]);
+        if (wall.vertical) {
+          return MepRoutingGeometry.dedupXY([
+            {x: ax, y: ay},
+            {x: face.x, y: ay},
+            {x: face.x, y: by},
+            {x: bx, y: by}
+          ]);
+        }
         return MepRoutingGeometry.dedupXY([
           {x: ax, y: ay},
           {x: ax, y: face.y},
@@ -1033,7 +1045,7 @@ internal class MepRoutePlanners {
   static function serviceFramePipeCoord(router:MepRouter, sf:ServiceFrame, radius:Float):Float {
     // Pipes run behind the steel posts/rails (away from the room-facing `sf.face`).
     final steel = router.framing.serviceFrames.find(s -> s.spec.id == sf.id);
-    final pipeZone = steel != null ? steel.pipeSpace() : sf.reach() * 0.5;
+    final pipeZone = steel?.pipeSpace() ?? sf.reach() * 0.5;
     final offset = Math.max(radius + 5.0, pipeZone / 2.0);
     return switch sf.face {
       case North: sf.y + offset;

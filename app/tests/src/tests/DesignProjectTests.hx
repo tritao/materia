@@ -455,7 +455,9 @@ class DesignProjectTests {
         handles.finish(true);
         near(project.current.placementOrigin(id)[0], 50 + 15 / Math.sqrt(3), "Placed transverse motion");
         check(session.document.undo(), "Could not undo travel");
-      } else check(project.current.source.coaxialMates().length == 0, "Released mate was committed");
+      } else {
+        check(project.current.source.coaxialMates().length == 0, "Released mate was committed");
+      }
       check(session.document.undo() && session.document.undo() && project.current.source == original
         && !session.isDirty(), "Tilted insertion changed history");
     }
@@ -800,7 +802,9 @@ class DesignProjectTests {
       UiKey.Value4,
       UiKey.Backspace,
       UiKey.Value5
-    ]) check(handles.typeValue(key), "Numeric key rejected");
+    ]) {
+      check(handles.typeValue(key), "Numeric key rejected");
+    }
     handles.move(40, 0);
     final exact = preview ?? throw new Exception("Missing typed preview");
     check(Math.abs(exact.position[0] - left.x + 0.01275) < 0.00001, "Pointer or snap overrode exact value");

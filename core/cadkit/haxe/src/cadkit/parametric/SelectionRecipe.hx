@@ -29,29 +29,38 @@ class SelectionRecipe {
       ?selectionSet:SelectionSet) {
     this.selectionSet = selectionSet;
     if (selectionSet != null && (kind != "edge" || elementName != null || parallel != null || geometry != "any"
-      || position != "all" || expectedCount != selectionSet.count))
+      || position != "all" || expectedCount != selectionSet.count)) {
       throw new ParametricError("Invalid explicit edge set");
+    }
     if (elementName != null) {
       if (position != "all" || expectedCount != 1 || elementName == "" || !cadkit.ElementNames.isStrong(elementName))
         throw new ParametricError("A named pick requires one strong topology name");
       if (kind == "face" && (geometry != "plane" || parallel == null))
         throw new ParametricError("A named support needs a plane normal");
       if (kind == "edge"
-        && parallel != null) throw new ParametricError("A named edge cannot specify a direction query");
+        && parallel != null) {
+        throw new ParametricError("A named edge cannot specify a direction query");
+      }
     }
     if (kind != "edge" && kind != "face") throw new ParametricError("selection kind must be edge or face");
     if (geometry != "any" && !(kind == "edge" && (geometry == "line" || geometry == "circle"))
-      && !(kind == "face" && geometry == "plane")) throw new ParametricError("unsupported selection geometry");
+      && !(kind == "face" && geometry == "plane")) {
+      throw new ParametricError("unsupported selection geometry");
+    }
     if (position != "all" && position != "min"
-      && position != "max" && position != "ends") throw new ParametricError("invalid selection position");
+      && position != "max" && position != "ends") {
+      throw new ParametricError("invalid selection position");
+    }
     if (expectedCount < 1
-      || !Math.isFinite(tolerance) || tolerance < 0) throw new ParametricError("invalid selection count or tolerance");
+      || !Math.isFinite(tolerance) || tolerance < 0) {
+      throw new ParametricError("invalid selection count or tolerance");
+    }
     this.elementName = elementName;
     this.kind = kind;
     this.geometry = geometry;
-    this.parallel = parallel == null ? null : parallel.normalized();
+    this.parallel = parallel?.normalized();
     this.position = position;
-    this.axis = axis == null ? Vector.Z() : axis.normalized();
+    this.axis = axis?.normalized() ?? Vector.Z();
     this.expectedCount = expectedCount;
     this.tolerance = tolerance;
   }
@@ -114,9 +123,10 @@ class SelectionRecipe {
       });
     }
     var count = selection.count();
-    if (count != expectedCount)
+    if (count != expectedCount) {
       throw new ParametricError("selection expected " + expectedCount + " " + kind + " elements, matched " + count,
         count == 0 ? ReferenceState.Unresolved : ReferenceState.Ambiguous);
+    }
     var result = selection.all();
     return result;
   }

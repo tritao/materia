@@ -75,8 +75,8 @@ function assertSingleOwnerEdgesAndUniqueIds(rf:GeneralRoofFraming):Void {
 function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFraming):ConnectionAudit {
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
-  Expect.equal(audit.findings.filter(f -> f.code == "DISCONNECTED_GROUP").length, 0);
-  Expect.equal(audit.findings.filter(f -> f.code == "ISOLATED_MEMBER").length, 0);
+  Expect.equal(audit.findings.count(f -> f.code == "DISCONNECTED_GROUP"), 0);
+  Expect.equal(audit.findings.count(f -> f.code == "ISOLATED_MEMBER"), 0);
   Expect.equal(audit.verifiedPins, rf.connections.length);
   for (m in rf.members) {
     final key = rf.id + "/" + m.id;

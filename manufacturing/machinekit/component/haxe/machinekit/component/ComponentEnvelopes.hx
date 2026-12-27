@@ -4,11 +4,15 @@ package machinekit.component;
     Each is recorded into the caller's document. */
 class ComponentEnvelopes {
   public static function validateBlock(v:ComponentValues):Void {
-    for (k in ["width", "depth", "height"]) if (v.number(k) <= 0) throw "invalid block envelope";
+    for (k in ["width", "depth", "height"]) {
+      if (v.number(k) <= 0) throw "invalid block envelope";
+    }
   }
   public static function validateAnnular(v:ComponentValues):Void {
     if (v.number("bore") < 0 || v.number("bore") >= v.number("outside")
-      || v.number("outside") <= 0 || v.number("height") <= 0) throw "invalid annular envelope";
+      || v.number("outside") <= 0 || v.number("height") <= 0) {
+      throw "invalid annular envelope";
+    }
   }
   /** Records a block in `b`: a box centred in X/Y on its base. */
   public static function recordBlock(b:cadkit.parametric.recording.DocumentBuilder,

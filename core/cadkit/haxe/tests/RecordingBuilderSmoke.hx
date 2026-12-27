@@ -115,7 +115,7 @@ class RecordingBuilderSmoke {
       var circle = value.circle(radius);
       value.extrude(circle, amount, new Vector(1, 0, 1));
     });
-    near(arbitraryDirection.result().volume(), Math.PI * 4 * 5 / Math.pow(2, 0.5));
+    near(arbitraryDirection.result().volume(), Math.PI * 4 * 5 / Math.sqrt(2));
     arbitraryDirection.close();
 
     var failedBuilder:Null<DocumentBuilder> = null;
@@ -196,7 +196,7 @@ class RecordingBuilderSmoke {
     document.recompute();
     close(document.displayedShape().volume(), 1728);
     var rejected = false;
-    try document.add(cadkit.parametric.features.BlockFeature.corner(1, 1, 1)) catch (_:ParametricError) rejected =
+    try document.add(BlockFeature.corner(1, 1, 1)) catch (_:ParametricError) rejected =
       true;
     check(rejected, "features cannot be added while rolled back");
     document.rollTo(-1);

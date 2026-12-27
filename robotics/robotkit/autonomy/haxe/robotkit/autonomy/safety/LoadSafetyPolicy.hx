@@ -24,10 +24,12 @@ class LoadSafetyPolicy implements Safety {
 
   public function new(base:MobileBase, forks:Forks, ?configuration:LoadSafetyConfiguration) {
     if (base == null || forks == null || base.robot.id()
-      != forks.robot.id()) throw "Load safety requires a MobileBase and Forks view over the same robot";
+      != forks.robot.id()) {
+      throw "Load safety requires a MobileBase and Forks view over the same robot";
+    }
     this.base = base;
     this.forks = forks;
-    this.configuration = configuration == null ? new LoadSafetyConfiguration() : configuration;
+    this.configuration = configuration ?? new LoadSafetyConfiguration();
     refresh();
   }
 
@@ -71,7 +73,9 @@ class LoadSafetyPolicy implements Safety {
     if (!load.observed) restrictions.push(LoadStateUnknown);
     if (speedViolation || momentViolation) restrictions.push(PayloadLimited(limits.maxMassKg));
     if (heightViolation || liftHeight
-      > configuration.raisedForkThresholdMeters) restrictions.push(ForkHeightLimited(limits.maxLiftHeightMeters));
+      > configuration.raisedForkThresholdMeters) {
+      restrictions.push(ForkHeightLimited(limits.maxLiftHeightMeters));
+    }
     if (speedScale < 0.999) restrictions.push(SpeedLimited(violation == null ? effective.maxLinearSpeed : 0.0));
     if (violation != null) restrictions.push(StopRequired(violation));
 

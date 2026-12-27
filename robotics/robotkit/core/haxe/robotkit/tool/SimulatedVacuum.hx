@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /** In-memory vacuum pickup driven by measured vacuum magnitude. */
 class SimulatedVacuum implements Vacuum {
   public final history:Array<VacuumEvent> = [];
@@ -13,7 +12,9 @@ class SimulatedVacuum implements Vacuum {
 
   public function new(holdThresholdKpa:Float = 40.0) {
     if (!Math.isFinite(holdThresholdKpa)
-      || holdThresholdKpa <= 0.0) throw "Vacuum hold threshold must be finite and positive";
+      || holdThresholdKpa <= 0.0) {
+      throw "Vacuum hold threshold must be finite and positive";
+    }
     this.holdThresholdKpa = holdThresholdKpa;
   }
 

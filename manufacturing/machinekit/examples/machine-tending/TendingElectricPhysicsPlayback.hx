@@ -27,30 +27,36 @@ class TendingElectricPhysicsPlayback {
     while (!std.fs.Files.metadata(repo + "/manufacturing/machinekit/examples/machine-tending").isOk()) {
       var parent =
         ({var _p = std.fs.Path.of(repo.endsWith("/") ? repo.substr(0, repo.length - 1) : repo).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == repo || parent.length == 0) throw "Run playback within the Materia checkout";
       repo = parent;
     }
     std.fs.Files.setWorkingDirectory(repo).unwrap();
-    var clearanceFirst = std.process.Environment.arguments().indexOf("--clearance-first") >= 0;
+    var clearanceFirst = std.process.Environment.arguments().contains("--clearance-first");
     var root = "manufacturing/machinekit/examples/machine-tending/build/",
       review = TendingElectricReports.cycleReview(TendingRecordReader.parse(std.fs.Files.readText(root + (clearanceFirst
         ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap(),
         "Electric cycle review"));
     var profileRows = review.runtimeProfiles;
     if (!review.modelSimulationReady
-      || profileRows.length != 28) throw "Playback requires the passing full electric cycle review";
+      || profileRows.length != 28) {
+      throw "Playback requires the passing full electric cycle review";
+    }
     println("Review loaded; reading geometry");
     var armBytes = std.fs.Files.read(root + "electric-simulation-inputs/arm.mtrg").unwrap(),
       toolBytes = std.fs.Files.read(root + "electric-simulation-inputs/tool.mtrg").unwrap();
     println("Geometry loaded; checking hashes");
     if (fileDigest(root + "electric-simulation-inputs/arm.mtrg") != review.provenance.armSha256
       || fileDigest(root + "electric-simulation-inputs/tool.mtrg")
-      != review.provenance.toolSha256) throw "Playback geometry differs from reviewed routes";
+      != review.provenance.toolSha256) {
+      throw "Playback geometry differs from reviewed routes";
+    }
     var fixtureBytes = std.fs.Files.read(root + "electric-simulation-inputs/fixtures.mtrg").unwrap();
     if (fileDigest(root + "electric-simulation-inputs/fixtures.mtrg")
-      != review.provenance.fixtureSha256) throw "Playback fixtures differ from reviewed geometry";
+      != review.provenance.fixtureSha256) {
+      throw "Playback fixtures differ from reviewed geometry";
+    }
     var sources = review.sources;
     for (source in sources) {
       println("Checking review source: " + source.path);
@@ -71,31 +77,57 @@ class TendingElectricPhysicsPlayback {
     var scene = new TendingElectricSimScene(SceneArtifact.decode(armBytes),
       SceneArtifact.decode(toolBytes),
       review.provenance.toolSha256);
-    var backend = std.process.Environment.arguments().indexOf("--deterministic") >= 0
+    var backend = std.process.Environment.arguments().contains("--deterministic")
       ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
     var placement = proposal.frame("armPlacement");
-    var smoke = std.process.Environment.arguments().indexOf("--withdraw-smoke") >= 0;
-    var placementSmoke = std.process.Environment.arguments().indexOf("--placement-smoke") >= 0;
-    var yawClampCheck = std.process.Environment.arguments().indexOf("--seat-yaw-clamp-check") >= 0;
-    var settlingCheck = std.process.Environment.arguments().indexOf("--seat-settling-check") >= 0 || yawClampCheck;
-    var locatingOffsetCheck = std.process.Environment.arguments().indexOf("--locating-offset-check") >= 0;
+    var smoke = std.process.Environment.arguments().contains("--withdraw-smoke");
+    var placementSmoke = std.process.Environment.arguments().contains("--placement-smoke");
+    var yawClampCheck = std.process.Environment.arguments().contains("--seat-yaw-clamp-check");
+    var settlingCheck = std.process.Environment.arguments().contains("--seat-settling-check") || yawClampCheck;
+    var locatingOffsetCheck = std.process.Environment.arguments().contains("--locating-offset-check");
     var pickupSide:Null<String> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--vise-pickup-smoke=")) pickupSide =
-      arg.substr("--vise-pickup-smoke=".length);
-    if (pickupSide != null && (!clearanceFirst || ["a",
-      "b"].indexOf(pickupSide) < 0)) throw "Vise pickup check requires a clearance-first gripper side";
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--vise-pickup-smoke=")) {
+        pickupSide =
+          arg.substr("--vise-pickup-smoke=".length);
+      }
+    }
+    if (pickupSide != null && (!clearanceFirst || (switch pickupSide {
+      case "a" | "b": false;
+      default: true;
+    }))) {
+      throw "Vise pickup check requires a clearance-first gripper side";
+    }
     var traySide:Null<String> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--tray-placement-smoke=")) traySide =
-      arg.substr("--tray-placement-smoke=".length);
-    if (traySide != null && (!clearanceFirst || ["a",
-      "b"].indexOf(traySide) < 0)) throw "Tray placement check requires a clearance-first gripper side";
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--tray-placement-smoke=")) {
+        traySide =
+          arg.substr("--tray-placement-smoke=".length);
+      }
+    }
+    if (traySide != null && (!clearanceFirst || (switch traySide {
+      case "a" | "b": false;
+      default: true;
+    }))) {
+      throw "Tray placement check requires a clearance-first gripper side";
+    }
     var locatingSide:Null<String> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--locating-smoke=")) locatingSide =
-      arg.substr("--locating-smoke=".length);
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--locating-smoke=")) {
+        locatingSide =
+          arg.substr("--locating-smoke=".length);
+      }
+    }
     if (locatingOffsetCheck
-      && locatingSide == null) throw "The measured-grasp regression requires a locating gripper side";
-    if (locatingSide != null && (!clearanceFirst || ["a",
-      "b"].indexOf(locatingSide) < 0)) throw "Locating check requires a clearance-first gripper side";
+      && locatingSide == null) {
+      throw "The measured-grasp regression requires a locating gripper side";
+    }
+    if (locatingSide != null && (!clearanceFirst || (switch locatingSide {
+      case "a" | "b": false;
+      default: true;
+    }))) {
+      throw "Locating check requires a clearance-first gripper side";
+    }
     var mode = smoke ? "withdrawal-smoke"
       : placementSmoke ? "placement-smoke" : settlingCheck ? "seat-settling-check" : "four-part-cycle";
     var reportFile = smoke
@@ -135,7 +167,9 @@ class TendingElectricPhysicsPlayback {
       if (locating == null) throw "Locating check requires a reviewed search corridor";
       var samples = locating.samples;
       if (locatingOffsetCheck
-        && samples.length != 14) throw "Offset regression requires the reviewed 0.05 mm search samples";
+        && samples.length != 14) {
+        throw "Offset regression requires the reviewed 0.05 mm search samples";
+      }
       seed = samples[locatingOffsetCheck ? 9 : 0];
     }
     if (traySide != null) {
@@ -156,7 +190,7 @@ class TendingElectricPhysicsPlayback {
       placement,
       proposal.numbers("millLoadPosition"),
       backend,
-      smoke ? "a" : pickupSide != null ? (pickupSide == "a" ? "b" : "a") : traySide != null ? traySide : locatingSide,
+      smoke ? "a" : pickupSide != null ? (pickupSide == "a" ? "b" : "a") : traySide ?? locatingSide,
       locatingSide != null);
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";
@@ -188,8 +222,8 @@ class TendingElectricPhysicsPlayback {
       var stable = 0;
       for (_ in 0...200) {
         cell.tick();
-        if (cell.harness.simulation.robotContacts(cell.runtime).filter(contact -> contact.active).length
-          > 0) throw "Contact during controller startup";
+        if (cell.harness.simulation.robotContacts(cell.runtime).any(contact -> contact.active))
+          throw "Contact during controller startup";
         if (TendingElectricRuntimeProfile.same(cell.driver.joints(), seed, 0.00001)) stable++;
         else stable = 0;
         if (stable >= 10) break;
@@ -199,7 +233,7 @@ class TendingElectricPhysicsPlayback {
         println("Physics seat check: free stock settling on the actual vise parallels");
         _ = std.io.Stdio.stdout().flush();
         var selected = reviewed("vise-load/a");
-        var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? new AssemblyFrame(0.1, 0.0,
+        var perturbation:AssemblyFrame = yawClampCheck ? new AssemblyFrame(0.1, 0.0,
           0.5, 0.0, 0.0, Math.sin(0.00125), Math.cos(0.00125))
           : new AssemblyFrame(0.0, 0.0, 0.5, Math.sin(0.0005), 0.0, 0.0, Math.cos(0.0005));
         var target = materia.assembly.AssemblyFrames.compose(cell.seatingTarget("vise", 0, "supported-load"),
@@ -289,7 +323,7 @@ class TendingElectricPhysicsPlayback {
         var slot = traySide == "a" ? 0 : 1,
           reference = "outfeedTray-0-" + slot + "/" + traySide,
           profile = reviewed(reference);
-        var placing = profile.placing, searchTravelMm = placing == null ? null : placing.limits.sampleTravelMm;
+        var placing = profile.placing, searchTravelMm = placing?.limits?.sampleTravelMm;
         if (searchTravelMm == null) throw "Tray check requires a reviewed support search";
         var target = cell.seatingTarget("outfeedTray",
           slot),
@@ -347,11 +381,11 @@ class TendingElectricPhysicsPlayback {
           1,
           0,
           0);
-        var locating = profile.locating, reviewedClearance = locating == null ? null : locating.limits.clearanceMm;
+        var locating = profile.locating, reviewedClearance = locating?.limits?.clearanceMm;
         if (reviewedClearance == null) throw "Locating check requires a reviewed search corridor";
         var clearance = reviewedClearance;
         if (locatingOffsetCheck) clearance -= 0.45; // Seed at reviewed search sample 9 to isolate contact response.
-        var setup:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(load.x + axis.x * clearance,
+        var setup:AssemblyFrame = new AssemblyFrame(load.x + axis.x * clearance,
           load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw);
         if (locatingOffsetCheck) {
           // Envelope of the failed transported grasp: about 0.82 mm low,
@@ -359,9 +393,12 @@ class TendingElectricPhysicsPlayback {
           var rx = -Math.sin(0.00183 / 2), ry = 0.000009, rz = Math.sin(0.00056 / 2);
           setup = materia.assembly.AssemblyFrames.compose(setup,
             new AssemblyFrame(0.0, 0.0, -0.82, rx, ry, rz, Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
-          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(load.x + axis.x
-            * clearance, load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw),
-            new AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
+          if (locatingSide == "a") {
+            setup = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(load.x + axis.x
+              * clearance, load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz,
+              load.qw),
+              new AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
+          }
         }
         var object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
@@ -450,7 +487,9 @@ class TendingElectricPhysicsPlayback {
               route("vise-load", selected, false, slot);
               var loadedProfile = reviewed("vise-load/" + selected);
               if (clearanceFirst
-                && loadedProfile.locating == null) throw "Clearance-first load needs a locating corridor";
+                && loadedProfile.locating == null) {
+                throw "Clearance-first load needs a locating corridor";
+              }
               if (loadedProfile.locating != null) cell.locate(loadedProfile, slot);
               cell.release(selected, slot);
               held.remove(selected);

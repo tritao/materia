@@ -21,7 +21,6 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
-import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.ScrewEntrySearchBounds;
@@ -32,14 +31,14 @@ import std.wire.JsonWire;
 class SceneProcessToolTests {
   /** A torch tool carries its welder with it, and names only what the assembly has. */
   public static function torchTool():Void {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    var frame = AssemblyFrames.identity();
-    var cell:AssemblyDefinition = {
+    final frame = AssemblyFrames.identity();
+    final cell:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "cell",
       lengthUnit: "mm",
@@ -75,7 +74,7 @@ class SceneProcessToolTests {
       sensor: "tool/torch.weld",
       torch: welder()
     };
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [{
@@ -94,10 +93,12 @@ class SceneProcessToolTests {
       assemblyDefinition: cell,
       robotTools: [torch()]
     };
-    var restored = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
+    final restored = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
     if (restored == null
-      || restored.length != 1 || restored[0].torch == null) throw "torch tool round trip lost the tool";
-    var back:materia.project.SceneArtifact.SceneArtifactTorch = restored[0].torch
+      || restored.length != 1 || restored[0].torch == null) {
+      throw "torch tool round trip lost the tool";
+    }
+    final back:materia.project.SceneArtifact.SceneArtifactTorch = restored[0].torch
       ?? throw new Exception("Missing restored record");
     check(restored[0].kind == "torch" && restored[0].channel == "tool/torch.arc"
       && restored[0].sensor == "tool/torch.weld"
@@ -106,7 +107,7 @@ class SceneProcessToolTests {
       && back.maxCurrentA == 350.0 && back.efficiency == 0.88 && back.wireDiameterMm == 1.2 && back.stickoutMm == 15.0,
       "torch tool round trip");
     // A suction tool beside it keeps working, and the torch's channels may not collide with it.
-    var bothData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, [
+    final bothData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, [
       torch(),
       {
         kind: "suction",
@@ -117,7 +118,7 @@ class SceneProcessToolTests {
         channel: "cup.enable"
       }
     ]);
-    var both = SceneArtifact.decode(SceneArtifact.encode(bothData)).robotTools;
+    final both = SceneArtifact.decode(SceneArtifact.encode(bothData)).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
     function withTorchTool(t:SceneArtifactRobotTool, ?kind:String, ?sensor:String, clearSensor:Bool = false,
         ?connector:String, ?w:SceneArtifactTorch, clearTorch:Bool = false):SceneArtifactRobotTool return {
@@ -144,7 +145,7 @@ class SceneProcessToolTests {
     function bad(tool:SceneArtifactRobotTool, message:String):Void
       rejects(() -> SceneArtifact.encode(withData(data, null, null, null, false, null, null, null, false, null, false,
         null, false, [tool])), message);
-    var bt = torch(), bw = welder();
+    final bt = torch(), bw = welder();
     bad(withTorchTool(bt, null, null, false, null, null, true), "torch without its welder");
     bad(withTorchTool(bt, null, null, true), "torch without its weld sensor");
     bad(withTorchTool(bt, null, null, false, "nowhere"), "torch whose wire tip is no connector");
@@ -169,7 +170,7 @@ class SceneProcessToolTests {
     bad(withTorchTool(bt, null, null, false, null, withWelder(bw, null, null, null, null, null, null, null, 0)),
       "torch whose feeder cannot feed");
     bad(withTorchTool(bt, "plasma"), "tool of an unknown kind");
-    var secondTorch:SceneArtifactRobotTool = {
+    final secondTorch:SceneArtifactRobotTool = {
       kind: bt.kind,
       members: bt.members,
       contact: bt.contact,
@@ -208,11 +209,11 @@ class SceneProcessToolTests {
    * workpiece's reference member; it carries its process, and needs the robot's torch.
    */
   static function weldMission(data:materia.project.SceneArtifact.SceneArtifactData,
-      torch:Void->materia.project.SceneArtifact.SceneArtifactRobotTool):Void {
+      torch:() -> materia.project.SceneArtifact.SceneArtifactRobotTool):Void {
     // Wires pointing down into the corner from the open side: 30 degrees off the plate's normal toward the upright (or the
     // second upright, whose face looks along -X).
-    var intoY = [0.96593, 0.0, 0.0, -0.25882];
-    var intoX = [0.0, 0.96593, 0.0, 0.25882];
+    final intoY = [0.96593, 0.0, 0.0, -0.25882];
+    final intoX = [0.0, 0.96593, 0.0, 0.25882];
     function segment(seam:String,
         faces:Array<materia.project.SceneArtifact.SceneArtifactWeldFace>,
         from:Array<Float>,
@@ -259,19 +260,20 @@ class SceneProcessToolTests {
         }
       }]
     };
-    function mission(weld:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
-      .SceneArtifactMission return {steps: [{
-        kind: "weld",
-        weld: weld
-      }]};
-    var baseData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false,
+    function mission(weld:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact.SceneArtifactMission return {steps: [{
+      kind: "weld",
+      weld: weld
+    }]};
+    final baseData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false,
       [torch()]);
-    var backMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
+    final backMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
       null, null, false, null, false, [mission(seam())]))).missions;
-    var back = backMissions == null ? null : backMissions[0];
+    final back = backMissions == null ? null : backMissions[0];
     if (back == null
-      || back.steps.length != 1 || back.steps[0].weld == null) throw "weld mission round trip lost the weld";
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = back.steps[0].weld
+      || back.steps.length != 1 || back.steps[0].weld == null) {
+      throw "weld mission round trip lost the weld";
+    }
+    final weld:materia.project.SceneArtifact.SceneArtifactWeld = back.steps[0].weld
       ?? throw new Exception("Missing weld");
     check(weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7"
       && weld.path[0].joint == "fillet" && weld.path[0].faces[0].member == "plate" && weld.path[0].faces[1].face == "f7"
@@ -318,10 +320,10 @@ class SceneProcessToolTests {
           craterDwell: craterDwell ?? p.craterDwell,
           burnback: burnback ?? p.burnback
         };
-    var tracked = withWeld(seam(), null, null, null, null, null, "torch/profiler");
+    final tracked = withWeld(seam(), null, null, null, null, null, "torch/profiler");
     rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
       false, [mission(tracked)])), "Tracked weld without its CAD laser sensor");
-    var laserData = withData(baseData, null, null, null, false, null, null, null, false, null, false, null, false,
+    final laserData = withData(baseData, null, null, null, false, null, null, null, false, null, false, null, false,
       null, false, [{
         kind: "laser",
         id: "torch/profiler",
@@ -340,43 +342,42 @@ class SceneProcessToolTests {
           deliveryLatencySeconds: 0.02
         }
       }]);
-    var trackedMissions = SceneArtifact.decode(SceneArtifact.encode(withData(laserData, null, null, null, false, null,
+    final trackedMissions = SceneArtifact.decode(SceneArtifact.encode(withData(laserData, null, null, null, false, null,
       null, null, false, null, false, [mission(tracked)]))).missions;
-    var trackedBack = trackedMissions == null ? null : trackedMissions[0];
+    final trackedBack = trackedMissions == null ? null : trackedMissions[0];
     if (trackedBack == null) throw "Tracked mission was lost";
-    var restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = trackedBack.steps[0].weld
+    final restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = trackedBack.steps[0].weld
       ?? throw new Exception("Missing tracked weld");
     check(restoredTracked.trackingSensor == "torch/profiler", "Tracked weld keeps its CAD sensor binding");
     rejects(() -> SceneArtifact.encode(withData(laserData, null, null, null, false, null, null, null, false, null,
       false, [mission(withWeld(tracked, null, null, null, null, null, "missing"))])),
       "Tracked weld bound to an unknown sensor");
-    var stowMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
+    final stowMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
       null, null, false, null, false, [{steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]}]))).missions;
-    var stowBack = stowMissions == null ? null : stowMissions[0];
+    final stowBack = stowMissions == null ? null : stowMissions[0];
     check(stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",
       "welding stow mission round trip");
     // A chained seam is one weld of several segments, each with its own faces.
-    var chain = withWeld(seam(), null, null, [line(), second()]);
-    var chainMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
+    final chain = withWeld(seam(), null, null, [line(), second()]);
+    final chainMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
       null, null, false, null, false, [mission(chain)]))).missions;
-    var chainBack = chainMissions == null ? null : chainMissions[0];
+    final chainBack = chainMissions == null ? null : chainMissions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
-    var chained:materia.project.SceneArtifact.SceneArtifactWeld = chainBack.steps[0].weld
+    final chained:materia.project.SceneArtifact.SceneArtifactWeld = chainBack.steps[0].weld
       ?? throw new Exception("Missing chained weld");
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
       "a chained weld keeps its segments");
     // A weld without a path is rejected.
-    var legacy =
+    final legacy =
       '{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
       + '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,'
       + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}';
     rejects(() -> {
-      std.wire.JsonWire
-        .decode<materia.project.SceneArtifact.SceneArtifactMission>('{"version":1,"value":[["1:steps",[{"version":1,"value":[["1:kind","weld"],["7:weld",'
+      JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMission>('{"version":1,"value":[["1:steps",[{"version":1,"value":[["1:kind","weld"],["7:weld",'
         + legacy + ']]}]]]}')
         .unwrap();
     }, "a weld without a path");
-    var bw = seam(), bg = bw.path[0], bp = bw.passes[0], bpr = bp.process;
+    final bw = seam(), bg = bw.path[0], bp = bw.passes[0], bpr = bp.process;
     function bad(candidateWeld:SceneArtifactWeld, message:String):Void
       rejects(() -> SceneArtifact.encode(withData(baseData, null, null, null, false, null, null, null, false, null,
         false, [mission(candidateWeld)])), message);
@@ -424,20 +425,20 @@ class SceneProcessToolTests {
     bad(withWeld(bw, null, null, null, null, [withPass(bp, null, null, null,
       {pattern: "sine", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 1.0})]),
       "edge dwells consume the weave period");
-    var multipass = withWeld(bw, null, null, null, null, bw.passes.concat([{
+    final multipass = withWeld(bw, null, null, null, null, bw.passes.concat([{
       name: "cap",
       offset: [0.002, 0.003],
       interpassDwell: 0.5,
       process: bp.process,
       weave: {pattern: "triangle", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 0.05}
     }]));
-    var passesMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
+    final passesMissions = SceneArtifact.decode(SceneArtifact.encode(withData(baseData, null, null, null, false, null,
       null, null, false, null, false, [mission(multipass)]))).missions;
-    var passesBack = passesMissions == null ? null : passesMissions[0];
+    final passesBack = passesMissions == null ? null : passesMissions[0];
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
-    var restored:materia.project.SceneArtifact.SceneArtifactWeld = passesBack.steps[0].weld
+    final restored:materia.project.SceneArtifact.SceneArtifactWeld = passesBack.steps[0].weld
       ?? throw new Exception("Missing restored weld");
-    var cap = restored.passes[1];
+    final cap = restored.passes[1];
     check(restored.passes.length == 2 && cap.name == "cap" && cap.offset[1] == 0.003 && cap.interpassDwell == 0.5
       && cap.weave != null && cap.weave.pattern == "triangle" && cap.weave.cyclesPerMetre == 100,
       "pass schedule round trip");
@@ -474,7 +475,7 @@ class SceneProcessToolTests {
 
   /** Force-search commissioning data is explicit, sensor-bound and stable before it reaches a mission. */
   public static function screwEntrySearchProfile():Void {
-    var profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = {
+    final profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = {
       sensor: "tool/force-torque",
       maximumAgeSeconds: 0.02,
       contactForceN: 5,
@@ -501,12 +502,12 @@ class SceneProcessToolTests {
       entryAdvanceMeters: 0.0003,
       stallSeconds: 5
     };
-    var sensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {
+    final sensor:materia.project.SceneArtifact.SceneArtifactRobotSensor = {
       kind: "force_torque",
       id: "tool/force-torque",
       mount: {occurrence: "tool", connector: "tcp"}
     };
-    var tool:materia.project.SceneArtifact.SceneArtifactRobotTool = {
+    final tool:materia.project.SceneArtifact.SceneArtifactRobotTool = {
       kind: "screwdriver",
       members: ["tool"],
       contact: {occurrence: "tool", connector: "tcp"},
@@ -526,7 +527,7 @@ class SceneProcessToolTests {
         springRate: 10
       }
     };
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       lengthUnit: "mm",
       parts: [],
@@ -575,7 +576,7 @@ class SceneProcessToolTests {
         return true;
       } catch (_:Exception) return false;
     }
-    var spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
+    final spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
     check(Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,
       "an Archimedean spiral's length is close to the area it covers over its pitch");
     check(Math.abs(ScrewEntrySearchBounds.minimumRunSeconds(0.04,
@@ -615,18 +616,18 @@ class SceneProcessToolTests {
     check(!accepted(true, 0.04, withProfile(profile, null, null, null, null, null, null, null, 0.002)),
       "the spiral pitch is below its radius");
     check(accepted(true), "the restored profile is accepted again");
-    var engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+    final engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
       maximumAxialForceN: 25,
       threadStiffnessNPerM: 1.0e7
     };
-    var mission:materia.project.SceneArtifact.SceneArtifactMission = {
+    final mission:materia.project.SceneArtifact.SceneArtifactMission = {
       steps: [{kind: "screw"}],
       screwEntrySearch: profile,
       screwEngagement: engagement
     };
-    var serialized = @:privateAccess SceneArtifact.encodeMission(mission);
-    var decoded:materia.project.SceneArtifact.SceneArtifactMission =
+    final serialized = @:privateAccess SceneArtifact.encodeMission(mission);
+    final decoded:materia.project.SceneArtifact.SceneArtifactMission =
       @:privateAccess SceneArtifact.decodeMission(serialized);
     check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
       && decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004
@@ -636,7 +637,7 @@ class SceneProcessToolTests {
       && decoded.screwEngagement.mode == engagement.mode && decoded.screwEngagement.maximumAxialForceN
       == engagement.maximumAxialForceN && decoded.screwEngagement.threadStiffnessNPerM == 1.0e7,
       "mission force-search and physical-thread selections survive their independent JSON fields");
-    var toolChanger:materia.project.SceneArtifact.SceneArtifactToolChanger = {
+    final toolChanger:materia.project.SceneArtifact.SceneArtifactToolChanger = {
       master: {occurrence: "robot/master", connector: "tool"},
       lockOutput: "changer.lock",
       lockedInput: "changer.locked",
@@ -662,23 +663,22 @@ class SceneProcessToolTests {
         }
       ]
     };
-    var changerMission:materia.project.SceneArtifact.SceneArtifactMission = {
+    final changerMission:materia.project.SceneArtifact.SceneArtifactMission = {
       steps: [{kind: "changeTool", targetToolId: "screwdriver"}],
       toolChanger: toolChanger
     };
-    var changerBytes = @:privateAccess SceneArtifact.encodeMission(changerMission);
-    var changerDecoded:materia.project.SceneArtifact.SceneArtifactMission =
+    final changerBytes = @:privateAccess SceneArtifact.encodeMission(changerMission);
+    final changerDecoded:materia.project.SceneArtifact.SceneArtifactMission =
       @:privateAccess SceneArtifact.decodeMission(changerBytes);
     check(changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper"
       && changerDecoded.toolChanger.identityInputs[1] == "changer.id1"
       && changerDecoded.toolChanger.tools[1].identityCode == 2 && changerDecoded.steps[0].targetToolId == "screwdriver",
       "tool changer CAD interfaces, measured identity and change step round trip independently");
-    var changerJson = std.wire.JsonWire.encode(changerMission);
-    rejects(() -> std.wire.JsonWire
-      .decode<materia.project.SceneArtifact.SceneArtifactMission>(changerJson.replace('"6:identityCode",2',
+    final changerJson = JsonWire.encode(changerMission);
+    rejects(() -> JsonWire.decode<materia.project.SceneArtifact.SceneArtifactMission>(changerJson.replace('"6:identityCode",2',
       '"6:identityCode",2.5')).unwrap(),
       "tool changer decoder rejects fractional physical identity codes");
-    var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
+    final noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
       {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
     rejects(() -> @:privateAccess SceneArtifact.validateScrewEngagement(noThreadForce,
       true,
@@ -700,7 +700,7 @@ class SceneProcessToolTests {
       false,
       function(detail:String):Void throw detail),
       "Physical thread mode requires a screw mission");
-    var processWithForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
+    final processWithForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel,
       maximumAxialForceN: 25
     };

@@ -74,7 +74,7 @@ function stripFixings(text:String):String {
     .replace('floorProfile = "C90S41"', '').replace('joistAxis = "x"', ''));
   final p = layout(text, onlyFloor());
   Expect.equal(p.frame.floors[0].panel.turned, true);
-  Expect.equal(p.bearings.filter(b -> b.beam()).length, 8);
+  Expect.equal(p.bearings.count(b -> b.beam()), 8);
   Expect.equal(p.audit.errors, 0);
   Expect.equal(p.audit.findings.exists(f -> f.code == "BEAM_SUPPORT"), true);
   Expect.equal(p.audit.route("slab-a2/rim/start").length, 0);

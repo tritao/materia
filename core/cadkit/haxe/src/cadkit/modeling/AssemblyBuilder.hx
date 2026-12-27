@@ -30,7 +30,9 @@ class AssemblyBuilder {
 
   public function component(id:String):Void {
     if (id == null || id.trim() == ""
-      || byDefinition.exists(id)) throw 'Duplicate or empty component definition "$id"';
+      || byDefinition.exists(id)) {
+      throw 'Duplicate or empty component definition "$id"';
+    }
     var definition:AssemblyComponentDefinition = {id: id, connectors: []};
     definitions.push(definition);
     byDefinition.set(id, definition);
@@ -39,19 +41,23 @@ class AssemblyBuilder {
   public function connector(definition:String, name:String, frame:AssemblyFrame):Void {
     var component = requireDefinition(definition);
     if (name == null || name.trim() == "") throw "Assembly connector needs a name";
-    for (existing in component.connectors) if (existing.name == name) throw 'Duplicate connector "$definition/$name"';
+    for (existing in component.connectors) {
+      if (existing.name == name) throw 'Duplicate connector "$definition/$name"';
+    }
     AssemblyCodec.validateFrame(frame);
     component.connectors.push({name: name, frame: frame});
   }
 
   public function instance(id:String, definition:String, ?initialPose:AssemblyFrame):Void {
     if (id == null || id.trim() == ""
-      || byOccurrence.exists(id)) throw 'Duplicate or empty assembly occurrence "$id"';
+      || byOccurrence.exists(id)) {
+      throw 'Duplicate or empty assembly occurrence "$id"';
+    }
     requireDefinition(definition);
     var occurrence:AssemblyComponentOccurrence = {
       id: id,
       definition: definition,
-      initialPose: initialPose == null ? AssemblyFrames.identity() : initialPose
+      initialPose: initialPose ?? AssemblyFrames.identity()
     };
     AssemblyCodec.validateFrame(occurrence.initialPose);
     occurrences.push(occurrence);
@@ -113,11 +119,15 @@ class AssemblyBuilder {
       defaultValue:Float,
       limits:Null<AssemblyJointLimits>):Void {
     if (id == null
-      || id.trim() == "" || byJoint.exists(id)) throw 'Duplicate or empty assembly joint "$id"';
+      || id.trim() == "" || byJoint.exists(id)) {
+      throw 'Duplicate or empty assembly joint "$id"';
+    }
     var parentOccurrence = requireOccurrence(parent), childOccurrence = requireOccurrence(child);
     if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector)
       || !hasConnector(requireDefinition(childOccurrence.definition),
-      childConnector)) throw 'Assembly joint "$id" references a missing connector';
+      childConnector)) {
+      throw 'Assembly joint "$id" references a missing connector';
+    }
     var joint:KinematicJoint = {
       id: id,
       type: type,
@@ -127,7 +137,7 @@ class AssemblyBuilder {
       child: child,
       childConnector: childConnector,
       axis: axis,
-      limits: limits == null ? noLimits() : limits,
+      limits: limits ?? noLimits(),
       defaultValue: defaultValue
     };
     // Validate the axis and limit values before the joint enters the builder.
@@ -151,7 +161,9 @@ class AssemblyBuilder {
   }
 
   static function hasConnector(component:AssemblyComponentDefinition, name:String):Bool {
-    for (connector in component.connectors) if (connector.name == name) return true;
+    for (connector in component.connectors) {
+      if (connector.name == name) return true;
+    }
     return false;
   }
 
@@ -161,10 +173,14 @@ class AssemblyBuilder {
     if (joint.axis == null
       || !Math.isFinite(joint.axis.x) || !Math.isFinite(joint.axis.y) || !Math.isFinite(joint.axis.z)
       || Math.abs(Math.sqrt(joint.axis.x * joint.axis.x + joint.axis.y * joint.axis.y + joint.axis.z
-      * joint.axis.z) - 1) > 1e-5) throw 'Assembly joint "${joint.id}" axis must be a finite unit vector';
+      * joint.axis.z) - 1) > 1e-5) {
+      throw 'Assembly joint "${joint.id}" axis must be a finite unit vector';
+    }
     if (!Math.isFinite(joint.defaultValue)
       || (joint.type == AssemblyJointType.Fixed && joint.defaultValue != 0) || (joint.limits.lower != null
       && joint.defaultValue < joint.limits.lower) || (joint.limits.upper != null && joint.defaultValue
-      > joint.limits.upper)) throw 'Assembly joint "${joint.id}" has an invalid default coordinate';
+      > joint.limits.upper)) {
+      throw 'Assembly joint "${joint.id}" has an invalid default coordinate';
+    }
   }
 }

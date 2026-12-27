@@ -28,11 +28,15 @@ class CastingHoleExits {
         var opening = section(prism, exit);
         if (opening.length < 3) continue;
         var next:Array<Array<CastingPoint2>> = [];
-        for (polygon in material) for (piece in subtract(polygon, opening)) next.push(piece);
+        for (polygon in material) {
+          for (piece in subtract(polygon, opening)) next.push(piece);
+        }
         material = next;
       }
     }
-    for (polygon in material) if (meetsDisk(polygon, radius)) return true;
+    for (polygon in material) {
+      if (meetsDisk(polygon, radius)) return true;
+    }
     return false;
   }
 

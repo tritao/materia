@@ -22,7 +22,9 @@ class JointRouteTests {
     for (i in 1...route.length) check(clear(route[i - 1], route[i]), "Every returned motion edge is checked");
     var again = JointRoute.plan(from, to, [-1.0, -1.0], [1.0, 1.0], clear);
     check(route.length == again.length, "Search is reproducible");
-    for (i in 0...route.length) for (j in 0...2) check(route[i][j] == again[i][j], "Deterministic waypoints");
+    for (i in 0...route.length) {
+      for (j in 0...2) check(route[i][j] == again[i][j], "Deterministic waypoints");
+    }
     var direct = JointRoute.plan([-0.8, 0.8], [0.8, 0.8], [-1.0, -1.0], [1.0, 1.0], clear);
     check(direct.length == 2, "A clear direct route needs no intermediate motion");
     var blocked = false;
@@ -33,8 +35,10 @@ class JointRouteTests {
       to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> a[0] == b[0] && a[1] == b[1], 8) catch (_:Exception) exhausted = true;
     check(exhausted, "Disconnected endpoints exhaust the bounded search explicitly");
     var directed = JointRoute.plan(from, to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> b[0] >= a[0] && clear(a, b));
-    for (i in 1...directed.length) check(directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),
-      "Goal-tree edges respect execution direction");
+    for (i in 1...directed.length) {
+      check(directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),
+        "Goal-tree edges respect execution direction");
+    }
     check(from[0] == -0.8 && to[0] == 0.8, "Input configurations are not mutated");
     println('Joint route: $assertions assertions passed');
   }

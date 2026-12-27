@@ -1,13 +1,13 @@
 package machinekit.guarding;
 
 /**
-	A folded bellows way cover: compresses to `COMPRESSED` of its extended length plus its two end frames. Millimetres;
-	the fold ratio and frame thickness are catalogue-class assumptions until a cover supplier is chosen. Bellows suit
-	short gaps a steel cover cannot fold into; they want chips kept off by a wiper.
-**/
+  A folded bellows way cover: compresses to `COMPRESSED` of its extended length plus its two end frames. Millimetres;
+  the fold ratio and frame thickness are catalogue-class assumptions until a cover supplier is chosen. Bellows suit
+  short gaps a steel cover cannot fold into; they want chips kept off by a wiper.
+ **/
 class BellowsCover {
-  public static inline var COMPRESSED:Float = 0.12;
-  public static inline var FRAME:Float = 10;
+  public static inline final COMPRESSED:Float = 0.12;
+  public static inline final FRAME:Float = 10;
 
   public final extendedLength:Float;
   public final width:Float;

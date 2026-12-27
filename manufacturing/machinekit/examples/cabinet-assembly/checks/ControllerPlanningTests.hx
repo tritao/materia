@@ -12,7 +12,7 @@ class ControllerPlanningTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, message);
@@ -142,11 +142,13 @@ class ControllerPlanningTests {
     var before = robot.coordinates();
     check(!robot.solveFlange(impossible),
       "An unreachable cabinet target must be refused");
-    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(Math.NaN, impossible.y,
+    var nonfinite:AssemblyFrame = new AssemblyFrame(Math.NaN, impossible.y,
       impossible.z, impossible.qx, impossible.qy, impossible.qz, impossible.qw);
     check(!robot.solveFlange(nonfinite), "A nonfinite target must be refused");
-    for (i in 0...before.length) check(robot.coordinates()[i] == before[i],
-      "A failed IK solve must preserve the last accepted arm state");
+    for (i in 0...before.length) {
+      check(robot.coordinates()[i] == before[i],
+        "A failed IK solve must preserve the last accepted arm state");
+    }
   }
 
   public static function checkPaths():Void {
@@ -167,7 +169,7 @@ class ControllerPlanningTests {
     if (presenterId == null) throw "Cabinet path test lost its actual presenter";
     var active:Null<String> = job.screw;
     var motion = planner.motion([for (_ in 0...6) 1.0], () -> active);
-    function play(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
+    function play(frame:AssemblyFrame):Void {
       motion.move(metric(frame), false);
       for (_ in 0...100000) {
         if (motion.completed() || motion.failure() != null) break;
@@ -203,7 +205,7 @@ class ControllerPlanningTests {
     var entryBase = materia.assembly.AssemblyFrames.compose(work, new AssemblyFrame(job.entry.x * 1000,
       job.entry.y * 1000, job.entry.z * 1000, job.entry.qx, job.entry.qy, job.entry.qz, job.entry.qw));
     var axis = materia.assembly.AssemblyFrames.transformVector(entryBase, 0, 0, 1);
-    var entry:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(entryBase.x - axis.x * 40,
+    var entry:AssemblyFrame = new AssemblyFrame(entryBase.x - axis.x * 40,
       entryBase.y - axis.y * 40, entryBase.z - axis.z * 40, entryBase.qx, entryBase.qy, entryBase.qz, entryBase.qw);
     check(robot.solveToolFrame(entry), "Actual work approach must be reachable");
     play(entry);
@@ -224,7 +226,7 @@ class ControllerPlanningTests {
     var pickup2 = materia.assembly.AssemblyFrames.compose(state.worldPose(presenter2), scaled(pick2));
     var pickAxis = materia.assembly.AssemblyFrames.transformVector(pickup2, 0, 0, 1);
     var approach2Base = materia.assembly.AssemblyFrames.compose(pickup2, materia.assembly.AssemblyFrames.identity());
-    var approach2:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(approach2Base.x - pickAxis.x * 40,
+    var approach2:AssemblyFrame = new AssemblyFrame(approach2Base.x - pickAxis.x * 40,
       approach2Base.y - pickAxis.y * 40, approach2Base.z - pickAxis.z * 40, approach2Base.qx, approach2Base.qy,
       approach2Base.qz, approach2Base.qw);
     check(robot.solveToolFrame(approach2), "Second pickup approach must be reachable");
@@ -242,7 +244,7 @@ class ControllerPlanningTests {
     var work2 = state.worldPose(second.frame),
       entry2Base = materia.assembly.AssemblyFrames.compose(work2, scaled(second.entry));
     var axis2 = materia.assembly.AssemblyFrames.transformVector(entry2Base, 0, 0, 1);
-    var entry2:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(entry2Base.x - axis2.x * 40,
+    var entry2:AssemblyFrame = new AssemblyFrame(entry2Base.x - axis2.x * 40,
       entry2Base.y - axis2.y * 40, entry2Base.z - axis2.z * 40, entry2Base.qx, entry2Base.qy, entry2Base.qz,
       entry2Base.qw);
     check(robot.solveToolFrame(entry2), "Second actual work approach must be reachable");
@@ -256,8 +258,10 @@ class ControllerPlanningTests {
     motion.update(0.02);
     check(motion.failure() != null && planner.timeSeconds == certifiedClock,
       "A newly observed scene must invalidate an outstanding path before its next sample");
-    for (i in 0...6) check(planner.coordinates()[i] == certified[i],
-      "An invalidated certificate must preserve the last accepted joint state");
+    for (i in 0...6) {
+      check(planner.coordinates()[i] == certified[i],
+        "An invalidated certificate must preserve the last accepted joint state");
+    }
     motion = planner.motion([for (_ in 0...6) 1.0], () -> active);
     var bad = start.copy();
     bad[0] = 1e6;
@@ -281,15 +285,17 @@ class ControllerPlanningTests {
     rejects(() -> motion.move(metric(approach2), false),
       "A blocked joint playback request must be refused before movement");
     check(planner.timeSeconds == clock, "A blocked request must not advance the planning clock");
-    for (i in 0...6) check(planner.coordinates()[i] == before[i],
-      "A blocked request must preserve the actual robot state");
+    for (i in 0...6) {
+      check(planner.coordinates()[i] == before[i],
+        "A blocked request must preserve the actual robot state");
+    }
     rejects(() -> motion.move(metric(entry2), true), "Air certificates cannot qualify a physical contact primitive");
     println('Cabinet actual robot joint playback, carried air paths and obstacle/limit refusals passed; ${planner.timeSeconds} planning seconds.');
   }
 
-  static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
+  static function metric(p:AssemblyFrame):Transform3
     return Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001), new Quat(p.qx, p.qy, p.qz, p.qw));
-  static function scaled(p:materia.assembly.AssemblyRecord.AssemblyFrame):materia.assembly.AssemblyRecord.AssemblyFrame
+  static function scaled(p:AssemblyFrame):AssemblyFrame
     return new AssemblyFrame(p.x * 1000, p.y * 1000, p.z * 1000, p.qx, p.qy, p.qz, p.qw);
 
 }

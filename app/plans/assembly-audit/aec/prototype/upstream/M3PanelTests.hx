@@ -70,19 +70,25 @@ function tally(values:Array<String>):String {
   final walls = new ManufacturingAudit(shop), keys:Map<String, Bool> = [];
   final production = new ProductionPlan(all, new ProductionLimits());
   var pieces = 0;
-  for (b in production.batches) for (p in b.pieces) {
-    pieces++;
-    Expect.that(!keys.exists(p.key));
-    keys.set(p.key, true);
+  for (b in production.batches) {
+    for (p in b.pieces) {
+      pieces++;
+      Expect.that(!keys.exists(p.key));
+      keys.set(p.key, true);
+    }
   }
   Expect.equal(pieces, all.members);
   final unresolved:Array<String> = [], steel:Array<Piece> = [];
-  for (run in frame.walls) for (e in run.schedule) {
-    final piece = PhysicalView.channel(e, run.wall, run.storey);
-    if (piece == null) unresolved.push(e.member.role);
-    else {
-      steel.push(piece);
-      Expect.that(keys.exists(piece.key()));
+  for (run in frame.walls) {
+    for (e in run.schedule) {
+      final piece = PhysicalView.channel(e, run.wall, run.storey);
+      if (piece == null) {
+        unresolved.push(e.member.role);
+      }
+      else {
+        steel.push(piece);
+        Expect.that(keys.exists(piece.key()));
+      }
     }
   }
   println('M3 steel: ${all.members} members in ${all.families.length} families. Walls ${walls.members} in ${walls.families.length}');
@@ -123,12 +129,16 @@ function tally(values:Array<String>):String {
   final flat = AssemblyDefinitionFlattener.flatten(view);
   AssemblyDefinitionCodec.validate(flat);
   var checked = 0;
-  for (run in frame.walls) for (e in run.schedule) if (PhysicalView.channel(e, run.wall, run.storey) != null) {
-    final id = '${run.storey.id}|${run.wall.id}/${PhysicalView.segment(e.member.component.id)}';
-    final pose = flat.occurrences.find(o -> o.id == id)?.initialPose ?? throw new Exception("Missing " + id);
-    final p = PhysicalView.viewportCentre(run.wall, run.storey, e.member.component);
-    Expect.that(Math.abs(pose.x - p[0]) + Math.abs(pose.y - p[1]) + Math.abs(pose.z - p[2]) < 1e-6);
-    checked++;
+  for (run in frame.walls) {
+    for (e in run.schedule) {
+      if (PhysicalView.channel(e, run.wall, run.storey) != null) {
+        final id = '${run.storey.id}|${run.wall.id}/${PhysicalView.segment(e.member.component.id)}';
+        final pose = flat.occurrences.find(o -> o.id == id)?.initialPose ?? throw new Exception("Missing " + id);
+        final p = PhysicalView.viewportCentre(run.wall, run.storey, e.member.component);
+        Expect.that(Math.abs(pose.x - p[0]) + Math.abs(pose.y - p[1]) + Math.abs(pose.z - p[2]) < 1e-6);
+        checked++;
+      }
+    }
   }
   println('M3 wall view: ${flat.occurrences.length} occurrences, $checked member centres match the viewport');
 }
@@ -136,22 +146,32 @@ function tally(values:Array<String>):String {
 @:test function splittingWallsKeepsMostMemberIds():Void {
   function slots(split:Bool, boards:Bool):Map<String, String> {
     final out:Map<String, String> = [];
-    for (run in house(split).walls) if (boards) for (s in run.sheathing) {
-      final c = s.component;
-      out.set(run.wall.id + "/" + c.id, '${c.along}/${c.base}/${c.width}/${c.height}/${c.offset}');
-    } else for (e in run.schedule) {
-      final c = e.member.component;
-      out.set(run.wall.id + "/" + c.id, '${c.along}/${c.base}/${c.width}/${c.height}');
+    for (run in house(split).walls) {
+      if (boards) {
+        for (s in run.sheathing) {
+          final c = s.component;
+          out.set(run.wall.id + "/" + c.id, '${c.along}/${c.base}/${c.width}/${c.height}/${c.offset}');
+        }
+      }
+    } else {
+      for (e in run.schedule) {
+        final c = e.member.component;
+        out.set(run.wall.id + "/" + c.id, '${c.along}/${c.base}/${c.width}/${c.height}');
+      }
     }
     return out;
   }
   for (boards in [false, true]) {
     final before = slots(false, boards), after = slots(true, boards);
     var same = 0, reused = 0, lost = 0, added = 0;
-    for (id => v in before) if (!after.exists(id)) lost++;
+    for (id => v in before) {
+      if (!after.exists(id)) lost++;
+    }
     else if (after.get(id) == v) same++;
     else reused++;
-    for (id in after.keys()) if (!before.exists(id)) added++;
+    for (id in after.keys()) {
+      if (!before.exists(id)) added++;
+    }
     println('M3 split, ${boards ? "boards" : "steel"}: $same unchanged, $reused same ID with another place or size, $lost lost, $added new');
   }
 }

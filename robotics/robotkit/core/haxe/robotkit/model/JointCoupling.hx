@@ -53,10 +53,14 @@ class JointCoupling {
 
   static function stiffnessRange(law:PositionStiffness, joints:Array<Joint>):{minimum:Float, maximum:Float} {
     return law.range(id -> {
-      for (joint in joints) if (joint.id == id) return {
-        lower: joint.limits.lower - joint.limits.overtravel,
-        upper: joint.limits.upper + joint.limits.overtravel
-      };
+      for (joint in joints) {
+        if (joint.id == id) {
+          return {
+            lower: joint.limits.lower - joint.limits.overtravel,
+            upper: joint.limits.upper + joint.limits.overtravel
+          };
+        }
+      }
       throw 'Coupling "$id" has an unknown stiffness coordinate';
     });
   }
@@ -75,7 +79,9 @@ class JointCoupling {
     if (id == null
       || id.trim() == "" || leader == null || leader.trim() == "" || follower == null
       || follower.trim() == "" || leader == follower || !Math.isFinite(ratio) || ratio == 0.0
-      || !Math.isFinite(offset)) throw "Joint coupling needs distinct joints, nonzero finite ratio and finite offset";
+      || !Math.isFinite(offset)) {
+      throw "Joint coupling needs distinct joints, nonzero finite ratio and finite offset";
+    }
     this.id = id;
     this.leader = leader;
     this.follower = follower;

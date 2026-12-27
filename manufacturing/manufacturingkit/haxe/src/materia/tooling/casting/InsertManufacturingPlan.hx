@@ -57,8 +57,8 @@ typedef InsertInspectionRequirement = {
   var stage:InsertInspectionStage;
   var declared:Bool;
   /** Null means the inspection's limit is not declared or is non-numerical.
-	 * A declared dimensional inspection always has a strictly positive limit.
-	 */
+   * A declared dimensional inspection always has a strictly positive limit.
+   */
   var toleranceMm:Null<Float>;
 }
 
@@ -184,16 +184,18 @@ class InsertManufacturingPlan {
       || operation.kind == GrindInterface || operation.kind == ReplicateInterface || operation.kind == AdjustInterface);
     operations = operations.filter(operation -> operation.stage
       == InsertOperationStage.BeforeCasting).concat(finishing).concat(operations.filter(operation -> operation.stage
-      == InsertOperationStage.AfterCasting && finishing.indexOf(operation) < 0));
-    var hasPostCastOperations = operations.filter(operation -> operation.stage
-      == InsertOperationStage.AfterCasting).length > 0;
+      == InsertOperationStage.AfterCasting && !finishing.contains(operation)));
+    var hasPostCastOperations = operations.any(operation -> operation.stage
+      == InsertOperationStage.AfterCasting);
     if (hasPostCastOperations) {
       add("post-deburr", Deburr, InsertOperationStage.AfterCasting, [insert.id]);
       add("post-clean", Clean, InsertOperationStage.AfterCasting, [insert.id]);
       add("post-inspect", Inspect, InsertOperationStage.AfterCasting, [insert.id]);
     }
     var inspections = inspectionRequirements(spec, insert);
-    for (inspection in inspections) if (!inspection.declared) missing.push("inspection " + inspection.key);
+    for (inspection in inspections) {
+      if (!inspection.declared) missing.push("inspection " + inspection.key);
+    }
     var validation:Array<ToolingValidation> = [];
     var holeBudgets = mountingHoleReports(spec);
     for (report in holeBudgets) {
@@ -234,11 +236,12 @@ class InsertManufacturingPlan {
     validation.push(ToolingReadiness.pending("fabrication.insert.inspection." + insert.id,
       [insert.id],
       "Execute and record the pre-cast inspections before the insert enters the mold; a planned checklist is not a result."));
-    if (hasPostCastOperations)
+    if (hasPostCastOperations) {
       validation.push(ToolingReadiness.pending("fabrication.insert.final-inspection." + insert.id,
         [insert.id],
         "Execute and record inspection after post-cast finishing and drilling before service assembly."));
-    var unresolved = holes.filter(hole -> spec.holeRoutes.filter(choice -> choice.holeId == hole.id).length == 0);
+    }
+    var unresolved = holes.filter(hole -> !spec.holeRoutes.any(choice -> choice.holeId == hole.id));
     var geometryRule = "fabrication.insert.hole-geometry." + insert.id;
     validation.push(unresolved.length > 0 ? ToolingReadiness.pending(geometryRule,
       [insert.id],
@@ -313,23 +316,29 @@ class InsertManufacturingPlan {
   }
 
   public static function instructions(operation:InsertOperationRecord):Array<String> {
-    if (operation.kind == TransferDrill) return [
-      "Align and clamp the mating part before drilling through its own mounting holes.",
-      "Fit a guide bushing and protect the casting and replication compound from swarf."
-    ];
-    if (operation.kind == Tap && operation.stage == InsertOperationStage.AfterCasting) return [
-      "Use a tap guide; keep the aligned mating part located.",
-      "Remove swarf protection and clean before fitting the service screws."
-    ];
+    if (operation.kind == TransferDrill) {
+      return [
+        "Align and clamp the mating part before drilling through its own mounting holes.",
+        "Fit a guide bushing and protect the casting and replication compound from swarf."
+      ];
+    }
+    if (operation.kind == Tap && operation.stage == InsertOperationStage.AfterCasting) {
+      return [
+        "Use a tap guide; keep the aligned mating part located.",
+        "Remove swarf protection and clean before fitting the service screws."
+      ];
+    }
     return [];
   }
 
   static function finishGeometry(insert:CastingToolingInsert):ToolingValidation {
     var rule = "fabrication.insert.finish-geometry." + insert.id;
     if (insert.interfaces.length == 0 && insert.finish != materia.casting.InsertSpec.InsertFinish.AsSupplied
-      && insert.finish != materia.casting.InsertSpec.InsertFinish.SourceAsCast) return ToolingReadiness.pending(rule,
-      [insert.id],
-      "Declare finished interfaces before qualifying service body geometry.");
+      && insert.finish != materia.casting.InsertSpec.InsertFinish.SourceAsCast) {
+      return ToolingReadiness.pending(rule,
+        [insert.id],
+        "Declare finished interfaces before qualifying service body geometry.");
+    }
     return switch materia.casting.InsertFinishing.assess(insert.body, insert.interfaces) {
       case Invalid(issues):
         check(rule,
@@ -345,20 +354,28 @@ class InsertManufacturingPlan {
         var error:Null<String> = null, box = materia.casting.InsertFinishing.box(steel);
         try {
           if (box != null && steel.removedSteel.length
-            > 0) for (hole in insert.holes) materia.casting.InsertStages.validateServiceHole(hole,
-            box);
+            > 0) {
+            for (hole in insert.holes) {
+              materia.casting.InsertStages.validateServiceHole(hole,
+                box);
+            }
+          }
           InsertFixturePlanner.holes(insert);
         } catch (failure:Exception) error = '$failure';
         if (error != null) check(rule, insert.id, ToolingCheckStatus.Fail, error);
-        else if (steel.replicatedLayers.length > 0) check(rule,
-          insert.id,
-          ToolingCheckStatus.Unsupported,
-          [for (layer in steel.replicatedLayers) layer.interfaceId].join(", ")
-          + ": replicated service surface still needs its material-layer realization");
-        else check(rule,
-          insert.id,
-          ToolingCheckStatus.Pass,
-          "Finished steel and drilling derive from the declared stock and source interfaces; process and inspection remain separate.");
+        else if (steel.replicatedLayers.length > 0) {
+          check(rule,
+            insert.id,
+            ToolingCheckStatus.Unsupported,
+            [for (layer in steel.replicatedLayers) layer.interfaceId].join(", ")
+            + ": replicated service surface still needs its material-layer realization");
+        }
+        else {
+          check(rule,
+            insert.id,
+            ToolingCheckStatus.Pass,
+            "Finished steel and drilling derive from the declared stock and source interfaces; process and inspection remain separate.");
+        }
     };
   }
 
@@ -370,12 +387,14 @@ class InsertManufacturingPlan {
       var declarations = spec.inspections.filter(inspection -> InsertManufacturingCodec.inspectionKey(inspection)
         == key);
       var tolerance:Null<Float> = null;
-      if (declarations.length == 1) tolerance = switch declarations[0] {
-        case BlankDimensions(value), HolePosition(_, value), FaceFlatness(_, value):
-          value;
-        case MaterialIdentity, ThreadGauge(_), BondSurface:
-          null;
-      };
+      if (declarations.length == 1) {
+        tolerance = switch declarations[0] {
+          case BlankDimensions(value), HolePosition(_, value), FaceFlatness(_, value):
+            value;
+          case MaterialIdentity, ThreadGauge(_), BondSurface:
+            null;
+        };
+      }
       result.push({
         key: key,
         kind: kind,
@@ -389,9 +408,11 @@ class InsertManufacturingPlan {
       InsertInspectionKind.MaterialIdentity,
       InsertInspectionKind.BlankDimensions,
       InsertInspectionKind.BondSurface
-    ]) add(kind,
-      [],
-      InsertInspectionStage.BeforeCasting);
+    ]) {
+      add(kind,
+        [],
+        InsertInspectionStage.BeforeCasting);
+    }
     var holes = insert.holes.copy();
     holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
@@ -403,8 +424,10 @@ class InsertManufacturingPlan {
     }
     var interfaces = insert.interfaces.copy();
     interfaces.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    for (requirement in interfaces) if (requirement.geometry is Plane(_)) {
-      add(InsertInspectionKind.FaceFlatness, [requirement.id], InsertInspectionStage.BeforeCasting);
+    for (requirement in interfaces) {
+      if (requirement.geometry is Plane(_)) {
+        add(InsertInspectionKind.FaceFlatness, [requirement.id], InsertInspectionStage.BeforeCasting);
+      }
     }
     return result;
   }

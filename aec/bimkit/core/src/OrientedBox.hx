@@ -78,10 +78,12 @@ class OrientedBox {
     var x = 0.0, y = 0.0, z = 0.0;
     for (a in axes) {
       var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-      for (p in face) for (rise in [0.0, height]) {
-        final at = p.x * a.x + p.y * a.y + (p.z + rise) * a.z;
-        low = Math.min(low, at);
-        high = Math.max(high, at);
+      for (p in face) {
+        for (rise in [0.0, height]) {
+          final at = p.x * a.x + p.y * a.y + (p.z + rise) * a.z;
+          low = Math.min(low, at);
+          high = Math.max(high, at);
+        }
       }
       final middle = (low + high) / 2;
       half.push((high - low) / 2);

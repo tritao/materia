@@ -48,14 +48,14 @@ class MillCasting extends MachineComponent {
   /** The column's cast-in bosses (empty for the other bodies). */
   public final bosses:Array<ColumnBoss>;
   /** Lower Z drive clearance for the canonical cover seats, mm. */
-  public static inline var COVER_Z_SHORTENING:Float = 180;
-  public static inline var SLOT_WIDTH:Float = 10;
-  public static inline var SLOT_SPACING:Float = 40;
+  public static inline final COVER_Z_SHORTENING:Float = 180;
+  public static inline final SLOT_WIDTH:Float = 10;
+  public static inline final SLOT_SPACING:Float = 40;
 
   public function new(kind:MillCastingKind, ?bosses:Array<ColumnBoss>) {
     super('MILL-${("" + kind).toUpperCase()}', 'Bench mill ${("" + kind).toLowerCase()}', "cast iron");
     if (bosses != null && bosses.length > 0 && kind != Column) throw "Only the column carries cast-in bosses";
-    this.bosses = bosses == null ? [] : bosses.copy();
+    this.bosses = bosses?.copy() ?? [];
     this.kind = kind;
     var dims = dimensions(kind);
     width = dims[0];
@@ -71,17 +71,27 @@ class MillCasting extends MachineComponent {
     addConnector("motor", Mount, AssemblyFrames.alongY(0, -depth / 2, screwHeight, 0, -1, 0));
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";
-      if (kind == Column) addConnector('rail$name',
-        Mount,
-        AssemblyFrames.alongY(side * railSpacing / 2, -depth / 2, 0, 0, -1, 0));
-      else if (kind == Saddle) addConnector('rail$name', Mount,
-        AssemblyFrames.axial(0, side * railSpacing / 2, height));
-      else addConnector('rail$name', Mount, AssemblyFrames.axial(side * railSpacing / 2, 0, height));
+      if (kind == Column) {
+        addConnector('rail$name',
+          Mount,
+          AssemblyFrames.alongY(side * railSpacing / 2, -depth / 2, 0, 0, -1, 0));
+      }
+      else if (kind == Saddle) {
+        addConnector('rail$name', Mount,
+          AssemblyFrames.axial(0, side * railSpacing / 2, height));
+      }
+      else {
+        addConnector('rail$name', Mount, AssemblyFrames.axial(side * railSpacing / 2, 0, height));
+      }
     }
-    if (kind == Base) addConnector("column", Mount,
-      AssemblyFrames.axial(0, depth / 2 - new MillColumn().depth / 2, height));
-    if (kind == Head) addConnector("spindle",
-      Axis, AssemblyFrames.axial(0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10, 0));
+    if (kind == Base) {
+      addConnector("column", Mount,
+        AssemblyFrames.axial(0, depth / 2 - new MillColumn().depth / 2, height));
+    }
+    if (kind == Head) {
+      addConnector("spindle",
+        Axis, AssemblyFrames.axial(0, -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10, 0));
+    }
   }
 
   static function dimensions(kind:MillCastingKind):Array<Float> return switch kind {
@@ -99,17 +109,17 @@ class MillCasting extends MachineComponent {
   };
 
   /** The material left under a carriage block's screw heads, mm: the grip, with one nominal diameter of thread engagement. */
-  public static inline var BLOCK_SOLE:Float = 12;
+  public static inline final BLOCK_SOLE:Float = 12;
   /** The carriage block the bench mill rides on (all three axes). */
-  public static inline var BLOCK:String = "HGH15CA";
+  public static inline final BLOCK:String = "HGH15CA";
 
   /** The deepest rail screw thread a pad is tapped, mm. */
-  public static inline var SEAT_TAP_DEPTH:Float = 20;
+  public static inline final SEAT_TAP_DEPTH:Float = 20;
 
   /**
-	 * The rail pads, where the rails are bolted down: the pads are drilled and tapped to suit the rails, in the wall behind
-	 * them (the base's top skin, the saddle's top above the nut bore, the column's front wall).
-	 */
+   * The rail pads, where the rails are bolted down: the pads are drilled and tapped to suit the rails, in the wall behind
+   * them (the base's top skin, the saddle's top above the nut bore, the column's front wall).
+   */
   override public function fasteningFaces():Array<BoltedFace> {
     var faces:Array<BoltedFace> = [];
     if (kind == Saddle || kind == Table || kind == Head) blockSeats(faces);
@@ -181,31 +191,43 @@ class MillCasting extends MachineComponent {
         BoltedFace.frameOf({x: 0, y: columnFront - 11, z: height - BODY_PAD}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
         264, 28, 12, 21 - BODY_PAD, CastIron));
     }
-    if (kind == Column || kind == Head) faces.push(BoltedFace.drilledToSuit("coverMount",
-      BoltedFace.frameOf({x: width / 2, y: 0, z: height / 2}, {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
-      depth, height, 12, 20, CastIron));
+    if (kind == Column || kind == Head) {
+      faces.push(BoltedFace.drilledToSuit("coverMount",
+        BoltedFace.frameOf({x: width / 2, y: 0, z: height / 2}, {x: -1, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
+        depth, height, 12, 20, CastIron));
+    }
 
-    if (kind == Saddle) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverFront" : "coverRear",
-      BoltedFace.frameOf({x: 0, y: side * depth / 2, z: height / 2}, {x: 0, y: -side, z: 0}, {x: 1, y: 0, z: 0}),
-      340, height, COVER_TAP_DEPTH, 40, CastIron));
-    if (kind == Table) for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeft" : "coverRight",
-      BoltedFace.frameOf({x: side * width / 2, y: 0, z: height / 2}, {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
-      depth, height, COVER_TAP_DEPTH, 30, CastIron));
+    if (kind == Saddle) {
+      for (side in [-1, 1]) {
+        faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverFront" : "coverRear",
+          BoltedFace.frameOf({x: 0, y: side * depth / 2, z: height / 2}, {x: 0, y: -side, z: 0}, {x: 1, y: 0, z: 0}),
+          340, height, COVER_TAP_DEPTH, 40, CastIron));
+      }
+    }
+    if (kind == Table) {
+      for (side in [-1, 1]) {
+        faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeft" : "coverRight",
+          BoltedFace.frameOf({x: side * width / 2, y: 0, z: height / 2}, {x: -side, y: 0, z: 0}, {x: 0, y: 1, z: 0}),
+          depth, height, COVER_TAP_DEPTH, 30, CastIron));
+      }
+    }
   }
 
   /** Drawing datums of the cover mounts' two 4 H7 locating bores per seat. Unmatched or shifted mates are rejected by F1. */
   override public function pinnedFaces():Array<PinnedFace> {
     var pair = (half:Float) -> [{x: -half, y: 0.0}, {x: half, y: 0.0}];
-    if (kind == Base) return [
-      new PinnedFace("coverFrontMount", BoltedFace.frameOf({x: 0, y: -depth / 2, z: height - 26},
-        {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}), pair(110), 4, 7),
-      new PinnedFace("coverRearMount", BoltedFace.frameOf({
-        x: 0,
-        y: depth / 2 - dimensions(Column)[1] - 23,
-        z: height - BODY_PAD
-      },
-        {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}), pair(110), 4, 7)
-    ];
+    if (kind == Base) {
+      return [
+        new PinnedFace("coverFrontMount", BoltedFace.frameOf({x: 0, y: -depth / 2, z: height - 26},
+          {x: 0, y: 1, z: 0}, {x: 1, y: 0, z: 0}), pair(110), 4, 7),
+        new PinnedFace("coverRearMount", BoltedFace.frameOf({
+          x: 0,
+          y: depth / 2 - dimensions(Column)[1] - 23,
+          z: height - BODY_PAD
+        },
+          {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}), pair(110), 4, 7)
+      ];
+    }
     var block = machinekit.motion.LinearRailBlock.metric(BLOCK).spec, nut = new machinekit.motion.BallNut();
     if (kind == Column) {
       var bk = machinekit.motion.ScrewSupportUnit.bk12();
@@ -251,17 +273,19 @@ class MillCasting extends MachineComponent {
    * from the middle, falling from the body top at `GUTTER_REAR` to `GUTTER_FALL` of its length lower at `GUTTER_FRONT`, where the drain hole
    * of `DRAIN_DIAMETER` goes through the top skin into the hollow base.
    */
-  public static inline var GUTTER_CENTRE:Float = 42.5;
-  public static inline var GUTTER_WIDTH:Float = 21;
-  public static inline var GUTTER_REAR:Float = 122;
-  public static inline var GUTTER_FRONT:Float = -248;
-  public static inline var GUTTER_FALL:Float = 0.015;
-  public static inline var DRAIN_DIAMETER:Float = 14;
+  public static inline final GUTTER_CENTRE:Float = 42.5;
+  public static inline final GUTTER_WIDTH:Float = 21;
+  public static inline final GUTTER_REAR:Float = 122;
+  public static inline final GUTTER_FRONT:Float = -248;
+  public static inline final GUTTER_FALL:Float = 0.015;
+  public static inline final DRAIN_DIAMETER:Float = 14;
   /** The body top of the base (its rail pads stand `4` mm above it), mm. */
-  public static inline var BODY_PAD:Float = 4;
+  public static inline final BODY_PAD:Float = 4;
 
-  /** The cut that makes the gutter on `side`: a wedge along the base, the sloped floor and the body top above it. */
-  /** A gutter's wedge: drawn in (y, z) on the plane at its x, extruded across its width. */
+  /**
+   * The cut that makes the gutter on `side`: a wedge along the base, the sloped floor and the body top above it.
+   * A gutter's wedge: drawn in (y, z) on the plane at its x, extruded across its width.
+   */
   function gutter(b:DocumentBuilder, side:Int):Feature {
     var top = height - BODY_PAD, drop = (GUTTER_REAR - GUTTER_FRONT) * GUTTER_FALL;
     var plane = new Plane(new Vector(side * GUTTER_CENTRE - GUTTER_WIDTH / 2, 0, 0), Vector.Y(), Vector.X());
@@ -275,20 +299,20 @@ class MillCasting extends MachineComponent {
   }
 
   /** The column's bay for the Y screw's rear bearing: half its width, depth into the front face and height from the base, mm. */
-  public static inline var COVER_BAY_HALF_WIDTH:Float = 40;
-  public static inline var COVER_BAY_DEPTH:Float = 10;
-  public static inline var COVER_BAY_HEIGHT:Float = 92;
+  public static inline final COVER_BAY_HALF_WIDTH:Float = 40;
+  public static inline final COVER_BAY_DEPTH:Float = 10;
+  public static inline final COVER_BAY_HEIGHT:Float = 92;
 
   /** The deepest thread tapped in a casting for a cover flange's screws, mm. */
-  public static inline var COVER_TAP_DEPTH:Float = 12;
+  public static inline final COVER_TAP_DEPTH:Float = 12;
 
   /**
-	 * Where the carriage blocks are bolted to this casting: the catalogue block is tapped from its top only, so the screws come
-	 * through the casting from the side away from the guide, through clearance holes and counterbored pockets that leave
-	 * `BLOCK_SOLE` of material under the heads (the casting is drilled and counterbored to suit the blocks; the pocket opens on
-	 * the casting's far face and the assembly checks that it is clear). One seat per guide rail, as long as the casting.
-	 * The pocket's diameter is the head and two millimetres for the driver (assumed).
-	 */
+   * Where the carriage blocks are bolted to this casting: the catalogue block is tapped from its top only, so the screws come
+   * through the casting from the side away from the guide, through clearance holes and counterbored pockets that leave
+   * `BLOCK_SOLE` of material under the heads (the casting is drilled and counterbored to suit the blocks; the pocket opens on
+   * the casting's far face and the assembly checks that it is clear). One seat per guide rail, as long as the casting.
+   * The pocket's diameter is the head and two millimetres for the driver (assumed).
+   */
   function blockSeats(faces:Array<BoltedFace>):Void {
     var block = machinekit.motion.LinearRailBlock.metric(BLOCK);
     var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
@@ -341,10 +365,11 @@ class MillCasting extends MachineComponent {
     var body:Feature;
     if (kind == Base || kind == Saddle) {
       var pieces = [b.label(slab(b, width, depth, height - pad), "Casting")];
-      for (side in [-1, 1])
+      for (side in [-1, 1]) {
         pieces.push(b.label(kind == Saddle ? slab(b, width, 30, pad, 0, side * railSpacing / 2, height - pad)
           : slab(b, 30, depth, pad, side * railSpacing / 2, 0, height - pad),
           side < 0 ? "Rail pad left" : "Rail pad right"));
+      }
       if (kind == Base) {
         var column = new MillColumn();
         pieces.push(b.label(slab(b, column.width, column.depth, pad, 0, depth / 2 - column.depth / 2, height - pad),
@@ -355,11 +380,14 @@ class MillCasting extends MachineComponent {
       body = b.label(b.unionAll(pieces), "Body and pads");
     } else if (kind == Column) {
       var pieces = [b.label(slab(b, width, depth - pad, height, 0, pad / 2, 0), "Casting")];
-      for (side in [-1, 1])
+      for (side in [-1, 1]) {
         pieces.push(b.label(slab(b, 30, pad, height, side * railSpacing / 2, -depth / 2 + pad / 2, 0),
           side < 0 ? "Rail pad left" : "Rail pad right"));
+      }
       body = b.label(b.unionAll(pieces), "Body and pads");
-    } else body = b.label(slab(b, width, depth, height), "Casting");
+    } else {
+      body = b.label(slab(b, width, depth, height), "Casting");
+    }
     if (detail == Envelope) return body;
     var tools:Array<Feature> = [], labels:Array<String> = [];
     function tool(feature:Feature, label:String):Void {
@@ -375,19 +403,25 @@ class MillCasting extends MachineComponent {
         'z-boss pocket ${i + 1}');
     }
     // The chip gutters of the Y covers: either side of the screw-support pad, the base's top falls to a drain hole at the front.
-    if (kind == Base) for (side in [-1, 1]) {
-      tool(gutter(b, side), side < 0 ? "chip gutter left" : "chip gutter right");
-      tool(bore(b, DRAIN_DIAMETER / 2, height - 30, height + 1, side * GUTTER_CENTRE, GUTTER_FRONT),
-        side < 0 ? "chip drain left" : "chip drain right");
+    if (kind == Base) {
+      for (side in [-1, 1]) {
+        tool(gutter(b, side), side < 0 ? "chip gutter left" : "chip gutter right");
+        tool(bore(b, DRAIN_DIAMETER / 2, height - 30, height + 1, side * GUTTER_CENTRE, GUTTER_FRONT),
+          side < 0 ? "chip drain left" : "chip drain right");
+      }
     }
     // The bay for the Y screw's rear bearing: its housing and stand stand back into the column's lower front, a little wider than they are.
-    if (kind == Column) tool(slab(b, 2 * COVER_BAY_HALF_WIDTH, COVER_BAY_DEPTH + 1, COVER_BAY_HEIGHT, 0,
-      -depth / 2 + (COVER_BAY_DEPTH - 1) / 2, -1),
-      "y-bearing bay");
+    if (kind == Column) {
+      tool(slab(b, 2 * COVER_BAY_HALF_WIDTH, COVER_BAY_DEPTH + 1, COVER_BAY_HEIGHT, 0,
+        -depth / 2 + (COVER_BAY_DEPTH - 1) / 2, -1),
+        "y-bearing bay");
+    }
     // Clearance for the screw and its nut, flange and grease fitting, along the body; the rail pads remain above it.
-    if (kind == Saddle) tool(b.cylinderAlong(new Vector(0, 0, screwHeight), Vector.Y(),
-      new machinekit.motion.BallNut().radialReach() + 1,
-      -depth / 2 - 1, depth / 2 + 1), "screw bore");
+    if (kind == Saddle) {
+      tool(b.cylinderAlong(new Vector(0, 0, screwHeight), Vector.Y(),
+        new machinekit.motion.BallNut().radialReach() + 1,
+        -depth / 2 - 1, depth / 2 + 1), "screw bore");
+    }
     // The flanged X nut crosses the rail gap; recess both adjacent faces, 1 mm clear of the flange below and of the flange
     // or its grease fitting, which stands up toward the table, above.
     if (kind == Saddle || kind == Table) {
@@ -398,16 +432,23 @@ class MillCasting extends MachineComponent {
       tool(slab(b, width + 2, nut.flangeDiameter + 2, recess + 1, 0, 0, kind == Saddle ? height - recess : -1),
         "x-nut clearance");
     }
-    if (kind == Head) tool(bore(b, SpindleCartridge.DIAMETER / 2, -1, height + 1, 0,
-      -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10), "spindle bore");
-    if (kind == Table) for (i in 0...3) {
-      var y = (i - 1) * SLOT_SPACING;
-      tool(slab(b, width + 2, SLOT_WIDTH, 9, 0, y, height - 8), 'slot ${i + 1} mouth');
-      tool(slab(b, width + 2, 18, 6, 0, y, height - 14), 'slot ${i + 1} foot');
+    if (kind == Head) {
+      tool(bore(b, SpindleCartridge.DIAMETER / 2, -1, height + 1, 0,
+        -depth / 2 + SpindleCartridge.DIAMETER / 2 + 10), "spindle bore");
     }
-    for (sx in [-1, 1]) for (sy in [-1, 1])
-      tool(bore(b, 4.5, -1, height + 1, sx * (width / 2 - 20), sy * (depth / 2 - 20)),
-      'mount ${sx < 0 ? "left" : "right"} ${sy < 0 ? "front" : "back"}');
+    if (kind == Table) {
+      for (i in 0...3) {
+        var y = (i - 1) * SLOT_SPACING;
+        tool(slab(b, width + 2, SLOT_WIDTH, 9, 0, y, height - 8), 'slot ${i + 1} mouth');
+        tool(slab(b, width + 2, 18, 6, 0, y, height - 14), 'slot ${i + 1} foot');
+      }
+    }
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        tool(bore(b, 4.5, -1, height + 1, sx * (width / 2 - 20), sy * (depth / 2 - 20)),
+          'mount ${sx < 0 ? "left" : "right"} ${sy < 0 ? "front" : "back"}');
+      }
+    }
     return b.label(b.cutAll(body, tools, labels), "Cores, pockets and clearances");
   }
 

@@ -75,19 +75,31 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       config.linearStandstillTolerance,
       config.rotaryStandstillTolerance,
       config.standstillConfirmationSeconds
-    ]) if (!Math.isFinite(value)
-      || value <= 0) throw "Enclosure guard needs finite positive travel, timing and feedback policy";
+    ]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw "Enclosure guard needs finite positive travel, timing and feedback policy";
+      }
+    }
     if (config.standstillConfirmationSeconds
-      >= config.timeoutSeconds) throw "Standstill confirmation must fit inside the guard timeout";
+      >= config.timeoutSeconds) {
+      throw "Standstill confirmation must fit inside the guard timeout";
+    }
     doorIndex = joint(robot, config.doorJoint);
     if (robot.model.joints[doorIndex].type
-      != robotkit.model.JointType.Prismatic) throw "Guard door must be a sliding joint";
+      != robotkit.model.JointType.Prismatic) {
+      throw "Guard door must be a sliding joint";
+    }
     if (config.spindleJoints.length == 0
-      || config.axisJoints.length == 0) throw "Enclosure guard needs spindle and axis observations";
+      || config.axisJoints.length == 0) {
+      throw "Enclosure guard needs spindle and axis observations";
+    }
     spindleIndices = [for (id in config.spindleJoints) joint(robot, id)];
     axisIndices = [for (id in config.axisJoints) joint(robot, id)];
-    if (spindleIndices.indexOf(doorIndex) >= 0
-      || axisIndices.indexOf(doorIndex) >= 0) throw "Door cannot be its own hazardous-motion observation";
+    if (spindleIndices.contains(doorIndex)
+      || axisIndices.contains(doorIndex)) {
+      throw "Door cannot be its own hazardous-motion observation";
+    }
     var seen = new Map<Int, Bool>();
     for (index in spindleIndices.concat(axisIndices)) {
       if (seen.exists(index)) throw "Guard observations must name distinct joints";
@@ -104,24 +116,29 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     offset = placement.joint(config.doorJoint) * project.assemblyUnitMetres();
     var limits = robot.model.joints[doorIndex].limits;
     if (-offset < limits.lower - 1e-8
-      || config.stroke - offset > limits.upper + 1e-8) throw "Guard door stroke exceeds mechanical travel";
+      || config.stroke - offset > limits.upper + 1e-8) {
+      throw "Guard door stroke exceeds mechanical travel";
+    }
     doorSpeed = limits.requireVelocity();
     doorAcceleration = limits.requireAcceleration();
-    if (robot.blueprint.processModelJoints.indexOf(doorIndex)
-      < 0) throw "Enclosure actuator must own its process joint";
+    if (!robot.blueprint.processModelJoints.contains(doorIndex)) throw "Enclosure actuator must own its process joint";
     logic = new EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
-    if (cutting != null) cutting.setGuardPermission(false);
+    cutting?.setGuardPermission(false);
     view = new EnclosureGuardStatus(makeObservation("Waiting for door feedback", offset, 0), false);
   }
   static function joint(robot:AssemblyRobot, id:String):Int {
-    for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id == id) return j;
+    for (j in 0...robot.model.joints.length) {
+      if (robot.model.joints[j].id == id) return j;
+    }
     throw 'Enclosure guard joint "$id" is missing';
   }
   function switchValue(snapshot:RobotSnapshot, id:String):Null<Bool> {
     for (n in 0...snapshot.sensors.length) {
       var s = snapshot.sensors.get(n);
-      if (s.sensorId == id) return s.values.length == 1
-        && Math.isFinite(s.values.get(0)) ? s.values.get(0) >= 0.5 : null;
+      if (s.sensorId == id) {
+        return (s.values.length == 1
+          && Math.isFinite(s.values.get(0))) ? s.values.get(0) >= 0.5 : null;
+      }
     }
     return null;
   }
@@ -172,24 +189,30 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     input.axesStandstill = axesStillSeconds >= config.standstillConfirmationSeconds;
     input.spindleStandstill = spindleStillSeconds >= config.standstillConfirmationSeconds;
     input.axisSpeed = 0;
-    for (j in axisIndices) if (robot.model.joints[j].type
-      == robotkit.model.JointType.Prismatic) input.axisSpeed = Math.max(input.axisSpeed,
-      Math.abs(s.velocities.get(j)));
+    for (j in axisIndices) {
+      if (robot.model.joints[j].type
+        == robotkit.model.JointType.Prismatic) {
+        input.axisSpeed = Math.max(input.axisSpeed,
+          Math.abs(s.velocities.get(j)));
+      }
+    }
     if (closed == null
       || open == null || !Math.isFinite(s.positions.get(doorIndex)) || !Math.isFinite(s.velocities.get(doorIndex))) {
       input.closed = true;
       input.open = true;
     }
-    for (j in spindleIndices.concat(axisIndices)) if (!Math.isFinite(s.velocities.get(j))
-      || !Math.isFinite(s.positions.get(j))) {
-      input.closed = true;
-      input.open = true;
+    for (j in spindleIndices.concat(axisIndices)) {
+      if (!Math.isFinite(s.velocities.get(j))
+        || !Math.isFinite(s.positions.get(j))) {
+        input.closed = true;
+        input.open = true;
+      }
     }
     // A requested controlled access stop reports STOPPING through its held state.
     // Emergency-stop/fault states still trip the safety chain immediately.
     input.safetyReady = s.faultCode == 0 && (s.safety == RobotKitRuntimeConstants.RK_SAFETY_READY
-      || cutting != null && cutting.guardedState().interrupted
-      && s.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING);
+      || (cutting != null && cutting.guardedState().interrupted
+      && s.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING));
     input.boundaryClear = boundaryClear;
     input.cutActive = cutting != null && cutting.guardMotionActive();
     // The lock has its own simulated actuator and delayed feedback. A command is not confirmation.
@@ -201,7 +224,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
         locked = lockCommand;
         lockElapsed = 0;
       }
-    } else lockElapsed = 0;
+    } else {
+      lockElapsed = 0;
+    }
     input.locked = locked;
     input.reset = faultReset;
     faultReset = false;
@@ -210,10 +235,13 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     output = nextOutput;
     lockCommand = nextOutput.lock;
     if (feedbackSampled
-      && input.axesStandstill && input.spindleStandstill && nextOutput.fault == None) initialized = true;
+      && input.axesStandstill && input.spindleStandstill && nextOutput.fault == None) {
+      initialized = true;
+    }
     if (nextOutput.fault != None && nextOutput.fault != previousFault
       && (#if wasm (null:Null<String>) #else std.process.Environment.variable("ENCLOSURE_GUARD_TRACE") #end)
-      == "1") println("ENCLOSURE_GUARD " + materia.project.CanonicalJson.write({
+      == "1") {
+      println("ENCLOSURE_GUARD " + materia.project.CanonicalJson.write({
         phase: '${logic.phase}',
         fault: '${nextOutput.fault}',
         time: session.simulationTime(),
@@ -225,7 +253,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
           joint: robot.model.joints[j].id, q: s.positions.get(j), v: s.velocities.get(j)
         }]
       }));
-    if (cutting != null) cutting.setGuardPermission(nextOutput.allowCut);
+    }
+    cutting?.setGuardPermission(nextOutput.allowCut);
     if (!driveInitialized) {
       commanded = s.positions.get(doorIndex);
       driveInitialized = true;
@@ -270,12 +299,12 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     commanded = Math.max(limits.lower, Math.min(limits.upper, commanded));
     simulation.driveProcessJoint(robotIndex, doorIndex, commanded, commandedVelocity);
     publishObservation(s);
-    if (cutting != null) cutting.advanceScenario(this);
+    cutting?.advanceScenario(this);
   }
   function disposeDoorTrajectory():Void {
     var trajectory = doorTrajectory;
     doorTrajectory = null;
-    if (trajectory != null) trajectory.dispose();
+    trajectory?.dispose();
   }
 
   function makeObservation(message:String,
@@ -321,9 +350,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
         cutting != null && cutting.guardedState().idle
           ? "Idle. Door controls available; no cutting program runs." : cutting != null && cutting.guardedState().failed
           ? "Cut stopped. Reset the simulation before retrying." : cutting != null && cutting.guardedState().interrupted
-          ? "Door secured. Reset the simulation before restarting the interrupted cut." : cutting != null
-          && cutting.guardedState().completed ? "Cut completed. Door closed and locked." : cutting != null
-          && cutting.guardedState().started
+          ? "Door secured. Reset the simulation before restarting the interrupted cut." : (cutting != null
+          && cutting.guardedState().completed) ? "Cut completed. Door closed and locked." : (cutting != null
+          && cutting.guardedState().started)
           ? "Cut running. Door closed and locked." : "Door closed and locked. Ready for Start cut.";
       case Stopping:
         input.locked ? "Stopping the machine. Door stays locked until spindle and axes stop."
@@ -362,11 +391,11 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     return result;
   }
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
+  public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 
   public function beforeReset():Void {
     disposeDoorTrajectory();
-    if (cutting != null) cutting.setGuardPermission(false);
+    cutting?.setGuardPermission(false);
   }
   public function reset():Void {
     logic = new EnclosureGuard(config.setupSpeedLimit, config.timeoutSeconds);
@@ -387,7 +416,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     faultReset = false;
     axesStillSeconds = 0;
     spindleStillSeconds = 0;
-    if (cutting != null) cutting.setGuardPermission(false);
+    cutting?.setGuardPermission(false);
     publishObservation(robot.robot.snapshot());
   }
 }

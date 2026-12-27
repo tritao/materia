@@ -44,7 +44,7 @@ class FrozenReferenceControl {
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch (_:Exception) rejected = true;
     check(rejected, "Stub accepted stale command");
     stub.close();
-    if (std.process.Environment.arguments().indexOf("--replay-approved") >= 0) {
+    if (std.process.Environment.arguments().contains("--replay-approved")) {
       var approved = StudyInput.read(build + "/approved-commands.json");
       check(approved.bool("simulationOnly") == true && approved.bool("passed") == true,
         "Missing approved simulation trajectory");
@@ -57,23 +57,27 @@ class FrozenReferenceControl {
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(build + "/timed-paths.json").unwrap())).toHex(),
         "Changed timed trajectory");
       var inputsObj = approved.object("inputs");
-      if (inputsObj != null) for (entry in inputsObj) {
-        var name = entry.name;
-        var expected = switch entry.value {
-          case Text(text): text;
-          default: null;
-        };
-        check(expected == std.crypto.Sha256
-          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
-          "Changed approved dynamics/curve dependency: " + name);
+      if (inputsObj != null) {
+        for (entry in inputsObj) {
+          var name = entry.name;
+          var expected = switch entry.value {
+            case Text(text): text;
+            default: null;
+          };
+          check(expected == std.crypto.Sha256
+            .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
+            "Changed approved dynamics/curve dependency: " + name);
+        }
       }
       var runs = StudyInput.rows(approved, "runs"), feedbacks:Array<JsonObject> = [], total = 0;
       for (run in runs) {
         stub = new ERobDriveStub();
         stub.configure(6);
         var samples = StudyInput.rows(run, "commands");
-        for (sample in samples) stub.command(StudyInput.number(sample, "t"), StudyInput.numbers(sample, "q"),
-          StudyInput.numbers(sample, "velocity"), StudyInput.numbers(sample, "torqueNm"));
+        for (sample in samples) {
+          stub.command(StudyInput.number(sample, "t"), StudyInput.numbers(sample, "q"),
+            StudyInput.numbers(sample, "velocity"), StudyInput.numbers(sample, "torqueNm"));
+        }
         feedbacks.push(StudyReport.row(["id" => run.field("id"), "feedback" => stub.feedback()]));
         total += samples.length;
         stub.close();
@@ -117,7 +121,9 @@ class FrozenReferenceControl {
       check(task.bool("complete") == true && task.object("continuous")?.bool("clear") == true,
         "Missing original joint-path clearance");
       var path = StudyInput.table(task, "path");
-      for (q in path) for (i in 0...6) check(q[i] >= window[0] && q[i] <= window[1], "Path outside diagnostic window");
+      for (q in path) {
+        for (i in 0...6) check(q[i] >= window[0] && q[i] <= window[1], "Path outside diagnostic window");
+      }
       var timing = new JointPathTiming(rates), trajectory = timing.trajectory(path), samples:Array<JsonObject> = [];
       var duration = trajectory.durationSeconds(), count = Math.ceil(duration / period);
       for (n in 0...count + 1) {

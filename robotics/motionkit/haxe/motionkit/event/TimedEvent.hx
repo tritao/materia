@@ -15,6 +15,6 @@ class TimedEvent {
     this.timeNs = timeNs;
     this.channel = channel;
     this.value = value;
-    this.holdPolicy = holdPolicy == null ? HoldPolicy.Keep : holdPolicy;
+    this.holdPolicy = holdPolicy ?? HoldPolicy.Keep;
   }
 }

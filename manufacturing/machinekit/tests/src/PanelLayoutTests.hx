@@ -13,7 +13,9 @@ class PanelLayoutTests {
     check(failed, 'Expected rejection: $message');
   }
   static function hasProblem(layout:PanelLayout, text:String):Bool {
-    for (p in layout.problems()) if (p.contains(text)) return true;
+    for (p in layout.problems()) {
+      if (p.contains(text)) return true;
+    }
     return false;
   }
 
@@ -84,8 +86,10 @@ class PanelLayoutTests {
 
     // The wheel's panel template: a 44 mm opening and three 3.2 mm holes on a 50.8 mm circle at 120 degrees.
     check(wheel.holes().length == 3, "Three stud holes");
-    for (h in wheel.holes()) check(Math.abs(Math.sqrt(h.x * h.x + h.y * h.y) - 25.4) < 1e-9 && h.diameter == 3.2,
-      "Stud hole on the 50.8 mm circle");
+    for (h in wheel.holes()) {
+      check(Math.abs(Math.sqrt(h.x * h.x + h.y * h.y) - 25.4) < 1e-9 && h.diameter == 3.2,
+        "Stud hole on the 50.8 mm circle");
+    }
 
     // The plate solid: one body, with the volume of the plate less every cutout.
     var plate = PanelFacePlate.part(layout);

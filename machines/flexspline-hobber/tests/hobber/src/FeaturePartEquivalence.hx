@@ -43,23 +43,23 @@ class FeaturePartEquivalence {
 
   static function n(v:Float):String {
     if (!Math.isFinite(v)) throw "non-finite value in snapshot";
-    var r = v.roundTo(6);
+    final r = v.roundTo(6);
     return '${r == 0 ? 0.0 : r}';
   }
 
   static function frame(prefix:String, f:AssemblyFrame):String {
-    var m = F.toRotationMatrix(f);
+    final m = F.toRotationMatrix(f);
     return '${prefix}x=${n(f.x)} ${prefix}y=${n(f.y)} ${prefix}z=${n(f.z)} '
       + [for (i in 0...9) '${prefix}r$i=${n(m[i])}'].join(" ");
   }
 
   static function point(name:String, pose:AssemblyFrame, p:Array<Float>):String {
-    var q = F.transformPoint(pose, p[0], p[1], p[2]);
+    final q = F.transformPoint(pose, p[0], p[1], p[2]);
     return '$name=${n(q.x)},${n(q.y)},${n(q.z)}';
   }
 
   static function vector(name:String, pose:AssemblyFrame, d:Array<Float>):String {
-    var q = F.transformVector(pose, d[0], d[1], d[2]);
+    final q = F.transformVector(pose, d[0], d[1], d[2]);
     return '$name=${n(q.x)},${n(q.y)},${n(q.z)}';
   }
 
@@ -67,44 +67,45 @@ class FeaturePartEquivalence {
     ? "-" : s.replace("\t", " ").replace(" ", "_");
 
   public static function snapshot(machine:FlexsplineHobber):Array<String> {
-    var lines:Array<String> = [];
-    var poses = machine.solvedPoses();
+    final lines:Array<String> = [];
+    final poses = machine.solvedPoses();
     var seen = 0;
     for (member in machine.components()) {
-      var pose = poses.get(member.id);
+      final pose = poses.get(member.id);
       if (pose == null) throw 'No pose for ${member.id}';
       lines.push('pose\t${member.id}\t' + frame("", pose));
-      var kind = designed(member.component);
+      final kind = designed(member.component);
       if (kind == null) continue;
       seen++;
-      var c = member.component, bom = c.bom, mass = c.massProperties();
-      var part = c.geometry(Preview), placed = PosedParts.moved(part, pose);
+      final c = member.component, bom = c.bom, mass = c.massProperties();
+      final part = c.geometry(Preview), placed = PosedParts.moved(part, pose);
       part.close();
-      var props = placed.massProperties(), box = PosedParts.boxOf(placed), faces = placed.shape.faces().count();
+      final props = placed.massProperties(), box = PosedParts.boxOf(placed), faces = placed.shape.faces().count();
       placed.close();
-      var i = props.inertia;
+      final i = props.inertia;
       lines.push('part\t${member.id}\tkind=$kind pn=${token(bom.partNumber)} material=${token(bom.material)} '
         + 'mass=${n(mass.mass)} source=${token(("" + mass.source))} volume=${n(props.volume)} area=${n(props.surfaceArea)} '
         + 'cx=${n(props.centerOfMass.x)} cy=${n(props.centerOfMass.y)} cz=${n(props.centerOfMass.z)} '
         + 'ixx=${n(i.xx)} ixy=${n(i.xy)} ixz=${n(i.xz)} iyy=${n(i.yy)} iyz=${n(i.yz)} izz=${n(i.zz)} '
         + 'lo=${n(box.minX)} lo=${n(box.minY)} lo=${n(box.minZ)} hi=${n(box.maxX)} hi=${n(box.maxY)} hi=${n(box.maxZ)} faces=$faces');
       for (h in c.derivedRouteHoles()) {
-        var slotLength = h.slotLength, slotAxis = h.slotAxis;
+        final slotLength = h.slotLength, slotAxis = h.slotAxis;
         lines.push('hole\t${member.id}#${h.id}\tkind=${token(h.kind)} thread=${token(h.thread)} '
           + 'd=${n(h.diameter)} nominal=${n(h.nominal)} fit=${token(h.fit)} depth=${n(h.depth)} '
           + point("at", pose, h.position) + " " + vector("dir", pose, h.direction)
-          + (slotLength == null
-          || slotAxis == null ? "" : ' slot=${n(slotLength)} ' + vector("slotAxis", pose, slotAxis)));
+          + ((slotLength == null
+          || slotAxis == null) ? "" : ' slot=${n(slotLength)} ' + vector("slotAxis", pose, slotAxis)));
       }
       for (b in c.fasteningFaces()) {
-        var holes = b.holes == null ? "holes=-" : [for (h in b.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" ");
+        final holes = b.holes == null ? "holes=-" : [for (h in b.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" ");
         lines.push('face\t${member.id}#${b.id}\trole=${token(("" + b.role))} w=${n(b.width)} h=${n(b.height)} '
           + frame("f", F.compose(pose, b.frame)) + " " + holes);
       }
-      for (p in c.pinnedFaces())
+      for (p in c.pinnedFaces()) {
         lines.push('pin\t${member.id}#${p.id}\td=${n(p.diameter)} depth=${n(p.depth)} through=${p.through} '
           + 'fit=${token(p.fit)} ' + frame("f",
           F.compose(pose, p.frame)) + " " + [for (h in p.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" "));
+      }
     }
     if (seen == 0) throw "No designed parts found";
     std.Comparison.sort(lines);
@@ -113,17 +114,17 @@ class FeaturePartEquivalence {
 
   static function fields(rest:String):Array<{name:String,
     value:String}> return [for (t in rest.split(" ")) if (t != "") {
-      var pair = t.splitOnce("=");
+      final pair = t.splitOnce("=");
       pair == null ? {name: t, value: ""} : {name: pair.before, value: pair.after};
     }];
 
   static function sameValue(name:String, a:String, b:String):Bool {
     if (a == b) return true;
-    var as = a.split(","), bs = b.split(",");
+    final as = a.split(","), bs = b.split(",");
     if (as.length != bs.length) return false;
-    var tol = tolerance(name);
+    final tol = tolerance(name);
     for (k in 0...as.length) {
-      var x = Float.parse(as[k].trim()).unwrapOr(Float.NaN), y = Float.parse(bs[k].trim()).unwrapOr(Float.NaN);
+      final x = Float.parse(as[k].trim()).unwrapOr(Float.NaN), y = Float.parse(bs[k].trim()).unwrapOr(Float.NaN);
       if (Math.isNaN(x) || Math.isNaN(y)) return false;
       if (Math.abs(x - y) > tol.abs + tol.rel * Math.max(Math.abs(x), Math.abs(y))) return false;
     }
@@ -136,28 +137,28 @@ class FeaturePartEquivalence {
     notes:Array<String>
   } {
     function index(lines:Array<String>):Map<String, String> {
-      var m = new Map<String, String>();
+      final m = new Map<String, String>();
       for (l in lines) {
-        var parts = l.split("\t");
+        final parts = l.split("\t");
         if (parts.length != 3) throw 'Bad snapshot line: $l';
         m.set(parts[0] + "\t" + parts[1], parts[2]);
       }
       return m;
     }
-    var e = index(expected), a = index(actual), failures:Array<String> = [], notes:Array<String> = [];
-    for (key in e.keys()) {
-      var got = a.get(key);
+    final e = index(expected), a = index(actual), failures:Array<String> = [], notes:Array<String> = [];
+    for (key => expectedRow in e) {
+      final got = a.get(key);
       if (got == null) {
         failures.push('missing $key');
         continue;
       }
-      var ef = fields(e.get(key)), af = fields(got);
+      final ef = fields(expectedRow), af = fields(got);
       if (ef.length != af.length) {
         failures.push('$key: field count ${ef.length} -> ${af.length}');
         continue;
       }
       for (k in 0...ef.length) {
-        var x = ef[k], y = af[k];
+        final x = ef[k], y = af[k];
         if (x.name != y.name) {
           failures.push('$key: field ${x.name} -> ${y.name}');
           break;
@@ -167,7 +168,9 @@ class FeaturePartEquivalence {
         } else if (!sameValue(x.name, x.value, y.value)) failures.push('$key: ${x.name} ${x.value} -> ${y.value}');
       }
     }
-    for (key in a.keys()) if (!e.exists(key)) failures.push('extra $key');
+    for (key in a.keys()) {
+      if (!e.exists(key)) failures.push('extra $key');
+    }
     std.Comparison.sort(failures);
     std.Comparison.sort(notes);
     return {failures: failures, notes: notes};
@@ -175,7 +178,7 @@ class FeaturePartEquivalence {
 
   /** The parts recorded so far really take their geometry and history from their recordings. */
   static function checkRecorded(machine:FlexsplineHobber):Void {
-    var expected = [
+    final expected = [
       "Xbridge" => ["Stock · Ground plate", "Front window", "Fasteners · Derived holes"],
       "XdriveFixedBar" => ["Stock · Ground bar", "Fasteners · Derived holes"],
       "XdriveFloatingBar" => ["Stock · Ground bar", "Fasteners · Derived holes"],
@@ -209,16 +212,18 @@ class FeaturePartEquivalence {
       "column/casting" => ["Cavities"]
     ];
     for (id => steps in expected) {
-      var found = [for (member in machine.components()) if (member.id == id) member.component];
+      final found = [for (member in machine.components()) if (member.id == id) member.component];
       if (found.length != 1) throw 'No member $id';
-      var history = found[0].recordedHistory();
+      final history = found[0].recordedHistory();
       if (history == null) throw '$id does not record its geometry';
-      var labels = [for (step in history.steps) step.label];
-      for (step in steps) if (labels.indexOf(step) < 0) throw '$id history lacks "$step": ${labels.join(", ")}';
+      final labels = [for (step in history.steps) step.label];
+      for (step in steps) {
+        if (!labels.contains(step)) throw '$id history lacks "$step": ${labels.join(", ")}';
+      }
       // Recorded geometry names every face strongly and once: drawings, CAM setups and mates refer to faces by name.
-      var part = found[0].geometry(Preview), names = part.shape.elementNames(CadKit.ShapeKind.Face);
+      final part = found[0].geometry(Preview), names = part.shape.elementNames(CadKit.ShapeKind.Face);
       part.close();
-      var seen = new Map<String, Bool>(), weak:Array<String> = [];
+      final seen = new Map<String, Bool>(), weak:Array<String> = [];
       for (n in names) {
         if (!cadkit.ElementNames.isStrong(n) || seen.exists(n)) weak.push(n);
         seen.set(n, true);
@@ -232,24 +237,24 @@ class FeaturePartEquivalence {
   }
 
   public static function main():Void {
-    var args = std.process.Environment.arguments(), write = args.indexOf("--write");
-    var started = std.time.Clock.unixTime();
-    var machine = new FlexsplineHobber();
-    var built = std.time.Clock.unixTime();
-    var actual = snapshot(machine);
+    final args = std.process.Environment.arguments(), write = args.indexOf("--write");
+    final started = std.time.Clock.unixTime();
+    final machine = new FlexsplineHobber();
+    final built = std.time.Clock.unixTime();
+    final actual = snapshot(machine);
     checkRecorded(machine);
-    var done = std.time.Clock.unixTime();
-    var parts = actual.filter(l -> l.startsWith("part\t")).length;
+    final done = std.time.Clock.unixTime();
+    final parts = actual.count(l -> l.startsWith("part\t"));
     println('Snapshot: ${actual.length} records, $parts designed parts; build ${(built - started).roundTo(1)} s, '
       + 'snapshot ${(done - built).roundTo(1)} s');
     if (write >= 0) {
-      var path = write + 1 < args.length ? args[write + 1] : fixture();
+      final path = write + 1 < args.length ? args[write + 1] : fixture();
       std.fs.Files.writeText(path, actual.join("\n") + "\n").unwrap();
       println('Wrote $path');
       return;
     }
-    var expected = [for (l in std.fs.Files.readText(fixture()).unwrap().split("\n")) if (l != "") l];
-    var result = compare(expected, actual);
+    final expected = [for (l in std.fs.Files.readText(fixture()).unwrap().split("\n")) if (l != "") l];
+    final result = compare(expected, actual);
     for (note in result.notes) println('note: $note');
     for (failure in result.failures) println('FAIL: $failure');
     if (result.failures.length > 0) throw '${result.failures.length} feature-part equivalence differences';

@@ -19,7 +19,7 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
   final runtime:RobotRuntime;
   final simulation:Simulation;
   final tools:Array<AssemblyToolRuntime>;
-  final simulationTime:Void->Float;
+  final simulationTime:() -> Float;
   final clock = new SourceClock("cell.changer.physics");
   var frames:Array<SensorFrame> = [];
   var sequence:Int64 = Int64.ofInt(0);
@@ -31,7 +31,7 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
       runtime:RobotRuntime,
       simulation:Simulation,
       tools:Array<AssemblyToolRuntime>,
-      simulationTime:Void->Float) {
+      simulationTime:() -> Float) {
     this.program = program;
     this.runtime = runtime;
     this.simulation = simulation;
@@ -64,14 +64,16 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
 
   public function ownsInput(name:String):Bool {
     var changer = program.toolChanger;
-    return changer != null && (name == changer.lockedInput || changer.identityInputs.indexOf(name) >= 0);
+    return changer != null && (name == changer.lockedInput || changer.identityInputs.contains(name));
   }
 
   public function input(name:String):Null<CellSignalInputOverride> {
     if (!ownsInput(name)) return null;
     try {
       lock.observation();
-      for (frame in frames) if (frame.sensorId == name) return {value: EventValue.Digital(frame.values.get(0) == 1.0)};
+      for (frame in frames) {
+        if (frame.sensorId == name) return {value: EventValue.Digital(frame.values.get(0) == 1.0)};
+      }
     } catch (_:Exception) {
       // A missing or stale acquisition remains unavailable rather than becoming a false input.
     }
@@ -100,8 +102,9 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
         var observed = simulation.observeRobotMount(entry.robotIndex);
         var time = Int64.fromFloat(observed.simulationTime * 1e9);
         if (step != null && stamp != null && (Int64.compare(step, observed.stepIndex) != 0
-          || Int64.compare(stamp, time) != 0))
+          || Int64.compare(stamp, time) != 0)) {
           throw "Changer tool observations do not share one physics acquisition";
+        }
         step = observed.stepIndex;
         stamp = time;
         if (observed.mounted) {
@@ -119,7 +122,9 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
       if (step == null || stamp == null) throw "Changer has no physics acquisition";
       var previousStep = acquiredStep, previousTime = acquiredTime;
       if (previousStep != null && previousTime != null && Int64.compare(step, previousStep) == 0
-        && Int64.compare(stamp, previousTime) == 0) return;
+        && Int64.compare(stamp, previousTime) == 0) {
+        return;
+      }
       var on = switch runtime.channelValue(changer.lockOutput) {
         case Digital(value): value;
         case _: throw "Changer lock command is not digital";
@@ -130,11 +135,13 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
       for (bit in 0...changer.identityInputs.length) values.push((code & (1 << bit)) != 0);
       var names = [changer.lockedInput].concat(changer.identityInputs);
       var next:Array<SensorFrame> = [];
-      for (index in 0...names.length) next.push(runtime.publishSensorFrameAndGet(names[index],
-        [values[index] ? 1.0 : 0.0],
-        sequence,
-        stamp,
-        clock.id()));
+      for (index in 0...names.length) {
+        next.push(runtime.publishSensorFrameAndGet(names[index],
+          [values[index] ? 1.0 : 0.0],
+          sequence,
+          stamp,
+          clock.id()));
+      }
       frames = next;
       acquiredStep = step;
       acquiredTime = stamp;

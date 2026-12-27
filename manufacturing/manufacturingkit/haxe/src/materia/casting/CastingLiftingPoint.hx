@@ -42,12 +42,16 @@ class CastingLiftingPoints {
     for (point in points) {
       var rows = inserts.filter(insert -> insert.id == point.insertId);
       if (rows.length != 1 || rows[0].role
-        != InsertSpec.InsertRole.LiftingMount) throw "Lifting point needs a source lifting insert: " + point.id;
+        != InsertSpec.InsertRole.LiftingMount) {
+        throw "Lifting point needs a source lifting insert: " + point.id;
+      }
       var spec = rows[0].spec;
       var occupied = InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
       var holes = spec.holes.filter(hole -> hole.id == point.holeId);
       if (holes.length != 1 || holes[0].thread == null
-        || occupied.indexOf(point.holeId) >= 0) throw "Lifting point needs a source service thread: " + point.id;
+        || occupied.contains(point.holeId)) {
+        throw "Lifting point needs a source service thread: " + point.id;
+      }
     }
   }
 }

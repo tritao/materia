@@ -46,7 +46,9 @@ class PhysicalProperties {
       inertia.yy,
       inertia.yz,
       inertia.zz
-    ]) out.addDouble(value);
+    ]) {
+      out.addDouble(value);
+    }
     return out.getBytes();
   }
 

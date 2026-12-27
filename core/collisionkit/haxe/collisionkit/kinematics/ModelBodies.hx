@@ -68,7 +68,9 @@ class ModelBodies {
       if (body.fixed) continue;
       var carrier = model.bodyIndex(body.name);
       if (carrier < 0) throw 'Collision body "${body.name}" needs a named mechanical carrier';
-      if (direct[carrier] < 0) direct[carrier] = i;
+      if (direct[carrier] < 0) {
+        direct[carrier] = i;
+      }
       else {
         result.followers.push(i);
         result.followed.push(carrier);
@@ -79,10 +81,14 @@ class ModelBodies {
       b,
       CollisionPairRule.Allow,
       reason);
-    for (pair in KinematicBodyPairs.of(model)) if (direct[pair.a] >= 0
-      && direct[pair.b] >= 0) structural(direct[pair.a],
-      direct[pair.b],
-      reasonOf(pair.relation));
+    for (pair in KinematicBodyPairs.of(model)) {
+      if (direct[pair.a] >= 0
+        && direct[pair.b] >= 0) {
+        structural(direct[pair.a],
+          direct[pair.b],
+          reasonOf(pair.relation));
+      }
+    }
     for (i in 0...result.followers.length) {
       var follower = result.followers[i], target = direct[result.followed[i]];
       structural(target, follower, CollisionPairStatus.Rigid);
@@ -114,10 +120,12 @@ class ModelBodies {
       group,
       fixedRoots && model.bodyParentJoint[groups[body]] < 0)];
     var result = new ModelBodies(description, model, name, bodies, reference, referenceName);
-    for (pair in KinematicBodyPairs.of(model)) description.setBodyRule(bodies[pair.a],
-      bodies[pair.b],
-      CollisionPairRule.Allow,
-      reasonOf(pair.relation));
+    for (pair in KinematicBodyPairs.of(model)) {
+      description.setBodyRule(bodies[pair.a],
+        bodies[pair.b],
+        CollisionPairRule.Allow,
+        reasonOf(pair.relation));
+    }
     result.poseDescription();
     return result;
   }
@@ -145,11 +153,15 @@ class ModelBodies {
       description.bodies[target].fixed,
       description.bodies[target].pose);
     if (structural) description.setBodyRule(target, follower, CollisionPairRule.Allow, CollisionPairStatus.Rigid);
-    if (structural) for (rule in description.bodyRules.copy()) {
-      if (rule.rule != CollisionPairRule.Allow) continue;
-      if (rule.a == target && rule.b != follower) description.setBodyRule(follower, rule.b, rule.rule, rule.reason);
-      else if (rule.b == target && rule.a != follower) description.setBodyRule(rule.a,
-        follower, rule.rule, rule.reason);
+    if (structural) {
+      for (rule in description.bodyRules.copy()) {
+        if (rule.rule != CollisionPairRule.Allow) continue;
+        if (rule.a == target && rule.b != follower) description.setBodyRule(follower, rule.b, rule.rule, rule.reason);
+        else if (rule.b == target && rule.a != follower) {
+          description.setBodyRule(rule.a,
+            follower, rule.rule, rule.reason);
+        }
+      }
     }
     followers.push(follower);
     followed.push(body);
@@ -192,8 +204,10 @@ class ModelBodies {
       contacts:Array<Int>,
       ?releasedPolicy:CollisionDescription):Void {
     if (build.description != description) throw "Transfer needs this mapping's live collision description";
-    if (bodies.indexOf(body) >= 0 || carrier < -1
-      || carrier >= model.bodyCount()) throw "Transfer needs an independent part and a valid mechanical carrier";
+    if (bodies.contains(body) || carrier < -1
+      || carrier >= model.bodyCount()) {
+      throw "Transfer needs an independent part and a valid mechanical carrier";
+    }
     build.transferBody(body, current, target, fixed, contacts, releasedPolicy);
     var follower = followers.indexOf(body);
     if (carrier < 0) {
@@ -201,7 +215,9 @@ class ModelBodies {
         followers.splice(follower, 1);
         followed.splice(follower, 1);
       }
-    } else if (follower >= 0) followed[follower] = carrier;
+    } else if (follower >= 0) {
+      followed[follower] = carrier;
+    }
     else {
       followers.push(body);
       followed.push(carrier);
@@ -211,21 +227,31 @@ class ModelBodies {
   /** A state of the model at DOF values `q`, with the root poses of the reference (where the model sits in the cell). */
   public function state(q:Array<Float>):KinematicState {
     var state = new KinematicState(model, q);
-    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(body,
-      reference.rootPose(body));
+    for (body in 0...model.bodyCount()) {
+      if (model.bodyParentJoint[body] < 0) {
+        state.setRootPose(body,
+          reference.rootPose(body));
+      }
+    }
     return state;
   }
 
   /** Update caller-owned scratch, including the reference's current root poses. */
   public function stateInto(q:Array<Float>, state:KinematicState):KinematicState {
     if (state == null || q == null || state.model != model
-      || q.length != model.dofCount()) throw "Collision scratch state has the wrong model or dimension";
+      || q.length != model.dofCount()) {
+      throw "Collision scratch state has the wrong model or dimension";
+    }
     for (i in 0...q.length) {
       if (!Math.isFinite(q[i])) throw "Collision coordinates must be finite";
       state.q[i] = q[i];
     }
-    for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) state.setRootPose(body,
-      reference.rootPose(body));
+    for (body in 0...model.bodyCount()) {
+      if (model.bodyParentJoint[body] < 0) {
+        state.setRootPose(body,
+          reference.rootPose(body));
+      }
+    }
     return state;
   }
 
@@ -234,9 +260,11 @@ class ModelBodies {
     if (state.model != model) throw 'State must be of the model of "$name"';
     snapshot.evaluate(state);
     var poses = poseScratch;
-    for (body in 0...bodies.length) if (bodies[body] >= 0) {
-      snapshot.bodyPoseInto(body, poses, 0);
-      build.world.setBodyPoses(build.bodies[bodies[body]], poses);
+    for (body in 0...bodies.length) {
+      if (bodies[body] >= 0) {
+        snapshot.bodyPoseInto(body, poses, 0);
+        build.world.setBodyPoses(build.bodies[bodies[body]], poses);
+      }
     }
     for (i in 0...followers.length) {
       snapshot.bodyPoseInto(followed[i], poses, 0);
@@ -255,12 +283,16 @@ class ModelBodies {
   public function posesInto(state:KinematicState, out:Array<Float>):Void {
     snapshot.evaluate(state);
     var count = followers.length;
-    for (body in bodies) if (body >= 0) count++;
+    for (body in bodies) {
+      if (body >= 0) count++;
+    }
     out.resize(7 * count);
     var offset = 0;
-    for (body in 0...bodies.length) if (bodies[body] >= 0) {
-      snapshot.bodyPoseInto(body, out, offset);
-      offset += 7;
+    for (body in 0...bodies.length) {
+      if (bodies[body] >= 0) {
+        snapshot.bodyPoseInto(body, out, offset);
+        offset += 7;
+      }
     }
     for (i in 0...followers.length) {
       snapshot.bodyPoseInto(followed[i], out, offset);

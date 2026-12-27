@@ -13,7 +13,7 @@ class PressRamStandstillTests {
       velocity:Float = 0.0, neutral:Bool = true):Bool
     return measured.update(Int64.ofInt(sequence), seconds, position, velocity, neutral);
 
-  static function rejects(work:Void->Void, message:String):Void {
+  static function rejects(work:() -> Void, message:String):Void {
     var rejected = false;
     try work() catch (_:Exception) rejected = true;
     check(rejected, message);

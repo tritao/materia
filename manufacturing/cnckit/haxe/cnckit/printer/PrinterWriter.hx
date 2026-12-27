@@ -16,26 +16,30 @@ import toolpathkit.path.ToolpathProgram;
   distance over the filament's area, so reading the file back (`CncCompiler` with a printer
   controller) recovers the deposited volume. Layers and features are written as the slicers'
   comments, so other tools and this reader see the same markers.
-**/
+ **/
 class PrinterWriter {
   /** `home` writes a leading `G28`: the printer homes before the program. */
   public static function write(program:ToolpathProgram,
       controller:CncController,
-      ?flavour:PrinterFlavour = Klipper,
-      ?home:Bool = true):String {
+      flavour:PrinterFlavour = Klipper,
+      home:Bool = true):String {
     if (program == null || controller == null) throw "printer G-code export needs a program and controller";
     if (controller.dialect != Printer
-      || controller.printer == null) throw "printer G-code export needs a printer controller";
+      || controller.printer == null) {
+      throw "printer G-code export needs a printer controller";
+    }
     var settings = controller.printer;
     var filamentArea = settings.filamentArea();
     var lines = ["G21 ; millimetres", "G90 ; absolute axes", "M83 ; relative extruder"];
     if (home) lines.push("G28 ; home");
     if (flavour == Klipper) {
       var seen = new Map<String, Bool>();
-      for (op in program.ops) if (op is PrintObject(name, true, _)) {
-        if (!seen.exists(name)) {
-          seen.set(name, true);
-          lines.push('EXCLUDE_OBJECT_DEFINE NAME=${objectName(name)}');
+      for (op in program.ops) {
+        if (op is PrintObject(name, true, _)) {
+          if (!seen.exists(name)) {
+            seen.set(name, true);
+            lines.push('EXCLUDE_OBJECT_DEFINE NAME=${objectName(name)}');
+          }
         }
       }
     }
@@ -176,7 +180,9 @@ class PrinterWriter {
                   objectIndex.set(name, count);
                 }
                 lines.push('M486 S${objectIndex.get(name)} A"${name}"');
-              } else lines.push("M486 S-1");
+              } else {
+                lines.push("M486 S-1");
+              }
           }
       }
     }

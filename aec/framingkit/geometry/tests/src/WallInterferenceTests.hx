@@ -20,7 +20,7 @@ import std.test.Expect;
   final layout = framingkit.authoring.SteelLayout.preview(plan, rules, WallInterference.check).unwrap();
   Expect.equal([for (hit in layout.clashes) hit.detail()].join(", "), "");
   Expect.equal(layout.audit.errors, 0);
-  Expect.equal(layout.audit.findings.filter(f -> f.code == "JUNCTION_SPACER" && f.severity == "info").length, 4);
+  Expect.equal(layout.audit.findings.count(f -> f.code == "JUNCTION_SPACER" && f.severity == "info"), 4);
   Expect.equal(layout.accept(plan, rules).isOk(), true);
 }
 

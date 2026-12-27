@@ -102,8 +102,10 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
   // Confirm every bedroom window has the 1200x1400 (sill 850mm) daylight specification.
   var bedWindows = 0;
-  for (w in plan.levels[0].walls) for (o in w.openings) {
-    if (o.kind == "window" && o.width == 1200 && o.height == 1400 && o.sill == 850) bedWindows++;
+  for (w in plan.levels[0].walls) {
+    for (o in w.openings) {
+      if (o.kind == "window" && o.width == 1200 && o.height == 1400 && o.sill == 850) bedWindows++;
+    }
   }
   Expect.equal(bedWindows, expectedBedroomWindows);
 
@@ -126,8 +128,8 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(audit.errors, 0);
   Expect.that(framing.cassettes.length > 0);
   Expect.that(audit.verifiedPins > 0);
-  Expect.equal(audit.findings.filter(f -> f.code == "DISCONNECTED_GROUP").length, 0);
-  Expect.equal(audit.findings.filter(f -> f.code == "ISOLATED_MEMBER").length, 0);
+  Expect.equal(audit.findings.count(f -> f.code == "DISCONNECTED_GROUP"), 0);
+  Expect.equal(audit.findings.count(f -> f.code == "ISOLATED_MEMBER"), 0);
 
   // Declarative mepCircuit/mepPipe auto-route directly via ServiceLayout.resolve(plan) with 0 clashes!
   final segments = ServiceLayout.resolve(plan).unwrap();
@@ -166,9 +168,11 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
   // Exact opening count (6 doors + 6 windows) with only 6 structural wall overrides.
   var doors = 0, windows = 0;
-  for (w in t2.levels[0].walls) for (o in w.openings) {
-    if (o.kind == "door") doors++;
-    else if (o.kind == "window") windows++;
+  for (w in t2.levels[0].walls) {
+    for (o in w.openings) {
+      if (o.kind == "door") doors++;
+      else if (o.kind == "window") windows++;
+    }
   }
   Expect.equal(doors, 6);
   Expect.equal(windows, 6);
@@ -265,10 +269,10 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(new ConnectionAudit(zFraming).errors, 0);
   final zSteel = PurlinRoof.resolve(zPlan.building)[0];
   approx(zSteel.bay, 3600.0, 1e-6);
-  Expect.equal(zSteel.parts.filter(p -> p.role == "girder").length, 2);
-  Expect.equal(zSteel.parts.filter(p -> p.role == "purlin").length, 8);
-  Expect.equal(zSteel.parts.filter(p -> p.role == "post").length, 6);
-  Expect.equal(zSteel.parts.filter(p -> p.role == "carrier").length, 12);
+  Expect.equal(zSteel.parts.count(p -> p.role == "girder"), 2);
+  Expect.equal(zSteel.parts.count(p -> p.role == "purlin"), 8);
+  Expect.equal(zSteel.parts.count(p -> p.role == "post"), 6);
+  Expect.equal(zSteel.parts.count(p -> p.role == "carrier"), 12);
 
   final zBudget = BuildingBudget.compute(zPlan).unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());
@@ -291,8 +295,8 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.that(!panels.exists(p -> lorry.carry(p.length, p.height, p.thickness) == "OVERSIZE"));
 
   final wSteel = PurlinRoof.resolve(wPlan.building)[0];
-  Expect.equal(wSteel.parts.filter(p -> p.role == "girder").length, 2);
-  Expect.equal(wSteel.parts.filter(p -> p.role == "purlin").length, 8);
+  Expect.equal(wSteel.parts.count(p -> p.role == "girder"), 2);
+  Expect.equal(wSteel.parts.count(p -> p.role == "purlin"), 8);
   final wBudget = BuildingBudget.compute(wPlan).unwrap();
   Expect.that(wBudget.account.verifyComplete().isOk());
   Expect.equal(wBudget.account.unresolved().length, 0);

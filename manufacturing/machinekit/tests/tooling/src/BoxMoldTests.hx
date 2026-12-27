@@ -21,14 +21,14 @@ class BoxMoldTests {
     if (!ok) throw label;
   }
 
-  static function rejects(fn:Void->Void, label:String, ?expected:String):Void {
+  static function rejects(fn:() -> Void, label:String, ?expected:String):Void {
     var caught = false, message = "";
     try fn() catch (e:Exception) {
       caught = true;
       message = '$e';
       println("Expected rejection: " + message);
     }
-    check(caught && (expected == null || message.indexOf(expected) >= 0), label + "; got " + message);
+    check(caught && (expected == null || message.contains(expected)), label + "; got " + message);
   }
 
   public static function main():Void run();
@@ -101,63 +101,69 @@ class BoxMoldTests {
     check(leakVolume < 1e-7, "driving socket leaves a solid resin-sealing end");
     var foundationCache = new PosedParts();
     defer foundationCache.close();
-    for (t in [18.0, 17.8]) for (rotated in [false, true]) for (bed in [false, true]) {
-      var d = SinglePocketSetup.document(t,
-        rotated, bed),
-        p = CastingMoldPlanner.planSinglePocket(d),
-        report = CastingMoldCad.review(p);
-      var original = foundationCache.posed(SinglePocketSetup.foundation(bed).body, d.setup.sourceToMold);
-      var actual = CastingMoldCad.reconstructed(p),
-        missing = original.subtractAll([actual]),
-        excess = actual.subtractAll([original]);
-      check(missing.volume() + excess.volume() < 1e-5, "actual foundation CAD matches mold reconstruction");
-      missing.close();
-      excess.close();
-      original.close();
-      actual.close();
-      check(report.symmetricDifferenceMm3 < 1e-5, "casting symmetric difference");
-      check(report.validation.filter(row -> row.rule.startsWith("tooling.cad.") && row.status == "pass").length == 4,
-        "single-pocket case reports the same four actual CAD checks through the common API");
-      check(p.panels.members.length == 5 && p.cores.length == 1 && p.fixtures.length == 1, "complete box kit");
-      check(Math.abs(MoldCores.singleBox(p.cores[0].cavity, p.cores[0].id).height - 60) < 1e-6,
-        "finished cavity derives from the declared cut and body");
-      var c = p.cores[0];
-      check(Math.abs(MoldCores.singleBox(c.foamEnvelope,
-        c.id).width + 2 * c.coveringThickness - MoldCores.singleBox(c.cavity,
-        c.id).width) < 1e-8,
-        "covering is included in cavity size");
-      check(c.layers[0].wireDirection.y == 1
-        && c.layers[0].block.depth == MoldCores.singleBox(c.foamEnvelope, c.id).depth,
-        "ruled block wire definition");
-      check(p.panels.members[0].panel.stock.measuredThickness == t, "measured thickness preserved");
-      check(Math.abs(p.cavity.width - (rotated ? 180 : 240)) < 1e-6, "setup rotates cavity and all tooling");
-      check(report.assembly.assemblyOrder[0] == "bed", "bed installs before supported members");
-      check(report.assembly.removalOrder.length == (bed ? 7 : 9)
-        && report.demolding.removalOrder.length == (bed ? 7 : 10),
-        "support geometry participates in graphs");
-      check(p.cores[0].support.kind == (bed ? CoreSupportKind.RoutedSocket : CoreSupportKind.Bridge),
-        "support selected from opening");
-      check(p.supportPanels.length == (bed ? 0 : 4), "support templates realized");
-      if (bed) {
-        var foot = p.cores[0].support.foot;
-        check(foot != null && foot.foam.z < p.cavity.z, "locating foot embedded below bed without extending cavity");
-        check(report.demolding.removalOrder.indexOf("bed") < report.demolding.removalOrder.indexOf(p.cores[0].id),
-          "bed released before foot withdrawal");
-      } else {
-        check(report.assemblyGroups.length == 1 && report.assemblyGroups[0].members.indexOf("core-pocket") >= 0,
-          "prebonded hanging unit installed together");
-        check(report.permanentGroups.length == 1 && report.demolding.removalOrder.indexOf("core-pocket-bridge-carrier")
-          < report.demolding.removalOrder.indexOf("core-pocket"),
-          "bonded fixture removed as one unit before core");
-        check(report.demolding.removalOrder.indexOf("core-pocket")
-          < report.demolding.removalOrder.indexOf("cured-casting"),
-          "suspended core removed before lifting casting");
+    for (t in [18.0, 17.8]) {
+      for (rotated in [false, true]) {
+        for (bed in [false, true]) {
+          var d = SinglePocketSetup.document(t,
+            rotated, bed),
+            p = CastingMoldPlanner.planSinglePocket(d),
+            report = CastingMoldCad.review(p);
+          var original = foundationCache.posed(SinglePocketSetup.foundation(bed).body, d.setup.sourceToMold);
+          var actual = CastingMoldCad.reconstructed(p),
+            missing = original.subtractAll([actual]),
+            excess = actual.subtractAll([original]);
+          check(missing.volume() + excess.volume() < 1e-5, "actual foundation CAD matches mold reconstruction");
+          missing.close();
+          excess.close();
+          original.close();
+          actual.close();
+          check(report.symmetricDifferenceMm3 < 1e-5, "casting symmetric difference");
+          check(report.validation.count(row -> row.rule.startsWith("tooling.cad.") && row.status == "pass") == 4,
+            "single-pocket case reports the same four actual CAD checks through the common API");
+          check(p.panels.members.length == 5 && p.cores.length == 1 && p.fixtures.length == 1, "complete box kit");
+          check(Math.abs(MoldCores.singleBox(p.cores[0].cavity, p.cores[0].id).height - 60) < 1e-6,
+            "finished cavity derives from the declared cut and body");
+          var c = p.cores[0];
+          check(Math.abs(MoldCores.singleBox(c.foamEnvelope,
+            c.id).width + 2 * c.coveringThickness - MoldCores.singleBox(c.cavity,
+            c.id).width) < 1e-8,
+            "covering is included in cavity size");
+          check(c.layers[0].wireDirection.y == 1
+            && c.layers[0].block.depth == MoldCores.singleBox(c.foamEnvelope, c.id).depth,
+            "ruled block wire definition");
+          check(p.panels.members[0].panel.stock.measuredThickness == t, "measured thickness preserved");
+          check(Math.abs(p.cavity.width - (rotated ? 180 : 240)) < 1e-6, "setup rotates cavity and all tooling");
+          check(report.assembly.assemblyOrder[0] == "bed", "bed installs before supported members");
+          check(report.assembly.removalOrder.length == (bed ? 7 : 9)
+            && report.demolding.removalOrder.length == (bed ? 7 : 10),
+            "support geometry participates in graphs");
+          check(p.cores[0].support.kind == (bed ? CoreSupportKind.RoutedSocket : CoreSupportKind.Bridge),
+            "support selected from opening");
+          check(p.supportPanels.length == (bed ? 0 : 4), "support templates realized");
+          if (bed) {
+            var foot = p.cores[0].support.foot;
+            check(foot != null && foot.foam.z < p.cavity.z,
+              "locating foot embedded below bed without extending cavity");
+            check(report.demolding.removalOrder.indexOf("bed") < report.demolding.removalOrder.indexOf(p.cores[0].id),
+              "bed released before foot withdrawal");
+          } else {
+            check(report.assemblyGroups.length == 1 && report.assemblyGroups[0].members.contains("core-pocket"),
+              "prebonded hanging unit installed together");
+            check(report.permanentGroups.length == 1
+              && report.demolding.removalOrder.indexOf("core-pocket-bridge-carrier")
+              < report.demolding.removalOrder.indexOf("core-pocket"),
+              "bonded fixture removed as one unit before core");
+            check(report.demolding.removalOrder.indexOf("core-pocket")
+              < report.demolding.removalOrder.indexOf("cured-casting"),
+              "suspended core removed before lifting casting");
+          }
+          var saved = CastingMoldCad.assembly(p).encode(),
+            restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
+          restored.validate();
+          check(restored.encode() == saved, "saved recipes restore complete assembly");
+          check(report.validation.length > 0 && !report.fabrication.ready, "physical qualification pending");
+        }
       }
-      var saved = CastingMoldCad.assembly(p).encode(),
-        restored = MachineAssembly.decode(saved, machinekit.tooling.ToolingComponents.registry());
-      restored.validate();
-      check(restored.encode() == saved, "saved recipes restore complete assembly");
-      check(report.validation.length > 0 && !report.fabrication.ready, "physical qualification pending");
     }
     var baseMetric = SinglePocketSetup.document();
     // The M8 blind policy needs thicker stock than the M6 example.
@@ -219,7 +225,7 @@ class BoxMoldTests {
       setup: {
         id: mS.id,
         revision: mS.revision,
-        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(metricInput),
+        sourceFingerprint: ToolingCodec.inputFingerprint(metricInput),
         sourceToMold: mS.sourceToMold,
         fillHeightMm: mS.fillHeightMm,
         freeboardMm: mS.freeboardMm
@@ -274,17 +280,19 @@ class BoxMoldTests {
     var selected = CastingMoldPlanner.planSinglePocket(metric);
     var hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
-    for (row in hardware.components()) if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
-      check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
-      screws++;
+    for (row in hardware.components()) {
+      if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
+        var screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
+        check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
+        screws++;
+      }
     }
     check(screws == 3, "insert screw and both bridge screws use selected diameter");
     function withPlan(base:materia.tooling.casting.CastingMoldPlan,
         ?openings:Array<materia.tooling.casting.CastingMoldPlan.MoldOpening>,
         ?cores:Array<materia.tooling.casting.CastingMoldPlan.CastingMoldCore>,
-        ?panels:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord):materia.tooling.casting
-      .CastingMoldPlan return {
+        ?panels:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord):materia.tooling
+      .casting.CastingMoldPlan return {
         construction: base.construction,
         id: base.id,
         document: base.document,
@@ -293,15 +301,15 @@ class BoxMoldTests {
         handling: base.handling,
         envelope: base.envelope,
         cavity: base.cavity,
-        panels: panels == null ? base.panels : panels,
+        panels: panels ?? base.panels,
         supportPanels: base.supportPanels,
-        cores: cores == null ? base.cores : cores,
+        cores: cores ?? base.cores,
         coreUnits: base.coreUnits,
         formers: base.formers,
         seals: base.seals,
         fixtures: base.fixtures,
         features: base.features,
-        openings: openings == null ? base.openings : openings,
+        openings: openings ?? base.openings,
         hardware: base.hardware,
         changeRequests: base.changeRequests,
         validation: base.validation,
@@ -451,7 +459,7 @@ class BoxMoldTests {
     rejects(() -> BoxMoldCad.review(p), "missing core geometry rejected");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
     var south = p.panels.members.filter(m -> m.panel.id == "south")[0];
-    var southPose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(south.pose.x, south.pose.y - 0.5,
+    var southPose:AssemblyFrame = new AssemblyFrame(south.pose.x, south.pose.y - 0.5,
       south.pose.z, south.pose.qx, south.pose.qy, south.pose.qz, south.pose.qw);
     var fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), southPose);
     p = withPlan(p, null, null, {

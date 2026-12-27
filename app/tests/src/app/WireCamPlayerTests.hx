@@ -39,8 +39,8 @@ class WireCamPlayerTests {
     if (!value) throw message;
   }
 
-  public static function star(root:String):Void play("star", new ProjectArtifactLoader().load(FoamCutterJobs.star()));
-  public static function wing(root:String):Void play("wing", new ProjectArtifactLoader().load(FoamCutterJobs.wing()));
+  public static function star(_root:String):Void play("star", new ProjectArtifactLoader().load(FoamCutterJobs.star()));
+  public static function wing(_root:String):Void play("wing", new ProjectArtifactLoader().load(FoamCutterJobs.wing()));
 
   /** The canonical project gate uses the same selectable entries as the app. */
   public static function project(root:String):Void {
@@ -58,10 +58,12 @@ class WireCamPlayerTests {
     var stepU = Math.ceil(grid.countU / 128.0), stepV = Math.ceil(grid.countV / 128.0);
     var countU = Math.ceil(grid.countU / stepU), countV = Math.ceil(grid.countV / stepV);
     var leftover = [for (_ in 0...countU * countV) 0.0], gouge = leftover.copy();
-    for (j in 0...grid.countV) for (i in 0...grid.countU) {
-      var sample = j * grid.countU + i, bin = Math.floor(j / stepV) * countU + Math.floor(i / stepU);
-      leftover[bin] = Math.max(leftover[bin], comparison.largestLeftover[sample]);
-      gouge[bin] = Math.max(gouge[bin], comparison.largestGouge[sample]);
+    for (j in 0...grid.countV) {
+      for (i in 0...grid.countU) {
+        var sample = j * grid.countU + i, bin = Math.floor(j / stepV) * countU + Math.floor(i / stepU);
+        leftover[bin] = Math.max(leftover[bin], comparison.largestLeftover[sample]);
+        gouge[bin] = Math.max(gouge[bin], comparison.largestGouge[sample]);
+      }
     }
     var maximumLeftover = 0.0, maximumGouge = 0.0;
     for (value in leftover) maximumLeftover = Math.max(maximumLeftover, value);
@@ -153,8 +155,10 @@ class WireCamPlayerTests {
       }
       if (player.failure != null) {
         var capture = Environment.variable("WIRE_STOCK_CAPTURE"), loaded = document.wireJob;
-        if (capture != null && loaded != null) @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
-          capture);
+        if (capture != null && loaded != null) {
+          @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
+            capture);
+        }
         throw '$name CAM failed: ${player.failure}; sim=${engine.simulationTime()}, line=${player.currentLine}, plans=${player.certifiedPlanCount}, splits=${player.offcuts.splitCount}';
       }
       if (player.passes > 0) break;

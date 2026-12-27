@@ -60,8 +60,9 @@ class CabinetProcessExecution {
         var expected = owner.worldPose("work/" + named.part).compose(owner.metricConnector("work/" + named.part,
           named.connector));
         if (actual.translation().sub(expected.translation()).norm() > 0.0005
-          || actual.rotation().angularDistance(expected.rotation()) > 0.02)
+          || actual.rotation().angularDistance(expected.rotation()) > 0.02) {
           throw "Final test needs independently seated harness endpoints";
+        }
       }
     }
     if (operation == "inspect-cabinet" || operation == "accept-product") retained("backplate");

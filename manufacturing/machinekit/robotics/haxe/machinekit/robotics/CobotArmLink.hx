@@ -13,9 +13,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * Wall, boss and fastening dimensions are assumed construction.
  */
 class CobotArmLink extends MachineComponent {
-  public static inline var WALL:Float = 2.5;
-  public static inline var CAP:Float = 5;
-  public static inline var PORT_RADIUS:Float = 4.5;
+  public static inline final WALL:Float = 2.5;
+  public static inline final CAP:Float = 5;
+  public static inline final PORT_RADIUS:Float = 4.5;
   public final seat:AssemblyFrame;
   public final serviceFrame:AssemblyFrame;
   public final serviceLength:Float;
@@ -39,7 +39,9 @@ class CobotArmLink extends MachineComponent {
   public function new(drawing:String, a:Float, d:Float, previous:CobotJoint, next:CobotJoint) {
     var nextRadius = next.diameter / 2;
     if (!Math.isFinite(a) || !Math.isFinite(d) || a >= 0
-      || nextRadius <= 0) throw "Arm bridge needs finite parallel-axis dimensions and a positive next housing radius";
+      || nextRadius <= 0) {
+      throw "Arm bridge needs finite parallel-axis dimensions and a positive next housing radius";
+    }
     super('COBOT-ARM-SHELL-$a-$d-${previous.size}-$nextRadius',
       "Tapered hollow arm link with removable service cover",
       "aluminium 6061",
@@ -62,7 +64,9 @@ class CobotArmLink extends MachineComponent {
     bridgeLength = delta.length();
     bridgeAxis = delta.normalized();
     if (bridgeEnd.x >= bridgeStart.x || bridgeLength < 60 || Math.min(inputRadius,
-      outputRadius) < 18) throw "Arm bridge has insufficient room for its shell, duct and service cover";
+      outputRadius) < 18) {
+      throw "Arm bridge has insufficient room for its shell, duct and service cover";
+    }
     var minimum = Math.min(inputRadius, outputRadius);
     faceY = minimum * 0.72;
     serviceLength = Math.max(52, bridgeLength * 0.45);
@@ -95,12 +99,16 @@ class CobotArmLink extends MachineComponent {
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     addConnector("service", Mount, AssemblyFrames.compose(serviceFrame, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
-    for (p in CobotWristMount.points(previous)) addConnector('inputBolt${index++}', Mount,
-      AssemblyFrames.axial(p.x, p.y, CAP));
+    for (p in CobotWristMount.points(previous)) {
+      addConnector('inputBolt${index++}', Mount,
+        AssemblyFrames.axial(p.x, p.y, CAP));
+    }
     index = 1;
-    for (p in CobotWristMount.points(next)) addConnector('outputBolt${index++}',
-      Mount,
-      AssemblyFrames.compose(seat, AssemblyFrames.alongY(p.x, p.y, -CAP, 0, 0, -1)));
+    for (p in CobotWristMount.points(next)) {
+      addConnector('outputBolt${index++}',
+        Mount,
+        AssemblyFrames.compose(seat, AssemblyFrames.alongY(p.x, p.y, -CAP, 0, 0, -1)));
+    }
     for (i in 0...2) {
       var t = i == 0 ? 0.15 : 0.85;
       var p = bridgeStart.add(delta.scale(t));
@@ -153,11 +161,13 @@ class CobotArmLink extends MachineComponent {
           }
         }
         var hull = cadkit.ConvexHullVertices.enclosingFromMesh(vertices, mesh.vertexCount, 0.001, 0.05).vertices;
-        if (index == 8) for (i in 0...(hull.length / 3).toInt()) {
-          var v = AssemblyFrames.transformPoint(serviceFrame, hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]);
-          hull[i * 3] = v.x;
-          hull[i * 3 + 1] = v.y;
-          hull[i * 3 + 2] = v.z;
+        if (index == 8) {
+          for (i in 0...(hull.length / 3).toInt()) {
+            var v = AssemblyFrames.transformPoint(serviceFrame, hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]);
+            hull[i * 3] = v.x;
+            hull[i * 3 + 1] = v.y;
+            hull[i * 3 + 2] = v.z;
+          }
         }
         hulls.push(hull);
       }
@@ -279,8 +289,12 @@ class CobotArmLink extends MachineComponent {
       b.boxBetween(-length / 2 + radius, length / 2 - radius, -width / 2, width / 2, z, z + height),
       b.boxBetween(-length / 2, length / 2, -width / 2 + radius, width / 2 - radius, z, z + height)
     ];
-    for (x in [-1, 1]) for (y in [-1, 1]) parts.push(b.cylinderZ(radius, z, z + height, x * (length / 2 - radius),
-      y * (width / 2 - radius)));
+    for (x in [-1, 1]) {
+      for (y in [-1, 1]) {
+        parts.push(b.cylinderZ(radius, z, z + height, x * (length / 2 - radius),
+          y * (width / 2 - radius)));
+      }
+    }
     return recordJoined(b, parts);
   }
 }

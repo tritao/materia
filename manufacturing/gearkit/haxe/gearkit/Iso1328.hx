@@ -51,7 +51,9 @@ class Iso1328 {
   /** null means worse than class 11; never clamp a failing measurement. */
   public static function grade(s:GearSpec, parameter:String, micrometres:Float):Null<Int> {
     if (!Math.isFinite(micrometres)) throw "deviation must be finite";
-    for (a in 1...12) if (Math.abs(micrometres) <= tolerance(s, parameter, a)) return a;
+    for (a in 1...12) {
+      if (Math.abs(micrometres) <= tolerance(s, parameter, a)) return a;
+    }
     return null;
   }
 }

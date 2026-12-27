@@ -14,8 +14,9 @@ import std.test.Expect;
     template.replace("wall_kg", "roof_kg"),
     template.replace("PT01", "PT02"),
     template.split("PT50")[0]
-  ])
+  ]) {
     Expect.that(HousingPrices.parse(invalid).isErr());
+  }
 }
 
 @:test function pataiasComparisonMeasuresBothSnapshots():Void {

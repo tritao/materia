@@ -56,8 +56,10 @@ class HobberCarriageRib extends MachineComponent {
       body = b.label(b.block(length, thickness, height), "Bright bar");
     });
     HobberRecording.datum(b, "plate", F.identity());
-    if (role == "scale") HobberRecording.datum(b, "scale-head",
-      F.compose(F.inverse(interfaceFrame(-1)), scaleHeadFace().frame));
+    if (role == "scale") {
+      HobberRecording.datum(b, "scale-head",
+        F.compose(F.inverse(interfaceFrame(-1)), scaleHeadFace().frame));
+    }
     return body;
   }
 

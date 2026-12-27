@@ -8,11 +8,11 @@ import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 
 /**
-	A tool-centre path at one level: a closed loop, or a run of one that stops where the cutter may not go. `linked` means
-	it is reached by feeding across from where the previous path ended; otherwise the tool comes down at `entry` when there
-	is one (a lead-in, clear of the wall) and feeds from there to the path's start. With `guarded` nothing above the start is
-	known to be clear, and the tool comes down at the plunge feed all the way.
-**/
+  A tool-centre path at one level: a closed loop, or a run of one that stops where the cutter may not go. `linked` means
+  it is reached by feeding across from where the previous path ended; otherwise the tool comes down at `entry` when there
+  is one (a lead-in, clear of the wall) and feeds from there to the path's start. With `guarded` nothing above the start is
+  known to be clear, and the tool comes down at the plunge feed all the way.
+ **/
 typedef CamLevelLoop = {path:Array<PathGeometry>, linked:Bool, ?entry:Vec3, ?guarded:Bool};
 
 /** One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order. */
@@ -30,44 +30,48 @@ struct CamWaterlineTool {
 }
 
 /**
-	Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.
+  Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.
 
-	At each level the tool centre keeps out of the part's shadow from above (every section of it at or above the level) grown
-	by the cutter radius and an allowance, and the holder keeps out of the shadow above the stickout. A `fixture` (what holds
-	the part) is kept out of the same way but never machined. That is gouge-free whatever the part's shape; what lies under
-	an overhang is left for another setup or index. `clear` covers the stock's section with contour-parallel rings; `finish`
-	runs the part's grown shadow. Solids are in millimetres; levels and paths come out in metres.
-**/
+  At each level the tool centre keeps out of the part's shadow from above (every section of it at or above the level) grown
+  by the cutter radius and an allowance, and the holder keeps out of the shadow above the stickout. A `fixture` (what holds
+  the part) is kept out of the same way but never machined. That is gouge-free whatever the part's shape; what lies under
+  an overhang is left for another setup or index. `clear` covers the stock's section with contour-parallel rings; `finish`
+  runs the part's grown shadow. Solids are in millimetres; levels and paths come out in metres.
+ **/
 class CamWaterline {
   /** Sections are taken this far above a level, so a floor at the level is cut rather than counted as the part. */
-  static inline var ABOVE:Float = 1e-3;
+  static inline final ABOVE:Float = 1e-3;
   /**
-		How far inside the region the level above cleared a ring's start must be for the tool to rapid down to just above
-		that level, millimetres. A start on the region's edge has its cutter flush with the wall that level left, where any
-		drive displacement during the rapid grazes it; such a ring comes down twice this far off the wall and feeds across,
-		or guarded when there is no room.
-	**/
-  public static inline var ENTRY_MARGIN:Float = 0.05;
+    How far inside the region the level above cleared a ring's start must be for the tool to rapid down to just above
+    that level, millimetres. A start on the region's edge has its cutter flush with the wall that level left, where any
+    drive displacement during the rapid grazes it; such a ring comes down twice this far off the wall and feeds across,
+    or guarded when there is no room.
+   **/
+  public static inline final ENTRY_MARGIN:Float = 0.05;
 
   /**
-		Clears the stock at each level, from the middle of the material outwards to the stock edge and in to the part, with
-		rings `stepOver` apart, leaving `allowance` on the part. `levels` descend from below `top` (the stock top); the part
-		is sampled every `sampling` millimetres for its shadow. A ring is reached by feeding across when it starts within
-		`link` step-overs of where the last one ended. A ring whose start is not `ENTRY_MARGIN` inside the region the level
-		above cleared comes down beside it, inside both levels' regions, or guarded.
-	**/
+    Clears the stock at each level, from the middle of the material outwards to the stock edge and in to the part, with
+    rings `stepOver` apart, leaving `allowance` on the part. `levels` descend from below `top` (the stock top); the part
+    is sampled every `sampling` millimetres for its shadow. A ring is reached by feeding across when it starts within
+    `link` step-overs of where the last one ended. A ring whose start is not `ENTRY_MARGIN` inside the region the level
+    above cleared comes down beside it, inside both levels' regions, or guarded.
+   **/
   public static function clear(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>,
       tool:CamWaterlineTool,
       stepOver:Float, allowance:Float, sampling:Float = 1.0, link:Float = 1.5):Array<CamLevel> {
     if (!(stepOver > 0)
-      || stepOver > 2 * tool.radius) throw "Waterline step-over must be positive and at most the cutter diameter";
+      || stepOver > 2 * tool.radius) {
+      throw "Waterline step-over must be positive and at most the cutter diameter";
+    }
     // Tool-centre region the level above cleared, shrunk by the entry margin; null above the stock top.
     var cleared:Null<Array<Array<{x:Float, y:Float}>>> = null;
     return run(part, fixture, stock, top, levels, tool, allowance, sampling, (limits, level) -> {
       var region = limits.reach;
-      for (keep in [limits.keep, limits.fixture]) if (keep != null) {
-        region = region.cut(keep);
-        limits.owned.push(region);
+      for (keep in [limits.keep, limits.fixture]) {
+        if (keep != null) {
+          region = region.cut(keep);
+          limits.owned.push(region);
+        }
       }
       // Rings in from the region's edge; cut innermost first.
       var rings:Array<Array<cadkit.PlanarRegion.PlanarLoop>> = [];
@@ -107,8 +111,9 @@ class CamWaterline {
               linked: false,
               entry: entry
             });
-          } else
+          } else {
             paths.push({path: bestLoop, linked: linked});
+          }
         }
       }
       var shrunk = region.isEmpty() ? null : region.offset(-ENTRY_MARGIN);
@@ -119,11 +124,11 @@ class CamWaterline {
   }
 
   /**
-		Finishing laps at each level, climb milling: the tool centre runs the part's shadow grown by the cutter radius and
-		`allowance` wherever the cutter reaches stock and clears the fixture, and its holder clears both. Where it may not,
-		the lap is cut into runs that stop short of it, checked every `spacing` millimetres. Each lap or run is entered from
-		`leadIn` millimetres off the wall, away from the part, where it comes down clear of what roughing left on the wall.
-	**/
+    Finishing laps at each level, climb milling: the tool centre runs the part's shadow grown by the cutter radius and
+    `allowance` wherever the cutter reaches stock and clears the fixture, and its holder clears both. Where it may not,
+    the lap is cut into runs that stop short of it, checked every `spacing` millimetres. Each lap or run is entered from
+    `leadIn` millimetres off the wall, away from the part, where it comes down clear of what roughing left on the wall.
+   **/
   public static function finish(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>,
       tool:CamWaterlineTool,
       allowance:Float, sampling:Float = 1.0, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel> {
@@ -185,8 +190,9 @@ class CamWaterline {
           }
           // Contiguous pieces of one segment merge; a run wrapping past a closed segment's start begins a new piece.
           if (piece != null && piece.segment == interval.segment
-            && Math.abs(piece.to - interval.from) < 1e-12)
+            && Math.abs(piece.to - interval.from) < 1e-12) {
             piece = {segment: piece.segment, from: piece.from, to: interval.to};
+          }
           else {
             if (piece != null) run.push(cut(lap.segments[piece.segment], piece.from, piece.to, level));
             piece = {segment: interval.segment, from: interval.from, to: interval.to};
@@ -206,12 +212,13 @@ class CamWaterline {
       throw "Waterline needs a part, stock, levels and a tool";
     if (!(tool.radius > 0) || !(tool.stickout > 0) || !(tool.holderRadius > 0) || !(allowance >= 0) || !(sampling > 0))
       throw "Waterline tool, allowance and sampling must be positive";
-    for (i in 0...levels.length)
+    for (i in 0...levels.length) {
       if (!Math.isFinite(levels[i]) || levels[i] >= (i == 0 ? top : levels[i - 1]))
         throw "Waterline levels must descend from below the stock top";
+    }
     var owned:Array<PlanarRegion> = [];
     var partShadow = shadows(part, top, levels, sampling, owned);
-    var fixtureShadow:Float->Null<PlanarRegion> = fixture == null ? (_ -> null) : shadows(fixture, top, levels,
+    var fixtureShadow:(Float) -> Null<PlanarRegion> = fixture == null ? (_ -> null) : shadows(fixture, top, levels,
       sampling, owned);
     var result:Array<CamLevel> = [], prior = top;
     {
@@ -223,7 +230,7 @@ class CamWaterline {
         if (!section.isEmpty()) {
           var reach = offset(section, tool.radius, 'stock', level);
           owned.push(reach);
-          function grown(at:Float->Null<PlanarRegion>, height:Float, by:Float, what:String):Null<PlanarRegion> {
+          function grown(at:(Float) -> Null<PlanarRegion>, height:Float, by:Float, what:String):Null<PlanarRegion> {
             var shadow = at(height);
             if (shadow == null || shadow.isEmpty()) return null;
             var region = offset(shadow, by, what, level);
@@ -237,9 +244,11 @@ class CamWaterline {
           for (holder in [
             grown(partShadow, level + tool.stickout, tool.holderRadius, 'holder shadow'),
             grown(fixtureShadow, level + tool.stickout, tool.holderRadius, 'holder shadow')
-          ]) if (holder != null) {
-            reach = reach.cut(holder);
-            owned.push(reach);
+          ]) {
+            if (holder != null) {
+              reach = reach.cut(holder);
+              owned.push(reach);
+            }
           }
           paths = cutLevel(new WaterlineLimits(reach, keep, held, owned), level);
         }
@@ -251,39 +260,41 @@ class CamWaterline {
   }
 
   /**
-		Shadow snapshots of `solid`, highest first: the union of every section at or above each sampled height, from the
-		solid's own top (which may stand above the stock) down to the last level. The result gives the shadow above a height.
-	**/
+    Shadow snapshots of `solid`, highest first: the union of every section at or above each sampled height, from the
+    solid's own top (which may stand above the stock) down to the last level. The result gives the shadow above a height.
+   **/
   static function shadows(solid:Shape, top:Float, levels:Array<Float>, sampling:Float,
-      owned:Array<PlanarRegion>):Float->Null<PlanarRegion> {
-        var heights:Array<Float> = [],
-          bottom = levels[levels.length - 1],
-          h = Math.max(top, solid.bounds().get_max().get_z());
-        while (h > bottom + 1e-9) {
-          heights.push(h);
-          h -= sampling;
-        }
-        for (level in levels) heights.push(level);
-        heights.sort((a, b) -> a > b ? -1 : (a < b ? 1 : 0));
-        var snapshots:Array<{height:Float, shadow:PlanarRegion}> = [];
-        var shadow:Null<PlanarRegion> = null;
-        for (height in heights) {
-          if (snapshots.length > 0 && Math.abs(snapshots[snapshots.length - 1].height - height) < 1e-9) continue;
-          var section = PlanarRegion.section(solid, height + ABOVE);
-          owned.push(section);
-          if (shadow == null) shadow = section;
-          else if (!section.isEmpty()) {
-            shadow = shadow.fuse(section);
-            owned.push(shadow);
-          }
-          snapshots.push({height: height, shadow: shadow});
-        }
-        // The highest snapshot at or below `height` covers everything above it.
-        return height -> {
-          for (s in snapshots) if (s.height <= height + 1e-9) return s.shadow;
-          return null;
-        };
+      owned:Array<PlanarRegion>):(Float) -> Null<PlanarRegion> {
+    var heights:Array<Float> = [],
+      bottom = levels[levels.length - 1],
+      h = Math.max(top, solid.bounds().get_max().get_z());
+    while (h > bottom + 1e-9) {
+      heights.push(h);
+      h -= sampling;
+    }
+    for (level in levels) heights.push(level);
+    heights.sort((a, b) -> std.Comparison.compare(b, a));
+    var snapshots:Array<{height:Float, shadow:PlanarRegion}> = [];
+    var shadow:Null<PlanarRegion> = null;
+    for (height in heights) {
+      if (snapshots.length > 0 && Math.abs(snapshots[snapshots.length - 1].height - height) < 1e-9) continue;
+      var section = PlanarRegion.section(solid, height + ABOVE);
+      owned.push(section);
+      if (shadow == null) shadow = section;
+      else if (!section.isEmpty()) {
+        shadow = shadow.fuse(section);
+        owned.push(shadow);
       }
+      snapshots.push({height: height, shadow: shadow});
+    }
+    // The highest snapshot at or below `height` covers everything above it.
+    return height -> {
+      for (s in snapshots) {
+        if (s.height <= height + 1e-9) return s.shadow;
+      }
+      return null;
+    };
+  }
 
   static function offset(region:PlanarRegion, distance:Float, what:String, level:Float):PlanarRegion {
     try {
@@ -297,11 +308,12 @@ class CamWaterline {
 
   static function close(regions:Array<PlanarRegion>):Void {
     var closed:Array<PlanarRegion> = [];
-    for (region in regions)
-      if (closed.indexOf(region) < 0) {
+    for (region in regions) {
+      if (!closed.contains(region)) {
         closed.push(region);
         region.shape.close();
       }
+    }
   }
 
   /** `loop` at `level` (mm) in metres, starting at its point nearest `from` (metres), with that distance. */
@@ -311,7 +323,7 @@ class CamWaterline {
   } {
     var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
     var bestIndex = 0, bestFraction = 0.0, bestDistance = Math.POSITIVE_INFINITY;
-    if (from != null)
+    if (from != null) {
       for (i in 0...loop.segments.length) {
         var segment = loop.segments[i], fraction = nearest(segment, from.x / s, from.y / s);
         var p = segment.pointAt(fraction), dx = p.x * s - from.x, dy = p.y * s - from.y;
@@ -322,6 +334,7 @@ class CamWaterline {
           bestFraction = fraction;
         }
       }
+    }
     var n = loop.segments.length;
     if (bestFraction >= 1 - 1e-9) {
       // Starting at a segment's end is starting the next one.
@@ -355,15 +368,16 @@ class CamWaterline {
   /** The part of `segment` from `from` to `to` (fractions) at `level` mm, in metres. */
   static function cut(segment:cadkit.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
     var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
-    if (segment.arc)
+    if (segment.arc) {
       return Arc(new Vec3(segment.cx * s, segment.cy * s, z), segment.radius * s,
         segment.startAngle + segment.sweep * from,
         segment.sweep * (to - from));
+    }
     var a = segment.pointAt(from), b = segment.pointAt(to);
     return Line(new Vec3(a.x * s, a.y * s, z), new Vec3(b.x * s, b.y * s, z));
   }
 
-  /** Every loop as a polygon, arcs within about 0.01 of their radius, for point tests. */
+  /* Every loop as a polygon, arcs within about 0.01 of their radius, for point tests. */
   /** A point `2 ENTRY_MARGIN` to either side of `path`'s start, metres, that lies in both regions (polygons in mm), if any. */
   static function beside(path:Array<PathGeometry>, above:Array<Array<{x:Float, y:Float}>>, here:Array<Array<{
     x:Float,

@@ -140,10 +140,14 @@ class ArchCommandHandler implements ArchCommandService {
   static function rooms(plan:Plan):Array<RoomSummary> {
     final found:Array<RoomSummary> = [];
     for (level in plan.levels) {
-      for (room in level.spaces) found.push(RoomSummary(room.id, room.label, plan.roomNumber(room.id), level.id,
-        room.areaM2(), RoomBounds(room.x, room.y, room.east(), room.north())));
-      for (room in level.polygons) found.push(RoomSummary(room.id, room.label, plan.roomNumber(room.id), level.id,
-        room.areaM2, null));
+      for (room in level.spaces) {
+        found.push(RoomSummary(room.id, room.label, plan.roomNumber(room.id), level.id,
+          room.areaM2(), RoomBounds(room.x, room.y, room.east(), room.north())));
+      }
+      for (room in level.polygons) {
+        found.push(RoomSummary(room.id, room.label, plan.roomNumber(room.id), level.id,
+          room.areaM2, null));
+      }
     }
     return found;
   }

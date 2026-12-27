@@ -65,9 +65,11 @@ struct NamedElevation {
       final block = doc.byId(id);
       if (block == null || block.kind != "elevation") return Err("Select a saved elevation");
       final field = block.field(name);
-      if (field != null) switch field.expression {
-        case Decimal(_, _), Negative(Decimal(_, _)):
-        default: return Err("Edit the elevation marker formula in Code");
+      if (field != null) {
+        switch field.expression {
+          case Decimal(_, _), Negative(Decimal(_, _)):
+          default: return Err("Edit the elevation marker formula in Code");
+        }
       }
       if (point == null && field == null) continue;
       final change = point == null && field != null ? doc.removeField(field)

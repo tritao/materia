@@ -13,7 +13,7 @@ import std.fs.Files;
 /** One self-contained extrusion-library occurrence, persisted as an editable recipe graph. */
 class CadExtrusionModel extends CadImportedModel {
   public function new(document:Document) super(document);
-  static inline var HARDWARE = "machinekit.extrusion.supplier-hardware";
+  static inline final HARDWARE = "machinekit.extrusion.supplier-hardware";
   var hardwareCache:Null<machinekit.extrusion.SupplierHardware>;
 
   public static function createSupplierHardware(path:String, id:String):CadExtrusionModel {
@@ -37,7 +37,9 @@ class CadExtrusionModel extends CadImportedModel {
   }
 
   function hardwareOwner():Null<cadkit.parametric.Element> {
-    for (element in document.allElements()) if (element.property(HARDWARE) != null) return element;
+    for (element in document.allElements()) {
+      if (element.property(HARDWARE) != null) return element;
+    }
     return null;
   }
 
@@ -61,7 +63,7 @@ class CadExtrusionModel extends CadImportedModel {
 
   function mateOwner():cadkit.parametric.Element {
     var owner = hardwareOwner();
-    return owner == null ? instance() : owner;
+    return owner ?? instance();
   }
 
   public static function create(partId:String, length:Float):CadExtrusionModel {
@@ -109,7 +111,7 @@ class CadExtrusionModel extends CadImportedModel {
     return instances[0];
   }
 
-  static inline var SLOT_MATE = "machinekit.extrusion.slot-mate";
+  static inline final SLOT_MATE = "machinekit.extrusion.slot-mate";
 
   public function slotMate():Null<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate> {
     var property = mateOwner().property(SLOT_MATE);
@@ -125,7 +127,7 @@ class CadExtrusionModel extends CadImportedModel {
 
   public function component():machinekit.component.MachineComponent {
     var hardware = supplierHardware();
-    return hardware == null ? MachineKitRecipes.component(instance()) : hardware;
+    return hardware ?? MachineKitRecipes.component(instance());
   }
 
   public function length():Null<Float> {

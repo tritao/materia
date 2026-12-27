@@ -67,7 +67,9 @@ class HobberAccuracyChecks {
     i.hobRpm = 300000 / (Math.PI * design.outsideDiameter);
     i.axes = axes(machine);
     // Stroke and height of the cut: the Z travel and the hob's height above the column sole (work z 280, FRAME_PLAN H1).
-    for (t in machine.travel) if (t.id == "Z") i.strokeMm = t.upper - t.lower;
+    for (t in machine.travel) {
+      if (t.id == "Z") i.strokeMm = t.upper - t.lower;
+    }
     var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     var hobPose = poses.get("hob");
     if (hobPose == null) throw "missing hob pose";
@@ -125,7 +127,9 @@ class HobberAccuracyChecks {
     // Known case: a C error of 1" over r 30 mm is 2 r x 4.848e-6 = 0.291 um pk-pk.
     var rows = HobberAccuracyBudget.build(i, true);
     var accuracy:Null<AccuracyContributor> = null;
-    for (c in rows) if (c.id == "C.accuracy") accuracy = c;
+    for (c in rows) {
+      if (c.id == "C.accuracy") accuracy = c;
+    }
     check(accuracy != null, "C.accuracy row");
     if (accuracy == null) throw "C.accuracy row missing";
     near(accuracy.impact[1], 2 * s.pitchRadius() * machineTable(i, "absoluteAccuracy") * 1000, 1e-9,
@@ -137,18 +141,28 @@ class HobberAccuracyChecks {
     near(kHigh / (HobberAccuracyBudget.cInertia(i) * Math.pow(2 * Math.PI * 5000, 2)), 1, 0.02,
       "C loop stiffness at 5 kHz is the inertia");
     var terms = HobberAccuracyBudget.trackingTerms(i, 100);
-    for (t in terms) if (t.id == "C.trk.cogging") near(t.angle, t.amplitude / t.stiffness, 1e-15,
-      "cogging position error = torque / stiffness");
+    for (t in terms) {
+      if (t.id == "C.trk.cogging") {
+        near(t.angle, t.amplitude / t.stiffness, 1e-15,
+          "cogging position error = torque / stiffness");
+      }
+    }
     check(HobberAccuracyBudget.trackingTerms(i, 200)[0].angle < terms[0].angle, "a faster loop rejects cogging better");
     // The compensated Abbe error is the residual share of the uncompensated one.
     var comp = HobberAccuracyBudget.build(i, true), raw = HobberAccuracyBudget.build(i, false), a = 0.0, b = 0.0;
-    for (c in comp) if (c.id == "X.abbe(compensated)") a = c.value;
-    for (c in raw) if (c.id == "X.abbe(uncompensated)") b = c.value;
+    for (c in comp) {
+      if (c.id == "X.abbe(compensated)") a = c.value;
+    }
+    for (c in raw) {
+      if (c.id == "X.abbe(uncompensated)") b = c.value;
+    }
     near(a, b * i.compensationResidual, 1e-9, "compensation residual");
     // Totals: RSS never exceeds the plain sum.
     var result = HobberAccuracyBudget.summarise(i, comp, true);
-    for (p in 0...HobberAccuracyBudget.PARAMETERS.length) check(result.rss[p] <= result.worst[p] + 1e-9,
-      "rss <= worst");
+    for (p in 0...HobberAccuracyBudget.PARAMETERS.length) {
+      check(result.rss[p] <= result.worst[p] + 1e-9,
+        "rss <= worst");
+    }
   }
 
   public static function main():Void {
@@ -161,7 +175,7 @@ class HobberAccuracyChecks {
     println("ISO 1328-1:2013 class limits from the standard's formulas (gearkit.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
       + "profile and helix terms from the standard, class 5 base times 2^((class-5)/2)). m 0.3 is below the standard's module range (m >= 0.5): extrapolated classes.");
     println('part errors read from the machine: ${[for (u in i.runouts) u.part + "." + u.quantity + "=" + u.micrometres + "um(" + u.basis + ")"].join(", ")}');
-    if (args.indexOf("uncompensated") >= 0) {
+    if (args.contains("uncompensated")) {
       var raw = HobberAccuracyBudget.run(i, false);
       for (line in HobberAccuracyBudget.report(i, raw, false)) println(line);
       println("failures before compensation: " + HobberAccuracyBudget.failures(raw).join("; "));
@@ -177,7 +191,7 @@ class HobberAccuracyChecks {
     var failures = HobberAccuracyBudget.failures(result);
     if (failures.length > 0) {
       for (f in failures) println("GATE FAIL " + f);
-      if (args.indexOf("report") < 0) {
+      if (!args.contains("report")) {
         println('accuracy budget: FAILED (${failures.length} parameter(s) worse than class ${HobberAccuracyBudget.TARGET_CLASS})');
         std.process.Environment.exit(1);
       }

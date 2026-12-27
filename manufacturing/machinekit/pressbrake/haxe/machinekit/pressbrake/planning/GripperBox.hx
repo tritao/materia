@@ -15,7 +15,9 @@ class GripperBox {
 
   public function new(width:Float, length:Float, height:Float) {
     if (!Math.isFinite(width) || !Math.isFinite(length) || !Math.isFinite(height) || width <= 0 || length <= 0
-      || height <= 0) throw new SheetDiagnosis("press.gripper-box", "Gripper dimensions must be finite positive mm");
+      || height <= 0) {
+      throw new SheetDiagnosis("press.gripper-box", "Gripper dimensions must be finite positive mm");
+    }
     this.width = width;
     this.length = length;
     this.height = height;

@@ -30,28 +30,27 @@ class RobotRuntimeIdentity {
     this.links = links.copy();
     this.joints = joints.copy();
     this.sensors = sensors.copy();
-    this.frames = frames == null ? [] : frames.copy();
-    this.frameLinks = frameLinks == null ? [] : frameLinks.copy();
-    this.visuals = visuals == null ? [] : visuals.copy();
-    this.collisions = collisions == null ? [] : collisions.copy();
-    this.collisionApproximation = collisionApproximation
-      == null ? CollisionApproximation.BoundsBox : collisionApproximation;
+    this.frames = frames?.copy() ?? [];
+    this.frameLinks = frameLinks?.copy() ?? [];
+    this.visuals = visuals?.copy() ?? [];
+    this.collisions = collisions?.copy() ?? [];
+    this.collisionApproximation = collisionApproximation ?? CollisionApproximation.BoundsBox;
   }
 
   public function linkId(index:Int):Null<LinkId> return index < 0 || index >= links.length ? null : links[index];
   public function jointId(index:Int):Null<JointId> return index < 0 || index >= joints.length ? null : joints[index];
-  public function sensorId(index:Int):Null<SensorId> return index < 0
-    || index >= sensors.length ? null : sensors[index];
+  public function sensorId(index:Int):Null<SensorId> return (index < 0
+    || index >= sensors.length) ? null : sensors[index];
 
   public function linkIndex(id:LinkId):Int return links.indexOf(id);
   public function jointIndex(id:JointId):Int return joints.indexOf(id);
   public function sensorIndex(id:SensorId):Int return sensors.indexOf(id);
   public function frameIndex(id:FrameId):Int return frames.indexOf(id);
   public function frameId(index:Int):Null<FrameId> return index < 0 || index >= frames.length ? null : frames[index];
-  public function frameLinkId(index:Int):Null<LinkId> return index < 0
-    || index >= frameLinks.length ? null : frameLinks[index];
-  public function visualGeometry(index:Int):Null<String> return index < 0
-    || index >= visuals.length ? null : visuals[index];
-  public function collisionGeometry(index:Int):Null<String> return index < 0
-    || index >= collisions.length ? null : collisions[index];
+  public function frameLinkId(index:Int):Null<LinkId> return (index < 0
+    || index >= frameLinks.length) ? null : frameLinks[index];
+  public function visualGeometry(index:Int):Null<String> return (index < 0
+    || index >= visuals.length) ? null : visuals[index];
+  public function collisionGeometry(index:Int):Null<String> return (index < 0
+    || index >= collisions.length) ? null : collisions[index];
 }

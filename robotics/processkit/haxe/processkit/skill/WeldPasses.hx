@@ -5,7 +5,7 @@ import robotkit.skill.*;
 
 /** Run each pass to completion, with cooling between passes and the arc off during that cooling. */
 class WeldPasses implements Skill {
-  final passes:Array<Void->Skill>;
+  final passes:Array<() -> Skill>;
   final dwells:Array<Float>;
   final lifecycle = new SkillLifecycle();
   var index:Int = 0;
@@ -13,11 +13,17 @@ class WeldPasses implements Skill {
   var waiting:Bool = false;
   var remaining:Float = 0;
 
-  public function new(passes:Array<Void->Skill>, dwells:Array<Float>) {
+  public function new(passes:Array<() -> Skill>, dwells:Array<Float>) {
     if (passes == null || passes.length == 0
-      || dwells == null || dwells.length != passes.length) throw "WeldPasses needs passes and their interpass dwells";
-    for (pass in passes) if (pass == null) throw "WeldPasses has an empty pass";
-    for (dwell in dwells) if (!(dwell >= 0 && dwell <= 10)) throw "Invalid interpass dwell";
+      || dwells == null || dwells.length != passes.length) {
+      throw "WeldPasses needs passes and their interpass dwells";
+    }
+    for (pass in passes) {
+      if (pass == null) throw "WeldPasses has an empty pass";
+    }
+    for (dwell in dwells) {
+      if (!(dwell >= 0 && dwell <= 10)) throw "Invalid interpass dwell";
+    }
     this.passes = passes.copy();
     this.dwells = dwells.copy();
   }
@@ -39,7 +45,9 @@ class WeldPasses implements Skill {
       pass.start();
     } catch (error:Exception) {
       var pass = active;
-      if (pass != null) try pass.cancel() catch (_:Exception) {}
+      if (pass != null) {
+        try pass.cancel() catch (_:Exception) {}
+      }
       lifecycle.fail('$error');
     }
   }
@@ -61,7 +69,9 @@ class WeldPasses implements Skill {
         case Succeeded:
           active = null;
           index++;
-          if (index == passes.length) lifecycle.succeed('welded ${passes.length} passes');
+          if (index == passes.length) {
+            lifecycle.succeed('welded ${passes.length} passes');
+          }
           else {
             remaining = dwells[index];
             waiting = true;
@@ -75,7 +85,9 @@ class WeldPasses implements Skill {
       }
     } catch (error:Exception) {
       var pass = active;
-      if (pass != null) try pass.cancel() catch (_:Exception) {}
+      if (pass != null) {
+        try pass.cancel() catch (_:Exception) {}
+      }
       lifecycle.fail('$error');
     }
     return lifecycle.status();
@@ -84,7 +96,7 @@ class WeldPasses implements Skill {
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
     var pass = active;
-    if (pass != null) pass.cancel();
+    pass?.cancel();
     lifecycle.cancel();
   }
   public function status():SkillStatus return lifecycle.status();

@@ -1,7 +1,5 @@
 package toolpathkit.tool;
 
-import toolpathkit.tool.CutterProfile;
-
 /** Declared cutter dimensions in metres, with an optional exact shape. */
 class Tool {
   /** Flute length assumed for a tool with neither a shape nor a length. */
@@ -31,20 +29,28 @@ class Tool {
       ?nominalDiameter:Float,
       flutes:Int = 0) {
     if (number < 0 || !Math.isFinite(length) || !Math.isFinite(diameter) || diameter < 0.0
-      || flutes < 0) throw "CNC tool needs a non-negative number, finite dimensions and a flute count";
+      || flutes < 0) {
+      throw "CNC tool needs a non-negative number, finite dimensions and a flute count";
+    }
     if (cutter != null && Math.abs(cutter.cuttingDiameter() - diameter) > 1e-9 * Math.max(1.0,
-      diameter)) throw 'CNC tool $number diameter does not match its cutter shape';
+      diameter)) {
+      throw 'CNC tool $number diameter does not match its cutter shape';
+    }
     this.number = number;
     this.length = length;
     this.diameter = diameter;
     this.cutter = cutter;
     this.flutes = flutes;
-    for (value in [fluteLength, stickOut, nominalDiameter]) if (value != null
-      && (!Math.isFinite(value) || value <= 0)) throw "Invalid declared tool reach/nominal diameter";
+    for (value in [fluteLength, stickOut, nominalDiameter]) {
+      if (value != null
+        && (!Math.isFinite(value) || value <= 0)) {
+        throw "Invalid declared tool reach/nominal diameter";
+      }
+    }
     if (fluteLength != null && stickOut != null && fluteLength > stickOut) throw "Tool flutes exceed stick-out";
     this.fluteLength = fluteLength;
     this.stickOut = stickOut;
-    this.nominalDiameter = nominalDiameter == null ? diameter : nominalDiameter;
+    this.nominalDiameter = nominalDiameter ?? diameter;
   }
 
   /** A tool whose diameter comes from its shape. */
@@ -59,16 +65,16 @@ class Tool {
     flutes);
 
   /**
-		The shape to simulate. Without an explicit shape this is a flat end mill
-		of the declared diameter whose flutes run the whole tool length (or
-		`DEFAULT_FLUTE_LENGTH` when no length is known), so it removes material
-		but never reports shank or holder collisions.
-	**/
+    The shape to simulate. Without an explicit shape this is a flat end mill
+    of the declared diameter whose flutes run the whole tool length (or
+    `DEFAULT_FLUTE_LENGTH` when no length is known), so it removes material
+    but never reports shank or holder collisions.
+   **/
   public function profile():CutterProfile {
     if (cutter != null) return cutter;
     if (diameter <= 0.0) throw 'CNC tool $number has no diameter or cutter shape';
     return CutterProfile.flat(diameter,
-      fluteLength != null ? fluteLength : length > 0.0 ? length : DEFAULT_FLUTE_LENGTH);
+      fluteLength ?? (length > 0.0 ? length : DEFAULT_FLUTE_LENGTH));
   }
 
   /** The same tool with a different stored length. */

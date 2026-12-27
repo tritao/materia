@@ -1,6 +1,5 @@
 package robotkit.core;
 
-
 /**
  * Common live-robot boundary for physical and simulated robots.
  *
@@ -21,6 +20,6 @@ interface Robot {
   function stop(mode:StopMode):Void;
   /** Explicit application acknowledgement that permits clearing a safety latch. */
   function resetSafety():Void;
-  function setChangeListener(listener:Null<RobotId->Void>):Void;
+  function setChangeListener(listener:Null<(RobotId) -> Void>):Void;
   function close():Void;
 }

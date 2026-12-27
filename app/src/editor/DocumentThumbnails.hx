@@ -20,11 +20,11 @@ import std.fs.Path;
  */
 class DocumentThumbnails implements Observable {
   /** Twice the picture area of a Start page card, so it stays sharp on a dense display. */
-  public static inline var WIDTH:Int = 480;
-  public static inline var HEIGHT:Int = 164;
+  public static inline final WIDTH:Int = 480;
+  public static inline final HEIGHT:Int = 164;
 
   /** The view is rendered this many times larger and averaged down, which keeps thin edges smooth. */
-  static inline var OVERSAMPLING:Int = 2;
+  static inline final OVERSAMPLING:Int = 2;
 
   /** Where the pictures are kept; null where there is nowhere to keep them, and then nothing is saved or loaded. */
   public final directory:Null<String>;
@@ -50,7 +50,7 @@ class DocumentThumbnails implements Observable {
     var cache = std.process.Environment.cacheDirectory();
     if (cache != null) return cache.join("Materia/thumbnails").toString();
     var beside = Path.of(workspacePath).parent();
-    return beside == null ? "thumbnails" : beside.join("thumbnails").toString();
+    return beside?.join("thumbnails")?.toString() ?? "thumbnails";
     #end
   }
 
@@ -98,8 +98,10 @@ class DocumentThumbnails implements Observable {
     if (file == null) return null;
     if (images.exists(file)) return images.get(file);
     var image:Null<Image> = null;
-    if (Files.metadata(file).isOk()) try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {
-      // Unreadable or corrupt cached thumbnail falls back to no image.
+    if (Files.metadata(file).isOk()) {
+      try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {
+        // Unreadable or corrupt cached thumbnail falls back to no image.
+      }
     }
     images.set(file, image);
     var old = replaced.get(file);
@@ -122,9 +124,11 @@ class DocumentThumbnails implements Observable {
       var down = (y + 0.5) / height;
       for (x in 0...width) {
         for (channel in 0...4) sums[channel] = 0;
-        for (row in 0...scale) for (column in 0...scale) {
-          var at = ((y * scale + row) * width * scale + x * scale + column) * 4;
-          for (channel in 0...4) sums[channel] += frame.get(at + channel);
+        for (row in 0...scale) {
+          for (column in 0...scale) {
+            var at = ((y * scale + row) * width * scale + x * scale + column) * 4;
+            for (channel in 0...4) sums[channel] += frame.get(at + channel);
+          }
         }
         if (sums[3] > 0) covered = true;
         var clear = 1.0 - sums[3] / (255.0 * samples), out = (y * width + x) * 4;

@@ -15,11 +15,11 @@ import materialkit.MaterialLibrary;
 /** Builds inspector descriptors against a retained scene and stable object identity. */
 class ScenePropertyProvider {
   public static function build(scene:EditorScene):Array<PropertyDescriptor> {
-    var id = scene.selectedId;
+    final id = scene.selectedId;
     if (scene.object(id) == null) return [];
     // Capture identity in each binding: undo must still target this object after selection changes.
-    var prefix = id + ":" + (scene.selectedFeatureKey == null ? "object" : scene.selectedFeatureKey) + ":";
-    var provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
+    final prefix = id + ":" + (scene.selectedFeatureKey ?? "object") + ":";
+    final provider = ObjectKindRegistry.find(scene.requiredObject(id).kind);
     return provider == null ? common(scene, id, prefix, []) : provider.properties(scene, id, prefix);
   }
 
@@ -29,17 +29,17 @@ class ScenePropertyProvider {
    */
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
-    var name = new PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
+    final result:Array<PropertyDescriptor> = [];
+    final name = new PropertyDescriptorOptions {category = "Object", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
-        text.trim() == ""
-          || SceneCodec.containsNul(text) ? "Name cannot be empty or contain NUL" : null;
+        (text.trim() == ""
+          || SceneCodec.containsNul(text)) ? "Name cannot be empty or contain NUL" : null;
       default:
         "Name requires text";
     }
     };
     result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
-      var item = scene.object(id);
+      final item = scene.object(id);
       if (item == null) throw "Unknown scene object: " + id;
       return PropertyValue.Text(item.label);
     }, (_, value) -> {
@@ -50,29 +50,30 @@ class ScenePropertyProvider {
           throw "Name requires text";
       }
     }, name));
-    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
+    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id)) {
       for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
-    var partNumber = scene.partNumbers.get(id);
+    }
+    final partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
       for (field in [
         {key: "partNumber", label: "Part number", value: partNumber},
         {key: "occurrencePath", label: "Occurrence path", value: ViewportPresentation.occurrenceId(id)}
       ]) {
-        var identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
-        var text = field.value;
+        final identity = new PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
+        final text = field.value;
         result.push(new PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
-    var importedShape = scene.requiredObject(id).kind == "cad-step"
+    final importedShape = scene.requiredObject(id).kind == "cad-step"
       || scene.requiredObject(id).kind == ExtrusionObjectKind.KIND;
-    var genericPart = scene.requiredObject(id).kind == "cad-part";
+    final genericPart = scene.requiredObject(id).kind == "cad-part";
     if (importedShape) {
-      var model = scene.cadSession(id).model;
+      final model = scene.cadSession(id).model;
       if ((model is app.CadImportedModel)) {
-        var product = model.supplierProduct();
+        final product = model.supplierProduct();
         if (product != null) {
-          var supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
+          final supplierOptions = new PropertyDescriptorOptions {category = "Supplier", readOnly = true};
           function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key,
             label, PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
           field("supplier-sku", "Motedis SKU", product.sku);
@@ -86,24 +87,31 @@ class ScenePropertyProvider {
         }
       }
     }
-    if (!importedShape && !genericPart)
+    if (!importedShape && !genericPart) {
       for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
+    }
     for (property in kindProperties) result.push(property);
     scene.appendSheetProperties(result, id, prefix);
-    var selectedFeature = scene.selectedCadFeature(id);
+    final selectedFeature = scene.selectedCadFeature(id);
     if (selectedFeature is ExtrudeFeature && selectedFeature.active) {
-      if (selectedFeature.amount != null) result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(),
-        prefix));
+      if (selectedFeature.amount != null) {
+        result.push(scene.extrusionDepthProperty(id, selectedFeature.id.toInt(),
+          prefix));
+      }
     }
     if (selectedFeature != null && selectedFeature.active
-      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
-      selectedFeature.id.toInt(),
-      prefix));
-    var sketchEdit = scene.activeSketchEdit;
-    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
-      sketchEdit,
-      prefix);
-    var visibility = new PropertyDescriptorOptions();
+      && (selectedFeature is FilletFeature)) {
+      result.push(scene.filletRadiusProperty(id,
+        selectedFeature.id.toInt(),
+        prefix));
+    }
+    final sketchEdit = scene.activeSketchEdit;
+    if (sketchEdit != null && scene.activeSketchObjectId == id) {
+      scene.appendSketchDraftProperties(result,
+        sketchEdit,
+        prefix);
+    }
+    final visibility = new PropertyDescriptorOptions();
     visibility.category = "Rendering";
     result.push(new PropertyDescriptor(prefix + "visible",
       "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
@@ -115,7 +123,7 @@ class ScenePropertyProvider {
             throw "Visibility requires a boolean";
         }
       }, visibility));
-    var colour = new PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
+    final colour = new PropertyDescriptorOptions {category = "Rendering", validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
@@ -124,21 +132,21 @@ class ScenePropertyProvider {
     };
     // Property history stores the displayed text. Retain exact channel snapshots so
     // undoing a hex edit restores values loaded from a document without quantizing them.
-    var colourSnapshots:Map<String, Array<Float>> = new Map();
-    var initialColour = scene.requiredObject(id);
+    final colourSnapshots:Map<String, Array<Float>> = new Map();
+    final initialColour = scene.requiredObject(id);
     colourSnapshots.set(EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
       [initialColour.red, initialColour.green, initialColour.blue]);
     result.push(new PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, () -> {
-      var item = scene.requiredObject(id);
+      final item = scene.requiredObject(id);
       return PropertyValue.Text(EditorScene.encodeColour(item.red, item.green, item.blue));
     }, (_, value) -> {
       switch (value) {
         case PropertyValue.Text(text):
-          var key = text.toUpperCase();
+          final key = text.toUpperCase();
           var channels = colourSnapshots.get(key);
           if (channels == null) channels = EditorScene.decodeColour(key);
           if (channels == null) throw "Colour requires #RRGGBB";
-          var current = scene.requiredObject(id);
+          final current = scene.requiredObject(id);
           colourSnapshots.set(EditorScene.encodeColour(current.red, current.green, current.blue),
             [current.red, current.green, current.blue]);
           scene.setColour(id, channels[0], channels[1], channels[2]);
@@ -146,7 +154,7 @@ class ScenePropertyProvider {
           throw "Colour requires #RRGGBB";
       }
     }, colour));
-    var finishOptions = new PropertyDescriptorOptions();
+    final finishOptions = new PropertyDescriptorOptions();
     finishOptions.category = "Rendering";
     final sourceFinish = scene.componentFinishes.get(id);
     if (sourceFinish != null) finishOptions.options.push(new PropertyOption("component", "Component finish"));
@@ -154,22 +162,24 @@ class ScenePropertyProvider {
     finishOptions.options.push(new PropertyOption("custom", "Custom"));
     finishOptions.validator = (_, value) -> switch (value) {
       case PropertyValue.Enum(key):
-        key == "component"
-          && sourceFinish != null || key == "custom" || MaterialLibrary.get(key) != null ? null : "Unknown finish";
+        ((key == "component"
+          && sourceFinish != null) || key == "custom" || MaterialLibrary.get(key) != null) ? null : "Unknown finish";
       default:
         "Finish requires a preset";
     };
     result.push(new PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, () -> {
-      var item = scene.requiredObject(id);
-      var appearance = item.appearance;
-      var finish = sourceFinish;
+      final item = scene.requiredObject(id);
+      final appearance = item.appearance;
+      final finish = sourceFinish;
       if (finish != null && EditorScene.sameFinish(appearance,
         finish.appearance) && item.red == finish.red
-        && item.green == finish.green && item.blue == finish.blue) return PropertyValue.Enum("component");
+        && item.green == finish.green && item.blue == finish.blue) {
+        return PropertyValue.Enum("component");
+      }
       if (appearance == null) return PropertyValue.Enum("neutral");
-      var preset = MaterialLibrary.get(appearance.finish);
-      return PropertyValue.Enum(preset != null && Appearances.same(appearance,
-        Appearances.forMaterial(preset.id)) ? preset.id : "custom");
+      final preset = MaterialLibrary.get(appearance.finish);
+      return PropertyValue.Enum((preset != null && Appearances.same(appearance,
+        Appearances.forMaterial(preset.id))) ? preset.id : "custom");
     }, (_, value) -> {
       switch (value) {
         case PropertyValue.Enum("component") if (sourceFinish != null):
@@ -177,7 +187,7 @@ class ScenePropertyProvider {
         case PropertyValue.Enum("custom"):
           return;
         case PropertyValue.Enum(key):
-          var preset = MaterialLibrary.get(key);
+          final preset = MaterialLibrary.get(key);
           if (preset == null) throw "Unknown finish";
           scene.setFinish(id, Appearances.forMaterial(key));
         default:
@@ -185,10 +195,10 @@ class ScenePropertyProvider {
       }
     }, finishOptions));
     for (channel in ["metallic", "roughness"]) {
-      var field = channel;
-      var settings = new PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
+      final field = channel;
+      final settings = new PropertyDescriptorOptions {category = "Rendering", minimum = 0.0, maximum = 1.0, step = 0.05,
         validator = (_, value) -> {
-          var number:Null<Float> = switch (value) {
+          final number:Null<Float> = switch (value) {
             case PropertyValue.Float(next):
               next;
             case PropertyValue.Int(next):
@@ -205,7 +215,7 @@ class ScenePropertyProvider {
           if (current == null) current = Appearances.neutral();
           return PropertyValue.Float(field == "metallic" ? current.metallic : current.roughness);
         }, (_, value) -> {
-        var number:Float = switch (value) {
+        final number:Float = switch (value) {
           case PropertyValue.Float(next):
             next;
           case PropertyValue.Int(next):
@@ -223,8 +233,10 @@ class ScenePropertyProvider {
           });
       }, settings));
     }
-    var assemblyProperties = scene.assemblyPropertyProvider;
-    if (assemblyProperties != null) for (property in assemblyProperties(id)) result.push(property);
+    final assemblyProperties = scene.assemblyPropertyProvider;
+    if (assemblyProperties != null) {
+      for (property in assemblyProperties(id)) result.push(property);
+    }
     result.push(scene.boolProperty(id,
       "collision",
       "Collision",

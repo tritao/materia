@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
@@ -22,9 +20,9 @@ class LidarObstaclePerception implements Perception {
   /** Builds a scan processor from the LiDAR settings compiled from a robot model. */
   public static function fromSensor(sensor:RobotRuntimeSensorBlueprint,
       obstacleRadiusMeters:Float,
-      ?minRangeMeters:Float = 0.05,
-      ?minConfidence:Float = 0.5,
-      ?maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
+      minRangeMeters:Float = 0.05,
+      minConfidence:Float = 0.5,
+      maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
     if (sensor == null || sensor.kind != "lidar") throw "LiDAR perception requires a compiled LiDAR sensor";
     return new LidarObstaclePerception(sensor.maxRange,
       obstacleRadiusMeters,
@@ -39,9 +37,9 @@ class LidarObstaclePerception implements Perception {
   public static function fromBlueprint(blueprint:RobotRuntimeBlueprint,
       sensorId:String,
       obstacleRadiusMeters:Float,
-      ?minRangeMeters:Float = 0.05,
-      ?minConfidence:Float = 0.5,
-      ?maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
+      minRangeMeters:Float = 0.05,
+      minConfidence:Float = 0.5,
+      maxClusterGapMeters:Float = 0.1):LidarObstaclePerception {
     if (blueprint == null) throw "LiDAR perception requires a compiled robot blueprint";
     var sensor = blueprint.sensorById(sensorId);
     if (sensor == null) throw 'Compiled robot has no sensor with ID "$sensorId"';
@@ -50,19 +48,21 @@ class LidarObstaclePerception implements Perception {
 
   public function new(maxRangeMeters:Float,
       obstacleRadiusMeters:Float,
-      ?minRangeMeters:Float = 0.05,
-      ?minConfidence:Float = 0.5,
-      ?maxClusterGapMeters:Float = 0.1,
-      ?startAngleRadians:Float = 0.0,
-      ?fieldOfViewRadians:Float = Math.PI * 2.0,
-      ?segmentToleranceMeters:Float = 0.05) {
+      minRangeMeters:Float = 0.05,
+      minConfidence:Float = 0.5,
+      maxClusterGapMeters:Float = 0.1,
+      startAngleRadians:Float = 0.0,
+      fieldOfViewRadians:Float = Math.PI * 2.0,
+      segmentToleranceMeters:Float = 0.05) {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(obstacleRadiusMeters) || obstacleRadiusMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || minRangeMeters >= maxRangeMeters || !Math.isFinite(minConfidence)
       || minConfidence < 0.0 || minConfidence > 1.0 || !Math.isFinite(maxClusterGapMeters) || maxClusterGapMeters < 0.0
       || !Math.isFinite(startAngleRadians) || !Math.isFinite(fieldOfViewRadians) || fieldOfViewRadians <= 0.0
       || fieldOfViewRadians > Math.PI * 2.0 + 1e-6 || !Math.isFinite(segmentToleranceMeters)
-      || segmentToleranceMeters < 0.0) throw "LiDAR perception configuration is invalid";
+      || segmentToleranceMeters < 0.0) {
+      throw "LiDAR perception configuration is invalid";
+    }
     this.maxRangeMeters = maxRangeMeters;
     this.obstacleRadiusMeters = obstacleRadiusMeters;
     this.minRangeMeters = minRangeMeters;
@@ -198,7 +198,7 @@ class LidarObstaclePerception implements Perception {
   function connects(from:LidarPoint, to:LidarPoint, angularStep:Float):Bool {
     var dx = to.x - from.x;
     var dy = to.y - from.y;
-    var distance = Math.pow(dx * dx + dy * dy, 0.5);
+    var distance = Math.sqrt(dx * dx + dy * dy);
     var range = Math.max(from.rangeMeters, to.rangeMeters);
     var gapLimit = maxClusterGapMeters + range * Math.abs(angularStep) * 1.5;
     return distance <= gapLimit;

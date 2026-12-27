@@ -9,12 +9,12 @@ import cadkit.sketch.SketchMeasure;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	Dimensions on the selection, one command for every kind. What is selected
-	decides the kind: a line is its length; a circle its radius (or diameter); an arc also its length; two points their
-	distance (or horizontal or vertical distance); a point and a line the distance between them; two lines the angle.
-	The new dimension starts at what the sketch measures. If it would over-constrain the sketch, it is made a reference
-	(measured) dimension instead.
-*/
+  Dimensions on the selection, one command for every kind. What is selected
+  decides the kind: a line is its length; a circle its radius (or diameter); an arc also its length; two points their
+  distance (or horizontal or vertical distance); a point and a line the distance between them; two lines the angle.
+  The new dimension starts at what the sketch measures. If it would over-constrain the sketch, it is made a reference
+  (measured) dimension instead.
+ */
 class SketchDimensions {
   /** How many ways the selection can be dimensioned; `mode` runs 0 up to one less. */
   public static function modes(editor:SketchEditor):Int {
@@ -99,12 +99,13 @@ class SketchDimensions {
 
   /** Sets a dimension from what was typed: `42`, `1.5 in`, `width / 2`… (see `DimensionInput`). */
   public static function setValue(editor:SketchEditor, id:String, text:String,
-      ?resolve:String->Null<ExpressionValue>):SketchActionResult {
+      ?resolve:(String) -> Null<ExpressionValue>):SketchActionResult {
     var sketch = editor.sketch();
     var found:Null<SketchConstraint> = null;
-    for (constraint in sketch.constraints())
+    for (constraint in sketch.constraints()) {
       if (constraint.id == id)
         found = constraint;
+    }
     final matched = found;
     if (matched == null)
       return SketchActionResult.failure("no such dimension: " + id);
@@ -127,7 +128,7 @@ class SketchDimensions {
   public static function toggleReference(editor:SketchEditor, id:String):SketchActionResult {
     var sketch = editor.sketch();
     var solved = editor.solution();
-    for (constraint in sketch.constraints())
+    for (constraint in sketch.constraints()) {
       if (constraint.id == id && SketchConstraint.isDimension(constraint.kind)) {
         var next = constraint.reference ? constraint.asReference(false) : constraint.asReference(true);
         if (constraint.reference && solved != null) {
@@ -137,6 +138,7 @@ class SketchDimensions {
         }
         return editor.apply("Toggle reference", function(draft:ConstrainedSketch):Void draft.replaceConstraint(next));
       }
+    }
     return SketchActionResult.failure("no such dimension: " + id);
   }
 

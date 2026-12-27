@@ -36,8 +36,8 @@ class ScrewdrivingAssemblyPreview {
       forceSearch:Bool = false,
       ?equipment:ScrewdrivingCell):ScrewdrivingDesign {
     var bitLength = forceSearch ? 85 : 45;
-    var cell = equipment == null
-      ? new ScrewdrivingCell(new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
+    var cell = equipment
+      ?? new ScrewdrivingCell(new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), bitLength, 6, 0.05),
       0,
       machinekit.standard.DeepGrooveBearing.metric("6003"),
       bowlFed,
@@ -46,7 +46,7 @@ class ScrewdrivingAssemblyPreview {
       registered ? 80 : 15,
       registered ? 300 : 180,
       -450,
-      registered) : equipment;
+      registered);
     var positions = registered ? [
       [-300.0, -360.0],
       [-220.0, -360.0],
@@ -137,7 +137,7 @@ class ScrewdrivingAssemblyPreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    materia.project.SceneArtifact.assignToolControllers(scene);
+    SceneArtifact.assignToolControllers(scene);
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -163,8 +163,10 @@ class ScrewdrivingAssemblyPreview {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Whole screw cell lost its assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
-    if (!registered && !bowlFed && !blowFed) for (name in spareNames)
-      println('Reserve diagnostic $name ${materia.project.CanonicalJson.write(state.worldPose(name+"/screw"))}');
+    if (!registered && !bowlFed && !blowFed) {
+      for (name in spareNames)
+        println('Reserve diagnostic $name ${materia.project.CanonicalJson.write(state.worldPose(name+"/screw"))}');
+    }
     ScrewdrivingExecution.align(cell, state, blowFed ? null : "presenter/screw");
     scene = {
       sheets: scene.sheets,
@@ -273,7 +275,7 @@ class ScrewdrivingAssemblyPreview {
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
     var parts = new machinekit.assembly.PosedParts();
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
-    var mission:machinekit.process.screwdriving.ScrewdrivingMission;
+    var mission:ScrewdrivingMission;
     {
       defer parts.close();
       mission = ScrewdrivingMission.generate(found,
@@ -292,17 +294,19 @@ class ScrewdrivingAssemblyPreview {
       var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
         state.worldPose("presenter/screw"));
       deposit = AssemblyFrames.withTranslation(deposit, deposit.x * metres, deposit.y * metres, deposit.z * metres);
-      if (bowlFed) screwFeeders = [{
-        id: "bowl",
-        presenter: "presenter/nest",
-        presentSensor: "presenter/part-present",
-        inventory: [for (job in jobs) job.screw],
-        deposit: deposit,
-        bufferCapacity: 2,
-        trackDelay: 0.2,
-        deliveryDelay: 0.3,
-        deliveryTimeout: 3
-      }];
+      if (bowlFed) {
+        screwFeeders = [{
+          id: "bowl",
+          presenter: "presenter/nest",
+          presentSensor: "presenter/part-present",
+          inventory: [for (job in jobs) job.screw],
+          deposit: deposit,
+          bufferCapacity: 2,
+          trackDelay: 0.2,
+          deliveryDelay: 0.3,
+          deliveryTimeout: 3
+        }];
+      }
       if (blowFed) {
         var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
         blowFeeds = [{
@@ -395,7 +399,7 @@ class ScrewdrivingAssemblyPreview {
     var controllers = scene.controllers;
     if (controllers != null) {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
-        && controller.joints.indexOf("arm/j1") >= 0) controller];
+        && controller.joints.contains("arm/j1")) controller];
       if (owners.length != 1) throw "Whole screw cell lost its arm controller";
       controllerId = owners[0].id;
     }
@@ -459,14 +463,14 @@ class ScrewdrivingAssemblyPreview {
   public static function forceSearch():Bytes return SceneArtifact.encode(scene(false, false, false, false, true));
 
   /**
-	 * Simulation-only commissioning data for the force-search example, not a hardware safety recipe. The numbers are
-	 * the ones `ScrewEntryPlantTests` exercises: a 5 N contact force, a 2 mm/s guarded descent and a 1.6 mm spiral with
-	 * 0.4 mm pitch (below the clearance bore's capture diameter) at 2 mm/s. While the arm searches, the tool's feed
-	 * slide is its 2 N/mm spring, so each axis is damped above what it pushes against times the 20 ms
-	 * sample-and-step latency: 400 N s/m along the axis (the spring), 4000 N s/m sideways (rigid contact), each with
-	 * a 20 ms relaxation. The 0.3 mm entry advance marks a drop into a bore, or the screw past the CAD entry plane
-	 * into the tapped hole.
-	 */
+   * Simulation-only commissioning data for the force-search example, not a hardware safety recipe. The numbers are
+   * the ones `ScrewEntryPlantTests` exercises: a 5 N contact force, a 2 mm/s guarded descent and a 1.6 mm spiral with
+   * 0.4 mm pitch (below the clearance bore's capture diameter) at 2 mm/s. While the arm searches, the tool's feed
+   * slide is its 2 N/mm spring, so each axis is damped above what it pushes against times the 20 ms
+   * sample-and-step latency: 400 N s/m along the axis (the spring), 4000 N s/m sideways (rigid contact), each with
+   * a 20 ms relaxation. The 0.3 mm entry advance marks a drop into a bore, or the screw past the CAD entry plane
+   * into the tapped hole.
+   */
   static function forceSearchProfile(sensor:String):materia.project.SceneArtifact.SceneArtifactScrewEntrySearch {
     var axial = 400.0, lateral = 4000.0, relaxationSeconds = 0.02;
     return {
@@ -551,17 +555,23 @@ class ScrewdrivingAssemblyPreview {
 
     var decoded = SceneArtifact.decode(ScrewdrivingAssemblyPreview.assembly());
     if (decoded.missions == null
-      || decoded.missions[0].steps.length != 4) throw "Whole screw mission lost its four fastenings";
+      || decoded.missions[0].steps.length != 4) {
+      throw "Whole screw mission lost its four fastenings";
+    }
     var registered = SceneArtifact.decode(ScrewdrivingAssemblyPreview.registered());
     if (registered.missions == null || registered.missions[0].steps.length != 5 || registered.missions[0].steps[0].kind
       != "findWork" || registered.missions[0].steps[0].contactWork == null || registered.robotSensors == null
       || [for (sensor in registered.robotSensors) if (sensor.kind == "tool_contact") sensor].length
-      != 1) throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
+      != 1) {
+      throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
+    }
     var forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreview.forceSearch());
     if (forceSearch.missions == null || forceSearch.missions[0].screwEntrySearch == null
       || forceSearch.robotSensors == null || [for (sensor in forceSearch.robotSensors) if (sensor.id
       == "arm/tool/force-torque" && sensor.kind == "force_torque") sensor].length
-      != 1) throw "Force-search project lost its commissioned sensor profile or CAD fastenings";
+      != 1) {
+      throw "Force-search project lost its commissioned sensor profile or CAD fastenings";
+    }
     ScrewdrivingAccessTests.run();
     trace("Screwdriving assembly CAD mission passed");
   }

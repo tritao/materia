@@ -22,13 +22,15 @@ class Space {
     parts = [primary];
     var left = x, bottom = y, right = primary.east(), top = primary.north();
     var largest = primary;
-    if (extensions != null) for (p in extensions) {
-      parts.push(p);
-      left = left.min(p.x);
-      bottom = bottom.min(p.y);
-      right = right.max(p.east());
-      top = top.max(p.north());
-      if (p.width * 1.0 * p.depth > largest.width * 1.0 * largest.depth) largest = p;
+    if (extensions != null) {
+      for (p in extensions) {
+        parts.push(p);
+        left = left.min(p.x);
+        bottom = bottom.min(p.y);
+        right = right.max(p.east());
+        top = top.max(p.north());
+        if (p.width * 1.0 * p.depth > largest.width * 1.0 * largest.depth) largest = p;
+      }
     }
     labelPart = largest;
     this.x = left;
@@ -52,12 +54,16 @@ class Space {
       final p = parts[i];
       if (p.width <= 0 || p.depth <= 0 || p.x > 2147483647 - p.width || p.y > 2147483647 - p.depth)
         return Err('Invalid footprint part #${p.id}');
-      for (j in 0...i) if (p.overlaps(parts[j])) return Err('Overlapping parts of room #$id');
+      for (j in 0...i) {
+        if (p.overlaps(parts[j])) return Err('Overlapping parts of room #$id');
+      }
     }
     var cursor = 0;
     while (cursor < reached.length) {
       final current = reached[cursor++];
-      for (p in parts) if (current.touches(p) && !reached.contains(p)) reached.push(p);
+      for (p in parts) {
+        if (current.touches(p) && !reached.contains(p)) reached.push(p);
+      }
     }
     if (reached.length != parts.length) return Err('Parts of room #$id must share an edge');
     return Ok();

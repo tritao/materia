@@ -65,13 +65,23 @@ class SlicerSettings {
       travelSpeed,
       retractSpeed,
       hotendTemperature
-    ]) if (!Math.isFinite(value)
-      || value <= 0.0) throw "slicer settings need positive finite sizes, speeds and temperatures";
+    ]) {
+      if (!Math.isFinite(value)
+        || value <= 0.0) {
+        throw "slicer settings need positive finite sizes, speeds and temperatures";
+      }
+    }
     for (value in [retractLength,
-      retractMinTravel, zHop, bedTemperature, skirtDistance, pathTolerance]) if (!Math.isFinite(value)
-      || value < 0.0) throw "slicer settings need non-negative finite lengths and temperatures";
+      retractMinTravel, zHop, bedTemperature, skirtDistance, pathTolerance]) {
+      if (!Math.isFinite(value)
+        || value < 0.0) {
+        throw "slicer settings need non-negative finite lengths and temperatures";
+      }
+    }
     if (perimeters < 0 || topLayers < 0
-      || bottomLayers < 0 || skirtLoops < 0 || fanFromLayer < 0) throw "slicer settings need non-negative counts";
+      || bottomLayers < 0 || skirtLoops < 0 || fanFromLayer < 0) {
+      throw "slicer settings need non-negative counts";
+    }
     if (!(infillDensity >= 0.0 && infillDensity <= 1.0)) throw "infill density is from 0 to 1";
     if (!(fanDuty >= 0.0 && fanDuty <= 1.0)) throw "fan duty is from 0 to 1";
     if (infillAngles.length == 0) throw "infill needs at least one angle";

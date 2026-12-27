@@ -33,7 +33,7 @@ import std.collections.ReadonlyArray;
     if (starts.length() == 0) throw "PlanCheck history requires a nonempty certified plan";
     var last = starts.length() - 1;
     endNs = starts.get(last) + durations.get(last);
-    changes = [for (_ in initial.lastDirection)[]];
+    changes = [for (_ in initial.lastDirection) []];
   }
 
   function record(time:Float, axis:Int, direction:Float):Void {
@@ -48,7 +48,9 @@ import std.collections.ReadonlyArray;
       plan.calibrationRevision) != 0 || Int64.compare(trajectoryRevision,
       plan.trajectoryRevision) != 0 || plan.durationSeconds != duration || Int64.compare(clock,
       Int64.ofInt(0)) < 0 || Int64.compare(clock,
-      endNs) > 0) throw "PlanCheck history does not cover the certified source clock";
+      endNs) > 0) {
+      throw "PlanCheck history does not cover the certified source clock";
+    }
     var result = initial.checkpoint(), time = Int64.toFloat(clock) * 1e-9;
     for (event in events) {
       if (Int64.compare(event.timeNs, clock) > 0) break;

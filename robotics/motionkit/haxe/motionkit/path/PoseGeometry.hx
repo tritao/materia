@@ -1,11 +1,6 @@
 package motionkit.path;
 
 import motionkit.path.OrientationPolicy;
-import motionkit.path.PathPoint;
-import motionkit.path.PathPrimitive;
-import motionkit.path.PoseDerivatives;
-import motionkit.path.PosePrimitive;
-import motionkit.path.PoseWaypoint;
 import spatialkit.Transform3;
 
 /** Fixed-orientation pose path retaining its exact typed geometry. */
@@ -37,12 +32,14 @@ class PoseGeometry implements PosePrimitive implements PosePositionBound {
       orientationTolerance:Float,
       ?orientation:Transform3) {
     if (geometry == null || geometry.length() <= 0.0
-      || !Math.isFinite(feed) || feed <= 0.0) throw "Pose geometry needs geometry and positive feed";
+      || !Math.isFinite(feed) || feed <= 0.0) {
+      throw "Pose geometry needs geometry and positive feed";
+    }
     this.geometry = geometry;
     this.feed = feed;
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
-    this.orientation = orientation == null ? new Transform3() : orientation;
+    this.orientation = orientation ?? new Transform3();
   }
 
   public function length():Float return geometry.length();

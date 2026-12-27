@@ -20,9 +20,9 @@ class RobotDescription {
       ?couplings:Array<CoupledJoint>) {
     this.id = id;
     this.name = name;
-    this.links = links == null ? [] : links.copy();
-    this.joints = joints == null ? [] : joints.copy();
-    this.channels = channels == null ? [] : channels.copy();
-    this.couplings = couplings == null ? [] : couplings.copy();
+    this.links = links?.copy() ?? [];
+    this.joints = joints?.copy() ?? [];
+    this.channels = channels?.copy() ?? [];
+    this.couplings = couplings?.copy() ?? [];
   }
 }

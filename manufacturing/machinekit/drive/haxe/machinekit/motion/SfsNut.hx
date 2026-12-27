@@ -40,8 +40,10 @@ class SfsNut extends LeadScrewNut {
       tools.push(b.label(b.boxBetween(-s.flange / 2, s.flange / 2, y0, y0 + 2 * s.flange, -0.1, s.thickness + 0.1),
         side < 0 ? "Flat -Y" : "Flat +Y"));
     }
-    if (detail != Envelope) for (k => p in boltPattern())
-      tools.push(b.label(b.cylinderZ(s.hole / 2, -0.1, s.thickness + 0.1, p.x, p.y), 'Flange hole ${k + 1}'));
+    if (detail != Envelope) {
+      for (k => p in boltPattern())
+        tools.push(b.label(b.cylinderZ(s.hole / 2, -0.1, s.thickness + 0.1, p.x, p.y), 'Flange hole ${k + 1}'));
+    }
     return b.label(b.cutAll(body, tools), "Flange flats and holes");
   }
   public static function familyRecipeType():ComponentType {

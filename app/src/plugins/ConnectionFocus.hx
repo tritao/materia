@@ -64,13 +64,19 @@ class ConnectionFocus {
     final d = diagnostic;
     if (d != null && active) {
       final seen:Map<String, Bool>= [];
-      for (m in d.marks) if (!seen.exists(m.member)) {
-        seen.set(m.member, true);
-        line(audit.memberAxis(m.member), Color.rgba(1, 0.73, 0.08, 1), 4);
+      for (m in d.marks) {
+        if (!seen.exists(m.member)) {
+          seen.set(m.member, true);
+          line(audit.memberAxis(m.member), Color.rgba(1, 0.73, 0.08, 1), 4);
+        }
       }
     }
     line(points, red, active ? 6 : 3);
-    if (d != null) for (m in d.marks) marker(m.point);
-    if (points.length == 1 || active) for (p in points) marker(p);
+    if (d != null) {
+      for (m in d.marks) marker(m.point);
+    }
+    if (points.length == 1 || active) {
+      for (p in points) marker(p);
+    }
   }
 }

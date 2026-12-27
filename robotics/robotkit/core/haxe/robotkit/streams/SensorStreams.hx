@@ -8,12 +8,18 @@ class SensorStreams {
   final listeners:Array<StreamListener> = [];
   public function new() {}
   public function subscribe(streamId:String,
-      listener:SensorStreamSample->Void, ?replayLatest:Bool = true):SensorStreamSubscription {
+      listener:(SensorStreamSample) -> Void, replayLatest:Bool = true):SensorStreamSubscription {
     if (streamId == null
-      || streamId == "" || listener == null) throw "Stream subscription requires an ID (or *) and listener";
+      || streamId == "" || listener == null) {
+      throw "Stream subscription requires an ID (or *) and listener";
+    }
     var value = new StreamListener(streamId, listener);
     listeners.push(value);
-    if (replayLatest) for (sample in latest) if (streamId == "*" || streamId == sample.streamId) listener(sample);
+    if (replayLatest) {
+      for (sample in latest) {
+        if (streamId == "*" || streamId == sample.streamId) listener(sample);
+      }
+    }
     return new SensorStreamSubscription(() -> listeners.remove(value));
   }
   public function publish(sample:SensorStreamSample):Void {
@@ -26,17 +32,25 @@ class SensorStreams {
         // that measurement from the retained sample.
         !(sample.sourceClockId == "unspecified" && Int64.compare(sample.receivedTimestampNs,
         previous.receivedTimestampNs) > 0)
-    ) return;
+    ) {
+      return;
+    }
     latest.set(sample.streamId, sample);
     if (listeners.length == 0) return;
-    for (value in listeners.copy()) if (listeners.contains(value)
-      && (value.id == "*" || value.id == sample.streamId)) value.receive(sample);
+    for (value in listeners.copy()) {
+      if (listeners.contains(value)
+        && (value.id == "*" || value.id == sample.streamId)) {
+        value.receive(sample);
+      }
+    }
   }
   public function publishFrames(frames:Array<SensorFrame>):Void for (frame in frames)
     publish(SensorStreamSample.sensor(frame));
   public function latestFrames():Array<SensorFrame> {
     var result:Array<SensorFrame> = [];
-    for (sample in latest) if (sample.frame != null) result.push(sample.frame.copy());
+    for (sample in latest) {
+      if (sample.frame != null) result.push(sample.frame.copy());
+    }
     result.sort((a, b) -> std.Comparison.compare(a.sensorId, b.sensorId));
     return result;
   }
@@ -55,8 +69,8 @@ class SensorStreams {
 }
 private class StreamListener {
   public final id:String;
-  public final receive:SensorStreamSample->Void;
-  public function new(id:String, receive:SensorStreamSample->Void) {
+  public final receive:(SensorStreamSample) -> Void;
+  public function new(id:String, receive:(SensorStreamSample) -> Void) {
     this.id = id;
     this.receive = receive;
   }

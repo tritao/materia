@@ -1,6 +1,5 @@
 package motionkit.trajectory;
 
-
 import TrajectoryCore;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
@@ -16,7 +15,7 @@ import std.text.StringBuilder;
   Validated, immutable native trajectory with explicit start-state
   assumptions. Its segments stay in native memory: the `segment*` spans read
   them in place while the plan is alive, and `segments()` copies them out.
-**/
+ **/
 class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   final owner:Ownedmk_plan_handle;
   var context:Null<ExecutionPlanContext> = null;
@@ -122,7 +121,6 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-
   /** Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five. */
   public static inline final COEFFICIENT_STRIDE = TrajectoryCoreConstants.MK_MAX_DEGREE + 1;
 
@@ -145,7 +143,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /**
     Joint `j`'s coefficient of power `p` in segment `i` is at
     `(i * jointCount + j) * COEFFICIENT_STRIDE + p`, zero above the segment's degree.
-  **/
+   **/
   public function segmentCoefficients():NativeSpan<Float> return TrajectoryCore.mk_plan_segment_coefficients(live())
     .ownedBy(this);
 
@@ -157,7 +155,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       coefficients = segmentCoefficients();
     return [for (index in 0...starts.length()) {
       timeFromStartNs: starts.get(index), durationNs: durations.get(index),
-      coefficients: [for (joint in 0...jointCount)[for (power in 0...degrees.get(index)
+      coefficients: [for (joint in 0...jointCount) [for (power in 0...degrees.get(index)
         + 1) coefficients.get((index * jointCount + joint) * COEFFICIENT_STRIDE + power)]]
     }];
   }
@@ -170,13 +168,15 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** Takes independently owned provenance only after all compiler checks pass. */
   public function attachContext(value:ExecutionPlanContext):Void {
     if (isClosed()
-      || context != null || value == null) throw "Plan context must be attached once to a live certified plan";
+      || context != null || value == null) {
+      throw "Plan context must be attached once to a live certified plan";
+    }
     context = value;
   }
 
   public function retainContext():Null<ExecutionPlanContext> {
     live();
-    return context == null ? null : context.retain();
+    return context?.retain();
   }
 
   /** A separately disposable owner of this same immutable certified plan. */
@@ -224,7 +224,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     var count = trajectory.jointCount();
     if (count != limits.jointCount || positions.length != count || velocities.length != count
       || accelerations.length != count || positionTolerances.length != count || velocityTolerances.length != count
-      || accelerationTolerances.length != count) throw "Plan start-state joint count mismatch";
+      || accelerationTolerances.length != count) {
+      throw "Plan start-state joint count mismatch";
+    }
     limits = limits.withStartTolerance(positionTolerances);
     var start = new mk_start_state();
     start.set_struct_size(mk_start_state.byteSize());
@@ -243,10 +245,12 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     spec.set_model_revision(limits.modelRevision);
     spec.set_calibration_revision(limits.calibrationRevision);
     spec.set_required_capabilities(Int64.ofInt(TrajectoryCoreConstants.MK_CAP_TIMED_TRAJECTORY));
-    var authored = events == null ? [] : events;
+    var authored = events ?? [];
     if (authored.length > TrajectoryCoreConstants.MK_MAX_PLAN_EVENTS) throw "Too many timed events in plan";
-    if (authored.length > 0) spec.set_required_capabilities(Int64.ofInt(TrajectoryCoreConstants.MK_CAP_TIMED_TRAJECTORY
-      | TrajectoryCoreConstants.MK_CAP_EVENTS));
+    if (authored.length > 0) {
+      spec.set_required_capabilities(Int64.ofInt(TrajectoryCoreConstants.MK_CAP_TIMED_TRAJECTORY
+        | TrajectoryCoreConstants.MK_CAP_EVENTS));
+    }
     spec.set_event_count(authored.length);
     var previous = Int64.ofInt(0);
     for (index in 0...authored.length) {
@@ -290,7 +294,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     nativeReport.set_struct_size(mk_validation_report.byteSize());
     var created = TrajectoryCore.mk_plan_create(trajectory.owner.borrow(), spec, limits.nativeValue(), nativeReport);
     if (created.status
-      == TrajectoryCoreConstants.MK_ERROR_LIMIT) throw new PlanLimitError(new ValidationReport(nativeReport));
+      == TrajectoryCoreConstants.MK_ERROR_LIMIT) {
+      throw new PlanLimitError(new ValidationReport(nativeReport));
+    }
     check(created.status, "plan.create");
     return new ExecutionPlan(created.out_plan,
       new ValidationReport(nativeReport),
@@ -340,14 +346,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     var previous = context;
     context = null;
     defer owner.close();
-    if (previous != null) previous.dispose();
+    previous?.dispose();
   }
 
   static function check(status:Int, operation:String):Void {
     if (status != TrajectoryCoreConstants.MK_OK) throw '$operation failed with MotionKit error $status';
   }
 
-  static function writeAscii(value:String, capacity:Int, write:Int->Int->Void):Void {
+  static function writeAscii(value:String, capacity:Int, write:(Int, Int) -> Void):Void {
     if (value == null) throw "Event text does not fit native ABI";
     var bytes = value.utf8Bytes();
     if (bytes.length == 0 || bytes.length >= capacity) throw "Event text does not fit native ABI";

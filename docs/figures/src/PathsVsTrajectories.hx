@@ -11,9 +11,9 @@ import std.json.JsonValue;
  * path, and Ruckig as a free, jerk-limited move that picks its own (straight) route. Same axis limits for both.
  */
 class PathsVsTrajectories {
-  static inline var RADIUS = 0.2;
-  static inline var PATH_SAMPLES = 121;
-  static inline var SAMPLE_SECONDS = 0.005;
+  static inline final RADIUS = 0.2;
+  static inline final PATH_SAMPLES = 121;
+  static inline final SAMPLE_SECONDS = 0.005;
   static final MAX_VELOCITY = [0.5, 0.5];
   static final MAX_ACCELERATION = [2.0, 2.0];
   static final MAX_JERK = [40.0, 40.0];

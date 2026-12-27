@@ -48,8 +48,7 @@ class CartesianSolver implements KinematicsSolver {
         target.x,
         target.y
       ]];
-  public function solvePath(request:motionkit.kinematics
-    .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
+  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
   public function solveDifferential(q:Array<Float>,
       twist:Twist6,
       ?preferredRate:Array<Float>,
@@ -65,43 +64,47 @@ class CartesianSolver implements KinematicsSolver {
  */
 class CoreXyTests extends MotionKitTestSupport {
   static function slot(index:Map<String, Int>, id:String):Int {
-    var found = index.get(id);
+    final found = index.get(id);
     if (found == null) throw 'the plotter has no joint "$id"';
     return found;
   }
 
   public function testBeltDisplay():Void {
-    var belt = machinekit.transmission.TimingBelt.twoPulley(machinekit.transmission.TimingBeltProfile.GT2,
+    final belt = machinekit.transmission.TimingBelt.twoPulley(machinekit.transmission.TimingBeltProfile.GT2,
       20,
       20,
       100,
       6);
-    var a = machinekit.transmission.TimingBeltMesh.build(belt, 0.0);
-    var b = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
+    final a = machinekit.transmission.TimingBeltMesh.build(belt, 0.0);
+    final b = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
     check(a.positions.length > 1000 && a.indices.length > 1000, "the display belt has a tooth mesh");
     var different = a.positions.length != b.positions.length;
     for (i in 0...Math.min(a.positions.length,
-      b.positions.length).toInt()) if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
+      b.positions.length).toInt()) {
+      if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
+    }
     check(different, "the driving pulley's material phase moves the tooth mesh");
-    var cycle = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch);
+    final cycle = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch);
     check(cycle.positions.length == a.positions.length, "one tooth pitch preserves mesh topology");
-    for (i in 0...a.positions.length) near(cycle.positions[i],
-      a.positions[i],
-      "one tooth pitch repeats the tooth profile",
-      1e-7);
+    for (i in 0...a.positions.length) {
+      near(cycle.positions[i],
+        a.positions[i],
+        "one tooth pitch repeats the tooth profile",
+        1e-7);
+    }
     for (value in a.normals) check(Math.isFinite(value), "belt display normals remain finite");
-    var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var machine = scene.machineMotion;
+    final scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    final machine = scene.machineMotion;
     if (machine == null) throw "CoreXY preview scene lost its machineMotion";
     check(machine.belts.length == 2 && machine.belts[0].driverJoint == "pulleyA-turn",
       "the artifact retains the physical wrap attachments and driving joint of both belts");
     check(machine.program != null && machine.program.axes.join(",") == "x,y",
       "the plotter ships its independent-axis program");
-    var beltParts = [for (part in scene.parts) if (part.id == "beltA" || part.id == "beltB") part];
+    final beltParts = [for (part in scene.parts) if (part.id == "beltA" || part.id == "beltB") part];
     check(beltParts.length == 2 && beltParts[0].vertexCount > 1000, "the static preview draws belt teeth too");
-    var firstBelt = machine.belts[0];
-    var firstWrap = firstBelt.wraps[0];
-    var badMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final firstBelt = machine.belts[0];
+    final firstWrap = firstBelt.wraps[0];
+    final badMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: [
         {
           occurrence: firstBelt.occurrence,
@@ -156,13 +159,13 @@ class CoreXyTests extends MotionKitTestSupport {
   }
 
   public function testMotorSpaceTiming():Void {
-    var motors = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]], [1.0, 1.0]);
+    final motors = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]], [1.0, 1.0]);
     function move(goal:Array<Float>):Trajectory return motors.move([0.0, 0.0],
       goal,
       [1.0, 1.0],
       [100.0, 100.0],
       [10000.0, 10000.0]);
-    var single = move([1.0, 0.0]), diagonal = move([1.0, 1.0]), opposite = move([1.0, -1.0]);
+    final single = move([1.0, 0.0]), diagonal = move([1.0, 1.0]), opposite = move([1.0, -1.0]);
     motors.validate(single);
     motors.validate(diagonal);
     motors.validate(opposite);
@@ -172,20 +175,20 @@ class CoreXyTests extends MotionKitTestSupport {
       opposite.durationSeconds(),
       "both diagonals obey the motor that carries their sum",
       1e-8);
-    var peak = single.evaluate(single.durationSeconds() / 2.0).velocities[0];
+    final peak = single.evaluate(single.durationSeconds() / 2.0).velocities[0];
     near(peak, 1.0, "single-axis cruise reaches the full motor speed", 1e-8);
     near(diagonal.evaluate(diagonal.durationSeconds() / 2.0).velocities[0],
       0.5,
       "diagonal cruise divides the moving motor's speed between the two axes",
       1e-8);
     function time(goal:Array<Float>):motionkit.planner.TimedPath {
-      var zero = [0.0, 0.0];
-      var path = new motionkit.planner.JointPathSamples([0.0, 1.0], [zero, goal], [goal, goal], [zero, zero]);
+      final zero = [0.0, 0.0];
+      final path = new motionkit.planner.JointPathSamples([0.0, 1.0], [zero, goal], [goal, goal], [zero, zero]);
       return motors.time(new motionkit.planner.ToppraPathTiming(),
         path,
         new motionkit.planner.PathTimingLimits([1.0, 1.0], [100.0, 100.0]));
     }
-    var timedSingle = time([1.0, 0.0]), timedDiagonal = time([1.0, 1.0]);
+    final timedSingle = time([1.0, 0.0]), timedDiagonal = time([1.0, 1.0]);
     motors.validate(timedSingle.trajectory);
     motors.validate(timedDiagonal.trajectory);
     check(timedSingle.trajectory.jointCount() == 2, "motor timing returns only the authored axes");
@@ -195,30 +198,32 @@ class CoreXyTests extends MotionKitTestSupport {
       timedSingle.trajectory.durationSeconds(),
       "motor timing preserves its distance map",
       1e-8);
-    var tooFast = Trajectory.fromPositionSamples([0.0, 1.0], [[0.0, 0.0], [1.0, 1.0]]);
+    final tooFast = Trajectory.fromPositionSamples([0.0, 1.0], [[0.0, 0.0], [1.0, 1.0]]);
     var rejected = false;
     try motors.validate(tooFast) catch (_:Exception) rejected = true;
     check(rejected, "a lowered path exceeding a motor's sum is rejected");
     for (trajectory in [single,
-      diagonal, opposite, tooFast, timedSingle.trajectory, timedDiagonal.trajectory]) trajectory.dispose();
+      diagonal, opposite, tooFast, timedSingle.trajectory, timedDiagonal.trajectory]) {
+      trajectory.dispose();
+    }
     timedSingle.releaseDistanceMap();
     timedDiagonal.releaseDistanceMap();
 
-    var driveLimited = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]],
+    final driveLimited = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]],
       [5.0, 5.0],
       null,
       [1.0, 1.0],
       [2.0, 2.0],
       ["OM-R1 fixture motor A", "OM-R1 fixture motor B"]);
-    var smooth = driveLimited.move([0.0, 0.0], [0.1, 0.1], [10.0, 10.0], [100.0, 100.0], [10000.0, 10000.0]);
+    final smooth = driveLimited.move([0.0, 0.0], [0.1, 0.1], [10.0, 10.0], [100.0, 100.0], [10000.0, 10000.0]);
     driveLimited.validate(smooth);
     check(smooth.durationSeconds() > 1.0, "a diagonal rapid obeys the shared motor's jerk rather than axis jerk alone");
-    var middle = smooth.evaluate(smooth.durationSeconds() / 2.0).positions;
+    final middle = smooth.evaluate(smooth.durationSeconds() / 2.0).positions;
     near(middle[0], middle[1], "motor-limited rapids retain their admitted straight geometry");
     smooth.dispose();
     for (coefficients in [[[0.0,
       0.0, 1.0], [0.0, 0.0, 1.0]], [[0.0, 0.0, 0.0, 1.0 / 3.0], [0.0, 0.0, 0.0, 1.0 / 3.0]]]) {
-      var excessive = Trajectory.fromSegments([{
+      final excessive = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Int64.ofInt(100000000),
         coefficients: coefficients
@@ -228,11 +233,11 @@ class CoreXyTests extends MotionKitTestSupport {
       check(refused, "motor-space certification rejects an isolated acceleration or jerk excess below its speed cap");
       excessive.dispose();
     }
-    var model = new RobotModel("jerk-row-fixture");
-    var base = model.addLink(new Link("base"));
+    final model = new RobotModel("jerk-row-fixture");
+    final base = model.addLink(new Link("base"));
     for (id in ["x", "y", "motor"]) {
-      var body = model.addLink(new Link(id));
-      var joint = model.addJoint(new Joint(id,
+      final body = model.addLink(new Link(id));
+      final joint = model.addJoint(new Joint(id,
         id == "motor" ? robotkit.model.JointType.Continuous : robotkit.model.JointType.Prismatic,
         base,
         body));
@@ -241,12 +246,12 @@ class CoreXyTests extends MotionKitTestSupport {
     }
     model.addCoupling(new robotkit.model.JointCoupling("xm", "x", "motor", 1, 0));
     model.addCoupling(new robotkit.model.JointCoupling("ym", "y", "motor", 1, 0));
-    var derived = motionkit.robot.MotorSpaceConstraints.of(model, ["x", "y"]);
+    final derived = motionkit.robot.MotorSpaceConstraints.of(model, ["x", "y"]);
     check(derived.rows.length == 1 && derived.jerks[0] == 2 && derived.jerkProvenance[0].contains("shared motor"),
       "shared motor rows carry their stated jerk and provenance without summing axis jerk caps");
     var missing = false;
-    var zero = [0.0, 0.0], goal = [0.1, 0.1];
-    var path = new motionkit.planner.JointPathSamples([0.0, 1.0], [zero, goal], [goal, goal], [zero, zero]);
+    final zero = [0.0, 0.0], goal = [0.1, 0.1];
+    final path = new motionkit.planner.JointPathSamples([0.0, 1.0], [zero, goal], [goal, goal], [zero, zero]);
     try motors.time(new motionkit.planner.ToppraPathTiming(),
       path,
       new motionkit.planner.PathTimingLimits([1.0, 1.0],
@@ -258,8 +263,8 @@ class CoreXyTests extends MotionKitTestSupport {
       [3.0, 3.0],
       ["fixture x", "fixture y"])) catch (_:Exception) missing = true;
     check(missing, "a jerk-timed augmented path rejects an unstated shared-drive jerk");
-    var affine = new motionkit.planner.AffinePathTiming(1e-9);
-    var jerkTimed = driveLimited.time(affine,
+    final affine = new motionkit.planner.AffinePathTiming(1e-9);
+    final jerkTimed = driveLimited.time(affine,
       path,
       new motionkit.planner.PathTimingLimits([1.0, 1.0],
       [2.0, 2.0],
@@ -270,8 +275,8 @@ class CoreXyTests extends MotionKitTestSupport {
       [3.0, 3.0],
       ["fixture x", "fixture y"]));
     driveLimited.validate(jerkTimed.trajectory);
-    check(jerkTimed.bindingConstraints.filter(binding -> binding.kind
-      == motionkit.planner.BindingConstraint.BindingConstraintKind.JointJerk).length > 0,
+    check(jerkTimed.bindingConstraints.any(binding -> binding.kind
+      == motionkit.planner.BindingConstraint.BindingConstraintKind.JointJerk),
       "affine timing reports its binding drive jerk through the shared time-law owner");
     near(jerkTimed.distanceToTime(1.0),
       jerkTimed.trajectory.durationSeconds(),
@@ -283,22 +288,22 @@ class CoreXyTests extends MotionKitTestSupport {
   }
 
   public function testTwoBeltCompliance():Void {
-    var model = new RobotModel("two-belts");
-    var base = model.addLink(new Link("base"));
+    final model = new RobotModel("two-belts");
+    final base = model.addLink(new Link("base"));
     for (id in ["x", "y", "a", "b"]) {
-      var body = model.addLink(new Link(id + ".body"));
+      final body = model.addLink(new Link(id + ".body"));
       model.addJoint(new Joint(id,
         id == "x" || id == "y" ? robotkit.model.JointType.Prismatic : robotkit.model.JointType.Continuous,
         base,
         body));
     }
     function axisStiffness():Float {
-      var load = robotkit.model.DriveLoads.forAxis(model, "x");
+      final load = robotkit.model.DriveLoads.forAxis(model, "x");
       if (load == null) throw "The belt model lost its X drive";
       return load.stiffness;
     }
-    var a = new robotkit.model.JointCoupling("xa", "x", "a", 1, 0);
-    var b = new robotkit.model.JointCoupling("xb", "x", "b", 1, 0);
+    final a = new robotkit.model.JointCoupling("xa", "x", "a", 1, 0);
+    final b = new robotkit.model.JointCoupling("xb", "x", "b", 1, 0);
     a.stiffness = 1000;
     b.stiffness = 3000;
     model.addCoupling(a);
@@ -315,15 +320,15 @@ class CoreXyTests extends MotionKitTestSupport {
     model.addCoupling(new robotkit.model.JointCoupling("ya", "y", "a", 1, 0));
     model.addCoupling(new robotkit.model.JointCoupling("yb", "y", "b", -1, 0));
     near(axisStiffness(), 3000, "unequal CoreXY belts combine through the full stiffness matrix", 1e-9);
-    var shared = robotkit.model.DriveLoads.of(model);
-    var elastic = shared[0].elastic;
+    final shared = robotkit.model.DriveLoads.of(model);
+    final elastic = shared[0].elastic;
     if (elastic == null) throw "CoreXY shared drive has no elastic matrix";
-    var displaced = elastic.deflections([1.0, 0.0]);
+    final displaced = elastic.deflections([1.0, 0.0]);
     near(displaced[0], 1.0 / 3000, "unequal belts deflect under X load", 1e-9);
     near(displaced[1], 1.0 / 6000, "unequal belts produce the derived cross-axis deflection", 1e-9);
     a.backlash = 0.002;
     b.backlash = 0.004;
-    var lost = robotkit.model.DriveLoads.forAxis(model, "x");
+    final lost = robotkit.model.DriveLoads.forAxis(model, "x");
     if (lost == null) throw "The shared drive lost its X axis";
     near(lost.backlash, 0.003, "independent motor lost motion has its worst Jacobian projection", 1e-9);
     a.stiffness = 0;
@@ -340,48 +345,49 @@ class CoreXyTests extends MotionKitTestSupport {
   public function testCompiledExactStopClock():Void plotterTrial(true, true);
 
   function plotterTrial(virtual:Bool, fixedClock:Bool = false):Void {
-    var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var definition = scene.assemblyDefinition;
+    final scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
-    var steady = new PlanCheckOptions().steady;
+    final steady = new PlanCheckOptions().steady;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
     if (virtual) {
-      var binding = robotkit.device.DeviceBinding.bind(model, robotkit.device.DeviceLayout.forActuators(model), 40000);
+      final binding = robotkit.device.DeviceBinding.bind(model, robotkit.device.DeviceLayout.forActuators(model),
+        40000);
       model = binding.model;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
     }
     model.materializeLimits(true);
-    var runtimeBlueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), 1);
-    var index = new Map<String, Int>();
+    final runtimeBlueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), 1);
+    final index = new Map<String, Int>();
     for (joint in 0...model.joints.length) index.set(model.joints[joint].id, joint);
-    var radius = 1e-3 * CoreXyPlotter.TEETH * 2.0 / (2.0 * Math.PI);
+    final radius = 1e-3 * CoreXyPlotter.TEETH * 2.0 / (2.0 * Math.PI);
 
     // The axes' limits come from both motors, and are the planner's.
-    var planning = new RobotModel("plotter.axes");
+    final planning = new RobotModel("plotter.axes");
     var parent = planning.addLink(new Link("plotter.base"));
-    var driven:Array<Int> = [];
+    final driven:Array<Int> = [];
     for (id in ["x", "y"]) {
-      var child = planning.addLink(new Link(id + ".carriage"));
-      var source = model.joints[slot(index, id)];
-      var joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
+      final child = planning.addLink(new Link(id + ".carriage"));
+      final source = model.joints[slot(index, id)];
+      final joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
       joint.axis = source.axis.copy();
       joint.limits = model.coupledLimits(id, steady, true);
       driven.push(slot(index, id));
       parent = child;
     }
-    var velocities = [for (joint in planning.joints) joint.limits.requireVelocity()];
-    var accelerations = [for (joint in planning.joints) joint.limits.requireAcceleration()];
+    final velocities = [for (joint in planning.joints) joint.limits.requireVelocity()];
+    final accelerations = [for (joint in planning.joints) joint.limits.requireAcceleration()];
     check(velocities[0] > 0.0 && accelerations[0] > 0.0 && accelerations[1] > 0.0,
       "the axes have limits from their motors");
     near(velocities[1], velocities[0], "X and Y are as fast as each other", 1e-12);
     check(accelerations[1] < accelerations[0], "Y accelerates less, carrying the gantry as well as the carriage");
     println('corexy axis limits: ${Math.fround(velocities[0] * 1e4) / 10} mm/s, ${accelerations[0].roundTo(3)} and ${accelerations[1].roundTo(3)} m/s²');
 
-    var limits = new ValidationLimits(2,
+    final limits = new ValidationLimits(2,
       Int64.ofInt(runtimeBlueprint.revision),
       Int64.ofInt(runtimeBlueprint.calibrationRevision));
     for (joint in 0...2) {
@@ -390,8 +396,8 @@ class CoreXyTests extends MotionKitTestSupport {
       limits.acceleration(joint, accelerations[joint] * 0.95);
       limits.jerk(joint, accelerations[joint] * 40.0);
     }
-    var ids = ["x", "y"];
-    var compiler = new ProgramCompiler(new CartesianSolver(),
+    final ids = ["x", "y"];
+    final compiler = new ProgramCompiler(new CartesianSolver(),
       limits,
       "work",
       [for (limit in velocities) limit * 0.95],
@@ -399,29 +405,33 @@ class CoreXyTests extends MotionKitTestSupport {
       [for (joint in 0...2) Math.min(accelerations[joint] * 20.0, planning.joints[joint].limits.requireJerk() * 0.95)],
       [for (_ in accelerations) "CoreXyTests explicit scenario jerk input, within the plotter's own"],
       StartTolerances.uniform(2, virtual ? 2.5e-5 : 1e-5, 0.02, 0.02));
-    var options = new PlanCheckOptions();
+    final options = new PlanCheckOptions();
     options.steady = steady;
     compiler.planCheck = new PlanCheck(model, ids, options);
     compiler.motorSpace = motionkit.robot.MotorSpaceConstraints.of(model, ids, 0.95);
     // A 30 mm square, then its diagonal both ways.
     var corners = [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]];
     if (fixedClock) {
-      var repeated:Array<Array<Float>> = [];
-      for (_ in 0...5) for (corner in corners) repeated.push(corner.copy());
+      final repeated:Array<Array<Float>> = [];
+      for (_ in 0...5) {
+        for (corner in corners) repeated.push(corner.copy());
+      }
       corners = repeated;
     }
-    var program = new MotionProgram([for (corner in corners) MotionOp.MoveJ(MoveTarget.JointTarget(corner),
+    final program = new MotionProgram([for (corner in corners) MotionOp.MoveJ(MoveTarget.JointTarget(corner),
       new MotionOptions(),
       Blend.ExactStop)]);
-    var harness = new SimulationHarness(0.01);
-    var runtime = harness.simulation.addRobot(runtimeBlueprint, null, device);
-    if (virtual) for (tick in 0...100) harness.step(Int64.ofInt(tick));
-    var robot = new SimulatedRobot("plotter",
+    final harness = new SimulationHarness(0.01);
+    final runtime = harness.simulation.addRobot(runtimeBlueprint, null, device);
+    if (virtual) {
+      for (tick in 0...100) harness.step(Int64.ofInt(tick));
+    }
+    final robot = new SimulatedRobot("plotter",
       runtime,
       model.name,
       [for (link in model.links) link.name],
       [for (joint in model.joints) joint.name]);
-    var motion = new ManipulatorMotion(robot,
+    final motion = new ManipulatorMotion(robot,
       compiler,
       _ -> null,
       function() return {events: [], overflow: false},
@@ -429,54 +439,64 @@ class CoreXyTests extends MotionKitTestSupport {
       virtual ? [2.5e-5, 2.5e-5] : null);
     var plannedSeconds = 0.0;
     if (fixedClock) {
-      var compiled = compiler.compile(program, [0.0, 0.0], motion.compilationPlanId());
-      for (block in compiled.blocks) for (plan in block.plans) plannedSeconds += plan.durationSeconds;
+      final compiled = compiler.compile(program, [0.0, 0.0], motion.compilationPlanId());
+      for (block in compiled.blocks) {
+        for (plan in block.plans) plannedSeconds += plan.durationSeconds;
+      }
       motion.runCompiled(compiled);
-    } else motion.run(program);
+    } else {
+      motion.run(program);
+    }
     var tick = 0, guard = 0, clockStartedAt = Math.NaN;
     var peak = 0.0, worstSum = 0.0, worstDiagonal = 0.0;
     var alike = 0, opposite = 0;
-    var motorSpeed = [0.0, 0.0];
+    final motorSpeed = [0.0, 0.0];
     var previous = [0.0, 0.0, 0.0, 0.0];
     while (!motion.completed && motion.failure == null && guard++ < 6000) {
       motion.update(0.01);
       harness.step(Int64.ofInt(++tick));
-      var snapshot = robot.snapshot();
+      final snapshot = robot.snapshot();
       // Establish the one initial transport epoch from owner telemetry. Later
       // queue-drain delays remain in the elapsed time and must fail this test.
       if (fixedClock && !Math.isFinite(clockStartedAt) && Int64.compare(snapshot.trajectoryTimeNs, Int64.ofInt(0)) > 0)
         clockStartedAt = tick * 0.01 - Int64.toFloat(snapshot.trajectoryTimeNs) * 1e-9;
-      var x = snapshot.positions.get(slot(index, "x")), y = snapshot.positions.get(slot(index, "y"));
+      final x = snapshot.positions.get(slot(index, "x")), y = snapshot.positions.get(slot(index, "y"));
       // Every pulley is where its belts put it: the sum of its couplings' terms.
       for (follower in model.joints) {
         var wanted = 0.0, any = false;
-        for (coupling in model.couplings) if (coupling.follower == follower.id) {
-          any = true;
-          wanted += coupling.ratio * snapshot.positions.get(slot(index, coupling.leader)) + coupling.offset;
+        for (coupling in model.couplings) {
+          if (coupling.follower == follower.id) {
+            any = true;
+            wanted += coupling.ratio * snapshot.positions.get(slot(index, coupling.leader)) + coupling.offset;
+          }
         }
         if (any) worstSum = Math.max(worstSum, Math.abs(snapshot.positions.get(slot(index, follower.id)) - wanted));
       }
-      var a = snapshot.positions.get(slot(index, "pulleyA-turn")),
+      final a = snapshot.positions.get(slot(index, "pulleyA-turn")),
         b = snapshot.positions.get(slot(index,
           "pulleyB-turn"));
       peak = Math.max(peak, Math.max(Math.abs(a), Math.abs(b)));
       // The motors are (x - y) / R and (x + y) / R, whatever the plan's timing.
       worstDiagonal = Math.max(worstDiagonal, Math.max(Math.abs(a - (x - y) / radius), Math.abs(b - (x + y) / radius)));
-      var da = a - previous[0], db = b - previous[1], dx = x - previous[2], dy = y - previous[3];
+      final da = a - previous[0], db = b - previous[1], dx = x - previous[2], dy = y - previous[3];
       motorSpeed[0] = Math.max(motorSpeed[0], Math.abs(da) / 0.01);
       motorSpeed[1] = Math.max(motorSpeed[1], Math.abs(db) / 0.01);
       if (Math.abs(dy) < (virtual ? 2.5e-5 : 1e-9)
-        && Math.abs(dx) > 1e-5 && Math.abs(da - db) < (virtual ? 0.004 : 1e-6)) alike++;
+        && Math.abs(dx) > 1e-5 && Math.abs(da - db) < (virtual ? 0.004 : 1e-6)) {
+        alike++;
+      }
       if (Math.abs(dx) < (virtual ? 2.5e-5 : 1e-9)
-        && Math.abs(dy) > 1e-5 && Math.abs(da + db) < (virtual ? 0.004 : 1e-6)) opposite++;
+        && Math.abs(dy) > 1e-5 && Math.abs(da + db) < (virtual ? 0.004 : 1e-6)) {
+        opposite++;
+      }
       previous = [a, b, x, y];
     }
-    var finished = robot.snapshot();
-    var endX = finished.positions.get(slot(index, "x")), endY = finished.positions.get(slot(index, "y"));
+    final finished = robot.snapshot();
+    final endX = finished.positions.get(slot(index, "x")), endY = finished.positions.get(slot(index, "y"));
     check(motion.completed,
       'the program completes (${motion.failure}, safety=${finished.safety}, active=${finished.trajectoryActive}, queue=${finished.trajectoryQueueDepth}, end=$endX,$endY, tick=$tick)');
     if (fixedClock) {
-      var elapsed = tick * 0.01 - clockStartedAt;
+      final elapsed = tick * 0.01 - clockStartedAt;
       println('Compiled exact-stop clock: $elapsed executed, $plannedSeconds planned, ${corners.length} moves; startup=$clockStartedAt, submission-to-completion=${tick * 0.01}');
       check(Math.abs(elapsed - plannedSeconds) / plannedSeconds <= 0.01,
         'compiled device plans retain their fixed clock within 1%: $elapsed vs $plannedSeconds');
@@ -509,26 +529,30 @@ class CoreXyTests extends MotionKitTestSupport {
       scale:Float,
       steady:SteadyLoads,
       coordinated:Bool = false):ExecutionPlan {
-    var velocities = [for (id in ["x", "y"]) scale * model.coupledLimits(id, steady).requireVelocity()];
-    var accelerations = [for (id in ["x", "y"]) scale * model.coupledLimits(id, steady).requireAcceleration()];
+    final velocities = [for (id in ["x", "y"]) scale * model.coupledLimits(id, steady).requireVelocity()];
+    final accelerations = [for (id in ["x", "y"]) scale * model.coupledLimits(id, steady).requireAcceleration()];
     if (coordinated) {
-      velocities[0] = velocities[1] = Math.min(velocities[0], velocities[1]);
-      accelerations[0] = accelerations[1] = Math.min(accelerations[0], accelerations[1]);
+      final minVel = Math.min(velocities[0], velocities[1]);
+      velocities[0] = minVel;
+      velocities[1] = minVel;
+      final minAcc = Math.min(accelerations[0], accelerations[1]);
+      accelerations[0] = minAcc;
+      accelerations[1] = minAcc;
     }
-    var trajectory = Trajectory.generateStateToState(from,
+    final trajectory = Trajectory.generateStateToState(from,
       [0.0, 0.0],
       [0.0, 0.0],
       to,
       velocities,
       accelerations,
       [for (limit in accelerations) limit * 500.0]);
-    var limits = new ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
+    final limits = new ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
     for (joint in 0...2) {
       limits.velocity(joint, velocities[joint] * 1.01);
       limits.acceleration(joint, accelerations[joint] * 1.01);
       limits.jerk(joint, accelerations[joint] * 600.0);
     }
-    var made = ExecutionPlan.create(trajectory,
+    final made = ExecutionPlan.create(trajectory,
       limits,
       Int64.ofInt(1),
       from,
@@ -546,42 +570,42 @@ class CoreXyTests extends MotionKitTestSupport {
    * and homing use) projects it from the axes' trajectories instead of refusing the machine.
    */
   public function testDerivedPulleysFollowBothAxes():Void {
-    var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var definition = scene.assemblyDefinition;
+    final scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
-    var model = AssemblySimulationBridge.toRobotModel(definition,
+    final model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     model.materializeLimits(true);
-    var runtime = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), 1);
-    var names = [for (joint in model.joints) joint.id];
-    var blueprints = [for (id in ["x", "y"]) new motionkit.axis.MotionAxisBlueprint(id,
+    final runtime = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), 1);
+    final names = [for (joint in model.joints) joint.id];
+    final blueprints = [for (id in ["x", "y"]) new motionkit.axis.MotionAxisBlueprint(id,
       [id],
       -0.05,
       0.05,
       0.5,
       5.0,
       0.0)];
-    var expanded = motionkit.robot.MotionAxisCouplings.expand(blueprints, runtime, names);
-    var derived = motionkit.robot.MotionAxisCouplings.derived(expanded, runtime, names);
-    var ids = [for (joint in derived.followers) names[joint]];
+    final expanded = motionkit.robot.MotionAxisCouplings.expand(blueprints, runtime, names);
+    final derived = motionkit.robot.MotionAxisCouplings.derived(expanded, runtime, names);
+    final ids = [for (joint in derived.followers) names[joint]];
     std.Comparison.sort(ids);
     check(ids.join(",")
       == "idlerAFront-turn,idlerARear-turn,idlerBFront-turn,idlerBRear-turn,pulleyA-turn,pulleyB-turn",
       'the motor pulleys and the idlers that turn with both belts follow both axes, got $ids');
     for (joint in derived.followers) check(derived.termsOf(joint).length == 2, "each follows two axes");
-    var owned = [for (axis in expanded) for (id in axis.jointIds) id];
-    check(owned.indexOf("pulleyA-turn") < 0 && owned.indexOf("idlerAStart-turn") >= 0,
+    final owned = [for (axis in expanded) for (id in axis.jointIds) id];
+    check(!owned.contains("pulleyA-turn") && owned.contains("idlerAStart-turn"),
       "a gantry idler belongs to the one axis it follows, a motor pulley to none");
 
-    var axes = [for (axis in expanded) new motionkit.axis.MotionAxis(axis, names)];
-    var planner = new motionkit.robot.AxisPlanner(axes, 0.01, derived);
-    var trajectory = planner.plan([for (_ in names) 0.0],
+    final axes = [for (axis in expanded) new motionkit.axis.MotionAxis(axis, names)];
+    final planner = new motionkit.robot.AxisPlanner(axes, 0.01, derived);
+    final trajectory = planner.plan([for (_ in names) 0.0],
       {targets: [new motionkit.AxisTarget("x", 0.03), new motionkit.AxisTarget("y", -0.02)], options: null}).trajectory;
     var worst = 0.0, moved = 0.0;
-    var steps = 40;
+    final steps = 40;
     for (step in 0...steps + 1) {
-      var state = trajectory.evaluate(trajectory.durationSeconds() * step / steps);
+      final state = trajectory.evaluate(trajectory.durationSeconds() * step / steps);
       for (joint in derived.followers) {
         var wanted = 0.0;
         for (term in derived.termsOf(joint)) wanted += term.ratio * state.positions[term.leader] + term.offset;
@@ -599,31 +623,37 @@ class CoreXyTests extends MotionKitTestSupport {
    * motor stands almost still, and the other carries both axes' force.
    */
   public function testPlanCheckAddsTheAxesOnASharedMotor():Void {
-    var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var definition = scene.assemblyDefinition;
+    final scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     model = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
-    var options = new PlanCheckOptions();
-    var check = new PlanCheck(model, ["x", "y"], options);
-    var loads = check.axisLoads();
+    final options = new PlanCheckOptions();
+    final check = new PlanCheck(model, ["x", "y"], options);
+    final loads = check.axisLoads();
     this.check(loads.length == 2 && loads[0].motors.length == 2 && loads[1].motors.length == 2,
       "each axis is carried by both motors");
-    for (load in loads) this.check(load.assumed.indexOf("belt stiffness") >= 0
-      && load.assumed.indexOf("stepper inductance") >= 0 && load.assumed.indexOf("rotor inertia") >= 0,
-      "part assumptions survive the assembly bridge and RobotModel codec into the axis load");
+    for (load in loads) {
+      this.check(load.assumed.contains("belt stiffness")
+        && load.assumed.contains("stepper inductance") && load.assumed.contains("rotor inertia"),
+        "part assumptions survive the assembly bridge and RobotModel codec into the axis load");
+    }
 
-    var found = ["motorA", "motorB"];
-    for (load in loads) for (motor in load.motors) this.check(found.indexOf(motor.actuator.id) >= 0,
-      "and they are the plotter's two");
+    final found = ["motorA", "motorB"];
+    for (load in loads) {
+      for (motor in load.motors) {
+        this.check(found.contains(motor.actuator.id),
+          "and they are the plotter's two");
+      }
+    }
     near(loads[0].motors[0].share, 0.5, "each motor carries half of an axis's force", 1e-12);
     var worstDeviation = 0.0;
     // At the planner's motor limits, no move stalls; accuracy still reflects actual belt stretch.
     for (move in [[0.03, 0.0], [0.0, 0.03], [0.03, 0.03], [0.03, -0.03]]) {
-      var honest = plan(model, [0.0, 0.0], move, 1.0, options.steady);
-      var result = check.check(honest, 1, 0.0);
+      final honest = plan(model, [0.0, 0.0], move, 1.0, options.steady);
+      final result = check.check(honest, 1, 0.0);
       worstDeviation = Math.max(worstDeviation, result.worstDeviation);
       this.check([for (finding in result.diagnostics) if (finding.kind
         != motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy) finding].length == 0,
@@ -637,16 +667,16 @@ class CoreXyTests extends MotionKitTestSupport {
     // loads; at ten times the allowed acceleration that holding load also
     // exceeds its torque ceiling.
     function flagged(move:Array<Float>):String {
-      var rough = plan(model, [0.0, 0.0], move, 10.0, options.steady, move[0] == move[1]);
-      var result = check.check(rough, 2, 0.0);
+      final rough = plan(model, [0.0, 0.0], move, 10.0, options.steady, move[0] == move[1]);
+      final result = check.check(rough, 2, 0.0);
       for (diagnostic in result.diagnostics) {
-        var accuracy = diagnostic.kind == motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy;
-        this.check((diagnostic.assumed.indexOf("belt stiffness") >= 0) == accuracy,
+        final accuracy = diagnostic.kind == motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy;
+        this.check((diagnostic.assumed.contains("belt stiffness")) == accuracy,
           "only accuracy findings use the belt stiffness assumption");
         this.check(diagnostic.describe().contains("assumed:"), "findings expose the assumptions they use");
       }
 
-      var names = [for (diagnostic in result.diagnostics) if (diagnostic.kind
+      final names = [for (diagnostic in result.diagnostics) if (diagnostic.kind
         == motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.StepperStall) diagnostic.subject];
       std.Comparison.sort(names);
       rough.dispose();
@@ -654,9 +684,13 @@ class CoreXyTests extends MotionKitTestSupport {
     }
     this.check(flagged([0.03, 0.0]) == "motorA,motorB", "x alone overloads both motors");
     this.check(flagged([0.0, 0.03]) == "motorA,motorB", "y alone overloads both motors");
-    var diagonal = flagged([0.03, 0.03]);
+    final diagonal = flagged([0.03, 0.03]);
     var motorASpeedRatio = 0.0;
-    for (load in loads) for (motor in load.motors) if (motor.actuator.id == "motorA") motorASpeedRatio += motor.ratio;
+    for (load in loads) {
+      for (motor in load.motors) {
+        if (motor.actuator.id == "motorA") motorASpeedRatio += motor.ratio;
+      }
+    }
     near(motorASpeedRatio, 0.0, "motor A stands still on an X=Y diagonal", 1e-9);
     this.check(diagonal == "motorA,motorB",
       'the unequal inertial loads also overload the stationary motor on a violent diagonal: $diagonal');

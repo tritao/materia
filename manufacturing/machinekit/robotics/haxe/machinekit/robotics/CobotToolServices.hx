@@ -15,12 +15,14 @@ class CobotToolServices {
     arm.addComponent("toolServiceLower", lower);
     arm.addComponent("toolServiceUpper", upper);
     arm.addMemberConnector("link6", "serviceCollar", AssemblyFrames.identity());
-    for (id in ["toolServiceLower", "toolServiceUpper"]) arm.addMate(id + "-mount",
-      "fixed",
-      "link6",
-      "serviceCollar",
-      id,
-      "housing");
+    for (id in ["toolServiceLower", "toolServiceUpper"]) {
+      arm.addMate(id + "-mount",
+        "fixed",
+        "link6",
+        "serviceCollar",
+        id,
+        "housing");
+    }
     arm.addComponent("toolServiceSocket", socket);
     arm.addMate("tool-service-socket", "fixed", "toolServiceUpper", "socketMount", "toolServiceSocket", "mount");
     arm.exposePort("toolServicePowerIn", "toolServiceSocket", "powerIn");

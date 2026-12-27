@@ -105,8 +105,10 @@ class WireOffcutPhysics {
     for (piece in cutting.stocks) {
       var matches = [for (object in objects) if (object.id == ProjectSceneId.of(piece.occurrence)) object.object];
       if (matches.length != 1) throw 'Wire stock "${piece.occurrence}" needs one native source body';
-      for (root in roots) if (root.body == matches[0])
-        throw "Wire material sources must have distinct native bodies";
+      for (root in roots) {
+        if (root.body == matches[0])
+          throw "Wire material sources must have distinct native bodies";
+      }
       roots.push(new WireOriginalBody(piece.occurrence, matches[0]));
     }
     bindOriginals();
@@ -116,7 +118,9 @@ class WireOffcutPhysics {
     entries = [];
     for (piece in cutting.stocks) {
       var found:Null<SimObject> = null;
-      for (root in roots) if (root.occurrence == piece.occurrence) found = root.body;
+      for (root in roots) {
+        if (root.occurrence == piece.occurrence) found = root.body;
+      }
       if (found == null) throw "Wire reset lost a native source body";
       entries.push(new WireMaterialBody(piece, found, false, found.initialConfiguration, null, -1));
     }
@@ -127,7 +131,9 @@ class WireOffcutPhysics {
     return [for (entry in entries) {piece: entry.piece, body: entry.body}];
 
   function record(piece:WireStock):WireMaterialBody {
-    for (entry in entries) if (entry.piece == piece) return entry;
+    for (entry in entries) {
+      if (entry.piece == piece) return entry;
+    }
     throw "Wire material has no published native body";
   }
 
@@ -187,8 +193,12 @@ class WireOffcutPhysics {
       m[q][p] = 0.0;
       var r = 3 - p - q;
       var arp = m[r][p], arq = m[r][q];
-      m[r][p] = m[p][r] = c * arp - s * arq;
-      m[r][q] = m[q][r] = s * arp + c * arq;
+      var nrp = c * arp - s * arq;
+      var nrq = s * arp + c * arq;
+      m[r][p] = nrp;
+      m[p][r] = nrp;
+      m[r][q] = nrq;
+      m[q][r] = nrq;
     }
     return Math.min(m[0][0], Math.min(m[1][1], m[2][2]));
   }
@@ -434,7 +444,9 @@ class WireOffcutPhysics {
   static function gjkDisjoint(a:HullRecord, b:HullRecord, margin:Float = 0.0):Bool {
     if (a.maxX + margin < b.minX || b.maxX + margin < a.minX
       || a.maxY + margin < b.minY || b.maxY + margin < a.minY
-      || a.maxZ + margin < b.minZ || b.maxZ + margin < a.minZ) return true;
+      || a.maxZ + margin < b.minZ || b.maxZ + margin < a.minZ) {
+      return true;
+    }
     var va = a.verts, vb = b.verts;
     if (va.length < 3 || vb.length < 3) return false;
     var marginSq = margin * margin;
@@ -541,11 +553,13 @@ class WireOffcutPhysics {
         vy = triPos[1];
         vz = triPos[2];
         var mask = triMask[0], nextCount = 0;
-        for (k in 0...3) if ((mask & (1 << k)) != 0) {
-          sx[nextCount] = sx[k];
-          sy[nextCount] = sy[k];
-          sz[nextCount] = sz[k];
-          nextCount++;
+        for (k in 0...3) {
+          if ((mask & (1 << k)) != 0) {
+            sx[nextCount] = sx[k];
+            sy[nextCount] = sy[k];
+            sz[nextCount] = sz[k];
+            nextCount++;
+          }
         }
         count = nextCount;
       } else {
@@ -585,12 +599,14 @@ class WireOffcutPhysics {
         var nxS = [0.0, 0.0, 0.0], nyS = [0.0, 0.0, 0.0], nzS = [0.0, 0.0, 0.0];
         var nextCount = 0;
         var mask = bestMask[0];
-        for (k in 0...3) if ((mask & (1 << k)) != 0) {
-          var src = faceIdx[bestFace][k];
-          nxS[nextCount] = sx[src];
-          nyS[nextCount] = sy[src];
-          nzS[nextCount] = sz[src];
-          nextCount++;
+        for (k in 0...3) {
+          if ((mask & (1 << k)) != 0) {
+            var src = faceIdx[bestFace][k];
+            nxS[nextCount] = sx[src];
+            nyS[nextCount] = sy[src];
+            nzS[nextCount] = sz[src];
+            nextCount++;
+          }
         }
         for (k in 0...nextCount) {
           sx[k] = nxS[k];
@@ -629,7 +645,7 @@ class WireOffcutPhysics {
   static function hullSeparationGroups(partHulls:Array<Array<HullRecord>>):Array<Array<Int>> {
     var lists = [for (hulls in partHulls) {
       var recs = hulls.copy();
-      recs.sort((u, v) -> u.minX < v.minX ? -1 : u.minX > v.minX ? 1 : 0);
+      recs.sort((u, v) -> std.Comparison.compare(u.minX, v.minX));
       recs;
     }];
     var prefixMax = [for (recs in lists) {
@@ -649,18 +665,22 @@ class WireOffcutPhysics {
       }
       return id;
     }
-    for (a in 0...lists.length) for (b in a + 1...lists.length) {
-      var firstRoot = root(a), secondRoot = root(b);
-      if (firstRoot == secondRoot) continue;
-      var contact = false;
-      for (r in lists[a]) {
-        if (firstOverlapping(r, lists[b], prefixMax[b], 0.0) != null) {
-          contact = true;
-          break;
+    for (a in 0...lists.length) {
+      for (b in a + 1...lists.length) {
+        var firstRoot = root(a), secondRoot = root(b);
+        if (firstRoot == secondRoot) continue;
+        var contact = false;
+        for (r in lists[a]) {
+          if (firstOverlapping(r, lists[b], prefixMax[b], 0.0) != null) {
+            contact = true;
+            break;
+          }
+        }
+        if (contact) {
+          parent[firstRoot > secondRoot ? firstRoot : secondRoot] = firstRoot < secondRoot
+            ? firstRoot : secondRoot;
         }
       }
-      if (contact) parent[firstRoot > secondRoot ? firstRoot : secondRoot] = firstRoot < secondRoot
-        ? firstRoot : secondRoot;
     }
     var groups:Array<Array<Int>> = [], byRoot:Map<Int, Array<Int>> = [];
     for (i in 0...lists.length) {
@@ -757,14 +777,16 @@ class WireOffcutPhysics {
 
     var extremes = [minXi, maxXi, minYi, maxYi, minZi, maxZi];
     var i0 = extremes[0], i1 = extremes[1], bestD2 = -1.0;
-    for (u in 0...6) for (v in u + 1...6) {
-      var a = extremes[u], b = extremes[v];
-      var dx = px[b] - px[a], dy = py[b] - py[a], dz = pz[b] - pz[a];
-      var d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > bestD2) {
-        bestD2 = d2;
-        i0 = a;
-        i1 = b;
+    for (u in 0...6) {
+      for (v in u + 1...6) {
+        var a = extremes[u], b = extremes[v];
+        var dx = px[b] - px[a], dy = py[b] - py[a], dz = pz[b] - pz[a];
+        var d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > bestD2) {
+          bestD2 = d2;
+          i0 = a;
+          i1 = b;
+        }
       }
     }
     if (!(bestD2 > seedEps * seedEps)) return null;
@@ -913,9 +935,11 @@ class WireOffcutPhysics {
           inDeg.set(v, (inDeg.exists(v) ? inDeg.get(v) : 0) + 1);
         }
         var manifold = true;
-        for (u in outDeg.keys()) if (outDeg.get(u) != 1 || inDeg.get(u) != 1) {
-          manifold = false;
-          break;
+        for (u => value in outDeg) {
+          if (value != 1 || inDeg.get(u) != 1) {
+            manifold = false;
+            break;
+          }
         }
         var built:Array<QuickhullFace> = [];
         var badEdges:Array<Int> = [];
@@ -936,7 +960,7 @@ class WireOffcutPhysics {
         // Absorb non-visible neighbor faces touching bad edges (or coplanar with apex).
         var added = false;
         for (f in faces) {
-          if (!f.alive || visSet.indexOf(f) >= 0) continue;
+          if (!f.alive || visSet.contains(f)) continue;
           var touchesBad = false;
           if (!manifold) {
             if (f.nx * ax + f.ny * ay + f.nz * az - f.d > -1e-6 * scale) touchesBad = true;
@@ -962,7 +986,9 @@ class WireOffcutPhysics {
       for (f in visSet) {
         f.alive = false;
         aliveCount--;
-        for (idx in f.outside) if (idx != apex) orphans.push(idx);
+        for (idx in f.outside) {
+          if (idx != apex) orphans.push(idx);
+        }
       }
       for (nf in newFaces) {
         faces.push(nf);
@@ -991,12 +1017,14 @@ class WireOffcutPhysics {
 
     var used:Map<Int, Bool> = [];
     var aliveFaces:Array<QuickhullFace> = [];
-    for (f in faces) if (f.alive) {
-      if (f.outside.length > 0) return null;
-      aliveFaces.push(f);
-      used.set(f.a, true);
-      used.set(f.b, true);
-      used.set(f.c, true);
+    for (f in faces) {
+      if (f.alive) {
+        if (f.outside.length > 0) return null;
+        aliveFaces.push(f);
+        used.set(f.a, true);
+        used.set(f.b, true);
+        used.set(f.c, true);
+      }
     }
     var outVerts:Array<Float> = [];
     var uniqueCount = 0;
@@ -1049,7 +1077,7 @@ class WireOffcutPhysics {
     }
     // 1. Check for a clean horizontal Z-gap (e.g. lower vs upper waste slabs).
     var byZ = cluster.copy();
-    byZ.sort((u, v) -> u.minZ < v.minZ ? -1 : u.minZ > v.minZ ? 1 : 0);
+    byZ.sort((u, v) -> std.Comparison.compare(u.minZ, v.minZ));
     var runMaxZ = byZ[0].maxZ;
     var splitIdx = -1;
     for (k in 1...byZ.length) {
@@ -1074,11 +1102,17 @@ class WireOffcutPhysics {
       for (r in cluster) {
         var touchesBottom = r.minZ <= flat.minZ + 1e-4;
         var touchesTop = r.maxZ >= flat.maxZ - 1e-4;
-        if (touchesBottom && touchesTop) full.push(r)
-        else if (touchesBottom && !touchesTop) low.push(r)
-        else if (touchesTop && !touchesBottom) high.push(r)
-        else if (0.5 * (r.minZ + r.maxZ) < bz) low.push(r)
-        else high.push(r);
+        if (touchesBottom && touchesTop) {
+          full.push(r);
+        } else if (touchesBottom && !touchesTop) {
+          low.push(r);
+        } else if (touchesTop && !touchesBottom) {
+          high.push(r);
+        } else if (0.5 * (r.minZ + r.maxZ) < bz) {
+          low.push(r);
+        } else {
+          high.push(r);
+        }
       }
       var nonEmpty = (full.length > 0 ? 1 : 0) + (low.length > 0 ? 1 : 0) + (high.length > 0 ? 1 : 0);
       if (nonEmpty >= 2) {
@@ -1143,23 +1177,25 @@ class WireOffcutPhysics {
       }
       var cellDx = dx * 0.25, cellDy = dy * 0.25;
       var cellArea = cellDx * cellDy;
-      for (iy in 0...4) for (ix in 0...4) {
-        var c0 = iy * 4 + ix;
-        if (gCnt[c0] == 0) continue;
-        var z0 = gSum[c0] / gCnt[c0];
-        var gx = 0.0, gy = 0.0, hasX = false, hasY = false;
-        if (ix + 1 < 4 && gCnt[c0 + 1] > 0) {
-          gx = (gSum[c0 + 1] / gCnt[c0 + 1] - z0) / cellDx;
-          hasX = true;
-        }
-        if (iy + 1 < 4 && gCnt[c0 + 4] > 0) {
-          gy = (gSum[c0 + 4] / gCnt[c0 + 4] - z0) / cellDy;
-          hasY = true;
-        }
-        if (hasX || hasY) {
-          sxx += cellArea * gx * gx;
-          sxy += cellArea * gx * gy;
-          syy += cellArea * gy * gy;
+      for (iy in 0...4) {
+        for (ix in 0...4) {
+          var c0 = iy * 4 + ix;
+          if (gCnt[c0] == 0) continue;
+          var z0 = gSum[c0] / gCnt[c0];
+          var gx = 0.0, gy = 0.0, hasX = false, hasY = false;
+          if (ix + 1 < 4 && gCnt[c0 + 1] > 0) {
+            gx = (gSum[c0 + 1] / gCnt[c0 + 1] - z0) / cellDx;
+            hasX = true;
+          }
+          if (iy + 1 < 4 && gCnt[c0 + 4] > 0) {
+            gy = (gSum[c0 + 4] / gCnt[c0 + 4] - z0) / cellDy;
+            hasY = true;
+          }
+          if (hasX || hasY) {
+            sxx += cellArea * gx * gx;
+            sxy += cellArea * gx * gy;
+            syy += cellArea * gy * gy;
+          }
         }
       }
       if (sxx + syy > 1e-12) {
@@ -1211,7 +1247,9 @@ class WireOffcutPhysics {
       }
     } else if (dx >= dy && dx >= dz) {
       var midX = flat.minX + flat.maxX;
-      for (r in cluster) if (r.minX + r.maxX < midX) left.push(r) else right.push(r);
+      for (r in cluster) {
+        if (r.minX + r.maxX < midX) left.push(r) else right.push(r);
+      }
       if (left.length == 0 || right.length == 0) {
         var sorted = cluster.copy();
         sorted.sort((u, v) -> {
@@ -1224,7 +1262,9 @@ class WireOffcutPhysics {
       }
     } else if (dy >= dz) {
       var midY = flat.minY + flat.maxY;
-      for (r in cluster) if (r.minY + r.maxY < midY) left.push(r) else right.push(r);
+      for (r in cluster) {
+        if (r.minY + r.maxY < midY) left.push(r) else right.push(r);
+      }
       if (left.length == 0 || right.length == 0) {
         var sorted = cluster.copy();
         sorted.sort((u, v) -> {
@@ -1237,7 +1277,9 @@ class WireOffcutPhysics {
       }
     } else {
       var midZ = flat.minZ + flat.maxZ;
-      for (r in cluster) if (r.minZ + r.maxZ < midZ) left.push(r) else right.push(r);
+      for (r in cluster) {
+        if (r.minZ + r.maxZ < midZ) left.push(r) else right.push(r);
+      }
       if (left.length == 0 || right.length == 0) {
         var sorted = cluster.copy();
         sorted.sort((u, v) -> {
@@ -1288,8 +1330,12 @@ class WireOffcutPhysics {
       var p = order[step];
       if (current[p].length <= 64) continue;
       var others:Array<HullRecord> = [];
-      for (q in 0...current.length) if (q != p) for (r in current[q]) others.push(r);
-      others.sort((u, v) -> u.minX < v.minX ? -1 : u.minX > v.minX ? 1 : 0);
+      for (q in 0...current.length) {
+        if (q != p) {
+          for (r in current[q]) others.push(r);
+        }
+      }
+      others.sort((u, v) -> std.Comparison.compare(u.minX, v.minX));
       var prefixMaxX:Array<Float> = [];
       var runMax = Math.NEGATIVE_INFINITY;
       for (r in others) {
@@ -1344,7 +1390,7 @@ class WireOffcutPhysics {
         others.push(hullFromVerts(mapped));
       }
     }
-    others.sort((u, v) -> u.minX < v.minX ? -1 : u.minX > v.minX ? 1 : 0);
+    others.sort((u, v) -> std.Comparison.compare(u.minX, v.minX));
     var prefixMaxX:Array<Float> = [];
     var runMax = Math.NEGATIVE_INFINITY;
     for (r in others) {
@@ -1374,7 +1420,11 @@ class WireOffcutPhysics {
       ];
     }
     var minZ = Math.POSITIVE_INFINITY;
-    for (p in prisms) for (z in p.loZ) if (z < minZ) minZ = z;
+    for (p in prisms) {
+      for (z in p.loZ) {
+        if (z < minZ) minZ = z;
+      }
+    }
     var baseCount = 0;
     var x0 = Math.POSITIVE_INFINITY, x1 = Math.NEGATIVE_INFINITY;
     var y0 = Math.POSITIVE_INFINITY, y1 = Math.NEGATIVE_INFINITY;
@@ -1386,7 +1436,9 @@ class WireOffcutPhysics {
         if (p.maxX > x1) x1 = p.maxX;
         if (p.minY < y0) y0 = p.minY;
         if (p.maxY > y1) y1 = p.maxY;
-        for (z in p.hiZ) if (z < capZ) capZ = z;
+        for (z in p.hiZ) {
+          if (z < capZ) capZ = z;
+        }
         area += (p.maxX - p.minX) * (p.maxY - p.minY);
       }
     }
@@ -1398,9 +1450,11 @@ class WireOffcutPhysics {
       for (p in prisms) {
         var isBase = p.loZ[0] == minZ && p.loZ[1] == minZ && p.loZ[2] == minZ && p.loZ[3] == minZ;
         if (!isBase) {
-          for (z in p.loZ) if (z < splitZ) {
-            canFactor = false;
-            break;
+          for (z in p.loZ) {
+            if (z < splitZ) {
+              canFactor = false;
+              break;
+            }
           }
           if (!canFactor) break;
         }
@@ -1443,7 +1497,9 @@ class WireOffcutPhysics {
     return separationGroups(descriptions).length == descriptions.length;
 
   function markModified(body:SimObject):Void {
-    for (root in roots) if (root.body == body) root.modified = true;
+    for (root in roots) {
+      if (root.body == body) root.modified = true;
+    }
   }
 
   /**
@@ -1469,13 +1525,13 @@ class WireOffcutPhysics {
     groups:Array<Array<Int>>
   } {
     var partPrisms = [for (part in parts) extractPrisms(part)];
-    var partHulls = [for (prisms in partPrisms)[for (p in prisms) hullFromVerts(prismToVerts(p))]];
+    var partHulls = [for (prisms in partPrisms) [for (p in prisms) hullFromVerts(prismToVerts(p))]];
     var groups = hullSeparationGroups(partHulls);
     if (groups.length != parts.length) {
       for (scale in [2.0, 1.5, 1.0, 0.5, 0.25, 0.0]) {
         try {
           var refined = [for (part in parts) extractPrisms(part, part.stock.lattice.spacing * scale)];
-          var refinedHulls = [for (prisms in refined)[for (p in prisms) hullFromVerts(prismToVerts(p))]];
+          var refinedHulls = [for (prisms in refined) [for (p in prisms) hullFromVerts(prismToVerts(p))]];
           var refinedGroups = hullSeparationGroups(refinedHulls);
           partPrisms = refined;
           partHulls = refinedHulls;
@@ -1492,7 +1548,7 @@ class WireOffcutPhysics {
       groups = hullSeparationGroups(partHulls);
     }
     return {
-      hulls: [for (list in partHulls)[for (r in list) r.verts]],
+      hulls: [for (list in partHulls) [for (r in list) r.verts]],
       groups: groups
     };
   }
@@ -1621,11 +1677,15 @@ class WireOffcutPhysics {
   /** Called while stopped, before native session reset or destruction. */
   public function restoreOriginals():Void {
     session.stop();
-    for (entry in entries) if (entry.owned) entry.body.dispose();
+    for (entry in entries) {
+      if (entry.owned) entry.body.dispose();
+    }
     entries = [for (entry in entries) if (!entry.owned) entry];
-    for (root in roots) if (root.modified) {
-      root.body.initialConfiguration.restore(root.body);
-      root.modified = false;
+    for (root in roots) {
+      if (root.modified) {
+        root.body.initialConfiguration.restore(root.body);
+        root.modified = false;
+      }
     }
   }
 

@@ -22,10 +22,10 @@ class CncTestRig {
       zAxisId:String,
       rapidSpeed:Float,
       ?initialPosition:Array<Float>,
-      ?positionTolerance:Float = 0.0005,
-      ?orientationTolerance:Float = 0.02,
-      ?dialect:CncDialect = LinuxCnc,
-      ?maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
+      positionTolerance:Float = 0.0005,
+      orientationTolerance:Float = 0.02,
+      dialect:CncDialect = LinuxCnc,
+      maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0) {
     controller = new CncController(dialect);
     binding = new MachineBinding(frameId,
       xAxisId,
@@ -36,7 +36,7 @@ class CncTestRig {
       positionTolerance,
       orientationTolerance,
       maxBlendTurnAngleRadians);
-    var initial = initialPosition == null ? [0.0, 0.0, 0.0] : initialPosition;
+    var initial = initialPosition ?? [0.0, 0.0, 0.0];
     if (initial.length != 3) throw "CNC test start needs three coordinates";
     start = new Vec3(initial[0], initial[1], initial[2]);
   }

@@ -55,7 +55,7 @@ class HobberUnit extends MachineAssembly {
       ?seat:AssemblyFrame, precision:Bool = false):Void {
     addComponent(id, part, pose);
     externalMate(id + "-mount", id, owner, role,
-      seat == null ? F.alongY(pose.x, pose.y, pose.z, 0, 0, 1) : seat, seat != null, precision);
+      seat ?? F.alongY(pose.x, pose.y, pose.z, 0, 0, 1), seat != null, precision);
   }
   public function externalMate(id:String, member:String, owner:String, role:String, frame:AssemblyFrame,
       contact:Bool = true, precision:Bool = false):Void {
@@ -101,7 +101,7 @@ class HobberUnit extends MachineAssembly {
   public function fixedMembers(id:String, parent:String, child:String, ?seat:AssemblyFrame):Void {
     var p = constructionPose(parent),
       c = constructionPose(child),
-      frame = seat == null ? F.alongY(c.x, c.y, c.z, 0, 0, 1) : seat;
+      frame = seat ?? F.alongY(c.x, c.y, c.z, 0, 0, 1);
     if (seat != null) mountContacts.push({parent: parent, child: child});
     addMemberConnector(parent, id + "Parent", F.compose(F.inverse(p), frame));
     addMemberConnector(child, id + "Child", F.compose(F.inverse(c), frame));

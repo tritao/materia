@@ -33,8 +33,10 @@ class RoofFace {
   // Preserve face winding while rotating the low edge to the start.
   public static function corners(roof:Roof, face:Array<Int>):Array<RoofVertex> {
     final v = [for (i in face) roof.surface.vertices[i]];
-    for (i in 0...4) if (v[i].z == v[(i + 1) % 4].z && v[i].z < v[(i + 3) % 4].z)
-      return [for (j in 0...4) v[(i + j) % 4]];
+    for (i in 0...4) {
+      if (v[i].z == v[(i + 1) % 4].z && v[i].z < v[(i + 3) % 4].z)
+        return [for (j in 0...4) v[(i + j) % 4]];
+    }
     return v;
   }
 

@@ -35,8 +35,10 @@ class MillRailFasteners {
         var pathParts = requirement.componentPath.split("/");
         var localId = pathParts[pathParts.length - 1];
         if (MillRailPlacement.fingerprint(rail,
-          localId) != requirement.componentFingerprint) throw "Placed rail differs from source hole provenance: "
-          + target + "/" + requirement.holeId;
+          localId) != requirement.componentFingerprint) {
+          throw "Placed rail differs from source hole provenance: "
+            + target + "/" + requirement.holeId;
+        }
         var geometry = rail.mountingHole();
         if (geometry == null) throw "Rail counterbore geometry is unsupported: " + requirement.componentPath;
         var localSeat = F.compose(rail.connector(requirement.connectorId).frame,

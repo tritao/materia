@@ -35,7 +35,9 @@ class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
     if (profile == null || profile.hardwareArmAllowed != true || profile.limitsConfirmed != true
       || profile.driveCurvesConfirmed != true || profile.vendorPositionLimitsRad == null
       || profile.commandSigns == null || profile.encoderZeroCounts == null
-      || profile.esiRevision == null) throw "Uncommissioned eRob profile: physical operation unavailable";
+      || profile.esiRevision == null) {
+      throw "Uncommissioned eRob profile: physical operation unavailable";
+    }
     // A backend with a real master, ESI/PDO validation and tested safety/brake sequencing is still required.
     throw "Physical EtherCAT backend is not implemented";
   }
@@ -44,7 +46,9 @@ class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
     if (!Math.isFinite(timeSeconds) || timeSeconds <= time) throw "eRob command time must increase";
     for (values in [position, velocity, torqueNm]) {
       if (values == null || values.length != count) throw "eRob command dimension mismatch";
-      for (value in values) if (!Math.isFinite(value)) throw "Nonfinite eRob command";
+      for (value in values) {
+        if (!Math.isFinite(value)) throw "Nonfinite eRob command";
+      }
     }
     time = timeSeconds;
     q = position.copy();

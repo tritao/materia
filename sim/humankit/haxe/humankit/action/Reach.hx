@@ -24,7 +24,7 @@ class Reach extends HumanActionBase {
     this.target = target.copy();
     this.ramp = ramp;
     this.modelSpace = modelSpace;
-    this.pole = pole == null ? null : pole.copy();
+    this.pole = pole?.copy();
   }
 
   /** Keeps HumanReachTask's historical model-space target semantics. */

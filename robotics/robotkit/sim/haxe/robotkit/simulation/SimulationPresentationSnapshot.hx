@@ -5,8 +5,8 @@ import RobotKitSimKit;
 
 /** Owned, immutable native presentation copied at one simulation revision. */
 class SimulationPresentationSnapshot implements std.Disposable {
-  public static inline var ROBOT_BASE:Int = 1;
-  public static inline var ROBOT_LINK:Int = 2;
+  public static inline final ROBOT_BASE:Int = 1;
+  public static inline final ROBOT_LINK:Int = 2;
 
   public final stepIndex:Int64;
   public final simulationTime:Float;

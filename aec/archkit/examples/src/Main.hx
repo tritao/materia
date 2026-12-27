@@ -7,12 +7,15 @@ import std.process.Environment;
 function run(args:Array<String>):Result<Void, String> {
   final batch = args.length >= 2 && args[1].endsWith(".zip");
   if ((!batch && args.length > 3) || (args.length > 0 && !args[0].endsWith(".hxon"))
-    || (!batch && args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf")))
+    || (!batch && args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf"))) {
     return Err("Usage: archkit-examples [building.hxon [output.svg|output.pdf [sheet-id] | output.zip [sheet-id ...]]]");
+  }
   var source = Embed.text("../house.hxon");
-  if (args.length > 0) switch Files.readText(args[0]) {
-    case Ok(text): source = text;
-    case Err(error): return Err('Cannot read ${args[0]}: $error');
+  if (args.length > 0) {
+    switch Files.readText(args[0]) {
+      case Ok(text): source = text;
+      case Err(error): return Err('Cannot read ${args[0]}: $error');
+    }
   }
   final plan = try Plan.load(source);
   println('${plan.label}: ${plan.areaM2()} m²');

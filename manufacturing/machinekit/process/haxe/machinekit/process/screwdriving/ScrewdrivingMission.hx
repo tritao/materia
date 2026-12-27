@@ -33,9 +33,9 @@ class ScrewdrivingMission {
 
   /** The cell derives each qualified job and binds its actual supply; access failures prevent partial missions. */
   public static function generate(found:FasteningsResult,
-      job:Fastening->SceneScrew,
+      job:(Fastening) -> SceneScrew,
       ?access:ScrewAccess,
-      ?snugSlot:Fastening->Int):ScrewdrivingMission {
+      ?snugSlot:(Fastening) -> Int):ScrewdrivingMission {
     if (found == null || job == null) throw "Screw mission needs current CAD connections and a qualified job author";
     var diagnostics = new Diagnostics();
     for (item in found.diagnostics.items) diagnostics.add(item.severity, item.code, item.subject, item.message);
@@ -43,15 +43,19 @@ class ScrewdrivingMission {
     var identities:Map<String, Bool> = [], screws:Map<String, Bool> = [];
     for (fastening in ordered) {
       var name = fastening.name();
-      if (identities.exists(name)) diagnostics.error("screw.duplicate",
-        name, 'Fastening "$name" occurs more than once');
+      if (identities.exists(name)) {
+        diagnostics.error("screw.duplicate",
+          name, 'Fastening "$name" occurs more than once');
+      }
       identities.set(name, true);
       if (access != null) {
         try {
           var problem = access.problem(fastening);
-          if (problem != null) diagnostics.error("screw.inaccessible",
-            name,
-            'Fastening "$name" cannot be driven: $problem');
+          if (problem != null) {
+            diagnostics.error("screw.inaccessible",
+              name,
+              'Fastening "$name" cannot be driven: $problem');
+          }
         } catch (error:Exception) diagnostics.error("screw.access",
           name, 'Fastening "$name" access check failed: $error');
       }
@@ -64,7 +68,9 @@ class ScrewdrivingMission {
           if (screws.exists(body)) throw 'Screw occurrence "$body" supplies more than one attempt or fastening';
           screws.set(body, true);
         }
-        if (snugSlot == null) steps.push({kind: "screw", screw: Single(request)});
+        if (snugSlot == null) {
+          steps.push({kind: "screw", screw: Single(request)});
+        }
         else {
           if (recovery == null) throw "Staged fastening needs an explicit replacement and reject policy";
           var slot = snugSlot(fastening);
@@ -75,13 +81,19 @@ class ScrewdrivingMission {
         name,
         'Fastening "$name" has no qualified job: $error');
     }
-    if (ordered.length == 0 && !diagnostics.hasErrors()) diagnostics.error("screw.empty",
-      "assembly",
-      "The assembly has no driven fastenings");
-    if (snugSlot != null && !diagnostics.hasErrors()) for (fastening in ordered) steps.push({
-      kind: "screw",
-      screw: Final(fastening.name())
-    });
+    if (ordered.length == 0 && !diagnostics.hasErrors()) {
+      diagnostics.error("screw.empty",
+        "assembly",
+        "The assembly has no driven fastenings");
+    }
+    if (snugSlot != null && !diagnostics.hasErrors()) {
+      for (fastening in ordered) {
+        steps.push({
+          kind: "screw",
+          screw: Final(fastening.name())
+        });
+      }
+    }
     return new ScrewdrivingMission(diagnostics.hasErrors() ? [] : steps, ordered, diagnostics);
   }
 
@@ -92,9 +104,11 @@ class ScrewdrivingMission {
     var groups:Array<Array<Fastening>> = [];
     for (fastening in sorted) {
       var group:Null<Array<Fastening>> = null;
-      for (candidate in groups) if (samePlane(candidate[0], fastening)) {
-        group = candidate;
-        break;
+      for (candidate in groups) {
+        if (samePlane(candidate[0], fastening)) {
+          group = candidate;
+          break;
+        }
       }
       if (group == null) {
         group = [];
@@ -103,7 +117,9 @@ class ScrewdrivingMission {
       group.push(fastening);
     }
     var result:Array<Fastening> = [];
-    for (group in groups) for (fastening in crossOrder(group)) result.push(fastening);
+    for (group in groups) {
+      for (fastening in crossOrder(group)) result.push(fastening);
+    }
     return result;
   }
   static function samePlane(a:Fastening, b:Fastening):Bool {
@@ -118,19 +134,25 @@ class ScrewdrivingMission {
     center = center.scale(1.0 / group.length);
     var radius = group[0].frame.origin.subtract(center).length();
     if (radius <= Fastenings.TOLERANCE) return group;
-    for (fastening in group) if (Math.abs(fastening.frame.origin.subtract(center).length() - radius)
-      > Fastenings.TOLERANCE) return group;
+    for (fastening in group) {
+      if (Math.abs(fastening.frame.origin.subtract(center).length() - radius)
+        > Fastenings.TOLERANCE) {
+        return group;
+      }
+    }
     // Prove one opposite partner for every point. Equal radii alone do not
     // establish a cross pattern, and repeated points do not form a circle.
     var partners:Array<Int> = [];
     for (i in 0...group.length) {
       var a = group[i].frame.origin.subtract(center), partner = -1;
-      for (j in 0...group.length) if (i != j) {
-        var b = group[j].frame.origin.subtract(center);
-        if (a.subtract(b).length() <= Fastenings.TOLERANCE) return group;
-        if (a.add(b).length() <= Fastenings.TOLERANCE) {
-          if (partner >= 0) return group;
-          partner = j;
+      for (j in 0...group.length) {
+        if (i != j) {
+          var b = group[j].frame.origin.subtract(center);
+          if (a.subtract(b).length() <= Fastenings.TOLERANCE) return group;
+          if (a.add(b).length() <= Fastenings.TOLERANCE) {
+            if (partner >= 0) return group;
+            partner = j;
+          }
         }
       }
       if (partner < 0) return group;
@@ -139,12 +161,14 @@ class ScrewdrivingMission {
     // Choose the lowest remaining member, then its proved opposite. Face
     // orientation cannot reverse this stable convention between rebuilds.
     var visited:Array<Bool> = [for (_ in group) false], result:Array<Fastening> = [];
-    for (i in 0...group.length) if (!visited[i]) {
-      var partner = partners[i];
-      result.push(group[i]);
-      result.push(group[partner]);
-      visited[i] = true;
-      visited[partner] = true;
+    for (i in 0...group.length) {
+      if (!visited[i]) {
+        var partner = partners[i];
+        result.push(group[i]);
+        result.push(group[partner]);
+        visited[i] = true;
+        visited[partner] = true;
+      }
     }
     return result;
   }

@@ -25,8 +25,12 @@ class ReplicationJigs {
       result:Array<ToolingValidation> = [],
       context = input.interfaceContext;
     var coverage:Map<String, Array<String>> = [], sources:Map<String, InterfaceContextSource> = [];
-    if (context != null) for (source in context.sources) sources.set(CastingInterfaceContexts.sourceKey(source),
-      source);
+    if (context != null) {
+      for (source in context.sources) {
+        sources.set(CastingInterfaceContexts.sourceKey(source),
+          source);
+      }
+    }
     for (jig in jigs) {
       var prefix = "tooling.replication.jig." + jig.id, affected = [input.id, jig.id], scheme = input.datumScheme;
       result.push(check(prefix + ".datum",
@@ -62,11 +66,15 @@ class ReplicationJigs {
           result.push(ReplicationPlacement.check(jig, master, source, context));
           switch source {
             case Precision(_, requirement, _):
-              if (requirement.route == InterfaceRoute.Replicated && requirement.permittedFinishes.indexOf(master.finish)
-                < 0) invalid.push("Source interface " + key + " does not permit " + master.finish);
+              if (requirement.route == InterfaceRoute.Replicated
+                && !requirement.permittedFinishes.contains(master.finish)) {
+                invalid.push("Source interface " + key + " does not permit " + master.finish);
+              }
             case Axis(_, _, _):
               if (master.kind
-                != ReplicationMasterKind.AxisMaster) invalid.push("Machine axis requires an axis master: " + key);
+                != ReplicationMasterKind.AxisMaster) {
+                invalid.push("Machine axis requires an axis master: " + key);
+              }
           }
         }
         result.push(check(id + ".source-members",
@@ -77,75 +85,96 @@ class ReplicationJigs {
           + missing.join(", ") : "Master source members resolve and respect the source's permitted finishes."));
         if (master.releaseSpec == null
           || master.flatnessMm == null
-          || master.inspectionReference == null) result.push(ToolingReadiness.pending(id + ".inspection",
-          ids,
-          "Master release, measured flatness and inspection evidence must be declared; no flatness is assumed."));
-        else result.push(ToolingReadiness.pending(id + ".inspection",
-          ids,
-          "Bind master inspection and release evidence to its realized geometry before qualification: "
-          + master.inspectionReference));
+          || master.inspectionReference == null) {
+          result.push(ToolingReadiness.pending(id + ".inspection",
+            ids,
+            "Master release, measured flatness and inspection evidence must be declared; no flatness is assumed."));
+        }
+        else {
+          result.push(ToolingReadiness.pending(id + ".inspection",
+            ids,
+            "Bind master inspection and release evidence to its realized geometry before qualification: "
+            + master.inspectionReference));
+        }
       }
       coverage.set(jig.id, keys);
     }
-    for (choice in process) if (choice.jigReference != null) {
-      var found = jigs.filter(jig -> jig.id == choice.jigReference);
-      if (found.length == 0)
-        result.push(ToolingReadiness.pending("tooling.replication.jig-reference." + choice.insertId,
-          [choice.insertId],
-          "Process references a jig whose authored inventory is missing: " + choice.jigReference));
-      else if (context != null) {
-        var bindings = context.inserts.filter(binding -> binding.id == choice.insertId);
-        var keys = coverage.get(found[0].id) ?? [],
-          insert = input.inserts.filter(insert -> insert.id == choice.insertId);
-        if (bindings.length != 1 || insert.length != 1) throw "Replication jig requires a unique source insert binding";
-        for (requirement in insert[0].interfaces) if (requirement.route == InterfaceRoute.Replicated
-          && keys.indexOf(R.memberKey(ComponentInterface(bindings[0].member,
-          requirement.id))) < 0)
-          result.push(check("tooling.replication.jig-reference." + choice.insertId + "." + requirement.id,
-          [choice.insertId, requirement.id],
-          ToolingCheckStatus.Fail,
-          "Selected jig does not carry the source replication interface: " + requirement.id));
-      }
-    }
-    if (context != null) for (instance in context.relationships) {
-      var needsReplication = false;
-      for (member in instance.relationship.members) {
-        var source = sources.get(R.memberKey(member));
-        if (source != null) if (source is Precision(_, requirement, _)) {
-          if (requirement.route == InterfaceRoute.Replicated) needsReplication = true;
+    for (choice in process) {
+      if (choice.jigReference != null) {
+        var found = jigs.filter(jig -> jig.id == choice.jigReference);
+        if (found.length == 0) {
+          result.push(ToolingReadiness.pending("tooling.replication.jig-reference." + choice.insertId,
+            [choice.insertId],
+            "Process references a jig whose authored inventory is missing: " + choice.jigReference));
         }
-      }
-      var common:Array<String> = [];
-      for (jig in jigs) {
-        var keys = coverage.get(jig.id) ?? [], complete = true;
-        for (member in instance.relationship.members) {
-          if (keys.indexOf(R.memberKey(member)) < 0) complete = false;
-          var source = sources.get(R.memberKey(member));
-          if (source != null) if (source is Precision(owner, requirement, _)) {
-            if (requirement.route
-              == InterfaceRoute.Replicated) for (binding in context.inserts) if (binding.member == owner) {
-              var choices = process.filter(choice -> choice.insertId == binding.id);
-              if (choices.length != 1 || choices[0].jigReference != jig.id) complete = false;
+        else if (context != null) {
+          var bindings = context.inserts.filter(binding -> binding.id == choice.insertId);
+          var keys = coverage.get(found[0].id) ?? [],
+            insert = input.inserts.filter(insert -> insert.id == choice.insertId);
+          if (bindings.length != 1 || insert.length != 1)
+            throw "Replication jig requires a unique source insert binding";
+          for (requirement in insert[0].interfaces) {
+            if (requirement.route == InterfaceRoute.Replicated
+              && !keys.contains(R.memberKey(ComponentInterface(bindings[0].member,
+              requirement.id)))) {
+              result.push(check("tooling.replication.jig-reference." + choice.insertId + "." + requirement.id,
+                [choice.insertId, requirement.id],
+                ToolingCheckStatus.Fail,
+                "Selected jig does not carry the source replication interface: " + requirement.id));
             }
           }
         }
-        if (complete) common.push(jig.id);
       }
-      if (!needsReplication && common.length == 0) continue;
-      for (id in common) {
-        var jig = jigs.filter(jig -> jig.id == id)[0];
-        result.push(ReplicationRelationships.check(jig, instance.id, instance.relationship, context));
+    }
+    if (context != null) {
+      for (instance in context.relationships) {
+        var needsReplication = false;
+        for (member in instance.relationship.members) {
+          var source = sources.get(R.memberKey(member));
+          if (source != null) {
+            if (source is Precision(_, requirement, _)) {
+              if (requirement.route == InterfaceRoute.Replicated) needsReplication = true;
+            }
+          }
+        }
+        var common:Array<String> = [];
+        for (jig in jigs) {
+          var keys = coverage.get(jig.id) ?? [], complete = true;
+          for (member in instance.relationship.members) {
+            if (!keys.contains(R.memberKey(member))) complete = false;
+            var source = sources.get(R.memberKey(member));
+            if (source != null) {
+              if (source is Precision(owner, requirement, _)) {
+                if (requirement.route
+                  == InterfaceRoute.Replicated) {
+                  for (binding in context.inserts) {
+                    if (binding.member == owner) {
+                      var choices = process.filter(choice -> choice.insertId == binding.id);
+                      if (choices.length != 1 || choices[0].jigReference != jig.id) complete = false;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (complete) common.push(jig.id);
+        }
+        if (!needsReplication && common.length == 0) continue;
+        for (id in common) {
+          var jig = jigs.filter(jig -> jig.id == id)[0];
+          result.push(ReplicationRelationships.check(jig, instance.id, instance.relationship, context));
+        }
+        var rule = "tooling.replication.relationship-frame."
+          + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
+        result.push(common.length == 0 ? ToolingReadiness.pending(rule,
+          [input.id],
+          instance.id + ": declare one common jig frame carrying every interface and axis master in the relationship.")
+          : check(rule,
+          [input.id],
+          ToolingCheckStatus.Pass,
+          instance.id + ": source members share jig frame "
+          + common.join(", ") + "; relationship geometry and measured alignment are checked separately."));
       }
-      var rule = "tooling.replication.relationship-frame."
-        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
-      result.push(common.length == 0 ? ToolingReadiness.pending(rule,
-        [input.id],
-        instance.id + ": declare one common jig frame carrying every interface and axis master in the relationship.")
-        : check(rule,
-        [input.id],
-        ToolingCheckStatus.Pass,
-        instance.id + ": source members share jig frame "
-        + common.join(", ") + "; relationship geometry and measured alignment are checked separately."));
     }
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
@@ -159,20 +188,26 @@ class ReplicationJigs {
     var stored = actual.filter(check -> check.rule.startsWith("tooling.replication."));
     stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec
-      .canonical(stored)) throw "Replication jig validation differs from source and authored jig inventory";
+      .canonical(stored)) {
+      throw "Replication jig validation differs from source and authored jig inventory";
+    }
   }
 
   /** Numerical coincidence only; this is not a fabrication tolerance or a load check.
-	 * Positions are already in master-blank coordinates, so this prerequisite is
-	 * invariant under placement of the jig and master. Contact normals and the
-	 * actual screw/pad geometry must be qualified separately.
-	 */
+   * Positions are already in master-blank coordinates, so this prerequisite is
+   * invariant under placement of the jig and master. Contact normals and the
+   * actual screw/pad geometry must be qualified separately.
+   */
   static function supportContacts(rule:String, ids:Array<String>, master:ReplicationMaster):ToolingValidation {
     var invalid:Array<String> = [];
-    for (jack in master.jacks) if (!onBoundary(master.body, jack.position)) invalid.push(jack.id);
-    if (master.jacks.length == 0) return ToolingReadiness.pending(rule + ".support-contact",
-      ids,
-      "Declare jack contacts before checking their location on the master stock.");
+    for (jack in master.jacks) {
+      if (!onBoundary(master.body, jack.position)) invalid.push(jack.id);
+    }
+    if (master.jacks.length == 0) {
+      return ToolingReadiness.pending(rule + ".support-contact",
+        ids,
+        "Declare jack contacts before checking their location on the master stock.");
+    }
     return check(rule + ".support-contact",
       ids.concat(invalid),
       invalid.length == 0 ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
@@ -197,23 +232,31 @@ class ReplicationJigs {
   }
 
   static function supports(rule:String, ids:Array<String>, master:ReplicationMaster):ToolingValidation {
-    if (master.jacks.length != 3) return check(rule + ".supports",
-      ids,
-      ToolingCheckStatus.Fail,
-      "Each master requires exactly three declared jack contacts.");
+    if (master.jacks.length != 3) {
+      return check(rule + ".supports",
+        ids,
+        ToolingCheckStatus.Fail,
+        "Each master requires exactly three declared jack contacts.");
+    }
     var p = master.jacks[0].position, q = master.jacks[1].position, r = master.jacks[2].position;
     var ax = q.x - p.x, ay = q.y - p.y, az = q.z - p.z, bx = r.x - p.x, by = r.y - p.y, bz = r.z - p.z;
     var cross = {x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx};
     var aa = ax * ax + ay * ay + az * az, bb = bx * bx + by * by + bz * bz;
     if (aa == 0
       || bb == 0
-      || cross.x * cross.x + cross.y * cross.y + cross.z * cross.z <= 1e-16 * aa * bb) return check(rule + ".supports",
-      ids,
-      ToolingCheckStatus.Fail,
-      "Master jack contacts must be distinct and non-collinear.");
-    for (jack in master.jacks) if (jack.lockReference == null) return ToolingReadiness.pending(rule + ".supports",
-      ids,
-      "Every jack requires an identified lock; actual support hardware remains unqualified.");
+      || cross.x * cross.x + cross.y * cross.y + cross.z * cross.z <= 1e-16 * aa * bb) {
+      return check(rule + ".supports",
+        ids,
+        ToolingCheckStatus.Fail,
+        "Master jack contacts must be distinct and non-collinear.");
+    }
+    for (jack in master.jacks) {
+      if (jack.lockReference == null) {
+        return ToolingReadiness.pending(rule + ".supports",
+          ids,
+          "Every jack requires an identified lock; actual support hardware remains unqualified.");
+      }
+    }
     return check(rule + ".supports",
       ids,
       ToolingCheckStatus.Pass,

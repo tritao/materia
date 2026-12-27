@@ -22,7 +22,7 @@ class MassProperties {
   public function transformed(parent_T_local:Transform3):MassProperties {
     return new MassProperties(massKg,
       parent_T_local.transformPointVec(centerOfMass),
-      inertia == null ? null : inertia.rotated(parent_T_local.rotation()));
+      inertia?.rotated(parent_T_local.rotation()));
   }
 
   /** Combine two masses expressed in the same frame via the parallel-axis theorem. */
@@ -35,8 +35,8 @@ class MassProperties {
     var second = other.massKg == 0.0 ? Inertia3.zero() : other.inertia;
     return new MassProperties(total,
       centre,
-      first == null
-      || second == null ? null : first.shifted(massKg, centerOfMass.sub(centre)).add(second.shifted(other.massKg,
+      (first == null
+      || second == null) ? null : first.shifted(massKg, centerOfMass.sub(centre)).add(second.shifted(other.massKg,
       other.centerOfMass.sub(centre))));
   }
 }

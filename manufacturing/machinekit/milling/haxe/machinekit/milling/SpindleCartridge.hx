@@ -11,9 +11,9 @@ import materia.assembly.AssemblyFrames;
  * assumed reference dimensions; the gauge line is the controlled point for G43.
  */
 class SpindleCartridge extends MachineComponent {
-  public static inline var DIAMETER:Float = 70;
-  public static inline var LENGTH:Float = 180;
-  public static inline var MAX_RPM:Float = 10000;
+  public static inline final DIAMETER:Float = 70;
+  public static inline final LENGTH:Float = 180;
+  public static inline final MAX_RPM:Float = 10000;
 
   public function new() {
     super("SPINDLE-ER20-D70", "ER20 spindle cartridge (assumed envelope)", "steel");
@@ -55,9 +55,9 @@ class SpindleCartridge extends MachineComponent {
  * Origin at the gauge line on the collet nut bottom; the holder extends along +Z.
  */
 class Er20Holder extends MachineComponent {
-  public static inline var LENGTH:Float = 25;
-  public static inline var DIAMETER:Float = 34;
-  public static inline var BORE_DIAMETER:Float = 6;
+  public static inline final LENGTH:Float = 25;
+  public static inline final DIAMETER:Float = 34;
+  public static inline final BORE_DIAMETER:Float = 6;
   public function new() {
     super("HOLDER-ER20-D6", "ER20 holder, 6 mm collet (assumed envelope)", "steel");
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));

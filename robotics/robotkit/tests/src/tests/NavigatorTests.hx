@@ -306,12 +306,16 @@ class NavigatorTests {
       status = navigator.status;
       var currentPath:Null<Path> = navigator.activePath;
       if (navigator.replanCount > 0 && currentPath != null) {
-        for (point in currentPath.poses()) if (Math.abs(point.y - goalPose.y) > 0.45) pathDetoured = true;
+        for (point in currentPath.poses()) {
+          if (Math.abs(point.y - goalPose.y) > 0.45) pathDetoured = true;
+        }
       }
       if ((switch (obstacleGoalStatus) {
         case SkillStatus.Succeeded: true;
         default: false;
-      })) break;
+      })) {
+        break;
+      }
     }
     check(detectedObstacle, "simulated LiDAR perception detects an obstacle during navigation");
     check(navigator.replanCount > 0 && pathDetoured, "Navigator replans onto a route around the detected obstacle");
@@ -363,7 +367,9 @@ class NavigatorTests {
       if ((switch (status) {
         case NavigatorStatus.Succeeded: true;
         default: false;
-      })) break;
+      })) {
+        break;
+      }
       status = navigator.update(observe(tick++), 0.02);
     }
     check((switch (status) {
@@ -383,7 +389,9 @@ class NavigatorTests {
       if ((switch (reverseStatus) {
         case NavigationStatus.Succeeded: true;
         default: false;
-      })) break;
+      })) {
+        break;
+      }
       observe(tick++);
       reverseStatus = navigation.update(0.02);
     }
@@ -396,7 +404,9 @@ class NavigatorTests {
         "simulated path follower executes and completes a reverse section");
 
     var wallColumn = 36;
-    for (y in 0...grid.height) if (y < 7 || y > 17) grid.setCell(wallColumn, y, OccupancyCell.Occupied);
+    for (y in 0...grid.height) {
+      if (y < 7 || y > 17) grid.setCell(wallColumn, y, OccupancyCell.Occupied);
+    }
     costmap.refresh();
     var narrowGoalPose = new Pose2(7.0, 0.0, 0.0);
     status = navigator.navigateTo(new NavigationGoal(narrowGoalPose, "map", 0.14, 0.2));
@@ -418,7 +428,9 @@ class NavigatorTests {
       if ((switch (status) {
         case NavigatorStatus.Succeeded: true;
         default: false;
-      })) break;
+      })) {
+        break;
+      }
       status = navigator.update(observe(tick++), 0.02);
     }
     var narrowFinal = requireLocalizationState(localization);

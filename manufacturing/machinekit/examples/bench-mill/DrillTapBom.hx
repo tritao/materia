@@ -48,7 +48,7 @@ class DrillTapBom {
       // Catalogue guides are recipe rows keyed by profile and length (HIWIN HGR/HGH): a pinned supplier part.
       case "machinekit.motion.linear-rail", "machinekit.motion.linear-rail-block": return Pinned;
       // DT8's drive cabinet: the named EL7 amplifiers, an assumed cabinet and supply.
-      case "machinekit.motion.motor-driver": return p.indexOf("LEADSHINE-") >= 0 ? Pinned : CatalogueClass;
+      case "machinekit.motion.motor-driver": return p.contains("LEADSHINE-") ? Pinned : CatalogueClass;
       // The rotary's worm set comes inside the bought unit, catalogue-class like the unit.
       case "machinekit.motion.gearbox": return CatalogueClass;
       case "machinekit.control.control-cabinet", "machinekit.power.three-phase-rectifier": return CatalogueClass;
@@ -75,8 +75,9 @@ class DrillTapBom {
       "VALLDER",
       "TS96",
       "AR155"
-    ])
+    ]) {
       if (p.startsWith(prefix)) return Pinned;
+    }
     for (prefix in [
       "INDEXER-",
       "ASSUMED-",
@@ -89,7 +90,9 @@ class DrillTapBom {
       "MILL-POWER-DRAWBAR",
       "DRAWBAR-",
       "SPINDLE-"
-    ]) if (p.startsWith(prefix)) return CatalogueClass;
+    ]) {
+      if (p.startsWith(prefix)) return CatalogueClass;
+    }
     for (prefix in [
       "ISO",
       "DIN",
@@ -105,27 +108,36 @@ class DrillTapBom {
       "NUT-",
       "SLOT-NUT",
       "SLIDE-IN"
-    ])
+    ]) {
       if (p.startsWith(prefix)) return Hardware;
-    for (prefix in ["MILL-", "CUSTOM-", "REFERENCE-HOUSING", "CASTING", "INSERT-"]) if (p.startsWith(prefix))
-      return Made;
+    }
+    for (prefix in ["MILL-", "CUSTOM-", "REFERENCE-HOUSING", "CASTING", "INSERT-"]) {
+      if (p.startsWith(prefix))
+        return Made;
+    }
     throw 'Unclassified parts-list line ${line.partNumber}: ${line.description}';
   }
 
   public static function main():Void {
     var l = new DrillTapLayout(), a = DrillTapStudy.build(l), lines = a.billOfMaterials().lines();
     var groups:Map<String, Array<BomItem>> = [], unknown:Array<String> = [];
-    for (line in lines) try classify(line) catch (_:Exception) unknown.push(line.partNumber.substr(0,
-      70) + " | type " + line.typeId
-      + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
-    if (unknown.length > 0) {
-      for (u in unknown) println("UNCLASSIFIED " + u);
-      throw '${unknown.length} unclassified parts-list lines';
+    for (line in lines) {
+      try classify(line) catch (_:Exception) unknown.push(line.partNumber.substr(0,
+        70) + " | type " + line.typeId
+        + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
+      if (unknown.length > 0) {
+        for (u in unknown) println("UNCLASSIFIED " + u);
+        throw '${unknown.length} unclassified parts-list lines';
+      }
     }
     for (line in lines) {
       var group:String = classify(line);
-      if (!groups.exists(group)) groups.set(group, []);
-      groups.get(group).push(line);
+      var bucket = groups.get(group);
+      if (bucket == null) {
+        bucket = [];
+        groups.set(group, bucket);
+      }
+      bucket.push(line);
     }
     for (group in [Pinned, CatalogueClass, Hardware, Made, Stock]) {
       var rows = groups.get(group) ?? [];
@@ -149,8 +161,10 @@ class DrillTapBom {
       });
     }
     var placed = [l.xDrive.motor.designation, l.yDrive.motor.designation, l.capacity.zLayout().motor.designation];
-    for (i in 0...3) check(selected[i].motor == placed[i],
-      'The placed ${drives[i].axis} servo is the screened one');
+    for (i in 0...3) {
+      check(selected[i].motor == placed[i],
+        'The placed ${drives[i].axis} servo is the screened one');
+    }
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();

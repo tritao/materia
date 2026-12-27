@@ -44,7 +44,9 @@ class PinionDiscSpringPack extends MachineComponent {
   public final loadedHeight:Float;
   public function new(loadedHeight:Float = 12) {
     if (!Math.isFinite(loadedHeight)
-      || loadedHeight < 11.5 || loadedHeight > 12.1375) throw "Disc pack outside assumed working range";
+      || loadedHeight < 11.5 || loadedHeight > 12.1375) {
+      throw "Disc pack outside assumed working range";
+    }
     super("PINION-DISC-PACK-ASSUMED-" + loadedHeight, "Assumed preloaded disc-spring pack", "spring steel");
     this.loadedHeight = loadedHeight;
     addFacet(new ProcurementIntent(Buy(null, null, null), [

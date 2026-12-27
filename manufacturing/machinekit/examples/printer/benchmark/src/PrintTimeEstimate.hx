@@ -23,15 +23,15 @@ private typedef Segment = {
  */
 class PrintTimeEstimate {
   /** Marlin's default `JUNCTION_DEVIATION_MM`. */
-  public static inline var JUNCTION_DEVIATION:Float = 0.013e-3;
+  public static inline final JUNCTION_DEVIATION:Float = 0.013e-3;
   /** The most an arc may stray from its chords. */
-  static inline var CHORD_SAGITTA:Float = 0.01e-3;
+  static inline final CHORD_SAGITTA:Float = 0.01e-3;
 
   /** Segments of the program's moves: their count, and in `seconds` the time. */
   public static function estimate(program:ToolpathProgram,
       axisSpeed:Array<Float>,
       axisAcceleration:Array<Float>,
-      ?junctionDeviation:Float = JUNCTION_DEVIATION):{
+      junctionDeviation:Float = JUNCTION_DEVIATION):{
         seconds:Float,
         segments:Int
       } {
@@ -59,8 +59,10 @@ class PrintTimeEstimate {
         Math.sqrt(junction[i + 1] * junction[i + 1] + 2.0 * segments[i].acceleration * segments[i].length));
       i--;
     }
-    for (k in 0...n) junction[k + 1] = Math.min(junction[k + 1],
-      Math.sqrt(junction[k] * junction[k] + 2.0 * segments[k].acceleration * segments[k].length));
+    for (k in 0...n) {
+      junction[k + 1] = Math.min(junction[k + 1],
+        Math.sqrt(junction[k] * junction[k] + 2.0 * segments[k].acceleration * segments[k].length));
+    }
     var seconds = 0.0;
     for (k in 0...n) {
       var segment = segments[k], entry = junction[k], exit = junction[k + 1], a = segment.acceleration;
@@ -85,30 +87,36 @@ class PrintTimeEstimate {
       if (length < 1e-12) return;
       var u = [dx / length, dy / length, dz / length];
       var speed = feed, acceleration = Math.POSITIVE_INFINITY;
-      for (axis in 0...3) if (Math.abs(u[axis]) > 1e-9) {
-        speed = Math.min(speed, axisSpeed[axis] / Math.abs(u[axis]));
-        acceleration = Math.min(acceleration, axisAcceleration[axis] / Math.abs(u[axis]));
+      for (axis in 0...3) {
+        if (Math.abs(u[axis]) > 1e-9) {
+          speed = Math.min(speed, axisSpeed[axis] / Math.abs(u[axis]));
+          acceleration = Math.min(acceleration, axisAcceleration[axis] / Math.abs(u[axis]));
+        }
       }
       if (!(speed > 0.0) || !Math.isFinite(acceleration) || !(acceleration
-        > 0.0)) throw 'estimate: a segment of ${length} m has speed $speed and acceleration $acceleration';
+        > 0.0)) {
+        throw 'estimate: a segment of ${length} m has speed $speed and acceleration $acceleration';
+      }
       result.push({length: length, ux: u[0], uy: u[1], uz: u[2], speed: speed, acceleration: acceleration});
     }
-    for (op in program.ops) if (op is Move(_, geometry, feed, _, _)) {
-      var length = GeometryTools.length(geometry);
-      var pieces = switch geometry {
-        case Line(_, _):
-          1;
-        case Ruled(_, _):
-          throw "estimate: print time estimate cannot represent wire station paths";
-        case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
-          var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
-          Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
-      };
-      var previous = GeometryTools.pointAt(geometry, 0.0);
-      for (piece in 1...(pieces + 1)) {
-        var next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
-        add(previous, next, feed);
-        previous = next;
+    for (op in program.ops) {
+      if (op is Move(_, geometry, feed, _, _)) {
+        var length = GeometryTools.length(geometry);
+        var pieces = switch geometry {
+          case Line(_, _):
+            1;
+          case Ruled(_, _):
+            throw "estimate: print time estimate cannot represent wire station paths";
+          case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
+            var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
+            Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
+        };
+        var previous = GeometryTools.pointAt(geometry, 0.0);
+        for (piece in 1...(pieces + 1)) {
+          var next = GeometryTools.pointAt(geometry, piece == pieces ? length : length * piece / pieces);
+          add(previous, next, feed);
+          previous = next;
+        }
       }
     }
     return result;

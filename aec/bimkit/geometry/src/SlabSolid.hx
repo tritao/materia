@@ -23,12 +23,14 @@ internal class SlabSolid {
       parts:Array<bimkit.core.PadFooting.ConcreteBox>, ?strip:bimkit.core.StripFoundation):Element {
     final tools:Array<Feature> = [];
     final labels:Array<String> = [];
-    if (strip != null) for (pour in strip.pours) {
-      final path = pour.path;
-      final points = [for (p in path) new Vector(p.x, p.y, pour.base - bottom)];
-      if (bimkit.core.PolygonRoom.area(path) < 0) points.reverse();
-      labels.push("concrete-" + tools.length);
-      tools.push(Materialize.verticalPanel(cad, points, strip.top - pour.base));
+    if (strip != null) {
+      for (pour in strip.pours) {
+        final path = pour.path;
+        final points = [for (p in path) new Vector(p.x, p.y, pour.base - bottom)];
+        if (bimkit.core.PolygonRoom.area(path) < 0) points.reverse();
+        labels.push("concrete-" + tools.length);
+        tools.push(Materialize.verticalPanel(cad, points, strip.top - pour.base));
+      }
     }
     for (p in parts) {
       if (p.path != null) {
@@ -78,7 +80,9 @@ internal class SlabSolid {
           labels.push(id);
         }
         if (panel.layers.length == 0) course(panel.id, 0, panel.thickness);
-        else for (part in panel.layers) if (part.volume > 0) course(part.layer.id, part.offset, part.layer.thickness);
+        else for (part in panel.layers) {
+          if (part.volume > 0) course(part.layer.id, part.offset, part.layer.thickness);
+        }
         final stack = cad.add(new ToolCollectionFeature(tools, labels));
         cad.trackFeatureCreation(stack);
         final slab = cad.createElement(label, stack);

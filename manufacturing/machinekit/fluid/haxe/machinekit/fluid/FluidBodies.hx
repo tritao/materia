@@ -40,8 +40,8 @@ class FluidBodies {
   }
 
   /** The front face (y = -depth / 2), drilled along +Y: the face's x is the part's, its y runs down (-Z). */
-  public static function front(depth:Float):materia.assembly.AssemblyRecord
-    .AssemblyFrame return AssemblyFrames.fromRotationMatrix(0, -depth / 2, 0, [
+  public static function front(depth:Float):materia.assembly.AssemblyRecord.AssemblyFrame return AssemblyFrames.fromRotationMatrix(0,
+    -depth / 2, 0, [
       1,
       0,
       0,

@@ -18,28 +18,35 @@ class ComponentFamily {
       variantParameter:String = "variant") {
     if (id == null || id == "" || interfaceId == null
       || interfaceId == "" || recipe == null || variants == null || variants.length == 0
-      || recipe.materialEditable)
+      || recipe.materialEditable) {
       throw "Manufacturing family needs an interface, variants and a process-locked material recipe";
-    var ids:Array<String> = [];
+    }
+    final ids:Array<String> = [];
     for (variant in variants) {
-      if (ids.indexOf(variant.id) >= 0) throw 'Duplicate manufacturing variant ${variant.id}';
+      if (ids.contains(variant.id)) throw 'Duplicate manufacturing variant ${variant.id}';
       ids.push(variant.id);
     }
     var found = false;
-    for (parameter in recipe.parameters()) if (parameter.name == variantParameter) switch parameter.type {
-      case Choice(options):
-        if (options.length != ids.length) throw "Family variants differ from recipe choices";
-        for (variantId in ids) if (options.indexOf(variantId) < 0) throw "Family variant is absent from recipe";
-        found = true;
-      default:
-        throw "Family variant must be a choice parameter";
+    for (parameter in recipe.parameters()) {
+      if (parameter.name == variantParameter) {
+        switch parameter.type {
+          case Choice(options):
+            if (options.length != ids.length) throw "Family variants differ from recipe choices";
+            for (variantId in ids) {
+              if (!options.contains(variantId)) throw "Family variant is absent from recipe";
+            }
+            found = true;
+          default:
+            throw "Family variant must be a choice parameter";
+        }
+      }
     }
     if (!found) throw "Recipe has no manufacturing variant choice";
-    var keys:Array<String> = [];
+    final keys:Array<String> = [];
     for (variant in variants) {
       materialkit.MaterialLibrary.fromSpec(variant.material);
-      var key = recipe.bomKey(recipe.defaults().setToken(variantParameter, variant.id));
-      if (keys.indexOf(key) >= 0) throw "Manufacturing variants must have distinct BOM keys";
+      final key = recipe.bomKey(recipe.defaults().setToken(variantParameter, variant.id));
+      if (keys.contains(key)) throw "Manufacturing variants must have distinct BOM keys";
       keys.push(key);
     }
     this.id = id;
@@ -51,12 +58,14 @@ class ComponentFamily {
   }
   public function variants():ReadonlyArray<ManufacturingVariant> return alternatives;
   public function variant(id:String):ManufacturingVariant {
-    for (item in alternatives) if (item.id == id) return item;
+    for (item in alternatives) {
+      if (item.id == id) return item;
+    }
     throw 'Unknown manufacturing variant "$id" in "${this.id}"';
   }
   public function create(variantId:String, ?values:ComponentValues):MachineComponent {
     variant(variantId);
-    var inputs = values == null ? new ComponentValues() : values.copy();
+    final inputs = values == null ? new ComponentValues() : values.copy();
     inputs.setToken(variantParameter, variantId);
     return recipe.create(inputs);
   }

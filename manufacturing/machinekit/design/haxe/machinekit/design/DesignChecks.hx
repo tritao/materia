@@ -11,9 +11,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class DesignChecks {
   public static function minimum(out:Diagnostics, subject:String, measured:Float, required:Float):Void {
     if (!Math.isFinite(measured) || !Math.isFinite(required) || required <= 0) throw "Invalid design limit";
-    if (measured + 1e-6 < required) out.error("design.minimum-material",
-      subject,
-      '$subject: measured $measured mm, requires at least $required mm');
+    if (measured + 1e-6 < required) {
+      out.error("design.minimum-material",
+        subject,
+        '$subject: measured $measured mm, requires at least $required mm');
+    }
   }
 
   public static function blindFastener(out:Diagnostics,
@@ -31,9 +33,13 @@ class DesignChecks {
     // Zero is a physical flat-bottom bore, not an unknown drill point.
     if (!Math.isFinite(drillTip) || drillTip < 0) throw "Invalid blind drill point";
     for (v in [length, grip, threadDepth, cylindricalDrillDepth, thickness,
-      minEngagement, minTipGap, minBack]) if (!Math.isFinite(v) || v <= 0) throw "Invalid blind fastener stack";
+      minEngagement, minTipGap, minBack]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Invalid blind fastener stack";
+    }
     if (reliefStart != null && (!Math.isFinite(reliefStart) || reliefStart <= 0 || Math.abs(reliefStart - threadDepth)
-      > 1e-8 || reliefStart >= cylindricalDrillDepth)) throw "Invalid blind thread relief";
+      > 1e-8 || reliefStart >= cylindricalDrillDepth)) {
+      throw "Invalid blind thread relief";
+    }
     minimum(out, subject + " thread engagement", Math.min(length - grip, threadDepth), minEngagement);
     var tipLimit = reliefStart == null ? threadDepth : cylindricalDrillDepth;
     minimum(out, subject + " screw tip gap", tipLimit - (length - grip), minTipGap);
@@ -51,21 +57,25 @@ class DesignChecks {
     var dot = u.x * v.x + u.y * v.y + u.z * v.z;
     var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, axial = dx * u.x + dy * u.y + dz * u.z;
     var error = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - axial * axial));
-    if (error > tolerance || Math.abs(dot) < 0.999999) out.error("design.fastener-axis",
-      subject,
-      '$subject: transverse offset $error mm, axis dot product $dot');
+    if (error > tolerance || Math.abs(dot) < 0.999999) {
+      out.error("design.fastener-axis",
+        subject,
+        '$subject: transverse offset $error mm, axis dot product $dot');
+    }
   }
 
   /** Required ligament ring/shell must be wholly contained in the actual cut solid.
-	 * This catches nearby holes and pockets as well as the outer boundary.
-	 */
+   * This catches nearby holes and pockets as well as the outer boundary.
+   */
   public static function material(out:Diagnostics, subject:String, required:Part, host:Part):Void {
     var common = required.intersect(host);
     var missing = required.volume() - common.volume();
     common.close();
-    if (missing > 1e-5) out.error("design.material-envelope",
-      subject,
-      '$subject: required material envelope missing $missing mm^3');
+    if (missing > 1e-5) {
+      out.error("design.material-envelope",
+        subject,
+        '$subject: required material envelope missing $missing mm^3');
+    }
   }
 
   /** Include clearance in the envelope itself. No exemptions for touching a tool shaft. */
@@ -74,9 +84,11 @@ class DesignChecks {
     for (obstacle in obstacles) {
       var common = envelope.intersect(obstacle.part), volume = common.volume();
       common.close();
-      if (volume > 1e-5) out.error("design.access-blocked",
-        subject + "/" + obstacle.id,
-        '$subject blocked by ${obstacle.id}: $volume mm^3 of required clearance');
+      if (volume > 1e-5) {
+        out.error("design.access-blocked",
+          subject + "/" + obstacle.id,
+          '$subject blocked by ${obstacle.id}: $volume mm^3 of required clearance');
+      }
     }
   }
 }

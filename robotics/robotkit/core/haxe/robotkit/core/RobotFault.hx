@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 /** Transport-independent fault reported by a logical robot. */
 class RobotFault {
   public final id:RobotId;

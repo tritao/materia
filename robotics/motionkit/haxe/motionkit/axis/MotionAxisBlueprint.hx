@@ -22,27 +22,39 @@ class MotionAxisBlueprint {
       jointIds:Array<String>,
       lowerLimit:Float,
       upperLimit:Float,
-      ?maxVelocity:Float = 0.0,
-      ?maxAcceleration:Float = 0.0,
+      maxVelocity:Float = 0.0,
+      maxAcceleration:Float = 0.0,
       ?homePosition:Float,
       ?jointScales:Array<Float>,
       ?jointOffsets:Array<Float>) {
     if (id == null || id.trim() == "") throw "Motion axis needs a non-empty ID";
     if (jointIds == null || jointIds.length == 0) throw 'Motion axis "$id" needs at least one joint';
     if (!Math.isFinite(lowerLimit)
-      || !Math.isFinite(upperLimit) || lowerLimit > upperLimit) throw 'Motion axis "$id" has invalid logical limits';
+      || !Math.isFinite(upperLimit) || lowerLimit > upperLimit) {
+      throw 'Motion axis "$id" has invalid logical limits';
+    }
     requireNonnegative(maxVelocity, "maximum velocity", id);
     requireNonnegative(maxAcceleration, "maximum acceleration", id);
-    var scales = jointScales == null ? [for (_ in jointIds) 1.0] : jointScales.copy();
-    var offsets = jointOffsets == null ? [for (_ in jointIds) 0.0] : jointOffsets.copy();
+    var scales = jointScales?.copy() ?? [for (_ in jointIds) 1.0];
+    var offsets = jointOffsets?.copy() ?? [for (_ in jointIds) 0.0];
     if (scales.length != jointIds.length
-      || offsets.length != jointIds.length) throw 'Motion axis "$id" joint mapping lengths do not match';
-    for (scale in scales) if (!Math.isFinite(scale)
-      || scale == 0.0) throw 'Motion axis "$id" has an invalid joint scale';
-    for (offset in offsets) if (!Math.isFinite(offset)) throw 'Motion axis "$id" has an invalid joint offset';
-    var chosenHome = homePosition == null ? lowerLimit : homePosition;
+      || offsets.length != jointIds.length) {
+      throw 'Motion axis "$id" joint mapping lengths do not match';
+    }
+    for (scale in scales) {
+      if (!Math.isFinite(scale)
+        || scale == 0.0) {
+        throw 'Motion axis "$id" has an invalid joint scale';
+      }
+    }
+    for (offset in offsets) {
+      if (!Math.isFinite(offset)) throw 'Motion axis "$id" has an invalid joint offset';
+    }
+    var chosenHome = homePosition ?? lowerLimit;
     if (!Math.isFinite(chosenHome) || chosenHome < lowerLimit
-      || chosenHome > upperLimit) throw 'Motion axis "$id" home position is outside its limits';
+      || chosenHome > upperLimit) {
+      throw 'Motion axis "$id" home position is outside its limits';
+    }
     this.id = id;
     this.jointIds = jointIds.copy();
     this.lowerLimit = lowerLimit;

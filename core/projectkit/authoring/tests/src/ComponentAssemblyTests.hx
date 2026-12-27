@@ -296,10 +296,12 @@ function fullRegistry():ComponentRegistry {
   final asmBp = opened.toBlueprint("acme.gantry", "1.0");
   final promoted = asmBp.port("mainShaft");
   Expect.that(promoted != null);
-  if (promoted != null) switch promoted.anchor {
-    case DatumFrame(p):
-      Expect.that(Math.abs(p.ox - 100.0) < 1e-6 && Math.abs(p.oz - 120.0) < 1e-6);
-    default: Expect.that(false);
+  if (promoted != null) {
+    switch promoted.anchor {
+      case DatumFrame(p):
+        Expect.that(Math.abs(p.ox - 100.0) < 1e-6 && Math.abs(p.oz - 120.0) < 1e-6);
+      default: Expect.that(false);
+    }
   }
 
   // Inspect precedence, formula flags, equal-value pins, and canReset.
@@ -726,7 +728,9 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.equal(bom.length, 3);
 
   function findLine(pn:String):Null<BomLine> {
-    for (line in bom) if (line.partNumber == pn) return line;
+    for (line in bom) {
+      if (line.partNumber == pn) return line;
+    }
     return null;
   }
 
@@ -1023,24 +1027,28 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Promoted DatumFrame port transforms child port (0,0,120) through rotated occurrence pose (120,15,0, yaw=90).
   final shaftPort = leftBp.port("drive_shaft");
   Expect.that(shaftPort != null);
-  if (shaftPort != null) switch shaftPort.anchor {
-    case DatumFrame(p):
-      Expect.that(Math.abs(p.ox - 120.0) < 1e-6);
-      Expect.that(Math.abs(p.oy - 15.0) < 1e-6);
-      Expect.that(Math.abs(p.oz - 120.0) < 1e-6);
-      Expect.that(Math.abs(p.xy - 1.0) < 1e-6); // yaw = 90deg rotated X-axis to +Y
-    default:
-      Expect.that(false);
+  if (shaftPort != null) {
+    switch shaftPort.anchor {
+      case DatumFrame(p):
+        Expect.that(Math.abs(p.ox - 120.0) < 1e-6);
+        Expect.that(Math.abs(p.oy - 15.0) < 1e-6);
+        Expect.that(Math.abs(p.oz - 120.0) < 1e-6);
+        Expect.that(Math.abs(p.xy - 1.0) < 1e-6); // yaw = 90deg rotated X-axis to +Y
+      default:
+        Expect.that(false);
+    }
   }
   // Promoted TopologyAnchor port references child occurrence ID directly for BlueprintCompiler compatibility.
   final flangePort = leftBp.port("drive_flange");
   Expect.that(flangePort != null);
-  if (flangePort != null) switch flangePort.anchor {
-    case TopologyAnchor(sel):
-      Expect.equal(sel.feature, "drv");
-      Expect.equal(sel.selector, "front");
-    default:
-      Expect.that(false);
+  if (flangePort != null) {
+    switch flangePort.anchor {
+      case TopologyAnchor(sel):
+        Expect.equal(sel.feature, "drv");
+        Expect.equal(sel.selector, "front");
+      default:
+        Expect.that(false);
+    }
   }
 
   // Deterministic hashing: repeated open produces identical hash; different param gives distinct hash.
@@ -1056,7 +1064,9 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Automatic BOM rollup across BOTH sub-assembly instances (child purchasing facets + sub-assembly bomItem)!
   final bom = opened.billOfMaterials();
   function bomQty(pn:String):Float {
-    for (line in bom) if (line.partNumber == pn) return line.quantity;
+    for (line in bom) {
+      if (line.partNumber == pn) return line.quantity;
+    }
     return -1.0;
   }
   Expect.equal(bomQty("MK-HEAD-350A"), 2.0); // 1 per sub-assembly * 2 instances
@@ -1203,11 +1213,13 @@ function welderHeadDescriptor():ComponentDescriptor {
 
   final tipPort = eval.ports[0].resolved;
   Expect.that(tipPort != null);
-  if (tipPort != null) switch tipPort.anchor {
-    case DatumFrame(tp):
-      Expect.that(Math.abs(tp.ox - 250.0) < 1e-6 && Math.abs(tp.oy - 200.0) < 1e-6);
-    default:
-      Expect.that(false);
+  if (tipPort != null) {
+    switch tipPort.anchor {
+      case DatumFrame(tp):
+        Expect.that(Math.abs(tp.ox - 250.0) < 1e-6 && Math.abs(tp.oy - 200.0) < 1e-6);
+      default:
+        Expect.that(false);
+    }
   }
 
   // withJointValues overrides from REST poses (not cumulative!) and supports keying by mate #id OR toInstance!
@@ -1395,10 +1407,12 @@ function welderHeadDescriptor():ComponentDescriptor {
   // Promoted sensor_tip port (+25mm Z from sensor.pose) -> (110, 70, 180)!
   final tip1 = eval1.ports[0].resolved;
   Expect.that(tip1 != null);
-  if (tip1 != null) switch tip1.anchor {
-    case DatumFrame(tp):
-      Expect.that(Math.abs(tp.ox - 110.0) < 1e-6 && Math.abs(tp.oy - 70.0) < 1e-6 && Math.abs(tp.oz - 180.0) < 1e-6);
-    default: Expect.that(false);
+  if (tip1 != null) {
+    switch tip1.anchor {
+      case DatumFrame(tp):
+        Expect.that(Math.abs(tp.ox - 110.0) < 1e-6 && Math.abs(tp.oy - 70.0) < 1e-6 && Math.abs(tp.oz - 180.0) < 1e-6);
+      default: Expect.that(false);
+    }
   }
 
   // Reversed fixed mate (`side_sensor.base -> frame.side`):
@@ -1481,10 +1495,12 @@ function welderHeadDescriptor():ComponentDescriptor {
   Expect.that(Math.abs(rCap.xy - 1.0) < 1e-6);
   final rotTip = krRotated.ports[0].resolved;
   Expect.that(rotTip != null);
-  if (rotTip != null) switch rotTip.anchor {
-    case DatumFrame(tp):
-      Expect.that(Math.abs(tp.ox - 100.0) < 1e-6 && Math.abs(tp.oy - 300.0) < 1e-6);
-    default: Expect.that(false);
+  if (rotTip != null) {
+    switch rotTip.anchor {
+      case DatumFrame(tp):
+        Expect.that(Math.abs(tp.ox - 100.0) < 1e-6 && Math.abs(tp.oy - 300.0) < 1e-6);
+      default: Expect.that(false);
+    }
   }
 
   // 5. Ungrounded cycle A <-> B fails gracefully with `assembly.rigidMateCycle` (no infinite loop, no crash).

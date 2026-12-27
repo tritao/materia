@@ -21,7 +21,9 @@ private class ReuseWall implements PlannerSpace {
     return [for (i in 0...count) {
       var x = edges[4 * i], y = edges[4 * i + 1], dx = edges[4 * i + 2] - x, dy = edges[4 * i + 3] - y;
       var clear = true;
-      if (dx == 0) clear = Math.abs(x) > 0.05 || Math.abs(y) < 0.15 && Math.abs(y + dy) < 0.15;
+      if (dx == 0) {
+        clear = Math.abs(x) > 0.05 || (Math.abs(y) < 0.15 && Math.abs(y + dy) < 0.15);
+      }
       else {
         var a = (-0.05 - x) / dx, b = (0.05 - x) / dx;
         var enter = Math.max(0, Math.min(a, b)), exit = Math.min(1, Math.max(a, b));
@@ -63,11 +65,11 @@ class TendingReachReuseChecks {
     var absent = TendingReachReuse.route(wall, null, from, to, timing);
     require(!absent.reused && absent.positions != null, "a missing route is planned");
     var f = materia.assembly.AssemblyFrames.identity(), baseMalformed = f;
-    var malformed:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseMalformed.x, baseMalformed.y,
+    var malformed:AssemblyFrame = new AssemblyFrame(baseMalformed.x, baseMalformed.y,
       baseMalformed.z, baseMalformed.qx, baseMalformed.qy, baseMalformed.qz, 2);
     require(!TendingReachReuse.sameFrame(f, malformed), "malformed quaternion is refused");
     var baseOpposite = f;
-    var opposite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseOpposite.x, baseOpposite.y,
+    var opposite:AssemblyFrame = new AssemblyFrame(baseOpposite.x, baseOpposite.y,
       baseOpposite.z, baseOpposite.qx, baseOpposite.qy, baseOpposite.qz, -1);
     require(TendingReachReuse.sameFrame(f, opposite), "quaternion sign does not change the target rotation");
 
@@ -97,10 +99,11 @@ class TendingReachReuseChecks {
     require(repairedCell.transfers.length == count
       && TendingReachReuse.findRoute(repairedCell, removed.request) != null,
       "the real cell repairs its missing route");
-    for (retained in changed.transfers)
+    for (retained in changed.transfers) {
       require(materia.project.CanonicalJson.write(TendingReachReuse.findRoute(repairedCell,
         retained.request)) == materia.project.CanonicalJson.write(retained.positions),
         "repair retains every unaffected real-cell route exactly");
+    }
     require(changed.transfers.length == count - 1, "real-cell repair leaves its input certificate untouched");
     println('Tending reuse checks passed ($assertions assertions)');
   }

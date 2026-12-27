@@ -4,8 +4,13 @@ import archkit.Plan;
 import std.test.Expect;
 
 function familyOpening(plan:Plan, id:String):bimkit.core.Opening {
-  for (level in plan.levels) for (wall in level.walls) for (cut in wall.openings)
-    if (cut.id == id) return cut;
+  for (level in plan.levels) {
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        if (cut.id == id) return cut;
+      }
+    }
+  }
   throw new Exception("Missing opening " + id);
 }
 

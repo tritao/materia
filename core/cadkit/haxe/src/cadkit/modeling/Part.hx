@@ -6,7 +6,7 @@ import cadkit.PhysicalProperties;
 import cadkit.Shape;
 import cadkit.ShapeKey;
 import cadkit.cache.OpCache;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Plane as Plane;
 
 /** Solid results may contain zero, one, or several solids. */
 class Part extends Model {
@@ -76,7 +76,9 @@ class Part extends Model {
   /** Cylinder starting at `origin` along a finite direction. */
   public static function cylinderAlong(radius:Float, origin:Vector, direction:Vector, length:Float):Part {
     if (!(radius > 0)
-      || !(length > 0) || origin == null || direction == null) throw "Cylinder needs a positive radius and length";
+      || !(length > 0) || origin == null || direction == null) {
+      throw "Cylinder needs a positive radius and length";
+    }
     var axis = direction.normalized();
     var reference = Math.abs(axis.z) < 0.9 ? Vector.Z() : Vector.X();
     var xDirection = reference.subtract(axis.scale(reference.dot(axis))).normalized();
@@ -95,12 +97,12 @@ class Part extends Model {
   }
 
   /**
-	 * Fuse borrowed parts into an independently owned result.
-	 *
-	 * The parts are fused as a balanced tree: each boolean joins two halves of similar size, so most of them work on small
-	 * shapes. Fusing them one after another instead grows one result through every step, and each boolean (and the validity
-	 * check after it) pays for everything fused so far; for a frame of dozens of members that was most of the time to build it.
-	 */
+   * Fuse borrowed parts into an independently owned result.
+   *
+   * The parts are fused as a balanced tree: each boolean joins two halves of similar size, so most of them work on small
+   * shapes. Fusing them one after another instead grows one result through every step, and each boolean (and the validity
+   * check after it) pays for everything fused so far; for a frame of dozens of members that was most of the time to build it.
+   */
   public static function fuseAll(parts:Array<Part>):Part {
     if (parts.length == 0) throw "Fuse needs at least one part";
     // Keyed unnamed parts go to one native general fuse: OCCT intersects them all in one pass, without the ever larger
@@ -108,8 +110,12 @@ class Part extends Model {
     // their names are carried pair by pair, and fusing them at once would rename their faces.
     if (parts.length > 2) {
       var fusable = true;
-      for (part in parts) if (part.shape.key == null || part.shape.threadAttributes.length > 0
-        || !part.shape.isUnnamed()) fusable = false;
+      for (part in parts) {
+        if (part.shape.key == null || part.shape.threadAttributes.length > 0
+          || !part.shape.isUnnamed()) {
+          fusable = false;
+        }
+      }
       if (fusable) return new Part(parts[0].shape.fuseMany([for (index in 1...parts.length) parts[index].shape]));
     }
     return fuseRange(parts, 0, parts.length);
@@ -128,7 +134,7 @@ class Part extends Model {
       return result;
     } catch (error:Exception) {
       left.close();
-      if (right != null) right.close();
+      right?.close();
       throw error;
     }
   }
@@ -139,14 +145,16 @@ class Part extends Model {
    * `combine`, with its history.
    */
   static function joined(a:Part, b:Part, mode:Mode):Part {
-    if (a.shape.key != null && b.shape.key != null) return new Part(switch mode {
-      case Add:
-        a.shape.fuse(b.shape);
-      case Subtract:
-        a.shape.cut(b.shape);
-      case Intersect:
-        a.shape.common(b.shape);
-    });
+    if (a.shape.key != null && b.shape.key != null) {
+      return new Part(switch mode {
+        case Add:
+          a.shape.fuse(b.shape);
+        case Subtract:
+          a.shape.cut(b.shape);
+        case Intersect:
+          a.shape.common(b.shape);
+      });
+    }
     return a.combine(b, mode);
   }
 
@@ -239,9 +247,9 @@ class Part extends Model {
   public function refined():Part return fromOperation(shape.refineOperation());
 
   /**
-		This part with every face, edge and vertex name prefixed by `tag:` (plans/TOPOLOGICAL_NAMING.md): name the bodies
-		a part is built from (`plate`, `bore`) so their faces keep telling apart, and stay findable, as parameters change.
-	**/
+    This part with every face, edge and vertex name prefixed by `tag:` (plans/TOPOLOGICAL_NAMING.md): name the bodies
+    a part is built from (`plate`, `bore`) so their faces keep telling apart, and stay findable, as parameters change.
+   **/
   public function named(tag:String):Part {
     return new Part(shape.stamped(tag, []));
   }
@@ -252,12 +260,16 @@ class Part extends Model {
     // Several keyed tools go to one native cut (OCCT subtracts overlapping tools itself): no fuse of the tools first.
     if (tools.length > 1 && shape.key != null && shape.threadAttributes.length == 0) {
       var cuttable = true;
-      for (tool in tools) if (tool.shape.key == null || tool.shape.threadAttributes.length > 0) cuttable = false;
+      for (tool in tools) {
+        if (tool.shape.key == null || tool.shape.threadAttributes.length > 0) cuttable = false;
+      }
       if (cuttable) {
         var many = new Part(shape.cutMany([for (tool in tools) tool.shape]));
-        if (cadkit.cache.DiskStore.verifying()) try checkAgainstFusedTools(many, tools) catch (error:Exception) {
-          many.close();
-          throw error;
+        if (cadkit.cache.DiskStore.verifying()) {
+          try checkAgainstFusedTools(many, tools) catch (error:Exception) {
+            many.close();
+            throw error;
+          }
         }
         return many;
       }

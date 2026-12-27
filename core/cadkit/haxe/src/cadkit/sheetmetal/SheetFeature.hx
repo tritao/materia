@@ -33,17 +33,21 @@ class SheetFeature extends Feature {
 
   /** An isolated copy of the last committed graph; edits cannot bypass document parameters. */
   public function sheet():Sheet {
-    if (committedSheet == null) throw new SheetDiagnosis("sheet.feature-not-evaluated",
-      "Sheet feature has no committed graph",
-      ["feature:" + id.toInt()]);
+    if (committedSheet == null) {
+      throw new SheetDiagnosis("sheet.feature-not-evaluated",
+        "Sheet feature has no committed graph",
+        ["feature:" + id.toInt()]);
+    }
     return committedSheet.copy();
   }
 
   /** Downstream features consume the graph corresponding to the context's staged or committed solid. */
   public function sheetForEvaluation(context:EvaluationContext):Sheet {
-    if (document != context.owner()) throw new SheetDiagnosis("sheet.feature-owner",
-      "Sheet feature belongs to a different document",
-      ["feature:" + id.toInt()]);
+    if (document != context.owner()) {
+      throw new SheetDiagnosis("sheet.feature-owner",
+        "Sheet feature belongs to a different document",
+        ["feature:" + id.toInt()]);
+    }
     context.shape(this);
     if (stagedContext == context && stagedSheet != null) return stagedSheet.copy();
     return sheet();
@@ -51,9 +55,11 @@ class SheetFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var ev = evaluator;
-    if (ev == null) throw new SheetDiagnosis("sheet.missing-evaluator",
-      "Sheet feature has no graph evaluator",
-      ["feature:" + id.toInt()]);
+    if (ev == null) {
+      throw new SheetDiagnosis("sheet.missing-evaluator",
+        "Sheet feature has no graph evaluator",
+        ["feature:" + id.toInt()]);
+    }
     var graph = ev.buildSheet(context);
     var shape = SheetSolid.build(graph, graph.folded());
     stagedSheet = graph;

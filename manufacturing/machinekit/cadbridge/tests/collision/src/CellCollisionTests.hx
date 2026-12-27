@@ -67,7 +67,9 @@ class CellCollisionTests {
     assembly.add("fixture", AssemblyFrames.translation(200, 0, 0));
     var definition = assembly.definition("snapshot-authored-pieces");
     var componentIndex = -1;
-    for (i in 0...definition.definitions.length) if (definition.definitions[i].id == "fixture") componentIndex = i;
+    for (i in 0...definition.definitions.length) {
+      if (definition.definitions[i].id == "fixture") componentIndex = i;
+    }
     var component = definition.definitions[componentIndex];
     // 100x100x10 mm plate with a 20x20 mm centered through-hole partitioned into 4 convex solids.
     var pieces = [
@@ -134,7 +136,9 @@ class CellCollisionTests {
     cellAssembly.add("fixture", AssemblyFrames.translation(200, 0, 0));
     var cellDef = cellAssembly.definition("cad-kinematic-cell");
     var cellCompIndex = -1;
-    for (i in 0...cellDef.definitions.length) if (cellDef.definitions[i].id == "fixture") cellCompIndex = i;
+    for (i in 0...cellDef.definitions.length) {
+      if (cellDef.definitions[i].id == "fixture") cellCompIndex = i;
+    }
     var cellComp = cellDef.definitions[cellCompIndex];
     cellDef.definitions[cellCompIndex] = {
       id: cellComp.id,
@@ -340,7 +344,7 @@ class CellCollisionTests {
       rootPose = Transform3.from(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1))
     };
     RobotCollision.describe(description, arm(), flagged);
-    check(description.assumptions.filter(a -> a.contains("self-collision")).length == 1,
+    check(description.assumptions.count(a -> a.contains("self-collision")) == 1,
       "the self-collision opt-out is recorded as ignored");
     world.dispose();
   }
@@ -397,8 +401,10 @@ class CellCollisionTests {
         world.setBodyPose(probeBody, Transform3.fromTranslation(p[0], p[1], p[2]));
         var nearest = Math.POSITIVE_INFINITY;
         for (d in world.pairDistances([for (o in objects) new CollisionPair(probe,
-          o, probeBody, -1)])) nearest = Math.min(nearest,
-          d.distance + 1e-7);
+          o, probeBody, -1)])) {
+          nearest = Math.min(nearest,
+            d.distance + 1e-7);
+        }
         worst = Math.max(worst, nearest);
       }
       t += 3;

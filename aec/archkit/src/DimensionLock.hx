@@ -9,8 +9,11 @@ class DimensionLock {
   static function axis(horizontal:Bool):String return horizontal ? "width" : "depth";
 
   static function find(plan:Plan, id:String, horizontal:Bool):Null<LockInput> {
-    for (level in plan.binding.value.level) for (lock in level.lock)
-      if (lock.room == id && lock.header.labels[0] == axis(horizontal)) return lock;
+    for (level in plan.binding.value.level) {
+      for (lock in level.lock) {
+        if (lock.room == id && lock.header.labels[0] == axis(horizontal)) return lock;
+      }
+    }
     return null;
   }
 
@@ -40,8 +43,11 @@ class DimensionLock {
   }
 
   public static function pinned(plan:Plan, target:String, name:String):Bool {
-    for (level in plan.binding.value.level) for (lock in level.lock)
-      if (lock.target == target && lock.header.labels[0] == name) return true;
+    for (level in plan.binding.value.level) {
+      for (lock in level.lock) {
+        if (lock.target == target && lock.header.labels[0] == name) return true;
+      }
+    }
     return false;
   }
 
@@ -51,15 +57,19 @@ class DimensionLock {
   static function value(level:bimkit.core.Storey, target:String, name:String):Result<Float, String> {
     for (wall in level.walls) {
       if (wall.id == target && name == "length") return Ok(wall.length);
-      for (cut in wall.openings) if (cut.id == target) return switch name {
-        case "offset": Ok(cut.along);
-        case "end": Ok(wall.length - cut.along - cut.width);
-        case "opening": Ok(cut.width);
-        case "centreOffset": Ok(cut.along + cut.width / 2);
-        case "centreEnd": Ok(wall.length - cut.along - cut.width / 2);
-        case "centred": Ok(Math.abs(cut.along + cut.width / 2 - wall.length / 2));
-        default: Err("Unknown opening dimension");
-      };
+      for (cut in wall.openings) {
+        if (cut.id == target) {
+          return switch name {
+            case "offset": Ok(cut.along);
+            case "end": Ok(wall.length - cut.along - cut.width);
+            case "opening": Ok(cut.width);
+            case "centreOffset": Ok(cut.along + cut.width / 2);
+            case "centreEnd": Ok(wall.length - cut.along - cut.width / 2);
+            case "centred": Ok(Math.abs(cut.along + cut.width / 2 - wall.length / 2));
+            default: Err("Unknown opening dimension");
+          };
+        }
+      }
     }
     return Err('Unlock $name of #$target before removing or replacing it');
   }
@@ -69,12 +79,17 @@ class DimensionLock {
     final level = plan.levels[index];
     final mm = try value(level, target, name);
     if (enabled && name == "centred" && mm != 0) return Err("Centre the opening first");
-    for (l in plan.binding.value.level) if (l.header.id == level.id) for (lock in l.lock)
-      if (lock.target == target && lock.header.labels[0] == name) {
-      if (enabled) return Ok(plan);
-      final block = plan.binding.document.byId(try Plan.identity(lock.header));
-      if (block == null) return Err("Missing dimension lock");
-      return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
+    for (l in plan.binding.value.level) {
+      if (l.header.id == level.id) {
+        for (lock in l.lock) {
+          if (lock.target == target && lock.header.labels[0] == name) {
+            if (enabled) return Ok(plan);
+            final block = plan.binding.document.byId(try Plan.identity(lock.header));
+            if (block == null) return Err("Missing dimension lock");
+            return plan.resolveBinding(try plan.binding.restructure([Delete(block)]));
+          }
+        }
+      }
     }
     if (!enabled) return Ok(plan);
     final parent = plan.binding.document.byId(level.id);
@@ -86,11 +101,14 @@ class DimensionLock {
   internal static function measure(plan:Plan, levelId:String, lock:LockInput):Result<ClearDimension, String> {
     final name = lock.header.labels[0];
     if (name != "width" && name != "depth") return Err('Unknown dimension "$name"');
-    for (i in 0...plan.levels.length) if (plan.levels[i].id == levelId)
-      return switch ClearDimension.bind(plan, i, lock.room, name == "width") {
-        case Ok(value): Ok(value);
-        case Err(_): Err('Missing clear $name of room #${lock.room}. Unlock before removing the room');
-      };
+    for (i in 0...plan.levels.length) {
+      if (plan.levels[i].id == levelId) {
+        return switch ClearDimension.bind(plan, i, lock.room, name == "width") {
+          case Ok(value): Ok(value);
+          case Err(_): Err('Missing clear $name of room #${lock.room}. Unlock before removing the room');
+        };
+      }
+    }
     return Err('Missing level #$levelId');
   }
 
@@ -110,7 +128,9 @@ class DimensionLock {
         final block = plan.binding.document.byId(key);
         final length = block?.field("length");
         if (length == null || lock.length.amount < 0
-          || (lock.room != null && lock.length.amount == 0)) return Err('Invalid lock #$key');
+          || (lock.room != null && lock.length.amount == 0)) {
+          return Err('Invalid lock #$key');
+        }
         switch length.expression {
           case Decimal(_, _):
           default: return Err('Lock #$key needs a literal length');

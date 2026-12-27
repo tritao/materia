@@ -14,15 +14,21 @@ class SupportFamilyChecks {
         holes:Array<{position:Array<Float>, overlapMm3:Float, controlMm3:Float, pass:Bool}> = [];
       var positions:Array<Vector> = [];
       if (s.base) {
-        for (x in [-s.pitch / 2, s.pitch / 2]) for (z in (s.longitudinalPitch == 0 ? [0.0] : [
-          -s.longitudinalPitch / 2,
-          s.longitudinalPitch / 2
-        ])) positions.push(new Vector(x,
-          0,
-          z));
+        for (x in [-s.pitch / 2, s.pitch / 2]) {
+          for (z in (s.longitudinalPitch == 0 ? [0.0] : [
+            -s.longitudinalPitch / 2,
+            s.longitudinalPitch / 2
+          ])) {
+            positions.push(new Vector(x,
+              0,
+              z));
+          }
+        }
       } else {
         var offset = s.pitch / Math.sqrt(8);
-        for (x in [-offset, offset]) for (y in [-offset, offset]) positions.push(new Vector(x, y, 0));
+        for (x in [-offset, offset]) {
+          for (y in [-offset, offset]) positions.push(new Vector(x, y, 0));
+        }
       }
       for (p in positions) {
         var tool = PartRecordings.evaluate(b -> s.base
@@ -52,9 +58,13 @@ class SupportFamilyChecks {
       common.close();
       probe.close();
       var failed = false;
-      for (h in holes) if (!h.pass) failed = true;
+      for (h in holes) {
+        if (!h.pass) failed = true;
+      }
       if (failed != (model == "FK17"
-        || model == "FF17") || shaft > 0.001) throw "Unexpected support probe result: " + model;
+        || model == "FF17") || shaft > 0.001) {
+        throw "Unexpected support probe result: " + model;
+      }
       rows.push(materia.project.CanonicalJson.toJsonValue({
         model: model,
         sha256: s.sha256,

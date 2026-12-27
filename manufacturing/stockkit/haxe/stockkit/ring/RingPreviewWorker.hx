@@ -123,9 +123,9 @@ class RingPreviewWorker implements std.Disposable {
 
   function finish():Void {
     var shown = display;
-    if (shown != null) shown.dispose();
+    shown?.dispose();
     condition.acquire();
-    if (pending != null) pending.dispose();
+    pending?.dispose();
     pending = null;
     busy = false;
     stopped = true;

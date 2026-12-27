@@ -175,9 +175,13 @@ class AssemblyArticulationCompiler {
       visited.set(id, true);
       topoOrder.push(id);
       final kids = childrenByParent.get(id);
-      if (kids != null) for (kid in kids) visitTree(kid);
+      if (kids != null) {
+        for (kid in kids) visitTree(kid);
+      }
     }
-    for (id in occOrder) if (!parentEdgeByChild.exists(id)) visitTree(id);
+    for (id in occOrder) {
+      if (!parentEdgeByChild.exists(id)) visitTree(id);
+    }
     for (id in occOrder) visitTree(id);
 
     // Emit body specs, tree joint specs, and expanded SubAssembly hierarchies.
@@ -435,7 +439,9 @@ class AssemblyArticulationCompiler {
   static function sanitizeProxyBox(box:Null<AssemblyProxyBox>):Null<AssemblyProxyBox> {
     if (box == null) return null;
     if (!Math.isFinite(box.centerX) || !Math.isFinite(box.centerY) || !Math.isFinite(box.centerZ)
-      || !Math.isFinite(box.halfX) || !Math.isFinite(box.halfY) || !Math.isFinite(box.halfZ)) return null;
+      || !Math.isFinite(box.halfX) || !Math.isFinite(box.halfY) || !Math.isFinite(box.halfZ)) {
+      return null;
+    }
     final hx = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfX));
     final hy = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfY));
     final hz = Math.max(MIN_OVERRIDE_HALF_EXTENT_M, Math.abs(box.halfZ));
@@ -460,7 +466,9 @@ class AssemblyArticulationCompiler {
 
     function expand(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float):Void {
       if (!Math.isFinite(x0) || !Math.isFinite(y0) || !Math.isFinite(z0)
-        || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) return;
+        || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) {
+        return;
+      }
       final lx = Math.min(x0, x1), hx = Math.max(x0, x1);
       final ly = Math.min(y0, y1), hy = Math.max(y0, y1);
       final lz = Math.min(z0, z1), hz = Math.max(z0, z1);
@@ -662,8 +670,9 @@ class AssemblyArticulationCompiler {
 
   static function isFiniteTransform(t:Transform3):Bool {
     if (!Math.isFinite(t.x) || !Math.isFinite(t.y) || !Math.isFinite(t.z)
-      || !Math.isFinite(t.qx) || !Math.isFinite(t.qy) || !Math.isFinite(t.qz) || !Math.isFinite(t.qw))
+      || !Math.isFinite(t.qx) || !Math.isFinite(t.qy) || !Math.isFinite(t.qz) || !Math.isFinite(t.qw)) {
       return false;
+    }
     final norm = Math.sqrt(t.qx * t.qx + t.qy * t.qy + t.qz * t.qz + t.qw * t.qw);
     return Math.isFinite(norm) && Math.abs(norm - 1.0) <= 1e-2;
   }

@@ -41,7 +41,9 @@ class PendantJogDriver {
       sink:JogSink,
       authorityTimeoutSeconds:Float = 0.25) {
     if (profile == null
-      || reasonTexts == null || sink == null) throw "A pendant jog driver needs a profile, texts and a sink";
+      || reasonTexts == null || sink == null) {
+      throw "A pendant jog driver needs a profile, texts and a sink";
+    }
     if (!Math.isFinite(authorityTimeoutSeconds) || authorityTimeoutSeconds <= 0) throw "Timeout must be positive";
     this.profile = profile;
     this.reasonTexts = reasonTexts.copy();
@@ -61,7 +63,9 @@ class PendantJogDriver {
       axisId = profile.axes[event.axis].id;
     }
     if (event.distance != 0 && (axisId == null
-      || event.refusal != PendantRefusal.none)) throw "PendantEvent carries a move without an axis, or with a refusal";
+      || event.refusal != PendantRefusal.none)) {
+      throw "PendantEvent carries a move without an axis, or with a refusal";
+    }
     lastSequence = event.sequence;
     lastSeen = now;
     holds = (event.flags & 1) != 0;

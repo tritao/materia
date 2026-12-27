@@ -84,7 +84,7 @@ private enum SessionBackend {
  * native resource lifecycle via `HxonSessionHooks<T>`.
  */
 class HxonDocumentSession implements std.Disposable {
-  public static inline var DEFAULT_MAX_HISTORY:Int = HxonSession.DEFAULT_MAX_HISTORY;
+  public static inline final DEFAULT_MAX_HISTORY:Int = HxonSession.DEFAULT_MAX_HISTORY;
 
   public final kind:HxonDocumentKind;
   final backend:SessionBackend;
@@ -289,7 +289,7 @@ class HxonDocumentSession implements std.Disposable {
 
   /** Open a `.part.hxon` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String,
-      ?onFailure:String->Void):Result<HxonDocumentSession, String> {
+      ?onFailure:(String) -> Void):Result<HxonDocumentSession, String> {
     final initial = try DocumentHxon.parse(source, onFailure:);
     return Ok(adoptPart(initial, path));
   }
@@ -385,8 +385,10 @@ class HxonDocumentSession implements std.Disposable {
   public static function openPath(path:String):Result<HxonDocumentSession, String> {
     final layers = try DocumentVariant.load(path,
       file -> Files.readText(file).mapErr(error -> 'Failed to read $file: $error'));
-    if (layers == null) return openSource(try Files.readText(path).mapErr(error -> 'Failed to read $path: $error'),
-      path);
+    if (layers == null) {
+      return openSource(try Files.readText(path).mapErr(error -> 'Failed to read $path: $error'),
+        path);
+    }
     final session = try openSource(layers.source, path).mapErr(layers.explain);
     session.variant = layers;
     return Ok(session);

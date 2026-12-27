@@ -2,7 +2,6 @@ package processkit.screwdriving;
 
 import spatialkit.Transform3;
 
-
 /** One bounded, measured entry attempt between the safe approach and tightening engage. */
 interface ScrewEntrySearch {
   function start():Void;

@@ -1,6 +1,5 @@
 package processkit.moonraker;
 
-
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -15,7 +14,6 @@ import haxeon.http.HttpExchange;
 import haxeon.http.HttpRequest;
 import nativekit.ffi.NativeKitNetTypes;
 import std.async.Outcome;
-import processkit.moonraker.HttpResponse;
 import processkit.moonraker.MoonrakerError;
 import processkit.moonraker.MoonrakerError.MoonrakerErrors;
 
@@ -46,8 +44,8 @@ class MoonrakerRequest {
   internal final target:String;
   internal final headers:Map<String, String>;
   internal final body:Bytes;
-  internal final complete:HttpResponse->Void;
-  internal final failed:Null<MoonrakerError->Void>;
+  internal final complete:(HttpResponse) -> Void;
+  internal final failed:Null<(MoonrakerError) -> Void>;
   internal var exchange:Null<HttpExchange> = null;
   internal var reply:Null<HttpResponse> = null;
   internal var failure:Null<MoonrakerError> = null;
@@ -59,8 +57,8 @@ class MoonrakerRequest {
       headers:Map<String, String>,
       body:Bytes,
       timeout:Float,
-      complete:HttpResponse->Void,
-      failed:Null<MoonrakerError->Void>) {
+      complete:(HttpResponse) -> Void,
+      failed:Null<(MoonrakerError) -> Void>) {
     this.lane = lane;
     this.method = method;
     this.target = target;
@@ -157,8 +155,8 @@ class MoonrakerClient implements std.Disposable {
   /** Sends a request with no body when its lane is free. */
   public function send(method:String,
       target:String,
-      complete:HttpResponse->Void,
-      ?failed:MoonrakerError->Void,
+      complete:(HttpResponse) -> Void,
+      ?failed:(MoonrakerError) -> Void,
       ?lane:MoonrakerLane):MoonrakerRequest return sendBody(method, target, null, null, complete, "application/json",
     failed, lane);
 
@@ -167,17 +165,17 @@ class MoonrakerClient implements std.Disposable {
       target:String,
       contentType:Null<String>,
       body:Null<Bytes>,
-      complete:HttpResponse->Void,
+      complete:(HttpResponse) -> Void,
       accept:String = "application/json",
-      ?failed:MoonrakerError->Void,
+      ?failed:(MoonrakerError) -> Void,
       ?lane:MoonrakerLane):std.Result<MoonrakerRequest, MoonrakerError> {
     if (closed || fault != null) return Err(Disconnected);
-    var chosen:MoonrakerLane = lane == null ? MoonrakerLane.Query : lane;
+    var chosen:MoonrakerLane = lane ?? MoonrakerLane.Query;
     if (queue.length >= 64 && chosen != MoonrakerLane.Urgent) return Err(QueueFull);
     var headers = new Map<String, String>();
     headers.set("Accept", accept);
     if (contentType != null) headers.set("Content-Type", contentType);
-    var content = body == null ? Bytes.alloc(0) : body;
+    var content = body ?? Bytes.alloc(0);
     var allowed = switch chosen {
       case Query: timeout;
       case Action, Urgent: actionTimeout;
@@ -193,9 +191,9 @@ class MoonrakerClient implements std.Disposable {
       target:String,
       contentType:Null<String>,
       body:Null<Bytes>,
-      complete:HttpResponse->Void,
+      complete:(HttpResponse) -> Void,
       accept:String = "application/json",
-      ?failed:MoonrakerError->Void,
+      ?failed:(MoonrakerError) -> Void,
       ?lane:MoonrakerLane):MoonrakerRequest return switch trySendBody(method, target, contentType, body, complete,
     accept, failed, lane) {
       case Ok(request): request;
@@ -213,7 +211,7 @@ class MoonrakerClient implements std.Disposable {
   static function stop(request:MoonrakerRequest):Void {
     var exchange = request.exchange;
     request.exchange = null;
-    if (exchange != null) exchange.cancel();
+    exchange?.cancel();
   }
 
   /** The reply's JSON as a typed `Result`. */
@@ -235,26 +233,27 @@ class MoonrakerClient implements std.Disposable {
   var lastStatus:Null<MoonrakerStatus> = null;
 
   /** What the machine is doing now. */
-  public function status(complete:MoonrakerStatus->Void,
-      ?failed:MoonrakerError->Void):Void send("GET", MoonrakerStatus.QUERY, reply -> {
+  public function status(complete:(MoonrakerStatus) -> Void,
+      ?failed:(MoonrakerError) -> Void):Void send("GET", MoonrakerStatus.QUERY, reply -> {
         var read = MoonrakerStatus.parse(json(reply), lastStatus);
         lastStatus = read;
         complete(read);
       }, failed);
 
   /** The server's own information (Klippy's state among it), as Moonraker's `result`. */
-  public function serverInfo(complete:Null<JsonObject>->Void,
-      ?failed:MoonrakerError->Void):Void send("GET", "/server/info", reply -> {
+  public function serverInfo(complete:(Null<JsonObject>) -> Void,
+      ?failed:(MoonrakerError) -> Void):Void send("GET", "/server/info", reply -> {
         var root = json(reply).asObject();
-        complete(root == null ? null : root.object("result"));
+        complete(root?.object("result"));
       }, failed);
 
   /** Puts `content` in the gcodes as `filename`, and starts printing it when `print` is set. */
   public function upload(filename:String,
       content:String,
       print:Bool,
-      complete:MoonrakerUpload->Void,
-      ?failed:MoonrakerError->Void):MoonrakerRequest return uploadTo("gcodes", filename, Bytes.ofString(content), print,
+      complete:(MoonrakerUpload) -> Void,
+      ?failed:(MoonrakerError) -> Void):MoonrakerRequest return uploadTo("gcodes", filename, Bytes.ofString(content),
+    print,
     complete, failed);
 
   /** Puts `content` in one of Moonraker's file roots (`gcodes`, `config`) as `filename`. */
@@ -262,10 +261,12 @@ class MoonrakerClient implements std.Disposable {
       filename:String,
       content:Bytes,
       print:Bool,
-      complete:MoonrakerUpload->Void,
-      ?failed:MoonrakerError->Void):MoonrakerRequest {
+      complete:(MoonrakerUpload) -> Void,
+      ?failed:(MoonrakerError) -> Void):MoonrakerRequest {
     if (filename == "" || filename.contains('"') || filename.contains("\r")
-      || filename.contains("\n")) throw 'The file name "$filename" cannot be sent to the printer';
+      || filename.contains("\n")) {
+      throw 'The file name "$filename" cannot be sent to the printer';
+    }
     var boundary = "----materia" + std.text.Format.hex(std.random.Random.fromEntropy().int(0x7fffffff),
       8).toUpperCase();
     var body = new BytesBuffer();
@@ -280,12 +281,12 @@ class MoonrakerClient implements std.Disposable {
     return sendBody("POST",
       "/server/files/upload", 'multipart/form-data; boundary=$boundary', body.getBytes(), reply -> {
         var parsed = json(reply).asObject();
-        var item = parsed == null ? null : parsed.object("item");
-        var path = item == null ? null : item.string("path");
-        var started = parsed == null ? null : parsed.field("print_started");
+        var item = parsed?.object("item");
+        var path = item?.string("path");
+        var started = parsed?.field("print_started");
         complete({
-          path: path == null ? filename : path,
-          printStarted: started == null ? print : started.match(JsonValue.Bool(true))
+          path: path ?? filename,
+          printStarted: started?.match(JsonValue.Bool(true)) ?? print
         });
       }, "application/json", failed, MoonrakerLane.Transfer);
   }
@@ -306,27 +307,31 @@ class MoonrakerClient implements std.Disposable {
   /** Read an explicitly published artifact. Klipper's /tmp is not a Moonraker file root. */
   public function downloadFile(root:String,
       path:String,
-      complete:String->Void,
-      ?failed:MoonrakerError->Void):Void downloadBytes(root, path, bytes -> complete(bytes.toString()), failed);
+      complete:(String) -> Void,
+      ?failed:(MoonrakerError) -> Void):Void downloadBytes(root, path, bytes -> complete(bytes.toString()), failed);
 
   /** As `downloadFile`, with the file's bytes as they are. A file that is not there fails with status 404. */
   public function downloadBytes(root:String,
       path:String,
-      complete:Bytes->Void,
-      ?failed:MoonrakerError->Void):Void {
+      complete:(Bytes) -> Void,
+      ?failed:(MoonrakerError) -> Void):Void {
     if (root != "config" && root != "gcodes") throw "Download requires an explicit config or gcodes root";
     if (path == null || path == "") throw "Download needs a relative file path";
     var segments = path.split("/");
-    for (segment in segments) if (segment == "" || segment == "."
-      || segment == ".." || segment.contains("\\")) throw "Download path must stay within its named file root";
+    for (segment in segments) {
+      if (segment == "" || segment == "."
+        || segment == ".." || segment.contains("\\")) {
+        throw "Download path must stay within its named file root";
+      }
+    }
     sendBody("GET", "/server/files/" + root + "/" + [for (segment in segments) percentEncode(segment)].join("/"),
       null, null, reply -> complete(reply.body), "*/*", failed, MoonrakerLane.Transfer);
   }
 
   /** An order that answers with nothing worth reading. */
   function order(target:String,
-      complete:Void->Void,
-      failed:Null<MoonrakerError->Void>,
+      complete:() -> Void,
+      failed:Null<(MoonrakerError) -> Void>,
       lane:MoonrakerLane):Void send("POST", target, reply -> {
         json(reply);
         complete();
@@ -334,45 +339,46 @@ class MoonrakerClient implements std.Disposable {
 
   /** Runs G-code or a Klipper command on the machine. */
   public function script(gcode:String,
-      complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/gcode/script?script=" + percentEncode(gcode), complete, failed,
+      complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/gcode/script?script=" + percentEncode(gcode), complete,
+    failed,
     MoonrakerLane.Action);
 
   /**
     Restarts the firmware so it reads its configuration again. Moonraker's own endpoint, not `FIRMWARE_RESTART` as a
     script: Klippy goes away while the script runs, so the script's request ends in an error even when the restart works.
-  **/
-  public function firmwareRestart(complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/firmware_restart", complete, failed, MoonrakerLane.Action);
+   **/
+  public function firmwareRestart(complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/firmware_restart", complete, failed, MoonrakerLane.Action);
 
   /** The configuration Klipper is running: `settings` (section to key to value, as it parsed them) and its `warnings`. */
   public function runningConfig(complete:{settings:Null<JsonObject>, warnings:Array<JsonValue>}->Void,
-      ?failed:MoonrakerError->Void):Void send("GET",
+      ?failed:(MoonrakerError) -> Void):Void send("GET",
     "/printer/objects/query?configfile=settings,warnings", reply -> {
       var root = json(reply).asObject();
-      var result = root == null ? null : root.object("result");
-      var status = result == null ? null : result.object("status");
-      var file = status == null ? null : status.object("configfile");
+      var result = root?.object("result");
+      var status = result?.object("status");
+      var file = status?.object("configfile");
       if (file == null) throw "Moonraker reply has no configfile";
       var warnings = file.array("warnings");
-      complete({settings: file.object("settings"), warnings: warnings == null ? [] : warnings});
+      complete({settings: file.object("settings"), warnings: warnings ?? []});
     }, failed);
 
   /** Starts printing a file already in the gcodes. */
   public function start(filename:String,
-      complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/print/start?filename=" + percentEncode(filename), complete,
+      complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/print/start?filename=" + percentEncode(filename), complete,
     failed, MoonrakerLane.Action);
 
-  public function pause(complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/print/pause", complete, failed, MoonrakerLane.Action);
+  public function pause(complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/print/pause", complete, failed, MoonrakerLane.Action);
 
-  public function resume(complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/print/resume", complete, failed, MoonrakerLane.Action);
+  public function resume(complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/print/resume", complete, failed, MoonrakerLane.Action);
 
   /** Cancels the print. It waits for no upload and no other order. */
-  public function cancel(complete:Void->Void,
-      ?failed:MoonrakerError->Void):Void order("/printer/print/cancel", complete, failed, MoonrakerLane.Urgent);
+  public function cancel(complete:() -> Void,
+      ?failed:(MoonrakerError) -> Void):Void order("/printer/print/cancel", complete, failed, MoonrakerLane.Urgent);
 
   /** Ends the client. What was outstanding is dropped without being called back. */
   public function close():Void {
@@ -396,8 +402,10 @@ class MoonrakerClient implements std.Disposable {
     }
     for (request in outstanding) {
       var failed = request.failed;
-      if (failed != null) try failed(error) catch (_:Exception) {
-        // One callback failing must not prevent the remaining queued requests from failing.
+      if (failed != null) {
+        try failed(error) catch (_:Exception) {
+          // One callback failing must not prevent the remaining queued requests from failing.
+        }
       }
     }
     return Err(error);
@@ -438,7 +446,9 @@ class MoonrakerClient implements std.Disposable {
   }
 
   function busy(lane:MoonrakerLane):Bool {
-    for (request in running) if (request.lane == lane) return true;
+    for (request in running) {
+      if (request.lane == lane) return true;
+    }
     return false;
   }
 
@@ -493,7 +503,7 @@ class MoonrakerClient implements std.Disposable {
     try {
       // A callback may close the client, or abort or queue other requests.
       for (request in running.copy()) {
-        if (running.indexOf(request) >= 0) settle(request, now);
+        if (running.contains(request)) settle(request, now);
         if (closed) break;
       }
       for (request in queue.copy()) {

@@ -25,11 +25,11 @@ class AssemblyHierarchy {
       var object = "project:" + occurrence.id;
       if (!available.exists(object)) continue;
       ensureGroup("");
-      var path = occurrence.groupPath != null ? occurrence.groupPath : occurrence.includePath == null
-        ? "" : occurrence.includePath;
+      var path = occurrence.groupPath ?? (occurrence.includePath == null
+        ? "" : occurrence.includePath);
       ensureGroup(path);
       var groupChildren = children.get(key(path));
-      if (groupChildren != null) groupChildren.push(object);
+      groupChildren?.push(object);
       parents.set(object, key(path));
     }
   }
@@ -38,14 +38,18 @@ class AssemblyHierarchy {
     var id = key(path);
     if (groups.exists(id)) return;
     var pair = path.splitOnceLast("/");
-    var parentPath = pair == null ? "" : pair.before;
+    var parentPath = pair?.before ?? "";
     if (path != "") ensureGroup(parentPath);
-    var label = path == "" ? definition.id : pair == null ? path : pair.after;
+    var label = path == "" ? definition.id : pair?.after ?? path;
     groups.set(id, {label: AssemblyBodies.displayName(label), path: path});
     children.set(id, []);
     var parent = path == "" ? "scene" : key(parentPath);
     parents.set(id, parent);
-    if (!children.exists(parent)) children.set(parent, []);
-    children.get(parent).push(id);
+    var list = children.get(parent);
+    if (list == null) {
+      list = [];
+      children.set(parent, list);
+    }
+    list.push(id);
   }
 }

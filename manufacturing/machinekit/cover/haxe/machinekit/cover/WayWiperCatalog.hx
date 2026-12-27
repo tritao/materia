@@ -65,7 +65,9 @@ class WayWiperCatalog {
   public static function ids():Array<String> return [for (row in rows()) row.id];
 
   public static function get(id:String):WayWiperRow {
-    for (row in rows()) if (row.id == id) return row;
+    for (row in rows()) {
+      if (row.id == id) return row;
+    }
     throw 'No wiper row "$id"; rows: ${ids().join(", ")}';
   }
 

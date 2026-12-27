@@ -33,7 +33,7 @@ class CastingFeaturePatterns {
     [CastingDimension.Width, CastingDimension.Depth, CastingDimension.Height]);
 
   /** Compression-foot pocket: the removable plate bears directly on the solid
-	 * ceiling. Only the lower stud passage is cast; no plate register or upper bore. */
+   * ceiling. Only the lower stud passage is cast; no plate register or upper bore. */
   public static function foot(ids:{access:String, stem:String},
       x:Float,
       y:Float,

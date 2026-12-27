@@ -16,7 +16,9 @@ class DefinitionOutputFeature extends Feature {
     super();
     if (instance == null) throw new ParametricError("definition output requires an instance");
     if (outputName == null
-      || outputName.trim() == "") throw new ParametricError("definition output name must not be empty");
+      || outputName.trim() == "") {
+      throw new ParametricError("definition output name must not be empty");
+    }
     this.instance = instance;
     this.outputName = outputName;
   }

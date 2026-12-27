@@ -54,7 +54,7 @@ class SimulatedSheetStock implements SessionMember {
     for (angle in record.initialAngles) {
       _ = initial.set(angle.bend, angle.angle);
     }
-    var rotation = object.rotation == null ? [0.0, 0.0, 0.0, 1.0] : object.rotation;
+    var rotation = object.rotation ?? [0.0, 0.0, 0.0, 1.0];
     var visual = Transform3.from(new Vec3(object.x, object.y, object.z),
       new Quat(rotation[0], rotation[1], rotation[2], rotation[3]));
     var scale = physical.metresPerUnit;
@@ -158,8 +158,9 @@ class SimulatedSheetStock implements SessionMember {
     if (snapshot.id != id) throw "Sheet presentation belongs to another stock";
     var meshes = snapshot.meshes, changed = new Map<Int, GeometryData>();
     var replaceAll = !shown || presentedMeshes.length != meshes.length;
-    for (i in 0...meshes.length)
+    for (i in 0...meshes.length) {
       if (replaceAll || presentedMeshes[i] != meshes[i]) changed.set(i, meshes[i]);
+    }
     if (replaceAll || changed.iterator().hasNext()) {
       scene.setRuntimeGeometryParts(id, meshes.length, changed);
       shown = true;
@@ -179,7 +180,7 @@ class SimulatedSheetStock implements SessionMember {
     mesh.triangle([a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z], [unit.x, unit.y, unit.z]);
   }
 
-  public function dispose(?releases:Array<Void->Void>):Void {
+  public function dispose(?releases:Array<() -> Void>):Void {
     if (shown) scene.clearRuntimeGeometry(id);
     shown = false;
     sheet.dispose();
@@ -200,7 +201,9 @@ class SheetStockCarrier extends NativePartFixture implements SimulationPartCarri
   public function pieces():Array<Array<Float>> return stock.collisionPieces();
 
   public function overlapsVolume(pose:Transform3, halfExtents:Array<Float>):Bool {
-    for (part in stock.sheet.physicalParts()) if (part.object.overlapsVolume(pose, halfExtents)) return true;
+    for (part in stock.sheet.physicalParts()) {
+      if (part.object.overlapsVolume(pose, halfExtents)) return true;
+    }
     return false;
   }
 

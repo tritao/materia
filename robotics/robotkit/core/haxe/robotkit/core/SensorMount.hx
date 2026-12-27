@@ -6,7 +6,7 @@ class SensorMount {
   public final rotation:ImmutableFloatArray;
 
   public function new(?position:Array<Float>, ?rotation:Array<Float>) {
-    this.position = new ImmutableFloatArray(position == null ? [0.0, 0.0, 0.0] : position);
-    this.rotation = new ImmutableFloatArray(rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation);
+    this.position = new ImmutableFloatArray(position ?? [0.0, 0.0, 0.0]);
+    this.rotation = new ImmutableFloatArray(rotation ?? [0.0, 0.0, 0.0, 1.0]);
   }
 }

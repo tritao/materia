@@ -3,7 +3,6 @@ package robotkit.autonomy.skill;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
-
 /**
  * Arm motion for picking a part up and setting it down. RobotKit names the motion; MotionKit
  * implements it (`motionkit.robot.HandlingPlanRunner`), so RobotKit itself stays free of MotionKit,

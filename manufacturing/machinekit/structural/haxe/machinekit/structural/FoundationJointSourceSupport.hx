@@ -3,8 +3,6 @@ package machinekit.structural;
 import cadkit.modeling.AssemblyState;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.structural.CastInsert;
-import machinekit.structural.MineralCasting;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.FoundationJointAnalysis;
@@ -26,9 +24,13 @@ class FoundationJointSourceSupport {
         parent = member.splitOnceLast("/")?.before,
         prefix = parent == null ? "" : parent + "/";
       var owners:Array<String> = [];
-      for (feature in casting.castingFeatures()) if (feature.kind
-        == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess
-        && feature.owner != null && owners.indexOf(prefix + feature.owner) < 0) owners.push(prefix + feature.owner);
+      for (feature in casting.castingFeatures()) {
+        if (feature.kind
+          == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess
+          && feature.owner != null && !owners.contains(prefix + feature.owner)) {
+          owners.push(prefix + feature.owner);
+        }
+      }
       seen.set(member, true);
       result.bodies.push({
         member: member,
@@ -41,8 +43,9 @@ class FoundationJointSourceSupport {
       if (seen.exists(member)) return;
       var part = members.get(member);
       var casting = part as? CastInsert ?? throw "Foundation joint hole/seat requires a source insert: " + member;
-      if (casting.buildStage() != materia.casting.InsertStages
-        .InsertStage.Service) throw "Foundation joint design requires a service-stage source insert: " + member;
+      if (casting.buildStage() != materia.casting.InsertStages.InsertStage.Service) {
+        throw "Foundation joint design requires a service-stage source insert: " + member;
+      }
       seen.set(member, true);
       result.inserts.push({member: member, pose: pose(member), spec: casting.insertSpec()});
     }
@@ -51,8 +54,9 @@ class FoundationJointSourceSupport {
       var part = members.get(member);
       switch part {
         case fastener is SocketHeadCapScrew:
-          if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass
-            .Steel88) throw "Foundation joint source policy requires standard ISO 4762 class 8.8: " + member;
+          if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass.Steel88) {
+            throw "Foundation joint source policy requires standard ISO 4762 class 8.8: " + member;
+          }
           result.screws.push({
             member: member,
             kind: FoundationJointScrewKind.Iso4762Steel88,

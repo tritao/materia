@@ -39,7 +39,9 @@ class TimedPathSeries implements std.Disposable {
   /** Takes ownership; the caller may borrow the result until it retires. */
   public function append(timed:TimedPath, firstDistance:Float, lastDistance:Float, firstStage:Int):Void {
     if (disposed || timed == null || !Math.isFinite(firstDistance) || !Math.isFinite(lastDistance)
-      || lastDistance <= firstDistance || firstStage < 0) throw "Invalid retained timing range";
+      || lastDistance <= firstDistance || firstStage < 0) {
+      throw "Invalid retained timing range";
+    }
     var next = Int64.add(end, timed.trajectory.durationNanoseconds());
     if (Int64.compare(next, end) <= 0) throw "Retained timing duration is empty or overflows";
     ranges.push(new TimedRange(timed:,
@@ -66,8 +68,8 @@ class TimedPathSeries implements std.Disposable {
   /** One bulk inverse call per retained law, preserving arbitrary caller order. */
   public function timesToDistances(seconds:Array<Float>):Array<Float> {
     live();
-    var groups:Array<Array<Float>> = [for (_ in ranges)[]];
-    var indices:Array<Array<Int>> = [for (_ in ranges)[]];
+    var groups:Array<Array<Float>> = [for (_ in ranges) []];
+    var indices:Array<Array<Int>> = [for (_ in ranges) []];
     for (i in 0...seconds.length) {
       if (!Math.isFinite(seconds[i])) throw "Timing inverse needs finite clock values";
       var low = 0, high = ranges.length - 1;
@@ -80,9 +82,11 @@ class TimedPathSeries implements std.Disposable {
       indices[low].push(i);
     }
     var distances = [for (_ in seconds) 0.0];
-    for (range in 0...ranges.length) if (groups[range].length > 0) {
-      var mapped = ranges[range].timed.timesToDistances(groups[range]);
-      for (i in 0...mapped.length) distances[indices[range][i]] = mapped[i];
+    for (range in 0...ranges.length) {
+      if (groups[range].length > 0) {
+        var mapped = ranges[range].timed.timesToDistances(groups[range]);
+        for (i in 0...mapped.length) distances[indices[range][i]] = mapped[i];
+      }
     }
     return distances;
   }
@@ -105,14 +109,18 @@ class TimedPathSeries implements std.Disposable {
     live();
     if (maxRanges <= 0 || Int64.compare(beginNs,
       endNs) > 0 || Int64.compare(beginNs, ranges[0].begin) < 0 || Int64.compare(endNs,
-      end) > 0) throw "Path timing snapshot needs covered clock bounds and a positive range budget";
+      end) > 0) {
+      throw "Path timing snapshot needs covered clock bounds and a positive range budget";
+    }
     var selected:Array<TimedRange> = [];
-    for (index => range in ranges) if ((Int64.compare(range.end,
-      beginNs) > 0 || index == ranges.length - 1 && Int64.compare(range.end,
-      beginNs) == 0) && Int64.compare(range.begin,
-      endNs) <= 0) {
-      if (selected.length == maxRanges) throw "Path timing snapshot exceeds its retained range budget";
-      selected.push(range);
+    for (index => range in ranges) {
+      if ((Int64.compare(range.end,
+        beginNs) > 0 || (index == ranges.length - 1 && Int64.compare(range.end,
+        beginNs) == 0)) && Int64.compare(range.begin,
+        endNs) <= 0) {
+        if (selected.length == maxRanges) throw "Path timing snapshot exceeds its retained range budget";
+        selected.push(range);
+      }
     }
     var owned:Array<RetainedPathLaw> = [];
     try {
@@ -139,11 +147,14 @@ class TimedPathSeries implements std.Disposable {
       var result = new TimedPath(joined,
         distanceToTime, [], dispose, timesToDistances, () -> {
           var bindings:Array<BindingConstraint> = [];
-          for (range in ranges) for (binding in range.timed.bindingConstraints)
-            bindings.push(new BindingConstraint(range.firstStage + binding.spanIndex,
-            binding.jointIndex,
-            binding.kind,
-            binding.limit));
+          for (range in ranges) {
+            for (binding in range.timed.bindingConstraints) {
+              bindings.push(new BindingConstraint(range.firstStage + binding.spanIndex,
+                binding.jointIndex,
+                binding.kind,
+                binding.limit));
+            }
+          }
           return bindings;
         }, () -> snapshot(Int64.ofInt(0), end, ranges.length));
       result.selectedJoints = ranges[0].timed.outputJoints();

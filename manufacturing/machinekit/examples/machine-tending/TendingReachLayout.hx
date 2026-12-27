@@ -38,18 +38,19 @@ typedef TendingReachModule = {module:String, source:String};
  */
 class TendingReachLayout {
   /** Bump when the study's acceptance rules change without any of its fingerprinted inputs changing. */
-  public static inline var STUDY_VERSION:Int = 4;
-  public static inline var FORMAT:String = "materia.tending-reach";
-  public static inline var REGENERATE:String =
+  public static inline final STUDY_VERSION:Int = 4;
+  public static inline final FORMAT:String = "materia.tending-reach";
+  public static inline final REGENERATE:String =
     "./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.toml -- --store";
 
   /** The stored layout for `production`, after checking that the study's inputs are unchanged. */
   public static function certified(production:TendingCyclePlan):TendingReachResult {
     var root = cadkit.parametric.DocumentCodec.parseJsonObject(TendingReachCertificate.JSON);
     var storedFingerprint = text(root, "fingerprint"), current = fingerprint(production);
-    if (storedFingerprint != current)
+    if (storedFingerprint != current) {
       throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
         + 'solve and store it again with `$REGENERATE`';
+    }
     return decode(TendingReachCertificate.JSON).result;
   }
 
@@ -279,18 +280,23 @@ class TendingReachLayout {
   }
 
   static function cobotClass(name:String):CobotClass {
-    for (value in [Reach500, Reach850, Reach900, Reach1300]) if ('$value' == name) return value;
+    for (value in [Reach500, Reach850, Reach900, Reach1300]) {
+      if ('$value' == name) return value;
+    }
     throw 'Tending reach certificate names an unknown cobot class "$name"';
   }
 
   static function door(name:String):TendingTransferDoor {
-    for (value in [TendingTransferDoor.Open, TendingTransferDoor.Closed]) if ('$value' == name) return value;
+    for (value in [TendingTransferDoor.Open, TendingTransferDoor.Closed]) {
+      if ('$value' == name) return value;
+    }
     throw 'Tending reach certificate names an unknown door state "$name"';
   }
 
   static function role(name:String):TendingTransferRole {
-    for (value in [Inventory, TrayApproach, Startup, ViseEntry, Exchange, TrayLook, Calibration, Reorientation])
+    for (value in [Inventory, TrayApproach, Startup, ViseEntry, Exchange, TrayLook, Calibration, Reorientation]) {
       if ('$value' == name) return value;
+    }
     throw 'Tending reach certificate names an unknown transfer role "$name"';
   }
 

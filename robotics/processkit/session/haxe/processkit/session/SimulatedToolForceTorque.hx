@@ -35,14 +35,18 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
     if (simulation == null || !simulation.supportsContactWrenches()
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || sensorLinkIndex < 0
       || contactLinks == null || contactLinks.length == 0 || sensorId == null || sensorId == "" || linkFromSensor
-      == null) throw "Simulated force/torque requires MuJoCo, its mounted robot link and sensor frame";
+      == null) {
+      throw "Simulated force/torque requires MuJoCo, its mounted robot link and sensor frame";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
     this.sensorLinkIndex = sensorLinkIndex;
     for (link in contactLinks) {
       if (link < 0
-        || this.contactLinks.exists(link)) throw "Simulated force/torque has invalid or duplicate contact links";
+        || this.contactLinks.exists(link)) {
+        throw "Simulated force/torque has invalid or duplicate contact links";
+      }
       this.contactLinks.set(link, true);
     }
     this.sensorId = sensorId;
@@ -93,15 +97,23 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
 
   /** Contact snapshot that produced one recent force/torque acquisition. */
   public function contactsForSequence(sequence:Int64):Null<Array<RobotContact>> {
-    for (index in 0...contactSequences.length) if (Int64.compare(contactSequences[index],
-      sequence) == 0) return contactSamples[index].copy();
+    for (index in 0...contactSequences.length) {
+      if (Int64.compare(contactSequences[index],
+        sequence) == 0) {
+        return contactSamples[index].copy();
+      }
+    }
     return null;
   }
 
   /** Exact wrench computed from the contacts published in one recent sensor frame. */
   public function wrenchForSequence(sequence:Int64):Null<Wrench3> {
-    for (index in 0...contactSequences.length) if (Int64.compare(contactSequences[index],
-      sequence) == 0) return wrenchSamples[index];
+    for (index in 0...contactSequences.length) {
+      if (Int64.compare(contactSequences[index],
+        sequence) == 0) {
+        return wrenchSamples[index];
+      }
+    }
     return null;
   }
 

@@ -57,24 +57,33 @@ class MachineAssemblyDriveTests {
     var saved = outer.describe();
     if (saved.machine.switches.length != 0
       || saved.subassemblies.length != 1 || saved.subassemblies[0].machine.switches[0].joint != "slide"
-      || saved.mechanical.switches != null) throw "Trip switches must be saved locally in their owning machine level";
+      || saved.mechanical.switches != null) {
+      throw "Trip switches must be saved locally in their owning machine level";
+    }
     var restored = MachineAssembly.decode(outer.encode());
     var flat = restored.definition();
     var sliderDefinition = [for (entry in flat.definitions) if (entry.collisionHulls != null) entry][0];
     if (materia.project.CanonicalJson.write(sliderDefinition.collisionHulls)
-      != materia.project.CanonicalJson.write(collision.hulls))
+      != materia.project.CanonicalJson.write(collision.hulls)) {
       throw "Authored collision pieces must survive nested assembly round trip";
+    }
     var switches = flat.switches;
     if (switches == null || switches.length != 1
       || switches[0].id != "axis/home" || switches[0].part != "axis/switch" || Math.abs(switches[0].trip + 1)
-      > 1e-9) throw "Nested trip switch references and geometry must survive wire round trip";
+      > 1e-9) {
+      throw "Nested trip switch references and geometry must survive wire round trip";
+    }
     if (restored.describe().subassemblies[0].machine.sensors.length
-      != 1) throw "Window sensors must coexist with geometry trip switches";
+      != 1) {
+      throw "Window sensors must coexist with geometry trip switches";
+    }
     var model = new AssemblyModel();
     restored.addTo(model, "machine");
     var exported = model.definition().switches;
     if (exported == null
-      || exported[0].joint != "machine/axis/slide") throw "Trip switch export must map the containing model prefix";
+      || exported[0].joint != "machine/axis/slide") {
+      throw "Trip switch export must map the containing model prefix";
+    }
   }
 
   /** A stepper's actuator comes from its ratings and supply, and follows the motor part. */
@@ -85,10 +94,14 @@ class MachineAssemblyDriveTests {
     var genericServo = machinekit.motion.ServoMotor.model("GENERIC-SERVO-50W");
     var genericActuator = genericServo.actuator("generic", "joint", 24, 0.5);
     if (genericActuator.assumed == null
-      || genericActuator.assumed.indexOf("servo ratings") < 0) throw "Generic servo ratings must say they are assumed";
+      || !genericActuator.assumed.contains("servo ratings")) {
+      throw "Generic servo ratings must say they are assumed";
+    }
     var statedServo = new machinekit.motion.ServoMotor(genericServo.rating);
     if (statedServo.actuator("stated",
-      "joint", 24, 0.5).assumed != null) throw "Explicit servo ratings must retain their stated basis";
+      "joint", 24, 0.5).assumed != null) {
+      throw "Explicit servo ratings must retain their stated basis";
+    }
     var motor = NemaStepper.frame(23);
     // 1.26 N m holding; on 24 V its 2.5 mH winding passes rated 2.8 A up to 24 / (50 x 2.5 mH x 2.8 A).
     var corner = 24 / (50 * 2.5e-3 * 2.8);
@@ -103,7 +116,9 @@ class MachineAssemblyDriveTests {
     near(thread.efficiency(), 0.403, "a Tr10 x 2 screw is about 40% efficient", 0.002);
     near(thread.efficiency(0), 1, "a frictionless screw is lossless", 1e-12);
     if (!(new LeadScrewThread(MetricTrapezoidal,
-      10, 2, 4).efficiency() > thread.efficiency())) throw "A steeper lead is more efficient";
+      10, 2, 4).efficiency() > thread.efficiency())) {
+      throw "A steeper lead is more efficient";
+    }
 
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
@@ -125,8 +140,7 @@ class MachineAssemblyDriveTests {
       machine.addTo(model, "");
       return model.definition("motorised");
     }
-    function actuatorsOf(targetDef:materia.assembly
-      .AssemblyDefinition):Array<materia.assembly.AssemblyDefinition.AssemblyActuator> {
+    function actuatorsOf(targetDef:materia.assembly.AssemblyDefinition):Array<materia.assembly.AssemblyDefinition.AssemblyActuator> {
       var actuators = targetDef.actuators;
       if (actuators == null) throw "The assembly has no actuators";
       return actuators;
@@ -144,14 +158,16 @@ class MachineAssemblyDriveTests {
     var rotor = actuators[0].rotorInertia;
     near(actuators[0].maxEffort, 0.63, "the actuator gets the usable torque");
     near(actuators[0].maxRate, 2 * corner, "and the usable speed");
-    near(rotor == null ? 0 : rotor, 3.0e-5, "and the rotor's inertia");
+    near(rotor ?? 0, 3.0e-5, "and the rotor's inertia");
     var steps = actuators[0].fullStepsPerRevolution;
-    near(steps == null ? 0 : steps, 200, "and 200 full steps a turn from its 1.8 degree step");
+    near(steps ?? 0, 200, "and 200 full steps a turn from its 1.8 degree step");
     if (actuators[0].microsteps != 16
-      || actuators[0].maxStepRate != 200000) throw "The actuator must carry its driver setting and step-input ceiling";
+      || actuators[0].maxStepRate != 200000) {
+      throw "The actuator must carry its driver setting and step-input ceiling";
+    }
     function driverChanged(current:Float, voltage:Float, microsteps:Int):MachineAssembly {
       var baseDescription:MachineAssemblyDescription =
-        std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
+        JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(assembly.describe())).unwrap();
       var dm = baseDescription.machine;
       var updatedDescription:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
         mechanical: baseDescription.mechanical,
@@ -195,7 +211,9 @@ class MachineAssemblyDriveTests {
     near(derated.maxEffort, 0.315, "half driver current halves usable holding torque");
     near(derated.maxRate, 4 * corner, "half driver current raises the reactance corner");
     if (derated.microsteps != 32
-      || derated.maxStepRate != 200000) throw "Editing a driver must rebuild its actuator settings";
+      || derated.maxStepRate != 200000) {
+      throw "Editing a driver must rebuild its actuator settings";
+    }
     var higherVoltage = actuatorsOf(definition(driverChanged(2.8, 48, 16)))[0];
     near(higherVoltage.maxRate, 4 * corner, "driver voltage rebuilds the torque-speed curve");
     near(higherVoltage.maxEffort, 0.63, "voltage does not change holding torque");
@@ -208,7 +226,9 @@ class MachineAssemblyDriveTests {
     prefixed.include("unit", driverChanged(1.4, 24, 32));
     var prefixedMotor = actuatorsOf(definition(prefixed))[0];
     if (prefixedMotor.id != "unit/drive"
-      || prefixedMotor.microsteps != 32) throw "Included motor and driver references must retain their prefix";
+      || prefixedMotor.microsteps != 32) {
+      throw "Included motor and driver references must retain their prefix";
+    }
     near(prefixedMotor.maxEffort, derated.maxEffort, "inclusion resolves the same current-limited torque");
     var rejectedDriver = false;
     try assembly.addMotor("bad-driver", "turn", "motor", "base") catch (_:Exception) rejectedDriver = true;
@@ -220,13 +240,15 @@ class MachineAssemblyDriveTests {
       new machinekit.power.DcVoltage(24)));
     rejectedDriver = false;
     try assembly.addMotor("bad-family", "turn", "motor",
-      "wrong-family") catch (error:Exception) rejectedDriver = '$error'.indexOf("different drive families") >= 0;
+      "wrong-family") catch (error:Exception) rejectedDriver = '$error'.contains("different drive families");
     if (!rejectedDriver) throw "Motor and driver families must match";
     rejectedDriver = false;
     try driverChanged(3, 24, 16) catch (_:Exception) rejectedDriver = true;
     if (!rejectedDriver) throw "Driver current above the motor's rating must be rejected";
     if (actuatorsOf(definition(assembly)).length
-      != 1) throw "Rejected bindings must leave the original actuator intact";
+      != 1) {
+      throw "Rejected bindings must leave the original actuator intact";
+    }
     near(efficiencyOf(built), thread.efficiency(), "the lead screw's coupling carries its efficiency");
     var stepper = actuators[0];
     if (stepper.drive != "stepper") throw "A NEMA motor's actuator is a stepper drive";
@@ -267,12 +289,16 @@ class MachineAssemblyDriveTests {
     var ratedTorque = servoActuator.ratedTorque,
       encoder = servoActuator.encoderCounts,
       servoSteps = servoActuator.fullStepsPerRevolution;
-    near(ratedTorque == null ? 0 : ratedTorque, 0.64, "its rated torque is kept");
+    near(ratedTorque ?? 0, 0.64, "its rated torque is kept");
     if (encoder != null
-      || servoActuator.encoder != "servo-drive.encoder") throw "A servo's intrinsic encoder must be an actual sensor";
+      || servoActuator.encoder != "servo-drive.encoder") {
+      throw "A servo's intrinsic encoder must be an actual sensor";
+    }
     var intrinsic = definition(servoMachine).encoders;
     if (intrinsic == null || intrinsic.length != 1
-      || intrinsic[0].counts != 4096) throw "A servo's intrinsic sensor must retain its encoder counts";
+      || intrinsic[0].counts != 4096) {
+      throw "A servo's intrinsic sensor must retain its encoder counts";
+    }
     if (servoSteps != null) throw "A servo has no full steps";
     // A shaft encoder on the servo's back shaft is its feedback: the actuator points at it and holds no count of its own,
     // and a linear scale on a rail's carriage joint is a separate, load-side encoder. Both come back from a saved description.
@@ -283,18 +309,23 @@ class MachineAssemblyDriveTests {
     var encoders = feedback.encoders;
     if (encoders == null || encoders.length != 1) throw "The assembly records its encoder";
     if (encoders[0].joint != "turn" || encoders[0].kind != "incremental" || encoders[0].counts != 4096
-      || encoders[0].index != true) throw "A shaft encoder records its kind, counts and index on its joint";
+      || encoders[0].index != true) {
+      throw "A shaft encoder records its kind, counts and index on its joint";
+    }
     var feedbackActuator = actuatorsOf(feedback)[0];
     if (feedbackActuator.encoder != "servo-drive.encoder" || feedbackActuator.encoderCounts
-      != null) throw "The motor it reads points at the encoder and holds no count of its own";
+      != null) {
+      throw "The motor it reads points at the encoder and holds no count of its own";
+    }
     // A wired encoder can use the intrinsic sensor's conventional id. Later feedback keeps it as a sensor.
     servoMachine.addComponent("second-encoder", new machinekit.motion.ShaftEncoder(8192));
     servoMachine.addMate("second-encoder-mount", "fixed", "servo", "shaft", "second-encoder", "mount");
     servoMachine.addEncoder("alternate-feedback", "turn", "second-encoder", "servo-drive");
     var rewired = definition(servoMachine);
     if (rewired.encoders == null || rewired.encoders.length != 2 || actuatorsOf(rewired)[0].encoder
-      != "alternate-feedback")
+      != "alternate-feedback") {
       throw "Rewiring must retain the previous explicitly wired sensor, even with the intrinsic id";
+    }
     // A closed-loop stepper: the same encoder on a NEMA motor's joint, which comes back from a saved description.
     var closed = new MachineAssembly();
     closed.addComponent("base", new RobotFlange(50));
@@ -313,17 +344,22 @@ class MachineAssemblyDriveTests {
     var closedDefinition = definition(closed);
     var closedEncoders = closedDefinition.encoders;
     if (closedEncoders == null || closedEncoders[0].counts != 1024
-      || closedEncoders[0].index == true) throw "A shaft encoder without an index records none";
+      || closedEncoders[0].index == true) {
+      throw "A shaft encoder without an index records none";
+    }
     if (actuatorsOf(closedDefinition)[0].encoder
-      != "closed-encoder") throw "A stepper's encoder is recorded on its actuator";
+      != "closed-encoder") {
+      throw "A stepper's encoder is recorded on its actuator";
+    }
     var bindingDocument = new Document();
     var bindingRoot = MachineAssemblyDocuments.defineAssembly(bindingDocument, closed);
     var bindingReopened = DocumentCodec.decode(DocumentCodec.encode(bindingDocument), false, false);
     var restoredBinding = MachineAssemblyDocuments.rebuildAssembly(bindingReopened.element(bindingRoot.id));
     var restoredDefinition = definition(restoredBinding);
     if (JsonWire.encode(restoredDefinition.actuators) != JsonWire.encode(closedDefinition.actuators)
-      || JsonWire.encode(restoredDefinition.encoders) != JsonWire.encode(closedDefinition.encoders))
+      || JsonWire.encode(restoredDefinition.encoders) != JsonWire.encode(closedDefinition.encoders)) {
       throw "Document load must recompile the motor and retain its wired encoder binding";
+    }
     bindingReopened.close();
     bindingDocument.close();
     var railed = new MachineAssembly();
@@ -336,7 +372,9 @@ class MachineAssemblyDriveTests {
     var scaleEncoders = definition(railed).encoders;
     if (scaleEncoders == null
       || scaleEncoders.length != 1 || scaleEncoders[0].kind != "absolute" || scaleEncoders[0].counts != 200
-      || scaleEncoders[0].index == true) throw "A linear scale records absolute counts per millimetre and no index";
+      || scaleEncoders[0].index == true) {
+      throw "A linear scale records absolute counts per millimetre and no index";
+    }
     MachineAssemblyDescriptionTests.roundTrip(railed, "rail with a linear scale", false);
     // A nested assembly's encoders keep their prefix and their motor's.
     var host = new MachineAssembly();
@@ -345,13 +383,15 @@ class MachineAssemblyDriveTests {
     var hosted = definition(host).encoders;
     if (hosted == null || hosted.length != 1 || hosted[0].id != "cell/closed-encoder"
       || hosted[0].joint != "cell/turn" || actuatorsOf(definition(host))[0].encoder
-      != "cell/closed-encoder") throw "An included assembly's encoder is prefixed with it";
+      != "cell/closed-encoder") {
+      throw "An included assembly's encoder is prefixed with it";
+    }
     var rejected = false;
     try railed.addEncoder("bad", "slide", "base") catch (_:Exception) rejected = true;
     if (!rejected) throw "A part that is not an encoder cannot read a joint";
     // Rebuilt with the NEMA 17 in the motor's place, the actuator follows the motor.
     var baseDescription:MachineAssemblyDescription =
-      std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
+      JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(assembly.describe())).unwrap();
     var dm = baseDescription.machine;
     var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
       mechanical: baseDescription.mechanical,
@@ -401,7 +441,7 @@ class MachineAssemblyDriveTests {
         switchSources: dm.switchSources}};
     var rebuilt = definition(MachineAssembly.fromDescription(description));
     var rebuiltSteps = actuatorsOf(rebuilt)[0].fullStepsPerRevolution;
-    near(rebuiltSteps == null ? 0 : rebuiltSteps, 200, "a rebuilt motor keeps its steps");
+    near(rebuiltSteps ?? 0, 200, "a rebuilt motor keeps its steps");
     near(actuatorsOf(rebuilt)[0].maxEffort, 0.225, "a rebuilt motor's actuator follows the motor part");
     near(efficiencyOf(rebuilt), thread.efficiency(), "and the screw keeps its efficiency");
   }
@@ -417,12 +457,16 @@ class MachineAssemblyDriveTests {
       8000);
     var dc = rectifier.outputRating("power1");
     if (Math.abs(dc.voltage.volts() - 565.685424949238) > 1e-9
-      || dc.current.amps() != 20) throw "The 400 V three-phase rectifier lost its DC bus or current rating";
+      || dc.current.amps() != 20) {
+      throw "The 400 V three-phase rectifier lost its DC bus or current rating";
+    }
     var rectifierType = rectifier.componentType();
     if (rectifierType == null) throw "The rectifier needs a saved component recipe";
     var restoredSource = rectifierType.create(rectifier.values()).electricalSource();
     if (restoredSource == null || Math.abs(restoredSource.outputRating("power4").voltage.volts() - dc.voltage.volts())
-      > 1e-9) throw "Rectifier reconstruction lost the explicit AC-to-DC conversion";
+      > 1e-9) {
+      throw "Rectifier reconstruction lost the explicit AC-to-DC conversion";
+    }
     var wrongMains = false;
     try {
       new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
@@ -467,9 +511,11 @@ class MachineAssemblyDriveTests {
       lowRejected = true;
     }
     if (!lowRejected || lowLoad.peakPower > 800 || lowLoad.regenerativePower
-      > 600.000001) throw "The 48 V reference winding lost its amplifier, loss or regenerative requirements";
+      > 600.000001) {
+      throw "The 48 V reference winding lost its amplifier, loss or regenerative requirements";
+    }
     function definition(assembly:MachineAssembly):materia.assembly.AssemblyDefinition {
-      var model = new cadkit.modeling.AssemblyModel("mm");
+      var model = new AssemblyModel("mm");
       assembly.addTo(model, "");
       return model.definition("electrical-bank");
     }
@@ -527,12 +573,12 @@ class MachineAssemblyDriveTests {
     if (!undercurrent || !undervoltage) throw "Servo winding current and back-EMF constraints were not enforced";
     var noRoot = false;
     try {
-      new machinekit.motion.LeadScrewThread(Ball, 16, 5);
+      new LeadScrewThread(Ball, 16, 5);
     } catch (_:Exception) {
       noRoot = true;
     }
     if (!noRoot) throw "An unspecified ball race root was silently guessed";
-    var small = new machinekit.motion.LeadScrewThread(Ball, 12, 4, 1, RightHand, 9.2);
+    var small = new LeadScrewThread(Ball, 12, 4, 1, RightHand, 9.2);
     if (Math.abs(small.rootDiameter() - 9.2) > 1e-12) throw "Ball race ignored its stated root";
   }
 }
@@ -541,7 +587,7 @@ class MachineAssemblyDriveTests {
 private class TestServo extends machinekit.component.MachineComponent implements machinekit.motion.MotorDrive {
   public function new() {
     super("TEST-SERVO", "test servo motor", null, true);
-    addConnector("shaft", machinekit.component.ConnectorRole.Axis, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+    addConnector("shaft", machinekit.component.ConnectorRole.Axis, AssemblyFrames.axial(0, 0, 0));
   }
 
   override public function motorDrive():Null<machinekit.motion.MotorDrive> return this;

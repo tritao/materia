@@ -34,14 +34,16 @@ class JointControls {
       lower: joint.lower,
       upper: joint.upper
     }];
-    for (joint in source.revoluteJoints()) result.push({
-      id: joint.id,
-      mate: joint.mate,
-      prismatic: false,
-      value: joint.angle,
-      lower: joint.lower,
-      upper: joint.upper
-    });
+    for (joint in source.revoluteJoints()) {
+      result.push({
+        id: joint.id,
+        mate: joint.mate,
+        prismatic: false,
+        value: joint.angle,
+        lower: joint.lower,
+        upper: joint.upper
+      });
+    }
     return result;
   }
 
@@ -62,8 +64,12 @@ class JointControls {
 
   public static function setValue(source:RecipeDocument, joint:JointControl,
       value:Float):Result<RecipeDocument, String> {
-    for (slide in source.prismaticJoints()) if (slide.id == joint.id) return source.setJointPosition(slide, value);
-    for (turn in source.revoluteJoints()) if (turn.id == joint.id) return source.setJointAngle(turn, value);
+    for (slide in source.prismaticJoints()) {
+      if (slide.id == joint.id) return source.setJointPosition(slide, value);
+    }
+    for (turn in source.revoluteJoints()) {
+      if (turn.id == joint.id) return source.setJointAngle(turn, value);
+    }
     return Err("Stale joint");
   }
 
@@ -81,7 +87,9 @@ class JointControls {
       final field = block.field(key);
       if (field == null) return Ok(source);
       source.document.removeField(field);
-    } else source.document.setField(block, key, value + (current.prismatic ? "mm" : "deg"));
+    } else {
+      source.document.setField(block, key, value + (current.prismatic ? "mm" : "deg"));
+    }
     return switch change {
       case Ok(next): RecipeDocument.validate(source.binding, next);
       case Err(problem): Err(problem.describe(source.document.source));
@@ -115,31 +123,40 @@ class JointControls {
       final origin = axis == "x" ? plane.origin.x : axis == "y" ? plane.origin.y : plane.origin.z;
       if (free.placementValue(child, axis) == null) return Err(refused);
       free = try free.setPlacement(child, axis, origin);
-    } else free = switch free.withOrientation(child, plane) {
-      case Ok(next): next;
-      case Err(_): return Err(refused);
-    };
+    } else {
+      free = switch free.withOrientation(child, plane) {
+        case Ok(next): next;
+        case Err(_): return Err(refused);
+      };
+    }
     // Publish only a source which really reproduces the accepted pose.
     final built = try free.projectAssembly();
     final cad = built.cad;
     defer cad.close();
-    for (element in cad.allElements()) if (element is InstanceElement) {
-      final property = element.property(RecipeDocument.occurrenceProperty);
-      if (property == null || property.value.asString() != child) continue;
-      final actual = cad.worldPlacement(element).location.plane;
-      for (pair in [[actual.origin, plane.origin], [actual.xDirection, plane.xDirection],
-        [actual.normal, plane.normal]])
-        if (Math.abs(pair[0].x - pair[1].x) > 1e-6 || Math.abs(pair[0].y - pair[1].y) > 1e-6
-          || Math.abs(pair[0].z - pair[1].z) > 1e-6)
-          return Err('Removing the joint would move #$child. Remove and reset returns it to the joint zero.');
-      return Ok(free);
+    for (element in cad.allElements()) {
+      if (element is InstanceElement) {
+        final property = element.property(RecipeDocument.occurrenceProperty);
+        if (property == null || property.value.asString() != child) continue;
+        final actual = cad.worldPlacement(element).location.plane;
+        for (pair in [
+          [actual.origin, plane.origin],
+          [actual.xDirection, plane.xDirection],
+          [actual.normal, plane.normal]
+        ]) {
+          if (Math.abs(pair[0].x - pair[1].x) > 1e-6 || Math.abs(pair[0].y - pair[1].y) > 1e-6
+            || Math.abs(pair[0].z - pair[1].z) > 1e-6) {
+            return Err('Removing the joint would move #$child. Remove and reset returns it to the joint zero.');
+          }
+        }
+        return Ok(free);
+      }
     }
     return Err("Missing occurrence #" + child);
   }
 
   /** Read optional limits for the assembly builder. The authored coordinate must lie inside them. */
   internal static function limits(block:Block, id:String, value:Float, unit:String,
-      number:String->Float):{
+      number:(String) -> Float):{
         lower:Null<Float>,
         upper:Null<Float>
       } {
@@ -150,11 +167,14 @@ class JointControls {
       return limit;
     }
     final lower = read("lower"), upper = read("upper");
-    if (lower != null && upper != null && lower >= upper) throw new RecipeFailure("assembly.joint", id,
-      'Joint #$id: the lower limit must be below the upper limit');
-    if ((lower != null && value < lower) || (upper != null && value > upper))
+    if (lower != null && upper != null && lower >= upper) {
+      throw new RecipeFailure("assembly.joint", id,
+        'Joint #$id: the lower limit must be below the upper limit');
+    }
+    if ((lower != null && value < lower) || (upper != null && value > upper)) {
       throw new RecipeFailure("assembly.joint", id, 'Joint #$id: $value $unit is outside its travel limits. '
         + "Move it inside the range first; limits never move a part.");
+    }
     return {lower: lower, upper: upper};
   }
 }

@@ -49,38 +49,38 @@ import materia.assembly.AssemblyFrames;
  * inductive probe on the toolhead that senses the bed; Z homes after X and Y.
  */
 class CoreXyPrinter extends AxisBuilder {
-  public static inline var PROFILE:String = "HFS5-2020";
-  public static inline var RAIL:String = "MGN12C";
-  public static inline var CARRIAGE_RAIL:String = "MGN12H";
-  public static inline var Z_RAIL:String = "MGN9C";
+  public static inline final PROFILE:String = "HFS5-2020";
+  public static inline final RAIL:String = "MGN12C";
+  public static inline final CARRIAGE_RAIL:String = "MGN12H";
+  public static inline final Z_RAIL:String = "MGN9C";
   /** The bed's travel in X and Y, and its machine zero: the nozzle at the bed's front left corner. */
-  public static inline var BED:Float = 220;
-  public static inline var MACHINE_ZERO_X:Float = -110;
-  public static inline var MACHINE_ZERO_Y:Float = -110;
+  public static inline final BED:Float = 220;
+  public static inline final MACHINE_ZERO_X:Float = -110;
+  public static inline final MACHINE_ZERO_Y:Float = -110;
   /** Height of the nozzle tip above the floor, and the bed's travel below it. */
-  public static inline var NOZZLE_Z:Float = 400;
-  public static inline var Z_TRAVEL:Float = 220;
+  public static inline final NOZZLE_Z:Float = 400;
+  public static inline final Z_TRAVEL:Float = 220;
   /** The nozzle hangs this far in front of the gantry's middle line. */
-  public static inline var TOOL_OFFSET_Y:Float = 30;
+  public static inline final TOOL_OFFSET_Y:Float = 30;
   /** Frame: Y members at x = ±RAIL_X, X members at the front and rear, between y = -170 and 230. */
-  public static inline var RAIL_X:Float = 198;
-  public static inline var FRONT_Y:Float = -160;
-  public static inline var REAR_Y:Float = 220;
-  public static inline var RING_TOP:Float = NOZZLE_Z + 48;
+  public static inline final RAIL_X:Float = 198;
+  public static inline final FRONT_Y:Float = -160;
+  public static inline final REAR_Y:Float = 220;
+  public static inline final RING_TOP:Float = NOZZLE_Z + 48;
   /** GT2 belts, 20-tooth pulleys. */
-  public static inline var TEETH:Int = 20;
-  public static inline var BELT_WIDTH:Float = 6;
-  public static inline var COLUMN_X:Float = 170;
-  public static inline var INNER_X:Float = 145;
+  public static inline final TEETH:Int = 20;
+  public static inline final BELT_WIDTH:Float = 6;
+  public static inline final COLUMN_X:Float = 170;
+  public static inline final INNER_X:Float = 145;
   /** Supply of the stepper drivers and the heaters. */
-  public static inline var SUPPLY_VOLTS:Float = 24;
-  public static inline var MICROSTEPS:Int = 16;
-  public static inline var STEP_TICK_HZ:Int = 40000;
+  public static inline final SUPPLY_VOLTS:Float = 24;
+  public static inline final MICROSTEPS:Int = 16;
+  public static inline final STEP_TICK_HZ:Int = 40000;
   /** What the stepper drivers are set to (amperes per phase): the belt and screw motors', and the extruder's. */
-  public static inline var DRIVER_CURRENT:Float = 1.68;
-  public static inline var EXTRUDER_DRIVER_CURRENT:Float = 1.0;
+  public static inline final DRIVER_CURRENT:Float = 1.68;
+  public static inline final EXTRUDER_DRIVER_CURRENT:Float = 1.0;
   /** Belt damping assumption; fixed EI shaping is derived from the complete physical stiffness range in the preview. */
-  public static inline var SHAPER_DAMPING:Float = 0.1;
+  public static inline final SHAPER_DAMPING:Float = 0.1;
   /** The bed's screws: a Tr8x2 thread of four starts, so one turn lifts the bed 8 mm. */
   public static function zThread():LeadScrewThread return new LeadScrewThread(MetricTrapezoidal, 8, 2, 4);
   /** Where the three bed screws stand. */
@@ -107,8 +107,8 @@ class CoreXyPrinter extends AxisBuilder {
   public final cartridge = new HeaterCartridge();
   public final hotendThermistor = new Thermistor();
   public final bedThermistor = new Thermistor();
-  public static inline var HOTEND_THERMISTOR_CHANNEL:Int = 0;
-  public static inline var BED_THERMISTOR_CHANNEL:Int = 1;
+  public static inline final HOTEND_THERMISTOR_CHANNEL:Int = 0;
+  public static inline final BED_THERMISTOR_CHANNEL:Int = 1;
   /** Assumed controller NTC input circuit; 30 x 20 x 4 mm is its generic envelope. */
   public final thermistorInput:machinekit.control.ThermistorInput;
   /** Pinion on the extruder motor and the gear on the hobbed shaft: a 3:1 reduction. */
@@ -122,13 +122,13 @@ class CoreXyPrinter extends AxisBuilder {
 
   public function new(?frontEnd:machinekit.control.ThermistorInput, ?material:machinekit.printing.PrintMaterialSpec) {
     super();
-    printMaterial = material == null ? machinekit.printing.PrintMaterialSpec.assumedPla175() : material;
-    thermistorInput = frontEnd == null ? new machinekit.control.ThermistorInput(4700,
+    printMaterial = material ?? machinekit.printing.PrintMaterialSpec.assumedPla175();
+    thermistorInput = frontEnd ?? new machinekit.control.ThermistorInput(4700,
       new machinekit.power.DcVoltage(3.3),
       2,
       30,
       20,
-      4) : frontEnd;
+      4);
     thermistorInput.inputName(BED_THERMISTOR_CHANNEL);
     motor = NemaStepper.frame(17);
     var shaft = motor.variant.shaftLength;
@@ -155,14 +155,19 @@ class CoreXyPrinter extends AxisBuilder {
           new GantryExtrusion(profile, memberLength),
           AxisBuilder.orient(side * RAIL_X, memberY0, level.z + 10, up, alongY));
       }
-      for (entry in [{name: "Front", y: FRONT_Y}, {name: "Rear", y: REAR_Y}]) place('cross${level.name}${entry.name}',
-        new GantryExtrusion(profile, 2 * (RAIL_X - 10)),
-        AxisBuilder.orient(-(RAIL_X - 10), entry.y, level.z + 10, up, alongX));
+      for (entry in [{name: "Front", y: FRONT_Y}, {name: "Rear", y: REAR_Y}]) {
+        place('cross${level.name}${entry.name}',
+          new GantryExtrusion(profile, 2 * (RAIL_X - 10)),
+          AxisBuilder.orient(-(RAIL_X - 10), entry.y, level.z + 10, up, alongX));
+      }
     }
-    for (x in [-1, 1]) for (entry in [{name: "Front", y: FRONT_Y}, {name: "Rear", y: REAR_Y}])
-      place('post${x < 0 ? "Left" : "Right"}${entry.name}',
-      new GantryExtrusion(profile, postLength),
-      AxisBuilder.orient(x * RAIL_X, entry.y, 20, front, vertical));
+    for (x in [-1, 1]) {
+      for (entry in [{name: "Front", y: FRONT_Y}, {name: "Rear", y: REAR_Y}]) {
+        place('post${x < 0 ? "Left" : "Right"}${entry.name}',
+          new GantryExtrusion(profile, postLength),
+          AxisBuilder.orient(x * RAIL_X, entry.y, 20, front, vertical));
+      }
+    }
     var baseDepth = REAR_Y - FRONT_Y - 20;
     place("basePlate",
       new GantryPlate("PRINTER-BASE", "Base plate", 2 * (RAIL_X - 10), baseDepth, 6),
@@ -397,10 +402,10 @@ class CoreXyPrinter extends AxisBuilder {
   // ---- the extruder --------------------------------------------------------------------------------------------------
 
   /**
-	 * The extruder housing sits in front of the hotend's mount on the filament axis; its pancake motor is on its front
-	 * face, beside the hobbed shaft, and a small pinion drives the gear on that shaft. The gear's angle is the
-	 * extruder joint `e`; the motor's shaft follows it, three times as far, through the gear mesh.
-	 */
+   * The extruder housing sits in front of the hotend's mount on the filament axis; its pancake motor is on its front
+   * face, beside the hobbed shaft, and a small pinion drives the gear on that shaft. The gear's angle is the
+   * extruder joint `e`; the motor's shaft follows it, three times as far, through the gear mesh.
+   */
   function addExtruder(nx:Float, ny:Float, zE:Float, plateFront:Float):Void {
     group("Extruder");
     var up = [0.0, 0, 1], alongY = [0.0, 1, 0];
@@ -445,7 +450,7 @@ class CoreXyPrinter extends AxisBuilder {
   // ---- the bed ------------------------------------------------------------------------------------------------------
 
   function addBed(axis:PrinterAxisSpec,
-      railSpec:machinekit.motion.LinearRailProfile.LinearRailProfileSpec, shaft:Float):Void {
+      railSpec:machinekit.motion.LinearRailProfile.LinearRailProfileSpec, _shaft:Float):Void {
     group("Z bed");
     var up = [0.0, 0, 1], vertical = [0.0, 0, 1], alongY = [0.0, 1, 0];
     var thread = zThread();
@@ -528,20 +533,20 @@ class CoreXyPrinter extends AxisBuilder {
   // ---- homing -------------------------------------------------------------------------------------------------------
 
   /**
-	 * X: a roller switch on the crossbar at the carriage's left, pressed by a flag on the carriage plate. Y: a roller
-	 * switch beside the left rail, pressed by a flag on the gantry's left bracket. Z: an inductive probe on the toolhead,
-	 * over the bed's middle at the joints' start, whose trip is the bed surface 1 mm below the nozzle tip.
-	 */
+   * X: a roller switch on the crossbar at the carriage's left, pressed by a flag on the carriage plate. Y: a roller
+   * switch beside the left rail, pressed by a flag on the gantry's left bracket. Z: an inductive probe on the toolhead,
+   * over the bed's middle at the joints' start, whose trip is the bed surface 1 mm below the nozzle tip.
+   */
   function addHoming(xSpec:PrinterAxisSpec,
       ySpec:PrinterAxisSpec,
       zSpec:PrinterAxisSpec,
       gy:Float,
       xc:Float,
       railZ:Float,
-      blockFront:Float,
+      _blockFront:Float,
       plateY:Float,
-      railXFace:Float,
-      railTop:Float,
+      _railXFace:Float,
+      _railTop:Float,
       blockTop:Float):Void {
     addHomeSwitch("PRINTER",
       xSpec,
@@ -596,10 +601,10 @@ class CoreXyPrinter extends AxisBuilder {
   static function carrierBottomZero():Float return NOZZLE_Z - 5.5 - 6 - 8;
 
   /** How far above the nozzle tip the probe's face sits; the probe trips when the bed is its sensing distance below. */
-  public static inline var PROBE_FACE_ABOVE_TIP:Float = 1.0;
+  public static inline final PROBE_FACE_ABOVE_TIP:Float = 1.0;
   /** Where the probe stands relative to the nozzle, millimetres: to the right of it and a little in front. */
-  public static inline var PROBE_X:Float = 38;
-  public static inline var PROBE_Y:Float = -4;
+  public static inline final PROBE_X:Float = 38;
+  public static inline final PROBE_Y:Float = -4;
 
   // ---- electronics --------------------------------------------------------------------------------------------------
 

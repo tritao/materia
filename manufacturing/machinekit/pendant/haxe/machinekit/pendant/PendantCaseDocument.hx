@@ -32,7 +32,9 @@ class PendantCaseDocument {
     var depth = pendantCase.outerDepth();
     var r = new PanelRecorder(b);
     var width = b.length("width", face.width), height = b.length("height", face.height);
-    if (!sizeEditable) for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
+    if (!sizeEditable) {
+      for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
+    }
     var corner = PanelFacePlate.CORNER_RADIUS;
     var body:Null<Feature> = null;
     inline function current():Feature {
@@ -96,15 +98,17 @@ class PendantCaseDocument {
 
     b.group("Reinforcement", () -> {
       var top = PendantCase.ribTop(pendantCase.boardTop);
-      for (rib in pendantCase.ribs) body = r.fuse("Rib",
-        current(),
-        r.boxAt("Rib",
-        rib.x - rib.w / 2,
-        rib.y - rib.h / 2,
-        -face.caseInnerDepth - 0.5,
-        rib.w,
-        rib.h,
-        top + face.caseInnerDepth + 0.5));
+      for (rib in pendantCase.ribs) {
+        body = r.fuse("Rib",
+          current(),
+          r.boxAt("Rib",
+          rib.x - rib.w / 2,
+          rib.y - rib.h / 2,
+          -face.caseInnerDepth - 0.5,
+          rib.w,
+          rib.h,
+          top + face.caseInnerDepth + 0.5));
+      }
     });
     return current();
   }
@@ -113,13 +117,17 @@ class PendantCaseDocument {
     return new PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordShell(b, pendantCase))));
   }
 
-  /** The face plate: bosses on its back, every control's cutout and holes, the screw holes, and the perimeter tongue. */
-  /** `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it. */
+  /**
+   * The face plate: bosses on its back, every control's cutout and holes, the screw holes, and the perimeter tongue.
+   * `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it.
+   */
   public static function recordPlate(b:DocumentBuilder, pendantCase:PendantCase, sizeEditable:Bool = false):Feature {
     var face = pendantCase.face;
     var r = new PanelRecorder(b);
     var width = b.length("width", face.width), height = b.length("height", face.height);
-    if (!sizeEditable) for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
+    if (!sizeEditable) {
+      for (named in [width, height]) named.derivedBy("the pendant's size: its face plate's recipe");
+    }
     var corner = PanelFacePlate.CORNER_RADIUS;
     var body:Null<Feature> = null;
     inline function current():Feature {
@@ -133,35 +141,45 @@ class PendantCaseDocument {
     });
 
     var bosses:Array<PanelBoss> = pendantCase.bosses();
-    for (c in face.controls) for (boss in c.bosses()) bosses.push({
-      x: c.x + boss.x,
-      y: c.y + boss.y,
-      diameter: boss.diameter,
-      height: boss.height,
-      pilotDiameter: boss.pilotDiameter,
-      pilotDepth: boss.pilotDepth
-    });
+    for (c in face.controls) {
+      for (boss in c.bosses()) {
+        bosses.push({
+          x: c.x + boss.x,
+          y: c.y + boss.y,
+          diameter: boss.diameter,
+          height: boss.height,
+          pilotDiameter: boss.pilotDiameter,
+          pilotDepth: boss.pilotDepth
+        });
+      }
+    }
     b.group("Bosses", () -> {
-      for (boss in bosses) body = r.fuse("Boss",
-        current(),
-        r.cylinderZ("Boss", boss.diameter / 2, -boss.height, 0.5, boss.x, boss.y));
-      for (boss in bosses) body = r.cut("Boss pilot hole",
-        current(),
-        r.cylinderZ("Boss pilot",
-        boss.pilotDiameter / 2,
-        -boss.height - 1.0,
-        -boss.height + boss.pilotDepth,
-        boss.x,
-        boss.y));
+      for (boss in bosses) {
+        body = r.fuse("Boss",
+          current(),
+          r.cylinderZ("Boss", boss.diameter / 2, -boss.height, 0.5, boss.x, boss.y));
+      }
+      for (boss in bosses) {
+        body = r.cut("Boss pilot hole",
+          current(),
+          r.cylinderZ("Boss pilot",
+          boss.pilotDiameter / 2,
+          -boss.height - 1.0,
+          -boss.height + boss.pilotDepth,
+          boss.x,
+          boss.y));
+      }
     });
 
     b.group("Control cutouts", () -> {
       for (c in face.controls) {
         body = r.cut("Cutout for " + c.id, current(),
           r.footprint("Cutout tool", c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
-        for (hole in c.holes()) body = r.cut("Mounting hole for " + c.id,
-          current(),
-          r.footprint("Hole tool", Circle(hole.diameter), c.x + hole.x, c.y + hole.y, -1.0, face.thickness + 1.0));
+        for (hole in c.holes()) {
+          body = r.cut("Mounting hole for " + c.id,
+            current(),
+            r.footprint("Hole tool", Circle(hole.diameter), c.x + hole.x, c.y + hole.y, -1.0, face.thickness + 1.0));
+        }
       }
     });
 
@@ -197,22 +215,26 @@ class PendantCaseDocument {
         -PendantCase.TONGUE_HEIGHT - 1.0,
         1.0);
       tongue = r.cut("Hollow the tongue", tongue, inner);
-      for (c in face.controls) tongue = r.cut("Tongue relief for " + c.id,
-        tongue,
-        r.footprint("Relief tool",
-        FootprintGeometry.grow(c.body(), 1.0),
-        c.x,
-        c.y,
-        -PendantCase.TONGUE_HEIGHT - 1.0,
-        1.0));
-      for (p in pendantCase.posts) tongue = r.cut("Tongue relief for post",
-        tongue,
-        r.footprint("Relief tool",
-        Circle(PendantCase.POST_DIAMETER + 2.0),
-        p.x,
-        p.y,
-        -PendantCase.TONGUE_HEIGHT - 1.0,
-        1.0));
+      for (c in face.controls) {
+        tongue = r.cut("Tongue relief for " + c.id,
+          tongue,
+          r.footprint("Relief tool",
+          FootprintGeometry.grow(c.body(), 1.0),
+          c.x,
+          c.y,
+          -PendantCase.TONGUE_HEIGHT - 1.0,
+          1.0));
+      }
+      for (p in pendantCase.posts) {
+        tongue = r.cut("Tongue relief for post",
+          tongue,
+          r.footprint("Relief tool",
+          Circle(PendantCase.POST_DIAMETER + 2.0),
+          p.x,
+          p.y,
+          -PendantCase.TONGUE_HEIGHT - 1.0,
+          1.0));
+      }
       body = r.fuse("Join the tongue", current(), tongue);
     });
     return current();
@@ -222,22 +244,28 @@ class PendantCaseDocument {
     return new PendantCaseDocument(DocumentBuilder.build(b -> b.output(recordPlate(b, pendantCase))));
   }
 
-  /** The board envelope: its outline, every notch and the mounting holes. */
-  /** `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it. */
-  public static function recordBoard(b:DocumentBuilder, pendantCase:PendantCase, sizeEditable:Bool = false):Feature {
+  /**
+   * The board envelope: its outline, every notch and the mounting holes.
+   * `sizeEditable`: the recording is the plate's recipe, whose inputs the size is; otherwise the size follows it.
+   */
+  public static function recordBoard(b:DocumentBuilder, pendantCase:PendantCase, _sizeEditable:Bool = false):Feature {
     var top = pendantCase.boardTop;
     var r = new PanelRecorder(b);
     var half = PendantCase.boardHalf(pendantCase.face);
     var body:Null<Feature> = null;
     b.group("Board", () -> {
       var current = r.rounded("Board outline", half.x * 2, half.y * 2, 3.0, top - PendantCase.BOARD_THICKNESS, top);
-      for (n in pendantCase.notches()) current = r.cut("Notch",
-        current,
-        r.footprint("Notch tool", n.f, n.x, n.y, top - PendantCase.BOARD_THICKNESS - 1.0, top + 1.0));
-      for (s in pendantCase.standoffs) current = r.cut("Mounting hole",
-        current,
-        r.cylinderZ("Mounting hole tool", PendantCase.BOARD_HOLE / 2, top - PendantCase.BOARD_THICKNESS - 1.0,
-        top + 1.0, s.x, s.y));
+      for (n in pendantCase.notches()) {
+        current = r.cut("Notch",
+          current,
+          r.footprint("Notch tool", n.f, n.x, n.y, top - PendantCase.BOARD_THICKNESS - 1.0, top + 1.0));
+      }
+      for (s in pendantCase.standoffs) {
+        current = r.cut("Mounting hole",
+          current,
+          r.cylinderZ("Mounting hole tool", PendantCase.BOARD_HOLE / 2, top - PendantCase.BOARD_THICKNESS - 1.0,
+          top + 1.0, s.x, s.y));
+      }
       body = current;
     });
     if (body == null) throw "Missing pendant board body";

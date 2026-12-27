@@ -1,6 +1,5 @@
 package machinekit.electrical;
 
-
 import cadkit.PlanarRegion;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
@@ -29,9 +28,11 @@ class EnvelopeSource {
 
   public function json():JsonValue {
     var fields = new Map<String, JsonValue>();
-    if (placeholder != null) fields.set("placeholder", JString(placeholder)) else {
-      fields.set("url", JString(url == null ? "" : url));
-      fields.set("where", JString(where == null ? "" : where));
+    if (placeholder != null) {
+      fields.set("placeholder", JString(placeholder));
+    } else {
+      fields.set("url", JString(url ?? ""));
+      fields.set("where", JString(where ?? ""));
     }
     return JObject(fields);
   }
@@ -177,7 +178,7 @@ class BoardEnvelope {
       var box = PosedParts.boxOf(solid);
       var outline = outlinePoints(solid, (box.minZ + box.maxZ) / 2, spec);
       var sx = spec.topUp ? 1.0 : -1.0;
-      var ox = 1e18, oy = -1e18;
+      var ox = Math.POSITIVE_INFINITY, oy = Math.NEGATIVE_INFINITY;
       for (p in outline) {
         ox = Math.min(ox, sx * p.x);
         oy = Math.max(oy, p.y);
@@ -218,15 +219,17 @@ class BoardEnvelope {
           "source" => spec.geometrySource.json()
         ]));
       var holes = new Map<String, JsonValue>();
-      for (h in spec.holes) holes.set(h.name,
-        obj([
-          "pos_mm" => JArray([JNumber(bx(h.x)), JNumber(by(h.y))]),
-          "drill_mm" => sourced(h.drill, h.source),
-          "plated" => JBool(h.plated),
-          "conductive" => JBool(h.conductive),
-          "hardware" => obj(["top" => hardware(h.top), "bottom" => hardware(h.bottom)]),
-          "source" => h.source.json()
-        ]));
+      for (h in spec.holes) {
+        holes.set(h.name,
+          obj([
+            "pos_mm" => JArray([JNumber(bx(h.x)), JNumber(by(h.y))]),
+            "drill_mm" => sourced(h.drill, h.source),
+            "plated" => JBool(h.plated),
+            "conductive" => JBool(h.conductive),
+            "hardware" => obj(["top" => hardware(h.top), "bottom" => hardware(h.bottom)]),
+            "source" => h.source.json()
+          ]));
+      }
       fields.set("holes", JObject(holes));
       var footprint = PlanarRegion.section(solid.shape, (box.minZ + box.maxZ) / 2);
       {
@@ -252,10 +255,16 @@ class BoardEnvelope {
     var loops = region.loops();
     var outer = [for (l in loops) if (l.outer) l];
     if (outer.length
-      != 1) throw 'BoardEnvelope: the board solid has ${outer.length} pieces at mid-thickness, not one';
-    for (l in loops) if (!l.outer && !isDeclaredHole(l,
-      spec)) throw "BoardEnvelope: the board has an interior cut-out that is "
-      + "not a declared mounting hole; pcbkit's outline is one simple polygon, so open it to an edge or declare the hole";
+      != 1) {
+      throw 'BoardEnvelope: the board solid has ${outer.length} pieces at mid-thickness, not one';
+    }
+    for (l in loops) {
+      if (!l.outer && !isDeclaredHole(l,
+        spec)) {
+        throw "BoardEnvelope: the board has an interior cut-out that is "
+          + "not a declared mounting hole; pcbkit's outline is one simple polygon, so open it to an edge or declare the hole";
+      }
+    }
     var points:Array<{x:Float, y:Float}> = [];
     for (s in outer[0].segments) {
       if (!s.arc) {
@@ -275,8 +284,10 @@ class BoardEnvelope {
   /** The closed loop `points` from its lowest vertex: the kernel starts a section's loop at any of them. */
   static function fromLowest(points:Array<{x:Float, y:Float}>):Array<{x:Float, y:Float}> {
     var first = 0;
-    for (i in 1...points.length) if (comparePlaces(points[i].x, points[i].y, points[first].x, points[first].y) < 0)
-      first = i;
+    for (i in 1...points.length) {
+      if (comparePlaces(points[i].x, points[i].y, points[first].x, points[first].y) < 0)
+        first = i;
+    }
     return points.slice(first).concat(points.slice(0, first));
   }
 
@@ -290,13 +301,19 @@ class BoardEnvelope {
   static function isDeclaredHole(loop:cadkit.PlanarRegion.PlanarLoop, spec:BoardEnvelopeSpec):Bool {
     if (loop.segments.length == 0 || !loop.segments[0].arc) return false;
     var s = loop.segments[0];
-    for (h in spec.holes) if (Math.abs(s.cx - h.x) < 0.01
-      && Math.abs(s.cy - h.y) < 0.01 && Math.abs(2 * s.radius - h.drill) < 0.01) return true;
+    for (h in spec.holes) {
+      if (Math.abs(s.cx - h.x) < 0.01
+        && Math.abs(s.cy - h.y) < 0.01 && Math.abs(2 * s.radius - h.drill) < 0.01) {
+        return true;
+      }
+    }
     return false;
   }
 
   static function isMounting(id:String, spec:BoardEnvelopeSpec):Bool {
-    for (m in spec.mounting) if (id == m || (m.endsWith("/") && id.startsWith(m))) return true;
+    for (m in spec.mounting) {
+      if (id == m || (m.endsWith("/") && id.startsWith(m))) return true;
+    }
     return false;
   }
 
@@ -311,7 +328,7 @@ class BoardEnvelope {
     // Every rectangle of material over the board, with the room under it; then the ones a lower one already covers go.
     var found:Array<{side:String, id:String, level:Int, x0:Float, y0:Float, x1:Float, y1:Float}> = [];
     var ids = [for (id in components.keys()) id];
-    ids.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+    ids.sort((a, b) -> std.Comparison.compare(a, b));
     for (side in ["top", "bottom"]) {
       var dir = (side == "top") == spec.topUp ? 1.0 : -1.0;
       var surface = dir > 0 ? board.maxZ : board.minZ;
@@ -333,17 +350,23 @@ class BoardEnvelope {
           var over = cut.isEmpty() ? null : cut.common(footprint);
           cut.shape.close();
           if (over == null) continue;
-          if (!over.isEmpty()) for (loop in over.loops()) if (loop.outer) {
-            var e = extent(loop);
-            if (e.x1 - e.x0 > 1e-6 && e.y1 - e.y0 > 1e-6) found.push({
-              side: side,
-              id: id,
-              level: k - 1,
-              x0: e.x0,
-              y0: e.y0,
-              x1: e.x1,
-              y1: e.y1
-            });
+          if (!over.isEmpty()) {
+            for (loop in over.loops()) {
+              if (loop.outer) {
+                var e = extent(loop);
+                if (e.x1 - e.x0 > 1e-6 && e.y1 - e.y0 > 1e-6) {
+                  found.push({
+                    side: side,
+                    id: id,
+                    level: k - 1,
+                    x0: e.x0,
+                    y0: e.y0,
+                    x1: e.x1,
+                    y1: e.y1
+                  });
+                }
+              }
+            }
           }
           over.shape.close();
         }
@@ -360,25 +383,35 @@ class BoardEnvelope {
     var kept:Array<{side:String, id:String, level:Int, x0:Float, y0:Float, x1:Float, y1:Float}> = [];
     for (f in found) {
       var covered = false;
-      for (k in kept) if (k.side == f.side
-        && k.x0 <= f.x0 + 1e-6 && k.y0 <= f.y0 + 1e-6 && k.x1 >= f.x1 - 1e-6 && k.y1 >= f.y1 - 1e-6) covered = true;
+      for (k in kept) {
+        if (k.side == f.side
+          && k.x0 <= f.x0 + 1e-6 && k.y0 <= f.y0 + 1e-6 && k.x1 >= f.x1 - 1e-6 && k.y1 >= f.y1 - 1e-6) {
+          covered = true;
+        }
+      }
       if (!covered) kept.push(f);
     }
     var groups = new Map<String, {side:String, id:String, level:Int, rects:Array<JsonValue>}>();
     for (k in kept) {
       var key = name(k.id) + "-" + k.side + "-" + k.level;
-      if (!groups.exists(key)) groups.set(key, {side: k.side, id: k.id, level: k.level, rects: []});
-      groups.get(key).rects.push(rect(k.x0, k.y0, k.x1, k.y1));
+      var group = groups.get(key);
+      if (group == null) {
+        group = {side: k.side, id: k.id, level: k.level, rects: []};
+        groups.set(key, group);
+      }
+      group.rects.push(rect(k.x0, k.y0, k.x1, k.y1));
     }
     var result = new Map<String, JsonValue>();
-    for (key => g in groups) result.set(key,
-      obj([
-        "side" => JString(g.side),
-        "rects_mm" => JArray(g.rects),
-        "max_height_mm" => sourced(g.level * spec.step, spec.geometrySource),
-        "note"
-          => JString('the room to ${g.id} (${need(components, g.id).designation}), read from its solid in ${spec.step} mm steps')
-      ]));
+    for (key => g in groups) {
+      result.set(key,
+        obj([
+          "side" => JString(g.side),
+          "rects_mm" => JArray(g.rects),
+          "max_height_mm" => sourced(g.level * spec.step, spec.geometrySource),
+          "note"
+            => JString('the room to ${g.id} (${need(components, g.id).designation}), read from its solid in ${spec.step} mm steps')
+        ]));
+    }
     return JObject(result);
   }
 
@@ -387,8 +420,8 @@ class BoardEnvelope {
       poses:Map<String, AssemblyFrame>,
       toBoard:AssemblyFrame,
       spec:BoardEnvelopeSpec,
-      bx:Float->Float,
-      by:Float->Float):JsonValue {
+      bx:(Float) -> Float,
+      by:(Float) -> Float):JsonValue {
     // Group the board's connections by the other end's connector: one place where a set of wires arrives.
     var groups = new Map<String, {instance:String, connector:Null<String>, ports:Array<String>, wires:Int}>();
     for (c in assembly.portConnections()) {
@@ -402,13 +435,15 @@ class BoardEnvelope {
       if (other == null) continue;
       var component = need(components, other.instance);
       var found:Null<machinekit.component.ComponentPort> = null;
-      for (p in component.ports()) if (p.name == other.port) found = p;
+      for (p in component.ports()) {
+        if (p.name == other.port) found = p;
+      }
       if (found == null) throw 'BoardEnvelope: ${other.instance} has no port ${other.port}';
       var port:machinekit.component.ComponentPort = found;
-      var key = other.instance + "|" + (port.connector == null ? "" : port.connector);
+      var key = other.instance + "|" + (port.connector ?? "");
       var g = groups.get(key);
-      var ports = g == null ? [] : g.ports;
-      var wires = g == null ? 0 : g.wires;
+      var ports = g?.ports ?? [];
+      var wires = g?.wires ?? 0;
       ports.push(other.instance + ":" + other.port);
       wires += switch port.iface {
         case Plug(_, pins):
@@ -421,7 +456,7 @@ class BoardEnvelope {
     var perInstance = new Map<String, Int>();
     for (g in groups) {
       var seen:Null<Int> = perInstance.get(g.instance);
-      perInstance.set(g.instance, (seen == null ? 0 : seen) + 1);
+      perInstance.set(g.instance, (seen ?? 0) + 1);
     }
     var result = new Map<String, JsonValue>();
     for (g in groups) {
@@ -429,7 +464,7 @@ class BoardEnvelope {
       var frame = connector == null ? AssemblyFrames.identity() : need(components,
         g.instance).connector(connector).frame;
       var at = AssemblyFrames.compose(toBoard, AssemblyFrames.compose(need(poses, g.instance), frame));
-      g.ports.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+      g.ports.sort((a, b) -> std.Comparison.compare(a, b));
       var count:Null<Int> = perInstance.get(g.instance);
       var key = name(g.instance) + (count != null && count > 1 && connector != null ? "-" + name(connector) : "");
       result.set(key, connection(bx(at.x), by(at.y), g.wires, g.ports, spec, spec.geometrySource));
@@ -479,7 +514,10 @@ class BoardEnvelope {
 
   /** The bounding rectangle of a loop; an arc counts with its whole circle, which only makes the rectangle larger. */
   static function extent(loop:cadkit.PlanarRegion.PlanarLoop):{x0:Float, y0:Float, x1:Float, y1:Float} {
-    var x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+    var x0 = Math.POSITIVE_INFINITY,
+      y0 = Math.POSITIVE_INFINITY,
+      x1 = Math.NEGATIVE_INFINITY,
+      y1 = Math.NEGATIVE_INFINITY;
     for (s in loop.segments) {
       if (s.arc) {
         x0 = Math.min(x0, s.cx - s.radius);

@@ -42,7 +42,9 @@ class WorkerVisual {
 
   public function dispose(scene:Scene, destroyNode:Bool):Void {
     var failure:Null<Exception> = null;
-    if (destroyNode) try destroyCharacterNodes(scene, character) catch (error:Exception) failure = error;
+    if (destroyNode) {
+      try destroyCharacterNodes(scene, character) catch (error:Exception) failure = error;
+    }
     try character.dispose() catch (error:Exception) if (failure == null) failure = error;
     asset.dispose();
     if (failure != null) throw 'failed preview disposal: $failure';

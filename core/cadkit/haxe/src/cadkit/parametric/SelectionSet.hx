@@ -31,9 +31,11 @@ class SelectionSet {
     try {
       for (pick in picks) {
         final edge = pick.resolve(shape)[0];
-        for (prior in resolved) if (prior.sameAs(edge)) {
-          edge.close();
-          throw new ParametricError("Two picks resolve to the same edge", ReferenceState.Ambiguous);
+        for (prior in resolved) {
+          if (prior.sameAs(edge)) {
+            edge.close();
+            throw new ParametricError("Two picks resolve to the same edge", ReferenceState.Ambiguous);
+          }
         }
         resolved.push(edge);
       }

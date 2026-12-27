@@ -14,16 +14,19 @@ class CncWriter {
     if (program == null || controller == null) throw "G-code export needs a program and controller";
     if (controller.dialect == HotWire) throw "Hot-wire G-code needs its dedicated tower-coordinate post";
     var ops = program.ops;
-    for (op in ops) switch op {
-      case Move(_, Ruled(_, _), _, _, span), MachineMove(_, Ruled(_, _), _, _, span):
-        throw 'CNC export line ${span.line}: ruled paths need a hot-wire post';
-      case _:
+    for (op in ops) {
+      switch op {
+        case Move(_, Ruled(_, _), _, _, span), MachineMove(_, Ruled(_, _), _, _, span):
+          throw 'CNC export line ${span.line}: ruled paths need a hot-wire post';
+        case _:
+      }
     }
     var printing = toolpathkit.path.PrinterOps.first(ops);
     if (printing
-      != null)
+      != null) {
       throw 'CNC export line ${toolpathkit.path.PrinterOps.provenance(printing).line}: LinuxCNC has no extruder, heater or fan; '
         + 'write printing operations with the printer writer';
+    }
     var activeSetup = program.setups[0];
     // Each setup is validated alone, so it starts with the tool state in effect.
     var activeTool:Null<ToolpathOp> = null, activeLength:Null<ToolpathOp> = null;
@@ -37,20 +40,28 @@ class CncWriter {
       }
       return list;
     }
-    for (op in ops) switch op {
-      case SetSetup(id, _):
-        for (setup in program.setups) if (setup.id == id) activeSetup = setup;
-        for (state in [activeTool, activeLength]) if (state != null) setupOps(activeSetup.id).push(state);
-      case ToolChange(_, _):
-        activeTool = op;
-        setupOps(activeSetup.id).push(op);
-      case ToolLengthOffset(_, _, _):
-        activeLength = op;
-        setupOps(activeSetup.id).push(op);
-      case _:
-        setupOps(activeSetup.id).push(op);
+    for (op in ops) {
+      switch op {
+        case SetSetup(id, _):
+          for (setup in program.setups) {
+            if (setup.id == id) activeSetup = setup;
+          }
+          for (state in [activeTool, activeLength]) {
+            if (state != null) setupOps(activeSetup.id).push(state);
+          }
+        case ToolChange(_, _):
+          activeTool = op;
+          setupOps(activeSetup.id).push(op);
+        case ToolLengthOffset(_, _, _):
+          activeLength = op;
+          setupOps(activeSetup.id).push(op);
+        case _:
+          setupOps(activeSetup.id).push(op);
+      }
     }
-    for (setup in program.setups) if (setup.stock != null) setup.validate(setupOps(setup.id), program.tools);
+    for (setup in program.setups) {
+      if (setup.stock != null) setup.validate(setupOps(setup.id), program.tools);
+    }
     if (travel != null) {
       var violations = travel.check(program);
       if (violations.length > 0) throw 'CNC export line ${violations[0].provenance.line}: ${violations[0].message()}';
@@ -72,7 +83,9 @@ class CncWriter {
         case MachineMove(kind, geometry, speed, tolerance, _):
           switch geometry {
             case Line(_, end):
-              if (kind == Rapid) lines.push('G53 G0 ${xyz(end)}');
+              if (kind == Rapid) {
+                lines.push('G53 G0 ${xyz(end)}');
+              }
               else {
                 if (speed <= 0.0) throw "CNC G-code feed needs positive speed";
                 setTolerance(tolerance);
@@ -84,8 +97,8 @@ class CncWriter {
         case Move(Rapid, geometry, _, _, _), Move(Link, geometry, _, _, _), Move(Retract, geometry, _, _, _):
           switch geometry {
             case Line(start, end):
-              lines.push(Math.abs(start.x - end.x) < 1e-12
-                && Math.abs(start.y - end.y) < 1e-12 ? 'G0 Z${millimetres(end.z)}' : 'G0 ${xyz(end)}');
+              lines.push((Math.abs(start.x - end.x) < 1e-12
+                && Math.abs(start.y - end.y) < 1e-12) ? 'G0 Z${millimetres(end.z)}' : 'G0 ${xyz(end)}');
             case _:
               throw "CNC rapid export needs a line";
           }
@@ -142,7 +155,9 @@ class CncWriter {
           if (tool.length == 0) lines.push("(touch off Z with this tool; no length offset)");
         case ToolLengthOffset(number, length, _):
           if (number > 0 && Math.abs(controller.toolLength(number) - length)
-            > 1e-9) throw 'CNC G-code H$number length disagrees with controller setup';
+            > 1e-9) {
+            throw 'CNC G-code H$number length disagrees with controller setup';
+          }
           lines.push(number == 0 ? "G49" : 'G43 H$number');
         case OptionalStop(_):
           lines.push("M1");
@@ -165,7 +180,9 @@ class CncWriter {
               lines.push('S${number(rpm)} ${direction == Clockwise ? "M3" : "M4"}');
           }
         case Coolant(mist, flood, _):
-          if (!mist && !flood) lines.push("M9");
+          if (!mist && !flood) {
+            lines.push("M9");
+          }
           else {
             if (mist) lines.push("M7");
             if (flood) lines.push("M8");

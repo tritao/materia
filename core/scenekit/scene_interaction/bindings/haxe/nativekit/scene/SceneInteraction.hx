@@ -123,7 +123,7 @@ class SceneInteraction implements std.Disposable {
   /** Applies the current hover as a higher-priority material layer. */
   public function applyHover(view:SceneView, highlight:Material):SceneView {
     var pick = hovered();
-    return view.applyHover(pick == null ? null : pick.node(), highlight);
+    return view.applyHover(pick?.node(), highlight);
   }
 
   public function isSelected(node:NodeId):Bool {

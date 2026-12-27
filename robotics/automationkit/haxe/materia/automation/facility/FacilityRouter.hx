@@ -9,9 +9,11 @@ class FacilityRouter {
   public final facility:Facility;
   public final endpointToleranceMeters:Float;
 
-  public function new(facility:Facility, ?endpointToleranceMeters:Float = 0.1) {
+  public function new(facility:Facility, endpointToleranceMeters:Float = 0.1) {
     if (facility == null || !Math.isFinite(endpointToleranceMeters)
-      || endpointToleranceMeters < 0.0) throw "Facility router requires a facility and non-negative endpoint tolerance";
+      || endpointToleranceMeters < 0.0) {
+      throw "Facility router requires a facility and non-negative endpoint tolerance";
+    }
     this.facility = facility;
     this.endpointToleranceMeters = endpointToleranceMeters;
   }
@@ -48,12 +50,14 @@ class FacilityRouter {
       if (currentId == toStationId) break;
 
       for (lane in facility.lanes()) {
-        if (unavailableLaneIds != null && unavailableLaneIds.indexOf(lane.id) >= 0) continue;
+        if (unavailableLaneIds != null && unavailableLaneIds.contains(lane.id)) continue;
         var laneFrom = facility.station(lane.fromStationId);
         var laneTo = facility.station(lane.toStationId);
         if (laneFrom == null || laneTo == null || !near(lane.centerline.start(), laneFrom.pose)
           || !near(lane.centerline.goal(),
-          laneTo.pose)) continue;
+          laneTo.pose)) {
+          continue;
+        }
         var nextStationId:Null<String> = null;
         var reversed = false;
         if (lane.fromStationId == currentId) nextStationId = lane.toStationId;
@@ -63,7 +67,7 @@ class FacilityRouter {
         }
         if (nextStationId == null) continue;
         var nextId:String = nextStationId;
-        if (remaining.indexOf(nextId) < 0) continue;
+        if (!remaining.contains(nextId)) continue;
         var candidateTime = currentTime + lane.centerline.length / effectiveSpeed(lane, laneSpeedLimits);
         var oldTime = travelTimes.exists(nextId) ? travelTimes.get(nextId) : 1.0e300;
         if (candidateTime + 1e-9 < oldTime) {
@@ -114,7 +118,7 @@ class FacilityRouter {
   }
 
   static function effectiveSpeed(lane:Lane, limits:Null<Map<String, Float>>):Float {
-    var limit = limits == null ? null : limits.get(lane.id);
+    var limit = limits?.get(lane.id);
     if (limit == null) return lane.maximumSpeedMetersPerSecond;
     if (!Math.isFinite(limit) || limit <= 0.0) throw 'Lane "${lane.id}" has an invalid route speed limit';
     return Math.min(lane.maximumSpeedMetersPerSecond, limit);
@@ -123,14 +127,14 @@ class FacilityRouter {
   function requireEndpoint(pathPose:Pose2, stationPose:Pose2, laneId:String):Void {
     var dx = pathPose.x - stationPose.x;
     var dy = pathPose.y - stationPose.y;
-    if (Math.pow(dx * dx + dy * dy,
-      0.5) > endpointToleranceMeters) throw 'Lane "$laneId" centerline does not reach its station endpoint';
+    if (Math.sqrt(dx * dx + dy * dy) > endpointToleranceMeters)
+      throw 'Lane "$laneId" centerline does not reach its station endpoint';
   }
 
   function near(left:Pose2, right:Pose2):Bool {
     var dx = left.x - right.x;
     var dy = left.y - right.y;
-    return Math.pow(dx * dx + dy * dy, 0.5) <= endpointToleranceMeters;
+    return Math.sqrt(dx * dx + dy * dy) <= endpointToleranceMeters;
   }
 }
 

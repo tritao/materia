@@ -26,9 +26,8 @@ enum InsertAnchorContext {
   FootprintOnly;
   /** `bodyKey` names `body`'s geometry, as `MachineComponent.geometryKey` of the casting it was realized from: equal
    * keys must mean equal solids. A derivation in a keyed casting is remembered; null derives every time. */
-  Casting(body:Part, pose:materia.assembly.AssemblyRecord.AssemblyFrame, bodyKey:Null<String>);
+  Casting(body:Part, pose:AssemblyFrame, bodyKey:Null<String>);
 }
-
 
 enum abstract InsertAnchorComponentKind(String) to String {
   var Bolt = "bolt";
@@ -43,22 +42,21 @@ typedef InsertAnchorComponent = {
   var pose:AssemblyFrame;
 }
 
-
 /** Native checks of source hardware. Strength, locking evidence and tooling
  * interference remain separate; source shape bounds never substitute for solids. */
 class InsertAnchorGeometry {
   /** Proud steel is permitted only beyond the declared casting face. Inside
- * the envelope it must remain in resin and clear all other source inserts,
- * `neighbours`, whose steel is built once for every candidate tried. */
+   * the envelope it must remain in resin and clear all other source inserts,
+   * `neighbours`, whose steel is built once for every candidate tried. */
   public static function checkSourceClearance(candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
       neighbours:SourceSteel,
-      resin:cadkit.modeling.Part,
+      resin:Part,
       dimensions:Array<Float>,
       minimumClearance:Float):Void
     InsertAnchorCadReview.checkSourceClearance(candidate, neighbours, resin, dimensions, minimumClearance);
 
   /** Source authoring: add only the declared back-hole pattern. Existing bought-part
-	 * hole routes remain unchanged, including transfer drilling after casting. */
+   * hole routes remain unchanged, including transfer drilling after casting. */
   public static function backPattern(source:CastInsert,
       thread:cadkit.threads.ThreadSpec,
       rules:InsertAnchorRules,
@@ -80,29 +78,29 @@ class InsertAnchorGeometry {
     return InsertAnchorHardware.components(spec);
 
   /** Both holes must retain their declared material wall. Screw diametral
-	 * clearance alone cannot protect the steel between intersecting bore spans. */
+   * clearance alone cannot protect the steel between intersecting bore spans. */
   public static function requiredHoleLigament(a:materia.casting.InsertHole,
       b:materia.casting.InsertHole):Float
     return InsertAnchorHardware.requiredHoleLigament(a, b);
 
   /** Exact ray exit to the exposed composite-casting boundary. Steel/resin
-	 * interfaces do not substitute for that surface. Used by source sizing and
-	 * its independent tooling review; source geometry is borrowed. */
+   * interfaces do not substitute for that surface. Used by source sizing and
+   * its independent tooling review; source geometry is borrowed. */
   public static function axialEmbedment(point:{x:Float, y:Float, z:Float},
       direction:{x:Float, y:Float, z:Float},
-      bulk:cadkit.modeling.Part):Float
+      bulk:Part):Float
     return InsertAnchorCadReview.axialEmbedment(point, direction, bulk);
 
   /** Square land for a central clearance bore and corner anchors. Both bore
-	 * walls survive: the corner bore must lie wholly outside the central wall. */
+   * walls survive: the corner bore must lie wholly outside the central wall. */
   public static function minimumClearancePadSide(diameter:Float,
       thickness:Float,
       material:materia.casting.InsertMaterial):Float
     return InsertAnchorHardware.minimumClearancePadSide(diameter, thickness, material);
 
   /** Resin land for the demand-admitted back pattern. Use the same footprint
-	 * rule as the final native selection, rather than the smallest catalogue
-	 * thread. Final casting containment and cover remain mandatory. */
+   * rule as the final native selection, rather than the smallest catalogue
+   * thread. Final casting containment and cover remain mandatory. */
   public static function minimumOuterLand(id:String,
       source:CastInsert,
       rule:InsertAnchorPatternRule,
@@ -119,8 +117,8 @@ class InsertAnchorGeometry {
     return InsertAnchorPatternSolver.derive(id, source, rule, context, liftingShareN);
 
   /** Copy exact trimmed planar boundaries once per selector invocation. The
-	 * body already comes from the shared finished-cavity realization; no local
-	 * clipping, tessellation or bounding-box cavity substitution occurs here. */
+   * body already comes from the shared finished-cavity realization; no local
+   * clipping, tessellation or bounding-box cavity substitution occurs here. */
   public static function planarBoundary(body:Part):Array<AnchorFace>
     return InsertAnchorCadReview.planarBoundary(body);
 

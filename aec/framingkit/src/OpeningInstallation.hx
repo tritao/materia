@@ -34,7 +34,9 @@ class OpeningInstallation {
   public static function problem(w:Wall, o:Opening):Null<String> {
     if (o.bracketPitch == 0) return null;
     if (w.neighbor != "" || w.independent() || w.assembly.wallContribution != SteelFraming.ID
-      || w.assembly.openingLiner == null) return "Expected an exterior steel wall with lined returns";
+      || w.assembly.openingLiner == null) {
+      return "Expected an exterior steel wall with lined returns";
+    }
     if (o.bracketPitch < 80 || o.height < 300 || o.width < 100 || o.installationGap < 8)
       return "Check pitch, frame size and fitting space for the trial clips and tray";
     if (o.kind == "door" ? o.trim?.threshold != "flush" : o.sillThickness <= 0 || o.sillProjection <= 0)
@@ -44,7 +46,9 @@ class OpeningInstallation {
     final back = front + o.depthIn(a.thickness);
     if ((o.kind == "door" && a.coreThickness <= 30) || front < 1 || back > a.thickness
       || Math.min(back, a.exteriorFinish + a.coreThickness)
-      - Math.max(front, a.exteriorFinish) < 52) return "Insufficient shared frame and liner depth";
+      - Math.max(front, a.exteriorFinish) < 52) {
+      return "Insufficient shared frame and liner depth";
+    }
     if (o.cutBase() < o.installationGap + (a.openingLiner?.thickness ?? 0) || o.cutBase() < 18)
       return "No room for a supported base and drip";
     return null;
@@ -83,20 +87,22 @@ class OpeningInstallation {
     final inset = Math.min(150, o.height / 4);
     final run = o.height - 2 * inset;
     final intervals = Math.ceil(run / o.bracketPitch);
-    for (i in 0...intervals + 1) for (side in ["start", "end"]) {
-      final x = side == "start" ? start : end;
-      final sign = side == "start" ? -1 : 1;
-      final profile:Array<Array<Float>> = [
-        [0, -20], [2, -20], [2, -1], [gap, -1], [gap, 20], [gap - 2, 20], [
-          gap - 2,
-          1
-        ], [
-          0,
-          1
-        ]
-      ];
-      add("bracket", '$side/$i', "Folded steel", true, o.sill + inset + i * run / intervals - 20, 40,
-        [for (q in profile)[x + sign * q[0], mid + q[1]]]);
+    for (i in 0...intervals + 1) {
+      for (side in ["start", "end"]) {
+        final x = side == "start" ? start : end;
+        final sign = side == "start" ? -1 : 1;
+        final profile:Array<Array<Float>> = [
+          [0, -20], [2, -20], [2, -1], [gap, -1], [gap, 20], [gap - 2, 20], [
+            gap - 2,
+            1
+          ], [
+            0,
+            1
+          ]
+        ];
+        add("bracket", '$side/$i', "Folded steel", true, o.sill + inset + i * run / intervals - 20, 40,
+          [for (q in profile) [x + sign * q[0], mid + q[1]]]);
+      }
     }
 
     // The full-depth product stays nominal. Reserve the lined core for a bearing strip.
@@ -121,8 +127,10 @@ class OpeningInstallation {
       ]);
       add("threshold-membrane", "base", "Flexible waterproof sheet", false, start, o.width,
         [[core, datum], [inner, datum], [inner, base], [core, base]]);
-    } else add("sill-support", "base", "Thermal support block", false, start, o.width,
-      [[core, base - gap], [inner, base - gap], [inner, base], [core, base]]);
+    } else {
+      add("sill-support", "base", "Thermal support block", false, start, o.width,
+        [[core, base - gap], [inner, base - gap], [inner, base], [core, base]]);
+    }
     final tray:Array<Array<Float>> = [
       [core, datum], [edge, datum - 5], [edge, datum - 18], [edge + 1, datum - 18],
       [edge + 1, datum - 6], [core, datum - 1]
@@ -132,18 +140,25 @@ class OpeningInstallation {
       tray.push([core + 30, datum]);
     }
     add("drain-tray", "base", metal, false, start, o.width, tray);
-    for (side in ["start", "end"])
+    for (side in ["start", "end"]) {
       add("end-dam", side, metal, false, side == "start" ? start : end - 1, 1,
         [[core, datum], [edge, datum - 5], [edge, datum]]);
+    }
     return out;
   }
 
   public static function csv(building:Building):String {
     final out = new StringBuilder();
     out.append("storey,wall,opening,part,role,material,axis,station_mm,length_mm,volume_mm3,status\n");
-    for (level in building.storeys) for (w in level.walls) for (o in w.openings) for (p in parts(w, o)) {
-      final axis = p.plan ? "up" : "along";
-      out.append('${level.id},${w.id},${o.id},${w.id}/${p.id},${p.role},${p.material},$axis,${p.station},${p.length},${p.volume()},REVIEW\n');
+    for (level in building.storeys) {
+      for (w in level.walls) {
+        for (o in w.openings) {
+          for (p in parts(w, o)) {
+            final axis = p.plan ? "up" : "along";
+            out.append('${level.id},${w.id},${o.id},${w.id}/${p.id},${p.role},${p.material},$axis,${p.station},${p.length},${p.volume()},REVIEW\n');
+          }
+        }
+      }
     }
     return out.toString();
   }

@@ -12,8 +12,8 @@ import machinekit.component.ComponentRecipeSupport as P;
  * Geometry is a nominal layout envelope, not manufacturing or supplier geometry. */
 class HelicalRack extends AssumedCatalogComponent {
   /** Lies along its length (+Z) with its teeth (+Y) up. */
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
-    .ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
+    .lengthAlongZ();
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
   static function inputs():Array<ComponentParameter> return [
@@ -78,7 +78,7 @@ class HelicalRack extends AssumedCatalogComponent {
   }
 
   /** The most teeth lofted as one piece. */
-  static inline var SPAN:Int = 80;
+  static inline final SPAN:Int = 80;
 
   /** `count` teeth from z = 0: a transverse rack profile skewed across the face, its ends trimmed square for whole-pitch joints. */
   function recordTeeth(b:DocumentBuilder, count:Int):Feature {
@@ -113,17 +113,21 @@ class HelicalRack extends AssumedCatalogComponent {
   public function length():Float return parameterCount("teeth") * Math.PI * transverseModule();
   /** rad/mm for pinion rotation driven by rack travel, matching Rack.relation. */
   public function relation(pinion:HelicalPinion, alignment:Float = 1):TransmissionRelation {
-    for (field in ["normalModule", "helixAngle", "pressureAngle"]) require(Math.abs(n(field) - pinion.n(field)) < 1e-10,
-      "rack and pinion differ in " + field);
+    for (field in ["normalModule", "helixAngle", "pressureAngle"]) {
+      require(Math.abs(n(field) - pinion.n(field)) < 1e-10,
+        "rack and pinion differ in " + field);
+    }
     require(parameterToken("hand") != pinion.parameterToken("hand"), "rack and pinion need opposite hands");
     require(Math.isFinite(alignment) && Math.abs(Math.abs(alignment) - 1) < 1e-10, "alignment must be +1 or -1");
     var result = new TransmissionRelation(alignment * 2 / pinion.pitchDiameter(),
       n("efficiency"),
       n("meshStiffness"),
       n("backlash") + pinion.n("backlash"));
-    for (field in ["efficiency", "stiffness", "backlash"]) result.setBasis(field,
-      Assumed,
-      "unverified helical rack " + field);
+    for (field in ["efficiency", "stiffness", "backlash"]) {
+      result.setBasis(field,
+        Assumed,
+        "unverified helical rack " + field);
+    }
     return result;
   }
 

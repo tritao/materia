@@ -51,14 +51,14 @@ private enum ScrewPhase {
 class ScrewdrivingRunner {
   public final motion:ScrewdrivingMotion;
   public final outputs:ScrewdriverOutputs;
-  final present:Void->Bool;
-  final stopAcknowledged:Null<Void->Bool>;
-  final entrySearchFactory:Null<ScrewPlan->Null<ScrewEntrySearch>>;
+  final present:() -> Bool;
+  final stopAcknowledged:Null<() -> Bool>;
+  final entrySearchFactory:Null<(ScrewPlan) -> Null<ScrewEntrySearch>>;
   /**
    * Non-null only for a kinematic process owner: qualify the named entry,
    * then use its geometric socket pose without a physical preload stroke.
    */
-  final processEntry:Null<ScrewPlan->Void>;
+  final processEntry:Null<(ScrewPlan) -> Void>;
   var entrySearch:Null<ScrewEntrySearch>;
   var phase:ScrewPhase = Idle;
   var plan:Null<ScrewPlan> = null;
@@ -75,18 +75,20 @@ class ScrewdrivingRunner {
   var recoveryHeld = false;
   var lossAtPickup = false;
   var interruptedDriving = false;
-  static inline var STOP_SPEED:Float = 0.01;
-  static inline var ANGLE_RESOLUTION:Float = 1e-6;
+  static inline final STOP_SPEED:Float = 0.01;
+  static inline final ANGLE_RESOLUTION:Float = 1e-6;
   public private(set) var tighteningResult:Null<TighteningResult> = null;
 
   public function new(motion:ScrewdrivingMotion,
       outputs:ScrewdriverOutputs,
-      present:Void->Bool,
-      ?entrySearchFactory:ScrewPlan->Null<ScrewEntrySearch>,
-      ?stopAcknowledged:Void->Bool,
-      ?processEntry:ScrewPlan->Void) {
+      present:() -> Bool,
+      ?entrySearchFactory:(ScrewPlan) -> Null<ScrewEntrySearch>,
+      ?stopAcknowledged:() -> Bool,
+      ?processEntry:(ScrewPlan) -> Void) {
     if (motion == null
-      || outputs == null || present == null) throw "Screw runner needs arm motion, tool outputs and presenter presence";
+      || outputs == null || present == null) {
+      throw "Screw runner needs arm motion, tool outputs and presenter presence";
+    }
     if (processEntry != null && entrySearchFactory != null)
       throw "Kinematic process entry cannot claim a measured force search";
     this.processEntry = processEntry;
@@ -158,7 +160,9 @@ class ScrewdrivingRunner {
   public function recover(reject:Null<Transform3>):Void {
     var result = tighteningResult;
     if (phase != Failed || result == null || result.outcome == ScrewdriverContract.OK
-      || reject == null) throw "Screw recovery needs a failed tightening result and a qualified reject pose";
+      || reject == null) {
+      throw "Screw recovery needs a failed tightening result and a qualified reject pose";
+    }
     if (motion.failure() != null) throw "Screw recovery cannot dismiss an arm motion fault";
     this.reject = reject;
     failureMessage = null;
@@ -172,7 +176,9 @@ class ScrewdrivingRunner {
   public function update(durationSeconds:Float, reading:ScrewdriverReading):Void {
     if (!running()) return;
     if (!Math.isFinite(durationSeconds)
-      || durationSeconds <= 0 || reading == null) throw "Screw runner needs positive time and feedback";
+      || durationSeconds <= 0 || reading == null) {
+      throw "Screw runner needs positive time and feedback";
+    }
     var selected = plan;
     if (selected == null) throw "Running screwdriver has no plan";
     try {
@@ -283,7 +289,9 @@ class ScrewdrivingRunner {
             if (search.running()) {
               phase = EntrySearchStopping;
               elapsed = 0;
-            } else beginEntrySearchRecovery(selected, searchFailure, reading.vacuum);
+            } else {
+              beginEntrySearchRecovery(selected, searchFailure, reading.vacuum);
+            }
           } else if (search.isComplete()) {
             searchedEntry = search.entryPose();
             var located = searchedEntry;
@@ -299,7 +307,7 @@ class ScrewdrivingRunner {
           if (!search.running()) {
             var reason = search.failureReason();
             beginEntrySearchRecovery(selected,
-              reason == null ? "Force search stopped without a measured entry" : reason,
+              reason ?? "Force search stopped without a measured entry",
               reading.vacuum);
           } else if (elapsed > 2) throw "Arm did not stop after force-search failure";
         case EntrySearchRecoveryRetraction:
@@ -338,7 +346,9 @@ class ScrewdrivingRunner {
           } else {
             if (elapsed > selected.program.settings.maximumRunDownAngle / selected.program.settings.runDownSpeed
               + selected.program.settings.maximumAngle / selected.program.settings.finalSpeed
-              + 10) throw 'Fastening "${selected.fastening}" tightening result timed out';
+              + 10) {
+              throw 'Fastening "${selected.fastening}" tightening result timed out';
+            }
             // Follow measured compression rather than inferring advance from cycle
             // angle: slipping and elastic final rotation cannot move the arm forward.
             var correction = (selected.strokeMm - reading.strokeMm) / 1000;
@@ -392,10 +402,12 @@ class ScrewdrivingRunner {
                 tighteningResult = result;
               }
               if (result.outcome != ScrewdriverContract.NO_SCREW
-                && result.outcome != ScrewdriverContract.SCREW_LOST) throw "Failed screw lost vacuum before recovery";
+                && result.outcome != ScrewdriverContract.SCREW_LOST) {
+                throw "Failed screw lost vacuum before recovery";
+              }
               phase = RecoveryRetract;
-              var from = !selected.toolFed && (result.outcome == ScrewdriverContract.NO_SCREW
-                || lossAtPickup) ? selected.pickupPose() : driveEntry(selected);
+              var from = (!selected.toolFed && (result.outcome == ScrewdriverContract.NO_SCREW
+                || lossAtPickup)) ? selected.pickupPose() : driveEntry(selected);
               motion.move(ScrewPlan.along(from, -selected.approach), result.outcome != ScrewdriverContract.SCREW_LOST);
             } else if (result.outcome == ScrewdriverContract.NO_START
               || result.outcome == ScrewdriverContract.NO_SCREW) {
@@ -412,7 +424,9 @@ class ScrewdrivingRunner {
               }
             } else {
               if (!Math.isFinite(reading.angle)
-                || reading.angle < 0) throw "Stopped recovery spindle has no valid measured angle";
+                || reading.angle < 0) {
+                throw "Stopped recovery spindle has no valid measured angle";
+              }
               reverseAngle = reading.angle;
               previousReverseAngle = reading.angle;
               outputs.reverse(true);
@@ -425,8 +439,9 @@ class ScrewdrivingRunner {
           if (!reading.vacuum) throw "Failed screw lost vacuum while reversing";
           if (!Math.isFinite(reading.angle)
             || reading.angle < 0 || reading.angle > previousReverseAngle + STOP_SPEED * durationSeconds
-            + ANGLE_RESOLUTION)
+            + ANGLE_RESOLUTION) {
             throw 'Screw recovery angle did not reverse monotonically: ${reading.angle} after $previousReverseAngle';
+          }
           previousReverseAngle = reading.angle;
           if (reading.angle <= 1e-6) {
             outputs.start(false);
@@ -435,7 +450,9 @@ class ScrewdrivingRunner {
             elapsed = 0;
           } else {
             if (elapsed > reverseAngle / selected.program.settings.runDownSpeed
-              + 5) throw "Screw recovery could not reverse the measured driven angle";
+              + 5) {
+              throw "Screw recovery could not reverse the measured driven angle";
+            }
             var correction = (selected.strokeMm - reading.strokeMm) / 1000;
             var band = Math.min(0.0005,
               (selected.program.settings.maximumStroke - selected.program.settings.minimumStroke) / 4000);
@@ -517,7 +534,9 @@ class ScrewdrivingRunner {
       motion.stop();
       phase = ProcessStop;
       elapsed = 0;
-    } else fail(resultMessage(outcome));
+    } else {
+      fail(resultMessage(outcome));
+    }
   }
   static function resultMessage(outcome:Int):String {
     var message = ScrewdriverSensor.faultMessage(outcome);
@@ -528,7 +547,9 @@ class ScrewdrivingRunner {
     outputs.start(false);
     outputs.reverse(false);
     var activeEntry = entrySearch;
-    if (activeEntry != null && activeEntry.running()) try activeEntry.cancel() catch (_:Exception) {}
+    if (activeEntry != null && activeEntry.running()) {
+      try activeEntry.cancel() catch (_:Exception) {}
+    }
     try motion.abort() catch (_:Exception) {}
     phase = Failed;
     var selected = plan;
@@ -548,6 +569,6 @@ class ScrewdrivingRunner {
 
   function driveEntry(selected:ScrewPlan):Transform3 {
     var measured = searchedEntry;
-    return measured == null ? selected.entry : measured;
+    return measured ?? selected.entry;
   }
 }

@@ -20,13 +20,13 @@ class TimedPath {
     }
   }
   var bindings:Null<Array<BindingConstraint>>;
-  final bindingSupplier:Null<Void->Array<BindingConstraint>>;
-  final distanceToTimeMap:Float->Float;
-  final releaseMap:Null<Void->Void>;
-  final timesToDistancesMap:Null<Array<Float>->Array<Float>>;
+  final bindingSupplier:Null<() -> Array<BindingConstraint>>;
+  final distanceToTimeMap:(Float) -> Float;
+  final releaseMap:Null<() -> Void>;
+  final timesToDistancesMap:Null<(Array<Float>) -> Array<Float>>;
   var mapReleased:Bool = false;
   var nativeLaw:Null<PathTimeLaw> = null;
-  final timingSupplier:Null<Void->PathTimingSnapshot>;
+  final timingSupplier:Null<() -> PathTimingSnapshot>;
   @:allow(motionkit.planner.TimedPathSeries) var selectedJoints:Null<ReadonlyArray<Int>> = null;
 
   /**
@@ -34,16 +34,18 @@ class TimedPath {
    * path distances in one step; callers otherwise search with `distanceToTime`.
    */
   public function new(trajectory:Trajectory,
-      distanceToTimeMap:Float->Float,
+      distanceToTimeMap:(Float) -> Float,
       bindingConstraints:Array<BindingConstraint>,
-      ?releaseMap:Void->Void,
-      ?timesToDistancesMap:Array<Float>->Array<Float>,
-      ?lazyBindings:Void->Array<BindingConstraint>,
-      ?timingSupplier:Void->PathTimingSnapshot) {
+      ?releaseMap:() -> Void,
+      ?timesToDistancesMap:(Array<Float>) -> Array<Float>,
+      ?lazyBindings:() -> Array<BindingConstraint>,
+      ?timingSupplier:() -> PathTimingSnapshot) {
     this.timesToDistancesMap = timesToDistancesMap;
     this.timingSupplier = timingSupplier;
     if (trajectory == null || distanceToTimeMap == null
-      || bindingConstraints == null) throw "Timed path needs a trajectory, distance map, and constraint report";
+      || bindingConstraints == null) {
+      throw "Timed path needs a trajectory, distance map, and constraint report";
+    }
     this.trajectory = trajectory;
     this.distanceToTimeMap = distanceToTimeMap;
     bindings = lazyBindings == null ? bindingConstraints.copy() : null;
@@ -100,7 +102,7 @@ class TimedPath {
     try {
       var result = new TimedPath(selected,
         distanceToTimeMap,
-        bindings == null ? [] : bindings,
+        bindings ?? [],
         releaseMap,
         timesToDistancesMap,
         bindings == null ? bindingSupplier : null,

@@ -11,8 +11,8 @@ typedef Appearance = {
 
 class Appearances {
   public static function same(a:Null<Appearance>, b:Null<Appearance>):Bool {
-    var left = a == null ? neutral() : a;
-    var right = b == null ? neutral() : b;
+    final left = a ?? neutral();
+    final right = b ?? neutral();
     return left.finish == right.finish
       && Math.abs(left.metallic - right.metallic) < 1e-6 && Math.abs(left.roughness - right.roughness) < 1e-6;
   }
@@ -45,7 +45,7 @@ class Appearances {
   }
   /** Surface finish derived from a material's catalog visual properties. */
   public static function forMaterial(id:String):Appearance {
-    var item = MaterialLibrary.require(id);
+    final item = MaterialLibrary.require(id);
     return {finish: item.id, metallic: item.visual.metallic, roughness: item.visual.roughness};
   }
   // Finishes are the material library's visuals, so a finish and its material never disagree.

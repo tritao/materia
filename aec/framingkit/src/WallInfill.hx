@@ -18,10 +18,14 @@ class WallInfill {
       edges.push(Math.min(wall.span(), right));
       cuts.push({left: left, right: right, low: low, high: high});
     }
-    if (!wall.independent()) for (p in out) if (p.face == "wrap-face") {
-      final c = p.component;
-      if (c.along + c.width <= wall.assembly.exteriorFinish) block(0, c.along + c.width, 0, height);
-      else block(c.along, wall.span(), 0, height);
+    if (!wall.independent()) {
+      for (p in out) {
+        if (p.face == "wrap-face") {
+          final c = p.component;
+          if (c.along + c.width <= wall.assembly.exteriorFinish) block(0, c.along + c.width, 0, height);
+          else block(c.along, wall.span(), 0, height);
+        }
+      }
     }
     for (m in members) {
       final c = m.component;
@@ -34,8 +38,11 @@ class WallInfill {
       final start = o.along - wall.startTrim;
       block(start - liner, start + o.width + liner, o.cutBase() - liner, o.sill + o.height + liner);
     }
-    for (x in joints) for (stop in [x - layer.jointSetback, x + layer.jointSetback])
-      if (stop > 0 && stop < wall.span()) edges.push(stop);
+    for (x in joints) {
+      for (stop in [x - layer.jointSetback, x + layer.jointSetback]) {
+        if (stop > 0 && stop < wall.span()) edges.push(stop);
+      }
+    }
     edges.sort((a, b) -> std.Comparison.compare(a, b));
     cuts.sort((a, b) -> std.Comparison.compare(a.low, b.low));
     final flange = SteelFraming.track(wall).flange;
@@ -50,7 +57,9 @@ class WallInfill {
           var z = bottom;
           while (z < top - 0.000001) {
             var h = Math.min(2400, top - z);
-            for (stop in [layer.workshopBase, layer.workshopTop]) if (stop > z) h = Math.min(h, stop - z);
+            for (stop in [layer.workshopBase, layer.workshopTop]) {
+              if (stop > z) h = Math.min(h, stop - z);
+            }
             final c = new WallComponent(PieceIdentity.boardComponentId(layer.id, left, z, width, h), layer.material,
               left, z, width, h, layer.thickness);
             final piece = new SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer,

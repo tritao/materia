@@ -15,7 +15,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
   scrubs the program, switches between colouring by operation and by
   deviation from the finished part, and names the operation and G-code line
   of the last surface picked in the viewport.
-**/
+ **/
 class StockSimulationKind implements ObjectKindProvider {
   public function new() {}
 
@@ -124,7 +124,7 @@ class StockSimulationKind implements ObjectKindProvider {
     return result;
   }
 
-  static function readOnly(id:String, label:String, text:Void->String):PropertyDescriptor {
+  static function readOnly(id:String, label:String, text:() -> String):PropertyDescriptor {
     var settings = options(false);
     settings.readOnly = true;
     return new PropertyDescriptor(id,

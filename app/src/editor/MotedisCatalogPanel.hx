@@ -21,14 +21,14 @@ import nativekit.ffi.NativeKitTypes.Result as NativeResult;
 
 /** Real Motedis products; technical downloads are never presented as verified native recipes. */
 class MotedisCatalogPanel {
-  public static function build(app:ReferenceEditorApp, context:BuildContext):View {
+  public static function build(app:ReferenceEditorApp, _context:BuildContext):View {
     var state = app.extrusionBrowser, tokens = app.appearance.theme.tokens;
     var style = new LayoutStyle {width = LayoutAxis.stretch(), padding = new Insets(10, 10, 10, 10), childGap = 7};
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MOTEDIS PRODUCTS"))];
     function note(key:String, text:String):Void
       rows.push(new Keyed(key, ExtrusionLibraryPanel.note(text, tokens.textSecondary)));
     /** An action whose reason for being off is its tooltip, and whose failure shows right below it. */
-    function action(key:String, label:String, run:Void->Void, ?reason:String,
+    function action(key:String, label:String, run:() -> Void, ?reason:String,
         variant:ButtonVariant = ButtonVariant.Secondary, ?accessibilityLabel:String):Void {
       rows.push(new Keyed(key, ExtrusionLibraryPanel.guardedButton(label, () -> {
         state.motedisError = null;
@@ -36,8 +36,10 @@ class MotedisCatalogPanel {
         app.invalidateView();
       }, reason, variant, accessibilityLabel)));
       var failed = state.motedisError;
-      if (failed != null && failed.action == key) rows.push(new Keyed(key + ":error",
-        ExtrusionLibraryPanel.note(failed.message, tokens.danger)));
+      if (failed != null && failed.action == key) {
+        rows.push(new Keyed(key + ":error",
+          ExtrusionLibraryPanel.note(failed.message, tokens.danger)));
+      }
     }
     action("back", "Back to library", () -> state.motedisEnabled = false, null, ButtonVariant.Secondary,
       "Back to extrusion library");
@@ -66,8 +68,10 @@ class MotedisCatalogPanel {
       if (shown.length == 0) {
         note("empty", state.motedisQuery.trim() == "" ? "No matching products."
           : "No matching products. Search by name, SKU or article number.");
-        if (state.motedisCategory != "") action("clear-category", "Show all categories",
-          () -> state.motedisCategory = "");
+        if (state.motedisCategory != "") {
+          action("clear-category", "Show all categories",
+            () -> state.motedisCategory = "");
+        }
       }
       for (product in shown) {
         var id = product.id;
@@ -81,8 +85,10 @@ class MotedisCatalogPanel {
       rows.push(new Keyed("selected", ExtrusionLibraryPanel.note(product.name + "\nSKU: " + product.sku
         + (product.articleNumber == "" ? "" : "\nArticle: " + product.articleNumber)
         + (product.mpn == "" ? "" : "\nMPN: " + product.mpn), tokens.textPrimary)));
-      for (property in product.properties) note("fact:" + property.name + ":" + property.value,
-        property.name + ": " + property.value);
+      for (property in product.properties) {
+        note("fact:" + property.name + ":" + property.value,
+          property.name + ": " + property.value);
+      }
       action("shop", "Open product page", () -> openLink(app, "shop", product.productUrl), null,
         ButtonVariant.Secondary, "Open official product page");
       var names = [for (download in product.downloads) downloadName(download)];
@@ -94,7 +100,7 @@ class MotedisCatalogPanel {
           () -> openLink(app, url, url));
       }
       var editLock = ExtrusionLibraryPanel.lockReason(app);
-      var importLock = editLock != null ? editLock : ExtrusionLibraryPanel.fileReason(app);
+      var importLock = editLock ?? ExtrusionLibraryPanel.fileReason(app);
       var nativeId = machinekit.extrusion.SupplierExtrusions.geometryPartId(product);
       var verified = machinekit.extrusion.SupplierHardware.supports(product.id);
       if (nativeId != null) {
@@ -137,14 +143,14 @@ class MotedisCatalogPanel {
   }
 
   /** Runs a scene edit, and repeats a failure beside its button: the status bar is far from it. */
-  static function edit(app:ReferenceEditorApp, key:String, label:String, change:Void->Bool):Void {
+  static function edit(app:ReferenceEditorApp, key:String, label:String, change:() -> Bool):Void {
     app.runSceneEdit(label, change);
     var failure = app.lastFailure;
     app.extrusionBrowser.motedisError = failure == null ? null : {action: key, message: failure};
   }
 
   static function importFile(app:ReferenceEditorApp, key:String, title:String, label:String,
-      load:String->Bool):Void {
+      load:(String) -> Bool):Void {
     var chooser = app.files;
     if (chooser == null) return;
     chooser.chooseImport(title, (path, error) -> {

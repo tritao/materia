@@ -59,7 +59,7 @@ class ViewportSketchOverlay implements std.Disposable {
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {
     hudSurface.dispose();
-    if (annotations != null) annotations.dispose();
+    annotations?.dispose();
     annotations = null;
   }
 
@@ -86,7 +86,7 @@ class ViewportSketchOverlay implements std.Disposable {
 
   /** The constraint whose glyph or label was last drawn at a viewport point, or null. */
   public function constraintAt(x:Float, y:Float):Null<String>
-    return annotations == null ? null : annotations.constraintAt(x, y);
+    return annotations?.constraintAt(x, y);
 
   /** Whether a dimension's label was last drawn at a viewport point. */
   public function isDimensionAt(x:Float, y:Float):Bool
@@ -182,9 +182,10 @@ class ViewportSketchOverlay implements std.Disposable {
     var marked = false;
     for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
       if (pattern != null && pattern.seed.exists(curve.entityId)) {
-        for (transform in pattern.copies)
+        for (transform in pattern.copies) {
           if (strokePolyline(ghosts, curve.points, (x, y) -> project(transform.x(x, y), transform.y(x, y))))
             hasGhosts = true;
+        }
       }
       if (pattern != null && pattern.replaced.exists(curve.entityId)) continue;
       if ((removal != null && removal.edges.contains(curve.entityId))
@@ -224,12 +225,13 @@ class ViewportSketchOverlay implements std.Disposable {
       }
       var projected = project(at[0], at[1]);
       if (projected == null) continue;
-      var isFree = solution != null && solution.freePoints.indexOf(point.id) >= 0;
-      if (pattern != null && pattern.points.contains(point.id))
+      var isFree = solution != null && solution.freePoints.contains(point.id);
+      if (pattern != null && pattern.points.contains(point.id)) {
         for (transform in pattern.copies) {
           var ghost = project(transform.x(at[0], at[1]), transform.y(at[0], at[1]));
           if (ghost != null) canvas.fillRect(new Rect(ghost.x - 3, ghost.y - 3, 6, 6), PREVIEW_COLOR);
         }
+      }
       var isSelected = editor != null && editor.selection.hasPoint(point.id);
       var size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
@@ -277,11 +279,14 @@ class ViewportSketchOverlay implements std.Disposable {
     for (constraint in sketch.viewConstraints()) {
       if (!diagnostic.constraintIds.contains(constraint.id)) continue;
       final named = [constraint.first, constraint.second, constraint.third];
-      for (id in named) if (id != null) result.set(id, true);
+      for (id in named) {
+        if (id != null) result.set(id, true);
+      }
       for (entity in sketch.viewEntities()) {
         var shared = 0;
-        for (id in [entity.first, entity.second, entity.third, entity.fourth])
+        for (id in [entity.first, entity.second, entity.third, entity.fourth]) {
           if (id != null && named.contains(id)) shared++;
+        }
         if (shared >= 2) result.set(entity.id, true);
       }
     }
@@ -300,18 +305,27 @@ class ViewportSketchOverlay implements std.Disposable {
       rubber.moveTo(a.x, a.y).lineTo(b.x, b.y);
       hasRubber = true;
     }
-    for (index in 0...(preview.circles.length / 3).toInt())
+    for (index in 0...(preview.circles.length / 3).toInt()) {
       if (strokePolyline(rubber,
         circlePolyline(preview.circles[3 * index], preview.circles[3 * index + 1], preview.circles[3 * index + 2]),
-        project)) hasRubber = true;
-    for (index in 0...(preview.arcs.length / 5).toInt())
+        project)) {
+        hasRubber = true;
+      }
+    }
+    for (index in 0...(preview.arcs.length / 5).toInt()) {
       if (strokePolyline(rubber,
         arcPolyline(preview.arcs[5 * index], preview.arcs[5 * index + 1], preview.arcs[5 * index + 2],
-        preview.arcs[5 * index + 3], preview.arcs[5 * index + 4]), project)) hasRubber = true;
-    for (index in 0...(preview.ellipses.length / 5).toInt())
+        preview.arcs[5 * index + 3], preview.arcs[5 * index + 4]), project)) {
+        hasRubber = true;
+      }
+    }
+    for (index in 0...(preview.ellipses.length / 5).toInt()) {
       if (strokePolyline(rubber,
         ellipsePolyline(preview.ellipses[5 * index], preview.ellipses[5 * index + 1], preview.ellipses[5 * index + 2],
-        preview.ellipses[5 * index + 3], preview.ellipses[5 * index + 4]), project)) hasRubber = true;
+        preview.ellipses[5 * index + 3], preview.ellipses[5 * index + 4]), project)) {
+        hasRubber = true;
+      }
+    }
     if (hasRubber) canvas.strokeTransient(rubber.build(), PREVIEW_COLOR, 1.5);
     var guides = new PathBuilder();
     var hasGuides = false;
@@ -336,9 +350,10 @@ class ViewportSketchOverlay implements std.Disposable {
         first = false;
         any = true;
       }
-      if (any)
+      if (any) {
         canvas.strokeTransient(outline.build(),
           preview.crossing ? Color.rgba(0.5, 1.0, 0.5, 0.9) : Color.rgba(0.5, 0.7, 1.0, 0.9), 1.0);
+      }
     }
     var snap = preview.snap;
     if (snap != null) {
@@ -352,14 +367,17 @@ class ViewportSketchOverlay implements std.Disposable {
   public static function gridSpacing(pixel:Float):Float {
     var target = Math.max(pixel * 60.0, 1e-12);
     var power = Math.pow(10.0, Math.floor(Math.log(target) / Math.log(10.0)));
-    for (factor in [1.0, 2.0, 5.0, 10.0]) if (power * factor >= target) return power * factor;
+    for (factor in [1.0, 2.0, 5.0, 10.0]) {
+      if (power * factor >= target) return power * factor;
+    }
     return power * 10.0;
   }
 
   /** The lines of the sketch plane's grid across the view (sketch units), skipped when the plane is seen edge on. */
   function paintGrid(canvas:Canvas, space:SketchSpace,
       project:(Float, Float) -> Null<PerspectiveScreenPoint>, width:Float, height:Float, pixel:Float):Void {
-    var low = [1e300, 1e300], high = [-1e300, -1e300];
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (corner in [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]]) {
       var at = SketchViewportInput.toSketch(space, camera, corner[0], corner[1], Math.max(1, width),
         Math.max(1, height));
@@ -406,7 +424,9 @@ class ViewportSketchOverlay implements std.Disposable {
       if (!started) {
         path.moveTo(projected.x, projected.y);
         started = true;
-      } else path.lineTo(projected.x, projected.y);
+      } else {
+        path.lineTo(projected.x, projected.y);
+      }
     }
     return points.length >= 4;
   }

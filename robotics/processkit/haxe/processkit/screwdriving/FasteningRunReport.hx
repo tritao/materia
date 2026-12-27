@@ -49,7 +49,9 @@ class FasteningRunReport {
   /** A skipped final has a reason and no invented torque, angle or body disposition. */
   public function skip(reason:String):Void {
     if (pass != FinalPass || finished || fault != null || attempts.length != 0
-      || reason == null || reason == "") throw "Only an unattempted final pass can be explicitly skipped";
+      || reason == null || reason == "") {
+      throw "Only an unattempted final pass can be explicitly skipped";
+    }
     skipped = reason;
     finished = true;
     failed = true;
@@ -59,8 +61,12 @@ class FasteningRunReport {
       || attempt != attempts.length || attempt > 1 || result.outcome == ScrewdriverContract.NONE
       || !Math.isFinite(result.torqueNm) || result.torqueNm < 0 || !Math.isFinite(result.angle)
       || result.angle < 0 || result.outcome < ScrewdriverContract.OK || result.outcome > ScrewdriverContract.SCREW_LOST)
+      {
       throw "Fastening report needs an ordered measured attempt for its exact connection";
-    for (previous in attempts) if (previous.screw == screw) throw "A replacement must be a new identified screw";
+    }
+    for (previous in attempts) {
+      if (previous.screw == screw) throw "A replacement must be a new identified screw";
+    }
     attempts.push({
       attempt: attempt,
       screw: screw,

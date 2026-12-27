@@ -31,17 +31,21 @@ class ContactRegistrationPrecisionTests {
     for (mask in 0...64) {
       var contacts:Array<PlaneContact> = [];
       var index = 0;
-      for (stage in 0...3) for (point in stages[stage]) {
-        var noise = errors[stage] * ((mask & (1 << index)) == 0 ? -1 : 1);
-        contacts.push(new PlaneContact(normals[stage],
-          normals[stage].dot(point),
-          point.add(normals[stage].scale(noise))));
-        index++;
+      for (stage in 0...3) {
+        for (point in stages[stage]) {
+          var noise = errors[stage] * ((mask & (1 << index)) == 0 ? -1 : 1);
+          contacts.push(new PlaneContact(normals[stage],
+            normals[stage].dot(point),
+            point.add(normals[stage].scale(noise))));
+          index++;
+        }
       }
       var fitted = ContactRegistration.fit(contacts, Transform3.identity()).require();
-      for (target in targets) check(fitted.transformPointVec(target).sub(target).norm()
-        <= ContactRegistrationPrecision.DEFAULT_WORK_ERROR,
-        "Bounded contact errors must preserve the work-point accuracy through the rank-six rigid fit");
+      for (target in targets) {
+        check(fitted.transformPointVec(target).sub(target).norm()
+          <= ContactRegistrationPrecision.DEFAULT_WORK_ERROR,
+          "Bounded contact errors must preserve the work-point accuracy through the rank-six rigid fit");
+      }
     }
     var request = new ContactProbeRequest(Transform3.identity(), new Vec3(0, 0, -1), 0.1, 0.01, 0.0005, 0.002, 0.0005);
     var calibratedError = errors[0] * 0.5;

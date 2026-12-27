@@ -22,12 +22,18 @@ class RobotKinematics {
     if (robot == null) throw "Robot kinematics requires a robot model";
     var builder = new KinematicModelBuilder();
     var bodies = new Map<String, Int>();
-    for (link in robot.links) if (link != null) bodies.set(link.id, builder.addBody(link.id));
-    for (joint in robot.joints) if (joint != null) addJoint(builder, joint, bodies);
-    for (coupling in robot.couplings) builder.couple(coupling.follower,
-      coupling.leader,
-      coupling.ratio,
-      coupling.offset);
+    for (link in robot.links) {
+      if (link != null) bodies.set(link.id, builder.addBody(link.id));
+    }
+    for (joint in robot.joints) {
+      if (joint != null) addJoint(builder, joint, bodies);
+    }
+    for (coupling in robot.couplings) {
+      builder.couple(coupling.follower,
+        coupling.leader,
+        coupling.ratio,
+        coupling.offset);
+    }
     addFrames(builder, robot, bodies);
     return builder.build();
   }
@@ -35,8 +41,12 @@ class RobotKinematics {
   /** Sensor positions at the scalar RobotModel boundary, converted once into full DOF state. */
   public static function observedState(robot:RobotModel, positions:Array<Float>):kinematicskit.KinematicState {
     if (positions == null
-      || positions.length != robot.joints.length) throw "Robot observations need one scalar position per model joint";
-    for (position in positions) if (!Math.isFinite(position)) throw "Robot joint observations must be finite";
+      || positions.length != robot.joints.length) {
+      throw "Robot observations need one scalar position per model joint";
+    }
+    for (position in positions) {
+      if (!Math.isFinite(position)) throw "Robot joint observations must be finite";
+    }
     var model = compile(robot);
     return new kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
   }
@@ -73,9 +83,11 @@ class RobotKinematics {
   }
 
   static function addFrames(builder:KinematicModelBuilder, robot:RobotModel, bodies:Map<String, Int>):Void {
-    for (frame in robot.frames) if (frame != null && frame.link != null) {
-      var body = bodies.get(frame.link.id);
-      if (body != null) builder.addFrame(frame.id, body, transform(frame.position, frame.rotation));
+    for (frame in robot.frames) {
+      if (frame != null && frame.link != null) {
+        var body = bodies.get(frame.link.id);
+        if (body != null) builder.addFrame(frame.id, body, transform(frame.position, frame.rotation));
+      }
     }
   }
 
@@ -89,7 +101,9 @@ class RobotKinematics {
     var x = joint.axis[0], y = joint.axis[1], z = joint.axis[2];
     var norm = Math.sqrt(x * x + y * y + z * z);
     if (!Math.isFinite(norm)
-      || Math.abs(norm - 1.0) > 1e-6) throw 'Joint "${joint.id}" motion axis must be unit length';
+      || Math.abs(norm - 1.0) > 1e-6) {
+      throw 'Joint "${joint.id}" motion axis must be unit length';
+    }
     return new Vec3(x, y, z);
   }
 }

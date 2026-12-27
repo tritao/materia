@@ -34,11 +34,11 @@ class ReleasePlanTests {
         sourceIds: f.sourceIds,
         faceIndex: f.faceIndex,
         areaMm2: f.areaMm2,
-        wettedAreaMm2: wettedAreaMm2 == null ? f.wettedAreaMm2 : wettedAreaMm2,
+        wettedAreaMm2: wettedAreaMm2 ?? f.wettedAreaMm2,
         bounds: f.bounds,
         substrate: f.substrate,
         needsSealing: f.needsSealing,
-        adjacentCoatedFaceIds: adjacentCoatedFaceIds == null ? f.adjacentCoatedFaceIds : adjacentCoatedFaceIds
+        adjacentCoatedFaceIds: adjacentCoatedFaceIds ?? f.adjacentCoatedFaceIds
       };
   static function withStep(step:ReleaseStep, faceIds:Array<String>):ReleaseStep return {
     id: step.id,
@@ -52,13 +52,13 @@ class ReleasePlanTests {
       ?faces:Array<ReleaseFace>, ?steps:Array<ReleaseStep>,
       ?prepareBeforePartIds:Array<String>):ReleasePlan return {
         sourceId: plan.sourceId,
-        system: system == null ? plan.system : system,
-        coveringThicknessMm: coveringThicknessMm == null ? plan.coveringThicknessMm : coveringThicknessMm,
-        faces: faces == null ? plan.faces : faces,
+        system: system ?? plan.system,
+        coveringThicknessMm: coveringThicknessMm ?? plan.coveringThicknessMm,
+        faces: faces ?? plan.faces,
         coatedFaceIds: plan.coatedFaceIds,
         mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
-        steps: steps == null ? plan.steps : steps,
-        prepareBeforePartIds: prepareBeforePartIds == null ? plan.prepareBeforePartIds : prepareBeforePartIds
+        steps: steps ?? plan.steps,
+        prepareBeforePartIds: prepareBeforePartIds ?? plan.prepareBeforePartIds
       };
   static function fixture():ReleasePlan {
     var source = withSystem(ReleaseSystems.unresolved(2, 5, 1, EPSCoveringKind.Tape), EPSReleaseSafety.DeclaredSafe);
@@ -79,34 +79,40 @@ class ReleasePlanTests {
       suffix:String):ToolingCheckStatus return ReleasePlans.validate(plan).filter(row -> row.rule
     == "fabrication.release." + suffix)[0].status;
   static function first(plan:ReleasePlan, part:String, action:ReleaseAction):Int {
-    for (index in 0...plan.steps.length) if (plan.steps[index].partId == part
-      && plan.steps[index].action == action) return index;
+    for (index in 0...plan.steps.length) {
+      if (plan.steps[index].partId == part
+        && plan.steps[index].action == action) {
+        return index;
+      }
+    }
     return -1;
   }
   public static function run():Void {
     var plan = fixture();
-    check(plan.coatedFaceIds.length == 3 && plan.coatedFaceIds.indexOf("board-dry") < 0,
+    check(plan.coatedFaceIds.length == 3 && !plan.coatedFaceIds.contains("board-dry"),
       "Only wetted tooling receives release");
     check(plan.mustNotCoatFaceIds.length == 2, "Both insert and anchor bonding faces are protected");
-    for (rule in ["coverage", "bonding", "assembly", "eps-safety"]) check(status(plan, rule) == Pass,
-      "Physical release rule passes: " + rule);
+    for (rule in ["coverage", "bonding", "assembly", "eps-safety"]) {
+      check(status(plan, rule) == Pass,
+        "Physical release rule passes: " + rule);
+    }
     check(first(plan, "board", CureSealer) < first(plan, "board", ApplyAgent), "Sealing and cure precede wax");
     check(first(plan, "board", CureAgent) < first(plan, "board", ApplyPVA), "PVA follows release-agent cure");
     check(first(plan,
       "eps", CoverEPS) < first(plan, "eps", ApplyAgent), "EPS is covered before release-agent exposure");
     var dryBond = face("eps-dry-bond", "eps", EPSCovering, 0, false);
     var supported = ReleasePlans.build("casting", plan.system, 0.1, plan.faces.concat([dryBond]));
-    check(supported.steps.filter(step -> step.action == CoverEPS && step.faceIds.indexOf(dryBond.id) >= 0).length == 0,
+    check(!supported.steps.any(step -> step.action == CoverEPS && step.faceIds.contains(dryBond.id)),
       "Dry support/foot bond faces stay free of covering and release");
     check(first(plan, "insert", MaskBondingFaces) < first(plan, "board", ApplyAgent),
       "Adjacent steel is masked before coating");
-    check(plan.steps.filter(step -> step.action == Seal && step.faceIds.indexOf("board-dry") >= 0).length == 2,
+    check(plan.steps.count(step -> step.action == Seal && step.faceIds.contains("board-dry")) == 2,
       "Dry exposed board faces in the sealing record are sealed too");
     check(plan.prepareBeforePartIds.join("|") == "anchor|insert",
       "All preparation precedes fitting steel or anchored assemblies");
     var compound = withFace(face("strut-bond", "strut", BondingCompound, 100, false), null, ["board-wet"]);
     var retained = ReleasePlans.build("casting", plan.system, 0.1, plan.faces.concat([compound]));
-    check(retained.mustNotCoatFaceIds.indexOf(compound.id) >= 0 && retained.coatedFaceIds.indexOf(compound.id) < 0,
+    check(retained.mustNotCoatFaceIds.contains(compound.id) && !retained.coatedFaceIds.contains(compound.id),
       "Precast compound bonding faces are never coated");
     check(first(retained, "strut", MaskBondingFaces) < first(retained, "board", ApplyAgent),
       "Precast bonding contacts are masked before adjacent release coating");
@@ -161,7 +167,7 @@ class ReleasePlanTests {
     plan = withPlan(plan, null, null, null, null, []);
     check(status(plan, "assembly") == Fail, "The insert-fitting prerequisite cannot be omitted");
     var dry = ReleasePlans.build("casting", plan.system, 0, [face("steel", "insert", BondingSteel, 0, false)]);
-    check(ReleasePlans.validate(dry).filter(row -> row.status == Pending).length == 0,
+    check(!ReleasePlans.validate(dry).any(row -> row.status == Pending),
       "Unused coating products do not produce repeated missing-input findings");
     println('ReleasePlanTests: $assertions assertions passed');
   }

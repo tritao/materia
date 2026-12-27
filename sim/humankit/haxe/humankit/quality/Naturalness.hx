@@ -16,17 +16,17 @@ import humankit.HumanBody;
  * heel to toe; the margin is how far inside it the mass projects (negative outside), kept only while both feet are planted.
  */
 class Naturalness {
-  static inline var FOOT_LENGTH = 0.15;
-  static inline var HEEL_BEHIND = 0.07;
-  static inline var FOOT_HALF_WIDTH = 0.04;
+  static inline final FOOT_LENGTH = 0.15;
+  static inline final HEEL_BEHIND = 0.07;
+  static inline final FOOT_HALF_WIDTH = 0.04;
   /** Samples between those the jerk is taken from: a third difference of every tick is mostly noise. */
-  static inline var JERK_STRIDE = 4;
+  static inline final JERK_STRIDE = 4;
 
-  public static inline var PLANTED_HEIGHT = 0.02;
+  public static inline final PLANTED_HEIGHT = 0.02;
   /** Slower than this a low foot is planted; faster than `UNPLANTED_SPEED` it has left the floor. */
-  public static inline var PLANTED_SPEED = 0.4;
-  public static inline var UNPLANTED_SPEED = 0.9;
-  static inline var PLANTED_SAMPLES = 3;
+  public static inline final PLANTED_SPEED = 0.4;
+  public static inline final UNPLANTED_SPEED = 0.9;
+  static inline final PLANTED_SAMPLES = 3;
 
   /** The furthest a foot moved from where it was planted while it stayed planted, in metres. */
   public private(set) var maxSlide:Float = 0.0;
@@ -61,13 +61,13 @@ class Naturalness {
 
   public function new() {}
 
-  /** Takes one sample of a body whose pose is current; `seconds` is the time since the last. */
   /**
-	 * Takes the floor under each foot from another run's: a foot's floor height is taken from its first sample, which is only
-	 * right when the run begins with both feet down. A run that begins mid-stride says so by taking it from one that stood.
-	 */
+   * Takes the floor under each foot from another run's: a foot's floor height is taken from its first sample, which is only
+   * right when the run begins with both feet down. A run that begins mid-stride says so by taking it from one that stood.
+   */
   public function standOnTheFloorOf(other:Naturalness):Void restHeight = other.restHeight.copy();
 
+  /** Takes one sample of a body whose pose is current; `seconds` is the time since the last. */
   public function sample(body:HumanBody, seconds:Float):Void {
     samples++;
     var pose = body.character.pose;
@@ -82,8 +82,8 @@ class Naturalness {
       if (restHeight.length <= side) continue;
       floorPenetration = Math.max(floorPenetration, restHeight[side] - world[2]);
       var previous = lastFoot[side];
-      var speed = previous == null
-        || seconds <= 0.0 ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(world[1] - previous[1],
+      var speed = (previous == null
+        || seconds <= 0.0) ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(world[1] - previous[1],
         2)) / seconds;
       var low = world[2] <= restHeight[side] + PLANTED_HEIGHT;
       var origin = plantedAt[side];
@@ -121,9 +121,11 @@ class Naturalness {
       // length ahead), a hand's width across.
       var toe = pose.bonePosition(toes[side]);
       var tipX = toe == null ? local[0] + FOOT_LENGTH : toe[0];
-      for (x in [local[0] - HEEL_BEHIND, tipX]) for (y in [local[1] - FOOT_HALF_WIDTH, local[1] + FOOT_HALF_WIDTH]) {
-        var corner = body.toWorld([x, y, local[2]]);
-        points.push([corner[0], corner[1]]);
+      for (x in [local[0] - HEEL_BEHIND, tipX]) {
+        for (y in [local[1] - FOOT_HALF_WIDTH, local[1] + FOOT_HALF_WIDTH]) {
+          var corner = body.toWorld([x, y, local[2]]);
+          points.push([corner[0], corner[1]]);
+        }
       }
     }
     if (planted[0] && planted[1] && points.length == 8) {
@@ -142,9 +144,11 @@ class Naturalness {
       if (series.length < 4) continue;
       var step = seconds * JERK_STRIDE;
       var k = 0.0;
-      for (axis in 0...3) k += Math.pow((series[3][axis] - 3.0 * series[2][axis] + 3.0 * series[1][axis]
-        - series[0][axis]) / (step * step * step),
-        2);
+      for (axis in 0...3) {
+        k += Math.pow((series[3][axis] - 3.0 * series[2][axis] + 3.0 * series[1][axis]
+          - series[0][axis]) / (step * step * step),
+          2);
+      }
       k = Math.sqrt(k);
       if (index == 0) maxPelvisJerk = Math.max(maxPelvisJerk, k);
       else if (index < 3) maxWristJerk = Math.max(maxWristJerk, k);

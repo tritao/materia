@@ -23,8 +23,10 @@ import materia.project.SceneArtifact;
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "mold-links");
     var definition = artifact.assemblyDefinition;
     if (definition == null) throw "Missing assembly";
-    for (occurrence in definition.occurrences) occurrence.includePath = occurrence.id
-      == "casting" ? "Casting" : "Formers/seat";
+    for (occurrence in definition.occurrences) {
+      occurrence.includePath = occurrence.id
+        == "casting" ? "Casting" : "Formers/seat";
+    }
     var face = artifact.parts.filter(part -> part.id == "casting")[0].faceRanges[0].faceIndex;
     artifact.project = {
       dynamicParts: [],
@@ -69,7 +71,9 @@ import materia.project.SceneArtifact;
       scene.selection.selectedCadFaceIndex = face;
       check(tree.selectedObjects().join(",") == "project:former", "Picking a source face resolves its forming tooling");
       var faceNode:Null<nativekit.scene.NodeId> = null;
-      for (entry in scene.presentation.sourceFaces.entries) if (entry.face == face) faceNode = entry.node;
+      for (entry in scene.presentation.sourceFaces.entries) {
+        if (entry.face == face) faceNode = entry.node;
+      }
       if (faceNode == null) throw "Missing source-face overlay";
       var raw = new NativeKitSceneRender.nkscene_render_pick_result();
       raw.set_node(@:privateAccess faceNode.nativeValue());
@@ -91,8 +95,12 @@ import materia.project.SceneArtifact;
       scene.prepareFrame();
       check(scene.presentation.sourceFaces.active.length == 1, "Whole casting highlights use one overlay");
       var borrowed = false;
-      for (entry in scene.presentation.sourceFaces.entries) if (entry.face < 0) borrowed = !entry.owned
-        && entry.geometry == scene.runtimeFor("project:casting").geometry;
+      for (entry in scene.presentation.sourceFaces.entries) {
+        if (entry.face < 0) {
+          borrowed = !entry.owned
+            && entry.geometry == scene.runtimeFor("project:casting").geometry;
+        }
+      }
       check(borrowed, "Whole-part highlights reuse the existing geometry resource");
       scene.replaceObjects([], "scene");
       scene.prepareFrame();

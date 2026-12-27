@@ -60,7 +60,7 @@ class MoldPlayback {
     // Validate the complete group graph before playback, including groups absent from demolding steps.
     var checkedGroups = new Map<String, Bool>();
     function validateGroup(id:String, path:Array<String>):Void {
-      if (path.indexOf(id) >= 0) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
+      if (path.contains(id)) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
       if (checkedGroups.exists(id)) return;
       var members = groups.get(id);
       if (members == null) return;
@@ -70,14 +70,20 @@ class MoldPlayback {
     for (id in groups.keys()) validateGroup(id, []);
     var hardware = [for (h in p.hardware) h.id];
     function expand(id:String, path:Array<String>):Array<String> {
-      if (path.indexOf(id) >= 0) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
+      if (path.contains(id)) throw "Cyclic playback group: " + path.concat([id]).join(" -> ");
       if (id == "cured-casting") return [id];
       var group = groups.get(id), out:Array<String> = [];
       if (group != null) {
-        for (child in group) for (part in expand(child, path.concat([id]))) if (out.indexOf(part) < 0) out.push(part);
-      } else if (hardware.indexOf(id) >= 0) {
-        for (part in ids) if (part == id || part.startsWith(id + "-")) out.push(part);
-      } else if (ids.indexOf(id) >= 0) out.push(id);
+        for (child in group) {
+          for (part in expand(child, path.concat([id]))) {
+            if (!out.contains(part)) out.push(part);
+          }
+        }
+      } else if (hardware.contains(id)) {
+        for (part in ids) {
+          if (part == id || part.startsWith(id + "-")) out.push(part);
+        }
+      } else if (ids.contains(id)) out.push(id);
       if (out.length == 0) throw "Unknown playback member: " + id;
       std.Comparison.sort(out);
       return out;
@@ -106,7 +112,7 @@ class MoldPlayback {
     for (step in review.assemblyPlan.steps) {
       var active = step.memberIds.copy();
       for (part in active) {
-        if (ids.indexOf(part) < 0) throw "Unknown playback member: " + part;
+        if (!ids.contains(part)) throw "Unknown playback member: " + part;
         if (visible.exists(part)) throw "Assembly playback installs a member twice: " + part;
         visible.set(part, true);
       }
@@ -120,23 +126,31 @@ class MoldPlayback {
         active,
         checked ? ToolingCheckStatus.Pass : ToolingCheckStatus.Pending);
     }
-    for (id in ids) if (!visible.exists(id)) throw "Assembly playback has no installation step for " + id;
+    for (id in ids) {
+      if (!visible.exists(id)) throw "Assembly playback has no installation step for " + id;
+    }
     // Steel is now represented by the single cured resin/steel solid.
     for (i in p.document.input.inserts) visible.remove(materia.tooling.casting.DatumFixtures.memberId(p, i.id));
     for (anchor in CastingMoldCad.anchorComponents(p)) visible.remove(anchor.id);
     visible.set("cured-casting", true);
     for (step in review.demoldingSteps) {
       var active:Array<String> = [];
-      for (id in step.memberIds) for (part in expand(id, [])) if (active.indexOf(part) < 0) active.push(part);
+      for (id in step.memberIds) {
+        for (part in expand(id, [])) {
+          if (!active.contains(part)) active.push(part);
+        }
+      }
       if (step.kind == DemoldingStepKind.FlipToService) pose = F.compose(pose, p.handling.moldToService);
-      else if (step.kind == DemoldingStepKind.Withdraw && active.indexOf("cured-casting") >= 0) {
+      else if (step.kind == DemoldingStepKind.Withdraw && active.contains("cured-casting")) {
         var motion = review.demoldingMotions.filter(m -> m.id == "cured-casting");
         if (motion.length != 1) throw "Missing cured-casting playback motion";
         var v = motion[0], travel = review.demolding.travelMm;
         pose = F.translation(v.x * travel, v.y * travel, v.z * travel);
-      } else if (step.kind != DemoldingStepKind.ReleaseEPSBonds) for (id in active) {
-        if (!visible.exists(id)) throw "Demolding playback withdraws a missing member: " + id;
-        visible.remove(id);
+      } else if (step.kind != DemoldingStepKind.ReleaseEPSBonds) {
+        for (id in active) {
+          if (!visible.exists(id)) throw "Demolding playback withdraws a missing member: " + id;
+          visible.remove(id);
+        }
       }
       var action:MoldPlaybackAction = switch (step.kind) {
         case DemoldingStepKind.ReleaseHardware:
@@ -171,8 +185,8 @@ class MoldPlayback {
   }
 
   /** Static presentation scenes have no collision proxies or dynamics. Exact validation
-	 * lives in the fingerprint-bound CAD review, not approximate viewer boxes.
-	 */
+   * lives in the fingerprint-bound CAD review, not approximate viewer boxes.
+   */
   public static function scene(parts:Array<SceneArtifactPart>,
       id:String,
       frame:MoldPlaybackFrame,
@@ -191,7 +205,7 @@ class MoldPlayback {
         occurrences: [for (part in parts) {
           id: part.id,
           definition: part.id,
-          initialPose: frame.phase == Demolding && liftedEPS.indexOf(part.id) >= 0 ? F.compose(F.identity(),
+          initialPose: frame.phase == Demolding && liftedEPS.contains(part.id) ? F.compose(F.identity(),
             frame.castingPose) : F.identity(), grounded: true
         }],
         joints: []

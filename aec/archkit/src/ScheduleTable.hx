@@ -27,19 +27,21 @@ class ScheduleTable {
     }];
     function cells(row:QuantityRow, name:String, total:Bool):Array<String> {
       final values:Array<String> = [];
-      for (column in columns) values.push(switch column {
-        case "name": name;
-        case "elements": '${row.elements.length}';
-        case "area": number(row.netLayerM2);
-        case "length": number(row.lengthM);
-        case "skirting": number(row.skirtingM);
-        case "raftEdge": number(row.raftEdgeM);
-        case "projected": number(row.roofProjectedM2);
-        case "surface": number(row.roofSurfaceM2);
-        case "volume": number(row.volumeM3);
-        case "mass": row.complete ? number(row.knownKg) : total ? number(row.knownKg) + " known" : "Unknown";
-        default: "";
-      });
+      for (column in columns) {
+        values.push(switch column {
+          case "name": name;
+          case "elements": '${row.elements.length}';
+          case "area": number(row.netLayerM2);
+          case "length": number(row.lengthM);
+          case "skirting": number(row.skirtingM);
+          case "raftEdge": number(row.raftEdgeM);
+          case "projected": number(row.roofProjectedM2);
+          case "surface": number(row.roofSurfaceM2);
+          case "volume": number(row.volumeM3);
+          case "mass": row.complete ? number(row.knownKg) : total ? number(row.knownKg) + " known" : "Unknown";
+          default: "";
+        });
+      }
       return values;
     }
     final rows:Array<Array<String>> = [];

@@ -1,6 +1,5 @@
 package robotkit.core;
 
-
 import trajectorykit.validation.ValidationGuarantee;
 /** Limits and contracts of buffered execution; zero limits mean no plan support. */
 class ExecutionCapabilities {
@@ -24,7 +23,9 @@ class ExecutionCapabilities {
       polynomialLimits:ValidationGuarantee) {
     if (maximumPolynomialDegree < 0 || maximumJoints < 0 || maximumSegments < 0 || (plans && (maximumJoints == 0
       || maximumSegments == 0)) || (!plans && (maximumPolynomialDegree != 0 || maximumJoints != 0 || maximumSegments
-      != 0 || timedEvents || replacementBoundaries || holdResume))) throw "Invalid execution capabilities";
+      != 0 || timedEvents || replacementBoundaries || holdResume))) {
+      throw "Invalid execution capabilities";
+    }
     this.plans = plans;
     this.maximumPolynomialDegree = maximumPolynomialDegree;
     this.maximumJoints = maximumJoints;

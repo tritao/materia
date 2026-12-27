@@ -80,7 +80,7 @@ class BackplatePerceptionTests {
       && part.pose.translation().sub(shifted.translation()).norm() <= part.positionErrorM,
       "Placement must consume the biased observation while retaining independent truth");
     check(owner.cell.parent("work/power") == "work/backplate" && owner.cell.timeSeconds > clock
-      && assembly.recipe.run.completed().indexOf("place-power") >= 0,
+      && assembly.recipe.run.completed().contains("place-power"),
       "Observed placement must complete actual capture, seating and recipe");
     owner.requireSeatedModule("work/power");
     println("Backplate perception: seven input faults preserve state; displaced kit and biased 3D observations drive real CAD capture and seating.");

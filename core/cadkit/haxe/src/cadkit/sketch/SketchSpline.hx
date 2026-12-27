@@ -1,11 +1,11 @@
 package cadkit.sketch;
 
 /**
-	Clamped uniform B-splines on the unit interval, as the solver needs them: the knots, the basis functions and
-	their first derivatives, points and tangents of the curve, and the nearest point of the curve to a point. Control points are
-	coordinate arrays `xs`, `ys`; the curve starts at the first and ends at the last. The native handle evaluates the same curves
-	(OCCT's `Geom2d_BSplineCurve`); `SketchSplineSmoke` checks the two against each other.
-*/
+  Clamped uniform B-splines on the unit interval, as the solver needs them: the knots, the basis functions and
+  their first derivatives, points and tangents of the curve, and the nearest point of the curve to a point. Control points are
+  coordinate arrays `xs`, `ys`; the curve starts at the first and ends at the last. The native handle evaluates the same curves
+  (OCCT's `Geom2d_BSplineCurve`); `SketchSplineSmoke` checks the two against each other.
+ */
 class SketchSpline {
   /** `n` control points of degree `p`: p + 1 zeros, the interior knots evenly spaced, p + 1 ones. */
   public static function knots(n:Int, p:Int):Array<Float> {
@@ -105,10 +105,10 @@ class SketchSpline {
   }
 
   /**
-		How the first and second derivatives of a curve of `n` control points and degree `p` at its start (or end) depend on the control points: the
-		coefficients of control points `first` .. `first + p`, so that C' = sum c1[j] Q[first + j] and C'' = sum c2[j] Q[first + j]. Constants for the curve's shape,
-		which is what makes the end tangent and curvature easy to constrain.
-	*/
+    How the first and second derivatives of a curve of `n` control points and degree `p` at its start (or end) depend on the control points: the
+    coefficients of control points `first` .. `first + p`, so that C' = sum c1[j] Q[first + j] and C'' = sum c2[j] Q[first + j]. Constants for the curve's shape,
+    which is what makes the end tangent and curvature easy to constrain.
+   */
   public static function endCoefficients(n:Int, p:Int, atEnd:Bool):SplineEnd {
     var knotList = knots(n, p);
     var u = atEnd ? 1.0 : 0.0;
@@ -139,13 +139,13 @@ class SketchSpline {
   }
 
   /**
-		The parameter of the point of the curve nearest (px, py): the best of a coarse sampling, refined by golden-section search around it.
-		`hint` (when not negative) is tried too, so a point that sits on the curve keeps its place on it between solves.
-	*/
+    The parameter of the point of the curve nearest (px, py): the best of a coarse sampling, refined by golden-section search around it.
+    `hint` (when not negative) is tried too, so a point that sits on the curve keeps its place on it between solves.
+   */
   public static function nearest(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):Float {
     var n = xs.length;
     var samples = Math.max(16, 8 * n).toInt();
-    var best = 0.0, bestDistance = 1e300;
+    var best = 0.0, bestDistance = Math.POSITIVE_INFINITY;
     var consider = function(u:Float):Void {
       var at = point(xs, ys, p, u);
       var distance = (at[0] - px) * (at[0] - px) + (at[1] - py) * (at[1] - py);
@@ -186,11 +186,11 @@ class SketchSpline {
   }
 
   /**
-		Where the curve is nearest (px, py), as the constraint "point on the spline" needs it: the signed distance r = (P - S(u*)) . n, with n the unit normal
-		of the curve at the nearest point u* (the tangent turned a quarter turn counterclockwise), and the basis weights of the control points that
-		matter there. Because the foot is the nearest point, r changes with the control points only through them (not through u*): the gradient of r
-		is n for P and -N_i(u*) n for control point i.
-	*/
+    Where the curve is nearest (px, py), as the constraint "point on the spline" needs it: the signed distance r = (P - S(u*)) . n, with n the unit normal
+    of the curve at the nearest point u* (the tangent turned a quarter turn counterclockwise), and the basis weights of the control points that
+    matter there. Because the foot is the nearest point, r changes with the control points only through them (not through u*): the gradient of r
+    is n for P and -N_i(u*) n for control point i.
+   */
   public static function foot(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):SplineFoot {
     var n = xs.length, knotList = knots(n, p);
     var u = nearest(xs, ys, p, px, py, hint);
@@ -220,9 +220,9 @@ class SketchSpline {
   }
 
   /**
-		The parameter where the curve touches the line through (ax, ay) and (bx, by): a stationary point of the curve's signed distance from the line
-		(where its tangent is parallel to the line), the one nearest the line. With no such point, the nearest approach.
-	*/
+    The parameter where the curve touches the line through (ax, ay) and (bx, by): a stationary point of the curve's signed distance from the line
+    (where its tangent is parallel to the line), the one nearest the line. With no such point, the nearest approach.
+   */
   public static function contact(xs:Array<Float>, ys:Array<Float>, p:Int, ax:Float, ay:Float, bx:Float,
       by:Float):SplineContact {
     var n = xs.length, knotList = knots(n, p);
@@ -237,7 +237,7 @@ class SketchSpline {
       return d[0] * uy - d[1] * ux;
     };
     var samples = Math.max(32, 16 * n).toInt();
-    var best = 0.0, bestMiss = 1e300;
+    var best = 0.0, bestMiss = Math.POSITIVE_INFINITY;
     var previous = slope(0);
     for (i in 0...samples + 1) {
       var u = i / samples;
@@ -250,8 +250,9 @@ class SketchSpline {
           if ((lowSlope < 0) == (midSlope < 0) && midSlope != 0) {
             low = mid;
             lowSlope = midSlope;
-          } else
+          } else {
             high = mid;
+          }
         }
         var root = (low + high) / 2, rootMiss = Math.abs(distance(root));
         if (rootMiss < bestMiss) {
@@ -261,7 +262,7 @@ class SketchSpline {
       }
       previous = current;
     }
-    if (bestMiss == 1e300) {
+    if (bestMiss == Math.POSITIVE_INFINITY) {
       // The curve never runs parallel to the line: its nearest approach is at a sample (or an end).
       for (i in 0...samples + 1) {
         var miss = Math.abs(distance(i / samples));
@@ -277,9 +278,9 @@ class SketchSpline {
   }
 
   /**
-		Control points of the clamped uniform B-spline of `degree` that passes through the points (fx, fy) at chord-length parameters, as [xs, ys]; null when
-		the points do not determine one (fewer than degree + 1, or coincident ones). There are as many control points as points.
-	*/
+    Control points of the clamped uniform B-spline of `degree` that passes through the points (fx, fy) at chord-length parameters, as [xs, ys]; null when
+    the points do not determine one (fewer than degree + 1, or coincident ones). There are as many control points as points.
+   */
   public static function interpolate(fx:Array<Float>, fy:Array<Float>, degree:Int):Null<Array<Array<Float>>> {
     var n = fx.length;
     if (n < degree + 1)
@@ -309,9 +310,10 @@ class SketchSpline {
     // Gaussian elimination with partial pivoting, both right-hand sides at once.
     for (column in 0...n) {
       var pivot = column;
-      for (row in column + 1...n)
+      for (row in column + 1...n) {
         if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column]))
           pivot = row;
+      }
       if (Math.abs(matrix[pivot][column]) < 1e-12)
         return null;
       var swap = matrix[column];

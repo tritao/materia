@@ -79,7 +79,7 @@ class RingMetrologyTests {
       });
     cross.assertOverlap();
     var report = GearMeasurement.fromRings(ends, spec, cfg);
-    check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
+    check(!report.warnings.contains("Face endpoints not sampled; end excess material unchecked"),
       "reference physically samples both face ends");
     std.fs.Files.writeText(output + "/result.json",
       Json.print(Object(JsonObject.of([new JsonField("threads", Integer(Int64.ofInt(8))),
@@ -118,11 +118,19 @@ class RingMetrologyTests {
   }
   public static function main():Void {
     if (std.process.Environment.arguments().length > 0
-      && std.process.Environment.arguments()[0] == "boundary-probe") HB4BoundaryProbe.run();
+      && std.process.Environment.arguments()[0] == "boundary-probe") {
+      HB4BoundaryProbe.run();
+    }
     else if (std.process.Environment.arguments().length > 0
-      && std.process.Environment.arguments()[0] == "convergence-probe") HB4ConvergenceProbe.run();
+      && std.process.Environment.arguments()[0] == "convergence-probe") {
+      HB4ConvergenceProbe.run();
+    }
     else if (std.process.Environment.arguments().length > 0
-      && std.process.Environment.arguments()[0] == "reference") reference();
-    else run();
+      && std.process.Environment.arguments()[0] == "reference") {
+      reference();
+    }
+    else {
+      run();
+    }
   }
 }

@@ -114,11 +114,15 @@ class FramingAuthoring implements FramingExtension {
       } catch (error:Exception) return Err(error.message);
       return Ok();
     }
-    for (storey in building.storeys) for (wall in storey.walls) if (wall.steelRoofHead) {
-      try {
-        final head = SteelRoofHead.resolve(building, wall, storey);
-        SteelFraming.machining(wall, storey, head:);
-      } catch (error:Exception) return Err(error.message);
+    for (storey in building.storeys) {
+      for (wall in storey.walls) {
+        if (wall.steelRoofHead) {
+          try {
+            final head = SteelRoofHead.resolve(building, wall, storey);
+            SteelFraming.machining(wall, storey, head:);
+          } catch (error:Exception) return Err(error.message);
+        }
+      }
     }
     return Ok();
   }
@@ -126,8 +130,9 @@ class FramingAuthoring implements FramingExtension {
   public function canJoinWalls(left:Wall, right:Wall):Result<Void, String> {
     if (left.assembly.wallContribution == SteelFraming.ID
       && (SteelFraming.preset(left).profile != SteelFraming.preset(right).profile
-      || SteelFraming.track(left).profile != SteelFraming.track(right).profile))
+      || SteelFraming.track(left).profile != SteelFraming.track(right).profile)) {
       return Err("Match the stud and track profiles before joining");
+    }
     return Ok();
   }
 
@@ -135,33 +140,43 @@ class FramingAuthoring implements FramingExtension {
     final frame = new ResolvedFraming(building);
     for (box in OrientedBox.steel(frame)) boxes.push(box);
     for (box in OrientedBox.anchors(frame)) boxes.push(box);
-    for (made in frame.serviceFrames) for (p in made.parts) {
-      final box = ServiceFrameSteel.box(p);
-      boxes.push(Box.aligned(p.id, box.low, box.size));
+    for (made in frame.serviceFrames) {
+      for (p in made.parts) {
+        final box = ServiceFrameSteel.box(p);
+        boxes.push(Box.aligned(p.id, box.low, box.size));
+      }
     }
     // A box has to fit between the wall members. Braces are measured along their centre line.
-    for (run in frame.walls) for (box in frame.building.serviceBoxes) {
-      if (run.storey.id != box.level) continue;
-      final wall = run.wall, vertical = wall.vertical;
-      // Offsets run along the left normal, which points west on a vertical wall.
-      final near = (vertical ? wall.x - box.x - box.width : box.y - wall.y) * 1.0;
-      final reach = near + (vertical ? box.width : box.depth);
-      final start = (vertical ? box.y - wall.y : box.x - wall.x) * 1.0 - wall.startTrim;
-      final end = start + (vertical ? box.depth : box.width);
-      final low = box.z - run.storey.elevation * 1.0, high = low + box.height;
-      for (entry in run.schedule) {
-        final m = entry.member, c = m.component;
-        if (c.offset - c.depth / 2 >= reach || c.offset + c.depth / 2 <= near) continue;
-        var overlap = 0.0;
-        if (m.braceRise == 0) overlap = Math.min(Math.min(end, c.along + c.width) - Math.max(start, c.along),
-          Math.min(high, c.base + c.height) - Math.max(low, c.base));
-        else for (i in 0...101) {
-          final x = m.centerX() + m.braceRun() * (i / 100 - 0.5), z = m.centerZ() + m.braceRise * (i / 100 - 0.5);
-          overlap = Math.max(overlap,
-            c.width / 2 - Math.max(Math.max(start - x, x - end), Math.max(low - z, z - high)));
+    for (run in frame.walls) {
+      for (box in frame.building.serviceBoxes) {
+        if (run.storey.id != box.level) continue;
+        final wall = run.wall, vertical = wall.vertical;
+        // Offsets run along the left normal, which points west on a vertical wall.
+        final near = (vertical ? wall.x - box.x - box.width : box.y - wall.y) * 1.0;
+        final reach = near + (vertical ? box.width : box.depth);
+        final start = (vertical ? box.y - wall.y : box.x - wall.x) * 1.0 - wall.startTrim;
+        final end = start + (vertical ? box.depth : box.width);
+        final low = box.z - run.storey.elevation * 1.0, high = low + box.height;
+        for (entry in run.schedule) {
+          final m = entry.member, c = m.component;
+          if (c.offset - c.depth / 2 >= reach || c.offset + c.depth / 2 <= near) continue;
+          var overlap = 0.0;
+          if (m.braceRise == 0) {
+            overlap = Math.min(Math.min(end, c.along + c.width) - Math.max(start, c.along),
+              Math.min(high, c.base + c.height) - Math.max(low, c.base));
+          }
+          else {
+            for (i in 0...101) {
+              final x = m.centerX() + m.braceRun() * (i / 100 - 0.5), z = m.centerZ() + m.braceRise * (i / 100 - 0.5);
+              overlap = Math.max(overlap,
+                c.width / 2 - Math.max(Math.max(start - x, x - end), Math.max(low - z, z - high)));
+            }
+          }
+          if (overlap > 0.001) {
+            clashes.push(new ServiceClash(box.id, 0, wall.id + "/" + c.id,
+              overlap.roundTo(3)));
+          }
         }
-        if (overlap > 0.001) clashes.push(new ServiceClash(box.id, 0, wall.id + "/" + c.id,
-          overlap.roundTo(3)));
       }
     }
   }
@@ -217,8 +232,8 @@ class FramingAuthoring implements FramingExtension {
             : 190.0;
           HollowSkirting(skHeight, 10.0);
       };
-      final loftTrunk:Null<RoutingCorridor> = c.corridor == "skirting"
-        && (c.loftDrop != null || c.girderClearance != null) ? LoftTrunk(drop, clearance) : null;
+      final loftTrunk:Null<RoutingCorridor> = (c.corridor == "skirting"
+        && (c.loftDrop != null || c.girderClearance != null)) ? LoftTrunk(drop, clearance) : null;
       final topology:CircuitTopology = switch c.topology {
         case "star": Star;
         case "trunk": TrunkAndBranch;
@@ -267,9 +282,10 @@ class FramingAuthoring implements FramingExtension {
         lvl = detail.point.level;
         waypoints.push(MepWaypoint.at(detail.point.x, detail.point.y, detail.point.z, detail.point.id, lvl));
       }
-      if (waypoints.length >= 2)
+      if (waypoints.length >= 2) {
         manualRuns.push(new ManualRunIntent(id, run.header.labels[0], run.system, dia, lvl, waypoints, run.path[0],
           run.path[run.path.length - 1]));
+      }
     }
 
     final endpoints:Array<MepEndpoint> = [];
@@ -283,19 +299,23 @@ class FramingAuthoring implements FramingExtension {
         : (pt.device != "board" && pt.device != "spare" ? (usedCircuit.get(id) ?? "") : "");
       final elev = levelElev.get(pt.level) ?? 0;
       final wallId = detail.wallId;
-      if (wallId != null)
+      if (wallId != null) {
         endpoints.push(MepEndpoint.onWall(pt.id, sys, pt.device, wallId, detail.wallAlong, pt.z - elev,
           detail.wallSide, detail.wallOffset, detail.spaceId, pt.label, effCircuit, dia, pt.joint, pt.fixture));
-      else
+      }
+      else {
         endpoints.push(MepEndpoint.atPoint(pt.id, sys, pt.device, pt.level, pt.x, pt.y, pt.z - elev, pt.label,
           effCircuit, dia, pt.joint, pt.fixture));
+      }
     }
 
     final routed = try MepRouter.route(plan, new MepPlanIntent(endpoints, circuits, pipes, manualRuns));
     final specs:Array<ServiceRunSpec> = [];
-    for (r in routed.runs) if (!r.manual) {
-      specs.push(new ServiceRunSpec(r.id, r.label, r.system, Math.round(r.diameterMm),
-        [for (pt in r.points) pt.toServicePoint()]));
+    for (r in routed.runs) {
+      if (!r.manual) {
+        specs.push(new ServiceRunSpec(r.id, r.label, r.system, Math.round(r.diameterMm),
+          [for (pt in r.points) pt.toServicePoint()]));
+      }
     }
     return Ok(specs);
   }

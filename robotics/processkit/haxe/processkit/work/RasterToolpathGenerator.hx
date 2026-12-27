@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
 import spatialkit.Quat;
@@ -60,9 +59,11 @@ class RasterToolpathGenerator {
       var allowed:Array<Interval1D> = [];
       for (raw in surface.boundary.scanlineIntervals(rowY)) allowed.push(new Interval1D(raw[0], raw[1]));
       var forbidden:Array<Array<Float>> = [];
-      for (exclusion in surface.exclusions) forbidden = forbidden.concat(expandedExclusionIntervals(exclusion,
-        rowY,
-        halfWidth));
+      for (exclusion in surface.exclusions) {
+        forbidden = forbidden.concat(expandedExclusionIntervals(exclusion,
+          rowY,
+          halfWidth));
+      }
       allowed = subtractIntervals(allowed, mergeIntervals(forbidden));
       var kept:Array<Array<Float>> = [];
       for (interval in allowed) {
@@ -136,11 +137,15 @@ class RasterToolpathGenerator {
   /** Merges overlapping or touching horizontal intervals in ascending order. */
   static function mergeIntervals(input:Array<Array<Float>>):Array<Array<Float>> {
     var sorted:Array<Array<Float>> = [];
-    for (interval in input) if (interval != null
-      && interval.length >= 2 && interval[1] - interval[0] > 1e-12) sorted.push([
-        interval[0],
-        interval[1]
-      ]);
+    for (interval in input) {
+      if (interval != null
+        && interval.length >= 2 && interval[1] - interval[0] > 1e-12) {
+        sorted.push([
+          interval[0],
+          interval[1]
+        ]);
+      }
+    }
     sorted.sort((left, right) -> {
       if (left[0] != right[0]) return left[0] < right[0] ? -1 : 1;
       return left[1] < right[1] ? -1 : (left[1] > right[1] ? 1 : 0);

@@ -44,8 +44,7 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
           v.number("coggingTorque") * 1000)
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Frameless direct-drive torque motor",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Frameless direct-drive torque motor",
     "TORQUE-MOTOR-10NM",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -62,9 +61,13 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
     if (parameterNumber("continuousTorque") <= 0 || parameterNumber("peakTorque") < parameterNumber("continuousTorque")
       || parameterNumber("ratedSpeed") <= 0 || parameterNumber("maxSpeed") <= parameterNumber("ratedSpeed")
       || parameterCount("poleCount") < 2 || parameterCount("poleCount") % 2 != 0
-      || parameterCount("coggingOrder") < 1) throw "invalid torque motor ratings";
+      || parameterCount("coggingOrder") < 1) {
+      throw "invalid torque motor ratings";
+    }
     for (k in ["rotorInertia", "torqueConstant",
-      "backEmfConstant", "phaseResistance"]) if (parameterNumber(k) <= 0) throw "motor rating must be positive";
+      "backEmfConstant", "phaseResistance"]) {
+      if (parameterNumber(k) <= 0) throw "motor rating must be positive";
+    }
   }
   override public function componentType():Null<ComponentType> return recipeType();
   public var ratingsBasis:materialkit.ValueBasis {

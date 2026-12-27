@@ -39,17 +39,21 @@ class RingGearTarget {
   static function angles(profile:ToothProfile, radius:Float):Array<RingInterval> {
     var spec = profile.gearSpec(), full = 2 * Math.PI;
     if ((!spec.internal
-      && radius <= spec.rootRadius()) || (spec.internal && radius >= spec.rootRadius())) return [new RingInterval(0,
-      full,
-      -1,
-      -1,
-      -1,
-      -1)];
+      && radius <= spec.rootRadius()) || (spec.internal && radius >= spec.rootRadius())) {
+      return [new RingInterval(0,
+        full,
+        -1,
+        -1,
+        -1,
+        -1)];
+    }
     if ((!spec.internal && radius > spec.tipRadius()) || (spec.internal && radius < spec.tipRadius())) return [];
     var lo = Math.min(profile.rootJoinRadius(), profile.tipJoinRadius());
     var hi = Math.max(profile.rootJoinRadius(), profile.tipJoinRadius());
     var point:Vec2;
-    if (radius >= lo && radius <= hi) point = profile.flankAtRadius(radius);
+    if (radius >= lo && radius <= hi) {
+      point = profile.flankAtRadius(radius);
+    }
     else {
       var root = spec.sign() * (radius - profile.rootJoinRadius()) < 0;
       var a = 0.0, b = 1.0;
@@ -74,9 +78,11 @@ class RingGearTarget {
       } else if (right > full) {
         spans.push(new RingInterval(left, full, -1, -1, -1, -1));
         spans.push(new RingInterval(0, right - full, -1, -1, -1, -1));
-      } else spans.push(new RingInterval(left, right, -1, -1, -1, -1));
+      } else {
+        spans.push(new RingInterval(left, right, -1, -1, -1, -1));
+      }
     }
-    spans.sort((a, b) -> a.lo < b.lo ? -1 : a.lo > b.lo ? 1 : 0);
+    spans.sort((a, b) -> std.Comparison.compare(a.lo, b.lo));
     return spans;
   }
 }

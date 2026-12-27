@@ -39,12 +39,12 @@ typedef InterfaceRequirement = {
   var geometry:PrecisionGeometry;
   var route:InterfaceRoute;
   /** Stock above the finished face for machining/grinding, or the layer below
-	 * the finished plane for replication. Zero records an explicitly absent allowance;
-	 * planning must report the unsatisfied stock/layer requirement, never invent it.
-	 */
+   * the finished plane for replication. Zero records an explicitly absent allowance;
+   * planning must report the unsatisfied stock/layer requirement, never invent it.
+   */
   var allowanceMm:Float;
   /** Declared finishing error share, independent of geometric stock. Unresolved means
-	 * the source accuracy budget is unresolved; it never supplies a default. */
+   * the source accuracy budget is unresolved; it never supplies a default. */
   var finishingProcessErrorMm:CastingInput;
   var permittedFinishes:Array<InterfaceFinish>;
   var positionToleranceMm:Float;
@@ -97,7 +97,7 @@ class InterfaceRequirements {
         var text = value.asText();
         if (text == null) throw "Invalid permitted interface finish: " + id;
         var finish = readFinish(text);
-        if (finishes.indexOf(finish) >= 0) throw "Duplicate permitted interface finish: " + id;
+        if (finishes.contains(finish)) throw "Duplicate permitted interface finish: " + id;
         if (!permits(route, finish)) throw "Interface finish conflicts with its route: " + id;
         finishes.push(finish);
       }
@@ -108,20 +108,26 @@ class InterfaceRequirements {
       if (!row.has("finishingProcessErrorMm"))
         throw "Missing finishing process error allocation: " + id;
       var errRaw = CastingRecordCodec.jsonField(row, "finishingProcessErrorMm");
-      var error = CastingInput.CastingInputs.number(errRaw == null ? std.json.JsonValue.Null : errRaw);
+      var error = CastingInput.CastingInputs.number(errRaw ?? std.json.JsonValue.Null);
       if (error is Known(value)) {
         if (value < 0) throw "Invalid finishing process error allocation: " + id;
       }
       if (allowance < 0 || tolerance <= 0) throw "Invalid interface allowance or tolerance: " + id;
       if ((route == InterfaceRoute.AsCast || route == InterfaceRoute.AsSupplied)
-        && allowance != 0) throw "Interface route cannot carry finishing stock: " + id;
+        && allowance != 0) {
+        throw "Interface route cannot carry finishing stock: " + id;
+      }
       switch geometry {
         case Line(_):
           if (route
-            != InterfaceRoute.AdjustedAtAssembly) throw "Reference edge requires an assembly adjustment route: " + id;
+            != InterfaceRoute.AdjustedAtAssembly) {
+            throw "Reference edge requires an assembly adjustment route: " + id;
+          }
         case Plane(_):
           if (route
-            == InterfaceRoute.AdjustedAtAssembly) throw "Assembly-adjusted reference requires line geometry: " + id;
+            == InterfaceRoute.AdjustedAtAssembly) {
+            throw "Assembly-adjusted reference requires line geometry: " + id;
+          }
       }
       var datum = CastingRecordCodec.jsonString(row, "datumReference");
       CastingFeatureCodec.identifier(datum);
@@ -147,17 +153,19 @@ class InterfaceRequirements {
 
   static function rawRecords(requirements:Array<InterfaceRequirement>):Array<std.json.JsonValue> {
     var result:Array<std.json.JsonValue> = [];
-    for (r in requirements) result.push(materia.project.CanonicalJson.toJsonValue({
-      id: r.id,
-      geometry: geometryRecord(r.geometry),
-      route: (r.route: String),
-      allowanceMm: r.allowanceMm,
-      finishingProcessErrorMm: CastingInput.CastingInputs.record(r.finishingProcessErrorMm),
-      permittedFinishes: [for (f in r.permittedFinishes)(f: String)],
-      positionToleranceMm: r.positionToleranceMm,
-      datumReference: r.datumReference,
-      relationshipIds: r.relationshipIds
-    }));
+    for (r in requirements) {
+      result.push(materia.project.CanonicalJson.toJsonValue({
+        id: r.id,
+        geometry: geometryRecord(r.geometry),
+        route: (r.route: String),
+        allowanceMm: r.allowanceMm,
+        finishingProcessErrorMm: CastingInput.CastingInputs.record(r.finishingProcessErrorMm),
+        permittedFinishes: [for (f in r.permittedFinishes)(f: String)],
+        positionToleranceMm: r.positionToleranceMm,
+        datumReference: r.datumReference,
+        relationshipIds: r.relationshipIds
+      }));
+    }
     return result;
   }
 
@@ -189,7 +197,6 @@ class InterfaceRequirements {
       materia.assembly.AssemblyCodec.validateFrame(frame);
       materia.project.CanonicalJson.toJsonValue({kind: "line", frame: materia.assembly.AssemblyFrames.record(frame)});
   };
-
 
   public static function readRoute(token:String):InterfaceRoute return switch token {
     case "as-supplied":

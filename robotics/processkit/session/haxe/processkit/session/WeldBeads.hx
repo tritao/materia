@@ -60,11 +60,11 @@ private class BeadHost {
  */
 class WeldBeads implements SessionMember {
   /** Stations in one mesh chunk. */
-  public static inline var CHUNK:Int = 20;
+  public static inline final CHUNK:Int = 20;
   /** Simulation seconds between meshings of what grew. */
-  public static inline var REFRESH:Float = 0.1;
+  public static inline final REFRESH:Float = 0.1;
   /** Grey of weld metal, as RGBA. */
-  static inline var METAL = 0x9A968FFF;
+  static inline final METAL = 0x9A968FFF;
 
   /** The metal of every segment of every weld step, in step and path order. */
   public final beads:Array<SeamBead> = [];
@@ -102,7 +102,9 @@ class WeldBeads implements SessionMember {
       if (step.kind != "weld" || weld == null) continue;
       var id = "project:" + weld.metal;
       var host:Null<BeadHost> = null;
-      for (candidate in hosts) if (candidate.part.id == id) host = candidate;
+      for (candidate in hosts) {
+        if (candidate.part.id == id) host = candidate;
+      }
       if (host == null) {
         host = new BeadHost(mission.assemblyParts.get(id));
         hosts.push(host);
@@ -157,7 +159,9 @@ class WeldBeads implements SessionMember {
 
   /** The metal laid along the path of weld step `step`. */
   public function beadOf(step:Int):WeldPathBead {
-    for (entry in paths) if (entry.step == step) return entry.path;
+    for (entry in paths) {
+      if (entry.step == step) return entry.path;
+    }
     throw 'Mission step $step does not weld';
   }
 
@@ -171,13 +175,17 @@ class WeldBeads implements SessionMember {
 
   /** The world pose, in metres, of the frame weld step `step`'s seams are given in, now. */
   public function referenceOf(step:Int):Transform3 {
-    for (entry in paths) if (entry.step == step) return frameOf(entry);
+    for (entry in paths) {
+      if (entry.step == step) return frameOf(entry);
+    }
     throw 'Mission step $step does not weld';
   }
 
   /** A world point of weld step `step` in the frame its seams are given in, now. */
   public function toFrame(step:Int, point:Array<Float>):Array<Float> {
-    for (entry in paths) if (entry.step == step) return intoFrame(frameOf(entry), point);
+    for (entry in paths) {
+      if (entry.step == step) return intoFrame(frameOf(entry), point);
+    }
     throw 'Mission step $step does not weld';
   }
 
@@ -190,15 +198,21 @@ class WeldBeads implements SessionMember {
     var index = mission.weldingStep();
     if (index < 0) return;
     var reading = welder.reading();
-    for (entry in paths) if (entry.step == index) entry.path.step(timestep,
-      reading.arc,
-      welder.wireSpeed(),
-      intoFrame(frameOf(entry), welder.tip()));
-    for (seam in beads) if (seam.step == index) {
-      var changed = seam.bead.takeChanges();
-      if (changed != null) {
-        seam.dirtyFrom = Math.min(seam.dirtyFrom, changed.first).toInt();
-        seam.dirtyTo = Math.max(seam.dirtyTo, changed.last).toInt();
+    for (entry in paths) {
+      if (entry.step == index) {
+        entry.path.step(timestep,
+          reading.arc,
+          welder.wireSpeed(),
+          intoFrame(frameOf(entry), welder.tip()));
+      }
+    }
+    for (seam in beads) {
+      if (seam.step == index) {
+        var changed = seam.bead.takeChanges();
+        if (changed != null) {
+          seam.dirtyFrom = Math.min(seam.dirtyFrom, changed.first).toInt();
+          seam.dirtyTo = Math.max(seam.dirtyTo, changed.last).toInt();
+        }
       }
     }
   }
@@ -214,9 +228,11 @@ class WeldBeads implements SessionMember {
       seam.dirtyFrom = seam.bead.count;
       seam.dirtyTo = -1;
     }
-    for (host in hosts) if (host.shown) {
-      scene.clearRuntimeGeometry(host.part.id);
-      host.shown = false;
+    for (host in hosts) {
+      if (host.shown) {
+        scene.clearRuntimeGeometry(host.part.id);
+        host.shown = false;
+      }
     }
     elapsed = 0.0;
     shownAt = Math.NEGATIVE_INFINITY;
@@ -234,15 +250,19 @@ class WeldBeads implements SessionMember {
     for (host in hosts) {
       var changed:Map<Int, GeometryData> = new Map();
       var pose = host.part.pose();
-      for (seam in host.beads) if (seam.dirtyTo >= seam.dirtyFrom) {
-        var frame = frameOf([for (entry in paths) if (entry.step == seam.step) entry][0]);
-        // A station's mesh depends on its neighbours' legs, so the chunks beside the changed stretch change too.
-        var first = (Math.max(0, seam.dirtyFrom - 1) / CHUNK).toInt();
-        var last = (Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK).toInt();
-        for (chunk in first...last + 1) changed.set(seam.firstPart + chunk,
-          chunkGeometry(seam.bead, chunk, frame, pose, host.part.center));
-        seam.dirtyFrom = seam.bead.count;
-        seam.dirtyTo = -1;
+      for (seam in host.beads) {
+        if (seam.dirtyTo >= seam.dirtyFrom) {
+          var frame = frameOf([for (entry in paths) if (entry.step == seam.step) entry][0]);
+          // A station's mesh depends on its neighbours' legs, so the chunks beside the changed stretch change too.
+          var first = (Math.max(0, seam.dirtyFrom - 1) / CHUNK).toInt();
+          var last = (Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK).toInt();
+          for (chunk in first...last + 1) {
+            changed.set(seam.firstPart + chunk,
+              chunkGeometry(seam.bead, chunk, frame, pose, host.part.center));
+          }
+          seam.dirtyFrom = seam.bead.count;
+          seam.dirtyTo = -1;
+        }
       }
       var count = 0;
       for (_ in changed.keys()) count++;
@@ -253,8 +273,10 @@ class WeldBeads implements SessionMember {
   }
 
   /** Releases what the beads show. */
-  public function dispose(?releases:Array<Void->Void>):Void {
-    for (host in hosts) if (host.shown) scene.clearRuntimeGeometry(host.part.id);
+  public function dispose(?releases:Array<() -> Void>):Void {
+    for (host in hosts) {
+      if (host.shown) scene.clearRuntimeGeometry(host.part.id);
+    }
   }
 
   /**

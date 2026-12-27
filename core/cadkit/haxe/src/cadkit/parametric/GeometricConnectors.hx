@@ -16,13 +16,13 @@ import std.wire.JsonWire;
 import std.wire.WireFailure;
 
 /**
-	What a face or edge defines for a mate, independent of how it is cut:
-	- `Plane` (a planar face): a plane and its normal; its centroid is no point of its own;
-	- `Axis` (a cylindrical, conical or toroidal face): an axis line; where along it is arbitrary;
-	- `Sphere` (a spherical face): a center; no direction of its own;
-	- `Circle` (a circular or elliptical edge): a center, a plane and an axis;
-	- `Line` (a straight edge): a line; its midpoint moves as it is trimmed.
-**/
+  What a face or edge defines for a mate, independent of how it is cut:
+  - `Plane` (a planar face): a plane and its normal; its centroid is no point of its own;
+  - `Axis` (a cylindrical, conical or toroidal face): an axis line; where along it is arbitrary;
+  - `Sphere` (a spherical face): a center; no direction of its own;
+  - `Circle` (a circular or elliptical edge): a center, a plane and an axis;
+  - `Line` (a straight edge): a line; its midpoint moves as it is trimmed.
+ **/
 enum abstract GeometricFeatureKind(String) to String {
   var Plane = "plane";
   var Axis = "axis";
@@ -38,15 +38,15 @@ struct PlanarFaceDescriptor {
 }
 
 /**
-	A connector whose frame comes from a face or edge of the component's
-	geometry (plan C4.4). In an assembly record it is an ordinary connector
-	whose `reference` (see `GeometricConnectors.connector`) says how to find
-	the face or edge again: first by its topology fingerprint (the same face,
-	up to numerical noise), then, after an edit moved or resized it, as the
-	one face or edge with its feature kind, `direction` and `radius` (what a
-	mate on it depends on). Its frame's z axis is the feature's direction
-	(see `GeometricConnectors.frameOf`); `flip` reverses it.
-*/
+  A connector whose frame comes from a face or edge of the component's
+  geometry (plan C4.4). In an assembly record it is an ordinary connector
+  whose `reference` (see `GeometricConnectors.connector`) says how to find
+  the face or edge again: first by its topology fingerprint (the same face,
+  up to numerical noise), then, after an edit moved or resized it, as the
+  one face or edge with its feature kind, `direction` and `radius` (what a
+  mate on it depends on). Its frame's z axis is the feature's direction
+  (see `GeometricConnectors.frameOf`); `flip` reverses it.
+ */
 class GeometricConnector {
   public final name:String;
   public final fingerprint:TopologyFingerprint;
@@ -65,7 +65,9 @@ class GeometricConnector {
       flip:Bool = false) {
     if (name == null || name == "") throw "A geometric connector needs a name";
     if (fingerprint.kind != CadKit.ShapeKind.Face && fingerprint.kind
-      != CadKit.ShapeKind.Edge) throw 'Geometric connector "$name" must reference a face or an edge';
+      != CadKit.ShapeKind.Edge) {
+      throw 'Geometric connector "$name" must reference a face or an edge';
+    }
     if (direction == null || direction.length != 3) throw 'Geometric connector "$name" needs a direction';
     this.name = name;
     this.fingerprint = fingerprint;
@@ -130,10 +132,10 @@ private class GeometricCandidate {
 }
 
 /**
-	The faces and edges of one component's geometry that geometric connectors can be found on: from the
-	B-rep (`ofShape`), or from the descriptors a producer wrote for an editor that holds only meshes
-	(`ofDescriptors`, see `GeometricConnectors.describeFaces`; faces only). Both are matched alike.
-*/
+  The faces and edges of one component's geometry that geometric connectors can be found on: from the
+  B-rep (`ofShape`), or from the descriptors a producer wrote for an editor that holds only meshes
+  (`ofDescriptors`, see `GeometricConnectors.describeFaces`; faces only). Both are matched alike.
+ */
 class GeometricCandidates {
   final shape:Null<Shape>;
   final faces:Null<Array<GeometricCandidate>>;
@@ -174,12 +176,12 @@ class GeometricCandidates {
 /** Captures faces and edges as connectors, frames them again from the current geometry, and checks the mates on them. */
 class GeometricConnectors {
   /** Marks a connector `reference` as CadKit's geometric connector. */
-  static inline var REFERENCE_FORMAT:String = "cadkit.geometric-connector/1";
-  static inline var PARALLEL:Float = 1e-9;
-  static inline var AMBIGUOUS:Int = -2;
-  static inline var DIRECTION_AGREEMENT:Float = 0.999999;
-  static inline var RADIUS_TOLERANCE:Float = 1e-6;
-  static inline var FRAME_TOLERANCE:Float = 1e-6;
+  static inline final REFERENCE_FORMAT:String = "cadkit.geometric-connector/1";
+  static inline final PARALLEL:Float = 1e-9;
+  static inline final AMBIGUOUS:Int = -2;
+  static inline final DIRECTION_AGREEMENT:Float = 0.999999;
+  static inline final RADIUS_TOLERANCE:Float = 1e-6;
+  static inline final FRAME_TOLERANCE:Float = 1e-6;
 
   /** A connector on subshape `index` of `kind` in `shape` (the component's unplaced geometry). */
   public static function capture(name:String,
@@ -244,19 +246,23 @@ class GeometricConnectors {
     connector);
 
   /**
-		The connector's frame among `candidates`: its face or edge found by fingerprint (the same one, up to
-		numerical noise) or, after an edit moved or resized it, as the one candidate with its feature kind,
-		direction and radius. Throws `GeometricConnectorError` when none or several match.
-	*/
+    The connector's frame among `candidates`: its face or edge found by fingerprint (the same one, up to
+    numerical noise) or, after an edit moved or resized it, as the one candidate with its feature kind,
+    direction and radius. Throws `GeometricConnectorError` when none or several match.
+   */
   public static function frameAmong(candidates:GeometricCandidates, connector:GeometricConnector):AssemblyFrame {
     var list = candidates.among(connector.fingerprint.kind);
     var found = positionAmong(list, connector);
-    if (found == AMBIGUOUS) throw new GeometricConnectorError("ambiguous",
-      connector.name,
-      "several faces or edges match it");
-    if (found < 0) throw new GeometricConnectorError("unresolved",
-      connector.name,
-      "its face or edge is no longer in the geometry");
+    if (found == AMBIGUOUS) {
+      throw new GeometricConnectorError("ambiguous",
+        connector.name,
+        "several faces or edges match it");
+    }
+    if (found < 0) {
+      throw new GeometricConnectorError("unresolved",
+        connector.name,
+        "its face or edge is no longer in the geometry");
+    }
     var feature = list[found].feature;
     // An axis or a line has no sign of its own: keep the one captured, so the frame does not turn over.
     var direction = feature.direction;
@@ -265,9 +271,9 @@ class GeometricConnectors {
   }
 
   /**
-		The index, in its component's current geometry, of the face `connector` is on: found as `frameAmong` finds
-		it. Null when it is not a geometric connector on a face, or when its face is gone or ambiguous.
-	*/
+    The index, in its component's current geometry, of the face `connector` is on: found as `frameAmong` finds
+    it. Null when it is not a geometric connector on a face, or when its face is gone or ambiguous.
+   */
   public static function faceIndexAmong(candidates:GeometricCandidates, connector:AssemblyConnector):Null<Int> {
     var geometric = reference(connector);
     if (geometric == null || geometric.fingerprint.kind != CadKit.ShapeKind.Face) return null;
@@ -291,10 +297,10 @@ class GeometricConnectors {
   }
 
   /**
-		What each face of `shape` offers a mate, for an editor that holds only its mesh: a JSON list of the
-		faces that have a feature (index, feature, frame data, fingerprint). Read with
-		`GeometricCandidates.ofDescriptors`, captured with `captureDescribed`.
-	*/
+    What each face of `shape` offers a mate, for an editor that holds only its mesh: a JSON list of the
+    faces that have a feature (index, feature, frame data, fingerprint). Read with
+    `GeometricCandidates.ofDescriptors`, captured with `captureDescribed`.
+   */
   public static function describeFaces(shape:Shape):String return cadkit.cache.OpCache.query("describe-faces",
     "cadkit.parametric.GeometricConnectors",
     shape,
@@ -341,39 +347,41 @@ class GeometricConnectors {
   public static function captureDescribed(name:String,
       descriptors:String, faceIndex:Int, flip:Bool = false):AssemblyConnector {
     var candidates = GeometricCandidates.ofDescriptors(descriptors);
-    for (candidate in candidates.among(CadKit.ShapeKind.Face)) if (candidate.index == faceIndex) {
-      var geometric = new GeometricConnector(name,
-        candidate.fingerprint,
-        candidate.feature.kind,
-        candidate.feature.direction,
-        candidate.feature.radius,
-        flip);
-      return {name: name, frame: frameAmong(candidates, geometric), reference: referenceText(geometric)};
+    for (candidate in candidates.among(CadKit.ShapeKind.Face)) {
+      if (candidate.index == faceIndex) {
+        var geometric = new GeometricConnector(name,
+          candidate.fingerprint,
+          candidate.feature.kind,
+          candidate.feature.direction,
+          candidate.feature.radius,
+          flip);
+        return {name: name, frame: frameAmong(candidates, geometric), reference: referenceText(geometric)};
+      }
     }
     throw new GeometricConnectorError("unresolved", name, 'face $faceIndex offers no frame for a mate');
   }
 
   /**
-		The frame a face or edge offers a mate, z along its direction:
-		- planar face: at its area centroid, z its outward normal;
-		- cylindrical, conical or toroidal face: on its axis at the point nearest the face's centroid, z the axis;
-		- spherical face: at its center;
-		- circular edge: at its center, z its normal;
-		- straight edge: at its midpoint, z its tangent.
-		x is the geometry's own reference direction (its parametrisation's x), or for a straight edge the world
-		axis least aligned with z made perpendicular to it.
-	**/
+    The frame a face or edge offers a mate, z along its direction:
+    - planar face: at its area centroid, z its outward normal;
+    - cylindrical, conical or toroidal face: on its axis at the point nearest the face's centroid, z the axis;
+    - spherical face: at its center;
+    - circular edge: at its center, z its normal;
+    - straight edge: at its midpoint, z its tangent.
+    x is the geometry's own reference direction (its parametrisation's x), or for a straight edge the world
+    axis least aligned with z made perpendicular to it.
+   **/
   public static function frameOf(subshape:Shape, flip:Bool = false):AssemblyFrame {
     var feature = describe(subshape);
     return basis(feature.origin, flip ? negate(feature.direction) : feature.direction, feature.reference);
   }
 
   /**
-		`definition` with every geometric connector framed again from `geometry(scope, component)`: the faces
-		and edges of the unplaced geometry of that component's occurrences in that scope ("" for the root, else the subdefinition's id), all of
-		which must place it alike. A component with no shapes keeps its last frames. The mates are checked against
-		the features they name (see `checkMates`). Throws `GeometricConnectorError`.
-	*/
+    `definition` with every geometric connector framed again from `geometry(scope, component)`: the faces
+    and edges of the unplaced geometry of that component's occurrences in that scope ("" for the root, else the subdefinition's id), all of
+    which must place it alike. A component with no shapes keeps its last frames. The mates are checked against
+    the features they name (see `checkMates`). Throws `GeometricConnectorError`.
+   */
   public static function reframe(definition:AssemblyDefinition,
       geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
     var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)) {
@@ -382,7 +390,9 @@ class GeometricConnectors {
     };
     reframeScope("", copy.definitions, geometry);
     var nestedScopes = copy.assemblies;
-    if (nestedScopes != null) for (nested in nestedScopes) reframeScope(nested.id, nested.definitions, geometry);
+    if (nestedScopes != null) {
+      for (nested in nestedScopes) reframeScope(nested.id, nested.definitions, geometry);
+    }
     AssemblyDefinitionCodec.validate(copy);
     checkMates(copy);
     return copy;
@@ -397,27 +407,33 @@ class GeometricConnectors {
     for (component in flat.definitions) components.set(component.id, component);
     var definitionOf = new Map<String, String>();
     for (occurrence in flat.occurrences) definitionOf.set(occurrence.id, occurrence.definition);
-    for (mate in mates) for (first in [true, false]) {
-      var occurrence = first ? mate.first : mate.second, name = first ? mate.firstConnector : mate.secondConnector;
-      var componentId = definitionOf.get(occurrence);
-      var component = componentId == null ? null : components.get(componentId);
-      if (component == null) continue;
-      for (connector in component.connectors) if (connector.name == name) {
-        var geometric = reference(connector);
-        if (geometric != null
-          && !compatible(geometric.feature, mate.kind)) throw new GeometricConnectorError("incompatible-mate",
-          name,
-          'mate "${mate.id}" (${mate.kind}) needs ${needs(mate.kind)}, which a ${geometric.feature} does not define');
+    for (mate in mates) {
+      for (first in [true, false]) {
+        var occurrence = first ? mate.first : mate.second, name = first ? mate.firstConnector : mate.secondConnector;
+        var componentId = definitionOf.get(occurrence);
+        var component = componentId == null ? null : components.get(componentId);
+        if (component == null) continue;
+        for (connector in component.connectors) {
+          if (connector.name == name) {
+            var geometric = reference(connector);
+            if (geometric != null
+              && !compatible(geometric.feature, mate.kind)) {
+              throw new GeometricConnectorError("incompatible-mate",
+                name,
+                'mate "${mate.id}" (${mate.kind}) needs ${needs(mate.kind)}, which a ${geometric.feature} does not define');
+            }
+          }
+        }
       }
     }
   }
 
   /**
-		Whether a mate of `kind` can use a connector on a `feature` (on either side: a mate uses both connectors
-		alike). Coincident and distance need a point (a sphere's or circle's center); coaxial an axis line;
-		planar a plane (a planar face, or a circle's plane); parallel, perpendicular and angle a direction; lock
-		a whole frame (only a circle's is the geometry's own).
-	*/
+    Whether a mate of `kind` can use a connector on a `feature` (on either side: a mate uses both connectors
+    alike). Coincident and distance need a point (a sphere's or circle's center); coaxial an axis line;
+    planar a plane (a planar face, or a circle's plane); parallel, perpendicular and angle a direction; lock
+    a whole frame (only a circle's is the geometry's own).
+   */
   public static function compatible(feature:GeometricFeatureKind, kind:AssemblyMateKind):Bool {
     return switch kind {
       case AssemblyMateKind.Coincident, AssemblyMateKind.Distance:
@@ -464,10 +480,14 @@ class GeometricConnectors {
         }
         if (shapes.length == 0) continue;
         var resolved = frameAmong(shapes[0], geometric);
-        for (k in 1...shapes.length) if (!sameFrame(resolved,
-          frameAmong(shapes[k], geometric))) throw new GeometricConnectorError("instance-dependent",
-          connector.name,
-          'occurrences of "${component.id}" place it differently');
+        for (k in 1...shapes.length) {
+          if (!sameFrame(resolved,
+            frameAmong(shapes[k], geometric))) {
+            throw new GeometricConnectorError("instance-dependent",
+              connector.name,
+              'occurrences of "${component.id}" place it differently');
+          }
+        }
         component.connectors[index] = {name: connector.name, frame: resolved, reference: connector.reference};
       }
     }
@@ -521,12 +541,14 @@ class GeometricConnectors {
           axis.get_radius(),
           false);
       }
-      if (curve == CadKit.CurveKind.Line) return new GeometricFeature(Line,
-        vector(subshape.positionAt(0.5)),
-        unit(vector(subshape.tangentAt(0.5))),
-        null,
-        0,
-        false);
+      if (curve == CadKit.CurveKind.Line) {
+        return new GeometricFeature(Line,
+          vector(subshape.positionAt(0.5)),
+          unit(vector(subshape.tangentAt(0.5))),
+          null,
+          0,
+          false);
+      }
       return null;
     }
     return null;
@@ -552,7 +574,9 @@ class GeometricConnectors {
       if (!feature.signed) agreement = Math.abs(agreement);
       if (agreement < DIRECTION_AGREEMENT
         || Math.abs(feature.radius - connector.radius) > RADIUS_TOLERANCE * Math.max(1,
-        connector.radius)) continue;
+        connector.radius)) {
+        continue;
+      }
       if (found >= 0) return AMBIGUOUS;
       found = position;
     }
@@ -591,7 +615,9 @@ class GeometricConnectors {
       var feature = record.string("feature");
       var fingerprintField = record.field("fingerprint");
       if (originList == null || directionList == null || radius == null || index == null || feature == null
-        || fingerprintField == null) throw "Malformed face descriptor entry";
+        || fingerprintField == null) {
+        throw "Malformed face descriptor entry";
+      }
       var origin = [for (v in originList) v.asNumber() ?? 0.0];
       var direction = [for (v in directionList) v.asNumber() ?? 0.0];
       var reference:Null<Array<Float>> = refList == null ? null : [for (v in refList) v.asNumber() ?? 0.0];
@@ -632,7 +658,7 @@ class GeometricConnectors {
       var ax = Math.abs(z[0]), ay = Math.abs(z[1]), az = Math.abs(z[2]);
       x = across(ax <= ay && ax <= az ? [1.0, 0.0, 0.0] : ay <= az ? [0.0, 1.0, 0.0] : [0.0, 0.0, 1.0], z);
     }
-    var xs:Array<Float> = x == null ? [1.0, 0.0, 0.0] : x;
+    var xs:Array<Float> = x ?? [1.0, 0.0, 0.0];
     var y = [z[1] * xs[2] - z[2] * xs[1], z[2] * xs[0] - z[0] * xs[2], z[0] * xs[1] - z[1] * xs[0]];
     return AssemblyFrames.fromRotationMatrix(origin[0],
       origin[1],

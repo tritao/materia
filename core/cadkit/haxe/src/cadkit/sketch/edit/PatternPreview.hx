@@ -22,9 +22,10 @@ class PatternPreview {
     removed = new Map();
     if (existing != null) {
       var members = existing.members;
-      for (i in existing.width()...members.length)
+      for (i in existing.width()...members.length) {
         if (i >= existing.width() * count) removed.set(members[i], true);
-      else replaced.set(members[i], true);
+        else replaced.set(members[i], true);
+      }
     }
     copies = [for (i in 1...count) new PatternPlacement(x, y, angle, i)];
     signature = '$count/$x/$y/$angle';

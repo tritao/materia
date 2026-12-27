@@ -31,7 +31,7 @@ private enum PendingMarker {
   controller's tolerance, so the deposited volume is right to that tolerance. Overrides `M220` and
   `M221` are folded into the moves they scale, as the firmware does. Slicers' comments are read as
   layer, feature and object markers.
-**/
+ **/
 class PrinterInterpreter {
   public final controller:CncController;
   public final start:Vec3;
@@ -63,7 +63,7 @@ class PrinterInterpreter {
   /**
     Layer markers placed before their height was known: a command between a layer comment and the layer's first move
     (Cura's `;LAYER:n` then `M106`) puts the marker where it belongs, and the first move or `;Z:` gives its height.
-  **/
+   **/
   var unplaced:Array<{op:Int, index:Int, span:Provenance}> = [];
   var warned:Map<String, Bool> = new Map();
 
@@ -110,14 +110,16 @@ class PrinterInterpreter {
     var words = block.words, line = block.span.line;
     var values:Map<String, CncWord> = new Map();
     var g:Array<CncWord> = [], m:Array<CncWord> = [];
-    for (word in words) switch word.letter {
-      case "G":
-        g.push(word);
-      case "M":
-        m.push(word);
-      case _:
-        if (values.exists(word.letter)) fail(line, word.column, 'duplicate ${word.letter} word');
-        values.set(word.letter, word);
+    for (word in words) {
+      switch word.letter {
+        case "G":
+          g.push(word);
+        case "M":
+          m.push(word);
+        case _:
+          if (values.exists(word.letter)) fail(line, word.column, 'duplicate ${word.letter} word');
+          values.set(word.letter, word);
+      }
     }
     if (g.length + m.length > 1) fail(line, words[0].column, "printer G-code takes one G or M command per line");
     if (g.length == 0 && m.length == 0) {
@@ -137,7 +139,7 @@ class PrinterInterpreter {
         motion(number, values, block);
       case 4:
         var p = values.get("P"), s = values.get("S");
-        var seconds = p != null ? p.value * 0.001 : s != null ? s.value : 0.0;
+        var seconds = p != null ? p.value * 0.001 : s?.value ?? 0.0;
         if (!(seconds > 0.0)) fail(line, word.column, "G4 needs a positive P (milliseconds) or S (seconds)");
         placeMarkers();
         ops.push(ToolpathOp.Dwell(seconds, block.span));
@@ -196,17 +198,17 @@ class PrinterInterpreter {
       case 104, 109:
         var target = values.get("S");
         var cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling != null ? cooling.value : Math.NaN;
+        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat(toolHeater(values.get("T")), celsius, number == 109, block);
       case 140, 190:
         var target = values.get("S"), cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling != null ? cooling.value : Math.NaN;
+        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat("bed", celsius, number == 190, block);
       case 141, 191:
         var target = values.get("S"), cooling = values.get("R");
-        var celsius = target != null ? target.value : cooling != null ? cooling.value : Math.NaN;
+        var celsius = target != null ? target.value : cooling?.value ?? Math.NaN;
         if (!Math.isFinite(celsius)) fail(line, word.column, 'M$number needs S (or R) temperature');
         heat("chamber", celsius, number == 191, block);
       case 106, 107:
@@ -214,13 +216,15 @@ class PrinterInterpreter {
         var duty = number == 107 ? 0.0 : s == null ? 1.0 : s.value / 255.0;
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, columnOf(s, word.column), "M106 S is 0 to 255");
         placeMarkers();
-        ops.push(ToolpathOp.Fan(fanName(p == null ? 0 : p.value.toInt()), duty, block.span));
+        ops.push(ToolpathOp.Fan(fanName(p?.value?.toInt() ?? 0), duty, block.span));
       case 220, 221:
         var s = values.get("S");
         if (s != null && s.value > 0.0) {
           if (number == 220) speedFactor = s.value / 100.0;
           else flowFactor = s.value / 100.0;
-        } else fail(line, word.column, 'M$number needs S, a percentage above 0');
+        } else {
+          fail(line, word.column, 'M$number needs S, a percentage above 0');
+        }
       case 486:
         object(values, word, block);
       case 17, 18, 73, 75, 76, 77, 84, 108, 117, 118, 155, 300, 413:
@@ -249,9 +253,13 @@ class PrinterInterpreter {
 
   function motion(mode:Int, values:Map<String, CncWord>, block:CncBlock):Void {
     var line = block.span.line;
-    for (letter in values.keys()) if (!"XYZEFIJRKPS".contains(letter)) fail(line,
-      columnOf(values.get(letter), 1),
-      'unsupported $letter word');
+    for (letter => value in values) {
+      if (!"XYZEFIJRKPS".contains(letter)) {
+        fail(line,
+          columnOf(value, 1),
+          'unsupported $letter word');
+      }
+    }
     var f = values.get("F");
     if (f != null) {
       if (!(f.value > 0.0)) fail(line, columnOf(f, 1), "F feed must be positive");
@@ -280,13 +288,17 @@ class PrinterInterpreter {
     if (mode >= 2) geometry = arc(mode, from, to, values, line, block);
     else if (hasAxis && from.distanceTo(to) > 1e-12) geometry = PathGeometry.Line(from, to);
     var length = geometry == null ? 0.0 : GeometryTools.length(geometry);
-    if (geometry == null && mode >= 2) fail(line,
-      block.words[0].column,
-      "an arc needs an endpoint or a full circle's centre");
+    if (geometry == null && mode >= 2) {
+      fail(line,
+        block.words[0].column,
+        "an arc needs an endpoint or a full circle's centre");
+    }
     if (geometry != null && !Math.isFinite(speed)) fail(line, block.words[0].column, "moves need an F feed");
-    if (geometry == null && delta != 0.0 && !Math.isFinite(speed)) fail(line,
-      columnOf(extruder, 1),
-      "an extruder move needs an F feed");
+    if (geometry == null && delta != 0.0 && !Math.isFinite(speed)) {
+      fail(line,
+        columnOf(extruder, 1),
+        "an extruder move needs an F feed");
+    }
     // Everything is checked: commit the block.
     if (f != null) feed = speed;
     e = nextE;
@@ -337,9 +349,11 @@ class PrinterInterpreter {
     var c = CncInterpreter.coordinates(center, 17);
     var radius = Math.sqrt(Math.pow(origin[0] - c[0], 2) + Math.pow(origin[1] - c[1], 2));
     var endRadius = Math.sqrt(Math.pow(finish[0] - c[0], 2) + Math.pow(finish[1] - c[1], 2));
-    if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) fail(line,
-      block.words[0].column,
-      "arc endpoint is not on its centre circle");
+    if (radius <= 1e-12 || Math.abs(endRadius - radius) > Math.max(1e-8, radius * 1e-5)) {
+      fail(line,
+        block.words[0].column,
+        "arc endpoint is not on its centre circle");
+    }
     var sweep = CncInterpreter.arcSweep(from, to, center, mode, 17);
     var begin = Math.atan2(origin[1] - c[1], origin[0] - c[0]);
     var rise = finish[2] - origin[2];
@@ -391,10 +405,14 @@ class PrinterInterpreter {
         pending.push(PendingLayer(index, comment.span));
         layerCounter = index + 1;
       }
-    } else if (upper.startsWith("TYPE:")) pending.push(PendingFeature(feature(afterColon(text)),
-      comment.span));
-    else if (upper.startsWith("FEATURE:")) pending.push(PendingFeature(feature(afterColon(text)),
-      comment.span));
+    } else if (upper.startsWith("TYPE:")) {
+      pending.push(PendingFeature(feature(afterColon(text)),
+        comment.span));
+    }
+    else if (upper.startsWith("FEATURE:")) {
+      pending.push(PendingFeature(feature(afterColon(text)),
+        comment.span));
+    }
     else if (upper.startsWith("MESH:")) {
       var name = afterColon(text).trim();
       if (name != "" && name != "NONMESH") startObject(name, comment.span);
@@ -412,7 +430,9 @@ class PrinterInterpreter {
     var text = label.trim(), lower = text.toLowerCase();
     function has(part:String):Bool return lower.contains(part);
     if (has("external perimeter")
-      || has("outer wall") || has("wall-outer") || has("outer perimeter")) return ExternalPerimeter;
+      || has("outer wall") || has("wall-outer") || has("outer perimeter")) {
+      return ExternalPerimeter;
+    }
     if (has("overhang perimeter") || has("perimeter") || has("inner wall") || has("wall-inner")) return Perimeter;
     if (has("top solid") || has("top surface") || has("skin-top")) return TopSolidInfill;
     if (has("solid infill") || has("bottom surface") || lower == "skin") return SolidInfill;
@@ -429,23 +449,27 @@ class PrinterInterpreter {
       if (layer.op < ops.length) ops[layer.op] = ToolpathOp.Layer(layer.index, layerAt(height), layer.span);
     }
     unplaced = [];
-    for (marker in pending) switch marker {
-      case PendingLayer(index, span):
-        ops.push(ToolpathOp.Layer(index, layerAt(height), span));
-      case PendingFeature(kind, span):
-        ops.push(ToolpathOp.Feature(kind, span));
+    for (marker in pending) {
+      switch marker {
+        case PendingLayer(index, span):
+          ops.push(ToolpathOp.Layer(index, layerAt(height), span));
+        case PendingFeature(kind, span):
+          ops.push(ToolpathOp.Feature(kind, span));
+      }
     }
     pending = [];
   }
 
   /** Places the pending markers before a command that is not a move, their layer's height still to come. */
   function placeMarkers():Void {
-    for (marker in pending) switch marker {
-      case PendingLayer(index, span):
-        unplaced.push({op: ops.length, index: index, span: span});
-        ops.push(ToolpathOp.Layer(index, z, span));
-      case PendingFeature(kind, span):
-        ops.push(ToolpathOp.Feature(kind, span));
+    for (marker in pending) {
+      switch marker {
+        case PendingLayer(index, span):
+          unplaced.push({op: ops.length, index: index, span: span});
+          ops.push(ToolpathOp.Layer(index, z, span));
+        case PendingFeature(kind, span):
+          ops.push(ToolpathOp.Feature(kind, span));
+      }
     }
     pending = [];
   }
@@ -473,7 +497,7 @@ class PrinterInterpreter {
   }
 
   /** Marlin's M486: S selects (and optionally names, with A"...") the object being printed; S-1 ends it. */
-  function object(values:Map<String, CncWord>, word:CncWord, block:CncBlock):Void {
+  function object(values:Map<String, CncWord>, _word:CncWord, block:CncBlock):Void {
     var s = values.get("S");
     if (s == null) {
       ignored(block, "M486", "only object selection (S) is modelled");
@@ -515,11 +539,13 @@ class PrinterInterpreter {
         var heater = heaterName(required("SENSOR"));
         var last = ops.length - 1;
         var waited = false;
-        if (last >= 0) switch ops[last] {
-          case Heat(previous, celsius, false, span) if (previous == heater):
-            ops[last] = ToolpathOp.Heat(previous, celsius, true, span);
-            waited = true;
-          case _:
+        if (last >= 0) {
+          switch ops[last] {
+            case Heat(previous, celsius, false, span) if (previous == heater):
+              ops[last] = ToolpathOp.Heat(previous, celsius, true, span);
+              waited = true;
+            case _:
+          }
         }
         if (!waited) ignored(block, name, "it waits for a heater the program did not just set");
       case "SET_FAN_SPEED":
@@ -561,12 +587,14 @@ class PrinterInterpreter {
     block.span,
     message));
 
-  static function columnOf(word:Null<CncWord>, fallback:Int):Int return word == null ? fallback : word.column;
+  static function columnOf(word:Null<CncWord>, fallback:Int):Int return word?.column ?? fallback;
 
   static function code(word:CncWord, line:Int):Int {
-    if (word.value < 0.0 || word.value != Math.floor(word.value)) fail(line,
-      word.column,
-      "code must be a non-negative integer");
+    if (word.value < 0.0 || word.value != Math.floor(word.value)) {
+      fail(line,
+        word.column,
+        "code must be a non-negative integer");
+    }
     return word.value.toInt();
   }
 

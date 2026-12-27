@@ -23,12 +23,16 @@ class SceneScrewInvocation {
         job;
       case Final(name):
         var found:Null<SceneScrew> = null;
-        for (step in steps) if (step.screw != null) switch step.screw {
-          case Snug(job, _) if (job.fastening == name):
-            if (found != null) throw 'Final fastening "$name" has more than one snug definition';
-            found = job;
-          case _:
-            {}
+        for (step in steps) {
+          if (step.screw != null) {
+            switch step.screw {
+              case Snug(job, _) if (job.fastening == name):
+                if (found != null) throw 'Final fastening "$name" has more than one snug definition';
+                found = job;
+              case _:
+                {}
+            }
+          }
         }
         if (found == null) throw 'Final fastening "$name" has no snug definition';
         found;
@@ -65,7 +69,9 @@ class SceneScrewInvocation {
       switch value {
         case Final(name):
           if (!snug.exists(name)
-            || finalPass.exists(name)) throw 'Final fastening "$name" needs one preceding unmatched snug pass';
+            || finalPass.exists(name)) {
+            throw 'Final fastening "$name" needs one preceding unmatched snug pass';
+          }
           finalPass.set(name, true);
           finalStarted = true;
         case Single(job), Required(job), Snug(job, _):
@@ -77,9 +83,13 @@ class SceneScrewInvocation {
             case Snug(_, slot):
               if (finalStarted) throw 'Snug fastening "${job.fastening}" follows a final pass';
               if (slot <= 0
-                || slot == job.slot) throw 'Fastening "${job.fastening}" needs distinct positive snug and final slots';
+                || slot == job.slot) {
+                throw 'Fastening "${job.fastening}" needs distinct positive snug and final slots';
+              }
               if (job.recovery
-                == null) throw 'Staged fastening "${job.fastening}" needs an explicit replacement and reject policy';
+                == null) {
+                throw 'Staged fastening "${job.fastening}" needs an explicit replacement and reject policy';
+              }
               snug.set(job.fastening, true);
             case _:
               {}
@@ -96,6 +106,8 @@ class SceneScrewInvocation {
           }
       }
     }
-    for (name in snug.keys()) if (!finalPass.exists(name)) throw 'Snug fastening "$name" has no final pass';
+    for (name in snug.keys()) {
+      if (!finalPass.exists(name)) throw 'Snug fastening "$name" has no final pass';
+    }
   }
 }

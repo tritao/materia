@@ -16,8 +16,9 @@ class MillingForces {
       spindleRpm:Float,
       depth:Float):Float {
     if (!(specificCuttingForce > 0) || !Math.isFinite(specificCuttingForce) || !(feed > 0) || !Math.isFinite(feed)
-      || !(spindleRpm > 0) || !Math.isFinite(spindleRpm) || !(depth > 0) || !Math.isFinite(depth))
+      || !(spindleRpm > 0) || !Math.isFinite(spindleRpm) || !(depth > 0) || !Math.isFinite(depth)) {
       throw "Milling force needs a positive specific cutting force, feed, spindle speed and depth";
+    }
     if (tool.flutes < 1) throw 'Milling force needs the flute count of tool ${tool.number}';
     var feedPerTooth = feed * 1000 / (spindleRpm / 60 * tool.flutes);
     return specificCuttingForce * depth * 1000 * feedPerTooth;

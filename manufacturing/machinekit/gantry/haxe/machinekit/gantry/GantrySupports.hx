@@ -55,11 +55,15 @@ class GantrySupports {
     }
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (x in [min[0], max[0]]) for (y in [min[1], max[1]]) for (z in [min[2], max[2]]) {
-      var point = AssemblyFrames.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
-      for (axis in 0...3) {
-        lo[axis] = Math.min(lo[axis], coordinates[axis]);
-        hi[axis] = Math.max(hi[axis], coordinates[axis]);
+    for (x in [min[0], max[0]]) {
+      for (y in [min[1], max[1]]) {
+        for (z in [min[2], max[2]]) {
+          var point = AssemblyFrames.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
+          for (axis in 0...3) {
+            lo[axis] = Math.min(lo[axis], coordinates[axis]);
+            hi[axis] = Math.max(hi[axis], coordinates[axis]);
+          }
+        }
       }
     }
     return {min: lo, max: hi};
@@ -88,7 +92,9 @@ class GantrySupports {
       var toe = Math.min(12, target.max[0] - target.min[0]);
       var lo = Math.max(host.min[2], target.min[2]), hi = Math.min(host.max[2], target.max[2]);
       if (target.min[0] <= host.max[0] || target.min[1] <= host.min[1] + stripe
-        || hi <= lo) throw "Z rack motor bracket needs its declared front-corner contact planes";
+        || hi <= lo) {
+        throw "Z rack motor bracket needs its declared front-corner contact planes";
+      }
       var min = [host.max[0], host.min[1], lo], max = [target.max[0], target.min[1], hi];
       var pose = AssemblyFrames.translation((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, lo);
       var sections = [
@@ -147,11 +153,17 @@ class GantrySupports {
       return id;
     }
     var gaps:Array<Int> = [];
-    for (axis in 0...3) if (target.min[axis] > host.max[axis] + 1e-7
-      || host.min[axis] > target.max[axis] + 1e-7) gaps.push(axis);
+    for (axis in 0...3) {
+      if (target.min[axis] > host.max[axis] + 1e-7
+        || host.min[axis] > target.max[axis] + 1e-7) {
+        gaps.push(axis);
+      }
+    }
     if (gaps.length == 0) return parent;
-    if (gaps.length == 2) return supportMotorCorner(gantry, id, parent, host, target, face, motor, gaps,
-      clearanceDiameter);
+    if (gaps.length == 2) {
+      return supportMotorCorner(gantry, id, parent, host, target, face, motor, gaps,
+        clearanceDiameter);
+    }
     if (gaps.length > 2) throw "A gantry motor bracket needs a common supporting plane";
     var gapAxis = gaps[0];
     var min:Array<Float> = [], max:Array<Float> = [];
@@ -218,14 +230,16 @@ class GantrySupports {
     var max = [for (axis in 0...3) Math.max(firstMax[axis], secondMax[axis])];
     var pose = AssemblyFrames.translation((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]);
     var sections:Array<Array<Float>> = [];
-    for (pair in [{lo: firstMin, hi: firstMax}, {lo: secondMin, hi: secondMax}]) sections.push([
-      pair.lo[0] - pose.x,
-      pair.lo[1] - pose.y,
-      pair.lo[2] - pose.z,
-      pair.hi[0] - pose.x,
-      pair.hi[1] - pose.y,
-      pair.hi[2] - pose.z
-    ]);
+    for (pair in [{lo: firstMin, hi: firstMax}, {lo: secondMin, hi: secondMax}]) {
+      sections.push([
+        pair.lo[0] - pose.x,
+        pair.lo[1] - pose.y,
+        pair.lo[2] - pose.z,
+        pair.hi[0] - pose.x,
+        pair.hi[1] - pose.y,
+        pair.hi[2] - pose.z
+      ]);
+    }
     gantry.attach(id,
       new GantryMotorSupport(gantry.drawing(id),
       id,

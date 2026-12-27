@@ -120,21 +120,31 @@ class ToolServiceModule extends MachineComponent {
     var upstream = assembly.upstream(instance, "powerIn");
     if (upstream.external) throw "Tool circuit has an unrated external power boundary";
     var source:Null<machinekit.motion.ElectricalSource> = null;
-    for (entry in assembly.components()) if (entry.id
-      == upstream.port.instanceId) source = entry.component.electricalSource();
+    for (entry in assembly.components()) {
+      if (entry.id
+        == upstream.port.instanceId) {
+        source = entry.component.electricalSource();
+      }
+    }
     if (source == null) throw "Tool circuit needs a rated electrical source";
     var rating = source.outputRating(upstream.port.portName);
     var current = checkLoads(rating.voltage.volts(), rating.current.amps(), loads);
     var path = assembly.upstreamChain(instance, "powerIn");
-    for (entry in assembly.components()) if ((entry.component is ToolServiceModule)) {
-      final module:ToolServiceModule = entry.component;
-      var used = false;
-      for (node in path) if (node == entry.id + "/powerIn") used = true;
-      if (!used || entry.id == instance) continue;
-      if (module.spec.key() != spec.key()
-        || module.spec.pins != spec.pins) throw "Tool service path has incompatible electrical contracts";
-      if (module.outlets != 1) throw "Nested branched tool junctions need an explicit branch load model";
-      module.checkPassThrough(rating.voltage.volts(), rating.current.amps(), loads);
+    for (entry in assembly.components()) {
+      if ((entry.component is ToolServiceModule)) {
+        final module:ToolServiceModule = entry.component;
+        var used = false;
+        for (node in path) {
+          if (node == entry.id + "/powerIn") used = true;
+        }
+        if (!used || entry.id == instance) continue;
+        if (module.spec.key() != spec.key()
+          || module.spec.pins != spec.pins) {
+          throw "Tool service path has incompatible electrical contracts";
+        }
+        if (module.outlets != 1) throw "Nested branched tool junctions need an explicit branch load model";
+        module.checkPassThrough(rating.voltage.volts(), rating.current.amps(), loads);
+      }
     }
     return current;
   }
@@ -163,8 +173,8 @@ class ToolServiceModule extends MachineComponent {
       v.integer("outlets"));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("voltage",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("voltage",
     spec.voltage).setNumber("totalCurrent",
     spec.totalCurrent).setNumber("branchCurrent",
     spec.branchCurrent).setToken("protocol",
@@ -182,18 +192,24 @@ class ToolServiceModule extends MachineComponent {
       b.label(b.boxBetween(-x, x, -depth / 2, depth / 2, 0, height), "Body"),
       b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 6, -x - 8, -x + 1), "Inlet")
     ];
-    for (k => y in outletYs) parts.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 6, x - 1, x + 8),
-      'Outlet ${k + 1}'));
+    for (k => y in outletYs) {
+      parts.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 6, x - 1, x + 8),
+        'Outlet ${k + 1}'));
+    }
     var tools:Array<Feature> = [], bolt = 0;
-    for (bx in [-10.0, 10.0]) for (by in [-9.0, 9.0]) {
-      bolt++;
-      tools.push(b.label(b.cylinderZ(1.7, -1, height + 1, bx, by), 'Bolt $bolt'));
-      tools.push(b.label(b.cylinderZ(3, 14, height + 1, bx, by), 'Counterbore $bolt'));
+    for (bx in [-10.0, 10.0]) {
+      for (by in [-9.0, 9.0]) {
+        bolt++;
+        tools.push(b.label(b.cylinderZ(1.7, -1, height + 1, bx, by), 'Bolt $bolt'));
+        tools.push(b.label(b.cylinderZ(3, 14, height + 1, bx, by), 'Counterbore $bolt'));
+      }
     }
     // Visible connector bores distinguish socket envelopes from solid cable ends.
     tools.push(b.label(b.cylinderAlong(new Vector(0, 0, 10), Vector.X(), 4, -x - 8.1, -x - 3.1), "Inlet bore"));
-    for (k => y in outletYs) tools.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 4, x + 3, x + 8.1),
-      'Outlet ${k + 1} bore'));
+    for (k => y in outletYs) {
+      tools.push(b.label(b.cylinderAlong(new Vector(0, y, 10), Vector.X(), 4, x + 3, x + 8.1),
+        'Outlet ${k + 1} bore'));
+    }
     return b.label(b.cutAll(b.label(b.unionAll(parts), "Module"), tools), "Drilled module");
   }
 }

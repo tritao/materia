@@ -11,11 +11,11 @@ import robotkit.navigation.Path;
  */
 class FacilityWalk {
   /**
-	 * Floor points ([x, y], metres) along path's waypoints in order, for
-	 * HumanWalker.follow. Consecutive waypoints closer than a millimetre are
-	 * collapsed, so a route never carries a zero-length final segment that
-	 * would leave the walker's ending heading undefined.
-	 */
+   * Floor points ([x, y], metres) along path's waypoints in order, for
+   * HumanWalker.follow. Consecutive waypoints closer than a millimetre are
+   * collapsed, so a route never carries a zero-length final segment that
+   * would leave the walker's ending heading undefined.
+   */
   public static function routeFromPath(path:Path):Array<Array<Float>> {
     var points:Array<Array<Float>> = [];
     for (pose in path.poses()) {

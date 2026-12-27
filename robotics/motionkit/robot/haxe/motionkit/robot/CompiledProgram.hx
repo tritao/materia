@@ -23,6 +23,8 @@ class CompiledProgram implements std.Disposable {
   public function dispose():Void {
     if (!ownsPlans) return;
     ownsPlans = false;
-    for (block in blocks) for (plan in block.plans) plan.dispose();
+    for (block in blocks) {
+      for (plan in block.plans) plan.dispose();
+    }
   }
 }

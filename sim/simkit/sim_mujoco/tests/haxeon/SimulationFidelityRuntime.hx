@@ -38,7 +38,9 @@ class SimulationFidelityRuntime {
     var idealSession = new SimSession(scene, idealWorld.nativeHandle());
     var layers = idealSession.modelLayers;
     if (idealSession.fidelity != SimulationFidelity.Ideal || !layers.dynamics || !layers.contacts
-      || layers.driveEffects || layers.testDynamics) return 4;
+      || layers.driveEffects || layers.testDynamics) {
+      return 4;
+    }
     idealSession.step();
     idealSession.reset();
     if (idealSession.fidelity != SimulationFidelity.Ideal) return 5;
@@ -67,7 +69,9 @@ class SimulationFidelityRuntime {
       () -> inWorker(() -> ownedWorld(SimulationFidelity.Physical)));
     if (!rejectWorker(SimulationRequirement.Model, SimulationFidelity.Physical, "Model-only check")) return 8;
     if (!rejectWorker(SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), SimulationFidelity.Ideal,
-      "requires Physical, got Ideal")) return 9;
+      "requires Physical, got Ideal")) {
+      return 9;
+    }
     scene.dispose();
     return 42;
   }
@@ -79,7 +83,7 @@ class SimulationFidelityRuntime {
     world.dispose();
   }
 
-  static function inWorker(body:Void->Void):Void {
+  static function inWorker(body:() -> Void):Void {
     var finished = new Semaphore();
     var problem:Null<Exception> = null;
     Thread.spawn("SimulationFidelityRuntime", SimulationAcceptance.bindCurrentScope(() -> {

@@ -21,7 +21,7 @@ typedef NativeFillPart = {
  * never a box approximation. Additional output levels cannot affect trap IDs.
  */
 class CastingFillAnalysis {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   static function own<T:Model>(resources:Array<Model>, value:T):T {
     resources.push(value);
@@ -39,13 +39,15 @@ class CastingFillAnalysis {
   static function unique(values:Array<Float>):Array<Float> {
     std.Comparison.sort(values);
     var result:Array<Float> = [];
-    for (value in values) if (result.length == 0 || value - result[result.length - 1] > EPS) result.push(value);
+    for (value in values) {
+      if (result.length == 0 || value - result[result.length - 1] > EPS) result.push(value);
+    }
     return result;
   }
 
   /** Solid/solid common deliberately discards a touching face. Attribution
-	 * needs the common of the boundary faces instead, without expanding either
-	 * shape or treating a near miss as contact. Input parts remain borrowed. */
+   * needs the common of the boundary faces instead, without expanding either
+   * shape or treating a near miss as contact. Input parts remain borrowed. */
   static function boundaryArea(a:Model, b:Model):Float {
     // Bounds reject disjoint candidates only. A global surface-distance
     // minimization is unnecessary: the face Boolean below decides contact.
@@ -53,15 +55,18 @@ class CastingFillAnalysis {
     var lo = leftBounds.get_min(), hi = leftBounds.get_max();
     var otherLo = rightBounds.get_min(), otherHi = rightBounds.get_max();
     if (hi.get_x() < otherLo.get_x() || otherHi.get_x() < lo.get_x() || hi.get_y() < otherLo.get_y()
-      || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) return 0;
+      || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) {
+      return 0;
+    }
     var scope = new cadkit.modeling.Scope();
     defer scope.close();
     @:borrowed function faces(part:Model):Model {
       var shapes:Array<cadkit.Shape> = [];
       for (index in 0
-        ...part.shape.subshapeCount(CadKit.ShapeKind.Face))
+        ...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
         shapes.push(scope.own(new Model(part.shape.subshape(CadKit.ShapeKind.Face,
           index))).shape);
+      }
       return scope.own(new Model(cadkit.Shape.compound(shapes)));
     }
     var left = faces(a), right = faces(b);
@@ -71,11 +76,15 @@ class CastingFillAnalysis {
 
   static function boundaryIds(part:Model, boundaries:Null<Array<NativeFillPart>>, sourceId:String):Array<String> {
     var ids:Array<String> = [];
-    if (boundaries != null) for (boundary in boundaries) if (boundaryArea(part, boundary.part) > EPS) {
-      var owners = boundary.sourceIds == null ? [] : boundary.sourceIds;
-      for (id in [boundary.id].concat(owners)) {
-        ToolingIds.validate(id);
-        if (ids.indexOf(id) < 0) ids.push(id);
+    if (boundaries != null) {
+      for (boundary in boundaries) {
+        if (boundaryArea(part, boundary.part) > EPS) {
+          var owners = boundary.sourceIds ?? [];
+          for (id in [boundary.id].concat(owners)) {
+            ToolingIds.validate(id);
+            if (!ids.contains(id)) ids.push(id);
+          }
+        }
       }
     }
     if (ids.length == 0) ids.push(sourceId);
@@ -105,26 +114,32 @@ class CastingFillAnalysis {
       var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
       var posed = new machinekit.assembly.PosedParts();
       defer posed.close();
-      for (member in assembly.components()) if (member.component.hasGeometry()) {
-        var memberPose = poses.get(member.id);
-        if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
-        var world = own(resources, posed.posed(member.component, memberPose));
-        world.shape.setThreadedFaces([]);
-        if (owners.exists(member.id)) boundaries.push({id: member.id, sourceIds: owners.get(member.id), part: world});
-        var box = world.shape.bounds(), a = box.get_min(), b = box.get_max();
-        if (b.get_z() >= plan.document.setup.fillHeightMm - EPS && b.get_x() > lo.get_x() - EPS && a.get_x()
-          < hi.get_x() + EPS && b.get_y() > lo.get_y() - EPS && a.get_y() < hi.get_y() + EPS) blockers.push({
-            id: member.id,
-            part: world
-          });
+      for (member in assembly.components()) {
+        if (member.component.hasGeometry()) {
+          var memberPose = poses.get(member.id);
+          if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
+          var world = own(resources, posed.posed(member.component, memberPose));
+          world.shape.setThreadedFaces([]);
+          if (owners.exists(member.id)) boundaries.push({id: member.id, sourceIds: owners.get(member.id), part: world});
+          var box = world.shape.bounds(), a = box.get_min(), b = box.get_max();
+          if (b.get_z() >= plan.document.setup.fillHeightMm - EPS && b.get_x() > lo.get_x() - EPS && a.get_x()
+            < hi.get_x() + EPS && b.get_y() > lo.get_y() - EPS && a.get_y() < hi.get_y() + EPS) {
+            blockers.push({
+              id: member.id,
+              part: world
+            });
+          }
+        }
       }
       // Gross displacement is the finished, lined/glued core, not the foam
       // stock pieces with their fabrication gaps. The authoritative cavity
       // region remains exact for box and non-box geometry alike.
-      for (core in plan.cores) cores.push({
-        id: core.id,
-        part: own(resources, machinekit.structural.CastingRegionCad.part(core.cavity))
-      });
+      for (core in plan.cores) {
+        cores.push({
+          id: core.id,
+          part: own(resources, machinekit.structural.CastingRegionCad.part(core.cavity))
+        });
+      }
       var report = analyze(plan.document.input.id,
         source,
         plan.document.setup.fillHeightMm,
@@ -139,7 +154,9 @@ class CastingFillAnalysis {
       var message = '$error';
       if (!message.startsWith("Unsupported fill critical-height curve:")
         && !message.startsWith("Unsupported exact fill ceiling point:")
-        && message != "Unsupported removal boundary surface") throw error;
+        && message != "Unsupported removal boundary surface") {
+        throw error;
+      }
       var ids = [plan.document.input.id];
       for (feature in plan.document.input.features) ids.push(feature.id);
       for (insert in plan.document.input.inserts) ids.push(insert.id);
@@ -158,10 +175,12 @@ class CastingFillAnalysis {
     ToolingIds.validate(sourceId);
     if (!Math.isFinite(fillHeight) || !Math.isFinite(settings.densityKgM3)
       || settings.densityKgM3 <= 0 || !Math.isFinite(settings.gravityMps2) || settings.gravityMps2 <= 0
-      || settings.pourRateMm3PerSecond != null && (!Math.isFinite(settings.pourRateMm3PerSecond)
-      || settings.pourRateMm3PerSecond <= 0) || settings.maximumAirEscapeWidthMm != null
-      && (!Math.isFinite(settings.maximumAirEscapeWidthMm) || settings.maximumAirEscapeWidthMm <= 0)
-      || settings.extraLevels.length > 4096) throw "Invalid fill analysis inputs";
+      || (settings.pourRateMm3PerSecond != null && (!Math.isFinite(settings.pourRateMm3PerSecond)
+      || settings.pourRateMm3PerSecond <= 0)) || (settings.maximumAirEscapeWidthMm != null
+      && (!Math.isFinite(settings.maximumAirEscapeWidthMm) || settings.maximumAirEscapeWidthMm <= 0))
+      || settings.extraLevels.length > 4096) {
+      throw "Invalid fill analysis inputs";
+    }
     var resources:Array<Model> = [], geometries:Array<CastingFillGeometry> = [];
     defer {
       for (context in geometries) context.close();
@@ -173,7 +192,7 @@ class CastingFillAnalysis {
     if (critical[critical.length - 1] > fillHeight + EPS) throw "Invalid fill geometry or insufficient fill height";
     critical = unique(critical.concat([fillHeight]));
     var open = own(resources, geometry.section(fillHeight));
-    var actualBlockers = blockers == null ? [] : blockers.copy();
+    var actualBlockers = blockers?.copy() ?? [];
     if (blockers == null) {
       var footprints = settings.fillObstructions.copy();
       footprints.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
@@ -206,11 +225,11 @@ class CastingFillAnalysis {
     var trappedBoxes:Array<machinekit.assembly.PosedParts.PartBox> = [];
     var simpleVented = geometry.ventedAboveScreen(openUnnamed, critical);
     var currentAbove:Null<Part> = null;
-    defer if (currentAbove != null) currentAbove.close();
+    defer currentAbove?.close();
     for (hIdx => height in critical) {
       if (simpleVented[hIdx]) continue;
       var nextAbove = currentAbove == null ? geometry.above(height) : geometry.clipAboveRegion(currentAbove, height);
-      if (currentAbove != null) currentAbove.close();
+      currentAbove?.close();
       currentAbove = nextAbove;
       var components = CastingFillGeometry.solidComponents(currentAbove), keys = new Map<String, Bool>();
       for (part in components) own(resources, part);
@@ -218,10 +237,12 @@ class CastingFillAnalysis {
         var partBox = machinekit.assembly.PosedParts.boxOf(part);
         var vented = partBox.maxZ >= fillHeight - 1e-4 && commonMeasure(part, openUnnamed, false) > EPS;
         var known = false;
-        if (!vented) for (tIdx in 0...trapped.length) {
-          if (machinekit.assembly.PosedParts.commonVolume(part, partBox, trapped[tIdx], trappedBoxes[tIdx]) > EPS) {
-            known = true;
-            break;
+        if (!vented) {
+          for (tIdx in 0...trapped.length) {
+            if (machinekit.assembly.PosedParts.commonVolume(part, partBox, trapped[tIdx], trappedBoxes[tIdx]) > EPS) {
+              known = true;
+              break;
+            }
           }
         }
         if (vented || known) {
@@ -254,10 +275,12 @@ class CastingFillAnalysis {
     var fluid = own(resources, source.subtractAll(trapped));
     var fluidGeometry = new CastingFillGeometry(sourceId, fluid);
     geometries.push(fluidGeometry);
-    var actualCores = coreParts == null ? [] : coreParts.copy();
-    if (coreParts == null) for (core in settings.cores) {
-      actualCores.push({id: core.id,
-        part: own(resources, machinekit.structural.CastingRegionCad.part(core.geometry))});
+    var actualCores = coreParts?.copy() ?? [];
+    if (coreParts == null) {
+      for (core in settings.cores) {
+        actualCores.push({id: core.id,
+          part: own(resources, machinekit.structural.CastingRegionCad.part(core.geometry))});
+      }
     }
     actualCores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var coreGeometries:Array<{id:String, geometry:CastingFillGeometry}> = [];
@@ -273,7 +296,9 @@ class CastingFillAnalysis {
     }
     for (height in settings.extraLevels) {
       if (!Math.isFinite(height)
-        || height < floor - EPS || height > fillHeight + EPS) throw "Invalid extra fill height";
+        || height < floor - EPS || height > fillHeight + EPS) {
+        throw "Invalid extra fill height";
+      }
       outputs.push(height);
     }
     var panels = settings.panels.copy();
@@ -313,30 +338,40 @@ class CastingFillAnalysis {
       Pass,
       "Exact BREP sections and connected solids at critical levels; no box approximation.",
       [settings.sourceFingerprint])];
-    if (pockets.length == 0) checks.push(FillAnalysis.check("process.fill.connected-air",
-      [sourceId],
-      Pass,
-      "Every air component reaches the open fill plane at every critical height.",
-      [settings.sourceFingerprint]));
-    for (pocket in pockets) checks.push(FillAnalysis.check("process.fill.trap." + pocket.id,
-      pocket.sourceIds,
-      Fail,
-      "Air pocket closes at Z=" + pocket.sealedAtMm + " mm; limiting trapped volume=" + pocket.volumeMm3 + " mm3.",
-      [settings.sourceFingerprint]));
-    if (settings.maximumAirEscapeWidthMm == null) checks.push(FillAnalysis.check("process.fill.air-escape-width",
-      [sourceId],
-      Pending,
-      "No recipe air-escape-width limit declared.",
-      []));
+    if (pockets.length == 0) {
+      checks.push(FillAnalysis.check("process.fill.connected-air",
+        [sourceId],
+        Pass,
+        "Every air component reaches the open fill plane at every critical height.",
+        [settings.sourceFingerprint]));
+    }
+    for (pocket in pockets) {
+      checks.push(FillAnalysis.check("process.fill.trap." + pocket.id,
+        pocket.sourceIds,
+        Fail,
+        "Air pocket closes at Z=" + pocket.sealedAtMm + " mm; limiting trapped volume=" + pocket.volumeMm3 + " mm3.",
+        [settings.sourceFingerprint]));
+    }
+    if (settings.maximumAirEscapeWidthMm == null) {
+      checks.push(FillAnalysis.check("process.fill.air-escape-width",
+        [sourceId],
+        Pending,
+        "No recipe air-escape-width limit declared.",
+        []));
+    }
     else {
       var widthLimit = settings.maximumAirEscapeWidthMm;
       if (widthLimit == null) throw "Missing maximumAirEscapeWidthMm";
       try {
         var ceilings = geometry.ceilingWidths(open), offending:Array<String> = [];
         for (ceiling in ceilings) own(resources, ceiling.face);
-        for (ceiling in ceilings) if (ceiling.widthMm > widthLimit + 1e-6) {
-          var ids = boundaryIds(ceiling.face, boundaries, sourceId);
-          for (id in ids) if (offending.indexOf(id) < 0) offending.push(id);
+        for (ceiling in ceilings) {
+          if (ceiling.widthMm > widthLimit + 1e-6) {
+            var ids = boundaryIds(ceiling.face, boundaries, sourceId);
+            for (id in ids) {
+              if (!offending.contains(id)) offending.push(id);
+            }
+          }
         }
         std.Comparison.sort(offending);
         checks.push(FillAnalysis.check("process.fill.air-escape-width",

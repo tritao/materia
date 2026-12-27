@@ -26,9 +26,11 @@ class ExtrusionFramePreview {
       ];
       if (savedDocument != null) MachineKitRecipes.reconcileDocument(doc, savedDocument, diagnostics);
       var overrides = new Map<String, machinekit.component.MachineComponent>();
-      for (element in doc.allElements()) if (element.kind == "instance") {
-        var instance = cast(element, cadkit.parametric.InstanceElement);
-        overrides.set(instance.name, MachineKitRecipes.component(instance));
+      for (element in doc.allElements()) {
+        if (element.kind == "instance") {
+          var instance = cast(element, cadkit.parametric.InstanceElement);
+          overrides.set(instance.name, MachineKitRecipes.component(instance));
+        }
       }
       frame = new ExtrusionFrame(overrides);
       var baseScene = AssemblyPreview.scene(frame, "extrusion-frame");

@@ -111,7 +111,7 @@ class AssemblyDrag {
       occurrence:String,
       ?connector:String,
       ?dependent:Array<String>,
-      ?keepOrientation:Bool = true,
+      keepOrientation:Bool = true,
       ?grabPoint:Vec3) {
     if (connector != null && grabPoint != null) throw "Assembly drag grabs a connector or a point, not both";
     if (state == null) throw "Assembly drag needs a state";
@@ -135,8 +135,7 @@ class AssemblyDrag {
     if (dofs.length == 0) throw 'Nothing moves "$occurrence": no driving joint lies between it and its root';
     movableJoints = [for (dof in dofs) model.dofId(dof)];
 
-    var metresPerUnit = LengthUnit.metresPerUnit(state.definition.lengthUnit
-      == null ? "mm" : state.definition.lengthUnit);
+    var metresPerUnit = LengthUnit.metresPerUnit(state.definition.lengthUnit ?? "mm");
     // A micrometre and a hundredth of a degree: far below what a viewport shows.
     positionTolerance = 1e-6 / metresPerUnit;
     metre = 1.0 / metresPerUnit;
@@ -171,10 +170,12 @@ class AssemblyDrag {
     // millimetre assembly as for a robot in metres (otherwise a far target gets undamped steps).
     task.positionWeight = metresPerUnit;
     problem = new KinematicProblem(model).setActiveDofs(dofs).add(task);
-    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(model,
-      closure,
-      positionTolerance,
-      orientationTolerance));
+    for (closure in 0...model.closureCount()) {
+      problem.add(new ClosureTask(model,
+        closure,
+        positionTolerance,
+        orientationTolerance));
+    }
   }
 
   /** The grabbed frame's world pose in the current preview. */
@@ -184,14 +185,16 @@ class AssemblyDrag {
   public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyFrames.fromTransform(snapshot.bodyPose(kinematics.body(occurrenceId)));
 
   /** Moves the grabbed frame towards `target` (a world frame, in the assembly's length unit). */
-  public function drag(target:AssemblyFrame, ?maxIterations:Int = 60):AssemblyDragResult {
+  public function drag(target:AssemblyFrame, maxIterations:Int = 60):AssemblyDragResult {
     task.setTarget(AssemblyFrames.toTransform(target));
     // Capped steps: a target far outside the reach would otherwise swing joints by radians per iteration.
     var solution = DampedLeastSquares.solve(problem, preview, maxIterations, 0.02, 1e-8, workspace, 0.1, metre);
     for (dof in dofs) preview.q[dof] = solution.state.q[dof];
-    if (snapToDetents) for (dof in dofs) {
-      var limits = detentLimits(kinematics.model.dofId(dof));
-      if (limits != null) preview.q[dof] = JointDetents.snap(limits, preview.q[dof]);
+    if (snapToDetents) {
+      for (dof in dofs) {
+        var limits = detentLimits(kinematics.model.dofId(dof));
+        if (limits != null) preview.q[dof] = JointDetents.snap(limits, preview.q[dof]);
+      }
     }
     snapshot.evaluate(preview);
     var model = kinematics.model;
@@ -239,17 +242,21 @@ class AssemblyDrag {
 
   /** The limits of a joint that has detents, or null. */
   function detentLimits(jointId:String):Null<AssemblyJointLimits> {
-    for (joint in state.definition.joints) if (joint.id
-      == jointId) return JointDetents.has(joint.limits) ? joint.limits : null;
+    for (joint in state.definition.joints) {
+      if (joint.id
+        == jointId) {
+        return JointDetents.has(joint.limits) ? joint.limits : null;
+      }
+    }
     return null;
   }
 
   static function addDof(dofs:Array<Int>, dof:Int):Void {
-    if (dof >= 0 && dofs.indexOf(dof) < 0) dofs.push(dof);
+    if (dof >= 0 && !dofs.contains(dof)) dofs.push(dof);
   }
 
   function formatDistance(value:Float):String {
-    var unit = state.definition.lengthUnit == null ? "mm" : state.definition.lengthUnit;
+    var unit = state.definition.lengthUnit ?? "mm";
     return '${value.roundTo(1)} $unit';
   }
 }

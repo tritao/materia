@@ -31,7 +31,7 @@ class ArmLink extends MachineComponent {
   public final endAxis:ArmAxis;
   public final endJointLength:Float;
 
-  static inline var COLLAR_THICKNESS:Float = 6;
+  static inline final COLLAR_THICKNESS:Float = 6;
 
   public function new(length:Float,
       diameter:Float,
@@ -41,9 +41,13 @@ class ArmLink extends MachineComponent {
       endAxis:ArmAxis,
       endJointLength:Float) {
     if (!Math.isFinite(length) || !Math.isFinite(diameter) || !Math.isFinite(wall) || !Math.isFinite(collarDiameter)
-      || !Math.isFinite(endJointLength) || endJointLength < 0) throw "Arm link needs finite dimensions";
+      || !Math.isFinite(endJointLength) || endJointLength < 0) {
+      throw "Arm link needs finite dimensions";
+    }
     if (!(wall > 0) || !(length > 2 * wall)
-      || !(diameter > 2 * wall)) throw "Arm link needs a wall thinner than its radius and length";
+      || !(diameter > 2 * wall)) {
+      throw "Arm link needs a wall thinner than its radius and length";
+    }
     var text = '${Dimension.format(diameter)}x${Dimension.format(length)}';
     super('ARM-LINK-D$text-W${Dimension.format(wall)}', 'Arm link tube, $text mm', "aluminium 6061", true);
     this.length = length;

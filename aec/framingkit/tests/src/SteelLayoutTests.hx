@@ -131,6 +131,8 @@ function source():String return Embed.text("../../examples/automatic-walls.hxon"
   final branch = layout.frame.walls.find(r -> r.wall.face == "east") ?? throw new Exception("No return");
   final pin = branch.rivets.find(p -> p.secondHost == "b2") ?? throw new Exception("No corner fastener");
   Expect.equal(pin.jointOffset, 1.5);
-  for (i in 0...branch.rivets.length) if (branch.rivets[i].id == pin.id) branch.rivets[i] = pin.with(jointOffset: 0);
+  for (i in 0...branch.rivets.length) {
+    if (branch.rivets[i].id == pin.id) branch.rivets[i] = pin.with(jointOffset: 0);
+  }
   Expect.equal(new framingkit.ConnectionAudit(layout.frame).findings.exists(f -> f.code == "WALL_MISMATCH"), true);
 }

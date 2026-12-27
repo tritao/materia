@@ -1,6 +1,5 @@
 package machinekit.catalog;
 
-
 /** Reviewed drawing data, mm/kg. These are interface records, not verified offers. */
 typedef HzMotionHole = {
   var x:Float;
@@ -61,7 +60,9 @@ typedef HzMotionCadAsset = {
 class HzMotionCatalog {
   public static function cadModels():Array<String> return [for (a in HzMotionData.cadAssets()) a.model];
   public static function cadAsset(model:String):HzMotionCadAsset {
-    for (a in HzMotionData.cadAssets()) if (a.model == model) return a;
+    for (a in HzMotionData.cadAssets()) {
+      if (a.model == model) return a;
+    }
     throw 'HZMotion STEP interfaces not verified for $model';
   }
   public static function models():Array<String> return [for (p in HzMotionData.parts()) p.model];
@@ -69,7 +70,9 @@ class HzMotionCatalog {
   public static function get(model:String, ?revision:String):HzMotionSpec {
     var parts = revision == null || revision == HzMotionCatalog.revision()
       ? HzMotionData.parts() : revision == "hzmotion-pdf-2025-04-09-v1" ? HzMotionData.legacyParts() : [];
-    for (p in parts) if (p.model == model) return p;
+    for (p in parts) {
+      if (p.model == model) return p;
+    }
     throw 'Unknown HZMotion drawing model $model';
   }
   public static function coverage():Array<HzMotionCoverage> return HzMotionData.coverage();

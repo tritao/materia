@@ -52,10 +52,14 @@ class ProgramSectionLowering {
         for (joint in 0...goal.length) {
           var share = delta == 0 ? 0.0 : Math.abs(goal[joint] - q[joint]) / Math.abs(delta);
           if (share <= 0.0) continue;
-          if (options.maxVelocity > 0.0) velocity[joint] = Math.min(compiler.maxVelocity[joint],
-            options.maxVelocity * share);
-          if (options.maxAcceleration > 0.0) acceleration[joint] = Math.min(compiler.maxAcceleration[joint],
-            options.maxAcceleration * share);
+          if (options.maxVelocity > 0.0) {
+            velocity[joint] = Math.min(compiler.maxVelocity[joint],
+              options.maxVelocity * share);
+          }
+          if (options.maxAcceleration > 0.0) {
+            acceleration[joint] = Math.min(compiler.maxAcceleration[joint],
+              options.maxAcceleration * share);
+          }
           if (options.maxJerk > 0.0) jerk[joint] = Math.min(compiler.maxJerk[joint], options.maxJerk * share);
         }
       case _:
@@ -131,7 +135,7 @@ class ProgramSectionLowering {
         compiler.positionTolerance,
         compiler.orientationTolerance);
       var end = new PoseWaypoint(pose, compiler.positionTolerance, compiler.orientationTolerance);
-      var policy = freedom == null ? motionkit.path.OrientationPolicy.Interpolated : freedom;
+      var policy = freedom ?? motionkit.path.OrientationPolicy.Interpolated;
       // Recovery can return to the same tip within floating-point roundoff.
       // Keep a controller tick so leading outputs and op completion still run.
       if (Math.isFinite(feed) && feed > 0 && PoseMath.distance(start.pose, pose) <= 1e-10
@@ -139,7 +143,7 @@ class ProgramSectionLowering {
         var hold = Trajectory.fromSegments([{
           timeFromStartNs: Int64.ofInt(0),
           durationNs: Trajectory.nanoseconds(compiler.controllerPeriodSeconds),
-          coefficients: [for (position in q)[position, 0.0]]
+          coefficients: [for (position in q) [position, 0.0]]
         }]);
         pending = new PendingMotion(index, q, q, hold, [], null, null);
       } else {
@@ -181,7 +185,7 @@ class ProgramSectionLowering {
       compiler.orientationTolerance),
       new PoseWaypoint(via, compiler.positionTolerance, compiler.orientationTolerance),
       new PoseWaypoint(endPose, compiler.positionTolerance, compiler.orientationTolerance),
-      freedom == null ? motionkit.path.OrientationPolicy.Interpolated : freedom,
+      freedom ?? motionkit.path.OrientationPolicy.Interpolated,
       feed)]),
       q,
       feed,
@@ -225,7 +229,7 @@ class ProgramSectionLowering {
       var trajectory = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Trajectory.nanoseconds(compiler.controllerPeriodSeconds),
-        coefficients: [for (position in c.q)[position, 0.0]]
+        coefficients: [for (position in c.q) [position, 0.0]]
       }]);
       var pending = new PendingMotion(c.currentIndex, c.q, c.q, trajectory, [], null, null);
       attachLeadingOutputs(pending, c.leadingOutputs);
@@ -321,8 +325,12 @@ class ProgramSectionLowering {
           var partCurve = sectionCurves[part],
             local = [for (sample in ProgramPathLowering.pathSamples(compiler, c.sections[part].path)) sample.distance];
           if (local.length != partCurve.s.length) throw "Global section refinement changed its sample count";
-          for (sample in 0...local.length) if (Math.abs(local[sample] - partCurve.s[sample])
-            > 1e-12) throw "Global section refinement changed its local sample grid";
+          for (sample in 0...local.length) {
+            if (Math.abs(local[sample] - partCurve.s[sample])
+              > 1e-12) {
+              throw "Global section refinement changed its local sample grid";
+            }
+          }
           sectionCurves[part] = new JointPathSamples(local,
             partCurve.q,
             partCurve.qPrime,
@@ -334,14 +342,20 @@ class ProgramSectionLowering {
       }
       if (c.sectionCurves != null) {
         curve = c.sectionCurves[k];
-        if (distanceColumns != null) distanceColumns.applyOwned(curve);
+        distanceColumns?.applyOwned(curve);
         pathStart = curve.q[0];
-        if (k > 0) for (joint in 0...c.q.length) if (Math.abs(pathStart[joint] - c.q[joint])
-          > 1e-7) throw "Globally selected timing sections disagree at their shared configuration";
+        if (k > 0) {
+          for (joint in 0...c.q.length) {
+            if (Math.abs(pathStart[joint] - c.q[joint])
+              > 1e-7) {
+              throw "Globally selected timing sections disagree at their shared configuration";
+            }
+          }
+        }
       }
       var planner = compiler.jointPathPlanner;
       if (c.sectionCurves == null
-        && planner != null && (k == 0 && planner.allowsFreeStart() || retreat != null)) {
+        && planner != null && ((k == 0 && planner.allowsFreeStart()) || retreat != null)) {
         final activePlanner = planner;
         var freeStart = k == 0 && activePlanner.allowsFreeStart();
         var samples = ProgramPathLowering.pathSamples(compiler, section.path);
@@ -376,7 +390,7 @@ class ProgramSectionLowering {
             entryTrajectory = generated;
             return activePlanner.checkMotion(generated);
           }, exitCheck);
-        if (distanceColumns != null) distanceColumns.applyOwned(curve);
+        distanceColumns?.applyOwned(curve);
         pathStart = curve.q[0];
       }
     } catch (error:Exception) {
@@ -411,25 +425,25 @@ class ProgramSectionLowering {
           : new PublishedPathTiming(streaming, compiler.limits, clock);
         // The immutable sample budget bounds the queue without duplicating native grid-window constants.
         var capacity = prepared.jointPath.s.length - 1;
-        var preparedStream = compiler.motorSpace == null ? native.prepareStream(prepared.jointPath,
-          prepared.limits, capacity) : compiler.motorSpace.prepareStream(native,
+        var preparedStream = compiler.motorSpace?.prepareStream(native,
           prepared.jointPath,
           prepared.limits,
-          capacity);
+          capacity) ?? native.prepareStream(prepared.jointPath,
+          prepared.limits, capacity);
         stream = preparedStream;
         var lead = 0.0;
         for (event in authoredEvents) lead = Math.max(lead, event.leadSeconds);
         var preparedContext = new TimedMotionBuffer(compiler.filterSettings(prepared.jointPath),
           compiler.projection,
-          section.path.drive == null ? null : section.path.drive.joint,
+          section.path.drive?.joint,
           compiler.maximumPathPlanSeconds,
           lead);
         context = preparedContext;
         // Every publication shares this immutable section's geometry proof.
         // A custom factory may depend on the individual chunk, so keep calling it there.
         var currentTiming = compiler.timing;
-        var mergeProof = currentTiming != null && compiler.mergeSegmentsSeconds > 0
-          && compiler.mergeBudgetForMotion == null && PathMergeBudget.supports(compiler.solver)
+        var mergeProof = (currentTiming != null && compiler.mergeSegmentsSeconds > 0
+          && compiler.mergeBudgetForMotion == null && PathMergeBudget.supports(compiler.solver))
           ? new PathMergeBudget(compiler.solver,
           currentTiming,
           section.path,
@@ -453,10 +467,12 @@ class ProgramSectionLowering {
           0,
           compiler.retimingBudget());
         var moved = false;
-        for (joint in 0...c.q.length) if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
+        for (joint in 0...c.q.length) {
+          if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
+        }
         if (moved) {
           ProgramPathLowering.checkJointPosition(compiler, pathStart, c.currentIndex, null);
-          var generated = entryTrajectory == null ? compiler.generateEntry(c.q, pathStart) : entryTrajectory;
+          var generated = entryTrajectory ?? compiler.generateEntry(c.q, pathStart);
           entryTrajectory = null;
           c.pending = new PendingMotion(c.currentIndex, c.q, pathStart, generated, [], null, null);
           attachLeadingOutputs(c.pending, c.leadingOutputs);
@@ -475,10 +491,12 @@ class ProgramSectionLowering {
         };
         return;
       } catch (error:Exception) {
-        if (work != null) work.dispose();
+        if (work != null) {
+          work.dispose();
+        }
         else {
-          if (stream != null) stream.dispose();
-          if (context != null) context.dispose();
+          stream?.dispose();
+          context?.dispose();
         }
         releaseTransitions();
         throw error;
@@ -503,10 +521,12 @@ class ProgramSectionLowering {
     }
     try {
       var moved = false;
-      for (joint in 0...c.q.length) if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
+      for (joint in 0...c.q.length) {
+        if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
+      }
       if (moved) {
         ProgramPathLowering.checkJointPosition(compiler, pathStart, c.currentIndex, null);
-        var generated = entryTrajectory == null ? compiler.generateEntry(c.q, pathStart) : entryTrajectory;
+        var generated = entryTrajectory ?? compiler.generateEntry(c.q, pathStart);
         entryTrajectory = null; // PendingMotion now owns the accepted trajectory.
         c.pending = new PendingMotion(c.currentIndex, c.q, pathStart, generated, [], null, null);
         // Explicit preceding outputs retain program order; distance events stay on the path.
@@ -539,12 +559,14 @@ class ProgramSectionLowering {
       retreat:Null<Array<Float>>,
       distanceColumns:Null<DistanceDriveColumns>,
       exitTrajectory:Null<Trajectory>,
-      releaseTransitions:Void->Void):Void {
+      releaseTransitions:() -> Void):Void {
     if (retreat != null) {
       try {
-        if (distanceColumns != null) distanceColumns.holdPosition(retreat, c.q);
+        distanceColumns?.holdPosition(retreat, c.q);
         var moved = false;
-        for (joint in 0...c.q.length) if (Math.abs(retreat[joint] - c.q[joint]) > 1e-7) moved = true;
+        for (joint in 0...c.q.length) {
+          if (Math.abs(retreat[joint] - c.q[joint]) > 1e-7) moved = true;
+        }
         if (moved) {
           ProgramPathLowering.checkJointPosition(compiler, retreat, c.currentIndex, null);
           if (exitTrajectory == null) exitTrajectory = compiler.generateEntry(c.q, retreat);
@@ -554,12 +576,12 @@ class ProgramSectionLowering {
           c.q = retreat.copy();
         }
       } catch (error:Exception) {
-        if (exitTrajectory != null) exitTrajectory.dispose();
+        exitTrajectory?.dispose();
         releaseTransitions();
         throw error;
       }
     }
-    if (exitTrajectory != null) exitTrajectory.dispose();
+    exitTrajectory?.dispose();
     releaseTransitions();
     if (last) {
       c.sections = [];
@@ -569,7 +591,7 @@ class ProgramSectionLowering {
     }
   }
 
-  public static function advanceStreaming(compiler:ProgramCompiler, c:ProgramCompilation):Void {
+  public static function advanceStreaming(_compiler:ProgramCompiler, c:ProgramCompilation):Void {
     var work = c.streaming;
     if (work == null) throw "No active streaming motion";
     var pending = work.step();
@@ -593,7 +615,7 @@ class ProgramSectionLowering {
   }
 
   public static function pathLength(pending:PendingMotion):Float return pending.path == null
-    ? 0.0 : pending.distanceOffset + (pending.endDistance == null ? pending.path.length() : pending.endDistance);
+    ? 0.0 : pending.distanceOffset + (pending.endDistance ?? pending.path.length());
 
   public static function attachLeadingOutputs(pending:PendingMotion,
       leading:Array<{channel:String, value:EventValue}>):Void {

@@ -67,7 +67,7 @@ class ChannelToolAdapter {
     bind(channel, event -> sander.setSpeed(number(event.value, onRpm), event.scheduledTimeNs));
   }
 
-  public function bind(channel:String, handler:FiredProcessEvent->Void):Void {
+  public function bind(channel:String, handler:(FiredProcessEvent) -> Void):Void {
     if (channel == null || channel == "" || handler == null) throw "Invalid process channel binding";
     if (handlers.exists(channel)) throw "Duplicate process channel binding";
     handlers.set(channel, handler);

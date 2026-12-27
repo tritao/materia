@@ -5,7 +5,7 @@ import std.Observable;
 import std.collections.ReadonlyArray;
 
 class Definition implements Observable {
-  public static inline var SubgraphRecipe:String = "cadkit.subgraph";
+  public static inline final SubgraphRecipe:String = "cadkit.subgraph";
 
   public final document:Document;
   public final id:DefinitionId;
@@ -78,7 +78,9 @@ class Definition implements Observable {
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
     var next = new Map<String, TypedProperty>();
-    for (key in propertyValues.keys()) if (key != name) next.set(key, propertyValues.get(key));
+    for (key => value in propertyValues) {
+      if (key != name) next.set(key, value);
+    }
     if (value != null) next.set(name, value);
     propertyValues = next;
   }
@@ -88,7 +90,9 @@ class Definition implements Observable {
   public function removeProperty(name:String):Void document.removeDefinitionProperty(this, name);
 
   public function primaryGeometryOutput():DefinitionOutput {
-    for (output in orderedOutputs) if (output.purpose == DefinitionOutput.Geometry) return output;
+    for (output in orderedOutputs) {
+      if (output.purpose == DefinitionOutput.Geometry) return output;
+    }
     throw new ParametricError("definition has no geometry output: " + name);
   }
 

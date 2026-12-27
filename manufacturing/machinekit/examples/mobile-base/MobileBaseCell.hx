@@ -65,12 +65,12 @@ enum CellStep {
  * z = 0, centred on its origin, with +X east, and rests on a floor slab whose top it is.
  */
 class MobileBaseCell extends MachineAssembly {
-  public static inline var ROOM_LENGTH:Float = 5000;
-  public static inline var ROOM_WIDTH:Float = 4000;
-  public static inline var WALL:Float = 100;
-  public static inline var WALL_HEIGHT:Float = 400;
+  public static inline final ROOM_LENGTH:Float = 5000;
+  public static inline final ROOM_WIDTH:Float = 4000;
+  public static inline final WALL:Float = 100;
+  public static inline final WALL_HEIGHT:Float = 400;
   /** The floor slab under the room; its top is the assembly's z = 0. */
-  public static inline var FLOOR:Float = 50;
+  public static inline final FLOOR:Float = 50;
 
   public static final ORIGIN:FloorPose = {x: -1500, y: -1000, yaw: 0};
   /** Facing the north table, the east table and the dock. */
@@ -129,9 +129,9 @@ class MobileBaseCell extends MachineAssembly {
   }
 
   /**
-	 * A table whose near edge stands `REACH - SEAT_INSET` ahead of `at`, centred across it, with its
-	 * `placeSeat` on the top where the arm reaches from there.
-	 */
+   * A table whose near edge stands `REACH - SEAT_INSET` ahead of `at`, centred across it, with its
+   * `placeSeat` on the top where the arm reaches from there.
+   */
   function table(id:String, width:Float, depth:Float, at:FloorPose):Void {
     var ahead = width < depth ? width : depth;
     var c = Math.cos(at.yaw), s = Math.sin(at.yaw);
@@ -143,8 +143,8 @@ class MobileBaseCell extends MachineAssembly {
   }
 
   /** How far ahead of the robot's centre the arm reaches, and how far inside a table's edge that is. */
-  public static inline var REACH:Float = 600;
-  public static inline var SEAT_INSET:Float = 100;
+  public static inline final REACH:Float = 600;
+  public static inline final SEAT_INSET:Float = 100;
 
   /** The point the arm reaches when the robot stands at `at`. */
   public static function seatAhead(at:FloorPose):{x:Float, y:Float} return {

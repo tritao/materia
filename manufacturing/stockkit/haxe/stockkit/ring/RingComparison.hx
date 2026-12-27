@@ -25,8 +25,12 @@ class RingComparison {
   }
   function volume(values:Array<Float>):Float {
     var total = 0.0;
-    for (z in 0...grid.axialCount) for (r in 0...grid.radialCount) total += values[z
-      * grid.radialCount + r] * grid.sectorVolume(r);
+    for (z in 0...grid.axialCount) {
+      for (r in 0...grid.radialCount) {
+        total += values[z
+          * grid.radialCount + r] * grid.sectorVolume(r);
+      }
+    }
     return total;
   }
 }

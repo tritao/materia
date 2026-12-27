@@ -46,7 +46,9 @@ class WallBlocking {
         final x = web(a, t) + t / 2, end = web(b, t) - t / 2;
         if (end - x < 0.001) continue; // Touching webs at a ridge.
         if (w.openings.exists(o -> height >= o.cutBase() && height <= o.sill + o.height
-          && x < o.along - w.startTrim + o.width && end > o.along - w.startTrim)) continue;
+          && x < o.along - w.startTrim + o.width && end > o.along - w.startTrim)) {
+          continue;
+        }
         if (end - x < 2 * leg + 2) throw new Exception('Blocking bay too narrow on #${w.id} at ${a.component.id}');
         for (e in tracks) {
           final m = e.member, c = m.component;
@@ -91,16 +93,19 @@ class WallBlocking {
       && Math.abs(web(e.member, t) - (x - side * 1.5 * t)) < 0.001);
     final contacts = [support];
     if (peer != null) contacts.push(peer);
-    for (e in contacts) for (op in e.operations) {
-      final bore = op.bore;
-      if (bore != null && bore.dx != 0 && op.mate.contains("/") && !bore.id.contains("/fastener/panel/")
-        && !bore.id.contains("/fastener/block/") && !bore.id.contains("/fastener/opening/"))
-        throw new Exception('Blocking on #${w.id} needs a clear web at ${e.member.component.id}');
-      if (bore != null && Math.abs(bore.y) > 36) continue;
-      final start = e.member.component.base + op.station;
-      final margin = Math.max(6, rule.edgeDistance) + (op.diameter ?? 0) / 2;
-      if (start - margin <= base + leg && start + (op.length ?? 0) + margin >= base)
-        throw new Exception('Blocking on #${w.id} conflicts with ${op.kind} on ${e.member.component.id}');
+    for (e in contacts) {
+      for (op in e.operations) {
+        final bore = op.bore;
+        if (bore != null && bore.dx != 0 && op.mate.contains("/") && !bore.id.contains("/fastener/panel/")
+          && !bore.id.contains("/fastener/block/") && !bore.id.contains("/fastener/opening/")) {
+          throw new Exception('Blocking on #${w.id} needs a clear web at ${e.member.component.id}');
+        }
+        if (bore != null && Math.abs(bore.y) > 36) continue;
+        final start = e.member.component.base + op.station;
+        final margin = Math.max(6, rule.edgeDistance) + (op.diameter ?? 0) / 2;
+        if (start - margin <= base + leg && start + (op.length ?? 0) + margin >= base)
+          throw new Exception('Blocking on #${w.id} conflicts with ${op.kind} on ${e.member.component.id}');
+      }
     }
     // Local Y of the developed sheet maps to negative wall X.
     function corner(u:Float, v:Float):SectionPoint return new SectionPoint(-side * u, side * v);

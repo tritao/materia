@@ -27,7 +27,9 @@ class ContactRegistrationRunner {
 
   public function new(probe:ContactProbeRunner, sequence:ContactRegistrationSequence) {
     if (probe == null
-      || sequence == null) throw "Contact registration runner needs a probe owner and measured sequence";
+      || sequence == null) {
+      throw "Contact registration runner needs a probe owner and measured sequence";
+    }
     this.probe = probe;
     this.sequence = sequence;
   }
@@ -52,7 +54,9 @@ class ContactRegistrationRunner {
     if (!active) return;
     try {
       if (probe.motion.robot.snapshot().sourceClockId
-        != sourceClock) throw "Contact registration joint clock changed epoch";
+        != sourceClock) {
+        throw "Contact registration joint clock changed epoch";
+      }
       if (returning) {
         if (returnHasProgram) {
           probe.motion.update(dt);
@@ -61,15 +65,19 @@ class ContactRegistrationRunner {
         }
         var target = returnTarget;
         if (target == null || target.length
-          != probe.motion.jointIndices.length) throw "Contact registration return has no valid checked target";
+          != probe.motion.jointIndices.length) {
+          throw "Contact registration return has no valid checked target";
+        }
         var snapshot = probe.motion.robot.snapshot();
         var restDeadline = returnRestDeadline;
         var completedAt = returnCompletedAt;
         if (restDeadline == null || completedAt == null) {
           var brakingSeconds = 0.0;
-          for (joint in 0...probe.motion.jointIndices.length) brakingSeconds = Math.max(brakingSeconds,
-            Math.abs(snapshot.velocities.get(probe.motion.jointIndices[joint]))
-            / probe.motion.compiler.maxAcceleration[joint]);
+          for (joint in 0...probe.motion.jointIndices.length) {
+            brakingSeconds = Math.max(brakingSeconds,
+              Math.abs(snapshot.velocities.get(probe.motion.jointIndices[joint]))
+              / probe.motion.compiler.maxAcceleration[joint]);
+          }
           completedAt = snapshot.sourceTimestampNs;
           restDeadline = snapshot.sourceTimestampNs + Int64.fromFloat((brakingSeconds + 2.0) * 1e9);
           returnCompletedAt = completedAt;
@@ -79,13 +87,21 @@ class ContactRegistrationRunner {
           throw "Contact registration return did not reach observed rest";
         if (snapshot.sourceTimestampNs <= completedAt) return;
         if (snapshot.trajectoryActive || snapshot.trajectoryQueueDepth > 0
-          || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) return;
+          || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) {
+          return;
+        }
         // The native program's end is a setpoint event. Publish its work frame
         // only after a fresh encoder sample confirms the contact owner's rest.
-        for (index in probe.motion.jointIndices) if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
-        for (joint in 0...target.length) if (Math.abs(snapshot.positions.get(probe.motion.jointIndices[joint])
-          - target[joint])
-          > 0.005) throw 'Contact registration return missed joint ${probe.motion.jointIndices[joint]}';
+        for (index in probe.motion.jointIndices) {
+          if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
+        }
+        for (joint in 0...target.length) {
+          if (Math.abs(snapshot.positions.get(probe.motion.jointIndices[joint])
+            - target[joint])
+            > 0.005) {
+            throw 'Contact registration return missed joint ${probe.motion.jointIndices[joint]}';
+          }
+        }
         if (betweenStages) {
           betweenStages = false;
           returning = false;
@@ -109,8 +125,9 @@ class ContactRegistrationRunner {
       if (!probe.completed()) return;
       var measurement = probe.contactMeasurement;
       if (measurement == null || measurement.sensorId != probe.sensor
-        || measurement.sensorKind != probe.sensorKind || measurement.coordinateFrame != probe.coordinateFrame)
+        || measurement.sensorKind != probe.sensorKind || measurement.coordinateFrame != probe.coordinateFrame) {
         throw "Contact registration lost the identified, framed measurement from its selected probe sensor";
+      }
       var next = sequence.observeMeasurement(measurement);
       if (next != null) {
         probe.start(next);
@@ -125,7 +142,9 @@ class ContactRegistrationRunner {
         var target = startJoints;
         if (target == null) throw "Contact registration lost its saved starting posture";
         var moved = false;
-        for (joint in 0...target.length) if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
+        for (joint in 0...target.length) {
+          if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
+        }
         if (!moved) {
           // Even an unchanged posture needs a fresh observed-rest handoff.
           returnTarget = target.copy();
@@ -154,12 +173,14 @@ class ContactRegistrationRunner {
     final start = startJoints;
     if (stage == null || start == null) throw "Contact registration stage has no checked entry";
     var entry = stage.entryJoints;
-    var target:Array<Float> = entry == null ? start.copy() : entry;
+    var target:Array<Float> = entry ?? start.copy();
     var snapshot = probe.motion.robot.snapshot();
     var current = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
     if (target.length != current.length) throw "Contact registration entry has the wrong joint count";
     var moved = false;
-    for (joint in 0...target.length) if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
+    for (joint in 0...target.length) {
+      if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
+    }
     if (!moved) {
       probe.start(request);
       if (probe.failure != null) throw probe.failure;

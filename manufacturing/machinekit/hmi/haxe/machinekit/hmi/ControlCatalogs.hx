@@ -10,11 +10,11 @@ import machinekit.component.ComponentValues;
  * takes whatever the caller gives. Replace a row's numbers when the part is measured.
  */
 class ControlCatalogs {
-  public static inline var CUSTOM:String = "CUSTOM";
-  public static inline var YUMO:String = "YUMO-ISM6045-100B";
-  public static inline var VALLDER:String = "VALLDER-1165001";
-  public static inline var XB2:String = "XB2-ES542";
-  public static inline var EAO:String = "EAO-84-COMPACT";
+  public static inline final CUSTOM:String = "CUSTOM";
+  public static inline final YUMO:String = "YUMO-ISM6045-100B";
+  public static inline final VALLDER:String = "VALLDER-1165001";
+  public static inline final XB2:String = "XB2-ES542";
+  public static inline final EAO:String = "EAO-84-COMPACT";
   static final wheelCatalog = new machinekit.cache.Once<Catalog<ControlRow>>();
   static final eStopCatalog = new machinekit.cache.Once<Catalog<ControlRow>>();
 
@@ -171,7 +171,7 @@ class ControlCatalogs {
   /** `inputs` with the selected model's values applied over them (the model's values win); `model` is set. */
   public static function withModel(catalog:Catalog<ControlRow>,
       defaultModel:String, inputs:Null<ComponentValues>):ComponentValues {
-    var result = inputs == null ? new ComponentValues() : inputs.copy();
+    var result = inputs?.copy() ?? new ComponentValues();
     var model = result.get("model") == null ? defaultModel : result.token("model");
     var row = catalog.get(model);
     for (name in row.values.names()) {

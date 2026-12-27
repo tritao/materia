@@ -49,7 +49,9 @@ class Bt30SpindleMotor extends ServoMotor {
   /** Continuous axial envelope, retaining the narrower body above its flange. */
   override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
     if (!Math.isFinite(minOffset)
-      || !Math.isFinite(maxOffset) || minOffset > maxOffset) throw "Invalid motor axial envelope";
+      || !Math.isFinite(maxOffset) || minOffset > maxOffset) {
+      throw "Invalid motor axial envelope";
+    }
     var side = 110 / 2;
     return PartRecordings.evaluate(b -> {
       var parts:Array<Feature> = [
@@ -57,8 +59,10 @@ class Bt30SpindleMotor extends ServoMotor {
         b.label(b.boxBetween(-side, side, -side, side, -10 + minOffset, maxOffset), "Flange"),
         b.label(b.cylinderZ(20, minOffset, 2 + maxOffset), "Pilot")
       ];
-      if (includeShaft) parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
-        rating.shaftLength + maxOffset), "Shaft"));
+      if (includeShaft) {
+        parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
+          rating.shaftLength + maxOffset), "Shaft"));
+      }
       b.unionAll(parts);
     });
   }

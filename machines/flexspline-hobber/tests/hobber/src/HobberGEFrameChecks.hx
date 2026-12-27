@@ -70,14 +70,16 @@ class HobberGEFrameChecks {
     fa.afterPass(pass, ideal(pass.start), ideal(pass.end), 16);
     fb.afterPass(pass, installed(pass.start), installed(pass.end), 16);
     var removed = 0;
-    for (r in 0...grid.radialCount) for (z in 0...grid.axialCount) {
-      var u = before.circle(r, z), v = after.circle(r, z);
-      if (u.length != v.length) throw "GE frame changes cut topology";
-      for (i in 0...u.length) {
-        maxArc = Math.max(maxArc,
-          grid.radius(r) * Math.max(Math.abs(u[i].lo - v[i].lo), Math.abs(u[i].hi - v[i].hi)));
+    for (r in 0...grid.radialCount) {
+      for (z in 0...grid.axialCount) {
+        var u = before.circle(r, z), v = after.circle(r, z);
+        if (u.length != v.length) throw "GE frame changes cut topology";
+        for (i in 0...u.length) {
+          maxArc = Math.max(maxArc,
+            grid.radius(r) * Math.max(Math.abs(u[i].lo - v[i].lo), Math.abs(u[i].hi - v[i].hi)));
+        }
+        if (u.length != 1 || u[0].lo != 0 || u[0].hi < 2 * Math.PI - 1e-12) removed++;
       }
-      if (u.length != 1 || u[0].lo != 0 || u[0].hi < 2 * Math.PI - 1e-12) removed++;
     }
     if (removed == 0 || maxArc > 1e-8) throw "GE reference chip fixture empty or changed";
     var forceDelta = Math.max(Math.abs(fa.maxTangential - fb.maxTangential), Math.abs(fa.maxRadial - fb.maxRadial));

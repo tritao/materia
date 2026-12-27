@@ -22,30 +22,36 @@ class AssemblyReport {
     out.append('## Proposed staging sequence\n\nGroup by level and stage. Rows in a stage share a preparation queue. '
       + 'Support IDs identify interfaces to check. A missing reference needs review. This order does not authorise erection.\n\n');
     final stages:Array<String> = [];
-    for (h in plan.hosts) if (h.kits.length > 0) {
-      final key = h.level + " / " + h.stage;
-      if (stages.contains(key)) continue;
-      stages.push(key);
-      final gate = switch h.stage {
-        case "Base": "Confirm foundation and bearing survey records.";
-        case "Exterior": "Review base fixings, corner connections and temporary bracing.";
-        case "Interior": "Review wall junctions and reconcile openings with the service register.";
-        case "Horizontal": "Confirm supporting walls, beams and hanger or bearing details.";
-        default: "Review eave supports, uplift ties, ridge interfaces and the approved lifting plan.";
-      };
-      out.append('${stages.length}. **$key** · $gate\n');
+    for (h in plan.hosts) {
+      if (h.kits.length > 0) {
+        final key = h.level + " / " + h.stage;
+        if (stages.contains(key)) continue;
+        stages.push(key);
+        final gate = switch h.stage {
+          case "Base": "Confirm foundation and bearing survey records.";
+          case "Exterior": "Review base fixings, corner connections and temporary bracing.";
+          case "Interior": "Review wall junctions and reconcile openings with the service register.";
+          case "Horizontal": "Confirm supporting walls, beams and hanger or bearing details.";
+          default: "Review eave supports, uplift ties, ridge interfaces and the approved lifting plan.";
+        };
+        out.append('${stages.length}. **$key** · $gate\n');
+      }
     }
     out.append('\n');
     out.append('| Level | Stage | Host | Assembly | Support references | Pieces | Kits | Steel kg | Longest mm |\n|---|---|---|---|---|---:|---|---:|---:|\n');
-    for (h in plan.hosts) if (h.kits.length > 0) {
-      final range = h.kits[0].id + (h.kits.length > 1 ? "–" + h.kits[h.kits.length - 1].id : "");
-      final refs = h.supports.length == 0 ? "Review" : h.supports.join(", ");
-      out.append('| ${h.level} | ${h.stage} | ${h.id} | ${h.label} | $refs | ${h.pieces.length} | $range | ${rounded(h.kg)} | ${rounded(h.span)} |\n');
+    for (h in plan.hosts) {
+      if (h.kits.length > 0) {
+        final range = h.kits[0].id + (h.kits.length > 1 ? "–" + h.kits[h.kits.length - 1].id : "");
+        final refs = h.supports.length == 0 ? "Review" : h.supports.join(", ");
+        out.append('| ${h.level} | ${h.stage} | ${h.id} | ${h.label} | $refs | ${h.pieces.length} | $range | ${rounded(h.kg)} | ${rounded(h.span)} |\n');
+      }
     }
     out.append('\n## Kit checklist\n\nKeep each member with its host and panel. Check quantity, orientation and match marks before signing off a kit.\n\n');
     out.append('| Kit | Host | Panel | Dispatch | Handling | Pieces | Net kg | Span mm | Checked |\n|---|---|---|---|---|---:|---:|---:|---|\n');
-    for (h in plan.hosts) for (k in h.kits)
-      out.append('| ${k.id} | ${h.id} | ${k.panel} | ${k.status()} | ${k.handling} | ${k.pieces.length} | ${rounded(k.kg)} | ${rounded(k.span)} | ☐ |\n');
+    for (h in plan.hosts) {
+      for (k in h.kits)
+        out.append('| ${k.id} | ${h.id} | ${k.panel} | ${k.status()} | ${k.handling} | ${k.pieces.length} | ${rounded(k.kg)} | ${rounded(k.span)} | ☐ |\n');
+    }
     return out.toString();
   }
 
@@ -73,8 +79,10 @@ class AssemblyReport {
           + '<rect rx="4" x="${cx-16}" y="${cy-10}" width="32" height="20"/><text x="$cx" y="${cy+4}">$id</text></g>');
       }
       out.append('</svg><aside><h2>${escape(level.label)} · wall locator</h2><p>Select a wall to filter the cards. Select it again to clear. The outlines show wall locations only.</p>');
-      for (h in plan.hosts) if (h.level == level.id && h.stage != "Exterior" && h.stage != "Interior")
-        out.append('<button data-host="${escape(h.id).replace('"',"&quot;")}">${escape(h.label)} · ${h.kits.length} kits</button>');
+      for (h in plan.hosts) {
+        if (h.level == level.id && h.stage != "Exterior" && h.stage != "Interior")
+          out.append('<button data-host="${escape(h.id).replace('"',"&quot;")}">${escape(h.label)} · ${h.kits.length} kits</button>');
+      }
       out.append('<p>Check revision ${plan.limits.revision} before printing. Net steel weights exclude packing and hardware.</p></aside></section>');
     }
     return out.toString();
@@ -91,21 +99,25 @@ class AssemblyReport {
     out.append(locator(plan));
     for (mode in ["kits", "parts"]) {
       out.append('<main id="$mode">');
-      for (h in plan.hosts) for (k in h.kits) {
-        final flag = k.stockHold || k.handling != "GROUP" || k.dispatch.startsWith("HOLD");
-        final place = escape(h.id + (k.panel == "" ? "" : " · " + k.panel));
-        final header = '<article class="' + (flag ? "flag" : "normal")
-          + '"><small>${plan.limits.revision} · ${escape(h.stage)} · ${escape(h.level)} · <span>${escape(h.id)}</span></small>';
-        if (mode == "kits") {
-          out.append(header + '<b>${k.id}</b><strong>${escape(h.label)}</strong><div>$place</div>'
-            + '<div>${k.pieces.length} pcs · ${rounded(k.kg)} kg net · ${rounded(k.span)} mm max</div>'
-            + '<div>${k.status()} · ${k.handling}</div><footer>□ Received &nbsp; □ Checked &nbsp; · &nbsp; Review</footer></article>');
-        } else for (i in 0...k.pieces.length) {
-          final p = k.pieces[i], m = p.part.entry.member;
-          final hand = m.flipped ? "FLIPPED" : "BASE";
-          out.append(header + '<b>${k.id}</b><em>-${i+1} · ${escape(m.mark())}</em>'
-            + '<div>${escape(m.component.id)}</div><div>${escape(m.profile)} · ${rounded(p.length)} mm cut · ${p.family.id}</div>'
-            + '<footer>$hand · ${k.status()} · ${k.handling} · Review</footer></article>');
+      for (h in plan.hosts) {
+        for (k in h.kits) {
+          final flag = k.stockHold || k.handling != "GROUP" || k.dispatch.startsWith("HOLD");
+          final place = escape(h.id + (k.panel == "" ? "" : " · " + k.panel));
+          final header = '<article class="' + (flag ? "flag" : "normal")
+            + '"><small>${plan.limits.revision} · ${escape(h.stage)} · ${escape(h.level)} · <span>${escape(h.id)}</span></small>';
+          if (mode == "kits") {
+            out.append(header + '<b>${k.id}</b><strong>${escape(h.label)}</strong><div>$place</div>'
+              + '<div>${k.pieces.length} pcs · ${rounded(k.kg)} kg net · ${rounded(k.span)} mm max</div>'
+              + '<div>${k.status()} · ${k.handling}</div><footer>□ Received &nbsp; □ Checked &nbsp; · &nbsp; Review</footer></article>');
+          } else {
+            for (i in 0...k.pieces.length) {
+              final p = k.pieces[i], m = p.part.entry.member;
+              final hand = m.flipped ? "FLIPPED" : "BASE";
+              out.append(header + '<b>${k.id}</b><em>-${i+1} · ${escape(m.mark())}</em>'
+                + '<div>${escape(m.component.id)}</div><div>${escape(m.profile)} · ${rounded(p.length)} mm cut · ${p.family.id}</div>'
+                + '<footer>$hand · ${k.status()} · ${k.handling} · Review</footer></article>');
+            }
+          }
         }
       }
       out.append('</main>');

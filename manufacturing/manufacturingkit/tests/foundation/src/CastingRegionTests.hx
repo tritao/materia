@@ -9,7 +9,7 @@ class CastingRegionTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), "Expected " + expected + ", got " + message);

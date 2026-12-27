@@ -31,18 +31,20 @@ class MillServiceChecks {
       columnBounds = cache.box(column, columnPose);
     cache.close();
     var found = false;
-    for (requirement in mill.designRequirements()) switch requirement {
-      case ServiceRemoval(id, movers, steps, off, pose) if (id == "zAxis/zDriveWithdrawal"):
-        found = true;
-        check(movers.length == 17 && off.length == 4,
-          "the upper drive retains its installed screws; four lower-support parts come off first");
-        check(pose.length == 1 && pose[0].joint == "zAxis/z" && pose[0].value == 0,
-          "support the head at the upper Z stop");
-        check(steps.length == 1 && steps[0].direction[2] == 1, "the complete drive lifts vertically");
-        check(screwBounds.minZ + steps[0].distance >= columnBounds.maxZ + 2.99,
-          "the shaft tip clears the physical column by 3 mm");
-        println('Z drive withdrawal: ${steps[0].distance} mm up, 17 moving members; head supported and four lower-support parts off');
-      case _:
+    for (requirement in mill.designRequirements()) {
+      switch requirement {
+        case ServiceRemoval(id, movers, steps, off, pose) if (id == "zAxis/zDriveWithdrawal"):
+          found = true;
+          check(movers.length == 17 && off.length == 4,
+            "the upper drive retains its installed screws; four lower-support parts come off first");
+          check(pose.length == 1 && pose[0].joint == "zAxis/z" && pose[0].value == 0,
+            "support the head at the upper Z stop");
+          check(steps.length == 1 && steps[0].direction[2] == 1, "the complete drive lifts vertically");
+          check(screwBounds.minZ + steps[0].distance >= columnBounds.maxZ + 2.99,
+            "the shaft tip clears the physical column by 3 mm");
+          println('Z drive withdrawal: ${steps[0].distance} mm up, 17 moving members; head supported and four lower-support parts off');
+        case _:
+      }
     }
     check(found, "the assembly declares complete Z-drive removal");
   }
@@ -51,8 +53,10 @@ class MillServiceChecks {
     var reference = new BenchMill(false, false), frame = MillProject.smallFrame();
     var mill = MillFramePreview.concept(reference, frame);
     var declared:Array<String> = [];
-    for (r in mill.designRequirements()) if (r is ServiceRemoval(id, _, _, _, _)) {
-      declared.push(id);
+    for (r in mill.designRequirements()) {
+      if (r is ServiceRemoval(id, _, _, _, _)) {
+        declared.push(id);
+      }
     }
     for (id in [
       "xyStage/yMotorWithdrawal",
@@ -63,7 +67,9 @@ class MillServiceChecks {
       "zAxis/zDriveWithdrawal",
       "spindle/motorWithdrawal",
       "spindle/cartridgeWithdrawal"
-    ]) check(declared.indexOf(id) >= 0, 'the mill declares $id, has: $declared');
+    ]) {
+      check(declared.contains(id), 'the mill declares $id, has: $declared');
+    }
 
     check(declared.length == 8, "eight declared removal procedures are audited together");
     verifyZDriveEnd(mill);
@@ -142,8 +148,12 @@ class MillServiceChecks {
     println('blocked procedures: ${found.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
     for (item in found.errors()) println("  " + item.code + ": " + item.message);
     function blockedBy(code:String, member:String):Bool {
-      for (item in found.errors()) if (item.code == "integrity.service." + code
-        && item.message.indexOf("blocked by " + member) >= 0) return true;
+      for (item in found.errors()) {
+        if (item.code == "integrity.service." + code
+          && item.message.contains("blocked by " + member)) {
+          return true;
+        }
+      }
       return false;
     }
     check(blockedBy("yScrewRear", "zAxis/floatingMount"),

@@ -20,7 +20,9 @@ class PublishedPathTiming implements StreamingPathTimingBackend {
       physical:ValidationLimits,
       settings:PublishedPathClockSettings) {
     if (backend == null || physical == null || settings == null
-      || !backend.boundsJerk()) throw "Publication timing needs a jerk-limited backend and explicit physical claims";
+      || !backend.boundsJerk()) {
+      throw "Publication timing needs a jerk-limited backend and explicit physical claims";
+    }
     this.backend = backend;
     this.physical = physical;
     this.settings = settings;
@@ -41,7 +43,9 @@ class PublishedPathTiming implements StreamingPathTimingBackend {
 
   function reserved(path:JointPathSamples, limits:PathTimingLimits):PathTimingLimits {
     if (path == null || limits == null || limits.maxJerk.length != path.jointCount
-      || path.jointCount < physical.jointCount) throw "Publication timing needs every joint and augmented motor row";
+      || path.jointCount < physical.jointCount) {
+      throw "Publication timing needs every joint and augmented motor row";
+    }
     if (limits.clockReserve != null) throw "Publication reserve must be applied once after motor augmentation";
     var rate = settings.planningDerivativeBounds();
     var reserve = new PathTimingClockReserve(physical, limits, rate.first, rate.second, settings.derivativeMargin);

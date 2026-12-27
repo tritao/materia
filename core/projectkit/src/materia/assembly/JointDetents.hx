@@ -31,7 +31,9 @@ class JointDetents {
   /** The detent closest to `value`. */
   public static function nearest(detents:Array<Float>, value:Float):Float {
     var best = detents[0];
-    for (candidate in detents) if (Math.abs(candidate - value) < Math.abs(best - value)) best = candidate;
+    for (candidate in detents) {
+      if (Math.abs(candidate - value) < Math.abs(best - value)) best = candidate;
+    }
     return best;
   }
 
@@ -45,7 +47,9 @@ class JointDetents {
 
   /** The index of the detent at `value`, or -1 when it is between two. */
   public static function indexAt(detents:Array<Float>, value:Float, tolerance:Float = 1e-6):Int {
-    for (i in 0...detents.length) if (Math.abs(detents[i] - value) <= tolerance) return i;
+    for (i in 0...detents.length) {
+      if (Math.abs(detents[i] - value) <= tolerance) return i;
+    }
     return -1;
   }
 }

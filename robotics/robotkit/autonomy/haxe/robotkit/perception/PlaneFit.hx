@@ -2,9 +2,6 @@ package robotkit.perception;
 
 import spatialkit.Vec3;
 
-
-
-
 /**
  * Least-squares plane fitting (total least squares via the 3x3 point
  * covariance and `JacobiEigenSolver`) plus seeded RANSAC for outlier
@@ -25,7 +22,9 @@ class PlaneFit {
     var eigen = JacobiEigenSolver.solveSymmetric(covariance);
 
     var minIndex = 0;
-    for (i in 1...eigen.eigenvalues.length) if (eigen.eigenvalues[i] < eigen.eigenvalues[minIndex]) minIndex = i;
+    for (i in 1...eigen.eigenvalues.length) {
+      if (eigen.eigenvalues[i] < eigen.eigenvalues[minIndex]) minIndex = i;
+    }
     var raw = eigen.eigenvectors[minIndex];
     var normal = new Vec3(raw[0], raw[1], raw[2]).normalized();
     if (referenceNormal != null && normal.dot(referenceNormal) < 0.0) normal = normal.negate();
@@ -48,12 +47,14 @@ class PlaneFit {
    */
   public static function fitRansac(points:Array<Vec3>,
       seed:Int,
-      ?maxIterations:Int = 500,
-      ?inlierThreshold:Float = 0.01,
+      maxIterations:Int = 500,
+      inlierThreshold:Float = 0.01,
       ?referenceNormal:Vec3):PlaneEstimate {
     if (points == null || points.length < 3) throw "RANSAC plane fit requires at least three points";
     if (!Math.isFinite(inlierThreshold)
-      || inlierThreshold <= 0.0) throw "RANSAC plane fit inlier threshold must be positive and finite";
+      || inlierThreshold <= 0.0) {
+      throw "RANSAC plane fit inlier threshold must be positive and finite";
+    }
     var rng = new SeededRandom(seed);
     var bestInliers:Array<Int> = [];
 

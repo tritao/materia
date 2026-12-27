@@ -8,7 +8,7 @@ class CutReport {
 
   public function new(moves:Array<MoveOutcome>, ?changedRays:Int64) {
     this.moves = moves;
-    this.changedRays = changedRays == null ? std.Int64.ofInt(0) : changedRays;
+    this.changedRays = changedRays ?? std.Int64.ofInt(0);
   }
 
   /** Volume each move removed, in the order given. */
@@ -34,9 +34,13 @@ class CutReport {
     var totals:Array<OperationTotals> = [];
     for (outcome in moves) {
       var entry:Null<OperationTotals> = null;
-      for (candidate in totals) if (candidate.toolId == outcome.move.toolId
-        && candidate.operationId == outcome.move.operationId
-        && (candidate.operationId != null || candidate.opIndex == outcome.move.opIndex)) entry = candidate;
+      for (candidate in totals) {
+        if (candidate.toolId == outcome.move.toolId
+          && candidate.operationId == outcome.move.operationId
+          && (candidate.operationId != null || candidate.opIndex == outcome.move.opIndex)) {
+          entry = candidate;
+        }
+      }
       if (entry == null) {
         entry = new OperationTotals(outcome.move);
         totals.push(entry);

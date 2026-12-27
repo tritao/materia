@@ -44,16 +44,20 @@ class BendZone {
 
   public function curvedInnerRadius():Float {
     var radius = innerRadius;
-    if (radius == null) throw new SheetDiagnosis("sheet.flat-bend-radius",
-      "A flat strip has no finite inner radius",
-      ["bend:" + id]);
+    if (radius == null) {
+      throw new SheetDiagnosis("sheet.flat-bend-radius",
+        "A flat strip has no finite inner radius",
+        ["bend:" + id]);
+    }
     return radius;
   }
   public function curvedNeutralRadius():Float {
     var radius = neutralRadius;
-    if (radius == null) throw new SheetDiagnosis("sheet.flat-bend-radius",
-      "A flat strip has no finite neutral radius",
-      ["bend:" + id]);
+    if (radius == null) {
+      throw new SheetDiagnosis("sheet.flat-bend-radius",
+        "A flat strip has no finite neutral radius",
+        ["bend:" + id]);
+    }
     return radius;
   }
 
@@ -61,9 +65,11 @@ class BendZone {
   public function point(fraction:Float, along:Float = 0, depth:Float = 0):Vector {
     if (!Math.isFinite(fraction) || fraction < 0 || fraction > 1 || !Math.isFinite(along) || along < 0
       || along > width || !Math.isFinite(depth) || depth < 0
-      || depth > thickness) throw new SheetDiagnosis("sheet.invalid-bend-point",
-      "Strip coordinates lie outside the bend",
-      ["bend:" + id]);
+      || depth > thickness) {
+      throw new SheetDiagnosis("sheet.invalid-bend-point",
+        "Strip coordinates lie outside the bend",
+        ["bend:" + id]);
+    }
     if (angle == 0) return frame.plane.toWorld(new Vector(allowance * fraction, along, -depth));
     var sign = angle > 0 ? 1.0 : -1.0;
     var a = Math.abs(angle) * fraction;
@@ -81,9 +87,11 @@ class BendZone {
   }
 
   public function axis():Vector {
-    if (angle == 0) throw new SheetDiagnosis("sheet.flat-bend-axis",
-      "A flat strip has no finite cylinder axis",
-      ["bend:" + id]);
+    if (angle == 0) {
+      throw new SheetDiagnosis("sheet.flat-bend-axis",
+        "A flat strip has no finite cylinder axis",
+        ["bend:" + id]);
+    }
     return frame.plane.toWorld(new Vector(0, 0, angle > 0 ? sideRadius : -sideRadius));
   }
 }

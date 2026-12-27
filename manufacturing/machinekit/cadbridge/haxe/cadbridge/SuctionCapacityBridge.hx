@@ -17,7 +17,9 @@ class SuctionCapacityBridge {
       safetyFactor:Float,
       ?state:AssemblyState):SuctionGrip {
     if (effector == null || cupInstanceId == null
-      || cupInstanceId == "") throw "Suction bridge requires an end effector and cup instance";
+      || cupInstanceId == "") {
+      throw "Suction bridge requires an end effector and cup instance";
+    }
     effector.validate();
     var found = false;
     var suction = false;
@@ -25,15 +27,17 @@ class SuctionCapacityBridge {
     var ratedMoment:Null<Float> = null;
     var vacuumPort = "vacuum";
     var contactConnector = "contact";
-    for (member in effector.components()) if (member.id == cupInstanceId) {
-      found = true;
-      var cup = SuctionFacet.of(member.component);
-      if (cup != null) {
-        suction = true;
-        effectiveArea = cup.effectiveAreaMm2;
-        ratedMoment = cup.ratedMomentNm;
-        vacuumPort = cup.vacuumPort;
-        contactConnector = cup.contactConnector;
+    for (member in effector.components()) {
+      if (member.id == cupInstanceId) {
+        found = true;
+        var cup = SuctionFacet.of(member.component);
+        if (cup != null) {
+          suction = true;
+          effectiveArea = cup.effectiveAreaMm2;
+          ratedMoment = cup.ratedMomentNm;
+          vacuumPort = cup.vacuumPort;
+          contactConnector = cup.contactConnector;
+        }
       }
     }
     if (!found) throw 'Unknown suction cup "$cupInstanceId"';
@@ -42,7 +46,7 @@ class SuctionCapacityBridge {
     var chain = effector.upstreamChain(cupInstanceId, vacuumPort);
     for (member in effector.components()) {
       var source = VacuumSourceFacet.of(member.component);
-      if (source != null && chain.indexOf('${member.id}/${source.outputPort}') >= 0) {
+      if (source != null && chain.contains('${member.id}/${source.outputPort}')) {
         var rating = source.ratedVacuumKpa;
         if (rating == null) throw 'Vacuum generator "${member.id}" has no pressure rating';
         if (minimumCupVacuumKpa > rating + 1e-9) throw 'Cup vacuum exceeds generator "${member.id}" rating';

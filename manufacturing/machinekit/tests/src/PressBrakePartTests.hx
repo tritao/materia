@@ -12,7 +12,9 @@ class PressBrakePartTests {
     near(cylinder.extendForce(0), 0, "Unpressurised force");
     var body = cylinder.geometry(), rod = cylinder.movingRod().geometry();
     if (CadKit.shapeValidChecked(body.shape.borrowHandle()) == 0
-      || CadKit.shapeValidChecked(rod.shape.borrowHandle()) == 0) throw "Hydraulic cylinder native validity";
+      || CadKit.shapeValidChecked(rod.shape.borrowHandle()) == 0) {
+      throw "Hydraulic cylinder native validity";
+    }
     // The envelope (also the mass model) is the plain bored barrel; the preview recesses the wall between the end caps.
     var plainBarrel = Math.PI / 4 * (200 * 200 * 180 - 160 * 160 * 100 - 100 * 100 * 40);
     var envelope = cylinder.geometry(Envelope);
@@ -87,9 +89,11 @@ class PressBrakePartTests {
   }
   static function near(actual:Float, expected:Float, label:String):Void {
     if (Math.abs(actual - expected) > 1e-6 * Math.max(1,
-      Math.abs(expected))) throw '$label: $actual instead of $expected';
+      Math.abs(expected))) {
+      throw '$label: $actual instead of $expected';
+    }
   }
-  static function reject(fn:Void->Void):Void {
+  static function reject(fn:() -> Void):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     if (!failed) throw "Invalid hydraulic dimensions or pressure accepted";

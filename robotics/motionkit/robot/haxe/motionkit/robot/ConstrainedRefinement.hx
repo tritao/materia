@@ -22,7 +22,9 @@ class ConstrainedRefinement {
       costs:Array<mk_refinement_cost>):Array<RedundancyCurve> {
     var n = distances.length, d = lower.length;
     if (n < 2 || d < 1 || upper.length != d || velocity.length != d || acceleration.length != d || bounds == null
-      || costs == null) throw "Constrained refinement requires aligned redundant coordinates";
+      || costs == null) {
+      throw "Constrained refinement requires aligned redundant coordinates";
+    }
     if (drives != null && (drives.feed.length != n || drives.feedGradient.length != n))
       throw "Refinement feeds must align with sample knots";
     var limits = new mk_refinement_limits();
@@ -52,19 +54,25 @@ class ConstrainedRefinement {
     }
     var solved = MotionKitNative.mk_refine_redundancy(limits, samples, bounds, costs);
     if (solved.status != TrajectoryCoreConstants.MK_OK) {
-      if (drives != null) for (j in 0...d) {
-        var from:Null<Float> = null, to:Null<Float> = null;
-        for (bound in bounds) if (bound.get_derivative() == 0 && bound.get_lower() == bound.get_upper()) {
-          var unit = true;
-          for (c in 0...d) if (bound.get_coefficients(c) != (c == j ? 1 : 0)) unit = false;
-          if (unit && bound.get_sample() == 0) from = bound.get_lower();
-          if (unit && bound.get_sample() == n - 1) to = bound.get_lower();
-        }
-        if (from != null && to != null) {
-          var travel = Math.abs(to - from), seconds = 0.0;
-          for (i in 0...n - 1) seconds += (distances[i + 1] - distances[i]) / drives.feed[i];
-          if (travel > velocity[j] * seconds * (1 + 1e-8))
-            throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';
+      if (drives != null) {
+        for (j in 0...d) {
+          var from:Null<Float> = null, to:Null<Float> = null;
+          for (bound in bounds) {
+            if (bound.get_derivative() == 0 && bound.get_lower() == bound.get_upper()) {
+              var unit = true;
+              for (c in 0...d) {
+                if (bound.get_coefficients(c) != (c == j ? 1 : 0)) unit = false;
+              }
+              if (unit && bound.get_sample() == 0) from = bound.get_lower();
+              if (unit && bound.get_sample() == n - 1) to = bound.get_lower();
+            }
+          }
+          if (from != null && to != null) {
+            var travel = Math.abs(to - from), seconds = 0.0;
+            for (i in 0...n - 1) seconds += (distances[i + 1] - distances[i]) / drives.feed[i];
+            if (travel > velocity[j] * seconds * (1 + 1e-8))
+              throw 'Refinement coordinate $j cannot sustain the planned feed; sustainable feed scale at most ${velocity[j]*seconds/travel}';
+          }
         }
       }
       if (solved.status == TrajectoryCoreConstants.MK_ERROR_LIMIT)

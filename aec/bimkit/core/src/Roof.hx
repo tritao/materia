@@ -60,7 +60,9 @@ struct Roof {
   public final netArea:Float;
 
   public function owner(part:RoofTrim):String {
-    for (o in openings) if (part.id == o.id || part.id.startsWith(o.id + ":derived:")) return o.id;
+    for (o in openings) {
+      if (part.id == o.id || part.id.startsWith(o.id + ":derived:")) return o.id;
+    }
     return spec.id;
   }
   public final netSurfaceM2:Float;
@@ -83,12 +85,14 @@ struct Roof {
     // A gable can cross several panels. Interpolate the actual perimeter
     // instead of assuming that its highest point is in the middle.
     final u = (edge.start + edge.end) / 2;
-    for (segment in surface.edges) if (segment.kind == Perimeter) {
-      final a = surface.vertices[segment.a], b = surface.vertices[segment.b];
-      if ((edge.horizontal ? a.y : a.x) != edge.at || (edge.horizontal ? b.y : b.x) != edge.at) continue;
-      final l = edge.horizontal ? a.x : a.y, r = edge.horizontal ? b.x : b.y;
-      if (l != r && u >= Math.min(l, r) && u <= Math.max(l, r))
-        return a.z + (b.z - a.z) * (u - l) / (r - l) + spec.finishedDepth();
+    for (segment in surface.edges) {
+      if (segment.kind == Perimeter) {
+        final a = surface.vertices[segment.a], b = surface.vertices[segment.b];
+        if ((edge.horizontal ? a.y : a.x) != edge.at || (edge.horizontal ? b.y : b.x) != edge.at) continue;
+        final l = edge.horizontal ? a.x : a.y, r = edge.horizontal ? b.x : b.y;
+        if (l != r && u >= Math.min(l, r) && u <= Math.max(l, r))
+          return a.z + (b.z - a.z) * (u - l) / (r - l) + spec.finishedDepth();
+      }
     }
     return low + spec.finishedDepth();
   }
@@ -112,9 +116,11 @@ struct Roof {
   /** Underside on the cross-section through the centre of the roof. */
   public function underside(u:Float):Float {
     final paths = surface.sections(!alongX(), alongX() ? (west + east) / 2 : (south + north) / 2);
-    for (points in paths) for (i in 1...points.length) {
-      final a = points[i - 1], b = points[i];
-      if (u >= a.u && u <= b.u) return a.z + (b.z - a.z) * ((u - a.u) / (b.u - a.u));
+    for (points in paths) {
+      for (i in 1...points.length) {
+        final a = points[i - 1], b = points[i];
+        if (u >= a.u && u <= b.u) return a.z + (b.z - a.z) * ((u - a.u) / (b.u - a.u));
+      }
     }
     throw new Exception("Outside roof span");
   }
@@ -149,8 +155,9 @@ struct Roof {
       if (!s.framed() || s.assembly != null || cover.wallContribution != "" || cover.layers.length == 0)
         return Err('Roof #${s.id} needs a plain covering assembly and a separate cassette depth');
       if ((s.form != "gable" && s.form != "mono") || s.skylights.length > 0 || s.penetrations.length > 0
-        || s.dormers.length > 0)
+        || s.dormers.length > 0) {
         return Err('Cassette covering requires an uninterrupted rectangular gable or mono roof');
+      }
     }
     switch s.form {
       case "flat": if (s.pitch != 0) return Err("Flat roof pitch must be zero");
@@ -176,11 +183,17 @@ struct Roof {
       right = Math.max(right, c);
       top = Math.max(top, d);
     }
-    for (loop in loops) for (p in loop.points) include(p.x, p.y, p.x, p.y);
+    for (loop in loops) {
+      for (p in loop.points) include(p.x, p.y, p.x, p.y);
+    }
     // Direct BIMKit clients may supply spaces without a boundary graph.
-    if (loops.length == 0) for (space in level.spaces) include(space.x, space.y, space.east(), space.north());
+    if (loops.length == 0) {
+      for (space in level.spaces) include(space.x, space.y, space.east(), space.north());
+    }
     for (w in level.walls) include(w.left(), w.bottom(), w.right(), w.top());
-    for (c in columns) if (c.crosses(level)) include(c.left(), c.south(), c.left() + c.width, c.south() + c.depth);
+    for (c in columns) {
+      if (c.crosses(level)) include(c.left(), c.south(), c.left() + c.width, c.south() + c.depth);
+    }
     if (!(right > x && top > y)) return Err('Roof #${s.id} needs a non-empty level footprint');
     return Ok({x: x, y: y, right: right, top: top});
   }
@@ -200,7 +213,9 @@ struct Roof {
     final run = (s.form == "hip" ? Math.min(bounds.top - bounds.y, bounds.right - bounds.x)
       : s.ridge == "x" ? bounds.top - bounds.y : bounds.right - bounds.x) + 2.0 * s.overhang;
     final slopes:Array<RoofEnd.SlopeSpec> = s.form == "hip" ? s.slopes ?? [] : [];
-    for (edge in slopes) if (edge.pitch <= 0) return Err("Edge pitch must be positive");
+    for (edge in slopes) {
+      if (edge.pitch <= 0) return Err("Edge pitch must be positive");
+    }
     final plate = level.elevation * 1.0 + level.clearHeight;
     var low = plate - slope * s.overhang;
     var rise = run * slope / (s.form == "gable" || s.form == "hip" ? 2 : 1);
@@ -251,9 +266,13 @@ struct Roof {
     final heads = new Map<String, WallHead>();
     // A cut through a highest point yields each axis' full upper envelope.
     final summit = surface.vertices.find(p -> Math.abs(p.z - (low + rise)) < 1e-6);
-    if (rise > 0 && summit != null) for (wall in level.walls) if (!wall.independent() && wall.neighbor == "") {
-      final head = new WallHead(surface, wall, level, summit.x, summit.y, panels);
-      if (head.volume > 0) heads.set(wall.id, head);
+    if (rise > 0 && summit != null) {
+      for (wall in level.walls) {
+        if (!wall.independent() && wall.neighbor == "") {
+          final head = new WallHead(surface, wall, level, summit.x, summit.y, panels);
+          if (head.volume > 0) heads.set(wall.id, head);
+        }
+      }
     }
     return heads;
   }
@@ -329,8 +348,9 @@ struct Roof {
     final initialArea = geom.panels?.area ?? ((geom.east - geom.west) * (geom.north - geom.south));
     final initialSurface = surface.surfaceAreaM2();
     if (s.cassetteCover != null && (surface.faces.length != (s.form == "gable" ? 2 : 1)
-      || surface.faces.exists(f -> f.length != 4) || geom.low + geom.rise + s.finishedDepth() > 2147483647.0))
+      || surface.faces.exists(f -> f.length != 4) || geom.low + geom.rise + s.finishedDepth() > 2147483647.0)) {
       return Err('Invalid cassette covering extent on roof #${s.id}');
+    }
     final details = try resolveOpeningsAndTrim(s, level, levels, surface, geom.ends, geom.low, geom.west, geom.south,
       geom.east, geom.north, ground, flow, exposure, initialArea, initialSurface);
     final layers = PanelLayer.resolve(s.assembly, details.area);

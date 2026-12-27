@@ -27,7 +27,7 @@ class QpStepResult {
     this.step = step;
     this.status = status;
     this.iterations = iterations;
-    this.relaxed = relaxed == null ? [] : relaxed;
+    this.relaxed = relaxed ?? [];
   }
 
   public function solved():Bool return status == KinematicsKitNativeConstants.KK_QP_SOLVED;
@@ -64,12 +64,13 @@ class NativeQpStep implements std.Disposable {
       lower:Array<Float>,
       upper:Array<Float>,
       damping:Float,
-      ?tolerance:Float = 1e-9,
-      ?maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
+      tolerance:Float = 1e-9,
+      maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
     if (disposed) throw new Exception("Native QP step has been disposed");
-    if (maxIterations == 0)
+    if (maxIterations == 0) {
       return Err(MaxIterations(new QpStepResult([for (_ in 0...width) 0.0],
         KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS, 0)));
+    }
     var result = KinematicsKitNative.kk_qp_solve(owner.borrow(),
       jacobian,
       residual,
@@ -99,12 +100,13 @@ class NativeQpStep implements std.Disposable {
       rowLower:Array<Float>,
       rowUpper:Array<Float>,
       damping:Float,
-      ?tolerance:Float = 1e-9,
-      ?maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
+      tolerance:Float = 1e-9,
+      maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
     if (disposed) throw new Exception("Native QP step has been disposed");
-    if (maxIterations == 0)
+    if (maxIterations == 0) {
       return Err(MaxIterations(new QpStepResult([for (_ in 0...width) 0.0],
         KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS, 0)));
+    }
     var set = KinematicsKitNative.kk_qp_set_rows(owner.borrow(), constraint, rowLower, rowUpper);
     if (set != KinematicsKitNativeConstants.KK_OK)
       throw new Exception('Native QP rows failed with error $set');

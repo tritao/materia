@@ -36,7 +36,7 @@ class ExtrusionStockPlan {
   public private(set) var kerfLoss:Float = 0;
   public private(set) var reusableLength:Float = 0;
   public private(set) var scrapLength:Float = 0;
-  static inline var EPS = 0.000001;
+  static inline final EPS = 0.000001;
 
   public function new(lines:Array<ExtrusionCutLine>,
       stockLengths:Array<Float>,
@@ -49,7 +49,7 @@ class ExtrusionStockPlan {
     var stocks:Array<Float> = [];
     for (value in stockLengths) {
       positive(value);
-      if (stocks.indexOf(value) < 0) stocks.push(value);
+      if (!stocks.contains(value)) stocks.push(value);
     }
     std.Comparison.sort(stocks);
     this.kerf = kerf;
@@ -70,13 +70,15 @@ class ExtrusionStockPlan {
       for (_ in 0...line.quantity) group.push(line.length);
     }
     var offcutCount = 0;
-    if (offcuts != null) for (item in offcuts) {
-      positive(item.length);
-      quantity(item.quantity);
-      offcutCount += item.quantity;
-      if (offcutCount > 100000) throw "Offcut inventory exceeds 100000 bars";
-      if (item.profile == "") throw "Offcut profile is required";
-      inventory.push(item);
+    if (offcuts != null) {
+      for (item in offcuts) {
+        positive(item.length);
+        quantity(item.quantity);
+        offcutCount += item.quantity;
+        if (offcutCount > 100000) throw "Offcut inventory exceeds 100000 bars";
+        if (item.profile == "") throw "Offcut profile is required";
+        inventory.push(item);
+      }
     }
     var profiles = [for (profile in groups.keys()) profile];
     std.Comparison.sort(profiles);
@@ -84,7 +86,11 @@ class ExtrusionStockPlan {
       var pending = groups.get(profile);
       pending.sort((a, b) -> std.Comparison.compare(b, a));
       var available:Array<Float> = [];
-      for (item in inventory) if (item.profile == profile) for (_ in 0...item.quantity) available.push(item.length);
+      for (item in inventory) {
+        if (item.profile == profile) {
+          for (_ in 0...item.quantity) available.push(item.length);
+        }
+      }
       // Short offcuts first, preserving long stock when a shorter one can do the job.
       std.Comparison.sort(available);
       for (length in available) {
@@ -102,9 +108,10 @@ class ExtrusionStockPlan {
           // A new bar must fit the longest remaining cut, avoiding starvation.
           if (candidate.cuts[0] != pending[0]) continue;
           if (best == null || candidate.remaining / candidate.length < best.remaining / best.length - EPS
-            || Math.abs(candidate.remaining / candidate.length - best.remaining / best.length) <= EPS
-            && candidate.length < best.length)
+            || (Math.abs(candidate.remaining / candidate.length - best.remaining / best.length) <= EPS
+            && candidate.length < best.length)) {
             best = candidate;
+          }
         }
         if (best == null) throw "No stock length can fit " + profile + " × " + pending[0] + " mm including kerf";
         pack(profile, best.length, false, pending, true);
@@ -131,7 +138,7 @@ class ExtrusionStockPlan {
     var selected:Array<Int> = [];
     for (i in 0...pending.length) {
       var cut = pending[i], gap = remaining - cut;
-      if (gap < -EPS || gap > EPS && gap + EPS < kerf) continue;
+      if (gap < -EPS || (gap > EPS && gap + EPS < kerf)) continue;
       var loss = gap <= EPS ? 0 : kerf;
       cuts.push(cut);
       selected.push(i);
@@ -154,18 +161,22 @@ class ExtrusionStockPlan {
 
   public function purchases():Array<ExtrusionPurchase> {
     var result:Array<ExtrusionPurchase> = [];
-    for (bar in bars) if (!bar.reused) {
-      var found = false;
-      for (i in 0...result.length) if (result[i].profile == bar.profile && result[i].length == bar.length) {
-        result[i] = {
-          profile: result[i].profile,
-          length: result[i].length,
-          quantity: result[i].quantity + 1
-        };
-        found = true;
-        break;
+    for (bar in bars) {
+      if (!bar.reused) {
+        var found = false;
+        for (i in 0...result.length) {
+          if (result[i].profile == bar.profile && result[i].length == bar.length) {
+            result[i] = {
+              profile: result[i].profile,
+              length: result[i].length,
+              quantity: result[i].quantity + 1
+            };
+            found = true;
+            break;
+          }
+        }
+        if (!found) result.push({profile: bar.profile, length: bar.length, quantity: 1});
       }
-      if (!found) result.push({profile: bar.profile, length: bar.length, quantity: 1});
     }
     result.sort((a, b) -> a.profile == b.profile ? std.Comparison.compare(a.length, b.length)
       : std.Comparison.compare(a.profile, b.profile));

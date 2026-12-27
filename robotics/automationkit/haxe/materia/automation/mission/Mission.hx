@@ -13,7 +13,9 @@ class Mission {
 
   public function new(id:String, name:String, tasks:Array<Task>) {
     if (id == null || id == "" || name == null || name == ""
-      || tasks == null || tasks.length == 0) throw "Mission requires an ID, name, and at least one task";
+      || tasks == null || tasks.length == 0) {
+      throw "Mission requires an ID, name, and at least one task";
+    }
     this.id = id;
     this.name = name;
     work = [];
@@ -33,7 +35,9 @@ class Mission {
     if (!(switch (status) {
       case Pending: true;
       default: false;
-    })) throw "Only a pending mission can start";
+    })) {
+      throw "Only a pending mission can start";
+    }
     status = Running;
   }
 
@@ -41,7 +45,9 @@ class Mission {
     if (!(switch (status) {
       case Running: true;
       default: false;
-    })) throw "Only a running mission can complete tasks";
+    })) {
+      throw "Only a running mission can complete tasks";
+    }
     taskIndex++;
     if (taskIndex == work.length) status = Succeeded;
   }
@@ -50,7 +56,9 @@ class Mission {
     if (isTerminal() || (switch (status) {
       case Pending: true;
       default: false;
-    })) throw "Only a running mission can fail";
+    })) {
+      throw "Only a running mission can fail";
+    }
     if (message == null || message == "") throw "Mission failure requires a message";
     status = Failed(message);
   }

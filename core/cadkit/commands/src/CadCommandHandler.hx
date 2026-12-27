@@ -2,7 +2,6 @@ package cadkit.commands;
 
 import cadkit.Shape;
 import cadkit.commands.CadCommandService;
-import cadkit.commands.CadExportHelpers;
 import cadkit.parametric.BlueprintCompiler;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -116,9 +115,10 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     final parameter = parametersOf(feature).find(item -> item.name == name);
     if (parameter == null) return Err(CadCommandError("unknown_parameter", 'Feature $id has no parameter "$name"'));
     final owner = open.namedParameters().find(item -> item.contains(parameter));
-    if (owner != null && owner.role != ParameterRole.Editable)
+    if (owner != null && owner.role != ParameterRole.Editable) {
       return Err(CadCommandError("read_only_parameter",
         'Parameter "$name" follows "${owner.name}", which is ${owner.role}'));
+    }
     _ = try change(open, () -> parameter.set(request.value));
     return Ok(describeParameter(open, feature, parameter));
   }
@@ -129,7 +129,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   public function addCylinder(request:AddCylinderRequest):Result<CadFeature, CadCommandError>
     return add(() -> CylinderAlongFeature.upZ(request.radius, request.height), request.label);
 
-  function add(make:Void->Feature, label:String):Result<CadFeature, CadCommandError> {
+  function add(make:() -> Feature, label:String):Result<CadFeature, CadCommandError> {
     final open = try current();
     final feature = try change(open, () -> {
       final made = open.add(make());
@@ -142,7 +142,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
   }
 
   /** Makes an edit as one step of the undo history, or leaves the document as it was when the edit or its evaluation fails. */
-  static function change<T>(open:Document, edit:Void->T):Result<T, CadCommandError> {
+  static function change<T>(open:Document, edit:() -> T):Result<T, CadCommandError> {
     if (open.hasActiveTransaction())
       return Err(CadCommandError("busy", "Another edit of the document is not finished"));
     final transaction = open.beginTransaction();
@@ -496,7 +496,7 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
     case Unknown: "unknown";
   }
 
-  function step(verb:String, move:Document->Bool):Result<CadDocumentSummary, CadCommandError> {
+  function step(verb:String, move:(Document) -> Bool):Result<CadDocumentSummary, CadCommandError> {
     final open = try current();
     if (open.hasActiveTransaction())
       return Err(CadCommandError("busy", "Another edit of the document is not finished"));

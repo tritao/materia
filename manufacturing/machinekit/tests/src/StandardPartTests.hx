@@ -336,10 +336,11 @@ class StandardPartTests {
     var unnamedGroove = new SteppedShaft([{diameter: 8, length: 20}], null, null, [
       {z0: 5, width: 1.2, diameter: 7.6}
     ]);
-    for (original in [detailedShaft, unnamedGroove])
+    for (original in [detailedShaft, unnamedGroove]) {
       check(SteppedShaft.fromRecipe(original.recipeValues()).designation == original.designation,
         "a shaft's recipe rebuilds it when its optional shoulder and groove fields are absent");
-    var shaftBom = new machinekit.component.Bom();
+    }
+    var shaftBom = new Bom();
     shaftBom.addComponent(detailedShaft);
     shaftBom.addComponent(otherDetailedShaft);
     check(shaftBom.lines().length == 2, "different shaft features remain separate in the BOM");
@@ -353,9 +354,10 @@ class StandardPartTests {
     check(bounds(detailedPreview).maxX <= 6.001, "detailed shaft shoulder envelope");
     check(detailedPreview.shape.threadedFaces().length == 2, "detailed shaft marks both threaded ends");
     var shaftFaces = detailedPreview.shape.elementNames(CadKit.ShapeKind.Face);
-    for (edge in ["input-thread", "output-thread", "undercut-1", "input-chamfer", "section-1", "section-2"])
-      check([for (name in shaftFaces) if (name.indexOf(':e.$edge)') >= 0) name].length == 1,
+    for (edge in ["input-thread", "output-thread", "undercut-1", "input-chamfer", "section-1", "section-2"]) {
+      check([for (name in shaftFaces) if (name.contains(':e.$edge)')) name].length == 1,
         'detailed shaft names its $edge face: $shaftFaces');
+    }
     detailedPreview.close();
     detailedEnvelope.close();
 

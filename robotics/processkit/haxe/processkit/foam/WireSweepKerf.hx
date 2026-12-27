@@ -37,10 +37,12 @@ class WireSweepKerf {
       wireDiameter:Float) {
     if (before.length != 6 || after.length != 6 || stationNormal.length != 3 || !Math.isFinite(seconds)
       || seconds <= 0 || !Math.isFinite(powerPerLength) || powerPerLength < 0 || !Math.isFinite(wireDiameter)
-      || wireDiameter <= 0 || wireDiameter > material.maxKerf)
+      || wireDiameter <= 0 || wireDiameter > material.maxKerf) {
       throw "Wire sweep kerf needs finite guide observations, elapsed time, power and covered diameter";
-    for (value in before.concat(after).concat(stationNormal))
+    }
+    for (value in before.concat(after).concat(stationNormal)) {
       if (!Math.isFinite(value)) throw "Wire sweep kerf observations must be finite";
+    }
     var length = norm(stationNormal);
     if (!(length > 0) || !Math.isFinite(length)) throw "Wire sweep kerf needs a nonzero station normal";
     a = before.copy();
@@ -53,8 +55,9 @@ class WireSweepKerf {
     this.material = material;
     power = powerPerLength;
     diameter = wireDiameter;
-    for (value in d.concat(change).concat(velocity).concat(velocityChange))
+    for (value in d.concat(change).concat(velocity).concat(velocityChange)) {
       if (!Math.isFinite(value)) throw "Wire sweep kerf arithmetic overflow";
+    }
   }
 
   /** All cells are resolved before returning. Excessive work refuses without
@@ -63,8 +66,9 @@ class WireSweepKerf {
   public function pieces(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24,
       sMin:Float = 0, sMax:Float = 1):Array<WireKerfPiece> {
     if (!Math.isFinite(radiusTolerance) || radiusTolerance <= 0 || maxCells < 1 || maxDepth < 0 || maxDepth > 48
-      || !Math.isFinite(sMin) || !Math.isFinite(sMax) || sMin < 0 || sMax > 1 || sMin >= sMax)
+      || !Math.isFinite(sMin) || !Math.isFinite(sMax) || sMin < 0 || sMax > 1 || sMin >= sMax) {
       throw "Wire sweep kerf needs positive accuracy and finite subdivision budgets";
+    }
     var result:Array<WireKerfPiece> = [];
     var cells = 0;
     function visit(s0:Float, s1:Float, t0:Float, t1:Float, depth:Int):Void {
@@ -126,7 +130,7 @@ class WireSweepKerf {
   }
 
   function range(s0:Float, s1:Float, t0:Float, t1:Float):{min:Float, max:Float} {
-    var directions = [for (t in [t0, t1])[for (i in 0...3) d[i] + t * change[i]]];
+    var directions = [for (t in [t0, t1]) [for (i in 0...3) d[i] + t * change[i]]];
     var span = normRange(directions);
     if (!(span.min > 0)) throw "Wire sweep has unresolved coincident guides";
     var dots = [for (v in directions) dot(v, normal)];
@@ -151,7 +155,10 @@ class WireSweepKerf {
     var low = Math.max(diameter, Math.min(material.maxKerf * cosMin, Math.max(material.minKerf * cosMin, baseMin))) / 2;
     var high = Math.max(diameter,
       Math.min(material.maxKerf * cosMax, Math.max(material.minKerf * cosMax, baseMax))) / 2;
-    if (power == 0) low = high = diameter / 2;
+    if (power == 0) {
+      low = diameter / 2;
+      high = diameter / 2;
+    }
     var padding = 256 * 2.220446049250313e-16 * Math.max(material.maxKerf, diameter);
     if (!Math.isFinite(low) || !Math.isFinite(high) || high < low) throw "Wire sweep kerf bound overflow";
     return {min: Math.max(diameter / 2, low - padding), max: high + padding};

@@ -45,7 +45,7 @@ class PressBrakeInterface {
     }
     if (alarm == None) {
       if ((stroke ? 1 : 0) + (clamp ? 1 : 0) + (open ? 1 : 0) > 1) fail(ConflictingRequests);
-      else if (phase != Idle && (input.programStep != step || phase != Positioning && input.configuredStep != step))
+      else if (phase != Idle && (input.programStep != step || (phase != Positioning && input.configuredStep != step)))
         fail(ProgramChanged);
       else if (phase == Positioning && (!input.atTop || !input.decompressed)) fail(PositioningLost);
       else if ((phase == Decompressing || phase == Opening) && input.holdAfterDecompression && !extractionRequested)
@@ -53,8 +53,10 @@ class PressBrakeInterface {
       else if (phase == AwaitingExtraction && !input.decompressed) fail(OpenInterlock);
       else if (phase == AwaitingExtraction && extractionReadyPublished && !input.ramStationary)
         fail(ExtractionHoldLost);
-      else if ((phase == AwaitingExtraction || phase == Decompressing && extractionRequested) && !input.holding
-        && !extractionClearance) fail(RobotHoldLost);
+      else if ((phase == AwaitingExtraction || (phase == Decompressing && extractionRequested)) && !input.holding
+        && !extractionClearance) {
+        fail(RobotHoldLost);
+      }
       else if (phase == ClosingToClamp && (!input.fingerLeft || !input.fingerRight)) fail(RegistrationLost);
       else if (phase == ClosingToClamp && !input.holding) fail(RobotHoldLost);
       else if (phase != Idle && phase != Positioning && !input.depthStopInPosition) fail(PositioningLost);
@@ -63,15 +65,18 @@ class PressBrakeInterface {
     }
     // A deliberate clamp-only regrip can resume the same configured stroke after the robot re-seals.
     if (alarm == None && resume) {
-      if (!input.atClamp || input.decompressed || !input.holding) fail(StrokeInterlock);
+      if (!input.atClamp || input.decompressed || !input.holding) {
+        fail(StrokeInterlock);
+      }
       else {
         clampOnly = false;
         begin(Withdrawing);
       }
     } else if (alarm == None && (stroke || clamp)) {
       if (!input.atTop || !input.decompressed || !input.axesInPosition || !input.depthStopInPosition
-        || input.programStep != input.configuredStep || !input.fingerLeft || !input.fingerRight || !input.holding)
+        || input.programStep != input.configuredStep || !input.fingerLeft || !input.fingerRight || !input.holding) {
         fail(StrokeInterlock);
+      }
       else {
         step = input.programStep;
         clampOnly = clamp;
@@ -79,8 +84,10 @@ class PressBrakeInterface {
       }
     }
     if (alarm == None && open) {
-      if (!((phase == Clamped || phase == Withdrawing) && input.atClamp || phase == Bottom && input.atBottom)
-        || (!input.holding && !input.clear) || input.holdAfterDecompression && !input.holding) fail(OpenInterlock);
+      if (!(((phase == Clamped || phase == Withdrawing) && input.atClamp) || (phase == Bottom && input.atBottom))
+        || (!input.holding && !input.clear) || (input.holdAfterDecompression && !input.holding)) {
+        fail(OpenInterlock);
+      }
       else {
         extractionRequested = input.holdAfterDecompression;
         begin(Decompressing);
@@ -147,7 +154,7 @@ class PressBrakeInterface {
       owned,
       input.atBottom,
       input.decompressed,
-      owned && phase != Clamped || phase == Opening,
+      (owned && phase != Clamped) || phase == Opening,
       input.ramPositionMm,
       input.fingerLeft,
       input.fingerRight,

@@ -52,11 +52,13 @@ class WireTests {
     var meshes = stock.contourComponents();
     Assert.check(meshes.length == 2, "both pieces have separate preview contours");
     var lower = false, upper = false;
-    for (entry in meshes) for (k in 0...entry.mesh.vertexCount) {
-      var z = entry.mesh.positions.getFloat(k * 12 + 8);
-      lower = lower || Math.abs(z - 0.00475) < 1e-8;
-      upper = upper || Math.abs(z - 0.00525) < 1e-8;
-      Assert.check(z <= 0.00475001 || z >= 0.00524999, "component preview leaves thin kerf open");
+    for (entry in meshes) {
+      for (k in 0...entry.mesh.vertexCount) {
+        var z = entry.mesh.positions.getFloat(k * 12 + 8);
+        lower = lower || Math.abs(z - 0.00475) < 1e-8;
+        upper = upper || Math.abs(z - 0.00525) < 1e-8;
+        Assert.check(z <= 0.00475001 || z >= 0.00524999, "component preview leaves thin kerf open");
+      }
     }
     Assert.check(lower && upper, "component preview shows both kerf faces");
     Assert.near(stock.volume(), pieces[0].volume + pieces[1].volume, "component preview preserves stock");

@@ -120,8 +120,10 @@ class BaseCabinets implements WallContribution {
   public static function cutList(building:Building):String {
     final csv = new StringBuilder();
     csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
-    for (storey in building.storeys) for (wall in storey.walls)
-      appendCsvRows(csv, storey.id, wall.id, parts(wall, storey));
+    for (storey in building.storeys) {
+      for (wall in storey.walls)
+        appendCsvRows(csv, storey.id, wall.id, parts(wall, storey));
+    }
     return csv.toString();
   }
 

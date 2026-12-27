@@ -47,7 +47,7 @@ class MachiningOverlay {
   /** Derived cuts for `instancePath`, or an empty array when none apply. */
   public function cutsFor(instancePath:String):ReadonlyArray<HoleSpec> {
     final cuts = byInstance.get(instancePath);
-    return cuts == null ? EMPTY_CUTS : cuts;
+    return cuts ?? EMPTY_CUTS;
   }
 
   /** Whether `instancePath` has at least one derived hole cut in this overlay. */

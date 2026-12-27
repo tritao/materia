@@ -37,7 +37,7 @@ class RuledCurves {
       var left = region(a, sync[i - 1].a, sync[i].a);
       var right = region(b, sync[i - 1].b, sync[i].b);
       var fractions = left.fractions.concat(right.fractions);
-      fractions.sort((x, y) -> x < y ? -1 : (x > y ? 1 : 0));
+      fractions.sort((x, y) -> std.Comparison.compare(x, y));
       var previous = 0.0;
       for (fraction in fractions) {
         if (fraction <= previous) continue;

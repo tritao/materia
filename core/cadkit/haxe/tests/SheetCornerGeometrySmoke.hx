@@ -17,7 +17,7 @@ class SheetCornerGeometrySmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label + ": " + actual + " != " + expected);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();
@@ -53,8 +53,10 @@ class SheetCornerGeometrySmoke {
         new Vector(Math.sin(angle), 0, Math.cos(angle)));
       var offsets = CornerGeometry.of(outline, edge, first, outline, edge, mate, 2, Gap, 0.75);
       var signed:Array<Float> = [];
-      for (depth in [0.0, -2.0]) signed.push(first.toWorld(new Vector(20 + offsets.first,
-        20, depth)).subtract(mate.origin).dot(mate.normal));
+      for (depth in [0.0, -2.0]) {
+        signed.push(first.toWorld(new Vector(20 + offsets.first,
+          20, depth)).subtract(mate.origin).dot(mate.normal));
+      }
       near(Math.max(signed[0], signed[1]), -2.75, "oblique entire thickness clears mate slab");
       signed = [];
       for (depth in [0.0, -2.0]) signed.push(-mate.toWorld(new Vector(20 + offsets.second, 20, depth)).z);
@@ -64,8 +66,10 @@ class SheetCornerGeometrySmoke {
       near(swapped.second, offsets.first, "oblique mate gap is independent of selection order");
       var overlap = CornerGeometry.of(outline, edge, first, outline, edge, mate, 2, OverlapFirst, 0.75, 1.25);
       signed = [];
-      for (depth in [0.0, -2.0]) signed.push(first.toWorld(new Vector(20 + overlap.first,
-        20, depth)).subtract(mate.origin).dot(mate.normal));
+      for (depth in [0.0, -2.0]) {
+        signed.push(first.toWorld(new Vector(20 + overlap.first,
+          20, depth)).subtract(mate.origin).dot(mate.normal));
+      }
       near(Math.min(signed[0], signed[1]), 1.25, "oblique overlap clears far face over entire thickness");
     }
     diagnosis("sheet.corner-planes", () -> {

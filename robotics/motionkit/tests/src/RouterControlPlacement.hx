@@ -39,8 +39,12 @@ class RouterControlPlacement {
       entry = value;
       sourceSha256 = Sha256.digest(Bytes.ofString(text)).toHex();
       if ((xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) throw "Router placement signs must be +/-1";
-      for (coord in origin) if (coord < -0.5
-        || coord > 3.5) throw "Router placement exceeds the existing fixture travel";
+      for (coord in origin) {
+        if (coord < -0.5
+          || coord > 3.5) {
+          throw "Router placement exceeds the existing fixture travel";
+        }
+      }
     }
   }
 
@@ -58,7 +62,7 @@ class RouterControlPlacement {
   ]));
 
   static function finite(value:Null<JsonValue>):Float {
-    var number = value == null ? null : value.asNumber();
+    var number = value?.asNumber();
     if (number == null || !Math.isFinite(number)) throw "Router placement needs finite numbers";
     return number;
   }

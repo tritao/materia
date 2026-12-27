@@ -19,9 +19,11 @@ class RoomDetails {
       final target = doc.byId(id);
       if (target == null) return Err("Missing room");
       final field = target.field(change.key);
-      if (field != null) switch field.expression {
-        case Text(_):
-        default: return Err('Edit the ${change.key} expression in HXON');
+      if (field != null) {
+        switch field.expression {
+          case Text(_):
+          default: return Err('Edit the ${change.key} expression in HXON');
+        }
       }
       doc = switch doc.setField(target, change.key, Json.print(Text(change.value))) {
         case Ok(next): next;

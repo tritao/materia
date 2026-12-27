@@ -14,20 +14,20 @@ import humankit.quality.Naturalness;
  * still on the floor. Clips are expected in place, facing +X.
  */
 class HumanGait {
-  static inline var SAMPLES:Int = 64;
+  static inline final SAMPLES:Int = 64;
   /** A foot within this height of its lowest point counts as planted, in metres. */
-  static inline var PLANTED_HEIGHT:Float = 0.015;
+  static inline final PLANTED_HEIGHT:Float = 0.015;
   /** How long the idle pose takes to fade into a walk, as `HumanWalker` fades it. */
-  static inline var FADE:Float = 0.3;
+  static inline final FADE:Float = 0.3;
 
   public final clip:Int;
   /** Metres per second at playback rate 1. */
   public final naturalSpeed:Float;
   /**
-	 * Seconds into the clip where a walk from standing should begin: the moment in the cycle when the feet are nearest
-	 * where they stand at idle, one foot planted under the body and the other passing it. Starting there, the fade from idle
-	 * drags the feet a few centimetres; starting at the top of the cycle drags them across a stride.
-	 */
+   * Seconds into the clip where a walk from standing should begin: the moment in the cycle when the feet are nearest
+   * where they stand at idle, one foot planted under the body and the other passing it. Starting there, the fade from idle
+   * drags the feet a few centimetres; starting at the top of the cycle drags them across a stride.
+   */
   public final startTime:Float;
 
   function new(clip:Int, naturalSpeed:Float, startTime:Float) {
@@ -37,11 +37,11 @@ class HumanGait {
   }
 
   /**
-	 * How far a foot that stands at idle would slide, predicted, if a walk began at `candidate` (a sample of the cycle):
-	 * the idle pose fades into the clip over `FADE` seconds while the body accelerates to `speed`, the clip running at the
-	 * body's pace. A foot counts as planted while it is low and slow, as `Naturalness` counts it, and its slide is how far it
-	 * has moved from where it stood. The feet are blended in the pelvis's frame, which is close to how the poses blend.
-	 */
+   * How far a foot that stands at idle would slide, predicted, if a walk began at `candidate` (a sample of the cycle):
+   * the idle pose fades into the clip over `FADE` seconds while the body accelerates to `speed`, the clip running at the
+   * body's pace. A foot counts as planted while it is low and slow, as `Naturalness` counts it, and its slide is how far it
+   * has moved from where it stood. The feet are blended in the pelvis's frame, which is close to how the poses blend.
+   */
   static function startSlide(across:Array<Array<Array<Float>>>,
       feet:Array<Array<Array<Float>>>,
       standing:Array<Array<Float>>,
@@ -91,16 +91,18 @@ class HumanGait {
         } else if (!onFloor || moved > Naturalness.UNPLANTED_SPEED) {
           plantedAt[side] = null;
           lowFor[side] = 0;
-        } else worst = Math.max(worst, Math.sqrt(Math.pow(worldX - origin[0], 2) + Math.pow(worldY - origin[1], 2)));
+        } else {
+          worst = Math.max(worst, Math.sqrt(Math.pow(worldX - origin[0], 2) + Math.pow(worldY - origin[1], 2)));
+        }
       }
     }
     return worst;
   }
 
   /**
-	 * Measures a clip of asset on rig by sampling one cycle. With `idleClip`, also finds the moment in the cycle
-	 * that best matches the feet at idle (see `startTime`); without it a walk starts at the top of the cycle.
-	 */
+   * Measures a clip of asset on rig by sampling one cycle. With `idleClip`, also finds the moment in the cycle
+   * that best matches the feet at idle (see `startTime`); without it a walk starts at the top of the cycle.
+   */
   public static function measure(asset:AnimationAsset,
       rig:HumanoidRig,
       clip:Int,

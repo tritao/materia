@@ -15,7 +15,9 @@ class FrameBar extends MachineComponent {
 
   public function new(width:Float, depth:Float, length:Float) {
     if (!Math.isFinite(width) || width <= 0 || !Math.isFinite(depth)
-      || depth <= 0 || !Math.isFinite(length) || length <= 0) throw "Frame bar needs positive dimensions";
+      || depth <= 0 || !Math.isFinite(length) || length <= 0) {
+      throw "Frame bar needs positive dimensions";
+    }
     super('FRAME-BAR-${Dimension.format(width)}-${Dimension.format(depth)}-${Dimension.format(length)}',
       "Generic end-effector frame bar",
       "aluminium 6061",
@@ -23,9 +25,10 @@ class FrameBar extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.length = length;
-    if (isExactly(FrameBar))
+    if (isExactly(FrameBar)) {
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    }
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }
@@ -46,8 +49,8 @@ class FrameBar extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(FrameBar) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("width",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("width",
     width).setNumber("depth",
     depth).setNumber("length",
     length).setToken("material",

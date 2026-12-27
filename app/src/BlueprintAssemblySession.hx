@@ -142,11 +142,11 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   @:unobservable public final integrityOverlay:BlueprintIntegrityOverlay = new BlueprintIntegrityOverlay();
 
   /** Optional listener invoked after every accepted state mutation (edit, undo, redo, retry). */
-  @:unobservable public var onChanged:Null<Void->Void> = null;
+  @:unobservable public var onChanged:Null<() -> Void> = null;
   /** Optional listener invoked whenever 3D integrity clash/floating highlights change. */
-  @:unobservable public var onIntegrityOverlayChanged:Null<Void->Void> = null;
+  @:unobservable public var onIntegrityOverlayChanged:Null<() -> Void> = null;
 
-  @:unobservable var assetResolver:Null<String->Result<String, String>>;
+  @:unobservable var assetResolver:Null<(String) -> Result<String, String>>;
   @:unobservable var authoredAssembly:Null<EvaluatedAssembly> = null;
   @:unobservable var previewSourceText:Null<String> = null;
   @:unobservable var previewAuthoredAssembly:Null<EvaluatedAssembly> = null;
@@ -219,7 +219,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     }
   }
 
-  public function new(?registry:ComponentRegistry, ?assetResolver:String->Result<String, String>,
+  public function new(?registry:ComponentRegistry, ?assetResolver:(String) -> Result<String, String>,
       ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache) {
     this.registry = registry == null ? new ComponentRegistry() : registry.fork();
     this.assetResolver = assetResolver;
@@ -326,7 +326,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Open an ADR-006 `.assembly.hxon` source string against a scoped `ComponentRegistry`. */
   public function open(source:String, registry:ComponentRegistry,
-      ?assetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
     if (blueprintCache.closed) {
       if (ownsBlueprintCache) {
         blueprintCache = new CompiledBlueprintCache();
@@ -465,7 +465,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
 
   /** Open an ADR-006 `.assembly.hxon` file from disk against a scoped `ComponentRegistry`. */
   public function openFile(filePath:String, registry:ComponentRegistry,
-      ?assetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?assetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
     final text = switch Files.readText(filePath) {
       case Ok(content): content;
       case Err(error):
@@ -1600,7 +1600,9 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   /** Resolve an occurrence's local port pose (`DatumFrame` first, falling back to compiled `TopologyAnchor` ports). */
   public function resolvePortLocalPose(occ:ResolvedOccurrence, portName:String):Null<BlueprintPose> {
     final port = occ.blueprint?.port(portName);
-    if (port != null) if (port.anchor is DatumFrame(pose)) return pose;
+    if (port != null) {
+      if (port.anchor is DatumFrame(pose)) return pose;
+    }
     return compiled(occ.id)?.port(portName)?.pose;
   }
 
@@ -1787,7 +1789,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * live viewport/session. Leaves existing state untouched if the external edit does not validate.
    */
   public function reloadExternal(diskSource:String, nextRegistry:ComponentRegistry,
-      ?nextAssetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
@@ -1831,7 +1833,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
    * installing a previously missing package), preserving all edits and undo/redo history.
    */
   public function retryWithRegistry(nextRegistry:ComponentRegistry,
-      ?nextAssetResolver:String->Result<String, String>):Result<EvaluatedAssembly, String> {
+      ?nextAssetResolver:(String) -> Result<String, String>):Result<EvaluatedAssembly, String> {
     if (closed || assembly == null) return Err("No open blueprint assembly");
     final scoped = nextRegistry.fork();
     final resolver = nextAssetResolver ?? assetResolver;
@@ -1983,8 +1985,8 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
     };
   }
 
-  function runExport(action:Void->Result<BlueprintExportSummary, String>,
-      describe:BlueprintExportSummary->String):Result<BlueprintExportSummary, String> {
+  function runExport(action:() -> Result<BlueprintExportSummary, String>,
+      describe:(BlueprintExportSummary) -> String):Result<BlueprintExportSummary, String> {
     if (closed || assembly == null) return failExport("No open blueprint assembly");
     if (fastPreviewActive || previewSourceText != null) cancelParameterPreview();
     return switch action() {
@@ -2342,7 +2344,7 @@ class BlueprintAssemblySession implements Observable implements std.Disposable {
   }
 
   static function evaluateAndCompile(candidateSource:String, reg:ComponentRegistry,
-      resolver:Null<String->Result<String, String>>, sessionOwned:Null<Map<String, CompiledBlueprint>>,
+      resolver:Null<(String) -> Result<String, String>>, sessionOwned:Null<Map<String, CompiledBlueprint>>,
       previewOwnedByHash:Null<Map<String, CompiledBlueprint>>, cache:CompiledBlueprintCache,
       registryChanged:Bool):Result<CompiledRevision, String> {
     final evaluated = try ComponentAssembly.open(candidateSource, reg);

@@ -51,10 +51,12 @@ class MountHostThreads {
     if (h.thread == null || h.thread.designation != "M8" || h.thread.pitch != 1.25 || h.extent != Blind || h.depth
       != expected.depth || h.threadDepth != expected.threadDepth || h.limits.policyId != expected.limits.policyId
       || rules.minEngagement != minimumEngagement(material) || rules.minTipGap != 1.25 || h.limits.minBack != 6
-      || h.limits.minWall != 8) throw "Host tapping differs from its material-specific root policy";
+      || h.limits.minWall != 8) {
+      throw "Host tapping differs from its material-specific root policy";
+    }
   }
   /** Conservative half-cylinder shear area at diameter (major minus pitch); assumed host yield / sqrt(3),
-  * safety factor1.5. Returns allowable N; final reaction envelope still required. */
+   * safety factor1.5. Returns allowable N; final reaction envelope still required. */
   public static function strippingCapacityN(material:String, engagement:Float):Float {
     minimumEngagement(material);
     var yield = material == "steel" ? 235.0 : 240.0;

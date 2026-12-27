@@ -31,8 +31,9 @@ class MillFramePreview {
     var centreY = spindle.y;
     if (centreY + yTravel.halfTravel + yTravel.tableDepth / 2 + yTravel.clearance
       > column.y - reference.column.depth / 2 - guide.spec
-      .railHeight)
+      .railHeight) {
       throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
+    }
     var railStart = yTravel.railStart(centreY, guide), railEnd = yTravel.railEnd(centreY, guide);
     return new MillFrameLayout({
       yRailSpacing: 220,
@@ -124,7 +125,7 @@ class MillFramePreview {
     if (zAxis == null) throw "Full mill concept needs a Z axis layout";
     var result = structure(frame);
     attachSpindle(reference, result, zAxis, spindle);
-    var driven = xy as? machinekit.milling.MillXYStage;
+    var driven = xy as? MillXYStage;
     result.group("XY stage");
     result.include("xyStage", driven == null ? xy : MillFrameCovers.stage(driven));
     var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
@@ -220,15 +221,17 @@ class MillFramePreview {
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     {
       defer cache.close();
-      for (member in assembly.components()) if (member.id == "zAxis/head"
-        || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
-        || member.id.startsWith("spindle/")) {
-        var memberPose = poses.get(member.id);
-        if (memberPose == null) throw 'Missing pose for ${member.id}';
-        parts.push(AssemblyPreview.part(member.id,
-          member.component.description,
-          cache.posed(member.component, memberPose),
-          member.component.materialId));
+      for (member in assembly.components()) {
+        if (member.id == "zAxis/head"
+          || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
+          || member.id.startsWith("spindle/")) {
+          var memberPose = poses.get(member.id);
+          if (memberPose == null) throw 'Missing pose for ${member.id}';
+          parts.push(AssemblyPreview.part(member.id,
+            member.component.description,
+            cache.posed(member.component, memberPose),
+            member.component.materialId));
+        }
       }
     }
     // This static inspection scene carries no physics. CAD clearance is checked above and by the axis audits.
@@ -266,7 +269,6 @@ class MillFramePreview {
         assemblyState: model.initialState("spindle-service-review").record()
       })).unwrap();
   }
-
 
   /** Same concept report schema for previews and same-build FEM reference packets. */
   public static function writeReport(assembly:MachineAssembly,

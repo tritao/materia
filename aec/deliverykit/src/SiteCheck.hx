@@ -81,8 +81,8 @@ class SiteCheck {
       netBalanceM3 = 0.0;
     } else {
       final stages = work.stages;
-      excavationM3 = stages == null ? work.cutM3 : stages.excavationM3;
-      fillM3 = stages == null ? work.fillM3 : stages.placedM3();
+      excavationM3 = stages?.excavationM3 ?? work.cutM3;
+      fillM3 = stages?.placedM3() ?? work.fillM3;
       netBalanceM3 = work.balanceM3();
     }
 
@@ -117,7 +117,9 @@ class SiteCheck {
   function summariseBenchmarks():Void {
     if (site.benchmarks.length == 0) return;
     var ok = 0;
-    for (bm in site.benchmarks) if (site.benchmarkResidualMm(bm) != null) ok++;
+    for (bm in site.benchmarks) {
+      if (site.benchmarkResidualMm(bm) != null) ok++;
+    }
     section("Benchmarks", '$ok of ${site.benchmarks.length} on surveyed terrain');
     for (bm in site.benchmarks) {
       final residual = site.benchmarkResidualMm(bm);
@@ -132,7 +134,7 @@ class SiteCheck {
       return;
     }
     final checks = site.setbackChecks;
-    final passed = checks.filter(c -> c.compliant()).length;
+    final passed = checks.count(c -> c.compliant());
     section("Setbacks", '$passed of ${checks.length} compliant');
     for (c in checks) {
       if (c.compliant()) {
@@ -151,7 +153,7 @@ class SiteCheck {
       return;
     }
     final pairs = site.buildingConflicts;
-    final bad = pairs.filter(c -> c.hasConflict()).length;
+    final bad = pairs.count(c -> c.hasConflict());
     section("Conflicts", bad == 0 ? "none" : '$bad of ${pairs.length} pairs');
     for (pair in pairs) {
       if (pair.hasConflict()) {
@@ -172,7 +174,7 @@ class SiteCheck {
       final result = evaluateAccessRoute(route, site.parcel, buildingFootprints);
       accessChecks.push(result);
     }
-    final passed = accessChecks.filter(c -> c.compliant()).length;
+    final passed = accessChecks.count(c -> c.compliant());
     section("Access", '$passed of ${accessChecks.length} truck corridors clear');
     for (c in accessChecks) {
       if (c.compliant()) {

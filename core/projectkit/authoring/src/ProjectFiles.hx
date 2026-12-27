@@ -61,7 +61,7 @@ class ProjectFiles {
       final name = file.removePrefix(prefix);
       return readFile(root, name).mapErr(e -> file == path ? e : '$name: $e');
     });
-    final text = variant != null ? variant.source : template == null ? (try readFile(root, source)) : template;
+    final text = variant != null ? variant.source : template ?? try readFile(root, source);
     return Ok({document: try Document.parse(text).mapErr(e -> e.describe(text)), variant: variant});
   }
 
@@ -111,7 +111,7 @@ class ProjectFiles {
       if (chain.contains(id)) return Err(prefix + "assembly cycle #" + chain.concat([id]).join(" → #"));
       if (item.parts.exists(id)) continue;
       if (nested && chain.length >= MAX_NESTING) return Err(prefix + 'nesting is deeper than $MAX_NESTING levels');
-      final linked = staged == null ? (try readLink(root, directory, target).mapErr(e -> prefix + e)) : staged.get(id);
+      final linked = staged?.get(id) ?? try readLink(root, directory, target).mapErr(e -> prefix + e);
       if (linked == null) return Err(prefix + "missing staged document #" + id);
       item.parts.set(id, linked.document.source);
       if (linked.variant != null) item.partLayers.set(id, linked.variant);

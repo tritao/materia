@@ -18,18 +18,22 @@ class SteelFloorLayout {
   public static function stage(plan:Plan, rules:SteelRules, supports:SteelSupports,
       ?alternative:SteelRules):Result<Plan, String> {
     final profile = SteelPreset.floors().find(s -> s.profile == rules.floorProfile);
-    if (profile == null || rules.joistSpacing < 2 * profile.flange || !["auto", "x", "y"].contains(rules.joistAxis))
+    if (profile == null || rules.joistSpacing < 2 * profile.flange || (switch rules.joistAxis {
+      case "auto" | "x" | "y": false;
+      default: true;
+    })) {
       return Err("Check floor profile, joist spacing and span direction.");
+    }
     var current = plan;
     for (level in plan.levels) {
       final id = level.id;
-      if (rules.level != "" && rules.level != id || !plan.levels.exists(l -> l.elevation < level.elevation)) continue;
+      if ((rules.level != "" && rules.level != id) || !plan.levels.exists(l -> l.elevation < level.elevation)) continue;
       if (level.spaces.length == 0) {
         supports.reviews.push(new SupportReview(id, "No upper space for a floor"));
         continue;
       }
       final existing = level.slabs.exists(p -> p.ceiling == null);
-      if (existing && !rules.replaceFloors || level.polygons.length > 0
+      if ((existing && !rules.replaceFloors) || level.polygons.length > 0
         || level.slabs.exists(p -> p.assembly != null || p.latticePattern != "" || p.floorFoundation > 0)
         || level.frameFixings.exists(f -> f.mode != "hanger")) {
         supports.reviews.push(new SupportReview(id, "Existing or unsupported floor retained"));
@@ -81,9 +85,11 @@ class SteelFloorLayout {
     for (item in fields) {
       final block = doc.byId(id) ?? throw new Exception("Missing floor level");
       final field = block.field(item.name);
-      if (field != null) switch field.expression {
-        case Text(_), Decimal(_, _):
-        default: return Err('Preserve formula for ${item.name} on #$id');
+      if (field != null) {
+        switch field.expression {
+          case Text(_), Decimal(_, _):
+          default: return Err('Preserve formula for ${item.name} on #$id');
+        }
       }
       doc = switch doc.setField(block, item.name, item.value) {
         case Ok(next): next;
@@ -94,9 +100,11 @@ class SteelFloorLayout {
     final frame = new ResolvedFraming(staged.building);
     final bays:Array<String> = [];
     var span = 0;
-    for (run in frame.floors) if (run.storey.id == id && run.panel.ceiling == null) {
-      bays.push(run.panel.id);
-      span = span.max(run.panel.span());
+    for (run in frame.floors) {
+      if (run.storey.id == id && run.panel.ceiling == null) {
+        bays.push(run.panel.id);
+        span = span.max(run.panel.span());
+      }
     }
     if (bays.length == 0) return Err("No frameable floor bays");
     final seats = new SteelSupports();

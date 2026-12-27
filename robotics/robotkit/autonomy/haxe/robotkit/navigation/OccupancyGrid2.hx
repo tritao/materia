@@ -19,13 +19,17 @@ class OccupancyGrid2 {
       origin:Pose2,
       width:Int,
       height:Int,
-      ?frameId:String = "map",
-      ?initialValue:OccupancyCell = OccupancyCell.Unknown) {
+      frameId:String = "map",
+      initialValue:OccupancyCell = OccupancyCell.Unknown) {
     if (!Math.isFinite(resolutionMeters) || resolutionMeters <= 0.0 || origin == null
       || width <= 0 || height <= 0 || width > (0x3fffffff / height).toInt() || frameId == null || frameId
-      == "") throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";
+      == "") {
+      throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";
+    }
     if (initialValue != OccupancyCell.Unknown && initialValue != OccupancyCell.Free
-      && initialValue != OccupancyCell.Occupied) throw "OccupancyGrid2 initial value is invalid";
+      && initialValue != OccupancyCell.Occupied) {
+      throw "OccupancyGrid2 initial value is invalid";
+    }
     this.resolutionMeters = resolutionMeters;
     this.origin = new Pose2(origin.x, origin.y, origin.yaw);
     this.width = width;
@@ -45,7 +49,9 @@ class OccupancyGrid2 {
   public function setCell(x:Int, y:Int, value:OccupancyCell):Void {
     requireCell(x, y);
     if (value != OccupancyCell.Unknown
-      && value != OccupancyCell.Free && value != OccupancyCell.Occupied) throw "OccupancyGrid2 cell value is invalid";
+      && value != OccupancyCell.Free && value != OccupancyCell.Occupied) {
+      throw "OccupancyGrid2 cell value is invalid";
+    }
     values[y * width + x] = value;
   }
 
@@ -67,11 +73,13 @@ class OccupancyGrid2 {
     var minY = Math.floor((local.y - reach) / resolutionMeters);
     var maxY = Math.floor((local.y + reach) / resolutionMeters);
     for (cy in (minY < 0 ? 0 : minY)...(maxY
-      >= height ? height : maxY + 1)) for (cx in (minX < 0 ? 0 : minX)...(maxX >= width ? width : maxX + 1)) {
-      if (values[cy * width + cx] != OccupancyCell.Occupied) continue;
-      var dx = (cx + 0.5) * resolutionMeters - local.x;
-      var dy = (cy + 0.5) * resolutionMeters - local.y;
-      if (dx * dx + dy * dy <= reach * reach) return true;
+      >= height ? height : maxY + 1)) {
+      for (cx in (minX < 0 ? 0 : minX)...(maxX >= width ? width : maxX + 1)) {
+        if (values[cy * width + cx] != OccupancyCell.Occupied) continue;
+        var dx = (cx + 0.5) * resolutionMeters - local.x;
+        var dy = (cy + 0.5) * resolutionMeters - local.y;
+        if (dx * dx + dy * dy <= reach * reach) return true;
+      }
     }
     return false;
   }

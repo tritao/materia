@@ -85,13 +85,13 @@ class MoonrakerStatus {
   ]);
 
   /** The same asked of an HTTP `printer/objects/query`. */
-  public static inline var QUERY:String =
+  public static inline final QUERY:String =
     "/printer/objects/query?motion_report=live_position,live_velocity,live_extruder_velocity"
     + "&toolhead=position&extruder=temperature,target&heater_bed=temperature,target&print_stats=state,filename,message"
     + "&virtual_sdcard=progress&webhooks=state,state_message";
 
   static function number(source:Null<JsonObject>, name:String, fallback:Float = 0.0):Float {
-    var value = source == null ? null : source.field(name);
+    var value = source?.field(name);
     if (value == null || value == JsonValue.Null) return fallback;
     var parsed = value.asNumber();
     if (parsed == null) throw 'Moonraker field "$name" is not a number';
@@ -99,7 +99,7 @@ class MoonrakerStatus {
   }
 
   static function text(source:Null<JsonObject>, name:String, fallback:String = ""):String {
-    var value = source == null ? null : source.field(name);
+    var value = source?.field(name);
     if (value == null) return fallback;
     return switch value {
       case Null: fallback;
@@ -112,8 +112,8 @@ class MoonrakerStatus {
   }
 
   static function coordinates(source:Null<JsonObject>, name:String, ?fallback:Array<Float>):Array<Float> {
-    var raw = source == null ? null : source.field(name);
-    var result = fallback == null ? [0.0, 0.0, 0.0, 0.0] : fallback.copy();
+    var raw = source?.field(name);
+    var result = fallback?.copy() ?? [0.0, 0.0, 0.0, 0.0];
     if (raw == null || raw == JsonValue.Null) return result;
     var list = raw.asList();
     if (list == null) throw 'Moonraker field "$name" is not a list';
@@ -135,27 +135,27 @@ class MoonrakerStatus {
     var extruder = status.object("extruder"), bed = status.object("heater_bed");
     var stats = status.object("print_stats"), webhooks = status.object("webhooks");
     var p = previous;
-    return new MoonrakerStatus(text(stats, "state", p == null ? "" : p.state),
-      text(stats, "filename", p == null ? "" : p.filename),
-      number(status.object("virtual_sdcard"), "progress", p == null ? 0.0 : p.progress),
-      coordinates(report, "live_position", p == null ? null : p.position),
-      number(report, "live_velocity", p == null ? 0.0 : p.velocity),
-      number(report, "live_extruder_velocity", p == null ? 0.0 : p.extruderVelocity),
-      coordinates(toolhead, "position", p == null ? null : p.queuedPosition),
-      new MoonrakerHeater(temperature: number(extruder, "temperature", p == null ? 0.0 : p.extruder.temperature),
-      target: number(extruder, "target", p == null ? 0.0 : p.extruder.target)),
-      new MoonrakerHeater(temperature: number(bed, "temperature", p == null ? 0.0 : p.bed.temperature),
-      target: number(bed, "target", p == null ? 0.0 : p.bed.target)),
-      text(stats, "message", p == null ? "" : p.message),
-      text(webhooks, "state", p == null ? "" : p.klippyState),
-      text(webhooks, "state_message", p == null ? "" : p.klippyMessage));
+    return new MoonrakerStatus(text(stats, "state", p?.state ?? ""),
+      text(stats, "filename", p?.filename ?? ""),
+      number(status.object("virtual_sdcard"), "progress", p?.progress ?? 0.0),
+      coordinates(report, "live_position", p?.position),
+      number(report, "live_velocity", p?.velocity ?? 0.0),
+      number(report, "live_extruder_velocity", p?.extruderVelocity ?? 0.0),
+      coordinates(toolhead, "position", p?.queuedPosition),
+      new MoonrakerHeater(temperature: number(extruder, "temperature", p?.extruder?.temperature ?? 0.0),
+      target: number(extruder, "target", p?.extruder?.target ?? 0.0)),
+      new MoonrakerHeater(temperature: number(bed, "temperature", p?.bed?.temperature ?? 0.0),
+      target: number(bed, "target", p?.bed?.target ?? 0.0)),
+      text(stats, "message", p?.message ?? ""),
+      text(webhooks, "state", p?.klippyState ?? ""),
+      text(webhooks, "state_message", p?.klippyMessage ?? ""));
   }
 
   /** Reads a reply to `QUERY`; a malformed reply is refused. */
   public static function parse(reply:JsonValue, ?previous:MoonrakerStatus):MoonrakerStatus {
     var root = reply.asObject();
-    var result = root == null ? null : root.object("result");
-    var status = result == null ? null : result.object("status");
+    var result = root?.object("result");
+    var status = result?.object("status");
     if (status == null) throw "Moonraker status reply has no result.status";
     return fromObjects(status, previous);
   }

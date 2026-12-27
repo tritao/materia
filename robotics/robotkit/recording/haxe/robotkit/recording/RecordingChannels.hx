@@ -26,13 +26,13 @@ class RegisteredChannel {
   public final name:String;
   public final wireClass:String;
   public final schemaData:String;
-  final encoder:RobotRecordingEntry->Bytes;
-  final decoder:Bytes->DecodedRecordingPayload;
+  final encoder:(RobotRecordingEntry) -> Bytes;
+  final decoder:(Bytes) -> DecodedRecordingPayload;
   public function new(name:String,
       wireClass:String,
       schemaData:String,
-      encoder:RobotRecordingEntry->Bytes,
-      decoder:Bytes->DecodedRecordingPayload) {
+      encoder:(RobotRecordingEntry) -> Bytes,
+      decoder:(Bytes) -> DecodedRecordingPayload) {
     this.name = name;
     this.wireClass = wireClass;
     this.schemaData = schemaData;
@@ -62,7 +62,9 @@ class RecordingChannels {
   public function register<T>(channel:RecordingChannel<T>):Void {
     if (channel == null || channel.name() == null || channel.name() == "" || channel.wireClass() == null
       || channel.wireClass() == "" || channel.schemaData() == null || channel.schemaData() == ""
-      || byName.exists(channel.name())) throw "Invalid or duplicate recording channel";
+      || byName.exists(channel.name())) {
+      throw "Invalid or duplicate recording channel";
+    }
     var entry = new RegisteredChannel(channel.name(), channel.wireClass(),
       channel.schemaData(), value -> channel.encode(channel.toWire(value)), bytes -> {
         var value = channel.decode(bytes);

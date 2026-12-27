@@ -26,12 +26,14 @@ import std.fs.Files;
   /** The pinned supplier STEP for `id`, which is fetched and never committed. */
   static function source(id:String):String {
     var path = SupplierLibraries.extrusionHardware() + "/" + SupplierHardware.info(id).cacheName + ".stp";
-    if (!Files.metadata(path).isOk()) throw "Supplier STEP is missing at " + path
-      + "; run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download";
+    if (!Files.metadata(path).isOk()) {
+      throw "Supplier STEP is missing at " + path
+        + "; run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download";
+    }
     return path;
   }
 
-  static function reject(fn:Void->Void):Void {
+  static function reject(fn:() -> Void):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, "Invalid supplier source or mount rejected");
@@ -42,8 +44,9 @@ import std.fs.Files;
       final bracketPath = SupplierLibraries.extrusionHardware() + "/"
         + SupplierHardware.info(SupplierHardware.BRACKET).cacheName + ".stp";
       if (!OptionalAssets.requireAbsoluteFile("SupplierHardwareEditorTests", bracketPath,
-        "run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download"))
+        "run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download")) {
         return 0;
+      }
       models();
       additionalModels();
       controls();

@@ -16,7 +16,9 @@ class Charger extends Station {
       maximumPowerKilowatts:Float) {
     super(id, name, zoneId, frameId, pose);
     if (connector == null || connector == "" || !Math.isFinite(maximumPowerKilowatts)
-      || maximumPowerKilowatts <= 0.0) throw "Charger requires a connector and positive rated power";
+      || maximumPowerKilowatts <= 0.0) {
+      throw "Charger requires a connector and positive rated power";
+    }
     this.connector = connector;
     this.maximumPowerKilowatts = maximumPowerKilowatts;
   }

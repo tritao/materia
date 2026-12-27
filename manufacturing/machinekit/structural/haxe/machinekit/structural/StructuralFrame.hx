@@ -50,12 +50,15 @@ class StructuralFrame extends MachineComponent {
       material:String = "steel",
       ?drawing:String) {
     if (members.length == 0) throw 'Frame "$name" needs members';
-    for (joint in joints) for (id in [joint.a, joint.b])
-      if (members.indexOf(id) < 0) throw 'A joint of "$name" names "$id", which is not a member';
+    for (joint in joints) {
+      for (id in [joint.a, joint.b]) {
+        if (!members.contains(id)) throw 'A joint of "$name" names "$id", which is not a member';
+      }
+    }
     var welded = [for (joint in joints) switch joint.joining {
       case Welded(_): true;
       case Bolted: false;
-    }].indexOf(true) >= 0;
+    }].contains(true);
     super(PartNumbers.bounded('${welded ? "WELDED" : "BOLTED"}-FRAME-${name.toUpperCase().split(" ").join("-")}'),
       '${welded ? "Welded" : "Bolted"} frame: $name', material, true);
     this.frame = frame;
@@ -73,18 +76,20 @@ class StructuralFrame extends MachineComponent {
 
   /** Throws for a bolted joint whose members do not touch (within `contact` mm). */
   public function requireBoltedJoints(contact:Float = 0.05):Void {
-    for (joint in joints) if (joint.joining.match(Bolted)) {
-      var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
-      var gap = a.distance(b);
-      a.close();
-      b.close();
-      if (gap > contact) throw 'Bolted joint ${joint.a}-${joint.b}: the members are $gap mm apart';
+    for (joint in joints) {
+      if (joint.joining.match(Bolted)) {
+        var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
+        var gap = a.distance(b);
+        a.close();
+        b.close();
+        if (gap > contact) throw 'Bolted joint ${joint.a}-${joint.b}: the members are $gap mm apart';
+      }
     }
   }
 
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
   public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {
-    if (members.indexOf(name) < 0) throw 'The frame has no member "$name"';
+    if (!members.contains(name)) throw 'The frame has no member "$name"';
     var part = frame.geometry(name);
     var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     part.close();
@@ -92,16 +97,18 @@ class StructuralFrame extends MachineComponent {
   }
 
   override public function revisionFingerprint():Null<String> {
-    var inputs = [drawingNumber == null ? designation : drawingNumber, materialSpec()];
+    var inputs = [drawingNumber ?? designation, materialSpec()];
     for (line in cutList()) {
       inputs.push(line.designation);
       inputs.push('${line.quantity}');
       inputs.push(ComponentNumberKey.encode(line.totalLength));
     }
-    for (joint in joints) inputs.push(joint.a + ":" + joint.b + ":" + switch joint.joining {
-      case Welded(leg): "W" + ComponentNumberKey.encode(leg);
-      case Bolted: "B";
-    });
+    for (joint in joints) {
+      inputs.push(joint.a + ":" + joint.b + ":" + switch joint.joining {
+        case Welded(leg): "W" + ComponentNumberKey.encode(leg);
+        case Bolted: "B";
+      });
+    }
     return BomRevision.fingerprint(inputs.join("|"), 1);
   }
 

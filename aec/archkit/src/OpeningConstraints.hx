@@ -16,12 +16,21 @@ internal class OpeningConstraints {
   public function new(base:Plan, binding:Binding<BuildingInput>) {
     this.base = base;
     this.binding = binding;
-    for (level in binding.value.level) for (group in level.openingArray)
-      if (group.members.length > 0) arrays.set(group.members[0], group.members);
-    for (level in binding.value.level) for (lock in level.lock) {
-      if (!positional(lock.header.labels[0])) continue;
-      if (!locks.exists(lock.target)) locks.set(lock.target, []);
-      locks.get(lock.target).push(lock);
+    for (level in binding.value.level) {
+      for (group in level.openingArray) {
+        if (group.members.length > 0) arrays.set(group.members[0], group.members);
+      }
+    }
+    for (level in binding.value.level) {
+      for (lock in level.lock) {
+        if (!positional(lock.header.labels[0])) continue;
+        var list = locks.get(lock.target);
+        if (list == null) {
+          list = [];
+          locks.set(lock.target, list);
+        }
+        list.push(lock);
+      }
     }
   }
 
@@ -30,9 +39,14 @@ internal class OpeningConstraints {
 
   public static function active(plan:Plan):Bool {
     if (OpeningAlignment.active(plan.binding.value)) return true;
-    for (level in plan.binding.value.level) if (level.openingArray.length > 0) return true;
-    for (level in plan.binding.value.level) for (lock in level.lock)
-      if (positional(lock.header.labels[0])) return true;
+    for (level in plan.binding.value.level) {
+      if (level.openingArray.length > 0) return true;
+    }
+    for (level in plan.binding.value.level) {
+      for (lock in level.lock) {
+        if (positional(lock.header.labels[0])) return true;
+      }
+    }
     return false;
   }
 
@@ -65,12 +79,14 @@ internal class OpeningConstraints {
     if (rules == null && !offsets.exists(id)) return Ok(original);
     final position = new OpeningPosition(length, width, original);
     var desired = offsets.get(id) ?? -1;
-    if (rules != null) for (rule in rules) {
-      final name = rule.header.labels[0];
-      final mm = name == "centred" ? length / 2 : rule.length.amount;
-      final at = try position.offset(mm, name == "end" || name == "centreEnd", name != "offset" && name != "end");
-      if (desired >= 0 && desired != at) return Err('Conflicting position locks on #$id');
-      desired = at;
+    if (rules != null) {
+      for (rule in rules) {
+        final name = rule.header.labels[0];
+        final mm = name == "centred" ? length / 2 : rule.length.amount;
+        final at = try position.offset(mm, name == "end" || name == "centreEnd", name != "offset" && name != "end");
+        if (desired >= 0 && desired != at) return Err('Conflicting position locks on #$id');
+        desired = at;
+      }
     }
     return correct(id, width, original, desired);
   }
@@ -79,9 +95,14 @@ internal class OpeningConstraints {
     if (desired == original) return Ok(original);
     // A generic inspector edit may bypass Plan.setLength. Never silently undo
     // an explicit move. A jamb resize can intentionally change both fields.
-    for (level in base.levels) for (wall in level.walls) for (cut in wall.openings)
-      if (cut.id == id && cut.along != original && cut.width == width)
-      return Err(base.constraints().positionConflict(id) ?? 'Check the proposed position of #$id');
+    for (level in base.levels) {
+      for (wall in level.walls) {
+        for (cut in wall.openings) {
+          if (cut.id == id && cut.along != original && cut.width == width)
+            return Err(base.constraints().positionConflict(id) ?? 'Check the proposed position of #$id');
+        }
+      }
+    }
     final field = binding.document.byId(id)?.field("along");
     if (field == null) return Err('Missing offset on #$id');
     switch field.expression {

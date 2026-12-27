@@ -23,7 +23,9 @@ class GearedArmJoint extends ArmJoint {
       ?servo:ServoMotor) {
     if (!Math.isFinite(pocketDiameter)
       || !Math.isFinite(pocketLength) || !(pocketDiameter > 0) || !(pocketDiameter < diameter)
-      || !(pocketLength > 1) || !(pocketLength < length)) throw "A geared arm joint needs a pocket inside its housing";
+      || !(pocketLength > 1) || !(pocketLength < length)) {
+      throw "A geared arm joint needs a pocket inside its housing";
+    }
     super(diameter,
       length,
       flange,
@@ -32,9 +34,10 @@ class GearedArmJoint extends ArmJoint {
     this.pocketDiameter = pocketDiameter;
     this.pocketLength = pocketLength;
     addFacet(new machinekit.component.GearboxPocketFacet(pocketDiameter, pocketLength));
-    if (isExactly(GearedArmJoint))
+    if (isExactly(GearedArmJoint)) {
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    }
     addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
   }
 

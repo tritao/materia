@@ -142,7 +142,7 @@ class SceneWireCuttingCodec {
     };
     if (inputRoot == null || outputRoot == null) throw "Scene wire-cutting payload missing wire value";
     function childField(map:Null<JsonValue>, name:String):Null<JsonValue> {
-      var list = map == null ? null : map.asList();
+      var list = map?.asList();
       if (list == null) return null;
       for (entry in list) {
         var pair = entry.asList();
@@ -175,8 +175,12 @@ class SceneWireCuttingCodec {
     var joints = new Map<String, AssemblyJointType>();
     for (item in definition.occurrences) occurrences.set(item.id, true);
     var seats = new Map<String, Array<String>>();
-    for (item in definition.occurrences) for (component in definition.definitions) if (component.id == item.definition)
-      seats.set(item.id, [for (connector in component.connectors) connector.name]);
+    for (item in definition.occurrences) {
+      for (component in definition.definitions) {
+        if (component.id == item.definition)
+          seats.set(item.id, [for (connector in component.connectors) connector.name]);
+      }
+    }
     for (part in data.parts) parts.set(part.id, true);
     for (joint in definition.joints) joints.set(joint.id, joint.type);
 
@@ -194,20 +198,30 @@ class SceneWireCuttingCodec {
     if (controller == null || controller.stepTickHz < 1) fail("needs the controller's step rate");
 
     if (job.axes.length != 4) fail("needs four tower axes");
-    for (i in 0...4) if (joints.get(job.axes[i]) != AssemblyJointType.Prismatic || job.axes.indexOf(job.axes[i]) != i)
-      fail("needs four distinct prismatic tower axes");
+    for (i in 0...4) {
+      if (joints.get(job.axes[i]) != AssemblyJointType.Prismatic || job.axes.indexOf(job.axes[i]) != i)
+        fail("needs four distinct prismatic tower axes");
+    }
     var couplings = definition.couplings;
-    if (couplings != null) for (coupling in couplings)
-      if (job.axes.indexOf(coupling.target) >= 0) fail("cannot command a coupled follower as a tower axis");
-    if (job.channelScope != "") for (part in job.channelScope.split("/"))
-      if (part == "" || part.trim() != part || part == "." || part == "..")
-      fail("has an invalid process-channel scope");
+    if (couplings != null) {
+      for (coupling in couplings) {
+        if (job.axes.contains(coupling.target)) fail("cannot command a coupled follower as a tower axis");
+      }
+    }
+    if (job.channelScope != "") {
+      for (part in job.channelScope.split("/")) {
+        if (part == "" || part.trim() != part || part == "." || part == "..")
+          fail("has an invalid process-channel scope");
+      }
+    }
     if (!positive(job.maxKerf) || !positive(job.tolerance)) fail("needs a positive kerf bound and tolerance");
 
     var material = job.material;
     if (material.name == "" || !Math.isFinite(material.k0) || material.k0 < 0 || !positive(material.k1)
       || !positive(material.minKerf) || !positive(material.maxKerf) || material.maxKerf <= material.minKerf
-      || material.maxKerf > job.maxKerf) fail("has invalid material coefficients or kerf bounds");
+      || material.maxKerf > job.maxKerf) {
+      fail("has invalid material coefficients or kerf bounds");
+    }
 
     var supply = job.supply;
     if (!occurrences.exists(supply.mount) || supply.heater == "" || supply.slot < 0 || supply.slot > 7)
@@ -219,16 +233,20 @@ class SceneWireCuttingCodec {
       supply.transformerCapacity,
       supply.transformerLoss,
       supply.ratedRise
-    ]) if (!positive(value)) fail("has a nonpositive supply rating or thermal property");
-    for (value in [supply.nominalCelsius, supply.ambient, supply.cutoutCelsius, supply.settlingSeconds])
+    ]) {
+      if (!positive(value)) fail("has a nonpositive supply rating or thermal property");
+    }
+    for (value in [supply.nominalCelsius, supply.ambient, supply.cutoutCelsius, supply.settlingSeconds]) {
       if (!Math.isFinite(value)) fail("has a nonfinite supply temperature or settling time");
+    }
     if (supply.cutoutCelsius <= supply.ambient || supply.settlingSeconds < 0)
       fail("has an invalid cutout or settling time");
 
     var transfer = job.heatTransfer;
     if (!positive(transfer.conductancePerLength) || !Math.isFinite(transfer.cuttingOnsetCelsius)
-      || transfer.cuttingOnsetCelsius <= supply.ambient)
+      || transfer.cuttingOnsetCelsius <= supply.ambient) {
       fail("needs an explicit foam heat-transfer model with onset above ambient");
+    }
 
     if (job.wires.length == 0 || job.wires.length > 64) fail("needs a bounded installed wire set");
     var ids = new Map<String, Bool>();
@@ -242,41 +260,51 @@ class SceneWireCuttingCodec {
       for (tower in [wire.left, wire.right]) {
         var mount = tower.mount;
         var connectors = seats.get(mount.occurrence);
-        if (connectors == null || connectors.indexOf(mount.connector) < 0)
+        if (connectors == null || !connectors.contains(mount.connector))
           fail("needs an existing CAD seat for each physical wire guide");
       }
-      for (value in [wire.left.plane, wire.left.x0, wire.left.z0, wire.right.plane, wire.right.x0, wire.right.z0])
+      for (value in [wire.left.plane, wire.left.x0, wire.left.z0, wire.right.plane, wire.right.x0, wire.right.z0]) {
         if (!Math.isFinite(value)) fail("has a nonfinite guide origin");
+      }
       if (wire.left.plane >= wire.right.plane || wire.left.plane != first.left.plane
-        || wire.right.plane != first.right.plane) fail("needs common ordered guide planes");
+        || wire.right.plane != first.right.plane) {
+        fail("needs common ordered guide planes");
+      }
       if (Math.abs((wire.left.x0 - first.left.x0) - (wire.right.x0 - first.right.x0)) > 1e-9
-        || Math.abs((wire.left.z0 - first.left.z0) - (wire.right.z0 - first.right.z0)) > 1e-9)
+        || Math.abs((wire.left.z0 - first.left.z0) - (wire.right.z0 - first.right.z0)) > 1e-9) {
         fail("needs parallel installed wire offsets");
+      }
       if (!positive(wire.restLength) || !positive(wire.springStroke) || !positive(wire.diameter)
-        || wire.diameter > job.maxKerf || wire.diameter > material.maxKerf)
+        || wire.diameter > job.maxKerf || wire.diameter > material.maxKerf) {
         fail("has invalid wire length, spring stroke or diameter");
+      }
       var thermal = wire.thermal;
       if (!positive(thermal.resistance) || !positive(thermal.capacity) || !positive(thermal.loss)
-        || !Math.isFinite(thermal.coefficient) || thermal.coefficient < 0 || !Math.isFinite(thermal.referenceCelsius))
+        || !Math.isFinite(thermal.coefficient) || thermal.coefficient < 0 || !Math.isFinite(thermal.referenceCelsius)) {
         fail("has an invalid wire thermal model");
+      }
       var ambientOhms = thermal.resistance * (1 + thermal.coefficient * (supply.ambient - thermal.referenceCelsius));
       var nominalOhms = thermal.resistance
         * (1 + thermal.coefficient * (supply.nominalCelsius - thermal.referenceCelsius));
       if (!positive(ambientOhms) || !positive(nominalOhms)
-        || Math.abs(nominalOhms - supply.nominalResistance) > 1e-9 * supply.nominalResistance)
+        || Math.abs(nominalOhms - supply.nominalResistance) > 1e-9 * supply.nominalResistance) {
         fail("wire R(T) disagrees with the nominal power binding");
+      }
     }
 
     var mach3 = job.mach3;
     if (mach3.axisLetters.length != 4 || !positive(mach3.fullScaleS) || !positive(mach3.fullScaleWatts)
       || (mach3.powerScale != "voltage" && mach3.powerScale != "power")
       || (mach3.dwellPSeconds != 1 && mach3.dwellPSeconds != 0.001) || !Math.isFinite(mach3.cvTolerance)
-      || mach3.cvTolerance < 0)
+      || mach3.cvTolerance < 0) {
       fail("needs explicit Mach3 axis, S, dwell and constant velocity conventions");
+    }
     if (mach3.workOffsets.length != 6) fail("needs explicit G54 through G59 offsets");
     for (offset in mach3.workOffsets) {
       if (offset.length != 4) fail("needs four tower coordinates per work offset");
-      for (value in offset) if (!Math.isFinite(value)) fail("has a nonfinite work offset");
+      for (value in offset) {
+        if (!Math.isFinite(value)) fail("has a nonfinite work offset");
+      }
     }
     var letters = new Map<String, Bool>();
     for (letter in mach3.axisLetters) {
@@ -299,10 +327,16 @@ class SceneWireCuttingCodec {
     if (owner != null) {
       if (controllers == null
         || [for (cabinet in controllers) if (cabinet.id == owner && cabinet.kind == CabinetKind.Cnc) cabinet].length
-        != 1)
+        != 1) {
         throw "Scene artifact wire-cutting job names an absent CNC controller";
-      for (cabinet in controllers) if (cabinet.id == owner) for (axis in job.axes)
-        if (cabinet.joints.indexOf(axis) < 0) fail("uses a tower axis owned by another controller");
+      }
+      for (cabinet in controllers) {
+        if (cabinet.id == owner) {
+          for (axis in job.axes) {
+            if (!cabinet.joints.contains(axis)) fail("uses a tower axis owned by another controller");
+          }
+        }
+      }
     } else if (controllers != null) fail("needs its named CNC controller in a cell");
   }
 }

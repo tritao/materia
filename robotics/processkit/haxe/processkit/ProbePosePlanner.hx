@@ -70,7 +70,9 @@ class ProbePosePlanner {
     if (point == null || outward == null || Math.abs(outward.norm() - 1) > 1e-8
       || !Math.isFinite(normalTravel) || normalTravel < 0 || start == null || start.length != motion.arm.group.count()
       || !Math.isFinite(maxLift) || maxLift < 0 || maxLift > 0.04 || !Math.isFinite(airMargin) || !(airMargin
-      > 0)) throw "Probe candidate screening needs a unit normal, observed joints and finite search bounds";
+      > 0)) {
+      throw "Probe candidate screening needs a unit normal, observed joints and finite search bounds";
+    }
     var current = motion.arm.tcpPose(start).rotation();
     var fullTolerance = motion.compiler.ikTolerance;
     // This is a cheap candidate screen, not the proof of a probe motion. A
@@ -90,7 +92,9 @@ class ProbePosePlanner {
       var at = point.add(outward.scale(normalTravel + airMargin + lift + motion.airPoseReserve));
       var targets = [for (rotation in orientations(outward, current, 16)) Transform3.from(at, rotation)];
       for (q in axisGoals(targets[0], start,
-        discover, 1, screenTolerance)) if (axisMatches(q, at, outward) && motion.violation(q) == null) return lift;
+        discover, 1, screenTolerance)) {
+        if (axisMatches(q, at, outward) && motion.violation(q) == null) return lift;
+      }
       // Try every roll on the observed branch before paying for global branch discovery.
       for (target in targets) {
         var q = motion.inverse.solvePose(target, start, motion.compiler.ikTolerance);
@@ -105,11 +109,13 @@ class ProbePosePlanner {
     // EAIK solves fixed orientations. The shared roll grid below supplies
     // that freedom; do not route a supported arm back through numeric IK.
     if ((motion.inverse is motionkit.robot.EaikKinematics)) return [];
-    var solveTolerance = tolerance == null ? motion.compiler.ikTolerance : tolerance;
-    if (discover) return motion.inverse.sampleCandidates(target,
-      maxCandidates,
-      solveTolerance,
-      OrientationPolicy.FreeAboutTool);
+    var solveTolerance = tolerance ?? motion.compiler.ikTolerance;
+    if (discover) {
+      return motion.inverse.sampleCandidates(target,
+        maxCandidates,
+        solveTolerance,
+        OrientationPolicy.FreeAboutTool);
+    }
     var q = motion.inverse.solvePose(target, start, solveTolerance, OrientationPolicy.FreeAboutTool);
     return q == null ? [] : [q];
   }
@@ -158,13 +164,15 @@ class ProbePosePlanner {
     if (point == null || outward == null || Math.abs(outward.norm() - 1) > 1e-8 || !Math.isFinite(normalTravel)
       || normalTravel < 0 || start == null || start.length != motion.arm.group.count() || !Math.isFinite(airMargin)
       || !(airMargin > 0) || !Math.isFinite(initialLift) || initialLift < 0 || initialLift > 0.04 || rolls < 1
-      || rolls > 64) throw "Probe pose preparation needs a unit plane normal, observed joints and finite search bounds";
+      || rolls > 64) {
+      throw "Probe pose preparation needs a unit plane normal, observed joints and finite search bounds";
+    }
     var current = motion.arm.tcpPose(start).rotation();
     var candidates = orientations(outward, current, rolls);
     var reasons:Array<String> = [];
     function note(error:Exception):Void {
       var reason = '$error';
-      if (reasons.length < 8 && reasons.indexOf(reason) < 0) reasons.push(reason);
+      if (reasons.length < 8 && !reasons.contains(reason)) reasons.push(reason);
     }
     // The CAD uncertainty sets the farthest possible contact plane. A low
     // standoff can still put the torch housing into a neighbouring member, so
@@ -172,7 +180,9 @@ class ProbePosePlanner {
     // same lift: this moves the start pose outward without widening the
     // uncertainty interval the probe is allowed to search.
     var lifts = [initialLift];
-    for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) if (lift > initialLift + 1e-9) lifts.push(lift);
+    for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) {
+      if (lift > initialLift + 1e-9) lifts.push(lift);
+    }
     for (lift in lifts) {
       var standoff = airMargin + lift;
       var approachPoint = point.add(outward.scale(normalTravel + standoff + motion.airPoseReserve));
@@ -184,10 +194,14 @@ class ProbePosePlanner {
         for (q in axisGoals(axisTarget, start, pass != 0)) {
           try {
             if (!axisMatches(q, approachPoint, outward)
-              || motion.violation(q) != null) throw "Probe axis candidate is outside the task or clearance bounds";
+              || motion.violation(q) != null) {
+              throw "Probe axis candidate is outside the task or clearance bounds";
+            }
             var checked = pass == 0 ? motion.observedApproachJoints(q, start) : motion.approachJoints(q, start);
             if (!motion.corridorReachable(checked.endJoints,
-              outward.scale(-1), distance)) throw "Probe sensing corridor leaves the reachable IK branch";
+              outward.scale(-1), distance)) {
+              throw "Probe sensing corridor leaves the reachable IK branch";
+            }
             return new ContactProbeRequest(motion.arm.tcpPose(checked.endJoints),
               outward.scale(-1),
               distance,
@@ -208,7 +222,9 @@ class ProbePosePlanner {
             // Contact is not yet localized, so a nominal contact move could penetrate the real plane.
             // Check corridor kinematics here; CAD region screening and measured servo/brake checks own obstruction checks.
             if (!motion.corridorReachable(checked.endJoints,
-              outward.scale(-1), distance)) throw "Probe sensing corridor leaves the reachable IK branch";
+              outward.scale(-1), distance)) {
+              throw "Probe sensing corridor leaves the reachable IK branch";
+            }
             return new ContactProbeRequest(approach,
               outward.scale(-1),
               distance,

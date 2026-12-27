@@ -36,32 +36,32 @@ typedef HousingProgram = {setup:String, code:Int, workOffset:Array<Float>, progr
 typedef HoleTip = {feature:String, tool:String, degrees:Float, tip:Vector};
 
 /**
-	The reference housing's indexed 3+1 programs (DRILL_TAP_PLAN.md DT9b), one per operation, in the process plan's order.
+  The reference housing's indexed 3+1 programs (DRILL_TAP_PLAN.md DT9b), one per operation, in the process plan's order.
 
-	- Work coordinates: G54 for Op 1, G55 for Op 2, each with its origin on the A axis at the setup's centre, X along A and Z
-	  up. Turning A leaves them in place, so every index is cut in the same offset with the part turned under it.
-	- The outside, the bores and the pockets come from the part's own sections (`CamWaterline`): the Ø50 face mill faces,
-	  the Ø16 rougher clears with a 0.3 mm allowance, the Ø16 finisher takes it off and leaves 0.1 mm in the precision
-	  bores for the boring head. Holes, taps and the precision bores are cycles at their feature points.
-	- Machine coordinates: the spindle gauge line from its position at the top stop over the table centre, as
-	  `MillCapacityStudy` checks.
+  - Work coordinates: G54 for Op 1, G55 for Op 2, each with its origin on the A axis at the setup's centre, X along A and Z
+    up. Turning A leaves them in place, so every index is cut in the same offset with the part turned under it.
+  - The outside, the bores and the pockets come from the part's own sections (`CamWaterline`): the Ø50 face mill faces,
+    the Ø16 rougher clears with a 0.3 mm allowance, the Ø16 finisher takes it off and leaves 0.1 mm in the precision
+    bores for the boring head. Holes, taps and the precision bores are cycles at their feature points.
+  - Machine coordinates: the spindle gauge line from its position at the top stop over the table centre, as
+    `MillCapacityStudy` checks.
 
-	Cutting data are assumed for 6061 with carbide, as in `DrillTapProcessPlan`.
-**/
+  Cutting data are assumed for 6061 with carbide, as in `DrillTapProcessPlan`.
+ **/
 class DrillTapHousingProgram {
-  public static inline var A_JOINT:String = "fourthAxis/A";
-  static inline var ROUGH_DOWN:Float = 8;
-  static inline var ROUGH_OVER:Float = 6.4;
-  static inline var ALLOWANCE:Float = 0.3;
-  static inline var BORING_STOCK:Float = 0.1;
-  static inline var FINISH_DOWN:Float = 20;
-  static inline var FACE_DOWN:Float = 3;
+  public static inline final A_JOINT:String = "fourthAxis/A";
+  static inline final ROUGH_DOWN:Float = 8;
+  static inline final ROUGH_OVER:Float = 6.4;
+  static inline final ALLOWANCE:Float = 0.3;
+  static inline final BORING_STOCK:Float = 0.1;
+  static inline final FINISH_DOWN:Float = 20;
+  static inline final FACE_DOWN:Float = 3;
   /** Tab removal steps down this finely within the blend to the drum, leaving the ball terraces it takes in one pass. */
-  static inline var BLEND_DOWN:Float = 1;
-  static inline var BLEND_BAND:Float = 0.5;
-  static inline var TAB_DOWN:Float = 5;
-  static inline var RETRACT:Float = 2;
-  static inline var M3_PITCH:Float = 0.5;
+  static inline final BLEND_DOWN:Float = 1;
+  static inline final BLEND_BAND:Float = 0.5;
+  static inline final TAB_DOWN:Float = 5;
+  static inline final RETRACT:Float = 2;
+  static inline final M3_PITCH:Float = 0.5;
   /** Spindle speeds, rpm: 6061 with carbide (HSS-E tap), assumed. */
   static final SPEEDS:Map<String, Float> = [
     "T01" => 6000,
@@ -125,15 +125,17 @@ class DrillTapHousingProgram {
   /** Deepest point of `feature`'s section that a cutter of `radius` reaches: where the section is at least that wide. */
   static function depthFor(feature:HousingFeature, radius:Float):Float {
     var depth = 0.0;
-    for (point in feature.section) if (point.r >= radius - 1e-6) depth = Math.max(depth, point.z);
+    for (point in feature.section) {
+      if (point.r >= radius - 1e-6) depth = Math.max(depth, point.z);
+    }
     return depth;
   }
 
   /**
-		Where `tool`'s tip goes in `feature`: a drill to the section's point, its full diameter as deep as the section's
-		and its point the drawn one; a countersink drill where its sink meets the section's countersink, which must take
-		its full diameter as deep; an end mill to the floor at its own radius.
-	**/
+    Where `tool`'s tip goes in `feature`: a drill to the section's point, its full diameter as deep as the section's
+    and its point the drawn one; a countersink drill where its sink meets the section's countersink, which must take
+    its full diameter as deep; an end mill to the floor at its own radius.
+   **/
   static function drillDepth(feature:HousingFeature, tool:DrillTapTool):Float {
     var r = tool.diameter / 2, full = depthFor(feature, r), tip = depthFor(feature, 0);
     return switch tool.cutter {
@@ -144,7 +146,9 @@ class DrillTapHousingProgram {
         tip;
       case CountersinkDrill(_, _, fromTip):
         var sink = Math.POSITIVE_INFINITY;
-        for (point in feature.section) if (Math.abs(point.r - r) < 1e-6) sink = Math.min(sink, point.z);
+        for (point in feature.section) {
+          if (Math.abs(point.r - r) < 1e-6) sink = Math.min(sink, point.z);
+        }
         var depth = sink + fromTip;
         check(depth - ReferenceHousing.pointLength(r) >= full - 1e-6,
           '${tool.id} takes ${feature.id}\'s full diameter as deep as drawn');
@@ -154,7 +158,7 @@ class DrillTapHousingProgram {
   }
 
   /** How low the ball works `feature` (work height, mm): the drum's flank at the junction's reach, or well down the tab. */
-  static function ballFloor(l:DrillTapLayout, feature:HousingFeature, frame:AssemblyFrame):Float {
+  static function ballFloor(_l:DrillTapLayout, feature:HousingFeature, frame:AssemblyFrame):Float {
     var r = ReferenceHousing.RADIUS, reach = DrillTapGuides.junctionReach();
     var flank = feature.kind == "blend" ? r - Math.sqrt(r * r - reach * reach) : r;
     var p = feature.entry.subtract(feature.approach.scale(flank + 0.5));
@@ -170,9 +174,12 @@ class DrillTapHousingProgram {
   /** Heights of the upward planar faces of `part` (work frame): floors a waterline has to stop on. */
   static function floors(part:Part):Array<Float> {
     var out:Array<Float> = [];
-    for (face in part.shape.faces().all())
+    for (face in part.shape.faces().all()) {
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane
-        && face.normal().get_z() > 1 - 1e-9) out.push(face.center().get_z());
+        && face.normal().get_z() > 1 - 1e-9) {
+        out.push(face.center().get_z());
+      }
+    }
     return out;
   }
 
@@ -185,21 +192,25 @@ class DrillTapHousingProgram {
       z = Math.max(bottom, next);
       out.push(z);
     }
-    for (f in floors) if (f < top - 1e-6 && f > bottom + 1e-6) out.push(f);
-    out.sort((a, b) -> a > b ? -1 : (a < b ? 1 : 0));
+    for (f in floors) {
+      if (f < top - 1e-6 && f > bottom + 1e-6) out.push(f);
+    }
+    out.sort((a, b) -> std.Comparison.compare(b, a));
     var unique:Array<Float> = [];
-    for (level in out) if (unique.length == 0 || unique[unique.length - 1] - level > 0.05) unique.push(level);
+    for (level in out) {
+      if (unique.length == 0 || unique[unique.length - 1] - level > 0.05) unique.push(level);
+    }
     return unique;
   }
 
   /** What the waterline passes leave in `setup` (part frame): Op 1 the drum with its bores, pockets and contours cut and
-	 * the holes still solid, plus the tabs; Op 2 the finished housing. `finishing` leaves the boring stock in the precision
-	 * bores. */
+   * the holes still solid, plus the tabs; Op 2 the finished housing. `finishing` leaves the boring stock in the precision
+   * bores. */
   static function target(l:DrillTapLayout, setup:String, finishing:Bool):Part {
     var housing = l.housing;
     if (setup == "op2") return housing.geometry();
     var cutters = [for (f in housing.featuresIn("op1")) if (f.section.length > 0
-      && l.tooling.toolsFor(f).indexOf(l.tooling.get("T02")) >= 0)
+      && l.tooling.toolsFor(f).contains(l.tooling.get("T02")))
       f.cutter(finishing && f.kind == "precision-bore" ? BORING_STOCK : 0)];
     var env = ReferenceHousing.envelope();
     var cut = cutters.length == 0 ? new Part(env.shape.cloneShape()) : env.subtractAll(cutters);
@@ -213,7 +224,7 @@ class DrillTapHousingProgram {
   }
 
   /** What holds the part in `setup` at `degrees` (part frame): the 4th axis's workholding (DT2/DT7) and, in Op 1, the bar
-	 * ends from the parting planes out. */
+   * ends from the parting planes out. */
   static function fixture(l:DrillTapLayout, setup:String, degrees:Float):Part {
     var parts = [for (member in l.workholding(setup, degrees)) member.part];
     if (setup == "op1") {
@@ -221,9 +232,10 @@ class DrillTapHousingProgram {
         c = ReferenceHousing.BAR_CENTRE,
         half = ReferenceHousing.BAR / 2,
         len = ReferenceHousing.BAR_LENGTH / 2 - reach;
-      for (side in [1, -1])
+      for (side in [1, -1]) {
         parts.push(machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(side > 0 ? reach : -reach - len,
           side > 0 ? reach + len : -reach, c.y - half, c.y + half, c.z - half, c.z + half)));
+      }
     }
     var fused = Part.fuseAll(parts);
     for (part in parts) part.close();
@@ -240,152 +252,157 @@ class DrillTapHousingProgram {
       new Vec3(-offset[0] / 1000, -offset[1] / 1000, -offset[2] / 1000));
     var roughFeed = roughingCm3PerMin * 1000 / (ROUGH_DOWN * ROUGH_OVER);
     var reaches = l.reaches();
-    for (op in ops) if (op.setup == setup) {
-      var frame = workFrame(l, setup, op.index), spec = l.tooling.get(op.tool), found = library.get(op.tool);
-      if (found == null) throw 'No tool ${op.tool}';
-      var tool:Tool = found;
-      var features = [for (id in op.features) housing.feature(id)];
-      for (f in features) {
-        var n = F.transformVector(frame, f.approach.x, f.approach.y, f.approach.z);
-        check(n.z > 1 - 1e-9, '${f.id} faces the spindle at ${op.index}°');
-      }
-      job.index(A_JOINT, aFor(op.index), '$setup@${op.index}');
-      job.withSpindleSpeed(speed(op.tool));
-      var ref = '${op.tool}:${op.features.join(",")}';
-      function entry(f:HousingFeature):Vec3 {
-        var e = F.transformPoint(frame, f.entry.x, f.entry.y, f.entry.z);
-        return new Vec3(e.x / 1000, e.y / 1000, e.z / 1000);
-      }
-      function hole(f:HousingFeature, depth:Float):Void
-        tips.push({feature: f.id, tool: op.tool, degrees: op.index, tip: f.entry.subtract(f.approach.scale(depth))});
-      switch op.tool {
-        case "T01", "T02", "T03":
-          var finishing = op.tool == "T03", tabs = setup == "op2";
-          var part = moved(target(l, setup, finishing), frame), holding = moved(fixture(l, setup, op.index), frame);
-          // Op 2's tabs carry the corners Op 1's finisher left round them.
-          var stock = moved(tabs ? ReferenceHousing.tabs(l.tooling.get("T03").diameter / 2) : ReferenceHousing.stock(),
-            frame);
-          var top = PosedParts.boxOf(stock).maxZ,
-            waterlineTool = new CamWaterlineTool(radius: spec.diameter / 2,
-              stickout: spec.stickout,
-              holderRadius: spec.holderDiameter / 2);
-          // Down to the deepest tip this tool has at this index (contours to the A plane), the rougher as deep as the
-          // finisher after it; tabs to the last stock outside the part.
-          var finisher = l.tooling.get("T03"), bottom = Math.POSITIVE_INFINITY;
-          for (r in reaches) if ((r.tool == spec || (op.tool == "T02" && r.tool == finisher))
-            && r.feature.setup == setup
-            && r.index == op.index) {
-            var tip = F.transformPoint(frame, r.tip.x, r.tip.y, r.tip.z);
-            bottom = Math.min(bottom, tip.z);
-          }
-          if (tabs) {
-            // The tab facing the spindle: the stock outside the part above the A axis.
-            var above = machinekit.component.PartRecordings.evaluate(b -> b.block(1000, 1000, 1000)),
-              outside = stock.subtract(part),
-              up = outside.intersect(above);
-            bottom = PosedParts.boxOf(up).minZ;
-            PosedParts.closeAll([above, outside, up]);
-          }
-          var cuts = switch op.tool {
-            case "T01": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-              levels(top, bottom, FACE_DOWN, []), waterlineTool,
-              DrillTapProcessPlan.FACE_STEP, 0);
-            case "T02": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-              levels(top, bottom, ROUGH_DOWN, floors(part)), waterlineTool,
-              ROUGH_OVER, ALLOWANCE);
-            case _ if (tabs): CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
-              levels(top, bottom, TAB_DOWN, floors(part),
-              {above: ReferenceHousing.RADIUS + BLEND_BAND, step: BLEND_DOWN}),
-              waterlineTool, 0.4 * spec.diameter, 0);
-            case _: CamWaterline.finish(part.shape, holding.shape, stock.shape, top,
-              levels(top, bottom, FINISH_DOWN, floors(part)), waterlineTool, 0);
-          };
-          var feed = switch op.tool {
-            case "T01": DrillTapProcessPlan.FACE_FEED;
-            case "T02": roughFeed;
-            case _: DrillTapProcessPlan.FINISH_FEED;
-          };
-          job.waterline(cuts, tool, feed / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, ref);
-          // Rest laps round the contoured walls, the finisher's bottom on what stands below them (DT9c); it comes down
-          // beside the allowance a pushed-off lap left, up to a whole step tall.
-          var walls = finishing && !tabs ? features.filter(f -> f.kind == "contour") : [];
-          if (walls.length > 0) {
-            var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Flat(spec.diameter / 2));
-            solid.close();
-            for (f in walls) {
-              var guide = DrillTapGuides.restLap(f, l.tooling), points = [for (p in guide.points) {
-                var w = F.transformPoint(frame, p.x, p.y, p.z);
-                new CamGuidePoint(w.x, w.y);
-              }];
-              job.projection(surface.project(points, DrillTapGuides.STEP, bottom - 0.5, true, FINISH_DOWN + 1), tool,
-                DrillTapProcessPlan.FINISH_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
+    for (op in ops) {
+      if (op.setup == setup) {
+        var frame = workFrame(l, setup, op.index), spec = l.tooling.get(op.tool), found = library.get(op.tool);
+        if (found == null) throw 'No tool ${op.tool}';
+        var tool:Tool = found;
+        var features = [for (id in op.features) housing.feature(id)];
+        for (f in features) {
+          var n = F.transformVector(frame, f.approach.x, f.approach.y, f.approach.z);
+          check(n.z > 1 - 1e-9, '${f.id} faces the spindle at ${op.index}°');
+        }
+        job.index(A_JOINT, aFor(op.index), '$setup@${op.index}');
+        job.withSpindleSpeed(speed(op.tool));
+        var ref = '${op.tool}:${op.features.join(",")}';
+        function entry(f:HousingFeature):Vec3 {
+          var e = F.transformPoint(frame, f.entry.x, f.entry.y, f.entry.z);
+          return new Vec3(e.x / 1000, e.y / 1000, e.z / 1000);
+        }
+        function hole(f:HousingFeature, depth:Float):Void
+          tips.push({feature: f.id, tool: op.tool, degrees: op.index, tip: f.entry.subtract(f.approach.scale(depth))});
+        switch op.tool {
+          case "T01", "T02", "T03":
+            var finishing = op.tool == "T03", tabs = setup == "op2";
+            var part = moved(target(l, setup, finishing), frame), holding = moved(fixture(l, setup, op.index), frame);
+            // Op 2's tabs carry the corners Op 1's finisher left round them.
+            var stock = moved(tabs
+              ? ReferenceHousing.tabs(l.tooling.get("T03").diameter / 2) : ReferenceHousing.stock(),
+              frame);
+            var top = PosedParts.boxOf(stock).maxZ,
+              waterlineTool = new CamWaterlineTool(radius: spec.diameter / 2,
+                stickout: spec.stickout,
+                holderRadius: spec.holderDiameter / 2);
+            // Down to the deepest tip this tool has at this index (contours to the A plane), the rougher as deep as the
+            // finisher after it; tabs to the last stock outside the part.
+            var finisher = l.tooling.get("T03"), bottom = Math.POSITIVE_INFINITY;
+            for (r in reaches) {
+              if ((r.tool == spec || (op.tool == "T02" && r.tool == finisher))
+                && r.feature.setup == setup
+                && r.index == op.index) {
+                var tip = F.transformPoint(frame, r.tip.x, r.tip.y, r.tip.z);
+                bottom = Math.min(bottom, tip.z);
+              }
             }
-          }
-          part.close();
-          holding.close();
-          stock.close();
-        case "T05":
-          // The ball over the part and what holds it, down each blend's guides (DT9c).
-          var part = moved(target(l, setup, true), frame), holding = moved(fixture(l, setup, op.index), frame);
-          var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Ball(spec.diameter / 2));
-          PosedParts.closeAll([part, holding, solid]);
-          for (f in features) {
-            // The most stock over the surface: the Ø16 finisher's corner, which stands its radius up a wall, and 1 mm.
-            var paths:Array<CamSurface.CamSurfacePath> = [],
-              floor = ballFloor(l, f, frame),
-              stock = l.tooling.get("T03").diameter / 2 + 1;
-            for (guide in DrillTapGuides.ball(f, l.tooling)) {
-              var points = [for (p in guide.points) {
-                var w = F.transformPoint(frame, p.x, p.y, p.z);
-                new CamGuidePoint(w.x, w.y);
-              }];
-              paths = paths.concat(surface.project(points, DrillTapGuides.STEP, floor, guide.closed, stock));
+            if (tabs) {
+              // The tab facing the spindle: the stock outside the part above the A axis.
+              var above = machinekit.component.PartRecordings.evaluate(b -> b.block(1000, 1000, 1000)),
+                outside = stock.subtract(part),
+                up = outside.intersect(above);
+              bottom = PosedParts.boxOf(up).minZ;
+              PosedParts.closeAll([above, outside, up]);
             }
-            job.projection(paths, tool, DrillTapProcessPlan.BALL_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000,
-              f.id);
-          }
-        case "T04":
-          for (f in features) {
-            var e = entry(f), r = f.diameter() / 2000, sides = 72;
-            var circle = new CamContour([for (i in 0...sides) new Vec3(e.x + r * Math.cos(2 * Math.PI * i / sides),
-              e.y + r * Math.sin(2 * Math.PI * i / sides), e.z)]);
-            job.pocket(circle, tool, e.z - f.depth() / 1000, DrillTapProcessPlan.FINISH_FEED / 60000,
-              0.4 * tool.diameter, 0.002,
-              DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
-            hole(f, f.depth());
-          }
-        case "T06":
-          // A 90° spot to the hole's mouth: its chamfer, or the next drill's diameter plus 0.2 mm where the hole has none.
-          for (f in features) {
-            var drill = l.tooling.toolsFor(f)[1],
-              depth = Math.max(f.section[1].r, drill.diameter / 2 + 0.2),
-              e = entry(f);
-            job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
-              f.id);
-            hole(f, depth);
-          }
-        case "T07", "T08", "T09", "T10":
-          for (f in features) {
-            var depth = drillDepth(f, spec), e = entry(f);
-            job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
-              f.id);
-            hole(f, depth);
-          }
-        case "T11":
-          // The form tap stops 1 mm short of the drilled full diameter.
-          for (f in features) {
-            var depth = depthFor(f, ReferenceHousing.FORM_TAP_CORE / 2) - 1, e = entry(f);
-            job.tap([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, M3_PITCH / 1000, speed("T11"), f.id);
-            hole(f, depth);
-          }
-        case _ if (DrillTapTooling.isBoringBar(spec)):
-          for (f in features) {
-            var depth = f.depth(), e = entry(f);
-            job.bore([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.BORING_FEED / 60000,
-              f.id);
-            hole(f, depth);
-          }
-        case other: throw 'No toolpath for $other';
+            var cuts = switch op.tool {
+              case "T01": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
+                levels(top, bottom, FACE_DOWN, []), waterlineTool,
+                DrillTapProcessPlan.FACE_STEP, 0);
+              case "T02": CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
+                levels(top, bottom, ROUGH_DOWN, floors(part)), waterlineTool,
+                ROUGH_OVER, ALLOWANCE);
+              case _ if (tabs): CamWaterline.clear(part.shape, holding.shape, stock.shape, top,
+                levels(top, bottom, TAB_DOWN, floors(part),
+                {above: ReferenceHousing.RADIUS + BLEND_BAND, step: BLEND_DOWN}),
+                waterlineTool, 0.4 * spec.diameter, 0);
+              case _: CamWaterline.finish(part.shape, holding.shape, stock.shape, top,
+                levels(top, bottom, FINISH_DOWN, floors(part)), waterlineTool, 0);
+            };
+            var feed = switch op.tool {
+              case "T01": DrillTapProcessPlan.FACE_FEED;
+              case "T02": roughFeed;
+              case _: DrillTapProcessPlan.FINISH_FEED;
+            };
+            job.waterline(cuts, tool, feed / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, ref);
+            // Rest laps round the contoured walls, the finisher's bottom on what stands below them (DT9c); it comes down
+            // beside the allowance a pushed-off lap left, up to a whole step tall.
+            var walls = finishing && !tabs ? features.filter(f -> f.kind == "contour") : [];
+            if (walls.length > 0) {
+              var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Flat(spec.diameter / 2));
+              solid.close();
+              for (f in walls) {
+                var guide = DrillTapGuides.restLap(f, l.tooling), points = [for (p in guide.points) {
+                  var w = F.transformPoint(frame, p.x, p.y, p.z);
+                  new CamGuidePoint(w.x, w.y);
+                }];
+                job.projection(surface.project(points, DrillTapGuides.STEP, bottom - 0.5, true, FINISH_DOWN + 1), tool,
+                  DrillTapProcessPlan.FINISH_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
+              }
+            }
+            part.close();
+            holding.close();
+            stock.close();
+          case "T05":
+            // The ball over the part and what holds it, down each blend's guides (DT9c).
+            var part = moved(target(l, setup, true), frame), holding = moved(fixture(l, setup, op.index), frame);
+            var solid = Part.fuseAll([part, holding]), surface = new CamSurface(solid.shape, Ball(spec.diameter / 2));
+            PosedParts.closeAll([part, holding, solid]);
+            for (f in features) {
+              // The most stock over the surface: the Ø16 finisher's corner, which stands its radius up a wall, and 1 mm.
+              var paths:Array<CamSurface.CamSurfacePath> = [],
+                floor = ballFloor(l, f, frame),
+                stock = l.tooling.get("T03").diameter / 2 + 1;
+              for (guide in DrillTapGuides.ball(f, l.tooling)) {
+                var points = [for (p in guide.points) {
+                  var w = F.transformPoint(frame, p.x, p.y, p.z);
+                  new CamGuidePoint(w.x, w.y);
+                }];
+                paths = paths.concat(surface.project(points, DrillTapGuides.STEP, floor, guide.closed, stock));
+              }
+              job.projection(paths, tool, DrillTapProcessPlan.BALL_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000,
+                f.id);
+            }
+          case "T04":
+            for (f in features) {
+              var e = entry(f), r = f.diameter() / 2000, sides = 72;
+              var circle = new CamContour([for (i in 0...sides) new Vec3(e.x + r * Math.cos(2 * Math.PI * i / sides),
+                e.y + r * Math.sin(2 * Math.PI * i / sides), e.z)]);
+              job.pocket(circle, tool, e.z - f.depth() / 1000, DrillTapProcessPlan.FINISH_FEED / 60000,
+                0.4 * tool.diameter, 0.002,
+                DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
+              hole(f, f.depth());
+            }
+          case "T06":
+            // A 90° spot to the hole's mouth: its chamfer, or the next drill's diameter plus 0.2 mm where the hole has none.
+            for (f in features) {
+              var drill = l.tooling.toolsFor(f)[1],
+                depth = Math.max(f.section[1].r, drill.diameter / 2 + 0.2),
+                e = entry(f);
+              job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
+                f.id);
+              hole(f, depth);
+            }
+          case "T07", "T08", "T09", "T10":
+            for (f in features) {
+              var depth = drillDepth(f, spec), e = entry(f);
+              job.drill([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.DRILL_FEED / 60000,
+                f.id);
+              hole(f, depth);
+            }
+          case "T11":
+            // The form tap stops 1 mm short of the drilled full diameter.
+            for (f in features) {
+              var depth = depthFor(f, ReferenceHousing.FORM_TAP_CORE / 2) - 1, e = entry(f);
+              job.tap([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, M3_PITCH / 1000, speed("T11"), f.id);
+              hole(f, depth);
+            }
+          case _ if (DrillTapTooling.isBoringBar(spec)):
+            for (f in features) {
+              var depth = f.depth(), e = entry(f);
+              job.bore([e], tool, e.z - depth / 1000, e.z + RETRACT / 1000, DrillTapProcessPlan.BORING_FEED / 60000,
+                f.id);
+              hole(f, depth);
+            }
+          case other: throw 'No toolpath for $other';
+        }
       }
     }
     var program = job.finish(new Setup('${code - 53}',
@@ -454,25 +471,29 @@ class DrillTapHousingProgram {
       var written = motions(p.program.ops), read = motions(compiled.program.ops);
       check(written.length == read.length,
         '${p.setup}: ${written.length} moves and indexes written, ${read.length} read');
-      for (i in 0...written.length) switch [written[i], read[i]] {
-        case [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
-          check(end(a).distanceTo(end(b)) < 1e-9, '${p.setup} move $i reads back where it was written');
-        case [PositionJoint(ja, pa, _), PositionJoint(jb, pb, _)]:
-          check(ja == jb && Math.abs(pa - pb) < 1e-9, '${p.setup} index $i reads back');
-        case _: throw '${p.setup}: operation $i changed kind in the round trip';
+      for (i in 0...written.length) {
+        switch [written[i], read[i]] {
+          case [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
+            check(end(a).distanceTo(end(b)) < 1e-9, '${p.setup} move $i reads back where it was written');
+          case [PositionJoint(ja, pa, _), PositionJoint(jb, pb, _)]:
+            check(ja == jb && Math.abs(pa - pb) < 1e-9, '${p.setup} index $i reads back');
+          case _: throw '${p.setup}: operation $i changed kind in the round trip';
+        }
       }
       // Lowered on the machine's axes, with A an auxiliary joint, inside the travel.
       var lowered = ToolpathMotion.lower(compiled.program, binding);
       check(lowered.program != null, '${p.setup} lowers onto the machine');
       var indexes = 0, cuts = 0, length = 0.0;
-      for (op in p.program.ops) switch op {
-        case PositionJoint(_, _, _): indexes++;
-        case Move(kind, g, _, _, _):
-          if (kind != Rapid && kind != Link && kind != Retract) {
-            cuts++;
-            length += GeometryTools.length(g);
-          }
-        case _:
+      for (op in p.program.ops) {
+        switch op {
+          case PositionJoint(_, _, _): indexes++;
+          case Move(kind, g, _, _, _):
+            if (kind != Rapid && kind != Link && kind != Retract) {
+              cuts++;
+              length += GeometryTools.length(g);
+            }
+          case _:
+        }
       }
       var planned = [for (op in plan.ops) if (op.setup == p.setup) op];
       summary.push({
@@ -501,9 +522,11 @@ class DrillTapHousingProgram {
 
   static function motions(ops:Array<ToolpathOp>):Array<ToolpathOp> {
     var out:Array<ToolpathOp> = [];
-    for (op in ops) switch op {
-      case Move(_, _, _, _, _), PositionJoint(_, _, _): out.push(op);
-      case _:
+    for (op in ops) {
+      switch op {
+        case Move(_, _, _, _, _), PositionJoint(_, _, _): out.push(op);
+        case _:
+      }
     }
     return out;
   }
@@ -512,9 +535,9 @@ class DrillTapHousingProgram {
     return GeometryTools.pointAt(g, GeometryTools.length(g));
 
   /**
-		Every hole tip through the machine model: X, Y and Z at the program's machine coordinates for it and A at its index
-		put the tool tip (gauge line less the tool length) on the feature's tip as the turned faceplate carries it.
-	**/
+    Every hole tip through the machine model: X, Y and Z at the program's machine coordinates for it and A at its index
+    put the tool tip (gauge line less the tool length) on the feature's tip as the turned faceplate carries it.
+   **/
   static function checkOnMachine(l:DrillTapLayout, programs:Array<HousingProgram>, tips:Array<HoleTip>):Void {
     var a = DrillTapStudy.build(l), model = new AssemblyModel("mm");
     a.addTo(model, "");

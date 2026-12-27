@@ -51,7 +51,9 @@ private class OpeningGroup {
     final first = rows[0];
     function distinct(values:Array<String>):String {
       final result:Array<String> = [];
-      for (value in values) if (!result.contains(value)) result.push(value);
+      for (value in values) {
+        if (!result.contains(value)) result.push(value);
+      }
       return result.join(", ");
     }
     return new OpeningLine("", distinct([for (r in rows) r.name]), area,
@@ -79,7 +81,9 @@ class OpeningSchedule {
     if (type == "doors") {
       keys.push("hinge");
       keys.push("swing");
-    } else keys.push("sill");
+    } else {
+      keys.push("sill");
+    }
     keys.push("area");
     return keys;
   }
@@ -104,35 +108,37 @@ class OpeningSchedule {
     final byKey:Map<String, OpeningGroup> = [];
     for (level in plan.levels) {
       if (q.level != "" && q.level != level.id) continue;
-      for (wall in level.openingHosts()) for (o in wall.openings) {
-        if (o.kind + "s" != q.type) continue;
-        final door = plan.door(o.id);
-        final operation = o.operation != "" ? o.operation : door == null ? "fixed" : "single";
-        final hinge = o.hinged() ? o.hinge : door != null && operation == "single" ? door.hinge : "";
-        final swing = door == null || operation == "sliding" ? "" : door.swing;
-        final block = plan.binding.document.byId(o.id);
-        final type = block == null ? "" : OpeningTypes.typeId(block);
-        final spec = plan.binding.document.byId(type);
-        final label = spec == null ? "Individual" : spec.labels[0] + " #" + type;
-        final row = new OpeningLine(o.id, o.label, o.width * 0.001 * o.height * 0.001,
-          level.id, level.label, wall.id, o.width, o.height, o.sill, operation, hinge, swing, label,
-          plan.openingTag(o.id));
-        all.add(row);
-        if (q.groupBy == "none") continue;
-        final size = o.width + " x " + o.height;
-        final key = switch q.groupBy {
-          case "summary": '$type/$size/${o.sill}/$operation/$hinge/$swing';
-          case "type": type;
-          case "size": size;
-          default: level.id;
+      for (wall in level.openingHosts()) {
+        for (o in wall.openings) {
+          if (o.kind + "s" != q.type) continue;
+          final door = plan.door(o.id);
+          final operation = o.operation != "" ? o.operation : door == null ? "fixed" : "single";
+          final hinge = o.hinged() ? o.hinge : door != null && operation == "single" ? door.hinge : "";
+          final swing = door == null || operation == "sliding" ? "" : door.swing;
+          final block = plan.binding.document.byId(o.id);
+          final type = block == null ? "" : OpeningTypes.typeId(block);
+          final spec = plan.binding.document.byId(type);
+          final label = spec == null ? "Individual" : spec.labels[0] + " #" + type;
+          final row = new OpeningLine(o.id, o.label, o.width * 0.001 * o.height * 0.001,
+            level.id, level.label, wall.id, o.width, o.height, o.sill, operation, hinge, swing, label,
+            plan.openingTag(o.id));
+          all.add(row);
+          if (q.groupBy == "none") continue;
+          final size = o.width + " x " + o.height;
+          final key = switch q.groupBy {
+            case "summary": '$type/$size/${o.sill}/$operation/$hinge/$swing';
+            case "type": type;
+            case "size": size;
+            default: level.id;
+          }
+          var group = byKey.get(key);
+          if (group == null) {
+            group = new OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
+            byKey.set(key, group);
+            groups.push(group);
+          }
+          group.add(row);
         }
-        var group = byKey.get(key);
-        if (group == null) {
-          group = new OpeningGroup(q.groupBy == "type" ? label : q.groupBy == "size" ? size : level.label);
-          byKey.set(key, group);
-          groups.push(group);
-        }
-        group.add(row);
       }
     }
     final grouped:Array<OpeningLine> = [];
@@ -222,8 +228,9 @@ class OpeningSchedule {
           o.frame(),
           o.depthIn(depth),
           o.exteriorReveal(depth)
-        ])
+        ]) {
           fields.push('${v}');
+        }
         fields.push(text(o.materials?.frame?.name ?? o.frameFinish));
         fields.push(text(o.materials?.panel?.name ?? ""));
         fields.push('${o.panelDepth(o.depthIn(depth))}');
@@ -235,13 +242,21 @@ class OpeningSchedule {
           o.sillProjection,
           o.shadeProjection,
           o.shadeHeight()
-        ])
+        ]) {
           fields.push('${v}');
+        }
         rows.push(fields.join(","));
       }
-      for (w in level.walls) for (o in w.openings) append(w.id, w.face, w.assembly.thickness, o);
-      for (room in level.polygons) for (p in room.parts) if (!p.floor)
-        for (o in p.openings) append(p.start.id, "", p.depth, o);
+      for (w in level.walls) {
+        for (o in w.openings) append(w.id, w.face, w.assembly.thickness, o);
+      }
+      for (room in level.polygons) {
+        for (p in room.parts) {
+          if (!p.floor) {
+            for (o in p.openings) append(p.start.id, "", p.depth, o);
+          }
+        }
+      }
     }
     return rows.join("\r\n") + "\r\n";
   }
@@ -254,7 +269,10 @@ class OpeningSchedule {
       final values = [QuantityExport.field(row.references == "" ? row.id : row.references)];
       for (key in keys) {
         final value = cell(row, key);
-        values.push(["quantity", "width", "height", "sill", "area"].contains(key)
+        values.push((switch key {
+          case "quantity" | "width" | "height" | "sill" | "area": true;
+          default: false;
+        })
           ? value : QuantityExport.field(value));
       }
       output.push(values.join(","));
@@ -265,7 +283,7 @@ class OpeningSchedule {
   }
 
   public function layout(title:String, keys:Array<String>):Result<PaperContent, String> {
-    final rows = [for (row in lines)[for (key in keys) cell(row, key)]];
+    final rows = [for (row in lines) [for (key in keys) cell(row, key)]];
     final pages = try Table.layout(title, [for (key in keys) heading(key)], rows, [for (key in keys) cell(total, key)],
       compact: keys.contains("tag"));
     return Ok(pages[0]);

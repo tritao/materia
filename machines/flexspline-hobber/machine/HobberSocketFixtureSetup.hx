@@ -40,7 +40,7 @@ class HobberSocketFixtureSetup {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thickerBase = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      var thickerBase = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       var thicker:materia.tooling.panel.PanelStockSpec = {
         materialSpec: thickerBase.materialSpec,
         nominalThickness: 25,

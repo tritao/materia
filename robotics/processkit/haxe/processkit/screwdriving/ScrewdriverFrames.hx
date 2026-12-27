@@ -6,7 +6,7 @@ import std.Int64;
 
 /** Reads fresh frames from one declared tool, with the same timeout for driving and recovery. */
 class ScrewdriverFrames {
-  public static inline var MAXIMUM_SILENCE:Float = 2.0;
+  public static inline final MAXIMUM_SILENCE:Float = 2.0;
   final sensor:String;
   var silent = 0.0;
   var lastSequence:Null<Int64> = null;
@@ -28,7 +28,9 @@ class ScrewdriverFrames {
         if (frame.kind != ScrewdriverContract.SENSOR_KIND) throw 'Sensor "$sensor" is not a screwdriver';
         var previous = lastSequence;
         if (previous != null && Int64.compare(frame.sequence,
-          previous) < 0) throw 'Screwdriver sensor "$sensor" sequence regressed';
+          previous) < 0) {
+          throw 'Screwdriver sensor "$sensor" sequence regressed';
+        }
         if (previous == null || Int64.compare(frame.sequence, previous) > 0) {
           reading = ScrewdriverSensor.reading(frame.values.toArray());
           lastSequence = frame.sequence;
@@ -38,7 +40,9 @@ class ScrewdriverFrames {
     if (reading == null) {
       silent += durationSeconds;
       if (silent > MAXIMUM_SILENCE) throw 'Screwdriver sensor "$sensor" has not reported a fresh frame';
-    } else silent = 0;
+    } else {
+      silent = 0;
+    }
     return reading;
   }
 }

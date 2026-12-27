@@ -62,9 +62,9 @@ class FlexsplineHobber extends MachineAssembly {
       ?skeleton:HobberSkeleton) {
     super();
     HobberComponents.install();
-    this.skeleton = skeleton == null ? HobberSkeleton.reference() : skeleton;
+    this.skeleton = skeleton ?? HobberSkeleton.reference();
     var layout = this.skeleton;
-    this.spec = spec == null ? new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)) : spec;
+    this.spec = spec ?? new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180));
     if (this.spec.internal) throw "external hobbing machine requires external gear";
     var foundation = new HobberFoundation(layout);
     bed = foundation.bed;
@@ -81,7 +81,9 @@ class FlexsplineHobber extends MachineAssembly {
     var cutDistance = this.spec.pitchRadius() + hob.design.pitchDiameter / 2 + this.spec.profileShift
       * this.spec.module;
     if (cutDistance < minX || cutDistance > 100
-      || this.spec.faceWidth > 20) throw "gear/fixture exceeds hobber capacity";
+      || this.spec.faceWidth > 20) {
+      throw "gear/fixture exceeds hobber capacity";
+    }
     travel = [
       {id: "X", lower: minX, upper: layout.xRetract, initial: cutDistance},
       {id: "Y", lower: -15, upper: 15, initial: 0},
@@ -98,10 +100,12 @@ class FlexsplineHobber extends MachineAssembly {
     var rack = new HobberElectricalRack(layout, tableSpec);
     units = [foundation, work, xUnit, zUnit, head, yUnit, cutter, rack];
     var owners = [for (unit in units) unit.key => unit];
-    for (unit in units) for (mount in unit.mounts) {
-      var owner = owners.get(mount.owner);
-      if (owner == null) throw "Missing hobber unit: " + mount.owner;
-      owner.offer(mount);
+    for (unit in units) {
+      for (mount in unit.mounts) {
+        var owner = owners.get(mount.owner);
+        if (owner == null) throw "Missing hobber unit: " + mount.owner;
+        owner.offer(mount);
+      }
     }
     var groups = [
       "Bed and column",

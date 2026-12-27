@@ -63,8 +63,12 @@ class MotionProgram {
         if (!hasId(channel)) 'Motion program op $index needs an input channel ID';
         else if (predicate == null) 'Motion program op $index needs an input predicate';
         else if (timeoutSeconds != null
-          && !validPositive(timeoutSeconds)) 'Motion program op $index timeout must be finite and positive';
-        else validatePredicate(predicate, index);
+          && !validPositive(timeoutSeconds)) {
+          'Motion program op $index timeout must be finite and positive';
+        }
+        else {
+          validatePredicate(predicate, index);
+        }
     };
   }
 
@@ -81,14 +85,22 @@ class MotionProgram {
         else null;
       case JointOffset(joint, delta):
         if (joint < 0 || !Math.isFinite(delta)
-          || delta == 0.0) 'Motion program op $index joint offset needs a joint and a nonzero finite distance';
-        else null;
+          || delta == 0.0) {
+          'Motion program op $index joint offset needs a joint and a nonzero finite distance';
+        }
+        else {
+          null;
+        }
       case PoseTarget(pose, frameId, configurationHint):
         if (pose == null) 'Motion program op $index needs a target pose';
         else if (!hasId(frameId)) 'Motion program op $index pose target needs a frame ID';
         else if (configurationHint != null && (configurationHint.length == 0
-          || !allFinite(configurationHint))) 'Motion program op $index configuration hint must be non-empty and finite';
-        else null;
+          || !allFinite(configurationHint))) {
+          'Motion program op $index configuration hint must be non-empty and finite';
+        }
+        else {
+          null;
+        }
     };
   }
 
@@ -100,18 +112,28 @@ class MotionProgram {
       case ToleranceBlend(metres):
         if (!validPositive(metres)) 'Motion program op $index blend tolerance must be finite and positive';
         else if (index + 1 >= ops.length
-          || !isMove(ops[index + 1])) 'Motion program op $index tolerance blend requires consecutive moves';
-        else null;
+          || !isMove(ops[index + 1])) {
+          'Motion program op $index tolerance blend requires consecutive moves';
+        }
+        else {
+          null;
+        }
       case FlyBy:
         if (index + 1 >= ops.length || !plannedJointMove(ops[index]) || !plannedJointMove(ops[index
-          + 1])) 'Motion program op $index fly-by joins a planned joint move to the next one';
-        else null;
+          + 1])) {
+          'Motion program op $index fly-by joins a planned joint move to the next one';
+        }
+        else {
+          null;
+        }
     };
   }
 
   static function validateEvents(events:Array<motionkit.event.PathEvent>, pathLength:Float, index:Int):Null<String> {
     if (!Math.isFinite(pathLength)
-      || pathLength < 0.0) return 'Motion program op $index path length must be finite and non-negative';
+      || pathLength < 0.0) {
+      return 'Motion program op $index path length must be finite and non-negative';
+    }
     if (events == null) return 'Motion program op $index needs a path-event list';
     var previous = -1.0;
     for (event in events) {
@@ -162,7 +184,9 @@ class MotionProgram {
   static function validPositive(value:Float):Bool return Math.isFinite(value) && value > 0.0;
 
   static function allFinite(values:Array<Float>):Bool {
-    for (value in values) if (!Math.isFinite(value)) return false;
+    for (value in values) {
+      if (!Math.isFinite(value)) return false;
+    }
     return true;
   }
 }

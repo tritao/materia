@@ -147,7 +147,9 @@ class NativeCollisionTests {
           var expected = Math.sqrt(Math.pow(centre.x - 0.3, 2) + Math.pow(centre.y + 0.2, 2) + Math.pow(centre.z - 0.4,
             2)) - 0.15;
           var row:Null<CollisionDistance> = null;
-          for (candidate in found) if (candidate.a == spheres[body] && candidate.b == target) row = candidate;
+          for (candidate in found) {
+            if (candidate.a == spheres[body] && candidate.b == target) row = candidate;
+          }
           if (row == null) throw 'body $body sphere is not within the query';
           check(row.bodyA == first + body && row.bodyB == -1, "results name the bodies");
           worst = Math.max(worst, Math.abs(row.distance - expected));
@@ -164,7 +166,7 @@ class NativeCollisionTests {
     check(worstPoint < 1e-9, 'closest points lie on the spheres (worst $worstPoint)');
   }
 
-  /** Pair statuses from the kit's pairs, declared rules, reference overlap, re-attaching and terrain. */
+  /* Pair statuses from the kit's pairs, declared rules, reference overlap, re-attaching and terrain. */
   /** Shared transfers preserve compound geometry, offsets, padding and source data. */
   static function testDescribedTransfers():Void {
     var source = new collisionkit.CollisionDescription(0.005);
@@ -323,7 +325,7 @@ class NativeCollisionTests {
     snapshot.evaluate(state);
     place(world, first, model, snapshot);
     var hits = world.colliding(0.0);
-    check(hits.length > 0 && hits.filter(p -> p.b == floor).length == hits.length, "the raised terrain collides");
+    check(hits.length > 0 && hits.count(p -> p.b == floor) == hits.length, "the raised terrain collides");
     world.setObjectRule(baseBox, floor, CollisionPairRule.Allow, CollisionPairStatus.Allowed);
     check(world.pairStatus(baseBox, floor) == CollisionPairStatus.Allowed, "allowed by rule");
     // Overlap at reference covers the arm's own pairs only: terrain through the arm is a layout error.
@@ -406,8 +408,12 @@ class NativeCollisionTests {
       for (object in [sphere, box, hull, capsule]) world.setInflation(object, radius);
       var found = world.distances(10.0);
       function of(object:Int):Float {
-        for (d in found) if (d.a == Math.min(sphere,
-          object).toInt() && d.b == Math.max(sphere, object).toInt()) return d.distance;
+        for (d in found) {
+          if (d.a == Math.min(sphere,
+            object).toInt() && d.b == Math.max(sphere, object).toInt()) {
+            return d.distance;
+          }
+        }
         throw 'pair with $object not found';
       }
       // Exact distances: centre gaps minus the radii and inflations of both.
@@ -483,7 +489,6 @@ class NativeCollisionTests {
     rejects(() -> world.setHeights(field, [0, -1.5, 0, 0]), "a dig below the minimum is refused, not clamped");
     world.dispose();
   }
-
 
   /** A two-link arm with a flange frame at the forearm's tip. */
   static function flangeArm(?root:Transform3):KinematicModel {
@@ -569,7 +574,9 @@ class NativeCollisionTests {
       var state = reference.copy();
       var closest = servo(model, bodies, build, state, new Vec3(1.7, 0.5, 0), 400, avoid);
       var tip = flangePoint(model, state);
-      if (!avoid) check(closest < 0, 'without avoidance the tip goes into the wall ($closest)');
+      if (!avoid) {
+        check(closest < 0, 'without avoidance the tip goes into the wall ($closest)');
+      }
       else {
         check(closest >= 0.01 - 1e-3, 'with avoidance it stops short at the 10 mm margin ($closest)');
         check(Math.abs(tip.x - (1.5 - 0.05 - 0.01)) < 5e-3, 'at the wall (${tip.x})');
@@ -603,10 +610,12 @@ class NativeCollisionTests {
       new KinematicState(other, [0.0, 0.0]),
       "start",
       true);
-    for (body in 1...3) description.addObject('other$body',
-      otherBodies.bodies[body],
-      Transform3.fromTranslation(0.5, 0, 0),
-      CollisionGeometry.Capsule(0.05, 0.5));
+    for (body in 1...3) {
+      description.addObject('other$body',
+        otherBodies.bodies[body],
+        Transform3.fromTranslation(0.5, 0, 0),
+        CollisionGeometry.Capsule(0.05, 0.5));
+    }
     otherBodies.declare();
     var world = new NativeCollisionWorld();
     var build = description.build(world);
@@ -616,7 +625,7 @@ class NativeCollisionTests {
     var closest = servo(model, bodies, build, state, new Vec3(1.5, 1.2, 0), 400, true);
     check(closest >= 0.01 - 1e-3, 'the arm stops short of the other robot ($closest)');
     var pairs = bodies.avoidancePairs(build, world.distances(0.1), 0.01, 0.1);
-    check(pairs.length > 0 && pairs.filter(p -> p.bodyB == -1 || p.bodyA == -1).length == pairs.length,
+    check(pairs.length > 0 && pairs.count(p -> p.bodyB == -1 || p.bodyA == -1) == pairs.length,
       "the other robot's side has no Jacobian in this solve");
     world.dispose();
   }
@@ -674,8 +683,12 @@ class NativeCollisionTests {
     }
     qp.dispose();
     var rising = true;
-    for (i in 1...distances.length) if (distances[i] < distances[i - 1] - 1e-9
-      && distances[i - 1] < 0.01 - 1e-4) rising = false;
+    for (i in 1...distances.length) {
+      if (distances[i] < distances[i - 1] - 1e-9
+        && distances[i - 1] < 0.01 - 1e-4) {
+        rising = false;
+      }
+    }
     var last = distances[distances.length - 1];
     check(rising && last >= 0.01 - 1e-3, 'the distance rises back to the margin (${distances[1]}, ..., $last)');
     world.dispose();
@@ -831,7 +844,7 @@ class NativeCollisionTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);

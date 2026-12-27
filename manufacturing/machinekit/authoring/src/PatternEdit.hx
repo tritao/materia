@@ -72,11 +72,16 @@ class PatternEdit {
     final listed:Array<Int> = [];
     var suppressed:Null<Array<Int>> = listed;
     final list = block.field("suppress")?.expression;
-    if (list != null) switch list {
-      case Items(values) if (!values.exists(value -> !value.match(Decimal(_, _)))):
-        if (resolve(source, block, "suppress") is List(items))
-          for (item in items) if (item is Number(n, _)) listed.push(n.toInt());
-      default: suppressed = null;
+    if (list != null) {
+      switch list {
+        case Items(values) if (!values.exists(value -> !value.match(Decimal(_, _)))):
+          if (resolve(source, block, "suppress") is List(items)) {
+            for (item in items) {
+              if (item is Number(n, _)) listed.push(n.toInt());
+            }
+          }
+        default: suppressed = null;
+      }
     }
     final seed = switch resolve(source, block, "seed") {
       case Text(value): value;
@@ -107,7 +112,7 @@ class PatternEdit {
   /** Slots at or beyond a literal count no longer exist, so their suppression is not written. */
   static function slots(spec:PatternSpec, count:Null<Float>):Array<Int> {
     final kept = (spec.suppressed ?? []).filter(slot -> count == null || slot < count);
-    kept.sort((a, b) -> a - b);
+    kept.sort((a, b) -> std.Comparison.compare(a, b));
     return kept;
   }
 
@@ -155,7 +160,7 @@ class PatternEdit {
     if (before != null) {
       final after = slots(spec, count);
       final previous = before.copy();
-      previous.sort((a, b) -> a - b);
+      previous.sort((a, b) -> std.Comparison.compare(a, b));
       if (after.join(",") != previous.join(",")) {
         final field = block().field("suppress");
         if (after.length > 0) next = accept(next.setField(block(), "suppress", "[" + after.join(", ") + "]"), next);

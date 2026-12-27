@@ -19,7 +19,7 @@ class PourPlanningTests {
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-9,
     message + ': $a vs $b');
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
     check(error.contains(expected), 'Expected "$expected", got "$error"');
@@ -38,10 +38,10 @@ class PourPlanningTests {
       ?transferSeconds:Float,
       ?workingTimeSeconds:Float):PourMixerSpec return {
         reference: "synthetic single mixer",
-        capacityKg: capacityKg == null ? 0.7 : capacityKg,
-        mixingSeconds: mixingSeconds == null ? 1 : mixingSeconds,
-        transferSeconds: transferSeconds == null ? 1 : transferSeconds,
-        workingTimeSeconds: workingTimeSeconds == null ? 20 : workingTimeSeconds,
+        capacityKg: capacityKg ?? 0.7,
+        mixingSeconds: mixingSeconds ?? 1,
+        transferSeconds: transferSeconds ?? 1,
+        workingTimeSeconds: workingTimeSeconds ?? 20,
         workingTimeReference: "synthetic working-time input"
       };
   static function withMixer(m:PourMixerSpec,
@@ -50,17 +50,17 @@ class PourPlanningTests {
       ?transferSeconds:Float,
       ?workingTimeSeconds:Float):PourMixerSpec return {
         reference: m.reference,
-        capacityKg: capacityKg == null ? m.capacityKg : capacityKg,
-        mixingSeconds: mixingSeconds == null ? m.mixingSeconds : mixingSeconds,
-        transferSeconds: transferSeconds == null ? m.transferSeconds : transferSeconds,
-        workingTimeSeconds: workingTimeSeconds == null ? m.workingTimeSeconds : workingTimeSeconds,
+        capacityKg: capacityKg ?? m.capacityKg,
+        mixingSeconds: mixingSeconds ?? m.mixingSeconds,
+        transferSeconds: transferSeconds ?? m.transferSeconds,
+        workingTimeSeconds: workingTimeSeconds ?? m.workingTimeSeconds,
         workingTimeReference: m.workingTimeReference
       };
   static function withIngredient(i:MixIngredient, ?id:String, ?massFraction:Float):MixIngredient return {
-    id: id == null ? i.id : id,
+    id: id ?? i.id,
     kind: i.kind,
     materialReference: i.materialReference,
-    massFraction: massFraction == null ? i.massFraction : massFraction
+    massFraction: massFraction ?? i.massFraction
   };
   static function withFillModel(r:FillReport, model:FillModel):FillReport return {
     sourceFingerprint: r.sourceFingerprint,
@@ -135,31 +135,32 @@ class PourPlanningTests {
     near(limited.totalElapsedSeconds, 26, "working-time-constrained sequential timeline");
     check(limited.minimumWorkingTimeMarginSeconds >= 0,
       "both transfer and first interface contact meet the declared deadline");
-    for (i in 1...limited.batches.length)
+    for (i in 1...limited.batches.length) {
       check(limited.batches[i].pourStartSeconds - limited.batches[i - 1].mixingStartSeconds <= 5 + 1e-9,
         "every incoming batch reaches the prior batch before its deadline");
+    }
     equipment = withMixer(equipment, null, null, null, 12);
     check(schedule(PourPlanning.analyze("cast", fill, recipe, equipment)).batches.length == 1,
       "one batch does not reserve an unnecessary following-batch mixing cycle");
     equipment = withMixer(equipment, null, null, null, 3);
     var impossible = PourPlanning.analyze("cast", fill, recipe, equipment);
     check(impossible.schedule == null
-      && impossible.validation.filter(v -> v.status == ToolingCheckStatus.Fail).length == 1,
+      && impossible.validation.count(v -> v.status == ToolingCheckStatus.Fail) == 1,
       "impossible sequential handover fails explicitly");
     var missing = PourPlanning.analyze("cast", fill, null, null);
     check(missing.schedule == null && missing.quantities.length == 0
-      && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 2,
+      && missing.validation.count(v -> v.status == ToolingCheckStatus.Pending) == 2,
       "undeclared inputs stay pending without invented ratios");
     missing = PourPlanning.analyze("cast", fill, recipe, null);
     check(missing.quantities.length == 3 && missing.schedule == null, "known quantities survive missing equipment");
     missing = PourPlanning.analyze("cast", cube(null), recipe, mixer());
     check(missing.schedule == null
-      && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 1,
+      && missing.validation.count(v -> v.status == ToolingCheckStatus.Pending) == 1,
       "unknown pour rate stays pending");
     var unknown = withFillModel(cube(100000), FillModel.Brep);
     var unsupported = PourPlanning.analyze("cast", unknown, recipe, mixer());
     check(unsupported.schedule == null
-      && unsupported.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
+      && unsupported.validation.count(v -> v.status == ToolingCheckStatus.Unsupported) == 1,
       "non-box level inversion is never approximated by a line");
     var stepped = FillAnalysis.analyze("cast",
       "source",
@@ -206,7 +207,7 @@ class PourPlanningTests {
     var tooSmall = mixer(1e-12);
     var bounded = PourPlanning.analyze("cast", fill, recipe, tooSmall);
     check(bounded.schedule == null
-      && bounded.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
+      && bounded.validation.count(v -> v.status == ToolingCheckStatus.Unsupported) == 1,
       "huge batch counts are bounded before integer conversion or allocation");
     recipe.ingredients.reverse();
     check(PourPlanning.analyze("cast", fill, recipe, mixer()).mixingFingerprint == result.mixingFingerprint,

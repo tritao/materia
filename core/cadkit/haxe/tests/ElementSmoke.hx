@@ -232,7 +232,9 @@ class ElementSmoke {
               for (f in firstObj) new std.json.JsonField(f.name,
                 f.name == "output" ? std.json.JsonValue.Integer(std.Int64.ofInt(9999)) : f.value)
             ])));
-          } else updated.push(elems[i]);
+          } else {
+            updated.push(elems[i]);
+          }
         }
         std.json.JsonValue.List(updated);
       } : entry.value)]));
@@ -627,7 +629,6 @@ class ElementSmoke {
     check(loadedOrigin.x == 22 && loadedOrigin.z == 12, "connector frame survives reload");
     loaded.close();
     doc.close();
-
 
   }
 }

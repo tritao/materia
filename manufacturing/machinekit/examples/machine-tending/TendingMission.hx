@@ -18,16 +18,16 @@ import materia.project.SceneArtifact.SceneArtifactPlace;
 
 /** Unrolled, signal-interlocked tending cycles from the cell's checked reach poses. */
 class TendingMission {
-  public static inline var ROBOT_CONTROLLER:String = "robotController";
-  public static inline var CNC_CONTROLLER:String = "mill/cncController";
+  public static inline final ROBOT_CONTROLLER:String = "robotController";
+  public static inline final CNC_CONTROLLER:String = "mill/cncController";
   /** The wrist camera, as a robot sensor. */
-  public static inline var CAMERA:String = "arm/tool/camera";
-  static inline var CYCLE_TIMEOUT:Float = 180.0;
+  public static inline final CAMERA:String = "arm/tool/camera";
+  static inline final CYCLE_TIMEOUT:Float = 180.0;
   /** A look triggers the camera and waits for its frame; the frame itself arrives within MissionPerception's timeout. */
-  static inline var LOOK_TIMEOUT:Float = 10.0;
+  static inline final LOOK_TIMEOUT:Float = 10.0;
   // Main CollisionKit's conservative joint-space path through the door and vise
   // is bounded by this per-step simulation-time budget, including planning and settling.
-  static inline var MOTION_TIMEOUT:Float = 90.0;
+  static inline final MOTION_TIMEOUT:Float = 90.0;
 
   /** Resolve the production sequence into frames, outputs and certified paths. */
   public static function generate(cell:TendingControllers):Array<SceneArtifactMissionStep> {
@@ -167,68 +167,72 @@ class TendingMission {
       if (!cell.production.electricProcess) clampPart();
     }
     var cycleRequest = -1, doorCloseRequest = -1;
-    for (operation in cell.production.operations()) switch operation {
-      case Calibrate(tool):
-        calibrate(tool);
-      case Collect(slot, tool, fromTool, initial):
-        collect(slot, tool, fromTool, initial);
-      case OpenDoor:
-        openDoor();
-      case RequestDoorClose:
-        if (doorCloseRequest >= 0) throw "Tending production repeats an unfinished door-close request";
-        doorCloseRequest = request(RobotInterfaceClient.closeDoor());
-      case DoorClosed:
-        if (doorCloseRequest < 0) throw "Tending production waits without a door-close request";
-        // Reassert after the completed robot exit. A failed confirmation retries
-        // this command, never the already finished retreat between the first request and here.
-        var close = RobotInterfaceClient.closeDoor();
-        var retryClose = request(close);
-        confirm(close, retryClose);
-        release(close);
-        doorCloseRequest = -1;
-      case Unclamp:
-        unclampPart();
-      case Clamp:
-        clampPart();
-      case Load(tool, fromTool):
-        load(tool, fromTool);
-      case LeaveVise(tool):
-        moveFromVise(tool, ViseLoad);
-      case StartCycle:
-        cycleRequest = startCycle();
-      case CycleReady:
-        if (cycleRequest < 0) throw "Tending production waits without a cycle request";
-        // A started cut belongs to the machine: the robot only waits for its end and the readiness after it,
-        // and a retry waits again rather than asking for a second cut. A start that never took is the
-        // in-cycle confirm's to retry.
-        for (item in RobotInterfaceClient.cycleFinished(CYCLE_TIMEOUT))
-          for (reply in item.confirms) wait(reply.channel, reply.value, item.timeoutSeconds, reply.alarm);
-      case Unload(slot, tool):
-        moveToVise(tool, Vise);
-        if (cell.production.electricProcess) {
-          pick(blankOf(slot), Vise, tool);
+    for (operation in cell.production.operations()) {
+      switch operation {
+        case Calibrate(tool):
+          calibrate(tool);
+        case Collect(slot, tool, fromTool, initial):
+          collect(slot, tool, fromTool, initial);
+        case OpenDoor:
+          openDoor();
+        case RequestDoorClose:
+          if (doorCloseRequest >= 0) throw "Tending production repeats an unfinished door-close request";
+          doorCloseRequest = request(RobotInterfaceClient.closeDoor());
+        case DoorClosed:
+          if (doorCloseRequest < 0) throw "Tending production waits without a door-close request";
+          // Reassert after the completed robot exit. A failed confirmation retries
+          // this command, never the already finished retreat between the first request and here.
+          var close = RobotInterfaceClient.closeDoor();
+          var retryClose = request(close);
+          confirm(close, retryClose);
+          release(close);
+          doorCloseRequest = -1;
+        case Unclamp:
           unclampPart();
-        } else {
-          unclampPart();
-          pick(blankOf(slot), Vise, tool);
-        }
-      case Retreat(tool):
-        moveFromVise(tool, Vise);
-      case Reorient(tool, fromTool):
-        movePath(transfer(TendingCyclePlan.reorientation(tool, fromTool)).slice(1), tool);
-      case Deliver(slot, tool, fromTool, returnToStage):
-        var site = cell.production.outfeedSite(slot);
-        var arrive = transfer(TendingCyclePlan.trayLook(OutfeedTray, tool, fromTool));
-        movePath(arrive.slice(1), tool);
-        // A finished part goes only into an empty pocket: an occupied one stops the cell before the place.
-        look(OutfeedTray, "measure", [{at: cell.outfeedPlace(rowOf(slot), columnOf(slot)), regionMm: pocket()}]);
-        var inventory = transfer(TendingCyclePlan.inventory(site, tool));
-        var approach = transfer(TendingCyclePlan.trayApproachRoute(site, tool));
-        movePath(inventory.slice(1).concat(approach.slice(1)), tool);
-        place(cell.outfeedPlace(rowOf(slot), columnOf(slot)), site, tool);
-        if (returnToStage)
-          movePath(reversed(approach).slice(1).concat(reversed(inventory).slice(1)).concat(reversed(arrive).slice(1)),
-            fromTool);
+        case Clamp:
+          clampPart();
+        case Load(tool, fromTool):
+          load(tool, fromTool);
+        case LeaveVise(tool):
+          moveFromVise(tool, ViseLoad);
+        case StartCycle:
+          cycleRequest = startCycle();
+        case CycleReady:
+          if (cycleRequest < 0) throw "Tending production waits without a cycle request";
+          // A started cut belongs to the machine: the robot only waits for its end and the readiness after it,
+          // and a retry waits again rather than asking for a second cut. A start that never took is the
+          // in-cycle confirm's to retry.
+          for (item in RobotInterfaceClient.cycleFinished(CYCLE_TIMEOUT)) {
+            for (reply in item.confirms) wait(reply.channel, reply.value, item.timeoutSeconds, reply.alarm);
+          }
+        case Unload(slot, tool):
+          moveToVise(tool, Vise);
+          if (cell.production.electricProcess) {
+            pick(blankOf(slot), Vise, tool);
+            unclampPart();
+          } else {
+            unclampPart();
+            pick(blankOf(slot), Vise, tool);
+          }
+        case Retreat(tool):
+          moveFromVise(tool, Vise);
+        case Reorient(tool, fromTool):
+          movePath(transfer(TendingCyclePlan.reorientation(tool, fromTool)).slice(1), tool);
+        case Deliver(slot, tool, fromTool, returnToStage):
+          var site = cell.production.outfeedSite(slot);
+          var arrive = transfer(TendingCyclePlan.trayLook(OutfeedTray, tool, fromTool));
+          movePath(arrive.slice(1), tool);
+          // A finished part goes only into an empty pocket: an occupied one stops the cell before the place.
+          look(OutfeedTray, "measure", [{at: cell.outfeedPlace(rowOf(slot), columnOf(slot)), regionMm: pocket()}]);
+          var inventory = transfer(TendingCyclePlan.inventory(site, tool));
+          var approach = transfer(TendingCyclePlan.trayApproachRoute(site, tool));
+          movePath(inventory.slice(1).concat(approach.slice(1)), tool);
+          place(cell.outfeedPlace(rowOf(slot), columnOf(slot)), site, tool);
+          if (returnToStage) {
+            movePath(reversed(approach).slice(1).concat(reversed(inventory).slice(1)).concat(reversed(arrive).slice(1)),
+              fromTool);
+          }
+      }
     }
     return result;
   }

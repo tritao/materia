@@ -53,28 +53,40 @@ class KinematicCell implements std.Disposable {
     validate(pose);
     if (id == null || id == "" || bodies.exists(id)) throw "Cell body identity must be nonempty and unique";
     // Validate authored input before allocating any world bodies or objects.
-    if (hulls != null) for (hull in hulls) {
-      if (hull == null || hull.length < 12 || hull.length % 3 != 0) throw "Cell needs complete convex hull vertices";
-      for (value in hull) if (!Math.isFinite(value)) throw "Cell hull is not finite";
+    if (hulls != null) {
+      for (hull in hulls) {
+        if (hull == null || hull.length < 12 || hull.length % 3 != 0) throw "Cell needs complete convex hull vertices";
+        for (value in hull) {
+          if (!Math.isFinite(value)) throw "Cell hull is not finite";
+        }
+      }
     }
-    if (primitives != null) for (piece in primitives) {
-      validate(piece.pose);
-      var values = switch piece.geometry {
-        case Box(x, y, z): [x, y, z];
-        case Sphere(r): [r];
-        case Capsule(r, h) | Cylinder(r, h):
-          if (!Math.isFinite(h) || h < 0) throw "Cell axial primitive needs finite nonnegative half length";
-          [r];
-        case _: throw "Cell primitive path supports boxes, spheres, cylinders and capsules";
-      };
-      for (value in values) if (!Math.isFinite(value) || value <= 0)
-        throw "Cell primitive dimensions must be finite and positive";
+    if (primitives != null) {
+      for (piece in primitives) {
+        validate(piece.pose);
+        var values = switch piece.geometry {
+          case Box(x, y, z): [x, y, z];
+          case Sphere(r): [r];
+          case Capsule(r, h) | Cylinder(r, h):
+            if (!Math.isFinite(h) || h < 0) throw "Cell axial primitive needs finite nonnegative half length";
+            [r];
+          case _: throw "Cell primitive path supports boxes, spheres, cylinders and capsules";
+        };
+        for (value in values) {
+          if (!Math.isFinite(value) || value <= 0)
+            throw "Cell primitive dimensions must be finite and positive";
+        }
+      }
     }
     var index = world.addBody(0);
     world.setBodyStatic(index, fixed);
     world.setBodyPose(index, pose);
-    if (hulls != null) for (hull in hulls) world.add(index, Transform3.identity(), Convex(hull.copy()));
-    if (primitives != null) for (piece in primitives) world.add(index, piece.pose, piece.geometry);
+    if (hulls != null) {
+      for (hull in hulls) world.add(index, Transform3.identity(), Convex(hull.copy()));
+    }
+    if (primitives != null) {
+      for (piece in primitives) world.add(index, piece.pose, piece.geometry);
+    }
     bodies.set(id, new CellBody(index, pose, null, Transform3.identity(), fixed));
   }
 
@@ -139,8 +151,9 @@ class KinematicCell implements std.Disposable {
     var before = pose(child), destination = pose(parent), a = before.compose(childMate);
     var b = destination.compose(parentMate);
     if (a.translation().sub(b.translation()).norm() > positionLimitM
-      || a.rotation().angularDistance(b.rotation()) > angleLimitRad)
+      || a.rotation().angularDistance(b.rotation()) > angleLimitRad) {
       throw "Cell attachment mating frames exceed their limits";
+    }
     body.relative = destination.inverse().compose(before);
     body.parent = parent;
     posesDirty = true;
@@ -164,7 +177,7 @@ class KinematicCell implements std.Disposable {
       target:Transform3,
       durationSeconds:Float,
       maximumStepM:Float,
-      ?onStep:Float->Void):Void {
+      ?onStep:(Float) -> Void):Void {
     live();
     validate(target);
     var body = get(id), start = pose(id);
@@ -180,7 +193,9 @@ class KinematicCell implements std.Disposable {
     for (step in 1...count + 1) {
       synchronize();
       var inflation = [for (_ in 0...world.bodyCount()) 0.0];
-      for (name in bodies.keys()) if (root(name) == id) inflation[get(name).index] = length / count;
+      for (name in bodies.keys()) {
+        if (root(name) == id) inflation[get(name).index] = length / count;
+      }
       var violation = world.violation(margins, inflation);
       if (violation != null) throw 'Kinematic path blocked by objects ${violation.a}/${violation.b}';
       body.pose = Transform3.from(start.translation().add(delta.scale(step / count)), start.rotation());
@@ -191,7 +206,7 @@ class KinematicCell implements std.Disposable {
     }
   }
 
-  public function wait(seconds:Float, ?onStep:Float->Void):Void {
+  public function wait(seconds:Float, ?onStep:(Float) -> Void):Void {
     live();
     if (!Math.isFinite(seconds) || seconds <= 0) throw "Cell wait requires positive finite duration";
     timeSeconds += seconds;
@@ -235,7 +250,9 @@ class KinematicCell implements std.Disposable {
   }
 
   static function validate(p:Transform3):Void {
-    for (v in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) if (!Math.isFinite(v)) throw "Cell pose must be finite";
+    for (v in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) {
+      if (!Math.isFinite(v)) throw "Cell pose must be finite";
+    }
     if (Math.abs(p.qx * p.qx + p.qy * p.qy + p.qz * p.qz + p.qw * p.qw - 1) > 1e-6)
       throw "Cell pose needs a unit quaternion";
   }

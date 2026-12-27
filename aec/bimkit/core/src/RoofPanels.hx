@@ -32,15 +32,17 @@ class RoofPanels {
 
   public function volumeAbove(base:Float):Float {
     var total = 0.0;
-    for (face in faces) for (i in 2...face.length) {
-      final a = face[0], b = face[i - 1], c = face[i];
-      total += triangle(a, b, c) * ((a.z - base) + (b.z - base) + (c.z - base)) / 3;
+    for (face in faces) {
+      for (i in 2...face.length) {
+        final a = face[0], b = face[i - 1], c = face[i];
+        total += triangle(a, b, c) * ((a.z - base) + (b.z - base) + (c.z - base)) / 3;
+      }
     }
     return total;
   }
 
   public function key(x:Float, y:Float, z:Float):String
-    return [for (face in faces)[for (p in face)(p.x - x) + "," + (p.y - y) + "," + (p.z - z)].join("/")].join(";");
+    return [for (face in faces) [for (p in face)(p.x - x) + "," + (p.y - y) + "," + (p.z - z)].join("/")].join(";");
 
   static function clip(face:Array<RoofVertex>, horizontal:Bool, bound:Float, above:Bool):Array<RoofVertex> {
     final result:Array<RoofVertex> = [];
@@ -110,12 +112,16 @@ class RoofPanels {
       if (hits.length == 2) add(hits[0], hits[1]);
     }
     function at(a:ProfilePoint, b:ProfilePoint, x:Float):Float return a.z + (x - a.u) / (b.u - a.u) * (b.z - a.z);
-    if (offset == null && upper) for (i in 0...segments.length) for (j in 0...i) {
-      final p = segments[i], q = segments[j];
-      final l = Math.max(p.a.u, q.a.u), r = Math.min(p.b.u, q.b.u);
-      if (r <= l) continue;
-      final f = at(p.a, p.b, l) - at(q.a, q.b, l), g = at(p.a, p.b, r) - at(q.a, q.b, r);
-      if (f * g < 0) breaks.push(l + (r - l) * f / (f - g));
+    if (offset == null && upper) {
+      for (i in 0...segments.length) {
+        for (j in 0...i) {
+          final p = segments[i], q = segments[j];
+          final l = Math.max(p.a.u, q.a.u), r = Math.min(p.b.u, q.b.u);
+          if (r <= l) continue;
+          final f = at(p.a, p.b, l) - at(q.a, q.b, l), g = at(p.a, p.b, r) - at(q.a, q.b, r);
+          if (f * g < 0) breaks.push(l + (r - l) * f / (f - g));
+        }
+      }
     }
     breaks.sort((a, b) -> std.Comparison.compare(a, b));
     final paths:Array<Array<ProfilePoint>> = [];
@@ -125,14 +131,16 @@ class RoofPanels {
       if (r - l < 1e-7) continue;
       var z = Math.NEGATIVE_INFINITY;
       var start = 0.0, end = 0.0;
-      for (s in segments) if (s.a.u <= l && s.b.u >= r) {
-        final mid = (l + r) / 2;
-        final h = upper ? at(s.a, s.b,
-          mid) : (fromHigh ? 1 : -1) * (s.near + (s.far - s.near) * (mid - s.a.u) / (s.b.u - s.a.u));
-        if (h > z) {
-          z = h;
-          start = at(s.a, s.b, l);
-          end = at(s.a, s.b, r);
+      for (s in segments) {
+        if (s.a.u <= l && s.b.u >= r) {
+          final mid = (l + r) / 2;
+          final h = upper ? at(s.a, s.b,
+            mid) : (fromHigh ? 1 : -1) * (s.near + (s.far - s.near) * (mid - s.a.u) / (s.b.u - s.a.u));
+          if (h > z) {
+            z = h;
+            start = at(s.a, s.b, l);
+            end = at(s.a, s.b, r);
+          }
         }
       }
       if (!Math.isFinite(z)) continue;

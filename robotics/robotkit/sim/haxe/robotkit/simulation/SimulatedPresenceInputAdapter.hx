@@ -24,7 +24,9 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
       robotIndex:Int,
       objects:Array<SimObject>) {
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0 || objects
-      == null) throw "Simulated presence inputs need a simulation, runtime, blueprint, robot and scene objects";
+      == null) {
+      throw "Simulated presence inputs need a simulation, runtime, blueprint, robot and scene objects";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
@@ -35,7 +37,9 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
     for (sensor in sensors) {
       if (sensor.id == null || sensor.id == "" || ids.exists(sensor.id)
         || sensor.link < 0 || sensor.link >= blueprint.linkCount || !Math.isFinite(sensor.maxRange)
-        || sensor.maxRange <= 0.0) throw 'Presence input "${sensor.id}" has an invalid mount or sensing volume';
+        || sensor.maxRange <= 0.0) {
+        throw 'Presence input "${sensor.id}" has an invalid mount or sensing volume';
+      }
       ids.set(sensor.id, true);
     }
   }
@@ -70,10 +74,12 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
         mount.qw);
       var halfExtents = [range, range, range * 0.5];
       var present = false;
-      for (object in objects) if (object.overlapsVolume(volume, halfExtents)
-        || (carriedByRobot(object) && object.overlapsVolumeIncludingCarried(volume, halfExtents))) {
-        present = true;
-        break;
+      for (object in objects) {
+        if (object.overlapsVolume(volume, halfExtents)
+          || (carriedByRobot(object) && object.overlapsVolumeIncludingCarried(volume, halfExtents))) {
+          present = true;
+          break;
+        }
       }
       runtime.publishSensorFrame(sensor.id, [present ? 1.0 : 0.0], sequence, sourceTimestampNs, runtime.sourceClockId);
     }
@@ -88,7 +94,9 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
       bodies = [for (link in 0...linkCount) simulation.linkBody(robotIndex, link).rawValue];
       robotBodies = bodies;
     }
-    for (body in bodies) if (Int64.compare(carrier, body) == 0) return true;
+    for (body in bodies) {
+      if (Int64.compare(carrier, body) == 0) return true;
+    }
     return false;
   }
 }

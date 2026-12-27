@@ -28,17 +28,21 @@ class ComponentParameter {
     if (!(switch (defaultValue) {
       case Unset: true;
       default: false;
-    })) validate(defaultValue);
+    })) {
+      validate(defaultValue);
+    }
   }
 
   public function validate(value:ComponentValue):Void {
     if ((switch (value) {
       case Unset: true;
       default: false;
-    })) switch type {
-      case Optional(_):
-      case _:
-        throw 'Missing component parameter "$name"';
+    })) {
+      switch type {
+        case Optional(_):
+        case _:
+          throw 'Missing component parameter "$name"';
+      }
     }
     if (value == null) throw 'Missing component parameter "$name"';
     switch type {
@@ -46,7 +50,9 @@ class ComponentParameter {
         if (!(switch (value) {
           case Unset: true;
           default: false;
-        })) new ComponentParameter(name, inner, value, unit, minimum, maximum);
+        })) {
+          new ComponentParameter(name, inner, value, unit, minimum, maximum);
+        }
       case Scalar | Length | Angle:
         switch value {
           case Number(v):
@@ -77,15 +83,15 @@ class ComponentParameter {
       case Choice(options):
         switch value {
           case Token(v):
-            if (options.indexOf(v) < 0) throw 'Invalid choice "$v" for component parameter "$name"';
+            if (!options.contains(v)) throw 'Invalid choice "$v" for component parameter "$name"';
           default:
             wrongType();
         }
       case CatalogDesignation(index):
         switch value {
           case Token(v):
-            if (v == null || index.designations().indexOf(v)
-              < 0) throw 'Unknown catalog designation "$v" for component parameter "$name"';
+            if (v == null || !index.designations().contains(v))
+              throw 'Unknown catalog designation "$v" for component parameter "$name"';
           default:
             wrongType();
         }

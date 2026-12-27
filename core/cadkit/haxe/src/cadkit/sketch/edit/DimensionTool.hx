@@ -1,11 +1,11 @@
 package cadkit.sketch.edit;
 
 /**
-	The one Dimension tool: click what to dimension (a line, a circle or arc, two points, a point and a line, two lines),
-	then click empty space to place it; the dimension starts at the measured value and is then ready to be typed over.
-	M changes the kind where there is a choice (aligned, horizontal or vertical; radius or diameter; an arc's length).
-	A dimension that would repeat what is already held is made a reference (measured) dimension.
-*/
+  The one Dimension tool: click what to dimension (a line, a circle or arc, two points, a point and a line, two lines),
+  then click empty space to place it; the dimension starts at the measured value and is then ready to be typed over.
+  M changes the kind where there is a choice (aligned, horizontal or vertical; radius or diameter; an arc's length).
+  A dimension that would repeat what is already held is made a reference (measured) dimension.
+ */
 class DimensionTool implements SketchTool {
   /** The constraint just made, for the field that asks for its value; null until one is. */
   public var lastCreated:Null<String> = null;
@@ -19,7 +19,7 @@ class DimensionTool implements SketchTool {
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
     var picker = editor.picker();
-    var pick = picker == null ? null : picker.pick(event.x, event.y, event.pixel);
+    var pick = picker?.pick(event.x, event.y, event.pixel);
     if (pick != null) {
       // Picking adds to what will be dimensioned (up to two items).
       var chosen = editor.selection.points().length + editor.selection.entities().length;

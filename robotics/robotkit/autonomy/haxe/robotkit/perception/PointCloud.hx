@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -24,14 +22,14 @@ class PointCloud {
       points:Array<Vec3>,
       sourceTimestampNs:Int64,
       ?receivedTimestampNs:Int64,
-      ?sourceClockId:String = "unspecified",
-      ?receivedClockId:String = "robotkit.monotonic") {
+      sourceClockId:String = "unspecified",
+      receivedClockId:String = "robotkit.monotonic") {
     if (frameId == null || frameId == "") throw "PointCloud requires a non-empty frame id";
     if (points == null) throw "PointCloud requires a points array";
     this.frameId = frameId;
     this.points = points.copy();
     this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
   }

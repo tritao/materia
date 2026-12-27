@@ -215,11 +215,15 @@ class PillowBlock extends MachineComponent {
     if (!(spec.boreDiameter > 0) || !(spec.baseWidth > 0)
       || !(spec.length > 0) || !(spec.shaftHeight > spec.baseHeight) || !(spec.overallHeight > spec.shaftHeight)
       || !(spec.boltSpacing > 0) || spec.boltSpacing >= spec.length || !(spec.mountHoleDiameter > 0)
-      || spec.mountScrew == null) throw 'Pillow block profile "${spec.designation}" has invalid dimensions';
+      || spec.mountScrew == null) {
+      throw 'Pillow block profile "${spec.designation}" has invalid dimensions';
+    }
     bearing = DeepGrooveBearing.metric(spec.bearingDesignation);
     if (Math.abs(bearing.bore - spec.boreDiameter)
-      > 1e-9) throw 'Pillow block bearing "${spec.bearingDesignation}" bore does not match ${spec.boreDiameter} mm';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("PILLOW-BLOCK", spec) : spec.designation,
+      > 1e-9) {
+      throw 'Pillow block bearing "${spec.bearingDesignation}" bore does not match ${spec.boreDiameter} mm';
+    }
+    super(codeOnly ? MachineComponent.customDesignation("PILLOW-BLOCK", spec) : spec.designation,
       '${spec.family} base-mounted pillow block unit',
       "cast iron",
       codeOnly);
@@ -262,17 +266,21 @@ class PillowBlock extends MachineComponent {
       name: "bore"
     }];
     // The base bolts, drilled up from the base's underside (+Y).
-    if (detail != Envelope) for (k => x in [-boltSpacing / 2, boltSpacing / 2]) holes.push({
-      frame: AssemblyFrames.fromRotationMatrix(x, 0, 0,
-        [1, 0, 0, 0, 0, 1, 0, -1, 0]),
-      x: 0,
-      y: 0,
-      diameter: mountHoleDiameter,
-      depth: baseHeight,
-      through: true,
-      kind: Clearance({}),
-      name: 'bolt${k + 1}'
-    });
+    if (detail != Envelope) {
+      for (k => x in [-boltSpacing / 2, boltSpacing / 2]) {
+        holes.push({
+          frame: AssemblyFrames.fromRotationMatrix(x, 0, 0,
+            [1, 0, 0, 0, 0, 1, 0, -1, 0]),
+          x: 0,
+          y: 0,
+          diameter: mountHoleDiameter,
+          depth: baseHeight,
+          through: true,
+          kind: Clearance({}),
+          name: 'bolt${k + 1}'
+        });
+      }
+    }
     return b.label(b.holes(body, holes), "Bearing bore and bolts");
   }
 

@@ -16,7 +16,7 @@ class StationViewTests {
   public static function run(?args:Array<String>):Void {
     var cell = new MobileWelderCell(true);
     var stations = new MobileWeldStations(cell, MobileWelderPreview.design(cell));
-    var argv = args != null ? args : [];
+    var argv = args ?? [];
     if (argv.length == 1 && argv[0] == "list") {
       for (seam in stations.seams)
         println('CAD seam ${seam.name()}: ${seam.start.x},${seam.start.y},${seam.start.z} to ${seam.stop.x},${seam.stop.y},${seam.stop.z}');
@@ -78,7 +78,9 @@ class StationViewTests {
           new Pose2(site.x - c * offset.x + sin * offset.y, site.y - sin * offset.x - c * offset.y, yaw));
         var reason = stations.screen(trial, name);
         if (reason == null
-          && stations.route(stations.start, trial.pose) == null) reason = "no checked navigation route";
+          && stations.route(stations.start, trial.pose) == null) {
+          reason = "no checked navigation route";
+        }
         if (reason == null) reason = stations.verify(trial, name);
         if (reason == null) {
           var failure = stations.verifySchedule(new processkit.WeldStationPlanner.WeldStationPlan([trial], [[name]],
@@ -88,7 +90,9 @@ class StationViewTests {
         if (reason == null) {
           accepted++;
           println('CAD heading trial passed: $turn radians, navigation, registration, seam and stow');
-        } else println('CAD heading trial rejected: $turn radians: $reason');
+        } else {
+          println('CAD heading trial rejected: $turn radians: $reason');
+        }
       }
       if (accepted == 0) throw "No checked refined heading for the intended CAD seam";
       return;

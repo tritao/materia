@@ -26,7 +26,7 @@ class ExtrusionTests {
     checks++;
   }
 
-  static function reject(fn:Void->Void):Void {
+  static function reject(fn:() -> Void):Void {
     var rejected = false;
     try fn() catch (_:Exception) rejected = true;
     check(rejected, "Expected invalid input rejection");
@@ -77,21 +77,23 @@ class ExtrusionTests {
         "Supplier metadata identifies the nominal CAD verification scope");
       var verifiedFields = metadata.verifiedFields;
       check(metadata.source == info.cadUrl && verifiedFields != null
-        && verifiedFields.indexOf("sectionBoundary") >= 0,
+        && verifiedFields.contains("sectionBoundary"),
         "Provenance is per supplier row");
       var body = profile.geometry(50);
       check(Math.abs(body.volume() / 50 - info.area) < 1e-5,
         "Supplier section area matches pinned STEP baseline");
-      for (face in 0...4) for (slot in 0...profile.slotCount(face)) {
-        var nut = ExtrusionAccessory.nut().geometry(), bracket = ExtrusionAccessory.bracket().geometry();
-        var at = profile.slotFrame(face, slot, 25);
-        var placedNut = placed(nut, at), placedBracket = placed(bracket, at);
-        noOverlap(body, placedNut, id + " supplier slot nut fit");
-        noOverlap(body, placedBracket, id + " supplier bracket key fit");
-        placedNut.close();
-        placedBracket.close();
-        nut.close();
-        bracket.close();
+      for (face in 0...4) {
+        for (slot in 0...profile.slotCount(face)) {
+          var nut = ExtrusionAccessory.nut().geometry(), bracket = ExtrusionAccessory.bracket().geometry();
+          var at = profile.slotFrame(face, slot, 25);
+          var placedNut = placed(nut, at), placedBracket = placed(bracket, at);
+          noOverlap(body, placedNut, id + " supplier slot nut fit");
+          noOverlap(body, placedBracket, id + " supplier bracket key fit");
+          placedNut.close();
+          placedBracket.close();
+          nut.close();
+          bracket.close();
+        }
       }
       body.close();
     }
@@ -121,7 +123,7 @@ class ExtrusionTests {
     check(doc.redo() && first.resolved("length") == 240, "Length change supports redo");
     var saved = DocumentCodec.encode(doc), reopened = DocumentCodec.decode(saved);
     var lengths = [for (e in reopened.allElements()) if (e is cadkit.parametric.InstanceElement) e.resolved("length")];
-    check(lengths.length == 2 && lengths.indexOf(240) >= 0 && lengths.indexOf(120) >= 0,
+    check(lengths.length == 2 && lengths.contains(240) && lengths.contains(120),
       "Saved lengths survive reopening");
     MachineKitRecipes.forget(reopened);
     reopened.close();
@@ -145,7 +147,7 @@ class ExtrusionTests {
     check(rebuilt.components().length == 15, "Assembly saves and reloads all components");
     var poses = rebuilt.solvedPoses(), solids:Array<{id:String, solid:Part}> = [];
     for (entry in rebuilt.components()) {
-      if (entry.id.indexOf("screw") >= 0) continue; // Semantic threads overlap tap-drill envelopes.
+      if (entry.id.contains("screw")) continue; // Semantic threads overlap tap-drill envelopes.
       var pose = poses.get(entry.id);
       if (pose == null) throw 'Missing pose for ${entry.id}';
       var original = entry.component.geometry(), solid = placed(original, pose);
@@ -159,8 +161,10 @@ class ExtrusionTests {
     if (recipeDocument == null) throw "Example exposes editable recipes";
     checks++;
     var doc = DocumentCodec.decode(recipeDocument);
-    for (entry in doc.allElements()) if (entry is cadkit.parametric.InstanceElement && entry.name == "rail")
-      entry.setOverride("length", 320);
+    for (entry in doc.allElements()) {
+      if (entry is cadkit.parametric.InstanceElement && entry.name == "rail")
+        entry.setOverride("length", 320);
+    }
     var edited = materia.project.SceneArtifact.decode(ExtrusionFramePreview.preview(DocumentCodec.encode(doc)));
     var definition = edited.assemblyDefinition;
     check(definition != null && definition.occurrences.length == 15, "Edited example rebuilds");
@@ -187,7 +191,9 @@ class ExtrusionTests {
       var member = new ExtrusionMember(id, 30, 0.4);
       roundTrip(member);
       var expected = 3;
-      for (face in 0...4) if (profile.isOpen(face)) expected += profile.slotCount(face);
+      for (face in 0...4) {
+        if (profile.isOpen(face)) expected += profile.slotCount(face);
+      }
       check(member.connectors().length == expected, "Only open slots expose mounting frames");
       body.close();
     }
@@ -197,10 +203,12 @@ class ExtrusionTests {
         var nut = ExtrusionAccessory.nut(id, thread), solid = nut.geometry();
         valid(solid);
         roundTrip(nut);
-        for (face in 0...4) for (slot in 0...profile.slotCount(face)) {
-          var located = placed(solid, profile.slotFrame(face, slot, 25));
-          noOverlap(body, located, '$id $thread face $face slot $slot nut fit');
-          located.close();
+        for (face in 0...4) {
+          for (slot in 0...profile.slotCount(face)) {
+            var located = placed(solid, profile.slotFrame(face, slot, 25));
+            noOverlap(body, located, '$id $thread face $face slot $slot nut fit');
+            located.close();
+          }
         }
         solid.close();
       }
@@ -210,8 +218,10 @@ class ExtrusionTests {
         roundTrip(bracket);
         // On +Y a double-width bracket straddles two adjacent slots.
         var frame = profile.slotFrame(1, 0, 25);
-        if (units == 2) frame = new AssemblyFrame(frame.x + profile.series.grid / 2, frame.y, frame.z, frame.qx,
-          frame.qy, frame.qz, frame.qw);
+        if (units == 2) {
+          frame = new AssemblyFrame(frame.x + profile.series.grid / 2, frame.y, frame.z, frame.qx,
+            frame.qy, frame.qz, frame.qw);
+        }
         var located = placed(solid, frame);
         noOverlap(body, located, '$id bracket keys fit');
         located.close();

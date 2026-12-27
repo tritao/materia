@@ -42,9 +42,17 @@ class RoomRules {
   public static function check(plan:Plan):Array<RuleResult> {
     final rules = new RoomRules(plan);
     rules.areas();
-    for (level in plan.levels) for (room in level.spaces) rules.room(level, room);
+    for (level in plan.levels) {
+      for (room in level.spaces) rules.room(level, room);
+    }
     rules.accessibleBath();
-    for (level in plan.levels) for (wall in level.walls) for (o in wall.openings) if (o.kind == "door") rules.door(o);
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        for (o in wall.openings) {
+          if (o.kind == "door") rules.door(o);
+        }
+      }
+    }
     return rules.result;
   }
 
@@ -58,17 +66,19 @@ class RoomRules {
   function areas():Void {
     var gross = 0.0, living = 0.0, cooking = 0.0, bathrooms = 0.0, bathSpaces = 0;
     final bedrooms:Array<{label:String, area:Float}> = [];
-    for (level in plan.levels) for (room in level.spaces) {
-      gross += room.areaM2();
-      final area = plan.roomMeasure(level, room).areaM2;
-      switch room.use {
-        case "bedroom": bedrooms.push({label: room.label, area: area});
-        case "living": living += area;
-        case "kitchen": cooking += area;
-        case "bath":
-          bathrooms += area;
-          bathSpaces++;
-        default:
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        gross += room.areaM2();
+        final area = plan.roomMeasure(level, room).areaM2;
+        switch room.use {
+          case "bedroom": bedrooms.push({label: room.label, area: area});
+          case "living": living += area;
+          case "kitchen": cooking += area;
+          case "bath":
+            bathrooms += area;
+            bathSpaces++;
+          default:
+        }
       }
     }
     if (bedrooms.length >= homes.length) {
@@ -77,10 +87,11 @@ class RoomRules {
       return;
     }
     final home = homes[bedrooms.length], name = 'T${bedrooms.length}';
-    bedrooms.sort((a, b) -> a.area > b.area ? -1 : a.area < b.area ? 1 : 0);
-    for (i in 0...bedrooms.length)
+    bedrooms.sort((a, b) -> std.Comparison.compare(b.area, a.area));
+    for (i in 0...bedrooms.length) {
       add(LegalText.rgeu, "66", "Área do quarto", bedrooms[i].label, m2(bedrooms[i].area),
         'pelo menos ${m2(home.bedrooms[i])}', bedrooms[i].area >= home.bedrooms[i]);
+    }
     // A kitchen in the living room must reach the sum of both and of the extra area.
     final least = home.living + kitchen + home.extra;
     if (cooking > 0 && cooking < kitchen)
@@ -89,16 +100,20 @@ class RoomRules {
       'pelo menos ${m2(least)}', living + cooking >= least);
     add(LegalText.rgeu, "68", "Área das instalações sanitárias", name, m2(bathrooms),
       'pelo menos ${m2(home.bathrooms)}', bathrooms >= home.bathrooms);
-    if (bedrooms.length >= 3)
+    if (bedrooms.length >= 3) {
       add(LegalText.rgeu, "68", "Instalações sanitárias separadas", name,
         bathSpaces == 1 ? "1 espaço" : '$bathSpaces espaços', "pelo menos 2 espaços com acesso independente",
         bathSpaces >= 2);
+    }
     // The rooms reach the wall grid only, so the true gross area is a little larger.
     add(LegalText.rgeu, "67", "Área bruta", name, m2(gross), 'pelo menos ${m2(home.gross)}', gross >= home.gross);
   }
 
   function room(level:Storey, room:Space):Void {
-    final main = ["living", "bedroom", "kitchen"].contains(room.use);
+    final main = (switch room.use {
+      case "living" | "bedroom" | "kitchen": true;
+      default: false;
+    });
     final floor = plan.roomMeasure(level, room);
     final height = clearHeight(level, room), least = main ? 2400 : 2200;
     add(LegalText.rgeu, "65", "Pé-direito livre", room.label, mm(height), 'pelo menos ${mm(least)}', height >= least);
@@ -107,18 +122,26 @@ class RoomRules {
       shape(level, room, floor.areaM2, empty);
       daylight(level, room, floor.areaM2);
     }
-    if (room.use == "hall")
+    if (room.use == "hall") {
       add(LegalText.access, "3.3.2", "Largura do corredor", room.label, empty.holds(1100) ? "1100 mm livres"
         : "menos de 1100 mm", "pelo menos 1100 mm", empty.holds(1100), Review);
+    }
     final furnished = furnished(level, room);
     function turn(rule:String, article:String, near:Null<FloorSpan>):Void {
       final fits = furnished.holds(turning, near, turning);
       add(LegalText.access, article, rule, room.label, fits ? "cabe" : "não encontrado", "círculo de 1500 mm livre",
         fits, Review);
     }
-    for (f in room.furniture) if (f.role == "sink") turn("Rotação de 360° na cozinha", "3.3.3", block(f));
-    for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "") for (o in wall.openings)
-      if (o.kind == "door" && !o.sliding()) turn("Rotação de 360° na entrada", "3.3.1", doorway(wall, o));
+    for (f in room.furniture) {
+      if (f.role == "sink") turn("Rotação de 360° na cozinha", "3.3.3", block(f));
+    }
+    for (wall in level.walls) {
+      if (wall.owner == room.id && wall.neighbor == "") {
+        for (o in wall.openings) {
+          if (o.kind == "door" && !o.sliding()) turn("Rotação de 360° na entrada", "3.3.1", doorway(wall, o));
+        }
+      }
+    }
   }
 
   function furnished(level:Storey, room:Space):ClearFloor
@@ -129,9 +152,10 @@ class RoomRules {
     final baths = [for (level in plan.levels) for (room in level.spaces) if (room.use == "bath")
       {room: room, fits: furnished(level, room).holds(turning)}];
     final good = baths.find(b -> b.fits);
-    for (b in good == null ? baths : [good])
+    for (b in good == null ? baths : [good]) {
       add(LegalText.access, "3.3.4 e 2.9.19", "Rotação de 360° na instalação sanitária", b.room.label,
         b.fits ? "cabe" : "não encontrado", "círculo de 1500 mm livre", b.fits, Review);
+    }
   }
 
   /** A basin with knee space may cover 200 mm of the circle and a raised toilet 100 mm, by 2.9.19. */
@@ -173,16 +197,26 @@ class RoomRules {
 
   function daylight(level:Storey, room:Space, area:Float):Void {
     var glass = 0.0;
-    for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "") for (o in wall.openings)
-      if (glazed(o)) glass += o.width * 1.0 * o.height / 1000000;
+    for (wall in level.walls) {
+      if (wall.owner == room.id && wall.neighbor == "") {
+        for (o in wall.openings) {
+          if (glazed(o)) glass += o.width * 1.0 * o.height / 1000000;
+        }
+      }
+    }
     final least = Math.max(1.08, area / 10);
     add(LegalText.rgeu, "71", "Área de vãos para o exterior", room.label, RuleResult.number(glass, 2) + " m²",
       'pelo menos ${RuleResult.number(least, 2)} m²', glass >= least);
   }
 
   static function windowOn(level:Storey, room:Space, face:String):Bool {
-    for (wall in level.walls) if (wall.owner == room.id && wall.neighbor == "" && wall.face == face)
-      for (o in wall.openings) if (glazed(o)) return true;
+    for (wall in level.walls) {
+      if (wall.owner == room.id && wall.neighbor == "" && wall.face == face) {
+        for (o in wall.openings) {
+          if (glazed(o)) return true;
+        }
+      }
+    }
     return false;
   }
 

@@ -63,7 +63,7 @@ class WorkspaceSaveWorker {
 #else
 /** Coalesces workspace changes and serializes/writes them away from the UI thread. */
 class WorkspaceSaveWorker {
-  static inline var QUIET_SECONDS = 0.15;
+  static inline final QUIET_SECONDS = 0.15;
 
   final storage:DockWorkspacePersistence;
   final key:String;

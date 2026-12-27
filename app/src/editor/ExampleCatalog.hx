@@ -588,7 +588,9 @@ class ExampleCatalog {
   public static function available():Array<ExampleEntry> return [for (entry in entries) if (isAvailable(entry)) entry];
 
   public static function find(id:String):Null<ExampleEntry> {
-    for (entry in entries) if (entry.id == id) return entry;
+    for (entry in entries) {
+      if (entry.id == id) return entry;
+    }
     return null;
   }
 
@@ -600,7 +602,7 @@ class ExampleCatalog {
       case Project(path) | DocumentProject(path) | DesignFile(path):
         RepositoryFiles.exists(path);
       case Script(reference):
-        SetupScriptRegistry.references().indexOf(reference) >= 0;
+        SetupScriptRegistry.references().contains(reference);
       case WorkerRackToTable:
         RepositoryFiles.exists(ReferenceEditorApp.WORKER_RACK_TO_TABLE);
       case WorkerGallery:
@@ -608,7 +610,6 @@ class ExampleCatalog {
     };
     #end
   }
-
 
   /**
    * Starts opening an example. Projects prepare asynchronously; browser examples acquire missing resources

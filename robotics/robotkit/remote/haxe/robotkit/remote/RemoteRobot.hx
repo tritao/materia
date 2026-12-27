@@ -43,7 +43,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   final sensorStreams = new robotkit.streams.SensorStreams();
   var lastWireObservationOrdinal:Int64 = Int64.ofInt(0);
   final sensorSourceReceipts:Map<String, Int64> = [];
-  var changeListener:Null<RobotId->Void> = null;
+  var changeListener:Null<(RobotId) -> Void> = null;
 
   public function new(id:RobotId, ?credentials:robotkit.auth.ClientCredentials) {
     if (id == null || id == "") throw "RemoteRobot requires a non-empty logical ID";
@@ -64,7 +64,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   }
 
   /** Request image frames before connecting. */
-  public function enableCamera(?maxRateHz:Float = 0.0):Void {
+  public function enableCamera(maxRateHz:Float = 0.0):Void {
     if (client.subscriptionLocked()) throw "Camera subscription must be set before connect";
     bulkClient.subscribeCamera = true;
     bulkClient.cameraMaxRateHz = maxRateHz;
@@ -78,7 +78,7 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   public function streamCapabilities():Array<String> {
     var value = client.welcome;
-    return value == null ? [] : value.capabilities.copy();
+    return value?.capabilities?.copy() ?? [];
   }
 
   public function id():RobotId return logicalId;
@@ -86,7 +86,7 @@ class RemoteRobot implements Robot implements std.Disposable {
   /** Negotiated wire identity, exposed for transport diagnostics only. */
   public function protocolRobotId():Null<Int64> {
     var value = client.welcome;
-    return value == null ? null : value.robotId;
+    return value?.robotId;
   }
 
   /** Connects this adapter using the host's event pump. */
@@ -208,7 +208,7 @@ class RemoteRobot implements Robot implements std.Disposable {
 
   public function resetSafety():Void client.resetSafety();
 
-  public function setChangeListener(listener:Null<RobotId->Void>):Void {
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void {
     changeListener = listener;
   }
 
@@ -300,7 +300,9 @@ class RemoteRobot implements Robot implements std.Disposable {
       if (currentSensors[index].sensorId == frame.sensorId) {
         var old = currentSensors[index];
         if (old.sequence == frame.sequence && old.sourceTimestampNs == frame.sourceTimestampNs
-          && sensorSourceReceipts.get(frame.sensorId) == sourceReceipt) return;
+          && sensorSourceReceipts.get(frame.sensorId) == sourceReceipt) {
+          return;
+        }
         currentSensors[index] = frame;
         replaced = true;
         break;

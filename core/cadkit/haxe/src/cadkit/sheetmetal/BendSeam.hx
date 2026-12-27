@@ -16,8 +16,10 @@ class BendSeam {
       var sign = materialLeft ? 1 : -1;
       var inside = new Vec2(midpoint.x - dy * epsilon * sign, midpoint.y + dx * epsilon * sign);
       var outside = new Vec2(midpoint.x + dy * epsilon * sign, midpoint.y - dx * epsilon * sign);
-      if (outline.contains(inside) && !outline.contains(outside)) result.push(new SeamInterval(unique[i],
-        unique[i + 1]));
+      if (outline.contains(inside) && !outline.contains(outside)) {
+        result.push(new SeamInterval(unique[i],
+          unique[i + 1]));
+      }
     }
     return union(result);
   }
@@ -25,19 +27,27 @@ class BendSeam {
   public static function materialIntervals(outline:WallOutline, span:Segment):Array<SeamInterval> {
     var unique = parameters(outline, span);
     var result:Array<SeamInterval> = [];
-    for (i in 0...(unique.length - 1)) if (outline.contains(span.point((unique[i] + unique[i + 1]) / 2)))
-      result.push(new SeamInterval(unique[i], unique[i + 1]));
+    for (i in 0...(unique.length - 1)) {
+      if (outline.contains(span.point((unique[i] + unique[i + 1]) / 2)))
+        result.push(new SeamInterval(unique[i], unique[i + 1]));
+    }
     return union(result);
   }
   static function parameters(outline:WallOutline, span:Segment):Array<Float> {
     var parameters = [0.0, 1.0];
-    for (loop in outline.loops()) for (edge in loop) for (point in OutlineGeometry.intersections(span, edge)) {
-      var fraction = span.fractionAt(point);
-      if (fraction > 1e-10 && fraction < 1 - 1e-10) parameters.push(fraction);
+    for (loop in outline.loops()) {
+      for (edge in loop) {
+        for (point in OutlineGeometry.intersections(span, edge)) {
+          var fraction = span.fractionAt(point);
+          if (fraction > 1e-10 && fraction < 1 - 1e-10) parameters.push(fraction);
+        }
+      }
     }
     parameters.sort(compare);
     var unique:Array<Float> = [];
-    for (value in parameters) if (unique.length == 0 || value - unique[unique.length - 1] > 1e-10) unique.push(value);
+    for (value in parameters) {
+      if (unique.length == 0 || value - unique[unique.length - 1] > 1e-10) unique.push(value);
+    }
     return unique;
   }
   public static function union(intervals:Array<SeamInterval>):Array<SeamInterval> {
@@ -47,8 +57,9 @@ class BendSeam {
     });
     var result:Array<SeamInterval> = [];
     for (interval in sorted) {
-      if (result.length == 0 || interval.first > result[result.length - 1].last + 1e-10)
+      if (result.length == 0 || interval.first > result[result.length - 1].last + 1e-10) {
         result.push(new SeamInterval(interval.first, interval.last));
+      }
       else {
         var previous = result[result.length - 1];
         result[result.length - 1] = new SeamInterval(previous.first, Math.max(previous.last, interval.last));
@@ -58,8 +69,12 @@ class BendSeam {
   }
   public static function matches(a:Array<SeamInterval>, b:Array<SeamInterval>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (Math.abs(a[i].first - b[i].first) > 1e-8
-      || Math.abs(a[i].last - b[i].last) > 1e-8) return false;
+    for (i in 0...a.length) {
+      if (Math.abs(a[i].first - b[i].first) > 1e-8
+        || Math.abs(a[i].last - b[i].last) > 1e-8) {
+        return false;
+      }
+    }
     return true;
   }
   static function compare(a:Float, b:Float):Int {

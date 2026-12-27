@@ -52,9 +52,11 @@ class SheetBodyGeometry {
     }
     properties = measured;
     if (Math.abs(measured.volume - outline.area() * thickness) > Math.max(1e-8,
-      measured.volume * 1e-9)) throw new SheetDiagnosis("press.body-volume",
-      "Exact stock volume disagrees with developed area and thickness",
-      [id]);
+      measured.volume * 1e-9)) {
+      throw new SheetDiagnosis("press.body-volume",
+        "Exact stock volume disagrees with developed area and thickness",
+        [id]);
+    }
     center = measured.centerOfMass;
     var profile = SheetPrismProfile.of(id, outline, thickness, curveError);
     this.error = error + profile.curveError;
@@ -77,9 +79,11 @@ class SheetBodyGeometry {
   public function frame(evaluation:SheetEvaluation):Location {
     if (bend == 0) return evaluation.wall(wall).compose(Location.translation(center));
     var zone = evaluation.bend(bend), fraction = center.x / allowance;
-    if (Math.abs(zone.angle) > maximumAngle) throw new SheetDiagnosis("press.body-angle",
-      "Actual angle exceeds the rigid patch approximation budget",
-      [id]);
+    if (Math.abs(zone.angle) > maximumAngle) {
+      throw new SheetDiagnosis("press.body-angle",
+        "Actual angle exceeds the rigid patch approximation budget",
+        [id]);
+    }
     var angle = zone.angle * fraction;
     return new Location(new Plane(zone.point(fraction, center.y, -center.z),
       zone.frame.direction(new Vector(Math.cos(angle), 0, Math.sin(angle))),
@@ -91,8 +95,10 @@ class SheetBodyGeometry {
       maximumAngle:Float = Math.PI, maximumError:Float = 0.05):Array<SheetBodyGeometry> {
     if (!Math.isFinite(maximumAngle) || maximumAngle <= 0
       || maximumAngle > Math.PI || !Math.isFinite(maximumError)
-      || maximumError <= 0) throw new SheetDiagnosis("press.body-resolution",
-      "Rigid patches need an angle in (0, pi] and positive error in mm");
+      || maximumError <= 0) {
+      throw new SheetDiagnosis("press.body-resolution",
+        "Rigid patches need an angle in (0, pi] and positive error in mm");
+    }
     return build(sheet, maximumError, _ -> maximumAngle);
   }
 
@@ -102,38 +108,45 @@ class SheetBodyGeometry {
       maximumError:Float = 0.05,
       activeBend:Int = 0,
       activeMaximumAngle:Float = Math.PI):Array<SheetBodyGeometry> {
-    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis("press.body-resolution",
-      "Rigid patches need positive error in mm");
+    if (!Math.isFinite(maximumError) || maximumError <= 0) {
+      throw new SheetDiagnosis("press.body-resolution",
+        "Rigid patches need positive error in mm");
+    }
     sheet.evaluate(state);
     if (activeBend != 0) sheet.bend(activeBend);
     return build(sheet, maximumError, id -> id == activeBend ? activeMaximumAngle : Math.abs(state.angle(id)));
   }
 
-  static function build(sheet:Sheet, maximumError:Float, angleFor:Int->Float):Array<SheetBodyGeometry> {
+  static function build(sheet:Sheet, maximumError:Float, angleFor:(Int) -> Float):Array<SheetBodyGeometry> {
     var thickness = sheet.thickness(), result:Array<SheetBodyGeometry> = [];
-    for (wall in sheet.walls()) result.push(new SheetBodyGeometry("wall:" + wall.id,
-      wall.id,
-      0,
-      wall.outline,
-      thickness,
-      0,
-      0,
-      maximumError,
-      Math.PI));
+    for (wall in sheet.walls()) {
+      result.push(new SheetBodyGeometry("wall:" + wall.id,
+        wall.id,
+        0,
+        wall.outline,
+        thickness,
+        0,
+        0,
+        maximumError,
+        Math.PI));
+    }
     var developed = sheet.evaluate(sheet.flat());
     for (bend in sheet.bends()) {
       var maximumAngle = angleFor(bend.id);
-      if (!Math.isFinite(maximumAngle) || maximumAngle < 0 || maximumAngle > Math.PI)
+      if (!Math.isFinite(maximumAngle) || maximumAngle < 0 || maximumAngle > Math.PI) {
         throw new SheetDiagnosis("press.body-resolution",
           "A bend patch budget must be in [0, pi]",
           ["bend:" + bend.id]);
+      }
       var length = developed.bend(bend.id).allowance;
       var count = 1, error = patchError(length, thickness, maximumAngle, count);
       while (error > maximumError / 2) {
         count *= 2;
-        if (count > 1000000) throw new SheetDiagnosis("press.body-resolution",
-          "Rigid bend exceeds the one-million-patch budget",
-          ["bend:" + bend.id]);
+        if (count > 1000000) {
+          throw new SheetDiagnosis("press.body-resolution",
+            "Rigid bend exceeds the one-million-patch budget",
+            ["bend:" + bend.id]);
+        }
         error = patchError(length, thickness, maximumAngle, count);
       }
       var regions = bend.materialRegions(length), width = bend.edgeA.span.length();
@@ -147,25 +160,29 @@ class SheetBodyGeometry {
           new Vec2(right, width),
           new Vec2(left, width)
         ]);
-        for (region in regions) for (patch in OutlineBoolean.intersection(region,
-          clip,
-          "body-strip:" + bend.id + ":" + i)) {
-          area += patch.area();
-          result.push(new SheetBodyGeometry("bend:" + bend.id + ":patch:" + result.length,
-            0,
-            bend.id,
-            patch,
-            thickness,
-            length,
-            error,
-            maximumError / 2,
-            maximumAngle,
-            i));
+        for (region in regions) {
+          for (patch in OutlineBoolean.intersection(region,
+            clip,
+            "body-strip:" + bend.id + ":" + i)) {
+            area += patch.area();
+            result.push(new SheetBodyGeometry("bend:" + bend.id + ":patch:" + result.length,
+              0,
+              bend.id,
+              patch,
+              thickness,
+              length,
+              error,
+              maximumError / 2,
+              maximumAngle,
+              i));
+          }
         }
       }
-      if (Math.abs(area - expected) > Math.max(1e-8, expected * 1e-9)) throw new SheetDiagnosis("press.body-area",
-        "Rigid patches must conserve all developed bend material",
-        ["bend:" + bend.id]);
+      if (Math.abs(area - expected) > Math.max(1e-8, expected * 1e-9)) {
+        throw new SheetDiagnosis("press.body-area",
+          "Rigid patches must conserve all developed bend material",
+          ["bend:" + bend.id]);
+      }
     }
     return result;
   }

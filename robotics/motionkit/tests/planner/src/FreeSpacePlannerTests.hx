@@ -61,7 +61,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
  * passes validation.
  */
 class FreeSpacePlannerTests {
-  static inline var D6 = 0.0823;
+  static inline final D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
 
@@ -111,8 +111,10 @@ class FreeSpacePlannerTests {
     // Held workpieces deliberately restore checks even against rigid tool members.
     description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
       collisionkit.CollisionPairStatus.Checked);
-    if (obstacle) description.addFixed("obstacle", Transform3.fromTranslation(0.205, 0, 0),
-      CollisionGeometry.Sphere(0.01), 1);
+    if (obstacle) {
+      description.addFixed("obstacle", Transform3.fromTranslation(0.205, 0, 0),
+        CollisionGeometry.Sphere(0.01), 1);
+    }
     var world = new NativeCollisionWorld(), build = description.build(world);
     return {
       space: new CollisionPlannerSpace(description, build, bodies,
@@ -131,8 +133,10 @@ class FreeSpacePlannerTests {
     space.certifyRigidMotion = true;
     check(space.edgesClear([-1.0, 1.0], 1)[0] && space.boxesClear([0.0], [1.0], 1)[0],
       "fixed-joint motion preserves its checked separation across a whole joint interval");
-    for (i in 0...33) check(space.invalid([-1.0 + 2.0 * i / 32]) == null,
-      "independent point checks retain the rigid pair's margin");
+    for (i in 0...33) {
+      check(space.invalid([-1.0 + 2.0 * i / 32]) == null,
+        "independent point checks retain the rigid pair's margin");
+    }
     scene.world.setInflation(scene.second, 0.002);
     check(!space.edgesClear([-1.0, 1.0], 1)[0],
       "rigid interval certification still rejects geometric uncertainty inside the margin");
@@ -162,8 +166,12 @@ class FreeSpacePlannerTests {
     check(!space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
       "the independent-bound diagnostic retains its conservative common-motion inflation");
     space.certifyRelativeMotion = true;
-    for (i in 0...41) for (j in 0...5) check(space.invalid([i / 20 - 1, 0.0002 * (j / 2 - 1)]) == null,
-      "dense actual FK checks agree with the common-frame interval certificate");
+    for (i in 0...41) {
+      for (j in 0...5) {
+        check(space.invalid([i / 20 - 1, 0.0002 * (j / 2 - 1)]) == null,
+          "dense actual FK checks agree with the common-frame interval certificate");
+      }
+    }
     check(!space.boxesClear([0.0, 0.0], [1.0, 0.002], 1)[0],
       "the relative certificate refuses descendant travel which can cross the required margin");
     var edge = [-1.0, -0.0002, 1.0, 0.0002], before = space.queries;
@@ -203,7 +211,7 @@ class FreeSpacePlannerTests {
 
   static function waypointsKey(waypoints:Null<Array<Array<Float>>>):String {
     if (waypoints == null) return "null";
-    return [for (point in waypoints)[for (v in point) '$v'].join(",")].join(";");
+    return [for (point in waypoints) [for (v in point) '$v'].join(",")].join(";");
   }
 
   static function testRouteCacheLifetime():Void {
@@ -248,8 +256,8 @@ class FreeSpacePlannerTests {
     var scene = maze();
     var start = [-0.8, 0.6], goal = [0.8, 0.5];
     var speed = [0.5, 0.5];
-    var timing = new motionkit.robot
-      .JointPathTiming([for (v in speed) new JointMotionRates(velocity: v, acceleration: 2.0, jerk: 20.0)]);
+    var timing = new motionkit.robot.JointPathTiming([for (v in speed) new JointMotionRates(velocity: v,
+      acceleration: 2.0, jerk: 20.0)]);
     check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
       "handling certificate fixture has clear endpoints");
     var blocked = timing.trajectory([start, goal]);
@@ -330,7 +338,7 @@ class FreeSpacePlannerTests {
   }
 
   static function testTimingCache():Void {
-    var rates = [for (_ in 0...2) new motionkit.robot.JointMotionPolicy.JointMotionRates(velocity: 0.7,
+    var rates = [for (_ in 0...2) new JointMotionRates(velocity: 0.7,
       acceleration: 1.5, jerk: 5.0)];
     var timing = new motionkit.robot.JointPathTiming(rates);
     var path = [[0.0, 0.0], [0.2, 0.3], [0.2, 0.3], [-0.3, 0.8], [0.0, 0.0]];
@@ -342,8 +350,8 @@ class FreeSpacePlannerTests {
     var lower = timing.lowerBound(path[0], path[1]);
     check(timing.lowerBound(path[0], path[1]) == lower && timing.lowerBoundCacheHits > 0,
       "repeated lower bounds are cached");
-    var slower = new motionkit.robot
-      .JointPathTiming([for (_ in 0...2) new JointMotionRates(velocity: 0.1, acceleration: 0.2, jerk: 0.5)]);
+    var slower = new motionkit.robot.JointPathTiming([for (_ in 0...2) new JointMotionRates(velocity: 0.1,
+      acceleration: 0.2, jerk: 0.5)]);
     check(slower.duration(path) > expected, "timing caches do not cross rate configurations");
   }
 
@@ -456,9 +464,11 @@ class FreeSpacePlannerTests {
     var path = [[-0.8, 0.6], [-0.1, 0.0], [0.1, 0.0], [0.8, 0.5]];
     var edges:Array<Float> = [];
     for (k in 1...path.length) edges = edges.concat(path[k - 1]).concat(path[k]);
-    for (clear in scene.space.edgesClear(edges, path.length - 1)) check(clear,
-      "the gap path's straight edges are clear");
-    var rates = [for (_ in 0...2) new motionkit.robot.JointMotionPolicy.JointMotionRates(velocity: 0.5,
+    for (clear in scene.space.edgesClear(edges, path.length - 1)) {
+      check(clear,
+        "the gap path's straight edges are clear");
+    }
+    var rates = [for (_ in 0...2) new JointMotionRates(velocity: 0.5,
       acceleration: 2.0, jerk: 20.0)];
     var timing = new motionkit.robot.JointPathTiming(rates);
     var stopped = timing.trajectory(path), blended = timing.blended(path, scene.space);
@@ -509,19 +519,23 @@ class FreeSpacePlannerTests {
     // Every edge is clear (rechecked) and the path goes through the gap.
     var edges:Array<Float> = [];
     for (i in 1...path.length) edges = edges.concat(path[i - 1]).concat(path[i]);
-    check(scene.space.edgesClear(edges, path.length - 1).indexOf(false) < 0, "its edges are clear");
+    check(!scene.space.edgesClear(edges, path.length - 1).contains(false), "its edges are clear");
     var shortcuts:Array<Float> = [], shortcutCount = 0;
-    for (i in 0...path.length - 2) for (j in i + 2...path.length) {
-      shortcuts = shortcuts.concat(path[i]).concat(path[j]);
-      shortcutCount++;
+    for (i in 0...path.length - 2) {
+      for (j in i + 2...path.length) {
+        shortcuts = shortcuts.concat(path[i]).concat(path[j]);
+        shortcutCount++;
+      }
     }
-    check(shortcutCount == 0 || scene.space.edgesClear(shortcuts, shortcutCount).indexOf(true) < 0,
+    check(shortcutCount == 0 || !scene.space.edgesClear(shortcuts, shortcutCount).contains(true),
       "the certified path has no avoidable intermediate stops");
     var crossing = false;
-    for (i in 1...path.length) if ((path[i - 1][0] < 0) != (path[i][0] < 0)) {
-      var t = -path[i - 1][0] / (path[i][0] - path[i - 1][0]);
-      var y = path[i - 1][1] + t * (path[i][1] - path[i - 1][1]);
-      crossing = crossing || Math.abs(y) < 0.08;
+    for (i in 1...path.length) {
+      if ((path[i - 1][0] < 0) != (path[i][0] < 0)) {
+        var t = -path[i - 1][0] / (path[i][0] - path[i - 1][0]);
+        var y = path[i - 1][1] + t * (path[i][1] - path[i - 1][1]);
+        crossing = crossing || Math.abs(y) < 0.08;
+      }
     }
     check(crossing, "it crosses the wall in the gap");
     println('CL7 narrow passage: ${path.length} waypoints, length ${plan.length()}, ${plan.iterations} iterations, ${plan.nodes} nodes, ${plan.edgeChecks} edge checks, ${Math.round(100 * plan.checkSeconds / Math.max(plan.totalSeconds, 1e-9))}% of ${plan.totalSeconds} s in checks');
@@ -718,11 +732,11 @@ class FreeSpacePlannerTests {
     var model = arm.model;
     var goal = START.copy();
     goal[0] += 1.2;
-    var torch:collisionkit.CollisionDescription = CollisionClearance.convex("torch",
+    var torch:CollisionDescription = CollisionClearance.convex("torch",
       "wrist_3_link",
       ArmFixture.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
       true);
-    var table:collisionkit.CollisionDescription = CollisionClearance.convex("table",
+    var table:CollisionDescription = CollisionClearance.convex("table",
       "base_link",
       ArmFixture.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
       false);
@@ -730,7 +744,7 @@ class FreeSpacePlannerTests {
     var halfway = START.copy();
     halfway[0] += 0.6;
     var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
-    var post:collisionkit.CollisionDescription = CollisionClearance.convex("post",
+    var post:CollisionDescription = CollisionClearance.convex("post",
       "base_link",
       ArmFixture.box(tip.x - 0.03, tip.x + 0.03, tip.y - 0.03, tip.y + 0.03, 0.0, tip.z + 0.05),
       false);

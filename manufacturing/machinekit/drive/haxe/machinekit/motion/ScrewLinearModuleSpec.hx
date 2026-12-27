@@ -43,9 +43,15 @@ class ScrewLinearModuleSpec {
   public static inline final KEY_LEG = 5.5; // ASSUMED exposed AF3 leg; confirm the actual key before assembly.
   public function new(profile:String = "HGH15CA", stroke:Float = 20, railSpacing:Float = 150, blockSpacing:Float = 80,
       overtravel:Float = 5, hostLength:Float = 0, hostWidth:Float = 0) {
-    for (n in [stroke, railSpacing, blockSpacing, overtravel]) if (!Math.isFinite(n)
-      || n <= 0) throw "Invalid linear module dimensions";
-    for (n in [hostLength, hostWidth]) if (!Math.isFinite(n) || n < 0) throw "Invalid host footprint";
+    for (n in [stroke, railSpacing, blockSpacing, overtravel]) {
+      if (!Math.isFinite(n)
+        || n <= 0) {
+        throw "Invalid linear module dimensions";
+      }
+    }
+    for (n in [hostLength, hostWidth]) {
+      if (!Math.isFinite(n) || n < 0) throw "Invalid host footprint";
+    }
     this.hostLength = hostLength;
     this.hostWidth = hostWidth;
     this.profile = profile;
@@ -99,8 +105,10 @@ class ScrewLinearModuleSpec {
     var fixedReach = nutLength + carrierThickness / 2;
     var floatingReach = carrierThickness / 2;
     var cBottom = baseThickness + wallHeight + guide.blockHeight;
-    if (baseThickness + supportLift + drive.floating.height >= cBottom - GAP) floatingReach =
-      Math.max(floatingReach, carriageLength / 2);
+    if (baseThickness + supportLift + drive.floating.height >= cBottom - GAP) {
+      floatingReach =
+        Math.max(floatingReach, carriageLength / 2);
+    }
     var low = drive.floatingEnd + drive.floating.length / 2 + floatingReach + half + GAP + 1;
     var high = drive.faceToStart() - mount.length - fixedReach - half - GAP;
     high = Math.min(high, -drive.fixedEnd - nutLength - carrierThickness / 2 - half - GAP);

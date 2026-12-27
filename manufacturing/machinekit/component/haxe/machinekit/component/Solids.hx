@@ -18,27 +18,32 @@ class Solids {
   }
 
   /** Build a result while tracking temporary parts. If the callback throws, every still-open
-	 * part in `parts` is closed before the original error is rethrown. Successful callbacks keep
-	 * the same consuming semantics as `union` and `cut`.
-	 */
-  public static function building(parts:Array<Part>, fn:Array<Part>->Part):Part {
+   * part in `parts` is closed before the original error is rethrown. Successful callbacks keep
+   * the same consuming semantics as `union` and `cut`.
+   */
+  public static function building(parts:Array<Part>, fn:(Array<Part>) -> Part):Part {
     try {
       return fn(parts);
     } catch (error:Exception) {
-      for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (closeError:Exception) {
-        // Best-effort cleanup while rethrowing the original error.
-        _ = std.io.Stdio.stderr().writeText('Solids.building: failed to close temporary part: ${closeError.message}\n');
+      for (part in parts) {
+        if (part != null && !part.shape.isClosed()) {
+          try part.close() catch (closeError:Exception) {
+            // Best-effort cleanup while rethrowing the original error.
+            _ = std.io.Stdio.stderr()
+              .writeText('Solids.building: failed to close temporary part: ${closeError.message}\n');
+          }
+        }
       }
       throw error;
     }
   }
 
   /**
-		`part` with its faces, edges and vertices named under `tag` (`body`, `shaft`, `bolt2`), closing `part`. Name the
-		bodies of a recipe whose faces users may pick, so a mate on them follows the face as parameters change
-		(cadkit/plans/TOPOLOGICAL_NAMING.md). Use names that mean the same body for every parameter value, never an index
-		that shifts when an optional body comes or goes.
-	**/
+    `part` with its faces, edges and vertices named under `tag` (`body`, `shaft`, `bolt2`), closing `part`. Name the
+    bodies of a recipe whose faces users may pick, so a mate on them follows the face as parameters change
+    (cadkit/plans/TOPOLOGICAL_NAMING.md). Use names that mean the same body for every parameter value, never an index
+    that shifts when an optional body comes or goes.
+   **/
   public static function named(part:Part, tag:String):Part {
     defer part.close();
     var result = part.named(tag);
@@ -54,8 +59,10 @@ class Solids {
       for (part in parts) part.close();
       return fused;
     } catch (error:Exception) {
-      if (result != null) result.close();
-      for (part in parts) if (part != null) part.close();
+      result?.close();
+      for (part in parts) {
+        part?.close();
+      }
       throw error;
     }
   }
@@ -71,9 +78,11 @@ class Solids {
       for (tool in tools) tool.close();
       return cutPart;
     } catch (error:Exception) {
-      if (result != null) result.close();
+      result?.close();
       base.close();
-      for (tool in tools) if (tool != null) tool.close();
+      for (tool in tools) {
+        tool?.close();
+      }
       throw error;
     }
   }

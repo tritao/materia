@@ -51,34 +51,40 @@ struct BaseAnchor {
         a.grip()
       ].join(",") + "\n");
     }
-    if (floors != null) for (floor in floors) for (a in floor.foundations) {
-      final p = floor.panel;
-      csv.append([for (s in [a.id, floor.storey.id, p.id, a.member, p.id, "concrete", "floor-foundation"])
-        SteelFraming.quote(s)].join(","));
-      csv.append("," + [
-        p.part.x + a.x,
-        p.part.y + a.y,
-        floor.storey.elevation - p.thickness,
-        shaft,
-        bit,
-        drillDepth,
-        a.grip()
-      ].join(",") + "\n");
+    if (floors != null) {
+      for (floor in floors) {
+        for (a in floor.foundations) {
+          final p = floor.panel;
+          csv.append([for (s in [a.id, floor.storey.id, p.id, a.member, p.id, "concrete", "floor-foundation"])
+            SteelFraming.quote(s)].join(","));
+          csv.append("," + [
+            p.part.x + a.x,
+            p.part.y + a.y,
+            floor.storey.elevation - p.thickness,
+            shaft,
+            bit,
+            drillDepth,
+            a.grip()
+          ].join(",") + "\n");
+        }
+      }
     }
-    if (floors != null && bearings != null) for (a in bearings) {
-      final run = floors.find(f -> f.panel.id == a.spec.frame) ?? throw new Exception("Missing supported bay");
-      csv.append([for (s in [
-        a.id,
-        run.storey.id,
-        a.spec.frame,
-        "rim/" + a.spec.rim,
-        a.spec.target,
-        a.member,
-        a.spec.mode
-      ])
-        SteelFraming.quote(s)].join(","));
-      csv.append("," + [a.x, a.y, a.z, a.diameter(), a.bit(), a.beam() ? drillDepth : a.other,
-        a.grip()].join(",") + "\n");
+    if (floors != null && bearings != null) {
+      for (a in bearings) {
+        final run = floors.find(f -> f.panel.id == a.spec.frame) ?? throw new Exception("Missing supported bay");
+        csv.append([for (s in [
+          a.id,
+          run.storey.id,
+          a.spec.frame,
+          "rim/" + a.spec.rim,
+          a.spec.target,
+          a.member,
+          a.spec.mode
+        ])
+          SteelFraming.quote(s)].join(","));
+        csv.append("," + [a.x, a.y, a.z, a.diameter(), a.bit(), a.beam() ? drillDepth : a.other,
+          a.grip()].join(",") + "\n");
+      }
     }
     return csv.toString();
   }
@@ -87,18 +93,23 @@ struct BaseAnchor {
     return building.storeys.exists(l -> l.walls.exists(w -> w.steelBase != "none"));
 
   public static function resolve(result:ResolvedFraming):Void {
-    for (level in result.building.storeys) for (wall in level.walls) if (wall.steelBase != "none") {
-      _ = SteelFraming.preset(wall);
-      final foundation = wall.steelBase != "floor";
-      final direct = result.foundationSupport;
-      if (foundation && wall.steelBase != "foundation" && (direct == null || direct.mode != wall.steelBase
-        || direct.level != level.id || direct.top != level.elevation))
-        throw new Exception('Missing direct ${wall.steelBase} support at wall #${wall.id}');
-      if (foundation && result.building.storeys.exists(s -> s.elevation < level.elevation))
-        throw new Exception('Foundation anchors require the lowest storey on #${wall.id}');
-      final run = result.walls.find(r -> r.wall.id == wall.id) ?? throw new Exception("Missing base track");
-      if (layout(result, run, wall.steelBase, result.anchors, true) is Err(problem)) {
-        throw new Exception(problem);
+    for (level in result.building.storeys) {
+      for (wall in level.walls) {
+        if (wall.steelBase != "none") {
+          _ = SteelFraming.preset(wall);
+          final foundation = wall.steelBase != "floor";
+          final direct = result.foundationSupport;
+          if (foundation && wall.steelBase != "foundation" && (direct == null || direct.mode != wall.steelBase
+            || direct.level != level.id || direct.top != level.elevation)) {
+            throw new Exception('Missing direct ${wall.steelBase} support at wall #${wall.id}');
+          }
+          if (foundation && result.building.storeys.exists(s -> s.elevation < level.elevation))
+            throw new Exception('Foundation anchors require the lowest storey on #${wall.id}');
+          final run = result.walls.find(r -> r.wall.id == wall.id) ?? throw new Exception("Missing base track");
+          if (layout(result, run, wall.steelBase, result.anchors, true) is Err(problem)) {
+            throw new Exception(problem);
+          }
+        }
       }
     }
   }
@@ -153,9 +164,13 @@ struct BaseAnchor {
           final along = m.component.along + station;
           if (run.schedule.exists(e -> e.member.role == "stud" && e.member.component.base < system.flange
             && along > e.member.component.along - 15
-            && along < e.member.component.along + e.member.component.width + 15)) continue;
+            && along < e.member.component.along + e.member.component.width + 15)) {
+            continue;
+          }
           if (entry.operations.exists(op -> op.kind == ServiceHole
-            && Math.abs(op.station - station) < (op.diameter ?? 0) / 2 + 15)) continue;
+            && Math.abs(op.station - station) < (op.diameter ?? 0) / 2 + 15)) {
+            continue;
+          }
           for (cross in [0, 20, -20]) {
             final x = wall.vertical ? wall.x - cross : wall.left() + along;
             final y = wall.vertical ? wall.bottom() + along : wall.y + cross;
@@ -178,7 +193,9 @@ struct BaseAnchor {
         if (!found) return Err('No clear ${mode} support for $id. Check panel edges, depth, studs and openings.');
       }
     }
-    if (apply) for (d in drills) d.entry.operations.push(d.op);
+    if (apply) {
+      for (d in drills) d.entry.operations.push(d.op);
+    }
     return Ok();
   }
 
@@ -188,7 +205,9 @@ struct BaseAnchor {
       final support = result.foundationSupport;
       if (support == null || support.mode != mode || support.level != run.storey.id
         || support.top != run.storey.elevation
-        || !support.covers(x, y)) return null;
+        || !support.covers(x, y)) {
+        return null;
+      }
       return new BaseAnchor(id, run, track, support.id, "concrete", x, y, gauge, embed);
     }
     final foundation = mode == "foundation";
@@ -198,7 +217,9 @@ struct BaseAnchor {
       final margin = foundation ? edge : 10;
       if (u < margin || v < margin || u > panel.across() - margin || v > panel.span() - margin) continue;
       if (panel.pockets.exists(c -> x - p.x >= c.x - margin && x - p.x <= c.x + c.width + margin
-        && y - p.y >= c.y - margin && y - p.y <= c.y + c.depth + margin)) continue;
+        && y - p.y >= c.y - margin && y - p.y <= c.y + c.depth + margin)) {
+        continue;
+      }
       if (foundation) {
         if (panel.floorProfile == "" && panel.assembly == null && panel.thickness >= minimumDepth)
           return new BaseAnchor(id, run, track, panel.id, "concrete", x, y, gauge, embed);
@@ -216,9 +237,13 @@ struct BaseAnchor {
         final end = joist ? 60 : 15;
         if (station < end || station > m.length - end) continue;
         if (lattice && floor.schedule.exists(e -> e.member.panel == m.panel && e.member.role == "stud"
-          && Math.abs(u - e.member.centerX()) < 65)) continue;
+          && Math.abs(u - e.member.centerX()) < 65)) {
+          continue;
+        }
         if (m.role == "rim-track" && floor.schedule.exists(e -> e.member.role == "joist"
-          && Math.abs(u - e.member.centerX()) < 35)) continue;
+          && Math.abs(u - e.member.centerX()) < 35)) {
+          continue;
+        }
         final section = item.section ?? throw new Exception("Missing floor steel section");
         drills.push({
           entry: entry,

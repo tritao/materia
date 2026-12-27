@@ -74,30 +74,30 @@ class RobotSnapshot {
       ?setpointOwned:ImmutableFloatArray,
       ?sensorsOwned:ImmutableSensorArray) {
     this.robotId = robotId;
-    this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
-    this.calibrationRevision = calibrationRevision == null ? Int64.ofInt(0) : calibrationRevision;
+    this.modelRevision = modelRevision ?? Int64.ofInt(0);
+    this.calibrationRevision = calibrationRevision ?? Int64.ofInt(0);
     this.sequence = sequence;
     this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.mode = mode;
     this.safety = safety;
     this.endpoint = endpoint;
     this.faultCode = faultCode;
-    this.q = qOwned != null ? qOwned : ImmutableFloatArray.copyOf(q);
-    this.dq = dqOwned != null ? dqOwned : ImmutableFloatArray.copyOf(dq);
-    this.effort = effortOwned != null ? effortOwned : ImmutableFloatArray.copyOf(effort);
-    this.sensors = sensorsOwned != null ? sensorsOwned : new ImmutableSensorArray(sensors);
-    this.trajectoryQueueDepth = trajectoryQueueDepth == null ? 0 : trajectoryQueueDepth;
+    this.q = qOwned ?? ImmutableFloatArray.copyOf(q);
+    this.dq = dqOwned ?? ImmutableFloatArray.copyOf(dq);
+    this.effort = effortOwned ?? ImmutableFloatArray.copyOf(effort);
+    this.sensors = sensorsOwned ?? new ImmutableSensorArray(sensors);
+    this.trajectoryQueueDepth = trajectoryQueueDepth ?? 0;
     this.trajectoryActive = trajectoryActive == true;
-    this.trajectoryTimeNs = trajectoryTimeNs == null ? Int64.ofInt(0) : trajectoryTimeNs;
-    this.trajectoryDurationNs = trajectoryDurationNs == null ? Int64.ofInt(0) : trajectoryDurationNs;
-    this.trajectoryTag = trajectoryTag == null ? Int64.ofInt(0) : trajectoryTag;
-    this.trajectoryTagTimeNs = trajectoryTagTimeNs == null ? Int64.ofInt(0) : trajectoryTagTimeNs;
-    this.sessionState = sessionState == null ? 0 : sessionState;
-    this.activePlanId = activePlanId == null ? Int64.ofInt(0) : activePlanId;
-    this.committedUntilNs = committedUntilNs == null ? Int64.ofInt(0) : committedUntilNs;
-    this.queueEndTimeNs = queueEndTimeNs == null ? Int64.ofInt(0) : queueEndTimeNs;
-    this.setpoint = setpointOwned != null ? setpointOwned : ImmutableFloatArray.copyOf(setpoint == null ? q : setpoint);
+    this.trajectoryTimeNs = trajectoryTimeNs ?? Int64.ofInt(0);
+    this.trajectoryDurationNs = trajectoryDurationNs ?? Int64.ofInt(0);
+    this.trajectoryTag = trajectoryTag ?? Int64.ofInt(0);
+    this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? Int64.ofInt(0);
+    this.sessionState = sessionState ?? 0;
+    this.activePlanId = activePlanId ?? Int64.ofInt(0);
+    this.committedUntilNs = committedUntilNs ?? Int64.ofInt(0);
+    this.queueEndTimeNs = queueEndTimeNs ?? Int64.ofInt(0);
+    this.setpoint = setpointOwned ?? ImmutableFloatArray.copyOf(setpoint == null ? q : setpoint);
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */
@@ -172,23 +172,25 @@ class RobotSnapshot {
     // Standalone endpoints may only report joint state; expose configured
     // encoders from that actual state, never synthesize other sensor kinds.
     if (sensorCount == 0 && value.get_sequence() != Int64.ofInt(0)) {
-      for (config in layout) if (config.kind == "joint_encoder") {
-        if (frames == null) frames = [];
-        frames.push(new SensorFrame(config.id,
-          config.kind,
-          config.frameId,
-          value.get_sequence(),
-          value.get_source_timestamp_ns(),
-          EMPTY_FLOATS,
-          value.get_received_timestamp_ns(),
-          config.linkId,
-          null,
-          null,
-          sourceClockId,
-          "robotkit.monotonic",
-          null,
-          config.mount,
-          positionsOwned));
+      for (config in layout) {
+        if (config.kind == "joint_encoder") {
+          if (frames == null) frames = [];
+          frames.push(new SensorFrame(config.id,
+            config.kind,
+            config.frameId,
+            value.get_sequence(),
+            value.get_source_timestamp_ns(),
+            EMPTY_FLOATS,
+            value.get_received_timestamp_ns(),
+            config.linkId,
+            null,
+            null,
+            sourceClockId,
+            "robotkit.monotonic",
+            null,
+            config.mount,
+            positionsOwned));
+        }
       }
     }
     var sensorsOwned = frames == null ? ImmutableSensorArray.EMPTY : ImmutableSensorArray.wrapOwned(frames);
@@ -277,8 +279,7 @@ class RobotSnapshot {
   }
 
   /** Returns a snapshot sharing immutable joint arrays with replaced sensor frames. */
-  @:allow(robotkit.runtime
-    .RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return fromOwned(robotId,
+  @:allow(robotkit.runtime.RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return fromOwned(robotId,
     sequence,
     sourceTimestampNs,
     mode,

@@ -9,8 +9,8 @@ import processkit.tool.WeldArcModel;
 
 /** One process sequence shared by planned and observed welding motion owners. */
 class WeldEngagementPolicy {
-  public static inline var ARC_ESTABLISHED:String = "weld.arc_established";
-  public static inline var IGNITION_TIMEOUT:Float = 2.0;
+  public static inline final ARC_ESTABLISHED:String = "weld.arc_established";
+  public static inline final IGNITION_TIMEOUT:Float = 2.0;
 
   public static function preparation(parameters:WeldParameters, channels:WelderChannels):Array<MotionOp> {
     return [

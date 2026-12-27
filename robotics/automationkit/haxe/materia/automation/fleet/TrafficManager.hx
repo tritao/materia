@@ -26,7 +26,7 @@ class TrafficManager {
   }
 
   /** Returns false when the lane is blocked, owned, or ahead of this request in the priority queue. */
-  public function reserve(laneId:String, robotId:String, ?priority:Int = 0):Bool {
+  public function reserve(laneId:String, robotId:String, priority:Int = 0):Bool {
     if (facility.lane(laneId) == null) throw 'Unknown facility lane "$laneId"';
     requireFleetMember(robotId);
     var owner = ownerByLane.get(laneId);
@@ -40,7 +40,7 @@ class TrafficManager {
   }
 
   /** Reserves a station's intersection resource using the same priority queue as lanes. */
-  public function reserveIntersection(stationId:String, robotId:String, ?priority:Int = 0):Bool {
+  public function reserveIntersection(stationId:String, robotId:String, priority:Int = 0):Bool {
     if (facility.station(stationId) == null) throw 'Unknown facility intersection "$stationId"';
     requireFleetMember(robotId);
     var owner = ownerByIntersection.get(stationId);
@@ -54,7 +54,7 @@ class TrafficManager {
    * Atomically reserves every lane and intermediate intersection in a route.
    * No resource is held while waiting, so route-level requests cannot deadlock.
    */
-  public function reserveRoute(route:FacilityRoute, robotId:String, ?priority:Int = 0):Bool {
+  public function reserveRoute(route:FacilityRoute, robotId:String, priority:Int = 0):Bool {
     if (route == null || route.facilityId != facility.id) throw "Traffic route must belong to this facility";
     requireFleetMember(robotId);
     var legs = route.legs();
@@ -65,8 +65,9 @@ class TrafficManager {
       var blocked = blockedByLane.get(leg.lane.id);
       if (blocked != null) return false;
       resources.push(laneKey(leg.lane.id));
-      for (areaId in conflictRegionsForLane(leg.lane.id)) if (resources.indexOf(intersectionKey('area:$areaId'))
-        < 0) resources.push(intersectionKey('area:$areaId'));
+      for (areaId in conflictRegionsForLane(leg.lane.id)) {
+        if (!resources.contains(intersectionKey('area:$areaId'))) resources.push(intersectionKey('area:$areaId'));
+      }
       if (index < legs.length - 1) resources.push(intersectionKey(leg.toStationId));
     }
     std.Comparison.sort(resources);
@@ -74,7 +75,9 @@ class TrafficManager {
     var currentSignature = routeSignatureByRobot.get(robotId);
     if (currentSignature != null) {
       if (currentSignature
-        != signature) throw 'Robot "$robotId" must release its current route before reserving another';
+        != signature) {
+        throw 'Robot "$robotId" must release its current route before reserving another';
+      }
       return true;
     }
     if (ownsAnyResource(robotId))
@@ -89,7 +92,9 @@ class TrafficManager {
 
   public function setSpeedZone(zone:TrafficSpeedZone):Void {
     if (zone == null) throw "Traffic speed zone is required";
-    for (laneId in zone.lanes()) if (facility.lane(laneId) == null) throw 'Unknown facility lane "$laneId"';
+    for (laneId in zone.lanes()) {
+      if (facility.lane(laneId) == null) throw 'Unknown facility lane "$laneId"';
+    }
     speedZonesById.set(zone.id, zone);
   }
 
@@ -107,18 +112,28 @@ class TrafficManager {
   public function route(fromStationId:String, toStationId:String, ?robotId:String):FacilityRoute {
     var unavailable:Array<String> = [];
     for (laneId in blockedByLane.keys()) unavailable.push(laneId);
-    for (laneId in ownerByLane.keys()) if (ownerByLane.get(laneId) != robotId
-      && unavailable.indexOf(laneId) < 0) unavailable.push(laneId);
+    for (laneId => value in ownerByLane) {
+      if (value != robotId
+        && !unavailable.contains(laneId)) {
+        unavailable.push(laneId);
+      }
+    }
     for (intersection in facility.intersections()) {
       var owner = conflictRegionOwner(intersection.id);
       if (owner == null || owner == robotId) continue;
-      for (laneId in intersection.lanes()) if (unavailable.indexOf(laneId) < 0) unavailable.push(laneId);
+      for (laneId in intersection.lanes()) {
+        if (!unavailable.contains(laneId)) unavailable.push(laneId);
+      }
     }
     var limits = new Map<String, Float>();
-    for (zone in speedZones()) for (laneId in zone.lanes()) {
-      var current = limits.get(laneId);
-      if (current == null || zone.maximumSpeedMetersPerSecond < current) limits.set(laneId,
-        zone.maximumSpeedMetersPerSecond);
+    for (zone in speedZones()) {
+      for (laneId in zone.lanes()) {
+        var current = limits.get(laneId);
+        if (current == null || zone.maximumSpeedMetersPerSecond < current) {
+          limits.set(laneId,
+            zone.maximumSpeedMetersPerSecond);
+        }
+      }
     }
     return new FacilityRouter(facility).route(fromStationId, toStationId, unavailable, limits);
   }
@@ -144,8 +159,11 @@ class TrafficManager {
     for (areaId in conflictRegionsForLane(laneId)) {
       var stillHeld = false;
       var intersection = facility.intersection(areaId);
-      if (intersection != null) for (otherLane in intersection.lanes())
-        if (ownerByLane.get(otherLane) == robotId) stillHeld = true;
+      if (intersection != null) {
+        for (otherLane in intersection.lanes()) {
+          if (ownerByLane.get(otherLane) == robotId) stillHeld = true;
+        }
+      }
       if (!stillHeld) ownerByIntersection.remove('area:$areaId');
     }
     return true;
@@ -196,15 +214,21 @@ class TrafficManager {
 
   public function reservedLanes(robotId:String):Array<String> {
     var result:Array<String> = [];
-    for (laneId in ownerByLane.keys()) if (ownerByLane.get(laneId) == robotId) result.push(laneId);
+    for (laneId => value in ownerByLane) {
+      if (value == robotId) result.push(laneId);
+    }
     std.Comparison.sort(result);
     return result;
   }
 
   public function reservedIntersections(robotId:String):Array<String> {
     var result:Array<String> = [];
-    for (stationId in ownerByIntersection.keys()) if (ownerByIntersection.get(stationId)
-      == robotId) result.push(stationId);
+    for (stationId => value in ownerByIntersection) {
+      if (value
+        == robotId) {
+        result.push(stationId);
+      }
+    }
     std.Comparison.sort(result);
     return result;
   }
@@ -213,7 +237,9 @@ class TrafficManager {
     var ordered = waiters.copy();
     ordered.sort(compareWaiters);
     var result:Array<String> = [];
-    for (waiter in ordered) if (waiter.resources.indexOf(resourceKey) >= 0) result.push(waiter.robotId);
+    for (waiter in ordered) {
+      if (waiter.resources.contains(resourceKey)) result.push(waiter.robotId);
+    }
     return result;
   }
 
@@ -226,7 +252,9 @@ class TrafficManager {
     if (waiter == null) {
       waiter = new TrafficWaiter(robotId, resources.copy(), priority, requestOrder++);
       waiters.push(waiter);
-    } else waiter.priority = priority;
+    } else {
+      waiter.priority = priority;
+    }
     waiters.sort(compareWaiters);
 
     for (prior in waiters) {
@@ -250,8 +278,9 @@ class TrafficManager {
     var resources:Array<String> = [];
     for (index in 0...legs.length) {
       resources.push(laneKey(legs[index].lane.id));
-      for (areaId in conflictRegionsForLane(legs[index].lane.id)) if (resources.indexOf(intersectionKey('area:$areaId'))
-        < 0) resources.push(intersectionKey('area:$areaId'));
+      for (areaId in conflictRegionsForLane(legs[index].lane.id)) {
+        if (!resources.contains(intersectionKey('area:$areaId'))) resources.push(intersectionKey('area:$areaId'));
+      }
       if (index < legs.length - 1) resources.push(intersectionKey(legs[index].toStationId));
     }
     std.Comparison.sort(resources);
@@ -260,8 +289,9 @@ class TrafficManager {
 
   function conflictRegionsForLane(laneId:String):Array<String> {
     var result:Array<String> = [];
-    for (intersection in facility.intersections()) if (intersection.lanes().indexOf(laneId)
-      >= 0) result.push(intersection.id);
+    for (intersection in facility.intersections()) {
+      if (intersection.lanes().contains(laneId)) result.push(intersection.id);
+    }
     return result;
   }
 
@@ -286,8 +316,12 @@ class TrafficManager {
   }
 
   function ownsAnyResource(robotId:String):Bool {
-    for (owner in ownerByLane) if (owner == robotId) return true;
-    for (owner in ownerByIntersection) if (owner == robotId) return true;
+    for (owner in ownerByLane) {
+      if (owner == robotId) return true;
+    }
+    for (owner in ownerByIntersection) {
+      if (owner == robotId) return true;
+    }
     return false;
   }
 
@@ -295,24 +329,34 @@ class TrafficManager {
     var held:Array<String> = [];
     for (laneId in reservedLanes(robotId)) held.push(laneKey(laneId));
     for (stationId in reservedIntersections(robotId)) held.push(intersectionKey(stationId));
-    for (owned in held) for (resource in requested) if (std.Comparison.compare(owned, resource) > 0) return false;
+    for (owned in held) {
+      for (resource in requested) {
+        if (std.Comparison.compare(owned, resource) > 0) return false;
+      }
+    }
     return true;
   }
 
   function isRouteResource(robotId:String, resource:String):Bool {
     var resources:Null<Array<String>> = routeResourcesByRobot.get(robotId);
-    return resources != null && resources.indexOf(resource) >= 0;
+    return resources != null && resources.contains(resource);
   }
 
   function findWaiter(robotId:String, resources:Array<String>):Null<TrafficWaiter> {
-    for (waiter in waiters) if (waiter.robotId == robotId && sameResources(waiter.resources, resources)) return waiter;
+    for (waiter in waiters) {
+      if (waiter.robotId == robotId && sameResources(waiter.resources, resources)) return waiter;
+    }
     return null;
   }
 
   function removeWaiter(robotId:String, ?resources:Array<String>):Void {
     var kept:Array<TrafficWaiter> = [];
-    for (waiter in waiters) if (waiter.robotId != robotId || (resources != null && !sameResources(waiter.resources,
-      resources))) kept.push(waiter);
+    for (waiter in waiters) {
+      if (waiter.robotId != robotId || (resources != null && !sameResources(waiter.resources,
+        resources))) {
+        kept.push(waiter);
+      }
+    }
     waiters.splice(0, waiters.length);
     for (waiter in kept) waiters.push(waiter);
   }
@@ -323,12 +367,16 @@ class TrafficManager {
     var b = right.copy();
     std.Comparison.sort(a);
     std.Comparison.sort(b);
-    for (index in 0...a.length) if (a[index] != b[index]) return false;
+    for (index in 0...a.length) {
+      if (a[index] != b[index]) return false;
+    }
     return true;
   }
 
   static function overlaps(left:Array<String>, right:Array<String>):Bool {
-    for (resource in left) if (right.indexOf(resource) >= 0) return true;
+    for (resource in left) {
+      if (right.contains(resource)) return true;
+    }
     return false;
   }
 

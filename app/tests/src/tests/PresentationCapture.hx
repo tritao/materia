@@ -3,8 +3,7 @@ package tests;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Capture a named presentation through the real editor without saving its session cursor. */
-@:access(app.Main) @:access(app.Main
-  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
+@:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
   static function mean(values:Array<Float>):Float {
     var sum = 0.0;
     for (value in values) sum += value;
@@ -18,7 +17,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
     var explode = 0.0, distanceScale = 1.0, step = 0, dragFrames = 0;
     var dragSamples:Array<Float> = [], dragTick = 0, lastTick = 0.0, lastFrame = -1;
     var section:Null<materia.presentation.AssemblyPresentation.SectionPlane> = null;
-    var originalPoint:Null<materia.assembly.AssemblyDefinition.AssemblyVector> = null;
+    var originalPoint:Null<AssemblyVector> = null;
     var shaded = false;
     var sectionMode = "contours", hide:Array<String> = [], yaw = Math.NaN, pitch = Math.NaN;
     var uiSamples:Array<Float> = [],
@@ -31,15 +30,23 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       else if (arg == "--shaded") shaded = true;
       else if (arg.startsWith("--section-mode=")) sectionMode = arg.removePrefix("--section-mode=");
       else if (arg.startsWith("--hide-occurrence=")) hide.push(arg.removePrefix("--hide-occurrence="));
-      else if (arg.startsWith("--camera-yaw=")) yaw =
-        Float.parse(arg.removePrefix("--camera-yaw=").trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--camera-pitch=")) pitch =
-        Float.parse(arg.removePrefix("--camera-pitch=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--camera-yaw=")) {
+        yaw =
+          Float.parse(arg.removePrefix("--camera-yaw=").trim()).unwrapOr(Math.NaN);
+      }
+      else if (arg.startsWith("--camera-pitch=")) {
+        pitch =
+          Float.parse(arg.removePrefix("--camera-pitch=").trim()).unwrapOr(Math.NaN);
+      }
       else if (arg.startsWith("--view=")) id = arg.removePrefix("--view=");
-      else if (arg.startsWith("--explode=")) explode =
-        Float.parse(arg.removePrefix("--explode=").trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--distance-scale=")) distanceScale =
-        Float.parse(arg.removePrefix("--distance-scale=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--explode=")) {
+        explode =
+          Float.parse(arg.removePrefix("--explode=").trim()).unwrapOr(Math.NaN);
+      }
+      else if (arg.startsWith("--distance-scale=")) {
+        distanceScale =
+          Float.parse(arg.removePrefix("--distance-scale=").trim()).unwrapOr(Math.NaN);
+      }
       else if (arg.startsWith("--section-drag=")) {
         var count = (switch Int.parse(arg.removePrefix("--section-drag=").trim()) {
           case Ok(v): (v:Null<Int>);
@@ -56,7 +63,9 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
         });
         if (parsed == null || parsed < 0) throw "Invalid procedure step";
         step = parsed;
-      } else launch.push(arg);
+      } else {
+        launch.push(arg);
+      }
     }
     if (id == null) throw "PresentationCapture requires --view=ID and editor launch arguments";
     if (sectionMode != "none" && sectionMode != "caps" && sectionMode != "contours") throw "Invalid section mode";
@@ -77,16 +86,20 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           if (presentation == null) throw "Missing presentation";
           var selectedView = presentation.record.views.filter(view -> view.id == id)[0];
           println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
-          for (occurrence in hide) selectedView.visibility.push({
-            select: {occurrence: occurrence, subtree: false},
-            mode: Hidden
-          });
+          for (occurrence in hide) {
+            selectedView.visibility.push({
+              select: {occurrence: occurrence, subtree: false},
+              mode: Hidden
+            });
+          }
           viewport.selectPresentationView(id);
           viewport.setPresentationExplode(explode);
           if (procedure != null) {
             viewport.selectPresentationProcedure(procedure);
             var controller = viewport.presentation;
-            if (controller != null) for (_ in 0...step) controller.next(false);
+            if (controller != null) {
+              for (_ in 0...step) controller.next(false);
+            }
           }
           viewport.presentationCameraDirty = true;
           viewport.updatePresentationCamera();
@@ -95,8 +108,10 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
             viewport.camera.targetZ,
             viewport.camera.distance * distanceScale);
           if (Math.isFinite(yaw)
-            || Math.isFinite(pitch)) viewport.camera.setAngle(Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
-            Math.isFinite(pitch) ? pitch : viewport.camera.pitch);
+            || Math.isFinite(pitch)) {
+            viewport.camera.setAngle(Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
+              Math.isFinite(pitch) ? pitch : viewport.camera.pitch);
+          }
           viewport.fitCameraClipRange();
           println("capture-camera " + materia.project.CanonicalJson.write({
             eye: viewport.camera.eyePosition(),
@@ -163,7 +178,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
           controller.selectView(id);
           editor.invalidateView();
           dragTick++;
-          dragSamples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+          dragSamples.sort((a, b) -> std.Comparison.compare(a, b));
           var sum = 0.0;
           for (ms in dragSamples) sum += ms;
           println("section-drag " + materia.project.CanonicalJson.write({
@@ -182,7 +197,9 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       }
     }
     if (dragFrames > 0
-      && dragSamples.length != dragFrames) throw "Section drag capture ended before all frames were measured";
+      && dragSamples.length != dragFrames) {
+      throw "Section drag capture ended before all frames were measured";
+    }
     var result = live.close();
     if (!selected) throw "No assembly presentation opened for capture";
     return result;

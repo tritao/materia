@@ -29,7 +29,9 @@ class TypeLibrary {
     var name = base;
     var n = 2;
     final names:Map<String, Bool> = [];
-    for (item in entries) if (item.kind == entry.kind) names.set(item.name.toLowerCase(), true);
+    for (item in entries) {
+      if (item.kind == entry.kind) names.set(item.name.toLowerCase(), true);
+    }
     while (names.exists(name.toLowerCase()))
       name = base + " " + n++;
     final bytes = Bytes.ofString(plan.binding.document.source);

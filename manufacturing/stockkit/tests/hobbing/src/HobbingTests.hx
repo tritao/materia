@@ -23,7 +23,7 @@ class HobbingTests {
   static function near(a:Float, b:Float, tolerance:Float,
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance,
     '$message: $a versus $b');
-  static function rejects(f:Void->Void, message:String):Void {
+  static function rejects(f:() -> Void, message:String):Void {
     var failed = false;
     try f() catch (_:Exception) failed = true;
     check(failed, message);
@@ -95,7 +95,10 @@ class HobbingTests {
         0.00002);
     var began = std.time.Clock.unixTime(), passes = job.schedule(stock.grid);
     for (pass in passes) sweep.cutPass(stock, job.axesAt, pass, 0.000005);
-    var min = 1e100, max = -1e100, groups:Array<Array<FacetSample>> = [], previous = -1;
+    var min = Math.POSITIVE_INFINITY,
+      max = Math.NEGATIVE_INFINITY,
+      groups:Array<Array<FacetSample>> = [],
+      previous = -1;
     var period = (gashes * spec.teeth / starts).toInt();
     for (r in 0...stock.grid.radialCount) {
       var radius = stock.grid.radius(r), circle = stock.circle(r, 0);
@@ -118,7 +121,7 @@ class HobbingTests {
     // See Kotlyar, Gear Technology May/June 1994, Fig.7, and Li et al. 2023, Fig.16.
     var dC = 2 * Math.PI * starts / (spec.teeth * gashes), ratios = 0.0, complete = 0;
     for (k in 1...groups.length - 1) {
-      var group = groups[k], low = 1e100, high = -1e100, radius = 0.0;
+      var group = groups[k], low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY, radius = 0.0;
       for (p in group) {
         low = Math.min(low, p.error);
         high = Math.max(high, p.error);
@@ -152,7 +155,9 @@ class HobbingTests {
       check(arcs[0].lo == 0 && arcs[arcs.length - 1].hi == tau, "seam tooth has both halves");
       return arcs[0].hi + tau - arcs[arcs.length - 1].lo;
     }
-    for (a in arcs) if (a.lo < center && a.hi > center) return a.hi - a.lo;
+    for (a in arcs) {
+      if (a.lo < center && a.hi > center) return a.hi - a.lo;
+    }
     throw 'missing generated tooth at $center';
   }
   static function referenceCase():Void {
@@ -198,15 +203,17 @@ class HobbingTests {
       sweep = new HobbingSweep(hob, -4, 4, 0.00005),
       began = std.time.Clock.unixTime();
     for (pass in job.schedule(stock.grid)) sweep.cutPass(stock, job.axesAt, pass, 0.0000125);
-    var minimum = 1e100, maximum = -1e100;
+    var minimum = Math.POSITIVE_INFINITY, maximum = Math.NEGATIVE_INFINITY;
     for (z in 0...stock.grid.axialCount) {
-      var low = 1e100, high = -1e100;
+      var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
       for (tooth in 1...40) {
         var center = tooth * 2 * Math.PI / 40;
         var boundary = -1.0;
-        for (span in stock.circle(0, z)) if (span.lo < center && span.hi > center) {
-          boundary = span.hi;
-          break;
+        for (span in stock.circle(0, z)) {
+          if (span.lo < center && span.hi > center) {
+            boundary = span.hi;
+            break;
+          }
         }
         check(boundary > 0, "feed flank is present");
         var error = (boundary - center - Math.PI / 80) * 20 * Math.cos(spec.form.pressureAngle());

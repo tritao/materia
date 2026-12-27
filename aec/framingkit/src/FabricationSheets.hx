@@ -23,54 +23,62 @@ class FabricationSheets {
     final result = resolved ?? new ResolvedFraming(building);
     result.requireSnapshot(building);
     final sheets:Array<Sheet> = [];
-    for (host in result.hosts()) if (host.source is WallHost(wall)) {
-      sheets.push(elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions));
+    for (host in result.hosts()) {
+      if (host.source is WallHost(wall)) {
+        sheets.push(elevation(building.label, wall.storey, wall.wall, wall.schedule, wall.junctions));
+      }
     }
     for (run in result.walls) {
       final anchors = result.anchors.filter(a -> a.run.wall.id == run.wall.id);
       for (i in 0...Math.ceil(anchors.length / 10))
         sheets.push(anchorDetail(building.label, anchors.slice(i * 10, i * 10 + 10), i + 1));
     }
-    for (host in result.hosts()) if (host.source is FloorHost(floor)) {
-      sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
-      if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
+    for (host in result.hosts()) {
+      if (host.source is FloorHost(floor)) {
+        sheets.push(floorPlan(building.label, floor, result.bearings.filter(a -> a.spec.frame == floor.panel.id)));
+        if (floor.panel.latticePattern != "") sheets.push(latticeElevation(building.label, floor));
+      }
     }
     for (i in 0...Math.ceil(result.dowels.length / 12))
       sheets.push(dowelDetail(building.label, result.dowels.slice(i * 12, i * 12 + 12), i + 1));
-    for (host in result.roofs()) switch host.source {
-      case CassetteHost(unit):
-        final spec = unit.roof.spec;
-        final label = spec.label + " / Cassette " + unit.index;
-        if (unit.neighbor != 0 && unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
-        for (bearing in unit.bearings) {
-          sheets.push(eaveDetail(building.label, unit, bearing));
-          sheets.push(tieDetail(building.label, unit, bearing));
-        }
-        sheets.push(cassettePlan(building.label, label, unit));
-        sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
-          spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
-        for (entry in unit.schedule) {
-          final m = entry.member;
-          if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
-          final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
-            e.with(member: e.member
-            .with(component: e.member.component.with(along: e.member.component.along - m.component.along)))];
-          sheets.push(trussSheet(building.label, label + " / " + m.panel, unit.id + "/" + m.panel, m.length,
-            spec.thickness,
-            spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, local, m.panel));
-        }
-      case GeneralRoofHost(roofFrame):
-        sheets.push(generalRoofPlan(building.label, roofFrame));
-        for (face in roofFrame.topology.faces) sheets.push(generalRoofFaceSheet(building.label, roofFrame, face));
-        for (dormer in roofFrame.dormers) sheets.push(generalRoofDormerSheet(building.label, roofFrame, dormer));
-        final perPage = 20;
-        final totalPages = Math.max(1, Math.ceil(roofFrame.members.length / perPage)).toInt();
-        for (page in 0...totalPages) {
-          final slice = roofFrame.members.slice(page * perPage, (page + 1) * perPage);
-          if (slice.length > 0) sheets.push(generalRoofSchedule(building.label, roofFrame, slice, page + 1,
-            totalPages));
-        }
-      case WallHost(_) | FloorHost(_):
+    for (host in result.roofs()) {
+      switch host.source {
+        case CassetteHost(unit):
+          final spec = unit.roof.spec;
+          final label = spec.label + " / Cassette " + unit.index;
+          if (unit.neighbor != 0 && unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
+          for (bearing in unit.bearings) {
+            sheets.push(eaveDetail(building.label, unit, bearing));
+            sheets.push(tieDetail(building.label, unit, bearing));
+          }
+          sheets.push(cassettePlan(building.label, label, unit));
+          sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
+            spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
+          for (entry in unit.schedule) {
+            final m = entry.member;
+            if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
+            final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
+              e.with(member: e.member
+              .with(component: e.member.component.with(along: e.member.component.along - m.component.along)))];
+            sheets.push(trussSheet(building.label, label + " / " + m.panel, unit.id + "/" + m.panel, m.length,
+              spec.thickness,
+              spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, local, m.panel));
+          }
+        case GeneralRoofHost(roofFrame):
+          sheets.push(generalRoofPlan(building.label, roofFrame));
+          for (face in roofFrame.topology.faces) sheets.push(generalRoofFaceSheet(building.label, roofFrame, face));
+          for (dormer in roofFrame.dormers) sheets.push(generalRoofDormerSheet(building.label, roofFrame, dormer));
+          final perPage = 20;
+          final totalPages = Math.max(1, Math.ceil(roofFrame.members.length / perPage)).toInt();
+          for (page in 0...totalPages) {
+            final slice = roofFrame.members.slice(page * perPage, (page + 1) * perPage);
+            if (slice.length > 0) {
+              sheets.push(generalRoofSchedule(building.label, roofFrame, slice, page + 1,
+                totalPages));
+            }
+          }
+        case WallHost(_) | FloorHost(_):
+      }
     }
     return sheets;
   }
@@ -106,17 +114,21 @@ class FabricationSheets {
     final paper = new Sheet(id, project, spec.label + " / Roof framing plan", id.toUpperCase(), "A3", false);
     var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
     var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
-    for (face in rf.topology.faces) for (pt in face.worldPolygon) {
-      minX = Math.min(minX, pt.x);
-      maxX = Math.max(maxX, pt.x);
-      minY = Math.min(minY, pt.y);
-      maxY = Math.max(maxY, pt.y);
+    for (face in rf.topology.faces) {
+      for (pt in face.worldPolygon) {
+        minX = Math.min(minX, pt.x);
+        maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxY = Math.max(maxY, pt.y);
+      }
     }
-    for (m in rf.members) for (pt in [m.start, m.end]) {
-      minX = Math.min(minX, pt.x);
-      maxX = Math.max(maxX, pt.x);
-      minY = Math.min(minY, pt.y);
-      maxY = Math.max(maxY, pt.y);
+    for (m in rf.members) {
+      for (pt in [m.start, m.end]) {
+        minX = Math.min(minX, pt.x);
+        maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y);
+        maxY = Math.max(maxY, pt.y);
+      }
     }
     if (!minX.isFinite()) {
       minX = 0;
@@ -247,14 +259,16 @@ class FabricationSheets {
     var minU = Math.POSITIVE_INFINITY, maxU = Math.NEGATIVE_INFINITY;
     var minV = Math.POSITIVE_INFINITY, maxV = Math.NEGATIVE_INFINITY;
     var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
-    for (m in members) for (pt in [m.start, m.end]) {
-      final local = face.toLocal(pt);
-      minU = Math.min(minU, local.x);
-      maxU = Math.max(maxU, local.x);
-      minV = Math.min(minV, local.y);
-      maxV = Math.max(maxV, local.y);
-      minZ = Math.min(minZ, pt.z);
-      maxZ = Math.max(maxZ, pt.z);
+    for (m in members) {
+      for (pt in [m.start, m.end]) {
+        final local = face.toLocal(pt);
+        minU = Math.min(minU, local.x);
+        maxU = Math.max(maxU, local.x);
+        minV = Math.min(minV, local.y);
+        maxV = Math.max(maxV, local.y);
+        minZ = Math.min(minZ, pt.z);
+        maxZ = Math.max(maxZ, pt.z);
+      }
     }
     if (!minU.isFinite()) {
       minU = 0;
@@ -314,10 +328,11 @@ class FabricationSheets {
           '${m.operations.length}'
         ], Sheet.dark);
       }
-      if (shown < members.length)
+      if (shown < members.length) {
         paper.marks.push(Label(210, 260,
           'Showing $shown of ${members.length} dormer members. See ${rf.id}-schedule sheets for complete cut list.',
           2.9, Sheet.accent));
+      }
     }
     return paper;
   }
@@ -463,10 +478,12 @@ class FabricationSheets {
     final a = point(seat.row, 0), b = point(seat.row + SteelPreset.DEFAULT.web, 0);
     paper.marks.push(Line(a.x, a.y, b.x, b.y, Sheet.accent, 0.6));
     paper.marks.push(Polygon([for (v in tie.points) point(v.y, v.z)], trackInk, 0.25));
-    for (r in unit.rivets) if (r.id.contains("/uplift-tie/" + seat.wall.id + "/")
-      && r.x < seat.tieStations[0] + EaveBearing.tieWidth) {
-      final left = point(r.y - 5 * r.dy, r.z - 5 * r.dz), end = point(r.y + 5 * r.dy, r.z + 5 * r.dz);
-      paper.marks.push(Line(left.x, left.y, end.x, end.y, cutInk, 0.65));
+    for (r in unit.rivets) {
+      if (r.id.contains("/uplift-tie/" + seat.wall.id + "/")
+        && r.x < seat.tieStations[0] + EaveBearing.tieWidth) {
+        final left = point(r.y - 5 * r.dy, r.z - 5 * r.dz), end = point(r.y + 5 * r.dy, r.z + 5 * r.dz);
+        paper.marks.push(Line(left.x, left.y, end.x, end.y, cutInk, 0.65));
+      }
     }
     paper.marks.push(Label(65, cy + 10, "Top track flange", 3.2, Sheet.dark));
     paper.marks.push(Label(318, 87, "Lower chord web", 3.2, Sheet.accent));
@@ -478,9 +495,10 @@ class FabricationSheets {
       + " below wall top / Two 4.8 rivets in 5.1 holes per tie / See machining.csv for hole centres", 3.3, Sheet.dark));
     paper.marks.push(Label(210, 209, "UT starts along eave from local origin / wall #" + seat.wall.id, 3.3,
       Sheet.accent));
-    for (i in 0...(Math.min(4, Math.ceil(seat.tieStations.length / 12))).toInt())
+    for (i in 0...(Math.min(4, Math.ceil(seat.tieStations.length / 12))).toInt()) {
       paper.marks.push(Label(210, 217 + 7 * i,
         [for (x in seat.tieStations.slice(i * 12, i * 12 + 12)) number(x)].join("   /   "), 3, Sheet.dark));
+    }
     paper.marks.push(Label(210, 248,
       "Design detail only. Check track anchorage, wall finishes, wind loads, spacing and tooling before fabrication.",
       3.2, cutInk));
@@ -519,13 +537,16 @@ class FabricationSheets {
       Sheet.dark));
     paper.marks.push(Label(210, 205, "Cassette lift " + number(unit.lift) + " / Bearing row starts " + number(seat.row)
       + " up slope / Seat starts along eave from local origin", 3.3, Sheet.dark));
-    for (i in 0...Math.ceil(seat.stations.length / 12))
+    for (i in 0...Math.ceil(seat.stations.length / 12)) {
       paper.marks.push(Label(210, 215 + 7 * i,
         [for (x in seat.stations.slice(i * 12, i * 12 + 12)) number(x)].join("   /   "), 3, Sheet.dark));
-    for (r in unit.rivets) if (r.id.contains("/eave-seat/" + seat.wall.id + "/")
-      && r.x < seat.stations[0] + EaveBearing.clipLength) {
-      final p1 = point(r.y - 4 * r.dy, r.z - 4 * r.dz), p2 = point(r.y + 4 * r.dy, r.z + 4 * r.dz);
-      paper.marks.push(Line(p1.x, p1.y, p2.x, p2.y, cutInk, 0.6));
+    }
+    for (r in unit.rivets) {
+      if (r.id.contains("/eave-seat/" + seat.wall.id + "/")
+        && r.x < seat.stations[0] + EaveBearing.clipLength) {
+        final p1 = point(r.y - 4 * r.dy, r.z - 4 * r.dz), p2 = point(r.y + 4 * r.dy, r.z + 4 * r.dz);
+        paper.marks.push(Line(p1.x, p1.y, p2.x, p2.y, cutInk, 0.6));
+      }
     }
     paper.marks.push(Label(210, 239,
       "Two 4.8 mm rivets per seat / 5.1 mm holes through foot and upper leg into matching webs", 3.3, Sheet.accent));
@@ -552,12 +573,13 @@ class FabricationSheets {
         x: cx + side * (c * y - s * z) / scale,
         y: cy - (s * y + c * z) / scale
       };
-      for (piece in [joint.track, joint.plate])
+      for (piece in [joint.track, joint.plate]) {
         paper.marks.push(Polygon([for (v in piece.points) point(v.y, v.z)], piece == joint.track ? trackInk : cutInk,
           0.18));
+      }
       for (pin in unit.rivets) {
         final seamPin = pin.id.endsWith("/seam/1");
-        if (!(pin.id.endsWith("/return/1") || seamPin && side == 1)) continue;
+        if (!(pin.id.endsWith("/return/1") || (seamPin && side == 1))) continue;
         final y = pin.y - unit.width, z = pin.z - spec.thickness;
         final a = point(y - 4 * pin.dy, z - 4 * pin.dz), b = point(y + 4 * pin.dy, z + 4 * pin.dz);
         paper.marks.push(Line(a.x, a.y, b.x, b.y, cutInk, 0.6));
@@ -579,8 +601,8 @@ class FabricationSheets {
       + " plate   /   plumb faces meet at ridge", 3.5, Sheet.dark));
     paper.marks.push(Label(cx, 214, "RT plumb fold " + number(joint.track.fold) + " degrees inside / RC top bevel "
       + number(joint.angle) + " degrees from square", 3.5, Sheet.dark));
-    final returns = unit.rivets.filter(r -> r.id.contains("/fastener/return/")).length;
-    final seam = unit.rivets.filter(r -> r.id.contains("/fastener/seam/")).length;
+    final returns = unit.rivets.count(r -> r.id.contains("/fastener/return/"));
+    final seam = unit.rivets.count(r -> r.id.contains("/fastener/seam/"));
     paper.marks.push(Label(cx, 224, returns + " RT to chord rivets per side / " + seam
       + " through RT / RC / RC / RT / 4.8 mm rivets in 5.1 mm holes", 3.3, Sheet.accent));
     paper.marks.push(Label(cx, 231,
@@ -600,8 +622,10 @@ class FabricationSheets {
     if (cover != null) {
       paper.marks.push(Label(210, 28, cover.label + " / " + number(cover.thickness) + " mm cover / "
         + unit.roof.spec.ventGap + " mm air gap", 3.2, Sheet.accent));
-      if (unit.neighbor != 0) paper.marks.push(Label(210, 35, "RT + RC along ridge / End joist setback "
-        + number(unit.joint.setback) + " mm along slope", 3, cutInk));
+      if (unit.neighbor != 0) {
+        paper.marks.push(Label(210, 35, "RT + RC along ridge / End joist setback "
+          + number(unit.joint.setback) + " mm along slope", 3, cutInk));
+      }
     } else if (unit.neighbor == 0) {
       paper.marks.push(Label(210, 28, "Mono pitch / Low eave below / High eave above / Full slope EPS", 3.2,
         Sheet.accent));
@@ -621,22 +645,29 @@ class FabricationSheets {
       view.label(view.px((cut.left + cut.right) / 2), view.py((cut.low + cut.high) / 2), "#" + cut.id + " / clear", 3,
         (cut.right - cut.left) / scale);
     }
-    for (e in unit.schedule) if (e.member.role == "opening-header") {
-      final c = e.member.component;
-      view.rect(c.along, c.offset - c.depth / 2, c.along + c.width, c.offset + c.depth / 2, cutInk);
-      view.marks.push(VerticalLabel(view.px(e.member.centerX()), view.py(c.offset), e.member.mark(), 2.3, Sheet.dark));
+    for (e in unit.schedule) {
+      if (e.member.role == "opening-header") {
+        final c = e.member.component;
+        view.rect(c.along, c.offset - c.depth / 2, c.along + c.width, c.offset + c.depth / 2, cutInk);
+        view.marks.push(VerticalLabel(view.px(e.member.centerX()), view.py(c.offset), e.member.mark(), 2.3,
+          Sheet.dark));
+      }
     }
-    for (e in unit.schedule) if (e.member.role == "transverse-strap") {
-      final c = e.member.component;
-      view.rect(c.along, c.offset - c.depth / 2, c.along + c.width, c.offset + c.depth / 2, trackInk);
-      view.marks.push(VerticalLabel(view.px(c.along) - 1.5, view.py(c.offset), e.member.mark(), 2.3, Sheet.dark));
+    for (e in unit.schedule) {
+      if (e.member.role == "transverse-strap") {
+        final c = e.member.component;
+        view.rect(c.along, c.offset - c.depth / 2, c.along + c.width, c.offset + c.depth / 2, trackInk);
+        view.marks.push(VerticalLabel(view.px(c.along) - 1.5, view.py(c.offset), e.member.mark(), 2.3, Sheet.dark));
+      }
     }
-    for (e in unit.schedule) if (e.member.role == "bottom-track") {
-      final c = e.member.component;
-      final y = view.py(c.offset);
-      view.marks.push(Line(view.px(c.along), y, view.px(c.along + c.width), y, Sheet.accent, 0.3));
-      view.label(view.px(e.member.centerX()), y - 1.6, e.member.mark() + " / Y " + number(c.offset - c.depth / 2),
-        2.3, c.width / scale);
+    for (e in unit.schedule) {
+      if (e.member.role == "bottom-track") {
+        final c = e.member.component;
+        final y = view.py(c.offset);
+        view.marks.push(Line(view.px(c.along), y, view.px(c.along + c.width), y, Sheet.accent, 0.3));
+        view.label(view.px(e.member.centerX()), y - 1.6, e.member.mark() + " / Y " + number(c.offset - c.depth / 2),
+          2.3, c.width / scale);
+      }
     }
     for (r in unit.rivets) {
       final px = view.px(r.x), py = view.py(r.y);
@@ -665,9 +696,11 @@ class FabricationSheets {
       Sheet.dark));
     paper.marks.push(Label(210, 29, panel.floorProfile + (panel.turned ? " / X span" : "") + " / Joist spacing "
       + panel.joistSpacing + " mm", 3.2, Sheet.accent));
-    if (ceiling != null) paper.marks.push(Label(210, 35,
-      'Frame underside +${ceiling.elevation} mm / ${ceiling.lining} / insulation ${ceiling.insulation} mm', 3,
-      Sheet.dark));
+    if (ceiling != null) {
+      paper.marks.push(Label(210, 35,
+        'Frame underside +${ceiling.elevation} mm / ${ceiling.lining} / insulation ${ceiling.insulation} mm', 3,
+        Sheet.dark));
+    }
     function supports():Void {
       if (bearings.length > 0) {
         final notes:Array<String> = [];
@@ -693,12 +726,14 @@ class FabricationSheets {
       }
     }
     if (panel.latticePattern != "") {
-      for (entry in floor.schedule) if (entry.member.role == "bottom-track") {
-        final item = entry.member.component;
-        final y = item.offset - item.depth / 2;
-        view.rect(0, y, width, y + item.depth, trackInk);
-        view.label(view.px(width / 2), view.py(item.offset), entry.member.mark().split("-")[0] + "   Y " + number(y),
-          2.5, width / scale);
+      for (entry in floor.schedule) {
+        if (entry.member.role == "bottom-track") {
+          final item = entry.member.component;
+          final y = item.offset - item.depth / 2;
+          view.rect(0, y, width, y + item.depth, trackInk);
+          view.label(view.px(width / 2), view.py(item.offset), entry.member.mark().split("-")[0] + "   Y " + number(y),
+            2.5, width / scale);
+        }
       }
       supports();
       dimension(view, 0, width, view.py(0) + 10);
@@ -788,12 +823,16 @@ class FabricationSheets {
           run / view.scale);
       }
     }
-    for (entry in entries) if (entry.member.role.endsWith("-track")) for (op in entry.operations) {
-      final bore = op.bore;
-      if (bore == null || !bore.id.contains("/brace/")) continue;
-      final x = view.px(op.station), y = view.py(entry.member.centerZ() + bore.z);
-      view.marks.push(Line(x - 1, y, x + 1, y, cutInk, 0.4));
-      view.marks.push(Line(x, y - 1, x, y + 1, cutInk, 0.4));
+    for (entry in entries) {
+      if (entry.member.role.endsWith("-track")) {
+        for (op in entry.operations) {
+          final bore = op.bore;
+          if (bore == null || !bore.id.contains("/brace/")) continue;
+          final x = view.px(op.station), y = view.py(entry.member.centerZ() + bore.z);
+          view.marks.push(Line(x - 1, y, x + 1, y, cutInk, 0.4));
+          view.marks.push(Line(x, y - 1, x, y + 1, cutInk, 0.4));
+        }
+      }
     }
     dimension(view, 0, span, view.py(-below) + 12);
     depthDimension(view, span, depth);
@@ -903,7 +942,9 @@ class FabricationSheets {
         view.rect(start, item.base, finish, item.base + item.height, member.role == "stud" ? studInk : trackInk);
       }
     }
-    for (entry in schedule) if (entry.member.strap == null) annotate(view, entry);
+    for (entry in schedule) {
+      if (entry.member.strap == null) annotate(view, entry);
+    }
     for (node in junctions) {
       if (node.kind != Tee && node.kind != Cross) continue;
       final station = (wall.vertical ? node.y - wall.y : node.x - wall.x) - wall.startTrim;
@@ -940,8 +981,10 @@ class FabricationSheets {
       dimensions.push(opening.along - wall.startTrim + opening.width);
     }
     dimensions.sort((a, b) -> std.Comparison.compare(a, b));
-    for (i in 1...dimensions.length) if (dimensions[i] > dimensions[i - 1])
-      dimension(view, dimensions[i - 1], dimensions[i], floor + 7);
+    for (i in 1...dimensions.length) {
+      if (dimensions[i] > dimensions[i - 1])
+        dimension(view, dimensions[i - 1], dimensions[i], floor + 7);
+    }
     dimension(view, left, right, floor + 15);
 
     depthDimension(view, right, rightHeight);

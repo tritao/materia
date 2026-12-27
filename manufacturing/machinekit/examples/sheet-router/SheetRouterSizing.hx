@@ -91,7 +91,9 @@ class SheetRouterSizing {
   public static final RESERVE = 1.5;
   public static function moving(machine:SheetRouter, axis:String):{kg:Float, members:Array<{id:String, kg:Float}>} {
     var definition = machine.definition(), root:Null<String> = null, parents = machine.mateParents();
-    for (joint in definition.joints) if (joint.id == axis && joint.role == AssemblyJointRole.Tree) root = joint.child;
+    for (joint in definition.joints) {
+      if (joint.id == axis && joint.role == AssemblyJointRole.Tree) root = joint.child;
+    }
     if (root == null) throw "Sizing axis has no tree joint: " + axis;
     var total = 0.0, members:Array<{id:String, kg:Float}> = [];
     for (member in machine.components()) {
@@ -111,7 +113,9 @@ class SheetRouterSizing {
       var cursor:Null<String> = binding.carrier;
       while (cursor != null && cursor != root) cursor = parents.get(cursor);
       var counted = false;
-      for (member in members) if (member.id == binding.member) counted = true;
+      for (member in members) {
+        if (member.id == binding.member) counted = true;
+      }
       if (cursor == root && !counted) {
         var kg = machine.component(binding.member).massProperties().mass;
         total += kg;
@@ -122,9 +126,9 @@ class SheetRouterSizing {
     return {kg: total, members: members};
   }
   /** Each driven output member rotates about its local +Z axis through the origin.
-     * CAD centroidal tensor plus parallel-axis term, kg mm² -> kg m².
-     * Motor shaft is excluded: rotor nameplate inertia already includes it.
-     */
+   * CAD centroidal tensor plus parallel-axis term, kg mm² -> kg m².
+   * Motor shaft is excluded: rotor nameplate inertia already includes it.
+   */
   public static function rotary(machine:SheetRouter, ids:Array<String>):Float {
     var result = 0.0;
     for (id in ids) {
@@ -149,8 +153,8 @@ class SheetRouterSizing {
       ? null : machinekit.transmission.RackGeometry.nominalHelical(machine.component("rack" + suffix));
     var preload:Null<PreloadedPinionMount> = vertical
       ? null : cast(machine.component("pinion" + suffix + "Preload"), PreloadedPinionMount);
-    var inputInertia = reducer == null ? 0.0 : reducer.n("inputInertia");
-    var ratio = reducer == null ? 1.0 : reducer.n("ratio");
+    var inputInertia = reducer?.n("inputInertia") ?? 0.0;
+    var ratio = reducer?.n("ratio") ?? 1.0;
     var radius = pinion == null ? cast(machine.component("screwZ"),
       LeadScrew).thread.lead / 1000 / (2 * Math.PI) : pinion.pitchDiameter() / 2000;
     var rotating = rotary(machine,
@@ -253,7 +257,9 @@ class SheetRouterSizing {
       if (critical < demand.motorRpm) failures.push("Z screw: fixed/free critical speed");
       if (buckling < demand.peakForcePerMotorN * RESERVE) failures.push("Z screw: fixed/free Euler buckling");
       if (brake == null || brake.holdingTorque()
-        < input.gravityForceN * radius * RESERVE) failures.push("Z brake: static holding torque");
+        < input.gravityForceN * radius * RESERVE) {
+        failures.push("Z brake: static holding torque");
+      }
       screwReport = {
         nominalMm: screw.thread.screwDiameter,
         rootMm: screw.thread.rootDiameter(),
@@ -266,16 +272,18 @@ class SheetRouterSizing {
         alternative20BucklingN: buckling * Math.pow(17.0 / 13, 4),
         requested15MMinRpm: 15000 / screw.thread.lead,
         selectedRapidMmPerMinute: machine.routerSpec.rapidZMmPerMinute,
-        brakeHoldingNm: brake == null ? 0 : brake.holdingTorque(),
+        brakeHoldingNm: brake?.holdingTorque() ?? 0,
         requiredBrakeNm: input.gravityForceN * radius * RESERVE
       };
     }
     var alternatives:Array<RouterDriveAlternative> = [];
-    if (axis == "y") alternatives.push({
-      selection: "dual 400 W Y, unchanged mechanical load",
-      mountingQualified: false,
-      demand: LinearDriveSizing.demand(input, ServoMotor.model("GENERIC-HV-SERVO-400W").rating)
-    });
+    if (axis == "y") {
+      alternatives.push({
+        selection: "dual 400 W Y, unchanged mechanical load",
+        mountingQualified: false,
+        demand: LinearDriveSizing.demand(input, ServoMotor.model("GENERIC-HV-SERVO-400W").rating)
+      });
+    }
     if (axis == "x") {
       var original = input with {
         metresPerRadian: radius / 5,
@@ -318,15 +326,17 @@ class SheetRouterSizing {
     };
   }
   /** User-approved representative drive class, not supplier-qualified ratings.
-     * Current-loop lower sweep endpoint and worst assumed rotor inertia; the
-     * structural error policy is optimised separately.
-     */
+   * Current-loop lower sweep endpoint and worst assumed rotor inertia; the
+   * structural error policy is optimised separately.
+   */
   public static function assumedDriveJerk(machine:SheetRouter, axis:String):{motorJerk:Float, source:String} {
     var row = report(machine, axis);
     var input = row.input;
     var rated = row.motorRatings.ratedNm, peak = row.motorRatings.peakNm, rpm = row.motorRatings.ratedRpm;
     if (Math.abs(rated * rpm * 2 * Math.PI / 60 - 750)
-      > 1e-6) throw "Router jerk assumptions require the stated 750 W servo class";
+      > 1e-6) {
+      throw "Router jerk assumptions require the stated 750 W servo class";
+    }
     var rotor = Math.max(row.motorRatings.rotorInertiaKgM2, 1.5e-4), q = input.metresPerRadian;
     var reflected = input.massKg / input.motors * q * q;
     var effective = rotor + (reflected + input.rotaryInertiaKgM2) / input.efficiency;

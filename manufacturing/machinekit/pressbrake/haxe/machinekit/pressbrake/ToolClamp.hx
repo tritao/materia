@@ -18,7 +18,9 @@ class ToolClamp extends MachineComponent {
 
   public function new(mode:ToolClampMode, width:Float = 50, depth:Float = 40, height:Float = 60) {
     if (mode == null || !Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height)
-      || !(width > 0 && depth > 0 && height > 0)) throw "Tool clamp needs a mode and positive dimensions";
+      || !(width > 0 && depth > 0 && height > 0)) {
+      throw "Tool clamp needs a mode and positive dimensions";
+    }
     super('TOOL-CLAMP-$mode-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}',
       "Reference press-brake tool clamp",
       "steel",

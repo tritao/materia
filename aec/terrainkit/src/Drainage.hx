@@ -104,7 +104,9 @@ class Drainage {
       for (i in nodes[at].neighbors) {
         final p = nodes[i].point, u = ((p.x - a.x) * x + (p.y - a.y) * y) / length;
         if (nodes[i].surveyId != "" || u <= along || u >= nearest
-          || Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > length * 0.0001) continue;
+          || Math.abs((p.x - a.x) * y - (p.y - a.y) * x) > length * 0.0001) {
+          continue;
+        }
         next = i;
         nearest = u;
       }
@@ -175,55 +177,63 @@ class Drainage {
       if (i == null || i < 0) return Err('Choose a drainage point away from a grade break at ${name(id)}');
       return Ok(i);
     }
-    for (id in ids.keys()) {
-      final i = positions.get(ids.get(id));
+    for (id => value in ids) {
+      final i = positions.get(value);
       if (i != null && i >= 0) {
         nodes[i].surveyId = id;
         nodes[i].name = name(id);
       }
     }
-    for (id in spec.outlets.split(" ")) if (id != "") {
-      final node = nodes[try lookup(id)];
-      node.assigned = true;
-      node.outlet = true;
+    for (id in spec.outlets.split(" ")) {
+      if (id != "") {
+        final node = nodes[try lookup(id)];
+        node.assigned = true;
+        node.outlet = true;
+      }
     }
     final paths:Array<Array<Vertex>> = [];
-    for (path in spec.channels.split(";")) if (path.trim() != "") {
-      final points:Array<Vertex> = [];
-      var last = -1;
-      for (id in path.split(" ")) if (id != "") {
-        final i = try lookup(id);
-        if (last < 0) points.push(nodes[i].point);
-        else {
-          final from = nodes[last].point, to = nodes[i].point;
-          final run = result.follow(last, i);
-          if (run.length == 0) {
-            final leg = new Segment(from, to);
-            return Err(nodes.exists(n -> positions.get(key(n.point)) == -1 && onEdge(n.point, leg))
-              ? 'Channel crosses a vertical grade edge before ${name(id)}'
-              : 'Channel must follow a finished terrain edge to ${name(id)}');
+    for (path in spec.channels.split(";")) {
+      if (path.trim() != "") {
+        final points:Array<Vertex> = [];
+        var last = -1;
+        for (id in path.split(" ")) {
+          if (id != "") {
+            final i = try lookup(id);
+            if (last < 0) {
+              points.push(nodes[i].point);
+            }
+            else {
+              final from = nodes[last].point, to = nodes[i].point;
+              final run = result.follow(last, i);
+              if (run.length == 0) {
+                final leg = new Segment(from, to);
+                return Err(nodes.exists(n -> positions.get(key(n.point)) == -1 && onEdge(n.point, leg))
+                  ? 'Channel crosses a vertical grade edge before ${name(id)}'
+                  : 'Channel must follow a finished terrain edge to ${name(id)}');
+              }
+              final length = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y));
+              var at = last;
+              for (j in run) {
+                final n = nodes[at], p = n.point, q = nodes[j].point;
+                final x = p.x - q.x, y = p.y - q.y, z = p.z - q.z;
+                // Every part of the leg falls, in proportion to its share of the length.
+                if (z * length < 0.0001 * Math.sqrt(x * x + y * y))
+                  return Err('Channel must fall downhill to ${name(id)}');
+                if (n.channel || n.outlet) return Err("A channel cannot branch or continue past an outlet");
+                n.channel = true;
+                n.next = j;
+                result.channelM += Math.sqrt(x * x + y * y + z * z) / 1000;
+                at = j;
+              }
+              final kept = bends([from].concat([for (j in run) nodes[j].point]));
+              for (k in 1...kept.length) points.push(kept[k]);
+            }
+            last = i;
           }
-          final length = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y));
-          var at = last;
-          for (j in run) {
-            final n = nodes[at], p = n.point, q = nodes[j].point;
-            final x = p.x - q.x, y = p.y - q.y, z = p.z - q.z;
-            // Every part of the leg falls, in proportion to its share of the length.
-            if (z * length < 0.0001 * Math.sqrt(x * x + y * y))
-              return Err('Channel must fall downhill to ${name(id)}');
-            if (n.channel || n.outlet) return Err("A channel cannot branch or continue past an outlet");
-            n.channel = true;
-            n.next = j;
-            result.channelM += Math.sqrt(x * x + y * y + z * z) / 1000;
-            at = j;
-          }
-          final kept = bends([from].concat([for (j in run) nodes[j].point]));
-          for (k in 1...kept.length) points.push(kept[k]);
         }
-        last = i;
+        if (points.length < 2) return Err("A channel requires two or more survey point IDs");
+        paths.push(points);
       }
-      if (points.length < 2) return Err("A channel requires two or more survey point IDs");
-      paths.push(points);
     }
     if (spec.profile != null) {
       final cut = try ChannelCut.create(paths, spec.profile);
@@ -258,23 +268,29 @@ class Drainage {
     function spread():Void {
       while (cursor < queue.length) {
         final i = queue[cursor++];
-        for (j in nodes[i].neighbors) if (!routed[j]
-          && Math.fround(nodes[i].point.z * 10000) == Math.fround(nodes[j].point.z * 10000)) {
-          nodes[j].next = i;
-          routed[j] = true;
-          queue.push(j);
+        for (j in nodes[i].neighbors) {
+          if (!routed[j]
+            && Math.fround(nodes[i].point.z * 10000) == Math.fround(nodes[j].point.z * 10000)) {
+            nodes[j].next = i;
+            routed[j] = true;
+            queue.push(j);
+          }
         }
       }
     }
     spread();
     // A closed flat counts as one depression.
-    for (i in 0...nodes.length) if (!routed[i]) {
-      queue.push(i);
-      routed[i] = true;
-      spread();
+    for (i in 0...nodes.length) {
+      if (!routed[i]) {
+        queue.push(i);
+        routed[i] = true;
+        spread();
+      }
     }
     final incoming = [for (_ in nodes) 0];
-    for (n in nodes) if (n.next >= 0) incoming[n.next]++;
+    for (n in nodes) {
+      if (n.next >= 0) incoming[n.next]++;
+    }
     final ready = [for (i in 0...nodes.length) if (incoming[i] == 0) i];
     cursor = 0;
     while (cursor < ready.length) {
@@ -282,7 +298,9 @@ class Drainage {
       if (n.next >= 0) {
         nodes[n.next].areaM2 += n.areaM2;
         if (--incoming[n.next] == 0) ready.push(n.next);
-      } else if (n.outlet) result.outlets.push(n);
+      } else if (n.outlet) {
+        result.outlets.push(n);
+      }
       else {
         result.lows.push(n);
         result.trappedM2 += n.areaM2;

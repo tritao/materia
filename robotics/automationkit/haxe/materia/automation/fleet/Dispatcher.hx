@@ -16,7 +16,9 @@ class Dispatcher {
     if (mission == null || !(switch (mission.status) {
       case materia.automation.mission.MissionStatus.Pending: true;
       default: false;
-    })) throw "Dispatcher requires a pending mission";
+    })) {
+      throw "Dispatcher requires a pending mission";
+    }
     var available = fleet.availableRobotIds();
     if (available.length == 0) return null;
     return fleet.assign(available[0], mission);

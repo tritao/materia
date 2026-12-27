@@ -21,7 +21,7 @@ class CamToolingPanelTests {
     if (!ok) throw message;
   }
 
-  static function rejects(fn:Void->Void, message:String):Void {
+  static function rejects(fn:() -> Void, message:String):Void {
     var actual = "";
     try fn() catch (e:Exception) actual = '$e';
     check(actual.contains(message), 'Expected "$message", got "$actual"');
@@ -39,7 +39,7 @@ class CamToolingPanelTests {
         chordTolerance: 0.00002,
         arcTolerance: 0.00002,
         blendTolerance: 0.00002,
-        cutDirection: cutDirection == null ? Climb : cutDirection,
+        cutDirection: cutDirection ?? Climb,
         spindleSpinUpSeconds: 2,
         diameterMatchTolerance: 0.00005,
         toolMeasurementReference: "test measured tools",
@@ -51,7 +51,7 @@ class CamToolingPanelTests {
         approachClearance: 0.0005,
         drillPeckRatio: 3,
         drillPeckDepth: 0.003,
-        travelSpace: travelSpace == null ? MachineCoordinates : travelSpace,
+        travelSpace: travelSpace ?? MachineCoordinates,
         workOriginReference: "test machine datum",
         nominalDiameters: [{number: 1, diameter: 0.002}, {number: 2, diameter: 0.004}],
         safeZ: 0.01,
@@ -61,12 +61,11 @@ class CamToolingPanelTests {
         stepDown: 0.004,
         stepOverFraction: 0.4,
         blankMargin: 0.01,
-        tools: tools == null ? [new Tool(1, 0.05, 0.002, null, 0.025, 0.03),
-          new Tool(2, 0.06, 0.004, null, 0.025, 0.03)]
-          : tools,
-        fixtures: fixtures == null ? [] : fixtures,
-        travel: travel == null ? new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(1, 1, 0.1)) : travel,
-        workOrigin: workOrigin == null ? new Vec3(0, 0, 0) : workOrigin,
+        tools: tools ?? [new Tool(1, 0.05, 0.002, null, 0.025, 0.03),
+          new Tool(2, 0.06, 0.004, null, 0.025, 0.03)],
+        fixtures: fixtures ?? [],
+        travel: travel ?? new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(1, 1, 0.1)),
+        workOrigin: workOrigin ?? new Vec3(0, 0, 0),
         workholdingReference: null
       };
 
@@ -134,7 +133,7 @@ class CamToolingPanelTests {
   }
 
   static function withLabel(p:PanelPlan, labelX:Float, labelY:Float, ?id:String):PanelPlan return {
-    id: id == null ? p.id : id,
+    id: id ?? p.id,
     revision: p.revision,
     stock: p.stock,
     operations: p.operations,
@@ -185,8 +184,12 @@ class CamToolingPanelTests {
     check(ids.indexOf("access") < ids.indexOf("deep-drill"), "access pocket precedes deeper drilling");
     check(ids[ids.length - 1] == p.operations[0].id, "outside cut is last");
     var featureIds = new Map<String, Bool>();
-    for (setup in setups) for (op in setup.program.ops) if (op is Move(_, _, _, _, span)) {
-      if (span.featureRef != null) featureIds.set(span.featureRef, true);
+    for (setup in setups) {
+      for (op in setup.program.ops) {
+        if (op is Move(_, _, _, _, span)) {
+          if (span.featureRef != null) featureIds.set(span.featureRef, true);
+        }
+      }
     }
     for (op in p.operations) check(featureIds.exists(op.id), "CAM provenance includes " + op.id);
     var circle = p.operations.filter(o -> o.id == "access")[0], c = CamToolingPanels.contour(circle, s.chordTolerance);
@@ -212,22 +215,26 @@ class CamToolingPanelTests {
       true,
       2));
     var reliefSetups = CamToolingPanels.build(relieved, s);
-    for (segment in relieved.operations[1].contour) if (segment.center != null) {
-      var center = segment.center, min = 1e30;
-      var x = center.x * 0.001 + s.blankMargin, y = center.y * 0.001 + s.blankMargin;
-      for (op in reliefSetups[0].program.ops) switch op {
-        case Move(Cut, geometry, _, _, span), Move(Plunge, geometry, _, _, span):
-          if (span.featureRef == "relieved") {
-            var a = GeometryTools.pointAt(geometry, 0),
-              b = GeometryTools.pointAt(geometry,
-                GeometryTools.length(geometry));
-            var dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
-            var t = length == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / length));
-            min = Math.min(min, Math.sqrt(Math.pow(x - a.x - t * dx, 2) + Math.pow(y - a.y - t * dy, 2)));
+    for (segment in relieved.operations[1].contour) {
+      if (segment.center != null) {
+        var center = segment.center, min = Math.POSITIVE_INFINITY;
+        var x = center.x * 0.001 + s.blankMargin, y = center.y * 0.001 + s.blankMargin;
+        for (op in reliefSetups[0].program.ops) {
+          switch op {
+            case Move(Cut, geometry, _, _, span), Move(Plunge, geometry, _, _, span):
+              if (span.featureRef == "relieved") {
+                var a = GeometryTools.pointAt(geometry, 0),
+                  b = GeometryTools.pointAt(geometry,
+                    GeometryTools.length(geometry));
+                var dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+                var t = length == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / length));
+                min = Math.min(min, Math.sqrt(Math.pow(x - a.x - t * dx, 2) + Math.pow(y - a.y - t * dy, 2)));
+              }
+            case _:
           }
-        case _:
+        }
+        check(min < 1e-7, "matched-radius relief reaches its tool-centre lobe, without dropping the corner");
       }
-      check(min < 1e-7, "matched-radius relief reaches its tool-centre lobe, without dropping the corner");
     }
     var inside = p.operations.filter(o -> o.id == "inside")[0];
     var boundary = camkit.CamExactBoundary.offset(CamToolingPanels.contour(inside, s.chordTolerance),
@@ -250,8 +257,10 @@ class CamToolingPanelTests {
         check(lines[index + 2].startsWith("G43 H"),
           "every measured tool change immediately applies H offset");
       }
-      if (lines[index].endsWith(" M3")) check(lines[index + 1] == "G4 P2",
-        "spindle starts have declared spin-up dwell");
+      if (lines[index].endsWith(" M3")) {
+        check(lines[index + 1] == "G4 P2",
+          "spindle starts have declared spin-up dwell");
+      }
     }
     check(changes == 3, "tool grouping preserves access and outside-last with three necessary tool loads");
     check(code.contains("G64 P0.02") && code.contains("G49\nM2"),
@@ -263,16 +272,18 @@ class CamToolingPanelTests {
     }
     function area(program:toolpathkit.path.ToolpathProgram, feature:String):Float {
       var sum = 0.0;
-      for (op in program.ops) switch (op) {
-        case Move(Cut, g, _, _, span) if (span.featureRef == feature):
-          var a = GeometryTools.pointAt(g, 0);
-          for (j in 1...17) {
-            var length = GeometryTools.length(g);
-            var b = GeometryTools.pointAt(g, j == 16 ? length : length * j / 16);
-            sum += a.x * b.y - b.x * a.y;
-            a = b;
-          }
-        case _:
+      for (op in program.ops) {
+        switch (op) {
+          case Move(Cut, g, _, _, span) if (span.featureRef == feature):
+            var a = GeometryTools.pointAt(g, 0);
+            for (j in 1...17) {
+              var length = GeometryTools.length(g);
+              var b = GeometryTools.pointAt(g, j == 16 ? length : length * j / 16);
+              sum += a.x * b.y - b.x * a.y;
+              a = b;
+            }
+          case _:
+        }
       }
       return sum;
     }
@@ -288,15 +299,17 @@ class CamToolingPanelTests {
       1);
     check(materia.casting.CastingProfileGeometry.bounds(extended.contour).x == -1,
       "square rebate's open side extends one cutter radius outside finished outline");
-    for (op in setups[1].program.ops) switch (op) {
-      case Move(Cut, g, _, _, span) if (span.featureRef == p.operations[0].id):
-        for (fraction in [0.0, 0.5, 1.0]) {
-          var q = GeometryTools.pointAt(g, GeometryTools.length(g) * fraction);
-          var dx = Math.max(0, Math.max(0.01 - q.x, q.x - 0.11)), dy = Math.max(0, Math.max(0.01 - q.y, q.y - 0.09));
-          check(Math.abs(Math.sqrt(dx * dx + dy * dy) - 0.001) < s.arcTolerance * 2,
-            "outside profile compensates actual cutter radius once");
-        }
-      case _:
+    for (op in setups[1].program.ops) {
+      switch (op) {
+        case Move(Cut, g, _, _, span) if (span.featureRef == p.operations[0].id):
+          for (fraction in [0.0, 0.5, 1.0]) {
+            var q = GeometryTools.pointAt(g, GeometryTools.length(g) * fraction);
+            var dx = Math.max(0, Math.max(0.01 - q.x, q.x - 0.11)), dy = Math.max(0, Math.max(0.01 - q.y, q.y - 0.09));
+            check(Math.abs(Math.sqrt(dx * dx + dy * dy) - 0.001) < s.arcTolerance * 2,
+              "outside profile compensates actual cutter radius once");
+          }
+        case _:
+      }
     }
     for (corner in [
       new Vec3(0.01, 0.01, 0),
@@ -305,20 +318,22 @@ class CamToolingPanelTests {
       new Vec3(0.11, 0.015, 0)
     ]) {
       var closest = Math.POSITIVE_INFINITY;
-      for (op in setups[1].program.ops) switch (op) {
-        case Move(Cut, g, _, _, span) if (span.featureRef == "edge-rebate"):
-          var length = GeometryTools.length(g), a = GeometryTools.pointAt(g, 0);
-          if (a.z > -0.002 + 1e-9) continue;
-          for (j in 1...33) {
-            var b = GeometryTools.pointAt(g, j == 32 ? length : length * j / 32), dx = b.x - a.x, dy = b.y - a.y;
-            var square = dx * dx + dy * dy,
-              t = square == 0 ? 0 : Math.max(0,
-                Math.min(1, ((corner.x - a.x) * dx + (corner.y - a.y) * dy) / square));
-            closest = Math.min(closest,
-              Math.sqrt(Math.pow(corner.x - a.x - t * dx, 2) + Math.pow(corner.y - a.y - t * dy, 2)));
-            a = b;
-          }
-        case _:
+      for (op in setups[1].program.ops) {
+        switch (op) {
+          case Move(Cut, g, _, _, span) if (span.featureRef == "edge-rebate"):
+            var length = GeometryTools.length(g), a = GeometryTools.pointAt(g, 0);
+            if (a.z > -0.002 + 1e-9) continue;
+            for (j in 1...33) {
+              var b = GeometryTools.pointAt(g, j == 32 ? length : length * j / 32), dx = b.x - a.x, dy = b.y - a.y;
+              var square = dx * dx + dy * dy,
+                t = square == 0 ? 0 : Math.max(0,
+                  Math.min(1, ((corner.x - a.x) * dx + (corner.y - a.y) * dy) / square));
+              closest = Math.min(closest,
+                Math.sqrt(Math.pow(corner.x - a.x - t * dx, 2) + Math.pow(corner.y - a.y - t * dy, 2)));
+              a = b;
+            }
+          case _:
+        }
       }
       check(closest <= 0.001 + s.arcTolerance,
         "square rebate cutter sweep reaches the original outline corner without a lip");
@@ -329,8 +344,10 @@ class CamToolingPanelTests {
     ]);
     var measuredBlank = PanelJoints.blank("measured-diameter", 100, 80, p.stock, 2, 2);
     var measuredProgram = CamToolingPanels.build(measuredBlank, measured)[0].program, left = Math.POSITIVE_INFINITY;
-    for (op in measuredProgram.ops) if (op is Move(Cut, g, _, _, _)) {
-      left = Math.min(left, GeometryTools.pointAt(g, 0).x);
+    for (op in measuredProgram.ops) {
+      if (op is Move(Cut, g, _, _, _)) {
+        left = Math.min(left, GeometryTools.pointAt(g, 0).x);
+      }
     }
     check(Math.abs(left - (0.01 - 0.00196 / 2)) < 1e-8,
       "actual measured diameter supplies compensation while nominal diameter selects the tool");
@@ -355,22 +372,28 @@ class CamToolingPanelTests {
       1));
     outsideRelief = withLabel(outsideRelief, 20, 60);
     var reliefProgram = CamToolingPanels.build(outsideRelief, s)[0].program;
-    for (edge in outsideRelief.operations[0].contour) if (edge.center != null && edge.sweep < 0) {
-      var center = edge.center, found = false;
-      for (op in reliefProgram.ops) if (op is Move(Plunge, g, _, _, _)) {
-        var q = GeometryTools.pointAt(g, GeometryTools.length(g));
-        if (Math.abs(q.x - center.x * 0.001 - 0.01) + Math.abs(q.y - center.y * 0.001 - 0.01) < 1e-10) found = true;
+    for (edge in outsideRelief.operations[0].contour) {
+      if (edge.center != null && edge.sweep < 0) {
+        var center = edge.center, found = false;
+        for (op in reliefProgram.ops) {
+          if (op is Move(Plunge, g, _, _, _)) {
+            var q = GeometryTools.pointAt(g, GeometryTools.length(g));
+            if (Math.abs(q.x - center.x * 0.001 - 0.01) + Math.abs(q.y - center.y * 0.001 - 0.01) < 1e-10) found = true;
+          }
+        }
+        check(found, "outside concave relief retains its verified cutter-centre entry");
       }
-      check(found, "outside concave relief retains its verified cutter-centre entry");
     }
     var negative = setups[1].program.ops.copy();
-    for (index in 0...negative.length) if (negative[index] is Move(Cut, _, feed, tolerance, span)) {
-      negative[index] = Move(Cut,
-        Line(new Vec3(0.02, 0.02, -0.014), new Vec3(0.03, 0.02, -0.014)),
-        feed,
-        tolerance,
-        span);
-      break;
+    for (index in 0...negative.length) {
+      if (negative[index] is Move(Cut, _, feed, tolerance, span)) {
+        negative[index] = Move(Cut,
+          Line(new Vec3(0.02, 0.02, -0.014), new Vec3(0.03, 0.02, -0.014)),
+          feed,
+          tolerance,
+          span);
+        break;
+      }
     }
     rejects(() -> setups[1].setup.validate(negative, setups[1].program.tools),
       "below stock bottom/spoilboard allowance");
@@ -380,8 +403,10 @@ class CamToolingPanelTests {
       tools: [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(2, 0, 0.004, null, 0.025, 0.03)]);
     for (batch in CamToolingPanels.build(p, unknown)) {
       var toolIds = new Map<Int, Bool>();
-      for (op in batch.program.ops) if (op is ToolChange(number, _)) {
-        toolIds.set(number, true);
+      for (op in batch.program.ops) {
+        if (op is ToolChange(number, _)) {
+          toolIds.set(number, true);
+        }
       }
       check([for (id in toolIds.keys()) id].length == 1 && batch.readinessPending.length > 0,
         "unmeasured tools are only exported as pending single-tool programs");
@@ -397,14 +422,16 @@ class CamToolingPanelTests {
         "shipped single-tool touch-off route declares G49 and no length offset");
       check(text.contains(" measured ") && text.contains(", flat)"),
         "tool changes describe nominal/measured diameter and cutter shape");
-      for (op in batch.program.ops) switch op {
-        case Move(Cut, g, _, _, span) if (span.featureRef == "outline"):
-          var point = GeometryTools.pointAt(g, GeometryTools.length(g));
-          if (Math.abs(point.z + 0.0115) < 1e-10) skin = true;
-          if (Math.abs(point.z + 0.013) < 1e-10) removed = true;
-        case Move(Plunge, _, _, _, span) if (span.featureRef == "deep-drill"):
-          pecks++;
-        case _:
+      for (op in batch.program.ops) {
+        switch op {
+          case Move(Cut, g, _, _, span) if (span.featureRef == "outline"):
+            var point = GeometryTools.pointAt(g, GeometryTools.length(g));
+            if (Math.abs(point.z + 0.0115) < 1e-10) skin = true;
+            if (Math.abs(point.z + 0.013) < 1e-10) removed = true;
+          case Move(Plunge, _, _, _, span) if (span.featureRef == "deep-drill"):
+            pecks++;
+          case _:
+        }
       }
     }
     check(skin && removed, "onion skin is left before a separate final removal pass");
@@ -442,12 +469,16 @@ class CamToolingPanelTests {
         0.01,
         0.0008).finish();
       var localLinks = 0, oriented = 0;
-      for (op in raster.ops) if (op is Move(Cut, Line(a, b), _, _, _)) {
-        if (Math.abs(a.z - 0.0005) < 1e-9 && Math.abs(b.z - 0.0005) < 1e-9) localLinks++;
-        if (Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9 && Math.abs(a.y - b.y) < 1e-9) {
-          if (oriented == 0) check(direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
-            "first raster clearing pass follows declared direction");
-          oriented++;
+      for (op in raster.ops) {
+        if (op is Move(Cut, Line(a, b), _, _, _)) {
+          if (Math.abs(a.z - 0.0005) < 1e-9 && Math.abs(b.z - 0.0005) < 1e-9) localLinks++;
+          if (Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9 && Math.abs(a.y - b.y) < 1e-9) {
+            if (oriented == 0) {
+              check(direction == camkit.CamCutDirection.Climb ? b.x > a.x : b.x < a.x,
+                "first raster clearing pass follows declared direction");
+            }
+            oriented++;
+          }
         }
       }
       check(localLinks > 0 && oriented > 0,
@@ -461,7 +492,7 @@ class CamToolingPanelTests {
       safetyFactor: 2
     },
       fixtures: [new Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]);
-    check(CamToolingPanels.build(p, qualified).filter(batch -> batch.readinessPending.length > 0).length == 0,
+    check(!CamToolingPanels.build(p, qualified).any(batch -> batch.readinessPending.length > 0),
       "declared machine coordinates, measured tools, fixtures and vacuum satisfy CAM declaration checks");
     var qualifiedWork = settings(vacuumHold: {
       reference: "fixture-only vacuum test",
@@ -472,7 +503,7 @@ class CamToolingPanelTests {
     },
       travelSpace: WorkCoordinates,
       fixtures: [new Fixture("declared-vacuum-base", 0.5, 0.51, 0.5, 0.51, -0.02, 0.005)]);
-    check(CamToolingPanels.build(p, qualifiedWork).filter(batch -> batch.readinessPending.length == 0).length == 0,
+    check(!CamToolingPanels.build(p, qualifiedWork).any(batch -> batch.readinessPending.length == 0),
       "work-coordinate travel never receives a passing CAM qualification");
     var repeated = CamToolingPanels.build(p, s);
     check(CncWriter.write(repeated[1].program,
@@ -489,11 +520,15 @@ class CamToolingPanelTests {
         PositiveZ,
         kind != Pocket));
       var built = CamToolingPanels.build(point, s), found = false;
-      for (op in built[0].program.ops) if (op is Move(Plunge, geometry, _, _, span)) {
-        if (span.featureRef == "point-hole") {
-          var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-          if (Math.abs(end.x - 0.035) + Math.abs(end.y - 0.045) + Math.abs(end.z + (kind
-            == Pocket ? 0.003 : 0.013)) < 1e-10) found = true;
+      for (op in built[0].program.ops) {
+        if (op is Move(Plunge, geometry, _, _, span)) {
+          if (span.featureRef == "point-hole") {
+            var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+            if (Math.abs(end.x - 0.035) + Math.abs(end.y - 0.045) + Math.abs(end.z + (kind
+              == Pocket ? 0.003 : 0.013)) < 1e-10) {
+              found = true;
+            }
+          }
         }
       }
       check(found, "cutter-sized circle uses its verified point centreline for " + kind);

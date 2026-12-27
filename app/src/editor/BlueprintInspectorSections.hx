@@ -316,7 +316,7 @@ class BlueprintInspectorSections {
    * and full bundle) with live status feedback.
    */
   public static function buildExportSection(session:BlueprintAssemblySession, enabled:Bool,
-      onExport:Null<BlueprintExportKind->Void>, tokens:ThemeTokens, wrap:TextStyleOverride,
+      onExport:Null<(BlueprintExportKind) -> Void>, tokens:ThemeTokens, wrap:TextStyleOverride,
       caption:TextStyleOverride):View {
     final defaultDir = BlueprintAssemblyExporter.defaultExportDir(session);
     final canExport = enabled && (onExport != null || defaultDir != null);

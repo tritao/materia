@@ -104,7 +104,9 @@ class FastPreviewCache {
   /** Retain only cached element entries whose IDs are in `activeIds`. Returns evicted count. */
   public function retainIds(activeIds:Map<String, Bool>):Int {
     final stale:Array<String> = [];
-    for (id in elements.keys()) if (!activeIds.exists(id)) stale.push(id);
+    for (id in elements.keys()) {
+      if (!activeIds.exists(id)) stale.push(id);
+    }
     for (id in stale) {
       elements.remove(id);
       openingBuckets.remove(id);
@@ -467,13 +469,13 @@ class FastPreviewModel {
 
   public function boundsOf(id:String):Null<CadKit.Bounds> {
     final entry = entries.get(id);
-    return entry == null ? null : entry.bounds;
+    return entry?.bounds;
   }
 
   /** Per-material opening bucket mesh (`infill`, `frame`, `trim`, `threshold`, `casing`), if built. */
   public function openingPart(openingId:String, partName:String):Null<PreviewMeshEntry> {
     final parts = openingParts.get(openingId);
-    return parts == null ? null : parts.get(partName);
+    return parts?.get(partName);
   }
 
   public function all():Array<PreviewMeshEntry> return [for (id in orderedIds) entries.get(id)]
@@ -492,7 +494,7 @@ class FastPreviewModel {
       if (hit != null) return Ok(hit);
     }
     final compiled = try BlueprintCompiler.compileFastPreviewMesh(blueprint, circularSegments, false);
-    if (cache != null) cache.putBlueprint(key, compiled);
+    cache?.putBlueprint(key, compiled);
     return Ok(compiled);
   }
 
@@ -564,21 +566,21 @@ class FastPreviewModel {
       }
       if (buildManifold() is Ok(out)) {
         final entry = makeEntry(id, out, Manifold, fullKey);
-        if (cache != null) cache.putElement(entry);
+        cache?.putElement(entry);
         record(entry, false);
         return;
       }
       final liveFallback = lookupFallback(id);
       if (liveFallback != null) {
         final entry = makeEntry(id, liveFallback, OcctFallback, fullKey);
-        if (cache != null) cache.putElement(entry);
+        cache?.putElement(entry);
         record(entry, false);
         return;
       }
       if (occtSingleFallback != null) {
         if (occtSingleFallback() is Ok(out)) {
           final entry = makeEntry(id, out, OcctFallback, fullKey);
-          if (cache != null) cache.putElement(entry);
+          cache?.putElement(entry);
           record(entry, false);
           return;
         }
@@ -588,7 +590,7 @@ class FastPreviewModel {
         if (boxSpec != null) {
           if (executeAnalyticBox(boxSpec.ox, boxSpec.oy, boxSpec.oz, boxSpec.sx, boxSpec.sy, boxSpec.sz) is Ok(out)) {
             final entry = makeEntry(id, out, AnalyticBox, fullKey);
-            if (cache != null) cache.putElement(entry);
+            cache?.putElement(entry);
             record(entry, false);
             return;
           }
@@ -1098,7 +1100,7 @@ class FastPreviewModel {
       }
     }
     if (buckets.keys().hasNext()) {
-      if (cache != null) cache.putOpeningBuckets(o.id, buckets);
+      cache?.putOpeningBuckets(o.id, buckets);
       openingParts.set(o.id, buckets);
     }
   }
@@ -1319,9 +1321,11 @@ class FastPreviewModel {
     return switch v {
       case List(items):
         final out:Array<String> = [];
-        for (item in items) switch item {
-          case Text(s): out.push(s);
-          default: return null;
+        for (item in items) {
+          switch item {
+            case Text(s): out.push(s);
+            default: return null;
+          }
         }
         out;
       default: null;

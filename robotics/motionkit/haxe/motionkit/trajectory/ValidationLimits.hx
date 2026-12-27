@@ -68,12 +68,14 @@ class ValidationLimits {
   /** Explicit per-coordinate modal and executed-coefficient allocations. */
   public function admitClockSteps(admission:ClockStepAdmission):Void {
     if (admission == null
-      || admission.jointCount != jointCount) throw "Clock-step admission must cover the indexed trajectory coordinates";
+      || admission.jointCount != jointCount) {
+      throw "Clock-step admission must cover the indexed trajectory coordinates";
+    }
     native.set_executor_time_resolution_ns(admission.resolutionNs);
     native.set_jerk_clock_step_window_ns(admission.windowNs);
     for (joint in 0...jointCount) {
       var row = admission.coordinate(joint);
-      native.set_acceleration_step_allocation(joint, row == null ? 0 : row.accelerationStep);
+      native.set_acceleration_step_allocation(joint, row?.accelerationStep ?? 0);
     }
     clockStepPolicy = admission;
   }
@@ -85,9 +87,11 @@ class ValidationLimits {
     var policy = clockStepPolicy;
     if (policy == null) throw "Clock-step admission lost its provenance";
     for (joint in 0...jointCount) {
-      var row = policy.coordinate(joint), allocation = row == null ? 0 : row.accelerationStep;
+      var row = policy.coordinate(joint), allocation = row?.accelerationStep ?? 0;
       if (native.get_acceleration_step_allocation(joint)
-        != allocation) throw "Clock-step allocation changed without coordinate provenance";
+        != allocation) {
+        throw "Clock-step allocation changed without coordinate provenance";
+      }
     }
     var resolution = native.get_executor_time_resolution_ns();
     if (Int64.compare(resolution, Int64.ofInt(0)) == 0) resolution = Int64.ofInt(1);
@@ -99,8 +103,10 @@ class ValidationLimits {
   /** Preserve machine claims while leaving path-timed jerk unclaimed. */
   public function withoutJerk():ValidationLimits {
     var result = copy(false, null);
-    for (joint in 0...jointCount) result.native.set_derivative_claimed(joint,
-      result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
+    for (joint in 0...jointCount) {
+      result.native.set_derivative_claimed(joint,
+        result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
+    }
     return result;
   }
 
@@ -128,12 +134,16 @@ class ValidationLimits {
         if (startTolerances != null) result.native.set_position_start_tolerance(joint, startTolerances[joint]);
       }
       if ((native.get_derivative_claimed(joint) & 1) != 0) result.velocity(joint, native.get_max_velocity(joint));
-      if ((native.get_derivative_claimed(joint) & 2) != 0) result.acceleration(joint,
-        native.get_max_acceleration(joint));
+      if ((native.get_derivative_claimed(joint) & 2) != 0) {
+        result.acceleration(joint,
+          native.get_max_acceleration(joint));
+      }
       if (keepJerk && (native.get_derivative_claimed(joint) & 4) != 0) result.jerk(joint, native.get_max_jerk(joint));
       if (keepJerk && (native.get_derivative_claimed(joint) & TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY)
-        != 0) result.native.set_derivative_claimed(joint,
-        result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
+        != 0) {
+        result.native.set_derivative_claimed(joint,
+          result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
+      }
     }
     for (order in 0...3) result.continuity(order, native.get_max_continuity_jump(order));
     result.timeResolutionNs(native.get_executor_time_resolution_ns());

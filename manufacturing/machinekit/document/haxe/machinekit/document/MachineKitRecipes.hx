@@ -91,7 +91,9 @@ class MachineKitRecipes {
     // Legacy documents decoded through plain CadKit can already use the identical global evaluator.
     if (existing == null && document.boundEvaluator(type.id) == null
       && document.allDefinitions().exists(definition -> definition.recipe == type.id)
-      && typeOrNull(type.id) == type) return;
+      && typeOrNull(type.id) == type) {
+      return;
+    }
     final evaluator = new MachineKitRecipeEvaluator(type);
     document.bindEvaluator(type.id, evaluator, evaluator);
   }
@@ -106,7 +108,9 @@ class MachineKitRecipes {
   }
 
   public static function typeOrNull(id:String):Null<ComponentType> {
-    for (type in MachineKitComponents.defaultRegistry().all()) if (type.id == id) return type;
+    for (type in MachineKitComponents.defaultRegistry().all()) {
+      if (type.id == id) return type;
+    }
     return null;
   }
 
@@ -182,7 +186,7 @@ class MachineKitRecipes {
   }
 
   /** Release cached recipe objects owned by a document that is being closed. */
-  public static function forget(document:cadkit.parametric.Document):Void {
+  public static function forget(document:Document):Void {
     if (document == null) return;
     lock.acquire();
     defer lock.release();
@@ -234,7 +238,7 @@ class MachineKitRecipes {
   }
 
   /** Reconcile in place when the caller already owns a fresh generated document. */
-  public static function reconcileDocument(fresh:cadkit.parametric.Document,
+  public static function reconcileDocument(fresh:Document,
       savedText:String,
       diagnostics:Array<String>):Bool {
     register();
@@ -244,16 +248,16 @@ class MachineKitRecipes {
       var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
       FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
-    var saved:cadkit.parametric.Document;
+    var saved:Document;
     saved = decode(savedText);
     defer saved.close();
     var freshInstances = recipeInstances(fresh);
     var savedInstances = recipeInstances(saved);
     var originalValues:Map<String, String> = new Map();
-    for (id in freshInstances.keys()) originalValues.set(id, resolvedInputSignature(freshInstances.get(id)));
+    for (id => value in freshInstances) originalValues.set(id, resolvedInputSignature(value));
     var entries:Array<RecipeReconcileEntry> = [];
-    for (id in savedInstances.keys()) {
-      var prior = savedInstances.get(id);
+    for (id => value in savedInstances) {
+      var prior = value;
       var current = freshInstances.get(id);
       if (current == null) {
         diagnostics.push('Saved recipe occurrence "$id" no longer exists in source');
@@ -274,8 +278,10 @@ class MachineKitRecipes {
     var groups:Map<String, Array<RecipeReconcileEntry>> = new Map();
     var groupsByFreshDefinition:Map<String, Array<String>> = new Map();
     var freshOccurrenceCounts:Map<String, Int> = new Map();
-    for (instance in freshInstances) freshOccurrenceCounts.set(instance.definitionId.value,
-      (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
+    for (instance in freshInstances) {
+      freshOccurrenceCounts.set(instance.definitionId.value,
+        (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
+    }
     for (entry in entries) {
       var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
       var group = groups.get(groupKey);
@@ -349,16 +355,18 @@ class MachineKitRecipes {
           }
           if (oldInput.editedByUser) definition.setUserEditedTypedDefault(input.name, value);
         }
-        for (oldInput in entry.oldDefinition.inputs()) if (!freshInputs.exists(oldInput.name))
-          diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
+        for (oldInput in entry.oldDefinition.inputs()) {
+          if (!freshInputs.exists(oldInput.name))
+            diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
+        }
       }
 
       for (name in entry.prior.overrideNames()) {
-        if (!freshInputs.exists(name)) {
+        var input = freshInputs.get(name);
+        if (input == null) {
           diagnostics.push('Saved override "$name" on "${entry.id}" was removed from source');
           continue;
         }
-        var input = freshInputs.get(name);
         var oldInput = entry.oldDefinition.input(name);
         if (oldInput.kind != input.kind) {
           diagnostics.push('Saved override "$name" on "${entry.id}" changed type in source');
@@ -377,20 +385,25 @@ class MachineKitRecipes {
     }
 
     var changed = false;
-    for (entry in entries) if (originalValues.get(entry.id) != resolvedInputSignature(entry.current)) changed = true;
+    for (entry in entries) {
+      if (originalValues.get(entry.id) != resolvedInputSignature(entry.current)) changed = true;
+    }
     return changed;
   }
 
-  static function recipeInstances(document:cadkit.parametric.Document):Map<String, InstanceElement> {
+  static function recipeInstances(document:Document):Map<String, InstanceElement> {
     var result = new Map<String, InstanceElement>();
-    for (instance in document.allElements()) if (instance is InstanceElement) {
-      if (instanceType(instance) == null
-        && !(document.boundEvaluator(document.definition(instance.definitionId).recipe) is ProjectHostedRecipe))
-        continue;
-      var property = instance.property("machinekit.occurrence");
-      var id:String = property == null ? instance.name : property.value.asString();
-      if (id == null || id == "" || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
-      result.set(id, instance);
+    for (instance in document.allElements()) {
+      if (instance is InstanceElement) {
+        if (instanceType(instance) == null
+          && !(document.boundEvaluator(document.definition(instance.definitionId).recipe) is ProjectHostedRecipe)) {
+          continue;
+        }
+        var property = instance.property("machinekit.occurrence");
+        var id:String = property?.value?.asString() ?? instance.name;
+        if (id == null || id == "" || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
+        result.set(id, instance);
+      }
     }
     return result;
   }
@@ -403,8 +416,7 @@ class MachineKitRecipes {
     return materia.project.CanonicalJson.write({recipe: definition.recipe, values: values});
   }
 
-
-  static function watchDocument(document:cadkit.parametric.Document, identity:String):Void {
+  static function watchDocument(document:Document, identity:String):Void {
     if (!startWatching(identity)) return;
     document.onClose(() -> {
       lock.acquire();
@@ -446,7 +458,9 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
       part = component.geometry(detail);
     } else {
       var tool:Null<ToolSpec> = null;
-      for (candidate in component.toolSpecs()) if (candidate.name == output) tool = candidate;
+      for (candidate in component.toolSpecs()) {
+        if (candidate.name == output) tool = candidate;
+      }
       if (tool == null) throw 'Unknown tool "$output" for ${type.id}';
       part = component.tool(output, MachineKitRecipes.toolValues(definition, instance, tool));
     }
@@ -457,8 +471,12 @@ private class MachineKitRecipeEvaluator implements DefinitionEvaluator implement
 
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
     var component = MachineKitRecipes.componentFor(instance, type);
-    for (connector in component.connectors()) if (connector.name
-      == output) return PlacementFrames.fromAssemblyFrame(connector.frame);
+    for (connector in component.connectors()) {
+      if (connector.name
+        == output) {
+        return PlacementFrames.fromAssemblyFrame(connector.frame);
+      }
+    }
     throw 'Unknown connector "$output" for ${type.id}';
   }
 

@@ -22,10 +22,14 @@ import std.test.Expect;
     for (tag in j.tags) tags.set(tag, true);
     if (j.tags.length == 4) Expect.equal(j.hosts.length, 2);
   }
-  for (k in plan.kits) for (i in 0...k.pieces.length) Expect.that(tags.exists(k.tag(i)));
-  Expect.equal(book.joints.filter(j -> j.tags.length == 4).length, 20);
-  Expect.equal(book.joints.filter(j -> j.tags.length == 1).length, 108);
-  for (w in book.walls) for (f in w.fixings) Expect.that(ids.exists(f.id));
+  for (k in plan.kits) {
+    for (i in 0...k.pieces.length) Expect.that(tags.exists(k.tag(i)));
+  }
+  Expect.equal(book.joints.count(j -> j.tags.length == 4), 20);
+  Expect.equal(book.joints.count(j -> j.tags.length == 1), 108);
+  for (w in book.walls) {
+    for (f in w.fixings) Expect.that(ids.exists(f.id));
+  }
   Expect.that(book.csv().contains("J1874"));
   final html = book.html();
   Expect.that(html.contains("f9/cassette/2") && !html.contains("HOUSE_MANUAL_DATA"));

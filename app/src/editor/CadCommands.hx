@@ -131,8 +131,8 @@ class CadCommands {
       final step = selectedStep(host);
       host.runSceneEdit("Could not roll back", () -> {
         var currentStep = step;
-        return currentStep != null
-          && host.scene.canRollBackToStep(currentStep) ? host.scene.rollBackToStep(currentStep)
+        return (currentStep != null
+          && host.scene.canRollBackToStep(currentStep)) ? host.scene.rollBackToStep(currentStep)
           : host.scene.rollBackToSelectedFeature();
       });
     }, null, () -> {

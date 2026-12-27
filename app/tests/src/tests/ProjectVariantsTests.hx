@@ -20,7 +20,7 @@ import std.json.JsonValue;
   static function check(ok:Bool, label:String):Void {
     if (!ok) throw label;
   }
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, label);
@@ -89,8 +89,8 @@ import std.json.JsonValue;
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
       && millConfigs[2].id == "drill-tap",
       "mill exposes Small, Compact VMC, and Drill-tap VMC configurations");
-    check(mill.variants.filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
-    check(mill.variants.filter(v -> v.id == "enclosed").length == 0,
+    check(!mill.variants.any(v -> v.kind == "demo"), "mill has no demo scene category");
+    check(!mill.variants.any(v -> v.id == "enclosed"),
       "enclosed bench mill is outside the Small/VMC chooser");
     var bench = ProjectVariants.parse(std.fs.Files.readText(app.RepositoryFiles
       .resolve("manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxon")).unwrap());

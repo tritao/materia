@@ -26,13 +26,17 @@ class CastingMoldAssembly {
     if (o.precision.length != d.input.inserts.length) throw "Every insert needs a precision process record";
     var strategies = CastingStrategies.resolve(d);
     var reusable = strategies.filter(v -> v.strategy == CoreStrategy.ReusableFormer);
-    for (index in 0...reusable.length) for (other in index + 1...reusable.length) {
-      var a = reusable[index], b = reusable[other];
-      if (a.priority == b.priority && MoldRegions.overlaps(MoldRegions.feature(d, a.featureId),
-        MoldRegions.feature(d, b.featureId),
-        1e-7,
-        a.featureId)) throw "Overlapping reusable formers require distinct priorities: " + a.featureId + ", "
-        + b.featureId;
+    for (index in 0...reusable.length) {
+      for (other in index + 1...reusable.length) {
+        var a = reusable[index], b = reusable[other];
+        if (a.priority == b.priority && MoldRegions.overlaps(MoldRegions.feature(d, a.featureId),
+          MoldRegions.feature(d, b.featureId),
+          1e-7,
+          a.featureId)) {
+          throw "Overlapping reusable formers require distinct priorities: " + a.featureId + ", "
+            + b.featureId;
+        }
+      }
     }
     var sideEPS = new Map<String, Bool>(), epsVolumes = new Map<String, String>();
     var bodies = new Map<String, MoldBox>(), low = e.z, raisedWalls = RaisedWalls.EastWest;
@@ -46,10 +50,12 @@ class CastingMoldAssembly {
       // Dry cross-carriers span X. Keep their supporting side walls at
       // the fill rim when source steel sits below the raised-wall lap.
       if (normal.z > 1 - 1e-8
-        && face.z >= e.z + e.height + l - 1e-7 && face.z < e.z + e.height + t / 2) raisedWalls = RaisedWalls.NorthSouth;
+        && face.z >= e.z + e.height + l - 1e-7 && face.z < e.z + e.height + t / 2) {
+        raisedWalls = RaisedWalls.NorthSouth;
+      }
       bodies.set(i.id, b);
       // The bed follows the source envelope, not proud finishing stock.
-      if (o.precision.filter(p -> p.insertId == i.id).length != 1) throw "Missing or duplicate insert process record";
+      if (o.precision.count(p -> p.insertId == i.id) != 1) throw "Missing or duplicate insert process record";
     }
     var b:MoldBox = {x: e.x, y: e.y, z: low, width: e.width, depth: e.depth, height: e.z + e.height - low};
     var result = CastingMoldSupport.seed(d,
@@ -96,68 +102,86 @@ class CastingMoldAssembly {
       var boxes = MoldRegions.boxes(MoldCores.occupied(core));
       if (boxes != null) epsBoxes = epsBoxes.concat(boxes);
     }
-    for (f in d.input.features) if (f.kind != CastingFeatureKind.InsertRecess && !allocatedEPSFeatures.exists(f.id)) {
-      var s = strategies.filter(s -> s.featureId == f.id)[0];
-      if (s.strategy == CoreStrategy.SacrificialEPS) {
-        var cavity = MoldRegions.feature(d, f.id), boxes = MoldRegions.boxes(cavity);
-        var fillWithdrawal = s.withdrawal != null && s.withdrawal.z > 1 - 1e-8;
-        if (boxes == null || boxes.length != 1) {
-          var bounds = MoldCores.stockBounds(cavity, f.id);
-          var internal = bounds.x > e.x
-            && bounds.x + bounds.width < e.x + e.width && bounds.y > e.y && bounds.y + bounds.depth < e.y + e.depth;
-          if (Math.abs(bounds.z + bounds.height - b.z - b.height) > 1e-7 || !internal && !fillWithdrawal) {
+    for (f in d.input.features) {
+      if (f.kind != CastingFeatureKind.InsertRecess && !allocatedEPSFeatures.exists(f.id)) {
+        var s = strategies.filter(s -> s.featureId == f.id)[0];
+        if (s.strategy == CoreStrategy.SacrificialEPS) {
+          var cavity = MoldRegions.feature(d, f.id), boxes = MoldRegions.boxes(cavity);
+          var fillWithdrawal = s.withdrawal != null && s.withdrawal.z > 1 - 1e-8;
+          if (boxes == null || boxes.length != 1) {
+            var bounds = MoldCores.stockBounds(cavity, f.id);
+            var internal = bounds.x > e.x
+              && bounds.x + bounds.width < e.x + e.width && bounds.y > e.y && bounds.y + bounds.depth < e.y + e.depth;
+            if (Math.abs(bounds.z + bounds.height - b.z - b.height) > 1e-7 || (!internal && !fillWithdrawal)) {
+              if (s.withdrawal == null) throw "EPS core has no declared access or cast-in supports: " + f.id;
+              // Exact access allocation below is shared with rigid formers;
+              // it retains the full cavity, neck and registration profile.
+              sideEPS.set(f.id, true);
+              continue;
+            }
+            for (reserved in insertRegions.concat(epsRegions)) {
+              if (MoldRegions.overlaps(cavity,
+                reserved, 1e-7, f.id)) {
+                throw "Intersecting EPS/insert cavities need an explicit allocation: " + f.id;
+              }
+            }
+            var cores = MoldCoreLayers.build(cavity, f.id, r);
+            for (core in cores) result.cores.push(core);
+            result.features.push({featureId: f.id, kind: EPSFeature, memberIds: [for (core in cores) core.id]});
+            epsRegions.push(cavity);
+            continue;
+          }
+          var cb = CastingMoldSupport.featureBox(d, f);
+          var fillOpen = Math.abs(cb.z + cb.height - b.z - b.height) <= 1e-7 && (fillWithdrawal
+            || (cb.x > e.x && cb.x + cb.width < e.x + e.width && cb.y > e.y && cb.y + cb.depth < e.y + e.depth));
+          if (!fillOpen) {
             if (s.withdrawal == null) throw "EPS core has no declared access or cast-in supports: " + f.id;
-            // Exact access allocation below is shared with rigid formers;
-            // it retains the full cavity, neck and registration profile.
             sideEPS.set(f.id, true);
             continue;
           }
-          for (reserved in insertRegions.concat(epsRegions)) if (MoldRegions.overlaps(cavity,
-            reserved, 1e-7, f.id)) throw "Intersecting EPS/insert cavities need an explicit allocation: " + f.id;
-          var cores = MoldCoreLayers.build(cavity, f.id, r);
-          for (core in cores) result.cores.push(core);
-          result.features.push({featureId: f.id, kind: EPSFeature, memberIds: [for (core in cores) core.id]});
+          if (exactRegions) {
+            for (reserved in insertRegions.concat(epsRegions)) {
+              if (MoldRegions.overlaps(cavity,
+                reserved,
+                1e-7,
+                f.id)) {
+                throw "Intersecting EPS/insert cavities need an explicit allocation: " + f.id;
+              }
+            }
+          }
+          if (BoxAlgebra.volume(BoxAlgebra.subtract([cb], insertBoxes.concat(epsBoxes)))
+            < CastingMoldSupport.volume(cb) - 1e-5) {
+            throw "Intersecting EPS/insert cavities need an explicit allocation";
+          }
+          var core = MoldCoreLayers.box(cb, f.id, r, CoreSupportKind.Bridge), id = core.id;
+          result.cores.push(core);
+          result.features.push({featureId: f.id, kind: EPSFeature, memberIds: [id]});
+          epsBoxes.push(cb);
           epsRegions.push(cavity);
-          continue;
+        } else if (s.strategy == CoreStrategy.Unsupported) {
+          result.features.push({featureId: f.id, kind: UnsupportedFeature, memberIds: []});
+          CastingMoldSupport.request(result,
+            "unsupported-" + f.id,
+            ReleaseAlternative,
+            [f.id],
+            "No supported tooling route is declared for this feature. Select an available exact source-region former or supported ruled EPS, or revise the source.",
+            "tooling.feature.unsupported." + f.id,
+            true);
         }
-        var cb = CastingMoldSupport.featureBox(d, f);
-        var fillOpen = Math.abs(cb.z + cb.height - b.z - b.height) <= 1e-7 && (fillWithdrawal
-          || cb.x > e.x && cb.x + cb.width < e.x + e.width && cb.y > e.y && cb.y + cb.depth < e.y + e.depth);
-        if (!fillOpen) {
-          if (s.withdrawal == null) throw "EPS core has no declared access or cast-in supports: " + f.id;
-          sideEPS.set(f.id, true);
-          continue;
-        }
-        if (exactRegions) for (reserved in insertRegions.concat(epsRegions)) if (MoldRegions.overlaps(cavity,
-          reserved,
-          1e-7,
-          f.id)) throw "Intersecting EPS/insert cavities need an explicit allocation: " + f.id;
-        if (BoxAlgebra.volume(BoxAlgebra.subtract([cb], insertBoxes.concat(epsBoxes)))
-          < CastingMoldSupport.volume(cb) - 1e-5) throw "Intersecting EPS/insert cavities need an explicit allocation";
-        var core = MoldCoreLayers.box(cb, f.id, r, CoreSupportKind.Bridge), id = core.id;
-        result.cores.push(core);
-        result.features.push({featureId: f.id, kind: EPSFeature, memberIds: [id]});
-        epsBoxes.push(cb);
-        epsRegions.push(cavity);
-      } else if (s.strategy == CoreStrategy.Unsupported) {
-        result.features.push({featureId: f.id, kind: UnsupportedFeature, memberIds: []});
-        CastingMoldSupport.request(result,
-          "unsupported-" + f.id,
-          ReleaseAlternative,
-          [f.id],
-          "No supported tooling route is declared for this feature. Select an available exact source-region former or supported ruled EPS, or revise the source.",
-          "tooling.feature.unsupported." + f.id,
-          true);
       }
     }
     CoreSupports.sharedBridges(result.cavity, r, result.cores, result.supportPanels, result.hardware, raisedWalls);
     // Priority is explicit: inserts, EPS and datum supports are reserved first;
     // rigid formers then resolve by descending authored priority and sorted IDs.
-    for (i in d.input.inserts) if (!earlyFixtures.exists(i.id))
-      CastingMoldFormers.addFixture(result, d, e, b, bodies, ordered, strategies, postObstacles, i);
+    for (i in d.input.inserts) {
+      if (!earlyFixtures.exists(i.id))
+        CastingMoldFormers.addFixture(result, d, e, b, bodies, ordered, strategies, postObstacles, i);
+    }
 
     var fixtures:Array<MoldBox> = [];
-    for (volume in MoldFixtures.allVolumes(result)) for (p in volume.pieces) fixtures.push(p);
+    for (volume in MoldFixtures.allVolumes(result)) {
+      for (p in volume.pieces) fixtures.push(p);
+    }
     var occupied = insertBoxes.concat(epsBoxes).concat(fixtures), previous:Array<MoldBox> = [];
     var occupiedRegions = insertRegions.concat([for (box in fixtures) MoldRegions.box(box)]).concat(epsRegions);
     if (!CastingMoldSupport.requiresRegions(d)) {
@@ -176,178 +200,195 @@ class CastingMoldAssembly {
     var previousRegions:Array<materia.casting.CastingRegion> = [];
     var claims:Array<{id:String, priority:Int, region:materia.casting.CastingRegion}> = [];
     function claim(id:String, priority:Int, region:materia.casting.CastingRegion):Void {
-      if (exactRegions) for (earlier in claims) if (earlier.priority == priority && MoldRegions.overlaps(earlier.region,
-        region,
-        1e-7,
-        id)) throw "Overlapping reusable formers require distinct priorities: " + earlier.id + ", " + id;
+      if (exactRegions) {
+        for (earlier in claims) {
+          if (earlier.priority == priority && MoldRegions.overlaps(earlier.region,
+            region,
+            1e-7,
+            id)) {
+            throw "Overlapping reusable formers require distinct priorities: " + earlier.id + ", " + id;
+          }
+        }
+      }
       claims.push({id: id, priority: priority, region: region});
     }
 
-    for (f in ordered) if (f.kind != CastingFeatureKind.InsertRecess) {
-      var s = strategies.filter(s -> s.featureId == f.id)[0];
-      if (s.strategy != CoreStrategy.ReusableFormer && !sideEPS.exists(f.id)) continue;
-      var sourceRegion = MoldRegions.feature(d, f.id);
-      var sourceBoxes = MoldRegions.boxes(sourceRegion);
-      if (sourceBoxes == null || sourceBoxes.length != 1
-        || sideEPS.exists(f.id) && s.withdrawal != null && Math.abs(s.withdrawal.x) < 1 - 1e-7) {
-        var pull = s.withdrawal;
-        if (pull == null || !MoldFormerAccess.supported(d,
-          f, pull)) throw "Non-box former needs a supported withdrawal: " + f.id;
-        var allocated = CastingMoldSupport.reservedDifference(sourceRegion, occupiedRegions.concat(previousRegions));
-        var ids:Array<String> = [], blank = sourceRegion;
-        if (MoldRegions.volume(allocated, f.id) > 1e-7) {
-          var id = materia.tooling.ToolingIds.derive("former-", f.id, "-0");
-          var volume:MoldVolume = {
-            id: id,
-            material: FormerStock,
-            pieces: [],
-            profiles: [],
-            cuts: [],
-            regions: [allocated]
+    for (f in ordered) {
+      if (f.kind != CastingFeatureKind.InsertRecess) {
+        var s = strategies.filter(s -> s.featureId == f.id)[0];
+        if (s.strategy != CoreStrategy.ReusableFormer && !sideEPS.exists(f.id)) continue;
+        var sourceRegion = MoldRegions.feature(d, f.id);
+        var sourceBoxes = MoldRegions.boxes(sourceRegion);
+        if (sourceBoxes == null || sourceBoxes.length != 1
+          || (sideEPS.exists(f.id) && s.withdrawal != null && Math.abs(s.withdrawal.x) < 1 - 1e-7)) {
+          var pull = s.withdrawal;
+          if (pull == null || !MoldFormerAccess.supported(d,
+            f, pull)) {
+            throw "Non-box former needs a supported withdrawal: " + f.id;
+          }
+          var allocated = CastingMoldSupport.reservedDifference(sourceRegion, occupiedRegions.concat(previousRegions));
+          var ids:Array<String> = [], blank = sourceRegion;
+          if (MoldRegions.volume(allocated, f.id) > 1e-7) {
+            var id = materia.tooling.ToolingIds.derive("former-", f.id, "-0");
+            var volume:MoldVolume = {
+              id: id,
+              material: FormerStock,
+              pieces: [],
+              profiles: [],
+              cuts: [],
+              regions: [allocated]
+            };
+            var exclusions = occupiedRegions.concat(previousRegions);
+            var extension = sideEPS.exists(f.id) && pull.z < -1 + 1e-7 ? MoldFormerAccess.registeredBedAccess(result,
+              f,
+              volume,
+              exclusions) : MoldFormerAccess.add(result,
+              f,
+              pull,
+              volume,
+              exclusions,
+              sideEPS.exists(f.id));
+            blank = materia.casting.CastingRegion.Union([sourceRegion].concat(extension));
+            claim(f.id, s.priority, blank);
+            result.formers.push({volume: volume, featureIds: [f.id], withdrawal: pull, draftDegrees: f.draft.degrees});
+            if (sideEPS.exists(f.id)) epsVolumes.set(id, f.id);
+            ids.push(id);
+          }
+          result.features.push({featureId: f.id, kind: FormerFeature, memberIds: ids});
+          previousRegions.push(blank);
+          continue;
+        }
+        var cb = CastingMoldSupport.featureBox(d, f);
+        if (cb == null) throw "Missing former intersection";
+        var direction = s.withdrawal;
+        if (direction == null) throw "Former needs a withdrawal";
+        var add = [cb];
+        var profiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile> = [];
+        if (Math.abs(direction.x) > 0.9) {
+          var side = direction.x > 0 ? e.x + e.width : e.x,
+            wall = panels.members.filter(m -> m.panel.id == (direction.x > 0 ? "east" : "west"))[0];
+          var extended:MoldBox = direction.x > 0 ? {
+            x: cb.x,
+            y: cb.y,
+            z: cb.z,
+            width: b.x + b.width + t - cb.x,
+            depth: cb.depth,
+            height: cb.height
+          } : {
+            x: b.x - t,
+            y: cb.y,
+            z: cb.z,
+            width: cb.x + cb.width - (b.x - t),
+            depth: cb.depth,
+            height: cb.height
           };
-          var exclusions = occupiedRegions.concat(previousRegions);
-          var extension = sideEPS.exists(f.id) && pull.z < -1 + 1e-7 ? MoldFormerAccess.registeredBedAccess(result,
-            f,
-            volume,
-            exclusions) : MoldFormerAccess.add(result,
-            f,
-            pull,
-            volume,
-            exclusions,
-            sideEPS.exists(f.id));
-          blank = materia.casting.CastingRegion.Union([sourceRegion].concat(extension));
-          claim(f.id, s.priority, blank);
-          result.formers.push({volume: volume, featureIds: [f.id], withdrawal: pull, draftDegrees: f.draft.degrees});
+          add = [extended];
+          var flange:MoldBox = {
+            x: direction.x > 0 ? side + t : side - t - r.hardware.formerFlangeThickness,
+            y: cb.y - r.hardware.formerFlangeMargin,
+            z: cb.z - r.hardware.formerFlangeMargin,
+            width: r.hardware.formerFlangeThickness,
+            depth: cb.depth + 2 * r.hardware.formerFlangeMargin,
+            height: cb.height + 2 * r.hardware.formerFlangeMargin
+          };
+          add.push(flange);
+          var inverse = F.inverse(wall.pose),
+            a = F.transformPoint(inverse, side, cb.y, cb.z),
+            c = F.transformPoint(inverse,
+              side,
+              cb.y + cb.depth,
+              cb.z + cb.height);
+          var op = PanelJoints.operation(materia.tooling.ToolingIds.derive("access-", f.id),
+            InsideProfile,
+            PanelContours.relievedRectangle((a.x + c.x) / 2,
+            (a.y + c.y) / 2,
+            Math.abs(c.x - a.x),
+            Math.abs(c.y - a.y),
+            r.routerDiameter / 2),
+            t,
+            r.routerDiameter,
+            MachiningSide.PositiveZ,
+            true,
+            r.routerDiameter);
+          profiles.push({
+            panelId: wall.panel.id,
+            operationId: op.id,
+            contour: op.contour,
+            pose: wall.pose,
+            depth: t,
+            subtract: occupiedRegions.concat([for (piece in previous) MoldRegions.box(piece)])
+          });
+          wall.panel.operations.push(op);
+          var wallIndex = panels.members.indexOf(wall);
+          panels.members[wallIndex] = {
+            panel: withContactOpenings(wall.panel, wall.panel.contactOpenings.concat([op.id])),
+            pose: wall.pose,
+            withdrawal: wall.withdrawal
+          };
+          result.openings.push({
+            panelId: wall.panel.id,
+            operationId: op.id,
+            kind: ToolingOpening,
+            sealingIds: [],
+            protection: null,
+            sealSpec: r.hardware.sealMaterial
+          });
+        }
+        var blank = materia.casting.CastingRegion.Union([for (piece in add) MoldRegions.box(piece)]
+          .concat([for (profile in profiles) MoldRegions.profile(profile)]));
+        claim(f.id, s.priority, blank);
+        var pieces = BoxAlgebra.subtract(add,
+          occupied.concat(previous)),
+          ids:Array<String> = [],
+          groups = BoxAlgebra.groups(pieces);
+        if (profiles.length > 0
+          && groups.length != 1) {
+          throw "Access former needs an explicit split for its sealing profile: " + f.id;
+        }
+        for (index in 0...groups.length) {
+          var remaining = exactRegions
+            ? CastingMoldSupport.reservedDifference(materia.casting.CastingRegion.Union([for (piece in groups[index])
+            MoldRegions.box(piece)]),
+            occupiedRegions.concat(previousRegions)) : null;
+          if (remaining != null && MoldRegions.volume(remaining, f.id) <= 1e-7) continue;
+          var id = materia.tooling.ToolingIds.derive("former-", f.id, "-" + index);
           if (sideEPS.exists(f.id)) epsVolumes.set(id, f.id);
           ids.push(id);
+          result.formers.push({
+            volume: {
+              id: id,
+              material: FormerStock,
+              cuts: [],
+              regions: remaining == null ? [] : [remaining],
+              profiles: profiles,
+              pieces: remaining == null ? groups[index] : []
+            },
+            draftDegrees: f.draft.degrees,
+            featureIds: [f.id],
+            withdrawal: {x: direction.x, y: direction.y, z: direction.z}
+          });
+        }
+        if (ids.length == 0) {
+          // A feature wholly consumed by earlier tooling still keeps explicit ownership.
+          ids = [for (former in result.formers) if (former.volume.pieces.any(p -> BoxAlgebra.intersection(p,
+            cb) != null)) former.volume.id];
+          // Final ownership below also includes reserved EPS, inserts and supports.
         }
         result.features.push({featureId: f.id, kind: FormerFeature, memberIds: ids});
+        for (p in pieces) previous.push(p);
         previousRegions.push(blank);
-        continue;
-      }
-      var cb = CastingMoldSupport.featureBox(d, f);
-      if (cb == null) throw "Missing former intersection";
-      var direction = s.withdrawal;
-      if (direction == null) throw "Former needs a withdrawal";
-      var add = [cb];
-      var profiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile> = [];
-      if (Math.abs(direction.x) > 0.9) {
-        var side = direction.x > 0 ? e.x + e.width : e.x,
-          wall = panels.members.filter(m -> m.panel.id == (direction.x > 0 ? "east" : "west"))[0];
-        var extended:MoldBox = direction.x > 0 ? {
-          x: cb.x,
-          y: cb.y,
-          z: cb.z,
-          width: b.x + b.width + t - cb.x,
-          depth: cb.depth,
-          height: cb.height
-        } : {
-          x: b.x - t,
-          y: cb.y,
-          z: cb.z,
-          width: cb.x + cb.width - (b.x - t),
-          depth: cb.depth,
-          height: cb.height
-        };
-        add = [extended];
-        var flange:MoldBox = {
-          x: direction.x > 0 ? side + t : side - t - r.hardware.formerFlangeThickness,
-          y: cb.y - r.hardware.formerFlangeMargin,
-          z: cb.z - r.hardware.formerFlangeMargin,
-          width: r.hardware.formerFlangeThickness,
-          depth: cb.depth + 2 * r.hardware.formerFlangeMargin,
-          height: cb.height + 2 * r.hardware.formerFlangeMargin
-        };
-        add.push(flange);
-        var inverse = F.inverse(wall.pose),
-          a = F.transformPoint(inverse, side, cb.y, cb.z),
-          c = F.transformPoint(inverse,
-            side,
-            cb.y + cb.depth,
-            cb.z + cb.height);
-        var op = PanelJoints.operation(materia.tooling.ToolingIds.derive("access-", f.id),
-          InsideProfile,
-          PanelContours.relievedRectangle((a.x + c.x) / 2,
-          (a.y + c.y) / 2,
-          Math.abs(c.x - a.x),
-          Math.abs(c.y - a.y),
-          r.routerDiameter / 2),
-          t,
-          r.routerDiameter,
-          MachiningSide.PositiveZ,
-          true,
-          r.routerDiameter);
-        profiles.push({
-          panelId: wall.panel.id,
-          operationId: op.id,
-          contour: op.contour,
-          pose: wall.pose,
-          depth: t,
-          subtract: occupiedRegions.concat([for (piece in previous) MoldRegions.box(piece)])
-        });
-        wall.panel.operations.push(op);
-        var wallIndex = panels.members.indexOf(wall);
-        panels.members[wallIndex] = {
-          panel: withContactOpenings(wall.panel, wall.panel.contactOpenings.concat([op.id])),
-          pose: wall.pose,
-          withdrawal: wall.withdrawal
-        };
-        result.openings.push({
-          panelId: wall.panel.id,
-          operationId: op.id,
-          kind: ToolingOpening,
-          sealingIds: [],
-          protection: null,
-          sealSpec: r.hardware.sealMaterial
-        });
-      }
-      var blank = materia.casting.CastingRegion.Union([for (piece in add) MoldRegions.box(piece)]
-        .concat([for (profile in profiles) MoldRegions.profile(profile)]));
-      claim(f.id, s.priority, blank);
-      var pieces = BoxAlgebra.subtract(add,
-        occupied.concat(previous)),
-        ids:Array<String> = [],
-        groups = BoxAlgebra.groups(pieces);
-      if (profiles.length > 0
-        && groups.length != 1) throw "Access former needs an explicit split for its sealing profile: " + f.id;
-      for (index in 0...groups.length) {
-        var remaining = exactRegions ? CastingMoldSupport.reservedDifference(materia.casting.CastingRegion
-          .Union([for (piece in groups[index]) MoldRegions.box(piece)]),
-          occupiedRegions.concat(previousRegions)) : null;
-        if (remaining != null && MoldRegions.volume(remaining, f.id) <= 1e-7) continue;
-        var id = materia.tooling.ToolingIds.derive("former-", f.id, "-" + index);
-        if (sideEPS.exists(f.id)) epsVolumes.set(id, f.id);
-        ids.push(id);
-        result.formers.push({
-          volume: {
-            id: id,
-            material: FormerStock,
-            cuts: [],
-            regions: remaining == null ? [] : [remaining],
-            profiles: profiles,
-            pieces: remaining == null ? groups[index] : []
-          },
-          draftDegrees: f.draft.degrees,
-          featureIds: [f.id],
-          withdrawal: {x: direction.x, y: direction.y, z: direction.z}
-        });
-      }
-      if (ids.length == 0) {
-        // A feature wholly consumed by earlier tooling still keeps explicit ownership.
-        ids = [for (former in result.formers) if (former.volume.pieces.filter(p -> BoxAlgebra.intersection(p,
-          cb) != null).length > 0) former.volume.id];
-        // Final ownership below also includes reserved EPS, inserts and supports.
-      }
-      result.features.push({featureId: f.id, kind: FormerFeature, memberIds: ids});
-      for (p in pieces) previous.push(p);
-      previousRegions.push(blank);
-      for (openIndex in 0...result.openings.length) {
-        var open = result.openings[openIndex];
-        if (open.operationId == materia.tooling.ToolingIds.derive("access-", f.id)) {
-          var sealingIds = ids.copy();
-          for (volume in MoldFixtures.allVolumes(result)) if (volume.pieces.filter(p -> BoxAlgebra.intersection(p,
-            cb) != null).length > 0) sealingIds.push(volume.id);
-          result.openings[openIndex] = withSealingIds(open, sealingIds);
+        for (openIndex in 0...result.openings.length) {
+          var open = result.openings[openIndex];
+          if (open.operationId == materia.tooling.ToolingIds.derive("access-", f.id)) {
+            var sealingIds = ids.copy();
+            for (volume in MoldFixtures.allVolumes(result)) {
+              if (volume.pieces.any(p -> BoxAlgebra.intersection(p,
+                cb) != null)) {
+                sealingIds.push(volume.id);
+              }
+            }
+            result.openings[openIndex] = withSealingIds(open, sealingIds);
+          }
         }
       }
     }
@@ -362,23 +403,36 @@ class CastingMoldAssembly {
           cavity = MoldRegions.feature(d,
             source.id);
         var memberIds:Array<String> = [];
-        for (former in result.formers) if (MoldRegions.overlaps(CastingMoldSupport.formerRegion(former), cavity, 1e-7,
-          source.id)) {
-          memberIds.push(former.volume.id);
-          if (former.featureIds.indexOf(source.id) < 0) former.featureIds.push(source.id);
+        for (former in result.formers) {
+          if (MoldRegions.overlaps(CastingMoldSupport.formerRegion(former), cavity, 1e-7,
+            source.id)) {
+            memberIds.push(former.volume.id);
+            if (!former.featureIds.contains(source.id)) former.featureIds.push(source.id);
+          }
         }
-        for (core in result.cores) if (MoldRegions.overlaps(core.cavity,
-          cavity, 1e-7, source.id)) memberIds.push(core.id);
-        for (volume in MoldFixtures.allVolumes(result))
-          if (volume.pieces.filter(v -> MoldRegions.overlaps(MoldRegions.box(v),
+        for (core in result.cores) {
+          if (MoldRegions.overlaps(core.cavity,
+            cavity, 1e-7, source.id)) {
+            memberIds.push(core.id);
+          }
+        }
+        for (volume in MoldFixtures.allVolumes(result)) {
+          if (volume.pieces.any(v -> MoldRegions.overlaps(MoldRegions.box(v),
             cavity,
             1e-7,
-            source.id)).length > 0) memberIds.push(volume.id);
-        for (insert in d.input.inserts) if (MoldRegions.overlaps(MoldRegions.insert(d, insert.id),
-          cavity,
-          1e-7,
-          source.id)) memberIds.push(materia.tooling.ToolingIds.derive("insert-",
-          insert.id));
+            source.id))) {
+            memberIds.push(volume.id);
+          }
+        }
+        for (insert in d.input.inserts) {
+          if (MoldRegions.overlaps(MoldRegions.insert(d, insert.id),
+            cavity,
+            1e-7,
+            source.id)) {
+            memberIds.push(materia.tooling.ToolingIds.derive("insert-",
+              insert.id));
+          }
+        }
         std.Comparison.sort(memberIds);
         var kind = feature.kind;
         if (memberIds.length == 0) {
@@ -400,9 +454,11 @@ class CastingMoldAssembly {
       // higher-priority tool may also bound a neighbouring EPS feature.
       var owner = epsVolumes.get(former.volume.id);
       if (owner == null) continue;
-      var wall = result.openings.filter(open -> open.sealingIds.indexOf(former.volume.id) >= 0);
-      if (wall.length != 1) throw "Side EPS needs one registered access panel: " + owner + " ("
-        + wall.length + ": " + [for (opening in wall) opening.panelId + "/" + opening.operationId].join(", ") + ")";
+      var wall = result.openings.filter(open -> open.sealingIds.contains(former.volume.id));
+      if (wall.length != 1) {
+        throw "Side EPS needs one registered access panel: " + owner + " ("
+          + wall.length + ": " + [for (opening in wall) opening.panelId + "/" + opening.operationId].join(", ") + ")";
+      }
       var id = materia.tooling.ToolingIds.derive("core-", former.volume.id);
       var direction = former.withdrawal;
       // The profile frame is a neutral datum. Whole-band extrusion proofs
@@ -524,8 +580,8 @@ class CastingMoldAssembly {
       };
 
   static function withRegistrationProfiles(support:materia.tooling.casting.CoreSupport,
-      registrationProfiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile>):materia.tooling.casting
-    .CoreSupport return {
+      registrationProfiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile>):materia.tooling
+    .casting.CoreSupport return {
       kind: support.kind,
       assemblyByLayer: support.assemblyByLayer,
       breakoutAfterLift: support.breakoutAfterLift,

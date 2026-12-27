@@ -42,8 +42,10 @@ class BackplateEndpointTests {
           check(actual.translation().sub(target.translation()).norm() < 0.000005
             && actual.rotation().angularDistance(target.rotation()) < 0.00005,
             "Separate CAD FK must reproduce the accepted full-frame endpoint");
-          for (i in 0...6) check(planner.coordinates()[i] == reference[i],
-            "Endpoint preflight must preserve the executed arm state");
+          for (i in 0...6) {
+            check(planner.coordinates()[i] == reference[i],
+              "Endpoint preflight must preserve the executed arm state");
+          }
           count++;
         }
       }

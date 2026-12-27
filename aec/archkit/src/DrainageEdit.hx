@@ -34,10 +34,12 @@ class DrainageEdit {
     final flow = preview.building.drainage;
     if (flow != null && index >= 0 && ids.length > 0) {
       final at = flow.nodes.findIndex(n -> n.surveyId == ids[ids.length - 1]);
-      if (at >= 0 && !flow.nodes[at].channel && !flow.nodes[at].assigned) for (i in 0...flow.nodes.length) {
-        final n = flow.nodes[i];
-        if (n.surveyId != "" && flow.nodes[at].point.z - n.point.z >= 0.0001 && flow.follow(at, i).length > 0)
-          next.push(n.surveyId);
+      if (at >= 0 && !flow.nodes[at].channel && !flow.nodes[at].assigned) {
+        for (i in 0...flow.nodes.length) {
+          final n = flow.nodes[i];
+          if (n.surveyId != "" && flow.nodes[at].point.z - n.point.z >= 0.0001 && flow.follow(at, i).length > 0)
+            next.push(n.surveyId);
+        }
       }
     }
   }
@@ -50,7 +52,7 @@ class DrainageEdit {
     } else {
       if (index >= 0 && ids.length == 0) {
         final flow = preview.building.drainage;
-        final node = flow == null ? null : flow.nodes.find(n -> n.surveyId == id);
+        final node = flow?.nodes?.find(n -> n.surveyId == id);
         if (node == null) return Err("Choose a point on the finished terrain");
         if (node.channel || node.assigned) return Err("Choose a start without an outlet or outgoing channel");
       }
@@ -71,7 +73,7 @@ class DrainageEdit {
         if (existing) paths[index] = selected.join(" ");
         else paths.push(selected.join(" "));
       }
-        else if (existing) paths.splice(index, 1);
+      else if (existing) paths.splice(index, 1);
       else return Ok(new DrainageEdit(base, base, index, selected));
     }
     final plan = try Authoring.foundationOption(base, site.id, index < 0 ? "drainOutlets" : "drainChannels",

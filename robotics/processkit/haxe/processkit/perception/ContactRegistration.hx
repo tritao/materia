@@ -4,7 +4,6 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
-
 /** A nominal work-frame plane and a measured contact point in the observer frame, in metres. */
 class PlaneContact {
   public final normal:Vec3;
@@ -13,7 +12,9 @@ class PlaneContact {
 
   public function new(normal:Vec3, offset:Float, measured:Vec3) {
     if (normal == null || measured == null || !Math.isFinite(offset) || !Math.isFinite(normal.norm())
-      || normal.norm() < 1e-12) throw "Contact registration needs a finite plane and measured point";
+      || normal.norm() < 1e-12) {
+      throw "Contact registration needs a finite plane and measured point";
+    }
     this.normal = normal.normalized();
     this.offset = offset / normal.norm();
     this.measured = measured;
@@ -54,15 +55,17 @@ class ContactRegistration {
   /** Symmetric pseudoinverse: update only observable directions, including for provisional fits. */
   static function solve(matrix:Array<Array<Float>>, rhs:Array<Float>):{step:Array<Float>, rank:Int} {
     var a = [for (row in matrix) row.copy()];
-    var vectors = [for (i in 0...6)[for (j in 0...6) i == j ? 1.0 : 0.0]];
+    var vectors = [for (i in 0...6) [for (j in 0...6) i == j ? 1.0 : 0.0]];
     for (_ in 0...128) {
       var p = 0, q = 1, off = 0.0, magnitude = 0.0;
       for (i in 0...6) {
         magnitude = Math.max(magnitude, Math.abs(a[i][i]));
-        for (j in i + 1...6) if (Math.abs(a[i][j]) > off) {
-          off = Math.abs(a[i][j]);
-          p = i;
-          q = j;
+        for (j in i + 1...6) {
+          if (Math.abs(a[i][j]) > off) {
+            off = Math.abs(a[i][j]);
+            p = i;
+            q = j;
+          }
         }
       }
       if (off <= Math.max(1e-14, magnitude * 1e-12)) break;
@@ -90,11 +93,13 @@ class ContactRegistration {
     for (i in 0...6) largest = Math.max(largest, a[i][i]);
     var step = [for (_ in 0...6) 0.0];
     var rank = 0;
-    for (column in 0...6) if (a[column][column] > Math.max(1e-14, largest * 1e-9)) {
-      rank++;
-      var projection = 0.0;
-      for (row in 0...6) projection += vectors[row][column] * rhs[row];
-      for (row in 0...6) step[row] += vectors[row][column] * projection / a[column][column];
+    for (column in 0...6) {
+      if (a[column][column] > Math.max(1e-14, largest * 1e-9)) {
+        rank++;
+        var projection = 0.0;
+        for (row in 0...6) projection += vectors[row][column] * rhs[row];
+        for (row in 0...6) step[row] += vectors[row][column] * projection / a[column][column];
+      }
     }
     return {step: step, rank: rank};
   }
@@ -110,9 +115,12 @@ class ContactRegistration {
       maxRotation:Float = 0.1,
       iterations:Int = 32):ContactRegistrationResult {
     if (contacts == null || contacts.length == 0 || nominal == null || !Math.isFinite(maxResidual) || !(maxResidual > 0)
-      || !(maxTranslation > 0) || !(maxRotation > 0) || iterations < 1)
+      || !(maxTranslation > 0) || !(maxRotation > 0) || iterations < 1) {
       throw "Contact registration needs observations, a nominal frame, a finite residual limit and positive limits";
-    for (contact in contacts) if (contact == null) throw "Contact registration cannot contain a missing observation";
+    }
+    for (contact in contacts) {
+      if (contact == null) throw "Contact registration cannot contain a missing observation";
+    }
     var inverse = nominal.inverse();
     var points = [for (contact in contacts) inverse.transformPointVec(contact.measured)];
     var centre = new Vec3();
@@ -123,7 +131,7 @@ class ContactRegistration {
     var position = new Vec3(), rotation = Quat.identity();
     var rank = 0, converged = false;
     for (_ in 0...iterations) {
-      var matrix = [for (_ in 0...6)[for (_ in 0...6) 0.0]];
+      var matrix = [for (_ in 0...6) [for (_ in 0...6) 0.0]];
       var rhs = [for (_ in 0...6) 0.0];
       for (index in 0...contacts.length) {
         var normal = rotation.rotate(contacts[index].normal);
@@ -150,17 +158,21 @@ class ContactRegistration {
     }
     var correction = Transform3.from(position, rotation);
     var worst = 0.0;
-    for (index in 0...contacts.length) worst = Math.max(worst,
-      Math.abs(rotation.rotate(contacts[index].normal).dot(points[index].sub(position)) - contacts[index].offset));
+    for (index in 0...contacts.length) {
+      worst = Math.max(worst,
+        Math.abs(rotation.rotate(contacts[index].normal).dot(points[index].sub(position)) - contacts[index].offset));
+    }
     var angle = 2 * Math.acos(Math.min(1.0, Math.abs(rotation.w)));
     var reason:Null<String> = null;
     if (!converged) reason = "the bounded fit did not converge";
     else if (rank < 6) reason = 'only $rank of six pose components are observable';
     else if (!(worst <= maxResidual)) reason = 'contact residual $worst m exceeds $maxResidual m';
     else if (!(position.norm() <= maxTranslation)
-      || !(angle <= maxRotation)) reason =
-      'correction ${position.norm()} m and $angle rad exceeds the configured limits '
-      + '$maxTranslation m and $maxRotation rad';
+      || !(angle <= maxRotation)) {
+      reason =
+        'correction ${position.norm()} m and $angle rad exceeds the configured limits '
+        + '$maxTranslation m and $maxRotation rad';
+    }
     return new ContactRegistrationResult(nominal.compose(correction), correction, rank, worst, reason == null, reason);
   }
 }

@@ -66,11 +66,11 @@ typedef PaperSheetCanvasConfig = {
   final footerMessage:String;
   final footerIsError:Bool;
   final defaultHint:String;
-  final onSelectViewport:Null<Viewport>->Void;
-  final onMoveViewport:Viewport->Float->Float->Void;
-  final ?onToolPointerDown:Float->Float->Void;
+  final onSelectViewport:(Null<Viewport>) -> Void;
+  final onMoveViewport:(Viewport, Float, Float) -> Void;
+  final ?onToolPointerDown:(Float, Float) -> Void;
   final ?resolveHoverSnap:(Float, Float) -> Null<PaperSnapReticle>;
-  final ?onEscape:Bool->Void;
+  final ?onEscape:(Bool) -> Void;
 }
 
 /**

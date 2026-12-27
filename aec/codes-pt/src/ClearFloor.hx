@@ -28,11 +28,13 @@ class ClearFloor {
   }
 
   function side(vertical:Bool, at:Float, from:Float, to:Float, gaps:Array<{from:Float, to:Float}>):Void {
-    gaps.sort((a, b) -> a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+    gaps.sort((a, b) -> std.Comparison.compare(a.from, b.from));
     var cursor = from;
-    for (g in gaps) if (g.to > cursor && g.from < to) {
-      if (g.from > cursor) edges.push(new FloorEdge(vertical, at, cursor, g.from));
-      cursor = g.to;
+    for (g in gaps) {
+      if (g.to > cursor && g.from < to) {
+        if (g.from > cursor) edges.push(new FloorEdge(vertical, at, cursor, g.from));
+        cursor = g.to;
+      }
     }
     if (cursor < to) edges.push(new FloorEdge(vertical, at, cursor, to));
   }
@@ -40,11 +42,13 @@ class ClearFloor {
   /**
     Whether a circle fits, with its centre within `reach` of `near` when given. It tries a coarse grid and every line that
     touches a wall or a piece of furniture, so it can miss a fit but never invent one.
-  **/
+   **/
   public function holds(diameter:Float, ?near:FloorSpan, reach:Float = 0):Bool {
     final r = diameter / 2;
     final xs:Array<Float> = [], ys:Array<Float> = [];
-    for (e in edges) for (at in [e.at - r, e.at + r])(e.vertical ? xs : ys).push(at);
+    for (e in edges) {
+      for (at in [e.at - r, e.at + r])(e.vertical ? xs : ys).push(at);
+    }
     for (b in blocks) {
       for (x in [b.west - r, b.east + r]) xs.push(x);
       for (y in [b.south - r, b.north + r]) ys.push(y);
@@ -53,9 +57,11 @@ class ClearFloor {
       for (i in 0...Math.ceil(p.width() / 100)) xs.push(p.west + i * 100);
       for (i in 0...Math.ceil(p.depth() / 100)) ys.push(p.south + i * 100);
     }
-    for (x in xs) for (y in ys) {
-      if (near != null && distance(x, y, near.west, near.east, near.south, near.north) > reach) continue;
-      if (clear(x, y, r)) return true;
+    for (x in xs) {
+      for (y in ys) {
+        if (near != null && distance(x, y, near.west, near.east, near.south, near.north) > reach) continue;
+        if (clear(x, y, r)) return true;
+      }
     }
     return false;
   }

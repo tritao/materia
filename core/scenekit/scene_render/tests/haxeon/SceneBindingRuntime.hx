@@ -121,8 +121,9 @@ class SceneBindingRuntime {
     interaction.applySelection(interactionView, highlight);
     if (interaction.selectionSet().count() != 1
       || interactionView.materialOverrideCount() != 1
-      || interactionView.selectionOverrideCount() != 1)
+      || interactionView.selectionOverrideCount() != 1) {
       return 27;
+    }
     interaction.select(first, SelectionMode.Add);
     interaction.applySelection(interactionView, highlight);
     if (interactionView.selectionOverrideCount() != 2)
@@ -131,12 +132,14 @@ class SceneBindingRuntime {
     interaction.applySelection(interactionView, highlight);
     if (interactionView.selectionOverrideCount() != 1
       || interactionView.materialOverrideCount() != 1
-      || interactionView.hoverOverrideCount() != 0)
+      || interactionView.hoverOverrideCount() != 0) {
       return 27;
+    }
     interaction.applyHover(interactionView, highlight);
     if (interactionView.selectionOverrideCount() != 1
-      || interactionView.hoverOverrideCount() != 0)
+      || interactionView.hoverOverrideCount() != 0) {
       return 27;
+    }
     interaction.dispose();
     var spatialIndex = SpatialIndex.create(snapshot),
       spatialBounds = spatialIndex.queryBounds(-2.0, -1.0, -1.0, 0.0, 1.0, 1.0),
@@ -150,7 +153,9 @@ class SceneBindingRuntime {
       || !spatialPick.node().equals(first)
       || spatialPick.sourceValue() != std.Int64.ofInt(42)
       || spatialPick.subelement() != 42
-      || Math.abs(spatialPick.depth() - 1.0) > 0.0001) return 25;
+      || Math.abs(spatialPick.depth() - 1.0) > 0.0001) {
+      return 25;
+    }
     var ffiSpatialIndex = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
     if (ffiSpatialIndex.status != 0) return 25;
     var batchRay = new nkscene_render_ray();
@@ -165,7 +170,9 @@ class SceneBindingRuntime {
     ffiSpatialIndex.out_index.close();
     if (batchPick.status != 0 || batchPick.out_results.length != 1
       || batchPick.out_results[0].get_subelement() != 42
-      || Math.abs(batchPick.out_results[0].get_depth() - 1.0) > 0.0001) return 25;
+      || Math.abs(batchPick.out_results[0].get_depth() - 1.0) > 0.0001) {
+      return 25;
+    }
     var firstParent = firstInfo.parent(),
       secondParent = secondInfo.parent();
     if (children.length != 2
@@ -179,8 +186,9 @@ class SceneBindingRuntime {
       || firstInfo.sourceValue() != std.Int64.ofInt(42)
       || secondInfo.sourceValue() != std.Int64.ofInt(84)
       || Math.abs(firstInfo.worldTransform().element(12) + 0.65) > 0.0001
-      || Math.abs(secondInfo.worldTransform().element(12) - 0.65) > 0.0001)
+      || Math.abs(secondInfo.worldTransform().element(12) - 0.65) > 0.0001) {
       return 10;
+    }
 
     var queryScene = Scene.create(),
       queryTransaction = queryScene.beginTransaction(),
@@ -203,8 +211,9 @@ class SceneBindingRuntime {
     if (queryInfos.length != 50000
       || queryLast == null
       || queryChildren.length != 49999
-      || querySnapshot.revision() != queryRevision)
+      || querySnapshot.revision() != queryRevision) {
       return 9;
+    }
     querySnapshot.dispose();
     queryScene.dispose();
 
@@ -212,7 +221,9 @@ class SceneBindingRuntime {
       execution = sceneRenderer.render(snapshot, view);
     if (std.Int64.toInt(execution.get_commands()) != 2
       || std.Int64.toInt(execution.get_draw_calls()) != 2
-      || std.Int64.toInt(execution.get_geometry_resources_created()) != 1) return 11;
+      || std.Int64.toInt(execution.get_geometry_resources_created()) != 1) {
+      return 11;
+    }
     var filter = new VisibilityFilter().hide(first),
       hiddenView = new SceneView().setRoot(group).applyVisibilityFilter(filter);
     var hiddenExecution = sceneRenderer.render(snapshot, hiddenView),
@@ -222,7 +233,9 @@ class SceneBindingRuntime {
       || hiddenUpdate == null
       || hiddenUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(hiddenUpdate.get_patched_visibility()) != 1
-      || std.Int64.toInt(hiddenExecution.get_commands()) != 1) return 12;
+      || std.Int64.toInt(hiddenExecution.get_commands()) != 1) {
+      return 12;
+    }
     var selection = new SelectionSet().add(second),
       materialView = new SceneView().setRoot(group).applySelection(selection, highlight);
     // Selection and hover tint what is drawn; the source material stays, so no material is patched.
@@ -235,14 +248,18 @@ class SceneBindingRuntime {
       || materialUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(materialUpdate.get_patched_visibility()) != 1
       || std.Int64.toInt(materialUpdate.get_patched_materials()) != 0
-      || std.Int64.toInt(materialExecution.get_commands()) != 2) return 13;
+      || std.Int64.toInt(materialExecution.get_commands()) != 2) {
+      return 13;
+    }
     var refreshView = new SceneView().setRoot(group).setViewProjection(Transform.identity());
     refreshView.setIncludeInvisible(true);
     var refreshedExecution = sceneRenderer.render(snapshot, refreshView),
       refreshed = sceneRenderer.lastUpdate();
     if (refreshed == null || refreshed.get_plan_rebuilt() != 0
       || std.Int64.toInt(refreshed.get_patched_materials()) != 0
-      || std.Int64.toInt(refreshedExecution.get_commands()) != 2) return 14;
+      || std.Int64.toInt(refreshedExecution.get_commands()) != 2) {
+      return 14;
+    }
     var subtreePolicy = new SceneViewPolicy().hideSubtree(group),
       subtreeView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
         .applyPolicy(subtreePolicy),
@@ -253,7 +270,9 @@ class SceneBindingRuntime {
       || subtreeUpdate == null
       || subtreeUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(subtreeUpdate.get_patched_visibility()) != 2
-      || std.Int64.toInt(subtreeExecution.get_commands()) != 0) return 29;
+      || std.Int64.toInt(subtreeExecution.get_commands()) != 0) {
+      return 29;
+    }
     var sourceFilter = new SourceEntityFilter()
       .hideSource(std.Int64.ofInt(84))
       .setSourceMaterial(std.Int64.ofInt(42), highlight),
@@ -274,7 +293,9 @@ class SceneBindingRuntime {
       || std.Int64.toInt(sourceUpdate.get_patched_materials()) != 1
       || std.Int64.toInt(sourceUpdate.get_updated_geometry_resources()) != 0
       || std.Int64.toInt(sourceUpdate.get_updated_material_resources()) != 0
-      || std.Int64.toInt(sourceExecution.get_commands()) != 1) return 30;
+      || std.Int64.toInt(sourceExecution.get_commands()) != 1) {
+      return 30;
+    }
     var isolationFilter = new SourceEntityFilter().isolateSource(std.Int64.ofInt(42)),
       isolationPolicy = new SceneViewPolicy().applySourceFilter(snapshot, isolationFilter),
       isolationView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
@@ -293,7 +314,9 @@ class SceneBindingRuntime {
       || isolationUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(isolationUpdate.get_patched_visibility()) != 1
       || std.Int64.toInt(isolationExecution.get_commands()) != 1
-      || std.Int64.toInt(isolationBaseExecution.get_commands()) != 2) return 31;
+      || std.Int64.toInt(isolationBaseExecution.get_commands()) != 2) {
+      return 31;
+    }
     isolationRenderer.dispose();
     var presentationView = new SceneView().setRoot(group).setViewProjection(Transform.identity()),
       presentationRenderer = SceneRenderer.createHeadless(),
@@ -306,7 +329,9 @@ class SceneBindingRuntime {
       || presentationView.isolatedSourceCount() != 0
       || presentationView.selectionOverrideCount() != 1
       || sourcePresentationUpdate != null
-      || std.Int64.toInt(sourcePresentationExecution.get_commands()) != 1) return 32;
+      || std.Int64.toInt(sourcePresentationExecution.get_commands()) != 1) {
+      return 32;
+    }
     presentationView.setIsolatedSource(std.Int64.ofInt(42), true);
     var selectedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
       selectedIsolationUpdate = presentationRenderer.lastUpdate();
@@ -314,14 +339,18 @@ class SceneBindingRuntime {
       || selectedIsolationUpdate == null
       || selectedIsolationUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(selectedIsolationUpdate.get_patched_visibility()) != 0
-      || std.Int64.toInt(selectedIsolationExecution.get_commands()) != 1) return 32;
+      || std.Int64.toInt(selectedIsolationExecution.get_commands()) != 1) {
+      return 32;
+    }
     presentationView.clearIsolation();
     var clearedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
       clearedIsolationUpdate = presentationRenderer.lastUpdate();
     if (presentationView.isolatedSourceCount() != 0
       || clearedIsolationUpdate == null
       || clearedIsolationUpdate.get_plan_rebuilt() != 0
-      || std.Int64.toInt(clearedIsolationExecution.get_commands()) != 1) return 32;
+      || std.Int64.toInt(clearedIsolationExecution.get_commands()) != 1) {
+      return 32;
+    }
     presentationView.clearSourceFilter();
     var restoredPresentationExecution = sourcePresentation.render(presentationRenderer, snapshot),
       restoredPresentationUpdate = presentationRenderer.lastUpdate();
@@ -329,7 +358,9 @@ class SceneBindingRuntime {
       || restoredPresentationUpdate == null
       || restoredPresentationUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(restoredPresentationUpdate.get_patched_visibility()) != 1
-      || std.Int64.toInt(restoredPresentationExecution.get_commands()) != 2) return 32;
+      || std.Int64.toInt(restoredPresentationExecution.get_commands()) != 2) {
+      return 32;
+    }
     sourcePresentation.clearSelection();
     sourcePresentation.select(group, SelectionMode.Replace);
     presentationView.setIsolatedNode(group, true);
@@ -339,7 +370,9 @@ class SceneBindingRuntime {
       || presentationView.isolatedNodeCount() != 1
       || fallbackIsolationUpdate == null
       || fallbackIsolationUpdate.get_plan_rebuilt() != 0
-      || std.Int64.toInt(fallbackIsolationExecution.get_commands()) != 2) return 33;
+      || std.Int64.toInt(fallbackIsolationExecution.get_commands()) != 2) {
+      return 33;
+    }
     presentationView.clearIsolation();
     sourcePresentation.dispose();
     presentationRenderer.dispose();
@@ -351,7 +384,9 @@ class SceneBindingRuntime {
       || clippedUpdate == null
       || clippedUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(clippedUpdate.get_patched_culling()) != 1
-      || std.Int64.toInt(clippedExecution.get_commands()) != 1) return 15;
+      || std.Int64.toInt(clippedExecution.get_commands()) != 1) {
+      return 15;
+    }
     var visibilityPolicy = new SceneViewPolicy().hide(first).show(first).hide(first),
       materialPolicy = new SceneViewPolicy().setMaterial(second, material)
         .setMaterial(second, highlight),
@@ -368,7 +403,9 @@ class SceneBindingRuntime {
       || std.Int64.toInt(composedUpdate.get_patched_visibility()) != 1
       || std.Int64.toInt(composedUpdate.get_patched_materials()) != 1
       || std.Int64.toInt(composedUpdate.get_patched_culling()) != 1
-      || std.Int64.toInt(composedExecution.get_commands()) != 1) return 16;
+      || std.Int64.toInt(composedExecution.get_commands()) != 1) {
+      return 16;
+    }
     view.setIncludeInvisible(true);
 
     var movedTransaction = scene.beginTransaction(),
@@ -389,7 +426,9 @@ class SceneBindingRuntime {
       || update.get_plan_rebuilt() != 0
       || std.Int64.toInt(update.get_patched_instances()) != 1
       || std.Int64.toInt(update.get_updated_geometry_resources()) != 0
-      || std.Int64.toInt(movedExecution.get_commands()) != 2) return 17;
+      || std.Int64.toInt(movedExecution.get_commands()) != 2) {
+      return 17;
+    }
     var culledTransaction = scene.beginTransaction();
     culledTransaction.setTransform(first, Transform.identity().translated(2.0, 0.0, 0.0));
     var culledChanges = culledTransaction.commitWithChanges(),
@@ -402,7 +441,9 @@ class SceneBindingRuntime {
       || std.Int64.toInt(culledUpdate.get_patched_culling()) != 1
       || std.Int64.toInt(culledUpdate.get_visible_items()) != 1
       || std.Int64.toInt(culledUpdate.get_culled_items()) != 1
-      || std.Int64.toInt(culledExecution.get_commands()) != 1) return 22;
+      || std.Int64.toInt(culledExecution.get_commands()) != 1) {
+      return 22;
+    }
     var restoredTransaction = scene.beginTransaction();
     restoredTransaction.setTransform(first, Transform.identity().translated(-0.55, 0.0, 0.0));
     var restoredChanges = restoredTransaction.commitWithChanges(),
@@ -431,14 +472,18 @@ class SceneBindingRuntime {
     if (realExecution.get_result() != NativeKitGpu.GpuStatus.Ok
       || std.Int64.toInt(realExecution.get_commands()) != 2
       || std.Int64.toInt(realExecution.get_draw_calls()) != 1
-      || std.Int64.toInt(realExecution.get_geometry_resources_created()) != 1) return 19;
+      || std.Int64.toInt(realExecution.get_geometry_resources_created()) != 1) {
+      return 19;
+    }
     var realMovedExecution = realSceneRenderer.render(movedSnapshot, view, movedChanges);
     if (realMovedExecution.get_result() != NativeKitGpu.GpuStatus.Ok
       || std.Int64.toInt(realMovedExecution.get_commands()) != 2
       || std.Int64.toInt(realMovedExecution.get_draw_calls()) != 1
       || std.Int64.toInt(realMovedExecution.get_geometry_resources_created()) != 0
       || std.Int64.toInt(realMovedExecution.get_geometry_resources_updated()) != 0
-      || std.Int64.toInt(realMovedExecution.get_instance_records_updated()) != 1) return 20;
+      || std.Int64.toInt(realMovedExecution.get_instance_records_updated()) != 1) {
+      return 20;
+    }
     var pickedFirst = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 16, 32),
       pickedSecond = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 48, 32);
     if (!pickedFirst.node().equals(first)
@@ -453,7 +498,9 @@ class SceneBindingRuntime {
     if (depth.length != 64 * 64 * 4
       || Math.abs(depth.getFloat((32 * 64 + 16) * 4) - 0.5) > 1e-5
       || Math.abs(depth.getFloat((32 * 64 + 48) * 4) - 0.5) > 1e-5
-      || Math.abs(depth.getFloat(0) - 1.0) > 1e-5) return 40;
+      || Math.abs(depth.getFloat(0) - 1.0) > 1e-5) {
+      return 40;
+    }
     var asyncPickRequest = realSceneRenderer.pickPixelAsync(movedSnapshot, 64, 64, 16, 32),
       asyncPick:Null<PickResult> = null;
     for (_ in 0...100) {
@@ -536,12 +583,16 @@ class SceneBindingRuntime {
     if (gpuClippedUpdate == null
       || gpuClippedUpdate.get_plan_rebuilt() != 0
       || std.Int64.toInt(gpuClippedExecution.get_commands()) != 2
-      || std.Int64.toInt(gpuClippedExecution.get_draw_calls()) != 1) return 23;
+      || std.Int64.toInt(gpuClippedExecution.get_draw_calls()) != 1) {
+      return 23;
+    }
     var clippedLeft = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 8, 32),
       clippedRight = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 16, 32);
     if (clippedLeft.node().stableValue() != std.Int64.ofInt(0)
       || !clippedRight.node().equals(first)
-      || clippedRight.subelement() != 42) return 24;
+      || clippedRight.subelement() != 42) {
+      return 24;
+    }
     realSceneRenderer.dispose();
     subscription.dispose();
     renderer.dispose();
@@ -557,7 +608,9 @@ class SceneBindingRuntime {
     if (!movedFrame.isDisposed()
       || !movedSnapshot.isDisposed()
       || movedChanges == null
-      || !movedChanges.isDisposed()) return 34;
+      || !movedChanges.isDisposed()) {
+      return 34;
+    }
     culledChanges.dispose();
     restoredChanges.dispose();
     snapshot.dispose();
@@ -590,7 +643,9 @@ class SceneBindingRuntime {
     if (scaleLast == null
       || std.Int64.toInt(scaleInitialStats.get_commands()) != 50000
       || std.Int64.toInt(scaleInitialStats.get_draw_calls()) != 50000
-      || scaleUpdate != null) return 35;
+      || scaleUpdate != null) {
+      return 35;
+    }
     var scaleMoveTransaction = scaleSession.beginTransaction();
     scaleMoveTransaction.setTransform(scaleLast, Transform.identity().translated(0.25, 0.0, 0.0));
     var scaleMovedFrame = scaleSession.commit(scaleMoveTransaction),
@@ -604,7 +659,9 @@ class SceneBindingRuntime {
       || std.Int64.toInt(scaleMovedStats.get_geometry_resources_created()) != 0
       || std.Int64.toInt(scaleMovedStats.get_geometry_resources_updated()) != 0
       || std.Int64.toInt(scaleMovedStats.get_material_resources_created()) != 0
-      || std.Int64.toInt(scaleMovedStats.get_material_resources_updated()) != 0) return 35;
+      || std.Int64.toInt(scaleMovedStats.get_material_resources_updated()) != 0) {
+      return 35;
+    }
     scaleMovedFrame.dispose();
     scaleInitialFrame.dispose();
     scaleSession.dispose();

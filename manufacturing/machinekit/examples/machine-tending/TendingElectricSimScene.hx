@@ -25,10 +25,10 @@ class TendingElectricSimScene {
       runtimeM:Float):Float return runtimeM * 1000 + jawOrigin(side);
   function jawOrigin(side:String):Float return jawOriginMm.get(side) ?? throw 'Unknown jaw "$side"';
   public final jawLinks:Map<String, Array<Int>> = [];
-  public final graspFrames:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+  public final graspFrames:Map<String, AssemblyFrame> = [];
   public final graspManipulator:robotkit.manipulation.Manipulator;
   public final flangeLink:Int;
-  public final flangeOffset:materia.assembly.AssemblyRecord.AssemblyFrame;
+  public final flangeOffset:AssemblyFrame;
   public function new(armScene:SceneArtifactData,
       toolScene:SceneArtifactData,
       toolSha256:String,
@@ -41,12 +41,12 @@ class TendingElectricSimScene {
     var rawDefinition:materia.assembly.AssemblyDefinition = toolScene.assemblyDefinition
       ?? throw new Exception("Missing tool scene assembly definition");
     var referenceState = new AssemblyState(rawDefinition),
-      referenceGrasps:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+      referenceGrasps:Map<String, AssemblyFrame> = [];
     for (side in ["a", "b"]) referenceGrasps.set(side, referenceState.worldPose(side + "-blank-60"));
     var hidden = ["a-blank-60", "b-blank-60"];
-    var filteredOccurrences = [for (o in rawDefinition.occurrences) if (hidden.indexOf(o.id) < 0) o];
-    var filteredJoints = [for (j in rawDefinition.joints) if (hidden.indexOf(j.parent) < 0
-      && hidden.indexOf(j.child) < 0) j];
+    var filteredOccurrences = [for (o in rawDefinition.occurrences) if (!hidden.contains(o.id)) o];
+    var filteredJoints = [for (j in rawDefinition.joints) if (!hidden.contains(j.parent)
+      && !hidden.contains(j.child)) j];
     var definition:materia.assembly.AssemblyDefinition = {
       schemaVersion: rawDefinition.schemaVersion,
       id: rawDefinition.id,
@@ -76,7 +76,7 @@ class TendingElectricSimScene {
     var updatedDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = [];
     for (d in definition.definitions) {
       var hulls:Array<Array<Float>>;
-      if (d.id.indexOf("finger-") >= 0) {
+      if (d.id.contains("finger-")) {
         var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(d.id.endsWith("left"));
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
         for (i in 0...rendered.vertexCount) {
@@ -93,14 +93,18 @@ class TendingElectricSimScene {
         }
         hulls = [for (box in boxes) {
           var points:Array<Float> = [];
-          for (x in [box[0], box[1]]) for (y in [box[2], box[3]]) for (z in [box[4], box[5]]) {
-            points.push(x + offset[0]);
-            points.push(y + offset[1]);
-            points.push(z + offset[2]);
+          for (x in [box[0], box[1]]) {
+            for (y in [box[2], box[3]]) {
+              for (z in [box[4], box[5]]) {
+                points.push(x + offset[0]);
+                points.push(y + offset[1]);
+                points.push(z + offset[2]);
+              }
+            }
           }
           points;
         }];
-      } else if (d.id.indexOf("cable") >= 0 || d.id.indexOf("lead") >= 0 || d.id.indexOf("branch") >= 0) {
+      } else if (d.id.contains("cable") || d.id.contains("lead") || d.id.contains("branch")) {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
         var vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8)];
         var indices = [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)];
@@ -156,11 +160,15 @@ class TendingElectricSimScene {
         var part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
         if (id.endsWith("pgc-140-50")) return 1.0;
         // Explicit simulation mass estimates; imported reference visuals declare zero mass.
-        return part.volume * (id.indexOf("finger") >= 0
-          || id == "adapter" ? 2700 : id.indexOf("jaw-") >= 0 ? 7800 : 1100) * 1e-9;
+        return part.volume * ((id.contains("finger")
+          || id == "adapter") ? 2700 : id.contains("jaw-") ? 7800 : 1100) * 1e-9;
       });
-    for (link in tool.model.links) for (shape in link.collisionShapes) if (inflation.exists(shape.name))
-      shape.inflation = (inflation.get(shape.name) + 0.151) * 0.001;
+    for (link in tool.model.links) {
+      for (shape in link.collisionShapes) {
+        if (inflation.exists(shape.name))
+          shape.inflation = (inflation.get(shape.name) + 0.151) * 0.001;
+      }
+    }
     // The bridge rebases every joint around the CAD default, not around zero.
     var kinematic = robotkit.kinematics.RobotKinematics.compile(tool.model);
     var state = new kinematicskit.KinematicState(kinematic),
@@ -172,20 +180,25 @@ class TendingElectricSimScene {
         state.q[kinematic.dofIndex(side + "-jaw-opening")] = (side == "a" ? 0.017 : 0.017) - opening * 0.001;
       }
       snapshot.evaluate(state);
-      for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
-        var id = side + "-" + member,
-          part:AssemblySimulationBridge.AssemblyPartLink = tool.partLinks.get(id)
-            ?? throw new Exception('Missing tool part link $id');
-        var p = snapshot.bodyPose(kinematic.bodyIndex(tool.model.links[part.link].id));
-        var actual = AssemblyFrames.compose(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
-          part.offset),
-          expected = authored.worldPose(id);
-        var orientation = actual.qx
-          * expected.qx + actual.qy * expected.qy + actual.qz * expected.qz + actual.qw * expected.qw;
-        if (Math.abs(Math.abs(orientation) - 1) > 0.0000000001
-          || Math.abs(actual.x * 1000 - expected.x) + Math.abs(actual.y * 1000 - expected.y) + Math.abs(actual.z * 1000
-          - expected.z) > 0.000001) throw "Electric jaw runtime/CAD coordinate conversion changed the physical pose";
-        checks++;
+      for (side in ["a", "b"]) {
+        for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
+          var id = side + "-" + member,
+            part:AssemblySimulationBridge.AssemblyPartLink = tool.partLinks.get(id)
+              ?? throw new Exception('Missing tool part link $id');
+          var p = snapshot.bodyPose(kinematic.bodyIndex(tool.model.links[part.link].id));
+          var actual = AssemblyFrames.compose(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
+            part.offset),
+            expected = authored.worldPose(id);
+          var orientation = actual.qx
+            * expected.qx + actual.qy * expected.qy + actual.qz * expected.qz + actual.qw * expected.qw;
+          if (Math.abs(Math.abs(orientation) - 1) > 0.0000000001
+            || Math.abs(actual.x * 1000 - expected.x) + Math.abs(actual.y * 1000 - expected.y)
+            + Math.abs(actual.z * 1000
+            - expected.z) > 0.000001) {
+            throw "Electric jaw runtime/CAD coordinate conversion changed the physical pose";
+          }
+          checks++;
+        }
       }
     }
     jawFrameChecks = checks;
@@ -194,24 +207,31 @@ class TendingElectricSimScene {
     for (link in arm.model.links) {
       var groups:Map<String, Array<CollisionShape>> = [];
       for (shape in link.collisionShapes) {
-        if (!groups.exists(shape.name)) groups.set(shape.name, []);
-        var values:Array<CollisionShape> = groups.get(shape.name);
+        var values = groups.get(shape.name);
+        if (values == null) {
+          values = [];
+          groups.set(shape.name, values);
+        }
         values.push(shape);
       }
       var compact:Array<CollisionShape> = [];
-      for (name in groups.keys()) {
-        var values:Array<CollisionShape> = groups.get(name);
+      for (name => value in groups) {
+        var values:Array<CollisionShape> = value;
         if (values.length > 1
-          && (name.indexOf("Bolt") >= 0 || name.indexOf("bolt") >= 0 || name.indexOf("screw") >= 0)) {
+          && (name.contains("Bolt") || name.contains("bolt") || name.contains("screw"))) {
           var points:Array<Float> = [];
-          for (shape in values) for (v in shape.convexVertices()) points.push(v);
+          for (shape in values) {
+            for (v in shape.convexVertices()) points.push(v);
+          }
           var bytes = std.bytes.Bytes.alloc(points.length * 8);
           for (i in 0...points.length) bytes.setDouble(i * 8, points[i]);
           var hull = cadkit.ConvexHullVertices.enclosingFromMesh(bytes, (points.length / 3).toInt(), 0.000001, 0);
           var shape = new CollisionShape(Convex(hull.vertices));
           shape.name = name;
           compact.push(shape);
-        } else for (shape in values) compact.push(shape);
+        } else {
+          for (shape in values) compact.push(shape);
+        }
       }
       link.collisionShapes = compact;
     }
@@ -239,11 +259,13 @@ class TendingElectricSimScene {
       };
       model.addJoint(copy);
     }
-    for (c in tool.model.couplings) model.addCoupling(new JointCoupling("electric/" + c.id,
-      "electric/" + c.leader,
-      "electric/" + c.follower,
-      c.ratio,
-      c.offset));
+    for (c in tool.model.couplings) {
+      model.addCoupling(new JointCoupling("electric/" + c.id,
+        "electric/" + c.leader,
+        "electric/" + c.follower,
+        c.ratio,
+        c.offset));
+    }
     var carrier:AssemblySimulationBridge.AssemblyPartLink = arm.partLinks.get("toolFlange")
       ?? throw new Exception("Missing arm tool flange");
     var adapter:AssemblySimulationBridge.AssemblyPartLink = tool.partLinks.get("adapter")
@@ -261,8 +283,12 @@ class TendingElectricSimScene {
     mount.parentFrameRotation = [frame.qx, frame.qy, frame.qz, frame.qw];
     model.addJoint(mount);
 
-    for (link in model.links) for (shape in link.collisionShapes) shape.surface = shape.name.indexOf("finger-")
-      >= 0 ? SimulatedContactSurfaces.gripperFinger(0.5) : SimulatedContactSurfaces.robotPart();
+    for (link in model.links) {
+      for (shape in link.collisionShapes) {
+        shape.surface = shape.name.contains("finger-")
+          ? SimulatedContactSurfaces.gripperFinger(0.5) : SimulatedContactSurfaces.robotPart();
+      }
+    }
     for (side in ["a", "b"]) {
       var at = AssemblyFrames.compose(referenceGrasps.get(side) ?? throw new Exception('Missing reference grasp $side'),
         TendingStockDatum.local(reference, graspProfile));
@@ -289,10 +315,14 @@ class TendingElectricSimScene {
       blueprint.joints[joint].servoStiffness = 10000;
       blueprint.joints[joint].servoDamping = 100;
       var links = [blueprint.joints[joint].childLink];
-      for (c in blueprint.couplings) if (c.leader == joint) links.push(blueprint.joints[c.follower].childLink);
+      for (c in blueprint.couplings) {
+        if (c.leader == joint) links.push(blueprint.joints[c.follower].childLink);
+      }
       if (links.length != 2) throw "Electric jaw coupling was lost";
       jawLinks.set(side, links);
     }
-    for (j in armJoints) if (j < 0) throw "Arm axis lost in electric runtime";
+    for (j in armJoints) {
+      if (j < 0) throw "Arm axis lost in electric runtime";
+    }
   }
 }

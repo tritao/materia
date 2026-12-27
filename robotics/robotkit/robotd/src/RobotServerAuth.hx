@@ -128,11 +128,17 @@ class RobotServerAuth {
     var principal = s.authorization.authenticate(value.identity, value.token);
     if (!principal.mayObserve) throw "Observation permission denied";
     if (value.requestedRole != "controller" && value.requestedRole != "observer"
-      && value.requestedRole != "stream" && value.requestedRole != "deployment") throw "Unknown role";
+      && value.requestedRole != "stream" && value.requestedRole != "deployment") {
+      throw "Unknown role";
+    }
     if (value.requestedRole == "controller" && !principal.mayCommand) throw "Command permission denied";
     if (value.requestedRole == "deployment" && !principal.mayDeploy) throw "Deployment permission denied";
-    for (subscription in value.subscriptions) if (value.requestedRole == "controller" && (subscription.family
-      == "camera" || subscription.family == "observation")) throw "Bulk streams require a separate stream connection";
+    for (subscription in value.subscriptions) {
+      if (value.requestedRole == "controller" && (subscription.family
+        == "camera" || subscription.family == "observation")) {
+        throw "Bulk streams require a separate stream connection";
+      }
+    }
     s.principals.set(transport.rawValue, principal);
   }
   static function handleDeploymentChange(s:RobotServer, transport:TransportHandle, targetSession:Int64,
@@ -140,7 +146,9 @@ class RobotServerAuth {
     var principal = s.principals.get(transport.rawValue);
     try {
       if (principal == null || !principal.mayDeploy || Int64.compare(frame.sessionId,
-        targetSession) != 0) throw "Deployment permission denied";
+        targetSession) != 0) {
+        throw "Deployment permission denied";
+      }
       switch s.controlOwner {
         case None:
         case _:
@@ -148,7 +156,9 @@ class RobotServerAuth {
       }
       var previous = s.deploymentSequences.get(transport.rawValue);
       if (Int64.compare(frame.sequence, Int64.ofInt(0)) <= 0 || (previous != null && Int64.compare(frame.sequence,
-        previous) <= 0)) throw "Stale deployment request";
+        previous) <= 0)) {
+        throw "Stale deployment request";
+      }
       s.deploymentSequences.set(transport.rawValue, frame.sequence);
       var request:robotkit.protocol.DeploymentChange =
         switch MessagePack.decode<robotkit.protocol.DeploymentChange>(frame.payload) {
@@ -188,7 +198,7 @@ class RobotServerAuth {
     }
     var scheduler = s.client == null ? null : s.outbound.get(s.client.rawValue);
     try {
-      if (scheduler != null) scheduler.configure(value.subscriptions);
+      scheduler?.configure(value.subscriptions);
     } catch (error:Exception) {
       _ = std.io.Stdio.stderr().writeText('robotd: client subscription config failed: ${error.message}\n');
       s.sendFault(422, "invalid stream subscriptions", false);

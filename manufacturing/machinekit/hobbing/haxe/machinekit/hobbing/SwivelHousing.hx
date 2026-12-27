@@ -22,8 +22,7 @@ class SwivelHousing extends MachineComponent {
         "height"
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Swivel-head housing",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Swivel-head housing",
     "SWIVEL-HOUSING",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -51,6 +50,5 @@ class SwivelHousing extends MachineComponent {
     ]),
       "Seats");
   override public function componentType():Null<ComponentType> return recipeType();
-
 
 }

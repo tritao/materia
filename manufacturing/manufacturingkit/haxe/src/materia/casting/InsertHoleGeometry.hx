@@ -24,8 +24,12 @@ class InsertHoleGeometry {
     var low = [-width / 2, -depth / 2, 0.0], high = [width / 2, depth / 2, height];
     var radius = maximumRadius(hole);
     var wall = Math.POSITIVE_INFINITY;
-    for (index in 0...3) if (index != direction) wall = Math.min(wall,
-      Math.min(entry[index] - low[index], high[index] - entry[index]) - radius);
+    for (index in 0...3) {
+      if (index != direction) {
+        wall = Math.min(wall,
+          Math.min(entry[index] - low[index], high[index] - entry[index]) - radius);
+      }
+    }
     return wall;
   }
 
@@ -45,15 +49,21 @@ class InsertHoleGeometry {
       var expected = components[axis] > 0 ? low[axis] : high[axis];
       if (Math.abs(entry[axis] - expected) > 1e-7) throw "Insert hole entry must lie on its stock face: " + hole.id;
       var available = high[axis] - low[axis];
-      if (hole.extent == Through && hole.depth < available - 1e-7 || hole.extent == Blind
-        && hole.depth > available + 1e-7) throw "Insert hole depth disagrees with its extent: " + hole.id;
+      if ((hole.extent == Through && hole.depth < available - 1e-7) || (hole.extent == Blind
+        && hole.depth > available + 1e-7)) {
+        throw "Insert hole depth disagrees with its extent: " + hole.id;
+      }
       var length = Math.min(available, hole.depth);
       var radius = maximumRadius(hole);
       var boundsLow = [for (v in entry) v - radius], boundsHigh = [for (v in entry) v + radius];
       boundsLow[axis] = Math.min(entry[axis], entry[axis] + components[axis] * length);
       boundsHigh[axis] = Math.max(entry[axis], entry[axis] + components[axis] * length);
-      for (index in 0...3) if (boundsLow[index] < low[index] - 1e-7
-        || boundsHigh[index] > high[index] + 1e-7) throw "Insert drilling breaks out of its stock: " + hole.id;
+      for (index in 0...3) {
+        if (boundsLow[index] < low[index] - 1e-7
+          || boundsHigh[index] > high[index] + 1e-7) {
+          throw "Insert drilling breaks out of its stock: " + hole.id;
+        }
+      }
       var bounds:Box3 = {
         x: boundsLow[0],
         y: boundsLow[1],
@@ -62,8 +72,12 @@ class InsertHoleGeometry {
         depth: boundsHigh[1] - boundsLow[1],
         height: boundsHigh[2] - boundsLow[2]
       };
-      for (other in occupied) if (BoxAlgebra.intersection(bounds,
-        other) != null) throw "Unsupported overlapping insert drilling mass: " + hole.id;
+      for (other in occupied) {
+        if (BoxAlgebra.intersection(bounds,
+          other) != null) {
+          throw "Unsupported overlapping insert drilling mass: " + hole.id;
+        }
+      }
       occupied.push(bounds);
       var removed = Math.PI * hole.diameter * hole.diameter / 4 * length;
       var center = materia.assembly.AssemblyFrames.transformPoint(hole.frame, 0, 0, length / 2);

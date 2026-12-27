@@ -28,7 +28,9 @@ class WorkClamp extends MachineComponent {
 
   public function new(ratedCurrentA:Float = 300, width:Float = 36, depth:Float = 24, height:Float = 20) {
     if (!(ratedCurrentA > 0)
-      || !(width > 0) || !(depth > 0) || !(height > 0)) throw "Work clamp needs a positive rating and dimensions";
+      || !(width > 0) || !(depth > 0) || !(height > 0)) {
+      throw "Work clamp needs a positive rating and dimensions";
+    }
     super('WELD-WORK-CLAMP-MAGNETIC-${Dimension.format(ratedCurrentA)}A',
       'Magnetic work clamp, ${Dimension.format(ratedCurrentA)} A',
       "steel",

@@ -14,15 +14,17 @@ import robotkit.runtime.JointSwitchFrame;
 class RuntimeHomingObserver {
   final robot:Robot;
   final axes:Map<Int, HomingAxis> = new Map();
-  final translatePosition:Int->Float->Float;
-  final translateEdge:Int->Float->Float;
+  final translatePosition:(Int, Float) -> Float;
+  final translateEdge:(Int, Float) -> Float;
 
   public function new(robot:Robot,
       axes:Array<HomingAxis>,
-      translatePosition:Int->Float->Float,
-      translateEdge:Int->Float->Float) {
+      translatePosition:(Int, Float) -> Float,
+      translateEdge:(Int, Float) -> Float) {
     if (robot == null || axes == null || axes.length == 0 || translatePosition == null
-      || translateEdge == null) throw "Runtime homing observation requires robot, axes and coordinate translation";
+      || translateEdge == null) {
+      throw "Runtime homing observation requires robot, axes and coordinate translation";
+    }
     this.robot = robot;
     this.translatePosition = translatePosition;
     this.translateEdge = translateEdge;
@@ -42,12 +44,14 @@ class RuntimeHomingObserver {
     if (axis == null) throw "Homing observation requested an unknown joint";
     var snapshot = robot.snapshot();
     if (snapshot == null || joint < 0 || joint >= snapshot.positions.length || snapshot.velocities.length
-      != snapshot.positions.length || snapshot.setpointPositions.length != snapshot.positions.length)
+      != snapshot.positions.length || snapshot.setpointPositions.length != snapshot.positions.length) {
       throw "Homing runtime returned an invalid joint observation";
+    }
     if (snapshot.faultCode != 0
       || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
-      || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP)
+      || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
       throw 'Homing runtime has a safety fault ${snapshot.faultCode} on joint $joint';
+    }
     var sensorCount = snapshot.sensors.length;
     for (i in 0...sensorCount) {
       var frame = snapshot.sensors.get(i);
@@ -70,7 +74,9 @@ class RuntimeHomingObserver {
         }
       }
       if (frame == null
-        || frame.frameId != contact.frameId) throw 'Homing switch "${contact.id}" has no matching mounted frame';
+        || frame.frameId != contact.frameId) {
+        throw 'Homing switch "${contact.id}" has no matching mounted frame';
+      }
       var reading = new JointSwitchFrame(frame);
       var edge = reading.closingEdgePosition;
       var translatedEdge:Null<Float> = edge == null ? null : translateEdge(joint, edge);
@@ -87,9 +93,13 @@ class RuntimeHomingObserver {
     }
     var ready = snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE
       && snapshot.trajectoryQueueDepth == 0 && !snapshot.trajectoryActive;
-    if (ready) for (i in 0...snapshot.velocities.length) if (Math.abs(snapshot.velocities.get(i)) > 1e-6) {
-      ready = false;
-      break;
+    if (ready) {
+      for (i in 0...snapshot.velocities.length) {
+        if (Math.abs(snapshot.velocities.get(i)) > 1e-6) {
+          ready = false;
+          break;
+        }
+      }
     }
     return new HomingObservation(translatePosition(joint, snapshot.positions.get(joint)),
       snapshot.velocities.get(joint),

@@ -7,7 +7,39 @@ nullSafety = "strict"
 target = "host"
 
 [defaults.lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
+enable = [
+  "no-unsafe-cast",
+  "no-dynamic",
+  "no-untyped",
+  "mutate-collection-during-iteration",
+  "identity-ternary",
+  "nan-comparison",
+  "redundant-else-after-jump",
+  "prefer-math-sqrt",
+  "no-chained-assignment",
+  "no-private-access",
+  "no-access-escape",
+  "no-unwrap",
+  "no-checked-cast",
+  "map-double-lookup",
+  "orphaned-doc-comment",
+  "unused-parameter",
+  "prefer-std-comparison",
+  "redundant-same-package-import",
+  "redundant-optional-param",
+  "modern-function-type",
+  "prefer-inline-final",
+  "prefer-array-predicate-helpers",
+  "prefer-stdlib-methods",
+  "prefer-null-coalesce",
+  "prefer-safe-navigation",
+  "redundant-qualified-name",
+  "inline-array-contains",
+  "mixed-logical-operators",
+  "prefer-map-key-value-iter",
+  "consistent-control-braces",
+  "sentinel-extrema-literal",
+]
 
 [dependencies]
 aec-web = { path = "aec/web" }
@@ -215,7 +247,31 @@ cross-package-source-roots = true
 redundant-defaults = true
 
 [lint.excludeFilesByRule]
-# Validation evidence records the hashes of the single files listed for these four rules.
+no-private-access = [
+  "**/tests/**",
+  "**/examples/**",
+]
+no-access-escape = [
+  "**/tests/**",
+  "**/examples/**",
+]
+no-unwrap = [
+  "**/tests/**",
+  "**/examples/**",
+  "app/plans/**",
+  # Validation evidence records the hashes of these two.
+  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+]
+no-checked-cast = [
+  "**/tests/**",
+  "**/examples/**",
+  "app/plans/**",
+]
+# Validation evidence records the hashes of the single files listed for these rules.
+import-order = [
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+]
 single-arm-switch = [
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
@@ -230,6 +286,64 @@ integer-text = [
   "manufacturing/camkit/haxe/camkit/CamJob.hx",
   "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+]
+modern-function-type = [
+  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+]
+prefer-std-comparison = [
+  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+]
+redundant-optional-param = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+]
+redundant-same-package-import = [
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+]
+prefer-null-coalesce = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+]
+prefer-safe-navigation = [
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+]
+prefer-stdlib-methods = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+]
+redundant-qualified-name = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+]
+mixed-logical-operators = [
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+]
+consistent-control-braces = [
+  "core/projectkit/src/materia/project/SceneArtifactProgram.hx",
+  "manufacturing/camkit/haxe/camkit/CamJob.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]

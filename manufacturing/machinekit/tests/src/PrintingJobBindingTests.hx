@@ -110,16 +110,16 @@ class PrintingJobBindingTests {
           rates.set(id, (rates.exists(id) ? rates.get(id) : 0.0) + (after - before) / 1e-6);
         }
       }
-      for (id in rates.keys()) {
+      for (id => value in rates) {
         // Independent constants from the named catalog assumptions, not the allocator.
         var electrical = id == "motorE" ? 2.4 * 0.13 / 0.0035 : 2.4 * (0.45 / 1.68) / 0.0028;
-        check(Math.abs(rates.get(id)) <= electrical * (1 + 1e-8),
+        check(Math.abs(value) <= electrical * (1 + 1e-8),
           'Printer jerk sign corner $corner exceeds the stated current-slew budget on $id');
       }
     }
     for (id in ["x", "y", "z", "e"]) {
       var bound = model.coupledLimits(id);
-      check(bound.requireJerk() > 0 && bound.jerkSource.indexOf("unmeasured") >= 0,
+      check(bound.requireJerk() > 0 && bound.jerkSource.contains("unmeasured"),
         'Printer axis $id retains its conditional jerk provenance');
     }
   }

@@ -60,11 +60,11 @@ class LaunchPathsTests {
         throw "the working directory must not hold the file for this to prove anything";
     } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(home).unwrap();
-      std.process.Environment.setVariable(LaunchPaths.variable, saved == null ? "" : saved);
+      std.process.Environment.setVariable(LaunchPaths.variable, saved ?? "");
       throw error;
     }
     std.fs.Files.setWorkingDirectory(home).unwrap();
-    std.process.Environment.setVariable(LaunchPaths.variable, saved == null ? "" : saved);
+    std.process.Environment.setVariable(LaunchPaths.variable, saved ?? "");
     return assertions;
   }
 }

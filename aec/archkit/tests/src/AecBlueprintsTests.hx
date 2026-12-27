@@ -43,7 +43,7 @@ function expectPositiveNumber(value:Null<Value>):Float {
 
 function facetField(bp:Blueprint, facetKind:String, fieldName:String):Null<Value> {
   final facet = bp.facet(facetKind);
-  return facet == null ? null : facet.fields.get(fieldName);
+  return facet?.fields?.get(fieldName);
 }
 
 function portKind(bp:Blueprint, portName:String):String {

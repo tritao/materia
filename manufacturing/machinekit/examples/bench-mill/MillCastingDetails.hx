@@ -2,13 +2,13 @@ import materia.casting.CastingInput;
 
 /** Explicit mill casting intent, in mm; no Boolean extension margins. */
 class MillCastingDetails {
-  public static inline var COLUMN_JOINT_GAP_MM = 3;
+  public static inline final COLUMN_JOINT_GAP_MM = 3;
   public var precisionFinishingStockMm:Float = 4;
   /** Source design rule, shared by all base and column inserts. A minimum
-	 * pair resists rotation; long seats retain the four-short-width station limit.
-	 * Demand is class-8.8 service preload plus a two-load-path lifting share,
-	 * multiplied by the named 1.5 design reserve. Mix strengths remain inputs.
-	 * Geometric minima do not establish compound-specific anchor capacity. */
+   * pair resists rotation; long seats retain the four-short-width station limit.
+   * Demand is class-8.8 service preload plus a two-load-path lifting share,
+   * multiplied by the named 1.5 design reserve. Mix strengths remain inputs.
+   * Geometric minima do not establish compound-specific anchor capacity. */
   public var anchorRule:materia.casting.InsertAnchorage.InsertAnchorPatternRule =
     materia.casting.InsertAnchorage.InsertAnchorSelection.sourceDemandRule("mill-bolted-anchor-demand-v1");
   public var shoulderClearance:Float = 12;
@@ -50,18 +50,18 @@ class MillCastingDetails {
   public var levelingThread:cadkit.threads.ThreadSpec;
   public var selectedShaftClearance:Float = 22;
   /** 30 mm stock accommodates the selected M12 service screw, full thread,
-	 * bottoming-tap runout, tip gap and intact policy back wall. */
+   * bottoming-tap runout, tip gap and intact policy back wall. */
   public var columnAnchorThickness:Float = 30;
   /** Structural re-entrant fillet, independent of the board-former cutter.
-	 * User correction 2026-10-26: 1.5 times the then-declared 8 mm aggregate; retained with the 5 mm mix.
-	 * The step is formed by EPS; board-former radii retain their shop rule. */
+   * User correction 2026-10-26: 1.5 times the then-declared 8 mm aggregate; retained with the 5 mm mix.
+   * The step is formed by EPS; board-former radii retain their shop rule. */
   public var columnFootCornerRadiusMm:Float = 12;
   public var columnBoltLengthIncrement:Float = 5;
   public var hatchInsertDiameter:Float = 12;
   public var hatchReceiverDiameter:Float = 12.2;
   public var hatchReceiverDepth:Float = 12;
   /** In-house minimum ligament for the lightly loaded hatch receiver.
-	 * Compound aggregate/strength and adhesive evidence remain independent Pending. */
+   * Compound aggregate/strength and adhesive evidence remain independent Pending. */
   public var hatchReceiverWallDiameters:Float = 0.25;
   public var hatchReceiverBackDiameters:Float = 0.5;
   public var hatchAnchorThickness:Float = 12;
@@ -71,7 +71,7 @@ class MillCastingDetails {
   public var zStripBearingExtension:Float = 20;
   public var columnBoltAccessHalfWidth:Float = 20;
   /** Sole blanks meet the existing outer finished faces. Off-centre drilling
-  * preserves the four clamp/jack/fixture axes while retaining the 10 mm lands. */
+   * preserves the four clamp/jack/fixture axes while retaining the 10 mm lands. */
   public var columnSolePadWidthMm:Float = 100;
   public var columnSolePadDepthMm:Float = 125;
   public var jointToolClearanceMm:Float = 2.5;

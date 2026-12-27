@@ -36,7 +36,9 @@ class VirtualWelderSupply implements SimulationWelderSupply {
     var indices:Array<Float> = [];
     for (name in [channels.arc, channels.wireSpeed, channels.voltage]) {
       var found = -1;
-      for (i in 0...blueprint.channels.length) if (blueprint.channels[i].id == name) found = i;
+      for (i in 0...blueprint.channels.length) {
+        if (blueprint.channels[i].id == name) found = i;
+      }
       if (found < 0) throw 'Virtual welder channel "$name" is undeclared';
       indices.push(found);
     }

@@ -17,7 +17,7 @@ import machinekit.authoring.PatternEdit;
 /** Create and edit linked-part patterns from a seed, one of its copies, or the pattern's hierarchy group. */
 class PatternInspector {
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      treeKey:String, selectTreeKey:String->Void, blocked:Void->Bool, redraw:Void->Void):Void {
+      treeKey:String, selectTreeKey:(String) -> Void, blocked:() -> Bool, redraw:() -> Void):Void {
     var draft = session.patternDraft;
     if (draft != null && (!draft.live(session) || draft.treeKey != treeKey)) {
       draft.cancel();
@@ -32,7 +32,7 @@ class PatternInspector {
       && session.scene.selectedId == selected;
     function message(key:String, text:String):Void rows.push(new Keyed(key,
       new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    function open(next:Void->PatternDraft):Void {
+    function open(next:() -> PatternDraft):Void {
       if (!available()) return;
       session.patternDraft = next();
       redraw();
@@ -76,8 +76,8 @@ class PatternInspector {
   }
 
   static function appendDraft(rows:Array<Keyed>, session:ProjectDocumentSession, draft:PatternDraft,
-      message:(String, String) -> Void, available:Void->Bool, selectTreeKey:String->Void,
-      redraw:Void->Void):Void {
+      message:(String, String) -> Void, available:() -> Bool, selectTreeKey:(String) -> Void,
+      redraw:() -> Void):Void {
     final spec = draft.spec;
     final id = spec.id;
     final block = id == null ? null : draft.base.document.byId(id);
@@ -86,7 +86,7 @@ class PatternInspector {
     final prefix = "pattern-" + (id ?? "new-" + word + "-" + spec.seed) + "-";
     function current():Bool return available() && draft.live(session);
     message(prefix + "heading", (id == null ? 'New $word pattern' : 'Edit $label #$id') + ' · seed #${spec.seed}');
-    function change(edit:Void->Void):Void {
+    function change(edit:() -> Void):Void {
       if (!current()) return;
       edit();
       redraw();
@@ -157,7 +157,9 @@ class PatternInspector {
     }, current())));
 
     final suppressed = spec.suppressed;
-    if (suppressed == null) message(prefix + "suppressed", "Suppressed slots are driven by HXON");
+    if (suppressed == null) {
+      message(prefix + "suppressed", "Suppressed slots are driven by HXON");
+    }
     else {
       final countText = spec.fields.get("count") ?? draft.locked.get("count") ?? "";
       final count = Math.trunc(Math.min(OccurrencePattern.MAX_COUNT, Float.parse(countText).unwrapOr(0.0)));

@@ -28,9 +28,13 @@ class HobDesign {
       ?rootHeight:Float) {
     if (starts < 1 || gashes < 2) throw "hob needs positive starts and at least two gashes";
     if (!Math.isFinite(outsideDiameter)
-      || outsideDiameter <= 0) throw "hob outside diameter must be finite and positive";
+      || outsideDiameter <= 0) {
+      throw "hob outside diameter must be finite and positive";
+    }
     if (!Math.isFinite(rake)
-      || Math.abs(rake) >= Math.PI / 4) throw "hob rake must be finite and less than pi/4 in magnitude";
+      || Math.abs(rake) >= Math.PI / 4) {
+      throw "hob rake must be finite and less than pi/4 in magnitude";
+    }
     this.rack = rack;
     this.starts = starts;
     this.outsideDiameter = outsideDiameter;
@@ -39,7 +43,7 @@ class HobDesign {
     // The complete recovered rake region includes the cutter-root blend.
     var upper = rack.rootSamples();
     if (upper.length == 0) upper = rack.flankSamples();
-    this.rootHeight = rootHeight == null ? upper[upper.length - 1].y : rootHeight;
+    this.rootHeight = rootHeight ?? upper[upper.length - 1].y;
     normalRegion = rack.cutterRegion(this.rootHeight);
     var tipHeight = -rack.cornerSamples()[0].y;
     pitchDiameter = outsideDiameter - 2 * tipHeight;
@@ -65,7 +69,9 @@ class HobDesign {
     if (gash < 0 || gash >= gashes || thread < 0 || thread >= starts) throw "hob gash or thread index is out of range";
     var rootRadius = pitchDiameter / 2 - rootHeight, toothHeight = outsideDiameter / 2 - rootRadius;
     if (!Math.isFinite(behind) || behind < 0
-      || !Math.isFinite(tipRelief) || tipRelief < 0 || tipRelief >= toothHeight) throw "invalid hob backing section";
+      || !Math.isFinite(tipRelief) || tipRelief < 0 || tipRelief >= toothHeight) {
+      throw "invalid hob backing section";
+    }
     var phase = 2 * Math.PI * gash / gashes;
     var result:Array<Vec3> = [];
     for (p in normalRegion) {

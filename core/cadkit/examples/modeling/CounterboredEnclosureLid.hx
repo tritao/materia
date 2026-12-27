@@ -16,7 +16,7 @@ class CounterboredEnclosureLid {
   public private(set) var holes:LinearPatternFeature;
   public private(set) var finish:BooleanFeature;
 
-  private static inline var EDGE_CLEARANCE:Float = 6;
+  private static inline final EDGE_CLEARANCE:Float = 6;
 
   public function new() {
     var built = build();
@@ -76,7 +76,9 @@ class CounterboredEnclosureLid {
 
   public function resize(width:Float, depth:Float, thickness:Float):Void {
     if (width <= 2 * EDGE_CLEARANCE + 8 || depth <= 2 * EDGE_CLEARANCE + 8
-      || thickness <= 2) throw new ParametricError("lid dimensions must contain the counterbored holes");
+      || thickness <= 2) {
+      throw new ParametricError("lid dimensions must contain the counterbored holes");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("lid.width").set(width);

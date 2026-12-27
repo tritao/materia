@@ -41,7 +41,7 @@ class TendingElectricEdgeExecutor {
   final edges:Array<TendingElectricEdge>;
   final driver:TendingElectricEdgeDriver;
   final jointTolerance:Float;
-  final beforeEdge:Null<TendingElectricEdge->Void>;
+  final beforeEdge:Null<(TendingElectricEdge) -> Void>;
   var index = 0;
   var started = false;
   var elapsed = 0.0;
@@ -54,7 +54,7 @@ class TendingElectricEdgeExecutor {
   public function new(edges:Array<TendingElectricEdge>,
       driver:TendingElectricEdgeDriver,
       jointTolerance:Float = 1e-8,
-      ?beforeEdge:TendingElectricEdge->Void) {
+      ?beforeEdge:(TendingElectricEdge) -> Void) {
     if (edges.length == 0 || driver == null) throw "Electric executor needs edges and feedback driver";
     if (!Math.isFinite(jointTolerance) || jointTolerance <= 0) throw "Invalid joint observation tolerance";
     this.edges = edges;

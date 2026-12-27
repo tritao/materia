@@ -50,14 +50,18 @@ class Orthographic {
       if (building.raft != null) addRaftFoundation(building.raft);
     }
     for (level in building.storeys) addStorey(building, level);
-    for (s in building.stairs) for (p in s.pieces)
-      prism(s.spec.id, Flight, s.bottom, p.horizontal, p.vertical, p.path, p.low, p.high);
-    for (b in building.beams)
+    for (s in building.stairs) {
+      for (p in s.pieces)
+        prism(s.spec.id, Flight, s.bottom, p.horizontal, p.vertical, p.path, p.low, p.high);
+    }
+    for (b in building.beams) {
       box(b.spec.id, Girder, b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(),
         b.bottom, b.bottom + b.spec.depth);
-    for (c in building.columns)
+    }
+    for (c in building.columns) {
       box(c.id, Post, c.left(), c.south(), c.left() + c.width, c.south() + c.depth,
         c.bottom, c.bottom * 1.0 + c.height);
+    }
     for (r in building.roofs) addRoof(r);
     finalizeBoundsAndSite(building);
   }
@@ -97,11 +101,15 @@ class Orthographic {
   }
 
   function addPads(building:Building):Void {
-    for (pad in building.pads) for (p in pad.parts) {
-      if (p.path == null) box(pad.id, Floor, p.west, p.south, p.east, p.north, p.bottom, p.top);
-      else {
-        final hits = polygonHits(p.path, pad.id, Floor, p.bottom, p.top);
-        if (hits.length == 2 && hits[1] > hits[0]) add(pad.id, Floor, hits[0], hits[1], p.bottom, p.top);
+    for (pad in building.pads) {
+      for (p in pad.parts) {
+        if (p.path == null) {
+          box(pad.id, Floor, p.west, p.south, p.east, p.north, p.bottom, p.top);
+        }
+        else {
+          final hits = polygonHits(p.path, pad.id, Floor, p.bottom, p.top);
+          if (hits.length == 2 && hits[1] > hits[0]) add(pad.id, Floor, hits[0], hits[1], p.bottom, p.top);
+        }
       }
     }
   }
@@ -136,7 +144,9 @@ class Orthographic {
         }
         end = next.right;
       }
-      if (path.length == 2) add(strip.id, Floor, first.left, end, base, strip.top);
+      if (path.length == 2) {
+        add(strip.id, Floor, first.left, end, base, strip.top);
+      }
       else {
         path.push({u: end, z: base});
         path.push({u: end, z: strip.top});
@@ -273,8 +283,10 @@ class Orthographic {
             depth);
         } else {
           addPolygonOpeningBand(part, o, first, sill, 0, o.width, 0, part.depth, -o.cutBelow(), o.height, null);
-          if (o.lintelHeight > 0) addPolygonOpeningBand(part, o, first, sill, -o.bearing(), o.width + o.bearing(), 0,
-            part.depth, o.height, o.height + o.lintelHeight, null);
+          if (o.lintelHeight > 0) {
+            addPolygonOpeningBand(part, o, first, sill, -o.bearing(), o.width + o.bearing(), 0,
+              part.depth, o.height, o.height + o.lintelHeight, null);
+          }
           insertPieces(o, part.depth, (k, l, r, a, b, pz, h) -> addPolygonOpeningBand(part, o, first, sill, l, r, a, b,
             pz, h, k));
         }
@@ -296,10 +308,12 @@ class Orthographic {
             low, low + part.layer.thickness, null, part.layer, i));
         }
       }
-      if (!exterior) for (cut in slab.pockets) {
-        final x = p.x + cut.x, y = p.y + cut.y;
-        if (alongX ? offset >= y && offset < y + cut.depth : offset >= x && offset < x + cut.width)
-          subtract(firstSlab, true, alongX ? x : y, alongX ? x + cut.width : y + cut.depth, z - cut.drop, z);
+      if (!exterior) {
+        for (cut in slab.pockets) {
+          final x = p.x + cut.x, y = p.y + cut.y;
+          if (alongX ? offset >= y && offset < y + cut.depth : offset >= x && offset < x + cut.width)
+            subtract(firstSlab, true, alongX ? x : y, alongX ? x + cut.width : y + cut.depth, z - cut.drop, z);
+        }
       }
     }
   }
@@ -327,9 +341,11 @@ class Orthographic {
         final gap = opening.installationGap;
         subtract(first, alongX != w.vertical, start - gap, end + gap, sill - opening.cutBelow() - gap,
           sill + opening.height + gap);
-        if (opening.lintelHeight > 0) subtract(first, alongX != w.vertical,
-          start - opening.bearing(), end + opening.bearing(), sill + opening.height,
-          sill + opening.height + opening.lintelHeight);
+        if (opening.lintelHeight > 0) {
+          subtract(first, alongX != w.vertical,
+            start - opening.bearing(), end + opening.bearing(), sill + opening.height,
+            sill + opening.height + opening.lintelHeight);
+        }
       }
       if (!exterior && head != null && w.openings.length > 0) wallProfile(w, head, head.base);
       if (!exterior && (w.assembly.layers.length > 1 || w.assembly.layers[0].definition != null))
@@ -340,47 +356,55 @@ class Orthographic {
 
   function addRoof(r:Roof):Void {
     cover(r);
-    for (part in r.trim) for (s in part.sleeves) sleeve(r.owner(part), s, part.layer);
-    for (part in r.trim) for (p in part.prisms)
-      prism(r.owner(part), Cover, 0, false, p.vertical, p.path, p.start, p.end, part.layer);
-    for (part in r.trim) for (w in part.wedges) {
-      final lowProfiles = w.bottom.profiles(alongX, exterior ? null : offset, !exterior, fromHigh);
-      final highProfiles = w.top.profiles(alongX, exterior ? null : offset);
-      if (lowProfiles.length == 0 || highProfiles.length == 0) continue;
-      final basePath = lowProfiles[0].copy();
-      final upper = highProfiles[0];
-      upper.reverse();
-      for (p in upper) basePath.push(p);
-      var l = Math.POSITIVE_INFINITY, h = Math.NEGATIVE_INFINITY, lo = l, hi = h, depth = l;
-      for (v in w.bottom.faces[0]) depth = Math.min(depth, (alongX ? v.y : v.x) * (fromHigh ? -1 : 1));
-      final path = [for (p in basePath) reverse ? {u: -p.u, z: p.z} : p];
-      for (p in path) {
-        l = Math.min(l, p.u);
-        h = Math.max(h, p.u);
-        lo = Math.min(lo, p.z);
-        hi = Math.max(hi, p.z);
-      }
-      final face = new SectionFace(r.owner(part), Cover, l, h, lo, hi, path, part.layer, 1);
-      if (exterior) layers.push({face: face, depth: depth, order: layers.length});
-      else faces.push(face);
+    for (part in r.trim) {
+      for (s in part.sleeves) sleeve(r.owner(part), s, part.layer);
     }
-    for (part in r.trim) for (face in part.panels.faces) {
-      final section = new RoofPanels([face]);
-      var depth = Math.POSITIVE_INFINITY;
-      for (p in face) depth = Math.min(depth, (alongX ? p.y : p.x) * (fromHigh ? -1 : 1));
-      for (path in section.profiles(alongX, exterior ? null : offset)) {
-        final l = path[0].u, h = path[path.length - 1].u;
-        final rawOutline = Roof.band(path, 0, part.height);
-        var lo = rawOutline[0].z, hi = lo;
-        final outline = [for (p in rawOutline) reverse ? {u: -p.u, z: p.z} : p];
-        for (p in outline) {
+    for (part in r.trim) {
+      for (p in part.prisms)
+        prism(r.owner(part), Cover, 0, false, p.vertical, p.path, p.start, p.end, part.layer);
+    }
+    for (part in r.trim) {
+      for (w in part.wedges) {
+        final lowProfiles = w.bottom.profiles(alongX, exterior ? null : offset, !exterior, fromHigh);
+        final highProfiles = w.top.profiles(alongX, exterior ? null : offset);
+        if (lowProfiles.length == 0 || highProfiles.length == 0) continue;
+        final basePath = lowProfiles[0].copy();
+        final upper = highProfiles[0];
+        upper.reverse();
+        for (p in upper) basePath.push(p);
+        var l = Math.POSITIVE_INFINITY, h = Math.NEGATIVE_INFINITY, lo = l, hi = h, depth = l;
+        for (v in w.bottom.faces[0]) depth = Math.min(depth, (alongX ? v.y : v.x) * (fromHigh ? -1 : 1));
+        final path = [for (p in basePath) reverse ? {u: -p.u, z: p.z} : p];
+        for (p in path) {
+          l = Math.min(l, p.u);
+          h = Math.max(h, p.u);
           lo = Math.min(lo, p.z);
           hi = Math.max(hi, p.z);
         }
-        final f = new SectionFace(r.owner(part), Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline,
-          part.layer, 1);
-        if (exterior) layers.push({face: f, depth: depth, order: layers.length});
-        else faces.push(f);
+        final face = new SectionFace(r.owner(part), Cover, l, h, lo, hi, path, part.layer, 1);
+        if (exterior) layers.push({face: face, depth: depth, order: layers.length});
+        else faces.push(face);
+      }
+    }
+    for (part in r.trim) {
+      for (face in part.panels.faces) {
+        final section = new RoofPanels([face]);
+        var depth = Math.POSITIVE_INFINITY;
+        for (p in face) depth = Math.min(depth, (alongX ? p.y : p.x) * (fromHigh ? -1 : 1));
+        for (path in section.profiles(alongX, exterior ? null : offset)) {
+          final l = path[0].u, h = path[path.length - 1].u;
+          final rawOutline = Roof.band(path, 0, part.height);
+          var lo = rawOutline[0].z, hi = lo;
+          final outline = [for (p in rawOutline) reverse ? {u: -p.u, z: p.z} : p];
+          for (p in outline) {
+            lo = Math.min(lo, p.z);
+            hi = Math.max(hi, p.z);
+          }
+          final f = new SectionFace(r.owner(part), Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline,
+            part.layer, 1);
+          if (exterior) layers.push({face: f, depth: depth, order: layers.length});
+          else faces.push(f);
+        }
       }
     }
   }
@@ -401,31 +425,44 @@ class Orthographic {
         top = Math.max(top, f.top);
       }
     }
-    if (!exterior) for (issue in building.drainageIssues) for (piece in issue.volumes) {
-      final path = piece.section(alongX, offset);
-      if (path.length > 0) channelConflicts.push({
-        path: path,
-        message: issue.message,
-        concrete: issue.kind == "channelFoundation"
-      });
+    if (!exterior) {
+      for (issue in building.drainageIssues) {
+        for (piece in issue.volumes) {
+          final path = piece.section(alongX, offset);
+          if (path.length > 0) {
+            channelConflicts.push({
+              path: path,
+              message: issue.message,
+              concrete: issue.kind == "channelFoundation"
+            });
+          }
+        }
+      }
     }
     final work = building.earthworks;
     if (!exterior && work != null && building.terrain != null)
       retainingFaces(building.terrain.id + ":derived:retaining", work.wallSection(alongX, offset));
-    if (!exterior && work != null) for (s in work.section(alongX, offset)) {
-      proposed.push({u: alongX ? s.a.x : s.a.y, z: s.a.z, endU: alongX ? s.b.x : s.b.y, endZ: s.b.z});
-      bottom = Math.min(bottom, Math.min(s.a.z, s.b.z));
-      top = Math.max(top, Math.max(s.a.z, s.b.z));
+    if (!exterior && work != null) {
+      for (s in work.section(alongX, offset)) {
+        proposed.push({u: alongX ? s.a.x : s.a.y, z: s.a.z, endU: alongX ? s.b.x : s.b.y, endZ: s.b.z});
+        bottom = Math.min(bottom, Math.min(s.a.z, s.b.z));
+        top = Math.max(top, Math.max(s.a.z, s.b.z));
+      }
     }
     final terrain = building.terrain;
-    if (!exterior && terrain != null) for (s in terrain.section(alongX, offset)) {
-      final u = alongX ? s.a.x : s.a.y, endU = alongX ? s.b.x : s.b.y;
-      if (faces.length == 0 && ground.length == 0) left = right = u;
-      ground.push({u: u, z: s.a.z, endU: endU, endZ: s.b.z});
-      left = Math.min(left, Math.min(u, endU));
-      right = Math.max(right, Math.max(u, endU));
-      bottom = Math.min(bottom, Math.min(s.a.z, s.b.z));
-      top = Math.max(top, Math.max(s.a.z, s.b.z));
+    if (!exterior && terrain != null) {
+      for (s in terrain.section(alongX, offset)) {
+        final u = alongX ? s.a.x : s.a.y, endU = alongX ? s.b.x : s.b.y;
+        if (faces.length == 0 && ground.length == 0) {
+          left = u;
+          right = u;
+        }
+        ground.push({u: u, z: s.a.z, endU: endU, endZ: s.b.z});
+        left = Math.min(left, Math.min(u, endU));
+        right = Math.max(right, Math.max(u, endU));
+        bottom = Math.min(bottom, Math.min(s.a.z, s.b.z));
+        top = Math.max(top, Math.max(s.a.z, s.b.z));
+      }
     }
   }
 
@@ -481,14 +518,20 @@ class Orthographic {
       final a = edge(l), b = edge(h);
       final f = new SectionFace(id, Cover, Math.min(a.u, b.u), Math.max(a.u, b.u),
         Math.min(a.z, b.z), Math.max(a.z, b.z) + s.height, Roof.band([a, b], 0, s.height), layer, 1);
-      if (exterior) layers.push({
-        face: f,
-        depth: (fromHigh ? -depth : depth) - (alongX ? s.depth : s.width) / 2,
-        order: layers.length
-      });
-      else faces.push(f);
+      if (exterior) {
+        layers.push({
+          face: f,
+          depth: (fromHigh ? -depth : depth) - (alongX ? s.depth : s.width) / 2,
+          order: layers.length
+        });
+      }
+      else {
+        faces.push(f);
+      }
     }
-    if (bore == 0) face(centre - half, centre + half);
+    if (bore == 0) {
+      face(centre - half, centre + half);
+    }
     else {
       face(centre - half, centre - bore);
       face(centre + bore, centre + half);
@@ -532,7 +575,7 @@ class Orthographic {
       }
       a = b;
     }
-    hits.sort((x, y) -> x < y ? -1 : x > y ? 1 : 0);
+    hits.sort((x, y) -> std.Comparison.compare(x, y));
     for (i in 0...Math.floor(hits.length / 2)) {
       if (flat) add(id, kind, hits[2 * i], hits[2 * i + 1], base + startDepth, base + endDepth);
       else add(id, kind, startDepth, endDepth, base + hits[2 * i], base + hits[2 * i + 1], layer);
@@ -584,10 +627,14 @@ class Orthographic {
       final start = o.inside == 1 ? -o.shadeProjection : t;
       piece(WallBody, 0, o.width, start, start + o.shadeProjection, o.height, o.height + o.shadeHeight());
     }
-    if (o.sillThickness > 0) piece(WallBody, 0, o.width, o.inside == 1 ? -o.sillProjection : 0,
-      t + (o.inside == 1 ? 0 : o.sillProjection), -o.sillThickness, 0);
-    if (o.lintelHeight > 0) piece(Girder, -o.bearing(), o.width + o.bearing(), 0, t, o.height,
-      o.height + o.lintelHeight);
+    if (o.sillThickness > 0) {
+      piece(WallBody, 0, o.width, o.inside == 1 ? -o.sillProjection : 0,
+        t + (o.inside == 1 ? 0 : o.sillProjection), -o.sillThickness, 0);
+    }
+    if (o.lintelHeight > 0) {
+      piece(Girder, -o.bearing(), o.width + o.bearing(), 0, t, o.height,
+        o.height + o.lintelHeight);
+    }
     if (exterior) return;
     final f = o.frame(), h = o.height - f;
     final door = o.kind == "door";
@@ -601,7 +648,9 @@ class Orthographic {
         final x = o.trackStart(i), centre = y + d * (i == 0 ? 0.25 : 0.75);
         piece(door ? Door : Window, x, x + o.clearWidth() / 2, centre - pane / 2, centre + pane / 2, bottom, h);
       }
-    } else if (door) piece(Door, f, o.width - f, y + (d - pane) / 2, y + (d + pane) / 2, bottom, h);
+    } else if (door) {
+      piece(Door, f, o.width - f, y + (d - pane) / 2, y + (d + pane) / 2, bottom, h);
+    }
     else {
       final centre = o.hinged() ? y + d / 2 + o.inside * (d - o.sashDepth(d)) / 2 : y + d / 2;
       final cols = o.hinged() ? 1 : o.mullions + 1;
@@ -727,7 +776,8 @@ class Orthographic {
     if (!exterior) {
       final path = r.section(alongX, offset);
       if (path.length == 0) return;
-      low = high = path[0].z;
+      low = path[0].z;
+      high = path[0].z;
       for (p in path) {
         low = Math.min(low, p.z);
         high = Math.max(high, p.z);

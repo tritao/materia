@@ -17,19 +17,23 @@ class CncTestCompiler {
     var diagnostics = ir.diagnostics.copy();
     var program:Null<MotionProgram> = null;
     var sourceMap = new ToolpathSourceMap();
-    if (ir.program.ops.length > 0) try {
-      var lowered = ToolpathMotion.lower(ir.program, rig.binding);
-      program = lowered.program;
-      sourceMap = lowered.sourceMap;
-      for (warning in lowered.diagnostics) diagnostics.push(new CncDiagnostic(Warning,
-        warning.code,
-        warning.provenance,
-        warning.message));
-    } catch (error:Exception) {
-      diagnostics.push(new CncDiagnostic(Error,
-        "CNC_LOWER",
-        new toolpathkit.path.Provenance(1, 1, 0),
-        '$error'));
+    if (ir.program.ops.length > 0) {
+      try {
+        var lowered = ToolpathMotion.lower(ir.program, rig.binding);
+        program = lowered.program;
+        sourceMap = lowered.sourceMap;
+        for (warning in lowered.diagnostics) {
+          diagnostics.push(new CncDiagnostic(Warning,
+            warning.code,
+            warning.provenance,
+            warning.message));
+        }
+      } catch (error:Exception) {
+        diagnostics.push(new CncDiagnostic(Error,
+          "CNC_LOWER",
+          new toolpathkit.path.Provenance(1, 1, 0),
+          '$error'));
+      }
     }
     diagnostics.sort((a, b) -> {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
@@ -42,7 +46,9 @@ class CncTestCompiler {
 
   public function compile(source:String):MotionProgram {
     var result = compileDetailed(source);
-    for (diagnostic in result.diagnostics) if (diagnostic.severity == Error) throw diagnostic.toString();
+    for (diagnostic in result.diagnostics) {
+      if (diagnostic.severity == Error) throw diagnostic.toString();
+    }
     if (result.program == null) throw "G-code contains no executable motion or barrier";
     return result.program;
   }

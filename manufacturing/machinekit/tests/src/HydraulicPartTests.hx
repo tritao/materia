@@ -17,31 +17,35 @@ class HydraulicPartTests {
     var millingRegistry = machinekit.milling.MillingComponents.registry();
     machinekit.hydraulic.HydraulicComponents.register(millingRegistry);
     machinekit.pneumatic.PneumaticComponents.register(millingRegistry);
-    for (distributed in [false, true]) for (reversed in [false, true]) {
-      var assembly = fixture(reversed, 10000000, distributed);
-      var drive = compiled(assembly);
-      close(drive.pressurePa, 10000000, "regulated hydraulic service");
-      close(drive.bore, 160, "installed cylinder bore");
-      close(drive.rod, 100, "installed rod diameter");
-      close(drive.stroke, 100, "installed guide travel");
-      switch drive.control {
-        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
-          close(approachSpeed, 80, "approach phase");
-          close(workingSpeed, 8, "working phase");
-          close(returnSpeed, 70, "return phase");
-          close(changePoint, 68.5, "explicit speed-change travel");
-        case _:
-          throw "Expected hydraulic control";
+    for (distributed in [false, true]) {
+      for (reversed in [false, true]) {
+        var assembly = fixture(reversed, 10000000, distributed);
+        var drive = compiled(assembly);
+        close(drive.pressurePa, 10000000, "regulated hydraulic service");
+        close(drive.bore, 160, "installed cylinder bore");
+        close(drive.rod, 100, "installed rod diameter");
+        close(drive.stroke, 100, "installed guide travel");
+        switch drive.control {
+          case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+            close(approachSpeed, 80, "approach phase");
+            close(workingSpeed, 8, "working phase");
+            close(returnSpeed, 70, "return phase");
+            close(changePoint, 68.5, "explicit speed-change travel");
+          case _:
+            throw "Expected hydraulic control";
+        }
+        if (drive.channelA != (reversed ? "valve/coilB" : "valve/coilA")
+          || drive.channelB != (reversed ? "valve/coilA" : "valve/coilB")
+          || drive.extendSign != 1) {
+          throw "Hydraulic hose routing did not map full-bore and annular coils";
+        }
+        MachineAssemblyDescriptionTests.roundTrip(assembly,
+          reversed ? "reversed hydraulic hoses" : "hydraulic service",
+          false,
+          millingRegistry);
+        var rebuilt = MachineAssembly.decode(assembly.encode(), millingRegistry);
+        close(hydraulic(compiled(rebuilt)).changePoint, 68.5, "phase profile reconstructed from current schema");
       }
-      if (drive.channelA != (reversed ? "valve/coilB" : "valve/coilA")
-        || drive.channelB != (reversed ? "valve/coilA" : "valve/coilB")
-        || drive.extendSign != 1) throw "Hydraulic hose routing did not map full-bore and annular coils";
-      MachineAssemblyDescriptionTests.roundTrip(assembly,
-        reversed ? "reversed hydraulic hoses" : "hydraulic service",
-        false,
-        millingRegistry);
-      var rebuilt = MachineAssembly.decode(assembly.encode(), millingRegistry);
-      close(hydraulic(compiled(rebuilt)).changePoint, 68.5, "phase profile reconstructed from current schema");
     }
     close(compiled(fixture(false, 0)).pressurePa, 0, "unpressurized service remains explicit");
     var original = fixture(false, 10000000, true);
@@ -71,7 +75,9 @@ class HydraulicPartTests {
     outer.include("press", original);
     var nested = compiled(outer);
     if (nested.channelA != "press/valve/coilA"
-      || nested.channelB != "press/valve/coilB") throw "Nested hydraulic bindings did not scope valve channels";
+      || nested.channelB != "press/valve/coilB") {
+      throw "Nested hydraulic bindings did not scope valve channels";
+    }
     close(hydraulic(nested).changePoint, 68.5, "nested flow setup retained");
     MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false, millingRegistry);
     var missingPhases = unbound(false, 10000000);
@@ -191,19 +197,23 @@ class HydraulicPartTests {
     assembly.addTo(model, "");
     var definition = model.definition("hydraulic-fixture");
     if (definition.actuators == null
-      || definition.actuators.length != 1) throw "Hydraulic fixture lost its cylinder binding";
+      || definition.actuators.length != 1) {
+      throw "Hydraulic fixture lost its cylinder binding";
+    }
     var actuator = definition.actuators[0];
     var drive = actuator.cylinder;
     if (actuator.drive != "cylinder"
-      || drive == null) throw "Cylinder binding did not compile a typed hydraulic drive";
+      || drive == null) {
+      throw "Cylinder binding did not compile a typed hydraulic drive";
+    }
     close(actuator.maxEffort, drive.pressurePa * 0.020106192982974676, "derived installed full-bore effort");
     close(actuator.maxRate, 80, "maximum phase rate");
     return drive;
   }
-  static function refuses(action:Void->Void, reason:String):Void {
+  static function refuses(action:() -> Void, reason:String):Void {
     var failure:Null<String> = null;
     try action() catch (error:Exception) failure = '$error';
-    if (failure == null || failure.indexOf(reason) < 0) throw 'Expected refusal "$reason", got "$failure"';
+    if (failure == null || !failure.contains(reason)) throw 'Expected refusal "$reason", got "$failure"';
   }
   static function close(actual:Float, expected:Float, message:String):Void {
     if (!Math.isFinite(actual) || Math.abs(actual - expected) > 1e-6) throw '$message: expected $expected, got $actual';

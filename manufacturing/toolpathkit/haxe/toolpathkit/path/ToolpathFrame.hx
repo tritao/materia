@@ -17,7 +17,7 @@ import toolpathkit.tool.ToolLibrary;
   shifted tip rather than being silently trusted.
 
   Call `advance` with each operation in order, before using its geometry.
-**/
+ **/
 class ToolpathFrame {
   public private(set) var setup:Setup;
   /** The tool number in the spindle; -1 before the first tool change. */
@@ -41,7 +41,9 @@ class ToolpathFrame {
     switch op {
       case SetSetup(id, _):
         var next:Null<Setup> = null;
-        for (candidate in setups) if (candidate.id == id) next = candidate;
+        for (candidate in setups) {
+          if (candidate.id == id) next = candidate;
+        }
         if (next == null) throw 'Unknown setup $id';
         setup = next;
       case ToolChange(number, _):
@@ -61,7 +63,7 @@ class ToolpathFrame {
   /**
     Both physical station points, with the wire frame and optional work
     origin applied. G53-style machine moves omit the setup work origin.
-  **/
+   **/
   public function wirePoints(geometry:PathGeometry, distance:Float,
       machineMove:Bool = false):RuledGeometry.StationPoints {
     var wire = setup.wireFrame;
@@ -80,7 +82,7 @@ class ToolpathFrame {
   /** Z translation from a programmed point to the physical tool tip. */
   public function tipShift():Float {
     var loaded = tool();
-    return toolLength - (loaded == null ? 0.0 : loaded.length);
+    return toolLength - (loaded?.length ?? 0.0);
   }
 
   /** Translation from a programmed point to the tool tip in work coordinates. */

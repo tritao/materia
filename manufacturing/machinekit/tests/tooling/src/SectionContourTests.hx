@@ -25,7 +25,7 @@ class SectionContourTests {
       check(section.length == 2 && section[0].depth == 0 && section[1].depth == 1,
         "section retains outer material and its circular hole: " + summary);
       near(G.area(section[0].contour) - G.area(section[1].contour), 300 * Math.PI, "exact annular section area");
-      check(section[0].contour.length == 2 && section[0].contour.filter(segment -> segment.center == null).length == 0,
+      check(section[0].contour.length == 2 && !section[0].contour.any(segment -> segment.center == null),
         "full circles remain exact half arcs");
       var nested = scope.own(PartRecordings.evaluate(b -> b.unionAll([
         b.subtract(b.cylinder(20, 40), b.cylinder(10, 40)),
@@ -113,7 +113,7 @@ class SectionContourTests {
         if (curve.layer == "INSIDE_PROFILE") insideArea += curve.segment.area();
       }
       near(outsideArea - insideArea, 600 * Math.PI, "DXF section geometry retains both annular material areas");
-      check(cadkit.drawing.Svg.write(sheet.drawing).indexOf(" A ") >= 0,
+      check(cadkit.drawing.Svg.write(sheet.drawing).contains(" A "),
         "SVG uses existing exact circular drawing entities");
       var tilted = F.fromRotationMatrix(0,
         0,
@@ -121,7 +121,7 @@ class SectionContourTests {
         [1, 0, 0, 0, Math.sqrt(0.5), -Math.sqrt(0.5), 0, Math.sqrt(0.5), Math.sqrt(0.5)]);
       var failure = "";
       try S.section(outer, tilted, "elliptical-cut") catch (error:Exception) failure = '$error';
-      check(failure.indexOf("elliptical-cut") >= 0 && failure.indexOf("Unsupported section curve") >= 0,
+      check(failure.contains("elliptical-cut") && failure.contains("Unsupported section curve"),
         "an elliptical section is reported by source ID instead of polygonized");
     }
     println("SectionContourTests: " + assertions + " assertions passed");

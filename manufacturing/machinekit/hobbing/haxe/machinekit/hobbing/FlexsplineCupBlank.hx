@@ -54,8 +54,9 @@ class FlexsplineCupBlank extends MachineComponent {
       || parameterNumber("boreToleranceUpper") <= 0 || parameterNumber("boreRoundness") <= 0
       || parameterNumber("boreCylindricity") < parameterNumber("boreRoundness")
       || parameterNumber("wallVariation") <= 0
-      || parameterNumber("wallVariation") >= parameterNumber("bodyOutside") / 2 - parameterNumber("bore") / 2)
+      || parameterNumber("wallVariation") >= parameterNumber("bodyOutside") / 2 - parameterNumber("bore") / 2) {
       throw "invalid flexspline cup dimensions";
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));

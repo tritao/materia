@@ -47,7 +47,7 @@ class OperatorProfileCodec {
 
   public static function fromRecord(value:JsonValue):OperatorProfile {
     var record = value.asObject();
-    var version = record == null ? null : record.field("schemaVersion");
+    var version = record?.field("schemaVersion");
     var validVersion = version != null && switch version {
       case Integer(v):
         v == OperatorProfile.CURRENT_VERSION;
@@ -58,7 +58,9 @@ class OperatorProfileCodec {
     };
     if (!validVersion) throw "Unsupported OperatorProfile schema version";
     if (record == null) throw "Unsupported OperatorProfile schema version";
-    for (entry in record) if (!FIELDS.contains(entry.name)) throw 'Invalid OperatorProfile field ${entry.name}';
+    for (entry in record) {
+      if (!FIELDS.contains(entry.name)) throw 'Invalid OperatorProfile field ${entry.name}';
+    }
     var pendant:Array<Null<String>> = [];
     for (item in list(record, "pendantAxes")) {
       switch item {
@@ -168,7 +170,7 @@ class OperatorProfileCodec {
   static function required(obj:JsonObject, name:String):JsonValue {
     if (!obj.has(name)) throw 'Missing OperatorProfile field $name';
     var field = obj.field(name);
-    return field == null ? JsonValue.Null : field;
+    return field ?? JsonValue.Null;
   }
   static function list(obj:JsonObject, name:String):Array<JsonValue> {
     var result = required(obj, name);

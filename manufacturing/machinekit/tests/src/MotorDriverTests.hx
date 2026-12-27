@@ -6,7 +6,7 @@ class MotorDriverTests {
   static function check(condition:Bool, message:String):Void {
     if (!condition) throw message;
   }
-  static function rejects(build:Void->MotorDriver, message:String):Void {
+  static function rejects(build:() -> MotorDriver, message:String):Void {
     var failed = false;
     try {
       build();
@@ -21,7 +21,7 @@ class MotorDriverTests {
       var metadata = MotorDriver.catalog().metadata(name);
       var vendor = name == machinekit.motion.ErobActuatorData.INTEGRATED_AMPLIFIER
         || name.startsWith("LEADSHINE-");
-      var expected:machinekit.catalog.CatalogMetadata.Conformance = vendor ? NominalEnvelope : GenericApproximation;
+      var expected:Conformance = vendor ? NominalEnvelope : GenericApproximation;
       check(metadata.conformance == expected
         && (!name.startsWith("LEADSHINE-") || metadata.source == MotorDriver.LEADSHINE_EL7),
         '$name declares ${expected} catalogue provenance');
@@ -30,10 +30,14 @@ class MotorDriverTests {
       if (driverType == null) throw 'Missing component type for $name';
       var rebuilt = cast(driverType.create(driver.values()), MotorDriver);
       var loop = rebuilt.rating.currentLoop;
-      if (name == "GENERIC-LV-SERVO-AMP" || name == "GENERIC-400V-SERVO-AMP") check(loop != null
-        && loop.bandwidthHz == 1000.0 && loop.source.indexOf("engineering assumption, generic drive") >= 0,
-        "Only the named LV and 400 V generic amplifiers carry the approved sourced current-loop assumption");
-      else check(loop == null, "An unstated drive current loop stays unknown");
+      if (name == "GENERIC-LV-SERVO-AMP" || name == "GENERIC-400V-SERVO-AMP") {
+        check(loop != null
+          && loop.bandwidthHz == 1000.0 && loop.source.contains("engineering assumption, generic drive"),
+          "Only the named LV and 400 V generic amplifiers carry the approved sourced current-loop assumption");
+      }
+      else {
+        check(loop == null, "An unstated drive current loop stays unknown");
+      }
       check(rebuilt.current.amps() == driver.current.amps() && rebuilt.microsteps == driver.microsteps
         && rebuilt.statedVoltage == driver.statedVoltage && rebuilt.port("power").required,
         "Driver settings and wired source requirement must survive recipes");

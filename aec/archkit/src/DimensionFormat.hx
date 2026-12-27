@@ -11,14 +11,14 @@ class DimensionFormat {
   final factor:Int;
 
   // Pens and witness extensions are measured on paper, independently of model scale.
-  public static inline var linePen = 0.18;
-  public static inline var witnessPen = 0.13;
-  public static inline var witnessLength = 4.0;
-  public static inline var witnessOverrun = 1.3;
-  public static inline var tickPen = 0.28;
-  public static inline var tickHalf = 0.85;
-  public static inline var dotRadius = 0.6;
-  public static inline var screenScale = 5.0;
+  public static inline final linePen = 0.18;
+  public static inline final witnessPen = 0.13;
+  public static inline final witnessLength = 4.0;
+  public static inline final witnessOverrun = 1.3;
+  public static inline final tickPen = 0.28;
+  public static inline final tickHalf = 0.85;
+  public static inline final dotRadius = 0.6;
+  public static inline final screenScale = 5.0;
 
   public static function arrowLength(span:Float):Float return Math.min(2.5, span * 0.3);
 

@@ -19,7 +19,7 @@ enum InterfaceStockResult {
 
 class InterfaceStocks {
   /** Numerical source-geometry identity threshold, not a stock design allowance. */
-  static inline var EPS_MM = 1e-8;
+  static inline final EPS_MM = 1e-8;
 
   public static function assess(body:InsertBody, authored:InterfaceRequirement):InterfaceStockResult {
     InsertSpec.InsertBodyCodec.validate(body);
@@ -33,17 +33,19 @@ class InterfaceStocks {
     };
     var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
     if (axis
-      == null)
+      == null) {
       return Unsupported("Finishing stock on a non-axis-aligned interface requires an exact finite face profile");
+    }
     var dimensions = switch body {
       case Primitive(solid):
         switch solid {
           case Box(width, depth, height):
             {width: width, depth: depth, height: height};
           case Cylinder(_, height):
-            if (axis != 2 || requirement.route != InterfaceRoute.AsSupplied
-              && requirement.route != InterfaceRoute.AsCast)
+            if (axis != 2 || (requirement.route != InterfaceRoute.AsSupplied
+              && requirement.route != InterfaceRoute.AsCast)) {
               return Unsupported("Non-box finishing layers require an exact profile-capable stock model");
+            }
             var boundary = normal.z > 0 ? height : 0.0;
             return Math.abs(frame.z - boundary)
               <= EPS_MM ? NoLayer : Invalid("As-made interface is not on the cylindrical end face");
@@ -70,18 +72,28 @@ class InterfaceStocks {
     var sign = normals[axis] > 0 ? 1.0 : -1.0, outer = sign > 0 ? high[axis] : low[axis], finished = coordinates[axis];
     var offset = sign * (outer - finished);
     if (requirement.route == InterfaceRoute.AsSupplied
-      || requirement.route == InterfaceRoute.AsCast) return Math.abs(offset)
-      <= EPS_MM ? NoLayer : Invalid("As-made interface is not on the insert boundary");
+      || requirement.route == InterfaceRoute.AsCast) {
+      return Math.abs(offset)
+        <= EPS_MM ? NoLayer : Invalid("As-made interface is not on the insert boundary");
+    }
     if (requirement.allowanceMm
-      == 0) return Invalid("Finishing requires a declared positive stock thickness or replication gap");
+      == 0) {
+      return Invalid("Finishing requires a declared positive stock thickness or replication gap");
+    }
     if (requirement.allowanceMm
-      <= EPS_MM) return Unsupported("Declared finishing layer is below source-geometry resolution");
+      <= EPS_MM) {
+      return Unsupported("Declared finishing layer is below source-geometry resolution");
+    }
     var addition = requirement.route == InterfaceRoute.Replicated;
     var actual = addition ? -offset : offset;
-    if (Math.abs(actual - requirement.allowanceMm) > EPS_MM) return Invalid("Declared allowance "
-      + requirement.allowanceMm + " mm differs from the modeled layer " + actual + " mm");
+    if (Math.abs(actual - requirement.allowanceMm) > EPS_MM) {
+      return Invalid("Declared allowance "
+        + requirement.allowanceMm + " mm differs from the modeled layer " + actual + " mm");
+    }
     if (!addition && sign * (finished - (sign
-      > 0 ? low[axis] : high[axis])) <= EPS_MM) return Invalid("Finished interface leaves no retained insert material");
+      > 0 ? low[axis] : high[axis])) <= EPS_MM) {
+      return Invalid("Finished interface leaves no retained insert material");
+    }
     var start = low.copy(), size = [dimensions.width, dimensions.depth, dimensions.height];
     start[axis] = Math.min(outer, finished);
     size[axis] = actual;

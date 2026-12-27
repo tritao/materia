@@ -54,35 +54,43 @@ class OutboundScheduler {
   var nextKey:Int = 0;
   var lastLogNs:Int64 = Int64.ofInt(0);
 
-  public function new(transport:TransportHandle, ?budgetBytes:Int = 0) {
+  public function new(transport:TransportHandle, budgetBytes:Int = 0) {
     this.transport = transport;
     var capacity = Int64.toInt(TransportInterop.sendQueue(transport).capacity);
     capacityBytes = capacity;
     this.budgetBytes = budgetBytes == 0 ? (capacity / 2).toInt() : budgetBytes;
     if (capacity <= MIN_ESSENTIAL_RESERVE || this.budgetBytes <= 0 || this.budgetBytes
-      > capacity - MIN_ESSENTIAL_RESERVE) throw "bulk send budget must leave the minimum essential reserve";
+      > capacity - MIN_ESSENTIAL_RESERVE) {
+      throw "bulk send budget must leave the minimum essential reserve";
+    }
   }
 
   public function dropCount(family:OutboundFamily):Int {
     var value = drops.get(family);
-    return value == null ? 0 : value;
+    return value ?? 0;
   }
 
   public function configure(subscriptions:Array<StreamSubscription>):Void {
     var validated:Map<String, Float> = new Map<String, Float>();
-    if (subscriptions != null) for (item in subscriptions) {
-      if (item == null
-        || item.maxRateHz < 0 || !Math.isFinite(item.maxRateHz)) throw "invalid RKF1 stream subscription";
-      if (item.family == OutboundFamily.Essential || item.family == OutboundFamily.Sensor
-        || item.family == OutboundFamily.Camera || item.family == OutboundFamily.Observation) validated.set(item.family,
-        item.maxRateHz);
+    if (subscriptions != null) {
+      for (item in subscriptions) {
+        if (item == null
+          || item.maxRateHz < 0 || !Math.isFinite(item.maxRateHz)) {
+          throw "invalid RKF1 stream subscription";
+        }
+        if (item.family == OutboundFamily.Essential || item.family == OutboundFamily.Sensor
+          || item.family == OutboundFamily.Camera || item.family == OutboundFamily.Observation) {
+          validated.set(item.family,
+            item.maxRateHz);
+        }
+      }
     }
     rates.clear();
     lastOfferNs.clear();
     lastSentNs.clear();
     legacy = subscriptions == null || subscriptions.length == 0;
     if (legacy) return;
-    for (family in validated.keys()) rates.set(family, validated.get(family));
+    for (family => value in validated) rates.set(family, value);
     // A repeated Hello cannot leave unsubscribed bulk data queued.
     for (key in keys.copy()) {
       var slot = slots.get(key);
@@ -167,7 +175,7 @@ class OutboundScheduler {
   }
 
   /** False means a non-capacity transport failure; the caller closes the session. */
-  public function flush(?maxFrames:Int = 64):Bool {
+  public function flush(maxFrames:Int = 64):Bool {
     var attempts = keys.length;
     var sent = 0;
     while (attempts > 0 && keys.length > 0) {
@@ -211,7 +219,9 @@ class OutboundScheduler {
       }
       if (result != Result.Ok) return false;
       if (rate != null && rate > 0) {
-        if (lastSent == null) lastSentNs.set(key, nowNs);
+        if (lastSent == null) {
+          lastSentNs.set(key, nowNs);
+        }
         else {
           var interval = 1000000000.0 / rate;
           var elapsed = Int64.toFloat(Int64.sub(nowNs, lastSent));
@@ -234,7 +244,7 @@ class OutboundScheduler {
     for (family in [OutboundFamily.Sensor, OutboundFamily.Camera, OutboundFamily.Observation]) {
       var total = dropCount(family);
       var logged = loggedDrops.get(family);
-      var delta = total - (logged == null ? 0 : logged);
+      var delta = total - (logged ?? 0);
       if (delta > 0) parts.push('$family=$delta');
       loggedDrops.set(family, total);
     }

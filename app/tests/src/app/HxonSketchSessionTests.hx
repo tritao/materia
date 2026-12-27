@@ -123,7 +123,7 @@ class HxonSketchSessionTests {
     check(resized.beginSketch(), "reopen changed pivot");
     final moved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing pivot edit");
     final anchor = ring.first(moved).third ?? throw new Exception("Missing pivot");
-    check(anchor != "14" && moved.constraints().filter(c -> c.kind == "rotated" && c.third == anchor).length == 3,
+    check(anchor != "14" && moved.constraints().count(c -> c.kind == "rotated" && c.third == anchor) == 3,
       "persist a single remapped center for every copy");
     final host = session.scene;
     final active = host.sketchEditor() ?? throw new Exception("Missing pattern editor");
@@ -133,7 +133,7 @@ class HxonSketchSessionTests {
     sketchClick(resized, before.x(instance.first) + 2, before.y(instance.first), 0.02);
     check(active.selection.entities().length == 1 && active.selection.hasEntity(instance.id),
       "picking a copy keeps the individual selection");
-    check(host.sketchOverlay(0.1).filter(e -> ring.members.contains(e.entityId) && (e.selected || e.hovered)).length
+    check(host.sketchOverlay(0.1).count(e -> ring.members.contains(e.entityId) && (e.selected || e.hovered))
       == 4,
       "all related curves highlighted");
     check(host.sketchCommand("pattern-select", ring.id) && active.selection.entities().length == 4,
@@ -159,7 +159,7 @@ class HxonSketchSessionTests {
     final free = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing independent geometry");
     final freePose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing independent solution");
     check(free.patterns().length == 0 && free.entities().find(e -> e.id == row.members[0]) != null
-      && free.entities().filter(e -> e.construction).length == 1 && free.points().find(p -> p.id == anchor) != null,
+      && free.entities().count(e -> e.construction) == 1 && free.points().find(p -> p.id == anchor) != null,
       "keep the seed and separate pivot guide, remove the owned vector");
     for (id in ring.members) {
       final circle = free.entities().find(e -> e.id == id) ?? throw new Exception("Lost member");
@@ -230,7 +230,7 @@ class HxonSketchSessionTests {
     check(loaded.beginSketch(), "inspect reopened sketch");
     final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
     final constraints = sketch.constraints();
-    check(constraints.filter(c -> c.kind == "distance").length == 3
+    check(constraints.count(c -> c.kind == "distance") == 3
       && constraints.find(c -> c.kind == "symmetric" && c.third == "84") != null
       && constraints.find(c -> c.kind == "equal") != null, "chamfer distances and live mirror relationships");
     loaded.cancelSketch();
@@ -290,7 +290,7 @@ class HxonSketchSessionTests {
     near(pose.x(edge.first), -35, "trim to crossing");
     near(pose.x(edge.second ?? throw new Exception("Missing end")), -25, "extend to crossing");
     check(sketch.entities().find(e -> e.id == "84" && e.kind == "arc" && e.construction) != null
-      && sketch.constraints().filter(c -> c.kind == "pointOn").length == 4, "reopen cut bindings");
+      && sketch.constraints().count(c -> c.kind == "pointOn") == 4, "reopen cut bindings");
     reopened.cancelSketch();
     final formula = source.replace("radius = 12mm", "radius = 6mm * 2");
     Files.writeText(path, formula).unwrap();
@@ -344,7 +344,7 @@ class HxonSketchSessionTests {
     final loaded = session.scene.part ?? throw new Exception("Missing fillet part");
     check(loaded.beginSketch(), "reopen fillet");
     final saved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing fillet");
-    check(saved.constraints().filter(c -> c.kind == "tangent").length == 2, "both tangencies survive");
+    check(saved.constraints().count(c -> c.kind == "tangent") == 2, "both tangencies survive");
     near(volume(loaded), expected, "reopened fillet");
     loaded.cancelSketch();
   }
@@ -386,8 +386,8 @@ class HxonSketchSessionTests {
     publishSketch(part);
     check(part.beginSketch(), "reopen construction copy");
     final sketch = scene.sketchDraftSnapshot() ?? throw new Exception("Missing pasted line");
-    check(sketch.entities().filter(e -> e.construction).length == 2
-      && sketch.constraints().filter(c -> c.kind == "horizontalDistance" && !c.reference).length == 2,
+    check(sketch.entities().count(e -> e.construction) == 2
+      && sketch.constraints().count(c -> c.kind == "horizontalDistance" && !c.reference) == 2,
       "copied construction and remapped dimensions");
     part.cancelSketch();
     final before = part.current.source;
@@ -408,7 +408,7 @@ class HxonSketchSessionTests {
     publishSketch(part);
     check(part.beginSketch(), "reopen construction arcs");
     final arcs = scene.sketchDraftSnapshot() ?? throw new Exception("Missing arcs");
-    check(arcs.entities().filter(e -> e.kind == "arc" && e.construction).length == 2,
+    check(arcs.entities().count(e -> e.kind == "arc" && e.construction) == 2,
       "pasted arcs remain construction");
     part.cancelSketch();
   }
@@ -468,12 +468,16 @@ class HxonSketchSessionTests {
     final sketch = reopened.sketchDraftSnapshot() ?? throw new Exception("Missing clipboard sketch");
     final refs = sketch.constraints().filter(c -> c.reference);
     check(refs.length == 6 && !reopened.sketchKey("ctrl+v"), "reference flags survive and clipboard is draft-local");
-    for (c in refs) check(!reopened.sketchBeginDimensionEdit(c.id) && !reopened.sketchCommand("dimension", c.id + "=4"),
-      "reference remains read-only");
+    for (c in refs) {
+      check(!reopened.sketchBeginDimensionEdit(c.id) && !reopened.sketchCommand("dimension", c.id + "=4"),
+        "reference remains read-only");
+    }
     final copies = sketch.entities().filter(e -> e.kind == "circle" && e.id != "25");
     check(copies.length == 2 && copies[0].first != copies[1].first, "independent circle identities");
-    for (circle in copies) check(sketch.constraints().find(c -> c.kind == "radius" && c.first == circle.id) != null,
-      "remap each radius");
+    for (circle in copies) {
+      check(sketch.constraints().find(c -> c.kind == "radius" && c.first == circle.id) != null,
+        "remap each radius");
+    }
     final pose = reopened.sketchDraftSolution() ?? throw new Exception("Missing pasted pose");
     near(pose.x(copies[1].first), -25, "clipboard offset");
     near(pose.y(copies[1].first), 0, "clipboard offset y");

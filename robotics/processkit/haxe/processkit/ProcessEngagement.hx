@@ -25,6 +25,6 @@ class ProcessEngagement {
     if (entry == null || exit == null) throw "Process engagement needs entry and exit operations (either may be empty)";
     this.entry = entry.copy();
     this.exit = exit.copy();
-    this.recoveryEntry = recoveryEntry == null ? entry.copy() : recoveryEntry.copy();
+    this.recoveryEntry = recoveryEntry?.copy() ?? entry.copy();
   }
 }

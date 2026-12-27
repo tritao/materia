@@ -29,12 +29,14 @@ import materia.tooling.panel.PanelJoints;
  */
 class DatumFixtures {
   /** Match an authored mounting plane to a real shell contact plane. The
-	 * subsequent contact and penetration checks prove the footprint and holes.
-	 */
+   * subsequent contact and penetration checks prove the footprint and holes.
+   */
   public static function panelOnFace(panels:Array<PanelPlacement>,
       face:materia.assembly.AssemblyRecord.AssemblyFrame):Null<PanelPlacement> {
     var matches:Array<PanelPlacement> = [];
-    for (panel in panels) if (contactSurface(panel, face) != null) matches.push(panel);
+    for (panel in panels) {
+      if (contactSurface(panel, face) != null) matches.push(panel);
+    }
     if (matches.length > 1) throw "Insert mounting plane matches multiple receiver panels";
     return matches.length == 0 ? null : matches[0];
   }
@@ -59,14 +61,20 @@ class DatumFixtures {
     if (normal.z * expected < 1 - 1e-8
       || !materia.casting.CastingProfileGeometry.inside(PanelContours.outside(panel.panel),
       local.x,
-      local.y)) return null;
+      local.y)) {
+      return null;
+    }
     if (Math.abs(local.z - surface) < 1e-7) return surface;
-    for (operation in panel.panel.operations) if (!operation.through
-      && (operation.kind == Pocket || operation.kind == Rebate)) {
-      var floor = operation.side == MachiningSide.PositiveZ ? t - operation.depth : operation.depth;
-      if (Math.abs(local.z - floor) < 1e-7 && materia.casting.CastingProfileGeometry.inside(operation.contour,
-        local.x,
-        local.y)) return floor;
+    for (operation in panel.panel.operations) {
+      if (!operation.through
+        && (operation.kind == Pocket || operation.kind == Rebate)) {
+        var floor = operation.side == MachiningSide.PositiveZ ? t - operation.depth : operation.depth;
+        if (Math.abs(local.z - floor) < 1e-7 && materia.casting.CastingProfileGeometry.inside(operation.contour,
+          local.x,
+          local.y)) {
+          return floor;
+        }
+      }
     }
     return null;
   }
@@ -80,9 +88,9 @@ class DatumFixtures {
   }
 
   /** Nominal access preference only; the native swept-removal graph verifies it.
-	 * Side fixtures expose the through bore toward the open core behind the seat.
-	 * Bed fixtures expose the mounting face. Blind holes always withdraw at entry.
-	 */
+   * Side fixtures expose the through bore toward the open core behind the seat.
+   * Bed fixtures expose the mounting face. Blind holes always withdraw at entry.
+   */
   static function maskWithdrawal(p:CastingMoldPlan,
       insert:CastingToolingInsert,
       hole:materia.casting.InsertHole,
@@ -120,14 +128,16 @@ class DatumFixtures {
         > 0 ? p.cavity.x + p.cavity.width + 2 * r.panel.measuredThickness : p.cavity.x - 2 * r.panel.measuredThickness;
       floor = p.cavity.z;
       var top = face.z - dt;
-      if (top > floor) datum.pieces.push({
-        x: cx - pw / 2,
-        y: cy - pw / 2,
-        z: floor,
-        width: pw,
-        depth: pw,
-        height: top - floor
-      });
+      if (top > floor) {
+        datum.pieces.push({
+          x: cx - pw / 2,
+          y: cy - pw / 2,
+          z: floor,
+          width: pw,
+          depth: pw,
+          height: top - floor
+        });
+      }
       var subtracted = BoxAlgebra.subtract(datum.pieces, []);
       datum.pieces.truncate(0);
       for (piece in subtracted) datum.pieces.push(piece);
@@ -140,13 +150,15 @@ class DatumFixtures {
     var pinSpacing = h.fixturePinSpacing, pinAlongY = false;
     for (hole in precastHoles) {
       var fixing = InsertFixturePlanner.select(hole, F.compose(p.document.setup.sourceToMold, i.pose), face, h);
-      if (fixing != null) pinSpacing = Math.max(pinSpacing,
-        fixing.clearanceDiameter + d + h.secondaryPinTravel + 2 * r.minimumLigament);
+      if (fixing != null) {
+        pinSpacing = Math.max(pinSpacing,
+          fixing.clearanceDiameter + d + h.secondaryPinTravel + 2 * r.minimumLigament);
+      }
     }
     var feet = datum.pieces.filter(piece -> Math.abs(piece.z - floor) < 1e-7);
     var requiredSpan = pinSpacing + d + h.secondaryPinTravel + 2 * r.minimumLigament;
-    var alongX = feet.filter(piece -> piece.width >= requiredSpan).length > 0;
-    var alongY = feet.filter(piece -> piece.depth >= requiredSpan).length > 0;
+    var alongX = feet.any(piece -> piece.width >= requiredSpan);
+    var alongY = feet.any(piece -> piece.depth >= requiredSpan);
     function clearFixings(vertical:Bool):Int {
       var count = 0;
       for (hole in precastHoles) {
@@ -161,7 +173,9 @@ class DatumFixtures {
             d + (vertical ? 0 : h.secondaryPinTravel),
             d + (vertical ? h.secondaryPinTravel : 0));
           if (materia.casting.CastingProfileGeometry.distanceBetween(bore,
-            locator) < r.minimumLigament - 1e-7) clear = false;
+            locator) < r.minimumLigament - 1e-7) {
+            clear = false;
+          }
         }
         if (clear) count++;
       }
@@ -354,13 +368,15 @@ class DatumFixtures {
       p.validation.push(decision.check);
     }
     if (fixings.length == 0
-      && sourceCandidates > 0) p.validation
-      .push(materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.clearance." + i.id,
-      [i.id, datum.id],
-      "Source threads exist, but the support/locator layout leaves no clear screw path; revise the tooling fixture."));
+      && sourceCandidates > 0) {
+      p.validation
+        .push(materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.clearance." + i.id,
+        [i.id, datum.id],
+        "Source threads exist, but the support/locator layout leaves no clear screw path; revise the tooling fixture."));
+    }
     var masks:Array<BoreMaskProtection> = [];
     for (hole in precastHoles) {
-      if (fixings.filter(f -> f.sourceHoleId == hole.id).length > 0) continue;
+      if (fixings.any(f -> f.sourceHoleId == hole.id)) continue;
       if (h.plugMaterial != "steel") throw "Unsupported nominal bore-mask material";
       var entry = F.compose(F.compose(p.document.setup.sourceToMold, i.pose), hole.frame);
       var protection = InsertFixturePlanner.mask(hole,
@@ -370,19 +386,21 @@ class DatumFixtures {
       var mask:SupportHardware = {
         id: ToolingIds.derive("mask-", i.id + "-" + hole.id),
         kind: BoreMask,
-        diameter: hole.thread == null ? hole.diameter : hole.thread.majorDiameter,
-        length: protection.plugLength == null ? hole.depth : protection.plugLength,
+        diameter: hole.thread?.majorDiameter ?? hole.diameter,
+        length: protection.plugLength ?? hole.depth,
         pose: entry
       };
       p.hardware.push(mask);
       masks.push(protection);
-      if (protection.farEndId != null) p.hardware.push({
-        id: protection.farEndId,
-        kind: BorePlug,
-        diameter: mask.diameter,
-        length: mask.length,
-        pose: F.compose(entry, F.translation(0, 0, hole.depth - mask.length))
-      });
+      if (protection.farEndId != null) {
+        p.hardware.push({
+          id: protection.farEndId,
+          kind: BorePlug,
+          diameter: mask.diameter,
+          length: mask.length,
+          pose: F.compose(entry, F.translation(0, 0, hole.depth - mask.length))
+        });
+      }
     }
     var location = DatumFixtureLocation.plan(i,
       p.document.setup.sourceToMold,
@@ -418,14 +436,14 @@ class DatumFixtures {
     insertId);
 
   static function panelMaskDiameter(hole:materia.casting.InsertHole, r:materia.tooling.ToolingRecipe):Float {
-    var maskDiameter = hole.thread == null ? hole.diameter : hole.thread.majorDiameter;
+    var maskDiameter = hole.thread?.majorDiameter ?? hole.diameter;
     return Math.max(hole.clearanceDiameter, maskDiameter + r.jointClearance);
   }
 
   /** One direct receiver for a bed, wall or dry carrier. Every source-facing
-	 * mask has a clearance access hole, so release never needs a resin-side
-	 * counterbore or a thread invented in the tooling.
-	 */
+   * mask has a clearance access hole, so release never needs a resin-side
+   * counterbore or a thread invented in the tooling.
+   */
   public static function addPanel(p:CastingMoldPlan,
       insert:CastingToolingInsert,
       face:materia.assembly.AssemblyRecord.AssemblyFrame,
@@ -519,44 +537,54 @@ class DatumFixtures {
           threadSpec: thread.designation
         });
         var cap:Null<{diameter:Float, length:Float, materialSpec:String}> = selected.plug;
-        if (cap != null) p.hardware.push({
-          id: plugId(p, insert.id, hole.id),
-          kind: BorePlug,
-          diameter: cap.diameter,
-          length: cap.length,
-          pose: F.compose(entry, F.translation(0, 0, hole.depth - cap.length))
-        });
+        if (cap != null) {
+          p.hardware.push({
+            id: plugId(p, insert.id, hole.id),
+            kind: BorePlug,
+            diameter: cap.diameter,
+            length: cap.length,
+            pose: F.compose(entry, F.translation(0, 0, hole.depth - cap.length))
+          });
+        }
         continue;
       }
       if (h.plugMaterial != "steel") throw "Unsupported nominal bore-mask material";
       var id = maskId(p, insert.id, hole.id);
       var mask = InsertFixturePlanner.mask(hole, id, h.plugDepth, {x: -axis.x, y: -axis.y, z: -axis.z});
       masks.push(mask);
-      var diameter = hole.thread == null ? hole.diameter : hole.thread.majorDiameter;
-      var length = mask.plugLength == null ? hole.depth : mask.plugLength;
+      var diameter = hole.thread?.majorDiameter ?? hole.diameter;
+      var length = mask.plugLength ?? hole.depth;
       p.hardware.push({id: id, kind: BoreMask, diameter: diameter, length: length, pose: entry});
-      if (mask.farEndId != null) p.hardware.push({
-        id: mask.farEndId,
-        kind: BorePlug,
-        diameter: diameter,
-        length: length,
-        pose: F.compose(entry, F.translation(0, 0, hole.depth - length))
-      });
-      if (InsertFixturePlanner.facing(entry, face)) access(ToolingIds.derive("access-", id),
-        hole,
-        entry,
-        panelMaskDiameter(hole, r),
-        null);
+      if (mask.farEndId != null) {
+        p.hardware.push({
+          id: mask.farEndId,
+          kind: BorePlug,
+          diameter: diameter,
+          length: length,
+          pose: F.compose(entry, F.translation(0, 0, hole.depth - length))
+        });
+      }
+      if (InsertFixturePlanner.facing(entry, face)) {
+        access(ToolingIds.derive("access-", id),
+          hole,
+          entry,
+          panelMaskDiameter(hole, r),
+          null);
+      }
     }
     var copiedPanel = PanelCodec.copy(panel.panel);
     var replaced = false;
-    for (i in 0...p.panels.members.length) if (p.panels.members[i] == panel) {
-      p.panels.members[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
-      replaced = true;
+    for (i in 0...p.panels.members.length) {
+      if (p.panels.members[i] == panel) {
+        p.panels.members[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
+        replaced = true;
+      }
     }
-    for (i in 0...p.supportPanels.length) if (p.supportPanels[i] == panel) {
-      p.supportPanels[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
-      replaced = true;
+    for (i in 0...p.supportPanels.length) {
+      if (p.supportPanels[i] == panel) {
+        p.supportPanels[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
+        replaced = true;
+      }
     }
     if (!replaced) {
       panel.panel.operations.truncate(0);
@@ -610,7 +638,9 @@ class DatumFixtures {
     var operation = operations[0], hole = holes[0], face = fixture.mountingFace;
     var entry = F.compose(F.compose(p.document.setup.sourceToMold, insert.pose), hole.frame);
     if (!InsertFixturePlanner.facing(entry, face) || ToolingCodec.canonical(record.sealingFace)
-      != ToolingCodec.canonical(face)) throw "Insert sealing face differs from source fixture";
+      != ToolingCodec.canonical(face)) {
+      throw "Insert sealing face differs from source fixture";
+    }
     var fixings = fixture.fixings.filter(fixing -> fixing.sourceHoleId == hole.id
       && fixing.operationId == operation.id);
     var masks = fixture.boreMasks.filter(mask -> mask.sourceHoleId == hole.id && ToolingIds.derive("access-",
@@ -621,22 +651,29 @@ class DatumFixtures {
     var expected = PanelContours.circle(local.x, local.y, diameter / 2);
     if (operation.kind != Drill || !operation.through
       || operation.depth != panel.panel.stock.measuredThickness || ToolingCodec.canonical(operation.contour)
-      != ToolingCodec.canonical(expected)) throw "Panel fixture needs a source-sized clearance/access bore";
+      != ToolingCodec.canonical(expected)) {
+      throw "Panel fixture needs a source-sized clearance/access bore";
+    }
     var selected = fixings.length == 1 ? InsertFixturePlanner.select(hole,
       F.compose(p.document.setup.sourceToMold, insert.pose),
       face,
       p.document.recipe.hardware) : null;
-    if (fixings.length == 1
-      && selected == null || ToolingCodec.canonical(record.plug) != ToolingCodec.canonical(selected
-      == null ? null : selected.plug)) throw "Panel fixture protection differs from source depth budget";
+    if ((fixings.length == 1
+      && selected == null) || ToolingCodec.canonical(record.plug) != ToolingCodec.canonical(selected?.plug)) {
+      throw "Panel fixture protection differs from source depth budget";
+    }
     var margin = record.sealMargin;
     if (!Math.isFinite(margin) || margin < p.document.recipe.hardware.sealMargin
-      || record.sealMaterial != p.document.recipe.hardware.sealMaterial) throw "Panel fixture seal differs from recipe";
+      || record.sealMaterial != p.document.recipe.hardware.sealMaterial) {
+      throw "Panel fixture seal differs from recipe";
+    }
     var at = F.transformPoint(F.inverse(face), entry.x, entry.y, entry.z), radius = diameter / 2 + margin;
     switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
       case Box(width, depth, _):
         if (Math.abs(at.x) + radius > width / 2 + 1e-7
-          || Math.abs(at.y) + radius > depth / 2 + 1e-7) throw "Insert sealing margin exceeded";
+          || Math.abs(at.y) + radius > depth / 2 + 1e-7) {
+          throw "Insert sealing margin exceeded";
+        }
       case Cylinder(outside, _):
         if (Math.sqrt(at.x * at.x + at.y * at.y) + radius > outside / 2 + 1e-7) throw "Insert sealing margin exceeded";
     }
@@ -647,10 +684,14 @@ class DatumFixtures {
     var stock = F.compose(p.document.setup.sourceToMold, source.pose);
     var face = fixture.mountingFace;
     if (!InsertFixturePlanner.physicalEnd(source,
-      p.document.setup.sourceToMold, face)) throw "Panel fixture face differs from source planar ends: " + source.id;
+      p.document.setup.sourceToMold, face)) {
+      throw "Panel fixture face differs from source planar ends: " + source.id;
+    }
     var holes = InsertFixturePlanner.availableHoles(source);
     if (fixture.fixings.length + fixture.boreMasks.length
-      != holes.length) throw "Every pre-cast source hole needs a fixing screw or bore mask";
+      != holes.length) {
+      throw "Every pre-cast source hole needs a fixing screw or bore mask";
+    }
     var openings = MoldOpenings.records(p, source.id), expectedOpenings = 0;
     for (hole in holes) {
       var entry = F.compose(stock, hole.frame), axis = F.transformVector(entry, 0, 0, 1);
@@ -664,7 +705,9 @@ class DatumFixtures {
         if (selected == null || hole.thread == null || fixing.hardwareId != fixingId(p, source.id,
           hole.id) || fixing.panelId != panel.panel.id || fixing.operationId != fixing.hardwareId || fixing.engagement
           != selected.engagement || fixing.threadSpec != thread.designation || ToolingCodec.canonical(fixing.entry)
-          != ToolingCodec.canonical(entry)) throw "Fixture fixing differs from source hole";
+          != ToolingCodec.canonical(entry)) {
+          throw "Fixture fixing differs from source hole";
+        }
         var hardware = p.hardware.filter(item -> item.id == fixing.hardwareId);
         var grip = panelGrip(panel, entry);
         var head = F.compose(F.compose(entry, F.translation(0, 0, -grip)),
@@ -672,14 +715,18 @@ class DatumFixtures {
         if (hardware.length != 1 || hardware[0].kind != InsertFixturePlanner.fixingKind(hardware[0].length)
           || hardware[0].diameter != thread.majorDiameter
           || hardware[0].length != grip + selected.insertion || ToolingCodec.canonical(hardware[0].pose)
-          != ToolingCodec.canonical(head)) throw "Panel fixing hardware differs from source engagement and stack";
+          != ToolingCodec.canonical(head)) {
+          throw "Panel fixing hardware differs from source engagement and stack";
+        }
         var cap:Null<{diameter:Float, length:Float, materialSpec:String}> = selected.plug;
         if (cap != null) {
           var caps = p.hardware.filter(item -> item.id == plugId(p, source.id, hole.id));
           var position = F.compose(entry, F.translation(0, 0, hole.depth - cap.length));
           if (caps.length != 1 || caps[0].kind != BorePlug
             || caps[0].diameter != cap.diameter || caps[0].length != cap.length || ToolingCodec.canonical(caps[0].pose)
-            != ToolingCodec.canonical(position)) throw "Missing or inconsistent panel fixing end plug";
+            != ToolingCodec.canonical(position)) {
+            throw "Missing or inconsistent panel fixing end plug";
+          }
         }
         expectedOpenings++;
       } else {
@@ -689,29 +736,35 @@ class DatumFixtures {
           p.document.recipe.hardware.plugDepth,
           {x: -axis.x, y: -axis.y, z: -axis.z});
         var hardware = p.hardware.filter(item -> item.id == id),
-          length = mask.plugLength == null ? hole.depth : mask.plugLength;
+          length = mask.plugLength ?? hole.depth;
         if (ToolingCodec.canonical(mask) != ToolingCodec.canonical(expected) || hardware.length != 1
-          || hardware[0].kind != BoreMask || hardware[0].diameter != (hole.thread == null ? hole.diameter
-          : hole.thread.majorDiameter) || hardware[0].length != length || ToolingCodec.canonical(hardware[0].pose)
-          != ToolingCodec.canonical(entry)) throw "Bore mask differs from source hole depth budget";
+          || hardware[0].kind != BoreMask || hardware[0].diameter != (hole.thread?.majorDiameter ?? hole.diameter)
+          || hardware[0].length != length || ToolingCodec.canonical(hardware[0].pose)
+          != ToolingCodec.canonical(entry)) {
+          throw "Bore mask differs from source hole depth budget";
+        }
         if (mask.farEndId != null) {
           var caps = p.hardware.filter(item -> item.id == mask.farEndId);
           var position = F.compose(entry, F.translation(0, 0, hole.depth - length));
           if (caps.length != 1
             || caps[0].kind != BorePlug || caps[0].length != length || ToolingCodec.canonical(caps[0].pose)
-            != ToolingCodec.canonical(position)) throw "Missing source mask end plug";
+            != ToolingCodec.canonical(position)) {
+            throw "Missing source mask end plug";
+          }
         }
         if (InsertFixturePlanner.facing(entry, face)) expectedOpenings++;
       }
     }
     if (openings.length != expectedOpenings) throw "Missing or extra panel fixture access records";
     for (opening in openings) validatePanelSeal(p, opening);
-    if (fixture.fixings.length == 0) InsertFixturePlanner.validateMissingFixing(source,
-      stock,
-      face,
-      p.document.recipe.hardware,
-      p.validation,
-      p.changeRequests);
+    if (fixture.fixings.length == 0) {
+      InsertFixturePlanner.validateMissingFixing(source,
+        stock,
+        face,
+        p.document.recipe.hardware,
+        p.validation,
+        p.changeRequests);
+    }
     var location = DatumFixtureLocation.onPanel(source, p.document.setup.sourceToMold, face, panel, fixture.fixings);
     if (ToolingCodec.canonical(location) != ToolingCodec.canonical(fixture.location))
       throw "Panel fixture location differs from source geometry: " + source.id;
@@ -728,14 +781,20 @@ class DatumFixtures {
         continue;
       }
       if (MoldOpenings.records(p, f.insertId).length != 2 + f.fixings.length
-        || MoldFixtures.datum(f).cuts.length < 2) throw "Incomplete fixture locator/fixing records";
+        || MoldFixtures.datum(f).cuts.length < 2) {
+        throw "Incomplete fixture locator/fixing records";
+      }
       var ids = [for (c in MoldFixtures.datum(f).cuts) c.operation.id];
-      if (ids.indexOf(MoldFixtures.lateral(f).primaryId) < 0
-        || ids.indexOf(MoldFixtures.lateral(f).secondaryId) < 0) throw "Fixture locator references unknown receiver";
+      if (!ids.contains(MoldFixtures.lateral(f).primaryId)
+        || !ids.contains(MoldFixtures.lateral(f).secondaryId)) {
+        throw "Fixture locator references unknown receiver";
+      }
       for (pen in MoldOpenings.records(p, f.insertId)) {
         var panel = p.panels.members.filter(m -> m.panel.id == pen.panelId), face = pen.sealingFace;
         if (panel.length != 1
-          || pen.insertId != f.insertId || face == null) throw "Invalid insert-sealed fixture penetration";
+          || pen.insertId != f.insertId || face == null) {
+          throw "Invalid insert-sealed fixture penetration";
+        }
         var operations = panel[0].panel.operations.filter(o -> o.id == pen.operationId);
         if (operations.length != 1) throw "Missing fixture penetration operation";
         var b = materia.casting.CastingProfileGeometry.bounds(operations[0].contour);
@@ -744,16 +803,25 @@ class DatumFixtures {
           b.y + b.height / 2,
           panel[0].panel.stock.measuredThickness);
         if (Math.abs(center.x - face.x) + Math.abs(center.y - face.y)
-          > 1e-7) throw "Fixture seal face misses penetration";
+          > 1e-7) {
+          throw "Fixture seal face misses penetration";
+        }
         var covered = false;
-        for (foot in MoldFixtures.datum(f).pieces) if (Math.abs(foot.z - face.z) < 1e-7
-          && center.x - b.width / 2 >= foot.x - 1e-7 && center.x + b.width / 2 <= foot.x + foot.width + 1e-7 && center.y
-          - b.height / 2 >= foot.y - 1e-7 && center.y + b.height / 2 <= foot.y + foot.depth + 1e-7) covered = true;
+        for (foot in MoldFixtures.datum(f).pieces) {
+          if (Math.abs(foot.z - face.z) < 1e-7
+            && center.x - b.width / 2 >= foot.x - 1e-7 && center.x + b.width / 2 <= foot.x + foot.width + 1e-7
+            && center.y
+            - b.height / 2 >= foot.y - 1e-7 && center.y + b.height / 2 <= foot.y + foot.depth + 1e-7) {
+            covered = true;
+          }
+        }
         if (!covered) throw "Fixture sealing footprint does not cover bed penetration";
       }
       var source = p.document.input.inserts.filter(i -> i.id == f.insertId)[0];
       if (!InsertFixturePlanner.physicalEnd(source, p.document.setup.sourceToMold,
-        f.mountingFace)) throw "Datum fixture face differs from source planar ends: " + source.id;
+        f.mountingFace)) {
+        throw "Datum fixture face differs from source planar ends: " + source.id;
+      }
       var precastHoles = InsertFixturePlanner.availableHoles(source);
       var location = DatumFixtureLocation.plan(source,
         p.document.setup.sourceToMold,
@@ -763,26 +831,33 @@ class DatumFixtures {
       var locationCheck = DatumFixtureLocation.validation(source.id, location);
       var locationChecks = p.validation.filter(check -> check.rule == locationCheck.rule);
       if (locationChecks.length != 1
-        || ToolingCodec.canonical(locationChecks[0]) != ToolingCodec.canonical(locationCheck))
+        || ToolingCodec.canonical(locationChecks[0]) != ToolingCodec.canonical(locationCheck)) {
         throw "Insert fixture location validation differs from source geometry: "
           + source.id;
+      }
       if (f.fixings.length == 0) {
         var pose = F.compose(p.document.setup.sourceToMold, source.pose);
         var candidates = precastHoles.filter(hole -> InsertFixturePlanner.select(hole,
           pose,
           f.mountingFace,
           p.document.recipe.hardware) != null);
-        if (candidates.length == 0) InsertFixturePlanner.validateMissingFixing(source,
-          pose,
-          f.mountingFace,
-          p.document.recipe.hardware,
-          p.validation,
-          p.changeRequests);
-        else if (p.validation.filter(v -> v.rule == "tooling.fixture.clearance." + source.id).length
-          != 1) throw "Fixture without clear source screw path needs a tooling clearance decision";
+        if (candidates.length == 0) {
+          InsertFixturePlanner.validateMissingFixing(source,
+            pose,
+            f.mountingFace,
+            p.document.recipe.hardware,
+            p.validation,
+            p.changeRequests);
+        }
+        else if (p.validation.count(v -> v.rule == "tooling.fixture.clearance." + source.id)
+          != 1) {
+          throw "Fixture without clear source screw path needs a tooling clearance decision";
+        }
       }
       if (f.boreMasks.length + f.fixings.length
-        != precastHoles.length) throw "Every pre-cast source hole needs a fixing screw or explicit release mask";
+        != precastHoles.length) {
+        throw "Every pre-cast source hole needs a fixing screw or explicit release mask";
+      }
       for (hole in precastHoles) {
         var fixings = f.fixings.filter(fixing -> fixing.sourceHoleId == hole.id);
         if (fixings.length > 0) {
@@ -797,32 +872,38 @@ class DatumFixtures {
           var penetrations = MoldOpenings.records(p,
             f.insertId).filter(pen -> pen.sourceHoleId == hole.id && pen.operationId == fixing.operationId);
           if (selected == null || penetrations.length != 1
-            || ToolingCodec.canonical(penetrations[0].plug) != ToolingCodec.canonical(selected.plug))
+            || ToolingCodec.canonical(penetrations[0].plug) != ToolingCodec.canonical(selected.plug)) {
             throw "Fixture fixing resin-side protection differs from source depth budget: " + hole.id;
+          }
           if (selected.plug != null) {
             var plug = selected.plug;
             var hardware = p.hardware.filter(h -> h.id == ToolingIds.derive("resin-plug-", source.id + "-" + hole.id));
             if (hardware.length != 1 || hardware[0].kind != BorePlug
               || hardware[0].diameter != plug.diameter || hardware[0].length != plug.length
               || ToolingCodec.canonical(hardware[0].pose) != ToolingCodec.canonical(F.compose(entry,
-              F.translation(0, 0, hole.depth - plug.length))))
+              F.translation(0, 0, hole.depth - plug.length)))) {
               throw "Missing or inconsistent resin-side fixing plug hardware: " + hole.id;
+            }
           }
           var receivers = MoldFixtures.datum(f).cuts.filter(cut -> cut.operation.id == fixing.operationId);
           var expected = PanelContours.circle(entry.x, entry.y, hole.clearanceDiameter / 2);
           if (receivers.length != 1 || receivers[0].operation.kind != Drill
             || !receivers[0].operation.through || ToolingCodec.canonical(receivers[0].operation.contour)
-            != ToolingCodec.canonical(expected)) throw "Datum fixing receiver must be a source-sized clearance bore";
+            != ToolingCodec.canonical(expected)) {
+            throw "Datum fixing receiver must be a source-sized clearance bore";
+          }
           if (fixings.length != 1 || hole.thread == null || screws.length != 1
             || screws[0].kind != InsertFixturePlanner.fixingKind(screws[0].length)
             || screws[0].diameter != thread.majorDiameter || Math.abs(screws[0].length - (entry.z
             - screws[0].pose.z + InsertFixturePlanner.minimumInsertion(hole))) > 1e-7 || Math.abs(screws[0].pose.x
             - entry.x) + Math.abs(screws[0].pose.y - entry.y) > 1e-7 || MoldOpenings.records(p,
-            f.insertId).filter(pen -> pen.sourceHoleId == hole.id && pen.operationId == fixing.operationId).length != 1
+            f.insertId).count(pen -> pen.sourceHoleId == hole.id && pen.operationId == fixing.operationId) != 1
             || fixing.engagement != materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement
             || fixing.threadSpec != thread.designation || ToolingCodec.canonical(fixing.entry)
-            != ToolingCodec.canonical(entry) || f.boreMasks.filter(mask -> mask.sourceHoleId
-            == hole.id).length != 0) throw "Fixture fixing differs from source thread: " + hole.id;
+            != ToolingCodec.canonical(entry) || f.boreMasks.any(mask -> mask.sourceHoleId
+            == hole.id)) {
+            throw "Fixture fixing differs from source thread: " + hole.id;
+          }
           continue;
         }
         var protections = f.boreMasks.filter(mask -> mask.sourceHoleId == hole.id);
@@ -839,17 +920,21 @@ class DatumFixtures {
           var entry = F.compose(F.compose(p.document.setup.sourceToMold, source.pose), hole.frame);
           if (far.length != 1 || far[0].kind != BorePlug || far[0].length != protection.plugLength
             || ToolingCodec.canonical(far[0].pose) != ToolingCodec.canonical(F.compose(entry,
-            F.translation(0, 0, hole.depth - far[0].length)))) throw "Missing resin-side thread mask: " + hole.id;
+            F.translation(0, 0, hole.depth - far[0].length)))) {
+            throw "Missing resin-side thread mask: " + hole.id;
+          }
         }
         var entry = F.compose(F.compose(p.document.setup.sourceToMold, source.pose), hole.frame);
         if (hardware.length != 1 || hardware[0].kind != BoreMask
-          || hardware[0].diameter != (hole.thread == null ? hole.diameter : hole.thread.majorDiameter)
-          || hardware[0].length != (protection.plugLength == null ? hole.depth : protection.plugLength)
+          || hardware[0].diameter != (hole.thread?.majorDiameter ?? hole.diameter)
+          || hardware[0].length != (protection.plugLength ?? hole.depth)
           || ToolingCodec.canonical(hardware[0].pose) != ToolingCodec.canonical(entry)
           || ToolingCodec.canonical(protection.withdrawal) != ToolingCodec.canonical(maskWithdrawal(p,
           source,
           hole,
-          MoldFixtures.withdrawal(f)))) throw "Bore mask differs from its source hole: " + hole.id;
+          MoldFixtures.withdrawal(f)))) {
+          throw "Bore mask differs from its source hole: " + hole.id;
+        }
       }
     }
   }

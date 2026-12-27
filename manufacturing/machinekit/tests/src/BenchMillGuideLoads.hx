@@ -10,8 +10,8 @@ import materia.project.SceneArtifact.SceneArtifactData;
  * Cutting load is an assumed envelope of 500 N per world axis, with a static
  * safety factor of two. Equal block stiffness is assumed; this is not a life calculation. */
 class BenchMillGuideLoads {
-  static inline var CUTTING_FORCE:Float = 500;
-  static inline var SAFETY_FACTOR:Float = 2;
+  static inline final CUTTING_FORCE:Float = 500;
+  static inline final SAFETY_FACTOR:Float = 2;
 
   public static function run(mill:BenchMill, scene:SceneArtifactData, prefix:String):Void {
     var assemblyDefinition = scene.assemblyDefinition;
@@ -103,119 +103,136 @@ class BenchMillGuideLoads {
       var dx = second.x - first.x, dy = second.y - first.y, dz = second.z - first.z;
       var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (!Math.isFinite(distance)
-        || !(distance > 0)) throw '${study.axis} guide study has no measured motion direction';
+        || !(distance > 0)) {
+        throw '${study.axis} guide study has no measured motion direction';
+      }
       accelerations.push({x: dx * limit / distance, y: dy * limit / distance, z: dz * limit / distance});
       state.setJoint(prefix + study.axis, original);
     }
     var stockTop = 0.0;
-    for (entry in mill.components()) if (entry.id == "stock") {
-      var solid = entry.component.geometry();
-      stockTop = solid.shape.bounds().get_max().get_z();
-      solid.close();
+    for (entry in mill.components()) {
+      if (entry.id == "stock") {
+        var solid = entry.component.geometry();
+        stockTop = solid.shape.bounds().get_max().get_z();
+        solid.close();
+      }
     }
     if (!(stockTop > 0)) throw "Guide study requires the actual stock top";
     var worst:Map<String, Float> = [];
     var overloadRejected = false;
     for (x in [mill.specs[0].lower,
-      mill.specs[0].upper]) for (y in [mill.specs[1].lower, mill.specs[1].upper]) for (z in [
-        mill.specs[2].lower,
-        mill.specs[2].upper
-      ]) {
-      state.setJoint(prefix + "x", x);
-      state.setJoint(prefix + "y", y);
-      state.setJoint(prefix + "z", z);
-      state.forwardKinematics();
-      for (study in studies) {
-        var inverse = AssemblyFrames.inverse(state.worldPose(prefix + study.rail));
-        var centres:Array<{x:Float, y:Float, z:Float}> = [];
-        for (id in study.blocks) {
-          var cx = 0.0, cy = 0.0, cz = 0.0;
-          for (i in 1...5) {
-            var mount = state.worldConnector(prefix + id, 'mount$i');
-            cx += mount.x / 4;
-            cy += mount.y / 4;
-            cz += mount.z / 4;
-          }
-          centres.push(AssemblyFrames.transformPoint(inverse, cx, cy, cz));
-        }
-        var centreX = 0.0, centreY = 0.0, centreZ = 0.0;
-        var minX = centres[0].x, maxX = minX, minZ = centres[0].z, maxZ = minZ;
-        for (point in centres) {
-          centreX += point.x / 4;
-          centreY += point.y / 4;
-          centreZ += point.z / 4;
-          minX = Math.min(minX, point.x);
-          maxX = Math.max(maxX, point.x);
-          minZ = Math.min(minZ, point.z);
-          maxZ = Math.max(maxZ, point.z);
-        }
-        var screw = state.worldPose(prefix + "screw" + study.axis.toUpperCase());
-        var drive = AssemblyFrames.transformPoint(inverse, screw.x, screw.y, screw.z);
-        var support = new GuideSupport((maxX - minX) * lengthScale,
-          (maxZ - minZ) * lengthScale,
-          (drive.x - centreX) * lengthScale,
-          (drive.y - centreY) * lengthScale);
-        var masses:Array<{mass:Float, x:Float, y:Float, z:Float, mask:Int}> = [];
-        for (entry in mill.components()) if (descends(entry.id, study.root, parents)) {
-          var definition = definitions.get(prefix + entry.id);
-          if (definition == null) throw 'Guide study has no occurrence for "${entry.id}"';
-          var physical = physicalParts.get(definition);
-          if (physical == null) throw 'Guide study has no physical part for "$definition"';
-          var local = physical.centerOfMass;
-          var world = AssemblyFrames.transformPoint(state.worldPose(prefix + entry.id), local[0], local[1], local[2]);
-          var point = AssemblyFrames.transformPoint(inverse, world.x, world.y, world.z);
-          var mask = 0;
-          for (i in 0...studies.length) if (descends(entry.id, studies[i].root, parents)) mask |= 1 << i;
-          masses.push({
-            mass: physical.volume * physical.density * volumeScale,
-            x: (point.x - centreX) * lengthScale,
-            y: (point.y - centreY) * lengthScale,
-            z: (point.z - centreZ) * lengthScale,
-            mask: mask
-          });
-        }
-        var toolFrame = state.worldConnector(prefix + "tool", "tip");
-        var cutting:{x:Float, y:Float, z:Float} = study.axis == "z" ? {
-          x: toolFrame.x, y: toolFrame.y, z: toolFrame.z
-        }
-          : AssemblyFrames.transformPoint(state.worldPose(prefix + "stock"), 0, 0, stockTop);
-        var tip = AssemblyFrames.transformPoint(inverse, cutting.x, cutting.y, cutting.z);
-        for (accelerationCase in 0...8) for (cuttingCase in 0...8) {
-          var wrench:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
-          for (mass in masses) {
-            var ax = 0.0, ay = 0.0, az = 0.0;
-            for (i in 0...accelerations.length) if ((mass.mask & (1 << i)) != 0) {
-              var sign = (accelerationCase & (1 << i)) == 0 ? -1.0 : 1.0;
-              ax += sign * accelerations[i].x;
-              ay += sign * accelerations[i].y;
-              az += sign * accelerations[i].z;
+      mill.specs[0].upper]) {
+      for (y in [mill.specs[1].lower, mill.specs[1].upper]) {
+        for (z in [
+          mill.specs[2].lower,
+          mill.specs[2].upper
+        ]) {
+          state.setJoint(prefix + "x", x);
+          state.setJoint(prefix + "y", y);
+          state.setJoint(prefix + "z", z);
+          state.forwardKinematics();
+          for (study in studies) {
+            var inverse = AssemblyFrames.inverse(state.worldPose(prefix + study.rail));
+            var centres:Array<{x:Float, y:Float, z:Float}> = [];
+            for (id in study.blocks) {
+              var cx = 0.0, cy = 0.0, cz = 0.0;
+              for (i in 1...5) {
+                var mount = state.worldConnector(prefix + id, 'mount$i');
+                cx += mount.x / 4;
+                cy += mount.y / 4;
+                cz += mount.z / 4;
+              }
+              centres.push(AssemblyFrames.transformPoint(inverse, cx, cy, cz));
             }
-            var force = AssemblyFrames.transformVector(inverse,
-              -mass.mass * ax,
-              -mass.mass * ay,
-              mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az));
-            wrench = add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
-          }
-          var force = AssemblyFrames.transformVector(inverse,
-            (cuttingCase & 1) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
-            (cuttingCase & 2) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
-            (cuttingCase & 4) == 0 ? -CUTTING_FORCE : CUTTING_FORCE);
-          wrench = add(wrench,
-            force.x,
-            force.y,
-            force.z,
-            (tip.x - centreX) * lengthScale,
-            (tip.y - centreY) * lengthScale,
-            (tip.z - centreZ) * lengthScale);
-          var used = support.requireCapacity(wrench,
-            machinekit.motion.LinearRailSystem.rating(mill.guideBlock.spec).staticLoad,
-            SAFETY_FACTOR);
-          var previous = worst.get(study.axis);
-          worst.set(study.axis, previous == null ? used : Math.max(previous, used));
-          if (!overloadRejected) {
-            try {
-              support.requireCapacity(wrench, 1, SAFETY_FACTOR);
-            } catch (error:Exception) overloadRejected = '$error'.indexOf("static capacity exceeded") >= 0;
+            var centreX = 0.0, centreY = 0.0, centreZ = 0.0;
+            var minX = centres[0].x, maxX = minX, minZ = centres[0].z, maxZ = minZ;
+            for (point in centres) {
+              centreX += point.x / 4;
+              centreY += point.y / 4;
+              centreZ += point.z / 4;
+              minX = Math.min(minX, point.x);
+              maxX = Math.max(maxX, point.x);
+              minZ = Math.min(minZ, point.z);
+              maxZ = Math.max(maxZ, point.z);
+            }
+            var screw = state.worldPose(prefix + "screw" + study.axis.toUpperCase());
+            var drive = AssemblyFrames.transformPoint(inverse, screw.x, screw.y, screw.z);
+            var support = new GuideSupport((maxX - minX) * lengthScale,
+              (maxZ - minZ) * lengthScale,
+              (drive.x - centreX) * lengthScale,
+              (drive.y - centreY) * lengthScale);
+            var masses:Array<{mass:Float, x:Float, y:Float, z:Float, mask:Int}> = [];
+            for (entry in mill.components()) {
+              if (descends(entry.id, study.root, parents)) {
+                var definition = definitions.get(prefix + entry.id);
+                if (definition == null) throw 'Guide study has no occurrence for "${entry.id}"';
+                var physical = physicalParts.get(definition);
+                if (physical == null) throw 'Guide study has no physical part for "$definition"';
+                var local = physical.centerOfMass;
+                var world = AssemblyFrames.transformPoint(state.worldPose(prefix + entry.id), local[0], local[1],
+                  local[2]);
+                var point = AssemblyFrames.transformPoint(inverse, world.x, world.y, world.z);
+                var mask = 0;
+                for (i in 0...studies.length) {
+                  if (descends(entry.id, studies[i].root, parents)) mask |= 1 << i;
+                }
+                masses.push({
+                  mass: physical.volume * physical.density * volumeScale,
+                  x: (point.x - centreX) * lengthScale,
+                  y: (point.y - centreY) * lengthScale,
+                  z: (point.z - centreZ) * lengthScale,
+                  mask: mask
+                });
+              }
+            }
+            var toolFrame = state.worldConnector(prefix + "tool", "tip");
+            var cutting:{x:Float, y:Float, z:Float} = study.axis == "z" ? {
+              x: toolFrame.x, y: toolFrame.y, z: toolFrame.z
+            }
+              : AssemblyFrames.transformPoint(state.worldPose(prefix + "stock"), 0, 0, stockTop);
+            var tip = AssemblyFrames.transformPoint(inverse, cutting.x, cutting.y, cutting.z);
+            for (accelerationCase in 0...8) {
+              for (cuttingCase in 0...8) {
+                var wrench:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0);
+                for (mass in masses) {
+                  var ax = 0.0, ay = 0.0, az = 0.0;
+                  for (i in 0...accelerations.length) {
+                    if ((mass.mask & (1 << i)) != 0) {
+                      var sign = (accelerationCase & (1 << i)) == 0 ? -1.0 : 1.0;
+                      ax += sign * accelerations[i].x;
+                      ay += sign * accelerations[i].y;
+                      az += sign * accelerations[i].z;
+                    }
+                  }
+                  var force = AssemblyFrames.transformVector(inverse,
+                    -mass.mass * ax,
+                    -mass.mass * ay,
+                    mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az));
+                  wrench = add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
+                }
+                var force = AssemblyFrames.transformVector(inverse,
+                  (cuttingCase & 1) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
+                  (cuttingCase & 2) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
+                  (cuttingCase & 4) == 0 ? -CUTTING_FORCE : CUTTING_FORCE);
+                wrench = add(wrench,
+                  force.x,
+                  force.y,
+                  force.z,
+                  (tip.x - centreX) * lengthScale,
+                  (tip.y - centreY) * lengthScale,
+                  (tip.z - centreZ) * lengthScale);
+                var used = support.requireCapacity(wrench,
+                  machinekit.motion.LinearRailSystem.rating(mill.guideBlock.spec).staticLoad,
+                  SAFETY_FACTOR);
+                var previous = worst.get(study.axis);
+                worst.set(study.axis, previous == null ? used : Math.max(previous, used));
+                if (!overloadRejected) {
+                  try {
+                    support.requireCapacity(wrench, 1, SAFETY_FACTOR);
+                  } catch (error:Exception) overloadRejected = '$error'.contains("static capacity exceeded");
+                }
+              }
+            }
           }
         }
       }
@@ -229,7 +246,7 @@ class BenchMillGuideLoads {
     var seen:Array<String> = [];
     while (true) {
       if (id == root) return true;
-      if (seen.indexOf(id) >= 0) throw "Guide study found a cyclic mate tree";
+      if (seen.contains(id)) throw "Guide study found a cyclic mate tree";
       seen.push(id);
       var parent = parents.get(id);
       if (parent == null) return false;

@@ -64,9 +64,9 @@ class FloorPlanState implements Observable implements Disposable {
 
   public function currentPlacement(editor:ArchitectureSession):Null<PlanOpening> {
     if (editor.tool != "Door" && editor.tool != "Window") return null;
-    return placementPlan == editor.plan && placementLevelId == editor.plan.levels[editor.floorIndex].id
+    return (placementPlan == editor.plan && placementLevelId == editor.plan.levels[editor.floorIndex].id
       && placementCount == editor.openingCount() && placementTool == editor.tool && editor.draft == editor.accepted
-      && placementType == (editor.tool == "Door" ? editor.doorType : editor.windowType) ? placement : null;
+      && placementType == (editor.tool == "Door" ? editor.doorType : editor.windowType)) ? placement : null;
   }
 
   public function clearHover():Void {
@@ -108,17 +108,24 @@ class FloorPlanView implements Stateful<FloorPlanState> {
 
   function planSelection():String {
     final id = scene.selectedId;
-    return id.endsWith(":derived:frame") || id.endsWith(":derived:trim")
+    return (id.endsWith(":derived:frame") || id.endsWith(":derived:trim")
       || id.endsWith(":derived:casing")
-      || id.endsWith(":derived:threshold") ? "hxon:" + ArchitectureGeometry.sourceId(id) : id;
+      || id.endsWith(":derived:threshold")) ? "hxon:" + ArchitectureGeometry.sourceId(id) : id;
   }
 
   function selected(level:Storey):Null<Space> {
     if (scene.selectedId.contains(":derived:finish-") || scene.selectedId.contains(":derived:ceiling-")
-      || scene.selectedId.contains(":derived:skirting-"))
+      || scene.selectedId.contains(":derived:skirting-")) {
       return level.spaces.find(s -> s.id == ArchitectureGeometry.sourceId(scene.selectedId));
-    for (panel in level.slabs) if ("hxon:" + panel.id == scene.selectedId) return panel.space;
-    if (scene.selectedId == "scene") for (s in level.spaces) if (s.id == editor.code.localRoom) return s;
+    }
+    for (panel in level.slabs) {
+      if ("hxon:" + panel.id == scene.selectedId) return panel.space;
+    }
+    if (scene.selectedId == "scene") {
+      for (s in level.spaces) {
+        if (s.id == editor.code.localRoom) return s;
+      }
+    }
     return null;
   }
 
@@ -129,22 +136,26 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: PolygonCorner(p)};
     }
     for (wall in frame.level.walls) {
-      if (wall.independent() && scene.selectedId == "hxon:" + wall.id) for (finish in [false, true]) {
-        final sx = frame.x(finish ? wall.endX() : wall.x);
-        final sy = frame.y(finish ? wall.endY() : wall.y);
-        if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
-          return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
-      }
-      for (cut in wall.openings) if (planSelection() == "hxon:" + cut.id) {
-        final length = cut.width * frame.view.scale;
-        final inset = Math.max(0, (24 - length) / 2);
+      if (wall.independent() && scene.selectedId == "hxon:" + wall.id) {
         for (finish in [false, true]) {
-          final along = cut.along + (finish ? cut.width : 0);
-          final shift = finish ? inset : -inset;
-          final px = frame.x(wall.x + (wall.vertical ? 0 : along)) + (wall.vertical ? 0 : shift);
-          final py = frame.y(wall.y + (wall.vertical ? along : 0)) - (wall.vertical ? shift : 0);
-          if (Math.abs(px - x) <= 8 && Math.abs(py - y) <= 8)
-            return {rect: new Rect(px - 6, py - 6, 12, 12), feature: Aperture(wall, cut, finish)};
+          final sx = frame.x(finish ? wall.endX() : wall.x);
+          final sy = frame.y(finish ? wall.endY() : wall.y);
+          if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
+            return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
+        }
+      }
+      for (cut in wall.openings) {
+        if (planSelection() == "hxon:" + cut.id) {
+          final length = cut.width * frame.view.scale;
+          final inset = Math.max(0, (24 - length) / 2);
+          for (finish in [false, true]) {
+            final along = cut.along + (finish ? cut.width : 0);
+            final shift = finish ? inset : -inset;
+            final px = frame.x(wall.x + (wall.vertical ? 0 : along)) + (wall.vertical ? 0 : shift);
+            final py = frame.y(wall.y + (wall.vertical ? along : 0)) - (wall.vertical ? shift : 0);
+            if (Math.abs(px - x) <= 8 && Math.abs(py - y) <= 8)
+              return {rect: new Rect(px - 6, py - 6, 12, 12), feature: Aperture(wall, cut, finish)};
+          }
         }
       }
     }
@@ -183,11 +194,14 @@ class FloorPlanView implements Stateful<FloorPlanState> {
   function pickTag(frame:PlanFrame, x:Float, y:Float):Null<archkit.OpeningTag> {
     if (!editor.showTags) return null;
     // Selected polygon dimensions paint over tags and take the same priority on click.
-    if (frame.level.polygons.length > 0 && editor.tool == "Select" && editor.draft == editor.accepted)
-      for (label in PlanDimension.polygonLabels(editor.plan, editor.floorIndex, frame, planSelection()))
+    if (frame.level.polygons.length > 0 && editor.tool == "Select" && editor.draft == editor.accepted) {
+      for (label in PlanDimension.polygonLabels(editor.plan, editor.floorIndex, frame, planSelection())) {
         if (label.hit(x, y, frame.view.scale)) return null;
-    for (tag in archkit.OpeningTag.layout(editor.plan, frame.level, frame.x(0), frame.y(0), frame.view.scale))
+      }
+    }
+    for (tag in archkit.OpeningTag.layout(editor.plan, frame.level, frame.x(0), frame.y(0), frame.view.scale)) {
       if (tag.contains(x, y)) return tag;
+    }
     return null;
   }
 
@@ -214,7 +228,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       return;
     }
     final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
-    final hot:Null<String> = target == null ? PlanDrawing.room(level, wx, wy)?.id : target;
+    final hot:Null<String> = target ?? PlanDrawing.room(level, wx, wy)?.id;
     if (DimensionEdit.pick(editor, frame, selected(level)?.id, x, y, planSelection()) != null) {
       state.clearHover();
       state.cursor = CursorShape.Text;
@@ -241,14 +255,16 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       return;
     }
     state.hotId = hot;
-    if (target != null && editable) for (wall in level.walls) {
-      if (wall.id == target && (wall.independent() || wall.neighbor != "")) {
-        state.cursor = resizeCursor(wall.vertical);
-        return;
-      }
-      if (wall.openings.exists(o -> o.id == target)) {
-        state.cursor = resizeCursor(!wall.vertical);
-        return;
+    if (target != null && editable) {
+      for (wall in level.walls) {
+        if (wall.id == target && (wall.independent() || wall.neighbor != "")) {
+          state.cursor = resizeCursor(wall.vertical);
+          return;
+        }
+        if (wall.openings.exists(o -> o.id == target)) {
+          state.cursor = resizeCursor(!wall.vertical);
+          return;
+        }
       }
     }
     state.cursor = null;
@@ -275,7 +291,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     node.on(UiEventKind.Scroll, event -> {
       final bounds = RenderNode.latest(node).resolved;
       if (bounds == null || state.tagDrag != null || state.drag != null || state.creation != null
-        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) return;
+        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) {
+        return;
+      }
       final p = bounds.viewportToLayout(event.x, event.y);
       state.hover = null;
       state.clearHover();
@@ -287,7 +305,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     node.on(UiEventKind.PointerDown, event -> {
       final bounds = RenderNode.latest(node).resolved;
       if (bounds == null || state.tagDrag != null || state.drag != null || state.creation != null
-        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) return;
+        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) {
+        return;
+      }
       final placement = state.currentPlacement(editor);
       final wallPreview = state.hover;
       state.hover = null;
@@ -333,8 +353,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           editor.setTool("Transform");
           if (prior != null && prior.id != id && !editor.plan.followsWalls(prior.id)) editor.groupEdit.toggle(prior.id);
           else if (old != id
-            && (level.polygons.exists(r -> r.id == old) || level.walls.exists(w -> w.id == old && w.independent())))
+            && (level.polygons.exists(r -> r.id == old) || level.walls.exists(w -> w.id == old && w.independent()))) {
             editor.groupEdit.toggle(old);
+          }
         }
         final group = editor.groupEdit;
         if (box || id == null) {
@@ -350,7 +371,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           return;
         }
         if (group.array && !group.ids.contains(id) && (archkit.PlanTransform.feature(editor.plan, level, id)
-          || group.ids.exists(old -> archkit.PlanTransform.feature(editor.plan, level, old)))) group.ids = [];
+          || group.ids.exists(old -> archkit.PlanTransform.feature(editor.plan, level, old)))) {
+          group.ids = [];
+        }
         final remove = group.ids.contains(id);
         if (!remove) group.toggle(id);
         editor.reportPreviewError("");
@@ -387,7 +410,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         final u = pick.x, v = pick.y;
         if (pick.close)
           editor.closePolygon();
-        else if (points.exists(q -> q.x == u && q.y == v)) editor.reportPreviewError("Choose another corner");
+        else if (points.exists(q -> q.x == u && q.y == v)) {
+          editor.reportPreviewError("Choose another corner");
+        }
         else {
           editor.polygonDraft = points.concat([{x: u, y: v}]);
           editor.reportPreviewError("");
@@ -437,8 +462,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           final u = Math.round(frame.view.worldX(x) / step) * step, v = Math.round(frame.view.worldY(y) / step) * step;
           if (pts.length >= 3 && Math.abs(frame.x(pts[0].x) - x) <= 7 && Math.abs(frame.y(pts[0].y) - y) <= 7)
             editor.saveSurveyPath();
-          else if (pts.exists(vertex -> vertex.x == u && vertex.y == v))
+          else if (pts.exists(vertex -> vertex.x == u && vertex.y == v)) {
             editor.reportPreviewError("Choose a different corner");
+          }
           else {
             editor.ringDraft = pts.concat([new terrainkit.Terrain.Vertex(u, v, 0)]);
             editor.reportPreviewError("");
@@ -476,9 +502,12 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         if (editor.lineIndex != -2) {
           if (hit < 0) editor.reportPreviewError("Pick a survey point. Cancel to add new measurements.");
           else if ((editor.editingExclusion || editor.lineIndex == -1) && editor.lineDraft.length >= 3
-            && hit == editor.lineDraft[0])
+            && hit == editor.lineDraft[0]) {
             editor.saveSurveyPath();
-          else if (editor.lineDraft.contains(hit)) editor.reportPreviewError("This point is already on the path");
+          }
+          else if (editor.lineDraft.contains(hit)) {
+            editor.reportPreviewError("This point is already on the path");
+          }
           else {
             editor.lineDraft = editor.lineDraft.concat([hit]);
             editor.reportPreviewError("");
@@ -539,14 +568,21 @@ class FloorPlanView implements Stateful<FloorPlanState> {
             };
             if (editor.create(candidate)) {
               editor.roofPlacement = "";
-              for (r in editor.plan.building.roofs) if (r.spec.id == roof.spec.id)
-                for (s in r.openings) if (s.x == cx && s.y == cy) _ = scene.select("hxon:" + s.id);
+              for (r in editor.plan.building.roofs) {
+                if (r.spec.id == roof.spec.id) {
+                  for (s in r.openings) {
+                    if (s.x == cx && s.y == cy) _ = scene.select("hxon:" + s.id);
+                  }
+                }
+              }
             }
             return;
           }
-          for (s in roof.openings) if (s.contains(u, v)) {
-            _ = scene.select("hxon:" + s.id);
-            return;
+          for (s in roof.openings) {
+            if (s.contains(u, v)) {
+              _ = scene.select("hxon:" + s.id);
+              return;
+            }
           }
           final end = RoofHandles.pick(frame, roof, x, y);
           if (end != null && editor.create(archkit.RoofEdit.toggleEnd(editor.plan, roof.spec.id, end)))
@@ -637,12 +673,18 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       } else {
         final hit = frame.hit(level, x, y);
         final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
-        if (target != null && editable) for (wall in level.walls) for (cut in wall.openings) if (cut.id == target) {
-          _ = scene.select("hxon:" + cut.id);
-          editor.code.localRoom = "";
-          state.drag = FloorPlanEdit.opening(editor.plan, wall, cut, frame, false, x, y, step);
-          event.capturePointer();
-          return;
+        if (target != null && editable) {
+          for (wall in level.walls) {
+            for (cut in wall.openings) {
+              if (cut.id == target) {
+                _ = scene.select("hxon:" + cut.id);
+                editor.code.localRoom = "";
+                state.drag = FloorPlanEdit.opening(editor.plan, wall, cut, frame, false, x, y, step);
+                event.capturePointer();
+                return;
+              }
+            }
+          }
         }
         editor.code.localRoom = target == null && hit != null ? hit.id : "";
         _ = scene.select(target == null ? "scene" : "hxon:" + target);
@@ -789,10 +831,16 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
             editor.tool == "Terrain" ? editor.plan.building.terrain : null);
-          if (point.y - bounds.y < bounds.height - 30) hoverSelection(state, frame, point.x - bounds.x,
-            point.y - bounds.y);
-          else state.clearHover();
-        } else state.clearHover();
+          if (point.y - bounds.y < bounds.height - 30) {
+            hoverSelection(state, frame, point.x - bounds.x,
+              point.y - bounds.y);
+          }
+          else {
+            state.clearHover();
+          }
+        } else {
+          state.clearHover();
+        }
         if (editor.tool == "Wall" && editor.wallStart != null) {
           final point = bounds.viewportToLayout(event.x, event.y);
           final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
@@ -887,7 +935,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
               editor.finishCreation(wall);
             }
             handled = true;
-          } else handled = wall.typeDistance(event.key);
+          } else {
+            handled = wall.typeDistance(event.key);
+          }
         } else if (editor.tool == "Transform" && state.groupBox == null) {
           handled = editor.groupEdit.typeDistance(event.key);
         }
@@ -918,10 +968,13 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           if (editor.tool == "Select") {
             final id = selected(level)?.id ?? ArchitectureGeometry.sourceId(scene.selectedId);
             if (level.spaces.exists(s -> s.id == id && !editor.plan.followsWalls(id))
-              || level.polygons.exists(r -> r.id == id) || level.walls.exists(w -> w.id == id && w.independent()))
+              || level.polygons.exists(r -> r.id == id) || level.walls.exists(w -> w.id == id && w.independent())) {
               ids.push(id);
+            }
           }
-          if (ids.length == 0) editor.reportPreviewError("Select rooms or standalone walls to copy");
+          if (ids.length == 0) {
+            editor.reportPreviewError("Select rooms or standalone walls to copy");
+          }
           else {
             editor.planClipboard = {level: level.id, ids: ids};
             editor.reportPreviewError("");
@@ -954,7 +1007,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         if (event.key == UiKey.Escape) editor.beginSurveyPath(-2);
         else if (event.key == UiKey.Backspace) {
           if (drain.index >= 0 && drain.ids.length > 0) editor.previewDrainage(drain.back());
-        } else editor.applyDrainage();
+        } else {
+          editor.applyDrainage();
+        }
         event.preventDefault();
         return;
       }
@@ -1007,7 +1062,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         state.pending.cancel();
         state.drag = null;
       }
-        else if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
+      else if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
         state.pending.flush();
         if (edit.problem == "") {
           state.drag = null;
@@ -1032,15 +1087,15 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final gesture = state.drag;
     final drag = gesture != null && editor.current(gesture) ? gesture : null;
     final pending = state.dimension;
-    final entry = pending != null
-      && pending.current(editor, selected(editor.plan.levels[editor.floorIndex])?.id, planSelection())
+    final entry = (pending != null
+      && pending.current(editor, selected(editor.plan.levels[editor.floorIndex])?.id, planSelection()))
       ? pending : null;
-    final plan = entry != null ? entry.preview : drag == null ? editor.plan : drag.preview;
+    final plan = entry != null ? entry.preview : drag?.preview ?? editor.plan;
     final level = plan.levels[editor.floorIndex];
-    final frame = drag == null ? new PlanFrame(level, width, height - 30, editor.camera, editor.basis,
+    final frame = drag?.frame ?? new PlanFrame(level, width, height - 30, editor.camera, editor.basis,
       editor.referenceFloor(), editor.plan.building.columns,
       editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
-      editor.tool == "Place", editor.guides.onFloor(level.id)) : drag.frame;
+      editor.tool == "Place", editor.guides.onFloor(level.id));
     final active = editor.tool != "Select" ? null : drag == null
       ? selected(level) : level.spaces.find(s -> s.id == drag.roomId);
     final hover = state.hover;
@@ -1049,8 +1104,8 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final polygonTarget = pointer != null && editor.tool == "Polygon"
       ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
       frame.view.scale, editor.camera.snap ? 100 : 1, editor.polygonDraft, null, frame.guides) : null;
-    final objectTarget = pointer != null && editor.camera.snap && creation == null
-      && (editor.tool == "Room" || editor.tool == "Column" || (editor.tool == "Wall" && editor.wallStart == null))
+    final objectTarget = (pointer != null && editor.camera.snap && creation == null
+      && (editor.tool == "Room" || editor.tool == "Column" || (editor.tool == "Wall" && editor.wallStart == null)))
       ? archkit.ObjectSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
       frame.view.scale) : null;
     final movingTag = state.tagDrag;
@@ -1058,8 +1113,8 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final renderer = new FloorPlanRenderer(surface, canvas, fonts, t, {
       plan: plan, level: level, frame: frame, active: active, drag: drag, entry: entry,
       wallTools: editor.wallTools,
-      guideTarget: editor.tool == "Guides"
-        && pointer != null ? editor.guides.target(frame, pointer.x, pointer.y, editor.camera.snap) : null,
+      guideTarget: (editor.tool == "Guides"
+        && pointer != null) ? editor.guides.target(frame, pointer.x, pointer.y, editor.camera.snap) : null,
       removingGuide: editor.guides.mode == "Remove",
       selectionBox: box,
       transformSnap: editor.groupEdit.typedPreview()
@@ -1081,7 +1136,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       showNorthArrow: editor.showNorthArrow, showScaleBar: editor.showScaleBar,
       showElevationMarkers: editor.showElevationMarkers, showPinnedDimensions: editor.showPinnedDimensions,
       showPlanNotes: editor.showPlanNotes,
-      movingTag: movingTag == null ? "" : movingTag.tag.id, tagDx: state.tagDx, tagDy: state.tagDy,
+      movingTag: movingTag?.tag?.id ?? "", tagDx: state.tagDx, tagDy: state.tagDy,
       grid: editor.camera.grid, stairInset: editor.stairInset, floorIndex: editor.floorIndex, tool: editor.tool,
       roofPlacement: editor.roofPlacement, polygonDraft: editor.polygonDraft, polygonTarget: polygonTarget,
       objectTarget: objectTarget,
@@ -1096,10 +1151,10 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       final at = state.cutAt ?? cut.offset;
       final mark = new app.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
       canvas.save();
-      canvas.clip(new haxeon.ui.Rect(0, 0, width, height - 30));
+      canvas.clip(new Rect(0, 0, width, height - 30));
       surface.guide(canvas, frame.view, mark, !cut.alongX, width, height - 30, t.accent);
       canvas.restore();
-      canvas.fillRect(new haxeon.ui.Rect(0, height - 30, width, 30), t.surfaceSunken);
+      canvas.fillRect(new Rect(0, height - 30, width, 30), t.surfaceSunken);
       surface.label(canvas, fonts, cut.error == "" ? cut.plane(at) + "   ·   Click to cut" : cut.error,
         width / 2, height - 14, width - 8, cut.error == "" ? t.accent : t.danger);
     }

@@ -31,7 +31,7 @@ typedef RotaryHeadJoint = {
  */
 class RotaryHead extends AxisBuilder {
   /** Assumed low-voltage winding for a 48 V DC servo bus. */
-  static inline var SERVO_DESIGNATION:String = "GENERIC-LV-SERVO-50W";
+  static inline final SERVO_DESIGNATION:String = "GENERIC-LV-SERVO-50W";
   public final rotaryJoints:Array<RotaryHeadJoint> = [];
   public final flange:RobotFlange;
   public final flangeZero:AssemblyFrame;
@@ -43,17 +43,21 @@ class RotaryHead extends AxisBuilder {
   public final radialEnvelopeMm:Float;
   /** Furthest extent toward the tool over permitted poses, in millimetres. */
   public final axialEnvelopeMm:Float;
-  public static inline var C_OUTPUT:Float = 133;
-  public static inline var A_AXIS:Float = 255;
-  public static inline var A_REACH:Float = 70;
-  public static inline var A_STOP_TOP:Float = 210;
+  public static inline final C_OUTPUT:Float = 133;
+  public static inline final A_AXIS:Float = 255;
+  public static inline final A_REACH:Float = 70;
+  public static inline final A_STOP_TOP:Float = 210;
 
   function drawing(role:String):String return (hasTilt ? "CAHEAD" : "CHEAD") + "-" + role.toUpperCase();
 
   public function new(hasTilt:Bool = false, cCableWrap:Float = Math.PI, aCableWrap:Float = Math.PI / 2) {
     super();
-    for (value in [cCableWrap, aCableWrap]) if (!Math.isFinite(value) || value <= 0
-      || value > Math.PI) throw "A rotary head cable allowance must be positive and at most one full turn";
+    for (value in [cCableWrap, aCableWrap]) {
+      if (!Math.isFinite(value) || value <= 0
+        || value > Math.PI) {
+        throw "A rotary head cable allowance must be positive and at most one full turn";
+      }
+    }
     this.hasTilt = hasTilt;
     flange = new RobotFlange(50);
     var servo = ServoMotor.model(SERVO_DESIGNATION);
@@ -73,12 +77,14 @@ class RotaryHead extends AxisBuilder {
       new GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(),
       flange.pilotDiameter + 0.5),
       AssemblyFrames.identity());
-    addMemberConnector("mount", "mount", materia.assembly.AssemblyFrames.axial(0, 0, 0));
+    addMemberConnector("mount", "mount", AssemblyFrames.axial(0, 0, 0));
     exposeConnector("mount", "mount", "mount");
-    for (side in [-1, 1]) attach(side < 0 ? "supportLeft" : "supportRight",
-      new GantryPlate(drawing("support"), "head motor support", 20, 80, 77),
-      AssemblyFrames.translation(side * 40, 0, 8),
-      "mount");
+    for (side in [-1, 1]) {
+      attach(side < 0 ? "supportLeft" : "supportRight",
+        new GantryPlate(drawing("support"), "head motor support", 20, 80, 77),
+        AssemblyFrames.translation(side * 40, 0, 8),
+        "mount");
+    }
     attach("motorPlate",
       new GantryBoredBracket(drawing("motorPlate"), "head motor plate", 100, 80, 8, AssemblyFrames.identity(), 10.5),
       AssemblyFrames.translation(0, 0, 85),
@@ -109,39 +115,43 @@ class RotaryHead extends AxisBuilder {
       new GantryPlate(drawing("forkBase"), "rotary fork base", 252, 180, 8),
       AssemblyFrames.translation(0, 0, C_OUTPUT),
       "cShaft");
-    var axisFrame = machinekit.assembly.AxisBuilder.orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
+    var axisFrame = AxisBuilder.orient(0, 0, A_AXIS - C_OUTPUT - 8, [0.0, 0, 1], [1.0, 0, 0]);
     var bearing = DeepGrooveBearing.metric("6000");
-    for (side in [-1, 1]) attach(side < 0 ? "forkLeft" : "forkRight",
-      new GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm", 12, 180, 149, axisFrame,
-      side < 0 ? 10.5 : bearing.outside),
-      AssemblyFrames.translation(side * 120, 0, C_OUTPUT + 8),
-      "forkBase");
+    for (side in [-1, 1]) {
+      attach(side < 0 ? "forkLeft" : "forkRight",
+        new GantryBoredBracket(drawing(side < 0 ? "forkLeft" : "forkRight"), "rotary fork arm", 12, 180, 149, axisFrame,
+        side < 0 ? 10.5 : bearing.outside),
+        AssemblyFrames.translation(side * 120, 0, C_OUTPUT + 8),
+        "forkBase");
+    }
     attach("aMotor",
-      ServoMotor.model(SERVO_DESIGNATION), machinekit.assembly.AxisBuilder.orient(-126, 0, A_AXIS, [0.0, 0, 1], [
+      ServoMotor.model(SERVO_DESIGNATION), AxisBuilder.orient(-126, 0, A_AXIS, [0.0, 0, 1], [
         1.0,
         0,
         0
       ]), "forkLeft");
     attach("aGearbox",
       new Gearbox(130, 0.85, 60, 40, 10, true),
-      machinekit.assembly.AxisBuilder.orient(-114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+      AxisBuilder.orient(-114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       "forkLeft");
-    attach("aBearing", bearing, machinekit.assembly.AxisBuilder.orient(114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+    attach("aBearing", bearing, AxisBuilder.orient(114, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       "forkRight");
     // The outer flange rim reaches a stop bar before the fork's lower bridge.
     var radius = flange.flangeDiameter / 2;
     var hardStop = Math.acos((A_STOP_TOP - A_AXIS) / Math.sqrt(A_REACH * A_REACH + radius * radius))
       - Math.atan2(radius,
       A_REACH);
-    for (side in [-1, 1]) attach(side < 0 ? "aStopNegative" : "aStopPositive",
-      new GantryPlate(drawing("aStop"), "A hard stop", 252, 40, 10),
-      AssemblyFrames.translation(0, side * 70, A_STOP_TOP - 10),
-      "forkBase");
+    for (side in [-1, 1]) {
+      attach(side < 0 ? "aStopNegative" : "aStopPositive",
+        new GantryPlate(drawing("aStop"), "A hard stop", 252, 40, 10),
+        AssemblyFrames.translation(0, side * 70, A_STOP_TOP - 10),
+        "forkBase");
+    }
     turn("a",
       "aGearbox",
       "aShaft",
       new GantryIdlerPin(drawing("aShaft"), 10, 208),
-      machinekit.assembly.AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
+      AxisBuilder.orient(-74, 0, A_AXIS, [0.0, 0, 1], [1.0, 0, 0]),
       {x: 1, y: 0, z: 0},
       cableWrap,
       hardStop,
@@ -153,7 +163,7 @@ class RotaryHead extends AxisBuilder {
       40,
       20,
       A_REACH - flange.thickness + 6,
-      machinekit.assembly.AxisBuilder.orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]),
+      AxisBuilder.orient(0, 0, 6, [0.0, 0, 1], [1.0, 0, 0]),
       10.2),
       AssemblyFrames.translation(0, 0, A_AXIS - 6),
       "aShaft");
@@ -162,7 +172,7 @@ class RotaryHead extends AxisBuilder {
   function turn(id:String,
       parent:String,
       shaft:String,
-      part:machinekit.component.MachineComponent,
+      part:MachineComponent,
       pose:AssemblyFrame,
       axis:{x:Float, y:Float, z:Float},
       cableWrap:Float,

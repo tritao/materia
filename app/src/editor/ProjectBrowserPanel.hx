@@ -28,7 +28,7 @@ typedef ProjectBrowserItem = {
   final label:String;
   final icon:IconName;
   final active:Bool;
-  final onSelect:Void->Void;
+  final onSelect:() -> Void;
   /** A short state after the label, such as "Unsaved"; part of the row's accessible name. */
   @:optional final badge:String;
   /** What the row shows on hover. Without one, only a shortened label shows whole. */
@@ -55,8 +55,8 @@ class ProjectBrowserPanel {
    * The documents a design project links, with `controls` for the current one below them. `tabs` are the open ones, to
    * mark which are open and unsaved. While `simulating`, only the current document can be chosen.
    */
-  public static function documents(project:DesignProject, current:Null<String>, select:ProjectLink->Void,
-      controls:ProjectLink->View, tokens:ThemeTokens, ?tabs:Array<DocumentTab>, simulating:Bool = false):View {
+  public static function documents(project:DesignProject, current:Null<String>, select:(ProjectLink) -> Void,
+      controls:(ProjectLink) -> View, tokens:ThemeTokens, ?tabs:Array<DocumentTab>, simulating:Bool = false):View {
     final sections:Array<ProjectBrowserSection> = [];
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = switch kind {
@@ -70,21 +70,23 @@ class ProjectBrowserPanel {
         case Part: IconName.Cube;
       };
       final items:Array<ProjectBrowserItem> = [];
-      for (link in project.links) if (link.kind == kind) {
-        final chosen = link;
-        final location = project.location(link);
-        final active = location == current;
-        final session = tabs?.find(tab -> tab.session.path == location)?.session;
-        items.push({
-          id: link.id,
-          label: link.id == project.rootId ? link.label + " (startup)" : link.label,
-          icon: icon,
-          active: active,
-          onSelect: () -> select(chosen),
-          badge: session == null ? null : session.isDirty() ? "Unsaved" : active ? null : "Open",
-          hint: DocumentTabBar.compactPath(location),
-          blocked: simulating && !active ? SIMULATION_LOCK : null
-        });
+      for (link in project.links) {
+        if (link.kind == kind) {
+          final chosen = link;
+          final location = project.location(link);
+          final active = location == current;
+          final session = tabs?.find(tab -> tab.session.path == location)?.session;
+          items.push({
+            id: link.id,
+            label: link.id == project.rootId ? link.label + " (startup)" : link.label,
+            icon: icon,
+            active: active,
+            onSelect: () -> select(chosen),
+            badge: session == null ? null : session.isDirty() ? "Unsaved" : active ? null : "Open",
+            hint: DocumentTabBar.compactPath(location),
+            blocked: simulating && !active ? SIMULATION_LOCK : null
+          });
+        }
       }
       sections.push({id: title, title: title, items: items});
     }

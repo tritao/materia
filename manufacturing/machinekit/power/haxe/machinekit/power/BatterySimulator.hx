@@ -14,10 +14,12 @@ class BatterySimulator {
 
   var state:BatteryReading;
 
-  public function new(batteryId:String, storage:BatteryStorage, ?initialChargeFraction:Float = 1.0) {
+  public function new(batteryId:String, storage:BatteryStorage, initialChargeFraction:Float = 1.0) {
     if (batteryId == null
       || batteryId == "" || storage == null || !Math.isFinite(initialChargeFraction) || initialChargeFraction < 0
-      || initialChargeFraction > 1) throw "Battery simulation needs a pack and valid initial charge";
+      || initialChargeFraction > 1) {
+      throw "Battery simulation needs a pack and valid initial charge";
+    }
     this.batteryId = batteryId;
     this.storage = storage;
     this.initialChargeFraction = initialChargeFraction;
@@ -36,7 +38,9 @@ class BatterySimulator {
       chargerWatts:Float, durationSeconds:Float, timestampNs:Int64):BatteryReading {
     if (!Math.isFinite(loadWatts) || loadWatts < 0 || !Math.isFinite(chargerWatts) || chargerWatts < 0
       || !Math.isFinite(durationSeconds) || durationSeconds < 0 || timestampNs == null || Int64.compare(timestampNs,
-      state.sourceTimestampNs) < 0) throw "Battery simulation received an invalid load, duration or timestamp";
+      state.sourceTimestampNs) < 0) {
+      throw "Battery simulation received an invalid load, duration or timestamp";
+    }
     if (chargerWatts > storage.maxChargePowerW) throw "Battery charger exceeds the pack's charge-power rating";
 
     var openCircuit = openCircuitVoltage();

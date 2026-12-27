@@ -5,7 +5,7 @@ import StockKitNative;
 /**
   A stock as it was, sharing tiles with it until either side changes them.
   Restoring it also restores the move history it had.
-**/
+ **/
 class StockSnapshot implements std.Disposable {
   public final lattice:StockLattice;
   public final history:Array<CutMove>;

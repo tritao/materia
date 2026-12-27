@@ -7,11 +7,11 @@ import cadkit.modeling.Vector;
  * counterbore locates a structural hub, not a separately specified rolling bearing.
  */
 class CobotWristMount {
-  public static inline var COUNT:Int = 6;
-  public static inline var PILOT_DEPTH:Float = 2;
-  public static inline var PILOT_CLEARANCE:Float = 0.2;
-  public static inline var HOLE_RADIUS:Float = 2.25;
-  public static inline var ENGAGEMENT:Float = 7;
+  public static inline final COUNT:Int = 6;
+  public static inline final PILOT_DEPTH:Float = 2;
+  public static inline final PILOT_CLEARANCE:Float = 0.2;
+  public static inline final HOLE_RADIUS:Float = 2.25;
+  public static inline final ENGAGEMENT:Float = 7;
 
   public static function hubRadius(module:CobotJoint):Float return module.diameter / 2 - 2.5;
   public static function pilotRadius(module:CobotJoint):Float return module.pocketDiameter / 2 + 2.5;
@@ -19,7 +19,9 @@ class CobotWristMount {
     if (!Math.isFinite(clocking)) throw "Wrist mounting clocking must be finite";
     var radius = (module.pocketDiameter + module.diameter) / 4;
     if (radius - HOLE_RADIUS < pilotRadius(module) + 1 || radius + 3.5 + 1
-      > hubRadius(module)) throw "Wrist interface has no room for its pilot and M4 mounting pattern";
+      > hubRadius(module)) {
+      throw "Wrist interface has no room for its pilot and M4 mounting pattern";
+    }
     return [for (i in 0...COUNT) new Vector(radius * Math.cos(clocking + 2 * Math.PI * i / COUNT),
       radius * Math.sin(clocking + 2 * Math.PI * i / COUNT),
       0)];
@@ -63,9 +65,9 @@ class CobotWristMount {
   }
 
   /** Axisymmetric bearing/output recess in the fixed housing. The rotating
-	 * flange is a separate member; a bolt pattern must never be cut in a stator
-	 * and then expected to follow the driven joint.
-	 */
+   * flange is a separate member; a bolt pattern must never be cut in a stator
+   * and then expected to follow the driven joint.
+   */
   public static function recordRotorPocket(b:cadkit.parametric.recording.DocumentBuilder,
       module:CobotJoint):Array<cadkit.parametric.Feature> {
     var outer = module.diameter / 2 - 2.3, top = module.length + 0.1;

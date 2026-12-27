@@ -40,13 +40,17 @@ class HobbingStreamTests {
     }
     stream.finish();
     if (forces.passes != stream.passes || Math.abs(forces.volume - oracle.compareStock(actual).leftoverVolume())
-      > 1e-8) throw "force observer missed or double-counted streamed material removal";
+      > 1e-8) {
+      throw "force observer missed or double-counted streamed material removal";
+    }
     var motion = new HobbingMotion(frames), passes = GashPass.fromMotion(motion, hob.gashes, half);
     for (pass in passes) sweep.cutPass(oracle, motion.at, pass, sweep.tolerance / 16, 0.001, motion.times());
     var c = actual.compareStock(oracle), worst = 0.0;
-    for (z in 0...grid.axialCount) for (r in 0...grid.radialCount) {
-      var index = z * grid.radialCount + r;
-      worst = Math.max(worst, (c.leftover[index] + c.gouge[index]) * grid.radius(r));
+    for (z in 0...grid.axialCount) {
+      for (r in 0...grid.radialCount) {
+        var index = z * grid.radialCount + r;
+        worst = Math.max(worst, (c.leftover[index] + c.gouge[index]) * grid.radius(r));
+      }
     }
     if (worst > 0.0001) throw 'stream differs from HB3 by $worst mm';
     if (stream.peakFrames > 100 || actual.bytes() > 8000000) throw "stream allocation budget";

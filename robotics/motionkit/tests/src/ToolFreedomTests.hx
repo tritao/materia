@@ -36,13 +36,13 @@ class ToolFreedomTests extends MotionKitTestSupport {
 
   public function testFreeSpinPath():Void {
     var rounded = new Transform3(0, 0, 0, 0.1, 0.2, 0.3, Math.sqrt(0.86) * (1 - 1e-15));
-    near(motionkit.path.PoseMath.angle(rounded, rounded), 0, "Identical rounded quaternion has zero error", 1e-12);
+    near(PoseMath.angle(rounded, rounded), 0, "Identical rounded quaternion has zero error", 1e-12);
     near(ToolFreedom.orientationError(rounded, rounded, OrientationPolicy.FreeAboutTool),
       0,
       "Identical rounded tool axis has zero error",
       1e-12);
     var small = new Transform3(0, 0, 0, 0, 0, Math.sin(5e-10), Math.cos(5e-10));
-    near(motionkit.path.PoseMath.angle(new Transform3(0, 0, 0, 0, 0, 0, 1), small),
+    near(PoseMath.angle(new Transform3(0, 0, 0, 0, 0, 0, 1), small),
       1e-9,
       "Tiny distinct rotations remain distinguishable",
       1e-15);
@@ -278,8 +278,10 @@ class ToolFreedomTests extends MotionKitTestSupport {
     var interpolated = solver.solvePose(target, seed, tolerance, OrientationPolicy.Interpolated);
     check(fixed != null && interpolated != null, "Full 6R variants solve the same target");
     if (fixed == null || interpolated == null) throw "expected fixed and interpolated full 6R solutions";
-    for (i in 0...6) check(original[i] == fixed[i] && original[i] == interpolated[i],
-      "Fixed and Interpolated preserve the original full IK bits");
+    for (i in 0...6) {
+      check(original[i] == fixed[i] && original[i] == interpolated[i],
+        "Fixed and Interpolated preserve the original full IK bits");
+    }
     var twist = new Twist6(0.02, -0.01, 0.03, 0.01, 0.02, -0.03);
     var rates = solver.solveDifferential(seed, twist, null, null);
     var legacyRates = LinearAlgebra.dampedStep(fixture.arm.tcpJacobian(seed),
@@ -293,8 +295,10 @@ class ToolFreedomTests extends MotionKitTestSupport {
     var fixedRates = solver.solveDifferential(seed, twist, null, OrientationPolicy.Fixed);
     var interpolatedRates = solver.solveDifferential(seed, twist, null, OrientationPolicy.Interpolated);
     if (fixedRates == null || interpolatedRates == null) throw "expected fixed and interpolated differential rates";
-    for (i in 0...6) check(rates[i] == fixedRates[i] && rates[i] == interpolatedRates[i],
-      "Fixed and Interpolated preserve the original full differential IK bits");
+    for (i in 0...6) {
+      check(rates[i] == fixedRates[i] && rates[i] == interpolatedRates[i],
+        "Fixed and Interpolated preserve the original full differential IK bits");
+    }
     var redundant = buildSevenAxisArmFixture();
     var seven = new ManipulatorKinematics(redundant.arm);
     var sevenSeed = [0.2, -0.4, 0.3, 0.6, -0.2, 0.4, 0.1];
@@ -421,7 +425,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       new IkTolerance(1e-5, 1e-5, 200, 0.01));
   }
 
-  function cartesian(rotary:Bool, ?track:Bool = false):ManipulatorKinematics {
+  function cartesian(rotary:Bool, track:Bool = false):ManipulatorKinematics {
     var model = new RobotModel("tool-freedom-xyz");
     var base = model.addLink(new Link("base"));
     var parent = base;

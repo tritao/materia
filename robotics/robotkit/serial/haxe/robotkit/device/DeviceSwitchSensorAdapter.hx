@@ -12,7 +12,7 @@ class DeviceSwitchSensorAdapter {
   final runtime:RobotRuntime;
   final inputs:Array<BoundInput>;
   final leaders:Array<Int> = [];
-  final read:String->Null<DeviceInputReading>;
+  final read:(String) -> Null<DeviceInputReading>;
   final timestamps:Array<Null<Int64>> = [];
   final counts:Array<Int64> = [];
   var sourceClock:Null<String> = null;
@@ -21,20 +21,28 @@ class DeviceSwitchSensorAdapter {
   public function new(blueprint:RobotRuntimeBlueprint,
       runtime:RobotRuntime,
       binding:DeviceBinding,
-      ?read:String->Null<DeviceInputReading>) {
+      ?read:(String) -> Null<DeviceInputReading>) {
     if (blueprint == null
-      || runtime == null || binding == null) throw "Device switch adapter requires blueprint, runtime and binding";
+      || runtime == null || binding == null) {
+      throw "Device switch adapter requires blueprint, runtime and binding";
+    }
     this.runtime = runtime;
     inputs = binding.inputs.copy();
-    if (read != null) this.read = read;
+    if (read != null) {
+      this.read = read;
+    }
     else {
       var endpoint = runtime.endpoint as? NativeRuntimeEndpoint ?? throw "Device switches require a native endpoint";
       this.read = id -> endpoint.deviceInput(id);
     }
     for (input in inputs) {
       var mounted = false;
-      for (sensor in blueprint.sensors) if (sensor.id == input.wiring.switchId
-        && sensor.kind == "trip_switch") mounted = true;
+      for (sensor in blueprint.sensors) {
+        if (sensor.id == input.wiring.switchId
+          && sensor.kind == "trip_switch") {
+          mounted = true;
+        }
+      }
       if (!mounted) throw "Device switch has no external sensor mount";
       leaders.push(binding.channels[input.actuatorChannel].jointIndex);
       timestamps.push(null);
@@ -62,7 +70,9 @@ class DeviceSwitchSensorAdapter {
       if (Int64.compare(observed.closingCount, counts[index]) < 0 || Int64.compare(observed.closingCount,
         Int64.ofInt(2147483647)) > 0 || Int64.compare(observed.closingCount,
         Int64.ofInt(0)) < 0 || Int64.compare(observed.capturedTimestampNs,
-        observed.sourceTimestampNs) > 0) throw "Device switch capture counter or timestamp is invalid";
+        observed.sourceTimestampNs) > 0) {
+        throw "Device switch capture counter or timestamp is invalid";
+      }
       var count = Int64.toInt(observed.closingCount);
       var edge = count == 0 ? 0.0 : observed.capturedPosition - runtime.referenceOffset(leaders[index]);
       sequence = Int64.add(sequence, Int64.ofInt(1));

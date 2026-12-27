@@ -87,7 +87,7 @@ class BlueprintJointGizmo {
   public function isDragging():Bool return activeDrag != null;
 
   /** Key of the kinematic joint currently being dragged, or null when idle. */
-  public function activeJointKey():Null<String> return activeDrag == null ? null : activeDrag.jointKey;
+  public function activeJointKey():Null<String> return activeDrag?.jointKey;
 
   /** Update hovered handle key for viewport highlight feedback. */
   public function setHoveredJointKey(jointKey:Null<String>):Void {

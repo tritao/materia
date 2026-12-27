@@ -20,7 +20,7 @@ class MotionAxis {
     for (jointId in blueprint.jointIds) {
       var index = robotJointNames.indexOf(jointId);
       if (index < 0) throw 'Robot does not expose motion axis joint "$jointId"';
-      if (indices.indexOf(index) >= 0) throw 'Motion axis "${blueprint.id}" maps one joint more than once';
+      if (indices.contains(index)) throw 'Motion axis "${blueprint.id}" maps one joint more than once';
       indices.push(index);
     }
     id = blueprint.id;
@@ -35,7 +35,7 @@ class MotionAxis {
     jointOffsets = blueprint.jointOffsets.copy();
   }
 
-  public function containsJoint(index:Int):Bool return jointIndices.indexOf(index) >= 0;
+  public function containsJoint(index:Int):Bool return jointIndices.contains(index);
 
   public function logicalPosition(jointPositions:Array<Float>):Float {
     if (jointPositions == null) throw "Joint positions are required";
@@ -45,8 +45,10 @@ class MotionAxis {
 
   public function writeLogicalPosition(jointPositions:Array<Float>, logicalPosition:Float):Void {
     if (jointPositions == null) throw "Joint positions are required";
-    for (i in 0...jointIndices.length) jointPositions[jointIndices[i]] = jointOffsets[i]
-      + jointScales[i] * logicalPosition;
+    for (i in 0...jointIndices.length) {
+      jointPositions[jointIndices[i]] = jointOffsets[i]
+        + jointScales[i] * logicalPosition;
+    }
   }
 
   /** Writes a logical velocity or acceleration into all physical joints. */

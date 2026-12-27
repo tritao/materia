@@ -9,7 +9,7 @@ import materia.casting.CastingProfile.CastingSegment;
  * Topology changes (vanishing arcs, reversed edges, crossing walls) are errors.
  */
 class CastingProfileOffsets {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   public static function inward(profile:Array<CastingSegment>, distance:Float):Array<CastingSegment> {
     if (!Math.isFinite(distance) || distance < 0) throw "Invalid draft section offset";
@@ -62,7 +62,9 @@ class CastingProfileOffsets {
     if (CastingProfileGeometry.area(result) * orientation <= EPS
       || (distance > 0 ? Math.abs(CastingProfileGeometry.area(result))
       >= Math.abs(CastingProfileGeometry.area(source)) : Math.abs(CastingProfileGeometry.area(result))
-      <= Math.abs(CastingProfileGeometry.area(source)))) throw "Draft section collapses";
+      <= Math.abs(CastingProfileGeometry.area(source)))) {
+      throw "Draft section collapses";
+    }
     return result;
   }
 

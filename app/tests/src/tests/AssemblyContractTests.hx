@@ -93,13 +93,13 @@ class AssemblyContractTests {
     }
   }
 
-  static function fails(action:Void->Void, expected:String):Void {
+  static function fails(action:() -> Void, expected:String):Void {
     var message = "";
     try action() catch (error:Exception) message = error.message;
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
-  static function hosts(bracket:String, motor:String, pair:String, lug:String):Void {
+  static function hosts(bracket:String, _motor:String, pair:String, lug:String):Void {
     scoped var temp = std.fs.TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/pair.project.hxon";
@@ -159,7 +159,7 @@ class AssemblyContractTests {
   static function field(result:RecipeStructureCopy, block:String, name:String):Null<String> {
     final found = result.blocks.find(entry -> entry.id == block) ?? throw new Exception("Missing block " + block);
     final assignment = found.fields.find(entry -> entry.name == name);
-    return assignment == null ? null : assignment.expression;
+    return assignment?.expression;
   }
 
   static function mapping(pair:String, lug:String, motor:String, mount:String):Void {

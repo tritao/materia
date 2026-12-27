@@ -20,12 +20,16 @@ class PublishedPathClockSettings {
       derivativeMargin:Float,
       restartHorizonSeconds:Float = 1.0) {
     if (!Math.isFinite(ownerPeriodSeconds) || ownerPeriodSeconds < 1e-9 || ownerPeriodSeconds
-      > 1) throw "Publication clock needs a deployment owner period between one ns and one second";
+      > 1) {
+      throw "Publication clock needs a deployment owner period between one ns and one second";
+    }
     // Share the public policy's width and reserve validation.
     new PathClockPolicy(widthPeriods, Int64.ofInt(1), derivativeMargin);
     if (!Math.isFinite(restartHorizonSeconds) || restartHorizonSeconds <= 0 || !Math.isFinite(2 / restartHorizonSeconds)
       || !Math.isFinite(4 / (restartHorizonSeconds * restartHorizonSeconds)) || 4 / (restartHorizonSeconds
-      * restartHorizonSeconds) <= 0) throw "Published restart needs a finite positive source lookahead";
+      * restartHorizonSeconds) <= 0) {
+      throw "Published restart needs a finite positive source lookahead";
+    }
     this.restartHorizonSeconds = restartHorizonSeconds;
     ownerPeriodNs = Trajectory.nanoseconds(ownerPeriodSeconds);
     this.widthPeriods = widthPeriods;
@@ -78,8 +82,12 @@ class PublishedPathClockSettings {
    */
   public function sourceDerivativeScale(v:Float,
       a:Float, j:Float, physicalV:Float, physicalA:Float, physicalJ:Float):Float {
-    for (value in [v, a, j, physicalV, physicalA, physicalJ]) if (!Math.isFinite(value)
-      || value <= 0) throw "Published moving rows need explicit finite positive V/A/J";
+    for (value in [v, a, j, physicalV, physicalA, physicalJ]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw "Published moving rows need explicit finite positive V/A/J";
+      }
+    }
     var d = planningDerivativeBounds(), keep = 1 - derivativeMargin - 512 * 2.220446049250313e-16;
     var V = physicalV * keep, A = physicalA * keep, J = physicalJ * keep;
     function fits(scale:Float):Bool {
@@ -109,7 +117,9 @@ class PublishedPathClockSettings {
   public function policy(durationNs:Int64, endsAtRest:Bool, restartFromHeld:Bool = false):PathClockPolicy {
     var primary = endsAtRest ? durationNs : Int64.sub(durationNs, guardNs);
     if (Int64.compare(primary,
-      Int64.ofInt(0)) <= 0) throw "Published moving window is too short for its certified clock stop support";
+      Int64.ofInt(0)) <= 0) {
+      throw "Published moving window is too short for its certified clock stop support";
+    }
     return new PathClockPolicy(widthPeriods, primary, derivativeMargin, restartFromHeld);
   }
 }

@@ -13,8 +13,10 @@ struct OpeningPosition {
   public function offset(mm:Float, end:Bool, centre:Bool):Result<Int, String> {
     final gap = mm - (centre ? width / 2 : 0.0);
     if (!Math.isFinite(gap) || gap < 0 || gap > length - width) return Err("Outside wall");
-    if (gap != Math.fround(gap)) return Err(centre && width % 2 != 0
-      ? "Centre distance must end in .5 mm" : "Enter whole millimetres");
+    if (gap != Math.fround(gap)) {
+      return Err(centre && width % 2 != 0
+        ? "Centre distance must end in .5 mm" : "Enter whole millimetres");
+    }
     return Ok(end ? length - width - (gap).toInt() : (gap).toInt());
   }
 
@@ -36,9 +38,12 @@ struct OpeningPosition {
     if (placement != null) {
       final placed = try placement.place(base, target, at);
       if (next == "") return Ok(placed);
-      for (wall in placed.levels[index].walls) for (cut in wall.openings)
-        if (base.binding.document.byId(cut.id) == null)
-        return DimensionLock.pin(placed, index, cut.id, next, true);
+      for (wall in placed.levels[index].walls) {
+        for (cut in wall.openings) {
+          if (base.binding.document.byId(cut.id) == null)
+            return DimensionLock.pin(placed, index, cut.id, next, true);
+        }
+      }
       return Err("Missing placed opening");
     }
     if (at == along && previous == next) return Ok(base);

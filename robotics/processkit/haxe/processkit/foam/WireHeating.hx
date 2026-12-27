@@ -29,10 +29,12 @@ class WireHeating {
   }
 
   public function cut(stock:Stock, wire:Int, moves:Array<CutMove>):CutReport {
-    for (move in moves) switch move.motion {
-      case Wire(_):
-      case _:
-        throw "Wire heating only submits wire slabs";
+    for (move in moves) {
+      switch move.motion {
+        case Wire(_):
+        case _:
+          throw "Wire heating only submits wire slabs";
+      }
     }
     return plant.canCut(wire) ? stock.cut(moves) : new CutReport([]);
   }

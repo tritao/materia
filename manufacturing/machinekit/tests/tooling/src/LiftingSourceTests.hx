@@ -34,12 +34,12 @@ class LiftingSourceTests {
       for (row in rows) {
         var spec = row.part.insertSpec(),
           occupied = materia.casting.InsertAnchorage.InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
-        var service = spec.holes.filter(hole -> occupied.indexOf(hole.id) < 0);
+        var service = spec.holes.filter(hole -> !occupied.contains(hole.id));
         check(service.length == 1
           && service[0].thread != null && service[0].extent == materia.casting.InsertHole.HoleExtent.Blind,
           "lifting thread is a real blind source interface, separate from embedded anchor holes");
         var facet = machinekit.design.DesignInterfaces.of(row.part);
-        check(facet != null && facet.holes.filter(hole -> hole.id == service[0].id).length == 1,
+        check(facet != null && facet.holes.count(hole -> hole.id == service[0].id) == 1,
           "lifting fixture and service connection share the source HoleInterface");
         check(switch spec.anchorage {
           case Bolted(_, anchors):
@@ -58,11 +58,13 @@ class LiftingSourceTests {
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
       var anchorCount = 0, capacityCount = 0;
-      for (insert in input.inserts) switch insert.anchorage {
-        case Bolted(_, anchors):
-          anchorCount += anchors.length;
-        default:
-          throw "Production insert has no source anchors: " + insert.id;
+      for (insert in input.inserts) {
+        switch insert.anchorage {
+          case Bolted(_, anchors):
+            anchorCount += anchors.length;
+          default:
+            throw "Production insert has no source anchors: " + insert.id;
+        }
       }
       for (finding in machinekit.tooling.InsertAnchorReview.review(input)) {
         var material = finding.rule.endsWith(".capacity.bearing") || finding.rule.endsWith(".capacity.cone");
@@ -80,12 +82,14 @@ class LiftingSourceTests {
     panelCache.close();
     {
       defer world.close();
-      for (fixture in p.fixtures) if (fixture.insertId.indexOf("lift") == 0) {
-        var datum = machinekit.tooling.ToolingVolume.geometryOf(MoldFixtures.datum(fixture));
-        defer datum.close();
-        var overlap = world.intersect(datum), volume = overlap.volume();
-        overlap.close();
-        check(volume < 1e-5, "native bed/datum pair has no interior overlap: " + fixture.insertId + " " + volume);
+      for (fixture in p.fixtures) {
+        if (fixture.insertId.indexOf("lift") == 0) {
+          var datum = machinekit.tooling.ToolingVolume.geometryOf(MoldFixtures.datum(fixture));
+          defer datum.close();
+          var overlap = world.intersect(datum), volume = overlap.volume();
+          overlap.close();
+          check(volume < 1e-5, "native bed/datum pair has no interior overlap: " + fixture.insertId + " " + volume);
+        }
       }
     }
     var source = machinekit.tooling.CastingMoldCad.source(p);

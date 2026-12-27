@@ -1,6 +1,5 @@
 package robotkit.deployment;
 
-
 import robotkit.core.HexDigits;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
@@ -41,8 +40,7 @@ class SerialDeployment {
   public final cameras:Map<String, CameraCalibration>;
   public final perception:Array<PerceptionPipelineConfig>;
 
-  public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return new robotkit.serial
-    .SerialRobot(id,
+  public function openRobot(id:robotkit.core.RobotId):robotkit.serial.SerialRobot return new robotkit.serial.SerialRobot(id,
     robot,
     profile,
     serialPath,
@@ -59,7 +57,7 @@ class SerialDeployment {
 
   public function new(path:String) {
     var directory = ({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     var config = (switch Json.parse(readText(path)) {
       case Ok(value): value.asObject();
@@ -81,7 +79,9 @@ class SerialDeployment {
         var sensorId = requiredString(entry, "sensorId");
         if (cameras.exists(sensorId)) throw 'robotd: duplicate camera $sensorId';
         var sensor:Null<robotkit.model.Sensor> = null;
-        for (candidate in robot.sensors) if (candidate.id == sensorId) sensor = candidate;
+        for (candidate in robot.sensors) {
+          if (candidate.id == sensorId) sensor = candidate;
+        }
         if (sensor == null || sensor.kind != "camera") throw 'robotd: camera $sensorId must name a camera sensor';
         var hash = requiredString(entry, "sha256");
         if (!HexDigits.isLower(hash, 64))
@@ -89,8 +89,9 @@ class SerialDeployment {
         var calibrationName = requiredString(entry, "calibration");
         var normalizedName = calibrationName.replace("\\", "/");
         if (normalizedName.startsWith("/") || hasDriveLetter(normalizedName)
-          || normalizedName.split("/").indexOf("..")
-          >= 0) throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
+          || normalizedName.split("/").contains("..")) {
+          throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
+        }
         var calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
         var deploymentDirectory = canonical(directory);
         var resolvedCalibration = canonical(calibrationPath);
@@ -120,19 +121,27 @@ class SerialDeployment {
           ["id", "input", "pipeline", "model", "modelSha256", "host", "consumers", "options"],
           "perception");
         var id = requiredString(entry, "id");
-        for (existing in perception) if (existing.id == id) throw 'robotd: duplicate perception id $id';
+        for (existing in perception) {
+          if (existing.id == id) throw 'robotd: duplicate perception id $id';
+        }
         var input = requiredString(entry, "input");
         var sensor:Null<robotkit.model.Sensor> = null;
-        for (candidate in robot.sensors) if (candidate.id == input) sensor = candidate;
+        for (candidate in robot.sensors) {
+          if (candidate.id == input) sensor = candidate;
+        }
         if (sensor == null || sensor.kind != "camera"
-          || sensor.frame == null) throw 'robotd: perception input $input must name a camera with an existing frame';
+          || sensor.frame == null) {
+          throw 'robotd: perception input $input must name a camera with an existing frame';
+        }
         var pipeline = requiredString(entry, "pipeline");
         if (!PerceptionPipelineRegistry.supports(pipeline)) throw 'robotd: unknown perception pipeline $pipeline';
         var modelFile = std.fs.Path.of(directory).join(requiredString(entry, "model")).toString();
         var digest = requiredString(entry, "modelSha256").toLowerCase();
         if (!HexDigits.isLower(digest, 64)
           || sha256Hex(readFile(modelFile))
-          != digest) throw 'robotd: perception model SHA-256 mismatch for $id';
+          != digest) {
+          throw 'robotd: perception model SHA-256 mismatch for $id';
+        }
         var host = requiredString(entry, "host");
         if (host != "robotd" && host != "worldd") throw 'robotd: unsupported perception host $host';
         var consumerRows = entry.array("consumers");
@@ -143,11 +152,11 @@ class SerialDeployment {
           var consumer = rawConsumer.asText();
           if (consumer == null || (consumer != "local" && consumer != "worldd"))
             throw 'robotd: unsupported perception consumer $consumer';
-          if (consumers.indexOf(consumer) >= 0) throw 'robotd: duplicate perception consumer $consumer';
+          if (consumers.contains(consumer)) throw 'robotd: duplicate perception consumer $consumer';
           consumers.push(consumer);
         }
-        if (host == "worldd" && consumers.indexOf("local")
-          >= 0) throw 'robotd: worldd perception cannot serve a local consumer without a network round trip';
+        if (host == "worldd" && consumers.contains("local"))
+          throw 'robotd: worldd perception cannot serve a local consumer without a network round trip';
         var optionsField = entry.field("options");
         var options = optionsField == null || optionsField == JsonValue.Null ? JsonObject.of([])
           : optionsField.asObject();
@@ -162,10 +171,14 @@ class SerialDeployment {
         var dynamicWidth = optionalNumber(options, "dynamicWidth", 0);
         var dynamicHeight = optionalNumber(options, "dynamicHeight", 0);
         if (score < 0
-          || score > 1 || iou < 0 || iou > 1 || rate < 0) throw 'robotd: perception options for $id are out of range';
+          || score > 1 || iou < 0 || iou > 1 || rate < 0) {
+          throw 'robotd: perception options for $id are out of range';
+        }
         if (threads < 1 || threads > 64 || threads != Math.floor(threads) || dynamicWidth < 0 || dynamicWidth > 8192
           || dynamicWidth != Math.floor(dynamicWidth) || dynamicHeight < 0 || dynamicHeight > 8192 || dynamicHeight
-          != Math.floor(dynamicHeight)) throw 'robotd: inference dimensions or threads for $id are invalid';
+          != Math.floor(dynamicHeight)) {
+          throw 'robotd: inference dimensions or threads for $id are invalid';
+        }
         perception.push(new PerceptionPipelineConfig(id,
           input,
           pipeline,
@@ -190,7 +203,9 @@ class SerialDeployment {
         var entry = rawEntry.asObject();
         if (entry == null) throw "robotd: deployment channel cannot be null";
         var id = requiredString(entry, "id");
-        for (existing in channels) if (existing.id == id) throw 'robotd: duplicate channel $id';
+        for (existing in channels) {
+          if (existing.id == id) throw 'robotd: duplicate channel $id';
+        }
         var safe = entry.object("safeValue");
         if (safe == null) throw 'robotd: channel $id needs a safe value';
         var kind = requiredString(safe, "kind");
@@ -224,7 +239,9 @@ class SerialDeployment {
     if (device == null) throw "robotd: deployment requires device";
     var protocolField = device.field("protocol");
     if (protocolField != null
-      && protocolField != JsonValue.Null) throw "robotd: deployment must omit protocol (RKD6 is implied)";
+      && protocolField != JsonValue.Null) {
+      throw "robotd: deployment must omit protocol (RKD6 is implied)";
+    }
     var fingerprintField = device.field("fingerprint");
     if (fingerprintField != null && fingerprintField != JsonValue.Null)
       throw "robotd: device.fingerprint is gone; name the board with device.controller (see `robotd identify`)";
@@ -238,17 +255,26 @@ class SerialDeployment {
     var baudValue = device.int("baud");
     if (baudValue == null) throw "robotd: deployment baud must be an integer";
     baud = baudValue;
-    if ([115200, 230400, 460800, 921600].indexOf(baud) < 0) throw "robotd: deployment baud is unsupported";
+    if ((switch baud {
+      case 115200 | 230400 | 460800 | 921600: false;
+      default: true;
+    })) {
+      throw "robotd: deployment baud is unsupported";
+    }
     var declaredController = requiredString(device, "controller");
     if (!HexDigits.matches(declaredController, 32)
       || declaredController.toLowerCase()
-      == "00000000000000000000000000000000") throw "robotd: deployment requires a nonzero 32-digit controller id";
+      == "00000000000000000000000000000000") {
+      throw "robotd: deployment requires a nonzero 32-digit controller id";
+    }
     controller = declaredController.toLowerCase();
     var errorValue = device.number("target_error");
     if (errorValue == null) throw "robotd: deployment target_error must be a number";
     targetError = errorValue;
     if (!Math.isFinite(targetError)
-      || targetError < 0) throw "robotd: deployment target_error must be finite and nonnegative";
+      || targetError < 0) {
+      throw "robotd: deployment target_error must be finite and nonnegative";
+    }
     ownerPeriodNs = requiredNanoseconds(device, "owner_period_ns");
     processingAllowanceNs = requiredNanoseconds(device, "processing_allowance_ns");
 
@@ -300,7 +326,9 @@ class SerialDeployment {
   }
 
   static function exactKeys(value:JsonObject, allowed:Array<String>, section:String):Void {
-    for (entry in value) if (allowed.indexOf(entry.name) < 0) throw 'robotd: unknown $section key ${entry.name}';
+    for (entry in value) {
+      if (!allowed.contains(entry.name)) throw 'robotd: unknown $section key ${entry.name}';
+    }
   }
 
   static function optionalNumber(value:JsonObject, field:String, fallback:Float):Float {

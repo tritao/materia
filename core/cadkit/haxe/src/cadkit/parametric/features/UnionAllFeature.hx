@@ -50,7 +50,7 @@ class UnionAllFeature extends Feature {
       return result;
     } catch (error:Exception) {
       left.close();
-      if (right != null) right.close();
+      right?.close();
       throw error;
     }
   }

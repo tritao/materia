@@ -18,7 +18,7 @@ import materia.casting.CastingSection.CastingSectionContour;
  * records; unsupported curves and ambiguous junctions never become polygons.
  */
 class CastingSectionContours {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   /** Right-handed section frame with local Z along a declared unit normal. */
   public static function normalFrame(direction:{x:Float,
@@ -52,7 +52,9 @@ class CastingSectionContours {
           var edge = scope.own(new Model(region.shape.subshape(CadKit.ShapeKind.Edge, index)));
           var kind = edge.shape.curveKind();
           if (kind != CadKit.CurveKind.Line
-            && kind != CadKit.CurveKind.Circle) throw "Unsupported section curve (kind " + kind + ")";
+            && kind != CadKit.CurveKind.Circle) {
+            throw "Unsupported section curve (kind " + kind + ")";
+          }
           var a = Vector.fromNative(edge.shape.positionAt(0)), b = Vector.fromNative(edge.shape.positionAt(1));
           if (Math.abs(a.z) > EPS || Math.abs(b.z) > EPS) throw "Section edge is outside its plane";
           if (kind == CadKit.CurveKind.Line) {
@@ -60,20 +62,24 @@ class CastingSectionContours {
           } else {
             var axis = edge.shape.edgeAxis(), center = Vector.fromNative(axis.get_origin()), radius = axis.get_radius();
             if (Math.abs(Vector.fromNative(axis.get_direction()).z) < 1 - EPS
-              || radius <= EPS) throw "Section circle is outside its plane";
+              || radius <= EPS) {
+              throw "Section circle is outside its plane";
+            }
             // Endpoints use increasing curve parameters. Topological edge
             // orientation reverses tangentAt(), but not positionAt().
             var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
             var sweep = sign * edge.shape.edgeLength() / radius;
             if (Math.abs(Math.abs(sweep) - 2 * Math.PI) < EPS) {
               for (arc in P.circle(center.x, center.y, radius)) segments.push(arc);
-            } else segments.push({
-              kind: Arc,
-              start: {x: a.x, y: a.y},
-              end: {x: b.x, y: b.y},
-              center: {x: center.x, y: center.y},
-              sweep: sweep
-            });
+            } else {
+              segments.push({
+                kind: Arc,
+                start: {x: a.x, y: a.y},
+                end: {x: b.x, y: b.y},
+                center: {x: center.x, y: center.y},
+                sweep: sweep
+              });
+            }
           }
         }
       }
@@ -81,7 +87,9 @@ class CastingSectionContours {
       var contours = loops(segments), result:Array<CastingSectionContour> = [];
       for (contour in contours) {
         var depth = 0, point = contour[0].start;
-        for (other in contours) if (other != contour && G.inside(other, point.x, point.y)) depth++;
+        for (other in contours) {
+          if (other != contour && G.inside(other, point.x, point.y)) depth++;
+        }
         result.push({contour: contour, depth: depth});
       }
       result.sort((a, b) -> a.depth != b.depth ? a.depth - b.depth : compare(a.contour[0], b.contour[0]));
@@ -109,13 +117,15 @@ class CastingSectionContours {
   };
 
   static function loops(edges:Array<CastingSegment>):Array<Array<CastingSegment>> {
-    for (edge in edges) for (point in [edge.start, edge.end]) {
-      var degree = 0;
-      for (other in edges) {
-        if (P.distance(point, other.start) <= EPS) degree++;
-        if (P.distance(point, other.end) <= EPS) degree++;
+    for (edge in edges) {
+      for (point in [edge.start, edge.end]) {
+        var degree = 0;
+        for (other in edges) {
+          if (P.distance(point, other.start) <= EPS) degree++;
+          if (P.distance(point, other.end) <= EPS) degree++;
+        }
+        if (degree != 2) throw degree < 2 ? "Open section contour" : "Ambiguous section junction";
       }
-      if (degree != 2) throw degree < 2 ? "Open section contour" : "Ambiguous section junction";
     }
     edges.sort(compare);
     var result:Array<Array<CastingSegment>> = [];
@@ -142,7 +152,9 @@ class CastingSectionContours {
       }
       if (G.area(loop) < 0) loop = [for (index in 0...loop.length) reverse(loop[loop.length - 1 - index])];
       var start = 0;
-      for (index in 1...loop.length) if (compare(loop[index], loop[start]) < 0) start = index;
+      for (index in 1...loop.length) {
+        if (compare(loop[index], loop[start]) < 0) start = index;
+      }
       loop = loop.slice(start).concat(loop.slice(0, start));
       G.validate(loop);
       result.push(loop);

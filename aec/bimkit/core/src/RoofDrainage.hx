@@ -93,17 +93,19 @@ struct RoofDrainage {
         last: Math.max(u, v) + (u < v ? h : l)
       };
       // Panel seams can split a single straight eave into several edges.
-      for (other in result.copy()) if (other.horizontal == horizontal && other.sign == sign && other.at == line.at
-        && (other.last == line.first || other.first == line.last)) {
-        line = {
-          horizontal: line.horizontal,
-          sign: line.sign,
-          at: line.at,
-          wall: line.wall,
-          first: Math.min(line.first, other.first),
-          last: Math.max(line.last, other.last)
-        };
-        result.remove(other);
+      for (other in result.copy()) {
+        if (other.horizontal == horizontal && other.sign == sign && other.at == line.at
+          && (other.last == line.first || other.first == line.last)) {
+          line = {
+            horizontal: line.horizontal,
+            sign: line.sign,
+            at: line.at,
+            wall: line.wall,
+            first: Math.min(line.first, other.first),
+            last: Math.max(line.last, other.last)
+          };
+          result.remove(other);
+        }
       }
       result.push(line);
     }
@@ -117,21 +119,25 @@ struct RoofDrainage {
     var start = r.first, end = r.last;
     final avoid:Array<{l:Float, h:Float}> = [];
     var found = false;
-    for (l in levels) if (l.elevation <= level.elevation) for (w in l.walls) {
-      if (w.vertical == r.horizontal || w.neighbor != "") continue;
-      final face = r.horizontal ? (r.sign > 0 ? w.top() : w.bottom()) : (r.sign > 0 ? w.right() : w.left());
-      if (Math.abs(face - r.wall) > 1) continue;
-      final a = r.horizontal ? w.left() : w.bottom(), b = r.horizontal ? w.right() : w.top();
-      if (b <= r.first || a >= r.last) continue;
-      if (l.id == level.id) {
-        start = found ? Math.min(start, a) : a;
-        end = found ? Math.max(end, b) : b;
-        found = true;
-      }
-      for (o in w.openings) {
-        final u = (r.horizontal ? w.x : w.y) * 1.0 + o.along;
-        final gap = margin + (o.trim?.overhang(o) ?? 0.0);
-        avoid.push({l: u - gap, h: u + o.width + gap});
+    for (l in levels) {
+      if (l.elevation <= level.elevation) {
+        for (w in l.walls) {
+          if (w.vertical == r.horizontal || w.neighbor != "") continue;
+          final face = r.horizontal ? (r.sign > 0 ? w.top() : w.bottom()) : (r.sign > 0 ? w.right() : w.left());
+          if (Math.abs(face - r.wall) > 1) continue;
+          final a = r.horizontal ? w.left() : w.bottom(), b = r.horizontal ? w.right() : w.top();
+          if (b <= r.first || a >= r.last) continue;
+          if (l.id == level.id) {
+            start = found ? Math.min(start, a) : a;
+            end = found ? Math.max(end, b) : b;
+            found = true;
+          }
+          for (o in w.openings) {
+            final u = (r.horizontal ? w.x : w.y) * 1.0 + o.along;
+            final gap = margin + (o.trim?.overhang(o) ?? 0.0);
+            avoid.push({l: u - gap, h: u + o.width + gap});
+          }
+        }
       }
     }
     start = Math.max(start, r.first);
@@ -148,8 +154,10 @@ struct RoofDrainage {
       candidates.push(lo);
       candidates.push(hi);
     }
-    for (u in candidates) if (u >= lo && u <= hi && !avoid.exists(span -> u > span.l && u < span.h))
-      return u;
+    for (u in candidates) {
+      if (u >= lo && u <= hi && !avoid.exists(span -> u > span.l && u < span.h))
+        return u;
+    }
     return null;
   }
 
@@ -165,8 +173,10 @@ struct RoofDrainage {
     final result:Array<ProfilePoint> = [];
     var a = path[0];
     for (b in path) {
-      for (x in [l, h]) if (x > a.u && x < b.u)
-        result.push({u: x, z: a.z + (b.z - a.z) * (x - a.u) / (b.u - a.u)});
+      for (x in [l, h]) {
+        if (x > a.u && x < b.u)
+          result.push({u: x, z: a.z + (b.z - a.z) * (x - a.u) / (b.u - a.u)});
+      }
       if (b.u >= l && b.u <= h) result.push(b);
       a = b;
     }
@@ -192,9 +202,12 @@ struct RoofDrainage {
         return Err("Scuppers require a flat roof with a parapet and a downpipe");
       if (depth >= parapet.height) return Err("Leave parapet above the scupper opening");
       clearance = Math.max(width, parapet.layer.thickness + width / 2) + 10;
-      for (edge in Parapet.edges(surface)) if (!parapet.open.contains(edge.name)
-        && (scupperEdge == "all" || scupperEdge == edge.name || (scupperEdge == "auto" && selected.length == 0)))
-        selected.push(edge);
+      for (edge in Parapet.edges(surface)) {
+        if (!parapet.open.contains(edge.name)
+          && (scupperEdge == "all" || scupperEdge == edge.name || (scupperEdge == "auto" && selected.length == 0))) {
+          selected.push(edge);
+        }
+      }
       if (selected.length == 0) return Err("Choose a closed parapet edge for the scupper");
     }
     final rim = low + s.finishedDepth() - (scupper ? 0 : 15);
@@ -288,7 +301,7 @@ struct RoofDrainage {
       final across = centre - run.sign * shift;
       final x = run.horizontal ? at : across, y = run.horizontal ? across : at;
       final sample = ground?.sample(x, y);
-      final base = new Vertex(x, y, (sample == null ? grade - exposure : sample.point.z) + 100.0);
+      final base = new Vertex(x, y, (sample?.point?.z ?? grade - exposure) + 100.0);
       final route = sample == null || flow == null ? [] : flow.route(sample, blocked);
       final discharge = new DownpipeEnd(base, sample != null, route);
       marks.push(new GutterRun(run.horizontal, centre, run.first, run.last, at, edgeName, discharge));
@@ -317,10 +330,14 @@ struct RoofDrainage {
     if (scupper && selected.exists(e -> !marks.exists(m -> m.edge == e.name)))
       return Err("Scupper collector cannot fit this roof return");
     final result:Array<RoofTrim> = [];
-    if (channels.length > 0) result.push(new RoofTrim(s.id + ":derived:gutter", scupper ? "Collector" : "Gutter",
-      gutter, new RoofPanels([]), 0, channels, marks));
-    if (pipes.length > 0) result.push(new RoofTrim(s.id + ":derived:downpipe", "Downpipe", pipe, new RoofPanels([]), 0,
-      pipes));
+    if (channels.length > 0) {
+      result.push(new RoofTrim(s.id + ":derived:gutter", scupper ? "Collector" : "Gutter",
+        gutter, new RoofPanels([]), 0, channels, marks));
+    }
+    if (pipes.length > 0) {
+      result.push(new RoofTrim(s.id + ":derived:downpipe", "Downpipe", pipe, new RoofPanels([]), 0,
+        pipes));
+    }
     return Ok(result);
   }
 }

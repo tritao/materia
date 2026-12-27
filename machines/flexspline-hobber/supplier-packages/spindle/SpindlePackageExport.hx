@@ -41,7 +41,7 @@ class SpindlePackageExport {
           position: [pose.x, pose.y, pose.z],
           axisZ: axis.z
         });
-        if (MADE.indexOf(m.id) < 0) continue;
+        if (!MADE.contains(m.id)) continue;
         var file = 'spindle-${m.id}.step';
         part.shape.exportStep(dir + "/" + file);
         var contours = CastingSectionContours.section(part, plane, m.id);
@@ -69,12 +69,14 @@ class SpindlePackageExport {
         });
       }
       cadkit.Shape.compound(posed).exportStep(dir + "/spindle-assembly.step");
-      for (line in spindle.billOfMaterials().lines()) bought.push({
-        partNumber: line.partNumber,
-        description: line.description,
-        quantity: line.quantity,
-        material: line.material
-      });
+      for (line in spindle.billOfMaterials().lines()) {
+        bought.push({
+          partNumber: line.partNumber,
+          description: line.description,
+          quantity: line.quantity,
+          material: line.material
+        });
+      }
     }
     var motor = spindle.motor.rating;
     var data = {

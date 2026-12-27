@@ -1,6 +1,5 @@
 package machinekit.structural;
 
-
 import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
@@ -38,7 +37,7 @@ class SeatedPlate extends MachineComponent {
       ?slots:Array<{x:Float, y:Float, length:Float, width:Float}>,
       material:String = "aluminium 6061") {
     if (!(length > 0) || !(width > 0) || !(thickness > 0)) throw "A seated plate needs positive dimensions";
-    var slotList = slots == null ? [] : slots;
+    var slotList = slots ?? [];
     this.slots = slotList;
     this.seats = seats;
     super('${name.toUpperCase()}-${Dimension.format(length)}x${Dimension.format(width)}x${Dimension.format(thickness)}'
@@ -58,9 +57,9 @@ class SeatedPlate extends MachineComponent {
   }
 
   /**
-	 * A short tag for the plate's layout: plates of one size whose seats, holes or slots differ are different parts (their
-	 * holes are geometry, their seats connectors), so they must not share a designation and with it a definition.
-	 */
+   * A short tag for the plate's layout: plates of one size whose seats, holes or slots differ are different parts (their
+   * holes are geometry, their seats connectors), so they must not share a designation and with it a definition.
+   */
   static function layoutTag(seats:Array<PlateSeat>, slots:Array<{x:Float, y:Float, length:Float, width:Float}>):String {
     if (seats.length == 0 && slots.length == 0) return "";
     var text = new StringBuilder();
@@ -75,11 +74,17 @@ class SeatedPlate extends MachineComponent {
         seat.frame.qy,
         seat.frame.qz,
         seat.frame.qw
-      ]) number(value);
-      for (hole in seat.holes) for (value in [hole.x, hole.y, hole.diameter]) number(value);
+      ]) {
+        number(value);
+      }
+      for (hole in seat.holes) {
+        for (value in [hole.x, hole.y, hole.diameter]) number(value);
+      }
       text.append(";");
     }
-    for (slot in slots) for (value in [slot.x, slot.y, slot.length, slot.width]) number(value);
+    for (slot in slots) {
+      for (value in [slot.x, slot.y, slot.length, slot.width]) number(value);
+    }
     // FNV-1a, 32 bits: stable across runs and targets.
     var hash = 0x811c9dc5;
     var source = text.toString();
@@ -104,9 +109,13 @@ class SeatedPlate extends MachineComponent {
     for (seat in seats) {
       inputs.push(seat.name);
       inputs.push(MachinedPlate.frameKey(seat.frame));
-      for (hole in seat.holes) for (value in [hole.x, hole.y, hole.diameter]) inputs.push(number(value));
+      for (hole in seat.holes) {
+        for (value in [hole.x, hole.y, hole.diameter]) inputs.push(number(value));
+      }
     }
-    for (slot in slots) for (value in [slot.x, slot.y, slot.length, slot.width]) inputs.push(number(value));
+    for (slot in slots) {
+      for (value in [slot.x, slot.y, slot.length, slot.width]) inputs.push(number(value));
+    }
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
 
@@ -117,21 +126,27 @@ class SeatedPlate extends MachineComponent {
     var plate = b.label(b.boxBetween(-length / 2, length / 2, -width / 2, width / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
     var result:cadkit.parametric.Feature = plate;
-    if (slots.length > 0) result = b.label(b.cutAll(result,
-      [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
-      slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)],
-      [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
+    if (slots.length > 0) {
+      result = b.label(b.cutAll(result,
+        [for (slot in slots) b.boxBetween(slot.x - slot.length / 2, slot.x + slot.length / 2,
+        slot.y - slot.width / 2, slot.y + slot.width / 2, -1, thickness + 1)],
+        [for (k in 0...slots.length) 'Slot ${k + 1}']), "Slots");
+    }
     var holes:Array<cadkit.parametric.HoleSpec> = [];
-    for (seat in seats) for (k => hole in seat.holes) holes.push({
-      frame: AssemblyFrames.identity(),
-      x: hole.x,
-      y: hole.y,
-      diameter: hole.diameter,
-      depth: thickness,
-      through: true,
-      kind: Clearance({}),
-      name: '${seat.name}-${k + 1}'
-    });
+    for (seat in seats) {
+      for (k => hole in seat.holes) {
+        holes.push({
+          frame: AssemblyFrames.identity(),
+          x: hole.x,
+          y: hole.y,
+          diameter: hole.diameter,
+          depth: thickness,
+          through: true,
+          kind: Clearance({}),
+          name: '${seat.name}-${k + 1}'
+        });
+      }
+    }
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Seat holes");
   }
 }

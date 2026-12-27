@@ -30,7 +30,9 @@ class EndEffectorBridge {
     var transform = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
     var properties = endEffector.massPropertiesAtMount(state, solved);
     if (properties.unaccounted.length
-      != 0) throw 'End effector has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
+      != 0) {
+      throw 'End effector has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
+    }
     if (!Math.isFinite(properties.mass) || properties.mass <= 0) throw "End effector requires positive mass";
     var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
       properties.centreOfMass.y,
@@ -58,7 +60,7 @@ class EndEffectorBridge {
       var result = EndEffectorCollision.pieces(endEffector, state, collisionOptions, solved);
       collision = ToolGeometry.convex([for (piece in result.pieces) piece.vertices], result.padding);
     }
-    return new Tool(id == null ? frameName : id, frameName, transform, collision, properties.mass, mass);
+    return new Tool(id ?? frameName, frameName, transform, collision, properties.mass, mass);
   }
 
   /** Axis-aligned bounds of all component envelopes in the robot flange frame. */
@@ -82,15 +84,19 @@ class EndEffectorBridge {
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
       var relative = AssemblyFrames.compose(mountInverse, pose);
       for (x in [min.get_x(),
-        max.get_x()]) for (y in [min.get_y(), max.get_y()]) for (z in [min.get_z(), max.get_z()]) {
-        var point = AssemblyFrames.transformPoint(relative, x, y, z);
-        var robot = EndEffectorFrames.pointYToZ(point.x, point.y, point.z);
-        minX = Math.min(minX, robot.x);
-        minY = Math.min(minY, robot.y);
-        minZ = Math.min(minZ, robot.z);
-        maxX = Math.max(maxX, robot.x);
-        maxY = Math.max(maxY, robot.y);
-        maxZ = Math.max(maxZ, robot.z);
+        max.get_x()]) {
+        for (y in [min.get_y(), max.get_y()]) {
+          for (z in [min.get_z(), max.get_z()]) {
+            var point = AssemblyFrames.transformPoint(relative, x, y, z);
+            var robot = EndEffectorFrames.pointYToZ(point.x, point.y, point.z);
+            minX = Math.min(minX, robot.x);
+            minY = Math.min(minY, robot.y);
+            minZ = Math.min(minZ, robot.z);
+            maxX = Math.max(maxX, robot.x);
+            maxY = Math.max(maxY, robot.y);
+            maxZ = Math.max(maxZ, robot.z);
+          }
+        }
       }
     }
     if (!Math.isFinite(minX) || !Math.isFinite(maxX)) throw "End effector needs envelope geometry for collision";

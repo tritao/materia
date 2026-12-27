@@ -38,19 +38,27 @@ class CamSheetNfp {
     var sorted = points.copy();
     sorted.sort((a, b) -> a.x != b.x ? (a.x < b.x ? -1 : 1) : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
     var unique:Array<SheetPoint> = [];
-    for (p in sorted) if (unique.length == 0
-      || p.x != unique[unique.length - 1].x || p.y != unique[unique.length - 1].y) unique.push(p);
+    for (p in sorted) {
+      if (unique.length == 0
+        || p.x != unique[unique.length - 1].x || p.y != unique[unique.length - 1].y) {
+        unique.push(p);
+      }
+    }
     if (unique.length < 3) throw "Degenerate no-fit polygon";
     var lower:Array<SheetPoint> = [], upper:Array<SheetPoint> = [];
     for (p in unique) {
       while (lower.length > 1 && SheetPolygon.cross(lower[lower.length - 2],
-        lower[lower.length - 1], p) <= 0) lower.pop();
+        lower[lower.length - 1], p) <= 0) {
+        lower.pop();
+      }
       lower.push(p);
     }
     unique.reverse();
     for (p in unique) {
       while (upper.length > 1 && SheetPolygon.cross(upper[upper.length - 2],
-        upper[upper.length - 1], p) <= 0) upper.pop();
+        upper[upper.length - 1], p) <= 0) {
+        upper.pop();
+      }
       upper.push(p);
     }
     lower.pop();
@@ -60,8 +68,12 @@ class CamSheetNfp {
   public static function convex(shape:SheetShape):Bool {
     if (shape.length != 1) return false;
     var loop = shape[0];
-    for (i in 0...loop.length) if (SheetPolygon.cross(loop[i],
-      loop[(i + 1) % loop.length], loop[(i + 2) % loop.length]) < 0) return false;
+    for (i in 0...loop.length) {
+      if (SheetPolygon.cross(loop[i],
+        loop[(i + 1) % loop.length], loop[(i + 2) % loop.length]) < 0) {
+        return false;
+      }
+    }
     return true;
   }
   public static function decompose(shape:SheetShape, stats:CamNfpStats):Array<Array<SheetPoint>> {
@@ -85,15 +97,16 @@ class CamSheetNfp {
         area += Math.abs(size);
       }
       if (pieces.length == 0 || Math.abs(area - SheetPolygon.materialArea(shape)) > Math.max(0.01,
-        SheetPolygon.materialArea(shape) * 1e-8))
+        SheetPolygon.materialArea(shape) * 1e-8)) {
         throw "Native convex decomposition does not conserve polygon material area";
+      }
       for (w in wires) w.close();
       face.close();
       stats.decompositions++;
       return pieces;
     } catch (error:Exception) {
       for (w in wires) w.close();
-      if (face != null) face.close();
+      face?.close();
       throw error;
     }
   }
@@ -116,11 +129,17 @@ class CamSheetNfp {
   public static function obstacles(placed:Array<CamNestPlaced>,
       moving:CamNestVariant, spacing:Float, stats:CamNfpStats):Array<Segment> {
     var edges:Array<Segment> = [];
-    for (part in placed) for (a in part.pieces) for (b in moving.pieces) {
-      var sum:Array<SheetPoint> = [];
-      for (p in a) for (q in b) sum.push(SheetPolygon.point(p.x - q.x, p.y - q.y));
-      for (edge in rounded(hull(sum), spacing)) edges.push(edge);
-      stats.pairs++;
+    for (part in placed) {
+      for (a in part.pieces) {
+        for (b in moving.pieces) {
+          var sum:Array<SheetPoint> = [];
+          for (p in a) {
+            for (q in b) sum.push(SheetPolygon.point(p.x - q.x, p.y - q.y));
+          }
+          for (edge in rounded(hull(sum), spacing)) edges.push(edge);
+          stats.pairs++;
+        }
+      }
     }
     return edges;
   }
@@ -141,14 +160,18 @@ class CamSheetNfp {
     function add(p:Vec2):Void {
       // Grid neighbours of analytic contacts keep round-off from discarding a feasible boundary placement.
       var x = SheetPolygon.snap(p.x), y = SheetPolygon.snap(p.y);
-      for (dx in [0.0, -0.001, 0.001]) for (dy in [0.0, -0.001, 0.001]) {
-        var q = SheetPolygon.point(x + dx, y + dy);
-        if (q.x < lowX - SheetPolygon.EPS || q.y < lowY - SheetPolygon.EPS
-          || q.x > highX + SheetPolygon.EPS || q.y > highY + SheetPolygon.EPS) continue;
-        var key = '${(q.x * 1000.0).round().toInt64()},${(q.y * 1000.0).round().toInt64()}';
-        if (!seen.exists(key)) {
-          seen.set(key, true);
-          points.push(q);
+      for (dx in [0.0, -0.001, 0.001]) {
+        for (dy in [0.0, -0.001, 0.001]) {
+          var q = SheetPolygon.point(x + dx, y + dy);
+          if (q.x < lowX - SheetPolygon.EPS || q.y < lowY - SheetPolygon.EPS
+            || q.x > highX + SheetPolygon.EPS || q.y > highY + SheetPolygon.EPS) {
+            continue;
+          }
+          var key = '${(q.x * 1000.0).round().toInt64()},${(q.y * 1000.0).round().toInt64()}';
+          if (!seen.exists(key)) {
+            seen.set(key, true);
+            points.push(q);
+          }
         }
       }
     }
@@ -163,8 +186,10 @@ class CamSheetNfp {
     } else {
       add(new Vec2(lowX, lowY));
       add(new Vec2(highX, highY));
-      if (highX - lowX > 1e-9 || highY - lowY > 1e-9) boundary.push(Segment.line(new Vec2(lowX, lowY),
-        new Vec2(highX, highY)));
+      if (highX - lowX > 1e-9 || highY - lowY > 1e-9) {
+        boundary.push(Segment.line(new Vec2(lowX, lowY),
+          new Vec2(highX, highY)));
+      }
     }
     var edges = obstacles(placed, variant, spacing, stats);
     var bounded:Array<Segment> = [];
@@ -181,12 +206,22 @@ class CamSheetNfp {
         add(p);
       }
       if (maxX >= lowX - 1e-8
-        && maxY >= lowY - 1e-8 && minX <= highX + 1e-8 && minY <= highY + 1e-8) bounded.push(edge);
-      for (side in boundary) for (p in OutlineGeometry.intersections(edge, side)) add(p);
+        && maxY >= lowY - 1e-8 && minX <= highX + 1e-8 && minY <= highY + 1e-8) {
+        bounded.push(edge);
+      }
+      for (side in boundary) {
+        for (p in OutlineGeometry.intersections(edge, side)) add(p);
+      }
     }
     // Intersections expose the boundary of the union, including cavities induced by holes.
-    for (i in 0...bounded.length) for (j in i + 1...bounded.length) for (p in OutlineGeometry.intersections(bounded[i],
-      bounded[j])) add(p);
+    for (i in 0...bounded.length) {
+      for (j in i + 1...bounded.length) {
+        for (p in OutlineGeometry.intersections(bounded[i],
+          bounded[j])) {
+          add(p);
+        }
+      }
+    }
     points.sort((p0, p1) -> p0.y != p1.y ? (p0.y < p1.y ? -1 : 1) : p0.x < p1.x ? -1 : p0.x > p1.x ? 1 : 0);
     stats.candidates += points.length;
     return points;

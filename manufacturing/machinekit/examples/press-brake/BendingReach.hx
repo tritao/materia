@@ -14,19 +14,21 @@ class BendingReach {
   public static function main():Void {
     var args = Environment.arguments();
     var parts:Array<BendingPartPlan> = [];
-    var p1Only = args.indexOf("--p1-only") >= 0;
-    var p4Only = args.indexOf("--p4-only") >= 0;
+    var p1Only = args.contains("--p1-only");
+    var p4Only = args.contains("--p4-only");
     if (p1Only && p4Only) throw "Choose one focused part domain";
     for (part in (p4Only ? 4 : 1)...(p1Only ? 2 : 5)) parts.push(new BendingPartPlan(part));
-    var firstLayout = args.indexOf("--first-layout") >= 0;
+    var firstLayout = args.contains("--first-layout");
     var heights = dimensions("--height-mm", firstLayout ? [450.0] : [450.0, 550.0, 650.0]);
     var standOffs = dimensions("--stand-off-mm", firstLayout ? [550.0] : [550.0, 700.0, 850.0]);
     var maxSetups = budget("--max-setups", 100000);
     var found = false;
-    for (cls in classes(firstLayout))
-      for (offset in firstLayout ? [BendingVacuumTool.FLANGE_OFFSET] : [BendingVacuumTool.FLANGE_OFFSET, 220.0])
+    for (cls in classes(firstLayout)) {
+      for (offset in firstLayout ? [BendingVacuumTool.FLANGE_OFFSET] : [BendingVacuumTool.FLANGE_OFFSET, 220.0]) {
         if (study(cls, parts, offset, heights, standOffs, maxSetups)) found = true;
-    if (!found && args.indexOf("--require-candidate") >= 0)
+      }
+    }
+    if (!found && args.contains("--require-candidate"))
       throw "No sampled-stroke bending candidate was established in the declared study domain";
   }
 
@@ -81,33 +83,35 @@ class BendingReach {
     if (tool == null) throw "Bending reach needs its mounted tool";
     var gripFromTcp = BendingVacuumTool.gripFromTcp();
     var found = false;
-    for (height in heights) for (standOff in standOffs) {
-      if (found) continue;
-      var baseFromPress = Transform3.from(new Vec3(0, standOff * 0.001, -height * 0.001), Quat.identity());
-      var accepted = true;
-      for (definition in parts) {
-        if (!accepted) break;
-        var factory = new BendingRobotGripFactory(tool, arm, source.ready(), baseFromPress, gripFromTcp);
-        println('Bending reach: planning P${definition.part} for $cls/$offset/$height/$standOff with robot reach, setup budget $maxSetups');
-        switch definition.plan(factory, maxSetups) {
-          case Planned(program):
-            for (step in program.steps()) {
-              var stroke = factory.strokeFor(step);
-              println('P${definition.part} bend ${step.setup.bend}: reachable grip wall ${step.grip.wall} at ${step.grip.center.x}/${step.grip.center.y}, faceA ${step.grip.faceA}, rotation ${step.grip.rotation}, reverse ${step.setup.orientation.reverse}; ${stroke.samples().length} joint samples, joint margin ${stroke.jointMargin}, wrist sine ${stroke.wristSine}');
-            }
-          case NoSequence(failures):
-            accepted = false;
-            println('Bending reach rejected P${definition.part} in the declared grip/setup/IK domain');
-            printFailures(failures, factory);
-          case SearchLimit(failures, reason):
-            accepted = false;
-            println('Bending reach search incomplete for P${definition.part}: ' + reason.toString());
-            printFailures(failures, factory);
+    for (height in heights) {
+      for (standOff in standOffs) {
+        if (found) continue;
+        var baseFromPress = Transform3.from(new Vec3(0, standOff * 0.001, -height * 0.001), Quat.identity());
+        var accepted = true;
+        for (definition in parts) {
+          if (!accepted) break;
+          var factory = new BendingRobotGripFactory(tool, arm, source.ready(), baseFromPress, gripFromTcp);
+          println('Bending reach: planning P${definition.part} for $cls/$offset/$height/$standOff with robot reach, setup budget $maxSetups');
+          switch definition.plan(factory, maxSetups) {
+            case Planned(program):
+              for (step in program.steps()) {
+                var stroke = factory.strokeFor(step);
+                println('P${definition.part} bend ${step.setup.bend}: reachable grip wall ${step.grip.wall} at ${step.grip.center.x}/${step.grip.center.y}, faceA ${step.grip.faceA}, rotation ${step.grip.rotation}, reverse ${step.setup.orientation.reverse}; ${stroke.samples().length} joint samples, joint margin ${stroke.jointMargin}, wrist sine ${stroke.wristSine}');
+              }
+            case NoSequence(failures):
+              accepted = false;
+              println('Bending reach rejected P${definition.part} in the declared grip/setup/IK domain');
+              printFailures(failures, factory);
+            case SearchLimit(failures, reason):
+              accepted = false;
+              println('Bending reach search incomplete for P${definition.part}: ' + reason.toString());
+              printFailures(failures, factory);
+          }
         }
-      }
-      if (accepted) {
-        found = true;
-        println('Bending reach sampled-stroke candidate: $cls, offset $offset mm, riser $height mm, stand-off $standOff mm; every selected grip clears a complete sampled stroke with 10% joint margin; tables, fence, riser and continuous transit certification pending');
+        if (accepted) {
+          found = true;
+          println('Bending reach sampled-stroke candidate: $cls, offset $offset mm, riser $height mm, stand-off $standOff mm; every selected grip clears a complete sampled stroke with 10% joint margin; tables, fence, riser and continuous transit certification pending');
+        }
       }
     }
     if (!found)

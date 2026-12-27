@@ -25,9 +25,11 @@ class TerrainTests {
     var cellSize = 0.25;
     var columns = 9, rows = 7;
     var elevation:Array<Float> = [];
-    for (row in 0...rows) for (col in 0...columns) {
-      var x = col * cellSize, y = row * cellSize;
-      elevation.push(0.3 * x - 0.2 * y + 1.0);
+    for (row in 0...rows) {
+      for (col in 0...columns) {
+        var x = col * cellSize, y = row * cellSize;
+        elevation.push(0.3 * x - 0.2 * y + 1.0);
+      }
     }
     var map = new HeightMap("ground", 0.0, 0.0, cellSize, columns, rows, elevation);
     var samples = [[0.4, 0.6], [1.9, 0.1], [0.05, 1.4], [1.99, 1.49]];
@@ -51,7 +53,9 @@ class TerrainTests {
     var design = new HeightMap("ground", 0.0, 0.0, cellSize, columns, rows);
     var depth = 0.4;
     var c0 = 20, c1 = 39; // trench occupies columns [20, 39]
-    for (row in 0...rows) for (col in c0...(c1 + 1)) design.setElevation(col, row, -depth);
+    for (row in 0...rows) {
+      for (col in c0...(c1 + 1)) design.setElevation(col, row, -depth);
+    }
 
     var volume = HeightMap.volumeBetween(existing, design);
     var expectedLength = (c1 - c0 + 1) * cellSize;
@@ -107,9 +111,11 @@ class TerrainTests {
       new Vec2(3.0, 0.4),
       new Vec2(0.0, 0.4)
     ]);
-    for (row in 0...design.rows) for (col in 0...design.columns) {
-      var point = new Vec2(design.worldX(col), design.worldY(row));
-      if (footprint.containsOrWithin(point, 1e-9)) design.setElevation(col, row, -0.3);
+    for (row in 0...design.rows) {
+      for (col in 0...design.columns) {
+        var point = new Vec2(design.worldX(col), design.worldY(row));
+        if (footprint.containsOrWithin(point, 1e-9)) design.setElevation(col, row, -0.3);
+      }
     }
 
     var result = BucketSweep.apply(map,
@@ -121,13 +127,17 @@ class TerrainTests {
       footprint,
       cellSize * 0.5);
     check(result.verticesLowered > 0, "Clamped bucket sweep lowers vertices inside its design footprint");
-    for (row in 0...map.rows) for (col in 0...map.columns) {
-      var point = new Vec2(map.worldX(col), map.worldY(row));
-      var actual = map.elevationAt(col, row);
-      check(actual >= design.elevationAt(col, row) - 1e-9,
-        "Bucket sweep never lowers a height-map vertex below the design surface");
-      if (!footprint.containsOrWithin(point, cellSize * 0.5)) check(actual == 0.0,
-        "Bucket sweep leaves vertices outside the tolerated footprint untouched");
+    for (row in 0...map.rows) {
+      for (col in 0...map.columns) {
+        var point = new Vec2(map.worldX(col), map.worldY(row));
+        var actual = map.elevationAt(col, row);
+        check(actual >= design.elevationAt(col, row) - 1e-9,
+          "Bucket sweep never lowers a height-map vertex below the design surface");
+        if (!footprint.containsOrWithin(point, cellSize * 0.5)) {
+          check(actual == 0.0,
+            "Bucket sweep leaves vertices outside the tolerated footprint untouched");
+        }
+      }
     }
   }
 
@@ -136,7 +146,9 @@ class TerrainTests {
     var columns = 10, rows = 10;
     var design = new HeightMap("ground", 0.0, 0.0, cellSize, columns, rows);
     var existingElevation:Array<Float> = [];
-    for (row in 0...rows) for (col in 0...columns) existingElevation.push(((col + row) % 2 == 0) ? 0.001 : 0.05);
+    for (row in 0...rows) {
+      for (col in 0...columns) existingElevation.push(((col + row) % 2 == 0) ? 0.001 : 0.05);
+    }
     var existing = new HeightMap("ground", 0.0, 0.0, cellSize, columns, rows, existingElevation);
     var region = new EarthworkRegion("pad", existing, design, [], 0.005);
 

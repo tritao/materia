@@ -28,15 +28,15 @@ import spatialkit.Vec3;
  * wheels, hold still while the program runs.
  */
 class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
-  public static inline var DEFAULT_TRAVEL_SPEED:Float = 0.3;
-  public static inline var DEFAULT_CONTACT_SPEED:Float = 0.08;
-  public static inline var DEFAULT_DWELL:Float = 0.4;
-  public static inline var FRAME:String = "arm-base";
+  public static inline final DEFAULT_TRAVEL_SPEED:Float = 0.3;
+  public static inline final DEFAULT_CONTACT_SPEED:Float = 0.08;
+  public static inline final DEFAULT_DWELL:Float = 0.4;
+  public static inline final FRAME:String = "arm-base";
   /** Default vertical clearance between the grasp plane and the transport pose. */
-  public static inline var DEFAULT_APPROACH_HEIGHT:Float = 0.12;
-  public static inline var CARTESIAN_RESOLUTION:Float = 0.0075;
-  public static inline var MAX_JOINT_JUMP:Float = 0.2;
-  public static inline var ANGULAR_RESOLUTION:Float = MAX_JOINT_JUMP / 2;
+  public static inline final DEFAULT_APPROACH_HEIGHT:Float = 0.12;
+  public static inline final CARTESIAN_RESOLUTION:Float = 0.0075;
+  public static inline final MAX_JOINT_JUMP:Float = 0.2;
+  public static inline final ANGULAR_RESOLUTION:Float = MAX_JOINT_JUMP / 2;
 
   /** Physical pad placement needs the same geometric precision in study and execution. */
   public static function gripperTolerance():IkTolerance return new IkTolerance(0.0001, 0.0001, 300, 0.03);
@@ -56,21 +56,21 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public final openBeforePick:Bool;
   /** Optional arm-base lift direction after sealing; approach still follows the contact normal. */
   public final pickupLiftAxis:Null<Vec3>;
-  final openReady:Null<Void->Bool>;
+  final openReady:Null<() -> Bool>;
 
   public static function create(robot:Robot,
       manipulator:KinematicGroup,
-      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
       channel:String,
       planning:PlanningLimits,
-      ?approachHeight:Float = DEFAULT_APPROACH_HEIGHT,
-      ?travelSpeed:Float = DEFAULT_TRAVEL_SPEED,
-      ?contactSpeed:Float = DEFAULT_CONTACT_SPEED,
-      ?dwell:Float = DEFAULT_DWELL,
-      ?pressDepth:Float = 0.003,
+      approachHeight:Float = DEFAULT_APPROACH_HEIGHT,
+      travelSpeed:Float = DEFAULT_TRAVEL_SPEED,
+      contactSpeed:Float = DEFAULT_CONTACT_SPEED,
+      dwell:Float = DEFAULT_DWELL,
+      pressDepth:Float = 0.003,
       openBeforePick:Bool = false,
       ?ikTolerance:IkTolerance,
-      ?openReady:Void->Bool):HandlingPlanRunner {
+      ?openReady:() -> Bool):HandlingPlanRunner {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
@@ -99,7 +99,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       MAX_JOINT_JUMP,
       0.002,
       0.02,
-      ikTolerance == null ? new IkTolerance(2e-3, 5e-3, 300, 0.03) : ikTolerance,
+      ikTolerance ?? new IkTolerance(2e-3, 5e-3, 300, 0.03),
       pathPlanner) {
         planningAssumptions = planning.assumptions.copy(),
         angularResolution = ANGULAR_RESOLUTION,
@@ -130,12 +130,13 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       dwell:Float,
       pressDepth:Float,
       openBeforePick:Bool = false,
-      ?openReady:Void->Bool,
+      ?openReady:() -> Bool,
       ?pickupLiftAxis:Vec3) {
     if (motion == null || channel == null || channel == "" || home == null
       || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0)
-      || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth))
+      || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth)) {
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
+    }
     this.motion = motion;
     this.channel = channel;
     this.home = home.copy();
@@ -148,9 +149,10 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     this.openBeforePick = openBeforePick;
     this.openReady = openReady;
     if (pickupLiftAxis != null && (!Math.isFinite(pickupLiftAxis.x) || !Math.isFinite(pickupLiftAxis.y)
-      || !Math.isFinite(pickupLiftAxis.z) || pickupLiftAxis.norm() <= 0))
+      || !Math.isFinite(pickupLiftAxis.z) || pickupLiftAxis.norm() <= 0)) {
       throw "Pickup lift needs a finite nonzero direction";
-    this.pickupLiftAxis = pickupLiftAxis == null ? null : pickupLiftAxis.normalized();
+    }
+    this.pickupLiftAxis = pickupLiftAxis?.normalized();
   }
 
   public function run(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void motion.run(program(contact,
@@ -167,8 +169,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       retract:Bool = true):MotionProgram {
     if (releaseAtContact && hold) throw "An in-place release cannot request a new hold";
     if (contact == null) throw "HandlingPlanRunner needs a contact point";
-    var lift = approach == null ? new Vec3(0, 0, 1) : approach.normalized();
-    var q = orientation == null ? new Quat(homePose.qx, homePose.qy, homePose.qz, homePose.qw) : orientation;
+    var lift = approach?.normalized() ?? new Vec3(0, 0, 1);
+    var q = orientation ?? new Quat(homePose.qx, homePose.qy, homePose.qz, homePose.qw);
     var policy = orientation == null ? OrientationPolicy.FreeAboutTool : OrientationPolicy.Fixed;
     var abovePoint = contact.add(lift.scale(approachHeight));
     var atPoint = contact.sub(lift.scale(hold ? pressDepth : 0.0));
@@ -179,22 +181,26 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       ops.push(MotionOp.SetOutput(channel, EventValue.Digital(false)));
       if (openReady == null || !openReady()) ops.push(MotionOp.Dwell(dwell));
     }
-    if (!releaseAtContact) ops = ops.concat([
-      MotionOp.MoveL(above,
-        FRAME,
-        travelSpeed,
-        Blend.ExactStop,
-        orientation == null ? policy : OrientationPolicy.Interpolated),
-      MotionOp.MoveL(at, FRAME, contactSpeed, Blend.ExactStop, policy)
-    ]);
+    if (!releaseAtContact) {
+      ops = ops.concat([
+        MotionOp.MoveL(above,
+          FRAME,
+          travelSpeed,
+          Blend.ExactStop,
+          orientation == null ? policy : OrientationPolicy.Interpolated),
+        MotionOp.MoveL(at, FRAME, contactSpeed, Blend.ExactStop, policy)
+      ]);
+    }
     ops.push(MotionOp.SetOutput(channel, EventValue.Digital(hold)));
     ops.push(MotionOp.Dwell(dwell));
     var liftAxis = pickupLiftAxis;
     var lifted = hold && liftAxis != null ? contact.add(liftAxis.scale(approachHeight)) : abovePoint;
     var retreat = new Transform3(lifted.x, lifted.y, lifted.z, q.x, q.y, q.z, q.w);
     if (retract) ops.push(MotionOp.MoveL(retreat, FRAME, contactSpeed, Blend.ExactStop, policy));
-    if (orientation == null && retract) ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(home),
-      new MotionOptions(), Blend.ExactStop));
+    if (orientation == null && retract) {
+      ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(home),
+        new MotionOptions(), Blend.ExactStop));
+    }
     return new MotionProgram(ops, configuration);
   }
 

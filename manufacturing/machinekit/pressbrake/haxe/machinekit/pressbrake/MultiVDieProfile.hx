@@ -12,12 +12,16 @@ class MultiVDieProfile {
 
   public function new(id:String, size:Float, grooves:Array<DieGroove>) {
     if (id == null || id == ""
-      || !Math.isFinite(size) || !(size > 0)) throw "Four-V die needs an identity and a positive block size";
+      || !Math.isFinite(size) || !(size > 0)) {
+      throw "Four-V die needs an identity and a positive block size";
+    }
     if (grooves == null || grooves.length != 4) throw 'Four-V die "$id" needs four grooves';
     faces = grooves.copy();
     for (groove in faces) {
       if (groove == null || !(groove.depth() + groove.vWidth / 2
-        < size / 2)) throw 'Four-V die "$id" grooves must leave separate shoulders and a central web';
+        < size / 2)) {
+        throw 'Four-V die "$id" grooves must leave separate shoulders and a central web';
+      }
     }
     this.id = id;
     this.size = size;

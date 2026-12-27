@@ -2,17 +2,18 @@ package robotkit.tool;
 
 import spatialkit.Vec3;
 
-
 /** Force balance for one sealed cup over sampled workpiece motion. The model
  * treats normal suction and tangential friction separately; it does not model
  * leaks, cup deformation or load sharing among several cups. */
 class SuctionCapacityChecker {
-  public static inline var GRAVITY:Float = 9.80665;
+  public static inline final GRAVITY:Float = 9.80665;
 
   public static function checkPath(workpiece:WorkpieceLoad,
       grip:SuctionGrip, samples:Array<SuctionMotionSample>):SuctionCapacityResult {
     if (workpiece == null || grip == null
-      || samples == null || samples.length == 0) throw "Suction check requires a workpiece, grip and motion samples";
+      || samples == null || samples.length == 0) {
+      throw "Suction check requires a workpiece, grip and motion samples";
+    }
     var capacity = grip.normalCapacityN();
     var allowedNormal = capacity / grip.safetyFactor;
     var worstNormal = Math.POSITIVE_INFINITY;
@@ -44,15 +45,19 @@ class SuctionCapacityChecker {
       if (normalMargin < -1e-9) reason = "Normal suction force is insufficient";
       else if (shearMargin < -1e-9) reason = "Tangential friction force is insufficient";
       else if (grip.ratedMomentNm == null
-        && moment > 1e-9) reason = "Cup overturning moment is unverified without a rating";
+        && moment > 1e-9) {
+        reason = "Cup overturning moment is unverified without a rating";
+      }
       else if (worstMoment != null && worstMoment < -1e-9) reason = "Cup overturning moment exceeds its rating";
-      if (reason != null) return new SuctionCapacityResult(false,
-        index,
-        reason,
-        capacity,
-        worstNormal,
-        worstShear,
-        worstMoment);
+      if (reason != null) {
+        return new SuctionCapacityResult(false,
+          index,
+          reason,
+          capacity,
+          worstNormal,
+          worstShear,
+          worstMoment);
+      }
     }
     return new SuctionCapacityResult(true, -1, null, capacity, worstNormal, worstShear, worstMoment);
   }

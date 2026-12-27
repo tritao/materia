@@ -112,15 +112,19 @@ class ExtrusionProfile implements StructuralProfile {
       var body = b.block(width, height, length);
       var tools:Array<Feature> = [];
       // Numbered as the member's slot connectors are, so a wall's name says which slot it bounds.
-      for (face in 0...4) for (index in 0...slotCount(face)) {
-        var offset = (index + 0.5) * series.grid - slotCount(face) * series.grid / 2;
-        var profile = b.polygon([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
-          Plane.XY().offset(-0.1));
-        tools.push(b.label(b.extrude(profile, length + 0.2), 'slot-$face-$index'));
+      for (face in 0...4) {
+        for (index in 0...slotCount(face)) {
+          var offset = (index + 0.5) * series.grid - slotCount(face) * series.grid / 2;
+          var profile = b.polygon([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
+            Plane.XY().offset(-0.1));
+          tools.push(b.label(b.extrude(profile, length + 0.2), 'slot-$face-$index'));
+        }
       }
-      for (x in 0...spec.columns) for (y in 0...spec.rows) {
-        tools.push(b.label(b.cylinderZ(series.bore / 2, -0.1, length + 0.1,
-          (x + 0.5) * series.grid - width / 2, (y + 0.5) * series.grid - height / 2), 'bore-$x-$y'));
+      for (x in 0...spec.columns) {
+        for (y in 0...spec.rows) {
+          tools.push(b.label(b.cylinderZ(series.bore / 2, -0.1, length + 0.1,
+            (x + 0.5) * series.grid - width / 2, (y + 0.5) * series.grid - height / 2), 'bore-$x-$y'));
+        }
       }
       return b.cutAll(body, tools);
     });

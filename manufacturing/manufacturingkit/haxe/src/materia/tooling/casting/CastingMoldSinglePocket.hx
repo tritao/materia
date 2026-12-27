@@ -34,8 +34,10 @@ class CastingMoldSinglePocket {
 
   public static function planSinglePocket(input:ToolingDocument):CastingMoldPlan {
     var d = ToolingCodec.copy(input), r = d.recipe;
-    for (insert in d.input.inserts) if (insert.anchorage is Bolted(_, _)) {
-      throw "Unsupported non-box anchor occupancy: " + insert.id;
+    for (insert in d.input.inserts) {
+      if (insert.anchorage is Bolted(_, _)) {
+        throw "Unsupported non-box anchor occupancy: " + insert.id;
+      }
     }
     var b = CastingMoldSupport.envelope(d), t = r.panel.measuredThickness, seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
@@ -65,13 +67,17 @@ class CastingMoldSinglePocket {
     };
     var assembly = result.panels, penetrations = MoldOpenings.records(result);
     var supportPanels = result.supportPanels, cores = result.cores;
-    for (f in d.input.features) if (f.kind != CastingFeatureKind.InsertRecess) {
-      var strategy = CastingStrategies.resolve(d).filter(s -> s.featureId == f.id)[0];
-      if (strategy.strategy != CoreStrategy.SacrificialEPS) throw "Box template supports EPS only";
-      var cb = CastingMoldSupport.featureBox(d, f);
-      if (cb.x <= b.x || cb.y <= b.y || cb.x + cb.width >= b.x + b.width
-        || cb.y + cb.depth >= b.y + b.depth) throw "EPS core needs an internal pocket accessible through fill face";
-      cores.push(MoldCoreLayers.box(cb, f.id, r, CoreSupports.kind(cb, b), true));
+    for (f in d.input.features) {
+      if (f.kind != CastingFeatureKind.InsertRecess) {
+        var strategy = CastingStrategies.resolve(d).filter(s -> s.featureId == f.id)[0];
+        if (strategy.strategy != CoreStrategy.SacrificialEPS) throw "Box template supports EPS only";
+        var cb = CastingMoldSupport.featureBox(d, f);
+        if (cb.x <= b.x || cb.y <= b.y || cb.x + cb.width >= b.x + b.width
+          || cb.y + cb.depth >= b.y + b.depth) {
+          throw "EPS core needs an internal pocket accessible through fill face";
+        }
+        cores.push(MoldCoreLayers.box(cb, f.id, r, CoreSupports.kind(cb, b), true));
+      }
     }
     if (cores.length != 1 || d.input.inserts.length != 1) throw "Single-pocket template needs one core and one insert";
     cores[0] = CoreSupports.build(cores[0], b, r, assembly.members[0], supportPanels, penetrations);
@@ -91,9 +97,13 @@ class CastingMoldSinglePocket {
         1);
     if (Math.abs(face.z - b.z) > 1e-7 || normal.z > -1 + 1e-8
       || Math.abs(CastingMoldSupport.volume(CastingMoldSupport.clipped(ib,
-      b)) - CastingMoldSupport.volume(ib)) > 1e-5) throw "Insert mounting face must seat on bed with fixing bore";
+      b)) - CastingMoldSupport.volume(ib)) > 1e-5) {
+      throw "Insert mounting face must seat on bed with fixing bore";
+    }
     var openings = [for (record in penetrations) MoldOpenings.fromRecord(record)];
-    for (core in cores) for (hardware in core.support.hardware) result.hardware.push(hardware);
+    for (core in cores) {
+      for (hardware in core.support.hardware) result.hardware.push(hardware);
+    }
     var withOpenings:CastingMoldPlan = {
       construction: result.construction,
       id: result.id,
@@ -123,10 +133,12 @@ class CastingMoldSinglePocket {
     var features:Array<materia.tooling.casting.CastingMoldPlan.FeatureTooling> = [for (core in cores) {
       featureId: core.featureId, kind: EPSFeature, memberIds: [core.id]
     }];
-    for (feature in d.input.features) if (feature.kind == CastingFeatureKind.InsertRecess) {
-      var owner = feature.owner;
-      if (owner == null) throw "Insert recess needs its source owner: " + feature.id;
-      features.push({featureId: feature.id, kind: InsertFeature, memberIds: [owner]});
+    for (feature in d.input.features) {
+      if (feature.kind == CastingFeatureKind.InsertRecess) {
+        var owner = feature.owner;
+        if (owner == null) throw "Insert recess needs its source owner: " + feature.id;
+        features.push({featureId: feature.id, kind: InsertFeature, memberIds: [owner]});
+      }
     }
     var validation = [
       materia.tooling.ToolingValidation.ToolingReadiness.pending("core-restraint",
@@ -148,25 +160,29 @@ class CastingMoldSinglePocket {
     validation = validation.concat(fixtureChecks);
     validation = validation.concat(InterfaceQualification.source(d.input)
       .concat(InsertQualifications.postCure(d.input))).concat(FoundationJointQualification.source(d.input));
-    if (F.transformVector(d.setup.sourceToMold, 0, 0, 1).z < 0) withOpenings.changeRequests.push({
-      id: "lifting-flip",
-      kind: materia.tooling.casting.CastingMoldPlan.DesignChangeKind.LiftingPoints,
-      sourceIds: [d.input.id],
-      reason: "Provide qualified lifting points and handling for the inverted casting",
-      blockingChecks: ["loads-handling"]
-    });
+    if (F.transformVector(d.setup.sourceToMold, 0, 0, 1).z < 0) {
+      withOpenings.changeRequests.push({
+        id: "lifting-flip",
+        kind: materia.tooling.casting.CastingMoldPlan.DesignChangeKind.LiftingPoints,
+        sourceIds: [d.input.id],
+        reason: "Provide qualified lifting points and handling for the inverted casting",
+        blockingChecks: ["loads-handling"]
+      });
+    }
     validation = validation.concat(InsertQualifications.check(d.input.inserts));
     validation = validation.concat(InsertQualifications.manufacturing(d.input.inserts));
     for (source in d.input.inserts) {
       var stock = InterfaceQualification.finishingStock(d.input, source);
       validation.push(stock);
-      if (stock.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) withOpenings.changeRequests.push({
-        id: "allowance-" + source.id,
-        kind: materia.tooling.casting.CastingMoldPlan.DesignChangeKind.InterfaceAllowance,
-        sourceIds: [source.id],
-        reason: stock.message,
-        blockingChecks: [stock.rule]
-      });
+      if (stock.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) {
+        withOpenings.changeRequests.push({
+          id: "allowance-" + source.id,
+          kind: materia.tooling.casting.CastingMoldPlan.DesignChangeKind.InterfaceAllowance,
+          sourceIds: [source.id],
+          reason: stock.message,
+          blockingChecks: [stock.rule]
+        });
+      }
     }
     var finalPlan:CastingMoldPlan = {
       construction: withOpenings.construction,

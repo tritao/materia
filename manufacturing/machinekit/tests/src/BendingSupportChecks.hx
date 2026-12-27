@@ -62,20 +62,24 @@ class BendingSupportChecks {
     if (lifted == null) throw "The supported side pickup must retain a bounded equivalent joint lift";
     var original = arm.tcpPose(wound), equivalent = arm.tcpPose(lifted);
     if (original.translation().sub(equivalent.translation()).norm() > 1e-10
-      || original.rotation().angularDistance(equivalent.rotation()) > 1e-7)
+      || original.rotation().angularDistance(equivalent.rotation()) > 1e-7) {
       throw "Changing joint winding must preserve the physical TCP pose";
+    }
     var inverse = motionkit.robot.BranchIk.of(arm, motionkit.robot.HandlingPlanRunner.gripperTolerance());
     var seeds = BendingRobotGeometry.inverseSeeds(arm, inverse, original, wound);
     if (seeds.length == 0) throw "A reachable mounted-tool pose needs model-derived inverse branches";
     for (candidate in seeds) {
       var actual = arm.tcpPose(candidate);
       if (actual.translation().sub(original.translation()).norm() > 1e-7
-        || actual.rotation().angularDistance(original.rotation()) > 1e-6)
+        || actual.rotation().angularDistance(original.rotation()) > 1e-6) {
         throw "A model-derived bend seed must match the complete mounted TCP pose";
+      }
     }
     var retained = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null);
-    for (index in 0...wound.length) if (Math.abs(retained[index] - wound[index]) > 1e-8)
-      throw "Ordinary carried handling must retain an already conditioned reference winding";
+    for (index in 0...wound.length) {
+      if (Math.abs(retained[index] - wound[index]) > 1e-8)
+        throw "Ordinary carried handling must retain an already conditioned reference winding";
+    }
     var unwound = BendingHandlingReach.solveFixed(arm, wound, original, Transform3.identity(), [], [], null, true);
     var unwoundPose = arm.tcpPose(unwound), originalTurns = 0.0, selectedTurns = 0.0;
     for (i in 0...wound.length) {
@@ -84,11 +88,13 @@ class BendingSupportChecks {
     }
     if (unwoundPose.translation().sub(original.translation()).norm() > 1e-7
       || unwoundPose.rotation().angularDistance(original.rotation()) > 1e-6 || selectedTurns >= originalTurns
-      || BendingRobotGripCheck.marginFailure(arm, unwound) != null)
+      || BendingRobotGripCheck.marginFailure(arm, unwound) != null) {
       throw "A support target must keep its checked TCP pose and joint margin while avoiding unnecessary turns";
+    }
     if (BendingRobotGripCheck.marginFailure(arm, lifted) != null
-      || BendingRobotGripCheck.jointMargin(arm, lifted) <= BendingRobotGripCheck.jointMargin(arm, wound))
+      || BendingRobotGripCheck.jointMargin(arm, lifted) <= BendingRobotGripCheck.jointMargin(arm, wound)) {
       throw "The equivalent pickup winding must retain conditioning and improve its distance from joint stops";
+    }
     println("Bending support checks passed: opposing faces rejected, formed stock supported, source thickness and footprint preserved");
   }
 }

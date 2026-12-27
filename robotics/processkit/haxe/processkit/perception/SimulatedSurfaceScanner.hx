@@ -31,9 +31,13 @@ class SimulatedSurfaceScanner {
     if (surface_T_trueSurface == null) throw "Simulated surface scan requires a surface_T_trueSurface transform";
     if (!Math.isFinite(bowAmplitude)) throw "Simulated surface scan bow amplitude must be finite";
     if (!Math.isFinite(pointSpacing)
-      || pointSpacing <= 0.0) throw "Simulated surface scan point spacing must be positive and finite";
+      || pointSpacing <= 0.0) {
+      throw "Simulated surface scan point spacing must be positive and finite";
+    }
     if (!Math.isFinite(noiseStdDev)
-      || noiseStdDev < 0.0) throw "Simulated surface scan noise stddev must be finite and non-negative";
+      || noiseStdDev < 0.0) {
+      throw "Simulated surface scan noise stddev must be finite and non-negative";
+    }
 
     var bounds = design.boundary.bounds();
     var centerX = (bounds.minX + bounds.maxX) * 0.5;
@@ -51,9 +55,11 @@ class SimulatedSurfaceScanner {
         var candidate = new Vec2(x, y);
         var inside = design.boundary.contains(candidate);
         if (inside) {
-          for (exclusion in design.exclusions) if (exclusion.contains(candidate)) {
-            inside = false;
-            break;
+          for (exclusion in design.exclusions) {
+            if (exclusion.contains(candidate)) {
+              inside = false;
+              break;
+            }
           }
         }
         if (inside) {

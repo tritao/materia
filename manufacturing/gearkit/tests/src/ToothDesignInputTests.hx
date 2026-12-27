@@ -15,7 +15,7 @@ class ToothDesignInputTests {
     if (a == null) throw "involute design without a pressure angle";
     return a;
   }
-  static function rejects(f:Void->Void, fragment:String):Void {
+  static function rejects(f:() -> Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
     check(error.contains(fragment), 'expected "$fragment", got "$error"');

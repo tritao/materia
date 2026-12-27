@@ -14,7 +14,7 @@ class EditorAppearance {
   public final toolbarSimulating:Color;
 
   public function new(?source:Theme) {
-    theme = source == null ? Theme.light() : source;
+    theme = source ?? Theme.light();
     dark = theme.tokens.surface.red < 0.5;
     canvas = dark ? rgb(0.075, 0.09, 0.11) : rgb(0.945, 0.955, 0.97);
     toolbar = theme.tokens.surfaceRaised;

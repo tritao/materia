@@ -24,7 +24,7 @@ typedef SectionProperties = {
  * solving Saint-Venant's problem, comes from the profile (`torsionConstant`).
  */
 class Sections {
-  static inline var SLICE:Float = 1.0;
+  static inline final SLICE:Float = 1.0;
 
   public static function of(profile:StructuralProfile):SectionProperties {
     var slice = profile.geometry(SLICE);

@@ -18,10 +18,10 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
 /**
-	Names are document format (plans/TOPOLOGICAL_NAMING.md, TN-D13): the face names of a small corpus are pinned
-	here, so a change to the naming rules fails this test and has to bump the naming scheme on purpose.
-	`CADKIT_NAMING_GOLDEN=print` prints the current names instead of checking them.
-*/
+  Names are document format (plans/TOPOLOGICAL_NAMING.md, TN-D13): the face names of a small corpus are pinned
+  here, so a change to the naming rules fails this test and has to bump the naming scheme on purpose.
+  `CADKIT_NAMING_GOLDEN=print` prints the current names instead of checking them.
+ */
 class NamingGoldenSmoke {
   static var GOLDEN:Map<String, String> = [
     "box fillet" =
@@ -48,11 +48,15 @@ class NamingGoldenSmoke {
       var text = names.join(" ; ");
       if (printing) println('\t\t"$model" => "$text",');
       else if (GOLDEN.get(model)
-        != text) failures.push('$model:\n    expected ${GOLDEN.get(model)}\n    got      $text');
+        != text) {
+        failures.push('$model:\n    expected ${GOLDEN.get(model)}\n    got      $text');
+      }
       document.close();
     }
     if (Shape.namingScheme()
-      != 1) failures.push("naming scheme changed: update GOLDEN and the documents' migration together");
+      != 1) {
+      failures.push("naming scheme changed: update GOLDEN and the documents' migration together");
+    }
     if (!printing && failures.length > 0) throw "NamingGoldenSmoke:\n  " + failures.join("\n  ");
   }
 

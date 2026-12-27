@@ -19,7 +19,9 @@ class CastingFeatureKinds {
     CastingFeatureKind.Clearance
   ];
   public static function read(token:String):CastingFeatureKind {
-    for (kind in values()) if ((kind:String) == token) return kind;
+    for (kind in values()) {
+      if ((kind:String) == token) return kind;
+    }
     throw "Unknown casting feature kind: " + token;
   }
 }
@@ -41,7 +43,9 @@ class CastingDimensions {
     CastingDimension.CornerRadius
   ];
   public static function read(token:String):CastingDimension {
-    for (dimension in values()) if ((dimension:String) == token) return dimension;
+    for (dimension in values()) {
+      if ((dimension:String) == token) return dimension;
+    }
     throw "Invalid adjustable dimension: " + token;
   }
 }
@@ -81,17 +85,17 @@ class CastingGeometrySolids {
       case "cut":
         CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
         var solid = CastingRecordCodec.jsonField(obj, "solid");
-        Cut(CastingSolid.CastingSolidCodec.snapshot(solid == null ? std.json.JsonValue.Null : solid));
+        Cut(CastingSolid.CastingSolidCodec.snapshot(solid ?? std.json.JsonValue.Null));
       case "prism":
         CastingRecordCodec.jsonFields(obj, ["kind", "profile", "height"]);
         var height = CastingRecordCodec.jsonNumber(obj, "height");
         if (height <= 0) throw "Casting prism height must be positive";
         var profile = CastingRecordCodec.jsonField(obj, "profile");
-        Prism(CastingProfile.CastingProfileCodec.snapshot(profile == null ? std.json.JsonValue.Null : profile), height);
+        Prism(CastingProfile.CastingProfileCodec.snapshot(profile ?? std.json.JsonValue.Null), height);
       case "insert":
         CastingRecordCodec.jsonFields(obj, ["kind", "body"]);
         var body = CastingRecordCodec.jsonField(obj, "body");
-        Insert(InsertSpec.InsertBodyCodec.snapshot(body == null ? std.json.JsonValue.Null : body));
+        Insert(InsertSpec.InsertBodyCodec.snapshot(body ?? std.json.JsonValue.Null));
       default:
         throw "Unknown casting geometry kind";
     };

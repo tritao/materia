@@ -4,10 +4,12 @@ typedef ComponentDisplayMeshData = {positions:Array<Float>, normals:Array<Float>
 
 /** Optional display tessellation; CAD, collision geometry and physical properties remain explicit. */
 class ComponentDisplayMesh implements ComponentFacet {
-  public final build:Void->ComponentDisplayMeshData;
-  public function new(build:Void->ComponentDisplayMeshData) this.build = build;
+  public final build:() -> ComponentDisplayMeshData;
+  public function new(build:() -> ComponentDisplayMeshData) this.build = build;
   public static function of(component:MachineComponent):Null<ComponentDisplayMesh> {
-    for (facet in component.facets()) if (facet is ComponentDisplayMesh) return facet;
+    for (facet in component.facets()) {
+      if (facet is ComponentDisplayMesh) return facet;
+    }
     return null;
   }
   public function check(component:MachineComponent):Void {}

@@ -17,7 +17,7 @@ class ProfileRecipeChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function rejected(action:Void->Void):Bool {
+  static function rejected(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }
@@ -42,9 +42,11 @@ class ProfileRecipeChecks {
       && registry.has("machinekit.structural.drawing-profile-member"),
       "Portable profile recipes registered by default");
     var empty = new ComponentValues();
-    for (type in [ProfileMember.tslotRecipeType(), ProfileMember.drawingRecipeType()]) check(type.key(empty)
-      == type.key(type.defaults()) && type.bomKey(empty) == type.bomKey(type.defaults()),
-      "Profile identity applies defaults consistently");
+    for (type in [ProfileMember.tslotRecipeType(), ProfileMember.drawingRecipeType()]) {
+      check(type.key(empty)
+        == type.key(type.defaults()) && type.bomKey(empty) == type.bomKey(type.defaults()),
+        "Profile identity applies defaults consistently");
+    }
     var assembly = new MachineAssembly();
     var cases = [
       {system: "TSLOT-30-SLOT8", w: 30.0, h: 30.0},
@@ -65,7 +67,7 @@ class ProfileRecipeChecks {
     assembly.addComponent("plate", plate);
     assembly.addComponent("plate-copy", plate);
     var saved = assembly.encode(), rebuilt = MachineAssembly.decode(saved);
-    check(saved.indexOf("supplier-must-not-be-saved") < 0 && saved.indexOf("not-needed.dxf") < 0,
+    check(!saved.contains("supplier-must-not-be-saved") && !saved.contains("not-needed.dxf"),
       "Saved sections omit supplier provenance and external paths");
     check(materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())
       == materia.project.CanonicalJson.write(rebuilt.billOfMaterials().lines()),

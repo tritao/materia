@@ -24,11 +24,15 @@ class MountedElement {
   public function new(component:MachineComponent,
       connectors:Array<Connector>, bore:ElementMountBore, thread:ThreadSpec) {
     if (connectors.length == 0
-      || !thread.internal) throw "Mounted element requires connectors and an internal receiving thread";
+      || !thread.internal) {
+      throw "Mounted element requires connectors and an internal receiving thread";
+    }
     if (!Math.isFinite(bore.diameter + bore.counterboreDiameter + bore.counterboreDepth)
       || bore.diameter <= thread.majorDiameter
       || bore.counterboreDiameter <= bore.diameter || bore.counterboreDepth <= 0 || bore.reference.trim()
-      == "") throw "Mounted element requires identified, finite counterbored drilling";
+      == "") {
+      throw "Mounted element requires identified, finite counterbored drilling";
+    }
     var seen:Map<String, Bool> = [];
     for (c in connectors) {
       if (seen.exists(c.name)) throw "Duplicate element connector: " + c.name;
@@ -36,7 +40,9 @@ class MountedElement {
       // Use the owning recipe's connector, not a caller's replacement frame.
       var actual = component.connector(c.name);
       if (materia.project.CanonicalJson.write(actual.frame)
-        != materia.project.CanonicalJson.write(c.frame)) throw "Element connector differs from its recipe";
+        != materia.project.CanonicalJson.write(c.frame)) {
+        throw "Element connector differs from its recipe";
+      }
     }
     this.component = component;
     this.connectors = [for (c in connectors) component.connector(c.name)];

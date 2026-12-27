@@ -36,7 +36,9 @@ class ToolingPresentationTests {
     cursor = cursor.withExplode(1);
     var moved = PresentationEvaluator.evaluate(definition, solved, record, cursor, "").poses.get("cover");
     if (moved == null || Math.abs(moved.x - 40) > 1e-8
-      || Math.abs(moved.y) > 1e-8) throw "Review offsets must be expressed in the rotated joint parent frame";
+      || Math.abs(moved.y) > 1e-8) {
+      throw "Review offsets must be expressed in the rotated joint parent frame";
+    }
     var nested:AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       id: "nested-review",
@@ -59,7 +61,9 @@ class ToolingPresentationTests {
     solved.set("unit/cover", F.compose(rotation, F.translation(30, 0, 0)));
     moved = PresentationEvaluator.evaluate(nested, solved, record, cursor, "").poses.get("unit/cover");
     if (moved == null || Math.abs(moved.x - 10) > 1e-8
-      || Math.abs(moved.y - 30) > 1e-8) throw "Nested review offsets must use the structural parent frame";
+      || Math.abs(moved.y - 30) > 1e-8) {
+      throw "Nested review offsets must use the structural parent frame";
+    }
     println("Tooling presentation: rotated joint and nested parent checks passed");
     PanelNativeTests.run();
     BoxMoldTests.run();

@@ -8,7 +8,7 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Separate clamp/bolt occurrences, anchored to local steel inserts rather than through the laminate. */
 class HobberTrayMounts {
-  public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure, skeleton:HobberSkeleton):Void {
+  public static function install(assembly:MachineAssembly, _shell:GeneratedEnclosure, skeleton:HobberSkeleton):Void {
     var poses = assembly.solvedPoses(), casting = poses.get("machine/bed/casting"), i = 0;
     if (casting == null) throw "Missing pose for machine/bed/casting";
     var tablePlate = poses.get("machine/bed/tablePlate");
@@ -32,7 +32,7 @@ class HobberTrayMounts {
         : (out.y < 0 ? "-Y side" : "+Y side"))
         : ((row.pose.x < 0) == (tableX < 0) ? "Table end" : "Column end");
       assembly.group(HobberCell.shellGroup("Floor tray/Clamps/" + edge));
-      var height = row.clampHeight == null ? machinekit.enclosure.TraySeat.TOP : row.clampHeight;
+      var height = row.clampHeight ?? machinekit.enclosure.TraySeat.TOP;
       var id = "enclosureTrayClamp" + i,
         bolt = "enclosureTrayBolt" + i,
         clamp = new TrayClamp(height),

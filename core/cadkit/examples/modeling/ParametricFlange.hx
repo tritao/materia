@@ -56,7 +56,9 @@ class ParametricFlange {
   public function resize(flangeRadius:Float, boltCount:Int, boltCircleRadius:Float):Void {
     if (flangeRadius <= 0
       || boltCount < 1 || boltCircleRadius <= 0 || boltCircleRadius + document.parameter("bolts.hole-radius").value
-      >= flangeRadius) throw new ParametricError("bolt holes must remain inside the flange");
+      >= flangeRadius) {
+      throw new ParametricError("bolt holes must remain inside the flange");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("flange.radius").set(flangeRadius);

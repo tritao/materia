@@ -9,7 +9,7 @@ import robotkit.tool.*;
  * it again. Faults and emergency stops take every channel to its safe value regardless.
  */
 class WeldChannelPolicy {
-  public static inline var ARC_KEEPS_ON_STOP:Bool = false;
-  public static inline var WIRE_SPEED_KEEPS_ON_STOP:Bool = false;
-  public static inline var VOLTAGE_KEEPS_ON_STOP:Bool = true;
+  public static inline final ARC_KEEPS_ON_STOP:Bool = false;
+  public static inline final WIRE_SPEED_KEEPS_ON_STOP:Bool = false;
+  public static inline final VOLTAGE_KEEPS_ON_STOP:Bool = true;
 }

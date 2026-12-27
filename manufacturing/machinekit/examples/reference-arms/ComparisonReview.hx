@@ -27,10 +27,12 @@ class ComparisonReview {
     var frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
     var windows:Array<String> = [];
-    for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
-      joint.limits.lower = -Math.PI;
-      joint.limits.upper = Math.PI;
-      windows.push(joint.id);
+    for (joint in converted.model.joints) {
+      if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
+        joint.limits.lower = -Math.PI;
+        joint.limits.upper = Math.PI;
+        windows.push(joint.id);
+      }
     }
     var arm = new Manipulator(converted.model,
       converted.model.links[0].id,
@@ -74,13 +76,15 @@ class ComparisonReview {
       defer world.world.dispose();
       for (i in 0...samples.length) {
         var found = world.violation(samples[i]);
-        if (found != null) violations.push(StudyReport.row([
-          "sample" => i,
-          "a" => found.a,
-          "b" => found.b,
-          "distance" => found.distance,
-          "required" => found.required
-        ]));
+        if (found != null) {
+          violations.push(StudyReport.row([
+            "sample" => i,
+            "a" => found.a,
+            "b" => found.b,
+            "distance" => found.distance,
+            "required" => found.required
+          ]));
+        }
       }
     }
     var output = {
@@ -188,12 +192,17 @@ class ComparisonReview {
         check(part.vertices.length == part.vertexCount * 24 && merged.vertices.length == merged.vertexCount * 24,
           "Unexpected mesh stream size for " + part.id);
         check(part.vertexCount > 0, "Empty source geometry " + part.id);
-        for (vertex in [0, (part.vertexCount / 2).toInt(), part.vertexCount - 1]) for (axis in 0...3)
-          check(Math.abs(merged.vertices.getDouble(vertex
-          * 24 + axis * 8) - part.vertices.getDouble(vertex * 24 + axis * 8) * source.metresPerUnit) < 1e-10,
-          "Merged mesh scale");
-        if (part.physicalMassKg != null) check(merged.physicalMassKg == part.physicalMassKg,
-          "Merged physical mass " + part.id);
+        for (vertex in [0, (part.vertexCount / 2).toInt(), part.vertexCount - 1]) {
+          for (axis in 0...3) {
+            check(Math.abs(merged.vertices.getDouble(vertex
+              * 24 + axis * 8) - part.vertices.getDouble(vertex * 24 + axis * 8) * source.metresPerUnit) < 1e-10,
+              "Merged mesh scale");
+          }
+        }
+        if (part.physicalMassKg != null) {
+          check(merged.physicalMassKg == part.physicalMassKg,
+            "Merged physical mass " + part.id);
+        }
       }
     }
   }

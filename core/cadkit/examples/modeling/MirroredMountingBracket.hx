@@ -75,7 +75,9 @@ class MirroredMountingBracket {
 
   public function resize(totalWidth:Float, holeSpacing:Float):Void {
     if (totalWidth <= 20 || holeSpacing <= 8 || holeSpacing
-      >= totalWidth - 8) throw new ParametricError("bracket width and hole spacing must preserve edge clearance");
+      >= totalWidth - 8) {
+      throw new ParametricError("bracket width and hole spacing must preserve edge clearance");
+    }
     var halfWidth = totalWidth / 2;
     var localX = holeSpacing / 2 - halfWidth / 2;
     var transaction = document.beginTransaction();

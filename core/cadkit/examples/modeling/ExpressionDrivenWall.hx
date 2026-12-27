@@ -37,7 +37,9 @@ class ExpressionDrivenWall {
 
   public function setLevels(baseMetres:Float, upperMetres:Float):Void {
     if (!Math.isFinite(baseMetres) || !Math.isFinite(upperMetres)
-      || upperMetres <= baseMetres) throw new ParametricError("upper level must be above the base level");
+      || upperMetres <= baseMetres) {
+      throw new ParametricError("upper level must be above the base level");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("baseLevel.elevation").set(baseMetres, "m");

@@ -39,10 +39,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
   /** The printed material goes to the scene at most this often, in simulated seconds. */
   static inline final STOCK_REFRESH = 0.1;
   /**
-	 * The printer's link to its controller: the board's native USB (full speed, 12 Mbit/s), not a plain UART. A sliced
-	 * curve plans to thousands of segments a second (see AM5b) and each carries a polynomial per motor, which the
-	 * endpoint's link qualification refuses to refill in time at the welding device's 3 Mbaud or a UART's 921600.
-	 */
+   * The printer's link to its controller: the board's native USB (full speed, 12 Mbit/s), not a plain UART. A sliced
+   * curve plans to thousands of segments a second (see AM5b) and each carries a polynomial per motor, which the
+   * endpoint's link qualification refuses to refill in time at the welding device's 3 Mbaud or a UART's 921600.
+   */
   public static inline final LINK_BAUD = 12000000;
   /** Ray spacing of the printed material, in metres: a fifth of a bead's height; coarser only for a bed full of it. */
   static inline final STOCK_SPACING = PrintProgramGeometry.STOCK_SPACING;
@@ -50,14 +50,18 @@ class PrintProgramPlayer extends ToolpathPlayer {
   static inline final POSITION_TOLERANCE = 5e-5;
 
   /**
-		The device actuator that drives the extruder joint `joint`, and which way its steps count as it pushes filament: the
-		motor may turn either way (the printer's turns backwards, through one gear mesh).
-	**/
-  public static function extruderOnDevice(binding:robotkit.device.DeviceBinding,
+    The device actuator that drives the extruder joint `joint`, and which way its steps count as it pushes filament: the
+    motor may turn either way (the printer's turns backwards, through one gear mesh).
+   **/
+  public static function extruderOnDevice(binding:DeviceBinding,
       joint:String):robotkit.simulation.VirtualHeaters.HeaterExtruder {
-    for (channel in binding.channels) if (binding.model.joints[channel.jointIndex].id
-      == joint) return robotkit.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
-      channel.ratio);
+    for (channel in binding.channels) {
+      if (binding.model.joints[channel.jointIndex].id
+        == joint) {
+        return robotkit.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
+          channel.ratio);
+      }
+    }
     throw 'The printer\'s extruder joint "$joint" has no motor on the device';
   }
 
@@ -113,7 +117,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
   var layerLines:Array<Int> = [];
   var readyAt:Float;
   /** Whether the virtual device has reported its state (where its motors stand) and its clock is established. */
-  final deviceReady:Void->Bool;
+  final deviceReady:() -> Bool;
   var synchronised = false;
   /** Whether the printed material is contoured for the scene as it grows; a measurement that only reads the stock turns it off. */
   public var showPrint:Bool = true;
@@ -121,7 +125,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
   public var stockSpacing:Float = STOCK_SPACING;
   /** The printed material, once the print has laid some, and the object that shows it. */
   public private(set) var stock:Null<PrintingStock> = null;
-  final newStock:Null<Void->PrintingStock>;
+  final newStock:Null<() -> PrintingStock>;
   final stockObject:Null<String>;
   var stockShownAt = Math.NEGATIVE_INFINITY;
   final extruderIndex:Int;
@@ -136,11 +140,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
   final springRatios:Array<Array<Float>> = [];
   final springOffsets:Array<Float> = [];
   /**
-	 * The most any drive spring was ever stretched, as the distance the nozzle's axis is from where the spring's own pulley
-	 * puts it (the follower's physical value against its leaders' through the coupling, over the leaders' largest ratio), in
-	 * metres, and the time of it. Where the controller's view of the nozzle lags the physical one by the device's reporting
-	 * latency (a speed times the interval), the stretch is time-aligned: all of it is physics.
-	 */
+   * The most any drive spring was ever stretched, as the distance the nozzle's axis is from where the spring's own pulley
+   * puts it (the follower's physical value against its leaders' through the coupling, over the leaders' largest ratio), in
+   * metres, and the time of it. Where the controller's view of the nozzle lags the physical one by the device's reporting
+   * latency (a speed times the interval), the stretch is time-aligned: all of it is physics.
+   */
   public private(set) var nozzleDeviation:Float = 0.0;
   public private(set) var nozzleDeviationAt:Float = 0.0;
   /** The G-code line under way when the largest stretch happened, and the stretch of each spring coupling then (metres). */
@@ -166,7 +170,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     var heaters = robot.heaters;
     if (definition == null || physical == null) throw "A print job needs the project's printer";
     if (heaters == null) throw "A print job needs the heaters of the printer's virtual device";
-    var resolvedCheck = check == null ? new PlanCheckOptions() : check.copy();
+    var resolvedCheck = check?.copy() ?? new PlanCheckOptions();
     this.job = job;
     this.project = project;
     this.heaters = heaters;
@@ -206,8 +210,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
     var initialCompiled = definitionMotion.compile(new Vec3(start[0], start[1], start[2]));
     var compiled = initialCompiled.toolpath;
     var lines:Array<Int> = [];
-    for (op in compiled.ops) if (op is Layer(_, _, provenance)) {
-      lines.push(provenance.line);
+    for (op in compiled.ops) {
+      if (op is Layer(_, _, provenance)) {
+        lines.push(provenance.line);
+      }
     }
     layerLines = lines;
     layerCount = lines.length;
@@ -233,29 +239,37 @@ class PrintProgramPlayer extends ToolpathPlayer {
     function indexOf(id:String):Int return [for (index in 0
       ...robot.model.joints.length) if (robot.model.joints[index].id == id) index][0];
     var springs = new Map<String, Int>();
-    for (coupling in robot.model.couplings) if (coupling.stiffness > 0.0) {
-      var at = springs.get(coupling.follower);
-      if (at == null) {
-        at = springFollowers.length;
-        springs.set(coupling.follower, at);
-        springFollowers.push(indexOf(coupling.follower));
-        springLeaders.push([]);
-        springRatios.push([]);
-        springOffsets.push(0.0);
-        if (wanted.indexOf(coupling.follower) < 0) wanted.push(coupling.follower);
+    for (coupling in robot.model.couplings) {
+      if (coupling.stiffness > 0.0) {
+        var at = springs.get(coupling.follower);
+        if (at == null) {
+          at = springFollowers.length;
+          springs.set(coupling.follower, at);
+          springFollowers.push(indexOf(coupling.follower));
+          springLeaders.push([]);
+          springRatios.push([]);
+          springOffsets.push(0.0);
+          if (!wanted.contains(coupling.follower)) wanted.push(coupling.follower);
+        }
+        springLeaders[at].push(indexOf(coupling.leader));
+        springRatios[at].push(coupling.ratio);
+        springOffsets[at] += coupling.offset;
+        if (!wanted.contains(coupling.leader)) wanted.push(coupling.leader);
       }
-      springLeaders[at].push(indexOf(coupling.leader));
-      springRatios[at].push(coupling.ratio);
-      springOffsets[at] += coupling.offset;
-      if (wanted.indexOf(coupling.leader) < 0) wanted.push(coupling.leader);
     }
     physicalSlots = [for (id in wanted) indexOf(id)];
     physicalJoints = new PhysicalJoints(simulation, robotIndex, robot.model, physicalSlots);
     deviceReady = () -> simulation.virtualDeviceReady(robotIndex);
     var axisJoint = new Map<String, Int>();
-    for (index in 0...job.axes.length) for (joint in 0...joints) if (machineModel.joints[joint].id
-      == job.axes[index]) axisJoint.set(job.axes[index],
-      joint);
+    for (index in 0...job.axes.length) {
+      for (joint in 0...joints) {
+        if (machineModel.joints[joint].id
+          == job.axes[index]) {
+          axisJoint.set(job.axes[index],
+            joint);
+        }
+      }
+    }
     var localEncoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
     var localSlip = new StepperSlip(robot.robot.description().couplings,
       axisJoint,
@@ -298,53 +312,73 @@ class PrintProgramPlayer extends ToolpathPlayer {
   }
 
   /**
-	 * How far each joint may stand from where a plan ends before the plan is not done: a few microsteps of an axis,
-	 * and what that comes to on the joints that turn with the axes (a joint's tolerance is the sum over its
-	 * couplings of the coupling's ratio times its leader's) and on the extruder (the same length of filament).
-	 */
+   * How far each joint may stand from where a plan ends before the plan is not done: a few microsteps of an axis,
+   * and what that comes to on the joints that turn with the axes (a joint's tolerance is the sum over its
+   * couplings of the coupling's ratio times its leader's) and on the extruder (the same length of filament).
+   */
   static function completionTolerances(model:robotkit.model.RobotModel, job:SceneArtifactPrinting):Array<Float> {
     var ids = [for (joint in model.joints) joint.id];
     var known = [for (_ in ids) -1.0];
     for (id in job.axes) known[ids.indexOf(id)] = POSITION_TOLERANCE;
     known[ids.indexOf(job.extruder)] = POSITION_TOLERANCE / job.gearRadius;
-    for (_ in ids) for (joint in 0...ids.length) if (known[joint] < 0) {
-      var sum = 0.0, ready = true, any = false;
-      for (coupling in model.couplings) if (coupling.follower == ids[joint]) {
-        any = true;
-        var leader = known[ids.indexOf(coupling.leader)];
-        if (leader < 0) ready = false;
-        else sum += Math.abs(coupling.ratio) * leader;
+    for (_ in ids) {
+      for (joint in 0...ids.length) {
+        if (known[joint] < 0) {
+          var sum = 0.0, ready = true, any = false;
+          for (coupling in model.couplings) {
+            if (coupling.follower == ids[joint]) {
+              any = true;
+              var leader = known[ids.indexOf(coupling.leader)];
+              if (leader < 0) ready = false;
+              else sum += Math.abs(coupling.ratio) * leader;
+            }
+          }
+          if (any && ready) known[joint] = sum;
+        }
       }
-      if (any && ready) known[joint] = sum;
     }
     // A joint nothing moves holds where it is, and ends a plan where it began.
     return [for (value in known) value < 0 ? POSITION_TOLERANCE : value];
   }
 
   function indexOfJoint(id:String):Int {
-    for (index in 0...robot.model.joints.length) if (robot.model.joints[index].id == id) return index;
+    for (index in 0...robot.model.joints.length) {
+      if (robot.model.joints[index].id == id) return index;
+    }
     throw 'The printer has no joint "$id"';
   }
 
   /** The frequency (rad/s) each joint hangs on its drive's spring at, sqrt(K / m) of the axis it is, or 0 for a joint with none. */
   static function springFrequencies(model:robotkit.model.RobotModel):Array<Float> {
     var frequencies = [for (_ in model.joints) 0.0];
-    for (load in robotkit.model.DriveLoads.of(model, new robotkit.model.SteadyLoads())) if (load.stiffness > 0.0
-      && load.mass > 0.0) for (index in 0...model.joints.length) if (model.joints[index].id
-      == load.axis) frequencies[index] = Math.sqrt(load.stiffness / load.mass);
+    for (load in robotkit.model.DriveLoads.of(model, new robotkit.model.SteadyLoads())) {
+      if (load.stiffness > 0.0
+        && load.mass > 0.0) {
+        for (index in 0...model.joints.length) {
+          if (model.joints[index].id
+            == load.axis) {
+            frequencies[index] = Math.sqrt(load.stiffness / load.mass);
+          }
+        }
+      }
+    }
     return frequencies;
   }
 
   /** A digital input of the program: whether a heater is at its target, from its sensor's last frame. */
   function input(channel:String):Null<EventValue> {
-    for (heater in job.heaters) if (channel == channels.heaterAtTemperature(heater.name)) {
-      var frames = robot.robot.snapshot().sensors;
-      for (index in 0...frames.length) {
-        var frame = frames.get(index);
-        if (frame.sensorId == heater.sensor) return EventValue.Digital(frame.values.length > HeaterSensor.AT_TARGET
-          && frame.values.get(HeaterSensor.AT_TARGET) >= 0.5);
+    for (heater in job.heaters) {
+      if (channel == channels.heaterAtTemperature(heater.name)) {
+        var frames = robot.robot.snapshot().sensors;
+        for (index in 0...frames.length) {
+          var frame = frames.get(index);
+          if (frame.sensorId == heater.sensor) {
+            return EventValue.Digital(frame.values.length > HeaterSensor.AT_TARGET
+              && frame.values.get(HeaterSensor.AT_TARGET) >= 0.5);
+          }
+        }
+        return EventValue.Digital(false);
       }
-      return EventValue.Digital(false);
     }
     return null;
   }
@@ -420,7 +454,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       lastHeight = printGeometry.heightAt(currentLine, lastHeight),
       session.fixedTimestep(),
       at.op,
-      provenance == null ? new Provenance(0, 0, 0) : provenance);
+      provenance ?? new Provenance(0, 0, 0));
     depositSeconds += std.time.Clock.unixTime() - clock;
   }
 
@@ -433,12 +467,14 @@ class PrintProgramPlayer extends ToolpathPlayer {
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, laid.previewChunks(), chunks);
     var now = session.simulationTime();
     if (laid.hasChanged()
-      && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && laid.refreshPreview()) stockShownAt = now;
+      && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && laid.refreshPreview()) {
+      stockShownAt = now;
+    }
     meshingSeconds += std.time.Clock.unixTime() - clock;
   }
 
   /** Stops printing and gives the printed part's object its own geometry back. */
-  override public function dispose(?releases:Array<Void->Void>):Void {
+  override public function dispose(?releases:Array<() -> Void>):Void {
     var retiredStock = stock;
     if (retiredStock != null) {
       if (releases == null) retiredStock.dispose();
@@ -504,9 +540,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
     if (changed) {
       shownLayer = layer;
       var text = ' · layer $layer/$layerCount';
-      for (index in 0...job.heaters.length) if (shownTemperatures[index] != -2147483648) {
-        var name = job.heaters[index].name;
-        text += ' · $name ${shownTemperatures[index]}/${shownTargets[index]} °C';
+      for (index in 0...job.heaters.length) {
+        if (shownTemperatures[index] != -2147483648) {
+          var name = job.heaters[index].name;
+          text += ' · $name ${shownTemperatures[index]}/${shownTargets[index]} °C';
+        }
       }
       shownStatusDetail = text;
     }

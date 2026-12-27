@@ -45,7 +45,7 @@ class HobberServiceAccess {
       "spindle/motorEncoder",
       "spindle/belt"
     ];
-    return [for (c in machine.components()) if (startsWith(c.id, "spindle/") && motorGroup.indexOf(c.id) < 0) c.id]
+    return [for (c in machine.components()) if (startsWith(c.id, "spindle/") && !motorGroup.contains(c.id)) c.id]
       .concat(["hob"]);
   }
 

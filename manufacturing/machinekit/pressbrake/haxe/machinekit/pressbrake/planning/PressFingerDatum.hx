@@ -8,7 +8,9 @@ class PressFingerDatum {
   public final z:Float;
   public function new(id:String, x:Float, y:Float, z:Float) {
     if (id == null || id == "" || !Math.isFinite(x)
-      || !Math.isFinite(y) || !Math.isFinite(z)) throw "Finger contact datum needs an identity and finite coordinates";
+      || !Math.isFinite(y) || !Math.isFinite(z)) {
+      throw "Finger contact datum needs an identity and finite coordinates";
+    }
     this.id = id;
     this.x = x;
     this.y = y;

@@ -31,17 +31,17 @@ typedef SupplierHardwareSource = {
 class SupplierHardware extends ExtrusionAccessory {
   public final productId:String;
   public final stepText:String;
-  public static inline var BRACKET = "motedis:732";
-  public static inline var SHA256 = "c3020c4395d235707ed16d4b2d232a699621daaeb112f10cb4839ba4859a26be";
-  public static inline var CAD_URL = "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020_1.zip";
-  public static inline var DRAWING_URL = "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020-Drawing.pdf";
+  public static inline final BRACKET = "motedis:732";
+  public static inline final SHA256 = "c3020c4395d235707ed16d4b2d232a699621daaeb112f10cb4839ba4859a26be";
+  public static inline final CAD_URL = "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020_1.zip";
+  public static inline final DRAWING_URL = "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020-Drawing.pdf";
 
-  public static inline var NUT = "motedis:4225";
-  public static inline var CAP20 = "motedis:155";
-  public static inline var CAP2040 = "motedis:568";
+  public static inline final NUT = "motedis:4225";
+  public static inline final CAP20 = "motedis:155";
+  public static inline final CAP2040 = "motedis:568";
 
   public static function ids():Array<String> return [BRACKET, NUT, CAP20, CAP2040];
-  public static function supports(id:String):Bool return ids().indexOf(id) >= 0;
+  public static function supports(id:String):Bool return ids().contains(id);
 
   public static function info(id:String):SupplierHardwareSource {
     var description:String,

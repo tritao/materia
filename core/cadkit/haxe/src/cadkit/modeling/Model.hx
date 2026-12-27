@@ -19,7 +19,7 @@ class Model implements std.Disposable {
 
   public function close():Void {
     shape.close();
-    if (operation != null) operation.close();
+    operation?.close();
   }
 
   public function dispose():Void {

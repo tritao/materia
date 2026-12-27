@@ -57,7 +57,9 @@ class LinearMountSteel extends MachineComponent {
     var sizes = [v.number("width"), v.number("length"), v.number("thickness")];
     var readable = 'LM-$stock-$role-' + [for (size in sizes) Dimension.format(size)].join("x");
     var exact = true;
-    for (size in sizes) if (Float.parse(Dimension.format(size).trim()).unwrapOr(Float.NaN) != size) exact = false;
+    for (size in sizes) {
+      if (Float.parse(Dimension.format(size).trim()).unwrapOr(Float.NaN) != size) exact = false;
+    }
     if (exact && readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     return machinekit.component.PartNumbers.geometry("LM-" + stock, role,
       machinekit.component.PartNumbers.exactKey(sizes));
@@ -71,14 +73,26 @@ class LinearMountSteel extends MachineComponent {
     flangeWidth = v.number("flangeWidth");
     flangeThickness = v.number("flangeThickness");
     for (value in [flangeWidth,
-      flangeThickness]) if (!Math.isFinite(value) || value < 0) throw "Invalid mount flange stock";
-    if ((flangeWidth == 0) != (flangeThickness == 0) || flangeWidth > 0 && flangeWidth
-      <= thickness) throw "An integral mount foot needs both dimensions and must extend beyond the receiver";
+      flangeThickness]) {
+      if (!Math.isFinite(value) || value < 0) throw "Invalid mount flange stock";
+    }
+    if ((flangeWidth == 0) != (flangeThickness == 0) || (flangeWidth > 0 && flangeWidth
+      <= thickness)) {
+      throw "An integral mount foot needs both dimensions and must extend beyond the receiver";
+    }
     for (value in [width,
-      length, thickness]) if (!Math.isFinite(value) || value <= 0) throw "Invalid linear-mount steel dimensions";
+      length, thickness]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Invalid linear-mount steel dimensions";
+    }
     drilling = InsertHoles.records(v.token("holes"));
-    if (v.token("stock") != "C45") for (hole in drilling) if (hole.thread
-      != null) throw "Weldable mild-steel pads cannot acquire a C45 tapped-hole policy";
+    if (v.token("stock") != "C45") {
+      for (hole in drilling) {
+        if (hole.thread
+          != null) {
+          throw "Weldable mild-steel pads cannot acquire a C45 tapped-hole policy";
+        }
+      }
+    }
     lineage =
       InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec
       .parseJsonValue(v.token("mountingRequirements")));
@@ -119,10 +133,12 @@ class LinearMountSteel extends MachineComponent {
     if (compliance != null) addFacet(compliance);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, thickness));
-    for (hole in drilling) addConnector("hole-" + hole.id,
-      Mount,
-      materia.assembly.AssemblyFrames.compose(hole.frame,
-      materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0])));
+    for (hole in drilling) {
+      addConnector("hole-" + hole.id,
+        Mount,
+        AssemblyFrames.compose(hole.frame,
+        AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0])));
+    }
   }
 
   public static function receiver(width:Float,
@@ -145,11 +161,13 @@ class LinearMountSteel extends MachineComponent {
     // Drilling is structural at every detail; no solid blind hole in Envelope.
     var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -length / 2, length / 2, 0,
       thickness), "Steel");
-    if (flangeWidth > 0) body = b.label(b.unionAll([
-      body,
-      b.label(b.boxBetween(-width / 2 - flangeThickness, -width / 2, -length / 2, length / 2,
-        0, flangeWidth), "Flange")
-    ]), "Steel and flange");
+    if (flangeWidth > 0) {
+      body = b.label(b.unionAll([
+        body,
+        b.label(b.boxBetween(-width / 2 - flangeThickness, -width / 2, -length / 2, length / 2,
+          0, flangeWidth), "Flange")
+      ]), "Steel and flange");
+    }
     return InsertHoles.recordDrilled(b, body, drilling, width, length, thickness);
   }
 

@@ -79,10 +79,12 @@ class MobileBase {
     if (differential != null) {
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
-      if (left != null || right != null) result.velocityEnvelope =
-        new UnicycleEnvelope(Math.min(left == null ? Math.POSITIVE_INFINITY : left,
-        right == null ? Math.POSITIVE_INFINITY : right) * differential.wheelRadius,
-        differential.trackWidth);
+      if (left != null || right != null) {
+        result.velocityEnvelope =
+          new UnicycleEnvelope(Math.min(left ?? Math.POSITIVE_INFINITY,
+          right ?? Math.POSITIVE_INFINITY) * differential.wheelRadius,
+          differential.trackWidth);
+      }
     }
     return result;
   }
@@ -90,12 +92,16 @@ class MobileBase {
   static function requireJoint(robot:Robot, index:Int, expectedName:String):Void {
     var joints = robot.description().joints;
     if (index < 0 || index >= joints.length || joints[index] != expectedName || joints.indexOf(expectedName)
-      != index) throw 'Robot description does not match authored joint "$expectedName" at index $index';
+      != index) {
+      throw 'Robot description does not match authored joint "$expectedName" at index $index';
+    }
   }
 
   public function new(robot:Robot, driveModel:DriveModel, motionLimits:MotionLimits, ?footprint:Footprint) {
     if (robot == null || driveModel == null
-      || motionLimits == null) throw "MobileBase requires a robot, drive model, and motion limits";
+      || motionLimits == null) {
+      throw "MobileBase requires a robot, drive model, and motion limits";
+    }
     this.robot = robot;
     this.driveModel = driveModel;
     this.nominalMotionLimits = motionLimits;
@@ -110,8 +116,9 @@ class MobileBase {
       > nominalMotionLimits.maxAngularSpeed || limits.maxLinearAcceleration > nominalMotionLimits.maxLinearAcceleration
       || limits.maxAngularAcceleration > nominalMotionLimits.maxAngularAcceleration || limits.maxLateralSpeed
       > nominalMotionLimits.maxLateralSpeed
-      || limits.maxLateralAcceleration > nominalMotionLimits.maxLateralAcceleration)
+      || limits.maxLateralAcceleration > nominalMotionLimits.maxLateralAcceleration) {
       throw "Safety motion limits cannot exceed the authored mobile-base limits";
+    }
     motionLimits = limits;
   }
 
@@ -176,7 +183,7 @@ class MobileBase {
     return bounded;
   }
 
-  public function stop(?mode:StopMode = StopMode.Normal):Void {
+  public function stop(mode:StopMode = StopMode.Normal):Void {
     robot.stop(mode);
     previousCommand = new Twist2();
   }

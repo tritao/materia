@@ -30,42 +30,42 @@ package robotkit.protocol;
       ?q:Array<Float> = null,
       ?dq:Array<Float> = null,
       ?effort:Array<Float> = null,
-      ?mode:Int = 0,
-      ?fault:Int = 0,
+      mode:Int = 0,
+      fault:Int = 0,
       ?receivedTimestampNs:Int64 = null,
-      ?safety:Int = 0,
-      ?trajectoryQueueDepth:Int = 0,
-      ?trajectoryActive:Bool = false,
+      safety:Int = 0,
+      trajectoryQueueDepth:Int = 0,
+      trajectoryActive:Bool = false,
       ?trajectoryTimeNs:Int64,
       ?trajectoryDurationNs:Int64,
       ?trajectoryTag:Int64,
       ?trajectoryTagTimeNs:Int64,
-      ?sessionState:Int = 0,
+      sessionState:Int = 0,
       ?activePlanId:Int64,
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
       ?streamSequences:Array<StreamSequenceMsg>) {
-    this.streamSequences = streamSequences == null ? [] : streamSequences.copy();
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
-    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
-    this.sourceTimestampNs = sourceTimestampNs == null ? std.Int64.ofInt(0) : sourceTimestampNs;
-    this.q = q == null ? [] : q;
-    this.dq = dq == null ? [] : dq;
-    this.effort = effort == null ? [] : effort;
+    this.streamSequences = streamSequences?.copy() ?? [];
+    this.robotId = robotId ?? std.Int64.ofInt(0);
+    this.sequence = sequence ?? std.Int64.ofInt(0);
+    this.sourceTimestampNs = sourceTimestampNs ?? std.Int64.ofInt(0);
+    this.q = q ?? [];
+    this.dq = dq ?? [];
+    this.effort = effort ?? [];
     this.mode = mode;
     this.fault = fault;
-    this.receivedTimestampNs = receivedTimestampNs == null ? this.sourceTimestampNs : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? this.sourceTimestampNs;
     this.safety = safety;
     this.trajectoryQueueDepth = trajectoryQueueDepth;
     this.trajectoryActive = trajectoryActive;
-    this.trajectoryTimeNs = trajectoryTimeNs == null ? std.Int64.ofInt(0) : trajectoryTimeNs;
-    this.trajectoryDurationNs = trajectoryDurationNs == null ? std.Int64.ofInt(0) : trajectoryDurationNs;
-    this.trajectoryTag = trajectoryTag == null ? std.Int64.ofInt(0) : trajectoryTag;
-    this.trajectoryTagTimeNs = trajectoryTagTimeNs == null ? std.Int64.ofInt(0) : trajectoryTagTimeNs;
+    this.trajectoryTimeNs = trajectoryTimeNs ?? std.Int64.ofInt(0);
+    this.trajectoryDurationNs = trajectoryDurationNs ?? std.Int64.ofInt(0);
+    this.trajectoryTag = trajectoryTag ?? std.Int64.ofInt(0);
+    this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? std.Int64.ofInt(0);
     this.sessionState = sessionState;
-    this.activePlanId = activePlanId == null ? std.Int64.ofInt(0) : activePlanId;
-    this.committedUntilNs = committedUntilNs == null ? std.Int64.ofInt(0) : committedUntilNs;
-    this.queueEndTimeNs = queueEndTimeNs == null ? std.Int64.ofInt(0) : queueEndTimeNs;
+    this.activePlanId = activePlanId ?? std.Int64.ofInt(0);
+    this.committedUntilNs = committedUntilNs ?? std.Int64.ofInt(0);
+    this.queueEndTimeNs = queueEndTimeNs ?? std.Int64.ofInt(0);
   }
 
 }

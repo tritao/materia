@@ -14,11 +14,11 @@ import machinekit.panels.EnclosureRules;
  */
 class DrillTapEnclosure {
   /** Cobot gripper reservation around the part and its lift above the chuck, mm (assumed until DT12). */
-  static inline var GRIPPER:Float = 80;
-  static inline var LIFT:Float = 150;
-  static inline var MARGIN:Float = 75;
-  static inline var OPENING:Float = 500;
-  static inline var SWING_STEP:Float = Math.PI / 18;
+  static inline final GRIPPER:Float = 80;
+  static inline final LIFT:Float = 150;
+  static inline final MARGIN:Float = 75;
+  static inline final OPENING:Float = 500;
+  static inline final SWING_STEP:Float = Math.PI / 18;
 
   static var assertions = 0;
 
@@ -62,33 +62,38 @@ class DrillTapEnclosure {
       swept:Null<PartBox> = null;
     var plinth:Null<PartBox> = null, samples = 0;
     var stroke = c.zTravel + l.toolChangeHeight, swings = Math.ceil(turret.swingAngle / SWING_STEP);
-    for (x in [-c.xTravel / 2, c.xTravel / 2]) for (y in [-c.yTravel / 2, c.yTravel / 2]) for (z in [-stroke, 0.0])
-      for (s in 0...swings + 1) {
-      state.setJoint("xyStage/x", x);
-      state.setJoint("xyStage/y", y);
-      state.setJoint("zAxis/z", z);
-      state.setJoint("turret/swing", turret.swingAngle * s / swings);
-      state.forwardKinematics();
-      var axis = state.worldConnector("fourthAxis/body", "rotation"),
-        disc = state.worldConnector("turret/disc", "axis");
-      for (row in rows) {
-        // The drive cabinet, and the air service on its side, stand outside on the floor beside the shell.
-        if (under(row.id, "cabinet/body")) continue;
-        var box = cache.box(row.component, state.worldPose(row.id));
-        if (under(row.id, "fourthAxis/faceplate") || row.id == "workpiece") {
-          // Turning with A: the box swept about the A axis (X) is bounded by its farthest Y/Z corner from the axis.
-          var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minY - axis.y), Math.abs(box.maxY - axis.y)), 2)
-            + Math.pow(Math.max(Math.abs(box.minZ - axis.z), Math.abs(box.maxZ - axis.z)), 2));
-          box = new PartBox(box.minX, axis.y - r, axis.z - r, box.maxX, axis.y + r, axis.z + r);
-        } else if (row.id == "turret/disc" || row.id.startsWith("turretTool")) {
-          var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
-            + Math.pow(Math.max(Math.abs(box.minY - disc.y), Math.abs(box.maxY - disc.y)), 2));
-          box = new PartBox(disc.x - r, disc.y - r, box.minZ, disc.x + r, disc.y + r, box.maxZ);
+    for (x in [-c.xTravel / 2, c.xTravel / 2]) {
+      for (y in [-c.yTravel / 2, c.yTravel / 2]) {
+        for (z in [-stroke, 0.0]) {
+          for (s in 0...swings + 1) {
+            state.setJoint("xyStage/x", x);
+            state.setJoint("xyStage/y", y);
+            state.setJoint("zAxis/z", z);
+            state.setJoint("turret/swing", turret.swingAngle * s / swings);
+            state.forwardKinematics();
+            var axis = state.worldConnector("fourthAxis/body", "rotation"),
+              disc = state.worldConnector("turret/disc", "axis");
+            for (row in rows) {
+              // The drive cabinet, and the air service on its side, stand outside on the floor beside the shell.
+              if (under(row.id, "cabinet/body")) continue;
+              var box = cache.box(row.component, state.worldPose(row.id));
+              if (under(row.id, "fourthAxis/faceplate") || row.id == "workpiece") {
+                // Turning with A: the box swept about the A axis (X) is bounded by its farthest Y/Z corner from the axis.
+                var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minY - axis.y), Math.abs(box.maxY - axis.y)), 2)
+                  + Math.pow(Math.max(Math.abs(box.minZ - axis.z), Math.abs(box.maxZ - axis.z)), 2));
+                box = new PartBox(box.minX, axis.y - r, axis.z - r, box.maxX, axis.y + r, axis.z + r);
+              } else if (row.id == "turret/disc" || row.id.startsWith("turretTool")) {
+                var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
+                  + Math.pow(Math.max(Math.abs(box.minY - disc.y), Math.abs(box.maxY - disc.y)), 2));
+                box = new PartBox(disc.x - r, disc.y - r, box.minZ, disc.x + r, disc.y + r, box.maxZ);
+              }
+              swept = union(swept, box);
+              if (row.id == "frame/base/casting") plinth = box;
+            }
+            samples++;
+          }
         }
-        swept = union(swept, box);
-        if (row.id == "frame/base/casting") plinth = box;
       }
-      samples++;
     }
     // The cobot loads at the front stop with the part under the door: the chuck, jaws and bar, plus the gripper.
     state.setJoint("xyStage/x", 0);
@@ -97,9 +102,12 @@ class DrillTapEnclosure {
     state.setJoint("turret/swing", 0);
     state.forwardKinematics();
     var load:Null<PartBox> = null;
-    for (row in rows) if (row.id == "workpiece" || row.id == "fourthAxis/chuck"
-      || row.id.startsWith("fourthAxis/jaw"))
-      load = union(load, cache.box(row.component, state.worldPose(row.id)));
+    for (row in rows) {
+      if (row.id == "workpiece" || row.id == "fourthAxis/chuck"
+        || row.id.startsWith("fourthAxis/jaw")) {
+        load = union(load, cache.box(row.component, state.worldPose(row.id)));
+      }
+    }
     cache.close();
     if (swept == null || plinth == null || load == null) throw "Missing machine, plinth or loading envelope";
     var sweptBox:PartBox = swept, part:PartBox = load, base:PartBox = plinth;
@@ -139,10 +147,12 @@ class DrillTapEnclosure {
     check(layout.roofZ >= fit.loading.maxZ + MARGIN - 1e-6, "The roof clears the loading lift");
     // The drive cabinet stands clear of the shell, its door free to open toward the operator.
     var poses = a.solvedPoses(), cabinetBox:Null<PartBox> = null, posed = new PosedParts();
-    for (row in a.components()) if (row.id == "cabinet/body") {
-      var pose = poses.get(row.id);
-      if (pose == null) throw 'Missing solved pose for ${row.id}';
-      cabinetBox = posed.box(row.component, pose);
+    for (row in a.components()) {
+      if (row.id == "cabinet/body") {
+        var pose = poses.get(row.id);
+        if (pose == null) throw 'Missing solved pose for ${row.id}';
+        cabinetBox = posed.box(row.component, pose);
+      }
     }
     posed.close();
     if (cabinetBox == null) throw "The model has no drive cabinet";
@@ -152,12 +162,19 @@ class DrillTapEnclosure {
       'The drive cabinet stands outside the shell: x ${cab.minX}..${cab.maxX} against ${layout.lowX}');
     var shell = new GeneratedEnclosure(layout, {halfWidth: 60.0, rearY: layout.input.plinth.maxY}),
       uses:Array<PanelUse> = [];
-    for (m in shell.components()) if ((m.component is machinekit.enclosure.EnclosurePanel)) {
-      var panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
-      var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
-        : m.id.startsWith("tray") ? [Chute] : [Splash];
-      uses.push({panelId: m.id, construction: panel.construction, zones: zones, edgesSealed: false,
-        seamsSealed: false});
+    for (m in shell.components()) {
+      if ((m.component is machinekit.enclosure.EnclosurePanel)) {
+        var panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
+        var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
+          : m.id.startsWith("tray") ? [Chute] : [Splash];
+        uses.push({
+          panelId: m.id,
+          construction: panel.construction,
+          zones: zones,
+          edgesSealed: false,
+          seamsSealed: false
+        });
+      }
     }
     // Flood-ready (DT-D5): qualify the panels for wet machining even though MQL runs first.
     var issues = EnclosureRules.check(uses, {
@@ -174,8 +191,10 @@ class DrillTapEnclosure {
       + '(W x D x H from the base top), door ${Math.round(layout.doorWidth)} mm in two leaves, ${fit.samples} samples; '
       + '${issues.length} flood-qualification issues');
     var rules:Map<String, Int> = [];
-    for (issue in issues) rules.set(issue.rule + ": " + issue.message,
-      (rules.get(issue.rule + ": " + issue.message) ?? 0) + 1);
+    for (issue in issues) {
+      rules.set(issue.rule + ": " + issue.message,
+        (rules.get(issue.rule + ": " + issue.message) ?? 0) + 1);
+    }
     for (rule => count in rules) println('  $count panel(s) — $rule');
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";

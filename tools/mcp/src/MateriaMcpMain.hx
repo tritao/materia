@@ -6,12 +6,12 @@ import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentHxon;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
-import projectkit.commands.McpProtocol;
-import projectkit.commands.ProjectCommandHandler;
 import materia.hxon.AssemblyHxon;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import projectkit.authoring.DocumentVariant;
+import projectkit.commands.McpProtocol;
+import projectkit.commands.ProjectCommandHandler;
 import std.fs.Files;
 import std.io.BufferedReader;
 import std.io.IoError;
@@ -62,8 +62,10 @@ function openProject(path:Null<String>):Result<Null<OpenedProject>, String> {
   if (path == null) return Ok(null);
   if (path.endsWith(".hxon")) {
     final variant = try DocumentVariant.load(absolute(path));
-    if (variant == null) return Ok(OpenedProject(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path))
-      .mapErr(error -> error.toString())));
+    if (variant == null) {
+      return Ok(OpenedProject(try ProjectDocument.ofAssembly(try AssemblyHxon.loadFile(path))
+        .mapErr(error -> error.toString())));
+    }
     final assembly = try AssemblyHxon.parse(variant.source).mapErr(variant.explain);
     return Ok(OpenedProject(try ProjectDocument.ofAssembly(assembly)
       .mapErr(error -> variant.explain(error.toString())), variant));
@@ -107,7 +109,7 @@ function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
   for (tok in raw.split(",")) {
     final name = tok.trim().toLowerCase();
     if (name == "") continue;
-    if (McpSession.ALL_DOMAINS.indexOf(name) < 0) {
+    if (!McpSession.ALL_DOMAINS.contains(name)) {
       return Err('Unknown --domains entry "$name" (valid: ${McpSession.ALL_DOMAINS.join(", ")})');
     }
     out.push(name);

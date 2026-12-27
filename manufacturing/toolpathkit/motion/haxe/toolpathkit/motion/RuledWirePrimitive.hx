@@ -27,16 +27,19 @@ class RuledWirePrimitive implements RuledPathPrimitive {
   public function new(geometry:PathGeometry, frame:WireFrame, origin:Vec3, feed:Float,
       positionTolerance:Float, orientationTolerance:Float, ?processContext:WireMotionContext) {
     if (frame == null) throw "Wire primitive needs a frame and work origin";
-    for (value in [origin.x, origin.y, origin.z, feed, positionTolerance, orientationTolerance])
+    for (value in [origin.x, origin.y, origin.z, feed, positionTolerance, orientationTolerance]) {
       if (!Math.isFinite(value)) throw "Wire primitive needs finite coordinates, feed and tolerances";
+    }
     if (feed <= 0 || positionTolerance < 0 || orientationTolerance < 0)
       throw "Wire primitive needs positive feed and nonnegative tolerances";
     spanLength = RuledGeometry.length(geometry);
     var start = RuledGeometry.pointsAt(geometry, 0), end = RuledGeometry.pointsAt(geometry, spanLength);
-    for (p in [start.a, end.a])
+    for (p in [start.a, end.a]) {
       if (Math.abs(p.z - frame.stationA) > 1e-12) throw "Wire side A is outside its station";
-    for (p in [start.b, end.b])
+    }
+    for (p in [start.b, end.b]) {
       if (Math.abs(p.z - frame.stationB) > 1e-12) throw "Wire side B is outside its station";
+    }
     this.geometry = geometry;
     this.frame = frame;
     this.origin = origin;
@@ -65,7 +68,7 @@ class RuledWirePrimitive implements RuledPathPrimitive {
   public function stationErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
     if (!stationsLinear()) return Math.POSITIVE_INFINITY;
     var a = stationCoordinatesAt(from), b = stationCoordinatesAt(to);
-    return stationHull(control, [for (axis in 0...6)[for (i in 0...6) a[axis] + (b[axis] - a[axis]) * i / 5]]);
+    return stationHull(control, [for (axis in 0...6) [for (i in 0...6) a[axis] + (b[axis] - a[axis]) * i / 5]]);
   }
 
   /** How far apart two quintics can be at either station: that of their control points. */

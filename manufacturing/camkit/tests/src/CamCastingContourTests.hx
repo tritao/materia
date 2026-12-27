@@ -18,7 +18,7 @@ class CamCastingContourTests {
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-9,
     message + ": " + actual + " vs " + expected);
-  static function rejects(action:Void->Void, expected:String):Void {
+  static function rejects(action:() -> Void, expected:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "' + expected + '", got "' + message + '"');
@@ -98,10 +98,12 @@ class CamCastingContourTests {
       0.001,
       "neutral-prism").finish();
     var compensatedArcs = 0;
-    for (operation in program.ops) if (operation is Move(Cut, Arc(_, radius, _, _), _, _, span)) {
-      compensatedArcs++;
-      near(radius, 0.013, "CamJob applies the cutter radius to the unchanged source circle");
-      check(span.featureRef == "neutral-prism", "CAM motion retains its source feature identity");
+    for (operation in program.ops) {
+      if (operation is Move(Cut, Arc(_, radius, _, _), _, _, span)) {
+        compensatedArcs++;
+        near(radius, 0.013, "CamJob applies the cutter radius to the unchanged source circle");
+        check(span.featureRef == "neutral-prism", "CAM motion retains its source feature identity");
+      }
     }
     check(compensatedArcs > 0, "neutral source curves produce real compensated arc motion");
     rejects(() -> CamCastingContours.fromProfile(circle, 0), "positive chord tolerance");

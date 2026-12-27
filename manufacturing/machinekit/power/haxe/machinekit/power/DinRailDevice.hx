@@ -11,9 +11,9 @@ import cadkit.parametric.recording.DocumentBuilder;
  * top and bottom; and a 45 mm front window with a label recess.
  */
 class DinRailDevice {
-  public static inline var RAIL_WIDTH:Float = 35;
-  public static inline var RAIL_DEPTH:Float = 7.5;
-  public static inline var FRONT_WINDOW:Float = 45;
+  public static inline final RAIL_WIDTH:Float = 35;
+  public static inline final RAIL_DEPTH:Float = 7.5;
+  public static inline final FRONT_WINDOW:Float = 45;
 
   /** Seen as fitted: up the panel, its front window (+Y) towards the viewer. */
   public static function view():machinekit.component.ComponentView return new machinekit.component.ComponentView([
@@ -26,7 +26,9 @@ class DinRailDevice {
   /** The device drawn in its frame. */
   public static function record(b:DocumentBuilder, width:Float, depth:Float, height:Float):Feature {
     if (!(width > 0)
-      || !(depth > RAIL_DEPTH * 2) || !(height > RAIL_WIDTH)) throw "DIN-rail device needs room for its rail slot";
+      || !(depth > RAIL_DEPTH * 2) || !(height > RAIL_WIDTH)) {
+      throw "DIN-rail device needs room for its rail slot";
+    }
     var back = -depth / 2, rear = depth * 0.55, shoulder = depth * 0.23;
     var shoulderLow = height * 0.12, shoulderHigh = height * 0.88;
     var window = Math.min(FRONT_WINDOW, height * 0.5), middle = height / 2;
@@ -45,8 +47,9 @@ class DinRailDevice {
       for (z in [
         shoulderLow + (middle - window / 2 - shoulderLow) * 0.5,
         shoulderHigh - (shoulderHigh - middle - window / 2) * 0.5
-      ])
+      ]) {
         tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), screw, face - shoulder * 0.45, face + 0.1));
+      }
     }
     tools.push(b.boxBetween(-width * 0.35, width * 0.35, depth / 2 - 0.5, depth / 2 + 0.1, middle - window * 0.05,
       middle + window * 0.4));

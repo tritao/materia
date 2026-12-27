@@ -41,7 +41,7 @@ typedef WeldingPassRecipe = {
  * - The travel speed is `wire speed · wire area · efficiency / area`.
  */
 class WeldingRecipe {
-  public static inline var MAX_LEG:Float = 12;
+  public static inline final MAX_LEG:Float = 12;
   /** Wire speed, metres per minute. */
   public final wireSpeed:Float;
   /** Voltage setpoint, volts. */
@@ -69,8 +69,9 @@ class WeldingRecipe {
       approach:Float) {
     if (!(wireSpeed > 0) || !(voltage > 0) || !(travelSpeed > 0)
       || !(legSize > 0) || !(startDwell >= 0) || !(craterDwell >= 0) || !(burnback >= 0.05) || !(approach
-      > 0))
+      > 0)) {
       throw "A welding recipe needs a positive wire speed, voltage, travel speed, leg and approach, dwells of zero or more, and a burnback of at least 0.05 s";
+    }
     this.wireSpeed = wireSpeed;
     this.voltage = voltage;
     this.travelSpeed = travelSpeed;
@@ -86,7 +87,9 @@ class WeldingRecipe {
     if (!(leg >= 2 && leg <= 8)) throw 'A single-pass fillet recipe covers legs of 2 to 8 mm, not $leg';
     if (wire == null || !(wire.diameterMm > 0)
       || !(wire.depositionEfficiency > 0 && wire.depositionEfficiency <= 1) || !(wire.maxSpeedMPerMin
-      > 0)) throw "A recipe needs the wire: its diameter, deposition efficiency and the feeder's top speed";
+      > 0)) {
+      throw "A recipe needs the wire: its diameter, deposition efficiency and the feeder's top speed";
+    }
     var speed = Math.min(16.0, Math.max(3.0, 1.5 * leg + 0.5));
     if (speed > wire.maxSpeedMPerMin)
       throw 'A ${leg} mm fillet needs ${speed} m/min of wire, past the feeder\'s top speed of ${wire.maxSpeedMPerMin} m/min';
@@ -228,12 +231,12 @@ class WeldingRecipe {
   }
 
   /**
-	 * The mission step that welds `seams` as one weld, run in order, each starting where the one before ends (a straight
-	 * seam is one, a chain of the sides of a tube several; see `WeldSeams.chains`). The seams are in the millimetre frame of
-	 * the occurrence `frame`, the workpiece's reference member, and the step's path is relative to it, so a player finds
-	 * the workpiece where it stands. Lengths in the step are metres, whatever the scene's unit (`metresPerUnit`). The weld
-	 * metal is carried by the occurrence `metal`.
-	 */
+   * The mission step that welds `seams` as one weld, run in order, each starting where the one before ends (a straight
+   * seam is one, a chain of the sides of a tube several; see `WeldSeams.chains`). The seams are in the millimetre frame of
+   * the occurrence `frame`, the workpiece's reference member, and the step's path is relative to it, so a player finds
+   * the workpiece where it stands. Lengths in the step are metres, whatever the scene's unit (`metresPerUnit`). The weld
+   * metal is carried by the occurrence `metal`.
+   */
   public function step(seams:Array<WeldSeam>,
       frame:String, metal:String, metresPerUnit:Float):SceneArtifactMissionStep {
     if (seams == null || seams.length == 0) throw "A weld needs a seam";
@@ -245,8 +248,10 @@ class WeldingRecipe {
       };
     }
     function direction(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
-    for (index in 1...seams.length) if (seams[index].start.subtract(seams[index - 1].stop).length() > WeldSeams.TOUCH)
-      throw 'Seam "${seams[index].name()}" does not start where "${seams[index - 1].name()}" ends: weld them as separate steps';
+    for (index in 1...seams.length) {
+      if (seams[index].start.subtract(seams[index - 1].stop).length() > WeldSeams.TOUCH)
+        throw 'Seam "${seams[index].name()}" does not start where "${seams[index - 1].name()}" ends: weld them as separate steps';
+    }
     var millimetre = 0.001;
     return {kind: "weld",
       weld: {frame: frame, metal: metal, path: [for (seam in seams) {kind: "line", seam: seam.name(), faces: [

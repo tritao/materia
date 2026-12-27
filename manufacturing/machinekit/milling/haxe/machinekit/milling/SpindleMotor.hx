@@ -8,7 +8,7 @@ import machinekit.motion.ServoMotor;
  * Its drive curve is explicit, so the spindle can use the standard motor/driver binding.
  */
 class SpindleMotor extends ServoMotor {
-  public static inline var POWER:Float = 1100;
+  public static inline final POWER:Float = 1100;
   public final highVoltage:Bool;
   public function new(highVoltage:Bool = false) {
     var speed = 10000 * 2 * Math.PI / 60; // Independent assumed motor winding limit.

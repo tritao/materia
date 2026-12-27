@@ -20,22 +20,26 @@ class HobberXAxis extends HobberUnit {
         "bed-" + placed.insertId, layout.inMachine(placed.contact), true);
     }
     // The prismatic joint is the guide block on its rail; the carriage is fixed to that block and carries the others.
-    for (side in [-1, 1]) for (row in [layout.xBlockFront, layout.xBlockRear]) {
-      var id = "blockX" + (side < 0 ? "Left" : "Right") + (row == layout.xBlockFront ? "" : "Front");
-      var block = LinearRailBlock.metric("HGH25CA", LinearRailBlock.SUPPLIER);
-      var pose = AxisBuilder.orient(-side * layout.bedRailCentre, centre + row, heights.xGuideOriginZ,
-        [0.0, 0, 1], [
-          0.0,
-          1,
-          0
-        ]);
-      var top = F.alongY(-side * layout.bedRailCentre, centre + row, heights.xCarriageBottomZ, 0, 0, 1);
-      if (id == "blockXLeft") {
-        addComponent(id, block, pose);
-        moving("X", Prismatic, "railXLeft", id, layout.alignedAt(0, 0, heights.xGuideOriginZ), [0.0, 1, 0],
-          cutDistance, minX, layout.xRetract);
-        fixedPart("Xbridge", new HobberXCarriage(layout), layout.inMachine(layout.xCarriageSeat()), id, top);
-      } else fixedPart(id, block, pose, "Xbridge", top);
+    for (side in [-1, 1]) {
+      for (row in [layout.xBlockFront, layout.xBlockRear]) {
+        var id = "blockX" + (side < 0 ? "Left" : "Right") + (row == layout.xBlockFront ? "" : "Front");
+        var block = LinearRailBlock.metric("HGH25CA", LinearRailBlock.SUPPLIER);
+        var pose = AxisBuilder.orient(-side * layout.bedRailCentre, centre + row, heights.xGuideOriginZ,
+          [0.0, 0, 1], [
+            0.0,
+            1,
+            0
+          ]);
+        var top = F.alongY(-side * layout.bedRailCentre, centre + row, heights.xCarriageBottomZ, 0, 0, 1);
+        if (id == "blockXLeft") {
+          addComponent(id, block, pose);
+          moving("X", Prismatic, "railXLeft", id, layout.alignedAt(0, 0, heights.xGuideOriginZ), [0.0, 1, 0],
+            cutDistance, minX, layout.xRetract);
+          fixedPart("Xbridge", new HobberXCarriage(layout), layout.inMachine(layout.xCarriageSeat()), id, top);
+        } else {
+          fixedPart(id, block, pose, "Xbridge", top);
+        }
+      }
     }
     for (role in HobberCarriageRib.ROLES) {
       var rib = new HobberCarriageRib(layout, new ComponentValues().setToken("role", role));
@@ -66,9 +70,11 @@ class HobberXAxis extends HobberUnit {
       if (r.parent == "bed/driveSeat") externalPart(r.id, part, pose, "foundation", "bed-driveSeat", seat);
       else fixedPart(r.id, part, pose, r.parent, seat);
     }
-    for (p in HobberChipCover.plugs(layout)) fixedPart(p.id, new machinekit.standard.PanelHolePlug(),
-      layout.alignedAt(-p.y, p.x, layout.workDatumZ + p.z), p.parent,
-      F.alongY(-p.y, p.x, layout.workDatumZ + p.z, 0, 0, -1));
+    for (p in HobberChipCover.plugs(layout)) {
+      fixedPart(p.id, new machinekit.standard.PanelHolePlug(),
+        layout.alignedAt(-p.y, p.x, layout.workDatumZ + p.z), p.parent,
+        F.alongY(-p.y, p.x, layout.workDatumZ + p.z, 0, 0, -1));
+    }
 
   }
 

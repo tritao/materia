@@ -33,11 +33,11 @@ class SerialRobot implements Robot implements std.Disposable {
       controllerHex:String,
       layout:DeviceLayout,
       maxTargetError:Float,
-      ?baud:Int = 115200,
+      baud:Int = 115200,
       ?ownerPeriodNs:Int64,
       ?processingAllowanceNs:Int64,
       ?channels:Array<ProcessChannelDeclaration>,
-      ?stepTickHz:Int = 40000,
+      stepTickHz:Int = 40000,
       ?linkLossTimeoutNs:Int64,
       ?clockSyncBoundNs:Int64) {
     if (id == null || id == "") throw "SerialRobot requires a non-empty logical ID";
@@ -46,7 +46,9 @@ class SerialRobot implements Robot implements std.Disposable {
     var binding = DeviceBinding.bind(model, layout, stepTickHz);
     // The runtime plans on the binding's model, whose actuator rates are what the step tick can drive.
     var blueprint:RobotRuntimeBlueprint = RobotRuntimeCompiler.compile(binding.model, profile);
-    if (channels != null) for (channel in channels) blueprint.channels.push(channel);
+    if (channels != null) {
+      for (channel in channels) blueprint.channels.push(channel);
+    }
     if (ownerPeriodNs != null) blueprint.ownerPeriodNs = ownerPeriodNs;
     if (processingAllowanceNs != null) blueprint.serialProcessingAllowanceNs = processingAllowanceNs;
     var runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
@@ -78,7 +80,7 @@ class SerialRobot implements Robot implements std.Disposable {
   public function submit(command:RobotCommand):Void adapter.submit(command);
   public function stop(mode:StopMode):Void adapter.stop(mode);
   public function resetSafety():Void adapter.resetSafety();
-  public function setChangeListener(listener:Null<RobotId->Void>):Void adapter.setChangeListener(listener);
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void adapter.setChangeListener(listener);
   public function close():Void adapter.close();
 
   public function dispose():Void {

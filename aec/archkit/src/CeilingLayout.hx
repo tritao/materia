@@ -19,8 +19,9 @@ class CeilingLayout {
     final insulation = try Plan.mm(spec.insulation, id);
     final ceiling = new Ceiling(id, elevation, spec.lining, insulation, spec.direction);
     if (insulation < 0 || insulation > system.web || elevation < ceiling.board()
-      || elevation + system.web > level.clearHeight)
+      || elevation + system.web > level.clearHeight) {
       return Err('Ceiling #$id exceeds the clear height or cavity depth');
+    }
     var parts:Array<FootprintPart> = [];
     if (spec.source == "") {
       final x = try Plan.mm(spec.x, id), y = try Plan.mm(spec.y, id);
@@ -60,13 +61,14 @@ class CeilingLayout {
       final zone = new Space(key, spec.header.labels[0], "ceiling", p.x, p.y, p.width, p.depth);
       final panel = new Slab(key, zone, system.web.toInt(), p, floorProfile: spec.profile, joistSpacing: spacing,
         ceiling:, turned:, frameCuts: cuts);
-      final error = framing == null ? null : framing.floorFramingProblem(panel);
+      final error = framing?.floorFramingProblem(panel);
       if (error != null) return Err('Ceiling #$id has a bay too small for the selected framing');
       for (other in level.ceilings) {
         final low = other.base(0);
         if (p.overlaps(other.part) && elevation - ceiling.board() < low + other.thickness
-          && elevation + panel.thickness > low - (other.ceiling?.board() ?? 0))
+          && elevation + panel.thickness > low - (other.ceiling?.board() ?? 0)) {
           return Err('Overlapping ceilings #$id and #${other.id}');
+        }
       }
       level.ceilings.push(panel);
     }

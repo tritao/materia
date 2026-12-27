@@ -22,7 +22,7 @@ class DeviceBodySpec {
     this.label = label;
     this.material = material;
     this.record = record;
-    this.ports = ports == null ? [] : ports.copy();
+    this.ports = ports?.copy() ?? [];
   }
 
   /** A new solid of the body; the caller closes it. */

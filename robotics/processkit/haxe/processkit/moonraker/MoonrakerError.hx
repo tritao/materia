@@ -21,8 +21,8 @@ class MoonrakerErrors {
     var message = switch Json.parse(body) {
       case Ok(value):
         var root = value.asObject();
-        var error = root == null ? null : root.object("error");
-        error == null ? null : error.string("message");
+        var error = root?.object("error");
+        error?.string("message");
       case Err(_): null;
     };
     return message == null || message == "" ? body : message;

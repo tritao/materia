@@ -25,7 +25,7 @@ class SketchOperationsSmoke {
 
   /** A horizontal line 0..10 crossed by verticals at x = 3 and x = 7. */
   static function crossed():SketchEditor {
-    var sketch = new ConstrainedSketch();
+    final sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 10, 0));
     sketch.addPoint(new SketchPoint("c", 3, -5)).addPoint(new SketchPoint("d", 3, 5));
     sketch.addPoint(new SketchPoint("e", 7, -5)).addPoint(new SketchPoint("f", 7, 5));
@@ -42,7 +42,7 @@ class SketchOperationsSmoke {
   static function near(a:Float, b:Float, tolerance:Float = 1e-5):Bool return Math.abs(a - b) < tolerance;
 
   static function solvedOf(editor:SketchEditor):SolvedSketch {
-    var result = editor.solution();
+    final result = editor.solution();
     if (result == null)
       throw "SketchOperationsSmoke: expected solution";
     return result;
@@ -50,12 +50,12 @@ class SketchOperationsSmoke {
 
   /** x extents of the horizontal entities, sorted, as "lo-hi" pairs. */
   static function spans(editor:SketchEditor):String {
-    var solved = solvedOf(editor);
-    var result:Array<String> = [];
+    final solved = solvedOf(editor);
+    final result:Array<String> = [];
     for (entity in editor.sketch().entities()) {
       if (entity.kind != "line")
         continue;
-      var a = solved.viewPoint(entity.first),
+      final a = solved.viewPoint(entity.first),
         b = solved.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       if (Math.abs(a[1] - b[1]) > 1e-6)
         continue;
@@ -66,14 +66,14 @@ class SketchOperationsSmoke {
   }
 
   static function trims():Void {
-    var editor = crossed();
+    final editor = crossed();
     check(SketchOperations.trim(editor, 5, 0, 0.05).ok, "trim between two cuts");
     check(spans(editor) == "0-3,7-10", "middle removed, got " + spans(editor));
     check(editor.undo() && spans(editor) == "0-10", "trim undoes in one step");
 
     check(SketchOperations.trim(editor, 1, 0, 0.05).ok, "trim the end piece");
     check(spans(editor) == "3-10", "start removed, got " + spans(editor));
-    var solved = editor.solution();
+    final solved = editor.solution();
     // The new end is held on the cutting line.
     var held = false;
     for (constraint in editor.sketch().constraints())
@@ -85,29 +85,30 @@ class SketchOperationsSmoke {
     check(!SketchOperations.trim(editor, 50, 50, 0.05).ok, "nothing to trim away from curves");
 
     // An uncrossed curve is deleted with its end points.
-    var lone = new ConstrainedSketch();
+    final lone = new ConstrainedSketch();
     lone.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 4, 0)).addEntity(SketchEntity.line("l", "a",
       "b"));
-    var alone = new SketchEditor(lone);
+    final alone = new SketchEditor(lone);
     check(SketchOperations.trim(alone, 2, 0, 0.05).ok, "trim a lone line");
     check(alone.sketch().entities().length == 0 && alone.sketch().points().length == 0,
       "lone line and its points are gone");
 
     // A circle crossed twice becomes the arc that is left.
-    var disc = new ConstrainedSketch();
+    final disc = new ConstrainedSketch();
     disc.addPoint(new SketchPoint("o", 0, 0)).addEntity(SketchEntity.circle("c", "o", 5));
     disc.addPoint(new SketchPoint("p", -10, 0)).addPoint(new SketchPoint("q", 10, 0)).addEntity(SketchEntity.line("x",
       "p", "q"));
-    var round = new SketchEditor(disc);
+    final round = new SketchEditor(disc);
     check(SketchOperations.trim(round, 0, 5, 0.05).ok, "trim the top half of a circle");
     var arc:Null<SketchEntity> = null;
-    for (entity in round.sketch().entities())
+    for (entity in round.sketch().entities()) {
       if (entity.id == "c")
         arc = entity;
+    }
     check(arc != null, "the circle remains");
-    var found:SketchEntity = arc ?? throw new Exception("Missing arc");
+    final found:SketchEntity = arc ?? throw new Exception("Missing arc");
     check(found.kind == "arc", "the circle became an arc");
-    var s = solvedOf(round);
+    final s = solvedOf(round);
     check(s.viewPoint(found.second ?? throw new Exception("Missing second point"))[1] < 1e-6
       && s.viewPoint(found.third ?? throw new Exception("Missing third point"))[1] < 1e-6,
       "the arc is the lower half");
@@ -115,7 +116,7 @@ class SketchOperationsSmoke {
   }
 
   static function splits():Void {
-    var editor = crossed();
+    final editor = crossed();
     check(!SketchOperations.split(editor, 0, 0, 0.05).ok, "refuse an empty half at a line endpoint");
     check(SketchOperations.split(editor, 5, 0, 0.05).ok, "split a line");
     check(spans(editor) == "0-5,5-10", "two halves, got " + spans(editor));
@@ -125,17 +126,17 @@ class SketchOperationsSmoke {
     check(collinear, "halves stay collinear");
     check(editor.undo() && spans(editor) == "0-10", "split undoes");
 
-    var disc = new ConstrainedSketch();
+    final disc = new ConstrainedSketch();
     disc.addPoint(new SketchPoint("o", 0, 0)).addEntity(SketchEntity.circle("c", "o", 5));
     check(!SketchOperations.split(new SketchEditor(disc), 5, 0, 0.05).ok, "a circle cannot be split");
   }
 
   static function extensions():Void {
-    var sketch = new ConstrainedSketch();
+    final sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 4, 0));
     sketch.addPoint(new SketchPoint("c", 8, -5)).addPoint(new SketchPoint("d", 8, 5));
     sketch.addEntity(SketchEntity.line("h", "a", "b")).addEntity(SketchEntity.line("wall", "c", "d"));
-    var editor = new SketchEditor(sketch);
+    final editor = new SketchEditor(sketch);
     check(!SketchOperations.extend(editor, 20, 20, 0.05).ok, "no end near the click");
     check(SketchOperations.extend(editor, 4, 0.1, 0.05).ok, "extend to the wall");
     check(spans(editor) == "0-8", "reaches x = 8, got " + spans(editor));
@@ -143,26 +144,27 @@ class SketchOperationsSmoke {
     check(editor.undo() && spans(editor) == "0-4", "extend undoes");
 
     // An arc continues round its circle.
-    var curved = new ConstrainedSketch();
+    final curved = new ConstrainedSketch();
     curved.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("s", 5, 0)).addPoint(new SketchPoint("e", 0,
       5));
     curved.addEntity(SketchEntity.arc("arc", "o", "s", "e"));
     curved.addPoint(new SketchPoint("p", -10, 3)).addPoint(new SketchPoint("q", 10,
       3)).addEntity(SketchEntity.line("cut", "p", "q"));
-    var round = new SketchEditor(curved);
+    final round = new SketchEditor(curved);
     // The arc ends at (0,5) and crosses y = 3 again on its way round at (-4,3); the nearer hit going on is that one.
     check(SketchOperations.extend(round, 0, 5, 0.05).ok, "extend an arc");
-    var solved = solvedOf(round);
+    final solved = solvedOf(round);
     var end:Array<Float> = [0.0, 0.0];
-    for (entity in round.sketch().entities())
+    for (entity in round.sketch().entities()) {
       if (entity.id == "arc")
         end = solved.viewPoint(entity.third ?? throw new Exception("Missing third point"));
+    }
     check(near(end[0], -4) && near(end[1], 3), "arc end at (-4,3)");
   }
 
   /** An L: (0,0) to (10,0) and (0,0) to (0,10). */
   static function lShape():SketchEditor {
-    var sketch = new ConstrainedSketch();
+    final sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("o", 0, 0)).addPoint(new SketchPoint("a", 10, 0)).addPoint(new SketchPoint("b", 0,
       10));
     sketch.addEntity(SketchEntity.line("h", "o", "a")).addEntity(SketchEntity.line("v", "o", "b"));
@@ -170,26 +172,27 @@ class SketchOperationsSmoke {
   }
 
   static function corners():Void {
-    var editor = lShape();
+    final editor = lShape();
     check(SketchOperations.fillet(editor, 0.05, 0.02, 0.05, 2).ok, "fillet a right-angle corner");
-    var solved = solvedOf(editor);
+    final solved = solvedOf(editor);
     var arc:Null<SketchEntity> = null;
-    for (entity in editor.sketch().entities())
+    for (entity in editor.sketch().entities()) {
       if (entity.kind == "arc")
         arc = entity;
+    }
     check(arc != null, "an arc was made");
-    var made:SketchEntity = arc ?? throw new Exception("Missing arc");
-    var centre = solved.viewPoint(made.first);
+    final made:SketchEntity = arc ?? throw new Exception("Missing arc");
+    final centre = solved.viewPoint(made.first);
     check(near(centre[0], 2) && near(centre[1], 2), "centre at (2,2): " + centre);
     check(near(solved.radius(made.id), 2), "radius 2");
-    var s = solved.viewPoint(made.second ?? throw new Exception("Missing second point")),
+    final s = solved.viewPoint(made.second ?? throw new Exception("Missing second point")),
       e = solved.viewPoint(made.third ?? throw new Exception("Missing third point"));
     check((near(s[0], 2) && near(s[1], 0) && near(e[0], 0) && near(e[1], 2))
       || (near(e[0], 2) && near(e[1], 0) && near(s[0], 0) && near(s[1], 2)), "arc joins the cuts");
     check(made.clockwise == (s[0] > e[0]), "fillet follows the short quarter arc");
     check(editor.sketch().points().length == 5, "the old corner is gone");
-    var kinds = [for (constraint in editor.sketch().constraints()) constraint.kind];
-    check(kinds.indexOf("radius") >= 0 && kinds.filter(k -> k == "tangent").length == 2, "tangent and radius held");
+    final kinds = [for (constraint in editor.sketch().constraints()) constraint.kind];
+    check(kinds.contains("radius") && kinds.count(k -> k == "tangent") == 2, "tangent and radius held");
     check(editor.undo() && editor.sketch().entities().length == 2, "fillet undoes");
 
     check(!SketchOperations.fillet(editor, 0.05, 0.02, 0.05, 11).ok, "a fillet bigger than the lines is refused");
@@ -197,18 +200,19 @@ class SketchOperationsSmoke {
     check(SketchOperations.fillet(editor, 0, 0, 0.05, 2, true).ok, "fillet keeping the corner");
     check(editor.sketch().points().length == 6, "the corner stays");
 
-    var cut = lShape();
+    final cut = lShape();
     check(SketchOperations.chamfer(cut, 0, 0, 0.05, 3).ok, "chamfer");
-    var s2 = solvedOf(cut);
+    final s2 = solvedOf(cut);
     var diagonal = 0;
-    for (entity in cut.sketch().entities())
+    for (entity in cut.sketch().entities()) {
       if (entity.kind == "line" && entity.id != "h" && entity.id != "v") {
-        var a = s2.viewPoint(entity.first),
+        final a = s2.viewPoint(entity.first),
           b = s2.viewPoint(entity.second ?? throw new Exception("Missing second point"));
         check(near(Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])), 3 * Math.sqrt(2)),
           "the chamfer cuts 3 each way");
         diagonal++;
       }
+    }
     check(diagonal == 1, "one chamfer line");
     check(near(s2.x("o"), 0) && near(s2.y("o"), 0), "the corner stays in place");
     check(cut.undo() && cut.sketch().entities().length == 2, "chamfer undoes");
@@ -216,7 +220,7 @@ class SketchOperationsSmoke {
 
   /** A 4 x 2 rectangle at the origin made of four lines, horizontal/vertical held, with a width dimension. */
   static function rectangle():SketchEditor {
-    var sketch = new ConstrainedSketch();
+    final sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 4, 0)).addPoint(new SketchPoint("c", 4,
       2)).addPoint(new SketchPoint("d", 0, 2));
     sketch.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("bc", "b",
@@ -224,14 +228,14 @@ class SketchOperationsSmoke {
     sketch.addConstraint(SketchConstraint.horizontal("h1", "ab")).addConstraint(SketchConstraint.vertical("v1", "bc"));
     sketch.addConstraint(SketchConstraint.horizontal("h2", "cd")).addConstraint(SketchConstraint.vertical("v2", "da"));
     sketch.addConstraint(SketchConstraint.distance("width", "a", "b", 4));
-    var editor = new SketchEditor(sketch);
+    final editor = new SketchEditor(sketch);
     for (id in ["ab", "bc", "cd", "da"])
       editor.selection.addEntity(id);
     return editor;
   }
 
   static function transforms():Void {
-    var editor = rectangle();
+    final editor = rectangle();
     check(SketchTransforms.move(editor, 3, 5).ok, "move");
     var s = solvedOf(editor);
     check(near(s.x("a"), 3) && near(s.y("a"), 5) && near(s.x("c"), 7), "moved by (3,5)");
@@ -241,33 +245,34 @@ class SketchOperationsSmoke {
     s = solvedOf(editor);
     check(near(s.x("b"), 8) && near(s.y("c"), 4), "scaled by 2");
     var width = 0.0;
-    for (constraint in editor.sketch().constraints())
+    for (constraint in editor.sketch().constraints()) {
       if (constraint.id == "width")
         width = constraint.value;
+    }
     check(near(width, 8), "the width dimension scales with it: " + width);
     check(!SketchTransforms.scale(editor, 0, 0, -1).ok, "a negative scale is refused");
 
     // Rotating a rectangle whose sides are held horizontal and vertical is refused by those constraints.
-    var held = rectangle();
+    final held = rectangle();
     check(!SketchTransforms.rotate(held, 0, 0, 0.5).ok, "rotation conflicts with horizontal and vertical");
     // With the constraints gone it turns.
-    var free = new ConstrainedSketch();
+    final free = new ConstrainedSketch();
     free.addPoint(new SketchPoint("a", 1, 0)).addPoint(new SketchPoint("b", 3, 0)).addEntity(SketchEntity.line("l", "a",
       "b"));
-    var turning = new SketchEditor(free);
+    final turning = new SketchEditor(free);
     turning.selection.addEntity("l");
     check(SketchTransforms.rotate(turning, 0, 0, Math.PI / 2).ok, "rotate a free line");
     s = solvedOf(turning);
     check(near(s.x("a"), 0) && near(s.y("a"), 1) && near(s.y("b"), 3), "turned a quarter");
 
     // Mirror a free line and a circle across a vertical axis.
-    var sketch = new ConstrainedSketch();
+    final sketch = new ConstrainedSketch();
     sketch.addPoint(new SketchPoint("o", 0, -5)).addPoint(new SketchPoint("t", 0,
       5)).addEntity(SketchEntity.line("axis", "o", "t"));
     sketch.addPoint(new SketchPoint("p", 2, 0)).addPoint(new SketchPoint("q", 4, 1)).addEntity(SketchEntity.line("l",
       "p", "q"));
     sketch.addPoint(new SketchPoint("m", 6, 2)).addEntity(SketchEntity.circle("c", "m", 1));
-    var mirrored = new SketchEditor(sketch);
+    final mirrored = new SketchEditor(sketch);
     mirrored.selection.addEntity("l");
     mirrored.selection.addEntity("c");
     check(SketchTransforms.mirror(mirrored, "axis").ok, "mirror");
@@ -288,20 +293,20 @@ class SketchOperationsSmoke {
       }
     }
     check(lines == 1 && circles == 1, "one of each");
-    var symmetric =
+    final symmetric =
       [for (constraint in mirrored.sketch().constraints()) if (constraint.kind == "symmetric") constraint].length;
     check(symmetric == 3, "three points held symmetric: " + symmetric);
     // Move the original: the mirror follows.
     mirrored.selection.clear();
     mirrored.selection.addEntity("l");
-    var moved = SketchTransforms.move(mirrored, 0, 1);
+    final moved = SketchTransforms.move(mirrored, 0, 1);
     check(moved.ok, "moving the original: " + moved.message);
     check(near(solvedOf(mirrored).y("p"), 1), "original moved");
     check(!SketchTransforms.mirror(mirrored, "c").ok, "mirror across something that is not a line");
 
     // Copy and paste: new ids, constraints come along.
-    var source = rectangle();
-    var clip = SketchTransforms.copy(source);
+    final source = rectangle();
+    final clip = SketchTransforms.copy(source);
     check(clip != null && clip.points.length == 4 && clip.entities.length == 4, "copied the rectangle");
     check(SketchTransforms.paste(source, clip ?? throw new Exception("Missing clip"), 10, 0).ok, "paste");
     check(source.sketch().entities().length == 8 && source.sketch().points().length == 8, "eight lines and points");
@@ -310,24 +315,24 @@ class SketchOperationsSmoke {
     for (point in source.sketch().points())
       rightmost = Math.max(rightmost, s.x(point.id));
     check(near(rightmost, 14), "the copy is 10 along");
-    var horizontals =
+    final horizontals =
       [for (constraint in source.sketch().constraints()) if (constraint.kind == "horizontal") constraint].length;
     check(horizontals == 4, "its constraints came too: " + horizontals);
-    check(source.selection.entities().length == 4 && source.selection.entities().indexOf("ab") < 0,
+    check(source.selection.entities().length == 4 && !source.selection.entities().contains("ab"),
       "the copy is selected");
     // The keys.
-    var keyed = rectangle();
+    final keyed = rectangle();
     check(keyed.keyDown("ctrl+c") && keyed.keyDown("ctrl+v") && keyed.sketch().entities().length == 8,
       "ctrl+c and ctrl+v");
     check(!rectangle().keyDown("ctrl+v"), "nothing to paste");
   }
 
   static function arrays():Void {
-    var multi = rectangle();
+    final multi = rectangle();
     check(SketchArrays.linear(multi, 8, 0, 2).ok, "repeat a closed contour");
-    var pattern = multi.sketch().patterns()[0];
+    final pattern = multi.sketch().patterns()[0];
     check(SketchArrays.resize(multi, pattern.id, 4).ok, "append two complete contours");
-    var expanded = multi.sketch().patterns()[0];
+    final expanded = multi.sketch().patterns()[0];
     check(expanded.members.length == 16 && expanded.links.length == 12, "one transform per shared corner");
     check(SketchArrays.resize(multi, pattern.id, 2).ok
       && multi.sketch().patterns()[0].members.join(",") == pattern.members.join(","), "preserve shared endpoints");
@@ -337,76 +342,83 @@ class SketchOperationsSmoke {
     check(pattern.members.length == 8, "a refused deletion leaves an earlier snapshot whole");
 
     // Three copies of the rectangle's first side, 6 apart along x.
-    var editor = rectangle();
+    final editor = rectangle();
     editor.selection.clear();
     editor.selection.addEntity("ab");
-    var made = SketchArrays.linear(editor, 6, 1, 3);
+    final made = SketchArrays.linear(editor, 6, 1, 3);
     check(made.ok, "linear array: " + made.message);
     check(made.created == "arr0", "the array is named: " + made.created);
-    var s = solvedOf(editor);
-    var lines = [for (entity in editor.sketch().entities()) if (entity.kind == "line" && entity.id != "bc"
+    final s = solvedOf(editor);
+    final lines = [for (entity in editor.sketch().entities()) if (entity.kind == "line" && entity.id != "bc"
       && entity.id != "cd" && entity.id != "da" && !entity.construction) entity];
     check(lines.length == 3, "three copies of the side: " + lines.length);
-    var starts = [for (entity in lines) s.x(entity.first).roundTo(3)];
+    final starts = [for (entity in lines) s.x(entity.first).roundTo(3)];
     std.Comparison.sort(starts);
     check(starts.join(",") == "0,6,12", "6 apart: " + starts.join(","));
     // Changing the step (the dimensions on the step line) moves all the copies.
-    var edited = editor.peek();
+    final edited = editor.peek();
     var width = 0.0;
-    for (constraint in edited.constraints())
+    for (constraint in edited.constraints()) {
       if (constraint.id == "arr0.dx")
         width = constraint.value;
+    }
     check(width == 6, "the step is a dimension");
     check(SketchArrays.arrays(editor.sketch()).join(",") == "arr0", "the array is found again");
     check(editor.undo() && editor.sketch().entities().length == 4, "the array undoes in one step");
 
     // Moving the original moves the copies, because they are held to it.
-    var held = rectangle();
+    final held = rectangle();
     held.selection.clear();
     held.selection.addEntity("ab");
     check(SketchArrays.linear(held, 6, 0, 2).ok, "two copies");
     check(held.apply("Widen", function(d:ConstrainedSketch):Void {
-      for (constraint in d.constraints())
+      for (constraint in d.constraints()) {
         if (constraint.id == "width")
           d.replaceConstraint(constraint.withValue(7));
+      }
     }).ok, "widen the original");
-    var widened = solvedOf(held);
+    final widened = solvedOf(held);
     var copy:Null<SketchEntity> = null;
-    for (entity in held.sketch().entities())
-      if (entity.kind == "line" && !entity.construction && ["ab", "bc", "cd", "da"].indexOf(entity.id) < 0)
+    for (entity in held.sketch().entities()) {
+      if (entity.kind == "line" && !entity.construction && (switch entity.id {
+        case "ab" | "bc" | "cd" | "da": false;
+        default: true;
+      })) {
         copy = entity;
+      }
+    }
     if (copy == null)
       throw "SketchOperationsSmoke: expected copied line";
-    var copySecond = copy.second;
+    final copySecond = copy.second;
     if (copySecond == null)
       throw "SketchOperationsSmoke: expected copied line second point";
     check(near(widened.x(copySecond) - widened.x(copy.first), 7), "the copy widens with the original");
 
     // A circle copies with an equal radius.
-    var disc = new ConstrainedSketch();
+    final disc = new ConstrainedSketch();
     disc.addPoint(new SketchPoint("o", 1, 1)).addEntity(SketchEntity.circle("c", "o", 0.5));
-    var round = new SketchEditor(disc);
+    final round = new SketchEditor(disc);
     round.selection.addEntity("c");
     check(SketchArrays.linear(round, 2, 0, 4).ok, "four circles");
-    var roundSol = solvedOf(round);
-    var radii =
+    final roundSol = solvedOf(round);
+    final radii =
       [for (entity in round.sketch().entities()) if (entity.kind == "circle") roundSol.radius(entity.id)];
-    check(radii.length == 4 && radii.filter(r -> near(r, 0.5)).length == 4, "equal radii");
+    check(radii.length == 4 && radii.count(r -> near(r, 0.5)) == 4, "equal radii");
 
-    var patternId = round.sketch().patterns()[0].id;
-    var last = round.sketch().patterns()[0].members[3];
+    final patternId = round.sketch().patterns()[0].id;
+    final last = round.sketch().patterns()[0].members[3];
     check(round.apply("Downstream dimension", d -> {
       d.addConstraint(SketchConstraint.radius("later", last, 0.5));
     }).ok, "add dependent radius");
-    var before = round.undoLabel();
+    final before = round.undoLabel();
     check(!SketchArrays.resize(round, patternId, 3).ok && round.undoLabel() == before
       && round.sketch().patterns()[0].count == 4, "refuse to discard referenced copies");
-    var blockers = SketchPatternActions.blockers(round.peek(), round.peek().patterns()[0], 3);
+    final blockers = SketchPatternActions.blockers(round.peek(), round.peek().patterns()[0], 3);
     check(blockers.length == 1 && blockers[0].id == "later" && blockers[0].instance == 4
       && blockers[0].target == last && blockers[0].constraint, "diagnose the exact copy and outside constraint");
     check(SketchPatternActions.blockers(round.peek(), round.peek().patterns()[0], 4).length == 0,
       "retaining a referenced copy needs no warning");
-    var blocked = SketchPatternActions.deletePattern(round, patternId);
+    final blocked = SketchPatternActions.deletePattern(round, patternId);
     check(!blocked.ok && blocked.message.contains("later") && round.undoLabel() == before,
       "block deletion without disturbing undo or downstream references");
     check(SketchPatternActions.dissolve(round, patternId).ok && round.peek().patterns().length == 0
@@ -420,17 +432,17 @@ class SketchOperationsSmoke {
     check(SketchPatternActions.deletePattern(round, patternId).ok && round.peek().entities().length == 1
       && round.peek().points().length == 1 && round.peek().constraints().length == 0, "collect private vector");
     check(round.undo(), "restore generated helper");
-    var vector = round.peek().patterns()[0].helpers[0];
+    final vector = round.peek().patterns()[0].helpers[0];
     check(round.apply("Use guide", d -> {
       d.addConstraint(SketchConstraint.horizontal("use", vector));
     }).ok, "reference vector separately");
     check(SketchPatternActions.deletePattern(round, patternId).ok && round.peek().entities().length == 2
       && round.peek().entities().find(e -> e.id == vector) != null, "preserve shared vector");
 
-    var radial = new SketchEditor(disc);
+    final radial = new SketchEditor(disc);
     radial.selection.addEntity("c");
     check(SketchArrays.polar(radial, 5, 5, Math.PI / 2, 4).ok, "generate pivot");
-    var ring = radial.peek().patterns()[0];
+    final ring = radial.peek().patterns()[0];
     radial.selection.selectPoint("o");
     check(SketchPatternActions.related(radial).length == 1, "resolve pattern from seed point");
     check(SketchPatternActions.select(radial, ring.id).ok && radial.selection.entities().length == 4,
@@ -438,9 +450,9 @@ class SketchOperationsSmoke {
     check(SketchPatternActions.dissolve(radial, ring.id).ok && radial.peek().points().length == 4,
       "generated pivot released");
 
-    var gestures = new SketchEditor(disc);
-    var input = new cadkit.sketch.edit.SketchToolHarness(gestures);
-    var patternTool = new cadkit.sketch.edit.PatternTool(false);
+    final gestures = new SketchEditor(disc);
+    final input = new cadkit.sketch.edit.SketchToolHarness(gestures);
+    final patternTool = new cadkit.sketch.edit.PatternTool(false);
     gestures.selection.addEntity("c");
     gestures.setTool(patternTool);
     input.click(1, 1).key("1").click(4, 1);
@@ -453,23 +465,23 @@ class SketchOperationsSmoke {
     check(patternTool.preview().lines.length == 0 && gestures.sketch().entities().length == 1, "cancel pending step");
 
     // Polar: a point at (3,0) round the origin, six copies.
-    var dial = new ConstrainedSketch();
+    final dial = new ConstrainedSketch();
     dial.addPoint(new SketchPoint("c", 0, 0)).addPoint(new SketchPoint("p", 3, 0)).addPoint(new SketchPoint("q", 4,
       0)).addEntity(SketchEntity.line("spoke", "p", "q"));
     // The original is anchored, so respacing the copies cannot move it.
     dial.addConstraint(SketchConstraint.fixed("fc", "c")).addConstraint(SketchConstraint.fixed("fp",
       "p")).addConstraint(SketchConstraint.fixed("fq", "q"));
-    var wheel = new SketchEditor(dial);
+    final wheel = new SketchEditor(dial);
     wheel.selection.addEntity("spoke");
-    var spun = SketchArrays.polar(wheel, 0, 0, SketchArrays.fullTurn(6), 6);
+    final spun = SketchArrays.polar(wheel, 0, 0, SketchArrays.fullTurn(6), 6);
     check(spun.ok, "polar array: " + spun.message);
     check(wheel.sketch().points().length == 3 + 10, "the centre point was reused: " + wheel.sketch().points().length);
-    var turned = [for (entity in wheel.sketch().entities()) if (entity.kind == "line") entity];
+    final turned = [for (entity in wheel.sketch().entities()) if (entity.kind == "line") entity];
     check(turned.length == 6, "six spokes");
-    var sol = solvedOf(wheel);
-    var angles:Array<Float> = [];
+    final sol = solvedOf(wheel);
+    final angles:Array<Float> = [];
     for (entity in turned) {
-      var a = sol.viewPoint(entity.first),
+      final a = sol.viewPoint(entity.first),
         b = sol.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       check(near(Math.sqrt(a[0] * a[0] + a[1] * a[1]), 3) && near(Math.sqrt(b[0] * b[0] + b[1] * b[1]), 4),
         "each spoke keeps its length and radius");
@@ -480,13 +492,14 @@ class SketchOperationsSmoke {
       "60 degrees apart: " + angles.join(","));
     // Changing the angle step respaces every copy.
     check(SketchArrays.setStep(wheel, "arr0", Math.PI / 6).ok, "set the step");
-    var sol2 = solvedOf(wheel);
+    final sol2 = solvedOf(wheel);
     var maxAngle = 0.0;
-    for (entity in wheel.sketch().entities())
+    for (entity in wheel.sketch().entities()) {
       if (entity.kind == "line") {
-        var a = sol2.viewPoint(entity.first);
+        final a = sol2.viewPoint(entity.first);
         maxAngle = Math.max(maxAngle, Math.atan2(a[1], a[0]));
       }
+    }
     check(near(maxAngle, 5 * Math.PI / 6, 1e-6), "the copies respaced: " + maxAngle);
     check(!SketchArrays.setStep(wheel, "nothing", 1).ok, "an unknown array is refused");
     check(!SketchArrays.linear(wheel, 1, 0, 1).ok, "one copy is not an array");
@@ -494,19 +507,20 @@ class SketchOperationsSmoke {
 
   static function offsets():Void {
     // A rectangle offset inwards: a smaller rectangle, held as plain geometry.
-    var editor = rectangle();
+    final editor = rectangle();
     editor.selection.clear();
-    var made = SketchOperations.offset(editor, 2, 0, 0.05, 0.5, 2, 1);
+    final made = SketchOperations.offset(editor, 2, 0, 0.05, 0.5, 2, 1);
     check(made.ok, "offset a rectangle: " + made.message);
-    var s = solvedOf(editor);
-    var inner = [for (id in editor.selection.entities()) id];
+    final s = solvedOf(editor);
+    final inner = [for (id in editor.selection.entities()) id];
     check(inner.length == 4, "four new lines, selected: " + inner.length);
-    var xs:Array<Float> = [], ys:Array<Float> = [];
-    for (entity in editor.sketch().entities())
-      if (inner.indexOf(entity.id) >= 0) {
+    final xs:Array<Float> = [], ys:Array<Float> = [];
+    for (entity in editor.sketch().entities()) {
+      if (inner.contains(entity.id)) {
         xs.push(s.x(entity.first));
         ys.push(s.y(entity.first));
       }
+    }
     std.Comparison.sort(xs);
     std.Comparison.sort(ys);
     check(near(xs[0], 0.5) && near(xs[3], 3.5) && near(ys[0], 0.5) && near(ys[3], 1.5),
@@ -515,18 +529,18 @@ class SketchOperationsSmoke {
     check(editor.undo() && editor.sketch().entities().length == 4, "offset undoes");
 
     // Outwards, with the distance taken from the side point: rounded corners.
-    var outside = rectangle();
-    var grown = SketchOperations.offset(outside, 2, 0, 0.05, 0, 2, -1);
+    final outside = rectangle();
+    final grown = SketchOperations.offset(outside, 2, 0, 0.05, 0, 2, -1);
     check(grown.ok, "offset outwards: " + grown.message);
-    var arcs = [for (entity in outside.sketch().entities()) if (entity.kind == "arc") entity].length;
+    final arcs = [for (entity in outside.sketch().entities()) if (entity.kind == "arc") entity].length;
     check(arcs == 4, "rounded corners: " + arcs);
-    var picker = outside.picker() ?? throw "missing offset picker";
+    final picker = outside.picker() ?? throw "missing offset picker";
     check(picker.chain(outside.selection.entities()[0]).length == 8, "offset arcs share endpoints with both lines");
     check(!SketchOperations.offset(rectangle(), 50, 50, 0.05, 1, 0, 0).ok, "nothing under the click");
 
     // The tool: pick, then say which side.
-    var tooled = rectangle();
-    var tool = new cadkit.sketch.edit.OffsetTool(0.25);
+    final tooled = rectangle();
+    final tool = new cadkit.sketch.edit.OffsetTool(0.25);
     tooled.setTool(tool);
     tooled.pointerDown(new cadkit.sketch.edit.SketchPointerEvent(2, 0, 0.05));
     tooled.pointerDown(new cadkit.sketch.edit.SketchPointerEvent(2, 1, 0.05));

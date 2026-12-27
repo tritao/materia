@@ -20,31 +20,39 @@ class PairAllowances {
   public static function of(flat:FlatAssembly, meshOverlapLimit:Float,
       ?processContacts:Array<{a:String, b:String}>):PairAllowances {
     final rules = new PairAllowances();
-    for (joint in flat.definition.joints) if (joint.type == AssemblyJointType.Fixed
-      && joint.role == AssemblyJointRole.Tree
-      && ((flat.member(joint.parent) is machinekit.standard.ScrewFastener)
-      || (flat.member(joint.child) is machinekit.standard.ScrewFastener))) {
-      // A screw or bolt fixed to its part is threaded into it: the thread overlaps the hole's.
-      rules.allow(joint.parent, joint.child, Math.POSITIVE_INFINITY);
+    for (joint in flat.definition.joints) {
+      if (joint.type == AssemblyJointType.Fixed
+        && joint.role == AssemblyJointRole.Tree
+        && ((flat.member(joint.parent) is machinekit.standard.ScrewFastener)
+        || (flat.member(joint.child) is machinekit.standard.ScrewFastener))) {
+        // A screw or bolt fixed to its part is threaded into it: the thread overlaps the hole's.
+        rules.allow(joint.parent, joint.child, Math.POSITIVE_INFINITY);
+      }
     }
     for (contact in processContacts ?? []) rules.allow(contact.a, contact.b, Math.POSITIVE_INFINITY);
-    for (record in flat.transmissions) switch record.source {
-      case LeadScrew(screw, nut):
-        rules.allow(screw, nut, Math.POSITIVE_INFINITY);
-      case GearMesh(driver, driven):
-        rules.allow(driver, driven, meshOverlapLimit);
-      case RackAndPinion(pinion, rack):
-        if (rack != null) rules.allow(pinion, rack, meshOverlapLimit);
-      case TimingBelt(belt, pulley) | BeltIdler(belt, pulley):
-        rules.allow(belt, pulley, Math.POSITIVE_INFINITY);
-      case BeltReduction(belt, driver, driven):
-        rules.allow(belt, driver, Math.POSITIVE_INFINITY);
-        rules.allow(belt, driven, Math.POSITIVE_INFINITY);
-      case RollerChain(chain, sprocket):
-        if (chain != null) rules.allow(chain, sprocket, Math.POSITIVE_INFINITY);
+    for (record in flat.transmissions) {
+      switch record.source {
+        case LeadScrew(screw, nut):
+          rules.allow(screw, nut, Math.POSITIVE_INFINITY);
+        case GearMesh(driver, driven):
+          rules.allow(driver, driven, meshOverlapLimit);
+        case RackAndPinion(pinion, rack):
+          if (rack != null) rules.allow(pinion, rack, meshOverlapLimit);
+        case TimingBelt(belt, pulley) | BeltIdler(belt, pulley):
+          rules.allow(belt, pulley, Math.POSITIVE_INFINITY);
+        case BeltReduction(belt, driver, driven):
+          rules.allow(belt, driver, Math.POSITIVE_INFINITY);
+          rules.allow(belt, driven, Math.POSITIVE_INFINITY);
+        case RollerChain(chain, sprocket):
+          if (chain != null) rules.allow(chain, sprocket, Math.POSITIVE_INFINITY);
+      }
     }
-    for (path in flat.beltPaths) if (path.clamp != null) rules.allow(path.belt, path.clamp.instanceId,
-      Math.POSITIVE_INFINITY);
+    for (path in flat.beltPaths) {
+      if (path.clamp != null) {
+        rules.allow(path.belt, path.clamp.instanceId,
+          Math.POSITIVE_INFINITY);
+      }
+    }
     return rules;
   }
 

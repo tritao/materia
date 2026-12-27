@@ -26,8 +26,7 @@ import std.bytes.Bytes;
 import std.reactive.Effect;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
-@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(nativekit.scene
-  .GeometryData) class CosmeticThreadTests {
+@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;
@@ -43,7 +42,9 @@ import std.reactive.Effect;
     * 12) + ":" + bytes.getInt32(index * 12 + 4) + ":" + bytes.getInt32(index * 12 + 8);
   static function sameBytes(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...a.length) if (a.get(index) != b.get(index)) return false;
+    for (index in 0...a.length) {
+      if (a.get(index) != b.get(index)) return false;
+    }
     return true;
   }
   static function cylinder(length:Float, hand:ThreadHand = RightHand, starts:Int = 1):CadGeometryData {
@@ -70,8 +71,10 @@ import std.reactive.Effect;
       retained = stream(overlay, NksceneVertexSemantic.Position).bytes;
     var sourcePoints:Map<String, Bool> = [];
     for (index in 0...source.vertexCount()) sourcePoints.set(pointKey(original, index), true);
-    for (index in 0...overlay.vertexCount()) check(sourcePoints.exists(pointKey(retained, index)),
-      "unclipped positions equal published Float32 vertices");
+    for (index in 0...overlay.vertexCount()) {
+      check(sourcePoints.exists(pointKey(retained, index)),
+        "unclipped positions equal published Float32 vertices");
+    }
     var referenced:Map<Int, Bool> = [];
     for (index in 0...source.triangleCount() * 3) referenced.set(source.indexAt(index), true);
     var count = 0;
@@ -108,7 +111,7 @@ import std.reactive.Effect;
     near(end, 0.02, "clipped triangles reach the exact thread end");
     check(rightMesh.nativeValue().get_stroke_segment_count() > 0, "partial thread draws an end ring");
     for (triangle in 0...rightMesh.triangleCount()) {
-      var low = 1e30, high = -1e30;
+      var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
       for (corner in 0...3) {
         var u = rightUv.getFloat(rightMesh.indexAt(triangle * 3 + corner) * 8);
         low = Math.min(low, u);
@@ -141,12 +144,20 @@ import std.reactive.Effect;
     // Every mip stores the vector average of its four children, never their normalized direction.
     var previous = 0, next = 128 * 128 * 4, side = 64;
     while (side > 0) {
-      for (y in 0...side) for (x in 0...side) for (axis in 0...3) {
-        var sum = 0;
-        for (dy in 0...2) for (dx in 0...2) sum += normal.get(previous
-          + ((y * 2 + dy) * side * 2 + x * 2 + dx) * 4 + axis);
-        check(Math.abs(normal.get(next + (y * side + x) * 4 + axis) - sum / 4) <= 0.51,
-          "mip retains mean normal and inherited variance");
+      for (y in 0...side) {
+        for (x in 0...side) {
+          for (axis in 0...3) {
+            var sum = 0;
+            for (dy in 0...2) {
+              for (dx in 0...2) {
+                sum += normal.get(previous
+                  + ((y * 2 + dy) * side * 2 + x * 2 + dx) * 4 + axis);
+              }
+            }
+            check(Math.abs(normal.get(next + (y * side + x) * 4 + axis) - sum / 4) <= 0.51,
+              "mip retains mean normal and inherited variance");
+          }
+        }
       }
       previous = next;
       next += side * side * 4;

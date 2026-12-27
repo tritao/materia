@@ -87,7 +87,9 @@ class EnclosureGuard {
 
   public function new(setupSpeedLimit:Float, timeoutSeconds:Float) {
     if (!Math.isFinite(setupSpeedLimit) || setupSpeedLimit <= 0 || !Math.isFinite(timeoutSeconds)
-      || timeoutSeconds <= 0) throw "Guard needs a positive setup speed limit and feedback timeout";
+      || timeoutSeconds <= 0) {
+      throw "Guard needs a positive setup speed limit and feedback timeout";
+    }
     this.setupSpeedLimit = setupSpeedLimit;
     this.timeoutSeconds = timeoutSeconds;
   }
@@ -125,7 +127,7 @@ class EnclosureGuard {
       if (phase == Secured && (!i.closed || !i.locked)) trip(GuardLost);
       var busy = phase == Stopping || phase == Unlocking || phase == Opening || phase == Closing || phase == Locking;
       if (busy && (opening || closing)) {
-        if (opening && !wantOpen || closing && wantOpen) trip(ConflictingRequests);
+        if ((opening && !wantOpen) || (closing && wantOpen)) trip(ConflictingRequests);
         opening = false;
         closing = false; // Repeated requests cannot extend a feedback timeout.
       }
@@ -142,7 +144,7 @@ class EnclosureGuard {
       if (closing) wantOpen = false;
       if (phase == Stopping && stationary && !i.cutActive) enter(wantOpen ? Unlocking : Closing);
       if (phase == Unlocking && !i.locked) enter(Opening);
-      if ((phase == Opening || phase == Closing && !i.closed) && i.locked) trip(InvalidFeedback);
+      if ((phase == Opening || (phase == Closing && !i.closed)) && i.locked) trip(InvalidFeedback);
       if (phase == Opening && i.open) enter(Open);
       if (phase == Closing && i.closed) enter(Locking);
       if (phase == Locking && i.closed && i.locked) enter(Secured);
@@ -161,7 +163,9 @@ class EnclosureGuard {
         if (setupStopElapsed >= timeoutSeconds) trip(Timeout);
       }
       if (accessible
-        && (!i.spindleStandstill || (!i.axesStandstill && !setupAllowed && !setupStopping))) trip(StandstillLost);
+        && (!i.spindleStandstill || (!i.axesStandstill && !setupAllowed && !setupStopping))) {
+        trip(StandstillLost);
+      }
       if (phase == Locking && !i.closed) trip(GuardLost);
       if (fault == None
         && (phase == Stopping || phase == Unlocking || phase == Opening || phase == Closing || phase == Locking)) {

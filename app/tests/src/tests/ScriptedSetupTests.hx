@@ -117,14 +117,14 @@ class ScriptedSetupTests {
     check(materia.project.CanonicalJson.digest({b: 1, a: 2})
       == materia.project.CanonicalJson.digest({a: 2, b: 1, extra: null}),
       "script content identity uses CanonicalJson (ignores key order and null fields)");
-    var identity = encoded == null ? null : encoded.object("script");
-    var configSha = identity == null ? null : identity.string("configurationSha256");
+    var identity = encoded?.object("script");
+    var configSha = identity?.string("configurationSha256");
     check(identity != null && identity.string("packageId") == "materia.examples"
       && identity.string("sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256
       && configSha == ownership.configurationSha256 && configSha != null && configSha.trim().codePointCount() == 64,
       "script documents persist package, source, and configuration identities");
-    var encodedObjects = encoded == null ? null : encoded.array("objects");
-    var encodedSensors = encoded == null ? null : encoded.field("sensors");
+    var encodedObjects = encoded?.array("objects");
+    var encodedSensors = encoded?.field("sensors");
     check(encodedObjects != null && encodedObjects.length == 0
       && (encodedSensors == null || encodedSensors.match(std.json.JsonValue.Null)),
       "script document saves a reference and overrides without an editable configuration copy");
@@ -138,7 +138,7 @@ class ScriptedSetupTests {
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
       "scripted sensor identity, link mount, and ray count survive reopen");
     var incompatible = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
-    var incompatScript = incompatible == null ? null : incompatible.object("script");
+    var incompatScript = incompatible?.object("script");
     if (incompatible == null || incompatScript == null) throw "expected saved script document";
     var scriptFields = [for (f in incompatScript) if (f.name != "configurationSha256") f];
     scriptFields.push(new std.json.JsonField("configurationSha256",
@@ -215,16 +215,21 @@ class ScriptedSetupTests {
         var expected = Present.of(world.robot(robotId)).streams().latestFrames();
         var actual = replay.streams().latestFrames();
         check(actual.length == expected.length, "MCAP replay preserves the scripted sensor count");
-        for (index in 0...expected.length) check(actual[index].sensorId == expected[index].sensorId
-          && actual[index].linkId == expected[index].linkId
-          && actual[index].mountPosition.get(0) == expected[index].mountPosition.get(0)
-          && std.Int64.compare(actual[index].sequence,
-          expected[index].sequence) == 0 && std.Int64.compare(actual[index].sourceTimestampNs,
-          expected[index].sourceTimestampNs) == 0 && actual[index].values.length == expected[index].values.length,
-          "MCAP replay preserves sensor IDs, owning links, mounts, and measurements");
-        for (index in 0...expected.length) for (sample in 0...expected[index].values.length)
-          check(actual[index].values.get(sample) == expected[index].values.get(sample),
-          "MCAP replay preserves each scripted sensor measurement");
+        for (index in 0...expected.length) {
+          check(actual[index].sensorId == expected[index].sensorId
+            && actual[index].linkId == expected[index].linkId
+            && actual[index].mountPosition.get(0) == expected[index].mountPosition.get(0)
+            && std.Int64.compare(actual[index].sequence,
+            expected[index].sequence) == 0 && std.Int64.compare(actual[index].sourceTimestampNs,
+            expected[index].sourceTimestampNs) == 0 && actual[index].values.length == expected[index].values.length,
+            "MCAP replay preserves sensor IDs, owning links, mounts, and measurements");
+        }
+        for (index in 0...expected.length) {
+          for (sample in 0...expected[index].values.length) {
+            check(actual[index].values.get(sample) == expected[index].values.get(sample),
+              "MCAP replay preserves each scripted sensor measurement");
+          }
+        }
       }
       var liveAdapter = world.robot(robotId);
       check(liveAdapter != null && new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25)).update(liveAdapter) == 1,
@@ -235,7 +240,9 @@ class ScriptedSetupTests {
       replay.close();
     }
     var keepRecording = std.process.Environment.variable("MATERIA_KEEP_SCRIPT_MCAP") == "1";
-    if (keepRecording) println("Materia scripted MCAP fixture: " + recordingPath);
+    if (keepRecording) {
+      println("Materia scripted MCAP fixture: " + recordingPath);
+    }
     else {
       std.fs.Files.delete(recordingPath).unwrap();
       var recordingStatusPath = recordingPath + ".incomplete.status";
@@ -259,10 +266,11 @@ class ScriptedSetupTests {
     reopened.dispose();
     session.dispose();
     inspectorInteraction(directory);
-    if (!keepRecording && std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1")
+    if (!keepRecording && std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1") {
       if (std.fs.Files.removeTree(std.fs.Path.of(directory)) is Err(error)) {
         throw 'Could not remove $directory: $error';
       }
+    }
   }
 
   static function inspectorInteraction(directory:String):Void {
@@ -295,7 +303,7 @@ class ScriptedSetupTests {
       "Sensors: Stop"
     ]) {
       var button = sensorAction(root, key);
-      var placed = button == null ? null : button.resolved;
+      var placed = button?.resolved;
       check(placed != null && placed.x >= 0 && placed.x + placed.width <= sensorRight + 0.01,
         "scripted inspector actions fit the default Sensors pane: " + key);
     }
@@ -327,8 +335,9 @@ class ScriptedSetupTests {
     editor.dispose();
     fonts.dispose();
     if (std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE")
-      == "1")
+      == "1") {
       println("Materia scripted inspector workspace: " + std.fs.Files.canonical(workspacePath).unwrap().toString());
+    }
     else if (std.fs.Files.metadata(workspacePath).isOk()) std.fs.Files.delete(workspacePath).unwrap();
   }
 

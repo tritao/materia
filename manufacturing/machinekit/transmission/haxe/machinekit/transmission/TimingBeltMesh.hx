@@ -8,7 +8,7 @@ class TimingBeltMesh {
     indices:Array<Int>
   } {
     if (!Math.isFinite(phase) || (toothSide != 1 && toothSide != -1)) throw "Invalid belt mesh phase or tooth side";
-    var band = thickness == null ? belt.thickness : thickness;
+    var band = thickness ?? belt.thickness;
     if (!Math.isFinite(band) || band <= 0.0) throw "Invalid belt mesh thickness";
     if (belt.teeth > 200000) throw "Belt display mesh has too many teeth";
     var toothPitch = belt.length / belt.teeth;
@@ -42,17 +42,19 @@ class TimingBeltMesh {
     var distances:Array<Float> = [0.0];
     var first = Math.floor(-phase / toothPitch) - 1;
     var last = Math.ceil((belt.length - phase) / toothPitch) + 1;
-    for (tooth in first...last + 1) for (fraction in [0.0, 0.2, 0.35, 0.65, 0.8]) {
-      var distance = phase + (tooth + fraction) * toothPitch;
-      if (distance > 1e-8 && distance < belt.length - 1e-8) distances.push(distance);
+    for (tooth in first...last + 1) {
+      for (fraction in [0.0, 0.2, 0.35, 0.65, 0.8]) {
+        var distance = phase + (tooth + fraction) * toothPitch;
+        if (distance > 1e-8 && distance < belt.length - 1e-8) distances.push(distance);
+      }
     }
     distances.push(belt.length);
     std.Comparison.sort(distances);
     function depth(distance:Float):Float {
       var fraction = (distance - phase) / toothPitch;
       fraction -= Math.floor(fraction);
-      var height = fraction < 0.2 || fraction
-        > 0.8 ? 0.0 : fraction < 0.35 ? (fraction - 0.2) / 0.15 : fraction <= 0.65 ? 1.0 : (0.8 - fraction) / 0.15;
+      var height = (fraction < 0.2 || fraction
+        > 0.8) ? 0.0 : fraction < 0.35 ? (fraction - 0.2) / 0.15 : fraction <= 0.65 ? 1.0 : (0.8 - fraction) / 0.15;
       return band * (0.1 + 0.55 * height);
     }
     for (i in 1...distances.length) {

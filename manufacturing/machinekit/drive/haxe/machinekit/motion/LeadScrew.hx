@@ -18,19 +18,20 @@ import spatialkit.Millimetres;
 class LeadScrew extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
+    return AssemblyFrames.identity();
   /** A screw lies along its axis (+Z), whatever its length. */
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
-    .ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
+    .lengthAlongZ();
 
   /** The damping of a steel screw drive, as a ratio of critical damping (assumed: a ball screw shaft rings a little). */
-  public static inline var ASSUMED_DAMPING_RATIO:Float = 0.03;
+  public static inline final ASSUMED_DAMPING_RATIO:Float = 0.03;
 
   /** Resolve the coupling from these parts. */
   public static function relation(screw:LeadScrew,
       nut:LeadScrewNut, alignment:Float):machinekit.transmission.TransmissionRelation {
-    if (screw.thread.designation != nut.thread.designation) throw new machinekit.transmission
-      .TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
+    if (screw.thread.designation != nut.thread.designation) {
+      throw new machinekit.transmission.TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
+    }
     // Assembly travel is in millimetres, so this field carries N/mm.
     // AssemblySimulationBridge converts it to N/m with the joint's length scale.
     var result = new machinekit.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
@@ -54,12 +55,12 @@ class LeadScrew extends MachineComponent {
   }
 
   /** Assumed axial stiffness of the fixed end's support bearings (an angular-contact pair, preloaded), N/mm: about 200 N/um. */
-  public static inline var SUPPORT_BEARING_STIFFNESS:Float = 200000;
+  public static inline final SUPPORT_BEARING_STIFFNESS:Float = 200000;
 
   /**
-	 * What the drive gives against axial force, N/mm: the shaft, the nut and the support bearings in series (each a spring
-	 * the force passes through, so the compliances add). The nut and bearing values are catalogue-typical and assumed.
-	 */
+   * What the drive gives against axial force, N/mm: the shaft, the nut and the support bearings in series (each a spring
+   * the force passes through, so the compliances add). The nut and bearing values are catalogue-typical and assumed.
+   */
   public function supportedStiffness(nut:LeadScrewNut):Float {
     var compliance = 1.0 / axialStiffness() + 1.0 / SUPPORT_BEARING_STIFFNESS;
     var nutStiffness = nut.axialStiffness();
@@ -67,7 +68,7 @@ class LeadScrew extends MachineComponent {
     return 1.0 / compliance;
   }
 
-  /** Shaft-only axial stiffness, N/mm, from the race root and full shaft length.
+  /* Shaft-only axial stiffness, N/mm, from the race root and full shaft length.
 	 * Nut and support compliance must be supplied by a measured transmission override.
 	 */
   /** The diameter a coupling grips at the input end: the screw itself, unless the end is turned down. */
@@ -85,7 +86,9 @@ class LeadScrew extends MachineComponent {
   /** Shaft compliance between physical bearing/nut stations, mm/N. */
   public function axialComplianceBetween(from:Float, to:Float):Float {
     if (!Math.isFinite(from) || !Math.isFinite(to) || Math.min(from,
-      to) < 0 || Math.max(from, to) > totalLength) throw "Axial load path must lie on the screw shaft";
+      to) < 0 || Math.max(from, to) > totalLength) {
+      throw "Axial load path must lie on the screw shaft";
+    }
     return Math.abs(to - from) / axialRigidityAt((from + to) * 0.5);
   }
 
@@ -105,30 +108,32 @@ class LeadScrew extends MachineComponent {
     totalLength = length;
     if (isExactly(LeadScrew)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-      if (designation != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-        machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
-        machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
-          thread.screwDiameter),
-        machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
-        machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
-        machinekit.component.Procurement.ProcurementCodec.choice("hand", '${thread.hand}'),
-        machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
-      ]));
+      if (designation != null) {
+        addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+          machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
+          machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
+            thread.screwDiameter),
+          machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
+          machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
+          machinekit.component.Procurement.ProcurementCodec.choice("hand", '${thread.hand}'),
+          machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
+        ]));
+      }
     }
     addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Axis, AssemblyFrames.axial(0, 0, length));
   }
 
   /** Young's modulus of steel, Pa. */
-  public static inline var YOUNGS_MODULUS:Float = 200e9;
+  public static inline final YOUNGS_MODULUS:Float = 200e9;
   /** Density of steel, kg/m³. */
-  public static inline var DENSITY:Float = 7850;
+  public static inline final DENSITY:Float = 7850;
 
   /**
-	 * Eigenvalue (lambda) of a uniform beam's first bending mode for the two ends' supports, from
-	 * the standard Euler-Bernoulli beam results: fixed-free 1.875, simple-simple pi, fixed-simple
-	 * 3.927, fixed-fixed 4.730. Two free ends leave nothing to hold the screw.
-	 */
+   * Eigenvalue (lambda) of a uniform beam's first bending mode for the two ends' supports, from
+   * the standard Euler-Bernoulli beam results: fixed-free 1.875, simple-simple pi, fixed-simple
+   * 3.927, fixed-fixed 4.730. Two free ends leave nothing to hold the screw.
+   */
   public static function bendingEigenvalue(near:ScrewSupport, far:ScrewSupport):Float {
     var fixed = (near == Fixed ? 1 : 0) + (far == Fixed ? 1 : 0);
     var simple = (near == Simple ? 1 : 0) + (far == Simple ? 1 : 0);
@@ -140,17 +145,19 @@ class LeadScrew extends MachineComponent {
   }
 
   /**
-	 * Speed, in rad/s, below which the screw is kept from whipping: `margin` of its first bending
-	 * speed, omega = lambda^2 / L^2 * sqrt(E I / (rho A)) = lambda^2 d_r / (4 L^2) * sqrt(E / rho)
-	 * for a solid round section of root diameter d_r. `unsupported` is the longest stretch between
-	 * supports in mm (the whole screw by default; a nut rides along it, so the longest stretch is
-	 * the one that counts). The usual margin is 80% of the critical speed. The root diameter
-	 * ignores the thread's flanks, which add stiffness: this is conservative.
-	 */
+   * Speed, in rad/s, below which the screw is kept from whipping: `margin` of its first bending
+   * speed, omega = lambda^2 / L^2 * sqrt(E I / (rho A)) = lambda^2 d_r / (4 L^2) * sqrt(E / rho)
+   * for a solid round section of root diameter d_r. `unsupported` is the longest stretch between
+   * supports in mm (the whole screw by default; a nut rides along it, so the longest stretch is
+   * the one that counts). The usual margin is 80% of the critical speed. The root diameter
+   * ignores the thread's flanks, which add stiffness: this is conservative.
+   */
   public function criticalSpeed(near:ScrewSupport, far:ScrewSupport, ?unsupported:Float, margin:Float = 0.8):Float {
-    var length = Millimetres.of(unsupported == null ? totalLength : unsupported).toMetres();
+    var length = Millimetres.of(unsupported ?? totalLength).toMetres();
     if (!(length.value > 0)
-      || !(margin > 0 && margin <= 1)) throw "Critical speed needs a positive length and a margin in (0, 1]";
+      || !(margin > 0 && margin <= 1)) {
+      throw "Critical speed needs a positive length and a margin in (0, 1]";
+    }
     var lambda = bendingEigenvalue(near, far);
     var root = Millimetres.of(thread.rootDiameter()).toMetres();
     return margin * lambda * lambda * root.value / (4 * length.value * length.value)
@@ -203,8 +210,8 @@ class LeadScrew extends MachineComponent {
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));
   }
 
-  override public function componentType():Null<ComponentType> return isExactly(LeadScrew)
-    && !hasCustomDesignation ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (isExactly(LeadScrew)
+    && !hasCustomDesignation) ? recipeType() : null;
 
   override public function values():ComponentValues {
     return LeadScrewThread.toValues(this.thread).setNumber("length", this.totalLength).setToken("material",

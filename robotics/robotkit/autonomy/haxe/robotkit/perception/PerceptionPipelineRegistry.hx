@@ -9,7 +9,7 @@ class PerceptionPipelineRegistry {
   @:processWide("the pipelines the program links, under lock")
   static final factories:Map<String, PerceptionPipelineConfig -> String -> PerceptionPipeline> = [];
   public static function supports(name:String):Bool return name == "object_detector" || factoryOf(name) != null;
-  public static function register(name:String, factory:PerceptionPipelineConfig->String->PerceptionPipeline):Void {
+  public static function register(name:String, factory:(PerceptionPipelineConfig, String) -> PerceptionPipeline):Void {
     if (name == null || name == "" || factory == null) throw "Pipeline registration requires a name and factory";
     lock.acquire();
     defer lock.release();
@@ -20,7 +20,7 @@ class PerceptionPipelineRegistry {
     if (factory == null) throw 'Perception pipeline ${config.pipeline} requires its optional implementation package';
     return factory(config, producerId);
   }
-  static function factoryOf(name:String):Null<PerceptionPipelineConfig->String->PerceptionPipeline> {
+  static function factoryOf(name:String):Null<(PerceptionPipelineConfig, String) -> PerceptionPipeline> {
     lock.acquire();
     defer lock.release();
     return factories.get(name);

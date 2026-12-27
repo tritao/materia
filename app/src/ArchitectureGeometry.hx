@@ -115,12 +115,14 @@ class ArchitectureGeometry {
 
   function meshOf(shape:cadkit.Shape, id:String, shared:Null<CenteredSceneMesh>):CenteredSceneMesh {
     // Geometry is centered in local coordinates. Each instance retains its own world placement.
-    if (shared != null) return {
-      key: shared.key,
-      mesh: shared.mesh,
-      center: CadSceneGeometry.boundsFrame(shape.bounds()).center,
-      size: shared.size
-    };
+    if (shared != null) {
+      return {
+        key: shared.key,
+        mesh: shared.mesh,
+        center: CadSceneGeometry.boundsFrame(shape.bounds()).center,
+        size: shared.size
+      };
+    }
     return CadSceneGeometry.centeredShape(shape, "archkit:" + revision + ":" + id, 0.5, 0.75);
   }
 
@@ -206,9 +208,11 @@ class ArchitectureGeometry {
     // Seed from surviving instances so source order and deletion of the first
     // occurrence cannot change the resource used by the rest of the group.
     final prior = previous;
-    if (prior != null) for (id => old in cache) {
-      final key = keys.prototype(id);
-      if (key != null && keys.same(prior, id)) prototypes.set(key, old);
+    if (prior != null) {
+      for (id => old in cache) {
+        final key = keys.prototype(id);
+        if (key != null && keys.same(prior, id)) prototypes.set(key, old);
+      }
     }
     var rebuilt = 0;
     revision++;
@@ -235,16 +239,19 @@ class ArchitectureGeometry {
         "hxon:" + site.id, building.earthworks?.label() ?? "Existing terrain",
         "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
     }
-    for (s in building.stairs) for (group in s.groups) {
-      final finish = s.spec.railing.railMaterial;
-      final label = group == "" ? "stair" : group == ":derived:glass" ? "glass panels"
-        : group == ":derived:timber" ? "timber balusters" : finish + " railing";
-      final color = group == "" ? 0xbb8651 : group == ":derived:glass" ? 0x9bcfd9
-        : group == ":derived:timber" || finish == "timber" ? 0x905738 : finish == "steel" ? 0x455664 : 0xbec9d1;
-      add(s.spec.id + group, s.spec.label + " / " + label, color);
-      if (group == ":derived:rail" && (finish == "steel" || finish == "aluminium"))
-        records[records.length - 1].appearance = materia.project.Appearance.Appearances.preset(finish == "steel"
-          ? "machined-steel" : finish);
+    for (s in building.stairs) {
+      for (group in s.groups) {
+        final finish = s.spec.railing.railMaterial;
+        final label = group == "" ? "stair" : group == ":derived:glass" ? "glass panels"
+          : group == ":derived:timber" ? "timber balusters" : finish + " railing";
+        final color = group == "" ? 0xbb8651 : group == ":derived:glass" ? 0x9bcfd9
+          : group == ":derived:timber" || finish == "timber" ? 0x905738 : finish == "steel" ? 0x455664 : 0xbec9d1;
+        add(s.spec.id + group, s.spec.label + " / " + label, color);
+        if (group == ":derived:rail" && (finish == "steel" || finish == "aluminium")) {
+          records[records.length - 1].appearance = materia.project.Appearance.Appearances.preset(finish == "steel"
+            ? "machined-steel" : finish);
+        }
+      }
     }
     function sectionKey(item:bimkit.core.WallContribution.WallComponent, detail:Null<MemberSchedule>,
         vertical:Bool, floor:Bool):Null<String> {
@@ -287,48 +294,56 @@ class ArchitectureGeometry {
         add(part.id, r.spec.label + " / " + part.label, tint);
         if (glass) records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
       }
-      if (connected != null) for (unit in connected.cassettes) if (unit.roof.spec.id == r.spec.id) {
-        final prefix = "cassette/" + unit.index + "/";
-        final orientation = prefix + r.spec.ridge + "/" + r.spec.pitch + "/";
-        function show(id:String, label:String, key:String, center:bimkit.core.RoofSurface.RoofVertex,
-            size:cadkit.modeling.Vector, plane:Plane, build:() -> cadkit.modeling.Part, eps:Bool):Void {
-          if (!nextSections.exists(key)) {
-            var mesh = sectionCache.get(key);
-            if (mesh == null) {
-              final part = build();
-              defer part.close();
-              final placed = part.placed(CassetteGeometry.orient(unit, plane).location());
-              defer placed.close();
-              final shape = placed.shape;
-              mesh = CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, [0.0, 0.0, 0.0]);
+      if (connected != null) {
+        for (unit in connected.cassettes) {
+          if (unit.roof.spec.id == r.spec.id) {
+            final prefix = "cassette/" + unit.index + "/";
+            final orientation = prefix + r.spec.ridge + "/" + r.spec.pitch + "/";
+            function show(id:String, label:String, key:String, center:bimkit.core.RoofSurface.RoofVertex,
+                size:cadkit.modeling.Vector, plane:Plane, build:() -> cadkit.modeling.Part, eps:Bool):Void {
+              if (!nextSections.exists(key)) {
+                var mesh = sectionCache.get(key);
+                if (mesh == null) {
+                  final part = build();
+                  defer part.close();
+                  final placed = part.placed(CassetteGeometry.orient(unit, plane).location());
+                  defer placed.close();
+                  final shape = placed.shape;
+                  mesh = CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, [0.0, 0.0, 0.0]);
+                }
+                nextSections.set(key, mesh);
+                meshes.set(key, mesh);
+              }
+              records.push(CadSceneGeometry.staticRecordMm("hxon:" + r.spec.id + ":derived:" + prefix + id,
+                r.spec.label + " / Cassette " + unit.index + " / " + label, "cad-preview",
+                center.x, center.y, center.z, size.x, size.y, size.z,
+                eps ? 0.90 : 0.53, eps ? 0.87 : 0.62, eps ? 0.79 : 0.67, key));
             }
-            nextSections.set(key, mesh);
-            meshes.set(key, mesh);
+            for (entry in unit.schedule) {
+              final m = entry.member, item = m.component;
+              final key = sectionKey(item, entry, false, false) ?? throw new Exception("Missing cassette section");
+              show(item.id, item.label, orientation + m.role + "/" + key + "/" + m.braceRise,
+                unit.point(m.centerX(), item.offset, m.centerZ() - r.spec.thickness),
+                CassetteGeometry.size(unit, m.extentX(), item.depth, m.extentZ()),
+                MachinedProfile.placementFor(m, false),
+                () -> MachinedProfile.forMember(entry), false);
+            }
+            for (pin in unit.rivets) {
+              final name = afterHost(pin.id, unit.id);
+              show(name, "Rivet " + name, orientation + pin.key() + "/" + pin.dy + "/" + pin.dz,
+                unit.point(pin.x, pin.y, pin.z - r.spec.thickness), new cadkit.modeling.Vector(9, 12, 12),
+                CassetteGeometry.rivetAxes(pin), () -> CassetteGeometry.rivet(pin), false);
+            }
+            for (p in unit.panels) {
+              show("eps/" + p.index, "EPS " + p.index,
+                orientation + "eps/" + [p.length, p.width, p.low, p.high].join("/"),
+                unit.point(p.x + p.length / 2, p.y + p.width / 2, p.high / 2),
+                CassetteGeometry.size(unit, p.length, p.width, p.high), Plane.XY(),
+                () -> CassetteGeometry.insulation(p),
+                true);
+            }
           }
-          records.push(CadSceneGeometry.staticRecordMm("hxon:" + r.spec.id + ":derived:" + prefix + id,
-            r.spec.label + " / Cassette " + unit.index + " / " + label, "cad-preview",
-            center.x, center.y, center.z, size.x, size.y, size.z,
-            eps ? 0.90 : 0.53, eps ? 0.87 : 0.62, eps ? 0.79 : 0.67, key));
         }
-        for (entry in unit.schedule) {
-          final m = entry.member, item = m.component;
-          final key = sectionKey(item, entry, false, false) ?? throw new Exception("Missing cassette section");
-          show(item.id, item.label, orientation + m.role + "/" + key + "/" + m.braceRise,
-            unit.point(m.centerX(), item.offset, m.centerZ() - r.spec.thickness),
-            CassetteGeometry.size(unit, m.extentX(), item.depth, m.extentZ()), MachinedProfile.placementFor(m, false),
-            () -> MachinedProfile.forMember(entry), false);
-        }
-        for (pin in unit.rivets) {
-          final name = afterHost(pin.id, unit.id);
-          show(name, "Rivet " + name, orientation + pin.key() + "/" + pin.dy + "/" + pin.dz,
-            unit.point(pin.x, pin.y, pin.z - r.spec.thickness), new cadkit.modeling.Vector(9, 12, 12),
-            CassetteGeometry.rivetAxes(pin), () -> CassetteGeometry.rivet(pin), false);
-        }
-        for (p in unit.panels)
-          show("eps/" + p.index, "EPS " + p.index, orientation + "eps/" + [p.length, p.width, p.low, p.high].join("/"),
-            unit.point(p.x + p.length / 2, p.y + p.width / 2, p.high / 2),
-            CassetteGeometry.size(unit, p.length, p.width, p.high), Plane.XY(), () -> CassetteGeometry.insulation(p),
-            true);
       }
     }
     function showSteel(id:String, owner:String, p:framingkit.PurlinRoof.RoofSteelPart):Void {
@@ -353,13 +368,19 @@ class ArchitectureGeometry {
         {key: key, mesh: mesh, center: frame.center, size: frame.size}, 0.53, 0.62, 0.67));
     }
     if (connected != null) {
-      for (steel in connected.purlins) for (p in steel.parts)
-        showSteel(roofSteelId(steel, p), steel.roof.spec.label, p);
-      for (frame in connected.serviceFrames) for (p in frame.parts)
-        showSteel(serviceSteelId(frame, p), frame.spec.label, p);
+      for (steel in connected.purlins) {
+        for (p in steel.parts)
+          showSteel(roofSteelId(steel, p), steel.roof.spec.label, p);
+      }
+      for (frame in connected.serviceFrames) {
+        for (p in frame.parts)
+          showSteel(serviceSteelId(frame, p), frame.spec.label, p);
+      }
     }
-    for (pad in building.pads) add(pad.id, pad.column.label + " / pad footing", 0x969da4,
-      connected == null || !connected.dowels.exists(p -> p.target == pad.id));
+    for (pad in building.pads) {
+      add(pad.id, pad.column.label + " / pad footing", 0x969da4,
+        connected == null || !connected.dowels.exists(p -> p.target == pad.id));
+    }
     final raft = building.raft;
     if (raft != null) add(raft.id, "Raft foundation", 0x969da4);
     final strip = building.foundation;
@@ -384,10 +405,14 @@ class ArchitectureGeometry {
         host.meshSnapshot = key;
       }
     }
-    for (b in building.beams) add(b.spec.id, b.spec.label + " / beam", 0x55798b,
-      connected == null || !connected.bearings.exists(a -> a.beam() && a.spec.target == b.spec.id));
-    for (c in building.columns) add(c.id, c.label + " / column", 0xb47c50,
-      connected == null || !connected.dowels.exists(p -> p.touches(c.id)));
+    for (b in building.beams) {
+      add(b.spec.id, b.spec.label + " / beam", 0x55798b,
+        connected == null || !connected.bearings.exists(a -> a.beam() && a.spec.target == b.spec.id));
+    }
+    for (c in building.columns) {
+      add(c.id, c.label + " / column", 0xb47c50,
+        connected == null || !connected.dowels.exists(p -> p.touches(c.id)));
+    }
     for (l in building.storeys) {
       function addOpenings(openings:Array<bimkit.core.Opening>, depth:Float):Void {
         for (o in openings) {
@@ -395,7 +420,9 @@ class ArchitectureGeometry {
           if (o.kind == "window") {
             add(o.id, label, OpeningFields.tint(o.materials?.panel, 0x93c6dc), true, o);
             records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
-          } else add(o.id, label, OpeningFields.tint(o.materials?.panel, 0xb06c39), true, o);
+          } else {
+            add(o.id, label, OpeningFields.tint(o.materials?.panel, 0xb06c39), true, o);
+          }
           if (o.lintelHeight > 0 || o.sillThickness > 0) {
             final trim = o.lintelHeight == 0 ? "sill" : o.sillThickness == 0 ? "lintel" : "sill and lintel";
             add(o.id + ":derived:trim", label + " / " + trim, OpeningFields.tint(o.materials?.trim, 0xaaa79f), true, o);
@@ -405,13 +432,17 @@ class ArchitectureGeometry {
           function finished(part:String, finish:String, material:Null<materialkit.MaterialDef>):Void {
             final tint = OpeningFields.finish(material, finish);
             add(o.id + ":derived:" + part, label + " / " + part, tint, true, o, count);
-            if (material == null && finish != "timber") records[records.length - 1].appearance =
-              materia.project.Appearance.Appearances.preset(finish == "aluminium" ? "aluminium" : "painted");
+            if (material == null && finish != "timber") {
+              records[records.length - 1].appearance =
+                materia.project.Appearance.Appearances.preset(finish == "aluminium" ? "aluminium" : "painted");
+            }
           }
           finished("frame", o.frameFinish, o.materials?.frame);
           if (joinery != null && count > 0) finished("casing", joinery.finish, o.materials?.casing);
-          if (joinery != null && joinery.threshold != "none") finished("threshold", joinery.thresholdFinish,
-            o.materials?.threshold);
+          if (joinery != null && joinery.threshold != "none") {
+            finished("threshold", joinery.thresholdFinish,
+              o.materials?.threshold);
+          }
         }
       }
       for (part in building.polygonParts(l)) {
@@ -446,15 +477,23 @@ class ArchitectureGeometry {
         records.push(CadSceneGeometry.staticRecordMm(id, label, "cad-preview",
           x, y, z, width, depth, height, 0.54, 0.62, 0.67, key));
       }
-      for (b in building.serviceBoxes) if (b.level == l.id)
-        baseMesh("hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
-        () -> JointGeometry.drilled(new bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height), []),
-        b.x, b.y, b.z, b.width, b.depth, b.height);
-      if (connected != null) for (a in connected.anchors) if (a.run.storey.id == l.id) {
-        final size = a.concrete() ? 24 : 9;
-        baseMesh("hxon:" + a.run.wall.id + ":derived:" + afterHost(a.id, a.run.wall.id), a.description(),
-          a.key(),
-          () -> AnchorGeometry.hardware(a), a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3));
+      for (b in building.serviceBoxes) {
+        if (b.level == l.id) {
+          baseMesh("hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
+            () -> JointGeometry.drilled(new bimkit.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height),
+            []),
+            b.x, b.y, b.z, b.width, b.depth, b.height);
+        }
+      }
+      if (connected != null) {
+        for (a in connected.anchors) {
+          if (a.run.storey.id == l.id) {
+            final size = a.concrete() ? 24 : 9;
+            baseMesh("hxon:" + a.run.wall.id + ":derived:" + afterHost(a.id, a.run.wall.id), a.description(),
+              a.key(),
+              () -> AnchorGeometry.hardware(a), a.x, a.y, l.elevation, size, size, a.grip() + (a.concrete() ? 10 : 3));
+          }
+        }
       }
       if (connected != null && connected.dowels.length > 0) {
         final dowels = connected.dowels;
@@ -466,31 +505,48 @@ class ArchitectureGeometry {
           baseMesh("hxon:" + id + ":derived:drilled/" + index, label, key, () -> JointGeometry.drilled(box, pins),
             box.west, box.south, box.bottom, box.east - box.west, box.north - box.south, box.top - box.bottom);
         }
-        for (c in building.columns) if (c.base == l.id) body(c.id, "Drilled column", JointGeometry.column(c), 0);
-        for (pad in building.pads) if (pad.column.base == l.id)
-          for (i in 0...pad.parts.length) body(pad.id, "Drilled footing", pad.parts[i], i);
-        for (p in connected.dowels) if (building.columns.exists(c -> c.id == p.host && c.base == l.id)
-          || building.beams.exists(b -> b.spec.id == p.host && b.spec.level == l.id))
-          baseMesh("hxon:" + p.host + ":derived:" + afterHost(p.id, p.host), framingkit.ConcreteJoint.label,
-          "dowel/" + p.axis, () -> JointGeometry.dowel(p), p.x, p.y, p.z,
-          p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16);
+        for (c in building.columns) {
+          if (c.base == l.id) body(c.id, "Drilled column", JointGeometry.column(c), 0);
+        }
+        for (pad in building.pads) {
+          if (pad.column.base == l.id) {
+            for (i in 0...pad.parts.length) body(pad.id, "Drilled footing", pad.parts[i], i);
+          }
+        }
+        for (p in connected.dowels) {
+          if (building.columns.exists(c -> c.id == p.host && c.base == l.id)
+            || building.beams.exists(b -> b.spec.id == p.host && b.spec.level == l.id)) {
+            baseMesh("hxon:" + p.host + ":derived:" + afterHost(p.id, p.host), framingkit.ConcreteJoint.label,
+              "dowel/" + p.axis, () -> JointGeometry.dowel(p), p.x, p.y, p.z,
+              p.axis == "x" ? 200 : 16, p.axis == "y" ? 200 : 16, p.axis == "z" ? 200 : 16);
+          }
+        }
       }
-      if (connected != null) for (b in building.beams) if (b.spec.level == l.id) {
-        final fixings = connected.bearings.filter(a -> a.beam() && a.spec.target == b.spec.id);
-        if (fixings.length == 0) continue;
-        final joints = connected.dowels.filter(p -> p.host == b.spec.id);
-        final key = "bearing-beam/" + [for (p in joints) p.key()].join(";") + "/" + [b.sizeX(), b.sizeY(),
-          b.spec.depth].join("/") + "/" + [for (a in fixings)(a.x - b.left) + "/" + (a.y - b.south)].join(";");
-        baseMesh("hxon:" + b.spec.id + ":derived:drilled", "Drilled beam", key,
-          () -> JointGeometry.drilled(JointGeometry.bounds(b), joints, b, fixings),
-          b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
+      if (connected != null) {
+        for (b in building.beams) {
+          if (b.spec.level == l.id) {
+            final fixings = connected.bearings.filter(a -> a.beam() && a.spec.target == b.spec.id);
+            if (fixings.length == 0) continue;
+            final joints = connected.dowels.filter(p -> p.host == b.spec.id);
+            final key = "bearing-beam/" + [for (p in joints) p.key()].join(";") + "/" + [
+              b.sizeX(),
+              b.sizeY(),
+              b.spec.depth
+            ].join("/") + "/" + [for (a in fixings)(a.x - b.left) + "/" + (a.y - b.south)].join(";");
+            baseMesh("hxon:" + b.spec.id + ":derived:drilled", "Drilled beam", key,
+              () -> JointGeometry.drilled(JointGeometry.bounds(b), joints, b, fixings),
+              b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
+          }
+        }
       }
       for (panel in l.horizontalPanels()) {
         final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
         final anchors = connected == null ? [] : connected.anchors.filter(a -> a.supportId == panel.id);
         final concrete = anchors.length > 0 && anchors[0].concrete();
-        if (panel.ceiling == null) add(panel.id, l.label + " / " + names.label(panel.space) + " floor" + suffix,
-          finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "" && !concrete);
+        if (panel.ceiling == null) {
+          add(panel.id, l.label + " / " + names.label(panel.space) + " floor" + suffix,
+            finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "" && !concrete);
+        }
         final p = panel.part;
         if (concrete) {
           final key = "foundation/" + [p.width, p.depth,
@@ -499,7 +555,7 @@ class ArchitectureGeometry {
             () -> AnchorGeometry.drilled(panel, anchors),
             p.x, p.y, panel.base(l.elevation), p.width, p.depth, panel.thickness);
         }
-        final resolvedFloor = connected == null ? null : connected.floors.find(f -> f.panel.id == panel.id);
+        final resolvedFloor = connected?.floors?.find(f -> f.panel.id == panel.id);
         if (resolvedFloor != null && resolvedFloor.foundations.length > 0) {
           final foundationFloor = resolvedFloor;
           final bolts = foundationFloor.foundations;
@@ -510,37 +566,48 @@ class ArchitectureGeometry {
           baseMesh("hxon:" + panel.id + ":derived:concrete", "Floor foundation", key,
             () -> AnchorGeometry.floorBase(foundationFloor), p.x, p.y, bearing - bolts[0].gap - depth, p.width, p.depth,
             depth);
-          for (a in bolts) baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id),
-            a.description(),
-            a.key(),
-            () -> AnchorGeometry.floorBolt(a), p.x + a.x, p.y + a.y, bearing, 30, 30, a.grip() + 10);
+          for (a in bolts) {
+            baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id),
+              a.description(),
+              a.key(),
+              () -> AnchorGeometry.floorBolt(a), p.x + a.x, p.y + a.y, bearing, 30, 30, a.grip() + 10);
+          }
         }
-        if (connected != null) for (a in connected.bearings) if (a.spec.frame == panel.id)
-          baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id), a.description(), a.key(),
-          () -> AnchorGeometry.bearing(a), a.x, a.y, a.z, 24, 24, a.grip() + 24);
-        if (resolvedFloor != null) for (pin in resolvedFloor.rivets) {
-          baseMesh("hxon:" + panel.id + ":derived:" + afterHost(pin.id, panel.id),
-            pin.secondHost != "" ? "Bay rivet" : pin.recessed ? "Flange rivet" : "Lattice rivet",
-            "floor/" + panel.turned + "/" + pin.dx + "/" + pin.key() + "/" + pin.dy + "/" + pin.dz, () -> {
-              final stock = CassetteGeometry.rivet(pin);
-              defer stock.close();
-              final axes = CassetteGeometry.rivetAxes(pin);
-              return stock.placed((panel.turned
-                ? framingkit.geometry.HorizontalPlacement.axes(axes) : axes).location());
-            }, p.x + panel.planX(pin.x, pin.y), p.y + panel.planY(pin.x, pin.y), panel.base(l.elevation) + pin.z, 9,
-              pin.grip() + 3, 9);
+        if (connected != null) {
+          for (a in connected.bearings) {
+            if (a.spec.frame == panel.id) {
+              baseMesh("hxon:" + panel.id + ":derived:" + afterHost(a.id, panel.id), a.description(), a.key(),
+                () -> AnchorGeometry.bearing(a), a.x, a.y, a.z, 24, 24, a.grip() + 24);
+            }
+          }
         }
-        if (resolvedFloor != null) for (piece in resolvedFloor.finishes) {
-          final c = piece.component;
-          final wool = piece.face == "insulation";
-          records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + c.id,
-            panel.space.label + " / " + piece.material, "rectangle",
-            p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2),
-            p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2),
-            panel.base(l.elevation) + c.offset,
-            panel.turned ? c.height : c.width,
-            panel.turned ? c.width : c.height,
-            c.depth, wool ? 0.79 : 0.91, wool ? 0.69 : 0.88, wool ? 0.43 : 0.82));
+        if (resolvedFloor != null) {
+          for (pin in resolvedFloor.rivets) {
+            baseMesh("hxon:" + panel.id + ":derived:" + afterHost(pin.id, panel.id),
+              pin.secondHost != "" ? "Bay rivet" : pin.recessed ? "Flange rivet" : "Lattice rivet",
+              "floor/" + panel.turned + "/" + pin.dx + "/" + pin.key() + "/" + pin.dy + "/" + pin.dz, () -> {
+                final stock = CassetteGeometry.rivet(pin);
+                defer stock.close();
+                final axes = CassetteGeometry.rivetAxes(pin);
+                return stock.placed((panel.turned
+                  ? framingkit.geometry.HorizontalPlacement.axes(axes) : axes).location());
+              }, p.x + panel.planX(pin.x, pin.y), p.y + panel.planY(pin.x, pin.y), panel.base(l.elevation) + pin.z, 9,
+                pin.grip() + 3, 9);
+          }
+        }
+        if (resolvedFloor != null) {
+          for (piece in resolvedFloor.finishes) {
+            final c = piece.component;
+            final wool = piece.face == "insulation";
+            records.push(CadSceneGeometry.staticRecordMm("hxon:" + panel.id + ":derived:" + c.id,
+              panel.space.label + " / " + piece.material, "rectangle",
+              p.x + panel.planX(c.along + c.width / 2, c.base + c.height / 2),
+              p.y + panel.planY(c.along + c.width / 2, c.base + c.height / 2),
+              panel.base(l.elevation) + c.offset,
+              panel.turned ? c.height : c.width,
+              panel.turned ? c.width : c.height,
+              c.depth, wool ? 0.79 : 0.91, wool ? 0.69 : 0.88, wool ? 0.43 : 0.82));
+          }
         }
         final floorSchedule = resolvedFloor == null ? framingkit.FloorFraming.machining(panel) : resolvedFloor.schedule;
         for (entry in floorSchedule) {
@@ -571,26 +638,28 @@ class ArchitectureGeometry {
         add(w.id, l.label + " / " + w.label, finish(w.assembly, false, w.neighbor == "" ? 0xeadcc5 : 0xb9cbbb),
           contribution == null);
         final showDetails = detailedWall == w.id && w.assembly.wallContribution == SteelFraming.ID;
-        final run = connected == null ? null : connected.walls.find(row -> row.wall.id == w.id);
-        if (run != null) for (pin in run.rivets) {
-          final axes = CassetteGeometry.rivetAxes(pin);
-          function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
-            return w.vertical ? new cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
-          baseMesh("hxon:" + w.id + ":derived:" + afterHost(pin.id, w.id),
-            pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
-            ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
-            ? "Wall junction rivet" : pin.dx == 0 ? "Flange rivet" : "Panel rivet",
-            "wall/" + w.vertical + "/" + pin.dx + "/" + pin.dy + "/" + pin.dz + "/" + pin.key(), () -> {
-              final stock = CassetteGeometry.rivet(pin);
-              defer stock.close();
-              return stock.placed(new Plane(axes.origin, rotate(axes.xDirection), rotate(axes.normal)).location());
-            }, w.vertical ? w.x - pin.y : w.left() + pin.x, w.vertical ? w.bottom() + pin.x : w.y + pin.y,
-              l.elevation + pin.z, 9, 9, 9);
+        final run = connected?.walls?.find(row -> row.wall.id == w.id);
+        if (run != null) {
+          for (pin in run.rivets) {
+            final axes = CassetteGeometry.rivetAxes(pin);
+            function rotate(v:cadkit.modeling.Vector):cadkit.modeling.Vector
+              return w.vertical ? new cadkit.modeling.Vector(-v.y, v.x, v.z) : v;
+            baseMesh("hxon:" + w.id + ":derived:" + afterHost(pin.id, w.id),
+              pin.id.contains("/fastener/opening/") ? "Opening rivet" : pin.first.startsWith("block/")
+              ? "Blocking rivet" : pin.first.startsWith("wall-strap/") ? "Strap rivet" : pin.secondHost != ""
+              ? "Wall junction rivet" : pin.dx == 0 ? "Flange rivet" : "Panel rivet",
+              "wall/" + w.vertical + "/" + pin.dx + "/" + pin.dy + "/" + pin.dz + "/" + pin.key(), () -> {
+                final stock = CassetteGeometry.rivet(pin);
+                defer stock.close();
+                return stock.placed(new Plane(axes.origin, rotate(axes.xDirection), rotate(axes.normal)).location());
+              }, w.vertical ? w.x - pin.y : w.left() + pin.x, w.vertical ? w.bottom() + pin.x : w.y + pin.y,
+                l.elevation + pin.z, 9, 9, 9);
+          }
         }
-        final schedule = run != null ? run.schedule : showDetails || w.machining != null || w.steelPreset != ""
-          || w.steelRoofHead
+        final schedule = run != null ? run.schedule : (showDetails || w.machining != null || w.steelPreset != ""
+          || w.steelRoofHead)
           ? SteelFraming.machining(w, l, head: framingkit.SteelRoofHead.resolve(building, w, l)) : null;
-        final components = if (schedule != null)[for (entry in schedule) entry.member.component]
+        final components = if (schedule != null) [for (entry in schedule) entry.member.component]
           else contribution == null ? [] : contribution.resolve(w, l);
         final panelMeshes = new Map<String, String>();
         final skinColors = new Map<String, Int>();
@@ -622,24 +691,29 @@ class ArchitectureGeometry {
               });
           }
         }
-        for (provider in additiveWallContributions)
+        for (provider in additiveWallContributions) {
           for (item in provider.resolve(w, l)) components.push(item);
+        }
         final details = new Map<String, MemberSchedule>();
-        if (schedule != null) for (entry in schedule) {
-          final id = entry.member.component.id;
-          // Nominal walls still need the seats and clearance for installed flange rivets.
-          if (!showDetails && entry.member.trackSlope == 0 && entry.member.headSlope == 0
-            && entry.operations.exists(op -> op.bore != null)
-            && !entry.operations.exists(op -> op.kind == ConnectionHole)) {
-            details.set(id, new MemberSchedule(entry.member,
-              entry.operations.filter(op -> op.bore != null || op.kind == Swage || op.kind == LipNotch)));
-            continue;
+        if (schedule != null) {
+          for (entry in schedule) {
+            final id = entry.member.component.id;
+            // Nominal walls still need the seats and clearance for installed flange rivets.
+            if (!showDetails && entry.member.trackSlope == 0 && entry.member.headSlope == 0
+              && entry.operations.exists(op -> op.bore != null)
+              && !entry.operations.exists(op -> op.kind == ConnectionHole)) {
+              details.set(id, new MemberSchedule(entry.member,
+                entry.operations.filter(op -> op.bore != null || op.kind == Swage || op.kind == LipNotch)));
+              continue;
+            }
+            if (entry.operations.exists(op -> op.bore != null) || entry.member.trackSlope != 0
+              || entry.member.headSlope != 0
+              || (showDetails && (entry.operations.exists(op -> op.kind == Chamfer || op.kind == ServiceHole)
+              || w.openings.exists(o -> o.sill > 0 && (id == o.id + "/jamb-start" || id == o.id + "/jamb-end"
+              || id == o.id + "/header" || id == o.id + "/sill"))))) {
+              details.set(id, entry);
+            }
           }
-          if (entry.operations.exists(op -> op.bore != null) || entry.member.trackSlope != 0
-            || entry.member.headSlope != 0
-            || showDetails && (entry.operations.exists(op -> op.kind == Chamfer || op.kind == ServiceHole)
-            || w.openings.exists(o -> o.sill > 0 && (id == o.id + "/jamb-start" || id == o.id + "/jamb-end"
-            || id == o.id + "/header" || id == o.id + "/sill")))) details.set(id, entry);
         }
         for (item in components) {
           final section = item.section;
@@ -669,18 +743,22 @@ class ArchitectureGeometry {
         addOpenings(w.openings, w.assembly.thickness);
       }
     }
-    if (services != null) ServiceRouteGeometry.add(services, records, (key, build) -> {
-      final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
-      nextSections.set(key, mesh);
-      meshes.set(key, mesh);
-    });
+    if (services != null) {
+      ServiceRouteGeometry.add(services, records, (key, build) -> {
+        final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
+        nextSections.set(key, mesh);
+        meshes.set(key, mesh);
+      });
+    }
     // Publish the cache only after the scene transaction has succeeded.
     final priorFrame = framing;
     framing = connected;
     try {
-      for (bench in workbenches.all()) if (bench is ArchitectureWorkbenchAdapter)
-        bench.workbench.project(this, records);
-      if (scene != null) scene.replaceGeneratedGeometry(records, meshes);
+      for (bench in workbenches.all()) {
+        if (bench is ArchitectureWorkbenchAdapter)
+          bench.workbench.project(this, records);
+      }
+      scene?.replaceGeneratedGeometry(records, meshes);
     } catch (error:Exception) {
       framing = priorFrame;
       throw error;
@@ -749,16 +827,19 @@ class ArchitectureGeometry {
         "hxon:" + site.id + ":derived:retaining", "Retaining walls", records, meshes);
     }
 
-    for (s in building.stairs) for (group in s.groups) {
-      final finishMat = s.spec.railing.railMaterial;
-      final label = group == "" ? "stair" : group == ":derived:glass" ? "glass panels"
-        : group == ":derived:timber" ? "timber balusters" : finishMat + " railing";
-      final color = group == "" ? 0xbb8651 : group == ":derived:glass" ? 0x9bcfd9
-        : group == ":derived:timber" || finishMat == "timber" ? 0x905738 : finishMat == "steel" ? 0x455664 : 0xbec9d1;
-      if (addPreview(s.spec.id + group, s.spec.label + " / " + label, color) && group == ":derived:rail"
-        && (finishMat == "steel" || finishMat == "aluminium"))
-        records[records.length - 1].appearance = materia.project.Appearance.Appearances.preset(finishMat == "steel"
-          ? "machined-steel" : finishMat);
+    for (s in building.stairs) {
+      for (group in s.groups) {
+        final finishMat = s.spec.railing.railMaterial;
+        final label = group == "" ? "stair" : group == ":derived:glass" ? "glass panels"
+          : group == ":derived:timber" ? "timber balusters" : finishMat + " railing";
+        final color = group == "" ? 0xbb8651 : group == ":derived:glass" ? 0x9bcfd9
+          : group == ":derived:timber" || finishMat == "timber" ? 0x905738 : finishMat == "steel" ? 0x455664 : 0xbec9d1;
+        if (addPreview(s.spec.id + group, s.spec.label + " / " + label, color) && group == ":derived:rail"
+          && (finishMat == "steel" || finishMat == "aluminium")) {
+          records[records.length - 1].appearance = materia.project.Appearance.Appearances.preset(finishMat == "steel"
+            ? "machined-steel" : finishMat);
+        }
+      }
     }
 
     for (r in building.roofs) {
@@ -812,17 +893,19 @@ class ArchitectureGeometry {
             if (partEntry == null) return;
             final tint = OpeningFields.finish(material, finishName);
             if (pushEntry(o.id + ":derived:" + partName, label + " / " + partName, tint, partEntry, true)
-              && material == null && finishName != "timber")
+              && material == null && finishName != "timber") {
               records[records.length - 1].appearance =
                 materia.project.Appearance.Appearances.preset(finishName == "aluminium" ? "aluminium" : "painted");
+            }
           }
           finishedPart("frame", FastPreviewModel.PART_FRAME, o.frameFinish, o.materials?.frame);
           final joinery = o.trim;
           if (joinery != null) {
             finishedPart("casing", FastPreviewModel.PART_CASING, joinery.finish, o.materials?.casing);
-            if (joinery.threshold != "none")
+            if (joinery.threshold != "none") {
               finishedPart("threshold", FastPreviewModel.PART_THRESHOLD, joinery.thresholdFinish,
                 o.materials?.threshold);
+            }
           }
         }
       }
@@ -833,8 +916,9 @@ class ArchitectureGeometry {
           final glass = part.id.contains(":derived:guard-glass-");
           final frame = deck.framed() && part.id.contains(":derived:guard-");
           if (addPreview(part.id, l.label + " / " + part.label, glass ? 0x9bcfd9 : frame ? 0x455664
-            : finish(part.assembly, true, part.id == deck.id ? 0xb6b8b8 : 0xd4d0c8)) && glass)
+            : finish(part.assembly, true, part.id == deck.id ? 0xb6b8b8 : 0xd4d0c8)) && glass) {
             records[records.length - 1].appearance = {finish: "window-glass", metallic: 0.0, roughness: 0.12};
+          }
           continue;
         }
         final ceiling = part.id.contains(":derived:ceiling-");
@@ -846,9 +930,10 @@ class ArchitectureGeometry {
       final names = new archkit.RoomNames(l);
       for (panel in l.horizontalPanels()) {
         final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
-        if (panel.ceiling == null)
+        if (panel.ceiling == null) {
           _ = addPreview(panel.id, l.label + " / " + names.label(panel.space) + " floor" + suffix,
             finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "");
+        }
       }
 
       for (w in l.walls) {
@@ -871,20 +956,26 @@ class ArchitectureGeometry {
       }
     }
 
-    if (services != null) ServiceRouteGeometry.add(services, records, (key, build) -> {
-      final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
-      nextSections.set(key, mesh);
-      meshes.set(key, mesh);
-    });
+    if (services != null) {
+      ServiceRouteGeometry.add(services, records, (key, build) -> {
+        final mesh = nextSections.get(key) ?? sectionCache.get(key) ?? build();
+        nextSections.set(key, mesh);
+        meshes.set(key, mesh);
+      });
+    }
     for (k => v in nextSections) sectionCache.set(k, v);
 
     final staleIds:Array<String> = [];
-    for (id in previewMeshes.keys()) if (!usedPreviewIds.exists(id)) staleIds.push(id);
+    for (id in previewMeshes.keys()) {
+      if (!usedPreviewIds.exists(id)) staleIds.push(id);
+    }
     for (id in staleIds) previewMeshes.remove(id);
 
-    for (bench in workbenches.all()) if (bench is ArchitectureWorkbenchAdapter)
-      bench.workbench.project(this, records);
-    if (scene != null) scene.replaceGeneratedGeometry(records, meshes);
+    for (bench in workbenches.all()) {
+      if (bench is ArchitectureWorkbenchAdapter)
+        bench.workbench.project(this, records);
+    }
+    scene?.replaceGeneratedGeometry(records, meshes);
     lastPreviewStats = model.stats;
     return {records: records, meshes: meshes, stats: model.stats};
   }

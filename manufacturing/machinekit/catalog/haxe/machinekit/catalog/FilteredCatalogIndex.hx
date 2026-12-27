@@ -15,7 +15,7 @@ class FilteredCatalogIndex implements CatalogIndex {
   public function designations():ReadonlyArray<String> return allowed;
 
   public function metadata(designation:String):CatalogMetadata {
-    if (allowed.indexOf(designation) < 0) throw 'Unknown catalog designation "$designation"';
+    if (!allowed.contains(designation)) throw 'Unknown catalog designation "$designation"';
     return source.metadata(designation);
   }
 }

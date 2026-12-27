@@ -140,12 +140,12 @@ import haxeon.ui.theme.Theme;
   }
 
   /** The labels the dialog shows its controls by: the Start page setting's row and two commands' shortcuts. */
-  static inline var START_PAGE = "Show at Startup";
-  static inline var UNDO = "Undo";
-  static inline var SETTINGS = "Editor Settings...";
+  static inline final START_PAGE = "Show at Startup";
+  static inline final UNDO = "Undo";
+  static inline final SETTINGS = "Editor Settings...";
 
   /** Clicks the control `control` finds in a fresh submission, and submits again. */
-  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, control:RenderNode->Null<RenderNode>,
+  static function click(editor:ReferenceEditorApp, frame:LayoutFrame, control:(RenderNode) -> Null<RenderNode>,
       what:String):Void {
     var node = control(editor.submit(frame));
     if (node == null || !UiQuery.visible(node)) throw "a control is visible: " + what;
@@ -186,7 +186,6 @@ import haxeon.ui.theme.Theme;
     if (open == null) throw "the settings dialog is not open";
     return open;
   }
-
 
   /** The grid, lighting and theme: menu commands save them, the dialog changes them, a restart keeps them. */
   static function viewSettings(fonts:FontCollection):Void {
@@ -243,7 +242,9 @@ import haxeon.ui.theme.Theme;
       AppSettings.GRID_SPACING,
       AppSettings.LIGHTING,
       AppSettings.COLOR_SCHEME
-    ]) restarted.preferences.store.reset(path);
+    ]) {
+      restarted.preferences.store.reset(path);
+    }
     restarted.dispose();
   }
 }

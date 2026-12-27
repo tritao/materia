@@ -4,12 +4,12 @@ import machinekit.component.ComponentRegistry;
 import pickingstation.PickingStationRecipes;
 
 /**
-	Every MachineKit component's default geometry names its faces strongly and uniquely: a face with a weak or repeated
-	name can only be found again by its shape, so a mate picked on it does not survive edits. A supplier's model is its
-	STEP as shipped, with no feature history to name faces by. The audit covers the built-in recipes and, deliberately,
-	the example applications' recipes, in a registry of its own so that nothing a test registered before it changes
-	what it checks.
-*/
+  Every MachineKit component's default geometry names its faces strongly and uniquely: a face with a weak or repeated
+  name can only be found again by its shape, so a mate picked on it does not survive edits. A supplier's model is its
+  STEP as shipped, with no feature history to name faces by. The audit covers the built-in recipes and, deliberately,
+  the example applications' recipes, in a registry of its own so that nothing a test registered before it changes
+  what it checks.
+ */
 class MachineKitNamingAudit {
   /**
    * Recipes with no default part: each is built from the identity of a source part, so `create()` without it is
@@ -26,11 +26,13 @@ class MachineKitNamingAudit {
     var report = std.process.Environment.variable("MACHINEKIT_NAMING_AUDIT") == "print";
     var registry = PickingStationRecipes.registry();
     for (type in registry.all()) {
-      if (NEEDS_SOURCE.indexOf(type.id) >= 0) continue;
+      if (NEEDS_SOURCE.contains(type.id)) continue;
       var bad = weakFaces(registry, type.id);
       if (bad == null) continue;
       if (report && bad.length
-        > 0) println('naming audit ${type.id}: ${bad.length} weak or repeated:\n    ' + bad.join("\n    "));
+        > 0) {
+        println('naming audit ${type.id}: ${bad.length} weak or repeated:\n    ' + bad.join("\n    "));
+      }
       if (bad.length > 0) failures.push('${type.id}: ${bad.slice(0, 6).join(", ")}');
     }
     if (!report && failures.length > 0) throw "MachineKitNamingAudit:\n  " + failures.join("\n  ");
@@ -40,7 +42,9 @@ class MachineKitNamingAudit {
   static function weakFaces(registry:ComponentRegistry, id:String):Null<Array<String>> {
     var component = registry.byId(id).create();
     if (!component.hasGeometry()
-      || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) return null;
+      || component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier) {
+      return null;
+    }
     var part = component.geometry();
     var names = part.shape.elementNames(CadKit.ShapeKind.Face);
     part.close();

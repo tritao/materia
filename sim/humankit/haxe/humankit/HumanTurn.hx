@@ -13,9 +13,9 @@ import haxeon.animation.rig.HumanoidRig;
  * shoulders, which a clip that turns the body turns with it.
  */
 class HumanTurn {
-  static inline var SAMPLES:Int = 48;
+  static inline final SAMPLES:Int = 48;
   /** The angle from which the body counts as done turning, in radians (about a degree and a half). */
-  static inline var SETTLED:Float = 0.026;
+  static inline final SETTLED:Float = 0.026;
 
   public final clip:Int;
   /** Radians turned, positive to the left (counter-clockwise from above). */
@@ -64,9 +64,11 @@ class HumanTurn {
     var total = turned[(SAMPLES * 0.95).toInt()];
     if (Math.abs(total) < 1.0 || Math.abs(total) > 2.1) return null;
     var done = SAMPLES - 1;
-    for (sample in 0...SAMPLES) if (Math.abs(turned[sample] - total) < SETTLED) {
-      done = sample;
-      break;
+    for (sample in 0...SAMPLES) {
+      if (Math.abs(turned[sample] - total) < SETTLED) {
+        done = sample;
+        break;
+      }
     }
     return new HumanTurn(clip, total, duration * done / SAMPLES);
   }

@@ -7,14 +7,16 @@ import materia.assembly.AssemblyFrames;
 
 /** Separate service lid or its nominal uncompressed NBR gasket. No ingress rating is implied. */
 class CobotLinkCover extends MachineComponent {
-  public static inline var GAP:Float = 0.25;
-  public static inline var THICKNESS:Float = 2;
+  public static inline final GAP:Float = 0.25;
+  public static inline final THICKNESS:Float = 2;
   public final length:Float;
   public final width:Float;
   public final gasket:Bool;
   public function new(drawing:String, length:Float, width:Float, gasket:Bool = false) {
     if (!Math.isFinite(length) || !Math.isFinite(width)
-      || length < 40 || width < 30) throw "Link service cover has no room for its opening and four fasteners";
+      || length < 40 || width < 30) {
+      throw "Link service cover has no room for its opening and four fasteners";
+    }
     super(drawing,
       gasket ? "Arm service-cover gasket" : "Removable arm service cover",
       gasket ? "nitrile rubber NBR" : "aluminium 6061",
@@ -28,8 +30,10 @@ class CobotLinkCover extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("back", Mount, AssemblyFrames.axial(0, 0, 0));
     var index = 1;
-    for (p in boltPoints(length, width)) addConnector('bolt${index++}', Mount,
-      AssemblyFrames.axial(p.x, p.y, GAP + THICKNESS));
+    for (p in boltPoints(length, width)) {
+      addConnector('bolt${index++}', Mount,
+        AssemblyFrames.axial(p.x, p.y, GAP + THICKNESS));
+    }
   }
   public static function boltPoints(length:Float, width:Float):Array<Vector> return [for (x in [-1, 1]) for (y in [
     -1,
@@ -57,9 +61,11 @@ class CobotLinkCover extends MachineComponent {
       cuts.push(CobotArmLink.recordRoundedPlate(b, length - 16 + 0.4, width - 16 + 0.4, GAP + 0.2, 3, -0.1));
       labels.push("Opening");
     }
-    if (detail != Envelope) for (k => p in boltPoints(length, width)) {
-      cuts.push(b.cylinderZ(1.7, -0.1, GAP + THICKNESS + 0.1, p.x, p.y));
-      labels.push('Bolt ${k + 1}');
+    if (detail != Envelope) {
+      for (k => p in boltPoints(length, width)) {
+        cuts.push(b.cylinderZ(1.7, -0.1, GAP + THICKNESS + 0.1, p.x, p.y));
+        labels.push('Bolt ${k + 1}');
+      }
     }
     return cuts.length == 0 ? body : b.label(b.cutAll(body, cuts, labels), gasket ? "Cut gasket" : "Drilled cover");
   }

@@ -50,7 +50,9 @@ class Bom {
         || materia.project.CanonicalJson.write(existing.cuts) != materia.project.CanonicalJson.write(item.cuts)
         || existing.familyId
         != item.familyId || existing.manufacturingVariant != item.manufacturingVariant || existing.manufacturingProcess
-        != item.manufacturingProcess) throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
+        != item.manufacturingProcess) {
+        throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
+      }
       byPartNumber.set(item.partNumber, {
         partNumber: existing.partNumber,
         description: existing.description,
@@ -81,35 +83,39 @@ class Bom {
 
   /** Lines in first-added order. */
   public function lines():Array<BomItem> {
-    for (owner in includedOwners) if (!byPartNumber.exists(owner))
-      throw 'Included purchase owner missing from BOM: $owner';
+    for (owner in includedOwners) {
+      if (!byPartNumber.exists(owner))
+        throw 'Included purchase owner missing from BOM: $owner';
+    }
     var result:Array<BomItem> = [];
     for (partNumber in order) {
       var item = byPartNumber.get(partNumber);
-      if (item != null) result.push({
-        partNumber: item.partNumber,
-        description: item.description,
-        quantity: item.quantity,
-        material: item.material,
-        familyId: item.familyId,
-        manufacturingVariant: item.manufacturingVariant,
-        manufacturingProcess: item.manufacturingProcess,
-        typeId: item.typeId,
-        valuesKey: item.valuesKey,
-        fingerprint: item.fingerprint,
-        procurement: item.procurement,
-        maturity: item.maturity,
-        requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements),
-        properties: copyPanel(item.properties),
-        measure: copyMeasure(item.measure), cuts: copyCuts(item.cuts)
-      });
+      if (item != null) {
+        result.push({
+          partNumber: item.partNumber,
+          description: item.description,
+          quantity: item.quantity,
+          material: item.material,
+          familyId: item.familyId,
+          manufacturingVariant: item.manufacturingVariant,
+          manufacturingProcess: item.manufacturingProcess,
+          typeId: item.typeId,
+          valuesKey: item.valuesKey,
+          fingerprint: item.fingerprint,
+          procurement: item.procurement,
+          maturity: item.maturity,
+          requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements),
+          properties: copyPanel(item.properties),
+          measure: copyMeasure(item.measure), cuts: copyCuts(item.cuts)
+        });
+      }
     }
     return result;
   }
 
   public function quantity(partNumber:String):Int {
     var item = byPartNumber.get(partNumber);
-    return item == null ? 0 : item.quantity;
+    return item?.quantity ?? 0;
   }
 
   public static function copyMeasure(measure:Null<machinekit.component.BomItem.BomMeasure>):Null<machinekit.component.BomItem.BomMeasure>

@@ -21,7 +21,7 @@ import machinekit.component.MachineComponent;
 class TimingPulley extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
+    return AssemblyFrames.identity();
 
   public final beltProfile:TimingBeltProfile;
   public final pitch:Float;
@@ -43,13 +43,17 @@ class TimingPulley extends MachineComponent {
     if (!(thickness > 0)) throw "Timing pulley needs a positive thickness";
 
     if (!(pld >= 0)
-      || !(pld < 0.25 * pitch)) throw "Timing pulley pitch line differential must be between 0 and a quarter pitch";
+      || !(pld < 0.25 * pitch)) {
+      throw "Timing pulley pitch line differential must be between 0 and a quarter pitch";
+    }
     var pitchDia = pitch * teeth / Math.PI;
     var grooveDepth = 0.2 * pitch;
     var outsideDia = pitchDia - 2 * pld;
     var grooveDia = outsideDia - 2 * grooveDepth;
     if (!(grooveDia
-      > boreDiameter)) throw "Timing pulley groove diameter must clear the bore; use more teeth or a smaller bore";
+      > boreDiameter)) {
+      throw "Timing pulley groove diameter must clear the bore; use more teeth or a smaller bore";
+    }
     var pitchText = Dimension.format(pitch);
     super('PULLEY-${dimensions.name}-${teeth}T',
       '${dimensions.name} timing pulley, $pitchText mm pitch, ${teeth} teeth',
@@ -63,7 +67,7 @@ class TimingPulley extends MachineComponent {
     pitchDiameter = pitchDia;
     outsideDiameter = outsideDia;
     grooveDiameter = grooveDia;
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, thickness / 2));

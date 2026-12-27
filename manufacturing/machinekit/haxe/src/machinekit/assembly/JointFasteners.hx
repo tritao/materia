@@ -108,10 +108,10 @@ class FastenerDerivation {
   /** The slip check of every declared load (`FastenerOptions.loads`), in the order declared. */
   public final slips:Array<JointSlipResult> = [];
   /**
-	 * The holes the joints need cut into their parts, by member id, in each part's frame: the tap-drill holes of a host
-	 * drilled to suit and the clearance holes of a clamped face whose holes the part does not draw. They are derived once,
-	 * here, from the solved joint; `MachineAssembly.deriveFasteners` hands them to the parts (`MachineComponent.machine`).
-	 */
+   * The holes the joints need cut into their parts, by member id, in each part's frame: the tap-drill holes of a host
+   * drilled to suit and the clearance holes of a clamped face whose holes the part does not draw. They are derived once,
+   * here, from the solved joint; `MachineAssembly.deriveFasteners` hands them to the parts (`MachineComponent.machine`).
+   */
   public final machining = new Map<String, Array<HoleSpec>>();
 
   public function new() {}
@@ -124,30 +124,30 @@ class FastenerDerivation {
 
   /** The purchase lines: joints that use the same fastener are one line, counted once per hole. */
   public function lines():Array<{item:BomItem, quantity:Int}> {
-    var out:Array<{item:BomItem, quantity:Int}> = [];
-    var at = new Map<String, Int>();
+    final out:Array<{item:BomItem, quantity:Int}> = [];
+    final at = new Map<String, Int>();
     for (joint in joints) {
       for (line in [{item: joint.item, count: joint.count}].concat(joint.extras)) {
-        var key = line.item.partNumber;
+        final key = line.item.partNumber;
         if (at.exists(key)) {
-          var index = at.get(key);
-          var prev = out[index];
+          final index = at.get(key);
+          final prev = out[index];
           out[index] = {item: prev.item, quantity: prev.quantity + line.count};
         }
-          else {
+        else {
           at.set(key, out.length);
           out.push({item: line.item, quantity: line.count});
         }
       }
     }
     for (joint in dowels) {
-      var key = joint.item.partNumber;
+      final key = joint.item.partNumber;
       if (at.exists(key)) {
-        var index = at.get(key);
-        var prev = out[index];
+        final index = at.get(key);
+        final prev = out[index];
         out[index] = {item: prev.item, quantity: prev.quantity + joint.count};
       }
-        else {
+      else {
         at.set(key, out.length);
         out.push({item: joint.item, quantity: joint.count});
       }
@@ -193,11 +193,11 @@ typedef FastenerOverlayResult = {
  * A host drilled to suit gets its holes, tap drill and depths in the result. Findings use the codes `fasteners.*`.
  */
 class JointFasteners {
-  public static inline var TOLERANCE:Float = 0.05;
+  public static inline final TOLERANCE:Float = 0.05;
   /** Centre-to-edge distance of a derived hole in a footprint, in nominal diameters. */
-  public static inline var EDGE_DIAMETERS:Float = machinekit.component.MountingFace.EDGE_DIAMETERS;
+  public static inline final EDGE_DIAMETERS:Float = machinekit.component.MountingFace.EDGE_DIAMETERS;
   /** Lead's 2026-11-07 made-steel thread rule: centre >=d and wall beyond major >=d/2. */
-  public static inline var TAPPED_EDGE_DIAMETERS:Float = 1.0;
+  public static inline final TAPPED_EDGE_DIAMETERS:Float = 1.0;
 
   /** Supplier-designed holes are outside the made-part edge rule, by procurement kind. */
   public static function requiresEdgeCheck(part:MachineComponent):Bool return switch part.bom.procurement {
@@ -210,13 +210,13 @@ class JointFasteners {
     case _: EDGE_DIAMETERS * diameter;
   };
   /** Centre-to-centre distance of holes derived in one footprint, in nominal diameters. */
-  public static inline var SPACING_DIAMETERS:Float = 2.5;
+  public static inline final SPACING_DIAMETERS:Float = 2.5;
   /** Back wall left behind a blind drilling, mm. */
-  public static inline var BACK_WALL:Float = 1.0;
+  public static inline final BACK_WALL:Float = 1.0;
   /** The driver's way in along the axis beyond a head or nut: a hex key's short arm, mm. */
-  public static inline var ACCESS_LENGTH:Float = 25;
+  public static inline final ACCESS_LENGTH:Float = 25;
   /** Nuts stand this many pitches beyond the plate's washer: the screw shows at least this far past the nut. */
-  public static inline var NUT_PROTRUSION_PITCHES:Float = 2;
+  public static inline final NUT_PROTRUSION_PITCHES:Float = 2;
 
   /** Actual-solid edge support for every hole of a derived joint. The caller
    * supplies both finished, posed members after joint machining. No supplier
@@ -243,41 +243,50 @@ class JointFasteners {
     clampedPart:MachineComponent,
     receivingPart:MachineComponent
   }>, parts:Map<String, Part>, diagnostics:Diagnostics):Void {
-    var batchShapes:Array<cadkit.Shape> = [];
-    var bodySlot = new Map<String, Int>();
-    var probes:Array<Part> = [];
-    var jobs:Array<{
+    final batchShapes:Array<cadkit.Shape> = [];
+    final bodySlot = new Map<String, Int>();
+    final probes:Array<Part> = [];
+    final jobs:Array<{
       jointId:String, size:String, section:String, member:String, outer:Float, px:Float, py:Float, expected:Float
     }> = [];
-    var pairIndices:Array<Int> = [];
+    final pairIndices:Array<Int> = [];
     defer for (p in probes) p.close();
     for (entry in entries) {
-      var joint = entry.joint, receivingFace = entry.receivingFace, receivingFrame = entry.receivingFrame;
-      var clampedPart = entry.clampedPart, receivingPart = entry.receivingPart;
+      final joint = entry.joint, receivingFace = entry.receivingFace, receivingFrame = entry.receivingFrame;
+      final clampedPart = entry.clampedPart, receivingPart = entry.receivingPart;
       // Edge distance is a property of the actual member, not the declared rectangular
       // fastening footprint. Inspect each hole on both sides of every derived joint.
-      var screwSpec = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
+      final screwSpec = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
       var clampedClearance = screwSpec.clearanceMedium;
       var receivingClearance = joint.nutted ? screwSpec.clearanceMedium : joint.tapDrill;
       var recessDepth = 0.0;
       var counterboreDiameter = 0.0;
       var bearingDiameter = screwSpec.headDiameter;
       var clampedSlot:Null<machinekit.component.BoltedFace.BoltSlot> = null;
-      for (face in clampedPart.fasteningFaces()) if (face.id == joint.clampedFace) clampedSlot = face.slot;
-      for (clampedFace in clampedPart.fasteningFaces()) if (clampedFace.id == joint.clampedFace)
-        if (clampedFace.role is Clamped(_, clearance, _, recess)) {
-        clampedClearance = clearance;
-        if (recess != null) {
-          bearingDiameter = Math.max(bearingDiameter, recess.diameter);
-          recessDepth = recess.depth;
-          counterboreDiameter = recess.diameter;
+      for (face in clampedPart.fasteningFaces()) {
+        if (face.id == joint.clampedFace) clampedSlot = face.slot;
+      }
+      for (clampedFace in clampedPart.fasteningFaces()) {
+        if (clampedFace.id == joint.clampedFace) {
+          if (clampedFace.role is Clamped(_, clearance, _, recess)) {
+            clampedClearance = clearance;
+            if (recess != null) {
+              bearingDiameter = Math.max(bearingDiameter, recess.diameter);
+              recessDepth = recess.depth;
+              counterboreDiameter = recess.diameter;
+            }
+          }
         }
       }
-      if (joint.nutted) if (receivingFace.role is Through(_, clearance, _)) {
-        receivingClearance = clearance;
+      if (joint.nutted) {
+        if (receivingFace.role is Through(_, clearance, _)) {
+          receivingClearance = clearance;
+        }
       }
-      for (v in joint.volumes) if (v.name == "head" || v.name == "head washer")
-        bearingDiameter = Math.max(bearingDiameter, v.diameter);
+      for (v in joint.volumes) {
+        if (v.name == "head" || v.name == "head washer")
+          bearingDiameter = Math.max(bearingDiameter, v.diameter);
+      }
       var receiverRadius = receivingEdgeRadius(receivingFace, screwSpec.diameter);
       var receiverFrom = 0.01;
       var receiverTo = 0.2;
@@ -287,12 +296,14 @@ class JointFasteners {
       if (receivingFace.role is Through(_, _, thickness)) {
         receiverFrom = thickness - Math.min(0.2, thickness / 2);
         receiverTo = thickness - 0.01;
-        for (v in joint.volumes) if (v.name == "nut" || v.name == "nut washer") {
-          receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
-          receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
+        for (v in joint.volumes) {
+          if (v.name == "nut" || v.name == "nut washer") {
+            receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
+            receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
+          }
         }
       }
-      var supportSections = [
+      final supportSections = [
         {
           section: "head bearing",
           member: joint.clampedMember,
@@ -310,22 +321,24 @@ class JointFasteners {
           to: receiverTo
         }
       ];
-      if (recessDepth > 0) supportSections.push({
-        section: "counterbore mouth",
-        member: joint.clampedMember,
-        inner: counterboreDiameter / 2 + 0.01,
-        outer: requiredEdgeRadius(screwSpec.diameter, counterboreDiameter),
-        from: -joint.grip - recessDepth + 0.01,
-        to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)
-      });
+      if (recessDepth > 0) {
+        supportSections.push({
+          section: "counterbore mouth",
+          member: joint.clampedMember,
+          inner: counterboreDiameter / 2 + 0.01,
+          outer: requiredEdgeRadius(screwSpec.diameter, counterboreDiameter),
+          from: -joint.grip - recessDepth + 0.01,
+          to: -joint.grip - recessDepth + Math.min(0.2, recessDepth / 2)
+        });
+      }
       for (side in supportSections) {
         if (!requiresEdgeCheck(side.member == joint.clampedMember ? clampedPart : receivingPart)) continue;
-        var body = parts.get(side.member);
+        final body = parts.get(side.member);
         if (body == null) throw 'Missing fastener edge-check member ${side.member}';
-        var slot = side.member == joint.receivingMember ? receivingFace.slot : clampedSlot;
-        var ring = edgeRing(side.inner, side.outer, side.from, side.to, slot);
+        final slot = side.member == joint.receivingMember ? receivingFace.slot : clampedSlot;
+        final ring = edgeRing(side.inner, side.outer, side.from, side.to, slot);
         defer ring.close();
-        var expected = ring.volume();
+        final expected = ring.volume();
         var bIdx = bodySlot.get(side.member);
         if (bIdx == null) {
           bIdx = batchShapes.length;
@@ -333,10 +346,10 @@ class JointFasteners {
           batchShapes.push(body.shape);
         }
         for (point in joint.hostHoles) {
-          var at = AssemblyFrames.compose(receivingFrame, AssemblyFrames.translation(point.x, point.y, 0));
-          var probe = PosedParts.moved(ring, at);
+          final at = AssemblyFrames.compose(receivingFrame, AssemblyFrames.translation(point.x, point.y, 0));
+          final probe = PosedParts.moved(ring, at);
           probes.push(probe);
-          var pIdx = batchShapes.length;
+          final pIdx = batchShapes.length;
           batchShapes.push(probe.shape);
           pairIndices.push(bIdx);
           pairIndices.push(pIdx);
@@ -353,14 +366,16 @@ class JointFasteners {
         }
       }
     }
-    var overlaps = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+    final overlaps = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
     for (idx => job in jobs) {
-      var support = Math.max(0.0, Math.min(1.0, overlaps[idx] / job.expected));
-      if (support < 0.99999) diagnostics.warning("fasteners.edge-support", job.jointId,
-        '${job.jointId}: ${job.member} lacks actual face support around ${job.size} hole '
-        + '(${edgeRound(job.px)}, ${edgeRound(job.py)}), ${job.section}: ${edgeRound(100 * support)}% of required wall; '
-        + 'required supported radius ${job.outer} mm; made-part clearance edge >=1.5d, steel thread edge >=d '
-        + '(wall beyond thread major >=0.5d), head/counterbore wall >=${HEAD_EDGE_WALL} mm');
+      final support = Math.max(0.0, Math.min(1.0, overlaps[idx] / job.expected));
+      if (support < 0.99999) {
+        diagnostics.warning("fasteners.edge-support", job.jointId,
+          '${job.jointId}: ${job.member} lacks actual face support around ${job.size} hole '
+          + '(${edgeRound(job.px)}, ${edgeRound(job.py)}), ${job.section}: ${edgeRound(100 * support)}% of required wall; '
+          + 'required supported radius ${job.outer} mm; made-part clearance edge >=1.5d, steel thread edge >=d '
+          + '(wall beyond thread major >=0.5d), head/counterbore wall >=${HEAD_EDGE_WALL} mm');
+      }
     }
   }
 
@@ -369,7 +384,9 @@ class JointFasteners {
 
   public static function requiredEdgeRadius(screwDiameter:Float, bearingDiameter:Float):Float {
     if (!(screwDiameter > 0) || !(bearingDiameter > 0)
-      || !Math.isFinite(screwDiameter + bearingDiameter)) throw "Invalid fastener edge dimensions";
+      || !Math.isFinite(screwDiameter + bearingDiameter)) {
+      throw "Invalid fastener edge dimensions";
+    }
     return Math.max(EDGE_DIAMETERS * screwDiameter, bearingDiameter / 2 + HEAD_EDGE_WALL);
   }
 
@@ -378,34 +395,36 @@ class JointFasteners {
   static function edgeRing(innerRadius:Float, outerRadius:Float, from:Float, to:Float,
       ?slot:machinekit.component.BoltedFace.BoltSlot):Part {
     if (!(innerRadius > 0) || !(outerRadius > innerRadius) || !(to > from)
-      || !Math.isFinite(innerRadius + outerRadius + from + to)) throw "Invalid edge-support annulus";
+      || !Math.isFinite(innerRadius + outerRadius + from + to)) {
+      throw "Invalid edge-support annulus";
+    }
     if (slot != null && slot.width / 2 + 0.01 >= outerRadius) throw "Slot leaves no edge-support section";
-    var ringKey = innerRadius + "|" + outerRadius + "|" + from + "|" + to + "|"
+    final ringKey = innerRadius + "|" + outerRadius + "|" + from + "|" + to + "|"
       + (slot == null ? "" : slot.axis + "|" + slot.width + "|" + slot.halfTravel);
     return edgeRingCache.get(ringKey, () -> {
       if (slot == null) {
-        var outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
-        var outerUnnamed = outerRaw.withoutNames();
+        final outerRaw = cadkit.Shape.cylinder(outerRadius, to - from);
+        final outerUnnamed = outerRaw.withoutNames();
         outerRaw.close();
-        var outer = outerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from).native());
+        final outer = outerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from).native());
         outerUnnamed.close();
         outer.key = null;
-        var innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
-        var innerUnnamed = innerRaw.withoutNames();
+        final innerRaw = cadkit.Shape.cylinder(innerRadius, to - from + 2);
+        final innerUnnamed = innerRaw.withoutNames();
         innerRaw.close();
-        var inner = innerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from - 1).native());
+        final inner = innerUnnamed.translate(new cadkit.modeling.Vector(0, 0, from - 1).native());
         innerUnnamed.close();
         inner.key = null;
-        var cut = outer.cut(inner);
+        final cut = outer.cut(inner);
         outer.close();
         inner.close();
         cut.key = null;
         return new Part(cut);
       }
-      var evaluated =
+      final evaluated =
         machinekit.component.PartRecordings.evaluate(b -> b.cutAll(edgeCapsule(b, outerRadius, slot, from, to),
         [edgeCapsule(b, Math.max(innerRadius, slot.width / 2 + 0.01), slot, from - 1, to + 1)]));
-      var stripped = evaluated.shape.withoutNames();
+      final stripped = evaluated.shape.withoutNames();
       evaluated.close();
       stripped.key = null;
       return new Part(stripped);
@@ -417,20 +436,20 @@ class JointFasteners {
    * The input body is borrowed; every temporary native shape is released. */
   public static function edgeSupportFraction(body:Part, frame:AssemblyFrame, innerRadius:Float,
       outerRadius:Float, from:Float, to:Float, ?slot:machinekit.component.BoltedFace.BoltSlot):Float {
-    var ring = edgeRing(innerRadius, outerRadius, from, to, slot);
+    final ring = edgeRing(innerRadius, outerRadius, from, to, slot);
     defer ring.close();
-    var probe = PosedParts.moved(ring, frame);
+    final probe = PosedParts.moved(ring, frame);
     defer probe.close();
-    var expected = ring.volume();
-    var overlap = body.intersectionVolume(probe);
+    final expected = ring.volume();
+    final overlap = body.intersectionVolume(probe);
     return Math.max(0.0, Math.min(1.0, overlap / expected));
   }
 
   static function edgeCapsule(b:cadkit.parametric.recording.DocumentBuilder, radius:Float,
       slot:machinekit.component.BoltedFace.BoltSlot, from:Float, to:Float):cadkit.parametric.Feature {
-    var h = slot.halfTravel;
-    var alongX = slot.axis == "x";
-    var halfX = alongX ? h : radius, halfY = alongX ? radius : h;
+    final h = slot.halfTravel;
+    final alongX = slot.axis == "x";
+    final halfX = alongX ? h : radius, halfY = alongX ? radius : h;
     return b.unionAll([
       b.boxBetween(-halfX, halfX, -halfY, halfY, from, to),
       b.cylinderZ(radius, from, to, alongX ? -h : 0, alongX ? 0 : -h),
@@ -441,7 +460,7 @@ class JointFasteners {
   static function edgeRound(value:Float):Float return value.roundTo(3);
 
   /** The share of a hole's diameter the clearance volumes take, so a modelled hole's polygons and rounding do not catch. */
-  public static inline var HOLE_SHARE:Float = 0.9;
+  public static inline final HOLE_SHARE:Float = 0.9;
 
   /**
    * Purely derives the fasteners and per-instance hole machining overlay for `assembly` without mutating any
@@ -470,10 +489,10 @@ class JointFasteners {
    * cylinder's faces are named strongly under it (`HoleSpec.name`).
    */
   public static function cutName(joint:String, hole:Int, role:String):String {
-    var id = joint.replace(" -> ", "..").replace(" ~ ", "..").replace("#", ".");
-    var out = new StringBuilder();
+    final id = joint.replace(" -> ", "..").replace(" ~ ", "..").replace("#", ".");
+    final out = new StringBuilder();
     for (c in id.codePoints()) {
-      var ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43
+      final ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43
         || c == 45;
       out.appendChar(ok ? c : "_".code);
     }
@@ -482,25 +501,32 @@ class JointFasteners {
 
   /** The rigid body each member belongs to, joined by its fixed tree mates. */
   public static function rigidGroups(assembly:MachineAssembly):Map<String, Int> {
-    var flat = assembly.derived();
-    var parent = new Map<String, String>();
+    final flat = assembly.derived();
+    final parent = new Map<String, String>();
     function find(id:String):String {
-      var p = parent.get(id);
+      final p = parent.get(id);
       if (p == null || p == id) return id;
-      var root = find(p);
+      final root = find(p);
       parent.set(id, root);
       return root;
     }
     for (member in flat.members) parent.set(member.id, member.id);
-    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree
-      && joint.type == AssemblyJointType.Fixed)
-      parent.set(find(joint.child), find(joint.parent));
-    var roots = new Map<String, Int>();
-    var out = new Map<String, Int>();
+    for (joint in flat.definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree
+        && joint.type == AssemblyJointType.Fixed) {
+        parent.set(find(joint.child), find(joint.parent));
+      }
+    }
+    final roots = new Map<String, Int>();
+    final out = new Map<String, Int>();
     for (member in flat.members) {
-      var root = find(member.id);
-      if (!roots.exists(root)) roots.set(root, [for (_ in roots) 0].length);
-      out.set(member.id, roots.get(root));
+      final root = find(member.id);
+      var group = roots.get(root);
+      if (group == null) {
+        group = [for (_ in roots) 0].length;
+        roots.set(root, group);
+      }
+      out.set(member.id, group);
     }
     return out;
   }

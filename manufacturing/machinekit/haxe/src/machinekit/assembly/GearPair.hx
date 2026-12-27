@@ -10,7 +10,7 @@ import materialkit.ValueBasis;
  */
 class GearPair extends MachineAssembly {
   /** Assumed power efficiency of a single lubricated spur mesh. */
-  public static inline var DEFAULT_EFFICIENCY:Float = 0.98;
+  public static inline final DEFAULT_EFFICIENCY:Float = 0.98;
 
   /** Resolve the coupling from these parts. */
   public static function relation(driver:SpurGear, driven:SpurGear, alignment:Float):TransmissionRelation {
@@ -44,8 +44,9 @@ class GearPair extends MachineAssembly {
     this.b = b;
     var distance = a.centerDistance(b);
     var baseRadiusSum = (a.baseDiameter + b.baseDiameter) / 2;
-    if (!(distance > baseRadiusSum + 1e-10)) throw new machinekit.transmission
-      .TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+    if (!(distance > baseRadiusSum + 1e-10)) {
+      throw new machinekit.transmission.TransmissionDesignError("Gear profile shifts cannot mesh; choose compatible profile shifts");
+    }
     centerDistance = distance;
     operatingPressureAngle = Math.acos(baseRadiusSum / distance);
     backlash = a.backlash + b.backlash;
@@ -71,8 +72,8 @@ class GearPair extends MachineAssembly {
   public function ratio():Float return b.teeth / a.teeth;
 
   /** World pose for `b` when `a` sits at the identity pose: translated to the centre distance
-	 * and turned by `bRotation` about +Z.
-	 */
+   * and turned by `bRotation` about +Z.
+   */
   public function pose():AssemblyFrame return new AssemblyFrame(centerDistance, 0, 0, 0, 0, Math.sin(bRotation / 2),
     Math.cos(bRotation / 2));
 }

@@ -25,12 +25,12 @@ import std.Int64;
  */
 class WeldChannelTests {
   static var assertions = 0;
-  static inline var ARC = "torch.arc";
-  static inline var WIRE = "torch.wire_speed";
-  static inline var VOLTAGE = "torch.voltage";
-  static inline var GRIPPER = "tool.gripper.close";
-  static inline var SUCTION = "tool.vacuum";
-  static inline var TICK = 10000000;
+  static inline final ARC = "torch.arc";
+  static inline final WIRE = "torch.wire_speed";
+  static inline final VOLTAGE = "torch.voltage";
+  static inline final GRIPPER = "tool.gripper.close";
+  static inline final SUCTION = "tool.vacuum";
+  static inline final TICK = 10000000;
 
   public static function run():Int {
     assertions = 0;
@@ -189,7 +189,7 @@ class WeldChannelTests {
     plain.addTool(new WeldChannels(ARC, WIRE, VOLTAGE));
     plain.addTool(new GripperChannels(GRIPPER));
     var kept = [for (channel in plain.channels) if (channel.keepOnStop) channel.id];
-    check(kept.indexOf(VOLTAGE) >= 0 && kept.indexOf(GRIPPER) >= 0 && kept.length == 2,
+    check(kept.contains(VOLTAGE) && kept.contains(GRIPPER) && kept.length == 2,
       'only the voltage setpoint and gripper command keep their outputs on a normal stop, got ${kept.join(",")}');
   }
 

@@ -18,14 +18,14 @@ import machinekit.authoring.PrismaticJoint;
 import machinekit.authoring.RevoluteJoint;
 
 private typedef ConcentricEdits = {
-  final available:Void->Bool;
-  final editableInsertion:String->Bool;
+  final available:() -> Bool;
+  final editableInsertion:(String) -> Bool;
   final editableTwist:Bool;
   final editableOffset:Bool;
   final setInsertion:(String, String) -> Void;
-  final setTwist:Null<Float>->Void;
-  final setOffset:Null<Float>->Void;
-  final release:Void->Void;
+  final setTwist:(Null<Float>) -> Void;
+  final setOffset:(Null<Float>) -> Void;
+  final release:() -> Void;
 }
 
 /** Bind each control to the exact projection used to display its starting value. */
@@ -53,10 +53,12 @@ class MateInspector {
     rows.push(new Keyed("mate-freedom", new Text(summary)));
     final handles:Array<String> = [];
     final formulas:Array<String> = [];
-    for (handle in status.handles) switch handle.state {
-      case Editable(_): handles.push(handle.axis.toUpperCase());
-      case Formula: formulas.push(handle.axis.toUpperCase());
-      default:
+    for (handle in status.handles) {
+      switch handle.state {
+        case Editable(_): handles.push(handle.axis.toUpperCase());
+        case Formula: formulas.push(handle.axis.toUpperCase());
+        default:
+      }
     }
     final direct = handles.length == 0 ? "None" : handles.join(", ");
     rows.push(new Keyed("placement-handles", new Text((parent == null ? "Direct edits · " : "Parent axes · ") + direct
@@ -64,13 +66,13 @@ class MateInspector {
   }
 
   public static function appendConcentric(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:CoaxialMate, blocked:Void->Bool):Void {
+      mate:CoaxialMate, blocked:() -> Bool):Void {
     final view = project.current;
     final source = view.source;
     final scene = session.scene;
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && scene.selectedId == RecipeScene.objectId(mate.child);
-    function commit(edit:Void->Result<machinekit.authoring.RecipeDocument, String>):Void {
+    function commit(edit:() -> Result<machinekit.authoring.RecipeDocument, String>):Void {
       if (!available()) return;
       switch project.apply(source, edit()) {
         case Ok(_): session.placementError = null;
@@ -91,9 +93,9 @@ class MateInspector {
 
   /** The draft solves locally. Only Place part publishes the resulting mate. */
   public static function appendPending(rows:Array<Keyed>, session:ProjectDocumentSession, draft:PartInsertion,
-      mate:CoaxialMate, enabled:Void->Bool):Void {
+      mate:CoaxialMate, enabled:() -> Bool):Void {
     function available():Bool return enabled() && draft.live(session) && draft.pendingMate == mate;
-    function preview(edit:Void->Result<Bool, String>):Void {
+    function preview(edit:() -> Result<Bool, String>):Void {
       if (!available()) return;
       switch edit() {
         case Ok(_): session.placementError = null;
@@ -123,7 +125,7 @@ class MateInspector {
     rows.push(new Keyed(prefix + "heading",
       new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
     function quantity(key:String, title:String, value:Null<Float>, editable:Bool, unlock:String,
-        edit:Null<Float>->Void):Void {
+        edit:(Null<Float>) -> Void):Void {
       final id = prefix + key + "-";
       if (!editable && value == null) {
         rows.push(new Keyed(id + "driven", new Text(title + " · Travel already driven")));
@@ -134,11 +136,15 @@ class MateInspector {
       rows.push(new Keyed(id + scene.contentRevision + "-" + session.mateRejectionRevision + "-" + value,
         new TextField(value == null ? "" : "" + value, null, input, title, placeholder: "Free",
         enabled: available(), readOnly: !editable, onSubmit: text -> {
-          if (editable) edit(text.trim() == ""
-            ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN));
+          if (editable) {
+            edit(text.trim() == ""
+              ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN));
+          }
         })));
-      if (value != null && editable) rows.push(new Keyed(id + "unlock",
-        new Button(unlock, null, () -> edit(null), available())));
+      if (value != null && editable) {
+        rows.push(new Keyed(id + "unlock",
+          new Button(unlock, null, () -> edit(null), available())));
+      }
     }
     function choice(key:String, title:String, first:String, second:String):Void {
       final values = Insertion.options(key);
@@ -169,15 +175,15 @@ class MateInspector {
   }
 
   public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      joint:PrismaticJoint, blocked:Void->Bool):Void
+      joint:PrismaticJoint, blocked:() -> Bool):Void
     appendJoint(rows, session, project, joint.mate, "Prismatic", "Position", "mm", "millimetres", blocked);
 
   public static function appendRevolute(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      joint:RevoluteJoint, blocked:Void->Bool):Void
+      joint:RevoluteJoint, blocked:() -> Bool):Void
     appendJoint(rows, session, project, joint.mate, "Revolute", "Angle", "°", "degrees", blocked);
 
   static function appendJoint(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:CoaxialMate, kind:String, title:String, unit:String, units:String, blocked:Void->Bool):Void {
+      mate:CoaxialMate, kind:String, title:String, unit:String, units:String, blocked:() -> Bool):Void {
     final view = project.current;
     final source = view.source;
     final joint = JointControls.forMate(source, mate.id);
@@ -185,7 +191,7 @@ class MateInspector {
     final prefix = "joint-" + joint.id + "-";
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
-    function commit(edit:Void->Result<machinekit.authoring.RecipeDocument, String>):Void {
+    function commit(edit:() -> Result<machinekit.authoring.RecipeDocument, String>):Void {
       if (!available()) return;
       switch project.apply(source, edit()) {
         case Ok(_): session.placementError = null;
@@ -193,7 +199,7 @@ class MateInspector {
       }
     }
     function number(text:String):Float return Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
-    function field(key:String, value:String, placeholder:String, editable:Bool, submit:String->Void):Void {
+    function field(key:String, value:String, placeholder:String, editable:Bool, submit:(String) -> Void):Void {
       final input = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fixed(32)};
       rows.push(new Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
         new TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
@@ -223,12 +229,14 @@ class MateInspector {
       commit(() -> JointControls.remove(source, joint, view.placementPose(mate.child), reset));
     rows.push(new Keyed(prefix + "remove", new Button("Remove joint, keep pose", null, () -> remove(false),
       available() && editable)));
-    if (joint.value != 0) rows.push(new Keyed(prefix + "reset",
-      new Button("Remove joint and reset to zero", null, () -> remove(true), available() && editable)));
+    if (joint.value != 0) {
+      rows.push(new Keyed(prefix + "reset",
+        new Button("Remove joint and reset to zero", null, () -> remove(true), available() && editable)));
+    }
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:FaceMate, blocked:Void->Bool, ?viewport:EditorPerspectiveViewport):Void {
+      mate:FaceMate, blocked:() -> Bool, ?viewport:EditorPerspectiveViewport):Void {
     final view = project.current;
     final source = view.source;
     final scene = session.scene;
@@ -251,7 +259,7 @@ class MateInspector {
       return style;
     }
     function choice(key:String, label:String, options:Array<SelectOption<String>>, current:String,
-        edit:String->FaceMateEdit):Void {
+        edit:(String) -> FaceMateEdit):Void {
       final literal = source.editableMateField(mate, key);
       // Select retains its last pick until the supplied value changes. Recreate it on rejection.
       rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
@@ -261,10 +269,13 @@ class MateInspector {
     }
     rows.push(new Keyed(prefix + "heading", new Text('Face mate #${mate.id} · $axis = $position mm')));
     final parents:Array<SelectOption<String>> = [];
-    for (b in source.document.roots[0].children) if (b.id != null && b.id != mate.child
-      && (source.binding.isMember(b.kind)
-      || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null)))
-      parents.push(new SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
+    for (b in source.document.roots[0].children) {
+      if (b.id != null && b.id != mate.child
+        && (source.binding.isMember(b.kind)
+        || (b.kind == "linkedPart" && session.scene.object(RecipeScene.objectId(b.id)) != null))) {
+        parents.push(new SelectOption(b.id, "Parent · " + b.labels[0] + " #" + b.id, b.id));
+      }
+    }
     choice("parent", "Parent", parents, mate.parent, id -> SetParent(id));
     final picking = viewport?.activeMatePick();
     if (viewport != null && picking != null && picking.reparenting?.id == mate.id) {

@@ -86,7 +86,9 @@ class PlacementFreedom {
         if (driver(line.axis) == null) freedoms.push(Slide(line.id, line.axis));
         if (line.twist == null) freedoms.push(Turn(line.id, line.axis));
       } else {
-        for (axis in ["x", "y", "z"]) if (driver(axis) == null) freedoms.push(Translate(axis));
+        for (axis in ["x", "y", "z"]) {
+          if (driver(axis) == null) freedoms.push(Translate(axis));
+        }
         for (axis in ["x", "y", "z"]) freedoms.push(Rotate(axis));
       }
     }

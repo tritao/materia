@@ -24,7 +24,9 @@ class FastenerPlacementTests {
 
   static function screws(view:RecipeProjection):Int {
     var total = 0;
-    for (line in view.lines()) if (line.partNumber.startsWith("ISO4762")) total += line.quantity;
+    for (line in view.lines()) {
+      if (line.partNumber.startsWith("ISO4762")) total += line.quantity;
+    }
     return total;
   }
 

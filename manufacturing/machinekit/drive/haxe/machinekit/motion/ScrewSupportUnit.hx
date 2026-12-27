@@ -22,7 +22,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * z = 0; flange supports have their mounting flange from z = 0 to its thickness.
  */
 class ScrewSupportUnit extends MachineComponent {
-  public static inline var NOMINAL = "nominal";
+  public static inline final NOMINAL = "nominal";
 
   public final spec:ScrewSupportRow;
   /** `NOMINAL` or a maker whose CAD draws it, lower case. */
@@ -43,10 +43,10 @@ class ScrewSupportUnit extends MachineComponent {
   public static function bf12():ScrewSupportUnit return model("BF12");
 
   /**
-	 * The foot-mounted support sized for a ball screw of nominal `screwDiameter`, by the usual pairing of screw and
-	 * journal (Vallder's standard ends): SFU12 on BK10/BF10, SFU16 on BK12/BF12, SFU20 on BK15/BF15, SFU25 on BK17/BF17,
-	 * SFU32 on BK25/BF25.
-	 */
+   * The foot-mounted support sized for a ball screw of nominal `screwDiameter`, by the usual pairing of screw and
+   * journal (Vallder's standard ends): SFU12 on BK10/BF10, SFU16 on BK12/BF12, SFU20 on BK15/BF15, SFU25 on BK17/BF17,
+   * SFU32 on BK25/BF25.
+   */
   public static function forScrew(screwDiameter:Float, fixed:Bool, drawing:String = NOMINAL):ScrewSupportUnit {
     var size = switch Math.round(screwDiameter) {
       case 12:
@@ -72,7 +72,7 @@ class ScrewSupportUnit extends MachineComponent {
 
   function new(model:String, drawing:String) {
     var s = ScrewSupportCatalog.get(model);
-    if (drawings(model).indexOf(drawing) < 0) throw 'No "$drawing" drawing of screw support $model';
+    if (!drawings(model).contains(drawing)) throw 'No "$drawing" drawing of screw support $model';
     fixed = model.startsWith("BK") || model.startsWith("FK");
     super(model,
       '${fixed ? "Fixed" : "Floating"} screw support $model, ${machinekit.component.Dimension.format(s.bore)} mm journal, ${s.bearing}',
@@ -85,16 +85,21 @@ class ScrewSupportUnit extends MachineComponent {
     height = s.height;
     length = s.length;
     bearing = s.bearing;
-    if (s.sources.length > 0) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", s.sources[0].reference)));
+    if (s.sources.length > 0) {
+      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+        .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
+        .setToken("source", s.sources[0].reference)));
+    }
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaft", Axis, AssemblyFrames.axial(0, 0, 0));
     var vallder = sourceOf("Vallder");
-    if (vallder != null && vallder.cadSha256 != null)
-      for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) addConnector(datum.name,
-        Axis,
-        AssemblyFrames.axial(0, 0, datum.z));
+    if (vallder != null && vallder.cadSha256 != null) {
+      for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) {
+        addConnector(datum.name,
+          Axis,
+          AssemblyFrames.axial(0, 0, datum.z));
+      }
+    }
     if (s.base) {
       addConnector("base", Mount, AssemblyFrames.translation(0, -s.shaftHeight, 0));
       // The face it bolts down by: +Y (a connector's axis) down out of the foot.
@@ -104,9 +109,11 @@ class ScrewSupportUnit extends MachineComponent {
       addConnector("flangeFront", Mount, AssemblyFrames.axial(0, 0, s.height));
     }
     var index = 1;
-    for (p in mountingPositions()) addConnector('mount${index++}',
-      Mount,
-      s.base ? AssemblyFrames.alongY(p.x, -s.shaftHeight, p.z, 0, 1, 0) : AssemblyFrames.axial(p.x, p.y, s.height));
+    for (p in mountingPositions()) {
+      addConnector('mount${index++}',
+        Mount,
+        s.base ? AssemblyFrames.alongY(p.x, -s.shaftHeight, p.z, 0, 1, 0) : AssemblyFrames.axial(p.x, p.y, s.height));
+    }
     var weighed = [for (source in s.sources) if (source.massKg != null) source];
     if (weighed.length > 0) {
       var box = envelopeBox(), kg:Float = weighed[0].massKg ?? 0;
@@ -131,20 +138,24 @@ class ScrewSupportUnit extends MachineComponent {
   }
 
   public function sourceOf(maker:String):Null<ScrewSupportSource> {
-    for (source in spec.sources) if (source.maker == maker) return source;
+    for (source in spec.sources) {
+      if (source.maker == maker) return source;
+    }
     return null;
   }
 
   /** The source this instance is drawn from, or the purchase source for the nominal drawing. */
   function drawingSource():ScrewSupportSource {
-    for (source in spec.sources) if (source.maker.toLowerCase() == drawing) return source;
+    for (source in spec.sources) {
+      if (source.maker.toLowerCase() == drawing) return source;
+    }
     return spec.sources[0];
   }
 
   /**
-	 * The support frame's pose in the foot frame some drawings use (base at y = 0, front face at z = 0): compose a
-	 * foot-frame placement with it to place this part.
-	 */
+   * The support frame's pose in the foot frame some drawings use (base at y = 0, front face at z = 0): compose a
+   * foot-frame placement with it to place this part.
+   */
   public function supportInFootFrame():AssemblyFrame return spec.base ? AssemblyFrames.translation(0,
     spec.shaftHeight,
     spec.length / 2) : AssemblyFrames.identity();
@@ -158,7 +169,9 @@ class ScrewSupportUnit extends MachineComponent {
   public function boltSeatY():Float {
     var drawn = drawingSource();
     if (drawn.boltSeat != null) return drawn.boltSeat;
-    for (source in spec.sources) if (source.boltSeat != null) return source.boltSeat;
+    for (source in spec.sources) {
+      if (source.boltSeat != null) return source.boltSeat;
+    }
     return spec.shaftHeight * 0.55 * 0.55;
   }
 
@@ -166,19 +179,23 @@ class ScrewSupportUnit extends MachineComponent {
   public function ringSeatZ():Null<Float> {
     var drawn = drawingSource();
     if (drawn.ringSeatZ != null) return drawn.ringSeatZ;
-    for (source in spec.sources) if (source.ringSeatZ != null) return source.ringSeatZ;
+    for (source in spec.sources) {
+      if (source.ringSeatZ != null) return source.ringSeatZ;
+    }
     return null;
   }
 
   /** Bolt axes: on the foot (x across, z along) or round the flange's pitch circle. */
   public function mountingPositions():Array<Vector> {
     var s = spec;
-    if (s.base) return [for (x in [-s.pitch / 2, s.pitch / 2]) for (z in (s.longitudinalPitch == 0 ? [0.0] : [
-      -s.longitudinalPitch / 2,
-      s.longitudinalPitch / 2
-    ])) new Vector(x,
-      0,
-      z)];
+    if (s.base) {
+      return [for (x in [-s.pitch / 2, s.pitch / 2]) for (z in (s.longitudinalPitch == 0 ? [0.0] : [
+        -s.longitudinalPitch / 2,
+        s.longitudinalPitch / 2
+      ])) new Vector(x,
+        0,
+        z)];
+    }
     var offset = s.pitch / Math.sqrt(8);
     return [for (x in [-offset, offset]) for (y in [-offset, offset]) new Vector(x, y, 0)];
   }
@@ -200,9 +217,9 @@ class ScrewSupportUnit extends MachineComponent {
   }
 
   /**
-	 * Whether the foot is bolted down by derivation (`fasteningFaces`). A machine that stands a support on something it cannot tap
-	 * (a shim) sets it false for that instance, and the support's fasteners are then not derived.
-	 */
+   * Whether the foot is bolted down by derivation (`fasteningFaces`). A machine that stands a support on something it cannot tap
+   * (a shim) sets it false for that instance, and the support's fasteners are then not derived.
+   */
   public var footBolted = true;
   /** External packing included in the clamp grip; the bought support geometry is unchanged. */
   public var footSpacer:Float = 0;
@@ -214,11 +231,11 @@ class ScrewSupportUnit extends MachineComponent {
   public var screwSize:Null<String> = null;
 
   /**
-	 * The foot's bolted face: clearance holes of the maker's hole diameter, the screws bearing on the counterbore seat
-	 * `boltSeatY()` above the base (measured on the maker's CAD where reviewed, else assumed), in the row's counterbore. The
-	 * counterbore's depth is not published: it is assumed as deep as the screw's head, flush. The screw is the one the hole
-	 * passes (`SocketHeadCapScrew.takenByHole`). Frame: on the base plane, +Z up into the foot.
-	 */
+   * The foot's bolted face: clearance holes of the maker's hole diameter, the screws bearing on the counterbore seat
+   * `boltSeatY()` above the base (measured on the maker's CAD where reviewed, else assumed), in the row's counterbore. The
+   * counterbore's depth is not published: it is assumed as deep as the screw's head, flush. The screw is the one the hole
+   * passes (`SocketHeadCapScrew.takenByHole`). Frame: on the base plane, +Z up into the foot.
+   */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     if (!spec.base || !footBolted) return [];
     var hole = drawingSource().holeDiameter;
@@ -243,15 +260,15 @@ class ScrewSupportUnit extends MachineComponent {
   }
 
   /**
-	 * Whether the machine locates the foot with two dowels, reamed through the foot and the seat at assembly once the support is aligned
-	 * to the nut (`SupportedScrewDrive.seatHoles`). The foot is a maker's part: its bores are not modelled, only declared (`pinnedFaces`).
-	 */
+   * Whether the machine locates the foot with two dowels, reamed through the foot and the seat at assembly once the support is aligned
+   * to the nut (`SupportedScrewDrive.seatHoles`). The foot is a maker's part: its bores are not modelled, only declared (`pinnedFaces`).
+   */
   public var footPinned = false;
 
   /**
-	 * The two dowels of a pinned foot, on the line between its two farthest bolts, `SupportedScrewDrive.DOWEL_INBOARD` inboard of each (the
-	 * rule `SupportedScrewDrive.seatHoles` uses for the seat), in the foot face's frame; the bore runs to the bolt seat.
-	 */
+   * The two dowels of a pinned foot, on the line between its two farthest bolts, `SupportedScrewDrive.DOWEL_INBOARD` inboard of each (the
+   * rule `SupportedScrewDrive.seatHoles` uses for the seat), in the foot face's frame; the bore runs to the bolt seat.
+   */
   override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> {
     if (!spec.base || !footBolted || !footPinned) return [];
     var holes = [for (p in SupportedScrewDrive.dowelPoints([for (p in mountingPositions()) {x: p.x, y: 0.0, z: p.z}],
@@ -371,7 +388,6 @@ class ScrewSupportUnit extends MachineComponent {
     return b.label(b.cutAll(body, tools, labels), "Bore and bolts");
   }
 
-
   static final supportRecipe = new machinekit.cache.Once<ComponentType>();
 
   public static function recipeType():ComponentType {
@@ -405,5 +421,5 @@ class ScrewSupportUnit extends MachineComponent {
     spec.model).setToken("geometry",
     drawing).setToken("material",
     materialSpec()).setBoolean("footPinned", footPinned).setNumber("footSpacer", footSpacer).setBoolean("footBolted",
-    footBolted).setToken("screwSize", screwSize == null ? "auto" : screwSize);
+    footBolted).setToken("screwSize", screwSize ?? "auto");
 }

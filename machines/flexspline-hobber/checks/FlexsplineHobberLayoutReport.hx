@@ -28,7 +28,8 @@ class FlexsplineHobberLayoutReport {
     var state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
       data.assemblyState);
     state.forwardKinematics();
-    var loX = 1e30, hiX = -1e30, loY = 1e30, hiY = -1e30;
+    var loX = Math.POSITIVE_INFINITY, hiX = Math.NEGATIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY, hiY = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
       var matches = data.parts.filter(p -> p.id == occurrence.definition);
       if (matches.length == 0) continue;
@@ -110,7 +111,9 @@ class FlexsplineHobberLayoutReport {
           lines.push('<ellipse cx="' + px((x0 + x1) / 2) + '" cy="' + py((z0 + z1) / 2)
             + '" rx="' + (r * 1.2) + '" ry="' + (r * 1.05)
             + '" fill="none" stroke="#334455" stroke-dasharray="5 3"/>');
-        } else rect(x0, x1, z0, z1);
+        } else {
+          rect(x0, x1, z0, z1);
+        }
         lines.push('<text x="740" y="' + (95 + row * 22)
           + '">' + id + ': radial ' + x0.roundTo(2) + '..' + x1.roundTo(2)
           + ' mm</text>');
@@ -179,13 +182,17 @@ class FlexsplineHobberLayoutReport {
       var changed = true;
       while (changed) {
         changed = false;
-        for (j in def.joints) if (ids.exists(j.parent) && !ids.exists(j.child)) {
-          ids.set(j.child, true);
-          changed = true;
+        for (j in def.joints) {
+          if (ids.exists(j.parent) && !ids.exists(j.child)) {
+            ids.set(j.child, true);
+            changed = true;
+          }
         }
       }
       var mass = 0.0;
-      for (id in ids.keys()) if (masses.exists(id)) mass += masses.get(id);
+      for (id in ids.keys()) {
+        if (masses.exists(id)) mass += masses.get(id);
+      }
       moving.set(axis, mass);
     }
     var drives:Array<HobberDriveMargin> = [];
@@ -211,7 +218,9 @@ class FlexsplineHobberLayoutReport {
         basis: "assumed 0.5 m/s2 acceleration, 100 N process force plus 100 N friction; Z includes full gravity and Y includes gravity at A +/-15 degrees; 5 mm lead and declared nut efficiency"
       });
     }
-    var cache = new machinekit.assembly.PosedParts(), loX = 1e30, hiX = -1e30, loY = 1e30, hiY = -1e30;
+    var cache = new machinekit.assembly.PosedParts();
+    var loX = Math.POSITIVE_INFINITY, hiX = Math.NEGATIVE_INFINITY;
+    var loY = Math.POSITIVE_INFINITY, hiY = Math.NEGATIVE_INFINITY;
     var canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     {
       defer cache.close();

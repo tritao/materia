@@ -16,7 +16,9 @@ class WaitForScrewFeeder implements Skill {
   var requested = false;
   public function new(feeder:ScrewFeederDevice, timeout:Float, receiptLabel:String = "pickup nest") {
     if (feeder == null
-      || !Math.isFinite(timeout) || timeout <= 0) throw "Feeder wait needs a device and explicit timeout";
+      || !Math.isFinite(timeout) || timeout <= 0) {
+      throw "Feeder wait needs a device and explicit timeout";
+    }
     this.feeder = feeder;
     this.timeout = timeout;
     this.receiptLabel = receiptLabel;
@@ -37,14 +39,18 @@ class WaitForScrewFeeder implements Skill {
       var fault = feeder.faultDetail();
       if (fault != null) throw fault;
       var value = feeder.reading();
-      if (value == null) silent += durationSeconds;
+      if (value == null) {
+        silent += durationSeconds;
+      }
       else {
         var prior = previous;
         if (prior != null && Int64.compare(value.sequence, prior) < 0) throw "Feeder source sequence regressed";
         if (prior == null || Int64.compare(value.sequence, prior) > 0) {
           silent = 0;
           previous = value.sequence;
-        } else silent += durationSeconds;
+        } else {
+          silent += durationSeconds;
+        }
         if (value.jammed == true) throw "Feeder jam prevents delivery";
         if (value.present) lifecycle.succeed("screw physically present at " + receiptLabel);
         else if (!requested && value.empty == true) throw "Feeder supply is empty";

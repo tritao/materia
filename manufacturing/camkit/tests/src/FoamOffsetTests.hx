@@ -20,7 +20,7 @@ class FoamOffsetTests {
   static function polygon(points:Array<Vec3>):FoamProfile
     return new FoamProfile([for (i in 0...points.length) Line(points[i], points[(i + 1) % points.length])]);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -53,12 +53,14 @@ class FoamOffsetTests {
         near(result.signedArea,
           winding * Math.PI * (radius + offset) * (radius + offset),
           "circle keeps winding and analytic area");
-        for (segment in result.segments) switch segment {
-          case Arc(center, r, _, _):
-            near(r, radius + offset, "circular compensation remains exact");
-            near(center.x, 0.03, "circle centre X");
-            near(center.y, -0.02, "circle centre Y");
-          case _: throw "circular compensation became lines";
+        for (segment in result.segments) {
+          switch segment {
+            case Arc(center, r, _, _):
+              near(r, radius + offset, "circular compensation remains exact");
+              near(center.x, 0.03, "circle centre X");
+              near(center.y, -0.02, "circle centre Y");
+            case _: throw "circular compensation became lines";
+          }
         }
       }
     }

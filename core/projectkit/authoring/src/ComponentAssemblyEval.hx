@@ -1002,7 +1002,9 @@ internal class ComponentAssemblyEval {
     // Kahn's topological sort for deterministic parent-before-child evaluation.
     final topoRank = new Map<String, Int>();
     final queue:Array<String> = [];
-    for (occ in resolved) if ((inDegree.get(occ.id) ?? 0) == 0) queue.push(occ.id);
+    for (occ in resolved) {
+      if ((inDegree.get(occ.id) ?? 0) == 0) queue.push(occ.id);
+    }
     var head = 0;
     var rank = 0;
     while (head < queue.length) {
@@ -1016,7 +1018,9 @@ internal class ComponentAssemblyEval {
         if (nextDeg == 0) queue.push(kid);
       }
     }
-    for (occ in resolved) if (!topoRank.exists(occ.id)) topoRank.set(occ.id, rank++);
+    for (occ in resolved) {
+      if (!topoRank.exists(occ.id)) topoRank.set(occ.id, rank++);
+    }
 
     parsedMates.sort((a, b) -> {
       final ra = topoRank.get(a.fromOcc) ?? 0;
@@ -1222,7 +1226,7 @@ internal class ComponentAssemblyEval {
 
   internal static function occurrenceIdFromPortRef(ref:String):Null<String> {
     final parsed = splitPortRef(ref);
-    return parsed == null ? null : parsed.occId;
+    return parsed?.occId;
   }
 
   internal static function splitPortRef(ref:String):Null<{occId:String, portName:String}> {
@@ -1297,31 +1301,33 @@ internal class ComponentAssemblyEval {
           }
           oz += scalar.amount;
         }
-      } else switch raw {
-        case List(items) if (items.length == 3):
-          final vals:Array<Float> = [];
-          for (item in items) {
-            final num = jsonNumber(item);
-            if (num != null && Math.isFinite(num.amount)) {
-              if (num.dim != "" && num.dim != "length") {
-                diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
-                  'Mate "$ownerId" field "offset" component has incompatible unit dimension "${num.dim}" (expected "length")',
-                  Error, offset));
+      } else {
+        switch raw {
+          case List(items) if (items.length == 3):
+            final vals:Array<Float> = [];
+            for (item in items) {
+              final num = jsonNumber(item);
+              if (num != null && Math.isFinite(num.amount)) {
+                if (num.dim != "" && num.dim != "length") {
+                  diagnostics.push(new ComponentDiagnostic("assembly.invalidMateUnits", ownerId,
+                    'Mate "$ownerId" field "offset" component has incompatible unit dimension "${num.dim}" (expected "length")',
+                    Error, offset));
+                }
+                vals.push(num.amount);
               }
-              vals.push(num.amount);
             }
-          }
-          if (vals.length != 3) {
+            if (vals.length != 3) {
+              diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
+                'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, offset));
+            } else {
+              ox += vals[0];
+              oy += vals[1];
+              oz += vals[2];
+            }
+          default:
             diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
-              'Mate "$ownerId" offset 3-vector must contain 3 finite lengths', Error, offset));
-          } else {
-            ox += vals[0];
-            oy += vals[1];
-            oz += vals[2];
-          }
-        default:
-          diagnostics.push(new ComponentDiagnostic("assembly.invalidMateOffset", ownerId,
-            'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, offset));
+              'Mate "$ownerId" offset must be a length (along +Z) or 3-vector [dx, dy, dz]', Error, offset));
+        }
       }
     }
     final oxField = resolveMateNumber(mate.offsetX, "offsetX", "length", ownerId, offset, diagnostics);
@@ -1437,9 +1443,13 @@ internal class ComponentAssemblyEval {
   static function resolveJointFrame(parentOcc:ResolvedOccurrence, fromPortName:String, parentPose:BlueprintPose,
       childOcc:ResolvedOccurrence, toPortName:String, childPose:BlueprintPose):BlueprintPose {
     final fromPort = parentOcc.blueprint?.port(fromPortName);
-    if (fromPort != null) if (fromPort.anchor is DatumFrame(localFrom)) return parentPose.compose(localFrom);
+    if (fromPort != null) {
+      if (fromPort.anchor is DatumFrame(localFrom)) return parentPose.compose(localFrom);
+    }
     final toPort = childOcc.blueprint?.port(toPortName);
-    if (toPort != null) if (toPort.anchor is DatumFrame(localTo)) return childPose.compose(localTo);
+    if (toPort != null) {
+      if (toPort.anchor is DatumFrame(localTo)) return childPose.compose(localTo);
+    }
     return new BlueprintPose(childPose.ox, childPose.oy, childPose.oz,
       parentPose.xx, parentPose.xy, parentPose.xz,
       parentPose.yx, parentPose.yy, parentPose.yz,

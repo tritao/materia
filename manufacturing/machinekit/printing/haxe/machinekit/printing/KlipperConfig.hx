@@ -10,9 +10,9 @@ typedef KlipperStepper = {
   /** The driver's RMS run current, amperes. */
   var runCurrent:Float;
   /**
-	 * Whether this stepper owns its axis's travel and switch. A stepper that only turns with another on the same axis (the
-	 * bed's second and third screws) has just its drive: the rest of its fields are ignored.
-	 */
+   * Whether this stepper owns its axis's travel and switch. A stepper that only turns with another on the same axis (the
+   * bed's second and third screws) has just its drive: the rest of its fields are ignored.
+   */
   var leads:Bool;
   var positionMin:Float;
   var positionMax:Float;
@@ -83,7 +83,7 @@ typedef KlipperPrinter = {
  */
 class KlipperConfig {
   /** Klipper keeps PID gains times 255, as a duty of 0 to 255. */
-  public static inline var PID_SCALE:Float = 255.0;
+  public static inline final PID_SCALE:Float = 255.0;
 
   /** A number as the config writes it: no more digits than mean anything, none trailing. */
   public static function number(value:Float):String {
@@ -116,10 +116,12 @@ class KlipperConfig {
       ["UART", "driver UART of the extruder"],
       ["HEATER", "the hotend's cartridge"],
       ["SENSOR", "the hotend's thermistor"]
-    ]) result.push({
-      pin: 'PIN_EXTRUDER_${suffix[0]}',
-      meaning: suffix[1]
-    });
+    ]) {
+      result.push({
+        pin: 'PIN_EXTRUDER_${suffix[0]}',
+        meaning: suffix[1]
+      });
+    }
     result.push({pin: "PIN_BED_HEATER", meaning: "the bed's heater"});
     result.push({pin: "PIN_BED_SENSOR", meaning: "the bed's thermistor"});
     result.push({pin: "PIN_PROBE", meaning: "the probe beside the nozzle"});
@@ -129,8 +131,12 @@ class KlipperConfig {
   }
 
   public static function render(printer:KlipperPrinter):String {
-    for (heater in [printer.extruder.heater, printer.bed]) if (!Math.isFinite(heater.pullupOhm)
-      || heater.pullupOhm <= 0) throw "Klipper thermistor pull-up must be finite and positive";
+    for (heater in [printer.extruder.heater, printer.bed]) {
+      if (!Math.isFinite(heater.pullupOhm)
+        || heater.pullupOhm <= 0) {
+        throw "Klipper thermistor pull-up must be finite and positive";
+      }
+    }
     var lines:Array<String> = [
       "# Klipper configuration for " + printer.name + ", generated from its model.",
       "# Every PIN_* below is a placeholder for the board's pin; see the pin report.",
@@ -237,9 +243,9 @@ class KlipperConfig {
     + "  " + entry.meaning].join("\n") + "\n";
 
   /**
-	 * A config as its sections and their keys (a Klipper section header is `[name]` or `[kind name]`; keys are
-	 * `key: value` or `key = value`; comments start with `#` or `;`). Enough to read back what `render` writes.
-	 */
+   * A config as its sections and their keys (a Klipper section header is `[name]` or `[kind name]`; keys are
+   * `key: value` or `key = value`; comments start with `#` or `;`). Enough to read back what `render` writes.
+   */
   public static function parse(text:String):Map<String, Map<String, String>> {
     var result = new Map<String, Map<String, String>>();
     var current:Null<Map<String, String>> = null;
@@ -250,7 +256,7 @@ class KlipperConfig {
         if (!line.endsWith("]")) throw 'Config section header "$line" is not closed';
         var name = line.removePrefix("[").removeSuffix("]");
         var existing = result.get(name);
-        var sectionMap = existing != null ? existing : new Map<String, String>();
+        var sectionMap = existing ?? new Map<String, String>();
         current = sectionMap;
         result.set(name, sectionMap);
         continue;

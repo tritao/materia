@@ -14,15 +14,18 @@ import bimkit.core.Wall;
 internal class DeckLayout {
   public static function add(level:Storey, input:BuildingInput, spec:LevelInput,
       assemblies:Map<String, Assembly>):Result<Bool, String> {
-    for (host in input.wall) if (host.deck.length > 0 && level.spaces.exists(s -> s.id == host.owner)) {
-      final key = host.span == "" ? try Plan.identity(host.header)
-        : WallIdentity.generated(host.owner, host.face, host.neighbor ?? "", host.span);
-      final wall = level.walls.find(w -> w.id == key);
-      if (wall == null || wall.independent() || wall.neighbor != "") return Err("Decks require an exterior room wall");
-      final room = spec.space.find(s -> s.header.id == wall.owner);
-      final floor = assemblies.get(room?.floorFinish ?? "");
-      final finished = level.elevation + (floor?.thickness ?? 0.0);
-      for (d in host.deck) level.decks.push(try create(level, wall, d, finished, assemblies));
+    for (host in input.wall) {
+      if (host.deck.length > 0 && level.spaces.exists(s -> s.id == host.owner)) {
+        final key = host.span == "" ? try Plan.identity(host.header)
+          : WallIdentity.generated(host.owner, host.face, host.neighbor ?? "", host.span);
+        final wall = level.walls.find(w -> w.id == key);
+        if (wall == null || wall.independent() || wall.neighbor != "")
+          return Err("Decks require an exterior room wall");
+        final room = spec.space.find(s -> s.header.id == wall.owner);
+        final floor = assemblies.get(room?.floorFinish ?? "");
+        final finished = level.elevation + (floor?.thickness ?? 0.0);
+        for (d in host.deck) level.decks.push(try create(level, wall, d, finished, assemblies));
+      }
     }
     return Ok(true);
   }
@@ -53,13 +56,15 @@ internal class DeckLayout {
     if (joint != 0) {
       // The trial cover bears only on the outside floor. Keep the seal below the product top.
       if (joint < 1 || joint > 15 || gap < 66 || gap > 96 || fall == 0 || drop < grade * gap
-        || drop > 8 || (surface?.thickness ?? 0) > 65 || thick < 110)
+        || drop > 8 || (surface?.thickness ?? 0) > 65 || thick < 110) {
         return Err('Deck #$id does not fit the supported movement joint');
+      }
       final doors = w.openings.filter(o -> o.kind == "door" && o.along < along + width && o.along + o.width > along);
       if (doors.length == 0 || doors.exists(o -> o.along < along || o.along + o.width > along + width
         || o.bracketPitch <= 0 || o.trim?.threshold != "flush" || o.sill + level.elevation != top + drop
-        || o.cutBelow() < 15 || o.cutBelow() > 25))
+        || o.cutBelow() < 15 || o.cutBelow() > 25)) {
         return Err('Deck #$id needs a complete supported flush door within its span');
+      }
     }
     if (gap < 0) return Err('Negative deck wall gap on #$id');
     final edge = v ? (positive ? w.right() : w.left()) : (positive ? w.top() : w.bottom());
@@ -94,9 +99,12 @@ internal class DeckLayout {
       box(":derived:seat", " / Bearing ledge", 0, -34, width, -4, top - 12, 6, null, "edge-seat");
     }
     if (guarded) {
-      for (o in w.openings) if (o.kind == "door" && o.along < along + width && o.along + o.width > along
-        && (o.along < along + t || o.along + o.width > along + width - t))
-        return Err('Side guard on deck #$id crosses door #${o.id}');
+      for (o in w.openings) {
+        if (o.kind == "door" && o.along < along + width && o.along + o.width > along
+          && (o.along < along + t || o.along + o.width > along + width - t)) {
+          return Err('Side guard on deck #$id crosses door #${o.id}');
+        }
+      }
       if (!framed) {
         box(":derived:guard-start", " / Start guard", 0, 0, t, depth - t, top, h);
         box(":derived:guard-end", " / End guard", width - t, 0, width, depth - t, top, h);
@@ -128,7 +136,9 @@ internal class DeckLayout {
             if (!front || (i > 0 && i < bays)) member("post", "" + i, x, x + t, t, top, h - t);
             if (i == bays) continue;
             final left = x + t, right = (i + 1) * pitch;
-            if (glass) member("glass", "" + i, left + 5, right - 5, 12, top + 60, h - t - 65);
+            if (glass) {
+              member("glass", "" + i, left + 5, right - 5, 12, top + 60, h - t - 65);
+            }
             else {
               member("base", "" + i, left, right, t, top + 60, t);
               final bars = Math.ceil((right - left) / 110) - 1;
@@ -149,16 +159,26 @@ internal class DeckLayout {
       return Err('Deck #$id exceeds plan coordinate range');
     final deck = new ExteriorDeck(id, label, d.kind, w.id, a.x, a.y, b.x, b.y, top,
       guarded ? width + 2.0 * (depth - t) : 0, parts, fall, joint, gap);
-    for (other in level.decks) if (deck.overlaps(other.west, other.south, other.east, other.north))
-      return Err('Deck #$id overlaps deck #${other.id}');
-    for (room in level.spaces) for (p in room.parts) if (deck.overlaps(p.x, p.y, p.east(), p.north()))
-      return Err('Deck #$id projects into room #${room.id}');
-    for (room in level.polygons)
+    for (other in level.decks) {
+      if (deck.overlaps(other.west, other.south, other.east, other.north))
+        return Err('Deck #$id overlaps deck #${other.id}');
+    }
+    for (room in level.spaces) {
+      for (p in room.parts) {
+        if (deck.overlaps(p.x, p.y, p.east(), p.north()))
+          return Err('Deck #$id projects into room #${room.id}');
+      }
+    }
+    for (room in level.polygons) {
       if (bimkit.core.PolygonRoom.overlaps(room.outer, deck.west, deck.south, deck.east, deck.north))
         return Err('Deck #$id projects into room #${room.id}');
-    for (wall in level.walls) if (wall.id != w.id
-      && deck.overlaps(wall.left(), wall.bottom(), wall.right(), wall.top()))
-      return Err('Deck #$id intersects wall #${wall.id}');
+    }
+    for (wall in level.walls) {
+      if (wall.id != w.id
+        && deck.overlaps(wall.left(), wall.bottom(), wall.right(), wall.top())) {
+        return Err('Deck #$id intersects wall #${wall.id}');
+      }
+    }
     return Ok(deck);
   }
 }

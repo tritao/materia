@@ -31,14 +31,18 @@ class RapidClearanceTests {
     switch down[2] {
       case Move(Rapid, Line(start, end), _, tolerance, source):
         if (Math.abs(end.z - 0.022) > 1e-12 || start.z != 0.06 || tolerance != 0 || source.line != 7
-          || source == span) throw "Rapid must end at stock top plus stretch, with its source retained";
+          || source == span) {
+          throw "Rapid must end at stock top plus stretch, with its source retained";
+        }
       case _:
         throw "Expected clear rapid portion";
     }
     switch down[3] {
       case Move(Cut, Line(start, end), feed, tolerance, source):
         if (Math.abs(start.z - 0.022) > 1e-12 || Math.abs(end.z - 0.01) > 1e-12 || feed != 0.003 || tolerance != 0
-          || source == span) throw "Close approach must actually run at cutting feed with an exact stop";
+          || source == span) {
+          throw "Close approach must actually run at cutting feed with an exact stop";
+        }
       case _:
         throw "Expected feed approach";
     }
@@ -55,7 +59,9 @@ class RapidClearanceTests {
     switch wrongH[2] {
       case Move(Rapid, Line(_, end), _, _, _):
         if (Math.abs(end.z - 0.032)
-          > 1e-12) throw "Clearance must use the loaded tool, even when G43 has the wrong length";
+          > 1e-12) {
+          throw "Clearance must use the loaded tool, even when G43 has the wrong length";
+        }
       case _:
         throw "Expected an approach adjusted for actual tool length";
     }

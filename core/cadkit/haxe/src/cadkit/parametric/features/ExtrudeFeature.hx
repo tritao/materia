@@ -47,7 +47,7 @@ class ExtrudeFeature extends Feature {
       amountValue,
       0,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
 

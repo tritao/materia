@@ -20,8 +20,8 @@ typedef CabinetModuleSpec = {id:String, width:Float, depth:Float, height:Float, 
 
 /** A three-axis cabinet concept with an accessible, horizontally assembled backplate. */
 class CabinetProduct {
-  public static inline var ID = "cnc-cabinet-concept";
-  public static inline var BENCH_X = -440.0;
+  public static inline final ID = "cnc-cabinet-concept";
+  public static inline final BENCH_X = -440.0;
   public final members:Array<CabinetMember> = [];
   public final connections:Array<CabinetConnection> = [];
   public final moduleSpecs:Array<CabinetModuleSpec> = [
@@ -50,9 +50,12 @@ class CabinetProduct {
     modules = [for (spec in moduleSpecs) spec.id];
     enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
     var supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
-    for (spec in moduleSpecs) for (side in [-1, 1])
-      supportBores.push(new machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
-      spec.y, 1.25));
+    for (spec in moduleSpecs) {
+      for (side in [-1, 1]) {
+        supportBores.push(new machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
+          spec.y, 1.25));
+      }
+    }
     plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
     cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
       [{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);
@@ -95,7 +98,9 @@ class CabinetProduct {
     });
 
   public function member(id:String):CabinetMember {
-    for (entry in members) if (entry.id == id) return entry;
+    for (entry in members) {
+      if (entry.id == id) return entry;
+    }
     throw 'Unknown cabinet part "$id"';
   }
 
@@ -148,11 +153,13 @@ class CabinetProduct {
   public function moduleMountingAssembly(selected:Array<String>, ?screws:Array<Int>):MachineAssembly {
     if (selected == null || selected.length == 0) throw "Backplate design needs named modules";
     var result = new MachineAssembly(), ids = ["backplate"], seen:Map<String, Bool> = [];
-    var indices = screws == null ? [1, 2] : screws;
-    for (i in 0...indices.length) if ((indices[i] != 1 && indices[i] != 2) || indices.indexOf(indices[i]) != i)
-      throw "Module mounting needs distinct existing screw indices";
+    var indices = screws ?? [1, 2];
+    for (i in 0...indices.length) {
+      if ((indices[i] != 1 && indices[i] != 2) || indices.indexOf(indices[i]) != i)
+        throw "Module mounting needs distinct existing screw indices";
+    }
     for (id in selected) {
-      if (modules.indexOf(id) < 0 || seen.exists(id)) throw "Backplate design needs distinct existing modules";
+      if (!modules.contains(id) || seen.exists(id)) throw "Backplate design needs distinct existing modules";
       seen.set(id, true);
       ids.push(id);
       ids.push(id + "-support1");
@@ -162,8 +169,10 @@ class CabinetProduct {
     for (id in ids) {
       var entry = member(id);
       result.addComponent(id, entry.component, entry.target);
-      if (ids.indexOf(entry.parent) >= 0) result.addMate(id + "-seat", AssemblyJointType.Fixed,
-        entry.parent, entry.connector, id, id.contains("screw") ? "head" : "mount");
+      if (ids.contains(entry.parent)) {
+        result.addMate(id + "-seat", AssemblyJointType.Fixed,
+          entry.parent, entry.connector, id, id.contains("screw") ? "head" : "mount");
+      }
     }
     return result;
   }
@@ -171,16 +180,24 @@ class CabinetProduct {
   /** Mates describe the finished product only. Kitted/staged scenes have independent occurrences. */
   public function assembly(?completed:Array<String>, finished:Bool = true, backplateOnly:Bool = false):MachineAssembly {
     var assembly = new MachineAssembly();
-    if (!finished) assembly.addComponent("fixture",
-      new CabinetParts("fixture", "CUSTOM-BACKPLATE-FIXTURE", 360, 320, 20),
-      AssemblyFrames.translation(BENCH_X, 0, 0));
+    if (!finished) {
+      assembly.addComponent("fixture",
+        new CabinetParts("fixture", "CUSTOM-BACKPLATE-FIXTURE", 360, 320, 20),
+        AssemblyFrames.translation(BENCH_X, 0, 0));
+    }
     var installed = new Map<String, Bool>();
-    if (completed != null) for (id in completed) for (part in recipe().operation(id).parts) installed.set(part, true);
-    var inEnclosure = finished || (completed != null && completed.indexOf("install-backplate") >= 0);
+    if (completed != null) {
+      for (id in completed) {
+        for (part in recipe().operation(id).parts) installed.set(part, true);
+      }
+    }
+    var inEnclosure = finished || (completed != null && completed.contains("install-backplate"));
     var slot = 0, harnessSlot = 0;
     for (entry in members) {
       if (backplateOnly && (entry.id == "enclosure" || (entry.id).startsWith("cover")
-        || (entry.id).startsWith("plate-support") || (entry.id).startsWith("plate-screw"))) continue;
+        || (entry.id).startsWith("plate-support") || (entry.id).startsWith("plate-screw"))) {
+        continue;
+      }
       var pose = entry.target;
       if (!finished) {
         if (entry.id == "enclosure" || (entry.id).startsWith("plate-support") || (entry.id).startsWith("cover-boss")) {
@@ -195,15 +212,17 @@ class CabinetProduct {
             pose = AssemblyFrames.translation(440 + (harnessSlot % 4) * 400, -850 - (harnessSlot / 4).toInt() * 360, 0);
             harnessSlot++;
           }
-            else {
+          else {
             pose = AssemblyFrames.translation(420 + (slot % 6) * 120, 100 + (slot / 6).toInt() * 100, 15);
             slot++;
           }
         }
       }
       assembly.addComponent(entry.id, entry.component, pose);
-      if (finished && entry.parent != "") assembly.addMate(entry.id + "-seat", AssemblyJointType.Fixed,
-        entry.parent, entry.connector, entry.id, entry.id.contains("screw") ? "head" : "mount");
+      if (finished && entry.parent != "") {
+        assembly.addMate(entry.id + "-seat", AssemblyJointType.Fixed,
+          entry.parent, entry.connector, entry.id, entry.id.contains("screw") ? "head" : "mount");
+      }
     }
     return assembly;
   }
@@ -248,11 +267,13 @@ class CabinetProduct {
       op('fasten-$id', 'Fasten $id module', "screwdrive", "robot", ['place-$id'], screws, ["screwdriver"],
         fastening(screws), "Stop, retract and inspect seating or cross-threading before retrying.");
     }
-    for (connection in connections) op('connect-${connection.id}', 'Connect ${connection.id} harness',
-      "route-plug-harness", "operator",
-      ['fasten-${connection.from.part}', 'fasten-${connection.to.part}'], [connection.harness], ["gripper"],
-      [{id: connection.id + "-connected", kind: "connection", subject: connection.id}],
-      "Disconnect, verify endpoint identity and orientation, then reroute and reconnect both ends.");
+    for (connection in connections) {
+      op('connect-${connection.id}', 'Connect ${connection.id} harness',
+        "route-plug-harness", "operator",
+        ['fasten-${connection.from.part}', 'fasten-${connection.to.part}'], [connection.harness], ["gripper"],
+        [{id: connection.id + "-connected", kind: "connection", subject: connection.id}],
+        "Disconnect, verify endpoint identity and orientation, then reroute and reconnect both ends.");
+    }
     var connected = [for (connection in connections) 'connect-${connection.id}'];
     op("inspect-backplate", "Inspect mounted modules and harness routes", "inspect", "operator", connected,
       ["backplate"], ["inspection-camera"],

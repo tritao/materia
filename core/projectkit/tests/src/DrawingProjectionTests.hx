@@ -24,14 +24,14 @@ class DrawingProjectionTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);
   }
 
   static function cube():SceneArtifactPart {
-    var points = [
+    final points = [
       [0.0, 0.0, 0.0],
       [1.0, 0.0, 0.0],
       [1.0, 1.0, 0.0],
@@ -41,9 +41,11 @@ class DrawingProjectionTests {
       [1.0, 1.0, 1.0],
       [0.0, 1.0, 1.0]
     ];
-    var vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
-    for (index in 0...points.length) for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
-    var triangles = [
+    final vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
+    for (index in 0...points.length) {
+      for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
+    }
+    final triangles = [
       4,
       5,
       6,
@@ -81,9 +83,9 @@ class DrawingProjectionTests {
       6,
       2
     ];
-    var indices = Bytes.alloc(triangles.length * 4);
+    final indices = Bytes.alloc(triangles.length * 4);
     for (index in 0...triangles.length) indices.setInt32(index * 4, triangles[index]);
-    var edgePoints = [
+    final edgePoints = [
       [0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
       [1.0, 0.0, 0.0, 1.0, 1.0, 0.0],
       [1.0, 1.0, 0.0, 0.0, 1.0, 0.0],
@@ -97,9 +99,13 @@ class DrawingProjectionTests {
       [1.0, 1.0, 0.0, 1.0, 1.0, 1.0],
       [0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
     ];
-    var edges = Bytes.alloc(edgePoints.length * 48);
-    for (edge in 0...edgePoints.length) for (coordinate in 0...6) edges.setDouble(edge * 48 + coordinate * 8,
-      edgePoints[edge][coordinate]);
+    final edges = Bytes.alloc(edgePoints.length * 48);
+    for (edge in 0...edgePoints.length) {
+      for (coordinate in 0...6) {
+        edges.setDouble(edge * 48 + coordinate * 8,
+          edgePoints[edge][coordinate]);
+      }
+    }
     return {
       id: "cube",
       name: "Cube",
@@ -118,14 +124,16 @@ class DrawingProjectionTests {
   }
 
   static function narrowOccluder():SceneArtifactPart {
-    var points = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.514, -0.1, 1.0], [0.526, -0.1, 1.0], [0.52, 0.1, 1.0]];
-    var vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
-    for (index in 0...points.length) for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
-    var indices = Bytes.alloc(12);
+    final points = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.514, -0.1, 1.0], [0.526, -0.1, 1.0], [0.52, 0.1, 1.0]];
+    final vertices = Bytes.alloc(points.length * 24), normals = Bytes.alloc(points.length * 24);
+    for (index in 0...points.length) {
+      for (axis in 0...3) vertices.setDouble(index * 24 + axis * 8, points[index][axis]);
+    }
+    final indices = Bytes.alloc(12);
     indices.setInt32(0, 2);
     indices.setInt32(4, 3);
     indices.setInt32(8, 4);
-    var edges = Bytes.alloc(48);
+    final edges = Bytes.alloc(48);
     edges.setDouble(0, 0);
     edges.setDouble(8, 0);
     edges.setDouble(16, 0);
@@ -183,24 +191,25 @@ class DrawingProjectionTests {
   public static function run():Int {
     assertions = 0;
     var part = cube();
-    var front:DrawingViewSpec = {id: "front", direction: [0, 0, 1], up: [0, 1, 0]};
-    var visible = DrawingProjection.project(part, 0.001, front);
-    var visibleLines = [for (line in visible.lines) if (line.style == "visible") line];
+    final front:DrawingViewSpec = {id: "front", direction: [0, 0, 1], up: [0, 1, 0]};
+    final visible = DrawingProjection.project(part, 0.001, front);
+    final visibleLines = [for (line in visible.lines) if (line.style == "visible") line];
     check(visibleLines.length == 4, "the front orthographic view retains its four visible boundary edges");
     check(visible.bounds.minX == 0 && visible.bounds.maxX == 1,
       "orthographic projection builds a stable millimetre-valued view frame");
-    var hidden = DrawingProjection.project(part, 0.001,
+    final hidden = DrawingProjection.project(part, 0.001,
       {id: "front", direction: [0, 0, 1], up: [0, 1, 0], showHiddenLines: true});
     check([for (line in hidden.lines) if (line.style == "hidden") line].length == 4,
       "hidden-line mode classifies the rear face behind the front surface");
-    var narrow = narrowOccluder();
-    var narrowView:DrawingViewSpec = {id: "narrow-hidden", direction: [0, 0, 1], up: [0, 1, 0], showHiddenLines: true};
-    var narrowDrawing = DrawingProjection.project(narrow, 0.001, narrowView);
-    var narrowHidden = [for (line in narrowDrawing.lines) if (line.style == "hidden") line];
+    final narrow = narrowOccluder();
+    final narrowView:DrawingViewSpec = {id: "narrow-hidden", direction: [0, 0, 1], up: [0, 1, 0],
+      showHiddenLines: true};
+    final narrowDrawing = DrawingProjection.project(narrow, 0.001, narrowView);
+    final narrowHidden = [for (line in narrowDrawing.lines) if (line.style == "hidden") line];
     check(narrowHidden.length == 1 && Math.abs(Math.abs(narrowHidden[0].x2 - narrowHidden[0].x1) - 0.006) < 1e-6,
       "exact hidden-line clipping retains a short occlusion that fixed edge sampling would miss");
 
-    var thread:ThreadRenderData = {
+    final thread:ThreadRenderData = {
       faceName: "bore:cyl.side",
       faceIndex: 3,
       spec: {
@@ -221,23 +230,25 @@ class DrawingProjectionTests {
       ringAtEnd: true
     };
     part = withThreads(part, [thread]);
-    var sectionView:DrawingViewSpec = {
+    final sectionView:DrawingViewSpec = {
       id: "section",
       direction: [1, 0, 0],
       up: [0, 0, 1],
       showHiddenLines: true,
       section: new DrawingSectionSpec(origin: [0.5, 0, 0], normal: [1, 0, 0], keepPositive: true)
     };
-    var section = DrawingProjection.project(part, 0.001, sectionView);
+    final section = DrawingProjection.project(part, 0.001, sectionView);
     check([for (line in section.lines) if (line.style == "section") line].length >= 4,
       "a section plane clips the retained half and adds its cut boundary");
-    var hatches = [for (line in section.lines) if (line.style == "section-hatch") line];
+    final hatches = [for (line in section.lines) if (line.style == "section-hatch") line];
     check(hatches.length > 0 && [for (line in visible.lines) if (line.style == "section-hatch") line].length == 0,
       "section views hatch cut material while ordinary orthographic views do not");
-    for (line in hatches) check(Math.abs(line.x2 - line.x1) > 0
-      && Math.abs(line.y2 - line.y1) > 0 && line.x1 >= -1e-8 && line.x1 <= 1 + 1e-8 && line.x2 >= -1e-8
-      && line.x2 <= 1 + 1e-8 && line.y1 >= -1e-8 && line.y1 <= 1 + 1e-8 && line.y2 >= -1e-8 && line.y2 <= 1 + 1e-8,
-      "section hatches remain inside the material boundary as oblique line segments");
+    for (line in hatches) {
+      check(Math.abs(line.x2 - line.x1) > 0
+        && Math.abs(line.y2 - line.y1) > 0 && line.x1 >= -1e-8 && line.x1 <= 1 + 1e-8 && line.x2 >= -1e-8
+        && line.x2 <= 1 + 1e-8 && line.y1 >= -1e-8 && line.y1 <= 1 + 1e-8 && line.y2 >= -1e-8 && line.y2 <= 1 + 1e-8,
+        "section hatches remain inside the material boundary as oblique line segments");
+    }
     var sectionEdgeMaxX = -Math.POSITIVE_INFINITY;
     for (line in section.lines) sectionEdgeMaxX = Math.max(sectionEdgeMaxX, Math.max(line.x1, line.x2));
     check(section.callouts.length == 1
@@ -248,19 +259,19 @@ class DrawingProjectionTests {
     check(section.bounds.maxX - section.bounds.minX > 0.99 && section.bounds.maxY - section.bounds.minY > 0.99,
       "a face-on section projects a closed square boundary");
 
-    var threaded = DrawingProjection.project(part, 0.001, {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
+    final threaded = DrawingProjection.project(part, 0.001, {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
     check([for (line in threaded.lines) if (line.faceName == thread.faceName
       && line.style == "thread-major") line].length == 64,
       "an end-on internal thread draws the minor diameter as a full major-weight circle");
     check([for (line in threaded.lines) if (line.faceName == thread.faceName
       && line.style == "thread-minor") line].length == 48,
       "an end-on internal thread draws the nominal major diameter as a three-quarter thin circle");
-    var blindBottom = DrawingProjection.project(part,
+    final blindBottom = DrawingProjection.project(part,
       0.001,
       {id: "blind-hole-bottom", direction: [0, 0, -1], up: [0, 1, 0]});
     check([for (line in blindBottom.lines) if (line.faceName == thread.faceName) line].length == 0,
       "a blind thread has no end symbol when viewed from its closed end");
-    var throughThread:ThreadRenderData = {
+    final throughThread:ThreadRenderData = {
       faceName: thread.faceName,
       faceIndex: thread.faceIndex,
       spec: thread.spec,
@@ -272,10 +283,10 @@ class DrawingProjectionTests {
       ringAtEnd: true
     };
     part = withThreads(part, [throughThread]);
-    var throughTop = DrawingProjection.project(part,
+    final throughTop = DrawingProjection.project(part,
       0.001,
       {id: "through-hole-top", direction: [0, 0, 1], up: [0, 1, 0]});
-    var throughBottom = DrawingProjection.project(part,
+    final throughBottom = DrawingProjection.project(part,
       0.001,
       {id: "through-hole-bottom", direction: [0, 0, -1], up: [0, 1, 0]});
     check([for (line in throughTop.lines) if (line.faceName == thread.faceName) line].length == 112
@@ -286,12 +297,18 @@ class DrawingProjectionTests {
       && threaded.callouts[0].text.contains("6H") && threaded.callouts[0].text.contains("8 mm deep"),
       "thread callouts derive size, pitch, tolerance and depth from the named thread data");
     var meterPart = cube();
-    for (offset in 0...(meterPart.vertices.length / 8).toInt()) meterPart.vertices.setDouble(offset * 8,
-      meterPart.vertices.getDouble(offset * 8) * 0.001);
-    var edgeSegments = meterPart.edgeSegments;
-    if (edgeSegments != null) for (offset in 0...(edgeSegments.length / 8).toInt()) edgeSegments.setDouble(offset * 8,
-      edgeSegments.getDouble(offset * 8) * 0.001);
-    var meterThread:ThreadRenderData = {
+    for (offset in 0...(meterPart.vertices.length / 8).toInt()) {
+      meterPart.vertices.setDouble(offset * 8,
+        meterPart.vertices.getDouble(offset * 8) * 0.001);
+    }
+    final edgeSegments = meterPart.edgeSegments;
+    if (edgeSegments != null) {
+      for (offset in 0...(edgeSegments.length / 8).toInt()) {
+        edgeSegments.setDouble(offset * 8,
+          edgeSegments.getDouble(offset * 8) * 0.001);
+      }
+    }
+    final meterThread:ThreadRenderData = {
       faceName: thread.faceName,
       faceIndex: thread.faceIndex,
       spec: thread.spec,
@@ -303,11 +320,12 @@ class DrawingProjectionTests {
       ringAtEnd: thread.ringAtEnd
     };
     meterPart = withThreads(meterPart, [meterThread]);
-    var metricView = DrawingProjection.project(meterPart, 1.0, {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
+    final metricView = DrawingProjection.project(meterPart, 1.0,
+      {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
     check(Math.abs(metricView.bounds.minX - threaded.bounds.minX) < 1e-8 && Math.abs(metricView.bounds.maxY
       - threaded.bounds.maxY) < 1e-8 && metricView.callouts[0].text == threaded.callouts[0].text,
       "thread graphics and notes use part units while thread dimensions stay millimetric");
-    var ballThread:ThreadRenderData = {
+    final ballThread:ThreadRenderData = {
       faceName: "race:spherical.side",
       faceIndex: 4,
       spec: {
@@ -328,11 +346,11 @@ class DrawingProjectionTests {
       ringAtEnd: true
     };
     part = withThreads(part, [ballThread]);
-    var ballView = DrawingProjection.project(part, 0.001, {id: "ball-race", direction: [0, 0, 1], up: [0, 1, 0]});
+    final ballView = DrawingProjection.project(part, 0.001, {id: "ball-race", direction: [0, 0, 1], up: [0, 1, 0]});
     check(ballView.callouts.length == 0
       && [for (line in ballView.lines) if (line.faceName == ballThread.faceName) line].length == 0,
       "ball-race data does not masquerade as a screw-thread drawing symbol");
-    var externalThread:ThreadRenderData = {
+    final externalThread:ThreadRenderData = {
       faceName: "shank:cyl.side",
       faceIndex: 5,
       spec: {
@@ -353,13 +371,14 @@ class DrawingProjectionTests {
       ringAtEnd: true
     };
     part = withThreads(part, [externalThread]);
-    var externalView = DrawingProjection.project(part, 0.001, {id: "shaft-side", direction: [0, 0, 1], up: [0, 1, 0]});
-    var externalLines = [for (line in externalView.lines) if (line.faceName == externalThread.faceName) line];
+    final externalView = DrawingProjection.project(part, 0.001,
+      {id: "shaft-side", direction: [0, 0, 1], up: [0, 1, 0]});
+    final externalLines = [for (line in externalView.lines) if (line.faceName == externalThread.faceName) line];
     check(externalLines.length >= 5 && [for (line in externalLines) if (line.style == "thread-major") line].length >= 3
       && externalView.callouts[0].text.contains("8 mm long")
       && [for (line in externalView.lines) if (line.faceName == null && line.style == "visible") line].length > 0,
       "a partial external thread retains its named interval, major/minor sides and end limit");
-    var externalEndView = DrawingProjection.project(part,
+    final externalEndView = DrawingProjection.project(part,
       0.001, {id: "shaft-end", direction: [1, 0, 0], up: [0, 1, 0]});
     check([for (line in externalEndView.lines) if (line.faceName == externalThread.faceName
       && line.style == "thread-major") line].length == 64,
@@ -368,12 +387,12 @@ class DrawingProjectionTests {
       && line.style == "thread-minor") line].length == 48,
       "an end-on external thread draws the minor diameter as a three-quarter thin circle");
     part = withThreads(part, [thread]);
-    var svg = DrawingSvgExporter.svg(threaded);
+    final svg = DrawingSvgExporter.svg(threaded);
     check(svg.contains("data-style=\"thread-major\"")
       && svg.contains("data-face-name=\"bore:cyl.side\"") && svg.contains("data-style=\"callout-leader\"")
       && svg.contains("M6 × 1") && svg.contains("width=\"210mm\"") && svg.contains("Scale "),
       "the drawing artifact exports line styles, named-face callout, physical page dimensions and view scale");
-    var renamedThread:ThreadRenderData = {
+    final renamedThread:ThreadRenderData = {
       faceName: "bore:revised.side",
       faceIndex: thread.faceIndex,
       spec: thread.spec,
@@ -385,7 +404,7 @@ class DrawingProjectionTests {
       ringAtEnd: thread.ringAtEnd
     };
     part = withThreads(part, [renamedThread]);
-    var renamed = DrawingProjection.project(part, 0.001, {id: "renamed-hole", direction: [0, 0, 1], up: [0, 1, 0]});
+    final renamed = DrawingProjection.project(part, 0.001, {id: "renamed-hole", direction: [0, 0, 1], up: [0, 1, 0]});
     check(renamed.callouts.length == 1 && renamed.callouts[0].faceName == renamedThread.faceName
       && [for (line in renamed.lines) if (line.faceName == renamedThread.faceName) line].length == 112,
       "projected symbols and callouts follow the edited named face from the same thread packet");
@@ -393,11 +412,11 @@ class DrawingProjectionTests {
       "drawing views reject a zero projection direction");
 
     // DrawingKit Sheet / Viewport / SheetSvg / SheetPdf / BOM Table integration.
-    var singleSheet = DrawingSvgExporter.singleViewSheet(threaded).unwrap();
+    final singleSheet = DrawingSvgExporter.singleViewSheet(threaded).unwrap();
     check(singleSheet.problem() == "" && singleSheet.width == 210 && singleSheet.height == 148
       && singleSheet.views.length == 1,
       "singleViewSheet produces a valid A5 DrawingKit Sheet with one viewport");
-    var singleSheetSvg = SheetSvg.render(singleSheet).unwrap();
+    final singleSheetSvg = SheetSvg.render(singleSheet).unwrap();
     check(singleSheetSvg.contains("data-style=\"thread-major\"")
       && singleSheetSvg.contains("data-style=\"thread-minor\"")
       && singleSheetSvg.contains("data-face-name=\"bore:cyl.side\"")
@@ -405,7 +424,7 @@ class DrawingProjectionTests {
       && singleSheetSvg.contains("M6 × 1"),
       "singleViewSheet SVG via SheetSvg preserves thread strokes, leaders and callout labels");
 
-    var centreView:ProjectedDrawingView = {
+    final centreView:ProjectedDrawingView = {
       partId: hidden.partId,
       viewId: "front-with-centre",
       lengthUnit: hidden.lengthUnit,
@@ -413,11 +432,11 @@ class DrawingProjectionTests {
       callouts: hidden.callouts,
       bounds: hidden.bounds
     };
-    var bomRows = [
+    final bomRows = [
       new DrawingBomRow("1", "cube", "Tapped test block", "1", "6061-T6"),
       new DrawingBomRow("2", "m6-screw", "ISO 4762 M6 x 8", "2", "A2-70")
     ];
-    var sheetOptions = new MechanicalSheetOptions(sheetId: "M101",
+    final sheetOptions = new MechanicalSheetOptions(sheetId: "M101",
       project: "Materia Mechanical",
       title: "Tapped Block — Multi-View",
       number: "M101",
@@ -425,11 +444,11 @@ class DrawingProjectionTests {
       bomTitle: "PARTS LIST",
       bomRows:,
       showDimensions: true);
-    var multiSheet = DrawingSvgExporter.toSheet([centreView, section, threaded], sheetOptions).unwrap();
+    final multiSheet = DrawingSvgExporter.toSheet([centreView, section, threaded], sheetOptions).unwrap();
     check(multiSheet.problem() == "" && multiSheet.width == 420 && multiSheet.height == 297
       && multiSheet.views.length == 4,
       "multi-view mechanical sheet places three projected viewports and the BOM table without overlap or overflow");
-    var multiSvg = SheetSvg.render(multiSheet).unwrap();
+    final multiSvg = SheetSvg.render(multiSheet).unwrap();
     check(multiSvg.contains('width="420mm" height="297mm"')
       && multiSvg.contains("data-style=\"visible\"")
       && multiSvg.contains("data-style=\"hidden\"")
@@ -446,26 +465,26 @@ class DrawingProjectionTests {
       && multiSvg.contains("Materia Mechanical"),
       "multi-view SheetSvg preserves visible, hidden dashed, centreline, section, thread, dimension, title block and BOM marks");
 
-    var revisedSheet = DrawingSvgExporter.toSheet([threaded],
+    final revisedSheet = DrawingSvgExporter.toSheet([threaded],
       new MechanicalSheetOptions(format: "A4",
       details: new SheetDetails(drawnBy: "J. Matos", checkedBy: "QA", status: "ISSUED"),
       revision: new DrawingRevision("A", "2026-12-26", "Initial mechanical release"))).unwrap();
     check(revisedSheet.problem() == "", "mechanical sheet with details and revision block validates cleanly");
-    var revisedSvg = SheetSvg.render(revisedSheet).unwrap();
+    final revisedSvg = SheetSvg.render(revisedSheet).unwrap();
     check(revisedSvg.contains("DRAWN BY") && revisedSvg.contains("J. Matos") && revisedSvg.contains("REV A"),
       "mechanical sheet renders authorship details and revision metadata in the DrawingKit title block");
 
-    var pdfBytes = DrawingSvgExporter.pdf([centreView, section, threaded], sheetOptions).unwrap();
-    var pdfHeader = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
+    final pdfBytes = DrawingSvgExporter.pdf([centreView, section, threaded], sheetOptions).unwrap();
+    final pdfHeader = pdfBytes.length >= 7 ? pdfBytes.sub(0, 7).toString() : "";
     check(pdfBytes.length > 1000 && pdfHeader == "%PDF-1.",
       'multi-view mechanical PDF via SheetPdf.render returns valid PDF bytes (len=${pdfBytes.length}, header=$pdfHeader)');
 
-    var multiPagePdf = SheetPdf.render([multiSheet, revisedSheet], "Mechanical-Pack").unwrap();
-    var multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
+    final multiPagePdf = SheetPdf.render([multiSheet, revisedSheet], "Mechanical-Pack").unwrap();
+    final multiPageHeader = multiPagePdf.length >= 7 ? multiPagePdf.sub(0, 7).toString() : "";
     check(multiPagePdf.length > pdfBytes.length && multiPageHeader == "%PDF-1.",
       'SheetPdf.render combines multiple mechanical sheets into a valid multi-page PDF');
 
-    var multiDxf = DrawingSvgExporter.dxf([centreView, section, threaded], sheetOptions).unwrap();
+    final multiDxf = DrawingSvgExporter.dxf([centreView, section, threaded], sheetOptions).unwrap();
     check(multiDxf.contains("AC1009")
       && multiDxf.contains("DASHED")
       && multiDxf.contains("CENTER")
@@ -484,7 +503,7 @@ class DrawingProjectionTests {
       "toSheet rejects an unknown paper format");
 
     // Regression: mm-scale parts with coordinates > 2.147 units must not overflow 32-bit pointKey quantization.
-    var largePts = [
+    final largePts = [
       [-40.0, -25.0, 0.0],
       [40.0, -25.0, 0.0],
       [40.0, 25.0, 0.0],
@@ -494,9 +513,11 @@ class DrawingProjectionTests {
       [40.0, 25.0, 12.0],
       [-40.0, 25.0, 12.0]
     ];
-    var largeVerts = Bytes.alloc(largePts.length * 24), largeNorms = Bytes.alloc(largePts.length * 24);
-    for (i in 0...largePts.length) for (a in 0...3) largeVerts.setDouble(i * 24 + a * 8, largePts[i][a]);
-    var largeTris = [
+    final largeVerts = Bytes.alloc(largePts.length * 24), largeNorms = Bytes.alloc(largePts.length * 24);
+    for (i in 0...largePts.length) {
+      for (a in 0...3) largeVerts.setDouble(i * 24 + a * 8, largePts[i][a]);
+    }
+    final largeTris = [
       4,
       5,
       6,
@@ -534,9 +555,9 @@ class DrawingProjectionTests {
       6,
       2
     ];
-    var largeIdx = Bytes.alloc(largeTris.length * 4);
+    final largeIdx = Bytes.alloc(largeTris.length * 4);
     for (i in 0...largeTris.length) largeIdx.setInt32(i * 4, largeTris[i]);
-    var largeEdgePts = [
+    final largeEdgePts = [
       [-40.0, -25.0, 0.0, 40.0, -25.0, 0.0],
       [40.0, -25.0, 0.0, 40.0, 25.0, 0.0],
       [40.0, 25.0, 0.0, -40.0, 25.0, 0.0],
@@ -550,9 +571,11 @@ class DrawingProjectionTests {
       [40.0, 25.0, 0.0, 40.0, 25.0, 12.0],
       [-40.0, 25.0, 0.0, -40.0, 25.0, 12.0]
     ];
-    var largeEdges = Bytes.alloc(largeEdgePts.length * 48);
-    for (e in 0...largeEdgePts.length) for (c in 0...6) largeEdges.setDouble(e * 48 + c * 8, largeEdgePts[e][c]);
-    var largePart:SceneArtifactPart = {
+    final largeEdges = Bytes.alloc(largeEdgePts.length * 48);
+    for (e in 0...largeEdgePts.length) {
+      for (c in 0...6) largeEdges.setDouble(e * 48 + c * 8, largeEdgePts[e][c]);
+    }
+    final largePart:SceneArtifactPart = {
       id: "large-block",
       name: "Large Block",
       red: 0.5,
@@ -567,7 +590,7 @@ class DrawingProjectionTests {
       edgeIds: Bytes.alloc(largeEdgePts.length * 4),
       faceRanges: []
     };
-    var largeSection = DrawingProjection.project(largePart, 0.001, {
+    final largeSection = DrawingProjection.project(largePart, 0.001, {
       id: "Section A-A",
       direction: [0.0, -1.0, 0.0],
       up: [0.0, 0.0, 1.0],
@@ -578,16 +601,16 @@ class DrawingProjectionTests {
       "mm-scale section projection closes and hatches parts exceeding 32-bit scaled coordinates");
 
     // Standard view specs + DrawingSvgExporter.writeFile dispatch (.svg, .dxf, unsupported extension).
-    var stdSpecs = DrawingProjection.standardViewSpecs([0.0, 0.0, 6.0], true, true, true, true, true, 1, true);
+    final stdSpecs = DrawingProjection.standardViewSpecs([0.0, 0.0, 6.0], true, true, true, true, true, 1, true);
     check(stdSpecs.length == 5 && stdSpecs[0].id == "Front" && stdSpecs[3].id == "Isometric"
       && stdSpecs[4].id == "Section A-A" && stdSpecs[4].section != null,
       "standardViewSpecs produces Front/Top/Right/Isometric + Section A-A");
-    var stdViews = [for (spec in stdSpecs) DrawingProjection.project(largePart, 0.001, spec)];
-    var stdSheet = DrawingSvgExporter.toSheet(stdViews, new MechanicalSheetOptions(format: "A3")).unwrap();
+    final stdViews = [for (spec in stdSpecs) DrawingProjection.project(largePart, 0.001, spec)];
+    final stdSheet = DrawingSvgExporter.toSheet(stdViews, new MechanicalSheetOptions(format: "A3")).unwrap();
     scoped var outDir = TempDir.create("drawing-write-file").unwrap();
-    var svgPath = Path.of(outDir.path).join("sheet.svg").toString();
-    var dxfPath = Path.of(outDir.path).join("sheet.dxf").toString();
-    var badPath = Path.of(outDir.path).join("sheet.txt").toString();
+    final svgPath = Path.of(outDir.path).join("sheet.svg").toString();
+    final dxfPath = Path.of(outDir.path).join("sheet.dxf").toString();
+    final badPath = Path.of(outDir.path).join("sheet.txt").toString();
     check(DrawingSvgExporter.writeFile(stdSheet, svgPath).isOk() && Files.readText(svgPath).unwrap().contains("<svg"),
       "DrawingSvgExporter.writeFile writes valid SVG");
     check(DrawingSvgExporter.writeFile(stdSheet, dxfPath).isOk() && Files.readText(dxfPath).unwrap().contains("EOF"),

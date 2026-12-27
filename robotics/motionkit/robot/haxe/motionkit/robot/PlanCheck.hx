@@ -23,7 +23,7 @@ import std.collections.ReadonlyMap;
  * that wants either states it.
  */
 class PlanCheckOptions {
-  /** Share of a drive's torque-speed curve a motor may use: 1 allows the curve itself. */
+  /* Share of a drive's torque-speed curve a motor may use: 1 allows the curve itself. */
   /** Declared signed acceleration (rad/s²) of a geared process spindle during this plan.
       Programs must ramp to steady speed before engaging, or supply the actual envelope. */
   public var processAccelerations:Map<String, Float> = new Map();
@@ -80,9 +80,13 @@ class PlanCheckOptions {
   public static function spindle(operation:String,
       powerW:Float, torqueNm:Float, availableW:Float, availableNm:Float):Void {
     for (v in [powerW, torqueNm,
-      availableW, availableNm]) if (!Math.isFinite(v) || v < 0) throw operation + ": invalid spindle rating/load";
+      availableW, availableNm]) {
+      if (!Math.isFinite(v) || v < 0) throw operation + ": invalid spindle rating/load";
+    }
     if (powerW > availableW || torqueNm
-      > availableNm) throw operation + ": spindle power/torque exceeded (" + powerW + " W, " + torqueNm + " Nm)";
+      > availableNm) {
+      throw operation + ": spindle power/torque exceeded (" + powerW + " W, " + torqueNm + " Nm)";
+    }
   }
 
   public final options:PlanCheckOptions;
@@ -105,10 +109,12 @@ class PlanCheckOptions {
     this.model = model;
     gears = new GearCheckState(model);
     this.jointIds = jointIds.copy();
-    this.options = options == null ? new PlanCheckOptions() : options.copy();
+    this.options = options?.copy() ?? new PlanCheckOptions();
     for (id => effort in this.options.resistingEfforts) {
-      if (jointIds.indexOf(id) < 0
-        || !Math.isFinite(effort) || effort < 0) throw 'Invalid resisting effort for planned joint $id';
+      if (!jointIds.contains(id)
+        || !Math.isFinite(effort) || effort < 0) {
+        throw 'Invalid resisting effort for planned joint $id';
+      }
     }
     for (load in DriveLoads.of(model, this.options.steady, jointIds)) {
       var index = jointIds.indexOf(load.axis);
@@ -155,7 +161,9 @@ class PlanCheckOptions {
     if (process != null) {
       var id = model.joints[joint].id, alpha = options.processAccelerations.get(id);
       if (alpha == null
-        || !Math.isFinite(alpha)) throw 'Electronic gear master $id needs a declared process acceleration';
+        || !Math.isFinite(alpha)) {
+        throw 'Electronic gear master $id needs a declared process acceleration';
+      }
       v = process;
       a = alpha;
     } else {
@@ -168,10 +176,12 @@ class PlanCheckOptions {
       }
     }
     var terms = gears.active.get(joint);
-    if (terms != null) for (term in terms) {
-      var motion = resolveMasterMotion(segments, segment, degree, tau, term.master, masterCache);
-      v += term.ratio * motion.velocity;
-      a += term.ratio * motion.acceleration;
+    if (terms != null) {
+      for (term in terms) {
+        var motion = resolveMasterMotion(segments, segment, degree, tau, term.master, masterCache);
+        v += term.ratio * motion.velocity;
+        a += term.ratio * motion.acceleration;
+      }
     }
     var result = {velocity: v, acceleration: a};
     masterCache.set(joint, result);
@@ -198,8 +208,8 @@ class PlanCheckOptions {
         v += term.ratio * motion.velocity;
         a += term.ratio * motion.acceleration;
       }
-      if (jointIds.indexOf(model.joints[follower].id)
-        < 0) throw 'Electronic gear follower ${model.joints[follower].id} is absent from the additive plan';
+      if (!jointIds.contains(model.joints[follower].id))
+        throw 'Electronic gear follower ${model.joints[follower].id} is absent from the additive plan';
       gearV.set(follower, v);
       gearA.set(follower, a);
     }
@@ -222,8 +232,10 @@ class PlanCheckOptions {
     var gear = gearContributions(segments, lo, tau), degree = segments.degree(lo);
     for (axis in 0...loads.length) {
       var velocity = 0.0;
-      for (power in 1...degree + 1) velocity += power * segments.coefficient(lo, planJoint[axis], power) * Math.pow(tau,
-        power - 1);
+      for (power in 1...degree + 1) {
+        velocity += power * segments.coefficient(lo, planJoint[axis], power) * Math.pow(tau,
+          power - 1);
+      }
       var extra = gear.velocity.get(modelJoint[axis]);
       if (extra != null) velocity += extra;
       if (velocity > 1e-9) lastDirection[axis] = 1.0;
@@ -233,7 +245,7 @@ class PlanCheckOptions {
 
   function resistingEffort(id:String):Float {
     var effort = options.resistingEfforts.get(id);
-    return effort == null ? 0 : effort;
+    return effort ?? 0;
   }
 
   /** A check for another planning thread: the same machine, with no memory of earlier plans. */
@@ -273,21 +285,25 @@ class PlanCheckOptions {
 
   /** Direct moves and live servo chunks use the same drive and accuracy checks as programs. */
   public function checkTrajectory(trajectory:Trajectory,
-      ?opIndex:Int = -1,
-      ?feed:Float = 0.0):PlanCheckResult return checkSegments(new ArrayStreamSegments(trajectory.segments()),
+      opIndex:Int = -1,
+      feed:Float = 0.0):PlanCheckResult return checkSegments(new ArrayStreamSegments(trajectory.segments()),
     opIndex,
     feed);
 
   public function checkSegments(segments:StreamSegments,
-      ?opIndex:Int = -1,
-      ?feed:Float = 0.0,
-      ?events:std.collections.ReadonlyArray<motionkit.event.TimedEvent>,
-      ?recordDirection:Float->Int->Float->Void):PlanCheckResult {
+      opIndex:Int = -1,
+      feed:Float = 0.0,
+      ?events:ReadonlyArray<motionkit.event.TimedEvent>,
+      ?recordDirection:(Float, Int, Float) -> Void):PlanCheckResult {
     if (segments.jointCount() != jointIds.length) throw "Plan check joint count mismatch";
-    var ordered = events == null ? [] : events.copy();
+    var ordered = events?.copy() ?? [];
     // Stable order is essential for atomic begin/term/engage groups at one timestamp.
-    for (i in 1...ordered.length) if (std.Int64.compare(ordered[i - 1].timeNs,
-      ordered[i].timeNs) > 0) throw "Plan check needs ordered process events";
+    for (i in 1...ordered.length) {
+      if (Int64.compare(ordered[i - 1].timeNs,
+        ordered[i].timeNs) > 0) {
+        throw "Plan check needs ordered process events";
+      }
+    }
     var eventIndex = 0;
     var gearSpeedWorst:Map<String, PlanDiagnostic> = new Map();
     var count = segments.count();
@@ -313,12 +329,12 @@ class PlanCheckOptions {
     var reversed = [for (_ in loads) false];
     // Lost motion per axis: while every motor of an axis is over its curve and all of them are steppers, the
     // rotors have lost sync and the axis does not advance, so it falls behind by what the plan commands.
-    var lostTimes:Array<Array<Float>> = [for (_ in loads)[]];
-    var lostValues:Array<Array<Float>> = [for (_ in loads)[]];
+    var lostTimes:Array<Array<Float>> = [for (_ in loads) []];
+    var lostValues:Array<Array<Float>> = [for (_ in loads) []];
     var lostCumulative = [for (_ in loads) 0.0];
     var wasLosing = [for (_ in loads) false];
     var duration = 0.0;
-    var c = [for (_ in 0...loads.length)[for (_ in 0...stride) 0.0]];
+    var c = [for (_ in 0...loads.length) [for (_ in 0...stride) 0.0]];
     var velocities = [for (_ in loads) 0.0];
     var accelerations = [for (_ in loads) 0.0];
     for (segment in 0...count) {
@@ -342,7 +358,9 @@ class PlanCheckOptions {
       }
       std.Comparison.sort(times);
       var samples:Array<Float> = [];
-      for (time in times) if (samples.length == 0 || time > samples[samples.length - 1]) samples.push(time);
+      for (time in times) {
+        if (samples.length == 0 || time > samples[samples.length - 1]) samples.push(time);
+      }
       for (sample in 0...samples.length) {
         var tau = samples[sample];
         var weight = ((sample
@@ -362,8 +380,8 @@ class PlanCheckOptions {
         }
         for (axis in 0...loads.length) {
           var load = loads[axis], coefficient = c[axis];
-          var resisting = load.friction + resistingEffort(load.axis) + (cutting
-            && load.sliding ? options.cuttingForce : 0.0);
+          var resisting = load.friction + resistingEffort(load.axis) + ((cutting
+            && load.sliding) ? options.cuttingForce : 0.0);
           var velocity = 0.0, acceleration = 0.0;
           for (power in 1...degree + 1) {
             velocity += power * coefficient[power] * Math.pow(tau, power - 1);
@@ -377,15 +395,17 @@ class PlanCheckOptions {
             var limit = model.coupledLimits(load.axis, options.steady).requireVelocity();
             if (Math.abs(velocity) > limit * (1 + 1e-6)) {
               var previous = gearSpeedWorst.get(load.axis);
-              if (previous == null || Math.abs(velocity) > previous.value) gearSpeedWorst.set(load.axis,
-                new PlanDiagnostic(PlanDiagnosticKind.GearSpeed,
-                opIndex,
-                load.axis,
-                load.axis,
-                begin + tau,
-                Math.abs(velocity),
-                limit,
-                1));
+              if (previous == null || Math.abs(velocity) > previous.value) {
+                gearSpeedWorst.set(load.axis,
+                  new PlanDiagnostic(PlanDiagnosticKind.GearSpeed,
+                  opIndex,
+                  load.axis,
+                  load.axis,
+                  begin + tau,
+                  Math.abs(velocity),
+                  limit,
+                  1));
+              }
             }
           }
           velocities[axis] = velocity;
@@ -423,8 +443,8 @@ class PlanCheckOptions {
         }
         var forces = [for (axis in 0...loads.length) loads[axis].force(velocities[axis],
           accelerations[axis],
-          loads[axis].friction + resistingEffort(loads[axis].axis) + (cutting
-          && loads[axis].sliding ? options.cuttingForce : 0.0))];
+          loads[axis].friction + resistingEffort(loads[axis].axis) + ((cutting
+          && loads[axis].sliding) ? options.cuttingForce : 0.0))];
         var elastic = loads.length > 0 && loads[0].elastic != null ? loads[0].elastic.deflections(forces) : [];
         for (axis in 0...loads.length) {
           var load = loads[axis];
@@ -483,14 +503,16 @@ class PlanCheckOptions {
       if (drive != null && duration > 0.0) {
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;
-        if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,
-          opIndex,
-          actuator.id,
-          slotAxes[slot],
-          0.0,
-          rms,
-          rated,
-          1));
+        if (rms > rated * (1.0 + 1e-6)) {
+          diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,
+            opIndex,
+            actuator.id,
+            slotAxes[slot],
+            0.0,
+            rms,
+            rated,
+            1));
+        }
       }
     }
     for (axis in 0...loads.length) {
@@ -516,14 +538,16 @@ class PlanCheckOptions {
           overallDeviation = deviation;
           overallAxis = load.axis;
         }
-        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
-          opIndex,
-          load.axis,
-          load.axis,
-          worstDeviationTime[axis],
-          deviation,
-          options.tolerance,
-          1));
+        if (deviation > options.tolerance) {
+          diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
+            opIndex,
+            load.axis,
+            load.axis,
+            worstDeviationTime[axis],
+            deviation,
+            options.tolerance,
+            1));
+        }
       } else if (load.backlash > 0.0) {
         var startsReversed = lastDirection[axis] != 0.0
           && firstDirection[axis] != 0.0 && lastDirection[axis] != firstDirection[axis];
@@ -532,14 +556,16 @@ class PlanCheckOptions {
           overallDeviation = deviation;
           overallAxis = load.axis;
         }
-        if (deviation > options.tolerance) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
-          opIndex,
-          load.axis,
-          load.axis,
-          0.0,
-          deviation,
-          options.tolerance,
-          1));
+        if (deviation > options.tolerance) {
+          diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.Accuracy,
+            opIndex,
+            load.axis,
+            load.axis,
+            0.0,
+            deviation,
+            options.tolerance,
+            1));
+        }
       }
       if (lastSeen[axis] != 0.0) lastDirection[axis] = lastSeen[axis];
     }
@@ -548,11 +574,23 @@ class PlanCheckOptions {
       var labels:Array<String> = [];
       for (load in loads) {
         if (diagnostic.kind == PlanDiagnosticKind.Accuracy) {
-          if (load.axis == diagnostic.axis) for (label in robotkit.model.EngineeringAssumptions.labels(load.assumptions,
-            PlanDiagnostic.quantities(diagnostic.kind))) if (labels.indexOf(label) < 0) labels.push(label);
-        } else for (motor in load.motors) if (motor.actuator.id
-          == diagnostic.subject) for (label in robotkit.model.EngineeringAssumptions.labels(motor.assumptions,
-          PlanDiagnostic.quantities(diagnostic.kind))) if (labels.indexOf(label) < 0) labels.push(label);
+          if (load.axis == diagnostic.axis) {
+            for (label in robotkit.model.EngineeringAssumptions.labels(load.assumptions,
+              PlanDiagnostic.quantities(diagnostic.kind))) {
+              if (!labels.contains(label)) labels.push(label);
+            }
+          }
+        } else {
+          for (motor in load.motors) {
+            if (motor.actuator.id
+              == diagnostic.subject) {
+              for (label in robotkit.model.EngineeringAssumptions.labels(motor.assumptions,
+                PlanDiagnostic.quantities(diagnostic.kind))) {
+                if (!labels.contains(label)) labels.push(label);
+              }
+            }
+          }
+        }
       }
       std.Comparison.sort(labels);
       diagnostic.assumed = labels;

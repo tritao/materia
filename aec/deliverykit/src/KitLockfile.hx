@@ -67,9 +67,11 @@ class KitLockReport {
     this.lockfile = lockfile;
     this.entries = entries;
     var ok = true;
-    for (entry in entries) if (entry.status != Clean) {
-      ok = false;
-      break;
+    for (entry in entries) {
+      if (entry.status != Clean) {
+        ok = false;
+        break;
+      }
     }
     clean = ok;
   }
@@ -202,9 +204,11 @@ class KitLockfile {
       for (sb in w.serviceBox) allServiceBoxes.push(sb);
       for (sp in w.servicePoint) allServicePoints.push(sp);
     }
-    for (l in input.level) for (s in l.space) {
-      for (sb in s.serviceBox) allServiceBoxes.push(sb);
-      for (sp in s.servicePoint) allServicePoints.push(sp);
+    for (l in input.level) {
+      for (s in l.space) {
+        for (sb in s.serviceBox) allServiceBoxes.push(sb);
+        for (sp in s.servicePoint) allServicePoints.push(sp);
+      }
     }
 
     // 2. Electrical distribution boards & ITED ATI telecom cabinets from serviceBox blocks.
@@ -212,7 +216,9 @@ class KitLockfile {
       final boxInputsById = new Map<String, ServiceBoxInput>();
       for (sb in allServiceBoxes) boxInputsById.set(try Plan.identity(sb.header), sb);
       var telecomOutlets = 0;
-      for (sp in allServicePoints) if (sp.device == "outlet" || sp.device == "main-outlet") telecomOutlets++;
+      for (sp in allServicePoints) {
+        if (sp.device == "outlet" || sp.device == "main-outlet") telecomOutlets++;
+      }
       final circuitCount = input.circuit.length;
 
       for (box in plan.building.serviceBoxes) {
@@ -710,11 +716,13 @@ class KitLockfile {
     final added:Array<String> = [];
     final removed:Array<String> = [];
     final unchanged:Array<String> = [];
-    for (entry in before.entries) switch entry.status {
-      case Clean: unchanged.push(entry.id);
-      case Added: added.push(entry.id);
-      case Missing: removed.push(entry.id);
-      case Drifted, VersionMismatch, AssetMismatch, Unresolved: updated.push(entry.id);
+    for (entry in before.entries) {
+      switch entry.status {
+        case Clean: unchanged.push(entry.id);
+        case Added: added.push(entry.id);
+        case Missing: removed.push(entry.id);
+        case Drifted, VersionMismatch, AssetMismatch, Unresolved: updated.push(entry.id);
+      }
     }
     return Ok(new KitUpgradeResult(nextLock, updated, added, removed, unchanged));
   }

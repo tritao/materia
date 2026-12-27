@@ -11,7 +11,7 @@ import materia.tooling.casting.CoreSupport.CoreCutting;
 
 /** Exact ruled cores, with lining and explicit glue gaps between stock pieces. */
 class MoldCoreLayers {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   public static function box(cavity:materia.casting.Box3,
       featureId:String,
@@ -28,21 +28,25 @@ class MoldCoreLayers {
       height: cavity.height - cover - (bridge ? g : 0)
     };
     if (foam.width <= 0 || foam.depth <= 0 || foam.height <= 0 || foam.width > r.core.width
-      || foam.depth > r.core.depth || (singleBlock && foam.height > r.core.height)) throw "EPS block exceeds stock";
+      || foam.depth > r.core.depth || (singleBlock && foam.height > r.core.height)) {
+      throw "EPS block exceeds stock";
+    }
     var count = Math.ceil((foam.height + g) / (r.core.height + g));
     if (count < 1 || count > (singleBlock ? 1 : 32)) throw "Too many EPS layers";
     var layerHeight = (foam.height - g * (count - 1)) / count;
     if (layerHeight <= 0) throw "EPS adhesive consumes layer height";
     var layers:Array<CoreCutting> = [];
-    for (index in 0...count) layers.push(CoreSupports.cutting({
-      x: foam.x,
-      y: foam.y,
-      z: foam.z + index * (layerHeight + g),
-      width: foam.width,
-      depth: foam.depth,
-      height: layerHeight
-    },
-      r.coreWireAxis));
+    for (index in 0...count) {
+      layers.push(CoreSupports.cutting({
+        x: foam.x,
+        y: foam.y,
+        z: foam.z + index * (layerHeight + g),
+        width: foam.width,
+        depth: foam.depth,
+        height: layerHeight
+      },
+        r.coreWireAxis));
+    }
     return {
       id: materia.tooling.ToolingIds.derive("core-", featureId),
       featureId: featureId,
@@ -110,10 +114,10 @@ class MoldCoreLayers {
   }
 
   /** An EPS access former retains the already-proved neck and flange geometry.
-	 * Erosion uses the profile metric times the withdrawal-axis interval. Across
-	 * a step, intersect every neighbouring eroded section within covering reach;
-	 * internal stock boundaries therefore receive glue, never spurious lining.
-	 */
+   * Erosion uses the profile metric times the withdrawal-axis interval. Across
+   * a step, intersect every neighbouring eroded section within covering reach;
+   * internal stock boundaries therefore receive glue, never spurious lining.
+   */
   public static function registeredFlange(region:CastingRegion,
       featureId:String,
       id:String,
@@ -130,7 +134,9 @@ class MoldCoreLayers {
       r:ToolingRecipe,
       kind:CoreSupport.CoreSupportKind):CastingMoldCore {
     if (kind != CoreSupport.CoreSupportKind.Bridge && kind
-      != CoreSupport.CoreSupportKind.RoutedSocket) throw "EPS network needs a bed or fill receiver: " + featureId;
+      != CoreSupport.CoreSupportKind.RoutedSocket) {
+      throw "EPS network needs a bed or fill receiver: " + featureId;
+    }
     var core = layered(region, featureId, id, r, F.identity(), kind, []);
     var support = core.support;
     return {
@@ -180,15 +186,21 @@ class MoldCoreLayers {
     var high = bounds.height - (kind == CoreSupport.CoreSupportKind.Bridge ? gap : cover);
     if (high <= low) throw "Covering consumes EPS access former: " + featureId;
     var levels = [low, high];
-    for (band in bands) for (value in [
-      band.bottomMm - cover,
-      band.bottomMm + cover,
-      band.topMm - cover,
-      band.topMm + cover
-    ]) if (value > low + EPS && value < high - EPS) levels.push(value);
+    for (band in bands) {
+      for (value in [
+        band.bottomMm - cover,
+        band.bottomMm + cover,
+        band.topMm - cover,
+        band.topMm + cover
+      ]) {
+        if (value > low + EPS && value < high - EPS) levels.push(value);
+      }
+    }
     std.Comparison.sort(levels);
     var unique:Array<Float> = [];
-    for (value in levels) if (unique.length == 0 || value - unique[unique.length - 1] > EPS) unique.push(value);
+    for (value in levels) {
+      if (unique.length == 0 || value - unique[unique.length - 1] > EPS) unique.push(value);
+    }
     levels = unique;
     var cells:Array<{bottom:Float, top:Float, region:CastingRegion}> = [];
     for (index in 0...levels.length - 1) {
@@ -197,13 +209,15 @@ class MoldCoreLayers {
       var sections:Array<CastingRegion> = [];
       for (band in active) {
         var outers:Array<CastingRegion> = [];
-        for (outer in band.contours) if (outer.depth % 2 == 0) {
-          var holes = band.contours.filter(hole -> hole.depth == outer.depth + 1 && G.inside(outer.contour,
-            hole.contour[0].start.x,
-            hole.contour[0].start.y));
-          var pose = F.translation(0, 0, bottom);
-          outers.push(CastingRegion.Difference(prism(Offset.inward(outer.contour, cover), pose, top - bottom),
-            [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, top - bottom)]));
+        for (outer in band.contours) {
+          if (outer.depth % 2 == 0) {
+            var holes = band.contours.filter(hole -> hole.depth == outer.depth + 1 && G.inside(outer.contour,
+              hole.contour[0].start.x,
+              hole.contour[0].start.y));
+            var pose = F.translation(0, 0, bottom);
+            outers.push(CastingRegion.Difference(prism(Offset.inward(outer.contour, cover), pose, top - bottom),
+              [for (hole in holes) prism(Offset.outward(hole.contour, cover), pose, top - bottom)]));
+          }
         }
         sections.push(CastingRegion.Union(outers));
       }
@@ -245,7 +259,9 @@ class MoldCoreLayers {
       if (index > 0 && Math.abs(cells[index - 1].top - bottom) < EPS) bottom += gap / 2;
       if (index + 1 < cells.length && Math.abs(cells[index + 1].bottom - top) < EPS) top -= gap / 2;
       if (top
-        <= bottom) throw "Adhesive consumes EPS stock band " + cell.bottom + ".." + cell.top + " mm: " + featureId;
+        <= bottom) {
+        throw "Adhesive consumes EPS stock band " + cell.bottom + ".." + cell.top + " mm: " + featureId;
+      }
       var trimmed = CastingRegion.Intersection([
         cell.region,
         MoldRegions.box({x: 0, y: 0, z: bottom, width: bounds.width, depth: bounds.depth, height: top - bottom})
@@ -263,7 +279,9 @@ class MoldCoreLayers {
     }
     if (layers.length > 32) throw "Too many EPS stock pieces: " + featureId;
     if (MoldRegions.volume(CastingRegion.Difference(foam,
-      [work]), featureId) > EPS) throw "EPS lining escapes its access former: " + featureId;
+      [work]), featureId) > EPS) {
+      throw "EPS lining escapes its access former: " + featureId;
+    }
     var support = CoreSupports.specification(kind, r);
     if (kind == CoreSupport.CoreSupportKind.RegisteredFlange) {
       var root = kernel.prismaticSection(cells[0].region, {x: 0, y: 0, z: 1}, EPS, featureId);
@@ -307,7 +325,9 @@ class MoldCoreLayers {
       allowProfileSplit:Bool):CastingMoldCore {
     if (MoldRegions.volume(foam, featureId) <= EPS) throw "Covering consumes foam section";
     if (MoldRegions.volume(CastingRegion.Difference(foam,
-      [cavity]), featureId) > EPS) throw "Lined foam escapes its source cavity";
+      [cavity]), featureId) > EPS) {
+      throw "Lined foam escapes its source cavity";
+    }
     return {
       id: id,
       featureId: featureId,
@@ -320,9 +340,9 @@ class MoldCoreLayers {
   }
 
   /** Prisms allow trims on every stock plane. Drafted foam retains complete
-	 * cross-sections and can split only between wire-normal planes. Stock
-	 * allocation never redefines a source design cut.
-	 */
+   * cross-sections and can split only between wire-normal planes. Stock
+   * allocation never redefines a source design cut.
+   */
   static function tiles(foam:CastingRegion, id:String, r:ToolingRecipe, allowProfileSplit:Bool):Array<CoreCutting> {
     var bounds = MoldCores.stockBounds(foam, id);
     var rectangle = materia.casting.CastingProfiles.rectangle(bounds.x, bounds.y, bounds.width, bounds.depth);
@@ -352,7 +372,9 @@ class MoldCoreLayers {
     for (axis in 0...3) {
       var count = Math.ceil((sizes[axis] + gap) / (available[axis] + gap));
       if (!allowProfileSplit && axis != wireAxis
-        && count > 1) throw "Unsupported drafted EPS cross-profile tiling for the declared wire axis: " + id;
+        && count > 1) {
+        throw "Unsupported drafted EPS cross-profile tiling for the declared wire axis: " + id;
+      }
       if (count < 1 || count > 32 || total * count > 32) throw "Too many EPS stock pieces: " + id;
       counts.push(count);
       total *= count;
@@ -362,27 +384,38 @@ class MoldCoreLayers {
     }
     if (total == 1) return [whole];
     var result:Array<CoreCutting> = [];
-    for (x in 0...counts[0]) for (y in 0...counts[1]) for (z in 0...counts[2]) {
-      var cell = {
-        x: x * (steps[0] + gap),
-        y: y * (steps[1] + gap),
-        z: z * (steps[2] + gap),
-        width: steps[0],
-        depth: steps[1],
-        height: steps[2]
-      };
-      var material = CastingRegion.Intersection([whole.solid, MoldRegions.box(cell)]);
-      if (MoldRegions.volume(material, id) <= EPS) continue;
-      var cutting = CoreSupports.cutting({x: 0, y: 0, z: 0, width: cell.width, depth: cell.depth, height: cell.height},
-        r.coreWireAxis);
-      result.push({
-        solid: MoldRegions.moved(material, F.translation(-cell.x, -cell.y, -cell.z)),
-        block: cutting.block,
-        stockToMold: F.compose(whole.stockToMold, F.translation(cell.x, cell.y, cell.z)),
-        wireDirection: cutting.wireDirection,
-        entryFace: cutting.entryFace,
-        exitFace: cutting.exitFace
-      });
+    for (x in 0...counts[0]) {
+      for (y in 0...counts[1]) {
+        for (z in 0...counts[2]) {
+          var cell = {
+            x: x * (steps[0] + gap),
+            y: y * (steps[1] + gap),
+            z: z * (steps[2] + gap),
+            width: steps[0],
+            depth: steps[1],
+            height: steps[2]
+          };
+          var material = CastingRegion.Intersection([whole.solid, MoldRegions.box(cell)]);
+          if (MoldRegions.volume(material, id) <= EPS) continue;
+          var cutting = CoreSupports.cutting({
+            x: 0,
+            y: 0,
+            z: 0,
+            width: cell.width,
+            depth: cell.depth,
+            height: cell.height
+          },
+            r.coreWireAxis);
+          result.push({
+            solid: MoldRegions.moved(material, F.translation(-cell.x, -cell.y, -cell.z)),
+            block: cutting.block,
+            stockToMold: F.compose(whole.stockToMold, F.translation(cell.x, cell.y, cell.z)),
+            wireDirection: cutting.wireDirection,
+            entryFace: cutting.entryFace,
+            exitFace: cutting.exitFace
+          });
+        }
+      }
     }
     if (result.length == 0) throw "EPS stock contains no finished material: " + id;
     return result;

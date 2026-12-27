@@ -28,22 +28,22 @@ class VallderCatalogAxisChecks {
         registry),
       rows = SupplierJson.rows(cadkit.parametric.DocumentCodec.parseJsonObject(text), "recipes");
     var bound = 0;
-    for (row in rows) if ([
-      "machinekit.motion.linear-rail",
-      "machinekit.motion.linear-rail-block",
-      "machinekit.motion.screw-support-unit",
-      "machinekit.motion.sfu-nut",
-      "machinekit.motion.dsg-nut-housing",
-      "machinekit.motion.sfu-drawing-screw"
-    ].indexOf(SupplierJson.text(row, "type_id")) >= 0) {
-      var requested = new ComponentValues(),
-        required = SupplierJson.texts(row, "required_inputs"),
-        sku = SupplierJson.text(row, "sku");
-      for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
-      var component = bindings.create("vallder", sku, requested);
-      var type = component.componentType();
-      check(type != null && type.id == row.string("type_id"), "Registered supplier binding " + sku);
-      bound++;
+    for (row in rows) {
+      if ((switch SupplierJson.text(row, "type_id") {
+        case "machinekit.motion.linear-rail" | "machinekit.motion.linear-rail-block"
+          | "machinekit.motion.screw-support-unit" | "machinekit.motion.sfu-nut" | "machinekit.motion.dsg-nut-housing"
+          | "machinekit.motion.sfu-drawing-screw": true;
+        default: false;
+      })) {
+        var requested = new ComponentValues(),
+          required = SupplierJson.texts(row, "required_inputs"),
+          sku = SupplierJson.text(row, "sku");
+        for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
+        var component = bindings.create("vallder", sku, requested);
+        var type = component.componentType();
+        check(type != null && type.id == row.string("type_id"), "Registered supplier binding " + sku);
+        bound++;
+      }
     }
     // All 20 support sizes bind to the one screw-support recipe; SFU1605 lengths and nut to the SFU family recipes.
     check(bound == 65, "Expected 65 supplier bindings");
@@ -75,7 +75,9 @@ class VallderCatalogAxisChecks {
     var plan = new SourcingPlan();
     for (component in ([selected.rail, selected.block]:Array<MachineComponent>)) {
       var sku = component == selected.rail ? "1058001" : "1055001", source:Null<JsonObject> = null;
-      for (row in rows) if (row.string("sku") == sku) source = row;
+      for (row in rows) {
+        if (row.string("sku") == sku) source = row;
+      }
       if (source == null) throw "Missing supplier binding";
       var offer:SupplierOffer = {
         id: "vallder:" + sku,
@@ -97,9 +99,11 @@ class VallderCatalogAxisChecks {
     var sourcing = plan.lines(SourcingDocuments.procurement(axis));
     check(before == bom(axis), "Optional supplier selection preserves engineering BOM");
     var count = 0;
-    for (line in sourcing) if (line.selected != null) {
-      count++;
-      check(line.status == "review_required", "No invented stock/price/compatibility");
+    for (line in sourcing) {
+      if (line.selected != null) {
+        count++;
+        check(line.status == "review_required", "No invented stock/price/compatibility");
+      }
     }
     check(count == 2, "Vallder offers selected for shared rail/block recipes");
     var output = root + "/build/suppliers/configurable-axis/";
@@ -118,24 +122,26 @@ class VallderCatalogAxisChecks {
     if (definition == null) throw "Missing axis definition";
     for (j in 0...definition.joints.length) {
       var joint = definition.joints[j];
-      if (joint.id == "travel") definition.joints[j] = {
-        id: joint.id,
-        type: joint.type,
-        role: joint.role,
-        parent: joint.parent,
-        parentConnector: joint.parentConnector,
-        child: joint.child,
-        childConnector: joint.childConnector,
-        axis: joint.axis,
-        limits: joint.limits,
-        defaultValue: joint.defaultValue,
-        closureTolerance: joint.closureTolerance,
-        driven: true,
-        includePath: joint.includePath,
-        passive: joint.passive,
-        stop: joint.stop,
-        biasForce: joint.biasForce
-      };
+      if (joint.id == "travel") {
+        definition.joints[j] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: true,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     scene = {
       sheets: scene.sheets,

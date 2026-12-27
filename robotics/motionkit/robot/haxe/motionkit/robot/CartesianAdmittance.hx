@@ -33,10 +33,16 @@ class CartesianAdmittance {
     if (target == null || virtualMass == null || virtualMass.length != 6
       || damping == null || damping.length != 6 || !Math.isFinite(maxLinearSpeed) || !(maxLinearSpeed > 0)
       || !Math.isFinite(maxAngularSpeed) || !(maxAngularSpeed > 0) || !Math.isFinite(maxStepSeconds) || !(maxStepSeconds
-      > 0)) throw "Cartesian admittance needs a target wrench, six explicit gains and positive motion bounds";
-    for (index in 0...6) if (!Math.isFinite(virtualMass[index])
-      || !(virtualMass[index] > 0) || !Math.isFinite(damping[index])
-      || !(damping[index] > 0)) throw 'Cartesian admittance axis $index needs positive finite virtual mass and damping';
+      > 0)) {
+      throw "Cartesian admittance needs a target wrench, six explicit gains and positive motion bounds";
+    }
+    for (index in 0...6) {
+      if (!Math.isFinite(virtualMass[index])
+        || !(virtualMass[index] > 0) || !Math.isFinite(damping[index])
+        || !(damping[index] > 0)) {
+        throw 'Cartesian admittance axis $index needs positive finite virtual mass and damping';
+      }
+    }
     this.target = target;
     this.virtualMass = virtualMass.copy();
     this.damping = damping.copy();
@@ -51,7 +57,9 @@ class CartesianAdmittance {
     // Robot clocks are nanosecond-valued; converting their delta to seconds can
     // put a commissioned decimal period one nanosecond over its Float value.
     if (!Math.isFinite(dt) || !(dt > 0) || dt - maxStepSeconds
-      > 2e-9) throw 'Cartesian admittance timestep $dt s is outside its commissioned bound of $maxStepSeconds s';
+      > 2e-9) {
+      throw 'Cartesian admittance timestep $dt s is outside its commissioned bound of $maxStepSeconds s';
+    }
     var stepSeconds = Math.min(dt, maxStepSeconds);
     var desired = components(target), observed = components(measured), next = velocity.copy();
     for (index in 0...6) {
@@ -62,7 +70,9 @@ class CartesianAdmittance {
     }
     clampNorm(next, 0, maxLinearSpeed);
     clampNorm(next, 3, maxAngularSpeed);
-    for (value in next) if (!Math.isFinite(value)) throw "Cartesian admittance produced a non-finite correction";
+    for (value in next) {
+      if (!Math.isFinite(value)) throw "Cartesian admittance produced a non-finite correction";
+    }
     velocity = next;
     return new Twist6(next[0], next[1], next[2], next[3], next[4], next[5]);
   }

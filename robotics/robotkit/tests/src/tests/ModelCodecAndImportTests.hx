@@ -200,7 +200,9 @@ class ModelCodecAndImportTests {
       1.5);
     var missingDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasMissingRole = false;
-    for (value in missingDiagnostics) if (value.code == "RK_ROLE_JOINT") hasMissingRole = true;
+    for (value in missingDiagnostics) {
+      if (value.code == "RK_ROLE_JOINT") hasMissingRole = true;
+    }
     check(missingDiagnostics.length > 0 && hasMissingRole,
       "robot model validation rejects mechanism roles that reference missing joints");
     profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/lift",
@@ -209,7 +211,9 @@ class ModelCodecAndImportTests {
       1.5);
     var typeDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasTypeError = false;
-    for (value in typeDiagnostics) if (value.code == "RK_ROLE_TYPE") hasTypeError = true;
+    for (value in typeDiagnostics) {
+      if (value.code == "RK_ROLE_TYPE") hasTypeError = true;
+    }
     check(hasTypeError, "robot model validation rejects joint types that cannot fill a mechanism role");
     profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/left-wheel", 0.1, 0.5),
@@ -217,7 +221,9 @@ class ModelCodecAndImportTests {
       1.5);
     var duplicateDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasDuplicateRole = false;
-    for (value in duplicateDiagnostics) if (value.code == "RK_ROLE_DUPLICATE") hasDuplicateRole = true;
+    for (value in duplicateDiagnostics) {
+      if (value.code == "RK_ROLE_DUPLICATE") hasDuplicateRole = true;
+    }
     check(hasDuplicateRole, "robot model validation rejects assigning one joint to multiple mechanism roles");
 
     // Each wheel's direction comes from its joint axis in the base frame: a right wheel
@@ -248,8 +254,12 @@ class ModelCodecAndImportTests {
     rightWheel.axis = [0.0, 0.0, 1.0];
     var axisDiagnostics = RobotRuntimeCompiler.validate(model, profile);
     var hasAxisError = false;
-    for (value in axisDiagnostics) if (value.code == "RK_ROLE_WHEEL_AXIS"
-      && value.path == "mobileBase.drive.rightWheelJointId") hasAxisError = true;
+    for (value in axisDiagnostics) {
+      if (value.code == "RK_ROLE_WHEEL_AXIS"
+        && value.path == "mobileBase.drive.rightWheelJointId") {
+        hasAxisError = true;
+      }
+    }
     check(hasAxisError, "robot model validation rejects a wheel joint that does not turn about the lateral axis");
     rightWheel.axis = [0.0, 1.0, 0.0];
   }
@@ -317,12 +327,14 @@ class ModelCodecAndImportTests {
       3e-5,
       1.26,
       new robotkit.model.TorqueSpeedCurve([0.0, 100.0, 400.0], [1.26, 1.26, 0.315]));
-    if (source.actuators.length > 1) source.actuators[1].drive = new robotkit.model.ActuatorDrive.ServoDrive(0.64,
-      1.9,
-      314.0,
-      500.0,
-      2e-5,
-      4096.0);
+    if (source.actuators.length > 1) {
+      source.actuators[1].drive = new ServoDrive(0.64,
+        1.9,
+        314.0,
+        500.0,
+        2e-5,
+        4096.0);
+    }
 
     check(!RobotModelCodec.encode(source).toString().contains('"assumed"'),
       "models without provenance keep the field absent");
@@ -377,7 +389,7 @@ class ModelCodecAndImportTests {
     function withSchemaVersion(version:Int):std.json.JsonValue return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (entry in profileJson)
         new std.json.JsonField(entry.name,
-        entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(version)) : entry.value)
+        entry.name == "schemaVersion" ? std.json.JsonValue.Integer(Int64.ofInt(version)) : entry.value)
     ]));
     var oldProfileError = "";
     try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(0)) catch (error:Exception) oldProfileError =
@@ -478,7 +490,7 @@ class ModelCodecAndImportTests {
       var restoredServo = restored.actuators[1].drive;
       check(restoredServo != null && restoredServo.kind() == "servo" && restoredServo.peakTorque() == 1.9
         && cast(restoredServo,
-        robotkit.model.ActuatorDrive.ServoDrive).encoderCounts == 4096.0
+        ServoDrive).encoderCounts == 4096.0
         && restored.actuators[1].requireEffort() == 1.9,
         "RobotModel codec preserves a servo's drive");
     }
@@ -652,8 +664,10 @@ class ModelCodecAndImportTests {
       CollisionGeometry.Mesh(points, [0, 1, 2]),
       CollisionGeometry.HalfSpace(0, 0, 1, 0),
       CollisionGeometry.HeightField(1, 1, [0.0, 0, 0, 0], 2, -1)
-    ]) check(new CollisionShape(geometry).validate() != null,
-      "scene geometry is rejected on links");
+    ]) {
+      check(new CollisionShape(geometry).validate() != null,
+        "scene geometry is rejected on links");
+    }
     shape.inflation = -0.001;
     check(shape.validate() != null, "negative link inflation is rejected");
   }
@@ -665,13 +679,13 @@ class ModelCodecAndImportTests {
     rotor.mass = 1;
     rotor.inertiaTensor = [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01];
     var joint = model.addJoint(new Joint("shaft", JointType.Continuous, root, rotor, "shaft"));
-    joint.limits = new robotkit.model.JointLimits(-100, 100, 20, 5);
+    joint.limits = new JointLimits(-100, 100, 20, 5);
     var motor = model.addActuator(new Actuator("motor", 5, 20, Transmission.SimpleTransmission(joint.id, 1, 0)));
     motor.drive = new ServoDrive(2, 5, 10, 20, 0.001, 1000);
     motor.servoStiffness = 1000;
     motor.servoDamping = 10;
     motor.positionLoopRate = 2000;
-    var contact = model.addSensor(new robotkit.model.Sensor("released", "brake_released", 0, "released"));
+    var contact = model.addSensor(new Sensor("released", "brake_released", 0, "released"));
     contact.joint = joint.id;
     model.brakes.push(new robotkit.model.Brake("brake", joint.id, "brake.release", contact.id, 4, 0.05, 0.03, 250, 30));
     var profile = new robotkit.profile.RobotProfile();
@@ -709,7 +723,7 @@ class ModelCodecAndImportTests {
     var turn = model.addJoint(new Joint("turn", JointType.Continuous, base, arm));
     turn.limits = new JointLimits(-1e9, 1e9);
     var servo = new Actuator("servo", null, null, Transmission.SimpleTransmission("turn", 1.0, 0.0));
-    servo.drive = new robotkit.model.ActuatorDrive.ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
+    servo.drive = new ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
     model.addActuator(servo);
     var plain = RobotModelCodec.encode(model).toString();
     check(plain.contains('"13:encoders",null'), "a model without encoders writes null");
@@ -770,8 +784,10 @@ class ModelCodecAndImportTests {
    */
   static function testMjcfWalkerImport():Void {
     var path = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/mjcf/walker.robot.json";
-    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/mjcf/walker.robot.json";
+    if (!std.fs.Files.metadata(path).isOk()) {
+      path = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/mjcf/walker.robot.json";
+    }
     var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
     equal(model.floatingBase, true, "an MJCF free joint imports as a floating base");
     equal(model.links.length, 4, "every MJCF body imports as a link");
@@ -832,8 +848,10 @@ class ModelCodecAndImportTests {
   /** UrdfLoader on fixtures/urdf/walker.urdf, checked against the values authored there. */
   static function testUrdfWalkerImport():Void {
     var path = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/urdf/walker.urdf";
-    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/urdf/walker.urdf";
+    if (!std.fs.Files.metadata(path).isOk()) {
+      path = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/urdf/walker.urdf";
+    }
     var loaded = robotkit.model.urdf.UrdfLoader.load(std.fs.Files.readText(path).unwrap());
     var model = loaded.model;
     equal(model.name, "walker-urdf", "URDF robot name");

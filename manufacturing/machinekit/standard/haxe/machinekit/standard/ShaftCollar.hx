@@ -65,10 +65,12 @@ class ShaftCollar extends MachineComponent {
 
   private function new(spec:ShaftCollarSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter) || !(spec.width
-      > 0)) throw 'Shaft collar for ${Dimension.format(spec.boreDiameter)} mm shaft has inconsistent dimensions';
+      > 0)) {
+      throw 'Shaft collar for ${Dimension.format(spec.boreDiameter)} mm shaft has inconsistent dimensions';
+    }
     var bore = Dimension.format(spec.boreDiameter);
     var designation = 'COLLAR-$bore';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
+    super(codeOnly ? MachineComponent.customDesignation("SHAFT-COLLAR", spec) : designation,
       'Shaft collar for $bore mm shaft, ${spec.setScrew} set screw',
       "steel",
       codeOnly);

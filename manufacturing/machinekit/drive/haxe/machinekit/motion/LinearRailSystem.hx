@@ -18,10 +18,11 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 class LinearRailSystem {
   static final table = new machinekit.cache.Once<Catalog<LinearRailProfileSpec>>();
 
-  public static inline var HIWIN_MG =
+  public static inline final HIWIN_MG =
     "https://damencnc.com/userdata/file/3455-3_HIWIN_MGN_and_MGW_Product_Catalog_2023.pdf";
-  public static inline var HIWIN_2008 = "https://www.lm76.com/Hiwin%20Linear%20Guideway%20Catalog_G99TE13-0809_opt.pdf";
-  public static inline var HIWIN_2024 = "https://www.hiwin.com/wp-content/uploads/HIWIN-Linear-Guideway-Catalog.pdf";
+  public static inline final HIWIN_2008 =
+    "https://www.lm76.com/Hiwin%20Linear%20Guideway%20Catalog_G99TE13-0809_opt.pdf";
+  public static inline final HIWIN_2024 = "https://www.hiwin.com/wp-content/uploads/HIWIN-Linear-Guideway-Catalog.pdf";
 
   static final HG_TABLE_FIELDS = [
     "railWidth",
@@ -151,9 +152,9 @@ class LinearRailSystem {
   }
 
   /**
-	 * HIWIN's own figures where we have them, after the Vallder rating that sizing uses: Vallder (and the HG clones
-	 * reviewed with it) reproduce the 2008 edition, which the 2024 edition raises by 30 to 50 %.
-	 */
+   * HIWIN's own figures where we have them, after the Vallder rating that sizing uses: Vallder (and the HG clones
+   * reviewed with it) reproduce the 2008 edition, which the 2024 edition raises by 30 to 50 %.
+   */
   static function hiwinRatings(designation:String):Array<LinearRailRating> {
     function edition(source:String, reference:String, c:Float, c0:Float):LinearRailRating return {
       source: source,
@@ -247,7 +248,9 @@ class LinearRailSystem {
   public function new(spec:LinearRailProfileSpec, railLength:Float, blockCount:Int = 1) {
     if (blockCount < 1) throw "Linear rail guide needs at least one block";
     if (!(railLength > spec.railEndMargin
-      * 2 + spec.blockLength)) throw "Linear rail length must leave room for a block and both end margins";
+      * 2 + spec.blockLength)) {
+      throw "Linear rail length must leave room for a block and both end margins";
+    }
     this.spec = spec;
     this.railLength = railLength;
     this.blockCount = blockCount;
@@ -255,8 +258,12 @@ class LinearRailSystem {
     travelMax = railLength - spec.railEndMargin - spec.blockLength / 2;
     stroke = travelMax - travelMin;
     if (!(stroke > 0)) throw "Linear rail guide needs a positive stroke";
-    for (i in 0...blockCount) if (travelMin + i * spec.blockLength
-      > travelMax + 1e-9) throw "Linear rail is too short for the requested blocks";
+    for (i in 0...blockCount) {
+      if (travelMin + i * spec.blockLength
+        > travelMax + 1e-9) {
+        throw "Linear rail is too short for the requested blocks";
+      }
+    }
     rail = LinearRail.metric(spec.designation, railLength);
     blocks = [for (_ in 0...blockCount) LinearRailBlock.metric(spec.designation)];
   }
@@ -264,7 +271,7 @@ class LinearRailSystem {
   function initialTravel(index:Int):Float return travelMin + index * spec.blockLength;
 
   /** Build a kinematic guide model with one prismatic joint per block. Joint coordinates are
-	 * measured from the rail's axis connector and constrained to the usable stroke. */
+   * measured from the rail's axis connector and constrained to the usable stroke. */
   public function assembly():AssemblyModel {
     var model = new AssemblyModel();
     rail.addTo(model, "rail");

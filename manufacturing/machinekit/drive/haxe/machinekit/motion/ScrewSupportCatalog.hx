@@ -65,9 +65,9 @@ class ScrewSupportCatalog {
   }
 
   /**
-	 * The usual bearing of each size: an angular-contact pair (70xx/72xx AC) at fixed ends, a shielded deep-groove
-	 * bearing at floating ends, by journal bore. HZMotion's drawings name the same bearings for BF12, BF15 and FK12.
-	 */
+   * The usual bearing of each size: an angular-contact pair (70xx/72xx AC) at fixed ends, a shielded deep-groove
+   * bearing at floating ends, by journal bore. HZMotion's drawings name the same bearings for BF12, BF15 and FK12.
+   */
   static function bearing(fixed:Bool, bore:Float):String return fixed ? switch Math.round(bore) {
     case 10:
       "7000AC";
@@ -117,7 +117,7 @@ class ScrewSupportCatalog {
         pitch: Math.abs(holes[0].x - holes[1].x),
         longitudinalPitch: 0,
         counterbore: holes[0].diameter,
-        bearing: s.bearing != null ? s.bearing : bearing(false, s.shaftBore),
+        bearing: s.bearing ?? bearing(false, s.shaftBore),
         sources: [hzmotion]
       };
     }
@@ -146,21 +146,26 @@ class ScrewSupportCatalog {
       pitch: v.pitch,
       longitudinalPitch: v.longitudinalPitch,
       counterbore: v.counterbore,
-      bearing: hzBearing != null ? hzBearing : bearing(fixed, v.bore),
+      bearing: hzBearing ?? bearing(fixed, v.bore),
       sources: sources
     };
   }
 
   /**
-	 * HZMotion's evidence for a plain support it publishes. Its drawings and STEP files use the foot frame (base at
-	 * y = 0, front face at z = 0); the support frame has the shaft at the origin and is centred along it.
-	 */
+   * HZMotion's evidence for a plain support it publishes. Its drawings and STEP files use the foot frame (base at
+   * y = 0, front face at z = 0); the support frame has the shaft at the origin and is centred along it.
+   */
   static function hzmotionSource(model:String):Null<ScrewSupportSource> {
-    if (["BF12", "BF15", "FK12", "EF12"].indexOf(model) < 0) return null;
+    if ((switch model {
+      case "BF12" | "BF15" | "FK12" | "EF12": false;
+      default: true;
+    })) {
+      return null;
+    }
     var s = HzMotionCatalog.get(model), base = s.family != "FK";
     var toSupport = base ? AssemblyFrames.translation(0, -s.shaftHeight, -s.length / 2) : AssemblyFrames.identity();
     var holeDiameter = s.baseHoles.length > 0 ? s.baseHoles[0].diameter : 4.5;
-    if (HzMotionCatalog.cadModels().indexOf(model) >= 0) {
+    if (HzMotionCatalog.cadModels().contains(model)) {
       var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
       var boltSeat:Null<Float> = asset.interfaces != null && asset.interfaces.boltSeatY != null
         ? asset.interfaces.boltSeatY : null;

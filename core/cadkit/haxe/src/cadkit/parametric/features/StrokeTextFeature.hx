@@ -43,13 +43,14 @@ class StrokeTextFeature extends Feature {
     if (text == "") throw new ParametricError("stroke text needs characters");
     this.text = text;
     this.mirror = mirror;
-    new Parameter(this, "text.height", height, 0.0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.stroke", stroke, 0.0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.z0", z0, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.z1", z1, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.x", x, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.y", y, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "text.rotation", rotation, -1e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "text.height", height, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.stroke", stroke, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.z0", z0, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.z1", z1, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.x", x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.y", y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "text.rotation", rotation, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
   }
 
   override public function serializationType():String return "stroke-text";

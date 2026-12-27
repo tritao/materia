@@ -16,7 +16,9 @@ class TravelEnvelope {
   public function new(lower:Vec3, upper:Vec3) {
     if (lower == null || upper == null || !Math.isFinite(lower.x) || !Math.isFinite(lower.y) || !Math.isFinite(lower.z)
       || !Math.isFinite(upper.x) || !Math.isFinite(upper.y) || !Math.isFinite(upper.z) || lower.x >= upper.x
-      || lower.y >= upper.y || lower.z >= upper.z) throw "machine travel envelope needs finite ordered bounds";
+      || lower.y >= upper.y || lower.z >= upper.z) {
+      throw "machine travel envelope needs finite ordered bounds";
+    }
     this.lower = lower;
     this.upper = upper;
   }
@@ -46,10 +48,12 @@ class TravelEnvelope {
         var values = [point.x, point.y, point.z];
         var lows = [lower.x, lower.y, lower.z];
         var highs = [upper.x, upper.y, upper.z];
-        for (axis in 0...3) if (values[axis] < lows[axis] - 1e-9 || values[axis] > highs[axis] + 1e-9) {
-          violations.push(new TravelViolation(axis, values[axis], lows[axis], highs[axis], span));
-          out = true;
-          break;
+        for (axis in 0...3) {
+          if (values[axis] < lows[axis] - 1e-9 || values[axis] > highs[axis] + 1e-9) {
+            violations.push(new TravelViolation(axis, values[axis], lows[axis], highs[axis], span));
+            out = true;
+            break;
+          }
         }
         if (out) break;
       }

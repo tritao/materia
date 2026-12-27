@@ -22,13 +22,15 @@ class CircuitBreaker extends AssumedCatalogComponent {
     positive(["ratedCurrent", "ratedVoltage", "breakingCapacity", "poleWidth", "depth", "height"]);
     require(parameterCount("poles") > 0, "breaker needs poles");
     addConnector("din", Mount, F.translation(0, 0, 0));
-    for (name in ["line", "load"]) addPort({
-      name: name,
-      kind: ElectricalPower,
-      role: name == "line" ? Consumer : Supply,
-      iface: Plug("power", parameterCount("poles")),
-      required: true
-    });
+    for (name in ["line", "load"]) {
+      addPort({
+        name: name,
+        kind: ElectricalPower,
+        role: name == "line" ? Consumer : Supply,
+        iface: Plug("power", parameterCount("poles")),
+        required: true
+      });
+    }
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.power.circuit-breaker",

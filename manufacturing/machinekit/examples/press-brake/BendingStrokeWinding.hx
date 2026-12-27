@@ -12,23 +12,30 @@ class BendingStrokeWinding {
         samples:Array<Array<Float>>
       } {
     if (arm == null || lifts == null || approach == null || reference == null || stroke == null || stroke.length == 0
-      || arm.dofCount() != 6 || approach.length != 6 || reference.length != 6)
+      || arm.dofCount() != 6 || approach.length != 6 || reference.length != 6) {
       throw "Bending winding needs a six-axis approach, reference and complete checked stroke";
+    }
     for (q in [approach, reference].concat(stroke)) {
       if (q == null || q.length != 6) throw "Bending winding received an incomplete configuration";
-      for (v in q) if (!Math.isFinite(v)) throw "Bending winding requires finite configurations";
+      for (v in q) {
+        if (!Math.isFinite(v)) throw "Bending winding requires finite configurations";
+      }
     }
     var chosen:Null<{entry:Array<Float>, samples:Array<Array<Float>>}> = null;
     var best = Math.POSITIVE_INFINITY;
     for (lift in lifts.enumerate(approach)) {
       if (BendingRobotGripCheck.marginFailure(arm, lift.q) != null
-        || !preservesGeometry(arm, approach, lift.q)) continue;
+        || !preservesGeometry(arm, approach, lift.q)) {
+        continue;
+      }
       var shift = [for (i in 0...6) lift.q[i] - approach[i]];
-      var samples = [for (q in stroke)[for (i in 0...6) q[i] + shift[i]]];
+      var samples = [for (q in stroke) [for (i in 0...6) q[i] + shift[i]]];
       var valid = true;
-      for (q in samples) if (BendingRobotGripCheck.marginFailure(arm, q) != null) {
-        valid = false;
-        break;
+      for (q in samples) {
+        if (BendingRobotGripCheck.marginFailure(arm, q) != null) {
+          valid = false;
+          break;
+        }
       }
       if (!valid) continue;
       var cost = 0.0;

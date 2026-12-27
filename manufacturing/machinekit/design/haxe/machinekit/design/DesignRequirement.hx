@@ -47,27 +47,27 @@ typedef DesignJointValue = materia.assembly.AssemblyDefinition.AssemblyJointCoor
     pose:Array<DesignJointValue>,
     obstacles:DesignObstacles);
   /** id identifies this assembly occurrence; relationship.id identifies the
-	 * design relationship referenced by the source interfaces, across occurrences.
-	 */
+   * design relationship referenced by the source interfaces, across occurrences.
+   */
   @:id(3) InterfaceAlignment(id:String, relationship:materia.casting.InterfaceRelationship);
   @:id(4) FoundationConnection(id:String, joint:materia.casting.FoundationJoint);
   /** Nominal hole/connector axes; physical metrology is a separate requirement. */
   @:id(5) Coaxial(id:String, first:DesignReference, second:DesignReference, toleranceMm:Float);
   /**
-	 * The service removal of `members` (a part with whatever travels with it): they move along `steps` in turn, at joint
-	 * values `pose`, with `prerequisites` already taken away (hatches, covers, the motor before the screw). The screws
-	 * that hold the removed and the prerequisite members are taken away too. `AssemblyIntegrity` sweeps it against the
-	 * rest and reports `integrity.service.<id>`.
-	 */
+   * The service removal of `members` (a part with whatever travels with it): they move along `steps` in turn, at joint
+   * values `pose`, with `prerequisites` already taken away (hatches, covers, the motor before the screw). The screws
+   * that hold the removed and the prerequisite members are taken away too. `AssemblyIntegrity` sweeps it against the
+   * rest and reports `integrity.service.<id>`.
+   */
   @:id(6) ServiceRemoval(id:String,
     members:Array<String>,
     steps:Array<ServiceStep>,
     prerequisites:Array<String>,
     pose:Array<DesignJointValue>);
   /**
-	 * A channel (a trench, a cavity in member `channel`) that way covers protect. The chips and coolant that pass the covers
-	 * must be able to leave it: `drain` is absent when the design states no way out, which `AssemblyIntegrity` reports
-	 * (`integrity.drain.<id>`).
-	 */
+   * A channel (a trench, a cavity in member `channel`) that way covers protect. The chips and coolant that pass the covers
+   * must be able to leave it: `drain` is absent when the design states no way out, which `AssemblyIntegrity` reports
+   * (`integrity.drain.<id>`).
+   */
   @:id(7) GuardedChannel(id:String, channel:String, covers:Array<String>, drain:Array<ChannelDrain>);
 }

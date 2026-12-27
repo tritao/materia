@@ -43,9 +43,9 @@ import std.bytes.Bytes;
  *     --depth-capture --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [--max-crowded-lines=F] [editor launch args]
  */
 @:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {
-  static inline var TIMEOUT_SECONDS = 900.0;
+  static inline final TIMEOUT_SECONDS = 900.0;
   /** The largest share of the windows with lines (see lineInk) that lines may crowd. */
-  static inline var MAX_CROWDED_LINES = 0.02;
+  static inline final MAX_CROWDED_LINES = 0.02;
 
   public static function main():Int return run(std.process.Environment.arguments());
 
@@ -54,22 +54,28 @@ import std.bytes.Bytes;
     var focusLimit = DepthPrecision.FOCUS_STEP_PIXELS * 1.01, maxLimit = Math.POSITIVE_INFINITY;
     var crowdedLimit = MAX_CROWDED_LINES;
     var presentationCamera = false;
-    var probes:Array<Array<Int>> = [];
-    var boundsFilters:Array<String> = [];
+    final probes:Array<Array<Int>> = [];
+    final boundsFilters:Array<String> = [];
     for (arg in cliArgs) {
       if (arg.startsWith("--state=")) statePath = arg.removePrefix("--state=");
       else if (arg.startsWith("--out=")) out = arg.removePrefix("--out=");
-      else if (arg.startsWith("--max-focus-step-px=")) focusLimit =
-        Float.parse(arg.removePrefix("--max-focus-step-px=").trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--max-crowded-lines=")) crowdedLimit =
-        Float.parse(arg.removePrefix("--max-crowded-lines=").trim()).unwrapOr(Math.NaN);
-      else if (arg.startsWith("--max-step-px=")) maxLimit =
-        Float.parse(arg.removePrefix("--max-step-px=").trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--max-focus-step-px=")) {
+        focusLimit =
+          Float.parse(arg.removePrefix("--max-focus-step-px=").trim()).unwrapOr(Math.NaN);
+      }
+      else if (arg.startsWith("--max-crowded-lines=")) {
+        crowdedLimit =
+          Float.parse(arg.removePrefix("--max-crowded-lines=").trim()).unwrapOr(Math.NaN);
+      }
+      else if (arg.startsWith("--max-step-px=")) {
+        maxLimit =
+          Float.parse(arg.removePrefix("--max-step-px=").trim()).unwrapOr(Math.NaN);
+      }
       else if (arg == "--presentation-camera") presentationCamera = true;
       else if (arg.startsWith("--bounds=")) boundsFilters.push(arg.removePrefix("--bounds="));
       else if (arg.startsWith("--probe=")) {
-        var xy = arg.removePrefix("--probe=").split(",");
-        var px = (switch Int.parse(xy[0].trim()) {
+        final xy = arg.removePrefix("--probe=").split(",");
+        final px = (switch Int.parse(xy[0].trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         }), py = (switch Int.parse(xy[1].trim()) {
@@ -79,37 +85,41 @@ import std.bytes.Bytes;
         if (px == null || py == null) throw 'Invalid --probe argument: $arg';
         probes.push([px, py]);
       }
-        else launch.push(arg);
+      else {
+        launch.push(arg);
+      }
     }
     if (statePath == null || out == null) throw "DepthCapture requires --state=FILE and --out=DIR";
-    var state = ViewportStates.decode(std.fs.Files.readText(statePath).unwrap());
+    final state = ViewportStates.decode(std.fs.Files.readText(statePath).unwrap());
     if (state.project != null) launch.push("--project=" + state.project);
-    var outDir:String = out;
+    final outDir:String = out;
     std.fs.Files.createDirectory(outDir).unwrap();
 
-    var live = app.Main.open(launch), started = std.time.Clock.unixTime();
+    final live = app.Main.open(launch), started = std.time.Clock.unixTime();
     var crowding = 0.0;
     var phase = 0, settleFrames = 0, summary:Null<ViewportDepthSummary> = null;
     while (live.tick()) {
       if (std.time.Clock.unixTime() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
-      var editor = app.Main.liveEditor;
+      final editor = app.Main.liveEditor;
       if (editor == null || editor.openingProject() || editor.projectVariants.isLoading()
-        || editor.documents.blocked()) continue;
+        || editor.documents.blocked()) {
+        continue;
+      }
       // Without its project the view is empty, and an empty view passes every check.
       if (editor.startFailure != null) throw editor.startFailure;
-      var viewport = editor.perspectiveViewport;
+      final viewport = editor.perspectiveViewport;
       if (viewport == null) continue;
       switch phase {
         case 0:
           // Open what the state names.
-          var variant = state.variant;
+          final variant = state.variant;
           if (variant != null && editor.session.projectVariant != variant) {
             // The project lists its variants once its entrypoint has compiled.
-            if (editor.projectVariants.snapshot().variants.filter(v -> v.id == variant).length == 1)
+            if (editor.projectVariants.snapshot().variants.count(v -> v.id == variant) == 1)
               editor.projectVariants.select(variant);
             continue;
           }
-          var document = state.document;
+          final document = state.document;
           if (document != null) {
             editor.documents.requestOpenPath(document);
             if (editor.documents.error != null) throw editor.documents.error;
@@ -118,41 +128,49 @@ import std.bytes.Bytes;
         case 1:
           if (state.presentation != null && viewport.presentation == null) continue;
           if (presentationCamera
-            && state.presentation == null) throw "--presentation-camera needs a presentation in the state";
+            && state.presentation == null) {
+            throw "--presentation-camera needs a presentation in the state";
+          }
           viewport.applyViewState(state);
           if (presentationCamera) viewport.pendingViewState = null;
           phase = 2;
         case 2:
           if (viewport.viewStatePending()
-            || (viewport.presentation != null && viewport.presentationCameraDirty)) continue;
+            || (viewport.presentation != null && viewport.presentationCameraDirty)) {
+            continue;
+          }
           // Let the frame that follows the camera publish its presentation poses.
           if (++settleFrames < 3) continue;
-          var width = Math.min(2048, Math.ceil(state.width)).toInt();
-          var height = Math.min(2048, Math.ceil(state.height)).toInt();
-          var depth = viewport.captureDepth(width, height);
-          var limit = DepthPrecision.FOCUS_STEP_PIXELS;
+          final width = Math.min(2048, Math.ceil(state.width)).toInt();
+          final height = Math.min(2048, Math.ceil(state.height)).toInt();
+          final depth = viewport.captureDepth(width, height);
+          final limit = DepthPrecision.FOCUS_STEP_PIXELS;
           for (probe in probes) probeStrokes(editor, viewport, depth, probe[0], probe[1]);
-          for (filter in boundsFilters) for (item in editor.scene.items()) if (item.id.contains(filter)) {
-            var t = viewport.displayTransform(item);
-            var hx = Math.abs(item.width) / 2, hy = Math.abs(item.height) / 2, hz = Math.abs(item.depth) / 2;
-            var c = [t.element(12), t.element(13), t.element(14)];
-            var e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy
-              + Math.abs(t.element(8 + r)) * hz];
-            println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
+          for (filter in boundsFilters) {
+            for (item in editor.scene.items()) {
+              if (item.id.contains(filter)) {
+                final t = viewport.displayTransform(item);
+                final hx = Math.abs(item.width) / 2, hy = Math.abs(item.height) / 2, hz = Math.abs(item.depth) / 2;
+                final c = [t.element(12), t.element(13), t.element(14)];
+                final e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy
+                  + Math.abs(t.element(8 + r)) * hz];
+                println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
+              }
+            }
           }
           std.fs.Files.write(outDir + "/depth.png", depthImage(depth)).unwrap();
           std.fs.Files.write(outDir + "/steps.png", stepImage(depth, limit)).unwrap();
           std.fs.Files.write(outDir + "/window-depth.f32", depth.windowBytes()).unwrap();
           if (depth.hasSurfaceIds()) std.fs.Files.write(outDir + "/faces.png", faceImage(depth)).unwrap();
-          var drawn = viewport.captureFrame(width, height);
+          final drawn = viewport.captureFrame(width, height);
           std.fs.Files.write(outDir + "/frame.png", materia.image.Png.rgba(width, height, drawn)).unwrap();
           // The same frame without edge strokes separates stroke artefacts from surface ones.
-          var edges = editor.scene.cadEdgeMode;
+          final edges = editor.scene.cadEdgeMode;
           editor.scene.setCadEdgeMode(Shaded);
-          var shaded = viewport.captureFrame(width, height);
+          final shaded = viewport.captureFrame(width, height);
           std.fs.Files.write(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, shaded)).unwrap();
           editor.scene.setCadEdgeMode(edges);
-          var density = strokeDensity(editor, viewport, depth), ink = lineInk(drawn, shaded, width, height);
+          final density = strokeDensity(editor, viewport, depth), ink = lineInk(drawn, shaded, width, height);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
           std.fs.Files.writeText(outDir + "/density.json",
             std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -165,10 +183,10 @@ import std.bytes.Bytes;
           println('depth-capture lines: ${ink.windows} windows with lines, ${ink.crowded} over 60% ink, most ${ink.most}');
           crowding = ink.windows == 0 ? 0.0 : ink.crowded / ink.windows;
           println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
-          var result = depth.summary(limit);
+          final result = depth.summary(limit);
           std.fs.Files.writeText(outDir + "/summary.json",
             std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
-          var replayed = viewport.viewState();
+          final replayed = viewport.viewState();
           replayed.width = state.width;
           replayed.height = state.height;
           if (state.project != null) replayed.project = state.project;
@@ -181,7 +199,7 @@ import std.bytes.Bytes;
       }
     }
     live.close();
-    var result = summary;
+    final result = summary;
     if (result == null) throw "The editor closed before the depth was captured";
     var failed = false;
     if (result.focusStepPixels > focusLimit) {
@@ -211,11 +229,13 @@ import std.bytes.Bytes;
       var column = 0;
       while (column + 8 <= width) {
         var total = 0.0;
-        for (y in row...row + 8) for (x in column...column + 8) {
-          var i = (y * width + x) * 4 + 1, before = shaded.get(i), after = drawn.get(i);
-          if (before != after) total += Math.abs(after - before) / (after < before ? before : 255 - before);
+        for (y in row...row + 8) {
+          for (x in column...column + 8) {
+            final i = (y * width + x) * 4 + 1, before = shaded.get(i), after = drawn.get(i);
+            if (before != after) total += Math.abs(after - before) / (after < before ? before : 255 - before);
+          }
         }
-        var share = total / 64;
+        final share = total / 64;
         if (share > 0.02) windows++;
         if (share > 0.6) crowded++;
         if (share > most) most = share;
@@ -228,10 +248,10 @@ import std.bytes.Bytes;
 
   /** The view-projection the capture rendered with, at its own size, column-major. */
   static function captureViewProjection(viewport:app.EditorPerspectiveViewport, depth:ViewportDepth):Array<Float> {
-    var shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
+    final shownWidth = viewport.viewportWidth, shownHeight = viewport.viewportHeight;
     viewport.updateViewportSize(depth.width, depth.height);
     viewport.fitCameraClipRange();
-    var vp = viewport.camera.viewProjection(depth.width / depth.height);
+    final vp = viewport.camera.viewProjection(depth.width / depth.height);
     viewport.updateViewportSize(shownWidth, shownHeight);
     viewport.fitCameraClipRange();
     return [for (i in 0...16) vp.element(i)];
@@ -253,20 +273,20 @@ import std.bytes.Bytes;
         shared:Int,
         crowded:Int
       } {
-    var width = depth.width, height = depth.height, m = captureViewProjection(viewport, depth);
+    final width = depth.width, height = depth.height, m = captureViewProjection(viewport, depth);
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
       + m[12 + r]];
-    var horizontal = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
-    var counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
+    final horizontal = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
+    final counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
     var edge = 0, scene = editor.scene;
     for (item in scene.items()) {
-      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+      final runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
         null;
       if (runtime == null) continue;
-      var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
+      final entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
-      var t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
-      var scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
+      final t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
+      final scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
         + Math.sqrt(tm[4] * tm[4] + tm[5] * tm[5] + tm[6] * tm[6])
         + Math.sqrt(tm[8] * tm[8] + tm[9] * tm[9] + tm[10] * tm[10])) / 3;
       function world(x:Float, y:Float, z:Float):Array<Float>
@@ -275,29 +295,31 @@ import std.bytes.Bytes;
           tm[1] * x + tm[5] * y + tm[9] * z + tm[13],
           tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
         ];
-      var edgeNumbers = new Map<Int, Int>();
+      final edgeNumbers = new Map<Int, Int>();
       for (stroke in @:privateAccess entry.data.cadStrokes) {
         var known = edgeNumbers.get(stroke.id), number = 0;
         if (known == null) {
           edge++;
           number = edge;
           edgeNumbers.set(stroke.id, number);
-        } else number = known;
-        var q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
-        var ca = clip(a), cb = clip(b);
+        } else {
+          number = known;
+        }
+        final q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
+        final ca = clip(a), cb = clip(b);
         if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
-        var ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
-        var bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
-        var steps = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2)).toInt();
+        final ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
+        final bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
+        final steps = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2)).toInt();
         if (steps > 100000) continue;
         for (k in 0...steps + 1) {
-          var u = k / steps, x = (ax + u * (bx - ax)).toInt(), y = (ay + u * (by - ay)).toInt();
+          final u = k / steps, x = (ax + u * (bx - ax)).toInt(), y = (ay + u * (by - ay)).toInt();
           if (x < 0 || y < 0 || x >= width || y >= height || !depth.covered(x, y)) continue;
-          var index = y * width + x;
+          final index = y * width + x;
           if (last[index] == number) continue;
           // Screen-linear u to the segment's own parameter, then its distance along the view axis there.
-          var s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]), w = (1 - s) * ca[3] + s * cb[3];
-          var pixel = 2 * w / Math.max(horizontal * width, 1e-12);
+          final s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]), w = (1 - s) * ca[3] + s * cb[3];
+          final pixel = 2 * w / Math.max(horizontal * width, 1e-12);
           if (Math.abs(w - depth.viewDepth(x, y)) > Math.max(2 * pixel, 1e-4)) continue;
           if (stroke.step > 0.0 && stroke.step * scale / pixel < 0.5) continue;
           last[index] = number;
@@ -307,7 +329,7 @@ import std.bytes.Bytes;
     }
     var pixels = 0, single = 0, shared = 0, crowded = 0, rgba = Bytes.alloc(width * height * 4);
     for (i in 0...width * height) {
-      var n = counts[i], colour = n == 0 ? 0x000000 : n == 1 ? 0xffffff : n < 4 ? 0xffd000 : 0xff2020;
+      final n = counts[i], colour = n == 0 ? 0x000000 : n == 1 ? 0xffffff : n < 4 ? 0xffd000 : 0xff2020;
       if (n > 0) pixels++;
       if (n == 1) single++;
       if (n >= 2) shared++;
@@ -329,25 +351,25 @@ import std.bytes.Bytes;
   /** Projects every CAD stroke with the capture's camera and reports those near pixel (px, py). */
   static function probeStrokes(editor:app.Main.ReferenceEditorApp, viewport:app.EditorPerspectiveViewport,
       depth:ViewportDepth, px:Int, py:Int):Void {
-    var width = depth.width, height = depth.height;
-    var m = captureViewProjection(viewport, depth);
+    final width = depth.width, height = depth.height;
+    final m = captureViewProjection(viewport, depth);
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
       + m[12 + r]];
-    var surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
+    final surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
     println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');
-    var scene = editor.scene;
+    final scene = editor.scene;
     var scanned = 0, withRuntime = 0, withCad = 0, strokes = 0, nearest = Math.POSITIVE_INFINITY, nearestId = "";
     for (item in scene.items()) {
       scanned++;
-      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+      final runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
         null;
       if (runtime == null) continue;
       withRuntime++;
-      var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
+      final entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
       withCad++;
-      var t = viewport.displayTransform(item);
-      var tm = [for (i in 0...16) t.element(i)];
+      final t = viewport.displayTransform(item);
+      final tm = [for (i in 0...16) t.element(i)];
       function world(x:Float, y:Float, z:Float):Array<Float>
         return [
           tm[0] * x + tm[4] * y + tm[8] * z + tm[12],
@@ -355,14 +377,14 @@ import std.bytes.Bytes;
           tm[2] * x + tm[6] * y + tm[10] * z + tm[14]
         ];
       for (stroke in @:privateAccess entry.data.cadStrokes) {
-        var q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
-        var ca = clip(a), cb = clip(b);
+        final q = stroke.points, a = world(q[0], q[1], q[2]), b = world(q[3], q[4], q[5]);
+        final ca = clip(a), cb = clip(b);
         if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
-        var ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
-        var bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
-        var dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
-        var u = len2 > 0 ? Math.max(0, Math.min(1, ((px + 0.5 - ax) * dx + (py + 0.5 - ay) * dy) / len2)) : 0.0;
-        var ex = ax + u * dx - (px + 0.5), ey = ay + u * dy - (py + 0.5);
+        final ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
+        final bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
+        final dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+        final u = len2 > 0 ? Math.max(0, Math.min(1, ((px + 0.5 - ax) * dx + (py + 0.5 - ay) * dy) / len2)) : 0.0;
+        final ex = ax + u * dx - (px + 0.5), ey = ay + u * dy - (py + 0.5);
         strokes++;
         if (Math.sqrt(ex * ex + ey * ey) < nearest) {
           nearest = Math.sqrt(ex * ex + ey * ey);
@@ -370,10 +392,10 @@ import std.bytes.Bytes;
         }
         if (ex * ex + ey * ey > 2.5 * 2.5) continue;
         // Screen-linear u to the segment's own parameter, then its window depth there.
-        var s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]);
-        var p = [for (k in 0...3) a[k] + s * (b[k] - a[k])], cp = clip(p);
-        var window = (cp[2] / cp[3] + 1) * 0.5;
-        var ndc = window * 2 - 1,
+        final s = (u / cb[3]) / ((1 - u) / ca[3] + u / cb[3]);
+        final p = [for (k in 0...3) a[k] + s * (b[k] - a[k])], cp = clip(p);
+        final window = (cp[2] / cp[3] + 1) * 0.5;
+        final ndc = window * 2 - 1,
           view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
         println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
           + 'from [${a.map(v -> v.roundTo(5))}] to [${b.map(v -> v.roundTo(5))}] '
@@ -384,58 +406,64 @@ import std.bytes.Bytes;
   }
 
   static function depthImage(depth:ViewportDepth):Bytes {
-    var summary = depth.summary(DepthPrecision.FOCUS_STEP_PIXELS);
-    var nearest = Math.max(1e-12, summary.nearestSurface),
+    final summary = depth.summary(DepthPrecision.FOCUS_STEP_PIXELS);
+    final nearest = Math.max(1e-12, summary.nearestSurface),
       ratio = Math.max(1.0 + 1e-9, summary.farthestSurface / nearest);
-    var pixels = Bytes.alloc(depth.width * depth.height * 4);
-    for (y in 0...depth.height) for (x in 0...depth.width) {
-      var index = (y * depth.width + x) * 4;
-      if (!depth.covered(x, y)) {
-        put(pixels, index, 40, 60, 110);
-        continue;
+    final pixels = Bytes.alloc(depth.width * depth.height * 4);
+    for (y in 0...depth.height) {
+      for (x in 0...depth.width) {
+        final index = (y * depth.width + x) * 4;
+        if (!depth.covered(x, y)) {
+          put(pixels, index, 40, 60, 110);
+          continue;
+        }
+        // Log depth: CAD scenes span decades, and equal ratios read as equal steps.
+        final shade = (255 * (1.0 - 0.85 * Math.log(depth.viewDepth(x, y) / nearest) / Math.log(ratio))).toInt();
+        put(pixels, index, shade, shade, shade);
       }
-      // Log depth: CAD scenes span decades, and equal ratios read as equal steps.
-      var shade = (255 * (1.0 - 0.85 * Math.log(depth.viewDepth(x, y) / nearest) / Math.log(ratio))).toInt();
-      put(pixels, index, shade, shade, shade);
     }
     return materia.image.Png.rgba(depth.width, depth.height, pixels);
   }
 
   /** Log scale around the limit: 0.1x and below green, 1x yellow, 10x and above red. */
   static function stepImage(depth:ViewportDepth, limit:Float):Bytes {
-    var pixels = Bytes.alloc(depth.width * depth.height * 4);
-    for (y in 0...depth.height) for (x in 0...depth.width) {
-      var index = (y * depth.width + x) * 4;
-      if (!depth.covered(x, y)) {
-        put(pixels, index, 0, 0, 0);
-        continue;
+    final pixels = Bytes.alloc(depth.width * depth.height * 4);
+    for (y in 0...depth.height) {
+      for (x in 0...depth.width) {
+        final index = (y * depth.width + x) * 4;
+        if (!depth.covered(x, y)) {
+          put(pixels, index, 0, 0, 0);
+          continue;
+        }
+        final t = Math.max(0.0, Math.min(1.0, (Math.log(depth.stepPixels(x, y) / limit) / Math.log(10) + 1.0) / 2.0));
+        // Green (0) -> yellow (0.5) -> red (1).
+        final red = t < 0.5 ? (510 * t).toInt() : 255, green = t < 0.5 ? 200 : (200 * (1.0 - t) * 2.0).toInt();
+        put(pixels, index, red, green, 40);
       }
-      var t = Math.max(0.0, Math.min(1.0, (Math.log(depth.stepPixels(x, y) / limit) / Math.log(10) + 1.0) / 2.0));
-      // Green (0) -> yellow (0.5) -> red (1).
-      var red = t < 0.5 ? (510 * t).toInt() : 255, green = t < 0.5 ? 200 : (200 * (1.0 - t) * 2.0).toInt();
-      put(pixels, index, red, green, 40);
     }
     return materia.image.Png.rgba(depth.width, depth.height, pixels);
   }
 
   static function faceImage(depth:ViewportDepth):Bytes {
-    var pixels = Bytes.alloc(depth.width * depth.height * 4);
+    final pixels = Bytes.alloc(depth.width * depth.height * 4);
     function key(x:Int, y:Int):Int return depth.objectAt(x, y) * 7919 + depth.faceAt(x, y);
-    for (y in 0...depth.height) for (x in 0...depth.width) {
-      var index = (y * depth.width + x) * 4;
-      if (depth.objectAt(x, y) == 0) {
-        put(pixels, index, 0, 0, 0);
-        continue;
+    for (y in 0...depth.height) {
+      for (x in 0...depth.width) {
+        final index = (y * depth.width + x) * 4;
+        if (depth.objectAt(x, y) == 0) {
+          put(pixels, index, 0, 0, 0);
+          continue;
+        }
+        final k = key(x, y);
+        final boundary = (x + 1 < depth.width && key(x + 1, y) != k) || (y + 1 < depth.height && key(x, y + 1) != k);
+        if (boundary) {
+          put(pixels, index, 20, 20, 20);
+          continue;
+        }
+        // A stable, well-spread colour per face.
+        final h = (k * 0x9E3779B1) >>> 8;
+        put(pixels, index, 90 + (h & 0x7f), 90 + ((h >> 7) & 0x7f), 90 + ((h >> 14) & 0x7f));
       }
-      var k = key(x, y);
-      var boundary = (x + 1 < depth.width && key(x + 1, y) != k) || (y + 1 < depth.height && key(x, y + 1) != k);
-      if (boundary) {
-        put(pixels, index, 20, 20, 20);
-        continue;
-      }
-      // A stable, well-spread colour per face.
-      var h = (k * 0x9E3779B1) >>> 8;
-      put(pixels, index, 90 + (h & 0x7f), 90 + ((h >> 7) & 0x7f), 90 + ((h >> 14) & 0x7f));
     }
     return materia.image.Png.rgba(depth.width, depth.height, pixels);
   }

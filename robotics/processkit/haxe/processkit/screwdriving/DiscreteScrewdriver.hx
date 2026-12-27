@@ -61,7 +61,9 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   public function reading():ScrewdriverReading return latest;
   public function selectProgram(slot:Int):Void {
     if (closed || fault != null
-      || running || reversing) throw "Discrete screwdriver selection requires stopped, healthy outputs";
+      || running || reversing) {
+      throw "Discrete screwdriver selection requires stopped, healthy outputs";
+    }
     var code = profile.code(slot);
     for (i in 0...profile.programBits.length) io.write(profile.programBits[i], (code & (1 << i)) != 0);
     this.slot = slot;
@@ -87,7 +89,9 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   }
   public function reverse(on:Bool):Void {
     if (on
-      && (!ready() || running)) throw "Discrete screwdriver reverse requires fresh readiness and stopped forward drive";
+      && (!ready() || running)) {
+      throw "Discrete screwdriver reverse requires fresh readiness and stopped forward drive";
+    }
     if (!on && reversing) {
       if (profile.reverseNeedsStart) io.write(profile.start, false);
       stoppedAfter = sequence;
@@ -125,19 +129,31 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
           || sample.selectedProgramCode >= (1 << profile.programBits.length) || sample.clockId != profile.clockId
           || !Math.isFinite(sample.acquiredAt) || sample.acquiredAt < 0 || sample.acquiredAt > now
           || Int64.compare(sample.sequence,
-          Int64.ofInt(0)) <= 0) throw "Discrete screwdriver acquisition has invalid clock, time or sequence";
+          Int64.ofInt(0)) <= 0) {
+          throw "Discrete screwdriver acquisition has invalid clock, time or sequence";
+        }
         if (Int64.compare(sample.sequence,
-          sequence) < 0) throw "Discrete screwdriver acquisition sequence moved backwards";
+          sequence) < 0) {
+          throw "Discrete screwdriver acquisition sequence moved backwards";
+        }
         if (Int64.compare(sample.sequence, sequence) > 0) {
           if (sample.acquiredAt < acquiredAt || !ScrewdriverSensor.valid(sample.values)
-            || sample.inputs == null) throw "Discrete screwdriver needs a consistent measured seven-value acquisition";
-          for (pin in [profile.ready, profile.ok, profile.nok]) if (pin
-            >= sample.inputs.length) throw 'Discrete screwdriver acquisition is missing input $pin';
+            || sample.inputs == null) {
+            throw "Discrete screwdriver needs a consistent measured seven-value acquisition";
+          }
+          for (pin in [profile.ready, profile.ok, profile.nok]) {
+            if (pin
+              >= sample.inputs.length) {
+              throw 'Discrete screwdriver acquisition is missing input $pin';
+            }
+          }
           var value = ScrewdriverSensor.reading(sample.values);
           var ok = sample.inputs[profile.ok], nok = sample.inputs[profile.nok];
-          if (ok && nok || ok != (value.result == ScrewdriverContract.OK)
-            || nok != (value.result > ScrewdriverContract.OK) || (ok || nok) && value.phase
-            != ScrewdriverContract.COMPLETE) throw "Discrete screwdriver result bits disagree with measured feedback";
+          if ((ok && nok) || ok != (value.result == ScrewdriverContract.OK)
+            || nok != (value.result > ScrewdriverContract.OK) || ((ok || nok) && value.phase
+            != ScrewdriverContract.COMPLETE)) {
+            throw "Discrete screwdriver result bits disagree with measured feedback";
+          }
           sequence = sample.sequence;
           acquiredAt = sample.acquiredAt;
           latest = value;
@@ -148,15 +164,27 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
         } else {
           if (sample.selectedProgramCode != selectedProgramCode || sample.acquiredAt != acquiredAt || sample.inputs
             == null || sample.values == null || sample.inputs.length != lastInputs.length || sample.values.length
-            != lastValues.length) throw "Discrete screwdriver repeated sequence changed its acquisition";
-          for (i in 0...lastInputs.length) if (sample.inputs[i]
-            != lastInputs[i]) throw "Discrete screwdriver repeated sequence changed its inputs";
-          for (i in 0...lastValues.length) if (sample.values[i]
-            != lastValues[i]) throw "Discrete screwdriver repeated sequence changed its measurements";
+            != lastValues.length) {
+            throw "Discrete screwdriver repeated sequence changed its acquisition";
+          }
+          for (i in 0...lastInputs.length) {
+            if (sample.inputs[i]
+              != lastInputs[i]) {
+              throw "Discrete screwdriver repeated sequence changed its inputs";
+            }
+          }
+          for (i in 0...lastValues.length) {
+            if (sample.values[i]
+              != lastValues[i]) {
+              throw "Discrete screwdriver repeated sequence changed its measurements";
+            }
+          }
         }
       }
       if (now - (acquiredAt
-        < 0 ? firstPoll : acquiredAt) >= profile.maximumAge) throw "Discrete screwdriver measured feedback is stale";
+        < 0 ? firstPoll : acquiredAt) >= profile.maximumAge) {
+        throw "Discrete screwdriver measured feedback is stale";
+      }
     } catch (error:Exception) {
       fault = '$error';
       controllerReady = false;

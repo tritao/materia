@@ -239,10 +239,13 @@ class SubassemblyEditorTests {
     check(free.freedoms.length == 6 && free.handles[0].state.match(Formula)
       && middle.freedoms.length == 5 && middle.handles[2].state.match(MateDriven("f1")),
       "Expression and mate controls were conflated");
-    for (status in [free, middle]) for (handle in status.handles)
-      check(handle.state.match(Editable(_))
-      == (initial.placementValue(status == free ? "c1" : "c2", handle.axis) != null),
-      "Handle differs from the viewport " + handle.axis);
+    for (status in [free, middle]) {
+      for (handle in status.handles) {
+        check(handle.state.match(Editable(_))
+          == (initial.placementValue(status == free ? "c1" : "c2", handle.axis) != null),
+          "Handle differs from the viewport " + handle.axis);
+      }
+    }
     check(machinekit.authoring.PlacementFreedom.describe(initial, "f9/1") == null, "Pattern copy owns placement");
 
     // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
@@ -262,9 +265,10 @@ class SubassemblyEditorTests {
     session.scene.select("recipe:c3");
     shows("Free under mates (5) · X, Y, RX, RY, RZ");
     check(session.assemblyAuthority().match(LinkedAssembly(_)), "Expected a recipe assembly");
-    for (command in ["planar", "parallel", "perpendicular"])
+    for (command in ["planar", "parallel", "perpendicular"]) {
       check(!editor.commands.execute("assembly.mate-" + command) && viewport.activeMatePick() == null,
         "Started a generated mate command on a recipe");
+    }
     final wrong = new app.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Planar);
     wrong.pick("recipe:c1", 0);
     check(wrong.message.contains("concentric") && !session.document.canUndo,
@@ -430,8 +434,10 @@ class SubassemblyEditorTests {
     final overlap = session.placementReport ?? throw new Exception("Missing insertion advisory");
     check(overlap.complete() && overlap.interfering.length > 0 && overlap.checkedPairs == 4,
       "Expected only new part against four existing occurrences");
-    for (pair in overlap.interfering) check(pair.a == abandoned.id || pair.b == abandoned.id,
-      "Unrelated assembly clash leaked into insertion");
+    for (pair in overlap.interfering) {
+      check(pair.a == abandoned.id || pair.b == abandoned.id,
+        "Unrelated assembly clash leaked into insertion");
+    }
     function tintCount():Int return viewport.prepareRenderView(viewport.camera.viewProjection(1.0))
       .diagnosticTintValues().length;
     check(tintCount() >= 2 && viewport.pickView(null).diagnosticTintValues().length == 0,
@@ -656,9 +662,13 @@ class SubassemblyEditorTests {
     final project = tab.mechanical ?? throw new Exception("Missing variant assembly");
     final source = project.current.source;
     var id = "c1";
-    if (insert) id = SubassemblyEdit.insertPart(tab, project, source,
-      design.links.find(link -> link.id == "b2") ?? throw new Exception("No variant link")).unwrap();
-    else check(SubassemblyEdit.retarget(tab, project, source, id, "b2").unwrap(), "Variant replacement");
+    if (insert) {
+      id = SubassemblyEdit.insertPart(tab, project, source,
+        design.links.find(link -> link.id == "b2") ?? throw new Exception("No variant link")).unwrap();
+    }
+    else {
+      check(SubassemblyEdit.retarget(tab, project, source, id, "b2").unwrap(), "Variant replacement");
+    }
     final volume = project.current.volume(id);
     check(tab.document.undo(), "Undo variant link");
     editor.openProjectLink(design, design.links.find(link -> link.id == "b3") ?? throw new Exception("No base link"));

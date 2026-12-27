@@ -5,14 +5,14 @@ import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	Finding sketch items under the pointer, in sketch coordinates and in
-	pixels: `pixel` is how many sketch units one screen pixel covers, so the tolerance is the same on screen
-	at any zoom. Points win over curves; among nearly equal points the one the solver says is still free wins
-	(it is the one you can move). The curves are answered by the native geometry of the solved sketch.
-*/
+  Finding sketch items under the pointer, in sketch coordinates and in
+  pixels: `pixel` is how many sketch units one screen pixel covers, so the tolerance is the same on screen
+  at any zoom. Points win over curves; among nearly equal points the one the solver says is still free wins
+  (it is the one you can move). The curves are answered by the native geometry of the solved sketch.
+ */
 class SketchPicker {
   /** How close, in pixels, the pointer must be to pick. */
-  public static inline var TOLERANCE_PIXELS:Float = 8.0;
+  public static inline final TOLERANCE_PIXELS:Float = 8.0;
 
   private final sketch:ConstrainedSketch;
   private final solved:SolvedSketch;
@@ -45,9 +45,9 @@ class SketchPicker {
   }
 
   /**
-		The points inside the box and the entities it selects: those entirely inside, or with `crossing` those the box
-		touches. The box is given by any two opposite corners.
-	*/
+    The points inside the box and the entities it selects: those entirely inside, or with `crossing` those the box
+    touches. The box is given by any two opposite corners.
+   */
   public function box(x0:Float, y0:Float, x1:Float, y1:Float, crossing:Bool, pixel:Float):SketchPickBox {
     var left = Math.min(x0, x1), right = Math.max(x0, x1), bottom = Math.min(y0, y1), top = Math.max(y0, y1);
     var result = new SketchPickBox();
@@ -74,14 +74,15 @@ class SketchPicker {
   }
 
   /**
-		Entities joined end to end with `entityId`, itself included: the chain a double click selects. Ends join when they
-		are the same point or are made one by a coincident constraint; a circle joins nothing.
-	*/
+    Entities joined end to end with `entityId`, itself included: the chain a double click selects. Ends join when they
+    are the same point or are made one by a coincident constraint; a circle joins nothing.
+   */
   public function chain(entityId:String):Array<String> {
     var parent = new Map<String, String>();
-    for (constraint in sketch.constraints())
+    for (constraint in sketch.constraints()) {
       if (constraint.kind == "coincident" && !constraint.inactive && constraint.second != null)
         parent.set(root(parent, constraint.first), root(parent, constraint.second));
+    }
     var ends = new Map<String, Array<String>>();
     var endsOf = new Map<String, Array<String>>();
     for (entity in sketch.entities()) {
@@ -111,18 +112,21 @@ class SketchPicker {
     var queue = [entityId];
     while (queue.length > 0) {
       var id = queue.shift();
-      if (id == null || found.indexOf(id) >= 0)
+      if (id == null || found.contains(id))
         continue;
       found.push(id);
       var keys = endsOf.get(id);
-      if (keys != null)
+      if (keys != null) {
         for (key in keys) {
           var adjacent = ends.get(key);
-          if (adjacent != null)
-            for (other in adjacent)
-              if (found.indexOf(other) < 0)
+          if (adjacent != null) {
+            for (other in adjacent) {
+              if (!found.contains(other))
                 queue.push(other);
+            }
+          }
         }
+      }
     }
     return found;
   }
@@ -139,14 +143,15 @@ class SketchPicker {
   }
 
   private function isFree(pointId:String):Bool
-    return solved.freePoints.indexOf(pointId) >= 0;
+    return solved.freePoints.contains(pointId);
 
   /** Whether the segment (ax, ay)-(bx, by) meets the box: an end inside, or a crossing of one of its sides. */
   private static function segmentMeetsBox(ax:Float, ay:Float, bx:Float, by:Float, left:Float, bottom:Float, right:Float,
       top:Float):Bool {
     if ((ax >= left && ax <= right && ay >= bottom && ay <= top)
-      || (bx >= left && bx <= right && by >= bottom && by <= top))
+      || (bx >= left && bx <= right && by >= bottom && by <= top)) {
       return true;
+    }
     return crosses(ax, ay, bx, by, left, bottom, right, bottom) || crosses(ax, ay, bx, by, right, bottom, right, top)
       || crosses(ax, ay, bx, by, right, top, left, top) || crosses(ax, ay, bx, by, left, top, left, bottom);
   }

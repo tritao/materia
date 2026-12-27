@@ -1,9 +1,9 @@
 package cadkit.sketch.edit;
 
 /**
-	Blend curve: click near the end of one curve, then near the end of another; a spline joins them leaving each smoothly (`SketchOperations.blend`).
-	`continuity` is "g1" (same direction) or "g2" (same direction and curvature); press 2 to switch.
-*/
+  Blend curve: click near the end of one curve, then near the end of another; a spline joins them leaving each smoothly (`SketchOperations.blend`).
+  `continuity` is "g1" (same direction) or "g2" (same direction and curvature); press 2 to switch.
+ */
 class BlendTool implements SketchTool {
   public var continuity:String = "g1";
   public var lastResult:Null<SketchActionResult> = null;

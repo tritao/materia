@@ -19,16 +19,16 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * `'<id>-bearing'`) stay reachable for mating a shaft through it.
  */
 class FlangeBearingAssembly extends MachineAssembly {
-  public static inline var ENGAGEMENT_DIAMETERS:Float = 1.5;
+  public static inline final ENGAGEMENT_DIAMETERS:Float = 1.5;
 
   public final housing:FlangeBearingHousing;
   public final bearing:DeepGrooveBearing;
   public final screw:SocketHeadCapScrew;
 
   /**
-	 * `bearingFitted` false leaves the bore empty, as a housing is fastened before a later station presses its
-	 * bearing in; the housing stays sized for that bearing.
-	 */
+   * `bearingFitted` false leaves the bore empty, as a housing is fastened before a later station presses its
+   * bearing in; the housing stays sized for that bearing.
+   */
   public function new(bearing:DeepGrooveBearing, bearingFitted:Bool = true) {
     super();
     this.bearing = bearing;
@@ -86,7 +86,9 @@ class FlangeBearingAssembly extends MachineAssembly {
       180.0,
       200.0
     ];
-    for (length in lengths) if (length >= minimum - 1e-9) return length;
+    for (length in lengths) {
+      if (length >= minimum - 1e-9) return length;
+    }
     throw 'No standard socket head cap screw is at least ${Math.ceil(minimum)} mm long';
   }
 

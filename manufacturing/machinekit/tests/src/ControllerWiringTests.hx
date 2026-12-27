@@ -31,9 +31,10 @@ class ControllerWiringTests {
     var wiring = ControllerWiring.of(assembly, definition());
     if (wiring == null || wiring.controllers.length != 1) throw "Process equipment needs its explicitly wired cabinet";
     var control = wiring.controllers[0];
-    if (control.joints.indexOf("supply/escapement-slide") < 0
-      || control.joints.indexOf("spring") < 0 || control.sensors.indexOf("supply/part-present")
-      < 0) throw "The discrete gate, passive carried joint and wired presence head must share the process runtime";
+    if (!control.joints.contains("supply/escapement-slide")
+      || !control.joints.contains("spring") || !control.sensors.contains("supply/part-present")) {
+      throw "The discrete gate, passive carried joint and wired presence head must share the process runtime";
+    }
     assembly.addComponent("unwired", new ArmBlock(10, 10, 10, "steel", "Unwired root"));
     assembly.addComponent("unwiredSlide", new ArmBlock(10, 10, 10, "steel", "Unwired slide"));
     assembly.addMateOnAxis("unowned",
@@ -48,7 +49,7 @@ class ControllerWiringTests {
     var refused = false;
     try {
       ControllerWiring.of(assembly, definition());
-    } catch (error:Exception) refused = '$error'.indexOf('Joint "unowned" has no controller') >= 0;
+    } catch (error:Exception) refused = '$error'.contains('Joint "unowned" has no controller');
     if (!refused) throw "An unrelated unwired process joint cannot silently borrow a cabinet";
     trace("Process equipment controller wiring passed");
   }

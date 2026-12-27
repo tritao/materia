@@ -22,13 +22,13 @@ class HoleClearanceBudgetTests {
         boltDiameterMm: 4,
         clearanceDiameterMm: Known(4.5),
         distanceFromDatumMm: 200,
-        placementOffsetMm: placementOffsetMm != null ? placementOffsetMm : Known(0.02),
-        placementAngleRad: placementAngleRad != null ? placementAngleRad : Known(0),
+        placementOffsetMm: placementOffsetMm ?? Known(0.02),
+        placementAngleRad: placementAngleRad ?? Known(0),
         assemblyAdjustmentMm: Known(0.02),
-        cureBowMm: cureBowMm != null ? cureBowMm : Known(0.03),
-        machiningErrorMm: machiningErrorMm != null ? machiningErrorMm : Known(0.03),
+        cureBowMm: cureBowMm ?? Known(0.03),
+        machiningErrorMm: machiningErrorMm ?? Known(0.03),
         pitchAccumulationMm: Known(0.01),
-        requiredMarginMm: requiredMarginMm != null ? requiredMarginMm : Known(0.02)
+        requiredMarginMm: requiredMarginMm ?? Known(0.02)
       };
   static function withBudget(b:HoleClearanceBudget, ?machiningErrorMm:CastingInput,
       ?requiredMarginMm:CastingInput):HoleClearanceBudget return {
@@ -39,11 +39,11 @@ class HoleClearanceBudgetTests {
         placementAngleRad: b.placementAngleRad,
         assemblyAdjustmentMm: b.assemblyAdjustmentMm,
         cureBowMm: b.cureBowMm,
-        machiningErrorMm: machiningErrorMm != null ? machiningErrorMm : b.machiningErrorMm,
+        machiningErrorMm: machiningErrorMm ?? b.machiningErrorMm,
         pitchAccumulationMm: b.pitchAccumulationMm,
-        requiredMarginMm: requiredMarginMm != null ? requiredMarginMm : b.requiredMarginMm
+        requiredMarginMm: requiredMarginMm ?? b.requiredMarginMm
       };
-  static function withFrame(h:InsertHole, frame:materia.assembly.AssemblyRecord.AssemblyFrame):InsertHole return {
+  static function withFrame(h:InsertHole, frame:AssemblyFrame):InsertHole return {
     id: h.id,
     frame: frame,
     diameter: h.diameter,
@@ -57,20 +57,19 @@ class HoleClearanceBudgetTests {
     relief: h.relief,
     limits: h.limits
   };
-  static function withFrameXY(f:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float,
-      y:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x, y, f.z, f.qx, f.qy, f.qz,
+  static function withFrameXY(f:AssemblyFrame, x:Float,
+      y:Float):AssemblyFrame return new AssemblyFrame(x, y, f.z, f.qx, f.qy, f.qz,
     f.qw);
   static function withManufacturing(m:materia.casting.InsertManufacturing,
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>,
-      ?mountingRequirements:Array<materia.casting.InsertMountHoleRequirement>):materia.casting
-    .InsertManufacturing return {
-      material: m.material,
-      blank: m.blank,
-      holeRoutes: holeRoutes != null ? holeRoutes : m.holeRoutes,
-      mountingRequirements: mountingRequirements != null ? mountingRequirements : m.mountingRequirements,
-      inspections: m.inspections,
-      processReference: m.processReference
-    };
+      ?mountingRequirements:Array<materia.casting.InsertMountHoleRequirement>):materia.casting.InsertManufacturing return {
+        material: m.material,
+        blank: m.blank,
+        holeRoutes: holeRoutes ?? m.holeRoutes,
+        mountingRequirements: mountingRequirements ?? m.mountingRequirements,
+        inspections: m.inspections,
+        processReference: m.processReference
+      };
   static function withRequirementBudget(r:materia.casting.InsertMountHoleRequirement,
       b:HoleClearanceBudget):materia.casting.InsertMountHoleRequirement return {
         holeId: r.holeId,
@@ -129,7 +128,7 @@ class HoleClearanceBudgetTests {
     }, "transfer eliminates unresolved insert placement error");
     check(switch HoleClearanceBudgets.choose(source, [InsertHoleRoute.BeforeCasting]) {
       case AwaitInputs(missing):
-        missing.indexOf("placementOffsetMm") >= 0;
+        missing.contains("placementOffsetMm");
       default:
         false;
     }, "unknown pre-cast error stays pending when transfer is forbidden");
@@ -218,8 +217,10 @@ class HoleClearanceBudgetTests {
     try InsertMountHoleRequirements.references(copied, holes) catch (e:Exception) error = '$e';
     check(error.contains("axis differs"), "a rotated hole breaks connector lineage independently");
     error = "";
-    try InsertMountHoleRequirements.snapshot(std.json.JsonValue
-      .List(InsertMountHoleRequirements.records([requirement, requirement]))) catch (e:Exception) error = '$e';
+    try InsertMountHoleRequirements.snapshot(std.json.JsonValue.List(InsertMountHoleRequirements.records([
+      requirement,
+      requirement
+    ]))) catch (e:Exception) error = '$e';
     check(error.contains("Duplicate mounting-hole"), "one requirement per source hole");
     var changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
       "future", true);
@@ -265,7 +266,7 @@ class HoleClearanceBudgetTests {
     manufacturing = withManufacturing(manufacturing, [{holeId: hole.id, route: InsertHoleRoute.TransferAfterCasting}]);
     insert = withInsertOrigin(insert, Fabricated(manufacturing));
     job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-    check(job.holeBudgets[0].status == "pending" && job.holeBudgets[0].missingInputs.indexOf("machiningErrorMm") >= 0,
+    check(job.holeBudgets[0].status == "pending" && job.holeBudgets[0].missingInputs.contains("machiningErrorMm"),
       "post-cast proposal retains unresolved guide accuracy");
     var transfer = job.operations.filter(operation -> operation.kind
       == materia.tooling.casting.InsertManufacturingPlan.InsertOperationKind.TransferDrill);
@@ -281,8 +282,9 @@ class HoleClearanceBudgetTests {
     },
       materia.casting.InsertStages.InsertStage.BeforeCasting);
     check(before.length == 0, "proposed transfer holes never enter pre-cast geometry");
-    var raw = materia.casting.CastingRecordCodec.withoutField(materia.casting.InsertManufacturing
-      .InsertManufacturingCodec.record(manufacturing), "mountingRequirements");
+    var raw = materia.casting.CastingRecordCodec
+      .withoutField(materia.casting.InsertManufacturing.InsertManufacturingCodec.record(manufacturing),
+      "mountingRequirements");
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.snapshot(raw) catch (e:Exception) error =
       '$e';

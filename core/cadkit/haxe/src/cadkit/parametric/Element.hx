@@ -4,9 +4,6 @@ import std.Observable;
 
 import cadkit.Shape;
 import cadkit.parametric.Document;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.Feature;
-import cadkit.parametric.ParametricError;
 
 /** Persistent identity and metadata for one independently addressable document output. */
 class Element implements Observable {
@@ -65,7 +62,9 @@ class Element implements Observable {
   /** Internal document history and codec path. */
   public function restoreProperty(name:String, value:Null<TypedProperty>):Void {
     var next = new Map<String, TypedProperty>();
-    for (key in propertyValues.keys()) if (key != name) next.set(key, propertyValues.get(key));
+    for (key => value in propertyValues) {
+      if (key != name) next.set(key, value);
+    }
     if (value != null) next.set(name, value);
     propertyValues = next;
   }

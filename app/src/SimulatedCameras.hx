@@ -84,11 +84,11 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
     this.scene = scene;
     this.simulation = simulation;
     for (sensor in declared) {
-      var model = sensor.camera;
+      final model = sensor.camera;
       if (model == null) continue;
       var attached = false;
       for (index in 0...blueprints.length) {
-        var colour = [
+        final colour = [
           for (item in blueprints[index].externalSensorLayout()) if (item.id == sensor.id + "/" + COLOR) item
         ];
         if (colour.length != 1) continue;
@@ -128,30 +128,36 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
 
   /** Why cameras give no images, one line for each that failed or that no robot carries. */
   public function problems():Array<String> {
-    var result = [for (id in unattached) 'Camera "$id" gives no images: no simulated robot has its colour stream'];
-    for (camera in cameras) if (camera.failure != null)
-      result.push('Camera "${camera.id}" gave no image: ${camera.failure}');
+    final result = [for (id in unattached) 'Camera "$id" gives no images: no simulated robot has its colour stream'];
+    for (camera in cameras) {
+      if (camera.failure != null)
+        result.push('Camera "${camera.id}" gave no image: ${camera.failure}');
+    }
     return result;
   }
 
   /** What camera `id` is doing, for the Sensors panel. */
   public function status(id:String):String {
-    if (unattached.indexOf(id) >= 0) return "Not simulated";
-    for (camera in cameras) if (camera.id == id) {
-      if (camera.failure != null) return "Failed: " + camera.failure;
-      for (frame in pending) if (frame.camera == camera) return "Taking an image";
-      var at = camera.deliveredAt;
-      if (at == null) return "Idle · takes an image when a mission triggers it";
-      var model = camera.camera.spec;
-      return 'Image ${camera.sequence} · ${model.width} × ${model.height} px · taken at ${at.roundTo(2)} s';
+    if (unattached.contains(id)) return "Not simulated";
+    for (camera in cameras) {
+      if (camera.id == id) {
+        if (camera.failure != null) return "Failed: " + camera.failure;
+        for (frame in pending) {
+          if (frame.camera == camera) return "Taking an image";
+        }
+        final at = camera.deliveredAt;
+        if (at == null) return "Idle · takes an image when a mission triggers it";
+        final model = camera.camera.spec;
+        return 'Image ${camera.sequence} · ${model.width} × ${model.height} px · taken at ${at.roundTo(2)} s';
+      }
     }
     return "Not simulated";
   }
 
   /** The camera's optical frame in the world now: SceneKit's camera convention, +X forward, +Z up. */
   public function pose(id:String):Transform3 {
-    var camera = find(id);
-    var link = simulation.linkPose(camera.robotIndex, camera.mount.link);
+    final camera = find(id);
+    final link = simulation.linkPose(camera.robotIndex, camera.mount.link);
     return new Transform3(link.position[0],
       link.position[1],
       link.position[2],
@@ -169,7 +175,7 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
 
   /** Exposes one frame of camera `id` now; it is delivered to the robot's streams after the camera's latency. */
   public function trigger(id:String):Void {
-    var camera = find(id);
+    final camera = find(id);
     try expose(camera) catch (error:Exception) {
       camera.failure = '$error';
       println('materia: camera "$id" gave no image: $error');
@@ -179,22 +185,22 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   }
 
   function expose(camera:CellCamera):Void {
-    var id = camera.id;
-    var at = pose(id);
-    var view = new SceneView();
+    final id = camera.id;
+    final at = pose(id);
+    final view = new SceneView();
     scene.configureSensorView(view, application.livePoses());
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CAMERA_DUMP") #end) != null) {
-      var forward = new Quat(at.qx, at.qy, at.qz, at.qw).rotate(new Vec3(1, 0, 0));
+      final forward = new Quat(at.qx, at.qy, at.qz, at.qw).rotate(new Vec3(1, 0, 0));
       println('camera exposure ${camera.sequence}: pose=${[at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw]}, '
         + 'centre=${scene.pickRayWithView(view, at.x, at.y, at.z, forward.x, forward.y, forward.z)}');
     }
     camera.sequence = Int64.add(camera.sequence, Int64.ofInt(1));
-    var frame = camera.camera.capture(scene.renderSnapshot(),
+    final frame = camera.camera.capture(scene.renderSnapshot(),
       view,
       [at.x, at.y, at.z],
       [at.qx, at.qy, at.qz, at.qw],
       Int64.toInt(camera.sequence));
-    var now = simulation.sourceTimestampNs();
+    final now = simulation.sourceTimestampNs();
     pending.push({
       camera: camera,
       sequence: camera.sequence,
@@ -206,16 +212,16 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   }
 
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
-    var now = Int64.toFloat(sourceTimestampNs) * 1e-9;
+    final now = Int64.toFloat(sourceTimestampNs) * 1e-9;
     var index = 0;
     while (index < pending.length) {
-      var frame = pending[index];
+      final frame = pending[index];
       if (frame.due > now + 1e-9) {
         index++;
         continue;
       }
       pending.splice(index, 1);
-      var camera = frame.camera, model = camera.camera.spec, runtime = camera.runtime;
+      final camera = frame.camera, model = camera.camera.spec, runtime = camera.runtime;
       runtime.publishSensorFrame(camera.id + "/" + COLOR,
         [],
         frame.sequence,
@@ -248,7 +254,9 @@ class SimulatedCameras implements SimulationStepObserver implements std.Disposab
   }
 
   function find(id:String):CellCamera {
-    for (camera in cameras) if (camera.id == id) return camera;
+    for (camera in cameras) {
+      if (camera.id == id) return camera;
+    }
     throw 'No simulated camera "$id"';
   }
 }

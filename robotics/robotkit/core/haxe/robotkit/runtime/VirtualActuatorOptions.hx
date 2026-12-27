@@ -47,9 +47,15 @@ class VirtualActuatorOptions {
     if (idBytes.length == 0 || idBytes.length > 63 || jointIndex < 0 || jointIndex >= 64
       || !Math.isFinite(ratio) || ratio == 0.0 || !Math.isFinite(offset) || !Math.isFinite(stepsPerUnit)
       || stepsPerUnit <= 0.0 || minStepTicks < 1 || directionSetupTicks < 0 || directionSetupTicks > 65535
-      || !Math.isFinite(skewBound) || skewBound < 0.0) throw "Invalid virtual actuator configuration";
-    for (i in 0...idBytes.length) if (idBytes.get(i) < 33
-      || idBytes.get(i) > 126) throw "Virtual actuator ID must be printable ASCII";
+      || !Math.isFinite(skewBound) || skewBound < 0.0) {
+      throw "Invalid virtual actuator configuration";
+    }
+    for (i in 0...idBytes.length) {
+      if (idBytes.get(i) < 33
+        || idBytes.get(i) > 126) {
+        throw "Virtual actuator ID must be printable ASCII";
+      }
+    }
     this.id = id;
     this.jointIndex = jointIndex;
     this.ratio = ratio;
@@ -59,13 +65,17 @@ class VirtualActuatorOptions {
     this.directionSetupTicks = directionSetupTicks;
     this.skewBound = skewBound;
     if (feedbackJointIndex < -1 || feedbackJointIndex >= 64 || !Math.isFinite(feedbackRatio)
-      || feedbackRatio == 0.0 || !Math.isFinite(feedbackOffset)) throw "Invalid physical feedback mapping";
+      || feedbackRatio == 0.0 || !Math.isFinite(feedbackOffset)) {
+      throw "Invalid physical feedback mapping";
+    }
     this.feedbackJointIndex = feedbackJointIndex;
     this.feedbackRatio = feedbackRatio;
     this.feedbackOffset = feedbackOffset;
     if (!Math.isFinite(holdStiffness)
       || holdStiffness < 0.0 || !Math.isFinite(holdInertia) || holdInertia < 0.0 || (holdStiffness > 0.0
-      && holdInertia <= 0.0)) throw "A hold needs a finite stiffness and the inertia it carries";
+      && holdInertia <= 0.0)) {
+      throw "A hold needs a finite stiffness and the inertia it carries";
+    }
     this.holdStiffness = holdStiffness;
     this.holdInertia = holdInertia;
   }

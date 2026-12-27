@@ -19,16 +19,18 @@ class WeldSeam implements Skill {
   public final runner:WeldRunner;
   public final sensor:String;
   /** How long the sensor may stay silent before the weld is given up, in seconds. */
-  public static inline var SENSOR_TIMEOUT:Float = 2.0;
+  public static inline final SENSOR_TIMEOUT:Float = 2.0;
 
   final localization:Localization;
-  final seam:Void->WeldPlan;
+  final seam:() -> WeldPlan;
   final lifecycle = new SkillLifecycle();
   var silent:Float = 0.0;
 
-  public function new(runner:WeldRunner, localization:Localization, seam:Void->WeldPlan, sensor:String) {
+  public function new(runner:WeldRunner, localization:Localization, seam:() -> WeldPlan, sensor:String) {
     if (runner == null || localization == null || seam == null || sensor == null
-      || sensor == "") throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
+      || sensor == "") {
+      throw "WeldSeam needs a runner, localization, a seam and the torch's weld sensor";
+    }
     this.runner = runner;
     this.localization = localization;
     this.seam = seam;
@@ -65,7 +67,7 @@ class WeldSeam implements Skill {
       else if (runner.completed()) {
         if (reading.fault != WeldFault.None) {
           var faultMessage = WeldSensor.faultMessage(reading.fault);
-          lifecycle.fail(faultMessage == null ? 'weld fault ${reading.fault}' : faultMessage);
+          lifecycle.fail(faultMessage ?? 'weld fault ${reading.fault}');
         } else if (reading.arc) lifecycle.fail("the arc is still burning after the weld");
         else lifecycle.succeed(runner.restarts()
           == 0 ? "seam welded" : 'seam welded after ${runner.restarts()} restarts');

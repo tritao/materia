@@ -25,14 +25,15 @@ import spatialkit.Transform3;
 import std.Int64;
 
 /** Ownership of a physically consumed prefix is independent of HOLD state. */
-@:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.trajectory
-  .ExecutionPlan) class PublishedProgramTests extends MotionKitTestSupport {
+@:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.trajectory.ExecutionPlan) class PublishedProgramTests extends MotionKitTestSupport {
   public function new() super();
 
   public function testHeldSuccessorRetiresProgramPrefix():Void {
     var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-    for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
-      "Synthetic program ownership fixture, not a hardware rating");
+    for (joint in blueprint.model.joints) {
+      joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+        "Synthetic program ownership fixture, not a hardware rating");
+    }
     var deployment = RobotRuntimeCompiler.compile(blueprint.model,
       new robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,

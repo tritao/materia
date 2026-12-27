@@ -40,8 +40,10 @@ class RefinementTests {
     check(named.shape.subshapeCount(Face) > 6, "Source remains unrefined");
     var names = refined.shape.elementNames(Face), aliases = refined.shape.elementAliases(Face);
     for (name in named.shape.elementNames(Face)) {
-      var found = names.indexOf(name) >= 0;
-      for (list in aliases) if (list.indexOf(name) >= 0) found = true;
+      var found = names.contains(name);
+      for (list in aliases) {
+        if (list.contains(name)) found = true;
+      }
       check(found, 'Merged face reference lost: $name');
     }
     var again = refined.refined();

@@ -24,8 +24,9 @@ class ControllerCabinet extends MachineComponent {
       analogInputs:Int = 0,
       analogOutputs:Int = 0) {
     if (axes < 0 || axes > 16 || inputs < 0 || inputs > 64 || outputs < 0 || outputs > 64 || valves < 0 || valves > 32
-      || analogInputs < 0 || analogInputs > 16 || analogOutputs < 0 || analogOutputs > 16)
+      || analogInputs < 0 || analogInputs > 16 || analogOutputs < 0 || analogOutputs > 16) {
       throw "Controller I/O counts are out of range";
+    }
     var name:String = kind;
     // Analog terminals extend the designation only when present, so digital-only cabinets keep their part number.
     var analog = analogInputs + analogOutputs > 0 ? '-A$analogInputs-$analogOutputs' : "";
@@ -41,20 +42,24 @@ class ControllerCabinet extends MachineComponent {
     this.analogOutputs = analogOutputs;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    for (i in 0...axes) addPort({
-      name: 'axis${i + 1}',
-      kind: Signal,
-      role: Supply,
-      iface: Unspecified,
-      required: false
-    });
-    for (i in 0...inputs) addPort({
-      name: 'input${i + 1}',
-      kind: Signal,
-      role: Consumer,
-      iface: Unspecified,
-      required: false
-    });
+    for (i in 0...axes) {
+      addPort({
+        name: 'axis${i + 1}',
+        kind: Signal,
+        role: Supply,
+        iface: Unspecified,
+        required: false
+      });
+    }
+    for (i in 0...inputs) {
+      addPort({
+        name: 'input${i + 1}',
+        kind: Signal,
+        role: Consumer,
+        iface: Unspecified,
+        required: false
+      });
+    }
     for (i in 0...outputs) {
       var portName = 'output${i + 1}';
       generalOutputs.push(portName);
@@ -66,34 +71,44 @@ class ControllerCabinet extends MachineComponent {
         required: false
       });
     }
-    for (i in 0...valves) addPort({
-      name: 'valve${i + 1}',
-      kind: Signal,
-      role: Supply,
-      iface: Unspecified,
-      required: false
-    });
-    for (i in 0...analogInputs) addPort({
-      name: 'analogInput${i + 1}',
-      kind: Signal,
-      role: Consumer,
-      iface: Unspecified,
-      required: false
-    });
-    for (i in 0...analogOutputs) addPort({
-      name: 'analogOutput${i + 1}',
-      kind: Signal,
-      role: Supply,
-      iface: Unspecified,
-      required: false
-    });
+    for (i in 0...valves) {
+      addPort({
+        name: 'valve${i + 1}',
+        kind: Signal,
+        role: Supply,
+        iface: Unspecified,
+        required: false
+      });
+    }
+    for (i in 0...analogInputs) {
+      addPort({
+        name: 'analogInput${i + 1}',
+        kind: Signal,
+        role: Consumer,
+        iface: Unspecified,
+        required: false
+      });
+    }
+    for (i in 0...analogOutputs) {
+      addPort({
+        name: 'analogOutput${i + 1}',
+        kind: Signal,
+        role: Supply,
+        iface: Unspecified,
+        required: false
+      });
+    }
     addFacet(new machinekit.component.ControllerCabinetFacet(kind, analogInputs, analogOutputs, generalOutputs));
   }
 
   /** Whether `port` is an analog terminal; every other signal terminal is digital. */
   public function analogTerminal(port:String):Bool {
-    for (i in 0...analogInputs) if (port == 'analogInput${i + 1}') return true;
-    for (i in 0...analogOutputs) if (port == 'analogOutput${i + 1}') return true;
+    for (i in 0...analogInputs) {
+      if (port == 'analogInput${i + 1}') return true;
+    }
+    for (i in 0...analogOutputs) {
+      if (port == 'analogOutput${i + 1}') return true;
+    }
     return false;
   }
 

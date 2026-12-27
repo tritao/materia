@@ -4,10 +4,10 @@ import cadkit.parametric.ParameterKind;
 import cadkit.sketch.ConstrainedSketch;
 
 /**
-	Circles: click the centre, then a point on the rim (mode "center"), or click three points the circle passes
-	through (mode "threePoint"; press M to switch). A centre that snaps to a point uses it; a rim click on an existing
-	point holds that point on the circle. The radius is left for a dimension.
-*/
+  Circles: click the centre, then a point on the rim (mode "center"), or click three points the circle passes
+  through (mode "threePoint"; press M to switch). A centre that snaps to a point uses it; a rim click on an existing
+  point holds that point on the circle. The radius is left for a dimension.
+ */
 class CircleTool implements SketchHudTool {
   public var mode:String = "center";
   private var clicks:Array<SketchSnap> = [];
@@ -125,9 +125,10 @@ class CircleTool implements SketchHudTool {
         result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     }
     var circle = shape(current);
-    if (circle != null)
+    if (circle != null) {
       for (value in circle)
         result.circles.push(value);
+    }
     return result;
   }
 

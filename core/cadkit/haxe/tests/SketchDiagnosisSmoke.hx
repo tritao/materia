@@ -24,12 +24,12 @@ class SketchDiagnosisSmoke {
 
   static function status(editor:SketchEditor):String {
     var d = editor.diagnostic();
-    return d == null ? "none" : d.status;
+    return d?.status ?? "none";
   }
 
   static function dof(editor:SketchEditor):Int {
     var d = editor.diagnostic();
-    return d == null ? -1 : d.degreesOfFreedom;
+    return d?.degreesOfFreedom ?? -1;
   }
 
   static function twoPoints():ConstrainedSketch {
@@ -47,7 +47,7 @@ class SketchDiagnosisSmoke {
     var editor = new SketchEditor(sketch);
     check(status(editor) == "conflicting", "the sketch conflicts: " + status(editor));
     var culprits = SketchDiagnosisTools.culprits(editor);
-    check(culprits.indexOf("five") >= 0 && culprits.indexOf("six") >= 0, "both distances are blamed: " + culprits);
+    check(culprits.contains("five") && culprits.contains("six"), "both distances are blamed: " + culprits);
     check(SketchDiagnosisTools.selectCulprits(editor) && editor.selection.constraints().length == culprits.length,
       "the culprits are selected");
 
@@ -56,7 +56,7 @@ class SketchDiagnosisSmoke {
     for (set in sets)
       check(set.restores, "every set offered restores the sketch: " + set.label());
     var ids = [for (set in sets) set.constraintIds.join("+")];
-    check(ids.indexOf("five") >= 0 && ids.indexOf("six") >= 0, "either distance can go: " + ids);
+    check(ids.contains("five") && ids.contains("six"), "either distance can go: " + ids);
     var resolved = SketchDiagnosisTools.resolve(editor, sets[0]);
     check(resolved.ok, "resolve: " + resolved.message);
     check(status(editor) != "conflicting" && editor.sketch().constraints().length == 3, "resolved: " + status(editor));
@@ -148,7 +148,7 @@ class SketchDiagnosisSmoke {
     var editor = new SketchEditor(shapes()[0].sketch);
     SketchFullyDefine.run(editor);
     var kinds = [for (constraint in editor.sketch().constraints()) constraint.kind];
-    check(kinds.indexOf("horizontal") >= 0 && kinds.indexOf("vertical") >= 0, "relations are used: " + kinds);
+    check(kinds.contains("horizontal") && kinds.contains("vertical"), "relations are used: " + kinds);
     // Without relations it uses dimensions only.
     var plain = new SketchEditor(shapes()[0].sketch);
     var options = new FullyDefineOptions();
@@ -164,10 +164,11 @@ class SketchDiagnosisSmoke {
     SketchFullyDefine.run(original);
     var after = original.solution();
     if (before == null || after == null) throw "SketchDiagnosisSmoke: expected solutions before and after";
-    for (id in ["a", "b", "c"])
+    for (id in ["a", "b", "c"]) {
       check(Math.abs(before.x(id) - after.x(id)) < 1e-6 && Math.abs(before.y(id) - after.y(id)) < 1e-6,
         "point " + id + " stayed put: " + before.x(id) + "," + before.y(id) + " -> " + after.x(id) + "," + after.y(id)
         + " using " + [for (c in original.sketch().constraints()) c.id + "=" + c.value].join(" "));
+    }
     // A chosen datum is the point pinned.
     var datumed = new SketchEditor(shapes()[1].sketch);
     var chosen = new FullyDefineOptions();

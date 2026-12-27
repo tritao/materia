@@ -48,9 +48,9 @@ class MissionEnergyTransfer {
   final localization:Localization;
   final wheels:Null<WheelOdometryLocalization>;
   final timestep:Float;
-  final stow:Void->Skill;
-  final observe:RobotSnapshot->PerceptionSnapshot;
-  final registered:String->Bool;
+  final stow:() -> Skill;
+  final observe:(RobotSnapshot) -> PerceptionSnapshot;
+  final registered:(String) -> Bool;
 
   var stage:EnergyTransferStage = NoEnergyTransfer;
   var runner:Null<SkillRunner> = null;
@@ -73,9 +73,9 @@ class MissionEnergyTransfer {
       localization:Localization,
       wheels:Null<WheelOdometryLocalization>,
       timestep:Float,
-      stow:Void->Skill,
-      observe:RobotSnapshot->PerceptionSnapshot,
-      registered:String->Bool) {
+      stow:() -> Skill,
+      observe:(RobotSnapshot) -> PerceptionSnapshot,
+      registered:(String) -> Bool) {
     this.power = power;
     this.project = project;
     this.ownTools = ownTools.copy();
@@ -105,7 +105,7 @@ class MissionEnergyTransfer {
   /** Stops a trip through the runtime, which still answers until the session resets. */
   public function cancel():Void {
     var active = runner;
-    if (active != null) active.cancel();
+    active?.cancel();
     power.requestCharging(false);
   }
 
@@ -122,9 +122,9 @@ class MissionEnergyTransfer {
    * Before weld step `stepIndex`, reserves its energy and both legs, and starts a trip when the pack cannot cover them.
    * Returns true when it started a trip or failed (`fail` names why); false when the weld may run.
    */
-  public function begin(mission:SceneArtifactMission, stepIndex:Int, fail:String->Void):Bool {
+  public function begin(mission:SceneArtifactMission, stepIndex:Int, fail:(String) -> Void):Bool {
     var mobile = project.mobileBase();
-    var energyProfile = mobile == null ? null : mobile.energy;
+    var energyProfile = mobile?.energy;
     if (mobile == null || energyProfile == null || mission.steps[stepIndex].kind != "weld") return false;
     if (readyStep == stepIndex) return false;
     var state = localization.state();
@@ -174,8 +174,7 @@ class MissionEnergyTransfer {
       fail("Energy reserve has no battery observation");
       return true;
     }
-    var remainingWh = remaining.remainingEnergyWattHours == null ? 0.0
-      : remaining.remainingEnergyWattHours;
+    var remainingWh = remaining.remainingEnergyWattHours ?? 0.0;
     if (targetWattHours > energyProfile.capacityWh) {
       fail('Seam ${stepIndex} requires ${roundWh(targetWattHours)} Wh after docking, beyond pack capacity');
       return true;
@@ -199,7 +198,7 @@ class MissionEnergyTransfer {
   public function advance(snapshot:RobotSnapshot,
       mission:SceneArtifactMission,
       stepIndex:Int,
-      fail:String->Void):Void {
+      fail:(String) -> Void):Void {
     function abort(message:String):Void {
       fail(message);
       stage = NoEnergyTransfer;
@@ -214,7 +213,7 @@ class MissionEnergyTransfer {
         case Succeeded:
           runner = null;
           var mobile = project.mobileBase();
-          var energy = mobile == null ? null : mobile.energy;
+          var energy = mobile?.energy;
           if (energy == null) return abort("Energy transfer lost the CAD charging dock profile after stow");
           var dock = energy.dockPose;
           stage = ToChargingDock;
@@ -233,9 +232,10 @@ class MissionEnergyTransfer {
     }
     if (stage == SettlingAtDock || stage == SettlingAtStation) {
       if (snapshot.sourceTimestampNs <= handoffAt) return;
-      if (snapshot.sourceTimestampNs - handoffAt > Int64.fromFloat(5e9))
+      if (snapshot.sourceTimestampNs - handoffAt > Int64.fromFloat(5e9)) {
         return abort(stage == SettlingAtDock ? "Mobile drive did not settle at the CAD charging dock"
           : "Mobile drive did not settle at the welding station after charging");
+      }
       if (!driveStopped(snapshot)) return;
       handoffAt = Int64.ofInt(0);
       if (stage == SettlingAtDock) {
@@ -243,11 +243,13 @@ class MissionEnergyTransfer {
         var mobile = project.mobileBase();
         if (mobile == null || mobile.energy == null) return abort("CAD charging dock lost its mobile energy profile");
         var state = power.batteryState();
-        var remainingEnergy = state == null ? null : state.remainingEnergyWattHours;
-        chargeStartWattHours = remainingEnergy == null ? 0.0 : remainingEnergy;
+        var remainingEnergy = state?.remainingEnergyWattHours;
+        chargeStartWattHours = remainingEnergy ?? 0.0;
         stage = ChargingAtDock;
         power.requestCharging(true);
-      } else finishReturn(snapshot, mission, stepIndex, abort);
+      } else {
+        finishReturn(snapshot, mission, stepIndex, abort);
+      }
       return;
     }
     if (stage == ChargingAtDock) {
@@ -258,8 +260,8 @@ class MissionEnergyTransfer {
       power.requestCharging(true);
       chargeSeconds += timestep;
       var state = power.batteryState();
-      var remainingEnergy = state == null ? null : state.remainingEnergyWattHours;
-      var remaining:Float = remainingEnergy == null ? 0.0 : remainingEnergy;
+      var remainingEnergy = state?.remainingEnergyWattHours;
+      var remaining:Float = remainingEnergy ?? 0.0;
       if (remaining + 1e-6 >= targetWattHours) {
         chargedWattHours += Math.max(0.0, remaining - chargeStartWattHours);
         power.requestCharging(false);
@@ -315,17 +317,20 @@ class MissionEnergyTransfer {
   function finishReturn(snapshot:RobotSnapshot,
       mission:SceneArtifactMission,
       stepIndex:Int,
-      abort:String->Void):Void {
+      abort:(String) -> Void):Void {
     var job = contactWorkFor(mission, stepIndex);
     var odometry = wheels;
     var localized = localization.state();
     if (odometry == null || localized == null || localized.referenceFrame != MissionPlayer.FRAME
-      || localized.bodyFrame != robot.rootLink || localized.sequence != snapshot.sourceSequence)
+      || localized.bodyFrame != robot.rootLink || localized.sequence != snapshot.sourceSequence) {
       return abort("Energy return needs a fresh map pose before resuming the saved work frame");
+    }
     if (switch localized.quality {
       case LocalizationQuality.Invalid: true;
       case _: false;
-    }) return abort("Energy return localization is invalid");
+    }) {
+      return abort("Energy return localization is invalid");
+    }
     if (job != null && !registered(job.frame))
       return abort("Energy return lost the map-anchored contact registration for the clamped workpiece");
     if (job != null) {
@@ -337,10 +342,11 @@ class MissionEnergyTransfer {
       var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
       var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
       var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
-      if (positionThreeSigma > positionEnvelope || headingThreeSigma > headingEnvelope)
+      if (positionThreeSigma > positionEnvelope || headingThreeSigma > headingEnvelope) {
         return abort('Energy return localization uncertainty exceeds the saved contact envelope: '
           + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
           + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad');
+      }
     }
     // The clamped workpiece stays fixed in the map while the robot charges. Dock
     // alignment is only an energy connection; fresh map localization re-anchors
@@ -377,7 +383,7 @@ class MissionEnergyTransfer {
     var activeNavigator = navigator;
     if (activeNavigator == null) throw "Energy docking requires a Navigator";
     var mobile = project.mobileBase();
-    var energy = mobile == null ? null : mobile.energy;
+    var energy = mobile?.energy;
     if (energy == null) throw "Energy docking requires the CAD dock alignment profile";
     var tolerances = stage == ToChargingDock
       ? [energy.dockPositionToleranceMeters, energy.dockHeadingToleranceRadians]

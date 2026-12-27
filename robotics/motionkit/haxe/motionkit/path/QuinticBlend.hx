@@ -29,7 +29,7 @@ class QuinticBlend implements PathPrimitive {
   final endTangent:Array<Float>;
   final startCurvature:Float;
   final endCurvature:Float;
-  static inline var SAMPLES = 128;
+  static inline final SAMPLES = 128;
 
   public function new(before:PathPrimitive,
       beforeDistance:Float, after:PathPrimitive, afterDistance:Float, scale:Float) {
@@ -82,15 +82,19 @@ class QuinticBlend implements PathPrimitive {
   /** Exact Bezier parameter, used for continuous geometric bounds. */
   public function pointAtParameter(parameter:Float):PathPoint {
     if (!Math.isFinite(parameter)
-      || parameter < 0.0 || parameter > 1.0) throw "Quintic-blend parameter is outside [0,1]";
+      || parameter < 0.0 || parameter > 1.0) {
+      throw "Quintic-blend parameter is outside [0,1]";
+    }
     return bezier(parameter, controls);
   }
 
   /** Control hull of a restricted parameter interval, enclosing the whole curve. */
   public function controlHull(from:Float, to:Float):Array<PathPoint> {
     if (!Math.isFinite(from)
-      || !Math.isFinite(to) || from < 0.0 || to > 1.0 || from >= to) throw "Invalid quintic-blend hull interval";
-    var axes = [for (axis in 0...3)[for (point in controls) axis == 0 ? point.x : axis == 1 ? point.y : point.z]];
+      || !Math.isFinite(to) || from < 0.0 || to > 1.0 || from >= to) {
+      throw "Invalid quintic-blend hull interval";
+    }
+    var axes = [for (axis in 0...3) [for (point in controls) axis == 0 ? point.x : axis == 1 ? point.y : point.z]];
     var restricted = motionkit.math.QuinticPolynomial.slice(axes, from, to);
     return [for (i in 0...6) new PathPoint(restricted[0][i], restricted[1][i], restricted[2][i])];
   }
@@ -106,8 +110,12 @@ class QuinticBlend implements PathPrimitive {
   public function isRegular():Bool {
     var dx = controls[5].x - controls[0].x, dy = controls[5].y - controls[0].y;
     if (dx * dx + dy * dy <= 0.0) return false;
-    for (i in 0...5) if ((controls[i + 1].x - controls[i].x) * dx + (controls[i + 1].y - controls[i].y) * dy
-      <= 0.0) return false;
+    for (i in 0...5) {
+      if ((controls[i + 1].x - controls[i].x) * dx + (controls[i + 1].y - controls[i].y) * dy
+        <= 0.0) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -137,7 +145,9 @@ class QuinticBlend implements PathPrimitive {
 
   function parameter(distance:Float):Float {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > blendLength) throw "Quintic-blend distance is outside its length";
+      || distance < 0.0 || distance > blendLength) {
+      throw "Quintic-blend distance is outside its length";
+    }
     var low = 0, high = SAMPLES;
     while (high - low > 1) {
       var middle = (low + high) >> 1;
@@ -170,7 +180,9 @@ class QuinticBlend implements PathPrimitive {
         // The former intermediate PathPoint constructors rejected nonfinite
         // arithmetic here, even if a later interpolation could mask it.
         if (!Math.isFinite(nextX)
-          || !Math.isFinite(nextY) || !Math.isFinite(nextZ)) throw "Path point coordinates must be finite";
+          || !Math.isFinite(nextY) || !Math.isFinite(nextZ)) {
+          throw "Path point coordinates must be finite";
+        }
         x[i] = nextX;
         y[i] = nextY;
         z[i] = nextZ;

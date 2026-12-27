@@ -83,7 +83,7 @@ function nearDeck(value:Float, expected:Float):Void {
     final deck = model.levels[1].decks[0], pieces = deck.parts;
     nearDeck(deck.guardLength, 6720);
     Expect.equal(deck.planParts().length, 5);
-    Expect.equal(pieces.filter(p -> p.id.contains(":guard-post-")).length, 9);
+    Expect.equal(pieces.count(p -> p.id.contains(":guard-post-")), 9);
     for (i in 0...pieces.length) {
       final a = pieces[i];
       Expect.that(a.volume() > 0 && a.bottom + a.height <= deck.top + 1100);
@@ -104,7 +104,7 @@ function nearDeck(value:Float, expected:Float):Void {
   Expect.that(!metal.levels[1].decks[0].parts.exists(p -> p.id.contains(":guard-glass-")));
   final closer = Authoring.deckOption(glass, "c2", "postSpacing", Number(600, "length")).unwrap();
   final copy = Authoring.storey(closer, "20", true).unwrap();
-  Expect.equal(copy.levels[2].decks[0].parts.filter(p -> p.id.contains(":guard-glass-")).length, 12);
+  Expect.equal(copy.levels[2].decks[0].parts.count(p -> p.id.contains(":guard-glass-")), 12);
   Expect.that(Authoring.deckOption(glass, "c2", "postSpacing", Number(1, "length")).isErr());
   Expect.that(Authoring.deckOption(metal, "c2", "guardHeight", Number(90, "length")).isErr());
   Expect.equal(Authoring.deckOption(metal, "c2", "guard", Text("open")).unwrap().levels[1].decks[0].parts.length, 2);

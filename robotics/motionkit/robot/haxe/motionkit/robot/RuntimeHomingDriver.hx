@@ -23,21 +23,23 @@ class RuntimeHomingDriver implements HomingGroupDriver {
   final planner:AxisPlanner;
   final axes:Map<Int, HomingAxis> = new Map();
   final mappings:Map<Int, MotionAxis> = new Map();
-  final afterLatch:Void->Void;
-  final deviceStop:Null<Void->Bool>;
-  final trajectoryCheck:Null<Trajectory->Void>;
+  final afterLatch:() -> Void;
+  final deviceStop:Null<() -> Bool>;
+  final trajectoryCheck:Null<(Trajectory) -> Void>;
 
   /** afterLatch resets the caller-owned encoder and stepper-slip monitors. */
   public function new(robot:Robot,
       runtime:RobotRuntime,
       homes:Array<HomingAxis>,
       motionAxes:Array<MotionAxis>,
-      afterLatch:Void->Void,
-      ?deviceStop:Void->Bool,
+      afterLatch:() -> Void,
+      ?deviceStop:() -> Bool,
       ?derived:CouplingProjection,
-      ?trajectoryCheck:Trajectory->Void) {
+      ?trajectoryCheck:(Trajectory) -> Void) {
     if (robot == null || runtime == null || homes == null || homes.length == 0
-      || motionAxes == null || afterLatch == null) throw "Homing driver requires runtime, axes and latch monitor reset";
+      || motionAxes == null || afterLatch == null) {
+      throw "Homing driver requires runtime, axes and latch monitor reset";
+    }
     this.robot = robot;
     this.runtime = runtime;
     this.afterLatch = afterLatch;
@@ -49,14 +51,18 @@ class RuntimeHomingDriver implements HomingGroupDriver {
     var timestep = homes[0].timestep;
     for (home in homes) {
       if (home == null || axes.exists(home.joint)
-        || home.timestep != timestep) throw "Homing driver requires distinct axes on one owner timestep";
+        || home.timestep != timestep) {
+        throw "Homing driver requires distinct axes on one owner timestep";
+      }
       axes.set(home.joint, home);
     }
     for (axis in motionAxes) {
       if (axis == null) throw "Homing driver has a null motion axis";
       var home = axes.get(axis.jointIndices[0]);
       if (home != null && (axis.id != home.id
-        || axis.jointScale(0) != 1.0)) throw "Homing requires the independent joint in SI coordinates";
+        || axis.jointScale(0) != 1.0)) {
+        throw "Homing requires the independent joint in SI coordinates";
+      }
       if (home != null) mappings.set(home.joint, axis);
       expanded.push(new MotionAxis(new MotionAxisBlueprint(axis.id,
         axis.jointIds,
@@ -71,7 +77,9 @@ class RuntimeHomingDriver implements HomingGroupDriver {
     }
     for (home in homes) {
       var matched = false;
-      for (axis in expanded) if (axis.jointIndices[0] == home.joint) matched = true;
+      for (axis in expanded) {
+        if (axis.jointIndices[0] == home.joint) matched = true;
+      }
       if (!matched) throw "Homing driver has no physical motion mapping";
     }
     planner = new AxisPlanner(expanded, timestep, derived);
@@ -127,13 +135,16 @@ class RuntimeHomingDriver implements HomingGroupDriver {
 
   public function moveGroup(targets:Array<HomingGroupTarget>, velocity:Float, acceleration:Float):Void {
     if (targets == null || targets.length == 0 || !Math.isFinite(velocity) || velocity <= 0
-      || !Math.isFinite(acceleration) || acceleration <= 0)
+      || !Math.isFinite(acceleration) || acceleration <= 0) {
       throw "Homing group needs finite targets and positive motion limits";
+    }
     var mapped:Array<AxisTarget> = [], seen = new Map<Int, Bool>();
     var boundedVelocity = velocity, boundedAcceleration = acceleration, boundedJerk = Math.POSITIVE_INFINITY;
     for (target in targets) {
       if (target == null || !Math.isFinite(target.position)
-        || seen.exists(target.joint)) throw "Homing group targets must be finite and distinct";
+        || seen.exists(target.joint)) {
+        throw "Homing group targets must be finite and distinct";
+      }
       var axis = requireAxis(target.joint), mapping = mappings.get(target.joint);
       if (mapping == null) throw "Homing group has no physical axis mapping";
       seen.set(target.joint, true);

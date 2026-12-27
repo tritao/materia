@@ -51,8 +51,10 @@ class ExtrusionFrameEditing {
   public static function problems(session:ProjectDocumentSession, proposed:ExtrusionFrameBuilder):Array<String> {
     if (settings(session) == null) return ["This project is not a rectangular extrusion frame"];
     var result:Array<String> = [], members:Map<String, ExtrusionMember> = [];
-    for (entry in proposed.build().components()) if ((entry.component is ExtrusionMember))
-      members.set("project:" + entry.id, entry.component);
+    for (entry in proposed.build().components()) {
+      if ((entry.component is ExtrusionMember))
+        members.set("project:" + entry.id, entry.component);
+    }
     for (item in session.scene.items()) {
       var mate = session.scene.extrusionPlacement.mate(item.id);
       if (mate == null || !mate.parent.startsWith("project:")) continue;
@@ -81,13 +83,14 @@ class ExtrusionFrameEditing {
     if (failures.length > 0) throw failures.join("\n");
     var reference = session.projectReference;
     if (reference == null) throw "Frame project has no source reference";
-    var saved = session.projectSaveData(session.path == null ? reference + ".materia" : session.path);
+    var saved = session.projectSaveData(session.path ?? reference + ".materia");
     var baseline = session.projectBaseline, definitionBefore = session.generatedAssemblyDefinition;
     var centers = session.assemblyLocalCentersByDefinition, recipeBefore = session.recipeDocument;
     var runtime = session.assemblyRuntime, physical = session.projectPhysical;
     if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
-      || runtime == null || physical == null)
+      || runtime == null || physical == null) {
       throw "Frame project snapshot is incomplete";
+    }
     var before = new GeneratedAssemblyScene {
       objects = baseline,
       geometryBySnapshot = session.scene.generatedGeometry.copy(),
@@ -121,18 +124,18 @@ class ExtrusionFrameEditing {
       };
     }
     var recordBefore = saved.record, authored = saved.authored, materials = session.customMaterials;
-    var recordAfter:app.ProjectSceneRecord = {
-      version: recordBefore.version,
+    var recordAfter:app.ProjectSceneRecord = {version: recordBefore.version,
       reference: recordBefore.reference,
       variantId: recordBefore.variantId,
-      overrides: [for (edit in recordBefore.overrides) if (["x", "y", "z", "rotation", "width", "height", "depth"]
-        .indexOf(edit.property) < 0) edit],
-      removed: recordBefore.removed,
-      instances: recordBefore.instances,
-      presentation: recordBefore.presentation,
-      assemblyDependentJoints: recordBefore.assemblyDependentJoints,
-      assemblyMates: recordBefore.assemblyMates
-    };
+      overrides: [for (edit in recordBefore.overrides) if ((switch edit.property {
+        case "x" | "y" | "z" | "rotation" | "width" | "height" | "depth": false;
+        default: true;
+      })) edit],
+        removed: recordBefore.removed,
+        instances: recordBefore.instances,
+        presentation: recordBefore.presentation,
+        assemblyDependentJoints: recordBefore.assemblyDependentJoints,
+        assemblyMates: recordBefore.assemblyMates};
     function apply(value:GeneratedAssemblyScene, recipe:cadkit.parametric.Document,
         record:app.ProjectSceneRecord):Void {
       var definition = value.assemblyDefinition;
@@ -171,7 +174,7 @@ class ExtrusionFrameEditing {
         throw failure;
       }
     }
-    if (session.retainedFrameRecipes.indexOf(recipeBefore) < 0) session.retainedFrameRecipes.push(recipeBefore);
+    if (!session.retainedFrameRecipes.contains(recipeBefore)) session.retainedFrameRecipes.push(recipeBefore);
     session.retainedFrameRecipes.push(recipeAfter);
     final prevRecipe = recipeBefore;
     final nextRecipe = recipeAfter;

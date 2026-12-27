@@ -168,8 +168,10 @@ class AssemblyCommandHandler implements AssemblyCommandService {
 
   public function setMate(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError> {
     final open = try current(), axis = request.axis ?? AssemblyAxis(0, 0, 1);
-    for (id in [request.first, request.second]) if (!open.occurrences.exists(item -> item.id == id))
-      return Err(CadCommandError("unknown_occurrence", 'No occurrence "$id"'));
+    for (id in [request.first, request.second]) {
+      if (!open.occurrences.exists(item -> item.id == id))
+        return Err(CadCommandError("unknown_occurrence", 'No occurrence "$id"'));
+    }
     final mate:AssemblyMate = {
       id: request.mate, kind: kindOf(request.kind), first: request.first, firstConnector: request.firstConnector,
       second: request.second, secondConnector: request.secondConnector,
@@ -194,12 +196,16 @@ class AssemblyCommandHandler implements AssemblyCommandService {
 
   public function solve():Result<AssemblyMateReport, CadCommandError> {
     final open = try placed();
-    if ((open.assemblies?.length ?? 0) > 0) return Err(CadCommandError("nested_assembly",
-      "The solution of an assembly with nested assemblies cannot be written to its definition",
-      "assembly.check_mates reports on it"));
+    if ((open.assemblies?.length ?? 0) > 0) {
+      return Err(CadCommandError("nested_assembly",
+        "The solution of an assembly with nested assemblies cannot be written to its definition",
+        "assembly.check_mates reports on it"));
+    }
     final result = try attempt("solve_failed", () -> AssemblyMateSolver.solve(open));
-    if (!result.converged) return Err(CadCommandError("mates_" + result.status, result.message,
-      'Not holding: ${result.unsatisfied.join(", ")}'));
+    if (!result.converged) {
+      return Err(CadCommandError("mates_" + result.status, result.message,
+        'Not holding: ${result.unsatisfied.join(", ")}'));
+    }
     try change(try attempt("solve_failed", () -> AssemblyMateSolver.place(open, result)));
     return Ok(report(result));
   }
@@ -208,7 +214,7 @@ class AssemblyCommandHandler implements AssemblyCommandService {
 
   public function redo():Result<AssemblySummary, CadCommandError> return step("redo", document.redo);
 
-  function step(verb:String, move:Void->Bool):Result<AssemblySummary, CadCommandError> {
+  function step(verb:String, move:() -> Bool):Result<AssemblySummary, CadCommandError> {
     _ = try current();
     if (!move()) return Err(CadCommandError("nothing_to_" + verb, 'There is nothing to $verb'));
     return current().map(summarize);
@@ -230,12 +236,12 @@ class AssemblyCommandHandler implements AssemblyCommandService {
   }
 
   /** The assembly model throws what it finds wrong. */
-  static function attempt<T>(code:String, call:Void->T):Result<T, CadCommandError> {
+  static function attempt<T>(code:String, call:() -> T):Result<T, CadCommandError> {
     try return Ok(call()) catch (error:Exception) return Err(CadCommandError(code, error.message));
   }
 
   /** `items` with `next` in place of the one with its ID, or at the end. */
-  static function placeById<T>(items:Array<T>, next:T, idOf:T->String):Array<T> {
+  static function placeById<T>(items:Array<T>, next:T, idOf:(T) -> String):Array<T> {
     final id = idOf(next);
     final kept = [for (item in items) idOf(item) == id ? next : item];
     return items.exists(item -> idOf(item) == id) ? kept : kept.concat([next]);

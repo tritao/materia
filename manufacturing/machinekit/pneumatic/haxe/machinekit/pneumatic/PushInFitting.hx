@@ -58,10 +58,11 @@ class PushInFitting extends MachineComponent {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} vacuum fitting', "brass");
     this.spec = row;
-    if (isExactly(PushInFitting))
+    if (isExactly(PushInFitting)) {
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", catalog().metadata(designation).source)));
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "hose", kind: Vacuum, role: Consumer, iface: PushIn(row.tubeOdMm), required: true});
     addPort({name: "thread", kind: Vacuum, role: Supply, iface: Thread(row.thread), required: false});
@@ -86,8 +87,8 @@ class PushInFitting extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(PushInFitting) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setToken("designation",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setToken("designation",
     spec.designation).setToken("material",
     materialSpec());
 

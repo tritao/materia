@@ -23,7 +23,9 @@ class ConjugateRack {
     cornerPoints = corner;
     rootPoints = root;
     var folded = false;
-    for (i in 1...root.length) if (root[i].y < root[i - 1].y - 1e-12 * module) folded = true;
+    for (i in 1...root.length) {
+      if (root[i].y < root[i - 1].y - 1e-12 * module) folded = true;
+    }
     hasRootFold = folded;
   }
 
@@ -44,8 +46,8 @@ class ConjugateRack {
         root.push(contact(profile.gearSpec(), p, d.rotated(t * sweep)));
       }
     }
-    flank.sort((a, b) -> a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
-    corner.sort((a, b) -> a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+    flank.sort((a, b) -> std.Comparison.compare(a.y, b.y));
+    corner.sort((a, b) -> std.Comparison.compare(a.y, b.y));
     return new ConjugateRack(profile.gearSpec().module, profile.gearSpec().form.pressureAngle(), flank, corner, root);
   }
 
@@ -59,7 +61,9 @@ class ConjugateRack {
     var length = d.norm(), target = (p.x * d.x + p.y * d.y) / spec.pitchRadius();
     if (Math.abs(target) < 1e-14 * length) target = 0;
     if (length <= 0
-      || target > length + 1e-12 || !Math.isFinite(target)) throw "profile normal cannot contact the rack pitch line";
+      || target > length + 1e-12 || !Math.isFinite(target)) {
+      throw "profile normal cannot contact the rack pitch line";
+    }
     var delta = Math.atan2(d.y, d.x);
     var low = spec.internal ? delta - Math.PI / 2 : delta - Math.PI;
     var high = spec.internal ? delta : delta - Math.PI / 2;
@@ -91,7 +95,9 @@ class ConjugateRack {
       This uses the sample slope, not the target gear's involute formula. */
   public function envelopeAt(spec:GearSpec, height:Float):Vec2 {
     if (Math.abs(spec.module - module) > 1e-12 || Math.abs(spec.form.pressureAngle() - pressureAngle)
-      > 1e-12) throw "rack and target gear must have the same module and pressure angle";
+      > 1e-12) {
+      throw "rack and target gear must have the same module and pressure angle";
+    }
     var segment = segmentAt(height), a = flankPoints[segment], b = flankPoints[segment + 1];
     var slope = (b.x - a.x) / (b.y - a.y);
     if (Math.abs(slope) < 1e-14) throw "rack flank has no finite generating contact";
@@ -103,7 +109,9 @@ class ConjugateRack {
 
   function segmentAt(height:Float):Int {
     if (!Math.isFinite(height) || height < flankPoints[0].y
-      || height > flankPoints[flankPoints.length - 1].y) throw "rack height is outside the recovered flank";
+      || height > flankPoints[flankPoints.length - 1].y) {
+      throw "rack height is outside the recovered flank";
+    }
     var lo = 0, hi = flankPoints.length - 1;
     while (hi - lo > 1) {
       var mid = (lo + hi) >> 1;
@@ -134,7 +142,9 @@ class ConjugateRack {
         if (rootPoints[j].y < height) blend.push(rootPoints[j]);
         j--;
       }
-    } else top = flankAt(height);
+    } else {
+      top = flankAt(height);
+    }
     var side:Array<Vec2> = [top];
     for (p in blend) side.push(p);
     var k = flankPoints.length - 1;

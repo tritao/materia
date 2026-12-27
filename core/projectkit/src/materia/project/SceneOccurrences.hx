@@ -19,13 +19,17 @@ class SceneOccurrences {
     if (definition == null) throw "Removing occurrences needs the scene's assembly";
     var gone = new Map<String, Bool>();
     for (id in ids) {
-      if (definition.occurrences.filter(item -> item.id == id).length != 1) throw 'The scene has no occurrence $id';
+      if (definition.occurrences.count(item -> item.id == id) != 1) throw 'The scene has no occurrence $id';
       gone.set(id, true);
     }
     var occurrences = [for (item in definition.occurrences) if (!gone.exists(item.id)) item];
     var joints = new Map<String, Bool>();
-    for (joint in definition.joints) if (gone.exists(joint.parent) || gone.exists(joint.child)) joints.set(joint.id,
-      true);
+    for (joint in definition.joints) {
+      if (gone.exists(joint.parent) || gone.exists(joint.child)) {
+        joints.set(joint.id,
+          true);
+      }
+    }
     var keptJoints = [for (joint in definition.joints) if (!joints.exists(joint.id)) joint];
     var mates = definition.mates;
     var keptMates = mates == null ? null
@@ -35,8 +39,14 @@ class SceneOccurrences {
     var used = new Map<String, Bool>();
     for (item in occurrences) used.set(item.definition, true);
     var assemblies = definition.assemblies;
-    if (assemblies != null) for (assembly in assemblies) for (item in assembly.occurrences) used.set(item.definition,
-      true);
+    if (assemblies != null) {
+      for (assembly in assemblies) {
+        for (item in assembly.occurrences) {
+          used.set(item.definition,
+            true);
+        }
+      }
+    }
     var keptDefinitions = [for (item in definition.definitions) if (used.exists(item.id)) item];
     var keptParts = [for (part in scene.parts) if (used.exists(part.id)) part];
     var nextDefinition:materia.assembly.AssemblyDefinition = {

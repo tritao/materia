@@ -10,9 +10,9 @@ import std.bytes.Bytes;
  */
 class PendantDisplayDriver implements LiveDisplaySource implements std.Disposable {
   /** The module's colour: lit pixels in a cool white, scaled down when the core dims the display. */
-  static inline var RED:Int = 200;
-  static inline var GREEN:Int = 230;
-  static inline var BLUE:Int = 255;
+  static inline final RED:Int = 200;
+  static inline final GREEN:Int = 230;
+  static inline final BLUE:Int = 255;
 
   final device:PendantDevice;
   var released = false;

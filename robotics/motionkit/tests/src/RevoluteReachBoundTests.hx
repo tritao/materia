@@ -40,12 +40,14 @@ class RevoluteReachBoundTests {
     var bound = RevoluteReachBound.of(group);
     check(bound != null, "revolute chain has a bound");
     if (bound == null) throw "expected revolute chain reach bound";
-    for (i in 0...41) for (j in 0...41) {
-      var pose = group.tcpPose([-Math.PI + i * Math.PI / 20, -Math.PI + j * Math.PI / 20]);
-      check(!bound.excludes(pose, 0, 0, true), "fixed spans and rotated joint frames preserve full reach");
-      check(!bound.excludes(pose, 0, 0, false), "free orientation never excludes generated TCP");
-      var spun = Transform3.from(pose.translation(), pose.rotation().multiply(Quat.fromRollPitchYaw(0, 0, 0.7)));
-      check(!bound.excludes(spun, 0, 0, false, true), "free tool spin retains generated TCP");
+    for (i in 0...41) {
+      for (j in 0...41) {
+        var pose = group.tcpPose([-Math.PI + i * Math.PI / 20, -Math.PI + j * Math.PI / 20]);
+        check(!bound.excludes(pose, 0, 0, true), "fixed spans and rotated joint frames preserve full reach");
+        check(!bound.excludes(pose, 0, 0, false), "free orientation never excludes generated TCP");
+        var spun = Transform3.from(pose.translation(), pose.rotation().multiply(Quat.fromRollPitchYaw(0, 0, 0.7)));
+        check(!bound.excludes(spun, 0, 0, false, true), "free tool spin retains generated TCP");
+      }
     }
     var far = Transform3.from(new Vec3(10, 0, 0), Quat.identity());
     check(bound.excludes(far, 0.001, 0.001, true), "distant full pose excluded");
@@ -132,8 +134,10 @@ class RevoluteReachBoundTests {
         check(!bound.excludes(actual, 0, 0, true), 'Projected prefix retains full FK pose ($variant)');
         check(!bound.excludes(actual, 0, 0, false, true), 'Projected prefix retains axis FK pose ($variant)');
       }
-      if (variant == 0) check(bound.excludes(Transform3.from(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
-        "Axial offsets cancel: reject a pose inside the old triangle-only sphere");
+      if (variant == 0) {
+        check(bound.excludes(Transform3.from(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
+          "Axial offsets cancel: reject a pose inside the old triangle-only sphere");
+      }
     }
   }
 }

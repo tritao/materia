@@ -35,7 +35,9 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     if (!Math.isFinite(bore)
       || !Math.isFinite(rod) || !Math.isFinite(stroke) || !Math.isFinite(wall) || !Math.isFinite(capLength)
       || !Math.isFinite(stemLength) || !(bore > rod && rod > 0 && stroke > 0 && wall > 0 && capLength > 0
-      && stemLength > 0)) throw "Hydraulic cylinder needs positive finite dimensions and a rod smaller than its bore";
+      && stemLength > 0)) {
+      throw "Hydraulic cylinder needs positive finite dimensions and a rod smaller than its bore";
+    }
     super('HYDRAULIC-${Dimension.format(bore)}-${Dimension.format(rod)}x${Dimension.format(stroke)}',
       "Assumed double-acting press-brake cylinder body",
       "steel",
@@ -50,13 +52,15 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     if (!Math.isFinite(bodyLength + outerDiameter + stemLength)) throw "Hydraulic cylinder dimensions overflow";
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
-    for (name in ["A", "B"]) addPort({
-      name: name,
-      kind: Hydraulic,
-      role: Consumer,
-      iface: Thread("G1/2"),
-      required: true
-    });
+    for (name in ["A", "B"]) {
+      addPort({
+        name: name,
+        kind: Hydraulic,
+        role: Consumer,
+        iface: Thread("G1/2"),
+        required: true
+      });
+    }
   }
 
   public function boreMm():Float return bore;

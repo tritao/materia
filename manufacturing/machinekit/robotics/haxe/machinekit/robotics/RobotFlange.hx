@@ -52,7 +52,7 @@ typedef RobotFlangeSpec = {
  */
 class RobotFlange extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<RobotFlangeSpec>>();
-  static inline var MIN_WEB:Float = 1.0;
+  static inline final MIN_WEB:Float = 1.0;
 
   public final spec:RobotFlangeSpec;
   public final flangeDiameter:Float;
@@ -94,7 +94,7 @@ class RobotFlange extends MachineComponent {
   public function new(pitchCircleDiameter:Float, ?boltCount:Int) {
     if (!(pitchCircleDiameter > 0)) throw "Robot flange needs a positive diameter";
     var spec = catalog().get(Dimension.format(pitchCircleDiameter));
-    var count:Int = boltCount == null ? spec.boltCount : boltCount;
+    var count:Int = boltCount ?? spec.boltCount;
     if (count < 3) throw "Robot flange needs at least 3 bolts";
     var screw = SocketHeadCapScrew.metric(spec.screw, 10);
     var radius = spec.pitchCircle / 2;
@@ -104,7 +104,9 @@ class RobotFlange extends MachineComponent {
     var boltToBolt = 2 * radius * Math.sin(Math.PI / count);
     if (!(pinToBolt >= (screw.clearanceDiameter(Medium) + spec.pinDiameter) / 2 + MIN_WEB)
       || !(boltToBolt >= screw.spec.headDiameter
-      + MIN_WEB)) throw 'Robot flange ${Dimension.format(spec.pitchCircle)} has too many bolts for its pitch circle';
+      + MIN_WEB)) {
+      throw 'Robot flange ${Dimension.format(spec.pitchCircle)} has too many bolts for its pitch circle';
+    }
     var size = '${Dimension.format(spec.pitchCircle)}-$count-${spec.screw}';
     var standardPattern = count == spec.boltCount;
     super(standardPattern ? 'ISO9409-STYLE-$size' : 'FLANGE-$size',
@@ -197,7 +199,7 @@ class RobotFlange extends MachineComponent {
   /** Depth of the pilot recess `mountingCutout` cuts: the pilot height plus `pilotClearance`. */
   public function pilotRecessDepth(pilotClearance:Float = 0.2):Float return pilotHeight + pilotClearance;
 
-  /** Cutting tool for a part mated to `face`, in that part's frame (mating face at z=0, material
+  /* Cutting tool for a part mated to `face`, in that part's frame (mating face at z=0, material
 	 * toward +Z, `depth` deep): a blind pilot recess `pilotRecessDepth` deep and `pilotClearance`
 	 * over the pilot diameter, plus bolt and pin clearance holes through `depth`. Every tool
 	 * overshoots the mating face by 0.1, and the holes overshoot `depth` by 0.1, so no cut face is
@@ -251,9 +253,11 @@ class RobotFlange extends MachineComponent {
     ])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    if (name == "mountingCutout") return mountingCutout(values.number("depth"),
-      values.number("pilotClearance"),
-      machinekit.standard.ClearanceFit.ClearanceFitTools.fromToken(values.token("fit")));
+    if (name == "mountingCutout") {
+      return mountingCutout(values.number("depth"),
+        values.number("pilotClearance"),
+        machinekit.standard.ClearanceFit.ClearanceFitTools.fromToken(values.token("fit")));
+    }
     return super.buildTool(name, values);
   }
 

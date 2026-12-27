@@ -5,8 +5,8 @@ import processkit.screwdriving.openprotocol.OpenProtocolError.OpenProtocolErrors
 
 private class Command {
   public final frame:OpenProtocolFrame;
-  public final complete:Void->Void;
-  public function new(frame:OpenProtocolFrame, complete:Void->Void) {
+  public final complete:() -> Void;
+  public function new(frame:OpenProtocolFrame, complete:() -> Void) {
     this.frame = frame;
     this.complete = complete;
   }
@@ -53,7 +53,9 @@ class OpenProtocolClient implements std.Disposable {
   }
   static function checkedTimeout(value:Float):Float {
     if (!Math.isFinite(value)
-      || value <= 0 || value >= 10) throw "Open Protocol needs a positive response timeout below ten seconds";
+      || value <= 0 || value >= 10) {
+      throw "Open Protocol needs a positive response timeout below ten seconds";
+    }
     return value;
   }
   public static function tryConnect(host:String, port:Int,
@@ -72,13 +74,13 @@ class OpenProtocolClient implements std.Disposable {
     var responseTimeout = checkedTimeout(timeout);
     return new OpenProtocolClient(new OpenProtocolTcp(host, port), responseTimeout);
   }
-  function tryEnqueue(mid:Int, data:String, complete:Void->Void):Result<Bool, OpenProtocolError> {
+  function tryEnqueue(mid:Int, data:String, complete:() -> Void):Result<Bool, OpenProtocolError> {
     if (closed || fault != null) return Err(Disconnected);
     if (queue.length >= 64) return Err(BacklogFull);
     queue.push(new Command(new OpenProtocolFrame(mid, data), complete));
     return Ok(true);
   }
-  function enqueue(mid:Int, data:String, complete:Void->Void):Void {
+  function enqueue(mid:Int, data:String, complete:() -> Void):Void {
     if (tryEnqueue(mid, data, complete) is Err(error)) {
       throw OpenProtocolErrors.format(error);
     }
@@ -179,12 +181,15 @@ class OpenProtocolClient implements std.Disposable {
         26,
         2) != 2 || OpenProtocolFrame.number(bytes,
         30,
-        2) != 3) return Err(Protocol("Open Protocol communication acknowledgement differs from revision 1"));
+        2) != 3) {
+        return Err(Protocol("Open Protocol communication acknowledgement differs from revision 1"));
+      }
       var channel = OpenProtocolFrame.number(bytes, 28, 2);
       if (channel > 20) return Err(Protocol("Open Protocol acknowledgement has invalid channel"));
     } else if (frame.mid != 5 || bytes.length != 25 || OpenProtocolFrame.number(bytes,
-      20, 4) != command.frame.mid)
+      20, 4) != command.frame.mid) {
       return Err(Protocol("Open Protocol command acknowledgement does not match its request"));
+    }
     pending = null;
     command.complete();
     return Ok(true);

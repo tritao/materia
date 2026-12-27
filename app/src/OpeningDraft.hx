@@ -16,7 +16,7 @@ class OpeningDraft {
   public var candidate:Null<Plan>;
   public var problem = "";
   public var affected:Array<String> = [];
-  public var preview:bimkit.core.Opening;
+  public var preview:Opening;
   final input = new Map<String, String>();
 
   public function new(seed:Plan, id:String) {
@@ -97,10 +97,12 @@ class OpeningDraft {
       case Ok(next):
         candidate = next;
         preview = prototype(next);
-        for (user in users) for (key in keys) {
-          if (display(resolved(seed, user, key)) != display(resolved(next, user, key))) {
-            affected.push(user);
-            break;
+        for (user in users) {
+          for (key in keys) {
+            if (display(resolved(seed, user, key)) != display(resolved(next, user, key))) {
+              affected.push(user);
+              break;
+            }
           }
         }
     }

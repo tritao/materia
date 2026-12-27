@@ -24,15 +24,15 @@ private typedef ArtifactIndexedMesh = {positions:Array<Float>, indices:Array<Int
 /** Materializes immutable artifact bytes without knowing how they were produced or stored. */
 class ProjectArtifactLoader {
   final cache:Null<PreparedSceneCaches.PreparedSceneCacheContext>;
-  final programReader:Null<String->Bytes>;
-  public function new(?cache:PreparedSceneCaches.PreparedSceneCacheContext, ?programReader:String->Bytes) {
+  final programReader:Null<(String) -> Bytes>;
+  public function new(?cache:PreparedSceneCaches.PreparedSceneCacheContext, ?programReader:(String) -> Bytes) {
     this.cache = cache;
     this.programReader = programReader;
   }
 
   public function load(snapshot:Bytes,
       ?control:ProjectLoadControl, ?preparedBytes:Bytes, persistPrepared:Bool = false):GeneratedAssemblyScene {
-    var loaded = loadInternal(snapshot, control, preparedBytes, persistPrepared, true);
+    final loaded = loadInternal(snapshot, control, preparedBytes, persistPrepared, true);
     if (loaded == null) throw "Project preparation produced no scene";
     return loaded;
   }
@@ -47,35 +47,34 @@ class ProjectArtifactLoader {
       preparedBytes:Null<Bytes>,
       persistPrepared:Bool,
       allowPreparation:Bool):Null<GeneratedAssemblyScene> {
-    if (control != null) control.throwIfCancelled();
-    if (control != null) control.phase("Decoding the artifact");
-    var artifact = SceneArtifact.decodeView(snapshot);
-    if (control != null) control.phase("Hashing the artifact");
-    var artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
-    if (control != null) control.phase("Setting up the assembly");
-    var records:Array<SceneObjectData> = [];
-    var geometryBySnapshot:Map<String, GeometryData> = new Map();
-    var patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture> = new Map();
-    var scale = artifact.metresPerUnit;
-    var poses:Map<String, AssemblyFrame> = new Map();
-    var partNumbers = new Map<String, String>();
+    control?.throwIfCancelled();
+    control?.phase("Decoding the artifact");
+    final artifact = SceneArtifact.decodeView(snapshot);
+    control?.phase("Hashing the artifact");
+    final artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
+    control?.phase("Setting up the assembly");
+    final records:Array<SceneObjectData> = [];
+    final geometryBySnapshot:Map<String, GeometryData> = new Map();
+    final patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture> = new Map();
+    final scale = artifact.metresPerUnit;
+    final poses:Map<String, AssemblyFrame> = new Map();
+    final partNumbers = new Map<String, String>();
     var labels = new Map<String, String>();
     var runtimeState:Null<AssemblyState> = null;
     var assemblyDefinition = artifact.assemblyDefinition;
     if (assemblyDefinition != null) {
-      var initialState = artifact.assemblyState
+      final initialState = artifact.assemblyState
         == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(assemblyDefinition,
         artifact.assemblyState);
-      var model = cadkit.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
+      final model = cadkit.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
       assemblyDefinition = model.definition;
       runtimeState = AssemblyState.fromModel(model, initialState);
       for (occurrence in model.definition.occurrences) {
         poses.set(occurrence.id, runtimeState.worldPose(occurrence.id));
       }
-      var siblings = new Map<String, Array<String>>();
+      final siblings = new Map<String, Array<String>>();
       for (occurrence in model.definition.occurrences) {
-        var parent = occurrence.groupPath != null ? occurrence.groupPath
-          : occurrence.includePath == null ? "" : occurrence.includePath;
+        final parent = occurrence.groupPath ?? (occurrence.includePath == null ? "" : occurrence.includePath);
         var ids = siblings.get(parent);
         if (ids == null) {
           ids = [];
@@ -83,21 +82,25 @@ class ProjectArtifactLoader {
         }
         ids.push(occurrence.id);
       }
-      for (ids in siblings) for (id => label in AssemblyBodies.occurrenceLabels(ids)) labels.set(id, label);
+      for (ids in siblings) {
+        for (id => label in AssemblyBodies.occurrenceLabels(ids)) labels.set(id, label);
+      }
     } else {
       labels = AssemblyBodies.occurrenceLabels([for (part in artifact.parts) part.id]);
     }
 
-    var patternsByDefinition = new Map<String, Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern>>();
-    var printedPatterns = artifact.machineMotion == null ? null : artifact.machineMotion.printedPatterns;
+    final patternsByDefinition = new Map<String, Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern>>();
+    final printedPatterns = artifact.machineMotion?.printedPatterns;
     if (printedPatterns != null && printedPatterns.length > 0 && assemblyDefinition != null) {
-      var definitionOf = new Map<String, String>();
-      for (occurrence in assemblyDefinition.occurrences) definitionOf.set(occurrence.id,
-        occurrence.definition);
+      final definitionOf = new Map<String, String>();
+      for (occurrence in assemblyDefinition.occurrences) {
+        definitionOf.set(occurrence.id,
+          occurrence.definition);
+      }
       // Occurrences of one definition share its mesh, so the patterns of the first occurrence carrying them print it.
-      var printer = new Map<String, String>();
+      final printer = new Map<String, String>();
       for (pattern in printedPatterns) {
-        var definition = definitionOf.get(pattern.occurrence);
+        final definition = definitionOf.get(pattern.occurrence);
         if (definition == null) throw 'Printed pattern on unknown occurrence "${pattern.occurrence}"';
         if (!printer.exists(definition)) printer.set(definition, pattern.occurrence);
         if (printer.get(definition) != pattern.occurrence) continue;
@@ -107,35 +110,35 @@ class ProjectArtifactLoader {
       }
     }
 
-    var boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}> = new Map();
-    var geometryKeyByDefinition:Map<String, String> = new Map();
-    var localCentersByDefinition:Map<String, Array<Float>> = new Map();
-    var faceDescriptorsByDefinition:Map<String, String> = new Map();
-    var physicalParts:Array<AssemblyPhysicalPart> = [];
-    var components = ProjectScenePreparation.components(artifact);
-    if (control != null) control.phase("Identifying prepared data");
-    var preparedCache = new PreparedProjectCache(artifactHash, cache);
-    if (control != null) control.phase("Reading prepared geometry and physics");
+    final boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}> = new Map();
+    final geometryKeyByDefinition:Map<String, String> = new Map();
+    final localCentersByDefinition:Map<String, Array<Float>> = new Map();
+    final faceDescriptorsByDefinition:Map<String, String> = new Map();
+    final physicalParts:Array<AssemblyPhysicalPart> = [];
+    final components = ProjectScenePreparation.components(artifact);
+    control?.phase("Identifying prepared data");
+    final preparedCache = new PreparedProjectCache(artifactHash, cache);
+    control?.phase("Reading prepared geometry and physics");
     var prepared = preparedBytes == null ? preparedCache.read(components) : PreparedSceneCodec.decode(preparedBytes,
       components);
-    var cacheHit = prepared != null;
+    final cacheHit = prepared != null;
     if (cacheHit && preparedBytes == null) println("Materia project: reused prepared geometry and physics");
-    if (control != null) control.throwIfCancelled();
+    control?.throwIfCancelled();
     if (prepared == null && !allowPreparation) return null;
     if (prepared == null) {
-      if (control != null) control.phase("Preparing geometry and physics");
+      control?.phase("Preparing geometry and physics");
       prepared = ProjectScenePreparation.prepare(components, scale, control);
     }
     if (control != null) {
       control.phase("Restoring prepared geometry");
     }
     for (index in 0...components.length) {
-      if (control != null) control.throwIfCancelled();
+      control?.throwIfCancelled();
       var component = components[index], part = prepared[index];
-      var minimum = part.geometry.minimum, maximum = part.geometry.maximum;
-      var geometry = CadPreviewGeometry.fromPrepared(component, part.geometry, scale);
-      var geometryKey = "materia.artifact-part/1:" + artifactHash + ":" + component.id;
-      var patterns = patternsByDefinition.get(component.id);
+      final minimum = part.geometry.minimum, maximum = part.geometry.maximum;
+      final geometry = CadPreviewGeometry.fromPrepared(component, part.geometry, scale);
+      final geometryKey = "materia.artifact-part/1:" + artifactHash + ":" + component.id;
+      final patterns = patternsByDefinition.get(component.id);
       if (patterns != null) {
         #if wasm
         // The browser's host has no VisionKit to draw a marker with (app/web/README.md).
@@ -152,7 +155,7 @@ class ProjectArtifactLoader {
       }
       geometryBySnapshot.set(geometryKey, geometry);
       boundsByDefinition.set(component.id, {minimum: minimum, maximum: maximum});
-      var faces = component.faceDescriptors;
+      final faces = component.faceDescriptors;
       if (faces != null) faceDescriptorsByDefinition.set(component.id, faces);
       geometryKeyByDefinition.set(component.id, geometryKey);
       localCentersByDefinition.set(component.id,
@@ -168,12 +171,16 @@ class ProjectArtifactLoader {
     }
 
     if (assemblyDefinition != null) {
-      var assembly:materia.assembly.AssemblyDefinition = assemblyDefinition;
-      var visualOnly = new Map<String, Bool>();
-      for (componentDefinition in assembly.definitions) if (componentDefinition.collisionHulls != null
-        && componentDefinition.collisionHulls.length == 0) visualOnly.set(componentDefinition.id,
-        true);
-      var parts = new Map<String, SceneArtifactPart>();
+      final assembly:materia.assembly.AssemblyDefinition = assemblyDefinition;
+      final visualOnly = new Map<String, Bool>();
+      for (componentDefinition in assembly.definitions) {
+        if (componentDefinition.collisionHulls != null
+          && componentDefinition.collisionHulls.length == 0) {
+          visualOnly.set(componentDefinition.id,
+            true);
+        }
+      }
+      final parts = new Map<String, SceneArtifactPart>();
       for (part in artifact.parts) parts.set(part.id, part);
       for (occurrence in assembly.occurrences) {
         var component = parts.get(occurrence.definition);
@@ -210,32 +217,36 @@ class ProjectArtifactLoader {
     var project = artifact.project;
     var motions:Array<RobotMotionTrack> = [];
     if (project != null) {
-      for (record in records) if (project.dynamicParts.indexOf(record.id.removePrefix("project:")) >= 0)
-        record.dynamicBody = true;
-      var definition = assemblyDefinition;
-      if (definition != null) motions =
-        [for (motion in project.motions) new RobotMotionTrack("assembly:" + definition.id,
-        0,
-        motion.loop,
-        motion.keys,
-        motion.joint)];
+      for (record in records) {
+        if (project.dynamicParts.contains(record.id.removePrefix("project:")))
+          record.dynamicBody = true;
+      }
+      final definition = assemblyDefinition;
+      if (definition != null) {
+        motions =
+          [for (motion in project.motions) new RobotMotionTrack("assembly:" + definition.id,
+          0,
+          motion.loop,
+          motion.keys,
+          motion.joint)];
+      }
     }
 
     return new GeneratedAssemblyScene {
       objects = records,
       partNumbers,
-      sourceMap = project == null ? null : project.sources,
-      navigation = project == null ? null : project.navigation,
-      histories = project == null ? null : project.histories,
+      sourceMap = project?.sources,
+      navigation = project?.navigation,
+      histories = project?.histories,
       presentation = artifact.presentation,
       presentationGeometryFingerprint = materia.presentation.PresentationGeometry.fingerprint(artifact),
-      projectVariant = project == null ? null : project.variant,
+      projectVariant = project?.variant,
       robotMotions = motions,
       geometryBySnapshot,
       patternTexturesBySnapshot,
       assemblyDefinition,
-      assemblyState = runtimeState == null ? null : runtimeState.record(),
-      assemblyModel = runtimeState == null ? null : runtimeState.model,
+      assemblyState = runtimeState?.record(),
+      assemblyModel = runtimeState?.model,
       localCentersByDefinition,
       faceDescriptorsByDefinition,
       metresPerUnit = scale,
@@ -265,12 +276,12 @@ class ProjectArtifactLoader {
   static function machiningJob(artifact:SceneArtifactData,
       records:Array<SceneObjectData>,
       scale:Float,
-      programReader:Null<String->Bytes>,
-      ?definition:Null<materia.assembly.AssemblyDefinition>):Null<CncJob> {
-    var machining = artifact.machining;
+      programReader:Null<(String) -> Bytes>,
+      ?definition:materia.assembly.AssemblyDefinition):Null<CncJob> {
+    final machining = artifact.machining;
     if (machining == null) return null;
-    var stockSources:Array<CncJobStock> = [
-      for (source in resolveStocks(artifact, definition == null ? artifact.assemblyDefinition : definition,
+    final stockSources:Array<CncJobStock> = [
+      for (source in resolveStocks(artifact, definition ?? artifact.assemblyDefinition,
         machining.stocks, scale)) {
           occurrence: source.occurrence,
           minimum: source.minimum,
@@ -280,10 +291,14 @@ class ProjectArtifactLoader {
           mesh: source.mesh
         }
     ];
-    var entered = machining.sacrificial == null ? [] : machining.sacrificial.copy();
+    final entered = machining.sacrificial == null ? [] : machining.sacrificial.copy();
     for (stock in machining.stocks) entered.push(stock);
-    for (id in entered) for (record in records) if (record.id == "project:" + id) record.collisionEnabled = false;
-    var target = machining.target;
+    for (id in entered) {
+      for (record in records) {
+        if (record.id == "project:" + id) record.collisionEnabled = false;
+      }
+    }
+    final target = machining.target;
     return {setupJoints: machining.setupJoints, kinematicPreview: machining.kinematicPreview,
       mission: machining.mission, source: materia.project.SceneArtifactProgram.resolve(machining,
       programReader), axes: machining.axes, rotaryAxis: machining.rotaryAxis, spindle: machining.spindle,
@@ -291,9 +306,9 @@ class ProjectArtifactLoader {
       workOffset: machining.workOffset, workOffsets: machining.workOffsets, stockSpacing: machining.stockSpacing,
       targets: machining.targets == null ? null : [for (entry in machining.targets) {
         var mesh = partMesh(artifact, entry.part, scale), c = Math.cos(entry.angle), s = Math.sin(entry.angle);
-        var positions:Array<Float> = [];
+        final positions:Array<Float> = [];
         for (i in 0...(mesh.positions.length / 3).toInt()) {
-          var x = mesh.positions[i * 3], y = mesh.positions[i * 3 + 1];
+          final x = mesh.positions[i * 3], y = mesh.positions[i * 3 + 1];
           positions.push(c * x - s * y + entry.position[0]);
           positions.push(s * x + c * y + entry.position[1]);
           positions.push(mesh.positions[i * 3 + 2] + entry.position[2]);
@@ -308,19 +323,19 @@ class ProjectArtifactLoader {
         toolPart: machining.toolPart, loadedTool: machining.loadedTool, controller: machining.controller,
         controllerId: machining.controllerId, powerUpOffsets: machining.powerUpOffsets,
         powerUpSideOffsets: machining.powerUpSideOffsets,
-        loadPosition: machining.loadPosition == null ? null : machining.loadPosition.copy()};
+        loadPosition: machining.loadPosition?.copy()};
   }
 
   static function partMesh(artifact:SceneArtifactData, id:String, scale:Float):ArtifactIndexedMesh {
-    var mesh = artifactMesh([for (part in artifact.parts) if (part.id == id) part][0]);
+    final mesh = artifactMesh([for (part in artifact.parts) if (part.id == id) part][0]);
     return {positions: [for (value in mesh.positions) value * scale], indices: mesh.indices};
   }
 
   static function wireCutJob(artifact:SceneArtifactData,
       definition:Null<materia.assembly.AssemblyDefinition>, scale:Float):Null<WireCutJob> {
-    var job = artifact.wireCutting;
+    final job = artifact.wireCutting;
     if (job == null) return null;
-    var target = job.program.target;
+    final target = job.program.target;
     return {
       specification: job,
       stockSources: resolveStocks(artifact, definition, job.program.stocks, scale),
@@ -330,28 +345,30 @@ class ProjectArtifactLoader {
 
   static function resolveStocks(artifact:SceneArtifactData, definition:Null<materia.assembly.AssemblyDefinition>,
       ids:Array<String>, scale:Float):Array<StockSource> {
-    var stockSources:Array<StockSource> = [];
+    final stockSources:Array<StockSource> = [];
     for (stock in ids) {
-      var occurrences = definition == null ? [] : [for (item in definition.occurrences) if (item.id == stock) item];
+      final occurrences = definition == null ? [] : [for (item in definition.occurrences) if (item.id == stock) item];
       if (occurrences.length != 1) throw 'Process stock "$stock" must be one assembly occurrence';
       var component = [for (part in artifact.parts) if (part.id == occurrences[0].definition) part];
       if (component.length != 1) throw 'Process stock "$stock" has no unique geometry definition';
-      var stockPart = component[0];
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (vertex in 0...stockPart.vertexCount) for (axis in 0...3) {
-        var coordinate = stockPart.vertices.getDouble(vertex * 24 + axis * 8);
-        low[axis] = Math.min(low[axis], coordinate);
-        high[axis] = Math.max(high[axis], coordinate);
+      final stockPart = component[0];
+      final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+      final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      for (vertex in 0...stockPart.vertexCount) {
+        for (axis in 0...3) {
+          final coordinate = stockPart.vertices.getDouble(vertex * 24 + axis * 8);
+          low[axis] = Math.min(low[axis], coordinate);
+          high[axis] = Math.max(high[axis], coordinate);
+        }
       }
-      var materialId = stockPart.materialId, density = stockPart.materialDensity;
-      var material = materialId == null ? "neutral" : materialId;
+      final materialId = stockPart.materialId, density = stockPart.materialDensity;
+      final material = materialId ?? "neutral";
       stockSources.push({
         occurrence: stock,
         minimum: [for (value in low) value * scale],
         maximum: [for (value in high) value * scale],
         center: [for (axis in 0...3)(low[axis] + high[axis]) * 0.5 * scale],
-        density: density == null ? MaterialLibrary.require(material).physical.density : density,
+        density: density ?? MaterialLibrary.require(material).physical.density,
         mesh: partMesh(artifact, stockPart.id, scale)
       });
     }
@@ -360,9 +377,9 @@ class ProjectArtifactLoader {
 
   /** An artifact part's triangles, with vertices at the same place welded into one. */
   static function artifactMesh(part:SceneArtifactPart):ArtifactIndexedMesh {
-    var corners:Array<Float> = [];
+    final corners:Array<Float> = [];
     for (index in 0...part.indexCount) {
-      var vertex = part.indices.getInt32(index * 4);
+      final vertex = part.indices.getInt32(index * 4);
       for (axis in 0...3) corners.push(part.vertices.getDouble(vertex * 24 + axis * 8));
     }
     return welded(corners, part.id);
@@ -370,12 +387,12 @@ class ProjectArtifactLoader {
 
   /** Triangle corners (xyz each) as an indexed mesh: corners at the same place become one vertex. */
   static function welded(corners:Array<Float>, source:String):ArtifactIndexedMesh {
-    var positions:Array<Float> = [], indices:Array<Int> = [];
-    var byCorner = new Map<String, Int>();
+    final positions:Array<Float> = [], indices:Array<Int> = [];
+    final byCorner = new Map<String, Int>();
     for (corner in 0...(corners.length / 3).toInt()) {
-      var x = corners[corner * 3], y = corners[corner * 3 + 1], z = corners[corner * 3 + 2];
+      final x = corners[corner * 3], y = corners[corner * 3 + 1], z = corners[corner * 3 + 2];
       if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw 'Mesh $source has a non-finite vertex';
-      var key = '$x,$y,$z';
+      final key = '$x,$y,$z';
       var index = byCorner.get(key);
       if (index == null) {
         index = (positions.length / 3).toInt();
@@ -398,23 +415,22 @@ class ProjectArtifactLoader {
       boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}>,
       geometryKeyByDefinition:Map<String, String>,
       scale:Float):Void {
-    var bounds = boundsByDefinition.get(definitionId);
+    final bounds = boundsByDefinition.get(definitionId);
     if (bounds == null) throw 'Missing bounds for geometry definition "$definitionId"';
-    var minimum = bounds.minimum, maximum = bounds.maximum;
-    var centerX = (minimum[0] + maximum[0]) * 0.5;
-    var centerY = (minimum[1] + maximum[1]) * 0.5;
-    var centerZ = (minimum[2] + maximum[2]) * 0.5;
-    var center = pose == null ? {
+    final minimum = bounds.minimum, maximum = bounds.maximum;
+    final centerX = (minimum[0] + maximum[0]) * 0.5;
+    final centerY = (minimum[1] + maximum[1]) * 0.5;
+    final centerZ = (minimum[2] + maximum[2]) * 0.5;
+    final center = pose == null ? {
       x: centerX, y: centerY, z: centerZ
     }
       : AssemblyFrames.transformPoint(pose, centerX, centerY, centerZ);
     if (label == null) throw 'Missing role label for occurrence "$occurrenceId"';
-    var volume = component.volume == null ? MeshMassProperties.compute(component.vertices,
-      component.indices).volume : component.volume;
-    var materialId = component.materialId == null ? "neutral" : component.materialId;
-    var density = component.materialDensity
-      == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity;
-    var mass = component.physicalMassKg ?? volume * scale * scale * scale * density;
+    final volume = component.volume ?? MeshMassProperties.compute(component.vertices,
+      component.indices).volume;
+    final materialId = component.materialId ?? "neutral";
+    final density = component.materialDensity ?? MaterialLibrary.require(materialId).physical.density;
+    final mass = component.physicalMassKg ?? volume * scale * scale * scale * density;
     if (!Math.isFinite(mass) || mass < 0) throw 'Invalid mass for generated part "$occurrenceId"';
     records.push(new SceneObjectData {
       id = "project:" + occurrenceId,
@@ -439,6 +455,5 @@ class ProjectArtifactLoader {
       rotation = pose == null ? null : [pose.qx, pose.qy, pose.qz, pose.qw]
     });
   }
-
 
 }

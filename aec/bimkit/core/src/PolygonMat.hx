@@ -22,8 +22,10 @@ class PolygonMat {
     final edges:Array<{a:Corner, b:Corner}> = [];
     for (room in rooms) {
       final forward = PolygonRoom.area(room.corners) > 0;
-      for (s in room.supports) if (s.peer == "")
-        edges.push({a: forward ? s.start : s.end, b: forward ? s.end : s.start});
+      for (s in room.supports) {
+        if (s.peer == "")
+          edges.push({a: forward ? s.start : s.end, b: forward ? s.end : s.start});
+      }
     }
     function same(a:Corner, b:Corner):Bool return a.x == b.x && a.y == b.y;
     final loops:Array<Array<Corner>> = [];
@@ -35,9 +37,11 @@ class PolygonMat {
       while (!same(p, first.a)) {
         ring.push(p);
         var i = -1;
-        for (k in 0...edges.length) if (same(edges[k].a, p)) {
-          i = k;
-          break;
+        for (k in 0...edges.length) {
+          if (same(edges[k].a, p)) {
+            i = k;
+            break;
+          }
         }
         if (i < 0) return Err("Raft perimeter is not closed");
         p = edges[i].b;
@@ -74,9 +78,12 @@ class PolygonMat {
         final j = (i + 1) % ring.length, a = path[i], b = path[j];
         if ((b.x - a.x) * (ring[j].x - ring[i].x) + (b.y - a.y) * (ring[j].y - ring[i].y) <= 1e-6)
           return Err("Raft offset collapses an edge");
-        for (other in result) for (k in 0...other.length)
-          if (PolygonRoom.intersects(a, b, other[k], other[(k + 1) % other.length]))
-          return Err("Raft perimeters intersect");
+        for (other in result) {
+          for (k in 0...other.length) {
+            if (PolygonRoom.intersects(a, b, other[k], other[(k + 1) % other.length]))
+              return Err("Raft perimeters intersect");
+          }
+        }
       }
       result.push(path);
     }
@@ -86,7 +93,7 @@ class PolygonMat {
   // Even-odd scan across every loop keeps holes open and yields convex
   // disjoint pours for the CAD and earthwork consumers.
   static function cells(paths:Array<Array<Corner>>):GradeFootprint {
-    final shape = new GradeFootprint([for (path in paths)[for (p in path) new Vertex(p.x, p.y, 0)]]);
+    final shape = new GradeFootprint([for (path in paths) [for (p in path) new Vertex(p.x, p.y, 0)]]);
     var east = shape.west;
     for (edge in shape.edges) east = Math.max(east, edge.a.x);
     return shape.band(true, shape.west, east);

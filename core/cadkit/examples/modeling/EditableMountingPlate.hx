@@ -74,8 +74,9 @@ class EditableMountingPlate {
     if (!Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(spacingX)
       || !Math.isFinite(spacingY) || spacingX <= 2 * hole.width.value || spacingY <= 2 * hole.width.value || width
       <= spacingX + 2 * (hole.width.value + finish.radius.value)
-      || depth <= spacingY + 2 * (hole.width.value + finish.radius.value))
+      || depth <= spacingY + 2 * (hole.width.value + finish.radius.value)) {
       throw new ParametricError("holes must be separated and clear of the rounded plate boundary");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("plate.width").set(width);

@@ -1,14 +1,14 @@
 package cadkit.sketch;
 
 /**
-	Conic arcs by rho: a rational quadratic Bezier from S to E whose control point is the apex P, where the tangents at S and E
-	meet. The weight of P is w = rho / (1 - rho), so rho = 1/2 is a parabola, less is an ellipse (a circular arc for the right value) and more a hyperbola.
-	C(u) = ((1-u)^2 S + 2 w u (1-u) P + u^2 E) / ((1-u)^2 + 2 w u (1-u) + u^2). Rho is also where the curve crosses the segment from the middle of the chord to the
-	apex, as a fraction of that segment, which is how the tool reads it from a clicked point. The native handle evaluates the same curve.
-*/
+  Conic arcs by rho: a rational quadratic Bezier from S to E whose control point is the apex P, where the tangents at S and E
+  meet. The weight of P is w = rho / (1 - rho), so rho = 1/2 is a parabola, less is an ellipse (a circular arc for the right value) and more a hyperbola.
+  C(u) = ((1-u)^2 S + 2 w u (1-u) P + u^2 E) / ((1-u)^2 + 2 w u (1-u) + u^2). Rho is also where the curve crosses the segment from the middle of the chord to the
+  apex, as a fraction of that segment, which is how the tool reads it from a clicked point. The native handle evaluates the same curve.
+ */
 class SketchConic {
   /** rho is kept inside this much of 0 and 1 where it is turned into a weight, so the curve stays a curve while the solver moves it. */
-  static inline var LIMIT:Float = 1e-6;
+  static inline final LIMIT:Float = 1e-6;
 
   public static function weight(rho:Float):Float {
     var r = Math.min(1 - LIMIT, Math.max(LIMIT, rho));
@@ -48,7 +48,7 @@ class SketchConic {
   public static function nearest(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, w:Float, qx:Float,
       qy:Float, hint:Float = -1):Float {
     var samples = 48;
-    var best = 0.0, bestDistance = 1e300;
+    var best = 0.0, bestDistance = Math.POSITIVE_INFINITY;
     var gap = function(u:Float):Float {
       var at = point(sx, sy, px, py, ex, ey, w, u);
       return (at[0] - qx) * (at[0] - qx) + (at[1] - qy) * (at[1] - qy);
@@ -82,9 +82,9 @@ class SketchConic {
   }
 
   /**
-		How far the curve is from a point, as `SketchSpline.foot` does for splines: the signed distance (Q - C(u*)) . n at the nearest point, with its gradient
-		over [Q.x, Q.y, S.x, S.y, P.x, P.y, E.x, E.y, rho]. The foot is optimal, so the gradient is n for Q and -n . dC/dparameter for the others.
-	*/
+    How far the curve is from a point, as `SketchSpline.foot` does for splines: the signed distance (Q - C(u*)) . n at the nearest point, with its gradient
+    over [Q.x, Q.y, S.x, S.y, P.x, P.y, E.x, E.y, rho]. The foot is optimal, so the gradient is n for Q and -n . dC/dparameter for the others.
+   */
   public static function foot(sx:Float, sy:Float, px:Float, py:Float, ex:Float, ey:Float, rho:Float, qx:Float, qy:Float,
       hint:Float = -1):ConicFoot {
     var w = weight(rho);
@@ -133,7 +133,7 @@ class SketchConic {
       return d[0] * uy - d[1] * ux;
     };
     var samples = 64;
-    var best = 0.0, bestMiss = 1e300;
+    var best = 0.0, bestMiss = Math.POSITIVE_INFINITY;
     var previous = slope(0);
     for (i in 0...samples + 1) {
       var u = i / samples, current = slope(u);
@@ -144,8 +144,9 @@ class SketchConic {
           if ((lowSlope < 0) == (midSlope < 0) && midSlope != 0) {
             low = mid;
             lowSlope = midSlope;
-          } else
+          } else {
             high = mid;
+          }
         }
         var root = (low + high) / 2, miss = Math.abs(distance(root));
         if (miss < bestMiss) {
@@ -155,7 +156,7 @@ class SketchConic {
       }
       previous = current;
     }
-    if (bestMiss == 1e300)
+    if (bestMiss == Math.POSITIVE_INFINITY) {
       for (i in 0...samples + 1) {
         var miss = Math.abs(distance(i / samples));
         if (miss < bestMiss) {
@@ -163,6 +164,7 @@ class SketchConic {
           best = i / samples;
         }
       }
+    }
     var t = terms(best, w), at = point(sx, sy, px, py, ex, ey, w, best);
     return new ConicContact(best, at[0], at[1], t[0] / t[3], t[1] / t[3], t[2] / t[3], 2 * best * (1 - best) / t[3]);
   }

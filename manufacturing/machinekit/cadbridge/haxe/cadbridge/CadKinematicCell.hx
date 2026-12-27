@@ -31,9 +31,11 @@ class CadKinematicCell {
     var components = new Map<String, AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
     var parts = new Map<String, AssemblyPhysicalPart>();
-    if (physical != null) for (part in physical) {
-      if (parts.exists(part.id)) throw "Duplicate physical CAD part";
-      parts.set(part.id, part);
+    if (physical != null) {
+      for (part in physical) {
+        if (parts.exists(part.id)) throw "Duplicate physical CAD part";
+        parts.set(part.id, part);
+      }
     }
     var occurrences = new Map<String, Bool>();
     for (entry in flat.occurrences) occurrences.set(entry.id, true);
@@ -52,7 +54,7 @@ class CadKinematicCell {
         var p = state.worldPose(entry.id);
         cell.add(entry.id,
           AssemblyFrames.toTransform(p, metresPerUnit),
-          [for (piece in pieces)[for (v in piece) v * metresPerUnit]],
+          [for (piece in pieces) [for (v in piece) v * metresPerUnit]],
           !selected.exists(entry.id));
       }
       return cell;

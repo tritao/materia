@@ -347,10 +347,10 @@ private class CachedMember {
 private class CachedService {
   public final volume:ServiceVolume;
   public final bounds:WorldBounds;
-  final buildFn:Void->Part;
+  final buildFn:() -> Part;
   var solid:Null<Part>;
 
-  public function new(volume:ServiceVolume, bounds:WorldBounds, buildFn:Void->Part) {
+  public function new(volume:ServiceVolume, bounds:WorldBounds, buildFn:() -> Part) {
     this.volume = volume;
     this.bounds = bounds;
     this.buildFn = buildFn;
@@ -407,38 +407,64 @@ class SolidClashReview {
   public static function frameTargets(frame:ResolvedFraming, ?options:SolidClashOptions):Array<FramingSolidSpec> {
     final cfg = options ?? new SolidClashOptions();
     final targets:Array<FramingSolidSpec> = [];
-    if (cfg.includeWalls) for (run in frame.walls)
-      for (target in wallTargets(run)) targets.push(target);
-    if (cfg.includeFloors) for (floor in frame.floors) for (entry in floor.schedule)
-      targets.push(new FramingSolidSpec(entry.member.pieceId(floor.storey.id, floor.panel.id),
-      floor.storey.id,
-      floor.panel.id,
-      entry.member.component.id,
-      entry.member.role,
-      Schedule(entry, MemberPose.forFloorMember(floor, entry.member))));
-    if (cfg.includeCassettes) for (unit in frame.cassettes) for (entry in unit.schedule)
-      targets.push(new FramingSolidSpec(entry.member.pieceId(unit.roof.spec.level, unit.id),
-      unit.roof.spec.level,
-      unit.id,
-      entry.member.component.id,
-      entry.member.role,
-      Schedule(entry, MemberPose.forCassetteMember(unit, entry.member))));
-    if (cfg.includeGeneralRoofs) for (roof in frame.generalRoofs)
-      for (target in generalRoofTargets(roof)) targets.push(target);
-    if (cfg.includePurlins) for (roof in frame.purlins) for (part in roof.parts)
-      targets.push(new FramingSolidSpec(part.pieceId(roof.roof.spec.level, roof.roof.spec.id),
-      roof.roof.spec.level,
-      roof.roof.spec.id,
-      part.id,
-      part.role,
-      RoofSteel(part)));
-    if (cfg.includeServiceFrames) for (made in frame.serviceFrames) for (part in made.parts)
-      targets.push(new FramingSolidSpec(PieceIdentity.serviceSteel(made.spec.level, made.spec.id, part.id),
-      made.spec.level,
-      made.spec.id,
-      part.id,
-      part.role,
-      RoofSteel(part)));
+    if (cfg.includeWalls) {
+      for (run in frame.walls) {
+        for (target in wallTargets(run)) targets.push(target);
+      }
+    }
+    if (cfg.includeFloors) {
+      for (floor in frame.floors) {
+        for (entry in floor.schedule) {
+          targets.push(new FramingSolidSpec(entry.member.pieceId(floor.storey.id, floor.panel.id),
+            floor.storey.id,
+            floor.panel.id,
+            entry.member.component.id,
+            entry.member.role,
+            Schedule(entry, MemberPose.forFloorMember(floor, entry.member))));
+        }
+      }
+    }
+    if (cfg.includeCassettes) {
+      for (unit in frame.cassettes) {
+        for (entry in unit.schedule) {
+          targets.push(new FramingSolidSpec(entry.member.pieceId(unit.roof.spec.level, unit.id),
+            unit.roof.spec.level,
+            unit.id,
+            entry.member.component.id,
+            entry.member.role,
+            Schedule(entry, MemberPose.forCassetteMember(unit, entry.member))));
+        }
+      }
+    }
+    if (cfg.includeGeneralRoofs) {
+      for (roof in frame.generalRoofs) {
+        for (target in generalRoofTargets(roof)) targets.push(target);
+      }
+    }
+    if (cfg.includePurlins) {
+      for (roof in frame.purlins) {
+        for (part in roof.parts) {
+          targets.push(new FramingSolidSpec(part.pieceId(roof.roof.spec.level, roof.roof.spec.id),
+            roof.roof.spec.level,
+            roof.roof.spec.id,
+            part.id,
+            part.role,
+            RoofSteel(part)));
+        }
+      }
+    }
+    if (cfg.includeServiceFrames) {
+      for (made in frame.serviceFrames) {
+        for (part in made.parts) {
+          targets.push(new FramingSolidSpec(PieceIdentity.serviceSteel(made.spec.level, made.spec.id, part.id),
+            made.spec.level,
+            made.spec.id,
+            part.id,
+            part.role,
+            RoofSteel(part)));
+        }
+      }
+    }
     return targets;
   }
 
@@ -533,9 +559,13 @@ class SolidClashReview {
       }
     }
     var builtMembers = 0;
-    for (m in members) if (m.hasBuiltMachined()) builtMembers++;
+    for (m in members) {
+      if (m.hasBuiltMachined()) builtMembers++;
+    }
     var builtServices = 0;
-    for (s in services) if (s.hasBuiltSolid()) builtServices++;
+    for (s in services) {
+      if (s.hasBuiltSolid()) builtServices++;
+    }
     return new SolidClashReport(clashes, clearedByMachining, members.length, services.length, broadphasePairs,
       broadphaseOnly, builtMembers, builtServices);
   }
@@ -691,22 +721,25 @@ class SolidClashReview {
         case LipNotch:
           final step = op.step ?? 0.0;
           if (size > 0 && lip > t && (overlapsBox(local, t, lip, y - step, y + size + step, flange - t, flange)
-            || overlapsBox(local, web - lip, web - t, y - step, y + size + step, flange - t, flange)))
+            || overlapsBox(local, web - lip, web - t, y - step, y + size + step, flange - t, flange))) {
             record(LipNotch);
+          }
         case Chamfer:
           if (size > 0 && overlapsBox(local, 0, web, y, y + size, 0, flange))
             record(Chamfer);
         case Swage:
           final step = op.step ?? 0.0, lead = op.lead ?? 0.0;
           if (size > 0 && step > 0 && (overlapsBox(local, 0, step, y - lead, y + size + lead, 0, flange)
-            || overlapsBox(local, web - step, web, y - lead, y + size + lead, 0, flange)))
+            || overlapsBox(local, web - step, web, y - lead, y + size + lead, 0, flange))) {
             record(Swage);
+          }
         case FlangeDimple:
           final r = (op.diameter ?? 0.0) / 2;
           final lift = flange / 2 + op.flangeLift();
           if (r > 0 && (overlapsBox(local, 0, t, y - r, y + r, lift - r, lift + r)
-            || overlapsBox(local, web - t, web, y - r, y + r, lift - r, lift + r)))
+            || overlapsBox(local, web - t, web, y - r, y + r, lift - r, lift + r))) {
             record(FlangeDimple);
+          }
         case ConnectionHole:
           final r = (op.diameter ?? 0.0) / 2;
           if (r > 0 && overlapsBox(local, 0, web, y - r, y + r, 0, flange))

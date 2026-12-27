@@ -17,7 +17,7 @@ class GeometryTests {
   static function near(a:Float, b:Float, tolerance:Float,
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance,
     '$message: $a versus $b (tol $tolerance)');
-  static function rejects(f:Void->Void, fragment:String):Void {
+  static function rejects(f:() -> Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
     check(error.contains(fragment), 'expected "$fragment", got "$error"');
@@ -59,10 +59,12 @@ class GeometryTests {
     var cx = Math.PI
       * spec.module / 4 + 1.25 * spec.module * Math.tan(alpha) + rho * (1 / Math.cos(alpha) - Math.tan(alpha));
     var cy = -1.25 * spec.module + rho;
-    for (p in rack.cornerSamples()) near(new Vec2(p.x - cx, p.y - cy).norm(),
-      rho,
-      1e-9,
-      "recovered rounded cutter tip");
+    for (p in rack.cornerSamples()) {
+      near(new Vec2(p.x - cx, p.y - cy).norm(),
+        rho,
+        1e-9,
+        "recovered rounded cutter tip");
+    }
     var points = rack.flankSamples(), ymin = points[0].y, ymax = points[points.length - 1].y;
     // Heights between samples test interpolation and the independently derived closed-form oracle.
     for (i in 0...101) {
@@ -106,51 +108,56 @@ class GeometryTests {
     var alpha = 20 * Math.PI / 180;
     var profile = (new GearSpec(0.3, 200, 8, new Involute(alpha))).profile();
     var rack = ConjugateRack.of(profile);
-    for (starts in [1, 2, 3]) for (rake in [0.0, 0.12, -0.12]) {
-      var hob = new HobDesign(rack, starts, 32, 12, rake);
-      var dp = 32 - 2 * 1.25 * 0.3;
-      near(hob.pitchDiameter, dp, 1e-10, "hob pitch diameter from cutter addendum");
-      near(Math.sin(hob.leadAngle), 0.3 * starts / dp, 1e-13, "normal module lead angle");
-      near(hob.axialPitch, Math.PI * 0.3 / Math.cos(hob.leadAngle), 1e-13, "axial pitch");
-      near(Math.tan(hob.leadAngle), hob.lead / (Math.PI * dp), 1e-13, "lead helix cross-check");
-      for (gash in 0...hob.gashes) for (thread in 0...starts) {
-        var region = hob.rakeFaceRegion(gash, thread), nextTurn = hob.rakeFaceRegion(gash, thread, 1);
-        var phase = 2 * Math.PI * gash / hob.gashes, cs = Math.cos(phase), sn = Math.sin(phase);
-        var maxRadius = 0.0;
-        for (i in 0...region.length) {
-          var p = region[i], x = cs * p.x + sn * p.y, y = -sn * p.x + cs * p.y;
-          var radius = Math.sqrt(p.x * p.x + p.y * p.y);
-          maxRadius = Math.max(maxRadius, radius);
-          near(Math.sin(rake) * x + Math.cos(rake) * y, 16 * Math.sin(rake), 1e-11, "edge lies in rake plane");
-          check(radius <= 16 + 1e-11, "hob edge stays inside OD");
-          near(nextTurn[i].z - p.z, hob.lead, 1e-12, "thread turn spacing");
+    for (starts in [1, 2, 3]) {
+      for (rake in [0.0, 0.12, -0.12]) {
+        var hob = new HobDesign(rack, starts, 32, 12, rake);
+        var dp = 32 - 2 * 1.25 * 0.3;
+        near(hob.pitchDiameter, dp, 1e-10, "hob pitch diameter from cutter addendum");
+        near(Math.sin(hob.leadAngle), 0.3 * starts / dp, 1e-13, "normal module lead angle");
+        near(hob.axialPitch, Math.PI * 0.3 / Math.cos(hob.leadAngle), 1e-13, "axial pitch");
+        near(Math.tan(hob.leadAngle), hob.lead / (Math.PI * dp), 1e-13, "lead helix cross-check");
+        for (gash in 0...hob.gashes) {
+          for (thread in 0...starts) {
+            var region = hob.rakeFaceRegion(gash, thread), nextTurn = hob.rakeFaceRegion(gash, thread, 1);
+            var phase = 2 * Math.PI * gash / hob.gashes, cs = Math.cos(phase), sn = Math.sin(phase);
+            var maxRadius = 0.0;
+            for (i in 0...region.length) {
+              var p = region[i], x = cs * p.x + sn * p.y, y = -sn * p.x + cs * p.y;
+              var radius = Math.sqrt(p.x * p.x + p.y * p.y);
+              maxRadius = Math.max(maxRadius, radius);
+              near(Math.sin(rake) * x + Math.cos(rake) * y, 16 * Math.sin(rake), 1e-11, "edge lies in rake plane");
+              check(radius <= 16 + 1e-11, "hob edge stays inside OD");
+              near(nextTurn[i].z - p.z, hob.lead, 1e-12, "thread turn spacing");
+            }
+            near(maxRadius, 16, 1e-11, "cutting edge reaches outside circle");
+            var behind = 0.1, back = hob.relievedFaceRegion(gash, thread, 0, behind, 0.05);
+            for (i in 0...region.length) {
+              var before = region[i], after = back[i], radius = Math.sqrt(after.x * after.x + after.y * after.y);
+              var rotated = phase - behind,
+                x = Math.cos(rotated) * after.x + Math.sin(rotated) * after.y,
+                y = -Math.sin(rotated) * after.x + Math.cos(rotated) * after.y;
+              near(Math.sin(rake) * x + Math.cos(rake) * y,
+                16 * Math.sin(rake),
+                1e-11,
+                "relieved section stays planar at rake offset");
+              check(radius <= Math.sqrt(before.x * before.x + before.y * before.y) + 1e-12
+                && radius >= dp / 2 - hob.rootHeight - 1e-12,
+                "relief stays behind edge and above root");
+              var a0 = Math.atan2(-sn * before.x + cs * before.y, cs * before.x + sn * before.y);
+              var a1 = Math.atan2(-sn * after.x + cs * after.y, cs * after.x + sn * after.y);
+              near(after.z - before.z, hob.lead * (a1 - a0) / (2 * Math.PI), 1e-12,
+                "backing follows the generating helix");
+            }
+            near(region[0].x, region[region.length - 1].x, 0, "closed rake region X");
+            near(region[0].z, region[region.length - 1].z, 0, "closed rake region Z");
+          }
         }
-        near(maxRadius, 16, 1e-11, "cutting edge reaches outside circle");
-        var behind = 0.1, back = hob.relievedFaceRegion(gash, thread, 0, behind, 0.05);
-        for (i in 0...region.length) {
-          var before = region[i], after = back[i], radius = Math.sqrt(after.x * after.x + after.y * after.y);
-          var rotated = phase - behind,
-            x = Math.cos(rotated) * after.x + Math.sin(rotated) * after.y,
-            y = -Math.sin(rotated) * after.x + Math.cos(rotated) * after.y;
-          near(Math.sin(rake) * x + Math.cos(rake) * y,
-            16 * Math.sin(rake),
-            1e-11,
-            "relieved section stays planar at rake offset");
-          check(radius <= Math.sqrt(before.x * before.x + before.y * before.y) + 1e-12
-            && radius >= dp / 2 - hob.rootHeight - 1e-12,
-            "relief stays behind edge and above root");
-          var a0 = Math.atan2(-sn * before.x + cs * before.y, cs * before.x + sn * before.y);
-          var a1 = Math.atan2(-sn * after.x + cs * after.y, cs * after.x + sn * after.y);
-          near(after.z - before.z, hob.lead * (a1 - a0) / (2 * Math.PI), 1e-12, "backing follows the generating helix");
+        var first = hob.rakeFaceRegion(0), second = hob.rakeFaceRegion(1);
+        near(second[0].z - first[0].z, hob.lead / hob.gashes, 1e-12, "gash helical phasing");
+        if (starts > 1) {
+          var thread1 = hob.rakeFaceRegion(0, 1);
+          near(thread1[0].z - first[0].z, hob.axialPitch, 1e-12, "start spacing");
         }
-        near(region[0].x, region[region.length - 1].x, 0, "closed rake region X");
-        near(region[0].z, region[region.length - 1].z, 0, "closed rake region Z");
-      }
-      var first = hob.rakeFaceRegion(0), second = hob.rakeFaceRegion(1);
-      near(second[0].z - first[0].z, hob.lead / hob.gashes, 1e-12, "gash helical phasing");
-      if (starts > 1) {
-        var thread1 = hob.rakeFaceRegion(0, 1);
-        near(thread1[0].z - first[0].z, hob.axialPitch, 1e-12, "start spacing");
       }
     }
     rejects(() -> {
@@ -172,9 +179,11 @@ class GeometryTests {
 
   public static function run():Void {
     var alpha = 20 * Math.PI / 180;
-    for (internal in [false, true]) for (shift in [-0.2, 0.0, 0.3]) {
-      profileChecks(new GearSpec(0.3, internal ? 240 : 200, 8, new Involute(alpha), internal, shift));
-      profileChecks(new GearSpec(1, internal ? 240 : 40, 10, new Involute(alpha), internal, shift));
+    for (internal in [false, true]) {
+      for (shift in [-0.2, 0.0, 0.3]) {
+        profileChecks(new GearSpec(0.3, internal ? 240 : 200, 8, new Involute(alpha), internal, shift));
+        profileChecks(new GearSpec(1, internal ? 240 : 40, 10, new Involute(alpha), internal, shift));
+      }
     }
     profileChecks(new GearSpec(0.5, 100, 15, new Involute(alpha)));
     profileChecks(new GearSpec(0.3, 200, 8, new Involute(25 * Math.PI / 180), false, 0, 0.075));

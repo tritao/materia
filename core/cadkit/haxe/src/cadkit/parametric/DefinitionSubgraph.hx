@@ -8,12 +8,14 @@ class DefinitionSubgraph {
 
   public function new(graph:String, inputBindings:Map<String, String>, outputFeatureIds:Map<String, Int>) {
     if (graph == null || graph.trim()
-      == "") throw new ParametricError("definition subgraph must contain an encoded document");
+      == "") {
+      throw new ParametricError("definition subgraph must contain an encoded document");
+    }
     this.graph = graph;
     this.inputBindings = new Map();
     this.outputFeatureIds = new Map();
-    for (name in inputBindings.keys()) this.inputBindings.set(name, inputBindings.get(name));
-    for (name in outputFeatureIds.keys()) this.outputFeatureIds.set(name, outputFeatureIds.get(name));
+    for (name => value in inputBindings) this.inputBindings.set(name, value);
+    for (name => value in outputFeatureIds) this.outputFeatureIds.set(name, value);
   }
 
   public function parameterName(input:String):String {

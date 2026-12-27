@@ -42,9 +42,13 @@ class WireKinematics implements RuledKinematics {
       springId:String = "spring") {
     for (value in [
       left.plane, left.x0, left.z0, right.plane, right.x0, right.z0, stationA, stationB, wireLength, springStroke
-    ]) if (!Math.isFinite(value)) throw "Wire kinematics needs finite geometry";
+    ]) {
+      if (!Math.isFinite(value)) throw "Wire kinematics needs finite geometry";
+    }
     if (left.plane == right.plane
-      || stationA == stationB) throw "Wire kinematics needs two tower planes and two stations apart";
+      || stationA == stationB) {
+      throw "Wire kinematics needs two tower planes and two stations apart";
+    }
     if (!(wireLength > 0) || !(springStroke > 0)) throw "Wire kinematics needs a wire length and a spring stroke";
     this.left = left;
     this.right = right;
@@ -93,8 +97,10 @@ class WireKinematics implements RuledKinematics {
     // endpoint a few ULPs beyond zero or full stroke. Bound only that numeric
     // error, using all terms that construct guide coordinates, in metres.
     var scale = Math.max(wireLength, springStroke);
-    for (value in [left.plane, left.x0, left.z0, right.plane, right.x0, right.z0].concat(q)) scale = Math.max(scale,
-      Math.abs(value));
+    for (value in [left.plane, left.x0, left.z0, right.plane, right.x0, right.z0].concat(q)) {
+      scale = Math.max(scale,
+        Math.abs(value));
+    }
     var roundoff = 64 * 2.220446049250313e-16 * scale;
     if (extension < -roundoff) return 'Spring $springId would let the wire go slack (${extension * 1000} mm short)';
     if (extension > springStroke + roundoff)
@@ -200,7 +206,9 @@ class WireKinematics implements RuledKinematics {
     var vb = [for (i in 0...3) va[i] + span * (dd[i] * d[1] - d[i] * dd[1]) / (d[1] * d[1])];
     var columns = ruledMap().columns, rates = [0.0, 0, 0, 0];
     var coordinates = [va[0], va[1], va[2], vb[0], vb[1], vb[2]];
-    for (c in 0...6) for (j in 0...4) rates[j] += columns[c][j] * coordinates[c];
+    for (c in 0...6) {
+      for (j in 0...4) rates[j] += columns[c][j] * coordinates[c];
+    }
     return rates;
   }
 
@@ -228,7 +236,7 @@ class WireKinematics implements RuledKinematics {
     var built = map;
     if (built != null) return built;
     var sl = (left.plane - stationA) / (stationB - stationA), sr = (right.plane - stationA) / (stationB - stationA);
-    var columns = [for (_ in 0...6)[0.0, 0, 0, 0]];
+    var columns = [for (_ in 0...6) [0.0, 0, 0, 0]];
     columns[0][0] = 1 - sl;
     columns[3][0] = sl;
     columns[2][1] = 1 - sl;

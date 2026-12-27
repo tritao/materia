@@ -6,8 +6,8 @@ import machinekit.component.*;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-/** GE-Z-scale-arm; owns its stock, interfaces and manufacturing route. */
 /**
+ * GE-Z-scale-arm; owns its stock, interfaces and manufacturing route.
  * The milled arm that carries the Z scale head off the Z saddle's back face: a bridge over the scale housing, a running gap
  * above its carrier plane, stepping down to a pad under the head. Recorded in its own frame, the head's seat (`frameFor`).
  */

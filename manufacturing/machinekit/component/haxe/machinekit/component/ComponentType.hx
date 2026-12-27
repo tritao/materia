@@ -23,9 +23,9 @@ class ComponentType {
   var inputs:Array<ComponentParameter> {
     get return settle().inputs;
   }
-  final build:ComponentValues->MachineComponent;
+  final build:(ComponentValues) -> MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
-  final naturalBuild:ComponentValues->MachineComponent;
+  final naturalBuild:(ComponentValues) -> MachineComponent;
   final keepDesignation:Bool;
   final materialInDesignation:Bool;
   /** The material the generator gives at the default inputs; settled on first use (`settle`). */
@@ -36,17 +36,17 @@ class ComponentType {
   var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
   final bomExcludedInputs:Array<String>;
   public private(set) var generatorVersion:Int = 1;
-  var numberFor:Null<ComponentValues->String>;
-  var purchaseKeyFor:Null<ComponentValues->String>;
-  var procurementFor:Null<ComponentValues->Procurement>;
-  var requirementsFor:Null<ComponentValues->Array<machinekit.component.Procurement.ProcurementRequirement>>;
+  var numberFor:Null<(ComponentValues) -> String>;
+  var purchaseKeyFor:Null<(ComponentValues) -> String>;
+  var procurementFor:Null<(ComponentValues) -> Procurement>;
+  var requirementsFor:Null<(ComponentValues) -> Array<machinekit.component.Procurement.ProcurementRequirement>>;
 
   /**
-	 * Mass properties already computed for a component of a recipe, by its `MachineComponent.geometryKey` (which names the
-	 * recipe). They come from cutting and integrating real solids, and each machine compile builds new component instances,
-	 * so a per-instance cache never hit across compiles. `MassProperties` never changes, so one value is shared by every such
-	 * component.
-	 */
+   * Mass properties already computed for a component of a recipe, by its `MachineComponent.geometryKey` (which names the
+   * recipe). They come from cutting and integrating real solids, and each machine compile builds new component instances,
+   * so a per-instance cache never hit across compiles. `MassProperties` never changes, so one value is shared by every such
+   * component.
+   */
   public static final masses:machinekit.cache.Memo<MassProperties> =
     new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
 
@@ -55,7 +55,7 @@ class ComponentType {
 
   public function new(id:String,
       inputs:ReadonlyArray<ComponentParameter>,
-      build:ComponentValues->MachineComponent,
+      build:(ComponentValues) -> MachineComponent,
       keepDesignation:Bool = false,
       materialInDesignation:Bool = false,
       ?bomExcludedInputs:Array<String>,
@@ -68,7 +68,7 @@ class ComponentType {
     this.keepDesignation = keepDesignation;
     this.materialInDesignation = materialInDesignation;
     this.bomExcludedInputs = bomExcludedInputs == null ? [] : bomExcludedInputs.copy();
-    var seen:Map<String, Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (input in inputs) {
       if (seen.exists(input.name)) throw 'Duplicate component input "${input.name}"';
       seen.set(input.name, true);
@@ -76,18 +76,20 @@ class ComponentType {
     baseline = new ComponentValues();
     // Required inputs can have a representative metadata instance without becoming defaults.
     for (input in inputs) {
-      var sample = metadataInputs == null ? null : metadataInputs.get(input.name);
-      baseline.set(input.name, sample == null ? input.defaultValue : sample);
+      final sample = metadataInputs?.get(input.name);
+      baseline.set(input.name, sample ?? input.defaultValue);
     }
-    var sourceBuild = build;
+    final sourceBuild = build;
     declared = inputs.copy();
     if (!materialEditable && seen.exists("material")) throw 'Derived material on "$id" cannot also be an input';
     naturalBuild = sourceBuild;
     this.build = values -> {
-      var component = sourceBuild(values);
+      final component = sourceBuild(values);
       // A material left at the recipe's default keeps the model's own: a catalogue row's product material.
       if (materialEditable
-        && values.token("material") != defaultMaterial) component.setMaterial(values.token("material"));
+        && values.token("material") != defaultMaterial) {
+        component.setMaterial(values.token("material"));
+      }
       return component;
     };
   }
@@ -97,8 +99,10 @@ class ComponentType {
    * source part it is cast for), so such a recipe is only made from given values.
    */
   public function hasDefaultPart():Bool {
-    for (parameter in parameters()) if (parameter.defaultValue.match(Unset)) {
-      return false;
+    for (parameter in parameters()) {
+      if (parameter.defaultValue.match(Unset)) {
+        return false;
+      }
     }
     return true;
   }
@@ -117,7 +121,7 @@ class ComponentType {
    * the first to finish decides; only a build that asks for its own recipe's inputs, on its own thread, is refused.
    */
   function settle():{inputs:Array<ComponentParameter>, material:String} {
-    var known = settled;
+    final known = settled;
     if (known != null) return known;
     var building = settling.value;
     if (building == null) {
@@ -132,11 +136,13 @@ class ComponentType {
       defer building.pop();
       material = naturalBuild(baseline).materialSpec();
     }
-    var all = declared.copy(), named = seenIndex(all, "material");
+    final all = declared.copy(), named = seenIndex(all, "material");
     if (materialEditable
-      && named < 0) all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+      && named < 0) {
+      all.push(new ComponentParameter("material", Choice(MaterialLibrary.specs()), Token(material)));
+    }
     else if (materialEditable) {
-      var given = switch all[named].defaultValue {
+      final given = switch all[named].defaultValue {
         case Token(spec):
           spec;
         default:
@@ -144,15 +150,15 @@ class ComponentType {
       };
       if (given != material) throw 'Component type "$id" material default differs from its generator';
     }
-    var raced = settled;
+    final raced = settled;
     if (raced != null) return raced;
-    var result = {inputs: all, material: material};
+    final result = {inputs: all, material: material};
     settled = result;
     return result;
   }
 
   /** Declare the catalogue or drawing identity for this recipe. */
-  public function numbered(number:ComponentValues->String):ComponentType {
+  public function numbered(number:(ComponentValues) -> String):ComponentType {
     if (number == null || numberFor != null) throw 'Part number already defined for "$id"';
     numberFor = number;
     return this;
@@ -166,21 +172,21 @@ class ComponentType {
   }
 
   /** Declare a purchase configuration when placement inputs differ from the purchased item. */
-  public function purchaseKeyed(key:ComponentValues->String):ComponentType {
+  public function purchaseKeyed(key:(ComponentValues) -> String):ComponentType {
     if (key == null || purchaseKeyFor != null) throw 'Purchase key already defined for "$id"';
     purchaseKeyFor = key;
     return this;
   }
 
   /** Declare the procurement decision next to the recipe's identity. */
-  public function procured(intent:ComponentValues->Procurement):ComponentType {
+  public function procured(intent:(ComponentValues) -> Procurement):ComponentType {
     if (intent == null || procurementFor != null) throw 'Procurement already defined for "$id"';
     procurementFor = intent;
     return this;
   }
 
   /** Declare the numeric inputs or ratings used to select an assumed purchase. */
-  public function requiring(terms:ComponentValues->Array<machinekit.component.Procurement.ProcurementRequirement>):ComponentType {
+  public function requiring(terms:(ComponentValues) -> Array<machinekit.component.Procurement.ProcurementRequirement>):ComponentType {
     if (terms == null || requirementsFor != null) throw 'Requirements already defined for "$id"';
     requirementsFor = terms;
     return this;
@@ -188,15 +194,17 @@ class ComponentType {
 
   /** Select the recipe's explicit numeric requirements and their bounds. */
   public function requiringInputs(nominal:Array<String>, ?minimum:Array<String>, ?maximum:Array<String>):ComponentType {
-    var selected:Array<{parameter:ComponentParameter, bound:String}> = [];
-    var seen:Map<String, Bool> = [];
+    final selected:Array<{parameter:ComponentParameter, bound:String}> = [];
+    final seen:Map<String, Bool> = [];
     function append(names:Null<Array<String>>, bound:String):Void {
       if (names == null) return;
       for (name in names) {
         if (seen.exists(name)) throw 'Duplicate requirement input "$name" for "$id"';
         seen.set(name, true);
         var found:Null<ComponentParameter> = null;
-        for (parameter in inputs) if (parameter.name == name) found = parameter;
+        for (parameter in inputs) {
+          if (parameter.name == name) found = parameter;
+        }
         if (found == null) throw 'Unknown requirement input "$name" for "$id"';
         switch found.type {
           case Scalar | Length | Angle | Count:
@@ -211,8 +219,8 @@ class ComponentType {
     append(maximum, "max");
     if (selected.length == 0) throw 'No requirement inputs declared for "$id"';
     return requiring(v -> [for (selection in selected) {
-      var parameter = selection.parameter;
-      var unit = parameter.unit == null ? "count" : parameter.unit;
+      final parameter = selection.parameter;
+      final unit = parameter.unit ?? "count";
       switch v.get(parameter.name) {
         case Token(value): Procurement.ProcurementCodec.choice(parameter.name, value);
         case Boolean(value): Procurement.ProcurementCodec.choice(parameter.name, value ? "true" : "false");
@@ -240,11 +248,11 @@ class ComponentType {
     ? [] : requirementsFor(resolve(values));
 
   public function label():String {
-    var parts = id.split(".");
-    var last = parts.length == 0 ? id : parts[parts.length - 1];
-    var words = last.split("-").join(" ");
+    final parts = id.split(".");
+    final last = parts.length == 0 ? id : parts[parts.length - 1];
+    final words = last.split("-").join(" ");
     if (words == "") return "";
-    var second = words.indexAfter(words.startIndex());
+    final second = words.indexAfter(words.startIndex());
     return words.slice(words.startIndex(), second).toUpperCase() + words.slice(second);
   }
 
@@ -262,9 +270,9 @@ class ComponentType {
   }
 
   public function create(?values:ComponentValues):MachineComponent {
-    var resolved = resolve(values), component = build(resolved);
+    final resolved = resolve(values), component = build(resolved);
     if (manufacturingFamily != null) {
-      var variant = manufacturingFamily.variant(resolved.token(manufacturingFamily.variantParameter));
+      final variant = manufacturingFamily.variant(resolved.token(manufacturingFamily.variantParameter));
       if (component.materialSpec() != variant.material) throw "Component material differs from manufacturing variant";
       component.lockManufacturingMaterial(variant.material);
     }
@@ -283,18 +291,20 @@ class ComponentType {
     ? keyFor(values, true) : id + "|" + purchaseKeyFor(resolve(values));
 
   function keyFor(values:ComponentValues, bom:Bool):String {
-    var parts:Array<String> = [];
+    final parts:Array<String> = [];
     for (input in inputs) {
-      if (bom && bomExcludedInputs.indexOf(input.name) >= 0) continue;
-      var value = values == null ? null : values.get(input.name);
+      if (bom && bomExcludedInputs.contains(input.name)) continue;
+      var value = values?.get(input.name);
       if (value == null) value = input.defaultValue;
       if (input.name == "material" && switch value {
         case Token(spec):
           spec == defaultMaterial;
         default:
           false;
-      }) continue;
-      var text = switch value {
+      }) {
+        continue;
+      }
+      final text = switch value {
         case Unset:
           "unset";
         case Number(number):
@@ -321,22 +331,26 @@ class ComponentType {
         number += "-" + MaterialLibrary.fromSpec(component.materialSpec()).toUpperCase();
       return number;
     }
-    return keepDesignation && (materialInDesignation
-      || component.materialSpec() == naturalMaterial(component)) ? component.designation : key(valuesOf(component));
+    return (keepDesignation && (materialInDesignation
+      || component.materialSpec() == naturalMaterial(component))) ? component.designation : key(valuesOf(component));
   }
 
   function naturalMaterial(component:MachineComponent):String {
     if (component.materialSpec() == defaultMaterial) return defaultMaterial;
-    var values = valuesOf(component), inputs = new ComponentValues();
-    for (name in values.names()) if (name != "material") {
-      var val = values.get(name);
-      if (val != null) inputs.set(name, val);
+    final values = valuesOf(component), inputs = new ComponentValues();
+    for (name in values.names()) {
+      if (name != "material") {
+        final val = values.get(name);
+        if (val != null) inputs.set(name, val);
+      }
     }
     return naturalBuild(resolve(inputs)).materialSpec();
   }
 
   static function seenIndex(inputs:Array<ComponentParameter>, name:String):Int {
-    for (i in 0...inputs.length) if (inputs[i].name == name) return i;
+    for (i in 0...inputs.length) {
+      if (inputs[i].name == name) return i;
+    }
     return -1;
   }
 }

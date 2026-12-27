@@ -111,16 +111,22 @@ class SiteReview {
   }
 
   static function footprintPairOverlap(a:Array<GradeFootprint>, b:Array<GradeFootprint>):Bool {
-    for (fa in a) for (fb in b) if (fa.overlapsInterior(fb)) return true;
+    for (fa in a) {
+      for (fb in b) {
+        if (fa.overlapsInterior(fb)) return true;
+      }
+    }
     return false;
   }
 
   static function footprintPairDistance(a:Array<GradeFootprint>, b:Array<GradeFootprint>):Float {
     var best = Math.POSITIVE_INFINITY;
-    for (fa in a) for (fb in b) {
-      final d = fa.distanceTo(fb);
-      if (d < best) best = d;
-      if (best == 0.0) return 0.0;
+    for (fa in a) {
+      for (fb in b) {
+        final d = fa.distanceTo(fb);
+        if (d < best) best = d;
+        if (best == 0.0) return 0.0;
+      }
     }
     return best.isFinite() ? best : 0.0;
   }
@@ -226,7 +232,9 @@ class SiteReview {
         final pieces = groups.get(id);
         if (pieces == null) continue;
         var largest = pieces[0];
-        for (piece in pieces) if (piece.area() > largest.area()) largest = piece;
+        for (piece in pieces) {
+          if (piece.area() > largest.area()) largest = piece;
+        }
         final hit = largest.centre();
         issues.push(new SiteDrainageIssue(kind, buildingId, buildingId, "Channel " + id + " " + description, hit.x,
           hit.y, hit, hit, pieces));
@@ -246,8 +254,10 @@ class SiteReview {
       final strip = b.foundation;
       if (strip != null) {
         checkBoxes(placed, strip.boxes);
-        for (pour in strip.pours) checkPath(placed.transformPath(pour.path), placed.elevation + pour.base,
-          placed.elevation + strip.top);
+        for (pour in strip.pours) {
+          checkPath(placed.transformPath(pour.path), placed.elevation + pour.base,
+            placed.elevation + strip.top);
+        }
         report("channelFoundation", placed.id, 'intersects $label strip footing');
       }
       for (pad in b.pads) checkBoxes(placed, pad.parts);
@@ -260,8 +270,11 @@ class SiteReview {
       for (path in item.walls) checkPath(path);
       report("channelBuilding", placed.id, 'enters $label footprint');
     }
-    for (panel in work.wallBases) for (cut in volumes)
-      for (piece in cut.intersectBase(panel)) collect(piece);
+    for (panel in work.wallBases) {
+      for (cut in volumes) {
+        for (piece in cut.intersectBase(panel)) collect(piece);
+      }
+    }
     report("channelFoundation", "", "intersects retaining wall base");
   }
 
@@ -314,69 +327,80 @@ class SiteReview {
     for (entryItem in entries) {
       final placed = entryItem.placed;
       final b = placed.building;
-      for (roof in b.roofs) for (part in roof.trim) for (run in part.runs) {
-        final d = run.discharge;
-        if (d == null) continue;
-        final label = roof.spec.label + (run.edge == "" ? "" : " " + run.edge);
-        final footXY = placed.toSite(d.foot.x, d.foot.y, 0);
-        final sample = gradeSurface?.sample(footXY.x, footXY.y);
-        final foot = new Vertex(footXY.x, footXY.y, (sample == null ? placed.elevation : sample.point.z) + 100.0);
-        final route = sample == null ? [] : flow.route(sample, blocked);
-        final dp = new SiteDownpipeRoute(placed.id, placed.displayLabel(), roof.spec.label, run.edge, foot,
-          sample != null, route);
-        downpipes.push(dp);
-        if (route.length == 0) {
-          var enteredFoundation = false;
-          if (sample != null) {
-            final unblocked = flow.route(sample, (_, _) -> false);
-            if (unblocked.length > 0)
-              enteredFoundation = checkRouteAgainstFoundations(placed, label, sample.point, unblocked, entries,
-                issues);
+      for (roof in b.roofs) {
+        for (part in roof.trim) {
+          for (run in part.runs) {
+            final d = run.discharge;
+            if (d == null) continue;
+            final label = roof.spec.label + (run.edge == "" ? "" : " " + run.edge);
+            final footXY = placed.toSite(d.foot.x, d.foot.y, 0);
+            final sample = gradeSurface?.sample(footXY.x, footXY.y);
+            final foot = new Vertex(footXY.x, footXY.y, (sample == null ? placed.elevation : sample.point.z) + 100.0);
+            final route = sample == null ? [] : flow.route(sample, blocked);
+            final dp = new SiteDownpipeRoute(placed.id, placed.displayLabel(), roof.spec.label, run.edge, foot,
+              sample != null, route);
+            downpipes.push(dp);
+            if (route.length == 0) {
+              var enteredFoundation = false;
+              if (sample != null) {
+                final unblocked = flow.route(sample, (_, _) -> false);
+                if (unblocked.length > 0) {
+                  enteredFoundation = checkRouteAgainstFoundations(placed, label, sample.point, unblocked, entries,
+                    issues);
+                }
+              }
+              if (!enteredFoundation) {
+                addIssue("disconnected", placed.id, "", '${placed.displayLabel()} $label · ${dp.destination()}', foot,
+                  foot, 0);
+              }
+            } else {
+              if (!route[route.length - 1].outlet) {
+                addIssue("trappedPipe", placed.id, "", '${placed.displayLabel()} $label drains to a low point', foot,
+                  foot, 0);
+              }
+              if (sample != null) checkRouteAgainstFoundations(placed, label, sample.point, route, entries, issues);
+            }
           }
-          if (!enteredFoundation)
-            addIssue("disconnected", placed.id, "", '${placed.displayLabel()} $label · ${dp.destination()}', foot,
-              foot, 0);
-        } else {
-          if (!route[route.length - 1].outlet)
-            addIssue("trappedPipe", placed.id, "", '${placed.displayLabel()} $label drains to a low point', foot,
-              foot, 0);
-          if (sample != null) checkRouteAgainstFoundations(placed, label, sample.point, route, entries, issues);
         }
       }
     }
 
-    for (n in flow.lows)
+    for (n in flow.lows) {
       addIssue("trapped", "", "", "Trapped runoff" + tag(n, "at") + " · " + n.areaM2.roundTo(1) + " m²",
         n.point, n.point, 0);
+    }
 
-    for (n in flow.nodes) if (n.next >= 0) {
-      final a = n.point;
-      var end = flow.nodes[n.next];
-      if (n.channel) {
-        if (n.surveyId == "") continue;
-        while (end.surveyId == "" && end.next >= 0) end = flow.nodes[end.next];
-      }
-      final b = end.point;
-      if (n.channel) {
-        if (flow.cut != null) continue;
-        var crossed = false;
+    for (n in flow.nodes) {
+      if (n.next >= 0) {
+        final a = n.point;
+        var end = flow.nodes[n.next];
+        if (n.channel) {
+          if (n.surveyId == "") continue;
+          while (end.surveyId == "" && end.next >= 0) end = flow.nodes[end.next];
+        }
+        final b = end.point;
+        if (n.channel) {
+          if (flow.cut != null) continue;
+          var crossed = false;
+          for (target in entries) {
+            final t = firstEntry(target.walls, a, b);
+            if (t != null) {
+              addIssue("crossing", target.placed.id, target.placed.id,
+                'Channel${tag(n, "from")} crosses ${target.placed.displayLabel()}', a, b, t);
+              crossed = true;
+            }
+          }
+          if (crossed) continue;
+        }
+        if (a.z <= b.z + 0.0001 || allWalls.exists(p -> PolygonRoom.contains(p, a.x, a.y))) continue;
         for (target in entries) {
-          final t = firstEntry(target.walls, a, b);
-          if (t != null) {
-            addIssue("crossing", target.placed.id, target.placed.id,
-              'Channel${tag(n, "from")} crosses ${target.placed.displayLabel()}', a, b, t);
-            crossed = true;
+          if (target.bases.length == 0) continue;
+          final t = firstEntry(target.bases, a, b);
+          if (t != null && t > 0) {
+            addIssue("foundation", target.placed.id, target.placed.id,
+              'Runoff${tag(n, "from")} enters ${target.placed.displayLabel()} foundation footprint', a, b, t);
           }
         }
-        if (crossed) continue;
-      }
-      if (a.z <= b.z + 0.0001 || allWalls.exists(p -> PolygonRoom.contains(p, a.x, a.y))) continue;
-      for (target in entries) {
-        if (target.bases.length == 0) continue;
-        final t = firstEntry(target.bases, a, b);
-        if (t != null && t > 0)
-          addIssue("foundation", target.placed.id, target.placed.id,
-            'Runoff${tag(n, "from")} enters ${target.placed.displayLabel()} foundation footprint', a, b, t);
       }
     }
     return {downpipes: downpipes, issues: issues};

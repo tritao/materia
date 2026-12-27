@@ -36,7 +36,6 @@ class ImmutableFloatArray {
     return new ImmutableFloatArray(owned, false);
   }
 
-
   @:arrayAccess public inline function get(index:Int):Float return values[index];
 
   /** Returns independent mutable storage for adapters or serialization. */

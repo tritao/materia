@@ -18,7 +18,9 @@ class HobbingHandling implements Observable {
   public private(set) var inspection = "sequence";
   public function new(frontApproachMm:Float = 0, loadingLiftMm:Float = LIFT_MM) {
     if (!Math.isFinite(frontApproachMm)
-      || frontApproachMm < 0 || !Math.isFinite(loadingLiftMm) || loadingLiftMm <= 0) throw "Invalid loading envelope";
+      || frontApproachMm < 0 || !Math.isFinite(loadingLiftMm) || loadingLiftMm <= 0) {
+      throw "Invalid loading envelope";
+    }
     this.frontApproachMm = frontApproachMm;
     this.loadingLiftMm = loadingLiftMm;
     frontMm = frontApproachMm;
@@ -112,16 +114,21 @@ class HobbingHandling implements Observable {
     return seconds >= UNLOAD_SECONDS;
   }
   public function inspect(mode:String):Void {
-    if (["sequence", "blank", "clamped", "finished"].indexOf(mode) < 0) throw "Unknown cup inspection view";
+    if ((switch mode {
+      case "sequence" | "blank" | "clamped" | "finished": false;
+      default: true;
+    })) {
+      throw "Unknown cup inspection view";
+    }
     inspection = mode;
   }
   function setPhase(value:String):Void {
     phase = value;
   }
-  public function displayedLift():Float return inspection == "blank"
-    || inspection == "finished" ? loadingLiftMm : inspection == "clamped" ? 0 : liftMm;
-  public function displayedFront():Float return inspection == "blank"
-    || inspection == "finished" ? frontApproachMm : inspection == "clamped" ? 0 : frontMm;
-  public function displayedClamp():Float return inspection == "clamped" ? 1 : inspection == "blank"
-    || inspection == "finished" ? 0 : clamp;
+  public function displayedLift():Float return (inspection == "blank"
+    || inspection == "finished") ? loadingLiftMm : inspection == "clamped" ? 0 : liftMm;
+  public function displayedFront():Float return (inspection == "blank"
+    || inspection == "finished") ? frontApproachMm : inspection == "clamped" ? 0 : frontMm;
+  public function displayedClamp():Float return inspection == "clamped" ? 1 : (inspection == "blank"
+    || inspection == "finished") ? 0 : clamp;
 }

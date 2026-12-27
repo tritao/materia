@@ -50,9 +50,9 @@ struct ServiceSegment {
   public function vertical():Bool return a.x == b.x && a.y == b.y;
 
   public function visible(group:String):Bool
-    return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
-      || group == "water" && (system == "hot" || system == "cold")
-      || group == "air-conditioning" && (system == "refrigerant" || system == "condensate");
+    return group == "all" || group == system || (group == "waste-extract" && (system == "waste" || system == "extract"))
+      || (group == "water" && (system == "hot" || system == "cold"))
+      || (group == "air-conditioning" && (system == "refrigerant" || system == "condensate"));
 
   /** The colour of the system, as 0xRRGGBB. */
   public function color():Int return switch system {
@@ -176,8 +176,12 @@ private class ServicePoints {
     final anchors = [p.fixture, p.from, effWall ?? effSpace].filter(key -> key != null);
     if (anchors.length > 1) return Err('Service point #$id has more than one anchor');
     function only(names:Array<String>, fields:Array<Null<Quantity>>, allowed:Bool, needs:String):Result<Void, String> {
-      if (!allowed) for (i in 0...fields.length) if (fields[i] != null)
-        return Err('${names[i]} on service point #$id needs $needs');
+      if (!allowed) {
+        for (i in 0...fields.length) {
+          if (fields[i] != null)
+            return Err('${names[i]} on service point #$id needs $needs');
+        }
+      }
       return Ok();
     }
     final hasWall = effWall != null || onFace;
@@ -240,22 +244,30 @@ private class ServicePoints {
   }
 
   function inSpace(p:ServicePointInput, id:String, space:String):Result<ResolvedServicePoint, String> {
-    for (level in plan.levels) for (room in level.spaces) if (room.id == space) {
-      // Like furniture, a point is measured from the corner of the primary rectangle.
-      final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
-      final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
-      return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        if (room.id == space) {
+          // Like furniture, a point is measured from the corner of the primary rectangle.
+          final x = room.parts[0].x * 1.0 + (try Plan.mm(p.x, id)), y = room.parts[0].y * 1.0 + (try Plan.mm(p.y, id));
+          final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
+          return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+        }
+      }
     }
-    for (level in plan.levels) for (room in level.polygons) if (room.id == space) {
-      // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
-      final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.x));
-      final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.y));
-      final x = west + (try Plan.mm(p.x, id)), y = south + (try Plan.mm(p.y, id));
-      // The box is larger than the room. A point can still be in one of its walls.
-      if (!PolygonRoom.contains(room.outer, x, y))
-        return Err('Service point #$id is outside space #$space. Its x and y are from the south-west corner of the box around the room');
-      final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
-      return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+    for (level in plan.levels) {
+      for (room in level.polygons) {
+        if (room.id == space) {
+          // The corner of the box around the room, which is the corner of the room itself when it is a rectangle.
+          final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.x));
+          final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, corner) -> Math.min(low, corner.y));
+          final x = west + (try Plan.mm(p.x, id)), y = south + (try Plan.mm(p.y, id));
+          // The box is larger than the room. A point can still be in one of its walls.
+          if (!PolygonRoom.contains(room.outer, x, y))
+            return Err('Service point #$id is outside space #$space. Its x and y are from the south-west corner of the box around the room');
+          final pt = placed(p, id, level.id, x, y, try elevation(p, id, level, x, y));
+          return Ok(new ResolvedServicePoint(pt, null, 0, 0.0, 0.0, space));
+        }
+      }
     }
     return Err('Unknown space #$space for service point #$id');
   }
@@ -313,9 +325,14 @@ private class ServicePoints {
   function face(level:Storey, id:String):Null<WallFace> {
     final wall = level.walls.find(w -> w.id == id || plan.wallBlock(w.id)?.id == id);
     if (wall != null) return WallFace.of(wall);
-    for (room in level.polygons) for (part in room.parts) if (!part.floor && part.start.id == id)
-      return new WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
-      part.depth / 2, PolygonRoom.area(room.corners) > 0 ? 1 : -1);
+    for (room in level.polygons) {
+      for (part in room.parts) {
+        if (!part.floor && part.start.id == id) {
+          return new WallFace(part.start.x, part.start.y, part.ux(), part.uy(), part.length(), part.depth / 2,
+            part.depth / 2, PolygonRoom.area(room.corners) > 0 ? 1 : -1);
+        }
+      }
+    }
     return null;
   }
 
@@ -329,10 +346,17 @@ private class ServicePoints {
         z = Math.min(z, panel.base(level.elevation) - (panel.ceiling?.board() ?? 0));
     }
     final rooms = [for (s in level.spaces) s.id].concat([for (r in level.polygons) r.id]);
-    for (room in rooms) for (part in plan.building.roomCeilings.get(room) ?? [])
-      if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
-    for (beam in plan.building.beams) if (beam.spec.level == level.id && x >= beam.left && x <= beam.left + beam.sizeX()
-      && y >= beam.south && y <= beam.south + beam.sizeY()) z = Math.min(z, beam.bottom);
+    for (room in rooms) {
+      for (part in plan.building.roomCeilings.get(room) ?? []) {
+        if (PolygonRoom.contains(part.path, x, y)) z = Math.min(z, part.bottom);
+      }
+    }
+    for (beam in plan.building.beams) {
+      if (beam.spec.level == level.id && x >= beam.left && x <= beam.left + beam.sizeX()
+        && y >= beam.south && y <= beam.south + beam.sizeY()) {
+        z = Math.min(z, beam.bottom);
+      }
+    }
     return z == Math.POSITIVE_INFINITY ? null : Math.min(z, storey);
   }
 }
@@ -375,7 +399,10 @@ class ServiceLayout {
       final segment = new ServiceSegment(runId, label, system, diameter, index, prior, p);
       if ((p.level != prior.level && !segment.vertical()) || segment.length() == 0)
         return Err('Invalid service span on #$runId');
-      if (["waste", "rain", "condensate"].contains(system) && p.z >= prior.z) {
+      if ((switch system {
+        case "waste" | "rain" | "condensate": true;
+        default: false;
+      }) && p.z >= prior.z) {
         final afterFirst = system.indexAfter(system.startIndex());
         final name = system.slice(system.startIndex(), afterFirst).toUpperCase() + system.slice(afterFirst);
         return Err('$name run #$runId must descend towards its outlet');
@@ -425,9 +452,10 @@ class ServiceLayout {
         if (c.circuit == "") continue;
         for (tid in c.targets) {
           final dst = points.get(tid);
-          if (dst != null && dst.circuit == "" && dst.device != "board" && dst.device != "spare")
+          if (dst != null && dst.circuit == "" && dst.device != "board" && dst.device != "spare") {
             points.set(tid, new ServicePoint(dst.device, c.circuit, dst.label, dst.id, dst.level, dst.fixture, dst.x,
               dst.y, dst.z, dst.joint));
+          }
         }
       }
       if (ext != null) {
@@ -543,7 +571,10 @@ class ServiceLayout {
         return Err('Pipe #$id spans levels #${src.level} and #${dst.level}');
       if (entry.level != null && src.level != entry.level)
         return Err('Pipe #$id is on level #${src.level}, not #${entry.level}');
-      if (["waste", "condensate"].contains(p.system) && dst.z >= src.z) {
+      if ((switch p.system {
+        case "waste" | "condensate": true;
+        default: false;
+      }) && dst.z >= src.z) {
         final afterFirst = p.system.indexAfter(p.system.startIndex());
         final name = p.system.slice(p.system.startIndex(), afterFirst).toUpperCase() + p.system.slice(afterFirst);
         return Err('$name pipe #$id must descend towards its outlet');

@@ -109,7 +109,9 @@ class LinearRackMount {
       || Math.abs(serviceLocal.y) > 1e-6 || Math.abs(serviceNormal.x + serviceLocal.x / (tube.profile.width / 2)) > 1e-6
       || Math.abs(serviceNormal.y) + Math.abs(serviceNormal.z) > 1e-6 || Math.abs(serviceAlong.x
       - direction[0]) + Math.abs(serviceAlong.y - direction[1]) + Math.abs(serviceAlong.z - direction[2])
-      > 1e-6) throw "Rack service face must be the declared neutral-height RHS side, inward and along travel";
+      > 1e-6) {
+      throw "Rack service face must be the declared neutral-height RHS side, inward and along travel";
+    }
     var first = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, 0);
     var last = F.transformPoint(F.compose(tubeInverse, tentative), 0, 0, rack.length);
     var tubeDirection = F.transformVector(tubeInverse, direction[0], direction[1], direction[2]);
@@ -149,7 +151,9 @@ class LinearRackMount {
     // finished receiver stock stops 1 mm short at each end.
     var receiverLength = length - 2;
     if (rackId == null
-      || rackId.trim() == "") throw "Rack support requires the installed rack occurrence identity";
+      || rackId.trim() == "") {
+      throw "Rack support requires the installed rack occurrence identity";
+    }
     if (length != 500) throw "This five-cleat layout requires 500 mm source sections";
     var washer = FlatWasher.metric("M6"),
       members:Array<String> = [],
@@ -214,48 +218,54 @@ class LinearRackMount {
         allocation);
       var holes = derived.holes.copy(), anchors = [-220.0, -125.0, 0.0, 125.0, 220.0];
       var locating:Array<{frame:AssemblyFrame, id:String}> = [];
-      if (rack.finishPinDiameter > 0) for (pin in 1...3) {
-        var sourceConnector = 'section${sectionIndex+1}-pinPilot$pin';
-        var connector = F.compose(localRun, rack.connector(sourceConnector).frame);
-        var normal = F.transformVector(connector, 0, 1, 0);
-        if (Math.abs(normal.x) + Math.abs(normal.y) > 1e-8
-          || Math.abs(normal.z - 1) > 1e-8) throw "Rack pilot is not normal to its receiver";
-        var entry = F.fromRotationMatrix(connector.x, connector.y, 18, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-        var h = hole('locating-' + sourceConnector, rack.finishPinDiameter, 11, entry);
-        holes.push({
-          id: h.id,
-          frame: h.frame,
-          diameter: h.diameter,
-          depth: h.depth,
-          extent: Blind,
-          thread: h.thread,
-          tapDrill: h.tapDrill,
-          threadDepth: h.threadDepth,
-          clearanceDiameter: h.clearanceDiameter,
-          counterbore: h.counterbore,
-          relief: h.relief,
-          limits: h.limits
-        });
-        locating.push({frame: connector, id: 'LocatingPin$pin'});
+      if (rack.finishPinDiameter > 0) {
+        for (pin in 1...3) {
+          var sourceConnector = 'section${sectionIndex+1}-pinPilot$pin';
+          var connector = F.compose(localRun, rack.connector(sourceConnector).frame);
+          var normal = F.transformVector(connector, 0, 1, 0);
+          if (Math.abs(normal.x) + Math.abs(normal.y) > 1e-8
+            || Math.abs(normal.z - 1) > 1e-8) {
+            throw "Rack pilot is not normal to its receiver";
+          }
+          var entry = F.fromRotationMatrix(connector.x, connector.y, 18, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+          var h = hole('locating-' + sourceConnector, rack.finishPinDiameter, 11, entry);
+          holes.push({
+            id: h.id,
+            frame: h.frame,
+            diameter: h.diameter,
+            depth: h.depth,
+            extent: Blind,
+            thread: h.thread,
+            tapDrill: h.tapDrill,
+            threadDepth: h.threadDepth,
+            clearanceDiameter: h.clearanceDiameter,
+            counterbore: h.counterbore,
+            relief: h.relief,
+            limits: h.limits
+          });
+          locating.push({frame: connector, id: 'LocatingPin$pin'});
+        }
       }
-      for (i in 0...anchors.length) for (y in [-14.0, 14.0]) {
-        var h =
-          InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(FastenerThreads.coarse(6).mating()),
-          18))[0];
-        holes.push({
-          id: 'anchor${i+1}-' + y,
-          frame: F.translation(3, anchors[i] + y, 0),
-          diameter: h.diameter,
-          depth: h.depth,
-          extent: h.extent,
-          thread: h.thread,
-          tapDrill: h.tapDrill,
-          threadDepth: h.threadDepth,
-          clearanceDiameter: h.clearanceDiameter,
-          counterbore: h.counterbore,
-          relief: h.relief,
-          limits: h.limits
-        });
+      for (i in 0...anchors.length) {
+        for (y in [-14.0, 14.0]) {
+          var h =
+            InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(FastenerThreads.coarse(6).mating()),
+            18))[0];
+          holes.push({
+            id: 'anchor${i+1}-' + y,
+            frame: F.translation(3, anchors[i] + y, 0),
+            diameter: h.diameter,
+            depth: h.depth,
+            extent: h.extent,
+            thread: h.thread,
+            tapDrill: h.tapDrill,
+            threadDepth: h.threadDepth,
+            clearanceDiameter: h.clearanceDiameter,
+            counterbore: h.counterbore,
+            relief: h.relief,
+            limits: h.limits
+          });
+        }
       }
       // The adjustment bar is machined integrally with the receiver.
       // It stays 5 mm below the rack back; only the push screws touch the
@@ -282,20 +292,24 @@ class LinearRackMount {
       // Source pilots cannot be silently crowded by the cleat screws.
       // This drove the web pair out to +/-14 mm. Keep at least 4 mm of
       // finished steel between every pair of axial bores/major threads.
-      for (a in 0...holes.length) for (b in a + 1...holes.length) {
-        var holeA = holes[a],
-          second = holes[b],
-          fa = F.transformVector(holeA.frame, 0, 0, 1),
-          fb = F.transformVector(second.frame,
-            0,
-            0,
-            1);
-        if (Math.abs(fa.z) < 0.999 || Math.abs(fb.z) < 0.999) continue;
-        var firstThread = holeA.thread, secondThread = second.thread;
-        var ra = (firstThread == null ? holeA.diameter : firstThread.majorDiameter) / 2;
-        var rb = (secondThread == null ? second.diameter : secondThread.majorDiameter) / 2;
-        if (Math.sqrt(Math.pow(holeA.frame.x - second.frame.x, 2) + Math.pow(holeA.frame.y - second.frame.y,
-          2)) < ra + rb + 4) throw "Receiver bores violate the 4 mm net-ligament rule: " + holeA.id + " / " + second.id;
+      for (a in 0...holes.length) {
+        for (b in a + 1...holes.length) {
+          var holeA = holes[a],
+            second = holes[b],
+            fa = F.transformVector(holeA.frame, 0, 0, 1),
+            fb = F.transformVector(second.frame,
+              0,
+              0,
+              1);
+          if (Math.abs(fa.z) < 0.999 || Math.abs(fb.z) < 0.999) continue;
+          var firstThread = holeA.thread, secondThread = second.thread;
+          var ra = (firstThread?.majorDiameter ?? holeA.diameter) / 2;
+          var rb = (secondThread?.majorDiameter ?? second.diameter) / 2;
+          if (Math.sqrt(Math.pow(holeA.frame.x - second.frame.x, 2) + Math.pow(holeA.frame.y - second.frame.y,
+            2)) < ra + rb + 4) {
+            throw "Receiver bores violate the 4 mm net-ligament rule: " + holeA.id + " / " + second.id;
+          }
+        }
       }
       var receiver = new LinearMountSteel(LinearMountSteel.receiver(26, receiverLength, 18,
         derived).values().setNumber("flangeWidth",
@@ -318,17 +332,21 @@ class LinearRackMount {
         var start = pin.frame, pinAxis = F.transformVector(start, 0, -1, 0);
         var pinLength = 30.0, engagement = pinLength - rack.section.spec.faceWidthMm - 2 * washer.thickness;
         if (engagement < 6
-          || engagement > 9) throw "Rack locating pin lacks receiver engagement or blind-tip clearance";
+          || engagement > 9) {
+          throw "Rack locating pin lacks receiver engagement or blind-tip clearance";
+        }
         attach(prefix + pin.id,
           new machinekit.motion.SteppedShaft([{diameter: 6.0, length: pinLength}]),
           F.compose(frame,
           AxisBuilder.orient(start.x, start.y, start.z, [0.0, 1, 0], [pinAxis.x, pinAxis.y, pinAxis.z])),
           receiverId);
       }
-      for (index in 0...derived.holes.length) attach(prefix + "Push" + (index + 1),
-        SocketSetScrew.forThread(FastenerThreads.coarse(4), 12),
-        F.compose(frame, AxisBuilder.orient(-20, derived.holes[index].frame.y, 29.1, [0.0, 1, 0], [-1.0, 0, 0])),
-        receiverId);
+      for (index in 0...derived.holes.length) {
+        attach(prefix + "Push" + (index + 1),
+          SocketSetScrew.forThread(FastenerThreads.coarse(4), 12),
+          F.compose(frame, AxisBuilder.orient(-20, derived.holes[index].frame.y, 29.1, [0.0, 1, 0], [-1.0, 0, 0])),
+          receiverId);
+      }
       // x in this frame is radial up, z is outward from the receiver.
       for (i in 0...derived.holes.length) {
         var h = derived.holes[i],
@@ -387,18 +405,22 @@ class LinearRackMount {
           58,
           18,
           true);
-        var underside = -(4 + (pad == null ? 0 : pad.height) + tube.profile.wall);
+        var underside = -(4 + (pad?.height ?? 0) + tube.profile.wall);
         var cassetteFrame = F.compose(cleatFrame, F.translation(LinearMountCleat.BOLT_X, 0, underside - 10));
         var cassetteId = cleatId + "NutCassette";
         attach(cassetteId, cassette, cassetteFrame, tubeId);
         attach(cassetteId + "Cover", cassette.cover(), F.compose(cassetteFrame, F.translation(0, 0, -2)), cassetteId);
-        for (h in cassette.coverThreads()) attach(cassetteId + h.id + "Bolt",
-          SocketHeadCapScrew.metric("M3", 6),
-          F.compose(cassetteFrame, AxisBuilder.orient(h.frame.x, h.frame.y, -2, [0.0, 1, 0], [0.0, 0, -1])),
-          cassetteId + "Cover");
+        for (h in cassette.coverThreads()) {
+          attach(cassetteId + h.id + "Bolt",
+            SocketHeadCapScrew.metric("M3", 6),
+            F.compose(cassetteFrame, AxisBuilder.orient(h.frame.x, h.frame.y, -2, [0.0, 1, 0], [0.0, 0, -1])),
+            cassetteId + "Cover");
+        }
         if (Math.sqrt(18 * 18 + 15 * 15) > 24 || Math.sqrt(58 * 58 + 18 * 18)
           > tube.profile.width - 2 * tube.profile.wall || Math.sqrt(58 * 58 + 15 * 15) > tube.profile.height
-          - 2 * tube.profile.wall) throw "Captive-nut cassette cannot be inserted and turned inside the host";
+          - 2 * tube.profile.wall) {
+          throw "Captive-nut cassette cannot be inserted and turned inside the host";
+        }
         for (webIndex in 0...2) {
           var y = webIndex == 0 ? -14.0 : 14.0;
           var screw = SocketHeadCapScrew.metric("M6",
@@ -431,10 +453,12 @@ class LinearRackMount {
           var localTop = F.compose(F.inverse(builder.zeroPose(tubeId)), top);
           localTop = F.withTranslation(localTop, localTop.x, tube.profile.height / 2, localTop.z);
           tubeDrilling.push(hole(boltId + "-tube", 6.6, tube.profile.wall, localTop));
-          if (pad != null) padDrilling.push(hole(boltId + "-pad",
-            6.6,
-            pad.height,
-            F.compose(F.inverse(builder.zeroPose(host)), top)));
+          if (pad != null) {
+            padDrilling.push(hole(boltId + "-pad",
+              6.6,
+              pad.height,
+              F.compose(F.inverse(builder.zeroPose(host)), top)));
+          }
           var layerHole = hole(boltId + "-compound",
             6.6,
             4,
@@ -493,13 +517,15 @@ class LinearRackMount {
       tubeDrilling,
       "RACK-" + tubeId);
     builder.replaceComponent(tubeId, drilledTube);
-    if (pad != null) builder.replaceComponent(host,
-      new MountDrilledPlate(new ComponentValues().setNumber("width", pad.width).setNumber("depth",
-      pad.depth).setNumber("height",
-      pad.height).setToken("hostMaterial",
-      pad.materialSpec()).setToken("holes",
-      InsertHoles.fromNeutral(padDrilling)).setToken("partId",
-      "RACK-" + host)));
+    if (pad != null) {
+      builder.replaceComponent(host,
+        new MountDrilledPlate(new ComponentValues().setNumber("width", pad.width).setNumber("depth",
+        pad.depth).setNumber("height",
+        pad.height).setToken("hostMaterial",
+        pad.materialSpec()).setToken("holes",
+        InsertHoles.fromNeutral(padDrilling)).setToken("partId",
+        "RACK-" + host)));
+    }
     for (name in members) {
       var parent = parents.get(name);
       if (parent == null) throw 'Missing rack mount parent for "$name"';

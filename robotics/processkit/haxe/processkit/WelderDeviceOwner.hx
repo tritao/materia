@@ -12,7 +12,7 @@ import processkit.tool.WeldFault;
 /** One transport owner, independent of planning. Its mailbox holds only the latest desired state. */
 class WelderDeviceOwner implements WelderOutputs implements WelderFeedback implements std.Disposable {
   final device:PolledWelderDevice;
-  final clock:Void->Float;
+  final clock:() -> Float;
   final period:Float;
   final mutex = new Mutex();
   final ended = new Semaphore();
@@ -28,9 +28,11 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
   var failure:Null<String> = null;
   var latest:WeldReading = WeldSensor.idle();
 
-  public function new(device:PolledWelderDevice, clock:Void->Float, period:Float = 0.005) {
+  public function new(device:PolledWelderDevice, clock:() -> Float, period:Float = 0.005) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0.0
-      || period > 0.05) throw "Welder owner needs a device, monotonic clock and bounded polling period";
+      || period > 0.05) {
+      throw "Welder owner needs a device, monotonic clock and bounded polling period";
+    }
     this.device = device;
     this.clock = clock;
     this.period = period;
@@ -161,7 +163,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
           var detail = device.faultDetail();
           if (detail != null || latest.fault != WeldFault.None) {
             if (failure == null) {
-              failure = detail == null ? "Welder device fault" : detail;
+              failure = detail ?? "Welder device fault";
               inhibit();
             }
           }

@@ -63,7 +63,9 @@ class FakeModbusServer {
           && request.pdu.length == 6 + argument * 2 && request.pdu.get(5) == argument * 2) {
           for (i in 0...argument) registers[address + i] = ModbusFrame.word(request.pdu, 6 + i * 2);
           if (map.leaseAddress >= address
-            && map.leaseAddress < address + argument) expires = now + registers[map.leaseAddress] / 1000.0;
+            && map.leaseAddress < address + argument) {
+            expires = now + registers[map.leaseAddress] / 1000.0;
+          }
           reply = Bytes.alloc(5);
           reply.set(0, 16);
           ModbusFrame.putWord(reply, 1, address);
@@ -73,7 +75,9 @@ class FakeModbusServer {
           reply.set(0, 3);
           reply.set(1, argument * 2);
           for (i in 0...argument) ModbusFrame.putWord(reply, 2 + i * 2, registers[address + i]);
-        } else throw "Unsupported fake Modbus function";
+        } else {
+          throw "Unsupported fake Modbus function";
+        }
         TransportInterop.send(transport, new ModbusFrame(request.transaction, map.unit, reply).encode());
       }
     }
@@ -102,12 +106,12 @@ class FakeModbusServer {
 /** Independent fake hardware clock, including while its host is compiling or planning. */
 class FakeModbusOwner {
   final server:FakeModbusServer;
-  final clock:Void->Float;
+  final clock:() -> Float;
   final mutex = new Mutex();
   final ended = new Semaphore();
   var closing = false;
   var failure:Null<String> = null;
-  public function new(server:FakeModbusServer, clock:Void->Float) {
+  public function new(server:FakeModbusServer, clock:() -> Float) {
     this.server = server;
     this.clock = clock;
     Thread.spawn("FakeModbusServer", run);

@@ -16,10 +16,10 @@ import std.json.JsonValue;
  * settings dialog edits the same values.
  */
 class AppPreferences implements Observable {
-  public static inline var MAX_RECENT:Int = 10;
+  public static inline final MAX_RECENT:Int = 10;
   /** Samples per pixel for the 3D viewport's edges on a GPU that supports it. */
-  public static inline var DEFAULT_ANTIALIASING:Int = haxeon.editor.ViewportLook.SampleCount;
-  static inline var RECENT_STATE:String = "recent";
+  public static inline final DEFAULT_ANTIALIASING:Int = haxeon.editor.ViewportLook.SampleCount;
+  static inline final RECENT_STATE:String = "recent";
 
   public final store:SettingsStore;
   public private(set) var showStartPage:Bool;
@@ -41,7 +41,7 @@ class AppPreferences implements Observable {
 
   public static function besideWorkspace(workspacePath:String):AppPreferences {
     var directory = ({var _p = std.fs.Path.of(workspacePath).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString());
   }
@@ -90,7 +90,7 @@ class AppPreferences implements Observable {
 
   /** Copies the paths that are strings, up to the recent-list limit. */
   static function readRecent(stored:Null<JsonValue>, into:Array<String>):Void {
-    var items = stored == null ? null : stored.asList();
+    var items = stored?.asList();
     if (items == null) return;
     for (item in items) {
       var path = item.asText();

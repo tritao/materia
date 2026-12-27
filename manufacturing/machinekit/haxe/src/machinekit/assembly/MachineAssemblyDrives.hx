@@ -35,9 +35,11 @@ class MachineAssemblyDrives {
 
   static function replaceTransmission(assembly:MachineAssembly, updated:TransmissionRecord):Void {
     var list = assembly.drives.transmissions;
-    for (i in 0...list.length) if (list[i].coupling == updated.coupling) {
-      list[i] = updated;
-      return;
+    for (i in 0...list.length) {
+      if (list[i].coupling == updated.coupling) {
+        list[i] = updated;
+        return;
+      }
     }
     throw 'No transmission "${updated.coupling}"';
   }
@@ -130,29 +132,31 @@ class MachineAssemblyDrives {
     flat.diagnostics.throwIfErrors();
     for (belt => calibration in values) {
       var found = false;
-      for (entry in assembly.drives.transmissions) switch entry.source {
-        case TimingBelt(id, _) if (id == belt):
-          var copied = DriveSystem.copyTransmission(entry, same);
-          var proposed:TransmissionRecord = {
-            coupling: copied.coupling,
-            source: copied.source,
-            sense: copied.sense,
-            leaderZero: copied.leaderZero,
-            stiffness: copied.stiffness,
-            backlash: copied.backlash,
-            drag: copied.drag,
-            near: copied.near,
-            far: copied.far,
-            unsupported: copied.unsupported,
-            dampingRatio: copied.dampingRatio,
-            calibration: materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration, same),
-            rackReducer: copied.rackReducer,
-            rackPreload: copied.rackPreload
-          };
-          DriveSystem.resolve(flat, proposed, null, true);
-          proposals.push(proposed);
-          found = true;
-        case _:
+      for (entry in assembly.drives.transmissions) {
+        switch entry.source {
+          case TimingBelt(id, _) if (id == belt):
+            var copied = DriveSystem.copyTransmission(entry, same);
+            var proposed:TransmissionRecord = {
+              coupling: copied.coupling,
+              source: copied.source,
+              sense: copied.sense,
+              leaderZero: copied.leaderZero,
+              stiffness: copied.stiffness,
+              backlash: copied.backlash,
+              drag: copied.drag,
+              near: copied.near,
+              far: copied.far,
+              unsupported: copied.unsupported,
+              dampingRatio: copied.dampingRatio,
+              calibration: materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration, same),
+              rackReducer: copied.rackReducer,
+              rackPreload: copied.rackPreload
+            };
+            DriveSystem.resolve(flat, proposed, null, true);
+            proposals.push(proposed);
+            found = true;
+          case _:
+        }
       }
       if (!found) throw 'No local carriage timing belt "$belt"';
     }
@@ -237,7 +241,9 @@ class MachineAssemblyDrives {
         true;
       default:
         false;
-    }) throw 'Transmission "$id" is not a lead screw';
+    }) {
+      throw 'Transmission "$id" is not a lead screw';
+    }
     var copied = DriveSystem.copyTransmission(entry, same);
     var proposed:TransmissionRecord = {
       coupling: copied.coupling,
@@ -288,8 +294,12 @@ class MachineAssemblyDrives {
 
   /** The transmission behind coupling `id`, or null when its ratio is a plain number. */
   public static function transmissionFor(assembly:MachineAssembly, id:String):Null<TransmissionRecord> {
-    for (entry in assembly.flat().transmissions) if (entry.coupling == id) return DriveSystem.copyTransmission(entry,
-      same);
+    for (entry in assembly.flat().transmissions) {
+      if (entry.coupling == id) {
+        return DriveSystem.copyTransmission(entry,
+          same);
+      }
+    }
     return null;
   }
 
@@ -299,15 +309,23 @@ class MachineAssemblyDrives {
     var clamp = path.clamp;
     if (clamp != null) assembly.requireConnector(clamp.instanceId, clamp.connectorName);
     for (wrap in path.wraps) assembly.requireConnector(wrap.instanceId, wrap.connectorName);
-    for (existing in assembly.flat().beltPaths) if (existing.belt
-      == path.belt) throw 'Duplicate belt path "${path.belt}"';
+    for (existing in assembly.flat().beltPaths) {
+      if (existing.belt
+        == path.belt) {
+        throw 'Duplicate belt path "${path.belt}"';
+      }
+    }
     assembly.drives.beltPaths.push(DriveSystem.copyBeltPath(path, same));
     assembly.changed();
   }
 
   public static function addMotorRecord(assembly:MachineAssembly, record:MotorRecord):Void {
-    for (joint in assembly.mechanical.joints) if (joint.id == record.joint
-      && joint.passive == true) throw 'Passive assembly joint "${record.joint}" cannot have a motor';
+    for (joint in assembly.mechanical.joints) {
+      if (joint.id == record.joint
+        && joint.passive == true) {
+        throw 'Passive assembly joint "${record.joint}" cannot have a motor';
+      }
+    }
     DriveSystem.checkMotor(assembly.flat(), record);
     assembly.drives.motors.push(DriveSystem.copyMotor(record, same));
     assembly.changed();
@@ -317,7 +335,9 @@ class MachineAssemblyDrives {
   public static function actuatorFor(assembly:MachineAssembly,
       id:String):materia.assembly.AssemblyDefinition.AssemblyActuator {
     var flat = assembly.flat();
-    for (record in flat.motors) if (record.actuator == id) return DriveSystem.resolveMotor(flat, record, true);
+    for (record in flat.motors) {
+      if (record.actuator == id) return DriveSystem.resolveMotor(flat, record, true);
+    }
     throw 'Missing assembly actuator "$id"';
   }
 
@@ -327,12 +347,14 @@ class MachineAssemblyDrives {
       var encoders = assembly.drives.encoders;
       for (i in 0...encoders.length) {
         var previous = encoders[i];
-        if (previous.actuator == record.actuator) encoders[i] = {
-          encoder: previous.encoder,
-          joint: previous.joint,
-          part: previous.part,
-          actuator: null
-        };
+        if (previous.actuator == record.actuator) {
+          encoders[i] = {
+            encoder: previous.encoder,
+            joint: previous.joint,
+            part: previous.part,
+            actuator: null
+          };
+        }
       }
     }
     assembly.drives.encoders.push(DriveSystem.copyEncoder(record, same));
@@ -351,12 +373,16 @@ class MachineAssemblyDrives {
     if (spec == null) throw 'Brake "$part" has no typed physical specification';
     if (releaseChannel == null || releaseChannel == ""
       || releasedSensor == null || releasedSensor == "" || releaseTimeoutMs <= spec.releaseDelaySeconds() * 1000
-      || feedbackMaxAgeMs <= 0) throw "Brake needs distinct output/contact names and valid timing policy";
+      || feedbackMaxAgeMs <= 0) {
+      throw "Brake needs distinct output/contact names and valid timing policy";
+    }
     for (record in assembly.drives.motors) {
       var existing = record.brake;
       if (existing != null
         && (existing.part == part || existing.releaseChannel == releaseChannel || existing.releasedSensor
-        == releasedSensor)) throw "Brake part, release output or contact already belongs to a motor";
+        == releasedSensor)) {
+        throw "Brake part, release output or contact already belongs to a motor";
+      }
     }
     for (i in 0...assembly.drives.motors.length) {
       var record = assembly.drives.motors[i];
@@ -407,8 +433,12 @@ class MachineAssemblyDrives {
         changePoint: phases.changePoint
       }
     };
-    for (edge in assembly.mechanical.joints) if (edge.id == joint
-      && edge.passive == true) throw 'Passive assembly joint "$joint" cannot have a cylinder';
+    for (edge in assembly.mechanical.joints) {
+      if (edge.id == joint
+        && edge.passive == true) {
+        throw 'Passive assembly joint "$joint" cannot have a cylinder';
+      }
+    }
     DriveSystem.checkCylinder(assembly.flat(), record, phases);
     assembly.drives.cylinders.push(DriveSystem.copyCylinder(record, same));
     assembly.changed();
@@ -417,7 +447,7 @@ class MachineAssemblyDrives {
   /**
     Carry part of joint `joint`'s load with counterbalance cylinder `cylinderMember`: a constant force along the joint,
     the part's area times the air pressure its service wiring brings, that no controller commands.
-  **/
+   **/
   public static function addCounterbalance(assembly:MachineAssembly,
       id:String,
       joint:String,

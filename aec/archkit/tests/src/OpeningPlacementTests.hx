@@ -18,9 +18,11 @@ import std.test.Expect;
   final next = window.place(first, "c4", 7800).unwrap();
   final users = OpeningTypes.library(next).entries[1].users;
   Expect.equal(users.length, 6);
-  for (user in users) if (user.labels[0] == "Window") {
-    Expect.that(user.field("width") == null && user.field("height") == null && user.field("sill") == null);
-    Expect.equal(OpeningTypes.typeId(user), "e5");
+  for (user in users) {
+    if (user.labels[0] == "Window") {
+      Expect.that(user.field("width") == null && user.field("height") == null && user.field("sill") == null);
+      Expect.equal(OpeningTypes.typeId(user), "e5");
+    }
   }
   final resized = next.setLength("e5", "width", 1400).unwrap();
   Expect.that(window.place(resized, "c4", 100).isErr());
@@ -46,10 +48,12 @@ import std.test.Expect;
 @:test function exactOpeningReferences():Void {
   for (width in [900, 901]) {
     final position = new archkit.OpeningPosition(6000, width, 1250);
-    for (end in [false, true]) for (centre in [false, true]) {
-      final distance = position.distance(end, centre);
-      Expect.equal(position.offset(distance, end, centre).unwrap(), 1250);
-      Expect.that(position.offset(distance + 0.5, end, centre).isErr());
+    for (end in [false, true]) {
+      for (centre in [false, true]) {
+        final distance = position.distance(end, centre);
+        Expect.equal(position.offset(distance, end, centre).unwrap(), 1250);
+        Expect.that(position.offset(distance + 0.5, end, centre).isErr());
+      }
     }
     Expect.that(position.offset(100, false, true).isErr());
     Expect.that(position.offset(6000, true, false).isErr());

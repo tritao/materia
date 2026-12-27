@@ -14,7 +14,7 @@ class SpindleDriveTests {
   }
   static function near(actual:Float, expected:Float, label:String):Void
     check(Math.abs(actual - expected) < 1e-9 * Math.max(1, Math.abs(expected)), label + ': $actual != $expected');
-  static function reject(action:Void->Void, label:String):Void {
+  static function reject(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, label);
@@ -106,12 +106,14 @@ class SpindleDriveTests {
     var program = lowered.program;
     if (program == null) throw "Spindle program was not lowered";
     var speeds:Array<Float> = [], directions:Array<Float> = [], waits:Array<String> = [];
-    for (op in program.ops) switch op {
-      case SetOutput(channel, Analog(value)):
-        if (channel == binding.channels.spindleSpeed) speeds.push(value);
-        if (channel == binding.channels.spindleDirection) directions.push(value);
-      case WaitInput(channel, _, _): waits.push(channel);
-      case _:
+    for (op in program.ops) {
+      switch op {
+        case SetOutput(channel, Analog(value)):
+          if (channel == binding.channels.spindleSpeed) speeds.push(value);
+          if (channel == binding.channels.spindleDirection) directions.push(value);
+        case WaitInput(channel, _, _): waits.push(channel);
+        case _:
+      }
     }
     check(speeds.length == 3 && directions.length == 3, "Lowering emits start, reverse and stop commands");
     near(speeds[0], 120 * Math.PI, "Start command includes chained reduction and radian/second units");

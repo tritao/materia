@@ -72,38 +72,49 @@ class Pedestal extends MachineComponent {
     var cutDepth = flange.pilotRecessDepth() + 2 * flangeScrew.diameter;
     if (!(height > cutDepth)) throw "Pedestal height must clear the flange's pilot boss and bolt holes";
     if (floorBoltCount < 3) throw "Pedestal needs at least 3 floor bolts";
-    var column:Float = columnDiameter == null ? flange.flangeDiameter : columnDiameter;
+    var column:Float = columnDiameter ?? flange.flangeDiameter;
     if (!(column >= flange.boltCircleDiameter + flangeScrew.spec.headDiameter))
       throw "Pedestal column must be wider than the flange bolt circle plus a screw head";
     var floorScrew = column <= 60 ? "M8" : column <= 120 ? "M10" : "M12";
     var floorPart = SocketHeadCapScrew.metric(floorScrew, 10);
     var head = floorPart.spec.headDiameter;
-    var resolvedDetail:PedestalDetail = detail == null ? emptyDetail() : detail;
-    var actualBaseThickness = resolvedDetail.baseThickness == null ? Math.max(10,
-      column * 0.2) : resolvedDetail.baseThickness;
-    var actualAnchorCircle = resolvedDetail.anchorCircleDiameter
-      == null ? column + 2 * head : resolvedDetail.anchorCircleDiameter;
-    var actualGussetHeight = resolvedDetail.gussetHeight == null ? 0 : resolvedDetail.gussetHeight;
-    var actualGussetThickness = resolvedDetail.gussetThickness == null ? Math.max(3,
-      column * 0.08) : resolvedDetail.gussetThickness;
-    var actualGussetCount = resolvedDetail.gussetCount == null ? 4 : resolvedDetail.gussetCount;
-    var actualFootDiameter = resolvedDetail.levelingFootDiameter == null ? 0 : resolvedDetail.levelingFootDiameter;
-    var actualFootHeight = resolvedDetail.levelingFootHeight == null ? Math.max(4,
-      actualFootDiameter * 0.2) : resolvedDetail.levelingFootHeight;
-    var actualCablePath = resolvedDetail.cablePathDiameter == null ? 0 : resolvedDetail.cablePathDiameter;
+    var resolvedDetail:PedestalDetail = detail ?? emptyDetail();
+    var actualBaseThickness = resolvedDetail.baseThickness ?? Math.max(10,
+      column * 0.2);
+    var actualAnchorCircle = resolvedDetail.anchorCircleDiameter ?? column + 2 * head;
+    var actualGussetHeight = resolvedDetail.gussetHeight ?? 0;
+    var actualGussetThickness = resolvedDetail.gussetThickness ?? Math.max(3,
+      column * 0.08);
+    var actualGussetCount = resolvedDetail.gussetCount ?? 4;
+    var actualFootDiameter = resolvedDetail.levelingFootDiameter ?? 0;
+    var actualFootHeight = resolvedDetail.levelingFootHeight ?? Math.max(4,
+      actualFootDiameter * 0.2);
+    var actualCablePath = resolvedDetail.cablePathDiameter ?? 0;
     if (!Math.isFinite(actualBaseThickness) || !(actualBaseThickness > 0)
-      || actualBaseThickness >= height) throw "Pedestal base thickness must be positive and below its height";
+      || actualBaseThickness >= height) {
+      throw "Pedestal base thickness must be positive and below its height";
+    }
     if (!Math.isFinite(actualAnchorCircle) || !(actualAnchorCircle
-      >= column + head + 2)) throw "Pedestal anchor circle must clear the column and screw heads";
+      >= column + head + 2)) {
+      throw "Pedestal anchor circle must clear the column and screw heads";
+    }
     if (!Math.isFinite(actualGussetHeight) || actualGussetHeight < 0
-      || actualGussetHeight >= height) throw "Pedestal gusset height must be below the pedestal height";
+      || actualGussetHeight >= height) {
+      throw "Pedestal gusset height must be below the pedestal height";
+    }
     if (!Math.isFinite(actualGussetThickness) || !Math.isFinite(actualGussetCount) || (actualGussetHeight > 0
       && (!(actualGussetThickness > 0) || actualGussetThickness >= column || actualGussetCount
-      < 3))) throw "Pedestal gussets need a positive thickness, a valid count, and room around the column";
+      < 3))) {
+      throw "Pedestal gussets need a positive thickness, a valid count, and room around the column";
+    }
     if (!Math.isFinite(actualFootDiameter) || !Math.isFinite(actualFootHeight) || actualFootDiameter < 0
-      || (actualFootDiameter > 0 && !(actualFootHeight > 0))) throw "Pedestal leveling feet need positive dimensions";
+      || (actualFootDiameter > 0 && !(actualFootHeight > 0))) {
+      throw "Pedestal leveling feet need positive dimensions";
+    }
     if (!Math.isFinite(actualCablePath) || actualCablePath < 0 || actualCablePath
-      > flange.pilotDiameter) throw "Pedestal cable path must not exceed the flange pilot recess diameter";
+      > flange.pilotDiameter) {
+      throw "Pedestal cable path must not exceed the flange pilot recess diameter";
+    }
     var detailSuffix = detailDesignation({
       baseThickness: actualBaseThickness,
       anchorCircleDiameter: actualAnchorCircle,
@@ -192,8 +203,10 @@ class Pedestal extends MachineComponent {
       b.label(b.cylinderZ(columnDiameter / 2, 0, height),
         "Column")
     ];
-    if (levelingFootDiameter > 0) for (k => p in floorBoltPattern())
-      parts.push(b.label(b.cylinderZ(levelingFootDiameter / 2, -levelingFootHeight, 0, p.x, p.y), 'Foot ${k + 1}'));
+    if (levelingFootDiameter > 0) {
+      for (k => p in floorBoltPattern())
+        parts.push(b.label(b.cylinderZ(levelingFootDiameter / 2, -levelingFootHeight, 0, p.x, p.y), 'Foot ${k + 1}'));
+    }
     if (gussetHeight > 0) {
       var root = columnDiameter / 2 - 0.1, outer = baseDiameter / 2 - 0.5;
       for (i in 0...gussetCount) {
@@ -253,12 +266,12 @@ class Pedestal extends MachineComponent {
 
   static function detailDesignation(detail:PedestalDetail):String {
     return '-B${Dimension.format(optionalFloat(detail.baseThickness))}-A${Dimension.format(optionalFloat(detail.anchorCircleDiameter))}'
-      + '-G${Dimension.format(optionalFloat(detail.gussetHeight))}x${Dimension.format(optionalFloat(detail.gussetThickness))}x${detail.gussetCount == null ? 0 : detail.gussetCount}'
+      + '-G${Dimension.format(optionalFloat(detail.gussetHeight))}x${Dimension.format(optionalFloat(detail.gussetThickness))}x${detail.gussetCount ?? 0}'
       + '-F${Dimension.format(optionalFloat(detail.levelingFootDiameter))}x${Dimension.format(optionalFloat(detail.levelingFootHeight))}'
       + '-C${Dimension.format(optionalFloat(detail.cablePathDiameter))}';
   }
 
-  static function optionalFloat(value:Null<Float>):Float return value == null ? 0 : value;
+  static function optionalFloat(value:Null<Float>):Float return value ?? 0;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

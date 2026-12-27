@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import spatialkit.Pose2;
 
 /** Immutable semantic detection derived from one source observation. */
@@ -30,7 +28,9 @@ class Detection {
     if (id == null || id == "" || kind == null || kind == ""
       || pose == null || frameId == null || frameId == "" || !Math.isFinite(confidence) || confidence < 0.0
       || confidence > 1.0 || sourceClockId == null || sourceClockId == "" || receivedClockId == null
-      || receivedClockId == "") throw "Detection requires identity, frame, pose, confidence, and clock metadata";
+      || receivedClockId == "") {
+      throw "Detection requires identity, frame, pose, confidence, and clock metadata";
+    }
     this.id = id;
     this.kind = kind;
     this.confidence = confidence;

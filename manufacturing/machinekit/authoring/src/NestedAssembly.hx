@@ -61,18 +61,22 @@ class NestedAssembly {
       if (++count > MAX_OCCURRENCES) throw fail(child, 'expansion exceeds $MAX_OCCURRENCES occurrences');
       final name = label + " / " + member.label;
       final world = AssemblyFrames.compose(pose, member.pose);
-      if (member.container) visit(child, name, member.target, world, next, into);
+      if (member.container) {
+        visit(child, name, member.target, world, next, into);
+      }
       else {
         final text = source.binding.partSources.get(member.target)
           ?? throw fail(child, "unknown project part #" + member.target);
         // A suppressed link is still checked, so restoring the part cannot uncover a broken reference.
-        if (!member.suppressed) into.push({
-          id: child,
-          label: name,
-          key: member.target,
-          text: text,
-          pose: world
-        });
+        if (!member.suppressed) {
+          into.push({
+            id: child,
+            label: name,
+            key: member.target,
+            text: text,
+            pose: world
+          });
+        }
       }
     }
   }
@@ -91,9 +95,12 @@ class NestedAssembly {
       case Err(reason): throw fail(path, 'document #$id: $reason');
     }
     final blocks = doc.roots[0].children;
-    for (block in blocks) if (block.kind != "linkedPart" && block.kind != KIND && block.kind != "placement")
-      throw fail(path, 'document #$id has an unsupported "${block.kind}" block. '
-      + "Nested assemblies support linked parts, linked assemblies and placements only");
+    for (block in blocks) {
+      if (block.kind != "linkedPart" && block.kind != KIND && block.kind != "placement") {
+        throw fail(path, 'document #$id has an unsupported "${block.kind}" block. '
+          + "Nested assemblies support linked parts, linked assemblies and placements only");
+      }
+    }
     final schema = switch RecipeContract.compileAssembly([], null, []) {
       case Ok(value): value.schema;
       case Err(reason): throw fail(path, reason);

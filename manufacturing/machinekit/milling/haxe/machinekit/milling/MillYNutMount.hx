@@ -11,16 +11,16 @@ import machinekit.motion.BallNut;
  * and M6 saddle interfaces; no tall bridge between screw and saddle.
  */
 class MillYNutMount extends MachineComponent {
-  public static inline var THICKNESS:Float = 12;
-  public static inline var FLANGE_BOLT_LENGTH:Float = 16;
-  public static inline var NUT_THREAD_DEPTH:Float = 8;
-  public static inline var NUT_DRILL_DEPTH:Float = 10; // includes conservative drill-point envelope
-  public static inline var SERVICE_WIDTH:Float = 14;
-  public static inline var SERVICE_BOTTOM:Float = 24;
-  public static inline var ANCHOR_SEAT:Float = 6;
-  public static inline var ANCHOR_LENGTH:Float = 25;
-  public static inline var BOSS_WIDTH:Float = 116;
-  public static inline var BOSS_DEPTH:Float = 28;
+  public static inline final THICKNESS:Float = 12;
+  public static inline final FLANGE_BOLT_LENGTH:Float = 16;
+  public static inline final NUT_THREAD_DEPTH:Float = 8;
+  public static inline final NUT_DRILL_DEPTH:Float = 10; // includes conservative drill-point envelope
+  public static inline final SERVICE_WIDTH:Float = 14;
+  public static inline final SERVICE_BOTTOM:Float = 24;
+  public static inline final ANCHOR_SEAT:Float = 6;
+  public static inline final ANCHOR_LENGTH:Float = 25;
+  public static inline final BOSS_WIDTH:Float = 116;
+  public static inline final BOSS_DEPTH:Float = 28;
   public static function anchors():Array<{x:Float, y:Float}> return [for (x in [-40.0, 40.0]) for (y in [14.0, 48.0]) {
     x: x, y: y
   }];
@@ -48,48 +48,54 @@ class MillYNutMount extends MachineComponent {
   }
   function makeInterfaces():machinekit.design.DesignInterfaces {
     var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [], i = 0;
-    for (p in new BallNut().boltPattern()) holes.push({
-      id: 'flange${i++}',
-      frame: materia.assembly.AssemblyFrames.translation(p.x, p.y, 0),
-      radius: 2.1,
-      depth: NUT_DRILL_DEPTH,
-      minWall: 3,
-      minClearance: 0.3,
-      counterbore: null,
-      thread: {
-        spec: machinekit.standard.FastenerThreads.coarse(5).mating(),
-        tapDrill: 4.2,
-        usableDepth: NUT_THREAD_DEPTH,
-        cylindricalDepth: 8.5,
-        point: 1.5,
-        stock: THICKNESS,
-        minEngagement: 5,
-        minTipGap: 1,
-        minBack: 2
-      },
-      approach: {radius: 3, length: 40}
-    });
-    for (p in anchors()) holes.push({
-      id: 'anchor${p.x}-${p.y}',
-      frame: materia.assembly.AssemblyFrames.fromRotationMatrix(p.x, p.y, THICKNESS, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      radius: 3.3,
-      depth: THICKNESS,
-      minWall: 4,
-      minClearance: 0.4,
-      counterbore: {radius: 5.5, depth: THICKNESS - ANCHOR_SEAT, bearingDepth: 1},
-      thread: null,
-      approach: null
-    });
+    for (p in new BallNut().boltPattern()) {
+      holes.push({
+        id: 'flange${i++}',
+        frame: AssemblyFrames.translation(p.x, p.y, 0),
+        radius: 2.1,
+        depth: NUT_DRILL_DEPTH,
+        minWall: 3,
+        minClearance: 0.3,
+        counterbore: null,
+        thread: {
+          spec: machinekit.standard.FastenerThreads.coarse(5).mating(),
+          tapDrill: 4.2,
+          usableDepth: NUT_THREAD_DEPTH,
+          cylindricalDepth: 8.5,
+          point: 1.5,
+          stock: THICKNESS,
+          minEngagement: 5,
+          minTipGap: 1,
+          minBack: 2
+        },
+        approach: {radius: 3, length: 40}
+      });
+    }
+    for (p in anchors()) {
+      holes.push({
+        id: 'anchor${p.x}-${p.y}',
+        frame: AssemblyFrames.fromRotationMatrix(p.x, p.y, THICKNESS, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        radius: 3.3,
+        depth: THICKNESS,
+        minWall: 4,
+        minClearance: 0.4,
+        counterbore: {radius: 5.5, depth: THICKNESS - ANCHOR_SEAT, bearingDepth: 1},
+        thread: null,
+        approach: null
+      });
+    }
     var datums:Array<machinekit.design.DesignInterfaces.DesignDatum> = [{
       id: "mount",
-      frame: materia.assembly.AssemblyFrames.identity(),
+      frame: AssemblyFrames.identity(),
       kind: AssemblyDatum
     }];
-    for (p in pilots()) datums.push({
-      id: 'pilot${p.x}',
-      frame: materia.assembly.AssemblyFrames.translation(p.x, p.y, 0),
-      kind: LocatingRegister
-    });
+    for (p in pilots()) {
+      datums.push({
+        id: 'pilot${p.x}',
+        frame: AssemblyFrames.translation(p.x, p.y, 0),
+        kind: LocatingRegister
+      });
+    }
     return new machinekit.design.DesignInterfaces(holes, datums, []);
   }
   override public function componentType():Null<ComponentType> return recipeType();

@@ -41,11 +41,13 @@ class MarkerDetector implements std.Disposable {
       model.native(),
       markerSizeMetres,
       capacity);
-    if (result.status == VkResult.ErrorLimit) result = VisionKitNative.vk_marker_detect(owner.borrow(),
-      image.native(),
-      model.native(),
-      markerSizeMetres,
-      result.out_count);
+    if (result.status == VkResult.ErrorLimit) {
+      result = VisionKitNative.vk_marker_detect(owner.borrow(),
+        image.native(),
+        model.native(),
+        markerSizeMetres,
+        result.out_count);
+    }
     if (result.status != VkResult.Ok) throw 'Marker detection failed with VisionKit error ${result.status}';
     var output:Array<MarkerObservation> = [];
     for (i in 0...result.out_count) {

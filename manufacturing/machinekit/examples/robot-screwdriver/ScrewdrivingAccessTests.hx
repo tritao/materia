@@ -31,7 +31,7 @@ class ScrewdrivingAccessTests {
         tool);
       var x = replacement.pickup.x;
       var origPickup = replacement.pickup;
-      var badPickup:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(x + 10, origPickup.y,
+      var badPickup:AssemblyFrame = new AssemblyFrame(x + 10, origPickup.y,
         origPickup.z, origPickup.qx, origPickup.qy, origPickup.qz, origPickup.qw);
       var badJob:materia.project.SceneScrewDefinition.SceneScrew = {
         fastening: selected.fastening,
@@ -87,8 +87,12 @@ class ScrewdrivingAccessTests {
       var blocked = access.problem(fastening);
       state.setRootPose("controller", controller);
       if (blocked == null || !blocked.contains("controller")
-        || !blocked.contains("hits")) throw 'Cell obstruction has no named access diagnostic: $blocked';
-      for (i in 1...7) if (state.joint('arm/j$i') != before[i - 1]) throw "Access changed its saved arm pose";
+        || !blocked.contains("hits")) {
+        throw 'Cell obstruction has no named access diagnostic: $blocked';
+      }
+      for (i in 1...7) {
+        if (state.joint('arm/j$i') != before[i - 1]) throw "Access changed its saved arm pose";
+      }
       if (state.joint(feedJoint) != beforeFeed) throw "Access changed its saved feed coordinate";
     });
     trace("Screwdriving access: unreachable reserve, actual cell obstruction and coordinate restoration passed");

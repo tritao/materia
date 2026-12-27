@@ -14,7 +14,7 @@ class Link {
 
   public function new(name:String, ?id:LinkId) {
     // Authors can use the initial name once; imports pass the stored ID.
-    this.id = id == null ? name : id;
+    this.id = id ?? name;
     this.name = name;
   }
 }

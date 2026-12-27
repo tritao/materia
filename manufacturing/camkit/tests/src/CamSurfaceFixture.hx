@@ -10,7 +10,7 @@ import toolpathkit.tool.Tool;
 
 /** Ball drop-cutter heights against analytic contacts (plane, cylinder, edge), guides split at the floor, and the job. */
 class CamSurfaceFixture {
-  public static function run(check:Bool->String->Void):Void {
+  public static function run(check:(Bool, String) -> Void):Void {
     // A 40 × 40 × 10 block with a radius-5 half round along X on its top; a radius-3 ball.
     var block = Part.box(40, 40, 10, Center, Center, Min);
     var round = Part.cylinderAlong(5, new Vector(-20, 0, 10), new Vector(1, 0, 0), 40);
@@ -57,10 +57,12 @@ class CamSurfaceFixture {
     // under it by more than the chord allowance.
     var climb = flat.project([new CamGuidePoint(0, -15), new CamGuidePoint(0, 15)], 0.25, 9.5, false, 1)[0].points,
       under = 0.0;
-    for (k in 1...climb.length) for (i in 1...20) {
-      var a = climb[k - 1], b = climb[k], f = i / 20;
-      var x = (a.x + (b.x - a.x) * f) * 1000, y = (a.y + (b.y - a.y) * f) * 1000, z = (a.z + (b.z - a.z) * f) * 1000;
-      under = Math.max(under, flat.tip(x, y) - z);
+    for (k in 1...climb.length) {
+      for (i in 1...20) {
+        var a = climb[k - 1], b = climb[k], f = i / 20;
+        var x = (a.x + (b.x - a.x) * f) * 1000, y = (a.y + (b.y - a.y) * f) * 1000, z = (a.z + (b.z - a.z) * f) * 1000;
+        under = Math.max(under, flat.tip(x, y) - z);
+      }
     }
     check(under < 0.004, 'the flat path keeps above the part between its points: ${under} mm under');
 
@@ -68,10 +70,12 @@ class CamSurfaceFixture {
     var ball = new Tool(5, 0.08, 0.006, CutterProfile.ball(0.006, 0.02));
     var program = new CamJob(0.05, 12000).projection(across, ball, 0.02).finish();
     var cutting = 0, lowest = Math.POSITIVE_INFINITY;
-    for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
-      cutting++;
-      lowest = Math.min(lowest, Math.min(GeometryTools.pointAt(geometry, 0).z,
-        GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z));
+    for (op in program.ops) {
+      if (op is Move(Cut, geometry, _, _, _)) {
+        cutting++;
+        lowest = Math.min(lowest, Math.min(GeometryTools.pointAt(geometry, 0).z,
+          GeometryTools.pointAt(geometry, GeometryTools.length(geometry)).z));
+      }
     }
     check(cutting > 0, "the surface pass cuts");
     near(lowest * 1000, 10, "the pass stays on the surface");

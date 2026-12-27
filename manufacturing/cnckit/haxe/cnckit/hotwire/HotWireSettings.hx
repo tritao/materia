@@ -10,7 +10,7 @@ import toolpathkit.setup.WireSet;
   Four linear tower coordinates, in metres. Guide origins are their actual
   machine XYZ at zero axis coordinates, not work offsets. Mach3 A/B/C must
   be configured linear. Dwell P units and S mapping are explicit settings.
-**/
+ **/
 class HotWireSettings {
   public final flavour:HotWireFlavour;
   public final left:Vec3;
@@ -26,7 +26,7 @@ class HotWireSettings {
   /**
     How far Mach3's constant velocity mode (G64) may leave a corner, metres: its configured CV distance tolerance. Its
     G64 has no P word to state one. Null when the mode is not set up, so every corner is an exact stop.
-  **/
+   **/
   public final cvTolerance:Null<Float>;
   final letters:Array<String>;
   final offsets:Map<Int, Array<Float>> = new Map();
@@ -43,8 +43,9 @@ class HotWireSettings {
       grblDwellMillis:Int = 50,
       ?marlin:MarlinFoamSettings,
       ?cvTolerance:Float) {
-    for (value in [left.x, left.y, left.z, right.x, right.y, right.z, fullScaleS, fullScaleWatts, dwellPSeconds])
+    for (value in [left.x, left.y, left.z, right.x, right.y, right.z, fullScaleS, fullScaleWatts, dwellPSeconds]) {
       if (!Math.isFinite(value)) throw "Hot-wire controller settings must be finite";
+    }
     if (left.y >= right.y || fullScaleS <= 0 || fullScaleWatts <= 0 || dwellPSeconds <= 0)
       throw "Hot-wire controller needs ordered guide planes and positive output/dwell scales";
     if ((flavour == MarlinFoam) != (marlin != null)) throw "Marlin foam requires explicit firmware settings";
@@ -81,10 +82,11 @@ class HotWireSettings {
     }
     if (flavour == MarlinFoam
       && (this.letters[0] != "X" || this.letters[1] != "Y" || !"ABCUVW".contains(this.letters[2])
-      || !"BCUVW".contains(this.letters[3])))
+      || !"BCUVW".contains(this.letters[3]))) {
       throw "Marlin foam maps XY and the configured nonrotating I/J axis names";
+    }
     frame = new WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1), left.y, right.y);
-    this.wires = wires == null ? WireSet.single() : wires;
+    this.wires = wires ?? WireSet.single();
     for (code in 54...60) offsets.set(code, [0.0, 0.0, 0.0, 0.0]);
   }
 
@@ -93,7 +95,7 @@ class HotWireSettings {
   /**
     Without a qualified exact-path mode, drain the planner after each
     motion. Marlin's G61 restores coordinates; grbl's is compatibility-only.
-  **/
+   **/
   public function needsMotionFlush():Bool return flavour == GrblHal || flavour == FluidNc || flavour == MarlinFoam;
 
   // IEEE binary32, round-to-nearest/even. Keep controller arithmetic pure
@@ -156,7 +158,9 @@ class HotWireSettings {
 
   public function axisIndex(letter:String):Int {
     var key = canonical(letter);
-    for (i in 0...4) if (canonical(letters[i]) == key) return i;
+    for (i in 0...4) {
+      if (canonical(letters[i]) == key) return i;
+    }
     return -1;
   }
 
@@ -197,8 +201,10 @@ class HotWireSettings {
 
   /** Controller G94 distance, before acceleration and installed drive limits. */
   public function feedDistance(from:Array<Float>, to:Array<Float>):Float {
-    if (flavour == MarlinFoam) return Math.max(Math.sqrt(Math.pow(to[0] - from[0], 2) + Math.pow(to[1] - from[1], 2)),
-      Math.sqrt(Math.pow(to[2] - from[2], 2) + Math.pow(to[3] - from[3], 2)));
+    if (flavour == MarlinFoam) {
+      return Math.max(Math.sqrt(Math.pow(to[0] - from[0], 2) + Math.pow(to[1] - from[1], 2)),
+        Math.sqrt(Math.pow(to[2] - from[2], 2) + Math.pow(to[3] - from[3], 2)));
+    }
     var primary = 0.0, secondary = 0.0;
     for (i in 0...4) {
       var squared = Math.pow(to[i] - from[i], 2), letter = canonical(letters[i]);
@@ -210,6 +216,8 @@ class HotWireSettings {
 
   public static function requireAxes(q:Array<Float>):Void {
     if (q.length != 4) throw "Hot-wire position needs four tower coordinates";
-    for (value in q) if (!Math.isFinite(value)) throw "Hot-wire tower coordinates must be finite";
+    for (value in q) {
+      if (!Math.isFinite(value)) throw "Hot-wire tower coordinates must be finite";
+    }
   }
 }

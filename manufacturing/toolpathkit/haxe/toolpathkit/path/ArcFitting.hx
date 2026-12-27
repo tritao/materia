@@ -9,14 +9,16 @@ import toolpathkit.geometry.PathGeometry;
   becomes an arc only if the arc stays within `tolerance` of the lines both
   ways: every vertex lies on the circle and no chord strays from it by more,
   so a genuine polygon is never rounded.
-**/
+ **/
 class ArcFitting {
   /** Fewest lines worth replacing with one arc. */
   static inline final MIN_LINES = 3;
 
   public static function fit(ops:Array<ToolpathOp>, tolerance:Float):Array<ToolpathOp> {
     if (ops == null
-      || !Math.isFinite(tolerance) || tolerance < 0.0) throw "arc fitting needs operations and a finite tolerance";
+      || !Math.isFinite(tolerance) || tolerance < 0.0) {
+      throw "arc fitting needs operations and a finite tolerance";
+    }
     if (tolerance == 0.0) return ops.copy();
     var result:Array<ToolpathOp> = [];
     var run:Array<Vec3> = [];
@@ -27,21 +29,23 @@ class ArcFitting {
       run = [];
       runSpan = null;
     }
-    for (op in ops) switch op {
-      case Move(Cut, Line(start, end), feed, blend, span) if (Math.abs(start.z - end.z) <= 1e-12):
-        var continues = run.length > 0 && runSpan == span && feed == runFeed && blend == runBlend
-          && run[run.length - 1].distanceTo(start) <= 1e-12 && Math.abs(start.z - run[0].z) <= 1e-12;
-        if (!continues) {
+    for (op in ops) {
+      switch op {
+        case Move(Cut, Line(start, end), feed, blend, span) if (Math.abs(start.z - end.z) <= 1e-12):
+          var continues = run.length > 0 && runSpan == span && feed == runFeed && blend == runBlend
+            && run[run.length - 1].distanceTo(start) <= 1e-12 && Math.abs(start.z - run[0].z) <= 1e-12;
+          if (!continues) {
+            flush();
+            run = [start];
+            runFeed = feed;
+            runBlend = blend;
+            runSpan = span;
+          }
+          run.push(end);
+        case _:
           flush();
-          run = [start];
-          runFeed = feed;
-          runBlend = blend;
-          runSpan = span;
-        }
-        run.push(end);
-      case _:
-        flush();
-        result.push(op);
+          result.push(op);
+      }
     }
     flush();
     return result;

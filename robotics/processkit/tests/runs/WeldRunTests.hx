@@ -15,7 +15,7 @@ class WeldRunTests {
     if (!value) throw message;
   }
 
-  static function rejected(action:Void->Void):Bool {
+  static function rejected(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }

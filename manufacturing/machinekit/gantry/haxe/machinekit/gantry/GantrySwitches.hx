@@ -37,7 +37,9 @@ class GantrySwitches {
     var dimensions = [10.0, 10.0, 6.0];
     var customTrigger:Null<MachineComponent> = null;
     dimensions[outboardAxis] = 40;
-    for (i in 0...3) if (Math.abs(direction[i]) > 0.5) dimensions[i] = bounds.max[i] - bounds.min[i] + 6;
+    for (i in 0...3) {
+      if (Math.abs(direction[i]) > 0.5) dimensions[i] = bounds.max[i] - bounds.min[i] + 6;
+    }
     if (suffix == "X" && spec.frontGuides == null && switch spec.motorZ {
       case Stepper(_):
         false;
@@ -67,7 +69,9 @@ class GantrySwitches {
       dimensions[outboardAxis] = 20;
       point[2] = bounds.min[2] + 2;
       if (bounds.max[0] - bounds.min[0]
-        > 70) point[outboardAxis] = (sign < 0 ? bounds.max[outboardAxis] : bounds.min[outboardAxis]) - sign * 7;
+        > 70) {
+        point[outboardAxis] = (sign < 0 ? bounds.max[outboardAxis] : bounds.min[outboardAxis]) - sign * 7;
+      }
       if (spec.catalogueRackMount || gantry.rackMounts.exists(fixed)) {
         // Rack supports stay outboard; the sensor and offset flag use
         // the opposite face, with a short integral attachment tab.
@@ -110,11 +114,11 @@ class GantrySwitches {
       }
     }
 
-    var target:MachineComponent = customTrigger == null ? new GantryPlate(gantry.drawing("switchTrigger" + suffix),
+    var target:MachineComponent = customTrigger ?? new GantryPlate(gantry.drawing("switchTrigger" + suffix),
       "switch trigger",
       dimensions[0],
       dimensions[1],
-      dimensions[2]) : customTrigger;
+      dimensions[2]);
     target.setMaterial("steel");
     var trigger = "switchTrigger" + suffix;
     gantry.attach(trigger, target, AssemblyFrames.translation(point[0], point[1], point[2] - dimensions[2] / 2),
@@ -134,11 +138,13 @@ class GantrySwitches {
       // sensors remain at their specified Y trip positions; their bored
       // holders no longer occupy the same 10 mm interval.
       if ((spec.catalogueRackMount || gantry.rackMounts.exists(fixed)) && suffix.startsWith("Y")
-        && (kind == "home" || !spec.catalogueRackMount)) normal = [
+        && (kind == "home" || !spec.catalogueRackMount)) {
+        normal = [
           suffix == "YLeft" ? -1.0 : 1.0,
           0,
           0
         ];
+      }
       var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half) - normal[i] * dimensions[i] / 2];
       var contact = [for (i in 0...3) face[i] - direction[i] * travel];
       gantry.addMemberConnector(trigger,
@@ -261,10 +267,12 @@ class GantrySwitches {
       sections.push(lower.concat(upper));
     }
     var pose = AssemblyFrames.translation((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]);
-    for (section in sections) for (i in 0...3) {
-      var offset = i == 2 ? lo[2] : (lo[i] + hi[i]) / 2;
-      section[i] -= offset;
-      section[i + 3] -= offset;
+    for (section in sections) {
+      for (i in 0...3) {
+        var offset = i == 2 ? lo[2] : (lo[i] + hi[i]) / 2;
+        section[i] -= offset;
+        section[i + 3] -= offset;
+      }
     }
     gantry.attach(id,
       new GantryBoredBracket(gantry.drawing(id),
@@ -293,10 +301,12 @@ class GantrySwitches {
           break;
         }
         var parent:Null<String> = null;
-        for (joint in definition.joints) if (joint.child == cursor
-          && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) {
-          parent = joint.parent;
-          if (joint.id == "z") movesZ = true;
+        for (joint in definition.joints) {
+          if (joint.child == cursor
+            && joint.role == materia.assembly.AssemblyDefinition.AssemblyJointRole.Tree) {
+            parent = joint.parent;
+            if (joint.id == "z") movesZ = true;
+          }
         }
         if (parent == null) break;
         cursor = parent;
@@ -309,7 +319,9 @@ class GantrySwitches {
           min: [origin.x - head.radialEnvelopeMm, origin.y - head.radialEnvelopeMm, origin.z - head.axialEnvelopeMm],
           max: [origin.x + head.radialEnvelopeMm, origin.y + head.radialEnvelopeMm, origin.z]
         };
-      } else box = GantrySupports.mountBounds(member.component, state.worldPose(member.id));
+      } else {
+        box = GantrySupports.mountBounds(member.component, state.worldPose(member.id));
+      }
       if (movesZ) {
         box.max[2] += gantry.axisOvertravel("z");
         box.min[2] -= gantry.spec.travelZ + gantry.axisOvertravel("z");

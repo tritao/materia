@@ -37,11 +37,19 @@ class WelderProcessDevice implements ProcessDevice {
       channels:WelderChannels,
       setpoints:WelderSetpoints) {
     if (outputs == null || feedback == null || channels == null
-      || setpoints == null) throw "Welder process device needs outputs, feedback, channels and setpoints";
-    for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
-      || name.trim() == "") throw "Welder process device needs three channel names";
+      || setpoints == null) {
+      throw "Welder process device needs outputs, feedback, channels and setpoints";
+    }
+    for (name in [channels.arc, channels.wireSpeed, channels.voltage]) {
+      if (name == null
+        || name.trim() == "") {
+        throw "Welder process device needs three channel names";
+      }
+    }
     if (channels.arc == channels.wireSpeed || channels.arc == channels.voltage
-      || channels.wireSpeed == channels.voltage) throw "Welder channels must be distinct";
+      || channels.wireSpeed == channels.voltage) {
+      throw "Welder channels must be distinct";
+    }
     if (!Math.isFinite(setpoints.voltage) || setpoints.voltage <= 0.0) throw "Welder setpoints need a positive voltage";
     this.outputs = outputs;
     this.feedback = feedback;
@@ -69,14 +77,16 @@ class WelderProcessDevice implements ProcessDevice {
   public function apply(records:Array<FiredProcessEvent>):Void {
     for (record in records) {
       var value = record.value;
-      if (record.channel == channels.arc) outputs.setArc(switch value {
-        case Digital(on):
-          on;
-        case Analog(rate):
-          rate > 0.0;
-        case Process(_, _):
-          throw "The arc channel needs a digital or analog event";
-      });
+      if (record.channel == channels.arc) {
+        outputs.setArc(switch value {
+          case Digital(on):
+            on;
+          case Analog(rate):
+            rate > 0.0;
+          case Process(_, _):
+            throw "The arc channel needs a digital or analog event";
+        });
+      }
       else if (record.channel == channels.wireSpeed) outputs.setWireSpeed(analog(value, record.channel));
       else if (record.channel == channels.voltage) outputs.setVoltage(analog(value, record.channel));
       else throw 'The welder has no channel ${record.channel}';

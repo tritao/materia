@@ -37,7 +37,9 @@ class PneumaticLoadCheckTests {
     overload.step();
     overload.simulation.setCylinderPressureRatio(0, 0, 0);
     for (_ in 0...250) overload.step();
-    if (!(overload.simulation.jointSample(0, 0).get_position() < -0.001)) throw "assertion failed: "
-      + "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added";
+    if (!(overload.simulation.jointSample(0, 0).get_position() < -0.001)) {
+      throw "assertion failed: "
+        + "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added";
+    }
   }
 }

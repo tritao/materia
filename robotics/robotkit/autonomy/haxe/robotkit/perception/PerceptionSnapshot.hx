@@ -2,8 +2,6 @@ package robotkit.perception;
 
 import std.collections.ReadonlyArray;
 
-
-
 /** Immutable semantic values produced from a batch of sensor frames. */
 class PerceptionSnapshot {
   final detectionValues:Array<Detection>;
@@ -18,14 +16,22 @@ class PerceptionSnapshot {
       ?dockingTargets:ReadonlyArray<DockingTarget>,
       ?freeSpace:FreeSpaceView) {
     free = freeSpace;
-    detectionValues = detections == null ? [] : detections.copy();
-    obstacleValues = obstacles == null ? [] : obstacles.copy();
-    palletValues = pallets == null ? [] : pallets.copy();
-    dockingValues = dockingTargets == null ? [] : dockingTargets.copy();
-    for (value in detectionValues) if (value == null) throw "Perception detections cannot be null";
-    for (value in obstacleValues) if (value == null) throw "Perception obstacles cannot be null";
-    for (value in palletValues) if (value == null) throw "Perception pallets cannot be null";
-    for (value in dockingValues) if (value == null) throw "Perception docking targets cannot be null";
+    detectionValues = detections?.copy() ?? [];
+    obstacleValues = obstacles?.copy() ?? [];
+    palletValues = pallets?.copy() ?? [];
+    dockingValues = dockingTargets?.copy() ?? [];
+    for (value in detectionValues) {
+      if (value == null) throw "Perception detections cannot be null";
+    }
+    for (value in obstacleValues) {
+      if (value == null) throw "Perception obstacles cannot be null";
+    }
+    for (value in palletValues) {
+      if (value == null) throw "Perception pallets cannot be null";
+    }
+    for (value in dockingValues) {
+      if (value == null) throw "Perception docking targets cannot be null";
+    }
   }
 
   /** The places the sensors see through, when they report it; null when they do not. */

@@ -26,8 +26,11 @@ import std.test.Expect;
     Expect.that(Math.abs(m.get("worktop_m2") - 0.6 * m.get("worktop_m")) < 1e-6);
     Expect.equal(fit.tops.length, 2);
     Expect.that(!fit.tops[0].overlaps(fit.tops[1]));
-    for (a in fit.fixtures) for (b in fit.fixtures)
-      if (a.bounds.id != b.bounds.id) Expect.that(!a.bounds.overlaps(b.bounds));
+    for (a in fit.fixtures) {
+      for (b in fit.fixtures) {
+        if (a.bounds.id != b.bounds.id) Expect.that(!a.bounds.overlaps(b.bounds));
+      }
+    }
     if (i == 2) {
       Expect.equal(fit.tops[0].depth, 2400);
       Expect.equal(fit.tops[1].width, 2400);

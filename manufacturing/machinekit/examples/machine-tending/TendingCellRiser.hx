@@ -5,8 +5,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** The fabricated pedestal shared by the reach model and the assembled tending cell. */
 class TendingCellRiser extends MillPanel {
-  public static inline var WIDTH:Float = 120;
-  public static inline var DEPTH:Float = 120;
+  public static inline final WIDTH:Float = 120;
+  public static inline final DEPTH:Float = 120;
 
   public function new(height:Float) super(WIDTH, DEPTH, height, "steel");
 

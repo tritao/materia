@@ -28,10 +28,16 @@ struct Storey {
 
   public function openingHosts():Array<{id:String, openings:Array<Opening>}> {
     final result = [for (wall in walls) {id: wall.id, openings: wall.openings}];
-    for (room in polygons) for (part in room.parts) if (!part.floor) result.push({
-      id: part.start.id,
-      openings: part.openings
-    });
+    for (room in polygons) {
+      for (part in room.parts) {
+        if (!part.floor) {
+          result.push({
+            id: part.start.id,
+            openings: part.openings
+          });
+        }
+      }
+    }
     return result;
   }
 
@@ -48,7 +54,9 @@ struct Storey {
 
   public function boundaryMetres(shared:Bool):Float {
     var total = 0.0;
-    for (edge in boundaries) if ((edge.neighbor != null) == shared) total += edge.lengthMm();
+    for (edge in boundaries) {
+      if ((edge.neighbor != null) == shared) total += edge.lengthMm();
+    }
     return total / 1000.0;
   }
 }

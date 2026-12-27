@@ -90,7 +90,9 @@ class AttachedPocketEnclosure {
       new SketchPoint("recess.br", 15, -10),
       new SketchPoint("recess.tr", 15, 10),
       new SketchPoint("recess.tl", -15, 10)
-    ]) sketch.addPoint(point);
+    ]) {
+      sketch.addPoint(point);
+    }
     sketch.addEntity(SketchEntity.line("recess.bottom", "recess.bl",
       "recess.br")).addEntity(SketchEntity.line("recess.right",
       "recess.br",
@@ -134,7 +136,9 @@ class AttachedPocketEnclosure {
 
   public function resize(width:Float, depth:Float, height:Float):Void {
     if (width <= 40 || depth <= 25
-      || height <= 15) throw new ParametricError("enclosure dimensions must contain the recess and side holes");
+      || height <= 15) {
+      throw new ParametricError("enclosure dimensions must contain the recess and side holes");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("enclosure.width").set(width);

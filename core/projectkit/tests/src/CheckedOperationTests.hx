@@ -11,7 +11,9 @@ class CheckedOperationTests {
     var thrown = "";
     try operation() catch (error:Exception) thrown = error.message;
     if (thrown == "") throw message + ": nothing was thrown";
-    for (part in parts) if (!thrown.contains(part)) throw message + ': "$thrown" does not mention "$part"';
+    for (part in parts) {
+      if (!thrown.contains(part)) throw message + ': "$thrown" does not mention "$part"';
+    }
   }
 
   public static function run():Int {

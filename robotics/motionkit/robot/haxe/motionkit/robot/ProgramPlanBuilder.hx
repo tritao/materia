@@ -13,7 +13,7 @@ class ProgramPlanBuilder {
   /**
     A copy of `trajectory` in which runs of segments are one quintic each within `share` of the merge tolerances (the
     followers not yet projected). Merges applied one after the other add their errors, so together they share one budget.
-  **/
+   **/
   public static function mergeRuns(compiler:ProgramCompiler,
       trajectory:Trajectory,
       share:Float,
@@ -34,11 +34,13 @@ class ProgramPlanBuilder {
     spends the other half; positive shaping weights cannot amplify that error.
     Free joint moves start with exact materialized geometry and are rechecked
     for clearance on every restart under this same compiler accuracy policy.
-  **/
+   **/
   public static function retimingBudget(compiler:ProgramCompiler):Null<RetimingErrorBudget> {
     final timing = compiler.timing as? StreamingPathTimingBackend;
     if (compiler.publicationClock == null || compiler.solver.affineMap() == null || timing == null
-      || !timing.boundsJerk()) return null;
+      || !timing.boundsJerk()) {
+      return null;
+    }
     return RetimingErrorBudget.reserve(timing.loweringJointTolerances(compiler.maxVelocity.length));
   }
 
@@ -46,31 +48,37 @@ class ProgramPlanBuilder {
     Normal-planner rest start of retained materialized publications. A null
     result asks the runner to retain another continuous source window; it does
     not alter the currently Held revision or its original program owner.
-  **/
+   **/
   public static function restartPublished(compiler:ProgramCompiler,
       sources:Array<ExecutionPlan>,
       sourceNs:Int64,
       settings:PublishedPathClockSettings,
       id:Int64):Null<ExecutionPlan> {
     if (sources == null || sources.length == 0 || compiler.solver.affineMap() == null
-      || !compiler.timing.boundsJerk()) throw "Published restart requires certified affine source windows";
-    for (source in sources) if (source == null || source.jointCount != compiler.maxVelocity.length
-      || source.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status != TrajectoryCoreConstants.MK_CHECK_PASSED
-      || Int64.compare(source.modelRevision,
-      compiler.limits.modelRevision) != 0 || Int64.compare(source.calibrationRevision,
-      compiler.limits.calibrationRevision) != 0)
-      throw "Published restart source must match the compiler revisions and jerk claims";
+      || !compiler.timing.boundsJerk()) {
+      throw "Published restart requires certified affine source windows";
+    }
+    for (source in sources) {
+      if (source == null || source.jointCount != compiler.maxVelocity.length
+        || source.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status != TrajectoryCoreConstants.MK_CHECK_PASSED
+        || Int64.compare(source.modelRevision,
+        compiler.limits.modelRevision) != 0 || Int64.compare(source.calibrationRevision,
+        compiler.limits.calibrationRevision) != 0) {
+        throw "Published restart source must match the compiler revisions and jerk claims";
+      }
+    }
     var owned = sources[0].retainContext();
     var sourceCheck:Null<PlanCheck> = null;
     try {
       if (owned == null || !(owned is PathExecutionContext)) throw "Published restart lost its check history";
       sourceCheck = owned.checkerAt(sources[0], sourceNs);
       if (compiler.planCheck != null
-        && compiler.planCheck.checks() && sourceCheck == null)
+        && compiler.planCheck.checks() && sourceCheck == null) {
         throw "Published restart source has no drive-check history";
+      }
       owned.dispose();
     } catch (error:Exception) {
-      if (owned != null) owned.dispose();
+      owned?.dispose();
       throw error;
     }
     // Uniform joint-unit accuracy request. The source's per-joint reserve
@@ -86,7 +94,7 @@ class ProgramPlanBuilder {
       if (accepted != null) accepted(result);
       return result;
     } catch (error:Exception) {
-      if (result != null) result.dispose();
+      result?.dispose();
       pending.trajectory.dispose();
       var abandoned = pending.abandon;
       if (abandoned != null) abandoned();
@@ -121,28 +129,34 @@ class ProgramPlanBuilder {
     var motion:Null<TimedMotion> = null;
     try {
       var motors = compiler.motorSpace;
-      if (motors != null) motors.validate(pending.trajectory);
+      motors?.validate(pending.trajectory);
       mark("motorValidation");
       var budget:Null<MergeErrorBudget> = null;
       if (compiler.mergeSegmentsSeconds > 0 && pending.path != null) {
         if (compiler.mergeBudgetForMotion != null) budget = compiler.mergeBudgetForMotion(pending);
         else if (pending.geometryMergeBudget != null) budget = pending.geometryMergeBudget.budget;
-        else if (PathMergeBudget.supports(compiler.solver)) budget = PathMergeBudget.derive(compiler.solver,
-          compiler.timing,
-          pending,
-          compiler.mergeSegmentsSeconds,
-          compiler.projection);
+        else if (PathMergeBudget.supports(compiler.solver)) {
+          budget = PathMergeBudget.derive(compiler.solver,
+            compiler.timing,
+            pending,
+            compiler.mergeSegmentsSeconds,
+            compiler.projection);
+        }
         if (budget != null && (budget.position.length != compiler.maxVelocity.length || budget.seconds
-          > compiler.mergeSegmentsSeconds)) throw "Merge budget does not match the compiler's joints or window";
+          > compiler.mergeSegmentsSeconds)) {
+          throw "Merge budget does not match the compiler's joints or window";
+        }
         if (budget == null) compiler.mergeBudgetRefusals++;
       }
       mark("mergeBudgetProof");
       var filters = compiler.filterSettings(pending.filtered ? null : pending.geometryCurve);
       var filterTail = 0.0;
-      if (filters.shaping != null) for (joint in filters.shaping) filterTail = Math.max(filterTail, joint.tail());
+      if (filters.shaping != null) {
+        for (joint in filters.shaping) filterTail = Math.max(filterTail, joint.tail());
+      }
       final activeBudget = budget;
       var transforms = TimedMotionTransforms.apply({filters: filters,
-        mergeSeconds: activeBudget == null ? 0.0 : activeBudget.seconds,
+        mergeSeconds: activeBudget?.seconds ?? 0.0,
         mergeRuns: (trajectory, share) -> {
           var currentBudget = activeBudget;
           if (currentBudget == null) throw "Segment merge requires a merge budget";
@@ -159,7 +173,7 @@ class ProgramPlanBuilder {
         controllerPeriodSeconds: compiler.controllerPeriodSeconds, startTolerances: compiler.startTolerances,
         positionTolerance: compiler.positionTolerance, clearanceEvents: compiler.clearanceEvents,
         clearanceDepthLimit: compiler.clearanceDepthLimit,
-        planCheck: sourceCheck == null ? compiler.planCheck : sourceCheck,
+        planCheck: sourceCheck ?? compiler.planCheck,
         shapingDelay: filters.shapingDelay, shapingTail: filterTail, shapingDeviation: compiler.shapingDeviation,
         retimingBudget: retimingBudget(compiler), mergeRefused: function(reason: String): Void {
           compiler.mergeRefusals++;
@@ -168,17 +182,19 @@ class ProgramPlanBuilder {
       });
       var completedPlan = certification.certify(pending, transforms, id, mark, profiling);
       plan = completedPlan;
-      if (profiling) println("PROCESS_PATH_COMPILE_CHECKS "
-        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
-          new std.json.JsonField("stages", std.json.JsonValue.List(profileRows))
-        ]))));
+      if (profiling) {
+        println("PROCESS_PATH_COMPILE_CHECKS "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
+            new std.json.JsonField("stages", std.json.JsonValue.List(profileRows))
+          ]))));
+      }
       pending.trajectory.dispose();
       transforms.dispose();
       return completedPlan;
     } catch (error:Exception) {
-      if (plan != null) plan.dispose();
-      if (motion != null) motion.dispose();
+      plan?.dispose();
+      motion?.dispose();
       throw 'Motion program op ${pending.opIndex}: $error';
     }
   }

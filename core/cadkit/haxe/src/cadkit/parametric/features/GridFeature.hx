@@ -32,8 +32,8 @@ class GridFeature extends Feature {
     this.source = source;
     this.columns = columns;
     this.rows = rows;
-    new Parameter(this, "grid.spacingX", spacingX, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "grid.spacingY", spacingY, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "grid.spacingX", spacingX, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "grid.spacingY", spacingY, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   override public function serializationType():String {
@@ -53,10 +53,14 @@ class GridFeature extends Feature {
     defer {
       for (copy in copies) copy.close();
     }
-    for (row in 0...rows) for (column in 0...columns) copies.push(Shape.instance(context.shape(source)
-      .translate(new Vector((column - (columns - 1) / 2) * spacingX.value,
-      (row - (rows - 1) / 2) * spacingY.value).native()),
-      "i" + column + "." + row));
+    for (row in 0...rows) {
+      for (column in 0...columns) {
+        copies.push(Shape.instance(context.shape(source)
+          .translate(new Vector((column - (columns - 1) / 2) * spacingX.value,
+          (row - (rows - 1) / 2) * spacingY.value).native()),
+          "i" + column + "." + row));
+      }
+    }
     var result = EvaluationResult.fromShape(Shape.compound(copies));
     return result;
   }

@@ -30,10 +30,14 @@ class ToolingReadiness {
 
   public static function validate(check:ToolingValidation):Void {
     if (check.rule == null || check.rule == ""
-      || check.affectedIds == null || check.affectedIds.length == 0) throw "Invalid tooling validation";
+      || check.affectedIds == null || check.affectedIds.length == 0) {
+      throw "Invalid tooling validation";
+    }
     for (id in check.affectedIds) ToolingIds.validate(id);
     if (check.status != Pass && check.status != Fail
-      && check.status != Pending && check.status != Unsupported) throw "Invalid tooling validation status";
+      && check.status != Pending && check.status != Unsupported) {
+      throw "Invalid tooling validation status";
+    }
     var expected = check.status == Pass ? Info : check.status == Pending ? Warning : Error;
     if (check.severity != expected) throw "Invalid tooling validation severity/status consistency";
   }
@@ -43,7 +47,7 @@ class ToolingReadiness {
     if (checks == null || checks.length == 0) throw "Missing fabrication validation";
     for (check in checks) {
       validate(check);
-      if (check.status != Pass && blocked.indexOf(check.rule) < 0) blocked.push(check.rule);
+      if (check.status != Pass && !blocked.contains(check.rule)) blocked.push(check.rule);
     }
     std.Comparison.sort(blocked);
     return {ready: blocked.length == 0, blockingRules: blocked};

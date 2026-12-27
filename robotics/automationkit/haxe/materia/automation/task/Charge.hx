@@ -8,7 +8,9 @@ class Charge extends Task {
   public function new(id:String, chargerId:String, targetChargeFraction:Float) {
     super(id, TaskKind.Charge);
     if (chargerId == null || chargerId == "" || !Math.isFinite(targetChargeFraction) || targetChargeFraction
-      <= 0.0 || targetChargeFraction > 1.0) throw "Charge requires a charger and a target fraction in (0, 1]";
+      <= 0.0 || targetChargeFraction > 1.0) {
+      throw "Charge requires a charger and a target fraction in (0, 1]";
+    }
     this.chargerId = chargerId;
     this.targetChargeFraction = targetChargeFraction;
   }

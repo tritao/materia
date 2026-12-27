@@ -22,10 +22,12 @@ class UniformContactPolicy {
     if (known != null) return known;
     var previous = description.bodies[body], air = description.margins, contact = description.contactMargins;
     var next = description.groupCount();
-    for (group in 0...next) description.setGroupMargins(next,
-      group,
-      air.between(previous.group, group),
-      contact.between(previous.group, group));
+    for (group in 0...next) {
+      description.setGroupMargins(next,
+        group,
+        air.between(previous.group, group),
+        contact.between(previous.group, group));
+    }
     description.setGroupMargins(next,
       next,
       air.between(previous.group, previous.group),
@@ -47,21 +49,29 @@ class UniformContactPolicy {
     var b = [for (i in 0...description.objects.length) if (description.objects[i].member == second) i];
     if (a.length == 0 || b.length == 0) return false;
     var x = description.objects[a[0]].body, y = description.objects[b[0]].body, shared = x < 0 || y < 0 || x == y;
-    for (i in a) if (description.objects[i].body != x) shared = true;
-    for (j in b) if (description.objects[j].body != y) shared = true;
+    for (i in a) {
+      if (description.objects[i].body != x) shared = true;
+    }
+    for (j in b) {
+      if (description.objects[j].body != y) shared = true;
+    }
     for (object in description.objects) {
-      if (object.body == x && object.member != first || object.body == y && object.member != second) {
+      if ((object.body == x && object.member != first) || (object.body == y && object.member != second)) {
         shared = true;
         break;
       }
     }
     if (shared) {
-      for (i in a) for (j in b) {
-        var authored = description.objectRule(i, j);
-        if (authored == null || authored.rule == CollisionPairRule.Default) description.setObjectRule(i, j, rule,
-          reason);
-        var air = description.objectMargin(i, j), contact = description.objectMargin(i, j, true);
-        description.setObjectMargins(i, j, air == null ? margin : air, contact == null ? margin : contact);
+      for (i in a) {
+        for (j in b) {
+          var authored = description.objectRule(i, j);
+          if (authored == null || authored.rule == CollisionPairRule.Default) {
+            description.setObjectRule(i, j, rule,
+              reason);
+          }
+          var air = description.objectMargin(i, j), contact = description.objectMargin(i, j, true);
+          description.setObjectMargins(i, j, air ?? margin, contact ?? margin);
+        }
       }
     } else {
       description.setBodyRule(x, y, rule, reason);

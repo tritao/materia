@@ -73,8 +73,12 @@ class HmiPart extends MachineComponent {
   /** An integer input (a count). */
   public function count(name:String):Int return stored.integer(name);
   public function positive(names:Array<String>):Void {
-    for (name in names) if (!Math.isFinite(n(name))
-      || n(name) <= 0) throw designation + ": " + name + " must be finite and positive";
+    for (name in names) {
+      if (!Math.isFinite(n(name))
+        || n(name) <= 0) {
+        throw designation + ": " + name + " must be finite and positive";
+      }
+    }
   }
   public function require(ok:Bool, message:String):Void {
     if (!ok) throw designation + ": " + message;

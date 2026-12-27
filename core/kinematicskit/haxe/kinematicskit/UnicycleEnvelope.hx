@@ -13,7 +13,9 @@ class UnicycleEnvelope {
 
   public function new(groundSpeed:Float, trackWidth:Float) {
     if (!Math.isFinite(groundSpeed) || groundSpeed < 0 || !Math.isFinite(trackWidth)
-      || trackWidth <= 0) throw "A wheel velocity envelope needs non-negative speed and positive track width";
+      || trackWidth <= 0) {
+      throw "A wheel velocity envelope needs non-negative speed and positive track width";
+    }
     this.groundSpeed = groundSpeed;
     this.trackWidth = trackWidth;
   }

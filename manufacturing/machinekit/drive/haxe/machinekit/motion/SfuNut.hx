@@ -47,10 +47,12 @@ class SfuNut extends LeadScrewNut {
         s.offset + s.thickness + 0.1));
       labels.push('flange flat ${k + 1}');
     }
-    if (detail != Envelope) for (k => p in boltPattern()) {
-      tools.push(b.cylinderAlong(new Vector(p.x, p.y, 0), up, s.hole / 2, s.offset - 0.1,
-        s.offset + s.thickness + 0.1));
-      labels.push('flange bolt ${k + 1}');
+    if (detail != Envelope) {
+      for (k => p in boltPattern()) {
+        tools.push(b.cylinderAlong(new Vector(p.x, p.y, 0), up, s.hole / 2, s.offset - 0.1,
+          s.offset + s.thickness + 0.1));
+        labels.push('flange bolt ${k + 1}');
+      }
     }
     return b.label(b.cutAll(nut, tools, labels), "Tail, flats and flange bolts");
   }

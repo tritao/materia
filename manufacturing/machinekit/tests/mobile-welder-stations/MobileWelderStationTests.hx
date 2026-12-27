@@ -22,7 +22,9 @@ class MobileWelderStationTests {
     var seamCount = 0;
     for (_ in seams.keys()) seamCount++;
     if (stations == 0 || registrations != stations || seamCount
-      != 10) throw 'Mobile station plan has $stations stations, $registrations registrations and $seamCount seams';
+      != 10) {
+      throw 'Mobile station plan has $stations stations, $registrations registrations and $seamCount seams';
+    }
     println('Mobile station plan: $stations stations, $seamCount unique CAD seams and checked registration returns');
   }
 }

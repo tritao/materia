@@ -20,8 +20,12 @@ class RigidCollisionQuery {
     var result = source.copy(), representative = [for (i in 0...source.bodies.length) i];
     var air = source.margins, contact = source.contactMargins;
     function equivalent(a:Int, b:Int):Bool {
-      for (g in 0...air.groups) if (air.between(a, g) != air.between(b, g)) return false;
-      for (g in 0...contact.groups) if (contact.between(a, g) != contact.between(b, g)) return false;
+      for (g in 0...air.groups) {
+        if (air.between(a, g) != air.between(b, g)) return false;
+      }
+      for (g in 0...contact.groups) {
+        if (contact.between(a, g) != contact.between(b, g)) return false;
+      }
       return true;
     }
     var all = mapping.all();
@@ -40,12 +44,14 @@ class RigidCollisionQuery {
       return carriers[a] >= 0 && carriers[a] == carriers[b] && first.fixed == second.fixed && p.x == q.x && p.y == q.y
         && p.z == q.z && p.qx == q.qx && p.qy == q.qy && p.qz == q.qz && p.qw == q.qw;
     }
-    for (rule in source.bodyRules) if (rule.a >= 0 && rule.b >= 0 && rule.rule == CollisionPairRule.Allow
-      && rule.reason == CollisionPairStatus.Rigid && sameFrame(rule.a, rule.b)) {
-      var a = root(rule.a), b = root(rule.b);
-      if (a != b) {
-        parents[b] = a;
-        sizes[a] += sizes[b];
+    for (rule in source.bodyRules) {
+      if (rule.a >= 0 && rule.b >= 0 && rule.rule == CollisionPairRule.Allow
+        && rule.reason == CollisionPairStatus.Rigid && sameFrame(rule.a, rule.b)) {
+        var a = root(rule.a), b = root(rule.b);
+        if (a != b) {
+          parents[b] = a;
+          sizes[a] += sizes[b];
+        }
       }
     }
     for (i in 0...all.length) {
@@ -54,9 +60,13 @@ class RigidCollisionQuery {
         var other = all[j], target = source.bodies[other], p = target.pose;
         if (sizes[root(body)] > 1 && root(body) != root(other)) continue;
         if (mapping.carrier(other) != carrier || source.bodies[body].fixed != target.fixed
-          || !equivalent(source.bodies[body].group, target.group)) continue;
+          || !equivalent(source.bodies[body].group, target.group)) {
+          continue;
+        }
         if (pose.x != p.x || pose.y != p.y || pose.z != p.z || pose.qx != p.qx || pose.qy != p.qy || pose.qz != p.qz
-          || pose.qw != p.qw) continue;
+          || pose.qw != p.qw) {
+          continue;
+        }
         representative[body] = representative[other];
         break;
       }
@@ -64,10 +74,12 @@ class RigidCollisionQuery {
     function fixed(body:Int):Bool return body < 0 || source.bodies[body].fixed;
     function mapped(body:Int):Int return body < 0 ? body : representative[body];
     function rule(a:Int, b:Int):{rule:CollisionPairRule, reason:CollisionPairStatus} {
-      if (a == b) return {
-        rule: CollisionPairRule.Allow,
-        reason: fixed(a) ? CollisionPairStatus.Static : CollisionPairStatus.Rigid
-      };
+      if (a == b) {
+        return {
+          rule: CollisionPairRule.Allow,
+          reason: fixed(a) ? CollisionPairStatus.Static : CollisionPairStatus.Rigid
+        };
+      }
       var authored = source.bodyRule(a, b);
       if (authored != null && authored.rule != CollisionPairRule.Default)
         return {rule: authored.rule, reason: authored.reason};
@@ -90,16 +102,20 @@ class RigidCollisionQuery {
     var changed = [for (body in shapes.keys()) if (mapped(body) != body) body];
     var moved:Map<Int, Bool> = [];
     for (body in changed) moved.set(body, true);
-    for (a in changed) for (b in shapes.keys()) {
-      if (a == b || (b < a && moved.exists(b))) continue;
-      var before = rule(a, b), after = rule(mapped(a), mapped(b));
-      if (before.rule == after.rule && before.reason == after.reason) continue;
-      var first = shapes.get(a), second = shapes.get(b);
-      if (first == null || second == null) throw "Rigid projection lost its indexed shapes";
-      for (i in first) for (j in second) {
-        var authored = source.objectRule(i, j);
-        if (authored != null && authored.rule != CollisionPairRule.Default) continue;
-        result.setObjectRule(i, j, before.rule, before.reason);
+    for (a in changed) {
+      for (b => value in shapes) {
+        if (a == b || (b < a && moved.exists(b))) continue;
+        var before = rule(a, b), after = rule(mapped(a), mapped(b));
+        if (before.rule == after.rule && before.reason == after.reason) continue;
+        var first = shapes.get(a), second = value;
+        if (first == null || second == null) throw "Rigid projection lost its indexed shapes";
+        for (i in first) {
+          for (j in second) {
+            var authored = source.objectRule(i, j);
+            if (authored != null && authored.rule != CollisionPairRule.Default) continue;
+            result.setObjectRule(i, j, before.rule, before.reason);
+          }
+        }
       }
     }
     for (i in 0...source.objects.length) {

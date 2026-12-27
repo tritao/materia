@@ -20,7 +20,7 @@ package materia.assembly;
 typedef BeltCalibrationPosition = materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 
 class BeltCalibrations {
-  public static inline var METHOD = "single-mode-free-decay/common-belt-v1";
+  public static inline final METHOD = "single-mode-free-decay/common-belt-v1";
   public static function validate(value:BeltCalibration):Void {
     if (!(value.rigidityPerWidth > 0) || !Math.isFinite(value.rigidityPerWidth)
       || !(value.frequencyHz > 0) || !Math.isFinite(value.frequencyHz) || !(value.massKg > 0)
@@ -28,16 +28,20 @@ class BeltCalibrations {
       && value.fitError <= 0.05) || !Math.isFinite(value.decayStart) || !Math.isFinite(value.decayEnd)
       || value.decayEnd <= value.decayStart || value.axis == null || value.axis == ""
       || value.method != METHOD || value.spectrumSource == null || value.spectrumSource == ""
-      || value.decaySource == null || value.decaySource == "") throw "Invalid measured belt calibration";
+      || value.decaySource == null || value.decaySource == "") {
+      throw "Invalid measured belt calibration";
+    }
     var seen = new Map<String, Bool>();
     for (position in value.pose) {
       if (position.joint == null || position.joint == "" || seen.exists(position.joint)
-        || !Math.isFinite(position.value)) throw "Calibration needs unique finite physical joint coordinates";
+        || !Math.isFinite(position.value)) {
+        throw "Calibration needs unique finite physical joint coordinates";
+      }
       seen.set(position.joint, true);
     }
     if (!seen.exists(value.axis)) throw "Calibration pose omits its measured axis";
   }
-  public static function copy(value:BeltCalibration, map:String->String):BeltCalibration {
+  public static function copy(value:BeltCalibration, map:(String) -> String):BeltCalibration {
     return {
       rigidityPerWidth: value.rigidityPerWidth,
       dampingRatio: value.dampingRatio,

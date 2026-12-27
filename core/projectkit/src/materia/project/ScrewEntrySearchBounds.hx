@@ -9,8 +9,12 @@ class ScrewEntrySearchBounds {
       halfVMeters:Float,
       maximumLinearStepMeters:Float):Float {
     for (value in [approachMeters,
-      advanceMeters, halfUMeters, halfVMeters, maximumLinearStepMeters]) if (!Math.isFinite(value) || value
-      < 0) throw "Screw-entry travel needs finite non-negative approach, entry advance, region and servo-step lengths";
+      advanceMeters, halfUMeters, halfVMeters, maximumLinearStepMeters]) {
+      if (!Math.isFinite(value) || value
+        < 0) {
+        throw "Screw-entry travel needs finite non-negative approach, entry advance, region and servo-step lengths";
+      }
+    }
     var axial = approachMeters + advanceMeters;
     return Math.sqrt(axial * axial + halfUMeters * halfUMeters + halfVMeters * halfVMeters) + maximumLinearStepMeters;
   }
@@ -18,7 +22,9 @@ class ScrewEntrySearchBounds {
   /** Path length of an Archimedean spiral from its centre out to `radius`, turns `pitch` apart. */
   public static function spiralLengthMeters(radius:Float, pitch:Float):Float {
     if (!Math.isFinite(radius) || !(radius > 0)
-      || !Math.isFinite(pitch) || !(pitch > 0)) throw "Screw-entry spiral needs a positive radius and pitch";
+      || !Math.isFinite(pitch) || !(pitch > 0)) {
+      throw "Screw-entry spiral needs a positive radius and pitch";
+    }
     var scale = pitch / (2.0 * Math.PI), angle = radius / scale;
     var root = Math.sqrt(1.0 + angle * angle);
     return 0.5 * scale * (angle * root + Math.log(angle + root));
@@ -33,7 +39,9 @@ class ScrewEntrySearchBounds {
       spiralSpeed:Float):Float {
     if (!Math.isFinite(approachSpeed) || !(approachSpeed > 0) || !Math.isFinite(spiralSpeed)
       || !(spiralSpeed > 0) || !Math.isFinite(approachMeters) || approachMeters < 0 || !Math.isFinite(advanceMeters)
-      || advanceMeters < 0) throw "Screw-entry run needs a non-negative approach and positive speeds";
+      || advanceMeters < 0) {
+      throw "Screw-entry run needs a non-negative approach and positive speeds";
+    }
     return (approachMeters + advanceMeters) / approachSpeed + spiralLengthMeters(spiralRadius,
       spiralPitch) / spiralSpeed;
   }

@@ -46,7 +46,9 @@ class RotaryHeadCheck {
     if (actuators.length != head.rotaryJoints.length) throw "Each head joint must have its own derived drive";
     for (actuator in actuators) {
       if (actuator.drive != "servo" || !(actuator.maxEffort > 0)
-        || !(actuator.maxRate > 0)) throw "Head limits must come from servo and gearbox ratings";
+        || !(actuator.maxRate > 0)) {
+        throw "Head limits must come from servo and gearbox ratings";
+      }
     }
     return machine;
   }
@@ -102,30 +104,42 @@ class RotaryHeadCheck {
       if (head == null || head.hasTilt != (selection == GantryHead.CA)) throw "GantrySpec selects its rotary head";
       var flange = gantry.connector("toolFlange");
       if (flange.instanceId != "head/outputFlange"
-        || flange.connectorName != "face") throw "The tool must use the head's output flange";
+        || flange.connectorName != "face") {
+        throw "The tool must use the head's output flange";
+      }
       var model = new AssemblyModel();
       gantry.addTo(model, "");
       var definition = model.definition();
       if (definition.actuators == null || definition.actuators.length
-        != 4 + head.rotaryJoints.length) throw "The rotary head and every translational motor need a cabinet drive";
-      for (actuator in definition.actuators) if (actuator.joint.startsWith("head/") && (!(actuator.maxRate
-        > 0) || !(actuator.maxEffort > 0))) throw "Integrated head limits come from its drive ratings";
+        != 4 + head.rotaryJoints.length) {
+        throw "The rotary head and every translational motor need a cabinet drive";
+      }
+      for (actuator in definition.actuators) {
+        if (actuator.joint.startsWith("head/") && (!(actuator.maxRate
+          > 0) || !(actuator.maxEffort > 0))) {
+          throw "Integrated head limits come from its drive ratings";
+        }
+      }
       var state = new AssemblyState(definition);
       var zero = state.worldConnector("head/outputFlange", "face");
       near(zero.z, plain.flangeZero.z, "Frame elevation preserves the tool's nominal Z envelope");
-      for (x in [0.0, 300.0]) for (y in [0.0, 300.0]) for (z in [0.0, 150.0]) {
-        state.setJoint("x", x);
-        state.setJoint("y", y);
-        state.setJoint("z", z);
-        state.setJoint("head/c", Math.PI / 2);
-        if (head.hasTilt) state.setJoint("head/a", Math.PI / 4);
-        var face = state.worldConnector("head/outputFlange", "face");
-        near(face.z,
-          zero.z - z + (head.hasTilt ? RotaryHead.A_REACH * (1 - 1 / Math.sqrt(2)) : 0),
-          "XYZ carries the rotating tool in Z");
-        var origin = state.worldPose("head/mount");
-        near(origin.x, x, "X carries the complete head");
-        near(origin.y, gantry.flangeZero.y + y, "Y carries the complete head");
+      for (x in [0.0, 300.0]) {
+        for (y in [0.0, 300.0]) {
+          for (z in [0.0, 150.0]) {
+            state.setJoint("x", x);
+            state.setJoint("y", y);
+            state.setJoint("z", z);
+            state.setJoint("head/c", Math.PI / 2);
+            if (head.hasTilt) state.setJoint("head/a", Math.PI / 4);
+            var face = state.worldConnector("head/outputFlange", "face");
+            near(face.z,
+              zero.z - z + (head.hasTilt ? RotaryHead.A_REACH * (1 - 1 / Math.sqrt(2)) : 0),
+              "XYZ carries the rotating tool in Z");
+            var origin = state.worldPose("head/mount");
+            near(origin.x, x, "X carries the complete head");
+            near(origin.y, gantry.flangeZero.y + y, "Y carries the complete head");
+          }
+        }
       }
       headClearance(gantry, state);
       var report = gantry.check();
@@ -151,19 +165,27 @@ class RotaryHeadCheck {
     ];
     var moving = [for (member in gantry.components()) if (member.id.startsWith("head/")) member];
     defer parts.close();
-    for (x in [0.0, 300.0]) for (y in [0.0, 300.0]) for (z in [0.0, 150.0]) {
-      state.setJoint("x", x);
-      state.setJoint("y", y);
-      state.setJoint("z", z);
-      for (c in [-Math.PI, 0.0, Math.PI]) for (a in (head.hasTilt ? [-Math.PI / 2, 0.0, Math.PI / 2] : [0.0])) {
-        state.setJoint("head/c", c);
-        if (head.hasTilt) state.setJoint("head/a", a);
-        for (member in moving) for (id in carriers) {
-          var overlap = parts.overlap(member.component,
-            state.worldPose(member.id),
-            gantry.component(id),
-            state.worldPose(id));
-          if (overlap > 1e-3) throw 'Head collision ${member.id}/$id at $x,$y,$z C=$c A=$a: $overlap mm³';
+    for (x in [0.0, 300.0]) {
+      for (y in [0.0, 300.0]) {
+        for (z in [0.0, 150.0]) {
+          state.setJoint("x", x);
+          state.setJoint("y", y);
+          state.setJoint("z", z);
+          for (c in [-Math.PI, 0.0, Math.PI]) {
+            for (a in (head.hasTilt ? [-Math.PI / 2, 0.0, Math.PI / 2] : [0.0])) {
+              state.setJoint("head/c", c);
+              if (head.hasTilt) state.setJoint("head/a", a);
+              for (member in moving) {
+                for (id in carriers) {
+                  var overlap = parts.overlap(member.component,
+                    state.worldPose(member.id),
+                    gantry.component(id),
+                    state.worldPose(id));
+                  if (overlap > 1e-3) throw 'Head collision ${member.id}/$id at $x,$y,$z C=$c A=$a: $overlap mm³';
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -212,18 +234,22 @@ class RotaryHeadCheck {
     }
     var state = new AssemblyState(definition), parts = new PosedParts();
     defer parts.close();
-    for (side in [-1, 1]) for (outside in [false, true]) {
-      state.setJoint("a", side * (outside ? hardStop + 0.02 : a.upper));
-      var flange = parts.posed(head.flange, state.worldPose("outputFlange"));
-      var id = side > 0 ? "aStopNegative" : "aStopPositive";
-      var stop = parts.posed(head.component(id), state.worldPose(id));
-      var common = flange.intersect(stop);
-      var overlap = common.volume();
-      common.close();
-      flange.close();
-      stop.close();
-      if (outside ? overlap <= 1e-3 : overlap
-        > 1e-3) throw 'Tilt stop geometry disagrees with travel: side=$side outside=$outside overlap=$overlap';
+    for (side in [-1, 1]) {
+      for (outside in [false, true]) {
+        state.setJoint("a", side * (outside ? hardStop + 0.02 : a.upper));
+        var flange = parts.posed(head.flange, state.worldPose("outputFlange"));
+        var id = side > 0 ? "aStopNegative" : "aStopPositive";
+        var stop = parts.posed(head.component(id), state.worldPose(id));
+        var common = flange.intersect(stop);
+        var overlap = common.volume();
+        common.close();
+        flange.close();
+        stop.close();
+        if (outside ? overlap <= 1e-3 : overlap
+          > 1e-3) {
+          throw 'Tilt stop geometry disagrees with travel: side=$side outside=$outside overlap=$overlap';
+        }
+      }
     }
   }
 

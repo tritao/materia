@@ -7,7 +7,7 @@ import std.test.Expect;
   final source = Embed.text("../../examples/frame-bearings.hxon");
   final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   Expect.equal(frame.bearings.length, 14);
-  Expect.equal(frame.bearings.filter(a -> a.hanger() && a.drop == 320).length, 6);
+  Expect.equal(frame.bearings.count(a -> a.hanger() && a.drop == 320), 6);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
@@ -30,8 +30,9 @@ import std.test.Expect;
     source.replace('rim = "start"', 'rim = "end"'),
     source.replace('x = 600mm', 'x = 675mm'),
     source.replace('target = "slab-a2"', 'target = "slab-a1"')
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
 }
 
 @:test function drilledBeamIsNotAFoundation():Void {
@@ -40,7 +41,7 @@ import std.test.Expect;
   Expect.equal(frame.bearings.length, 8);
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
-  Expect.equal(audit.findings.filter(f -> f.code == "BEAM_SUPPORT").length, 2);
+  Expect.equal(audit.findings.count(f -> f.code == "BEAM_SUPPORT"), 2);
   Expect.equal(audit.findings.exists(f -> f.code == "ANCHORED_PATH"), false);
   Expect.equal(FramingPipeline.load(source.replace("depth = 400mm\n  }\n  beam", "depth = 90mm\n  }\n  beam")).isErr(),
     true);
@@ -58,7 +59,7 @@ import std.test.Expect;
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   Expect.equal(audit.route("slab-a2/rim/start").join("/"), "b1/c1/c1:derived:pad");
-  Expect.equal(audit.findings.filter(f -> f.code == "BEAM_END").length, 4);
+  Expect.equal(audit.findings.count(f -> f.code == "BEAM_END"), 4);
   final i = frame.dowels.map(p -> p.id).indexOf("c2/dowel/pad/1");
   final pin = frame.dowels[i];
   frame.dowels[i] = pin.with(z: pin.z + 1);

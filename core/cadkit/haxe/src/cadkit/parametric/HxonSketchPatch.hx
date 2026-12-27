@@ -98,10 +98,12 @@ class HxonSketchPatch {
     final feature = part.featureByBlockId(sketchId);
     final externals = feature is ConstrainedSketchFeature ? feature.externals() : [];
     final original = projections.length == 0 ? base : base.copy();
-    for (projection in projections) if (projection.present(candidate)) {
-      projection.append(original);
-      externals.push(projection.external);
-      structure.push(Insert(target, projection.block));
+    for (projection in projections) {
+      if (projection.present(candidate)) {
+        projection.append(original);
+        externals.push(projection.external);
+        structure.push(Insert(target, projection.block));
+      }
     }
     final points = [for (p in original.points()) p.id => p];
     final edges = [for (e in original.entities()) e.id => e];
@@ -120,8 +122,9 @@ class HxonSketchPatch {
           final after = nextPoints.get(key);
           if (before == null || after == null || before.x != after.x || before.y != after.y) return Err(reason);
         }
-        for (key in external.constraintIds())
+        for (key in external.constraintIds()) {
           if (nextConstraints.get(key) != constraints.get(key)) return Err(reason);
+        }
       }
     }
     var serial = 0;
@@ -143,8 +146,10 @@ class HxonSketchPatch {
     for (p in candidate.points()) {
       final old = points.get(p.id);
       final id = assign(p.id, old != null);
-      if (old == null) add(HxonBlockWriter.block("point", null, id).lengthMm("x", mmOf(p.x)).lengthMm("y",
-        mmOf(p.y)).build());
+      if (old == null) {
+        add(HxonBlockWriter.block("point", null, id).lengthMm("x", mmOf(p.x)).lengthMm("y",
+          mmOf(p.y)).build());
+      }
       else {
         if (p.x != old.x) change(id, "x", p.x);
         if (p.y != old.y) change(id, "y", p.y);
@@ -178,7 +183,9 @@ class HxonSketchPatch {
         } else {
           if (old.radius != e.radius && e.kind == "circle") change(id, "radius", e.radius);
           if (old.kind != e.kind || (old.radius != e.radius && e.kind != "circle") || old.clockwise != e.clockwise
-            || (e.kind != "line" && old.first != e.first)) return Err('Unsupported change to entity #$id');
+            || (e.kind != "line" && old.first != e.first)) {
+            return Err('Unsupported change to entity #$id');
+          }
           final line = e.kind == "line";
           if ((line ? old.first : old.second) != (line ? e.first : e.second))
             changes.push({id: id, name: "start", value: Value.Text(ref(line ? e.first : e.second))});
@@ -219,7 +226,9 @@ class HxonSketchPatch {
       final id = assign(c.id, old != null);
       if (old == c) continue;
       if ((c.reference && HxonSketch.dimensionField(c.kind) == null)
-        || c.inactive) return Err("Unsupported sketch constraint");
+        || c.inactive) {
+        return Err("Unsupported sketch constraint");
+      }
       if (old != null) {
         if (c.kind == "rotated" && old.kind == c.kind && old.first == c.first && old.second == c.second) {
           if (old.value != c.value) change(id, "angle", c.value);
@@ -228,7 +237,9 @@ class HxonSketchPatch {
         }
         final field = HxonSketch.dimensionField(c.kind);
         if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second
-          || old.third != c.third || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
+          || old.third != c.third || old.kind != c.kind) {
+          return Err('Unsupported change to constraint #$id');
+        }
         if (old.value != c.value) change(id, field, c.value);
         continue;
       }
@@ -303,14 +314,18 @@ class HxonSketchPatch {
       final id = child.id;
       if (id != null && !ids.exists(id)
         && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
-        for (field in child.fields) switch field.expression {
-          case Boolean(_), Text(_), Reference(_), Decimal(_, _), Negative(Decimal(_, _)):
-          case Items(values) if (child.kind == "pattern" || child.kind == "spline"):
-            for (value in values) switch value {
-              case Text(_), Reference(_):
-              default: return Err('Edit the pattern membership expression for #$id');
-            }
-          default: return Err('Edit the expression for #$id.${field.name} before removing it');
+        for (field in child.fields) {
+          switch field.expression {
+            case Boolean(_), Text(_), Reference(_), Decimal(_, _), Negative(Decimal(_, _)):
+            case Items(values) if (child.kind == "pattern" || child.kind == "spline"):
+              for (value in values) {
+                switch value {
+                  case Text(_), Reference(_):
+                  default: return Err('Edit the pattern membership expression for #$id');
+                }
+              }
+            default: return Err('Edit the expression for #$id.${field.name} before removing it');
+          }
         }
         removed.push(id);
       }
@@ -323,20 +338,24 @@ class HxonSketchPatch {
       switch field.expression {
         case Decimal(_, _):
         case Items(values):
-          for (value in values) switch value {
-            case Text(_), Reference(_):
-            default: return Err('Edit the pattern membership expression for #${item.id}');
+          for (value in values) {
+            switch value {
+              case Text(_), Reference(_):
+              default: return Err('Edit the pattern membership expression for #${item.id}');
+            }
           }
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }
       staged = try staged.setField(item.id, item.name, item.text);
     }
     // After the patterns have let go of their old members.
-    if (removed.length > 0) staged = try staged.restructure([for (id in removed) {
-      final block = staged.blockById(id);
-      if (block == null) return Err('Missing sketch item #$id');
-      Delete(block);
-    }]);
+    if (removed.length > 0) {
+      staged = try staged.restructure([for (id in removed) {
+        final block = staged.blockById(id);
+        if (block == null) return Err('Missing sketch item #$id');
+        Delete(block);
+      }]);
+    }
     for (arc in arcs) {
       final next = try trimmedCircle(staged.document, arc.id, arc.start, arc.end);
       staged = try staged.rebindSource(next, false);
@@ -371,10 +390,16 @@ class HxonSketchPatch {
     for (p in candidate.points()) {
       final id = ref(p.id);
       if (Math.abs(actual.x(id) - solved.x(p.id)) > 1e-5
-        || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) return false;
+        || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) {
+        return false;
+      }
     }
-    for (e in candidate.entities()) if ((e.kind == "circle" || e.kind == "ellipse" || e.kind == "ellipseArc"
-      || e.kind == "conic") && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) return false;
+    for (e in candidate.entities()) {
+      if ((e.kind == "circle" || e.kind == "ellipse" || e.kind == "ellipseArc"
+        || e.kind == "conic") && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) {
+        return false;
+      }
+    }
     return true;
   }
 }

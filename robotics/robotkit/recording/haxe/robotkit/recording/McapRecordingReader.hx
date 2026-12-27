@@ -15,13 +15,15 @@ class McapRecordingReader implements std.Disposable {
   var hasPrevious:Bool = false;
   var closed:Bool = false;
 
-  public function new(path:String, ?channels:RecordingChannels, ?strict:Bool = false) {
-    this.channels = channels == null ? new RecordingChannels() : channels;
+  public function new(path:String, ?channels:RecordingChannels, strict:Bool = false) {
+    this.channels = channels ?? new RecordingChannels();
     this.strict = strict;
     var opened = RobotKitRuntime.rk_recording_reader_open(path);
     if (opened.status == RobotKitRuntimeConstants.RK_ERROR_UNSUPPORTED) throw "Recording schema version is not 9";
     if (opened.status
-      != RobotKitRuntimeConstants.RK_OK) throw 'Open recording failed with RobotKit status ${opened.status}';
+      != RobotKitRuntimeConstants.RK_OK) {
+      throw 'Open recording failed with RobotKit status ${opened.status}';
+    }
     owner = opened.out_reader;
   }
 
@@ -33,10 +35,14 @@ class McapRecordingReader implements std.Disposable {
       var result = RobotKitRuntime.rk_recording_reader_next(owner.borrow(), message);
       if (result.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
       if (result.status
-        != RobotKitRuntimeConstants.RK_OK) throw 'Read recording failed with RobotKit status ${result.status}';
+        != RobotKitRuntimeConstants.RK_OK) {
+        throw 'Read recording failed with RobotKit status ${result.status}';
+      }
       if (message.get_schema_version() != RobotRecordingEntry.VERSION) throw "Recording schema version is not 9";
       if (hasPrevious && Int64.compare(message.get_ordinal(),
-        previous) <= 0) throw "Recording ordinals are not strictly increasing";
+        previous) <= 0) {
+        throw "Recording ordinals are not strictly increasing";
+      }
       previous = message.get_ordinal();
       hasPrevious = true;
       var name = topicName(message);
@@ -48,7 +54,9 @@ class McapRecordingReader implements std.Disposable {
       }
       var schema = RobotKitRuntime.rk_recording_reader_schema(owner.borrow());
       if (schema.status
-        != RobotKitRuntimeConstants.RK_OK) throw 'Read recording schema failed with RobotKit status ${schema.status}';
+        != RobotKitRuntimeConstants.RK_OK) {
+        throw 'Read recording schema failed with RobotKit status ${schema.status}';
+      }
       var encoded = schema.schema.toString();
       var split = encoded.splitOnce("\n");
       if (split == null || split.before != channel.wireClass || split.after != channel.schemaData) {
@@ -110,7 +118,7 @@ class McapRecordingReader implements std.Disposable {
     close();
   }
 
-  public static function load(path:String, ?channels:RecordingChannels, ?strict:Bool = false):RobotRecording {
+  public static function load(path:String, ?channels:RecordingChannels, strict:Bool = false):RobotRecording {
     var reader = new McapRecordingReader(path, channels, strict);
     var recording = new RobotRecording();
     {

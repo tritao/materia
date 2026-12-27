@@ -16,10 +16,12 @@ class ScrewCollisionPolicy {
     if (screws.length == 0) throw 'Fastening contact has no CAD geometry for screw "$screw"';
     var targets = scene.memberObjects([member]);
     if (targets.length == 0) throw 'Fastening contact for screw "$screw" has no CAD geometry for member "$member"';
-    for (screwObject in screws) for (target in targets) {
-      var first = scene.description.objects[screwObject], second = scene.description.objects[target];
-      if (first.body == second.body) continue;
-      scene.pair(first.name, second.name, rule, reason, 0.0, 0.0);
+    for (screwObject in screws) {
+      for (target in targets) {
+        var first = scene.description.objects[screwObject], second = scene.description.objects[target];
+        if (first.body == second.body) continue;
+        scene.pair(first.name, second.name, rule, reason, 0.0, 0.0);
+      }
     }
   }
 
@@ -29,7 +31,9 @@ class ScrewCollisionPolicy {
       activeBitMember:Null<String>,
       sceneMargin:Float):Void {
     if (scene == null || connections == null || !Math.isFinite(sceneMargin)
-      || sceneMargin < 0.0) throw "Screw collision policy needs named connections and a finite scene margin";
+      || sceneMargin < 0.0) {
+      throw "Screw collision policy needs named connections and a finite scene margin";
+    }
     var activeFound = activeScrew == null;
     for (connection in connections) {
       if (connection.screw == activeScrew) {
@@ -45,11 +49,17 @@ class ScrewCollisionPolicy {
       var target = scene.memberObjects([activeScrew]);
       if (target.length == 0) throw 'Fastening collision has no CAD geometry for active screw "$activeScrew"';
       if (activeBitMember == null || activeBitMember
-        == "") throw 'Fastening collision has no named CAD bit for active screw "$activeScrew"';
+        == "") {
+        throw 'Fastening collision has no named CAD bit for active screw "$activeScrew"';
+      }
       var bit = scene.memberObjects([activeBitMember]);
       if (bit.length == 0) throw 'Fastening collision has no CAD geometry for screwdriver bit "$activeBitMember"';
-      for (object in bit) if (!scene.description
-        .objects[object].tool) throw 'Fastening screwdriver bit "$activeBitMember" is not a robot tool member';
+      for (object in bit) {
+        if (!scene.description
+          .objects[object].tool) {
+          throw 'Fastening screwdriver bit "$activeBitMember" is not a robot tool member';
+        }
+      }
       ToolWorkCollisionPolicy.apply(scene,
         target,
         sceneMargin,

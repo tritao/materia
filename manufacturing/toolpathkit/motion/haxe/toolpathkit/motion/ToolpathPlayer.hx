@@ -14,7 +14,6 @@ import processkit.session.SessionCapabilities.SessionPlanAhead;
 import processkit.session.SessionMember;
 import robotkit.runtime.EncoderMonitor;
 import spatialkit.Vec3;
-import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathProgram;
 
@@ -32,15 +31,15 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   final source:String;
   final loop:Bool;
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */
-  var compileFrom:Vec3->ToolpathProgram;
+  var compileFrom:(Vec3) -> ToolpathProgram;
   /** Machine coordinates from the axis joints' positions, and those joints' indices on the robot. */
   var solver:KinematicsSolver;
   var axisJoints:Array<Int>;
   var program:MotionProgram;
   var sourceMap:ToolpathSourceMap;
-  var newMotion:Void->ManipulatorMotion;
+  var newMotion:() -> ManipulatorMotion;
   var motion:ManipulatorMotion;
-  var newHoming:Void->Null<MotionSystem>;
+  var newHoming:() -> Null<MotionSystem>;
   var homing:Null<MotionSystem> = null;
   var homingStarted:Bool = false;
   var homingComplete:Bool = false;
@@ -55,26 +54,26 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** What the plan check assumes and allows, as the player was given it. */
   public final checkOptions:PlanCheckOptions;
   /**
-	 * Steps the machine's steppers lose where the plan check finds them over their pull-out curve: the
-	 * simulated axis falls behind its command and keeps the error until the session resets. Plans the
-	 * check passes lose nothing.
-	 */
+   * Steps the machine's steppers lose where the plan check finds them over their pull-out curve: the
+   * simulated axis falls behind its command and keeps the error until the session resets. Plans the
+   * check passes lose nothing.
+   */
   public var slip:StepperSlip;
   /**
-	 * What the machine's encoders read against the commanded positions: a motor-side encoder names the steps a
-	 * stepper lost, a load-side one reports the path error. Monitoring only; it has nothing to read when the
-	 * machine has no encoders.
-	 */
+   * What the machine's encoders read against the commanded positions: a motor-side encoder names the steps a
+   * stepper lost, a load-side one reports the path error. Monitoring only; it has nothing to read when the
+   * machine has no encoders.
+   */
   public var encoders:EncoderMonitor;
   /** Physical homing time, excluded from planning/execution timings. */
   public private(set) var homingSeconds:Float = 0.0;
   /** Wall-clock seconds spent running the machine, for profiling. */
   public private(set) var motionSeconds:Float = 0.0;
   /**
-	 * Whether the program's first plan is made on the planner thread while the simulation goes on, as it is in the
-	 * editor, rather than waited for, as a deterministic stepper (a test) does so that its results do not depend on how
-	 * long planning takes. Set by whoever drives the simulation.
-	 */
+   * Whether the program's first plan is made on the planner thread while the simulation goes on, as it is in the
+   * editor, rather than waited for, as a deterministic stepper (a test) does so that its results do not depend on how
+   * long planning takes. Set by whoever drives the simulation.
+   */
   public var planAhead:Bool = false;
 
   public function setPlanAhead(realtime:Bool):Void planAhead = realtime;
@@ -91,9 +90,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
         axisJoints:Array<Int>,
         program:MotionProgram,
         sourceMap:ToolpathSourceMap,
-        compileFrom:Vec3->ToolpathProgram,
-        newMotion:Void->ManipulatorMotion,
-        newHoming:Void->Null<MotionSystem>,
+        compileFrom:(Vec3) -> ToolpathProgram,
+        newMotion:() -> ManipulatorMotion,
+        newHoming:() -> Null<MotionSystem>,
         slip:StepperSlip,
         encoders:EncoderMonitor
       }) {
@@ -101,7 +100,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     this.session = session;
     this.source = source;
     this.loop = loop;
-    checkOptions = check == null ? new PlanCheckOptions() : check.copy();
+    checkOptions = check?.copy() ?? new PlanCheckOptions();
     solver = setup.solver;
     axisJoints = setup.axisJoints;
     for (_ in axisJoints) axisTrackingPeak.push(0.0);
@@ -123,9 +122,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   function waiting():Bool return false;
 
   /**
-	 * After homing, before the program runs: false while the machine is still getting ready (a tended mill moving to
-	 * its load position), which takes the step.
-	 */
+   * After homing, before the program runs: false while the machine is still getting ready (a tended mill moving to
+   * its load position), which takes the step.
+   */
   function prepare():Bool return true;
 
   /** Before each step, after homing: whatever the subclass must do to keep the machine ready (operator restarts, sensors). */
@@ -158,9 +157,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   function originalAt(op:Int, distance:Float):{op:Int, distance:Float} return {op: op, distance: distance};
 
   /**
-	 * After each step: where the machine is in the program, the source provenance of that place, and whether the
-	 * pass completed on this step.
-	 */
+   * After each step: where the machine is in the program, the source provenance of that place, and whether the
+   * pass completed on this step.
+   */
   function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {}
 
   /** The session is back at its start, and the robot with it: return the job to its start too. */
@@ -174,11 +173,11 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   }
 
   /**
-	 * A successfully completed move plans its successor from the exact terminal setpoint. Use that
-	 * same machine pose when compiling the next program; measured feedback can differ by a few
-	 * micrometres while still satisfying the motion completion tolerance. Where the robot stands when
-	 * nothing has been commanded.
-	 */
+   * A successfully completed move plans its successor from the exact terminal setpoint. Use that
+   * same machine pose when compiling the next program; measured feedback can differ by a few
+   * micrometres while still satisfying the motion completion tolerance. Where the robot stands when
+   * nothing has been commanded.
+   */
   function machinePositionAtMotionEnd():Vec3 {
     var joints = motion.commandedPositions();
     if (joints == null) {
@@ -200,7 +199,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
           // feed runs before physics; wait for the first actual switch observations.
           var seen = robot.robot.snapshot(), available = new Map<String, Bool>();
           for (frame in seen.sensors.toArray()) available.set(frame.sensorId, true);
-          for (contact in robot.blueprint.switches) if (contact.role == "home" && !available.exists(contact.id)) return;
+          for (contact in robot.blueprint.switches) {
+            if (contact.role == "home" && !available.exists(contact.id)) return;
+          }
           homeView.home();
           homingStarted = true;
           return;
@@ -256,7 +257,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     var progress = motion.progress();
     var at = originalAt(progress.op, progress.pathDistance);
     var provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
-    currentLine = provenance == null ? 0 : provenance.line;
+    currentLine = provenance?.line ?? 0;
     afterStep(at, provenance, passFinished);
   }
 
@@ -331,7 +332,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   }
 
   /** Nothing to retire here; a player that holds stock releases it. */
-  public function dispose(?releases:Array<Void->Void>):Void {}
+  public function dispose(?releases:Array<() -> Void>):Void {}
 
   public function beforeReset():Void {
     var homeView = homing;

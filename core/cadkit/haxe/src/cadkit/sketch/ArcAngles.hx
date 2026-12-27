@@ -1,24 +1,25 @@
 package cadkit.sketch;
 
 /**
-	Arcs described by centre, radius and angles, the way sketches stored them before every curve end became a
-	point. `add` turns one into an arc with end points, so older documents and drafts load, and examples and tests
-	can still draw an arc by angles.
-*/
+  Arcs described by centre, radius and angles, the way sketches stored them before every curve end became a
+  point. `add` turns one into an arc with end points, so older documents and drafts load, and examples and tests
+  can still draw an arc by angles.
+ */
 class ArcAngles {
   /**
-		Adds the arc `id` about the existing point `center`: its start and end points (`<id>.start`, `<id>.end`,
-		renamed if taken), then the arc. Returns the constraints that join each end to a point already at that
-		spot (a line's end, say), which the caller adds after its own constraints; an old arc's end met its
-		neighbours without a constraint, and the join keeps it there.
-	*/
+    Adds the arc `id` about the existing point `center`: its start and end points (`<id>.start`, `<id>.end`,
+    renamed if taken), then the arc. Returns the constraints that join each end to a point already at that
+    spot (a line's end, say), which the caller adds after its own constraints; an old arc's end met its
+    neighbours without a constraint, and the join keeps it there.
+   */
   public static function add(sketch:ConstrainedSketch, id:String, center:String, radius:Float, startAngle:Float,
       endAngle:Float,
       clockwise:Bool = false, construction:Bool = false):Array<SketchConstraint> {
     var centre:Null<SketchPoint> = null;
-    for (point in sketch.points())
+    for (point in sketch.points()) {
       if (point.id == center)
         centre = point;
+    }
     if (centre == null)
       throw "unknown sketch point: " + center;
     var existing = sketch.points();
@@ -52,9 +53,10 @@ class ArcAngles {
   }
 
   static function pointNamed(sketch:ConstrainedSketch, id:String):SketchPoint {
-    for (point in sketch.points())
+    for (point in sketch.points()) {
       if (point.id == id)
         return point;
+    }
     throw "unknown sketch point: " + id;
   }
 

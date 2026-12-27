@@ -39,9 +39,11 @@ class EditorWorkspaceLayout {
       case "cnc": ["mission", "machine-control", "inspector", "sensors"];
       default: ["machine-control", "sensors"];
     };
-    for (neighbour in neighbours) if (workspace.isOpen(neighbour)) {
-      workspace.open(id, neighbour);
-      return;
+    for (neighbour in neighbours) {
+      if (workspace.isOpen(neighbour)) {
+        workspace.open(id, neighbour);
+        return;
+      }
     }
     final edge = switch id {
       case "console" | "telemetry": DockDropZone.Bottom;

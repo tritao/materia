@@ -1,9 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.UnitConversion;
-
 class LevelElement extends Element {
   public private(set) var elevation:Float;
   public private(set) var offset:Float;
@@ -17,7 +13,9 @@ class LevelElement extends Element {
       ?relativeTo:ElementReference) {
     super(document, id, name, ElementKind.Level);
     if (!Math.isFinite(elevation)
-      || !Math.isFinite(offset)) throw new ParametricError("level elevations must be finite");
+      || !Math.isFinite(offset)) {
+      throw new ParametricError("level elevations must be finite");
+    }
     this.elevation = elevation;
     this.offset = offset;
     this.relativeTo = relativeTo;

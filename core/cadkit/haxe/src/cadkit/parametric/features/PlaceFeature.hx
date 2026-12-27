@@ -44,9 +44,12 @@ class PlaceFeature extends Feature {
     xDirection = frame.xDirection;
     normal = frame.normal;
     this.datum = datum;
-    new Parameter(this, "place.x", frame.origin.x, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "place.y", frame.origin.y, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "place.z", frame.origin.z, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "place.x", frame.origin.x, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    new Parameter(this, "place.y", frame.origin.y, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    new Parameter(this, "place.z", frame.origin.z, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
   }
 
   /** `source` moved by (`x`, `y`, `z`) without turning. */

@@ -6,7 +6,7 @@ package stockkit;
   stock, as lengths along each ray; volumes multiply by the ray spacing
   squared. Z rays see floors and ceilings; X and Y rays see walls, so a wall
   gouged sideways shows on them.
-**/
+ **/
 class StockComparison {
   public final grid:StockGrid;
   /** Per ray, i fastest. */
@@ -52,9 +52,13 @@ class StockComparison {
   /** Sources of moves whose gouges exceed `tolerance` somewhere, each once, in increasing order. */
   public function gougingMoves(tolerance:Float):Array<Int> {
     var sources:Array<Int> = [];
-    for (index in 0...gougeSource.length) if (largestGouge[index] > tolerance
-      && gougeSource[index] >= 0 && sources.indexOf(gougeSource[index]) < 0) sources.push(gougeSource[index]);
-    sources.sort((a, b) -> a - b);
+    for (index in 0...gougeSource.length) {
+      if (largestGouge[index] > tolerance
+        && gougeSource[index] >= 0 && !sources.contains(gougeSource[index])) {
+        sources.push(gougeSource[index]);
+      }
+    }
+    sources.sort((a, b) -> std.Comparison.compare(a, b));
     return sources;
   }
 

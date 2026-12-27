@@ -14,10 +14,10 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
 /**
-	Repairing a broken reference (plans/TOPOLOGICAL_NAMING.md, TN5): a slot splits the face a sketch sits on; the
-	reference reports the two pieces; retargeting it to one is one undoable change that the next recompute resolves by
-	name.
-*/
+  Repairing a broken reference (plans/TOPOLOGICAL_NAMING.md, TN5): a slot splits the face a sketch sits on; the
+  reference reports the two pieces; retargeting it to one is one undoable change that the next recompute resolves by
+  name.
+ */
 class NamingRepairSmoke {
   public static function run():Void {
     var document = new Document();
@@ -28,8 +28,12 @@ class NamingRepairSmoke {
     var shape = body.currentShape();
     if (shape == null) throw "NamingRepairSmoke: expected body shape";
     var top = -1;
-    for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) if (shape.elementName(CadKit.ShapeKind.Face,
-      index) == "f1:box.+z") top = index;
+    for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      if (shape.elementName(CadKit.ShapeKind.Face,
+        index) == "f1:box.+z") {
+        top = index;
+      }
+    }
     var face = shape.subshape(CadKit.ShapeKind.Face, top);
     var sketch = document.add(new ConstrainedSketchFeature(square(), body, null, Vector.X(), 0, false, face));
     face.close();

@@ -102,8 +102,9 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     source.replace("300mm", "50mm"),
     source.replace("gable", "hip"),
     source.replace("5600mm", "250mm")
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
   final off = archkit.Authoring.cassetteOption(plan, "c1", "cassettePattern", Text("")).unwrap();
   Expect.equal(new ResolvedFraming(off.building).cassettes.length, 0);
 }
@@ -182,18 +183,22 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     final result = new ResolvedFraming(plan.building);
     final holes:Map<String, Int> = [];
     function collect(entries:Array<framingkit.FramingMachining.MemberSchedule>):Void {
-      for (e in entries) for (op in e.operations) {
-        final bore = op.bore;
-        if (bore == null) continue;
-        nearCassette(bore.dy * bore.dy + bore.dz * bore.dz, 1);
-        holes.set(bore.id, (holes.get(bore.id) ?? 0) + 1);
+      for (e in entries) {
+        for (op in e.operations) {
+          final bore = op.bore;
+          if (bore == null) continue;
+          nearCassette(bore.dy * bore.dy + bore.dz * bore.dz, 1);
+          holes.set(bore.id, (holes.get(bore.id) ?? 0) + 1);
+        }
       }
     }
     for (unit in result.cassettes) collect(unit.schedule);
     for (wall in result.walls) collect(wall.schedule);
     var count = 0, cuts = 0;
     final pins = [for (unit in result.cassettes) for (r in unit.rivets) r];
-    for (run in result.walls) for (r in run.rivets) pins.push(r);
+    for (run in result.walls) {
+      for (r in run.rivets) pins.push(r);
+    }
     for (r in pins) {
       final seam = r.id.contains("/seam/");
       Expect.equal(holes.get(r.id) ?? 0, seam ? 4 : 2);
@@ -276,7 +281,7 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a - b) < 0.00
     final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
     final fits = input == src;
     final audit = new framingkit.ConnectionAudit(frame);
-    Expect.equal(audit.findings.filter(r -> r.code == "TIE_COVERAGE").length, fits ? 0 : 2);
+    Expect.equal(audit.findings.count(r -> r.code == "TIE_COVERAGE"), fits ? 0 : 2);
     for (unit in frame.cassettes) {
       final seat = unit.bearings[0];
       Expect.equal(seat.stations.length, 5);

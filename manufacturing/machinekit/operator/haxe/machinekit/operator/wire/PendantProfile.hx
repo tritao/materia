@@ -24,8 +24,12 @@ class PendantProfile {
     if (rule_reason.length != 8) throw "PendantProfile.rule_reason has the wrong length";
     if (step_units.length != 3) throw "PendantProfile.step_units has the wrong length";
     if (rule_count < 0 || rule_count > 8) throw "PendantProfile.rule_count violates its constraint";
-    for (v in rule_condition) if (v < 0 || v > 3) throw "PendantProfile.rule_condition violates its constraint";
-    for (v in rule_reason) if (v < 0 || v > 7) throw "PendantProfile.rule_reason violates its constraint";
+    for (v in rule_condition) {
+      if (v < 0 || v > 3) throw "PendantProfile.rule_condition violates its constraint";
+    }
+    for (v in rule_reason) {
+      if (v < 0 || v > 7) throw "PendantProfile.rule_reason violates its constraint";
+    }
     if (has_spindle < 0 || has_spindle > 1) throw "PendantProfile.has_spindle violates its constraint";
     if (timeout_ms < 1 || timeout_ms > 1000) throw "PendantProfile.timeout_ms violates its constraint";
     if (host_timeout_ms < 1 || host_timeout_ms > 5000) throw "PendantProfile.host_timeout_ms violates its constraint";

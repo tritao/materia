@@ -18,12 +18,12 @@ struct ElementMatch implements Hashable {
 
 /** Matching of topological names (plans/TOPOLOGICAL_NAMING.md); the names themselves are opaque text. */
 class ElementNames {
-  public static inline var NONE:Int = 0;
+  public static inline final NONE:Int = 0;
   /** The same element once split pieces, ordinals and input slots are set aside. */
-  public static inline var RELATIVE:Int = 1;
+  public static inline final RELATIVE:Int = 1;
   /** Equal, but the name is weak: only the geometry can confirm it. */
-  public static inline var WEAK:Int = 2;
-  public static inline var EXACT:Int = 3;
+  public static inline final WEAK:Int = 2;
+  public static inline final EXACT:Int = 3;
 
   /** How `reference` matches each of `candidates`. */
   public static function match(reference:String, candidates:ReadonlyArray<String>):Array<ElementMatch> {
@@ -37,9 +37,9 @@ class ElementNames {
   public static function isStrong(name:String):Bool return match(name, [name])[0].grade == EXACT;
 
   /**
-		`name` in words for people ("f3 › edge between top and right"), with tags kept before a "›" for the caller to
-		replace (a feature's name for `f3`). Display only: never store or parse it.
-	*/
+    `name` in words for people ("f3 › edge between top and right"), with tags kept before a "›" for the caller to
+    replace (a feature's name for `f3`). Display only: never store or parse it.
+   */
   public static function label(name:String):String {
     var bytes = CadKit.elementNameLabelBytesChecked(name);
     return bytes.length == 0 ? "" : bytes.getString(0, bytes.length);

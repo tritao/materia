@@ -33,38 +33,38 @@ import std.Int64;
       ?planId:Int64,
       ?modelRevision:Int64,
       ?calibrationRevision:Int64,
-      ?requiredCapabilities:Int = 0,
+      requiredCapabilities:Int = 0,
       ?startPosition:Array<Float>,
       ?startVelocity:Array<Float>,
       ?startAcceleration:Array<Float>,
       ?positionTolerances:Array<Float>,
       ?velocityTolerances:Array<Float>,
       ?accelerationTolerances:Array<Float>,
-      ?endsAtRest:Bool = true,
+      endsAtRest:Bool = true,
       ?segments:Array<PlanSegment>,
       ?replaceAfterPlanId:Int64,
       ?replaceAfterTimeNs:Int64,
-      ?jerkUnchecked:Bool = false,
+      jerkUnchecked:Bool = false,
       ?controlAcceleration:Array<Float>,
       ?pathClock:PathClockPolicyMsg) {
-    this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
-    this.planId = planId == null ? Int64.ofInt(0) : planId;
-    this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
-    this.calibrationRevision = calibrationRevision == null ? Int64.ofInt(0) : calibrationRevision;
+    this.robotId = robotId ?? Int64.ofInt(0);
+    this.planId = planId ?? Int64.ofInt(0);
+    this.modelRevision = modelRevision ?? Int64.ofInt(0);
+    this.calibrationRevision = calibrationRevision ?? Int64.ofInt(0);
     this.requiredCapabilities = requiredCapabilities;
-    this.startPosition = startPosition == null ? [] : startPosition;
-    this.startVelocity = startVelocity == null ? [] : startVelocity;
-    this.startAcceleration = startAcceleration == null ? [] : startAcceleration;
-    this.positionTolerances = positionTolerances == null ? [] : positionTolerances;
-    this.velocityTolerances = velocityTolerances == null ? [] : velocityTolerances;
-    this.accelerationTolerances = accelerationTolerances == null ? [] : accelerationTolerances;
+    this.startPosition = startPosition ?? [];
+    this.startVelocity = startVelocity ?? [];
+    this.startAcceleration = startAcceleration ?? [];
+    this.positionTolerances = positionTolerances ?? [];
+    this.velocityTolerances = velocityTolerances ?? [];
+    this.accelerationTolerances = accelerationTolerances ?? [];
     this.endsAtRest = endsAtRest;
     this.jerkUnchecked = jerkUnchecked;
     this.controlAcceleration = controlAcceleration;
     this.pathClock = pathClock;
-    this.segments = segments == null ? [] : segments;
-    this.replaceAfterPlanId = replaceAfterPlanId == null ? Int64.ofInt(0) : replaceAfterPlanId;
-    this.replaceAfterTimeNs = replaceAfterTimeNs == null ? Int64.ofInt(0) : replaceAfterTimeNs;
+    this.segments = segments ?? [];
+    this.replaceAfterPlanId = replaceAfterPlanId ?? Int64.ofInt(0);
+    this.replaceAfterTimeNs = replaceAfterTimeNs ?? Int64.ofInt(0);
   }
 
   public static function fromWorld(robotId:Int64, plan:ExecutionPlanSubmission):PlanSubmission {
@@ -94,12 +94,16 @@ import std.Int64;
 
   public function toWorld():ExecutionPlanSubmission {
     if (segments == null || segments.length == 0 || segments.length
-      > RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS) throw "Plan segment count is invalid";
+      > RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS) {
+      throw "Plan segment count is invalid";
+    }
     var converted:Array<TrajectorySegment> = [];
     for (segment in segments) {
       if (segment == null || segment.jointCount < 1 || segment.jointCount > 64
         || segment.degree < 0 || segment.degree > 5 || segment.coefficients == null || segment.coefficients.length
-        != segment.jointCount * (segment.degree + 1)) throw "Plan segment coefficients are invalid";
+        != segment.jointCount * (segment.degree + 1)) {
+        throw "Plan segment coefficients are invalid";
+      }
       var coefficients:Array<Array<Float>> = [];
       for (joint in 0...segment.jointCount) {
         var row:Array<Float> = [];
@@ -127,6 +131,6 @@ import std.Int64;
       null,
       controlAcceleration,
       robotkit.execution.ExecutionPlanPurpose.Program,
-      pathClock == null ? null : pathClock.toWorld());
+      pathClock?.toWorld());
   }
 }

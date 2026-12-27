@@ -65,9 +65,11 @@ class CableChain extends AssumedCatalogComponent {
   public function recordAt(b:DocumentBuilder, position:Float, detail:ComponentDetail):Feature {
     movingFrame(position);
     var h = n("innerHeight") + 2 * n("wall"), w = n("innerWidth") + 2 * n("wall"), r = n("bendRadius");
-    if (detail == Envelope) return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2,
-      -h / 2, 2 * r + h / 2),
-      "Travel envelope");
+    if (detail == Envelope) {
+      return b.label(b.boxBetween(-w / 2, w / 2, -n("travel") / 2, n("travel") / 2 + r + h / 2,
+        -h / 2, 2 * r + h / 2),
+        "Travel envelope");
+    }
     var delta = position - n("travel") / 2, lower = position / 2;
     function run(width:Float, height:Float):Feature {
       var section = new Outline(-width / 2, -height / 2).line(width / 2, -height / 2).line(width / 2,
@@ -77,9 +79,11 @@ class CableChain extends AssumedCatalogComponent {
         new Plane(new Vector(0, lower, 0), Vector.X(), Vector.Y())), new Vector(0, lower, r), Vector.X(),
         Math.PI)];
       if (lower > 1e-9) pieces.push(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Y()), lower));
-      if (lower - delta > 1e-9) pieces.push(section.extruded(b,
-        new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
-        lower - delta));
+      if (lower - delta > 1e-9) {
+        pieces.push(section.extruded(b,
+          new Plane(new Vector(0, lower, 2 * r), Vector.X(), Vector.Y().scale(-1)),
+          lower - delta));
+      }
       return b.unionAll(pieces);
     }
     return b.label(b.cutAll(b.label(run(w, h), "Links"), [run(n("innerWidth"), n("innerHeight"))]), "Chain");

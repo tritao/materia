@@ -34,7 +34,9 @@ class MillZMotorStand extends MachineComponent {
       || v.number("width") - 2 * v.number("leg") <= v.number("shaftBore")
       || v.number("boltPitch") + 12 >= Math.min(v.number("width"),
       v.number("depth")) || v.number("boltPitch")
-      <= v.number("shaftBore") + 8) throw "Motor stand cannot fit its shaft and mounting holes";
+      <= v.number("shaftBore") + 8) {
+      throw "Motor stand cannot fit its shaft and mounting holes";
+    }
     super("MILL-Z-MOTOR-STAND",
       "Open steel Z motor and brake stand",
       v.get("material") == null ? "steel" : v.token("material"),
@@ -63,9 +65,11 @@ class MillZMotorStand extends MachineComponent {
     if (anchored) pieces.push(b.label(b.boxBetween(-80, 80, -45, -25, 0, 8), "Foot"));
     var tools = [post(parameterNumber("shaftBore") / 2, h - t - 1, h + 1)], labels = ["shaft bore"];
     var pitch = parameterNumber("boltPitch") / 2, bolt = 0;
-    for (x in [-pitch, pitch]) for (y in [-pitch, pitch]) {
-      tools.push(post(3.3, h - t - 1, h + 1, x, y));
-      labels.push('bolt ${++bolt}');
+    for (x in [-pitch, pitch]) {
+      for (y in [-pitch, pitch]) {
+        tools.push(post(3.3, h - t - 1, h + 1, x, y));
+        labels.push('bolt ${++bolt}');
+      }
     }
     if (anchored) {
       for (k => side in [-1, 1]) {

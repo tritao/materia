@@ -2,7 +2,6 @@ package robotkit.tool;
 
 import spatialkit.Transform3;
 
-
 /** One grasped part at its pick-specific pose relative to the tool flange. */
 class WorkpieceLoad {
   public final id:String;
@@ -11,7 +10,9 @@ class WorkpieceLoad {
 
   public function new(id:String, massProperties:MassProperties, flangeTWorkpiece:Transform3) {
     if (id == null || id == "" || massProperties == null || massProperties.massKg <= 0
-      || flangeTWorkpiece == null) throw "Workpiece load requires an id, positive mass and flange pose";
+      || flangeTWorkpiece == null) {
+      throw "Workpiece load requires an id, positive mass and flange pose";
+    }
     this.id = id;
     this.massProperties = massProperties;
     this.flangeTWorkpiece = flangeTWorkpiece;

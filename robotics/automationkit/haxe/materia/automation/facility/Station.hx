@@ -17,7 +17,9 @@ class Station {
 
   public function new(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, ?surface:Surface) {
     if (id == null || id == "" || name == null || name == "" || zoneId == null || zoneId == ""
-      || frameId == null || frameId == "" || pose == null) throw "Station requires an ID, zone, frame, and pose";
+      || frameId == null || frameId == "" || pose == null) {
+      throw "Station requires an ID, zone, frame, and pose";
+    }
     this.id = id;
     this.name = name;
     this.zoneId = zoneId;

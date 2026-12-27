@@ -23,13 +23,12 @@ class ApplicationPresentationSnapshot {
       ?geometryTime:Float,
       ?geometryRevision:Int) {
     this.fidelity = actual;
-    this.revision = geometryRevision != null ? geometryRevision : (nativeSnapshot
+    this.revision = geometryRevision ?? (nativeSnapshot
       == null ? 0 : std.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
-    this.simulationTime = geometryTime != null ? geometryTime
-      : nativeSnapshot == null ? 0.0 : nativeSnapshot.simulationTime;
+    this.simulationTime = geometryTime ?? (nativeSnapshot == null ? 0.0 : nativeSnapshot.simulationTime);
     this.robots = robots;
     this.environment = environment;
-    this.sheets = sheets == null ? [] : sheets;
-    if (nativeSnapshot != null) nativeSnapshot.dispose();
+    this.sheets = sheets ?? [];
+    nativeSnapshot?.dispose();
   }
 }

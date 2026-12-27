@@ -12,55 +12,55 @@ class ReferenceArmsPreview {
     if (!value) throw message;
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--slow-preview") >= 0) {
+    if (std.process.Environment.arguments().contains("--slow-preview")) {
       BrakedReferencePreview.slowMove();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--braked-preview") >= 0) {
+    if (std.process.Environment.arguments().contains("--braked-preview")) {
       BrakedReferencePreview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--passive-dynamics") >= 0) {
+    if (std.process.Environment.arguments().contains("--passive-dynamics")) {
       PassiveDynamicsReview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--manufacturer-checks") >= 0) {
+    if (std.process.Environment.arguments().contains("--manufacturer-checks")) {
       CommercialManufacturerChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--frozen-control") >= 0) {
+    if (std.process.Environment.arguments().contains("--frozen-control")) {
       FrozenReferenceControl.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--arm-design") >= 0) {
+    if (std.process.Environment.arguments().contains("--arm-design")) {
       ArmDesignReview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--original-review") >= 0) {
+    if (std.process.Environment.arguments().contains("--original-review")) {
       OriginalArmReview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--registration-previews") >= 0) {
+    if (std.process.Environment.arguments().contains("--registration-previews")) {
       CellRegistration.previews();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--registration-properties") >= 0) {
+    if (std.process.Environment.arguments().contains("--registration-properties")) {
       CellRegistration.properties();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--registration") >= 0) {
+    if (std.process.Environment.arguments().contains("--registration")) {
       CellRegistration.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--comparison") >= 0) {
+    if (std.process.Environment.arguments().contains("--comparison")) {
       ComparisonReview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--straight-clearance") >= 0) {
+    if (std.process.Environment.arguments().contains("--straight-clearance")) {
       StraightCurveReview.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--straight-boundaries") >= 0) {
+    if (std.process.Environment.arguments().contains("--straight-boundaries")) {
       StraightBoundaryReview.run();
       return;
     }
@@ -85,9 +85,11 @@ class ReferenceArmsPreview {
       var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var expectedMass = 0.001, expectedCollisions = 0;
-      for (link in source.manifest.links) if (link.visuals.length > 0) {
-        expectedMass += link.massKg ?? throw "Reference link has no mass: " + link.id;
-        expectedCollisions += link.collisions.length;
+      for (link in source.manifest.links) {
+        if (link.visuals.length > 0) {
+          expectedMass += link.massKg ?? throw "Reference link has no mass: " + link.id;
+          expectedCollisions += link.collisions.length;
+        }
       }
       var mass = 0.0, collisions = 0;
       for (link in converted.model.links) {
@@ -98,16 +100,18 @@ class ReferenceArmsPreview {
       check(Math.abs(mass - expectedMass) < 1e-8, "Visual materials must not duplicate mass");
       check(collisions == expectedCollisions, "Visual materials must retain source collision pieces exactly once");
       var planningWindows:Array<String> = [];
-      for (joint in converted.model.joints) if (joint.type == robotkit.model.JointType.Continuous) {
-        // Analytic turn enumeration needs a finite study window. The saved source
-        // scene retains a continuous joint with no invented mechanical stop.
-        joint.limits.lower = -Math.PI;
-        joint.limits.upper = Math.PI;
-        joint.limits.assumptions.push({
-          quantity: "position",
-          label: "Reference comparison planning window +/-pi; continuous source joint"
-        });
-        planningWindows.push(joint.name);
+      for (joint in converted.model.joints) {
+        if (joint.type == robotkit.model.JointType.Continuous) {
+          // Analytic turn enumeration needs a finite study window. The saved source
+          // scene retains a continuous joint with no invented mechanical stop.
+          joint.limits.lower = -Math.PI;
+          joint.limits.upper = Math.PI;
+          joint.limits.assumptions.push({
+            quantity: "position",
+            label: "Reference comparison planning window +/-pi; continuous source joint"
+          });
+          planningWindows.push(joint.name);
+        }
       }
       var frame = [for (f in converted.model.frames) if (f.name == source.tipOccurrence + " robot flange") f];
       check(frame.length == 1, "Reference needs exactly one tip frame");
@@ -137,9 +141,8 @@ class ReferenceArmsPreview {
         var independent = new spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
         check(PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
           '$id: source URDF FK differs at sample $sample');
-        var candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch> = solver.exact == null
-          ? [] : solver.exact.branches(target,
-          q);
+        var candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch> = solver.exact?.branches(target,
+          q) ?? [];
         if (candidates.length == 0) {
           var seed = [for (i in 0...6) q[i] + 0.025 * Math.sin(i + 1)];
           var solved = solver.solvePose(target, seed, new motionkit.kinematics.IkTolerance(1e-6, 1e-6, 400, 0.005));
@@ -182,7 +185,7 @@ class ReferenceArmsPreview {
       std.fs.Files.writeText(ROOT + id + "/validation.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
       println(materia.project.CanonicalJson.write(report));
-      if (std.process.Environment.arguments().indexOf("--cartesian") >= 0) ReferenceCartesianReview.run(id);
+      if (std.process.Environment.arguments().contains("--cartesian")) ReferenceCartesianReview.run(id);
       var review = ReferenceArmsProject.artifact(id);
       std.fs.Files.write(ROOT + id + "/" + id + "-review.mtrg", review).unwrap();
     }

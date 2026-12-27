@@ -12,14 +12,16 @@ import std.json.JsonValue;
  */
 class ConfigReadback {
   /** Relative tolerance of two numbers: Klipper reads a decimal and writes a double. */
-  public static inline var TOLERANCE:Float = 1e-6;
+  public static inline final TOLERANCE:Float = 1e-6;
 
   static function number(text:String):Null<Float> {
     var trimmed = text.trim();
     if (trimmed == "") return null;
     for (code in trimmed.codePoints()) {
       if (!((code >= 48
-        && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) return null;
+        && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) {
+        return null;
+      }
     }
     var value = Float.parse(trimmed.trim()).unwrapOr(Float.NaN);
     return Math.isFinite(value) ? value : null;
@@ -67,7 +69,7 @@ class ConfigReadback {
       std.Comparison.sort(names);
       for (key in names) {
         var rawWanted = keys.get(key);
-        var wanted = (rawWanted == null ? "" : rawWanted).trim();
+        var wanted = (rawWanted ?? "").trim();
         var actual = running.field(key.toLowerCase());
         if (actual == null || actual == JsonValue.Null) {
           problems.push('[$name] $key is not in the running configuration');
@@ -102,8 +104,8 @@ class ConfigReadback {
     }
     for (warning in warnings) {
       var obj = warning.asObject();
-      var message = obj == null ? null : obj.string("message");
-      problems.push("Klipper warns: " + (message == null ? describeValue(warning) : message));
+      var message = obj?.string("message");
+      problems.push("Klipper warns: " + (message ?? describeValue(warning)));
     }
     return problems;
   }

@@ -4,13 +4,13 @@ package robotkit.protocol;
   @:id(2) public var kind:String;
   @:id(3) public var sequence:Int64;
   @:id(4) public var sourceClockId:String;
-  public function new(?streamId:String = "",
-      ?kind:String = "",
+  public function new(streamId:String = "",
+      kind:String = "",
       ?sequence:Int64,
-      ?sourceClockId:String = "unspecified") {
+      sourceClockId:String = "unspecified") {
     this.streamId = streamId;
     this.kind = kind;
-    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
+    this.sequence = sequence ?? std.Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
   }
   public function value():robotkit.streams.StreamSequence return new robotkit.streams.StreamSequence(streamId,

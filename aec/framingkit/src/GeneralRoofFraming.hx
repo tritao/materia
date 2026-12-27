@@ -459,7 +459,7 @@ class GeneralRoofFraming {
       }
     }
     final vids = [for (k in byVertex.keys()) k];
-    vids.sort((a, b) -> a - b);
+    vids.sort((a, b) -> std.Comparison.compare(a, b));
     for (vid in vids) {
       final list = byVertex.get(vid);
       if (list == null || list.length < 2) continue;
@@ -716,11 +716,14 @@ class GeneralRoofFraming {
       boxes.push(new FramedOpeningBox(op, clearMinU, clearMaxU, clearMinV, clearMaxV, outerMinU, outerMaxU, outerMinV,
         outerMaxV, leftInnerU, leftOuterU, rightInnerU, rightOuterU, lowHeaderV, highHeaderV, diameter, clearance));
     }
-    for (i in 0...boxes.length) for (j in (i + 1)...boxes.length) {
-      final a = boxes[i], b = boxes[j];
-      if (a.outerMinU < b.outerMaxU && a.outerMaxU > b.outerMinU && a.outerMinV < b.outerMaxV
-        && a.outerMaxV > b.outerMinV)
-        return Err('Framed openings #${a.opening.id} and #${b.opening.id} overlap on roof face ${face.index}');
+    for (i in 0...boxes.length) {
+      for (j in (i + 1)...boxes.length) {
+        final a = boxes[i], b = boxes[j];
+        if (a.outerMinU < b.outerMaxU && a.outerMaxU > b.outerMinU && a.outerMinV < b.outerMaxV
+          && a.outerMaxV > b.outerMinV) {
+          return Err('Framed openings #${a.opening.id} and #${b.opening.id} overlap on roof face ${face.index}');
+        }
+      }
     }
     return Ok(boxes);
   }
@@ -794,7 +797,9 @@ class GeneralRoofFraming {
     for (u in stations) {
       // Skip stations overlapping an opening's doubled trimmer band.
       if (openingBoxes.exists(b -> (u >= b.outerMinU - 10 && u <= b.clearMinU + 10)
-        || (u >= b.clearMaxU - 10 && u <= b.outerMaxU + 10))) continue;
+        || (u >= b.clearMaxU - 10 && u <= b.outerMaxU + 10))) {
+        continue;
+      }
 
       final hits = scanFaceAtU(face, u);
       var k = 0;
@@ -845,11 +850,15 @@ class GeneralRoofFraming {
       'Opening #$openingId trimmer', preset, face.index, null, openingId, startPt, endPt, face.normal,
       rafterEndCut(face, span.lo.edgeRef), rafterEndCut(face, span.hi.edgeRef)));
     final loTarget = edgeMember(span.lo.edgeRef.edgeIndex);
-    if (loTarget != null) addConnection(rafterEdgeConnectionKind(span.lo.edgeRef.role), trimmer, loTarget, startPt,
-      face.normal);
+    if (loTarget != null) {
+      addConnection(rafterEdgeConnectionKind(span.lo.edgeRef.role), trimmer, loTarget, startPt,
+        face.normal);
+    }
     final hiTarget = edgeMember(span.hi.edgeRef.edgeIndex);
-    if (hiTarget != null) addConnection(rafterEdgeConnectionKind(span.hi.edgeRef.role), trimmer, hiTarget, endPt,
-      face.normal);
+    if (hiTarget != null) {
+      addConnection(rafterEdgeConnectionKind(span.hi.edgeRef.role), trimmer, hiTarget, endPt,
+        face.normal);
+    }
     return trimmer;
   }
 

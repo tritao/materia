@@ -19,8 +19,9 @@ class PathMergeBudgetChecks {
     if (!value) throw message;
   }
   public static function fixture():ToolpathMotionBinding {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.1,
       0.4);
     return new ToolpathMotionBinding(new MachineBinding("work", "x", "y", "z", 0.08, new ToolpathChannels("")),

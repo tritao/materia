@@ -37,7 +37,9 @@ class DistanceDrive {
 
   public function new(joint:Int, intervals:ReadonlyArray<DriveInterval>, pathLength:Float, ramp:Float) {
     if (joint < 0 || !Math.isFinite(pathLength) || pathLength <= 0.0 || !Math.isFinite(ramp)
-      || ramp <= 0.0) throw "A distance drive needs a joint, a positive path length and a positive ramp";
+      || ramp <= 0.0) {
+      throw "A distance drive needs a joint, a positive path length and a positive ramp";
+    }
     this.joint = joint;
     this.pathLength = pathLength;
     this.ramp = ramp;
@@ -47,7 +49,9 @@ class DistanceDrive {
     for (interval in intervals) {
       if (!Math.isFinite(interval.start) || !Math.isFinite(interval.end)
         || !Math.isFinite(interval.rate) || interval.start < previousEnd - 1e-12 || interval.end > pathLength + 1e-9
-        || interval.end < interval.start) throw "Distance-drive intervals must be ordered, finite and inside the path";
+        || interval.end < interval.start) {
+        throw "Distance-drive intervals must be ordered, finite and inside the path";
+      }
       previousEnd = interval.end;
       var start = Math.max(0.0, interval.start), end = Math.min(pathLength, interval.end);
       if (end - start <= 1e-12 || interval.rate == 0.0) continue;
@@ -98,7 +102,7 @@ class DistanceDrive {
   }
 
   /** d(position)/d(distance); `leaving` picks the side at a station (the rate is continuous, so it matters not). */
-  public function rateAt(distance:Float, ?leaving:Bool = true):Float {
+  public function rateAt(distance:Float, _leaving:Bool = true):Float {
     var at = locate(distance);
     if (at < 0 || at >= distances.length - 1) return at < 0 ? 0.0 : rates[rates.length - 1];
     var span = distances[at + 1] - distances[at];
@@ -144,7 +148,9 @@ class DistanceDrive {
     while (i < intervals.length) {
       var j = i;
       while (j + 1 < intervals.length
-        && Math.abs(intervals[j + 1].start - intervals[j].end) <= 1e-9) j++;
+        && Math.abs(intervals[j + 1].start - intervals[j].end) <= 1e-9) {
+        j++;
+      }
       var begin = intervals[i].start, end = intervals[j].end;
       // The ramp a run can carry: its start-up and wind-down take two ramps each, and a change inside it one.
       var shortest = end - begin;

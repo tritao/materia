@@ -50,7 +50,9 @@ class SheetRouterSheetChecks {
           var report = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
           unsafeReport = report;
           var accepted = true;
-          for (warning in report.warnings) if (warning.code == "freed_part_slipping") accepted = false;
+          for (warning in report.warnings) {
+            if (warning.code == "freed_part_slipping") accepted = false;
+          }
           if (!accepted) stock.restore(original);
           return accepted;
         }) catch (_:Exception) refused = true;
@@ -68,17 +70,19 @@ class SheetRouterSheetChecks {
         requires: ["small-hole"],
         releases: false
       });
-      for (row in 0...rows) for (column in 0...2) {
-        var id = 'panel-$row-$column';
-        contours.set(id, rectangle(0.05 + column * 0.75, 0.05 + row * (height + 0.05), 0.70, height));
-        operations.push({
-          id: id + "-profile",
-          part: id,
-          area: 0.7 * height,
-          kind: "outside",
-          requires: [],
-          releases: false
-        });
+      for (row in 0...rows) {
+        for (column in 0...2) {
+          var id = 'panel-$row-$column';
+          contours.set(id, rectangle(0.05 + column * 0.75, 0.05 + row * (height + 0.05), 0.70, height));
+          operations.push({
+            id: id + "-profile",
+            part: id,
+            area: 0.7 * height,
+            kind: "outside",
+            requires: [],
+            releases: false
+          });
+        }
       }
       var accepted:Array<{
         operation:String,
@@ -92,7 +96,9 @@ class SheetRouterSheetChecks {
         op -> {
           var checkpoint = stock.snapshot(), contour = contours.get(op.part);
           var job = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025));
-          if (op.kind == "drill") job.drill([new Vec3(1.555, 0.075, 0.018)], tool, 0.010, 0.020, 0.005, op.id, 0.003);
+          if (op.kind == "drill") {
+            job.drill([new Vec3(1.555, 0.075, 0.018)], tool, 0.010, 0.020, 0.005, op.id, 0.003);
+          }
           else {
             if (contour == null) throw 'Missing contour for ${op.part}';
             job.sheetProfile(contour,
@@ -118,7 +124,9 @@ class SheetRouterSheetChecks {
             null,
             coverage);
           var ok = true;
-          for (part in report.components) if (!part.passes) ok = false;
+          for (part in report.components) {
+            if (!part.passes) ok = false;
+          }
           if (!ok) {
             stock.restore(checkpoint);
             checkpoint.dispose();
@@ -158,8 +166,10 @@ class SheetRouterSheetChecks {
       stock.dispose();
     }
     var output = {assertions: assertions, reports: reports};
-    if (args.length > 0) std.fs.Files.writeText(args[0],
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
+    if (args.length > 0) {
+      std.fs.Files.writeText(args[0],
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
+    }
     println('Router cabinet checks passed ($assertions assertions)');
   }
 }

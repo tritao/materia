@@ -40,11 +40,17 @@ class MillCrossTable extends MachineComponent {
       ribWidth:Float = 34,
       nutSeat:Bool = true) {
     for (v in [width, thickness,
-      ribHeight, ribWidth]) if (!Math.isFinite(v) || v <= 0) throw "Table dimensions must be finite and positive";
+      ribHeight, ribWidth]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Table dimensions must be finite and positive";
+    }
     if (width < 400 || thickness < 40 || ribWidth < 34 || ribSpacing + ribWidth > depth - 12
-      || (nutSeat && ribSpacing - ribWidth < 86)) throw "Table ribs and slots need retained edge margins";
+      || (nutSeat && ribSpacing - ribWidth < 86)) {
+      throw "Table ribs and slots need retained edge margins";
+    }
     if (!Math.isFinite(depth) || !Math.isFinite(ribSpacing)
-      || depth < 200 || ribSpacing < 124) throw "Table must retain its slots, drive corridor and rib edge margins";
+      || depth < 200 || ribSpacing < 124) {
+      throw "Table must retain its slots, drive corridor and rib edge margins";
+    }
     super("MILL-CROSS-TABLE",
       "Ribbed T-slot table",
       "cast iron",
@@ -95,12 +101,14 @@ class MillCrossTable extends MachineComponent {
       tools.push(b.boxBetween(-x - 1, x + 1, y - 9, y + 9, thickness - 14, thickness - 8));
       labels.push('T-slot ${slot + slots + 1} head');
     }
-    if (seat) for (y in [-25.0, 25.0]) {
-      var at = y < 0 ? "front" : "rear";
-      tools.push(b.cylinderAlong(new Vector(20, y, 0), Vector.Z(), 3.3, 11, 41));
-      labels.push('nut bracket screw $at');
-      tools.push(b.cylinderAlong(new Vector(20, y, 0), Vector.Z(), 5.5, 33, 41));
-      labels.push('nut bracket counterbore $at');
+    if (seat) {
+      for (y in [-25.0, 25.0]) {
+        var at = y < 0 ? "front" : "rear";
+        tools.push(b.cylinderAlong(new Vector(20, y, 0), Vector.Z(), 3.3, 11, 41));
+        labels.push('nut bracket screw $at');
+        tools.push(b.cylinderAlong(new Vector(20, y, 0), Vector.Z(), 5.5, 33, 41));
+        labels.push('nut bracket counterbore $at');
+      }
     }
     return b.label(b.cutAll(body, tools, labels), seat ? "T-slots and nut bracket seat" : "T-slots");
   }

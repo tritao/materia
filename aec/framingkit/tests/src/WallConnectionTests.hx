@@ -55,7 +55,7 @@ import std.test.Expect;
   Expect.equal(clean.errors, 0);
   Expect.equal(clean.reviews, 0);
   Expect.equal(clean.verifiedPins, 70);
-  Expect.equal(clean.findings.filter(r -> r.code == "ANCHORED_PATH").length, 28);
+  Expect.equal(clean.findings.count(r -> r.code == "ANCHORED_PATH"), 28);
   final branch = frame.walls.find(r -> r.wall.id == "a4") ?? throw new Exception("Missing branch");
   final pin = branch.rivets.pop() ?? throw new Exception("Missing fastener");
   Expect.equal(new ConnectionAudit(frame).findings.exists(r -> r.code == "MISSING_FASTENER" && r.connection == pin.id),
@@ -76,15 +76,19 @@ import std.test.Expect;
     Expect.equal(audit.reviews, 0);
     final pins = [for (run in frame.walls) for (pin in run.rivets) if (pin.secondHost != "") pin];
     Expect.equal(pins.length, 30);
-    for (branch in ["a4", "a5"]) for (host in ["a2", "a3"])
-      Expect.equal(pins.filter(p -> p.id.startsWith(branch + "/fastener/cross/" + host + "/")).length, 6);
-    Expect.equal(pins.filter(p -> p.id.startsWith("a3/fastener/splice/a2/")).length, 6);
+    for (branch in ["a4", "a5"]) {
+      for (host in ["a2", "a3"])
+        Expect.equal(pins.count(p -> p.id.startsWith(branch + "/fastener/cross/" + host + "/")), 6);
+    }
+    Expect.equal(pins.count(p -> p.id.startsWith("a3/fastener/splice/a2/")), 6);
     final pin = pins[0];
     final peer = frame.walls.find(r -> r.wall.id == pin.secondHost) ?? throw new Exception("Missing host");
     final support = peer.schedule.find(e -> e.member.component.id == pin.second) ?? throw new Exception("Missing stud");
-    for (i in 0...support.operations.length) if (support.operations[i].bore?.id == pin.id) {
-      support.operations.splice(i, 1);
-      break;
+    for (i in 0...support.operations.length) {
+      if (support.operations[i].bore?.id == pin.id) {
+        support.operations.splice(i, 1);
+        break;
+      }
     }
     Expect.equal(new ConnectionAudit(frame).findings.exists(r -> r.code == "HOLE_PATTERN" && r.connection == pin.id),
       true);
@@ -97,7 +101,7 @@ import std.test.Expect;
     Expect.equal([for (run in frame.walls) for (pin in run.rivets) if (pin.secondHost != "") pin].length, 12);
     final split = WallEdit.split(joined, axis[0], 2000).unwrap();
     final restored = new ResolvedFraming(split.building);
-    Expect.equal(restored.walls.filter(r -> r.wall.steelBase == "foundation").length, 4);
+    Expect.equal(restored.walls.count(r -> r.wall.steelBase == "foundation"), 4);
     Expect.equal(new ConnectionAudit(restored).verifiedPins, 82);
   }
 }
@@ -116,8 +120,8 @@ import std.test.Expect;
     final branch = frame.walls.find(r -> r.wall.id == "a4") ?? throw new Exception("Missing branch");
     final pins = branch.rivets.filter(pin -> pin.secondHost != "");
     Expect.equal(pins.length, 12);
-    Expect.equal(pins.filter(p -> p.y == 20.5).length, 6);
-    Expect.equal(pins.filter(p -> p.y == -20.5).length, 6);
+    Expect.equal(pins.count(p -> p.y == 20.5), 6);
+    Expect.equal(pins.count(p -> p.y == -20.5), 6);
     Expect.equal(pins[0].secondHost != pins[6].secondHost, candidate == split);
   }
 }
@@ -154,8 +158,9 @@ import std.test.Expect;
     source.replace("150mm", "10mm"),
     source.replace("12mm", "21mm"),
     source.replace('"mate"', '"both"')
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
 }
 
 @:test function reversedRowsExchangeGripAndKeepBoresAligned():Void {
@@ -183,6 +188,6 @@ import std.test.Expect;
   final joined = WallEdit.join(plan, "a2", "a3").unwrap();
   final restored = new ResolvedFraming(WallEdit.split(joined, "a2", 2000).unwrap().building);
   final expected = new bimkit.core.WallFastening("R40", 400, 150, 12, "positive", "mate");
-  Expect.equal(restored.walls.filter(r -> r.wall.fastening?.same(expected) == true).length, 4);
+  Expect.equal(restored.walls.count(r -> r.wall.fastening?.same(expected) == true), 4);
   Expect.equal(new ConnectionAudit(restored).verifiedPins, 92);
 }

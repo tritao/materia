@@ -276,8 +276,12 @@ class Mesh {
     }
 
     if (totalVertices == 0) {
-      minX = minY = minZ = 0.0;
-      maxX = maxY = maxZ = 0.0;
+      minX = 0.0;
+      minY = 0.0;
+      minZ = 0.0;
+      maxX = 0.0;
+      maxY = 0.0;
+      maxZ = 0.0;
     }
     final bounds = new CadKit.Bounds();
     bounds.set_min(Geometry.vec3(minX, minY, minZ));

@@ -41,13 +41,13 @@ class ProjectedCurve {
 }
 
 /**
-	Projecting model geometry onto a sketch plane, and writing it into a sketch as fixed points and entities. Lines, and
-	circles and arcs whose axis is perpendicular to the plane, project to lines, circles and arcs; a tilted circle projects to an
-	ellipse and a curve of any other kind is not a line or circle, so they are refused with a message that says so.
-*/
+  Projecting model geometry onto a sketch plane, and writing it into a sketch as fixed points and entities. Lines, and
+  circles and arcs whose axis is perpendicular to the plane, project to lines, circles and arcs; a tilted circle projects to an
+  ellipse and a curve of any other kind is not a line or circle, so they are refused with a message that says so.
+ */
 class ExternalProjection {
   /** How long an axis is drawn (millimetres, each way from the origin): an axis is a construction line, not an infinite one. */
-  public static inline var AXIS_LENGTH:Float = 100.0;
+  public static inline final AXIS_LENGTH:Float = 100.0;
 
   /** A model edge on the sketch plane. Throws `ParametricError` for a curve that cannot be a line, circle or arc here. */
   public static function edge(edge:Shape, plane:Plane, factor:Float):ProjectedCurve {
@@ -78,7 +78,7 @@ class ExternalProjection {
   }
 
   /** All boundary loops, including holes. The callback borrows the edges only for its duration. */
-  public static function withOutline<T>(face:Shape, plane:Plane, factor:Float, use:Array<Shape>->T):T {
+  public static function withOutline<T>(face:Shape, plane:Plane, factor:Float, use:(Array<Shape>) -> T):T {
     final owned:Array<Shape> = [];
     defer {
       for (edge in owned) edge.close();
@@ -172,9 +172,10 @@ class ExternalProjection {
       else if (entity.kind == "arc") {
         final second = entity.second;
         final third = entity.third;
-        if (second != null && third != null)
+        if (second != null && third != null) {
           sketch.replaceEntity(SketchEntity.arc(id, entity.first, second, third,
             projected.clockwise, entity.construction));
+        }
       }
     }
   }

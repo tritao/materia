@@ -55,7 +55,7 @@ class OpCache {
     [a, b],
     compute);
 
-  /**
+  /*
    * `compute()` for the construction `op` (with parameter text `params`) of `inputs`: a boolean, or another pure native
    * constructor whose result is a function of its inputs' keys (a loft). The result is the canonical form, kept on disk under
    * the construction key; see the class comment. Takes no ownership of the inputs. The op name must be one that names only this
@@ -72,7 +72,9 @@ class OpCache {
   static function isMarker(bytes:Bytes):Bool {
     final marker = markerText.utf8Bytes();
     if (bytes.length != marker.length) return false;
-    for (index in 0...bytes.length) if (bytes.get(index) != marker.get(index)) return false;
+    for (index in 0...bytes.length) {
+      if (bytes.get(index) != marker.get(index)) return false;
+    }
     return true;
   }
 
@@ -153,7 +155,9 @@ class OpCache {
           throw 'persistent shape operation "$op" is stale: the stored result differs from a recomputation (a dependency is missing from its key)';
         }
         counts.verified();
-      } else store.write(diskKey, bytes);
+      } else {
+        store.write(diskKey, bytes);
+      }
     }
     canonical.key = key;
     canonical.gap = null;
@@ -196,8 +200,8 @@ class OpCache {
       shape:Shape,
       params:String,
       compute:() -> T,
-      encode:T->Bytes,
-      decode:Bytes->T):T {
+      encode:(T) -> Bytes,
+      decode:(Bytes) -> T):T {
     var store = DiskStore.process();
     var diskKey = store == null ? null : queryKey(name, module, shape, params);
     if (store == null || diskKey == null) return compute();
@@ -220,10 +224,13 @@ class OpCache {
     var bytes = encode(value);
     if (stored != null) {
       if (!same(stored,
-        bytes))
+        bytes)) {
         throw 'persistent shape query "$name" is stale: the stored answer differs from a recomputation (a dependency is missing from its key)';
+      }
       counts.queryVerified(name);
-    } else store.write(diskKey, bytes);
+    } else {
+      store.write(diskKey, bytes);
+    }
     counts.queryMiss(name, seconds);
     return value;
   }
@@ -240,7 +247,9 @@ class OpCache {
 
   static function same(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...a.length) if (a.get(index) != b.get(index)) return false;
+    for (index in 0...a.length) {
+      if (a.get(index) != b.get(index)) return false;
+    }
     return true;
   }
 
@@ -319,7 +328,7 @@ private class Counters {
   static function bucket(faces:Int):String return faces
     < 16 ? "<16 faces" : faces < 64 ? "16-63 faces" : faces < 256 ? "64-255 faces" : "256+ faces";
 
-  public function hit(faces:Int):Void {
+  public function hit(_faces:Int):Void {
     lock.acquire();
     hitCount++;
     lock.release();
@@ -341,7 +350,7 @@ private class Counters {
     lock.release();
   }
 
-  public function unkeyed(gap:String, seconds:Float, faces:Int):Void {
+  public function unkeyed(gap:String, seconds:Float, _faces:Int):Void {
     lock.acquire();
     unkeyedCount++;
     unkeyedTime += seconds;
@@ -351,21 +360,23 @@ private class Counters {
     lock.release();
   }
 
-  public function history(op:String, gap:Null<String>, seconds:Float):Void {
+  public function history(_op:String, gap:Null<String>, seconds:Float):Void {
     lock.acquire();
     if (gap != null) {
       historyUnkeyed++;
       var entry = historyGaps.get(gap);
       historyGaps.set(gap, entry == null ? new OpGap(1, seconds)
         : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
-    } else historyKeyed++;
+    } else {
+      historyKeyed++;
+    }
     historyTime += seconds;
     lock.release();
   }
 
   function queryEntry(name:String):OpQuery {
     var entry = queries.get(name);
-    return entry == null ? new OpQuery(0, 0, 0, 0.0) : entry;
+    return entry ?? new OpQuery(0, 0, 0, 0.0);
   }
 
   public function queryHit(name:String):Void {

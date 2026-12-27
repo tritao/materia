@@ -42,7 +42,9 @@ class FloorMeasure {
     if (hit == null) return null;
     var south = hit.south, north = hit.north;
     // Parts are in ascending band order. A gap must terminate the section.
-    for (p in parts) if (p.south == north && x > p.west && x < p.east) north = p.north;
+    for (p in parts) {
+      if (p.south == north && x > p.west && x < p.east) north = p.north;
+    }
     var i = parts.length;
     while (i > 0) {
       final p = parts[--i];
@@ -59,10 +61,12 @@ class FloorMeasure {
       rows.push(p.south);
       rows.push(p.north);
     }
-    if (obstacles != null) for (p in obstacles) {
-      cuts.push(new FloorSpan(p.x, p.east(), p.y, p.north()));
-      rows.push(p.y);
-      rows.push(p.north());
+    if (obstacles != null) {
+      for (p in obstacles) {
+        cuts.push(new FloorSpan(p.x, p.east(), p.y, p.north()));
+        rows.push(p.y);
+        rows.push(p.north());
+      }
     }
     for (w in walls) {
       final cut = new FloorSpan(w.left(), w.right(), w.bottom(), w.top());
@@ -72,9 +76,9 @@ class FloorMeasure {
       rows.push(cut.south);
       rows.push(cut.north);
     }
-    rows.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-    footprint.sort((a, b) -> a.west < b.west ? -1 : a.west > b.west ? 1 : 0);
-    cuts.sort((a, b) -> a.west < b.west ? -1 : a.west > b.west ? 1 : 0);
+    rows.sort((a, b) -> std.Comparison.compare(a, b));
+    footprint.sort((a, b) -> std.Comparison.compare(a.west, b.west));
+    cuts.sort((a, b) -> std.Comparison.compare(a.west, b.west));
     parts = [];
     var previous:Array<Int> = [];
     var area = 0.0, perimeter = 0.0;
@@ -83,11 +87,13 @@ class FloorMeasure {
       if (y == top) continue;
       final band:Array<FloorSpan> = [];
       // Merge touching footprint intervals before subtracting the wall union.
-      for (p in footprint) if (p.south <= y && p.north >= top) {
-        final last = band.length - 1;
-        if (last >= 0 && band[last].east == p.west)
-          band[last] = new FloorSpan(band[last].west, p.east, y, top);
-        else band.push(new FloorSpan(p.west, p.east, y, top));
+      for (p in footprint) {
+        if (p.south <= y && p.north >= top) {
+          final last = band.length - 1;
+          if (last >= 0 && band[last].east == p.west)
+            band[last] = new FloorSpan(band[last].west, p.east, y, top);
+          else band.push(new FloorSpan(p.west, p.east, y, top));
+        }
       }
       final current:Array<Int> = [];
       function emit(left:Float, right:Float):Void {
@@ -120,7 +126,9 @@ class FloorMeasure {
     areaM2 = area / 1000000.0;
     perimeterM = perimeter / 1000.0;
     var largest:Null<FloorSpan> = null;
-    for (p in parts) if (largest == null || p.area() > largest.area()) largest = p;
+    for (p in parts) {
+      if (largest == null || p.area() > largest.area()) largest = p;
+    }
     anchor = largest;
     clear = largest == null ? null : spansAt(largest.centreX(), largest.centreY());
   }

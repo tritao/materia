@@ -106,10 +106,16 @@ class Terrain {
       }
     }
     final used:Map<Int, Bool> = [];
-    for (f in faces) for (i in [f.a, f.b, f.c]) used.set(i, true);
-    for (i in 0...v.length) if (!used.exists(i)) return Err(connectivity != ""
-      ? "Every point must belong to a supplied face. Update the mesh in Code or import a replacement"
-      : "Survey points must span a surface. Check for collinear or coincident points");
+    for (f in faces) {
+      for (i in [f.a, f.b, f.c]) used.set(i, true);
+    }
+    for (i in 0...v.length) {
+      if (!used.exists(i)) {
+        return Err(connectivity != ""
+          ? "Every point must belong to a supplied face. Update the mesh in Code or import a replacement"
+          : "Survey points must span a surface. Check for collinear or coincident points");
+      }
+    }
     var mesh = faces;
     var ring:Array<Int> = [];
     final paths:Array<Array<Int>> = [];
@@ -117,8 +123,12 @@ class Terrain {
     if (boundary.trim() != "" || breaklines.trim() != "" || exclusions.trim() != "") {
       final lines = new SurveyLines(points, v, faces, connectivity != "");
       if (boundary.trim() != "") ring = try lines.path(boundary, true);
-      for (path in breaklines.split(";")) if (path.trim() != "") paths.push(try lines.path(path, false));
-      for (path in exclusions.split(";")) if (path.trim() != "") holes.push(try lines.path(path, true));
+      for (path in breaklines.split(";")) {
+        if (path.trim() != "") paths.push(try lines.path(path, false));
+      }
+      for (path in exclusions.split(";")) {
+        if (path.trim() != "") holes.push(try lines.path(path, true));
+      }
       mesh = try lines.restrict(ring, holes);
     }
     // Resolve connectivity before changing axes. Even a co-circular set
@@ -215,7 +225,9 @@ class Terrain {
           edge(f.a, f.b);
           edge(f.b, f.c);
           edge(f.c, f.a);
-        } else next.push(f);
+        } else {
+          next.push(f);
+        }
       }
       for (f in boundary) {
         final a = v[f.a], b = v[f.b];

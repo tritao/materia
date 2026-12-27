@@ -155,7 +155,9 @@ class HxonCodeIndex {
             if (!definitions.exists(idName)) definitions.set(idName, nextBlock);
           }
           braces.push(nextBlock);
-        } else braces.push(null);
+        } else {
+          braces.push(null);
+        }
       } else if (token.text == "}" && braces.length > 0) {
         final closing = braces.pop();
         if (closing != null) {
@@ -225,14 +227,18 @@ class HxonCodeIndex {
     final bytes = Bytes.ofString(text);
     final limit = byteOffset < 0 ? 0 : byteOffset.min(bytes.length);
     var count = 0;
-    for (i in 0...limit) if ((bytes.get(i) & 192) != 128) count++;
+    for (i in 0...limit) {
+      if ((bytes.get(i) & 192) != 128) count++;
+    }
     return count;
   }
 
   static function bytesBefore(bytes:Bytes, offset:Int):Int {
     if (offset <= 0) return 0;
     var count = 0;
-    for (i in 0...bytes.length) if ((bytes.get(i) & 192) != 128 && count++ == offset) return i;
+    for (i in 0...bytes.length) {
+      if ((bytes.get(i) & 192) != 128 && count++ == offset) return i;
+    }
     return bytes.length;
   }
 
@@ -276,8 +282,10 @@ class HxonCodeIndex {
         case Unit: blend(foreground, muted, 0.6);
         case Symbol: null;
       }
-      if (color != null) ranges.push(new TextPaintRun(token.start.max(start), token.end.min(end),
-        new haxeon.ui.TextStyle.TextPaint(color)));
+      if (color != null) {
+        ranges.push(new TextPaintRun(token.start.max(start), token.end.min(end),
+          new haxeon.ui.TextStyle.TextPaint(color)));
+      }
     }
     return ranges;
   }

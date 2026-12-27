@@ -34,7 +34,7 @@ class Pose {
 
   public static function load(path:String, name:String):Pose {
     var root = JsonText.parse(FileAccess.readText(path), path).asObject();
-    var poses = root == null ? null : root.array("poses");
+    var poses = root?.array("poses");
     if (poses == null) throw 'no poses array in $path';
     for (rawPose in poses) {
       var pose = rawPose.asObject();
@@ -49,7 +49,7 @@ class Pose {
   }
 
   static function floats(value:Null<std.json.JsonValue>):Array<Float> {
-    var items = value == null ? null : value.asList();
+    var items = value?.asList();
     if (items == null) return [];
     return [for (item in items) {
       var n = item.asNumber();
@@ -60,11 +60,13 @@ class Pose {
 
   static function values(value:Null<std.json.JsonValue>):Map<String, Float> {
     var result = new Map<String, Float>();
-    var obj = value == null ? null : value.asObject();
-    if (obj != null) for (entry in obj) {
-      var n = entry.value.asNumber();
-      if (n == null) throw 'expected number for ${entry.name}';
-      result.set(entry.name, n);
+    var obj = value?.asObject();
+    if (obj != null) {
+      for (entry in obj) {
+        var n = entry.value.asNumber();
+        if (n == null) throw 'expected number for ${entry.name}';
+        result.set(entry.name, n);
+      }
     }
     return result;
   }

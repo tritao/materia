@@ -22,10 +22,12 @@ class CastingAggregateReview {
 
   /** Review the castings named in `only`, or all of them. */
   public static function run(?outDir:String, ?only:Array<String>):Void {
-    var out = outDir == null ? RepositoryRoot.path("machines/flexspline-hobber/build/aggregate-review") : outDir;
+    var out = outDir ?? RepositoryRoot.path("machines/flexspline-hobber/build/aggregate-review");
     machinekit.tooling.ToolingFiles.directory(out);
-    var selected = only == null ? MILL.concat(HOBBER) : only;
-    for (id in selected) if (MILL.indexOf(id) < 0 && HOBBER.indexOf(id) < 0) throw "Unknown casting selector: " + id;
+    var selected = only ?? MILL.concat(HOBBER);
+    for (id in selected) {
+      if (!MILL.contains(id) && !HOBBER.contains(id)) throw "Unknown casting selector: " + id;
+    }
     var frame = MillProject.smallFrame();
     var entries = [
       {id: "base", document: MillMoldSetup.document(frame), options: MillMoldSetup.options(frame)},
@@ -37,52 +39,54 @@ class CastingAggregateReview {
         options: MillMoldSetup.options(frame, MillMoldSetup.MillMoldCasting.Column)
       }
     ];
-    if (selected.indexOf("plinth") >= 0) {
+    if (selected.contains("plinth")) {
       var source = new hobber.MineralCastBed(HobberSkeleton.reference()),
         document = HobberMoldSetup.document(source);
       entries.push({id: "plinth", document: document, options: HobberMoldSetup.options(document.input)});
     }
-    if (selected.indexOf("hobber-column") >= 0) {
+    if (selected.contains("hobber-column")) {
       var source = new hobber.MineralCastColumn(HobberSkeleton.reference()),
         document = HobberMoldSetup.document(source,
           HobberMoldSetup.HobberMoldCasting.Column);
       entries.push({id: "hobber-column", document: document, options: HobberMoldSetup.options(document.input)});
     }
     var summary:Array<Any> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
-    for (entry in entries) if (selected.indexOf(entry.id) >= 0) {
-      println("START aggregate source " + entry.id);
-      var plan = CastingMoldCad.plan(entry.document, entry.options),
-        spec = CastingShopRecipe.process(plan.document.recipe,
-          "aggregate-source-review");
-      var fabrication = CastingShopRecipe.fabrication();
-      var process = CastingProcessAnalysis.analyze(plan,
-        spec,
-        fabrication.gravityMps2,
-        fabrication,
-        machinekit.tooling.CastingFillAnalysis.fromPlan,
-        CastingWallReview.fromPlan);
-      var report = process.aggregate, dir = out + "/" + entry.id;
-      if (report == null) throw "Missing classified aggregate report";
-      machinekit.tooling.ToolingFiles.directory(dir);
-      var rows = ToolingProcessExport.writeAggregate(plan, report, dir);
-      if (allRows.length == 0) allRows.push(rows.groups[0]);
-      for (index in 1...rows.groups.length) allRows.push(rows.groups[index]);
-      if (allWitnesses.length == 0) allWitnesses.push(rows.witnesses[0]);
-      for (index in 1...rows.witnesses.length) allWitnesses.push(rows.witnesses[index]);
-      summary.push({
-        id: entry.id,
-        sourceFingerprint: report.sourceFingerprint,
-        failingPairs: report.groups.filter(group -> group.status
-          == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length,
-        classes: [for (kind in materia.tooling.process.AggregateGate.kinds()) {
-          kind: kind, pairs: report.groups.filter(group -> group.kind == kind).length,
-          failingPairs: report.groups.filter(group -> group.kind == kind
-            && group.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length
-        }],
-        validation: report.validation
-      });
-      if (entry.id == "base") aft(plan, frame, dir);
-      println("DONE aggregate source " + entry.id + ": " + report.failures.length + " failing locations");
+    for (entry in entries) {
+      if (selected.contains(entry.id)) {
+        println("START aggregate source " + entry.id);
+        var plan = CastingMoldCad.plan(entry.document, entry.options),
+          spec = CastingShopRecipe.process(plan.document.recipe,
+            "aggregate-source-review");
+        var fabrication = CastingShopRecipe.fabrication();
+        var process = CastingProcessAnalysis.analyze(plan,
+          spec,
+          fabrication.gravityMps2,
+          fabrication,
+          machinekit.tooling.CastingFillAnalysis.fromPlan,
+          CastingWallReview.fromPlan);
+        var report = process.aggregate, dir = out + "/" + entry.id;
+        if (report == null) throw "Missing classified aggregate report";
+        machinekit.tooling.ToolingFiles.directory(dir);
+        var rows = ToolingProcessExport.writeAggregate(plan, report, dir);
+        if (allRows.length == 0) allRows.push(rows.groups[0]);
+        for (index in 1...rows.groups.length) allRows.push(rows.groups[index]);
+        if (allWitnesses.length == 0) allWitnesses.push(rows.witnesses[0]);
+        for (index in 1...rows.witnesses.length) allWitnesses.push(rows.witnesses[index]);
+        summary.push({
+          id: entry.id,
+          sourceFingerprint: report.sourceFingerprint,
+          failingPairs: report.groups.count(group -> group.status
+            == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
+          classes: [for (kind in materia.tooling.process.AggregateGate.kinds()) {
+            kind: kind, pairs: report.groups.count(group -> group.kind == kind),
+            failingPairs: report.groups.count(group -> group.kind == kind
+              && group.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail)
+          }],
+          validation: report.validation
+        });
+        if (entry.id == "base") aft(plan, frame, dir);
+        println("DONE aggregate source " + entry.id + ": " + report.failures.length + " failing locations");
+      }
     }
     FileAccess.writeText(out + "/summary.json", ToolingCodec.canonical(summary) + "\n");
     FileAccess.writeText(out + "/aggregate-groups.csv",

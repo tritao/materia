@@ -29,7 +29,7 @@ class RuledPathTests {
     near(actual.z, z);
   }
 
-  static function rejects(action:Void->Void, fragment:String):Void {
+  static function rejects(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'expected "$fragment" in "$message"');
@@ -41,7 +41,7 @@ class RuledPathTests {
 
   static function program(ops:Array<ToolpathOp>, ?setup:Setup):ToolpathProgram return new ToolpathProgram(ops,
     new ToolLibrary(),
-    [setup == null ? new Setup("wire", p(0, 0, 0), null, frame()) : setup]);
+    [setup ?? new Setup("wire", p(0, 0, 0), null, frame())]);
 
   static function move(g:PathGeometry, feed:Float = 0.01, tolerance:Float = 0):ToolpathOp return Move(Cut,
     g,
@@ -140,14 +140,16 @@ class RuledPathTests {
     rejects(() -> {
       program([move(Line(p(0, 0, 0), p(1, 0, 0)))]);
     }, "paired station");
-    for (feed in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY])
+    for (feed in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       rejects(() -> {
         program([move(g, feed)]);
       }, "Wire feed");
-    for (tolerance in [-1.0, Math.NaN, Math.POSITIVE_INFINITY])
+    }
+    for (tolerance in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       rejects(() -> {
         program([move(g, 0.01, tolerance)]);
       }, "Wire tolerance");
+    }
     rejects(() -> {
       program([ToolLengthOffset(1, 0.1, Provenance.cam(7)), move(g)]);
     }, "tool-length");

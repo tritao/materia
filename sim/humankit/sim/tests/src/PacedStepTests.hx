@@ -4,7 +4,7 @@
  * for many ticks must leave the part on exactly the same path as smooth frames.
  */
 class PacedStepTests {
-  static inline var TICK_NS = 10000000;
+  static inline final TICK_NS = 10000000;
 
   static function trace(framePattern:Array<Int>):Array<Array<Float>> {
     var scenario = RackScenario.build();
@@ -26,10 +26,16 @@ class PacedStepTests {
     var stalled = trace([1, 1, 12, 2, 1, 7, 1, 4]);
     var count = smooth.length < stalled.length ? smooth.length : stalled.length;
     if (Math.abs(smooth.length - stalled.length)
-      > 12) throw 'Frame pattern changed the job length: ${smooth.length} vs ${stalled.length} ticks';
+      > 12) {
+      throw 'Frame pattern changed the job length: ${smooth.length} vs ${stalled.length} ticks';
+    }
     var worst = 0.0;
-    for (tick in 0...count) for (axis in 0...3) worst = Math.max(worst,
-      Math.abs(smooth[tick][axis] - stalled[tick][axis]));
+    for (tick in 0...count) {
+      for (axis in 0...3) {
+        worst = Math.max(worst,
+          Math.abs(smooth[tick][axis] - stalled[tick][axis]));
+      }
+    }
     if (worst > 1e-9) throw 'A stalled frame moved the carried part off its path by $worst m';
     println('paced stepping: ${smooth.length} ticks, stalled frames left the part path identical');
   }

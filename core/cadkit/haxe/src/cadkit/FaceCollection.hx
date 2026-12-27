@@ -1,7 +1,5 @@
 package cadkit;
 
-import cadkit.FaceQuery;
-
 /** Lazy indexed faces; no native face handles are allocated until at(). */
 class FaceCollection {
   private final owner:Shape;
@@ -18,7 +16,7 @@ class FaceCollection {
     return new Face(owner.subshape(CadKit.ShapeKind.Face, index), index);
   }
 
-  public function first(predicate:Face->Bool):Null<Face> {
+  public function first(predicate:(Face) -> Bool):Null<Face> {
     for (index in 0...count()) {
       var value = at(index), found = false;
       defer {

@@ -269,7 +269,9 @@ class HxonCodeState implements Observable {
   public function problemLine(source:String, problem:String):Null<TextSelection> {
     final position = POSITION.find(problem);
     var at = 0;
-    if (position != null) at = HxonCodeIndex.toCodepointOffset(source, Int.parse(position.group(1) ?? "").unwrapOr(0));
+    if (position != null) {
+      at = HxonCodeIndex.toCodepointOffset(source, Int.parse(position.group(1) ?? "").unwrapOr(0));
+    }
     else {
       final id = BLOCK_ID.find(problem)?.group(1);
       final block = id == null ? null : index(source).definition(id);
@@ -365,7 +367,7 @@ class HxonCodePanel implements View {
     final target = jump == null ? null : index.definition(jump);
     final targetId = target?.id;
     final selected = selectedSource(index);
-    final selectedOffset = selected == null ? null : selected.header.start;
+    final selectedOffset = selected?.header?.start;
     final reveal = code.reveal(selectionKey, selectedOffset);
     final problem = state.draftError;
     final problemLine = problem == "" ? null : code.problemLine(source, problem);
@@ -439,9 +441,11 @@ class HxonCodePanel implements View {
         }, variant: ButtonVariant.Navigation,
           labelView: messageText(message, tokens.danger, new LayoutStyle {width = LayoutAxis.grow()})),
           "Show the line with the error")));
-    } else if (state.restoredDraft) rows.push(new Keyed("restored",
-      messageText("Undo or Redo brought this text back. Choose Apply to use it, or Revert to drop it.",
-      tokens.textSecondary)));
+    } else if (state.restoredDraft) {
+      rows.push(new Keyed("restored",
+        messageText("Undo or Redo brought this text back. Choose Apply to use it, or Revert to drop it.",
+        tokens.textSecondary)));
+    }
     if (code.focusNotice != "") rows.push(new Keyed("focus-notice", messageText(code.focusNotice, tokens.accent)));
     if (state.status != "") rows.push(new Keyed("message", messageText(state.status, tokens.textPrimary)));
 
@@ -529,7 +533,7 @@ class HxonCodePanel implements View {
   }
 
   /** Always two lines, so that neither pointing at the text nor writing it moves the text. */
-  function footer(context:BuildContext, hints:HxonCodeHints, escaping focus:Void->Void):View {
+  function footer(context:BuildContext, hints:HxonCodeHints, escaping focus:() -> Void):View {
     final tokens = context.theme.tokens, code = state.code, hover = code.hover, caret = code.caret;
     final completion = hover != null || caret == null ? null : hints.complete(caret);
     final title = hover?.title ?? completion?.title ?? "Ctrl-click a reference to jump to it";
@@ -559,7 +563,9 @@ class HxonCodePanel implements View {
   function applyKeys():RootModifier {
     function route(event:UiEvent):Void {
       if (event.key != UiKey.Enter
-        || !(event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super))) return;
+        || !(event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super))) {
+        return;
+      }
       if (event.kind == UiEventKind.KeyDown) state.submit();
       event.preventDefault();
       event.stopPropagation();

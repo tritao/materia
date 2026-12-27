@@ -15,37 +15,37 @@ class FoundationDatumTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
-    == null ? frame.x : x, frame.y, z == null ? frame.z : z, frame.qx, frame.qy, frame.qz, qw == null ? frame.qw : qw);
+    ?? frame.x, frame.y, z ?? frame.z, frame.qx, frame.qy, frame.qz, qw ?? frame.qw);
   static function withDatum(d:FoundationDatum, ?id:String, ?reference:DatumReference,
       ?frame:AssemblyFrame):FoundationDatum return {
-        id: id == null ? d.id : id,
-        reference: reference == null ? d.reference : reference,
-        frame: frame == null ? d.frame : frame
+        id: id ?? d.id,
+        reference: reference ?? d.reference,
+        frame: frame ?? d.frame
       };
   static function withScheme(s:FoundationDatumScheme, ?primary:FoundationDatum, ?secondary:FoundationDatum,
       ?tertiary:FoundationDatum):FoundationDatumScheme return {
         id: s.id,
         foundationId: s.foundationId,
-        primary: primary == null ? s.primary : primary,
-        secondary: secondary == null ? s.secondary : secondary,
-        tertiary: tertiary == null ? s.tertiary : tertiary
+        primary: primary ?? s.primary,
+        secondary: secondary ?? s.secondary,
+        tertiary: tertiary ?? s.tertiary
       };
   static function withRequirement(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?permittedFinishes:Array<InterfaceFinish>, ?datumReference:String):InterfaceRequirement return {
         id: r.id,
-        geometry: geometry == null ? r.geometry : geometry,
-        route: route == null ? r.route : route,
+        geometry: geometry ?? r.geometry,
+        route: route ?? r.route,
         allowanceMm: r.allowanceMm,
         finishingProcessErrorMm: r.finishingProcessErrorMm,
-        permittedFinishes: permittedFinishes == null ? r.permittedFinishes : permittedFinishes,
+        permittedFinishes: permittedFinishes ?? r.permittedFinishes,
         positionToleranceMm: r.positionToleranceMm,
-        datumReference: datumReference == null ? r.datumReference : datumReference,
+        datumReference: datumReference ?? r.datumReference,
         relationshipIds: r.relationshipIds
       };
   static function withInsertPose(insert:FoundationDatumInsert, pose:AssemblyFrame):FoundationDatumInsert return {

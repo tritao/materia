@@ -76,7 +76,7 @@ class PlotterPin extends MachineComponent {
 
   override public function revisionFingerprint():Null<String> {
     return machinekit.component.BomRevision.fingerprint([
-      drawingNumber == null ? "PlotterPin" : drawingNumber,
+      drawingNumber ?? "PlotterPin",
       materialSpec(),
       machinekit.component.ComponentNumberKey.encode(diameter),
       machinekit.component.ComponentNumberKey.encode(length)
@@ -115,27 +115,27 @@ typedef PlotterAxisSpec = machinekit.assembly.AxisBuilder.AxisSpec;
  * The belts are drawn at their home position. The bed's travel stays clear of the rear corners.
  */
 class CoreXyPlotter extends AxisBuilder {
-  public static inline var RAIL:String = "MGN12C";
-  public static inline var BASE_WIDTH:Float = 300;
-  public static inline var BASE_DEPTH:Float = 260;
-  public static inline var BASE_TOP:Float = 8;
+  public static inline final RAIL:String = "MGN12C";
+  public static inline final BASE_WIDTH:Float = 300;
+  public static inline final BASE_DEPTH:Float = 260;
+  public static inline final BASE_TOP:Float = 8;
   /** GT2 belts, 20-tooth pulleys: pitch radius 6.366 mm. */
-  public static inline var TEETH:Int = 20;
-  public static inline var BELT_WIDTH:Float = 6;
+  public static inline final TEETH:Int = 20;
+  public static inline final BELT_WIDTH:Float = 6;
   /** Motor columns (the rear motors and the front idlers) at x = ±COLUMN_X, and the rear and front idlers at y = ±CORNER_Y. */
-  public static inline var COLUMN_X:Float = 100;
-  public static inline var CORNER_Y:Float = 90;
+  public static inline final COLUMN_X:Float = 100;
+  public static inline final CORNER_Y:Float = 90;
   /** The idler of the other belt next to each rear motor, this far in from the motor's column. */
-  public static inline var INNER_X:Float = 66;
+  public static inline final INNER_X:Float = 66;
   /** The Y rails, outside the motors. */
-  public static inline var RAIL_X:Float = 135;
-  public static inline var RAIL_LENGTH:Float = 200;
+  public static inline final RAIL_X:Float = 135;
+  public static inline final RAIL_LENGTH:Float = 200;
   /** Supply of the stepper drivers, as on most desktop machines. */
-  public static inline var SUPPLY_VOLTS:Float = 24;
+  public static inline final SUPPLY_VOLTS:Float = 24;
   /** Jerk of each axis, mm/s³: about 0.07 s to X's full acceleration. The motors state no torque slew to derive it from. */
-  public static inline var AXIS_JERK:Float = 1.0e6;
+  public static inline final AXIS_JERK:Float = 1.0e6;
   /** Pen tip height above the bed's top at (0, 0), set by the pen's length. */
-  public static inline var PEN_BASE:Float = 14;
+  public static inline final PEN_BASE:Float = 14;
 
   public final motor:NemaStepper;
   public final specs:Array<PlotterAxisSpec> = [
@@ -340,9 +340,11 @@ class CoreXyPlotter extends AxisBuilder {
       connectPorts('$driver-power', "powerSupply", entry.id == "A" ? "power1" : "power2", driver, "power");
       addMotor('motor${entry.id}', 'pulley${entry.id}-turn', 'motor${entry.id}', driver);
     }
-    for (spec in specs) setJointJerkLimit(spec.id,
-      AXIS_JERK,
-      "CoreXY plotter commissioning assumption: 1000 m/s^3, no fitted-drive rating or measured structural guarantee");
+    for (spec in specs) {
+      setJointJerkLimit(spec.id,
+        AXIS_JERK,
+        "CoreXY plotter commissioning assumption: 1000 m/s^3, no fitted-drive rating or measured structural guarantee");
+    }
   }
 
   /** A GT2 pulley of the plotter's size, bored for the motor shaft. */

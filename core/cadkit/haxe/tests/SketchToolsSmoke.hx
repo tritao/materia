@@ -13,9 +13,9 @@ import cadkit.sketch.edit.SketchKeymap;
 import cadkit.sketch.edit.SketchToolHarness;
 
 /**
-	snapping, and the drawing tools built on it (), driven by scripted
-	pointer input: what each tool puts in the draft, which constraints it infers, and how it ends.
-*/
+  snapping, and the drawing tools built on it (), driven by scripted
+  pointer input: what each tool puts in the draft, which constraints it infers, and how it ends.
+ */
 class SketchToolsSmoke {
   public static function run():Void {
     snapping();

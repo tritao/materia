@@ -65,9 +65,11 @@ class OriginalRouteRefinement {
     seen.set(key(start), true);
     seen.set(key(end), true);
     var nodes:Array<Array<Float>> = [];
-    for (q in pool) if (!seen.exists(key(q))) {
-      seen.set(key(q), true);
-      nodes.push(q);
+    for (q in pool) {
+      if (!seen.exists(key(q))) {
+        seen.set(key(q), true);
+        nodes.push(q);
+      }
     }
     nodes.sort((a, b) -> {
       var delta = distance(start, a) + distance(a, end) - distance(start, b) - distance(b, end);
@@ -78,27 +80,35 @@ class OriginalRouteRefinement {
       var a = edge(door, worlds, start, q), b = edge(door, worlds, q, end);
       if (a) fromStart.push(q);
       if (b) toEnd.push(q);
-      if (a && b) return result(worlds,
-        [start, q, end],
-        before,
-        hitsBefore,
-        "one_reviewed_waypoint");
+      if (a && b) {
+        return result(worlds,
+          [start, q, end],
+          before,
+          hitsBefore,
+          "one_reviewed_waypoint");
+      }
       if (edgeChecks >= maxEdgeChecks) break;
     }
     // Bridge two observed poses when neither alone connects the endpoints.
     var bridges:Array<{a:Array<Float>, b:Array<Float>, cost:Float}> = [];
-    for (a in fromStart) for (b in toEnd) bridges.push({
-      a: a,
-      b: b,
-      cost: distance(start, a) + distance(a, b) + distance(b, end)
-    });
-    bridges.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0);
+    for (a in fromStart) {
+      for (b in toEnd) {
+        bridges.push({
+          a: a,
+          b: b,
+          cost: distance(start, a) + distance(a, b) + distance(b, end)
+        });
+      }
+    }
+    bridges.sort((a, b) -> std.Comparison.compare(a.cost, b.cost));
     for (pair in bridges.slice(0, 64)) {
-      if (edge(door, worlds, pair.a, pair.b)) return result(worlds,
-        [start, pair.a, pair.b, end],
-        before,
-        hitsBefore,
-        "two_reviewed_waypoints");
+      if (edge(door, worlds, pair.a, pair.b)) {
+        return result(worlds,
+          [start, pair.a, pair.b, end],
+          before,
+          hitsBefore,
+          "two_reviewed_waypoints");
+      }
       if (edgeChecks >= maxEdgeChecks) break;
     }
     return {

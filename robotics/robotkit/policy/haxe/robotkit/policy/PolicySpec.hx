@@ -129,12 +129,20 @@ class PolicySpec {
     var n = joints.length;
     if (n == 0) throw 'policy spec "$name": no joints';
     if (defaultPose.length != n || kp.length != n
-      || kd.length != n) throw 'policy spec "$name": defaultPose, kp and kd need one value per joint ($n)';
+      || kd.length != n) {
+      throw 'policy spec "$name": defaultPose, kp and kd need one value per joint ($n)';
+    }
     if (!(controlPeriod > 0.0)
-      || !Math.isFinite(controlPeriod)) throw 'policy spec "$name": controlPeriod must be positive';
+      || !Math.isFinite(controlPeriod)) {
+      throw 'policy spec "$name": controlPeriod must be positive';
+    }
     if (historyLength < 1) throw 'policy spec "$name": historyLength must be at least 1';
-    for (i in 0...n) if (!Math.isFinite(defaultPose[i]) || !(kp[i] >= 0.0)
-      || !(kd[i] >= 0.0)) throw 'policy spec "$name": joint ${joints[i]} has a non-finite pose or a negative gain';
+    for (i in 0...n) {
+      if (!Math.isFinite(defaultPose[i]) || !(kp[i] >= 0.0)
+        || !(kd[i] >= 0.0)) {
+        throw 'policy spec "$name": joint ${joints[i]} has a non-finite pose or a negative gain';
+      }
+    }
     if (observation.length == 0) throw 'policy spec "$name": no observation terms';
     for (term in observation) {
       var scale = switch term {
@@ -147,7 +155,9 @@ class PolicySpec {
       };
       var size = termSize(term);
       if (scale.length != 1
-        && scale.length != size) throw 'policy spec "$name": a scale needs 1 or $size values, got ${scale.length}';
+        && scale.length != size) {
+        throw 'policy spec "$name": a scale needs 1 or $size values, got ${scale.length}';
+      }
     }
   }
 
@@ -159,10 +169,12 @@ class PolicySpec {
       case Ok(content): content;
       case Err(error): throw new Exception('policy spec: could not read $path: ${error.describe()}');
     };
-    if (path.toLowerCase().endsWith(".hxon")) return switch PolicySpecHxon.parse(text) {
-      case Ok(document): document.spec;
-      case Err(error): throw new Exception('policy spec $path: $error');
-    };
+    if (path.toLowerCase().endsWith(".hxon")) {
+      return switch PolicySpecHxon.parse(text) {
+        case Ok(document): document.spec;
+        case Err(error): throw new Exception('policy spec $path: $error');
+      };
+    }
     return parse(text);
   }
 
@@ -176,9 +188,11 @@ class PolicySpec {
     if (version != VERSION) throw 'policy spec version $version is not supported (expected $VERSION)';
     var source = new Map<String, String>();
     var sourceFields = root.object("source");
-    if (sourceFields != null) for (entry in sourceFields) {
-      var str = entry.value.asText();
-      source.set(entry.name, str == null ? Json.print(entry.value) : str);
+    if (sourceFields != null) {
+      for (entry in sourceFields) {
+        var str = entry.value.asText();
+        source.set(entry.name, str ?? Json.print(entry.value));
+      }
     }
     var io = requireObject(root, "io");
     var observation = requireArray(root, "observation");
@@ -215,10 +229,12 @@ class PolicySpec {
         kd: requireNumber(hold, "kd"),
         pose: {var pose = new Map<String, Float>();
     var poseFields = hold.object("pose");
-    if (poseFields != null) for (entry in poseFields) {
-      var num = entry.value.asNumber();
-      if (num == null) throw 'policy spec: hold pose "${entry.name}" must be a number';
-      pose.set(entry.name, num);
+    if (poseFields != null) {
+      for (entry in poseFields) {
+        var num = entry.value.asNumber();
+        if (num == null) throw 'policy spec: hold pose "${entry.name}" must be a number';
+        pose.set(entry.name, num);
+      }
     }
     pose;
     }},
@@ -293,17 +309,19 @@ class PolicySpec {
     var value = object.field(name);
     if (value == null) return fallback;
     var result = object.int(name);
-    return result == null ? fallback : result;
+    return result ?? fallback;
   }
 
   /** A JSON number or array of numbers. */
   static function floats(value:JsonValue):Array<Float> {
     var list = value.asList();
-    if (list != null) return [for (item in list) {
-      var n = item.asNumber();
-      if (n == null) throw "policy spec: expected number";
-      n;
-    }];
+    if (list != null) {
+      return [for (item in list) {
+        var n = item.asNumber();
+        if (n == null) throw "policy spec: expected number";
+        n;
+      }];
+    }
     var n = value.asNumber();
     if (n == null) throw "policy spec: expected number or array of numbers";
     return [n];

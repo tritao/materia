@@ -20,8 +20,12 @@ class PathDifferential {
       || velocity == null || velocity.length != 6 || acceleration == null || acceleration.length != 6
       || known == null || knownFirst == null || knownSecond == null || known.length != q.length
       || knownFirst.length != q.length || knownSecond.length != q.length || !Math.isFinite(differenceStep)
-      || differenceStep <= 0) throw "Differential path data must match the compiled group";
-    for (value in q) if (!Math.isFinite(value)) throw "Differential configuration must be finite";
+      || differenceStep <= 0) {
+      throw "Differential path data must match the compiled group";
+    }
+    for (value in q) {
+      if (!Math.isFinite(value)) throw "Differential configuration must be finite";
+    }
     var n = q.length, request = new mk_differential_request();
     request.set_struct_size(mk_differential_request.byteSize());
     request.set_joint_count(n);
@@ -48,14 +52,22 @@ class PathDifferential {
     function projectVector(vector:Array<Float>):Array<Float> {
       if (!freeToolAxis) return vector;
       var result = [for (_ in 0...6) 0.0];
-      for (row in 0...6) for (axis in 0...6) result[row] += rows[row][axis] * vector[axis];
+      for (row in 0...6) {
+        for (axis in 0...6) result[row] += rows[row][axis] * vector[axis];
+      }
       return result;
     }
     function projectMatrix(matrix:Array<Float>):Array<Float> {
       if (!freeToolAxis) return matrix;
       var result = [for (_ in 0...6 * n) 0.0];
-      for (row in 0...6) for (j in 0...n) for (axis in 0...6) result[row
-        * n + j] += rows[row][axis] * matrix[axis * n + j];
+      for (row in 0...6) {
+        for (j in 0...n) {
+          for (axis in 0...6) {
+            result[row
+              * n + j] += rows[row][axis] * matrix[axis * n + j];
+          }
+        }
+      }
       return result;
     }
     var jacobian = projectMatrix(originalJacobian), projectedVelocity = projectVector(velocity);

@@ -332,9 +332,7 @@ class ComponentContractTests {
       "diagnostics collect independent structural faults");
     throws(() -> structure.validateStructure(), "two parent joints");
 
-
     var unconnected = new MachineAssembly();
-
 
     unconnected.group("Test");
     unconnected.addComponent("cup", cup);
@@ -488,7 +486,7 @@ class ComponentContractTests {
 
   /** Occurrences sharing one scene definition keep all of their connectors; a clash is refused. */
   public static function assemblyPreviewSharing():Void {
-    function model(frameB:materia.assembly.AssemblyRecord.AssemblyFrame):materia.assembly.AssemblyDefinition {
+    function model(frameB:AssemblyFrame):materia.assembly.AssemblyDefinition {
       var assembly = new AssemblyModel("mm");
       assembly.add("a");
       assembly.connector("a", "shared", AssemblyFrames.axial(0, 0, 0));
@@ -528,9 +526,11 @@ private class MassTestBlock extends MachineComponent {
     super("TEST-BLOCK", "10 mm test block", "aluminium 6061", true);
     addConnector("origin", Mount, AssemblyFrames.identity());
     addConnector("right", Mount, new AssemblyFrame(20, 0, 0, 0, 0, 0, 1));
-    if (declared != null) declareMass(declared,
-      new Vector(1, 2, 3),
-      withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null);
+    if (declared != null) {
+      declareMass(declared,
+        new Vector(1, 2, 3),
+        withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null);
+    }
   }
 
   override public function hasGeometry():Bool return true;

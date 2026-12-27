@@ -88,7 +88,7 @@ class AssemblyPanel implements Observable {
   static function layerName(labels:Array<String>, index:Int):String {
     final label = labels[index].trim();
     if (label == "") return "layer " + (index + 1);
-    return labels.filter(other -> other.trim() == label).length > 1 ? label + " (layer " + (index + 1) + ")" : label;
+    return labels.count(other -> other.trim() == label) > 1 ? label + " (layer " + (index + 1) + ")" : label;
   }
 
   /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
@@ -118,10 +118,11 @@ class AssemblyPanel implements Observable {
       case "add": "Add layer";
       default: "Edit layer";
     });
-    if (mode == "new" || mode == "rename")
+    if (mode == "new" || mode == "rename") {
       rows.push(new Keyed("name",
         new TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
         onSubmit: submit)));
+    }
     if (mode != "rename") {
       rows.push(new Keyed("material",
         new TextField(material, s -> material = s, field(255), "Layer name", placeholder: "Layer name",
@@ -142,10 +143,11 @@ class AssemblyPanel implements Observable {
       new Keyed("save", new Button(mode == "new" ? "Create" : "Save", null, () -> save(editor, id))),
       new Keyed("cancel", new Button("Cancel", null, () -> base = null))
     ]);
-    if (mode == "edit" && current != null && current.layer.length > 1)
+    if (mode == "edit" && current != null && current.layer.length > 1) {
       rows.push(new Keyed("remove", new Button("Remove layer", null, () -> {
         if (editor.create(AssemblyEdit.remove(plan, id, layer))) base = null;
       })));
+    }
   }
 
   function appendAssemblyDetails(editor:ArchitectureSession, scene:EditorScene, plan:Plan,
@@ -170,10 +172,14 @@ class AssemblyPanel implements Observable {
       rows.push(new Keyed("assign",
         new Button(assigned == id ? "Assigned" : floor ? "Assign to entire level" : "Assign to selection", null,
         () -> editor.create(AssemblyEdit.assign(plan, target, id)), assigned != id)));
-    } else pushText(rows, "target",
-      custom ? "Select a wall to assign this assembly." : "Select a wall, roof or floor to assign this assembly.");
+    } else {
+      pushText(rows, "target",
+        custom ? "Select a wall to assign this assembly." : "Select a wall, roof or floor to assign this assembly.");
+    }
     var total = custom ? current.steelCore.amount : 0.0;
-    for (part in current.layer) if (part.face != "opening" && part.face != "cavity") total += part.thickness.amount;
+    for (part in current.layer) {
+      if (part.face != "opening" && part.face != "cavity") total += part.thickness.amount;
+    }
     final count = AssemblyEdit.users(plan, id);
     pushText(rows, "summary", total + " mm total · " + count + (count == 1 ? " use" : " uses"));
     pushRow(rows, "manage", [
@@ -182,9 +188,14 @@ class AssemblyPanel implements Observable {
       new Keyed("rename", new Button("Rename", null, () -> start(plan, "rename", "", current.header.labels[0], "")))
     ]);
     var order = "Roofs and floors · bottom to top";
-    for (level in plan.levels) for (wall in level.walls) if (wall.id == target)
-      order = wall.independent() ? (wall.vertical ? "Wall · east to west" : "Wall · south to north")
-      : "Wall · toward the owning room";
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        if (wall.id == target) {
+          order = wall.independent() ? (wall.vertical ? "Wall · east to west" : "Wall · south to north")
+            : "Wall · toward the owning room";
+        }
+      }
+    }
     pushText(rows, "order",
       custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
     final names = [for (part in current.layer) part.header.labels[0] ?? ""];

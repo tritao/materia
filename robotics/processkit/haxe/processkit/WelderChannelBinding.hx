@@ -10,16 +10,18 @@ class WelderChannelBinding {
   public final channels:WelderChannels;
   final outputs:WelderOutputs;
   final feedback:WelderFeedback;
-  final pollDevice:Float->Void;
+  final pollDevice:(Float) -> Void;
   var inhibited = false;
   var previousArc:Null<Bool> = null;
   var previousWire:Null<Float> = null;
   var previousVoltage:Null<Float> = null;
 
   public function new(channels:WelderChannels,
-      outputs:WelderOutputs, feedback:WelderFeedback, pollDevice:Float->Void) {
+      outputs:WelderOutputs, feedback:WelderFeedback, pollDevice:(Float) -> Void) {
     if (channels == null || outputs == null || feedback == null
-      || pollDevice == null) throw "Welder binding needs channels, outputs, feedback and a device poll";
+      || pollDevice == null) {
+      throw "Welder binding needs channels, outputs, feedback and a device poll";
+    }
     processkit.tool.WeldContract.declarations(channels.arc, channels.wireSpeed, channels.voltage);
     this.channels = channels;
     this.outputs = outputs;
@@ -28,14 +30,14 @@ class WelderChannelBinding {
   }
 
   /** Called on the process owner's clock, including while engagement or shutdown is waiting. */
-  public function update(now:Float, read:String->ProcessEventValue):WeldReading {
+  public function update(now:Float, read:(String) -> ProcessEventValue):WeldReading {
     try return updateChannels(now, read) catch (error:Exception) {
       safe();
       throw error;
     }
   }
 
-  function updateChannels(now:Float, read:String->ProcessEventValue):WeldReading {
+  function updateChannels(now:Float, read:(String) -> ProcessEventValue):WeldReading {
     var arc = switch read(channels.arc) {
       case Digital(value):
         value;
@@ -44,7 +46,9 @@ class WelderChannelBinding {
     };
     var wire = analog(read(channels.wireSpeed));
     if (inhibited) {
-      if (!arc) inhibited = false;
+      if (!arc) {
+        inhibited = false;
+      }
       else {
         arc = false;
         wire = 0.0;

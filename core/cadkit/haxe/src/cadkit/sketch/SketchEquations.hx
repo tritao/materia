@@ -3,12 +3,12 @@ package cadkit.sketch;
 import cadkit.solve.SparseRow;
 
 /**
-	Each sketch constraint kind's residual and analytic Jacobian block, side by
-	side in meaning: `residuals` and `rows` walk the same constraints in the
-	same order. Constraint subsets and shape-only evaluation are arguments, and
-	rows go through a `SketchRowWriter`, so nothing depends on hidden state
-	beyond the tangent sides and branches fixed once per solve.
-*/
+  Each sketch constraint kind's residual and analytic Jacobian block, side by
+  side in meaning: `residuals` and `rows` walk the same constraints in the
+  same order. Constraint subsets and shape-only evaluation are arguments, and
+  rows go through a `SketchRowWriter`, so nothing depends on hidden state
+  beyond the tangent sides and branches fixed once per solve.
+ */
 class SketchEquations {
   final layout:SketchLayout;
   final tangentBranches:Map<String, Bool> = new Map();
@@ -177,9 +177,10 @@ class SketchEquations {
           values.push(distXY(x[p], x[p + 1], x[o], x[o + 1]) - radius(c.first, x, c.id));
         default: throw layout.invalid("unsupported constraint kind: " + c.kind, [c.id]);
       }
-      if (hasLinearResidual(c.kind))
+      if (hasLinearResidual(c.kind)) {
         for (valueIndex in before...values.length)
           values[valueIndex] /= layout.normalizationScale;
+      }
       for (_ in before...values.length) owners.push(c.id);
     }
     return new SketchResidualSet(values:, owners:);
@@ -261,13 +262,15 @@ class SketchEquations {
   }
 
   /**
-		An arc's sweep from its start point to its end point, in (0, 2π], in the arc's own direction, and the
-		raw angle between the two radius vectors the derivative uses. `direction` is +1 counterclockwise, −1 clockwise.
-	*/
+    An arc's sweep from its start point to its end point, in (0, 2π], in the arc's own direction, and the
+    raw angle between the two radius vectors the derivative uses. `direction` is +1 counterclockwise, −1 clockwise.
+   */
   function arcSweep(id:String, x:Array<Float>, owner:String):{sweep:Float, direction:Float} {
     var e = entity(id, owner);
-    if (e.kind != "arc" || e.second == null || e.third == null) throw layout.invalid("an arc length measures an arc",
-      [owner]);
+    if (e.kind != "arc" || e.second == null || e.third == null) {
+      throw layout.invalid("an arc length measures an arc",
+        [owner]);
+    }
     var c = pointVar(e.first), s = pointVar(e.second), t = pointVar(e.third);
     var ux = x[s] - x[c], uy = x[s + 1] - x[c + 1], vx = x[t] - x[c], vy = x[t + 1] - x[c + 1];
     var turn = Math.atan2(crossXY(ux, uy, vx, vy), dotXY(ux, uy, vx, vy));
@@ -334,24 +337,26 @@ class SketchEquations {
       var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
         / Math.sqrt(dotXY(dx, dy, dx, dy));
       var storedSide = tangentSides.get(owner);
-      var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : storedSide;
+      var side:Float = storedSide ?? (signedDistance < 0 ? -1 : 1);
       var round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
         var m = pointVar(needEntityPoint(round.second, owner));
         out.push(SketchEllipse.tangentLine(x[e0], x[e0 + 1], x[e1], x[e1 + 1], x[cc], x[cc + 1],
           x[m], x[m + 1], radius(circleId, x, owner), side).v);
-      } else
+      } else {
         out.push(signedDistance - side * radius(circleId, x, owner));
+      }
     } else {
       if (first.kind == "ellipse" || first.kind == "ellipseArc" || second.kind == "ellipse"
-        || second.kind == "ellipseArc")
+        || second.kind == "ellipseArc") {
         throw layout.invalid("tangency of an ellipse is supported with a line only", [owner]);
+      }
       var ca = centerVar(aid, owner), cb = centerVar(bid, owner);
       var separation = distXY(x[ca], x[ca + 1], x[cb], x[cb + 1]);
       var firstRadius = radius(aid, x, owner);
       var secondRadius = radius(bid, x, owner);
       var storedBranch = tangentBranches.get(owner);
-      var external:Bool = storedBranch == null ? true : storedBranch;
+      var external:Bool = storedBranch ?? true;
       out.push(external
         ? separation - (firstRadius + secondRadius) : separation - Math.abs(firstRadius - secondRadius));
     }
@@ -402,12 +407,12 @@ class SketchEquations {
     out.push(dotXY(x[b] - x[a], x[b + 1] - x[a + 1], dx, dy) / length);
   }
   /**
-		Analytic Jacobian with respect to the scaled variables (x / layout.normalizationScale),
-		as sparse rows in the order `residuals` emits them, written through `w`. Each block below is
-		∂f/∂x of the unscaled residual f: linear rows are f / s with variables
-		x / s, so their entries are ∂f/∂x unchanged; angular rows are
-		dimensionless and take ∂f/∂x · s.
-	*/
+    Analytic Jacobian with respect to the scaled variables (x / layout.normalizationScale),
+    as sparse rows in the order `residuals` emits them, written through `w`. Each block below is
+    ∂f/∂x of the unscaled residual f: linear rows are f / s with variables
+    x / s, so their entries are ∂f/∂x unchanged; angular rows are
+    dimensionless and take ∂f/∂x · s.
+   */
   public function rows(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter,
       shapeOnly:Bool = false):Array<SparseRow> {
     w.reset(rowCount);
@@ -463,8 +468,9 @@ class SketchEquations {
             splineOnRow(w, x, c.first, e, c.id);
           else if (e.kind == "conic")
             conicOnRow(w, x, c.first, e, c.id);
-          else if (e.kind == "ellipse" || e.kind == "ellipseArc")
+          else if (e.kind == "ellipse" || e.kind == "ellipseArc") {
             ellipseOnRow(w, x, pointVar(c.first), needSecond(c), c.id);
+          }
           else {
             distanceRow(w, x, pointVar(c.first), pointVar(e.first), 1);
             w.entry(0, radiusVar(needSecond(c)), -1);
@@ -576,10 +582,12 @@ class SketchEquations {
       }
     }
     // Entries are with respect to x / s; a ratio is solved as itself, so its columns lose the factor s the others carry.
-    for (entry in w.rows)
-      for (e in 0...entry.index.length)
+    for (entry in w.rows) {
+      for (e in 0...entry.index.length) {
         if (layout.isRatio(entry.index[e]))
           entry.value[e] /= layout.normalizationScale;
+      }
+    }
     return w.rows;
   }
 
@@ -613,10 +621,10 @@ class SketchEquations {
   }
 
   /**
-		For line directions a and b with n = |a||b|: f = (a×b)/n when `cross`,
-		else (a·b)/n. ∂f/∂a = ∂(a×b or a·b)/∂a / n − f a/|a|², and likewise for b;
-		each direction is its second point minus its first.
-	*/
+    For line directions a and b with n = |a||b|: f = (a×b)/n when `cross`,
+    else (a·b)/n. ∂f/∂a = ∂(a×b or a·b)/∂a / n − f a/|a|², and likewise for b;
+    each direction is its second point minus its first.
+   */
   function angleRow(w:SketchRowWriter, x:Array<Float>, first:String, second:String, cross:Bool, r:Int,
       owner:String):Void {
     var e1 = entity(first, owner), e2 = entity(second, owner);
@@ -641,11 +649,11 @@ class SketchEquations {
   }
 
   /**
-		Signed distance of point p from a line through e0 along d = e1 − e0:
-		f = (p − e0)×d / |d|. `pointWeight` scales ∂f/∂p = (dy, −dx)/|d|
-		(a midpoint gives each end half). With `axisWeight` 1 the line's own
-		terms are added here; symmetric rows add them once via `pointLineAxisTerms`.
-	*/
+    Signed distance of point p from a line through e0 along d = e1 − e0:
+    f = (p − e0)×d / |d|. `pointWeight` scales ∂f/∂p = (dy, −dx)/|d|
+    (a midpoint gives each end half). With `axisWeight` 1 the line's own
+    terms are added here; symmetric rows add them once via `pointLineAxisTerms`.
+   */
   function pointLineRow(w:SketchRowWriter, x:Array<Float>, p:Int, pointWeight:Float, axisWeight:Float, lineId:String,
       r:Int,
       owner:String):Void {
@@ -699,16 +707,20 @@ class SketchEquations {
       throw layout.invalid("curvature continuity of a conic is not supported yet: use G1", [c.id]);
     if (endsA.length == 0 || endsB.length == 0 || a.id == b.id)
       throw layout.invalid("continuity joins two lines, arcs or splines", [c.id]);
-    if (endsA.indexOf(joint) < 0)
+    if (!endsA.contains(joint))
       throw layout.invalid("the joint must be an end of the first curve", [c.id]);
     // The other curve's end is the same point, or one made coincident with it.
-    var jointB:Null<String> = endsB.indexOf(joint) >= 0 ? joint : null;
-    if (jointB == null)
-      for (other in layout.constraintList)
-        if (other.kind == "coincident" && other.second != null)
-          for (end in endsB)
+    var jointB:Null<String> = endsB.contains(joint) ? joint : null;
+    if (jointB == null) {
+      for (other in layout.constraintList) {
+        if (other.kind == "coincident" && other.second != null) {
+          for (end in endsB) {
             if ((other.first == joint && other.second == end) || (other.second == joint && other.first == end))
               jointB = end;
+          }
+        }
+      }
+    }
     final foundJointB = jointB;
     if (foundJointB == null)
       throw layout.invalid("the curves do not meet at the joint", [c.id]);
@@ -719,7 +731,7 @@ class SketchEquations {
   }
 
   /** A spline's control points as coordinate lists, with where their variables start in the pose. */
-  function splineControls(e:SketchEntity, x:Array<Float>, owner:String):SplineControls {
+  function splineControls(e:SketchEntity, x:Array<Float>, _owner:String):SplineControls {
     var count = e.controls.length;
     var xs:Array<Float> = [], ys:Array<Float> = [], vars:Array<Int> = [];
     xs.reserve(count);
@@ -865,7 +877,7 @@ class SketchEquations {
       m = pointVar(needEntityPoint(e.second, owner)),
       r = radiusVar(eid);
     var storedSide = tangentSides.get(owner);
-    var side:Float = storedSide == null ? 1 : storedSide;
+    var side:Float = storedSide ?? 1;
     if (storedSide == null) {
       var signed = (x[c] - x[a]) * (x[b + 1] - x[a + 1]) - (x[c + 1] - x[a + 1]) * (x[b] - x[a]);
       side = signed < 0 ? -1 : 1;
@@ -895,7 +907,7 @@ class SketchEquations {
       var circle = entity(circleId, owner);
       pointLineRow(w, x, pointVar(circle.first), 1, 1, lineId, 0, owner);
       var storedSide = tangentSides.get(owner);
-      var side:Float = storedSide == null ? 1 : storedSide;
+      var side:Float = storedSide ?? 1;
       if (storedSide == null) {
         var e = entity(lineId, owner),
           c = pointVar(circle.first),
@@ -908,7 +920,7 @@ class SketchEquations {
     } else {
       distanceRow(w, x, pointVar(first.first), pointVar(second.first), 1);
       var storedBranch = tangentBranches.get(owner);
-      var external:Bool = storedBranch == null ? true : storedBranch;
+      var external:Bool = storedBranch ?? true;
       var ra = radiusVar(aid), rb = radiusVar(bid);
       if (external) {
         w.entry(0, ra, -1);

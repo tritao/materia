@@ -309,7 +309,7 @@ part "608-2RS Deep Groove Bearing" #brg1 {
     check(purchaseFacet != null && purchaseFacet.fields.get("part_number").match(Text("SKF-608-2RS")),
       "bearing purchasing facet attached");
 
-    final resolver:String->Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
+    final resolver:(String) -> Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
       ? Ok(stepFile) : Err('unknown asset "$asset"');
     final compiled = BlueprintCompiler.compile(bp, resolver).unwrap();
     defer compiled.close();

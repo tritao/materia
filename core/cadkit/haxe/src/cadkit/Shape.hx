@@ -1,7 +1,6 @@
 package cadkit;
 
 import CadKit;
-import cadkit.Geometry;
 import cadkit.threads.ThreadedFace;
 import cadkit.threads.Threads;
 import std.collections.ReadonlyArray;
@@ -112,7 +111,7 @@ class Shape implements std.Disposable {
   }
 
   /** Explicit shape finalization, preserving aliases and threaded-face history.
-	 * Merges redundant same-domain topology; leaves this shape unchanged. */
+   * Merges redundant same-domain topology; leaves this shape unchanged. */
   public function refined():Shape return operationShape(refineOperation());
 
   public function refineOperation():Operation {
@@ -162,7 +161,7 @@ class Shape implements std.Disposable {
   }
 
   /** Exact closest-point pairs for positive separation. The first query returns
-	 * their count; zero means the shapes touch or overlap. */
+   * their count; zero means the shapes touch or overlap. */
   public function distanceWitness(other:Shape, index:Int = 0):CadKit.DistanceWitness {
     if (index < 0) throw "Distance witness index out of range";
     return CadKit.shapeDistanceWitnessChecked(native.borrow(), other.native.borrow(), index);
@@ -343,9 +342,9 @@ class Shape implements std.Disposable {
   }
 
   /**
-		The topological names of this shape's faces, edges or vertices, indexed like `subshape(kind, index)`
-		(plans/TOPOLOGICAL_NAMING.md). Names are opaque text that survives parametric edits.
-	**/
+    The topological names of this shape's faces, edges or vertices, indexed like `subshape(kind, index)`
+    (plans/TOPOLOGICAL_NAMING.md). Names are opaque text that survives parametric edits.
+   **/
   public function elementNames(kind:CadKit.ShapeKind):ReadonlyArray<String> {
     var cached = kind == CadKit.ShapeKind.Face ? faceNames : kind == CadKit.ShapeKind.Edge
       ? edgeNames : kind == CadKit.ShapeKind.Vertex ? vertexNames : kind == CadKit.ShapeKind.Solid ? solidNames : null;
@@ -371,9 +370,9 @@ class Shape implements std.Disposable {
   }
 
   /**
-		Other names each face or solid also answers to, indexed like `elementNames`: a merge keeps the smallest name
-		and the others as aliases. Edges and vertices have none.
-	**/
+    Other names each face or solid also answers to, indexed like `elementNames`: a merge keeps the smallest name
+    and the others as aliases. Edges and vertices have none.
+   **/
   public function elementAliases(kind:CadKit.ShapeKind):ReadonlyArray<ReadonlyArray<String>> {
     var cached = kind == CadKit.ShapeKind.Face ? faceAliases : kind == CadKit.ShapeKind.Solid ? solidAliases : null;
     if (cached == null) {
@@ -385,7 +384,7 @@ class Shape implements std.Disposable {
   }
 
   function readAliases(kind:CadKit.ShapeKind):Array<Array<String>> {
-    var result:Array<Array<String>> = [for (_ in 0...subshapeCount(kind))[]];
+    var result:Array<Array<String>> = [for (_ in 0...subshapeCount(kind)) []];
     if (kind != CadKit.ShapeKind.Face && kind != CadKit.ShapeKind.Solid) return result;
     var bytes = CadKit.shapeCopyElementAliasesBytesChecked(native.borrow(), kind);
     if (bytes.length == 0) return result;
@@ -402,10 +401,10 @@ class Shape implements std.Disposable {
   }
 
   /**
-		A copy whose faces, edges or vertices are named by `ids` (one per subshape; "" keeps the current name).
-		Each id is escaped into a name. Edge and vertex names hold where faces cannot name them: boundary and
-		wire edges and their vertices.
-	**/
+    A copy whose faces, edges or vertices are named by `ids` (one per subshape; "" keeps the current name).
+    Each id is escaped into a name. Edge and vertex names hold where faces cannot name them: boundary and
+    wire edges and their vertices.
+   **/
   public function withElementNames(kind:CadKit.ShapeKind, ids:Array<String>):Shape {
     return derived(copiedAttributes(new Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))),
       true),
@@ -429,9 +428,9 @@ class Shape implements std.Disposable {
   }
 
   /**
-		`copy` with every name prefixed by `tag:`, for one instance among copies of a shape (a pattern's `i2.0`, a
-		mirror's `m`), so the copies stay distinguishable. Takes ownership of `copy`.
-	**/
+    `copy` with every name prefixed by `tag:`, for one instance among copies of a shape (a pattern's `i2.0`, a
+    mirror's `m`), so the copies stay distinguishable. Takes ownership of `copy`.
+   **/
   public static function instance(copy:Shape, tag:String):Shape {
     defer copy.close();
     var result = copy.stamped(tag, []);
@@ -530,7 +529,9 @@ class Shape implements std.Disposable {
   /** Tessellate with a linear deflection relative to this shape's size. */
   public function tessellateRelative(relativeDeflection:Float = 0.005, angularDeflection:Float = 0.5):Mesh {
     if (!Math.isFinite(relativeDeflection)
-      || relativeDeflection <= 0) throw "Relative tessellation deflection must be positive";
+      || relativeDeflection <= 0) {
+      throw "Relative tessellation deflection must be positive";
+    }
     var box = bounds(), minimum = box.get_min(), maximum = box.get_max();
     var dx = maximum.get_x() - minimum.get_x();
     var dy = maximum.get_y() - minimum.get_y();
@@ -774,7 +775,9 @@ class Shape implements std.Disposable {
   private function apartFrom(other:Shape):Bool {
     var a = extentBox(), b = other.extentBox();
     if (a == null || b == null) return false;
-    for (axis in 0...3) if (a[axis] > b[axis + 3] + 1e-3 || b[axis] > a[axis + 3] + 1e-3) return true;
+    for (axis in 0...3) {
+      if (a[axis] > b[axis + 3] + 1e-3 || b[axis] > a[axis + 3] + 1e-3) return true;
+    }
     return false;
   }
 
@@ -877,7 +880,9 @@ class Shape implements std.Disposable {
     if (key != null) {
       result.key = ShapeKey.hash("cadkit-shape/1\ncanonical\n" + key);
       result.gap = null;
-    } else result.gap = gap ?? "canonical";
+    } else {
+      result.gap = gap ?? "canonical";
+    }
     return result;
   }
 
@@ -1047,13 +1052,17 @@ class Shape implements std.Disposable {
   }
 
   private static function edgeRefs(edges:Array<Edge>):Array<CadKit.ShapeRef> {
-    if (edges == null || edges.length == 0) throw new SelectionError(SelectionErrorKind.Empty,
-      "edge finishing requires at least one selected edge");
+    if (edges == null || edges.length == 0) {
+      throw new SelectionError(SelectionErrorKind.Empty,
+        "edge finishing requires at least one selected edge");
+    }
 
     var refs:Array<CadKit.ShapeRef> = [];
     for (edge in edges) {
-      if (edge == null) throw new SelectionError(SelectionErrorKind.Invalid,
-        "edge finishing does not accept null edges");
+      if (edge == null) {
+        throw new SelectionError(SelectionErrorKind.Invalid,
+          "edge finishing does not accept null edges");
+      }
       var reference = new CadKit.ShapeRef();
       reference.set_shape(edge.borrowHandle());
       refs.push(reference);

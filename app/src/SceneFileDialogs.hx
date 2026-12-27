@@ -15,13 +15,13 @@ import std.bytes.Bytes;
 class SceneFileDialogs implements std.Disposable {
   internal final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
-  var stopPending:Null<Void->Void> = null;
+  var stopPending:Null<() -> Void> = null;
   var ticket = 0;
 
   public function new(host:DesktopUiHostContext) this.host = host;
 
   /** Native Save / Don't Save / Cancel; null asks the caller to use its fallback UI. */
-  public function confirmUnsaved(label:String, complete:Null<String>->Void):Void {
+  public function confirmUnsaved(label:String, complete:(Null<String>) -> Void):Void {
     var options = new haxeon.platform.dialog.MessageDialogOptions("Save changes to " + label + " before continuing?") {
       title = "Unsaved changes",
       kind = MessageKind.Warning,
@@ -46,7 +46,7 @@ class SceneFileDialogs implements std.Disposable {
     });
   }
 
-  public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
+  public function choose(save:Bool, current:Null<String>, complete:(Null<String>, Null<String>) -> Void):Void {
     if (save && current != null && current.endsWith(".hxon") && !current.endsWith(".part.hxon")) {
       chooseResource(true, "Save building", "Untitled.hxon", current, complete);
       return;
@@ -56,20 +56,20 @@ class SceneFileDialogs implements std.Disposable {
       save ? (part ? "Untitled.part.hxon" : "Untitled.materia") : null, current, complete, several: !save);
   }
 
-  public function chooseProjectDestination(design:std.fs.Path, complete:Null<String>->Null<String>->Void):Void {
+  public function chooseProjectDestination(design:std.fs.Path, complete:(Null<String>, Null<String>) -> Void):Void {
     final folder = design.parent();
     chooseResource(true, "Create project in the design folder or a parent folder",
-      DesignProject.designName(design) + ".project.hxon", folder == null ? null : folder.toString(), complete);
+      DesignProject.designName(design) + ".project.hxon", folder?.toString(), complete);
   }
 
   public function chooseExport(title:String,
-      suggestedName:String, complete:Null<String>->Null<String>->Void):Void chooseResource(true,
+      suggestedName:String, complete:(Null<String>, Null<String>) -> Void):Void chooseResource(true,
     title,
     suggestedName,
     null,
     complete);
 
-  public function chooseImport(title:String, complete:Null<String>->Null<String>->Void):Void chooseResource(false,
+  public function chooseImport(title:String, complete:(Null<String>, Null<String>) -> Void):Void chooseResource(false,
     title,
     null,
     null,
@@ -79,7 +79,7 @@ class SceneFileDialogs implements std.Disposable {
       title:String,
       suggestedName:Null<String>,
       current:Null<String>,
-      complete:Null<String>->Null<String>->Void,
+      complete:(Null<String>, Null<String>) -> Void,
       several:Bool = false):Void {
     var options = new haxeon.platform.dialog.FileDialogOptions();
     options.title = title;
@@ -132,14 +132,14 @@ class SceneFileDialogs implements std.Disposable {
 
   #if wasm
   /** Told the other documents that were picked together with the one that opens. */
-  public var alsoPicked:Null<Array<String>->Void> = null;
+  public var alsoPicked:Null<(Array<String>) -> Void> = null;
 
   /**
    * A browser chooser gives a picked file (a blob: URL) or a save target (a retained file handle or a download), not
    * a path. The document becomes /files/<name> in the editor's storage: a picked file is read into it first, and a
    * save target is linked to it, so the writes the editor makes there reach the user's file.
    */
-  function saveTarget(item:Resource, suggestedName:Null<String>, complete:Null<String>->Null<String>->Void):Void {
+  function saveTarget(item:Resource, suggestedName:Null<String>, complete:(Null<String>, Null<String>) -> Void):Void {
     final path = BrowserFiles.pathFor(item.displayName ?? suggestedName);
     BrowserFiles.link(path, item.uri);
     complete(path, null);
@@ -147,7 +147,7 @@ class SceneFileDialogs implements std.Disposable {
 
   /** Reads the picked files after the ones in `read`, stores all of them, and gives the one that uses the others. */
   function readPicked(items:Array<Resource>, read:Array<BrowserFiles.OpenedFile>,
-      complete:Null<String>->Null<String>->Void):Void {
+      complete:(Null<String>, Null<String>) -> Void):Void {
     if (read.length == items.length) {
       var tops:Array<String>;
       try tops = BrowserFiles.storeAll(read) catch (failure:Exception) {

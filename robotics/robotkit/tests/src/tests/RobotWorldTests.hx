@@ -20,7 +20,9 @@ class RobotWorldTests {
       if ((switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) regenerateFixtures(path);
+      })) {
+        regenerateFixtures(path);
+      }
       else if (name.endsWith(".json")) {
         var value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
         if (value == null) continue;

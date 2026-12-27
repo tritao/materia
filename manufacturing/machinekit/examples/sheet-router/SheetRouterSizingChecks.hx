@@ -22,7 +22,7 @@ class SheetRouterSizingChecks {
   static function near(a:Float, b:Float,
       label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)),
     label + ": " + a + " vs " + b);
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -87,8 +87,8 @@ class SheetRouterSizingChecks {
     }, "invalid efficiency rejected");
   }
   /** Independent one-axis reduction of the CAD sizing row, with actual assembled rack couplings.
-     * It preserves translating mass, output rotary inertia, gearbox and rotor coordinates.
-     */
+   * It preserves translating mass, output rotary inertia, gearbox and rotor coordinates.
+   */
   static function model(machine:SheetRouter, row:RouterAxisSizing, weak:Bool):RobotModel {
     var model = new RobotModel("sheet-router-Y-sizing"), base = model.addLink(new Link("base"));
     var table = model.addLink(new Link("moving"));
@@ -107,17 +107,21 @@ class SheetRouterSizingChecks {
       shaft.armature = (rating.rotorInertia + 0.00002) * 25;
       var defCouplings = definition.couplings;
       if (defCouplings == null) throw "Missing couplings";
-      for (source in defCouplings) if (source.target == shaft.id) {
-        var coupling = new JointCoupling(source.id, "y", shaft.id, source.ratio * 1000, 0);
-        var stiffness = source.stiffness, backlash = source.backlash, efficiency = source.efficiency;
-        if (stiffness == null || backlash == null || efficiency == null) throw "Missing assembled rack allowances";
-        coupling.stiffness = stiffness * 1000;
-        coupling.backlash = backlash / 1000;
-        coupling.efficiency = efficiency;
-        if (source.assumptions != null) coupling.assumptions = [for (value in source.assumptions) {
-          quantity: value.quantity, label: value.label
-        }];
-        model.addCoupling(coupling);
+      for (source in defCouplings) {
+        if (source.target == shaft.id) {
+          var coupling = new JointCoupling(source.id, "y", shaft.id, source.ratio * 1000, 0);
+          var stiffness = source.stiffness, backlash = source.backlash, efficiency = source.efficiency;
+          if (stiffness == null || backlash == null || efficiency == null) throw "Missing assembled rack allowances";
+          coupling.stiffness = stiffness * 1000;
+          coupling.backlash = backlash / 1000;
+          coupling.efficiency = efficiency;
+          if (source.assumptions != null) {
+            coupling.assumptions = [for (value in source.assumptions) {
+              quantity: value.quantity, label: value.label
+            }];
+          }
+          model.addCoupling(coupling);
+        }
       }
       var actuator = new Actuator(rating.designation + "-" + side,
         null,
@@ -153,15 +157,21 @@ class SheetRouterSizingChecks {
     near(loads[0].motors[0].rotorInertia, expectedRotor, "PlanCheck reflects joint armature to motor once");
     near(loads[0].motors[0].ratio, 5 * selected.couplings[0].ratio, "rack/reducer speed Jacobian");
     var result = checker.checkSegments(new SizingCycle(), 4, 0.3);
-    for (diagnostic in result.diagnostics) check(diagnostic.kind != ServoPeakTorque
-      && diagnostic.kind != ServoRatedTorque,
-      "selected Y passes PlanCheck full-cycle torque screen at 3 m/s²");
+    for (diagnostic in result.diagnostics) {
+      check(diagnostic.kind != ServoPeakTorque
+        && diagnostic.kind != ServoRatedTorque,
+        "selected Y passes PlanCheck full-cycle torque screen at 3 m/s²");
+    }
     options.cuttingForce = 600; // Explicit overload: reject both weak motors by name.
     var weak = new PlanCheck(model(machine,
       row, true), ["y"], options).checkSegments(new SizingCycle(), 4, 0.3),
       named = 0;
-    for (diagnostic in weak.diagnostics) if (diagnostic.kind == ServoRatedTorque
-      && diagnostic.subject.indexOf("400W") >= 0) named++;
+    for (diagnostic in weak.diagnostics) {
+      if (diagnostic.kind == ServoRatedTorque
+        && diagnostic.subject.contains("400W")) {
+        named++;
+      }
+    }
     check(named == 2, "both 400 W Y motors are rejected by name for the 600 N overloaded duty");
     options.cuttingForce = SheetRouterSizing.CUTTING_N;
     // A follower's drag is torque at that shaft, and must be divided by its motor reduction.
@@ -174,9 +184,13 @@ class SheetRouterSizingChecks {
       ["y"], options).checkSegments(new SizingCycle(), 4, 0.3),
       accuracy = false,
       assumed = false;
-    for (diagnostic in inaccurate.diagnostics) if (diagnostic.kind == Accuracy) {
-      accuracy = true;
-      for (label in diagnostic.assumed) if (label.indexOf("hinge") >= 0) assumed = true;
+    for (diagnostic in inaccurate.diagnostics) {
+      if (diagnostic.kind == Accuracy) {
+        accuracy = true;
+        for (label in diagnostic.assumed) {
+          if (label.contains("hinge")) assumed = true;
+        }
+      }
     }
     check(accuracy && assumed, "PlanCheck accuracy includes named assumed mesh/reducer/hinge allowances");
   }
@@ -216,7 +230,7 @@ class SheetRouterSizingChecks {
         var jerk = joint.limits.jerk;
         if (jerk == null) throw "Router position drive lost its stated jerk ceiling";
         near(jerk.maximum, expected, "SR4/current-loop jerk in output joint units, reducer counted once");
-        check(jerk.source.indexOf("current loop 1 kHz") >= 0 && jerk.source.indexOf("unselected/unmeasured") >= 0,
+        check(jerk.source.contains("current loop 1 kHz") && jerk.source.contains("unselected/unmeasured"),
           "drive jerk retains its explicit commissioning assumption provenance");
         stated++;
       }
@@ -254,18 +268,22 @@ class SheetRouterSizingChecks {
       var weak = LinearDriveSizing.demand(y.input,
         ServoMotor.model("GENERIC-HV-SERVO-400W").rating),
         named = false;
-      for (failure in weak.failures) if (failure.indexOf("400W") >= 0) named = true;
+      for (failure in weak.failures) {
+        if (failure.contains("400W")) named = true;
+      }
       check(named, "400 W Y fails CAD-mass duty screen by name");
       planner(machine, y);
       var definition = machine.definition(), old = machine.component("pinionXPreload"), before = 0.0;
       var defCouplings = definition.couplings;
       if (defCouplings == null) throw "Missing couplings";
-      for (coupling in defCouplings) if (coupling.id == "pinionX-rack") {
-        var stiffness = coupling.stiffness, backlash = coupling.backlash;
-        if (stiffness == null || backlash == null) throw "Missing assembled rack allowances";
-        before = stiffness;
-        near(before * 1000, xCompliance.stiffnessNPerM, "assembled compliance reaches the planner in SI");
-        near(backlash / 1000, xCompliance.backlashM, "assembled backlash reaches the planner in SI");
+      for (coupling in defCouplings) {
+        if (coupling.id == "pinionX-rack") {
+          var stiffness = coupling.stiffness, backlash = coupling.backlash;
+          if (stiffness == null || backlash == null) throw "Missing assembled rack allowances";
+          before = stiffness;
+          near(before * 1000, xCompliance.stiffnessNPerM, "assembled compliance reaches the planner in SI");
+          near(backlash / 1000, xCompliance.backlashM, "assembled backlash reaches the planner in SI");
+        }
       }
       // The router's radial preloads are carriers that hold the motor: a spring edit swaps in the same carrier on another spring.
       function respring(member:String, spring:PreloadedPinionMount):Void {
@@ -277,33 +295,42 @@ class SheetRouterSizingChecks {
       respring("pinionXPreload", new PreloadedPinionMount());
       var updatedCouplings = machine.definition().couplings;
       if (updatedCouplings == null) throw "Missing couplings";
-      for (coupling in updatedCouplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
-        != null && coupling.stiffness < before / 50,
-        "part edit rebuilds hinge stiffness");
+      for (coupling in updatedCouplings) {
+        if (coupling.id == "pinionX-rack") {
+          check(coupling.stiffness
+            != null && coupling.stiffness < before / 50,
+            "part edit rebuilds hinge stiffness");
+        }
+      }
       machine.replaceComponent("pinionXPreload", old);
       respring("pinionYLeftPreload", new PreloadedPinionMount(new ComponentValues().setNumber("springForce", 10)));
       var inadequate = SheetRouterSizing.report(machine,
         "y"),
         preloadRejected = false,
         failures = inadequate.failures;
-      for (failure in failures) if (failure.indexOf("preload:") == 0) preloadRejected = true;
+      for (failure in failures) {
+        if (failure.indexOf("preload:") == 0) preloadRejected = true;
+      }
       check(preloadRejected, "preload below reserved peak separating force is rejected");
-      for (record in machine.describe().machine.transmissions) if (record.coupling == "pinionX-rack") {
-        var saved:machinekit.assembly.MachineAssemblyDescription.TransmissionRecord =
-          std.wire.JsonWire.decode<machinekit.assembly.MachineAssemblyDescription.TransmissionRecord>(std.wire.JsonWire
-          .encode(record)).unwrap();
-        check(saved.rackReducer == record.rackReducer && saved.rackPreload == record.rackPreload,
-          "rack allowance owners survive wire roundtrip");
-        var copy = machinekit.assembly.DriveSystem.copyTransmission(record, id -> "nested/" + id);
-        check(copy.rackReducer == "nested/pinionXReducer" && copy.rackPreload == "nested/pinionXPreload",
-          "rack allowance owners survive namespace copying");
+      for (record in machine.describe().machine.transmissions) {
+        if (record.coupling == "pinionX-rack") {
+          var saved:machinekit.assembly.MachineAssemblyDescription.TransmissionRecord =
+            std.wire.JsonWire
+            .decode<machinekit.assembly.MachineAssemblyDescription.TransmissionRecord>(std.wire.JsonWire
+            .encode(record)).unwrap();
+          check(saved.rackReducer == record.rackReducer && saved.rackPreload == record.rackPreload,
+            "rack allowance owners survive wire roundtrip");
+          var copy = machinekit.assembly.DriveSystem.copyTransmission(record, id -> "nested/" + id);
+          check(copy.rackReducer == "nested/pinionXReducer" && copy.rackPreload == "nested/pinionXPreload",
+            "rack allowance owners survive namespace copying");
+        }
       }
     }
     println("Sheet router SR4: " + assertions + " assertions passed");
   }
   public static function main():Void {
     run();
-    if (std.process.Environment.arguments().indexOf("--checks-only") < 0) SheetRouterSizing.main();
+    if (!std.process.Environment.arguments().contains("--checks-only")) SheetRouterSizing.main();
   }
 }
 

@@ -39,20 +39,26 @@ class MotedisCatalog {
   static function read():MotedisSnapshot return snapshot.get(() -> {
     var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
     var object = parsed.asObject();
-    var checkedDate = object == null ? null : object.string("checkedDate");
-    return new MotedisSnapshot(MotedisProductCodec.products(parsed), checkedDate == null ? "" : checkedDate);
+    var checkedDate = object?.string("checkedDate");
+    return new MotedisSnapshot(MotedisProductCodec.products(parsed), checkedDate ?? "");
   });
 
   public static function all():ReadonlyArray<MotedisProduct> return read().products;
 
   public static function product(id:String):MotedisProduct {
-    for (row in all()) if (row.id == id || row.sku == id) return row;
+    for (row in all()) {
+      if (row.id == id || row.sku == id) return row;
+    }
     throw "Unknown Motedis product: " + id;
   }
 
   public static function categories():Array<String> {
     var result:Array<String> = [];
-    for (row in all()) for (category in row.categories) if (result.indexOf(category) < 0) result.push(category);
+    for (row in all()) {
+      for (category in row.categories) {
+        if (!result.contains(category)) result.push(category);
+      }
+    }
     std.Comparison.sort(result);
     return result;
   }
@@ -78,10 +84,12 @@ class MotedisCatalog {
   }
 
   static function matches(row:MotedisProduct, words:Array<String>, category:String):Bool {
-    if (category != "" && row.categories.indexOf(category) < 0) return false;
+    if (category != "" && !row.categories.contains(category)) return false;
     var text = (row.name + " " + row.sku + " " + row.articleNumber + " " + row.mpn + " " + row.categories.join(" ")
       + " " + [for (property in row.properties) property.name + " " + property.value].join(" ")).toLowerCase();
-    for (word in words) if (!text.contains(word)) return false;
+    for (word in words) {
+      if (!text.contains(word)) return false;
+    }
     return true;
   }
 

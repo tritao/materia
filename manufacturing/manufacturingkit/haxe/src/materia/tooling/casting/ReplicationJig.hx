@@ -100,7 +100,7 @@ class ReplicationJigCodec {
         var master:ReplicationMaster = {
           id: masterId,
           kind: kind(C.jsonString(m, "kind")),
-          body: CastingSolidCodec.snapshot(bodyRaw == null ? std.json.JsonValue.Null : bodyRaw),
+          body: CastingSolidCodec.snapshot(bodyRaw ?? std.json.JsonValue.Null),
           pose: C.jsonFrame(C.jsonField(m, "pose")),
           reference: C.jsonFrame(C.jsonField(m, "reference")),
           members: [],
@@ -113,12 +113,16 @@ class ReplicationJigCodec {
         if (masterIds.exists(master.id)) throw "Duplicate replication master: " + master.id;
         masterIds.set(master.id, true);
         if (master.finish != InterfaceFinish.JigMaster && master.finish != InterfaceFinish.RailMaster && master.finish
-          != InterfaceFinish.SurfacePlateMaster) throw "Replication master requires a physical master finish: "
-          + master.id;
-        if (master.kind == ReplicationMasterKind.Rail && master.finish != InterfaceFinish.RailMaster || master.kind
-          == ReplicationMasterKind.SurfacePlate && master.finish != InterfaceFinish.SurfacePlateMaster || master.kind
+          != InterfaceFinish.SurfacePlateMaster) {
+          throw "Replication master requires a physical master finish: "
+            + master.id;
+        }
+        if ((master.kind == ReplicationMasterKind.Rail && master.finish != InterfaceFinish.RailMaster) || (master.kind
+          == ReplicationMasterKind.SurfacePlate && master.finish != InterfaceFinish.SurfacePlateMaster) || (master.kind
           != ReplicationMasterKind.Rail && master.kind != ReplicationMasterKind.SurfacePlate && master.finish
-          != InterfaceFinish.JigMaster) throw "Replication master kind conflicts with its finish: " + master.id;
+          != InterfaceFinish.JigMaster)) {
+          throw "Replication master kind conflicts with its finish: " + master.id;
+        }
         for (value in bounded(m, "members", 512)) {
           var member = Relationships.readMember(value), key = Relationships.memberKey(member);
           if (members.exists(key)) throw "Ambiguous replication jig member: " + key;
@@ -184,7 +188,9 @@ class ReplicationJigCodec {
   static function reference(row:std.json.JsonObject, name:String):String {
     var result = C.jsonString(row, name);
     if (result.trim() == "" || result.byteLength() > 2048
-      || materia.assembly.AssemblyCodec.containsNul(result)) throw "Invalid replication reference: " + name;
+      || materia.assembly.AssemblyCodec.containsNul(result)) {
+      throw "Invalid replication reference: " + name;
+    }
     return result;
   }
   static function optionalReference(row:std.json.JsonObject,

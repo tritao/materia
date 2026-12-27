@@ -68,7 +68,7 @@ typedef InsertHole = {
   var thread:Null<InsertThread>;
   var tapDrill:Null<Float>;
   /** Full-thread endpoint measured from the entry face, excluding blind-tap
-	 * runout. A counterbore removes the beginning of that threaded interval. */
+   * runout. A counterbore removes the beginning of that threaded interval. */
   var threadDepth:Null<Float>;
   /** ISO 273 medium bolt-clearance diameter, resolved by the source design. */
   var clearanceDiameter:Float;
@@ -86,7 +86,9 @@ class InsertHoleCodec {
   public static function threadLimits(hole:InsertHole):{minEngagement:Float, minTipGap:Float} {
     var threaded = hole.limits.threaded;
     if (hole.thread == null
-      || threaded == null) throw "Threaded hole requires resolved engagement and tip gap: " + hole.id;
+      || threaded == null) {
+      throw "Threaded hole requires resolved engagement and tip gap: " + hole.id;
+    }
     return threaded;
   }
 
@@ -144,33 +146,47 @@ class InsertHoleCodec {
       ids.set(h.id, true);
       materia.assembly.AssemblyCodec.validateFrame(h.frame);
       if (!Math.isFinite(h.diameter + h.depth)
-        || h.diameter <= 0 || h.depth <= 0) throw "Invalid insert hole dimensions";
+        || h.diameter <= 0 || h.depth <= 0) {
+        throw "Invalid insert hole dimensions";
+      }
       if (h.extent != Through && h.extent != Blind) throw "Invalid insert hole extent";
-      if (!Math.isFinite(h.clearanceDiameter) || h.clearanceDiameter < (h.thread
-        == null ? h.diameter : h.thread.majorDiameter)) throw "Invalid insert bolt clearance diameter: " + h.id;
+      if (!Math.isFinite(h.clearanceDiameter) || h.clearanceDiameter < (h.thread?.majorDiameter ?? h.diameter))
+        throw "Invalid insert bolt clearance diameter: " + h.id;
       var thread = h.thread;
       if (thread != null) {
         if (thread.designation == "" || thread.toleranceClass == ""
-          || thread.majorDiameter <= 0 || thread.pitch <= 0 || thread.starts < 1) throw "Invalid insert thread";
+          || thread.majorDiameter <= 0 || thread.pitch <= 0 || thread.starts < 1) {
+          throw "Invalid insert thread";
+        }
         if (h.threadDepth == null
-          || h.threadDepth <= 0 || h.threadDepth > h.depth) throw "Invalid usable insert thread depth: " + h.id;
+          || h.threadDepth <= 0 || h.threadDepth > h.depth) {
+          throw "Invalid usable insert thread depth: " + h.id;
+        }
         var counterbore = h.counterbore;
-        var threadStart = counterbore == null ? 0.0 : counterbore.depth;
+        var threadStart = counterbore?.depth ?? 0.0;
         if (threadLimits(h).minEngagement
-          > threadDepth(h) - threadStart + 1e-8) throw "Insert thread cannot meet engagement rule: " + h.id;
+          > threadDepth(h) - threadStart + 1e-8) {
+          throw "Insert thread cannot meet engagement rule: " + h.id;
+        }
         if (!thread.internal || h.tapDrill == null || h.tapDrill <= 0 || h.tapDrill >= thread.majorDiameter
-          || Math.abs(h.tapDrill - h.diameter) > 1e-8) throw "Invalid insert tapping geometry";
+          || Math.abs(h.tapDrill - h.diameter) > 1e-8) {
+          throw "Invalid insert tapping geometry";
+        }
       } else if (h.tapDrill != null || h.threadDepth != null) throw "Tap drill requires a thread specification";
       var r = h.relief;
       if (r != null) {
         if (thread == null || h.extent != Blind || h.counterbore != null
           || r.start <= 0 || r.start >= h.depth || Math.abs(r.start - threadDepth(h)) > 1e-8
-          || r.diameter <= thread.majorDiameter) throw "Invalid insert thread relief: " + h.id;
+          || r.diameter <= thread.majorDiameter) {
+          throw "Invalid insert thread relief: " + h.id;
+        }
       }
       var cb = h.counterbore;
       if (cb != null) {
         if (!Math.isFinite(cb.diameter + cb.depth)
-          || cb.diameter <= h.diameter || cb.depth <= 0 || cb.depth >= h.depth) throw "Invalid insert counterbore";
+          || cb.diameter <= h.diameter || cb.depth <= 0 || cb.depth >= h.depth) {
+          throw "Invalid insert counterbore";
+        }
       }
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -219,7 +235,7 @@ class InsertHoleCodec {
       if (!Math.isFinite(pair.value) || pair.value <= 0) throw "Invalid insert hole limit: " + pair.name;
     }
     var overridesRaw = CastingRecordCodec.jsonField(obj, "overrides");
-    var rows = overridesRaw == null ? null : overridesRaw.asList();
+    var rows = overridesRaw?.asList();
     if (rows == null) throw "Invalid insert hole limit overrides";
     var seen = new Map<String, Bool>();
     for (rowValue in rows) {
@@ -227,19 +243,21 @@ class InsertHoleCodec {
       CastingRecordCodec.jsonFields(row, ["name", "value"]);
       var name = CastingRecordCodec.jsonString(row, "name"), value = CastingRecordCodec.jsonNumber(row, "value");
       var expected:Null<Float> = switch name {
-        case "minEngagement": result.threaded == null ? null : result.threaded.minEngagement;
-        case "minTipGap": result.threaded == null ? null : result.threaded.minTipGap;
+        case "minEngagement": result.threaded?.minEngagement;
+        case "minTipGap": result.threaded?.minTipGap;
         case "minBack": result.minBack;
         case "minWall": result.minWall;
         case "minClearance": result.minClearance;
         default: null;
       };
-      if ((threaded ? ["minEngagement", "minTipGap", "minBack", "minWall", "minClearance"] : [
+      if (!(threaded ? ["minEngagement", "minTipGap", "minBack", "minWall", "minClearance"] : [
         "minBack",
         "minWall",
         "minClearance"
-      ]).indexOf(name) < 0 || seen.exists(name)
-        || expected == null || value != expected) throw "Inconsistent insert hole limit override: " + name;
+      ]).contains(name) || seen.exists(name)
+        || expected == null || value != expected) {
+        throw "Inconsistent insert hole limit override: " + name;
+      }
       seen.set(name, true);
       result.overrides.push({name: name, value: value});
     }

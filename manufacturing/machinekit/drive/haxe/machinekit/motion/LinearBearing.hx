@@ -66,8 +66,10 @@ class LinearBearing extends MachineComponent {
 
   private function new(spec:LinearBearingSpec, codeOnly:Bool = false) {
     if (!(spec.boreDiameter > 0) || !(spec.outerDiameter > spec.boreDiameter)
-      || !(spec.length > 0)) throw 'Linear bearing ${spec.designation} has inconsistent dimensions';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-BEARING", spec) : spec.designation,
+      || !(spec.length > 0)) {
+      throw 'Linear bearing ${spec.designation} has inconsistent dimensions';
+    }
+    super(codeOnly ? MachineComponent.customDesignation("LINEAR-BEARING", spec) : spec.designation,
       'Linear ball bearing ${spec.designation}',
       "steel",
       codeOnly);
@@ -95,8 +97,10 @@ class LinearBearing extends MachineComponent {
     section.line(rimInner, 0).line(rimInner, rimWidth).line(outer, rimWidth).to("outside", outer,
       l - rimWidth).line(rimInner, l - rimWidth)
       .line(rimInner, l);
-    if (seals) section.line(sealOuter, l).line(sealOuter, l - sealWidth).line(sealInner, l - sealWidth).line(sealInner,
-      l);
+    if (seals) {
+      section.line(sealOuter, l).line(sealOuter, l - sealWidth).line(sealInner, l - sealWidth).line(sealInner,
+        l);
+    }
     return b.label(section.line(bore, l).close("bore").turned(b), "Bearing");
   }
 
@@ -112,7 +116,7 @@ class LinearBearing extends MachineComponent {
 
   /** Cylindrical carriage seat tool for this bearing and housing fit. */
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
-    var seatDepth = depth == null ? length : depth;
+    var seatDepth = depth ?? length;
     if (!(seatDepth > 0) || !Math.isFinite(seatDepth)) throw "Linear bearing housing seat depth must be positive";
     return PartRecordings.evaluate(b -> b.cylinderZ(housingSeatDiameter(fit) / 2, 0, seatDepth));
   }

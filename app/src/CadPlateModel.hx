@@ -58,12 +58,12 @@ class CadPlateHoleEdit {
 
 /** Typed application boundary around a CadKit mounting-plate feature graph. */
 class CadPlateModel implements CadSessionModel {
-  public static inline var WIDTH:String = "plate.width";
-  public static inline var HEIGHT:String = "plate.height";
-  public static inline var THICKNESS:String = "plate.thickness";
-  public static inline var HOLE_DIAMETER:String = "hole.diameter";
-  public static inline var HOLE_X:String = "hole.offsetx";
-  public static inline var HOLE_Y:String = "hole.offsety";
+  public static inline final WIDTH:String = "plate.width";
+  public static inline final HEIGHT:String = "plate.height";
+  public static inline final THICKNESS:String = "plate.thickness";
+  public static inline final HOLE_DIAMETER:String = "hole.diameter";
+  public static inline final HOLE_X:String = "hole.offsetx";
+  public static inline final HOLE_Y:String = "hole.offsety";
 
   public final document:Document;
   var lastTessellationSeconds:Float = 0;
@@ -129,14 +129,16 @@ class CadPlateModel implements CadSessionModel {
   public function featureNames():Array<String> {
     var result:Array<String> = [];
     for (index in 0...document
-      .featureCount()) if (document.featureAt(index).active) result.push(document.featureAt(index).serializationType());
+      .featureCount()) {
+      if (document.featureAt(index).active) result.push(document.featureAt(index).serializationType());
+    }
     return result;
   }
 
   /** Read tree labels from the persisted graph without allocating CAD shapes per UI frame. */
   public static function featureNamesInGraph(graph:String):Array<String> {
     var root = JsonText.parse(graph, "the CAD graph").asObject();
-    var features = root == null ? null : root.array("features");
+    var features = root?.array("features");
     if (features == null) throw "CAD graph has no features";
     var result:Array<String> = [];
     for (feature in features) {
@@ -161,7 +163,9 @@ class CadPlateModel implements CadSessionModel {
     var parameters = parameters();
     if (!Math.isFinite(diameterMetres) || diameterMetres <= 0 || !Math.isFinite(xMetres) || !Math.isFinite(yMetres)
       || Math.abs(xMetres) + diameterMetres / 2 >= parameters.width / 2 || Math.abs(yMetres) + diameterMetres / 2
-      >= parameters.height / 2) throw new ParametricError("Hole must fit inside the plate");
+      >= parameters.height / 2) {
+      throw new ParametricError("Hole must fit inside the plate");
+    }
     var source = document.outputFeature();
     var top = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     var scale = 1.0 / CadSceneGeometry.METRES_PER_MILLIMETRE;
@@ -205,7 +209,9 @@ class CadPlateModel implements CadSessionModel {
     }
     var previous = document.featureById(edit.previousOutputId);
     if (hole == null
-      || cut == null || previous == null) throw new ParametricError("hole edit references are unresolved");
+      || cut == null || previous == null) {
+      throw new ParametricError("hole edit references are unresolved");
+    }
     var transaction = document.beginTransaction();
     try {
       document.setFeatureActive(hole, active);

@@ -98,7 +98,7 @@ class InsertionPresentation {
       material = made;
       shown = draft;
     } catch (error:Exception) {
-      if (nextMaterial != null) nextMaterial.dispose();
+      nextMaterial?.dispose();
       nextGeometry.dispose();
       throw error;
     }

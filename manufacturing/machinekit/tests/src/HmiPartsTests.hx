@@ -79,13 +79,15 @@ class HmiPartsTests {
     var bodies = part.expand();
     if (bodies == null) return;
     var carried = 0;
-    for (b in bodies.components()) for (p in b.component.ports()) {
-      carried++;
-      var connector = p.connector;
-      if (connector == null) throw '$name: ${b.id} port ${p.name} has no connector';
-      near(b.component.connector(connector).frame.z,
-        part.connector(connector).frame.z,
-        '$name: ${b.id} keeps the frame');
+    for (b in bodies.components()) {
+      for (p in b.component.ports()) {
+        carried++;
+        var connector = p.connector;
+        if (connector == null) throw '$name: ${b.id} port ${p.name} has no connector';
+        near(b.component.connector(connector).frame.z,
+          part.connector(connector).frame.z,
+          '$name: ${b.id} keeps the frame');
+      }
     }
     check(carried == ports.length, '$name: the bodies carry every port once, $carried');
   }
@@ -98,14 +100,17 @@ class HmiPartsTests {
       if (!type.id.startsWith("machinekit.hmi.")) continue;
       var base:MachineComponent = type.create(new ComponentValues());
       var variants:Array<ComponentValues> = [base.values()];
-      for (parameter in type.parameters()) switch parameter.type {
-        case Choice(options):
-          for (option in options) variants.push(base.values().setToken(parameter.name, option));
-        case CatalogDesignation(index):
-          for (designation in index.designations()) variants.push(base.values().setToken(parameter.name, designation));
-        case Bool:
-          variants.push(base.values().setBoolean(parameter.name, !base.values().boolean(parameter.name)));
-        case _:
+      for (parameter in type.parameters()) {
+        switch parameter.type {
+          case Choice(options):
+            for (option in options) variants.push(base.values().setToken(parameter.name, option));
+          case CatalogDesignation(index):
+            for (designation in index.designations())
+              variants.push(base.values().setToken(parameter.name, designation));
+          case Bool:
+            variants.push(base.values().setBoolean(parameter.name, !base.values().boolean(parameter.name)));
+          case _:
+        }
       }
       for (values in variants) {
         var component = type.create(values);
@@ -150,9 +155,10 @@ class HmiPartsTests {
     }
     checkRecipes();
     var registry = HmiComponents.registry();
-    for (id in ["hand-wheel", "emergency-stop", "rotary-switch", "push-button", "oled-module"])
+    for (id in ["hand-wheel", "emergency-stop", "rotary-switch", "push-button", "oled-module"]) {
       check(registry.category("machinekit.hmi." + id) == "Operator controls",
         'machinekit.hmi.$id is filed under Operator controls');
+    }
 
     var yumo = PartPresets.yumoIsm6045(),
       vallder = PartPresets.vallderMpg(),
@@ -208,7 +214,7 @@ class HmiPartsTests {
       "Wheel designations");
     var yumoMeta = ControlCatalogs.wheels().metadata(ControlCatalogs.YUMO);
     var yumoVerified = yumoMeta.verifiedFields;
-    check(yumoVerified != null && yumoVerified.indexOf("studCircleDiameter") >= 0
+    check(yumoVerified != null && yumoVerified.contains("studCircleDiameter")
       && yumoMeta.conformance == NominalEnvelope,
       "Wheel provenance");
     check(ControlCatalogs.eStops().metadata(ControlCatalogs.EAO).standard == "EN 60947-5-5", "Compact E-stop standard");

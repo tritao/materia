@@ -17,7 +17,7 @@ class SceneWireCuttingTests {
     if (!ok) throw message;
   }
 
-  static function refuses(action:Void->Void, message:String, ?fragment:String):Void {
+  static function refuses(action:() -> Void, message:String, ?fragment:String):Void {
     var error = "";
     try action() catch (caught:Exception) error = '$caught';
     check(error != "" && (fragment == null || error.contains(fragment)), message + ": " + error);
@@ -108,7 +108,7 @@ class SceneWireCuttingTests {
       },
       mach3: {
         axisLetters: ["X", "Y", "Z", "A"],
-        workOffsets: [for (i in 0...6)[i * 0.01, 0.0, 0.0, 0.0]],
+        workOffsets: [for (i in 0...6) [i * 0.01, 0.0, 0.0, 0.0]],
         fullScaleS: 1000.0,
         fullScaleWatts: 100.0,
         powerScale: "voltage",
@@ -226,7 +226,7 @@ class SceneWireCuttingTests {
         };
 
     function withProg(p:materia.project.SceneWireCutting.SceneWireProgram, ?source:String, ?stocks:Array<String>,
-        ?target:String, ?controller:Null<materia.project.SceneArtifact.SceneArtifactController>,
+        ?target:String, ?controller:materia.project.SceneArtifact.SceneArtifactController,
         clearController:Bool = false, ?controllerId:String):materia.project.SceneWireCutting.SceneWireProgram return {
           source: source ?? p.source,
           stocks: stocks ?? p.stocks,
@@ -237,13 +237,12 @@ class SceneWireCuttingTests {
         };
 
     function withTower(t:materia.project.SceneWireCutting.SceneWireTower, ?plane:Float, ?x0:Float, ?z0:Float,
-        ?mount:materia.project.SceneArtifact.SceneArtifactPlace):materia.project.SceneWireCutting
-      .SceneWireTower return {
-        plane: plane ?? t.plane,
-        x0: x0 ?? t.x0,
-        z0: z0 ?? t.z0,
-        mount: mount ?? t.mount
-      };
+        ?mount:materia.project.SceneArtifact.SceneArtifactPlace):SceneWireCutting.SceneWireTower return {
+          plane: plane ?? t.plane,
+          x0: x0 ?? t.x0,
+          z0: z0 ?? t.z0,
+          mount: mount ?? t.mount
+        };
 
     function withWire(w:SceneCuttingWire, ?id:String, ?spring:String,
         ?left:materia.project.SceneWireCutting.SceneWireTower,
@@ -317,7 +316,7 @@ class SceneWireCuttingTests {
           cvTolerance: cvTolerance ?? m.cvTolerance
         };
 
-    function invalid(change:SceneWireCutting->SceneWireCutting, message:String):Void {
+    function invalid(change:(SceneWireCutting) -> SceneWireCutting, message:String):Void {
       var item = fixture();
       var job = item.wireCutting;
       if (job == null) throw "wire fixture has no job";
@@ -443,7 +442,7 @@ class SceneWireCuttingTests {
     invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, null, 1000.0)),
       "S range cannot exceed supply volts");
 
-    var competing:Array<SceneArtifactData->SceneArtifactData> = [
+    var competing:Array<(SceneArtifactData) -> SceneArtifactData> = [
       (item:SceneArtifactData) -> withData(item, null, {
         source: "M2",
         axes: ["x", "y", "u"],
@@ -538,7 +537,9 @@ class SceneWireCuttingTests {
       badSlotFloat,
       badAssumed,
       missingHeatTransfer
-    ]) refuses(() -> SceneWireCuttingCodec.decode(bad), "malformed or incomplete wire payload rejected");
+    ]) {
+      refuses(() -> SceneWireCuttingCodec.decode(bad), "malformed or incomplete wire payload rejected");
+    }
 
     var coupledBase = fixture();
     var coupledDefinition = coupledBase.assemblyDefinition;

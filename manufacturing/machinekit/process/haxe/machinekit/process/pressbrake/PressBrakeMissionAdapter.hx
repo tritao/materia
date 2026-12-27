@@ -43,28 +43,35 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
 
   public function bendSkill(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation {
     var job = step.bend, at = step.at, motion = host.project.machineMotion();
-    var configured = motion == null ? null : motion.pressBrake;
-    var binding = configured == null ? null : configured.bending;
+    var configured = motion?.pressBrake;
+    var binding = configured?.bending;
     var write = host.signals.valueWriter();
     if (job == null || at == null || configured == null || binding == null || write == null
-      || !host.signals.hasWiredInput())
+      || !host.signals.hasWiredInput()) {
       throw "Bend mission lost its stock definition, mounted frame, installed press or typed wire bus";
+    }
     final bendJob = job;
     final bendAt = at;
     var controller = configured.controllerId, definition = host.project.assemblyDefinition();
     if (controller == null || definition == null || host.mission.controllerId == null)
       throw "Bend mission needs explicit robot and press controller owners";
     var wires = host.project.signals();
-    for (channel in PressBrakeChannels.requestDeclarations())
+    for (channel in PressBrakeChannels.requestDeclarations()) {
       if ([
         for (wire in wires) if (wire.name == channel.id && wire.from.controller == host.mission.controllerId
           && wire.to.controller == controller) wire
-      ].length != 1) throw 'Bend mission has no unique robot-to-press wire "${channel.id}"';
-    for (channel in PressBrakeChannels.declarations(configured.extraction != null))
+      ].length != 1) {
+        throw 'Bend mission has no unique robot-to-press wire "${channel.id}"';
+      }
+    }
+    for (channel in PressBrakeChannels.declarations(configured.extraction != null)) {
       if ([
         for (wire in wires) if (wire.name == channel.id && wire.from.controller == controller
           && wire.to.controller == host.mission.controllerId) wire
-      ].length != 1) throw 'Bend mission has no unique press-to-robot wire "${channel.id}"';
+      ].length != 1) {
+        throw 'Bend mission has no unique press-to-robot wire "${channel.id}"';
+      }
+    }
     var pressId = AssemblyRobot.idFor(definition, controller);
     var presses = [for (candidate in host.cellRobots) if (candidate.robot.id() == pressId) candidate];
     if (presses.length != 1) throw "Bend mission has no unique runtime for its press controller";
@@ -134,8 +141,8 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       job.registrationEntry[1],
       job.registrationEntry[2]),
       contactGrip.rotation()).compose(gripFromTcp);
-    var clampWork:Null<Void->Skill> = null;
-    var clampObserved:Null<Void->Bool> = null;
+    var clampWork:Null<() -> Skill> = null;
+    var clampObserved:Null<() -> Bool> = null;
     var nextGripRecord = job.clampRegrip;
     if (nextGripRecord != null) {
       var nextGrip = new SheetGrip(nextGripRecord.wall,
@@ -210,12 +217,18 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     return new BendMissionSkill(bendRunner, stroke, device, () -> {
       for (contact in press.runtime.contacts()) {
         if (!contact.active || contact.distance > 0 || contact.linkIndex != ramLink
-          || contact.otherKind != RobotContactOtherKind.Object) continue;
+          || contact.otherKind != RobotContactOtherKind.Object) {
+          continue;
+        }
         var local = pressFromWorld.transformPointVec(contact.position);
         if (Math.abs(local.x * 1000 - bendJob.orientation.bedCenterMm) > length / 2 + source.thickness()
           || Math.abs(local.y * 1000 - station.punchLineYmm) > tooling.punchRadius + source.thickness()
-          + records[0].maximumErrorMm) continue;
-        for (part in bendStock.physicalParts()) if (part.object.handle.rawValue == contact.otherObject) return true;
+          + records[0].maximumErrorMm) {
+          continue;
+        }
+        for (part in bendStock.physicalParts()) {
+          if (part.object.handle.rawValue == contact.otherObject) return true;
+        }
       }
       return false;
     });

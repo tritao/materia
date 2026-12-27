@@ -12,8 +12,8 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import hobber.HobberDrives.HobberDriveAxis;
 
-/** GE-X-fixed-drive-bar; owns its stock, interfaces and manufacturing route. */
 /**
+ * GE-X-fixed-drive-bar; owns its stock, interfaces and manufacturing route.
  * A ground pad bar under a ball-screw support (X or Z, fixed or floating end): bolted to its cast-in seat, carrying the support
  * on its far face. Recorded in its own frame, the pad face against the casting (`frameFor`): +X along the screw, +Z into the
  * bar towards the support.
@@ -31,7 +31,7 @@ class HobberDriveBar extends HobberMadePart {
     ? HobberDrives.x(HobberSkeleton.reference()) : HobberDrives.z(HobberSkeleton.reference())).requirements()));
 
   /** The bar's own frame in the part datum frame: its pad face against the casting. */
-  public static function frameFor(axis:HobberDriveAxis, support:String):materia.assembly.AssemblyRecord.AssemblyFrame
+  public static function frameFor(axis:HobberDriveAxis, support:String):AssemblyFrame
     return HobberPadBolts.face(axis, support).frame;
   /** Width of the ground flat bar a drive pad is sawn from. */
   public static inline final PAD_WIDTH = HobberDrives.PAD_WIDTH;
@@ -78,7 +78,7 @@ class HobberDriveBar extends HobberMadePart {
   }
   /** The face frame of the nut block's base end on its carrier (this part's frame; `origin` is the part frame's origin in the work frame). */
   public static function nutBlockFrame(axis:HobberDriveAxis,
-      origin:Array<Float>):materia.assembly.AssemblyRecord.AssemblyFrame {
+      origin:Array<Float>):AssemblyFrame {
     var block = HobberDrives.nutBlock(axis, new machinekit.motion.BallNut()),
       pose = HobberDrives.nutBlockPose(axis, new machinekit.motion.BallNut());
     var at = F.transformPoint(pose, 0, -block.centreHeight, block.thickness / 2),
@@ -104,7 +104,7 @@ class HobberDriveBar extends HobberMadePart {
   public static inline final NUT_PIN_DEPTH = 8.0;
   /** The dowels of the supports on a pad or bracket: each support's two, the seat's half of `SupportedScrewDrive.dowelPoints` (the foot's half is the support's own). */
   public static function padPins(axis:HobberDriveAxis, supports:Array<String>, thickness:Float,
-      ?clip:Array<Float>):Array<machinekit.component.BoltedFace.PinnedFace> {
+      ?clip:Array<Float>):Array<PinnedFace> {
     var faces = [];
     for (support in supports) {
       var holes = [for (h in HobberDrives.seatRouteHoles(axis, support)) if (h.kind == "dowel") h];
@@ -188,8 +188,10 @@ class HobberDriveBar extends HobberMadePart {
     }
     var along = F.transformVector(toOwn, 1, 0, 0);
     for (s in skeleton.envelopeSegments(skeleton.zRunningGap)) {
-      for (z in [zLow, zHigh]) tools.push(b.cylinderAlong(own(0, 0, z), new Vector(along.x, along.y, along.z),
-        s.r, s.x0, s.x1));
+      for (z in [zLow, zHigh]) {
+        tools.push(b.cylinderAlong(own(0, 0, z), new Vector(along.x, along.y, along.z),
+          s.r, s.x0, s.x1));
+      }
       var a = own(s.x0, -s.r, zLow), c = own(s.x1, s.r, zHigh);
       tools.push(b.boxBetween(Math.min(a.x, c.x), Math.max(a.x, c.x), Math.min(a.y, c.y), Math.max(a.y, c.y),
         Math.min(a.z, c.z), Math.max(a.z, c.z)));

@@ -51,21 +51,29 @@ class KinematicsContractTests extends MotionKitTestSupport {
   /** One group serves several threads at once: each evaluates in data of its own. */
   public function testSharedGroupAcrossThreads():Void {
     var arm = buildContractArmFixture().arm;
-    var configurations = [for (k in 0...64)[for (j in 0...6) 0.3 * Math.sin(0.7 * k + j)]];
+    var configurations = [for (k in 0...64) [for (j in 0...6) 0.3 * Math.sin(0.7 * k + j)]];
     var expected = [for (q in configurations) arm.tcpPose(q).translation()];
     var mismatches = [0, 0, 0, 0], done = new std.thread.Semaphore();
-    for (t in 0...4) std.thread.Thread.spawn("KinematicsTests", () -> {
-      for (_ in 0...200) for (k in 0...configurations.length) {
-        var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation();
-        var wanted = expected[(k + t * 7) % configurations.length];
-        if (Math.abs(reached.x - wanted.x) + Math.abs(reached.y - wanted.y) + Math.abs(reached.z - wanted.z)
-          > 1e-12) mismatches[t]++;
-      }
-      done.release();
-    });
+    for (t in 0...4) {
+      std.thread.Thread.spawn("KinematicsTests", () -> {
+        for (_ in 0...200) {
+          for (k in 0...configurations.length) {
+            var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation();
+            var wanted = expected[(k + t * 7) % configurations.length];
+            if (Math.abs(reached.x - wanted.x) + Math.abs(reached.y - wanted.y) + Math.abs(reached.z - wanted.z)
+              > 1e-12) {
+              mismatches[t]++;
+            }
+          }
+        }
+        done.release();
+      });
+    }
     for (_ in 0...4) done.acquire();
-    for (t in 0...4) check(mismatches[t] == 0,
-      'thread $t evaluates the shared arm as one thread does (${mismatches[t]} off)');
+    for (t in 0...4) {
+      check(mismatches[t] == 0,
+        'thread $t evaluates the shared arm as one thread does (${mismatches[t]} off)');
+    }
     var own = arm.newData();
     var withOwn = arm.tcpPose(configurations[5], own).translation();
     near(withOwn.x, expected[5].x, "a caller's own data evaluates the same", 1e-12);
@@ -114,10 +122,12 @@ class KinematicsContractTests extends MotionKitTestSupport {
       "candidate sampling returns a deterministic non-empty set");
     for (candidate in 0...firstCandidates.length) {
       check(firstCandidates[candidate].length == 6, "candidate sampling returns complete joint vectors");
-      for (joint in 0...6) near(firstCandidates[candidate][joint],
-        secondCandidates[candidate][joint],
-        "candidate sampling is identical for identical inputs",
-        1e-12);
+      for (joint in 0...6) {
+        near(firstCandidates[candidate][joint],
+          secondCandidates[candidate][joint],
+          "candidate sampling is identical for identical inputs",
+          1e-12);
+      }
     }
 
     var expectedQdot = [0.08, -0.04, 0.05, 0.03, -0.02, 0.06];
@@ -417,10 +427,12 @@ class KinematicsContractTests extends MotionKitTestSupport {
     var affine = solver.affineMap();
     check(affine != null && affine.jointCount() == 4, "axis kinematics declares an exact affine map");
     if (affine == null) throw "axis kinematics declared no affine map";
-    for (joint in 0...4) near(affine.offsets[joint]
-      + affine.columns[0][joint] * 0.01 + affine.columns[1][joint] * 0.02 + affine.columns[2][joint] * -0.03,
-      q[joint],
-      'the affine map reproduces IK joint $joint');
+    for (joint in 0...4) {
+      near(affine.offsets[joint]
+        + affine.columns[0][joint] * 0.01 + affine.columns[1][joint] * 0.02 + affine.columns[2][joint] * -0.03,
+        q[joint],
+        'the affine map reproduces IK joint $joint');
+    }
     near(affine.columns[0][1], -1.5, "the affine map keeps the follower's ratio on X");
     near(affine.rate(1, 0.02, 0.01, -0.01), velocity[1], "the affine map's rate is the differential IK's");
     var independent = q.copy();
@@ -477,12 +489,12 @@ class KinematicsContractTests extends MotionKitTestSupport {
       if (map == null) throw "Scaled axes lost their affine declaration";
       var length = 0.01, start = map.offsets.copy(), finish = [for (j in 0...4) start[j] + length * map.columns[0][j]];
       var zeros = [0.0, 0.0, 0.0, 0.0];
-      var curve = new motionkit.planner.JointPathSamples([0.0, length],
+      var curve = new JointPathSamples([0.0, length],
         [start, finish],
         [map.columns[0], map.columns[0]],
         [zeros, zeros]);
-      var geometry = new motionkit.path.LineSegment(new motionkit.path.PathPoint(0, 0, 0),
-        new motionkit.path.PathPoint(length, 0, 0));
+      var geometry = new LineSegment(new PathPoint(0, 0, 0),
+        new PathPoint(length, 0, 0));
       var path = new PosePath("work", [new motionkit.path.PoseGeometry(geometry, 0.01, 1e-4, 0.02)]);
       var timing = new motionkit.planner.AffinePathTiming(1e-6, map);
       var budget = new motionkit.robot.PathMergeBudget(scaled, timing, path, curve, 0.01, null).budget;
@@ -551,10 +563,10 @@ class KinematicsContractTests extends MotionKitTestSupport {
     check(axisCompiler.forWorker().jointPathPlanner != axisCompiler.jointPathPlanner,
       "axis worker owns its path planner");
     axisCompiler.pathEventSchedule = (op, offset, last, ds, ts,
-      events) -> events.concat([new motionkit.event.PathEvent(ds[1],
+      events) -> events.concat([new PathEvent(ds[1],
       "timed-dose",
       motionkit.event.EventValue.Analog(ts[1]))]);
-    var scheduledProgram = new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
+    var scheduledProgram = new MotionProgram([motionkit.program.MotionOp.FollowPath(path,
       "work",
       0.1,
       [])]);
@@ -594,7 +606,7 @@ class KinematicsContractTests extends MotionKitTestSupport {
           OrientationPolicy.Fixed,
           0.1,
           0.1),
-        new motionkit.path.PoseArc(new PoseWaypoint(arcStart, 1e-6, 1e-6),
+        new PoseArc(new PoseWaypoint(arcStart, 1e-6, 1e-6),
           new PoseWaypoint(new Transform3(0.02 / Math.sqrt(2.0), 0.02 / Math.sqrt(2.0), 0.0), 1e-6, 1e-6),
           new PoseWaypoint(new Transform3(0.0, 0.02, 0.0), 1e-6, 1e-6),
           OrientationPolicy.Fixed,

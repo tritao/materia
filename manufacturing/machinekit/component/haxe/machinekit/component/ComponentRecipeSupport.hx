@@ -9,40 +9,44 @@ import std.collections.ReadonlyArray;
 /** Shared parameter constructors and parsed enum inputs for component recipes. */
 class ComponentRecipeSupport {
   /** Resolve direct-constructor inputs using the same schema as recipe creation.
-	 * Material is an optional reserved override for constructors; ComponentType already declares it.
-	 */
+   * Material is an optional reserved override for constructors; ComponentType already declares it.
+   */
   public static function resolve(parameters:ReadonlyArray<ComponentParameter>,
       ?overrides:ComponentValues,
       allowMaterial:Bool = true):ComponentValues {
-    var result = new ComponentValues(), names:Map<String, Bool> = [];
+    final result = new ComponentValues(), names:Map<String, Bool> = [];
     for (parameter in parameters) {
       if (names.exists(parameter.name)) throw 'Duplicate component input "${parameter.name}"';
       names.set(parameter.name, true);
-      var value = overrides == null ? null : overrides.get(parameter.name);
+      var value = overrides?.get(parameter.name);
       if (value == null) value = parameter.defaultValue;
       parameter.validate(value);
       result.set(parameter.name, value);
     }
-    if (overrides != null) for (name in overrides.names()) if (!names.exists(name)) {
-      if (name != "material" || !allowMaterial) throw 'Unknown component input "$name"';
-      var spec = overrides.token(name);
-      materialkit.MaterialLibrary.fromSpec(spec);
-      result.setToken(name, spec);
+    if (overrides != null) {
+      for (name in overrides.names()) {
+        if (!names.exists(name)) {
+          if (name != "material" || !allowMaterial) throw 'Unknown component input "$name"';
+          final spec = overrides.token(name);
+          materialkit.MaterialLibrary.fromSpec(spec);
+          result.setToken(name, spec);
+        }
+      }
     }
     return result;
   }
 
   /**
-	 * A designation that follows a recipe's inputs: the id, a tag for how far its numbers can be trusted, and a short hash
-	 * of every input, so two parts are the same part exactly when their inputs are equal.
-	 */
+   * A designation that follows a recipe's inputs: the id, a tag for how far its numbers can be trusted, and a short hash
+   * of every input, so two parts are the same part exactly when their inputs are equal.
+   */
   public static function designationFor(id:String, tag:String, values:ComponentValues):String {
-    var names = values.names();
+    final names = values.names();
     std.Comparison.sort(names);
-    var key = materia.project.CanonicalJson.write([for (name in names) {
+    final key = materia.project.CanonicalJson.write([for (name in names) {
       name: name, value: '${values.get(name)}'
     }]);
-    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
+    final digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
     return id.toUpperCase() + "-" + tag.toUpperCase() + "-"
       + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(12));
   }
@@ -164,10 +168,10 @@ class ComponentRecipeSupport {
   }
 
   public static function route(text:String):Array<Vector> {
-    var points = JsonText.parse(text, "route points").asList();
+    final points = JsonText.parse(text, "route points").asList();
     if (points == null) throw "Route points must be a JSON array";
     return [for (p in points) {
-      var obj = p.asObject();
+      final obj = p.asObject();
       if (obj == null) throw "Route point must be an object";
       new Vector(obj.number("x") ?? 0.0, obj.number("y") ?? 0.0, obj.number("z") ?? 0.0);
     }];

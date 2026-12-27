@@ -47,7 +47,9 @@ class ThreadPreview {
     var scene = SceneArtifact.decode(ThreadPreview.preview());
     var plateThreads = scene.parts[0].threads, screwThreads = scene.parts[1].threads;
     if (plateThreads == null || plateThreads.length != 2
-      || screwThreads == null || screwThreads.length != 1) throw "Thread preview lost a named thread";
+      || screwThreads == null || screwThreads.length != 1) {
+      throw "Thread preview lost a named thread";
+    }
     trace("Thread preview passed");
   }
 }

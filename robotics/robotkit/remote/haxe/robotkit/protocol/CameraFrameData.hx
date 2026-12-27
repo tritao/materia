@@ -8,11 +8,13 @@ class CameraFrameData {
   public final frame:CameraFrame;
   final pixelBytes:Bytes;
 
-  public function new(frame:CameraFrame, pixels:Bytes, ?offset:Int = 0, ?length:Int = -1) {
+  public function new(frame:CameraFrame, pixels:Bytes, offset:Int = 0, length:Int = -1) {
     if (frame == null || pixels == null) throw "Camera frame data requires metadata and pixel bytes";
     var resolvedLength = length < 0 ? pixels.length - offset : length;
     if (offset < 0 || offset > pixels.length || resolvedLength <= 0
-      || resolvedLength > pixels.length - offset) throw "Camera frame data references bytes outside the pixel buffer";
+      || resolvedLength > pixels.length - offset) {
+      throw "Camera frame data references bytes outside the pixel buffer";
+    }
     this.frame = new CameraFrame(frame.robotId,
       frame.sensorId,
       frame.kind,

@@ -50,7 +50,9 @@ class HomingCycle implements HomingProcedure {
     var ids = new Map<String, Bool>(), joints = new Map<Int, Bool>();
     for (axis in this.axes) {
       if (axis == null
-        || ids.exists(axis.id) || joints.exists(axis.joint)) throw "Homing requires distinct non-null axes and joints";
+        || ids.exists(axis.id) || joints.exists(axis.joint)) {
+        throw "Homing requires distinct non-null axes and joints";
+      }
       ids.set(axis.id, true);
       joints.set(axis.joint, true);
       if (axis.switches.length > 1) {
@@ -58,7 +60,9 @@ class HomingCycle implements HomingProcedure {
         var drives = new Map<String, Bool>();
         for (contact in axis.switches) {
           if (contact.driveJoint == null
-            || drives.exists(contact.driveJoint)) throw "Multi-side homing requires distinct motor bindings";
+            || drives.exists(contact.driveJoint)) {
+            throw "Multi-side homing requires distinct motor bindings";
+          }
           drives.set(contact.driveJoint, true);
         }
       }
@@ -92,7 +96,9 @@ class HomingCycle implements HomingProcedure {
     for (i in 0...captureCapabilities.length) {
       if (!captureCapabilities[i]) captured = false;
       if (!captureCapabilities[i]
-        && axis.switches[i].repeatability == 0) throw "Zero-repeatability homing requires captured switch edges";
+        && axis.switches[i].repeatability == 0) {
+        throw "Zero-repeatability homing requires captured switch edges";
+      }
     }
     approachSpeed = captured ? axis.capturedApproachSpeed : axis.latchSpeed;
     if (axis.switches.length > 1) requireSides().beginSquaring([for (contact in axis.switches) contact.id]);
@@ -112,14 +118,22 @@ class HomingCycle implements HomingProcedure {
       var controlsConfirmed = controlsReady();
       var timeout = axis.maximumTravel / axis.latchSpeed + 10 * axis.seekSpeed / axis.acceleration;
       if (elapsed > timeout || Math.abs(observation.position - origin)
-        > axis.maximumTravel) throw 'Homing axis "${axis.id}" did not reach its switch within physical travel';
+        > axis.maximumTravel) {
+        throw 'Homing axis "${axis.id}" did not reach its switch within physical travel';
+      }
       if (!controlsConfirmed && !observationAdvanced(axis, observation)) return true;
       validateFresh(axis, observation);
-      for (i in 0...axis.switches.length) if (signalFor(axis.switches[i].id, observation).capturesEdges
-        != captureCapabilities[i]) throw "Homing switch capture capability changed during the cycle";
+      for (i in 0...axis.switches.length) {
+        if (signalFor(axis.switches[i].id, observation).capturesEdges
+          != captureCapabilities[i]) {
+          throw "Homing switch capture capability changed during the cycle";
+        }
+      }
       var stopped = Math.abs(observation.velocity) <= axis.latchSpeed * 0.01;
       if (!stopped || !observation.calibrationReady
-        || Math.abs(observation.position - origin) > axis.positionTolerance) phaseMoved = true;
+        || Math.abs(observation.position - origin) > axis.positionTolerance) {
+        phaseMoved = true;
+      }
       switch phase {
         case AwaitScope:
           if (controlsReady()) startSeeking(axis, observation);
@@ -136,7 +150,9 @@ class HomingCycle implements HomingProcedure {
             switchPosition = observation.position;
             enter(StopAfterSeek, observation);
           } else if (phaseMoved && stopped
-            && observation.calibrationReady) throw "Homing search reached its travel boundary without a switch";
+            && observation.calibrationReady) {
+            throw "Homing search reached its travel boundary without a switch";
+          }
         case StopAfterSeek:
           if (stopped && observation.calibrationReady && controlsReady()) enter(Backoff, observation);
         case Backoff:
@@ -165,30 +181,40 @@ class HomingCycle implements HomingProcedure {
             var signal = signalFor(axis.switches[i].id, observation);
             var baselineValue = approachEdges[i];
             var countValue = signal.closingEdges;
-            var baseline:Int = baselineValue == null ? -1 : baselineValue;
-            var count:Int = countValue == null ? -1 : countValue;
+            var baseline:Int = baselineValue ?? -1;
+            var count:Int = countValue ?? -1;
             if (count >= 0 && baseline >= 0 && count < baseline) throw "Homing edge counter reset during approach";
             var freshEdge = signal.capturesEdges && baseline >= 0 && count > baseline;
             if ((signal.active || freshEdge) && captures[i] == null) {
               if (signal.capturesEdges
-                && signal.edgePosition == null) throw "Captured-edge homing source omitted its crossing position";
+                && signal.edgePosition == null) {
+                throw "Captured-edge homing source omitted its crossing position";
+              }
               if (signal.edgePosition != null
-                && (baseline < 0 || count <= baseline)) throw "Homing closing-edge capture predates the slow approach";
+                && (baseline < 0 || count <= baseline)) {
+                throw "Homing closing-edge capture predates the slow approach";
+              }
               if (signal.edgePosition == null && axis.switches[i].repeatability
-                == 0) throw "Zero-repeatability homing requires captured switch edges";
+                == 0) {
+                throw "Zero-repeatability homing requires captured switch edges";
+              }
               if (signal.edgePosition == null
-                && dt > axis.timestep * (1 + 1e-9)) throw "Homing sampling interval exceeds its repeatability budget";
-              captures[i] = signal.edgePosition == null ? observation.position : signal.edgePosition;
+                && dt > axis.timestep * (1 + 1e-9)) {
+                throw "Homing sampling interval exceeds its repeatability budget";
+              }
+              captures[i] = signal.edgePosition ?? observation.position;
               if (axis.switches.length > 1) requireSides().hold(axis.switches[i].id);
             }
             if (captures[i] == null) all = false;
           }
           if (all) enter(controlsReady() ? StopAfterLatch : AwaitSideHolds, observation);
           else if (phaseMoved && stopped && observation.calibrationReady
-            && controlsReady()) throw "Homing approach reached its travel boundary without all switches";
+            && controlsReady()) {
+            throw "Homing approach reached its travel boundary without all switches";
+          }
         case StopAfterLatch:
           if (stopped && observation.calibrationReady && controlsReady()) {
-            if (sides != null) sides.releaseAll();
+            sides?.releaseAll();
             if (!controlsReady()) enter(AwaitRelease, observation);
             else latchAndCalibrate(axis);
           }
@@ -279,7 +305,9 @@ class HomingCycle implements HomingProcedure {
     final cancellation = sides as? robotkit.runtime.HomingCancellation;
     if (cancellation != null) {
       cancellation.cancelSquaring();
-    } else sides.endSquaring();
+    } else {
+      sides.endSquaring();
+    }
   }
 
   function enter(next:HomingPhase, observation:HomingObservation):Void {
@@ -292,7 +320,7 @@ class HomingCycle implements HomingProcedure {
       case Seek:
         driver.velocity(axis.joint, side * axis.seekSpeed, axis.acceleration);
       case Backoff:
-        var basis = switchPosition == null ? observation.position : switchPosition;
+        var basis = switchPosition ?? observation.position;
         planBackoff(axis, observation, basis - side * axis.releaseSearchDistance);
       case Approach:
         approachEdges = [for (contact in axis.switches) signalFor(contact.id, observation).closingEdges];
@@ -308,7 +336,9 @@ class HomingCycle implements HomingProcedure {
   function planBackoff(axis:HomingAxis, observation:HomingObservation, target:Float):Void {
     backoffTarget = Math.max(axis.lowerTravel, Math.min(axis.upperTravel, target));
     if (-axis.switches[0].side * (backoffTarget - observation.position)
-      <= axis.positionTolerance * 0.01) throw "Homing switch did not release within physical travel";
+      <= axis.positionTolerance * 0.01) {
+      throw "Homing switch did not release within physical travel";
+    }
     origin = observation.position;
     elapsed = 0.0;
     phaseMoved = false;
@@ -320,14 +350,18 @@ class HomingCycle implements HomingProcedure {
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation);
       if (signal.clockId != observation.clockId || Int64.compare(signal.timestampNs,
-        observation.timestampNs) > 0) return true;
+        observation.timestampNs) > 0) {
+        return true;
+      }
     }
     if (lastTimestamp != null && Int64.compare(observation.timestampNs, lastTimestamp) <= 0) return false;
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation), previous = sequences.get(signal.id);
       if (Int64.toFloat(Int64.sub(observation.timestampNs,
         signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
-        previous) <= 0)) return false;
+        previous) <= 0)) {
+        return false;
+      }
     }
     return true;
   }
@@ -335,16 +369,22 @@ class HomingCycle implements HomingProcedure {
   function validateFresh(axis:HomingAxis, observation:HomingObservation):Void {
     if (observation == null) throw "Homing has no position observation";
     if (observationClock != null
-      && observation.clockId != observationClock) throw "Homing observation source clock changed";
+      && observation.clockId != observationClock) {
+      throw "Homing observation source clock changed";
+    }
     if (lastTimestamp != null && Int64.compare(observation.timestampNs,
-      lastTimestamp) <= 0) throw "Homing position observation did not advance";
+      lastTimestamp) <= 0) {
+      throw "Homing position observation did not advance";
+    }
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation);
       var previous = sequences.get(signal.id);
       if (signal.clockId != observation.clockId || Int64.compare(signal.timestampNs,
         observation.timestampNs) > 0 || Int64.toFloat(Int64.sub(observation.timestampNs,
         signal.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9) || (previous != null && Int64.compare(signal.sequence,
-        previous) <= 0)) throw 'Homing switch "${signal.id}" has a stale or incompatible source observation';
+        previous) <= 0)) {
+        throw 'Homing switch "${signal.id}" has a stale or incompatible source observation';
+      }
     }
     for (contact in axis.switches) {
       var signal = signalFor(contact.id, observation);
@@ -356,12 +396,16 @@ class HomingCycle implements HomingProcedure {
 
   function anyActive(axis:HomingAxis, observation:HomingObservation):Bool {
     var active = false;
-    for (contact in axis.switches) if (signalFor(contact.id, observation).active) active = true;
+    for (contact in axis.switches) {
+      if (signalFor(contact.id, observation).active) active = true;
+    }
     return active;
   }
 
   function signalFor(id:String, observation:HomingObservation):motionkit.robot.HomingDriver.HomingSwitchObservation {
-    for (signal in observation.switches) if (signal != null && signal.id == id) return signal;
+    for (signal in observation.switches) {
+      if (signal != null && signal.id == id) return signal;
+    }
     throw 'Homing switch "$id" has no fresh observation';
   }
 }

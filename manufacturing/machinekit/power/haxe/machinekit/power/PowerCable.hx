@@ -25,7 +25,7 @@ class PowerCable {
     {area: 6.0, amps: 40}
   ];
   /** Copper's resistivity at 20 °C, ohm mm² / m. */
-  public static inline var COPPER_RESISTIVITY:Float = 0.0172;
+  public static inline final COPPER_RESISTIVITY:Float = 0.0172;
 
   public final crossSection:Float;
   public final cores:Int;
@@ -43,7 +43,9 @@ class PowerCable {
 
   /** The current each conductor may carry, A. */
   public function ratedCurrent():Float {
-    for (rating in RATINGS) if (rating.area == crossSection) return rating.amps;
+    for (rating in RATINGS) {
+      if (rating.area == crossSection) return rating.amps;
+    }
     throw "unreachable";
   }
 

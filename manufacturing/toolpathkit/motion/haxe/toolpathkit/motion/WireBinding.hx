@@ -27,7 +27,7 @@ class WireBinding {
     if (kinematics == null || kinematics.jointCount() != 4)
       throw "Wire binding needs installed four-axis wire geometry";
     this.kinematics = kinematics;
-    this.axisIds = axisIds == null ? ["x", "y", "u", "v"] : axisIds.copy();
+    this.axisIds = axisIds?.copy() ?? ["x", "y", "u", "v"];
     if (this.axisIds.length != 4) throw "Wire binding needs four axes";
     var used = new Map<String, Bool>();
     for (id in this.axisIds) {
@@ -39,9 +39,10 @@ class WireBinding {
   public function setTravel(lower:Array<Float>, upper:Array<Float>):Void {
     if (lower == null || upper == null || lower.length != 4 || upper.length != 4)
       throw "Wire travel needs four lower and upper bounds";
-    for (i in 0...4)
+    for (i in 0...4) {
       if (!Math.isFinite(lower[i]) || !Math.isFinite(upper[i]) || lower[i] >= upper[i])
         throw 'Wire axis ${axisIds[i]} needs finite ordered travel';
+    }
     this.lower = lower.copy();
     this.upper = upper.copy();
   }
@@ -54,13 +55,16 @@ class WireBinding {
       if (bundle.base != bundle.wires[0])
         throw "Job wire order requires the commanded base first in the installed set";
       points = bundle.allStationPoints(q);
-    } else points = [base];
+    } else {
+      points = [base];
+    }
     var offsets = [new Vec3(0, 0, 0)], foundBase = false;
     for (wire in points) {
       var delta = new Vec3(wire[0] - base[0], wire[1] - base[1], wire[2] - base[2]);
-      for (i in 0...3)
+      for (i in 0...3) {
         if (Math.abs((wire[i + 3] - base[i + 3]) - [delta.x, delta.y, delta.z][i]) > 1e-9)
           throw "Installed wire offsets differ between material faces";
+      }
       if (Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) <= 1e-12 && !foundBase) {
         foundBase = true;
         continue;
@@ -74,14 +78,15 @@ class WireBinding {
   public function validateSet(setup:Setup):Int {
     var frame = setup.wireFrame;
     if (frame == null) throw "Wire binding needs a setup wire frame";
-    var actual = installedSet(frame), declared = setup.wireSet == null ? WireSet.single() : setup.wireSet;
+    var actual = installedSet(frame), declared = setup.wireSet ?? WireSet.single();
     if (actual.count != declared.count) throw "Setup wire count differs from the installed wire set";
     var available = actual.offsets, requested = declared.offsets;
     // Order also identifies thermal/broken-wire reports. A set comparison
     // would silently attach another wire's state to a generated slab.
-    for (i in 0...available.length)
+    for (i in 0...available.length) {
       if (requested[i].distanceTo(available[i]) > 1e-9)
         throw "Setup wire order or offsets differ from the installed wire set";
+    }
     return actual.count;
   }
 
@@ -95,32 +100,34 @@ class WireBinding {
     var pair = RuledGeometry.sides(geometry), length = RuledGeometry.length(geometry);
     var linear = [0.0, 0, 0, 0], curved = [0.0, 0.0];
     var sides = [pair.a, pair.b];
-    for (side in 0...2) switch sides[side] {
-      case Line(a, b):
-        var world = frame.vector(new Vec3((b.x - a.x) / length, (b.y - a.y) / length, 0));
-        var values = side == 0 ? [world.x, world.y, world.z, 0.0, 0, 0] : [0.0, 0, 0, world.x, world.y, world.z];
-        var rates = map.mapCoordinates(values);
-        for (joint in 0...4) linear[joint] += rates[joint];
-      case Arc(_, radius, _, sweep):
-        // Largest singular value of each guide's local XY-to-tower XY
-        // matrix bounds the entire rotating tangent, without sampling it.
-        var u = frame.u, v = frame.v, base = side * 3;
-        var x = [
-          for (joint in 0...4)
-            map.columns[base][joint] * u.x + map.columns[base + 1][joint] * u.y + map.columns[base + 2][joint] * u.z
-        ];
-        var y = [
-          for (joint in 0...4)
-            map.columns[base][joint] * v.x + map.columns[base + 1][joint] * v.y + map.columns[base + 2][joint] * v.z
-        ];
-        for (tower in 0...2) {
-          var j = tower * 2, a = x[j] * x[j] + x[j + 1] * x[j + 1], b = y[j] * y[j] + y[j + 1] * y[j + 1];
-          var c = x[j] * y[j] + x[j + 1] * y[j + 1];
-          curved[tower] += radius * Math.abs(sweep) / length
-            * Math.sqrt((a + b + Math.sqrt((a - b) * (a - b) + 4 * c * c)) / 2);
-        }
-      case _:
-        throw "Wire rapid needs paired planar lines or arcs";
+    for (side in 0...2) {
+      switch sides[side] {
+        case Line(a, b):
+          var world = frame.vector(new Vec3((b.x - a.x) / length, (b.y - a.y) / length, 0));
+          var values = side == 0 ? [world.x, world.y, world.z, 0.0, 0, 0] : [0.0, 0, 0, world.x, world.y, world.z];
+          var rates = map.mapCoordinates(values);
+          for (joint in 0...4) linear[joint] += rates[joint];
+        case Arc(_, radius, _, sweep):
+          // Largest singular value of each guide's local XY-to-tower XY
+          // matrix bounds the entire rotating tangent, without sampling it.
+          var u = frame.u, v = frame.v, base = side * 3;
+          var x = [
+            for (joint in 0...4)
+              map.columns[base][joint] * u.x + map.columns[base + 1][joint] * u.y + map.columns[base + 2][joint] * u.z
+          ];
+          var y = [
+            for (joint in 0...4)
+              map.columns[base][joint] * v.x + map.columns[base + 1][joint] * v.y + map.columns[base + 2][joint] * v.z
+          ];
+          for (tower in 0...2) {
+            var j = tower * 2, a = x[j] * x[j] + x[j + 1] * x[j + 1], b = y[j] * y[j] + y[j + 1] * y[j + 1];
+            var c = x[j] * y[j] + x[j + 1] * y[j + 1];
+            curved[tower] += radius * Math.abs(sweep) / length
+              * Math.sqrt((a + b + Math.sqrt((a - b) * (a - b) + 4 * c * c)) / 2);
+          }
+        case _:
+          throw "Wire rapid needs paired planar lines or arcs";
+      }
     }
     var rate = 0.0;
     for (tower in 0...2) {

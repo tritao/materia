@@ -6,10 +6,12 @@ import materia.tooling.panel.PanelPlan.PanelOperation;
  * cannot worsen a precedence-only schedule; every level is exactly one load.
  */
 class PanelToolOrder {
-  public static function order(operations:Array<PanelOperation>, number:PanelOperation->Int):Array<PanelOperation> {
+  public static function order(operations:Array<PanelOperation>, number:(PanelOperation) -> Int):Array<PanelOperation> {
     var tools = [for (op in operations) number(op)], unique:Array<Int> = [];
-    for (tool in tools) if (unique.indexOf(tool) < 0) unique.push(tool);
-    unique.sort((a, b) -> a - b);
+    for (tool in tools) {
+      if (!unique.contains(tool)) unique.push(tool);
+    }
+    unique.sort((a, b) -> std.Comparison.compare(a, b));
     var states:Array<Array<PanelOperation>> = [[]], seen = new Map<String, Bool>(), cursor = 0;
     while (cursor < states.length) {
       var done = states[cursor++];
@@ -18,11 +20,13 @@ class PanelToolOrder {
         var next = done.copy(), changed = true;
         while (changed) {
           changed = false;
-          for (op in operations) if (next.indexOf(op) < 0
-            && number(op) == tool && (op.accessVia == null || next.filter(p -> p.id == op.accessVia).length == 1)
-            && (op.kind != OutsideProfile || next.length == operations.length - 1)) {
-            next.push(op);
-            changed = true;
+          for (op in operations) {
+            if (!next.contains(op)
+              && number(op) == tool && (op.accessVia == null || next.count(p -> p.id == op.accessVia) == 1)
+              && (op.kind != OutsideProfile || next.length == operations.length - 1)) {
+              next.push(op);
+              changed = true;
+            }
           }
         }
         if (next.length == done.length) continue;

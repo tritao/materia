@@ -22,7 +22,7 @@ import std.Int64;
  * robot is not expected to stay up (see `stand`).
  */
 class DropCheck {
-  static inline var TIMESTEP = 0.002;
+  static inline final TIMESTEP = 0.002;
 
   public static function run(args:Array<String>):Void {
     if (args.length < 1) {
@@ -57,7 +57,9 @@ class DropCheck {
         var stops = [for (index in 0...model.joints.length) {
           var joint = model.joints[index], position = snapshot.q.get(index);
           if (joint.type == robotkit.model.JointType.Revolute
-            && (position < joint.limits.lower + 0.01 || position > joint.limits.upper - 0.01)) joint.name;
+            && (position < joint.limits.lower + 0.01 || position > joint.limits.upper - 0.01)) {
+            joint.name;
+          }
         }];
         fault = '${step * TIMESTEP} s: robot fault ${snapshot.faultCode}; joints at their stops: ${stops.join(", ")}';
         break;
@@ -65,9 +67,11 @@ class DropCheck {
       var z = simulation.robotPose(0).position[2];
       if (z < lowest) lowest = z;
       if (firstStep < 0) {
-        for (contact in simulation.robotContacts(runtime)) if (contact.active && contact.otherObject == floor) {
-          var name = model.links[contact.linkIndex].name;
-          if (first.indexOf(name) < 0) first.push(name);
+        for (contact in simulation.robotContacts(runtime)) {
+          if (contact.active && contact.otherObject == floor) {
+            var name = model.links[contact.linkIndex].name;
+            if (!first.contains(name)) first.push(name);
+          }
         }
         if (first.length > 0) firstStep = step;
       }

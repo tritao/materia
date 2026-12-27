@@ -11,7 +11,7 @@ class Sfu20AxisPart extends MachineComponent {
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "carriage", "motorBracket"];
   public function new(kind:String = "base", ?layout:Sfu20AxisLayout) {
     if (layout == null) layout = new Sfu20AxisLayout();
-    if (kinds().indexOf(kind) < 0) throw "Unknown SFU20 fabrication";
+    if (!kinds().contains(kind)) throw "Unknown SFU20 fabrication";
     super(numberFor(kind, layout),
       "SFU20 axis " + kind,
       "aluminium 6061");
@@ -44,11 +44,17 @@ class Sfu20AxisPart extends MachineComponent {
     switch kind {
       case "base":
         body = box(l.width(), 16, l.baseLength(), 0, -8, 6, "Base");
-        for (z in [l.fixedCentreZ() - 7.5, l.fixedCentreZ() + 7.5, l.floatingCentreZ()]) for (x in [-27.0, 27])
-          tap("M6", 14, x, 0, z, Vector.Y());
+        for (z in [l.fixedCentreZ() - 7.5, l.fixedCentreZ() + 7.5, l.floatingCentreZ()]) {
+          for (x in [-27.0, 27])
+            tap("M6", 14, x, 0, z, Vector.Y());
+        }
         for (x in [-38.0, 38]) tap("M6", 14, x, 0, 30, Vector.Y());
-        for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) tap("M6", 14, side * (l.railSpacing / 2 + 16),
-          0, z, Vector.Y());
+        for (side in [-1, 1]) {
+          for (z in [150.0, 140 + l.railLength - 10]) {
+            tap("M6", 14, side * (l.railSpacing / 2 + 16),
+              0, z, Vector.Y());
+          }
+        }
       case "riserLeft", "riserRight":
         body = box(48, 20, l.railLength, 0, 10, 0, "Riser");
         var x = kind == "riserLeft" ? -16.0 : 16.0;
@@ -59,17 +65,25 @@ class Sfu20AxisPart extends MachineComponent {
         for (z in l.railHoles()) tap("M5", 12, 0, 20, z, Vector.Y());
       case "carriage":
         body = box(l.width(), 14, 100, 0, 7, -50, "Carriage");
-        for (x in [-24.0, 24]) for (z in [-12.0, 12]) bore(3.3, -0.1, 14.1, x, z, 'Bracket bolt ${labels.length + 1}');
-        for (side in [-1, 1]) for (x in [-16.0, 16]) for (z in [-18.0, 18]) {
-          bore(2.75, -0.1, 14.1, side * l.railSpacing / 2 + x, z, 'Block bolt ${labels.length + 1}');
-          bore(4.75, 6, 14.1, side * l.railSpacing / 2 + x, z, 'Block counterbore ${labels.length + 1}');
+        for (x in [-24.0, 24]) {
+          for (z in [-12.0, 12]) bore(3.3, -0.1, 14.1, x, z, 'Bracket bolt ${labels.length + 1}');
+        }
+        for (side in [-1, 1]) {
+          for (x in [-16.0, 16]) {
+            for (z in [-18.0, 18]) {
+              bore(2.75, -0.1, 14.1, side * l.railSpacing / 2 + x, z, 'Block bolt ${labels.length + 1}');
+              bore(4.75, 6, 14.1, side * l.railSpacing / 2 + x, z, 'Block counterbore ${labels.length + 1}');
+            }
+          }
         }
       case "motorBracket":
         body = b.label(b.unionAll([box(84, 65, 6, 0, 32.5, 0, "Plate"), box(100, 8, 40, 0, 4, 6, "Flange")]),
           "Bracket");
         tools.push(b.cylinderZ(19.1, -0.1, 6.1, 0, 28));
         labels.push("Motor pilot");
-        for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) tap("M4", 6, x, 28 + y, 0, Vector.Z().scale(-1));
+        for (x in [-23.57, 23.57]) {
+          for (y in [-23.57, 23.57]) tap("M4", 6, x, 28 + y, 0, Vector.Z().scale(-1));
+        }
         for (x in [-38.0, 38]) bore(3.3, -0.1, 8.1, x, 30, 'Flange bolt ${labels.length}');
       default:
         throw "Unknown SFU20 fabrication";

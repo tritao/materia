@@ -19,7 +19,9 @@ class ExtrusionCollision {
           hi.get_z() - lo.get_z()
         ],
         axis = 0;
-      for (i in 1...3) if (spans[i] < spans[axis]) axis = i;
+      for (i in 1...3) {
+        if (spans[i] < spans[axis]) axis = i;
+      }
       var frame = axis == 0 ? F.fromRotationMatrix(0,
         0, 0, [0.0, 0, 1, 0, 1, 0, -1, 0, 0]) : axis == 1 ? F.fromRotationMatrix(0,
         0,

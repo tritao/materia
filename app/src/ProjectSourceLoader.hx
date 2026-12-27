@@ -21,9 +21,9 @@ class ProjectSourceLoader {
   }
 
   /** Paths have already been checked by SceneArtifactProgram; bound reads before allocating. */
-  public static function programReader(artifactPath:String):String->Bytes {
+  public static function programReader(artifactPath:String):(String) -> Bytes {
     var parent = std.fs.Path.of(FileAccess.canonical(artifactPath).toString()).parent();
-    var root = parent == null ? "" : parent.toString();
+    var root = parent?.toString() ?? "";
     return function(relative:String):Bytes {
       var path = root + "/" + relative;
       var metadata = switch std.fs.Files.metadata(path) {
@@ -31,7 +31,9 @@ class ProjectSourceLoader {
         case Err(_): null;
       };
       if (metadata == null || metadata.isDirectory() || metadata.size.toFloat() > materia.project.SceneArtifactProgram
-        .MAX_BYTES) throw "Machining program is missing or too large: " + relative;
+        .MAX_BYTES) {
+        throw "Machining program is missing or too large: " + relative;
+      }
       return FileAccess.read(path);
     };
   }
@@ -41,7 +43,9 @@ class ProjectSourceLoader {
       ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
     if (!isPrebuilt(path)) return MateriaProjectRunner.loadProject(path, recipeDocument, control, variantId, snapshot);
     if (recipeDocument
-      != null) throw "A prebuilt project cannot regenerate its geometry; open its source project to edit the recipe";
+      != null) {
+      throw "A prebuilt project cannot regenerate its geometry; open its source project to edit the recipe";
+    }
     if (control != null) {
       control.throwIfCancelled();
       control.phase("Reading the artifact");
@@ -52,11 +56,15 @@ class ProjectSourceLoader {
     };
     if (metadata == null
       || metadata.isDirectory()
-      || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
+      || metadata.size.toFloat() > 150000000) {
+      throw "Project artifact is missing or too large";
+    }
     var bytes = FileAccess.read(path);
     var generated = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
     if (variantId != null && generated.projectVariant
-      != variantId) throw "A prebuilt artifact cannot select a different source project variant";
+      != variantId) {
+      throw "A prebuilt artifact cannot select a different source project variant";
+    }
     return generated;
   }
 }

@@ -9,10 +9,10 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A floor-mounted charging station with a rated DC output and a CAD docking marker. */
 class BatteryCharger extends MachineComponent {
-  public static inline var DEFAULT_LENGTH:Float = 300;
-  public static inline var DEFAULT_WIDTH:Float = 240;
-  public static inline var DEFAULT_HEIGHT:Float = 100;
-  public static inline var DEFAULT_MASS_KG:Float = 18;
+  public static inline final DEFAULT_LENGTH:Float = 300;
+  public static inline final DEFAULT_WIDTH:Float = 240;
+  public static inline final DEFAULT_HEIGHT:Float = 100;
+  public static inline final DEFAULT_MASS_KG:Float = 18;
 
   public final nominalVolts:Float;
   public final outputWatts:Float;
@@ -45,9 +45,12 @@ class BatteryCharger extends MachineComponent {
       massKg,
       dockPositionToleranceMm,
       dockHeadingToleranceRad
-    ]) if (!Math.isFinite(value) || value
-      <= 0)
-      throw "Battery charger ratings, docking tolerances, standoff, dimensions and mass must be finite and positive";
+    ]) {
+      if (!Math.isFinite(value) || value
+        <= 0) {
+        throw "Battery charger ratings, docking tolerances, standoff, dimensions and mass must be finite and positive";
+      }
+    }
     if (dockHeadingToleranceRad >= Math.PI / 2) throw "Battery charger heading tolerance must be less than 90 degrees";
     super('CHARGER-${Dimension.format(nominalVolts)}V-${Dimension.format(outputWatts)}W',
       "Floor mounted mobile battery charger",

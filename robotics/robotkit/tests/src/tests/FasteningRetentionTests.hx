@@ -14,7 +14,7 @@ class FasteningRetentionTests {
     if (!ok) throw message;
   }
 
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, "Invalid withdrawal evidence was accepted");
@@ -85,18 +85,17 @@ class FasteningRetentionTests {
         clampForceN: clampForceN ?? o.clampForceN
       };
 
-  static function withAcq(a:robotkit.manipulation.FasteningEvidence.FasteningAcquisition, ?sequence:String,
+  static function withAcq(a:FasteningAcquisition, ?sequence:String,
       ?domain:String, ?torqueSource:robotkit.manipulation.FasteningEvidence.FasteningTorqueSource,
       ?receivedAt:Float, ?receivedClock:String,
-      ?observation:robotkit.manipulation.FasteningObservation):robotkit.manipulation.FasteningEvidence
-    .FasteningAcquisition return {
-      domain: domain ?? a.domain,
-      torqueSource: torqueSource ?? a.torqueSource,
-      sequence: sequence ?? a.sequence,
-      receivedClock: receivedClock ?? a.receivedClock,
-      receivedAt: receivedAt ?? a.receivedAt,
-      observation: observation ?? a.observation
-    };
+      ?observation:robotkit.manipulation.FasteningObservation):FasteningAcquisition return {
+        domain: domain ?? a.domain,
+        torqueSource: torqueSource ?? a.torqueSource,
+        sequence: sequence ?? a.sequence,
+        receivedClock: receivedClock ?? a.receivedClock,
+        receivedAt: receivedAt ?? a.receivedAt,
+        observation: observation ?? a.observation
+      };
 
   static function withWithdrawal(w:robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation,
       ?sourceClock:String, ?timeSeconds:Float, ?sequence:String, ?fastenerId:String, ?toolId:String,
@@ -134,16 +133,20 @@ class FasteningRetentionTests {
     var base = accepted(), retained = new FasteningRetentionEvidence(base, "driver", 0.02);
     for (i in 1...80) {
       var s = sample(base, i);
-      if (i <= 25) s = {
-        acquisition: s.acquisition,
-        withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
-          null, false)
-      };
-      if (i == 40) s = {
-        acquisition: s.acquisition,
-        withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
-          null, null, 0.019)
-      };
+      if (i <= 25) {
+        s = {
+          acquisition: s.acquisition,
+          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
+            null, false)
+        };
+      }
+      if (i == 40) {
+        s = {
+          acquisition: s.acquisition,
+          withdrawal: withWithdrawal(s.withdrawal, null, null, null, null,
+            null, null, 0.019)
+        };
+      }
       retained.observe(s);
       if (i < 60) check(retained.phase != Complete, "Withdrawal cannot credit attached or interrupted-clearance time");
       if (retained.phase == Complete) break;

@@ -32,7 +32,9 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     if (simulation == null || joint < 0
       || jaws.length != 2 || jaws[0] == jaws[1] || !Math.isFinite(openPosition) || !Math.isFinite(graspPosition)
       || openPosition == graspPosition || !Math.isFinite(effort) || effort <= 0 || !Math.isFinite(maxSpeed)
-      || maxSpeed <= 0) throw "Electric gripper needs two jaws, measured positions and an effort cap";
+      || maxSpeed <= 0) {
+      throw "Electric gripper needs two jaws, measured positions and an effort cap";
+    }
     this.simulation = simulation;
     this.robot = robot;
     this.joint = joint;
@@ -41,7 +43,7 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     this.graspPosition = graspPosition;
     this.effort = effort;
     this.maxSpeed = maxSpeed;
-    commanded = initialPosition == null ? openPosition : initialPosition;
+    commanded = initialPosition ?? openPosition;
     desired = commanded;
     observer = simulation.addStepObserver(this);
   }
@@ -55,7 +57,9 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
   public function position(target:Float):Void {
     if (stopped) throw "Electric gripper is stopped";
     if (!Math.isFinite(target) || target < Math.min(openPosition, graspPosition) || target > Math.max(openPosition,
-      graspPosition)) throw "Invalid empty-gripper position";
+      graspPosition)) {
+      throw "Invalid empty-gripper position";
+    }
     closed = false;
     desired = target;
     simulation.driveProcessJoint(robot, joint, commanded, 0, effort);
@@ -85,19 +89,25 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
   public function grippedObjects(contacts:Array<RobotContact>):Array<Int> {
     if (!closed) return [];
     var left:Array<Int> = [], right:Array<Int> = [];
-    for (contact in contacts) if (contact.active && contact.wrenchValid && contact.distance >= -0.0001
-      && contact.force.norm() > 0.1 && contact.otherKind == RobotContactOtherKind.Object) {
-      var pad:Null<Array<Int>> = contact.linkIndex == jaws[0] ? left : contact.linkIndex == jaws[1] ? right : null;
-      if (pad != null && pad.indexOf(contact.otherObject) < 0) pad.push(contact.otherObject);
+    for (contact in contacts) {
+      if (contact.active && contact.wrenchValid && contact.distance >= -0.0001
+        && contact.force.norm() > 0.1 && contact.otherKind == RobotContactOtherKind.Object) {
+        var pad:Null<Array<Int>> = contact.linkIndex == jaws[0] ? left : contact.linkIndex == jaws[1] ? right : null;
+        if (pad != null && !pad.contains(contact.otherObject)) pad.push(contact.otherObject);
+      }
     }
-    return [for (id in left) if (right.indexOf(id) >= 0) id];
+    return [for (id in left) if (right.contains(id)) id];
   }
-  public function jawContact(link:Int):Bool return jaws.indexOf(link) >= 0;
+  public function jawContact(link:Int):Bool return jaws.contains(link);
   public function opening():Float return simulation.jointSample(robot, joint).get_position();
   public function released(contacts:Array<RobotContact>, object:Int, tolerance:Float = 0.00001):Bool {
     if (closed || Math.abs(opening() - openPosition) > tolerance) return false;
-    for (contact in contacts) if (contact.active
-      && contact.otherObject == object && jaws.indexOf(contact.linkIndex) >= 0) return false;
+    for (contact in contacts) {
+      if (contact.active
+        && contact.otherObject == object && jaws.contains(contact.linkIndex)) {
+        return false;
+      }
+    }
     return true;
   }
 }

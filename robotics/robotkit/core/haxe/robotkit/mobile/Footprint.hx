@@ -16,10 +16,12 @@ class Footprint {
       if (point == null || next == null) throw "Footprint points cannot be null";
       this.points.push(new FootprintPoint(point.x, point.y));
       twiceArea += point.x * next.y - next.x * point.y;
-      maxRadius = Math.max(maxRadius, Math.pow(point.x * point.x + point.y * point.y, 0.5));
+      maxRadius = Math.max(maxRadius, Math.sqrt(point.x * point.x + point.y * point.y));
     }
     if (!Math.isFinite(twiceArea)
-      || twiceArea <= 1e-9) throw "Footprint polygon must have positive counter-clockwise area";
+      || twiceArea <= 1e-9) {
+      throw "Footprint polygon must have positive counter-clockwise area";
+    }
     radius = maxRadius;
   }
 
@@ -29,7 +31,9 @@ class Footprint {
 
   public static function rectangle(length:Float, width:Float):Footprint {
     if (!Math.isFinite(length) || !Math.isFinite(width)
-      || length <= 0.0 || width <= 0.0) throw "Footprint rectangle dimensions must be finite and positive";
+      || length <= 0.0 || width <= 0.0) {
+      throw "Footprint rectangle dimensions must be finite and positive";
+    }
     var halfLength = length * 0.5;
     var halfWidth = width * 0.5;
     return new Footprint([

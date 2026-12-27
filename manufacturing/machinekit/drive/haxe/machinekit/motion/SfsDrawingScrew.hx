@@ -10,13 +10,13 @@ import machinekit.component.ComponentRecipeSupport as P;
  * retaining-ring groove beyond it. Diameters of the coupling end, lock thread and ring groove are stated assumptions.
  */
 class SfsDrawingScrew extends LeadScrew {
-  public static inline var COUPLING_DIAMETER:Float = 20;
-  public static inline var COUPLING_LENGTH:Float = 40;
+  public static inline final COUPLING_DIAMETER:Float = 20;
+  public static inline final COUPLING_LENGTH:Float = 40;
   /** M25 x 1.5 lock thread, root envelope, and its relief. */
-  public static inline var LOCK_LENGTH:Float = 22;
-  public static inline var LOCK_ROOT:Float = 23.4;
+  public static inline final LOCK_LENGTH:Float = 22;
+  public static inline final LOCK_ROOT:Float = 23.4;
   /** Floating journal beyond the bearing and the ring groove. */
-  public static inline var FLOAT_MARGIN:Float = 5;
+  public static inline final FLOAT_MARGIN:Float = 5;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final model:String;
   public final journalDiameter:Float;
@@ -35,7 +35,9 @@ class SfsDrawingScrew extends LeadScrew {
     floatingBearing = FLOAT_MARGIN + bearing / 2;
     floatingEnd = FLOAT_MARGIN + bearing + FLOAT_MARGIN;
     if (!Math.isFinite(length) || length <= fixedEnd + floatingEnd + n.length
-      || length > 4000) throw "SFS screw length must contain its ends and nut";
+      || length > 4000) {
+      throw "SFS screw length must contain its ends and nut";
+    }
     if (journalDiameter >= n.diameter - n.ball) throw "BK25 journal must step down from the race";
     super(new LeadScrewThread(Ball, n.diameter, n.lead, 1, RightHand, n.diameter - n.ball), length,
       "SFS-DRAWING-" + model + "-BK25-L" + Dimension.format(length));

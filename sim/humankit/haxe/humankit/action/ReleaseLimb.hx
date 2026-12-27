@@ -56,7 +56,9 @@ class ReleaseLimb extends HumanActionBase {
     if (done) return;
     if (waiting) {
       if (!worker.downReached()
-        || worker.downAmount() > 0.001 || !worker.leanReached() || !worker.walker.settled()) return;
+        || worker.downAmount() > 0.001 || !worker.leanReached() || !worker.walker.settled()) {
+        return;
+      }
       begin();
       if (done) return;
     }

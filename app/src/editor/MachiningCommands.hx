@@ -23,7 +23,7 @@ class MachiningCommands {
     var link = host.printerLink;
     function available():Bool return !host.documents.blocked();
     function hasJob():Bool return host.session.printJob != null;
-    function guarded(action:Void->Void):Void->Void return () -> {
+    function guarded(action:() -> Void):() -> Void return () -> {
       try action() catch (error:Exception) host.reportFailure("Printer: " + error.message);
       host.invalidateView();
     };
@@ -39,7 +39,7 @@ class MachiningCommands {
       host.log(link.note);
     }
     /** Runs `action` once the user agrees. `detail` also goes to the Console, for whoever answers from the palette. */
-    function ask(title:String, detail:String, label:String, action:Void->Void):Void {
+    function ask(title:String, detail:String, label:String, action:() -> Void):Void {
       link.ask(title, detail, label, guarded(action));
       host.log('$title $detail Run "Printer: Confirm" to go on, or "Printer: Do not confirm".');
     }
@@ -143,7 +143,7 @@ class MachiningCommands {
       }
       host.startPrinterMirror();
       host.log("The printer model follows the machine");
-    }), null, () -> host.mirrorPrinter || available() && hasJob() && link.connected(), () -> host.mirrorPrinter));
+    }), null, () -> host.mirrorPrinter || (available() && hasJob() && link.connected()), () -> host.mirrorPrinter));
   }
 
   /** The highest temperatures `program` sets, for the user to check before it runs. */
@@ -163,8 +163,10 @@ class MachiningCommands {
       for (word in words) {
         var prefix = word + " ";
         if (!code.startsWith(prefix)) continue;
-        for (part in code.removePrefix(prefix).trim().split(" ")) if (part.startsWith("S"))
-          top = Math.max(top, Float.parse(part.removePrefix("S").trim()).unwrapOr(0.0));
+        for (part in code.removePrefix(prefix).trim().split(" ")) {
+          if (part.startsWith("S"))
+            top = Math.max(top, Float.parse(part.removePrefix("S").trim()).unwrapOr(0.0));
+        }
       }
     }
     return top;

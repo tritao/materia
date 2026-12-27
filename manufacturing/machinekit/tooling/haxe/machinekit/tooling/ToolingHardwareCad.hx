@@ -38,14 +38,16 @@ class ToolingHardwareCad {
     if (thread == null) throw "Fixture screw requires a source steel thread";
     var washer = FlatWasher.metric(thread.designation);
     var standard = SocketHeadCapScrew.standardLengthAtLeast(plannedLength + washer.thickness);
-    if (standard == null) throw "No standard " + thread.designation + " screw reaches "
-      + (plannedLength + washer.thickness) + " mm";
+    if (standard == null) {
+      throw "No standard " + thread.designation + " screw reaches "
+        + (plannedLength + washer.thickness) + " mm";
+    }
     return standard - washer.thickness;
   }
 
   /** A nominal study screw into a real source hole. Length excludes its washer.
-	 * Validate the actual standard component before mutating the assembly.
-	 */
+   * Validate the actual standard component before mutating the assembly.
+   */
   public static function fixtureScrew(a:MachineAssembly,
       id:String,
       hole:materia.casting.InsertHole,
@@ -112,7 +114,9 @@ class ToolingHardwareCad {
       fastener:materia.casting.ThreadedFastenerFit.NominalThreadedFastener, id:String):Void {
     var failures = materia.casting.ThreadedFastenerFit.checkIntervals(hole, holePose, fastener, id)
       .filter(check -> !check.passed);
-    if (failures.length > 0) throw "Invalid fixture screw "
-      + id + ": " + [for (failure in failures) failure.code + ": " + failure.message].join("; ");
+    if (failures.length > 0) {
+      throw "Invalid fixture screw "
+        + id + ": " + [for (failure in failures) failure.code + ": " + failure.message].join("; ");
+    }
   }
 }

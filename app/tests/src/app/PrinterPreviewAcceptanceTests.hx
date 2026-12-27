@@ -180,7 +180,11 @@ class PrinterPreviewAcceptanceTests {
     var axis = job.axes[0];
     function at():Null<Float> {
       var state = editor.session.projectAssemblyState;
-      if (state != null) for (joint in state.jointCoordinates) if (joint.joint == axis) return joint.value;
+      if (state != null) {
+        for (joint in state.jointCoordinates) {
+          if (joint.joint == axis) return joint.value;
+        }
+      }
       return null;
     }
     var design = at(),
@@ -194,9 +198,11 @@ class PrinterPreviewAcceptanceTests {
     check(design != null, "the printer's X axis has a pose");
     editor.startPrinterMirror();
     var follow = editor.printerLink.onStatus;
-    if (follow != null) follow(new processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
-      0.0,
-      position, cold, cold, ""));
+    if (follow != null) {
+      follow(new processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
+        0.0,
+        position, cold, cold, ""));
+    }
     check(editor.mirrorPrinter && at() != design, "the model follows the machine");
     var again = new haxeon.ui.core.CommandRegistry();
     app.editor.MachiningCommands.register(again, editor);

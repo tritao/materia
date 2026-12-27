@@ -90,14 +90,16 @@ class PushButton extends HmiPart {
       required: true,
       connector: "terminals"
     }];
-    if (flag("illuminated")) result.push({
-      name: "led",
-      kind: ElectricalPower,
-      role: Consumer,
-      iface: Plug("solder-terminal", 2),
-      required: false,
-      connector: "terminals"
-    });
+    if (flag("illuminated")) {
+      result.push({
+        name: "led",
+        kind: ElectricalPower,
+        role: Consumer,
+        iface: Plug("solder-terminal", 2),
+        required: false,
+        connector: "terminals"
+      });
+    }
     return result;
   }
 

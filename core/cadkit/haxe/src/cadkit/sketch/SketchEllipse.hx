@@ -1,18 +1,18 @@
 package cadkit.sketch;
 
 /**
-	Residuals that involve an ellipse, with their gradients (see `SketchGrad`). An ellipse is its centre C, the end M of its major
-	semi-axis and its minor semi-axis b: with d = M − C, a = |d|, u = d/a and v the quarter turn of u, a point q = P − C is on the ellipse
-	when (q·u / a)² + (q·v / b)² = 1.
-*/
+  Residuals that involve an ellipse, with their gradients (see `SketchGrad`). An ellipse is its centre C, the end M of its major
+  semi-axis and its minor semi-axis b: with d = M − C, a = |d|, u = d/a and v the quarter turn of u, a point q = P − C is on the ellipse
+  when (q·u / a)² + (q·v / b)² = 1.
+ */
 class SketchEllipse {
   /** The gradient variables of `onEllipse`, in order: P.x, P.y, C.x, C.y, M.x, M.y, b. */
-  public static inline var ON_VARIABLES:Int = 7;
+  public static inline final ON_VARIABLES:Int = 7;
 
   /**
-		How far point P is from the ellipse, as a length: a · (√((q·u/a)² + (q·v/b)²) − 1), zero on the ellipse, with the gradient over
-		P, C, M and b (see `ON_VARIABLES`). (The factor a gives it a length's units, like the other point-on-curve rows.)
-	*/
+    How far point P is from the ellipse, as a length: a · (√((q·u/a)² + (q·v/b)²) − 1), zero on the ellipse, with the gradient over
+    P, C, M and b (see `ON_VARIABLES`). (The factor a gives it a length's units, like the other point-on-curve rows.)
+   */
   public static function onEllipse(px:Float, py:Float, cx:Float, cy:Float, mx:Float, my:Float, b:Float):SketchGrad {
     var n = ON_VARIABLES;
     var p = [SketchGrad.variable(px, 0, n), SketchGrad.variable(py, 1, n)];
@@ -30,13 +30,13 @@ class SketchEllipse {
   }
 
   /** The gradient variables of `tangentLine`: A.x, A.y, B.x, B.y (the line), C.x, C.y, M.x, M.y, b. */
-  public static inline var TANGENT_VARIABLES:Int = 9;
+  public static inline final TANGENT_VARIABLES:Int = 9;
 
   /**
-		How far the line A–B is from touching the ellipse: the signed distance of the centre from the line, minus `side` times the ellipse's
-		half-width across the line (its support function √((a n·u)² + (b n·v)²) for the line's unit normal n). Zero when the line is tangent,
-		on the side the centre lies on when `side` was chosen.
-	*/
+    How far the line A–B is from touching the ellipse: the signed distance of the centre from the line, minus `side` times the ellipse's
+    half-width across the line (its support function √((a n·u)² + (b n·v)²) for the line's unit normal n). Zero when the line is tangent,
+    on the side the centre lies on when `side` was chosen.
+   */
   public static function tangentLine(ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, mx:Float, my:Float,
       minor:Float, side:Float):SketchGrad {
     var n = TANGENT_VARIABLES;

@@ -25,7 +25,7 @@ typedef PendingHxonChanges = {
 class HxonFileWatcher implements std.Disposable {
   static final EXCLUDED_DIRS = ["build", ".git", "out", "node_modules", "vendor"];
 
-  final onWake:Null<Void->Void>;
+  final onWake:Null<() -> Void>;
   var watchedDirs:Array<String> = [];
   var closed:Bool = false;
 
@@ -38,7 +38,7 @@ class HxonFileWatcher implements std.Disposable {
   var pendingRescan:Bool = false;
   #end
 
-  public function new(?onWake:Void->Void) {
+  public function new(?onWake:() -> Void) {
     this.onWake = onWake;
   }
 
@@ -127,7 +127,7 @@ class HxonFileWatcher implements std.Disposable {
     mutex.release();
     if (active != null) {
       active.wake();
-      if (thread != null) thread.join();
+      thread?.join();
       active.close();
     }
     #end
@@ -151,16 +151,18 @@ class HxonFileWatcher implements std.Disposable {
         var relevant = false;
         mutex.acquire();
         if (!stopping) {
-          for (event in events) switch event {
-            case Changed(path, _):
-              final text = path.toString();
-              if (text.endsWith(".hxon")) {
-                if (!pendingPaths.contains(text)) pendingPaths.push(text);
+          for (event in events) {
+            switch event {
+              case Changed(path, _):
+                final text = path.toString();
+                if (text.endsWith(".hxon")) {
+                  if (!pendingPaths.contains(text)) pendingPaths.push(text);
+                  relevant = true;
+                }
+              case Rescan:
+                pendingRescan = true;
                 relevant = true;
-              }
-            case Rescan:
-              pendingRescan = true;
-              relevant = true;
+            }
           }
         }
         mutex.release();
@@ -193,7 +195,9 @@ class HxonFileWatcher implements std.Disposable {
 
   static function sameList(a:Array<String>, b:Array<String>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i] != b[i]) return false;
+    for (i in 0...a.length) {
+      if (a[i] != b[i]) return false;
+    }
     return true;
   }
 }

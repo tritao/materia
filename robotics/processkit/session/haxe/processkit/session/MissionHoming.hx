@@ -40,12 +40,18 @@ internal class MissionHoming {
     var names = robot.robot.description().joints;
     for (joint in 0...robot.blueprint.jointCount) {
       var required = false;
-      for (contact in robot.blueprint.switches) if (contact.role == "home"
-        && contact.joint == names[joint]) required = true;
+      for (contact in robot.blueprint.switches) {
+        if (contact.role == "home"
+          && contact.joint == names[joint]) {
+          required = true;
+        }
+      }
       if (!required) continue;
       var physical = robot.blueprint.joints[joint];
       if (physical.maxRate == null
-        || physical.maxAcceleration == null) throw "Mission home axis requires physical drive limits";
+        || physical.maxAcceleration == null) {
+        throw "Mission home axis requires physical drive limits";
+      }
       axes.push(new MotionAxisBlueprint(names[joint],
         [names[joint]],
         physical.lowerLimit,
@@ -83,8 +89,12 @@ internal class MissionHoming {
     if (!started) {
       var available = new Map<String, Bool>();
       for (frame in robot.robot.snapshot().sensors.toArray()) available.set(frame.sensorId, true);
-      for (contact in robot.blueprint.switches) if (contact.role == "home"
-        && !available.exists(contact.id)) return false;
+      for (contact in robot.blueprint.switches) {
+        if (contact.role == "home"
+          && !available.exists(contact.id)) {
+          return false;
+        }
+      }
       active.home();
       started = true;
       return false;
@@ -114,7 +124,7 @@ internal class MissionHoming {
     if (complete || active == null) return null;
     if (!started) return "Waiting for home switches";
     var homed = active.homingAxis();
-    var tail = homed == null ? null : homed.split("/").pop();
+    var tail = homed?.split("/")?.pop();
     var name = "Homing" + (tail == null ? "" : " " + tail.toUpperCase());
     if (!detailed) return name;
     var doing = switch active.homingStatus() {

@@ -75,9 +75,9 @@ class CoreSupports {
   }
 
   /** A line/arc prism is ruled exactly along its extrusion. Orient that axis
-	 * onto the declared stock wire axis; bounds describe only the blank. The
-	 * caller selects stock and layers, without applying kerf compensation.
-	 */
+   * onto the declared stock wire axis; bounds describe only the blank. The
+   * caller selects stock and layers, without applying kerf compensation.
+   */
   public static function prismCutting(profile:Array<materia.casting.CastingProfile.CastingSegment>,
       depth:Float,
       coreToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
@@ -120,7 +120,9 @@ class CoreSupports {
       b:MoldBox,
       r:ToolingRecipe):Void {
     if (materia.tooling.ToolingCodec.canonical(actual) != materia.tooling.ToolingCodec.canonical(cutting(b,
-      r.coreWireAxis))) throw "Invalid ruled core cutting definition";
+      r.coreWireAxis))) {
+      throw "Invalid ruled core cutting definition";
+    }
   }
 
   public static function kind(cb:MoldBox, b:MoldBox):CoreSupportKind {
@@ -131,8 +133,8 @@ class CoreSupports {
   }
 
   /** The existing routed-foot construction in the receiving panel's frame.
-	 * +Z points into the cavity; the panel material is below Z0 in this frame.
-	 */
+   * +Z points into the cavity; the panel material is below Z0 in this frame.
+   */
   public static function socketFrame(panel:PanelPlacement):materia.assembly.AssemblyRecord.AssemblyFrame {
     return switch panel.panel.contactFace {
       case materia.tooling.ToolingEnums.ContactFace.PositiveZ:
@@ -175,33 +177,35 @@ class CoreSupports {
     var transform = F.compose(F.inverse(panel.pose), F.compose(frame, virtualBed.pose));
     var ux = F.transformVector(transform, 1, 0, 0), uy = F.transformVector(transform, 0, 1, 0);
     var sign = ux.x * uy.y - ux.y * uy.x;
-    for (operation in virtualPanel.operations) if (operation.id == core.support.socketOperationId) {
-      var contour = [for (segment in operation.contour) {
-        var a = F.transformPoint(transform, segment.start.x, segment.start.y, 0);
-        var b = F.transformPoint(transform, segment.end.x, segment.end.y, 0), center = segment.center;
-        var c = center == null ? null : F.transformPoint(transform, center.x, center.y, 0);
-        {
-          kind: segment.kind, start: {x: a.x, y: a.y}, end: {x: b.x, y: b.y}, center: c == null ? null : {
-            x: c.x,
-            y: c.y
-          }, sweep: sign * segment.sweep
-        };
-      }];
-      if (sign < 0) {
-        contour.reverse();
-        contour = [for (segment in contour) {
-          kind: segment.kind, start: segment.end, end: segment.start, center: segment.center, sweep: -segment.sweep
+    for (operation in virtualPanel.operations) {
+      if (operation.id == core.support.socketOperationId) {
+        var contour = [for (segment in operation.contour) {
+          var a = F.transformPoint(transform, segment.start.x, segment.start.y, 0);
+          var b = F.transformPoint(transform, segment.end.x, segment.end.y, 0), center = segment.center;
+          var c = center == null ? null : F.transformPoint(transform, center.x, center.y, 0);
+          {
+            kind: segment.kind, start: {x: a.x, y: a.y}, end: {x: b.x, y: b.y}, center: c == null ? null : {
+              x: c.x,
+              y: c.y
+            }, sweep: sign * segment.sweep
+          };
         }];
+        if (sign < 0) {
+          contour.reverse();
+          contour = [for (segment in contour) {
+            kind: segment.kind, start: segment.end, end: segment.start, center: segment.center, sweep: -segment.sweep
+          }];
+        }
+        panel.panel.operations.push(PanelJoints.operation(operation.id,
+          operation.kind,
+          contour,
+          operation.depth,
+          operation.toolDiameter,
+          positive ? MachiningSide.PositiveZ : MachiningSide.NegativeZ,
+          operation.through,
+          operation.reliefToolDiameter));
+        panel.panel.contactOpenings.push(operation.id);
       }
-      panel.panel.operations.push(PanelJoints.operation(operation.id,
-        operation.kind,
-        contour,
-        operation.depth,
-        operation.toolDiameter,
-        positive ? MachiningSide.PositiveZ : MachiningSide.NegativeZ,
-        operation.through,
-        operation.reliefToolDiameter));
-      panel.panel.contactOpenings.push(operation.id);
     }
     PanelCodec.copy(panel.panel);
     var foot = core.support.foot;
@@ -270,8 +274,8 @@ class CoreSupports {
   }
 
   /** The receiver is sized from a certified contact rectangle, independently of
-	 * the rest of a branched EPS core. Neither rectangle is a material surrogate.
-	 */
+   * the rest of a branched EPS core. Neither rectangle is a material surrogate.
+   */
   static function withCoreSupport(c:CastingMoldCore, support:CoreSupport):CastingMoldCore return {
     id: c.id,
     featureId: c.featureId,
@@ -326,7 +330,9 @@ class CoreSupports {
     s.panelIds.splice(0, s.panelIds.length);
     s.panelIds.push(bed.panel.id);
     if ((r.panel.measuredThickness / 3) > t - l
-      || (r.panel.measuredThickness / 3) <= 2 * g) throw "Core socket leaves insufficient bed stock or glue space";
+      || (r.panel.measuredThickness / 3) <= 2 * g) {
+      throw "Core socket leaves insufficient bed stock or glue space";
+    }
     var inset = tool + l,
       foot:MoldBox = {
         x: foam.x + inset,
@@ -360,7 +366,9 @@ class CoreSupports {
     var bounds = materia.casting.CastingProfileGeometry.bounds(op.contour), cb = cavityContact;
     if (bounds.x + bed.pose.x < cb.x + l
       || bounds.y + bed.pose.y < cb.y + l || bounds.x + bounds.width + bed.pose.x > cb.x + cb.width - l
-      || bounds.y + bounds.height + bed.pose.y > cb.y + cb.depth - l) throw "Core socket escapes sealing footprint";
+      || bounds.y + bounds.height + bed.pose.y > cb.y + cb.depth - l) {
+      throw "Core socket escapes sealing footprint";
+    }
     bed.panel.operations.push(op);
     bed.panel.contactOpenings.push(op.id);
     penetrations.push({
@@ -492,7 +500,9 @@ class CoreSupports {
     var foam = MoldCores.singleBox(c.foamEnvelope, c.id);
     var s = c.support, foot = s.foot;
     if (Math.abs(s.fitClearance - r.jointClearance) > 1e-7
-      || Math.abs(s.adhesiveThickness - r.adhesiveLineThickness) > 1e-7) throw "Core support differs from recipe";
+      || Math.abs(s.adhesiveThickness - r.adhesiveLineThickness) > 1e-7) {
+      throw "Core support differs from recipe";
+    }
     if (s.kind != CoreSupportKind.RoutedSocket) return;
     if (foot == null) throw "Missing locating foot";
     if (Math.abs(s.embedDepth - r.panel.measuredThickness / 3) > 1e-7) throw "Locating foot does not match support";
@@ -517,36 +527,46 @@ class CoreSupports {
       p.qy,
       p.qz,
       p.qw
-    ]) if (!Math.isFinite(n)) throw "Invalid foot geometry";
+    ]) {
+      if (!Math.isFinite(n)) throw "Invalid foot geometry";
+    }
     validateCutting(foot.cutting, f, r);
     var inset = r.routerDiameter + r.minimumLigament;
     if (f.width <= 0 || f.depth <= 0 || f.height <= 0 || f.width > r.core.width || f.depth > r.core.depth
       || f.height > r.core.height || Math.abs(f.x - foam.x - inset) + Math.abs(f.y - foam.y - inset)
       + Math.abs(f.width - foam.width + 2 * inset) + Math.abs(f.depth - foam.depth + 2 * inset) + Math.abs(f.z - bed.z
       + (r.panel.measuredThickness / 3) - r.adhesiveLineThickness) + Math.abs(f.height - (r.panel.measuredThickness
-      / 3) + 2 * r.adhesiveLineThickness) > 1e-7) throw "Locating foot does not match support";
+      / 3) + 2 * r.adhesiveLineThickness) > 1e-7) {
+      throw "Locating foot does not match support";
+    }
     if (b.x != 0 || b.y != 0
       || b.z != 0 || Math.abs(b.width - f.width) + Math.abs(b.depth - f.depth) + Math.abs(b.height - f.height) > 1e-7
       || Math.abs(p.x - f.x) + Math.abs(p.y - f.y) + Math.abs(p.z - f.z) + Math.abs(p.qx) + Math.abs(p.qy)
-      + Math.abs(p.qz) > 1e-7 || Math.abs(Math.abs(p.qw) - 1) > 1e-8) throw "Invalid foot cutting definition";
+      + Math.abs(p.qz) > 1e-7 || Math.abs(Math.abs(p.qw) - 1) > 1e-8) {
+      throw "Invalid foot cutting definition";
+    }
   }
 
   /** Dry cross-carrier, supported on faced board pads over the wall tops.
-	 * Pads use the existing former stock/machining route; external end clamps
-	 * and board capacity retain the existing closure qualification requirement.
-	 */
+   * Pads use the existing former stock/machining route; external end clamps
+   * and board capacity retain the existing closure qualification requirement.
+   */
   public static function insertCarrier(p:CastingMoldPlan,
       insertId:String,
       face:materia.assembly.AssemblyRecord.AssemblyFrame,
       footprint:MoldBox):PanelPlacement {
     var b = p.cavity, r = p.document.recipe, t = r.panel.measuredThickness, l = r.minimumLigament;
     if (face.z - p.document.setup.fillHeightMm
-      < l - 1e-7) throw "Insert carrier has insufficient dry clearance above fill: " + insertId;
+      < l - 1e-7) {
+      throw "Insert carrier has insufficient dry clearance above fill: " + insertId;
+    }
     var width = Math.max(r.hardware.minimumBridgeWidth, footprint.depth + 2 * l);
     if (width > b.depth) throw "Insert carrier exceeds the mold span: " + insertId;
     var y = Math.max(b.y, Math.min(b.y + b.depth - width, face.y - width / 2));
     if (footprint.y < y - 1e-7 || footprint.y + footprint.depth
-      > y + width + 1e-7) throw "Insert carrier cannot cover the mounting face: " + insertId;
+      > y + width + 1e-7) {
+      throw "Insert carrier cannot cover the mounting face: " + insertId;
+    }
     var id = materia.tooling.ToolingIds.derive("fixture-carrier-", insertId);
     var left = b.x - t, right = b.x + b.width + t, center = b.x + b.width / 2;
     if (footprint.x > center + l) left = footprint.x - l;
@@ -558,44 +578,58 @@ class CoreSupports {
       width / 2);
     var placed:PanelPlacement = {panel: panel, pose: F.translation(left, y, face.z), withdrawal: {x: 0, y: 0, z: 1}};
     var bridgeIds:Array<String> = [];
-    for (core in p.cores) if (core.support.kind
-      == Bridge) for (member in core.support.bondedPanelIds) if (bridgeIds.indexOf(member) < 0) bridgeIds.push(member);
-    for (other in p.supportPanels) if (bridgeIds.indexOf(other.panel.id) >= 0) {
-      var relative = F.compose(F.inverse(placed.pose), other.pose), normal = F.transformVector(relative, 0, 0, 1);
-      if (Math.abs(normal.z - 1) > 1e-8) throw "Dry carrier requires a parallel core support: " + other.panel.id;
-      if (relative.z >= t - 1e-7 || relative.z + other.panel.stock.measuredThickness <= 1e-7) continue;
-      var outline = PanelContours.outside(other.panel), u = F.transformVector(relative, 1, 0, 0);
-      var bounds = materia.casting.CastingProfileGeometry.bounds(PanelContours.placed(outline,
-        Math.atan2(u.y, u.x),
-        relative.x,
-        relative.y));
-      var x0 = Math.max(0, bounds.x), x1 = Math.min(right - left, bounds.x + bounds.width);
-      var y0 = Math.max(0, bounds.y), y1 = Math.min(width, bounds.y + bounds.height);
-      if (x1 - x0 <= 1e-7 || y1 - y0 <= 1e-7) continue;
-      if (outline.length != 4 || outline.filter(edge -> edge.center != null
-        || Math.abs(edge.start.x - edge.end.x) > 1e-7 && Math.abs(edge.start.y - edge.end.y)
-        > 1e-7).length > 0) throw "Dry carrier needs the exact non-rectangular support intersection: " + other.panel.id;
-      if (relative.z <= r.jointClearance) throw "Core support crosses the source insert contact plane: "
-        + insertId + "/" + other.panel.id;
-      var clearance = r.jointClearance, cutWidth = x1 - x0 + clearance, cutHeight = y1 - y0 + clearance;
-      var open = x0 <= 1e-7 || y0 <= 1e-7 || x1 >= right - left - 1e-7 || y1 >= width - 1e-7;
-      var contour = PanelContours.relievedRectangle((x0 + x1) / 2,
-        (y0 + y1) / 2,
-        cutWidth,
-        cutHeight,
-        r.routerDiameter / 2);
-      panel.operations.push(PanelJoints.operation(materia.tooling.ToolingIds.derive("clear-", other.panel.id),
-        open ? Rebate : Pocket,
-        contour,
-        t - relative.z + clearance,
-        r.routerDiameter,
-        MachiningSide.PositiveZ,
-        false,
-        r.routerDiameter));
+    for (core in p.cores) {
+      if (core.support.kind
+        == Bridge) {
+        for (member in core.support.bondedPanelIds) {
+          if (!bridgeIds.contains(member)) bridgeIds.push(member);
+        }
+      }
+    }
+    for (other in p.supportPanels) {
+      if (bridgeIds.contains(other.panel.id)) {
+        var relative = F.compose(F.inverse(placed.pose), other.pose), normal = F.transformVector(relative, 0, 0, 1);
+        if (Math.abs(normal.z - 1) > 1e-8) throw "Dry carrier requires a parallel core support: " + other.panel.id;
+        if (relative.z >= t - 1e-7 || relative.z + other.panel.stock.measuredThickness <= 1e-7) continue;
+        var outline = PanelContours.outside(other.panel), u = F.transformVector(relative, 1, 0, 0);
+        var bounds = materia.casting.CastingProfileGeometry.bounds(PanelContours.placed(outline,
+          Math.atan2(u.y, u.x),
+          relative.x,
+          relative.y));
+        var x0 = Math.max(0, bounds.x), x1 = Math.min(right - left, bounds.x + bounds.width);
+        var y0 = Math.max(0, bounds.y), y1 = Math.min(width, bounds.y + bounds.height);
+        if (x1 - x0 <= 1e-7 || y1 - y0 <= 1e-7) continue;
+        if (outline.length != 4 || outline.any(edge -> edge.center != null
+          || (Math.abs(edge.start.x - edge.end.x) > 1e-7 && Math.abs(edge.start.y - edge.end.y)
+          > 1e-7))) {
+          throw "Dry carrier needs the exact non-rectangular support intersection: " + other.panel.id;
+        }
+        if (relative.z <= r.jointClearance) {
+          throw "Core support crosses the source insert contact plane: "
+            + insertId + "/" + other.panel.id;
+        }
+        var clearance = r.jointClearance, cutWidth = x1 - x0 + clearance, cutHeight = y1 - y0 + clearance;
+        var open = x0 <= 1e-7 || y0 <= 1e-7 || x1 >= right - left - 1e-7 || y1 >= width - 1e-7;
+        var contour = PanelContours.relievedRectangle((x0 + x1) / 2,
+          (y0 + y1) / 2,
+          cutWidth,
+          cutHeight,
+          r.routerDiameter / 2);
+        panel.operations.push(PanelJoints.operation(materia.tooling.ToolingIds.derive("clear-", other.panel.id),
+          open ? Rebate : Pocket,
+          contour,
+          t - relative.z + clearance,
+          r.routerDiameter,
+          MachiningSide.PositiveZ,
+          false,
+          r.routerDiameter));
+      }
     }
     for (wall in p.panels.members.filter(member -> member.panel.id == "east" || member.panel.id == "west")) {
-      if (wall.panel.id == "east"
-        && right < b.x + b.width + t - 1e-7 || wall.panel.id == "west" && left > b.x - t + 1e-7) continue;
+      if ((wall.panel.id == "east"
+        && right < b.x + b.width + t - 1e-7) || (wall.panel.id == "west" && left > b.x - t + 1e-7)) {
+        continue;
+      }
       var outline = materia.casting.CastingProfileGeometry.bounds(PanelContours.outside(wall.panel));
       var top = F.transformPoint(wall.pose, 0, outline.y + outline.height, 0).z, gap = face.z - top;
       if (gap < -1e-7) throw "Insert carrier intersects wall top: " + insertId + "/" + wall.panel.id;
@@ -633,9 +667,9 @@ class CoreSupports {
 
   public static function sharedBridges(b:MoldBox,
       r:ToolingRecipe,
-      cores:Array<materia.tooling.casting.CastingMoldPlan.CastingMoldCore>,
+      cores:Array<CastingMoldCore>,
       panels:Array<PanelPlacement>,
-      hardware:Array<materia.tooling.casting.CoreSupport.SupportHardware>,
+      hardware:Array<SupportHardware>,
       raised:MoldPanels.RaisedWalls = MoldPanels.RaisedWalls.EastWest):Void {
     var allCores = cores;
     cores = allCores.filter(core -> core.support.kind == Bridge);
@@ -681,7 +715,9 @@ class CoreSupports {
       for (i in 0...cores.length) {
         var updated = withCoreSupport(cores[i], localCores[i].support);
         cores[i] = updated;
-        for (ai in 0...allCores.length) if (allCores[ai].id == updated.id) allCores[ai] = updated;
+        for (ai in 0...allCores.length) {
+          if (allCores[ai].id == updated.id) allCores[ai] = updated;
+        }
       }
       for (panel in localPanels) {
         for (opIndex in 0...panel.panel.operations.length) {
@@ -739,7 +775,9 @@ class CoreSupports {
       var bounds = seatBounds(core), y = bounds.y + bounds.depth / 2;
       var width = Math.max(r.hardware.minimumBridgeWidth, bounds.depth / 2);
       if (!Math.isFinite(width)
-        || width < r.hardware.minimumBridgeWidth) throw "Core row cannot provide the minimum bridge width: " + core.id;
+        || width < r.hardware.minimumBridgeWidth) {
+        throw "Core row cannot provide the minimum bridge width: " + core.id;
+      }
       rows.push(new BridgeRow(y - width / 2, y + width / 2, [core.id]));
     }
     rows.sort((left, right) -> left.bottom != right.bottom ? std.Comparison.compare(left.bottom,
@@ -750,10 +788,12 @@ class CoreSupports {
         var previous = merged[merged.length - 1];
         previous.top = Math.max(previous.top, row.top);
         previous.memberIds = previous.memberIds.concat(row.memberIds);
-      } else merged.push(row);
+      } else {
+        merged.push(row);
+      }
     }
     rows = merged;
-    function place(panel:materia.tooling.panel.PanelPlan, x:Float, y:Float, z:Float):Void panels.push({
+    function place(panel:PanelPlan, x:Float, y:Float, z:Float):Void panels.push({
       panel: PanelCodec.copy(panel),
       pose: F.translation(x, y, z),
       withdrawal: {x: 0, y: 0, z: 1}
@@ -830,7 +870,7 @@ class CoreSupports {
       place(beam, bx, by, b.z + b.height + t);
       for (ci in 0...cores.length) {
         var c = cores[ci];
-        if (row.memberIds.indexOf(c.id) >= 0) {
+        if (row.memberIds.contains(c.id)) {
           c.support.bondedPanelIds.splice(0, c.support.bondedPanelIds.length);
           c.support.bondedPanelIds.push(MoldCores.carrierId(c));
           c.support.bondedPanelIds.push(id);
@@ -854,7 +894,9 @@ class CoreSupports {
             c.support.socketOperationId,
             c.support.foot));
           cores[ci] = updated;
-          for (ai in 0...allCores.length) if (allCores[ai].id == updated.id) allCores[ai] = updated;
+          for (ai in 0...allCores.length) {
+            if (allCores[ai].id == updated.id) allCores[ai] = updated;
+          }
           panels.push(MoldCores.carrier(updated, r, b.z + b.height));
         }
       }

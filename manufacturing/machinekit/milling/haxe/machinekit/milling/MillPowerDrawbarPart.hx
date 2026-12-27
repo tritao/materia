@@ -32,7 +32,7 @@ class MillPowerDrawbarPart extends MachineComponent {
   }
   public function new(?values:ComponentValues) {
     var v = P.resolve(parameters(), values);
-    if (roles.indexOf(v.token("role")) < 0) throw "Unknown drawbar study part";
+    if (!roles.contains(v.token("role"))) throw "Unknown drawbar study part";
     super('BT30-STUDY-${v.token("role")}',
       'BT30 ${v.token("role")} — design assumption',
       v.token("role") == "cylinder" ? "aluminium 6061" : "steel",
@@ -70,7 +70,7 @@ class MillPowerDrawbarPart extends MachineComponent {
     var mounts = [for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) for (y in [
       -MillDrawbarLayout.MOUNT_Y,
       MillDrawbarLayout.MOUNT_Y
-    ])[
+    ]) [
       x,
       y
     ]];
@@ -109,11 +109,15 @@ class MillPowerDrawbarPart extends MachineComponent {
           ring(b, 70, 22, 242, 250, "Collar flange"),
           b.label(plate(b, 140, 100, bridge, bridge + MillDrawbarLayout.BRIDGE_THICKNESS), "Bridge")
         ];
-        for (x in [-60.0, 60.0]) for (y in [-35.0, 35.0]) parts.push(b.label(post(b, 6, 249, bridge + 1, x, y),
-          "Pillar " + corner([
-            x,
-            y
-          ])));
+        for (x in [-60.0, 60.0]) {
+          for (y in [-35.0, 35.0]) {
+            parts.push(b.label(post(b, 6, 249, bridge + 1, x, y),
+              "Pillar " + corner([
+                x,
+                y
+              ])));
+          }
+        }
         var tools = [post(b, 12, bridge - 1, bottom + 1)], labels = ["rod bore"];
         for (p in mounts) {
           tools.push(post(b, 3.3, bridge - 1, bottom + 1, p[0], p[1]));
@@ -134,11 +138,14 @@ class MillPowerDrawbarPart extends MachineComponent {
           b.label(plate(b, width, width, top - cap, top), "Upper cap"),
           ring(b, MillDrawbarLayout.BORE / 2 + 5, MillDrawbarLayout.BORE / 2, bottom + cap, top - cap, "Barrel")
         ];
-        for (x in [-34.0, 34.0]) for (y in [-34.0, 34.0])
-          parts.push(b.label(post(b, 3, bottom + cap - 1, top - cap + 1, x, y), "Tie rod " + corner([
-            x,
-            y
-          ])));
+        for (x in [-34.0, 34.0]) {
+          for (y in [-34.0, 34.0]) {
+            parts.push(b.label(post(b, 3, bottom + cap - 1, top - cap + 1, x, y), "Tie rod " + corner([
+              x,
+              y
+            ])));
+          }
+        }
         var tools = [post(b, 10.5, bottom - 1, bottom + cap + 1)], labels = ["rod bore"];
         for (p in mounts) {
           tools.push(post(b, 2.5, bottom - 1, bottom + cap + 1, p[0], p[1]));

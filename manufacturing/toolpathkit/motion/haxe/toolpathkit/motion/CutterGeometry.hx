@@ -16,28 +16,30 @@ class CutterGeometry {
   static final STEEL = [0x9E, 0xA3, 0xA8, 0xFF];
 
   /**
-	 * `profile` in the tool's frame (metres, tip at the origin, axis along +Z). `place` maps a point of
-	 * that frame into the geometry's frame and `turn` maps a direction.
-	 */
+   * `profile` in the tool's frame (metres, tip at the origin, axis along +Z). `place` maps a point of
+   * that frame into the geometry's frame and `turn` maps a direction.
+   */
   public static function revolved(profile:CutterProfile,
       place:(Float, Float, Float) -> Array<Float>,
       turn:(Float, Float, Float) -> Array<Float>):GeometryData {
     // The half-section from the tip up its side, closed across the top back to the axis.
     var section:Array<{r:Float, z:Float}> = [{r: 0.0, z: 0.0}];
-    for (segment in profile.segments) switch segment {
-      case Line(_, _, r1, z1, _):
-        section.push({r: r1, z: z1});
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        var from = Math.atan2(z0 - cz, r0 - cr), to = Math.atan2(z1 - cz, r1 - cr);
-        var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-        // The minor arc: unwrap the sweep into (-pi, pi].
-        var sweep = to - from;
-        while (sweep > Math.PI) sweep -= 2 * Math.PI;
-        while (sweep <= -Math.PI) sweep += 2 * Math.PI;
-        for (step in 1...ARC_STEPS + 1) {
-          var angle = from + sweep * step / ARC_STEPS;
-          section.push({r: cr + radius * Math.cos(angle), z: cz + radius * Math.sin(angle)});
-        }
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(_, _, r1, z1, _):
+          section.push({r: r1, z: z1});
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          var from = Math.atan2(z0 - cz, r0 - cr), to = Math.atan2(z1 - cz, r1 - cr);
+          var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+          // The minor arc: unwrap the sweep into (-pi, pi].
+          var sweep = to - from;
+          while (sweep > Math.PI) sweep -= 2 * Math.PI;
+          while (sweep <= -Math.PI) sweep += 2 * Math.PI;
+          for (step in 1...ARC_STEPS + 1) {
+            var angle = from + sweep * step / ARC_STEPS;
+            section.push({r: cr + radius * Math.cos(angle), z: cz + radius * Math.sin(angle)});
+          }
+      }
     }
     section.push({r: 0.0, z: profile.height()});
     return sectionGeometry(section, place, turn);

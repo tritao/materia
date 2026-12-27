@@ -1,7 +1,6 @@
 package materia.sheetmetal;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.sheetmetal.SheetStockRecord;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -61,7 +60,7 @@ import std.wire.WireFailure;
 
 /** One current graph format; callers rebuild native sheet semantics after typed decoding. */
 class SheetDefinitions {
-  public static inline var VERSION:Int = 3;
+  public static inline final VERSION:Int = 3;
 
   public static function validateVersion(value:SheetDefinition):Void {
     if (value.version != VERSION)

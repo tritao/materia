@@ -656,8 +656,10 @@ function building(width:Int):Building {
   final before = sample(2500);
   final live = new LiveModel(before);
   function verify(b:Building):Void {
-    for (room in b.storeys[0].polygons) for (part in room.parts)
-      Expect.that(Math.abs(live.element(part.id).shape().volume() - part.volume()) < 0.1);
+    for (room in b.storeys[0].polygons) {
+      for (part in room.parts)
+        Expect.that(Math.abs(live.element(part.id).shape().volume() - part.volume()) < 0.1);
+    }
     Expect.equal(live.openingsForWall(live.element("a1").id).length, 1);
   }
   verify(before);

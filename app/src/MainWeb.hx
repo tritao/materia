@@ -47,7 +47,7 @@ class MainWeb {
       PreparedSceneCaches.configureBrowser(identity.data.toString());
       #end
       var options = new UiHostOptions {title = "Materia", onFrameRendered = () -> {
-        if (editor != null) editor.projectFrameRendered();
+        editor?.projectFrameRendered();
       }, width, height};
       // Fetched from the site beside the page (build.sh copies them into assets/).
       options.fonts = [
@@ -181,7 +181,7 @@ class MainWeb {
       var missionStatus = app.missionController.status();
       println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
-        exampleFailure: @: privateAccess app.startFailure,
+        exampleFailure: app.startFailure,
         projectVariant: app.session.projectVariant,
         robotMotionCount: app.session.robotMotions.length,
         dynamicParts: [for (record in app.scene.records()) if (record.dynamicBody == true) record.id],
@@ -189,7 +189,7 @@ class MainWeb {
         simulationActive: app.simulation.isActive(),
         simulationError: app.simulation.error,
         collisions: app.collisionSummary,
-        mission: missionStatus == null ? null : missionStatus.progress,
+        mission: missionStatus?.progress,
         objects: [for (record in app.scene.records()) {
           id: record.id, label: record.label, type: record.type, x: record.x, y: record.y
         }],
@@ -250,17 +250,19 @@ class MainWeb {
     }
     if (resolved != null && (node.styleId != null || label != null)) {
       var bounds = resolved.clippedViewportBounds();
-      if (bounds.width > 0 && bounds.height > 0) into.push({
-        key: node.styleId,
-        label: label,
-        role: role,
-        value: value,
-        x: bounds.x,
-        y: bounds.y,
-        width: bounds.width,
-        height: bounds.height,
-        enabled: node.enabled
-      });
+      if (bounds.width > 0 && bounds.height > 0) {
+        into.push({
+          key: node.styleId,
+          label: label,
+          role: role,
+          value: value,
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+          enabled: node.enabled
+        });
+      }
     }
     for (child in node.children) collectWidgets(child, into);
   }

@@ -105,12 +105,14 @@ class TendingElectricCycleSimulation {
       0,
       false,
       separating);
-    if (!action.stopped) action.observe(0.01,
-      Math.min(action.maxTravelMm, maxTravelMm),
-      separating ? [] : [expected[0]],
-      0,
-      true,
-      separating);
+    if (!action.stopped) {
+      action.observe(0.01,
+        Math.min(action.maxTravelMm, maxTravelMm),
+        separating ? [] : [expected[0]],
+        0,
+        true,
+        separating);
+    }
     if (inject) injected = true;
     require(action.complete && !action.stopped, 'Guarded action stopped: ${action.failure}');
     guards++;

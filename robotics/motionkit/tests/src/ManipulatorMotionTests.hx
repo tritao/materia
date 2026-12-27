@@ -167,9 +167,11 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
     }
     var shortPlans = compiler.compile(new MotionProgram(shortOps), origin, motion.compilationPlanId());
     var expectedSeconds = 0.0, shortCount = 0;
-    for (block in shortPlans.blocks) for (plan in block.plans) {
-      expectedSeconds += plan.durationSeconds;
-      shortCount++;
+    for (block in shortPlans.blocks) {
+      for (plan in block.plans) {
+        expectedSeconds += plan.durationSeconds;
+        shortCount++;
+      }
     }
     check(shortCount == 30 && expectedSeconds < shortCount * 0.01,
       "the short-plan fixture retains thirty real plans shorter than an owner update");
@@ -202,7 +204,9 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       if ((switch (motion.sessionState()) {
         case Held: true;
         default: false;
-      }) || motion.failure != null) break;
+      }) || motion.failure != null) {
+        break;
+      }
     }
     check((switch (motion.sessionState()) {
       case Held: true;
@@ -214,10 +218,12 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       harness.step(Int64.ofInt(++tick));
     }
     var heldPosition = robot.snapshot().setpointPositions;
-    for (joint in 0...heldStart.length) near(heldPosition.get(joint),
-      heldStart[joint],
-      "startup hold preserves the commanded pose",
-      1e-9);
+    for (joint in 0...heldStart.length) {
+      near(heldPosition.get(joint),
+        heldStart[joint],
+        "startup hold preserves the commanded pose",
+        1e-9);
+    }
     check(!robot.snapshot().trajectoryActive, "startup hold submits no trajectory to the owner");
     motion.resume();
     for (_ in 0...600) {
@@ -485,9 +491,11 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
         motion.update(0.01);
         harness.step(Int64.ofInt(++tick));
       }
-      if (sag == 0.0) check(motion.completed, 'a joint inside its band completes the stop: ${motion.failure}');
+      if (sag == 0.0) {
+        check(motion.completed, 'a joint inside its band completes the stop: ${motion.failure}');
+      }
       else {
-        var failure = motion.failure == null ? "" : motion.failure;
+        var failure = motion.failure ?? "";
         check(!motion.completed && failure.contains("in-position band"),
           'a joint held ${sag} off its end faults after the in-position timeout: $failure');
       }
@@ -630,9 +638,11 @@ class ManipulatorMotionTests extends MotionKitTestSupport {
       var records = motion.firedEvents();
       for (i in applied...records.length) {
         var record = records[i];
-        if (record.channel == "paint.flow") if (record.value is ProcessEventValue.Analog(value)) {
-          if (value > 0.0) flowRestored = true;
-          else if (flowRestored) finalOffEvent = true;
+        if (record.channel == "paint.flow") {
+          if (record.value is ProcessEventValue.Analog(value)) {
+            if (value > 0.0) flowRestored = true;
+            else if (flowRestored) finalOffEvent = true;
+          }
         }
         run.applyRecords([record]);
       }

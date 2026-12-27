@@ -23,7 +23,8 @@ class RotationFeature extends Feature {
     this.source = source;
     this.pivot = pivot;
     this.axis = axis.normalized();
-    angle = new Parameter(this, "rotation.angle", angleValue, -1e300, false, 1e300, ParameterKind.Angle);
+    angle = new Parameter(this, "rotation.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
   }
 
   override public function serializationType():String {

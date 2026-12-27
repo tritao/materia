@@ -31,7 +31,7 @@ class RuledLeadClearanceTests {
       for (segment in profile.segments) GeometryOffset.translate(segment, [0.0, 0, z - profile.station])
     ]);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');

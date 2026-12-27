@@ -38,7 +38,9 @@ class LeadshineServoTests {
       for (p in motor.boltPattern()) near(Math.sqrt(p.x * p.x + p.y * p.y), spec.boltCircle / 2, "Bolt pitch radius");
       var preview = motor.geometry(), envelope = motor.geometry(Envelope), shaft = motor.shaft().geometry();
       if (preview.solidCount() != 1
-        || !(preview.volume() > 0) || !(shaft.volume() > 0)) throw 'Invalid motor solid $name';
+        || !(preview.volume() > 0) || !(shaft.volume() > 0)) {
+        throw 'Invalid motor solid $name';
+      }
       if (preview.volume() >= envelope.volume()) throw "Preview must fit inside envelope";
       var bounds = preview.shape.bounds();
       near(bounds.get_min().get_z(), -spec.bodyLength, "Housing rear");
@@ -61,8 +63,12 @@ class LeadshineServoTests {
       if (holes.length != 5 || holes[0].name != "pilot") throw "Mounting plate holes are the pilot and four bolts";
       near(holes[0].diameter, spec.pilotDiameter + 0.2, "Pilot hole diameter");
       for (hole in holes.slice(1)) near(hole.diameter, spec.holeDiameter, "Bolt hole diameter");
-      for (hole in holes) if (hole.depth != 10
-        || hole.through != true) throw "Mounting plate holes go through the plate";
+      for (hole in holes) {
+        if (hole.depth != 10
+          || hole.through != true) {
+          throw "Mounting plate holes go through the plate";
+        }
+      }
       preview.close();
       envelope.close();
       shaft.close();
@@ -110,7 +116,9 @@ class LeadshineServoTests {
     near(variant.spec.voltage, 400, "MS1AE page voltage");
     near(variant.ratedPhaseCurrent(), 4.5, "MS1AE page current");
     if (LeadshineServo.model("ELM2L-1500LA100FT-H").studyContinuousTorque(3000)
-      != null) throw "Curve must not leak from MS1AE into the older PDF row";
+      != null) {
+      throw "Curve must not leak from MS1AE into the older PDF row";
+    }
     var curve = machinekit.motion.LeadshineTorqueCurves.studyCurve(variant.designation);
     if (curve == null || curve.operatingConditionsVerified) throw "Variant graph match is not qualification";
     var baseTorque:Float = variant.studyContinuousTorque(3000) ?? 0;
@@ -119,12 +127,20 @@ class LeadshineServoTests {
     near(topTorque, 1.95930564, "Digitized continuous endpoint with reading allowances");
     if (baseTorque <= topTorque || topTorque <= 0) throw "Continuous torque must fall above base";
     if (variant.studyContinuousTorque(5001) != null
-      || variant.studyContinuousTorque(-1) != null) throw "Curve must not extrapolate";
+      || variant.studyContinuousTorque(-1) != null) {
+      throw "Curve must not extrapolate";
+    }
     if (machinekit.motion.LeadshineTorqueCurves.qualifiedContinuousTorque(variant.designation,
-      3000) != null) throw "Unknown operating conditions must prevent qualification";
+      3000) != null) {
+      throw "Unknown operating conditions must prevent qualification";
+    }
     for (name in ["ELM2M-2900LD180FT-H",
-      "ELM2M-7500LD180FT-H"]) if (LeadshineServo.model(name).studyContinuousTorque(1500)
-      != null) throw "Conflicting graphs must remain blocked";
+      "ELM2M-7500LD180FT-H"]) {
+      if (LeadshineServo.model(name).studyContinuousTorque(1500)
+        != null) {
+        throw "Conflicting graphs must remain blocked";
+      }
+    }
     for (args in [{t: 0.0, c: 0.2}, {t: 10.0, c: -1.0}, {t: Math.NaN, c: 0.2}]) {
       var rejected = false;
       try motor.mountingCutout(args.t, args.c) catch (_:Exception) rejected = true;

@@ -42,7 +42,9 @@ class BendingReachClearance implements std.Disposable {
         new Quat(pose.qx, pose.qy, pose.qz, pose.qw)).inverse();
       stockBody = robot.bodies.carry(carrier, "carried-sheet", 2);
       addFixtures(description, sheet, baseFromPress, 2, stockBody, carrierFromWorld);
-    } else addFixtures(description, sheet, baseFromPress, 2);
+    } else {
+      addFixtures(description, sheet, baseFromPress, 2);
+    }
     if (fixtures != null) description.append(fixtures);
     var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
     var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
@@ -50,7 +52,7 @@ class BendingReachClearance implements std.Disposable {
     var stockObjects = [for (i in 0...description.objects.length)
       if (description.objects[i].body >= 0 && description.bodies[description.objects[i].body].group == 2) i];
     var cupObjects = [for (i in 0...description.objects.length)
-      if (members.indexOf(description.objects[i].name) >= 0) i];
+      if (members.contains(description.objects[i].name)) i];
     if (cupObjects.length == 0) throw "Bending reach lost the typed suction contact geometry";
     if (carrySheet) {
       if ([for (object in description.objects) if (object.body == stockBody) object].length == 0)
@@ -59,7 +61,9 @@ class BendingReachClearance implements std.Disposable {
       description.setHeldContacts(stockBody, cupObjects, CollisionPairRule.Check, CollisionPairStatus.ProcessContact,
         BendingStockClearance.CUP_MARGIN);
       robot.bodies.declare();
-    } else BendingStockClearance.describe(description, stockObjects, cupObjects);
+    } else {
+      BendingStockClearance.describe(description, stockObjects, cupObjects);
+    }
     if (supportContact != null) BendingSupportClearance.describe(description, supportContact, cupObjects);
     build = description.build(new NativeCollisionWorld());
     space = new ManipulatorPlannerSpace(new CollisionPlannerSpace(description, build, robot.bodies, margins), arm,
@@ -75,20 +79,26 @@ class BendingReachClearance implements std.Disposable {
   static function addFixtures(description:CollisionDescription, bodies:Array<PressCollisionBody>,
       baseFromPress:Transform3, group:Int, carrier:Int = -1,
       ?carrierFromWorld:Transform3):Void {
-    for (body in bodies) for (piece in body.pieces()) {
-      var vertices:Array<Float> = [];
-      for (point in piece.vertices()) {
-        var placed = baseFromPress.transformPointVec(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001));
-        if (carrierFromWorld != null) placed = carrierFromWorld.transformPointVec(placed);
-        vertices.push(placed.x);
-        vertices.push(placed.y);
-        vertices.push(placed.z);
+    for (body in bodies) {
+      for (piece in body.pieces()) {
+        var vertices:Array<Float> = [];
+        for (point in piece.vertices()) {
+          var placed = baseFromPress.transformPointVec(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001));
+          if (carrierFromWorld != null) placed = carrierFromWorld.transformPointVec(placed);
+          vertices.push(placed.x);
+          vertices.push(placed.y);
+          vertices.push(placed.z);
+        }
+        var name = '${body.owner}/' + piece.id;
+        if (carrier < 0) {
+          description.addFixed(name, Transform3.identity(), CollisionGeometry.Convex(vertices), group,
+            body.error * 0.001, "canonical press/stock sample");
+        }
+        else {
+          description.addObject(name, carrier, Transform3.identity(), CollisionGeometry.Convex(vertices),
+            body.error * 0.001, "complete carried sheet at its measured reference");
+        }
       }
-      var name = '${body.owner}/' + piece.id;
-      if (carrier < 0) description.addFixed(name, Transform3.identity(), CollisionGeometry.Convex(vertices), group,
-        body.error * 0.001, "canonical press/stock sample");
-      else description.addObject(name, carrier, Transform3.identity(), CollisionGeometry.Convex(vertices),
-        body.error * 0.001, "complete carried sheet at its measured reference");
     }
   }
 

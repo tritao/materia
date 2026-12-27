@@ -12,8 +12,8 @@ import std.bytes.Bytes;
  * diffuse lighting matches too; model-viewer adds the roughness blur the editor's shader computes analytically.
  */
 class StudioEnvironment {
-  static inline var WIDTH = 256;
-  static inline var HEIGHT = 128;
+  static inline final WIDTH = 256;
+  static inline final HEIGHT = 128;
 
   /** The map for a camera at `theta` degrees about the vertical (from +Z towards +X) and `phi` down from it. */
   public static function hdr(look:ViewportLook, theta:Float, phi:Float):Bytes {

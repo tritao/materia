@@ -16,7 +16,7 @@ class CabinetScrewToolChecks {
     if (!ok) throw message;
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, message);
@@ -73,13 +73,15 @@ class CabinetScrewToolChecks {
     var wiring = machinekit.assembly.ControllerWiring.of(cell, definition);
     if (wiring == null || wiring.controllers.length != 1) throw "Screw cell needs one explicitly wired controller";
     for (id in ["arm/tool/driver/feed", "arm/tool/driver/spindle"])
-      check(wiring.controllers[0].joints.indexOf(id) >= 0, 'The carrying controller must own process joint $id');
-    check(wiring.controllers[0].sensors.indexOf("presenter/part-present") >= 0,
+      check(wiring.controllers[0].joints.contains(id), 'The carrying controller must own process joint $id');
+    check(wiring.controllers[0].sensors.contains("presenter/part-present"),
       "Presenter presence must be wired to its actual controller");
     var feedIndex = -1;
-    for (i in 0...definition.joints.length) if (definition.joints[i].id == "arm/tool/driver/feed") {
-      feedIndex = i;
-      break;
+    for (i in 0...definition.joints.length) {
+      if (definition.joints[i].id == "arm/tool/driver/feed") {
+        feedIndex = i;
+        break;
+      }
     }
     check(feedIndex >= 0, "Screwdriver ownership test needs its actual feed");
     var feed = definition.joints[feedIndex];
@@ -103,8 +105,8 @@ class CabinetScrewToolChecks {
     };
     var renamed = machinekit.assembly.ControllerWiring.of(cell, definition);
     if (renamed == null) throw "Renamed physical process joint lost its carrying controller";
-    check(renamed.controllers[0].joints.indexOf("unrelated-feed") >= 0
-      && renamed.controllers[0].joints.indexOf("arm/tool/driver/feed") < 0,
+    check(renamed.controllers[0].joints.contains("unrelated-feed")
+      && !renamed.controllers[0].joints.contains("arm/tool/driver/feed"),
       "Physical process ownership must follow the actual joint rather than its name prefix");
     var scene = CabinetScrewdrivingCell.scene();
     var robotTools = scene.robotTools;

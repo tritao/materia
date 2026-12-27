@@ -12,10 +12,12 @@ class RotationGizmo {
   final geometry:Array<RotationShape> = [];
   public function new(camera:GizmoCamera, pivot:Vec3, pixels:Float = 75, basis:Null<GizmoBasis> = null) {
     if (camera == null
-      || !pivot.isFinite() || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512) throw "Invalid rotation layout";
+      || !pivot.isFinite() || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512) {
+      throw "Invalid rotation layout";
+    }
     this.camera = camera;
     this.pivot = pivot;
-    this.basis = basis == null ? GizmoBasis.world() : basis;
+    this.basis = basis ?? GizmoBasis.world();
     var center = camera.project(pivot);
     if (center == null || !camera.contains(center.x, center.y)) return;
     var radius = camera.worldLength(pivot, pixels), eye = camera.eye.sub(pivot).normalized();

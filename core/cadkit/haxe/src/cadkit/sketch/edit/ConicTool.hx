@@ -4,9 +4,9 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConic;
 
 /**
-	Conic arcs: click the start, the end, then the apex (where the tangents at the two ends meet); a fourth click, near the curve, sets rho (how far the
-	curve bulges towards the apex) by where it lies between the middle of the chord and the apex. Enter or a double click finishes with rho one half, a parabola.
-*/
+  Conic arcs: click the start, the end, then the apex (where the tangents at the two ends meet); a fourth click, near the curve, sets rho (how far the
+  curve bulges towards the apex) by where it lies between the middle of the chord and the apex. Enter or a double click finishes with rho one half, a parabola.
+ */
 class ConicTool implements SketchTool {
   private var clicks:Array<SketchSnap> = [];
   private var current:Null<SketchSnap> = null;

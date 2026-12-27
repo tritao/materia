@@ -22,13 +22,15 @@ class Contactor extends AssumedCatalogComponent {
     positive(["ratedCurrent", "ratedVoltage", "coilVoltage", "width", "depth", "height"]);
     require(parameterCount("poles") > 0, "contactor needs poles");
     addConnector("din", Mount, F.translation(0, 0, 0));
-    for (name in ["line", "load"]) addPort({
-      name: name,
-      kind: ElectricalPower,
-      role: name == "line" ? Consumer : Supply,
-      iface: Plug("power", parameterCount("poles")),
-      required: true
-    });
+    for (name in ["line", "load"]) {
+      addPort({
+        name: name,
+        kind: ElectricalPower,
+        role: name == "line" ? Consumer : Supply,
+        iface: Plug("power", parameterCount("poles")),
+        required: true
+      });
+    }
     addPort({name: "coil", kind: ElectricalPower, role: Consumer, iface: Plug("24V", 2), required: true});
   }
   public static function recipeType():ComponentType {

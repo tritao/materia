@@ -70,21 +70,29 @@ class HobberYPart extends MachineComponent {
           depth: spec.baseThickness - at.z - grip
         }, false));
     }
-    if (role == "carriage") for (face in HobberYPart.yHeadFaces()) switch face.role {
-      case Clamped(size, clearance, _, recess):
-        var holes = face.holes;
-        if (holes == null) throw "Head interface needs its pattern";
-        out.push(BoltedFace.clamped(face.id, F.compose(skeleton.headInModule(), face.frame), holes, clearance,
-          spec.carriageThickness, size, recess, false, true));
-      case _: throw "Unexpected head interface";
+    if (role == "carriage") {
+      for (face in HobberYPart.yHeadFaces()) {
+        switch face.role {
+          case Clamped(size, clearance, _, recess):
+            var holes = face.holes;
+            if (holes == null) throw "Head interface needs its pattern";
+            out.push(BoltedFace.clamped(face.id, F.compose(skeleton.headInModule(), face.frame), holes, clearance,
+              spec.carriageThickness, size, recess, false, true));
+          case _: throw "Unexpected head interface";
+        }
+      }
     }
     return out;
   }
   override public function pinnedFaces():Array<PinnedFace> {
     var out:Array<PinnedFace>= body().pinnedFaces();
-    if (role == "carriage") for (face in HobberYPart.yHeadPins()) out.push(new PinnedFace(face.id,
-      F.compose(skeleton.headInModule(), face.frame), face.holes, face.diameter,
-      face.through ? spec.carriageThickness : face.depth, face.through, false, face.fit));
+    if (role == "carriage") {
+      for (face in HobberYPart.yHeadPins()) {
+        out.push(new PinnedFace(face.id,
+          F.compose(skeleton.headInModule(), face.frame), face.holes, face.diameter,
+          face.through ? spec.carriageThickness : face.depth, face.through, false, face.fit));
+      }
+    }
     return out;
   }
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,

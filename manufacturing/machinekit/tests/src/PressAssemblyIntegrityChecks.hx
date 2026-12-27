@@ -16,13 +16,15 @@ class PressAssemblyIntegrityChecks {
       case _: throw "Press integrity needs a checked operating program";
     };
     var operating:Array<Map<String, Float>> = [[]];
-    for (step in program.steps()) for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-      var state:Map<String, Float> = [];
-      state.set("X", step.gauge.registeredX);
-      state.set("R", step.gauge.r);
-      state.set("Y1", step.setup.ramTravel * fraction);
-      state.set("depth", step.setup.ramTravel);
-      operating.push(state);
+    for (step in program.steps()) {
+      for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+        var state:Map<String, Float> = [];
+        state.set("X", step.gauge.registeredX);
+        state.set("R", step.gauge.r);
+        state.set("Y1", step.setup.ramTravel * fraction);
+        state.set("depth", step.setup.ramTravel);
+        operating.push(state);
+      }
     }
     var states = prefixed(operating);
     check("controllers operating", new BendingControllers(part, Reach1300, 450, 550), states);
@@ -51,8 +53,8 @@ class PressAssemblyIntegrityChecks {
   static function isArmInternalSupportGap(error:machinekit.assembly.Diagnostics.Diagnostic):Bool {
     if (error.code != "integrity.support.gap" && error.code != "integrity.support.ground") return false;
     var message = error.message;
-    if (message.indexOf("press/") >= 0 || message.indexOf("arm/tool/") >= 0) return false;
-    return message.indexOf("Mate arm/") == 0 || message.indexOf("from the floor: arm/") >= 0;
+    if (message.contains("press/") || message.contains("arm/tool/")) return false;
+    return message.indexOf("Mate arm/") == 0 || message.contains("from the floor: arm/");
   }
 
   static function check(name:String, assembly:BendingControllers, states:Array<Map<String, Float>>):Void {

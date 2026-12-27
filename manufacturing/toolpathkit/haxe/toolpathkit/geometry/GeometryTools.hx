@@ -1,6 +1,5 @@
 package toolpathkit.geometry;
 
-
 import spatialkit.Vec3;
 /** Preview queries that do not require MotionKit. */
 class GeometryTools {
@@ -18,7 +17,9 @@ class GeometryTools {
   public static function pointAt(geometry:PathGeometry, distance:Float):Vec3 {
     var total = length(geometry);
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > total) throw "CNC geometry distance is outside its length";
+      || distance < 0.0 || distance > total) {
+      throw "CNC geometry distance is outside its length";
+    }
     var alpha = total == 0.0 ? 0.0 : distance / total;
     return switch geometry {
       case Ruled(_, _):
@@ -64,7 +65,9 @@ class GeometryTools {
   public static function tangentAt(geometry:PathGeometry, distance:Float):Vec3 {
     var total = length(geometry);
     if (!(total > 0.0) || !Math.isFinite(distance)
-      || distance < 0.0 || distance > total) throw "CNC geometry tangent needs a nonzero path and in-range distance";
+      || distance < 0.0 || distance > total) {
+      throw "CNC geometry tangent needs a nonzero path and in-range distance";
+    }
     var alpha = distance / total;
     return switch geometry {
       case Ruled(_, _):

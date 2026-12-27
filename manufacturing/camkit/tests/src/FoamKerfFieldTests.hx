@@ -18,7 +18,7 @@ class FoamKerfFieldTests {
 
   static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');

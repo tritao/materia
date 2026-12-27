@@ -19,7 +19,7 @@ import std.test.Expect;
     Expect.equal(audit.findings.exists(r -> r.code == "ANCHORED_PATH" && r.host == floor.panel.id), true);
     Expect.equal(audit.findings.exists(r -> r.code == "INFERRED_PATH" || r.code == "UNRESOLVED_FLANGE"), false);
     if (frame.cassettes.length > 0) {
-      Expect.equal(audit.findings.filter(r -> r.code == "ANCHORED_PATH").length, 131);
+      Expect.equal(audit.findings.count(r -> r.code == "ANCHORED_PATH"), 131);
       Expect.equal(audit.verifiedPins, 257);
     }
     final csv = BaseAnchor.report(frame.anchors, frame.floors);
@@ -50,8 +50,9 @@ import std.test.Expect;
     src.replace('floorProfile = "C90S41"', ''),
     src.replace('level "Ground"',
       'level "Below" #20 { elevation = -3200mm height = 3000mm space "Lower" #b1 { use = "work" width = 2400mm depth = 1290mm } } level "Ground"')
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
   final plan = FramingPipeline.load(src).unwrap();
   final edited = plan.setLength("10", "floorFoundation", 200).unwrap();
   Expect.equal(edited.building.storeys[0].slabs[0].floorFoundation, 200);
@@ -64,7 +65,9 @@ import std.test.Expect;
   final frame = new ResolvedFraming(plan.building);
   final csv = WallSheathing.takeoff(plan.building, frame);
   Expect.equal(csv.contains("Concrete,Floor foundation 180 mm"), true);
-  for (line in csv.split("\n")) if (line != "") Expect.equal(line.split(",").length, 10);
+  for (line in csv.split("\n")) {
+    if (line != "") Expect.equal(line.split(",").length, 10);
+  }
   Expect.equal(new ConnectionAudit(frame).verifiedPins, frame.floors[0].foundations.length + 10);
   Expect.equal(FramingPipeline.load(input.replace("2400mm", "300mm")).isErr(), true);
 }

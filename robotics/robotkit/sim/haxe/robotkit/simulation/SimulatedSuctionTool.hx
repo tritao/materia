@@ -29,9 +29,9 @@ struct SuctionContactFrame {
  */
 class SimulatedSuctionTool implements SimulationStepObserver {
   /** How far from the link an object may be for the vacuum to seal on it, in metres. */
-  public static inline var REACH:Float = 0.004;
+  public static inline final REACH:Float = 0.004;
   /** Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees). */
-  public static inline var SEAL_TILT:Float = 0.0873;
+  public static inline final SEAL_TILT:Float = 0.0873;
 
   public final simulation:Simulation;
   public final runtime:RobotRuntime;
@@ -65,8 +65,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       ?contactFrames:Array<SuctionContactFrame>,
       ?holdGap:Float) {
     if (simulation == null || runtime == null || robotIndex < 0 || linkIndex < 0 || payloads == null
-      || (!Math.isFinite(sealedKpa) || !(sealedKpa > 0)))
+      || (!Math.isFinite(sealedKpa) || !(sealedKpa > 0))) {
       throw "Simulated suction tool needs a simulation, robot, link, channel, payloads and a positive vacuum";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
@@ -76,9 +77,15 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     this.sensorId = sensorId;
     this.sealedKpa = sealedKpa;
     if (contactFrames != null && contactFrames.length == 0) throw "Suction needs at least one declared contact face";
-    if (contactFrames != null) for (face in contactFrames) if (face == null || face.linkIndex < 0
-      || face.linkFromContact == null) throw "Suction contact face needs a carrier and frame";
-    this.contactFrames = contactFrames == null ? null : contactFrames.copy();
+    if (contactFrames != null) {
+      for (face in contactFrames) {
+        if (face == null || face.linkIndex < 0
+          || face.linkFromContact == null) {
+          throw "Suction contact face needs a carrier and frame";
+        }
+      }
+    }
+    this.contactFrames = contactFrames?.copy();
     if (holdGap != null && (!Math.isFinite(holdGap) || holdGap < 0))
       throw "Suction hold gap must be finite and not negative";
     this.holdGap = holdGap;
@@ -87,9 +94,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   /** Root whose motion this tool currently owns, or null during another carrier's hold. */
   @:borrowed public function carriedObject():Null<SimObject> {
     var object = held;
-    return object != null
+    return (object != null
       && Int64.compare(simulation.objectCarrier(object).rawValue,
-      simulation.linkBody(robotIndex, linkIndex).rawValue) == 0 ? object : null;
+      simulation.linkBody(robotIndex, linkIndex).rawValue) == 0) ? object : null;
   }
 
   /** Turns a tool with no channel on or off; it seals or lets go after the next step. */
@@ -115,11 +122,13 @@ class SimulatedSuctionTool implements SimulationStepObserver {
       else held = null;
     }
     var sensor = sensorId;
-    if (sensor != null) runtime.publishSensorFrame(sensor,
-      [held == null ? 0.0 : sealedKpa],
-      Int64.ofInt(++sequence),
-      sourceTimestampNs,
-      runtime.sourceClockId);
+    if (sensor != null) {
+      runtime.publishSensorFrame(sensor,
+        [held == null ? 0.0 : sealedKpa],
+        Int64.ofInt(++sequence),
+        sourceTimestampNs,
+        runtime.sourceClockId);
+    }
   }
 
   /** The session reset restored every object and the robot's channels: forget what was held. */
@@ -198,7 +207,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   /** Attaches an explicitly identified screw or part using the same holding path as contact sealing. */
   public function attach(object:SimObject, worldPose:Transform3):Void {
     if (object == null
-      || held != null) throw "Suction attach needs an unoccupied tool and a part pose";
+      || held != null) {
+      throw "Suction attach needs an unoccupied tool and a part pose";
+    }
     var link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, worldPose));
     held = object;
@@ -225,7 +236,9 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     var bestDistance = REACH;
     for (contact in simulation.robotContacts(runtime)) {
       if ((contactFrames == null && contact.linkIndex != linkIndex)
-        || contact.otherKind != RobotContactOtherKind.Object || contact.distance > bestDistance) continue;
+        || contact.otherKind != RobotContactOtherKind.Object || contact.distance > bestDistance) {
+        continue;
+      }
       var sealingNormal = contact.normal;
       if (contactFrames != null) {
         var faceNormal = contactFaceNormal(contact);
@@ -251,12 +264,14 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     if (frames == null) return null;
     var link = simulation.linkPose(robotIndex, contact.linkIndex);
     var worldFromLink = Transform3.fromArrays(link.position, link.rotation);
-    for (face in frames) if (face.linkIndex == contact.linkIndex) {
-      var world = worldFromLink.compose(face.linkFromContact);
-      var axis = world.rotation().rotate(new Vec3(0, 1, 0));
-      if (Math.abs(contact.normal.dot(axis)) < Math.cos(SEAL_TILT)) continue;
-      if (Math.abs(contact.position.sub(world.translation()).dot(axis)) > REACH) continue;
-      return axis;
+    for (face in frames) {
+      if (face.linkIndex == contact.linkIndex) {
+        var world = worldFromLink.compose(face.linkFromContact);
+        var axis = world.rotation().rotate(new Vec3(0, 1, 0));
+        if (Math.abs(contact.normal.dot(axis)) < Math.cos(SEAL_TILT)) continue;
+        if (Math.abs(contact.position.sub(world.translation()).dot(axis)) > REACH) continue;
+        return axis;
+      }
     }
     return null;
   }

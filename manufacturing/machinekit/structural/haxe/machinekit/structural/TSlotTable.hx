@@ -92,18 +92,22 @@ class TSlotTable extends MachineAssembly {
     super();
     profile = TSlotExtrusion.forProfile(profileName);
     var s = profile.size;
-    this.hardware = hardware == null ? TSlotTableHardware.forProfile(profile) : hardware;
+    this.hardware = hardware ?? TSlotTableHardware.forProfile(profile);
     this.hardware.validate(profile);
     hardware = this.hardware;
     this.rearBrace = rearBrace;
     bracketScrew = SocketHeadCapScrew.metric(hardware.boltSize, hardware.bracketScrewLength(profile));
     slotNut = new TableSlotNut(hardware);
     for (v in [width, depth, height, topThickness, footHeight,
-      lowerRailHeight]) if (!Math.isFinite(v) || v <= 0) throw "Table dimensions must be finite and positive";
+      lowerRailHeight]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Table dimensions must be finite and positive";
+    }
     if (profile.height != s) throw "Table requires a square extrusion profile";
     if (!Math.isFinite(frontInset) || frontInset < 0 || width <= 4 * s + hardware.screwSpec().counterboreDiameter + 2
       || depth - frontInset <= 4 * s || lowerRailHeight - 1.5 * s <= footHeight || lowerRailHeight + 2.5 * s
-      >= height - topThickness) throw "Table needs room for legs, rails, brackets and feet";
+      >= height - topThickness) {
+      throw "Table needs room for legs, rails, brackets and feet";
+    }
     this.width = width;
     this.depth = depth;
     this.height = height;
@@ -112,42 +116,54 @@ class TSlotTable extends MachineAssembly {
     this.footHeight = footHeight;
     this.lowerRailHeight = lowerRailHeight;
     hasOutriggers = footprint != null;
-    baseWidth = footprint == null ? width : footprint.width;
-    baseDepth = footprint == null ? depth - frontInset : footprint.depth;
+    baseWidth = footprint?.width ?? width;
+    baseDepth = footprint?.depth ?? depth - frontInset;
     baseOffsetX = footprint == null || footprint.offsetX == null ? 0 : footprint.offsetX;
-    baseOffsetY = footprint == null ? frontInset / 2 : footprint.offsetY == null ? 0 : footprint.offsetY;
+    baseOffsetY = footprint == null ? frontInset / 2 : footprint.offsetY ?? 0;
     for (v in [baseWidth, baseDepth,
-      baseOffsetX, baseOffsetY]) if (!Math.isFinite(v)) throw "Base footprint dimensions and offsets must be finite";
+      baseOffsetX, baseOffsetY]) {
+      if (!Math.isFinite(v)) throw "Base footprint dimensions and offsets must be finite";
+    }
     if (baseWidth <= 0 || baseDepth <= 0 || baseOffsetX - baseWidth / 2 > -width / 2 + 1e-8
       || baseOffsetX + baseWidth / 2 < width / 2 - 1e-8 || baseOffsetY - baseDepth / 2 > -depth / 2 + frontInset + 1e-8
-      || baseOffsetY + baseDepth / 2 < depth / 2 - 1e-8) throw "Base footprint must contain the upper frame";
+      || baseOffsetY + baseDepth / 2 < depth / 2 - 1e-8) {
+      throw "Base footprint must contain the upper frame";
+    }
     postBottom = hasOutriggers ? footHeight + hardware.footEngagement + 2 + s : footHeight;
     if (hasOutriggers && lowerRailHeight - 1.5 * s
-      <= postBottom + s) throw "Lower rails need clearance above the base and post mounting angles";
+      <= postBottom + s) {
+      throw "Lower rails need clearance above the base and post mounting angles";
+    }
     var locknut = HexNut.metric(hardware.footThread);
     if (locknut.acrossFlats / Math.cos(Math.PI / 6) >= s
       || footHeight <= 8 + locknut.height + 2 || height - topThickness - footHeight <= hardware.footEngagement
-      + 2) throw "Foot needs exposed adjustment space, a locknut and sufficient post engagement";
+      + 2) {
+      throw "Foot needs exposed adjustment space, a locknut and sufficient post engagement";
+    }
     var topScrewLength = hardware.topScrewLength(profile, topThickness);
     var recess = topThickness + profile.modeledSlotDepth() - TSlotTableHardware.TIP_CLEARANCE - topScrewLength;
     if (recess > topThickness - 2 || profile.size * 0.7
-      <= hardware.screwSpec().counterboreDiameter) throw "Top counterbore does not fit plate or profile";
+      <= hardware.screwSpec().counterboreDiameter) {
+      throw "Top counterbore does not fit plate or profile";
+    }
     var x = width / 2 - s / 2;
     var front = -depth / 2 + s / 2 + frontInset, back = depth / 2 - s / 2;
     var top = height - topThickness;
     var upper = top - s / 2;
-    for (ix in [-1, 1]) for (iy in [-1, 1]) {
-      var px = ix * x, py = iy < 0 ? front : back, id = 'leg-$ix-$iy';
-      member(id, px, py, postBottom, px, py, top, !hasOutriggers);
-      if (!hasOutriggers) {
-        operations.push({
-          member: id,
-          operation: "drill and tap from bottom",
-          diameter: hardware.footSpec().tapDrill,
-          depth: hardware.footEngagement + 2,
-          thread: hardware.footThread
-        });
-        addFoot(ix, iy, px, py, locknut);
+    for (ix in [-1, 1]) {
+      for (iy in [-1, 1]) {
+        var px = ix * x, py = iy < 0 ? front : back, id = 'leg-$ix-$iy';
+        member(id, px, py, postBottom, px, py, top, !hasOutriggers);
+        if (!hasOutriggers) {
+          operations.push({
+            member: id,
+            operation: "drill and tap from bottom",
+            diameter: hardware.footSpec().tapDrill,
+            depth: hardware.footEngagement + 2,
+            thread: hardware.footThread
+          });
+          addFoot(ix, iy, px, py, locknut);
+        }
       }
     }
     if (hasOutriggers) buildBase(x, front, back, locknut);
@@ -159,30 +175,36 @@ class TSlotTable extends MachineAssembly {
       }
       for (ix in [-1, 1]) member('${level.id}-side-$ix', ix * x, front + s / 2, level.z, ix * x, back - s / 2, level.z);
       // Each angle's local X points from the leg toward the rail, local Z is up.
-      for (ix in [-1, 1]) for (iy in [-1, 1]) for (axis in 0...2) {
-        var px = ix * x, py = iy < 0 ? front : back;
-        var alongX = axis == 0 ? -ix : 0, alongY = axis == 1 ? -iy : 0;
-        var pose = AxisBuilder.orient(px + alongX * s / 2,
-          py + alongY * s / 2,
-          level.z - s / 2,
-          [-alongY, alongX, 0.0],
-          [0.0, 0.0, 1.0]);
-        angle('${level.id}-bracket-$ix-$iy-$axis', pose);
+      for (ix in [-1, 1]) {
+        for (iy in [-1, 1]) {
+          for (axis in 0...2) {
+            var px = ix * x, py = iy < 0 ? front : back;
+            var alongX = axis == 0 ? -ix : 0, alongY = axis == 1 ? -iy : 0;
+            var pose = AxisBuilder.orient(px + alongX * s / 2,
+              py + alongY * s / 2,
+              level.z - s / 2,
+              [-alongY, alongX, 0.0],
+              [0.0, 0.0, 1.0]);
+            angle('${level.id}-bracket-$ix-$iy-$axis', pose);
 
+          }
+        }
       }
 
     }
     var topScrew = SocketHeadCapScrew.metric(hardware.boltSize, topScrewLength);
-    for (iy in [-1, 1]) for (ix in [-1, 1]) {
-      var mx = ix * (width / 2 - 2 * s), my = iy < 0 ? front : back;
-      mounts.push({
-        x: mx,
-        y: my,
-        clearance: topScrew.spec.clearanceMedium,
-        counterbore: topScrew.spec.counterboreDiameter,
-        depth: recess
-      });
-      fasten('top-mount-$ix-$iy', AssemblyFrames.translation(mx, my, height - recess), topScrew);
+    for (iy in [-1, 1]) {
+      for (ix in [-1, 1]) {
+        var mx = ix * (width / 2 - 2 * s), my = iy < 0 ? front : back;
+        mounts.push({
+          x: mx,
+          y: my,
+          clearance: topScrew.spec.clearanceMedium,
+          counterbore: topScrew.spec.counterboreDiameter,
+          depth: recess
+        });
+        fasten('top-mount-$ix-$iy', AssemblyFrames.translation(mx, my, height - recess), topScrew);
+      }
     }
     addPart("top", new TableTop(width, depth, topThickness, mounts), AssemblyFrames.translation(0, 0, top));
     box("top", width, depth, topThickness, 0, 0, top);
@@ -214,18 +236,28 @@ class TSlotTable extends MachineAssembly {
       "foot-locknut-",
       "foot-",
       "leg-"
-    ]) if (id.startsWith(prefix)) {
-      var corner = Patterns.compile("^(-?1)-(-?1)(.*)$").find(id.removePrefix(prefix));
-      if (corner != null) return prefix + (corner.group(1)
-        == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
+    ]) {
+      if (id.startsWith(prefix)) {
+        var corner = Patterns.compile("^(-?1)-(-?1)(.*)$").find(id.removePrefix(prefix));
+        if (corner != null) {
+          return prefix + (corner.group(1)
+            == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
+        }
+      }
     }
     for (prefix in ["base-side-",
-      "upper-side-", "lower-side-", "base-joint-"]) if (id.startsWith(prefix)) {
-      if (id.endsWith("--1")) return id.removeSuffix("--1") + "-left";
-      if (id.endsWith("-1")) return id.removeSuffix("-1") + "-right";
+      "upper-side-", "lower-side-", "base-joint-"]) {
+      if (id.startsWith(prefix)) {
+        if (id.endsWith("--1")) return id.removeSuffix("--1") + "-left";
+        if (id.endsWith("-1")) return id.removeSuffix("-1") + "-right";
+      }
     }
-    for (prefix in ["upper-cross-", "lower-cross-"]) if (id.startsWith(prefix)) return prefix
-      + (id.removePrefix(prefix) == "-1" ? "front" : "rear");
+    for (prefix in ["upper-cross-", "lower-cross-"]) {
+      if (id.startsWith(prefix)) {
+        return prefix
+          + (id.removePrefix(prefix) == "-1" ? "front" : "rear");
+      }
+    }
     return id;
   }
 
@@ -235,25 +267,33 @@ class TSlotTable extends MachineAssembly {
   function logicalGroupPath(id:String):String {
     if (id.startsWith("foot-")) {
       var corner = Patterns.compile("^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$").find(id);
-      if (corner != null) return "feet/" + (corner.group(1)
-        == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear");
+      if (corner != null) {
+        return "feet/" + (corner.group(1)
+          == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear");
+      }
     }
     if (id == "top" || id.startsWith("top-mount-")) return "worktop";
     if (id.startsWith("rear-brace")) return "bracing";
-    var group = id.startsWith("base-")
-      || id.startsWith("post-base-") ? "base" : id.startsWith("lower-") ? "lower-frame" : "upper-frame";
+    var group = (id.startsWith("base-")
+      || id.startsWith("post-base-")) ? "base" : id.startsWith("lower-") ? "lower-frame" : "upper-frame";
     var connection =
       Patterns.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$").find(id);
     if (connection != null) return group + "/connections/" + connection.group(1);
-    if (id.contains("bracket-") || id.contains("joint-") || id.startsWith("post-base-")) return group
-      + "/connections/" + id;
+    if (id.contains("bracket-") || id.contains("joint-") || id.startsWith("post-base-")) {
+      return group
+        + "/connections/" + id;
+    }
     return group;
   }
 
   function addPart(id:String, component:MachineComponent, ?pose:AssemblyFrame):Void {
     var path = groupPath(id);
-    if (!groups.exists(path)) groups.set(path, new MachineAssembly());
-    groups.get(path).addComponent(partName(id), component, pose);
+    var group = groups.get(path);
+    if (group == null) {
+      group = new MachineAssembly();
+      groups.set(path, group);
+    }
+    group.addComponent(partName(id), component, pose);
   }
 
   function finishGroups():Void {
@@ -274,10 +314,12 @@ class TSlotTable extends MachineAssembly {
       var group = groups.get(path);
       if (group == null) continue;
       var split = path.splitOnceLast("/");
-      if (split == null) include(path, group);
+      if (split == null) {
+        include(path, group);
+      }
       else {
         var parentGroup = groups.get(split.before);
-        if (parentGroup != null) parentGroup.include(split.after, group);
+        parentGroup?.include(split.after, group);
       }
     }
   }
@@ -332,35 +374,41 @@ class TSlotTable extends MachineAssembly {
       }
     }
     // Post feet bear on the cross rails; inverted angles clamp each post to its rail.
-    for (ix in [-1, 1]) for (iy in [-1, 1]) {
-      var dx = -ix;
-      angle('post-base-$ix-$iy',
-        AxisBuilder.orient(ix * postX + dx * s / 2,
-        iy < 0 ? front : back,
-        postBottom,
-        [0.0, -1.0 * dx, 0.0],
-        [0.0, 0.0, -1.0]));
+    for (ix in [-1, 1]) {
+      for (iy in [-1, 1]) {
+        var dx = -ix;
+        angle('post-base-$ix-$iy',
+          AxisBuilder.orient(ix * postX + dx * s / 2,
+          iy < 0 ? front : back,
+          postBottom,
+          [0.0, -1.0 * dx, 0.0],
+          [0.0, 0.0, -1.0]));
+      }
     }
     var length = hardware.topScrewLength(profile, plateThickness);
     var recess = plateThickness + profile.modeledSlotDepth() - TSlotTableHardware.TIP_CLEARANCE - length;
     var screw = SocketHeadCapScrew.metric(hardware.boltSize, length);
-    for (ix in [-1, 1]) for (iy in [-1, 1]) {
-      var x = ix < 0 ? left : right, y = iy < 0 ? minY + s : maxY - s;
-      var id = 'foot-plate-$ix-$iy';
-      addPart(id, new TableFootPlate(s, hardware, recess), AssemblyFrames.translation(x, y, footHeight));
-      box(id, s, 2 * s, plateThickness, x, y, footHeight);
-      operations.push({
-        member: id,
-        operation: "drill and tap foot adapter through",
-        diameter: hardware.footSpec().tapDrill,
-        depth: plateThickness,
-        thread: hardware.footThread
-      });
-      for (side in [-1, 1]) fasten('$id-mount-$side',
-        AxisBuilder.orient(x, y + side * s / 2, footHeight + recess, [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]),
-        screw,
-        [0.0, 1.0, 0.0]);
-      addFoot(ix, iy, x, y, locknut);
+    for (ix in [-1, 1]) {
+      for (iy in [-1, 1]) {
+        var x = ix < 0 ? left : right, y = iy < 0 ? minY + s : maxY - s;
+        var id = 'foot-plate-$ix-$iy';
+        addPart(id, new TableFootPlate(s, hardware, recess), AssemblyFrames.translation(x, y, footHeight));
+        box(id, s, 2 * s, plateThickness, x, y, footHeight);
+        operations.push({
+          member: id,
+          operation: "drill and tap foot adapter through",
+          diameter: hardware.footSpec().tapDrill,
+          depth: plateThickness,
+          thread: hardware.footThread
+        });
+        for (side in [-1, 1]) {
+          fasten('$id-mount-$side',
+            AxisBuilder.orient(x, y + side * s / 2, footHeight + recess, [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]),
+            screw,
+            [0.0, 1.0, 0.0]);
+        }
+        addFoot(ix, iy, x, y, locknut);
+      }
     }
   }
 
@@ -379,7 +427,7 @@ class TSlotTable extends MachineAssembly {
     x: m.x, y: m.y, clearance: m.clearance, counterbore: m.counterbore, depth: m.depth
   }];
   /** Available extension about the nominal pose, limited by the drilled bore and 1.5D engagement.
-	 * Changing an assembled foot extension also changes that corner's top height. */
+   * Changing an assembled foot extension also changes that corner's top height. */
   public function footAdjustment():{nominal:Float, minimum:Float, maximum:Float} {
     var locknut = HexNut.catalog().get(hardware.footThread);
     return {
@@ -443,10 +491,14 @@ class TSlotTable extends MachineAssembly {
   public function collisionPieces():Array<{id:String,
     frame:AssemblyFrame, vertices:Array<Float>}> return [for (b in boxes) {
       var vertices:Array<Float> = [];
-      for (x in [-b.width / 2, b.width / 2]) for (y in [-b.depth / 2, b.depth / 2]) for (z in [0.0, b.height]) {
-        vertices.push(x);
-        vertices.push(y);
-        vertices.push(z);
+      for (x in [-b.width / 2, b.width / 2]) {
+        for (y in [-b.depth / 2, b.depth / 2]) {
+          for (z in [0.0, b.height]) {
+            vertices.push(x);
+            vertices.push(y);
+            vertices.push(z);
+          }
+        }
       }
       {
         id: collisionPath(b.id),
@@ -455,8 +507,9 @@ class TSlotTable extends MachineAssembly {
     }];
 
   function collisionPath(id:String):String {
-    for (suffix in ["-horizontal", "-vertical"])
+    for (suffix in ["-horizontal", "-vertical"]) {
       if (id.endsWith(suffix)) return partPath(id.removeSuffix(suffix)) + suffix;
+    }
     return partPath(id);
   }
 

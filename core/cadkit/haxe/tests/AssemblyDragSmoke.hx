@@ -156,7 +156,7 @@ class AssemblyDragSmoke {
     var limitedState = new AssemblyState(planarArm(0.8));
     var limitedDrag = new AssemblyDrag(limitedState, "tip-link", "tool", null, false);
     var close = limitedDrag.drag(at(150, 200, 0), 200);
-    check(close.status == Limited && close.limitedJoints.indexOf("elbow") >= 0,
+    check(close.status == Limited && close.limitedJoints.contains("elbow"),
       'a limit in the way names the joint (${close.message})');
   }
 

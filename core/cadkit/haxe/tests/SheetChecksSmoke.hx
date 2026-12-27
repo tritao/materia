@@ -33,23 +33,28 @@ class SheetChecksSmoke {
       SheetDemoParts.p3(),
       SheetDemoParts.p4(),
       SheetDemoParts.p5()
-    ]) check(SheetChecks.of(part).findings().length == 0,
-      "P1-P5 have no manufacturability findings");
+    ]) {
+      check(SheetChecks.of(part).findings().length == 0,
+        "P1-P5 have no manufacturability findings");
+    }
     var shortPart = new SheetBuilder(SheetDemoParts.materialA()), short = shortPart.sheet;
     var base = shortPart.wall(WallOutline.rectangle(30, 30));
     shortPart.flange(base, 1, 2, Math.PI / 2);
     var shortReport = SheetChecks.of(short);
     check(shortReport.has(ShortFlange), "short flange finding");
-    for (finding in shortReport.findings()) if (finding.kind == ShortFlange) {
-      check(finding.assumed && finding.code == "sheet.short-flange", "placeholder tooling rule is explicitly assumed");
-      switch (finding.measure) {
-        case DistanceMm(actual, minimum):
-          near(actual, 2, "actual flange leg");
-          near(minimum, 8.4, "0.7V minimum with default V=8T");
-        case _:
-          throw "wrong flange measurement";
+    for (finding in shortReport.findings()) {
+      if (finding.kind == ShortFlange) {
+        check(finding.assumed && finding.code == "sheet.short-flange",
+          "placeholder tooling rule is explicitly assumed");
+        switch (finding.measure) {
+          case DistanceMm(actual, minimum):
+            near(actual, 2, "actual flange leg");
+            near(minimum, 8.4, "0.7V minimum with default V=8T");
+          case _:
+            throw "wrong flange measurement";
+        }
+        check(finding.geometry().length > 0, "finding carries its geometry");
       }
-      check(finding.geometry().length > 0, "finding carries its geometry");
     }
     var tapered = SheetDemoParts.p1();
     var taperedBend = tapered.bends()[0];
@@ -86,11 +91,15 @@ class SheetChecksSmoke {
     ring.rip(4);
     var ringReport = SheetChecks.of(ring);
     var freeStrip = false;
-    for (finding in ringReport.findings()) if (finding.kind == ShortFlange) switch (finding.measure) {
-      case DistanceMm(actual, _):
-        if (actual == 0) freeStrip = true;
-      case _:
-        {}
+    for (finding in ringReport.findings()) {
+      if (finding.kind == ShortFlange) {
+        switch (finding.measure) {
+          case DistanceMm(actual, _):
+            if (actual == 0) freeStrip = true;
+          case _:
+            {}
+        }
+      }
     }
     check(freeStrip, "ripped strip does not borrow the detached wall's return length");
     var limitedPart = new SheetBuilder(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process,
@@ -131,14 +140,16 @@ class SheetChecksSmoke {
     drilled.cutHole(1, [Segment.arc(new Vec2(55, 50), 1, 0, -2 * Math.PI)]);
     var drilledReport = SheetChecks.of(drilled);
     check(drilledReport.has(CutNearBend), "exact hole clearance finding");
-    for (finding in drilledReport.findings()) if (finding.kind == CutNearBend) {
-      check(finding.assumed, "hole clearance rule is explicitly assumed");
-      switch (finding.measure) {
-        case DistanceMm(actual, minimum):
-          near(actual, 1.5 + Math.PI / 4 * 1.57, "independent exact hole-edge clearance");
-          near(minimum, 4.75, "2.5T plus R");
-        case _:
-          throw "wrong clearance measurement";
+    for (finding in drilledReport.findings()) {
+      if (finding.kind == CutNearBend) {
+        check(finding.assumed, "hole clearance rule is explicitly assumed");
+        switch (finding.measure) {
+          case DistanceMm(actual, minimum):
+            near(actual, 1.5 + Math.PI / 4 * 1.57, "independent exact hole-edge clearance");
+            near(minimum, 4.75, "2.5T plus R");
+          case _:
+            throw "wrong clearance measurement";
+        }
       }
     }
     var notched = SheetCutGeometry.apply(SheetDemoParts.p1(),
@@ -156,7 +167,9 @@ class SheetChecksSmoke {
     var reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
     var selected = -1;
     var identities = reliefRoot.outline.identities()[0];
-    for (i in 0...identities.length) if (identities[i] == "0:1") selected = i;
+    for (i in 0...identities.length) {
+      if (identities[i] == "0:1") selected = i;
+    }
     if (selected < 0) throw "lost authored attachment";
     relievedPart.flange(reliefRoot, selected, 20, Math.PI / 2);
     check(SheetChecks.of(relieved).findings().length == 0, "explicit relief boundaries are exempt from cut clearance");

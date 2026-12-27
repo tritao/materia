@@ -9,7 +9,7 @@ class BackplateLayoutTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(work:Void->Void):Void {
+  static function refuses(work:() -> Void):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, "Invalid kit/tool configuration must refuse");
@@ -23,11 +23,15 @@ class BackplateLayoutTests {
       work = product.moduleMountingAssembly(product.modules);
     var state = new AssemblyState(work.definition());
     var policies:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
-    for (id in product.modules) for (i in 1...3) policies.set('$id-screw$i', {
-      minimumDiameters: null,
-      angleWindow: {minimum: 0.2, maximum: 1},
-      torqueTarget: {torqueNm: 2.15, source: "simulation-reference:cabinet-backplate/M3"}
-    });
+    for (id in product.modules) {
+      for (i in 1...3) {
+        policies.set('$id-screw$i', {
+          minimumDiameters: null,
+          angleWindow: {minimum: 0.2, maximum: 1},
+          torqueTarget: {torqueNm: 2.15, source: "simulation-reference:cabinet-backplate/M3"}
+        });
+      }
+    }
     var connections = machinekit.screwdriving.Fastenings.find(work, policies).require();
     check(connections.length == 12, "All six actual CAD modules must expose both intended threaded fastenings");
     refuses(() -> product.moduleMountingAssembly(["controller", "controller"]));
@@ -79,16 +83,22 @@ class BackplateLayoutTests {
       }
       var robot = new CabinetPlanningRobot(scene), targets:Array<materia.assembly.AssemblyRecord.AssemblyFrame> = [];
       if (selected == "driver") {
-        for (connection in connections) targets.push(AssemblyFrames.compose(layout.origin(),
-          AssemblyFrames.compose(state.worldPose(connection.screw.member), screw.driveFrame())));
+        for (connection in connections) {
+          targets.push(AssemblyFrames.compose(layout.origin(),
+            AssemblyFrames.compose(state.worldPose(connection.screw.member), screw.driveFrame())));
+        }
         for (slot in 0...12) {
           var pickup = AssemblyFrames.compose(layout.presenterOrigin(slot),
             AssemblyFrames.compose(nestState.worldPose("screw"), screw.driveFrame()));
           targets.push(pickup);
         }
-      } else for (id in product.modules) if (layout.grip(id).tool == selected) {
-        targets.push(layout.graspFrame(id, layout.presentation(id)));
-        targets.push(layout.graspFrame(id, layout.target(id)));
+      } else {
+        for (id in product.modules) {
+          if (layout.grip(id).tool == selected) {
+            targets.push(layout.graspFrame(id, layout.presentation(id)));
+            targets.push(layout.graspFrame(id, layout.target(id)));
+          }
+        }
       }
       for (target in targets) {
         check(robot.solveToolFrame(target),

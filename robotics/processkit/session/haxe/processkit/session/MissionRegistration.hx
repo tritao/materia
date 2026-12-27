@@ -44,7 +44,7 @@ internal class MissionRegistration {
   /** What the last probe was planned clear of, when a mission without a welding torch probes. */
   public private(set) var clearance:Null<CollisionClearance> = null;
   var joints:ReadonlyArray<Int> = [];
-  final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
+  final newRegistration:Null<(SceneContactWork) -> processkit.ContactRegistrationRunner>;
   final mission:SceneArtifactMission;
   final robot:AssemblyRobot;
   final project:SessionBuildContext;
@@ -109,15 +109,21 @@ internal class MissionRegistration {
   }
 
   /** Makes registration runners for the one torch or screwdriver at the connector every `findWork` step names. */
-  function probeRegistration(steps:Array<SceneArtifactMissionStep>):SceneContactWork->processkit.ContactRegistrationRunner {
+  function probeRegistration(steps:Array<SceneArtifactMissionStep>):(SceneContactWork) -> processkit.ContactRegistrationRunner {
     var first:SceneArtifactMissionStep = steps[0], at = first.at;
     if (at == null) throw "Contact registration needs its selected tool connector";
-    for (step in steps) if (step.at == null || step.at.occurrence != at.occurrence || step.at.connector
-      != at.connector) throw "One contact-registration mission must use one consistently mounted probe tool";
+    for (step in steps) {
+      if (step.at == null || step.at.occurrence != at.occurrence || step.at.connector
+        != at.connector) {
+        throw "One contact-registration mission must use one consistently mounted probe tool";
+      }
+    }
     var selected = [for (tool in ownTools) if ((tool.kind == "torch" || tool.kind == "screwdriver")
       && tool.contact.occurrence == at.occurrence && tool.contact.connector == at.connector) tool];
     if (selected.length
-      != 1) throw "Contact registration needs one declared torch or screwdriver at its selected connector";
+      != 1) {
+      throw "Contact registration needs one declared torch or screwdriver at its selected connector";
+    }
     var tool:SceneArtifactRobotTool = selected[0];
     var sensorId:String = "", sensorKind:String = "";
     var channels:Null<processkit.WelderProcessDevice.WelderChannels> = null;
@@ -133,7 +139,9 @@ internal class MissionRegistration {
       var contacts = [for (sensor in project.robotSensors()) if (sensor.kind == "tool_contact"
         && sensor.mount.occurrence == at.occurrence && sensor.mount.connector == at.connector) sensor];
       if (contacts.length
-        != 1) throw "Contact registration needs one fresh digital contact sensor at the screwdriver TCP";
+        != 1) {
+        throw "Contact registration needs one fresh digital contact sensor at the screwdriver TCP";
+      }
       sensorId = contacts[0].id;
       sensorKind = "tool_contact";
       safeOutputs = [
@@ -144,19 +152,23 @@ internal class MissionRegistration {
       ];
     }
     if (sensorId == ""
-      || sensorKind == "") throw "Contact registration did not select a typed probe sensor";
+      || sensorKind == "") {
+      throw "Contact registration did not select a typed probe sensor";
+    }
     var arm = MissionPlayer.toolArmOf(robot, tool),
       carrier = robot.part("project:" + tool.contact.occurrence),
       tip = robot.toolFrames.get(tool.contact.occurrence);
     if (tip == null) throw "Contact registration lost its selected probe TCP";
     var probeTip:Frame = tip;
     var toolKinematicsEntry = handling.kinematics.get(tool.channel);
-    if (toolKinematicsEntry == null) handling.kinematics.set(tool.channel,
-      {
-        link: carrier.linkIndex,
-        tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
-          tip.rotation[2], tip.rotation[3])
-      });
+    if (toolKinematicsEntry == null) {
+      handling.kinematics.set(tool.channel,
+        {
+          link: carrier.linkIndex,
+          tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+            tip.rotation[2], tip.rotation[3])
+        });
+    }
     var selectedKinematics = handling.kinematics.get(tool.channel);
     if (selectedKinematics == null) throw "Contact registration lost the selected tool's link and TCP";
     if (tool.kind == "screwdriver") {
@@ -244,14 +256,17 @@ internal class MissionRegistration {
   /** Anchors a finished registration in the map and keeps its evidence, or throws when the robot's pose is not good enough. */
   function accept(job:SceneContactWork, registration:processkit.ContactRegistrationRunner):Void {
     if (registration == null || registration.sequence == null || registration.sequence.result
-      == null) throw "Contact registration completed without its accepted pose and source evidence";
+      == null) {
+      throw "Contact registration completed without its accepted pose and source evidence";
+    }
     var measured = registration.workFrame;
     if (measured == null) throw "Contact registration completed without its accepted pose and source evidence";
     var envelope = registration.sequence.envelope;
     var measurements = registration.sequence.measurements;
     if (!envelope.containsWorkFrame(measured) || measurements.length
-      != 6)
+      != 6) {
       throw "Contact registration pose or six typed source observations fall outside the saved uncertainty contract";
+    }
     var snapshot = robot.robot.snapshot();
     var worldFromRoot:Transform3;
     if (wheels != null) {
@@ -260,14 +275,17 @@ internal class MissionRegistration {
         || estimate.referenceFrame != MissionPlayer.FRAME || estimate.bodyFrame != robot.rootLink
         || estimate.sequence != snapshot.sourceSequence
         || estimate.sourceTimestampNs != snapshot.sourceTimestampNs
-        || estimate.sourceClockId != snapshot.sourceClockId)
+        || estimate.sourceClockId != snapshot.sourceClockId) {
         throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }
       if (switch estimate.quality {
         case robotkit.localization.LocalizationQuality.Invalid:
           true;
         case _:
           false;
-      }) throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }) {
+        throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }
       // ContactRegistrationSequence bounds and validates the measured arm-root
       // fit. The wheel map's global gauge is shared with welding; its absolute
       // covariance is not the local contact-search envelope.
@@ -276,14 +294,17 @@ internal class MissionRegistration {
       var estimate = localization.state();
       if (estimate == null
         || estimate.referenceFrame != MissionPlayer.FRAME || estimate.bodyFrame != robot.rootLink
-        || estimate.sequence != snapshot.sourceSequence)
+        || estimate.sequence != snapshot.sourceSequence) {
         throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }
       if (switch estimate.quality {
         case robotkit.localization.LocalizationQuality.Invalid:
           true;
         case _:
           false;
-      }) throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }) {
+        throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      }
       var covariance = estimate.covariance;
       var planarTrace = covariance.xx + covariance.yy;
       var planarSpread = Math.sqrt(Math.max(0.0,
@@ -293,12 +314,14 @@ internal class MissionRegistration {
       var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
       var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
       if (positionThreeSigma > positionEnvelope || headingThreeSigma
-        > headingEnvelope) throw 'Contact registration map uncertainty exceeds the saved contact envelope: '
-        + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
-        + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
+        > headingEnvelope) {
+        throw 'Contact registration map uncertainty exceeds the saved contact envelope: '
+          + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
+          + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
+      }
       worldFromRoot = SpatialOps.fromPose2(estimate.pose);
     }
-    if (welding != null) welding.acceptMapFrame(job.frame, worldFromRoot.compose(measured));
+    welding?.acceptMapFrame(job.frame, worldFromRoot.compose(measured));
     work.set(job.frame,
       {world: worldFromRoot.compose(measured), rootWork: measured, envelope: envelope, measurements: measurements});
   }

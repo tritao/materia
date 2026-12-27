@@ -36,13 +36,17 @@ class BlockFeature extends Feature {
 
   public function new(x:Float, y:Float, z:Float, ?align:Array<String>) {
     super();
-    this.align = align == null ? [CENTRE, CENTRE, MIN] : align.copy();
+    this.align = align?.copy() ?? [CENTRE, CENTRE, MIN];
     if (this.align.length != 3) throw new ParametricError("a block needs one alignment per axis");
-    for (a in this.align) if (a != MIN && a != CENTRE
-      && a != MAX) throw new ParametricError("unknown block alignment: " + a);
-    new Parameter(this, "block.x", x, 0.0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "block.y", y, 0.0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "block.z", z, 0.0, false, 1e300, ParameterKind.Length);
+    for (a in this.align) {
+      if (a != MIN && a != CENTRE
+        && a != MAX) {
+        throw new ParametricError("unknown block alignment: " + a);
+      }
+    }
+    new Parameter(this, "block.x", x, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "block.y", y, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "block.z", z, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   /** A block from the origin to (`x`, `y`, `z`): every axis starts at the origin. */

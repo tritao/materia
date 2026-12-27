@@ -12,7 +12,7 @@ import materia.assembly.AssemblyFrames;
  * surface's normal along +Z. The mass is that of the marker; the deposit adds none to the simulation.
  */
 class PrintedPart extends MachineComponent {
-  public static inline var MARKER:Float = 1.0;
+  public static inline final MARKER:Float = 1.0;
 
   public function new() {
     super("PRINTED-PART", "The part being printed", "plastic", true);

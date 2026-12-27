@@ -30,10 +30,10 @@ import std.units.Length;
  * (e.g. mink's SE(3) logarithm) belongs in its own task type, not a mode.
  */
 class FrameTask implements KinematicTask {
-  public static inline var AXIS_X = 1;
-  public static inline var AXIS_Y = 2;
-  public static inline var AXIS_Z = 4;
-  public static inline var ALL_AXES = 7;
+  public static inline final AXIS_X = 1;
+  public static inline final AXIS_Y = 2;
+  public static inline final AXIS_Z = 4;
+  public static inline final ALL_AXES = 7;
 
   public final body:Int;
   public final positionAxes:Int;
@@ -66,7 +66,7 @@ class FrameTask implements KinematicTask {
       target:Transform3,
       positionTolerance:Float,
       orientationTolerance:Float,
-      ?positionAxes:Int = 7,
+      positionAxes:Int = 7,
       ?orientation:FrameOrientation,
       ?name:String) {
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Frame task requires a body of the model";
@@ -80,7 +80,7 @@ class FrameTask implements KinematicTask {
     this.orientation = orientation == null ? FrameOrientation.Full : normalizedAxis(orientation);
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
-    this.name = name == null ? model.bodyIds[body] : name;
+    this.name = name ?? model.bodyIds[body];
     rows = bitCount(positionAxes) + switch this.orientation {
       case Full:
         3;
@@ -99,7 +99,7 @@ class FrameTask implements KinematicTask {
       target:Transform3,
       positionTolerance:Length,
       orientationTolerance:Angle,
-      ?positionAxes:Int = 7,
+      positionAxes:Int = 7,
       ?orientation:FrameOrientation,
       ?name:String):FrameTask {
     return new FrameTask(model,
@@ -120,7 +120,7 @@ class FrameTask implements KinematicTask {
       positionTolerance:Length,
       orientationTolerance:Angle,
       ?extraOffset:Transform3,
-      ?positionAxes:Int = 7,
+      positionAxes:Int = 7,
       ?orientation:FrameOrientation):FrameTask {
     return atFrame(model,
       frame,
@@ -139,7 +139,7 @@ class FrameTask implements KinematicTask {
       positionTolerance:Float,
       orientationTolerance:Float,
       ?extraOffset:Transform3,
-      ?positionAxes:Int = 7,
+      positionAxes:Int = 7,
       ?orientation:FrameOrientation):FrameTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame task requires a frame of the model";
     var offset = model.frameTransform(frame);
@@ -199,7 +199,7 @@ class FrameTask implements KinematicTask {
   /** Last evaluated orientation error as a typed `Angle`. */
   public inline function orientationErrorAngle():Angle return Angle.rad(lastOrientationError);
   public function satisfied():Bool return preference
-    || lastPositionError <= positionTolerance && lastOrientationError <= orientationTolerance;
+    || (lastPositionError <= positionTolerance && lastOrientationError <= orientationTolerance);
 
   /** The frame's current world pose in an evaluated snapshot. */
   public function currentPose(snapshot:KinematicSnapshot):Transform3 {
@@ -235,25 +235,32 @@ class FrameTask implements KinematicTask {
       residual[r] = positionWeight * ex;
       residual[r + 1] = positionWeight * ey;
       residual[r + 2] = positionWeight * ez;
-      for (axis in 0...3) for (c in 0...w) jacobian[(r + axis) * w + c] = positionWeight * pointJacobian[axis * w + c];
+      for (axis in 0...3) {
+        for (c in 0...w) jacobian[(r + axis) * w + c] = positionWeight * pointJacobian[axis * w + c];
+      }
       r += 3;
     } else {
       var squared = 0.0;
-      for (bit in 0...3) if (positionAxes & (1 << bit) != 0) {
-        FlatTransform.rotate(targetFlat,
-          0,
-          bit == 0 ? 1.0 : 0.0,
-          bit == 1 ? 1.0 : 0.0,
-          bit == 2 ? 1.0 : 0.0,
-          scratch,
-          7);
-        var ax = scratch[7], ay = scratch[8], az = scratch[9];
-        var e = ax * ex + ay * ey + az * ez;
-        squared += e * e;
-        residual[r] = positionWeight * e;
-        for (c in 0...w) jacobian[r * w
-          + c] = positionWeight * (ax * pointJacobian[c] + ay * pointJacobian[w + c] + az * pointJacobian[2 * w + c]);
-        r++;
+      for (bit in 0...3) {
+        if (positionAxes & (1 << bit) != 0) {
+          FlatTransform.rotate(targetFlat,
+            0,
+            bit == 0 ? 1.0 : 0.0,
+            bit == 1 ? 1.0 : 0.0,
+            bit == 2 ? 1.0 : 0.0,
+            scratch,
+            7);
+          var ax = scratch[7], ay = scratch[8], az = scratch[9];
+          var e = ax * ex + ay * ey + az * ez;
+          squared += e * e;
+          residual[r] = positionWeight * e;
+          for (c in 0...w) {
+            jacobian[r * w
+              + c] =
+              positionWeight * (ax * pointJacobian[c] + ay * pointJacobian[w + c] + az * pointJacobian[2 * w + c]);
+          }
+          r++;
+        }
       }
       lastPositionError = Math.sqrt(squared);
     }
@@ -274,8 +281,12 @@ class FrameTask implements KinematicTask {
         residual[r] = orientationWeight * wx;
         residual[r + 1] = orientationWeight * wy;
         residual[r + 2] = orientationWeight * wz;
-        for (axis in 0...3) for (c in 0...w) jacobian[(r
-          + axis) * w + c] = orientationWeight * pointJacobian[(3 + axis) * w + c];
+        for (axis in 0...3) {
+          for (c in 0...w) {
+            jacobian[(r
+              + axis) * w + c] = orientationWeight * pointJacobian[(3 + axis) * w + c];
+          }
+        }
       case Axis(ux, uy, uz):
         FlatTransform.rotate(scratch, 0, ux, uy, uz, scratch, 7);
         FlatTransform.rotate(targetFlat, 0, ux, uy, uz, scratch, 19);
@@ -288,8 +299,10 @@ class FrameTask implements KinematicTask {
           // current = a · p; d(a · p)/dq = (a × p) · ω.
           var cx = ay * pz - az * py, cy = az * px - ax * pz, cz = ax * py - ay * px;
           residual[r] = -orientationWeight * (ax * px + ay * py + az * pz);
-          for (c in 0...w) jacobian[r * w + c] = orientationWeight
-            * (cx * pointJacobian[3 * w + c] + cy * pointJacobian[4 * w + c] + cz * pointJacobian[5 * w + c]);
+          for (c in 0...w) {
+            jacobian[r * w + c] = orientationWeight
+              * (cx * pointJacobian[3 * w + c] + cy * pointJacobian[4 * w + c] + cz * pointJacobian[5 * w + c]);
+          }
           r++;
         }
       case Free:

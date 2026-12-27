@@ -75,7 +75,9 @@ class SheetPdf {
       }
       args.push(path.toString());
     }
-    if (names != null) for (name in names) args.push("--name=" + name);
+    if (names != null) {
+      for (name in names) args.push("--name=" + name);
+    }
     switch new Command("uv").args(args).directory(dir.path).output(60) {
       case Err(e): return Err('PDF export needs uv on PATH: $e');
       case Ok(process):

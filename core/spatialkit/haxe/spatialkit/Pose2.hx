@@ -86,7 +86,9 @@ struct Pose2 implements Hashable {
   /** Integrates body-frame forward/lateral displacement and heading change exactly. */
   public function integrateDisplacement(distance:Float, headingChange:Float, lateralDistance:Float = 0.0):Pose2 {
     if (!Math.isFinite(distance)
-      || !Math.isFinite(headingChange) || !Math.isFinite(lateralDistance)) throw "Pose2 displacement must be finite";
+      || !Math.isFinite(headingChange) || !Math.isFinite(lateralDistance)) {
+      throw "Pose2 displacement must be finite";
+    }
     var nextYaw = yaw + headingChange;
     var localX:Float;
     var localY:Float;

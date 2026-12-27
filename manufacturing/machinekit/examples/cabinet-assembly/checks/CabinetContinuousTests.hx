@@ -67,8 +67,10 @@ class CabinetContinuousTests {
         var input = program.reference(operation, now, generation);
         if (operation == "accept-product" && rejectFinal) {
           rejectFinal = false;
-          for (i in 0...input.values.length) if (input.values[i].id == "continuity/power-controller")
-            input.values[i] = {id: input.values[i].id, value: 4};
+          for (i in 0...input.values.length) {
+            if (input.values[i].id == "continuity/power-controller")
+              input.values[i] = {id: input.values[i].id, value: 4};
+          }
         }
         return input;
       },
@@ -118,7 +120,7 @@ class CabinetContinuousTests {
         && fastening.results.length == 20,
         "Every product operation and all twenty shared fastenings must complete");
       check(execution.processes.results().length == 6 && samples.length == 6
-        && samples.indexOf("test-backplate") >= 0 && samples.indexOf("accept-product") >= 0,
+        && samples.contains("test-backplate") && samples.contains("accept-product"),
         "Both bench and final electrical recipes must execute through explicit process inputs");
       check(poses.used().length == 14, "All five module and both panel transfers must consume qualified pose pairs");
       var missions = assets.scene.missions;

@@ -19,17 +19,19 @@ class RectTubeMember extends MachineComponent {
   public function new(width:Float, depth:Float, wall:Float, length:Float, ?holes:Array<materia.casting.InsertHole>,
       ?partId:String) {
     if (!Math.isFinite(width + depth + wall + length)
-      || !(length > 0)) throw "Tube member needs finite positive dimensions";
+      || !(length > 0)) {
+      throw "Tube member needs finite positive dimensions";
+    }
     var section = new RectTube(width, depth, wall);
     super('${section.designation}-L$length', "Cut rectangular structural tube", "steel");
     profile = section;
     this.length = length;
-    this.partId = partId == null ? "" : partId;
+    this.partId = partId ?? "";
     drilling = holes == null ? [] : InsertHoles.records(InsertHoles.fromNeutral(holes));
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (hole in drilling) {
-      var axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+      var axis = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
       var normal = [axis.x, axis.y, axis.z];
       var index = Math.abs(axis.x) > 0.9 ? 0 : Math.abs(axis.y) > 0.9 ? 1 : 2;
       if (index == 2) throw "Longitudinal tube drilling needs an explicit end detail";

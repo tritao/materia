@@ -2,7 +2,6 @@ package app;
 
 import haxeon.ui.widgets.text.Text;
 
-
 import bimkit.BimSchema;
 import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionInput;
@@ -27,7 +26,7 @@ class BimInspectorDescriptors {
     return properties.filter(p -> p.category != ADVANCED).concat(properties.filter(p -> p.category == ADVANCED));
 
   public static function forElement(element:Element, ?edit:BimProjectEdit):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
+    final result:Array<PropertyDescriptor> = [];
     result.push(readOnly("element:" + element.id.value + ":id", ADVANCED, "ID", element.id.value));
     result.push(readOnly("element:" + element.id.value + ":kind", ADVANCED, "Core kind", element.kind));
     result.push(nameDescriptor(element, edit));
@@ -36,7 +35,7 @@ class BimInspectorDescriptors {
   }
 
   public static function forDefinition(definition:Definition, ?edit:BimProjectEdit):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
+    final result:Array<PropertyDescriptor> = [];
     result.push(readOnly("definition:" + definition.id.value + ":name", "Identity", "Type name", definition.name));
     result.push(readOnly("definition:" + definition.id.value + ":id", ADVANCED, "ID", definition.id.value));
     result.push(readOnly("definition:" + definition.id.value + ":recipe", ADVANCED, "Recipe", definition.recipe));
@@ -47,24 +46,27 @@ class BimInspectorDescriptors {
 
   /** The same controls edit resolved values on an individual definition instance. */
   public static function forInstanceInputs(instance:InstanceElement, ?edit:BimProjectEdit):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
-    for (input in instance.document.definition(instance.definitionId).inputs())
+    final result:Array<PropertyDescriptor> = [];
+    for (input in instance.document.definition(instance.definitionId).inputs()) {
       result.push(instanceInputDescriptor(instance,
         input,
         edit));
+    }
     return result;
   }
 
   private static function instanceInputDescriptor(instance:InstanceElement,
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
-    var options = inputOptions(input, "Instance Inputs");
-    var typeValue = definitionValue(instance.document.definition(instance.definitionId), input);
-    var overridden = instance.typedOverrideValue(input.name) != null;
+    final options = inputOptions(input, "Instance Inputs");
+    final typeValue = definitionValue(instance.document.definition(instance.definitionId), input);
+    final overridden = instance.typedOverrideValue(input.name) != null;
     options.defaultValue = typeValue;
     options.modified = () -> instance.typedOverrideValue(input.name) != null;
     options.reset = () -> resetInstanceInput(edit, instance, input);
-    if (overridden) options.description = "Overrides the type's value, " + shown(typeValue, input.unit)
-      + ". Reset it to follow the type.";
+    if (overridden) {
+      options.description = "Overrides the type's value, " + shown(typeValue, input.unit)
+        + ". Reset it to follow the type.";
+    }
     return new PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
       fieldLabel(input.name), inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
@@ -79,14 +81,17 @@ class BimInspectorDescriptors {
   }
 
   private static function inputOptions(input:DefinitionInput, category:String):PropertyDescriptorOptions {
-    var options = new PropertyDescriptorOptions {
+    final options = new PropertyDescriptorOptions {
       category,
       unit = input.isNumeric() ? input.unit : null,
       recordHistory = false
     };
-    if (input.allowedValues != null) for (allowed in input.allowedValues)
-      options.options.push(new PropertyOption(allowed,
-      allowed));
+    if (input.allowedValues != null) {
+      for (allowed in input.allowedValues) {
+        options.options.push(new PropertyOption(allowed,
+          allowed));
+      }
+    }
     return options;
   }
 
@@ -103,7 +108,7 @@ class BimInspectorDescriptors {
 
   private static function inputDescriptor(definition:Definition,
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
-    var options = inputOptions(input, "Type Inputs");
+    final options = inputOptions(input, "Type Inputs");
     return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
       fieldLabel(input.name), inputType(input), () -> definitionValue(definition, input),
       (_, value) -> setDefinitionInput(edit, definition, input, value), options);
@@ -135,7 +140,7 @@ class BimInspectorDescriptors {
       instance:InstanceElement,
       input:DefinitionInput,
       value:PropertyValue):Void {
-    var before = instance.typedOverrideValue(input.name);
+    final before = instance.typedOverrideValue(input.name);
     apply(edit, "Set " + input.name, () -> writeInstanceInput(instance, input, value),
       () -> restoreOverride(instance, input, before));
   }
@@ -143,7 +148,7 @@ class BimInspectorDescriptors {
   private static function resetInstanceInput(edit:Null<BimProjectEdit>,
       instance:InstanceElement,
       input:DefinitionInput):Void {
-    var before = instance.typedOverrideValue(input.name);
+    final before = instance.typedOverrideValue(input.name);
     if (before == null) return;
     apply(edit, "Reset " + input.name + " to type", () -> instance.removeOverride(input.name),
       () -> restoreOverride(instance, input, before));
@@ -152,10 +157,14 @@ class BimInspectorDescriptors {
   private static function restoreOverride(instance:InstanceElement, input:DefinitionInput,
       before:Null<DefinitionValue>):Void {
     if (before == null) instance.removeOverride(input.name);
-    else if (input.isNumeric()) instance.setOverride(input.name,
-      UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
-      input.unit);
-    else instance.setTypedOverride(input.name, before);
+    else if (input.isNumeric()) {
+      instance.setOverride(input.name,
+        UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
+        input.unit);
+    }
+    else {
+      instance.setTypedOverride(input.name, before);
+    }
   }
 
   private static function writeInstanceInput(instance:InstanceElement,
@@ -177,13 +186,17 @@ class BimInspectorDescriptors {
       definition:Definition,
       input:DefinitionInput,
       value:PropertyValue):Void {
-    var before = definition.input(input.name).defaultValue;
-    var beforeEditedByUser = definition.input(input.name).editedByUser;
+    final before = definition.input(input.name).defaultValue;
+    final beforeEditedByUser = definition.input(input.name).editedByUser;
     apply(edit, "Set " + input.name, () -> writeDefinitionInput(definition, input, value, true), () -> {
-      if (input.isNumeric()) definition.setDefault(input.name,
-        UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
-        input.unit);
-      else definition.setTypedDefault(input.name, before);
+      if (input.isNumeric()) {
+        definition.setDefault(input.name,
+          UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
+          input.unit);
+      }
+      else {
+        definition.setTypedDefault(input.name, before);
+      }
       definition.restoreEditedMarker(input.name, beforeEditedByUser);
     });
   }
@@ -212,12 +225,12 @@ class BimInspectorDescriptors {
   }
 
   private static function nameDescriptor(element:Element, ?edit:BimProjectEdit):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false};
+    final options = new PropertyDescriptorOptions {category = "Identity", recordHistory = false};
     return new PropertyDescriptor("element:" + element.id.value + ":name",
       "Name", PropertyType.Text, () -> PropertyValue.Text(element.name), (_,
       value) -> switch (value) {
         case PropertyValue.Text(next):
-          var before = element.name;
+          final before = element.name;
           apply(edit, "Rename " + before, () -> element.rename(next), () -> element.rename(before));
         default:
           throw "Element name requires text";
@@ -227,8 +240,8 @@ class BimInspectorDescriptors {
   private static function elementProperty(element:Element,
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
     return propertyDescriptor("element:" + element.id.value, property, next -> {
-      var before = element.property(property.name);
-      final previous = before != null ? before : property;
+      final before = element.property(property.name);
+      final previous = before ?? property;
       apply(edit, "Set " + property.name, () -> element.setProperty(next), () -> element.setProperty(previous));
     });
   }
@@ -236,8 +249,8 @@ class BimInspectorDescriptors {
   private static function definitionProperty(definition:Definition,
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
     return propertyDescriptor("definition:" + definition.id.value, property, next -> {
-      var before = definition.property(property.name);
-      final previous = before != null ? before : property;
+      final before = definition.property(property.name);
+      final previous = before ?? property;
       apply(edit,
         "Set " + property.name,
         () -> definition.setProperty(next),
@@ -245,7 +258,7 @@ class BimInspectorDescriptors {
     });
   }
 
-  static function apply(edit:Null<BimProjectEdit>, label:String, change:Void->Void, undo:Void->Void):Void {
+  static function apply(edit:Null<BimProjectEdit>, label:String, change:() -> Void, undo:() -> Void):Void {
     if (edit == null) change();
     else edit(label, change, undo);
   }
@@ -260,13 +273,13 @@ class BimInspectorDescriptors {
   }
 
   private static function propertyDescriptor(prefix:String,
-      schema:TypedProperty, write:TypedProperty->Void):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {
+      schema:TypedProperty, write:(TypedProperty) -> Void):PropertyDescriptor {
+    final options = new PropertyDescriptorOptions {
       category = schema.name.startsWith("bim.") ? "BIM" : "Properties",
       unit = schema.unit,
       recordHistory = false
     };
-    var editorType = propertyType(schema);
+    final editorType = propertyType(schema);
     final structural = classifies(schema);
     if (editorType == null || structural) {
       options.readOnly = true;
@@ -358,19 +371,21 @@ class BimInspectorDescriptors {
   }
 
   private static function readOnly(id:String, category:String, label:String, value:String):PropertyDescriptor {
-    var options = new PropertyDescriptorOptions {category, readOnly = true, recordHistory = false};
+    final options = new PropertyDescriptorOptions {category, readOnly = true, recordHistory = false};
     return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
       _) -> {}, options);
   }
 
   private static function display(property:TypedProperty):String {
     if (property.type == TypedProperty.TypePlacement) {
-      var value = property.value.asPlacement();
-      var origin = value.location.plane.origin;
+      final value = property.value.asPlacement();
+      final origin = value.location.plane.origin;
       return "(" + origin.x + ", " + origin.y + ", " + origin.z + ")";
     }
     if (property.value == null || (property.value is String) || (property.value is Bool) || (property.value is Int)
-      || (property.value is Float)) return '${property.value}';
+      || (property.value is Float)) {
+      return '${property.value}';
+    }
     try {
       return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(property.value));
     } catch (_:Exception) {

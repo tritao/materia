@@ -3,7 +3,7 @@ class CabinetProcessTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(action:Void->Void):Void {
+  static function refuses(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "Malformed process input must refuse");
@@ -120,7 +120,7 @@ class CabinetProcessTests {
       }
     }
     var channels = program.limits("test-backplate");
-    check(channels.length == 14 && channels.filter(c -> (c.id).startsWith("continuity/")).length == 8,
+    check(channels.length == 14 && channels.count(c -> (c.id).startsWith("continuity/")) == 8,
       "Electrical recipe must test all eight connections, isolation, bus voltage and four responses");
     refuses(() -> program.limits("unknown-operation"));
     println("Cabinet process recipe: nominal stages, inclusive limits, every named measurement fault and identity/clock/generation/completeness refusals passed.");

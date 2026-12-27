@@ -66,91 +66,93 @@ class SheetReliefSmoke {
     throw "missing relief test attachment";
   }
   static function documentCases():Void {
-    for (type in [ReliefType.Rectangular, ReliefType.Obround]) for (sizing in [
-      ReliefSizing.Absolute,
-      ReliefSizing.ThicknessRatio
-    ]) {
-      var document = new Document();
-      var source = document.add(new ConstrainedSketchFeature(sketch()));
-      var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
-      document.recompute();
-      var flange = document.add(new SheetEdgeFlangeFeature(base,
-        [pick(base)],
-        10,
-        Math.PI / 2,
-        null,
-        Leg,
-        BendOutside,
-        0,
-        3,
-        4,
-        0,
-        0,
-        null,
-        null,
-        type,
-        sizing,
-        sizing == Absolute ? 2 : 1,
-        sizing == Absolute ? 3 : 2));
-      document.setOutput(flange);
-      document.recompute();
-      var graph = flange.sheet();
-      var width = sizing == Absolute ? 2.0 : 1.5;
-      var removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
-      near(graph.wall(1).outline.area(), 200 - removed, "document derives exact parent relief area");
-      near(graph.wall(flange.wallIds()[0]).outline.area(),
-        130,
-        "reliefs preserve requested flange width through extensions");
-      near(graph.evaluate(graph.folded()).bend(graph.bends()[0].id).width,
-        13 - 2 * width,
-        "reliefs trim bend ends explicitly");
-      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
-        "relieved folded solid is valid");
-      var flat = SheetSolid.build(graph, graph.flat());
-      check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
-      flat.close();
-      var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored =
-        loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
-      if (restored == null) throw "unexpected restored relief feature";
-      check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
-      near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
-      check(SheetMetalSmoke.shapeOf(restored).elementNames(CadKit.ShapeKind.Face).join("|")
-        == SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|"),
-        "relief native names round trip");
-      var originalNames = SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|");
-      if (sizing == ThicknessRatio) {
-        base.thickness.set(3);
+    for (type in [ReliefType.Rectangular, ReliefType.Obround]) {
+      for (sizing in [
+        ReliefSizing.Absolute,
+        ReliefSizing.ThicknessRatio
+      ]) {
+        var document = new Document();
+        var source = document.add(new ConstrainedSketchFeature(sketch()));
+        var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
         document.recompute();
-        var changed = flange.sheet();
-        near(changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
-          7,
-          "ratio relief width follows thickness");
+        var flange = document.add(new SheetEdgeFlangeFeature(base,
+          [pick(base)],
+          10,
+          Math.PI / 2,
+          null,
+          Leg,
+          BendOutside,
+          0,
+          3,
+          4,
+          0,
+          0,
+          null,
+          null,
+          type,
+          sizing,
+          sizing == Absolute ? 2 : 1,
+          sizing == Absolute ? 3 : 2));
+        document.setOutput(flange);
+        document.recompute();
+        var graph = flange.sheet();
+        var width = sizing == Absolute ? 2.0 : 1.5;
+        var removed = type == Rectangular ? 2 * width * 3 : 2 * width * (3 - width / 2) + Math.PI * width * width / 4;
+        near(graph.wall(1).outline.area(), 200 - removed, "document derives exact parent relief area");
+        near(graph.wall(flange.wallIds()[0]).outline.area(),
+          130,
+          "reliefs preserve requested flange width through extensions");
+        near(graph.evaluate(graph.folded()).bend(graph.bends()[0].id).width,
+          13 - 2 * width,
+          "reliefs trim bend ends explicitly");
         check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
-          "thickness-derived relief rebuild remains valid");
-        check(SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
-          "relief names survive thickness-derived geometry edits");
-      }
-      var volume = SheetMetalSmoke.shapeOf(flange).volume();
-      var parentArea = flange.sheet().wall(1).outline.area();
-      flange.reliefWidth.set(100);
-      var refused = false;
-      try {
-        document.recompute();
-      } catch (error:Exception) {
-        var failure = error as? RecomputeError;
-        if (failure != null) {
-          var diagnosis = failure.cause as? SheetDiagnosis;
-          if (diagnosis != null) refused = diagnosis.code == "sheet.invalid-relief";
+          "relieved folded solid is valid");
+        var flat = SheetSolid.build(graph, graph.flat());
+        check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
+        flat.close();
+        var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
+        var restored =
+          loaded.featureById(flange.id.toInt()) as? SheetEdgeFlangeFeature;
+        if (restored == null) throw "unexpected restored relief feature";
+        check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
+        near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
+        check(SheetMetalSmoke.shapeOf(restored).elementNames(CadKit.ShapeKind.Face).join("|")
+          == SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|"),
+          "relief native names round trip");
+        var originalNames = SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|");
+        if (sizing == ThicknessRatio) {
+          base.thickness.set(3);
+          document.recompute();
+          var changed = flange.sheet();
+          near(changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
+            7,
+            "ratio relief width follows thickness");
+          check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
+            "thickness-derived relief rebuild remains valid");
+          check(SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
+            "relief names survive thickness-derived geometry edits");
         }
+        var volume = SheetMetalSmoke.shapeOf(flange).volume();
+        var parentArea = flange.sheet().wall(1).outline.area();
+        flange.reliefWidth.set(100);
+        var refused = false;
+        try {
+          document.recompute();
+        } catch (error:Exception) {
+          var failure = error as? RecomputeError;
+          if (failure != null) {
+            var diagnosis = failure.cause as? SheetDiagnosis;
+            if (diagnosis != null) refused = diagnosis.code == "sheet.invalid-relief";
+          }
+        }
+        check(refused, "oversized relief has a specific diagnosis");
+        near(SheetMetalSmoke.shapeOf(flange).volume(), volume, "failed relief edit retains the committed solid");
+        near(flange.sheet().wall(1).outline.area(), parentArea, "failed relief edit retains the committed graph");
+        check(document.undo(), "invalid relief edit can be undone");
+        document.recompute();
+        loaded.close();
+        document.close();
       }
-      check(refused, "oversized relief has a specific diagnosis");
-      near(SheetMetalSmoke.shapeOf(flange).volume(), volume, "failed relief edit retains the committed solid");
-      near(flange.sheet().wall(1).outline.area(), parentArea, "failed relief edit retains the committed graph");
-      check(document.undo(), "invalid relief edit can be undone");
-      document.recompute();
-      loaded.close();
-      document.close();
     }
   }
   public static function run():Int {
@@ -162,9 +164,11 @@ class SheetReliefSmoke {
     var rounded = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 2, 3, "test");
     near(rounded.area(), 192 - Math.PI, "obround relief area retains exact semicircular caps");
     var arcs = 0;
-    for (segment in rounded.loops()[0]) if (!segment.isLine()) {
-      arcs++;
-      near(segment.radius, 1, "relief cap radius is half the width");
+    for (segment in rounded.loops()[0]) {
+      if (!segment.isLine()) {
+        arcs++;
+        near(segment.radius, 1, "relief cap radius is half the width");
+      }
     }
     check(arcs == 2, "both round relief caps survive as arcs");
     var internal = ReliefGeometry.cut(source, boundary, 3, 4, Rectangular, 2, 3, "internal");

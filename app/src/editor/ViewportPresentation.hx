@@ -52,12 +52,12 @@ class ViewportPresentation {
     var item = scene.object(app.ProjectSceneId.of(id));
     if (item != null) return item;
     item = scene.object(app.BlueprintScene.objectId(id));
-    return item == null ? scene.object(id) : item;
+    return item ?? scene.object(id);
   }
 
   static function definitionCenter(centers:Null<ReadonlyMap<String, Array<Float>>>, definition:String):Array<Float> {
-    var center = centers == null ? null : centers.get(definition);
-    return center == null ? [0.0, 0.0, 0.0] : center;
+    var center = centers?.get(definition);
+    return center ?? [0.0, 0.0, 0.0];
   }
 
   /** Each occurrence's assembly frame, from its live pose where there is one and its authored place otherwise. */
@@ -68,9 +68,9 @@ class ViewportPresentation {
     for (part in flat.occurrences) {
       var item = occurrenceItem(scene, part.id);
       if (item == null) throw 'Missing presentation scene occurrence "${part.id}"';
-      var runtime = livePoses == null ? null : livePoses.get(item.id);
-      var position = runtime == null ? [item.x, item.y, item.z] : runtime.position;
-      var rotation = runtime == null ? item.rotation : runtime.rotation;
+      var runtime = livePoses?.get(item.id);
+      var position = runtime?.position ?? [item.x, item.y, item.z];
+      var rotation = runtime?.rotation ?? item.rotation;
       if (rotation == null) rotation = [0, 0, 0, 1];
       var pose:AssemblyFrame = new AssemblyFrame(0, 0, 0, rotation[0], rotation[1], rotation[2], rotation[3]);
       var center = definitionCenter(centers, part.definition);
@@ -112,15 +112,19 @@ class ViewportPresentation {
     for (id in frame.highlight) {
       var item = occurrenceItem(scene, id);
       if (item == null) continue;
-      for (node in [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id))) view.setDiagnosticTint(node,
-        scene.presentationHighlightMaterial());
+      for (node in [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id))) {
+        view.setDiagnosticTint(node,
+          scene.presentationHighlightMaterial());
+      }
     }
     for (item in scene.items()) {
       var mode = frame.visibility.get(occurrenceId(item.id));
       if (mode == null || mode == Shown) continue;
       var nodes = [scene.info(item.id).node()].concat(scene.runtimePartNodes(item.id));
-      for (node in nodes) if (mode == Hidden) view.setVisibility(node, false);
-      else view.setMaterial(node, scene.translucentViewMaterial());
+      for (node in nodes) {
+        if (mode == Hidden) view.setVisibility(node, false);
+        else view.setMaterial(node, scene.translucentViewMaterial());
+      }
     }
   }
 
@@ -130,13 +134,13 @@ class ViewportPresentation {
    */
   public static function focus(view:ViewCamera, scene:EditorScene, definition:AssemblyDefinition,
       poses:Map<String, SimulationPoseVisual>, scale:Float,
-      shownBounds:EditorSceneObject->Null<Array<Float>>):Null<ViewportPresentationFocus> {
+      shownBounds:(EditorSceneObject) -> Null<Array<Float>>):Null<ViewportPresentationFocus> {
     switch view {
       case Anchored(anchor, offset, size, yaw, pitch):
         var item = occurrenceItem(scene, anchor.occurrence);
         if (item == null) return null;
         var pose = poses.get(item.id);
-        var center = pose == null ? [item.x, item.y, item.z] : pose.position;
+        var center = pose?.position ?? [item.x, item.y, item.z];
         return new ViewportPresentationFocus([
           center[0] + offset.x * scale,
           center[1] + offset.y * scale,
@@ -145,10 +149,12 @@ class ViewportPresentation {
       case Frame(select, yaw, pitch, margin):
         var bounds:Null<Array<Float>> = null;
         var flat = AssemblyDefinitionFlattener.flattenView(definition);
-        for (selector in select) for (id in PresentationCodec.resolve(flat, selector)) {
-          var item = occurrenceItem(scene, id);
-          var next = item == null ? null : shownBounds(item);
-          if (next != null) bounds = ViewportFraming.union(bounds, next);
+        for (selector in select) {
+          for (id in PresentationCodec.resolve(flat, selector)) {
+            var item = occurrenceItem(scene, id);
+            var next = item == null ? null : shownBounds(item);
+            if (next != null) bounds = ViewportFraming.union(bounds, next);
+          }
         }
         if (bounds == null) return null;
         var point = [(bounds[0] + bounds[3]) / 2, (bounds[1] + bounds[4]) / 2, (bounds[2] + bounds[5]) / 2];
@@ -167,7 +173,7 @@ class ViewportPresentation {
     var item = occurrenceItem(scene, anchor);
     if (item == null) throw "Missing view anchor";
     var pose = poses.get(item.id);
-    var center = pose == null ? [item.x, item.y, item.z] : pose.position;
+    var center = pose?.position ?? [item.x, item.y, item.z];
     var factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
       1 / aspect);
     var value = new PresentationView(id, label, Anchored({occurrence: anchor, subtree: false},
@@ -208,8 +214,12 @@ class ViewportPresentation {
       stage: 1,
       source: Authored
     };
-    for (offset in record.explode) if (offset.select.occurrence == occurrence
-      && !offset.select.subtree) draft = PresentationCopies.explodeOffset(offset);
+    for (offset in record.explode) {
+      if (offset.select.occurrence == occurrence
+        && !offset.select.subtree) {
+        draft = PresentationCopies.explodeOffset(offset);
+      }
+    }
     return {
       select: draft.select,
       direction: draft.direction,

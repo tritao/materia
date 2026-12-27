@@ -31,7 +31,9 @@ class PressContactQuery {
             if (PressBendToolSeparation.clear(pose.evaluation.bend(id), pose.placement, contact)) continue;
             return null;
           }
-          for (section in sections) if (this.sections.overlap(section, contact.section)) return true;
+          for (section in sections) {
+            if (this.sections.overlap(section, contact.section)) return true;
+          }
         }
         return false;
       case _:

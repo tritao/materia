@@ -10,7 +10,7 @@ import std.json.JsonValue;
  * them instead.
  */
 class DocsFigures {
-  static inline var DATA = "data";
+  static inline final DATA = "data";
 
   public static function main():Void {
     var write = std.process.Environment.variable("DOCS_FIGURES_WRITE") == "1";

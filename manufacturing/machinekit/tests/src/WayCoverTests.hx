@@ -32,7 +32,7 @@ class WayCoverTests {
   static var across:Vec = {x: 1.0, y: 0.0, z: 0.0};
 
   /** Base (top at z 0) and carriage (bottom at z = space at q = 0) joined by a rail along +Z; the cover opening is 40 x 40 at x = 80. */
-  static function axis(rowId:String, space:Float, stroke:Float, ?extra:AxisBuilder->Void, bore:Bool = false):{
+  static function axis(rowId:String, space:Float, stroke:Float, ?extra:(AxisBuilder) -> Void, bore:Bool = false):{
     builder:AxisBuilder,
     cover:WayCover
   } {
@@ -90,7 +90,7 @@ class WayCoverTests {
       200
     ]), AssemblyFrames.translation(0, 0, 0), "base"));
     var found = codes(AssemblyIntegrity.check(blocked.builder));
-    check(found.indexOf("integrity.sweep") >= 0 || found.indexOf("integrity.overlap") >= 0,
+    check(found.contains("integrity.sweep") || found.contains("integrity.overlap"),
       "a post inside the cover is found, found: " + found);
     // A telescopic cover too.
     var tele = axis("TELESCOPIC-SS-250", 300, 600);
@@ -108,7 +108,7 @@ class WayCoverTests {
   /** Save full mount stock/interfaces and derived holes, including a locating dowel. */
   static function mountRecipes():Void {
     for (foot in [false, true]) {
-      var frame = materia.assembly.AssemblyFrames.identity();
+      var frame = AssemblyFrames.identity();
       var attachment:Null<machinekit.cover.WayCoverMount.MountAttachment> = foot ? {
         stock: [{x0: 30.0, x1: 50.0, y0: -10.0, y1: 0.0, z0: -14.0, z1: 0.0}],
         bolted: [BoltedFace.clamped("foot", frame, [{x: 40.0, y: -5.0}], 5.5, 14, "M5", null, false)],
@@ -118,7 +118,7 @@ class WayCoverTests {
       var mount = new machinekit.cover.WayCoverMount("TEST-COVER-MOUNT" + (foot ? "-FOOT" : ""), 50, 50, 14,
         [{x: -20.0, y: 25.0, d: 8.0}], [{x0: 10.0, x1: 25.0, y0: 0.0, y1: 18.0}], 5, attachment);
       // Drilled down from the top face (z = 0) through the 14 mm stock: the face frame's +Z points into the material.
-      var top = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
+      var top = AssemblyFrames.fromRotationMatrix(0, 0, 0, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]);
       mount.machine([{frame: top, x: 0.0, y: -30.0, diameter: 5.0, depth: 14.0, through: true, kind: Clearance({})}]);
       var assembly = new machinekit.assembly.MachineAssembly();
       assembly.addComponent("mount", mount);
@@ -144,7 +144,7 @@ class WayCoverTests {
    * A box cover (roof and two walls, no floor) over a rail on a bed: the base top closes it. The carriage is a bridge over the block with its
    * face at `space` along the bed; a wall at the bed end carries the fixed flange. Returns the cover for the checks.
    */
-  static function bed(rowId:String, space:Float, stroke:Float, ?extra:AxisBuilder->Void, reversed:Bool = false):{
+  static function bed(rowId:String, space:Float, stroke:Float, ?extra:(AxisBuilder) -> Void, reversed:Bool = false):{
     builder:AxisBuilder,
     cover:WayCover,
     plan:WayCoverPlan
@@ -212,7 +212,7 @@ class WayCoverTests {
       for (joint in flanges) check(joint.count >= 4, "the box flange has screws round it: " + joint.count);
       // The rail is screwed down before the cover goes over it; without that order its screws are under the cover's skin.
       var open = AssemblyIntegrity.fasteners(sound.builder);
-      check(codes(open).indexOf("fasteners.access") >= 0,
+      check(codes(open).contains("fasteners.access"),
         "the cover stands over the rail screws until they are fitted first: " + codes(open));
       var order:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> =
         [for (id in sound.cover.members().concat(["wall"])) {
@@ -228,7 +228,7 @@ class WayCoverTests {
         30
       ]), AssemblyFrames.translation(0, 0, 0), "bed"));
       var found = codes(AssemblyIntegrity.check(blocked.builder));
-      check(found.indexOf("integrity.sweep") >= 0 || found.indexOf("integrity.overlap") >= 0,
+      check(found.contains("integrity.sweep") || found.contains("integrity.overlap"),
         "a post inside the box cover is found, found: " + found);
     }
     // The nesting can grow toward the fixed end instead: the moving flange then carries the smallest skin, no wider than its host face.
@@ -278,8 +278,10 @@ class WayCoverTests {
     var derived = parts.builder.deriveFasteners();
     var flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover-")) joint];
     check(flanges.length == 2, "two flange joints, found " + flanges.length);
-    for (joint in flanges) check(joint.size == "M5" && joint.count >= 4,
-      "M5 screws around the flange: " + joint.size + " x " + joint.count);
+    for (joint in flanges) {
+      check(joint.size == "M5" && joint.count >= 4,
+        "M5 screws around the flange: " + joint.size + " x " + joint.count);
+    }
     var report = AssemblyIntegrity.fasteners(parts.builder);
     check(report.errors().length == 0, "the flange screws fit: " + messages(report));
     var lines =
@@ -306,11 +308,11 @@ class WayCoverTests {
     var none = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [])));
     var found = codes(AssemblyIntegrity.check(none.builder));
-    check(found.indexOf("integrity.drain.chan") >= 0, "a guarded channel without a drain is refused, found " + found);
+    check(found.contains("integrity.drain.chan"), "a guarded channel without a drain is refused, found " + found);
     var flat = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [floorDrain])), true);
     found = codes(AssemblyIntegrity.check(flat.builder));
-    check(found.indexOf("integrity.drain.chan") >= 0, "a floor falling 0.1 mm over 20 is too flat, found " + found);
+    check(found.contains("integrity.drain.chan"), "a floor falling 0.1 mm over 20 is too flat, found " + found);
     var good:ChannelDrain = {
       high: [80.0, -20, 0.0],
       low: [80.0, 0, -0.4 - 1.6],
@@ -325,7 +327,7 @@ class WayCoverTests {
     var missing = axis("BELLOWS-PU-6x8", 120, 300,
       b -> b.addDesignRequirement(GuardedChannel("chan", "base", ["cover-fixed"], [good])), false);
     found = codes(AssemblyIntegrity.check(missing.builder));
-    check(found.indexOf("integrity.drain.chan") >= 0, "a drain that is not cut in the base is refused, found " + found);
+    check(found.contains("integrity.drain.chan"), "a drain that is not cut in the base is refused, found " + found);
   }
 
   static function service():Void {
@@ -352,18 +354,17 @@ class WayCoverTests {
     var scoped = build(false);
     scoped.addDesignRequirement(ServiceRemoval("free", ["unit"], [{direction: [0.0, 0, 1], distance: 100.0}], ["lid"],
       []));
-    check(codes(AssemblyIntegrity.service(scoped)).indexOf("integrity.service.unit") >= 0,
+    check(codes(AssemblyIntegrity.service(scoped)).contains("integrity.service.unit"),
       "the default service audit still checks every removal");
     check(AssemblyIntegrity.service(scoped, {serviceProcedures: ["free"]}).errors().length == 0,
       "a named removal audit keeps the complete obstacle context");
-    check(codes(AssemblyIntegrity.service(scoped, {serviceProcedures: ["unit"]})).indexOf("integrity.service.unit")
-      >= 0,
+    check(codes(AssemblyIntegrity.service(scoped, {serviceProcedures: ["unit"]})).contains("integrity.service.unit"),
       "a selected blocked removal remains blocked");
     check(codes(AssemblyIntegrity.service(scoped,
-      {serviceProcedures: ["missing"]})).indexOf("integrity.service.selection") >= 0,
+      {serviceProcedures: ["missing"]})).contains("integrity.service.selection"),
       "unknown procedure names cannot silently pass");
     scoped.addDesignRequirement(GuardedChannel("flow", "base", ["lid"], []));
-    check(codes(AssemblyIntegrity.service(scoped, {serviceProcedures: ["free"]})).indexOf("integrity.drain.flow") >= 0,
+    check(codes(AssemblyIntegrity.service(scoped, {serviceProcedures: ["free"]})).contains("integrity.drain.flow"),
       "a named removal audit still checks every guarded channel");
   }
 }

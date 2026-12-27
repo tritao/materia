@@ -24,7 +24,9 @@ class PlanCheckSummary {
 
   public function add(result:PlanCheckResult):Void {
     plans++;
-    for (limit in result.speedLimits) if (speedLimits.indexOf(limit) < 0) speedLimits.push(limit);
+    for (limit in result.speedLimits) {
+      if (!speedLimits.contains(limit)) speedLimits.push(limit);
+    }
     if (result.diagnostics.length > 0) flagged++;
     for (diagnostic in result.diagnostics) {
       findings++;
@@ -44,7 +46,7 @@ class PlanCheckSummary {
   /** Findings of one kind. */
   public function count(kind:PlanDiagnosticKind):Int {
     var found = byKind.get(kind);
-    return found == null ? 0 : found;
+    return found ?? 0;
   }
 
   public function reset():Void {

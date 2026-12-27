@@ -21,8 +21,9 @@ class ProjectCommandTests {
       '$error';
     if (!failure.contains("exit code 19") || !failure.contains("PRIMARY_GENERATOR_CONSTRAINT")
       || !failure.contains("FINAL_GENERATOR_STACK") || !failure.contains("generator progress")
-      || failure.byteLength() > 6100)
+      || failure.byteLength() > 6100) {
       throw 'Child failure lost its exit, primary constraint, stack or bounded progress: $failure';
+    }
     println("Project command failure: stderr heading/stack and bounded stdout preserved; passed");
   }
 }

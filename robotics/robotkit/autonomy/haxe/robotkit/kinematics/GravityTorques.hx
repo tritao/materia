@@ -56,13 +56,15 @@ class GravityTorques {
       var progressed = false;
       for (f in pending.copy()) {
         var own = terms.filter(t -> t.follower == f);
-        if (own.filter(t -> maps[t.leader] == null).length > 0) continue;
+        if (own.any(t -> maps[t.leader] == null)) continue;
         var map = new Map<Int, Float>();
         for (t in own) {
           var leader = maps[t.leader];
-          if (leader != null) for (root in leader.keys()) {
-            var before:Null<Float> = map.get(root), c:Null<Float> = leader.get(root);
-            map.set(root, (before == null ? 0.0 : before) + t.ratio * (c == null ? 0.0 : c));
+          if (leader != null) {
+            for (root => value in leader) {
+              var before:Null<Float> = map.get(root), c:Null<Float> = value;
+              map.set(root, (before ?? 0.0) + t.ratio * (c ?? 0.0));
+            }
           }
         }
         maps[f] = map;
@@ -71,7 +73,7 @@ class GravityTorques {
       }
       if (!progressed) throw "Joint couplings form a cycle";
     }
-    coefficients = [for (m in maps) m == null ? new Map<Int, Float>():m];
+    coefficients = [for (m in maps) m ?? new Map<Int, Float>()];
   }
 
   /** Places the robot's root (metres) when it is not at the world origin, so gravity is measured in the right frame. */
@@ -115,9 +117,12 @@ class GravityTorques {
         add(body, px, py, pz, link.mass);
       }
     }
-    if (payloads != null) for (payload in payloads)
-      add(linkBodies[payload.link], payload.point[0], payload.point[1], payload.point[2],
-      payload.mass);
+    if (payloads != null) {
+      for (payload in payloads) {
+        add(linkBodies[payload.link], payload.point[0], payload.point[1], payload.point[2],
+          payload.mass);
+      }
+    }
   }
 
   /**
@@ -143,20 +148,26 @@ class GravityTorques {
     var prev = cachedDriven;
     var sameDriven = prev != null && prev.length == driven.length;
     if (sameDriven && prev != null) {
-      for (i in 0...driven.length) if (prev[i] != driven[i]) {
-        sameDriven = false;
-        break;
+      for (i in 0...driven.length) {
+        if (prev[i] != driven[i]) {
+          sameDriven = false;
+          break;
+        }
       }
     }
     if (!sameDriven) {
       cachedDriven = driven.copy();
       var roots:Array<Int> = [];
-      for (d in driven) for (root in coefficients[d].keys()) if (roots.indexOf(root) < 0) roots.push(root);
+      for (d in driven) {
+        for (root in coefficients[d].keys()) {
+          if (!roots.contains(root)) roots.push(root);
+        }
+      }
       cachedRoots = roots;
       cachedLoad = [for (_ in 0...roots.length) 0.0];
-      cachedA = [for (r in roots)[for (d in driven) coefficient(d, r)]];
+      cachedA = [for (r in roots) [for (d in driven) coefficient(d, r)]];
       var n = roots.length;
-      cachedM = [for (i in 0...n)[for (k in 0...n) {
+      cachedM = [for (i in 0...n) [for (k in 0...n) {
         var sum = 0.0;
         for (c in 0...driven.length) sum += cachedA[i][c] * cachedA[k][c];
         sum;
@@ -167,7 +178,9 @@ class GravityTorques {
     if (n == 0) return;
     for (i in 0...n) {
       var r = roots[i], sum = 0.0;
-      for (j in 0...tauBuffer.length) if (tauBuffer[j] != 0) sum += coefficient(j, r) * tauBuffer[j];
+      for (j in 0...tauBuffer.length) {
+        if (tauBuffer[j] != 0) sum += coefficient(j, r) * tauBuffer[j];
+      }
       cachedLoad[i] = sum;
     }
     var y = solve(cachedM, cachedLoad);
@@ -181,7 +194,7 @@ class GravityTorques {
   /** d q_joint / d q_root: how far `joint` moves per unit of `root` (zero when they are not coupled). */
   function coefficient(joint:Int, root:Int):Float {
     var c:Null<Float> = coefficients[joint].get(root);
-    return c == null ? 0.0 : c;
+    return c ?? 0.0;
   }
 
   /** Gaussian elimination with partial pivoting; a root no drive can move gets no effort. */
@@ -189,7 +202,9 @@ class GravityTorques {
     var n = rhs.length, m = [for (row in matrix) row.copy()], b = rhs.copy();
     for (col in 0...n) {
       var best = col;
-      for (row in col + 1...n) if (Math.abs(m[row][col]) > Math.abs(m[best][col])) best = row;
+      for (row in col + 1...n) {
+        if (Math.abs(m[row][col]) > Math.abs(m[best][col])) best = row;
+      }
       var swap = m[col];
       m[col] = m[best];
       m[best] = swap;
@@ -197,11 +212,13 @@ class GravityTorques {
       b[col] = b[best];
       b[best] = t;
       if (Math.abs(m[col][col]) < 1e-15) continue;
-      for (row in 0...n) if (row != col) {
-        var f = m[row][col] / m[col][col];
-        if (f == 0) continue;
-        for (k in col...n) m[row][k] -= f * m[col][k];
-        b[row] -= f * b[col];
+      for (row in 0...n) {
+        if (row != col) {
+          var f = m[row][col] / m[col][col];
+          if (f == 0) continue;
+          for (k in col...n) m[row][k] -= f * m[col][k];
+          b[row] -= f * b[col];
+        }
       }
     }
     return [for (i in 0...n) Math.abs(m[i][i]) < 1e-15 ? 0.0 : b[i] / m[i][i]];
@@ -228,8 +245,9 @@ class GravityTorques {
       minus[j] -= epsilon;
       var derivative = (potential(plus) - potential(minus)) / (2 * epsilon);
       if (!Math.isFinite(derivative)
-        || Math.abs(derivative - analytic[j]) > Math.max(0.00001, Math.abs(derivative) * 0.000001))
+        || Math.abs(derivative - analytic[j]) > Math.max(0.00001, Math.abs(derivative) * 0.000001)) {
         throw "Gravity torque differs from the potential-energy derivative";
+      }
     }
     return joints.length;
   }

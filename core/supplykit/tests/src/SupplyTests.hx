@@ -42,8 +42,10 @@ function example(from:String = "", to:String = ""):Result<SupplyCatalog, String>
     "materials.hxon" => Embed.text("../../examples/materials.hxon")
   ];
   final main = Embed.text("../../examples/supplies.hxon");
-  if (from != "") Expect.that(main.contains(from) || [for (text in files) text].exists(text -> text.contains(from)),
-    from);
+  if (from != "") {
+    Expect.that(main.contains(from) || [for (text in files) text].exists(text -> text.contains(from)),
+      from);
+  }
   return SupplyCatalog.load(change(main), path -> {
     final text = files.get(path);
     return text == null ? Err('No file $path') : Ok(change(text));
@@ -53,7 +55,7 @@ function example(from:String = "", to:String = ""):Result<SupplyCatalog, String>
 /** The chosen offer, or an empty name. */
 function chosen(supply:ProductSupply, local:Bool):String {
   final best = supply.best(local);
-  return best == null ? "" : best.offer.name();
+  return best?.offer?.name() ?? "";
 }
 
 function near(actual:Float, expected:Float):Void Expect.that((actual - expected).abs() < 0.0001,

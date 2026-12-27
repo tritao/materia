@@ -29,7 +29,7 @@ class CamKitTests {
     if (!ok) throw message;
   }
   static function near(actual:Float, expected:Float, message:String,
-      ?tolerance:Float = 1e-8):Void check(Math.abs(actual - expected) <= tolerance,
+      tolerance:Float = 1e-8):Void check(Math.abs(actual - expected) <= tolerance,
     '$message: expected $expected, got $actual');
 
   static function runFoam():Void {
@@ -118,8 +118,10 @@ class CamKitTests {
     var parked = new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
       .endAt(new Vec3(0.3, 0.1, 0.25)).finish(new Setup("1", new Vec3(0.1, 0.05, 0.02)));
     var machineMoves:Array<Array<Vec3>> = [];
-    for (op in parked.ops) if (op is ToolpathOp.MachineMove(_, Line(from, to), _, _, _)) {
-      machineMoves.push([from, to]);
+    for (op in parked.ops) {
+      if (op is ToolpathOp.MachineMove(_, Line(from, to), _, _, _)) {
+        machineMoves.push([from, to]);
+      }
     }
     check(machineMoves.length == 2, "an ended CAM job parks with two machine moves");
     near(machineMoves[0][0].x, 0.11, "the park starts above the last hole in machine X");
@@ -189,37 +191,49 @@ class CamKitTests {
     job.drill([new Vec3(0.015, 0.015, 0.0), new Vec3(0.025, 0.015, 0.0)], tool, -0.003, 0.001, 0.005);
     var program = job.finish();
     var moveKinds = new Map<String, Bool>();
-    for (op in program.ops) if (op is ToolpathOp.Move(kind, _, _, _, _)) {
-      moveKinds.set('$kind', true);
+    for (op in program.ops) {
+      if (op is ToolpathOp.Move(kind, _, _, _, _)) {
+        moveKinds.set('$kind', true);
+      }
     }
     for (kind in ["Cut", "Plunge", "Ramp", "Link", "Retract"]) check(moveKinds.exists(kind), 'CAM emits $kind moves');
     check(program.ops.length > 30, "profile, pocket rings, and drills create ordered CNC geometry");
     var outsideArcs = 0;
-    for (op in program.ops) if (op is ToolpathOp.Move(Cut, PathGeometry.Arc(_, radius, _, sweep), _, _, span)) {
-      if (span.line == 1) {
-        outsideArcs++;
-        near(radius, 0.001, "outside profile joins by cutter radius");
-        near(sweep, Math.PI * 0.5, "outside profile corner sweep");
+    for (op in program.ops) {
+      if (op is ToolpathOp.Move(Cut, PathGeometry.Arc(_, radius, _, sweep), _, _, span)) {
+        if (span.line == 1) {
+          outsideArcs++;
+          near(radius, 0.001, "outside profile joins by cutter radius");
+          near(sweep, Math.PI * 0.5, "outside profile corner sweep");
+        }
       }
     }
     check(outsideArcs == 4, "rectangular outside profile has one round join per corner");
     var stepped = new CamJob(0.005, 12000.0).profile(contour, tool, -0.005, 0.01, "outside", 0.002).finish();
     var levels:Array<Float> = [];
-    for (op in stepped.ops) if (op is ToolpathOp.Move(Cut, PathGeometry.Arc(center, _, _, _), _, _, _)) {
-      if (levels.length == 0 || Math.abs(center.z - levels[levels.length - 1]) > 1e-9) levels.push(center.z);
+    for (op in stepped.ops) {
+      if (op is ToolpathOp.Move(Cut, PathGeometry.Arc(center, _, _, _), _, _, _)) {
+        if (levels.length == 0 || Math.abs(center.z - levels[levels.length - 1]) > 1e-9) levels.push(center.z);
+      }
     }
     check(levels.length == 3, "5 mm profile uses three depth levels");
     near(levels[0], -0.002, "first profile depth");
     near(levels[1], -0.004, "second profile depth");
     near(levels[2], -0.005, "final profile depth");
-    for (x in 11...30) for (y in 11...20) {
-      var sample = new Vec3(x * 0.001, y * 0.001, -0.001);
-      var best = Math.POSITIVE_INFINITY;
-      for (op in program.ops) if (op is ToolpathOp.Move(Cut, PathGeometry.Line(a, b), _, _, span)) {
-        if (span.line == 2 && Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9) best = Math.min(best,
-          distanceToLine(sample, a, b));
+    for (x in 11...30) {
+      for (y in 11...20) {
+        var sample = new Vec3(x * 0.001, y * 0.001, -0.001);
+        var best = Math.POSITIVE_INFINITY;
+        for (op in program.ops) {
+          if (op is ToolpathOp.Move(Cut, PathGeometry.Line(a, b), _, _, span)) {
+            if (span.line == 2 && Math.abs(a.z + 0.001) < 1e-9 && Math.abs(b.z + 0.001) < 1e-9) {
+              best = Math.min(best,
+                distanceToLine(sample, a, b));
+            }
+          }
+        }
+        check(best <= tool.diameter * 0.5 + 1e-8, 'pocket clears grid point $x,$y within cutter radius');
       }
-      check(best <= tool.diameter * 0.5 + 1e-8, 'pocket clears grid point $x,$y within cutter radius');
     }
     var concave = new CamContour([
       new Vec3(0, 0, 0),
@@ -314,12 +328,14 @@ class CamKitTests {
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');
     var setupIds:Array<String> = [];
     var lastWorkX = 0.0;
-    for (op in switchedBack.program.ops) switch op {
-      case ToolpathOp.SetSetup(id, _):
-        setupIds.push(id);
-      case ToolpathOp.Move(_, PathGeometry.Line(_, end), _, _, _):
-        lastWorkX = end.x;
-      case _:
+    for (op in switchedBack.program.ops) {
+      switch op {
+        case ToolpathOp.SetSetup(id, _):
+          setupIds.push(id);
+        case ToolpathOp.Move(_, PathGeometry.Line(_, end), _, _, _):
+          lastWorkX = end.x;
+        case _:
+      }
     }
     check(setupIds.join(",") == "1,2", "G54/G55 round trip keeps setup IDs");
     near(lastWorkX, 0.01, "G55 round trip keeps the work endpoint");

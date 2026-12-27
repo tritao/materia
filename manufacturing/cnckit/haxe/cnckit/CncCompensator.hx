@@ -24,14 +24,18 @@ class CncCompensator {
               true;
             case _:
               false;
-          }) end++;
+          }) {
+            end++;
+          }
           var after = end + 1;
           while (after < ops.length && geometry(pathOrNull(ops[after])) == null && !switch ops[after] {
             case Path(End(_)), CutterCompStart(_, _, _, _), CutterCompEnd(_):
               true;
             case _:
               false;
-          }) after++;
+          }) {
+            after++;
+          }
           try {
             if (end >= ops.length) throw error(span, "G41/G42 requires G40 and lead-out");
             if (after >= ops.length) throw error(span, "G40 requires a lead-out line");
@@ -82,16 +86,22 @@ class CncCompensator {
       plane:ArcPlane,
       span:Provenance):Array<ToolpathOp> {
     var positions:Array<Int> = [];
-    for (cursor in 0...section.length) if (geometry(section[cursor]) != null) positions.push(cursor);
+    for (cursor in 0...section.length) {
+      if (geometry(section[cursor]) != null) positions.push(cursor);
+    }
     if (positions.length < 2) throw error(span, "cutter compensation needs a lead-in and contour");
     var entry = section[positions[0]], lead = geometry(entry);
     if (lead == null || !isLine(lead)) throw error(span, "G41/G42 lead-in must be a line");
-    if (GeometryTools.length(lead) < radius - 1e-10) throw error(opSpan(entry),
-      "cutter compensation lead-in is shorter than tool radius");
+    if (GeometryTools.length(lead) < radius - 1e-10) {
+      throw error(opSpan(entry),
+        "cutter compensation lead-in is shorter than tool radius");
+    }
     var exitGeometry = geometry(exit);
     if (exitGeometry == null || !isLine(exitGeometry)) throw error(opSpan(exit), "G40 requires a linear lead-out");
-    if (GeometryTools.length(exitGeometry) < 2.0 * radius - 1e-10) throw error(opSpan(exit),
-      "G40 lead-out is shorter than tool diameter");
+    if (GeometryTools.length(exitGeometry) < 2.0 * radius - 1e-10) {
+      throw error(opSpan(exit),
+        "G40 lead-out is shorter than tool diameter");
+    }
     var contours:Array<ToolpathOp> = [for (cursor in 1...positions.length) section[positions[cursor]]];
     var contourGeometries:Array<PathGeometry> = [];
     var shifted:Array<PathGeometry> = [];
@@ -117,16 +127,17 @@ class CncCompensator {
         if (endPoint.distanceTo(nextStart) > 1e-9) {
           var turn = cross(tangent(contourGeometries[cursor], true, plane),
             tangent(contourGeometries[cursor + 1], false, plane));
-          if (Math.abs(turn) < 1e-9) throw error(opSpan(contours[cursor + 1]),
-            "cutter compensation has an ambiguous tangent junction");
+          if (Math.abs(turn) < 1e-9) {
+            throw error(opSpan(contours[cursor + 1]),
+              "cutter compensation has an ambiguous tangent junction");
+          }
           if (handed * turn > 0.0) {
             var meeting = intersection(current, next, corner, plane);
             if (meeting == null) {
               throw error(opSpan(contours[cursor + 1]), "cutter compensation gouge at inside corner");
-            } else {
-              shifted[cursor] = clip(current, false, meeting, plane, opSpan(contours[cursor]));
-              shifted[cursor + 1] = clip(next, true, meeting, plane, opSpan(contours[cursor + 1]));
             }
+            shifted[cursor] = clip(current, false, meeting, plane, opSpan(contours[cursor]));
+            shifted[cursor + 1] = clip(next, true, meeting, plane, opSpan(contours[cursor + 1]));
           } else {
             var join = roundJoin(corner, endPoint, nextStart, plane, turn < 0.0 ? -1 : 1, radius);
             output.push(replaceGeometry(contours[cursor], shifted[cursor]));
@@ -173,8 +184,10 @@ class CncCompensator {
         if (shifted <= 1e-12) throw error(span, "cutter compensation gouges arc radius");
         PathGeometry.Arc(center, shifted, angle, sweep);
       case Circular(center, r, angle, sweep, arcPlane, rise):
-        if (arcPlane != plane || Math.abs(rise) > 1e-9) throw error(span,
-          "cutter compensation requires arcs in its active plane");
+        if (arcPlane != plane || Math.abs(rise) > 1e-9) {
+          throw error(span,
+            "cutter compensation requires arcs in its active plane");
+        }
         var shifted = r - handed * (sweep > 0.0 ? 1 : -1) * radius;
         if (shifted <= 1e-12) throw error(span, "cutter compensation gouges arc radius");
         PathGeometry.Circular(center, shifted, angle, sweep, plane, 0.0);
@@ -262,10 +275,14 @@ class CncCompensator {
     for (shift in -2...3) {
       var candidate = (angle + 2.0 * Math.PI * shift - start) / sweep;
       if (candidate >= -1e-8 && candidate <= 1.0 + 1e-8 && (!Math.isFinite(fraction) || Math.abs(candidate - (atStart
-        ? 0.0 : 1.0)) < Math.abs(fraction - (atStart ? 0.0 : 1.0)))) fraction = candidate;
+        ? 0.0 : 1.0)) < Math.abs(fraction - (atStart ? 0.0 : 1.0)))) {
+        fraction = candidate;
+      }
     }
-    if (!Math.isFinite(fraction) || fraction <= 1e-8 && !atStart || fraction >= 1.0 - 1e-8 && atStart) throw error(span,
-      "cutter compensation gouges an arc segment");
+    if (!Math.isFinite(fraction) || (fraction <= 1e-8 && !atStart) || (fraction >= 1.0 - 1e-8 && atStart)) {
+      throw error(span,
+        "cutter compensation gouges an arc segment");
+    }
     var newStart = atStart ? start + sweep * fraction : start;
     var newSweep = atStart ? sweep * (1.0 - fraction) : sweep * fraction;
     return switch g {
@@ -284,8 +301,12 @@ class CncCompensator {
     var start = Math.atan2(a[1] - c[1], a[0] - c[0]);
     var end = Math.atan2(b[1] - c[1], b[0] - c[0]);
     var sweep = end - start;
-    if (direction > 0) while (sweep <= 0.0) sweep += 2.0 * Math.PI;
-    else while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
+    if (direction > 0) {
+      while (sweep <= 0.0) sweep += 2.0 * Math.PI;
+    }
+    else {
+      while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
+    }
     return plane == XY ? PathGeometry.Arc(corner, radius, start, sweep) : PathGeometry.Circular(corner,
       radius,
       start,

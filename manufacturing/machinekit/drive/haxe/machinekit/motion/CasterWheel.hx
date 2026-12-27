@@ -24,18 +24,22 @@ class CasterWheel extends MachineComponent {
   public final trail:Float;
   public final plateSize:Float;
 
-  static inline var PLATE_THICKNESS:Float = 4;
-  static inline var SWIVEL_HEIGHT:Float = 10;
-  static inline var LEG_THICKNESS:Float = 3;
-  static inline var LEG_GAP:Float = 2;
+  static inline final PLATE_THICKNESS:Float = 4;
+  static inline final SWIVEL_HEIGHT:Float = 10;
+  static inline final LEG_THICKNESS:Float = 3;
+  static inline final LEG_GAP:Float = 2;
 
   public function new(wheelDiameter:Float, wheelWidth:Float, height:Float, trail:Float, plateSize:Float) {
     for (value in [wheelDiameter,
-      wheelWidth, height, trail, plateSize]) if (!Math.isFinite(value)) throw "Caster dimensions must be finite";
+      wheelWidth, height, trail, plateSize]) {
+      if (!Math.isFinite(value)) throw "Caster dimensions must be finite";
+    }
     var forkWidth = wheelWidth + 2 * (LEG_GAP + LEG_THICKNESS);
     if (!(wheelDiameter > 0)
       || !(wheelWidth > 0) || !(trail >= 0) || !(plateSize >= forkWidth) || !(height - wheelDiameter >= PLATE_THICKNESS
-      + SWIVEL_HEIGHT + 6)) throw "Caster needs room above its wheel for the plate, swivel and fork crown";
+      + SWIVEL_HEIGHT + 6)) {
+      throw "Caster needs room above its wheel for the plate, swivel and fork crown";
+    }
     var text = 'D${Dimension.format(wheelDiameter)}x${Dimension.format(wheelWidth)}-H${Dimension.format(height)}';
     super('CASTER-$text-T${Dimension.format(trail)}-P${Dimension.format(plateSize)}',
       'Swivel caster, ${Dimension.format(wheelDiameter)} mm wheel, ${Dimension.format(height)} mm high',

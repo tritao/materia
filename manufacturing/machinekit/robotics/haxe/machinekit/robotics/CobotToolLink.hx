@@ -11,10 +11,10 @@ import materia.assembly.AssemblyFrames;
  * already present in the DH chain. It is assumed construction, not vendor CAD.
  */
 class CobotToolLink extends MachineComponent {
-  public static inline var WALL:Float = 2.5;
-  public static inline var END_DEPTH:Float = 9;
-  public static inline var CLOCKING:Float = Math.PI / 12;
-  public static inline var ACCESS_RADIUS:Float = 3.75;
+  public static inline final WALL:Float = 2.5;
+  public static inline final END_DEPTH:Float = 9;
+  public static inline final CLOCKING:Float = Math.PI / 12;
+  public static inline final ACCESS_RADIUS:Float = 3.75;
   public final length:Float;
   public final module:CobotJoint;
   public final flange:RobotFlange;
@@ -34,7 +34,9 @@ class CobotToolLink extends MachineComponent {
   public function new(drawing:String, d:Float, module:CobotJoint, flange:RobotFlange) {
     var length = d - module.length - flange.thickness;
     if (!Math.isFinite(length) || length <= CobotWristLink.HUB_DEPTH
-      + END_DEPTH + 2 * WALL) throw "Tool housing needs room for its mounting faces and hollow shell";
+      + END_DEPTH + 2 * WALL) {
+      throw "Tool housing needs room for its mounting faces and hollow shell";
+    }
     super(drawing,
       "Tapered rotating tool-flange housing",
       "aluminium 6061",
@@ -58,15 +60,21 @@ class CobotToolLink extends MachineComponent {
     // Clock the six M4 access holes 15 degrees from the four M6 flange
     // receivers, retaining at least 1 mm of web on the smallest module.
     var flangeScrew = flange.mountScrewPart(16);
-    for (a in CobotWristMount.points(module, CLOCKING)) for (b in flange.boltPattern()) {
-      var distance = Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2));
-      if (distance < ACCESS_RADIUS + (flangeScrew.diameter
-        + 0.2) / 2 + 1) throw "Tool housing access holes collide with its flange mounting pattern";
+    for (a in CobotWristMount.points(module, CLOCKING)) {
+      for (b in flange.boltPattern()) {
+        var distance = Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2));
+        if (distance < ACCESS_RADIUS + (flangeScrew.diameter
+          + 0.2) / 2 + 1) {
+          throw "Tool housing access holes collide with its flange mounting pattern";
+        }
+      }
     }
     var index = 1;
-    for (point in CobotWristMount.points(module, CLOCKING)) addConnector('inputBolt${index++}',
-      Mount,
-      AssemblyFrames.axial(point.x, point.y, CobotWristLink.HUB_DEPTH));
+    for (point in CobotWristMount.points(module, CLOCKING)) {
+      addConnector('inputBolt${index++}',
+        Mount,
+        AssemblyFrames.axial(point.x, point.y, CobotWristLink.HUB_DEPTH));
+    }
   }
 
   /** Smoothstep gives a straight tangent at both ends of the taper. */

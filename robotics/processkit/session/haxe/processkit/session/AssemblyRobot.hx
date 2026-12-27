@@ -22,7 +22,7 @@ typedef AssemblyPart = {
   id:String,
   robotIndex:Int,
   linkIndex:Int,
-  offset:materia.assembly.AssemblyRecord.AssemblyFrame,
+  offset:AssemblyFrame,
   center:Array<Float>
 };
 
@@ -83,20 +83,22 @@ class AssemblyRobot {
     this.parts = parts;
     this.shapes = shapes;
     this.warnings = warnings;
-    this.jointPlacements = jointPlacements == null ? new Map<String, Float>():jointPlacements;
+    this.jointPlacements = jointPlacements ?? new Map<String, Float>();
     this.mobile = mobile;
     this.toolFrames = toolFrames;
-    this.sensorFrames = sensorFrames == null ? new Map<String, robotkit.model.Frame>():sensorFrames;
+    this.sensorFrames = sensorFrames ?? new Map<String, robotkit.model.Frame>();
     this.missionFrames = missionFrames;
     var children = [for (joint in model.joints) joint.child];
-    var roots = [for (link in model.links) if (children.indexOf(link) < 0) link];
+    var roots = [for (link in model.links) if (!children.contains(link)) link];
     if (roots.length != 1) throw "The assembly robot needs exactly one root link";
     rootLink = roots[0].id;
   }
 
   /** The simulated part with scene id `id` (`project:<occurrence>`). */
   public function part(id:String):AssemblyPart {
-    for (entry in parts) if (entry.id == id) return entry;
+    for (entry in parts) {
+      if (entry.id == id) return entry;
+    }
     throw 'Part "$id" is not part of the simulated assembly';
   }
 
@@ -109,7 +111,7 @@ class AssemblyRobot {
 
   /** `pose` followed by `offset`: positions in metres, rotations as xyzw quaternions. */
   public static function compose(pose:{position:Array<Float>, rotation:Array<Float>},
-      offset:materia.assembly.AssemblyRecord.AssemblyFrame):{
+      offset:AssemblyFrame):{
         position:Array<Float>,
         rotation:Array<Float>
       } return composeComponents(pose.position,
@@ -119,7 +121,7 @@ class AssemblyRobot {
   /** Compose directly from pose components without allocating a temporary pose wrapper. */
   public static function composeComponents(position:Array<Float>,
       rotation:Array<Float>,
-      offset:materia.assembly.AssemblyRecord.AssemblyFrame):{
+      offset:AssemblyFrame):{
         position:Array<Float>,
         rotation:Array<Float>
       } {
@@ -170,11 +172,21 @@ class AssemblyRobot {
   public static function connectorFrame(assembly:AssemblyDefinition, at:SceneArtifactPlace):AssemblyFrame {
     var flat = AssemblyDefinitionFlattener.flattenView(assembly);
     var definitionId:Null<String> = null;
-    for (item in flat.occurrences) if (item.id == at.occurrence) definitionId = item.definition;
+    for (item in flat.occurrences) {
+      if (item.id == at.occurrence) definitionId = item.definition;
+    }
     if (definitionId == null) throw 'The assembly has no occurrence "${at.occurrence}"';
-    for (component in flat.definitions) if (component.id
-      == definitionId) for (connector in component.connectors) if (connector.name
-      == at.connector) return connector.frame;
+    for (component in flat.definitions) {
+      if (component.id
+        == definitionId) {
+        for (connector in component.connectors) {
+          if (connector.name
+            == at.connector) {
+            return connector.frame;
+          }
+        }
+      }
+    }
     throw 'Occurrence "${at.occurrence}" has no connector "${at.connector}"';
   }
 

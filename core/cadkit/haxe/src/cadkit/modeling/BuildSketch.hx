@@ -2,7 +2,7 @@ package cadkit.modeling;
 
 import CadKit;
 import cadkit.Shape;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Plane as Plane;
 
 class BuildSketch implements std.Disposable {
   public final plane:Plane;
@@ -11,7 +11,7 @@ class BuildSketch implements std.Disposable {
   private var closed:Bool;
 
   public function new(?plane:Plane) {
-    this.plane = plane == null ? Plane.XY() : plane;
+    this.plane = plane ?? Plane.XY();
     current = null;
     closed = false;
   }
@@ -20,7 +20,9 @@ class BuildSketch implements std.Disposable {
     if (closed) throw "builder is closed";
     if (Math.abs(Math.abs(plane.normal.dot(sketch.plane.normal)) - 1) > 1e-10
       || Math.abs(sketch.plane.origin.subtract(plane.origin).dot(plane.normal))
-      > 1e-7) throw "sketch must lie on builder plane";
+      > 1e-7) {
+      throw "sketch must lie on builder plane";
+    }
     var prev = current;
     if (prev == null) {
       if (mode != Add) throw "first sketch operation must add";
@@ -69,7 +71,7 @@ class BuildSketch implements std.Disposable {
   public function close():Void {
     if (closed) return;
     closed = true;
-    if (current != null) current.close();
+    current?.close();
     current = null;
   }
 
@@ -77,7 +79,7 @@ class BuildSketch implements std.Disposable {
     close();
   }
 
-  public static function build(callback:BuildSketch->Void, ?plane:Plane):Sketch {
+  public static function build(callback:(BuildSketch) -> Void, ?plane:Plane):Sketch {
     var builder = new BuildSketch(plane);
     defer builder.close();
     callback(builder);

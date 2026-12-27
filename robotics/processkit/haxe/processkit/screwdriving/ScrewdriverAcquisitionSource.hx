@@ -1,6 +1,5 @@
 package processkit.screwdriving;
 
-
 /** One validated acquisition, retaining the provider's sequence and source clock. */
 typedef ScrewdriverAcquisition = {
   var sequence:Int64;

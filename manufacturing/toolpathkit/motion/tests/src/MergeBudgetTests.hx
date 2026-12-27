@@ -47,14 +47,16 @@ class MergeBudgetTests {
       "Candidate displacement was not counted");
   }
   public static function main():Void {
-    for (duration in [0.001, 0.01, 0.2]) for (epsilon in [1e-8, 1e-5, 0.001]) {
-      var budget = new MergeErrorBudget([epsilon, 0], duration);
-      check(budget.position[1] == 0, "Held joint gained a budget");
-      for (sample in 0...1001) {
-        var t = duration * sample / 1000;
-        check((2 * epsilon / duration) * Math.min(t, duration - t) <= epsilon + 1e-15, "Velocity integral bound");
-        check((8 * epsilon / (duration * duration)) * t * (duration - t) / 2 <= epsilon + 1e-15,
-          "Acceleration Green-function bound");
+    for (duration in [0.001, 0.01, 0.2]) {
+      for (epsilon in [1e-8, 1e-5, 0.001]) {
+        var budget = new MergeErrorBudget([epsilon, 0], duration);
+        check(budget.position[1] == 0, "Held joint gained a budget");
+        for (sample in 0...1001) {
+          var t = duration * sample / 1000;
+          check((2 * epsilon / duration) * Math.min(t, duration - t) <= epsilon + 1e-15, "Velocity integral bound");
+          check((8 * epsilon / (duration * duration)) * t * (duration - t) / 2 <= epsilon + 1e-15,
+            "Acceleration Green-function bound");
+        }
       }
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {

@@ -32,7 +32,7 @@ class ScrewdriverSimulationTests {
     count++;
     if (!value) throw message;
   }
-  static function refuses(run:Void->Void):Void {
+  static function refuses(run:() -> Void):Void {
     var refused = false;
     try run() catch (_:Exception) refused = true;
     check(refused, "Invalid driver operation must be refused");
@@ -73,9 +73,8 @@ class ScrewdriverSimulationTests {
     process.prepare();
     check(process.ready() && device.slot == 1 && !device.running && !device.reversing,
       "Prepared device selects its slot and stops the spindle");
-    function event(channel:String, value:robotkit.execution
-      .ProcessEventValue):robotkit.execution.FiredProcessEvent return new robotkit.execution
-      .FiredProcessEvent(Int64.ofInt(1),
+    function event(channel:String,
+        value:ProcessEventValue):robotkit.execution.FiredProcessEvent return new robotkit.execution.FiredProcessEvent(Int64.ofInt(1),
       channel,
       value,
       Int64.ofInt(0),
@@ -173,9 +172,11 @@ class ScrewdriverSimulationTests {
     var entry = Transform3.from(new Vec3(0.2, 0, 0.2), Quat.identity());
     var plan = new ScrewPlan("probe-fastening", 1, program(), pickup, entry, 1, 2);
     runner.run(plan);
-    for (_ in 0...20) if (!device.running) {
-      device.feedback = device.feedback with {vacuum: device.held};
-      runner.update(0.01, device.reading());
+    for (_ in 0...20) {
+      if (!device.running) {
+        device.feedback = device.feedback with {vacuum: device.held};
+        runner.update(0.01, device.reading());
+      }
     }
     check(device.running && device.held && motion.targets.length == 5,
       "The runner picks, verifies vacuum, transfers and engages before starting the spindle");
@@ -206,7 +207,9 @@ class ScrewdriverSimulationTests {
       "The result preserves measured torque and cycle angle under the CAD fastening's identity");
     var absent = new ScrewdrivingRunner(new DriverMotionFixture(), device, () -> false);
     absent.run(plan);
-    for (_ in 0...10) if (absent.running()) absent.update(0.01, ScrewdriverSensor.idle());
+    for (_ in 0...10) {
+      if (absent.running()) absent.update(0.01, ScrewdriverSensor.idle());
+    }
     var missing = absent.tighteningResult;
     check(absent.failure() != null && missing != null && missing.outcome == ScrewdriverContract.NO_SCREW
       && !device.running,
@@ -254,8 +257,10 @@ class ScrewdriverSimulationTests {
     // Distinct probe bodies keep self-collision enabled without overlapping
     // the default 100 mm fallback boxes at every joint origin.
     var bodies = [base, arm, slide, carrier, fixtureLink];
-    for (i in 0...bodies.length) bodies[i].collisionShapes.push(new CollisionShape(Box(0.001, 0.001, 0.001),
-      [0, (i - 2) * 0.01, 0]));
+    for (i in 0...bodies.length) {
+      bodies[i].collisionShapes.push(new CollisionShape(Box(0.001, 0.001, 0.001),
+        [0, (i - 2) * 0.01, 0]));
+    }
     var travel = model.addJoint(new Joint("travel", JointType.Prismatic, base, arm));
     travel.axis = [1, 0, 0];
     travel.limits = new JointLimits(0, 0.04, 0.1, 100);
@@ -371,7 +376,9 @@ class ScrewdriverSimulationTests {
       "Pickup leaves the screw in the nest and the compliant feed uncompressed");
     refuses(() -> harness.simulation.driveProcessJoint(0, 1, 1e-15, 0));
     runtime.submitPosition(0, 0.01, 1);
-    for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(0) - 0.01) > 1e-5) step();
+    for (_ in 0...1000) {
+      if (Math.abs(runtime.snapshot().q.get(0) - 0.01) > 1e-5) step();
+    }
     // Native holding consumes the carrier pose on the following physics tick.
     step();
     var carried = harness.simulation.objectPose(screw);
@@ -379,11 +386,15 @@ class ScrewdriverSimulationTests {
       && Math.abs(carried.z - pickupBody.z) < 0.00001 && observer.reading().strokeMm == 0,
       'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${materia.project.CanonicalJson.write(carried)}, reading ${materia.project.CanonicalJson.write(observer.reading())}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${runtime.channelValue("program")}, vacuum ${runtime.channelValue("vacuum")})');
     runtime.submitPosition(0, 0.02, 2);
-    for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
+    for (_ in 0...1000) {
+      if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
+    }
     step();
     if (physicalStop) {
       // Topology is attached before a physics step, after the carried body's arrival is observed.
-      for (_ in 0...100) if (!observer.physicalThreadAttached()) step();
+      for (_ in 0...100) {
+        if (!observer.physicalThreadAttached()) step();
+      }
       check(observer.physicalThreadAttached(),
         "The measured lead-in acquires its physical thread before starting the probe");
     }
@@ -393,7 +404,9 @@ class ScrewdriverSimulationTests {
       'The slide compresses against its measured lead-in (physical $physicalStop, expected $actualCompression, actual ${observer.reading().strokeMm}, body ${materia.project.CanonicalJson.write(compressionBody)})');
     outputs.start(true);
     if (physicalStop) {
-      for (_ in 0...1000) if (observer.reading().angle < 0.2 && observer.reading().result == 0) step();
+      for (_ in 0...1000) {
+        if (observer.reading().angle < 0.2 && observer.reading().result == 0) step();
+      }
       var activeModel = observer.model, interruptedAngle = observer.reading().angle;
       check(observer.physicalThreadAttached() && interruptedAngle >= 0.2 && observer.reading().result == 0,
         "Physical stop probe interrupts an actually advancing thread");
@@ -414,7 +427,9 @@ class ScrewdriverSimulationTests {
         'Resealing restores the same thread (same model ${observer.model == activeModel}, previous angle $interruptedAngle, reading ${materia.project.CanonicalJson.write(observer.reading())})');
       outputs.start(true);
     }
-    for (_ in 0...5000) if (observer.reading().result == ScrewdriverContract.NONE) step();
+    for (_ in 0...5000) {
+      if (observer.reading().result == ScrewdriverContract.NONE) step();
+    }
     check(observer.reading().result == ScrewdriverContract.OK && observer.reading().torqueNm == expectedTorque,
       'A screw carried from the presenter completes its qualified pass on the real tool joints (head-seat $headSeat, measured torque ${observer.reading().torqueNm})');
     var seated = harness.simulation.objectPose(screw);
@@ -453,13 +468,17 @@ class ScrewdriverSimulationTests {
     outputs.start(false);
     step();
     if (retighten) {
-      for (_ in 0...100) if (Math.abs(observer.reading().speed) > 0.01) step();
+      for (_ in 0...100) {
+        if (Math.abs(observer.reading().speed) > 0.01) step();
+      }
       step();
     }
     outputs.vacuum(false);
     step();
     runtime.submitPosition(0, 0, 3);
-    for (_ in 0...1000) if (runtime.snapshot().q.get(0) > 1e-5) step();
+    for (_ in 0...1000) {
+      if (runtime.snapshot().q.get(0) > 1e-5) step();
+    }
     var released = harness.simulation.objectPose(screw);
     check(observer.carried() == null
       && Math.abs(released.x - seated.x) < 0.0001 && Math.abs(released.z - seated.z) < 0.0001,
@@ -549,7 +568,9 @@ class ScrewdriverSimulationTests {
         && observer.reading().strokeMm == 0 && fixture.carries(screw),
         "Selecting final retains preload and angle without moving or acquiring the seated body");
       runtime.submitPosition(0, 0.02, 5);
-      for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
+      for (_ in 0...1000) {
+        if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
+      }
       outputs.vacuum(true);
       step();
       step();
@@ -558,17 +579,23 @@ class ScrewdriverSimulationTests {
         'Final recontact acquires the same body and compresses the physical feed before starting '
         + '(carried ${observer.carried() == screw}, member ${fixture.carries(screw)}, stroke ${observer.reading().strokeMm})');
       outputs.start(true);
-      for (_ in 0...5000) if (observer.reading().result == ScrewdriverContract.NONE) step();
+      for (_ in 0...5000) {
+        if (observer.reading().result == ScrewdriverContract.NONE) step();
+      }
       check(observer.reading().result == ScrewdriverContract.OK && observer.reading().torqueNm == 14
         && Math.abs(observer.reading().angle - retainedAngle - (14 - retainedTorque) / 19.4) < 0.02
         && Math.abs(harness.simulation.objectPose(screw).z - released.z) < 0.00001,
         'Final adds only remaining elastic rotation, preserves the original snug window and leaves the body seated (backend $backend, head-seat $headSeat, source torque $retainedTorque, source angle $retainedAngle, result ${materia.project.CanonicalJson.write(observer.reading())}, seat ${seated.z}, actual ${harness.simulation.objectPose(screw).z})');
       outputs.start(false);
-      for (_ in 0...100) if (Math.abs(observer.reading().speed) > 0.01) step();
+      for (_ in 0...100) {
+        if (Math.abs(observer.reading().speed) > 0.01) step();
+      }
       outputs.vacuum(false);
       step();
       runtime.submitPosition(0, 0, 6);
-      for (_ in 0...1000) if (runtime.snapshot().q.get(0) > 1e-5) step();
+      for (_ in 0...1000) {
+        if (runtime.snapshot().q.get(0) > 1e-5) step();
+      }
       check(fixture.carries(screw) && observer.carried() == null,
         "Successful final release returns the exact screw to its named fixture");
       var settings = program().settings;
@@ -610,7 +637,9 @@ class ScrewdriverSimulationTests {
     }
     var clampedBefore = harness.simulation.objectPose(clamped);
     runtime.submitPosition(3, 0.01, retighten ? 7 : 4);
-    for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(3) - 0.01) > 1e-5) step();
+    for (_ in 0...1000) {
+      if (Math.abs(runtime.snapshot().q.get(3) - 0.01) > 1e-5) step();
+    }
     step();
     var moved = harness.simulation.objectPose(screw);
     check(Math.abs(moved.y - released.y - 0.01) < 0.0001 && Math.abs(moved.z - released.z) < 0.0001,
@@ -648,7 +677,9 @@ class ScrewdriverSimulationTests {
       "Physical housing retention preserves both measured body positions before pickup");
     fixture.retain(plate, harness.simulation.objectPose(plate));
     runtime.submitPosition(3, 0.02, retighten ? 8 : 5);
-    for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(3) - 0.02) > 1e-5) step();
+    for (_ in 0...1000) {
+      if (Math.abs(runtime.snapshot().q.get(3) - 0.02) > 1e-5) step();
+    }
     step();
     check(fixture.carries(plate) && assembly.carries(screw) && assembly.carries(clamped)
       && Math.abs(harness.simulation.objectPose(screw).y - screwBeforeCarry.y - 0.01) < 0.0001
@@ -778,13 +809,17 @@ class ScrewdriverSimulationTests {
     var paused = process.reading.angle;
     outputs.start(false);
     harness.step();
-    for (_ in 0...5000) if (Math.abs(observer.reading().speed) > 0.01) harness.step();
+    for (_ in 0...5000) {
+      if (Math.abs(observer.reading().speed) > 0.01) harness.step();
+    }
     var measuredAngle = Math.max(0, runtime.snapshot().q.get(2) - (@:privateAccess observer.origin));
     check(process.reading.angle == paused && observer.reading().angle == measuredAngle
       && observer.carried() == screw && Math.abs(observer.reading().speed) <= 0.01,
       "Stop pauses process advance and retains the screw while feedback follows the settling physical shaft");
     outputs.start(true);
-    for (_ in 0...5000) if (observer.reading().result == 0) harness.step();
+    for (_ in 0...5000) {
+      if (observer.reading().result == 0) harness.step();
+    }
     var result = observer.reading();
     check(result.result == ScrewdriverContract.OK && Math.abs(result.torqueNm - 9.9) < 1e-9,
       'Measured spindle rotation reaches the qualified torque and angle window (backend $backend, ${materia.project.CanonicalJson.write(result)})');
@@ -797,7 +832,9 @@ class ScrewdriverSimulationTests {
       "The held body preserves its offset from the head while advancing to the seat");
     var frames = runtime.snapshot().sensors.toArray();
     var found = false;
-    for (frame in frames) if (frame.sensorId == "driver") found = ScrewdriverContract.valid(frame.values.toArray());
+    for (frame in frames) {
+      if (frame.sensorId == "driver") found = ScrewdriverContract.valid(frame.values.toArray());
+    }
     check(found, "The runtime publishes the canonical sensor frame");
     refuses(() -> runtime.publishSensorFrame("driver",
       [0.0],
@@ -808,7 +845,9 @@ class ScrewdriverSimulationTests {
     harness.step();
     outputs.reverse(true);
     outputs.start(true);
-    for (_ in 0...5000) if (observer.reading().angle > 0) harness.step();
+    for (_ in 0...5000) {
+      if (observer.reading().angle > 0) harness.step();
+    }
     check(observer.reading().angle == 0 && observer.carried() == screw,
       "Reverse backs out the driven angle without releasing the screw");
     outputs.reverse(false);
@@ -913,7 +952,9 @@ class ScrewdriverSimulationTests {
     outputs.selectProgram(3);
     harness.step();
     outputs.start(true);
-    for (_ in 0...5000) if (observer.reading().result == 0) harness.step();
+    for (_ in 0...5000) {
+      if (observer.reading().result == 0) harness.step();
+    }
     check(observer.reading().result == ScrewdriverContract.NO_START && observer.model != null,
       "A laterally misaligned live hole reports no start without guessing another axis");
     harness.simulation.removeStepObserver(observerId);

@@ -19,6 +19,9 @@ import materia.assembly.AssemblyFrames as F;
  */
 class SocketSetScrew extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
+  static final NOMINAL_LENGTHS:Array<Float> = [
+    2.0, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80
+  ];
   public final thread:ThreadSpec;
   public final length:Float;
   public final socketSize:Float;
@@ -44,7 +47,9 @@ class SocketSetScrew extends MachineComponent {
 
   public static function forThread(spec:ThreadSpec, length:Float):SocketSetScrew {
     if (spec.internal || spec.profile != Metric || spec.hand != RightHand
-      || spec.starts != 1) throw "ISO 4026 protection needs an external right-hand metric thread";
+      || spec.starts != 1) {
+      throw "ISO 4026 protection needs an external right-hand metric thread";
+    }
     return new SocketSetScrew(new ComponentValues().setNumber("diameter", spec.majorDiameter).setNumber("pitch",
       spec.pitch).setNumber("length",
       length));
@@ -54,11 +59,12 @@ class SocketSetScrew extends MachineComponent {
     var values = P.resolve(parameters(), input), diameter = values.number("diameter");
     thread = FastenerThreads.metric(diameter, values.number("pitch"));
     if (FastenerThreads.coarse(diameter).pitch
-      != thread.pitch) throw "ISO 4026 protection requires its standard coarse pitch";
+      != thread.pitch) {
+      throw "ISO 4026 protection requires its standard coarse pitch";
+    }
     length = values.number("length");
     // Preferred nominal lengths in the cited ISO 4026 manufacturer table.
-    if ([2.0, 2.5, 3, 4, 5, 6, 8, 10, 12,
-      16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80].indexOf(length) < 0) throw "Unsupported ISO 4026 nominal length";
+    if (!NOMINAL_LENGTHS.contains(length)) throw "Unsupported ISO 4026 nominal length";
     socketSize = switch diameter.toInt() {
       case 3:
         1.5;
@@ -84,7 +90,9 @@ class SocketSetScrew extends MachineComponent {
     // A blind driving socket always leaves a solid resin-sealing end.
     socketDepth = Math.min(socketSize, length - thread.pitch);
     if (!Math.isFinite(length)
-      || length <= thread.pitch || socketDepth <= 0) throw "Threaded plug needs a blind socket and a solid end";
+      || length <= thread.pitch || socketDepth <= 0) {
+      throw "Threaded plug needs a blind socket and a solid end";
+    }
     super('ISO4026-${thread.designation}x${Dimension.format(length)}',
       "Flat-point socket set screw; nominal supplier selection",
       "steel",
@@ -97,9 +105,9 @@ class SocketSetScrew extends MachineComponent {
   }
 
   /**
-	 * The screw's frame relative to a bore frame whose z = 0 is where the socket faces out and whose +z runs into
-	 * the bore: half a turn about x, so the body fills the bore and the socket stays at the open end.
-	 */
+   * The screw's frame relative to a bore frame whose z = 0 is where the socket faces out and whose +z runs into
+   * the bore: half a turn about x, so the body fills the bore and the socket stays at the open end.
+   */
   public static function boreSeat():materia.assembly.AssemblyRecord.AssemblyFrame return F.fromRotationMatrix(0,
     0,
     0,
@@ -108,8 +116,7 @@ class SocketSetScrew extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   override public function hasGeometry():Bool return true;
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     // Envelope is the free thread root after unscrewing; it is used only by

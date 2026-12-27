@@ -42,7 +42,9 @@ class PrecisionErrors implements ComponentFacet {
     e.unit,
     machinekit.component.EngineeringMetadata.basis(values.token("errorsBasis")))]);
   public static function of(component:MachineComponent):Null<PrecisionErrors> {
-    for (f in component.facets()) if (f is PrecisionErrors) return f;
+    for (f in component.facets()) {
+      if (f is PrecisionErrors) return f;
+    }
     return null;
   }
   /** Path-qualified readout, including nested assemblies, without recentering or applying errors. */
@@ -54,7 +56,9 @@ class PrecisionErrors implements ComponentFacet {
     var result:Array<{part:String, error:PrecisionError}> = [];
     for (m in assembly.components()) {
       var f = of(m.component);
-      if (f != null) for (e in f.all()) result.push({part: m.id, error: e});
+      if (f != null) {
+        for (e in f.all()) result.push({part: m.id, error: e});
+      }
     }
     result.sort((a, b) -> {
       var order = std.Comparison.compare(a.part, b.part);

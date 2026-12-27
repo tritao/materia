@@ -127,15 +127,21 @@ class VariantBlock {
   /** The IDs of the block and of every block inside. */
   public function ids():Array<String> {
     final result:Array<String> = id == null ? [] : [id];
-    for (child in children) for (inner in child.ids()) result.push(inner);
+    for (child in children) {
+      for (inner in child.ids()) result.push(inner);
+    }
     return result;
   }
 
   /** A file that wrote something here and that `reader` does not build on. */
   public function stranger(reader:VariantLayer):Null<VariantLayer> {
     if (!reader.buildsOn(layer)) return layer;
-    for (edit in edits) if (!reader.buildsOn(edit)) return edit;
-    for (f in fields) if (!reader.buildsOn(f.layer)) return f.layer;
+    for (edit in edits) {
+      if (!reader.buildsOn(edit)) return edit;
+    }
+    for (f in fields) {
+      if (!reader.buildsOn(f.layer)) return f.layer;
+    }
     for (child in children) {
       final found = child.stranger(reader);
       if (found != null) return found;
@@ -147,21 +153,31 @@ class VariantBlock {
   public function matches(other:VariantBlock):Bool {
     if (kind != other.kind || id != other.id || labels.join("\n") != other.labels.join("\n")
       || fields.length != other.fields.length || children.length != other.children.length
-      || !same(defaults, other.defaults)) return false;
-    for (f in fields) if (other.field(f.name)?.text != f.text) return false;
-    for (kind in kinds()) if (!same(ofKind(kind), other.ofKind(kind))) return false;
+      || !same(defaults, other.defaults)) {
+      return false;
+    }
+    for (f in fields) {
+      if (other.field(f.name)?.text != f.text) return false;
+    }
+    for (kind in kinds()) {
+      if (!same(ofKind(kind), other.ofKind(kind))) return false;
+    }
     return true;
   }
 
   static function same(a:Array<VariantBlock>, b:Array<VariantBlock>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (!a[i].matches(b[i])) return false;
+    for (i in 0...a.length) {
+      if (!a[i].matches(b[i])) return false;
+    }
     return true;
   }
 
   internal function kinds():Array<String> {
     final result:Array<String> = [];
-    for (child in children) if (!result.contains(child.kind)) result.push(child.kind);
+    for (child in children) {
+      if (!result.contains(child.kind)) result.push(child.kind);
+    }
     return result;
   }
 
@@ -282,7 +298,12 @@ private class Composition {
       for (block in change.children) try replace(block, layer);
       return Ok();
     }
-    if (!["set", "add", "remove"].contains(change.kind)) return Err('Unknown change ${change.kind}');
+    if ((switch change.kind {
+      case "set" | "add" | "remove": false;
+      default: true;
+    })) {
+      return Err('Unknown change ${change.kind}');
+    }
     if (change.labels.length != 1 || change.id != null) return Err('${change.kind} needs one target ID in quotes');
     final target = change.labels[0];
     if (change.kind == "remove") {
@@ -292,9 +313,13 @@ private class Composition {
     }
     final adding = change.kind == "add";
     if (adding && (change.fields.length > 0
-      || change.children.length == 0)) return Err('add "$target" holds only new blocks');
+      || change.children.length == 0)) {
+      return Err('add "$target" holds only new blocks');
+    }
     if (!adding && (change.children.length > 0
-      || change.fields.length == 0)) return Err('set "$target" holds only values');
+      || change.fields.length == 0)) {
+      return Err('set "$target" holds only values');
+    }
     var block = root;
     if (root.id != target) {
       final found = try locate(target, change.kind, layer);
@@ -325,7 +350,9 @@ private class Composition {
     if (before != null && !layer.buildsOn(before.layer)) {
       if (before.text == field.text) return;
       conflicts.push({key: key, first: before, second: field});
-    } else settle(layer, key);
+    } else {
+      settle(layer, key);
+    }
     block.assign(field);
   }
 
@@ -363,7 +390,9 @@ private class Composition {
   function retire(old:VariantBlock, layer:VariantLayer):Void for (id in old.ids()) {
     removed.set(id, layer);
     final block = old.find(id);
-    if (block != null) for (f in block.fields) settle(layer, id + "." + f.name);
+    if (block != null) {
+      for (f in block.fields) settle(layer, id + "." + f.name);
+    }
   }
 
   /** The IDs of a new block must be free, apart from the ones of the block it replaces. */
@@ -392,11 +421,11 @@ private class Composition {
 
 /** Reads the files of a stack, each once. */
 private class StackReader {
-  final read:String->Result<String, String>;
+  final read:(String) -> Result<String, String>;
   final layers:Map<String, VariantLayer> = [];
   final opening:Array<String> = [];
 
-  public function new(escaping read:String->Result<String, String>) this.read = read;
+  public function new(escaping read:(String) -> Result<String, String>) this.read = read;
 
   public function layer(path:String):Result<VariantLayer, String> {
     final known = layers.get(path);
@@ -435,7 +464,9 @@ private class StackReader {
         if (ground != below[0])
           return Err(blame('Overlay "$name" changes ${ground.fileName()}, not ${below[0].fileName()}'));
       }
-      for (item in part.below.concat([part])) if (!below.contains(item)) below.push(item);
+      for (item in part.below.concat([part])) {
+        if (!below.contains(item)) below.push(item);
+      }
     }
     return Ok(new VariantLayer(path, document, below));
   }
@@ -470,7 +501,7 @@ class DocumentVariant {
   }
 
   /** Read a document, composing variants and expanding `import` statements into a single self-contained document. */
-  public static function open(path:String, ?read:String->Result<String, String>):Result<String, String> {
+  public static function open(path:String, ?read:(String) -> Result<String, String>):Result<String, String> {
     final reader = read ?? readFile;
     final variant = try load(path, reader);
     if (variant != null) return Ok(variant.source);
@@ -486,7 +517,7 @@ class DocumentVariant {
 
   /** The variant in a file with everything it builds on, or null for an ordinary document. */
   public static function load(path:String,
-      ?read:String->Result<String, String>):Result<Null<DocumentVariant>, String> {
+      ?read:(String) -> Result<String, String>):Result<Null<DocumentVariant>, String> {
     final reader = read ?? readFile;
     final source = try reader(path);
     final parsed = try Document.parse(source).mapErr(e -> '$path: ${e.describe(source)}');
@@ -655,8 +686,12 @@ class DocumentVariant {
       case Text(name): [name];
       default: return Err("Expected base as a file name");
     };
-    if (root.fields.exists(f -> !["base", "overlays", "title"].contains(f.name)))
+    if (root.fields.exists(f -> (switch f.name {
+      case "base" | "overlays" | "title": false;
+      default: true;
+    }))) {
       return Err("A variant sets only base, overlays and title");
+    }
     switch root.field("title")?.expression {
       case null:
       case Text(title) if (title.trim() != ""):
@@ -664,9 +699,11 @@ class DocumentVariant {
     }
     switch root.field("overlays")?.expression {
       case null:
-      case Items(items): for (item in items) switch item {
-          case Text(name): names.push(name);
-          default: return Err("Expected overlays as a list of file names");
+      case Items(items): for (item in items) {
+          switch item {
+            case Text(name): names.push(name);
+            default: return Err("Expected overlays as a list of file names");
+          }
         }
       default: return Err("Expected overlays as a list of file names");
     }
@@ -709,10 +746,16 @@ private class OverlayEdit {
 
   /** Apply the changed values, and collect the changed blocks. */
   function compare(old:VariantBlock, next:VariantBlock):Result<Void, String> {
-    for (f in next.fields) if (old.field(f.name)?.text != f.text) try assign(old, f);
-    for (f in old.fields) if (next.field(f.name) == null) try clear(old, f.name);
+    for (f in next.fields) {
+      if (old.field(f.name)?.text != f.text) try assign(old, f);
+    }
+    for (f in old.fields) {
+      if (next.field(f.name) == null) try clear(old, f.name);
+    }
     final wanted = next.kinds();
-    for (kind in old.kinds()) if (!wanted.contains(kind)) wanted.push(kind);
+    for (kind in old.kinds()) {
+      if (!wanted.contains(kind)) wanted.push(kind);
+    }
     for (kind in wanted) {
       final before = old.ofKind(kind).filter(c -> c.id != null), after = next.ofKind(kind).filter(c -> c.id != null);
       // Additions go last. Whatever follows a block that is not in its old order is therefore added again.
@@ -758,7 +801,9 @@ private class OverlayEdit {
     if (setter != null) {
       // Back at the value below: nothing is left to change, unless the files below disagree about it.
       if (!owned(block) && below.root.find(id)?.field(field.name)?.text == field.text
-        && !below.disputed(id + "." + field.name)) return clear(block, field.name);
+        && !below.disputed(id + "." + field.name)) {
+        return clear(block, field.name);
+      }
       return write(setter, field);
     }
     final target = written(block) ?? last;
@@ -797,8 +842,12 @@ private class OverlayEdit {
     final id = block.id ?? "", under = below.root.find(id);
     final ids = under == null ? block.ids() : block.ids().concat(under.ids().filter(i -> i != id));
     for (key in ids) {
-      for (kind in ["set", "add"]) while (changes(kind, key).length > 0) try delete(changes(kind, key)[0]);
-      if (key != id) while (changes("remove", key).length > 0) try delete(changes("remove", key)[0]);
+      for (kind in ["set", "add"]) {
+        while (changes(kind, key).length > 0) try delete(changes(kind, key)[0]);
+      }
+      if (key != id) {
+        while (changes("remove", key).length > 0) try delete(changes("remove", key)[0]);
+      }
       final own = document.byId(key);
       if (own == null) continue;
       final holder = document.roots[0].children.find(c -> c.children.contains(own));

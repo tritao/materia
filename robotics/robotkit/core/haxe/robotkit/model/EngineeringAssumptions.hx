@@ -5,7 +5,9 @@ typedef QuantityAssumption = materia.hardware.HardwareAssumption.QuantityAssumpt
 
 class EngineeringAssumptions {
   public static function add(values:Array<QuantityAssumption>, quantity:String, label:String):Void {
-    for (value in values) if (value.quantity == quantity && value.label == label) return;
+    for (value in values) {
+      if (value.quantity == quantity && value.label == label) return;
+    }
     values.push({quantity: quantity, label: label});
   }
 
@@ -16,8 +18,12 @@ class EngineeringAssumptions {
 
   public static function labels(values:Array<QuantityAssumption>, quantities:Array<String>):Array<String> {
     var result:Array<String> = [];
-    for (value in values) if (quantities.indexOf(value.quantity) >= 0
-      && result.indexOf(value.label) < 0) result.push(value.label);
+    for (value in values) {
+      if (quantities.contains(value.quantity)
+        && !result.contains(value.label)) {
+        result.push(value.label);
+      }
+    }
     std.Comparison.sort(result);
     return result;
   }

@@ -67,7 +67,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   /** `tcp_T_sensor` from the two frames' poses in their shared link. */
   public static function sensorTransformAtTcp(linkFromSensor:Transform3, linkFromTcp:Transform3):Transform3 {
     if (linkFromSensor == null
-      || linkFromTcp == null) throw "Force/torque conversion needs the mounted sensor and screwdriver TCP frames";
+      || linkFromTcp == null) {
+      throw "Force/torque conversion needs the mounted sensor and screwdriver TCP frames";
+    }
     return linkFromTcp.inverse().compose(linkFromSensor);
   }
 
@@ -97,8 +99,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       || !positive(maximumTravelMeters) || !positive(maximumTravelRadians) || !positive(maximumRunSeconds)
       || !positive(regionHalfU) || !positive(regionHalfV)
       || limits.spiralRadius + limits.trackingTolerance > Math.min(regionHalfU,
-      regionHalfV))
+      regionHalfV)) {
       throw "Force-guided screw entry needs explicit sensor, freshness, force, travel, time and region bounds";
+    }
     if (servo.robot.snapshot().trajectoryActive)
       throw "Force-guided screw entry cannot take over an active motion program";
     this.servo = servo;
@@ -125,7 +128,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     if (active || complete || failure != null) throw "Force-guided screw entry cannot be reused";
     var snapshot = servo.robot.snapshot();
     if (snapshot.sourceClockId == null || snapshot.sourceClockId == "" || snapshot.sourceClockId
-      == "unspecified") throw "Force-guided screw entry needs the robot's identified monotonic source clock";
+      == "unspecified") {
+      throw "Force-guided screw entry needs the robot's identified monotonic source clock";
+    }
     sourceClock = snapshot.sourceClockId;
     startNs = snapshot.sourceTimestampNs;
     previousUpdateNs = startNs;
@@ -152,7 +157,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
    */
   public static function handoffTarget(contact:Transform3, stopped:Transform3, registered:Transform3):Transform3 {
     if (contact == null || stopped == null
-      || registered == null) throw "Screw handoff needs insertion, stopped and registered poses";
+      || registered == null) {
+      throw "Screw handoff needs insertion, stopped and registered poses";
+    }
     var normal = registered.transformVectorVec(new Vec3(0, 0, 1)).normalized();
     var axial = stopped.translation().sub(contact.translation()).dot(normal);
     return Transform3.from(contact.translation().add(normal.scale(axial)), stopped.rotation());
@@ -179,7 +186,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     var dt = Int64.toFloat(Int64.sub(now, previousUpdateNs)) * 1e-9;
     previousUpdateNs = now;
     if (Int64.toFloat(Int64.sub(now, startNs)) * 1e-9 > maximumRunSeconds) {
-      requestStop('screw entry exceeded its ${maximumRunSeconds} s run bound in ${controller == null ? null : controller.phase}');
+      requestStop('screw entry exceeded its ${maximumRunSeconds} s run bound in ${controller?.phase}');
       brake(snapshot);
       return;
     }
@@ -204,15 +211,19 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var displacement = tcp.translation().sub(start.translation());
       var travel = displacement.norm();
       if (travel
-        > maximumTravelMeters)
+        > maximumTravelMeters) {
         throw 'screw entry exhausted its measured TCP travel: ${travel} m > ${maximumTravelMeters} m';
+      }
       var angle = tcp.rotation().angularDistance(start.rotation());
       if (angle
-        > maximumTravelRadians)
+        > maximumTravelRadians) {
         throw 'screw entry exhausted its measured TCP rotation: ${angle} rad > ${maximumTravelRadians} rad';
+      }
       var u = displacement.dot(control.axisU), v = displacement.dot(control.axisV);
       if (Math.abs(u) > regionHalfU
-        || Math.abs(v) > regionHalfV) throw 'screw TCP left the registered search region at ${u} m, ${v} m';
+        || Math.abs(v) > regionHalfV) {
+        throw 'screw TCP left the registered search region at ${u} m, ${v} m';
+      }
       var wrench = SpatialOps.transformWrench(Transform3.from(Vec3.zero(),
         tcp.rotation()), SpatialOps.transformWrench(tcpFromSensor, measurement.wrench));
       var force = wrench.force.norm(), torque = wrench.torque.norm();
@@ -273,18 +284,23 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       maximumAgeNs,
       mappings);
     if (sensorClock != null && measurement.sourceClockId
-      != sensorClock) throw 'force/torque sensor "$sensorId" changed source clock during the screw entry';
+      != sensorClock) {
+      throw 'force/torque sensor "$sensorId" changed source clock during the screw entry';
+    }
     sensorClock = measurement.sourceClockId;
     var sequence = previousSequence;
     var prevNs = previousSampleNs;
     if (sequence != null) {
       if (measurement.sequence < sequence
-        || (measurement.sequence > sequence && prevNs != null && measurement.sourceTimestampNs <= prevNs))
+        || (measurement.sequence > sequence && prevNs != null && measurement.sourceTimestampNs <= prevNs)) {
         throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
+      }
       if (measurement.sequence == sequence) {
         var last = lastMeasurement;
         if (last == null || measurement.sourceTimestampNs != last.sourceTimestampNs || !sameWrench(measurement.wrench,
-          last.wrench)) throw 'force/torque sensor "$sensorId" repeated a sequence with different data';
+          last.wrench)) {
+          throw 'force/torque sensor "$sensorId" repeated a sequence with different data';
+        }
         return null;
       }
     }
@@ -301,7 +317,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   }
 
   function atRest(snapshot:robotkit.core.RobotSnapshot):Bool {
-    for (index in servo.manipulator.jointIndices()) if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return false;
+    for (index in servo.manipulator.jointIndices()) {
+      if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return false;
+    }
     return true;
   }
 

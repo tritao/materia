@@ -49,7 +49,7 @@ import std.fs.Files;
 class WorkbenchRegistryTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
-  static function refused(action:Void->Void):Bool {
+  static function refused(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }
@@ -266,11 +266,15 @@ class WorkbenchRegistryTests {
       Machining => "cnc",
       Simulation => "simulation",
       Architecture => ""
-    ]) check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
+    ]) {
+      check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
+    }
     final named = new Map<String, String>();
-    for (about in registry.descriptors()) for (id in about.commandIds) {
-      check(!named.exists(id), 'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
-      named.set(id, about.id);
+    for (about in registry.descriptors()) {
+      for (id in about.commandIds) {
+        check(!named.exists(id), 'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
+        named.set(id, about.id);
+      }
     }
 
     final kinds = [for (kind in registry.collectObjectKindProviders()) kind];
@@ -279,8 +283,10 @@ class WorkbenchRegistryTests {
       'Built-in object kinds: ${[for (kind in kinds) kind.id()]}');
     for (kind in kinds) check(ObjectKindRegistry.find(kind.id()) == kind, 'A second ${kind.id()} kind');
     // Every kind the user can add belongs to a workbench but the plain rectangle, and so does its command.
-    for (kind in ObjectKindRegistry.all()) if (kind.addCommand() != "" && kind.id() != "rectangle")
-      check(kinds.contains(kind) && named.exists(kind.addCommand()), 'No workbench has the kind ${kind.id()}');
+    for (kind in ObjectKindRegistry.all()) {
+      if (kind.addCommand() != "" && kind.id() != "rectangle")
+        check(kinds.contains(kind) && named.exists(kind.addCommand()), 'No workbench has the kind ${kind.id()}');
+    }
 
     final providers = registry.collectSessionProviders();
     check([for (provider in providers) provider.id()].join(",")
@@ -305,7 +311,7 @@ class WorkbenchRegistryTests {
   /** The ids in one order, to compare what two places name. */
   static function sorted(ids:Array<String>):String {
     final copy = ids.copy();
-    copy.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    copy.sort((a, b) -> std.Comparison.compare(a, b));
     return copy.join(",");
   }
 
@@ -336,8 +342,12 @@ class WorkbenchRegistryTests {
       "printer." => "cnc",
       "sim." => "simulation"
     ];
-    for (id in editor.commands.ids()) for (prefix => bench in prefixes) if (id.startsWith(prefix))
-      check(owners.get(id) == bench, 'The $bench workbench does not name $id');
+    for (id in editor.commands.ids()) {
+      for (prefix => bench in prefixes) {
+        if (id.startsWith(prefix))
+          check(owners.get(id) == bench, 'The $bench workbench does not name $id');
+      }
+    }
     final shared = new CommandRegistry();
     check(sorted(registry.registerCommands(shared, editor)) == sorted([for (id in owners.keys()) id]),
       "The registry registers other commands than its workbenches name");

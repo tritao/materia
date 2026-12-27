@@ -12,8 +12,12 @@ class PlanHandles {
 
   public static function polygonCorners(level:bimkit.core.Storey,
       selected:String):Array<bimkit.core.PolygonRoom.Corner> {
-    for (room in level.polygons) for (part in room.parts) if (selected == "hxon:" + part.id)
-      return part.floor ? room.corners : [part.start, part.end];
+    for (room in level.polygons) {
+      for (part in room.parts) {
+        if (selected == "hxon:" + part.id)
+          return part.floor ? room.corners : [part.start, part.end];
+      }
+    }
     return [];
   }
 

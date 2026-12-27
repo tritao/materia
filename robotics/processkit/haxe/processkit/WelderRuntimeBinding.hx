@@ -17,7 +17,9 @@ class WelderRuntimeBinding {
   public function new(runtime:RobotRuntime, binding:WelderChannelBinding, sensorId:String, sourceClockId:String) {
     if (runtime == null || binding == null || sensorId == null
       || sensorId.trim() == "" || sourceClockId == null || sourceClockId.trim()
-      == "") throw "Welder runtime binding needs a runtime, supply, authored sensor and source clock";
+      == "") {
+      throw "Welder runtime binding needs a runtime, supply, authored sensor and source clock";
+    }
     this.runtime = runtime;
     this.binding = binding;
     this.sensorId = sensorId;
@@ -29,7 +31,9 @@ class WelderRuntimeBinding {
     try {
       if (!Math.isFinite(now) || now < 0.0 || Int64.compare(sourceTimestampNs,
         Int64.ofInt(0)) < 0 || (previousTimestamp != null && Int64.compare(sourceTimestampNs,
-        previousTimestamp) < 0)) throw "Welder observation clocks must be finite, nonnegative and monotonic";
+        previousTimestamp) < 0)) {
+        throw "Welder observation clocks must be finite, nonnegative and monotonic";
+      }
       var reading = binding.update(now, runtime.channelValue);
       var next = Int64.add(sequence, Int64.ofInt(1));
       var frame = runtime.publishSensorFrameAndGet(sensorId,

@@ -83,23 +83,27 @@ class FoundationRelationshipTests {
     root.include("second", restored, F.translation(200, 0, 0));
     var nested = MachineAssembly.decode(root.encode()).designRequirements();
     check(nested.length == 2, "two independent occurrences retain the shared design definition");
-    for (requirement in nested) switch requirement {
-      case InterfaceAlignment(id, relationship):
-        check(relationship.id == "pair-plane", "nesting preserves source relationship definition references");
-        var prefix = id.split("/")[0];
-        for (member in relationship.members) switch member {
-          case ComponentInterface(part, face):
-            check(part.indexOf(prefix + "/") == 0 && face == "mounting-plane",
-              "nested interface member path is remapped");
-          default:
-            throw "Expected component reference";
-        }
-      default:
-        throw "Expected relationship requirement";
+    for (requirement in nested) {
+      switch requirement {
+        case InterfaceAlignment(id, relationship):
+          check(relationship.id == "pair-plane", "nesting preserves source relationship definition references");
+          var prefix = id.split("/")[0];
+          for (member in relationship.members) {
+            switch member {
+              case ComponentInterface(part, face):
+                check(part.indexOf(prefix + "/") == 0 && face == "mounting-plane",
+                  "nested interface member path is remapped");
+              default:
+                throw "Expected component reference";
+            }
+          }
+        default:
+          throw "Expected relationship requirement";
+      }
     }
     var diagnostics = AssemblyDesignChecks.check(root);
     check(!diagnostics.hasErrors(), "nested source references resolve independently of shared part definitions");
-    check(diagnostics.items.filter(item -> item.code == "design.interface.qualification").length == 2,
+    check(diagnostics.items.count(item -> item.code == "design.interface.qualification") == 2,
       "resolved metadata does not qualify actual alignment or replication jigs");
     var baseExcessive = relationship();
     var excessive:InterfaceRelationship = {
@@ -114,16 +118,15 @@ class FoundationRelationshipTests {
       }
     };
     diagnostics = AssemblyDesignChecks.check(fixture(excessive));
-    check(diagnostics.items.filter(item -> item.code == "design.interface.metrology").length == 1,
+    check(diagnostics.items.count(item -> item.code == "design.interface.metrology") == 1,
       "uncertainty above tolerance remains a metrology warning");
     var missing = relationship();
     missing.members[1] = ComponentInterface("right", "absent");
     diagnostics = AssemblyDesignChecks.check(fixture(missing));
     check(diagnostics.hasErrors()
-      && diagnostics.items.filter(item -> item.message.indexOf("Unknown relationship precision interface")
-      >= 0).length == 1,
+      && diagnostics.items.count(item -> item.message.contains("Unknown relationship precision interface")) == 1,
       "missing precision source interface is a design error");
-    check(diagnostics.items.filter(item -> item.code == "design.interface.relationship-reference").length == 1,
+    check(diagnostics.items.count(item -> item.code == "design.interface.relationship-reference") == 1,
       "source interface cannot reference a relationship it does not participate in");
     var baseAxis = relationship();
     var axisMembers = baseAxis.members.copy();
@@ -137,8 +140,7 @@ class FoundationRelationshipTests {
     };
     diagnostics = AssemblyDesignChecks.check(fixture(axis));
     check(diagnostics.hasErrors()
-      && diagnostics.items.filter(item -> item.message.indexOf("Unknown relationship machine axis: C")
-      >= 0).length == 1,
+      && diagnostics.items.count(item -> item.message.contains("Unknown relationship machine axis: C")) == 1,
       "axis labels cannot substitute for an existing machine joint");
     var rotating = fixture(axis);
     rotating.addMateOnAxis("C",
@@ -158,7 +160,7 @@ class FoundationRelationshipTests {
     fixed.addMate("C", materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed, "left", "mount", "right", "mount");
     diagnostics = AssemblyDesignChecks.check(fixed);
     check(diagnostics.hasErrors()
-      && diagnostics.items.filter(item -> item.message.indexOf("single directed joint") >= 0).length == 1,
+      && diagnostics.items.count(item -> item.message.contains("single directed joint")) == 1,
       "fixed connections do not become machine axes");
     var baseVersion = source.describe();
     var version:machinekit.assembly.MachineAssemblyDescription = {
@@ -169,7 +171,7 @@ class FoundationRelationshipTests {
     };
     var rejected = false;
     try MachineAssembly.fromDescription(version) catch (error:Exception) rejected =
-      '$error'.indexOf("unsupported") >= 0;
+      '$error'.contains("unsupported");
     check(rejected, "assembly schema rejects previous version without a compatibility reader");
     println('FoundationRelationshipTests: $assertions assertions passed');
   }

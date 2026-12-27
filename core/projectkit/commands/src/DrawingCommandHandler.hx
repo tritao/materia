@@ -4,7 +4,6 @@ import drawingkit.Sheet.DrawingRevision;
 import drawingkit.Sheet.SheetDetails;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import projectkit.commands.CommandError;
 import projectkit.commands.DrawingCommandService.ExportDrawingRequest;
 import projectkit.commands.DrawingCommandService.ExportDrawingResult;
 import projectkit.drawing.DrawingProjection;

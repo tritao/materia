@@ -14,14 +14,18 @@ class ShelfAssembly extends MachineComponent {
   public final depth:Float;
   public final thickness:Float;
   public final inclinationDegrees:Float;
-  public static inline var RETAINING_LIP_HEIGHT:Float = 55;
-  public static inline var RETAINING_LIP_THICKNESS:Float = 18;
+  public static inline final RETAINING_LIP_HEIGHT:Float = 55;
+  public static inline final RETAINING_LIP_THICKNESS:Float = 18;
 
   public function new(width:Float, depth:Float, thickness:Float = 18, inclinationDegrees:Float = 0) {
     if (!positive(width)
-      || !positive(depth) || !positive(thickness)) throw "Shelf dimensions must be finite and positive";
+      || !positive(depth) || !positive(thickness)) {
+      throw "Shelf dimensions must be finite and positive";
+    }
     if (!Math.isFinite(inclinationDegrees)
-      || Math.abs(inclinationDegrees) > 30) throw "Shelf inclination must be between -30 and 30 degrees";
+      || Math.abs(inclinationDegrees) > 30) {
+      throw "Shelf inclination must be between -30 and 30 degrees";
+    }
     this.width = width;
     this.depth = depth;
     this.thickness = thickness;
@@ -54,7 +58,7 @@ class ShelfAssembly extends MachineComponent {
   function incline(b:cadkit.parametric.recording.DocumentBuilder,
       feature:cadkit.parametric.Feature):cadkit.parametric.Feature {
     if (inclinationDegrees == 0) return feature;
-    return b.label(b.rotate(feature, new cadkit.modeling.Vector(0, 0, 0), cadkit.modeling.Vector.X(),
+    return b.label(b.rotate(feature, new Vector(0, 0, 0), Vector.X(),
       inclinationDegrees * Math.PI / 180), "Inclined");
   }
 

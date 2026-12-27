@@ -11,8 +11,10 @@ import std.collections.ReadonlyArray;
 /** One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities. */
 class SheetProfile {
   public static function region(region:ProfileRegion, source:Plane, target:Plane):WallOutline {
-    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis("sheet.cut-plane",
-      "Sketch and wall planes must be parallel");
+    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) {
+      throw new SheetDiagnosis("sheet.cut-plane",
+        "Sketch and wall planes must be parallel");
+    }
     var outer = loop(region.outer(), source, target, false);
     var holes = [for (curves in region.holes()) loop(curves, source, target, true)];
     var identities = [outer.identities];
@@ -21,8 +23,10 @@ class SheetProfile {
   }
   /** Rigid mapping of an authored developed region, with identities independent of contour order. */
   public static function transform(outline:WallOutline, source:Plane, target:Plane):WallOutline {
-    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) throw new SheetDiagnosis("sheet.cut-plane",
-      "Developed region planes must be parallel");
+    if (Math.abs(source.normal.dot(target.normal)) < 1 - 1e-9) {
+      throw new SheetDiagnosis("sheet.cut-plane",
+        "Developed region planes must be parallel");
+    }
     var orientation = source.normal.dot(target.normal) > 0 ? 1 : -1;
     var mapped:Array<Array<Segment>> = [];
     var identities = outline.identities();
@@ -32,7 +36,9 @@ class SheetProfile {
       for (segment in loop) {
         var start = point(new Vector(segment.start.x, segment.start.y), source, target);
         var end = point(new Vector(segment.end.x, segment.end.y), source, target);
-        if (segment.isLine()) segments.push(Segment.line(start, end));
+        if (segment.isLine()) {
+          segments.push(Segment.line(start, end));
+        }
         else {
           var c = segment.arcCenter();
           var center = point(new Vector(c.x, c.y), source, target);
@@ -72,7 +78,9 @@ class SheetProfile {
       var start = point(curve.start, source, target);
       var end = point(curve.end, source, target);
       var segment:Segment;
-      if (curve.center == null) segment = Segment.line(start, end);
+      if (curve.center == null) {
+        segment = Segment.line(start, end);
+      }
       else {
         var center = point(curve.arcCenter(), source, target);
         segment = Segment.arc(center,

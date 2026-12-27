@@ -29,9 +29,9 @@ class EvaluationResult implements std.Disposable {
   }
 
   /**
-		This result with its names stamped `tag:` where no input has them (plans/TOPOLOGICAL_NAMING.md, TN-D5): what
-		the feature created, as opposed to carried through. This result's shape is released; its operation moves over.
-	*/
+    This result with its names stamped `tag:` where no input has them (plans/TOPOLOGICAL_NAMING.md, TN-D5): what
+    the feature created, as opposed to carried through. This result's shape is released; its operation moves over.
+   */
   public function stamped(tag:String, inputs:Array<Shape>):EvaluationResult {
     var tagged = shape.stamped(tag, inputs);
     ownsResources = false;
@@ -56,6 +56,6 @@ class EvaluationResult implements std.Disposable {
     if (!ownsResources) return;
     ownsResources = false;
     shape.close();
-    if (operation != null) operation.close();
+    operation?.close();
   }
 }

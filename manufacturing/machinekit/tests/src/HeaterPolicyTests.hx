@@ -24,21 +24,25 @@ class HeaterPolicyTests {
     // The fields are final, so only a write past the type system can show whether the policy kept this object.
     runtime.DynamicAccess.setField(authored, "bandCelsius", 9.0);
     check(policy.settings(10, 40, 0.05).bandCelsius == 3, "Policy retained a mutable input alias");
-    for (capacity in [10.0, 100.0]) for (power in [40.0, 250.0]) for (loss in [0.05, 0.7]) {
-      var control = policy.settings(capacity, power, loss), tau = capacity / loss;
-      var dt = tau / 10000, temperature = 26.0, target = 27.0, ambient = 22.0;
-      var integral = loss * (target - ambient) / power;
-      for (_ in 0...20000) {
-        var error = target - temperature;
-        integral += control.ki * error * dt;
-        var duty = Math.max(0, Math.min(control.maxDuty, control.kp * error + integral));
-        temperature += (power * duty - loss * (temperature - ambient)) * dt / capacity;
-        check(Math.isFinite(temperature) && temperature > ambient && temperature < target + 1,
-          "PI response escaped the first-order plant's neighbourhood");
+    for (capacity in [10.0, 100.0]) {
+      for (power in [40.0, 250.0]) {
+        for (loss in [0.05, 0.7]) {
+          var control = policy.settings(capacity, power, loss), tau = capacity / loss;
+          var dt = tau / 10000, temperature = 26.0, target = 27.0, ambient = 22.0;
+          var integral = loss * (target - ambient) / power;
+          for (_ in 0...20000) {
+            var error = target - temperature;
+            integral += control.ki * error * dt;
+            var duty = Math.max(0, Math.min(control.maxDuty, control.kp * error + integral));
+            temperature += (power * duty - loss * (temperature - ambient)) * dt / capacity;
+            check(Math.isFinite(temperature) && temperature > ambient && temperature < target + 1,
+              "PI response escaped the first-order plant's neighbourhood");
+          }
+          check(Math.abs(temperature - target) < 0.001, "PI policy did not reject a temperature disturbance");
+          check(control.gainWindowSeconds >= 20 && control.gainWindowSeconds >= tau / 4,
+            "Gain watchdog window does not cover the authored plant fraction");
+        }
       }
-      check(Math.abs(temperature - target) < 0.001, "PI policy did not reject a temperature disturbance");
-      check(control.gainWindowSeconds >= 20 && control.gainWindowSeconds >= tau / 4,
-        "Gain watchdog window does not cover the authored plant fraction");
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var input = choices(bad);

@@ -209,31 +209,31 @@ class HgReferenceData {
   }
 
   static function requireObject(value:Null<JsonValue>, label:String):JsonObject {
-    var obj = value == null ? null : value.asObject();
+    var obj = value?.asObject();
     if (obj == null) throw "Invalid HG reference data: expected object for " + label;
     return obj;
   }
 
   static function requireArray(value:Null<JsonValue>, label:String):Array<JsonValue> {
-    var items = value == null ? null : value.asList();
+    var items = value?.asList();
     if (items == null) throw "Invalid HG reference data: expected array for " + label;
     return items;
   }
 
   static function requireString(value:Null<JsonValue>, label:String):String {
-    var text = value == null ? null : value.asText();
+    var text = value?.asText();
     if (text == null) throw "Invalid HG reference data: expected string for " + label;
     return text;
   }
 
   static function requireNumber(value:Null<JsonValue>, label:String):Float {
-    var number = value == null ? null : value.asNumber();
+    var number = value?.asNumber();
     if (number == null) throw "Invalid HG reference data: expected number for " + label;
     return number;
   }
 
   static function requireBool(value:Null<JsonValue>, label:String):Bool {
-    var flag = value == null ? null : value.asBool();
+    var flag = value?.asBool();
     if (flag == null) throw "Invalid HG reference data: expected bool for " + label;
     return flag;
   }

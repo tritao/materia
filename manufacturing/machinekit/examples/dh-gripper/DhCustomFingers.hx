@@ -69,8 +69,12 @@ class DhCustomFingers {
       fasteners:Array<Shape>,
       variant:String = "cnc-aluminium"):Void {
     var sleeves:Array<Part> = [];
-    for (side in [true, false]) for (part in new machinekit.robotics.OffsetGripperFinger(side,
-      variant).compressionSleeves()) sleeves.push(part);
+    for (side in [true, false]) {
+      for (part in new machinekit.robotics.OffsetGripperFinger(side,
+        variant).compressionSleeves()) {
+        sleeves.push(part);
+      }
+    }
     for (i in 0...2) {
       var finger = i == 0 ? left : right;
       if (finger.distance(carriages[i]) > 0.001) throw "Custom finger is disconnected from its supplier carriage";
@@ -85,9 +89,13 @@ class DhCustomFingers {
         if (seat.distance(screw) > 0.001) throw "Supplier screw head does not seat on counterbore floor";
         if (variant == "sls-pa12") {
           if (volumeOverlap(seat, finger) > 0.001 || volumeOverlap(seat,
-            carriages[i]) > 0.001) throw "Compression sleeve penetrates polymer or carriage";
+            carriages[i]) > 0.001) {
+            throw "Compression sleeve penetrates polymer or carriage";
+          }
           if (seat.distance(finger) > 0.001
-            || seat.distance(carriages[i]) > 0.001) throw "Compression sleeve load path is disconnected";
+            || seat.distance(carriages[i]) > 0.001) {
+            throw "Compression sleeve load path is disconnected";
+          }
         }
         var area = bearingArea(seat, screw, new Vector(0, MOUNT_Y + 4.5, 0), Vector.Y(), -1);
         println('Finger $i screw $j bearing contact area $area mm2');
@@ -138,7 +146,9 @@ class DhCustomFingers {
             if (Math.abs(area - 400) > 0.1) throw "Wrong blank contact patch";
           }
           if (Math.abs(finger.distance(stock.shape) - (gap - 60) / 2)
-            > 0.001) throw 'Wrong blank clearance at $gap mm gap';
+            > 0.001) {
+            throw 'Wrong blank clearance at $gap mm gap';
+          }
         }
       }
       var mass = stock.shape.volume() * 2700e-9;
@@ -147,7 +157,9 @@ class DhCustomFingers {
       var commanded = 80.0;
       var lever = 40 - MOUNT_Y;
       if (commanded * lever / 1000 > 7 || commanded * 13.2 / 1000 > 7
-        || requiredPerJaw > commanded) throw "Finger load assumptions exceed the preliminary design budget";
+        || requiredPerJaw > commanded) {
+        throw "Finger load assumptions exceed the preliminary design budget";
+      }
       println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
       println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
       println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");

@@ -22,17 +22,27 @@ class ScrewdriverArmKinematics {
       if (joint.id == feedId) feed = joint;
       if (joint.id == spindleId) spindle = joint;
     }
-    for (frame in model.frames) if (frame.id == tcp) tip = frame;
+    for (frame in model.frames) {
+      if (frame.id == tcp) tip = frame;
+    }
     if (feed == null
-      || spindle == null || tip == null) throw "Screwdriver arm needs its declared feed, spindle and TCP";
+      || spindle == null || tip == null) {
+      throw "Screwdriver arm needs its declared feed, spindle and TCP";
+    }
     if (feed.type != JointType.Prismatic
-      || spindle.type != JointType.Continuous) throw "Screwdriver arm needs a prismatic feed and continuous spindle";
+      || spindle.type != JointType.Continuous) {
+      throw "Screwdriver arm needs a prismatic feed and continuous spindle";
+    }
     var path = KinematicGroup.walk(model, feed.parent.id, tip.link.id);
     var movable = [for (joint in path) if (joint.type != JointType.Fixed) joint];
     if (movable.length != 2 || movable[0] != feed
-      || movable[1] != spindle) throw "Screwdriver TCP chain must contain only its declared feed then spindle";
+      || movable[1] != spindle) {
+      throw "Screwdriver TCP chain must contain only its declared feed then spindle";
+    }
     var id:FrameId = '$tcp' + ":uncompressed";
-    for (frame in model.frames) if (frame.id == id) throw 'Screwdriver planning frame "$id" already exists';
+    for (frame in model.frames) {
+      if (frame.id == id) throw 'Screwdriver planning frame "$id" already exists';
+    }
     var compiled = RobotKinematics.compile(model);
     var zero = KinematicSnapshot.of(new KinematicState(compiled));
     var parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));

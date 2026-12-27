@@ -82,8 +82,12 @@ class WeldProbeTests {
     check(!geometry.exposedRegion(top, new Vector(30, 15, 10), 12, 5, 30),
       "An off-centre clamp masks the uncertain region even when its centre ray is clear");
     check(geometry.exposedRegion(top, new Vector(-30, 0, 10), 5, 5, 30), "A clear full approach region remains usable");
-    for (face in geometry.faces) if (face.member == "clamp") check(!face.target,
-      "Fixture geometry is not a registration target");
+    for (face in geometry.faces) {
+      if (face.member == "clamp") {
+        check(!face.target,
+          "Fixture geometry is not a registration target");
+      }
+    }
     clamp.close();
     pierced.close();
 
@@ -112,8 +116,10 @@ class WeldProbeTests {
       check(original.name() == copy.name() && original.target == copy.target
         && original.centre.subtract(copy.centre).length() < 1e-7 && original.chords.length == copy.chords.length,
         "Saved contact geometry preserves CAD identity, units and contours");
-      for (point in original.samples(5, 1)) check(copy.contains(point, 1),
-        "Reconstructed contact geometry accepts the same CAD material samples");
+      for (point in original.samples(5, 1)) {
+        check(copy.contains(point, 1),
+          "Reconstructed contact geometry accepts the same CAD material samples");
+      }
     }
     check(useful.length >= 12, "Actual mobile weldment supplies polygonal contact patches");
     var chassis = AssemblyFrames.translation(-500, -1700, 0);
@@ -122,20 +128,24 @@ class WeldProbeTests {
     for (face in useful) {
       var p = face.centre;
       var bound = envelope.region(face, p);
-      for (x in [-20.0, 20.0]) for (y in [-20.0, 20.0]) for (i in 0...17) {
-        var angle = (i / 16 * 4 - 2) * Math.PI / 180;
-        var error:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(x, y, 0, 0, 0, Math.sin(angle / 2),
-          Math.cos(angle / 2));
-        var changed = AssemblyFrames.compose(chassis, AssemblyFrames.compose(error, nominalInverse));
-        var actual = AssemblyFrames.transformPoint(changed, p.x, p.y, p.z);
-        var out = AssemblyFrames.transformVector(changed, face.normal.x, face.normal.y, face.normal.z);
-        var outward = new Vector(out.x, out.y, out.z);
-        var at = new Vector(actual.x, actual.y, actual.z);
-        var travel = (face.offset() - face.normal.dot(at)) / face.normal.dot(outward);
-        var delta = at.add(outward.scale(travel)).subtract(p);
-        check(Math.abs(delta.dot(face.u)) <= bound.halfU + 1e-7
-          && Math.abs(delta.dot(face.v)) <= bound.halfV + 1e-7 && Math.abs(travel) <= bound.normalTravel + 1e-7,
-          "Continuous parking bounds enclose the displaced probe-plane intersection");
+      for (x in [-20.0, 20.0]) {
+        for (y in [-20.0, 20.0]) {
+          for (i in 0...17) {
+            var angle = (i / 16 * 4 - 2) * Math.PI / 180;
+            var error:AssemblyFrame = new AssemblyFrame(x, y, 0, 0, 0, Math.sin(angle / 2),
+              Math.cos(angle / 2));
+            var changed = AssemblyFrames.compose(chassis, AssemblyFrames.compose(error, nominalInverse));
+            var actual = AssemblyFrames.transformPoint(changed, p.x, p.y, p.z);
+            var out = AssemblyFrames.transformVector(changed, face.normal.x, face.normal.y, face.normal.z);
+            var outward = new Vector(out.x, out.y, out.z);
+            var at = new Vector(actual.x, actual.y, actual.z);
+            var travel = (face.offset() - face.normal.dot(at)) / face.normal.dot(outward);
+            var delta = at.add(outward.scale(travel)).subtract(p);
+            check(Math.abs(delta.dot(face.u)) <= bound.halfU + 1e-7
+              && Math.abs(delta.dot(face.v)) <= bound.halfV + 1e-7 && Math.abs(travel) <= bound.normalTravel + 1e-7,
+              "Continuous parking bounds enclose the displaced probe-plane intersection");
+          }
+        }
       }
     }
     var firstStages = WeldProbePatterns.stages(work, 3, [], envelope);
@@ -146,8 +156,10 @@ class WeldProbeTests {
       check(stage.points.length == 3, "First-plane patterns contain three contacts");
       check(stage.points[1].subtract(stage.points[0]).cross(stage.points[2].subtract(stage.points[0])).length() > 1,
         "First-plane contacts are noncollinear");
-      for (point in stage.points) check(envelope.fits(stage.face, point, 3),
-        "Each first contact contains the full parking uncertainty");
+      for (point in stage.points) {
+        check(envelope.fits(stage.face, point, 3),
+          "Each first contact contains the full parking uncertainty");
+      }
     }
     // Later stages use a measured feasible set, never a fabricated zero-error parking pose.
     var nominalWork = Transform3.from(new Vec3(0.5, 1.7, 0), Quat.identity());
@@ -190,9 +202,10 @@ class WeldProbeTests {
     var firstNormal = firstStages[0].face.normal;
     var secondStages = WeldProbePatterns.stages(work, 2, [firstNormal], reduced);
     check(secondStages.length > 0, "Independent second-plane patterns are available after uncertainty is reduced");
-    for (stage in secondStages)
+    for (stage in secondStages) {
       check(Math.abs(stage.points[1].subtract(stage.points[0]).dot(firstNormal.cross(stage.face.normal))) >= 3,
         "Second-plane contacts observe the remaining rotational component");
+    }
     var tripleChecks = new Map<String, Int>();
     var lazyTriples = WeldProbePatterns.stages(work,
       3, [], reduced, 3, 9, (face, _, _) -> {
@@ -203,15 +216,18 @@ class WeldProbeTests {
     var geometricTriples = WeldProbePatterns.stages(work, 3, [], reduced, 3, 9);
     check(lazyTriples.length == geometricTriples.length && lazyTriples.length > 0,
       "Lazy breadth selection retains every geometric three-contact stage");
-    for (tested in tripleChecks) check(tested >= 3 && tested <= 6,
-      "Reachable broad patterns screen at most six unique ranked points per face");
+    for (tested in tripleChecks) {
+      check(tested >= 3 && tested <= 6,
+        "Reachable broad patterns screen at most six unique ranked points per face");
+    }
     for (index in 0...lazyTriples.length) {
       check(lazyTriples[index].face.name() == geometricTriples[index].face.name()
         && lazyTriples[index].score == geometricTriples[index].score,
         "Lazy breadth selection preserves stage scores and order");
-      for (point in 0...3)
+      for (point in 0...3) {
         check(lazyTriples[index].points[point].subtract(geometricTriples[index].points[point]).length() < 1e-10,
           "Lazy breadth selection preserves each farthest-point choice");
+      }
     }
     var screenedPoints = new Map<String, Bool>();
     var repeatedScreenings = [0];
@@ -234,10 +250,12 @@ class WeldProbeTests {
         return reachable;
       });
     check(mixedTriples.length > 0, "Mixed reachability still yields a checked three-contact stage");
-    for (stage in mixedTriples) for (point in stage.points) {
-      var key = stage.face.name() + ":" + point.x + ":" + point.y + ":" + point.z;
-      check(mixedScreenings.exists(key) && mixedScreenings.get(key) == true,
-        "Three-contact stages contain only points whose own reachability check passed");
+    for (stage in mixedTriples) {
+      for (point in stage.points) {
+        var key = stage.face.name() + ":" + point.x + ":" + point.y + ":" + point.z;
+        check(mixedScreenings.exists(key) && mixedScreenings.get(key) == true,
+          "Three-contact stages contain only points whose own reachability check passed");
+      }
     }
     var oneFaceChecks = [0];
     var oneFace = WeldProbePatterns.stages(work, 3, [], reduced, 3, 9, (face, _, _) -> {
@@ -257,15 +275,19 @@ class WeldProbeTests {
       });
     var unfilteredPairs = WeldProbePatterns.stages(work, 2, [firstNormal], reduced, 3, 9);
     check(directPairs.length > 0, "Reachable extrema yield second-plane stages");
-    for (tested in pairChecks) check(tested >= 2 && tested <= 4,
-      "Two-contact selection screens only a bounded set of reachable extrema");
+    for (tested in pairChecks) {
+      check(tested >= 2 && tested <= 4,
+        "Two-contact selection screens only a bounded set of reachable extrema");
+    }
     var pairsPerFace = new Map<String, Int>();
     for (pair in directPairs) {
       var prior = pairsPerFace.get(pair.face.name());
       pairsPerFace.set(pair.face.name(), prior == null ? 1 : prior + 1);
     }
     var hasAlternative = false;
-    for (count in pairsPerFace) if (count > 1 && count <= 4) hasAlternative = true;
+    for (count in pairsPerFace) {
+      if (count > 1 && count <= 4) hasAlternative = true;
+    }
     check(hasAlternative, "A face retains bounded alternate two-contact patterns after its widest pair");
     for (index in 0...directPairs.length) {
       check(directPairs[index].face.name() == unfilteredPairs[index].face.name()
@@ -300,8 +322,12 @@ class WeldProbeTests {
       "Single-contact selection screens a bounded spread on every eligible face");
     for (stage in unscreenedStages) {
       var nearest = false;
-      for (candidate in nearestStages) if (candidate.face == stage.face
-        && candidate.points[0].subtract(stage.points[0]).length() < 1e-10) nearest = true;
+      for (candidate in nearestStages) {
+        if (candidate.face == stage.face
+          && candidate.points[0].subtract(stage.points[0]).length() < 1e-10) {
+          nearest = true;
+        }
+      }
       check(nearest, "Bounded single-contact screening retains the geometric nearest point");
     }
     var previousDistance = new Map<String, Float>();
@@ -328,16 +354,20 @@ class WeldProbeTests {
     check(screenMisses.length > 0 && missed[0] == screenMisses.length
       && screenMisses.length <= unscreenedStages.length * 8,
       "Screen misses retain only a bounded set of CAD candidates for full checked planning");
-    for (stage in thirdStages) check(Math.abs(firstNormal.cross(secondStages[0].face.normal).dot(stage.face.normal))
-      > 1e-3,
-      "Third-plane normals observe the remaining translation");
+    for (stage in thirdStages) {
+      check(Math.abs(firstNormal.cross(secondStages[0].face.normal).dot(stage.face.normal))
+        > 1e-3,
+        "Third-plane normals observe the remaining translation");
+    }
     var actual = Transform3.from(new Vec3(0.02, -0.02, 0), Quat.fromRollPitchYaw(0, 0, 2 * Math.PI / 180));
     var observations:Array<PlaneContact> = [];
-    for (stage in [firstStages[0], secondStages[0], thirdStages[0]]) for (point in stage.points) {
-      var normal = stage.face.normal;
-      observations.push(new PlaneContact(new Vec3(normal.x, normal.y, normal.z),
-        stage.face.offset() * 0.001,
-        actual.transformPointVec(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001))));
+    for (stage in [firstStages[0], secondStages[0], thirdStages[0]]) {
+      for (point in stage.points) {
+        var normal = stage.face.normal;
+        observations.push(new PlaneContact(new Vec3(normal.x, normal.y, normal.z),
+          stage.face.offset() * 0.001,
+          actual.transformPointVec(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001))));
+      }
     }
     var fitted = ContactRegistration.fit(observations, Transform3.identity());
     check(fitted.accepted && fitted.rank == 6, "The CAD-selected 3-2-1 contacts observe all six rigid pose components");
@@ -345,12 +375,16 @@ class WeldProbeTests {
     check(fitted.require().transformPointVec(testPoint).sub(actual.transformPointVec(testPoint)).norm() < 1e-7,
       "CAD-selected contact constraints recover a displaced rigid work frame");
     var exposed = 0;
-    for (face in useful) for (point in face.samples(5, 1)) if (work.exposed(face, point, 100)) exposed++;
+    for (face in useful) {
+      for (point in face.samples(5, 1)) {
+        if (work.exposed(face, point, 100)) exposed++;
+      }
+    }
     check(exposed > 20, "The actual workpiece has exposed CAD-derived contact samples");
-    var displaced:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = new Map();
-    var shift:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(12, -8, 3, 0, 0, Math.sin(0.3 / 2),
+    var displaced:Map<String, AssemblyFrame> = new Map();
+    var shift:AssemblyFrame = new AssemblyFrame(12, -8, 3, 0, 0, Math.sin(0.3 / 2),
       Math.cos(0.3 / 2));
-    for (id in poses.keys()) displaced.set(id, AssemblyFrames.compose(shift, poses.get(id)));
+    for (id => value in poses) displaced.set(id, AssemblyFrames.compose(shift, value));
     var moved = WeldProbeGeometry.findIn(cell, weldment, displaced, ["table", "clamp"]);
     check(moved.faces.length == work.faces.length, "Global displacement preserves contact-patch count");
     for (i in 0...work.faces.length) {

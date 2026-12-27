@@ -13,25 +13,25 @@ package robotkit.protocol;
   @:id(9) public var identity:String;
   @:id(10) public var permissions:Array<String>;
 
-  public function new(?protocolVersion:Int = RobotFrame.VERSION,
-      ?serverName:String = "robotd",
+  public function new(protocolVersion:Int = RobotFrame.VERSION,
+      serverName:String = "robotd",
       ?sessionId:Int64 = null,
       ?robotId:Int64 = null,
-      ?controlGranted:Bool = false,
+      controlGranted:Bool = false,
       ?leaseId:Int64 = null,
-      ?leaseTimeoutMs:Int = 0,
+      leaseTimeoutMs:Int = 0,
       ?capabilities:Array<String>,
-      ?identity:String = "",
+      identity:String = "",
       ?permissions:Array<String>) {
     this.identity = identity;
-    this.permissions = permissions == null ? [] : permissions.copy();
+    this.permissions = permissions?.copy() ?? [];
     this.protocolVersion = protocolVersion;
     this.serverName = serverName;
-    this.sessionId = sessionId == null ? std.Int64.ofInt(0) : sessionId;
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+    this.sessionId = sessionId ?? std.Int64.ofInt(0);
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.controlGranted = controlGranted;
-    this.leaseId = leaseId == null ? std.Int64.ofInt(0) : leaseId;
+    this.leaseId = leaseId ?? std.Int64.ofInt(0);
     this.leaseTimeoutMs = leaseTimeoutMs;
-    this.capabilities = capabilities == null ? [] : capabilities;
+    this.capabilities = capabilities ?? [];
   }
 }

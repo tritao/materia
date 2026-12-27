@@ -17,9 +17,9 @@ import cadkit.sketch.edit.SketchToolHarness;
 import cadkit.sketch.edit.SketchTransforms;
 
 /**
-	B-splines. The basis and the curve (checked against the properties a clamped B-spline must have), and a spline as a
-	solver entity: its control points are ordinary points, and "point on" and "line tangent" see the curve itself.
-*/
+  B-splines. The basis and the curve (checked against the properties a clamped B-spline must have), and a spline as a
+  solver entity: its control points are ordinary points, and "point on" and "line tangent" see the curve itself.
+ */
 class SketchSplineSmoke {
   public static function run():Void {
     basis();
@@ -160,7 +160,7 @@ class SketchSplineSmoke {
     tangent.addConstraint(SketchConstraint.horizontal("level", "flat")).addConstraint(SketchConstraint.tangent("graze",
       "flat", "curve"));
     var top = solve(tangent);
-    var best = -1e300;
+    var best = Math.NEGATIVE_INFINITY;
     for (i in 0...2001)
       best = Math.max(best, SketchSpline.point(xs, ys, 3, i / 2000)[1]);
     near(top.y("a"), best, "the line rests on the highest point", 1e-4);
@@ -243,8 +243,10 @@ class SketchSplineSmoke {
     var round = new ConstrainedSketch();
     for (point in sketch.points()) round.addPoint(point);
     for (entity in sketch.entities()) round.addEntity(entity);
-    for (constraint in sketch.constraints()) round.addConstraint(constraint.kind == "g1" ? SketchConstraint.g2("smooth",
-      "run", "curve", "j") : constraint);
+    for (constraint in sketch.constraints()) {
+      round.addConstraint(constraint.kind == "g1" ? SketchConstraint.g2("smooth",
+        "run", "curve", "j") : constraint);
+    }
     var g2 = solve(round);
     near(g2.y("q1"), 0, "G2: the second control point is on the line", 1e-7);
     near(g2.y("q2"), 0, "G2: so is the third (no curvature at the joint)", 1e-6);
@@ -347,7 +349,7 @@ class SketchSplineSmoke {
     sketch.addConstraint(SketchConstraint.fixed("fa", "a0")).addConstraint(SketchConstraint.fixed("fa1",
       "a1")).addConstraint(SketchConstraint.fixed("fb", "b0")).addConstraint(SketchConstraint.fixed("fb1", "b1"));
     var editor = new SketchEditor(sketch);
-    var made = cadkit.sketch.edit.SketchOperations.blend(editor, 4.1, 0.1, 9.9, 3.9, 0.05, "g1");
+    var made = SketchOperations.blend(editor, 4.1, 0.1, 9.9, 3.9, 0.05, "g1");
     check(made.ok, "blend: " + made.message);
     var spline = splineOf(editor);
     check(spline != null, "a spline was made");
@@ -363,7 +365,7 @@ class SketchSplineSmoke {
       "two continuity constraints");
     check(editor.undo() && editor.sketch().entities().length == 2, "a blend undoes in one step");
     // G2 with two lines: the curvature there is zero, so the blend's third control point is along the line as well.
-    var smooth = cadkit.sketch.edit.SketchOperations.blend(editor, 4.1, 0.1, 9.9, 3.9, 0.05, "g2");
+    var smooth = SketchOperations.blend(editor, 4.1, 0.1, 9.9, 3.9, 0.05, "g2");
     check(smooth.ok, "G2 blend: " + smooth.message);
     var quintic:SketchEntity = splineOf(editor) ?? throw new Exception("Missing quintic");
     check(quintic.degree == 5 && quintic.controls.length == 6, "a quintic for G2");
@@ -372,7 +374,7 @@ class SketchSplineSmoke {
     near(SketchSpline.curvature(qx, qy, 5, 0), 0, "no curvature leaving a straight line", 1e-6);
     near(SketchSpline.curvature(qx, qy, 5, 1), 0, "and none arriving at one", 1e-6);
     // Nothing near an end: refused.
-    var none = cadkit.sketch.edit.SketchOperations.blend(editor, 50, 50, 9.9, 3.9, 0.05, "g1");
+    var none = SketchOperations.blend(editor, 50, 50, 9.9, 3.9, 0.05, "g1");
     check(!none.ok, "no end under the first click");
     check(editor.undo() && editor.keyDown("j") && editor.tool().name() == "blend", "j picks the blend tool");
     // From the end of an arc: the blend takes up the arc's curvature (radius 5, counterclockwise: 1/5).
@@ -386,7 +388,7 @@ class SketchSplineSmoke {
       .addConstraint(SketchConstraint.fixed("fl0", "l0")).addConstraint(SketchConstraint.fixed("fl1",
       "l1")).addConstraint(SketchConstraint.radius("r", "quarter", 5));
     var arcEditor = new SketchEditor(round);
-    var arcBlend = cadkit.sketch.edit.SketchOperations.blend(arcEditor, 0.1, 5.1, -12.1, 9.1, 0.05, "g2");
+    var arcBlend = SketchOperations.blend(arcEditor, 0.1, 5.1, -12.1, 9.1, 0.05, "g2");
     check(arcBlend.ok, "blend from an arc: " + arcBlend.message);
     var joiner:SketchEntity = splineOf(arcEditor) ?? throw new Exception("Missing joiner");
     var s3 = solvedOf(arcEditor);
@@ -397,9 +399,10 @@ class SketchSplineSmoke {
 
   static function splineOf(editor:SketchEditor):Null<SketchEntity> {
     var found:Null<SketchEntity> = null;
-    for (entity in editor.sketch().entities())
+    for (entity in editor.sketch().entities()) {
       if (entity.kind == "spline")
         found = entity;
+    }
     return found;
   }
 
@@ -470,9 +473,10 @@ class SketchSplineSmoke {
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
-    for (entity in loaded.sketch().entities())
+    for (entity in loaded.sketch().entities()) {
       if (entity.id == "curve")
         found = entity;
+    }
     var spline:SketchEntity = found ?? throw new Exception("Missing spline");
     check(spline.kind == "spline" && spline.degree == 3 && spline.controls.join(",") == "q0,q1,q2,q3,q4,q5",
       "the spline survives a save");

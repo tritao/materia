@@ -80,9 +80,13 @@ class OpeningPreview implements Stateful<PreviewState> {
       box(0, -o.sillProjection, z - o.sillThickness, width, wall + o.sillProjection, o.sillThickness, trim);
       final thickness = o.panelDepth(d);
       if (o.sliding()) {
-        for (i in 0...2) box(o.trackStart(i), start + d * (i == 0 ? 0.25 : 0.75) - thickness / 2,
-          base, o.clearWidth() / 2, thickness, span, panel);
-      } else box(f, start + (d - thickness) / 2, base, o.clearWidth(), thickness, span, panel);
+        for (i in 0...2) {
+          box(o.trackStart(i), start + d * (i == 0 ? 0.25 : 0.75) - thickness / 2,
+            base, o.clearWidth() / 2, thickness, span, panel);
+        }
+      } else {
+        box(f, start + (d - thickness) / 2, base, o.clearWidth(), thickness, span, panel);
+      }
       box(0, start, z, f, d, o.height - f, frame);
       box(width - f, start, z, f, d, o.height - f, frame);
       box(0, start, top - f, width, d, f, frame);
@@ -115,9 +119,10 @@ class OpeningPreview implements Stateful<PreviewState> {
           box(strip.x, strip.y, strip.z, strip.width, strip.depth, strip.height,
             OpeningFields.finish(o.materials?.threshold, joinery.thresholdFinish));
         }
-        for (item in joinery.casing(o, wall))
+        for (item in joinery.casing(o, wall)) {
           box(item.x, item.y, item.z, item.width, item.depth, item.height,
             OpeningFields.finish(o.materials?.casing, joinery.finish));
+        }
       }
     });
     return node;

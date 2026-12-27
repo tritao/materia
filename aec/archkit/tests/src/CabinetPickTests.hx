@@ -36,22 +36,24 @@ function pick(plan:Plan, x:Float, y:Float):String return PlanDrawing.element(pla
 
 /** The plan footprint must stay on the panels that the 3D model builds. */
 @:test function footprintMatchesBuiltCabinets():Void {
-  for (vertical in [false, true]) for (side in ["positive", "negative"]) {
-    final storey = kitchen(vertical, side).levels[0], wall = storey.walls[0];
-    var start = Math.POSITIVE_INFINITY, end = Math.NEGATIVE_INFINITY;
-    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-    for (part in BaseCabinets.parts(wall, storey)) {
-      final c = part.component;
-      start = Math.min(start, wall.startTrim + c.along);
-      end = Math.max(end, wall.startTrim + c.along + c.width);
-      low = Math.min(low, c.offset - c.depth / 2);
-      high = Math.max(high, c.offset + c.depth / 2);
+  for (vertical in [false, true]) {
+    for (side in ["positive", "negative"]) {
+      final storey = kitchen(vertical, side).levels[0], wall = storey.walls[0];
+      var start = Math.POSITIVE_INFINITY, end = Math.NEGATIVE_INFINITY;
+      var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+      for (part in BaseCabinets.parts(wall, storey)) {
+        final c = part.component;
+        start = Math.min(start, wall.startTrim + c.along);
+        end = Math.max(end, wall.startTrim + c.along + c.width);
+        low = Math.min(low, c.offset - c.depth / 2);
+        high = Math.max(high, c.offset + c.depth / 2);
+      }
+      final area = PlanDrawing.cabinets(wall) ?? throw new Exception("Missing cabinet footprint");
+      // A wall's offsets run along its left normal, which points west from a vertical wall.
+      Expect.equal(area.west, vertical ? -high : start);
+      Expect.equal(area.east, vertical ? -low : end);
+      Expect.equal(area.south, vertical ? start : low);
+      Expect.equal(area.north, vertical ? end : high);
     }
-    final area = PlanDrawing.cabinets(wall) ?? throw new Exception("Missing cabinet footprint");
-    // A wall's offsets run along its left normal, which points west from a vertical wall.
-    Expect.equal(area.west, vertical ? -high : start);
-    Expect.equal(area.east, vertical ? -low : end);
-    Expect.equal(area.south, vertical ? start : low);
-    Expect.equal(area.north, vertical ? end : high);
   }
 }

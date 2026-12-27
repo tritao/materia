@@ -14,9 +14,13 @@ class RingCompliance {
   public final stiffness:Float;
   public final basis:String;
   public function new(radius:Float, wall:Float, width:Float, youngs:Float, supportStiffness:Float, basis:String) {
-    for (v in [radius, wall, width, youngs]) if (!Math.isFinite(v) || v <= 0) throw "invalid ring geometry/material";
+    for (v in [radius, wall, width, youngs]) {
+      if (!Math.isFinite(v) || v <= 0) throw "invalid ring geometry/material";
+    }
     if (wall >= radius / 5 || !Math.isFinite(supportStiffness) || supportStiffness < 0
-      || basis == null || basis == "") throw "thin ring needs explicit support stiffness and basis";
+      || basis == null || basis == "") {
+      throw "thin ring needs explicit support stiffness and basis";
+    }
     this.radius = radius;
     this.wall = wall;
     this.width = width;
@@ -30,7 +34,7 @@ class RingCompliance {
     if (!Math.isFinite(force) || force < 0) throw "invalid radial ring load";
     return force / stiffness;
   }
-  public function source(part:String, force:Float->Float):HobbingErrorSource {
+  public function source(part:String, force:(Float) -> Float):HobbingErrorSource {
     var source = HobbingErrorSource.wall(part, stiffness, force);
     return new HobbingErrorSource(source.id,
       part,

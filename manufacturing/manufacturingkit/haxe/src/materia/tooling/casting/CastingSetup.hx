@@ -15,7 +15,9 @@ class CoreStrategies {
     CoreStrategy.Unsupported
   ];
   public static function read(token:String):CoreStrategy {
-    for (strategy in values()) if ((strategy:String) == token) return strategy;
+    for (strategy in values()) {
+      if ((strategy:String) == token) return strategy;
+    }
     throw "Invalid casting rule strategy: " + token;
   }
 }

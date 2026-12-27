@@ -72,12 +72,14 @@ class UiRenderProfileHost implements std.Disposable {
         size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       }
       if (size.status != Result.Ok || size.out_width != (width * scale.out_scale).toInt() || size.out_height
-        != (height * scale.out_scale).toInt()) throw "GPU profiling requires the full-sized framebuffer";
+        != (height * scale.out_scale).toInt()) {
+        throw "GPU profiling requires the full-sized framebuffer";
+      }
       renderer = Renderer.create();
       return new UiRenderProfileHost(runtime, surface, renderer, width, height,
         size.out_width, size.out_height, scale.out_scale);
     } catch (error:Exception) {
-      if (renderer != null) renderer.dispose();
+      renderer?.dispose();
       runtime.dispose();
       throw error;
     }

@@ -28,7 +28,9 @@ class CollisionFixture {
 
   public function mechanism(name:String, link:String, vertices:Array<Float>, tool:Bool = false):Void {
     var index = -1;
-    for (i in 0...arm.robot.links.length) if (arm.robot.links[i].id == link) index = i;
+    for (i in 0...arm.robot.links.length) {
+      if (arm.robot.links[i].id == link) index = i;
+    }
     if (index < 0) throw 'Fixture hull "$name" has unknown link "$link"';
     hulls.push({
       hull: new RobotLinkShape(index,
@@ -43,7 +45,7 @@ class CollisionFixture {
       ?pose:Transform3):Void fixtures.push({
         name: name,
         vertices: vertices,
-        pose: pose == null ? Transform3.identity() : pose,
+        pose: pose ?? Transform3.identity(),
         work: work
       });
 

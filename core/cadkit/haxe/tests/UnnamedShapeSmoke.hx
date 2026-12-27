@@ -6,9 +6,9 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 
 /**
-	Shapes without names: booleans, multi-tool cuts, placements and clones of unnamed shapes stay unnamed (their faces answer
-	only weak index names), a boolean with one named input still names its result, and shape bytes keep the state.
-*/
+  Shapes without names: booleans, multi-tool cuts, placements and clones of unnamed shapes stay unnamed (their faces answer
+  only weak index names), a boolean with one named input still names its result, and shape bytes keep the state.
+ */
 class UnnamedShapeSmoke {
   public static function run():Void {
     var a = Shape.box(10, 10, 10), b = moved(Shape.box(10, 10, 10), 5);
@@ -90,7 +90,9 @@ class UnnamedShapeSmoke {
       placedNamed,
       restored,
       translatedNamed
-    ]) shape.close();
+    ]) {
+      shape.close();
+    }
     for (shape in transforms) shape.close();
     stamped.close();
   }
@@ -109,7 +111,9 @@ class UnnamedShapeSmoke {
 
   static function strongCount(shape:Shape):Int {
     var count = 0;
-    for (name in shape.elementNames(CadKit.ShapeKind.Face)) if (ElementNames.isStrong(name)) count++;
+    for (name in shape.elementNames(CadKit.ShapeKind.Face)) {
+      if (ElementNames.isStrong(name)) count++;
+    }
     return count;
   }
 

@@ -126,7 +126,9 @@ class SketchSceneTests {
       "tool letters do not fire while typing a number");
     check(scene.sketchKey("Enter") && scene.sketchEditingDimension() == null, "Enter sets the value and ends the edit");
     var edited:Null<SketchAnnotation> = null;
-    for (item in scene.sketchAnnotations(0.1)) if (item.constraintId == radiusId) edited = item;
+    for (item in scene.sketchAnnotations(0.1)) {
+      if (item.constraintId == radiusId) edited = item;
+    }
     check(edited != null && edited.label == "12", "the radius is now 12");
     check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchKey("0") && scene.sketchKey("Enter")
       && scene.sketchEditingDimension() == radiusId && scene.sketchDimensionError() != "",
@@ -149,8 +151,12 @@ class SketchSceneTests {
 
     var wide = scene.sketchAnnotations(1.0);
     var nearAnn:Null<SketchAnnotation> = null, farAnn:Null<SketchAnnotation> = null;
-    for (item in found) if (item.constraintId == radiusId) nearAnn = item;
-    for (item in wide) if (item.constraintId == radiusId) farAnn = item;
+    for (item in found) {
+      if (item.constraintId == radiusId) nearAnn = item;
+    }
+    for (item in wide) {
+      if (item.constraintId == radiusId) farAnn = item;
+    }
     check(nearAnn != null && farAnn != null
       && Math.abs(farAnn.x - farAnn.lines[0]) > Math.abs(nearAnn.x - nearAnn.lines[0]),
       "offsets scale with the pixel size, so a dimension keeps its size on screen");

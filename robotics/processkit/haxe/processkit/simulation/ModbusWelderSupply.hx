@@ -12,15 +12,15 @@ import robotkit.runtime.RobotRuntime;
 class ModbusWelderSupply implements SimulationWelderSupply {
   public final welder:WelderDeviceOwner;
   final bridge:WelderRuntimeBinding;
-  final clock:Void->Float;
-  final pollOwner:Bool->Void;
+  final clock:() -> Float;
+  final pollOwner:(Bool) -> Void;
 
   public function new(welder:WelderDeviceOwner,
       runtime:RobotRuntime,
       channels:WelderChannels,
       sensorId:String,
-      clock:Void->Float,
-      pollOwner:Bool->Void) {
+      clock:() -> Float,
+      pollOwner:(Bool) -> Void) {
     this.welder = welder;
     this.clock = clock;
     this.pollOwner = pollOwner;

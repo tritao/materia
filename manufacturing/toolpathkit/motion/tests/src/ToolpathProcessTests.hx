@@ -18,7 +18,6 @@ import std.Int64;
 import std.bytes.Bytes;
 import toolpathkit.tool.Tool;
 
-
 class ToolpathProcessTests extends ToolpathTestSupport {
   public function testPhysicalAssemblyCncBinding():Void {
     var gantry = new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80, 80));
@@ -60,10 +59,12 @@ class ToolpathProcessTests extends ToolpathTestSupport {
     check(blueprint.model.couplings.length == gantryCouplings.length,
       "physical gantry keeps every part-derived drive coupling");
     var hasTenMillimetreVertex = false,
-      linksValid = cadbridge.AssemblySimulationBridge.shapes(physical.model).length > 0;
-    for (hull in cadbridge.AssemblySimulationBridge.shapes(physical.model)) {
+      linksValid = AssemblySimulationBridge.shapes(physical.model).length > 0;
+    for (hull in AssemblySimulationBridge.shapes(physical.model)) {
       if (hull.link < 0 || hull.link >= blueprint.model.links.length) linksValid = false;
-      for (value in hull.shape.convexVertices()) if (Math.abs(value - 0.01) < 1e-12) hasTenMillimetreVertex = true;
+      for (value in hull.shape.convexVertices()) {
+        if (Math.abs(value - 0.01) < 1e-12) hasTenMillimetreVertex = true;
+      }
     }
     check(linksValid && hasTenMillimetreVertex, "physical assembly passes upstream hulls on their links in SI units");
     var cnc = new MotionCncRig("work", "x", "y", "z", 0.08);
@@ -88,52 +89,66 @@ class ToolpathProcessTests extends ToolpathTestSupport {
     var terminalSpeed = 0.0;
     for (coefficients in terminal.coefficients) {
       var speed = 0.0;
-      for (degree in 1...coefficients.length) speed += degree * coefficients[degree] * Math.pow(terminalSeconds,
-        degree - 1);
+      for (degree in 1...coefficients.length) {
+        speed += degree * coefficients[degree] * Math.pow(terminalSeconds,
+          degree - 1);
+      }
       terminalSpeed = Math.max(terminalSpeed, Math.abs(speed));
     }
     check(terminalSpeed <= 1e-6, 'physical gantry terminal polynomial ends at rest (speed=$terminalSpeed)');
     var maximumCouplingResidual = 0.0;
-    for (block in result.blocks) for (plan in block.plans) for (segment in plan.segments())
-      for (coupling in blueprint.model.couplings) {
-      var leader = -1, follower = -1;
-      for (joint in 0...blueprint.model.joints.length) {
-        if (blueprint.model.joints[joint].id == coupling.leader) leader = joint;
-        if (blueprint.model.joints[joint].id == coupling.follower) follower = joint;
+    for (block in result.blocks) {
+      for (plan in block.plans) {
+        for (segment in plan.segments()) {
+          for (coupling in blueprint.model.couplings) {
+            var leader = -1, follower = -1;
+            for (joint in 0...blueprint.model.joints.length) {
+              if (blueprint.model.joints[joint].id == coupling.leader) leader = joint;
+              if (blueprint.model.joints[joint].id == coupling.follower) follower = joint;
+            }
+            // Bound the continuous position residual on normalized time [0, 1].
+            // Raw coefficients have different units and become large on short spans.
+            var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
+            var timePower = 1.0;
+            var residualBound = 0.0;
+            for (degree in 0...segment.coefficients[leader].length) {
+              residualBound += Math.abs(segment.coefficients[follower][degree]
+                - coupling.ratio * segment.coefficients[leader][degree] - (degree == 0 ? coupling.offset : 0.0))
+                * timePower;
+              timePower *= seconds;
+            }
+            maximumCouplingResidual = Math.max(maximumCouplingResidual, residualBound);
+          }
+        }
       }
-      // Bound the continuous position residual on normalized time [0, 1].
-      // Raw coefficients have different units and become large on short spans.
-      var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
-      var timePower = 1.0;
-      var residualBound = 0.0;
-      for (degree in 0...segment.coefficients[leader].length) {
-        residualBound += Math.abs(segment.coefficients[follower][degree]
-          - coupling.ratio * segment.coefficients[leader][degree] - (degree == 0 ? coupling.offset : 0.0)) * timePower;
-        timePower *= seconds;
-      }
-      maximumCouplingResidual = Math.max(maximumCouplingResidual, residualBound);
     }
     check(maximumCouplingResidual <= 1e-6,
       'physical gantry path preserves coupling polynomial (residual=$maximumCouplingResidual)');
-    for (block in result.blocks) for (plan in block.plans) {
-      var segments = plan.segments();
-      for (first in [0, 75, 150, 225]) if (first < segments.length) {
-        var state = plan.evaluate(Int64.toFloat(segments[first].timeFromStartNs) * 1e-9);
-        for (coupling in blueprint.model.couplings) {
-          var leader = -1, follower = -1;
-          for (joint in 0...blueprint.model.joints.length) {
-            if (blueprint.model.joints[joint].id == coupling.leader) leader = joint;
-            if (blueprint.model.joints[joint].id == coupling.follower) follower = joint;
+    for (block in result.blocks) {
+      for (plan in block.plans) {
+        var segments = plan.segments();
+        for (first in [0, 75, 150, 225]) {
+          if (first < segments.length) {
+            var state = plan.evaluate(Int64.toFloat(segments[first].timeFromStartNs) * 1e-9);
+            for (coupling in blueprint.model.couplings) {
+              var leader = -1, follower = -1;
+              for (joint in 0...blueprint.model.joints.length) {
+                if (blueprint.model.joints[joint].id == coupling.leader) leader = joint;
+                if (blueprint.model.joints[joint].id == coupling.follower) follower = joint;
+              }
+              check(Math.abs(state.accelerations[follower] - coupling.ratio * state.accelerations[leader]) < 1e-6,
+                'physical gantry chunk acceleration follows coupling at $first');
+            }
           }
-          check(Math.abs(state.accelerations[follower] - coupling.ratio * state.accelerations[leader]) < 1e-6,
-            'physical gantry chunk acceleration follows coupling at $first');
         }
       }
     }
     result.dispose();
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
-      ProcessEventValue.Analog(0.0)));
+      "spindle.direction"]) {
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+        ProcessEventValue.Analog(0.0)));
+    }
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobotAtPose(blueprint.runtime, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], null);
@@ -167,8 +182,9 @@ class ToolpathProcessTests extends ToolpathTestSupport {
   }
 
   public function testCncProgramBinding():Void {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.1,
       0.4);
     var cnc = new MotionCncRig("work", "x", "y", "z", 0.08);
@@ -223,10 +239,12 @@ class ToolpathProcessTests extends ToolpathTestSupport {
     var deterministic = cncTrial(false);
     var repeated = cncTrial(false);
     check(deterministic.length == repeated.length, "CNC simulated run has deterministic sample count");
-    for (index in 0...deterministic.length) near(deterministic[index],
-      repeated[index],
-      'CNC deterministic sample $index',
-      1e-9);
+    for (index in 0...deterministic.length) {
+      near(deterministic[index],
+        repeated[index],
+        'CNC deterministic sample $index',
+        1e-9);
+    }
     var device = cncTrial(true);
     check(device.length > 0, "CNC program runs through virtual steppers");
     var disconnected = cncTrial(true, true);

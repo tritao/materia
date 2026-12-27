@@ -30,7 +30,7 @@ class HotWirePostTests {
 
   static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -72,53 +72,61 @@ class HotWirePostTests {
         'Posted $flavour imports without diagnostics: ${[for (d in result.diagnostics) d.toString()]}');
       check((flavour == MarlinFoam || text.contains("G93")) && !text.contains("G2 ") && !text.contains("G3 "),
         "paired arcs use bounded synchronized chords");
-      if (flavour == LinuxCnc) check(text.contains("(AXIS,XY_Z_POS,-750)")
-        && text.contains("(AXIS,UV_Z_POS,750)"),
-        "LinuxCNC preview receives actual tower plane separation");
-      else if (flavour == Mach3) check(text.contains(" Z") && text.contains(" A"),
-        "Mach3 uses the configured linear ZA right tower");
+      if (flavour == LinuxCnc) {
+        check(text.contains("(AXIS,XY_Z_POS,-750)")
+          && text.contains("(AXIS,UV_Z_POS,750)"),
+          "LinuxCNC preview receives actual tower plane separation");
+      }
+      else if (flavour == Mach3) {
+        check(text.contains(" Z") && text.contains(" A"),
+          "Mach3 uses the configured linear ZA right tower");
+      }
       if (settings.needsMotionFlush()) {
         var lines = text.split("\n"), moves = 0;
         check(!text.contains("G61"), "compatibility G61 is not used as an exact-stop guarantee");
-        for (i in 0...lines.length) if (lines[i].startsWith("G0 ") || lines[i].startsWith("G1 ")) {
-          moves++;
-          check(i + 1 < lines.length && lines[i + 1] == "G4 P0",
-            "every motion drains the firmware planner before another block can blend");
+        for (i in 0...lines.length) {
+          if (lines[i].startsWith("G0 ") || lines[i].startsWith("G1 ")) {
+            moves++;
+            check(i + 1 < lines.length && lines[i + 1] == "G4 P0",
+              "every motion drains the firmware planner before another block can blend");
+          }
         }
         check(moves > 0, "flush test covers exported motion");
       }
       var elapsed = 0.0, dwells = 0.0, heat = -1.0, stops = 0, count = 0;
       var frame = ToolpathFrame.of(program), nominal = [for (curve in curves) RuledGeometry.length(curve) / 0.01];
-      for (op in result.program.ops) switch op {
-        case Heat(_, Power(watts), _, _):
-          heat = watts;
-        case Dwell(seconds, _):
-          dwells += seconds;
-        case ProgramStop(_):
-          stops++;
-          near(heat, 0, 1e-8, "removal stop stays unpowered");
-        case Move(Cut, geometry, speed, _, _):
-          near(heat, 25, 1e-8, "every exported cut retains wire power");
-          var length = RuledGeometry.length(geometry), duration = length / speed;
-          for (sample in 0...9) {
-            var f = sample / 8, t = elapsed + duration * f, index = t < nominal[0] ? 0 : 1;
-            var distance = Math.max(0,
-              Math.min(RuledGeometry.length(curves[index]), (t - (index == 0 ? 0 : nominal[0])) * 0.01));
-            var expected = frame.wirePoints(curves[index], distance);
-            var actual = settings.frame.pointsAt(geometry, sample == 8 ? length : length * f);
-            for (y in [expected.a.y, expected.b.y, settings.left.y, settings.right.y]) {
-              function at(pair:StationPoints):Vec3 {
-                var share = (y - pair.a.y) / (pair.b.y - pair.a.y);
-                return p(pair.a.x + share * (pair.b.x - pair.a.x), y, pair.a.z + share * (pair.b.z - pair.a.z));
+      for (op in result.program.ops) {
+        switch op {
+          case Heat(_, Power(watts), _, _):
+            heat = watts;
+          case Dwell(seconds, _):
+            dwells += seconds;
+          case ProgramStop(_):
+            stops++;
+            near(heat, 0, 1e-8, "removal stop stays unpowered");
+          case Move(Cut, geometry, speed, _, _):
+            near(heat, 25, 1e-8, "every exported cut retains wire power");
+            var length = RuledGeometry.length(geometry), duration = length / speed;
+            for (sample in 0...9) {
+              var f = sample / 8, t = elapsed + duration * f, index = t < nominal[0] ? 0 : 1;
+              var distance = Math.max(0,
+                Math.min(RuledGeometry.length(curves[index]), (t - (index == 0 ? 0 : nominal[0])) * 0.01));
+              var expected = frame.wirePoints(curves[index], distance);
+              var actual = settings.frame.pointsAt(geometry, sample == 8 ? length : length * f);
+              for (y in [expected.a.y, expected.b.y, settings.left.y, settings.right.y]) {
+                function at(pair:StationPoints):Vec3 {
+                  var share = (y - pair.a.y) / (pair.b.y - pair.a.y);
+                  return p(pair.a.x + share * (pair.b.x - pair.a.x), y, pair.a.z + share * (pair.b.z - pair.a.z));
+                }
+                var wanted = at(expected), found = at(actual);
+                check(wanted.distanceTo(found) <= options.tolerance,
+                  '$flavour posted chord stays inside tolerance at face/tower plane $y');
               }
-              var wanted = at(expected), found = at(actual);
-              check(wanted.distanceTo(found) <= options.tolerance,
-                '$flavour posted chord stays inside tolerance at face/tower plane $y');
             }
-          }
-          elapsed += duration;
-          count++;
-        case _:
+            elapsed += duration;
+            count++;
+          case _:
+        }
       }
       check(count > 20, "curved path is subdivided");
       check(stops == 1, "indexed removal stop survives posting");
@@ -141,10 +149,12 @@ class HotWirePostTests {
       var machineCode = HotWireWriter.write(machineProgram, controller, from);
       var importedMachine = CncCompiler.compileHotWire(machineCode, controller, from);
       check(importedMachine.diagnostics.length == 0, "posted machine move imports cleanly");
-      for (op in importedMachine.program.ops) if (op is Move(Cut, g, _, _, _)) {
-        var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
-        near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
-        near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
+      for (op in importedMachine.program.ops) {
+        if (op is Move(Cut, g, _, _, _)) {
+          var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
+          near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
+          near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
+        }
       }
       var slow = new ToolpathProgram([Move(Cut, geometry, 1e-12, 0, source)],
         new ToolLibrary(),
@@ -181,7 +191,9 @@ class HotWirePostTests {
       var imported = CncCompiler.compileHotWire(HotWireWriter.write(program, controller, at[0]), controller, at[0]);
       check(imported.diagnostics.length == 0, '$flavour corner modes import cleanly');
       var found:Array<Float> = [];
-      for (op in imported.program.ops) if (op is Move(Cut, _, _, tolerance, _)) found.push(tolerance);
+      for (op in imported.program.ops) {
+        if (op is Move(Cut, _, _, tolerance, _)) found.push(tolerance);
+      }
       return found;
     }
     function expect(actual:Array<Float>, wanted:Array<Float>, message:String):Void {

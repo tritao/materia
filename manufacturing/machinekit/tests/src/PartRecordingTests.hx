@@ -52,7 +52,7 @@ class PartRecordingTests {
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
     try action() catch (error:Exception) message = '$error';
-    check(message != null && message.indexOf(expected) >= 0, '$what: got "$message", expected "$expected"');
+    check(message != null && message.contains(expected), '$what: got "$message", expected "$expected"');
   }
 
   static function volume(part:MachineComponent):Float {
@@ -75,7 +75,9 @@ class PartRecordingTests {
   }
 
   static function missesOf(memo:String):Int {
-    for (table in machinekit.cache.Memos.all()) if (table.name == memo) return table.misses;
+    for (table in machinekit.cache.Memos.all()) {
+      if (table.name == memo) return table.misses;
+    }
     throw 'PartRecordingTests: no memo "$memo"';
   }
 
@@ -84,8 +86,12 @@ class PartRecordingTests {
     var lengths = [for (i in 0...100) 200.0 + i], solids = missesOf("recorded-geometry");
     function part(length:Float):MachineComponent return RecordedTestPlate.recipeType()
       .create(new ComponentValues().setNumber("length", length));
-    for (_ in 0...2) for (length in lengths) check(Math.abs(volume(part(length)) - (length * 80 - 30 * 40) * 10) < 1e-6,
-      "a kept solid is the part's own");
+    for (_ in 0...2) {
+      for (length in lengths) {
+        check(Math.abs(volume(part(length)) - (length * 80 - 30 * 40) * 10) < 1e-6,
+          "a kept solid is the part's own");
+      }
+    }
     check(missesOf("recorded-geometry") - solids == lengths.length, "a machine's parts all stay kept");
     var histories = missesOf("recorded-history");
     for (length in lengths) {
@@ -137,7 +143,7 @@ class PartRecordingTests {
     var document = drilled.recording();
     if (document == null) throw "PartRecordingTests: no recording";
     var text = machinekit.component.PartRecordings.encoded(document);
-    check(text.indexOf('"group":"Fasteners"') >= 0 && text.indexOf('"type":"holes"') >= 0,
+    check(text.contains('"group":"Fasteners"') && text.contains('"type":"holes"'),
       "holes recorded as the Fasteners step");
     check(drilled.derivedRouteHoles().length == 1, "the hole table reads the same hole");
     check(drilled.geometryKey() != plate.geometryKey(), "machining changes the recording and its key");
@@ -154,7 +160,7 @@ class PartRecordingTests {
     check(histories.length == 1 && histories[0].occurrence == "plate", "one history, for the plate occurrence");
     var labels = [for (row in sources.features) row.label];
     for (label in ["Stock plate", "Front window", "Fasteners · Derived holes"])
-      check(labels.indexOf(label) >= 0, 'source row "$label" in ${labels.join(", ")}');
+      check(labels.contains(label), 'source row "$label" in ${labels.join(", ")}');
     for (row in sources.features) check(row.faces.length > 0, 'step "${row.label}" names the faces it made');
     // Two identical plates share one definition: the history is saved once, and both occurrences list its steps.
     var pair = new MachineAssembly();
@@ -166,7 +172,7 @@ class PartRecordingTests {
     if (pairHistories == null || pairSources == null) throw "PartRecordingTests: the pair has no histories or sources";
     check(pairHistories.length == 1, 'one saved history for the shared definition, not ${pairHistories.length}');
     for (occurrence in ["left", "right"])
-      check(pairSources.features.filter(row -> row.occurrence == occurrence).length > 0, '$occurrence lists the steps');
+      check(pairSources.features.any(row -> row.occurrence == occurrence), '$occurrence lists the steps');
 
     println("PartRecordingTests: recorded geometry, parameter rules, derived holes and scene histories pass");
   }

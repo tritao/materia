@@ -49,7 +49,7 @@ class SceneRenderer implements std.Disposable {
 
   /** Compiles, refreshes, or incrementally updates the plan, then executes it. */
   public function render(snapshot:SceneSnapshot,
-      view:SceneView, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
+      view:SceneView, ?changes:ChangeSet):nkscene_render_execution_stats {
     ensureLive();
     var plan = prepare(snapshot, view, changes);
     var snapshotValue = snapshot.nativeHandle();
@@ -130,9 +130,13 @@ class SceneRenderer implements std.Disposable {
       faces:Bytes):Void {
     ensureLive();
     if (width <= 0 || height <= 0
-      || width > (536870911 / height).toInt()) throw "Surface capture dimensions are invalid";
+      || width > (536870911 / height).toInt()) {
+      throw "Surface capture dimensions are invalid";
+    }
     if (objects.length != width * height * 4
-      || faces.length != width * height * 4) throw "Surface capture buffers have the wrong size";
+      || faces.length != width * height * 4) {
+      throw "Surface capture buffers have the wrong size";
+    }
     var plan = prepare(snapshot, view, null);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_surface_ids(executor.borrow(),
       plan.borrow(),
@@ -166,7 +170,7 @@ class SceneRenderer implements std.Disposable {
       clearGreen:Float = 0.035,
       clearBlue:Float = 0.055,
       clearAlpha:Float = 1.0,
-      ?changes:Null<ChangeSet>):SurfaceFrameStep {
+      ?changes:ChangeSet):SurfaceFrameStep {
     ensureLive();
     if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
     if (sampleCount < 1) throw "Sample count must be at least one";

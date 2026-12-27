@@ -12,7 +12,7 @@ class HotWireMaterialTests {
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-12, '$message: $actual versus $expected');
 
-  static function refuses(action:Void->Void, message:String):Void {
+  static function refuses(action:() -> Void, message:String):Void {
     var caught = false;
     try action() catch (_:Exception) caught = true;
     check(caught, message);
@@ -32,7 +32,7 @@ class HotWireMaterialTests {
     near(material.kerf(0, 0), 0, "unpowered wire has no thermal kerf");
     near(material.kerf(20, 0), material.maxKerf, "powered dwell is bounded");
     near(material.kerf(20, 1e-300), material.maxKerf, "near-zero speed is bounded");
-    near(material.kerf(1e300, 1e-300), material.maxKerf, "large energy ratio saturates");
+    near(material.kerf(1e200, 1e-300), material.maxKerf, "large energy ratio saturates");
     var floor = new HotWireMaterial("floor", 0, 1e-8, 0.0001, 0.003);
     near(floor.kerf(1, 1), floor.minKerf, "positive heat has minimum kerf");
     var a = new KerfMeasurement(0.005, 20, fast);

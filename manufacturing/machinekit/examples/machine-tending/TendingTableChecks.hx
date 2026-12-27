@@ -24,7 +24,7 @@ class TendingTableChecks {
     if (!ok) throw message;
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 0.001, message + ': $a != $b');
-  static function rejects(build:Void->Void, message:String):Void {
+  static function rejects(build:() -> Void, message:String):Void {
     var failed = false;
     try build() catch (_:Exception) failed = true;
     check(failed, message);
@@ -71,8 +71,12 @@ class TendingTableChecks {
       "Semantic table subassemblies");
     for (entry in components) check(entry.id.indexOf("/") > 0, "Every table part has assembly ownership");
     var connectionParts = 0;
-    for (occurrence in table.definition().occurrences) if (occurrence.includePath
-      == "upper-frame/connections/upper-bracket-left-front-0") connectionParts++;
+    for (occurrence in table.definition().occurrences) {
+      if (occurrence.includePath
+        == "upper-frame/connections/upper-bracket-left-front-0") {
+        connectionParts++;
+      }
+    }
     check(connectionParts == 5, "Connection owns its angle and four fastener parts");
     var bom = table.billOfMaterials();
     var total = 0;
@@ -99,13 +103,15 @@ class TendingTableChecks {
       "Two fasteners per bracket, four top fasteners and optional brace pair");
     check(feet == 4 && angles == angleCount, "Four threaded feet and sixteen drilled angles");
     var state = new AssemblyState(table.definition());
-    for (entry in components) if (entry.id.endsWith("-screw")) {
-      var nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
-      var head = state.worldPose(entry.id), nut = state.worldPose(nutId);
-      var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);
-      near(local.x, 0, "Nut and screw share an axis");
-      near(local.y, 0, "Nut and screw share an axis");
-      check(local.z < 0, "Nut is behind the bearing face");
+    for (entry in components) {
+      if (entry.id.endsWith("-screw")) {
+        var nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
+        var head = state.worldPose(entry.id), nut = state.worldPose(nutId);
+        var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);
+        near(local.x, 0, "Nut and screw share an axis");
+        near(local.y, 0, "Nut and screw share an axis");
+        check(local.z < 0, "Nut is behind the bearing face");
+      }
     }
     check(components.length == 12 + baseCuts.length + angleCount + 4 + 4 + 1 + 2 * bolts + (table.rearBrace
       ? 1 : 0) + (table.hasOutriggers ? 4 : 0),
@@ -131,29 +137,35 @@ class TendingTableChecks {
     }
     // Exercise each unique manufactured definition, not every copy of the same bolt.
     var seen:Map<String, Bool> = [];
-    for (entry in components) if (!seen.exists(entry.component.designation)) {
-      seen.set(entry.component.designation, true);
-      var part = entry.component.geometry(Preview), volume = part.volume();
-      check(volume > 0, 'Positive CAD volume: ${entry.id}');
-      if ((entry.component is TableAngle)) {
-        var angle = cast(entry.component, TableAngle);
-        near(volume,
-          (2 * s
-          * angle.width * angle.thickness - angle.width * angle.thickness * angle.thickness) - 2 * Math.PI
-          * Math.pow(angle.hole / 2,
-          2) * angle.thickness,
-          "Both angle mounting holes cut through the plates");
+    for (entry in components) {
+      if (!seen.exists(entry.component.designation)) {
+        seen.set(entry.component.designation, true);
+        var part = entry.component.geometry(Preview), volume = part.volume();
+        check(volume > 0, 'Positive CAD volume: ${entry.id}');
+        if ((entry.component is TableAngle)) {
+          var angle = cast(entry.component, TableAngle);
+          near(volume,
+            (2 * s
+            * angle.width * angle.thickness - angle.width * angle.thickness * angle.thickness) - 2 * Math.PI
+            * Math.pow(angle.hole / 2,
+            2) * angle.thickness,
+            "Both angle mounting holes cut through the plates");
+        }
+        if ((entry.component is TableTop)) {
+          var expected = table.width * table.depth * table.topThickness;
+          for (m in table.topMounts()) {
+            expected -= Math.PI * (m.clearance * m.clearance
+              * table.topThickness + (m.counterbore * m.counterbore - m.clearance * m.clearance) * m.depth) / 4;
+          }
+          near(volume, expected, "Four through holes with flush screw counterbores");
+        }
+        if ((entry.component is TableSlotNut)) {
+          near(volume,
+            (h.nutLength * h.nutWidth - Math.PI * Math.pow(h.screwSpec().diameter / 2, 2)) * h.nutThickness,
+            "Slot nut is threaded through");
+        }
+        part.close();
       }
-      if ((entry.component is TableTop)) {
-        var expected = table.width * table.depth * table.topThickness;
-        for (m in table.topMounts()) expected -= Math.PI * (m.clearance * m.clearance
-          * table.topThickness + (m.counterbore * m.counterbore - m.clearance * m.clearance) * m.depth) / 4;
-        near(volume, expected, "Four through holes with flush screw counterbores");
-      }
-      if ((entry.component is TableSlotNut)) near(volume,
-        (h.nutLength * h.nutWidth - Math.PI * Math.pow(h.screwSpec().diameter / 2, 2)) * h.nutThickness,
-        "Slot nut is threaded through");
-      part.close();
     }
     var adjustment = table.footAdjustment();
     check(adjustment.minimum < adjustment.nominal && adjustment.maximum > adjustment.nominal,
@@ -167,22 +179,28 @@ class TendingTableChecks {
     noClash(table, bracket + "-rail-screw", bracket + "-rail-nut");
     noClash(table, "top-mount--1--1-screw", "top", true);
     noClash(table, "top-mount--1--1-nut", "upper-cross--1", true);
-    if (!table.hasOutriggers) noClash(table, "foot--1--1", "leg--1--1");
+    if (!table.hasOutriggers) {
+      noClash(table, "foot--1--1", "leg--1--1");
+    }
     else {
       noClash(table, "foot--1--1", "foot-plate--1--1");
       noClash(table, "foot-locknut--1--1", "foot-plate--1--1", true);
       noClash(table, "foot-plate--1--1", "base-side--1", true);
       noClash(table, "foot-plate--1--1-mount--1-screw", "foot-plate--1--1", true);
       noClash(table, "foot-plate--1--1-mount--1-nut", "base-side--1", true);
-      for (cut in crossCuts) for (ix in [-1, 1]) {
-        var joint = 'base-joint-${cut.name.substr("base-cross-".length)}-$ix';
-        noClash(table, joint + "-leg-nut", 'base-side-$ix', true);
-        noClash(table, joint + "-rail-nut", cut.name, true);
+      for (cut in crossCuts) {
+        for (ix in [-1, 1]) {
+          var joint = 'base-joint-${cut.name.substr("base-cross-".length)}-$ix';
+          noClash(table, joint + "-leg-nut", 'base-side-$ix', true);
+          noClash(table, joint + "-rail-nut", cut.name, true);
+        }
       }
-      for (ix in [-1, 1]) for (iy in [-1, 1]) {
-        var joint = 'post-base-$ix-$iy';
-        noClash(table, joint + "-leg-nut", 'leg-$ix-$iy', true);
-        noClash(table, joint + "-rail-nut", iy < 0 ? "base-cross-support-front" : "base-cross-support-back", true);
+      for (ix in [-1, 1]) {
+        for (iy in [-1, 1]) {
+          var joint = 'post-base-$ix-$iy';
+          noClash(table, joint + "-leg-nut", 'leg-$ix-$iy', true);
+          noClash(table, joint + "-rail-nut", iy < 0 ? "base-cross-support-front" : "base-cross-support-back", true);
+        }
       }
     }
     if (table.rearBrace) {
@@ -190,12 +208,16 @@ class TendingTableChecks {
       noClash(table, "rear-brace-0-nut", "leg--1-1", true);
     }
     check(table.machining().length == 4, "Foot thread machining instructions");
-    for (op in table.machining()) check(op.thread == h.footThread && op.depth > h.footEngagement,
-      "Tapped support matches foot thread");
+    for (op in table.machining()) {
+      check(op.thread == h.footThread && op.depth > h.footEngagement,
+        "Tapped support matches foot thread");
+    }
     var mounts = table.topMounts();
     check(mounts.length == 4, "Top machining pattern");
-    for (m in mounts) check(m.depth >= h.screwSpec().headHeight && table.topThickness - m.depth >= 2,
-      "Recess head while retaining plate thickness");
+    for (m in mounts) {
+      check(m.depth >= h.screwSpec().headHeight && table.topThickness - m.depth >= 2,
+        "Recess head while retaining plate thickness");
+    }
     var firstMount = mounts[0];
     mounts[0] = {
       x: 1e9,
@@ -286,20 +308,24 @@ class TendingTableChecks {
       check(table.baseWidth >= 0.7 * table.height && table.baseDepth >= 0.65 * table.height,
         "Footprint scales with support height");
       check(table.rearBrace && table.hasOutriggers, "Both banks have bracing and wide bases");
-      for (piece in table.collisionPieces()) for (v in 0...8) {
-        var p = AssemblyFrames.transformPoint(piece.frame,
-          piece.vertices[3 * v],
-          piece.vertices[3 * v + 1],
-          piece.vertices[3 * v + 2]);
-        if (piece.id != table.partPath("top")
-          && p.y < -table.depth / 2 + 100 - 0.001) check(p.z <= table.postBottom + 0.001,
-          "Only low base members extend into the front overhang");
+      for (piece in table.collisionPieces()) {
+        for (v in 0...8) {
+          var p = AssemblyFrames.transformPoint(piece.frame,
+            piece.vertices[3 * v],
+            piece.vertices[3 * v + 1],
+            piece.vertices[3 * v + 2]);
+          if (piece.id != table.partPath("top")
+            && p.y < -table.depth / 2 + 100 - 0.001) {
+            check(p.z <= table.postBottom + 0.001,
+              "Only low base members extend into the front overhang");
+          }
+        }
       }
     }
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/machine-tending").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent.length == 0) throw "Could not locate repository";
       root = parent;

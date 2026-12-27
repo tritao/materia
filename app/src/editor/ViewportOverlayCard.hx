@@ -22,10 +22,10 @@ import haxeon.ui.widgets.layout.Column;
  * (Scene Browser, view-angle controls, etc.).
  */
 class ViewportOverlayCard {
-  public static inline var MARGIN:Float = 10.0;
-  public static inline var SURFACE_ALPHA:Float = 0.84;
-  public static inline var BORDER_ALPHA:Float = 0.55;
-  public static inline var RADIUS:Float = 8.0;
+  public static inline final MARGIN:Float = 10.0;
+  public static inline final SURFACE_ALPHA:Float = 0.84;
+  public static inline final BORDER_ALPHA:Float = 0.55;
+  public static inline final RADIUS:Float = 8.0;
 
   /** Translucent Fusion-style rounded card with a 1px theme border. */
   public static function card(rows:Array<Keyed>,

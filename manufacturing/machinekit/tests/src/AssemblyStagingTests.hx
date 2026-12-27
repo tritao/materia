@@ -38,8 +38,9 @@ class AssemblyStagingTests {
       var after = new AssemblyState(stagedDef, scene.assemblyState);
       for (id in ["parent", "middle", "leaf"]) {
         var a = before.worldPose(id), b = after.worldPose(id);
-        for (delta in [a.x - b.x, a.y - b.y, a.z - b.z, a.qx - b.qx, a.qy - b.qy, a.qz - b.qz, a.qw - b.qw])
+        for (delta in [a.x - b.x, a.y - b.y, a.z - b.z, a.qx - b.qx, a.qy - b.qy, a.qz - b.qz, a.qw - b.qw]) {
           if (Math.abs(delta) > 1e-10) throw 'Staging "$freed" moved "$id"';
+        }
       }
       var record = scene.assemblyState;
       var refused = false;
@@ -92,8 +93,10 @@ class AssemblyStagingTests {
       var stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged screw scene lost its assembly definition";
       var after = new AssemblyState(stagedDef, scene.assemblyState);
-      for (id in ["leader-slide", "follower-slide"]) if (after.joint(id) != before.joint(id))
-        throw "Screw staging changed a coupled observed coordinate";
+      for (id in ["leader-slide", "follower-slide"]) {
+        if (after.joint(id) != before.joint(id))
+          throw "Screw staging changed a coupled observed coordinate";
+      }
       var expected = before.worldPose("template"), actual = after.worldPose("screw");
       if (Math.abs(expected.x - actual.x) + Math.abs(expected.y - actual.y) + Math.abs(expected.z - actual.z) > 1e-10)
         throw "Screw staging lost its named presenter pose";

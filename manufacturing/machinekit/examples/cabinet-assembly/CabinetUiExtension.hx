@@ -56,9 +56,11 @@ class CabinetUiExtension {
           switch id {
             case "next":
               var ready = run.ready();
-              if (ready.length > 0) run.complete(ready[0].id,
-                "walkthrough",
-                CabinetAssembly.demonstrationEvidence(ready[0]));
+              if (ready.length > 0) {
+                run.complete(ready[0].id,
+                  "walkthrough",
+                  CabinetAssembly.demonstrationEvidence(ready[0]));
+              }
             case "reset":
               run = new AssemblyRun(recipe, "walkthrough");
             case "rework":
@@ -85,13 +87,15 @@ class CabinetUiExtension {
       rows.push({key: "recovery", text: "Recovery: " + next.recovery});
     }
     rows.push({key: "fidelity", text: "Concept geometry; robot motion, tightening and electrical tests are pending."});
-    var active = next == null ? [] : next.parts, installed = new Map<String, Bool>();
-    for (id in completed) for (part in recipe.operation(id).parts) installed.set(part, true);
+    var active = next?.parts ?? [], installed = new Map<String, Bool>();
+    for (id in completed) {
+      for (part in recipe.operation(id).parts) installed.set(part, true);
+    }
     var colours:Array<CabinetUiColour> = [for (part in recipe.data.parts) {
       id: "project:" + part,
-      r: active.indexOf(part) >= 0 ? 1.0 : installed.exists(part) ? 0.25 : 0.55,
-      g: active.indexOf(part) >= 0 ? 0.65 : installed.exists(part) ? 0.75 : 0.58,
-      b: active.indexOf(part) >= 0 ? 0.15 : installed.exists(part) ? 0.35 : 0.62
+      r: active.contains(part) ? 1.0 : installed.exists(part) ? 0.25 : 0.55,
+      g: active.contains(part) ? 0.65 : installed.exists(part) ? 0.75 : 0.58,
+      b: active.contains(part) ? 0.15 : installed.exists(part) ? 0.35 : 0.62
     }];
     return {
       protocol: "materia.project-ui.v1",

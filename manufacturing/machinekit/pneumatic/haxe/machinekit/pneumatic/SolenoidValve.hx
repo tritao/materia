@@ -61,13 +61,15 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
       addBridge("P", name);
     }
     addPort({name: "coilA", kind: Signal, role: Consumer, iface: Plug("24V-coil", 2), required: false});
-    if (doubleSolenoid) addPort({
-      name: "coilB",
-      kind: Signal,
-      role: Consumer,
-      iface: Plug("24V-coil", 2),
-      required: false
-    });
+    if (doubleSolenoid) {
+      addPort({
+        name: "coilB",
+        kind: Signal,
+        role: Consumer,
+        iface: Plug("24V-coil", 2),
+        required: false
+      });
+    }
   }
   /** Pure spool transition. Retain the previous state when double coils agree. */
   public function routesToA(coilA:Bool, coilB:Bool, previousToA:Bool):Bool return doubleSolenoid

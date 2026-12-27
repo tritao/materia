@@ -22,8 +22,10 @@ class GeometricPath implements MotionPath {
       before.pointAt(before.length()),
       after.pointAt(0.0),
       after.pointAt(after.length())
-    ]) coordinateScale = Math.max(coordinateScale,
-      Math.max(Math.abs(point.x), Math.max(Math.abs(point.y), Math.abs(point.z))));
+    ]) {
+      coordinateScale = Math.max(coordinateScale,
+        Math.max(Math.abs(point.x), Math.max(Math.abs(point.y), Math.abs(point.z))));
+    }
     var tangentUncertainty = eps * Math.max(1.0,
       coordinateScale / Math.max(1e-30, Math.min(before.length(), after.length())));
     for (axis in 0...3) {
@@ -31,7 +33,9 @@ class GeometricPath implements MotionPath {
       var secondScale = Math.max(1.0,
         Math.max(Math.abs(arriving.linearSecond[axis]), Math.abs(leaving.linearSecond[axis])));
       if (Math.abs(arriving.linearSecond[axis] - leaving.linearSecond[axis])
-        > (eps + tangentUncertainty) * secondScale) return false;
+        > (eps + tangentUncertainty) * secondScale) {
+        return false;
+      }
     }
     return true;
   }
@@ -51,7 +55,9 @@ class GeometricPath implements MotionPath {
       if (primitive == null) throw "Geometric path cannot contain null primitives";
       var length = primitive.length();
       if (!Math.isFinite(length)
-        || length < 0.0) throw "Geometric path primitive length must be finite and non-negative";
+        || length < 0.0) {
+        throw "Geometric path primitive length must be finite and non-negative";
+      }
       total += length;
       cumulativeLengths.push(total);
     }
@@ -69,7 +75,9 @@ class GeometricPath implements MotionPath {
 
   public function pointAt(distance:Float):PathPoint {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > totalLength) throw "Geometric-path distance is outside its length";
+      || distance < 0.0 || distance > totalLength) {
+      throw "Geometric-path distance is outside its length";
+    }
     var previous = 0.0;
     for (i in 0...primitives.length) {
       var end = cumulativeLengths[i];
@@ -82,7 +90,7 @@ class GeometricPath implements MotionPath {
   /**
     How far `point` is from the nearest point of the path. A grid of the cells along the primitives bounds the
     search to the cells near the point, so a query costs about the same however long the path is.
-  **/
+   **/
   public function distanceTo(point:PathPoint):Float {
     var cells = grid;
     if (cells == null) cells = buildGrid();
@@ -96,11 +104,15 @@ class GeometricPath implements MotionPath {
     // list of the primitives measured made a query quadratic in the primitives around the point (a gear's teeth).
     // The path itself stays unchanged by a query, so threads may share it.
     for (ring in 0...9) {
-      for (dx in -ring...(ring + 1)) for (dy in -ring...(ring + 1)) for (dz in -ring...(ring + 1)) {
-        if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) != ring) continue;
-        var found = cells.get(cellKey(ix + dx, iy + dy, iz + dz));
-        if (found == null) continue;
-        for (index in found) best = Math.min(best, distanceToPrimitive(primitives[index], point));
+      for (dx in -ring...(ring + 1)) {
+        for (dy in -ring...(ring + 1)) {
+          for (dz in -ring...(ring + 1)) {
+            if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) != ring) continue;
+            var found = cells.get(cellKey(ix + dx, iy + dy, iz + dz));
+            if (found == null) continue;
+            for (index in found) best = Math.min(best, distanceToPrimitive(primitives[index], point));
+          }
+        }
       }
       // Everything the visited block reaches has been seen; nothing unvisited is nearer than that.
       if (best <= ring * CELL + inner) return best;
@@ -136,15 +148,19 @@ class GeometricPath implements MotionPath {
         var z0 = Math.floor((Math.min(previous.z, at.z) - pad) / CELL),
           z1 = Math.floor((Math.max(previous.z,
             at.z) + pad) / CELL);
-        for (x in x0...(x1 + 1)) for (y in y0...(y1 + 1)) for (z in z0...(z1 + 1)) {
-          var key = cellKey(x, y, z);
-          var list = cells.get(key);
-          if (list == null) {
-            list = [];
-            cells.set(key, list);
+        for (x in x0...(x1 + 1)) {
+          for (y in y0...(y1 + 1)) {
+            for (z in z0...(z1 + 1)) {
+              var key = cellKey(x, y, z);
+              var list = cells.get(key);
+              if (list == null) {
+                list = [];
+                cells.set(key, list);
+              }
+              // Consecutive pieces share cells; a primitive is filed once per cell.
+              if (list.length == 0 || list[list.length - 1] != index) list.push(index);
+            }
           }
-          // Consecutive pieces share cells; a primitive is filed once per cell.
-          if (list.length == 0 || list[list.length - 1] != index) list.push(index);
         }
         previous = at;
       }

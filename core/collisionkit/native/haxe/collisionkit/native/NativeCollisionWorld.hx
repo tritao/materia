@@ -143,8 +143,8 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     check(CollisionKitNative.ck_set_object_margins(owner.borrow(),
       a,
       b,
-      air == null ? -1.0 : air,
-      contact == null ? -1.0 : contact),
+      air ?? -1.0,
+      contact ?? -1.0),
       "set_object_margins");
   }
 
@@ -233,8 +233,8 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var result = CollisionKitNative.ck_violation(owner.borrow(),
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
-      inflation == null ? [] : inflation,
+      margins.ceiling ?? -1.0,
+      inflation ?? [],
       4,
       2);
     check(result.status, "violation");
@@ -246,7 +246,7 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var result = CollisionKitNative.ck_closest(owner.borrow(),
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
+      margins.ceiling ?? -1.0,
       4,
       2);
     check(result.status, "closest");
@@ -258,10 +258,10 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     requireLive();
     var result = CollisionKitNative.ck_violation_batch(owner.borrow(),
       poses,
-      inflation == null ? [] : inflation,
+      inflation ?? [],
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
+      margins.ceiling ?? -1.0,
       4,
       2);
     check(result.status, "violation_batch");
@@ -273,10 +273,10 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets(owner.borrow(),
       poses,
-      inflation == null ? [] : inflation,
+      inflation ?? [],
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
+      margins.ceiling ?? -1.0,
       sets);
     check(result.status, "violation_sets");
     var flags = result.out_flags;
@@ -290,11 +290,11 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets_rigid(owner.borrow(),
       poses,
-      inflation == null ? [] : inflation,
+      inflation ?? [],
       rigidGroups,
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
+      margins.ceiling ?? -1.0,
       sets);
     check(result.status, "violation_sets_rigid");
     return [for (s in 0...sets) result.out_flags[s] != 0];
@@ -307,12 +307,12 @@ class NativeCollisionWorld implements RelativeMotionCollisionWorld implements st
     var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets_relative(owner.borrow(),
       poses,
-      inflation == null ? [] : inflation,
+      inflation ?? [],
       bodyPairs,
       relativeInflation,
       margins.flat(),
       margins.contact ? 1 : 0,
-      margins.ceiling == null ? -1.0 : margins.ceiling,
+      margins.ceiling ?? -1.0,
       sets);
     check(result.status, "violation_sets_relative");
     return [for (s in 0...sets) result.out_flags[s] != 0];

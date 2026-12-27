@@ -26,11 +26,13 @@ class MotionSystemBlueprint {
   public function new(model:RobotModel,
       runtime:RobotRuntimeBlueprint,
       axes:Array<MotionAxisBlueprint>,
-      ?fixedTimestepSeconds:Float = 0.01) {
+      fixedTimestepSeconds:Float = 0.01) {
     if (model == null || runtime == null) throw "Motion system needs a robot model and runtime blueprint";
     if (axes == null || axes.length == 0) throw "Motion system needs at least one logical axis";
     if (!Math.isFinite(fixedTimestepSeconds)
-      || fixedTimestepSeconds <= 0.0) throw "Motion system timestep must be finite and positive";
+      || fixedTimestepSeconds <= 0.0) {
+      throw "Motion system timestep must be finite and positive";
+    }
     var ids = new Map<String, Bool>();
     for (axis in axes) {
       if (axis == null) throw "Motion system cannot contain a null axis";
@@ -50,8 +52,8 @@ class MotionSystemBlueprint {
 
   public static function fromRobotModel(model:RobotModel,
       axes:Array<MotionAxisBlueprint>,
-      ?revision:Int = 1,
-      ?fixedTimestepSeconds:Float = 0.01):MotionSystemBlueprint {
+      revision:Int = 1,
+      fixedTimestepSeconds:Float = 0.01):MotionSystemBlueprint {
     if (model == null || axes == null) throw "Motion system needs a model and axes";
     var mapped:Array<MotionAxisBlueprint> = [];
     for (axis in axes) {
@@ -69,7 +71,9 @@ class MotionSystemBlueprint {
         // two drives. Device-side skew monitoring is specified separately.
         for (actuator in model.actuators) {
           if (actuator == null
-            || actuator.transmission == null) throw "Motion system model contains an actuator without a transmission";
+            || actuator.transmission == null) {
+            throw "Motion system model contains an actuator without a transmission";
+          }
           switch actuator.transmission {
             case SimpleTransmission(targetId, _, _) if (targetId == jointId):
               if (selected == null) selected = actuator;
@@ -80,12 +84,14 @@ class MotionSystemBlueprint {
           ratios.push(1.0);
           offsets.push(0.0);
           transmitted.push(false);
-        } else switch selected.transmission {
-          case SimpleTransmission(_, ratio, offset):
-            ratios.push(ratio);
-            offsets.push(offset);
-            transmitted.push(true);
-            found++;
+        } else {
+          switch selected.transmission {
+            case SimpleTransmission(_, ratio, offset):
+              ratios.push(ratio);
+              offsets.push(offset);
+              transmitted.push(true);
+              found++;
+          }
         }
       }
       var scales = [for (_ in axis.jointIds) 1.0];
@@ -94,30 +100,36 @@ class MotionSystemBlueprint {
       if (found > 0 && transmitted[0]) {
         var referenceRatio = ratios[0], referenceOffset = offsets[0];
         // Equating actuator coordinates gives q_i = o_i + (r_0/r_i)*(q_0-o_0).
-        for (index in 0...ratios.length) if (transmitted[index]) {
-          scales[index] = referenceRatio / ratios[index];
-          jointOffsets[index] = offsets[index] - scales[index] * referenceOffset;
-          resolved[index] = true;
+        for (index in 0...ratios.length) {
+          if (transmitted[index]) {
+            scales[index] = referenceRatio / ratios[index];
+            jointOffsets[index] = offsets[index] - scales[index] * referenceOffset;
+            resolved[index] = true;
+          }
         }
       }
       var coupled = false;
-      for (_ in 0...axis.jointIds.length) for (coupling in model.couplings) {
-        var leader = axis.jointIds.indexOf(coupling.leader);
-        var follower = axis.jointIds.indexOf(coupling.follower);
-        if (leader < 0 || follower < 0) continue;
-        // A joint that sums several leaders (a CoreXY motor) moves with no one axis: it maps to none.
-        var terms = 0;
-        for (other in model.couplings) if (other.follower == coupling.follower) terms++;
-        if (terms > 1) continue;
-        coupled = true;
-        if (resolved[leader]) {
-          scales[follower] = coupling.ratio * scales[leader];
-          jointOffsets[follower] = coupling.ratio * jointOffsets[leader] + coupling.offset;
-          resolved[follower] = true;
-        } else if (resolved[follower]) {
-          scales[leader] = scales[follower] / coupling.ratio;
-          jointOffsets[leader] = (jointOffsets[follower] - coupling.offset) / coupling.ratio;
-          resolved[leader] = true;
+      for (_ in 0...axis.jointIds.length) {
+        for (coupling in model.couplings) {
+          var leader = axis.jointIds.indexOf(coupling.leader);
+          var follower = axis.jointIds.indexOf(coupling.follower);
+          if (leader < 0 || follower < 0) continue;
+          // A joint that sums several leaders (a CoreXY motor) moves with no one axis: it maps to none.
+          var terms = 0;
+          for (other in model.couplings) {
+            if (other.follower == coupling.follower) terms++;
+          }
+          if (terms > 1) continue;
+          coupled = true;
+          if (resolved[leader]) {
+            scales[follower] = coupling.ratio * scales[leader];
+            jointOffsets[follower] = coupling.ratio * jointOffsets[leader] + coupling.offset;
+            resolved[follower] = true;
+          } else if (resolved[follower]) {
+            scales[leader] = scales[follower] / coupling.ratio;
+            jointOffsets[leader] = (jointOffsets[follower] - coupling.offset) / coupling.ratio;
+            resolved[leader] = true;
+          }
         }
       }
       if (found == 0 && !coupled) {
@@ -125,7 +137,9 @@ class MotionSystemBlueprint {
         continue;
       }
       for (index in 0...resolved
-        .length) if (!resolved[index]) throw 'Motion axis "${axis.id}" has an unmapped joint "${axis.jointIds[index]}"';
+        .length) {
+        if (!resolved[index]) throw 'Motion axis "${axis.id}" has an unmapped joint "${axis.jointIds[index]}"';
+      }
       mapped.push(new MotionAxisBlueprint(axis.id,
         axis.jointIds,
         axis.lowerLimit,

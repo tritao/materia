@@ -20,15 +20,17 @@ class PerceptionInferenceTests {
     assertions++;
     if (!value) throw message;
   }
-  static function throws(call:Void->Void, fragment:String):Void {
+  static function throws(call:() -> Void, fragment:String):Void {
     var message = "";
     try call() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
   }
   static function fixture(name:String):String {
     var root = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/device-deployment/";
-    if (!std.fs.Files.metadata(root + name).isOk()) root = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(root + name).isOk()) {
+      root = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/device-deployment/";
+    }
     return root + name;
   }
   static function frame(sequence:Int):SensorFrame {
@@ -57,7 +59,7 @@ class PerceptionInferenceTests {
     throw "Detector did not finish";
   }
   public static function run():Int {
-    robotkit.inference.ObjectDetectorPipeline.install();
+    ObjectDetectorPipeline.install();
     var deployment = new SerialDeployment(fixture("perception-valid.json"));
     check(deployment.perception.length == 1, "v5 deployment loads perception");
     check(deployment.perception[0].host == "robotd" && deployment.perception[0].consumers.length == 2,
@@ -73,24 +75,26 @@ class PerceptionInferenceTests {
       "duplicate-id",
       "unknown-pipeline",
       "bad-consumer"
-    ]) throws(() -> new SerialDeployment(fixture('perception-$name.json')), switch name {
-      case "unknown-key":
-        "unknown perception key";
-      case "unknown-option":
-        "unknown perception options key";
-      case "bad-digest":
-        "SHA-256 mismatch";
-      case "bad-input", "non-camera", "null-frame":
-        "camera with an existing frame";
-      case "round-trip":
-        "network round trip";
-      case "duplicate-id":
-        "duplicate perception id";
-      case "unknown-pipeline":
-        "unknown perception pipeline";
-      case _:
-        "unsupported perception consumer";
-    });
+    ]) {
+      throws(() -> new SerialDeployment(fixture('perception-$name.json')), switch name {
+        case "unknown-key":
+          "unknown perception key";
+        case "unknown-option":
+          "unknown perception options key";
+        case "bad-digest":
+          "SHA-256 mismatch";
+        case "bad-input", "non-camera", "null-frame":
+          "camera with an existing frame";
+        case "round-trip":
+          "network round trip";
+        case "duplicate-id":
+          "duplicate perception id";
+        case "unknown-pipeline":
+          "unknown perception pipeline";
+        case _:
+          "unsupported perception consumer";
+      });
+    }
     var plain = new SerialDeployment(fixture("deployment.json"));
     check(plain.perception.length == 0, "a deployment without perception loads");
     check(plain.controller == deployment.controller, "perception section stays outside the device configuration");
@@ -126,7 +130,9 @@ class PerceptionInferenceTests {
     var nhwc = new InferenceSession(nhwcPath);
     var stride = 8 * 3 + 5;
     var padded = Bytes.alloc(stride * 4);
-    for (row in 0...4) for (column in 0...24) padded.set(row * stride + column, 51);
+    for (row in 0...4) {
+      for (column in 0...24) padded.set(row * stride + column, 51);
+    }
     nhwc.submitRgb8(Int64.ofInt(1), 8, 4, padded, 4, 4, 2, 0.0, 1.0 / 255.0, null, null, stride);
     var nhwcResult:Null<robotkit.inference.InferenceSession.InferenceResult> = null;
     for (_ in 0...500) {

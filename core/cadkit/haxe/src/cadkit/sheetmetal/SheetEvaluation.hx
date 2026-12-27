@@ -38,19 +38,21 @@ class SheetEvaluation {
     var result = new SheetBounds();
     for (w in walls) {
       var placement = wall(w.id);
-      for (loop in w.outline.loops()) for (segment in loop) {
-        var fractions = [0.0, 1.0];
-        if (!segment.isLine()) {
-          var x = placement.plane.xDirection;
-          var y = placement.plane.yDirection;
-          for (a in [Math.atan2(y.x, x.x), Math.atan2(y.y, x.y), Math.atan2(y.z, x.z)]) {
-            addArcFraction(fractions, a, segment.startAngle, segment.sweep);
-            addArcFraction(fractions, a + Math.PI, segment.startAngle, segment.sweep);
+      for (loop in w.outline.loops()) {
+        for (segment in loop) {
+          var fractions = [0.0, 1.0];
+          if (!segment.isLine()) {
+            var x = placement.plane.xDirection;
+            var y = placement.plane.yDirection;
+            for (a in [Math.atan2(y.x, x.x), Math.atan2(y.y, x.y), Math.atan2(y.z, x.z)]) {
+              addArcFraction(fractions, a, segment.startAngle, segment.sweep);
+              addArcFraction(fractions, a + Math.PI, segment.startAngle, segment.sweep);
+            }
           }
-        }
-        for (fraction in fractions) {
-          var p = segment.point(fraction);
-          for (z in [0.0, -thickness]) result.include(placement.plane.toWorld(new Vector(p.x, p.y, z)));
+          for (fraction in fractions) {
+            var p = segment.point(fraction);
+            for (z in [0.0, -thickness]) result.include(placement.plane.toWorld(new Vector(p.x, p.y, z)));
+          }
         }
       }
     }
@@ -66,15 +68,22 @@ class SheetEvaluation {
         var z = zone.frame.plane.normal;
         var sign = zone.angle > 0 ? 1.0 : -1.0;
         for (a in [Math.atan2(-x.x,
-          sign * z.x), Math.atan2(-x.y, sign * z.y), Math.atan2(-x.z, sign * z.z)]) for (i in -2...3) {
-          var candidate = a + i * Math.PI;
-          if (candidate > 0 && candidate < Math.abs(zone.angle)) fractions.push(candidate / Math.abs(zone.angle));
+          sign * z.x), Math.atan2(-x.y, sign * z.y), Math.atan2(-x.z, sign * z.z)]) {
+          for (i in -2...3) {
+            var candidate = a + i * Math.PI;
+            if (candidate > 0 && candidate < Math.abs(zone.angle)) fractions.push(candidate / Math.abs(zone.angle));
+          }
         }
       }
-      for (f in fractions) for (y in [0.0, zone.width]) for (depth in [0.0, zone.thickness])
-        result.include(zone.point(f,
-        y,
-        depth));
+      for (f in fractions) {
+        for (y in [0.0, zone.width]) {
+          for (depth in [0.0, zone.thickness]) {
+            result.include(zone.point(f,
+              y,
+              depth));
+          }
+        }
+      }
     }
     return result;
   }

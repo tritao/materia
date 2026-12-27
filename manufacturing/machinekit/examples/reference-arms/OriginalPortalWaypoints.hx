@@ -20,46 +20,58 @@ class OriginalPortalWaypoints {
     var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<JsonObject> = [];
     for (channel in ["A", "B"]) {
       var solver = solvers.get(channel), q = goals.get(channel);
-      if (solver == null || q == null) throw "Portal waypoints need a solver and a vise approach for channel "
-        + channel;
+      if (solver == null || q == null) {
+        throw "Portal waypoints need a solver and a vise approach for channel "
+          + channel;
+      }
       var goal = solver.forward(q);
       var world = AssemblyFrames.compose(base,
         new AssemblyFrame(goal.x, goal.y, goal.z, goal.qx, goal.qy, goal.qz, goal.qw));
-      for (y in [-0.35, -0.5, -0.65]) for (lift in [-0.1, 0.0, 0.1]) {
-        var frame = new AssemblyFrame(world.x, y, world.z + lift, world.qx, world.qy, world.qz, world.qw);
-        var local = AssemblyFrames.compose(inverse, frame),
-          wanted = new Transform3(local.x,
-            local.y,
-            local.z,
-            local.qx,
-            local.qy,
-            local.qz,
-            local.qw);
-        var candidates = solver.sampleCandidates(wanted, 8, new IkTolerance(1e-6, 1e-6, 400, 0.005)), accepted = 0;
-        for (candidate in candidates) {
-          var bounded = true;
-          for (i in 0...6) if (!Math.isFinite(candidate[i])
-            || candidate[i] < -Math.PI || candidate[i] > Math.PI) bounded = false;
-          if (!bounded) continue;
-          var actual = solver.forward(candidate);
-          if (PoseMath.distance(actual,
-            wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) throw "Portal IK residual";
-          var clear = true;
-          for (check in worlds) if (check.violation(candidate) != null) {
-            clear = false;
-            break;
+      for (y in [-0.35, -0.5, -0.65]) {
+        for (lift in [-0.1, 0.0, 0.1]) {
+          var frame = new AssemblyFrame(world.x, y, world.z + lift, world.qx, world.qy, world.qz, world.qw);
+          var local = AssemblyFrames.compose(inverse, frame),
+            wanted = new Transform3(local.x,
+              local.y,
+              local.z,
+              local.qx,
+              local.qy,
+              local.qz,
+              local.qw);
+          var candidates = solver.sampleCandidates(wanted, 8, new IkTolerance(1e-6, 1e-6, 400, 0.005)), accepted = 0;
+          for (candidate in candidates) {
+            var bounded = true;
+            for (i in 0...6) {
+              if (!Math.isFinite(candidate[i])
+                || candidate[i] < -Math.PI || candidate[i] > Math.PI) {
+                bounded = false;
+              }
+            }
+            if (!bounded) continue;
+            var actual = solver.forward(candidate);
+            if (PoseMath.distance(actual,
+              wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) {
+              throw "Portal IK residual";
+            }
+            var clear = true;
+            for (check in worlds) {
+              if (check.violation(candidate) != null) {
+                clear = false;
+                break;
+              }
+            }
+            if (clear) {
+              points.push(candidate);
+              accepted++;
+            }
           }
-          if (clear) {
-            points.push(candidate);
-            accepted++;
-          }
+          targets.push(StudyReport.row([
+            "channel" => channel,
+            "worldFrameMetres" => frame,
+            "candidates" => candidates.length,
+            "clearInFourOpenDoorStates" => accepted
+          ]));
         }
-        targets.push(StudyReport.row([
-          "channel" => channel,
-          "worldFrameMetres" => frame,
-          "candidates" => candidates.length,
-          "clearInFourOpenDoorStates" => accepted
-        ]));
       }
     }
     return {

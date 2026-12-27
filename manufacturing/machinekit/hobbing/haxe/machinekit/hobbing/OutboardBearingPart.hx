@@ -64,7 +64,10 @@ class OutboardBearingPart extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   override public function machinable():Bool return values().token("role") == "cap";
-  override public function fastensByForm():Bool return ["gland", "innerSpacer"].indexOf(values().token("role")) >= 0;
+  override public function fastensByForm():Bool return (switch values().token("role") {
+    case "gland" | "innerSpacer": true;
+    default: false;
+  });
   override public function fasteningFaces():Array<BoltedFace> return values().token("role") == "cap" ? [
     BoltedFace.clamped("housing", OutboardBearingPart.capFrame(1), OutboardBearingPart.capHoles(), 4.5,
       OutboardSupport.CAP_THICKNESS, "M4", null, false)

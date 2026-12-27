@@ -15,7 +15,7 @@ class Scope implements std.Disposable {
       model.close();
       throw "scope is closed";
     }
-    if (models.indexOf(model) < 0) models.push(model);
+    if (!models.contains(model)) models.push(model);
     return model;
   }
 
@@ -39,7 +39,7 @@ class Scope implements std.Disposable {
     close();
   }
 
-  public static function run<T:Model>(callback:Scope->T):T {
+  public static function run<T:Model>(callback:(Scope) -> T):T {
     var scope = new Scope();
     defer scope.close();
     var result = callback(scope);

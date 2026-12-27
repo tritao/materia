@@ -31,7 +31,9 @@ class LaserProfile {
   public function new(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String,
       points:ReadonlyArray<LaserPoint>) {
     if (frame == "" || sequence < 0 || clock == "" || !Math.isFinite(captureTime) || captureTime < 0
-      || !Math.isFinite(deliveryTime) || deliveryTime < captureTime) throw "Invalid laser observation stamp";
+      || !Math.isFinite(deliveryTime) || deliveryTime < captureTime) {
+      throw "Invalid laser observation stamp";
+    }
     this.frame = frame;
     this.sequence = sequence;
     this.captureTime = captureTime;

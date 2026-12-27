@@ -68,7 +68,7 @@ class MillMotorStudy {
     return new MillSpindleDrivePart(new ComponentValues().setToken("motor",
       name).setInteger("motorTeeth", motorTeeth).setInteger("spindleTeeth",
       spindleTeeth).setNumber("faceZ",
-      251 + machinekit.motion.ServoMotor.model(name).rating.shaftLength).setNumber("mountBottom",
+      251 + ServoMotor.model(name).rating.shaftLength).setNumber("mountBottom",
       Bt30Cartridge.SEAT + z.headHeight));
   }
   static function translating(id:String, parents:Map<String, String>):Bool {
@@ -83,7 +83,9 @@ class MillMotorStudy {
   }
   public static function movingMass(assembly:MachineAssembly):Float {
     var parents = assembly.mateParents(), total = 0.0;
-    for (m in assembly.components()) if (translating(m.id, parents)) total += m.component.massProperties().mass;
+    for (m in assembly.components()) {
+      if (translating(m.id, parents)) total += m.component.massProperties().mass;
+    }
     return total;
   }
   /** These are CAD diagnostics, not a claim of sufficient stiffness or motor duty. */

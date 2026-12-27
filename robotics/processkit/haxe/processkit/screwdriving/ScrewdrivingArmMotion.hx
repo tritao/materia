@@ -14,13 +14,15 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
   final travelSpeed:Float;
   final contactSpeed:Float;
-  final prepareTravel:Null<Void->Null<String>>;
+  final prepareTravel:Null<() -> Null<String>>;
   public function new(motion:ManipulatorMotion,
       travelSpeed:Float = 0.08,
       contactSpeed:Float = 0.01,
-      ?prepareTravel:Void->Null<String>) {
+      ?prepareTravel:() -> Null<String>) {
     if (motion == null || !Math.isFinite(travelSpeed) || travelSpeed <= 0 || !Math.isFinite(contactSpeed)
-      || contactSpeed <= 0) throw "Screwdriving arm motion needs checked motion and positive speeds";
+      || contactSpeed <= 0) {
+      throw "Screwdriving arm motion needs checked motion and positive speeds";
+    }
     this.motion = motion;
     this.travelSpeed = travelSpeed;
     this.contactSpeed = contactSpeed;
@@ -73,7 +75,9 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
     if (!(switch (motion.sessionState()) {
       case motionkit.robot.SessionState.Idle: true;
       default: false;
-    })) throw "Screwdriving arm can only synchronize after motion reaches rest";
+    })) {
+      throw "Screwdriving arm can only synchronize after motion reaches rest";
+    }
     motion.reset();
   }
   public function stop():Void {
@@ -92,12 +96,16 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
     if (!(switch (motion.sessionState()) {
       case motionkit.robot.SessionState.Idle: true;
       default: false;
-    })) motion.update(0.000001);
+    })) {
+      motion.update(0.000001);
+    }
     motion.reset();
     if (!(switch (motion.sessionState()) {
       case motionkit.robot.SessionState.Idle: true;
       default: false;
-    })) throw "Screw resume needs a stopped, reset motion session";
+    })) {
+      throw "Screw resume needs a stopped, reset motion session";
+    }
   }
   public function abort():Void {
     pending = null;

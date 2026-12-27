@@ -27,23 +27,25 @@ class HouseManual {
     final seen:Map<String, HouseJoint> = [];
     for (host in plan.hosts) {
       if (host.stage == "Exterior" || host.stage == "Interior") walls.push(new WallGuide(plan, host.id, host.level));
-      for (kit in host.kits) for (i in 0...kit.pieces.length) {
-        final tag = kit.tag(i);
-        for (op in kit.pieces[i].part.entry.operations) {
-          final bore = op.bore;
-          if (bore == null) {
-            if (op.kind == ConnectionHole || op.kind == FlangeDimple) unlinked++;
-            continue;
+      for (kit in host.kits) {
+        for (i in 0...kit.pieces.length) {
+          final tag = kit.tag(i);
+          for (op in kit.pieces[i].part.entry.operations) {
+            final bore = op.bore;
+            if (bore == null) {
+              if (op.kind == ConnectionHole || op.kind == FlangeDimple) unlinked++;
+              continue;
+            }
+            var joint = seen.get(bore.id);
+            if (joint == null) {
+              final point = plan.checks.borePoint(bore.id) ?? throw new Exception("Missing joint " + bore.id);
+              joint = new HouseJoint(bore.id, [], [], point, hardware.get(bore.id) ?? "Review");
+              seen.set(bore.id, joint);
+              joints.push(joint);
+            }
+            if (!joint.tags.contains(tag)) joint.tags.push(tag);
+            if (!joint.hosts.contains(host.id)) joint.hosts.push(host.id);
           }
-          var joint = seen.get(bore.id);
-          if (joint == null) {
-            final point = plan.checks.borePoint(bore.id) ?? throw new Exception("Missing joint " + bore.id);
-            joint = new HouseJoint(bore.id, [], [], point, hardware.get(bore.id) ?? "Review");
-            seen.set(bore.id, joint);
-            joints.push(joint);
-          }
-          if (!joint.tags.contains(tag)) joint.tags.push(tag);
-          if (!joint.hosts.contains(host.id)) joint.hosts.push(host.id);
         }
       }
     }
@@ -85,24 +87,26 @@ class HouseManual {
     final p = floor.panel;
     final kind = p.ceiling == null ? "floor" : "ceiling";
     final parts:Array<JsonValue> = [];
-    for (kit in host.kits) for (i in 0...kit.pieces.length) {
-      final m = kit.pieces[i].part.entry.member;
-      final c = m.component;
-      final axis = plan.checks.memberAxis(host.id + "/" + c.id);
-      if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
-      parts.push(obj([
-        field("tag", Text(kit.tag(i))),
-        field("panel", Text(kit.panel == "" ? kind : kit.panel)),
-        field("mark", Text(m.mark())),
-        field("id", Text(c.id)),
-        field("length", Number(mm(m.length))),
-        field("blank", Number(mm(m.sheetPiece?.blank ?? 0))),
-        field("role", Text(m.role)),
-        field("profile", Text(m.profile)),
-        field("hand", Text(m.flipped ? "Flipped" : "Base")),
-        field("handling", Text(kit.handling + " / " + kit.status())),
-        field("axis", List(axis.map(point)))
-      ]));
+    for (kit in host.kits) {
+      for (i in 0...kit.pieces.length) {
+        final m = kit.pieces[i].part.entry.member;
+        final c = m.component;
+        final axis = plan.checks.memberAxis(host.id + "/" + c.id);
+        if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
+        parts.push(obj([
+          field("tag", Text(kit.tag(i))),
+          field("panel", Text(kit.panel == "" ? kind : kit.panel)),
+          field("mark", Text(m.mark())),
+          field("id", Text(c.id)),
+          field("length", Number(mm(m.length))),
+          field("blank", Number(mm(m.sheetPiece?.blank ?? 0))),
+          field("role", Text(m.role)),
+          field("profile", Text(m.profile)),
+          field("hand", Text(m.flipped ? "Flipped" : "Base")),
+          field("handling", Text(kit.handling + " / " + kit.status())),
+          field("axis", List(axis.map(point)))
+        ]));
+      }
     }
     return obj([
       field("id", Text(host.id)),
@@ -122,21 +126,23 @@ class HouseManual {
   function cassettePayload(unit:RoofCassette):JsonValue {
     final host = plan.hosts.find(h -> h.id == unit.id) ?? throw new Exception("Missing roof kits");
     final parts:Array<JsonValue> = [];
-    for (kit in host.kits) for (i in 0...kit.pieces.length) {
-      final m = kit.pieces[i].part.entry.member;
-      final c = m.component;
-      // The machining station follows strip width. Draw the long axis in the cassette plane.
-      final axis = m.role == "transverse-strap" ? [for (side in [-0.5, 0.5])
-        unit.point(m.centerX(), c.offset + side * c.depth, m.centerZ() - unit.roof.spec.thickness)]
-        : plan.checks.memberAxis(host.id + "/" + c.id);
-      if (axis.length != 2) throw new Exception("Missing member axis " + m.component.id);
-      parts.push(obj([
-        field("tag", Text(kit.tag(i))), field("panel", Text(kit.panel)), field("mark", Text(m.mark())),
-        field("id", Text(m.component.id)), field("length", Number(mm(m.length))),
-        field("blank", Number(mm(m.sheetPiece?.blank ?? 0))), field("role", Text(m.role)),
-        field("profile", Text(m.profile)), field("hand", Text(m.flipped ? "Flipped" : "Base")),
-        field("handling", Text(kit.handling + " / " + kit.status())), field("axis", List(axis.map(point)))
-      ]));
+    for (kit in host.kits) {
+      for (i in 0...kit.pieces.length) {
+        final m = kit.pieces[i].part.entry.member;
+        final c = m.component;
+        // The machining station follows strip width. Draw the long axis in the cassette plane.
+        final axis = m.role == "transverse-strap" ? [for (side in [-0.5, 0.5])
+          unit.point(m.centerX(), c.offset + side * c.depth, m.centerZ() - unit.roof.spec.thickness)]
+          : plan.checks.memberAxis(host.id + "/" + c.id);
+        if (axis.length != 2) throw new Exception("Missing member axis " + m.component.id);
+        parts.push(obj([
+          field("tag", Text(kit.tag(i))), field("panel", Text(kit.panel)), field("mark", Text(m.mark())),
+          field("id", Text(m.component.id)), field("length", Number(mm(m.length))),
+          field("blank", Number(mm(m.sheetPiece?.blank ?? 0))), field("role", Text(m.role)),
+          field("profile", Text(m.profile)), field("hand", Text(m.flipped ? "Flipped" : "Base")),
+          field("handling", Text(kit.handling + " / " + kit.status())), field("axis", List(axis.map(point)))
+        ]));
+      }
     }
     return obj([
       field("id", Text(host.id)),
@@ -165,29 +171,31 @@ class HouseManual {
       minZ = 0;
     }
     final parts:Array<JsonValue> = [];
-    for (kit in host.kits) for (i in 0...kit.pieces.length) {
-      final m = kit.pieces[i].part.entry.member;
-      final c = m.component;
-      final axis = plan.checks.memberAxis(host.id + "/" + c.id);
-      if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
-      final roofMember = byId.get(c.id);
-      final startCut = roofMember == null ? "SQUARE" : formatCut(roofMember.startCut);
-      final endCut = roofMember == null ? "SQUARE" : formatCut(roofMember.endCut);
-      parts.push(obj([
-        field("tag", Text(kit.tag(i))),
-        field("panel", Text(kit.panel == "" ? "roof" : kit.panel)),
-        field("mark", Text(m.mark())),
-        field("id", Text(c.id)),
-        field("length", Number(mm(m.length))),
-        field("blank", Number(0)),
-        field("role", Text(m.role)),
-        field("profile", Text(m.profile)),
-        field("hand", Text(m.flipped ? "Flipped" : "Base")),
-        field("startCut", Text(startCut)),
-        field("endCut", Text(endCut)),
-        field("handling", Text(kit.handling + " / " + kit.status())),
-        field("axis", List(axis.map(point)))
-      ]));
+    for (kit in host.kits) {
+      for (i in 0...kit.pieces.length) {
+        final m = kit.pieces[i].part.entry.member;
+        final c = m.component;
+        final axis = plan.checks.memberAxis(host.id + "/" + c.id);
+        if (axis.length != 2) throw new Exception("Missing member axis " + c.id);
+        final roofMember = byId.get(c.id);
+        final startCut = roofMember == null ? "SQUARE" : formatCut(roofMember.startCut);
+        final endCut = roofMember == null ? "SQUARE" : formatCut(roofMember.endCut);
+        parts.push(obj([
+          field("tag", Text(kit.tag(i))),
+          field("panel", Text(kit.panel == "" ? "roof" : kit.panel)),
+          field("mark", Text(m.mark())),
+          field("id", Text(c.id)),
+          field("length", Number(mm(m.length))),
+          field("blank", Number(0)),
+          field("role", Text(m.role)),
+          field("profile", Text(m.profile)),
+          field("hand", Text(m.flipped ? "Flipped" : "Base")),
+          field("startCut", Text(startCut)),
+          field("endCut", Text(endCut)),
+          field("handling", Text(kit.handling + " / " + kit.status())),
+          field("axis", List(axis.map(point)))
+        ]));
+      }
     }
     return obj([
       field("id", Text(host.id)),
@@ -216,10 +224,12 @@ class HouseManual {
       field("point", point(j.point))
     ])];
     final roofPayloads:Array<JsonValue> = [];
-    for (host in plan.frame.roofs()) switch host.source {
-      case CassetteHost(unit): roofPayloads.push(cassettePayload(unit));
-      case GeneralRoofHost(rf): roofPayloads.push(generalRoofPayload(rf));
-      case WallHost(_) | FloorHost(_):
+    for (host in plan.frame.roofs()) {
+      switch host.source {
+        case CassetteHost(unit): roofPayloads.push(cassettePayload(unit));
+        case GeneralRoofHost(rf): roofPayloads.push(generalRoofPayload(rf));
+        case WallHost(_) | FloorHost(_):
+      }
     }
     return obj([
       field("project", Text(plan.label)),

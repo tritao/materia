@@ -28,8 +28,8 @@ package materia.casting;
 @:wire enum RelationshipTolerance {
   @:id(1) Linear(maxDeviationMm:Float);
   /** Lateral rise over a gage span measured along the ideal reference direction;
-	 * its angular slope is maxDeviationMm/spanMm (tan of the allowed angle).
-	 */
+   * its angular slope is maxDeviationMm/spanMm (tan of the allowed angle).
+   */
   @:id(2) PerLength(maxDeviationMm:Float, spanMm:Float);
 }
 
@@ -46,8 +46,8 @@ enum abstract MetrologyMethod(String) to String {
   @:id(1) var method:MetrologyMethod;
   @:id(2) var instrumentReference:CastingInput.CastingTextInput;
   /** Physical measurement uncertainty, in mm at the tolerance's declared span.
-	 * Unresolved means missing evidence, never an unbounded design tolerance.
-	 */
+   * Unresolved means missing evidence, never an unbounded design tolerance.
+   */
   @:id(3) var uncertaintyMm:CastingInput;
 }
 
@@ -67,9 +67,9 @@ typedef ScopedInterfaceRequirement = {
 
 class InterfaceRelationships {
   /** Resolve both directions of the source/assembly contract. A relationship must
-	 * name existing interfaces and each participating interface must reference it.
-	 * This checks declarations only, never measured alignment or uncertainty.
-	 */
+   * name existing interfaces and each participating interface must reference it.
+   * This checks declarations only, never measured alignment or uncertainty.
+   */
   public static function validateReferences(relationships:Array<InterfaceRelationship>,
       interfaces:Array<ScopedInterfaceRequirement>,
       axisIds:Array<String>):Void {
@@ -96,24 +96,28 @@ class InterfaceRelationships {
     var resolved:Map<String, InterfaceRelationship> = [];
     for (relationship in copy(relationships)) {
       resolved.set(relationship.id, relationship);
-      for (member in relationship.members) switch member {
-        case MachineAxis(axis):
-          if (!axes.exists(axis)) throw "Unknown relationship machine axis: " + relationship.id + ": " + axis;
-        default:
-          var key = memberKey(member);
-          var source = sources.get(key);
-          if (source == null) throw "Unknown relationship interface: " + relationship.id + ": " + key;
-          if (source.relationshipIds.indexOf(relationship.id)
-            < 0) throw "Interface omits participating relationship: " + relationship.id + ": " + key;
+      for (member in relationship.members) {
+        switch member {
+          case MachineAxis(axis):
+            if (!axes.exists(axis)) throw "Unknown relationship machine axis: " + relationship.id + ": " + axis;
+          default:
+            var key = memberKey(member);
+            var source = sources.get(key);
+            if (source == null) throw "Unknown relationship interface: " + relationship.id + ": " + key;
+            if (!source.relationshipIds.contains(relationship.id))
+              throw "Interface omits participating relationship: " + relationship.id + ": " + key;
+        }
       }
     }
-    for (key in sources.keys()) {
-      var source = sources.get(key);
+    for (key => value in sources) {
+      var source = value;
       for (id in source.relationshipIds) {
         var relationship = resolved.get(id);
         if (relationship == null) throw "Unknown interface relationship: " + key + ": " + id;
         var found = false;
-        for (member in relationship.members) if (memberKey(member) == key) found = true;
+        for (member in relationship.members) {
+          if (memberKey(member) == key) found = true;
+        }
         if (!found) throw "Interface references unrelated relationship: " + key + ": " + id;
       }
     }
@@ -133,7 +137,7 @@ class InterfaceRelationships {
       if (seen.exists(id)) throw "Duplicate interface relationship: " + id;
       seen.set(id, true);
       var kindRaw = CastingRecordCodec.jsonField(row, "kind");
-      var kind = readKind(kindRaw == null ? std.json.JsonValue.Null : kindRaw);
+      var kind = readKind(kindRaw ?? std.json.JsonValue.Null);
       var members:Array<InterfaceMember> = [];
       var keys:Array<String> = [];
       var rawMembers = CastingRecordCodec.jsonArray(row, "members");
@@ -141,7 +145,7 @@ class InterfaceRelationships {
       for (value in rawMembers) {
         var member = readMember(value);
         var key = memberKey(member);
-        if (keys.indexOf(key) >= 0) throw "Duplicate relationship member: " + id;
+        if (keys.contains(key)) throw "Duplicate relationship member: " + id;
         keys.push(key);
         members.push(member);
       }
@@ -156,7 +160,7 @@ class InterfaceRelationships {
       if (!validCount) throw "Invalid relationship member count: " + id;
       members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
       var tolRaw = CastingRecordCodec.jsonField(row, "tolerance");
-      var tolerance = readTolerance(tolRaw == null ? std.json.JsonValue.Null : tolRaw);
+      var tolerance = readTolerance(tolRaw ?? std.json.JsonValue.Null);
       var angular = switch kind {
         case Parallel, Perpendicular, InPlaneParallelism, InPlaneSquareness:
           true;
@@ -174,9 +178,8 @@ class InterfaceRelationships {
       CastingRecordCodec.jsonFields(m, ["method", "instrumentReference", "uncertaintyMm"]);
       var instrumentRaw = CastingRecordCodec.jsonField(m, "instrumentReference");
       var uncertaintyRaw = CastingRecordCodec.jsonField(m, "uncertaintyMm");
-      var instrument = CastingInput.CastingInputs.text(instrumentRaw == null ? std.json.JsonValue.Null : instrumentRaw);
-      var uncertainty = CastingInput.CastingInputs.number(uncertaintyRaw == null
-        ? std.json.JsonValue.Null : uncertaintyRaw);
+      var instrument = CastingInput.CastingInputs.text(instrumentRaw ?? std.json.JsonValue.Null);
+      var uncertainty = CastingInput.CastingInputs.number(uncertaintyRaw ?? std.json.JsonValue.Null);
       if (uncertainty is Known(value)) {
         if (value <= 0) throw "Measurement uncertainty must be positive: " + id;
       }
@@ -222,7 +225,8 @@ class InterfaceRelationships {
     return snapshot(std.json.JsonValue.List(records(rows)));
 
   /** Definition ID remains stable in source requirements; only physical member paths move. */
-  public static function remapMembers(relationship:InterfaceRelationship, map:String->String):InterfaceRelationship {
+  public static function remapMembers(relationship:InterfaceRelationship,
+      map:(String) -> String):InterfaceRelationship {
     var source = copy([relationship])[0];
     var result:InterfaceRelationship = {id: source.id,
       kind: source.kind,

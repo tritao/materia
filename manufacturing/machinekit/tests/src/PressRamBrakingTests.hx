@@ -20,7 +20,7 @@ class PressRamBrakingTests {
 
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-8, message);
 
-  static function rejects(work:Void->Void, message:String):Void {
+  static function rejects(work:() -> Void, message:String):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, message);

@@ -58,9 +58,10 @@ class FastenerDataTests {
     near(stainless.torqueNm, 5.9, "published A2-70 torque");
     near(stainless.preloadN, 6850, "stainless kN converted to N");
     near(stainless.friction, 0.1, "stainless row friction");
-    for (key in FastenerTightening.catalog().designations())
+    for (key in FastenerTightening.catalog().designations()) {
       check(FastenerTightening.catalog().metadata(key).source.startsWith("https://"),
         "row has published source");
+    }
     var fine = machinekit.standard.FastenerThreads.metric(6, 0.75);
     var metric = new ThreadSpec("M6", 6, 1);
     check(metric.toleranceClass == "6g" && metric.mating().toleranceClass == "6H", "metric mating tolerances");
@@ -69,17 +70,17 @@ class FastenerDataTests {
     var absent = false;
     try {
       FastenerTightening.forThread(fine, Steel129);
-    } catch (error:Exception) absent = '$error'.indexOf("No published tightening row") >= 0;
+    } catch (error:Exception) absent = '$error'.contains("No published tightening row");
     check(absent, "absent fine row reports instead of inventing a torque");
     var oldInputRejected = false;
     try {
       SocketHeadCapScrew.recipeType().create(new ComponentValues().setToken("material", "steel C45"));
-    } catch (error:Exception) oldInputRejected = '$error'.indexOf("Unknown component input") >= 0;
+    } catch (error:Exception) oldInputRejected = '$error'.contains("Unknown component input");
     check(oldInputRejected, "obsolete free-text material recipe input is rejected");
     var inconsistentMaterialRejected = false;
     try SocketHeadCapScrew.metric("M6",
       25).setMaterial("aluminium 6061") catch (error:Exception) inconsistentMaterialRejected =
-      '$error'.indexOf("determined by property class") >= 0;
+      '$error'.contains("determined by property class");
     check(inconsistentMaterialRejected, "mechanical class cannot contradict physical material");
     var saved = new machinekit.assembly.MachineAssembly();
     saved.addComponent("screw", SocketHeadCapScrew.metric("M6", 25, Steel109));
@@ -108,16 +109,18 @@ class FastenerDataTests {
       default:
         throw "Drive changed in wire format";
     }
-    for (family in [MetricTrapezoidal, Acme, Ball]) for (hand in [RightHand, LeftHand]) {
-      // The synthetic ball race states its root; nominal thread facts do not depend on it.
-      var raceRoot:Null<Float> = family == Ball ? 10.0 : null;
-      var lead = new LeadScrewThread(family, 12, 2, 4, hand, raceRoot);
-      var spec = lead.threadSpec();
-      near(spec.pitch * spec.starts, lead.lead, "shared lead");
-      check(spec.hand == (hand == RightHand
-        ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand),
-        "shared hand");
-      check(spec.internal == false, "lead screw is external");
+    for (family in [MetricTrapezoidal, Acme, Ball]) {
+      for (hand in [RightHand, LeftHand]) {
+        // The synthetic ball race states its root; nominal thread facts do not depend on it.
+        var raceRoot:Null<Float> = family == Ball ? 10.0 : null;
+        var lead = new LeadScrewThread(family, 12, 2, 4, hand, raceRoot);
+        var spec = lead.threadSpec();
+        near(spec.pitch * spec.starts, lead.lead, "shared lead");
+        check(spec.hand == (hand == RightHand
+          ? materia.project.ThreadSpecData.ThreadHand.RightHand : materia.project.ThreadSpecData.ThreadHand.LeftHand),
+          "shared hand");
+        check(spec.internal == false, "lead screw is external");
+      }
     }
     trace('Fastener data: $assertions assertions passed');
   }
@@ -127,9 +130,11 @@ class FastenerDataTests {
       return (CollisionHullFacet.of(screw) ?? throw new Exception("Missing screw collision hulls")).hulls;
     function checkBounds(pieces:Array<Array<Float>>, length:Float, height:Float):Void {
       var low = 0.0, high = 0.0;
-      for (piece in pieces) for (i in 0...(piece.length / 3).toInt()) {
-        low = Math.min(low, piece[i * 3 + 2]);
-        high = Math.max(high, piece[i * 3 + 2]);
+      for (piece in pieces) {
+        for (i in 0...(piece.length / 3).toInt()) {
+          low = Math.min(low, piece[i * 3 + 2]);
+          high = Math.max(high, piece[i * 3 + 2]);
+        }
       }
       near(low, -length, "individual screw length");
       near(high, height, "socket head height");

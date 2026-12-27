@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 /**
  * A regular grid of terrain elevation samples in a named frame (mirroring
  * `CoverageMap`/`DeviationMap`'s grid conventions), used by the excavator
@@ -42,7 +41,9 @@ class HeightMap {
       this.elevation = [for (_ in 0...(columns * rows)) 0.0];
     } else {
       if (elevation.length != columns
-        * rows) throw 'Height map elevation array must have exactly ${columns * rows} entries, got ${elevation.length}';
+        * rows) {
+        throw 'Height map elevation array must have exactly ${columns * rows} entries, got ${elevation.length}';
+      }
       this.elevation = elevation.copy();
     }
   }
@@ -79,7 +80,9 @@ class HeightMap {
     var fCol = (x - originX) / cellSize;
     var fRow = (y - originY) / cellSize;
     if (fCol < 0.0 || fRow < 0.0
-      || fCol > columns - 1 || fRow > rows - 1) throw 'Height map sample ($x, $y) is outside the grid extent';
+      || fCol > columns - 1 || fRow > rows - 1) {
+      throw 'Height map sample ($x, $y) is outside the grid extent';
+    }
     var col0 = Math.floor(fCol);
     var row0 = Math.floor(fRow);
     if (col0 >= columns - 1) col0 = columns - 2;
@@ -113,15 +116,17 @@ class HeightMap {
     ensureSameGrid(existing, design);
     var area = existing.cellSize * existing.cellSize;
     var cut = 0.0, fill = 0.0;
-    for (row in 0...(existing.rows - 1)) for (col in 0...(existing.columns - 1)) {
-      if (skipCell != null && skipCell(col, row)) continue;
-      var d00 = existing.elevationAt(col, row) - design.elevationAt(col, row);
-      var d10 = existing.elevationAt(col + 1, row) - design.elevationAt(col + 1, row);
-      var d01 = existing.elevationAt(col, row + 1) - design.elevationAt(col, row + 1);
-      var d11 = existing.elevationAt(col + 1, row + 1) - design.elevationAt(col + 1, row + 1);
-      var avg = (d00 + d10 + d01 + d11) * 0.25;
-      if (avg > 0.0) cut += avg * area;
-      else fill += -avg * area;
+    for (row in 0...(existing.rows - 1)) {
+      for (col in 0...(existing.columns - 1)) {
+        if (skipCell != null && skipCell(col, row)) continue;
+        var d00 = existing.elevationAt(col, row) - design.elevationAt(col, row);
+        var d10 = existing.elevationAt(col + 1, row) - design.elevationAt(col + 1, row);
+        var d01 = existing.elevationAt(col, row + 1) - design.elevationAt(col, row + 1);
+        var d11 = existing.elevationAt(col + 1, row + 1) - design.elevationAt(col + 1, row + 1);
+        var avg = (d00 + d10 + d01 + d11) * 0.25;
+        if (avg > 0.0) cut += avg * area;
+        else fill += -avg * area;
+      }
     }
     return new VolumeResult(cut, fill);
   }
@@ -130,6 +135,8 @@ class HeightMap {
     if (a == null || b == null) throw "Height map comparison requires two height maps";
     if (a.frameId != b.frameId || a.columns != b.columns || a.rows != b.rows || Math.abs(a.cellSize - b.cellSize) > 1e-9
       || Math.abs(a.originX - b.originX) > 1e-9 || Math.abs(a.originY - b.originY)
-      > 1e-9) throw "Height maps must share the same frame and grid geometry to be compared";
+      > 1e-9) {
+      throw "Height maps must share the same frame and grid geometry to be compared";
+    }
   }
 }

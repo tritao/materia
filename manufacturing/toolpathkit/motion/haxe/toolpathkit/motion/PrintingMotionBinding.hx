@@ -28,14 +28,18 @@ class PrintingMotionBinding {
       applyShaping:Bool = false,
       ?timing:motionkit.planner.PathTimingBackend) {
     if (job.axes.length != 3 || context.initialPositions.length != 3 || !Math.isFinite(context.metresPerUnit)
-      || context.metresPerUnit <= 0) throw "Printing motion needs three placed axes and a positive assembly unit scale";
+      || context.metresPerUnit <= 0) {
+      throw "Printing motion needs three placed axes and a positive assembly unit scale";
+    }
     initialPositions = [];
     var axes:Array<MotionAxisBlueprint> = [], rapid = 0.0;
     for (index in 0...job.axes.length) {
       var id = job.axes[index];
       var found = [for (joint in context.definition.joints) if (joint.id == id) joint];
       if (found.length != 1
-        || '${found[0].type}' != "prismatic") throw 'Print axis "$id" must be a prismatic joint of the printer';
+        || '${found[0].type}' != "prismatic") {
+        throw 'Print axis "$id" must be a prismatic joint of the printer';
+      }
       var lower = found[0].limits.lower, upper = found[0].limits.upper;
       if (lower == null || upper == null) throw 'Print axis "$id" needs travel limits';
       var initial = context.initialPositions[index] * context.metresPerUnit;
@@ -62,7 +66,7 @@ class PrintingMotionBinding {
       job.gearRadius,
       job.maxFlow,
       job.rampLength,
-      pressureAdvanceOverride == null ? job.pressureAdvance : pressureAdvanceOverride,
+      pressureAdvanceOverride ?? job.pressureAdvance,
       job.pressureAdvanceWindow);
     var shaping = job.shaping;
     if (applyShaping && shaping != null) {
@@ -70,12 +74,16 @@ class PrintingMotionBinding {
       var hard = robotkit.model.DriveLoads.stiffest(context.model, null, [for (shaper in shaping) shaper.axis]);
       for (shaper in shaping) {
         var shaped = InputShaper.named(shaper.kind, shaper.frequency, shaper.damping);
-        for (load in soft) if (load.axis == shaper.axis && load.stiffness > 0 && load.mass > 0) {
-          var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
-          var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
-            upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
-          if (shaped.impulses.residualBound(lowerHz, upperHz, shaper.damping)
-            > 0.2) throw 'Fixed shaper for ${shaper.axis} does not cover physical travel: $lowerHz..$upperHz Hz';
+        for (load in soft) {
+          if (load.axis == shaper.axis && load.stiffness > 0 && load.mass > 0) {
+            var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
+            var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
+              upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
+            if (shaped.impulses.residualBound(lowerHz, upperHz, shaper.damping)
+              > 0.2) {
+              throw 'Fixed shaper for ${shaper.axis} does not cover physical travel: $lowerHz..$upperHz Hz';
+            }
+          }
         }
         printer.shapers.set(shaper.axis, shaped);
       }

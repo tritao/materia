@@ -29,7 +29,7 @@ class Paint implements Skill {
       map_T_surface:Transform3,
       surface:WorkSurface,
       spec:FinishSpec,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       sprayer:Sprayer,
       litersPerMinute:Float,
       pressureBar:Float,

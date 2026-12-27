@@ -33,9 +33,11 @@ class PressGeometryChecksFixture {
         PressCollisionGeometry.box(MachineMember("gaugeX"), "gaugeX", new PressEnvelope(-400, -40, 660, 400, 40, 720),
         new Vector()).pieces())
     ];
-    if (withR) members.push(member("gaugeR", 3,
-      PressCollisionGeometry.box(MachineMember("gaugeR"), "gaugeR",
-      new PressEnvelope(-400, 20, fingerTop - 40, 400, 60, fingerTop), new Vector()).pieces()));
+    if (withR) {
+      members.push(member("gaugeR", 3,
+        PressCollisionGeometry.box(MachineMember("gaugeR"), "gaugeR",
+        new PressEnvelope(-400, 20, fingerTop - 40, 400, 60, fingerTop), new Vector()).pieces()));
+    }
     for (side in [-1, 1]) {
       var id = side < 0 ? "frameLeft" : "frameRight", center = side * 825;
       var boxes = [
@@ -44,8 +46,12 @@ class PressGeometryChecksFixture {
         new PressEnvelope(center - 25, -100, 1120, center + 25, 230, 1600)
       ];
       var pieces:Array<ConvexPrism> = [];
-      for (box in boxes) for (piece in PressCollisionGeometry.box(MachineMember(id), id + ":volume:" + pieces.length,
-        box, new Vector()).pieces()) pieces.push(piece);
+      for (box in boxes) {
+        for (piece in PressCollisionGeometry.box(MachineMember(id), id + ":volume:" + pieces.length,
+          box, new Vector()).pieces()) {
+          pieces.push(piece);
+        }
+      }
       members.push(member(id, 0, pieces));
     }
     members.unshift(member("ram", 1,

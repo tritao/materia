@@ -12,9 +12,9 @@ private class RegistryTestPart extends MachineComponent {
 
 /** One registry read and registered into by several threads at once, including repeated use of the same type. */
 class ComponentRegistryTests {
-  static inline var WRITERS = 4;
-  static inline var READERS = 4;
-  static inline var PER_WRITER = 400;
+  static inline final WRITERS = 4;
+  static inline final READERS = 4;
+  static inline final PER_WRITER = 400;
 
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw new Exception(message);
@@ -36,7 +36,7 @@ class ComponentRegistryTests {
   }
 
   /** Runs `write` on `WRITERS` threads while `READERS` threads read `registry`; a failure on any of them is thrown here. */
-  static function contend(registry:() -> ComponentRegistry, write:Int->Void):Void {
+  static function contend(registry:() -> ComponentRegistry, write:(Int) -> Void):Void {
     var writers = [for (index in 0...WRITERS) Thread.spawn("registry-write", () -> write(index))];
     var readers = [for (_ in 0...READERS) Thread.spawn("registry-read", () -> {
       var before = 0;
@@ -53,7 +53,7 @@ class ComponentRegistryTests {
 
   static function oneRegistry():Void {
     var registry = new ComponentRegistry();
-    var types = [for (writer in 0...WRITERS)[for (index in 0...PER_WRITER) type('test.registry.$writer.$index')]];
+    var types = [for (writer in 0...WRITERS) [for (index in 0...PER_WRITER) type('test.registry.$writer.$index')]];
     contend(() -> registry, writer -> {
       for (type in types[writer]) {
         registry.register(type);
@@ -62,8 +62,12 @@ class ComponentRegistryTests {
     });
     check(consistent(registry) == WRITERS * PER_WRITER, "every registered type is kept");
     check(registry.categoryNames().length == WRITERS, "every category is kept once");
-    for (writer in 0...WRITERS) for (type in types[writer]) check(registry.category(type.id) == 'Category $writer'
-      && registry.kind(type.id) == ComponentKind.Generic, 'classification lost: ${type.id}');
+    for (writer in 0...WRITERS) {
+      for (type in types[writer]) {
+        check(registry.category(type.id) == 'Category $writer'
+          && registry.kind(type.id) == ComponentKind.Generic, 'classification lost: ${type.id}');
+      }
+    }
     var refused = false;
     try registry.register(types[0][0]) catch (_:Exception) refused = true;
     check(refused, "a taken id is still refused");

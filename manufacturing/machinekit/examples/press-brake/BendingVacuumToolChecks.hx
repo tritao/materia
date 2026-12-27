@@ -32,13 +32,15 @@ class BendingVacuumToolChecks {
     if (machinekit.pressbrake.planning.BendTimeModel.sameGrip(grip, halfTurn))
       throw "Changing the mounted tool's orientation needs a distinct grip attachment";
     var rotatedWall = part.wall(cadkit.sheetmetal.WallOutline.rectangle(70, 28));
-    var generator = new machinekit.pressbrake.planning
-      .GeometricGripCheck(machinekit.pressbrake.planning.PressGeometry.of(new PressBrake()), patch,
+    var generator = new machinekit.pressbrake
+      .planning.GeometricGripCheck(machinekit.pressbrake.planning.PressGeometry.of(new PressBrake()), patch,
       new machinekit.pressbrake.planning.CoalPrismQuery());
     var rotated = generator.candidates(sheet, [Math.PI / 2]);
     if (rotated.length == 0) throw "A quarter-turn must admit a patch on the wider wall";
-    for (candidate in rotated) if (candidate.wall != rotatedWall.id || !patch.supported(sheet, candidate))
-      throw "Rotated grip candidates must use their rotated bounds and supported material";
+    for (candidate in rotated) {
+      if (candidate.wall != rotatedWall.id || !patch.supported(sheet, candidate))
+        throw "Rotated grip candidates must use their rotated bounds and supported material";
+    }
     var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
     var warnings = tool.validate();
     if (warnings.length != 0) throw "Bending vacuum tool does not validate: " + warnings.join("; ");
@@ -48,8 +50,9 @@ class BendingVacuumToolChecks {
     var records = machinekit.robot.RobotScene.robotTools(tool, "arm/tool", null,
       BendingVacuumTool.idealSimulation(tool));
     if (records.length != 1 || records[0].channel != controls.vacuumChannel()
-      || records[0].contact.occurrence != "arm/tool/bar" || records[0].contact.connector != "contact")
+      || records[0].contact.occurrence != "arm/tool/bar" || records[0].contact.connector != "contact") {
       throw "The four-cup vacuum tool must export one valve-controlled central working frame";
+    }
     var assembly = new machinekit.assembly.MachineAssembly();
     assembly.group("Test");
     assembly.include("arm",
@@ -121,11 +124,13 @@ class BendingVacuumToolChecks {
         pieces.push(location(pose).apply(memberPart.shape));
         names.push(member.id);
       }
-      for (a in 0...pieces.length) for (b in a + 1...pieces.length) {
-        var intersection = pieces[a].common(pieces[b]);
-        var volume = intersection.volume();
-        intersection.close();
-        if (volume > 1e-5) throw 'Bending tool components ${names[a]}/${names[b]} overlap by $volume mm3';
+      for (a in 0...pieces.length) {
+        for (b in a + 1...pieces.length) {
+          var intersection = pieces[a].common(pieces[b]);
+          var volume = intersection.volume();
+          intersection.close();
+          if (volume > 1e-5) throw 'Bending tool components ${names[a]}/${names[b]} overlap by $volume mm3';
+        }
       }
     }
     println('Bending vacuum tool: four physical cups, one controlled suction group, no component volume overlap');

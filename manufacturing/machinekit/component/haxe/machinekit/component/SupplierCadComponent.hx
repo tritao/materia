@@ -1,6 +1,5 @@
 package machinekit.component;
 
-
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import materia.project.FileAccess;

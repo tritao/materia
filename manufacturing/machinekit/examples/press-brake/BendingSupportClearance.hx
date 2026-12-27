@@ -13,8 +13,10 @@ class BendingSupportClearance {
     for (top in tops) {
       var body = scene.objects[top].body;
       if (body < 0 || !scene.bodies[body].fixed) throw "Handling contact support must be fixed";
-      for (cup in cups) scene.setObjectMargins(top, cup, CollisionClearance.CONTACT_MARGIN,
-        CollisionClearance.CONTACT_MARGIN);
+      for (cup in cups) {
+        scene.setObjectMargins(top, cup, CollisionClearance.CONTACT_MARGIN,
+          CollisionClearance.CONTACT_MARGIN);
+      }
     }
   }
 }

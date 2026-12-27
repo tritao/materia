@@ -31,7 +31,6 @@ typedef BlueprintContextBarSummary = {
  * one-click Port Snap Mate, live Physical Integrity / Clash Check with 3D red/amber highlights,
  * Explode factor presets (0% / 50% / 100%, shared with 2D Mechanical Drawings), and 2D Drawing launcher.
  */
-@:access(app.Main.ReferenceEditorApp)
 class BlueprintContextBar {
   /** Summarize current mate/explode/clash state for UI rendering and unit tests. */
   public static function describe(blueprint:Null<BlueprintAssemblySession>):Null<BlueprintContextBarSummary> {

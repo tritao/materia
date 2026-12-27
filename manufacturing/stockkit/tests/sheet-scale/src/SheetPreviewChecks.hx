@@ -15,7 +15,9 @@ class SheetPreviewChecks {
       var a = update.meshes[i], b = preview.meshes[update.chunks[i]];
       if (b == null || a.positions.compare(b.positions) != 0
         || a.normals.compare(b.normals) != 0 || a.indices.compare(b.indices) != 0
-        || a.colors.compare(b.colors) != 0 || a.triangleSources.compare(b.triangleSources) != 0) return false;
+        || a.colors.compare(b.colors) != 0 || a.triangleSources.compare(b.triangleSources) != 0) {
+        return false;
+      }
     }
     return true;
   }
@@ -47,7 +49,7 @@ class SheetPreviewChecks {
     worker.wait();
     updates = worker.take();
     check(updates.length == 1 && updates[0].chunks.length < preview.chunksX * preview.chunksY
-      && [for (chunk in changed) updates[0].chunks.indexOf(chunk) >= 0].indexOf(false) < 0 && same(updates[0],
+      && ![for (chunk in changed) updates[0].chunks.contains(chunk)].contains(false) && same(updates[0],
       preview),
       "snapshot worker preserves changed-chunk geometry and provenance");
     stock.restore(saved);

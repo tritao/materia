@@ -32,17 +32,19 @@ import std.fs.Files;
 /** Creates, edits and exports the features of the selected CAD part, sheet metal included, as undoable edits. */
 class SceneCadFeatures {
   /** What the history calls the edit that makes a sheet base. */
-  static inline var CREATE_SHEET_BASE = "Create sheet base";
+  static inline final CREATE_SHEET_BASE = "Create sheet base";
 
   public static function canCreateFaceSketch(scene:EditorScene):Bool {
-    if (scene.part != null) return scene.part?.rolledBack == false && scene.part?.editingFeature == false
-      && scene.part?.flatFacePicked == true;
+    if (scene.part != null) {
+      return scene.part?.rolledBack == false && scene.part?.editingFeature == false
+        && scene.part?.flatFacePicked == true;
+    }
     var face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null || face == null || scene.selectedCadFaceIndex < 0) return false;
     var item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
+    var shape = output?.currentShape();
     return face.surfaceKind() == CadKit.SurfaceKind.Plane
       && shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0;
   }
@@ -121,7 +123,9 @@ class SceneCadFeatures {
     final part = scene.part;
     if (part != null) return part.current.partDocument?.sheetFeature();
     if (scene.object(scene.selectedId) == null
-      || !EditorScene.isCadKind(scene.requiredObject(scene.selectedId).kind)) return null;
+      || !EditorScene.isCadKind(scene.requiredObject(scene.selectedId).kind)) {
+      return null;
+    }
     var feature = scene.selectedCadFeature(scene.selectedId) as? SheetFeature;
     return feature != null && feature.active ? feature : null;
   }
@@ -143,11 +147,13 @@ class SceneCadFeatures {
 
   public static function formatBendTable(bends:ReadonlyArray<FlatBend>):Array<String> {
     final lines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
-    for (bend in bends) lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
-      + '${Radians.of(bend.angle).toDegrees().value.roundTo(2)}' + " · "
-      + '${bend.innerRadius.roundTo(2)}' + " · "
-      + '${bend.allowance.roundTo(2)}' + " · "
-      + '${bend.length().roundTo(2)}');
+    for (bend in bends) {
+      lines.push("B" + bend.id + " · " + (bend.up() ? "up" : "down") + " · "
+        + '${Radians.of(bend.angle).toDegrees().value.roundTo(2)}' + " · "
+        + '${bend.innerRadius.roundTo(2)}' + " · "
+        + '${bend.allowance.roundTo(2)}' + " · "
+        + '${bend.length().roundTo(2)}');
+    }
     return lines;
   }
 
@@ -294,7 +300,7 @@ class SceneCadFeatures {
     var item = scene.object(scene.selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
+    var shape = output?.currentShape();
     return shape != null && shape.subshapeCount(CadKit.ShapeKind.Solid) > 0 && verticalEdgeCount(shape) > 0;
   }
 
@@ -303,7 +309,7 @@ class SceneCadFeatures {
     if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
     var session = scene.requireCadSession(scene.selectedId);
     var source = session.document.outputFeatureOrNull();
-    var sourceShape = source == null ? null : source.currentShape();
+    var sourceShape = source?.currentShape();
     if (source == null || sourceShape == null) return false;
     var count = verticalEdgeCount(sourceShape);
     if (count == 0) return false;

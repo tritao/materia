@@ -53,7 +53,7 @@ import std.Int64;
  * force / (ratio * efficiency) + drag.
  */
 class PlanCheckTests extends MotionKitTestSupport {
-  static inline var SCREW_RATIO = 3141.592653589793;
+  static inline final SCREW_RATIO = 3141.592653589793;
 
   /** The machine: `axis` is the slide's direction; `drive` is the motor's drive kind. */
   function machine(axis:Array<Float>, servo:Bool, stiffness:Float = 0.0, backlash:Float = 0.0):RobotModel {
@@ -100,7 +100,7 @@ class PlanCheckTests extends MotionKitTestSupport {
   function plan(distance:Float,
       velocity:Float,
       acceleration:Float,
-      ?start:Float = 0.0,
+      start:Float = 0.0,
       ?events:Array<motionkit.event.TimedEvent>):ExecutionPlan {
     var trajectory = Trajectory.generateStateToState([start],
       [0.0],
@@ -226,17 +226,21 @@ class PlanCheckTests extends MotionKitTestSupport {
 
   function kinds(result:PlanCheckResult, kind:PlanDiagnosticKind):Int {
     var count = 0;
-    for (diagnostic in result.diagnostics) if (diagnostic.kind == kind) count++;
+    for (diagnostic in result.diagnostics) {
+      if (diagnostic.kind == kind) count++;
+    }
     return count;
   }
 
   /** Drive rejection occurs before the first chunk reaches the runtime, and a whole move is checked once. */
   public function testDirectMotionRunsPlanCheck():Void {
     var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.05, 0.2);
-    for (actuator in blueprint.model.actuators) actuator.drive = new StepperDrive(200.0,
-      3e-5,
-      0.0001,
-      new TorqueSpeedCurve([0.0, 1000.0], [0.0001, 0.0001]));
+    for (actuator in blueprint.model.actuators) {
+      actuator.drive = new StepperDrive(200.0,
+        3e-5,
+        0.0001,
+        new TorqueSpeedCurve([0.0, 1000.0], [0.0001, 0.0001]));
+    }
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(blueprint.runtime);
     var robot = new SimulatedRobot("checked-direct",
@@ -254,8 +258,10 @@ class PlanCheckTests extends MotionKitTestSupport {
       new MotionOptions(0.05, 0.2)) catch (error:Exception) rejected = '$error'.contains("plan check");
     check(rejected, "a direct move rejects a predicted stall");
     check(machine.planChecks.flagged == 1, "the direct rejection retains its findings");
-    for (command in recording.commands) if (command is ExecutionPlan(_)) {
-      throw "a rejected drive check must not submit motion";
+    for (command in recording.commands) {
+      if (command is ExecutionPlan(_)) {
+        throw "a rejected drive check must not submit motion";
+      }
     }
     machine.reset();
     harness.step(Int64.ofInt(1));
@@ -285,7 +291,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       Transmission.SimpleTransmission(fixture.model.joints[0].id, 1.0, 0.0));
     actuator.drive = new ServoDrive(0.00001, 0.00002, 100.0, 200.0, 1e-3, 4096.0);
     fixture.model.addActuator(actuator);
-    var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
+    var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
     var harness = new SimulationHarness(0.01);
     var runtime = harness.simulation.addRobot(blueprint);
     var robot = new SimulatedRobot("checked-servo",
@@ -943,8 +949,12 @@ class PlanCheckTests extends MotionKitTestSupport {
       Int64.ofInt(blueprint.runtime.revision),
       runtime.snapshot().calibrationRevision);
     var scales = [for (_ in ids) 0.0];
-    for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[slot])] =
-      Math.abs(axis.jointScales[slot]);
+    for (axis in blueprint.axes) {
+      for (slot in 0...axis.jointIds.length) {
+        scales[ids.indexOf(axis.jointIds[slot])] =
+          Math.abs(axis.jointScales[slot]);
+      }
+    }
     var speeds = [for (joint in model.joints) joint.limits.requireVelocity()];
     var accelerations = [for (joint in model.joints) joint.limits.requireAcceleration()];
     var jerks = [for (scale in scales) 20.0 * scale];
@@ -967,8 +977,10 @@ class PlanCheckTests extends MotionKitTestSupport {
       [for (scale in scales) 0.02 * scale]));
     compiler.planCheck = new PlanCheck(model, ids, new PlanCheckOptions());
     var goal = [for (_ in ids) 0.0];
-    for (slot in 0...blueprint.axes[0].jointIds.length) goal[ids.indexOf(blueprint.axes[0].jointIds[slot])] =
-      blueprint.axes[0].jointScales[slot] * 0.05;
+    for (slot in 0...blueprint.axes[0].jointIds.length) {
+      goal[ids.indexOf(blueprint.axes[0].jointIds[slot])] =
+        blueprint.axes[0].jointScales[slot] * 0.05;
+    }
     var moving = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
       new MotionOptions(), Blend.ExactStop)]);
     var motion = new ManipulatorMotion(robot,
@@ -1024,7 +1036,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       && found.encoder == "x.encoder" && found.joint == weak.motorJoint,
       'and names lost steps on the encoder\'s joint: ${found}');
     check(found.motor != ""
-      && found.steps > robotkit.runtime.EncoderMonitor.STEPPER_BOUND_STEPS && found.error * weak.motorRatio < 0.0,
+      && found.steps > EncoderMonitor.STEPPER_BOUND_STEPS && found.error * weak.motorRatio < 0.0,
       'with the motor, how many steps, and the sign: ${found.describe()}');
     var seen = weak.monitor.pathError("x.scale");
     near(Math.abs(seen.last), weak.slip.lost("x"), "the encoder reads the error that was kept", 5e-6);
@@ -1113,8 +1125,12 @@ class PlanCheckTests extends MotionKitTestSupport {
     }
     var start = [for (_ in ids) 0.0];
     var goal = start.copy();
-    for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) goal[ids.indexOf(axis.jointIds[slot])] =
-      axis.jointScales[slot] * 0.05;
+    for (axis in blueprint.axes) {
+      for (slot in 0...axis.jointIds.length) {
+        goal[ids.indexOf(axis.jointIds[slot])] =
+          axis.jointScales[slot] * 0.05;
+      }
+    }
     var moving = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
       new MotionOptions(), Blend.ExactStop)]);
     var compiled = compiler(false).compile(moving, start, Int64.ofInt(1));

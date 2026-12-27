@@ -75,8 +75,9 @@ class ConstrainedSlottedBracket {
       new SketchPoint("slot.bl", -10, -5), new SketchPoint("slot.br", 10, -5),
       new SketchPoint("slot.tl", -10, 5), new SketchPoint("slot.tr", 10, 5),
       new SketchPoint("hole.left", -28, 0), new SketchPoint("hole.right", 28, 0)
-    ])
+    ]) {
       sketch.addPoint(point);
+    }
 
     sketch.addEntity(SketchEntity.line("body.bottom", "body.bl", "body.br"))
       .addEntity(SketchEntity.line("body.right", "body.br", "body.tr"))
@@ -105,8 +106,9 @@ class ConstrainedSlottedBracket {
       "slot.tr",
       "hole.left",
       "hole.right"
-    ])
+    ]) {
       sketch.addConstraint(SketchConstraint.fixed("fixed." + id, id));
+    }
     sketch.addConstraint(SketchConstraint.horizontal("body.bottom.horizontal", "body.bottom"))
       .addConstraint(SketchConstraint.horizontal("body.top.horizontal", "body.top"))
       .addConstraint(SketchConstraint.vertical("body.left.vertical", "body.left"))

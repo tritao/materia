@@ -35,8 +35,8 @@ class RotarySwitch extends HmiPart {
 
   public function new(?v:ComponentValues) {
     super("hmi-rotary-switch",
-      "rotary switch with knob, " + (v == null
-      || v.get("positions") == null ? 12 : v.integer("positions")) + " positions",
+      "rotary switch with knob, " + ((v == null
+      || v.get("positions") == null) ? 12 : v.integer("positions")) + " positions",
       "ABS black",
       inputs(),
       v);
@@ -107,13 +107,11 @@ class RotarySwitch extends HmiPart {
         new DeviceBodySpec("pointer", "rotary switch pointer", "ABS white", b -> b.label(pointerGroove(b), "Pointer"))];
   }
 
-
   /** The white pointer's shape: a line along the knob's top from near the centre toward its rim, 0.5 mm deep, at the knob's rest angle (up). */
   function pointerGroove(b:cadkit.parametric.recording.DocumentBuilder):cadkit.parametric.Feature {
     var r = n("knobDiameter") / 2, k = n("knobHeight"), from = 4.0, to = r - 3.5, depth = 0.5;
     return b.boxBetween(-0.7, 0.7, from, to, k - depth, k);
   }
-
 
   /**
    * The knob turns on the switch between end stops and clicks into each of its positions, `detentDegrees` apart, the first at

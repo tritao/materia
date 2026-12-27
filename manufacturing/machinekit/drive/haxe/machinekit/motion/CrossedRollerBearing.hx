@@ -35,15 +35,15 @@ class CrossedRollerBearing extends MachineComponent {
           v.number("momentStiffness"))
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Crossed-roller precision bearing",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Crossed-roller precision bearing",
     "CROSSED-ROLLER-80-120-16",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
-    super("CROSSED-ROLLER-" + machinekit.component.Dimension.format(v.number("bore")) + "-" + machinekit.component
-      .Dimension.format(v.number("outside")) + "-" + machinekit.component.Dimension.format(v.number("height")),
+    super("CROSSED-ROLLER-" + machinekit.component.Dimension.format(v.number("bore")) + "-"
+      + machinekit.component.Dimension.format(v.number("outside")) + "-"
+      + machinekit.component.Dimension.format(v.number("height")),
       "Crossed-roller precision bearing (reference envelope)",
       "bearing steel",
       false,

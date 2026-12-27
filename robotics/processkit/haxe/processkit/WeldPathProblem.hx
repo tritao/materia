@@ -57,18 +57,24 @@ class WeldPathProblem {
       ?orientationPolicy:OrientationPolicy) {
     if (plan == null || wrist == null || styles == null || styles.length != plan.segments.length || frame == null
       || frame == "" || !Math.isFinite(approachSpeed) || approachSpeed <= 0 || !Math.isFinite(airClearance)
-      || airClearance < 0) throw "Weld path problem requires a plan, corner styles, task frame and approach speed";
-    for (style in styles) if (style < 0 || style >= WeldCorner.STYLES) throw "Unknown weld corner style";
+      || airClearance < 0) {
+      throw "Weld path problem requires a plan, corner styles, task frame and approach speed";
+    }
+    for (style in styles) {
+      if (style < 0 || style >= WeldCorner.STYLES) throw "Unknown weld corner style";
+    }
     this.plan = plan;
     this.styles = styles.copy();
-    this.orientationPolicy = orientationPolicy == null ? OrientationPolicy.FreeAboutTool : orientationPolicy;
+    this.orientationPolicy = orientationPolicy ?? OrientationPolicy.FreeAboutTool;
     this.wrist = wrist;
     this.approachSpeed = approachSpeed;
     this.airClearance = airClearance;
     var authored = new PosePath(frame,
       WeldingPlanRunner.pathOf(plan, plan.parameters.travelSpeed, wrist, styles, this.orientationPolicy));
     if (!Math.isFinite(startDistance) || startDistance < 0
-      || startDistance >= authored.length()) throw "Weld restart distance lies outside the authored seam";
+      || startDistance >= authored.length()) {
+      throw "Weld restart distance lies outside the authored seam";
+    }
     this.startDistance = startDistance;
     fullSeamLength = authored.length();
     seam = startDistance == 0 ? authored : ProcessPathSlice.from(authored, startDistance);
@@ -104,9 +110,13 @@ class WeldPathProblem {
       var exitLines:Array<PosePrimitive> = [];
       if (airClearance > 0) {
         if (motionkit.path.PoseMath.distance(lift,
-          nearExit) > 1e-12) exitLines.push(lineWith(lift, nearExit, approachSpeed, this.orientationPolicy));
+          nearExit) > 1e-12) {
+          exitLines.push(lineWith(lift, nearExit, approachSpeed, this.orientationPolicy));
+        }
         exitLines.push(lineWith(nearExit, retreat, approachSpeed, this.orientationPolicy));
-      } else exitLines.push(lineWith(lift, retreat, approachSpeed, this.orientationPolicy));
+      } else {
+        exitLines.push(lineWith(lift, retreat, approachSpeed, this.orientationPolicy));
+      }
       groups.push({phase: Retreat, path: new PosePath(frame, exitLines)});
     }
     var primitives:Array<PosePrimitive> = [];
@@ -203,7 +213,7 @@ class WeldPathProblem {
       ?sampling:CandidateSamplingOptions,
       ?clearance:ClearanceWorld,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>,
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
       ?retreatJoints:Array<Float>,
       ?weights:Array<Float>,
       rollWeight:Float = 0,
@@ -225,12 +235,12 @@ class WeldPathProblem {
       ?sampling:CandidateSamplingOptions,
       ?clearance:ClearanceWorld,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>,
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
       ?retreatJoints:Array<Float>,
       ?weights:Array<Float>,
       rollWeight:Float = 0,
       ?preferences:ManipulatorKinematics):WeldPathSelection {
-    var options = sampling == null ? new CandidateSamplingOptions(8, 3, 8, false) : sampling;
+    var options = sampling ?? new CandidateSamplingOptions(8, 3, 8, false);
     var source = preferences;
     if (source == null) {
       source = new ManipulatorKinematics(group);
@@ -269,7 +279,9 @@ class WeldPathProblem {
       var fraction = length2 == 0 ? 0.0 : Math.max(0.0,
         Math.min(1.0, point.sub(segment.from).dot(direction) / length2));
       if (point.sub(segment.from.add(direction.scale(fraction))).norm()
-        <= WeldPathPlanner.CONTACT_ZONE - displacement) return true;
+        <= WeldPathPlanner.CONTACT_ZONE - displacement) {
+        return true;
+      }
     }
     return false;
   }
@@ -359,7 +371,9 @@ class WeldPathSelection {
   public final cost:Float;
   public function new(problem:WeldPathProblem, curves:Array<JointPathSamples>, cost:Float) {
     if (problem == null
-      || curves == null || !Math.isFinite(cost)) throw "Weld selection requires a finite complete route";
+      || curves == null || !Math.isFinite(cost)) {
+      throw "Weld selection requires a finite complete route";
+    }
     this.problem = problem;
     this.curves = curves;
     this.cost = cost;

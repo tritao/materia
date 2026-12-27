@@ -1,6 +1,5 @@
 package processkit.feeding;
 
-
 /** Atomic source observations; absent empty/jam sensors remain unknown. */
 typedef ScrewFeederReading = {
   var sequence:Int64;

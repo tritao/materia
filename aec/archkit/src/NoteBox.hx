@@ -7,7 +7,7 @@ struct NoteBox {
   public final halfWidth:Float;
   public final halfHeight:Float;
 
-  public static function layout(notes:Array<PlanNote>, x:Float->Float, y:Float->Float, size:Float,
+  public static function layout(notes:Array<PlanNote>, x:(Float) -> Float, y:(Float) -> Float, size:Float,
       halfHeight:Float):Array<NoteBox>
     return [for (n in notes) new NoteBox(x(n.x), y(n.y), n.width(size) / 2, halfHeight)];
 
@@ -20,11 +20,13 @@ struct NoteBox {
       return nearby.exists(b -> Math.abs(b.y - at) + 0.0001 < b.halfHeight + halfHeight + gap);
     if (!blocked(y)) return y;
     var best = y, distance = Math.POSITIVE_INFINITY;
-    for (box in nearby) for (side in [-1, 1]) {
-      final at = box.y + side * (box.halfHeight + halfHeight + gap);
-      if (at - halfHeight < top || at + halfHeight > bottom || Math.abs(at - y) >= distance || blocked(at)) continue;
-      distance = Math.abs(at - y);
-      best = at;
+    for (box in nearby) {
+      for (side in [-1, 1]) {
+        final at = box.y + side * (box.halfHeight + halfHeight + gap);
+        if (at - halfHeight < top || at + halfHeight > bottom || Math.abs(at - y) >= distance || blocked(at)) continue;
+        distance = Math.abs(at - y);
+        best = at;
+      }
     }
     return best;
   }

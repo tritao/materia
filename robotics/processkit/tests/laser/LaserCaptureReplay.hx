@@ -17,13 +17,13 @@ class LaserCaptureReplay {
   static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0], values[1], values[2]);
 
   static function reqObject(value:Null<JsonValue>, name:String):JsonObject {
-    var obj = value == null ? null : value.asObject();
+    var obj = value?.asObject();
     if (obj == null) throw 'Missing object $name';
     return obj;
   }
 
   static function reqList(value:Null<JsonValue>, name:String):Array<JsonValue> {
-    var list = value == null ? null : value.asList();
+    var list = value?.asList();
     if (list == null) throw 'Missing list $name';
     return list;
   }
@@ -53,7 +53,7 @@ class LaserCaptureReplay {
     var data = reqObject(Json.parse(Files.readText(std.process.Environment.arguments()[0]).unwrap()).unwrap(), "root");
     if (reqString(data, "format") != "materia.laser-diagnostic" || reqNumber(data, "version") != 1)
       throw "Unsupported laser diagnostic format";
-    var values = [for (entry in reqList(data.field("points"), "points"))[for (coord in reqList(entry, "point")) {
+    var values = [for (entry in reqList(data.field("points"), "points")) [for (coord in reqList(entry, "point")) {
       var n = coord.asNumber();
       if (n == null) throw "Invalid point coordinate";
       n;
@@ -77,8 +77,9 @@ class LaserCaptureReplay {
     for (index in 0...values.length) {
       var expected = values[index], actual = reconstructed[index];
       if (Math.abs(actual.x - expected[0]) + Math.abs(actual.y - expected[1]) + Math.abs(actual.z - expected[2])
-        > 1e-12)
+        > 1e-12) {
         throw "Recorded depth does not reproduce the rejected profile";
+      }
     }
     println('Raw depth reproduces ${reconstructed.length} measured stripe points');
     var profile = new LaserProfile("replay", sequence, captureTime, deliveryTime, clock,

@@ -1,7 +1,6 @@
 package app;
 
 import app.ApplicationSimulation.SimulationPoseVisual;
-import app.CadBracketModel;
 import app.CadPlateModel.CadPlateParameters;
 import app.editor.ObjectKindRegistry;
 import app.editor.ScenePresentation;
@@ -77,15 +76,14 @@ typedef CadReferenceIssue = {
   var pickable:Bool;
 }
 
-class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim
-  .WorkforceScene implements std.Disposable {
+class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene implements std.Disposable {
   internal static function sameFinish(left:Null<Appearance>, right:Null<Appearance>):Bool {
     return Appearances.same(left, right);
   }
   /** Opt-in constructor phase timings used by the headless architecture profile. */
   var loadProfilePhases:Null<Map<String, Float>>;
   /** Test-only synchronous fault injection for scene edit publication boundaries. */
-  @:allow(tests.SceneAtomicityTests) var failureInjection:Null<String->Void> = null;
+  @:allow(tests.SceneAtomicityTests) var failureInjection:Null<(String) -> Void> = null;
   // Retained UI caches survive document replacement, so revisions must too.
   @:processWide("counts across every scene, all made and edited on the editor's thread")
   static var nextRevision:Int = 0;
@@ -154,7 +152,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Apply display state before publishing either a single resource or a batch. */
   function prepareCadDisplayGeometry(data:GeometryData):Null<CadGeometryData> {
     var cad = data as? CadGeometryData;
-    if (cad != null) cad.setEdgeMode(cadEdgeMode);
+    cad?.setEdgeMode(cadEdgeMode);
     return cad;
   }
 
@@ -199,10 +197,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var number = partNumbers.get(id);
     return number == null ? id : number + " · " + app.editor.ViewportPresentation.occurrenceId(id);
   }
-  internal var assemblyPropertyProvider:Null<String->Array<PropertyDescriptor>> = null;
+  internal var assemblyPropertyProvider:Null<(String) -> Array<PropertyDescriptor>> = null;
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
   /** Optional editor-owned semantic action sink. */
-  public var onSemanticAction:Null<String->Any->Void> = null;
+  public var onSemanticAction:Null<(String, Any) -> Void> = null;
   var nextObjectId:Int {
     get return model.nextObjectId;
     set(value) return model.nextObjectId = value;
@@ -305,15 +303,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public var selectionRevision:Int {
     get return selection.revision;
   }
-  public var onSelectionChanged:Null<Void->Void> = null;
+  public var onSelectionChanged:Null<() -> Void> = null;
   /** Told why a part refused to apply its sketch draft. */
-  public var onSketchRefused:Null<String->Void> = null;
+  public var onSketchRefused:Null<(String) -> Void> = null;
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
   public final histories:app.editor.PartHistories = new app.editor.PartHistories();
-  public var sourceSelection:Null<Void->Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
-  public var selectionObjects:Null<Void->Array<String>> = null;
+  public var sourceSelection:Null<() -> Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
+  public var selectionObjects:Null<() -> Array<String>> = null;
 
   /** Temporary viewport emphasis without changing the editable selection. */
   public private(set) var highlightedObjects:Null<Array<String>>;
@@ -328,7 +326,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     markVisualChanged();
   }
   public function diagnosticHighlightOf(id:String):Null<String> {
-    return diagnosticHighlights == null ? null : diagnosticHighlights.get(id);
+    return diagnosticHighlights?.get(id);
   }
   var disposed:Bool = false;
 
@@ -364,15 +362,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       ?generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>, viewOnly:Bool = false) {
     this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
-    this.generatedGeometry = generatedGeometry == null ? new Map() : generatedGeometry;
-    this.generatedTextures = generatedTextures == null ? new Map() : generatedTextures;
+    this.generatedGeometry = generatedGeometry ?? new Map();
+    this.generatedTextures = generatedTextures ?? new Map();
     nextRevision++;
     revision = nextRevision;
     nextVisualRevision++;
     visualRevision = nextVisualRevision;
     nextEnvironmentRevision++;
     environmentRevision = nextEnvironmentRevision;
-    document = sharedDocument == null ? new EditorDocument("scene") : sharedDocument;
+    document = sharedDocument ?? new EditorDocument("scene");
     model = new SceneModel();
     presentation = new ScenePresentation();
     sketchController = new SketchEditController(() -> refreshSelectionRevision());
@@ -388,9 +386,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         syncWorkerVisuals();
         selection.selectedId = data.length == 0 ? "scene" : data[0].id;
         var savedDraft:Null<SceneObjectData> = null;
-        for (item in data) if (item.sketchDraft != null) {
-          if (savedDraft != null) throw "scene contains more than one active sketch draft";
-          savedDraft = item;
+        for (item in data) {
+          if (item.sketchDraft != null) {
+            if (savedDraft != null) throw "scene contains more than one active sketch draft";
+            savedDraft = item;
+          }
         }
         if (savedDraft != null) restoreSketchDraft(savedDraft);
       }
@@ -470,7 +470,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (snapshot == null) return null;
     for (candidate in first.concat(second)) {
       if (candidate.id == excludeId || !ObjectKindRegistry.require(candidate.kind).hasGeneratedGeometry()
-        || candidate.meshSnapshot != snapshot) continue;
+        || candidate.meshSnapshot != snapshot) {
+        continue;
+      }
       var runtime = entries.get(candidate.id);
       if (runtime != null && !runtime.geometry.isDisposed()) return runtime.geometry;
     }
@@ -503,9 +505,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** The `geometryKey`s of what objects show, or get back when their runtime geometry is cleared. */
   internal function geometriesInUse():Map<String, Bool> {
     var result:Map<String, Bool> = new Map();
-    for (runtime in bridge.entries()) if (!runtime.geometry.isDisposed()) result.set(geometryKey(runtime.geometry),
-      true);
-    for (original in runtimeOriginalGeometry) if (!original.isDisposed()) result.set(geometryKey(original), true);
+    for (runtime in bridge.entries()) {
+      if (!runtime.geometry.isDisposed()) {
+        result.set(geometryKey(runtime.geometry),
+          true);
+      }
+    }
+    for (original in runtimeOriginalGeometry) {
+      if (!original.isDisposed()) result.set(geometryKey(original), true);
+    }
     return result;
   }
 
@@ -565,7 +573,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       return current;
     }
   }
-  public var extrusionTargetProvider:Null<String->Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
+  public var extrusionTargetProvider:Null<(String) -> Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
 
   public function canCreate():Bool return part == null && objects.length < 10000;
 
@@ -619,7 +627,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
   public function sketchBeginDimensionEdit(id:String):Bool {
     final project = part;
-    return project == null ? sketchController.beginDimensionEdit(id) : project.beginDimension(id);
+    return project?.beginDimension(id) ?? sketchController.beginDimensionEdit(id);
   }
 
   public function sketchEditingDimension():Null<String> return sketchController.editingDimension();
@@ -765,7 +773,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /**
     The selected CAD feature's references that need a look: broken ones (ambiguous, lost, or made by a deleted feature),
     with the elements an ambiguous one could mean, and ones found again only by their shape.
-  */
+   */
   public function selectedReferenceIssues():Array<CadReferenceIssue> return SceneReferenceRepair.selectedReferenceIssues(this);
 
   /** Point the selected feature's reference `referenceIndex` at its candidate `candidateIndex`, as one undoable edit. */
@@ -900,7 +908,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     selection);
 
   internal function applyCadEdit(id:String,
-      label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):Bool {
+      label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool {
     pendingChoice = null;
     return document.apply(new EditOperation(label,
       () -> runCadEdit(id, offeringChoice(id, label, redo, undo), undo),
@@ -909,8 +917,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** `redo`, which on failure keeps a pending choice when it made a reference newly ambiguous (TN7). */
   function offeringChoice(id:String,
-      label:String, redo:CadDocumentSession->Void,
-      undo:CadDocumentSession->Void):CadDocumentSession->Void return SceneReferenceRepair.offeringChoice(this, id,
+      label:String, redo:(CadDocumentSession) -> Void,
+      undo:(CadDocumentSession) -> Void):(CadDocumentSession) -> Void return SceneReferenceRepair.offeringChoice(this,
+    id,
     label, redo, undo);
 
   /** The edit waiting for the user to say which element a reference means, as a message and candidate descriptions. */
@@ -928,7 +937,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function setCadFeatureParameter(id:String, featureId:Int, parameter:String,
       value:Float):Void SceneCadFeatures.setCadFeatureParameter(this, id, featureId, parameter, value);
 
-  function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void
+  function runCadEdit(id:String, edit:(CadDocumentSession) -> Void, rollback:(CadDocumentSession) -> Void):Void
     ScenePickingAndSketch.runCadEdit(this, id, edit, rollback);
 
   internal function syncCadSession(id:String):Void ScenePickingAndSketch.syncCadSession(this, id);
@@ -994,14 +1003,16 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Marks generated occurrences as pose-driven and supplies their joint properties. */
   public function configureAssemblyOccurrences(occurrenceIds:Array<String>,
-      propertyProvider:Null<String->Array<PropertyDescriptor>>,
+      propertyProvider:Null<(String) -> Array<PropertyDescriptor>>,
       ?dragProvider:(String, Array<Float>) -> Null<SceneAssemblyDrag>):Void {
     assemblyDragProvider = dragProvider;
     kinematicOccurrences.clear();
-    if (occurrenceIds != null) for (id in occurrenceIds) {
-      if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-      var sceneId = app.editor.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
-      kinematicOccurrences.set(sceneId, true);
+    if (occurrenceIds != null) {
+      for (id in occurrenceIds) {
+        if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
+        var sceneId = app.editor.ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
+        kinematicOccurrences.set(sceneId, true);
+      }
     }
     assemblyPropertyProvider = propertyProvider;
     selection.changed(this);
@@ -1012,8 +1023,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
    * occurrence cannot be dragged (not joint-driven, or no movable joint above it).
    */
   public function beginAssemblyDrag(id:String,
-      worldPoint:Array<Float>):Null<SceneAssemblyDrag> return assemblyDragProvider == null
-    || !kinematicOccurrences.exists(id) ? null : assemblyDragProvider(id,
+      worldPoint:Array<Float>):Null<SceneAssemblyDrag> return (assemblyDragProvider == null
+    || !kinematicOccurrences.exists(id)) ? null : assemblyDragProvider(id,
     worldPoint);
 
   public function surfaceHitRayWithView(view:SceneView,
@@ -1136,7 +1147,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       viewProjection:Transform,
       ?poses:Array<SimulationPoseVisual>,
       ?hoveredId:String,
-      ?hoveredFaceIndex:Int = -1,
+      hoveredFaceIndex:Int = -1,
       ?collisions:Array<SceneCollision.SceneCollisionPair>,
       cosmeticThreads:Bool = true):SceneView return presentation.configureRenderView(this,
     view,
@@ -1206,9 +1217,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   internal static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
     if (position == null
-      || position.length != 3 || rotation == null || rotation.length != 4) throw "Invalid presentation pose";
+      || position.length != 3 || rotation == null || rotation.length != 4) {
+      throw "Invalid presentation pose";
+    }
     var rigid = Transform3.fromArrays(position, rotation);
-    return target == null ? Transform.fromRigidTransform(rigid) : target.setRigidTransform(rigid);
+    return target?.setRigidTransform(rigid) ?? Transform.fromRigidTransform(rigid);
   }
 
   internal static function objectTransform(x:Float,
@@ -1225,7 +1238,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   internal static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {
     if (left == null || right == null) return left == right;
     if (left.length != 4 || right.length != 4) return false;
-    for (index in 0...4) if (left[index] != right[index]) return false;
+    for (index in 0...4) {
+      if (left[index] != right[index]) return false;
+    }
     return true;
   }
 
@@ -1233,7 +1248,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function treeSelectionKey():String {
     var key = selectedFeatureKey;
-    return key == null ? selectedId : key;
+    return key ?? selectedId;
   }
 
   public function selectTreeKey(key:String):Bool {
@@ -1427,8 +1442,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function nudgeSelected(deltaX:Float, deltaY:Float):Bool
     return SceneObjectMutations.nudgeSelected(this, deltaX, deltaY);
 
-  internal static inline function finiteCoordinate(value:Float):Bool return value == value
-    && value - value == 0.0 && Math.abs(value) <= 1000000;
+  internal static inline function finiteCoordinate(value:Float):Bool return value.isFinite()
+    && Math.abs(value) <= 1000000;
 
   public function isVisible(id:String):Bool {
     var item = object(id);
@@ -1461,7 +1476,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void
     SceneObjectMutations.setObjectAppearance(this, item, red, green, blue, finish);
 
-  internal function publish(?updatedNodes:Array<NodeId>, ?physicsChanged:Bool = true, ?changes:Null<ChangeSet>,
+  internal function publish(?updatedNodes:Array<NodeId>, physicsChanged:Bool = true, ?changes:ChangeSet,
       poseOnly:Bool = false):Void {
     if (!poseOnly) contentRevision++;
     if (changes == null) requireRenderRefresh();
@@ -1482,7 +1497,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** The character nodes under worker `id`, which go with it when it is removed. */
   public function workerVisualNodes(id:String):Array<NodeId> {
     var visual = workerVisuals.get(id);
-    return visual == null ? [] : visual.nodes();
+    return visual?.nodes() ?? [];
   }
 
   public function setWorkerVisualsVisible(visible:Bool):Void
@@ -1518,7 +1533,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
    * character. Document and environment revisions stay unchanged, so UI caches
    * and simulation remain valid while the viewport re-renders.
    */
-  public function publishRuntimeNodes(nodes:Array<NodeId>, ?changes:Null<ChangeSet>):Void {
+  public function publishRuntimeNodes(nodes:Array<NodeId>, ?changes:ChangeSet):Void {
     if (changes == null) requireRenderRefresh();
     else queueRenderChanges(changes);
     markVisualChanged();
@@ -1555,8 +1570,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   internal function bracketProperty(id:String,
       key:String,
       label:String,
-      read:CadBracketModel->Float,
-      write:Float->Void,
+      read:(CadBracketModel) -> Float,
+      write:(Float) -> Void,
       prefix:String):PropertyDescriptor return ScenePropertyFields.bracketProperty(this, id, key, label, read, write,
     prefix);
 
@@ -1569,14 +1584,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   internal function boolProperty(id:String,
       key:String,
       label:String,
-      read:EditorSceneObject->Bool,
+      read:(EditorSceneObject) -> Bool,
       category:String,
       prefix:String):PropertyDescriptor return ScenePropertyFields.boolProperty(this, id, key, label, read, category,
     prefix);
   internal function numberProperty(id:String,
       key:String,
       label:String,
-      read:EditorSceneObject->Float,
+      read:(EditorSceneObject) -> Float,
       min:Float,
       max:Float,
       unit:String,
@@ -1614,7 +1629,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     Shows `data` as object `id`'s geometry, such as stock a simulated machine is cutting. View
     state: not undoable and not saved. The first call gives the object a geometry of its own, since
     generated parts can share theirs; later calls update it in place.
-  **/
+   **/
   public function setRuntimeGeometry(id:String, data:GeometryData):Void SceneRuntimeGeometry.setRuntimeGeometry(this,
     id, data);
 
@@ -1631,7 +1646,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /**
     Forgets runtime geometry of objects the reconciler removed or gave new geometry: their part
     nodes and owned geometry went with that change; what is left unused is released.
-  **/
+   **/
   public function pruneRuntimeGeometry():Void SceneRuntimeGeometry.pruneRuntimeGeometry(this);
 
   /**
@@ -1639,7 +1654,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     the parts in `changed` (part index to geometry) are replaced and the rest kept, so only what
     changed is uploaded. Each part is a child node in the object's frame that picks as the object,
     whose own geometry is hidden meanwhile. View state, like `setRuntimeGeometry`.
-  **/
+   **/
   public function setRuntimeGeometryParts(id:String, count:Int,
       changed:Map<Int, GeometryData>):Void SceneRuntimeGeometry.setRuntimeGeometryParts(this, id, count, changed);
 
@@ -1654,11 +1669,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Releases simulations whose objects are gone or are no longer simulations. */
   internal function pruneStockSimulations():Void SceneRuntimeGeometry.pruneStockSimulations(this);
 
-  internal static inline function validDimension(value:Float):Bool return value == value
-    && value - value == 0.0 && value >= 0.000001 && value <= 1000000.0;
+  internal static inline function validDimension(value:Float):Bool return value.isFinite()
+    && value >= 0.000001 && value <= 1000000.0;
 
-  internal static inline function validColour(value:Float):Bool return value == value
-    && value - value == 0.0 && value >= 0.0 && value <= 1.0;
+  internal static inline function validColour(value:Float):Bool return value.isFinite()
+    && value >= 0.0 && value <= 1.0;
 
   internal static function encodeColour(red:Float, green:Float,
       blue:Float):String return ("#" + std.text.Format.hex(Math.round(red * 255),
@@ -1695,14 +1710,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Save boundary: serialize each live authored CAD document only when requested. */
   public function recordsForSave():Array<SceneObjectData> {
     var result = records();
-    for (record in result) if (isCadKind(record.type)) record.cadGraph = currentCadGraph(record.id);
+    for (record in result) {
+      if (isCadKind(record.type)) record.cadGraph = currentCadGraph(record.id);
+    }
     var draft = activeSketchEdit;
     if (draft != null) {
       var featureIndex = sketchDraftFeatureIndex(draft);
       var foundOwner = false;
-      for (record in result) if (record.id == activeSketchObjectId) {
-        record.sketchDraft = SketchDraftCodec.encode(draft.sketch.snapshot(), featureIndex);
-        foundOwner = true;
+      for (record in result) {
+        if (record.id == activeSketchObjectId) {
+          record.sketchDraft = SketchDraftCodec.encode(draft.sketch.snapshot(), featureIndex);
+          foundOwner = true;
+        }
       }
       if (!foundOwner) throw "sketch draft owner is no longer in the scene";
     }
@@ -1752,11 +1771,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     for (session in stockSimulations) session.dispose();
     for (geometry in ownedRuntimeGeometry) geometry.dispose();
     ownedRuntimeGeometry.clear();
-    for (parts in runtimeParts) for (geometry in parts.geometries) geometry.dispose();
+    for (parts in runtimeParts) {
+      for (geometry in parts.geometries) geometry.dispose();
+    }
     runtimeParts.clear();
     stockSimulations.clear();
     var changes = pendingRenderChanges;
-    if (changes != null) changes.dispose();
+    changes?.dispose();
     pendingRenderChanges = null;
     closeCadSketch();
     var face = selectedCadFace;

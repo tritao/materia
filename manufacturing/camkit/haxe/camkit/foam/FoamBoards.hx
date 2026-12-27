@@ -22,7 +22,7 @@ class FoamBoards {
       throw "Board slicing needs stock, a horizontal wire and positive finished thickness";
     }
     var wireFrame = frame;
-    var wires = setup.wireSet == null ? WireSet.single() : setup.wireSet;
+    var wires = setup.wireSet ?? WireSet.single();
     var offsets = wires.offsets;
     var kerf = settings.parallelKerf();
     var base = stock.bottom + thickness + kerf / 2;

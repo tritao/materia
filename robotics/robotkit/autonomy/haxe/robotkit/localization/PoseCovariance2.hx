@@ -16,7 +16,9 @@ class PoseCovariance2 {
       yYaw:Float = 0.0,
       yawYaw:Float = 0.0) {
     for (value in [xx,
-      xy, xYaw, yy, yYaw, yawYaw]) if (!Math.isFinite(value)) throw "Pose covariance values must be finite";
+      xy, xYaw, yy, yYaw, yawYaw]) {
+      if (!Math.isFinite(value)) throw "Pose covariance values must be finite";
+    }
     if (xx < 0.0 || yy < 0.0 || yawYaw < 0.0) throw "Pose covariance variances must be non-negative";
     this.xx = xx;
     this.xy = xy;

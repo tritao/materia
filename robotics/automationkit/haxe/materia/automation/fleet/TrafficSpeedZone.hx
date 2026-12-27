@@ -11,11 +11,15 @@ class TrafficSpeedZone {
   public function new(id:String, laneIds:Array<String>, maximumSpeedMetersPerSecond:Float) {
     if (id == null || id == "" || laneIds == null
       || laneIds.length == 0 || !Math.isFinite(maximumSpeedMetersPerSecond) || maximumSpeedMetersPerSecond
-      <= 0.0) throw "Traffic speed zone requires an ID, lanes, and a positive finite speed";
+      <= 0.0) {
+      throw "Traffic speed zone requires an ID, lanes, and a positive finite speed";
+    }
     laneValues = [];
     for (laneId in laneIds) {
       if (laneId == null || laneId == ""
-        || laneValues.indexOf(laneId) >= 0) throw "Traffic speed zone lane IDs must be non-empty and unique";
+        || laneValues.contains(laneId)) {
+        throw "Traffic speed zone lane IDs must be non-empty and unique";
+      }
       laneValues.push(laneId);
     }
     this.id = id;

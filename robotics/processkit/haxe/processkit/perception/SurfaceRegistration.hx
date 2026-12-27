@@ -21,10 +21,10 @@ class SurfaceRegistration {
   public static function register(design:WorkSurface,
       cloud:PointCloud,
       seed:Int,
-      ?maxIterations:Int = 500,
-      ?inlierThreshold:Float = 0.01,
-      ?maxTranslationCorrection:Float = 0.05,
-      ?maxRotationCorrection:Float = 0.0872665):SurfaceRegistrationResult {
+      maxIterations:Int = 500,
+      inlierThreshold:Float = 0.01,
+      maxTranslationCorrection:Float = 0.05,
+      maxRotationCorrection:Float = 0.0872665):SurfaceRegistrationResult {
     if (design == null) throw "Surface registration requires a design work surface";
     if (cloud == null) throw "Surface registration requires an observed point cloud";
     if (cloud.frameId != design.surfaceFrameId)

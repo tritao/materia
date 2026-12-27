@@ -13,19 +13,21 @@ class ProjectEditCoordinator {
   }
 
   public function apply(label:String,
-      redo:Void->Void, undo:Void->Void, ?estimatedRetainedBytes:Int):Bool return document.apply(new EditOperation(label,
+      redo:() -> Void, undo:() -> Void, ?estimatedRetainedBytes:Int):Bool return document.apply(new EditOperation(label,
     redo,
     undo,
     null,
     null,
     null,
-    estimatedRetainedBytes == null ? 256 : estimatedRetainedBytes));
+    estimatedRetainedBytes ?? 256));
 
   /** Runs a sequence as one history entry and compensates if any component fails. */
   public function applyCompound(label:String, steps:Array<EditOperation>):Bool {
     if (steps == null || steps.length == 0) throw "Compound project edits require at least one step";
     var captured = steps.copy();
-    for (step in captured) if (step == null) throw "Compound project edit steps cannot be null";
+    for (step in captured) {
+      if (step == null) throw "Compound project edit steps cannot be null";
+    }
     var estimatedBytes = 64;
     for (step in captured) estimatedBytes += step.estimatedRetainedBytes;
     return apply(label, () -> runForward(captured), () -> runBackward(captured), estimatedBytes);
@@ -44,8 +46,10 @@ class ProjectEditCoordinator {
         completed--;
         try steps[completed].undo() catch (error:Exception) compensationFailure = error;
       }
-      if (compensationFailure != null) throw "Project edit failed ("
-        + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
+      if (compensationFailure != null) {
+        throw "Project edit failed ("
+          + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
+      }
       throw failure;
     }
   }
@@ -66,8 +70,10 @@ class ProjectEditCoordinator {
         try steps[undone[compensationIndex]].apply() catch (error:Exception) compensationFailure = error;
         compensationIndex--;
       }
-      if (compensationFailure != null) throw "Project undo failed ("
-        + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
+      if (compensationFailure != null) {
+        throw "Project undo failed ("
+          + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
+      }
       throw failure;
     }
   }

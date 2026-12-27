@@ -72,7 +72,7 @@ class FlatAssembly {
       connectors: [for (connector in component.connectors()) {
         name: connector.name, frame: connector.frame
       }],
-      robotFlangeConnector: flange == null ? null : flange.connector,
+      robotFlangeConnector: flange?.connector,
       collisionHulls: collision == null ? null : [for (hull in collision.hulls) hull.copy()]
     };
     definition.definitions.push(entry);
@@ -100,7 +100,9 @@ class FlatAssembly {
   }
 
   public function occurrencePose(id:String):AssemblyFrame {
-    for (occurrence in definition.occurrences) if (occurrence.id == id) return occurrence.initialPose;
+    for (occurrence in definition.occurrences) {
+      if (occurrence.id == id) return occurrence.initialPose;
+    }
     throw 'Missing mechanical occurrence "$id"';
   }
 }

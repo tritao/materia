@@ -20,9 +20,9 @@ import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 
 private class OverheadArmSceneFixture extends Gantry {
-  public static inline var TABLE_TOP:Float = 800;
-  public static inline var TRAVEL_X:Float = 3000;
-  public static inline var TRAVEL_Y:Float = 1500;
+  public static inline final TABLE_TOP:Float = 800;
+  public static inline final TRAVEL_X:Float = 3000;
+  public static inline final TRAVEL_Y:Float = 1500;
   public final arm:RobotArm;
   public final workY:Float;
   public final ready:Array<Float>;
@@ -97,10 +97,12 @@ private class OverheadArmSceneFixture extends Gantry {
         {joint: "y", position: y / 1000},
         {joint: "z", position: 0.15}
       ];
-      for (index in 0...cell.arm.specs.length) targets.push({
-        joint: "arm/" + cell.arm.specs[index].id,
-        position: cell.ready[index]
-      });
+      for (index in 0...cell.arm.specs.length) {
+        targets.push({
+          joint: "arm/" + cell.arm.specs[index].id,
+          position: cell.ready[index]
+        });
+      }
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
     scene = {
@@ -137,17 +139,18 @@ private class OverheadArmSceneFixture extends Gantry {
     };
     var generated = new ProjectArtifactLoader(PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
-    for (record in generated.objects) if (record.id == "project:workpiece") {
-      record.dynamicBody = true;
-      found = true;
+    for (record in generated.objects) {
+      if (record.id == "project:workpiece") {
+        record.dynamicBody = true;
+        found = true;
+      }
     }
     if (!found) throw 'Overhead arm fixture is missing dynamic part "workpiece"';
     return generated;
   }
 }
 
-@:access(processkit.session.MissionPlayer) @:access(processkit.session
-  .MissionHandling) class OverheadArmTests {
+@:access(processkit.session.MissionPlayer) @:access(processkit.session.MissionHandling) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
@@ -175,8 +178,10 @@ private class OverheadArmSceneFixture extends Gantry {
       var indices = runner.motion.jointIndices;
       check(indices.length == 9, "XYZ gantry and six-axis arm share one logical motion group");
       function axis(name:String):Int {
-        for (index in 0...indices.length) if (Present.of(mission).robot.model.joints[indices[index]].name == name)
-          return index;
+        for (index in 0...indices.length) {
+          if (Present.of(mission).robot.model.joints[indices[index]].name == name)
+            return index;
+        }
         throw 'Overhead arm lacks external axis $name';
       }
       var xyz = [axis("x"), axis("y"), axis("z")];
@@ -193,28 +198,30 @@ private class OverheadArmSceneFixture extends Gantry {
       var inverse = new EaikKinematics(solver.manipulator);
       var reference = solver.forward(runner.home);
       var reachChecks = 0;
-      for (x in [-0.1, 0.75, 1.5, 2.25, 3.1]) for (y in [-0.1, 0.75, 1.6]) {
-        var seed = runner.home.copy();
-        seed[xyz[0]] = Math.max(0.0, Math.min(3.0, x));
-        seed[xyz[1]] = Math.max(0.0, Math.min(1.5, y));
-        seed[xyz[2]] = 0.15;
-        var target = new Transform3(x,
-          workY + y,
-          pick.z / 1000 + 0.05,
-          reference.qx,
-          reference.qy,
-          reference.qz,
-          reference.qw);
-        var reached = inverse.solvePose(target, seed, runner.motion.compiler.ikTolerance);
-        check(reached != null, 'The inverted arm reaches tabletop station ($x,$y)');
-        if (reached == null) throw "Missing table reach witness";
-        check(PoseMath.distance(solver.forward(reached), target) < 1e-8, "Analytic reach agrees with compiled FK");
-        for (index in 0...reached.length) {
-          var limits = solver.manipulator.group.limitsOf(index);
-          check(reached[index] >= limits.lower && reached[index] <= limits.upper,
-            "Table reach respects physical joint limits");
+      for (x in [-0.1, 0.75, 1.5, 2.25, 3.1]) {
+        for (y in [-0.1, 0.75, 1.6]) {
+          var seed = runner.home.copy();
+          seed[xyz[0]] = Math.max(0.0, Math.min(3.0, x));
+          seed[xyz[1]] = Math.max(0.0, Math.min(1.5, y));
+          seed[xyz[2]] = 0.15;
+          var target = new Transform3(x,
+            workY + y,
+            pick.z / 1000 + 0.05,
+            reference.qx,
+            reference.qy,
+            reference.qz,
+            reference.qw);
+          var reached = inverse.solvePose(target, seed, runner.motion.compiler.ikTolerance);
+          check(reached != null, 'The inverted arm reaches tabletop station ($x,$y)');
+          if (reached == null) throw "Missing table reach witness";
+          check(PoseMath.distance(solver.forward(reached), target) < 1e-8, "Analytic reach agrees with compiled FK");
+          for (index in 0...reached.length) {
+            var limits = solver.manipulator.group.limitsOf(index);
+            check(reached[index] >= limits.lower && reached[index] <= limits.upper,
+              "Table reach respects physical joint limits");
+          }
+          reachChecks++;
         }
-        reachChecks++;
       }
       var lastDone = 0;
       while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 600) {
@@ -249,8 +256,7 @@ private class OverheadArmSceneFixture extends Gantry {
     entry[xyz[0]] = 0.2;
     entry[xyz[1]] = 0.1;
     entry[xyz[2]] = 0.05;
-    motion.run(new motionkit.program
-      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
+    motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
       new motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]));
     var deadline = Present.of(simulation.activeSession()).simulationTime() + 180;
@@ -348,10 +354,12 @@ private class OverheadArmSceneFixture extends Gantry {
         Math.sqrt(Math.pow(tip.x - start.x - t * delta[0],
         2) + Math.pow(tip.y - start.y - t * delta[1], 2) + Math.pow(tip.z - start.z - t * delta[2],
         2)));
-      for (index in 0...last.length) if (!solver.manipulator.external[index]) {
-        var limits = solver.manipulator.group.limitsOf(index);
-        margin = Math.min(margin, Math.min(last[index] - limits.lower, limits.upper - last[index]));
-        jump = Math.max(jump, Math.abs(last[index] - previous[index]));
+      for (index in 0...last.length) {
+        if (!solver.manipulator.external[index]) {
+          var limits = solver.manipulator.group.limitsOf(index);
+          margin = Math.min(margin, Math.min(last[index] - limits.lower, limits.upper - last[index]));
+          jump = Math.max(jump, Math.abs(last[index] - previous[index]));
+        }
       }
       previous = last.copy();
     }
@@ -359,8 +367,10 @@ private class OverheadArmSceneFixture extends Gantry {
     println('overhead tracking: path ${worst*1000} mm, endpoint ${PoseMath.distance(solver.forward(last),stop)*1000} mm');
     check(PoseMath.distance(solver.forward(last), stop) < 0.002 && worst < 0.002,
       "Coordinated TCP remains within 2 mm");
-    for (axis in 0...3) check(Math.abs(last[xyz[axis]] - entry[xyz[axis]]) > 0.8 * Math.abs(delta[axis]),
-      "Each external axis supplies most of its corresponding task travel");
+    for (axis in 0...3) {
+      check(Math.abs(last[xyz[axis]] - entry[xyz[axis]]) > 0.8 * Math.abs(delta[axis]),
+        "Each external axis supplies most of its corresponding task travel");
+    }
     check(margin > 0.15 && jump < 0.05,
       'Inverted arm retains posture margin and avoids branch jumps ($margin margin, $jump jump)');
     var wrist = analytic.analytic.chain.armIndices[5];

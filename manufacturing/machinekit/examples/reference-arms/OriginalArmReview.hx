@@ -25,7 +25,9 @@ class OriginalArmReview {
       for (j in moving) {
         if (j.passive != true) throw "Reference arm must remain passive";
         if (id == "zeroerr-original" && (j.limits.lower != null
-          || j.limits.upper != null)) throw "Original reference inherited a synthetic restriction";
+          || j.limits.upper != null)) {
+          throw "Original reference inherited a synthetic restriction";
+        }
         j.limits.lower = null;
         j.limits.upper = null;
       }

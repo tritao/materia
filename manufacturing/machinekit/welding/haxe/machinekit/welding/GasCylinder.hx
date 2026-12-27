@@ -13,10 +13,10 @@ import materia.assembly.AssemblyFrames;
  * (+Y along +Z). Port: the regulated `gas` outlet.
  */
 class GasCylinder extends MachineComponent {
-  public static inline var DIAMETER:Float = 230;
-  public static inline var BOTTLE_HEIGHT:Float = 1100;
-  public static inline var HEIGHT:Float = 1200;
-  static inline var REGULATOR_DIAMETER:Float = 120;
+  public static inline final DIAMETER:Float = 230;
+  public static inline final BOTTLE_HEIGHT:Float = 1100;
+  public static inline final HEIGHT:Float = 1200;
+  static inline final REGULATOR_DIAMETER:Float = 120;
 
   /** What the bottle holds, such as "Ar/CO2 82/18". */
   public final mixture:String;

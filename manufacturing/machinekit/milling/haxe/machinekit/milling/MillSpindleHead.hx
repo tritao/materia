@@ -16,7 +16,9 @@ class MillSpindleHead extends MillSpindlePayload {
   public function new(l:MillZAxisLayout, adjustment:Float, drive:MillSpindleDrivePart) {
     super();
     if (!Math.isFinite(adjustment)
-      || Math.abs(adjustment) > MillSpindleMotorLayout.ADJUSTMENT) throw "Spindle belt adjustment exceeds its slots";
+      || Math.abs(adjustment) > MillSpindleMotorLayout.ADJUSTMENT) {
+      throw "Spindle belt adjustment exceeds its slots";
+    }
     gauge = F.translation(0, l.spindleY, l.headBottom - Bt30Cartridge.SEAT);
     addComponent("spindle", new Bt30Cartridge(), gauge);
     rotating("rotor",
@@ -25,10 +27,12 @@ class MillSpindleHead extends MillSpindlePayload {
       "spindle",
       "rotor-turn",
       MillBeltSpindle.MAXIMUM_RPM * 2 * Math.PI / 60);
-    for (role in ["springs", "pullStud", "holder", "reactionFrame", "cylinder"]) fixed(role,
-      new MillPowerDrawbarPart(new ComponentValues().setToken("role", role)),
-      gauge,
-      (role == "reactionFrame" || role == "cylinder") ? "spindle" : "rotor");
+    for (role in ["springs", "pullStud", "holder", "reactionFrame", "cylinder"]) {
+      fixed(role,
+        new MillPowerDrawbarPart(new ComponentValues().setToken("role", role)),
+        gauge,
+        (role == "reactionFrame" || role == "cylinder") ? "spindle" : "rotor");
+    }
     moving("drawbar", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "drawbar")), gauge, "rotor", 4.5);
     fixed("gripper", new MillPowerDrawbarPart(new ComponentValues().setToken("role", "gripper")), gauge, "drawbar");
     moving("pistonRod",
@@ -50,17 +54,33 @@ class MillSpindleHead extends MillSpindlePayload {
         [1, 0, 0, 0, -1, 0, 0, 0, -1]),
         "spindle");
     }
-    for (i => p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) fixed('reactionBolt${i + 1}',
-      SocketHeadCapScrew.metric("M5", 12),
-      F.translation(p[0], l.spindleY + p[1], gauge.z + 244.6),
-      "reactionFrame");
-    for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) for (y in [
-      -MillDrawbarLayout.MOUNT_Y,
-      MillDrawbarLayout.MOUNT_Y
-    ]) fixed('cylinderBolt$x-$y',
-      SocketHeadCapScrew.metric("M6", 16),
-      F.fromRotationMatrix(x, l.spindleY + y, gauge.z + MillDrawbarLayout.BRIDGE_BOTTOM, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      "reactionFrame");
+    for (i => p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) {
+      fixed('reactionBolt${i + 1}',
+        SocketHeadCapScrew.metric("M5", 12),
+        F.translation(p[0], l.spindleY + p[1], gauge.z + 244.6),
+        "reactionFrame");
+    }
+    for (x in [-MillDrawbarLayout.MOUNT_X, MillDrawbarLayout.MOUNT_X]) {
+      for (y in [
+        -MillDrawbarLayout.MOUNT_Y,
+        MillDrawbarLayout.MOUNT_Y
+      ]) {
+        fixed('cylinderBolt$x-$y',
+          SocketHeadCapScrew.metric("M6", 16),
+          F.fromRotationMatrix(x, l.spindleY + y, gauge.z + MillDrawbarLayout.BRIDGE_BOTTOM, [
+            1,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            -1
+          ]),
+          "reactionFrame");
+      }
+    }
     var motor = drive.motor();
     var face = gauge.z + drive.face(), mountBottom = l.headBottom + l.headHeight;
     var centres = drive.centres() + adjustment;
@@ -79,13 +99,15 @@ class MillSpindleHead extends MillSpindlePayload {
       "motorShaft");
     fixed("beltGuard", new MillSpindleDrivePart(drive.values().setToken("role", "guard")), gauge, "motorCarrier");
     var guardX = drive.guardBoltX();
-    for (x in [-guardX, guardX]) fixed('guardBolt$x',
-      SocketHeadCapScrew.metric("M4", 10),
-      F.fromRotationMatrix(x,
-      l.spindleY + drive.guardBoltY(),
-      face - 14,
-      [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      "beltGuard");
+    for (x in [-guardX, guardX]) {
+      fixed('guardBolt$x',
+        SocketHeadCapScrew.metric("M4", 10),
+        F.fromRotationMatrix(x,
+        l.spindleY + drive.guardBoltY(),
+        face - 14,
+        [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        "beltGuard");
+    }
     fixed("belt",
       TimingBelt.twoPulley(HTD5M,
       drive.spindleTeeth(),
@@ -95,13 +117,17 @@ class MillSpindleHead extends MillSpindlePayload {
       5000),
       F.fromRotationMatrix(0, l.spindleY, gauge.z + 252.5, [0, -1, 0, 1, 0, 0, 0, 0, 1]),
       "spindle");
-    for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) for (y in [
-      MillSpindleMotorLayout.FOOT_BOLT_FRONT,
-      MillSpindleMotorLayout.FOOT_BOLT_REAR
-    ]) fixed('carrierBolt$x-$y',
-      SocketHeadCapScrew.metric("M6", 20),
-      F.translation(x, l.spindleY + y, mountBottom + 10),
-      "motorCarrier");
+    for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) {
+      for (y in [
+        MillSpindleMotorLayout.FOOT_BOLT_FRONT,
+        MillSpindleMotorLayout.FOOT_BOLT_REAR
+      ]) {
+        fixed('carrierBolt$x-$y',
+          SocketHeadCapScrew.metric("M6", 20),
+          F.translation(x, l.spindleY + y, mountBottom + 10),
+          "motorCarrier");
+      }
+    }
     var i = 0, size = drive.screwSize(), nut = machinekit.standard.HexNut.metric(size);
     var length = 5 * Math.ceil((12 + drive.flangeThickness() + nut.height + 2) / 5);
     for (p in drive.mountingHoles()) {

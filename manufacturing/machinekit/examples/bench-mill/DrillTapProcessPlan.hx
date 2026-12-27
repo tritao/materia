@@ -41,27 +41,27 @@ typedef DrillTapPlan = {
  */
 class DrillTapProcessPlan {
   /** 6061 specific cutting energy, J/mm³ (kc ≈ 700 N/mm²). */
-  static inline var SPECIFIC_ENERGY:Float = 0.7;
-  static inline var SPINDLE_EFFICIENCY:Float = 0.85;
+  static inline final SPECIFIC_ENERGY:Float = 0.7;
+  static inline final SPINDLE_EFFICIENCY:Float = 0.85;
   /** Roughing removal a BT30 column of this size holds without chatter, cm³/min (assumed until DT10's FEM). */
-  static inline var RIGIDITY_CAP:Float = 200;
-  public static inline var FINISH_FEED:Float = 2000;
-  public static inline var FACE_FEED:Float = 1700;
-  public static inline var FACE_STEP:Float = 35;
-  public static inline var BORING_FEED:Float = 200;
-  public static inline var DRILL_FEED:Float = 600;
+  static inline final RIGIDITY_CAP:Float = 200;
+  public static inline final FINISH_FEED:Float = 2000;
+  public static inline final FACE_FEED:Float = 1700;
+  public static inline final FACE_STEP:Float = 35;
+  public static inline final BORING_FEED:Float = 200;
+  public static inline final DRILL_FEED:Float = 600;
   /** Ø6 ball finishing: 2 flutes at 0.1 mm per tooth and 12,000 rpm (assumed). */
-  public static inline var BALL_FEED:Float = 2400;
-  public static inline var TAP_FEED:Float = 1500;
-  static inline var HOLE_MOVE:Float = 0.4;
-  static inline var APPROACH:Float = 1.0;
-  static inline var SPINDLE_START:Float = 0.8;
-  static inline var BRAKE:Float = 0.3;
-  static inline var PROBE_SECONDS:Float = 15;
+  public static inline final BALL_FEED:Float = 2400;
+  public static inline final TAP_FEED:Float = 1500;
+  static inline final HOLE_MOVE:Float = 0.4;
+  static inline final APPROACH:Float = 1.0;
+  static inline final SPINDLE_START:Float = 0.8;
+  static inline final BRAKE:Float = 0.3;
+  static inline final PROBE_SECONDS:Float = 15;
   /** Cobot: open door, unload Op 2, move Op 1 to Op 2, load a bar, close door (machine-tending reference, assumed). */
-  static inline var TRANSFER_SECONDS:Float = 45;
-  static inline var TARGET_LOW:Float = 20;
-  static inline var TARGET_HIGH:Float = 40;
+  static inline final TRANSFER_SECONDS:Float = 45;
+  static inline final TARGET_LOW:Float = 20;
+  static inline final TARGET_HIGH:Float = 40;
 
   static var assertions = 0;
 
@@ -119,11 +119,13 @@ class DrillTapProcessPlan {
     // Removal volumes: Op 1 leaves the finished drum with its tabs and without the Op 2 holes; Op 2 removes the rest.
     var stock = ReferenceHousing.stock(), inProcess = l.inProcessPart(), envelope = ReferenceHousing.envelope();
     var stockVolume = stock.volume(), inProcessVolume = inProcess.volume(), op2Holes = 0.0;
-    for (feature in housing.featuresIn("op2")) if (feature.section.length > 0) {
-      var cutter = feature.cutter(), inside = cutter.intersect(envelope);
-      op2Holes += inside.volume();
-      inside.close();
-      cutter.close();
+    for (feature in housing.featuresIn("op2")) {
+      if (feature.section.length > 0) {
+        var cutter = feature.cutter(), inside = cutter.intersect(envelope);
+        op2Holes += inside.volume();
+        inside.close();
+        cutter.close();
+      }
     }
     var tabs = ReferenceHousing.tabs(),
       tabsInside = tabs.intersect(envelope),
@@ -139,38 +141,42 @@ class DrillTapProcessPlan {
       var features = housing.featuresIn(setup.id), indices:Array<Float> = [];
       for (f in features) {
         var a = at(setup, f);
-        if (indices.indexOf(a) < 0) indices.push(a);
+        if (!indices.contains(a)) indices.push(a);
       }
       indices.sort((a, b) -> std.Comparison.compare(a, b));
       var removal = setup.id == "op1" ? op1Removal : op2Removal;
       // Every (index, tool) pair with its features and cutting time; tool ids run in cutting order for each feature.
       var pairs:Array<PlannedOperation> = [];
-      for (index in indices) for (tool in l.tooling.tools) {
-        var cuts = features.filter(f -> at(setup, f) == index && l.tooling.toolsFor(f).indexOf(tool) >= 0);
-        if (cuts.length == 0) continue;
-        var seconds = APPROACH;
-        for (f in cuts) seconds += cut(f, tool, l.tooling);
-        pairs.push({
-          setup: setup.id,
-          index: index,
-          tool: tool.id,
-          features: [for (f in cuts) f.id],
-          seconds: seconds,
-          what: tool.label
-        });
+      for (index in indices) {
+        for (tool in l.tooling.tools) {
+          var cuts = features.filter(f -> at(setup, f) == index && l.tooling.toolsFor(f).contains(tool));
+          if (cuts.length == 0) continue;
+          var seconds = APPROACH;
+          for (f in cuts) seconds += cut(f, tool, l.tooling);
+          pairs.push({
+            setup: setup.id,
+            index: index,
+            tool: tool.id,
+            features: [for (f in cuts) f.id],
+            seconds: seconds,
+            what: tool.label
+          });
+        }
       }
       // Roughing shares the setup's removal between the indices that rough.
-      var roughCount = pairs.filter(p -> p.tool == "T02").length;
-      for (i in 0...pairs.length) if (pairs[i].tool == "T02") {
-        var p = pairs[i];
-        pairs[i] = {
-          setup: p.setup,
-          index: p.index,
-          tool: p.tool,
-          features: p.features,
-          seconds: p.seconds + removal / 1000 / mrr * 60 / roughCount,
-          what: p.what
-        };
+      var roughCount = pairs.count(p -> p.tool == "T02");
+      for (i in 0...pairs.length) {
+        if (pairs[i].tool == "T02") {
+          var p = pairs[i];
+          pairs[i] = {
+            setup: p.setup,
+            index: p.index,
+            tool: p.tool,
+            features: p.features,
+            seconds: p.seconds + removal / 1000 / mrr * 60 / roughCount,
+            what: p.what
+          };
+        }
       }
       // Index-major (all tools at each face) or tool-major (index between holes with one tool): take the faster.
       function run(order:Array<PlannedOperation>):{seconds:Float, changes:Int} {
@@ -240,7 +246,7 @@ class DrillTapProcessPlan {
     check(Math.abs(stockVolume - op1Removal - op2Removal - finishedVolume) < 1,
       "Stock = finished housing + Op 1 + Op 2 removal");
     check(op1Removal > 0 && op2Removal > 0, "Both operations remove material");
-    check(ops.length > 0 && ops.filter(o -> o.setup == "op2").length > 0, "Both operations have operations");
+    check(ops.length > 0 && ops.any(o -> o.setup == "op2"), "Both operations have operations");
     check(minutes <= TARGET_HIGH, 'The cycle meets the ${TARGET_HIGH} min target: ${round(minutes)} min');
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";

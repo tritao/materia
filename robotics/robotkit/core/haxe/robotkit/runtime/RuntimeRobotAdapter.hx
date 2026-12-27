@@ -29,7 +29,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
   final robotCapabilities:RobotCapabilities;
   final ownsRuntime:Bool;
   final faultMessage:String;
-  var changeListener:Null<RobotId->Void> = null;
+  var changeListener:Null<(RobotId) -> Void> = null;
   var observationOwner:RobotThreadToken;
   var commandSequence:Int = 0;
   var pendingPlanSequence:Null<{planId:Int64, sequence:Int}>;
@@ -48,9 +48,9 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
       name:String,
       links:Array<String>,
       joints:Array<String>,
-      ?ownsRuntime:Bool = false,
-      ?startRuntime:Bool = false,
-      ?faultMessage:String = "robot runtime fault",
+      ownsRuntime:Bool = false,
+      startRuntime:Bool = false,
+      faultMessage:String = "robot runtime fault",
       ?executionPolicy:ExecutionCapabilities) {
     if (id == null || id == "") throw "RuntimeRobotAdapter requires a non-empty logical ID";
     if (runtime == null) throw "RuntimeRobotAdapter requires a runtime";
@@ -68,7 +68,9 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         || policy.maximumJoints > execution.maximumJoints
         || policy.maximumSegments > execution.maximumSegments || (policy.timedEvents
         && !execution.timedEvents) || (policy.replacementBoundaries && !execution.replacementBoundaries)
-        || (policy.holdResume && !execution.holdResume)) throw "Execution policy exceeds endpoint capabilities";
+        || (policy.holdResume && !execution.holdResume)) {
+        throw "Execution policy exceeds endpoint capabilities";
+      }
       execution = policy.plans ? new ExecutionCapabilities(true,
         policy.maximumPolynomialDegree,
         policy.maximumJoints,
@@ -154,18 +156,24 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     if (closed) return null;
     var value = runtime.snapshot();
     if (value.faultCode == 0 && value.safety != RobotKitRuntimeConstants.RK_SAFETY_FAULT) return null;
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW) return new RobotFault(logicalId,
-      value.faultCode,
-      "trajectory_underflow",
-      false);
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_LIMIT_SWITCH) return new RobotFault(logicalId,
-      value.faultCode,
-      "limit_switch",
-      true);
-    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_RAMP_LIMIT) return new RobotFault(logicalId,
-      value.faultCode,
-      "ramp_limit",
-      true);
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW) {
+      return new RobotFault(logicalId,
+        value.faultCode,
+        "trajectory_underflow",
+        false);
+    }
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_LIMIT_SWITCH) {
+      return new RobotFault(logicalId,
+        value.faultCode,
+        "limit_switch",
+        true);
+    }
+    if (value.faultCode == RobotKitRuntimeConstants.RK_FAULT_RAMP_LIMIT) {
+      return new RobotFault(logicalId,
+        value.faultCode,
+        "ramp_limit",
+        true);
+    }
     return new RobotFault(logicalId, value.faultCode, faultMessage, true);
   }
 
@@ -190,20 +198,23 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         if (!robotCapabilities.execution.plans) throw "Runtime endpoint does not support execution plans";
         var contract = robotCapabilities.execution;
         var payload = plan.arrays;
-        var count = payload == null ? plan.segments.length : payload.count();
+        var count = payload?.count() ?? plan.segments.length;
         if (plan.startPosition.length > contract.maximumJoints
           || count > contract.maximumSegments || (plan.events.length > 0 && !contract.timedEvents)
           || (Int64.compare(plan.replaceAfterPlanId,
-          Int64.ofInt(0)) != 0 && !contract.replacementBoundaries))
+          Int64.ofInt(0)) != 0 && !contract.replacementBoundaries)) {
           throw "Plan exceeds endpoint execution capabilities";
+        }
         for (index in 0...count) {
-          var degree = payload == null ? plan.segments[index].degree : payload.degrees.get(index);
+          var degree = payload?.degrees?.get(index) ?? plan.segments[index].degree;
           if (degree > contract.maximumPolynomialDegree) throw "Plan exceeds endpoint polynomial degree";
         }
         var pending = pendingPlanSequence;
         var sequence:Int;
         if (pending != null
-          && pending.sequence == commandSequence && pending.planId == plan.planId) sequence = pending.sequence;
+          && pending.sequence == commandSequence && pending.planId == plan.planId) {
+          sequence = pending.sequence;
+        }
         else {
           commandSequence++;
           sequence = commandSequence;
@@ -212,10 +223,12 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
         try runtime.submitPlan(plan, sequence) catch (error:RobotRuntimeError) {
           // Retry an immutable publication without consuming another identity.
           // Intervening commands advance commandSequence and supersede it.
-          if (error.status == RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL) pendingPlanSequence = {
-            planId: plan.planId,
-            sequence: sequence
-          };
+          if (error.status == RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL) {
+            pendingPlanSequence = {
+              planId: plan.planId,
+              sequence: sequence
+            };
+          }
           throw error;
         }
       case Hold:
@@ -259,7 +272,7 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     return sensorStreams;
   }
 
-  public function setChangeListener(listener:Null<RobotId->Void>):Void {
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void {
     if (listener != null) observationOwner = RobotThreadToken.current();
     changeListener = listener;
   }
@@ -321,7 +334,9 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     if (clock == observedClock
       && value.sequence == observedSequence && value.receivedTimestampNs == observedReceipt
       && sameSensors(currentSensors,
-      sensors)) return;
+      sensors)) {
+      return;
+    }
     observedSequence = value.sequence;
     observedReceipt = value.receivedTimestampNs;
     observedClock = clock;
@@ -336,7 +351,9 @@ class RuntimeRobotAdapter implements Robot implements std.Disposable {
     for (index in 0...left.length) {
       var a = left[index], b = right[index];
       if (a.sensorId != b.sensorId || a.sequence != b.sequence || a.sourceClockId != b.sourceClockId
-        || a.sourceTimestampNs != b.sourceTimestampNs || a.receivedTimestampNs != b.receivedTimestampNs) return false;
+        || a.sourceTimestampNs != b.sourceTimestampNs || a.receivedTimestampNs != b.receivedTimestampNs) {
+        return false;
+      }
     }
     return true;
   }

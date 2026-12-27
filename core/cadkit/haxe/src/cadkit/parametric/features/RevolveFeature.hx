@@ -46,13 +46,13 @@ class RevolveFeature extends Feature {
     super();
     this.source = source;
     // Axis components may be zero; OCCT validates that the complete axis is non-zero.
-    new Parameter(this, "revolve.originX", originXValue, -1.0e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "revolve.originY", originYValue, -1.0e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "revolve.originZ", originZValue, -1.0e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "revolve.originX", originXValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "revolve.originY", originYValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "revolve.originZ", originZValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     new Parameter(this, "revolve.axisX", axisXValue, -1.0e300);
     new Parameter(this, "revolve.axisY", axisYValue, -1.0e300);
     new Parameter(this, "revolve.axisZ", axisZValue, -1.0e300);
-    new Parameter(this, "revolve.angle", angleValue, -1.0e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "revolve.angle", angleValue, -1.0e300, false, Math.POSITIVE_INFINITY, ParameterKind.Angle);
   }
 
   override public function serializationType():String {

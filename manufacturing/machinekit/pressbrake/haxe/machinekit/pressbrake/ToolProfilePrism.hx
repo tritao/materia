@@ -16,7 +16,9 @@ class ToolProfilePrism {
   public function new(section:ToolProfilePolygon, start:Float, end:Float) {
     if (section == null) throw "Tool profile prism needs a section";
     if (!Math.isFinite(start)
-      || !Math.isFinite(end) || !(end > start)) throw "Tool profile prism needs a finite positive bed interval";
+      || !Math.isFinite(end) || !(end > start)) {
+      throw "Tool profile prism needs a finite positive bed interval";
+    }
     this.section = section;
     this.start = start;
     this.end = end;
@@ -57,8 +59,8 @@ class ToolProfilePrism {
       for (edge in edges) edge.close();
       return part;
     } catch (error:Exception) {
-      if (sketch != null) sketch.close();
-      if (wire != null) wire.close();
+      sketch?.close();
+      wire?.close();
       for (edge in edges) edge.close();
       throw error;
     }

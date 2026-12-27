@@ -19,11 +19,15 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
       slot:Int,
       status:Null<ScrewdriverDeviceControl> = null) {
     if (outputs == null || feedback == null
-      || channels == null || slot <= 0) throw "Screwdriver device needs outputs, feedback, channels and a program slot";
+      || channels == null || slot <= 0) {
+      throw "Screwdriver device needs outputs, feedback, channels and a program slot";
+    }
     var names = [channels.start, channels.direction, channels.program, channels.vacuum];
     for (i in 0...names.length) {
       if (names[i] == null || names[i].trim() == "") throw "Screwdriver device needs channel names";
-      for (j in 0...i) if (names[i] == names[j]) throw "Screwdriver device needs distinct channels";
+      for (j in 0...i) {
+        if (names[i] == names[j]) throw "Screwdriver device needs distinct channels";
+      }
     }
     this.outputs = outputs;
     this.feedback = feedback;
@@ -43,13 +47,15 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
   }
   public function ready():Bool return prepared && fault() == null && (status == null || status.ready());
   public function fault():Null<String> {
-    var detail = status == null ? null : status.faultDetail();
-    return detail == null ? ScrewdriverSensor.faultMessage(feedback.reading().result) : detail;
+    var detail = status?.faultDetail();
+    return detail ?? ScrewdriverSensor.faultMessage(feedback.reading().result);
   }
   /** A controlled process stop retains the held screw; e-stop policy is declared by the tool channels. */
   public function safe():Void {
     prepared = false;
-    if (status != null) status.safe();
+    if (status != null) {
+      status.safe();
+    }
     else {
       outputs.start(false);
       outputs.reverse(false);
@@ -58,16 +64,20 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
   /** Decode an analog selection without silently truncating it to a signed Haxe Int. */
   public static function programSlot(value:Float, allowIdle:Bool = false):Int {
     if (!Math.isFinite(value) || value < (allowIdle ? 0 : 1) || value > 2147483647
-      || value != Math.floor(value)) throw "Screwdriver selection needs a representable integer program slot";
+      || value != Math.floor(value)) {
+      throw "Screwdriver selection needs a representable integer program slot";
+    }
     return value.toInt();
   }
   public function apply(records:Array<FiredProcessEvent>):Void {
     for (record in records) {
-      if (record.channel == channels.program) switch record.value {
-        case Analog(value):
-          outputs.selectProgram(programSlot(value));
-        case _:
-          throw "Screwdriver program needs an analog slot";
+      if (record.channel == channels.program) {
+        switch record.value {
+          case Analog(value):
+            outputs.selectProgram(programSlot(value));
+          case _:
+            throw "Screwdriver program needs an analog slot";
+        }
       } else {
         var on = switch record.value {
           case Digital(value):

@@ -18,8 +18,10 @@ class MachineDigitalProgramSessionProvider implements SessionProvider {
 
   /** The live session's digital program player, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<MachineDigitalProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? MachineDigitalProgramPlayer
-      ?? throw new Exception("Expected MachineDigitalProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? MachineDigitalProgramPlayer
+        ?? throw new Exception("Expected MachineDigitalProgramPlayer session member");
+    }
     return null;
   }
 
@@ -32,8 +34,10 @@ class MachineDigitalProgramSessionProvider implements SessionProvider {
     // The robot's other work claims it too; a conflict with it is reported by the claim.
     build.claim(controller.robotId, SessionClaimKind.DigitalProgram);
     var context = build.context;
-    if (controller.controllerCount > 1 || machine.program != null || context != null && context.missions() != null
-      || robot.mobile != null) throw "Machine digital program needs exclusive assembly execution ownership";
+    if (controller.controllerCount > 1 || machine.program != null || (context != null && context.missions() != null)
+      || robot.mobile != null) {
+      throw "Machine digital program needs exclusive assembly execution ownership";
+    }
     build.add(ID, new MachineDigitalProgramPlayer(digital, robot), SessionOrder.DIGITAL_PROGRAM);
   }
 

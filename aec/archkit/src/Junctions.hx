@@ -17,7 +17,7 @@ internal class Junctions {
         final positive = node.kind == Corner && !w.vertical ? !towardRun : towardRun;
         across = across.max(c.wall.faceDepth(positive));
       }
-        else if (c.wall.id != w.id) straight = true;
+      else if (c.wall.id != w.id) straight = true;
     }
     return switch node.kind {
       case FreeEnd, Straight: 0.0;
@@ -30,7 +30,7 @@ internal class Junctions {
   // Rectangular boundaries split whenever either incident room changes. Every
   // junction is already an endpoint. Multipart seams and free walls need the
   // full network since they can pass through a junction without splitting.
-  static function endpoints(walls:Array<Wall>):Wall->Array<WallJunction> {
+  static function endpoints(walls:Array<Wall>):(Wall) -> Array<WallJunction> {
     final groups = new Map<String, Array<WallContact>>();
     function add(key:String, wall:Wall, at:Int):Void {
       final contacts = groups.get(key);
@@ -54,7 +54,7 @@ internal class Junctions {
     };
   }
 
-  static function contacts(walls:Array<Wall>, splitAtContacts:Bool):Wall->Array<WallJunction> {
+  static function contacts(walls:Array<Wall>, splitAtContacts:Bool):(Wall) -> Array<WallJunction> {
     if (splitAtContacts) return endpoints(walls);
     final network = new WallNetwork(walls);
     return w -> network.along(w.id);
@@ -67,8 +67,10 @@ internal class Junctions {
       w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
 
   public static function checkOpenings(w:Wall):Result<Void, String> {
-    for (o in w.openings) if (o.along < w.startTrim || o.along + o.width > w.length - w.endTrim)
-      return Err('Opening #${o.id} intersects junction on ${w.id}');
+    for (o in w.openings) {
+      if (o.along < w.startTrim || o.along + o.width > w.length - w.endTrim)
+        return Err('Opening #${o.id} intersects junction on ${w.id}');
+    }
     return Ok();
   }
 
@@ -84,8 +86,10 @@ internal class Junctions {
       final joined = trimmed(w, a, b);
       if (joined.span() <= 0) return Err('Junction consumes wall ${w.id}');
       try checkOpenings(joined);
-      for (o in w.openings) if (o.intersectsJunction(w, nodes))
-        return Err('Opening #${o.id} intersects junction on ${w.id}');
+      for (o in w.openings) {
+        if (o.intersectsJunction(w, nodes))
+          return Err('Opening #${o.id} intersects junction on ${w.id}');
+      }
       result.push(joined);
     }
     try new WallBounds(result).validate();

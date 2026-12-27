@@ -8,10 +8,13 @@ class TendingElectricRuntimeChecksMain {
     var file = args[0],
       text = std.fs.Files.readText(file).unwrap(),
       report = TendingElectricReports.cycleReview(TendingRecordReader.parse(text, "Electric cycle review"));
-    for (source in report.sources)
+    for (source in report.sources) {
       if (std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
-        != source.sha256) throw "Runtime review source changed";
+        != source.sha256) {
+        throw "Runtime review source changed";
+      }
+    }
     var profiles = report.runtimeProfiles;
     if (profiles.length != 28) throw "All 28 electric profiles are required";
     var supportProfiles = 0;
@@ -24,24 +27,33 @@ class TendingElectricRuntimeChecksMain {
       if (profile.caseReference.startsWith("vise-load/")) {
         var clamping = profile.clamping, locating = profile.locating;
         if (seating == null || seating.datum != "supported-load" || seating.requireSupportLoad != true
-          || clamping == null || clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
+          || clamping == null || clamping.datum != "seat") {
+          throw "Vise loading and clamped datums must remain distinct";
+        }
         if (report.placementStrategy == "clearance-first and guarded locating") {
           if (seating.orientationConstraint != "support-normal" || clamping.orientationConstraint
-            != "full-pose") throw "Vise support level and final jaw orientation must remain separate checks";
+            != "full-pose") {
+            throw "Vise support level and final jaw orientation must remain separate checks";
+          }
           if (locating == null || locating.limits.commandCorridorClear != true
             || !locating.limits.returnCorridorClear || locating.limits.restGapLimitMm
-            != 0.01) throw "Vise locating needs checked insertion and return corridors";
+            != 0.01) {
+            throw "Vise locating needs checked insertion and return corridors";
+          }
           var samples = locating.samples;
           if (samples.length < 2 || !TendingElectricRuntimeProfile.same(samples[0],
-            incoming[incoming.length - 1].to))
+            incoming[incoming.length - 1].to)) {
             throw "Vise locating must start at the insertion endpoint";
+          }
         }
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
         && profile.caseReference.startsWith("outfeedTray-")) {
         var placing = profile.placing;
         if (placing == null || seating == null || seating.orientationConstraint
-          != "full-pose") throw "Tray placement needs guarded support search and full final orientation";
+          != "full-pose") {
+          throw "Tray placement needs guarded support search and full final orientation";
+        }
         var samples = placing.samples,
           entry = placing.incoming,
           exit = placing.outgoing;
@@ -56,21 +68,27 @@ class TendingElectricRuntimeChecksMain {
           b) || !TendingElectricRuntimeProfile.same(entry[entry.length - 1].to,
           samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].from,
           samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].to,
-          outgoing[0].to)) throw "Support search/return left its reviewed segment subsets";
+          outgoing[0].to)) {
+          throw "Support search/return left its reviewed segment subsets";
+        }
         supportProfiles++;
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
         && profile.caseReference.startsWith("vise-seat/")) {
-        var registration = profile.registration, extraction = registration == null ? null : registration.extraction;
+        var registration = profile.registration, extraction = registration?.extraction;
         if (registration == null || registration.maximumPointMotionMm != 0.12 || registration.hardwareQualified
           || extraction == null || extraction.numericalPenetrationLimitMm
-          != 0.001) throw "Vise regrasp needs bounded observed registration, with hardware qualification withheld";
+          != 0.001) {
+          throw "Vise regrasp needs bounded observed registration, with hardware qualification withheld";
+        }
         var rejected = false;
         try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Exception) rejected = true;
         if (!rejected) throw "Registered grasp was flattened into ordinary waypoint playback";
       }
       if (outgoing[0].stockOwner == "tool" && (outgoing[0].kind != "guardedJointEdge"
-        || !outgoing[0].separating)) throw "Pickup must separate from its support under contact supervision";
+        || !outgoing[0].separating)) {
+        throw "Pickup must separate from its support under contact supervision";
+      }
     }
     var base = TendingElectricRuntimeChecks.run(profiles);
     var checks = {
@@ -86,7 +104,7 @@ class TendingElectricRuntimeChecksMain {
       seatingConstraintChecks: TendingSeatPolicy.checks()
     };
     std.fs.Files.writeText(({var _p = std.fs.Path.of(file).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     }) + "/electric-runtime-checks.json",
       Json.print(materia.project.CanonicalJson.toJsonValue({
         checks: checks,

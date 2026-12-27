@@ -19,23 +19,23 @@ private typedef SketchFixture = {
   var name:String;
   /** The correct classification, e.g. "fully-constrained dof=0"; with " ids=…" the constraints it names too. */
   var expected:String;
-  var build:Void->ConstrainedSketch;
+  var build:() -> ConstrainedSketch;
 }
 
 private typedef AssemblyFixture = {
   var name:String;
   var expected:String;
-  var build:Void->AssemblyDefinition;
+  var build:() -> AssemblyDefinition;
   var dependent:Array<String>;
 }
 
 /**
-	C0 of `cadkit/plans/CONSTRAINT_SOLVING.md`. Each fixture's diagnosis must be
-	its correct answer, and must not change under transformations that leave
-	the mathematics alone. `KNOWN` lists where today's diagnosis falls short;
-	the smoke fails when that list is wrong in either direction, so a fix must
-	remove its entry and a regression cannot hide.
-*/
+  C0 of `cadkit/plans/CONSTRAINT_SOLVING.md`. Each fixture's diagnosis must be
+  its correct answer, and must not change under transformations that leave
+  the mathematics alone. `KNOWN` lists where today's diagnosis falls short;
+  the smoke fails when that list is wrong in either direction, so a fix must
+  remove its entry and a regression cannot hide.
+ */
 class DiagnosisInvarianceSmoke {
   static final KNOWN:Array<String> = [];
 
@@ -47,12 +47,13 @@ class DiagnosisInvarianceSmoke {
       checkAssembly(fixture, failures);
     checkDegenerateFlag(failures);
 
-    var unexpected = [for (failure in failures) if (KNOWN.indexOf(key(failure)) < 0) failure];
+    var unexpected = [for (failure in failures) if (!KNOWN.contains(key(failure))) failure];
     var failedKeys = [for (failure in failures) key(failure)];
-    var fixed = [for (known in KNOWN) if (failedKeys.indexOf(known) < 0) known];
-    if (unexpected.length > 0 || fixed.length > 0)
+    var fixed = [for (known in KNOWN) if (!failedKeys.contains(known)) known];
+    if (unexpected.length > 0 || fixed.length > 0) {
       throw "Diagnosis invariance changed.\nNew failures:\n  " + unexpected.join("\n  ")
         + "\nNow passing (remove from KNOWN):\n  " + fixed.join("\n  ");
+    }
   }
 
   /** A failure reads "fixture/check: detail"; `KNOWN` holds the part before the colon. */
@@ -91,7 +92,7 @@ class DiagnosisInvarianceSmoke {
     var base = sketchSummary(fixture.build());
     if ((fixture.expected.contains(" ids=") ? base : classification(base)) != fixture.expected)
       failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:ConstrainedSketch->ConstrainedSketch}> = [
+    var transforms:Array<{name:String, apply:(ConstrainedSketch) -> ConstrainedSketch}> = [
       {name: "scale-1e-6", apply: s -> transformSketch(s, 1e-6, 0, 0, 0, false, 0)},
       {name: "scale-1e6", apply: s -> transformSketch(s, 1e6, 0, 0, 0, false, 0)},
       {name: "translate", apply: s -> transformSketch(s, 1, 1234.5, -678.9, 0, false, 0)},
@@ -221,11 +222,11 @@ class DiagnosisInvarianceSmoke {
   }
 
   /**
-		Scales, rotates (about the origin) and translates the authored points,
-		scales lengths with them, optionally reverses every list, and moves
-		each point by a small deterministic offset of `perturbation` (in the
-		sketch's own units, before scaling).
-	*/
+    Scales, rotates (about the origin) and translates the authored points,
+    scales lengths with them, optionally reverses every list, and moves
+    each point by a small deterministic offset of `perturbation` (in the
+    sketch's own units, before scaling).
+   */
   static function transformSketch(source:ConstrainedSketch, scale:Float, dx:Float, dy:Float, angle:Float, reverse:Bool,
       perturbation:Float):ConstrainedSketch {
     var result = new ConstrainedSketch(source.plane, source.units, source.settings);
@@ -244,16 +245,18 @@ class DiagnosisInvarianceSmoke {
       y *= scale;
       result.addPoint(new SketchPoint(point.id, x * cos - y * sin + dx, x * sin + y * cos + dy));
     }
-    for (entity in entities)
+    for (entity in entities) {
       result.addEntity(switch entity.kind {
         case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius * scale, entity.construction);
         default: entity;
       });
-    for (constraint in constraints)
+    }
+    for (constraint in constraints) {
       result.addConstraint(constraint.kind == "distance" || constraint.kind == "radius"
         ? SketchConstraint.raw(constraint.id, constraint.kind, constraint.first, constraint.second, constraint.third,
         constraint.value * scale)
         : constraint);
+    }
     return result;
   }
 
@@ -295,7 +298,7 @@ class DiagnosisInvarianceSmoke {
     var base = assemblySummary(fixture.build(), fixture.dependent, 0);
     if (classification(base) != fixture.expected)
       failures.push('${fixture.name}/expected: want ${fixture.expected}, got $base');
-    var transforms:Array<{name:String, apply:AssemblyDefinition->AssemblyDefinition, seed:Float}> = [
+    var transforms:Array<{name:String, apply:(AssemblyDefinition) -> AssemblyDefinition, seed:Float}> = [
       {name: "scale-1e-6", apply: d -> transformAssembly(d, 1e-6, AssemblyFrames.identity(), false), seed: 0},
       // Assembly positions are capped at 1e9 units by the schema, so the upward scale stops at 1e5.
       {name: "scale-1e5", apply: d -> transformAssembly(d, 1e5, AssemblyFrames.identity(), false), seed: 0},
@@ -326,9 +329,10 @@ class DiagnosisInvarianceSmoke {
 
   /** "status dof=N ids=a,b"; `seed` nudges every dependent coordinate before solving. */
   static function assemblyStateSummary(state:AssemblyState, dependent:Array<String>, seed:Float):String {
-    if (seed != 0)
+    if (seed != 0) {
       for (joint in dependent)
         state.setJoint(joint, state.joint(joint) + seed);
+    }
     var result = state.solveClosures(dependent);
     var ids = result.closureIds.copy();
     std.Comparison.sort(ids);
@@ -345,7 +349,7 @@ class DiagnosisInvarianceSmoke {
     var definition = AssemblyLoopSmoke.fourBarDefinition(reach + 1500, null, null, heading + 0.05);
     for (i in 0...definition.joints.length) {
       var joint = definition.joints[i];
-      if (joint.id == "coupler")
+      if (joint.id == "coupler") {
         definition.joints[i] = {
           id: joint.id,
           type: joint.type,
@@ -364,6 +368,7 @@ class DiagnosisInvarianceSmoke {
           stop: joint.stop,
           biasForce: joint.biasForce
         };
+      }
     }
     return definition;
   }
@@ -373,15 +378,15 @@ class DiagnosisInvarianceSmoke {
     return new AssemblyState(ProceduralExcavatorAssembly.buildDefinition()).dependentJoints();
 
   /**
-		Scales every length (connector and root positions, prismatic
-		coordinates and limits, closure tolerances), places each root at
-		`placement` composed with its own pose, and optionally reverses every
-		list.
-	*/
+    Scales every length (connector and root positions, prismatic
+    coordinates and limits, closure tolerances), places each root at
+    `placement` composed with its own pose, and optionally reverses every
+    list.
+   */
   static function transformAssembly(source:AssemblyDefinition, scale:Float, placement:AssemblyFrame,
       reverse:Bool):AssemblyDefinition {
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source));
-    for (component in copy.definitions)
+    for (component in copy.definitions) {
       for (ci in 0...component.connectors.length) {
         var connector = component.connectors[ci];
         component.connectors[ci] = {
@@ -390,11 +395,12 @@ class DiagnosisInvarianceSmoke {
           reference: connector.reference
         };
       }
+    }
     var children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
     for (oi in 0...copy.occurrences.length) {
       var occurrence = copy.occurrences[oi];
       var pose = scaled(occurrence.initialPose, scale);
-      if (children.indexOf(occurrence.id) < 0) pose = AssemblyFrames.compose(placement, pose);
+      if (!children.contains(occurrence.id)) pose = AssemblyFrames.compose(placement, pose);
       copy.occurrences[oi] = {
         id: occurrence.id,
         definition: occurrence.definition,

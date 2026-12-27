@@ -25,10 +25,14 @@ class FastenedAssembly extends MachineAssembly {
       ?torqueTarget:TighteningTorqueTarget):FastenedAssembly {
     if (policies.exists(screw)) throw 'Duplicate fastening policy for $screw';
     if (minimumDiameters != null
-      && (!Math.isFinite(minimumDiameters) || minimumDiameters <= 0)) throw 'Invalid engagement minimum for $screw';
+      && (!Math.isFinite(minimumDiameters) || minimumDiameters <= 0)) {
+      throw 'Invalid engagement minimum for $screw';
+    }
     if (angleWindow != null
       && (!Math.isFinite(angleWindow.minimum) || !Math.isFinite(angleWindow.maximum) || angleWindow.minimum < 0
-      || angleWindow.maximum <= angleWindow.minimum)) throw 'Invalid tightening angle window for $screw';
+      || angleWindow.maximum <= angleWindow.minimum)) {
+      throw 'Invalid tightening angle window for $screw';
+    }
     var target = Fastening.copyTorqueTarget(torqueTarget);
     policies.set(screw,
       {

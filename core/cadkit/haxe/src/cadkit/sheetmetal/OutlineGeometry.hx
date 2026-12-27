@@ -5,30 +5,44 @@ import spatialkit.Vec2;
 
 /** Analytic line/arc intersections and winding used to validate exact sheet regions. */
 class OutlineGeometry {
-  static inline var EPS:Float = 1e-8;
+  static inline final EPS:Float = 1e-8;
 
   public static function validate(loops:Array<Array<Segment>>):Void {
-    for (loop in loops) for (i in 0...loop.length) for (j in (i + 1)...loop.length) {
-      var adjacent = j == i + 1 || (i == 0 && j == loop.length - 1);
-      for (p in intersections(loop[i], loop[j])) {
-        var sharedEnd = (p.distanceTo(loop[i].end) < EPS
-          && p.distanceTo(loop[j].start) < EPS)
-          || (p.distanceTo(loop[j].end) < EPS && p.distanceTo(loop[i].start) < EPS);
-        if (!adjacent || !sharedEnd) throw new SheetDiagnosis("sheet.invalid-outline",
-          "Outline segments cross or overlap");
+    for (loop in loops) {
+      for (i in 0...loop.length) {
+        for (j in (i + 1)...loop.length) {
+          var adjacent = j == i + 1 || (i == 0 && j == loop.length - 1);
+          for (p in intersections(loop[i], loop[j])) {
+            var sharedEnd = (p.distanceTo(loop[i].end) < EPS
+              && p.distanceTo(loop[j].start) < EPS)
+              || (p.distanceTo(loop[j].end) < EPS && p.distanceTo(loop[i].start) < EPS);
+            if (!adjacent || !sharedEnd) {
+              throw new SheetDiagnosis("sheet.invalid-outline",
+                "Outline segments cross or overlap");
+            }
+          }
+        }
       }
     }
     for (i in 1...loops.length) {
-      if (!contains(loops[0], loops[i][0].start)) throw new SheetDiagnosis("sheet.invalid-outline",
-        "A hole lies outside its wall");
+      if (!contains(loops[0], loops[i][0].start)) {
+        throw new SheetDiagnosis("sheet.invalid-outline",
+          "A hole lies outside its wall");
+      }
       for (j in 0...i) {
-        for (a in loops[i]) for (b in loops[j]) if (intersections(a, b).length > 0)
-          throw new SheetDiagnosis("sheet.invalid-outline",
-          "A hole touches or crosses another boundary");
+        for (a in loops[i]) {
+          for (b in loops[j]) {
+            if (intersections(a, b).length > 0) {
+              throw new SheetDiagnosis("sheet.invalid-outline",
+                "A hole touches or crosses another boundary");
+            }
+          }
+        }
         if (j > 0 && (contains(loops[j],
-          loops[i][0].start) || contains(loops[i], loops[j][0].start)))
+          loops[i][0].start) || contains(loops[i], loops[j][0].start))) {
           throw new SheetDiagnosis("sheet.invalid-outline",
             "Wall holes must not overlap or nest");
+        }
       }
     }
   }
@@ -88,10 +102,16 @@ class OutlineGeometry {
       var determinant = cross(dx, dy, ex, ey);
       if (Math.abs(determinant) < 1e-12 * a.length() * b.length()) {
         var result:Array<Vec2> = [];
-        for (p in [a.start, a.end]) if (onLine(b, p)) result.push(p);
-        for (p in [b.start, b.end]) if (onLine(a, p)) result.push(p);
+        for (p in [a.start, a.end]) {
+          if (onLine(b, p)) result.push(p);
+        }
+        for (p in [b.start, b.end]) {
+          if (onLine(a, p)) result.push(p);
+        }
         // An interior sample identifies collinear overlap even when its endpoints are adjacent.
-        for (p in [a.point(0.5), b.point(0.5)]) if (onLine(a, p) && onLine(b, p)) result.push(p);
+        for (p in [a.point(0.5), b.point(0.5)]) {
+          if (onLine(a, p) && onLine(b, p)) result.push(p);
+        }
         return result;
       }
       var px = b.start.x - a.start.x;
@@ -107,12 +127,18 @@ class OutlineGeometry {
     var distance = ca.distanceTo(cb);
     if (distance < EPS && Math.abs(a.radius - b.radius) < EPS) {
       var result:Array<Vec2> = [];
-      for (p in [a.start, a.end, a.point(0.25), a.point(0.5), a.point(0.75)]) if (onArc(b, p)) result.push(p);
-      for (p in [b.start, b.end, b.point(0.25), b.point(0.5), b.point(0.75)]) if (onArc(a, p)) result.push(p);
+      for (p in [a.start, a.end, a.point(0.25), a.point(0.5), a.point(0.75)]) {
+        if (onArc(b, p)) result.push(p);
+      }
+      for (p in [b.start, b.end, b.point(0.25), b.point(0.5), b.point(0.75)]) {
+        if (onArc(a, p)) result.push(p);
+      }
       return result;
     }
     if (distance < EPS
-      || distance > a.radius + b.radius + EPS || distance < Math.abs(a.radius - b.radius) - EPS) return [];
+      || distance > a.radius + b.radius + EPS || distance < Math.abs(a.radius - b.radius) - EPS) {
+      return [];
+    }
     var along = (a.radius * a.radius - b.radius * b.radius + distance * distance) / (2 * distance);
     var height = Math.sqrt(Math.max(0, a.radius * a.radius - along * along));
     var dx = (cb.x - ca.x) / distance;
@@ -143,9 +169,11 @@ class OutlineGeometry {
     if (Math.abs(gap) <= roundoff) gap = 0;
     var root = Math.sqrt(Math.max(0, gap) / aa);
     var result:Array<Vec2> = [];
-    for (t in (root == 0 ? [projection] : [projection - root, projection + root])) if (t >= -1e-10 && t <= 1 + 1e-10) {
-      var p = new Vec2(line.start.x + t * dx, line.start.y + t * dy);
-      if (onArc(arc, p)) result.push(p);
+    for (t in (root == 0 ? [projection] : [projection - root, projection + root])) {
+      if (t >= -1e-10 && t <= 1 + 1e-10) {
+        var p = new Vec2(line.start.x + t * dx, line.start.y + t * dy);
+        if (onArc(arc, p)) result.push(p);
+      }
     }
     return result;
   }

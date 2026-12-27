@@ -40,7 +40,9 @@ class MotionReach {
           }
         } else if (model.jointKind[joint] == JointKind.Prismatic) {
           for (term in model.jointTermStart[joint]...model.jointTermStart[joint
-            + 1]) distance[body * n + model.jointTermDof[term]] += Math.abs(model.jointTermScale[term]);
+            + 1]) {
+            distance[body * n + model.jointTermDof[term]] += Math.abs(model.jointTermScale[term]);
+          }
           reach += Math.max(Math.abs(model.jointLower[joint]), Math.abs(model.jointUpper[joint]));
         }
         reach += length(model.jointParentTJoint, joint);

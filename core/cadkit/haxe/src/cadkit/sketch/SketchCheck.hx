@@ -1,15 +1,15 @@
 package cadkit.sketch;
 
 /**
-	What is wrong with a sketch for a feature that needs closed profiles: ends that join
-	nothing, two ends that nearly meet, curves too small to see, curves that lie on top of each other, and a sketch that
-	encloses nothing. A gap has a fix: the two ends made one point. Construction curves are not checked.
-*/
+  What is wrong with a sketch for a feature that needs closed profiles: ends that join
+  nothing, two ends that nearly meet, curves too small to see, curves that lie on top of each other, and a sketch that
+  encloses nothing. A gap has a fix: the two ends made one point. Construction curves are not checked.
+ */
 class SketchCheck {
   /** A gap is two open ends no farther apart than this fraction of the sketch's size. */
-  public static inline var GAP_FRACTION:Float = 0.02;
+  public static inline final GAP_FRACTION:Float = 0.02;
   /** A curve shorter than this fraction of the sketch's size is tiny. */
-  public static inline var TINY_FRACTION:Float = 1e-3;
+  public static inline final TINY_FRACTION:Float = 1e-3;
 
   public static function run(sketch:ConstrainedSketch, solved:SolvedSketch):Array<SketchIssue> {
     var issues:Array<SketchIssue> = [];
@@ -18,11 +18,16 @@ class SketchCheck {
     var allConstraints = sketch.viewConstraints();
     var entities:Array<SketchEntity> = [];
     entities.reserve(allEntities.length);
-    for (entity in allEntities) if (!entity.construction) entities.push(entity);
+    for (entity in allEntities) {
+      if (!entity.construction) entities.push(entity);
+    }
     if (entities.length == 0)
       return issues;
     // The sketch's size, and where each end of a line or arc is.
-    var minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300;
+    var minX = Math.POSITIVE_INFINITY,
+      minY = Math.POSITIVE_INFINITY,
+      maxX = Math.NEGATIVE_INFINITY,
+      maxY = Math.NEGATIVE_INFINITY;
     for (point in allPoints) {
       var at = solved.viewPoint(point.id);
       if (at[0] < minX) minX = at[0];
@@ -33,12 +38,12 @@ class SketchCheck {
     var extent = Math.max(Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)), 1e-9);
     var tolerance = extent * 1e-9 + 1e-12;
     var ends:Array<SketchEnd> = [];
-    for (entity in entities)
+    for (entity in entities) {
       if (entity.kind == "line" || entity.kind == "arc" || entity.kind == "ellipseArc" || entity.kind == "spline") {
-        var first:Null<String> = entity.kind == "line"
-          || entity.kind == "spline" ? entity.first : entity.kind == "arc" ? entity.second : entity.third;
-        var last:Null<String> = entity.kind == "line"
-          || entity.kind == "spline" ? entity.second : entity.kind == "arc" ? entity.third : entity.fourth;
+        var first:Null<String> = (entity.kind == "line"
+          || entity.kind == "spline") ? entity.first : entity.kind == "arc" ? entity.second : entity.third;
+        var last:Null<String> = (entity.kind == "line"
+          || entity.kind == "spline") ? entity.second : entity.kind == "arc" ? entity.third : entity.fourth;
         if (first != null) {
           var at = solved.viewPoint(first);
           ends.push(new SketchEnd(entity.id, first, at[0], at[1]));
@@ -48,14 +53,17 @@ class SketchCheck {
           ends.push(new SketchEnd(entity.id, last, at[0], at[1]));
         }
       }
+    }
     // Ends at one place (the same point, or points made equal, or merely on top of each other) belong together.
     var clusters:Array<Array<SketchEnd>> = [];
     for (end in ends) {
       var home:Null<Array<SketchEnd>> = null;
-      for (cluster in clusters)
-        for (other in cluster)
+      for (cluster in clusters) {
+        for (other in cluster) {
           if (home == null && (other.pointId == end.pointId || distance(other.x, other.y, end.x, end.y) <= tolerance))
             home = cluster;
+        }
+      }
       if (home == null)
         clusters.push([end]);
       else
@@ -88,10 +96,12 @@ class SketchCheck {
           SketchConstraint.coincident(freshId(sketch, "close-gap"), a.pointId, b.pointId)));
       }
     }
-    for (end in open)
-      if (!reported.exists(end.pointId))
+    for (end in open) {
+      if (!reported.exists(end.pointId)) {
         issues.push(new SketchIssue("open-end", "the end of " + end.entityId + " joins nothing", [end.entityId],
           [end.pointId], end.x, end.y));
+      }
+    }
     for (entity in entities) {
       var size = entityLength(entity, solved);
       if (size > 0 && size < TINY_FRACTION * extent) {
@@ -105,7 +115,7 @@ class SketchCheck {
     {
       defer geometry.close();
       var seen = new Map<String, Bool>();
-      for (hit in geometry.intersections())
+      for (hit in geometry.intersections()) {
         if (hit.overlap && !isConstruction(sketch, hit.first) && !isConstruction(sketch, hit.second)
           && !seen.exists(hit.first + "/" + hit.second)) {
           seen.set(hit.first + "/" + hit.second, true);
@@ -114,9 +124,11 @@ class SketchCheck {
             hit.second
           ], [], hit.x, hit.y));
         }
-      if (geometry.regions().length == 0)
+      }
+      if (geometry.regions().length == 0) {
         issues.push(new SketchIssue("empty", "the sketch encloses nothing", [], [], (minX + maxX) / 2,
           (minY + maxY) / 2));
+      }
     }
     return issues;
   }
@@ -133,11 +145,12 @@ class SketchCheck {
 
   private static function merge(clusters:Array<Array<SketchEnd>>, pointA:String, pointB:String):Void {
     var a:Null<Array<SketchEnd>> = null, b:Null<Array<SketchEnd>> = null;
-    for (cluster in clusters)
+    for (cluster in clusters) {
       for (end in cluster) {
         if (end.pointId == pointA) a = cluster;
         if (end.pointId == pointB) b = cluster;
       }
+    }
     if (a == null || b == null || a == b)
       return;
     for (end in b)
@@ -146,9 +159,10 @@ class SketchCheck {
   }
 
   private static function isConstruction(sketch:ConstrainedSketch, id:String):Bool {
-    for (entity in sketch.viewEntities())
+    for (entity in sketch.viewEntities()) {
       if (entity.id == id)
         return entity.construction;
+    }
     return false;
   }
 

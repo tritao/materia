@@ -48,8 +48,8 @@ class CameraEvidence implements SimulationStepObserver {
     var folder = std.process.Environment.variable("MATERIA_CAMERA_DUMP");
     if (folder == null || folder == "") return;
     var frame = mission.perception.latest(camera + "/" + SimulatedCameras.COLOR);
-    var sequence = frame == null ? Int64.ofInt(0) : frame.sequence;
-    var image = frame == null ? null : frame.image;
+    var sequence = frame?.sequence ?? Int64.ofInt(0);
+    var image = frame?.image;
     if (image == null) return;
     var header = Bytes.ofString('P6\n${image.width} ${image.height}\n255\n');
     var pixels = image.bytes();

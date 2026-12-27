@@ -148,6 +148,8 @@ class HydraulicRuntimeTests {
   static function near(actual:Float, expected:Float, tolerance:Float, message:String):Void {
     assertions++;
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > tolerance) throw '$message: expected $expected, got $actual';
+      || Math.abs(actual - expected) > tolerance) {
+      throw '$message: expected $expected, got $actual';
+    }
   }
 }

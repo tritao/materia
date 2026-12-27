@@ -36,7 +36,7 @@ class ActuatorTests {
 
   static function strainWaveReducer(basis:Basis = Assumed,
       ?envelope:machinekit.actuator.ReducerCandidate.ReducerEnvelope,
-      ?maxInputSpeedRpm:Null<Value>, clearMaxInputSpeed:Bool = false):ReducerCandidate {
+      ?maxInputSpeedRpm:Value, clearMaxInputSpeed:Bool = false):ReducerCandidate {
     inline function v(x:Float):Value return Values.make(x, basis);
     return {
       kind: "placeholder",
@@ -49,10 +49,10 @@ class ActuatorTests {
       peakTorqueNm: v(160),
       shockTorqueNm: v(200),
       lifeHours: null,
-      maxInputSpeedRpm: clearMaxInputSpeed ? null : (maxInputSpeedRpm == null ? v(10000) : maxInputSpeedRpm),
+      maxInputSpeedRpm: clearMaxInputSpeed ? null : (maxInputSpeedRpm ?? v(10000)),
       massKg: v(0.4),
       inertiaInputKgM2: v(0.00002),
-      envelope: envelope == null ? {outerDiameterMm: v(80), lengthMm: v(26), boreMm: v(18)} : envelope,
+      envelope: envelope ?? {outerDiameterMm: v(80), lengthMm: v(26), boreMm: v(18)},
       inputInterface: null,
       outputInterface: null,
       design: null,
@@ -94,28 +94,27 @@ class ActuatorTests {
       ?massKg:Value):MotorInput {
     inline function v(x:Float):Value return Values.make(x, basis);
     return {
-      busVoltageV: busVoltageV == null ? v(48) : busVoltageV,
-      maxPhaseCurrentRmsA: maxPhaseCurrentRmsA == null ? v(10) : maxPhaseCurrentRmsA,
-      statorOuterDiameterMm: statorOuterDiameterMm == null ? v(74) : statorOuterDiameterMm,
-      rotorOuterDiameterMm: rotorOuterDiameterMm == null ? v(44) : rotorOuterDiameterMm,
-      rotorInnerDiameterMm: rotorInnerDiameterMm == null ? v(18) : rotorInnerDiameterMm,
-      innerBoreMm: innerBoreMm == null ? v(18) : innerBoreMm,
-      lengthMm: lengthMm == null ? v(20) : lengthMm,
-      polePairs: polePairs == null ? 7 : polePairs,
-      turns: turns == null ? 10 : turns,
-      fluxPerTurnWb: fluxPerTurnWb == null ? v(0.00825) : fluxPerTurnWb,
-      wireLengthPerTurnM: wireLengthPerTurnM == null ? v(1.0) : wireLengthPerTurnM,
-      wireAreaMm2: wireAreaMm2 == null ? v(1.0) : wireAreaMm2,
-      copperResistivity20COhmM: copperResistivity20COhmM == null ? v(MotorModel.COPPER_RESISTIVITY_20C_OHM_M)
-        : copperResistivity20COhmM,
-      copperTempCoeffPerK: copperTempCoeffPerK == null ? v(MotorModel.COPPER_TEMP_COEFF_PER_K) : copperTempCoeffPerK,
+      busVoltageV: busVoltageV ?? v(48),
+      maxPhaseCurrentRmsA: maxPhaseCurrentRmsA ?? v(10),
+      statorOuterDiameterMm: statorOuterDiameterMm ?? v(74),
+      rotorOuterDiameterMm: rotorOuterDiameterMm ?? v(44),
+      rotorInnerDiameterMm: rotorInnerDiameterMm ?? v(18),
+      innerBoreMm: innerBoreMm ?? v(18),
+      lengthMm: lengthMm ?? v(20),
+      polePairs: polePairs ?? 7,
+      turns: turns ?? 10,
+      fluxPerTurnWb: fluxPerTurnWb ?? v(0.00825),
+      wireLengthPerTurnM: wireLengthPerTurnM ?? v(1.0),
+      wireAreaMm2: wireAreaMm2 ?? v(1.0),
+      copperResistivity20COhmM: copperResistivity20COhmM ?? v(MotorModel.COPPER_RESISTIVITY_20C_OHM_M),
+      copperTempCoeffPerK: copperTempCoeffPerK ?? v(MotorModel.COPPER_TEMP_COEFF_PER_K),
       ambientTempC: v(25),
-      inductancePerTurnSquaredH: inductancePerTurnSquaredH == null ? v(1e-6) : inductancePerTurnSquaredH,
+      inductancePerTurnSquaredH: inductancePerTurnSquaredH ?? v(1e-6),
       rotorDensityKgM3: v(7600),
-      windingToHousingKPerW: windingToHousingKPerW == null ? v(5.8) : windingToHousingKPerW,
+      windingToHousingKPerW: windingToHousingKPerW ?? v(5.8),
       thermalTimeConstantS: v(60),
       maxWindingRiseK: v(80),
-      massKg: massKg == null ? v(0.4) : massKg
+      massKg: massKg ?? v(0.4)
     };
   }
 
@@ -128,7 +127,7 @@ class ActuatorTests {
         shockTorqueNm: shockTorqueNm,
         speedAtRatedRpm: speedAtRatedRpm,
         maxSpeedRpm: maxSpeedRpm,
-        dutyProfile: dutyProfile == null ? [new DutySample(31, 10, 60)] : dutyProfile,
+        dutyProfile: dutyProfile ?? [new DutySample(31, 10, 60)],
         outputBearingRadialLoadN: 0,
         outputBearingAxialLoadN: 0,
         outputBearingMomentNm: 0,
@@ -159,18 +158,20 @@ class ActuatorTests {
       reducer: r,
       outerDiameterMm: v(80),
       lengthMm: v(64.2),
-      boreMm: boreMm == null ? v(18) : boreMm,
+      boreMm: boreMm ?? v(18),
       axialLayout: Stacked,
-      brakeLengthMm: brakeLengthMm == null ? v(10) : brakeLengthMm,
+      brakeLengthMm: brakeLengthMm ?? v(10),
       additionalLengthMm: v(8),
-      additionalMassKg: additionalMassKg == null ? v(0.29) : additionalMassKg,
+      additionalMassKg: additionalMassKg ?? v(0.29),
       motorRatedOperatingSpeedRpm: v(3000)
     };
   }
 
   static function countOf(arr:Array<String>, target:String):Int {
     var n = 0;
-    for (item in arr) if (item == target) n++;
+    for (item in arr) {
+      if (item == target) n++;
+    }
     return n;
   }
 
@@ -342,11 +343,11 @@ class ActuatorTests {
     var rLong = strainWaveReducer(envelope: {outerDiameterMm: a(80), lengthMm: a(40), boreMm: a(18)});
     var resLong = Sizing.evaluate(s, erobCandidate(m, rLong));
     near("oversized axial stack computed", resLong.stackedLengthMm.value, 78.0, 1e-12);
-    yes("oversized axial stack rejected", resLong.failures.indexOf("axial stack") >= 0);
+    yes("oversized axial stack rejected", resLong.failures.contains("axial stack"));
 
     // Missing brake length when spec requires a brake -> fails "brake".
     var cNoBrake = erobCandidate(m, r, brakeLengthMm: a(0));
-    yes("missing brake allocation rejected", Sizing.evaluate(s, cNoBrake).failures.indexOf("brake") >= 0);
+    yes("missing brake allocation rejected", Sizing.evaluate(s, cNoBrake).failures.contains("brake"));
 
     // Nested layout: compact reducer (OD 40, length 24, bore 18) nested inside large-bore motor (innerBore 44, length 26).
     var pNest = erobMotorInput(statorOuterDiameterMm: a(78), rotorOuterDiameterMm: a(60),
@@ -371,7 +372,7 @@ class ActuatorTests {
       axialLayout: Nested, brakeLengthMm: a(10), additionalLengthMm: a(8),
       additionalMassKg: a(0.2), motorRatedOperatingSpeedRpm: a(3000)
     };
-    yes("impossible radial nesting rejected", Sizing.evaluate(s, cNestBad).failures.indexOf("envelope") >= 0);
+    yes("impossible radial nesting rejected", Sizing.evaluate(s, cNestBad).failures.contains("envelope"));
 
     // --- 8. Planetary QDD comparison (10:1 QDD vs 100:1 strain wave & PlanetaryReducer parity) ---
     // QDD motor on 48 V, 15 A RMS (21.2132 A peak, matching drive spec), Kt = 0.50 N m/A, 10:1 planetary (eta = 0.95).
@@ -439,7 +440,7 @@ class ActuatorTests {
       targetRatioMax: 110
     },
       {ratedTorqueNm: 31, peakTorqueNm: 70, shockTorqueNm: 100}, null);
-    yes("reducer space refusal", badSpace.candidates.length == 0 && badSpace.reasons.indexOf("reducer envelope") >= 0);
+    yes("reducer space refusal", badSpace.candidates.length == 0 && badSpace.reasons.contains("reducer envelope"));
 
     var tooFast = gen.propose({
       outerDiameterMm: 80,
@@ -450,7 +451,7 @@ class ActuatorTests {
       targetRatioMax: 110
     },
       {ratedTorqueNm: 31, peakTorqueNm: 70, shockTorqueNm: 100}, null);
-    yes("reducer speed refusal", tooFast.reasons.indexOf("reducer input speed") >= 0);
+    yes("reducer speed refusal", tooFast.reasons.contains("reducer input speed"));
 
     var rUnknownSpeed = strainWaveReducer(clearMaxInputSpeed: true);
     var unknownSpeedProp = new PlaceholderReducer(rUnknownSpeed).propose({
@@ -463,7 +464,7 @@ class ActuatorTests {
     },
       {ratedTorqueNm: 31, peakTorqueNm: 70, shockTorqueNm: 100}, null);
     yes("unknown reducer input speed rejected",
-      unknownSpeedProp.reasons.indexOf("reducer input speed rating unknown") >= 0);
+      unknownSpeedProp.reasons.contains("reducer input speed rating unknown"));
 
     var validProp = gen.propose({
       outerDiameterMm: 80,
@@ -478,21 +479,21 @@ class ActuatorTests {
 
     // --- 10. Negative checks, PWM frequency, electrical RMS limits & failure deduplication ---
     var cBadBore = erobCandidate(m, r, boreMm: a(81));
-    yes("invalid bore rejected", Sizing.evaluate(s, cBadBore).failures.indexOf("envelope") >= 0);
+    yes("invalid bore rejected", Sizing.evaluate(s, cBadBore).failures.contains("envelope"));
 
     var pLowV = erobMotorInput(busVoltageV: a(5));
     var mLowV = MotorModel.calculate(pLowV);
     var resLowV = Sizing.evaluate(s, erobCandidate(mLowV, r));
-    yes("low voltage rejected", resLowV.failures.indexOf("speed voltage") >= 0);
+    yes("low voltage rejected", resLowV.failures.contains("speed voltage"));
     near("low voltage bounds operating speed", resLowV.speedAtRatedRpm.value,
       resLowV.voltageLimitedSpeedAtRatedRpm.value, 1e-9);
 
     var sLowPwm = erobSpec(pwmKhz: 3.0); // max f_e = 300 Hz, but 7 * 3000 / 60 = 350 Hz -> fails
-    yes("insufficient PWM frequency rejected", Sizing.evaluate(sLowPwm, c).failures.indexOf("pwm frequency") >= 0);
+    yes("insufficient PWM frequency rejected", Sizing.evaluate(sLowPwm, c).failures.contains("pwm frequency"));
 
     var sLowCurrentLimit = erobSpec(maxPhaseCurrentRmsA: 8.0); // motor allows 10 A RMS -> fails electrical limits
     yes("phase RMS current limit enforced",
-      Sizing.evaluate(sLowCurrentLimit, c).failures.indexOf("electrical limits") >= 0);
+      Sizing.evaluate(sLowCurrentLimit, c).failures.contains("electrical limits"));
 
     // Failure deduplication: 3 violating duty samples must report each failure exactly once.
     var sMultiFail = erobSpec(dutyProfile: [

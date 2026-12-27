@@ -42,7 +42,7 @@ class EnclosureGuardPanel {
   /** Design previews edit the document pose; they never create a simulation or grant cut permission. */
   public static function preview(session:app.ProjectDocumentSession,
       editable:Bool, set:(String, Float) -> Void):Null<View> {
-    var motion = session.machineMotion, config = motion == null ? null : motion.enclosureGuard;
+    var motion = session.machineMotion, config = motion?.enclosureGuard;
     if (config == null) return null;
     var axes = app.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
     if (axes.length != 1) return null;
@@ -71,7 +71,7 @@ class EnclosureGuardPanel {
     var waiting = s.fault ? "Clear the guard fault first." : !s.running ? "Resume the simulation first."
       : !s.initialized ? "The guard is still waiting for its first feedback." : null;
     var controls:Array<Keyed> = [];
-    function action(label:String, key:String, enabled:Bool, run:Void->Void, does:String,
+    function action(label:String, key:String, enabled:Bool, run:() -> Void, does:String,
         needs:String):Void {
       var button = new Button(label, null, () -> simulation.control(run), enabled);
       controls.push(new Keyed(key, explained(button, enabled ? does : needs)));

@@ -16,7 +16,7 @@ class MillMachiningChecks {
     checks++;
     if (!ok) throw message;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, message);
@@ -47,8 +47,9 @@ class MillMachiningChecks {
       var rawConditions = job.setupJoints;
       if (rawConditions == null || rawConditions.length != 1
         || rawConditions[0].joint != "workholding/half-opening"
-        || Math.abs(rawConditions[0].position - 0.03) >= 1e-9)
+        || Math.abs(rawConditions[0].position - 0.03) >= 1e-9) {
         throw id + " vise condition survives artifact roundtrip in SI";
+      }
       check(true, id + " vise condition survives artifact roundtrip in SI");
       var conditions = rawConditions;
       var condition = conditions[0];
@@ -59,7 +60,7 @@ class MillMachiningChecks {
           lengthUnit: data.lengthUnit,
           metresPerUnit: data.metresPerUnit,
           parts: data.parts,
-          assemblyDefinition: nextModel == null ? data.assemblyDefinition : nextModel,
+          assemblyDefinition: nextModel ?? data.assemblyDefinition,
           assemblyState: data.assemblyState,
           presentation: data.presentation,
           recipeDocument: data.recipeDocument,
@@ -81,9 +82,9 @@ class MillMachiningChecks {
           ?nextMission:materia.project.SceneArtifact.SceneArtifactMachiningMission,
           ?nextLoop:Bool):materia.project.SceneArtifact.SceneArtifactMachining
         return {
-          setupJoints: nextSetupJoints == null ? source.setupJoints : nextSetupJoints,
+          setupJoints: nextSetupJoints ?? source.setupJoints,
           kinematicPreview: source.kinematicPreview,
-          mission: nextMission == null ? source.mission : nextMission,
+          mission: nextMission ?? source.mission,
           powerUpOffsets: source.powerUpOffsets,
           powerUpSideOffsets: source.powerUpSideOffsets,
           program: source.program,
@@ -103,7 +104,7 @@ class MillMachiningChecks {
           toolPart: source.toolPart,
           loadedTool: source.loadedTool,
           target: source.target,
-          loop: nextLoop == null ? source.loop : nextLoop,
+          loop: nextLoop ?? source.loop,
           controller: source.controller,
           controllerId: source.controllerId,
           loadPosition: source.loadPosition
@@ -200,19 +201,21 @@ class MillMachiningChecks {
         + (toolLength * 1000) + ", tip/table=" + tipMin + ".." + tipMax + ", top clearance=" + (tipMax - 196));
       var machineLow = Math.POSITIVE_INFINITY, machineHigh = Math.NEGATIVE_INFINITY;
       var partBounds:Map<String, Array<Float>> = [];
-      for (part in data.parts) if (part.id != "machining-target") {
-        var pose = state.worldPose(part.id), low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-        for (v in 0...part.vertexCount) {
-          var p = F.transformPoint(pose,
-            part.vertices.getDouble(v * 24),
-            part.vertices.getDouble(v * 24 + 8),
-            part.vertices.getDouble(v * 24 + 16));
-          low = Math.min(low, p.z);
-          high = Math.max(high, p.z);
+      for (part in data.parts) {
+        if (part.id != "machining-target") {
+          var pose = state.worldPose(part.id), low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+          for (v in 0...part.vertexCount) {
+            var p = F.transformPoint(pose,
+              part.vertices.getDouble(v * 24),
+              part.vertices.getDouble(v * 24 + 8),
+              part.vertices.getDouble(v * 24 + 16));
+            low = Math.min(low, p.z);
+            high = Math.max(high, p.z);
+          }
+          partBounds.set(part.id, [low, high]);
+          machineLow = Math.min(machineLow, low);
+          machineHigh = Math.max(machineHigh, high);
         }
-        partBounds.set(part.id, [low, high]);
-        machineLow = Math.min(machineLow, low);
-        machineHigh = Math.max(machineHigh, high);
       }
       for (partId in ["workholding/body",
         "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) {
@@ -239,9 +242,11 @@ class MillMachiningChecks {
         && Math.abs(moved.y - original.y + 10) < 1e-6 && Math.abs(moved.z - original.z - 50) < 1e-6,
         id + " machine coordinates follow actual relative motion");
       var controller = new CncController();
-      for (tool in job.tools) controller.toolLibrary.set(Tool.shaped(tool.number,
-        tool.length,
-        CutterProfile.decode(tool.profile)));
+      for (tool in job.tools) {
+        controller.toolLibrary.set(Tool.shaped(tool.number,
+          tool.length,
+          CutterProfile.decode(tool.profile)));
+      }
       controller.setWorkOffset(54, job.workOffset[0], job.workOffset[1], job.workOffset[2]);
       var compiled = CncCompiler.compileDetailed(programText, controller, new Vec3(0, 0, 0));
       check(compiled.diagnostics.length == 0, id + " G-code compiles: " + compiled.diagnostics);

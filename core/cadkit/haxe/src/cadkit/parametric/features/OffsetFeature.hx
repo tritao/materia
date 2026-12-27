@@ -18,7 +18,8 @@ class OffsetFeature extends Feature {
   public function new(source:Feature, distance:Float) {
     super();
     this.source = source;
-    this.distance = new Parameter(this, "offset.distance", distance, -1e300, false, 1e300, ParameterKind.Length);
+    this.distance = new Parameter(this, "offset.distance", distance, Math.NEGATIVE_INFINITY, false,
+      Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   override public function serializationType():String {

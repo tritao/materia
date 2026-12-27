@@ -20,7 +20,7 @@ class FoamKerfTraceTests {
   static function polygon(points:Array<Vec3>):FoamProfile
     return new FoamProfile([for (i in 0...points.length) Line(points[i], points[(i + 1) % points.length])]);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');

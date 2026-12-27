@@ -38,7 +38,9 @@ class FoundationJointAnalysis {
         hole(source, jack.receiver);
         plane(source, jack.bearing);
         if (!belongs(source, j.lowerBody, jack.bearing) && !belongs(source, j.upperBody,
-          jack.bearing)) throw "Foundation joint jack bearing does not belong to either casting: " + jack.id;
+          jack.bearing)) {
+          throw "Foundation joint jack bearing does not belong to either casting: " + jack.id;
+        }
         used.set(jack.screw, true);
         used.set(jack.receiver.member, true);
         used.set(jack.bearing.member, true);
@@ -55,7 +57,9 @@ class FoundationJointAnalysis {
         for (reference in anchor.through) {
           var clearance = hole(source, reference);
           if (clearance.extent != InsertHole.HoleExtent.Through || clearance.thread
-            != null) throw "Foundation joint anchor needs a source through-clearance hole: " + anchor.id;
+            != null) {
+            throw "Foundation joint anchor needs a source through-clearance hole: " + anchor.id;
+          }
           if (belongs(source, other, reference)) linked = true;
           used.set(reference.member, true);
         }
@@ -66,7 +70,11 @@ class FoundationJointAnalysis {
       [for (b in source.bodies) b.member],
       [for (i in source.inserts) i.member],
       [for (s in source.screws) s.member]
-    ]) for (member in rows) if (!used.exists(member)) throw "Unused foundation joint source member: " + member;
+    ]) {
+      for (member in rows) {
+        if (!used.exists(member)) throw "Unused foundation joint source member: " + member;
+      }
+    }
   }
 
   public static function check(source:FoundationJointSources, joint:FoundationJoint):Array<FoundationJointFinding> {
@@ -165,7 +173,9 @@ class FoundationJointAnalysis {
     var interfaces = bodies.length == 1 ? bodies[0].interfaces : insert(source, reference.member).spec.interfaces;
     var matches = interfaces.filter(r -> r.id == reference.feature);
     if (matches.length
-      != 1) throw "Unknown foundation joint precision interface: " + reference.member + "/" + reference.feature;
+      != 1) {
+      throw "Unknown foundation joint precision interface: " + reference.member + "/" + reference.feature;
+    }
     return matches[0];
   }
   public static function plane(source:FoundationJointSources, reference:FoundationJointReference):AssemblyFrame {
@@ -180,7 +190,7 @@ class FoundationJointAnalysis {
   }
   public static function belongs(source:FoundationJointSources,
       bodyId:String, reference:FoundationJointReference):Bool return reference.member == bodyId || body(source,
-    bodyId).insertMembers.indexOf(reference.member) >= 0;
+    bodyId).insertMembers.contains(reference.member);
   static function owned(source:FoundationJointSources,
       bodyId:String, reference:FoundationJointReference):Void if (!belongs(source,
     bodyId,

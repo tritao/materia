@@ -3,7 +3,6 @@ package processkit;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
-
 /** What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn. */
 struct WristLimits {
   public final angularSpeed:Float;
@@ -31,26 +30,28 @@ struct WristLimits {
  */
 class WeldCorner {
   /** The part of the wrist's speed and acceleration a turn may use. */
-  public static inline var HEADROOM:Float = 0.5;
+  public static inline final HEADROOM:Float = 0.5;
   /** The shortest turn on each side of a corner, in metres. */
-  public static inline var MIN_TURN:Float = 0.004;
+  public static inline final MIN_TURN:Float = 0.004;
   /** The longest turn on each side of a corner, in metres. */
-  public static inline var MAX_TURN:Float = 0.025;
+  public static inline final MAX_TURN:Float = 0.025;
   /** The most of a segment a corner may take, as a fraction of its length. */
-  public static inline var SHARE:Float = 0.45;
+  public static inline final SHARE:Float = 0.45;
   /** Orientations closer than this, in radians, are the same. */
-  public static inline var STRAIGHT:Float = 1e-6;
+  public static inline final STRAIGHT:Float = 1e-6;
   /** The ways to turn, in the order a planner tries them: around the corner's edge, along the shortest arc of the wire, and by the rotations' own interpolation. */
-  public static inline var AROUND:Int = 0;
-  public static inline var ARC:Int = 1;
-  public static inline var ROTATION:Int = 2;
-  public static inline var STYLES:Int = 3;
+  public static inline final AROUND:Int = 0;
+  public static inline final ARC:Int = 1;
+  public static inline final ROTATION:Int = 2;
+  public static inline final STYLES:Int = 3;
 
   /** The time a rest-to-rest turn by `angle` radians takes under the wrist's limits, in seconds. */
   public static function turnTime(angle:Float, limits:WristLimits):Float {
     if (!(angle > STRAIGHT)) return 0.0;
     if (!(limits.angularSpeed > 0.0)
-      || !(limits.angularAcceleration > 0.0)) throw "A corner turn needs a wrist speed and acceleration";
+      || !(limits.angularAcceleration > 0.0)) {
+      throw "A corner turn needs a wrist speed and acceleration";
+    }
     var speed = HEADROOM * limits.angularSpeed, acceleration = HEADROOM * limits.angularAcceleration;
     return angle
       >= speed * speed / acceleration ? angle / speed + speed / acceleration : 2.0 * Math.sqrt(angle / acceleration);
@@ -94,7 +95,7 @@ class WeldCorner {
    * (`AROUND`, `ARC`); `ROTATION` is that plain interpolation. Which clears the work at a corner depends on the torch and the
    * corner, so a planner tries them in turn.
    */
-  public static function orientationAt(from:Quat, to:Quat, t:Float, ?travelA:Vec3, ?travelB:Vec3, ?style:Int = 0):Quat {
+  public static function orientationAt(from:Quat, to:Quat, t:Float, ?travelA:Vec3, ?travelB:Vec3, style:Int = 0):Quat {
     if (style == ROTATION) return from.slerp(to, t);
     var z = new Vec3(0.0, 0.0, 1.0);
     var w1 = from.rotate(z), w2 = to.rotate(z);

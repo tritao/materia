@@ -7,7 +7,9 @@ class ReachLoadBand {
 
   public function new(maxReachMeters:Float, limits:RobotPayloadLimit) {
     if (!Math.isFinite(maxReachMeters)
-      || maxReachMeters <= 0 || limits == null) throw "Reach load band requires positive reach and payload limits";
+      || maxReachMeters <= 0 || limits == null) {
+      throw "Reach load band requires positive reach and payload limits";
+    }
     this.maxReachMeters = maxReachMeters;
     this.limits = limits;
   }

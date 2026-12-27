@@ -75,7 +75,7 @@ class CastingMoldViewTests {
     check(scene.parts[4].physicalMassKg == 0, "Reference casting adds no simulation mass");
     var hulls = definition.definitions[4].collisionHulls;
     check(hulls != null && hulls.length == 0, "Reference casting adds no collision hull");
-    var solved = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var solved = new Map<String, AssemblyFrame>();
     for (part in definition.occurrences) solved.set(part.id, part.initialPose);
     var cursor = PresentationEvaluator.reset(presentation);
     var frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
@@ -85,9 +85,10 @@ class CastingMoldViewTests {
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.visibility.get("bed") == Hidden, "Finished view hides mold tooling");
-    for (id in [CastingMoldView.REFERENCE_ID, "insert-seat", "anchor-bolt", "lifting-insert"])
+    for (id in [CastingMoldView.REFERENCE_ID, "insert-seat", "anchor-bolt", "lifting-insert"]) {
       check(frame.visibility.get(id) == Shown,
         "Finished view retains " + id);
+    }
     for (id in [CastingMoldView.REFERENCE_ID, "insert-seat", "anchor-bolt", "lifting-insert"]) {
       var pose = frame.poses.get(id);
       if (pose == null) throw "Missing installed pose";
@@ -115,7 +116,7 @@ class CastingMoldViewTests {
     cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode,
       "locate-casting-lifting-points", 0, cursor.progress);
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
-    check(frame.highlight.indexOf("lifting-insert") >= 0, "Identification step highlights lifting inserts");
+    check(frame.highlight.contains("lifting-insert"), "Identification step highlights lifting inserts");
     check(frame.evidence == null, "Identification never claims lifting qualification");
     presentation.views[1].sections = [{
       occurrence: null,

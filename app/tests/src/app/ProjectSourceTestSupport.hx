@@ -58,7 +58,7 @@ class ProjectSourceTestSupport {
     ];
   }
 
-  /**
+  /*
    * The mobile base opens as a wheeled robot on both backends: a commanded twist rolls its chassis and
    * every part on it over the floor, the wheels spin their own ways, and wheel odometry agrees.
    */
@@ -81,11 +81,15 @@ class ProjectSourceTestSupport {
     var found = new Map<String, Array<Float>>();
     for (id in driven) {
       var index = -1;
-      for (candidate in 0...model.joints.length) if (model.joints[candidate].id == id) index = candidate;
-      var motors:Array<robotkit.model.Actuator> = [];
-      for (actuator in model.actuators) switch actuator.transmission {
-        case SimpleTransmission(joint, _, _):
-          if (joint == id) motors.push(actuator);
+      for (candidate in 0...model.joints.length) {
+        if (model.joints[candidate].id == id) index = candidate;
+      }
+      var motors:Array<Actuator> = [];
+      for (actuator in model.actuators) {
+        switch actuator.transmission {
+          case SimpleTransmission(joint, _, _):
+            if (joint == id) motors.push(actuator);
+        }
       }
       check(index >= 0 && motors.length == 1, '$label drives joint $id with exactly one motor');
       var motor = motors[0];
@@ -110,7 +114,7 @@ class ProjectSourceTestSupport {
   /** Shared jaw definitions retain each occurrence's own pose through simulation construction. */
   public static function checkJawOccurrencePoses(session:ProjectDocumentSession,
       simulation:ApplicationSimulation,
-      definition:materia.assembly.AssemblyDefinition,
+      definition:AssemblyDefinition,
       state:AssemblyState,
       prefix:String):Void {
     for (id in [prefix + "/fixedJaw", prefix + "/movingJaw"]) {

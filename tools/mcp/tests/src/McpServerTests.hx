@@ -75,7 +75,9 @@ private class TextOutput implements Writer {
     "cnc.open_gcode",
     "stock.cut_program",
     "simulation.step"
-  ]) Expect.that(lines[1].contains('"$name"'));
+  ]) {
+    Expect.that(lines[1].contains('"$name"'));
+  }
   Expect.that(lines[2].contains('"isError":true')
     && lines[2].contains('"structuredContent":{"error":{"code":"no_document"'));
   Expect.that(lines[3].startsWith('{"jsonrpc":"2.0","id":4,') && lines[3].endsWith('"isError":false}}'));
@@ -132,8 +134,10 @@ function height(server:McpProtocol, occurrence:String):Float
     '{"occurrence":"block","component":"block","pose":{"x":40,"y":-1.25,"z":70}}');
   Expect.equal(project(server, "occurrences"), 2);
   Expect.equal(height(server, "block"), 70.0);
-  for (component => z in ["plate" => 10, "block" => -5]) _ = call(server, "assembly.set_connector",
-    '{"component":"$component","connector":"face","pose":{"x":0,"y":0,"z":$z}}');
+  for (component => z in ["plate" => 10, "block" => -5]) {
+    _ = call(server, "assembly.set_connector",
+      '{"component":"$component","connector":"face","pose":{"x":0,"y":0,"z":$z}}');
+  }
   _ = call(server, "assembly.set_mate",
     '{"mate":"seat","kind":"Planar","first":"plate","firstConnector":"face","second":"block","secondConnector":"face","value":2}');
   _ = call(server, "assembly.solve");

@@ -95,7 +95,9 @@ class AssemblyOccurrenceSourceTests {
       "deck/rim",
       "Running gear",
       "Running gear/front/beam"
-    ]) expect(source, path, "none");
+    ]) {
+      expect(source, path, "none");
+    }
 
     expect(flat, "front/left/rim", "-|front/left/rim|front/left/plate");
     expect(flat, "front/left", "none");

@@ -31,11 +31,11 @@ struct ArmQuality {
  * hold these to limits, and a regression then shows up as a number.
  */
 class MotionQuality {
-  public static inline var LEFT = 0;
-  public static inline var RIGHT = 1;
+  public static inline final LEFT = 0;
+  public static inline final RIGHT = 1;
 
   /** A bend plane is only defined while the elbow is bent: straighter than this has none. */
-  static inline var STRAIGHT_DEGREES = 165.0;
+  static inline final STRAIGHT_DEGREES = 165.0;
 
   final arms:Array<ArmQualityState> = [for (_ in 0...2) new ArmQualityState()];
   final normals:Array<Null<Array<Float>>> = [null, null];

@@ -63,12 +63,14 @@ class SimulatedSheetStroke implements BendFollowTarget {
       registrationDistance:Float,
       registrationAngle:Float) {
     if (source == null || stock == null || tooling == null || station == null || orientation == null || grip == null
-      || carrier == null)
+      || carrier == null) {
       throw new SheetDiagnosis("press.sheet-stroke-binding",
         "Physical bending needs stock, installed tools, explicit frames and a press carrier");
-    for (value in [registrationDistance, registrationAngle])
+    }
+    for (value in [registrationDistance, registrationAngle]) {
       if (!Math.isFinite(value) || value <= 0)
         throw new SheetDiagnosis("press.sheet-registration-limit", "Registration limits must be finite and positive");
+    }
     this.source = source.copy();
     this.stock = stock;
     this.tooling = tooling;
@@ -174,10 +176,11 @@ class SimulatedSheetStroke implements BendFollowTarget {
   function checkRegistration():Void {
     for (error in registrationErrors()) {
       var distance = error.displacement.norm();
-      if (distance > registrationDistance || error.angle > registrationAngle)
+      if (distance > registrationDistance || error.angle > registrationAngle) {
         throw new SheetDiagnosis("press.sheet-registration",
           'Measured wall registration differs by $distance m/${error.angle} rad',
           ["wall:" + error.wall]);
+      }
     }
   }
 

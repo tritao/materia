@@ -51,7 +51,9 @@ class RoofEdit {
     final roof = plan.building.roofs.find(r -> r.spec.id == id);
     final block = plan.binding.document.byId(id);
     if (roof == null || roof.spec.form != "hip" || block == null || !roof.ends.exists(e -> e.owner == end.owner
-      && e.face == end.face && e.gableId == end.gableId)) return Err("Select a current hip roof end");
+      && e.face == end.face && e.gableId == end.gableId)) {
+      return Err("Select a current hip roof end");
+    }
     final existing = end.gableId;
     if (existing != null) {
       final child = plan.binding.document.byId(existing);
@@ -100,8 +102,9 @@ class RoofEdit {
     final block = plan.binding.document.byId(id);
     if (roof == null || block == null || !roof.ends.exists(e -> e.owner == end.owner && e.face == end.face
       && e.gableId == end.gableId && e.slope?.id == end.slope?.id && e.slope?.pitch == end.slope?.pitch
-      && e.eave?.id == end.eave?.id && e.eave?.overhang == end.eave?.overhang))
+      && e.eave?.id == end.eave?.id && e.eave?.overhang == end.eave?.overhang)) {
       return Err("Select a current roof end");
+    }
     if (existing != null) {
       final child = plan.binding.document.byId(existing);
       if (child == null || child.kind != kind) return Err('Missing $kind override');

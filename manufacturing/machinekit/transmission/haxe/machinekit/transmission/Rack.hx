@@ -26,21 +26,22 @@ import materialkit.ValueBasis;
  */
 class Rack extends MachineComponent {
   /** Lies along its length (+Z) with its teeth (+Y) up. */
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
-    .ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
+    .lengthAlongZ();
 
   /** Assumed power efficiency of a lubricated rack and pinion. */
-  public static inline var DEFAULT_EFFICIENCY:Float = 0.95;
+  public static inline final DEFAULT_EFFICIENCY:Float = 0.95;
 
   /** Resolve the coupling from these parts. */
   public static function relation(pinion:SpurGear, rack:Null<Rack>, alignment:Float):TransmissionRelation {
     if (rack != null && (rack.moduleSize != pinion.moduleSize
-      || rack.pressureAngle != pinion.pressureAngle)) throw new machinekit.transmission
-      .TransmissionDesignError("Rack and pinion module or pressure angle differ; update the rack to match the pinion");
+      || rack.pressureAngle != pinion.pressureAngle)) {
+      throw new machinekit.transmission.TransmissionDesignError("Rack and pinion module or pressure angle differ; update the rack to match the pinion");
+    }
     var result = new TransmissionRelation(alignment * 2 / pinion.pitchDiameter,
       DEFAULT_EFFICIENCY,
       null,
-      pinion.backlash + (rack == null ? 0 : rack.backlash));
+      pinion.backlash + (rack?.backlash ?? 0));
     result.setBasis("efficiency", ValueBasis.Assumed, "rack efficiency");
     result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
@@ -66,9 +67,11 @@ class Rack extends MachineComponent {
     if (teethCount < 1) throw "Rack needs at least one tooth";
     if (!(faceWidth > 0)) throw "Rack needs a positive face width";
     if (!SpurGear.validPressureAngle(pressureAngle)) throw "Rack pressure angle must be between 14.5 and 25 degrees";
-    var resolvedBarHeight = barHeight == null ? 1.5 * moduleSize : barHeight;
+    var resolvedBarHeight = barHeight ?? 1.5 * moduleSize;
     if (!Math.isFinite(resolvedBarHeight)
-      || resolvedBarHeight < 0) throw "Rack bar height must be finite and non-negative";
+      || resolvedBarHeight < 0) {
+      throw "Rack bar height must be finite and non-negative";
+    }
     var length = teethCount * Math.PI * moduleSize;
     var moduleText = Dimension.format(moduleSize);
     var designation = 'RACK-M$moduleText-${teethCount}T${backlash == 0 ? "" : "-B" + Dimension.format(backlash)}';

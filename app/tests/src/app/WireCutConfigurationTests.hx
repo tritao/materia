@@ -21,7 +21,7 @@ class WireCutConfigurationTests {
   static function near(a:Float, b:Float, message:String, tolerance:Float = 1e-10):Void
     check(Math.abs(a - b) <= tolerance, '$message: $a vs $b');
 
-  public static function run(root:String):Void {
+  public static function run(_root:String):Void {
     checks = 0;
     var refusedNegative = false;
     try {

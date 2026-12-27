@@ -22,17 +22,17 @@ class ClosureKindsSmoke {
     var joint = definition.joints[index];
     definition.joints[index] = {
       id: joint.id,
-      type: type == null ? joint.type : type,
+      type: type ?? joint.type,
       role: joint.role,
       parent: joint.parent,
       parentConnector: joint.parentConnector,
       child: joint.child,
       childConnector: joint.childConnector,
-      axis: axis == null ? joint.axis : axis,
+      axis: axis ?? joint.axis,
       limits: joint.limits,
       defaultValue: joint.defaultValue,
       closureTolerance: joint.closureTolerance,
-      driven: driven == null ? joint.driven : driven,
+      driven: driven ?? joint.driven,
       includePath: joint.includePath,
       passive: joint.passive,
       stop: joint.stop,
@@ -95,8 +95,10 @@ class ClosureKindsSmoke {
     replaceJoint(slider, 0, null, true);
     solveAndCheck("cylindrical slider", slider, "redundant(guide)-2");
     // The same guide as a prismatic closure also holds the twist about the axis: one more row, zero in a plane.
-    for (i in 0...slider.joints.length) if (slider.joints[i].id == "guide")
-      replaceJoint(slider, i, AssemblyJointType.Prismatic);
+    for (i in 0...slider.joints.length) {
+      if (slider.joints[i].id == "guide")
+        replaceJoint(slider, i, AssemblyJointType.Prismatic);
+    }
     solveAndCheck("prismatic slider", slider, "redundant(guide)-3");
 
     // A three-link leg whose foot stands flat on a raised floor: a planar closure.
@@ -148,8 +150,10 @@ class ClosureKindsSmoke {
           "a",
           0.0)
       ]);
-    for (i in 0...leg.joints.length) if (leg.joints[i].id == "stand")
-      replaceJoint(leg, i, null, null, new AssemblyVector(0, 1, 0));
+    for (i in 0...leg.joints.length) {
+      if (leg.joints[i].id == "stand")
+        replaceJoint(leg, i, null, null, new AssemblyVector(0, 1, 0));
+    }
     replaceJoint(leg, 0, null, true);
     solveAndCheck("planar foot", leg, "redundant(stand)-1");
 

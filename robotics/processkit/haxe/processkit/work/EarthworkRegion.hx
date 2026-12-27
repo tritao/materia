@@ -19,16 +19,18 @@ class EarthworkRegion {
       existing:HeightMap,
       design:HeightMap,
       ?exclusions:Array<Polygon2>,
-      ?gradeTolerance:Float = 0.02) {
+      gradeTolerance:Float = 0.02) {
     if (id == null || id == "") throw "Earthwork region requires a non-empty id";
     if (existing == null || design == null) throw "Earthwork region requires existing and design height maps";
     HeightMap.ensureSameGrid(existing, design);
     if (!Math.isFinite(gradeTolerance)
-      || gradeTolerance < 0.0) throw "Earthwork region grade tolerance must be finite and non-negative";
+      || gradeTolerance < 0.0) {
+      throw "Earthwork region grade tolerance must be finite and non-negative";
+    }
     this.id = id;
     this.existing = existing;
     this.design = design;
-    this.exclusions = exclusions == null ? [] : exclusions.copy();
+    this.exclusions = exclusions?.copy() ?? [];
     this.gradeTolerance = gradeTolerance;
   }
 
@@ -38,7 +40,9 @@ class EarthworkRegion {
   public function isExcludedAt(col:Int, row:Int):Bool {
     if (exclusions.length == 0) return false;
     var point = new Vec2(existing.worldX(col), existing.worldY(row));
-    for (exclusion in exclusions) if (exclusion.contains(point)) return true;
+    for (exclusion in exclusions) {
+      if (exclusion.contains(point)) return true;
+    }
     return false;
   }
 
@@ -52,7 +56,11 @@ class EarthworkRegion {
   public function gradeFraction():Float {
     var total = existing.columns * existing.rows;
     var atGrade = 0;
-    for (row in 0...existing.rows) for (col in 0...existing.columns) if (isAtGrade(col, row)) atGrade++;
+    for (row in 0...existing.rows) {
+      for (col in 0...existing.columns) {
+        if (isAtGrade(col, row)) atGrade++;
+      }
+    }
     return total == 0 ? 1.0 : atGrade / total;
   }
 
@@ -60,13 +68,15 @@ class EarthworkRegion {
   public function worstVertex():Null<{col:Int, row:Int, delta:Float}> {
     var best:Null<{col:Int, row:Int, delta:Float}> = null;
     var bestMagnitude = 0.0;
-    for (row in 0...existing.rows) for (col in 0...existing.columns) {
-      if (isExcludedAt(col, row)) continue;
-      var delta = deltaAt(col, row);
-      var magnitude = Math.abs(delta);
-      if (magnitude > gradeTolerance && magnitude > bestMagnitude) {
-        bestMagnitude = magnitude;
-        best = {col: col, row: row, delta: delta};
+    for (row in 0...existing.rows) {
+      for (col in 0...existing.columns) {
+        if (isExcludedAt(col, row)) continue;
+        var delta = deltaAt(col, row);
+        var magnitude = Math.abs(delta);
+        if (magnitude > gradeTolerance && magnitude > bestMagnitude) {
+          bestMagnitude = magnitude;
+          best = {col: col, row: row, delta: delta};
+        }
       }
     }
     return best;

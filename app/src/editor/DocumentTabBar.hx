@@ -44,9 +44,9 @@ class DocumentTabBar {
   public static function build(tabs:Array<DocumentTab>,
       activeIndex:Int,
       tokens:ThemeTokens,
-      onSelect:Int->Void,
-      onClose:Int->Void,
-      onNew:Void->Void,
+      onSelect:(Int) -> Void,
+      onClose:(Int) -> Void,
+      onNew:() -> Void,
       newTabHint:String):View {
     var stripStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -171,7 +171,9 @@ class DocumentTabBar {
     final paths = [for (tab in tabs) documentPath(tab)];
     return [for (i in 0...tabs.length) {
       final path = paths[i];
-      if (path == null) tabs[i].untitledLabel;
+      if (path == null) {
+        tabs[i].untitledLabel;
+      }
       else {
         final others = [for (other in paths) if (other != null && other != path) other];
         var depth = pathTail(path, 1) == PROJECT_FILE_NAME ? 2 : 1;

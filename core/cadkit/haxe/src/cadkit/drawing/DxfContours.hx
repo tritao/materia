@@ -42,7 +42,9 @@ class DxfContours {
     if (!Math.isFinite(gapTolerance) || gapTolerance < 1e-8) throw "DXF gap tolerance must be at least 1e-8 mm";
     var out:DxfContourResult = {contours: [], parts: [], gaps: []};
     var layers:Array<String> = [];
-    for (curve in curves) if (layers.indexOf(curve.layer) < 0) layers.push(curve.layer);
+    for (curve in curves) {
+      if (!layers.contains(curve.layer)) layers.push(curve.layer);
+    }
     for (layer in layers) {
       var unused = [for (c in curves) if (c.layer == layer) c.segment];
       while (unused.length > 0) {
@@ -79,9 +81,13 @@ class DxfContours {
         if (distance > gapTolerance || failed) {
           if (!failed) {
             var nearest = start, closest = distance;
-            for (s in unused) for (p in [s.start, s.end]) if (end.distanceTo(p) < closest) {
-              nearest = p;
-              closest = end.distanceTo(p);
+            for (s in unused) {
+              for (p in [s.start, s.end]) {
+                if (end.distanceTo(p) < closest) {
+                  nearest = p;
+                  closest = end.distanceTo(p);
+                }
+              }
             }
             out.gaps.push(new DxfGap(layer:, position: end, nearest:, distance: closest,
               reason: "open contour"));
@@ -105,20 +111,32 @@ class DxfContours {
       }
     }
     // Crossings between loops cannot define an unambiguous material hierarchy.
-    for (i in 0...out.contours.length) for (j in i + 1...out.contours.length) {
-      var a = out.contours[i], b = out.contours[j];
-      if (a.operation != b.operation) continue;
-      for (s in a.segments) for (t in b.segments) if (OutlineGeometry.intersections(s,
-        t).length > 0) throw 'DXF contours ${a.id} and ${b.id} touch or intersect';
+    for (i in 0...out.contours.length) {
+      for (j in i + 1...out.contours.length) {
+        var a = out.contours[i], b = out.contours[j];
+        if (a.operation != b.operation) continue;
+        for (s in a.segments) {
+          for (t in b.segments) {
+            if (OutlineGeometry.intersections(s,
+              t).length > 0) {
+              throw 'DXF contours ${a.id} and ${b.id} touch or intersect';
+            }
+          }
+        }
+      }
     }
     var parents:Array<Int> = [], depths:Array<Int> = [];
     for (i in 0...out.contours.length) {
       var child = out.contours[i], parent = -1;
-      for (j in 0...out.contours.length) if (i != j) {
-        var candidate = out.contours[j];
-        if (candidate.operation == child.operation && candidate.area > child.area
-          && OutlineGeometry.contains(candidate.segments,
-          child.segments[0].start) && (parent < 0 || candidate.area < out.contours[parent].area)) parent = j;
+      for (j in 0...out.contours.length) {
+        if (i != j) {
+          var candidate = out.contours[j];
+          if (candidate.operation == child.operation && candidate.area > child.area
+            && OutlineGeometry.contains(candidate.segments,
+            child.segments[0].start) && (parent < 0 || candidate.area < out.contours[parent].area)) {
+            parent = j;
+          }
+        }
       }
       parents.push(parent);
     }
@@ -130,10 +148,12 @@ class DxfContours {
       }
       depths.push(depth);
     }
-    for (i in 0...out.contours.length) if (depths[i] % 2 == 0) {
-      var outer = out.contours[i], holes = [for (j in 0...out.contours.length) if (parents[j] == i) out.contours[j]];
-      var outline = new WallOutline(outer.segments, [for (hole in holes) oriented(hole.segments, false)]);
-      out.parts.push({outer: outer, holes: holes, outline: outline});
+    for (i in 0...out.contours.length) {
+      if (depths[i] % 2 == 0) {
+        var outer = out.contours[i], holes = [for (j in 0...out.contours.length) if (parents[j] == i) out.contours[j]];
+        var outline = new WallOutline(outer.segments, [for (hole in holes) oriented(hole.segments, false)]);
+        out.parts.push({outer: outer, holes: holes, outline: outline});
+      }
     }
     return out;
   }

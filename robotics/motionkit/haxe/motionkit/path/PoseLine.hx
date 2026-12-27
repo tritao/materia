@@ -19,7 +19,9 @@ class PoseLine implements PosePrimitive implements PosePositionBound {
       end:PoseWaypoint, policy:OrientationPolicy, rotationWeight:Float, feed:Float) {
     if (start == null || end == null || policy == null) throw "Pose line needs endpoints and orientation policy";
     if (!Math.isFinite(rotationWeight) || rotationWeight <= 0.0
-      || !Math.isFinite(feed) || feed <= 0.0) throw "Pose line requires positive finite rotation weight and feed";
+      || !Math.isFinite(feed) || feed <= 0.0) {
+      throw "Pose line requires positive finite rotation weight and feed";
+    }
     this.start = start;
     this.end = end;
     this.policy = policy;

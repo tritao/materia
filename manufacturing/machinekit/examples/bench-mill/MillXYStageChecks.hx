@@ -30,19 +30,21 @@ class MillXYStageChecks {
     var largeModel = new AssemblyModel("mm");
     large.addTo(largeModel, "");
     var largeState = new AssemblyState(largeModel.definition("shared-cross-slide"));
-    for (x in [-capacity.xTravel / 2, 0, capacity.xTravel / 2]) for (y in [
-      -capacity.yTravel / 2,
-      0,
-      capacity.yTravel / 2
-    ]) {
-      largeState.setJoint("x", x);
-      largeState.setJoint("y", y);
-      largeState.forwardKinematics();
-      var table = largeState.worldPose("table"), saddle = largeState.worldPose("saddle");
-      near(table.x, -x, "VMC shared table X");
-      near(table.y, capacity.spindleY - y, "VMC shared table Y");
-      near(table.z, capacity.tableBottom, "VMC preserved table datum");
-      near(saddle.x, 0, "VMC saddle independent of X");
+    for (x in [-capacity.xTravel / 2, 0, capacity.xTravel / 2]) {
+      for (y in [
+        -capacity.yTravel / 2,
+        0,
+        capacity.yTravel / 2
+      ]) {
+        largeState.setJoint("x", x);
+        largeState.setJoint("y", y);
+        largeState.forwardKinematics();
+        var table = largeState.worldPose("table"), saddle = largeState.worldPose("saddle");
+        near(table.x, -x, "VMC shared table X");
+        near(table.y, capacity.spindleY - y, "VMC shared table Y");
+        near(table.z, capacity.tableBottom, "VMC preserved table datum");
+        near(saddle.x, 0, "VMC saddle independent of X");
+      }
     }
     var sharedParts:Array<machinekit.component.MachineComponent> = [large.saddle, large.table];
     for (c in sharedParts) {
@@ -102,26 +104,28 @@ class MillXYStageChecks {
       var model = new AssemblyModel("mm");
       assembly.addTo(model, "");
       var state = new AssemblyState(model.definition("xy-stage"));
-      for (ix in 0...11) for (iy in 0...11) {
-        var x = -l.xHalfTravel + ix * 2 * l.xHalfTravel / 10, y = -l.yHalfTravel + iy * 2 * l.yHalfTravel / 10;
-        state.setJoint("x", x);
-        state.setJoint("y", y);
-        state.forwardKinematics();
-        var table = state.worldPose("table"),
-          saddle = state.worldPose("saddle"),
-          motorX = state.worldPose("motorX"),
-          motorY = state.worldPose("motorY");
-        near(table.x, -x, "table follows X");
-        near(table.y, l.centreY - y, "table follows Y");
-        near(table.z, l.tableBottom, "table stays level");
-        near(saddle.x, 0, "saddle independent of X");
-        near(saddle.y, l.centreY - y, "saddle follows Y");
-        near(motorX.x, MillXYStageLayout.X_MOTOR_FACE, "X motor independent of X");
-        near(motorX.y, l.centreY - y, "X drive rides saddle");
-        near(motorY.y, l.yMotorFace, "Y motor remains fixed");
-        near(state.joint("motorX-turn"), -state.joint("screwX-turn"), "opposed motor axis follows return belt");
-        near(state.joint("screwX-turn"), l.nut.rotationFor(-x), "X screw signed lead");
-        near(state.joint("screwY-turn"), l.nut.rotationFor(y), "Y screw signed lead");
+      for (ix in 0...11) {
+        for (iy in 0...11) {
+          var x = -l.xHalfTravel + ix * 2 * l.xHalfTravel / 10, y = -l.yHalfTravel + iy * 2 * l.yHalfTravel / 10;
+          state.setJoint("x", x);
+          state.setJoint("y", y);
+          state.forwardKinematics();
+          var table = state.worldPose("table"),
+            saddle = state.worldPose("saddle"),
+            motorX = state.worldPose("motorX"),
+            motorY = state.worldPose("motorY");
+          near(table.x, -x, "table follows X");
+          near(table.y, l.centreY - y, "table follows Y");
+          near(table.z, l.tableBottom, "table stays level");
+          near(saddle.x, 0, "saddle independent of X");
+          near(saddle.y, l.centreY - y, "saddle follows Y");
+          near(motorX.x, MillXYStageLayout.X_MOTOR_FACE, "X motor independent of X");
+          near(motorX.y, l.centreY - y, "X drive rides saddle");
+          near(motorY.y, l.yMotorFace, "Y motor remains fixed");
+          near(state.joint("motorX-turn"), -state.joint("screwX-turn"), "opposed motor axis follows return belt");
+          near(state.joint("screwX-turn"), l.nut.rotationFor(-x), "X screw signed lead");
+          near(state.joint("screwY-turn"), l.nut.rotationFor(y), "Y screw signed lead");
+        }
       }
     }
     var poses:Map<String, AssemblyFrame> = axis.solvedPoses(), cache = new PosedParts();
@@ -183,30 +187,33 @@ class MillXYStageChecks {
     var saddleBody = cache.posed(axis.saddle, requirePose("saddle"));
     var rebuiltSaddle = cache.posed(restored.components().filter(m -> m.id == "saddle")[0].component,
       requirePose("saddle"));
-    for (i in 0...4) for (hole in 1...5) {
-      var point = F.compose(requirePose('blockY$i'), l.block.connector('mount$hole').frame);
-      var sy = point.y < l.centreY ? -1 : 1;
-      var stem = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5,
-        l.saddleBottom + 14, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT, point.x, point.y));
-      var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(point.x,
-        point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT), new cadkit.modeling.Vector(0, sy, 0), 2.5, 0,
-        l.saddleDepth / 2 - Math.abs(point.y - l.centreY) + 40));
-      for (tool in [stem, handle]) {
-        for (body in [saddleBody, rebuiltSaddle, motorBody]) {
-          var overlap = tool.intersect(body);
-          near(overlap.volume(), 0, "Y block has side-entry Allen-key access");
-          overlap.close();
+    for (i in 0...4) {
+      for (hole in 1...5) {
+        var point = F.compose(requirePose('blockY$i'), l.block.connector('mount$hole').frame);
+        var sy = point.y < l.centreY ? -1 : 1;
+        var stem = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5,
+          l.saddleBottom + 14, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT, point.x, point.y));
+        var handle =
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(point.x,
+          point.y, l.saddleBottom + MillCrossSaddle.WRENCH_HEIGHT), new cadkit.modeling.Vector(0, sy, 0), 2.5, 0,
+          l.saddleDepth / 2 - Math.abs(point.y - l.centreY) + 40));
+        for (tool in [stem, handle]) {
+          for (body in [saddleBody, rebuiltSaddle, motorBody]) {
+            var overlap = tool.intersect(body);
+            near(overlap.volume(), 0, "Y block has side-entry Allen-key access");
+            overlap.close();
+          }
+          tool.close();
         }
-        tool.close();
+        var topProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.xRailPlane - 10,
+          l.xRailPlane + 1, point.x, point.y));
+        var topCommon = topProbe.intersect(saddleBody);
+        check(topCommon.volume() > 1, "Y block access leaves closed top deck");
+        topCommon.close();
+        topProbe.close();
+        var bolt = requirePose('blockYBolt$i-$hole');
+        near(bolt.z - MillCrossSaddle.BLOCK_SCREW_LENGTH, l.saddleBottom - 4, "M4 screw engages 4 mm of block thread");
       }
-      var topProbe = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.xRailPlane - 10,
-        l.xRailPlane + 1, point.x, point.y));
-      var topCommon = topProbe.intersect(saddleBody);
-      check(topCommon.volume() > 1, "Y block access leaves closed top deck");
-      topCommon.close();
-      topProbe.close();
-      var bolt = requirePose('blockYBolt$i-$hole');
-      near(bolt.z - MillCrossSaddle.BLOCK_SCREW_LENGTH, l.saddleBottom - 4, "M4 screw engages 4 mm of block thread");
     }
     motorBody.close();
     saddleBody.close();
@@ -262,20 +269,22 @@ class MillXYStageChecks {
     near(nutPose.x, 0, "Y nut remains centered between guide rails");
     near(nutPose.z, l.yScrewZ, "Y nut stays coaxial with the screw");
     var mountPose = requirePose("nutBracketY");
-    for (member in axis.components()) if (member.id.startsWith("nutBracketYBolt") || member.id.startsWith("nutYBolt")) {
-      var bolt = cache.posed(member.component, requirePose(member.id));
-      var parent = member.id.startsWith("nutYBolt") ? nutBody : adapter;
-      near(bolt.distance(parent), 0, "Y nut fastener has a physical bearing seat");
-      var common = bolt.intersect(parent);
-      near(common.volume(), 0, "Y nut fastener clears its clamped part");
-      common.close();
-      bolt.close();
-      check(!MillXYStageIntegrity.yFixed(member.id), "Y nut fasteners belong to moving saddle");
-      if (member.id.startsWith("nutYBolt")) {
-        var screw = cast(member.component, machinekit.standard.SocketHeadCapScrew);
-        near(screw.length - l.nut.flangeThickness, 6, "nut flange screw engages six millimetres of steel");
-        check(screw.length - l.nut.flangeThickness < MillYNutMount.NUT_THREAD_DEPTH,
-          "nut screw cannot bottom in blind adapter tap");
+    for (member in axis.components()) {
+      if (member.id.startsWith("nutBracketYBolt") || member.id.startsWith("nutYBolt")) {
+        var bolt = cache.posed(member.component, requirePose(member.id));
+        var parent = member.id.startsWith("nutYBolt") ? nutBody : adapter;
+        near(bolt.distance(parent), 0, "Y nut fastener has a physical bearing seat");
+        var common = bolt.intersect(parent);
+        near(common.volume(), 0, "Y nut fastener clears its clamped part");
+        common.close();
+        bolt.close();
+        check(!MillXYStageIntegrity.yFixed(member.id), "Y nut fasteners belong to moving saddle");
+        if (member.id.startsWith("nutYBolt")) {
+          var screw = cast(member.component, machinekit.standard.SocketHeadCapScrew);
+          near(screw.length - l.nut.flangeThickness, 6, "nut flange screw engages six millimetres of steel");
+          check(screw.length - l.nut.flangeThickness < MillYNutMount.NUT_THREAD_DEPTH,
+            "nut screw cannot bottom in blind adapter tap");
+        }
       }
     }
     for (p in MillYNutMount.anchors()) {
@@ -323,7 +332,7 @@ class MillXYStageChecks {
     for (id in ["motorX", "motorY", "motorCoverX", "motorCoverY"]) {
       var b = cache.box(axis.component(id), requirePose(id));
       check(b.minX >= -f.baseWidth / 2 && b.maxX <= f.baseWidth / 2, 'drive stays inside base width: $id');
-      var travel = id.indexOf("X") >= 0 ? l.yHalfTravel : 0;
+      var travel = id.contains("X") ? l.yHalfTravel : 0;
       check(b.minY - travel >= f.front && b.maxY + travel <= f.rear + (id == "motorCoverY" ? 4 : 0),
         'drive stays inside base depth over full Y stroke: $id');
     }
@@ -336,13 +345,13 @@ class MillXYStageChecks {
       new MillPanel(10, 10, 10),
       F.translation(0, l.centreY - l.saddleDepth / 2 - 50, l.saddleBottom + 90));
     var serviceAudit = MillYNutDesignChecks.check(blockedService, frame);
-    check(serviceAudit.items.filter(item -> item.code == "design.access-blocked"
-      && item.subject.indexOf("grease connector handling") >= 0
-      && item.subject.indexOf("greaseHandlingObstruction") >= 0).length > 0,
+    check(serviceAudit.items.any(item -> item.code == "design.access-blocked"
+      && item.subject.contains("grease connector handling")
+      && item.subject.contains("greaseHandlingObstruction")),
       "production service audit rejects blocked connector handling space");
     var uncut = MillXYStageIntegrity.check(axis, BenchMillFrame.create(f, z));
     check(uncut.hasErrors(), "missing bearing steel seats rejected");
-    check(uncut.items.filter(item -> item.code == "mill-xy.full-stroke-collision").length > 0,
+    check(uncut.items.any(item -> item.code == "mill-xy.full-stroke-collision"),
       "unrecessed frame collides with raised Y drive");
     near(l.yHalfTravel * 2, 160, "usable Y travel increases with table coverage retained");
     near(l.tableDepth / 2 - l.yHalfTravel, 25, "tool axis retains table-edge margin at both stops");
@@ -354,7 +363,7 @@ class MillXYStageChecks {
     var blocked = BenchMillFrame.create(f, z, l);
     blocked.addComponent("obstruction", new MillPanel(20, 20, 20), F.translation(0, l.centreY, l.tableBottom + 5));
     var blockedAudit = MillXYStageIntegrity.check(axis, blocked);
-    check(blockedAudit.items.filter(item -> item.code == "mill-xy.full-stroke-collision").length > 0,
+    check(blockedAudit.items.any(item -> item.code == "mill-xy.full-stroke-collision"),
       "audit detects an actual obstructed XY sweep");
     var extractionBlocked = BenchMillFrame.create(f, z, l);
     extractionBlocked.addComponent("extractionObstruction",
@@ -365,8 +374,8 @@ class MillXYStageChecks {
       "rear motor withdrawal is clear: " + [for (e in clearService.errors()) e.subject + ": " + e.message].join("; "));
     var extractionAudit = machinekit.assembly.AssemblyIntegrity.service(MillFramePreview.concept(reference,
       extractionBlocked));
-    check(extractionAudit.errors().filter(item -> item.code == "integrity.service.xyStage/yMotorWithdrawal"
-      && item.message.indexOf("extractionObstruction") >= 0).length > 0,
+    check(extractionAudit.errors().any(item -> item.code == "integrity.service.xyStage/yMotorWithdrawal"
+      && item.message.contains("extractionObstruction")),
       "service check rejects blocked rear motor withdrawal: "
       + [for (e in extractionAudit.errors()) e.message].join("; "));
     var concept = MillFramePreview.concept(reference, frame), model = new AssemblyModel("mm");

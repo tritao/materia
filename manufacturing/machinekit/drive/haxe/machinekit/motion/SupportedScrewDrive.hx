@@ -84,12 +84,16 @@ class SupportedScrewDrive {
     this.motor = motor;
     this.couplingSeat = couplingSeat;
     if (!Math.isFinite(couplingSeat)
-      || couplingSeat <= 0) throw "Screw-drive coupling seat must be finite and positive";
+      || couplingSeat <= 0) {
+      throw "Screw-drive coupling seat must be finite and positive";
+    }
     var profile = fixed.spec.endProfile;
     if (profile == null || !profile.startsWith("C-")) throw "Screw drive needs a C-profile fixed mount";
     endProfile = profile.removePrefix("C-");
     if (fixed.spec.oppositeSupport
-      != floating.spec.model) throw "Floating support must be the fixed mount's opposite support";
+      != floating.spec.model) {
+      throw "Floating support must be the fixed mount's opposite support";
+    }
     if (fixed.spec.shoulderZ == null) throw "Screw drive mount needs a screw shoulder datum";
     bearingDrop = fixed.bearingCentreZ();
     fixedEnd = HzMotionDrawingScrew.fixedEndFor(endProfile);
@@ -104,7 +108,9 @@ class SupportedScrewDrive {
       .get(bearing.removeSuffix("ZZ")).width / 2;
     var holes = floating.footHoles();
     if (holes.length != 2
-      || holes[0].z != holes[1].z || holes[0].x != -holes[1].x) throw "Floating support needs one symmetric bolt pair";
+      || holes[0].z != holes[1].z || holes[0].x != -holes[1].x) {
+      throw "Floating support needs one symmetric bolt pair";
+    }
     floatingBoltZ = holes[0].z;
     floatingBoltX = Math.abs(holes[0].x);
     fixedBoltSeat = fixed.boltSeatY();
@@ -127,7 +133,9 @@ class SupportedScrewDrive {
   /** A screw of this drive's end profile whose floating bearing centre is `faceToBolts` mm from the motor face. */
   public function screwFor(faceToBolts:Float):HzMotionDrawingScrew {
     if (!Math.isFinite(faceToBolts)
-      || faceToBolts <= 0) throw "Screw drive needs a positive motor face to floating bearing distance";
+      || faceToBolts <= 0) {
+      throw "Screw drive needs a positive motor face to floating bearing distance";
+    }
     return new HzMotionDrawingScrew(faceToStart() + faceToBolts + floatingEnd, endProfile);
   }
 
@@ -138,13 +146,16 @@ class SupportedScrewDrive {
   static function checkAxis(axis:ScrewDriveAxis):Void {
     for (vector in [axis.start, axis.direction, axis.normal]) {
       if (vector == null || vector.length != 3) throw "A screw drive axis needs 3-vectors";
-      for (value in vector) if (!Math.isFinite(value)) throw "A screw drive axis must be finite";
+      for (value in vector) {
+        if (!Math.isFinite(value)) throw "A screw drive axis must be finite";
+      }
     }
     function length(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (Math.abs(length(axis.direction) - 1) > 1e-9 || Math.abs(length(axis.normal) - 1) > 1e-9
       || Math.abs(axis.direction[0] * axis.normal[0] + axis.direction[1] * axis.normal[1]
-      + axis.direction[2] * axis.normal[2]) > 1e-9)
+      + axis.direction[2] * axis.normal[2]) > 1e-9) {
       throw "A screw drive axis needs a unit direction and a unit normal perpendicular to it";
+    }
   }
 
   /** The motor face's centre on the axis. */
@@ -164,10 +175,10 @@ class SupportedScrewDrive {
     point[1], point[2], axis.normal, axis.direction);
 
   /**
-	 * World poses of the drive's parts for a screw `length` long, keyed `mount`, `motor` (the motor, its shaft and the
-	 * coupling's reference), `screw`, `coupling`, `floating` (the support in its own frame), `ring` and `nut`
-	 * (`nutStation` along the screw from its start; omitted when null).
-	 */
+   * World poses of the drive's parts for a screw `length` long, keyed `mount`, `motor` (the motor, its shaft and the
+   * coupling's reference), `screw`, `coupling`, `floating` (the support in its own frame), `ring` and `nut`
+   * (`nutStation` along the screw from its start; omitted when null).
+   */
   public function poses(axis:ScrewDriveAxis, length:Float, ?nutStation:Float):Map<String, AssemblyFrame> {
     var face = motorFace(axis);
     var result = new Map<String, AssemblyFrame>();
@@ -189,11 +200,11 @@ class SupportedScrewDrive {
   }
 
   /**
-	 * Adds the drive to `builder` as members `<name><suffix>` (`motorMount`, `motor`, `motorShaft`, `screw`, `coupling`,
-	 * `floatingBearing`, `floatingRing`, `nut`): the mount on `hosts.fixedHost`, the floating support on
-	 * `hosts.floatingHost`, the nut (when given) on `hosts.nutHost`, the screw turning in the mount about `direction`
-	 * as joint `screw<suffix>-turn`. Bolts are not added: the seats' holes come from `seatHoles`.
-	 */
+   * Adds the drive to `builder` as members `<name><suffix>` (`motorMount`, `motor`, `motorShaft`, `screw`, `coupling`,
+   * `floatingBearing`, `floatingRing`, `nut`): the mount on `hosts.fixedHost`, the floating support on
+   * `hosts.floatingHost`, the nut (when given) on `hosts.nutHost`, the screw turning in the mount about `direction`
+   * as joint `screw<suffix>-turn`. Bolts are not added: the seats' holes come from `seatHoles`.
+   */
   public function place(builder:AxisDriveBuilder,
       axis:ScrewDriveAxis,
       hosts:ScrewDriveHosts,
@@ -228,10 +239,10 @@ class SupportedScrewDrive {
   }
 
   /** Dowel diameter and how far inboard of the two farthest bolts it sits (assumed: the catalogue feet carry no dowel holes). */
-  public static inline var DOWEL_DIAMETER:Float = 5;
-  public static inline var DOWEL_INBOARD:Float = 10;
+  public static inline final DOWEL_DIAMETER:Float = 5;
+  public static inline final DOWEL_INBOARD:Float = 10;
 
-  /**
+  /*
 	 * Where the dowels of one support go among its bolt `points`: on the line between the two farthest bolts, `DOWEL_INBOARD` inboard of each
 	 * (none where they are closer than twice that). Points may be in any frame; the result is in the same one. The seat's holes and the
 	 * support's own dowel face (`ScrewSupportUnit`, `MotorMount`) both use it, so the two always agree.
@@ -248,14 +259,16 @@ class SupportedScrewDrive {
     z:Float
   }> {
     var first = 0, second = 0, farthest = -1.0;
-    for (i in 0...points.length) for (j in i + 1...points.length) {
-      var dx = points[j].x - points[i].x, dy = points[j].y - points[i].y, dz = points[j].z - points[i].z;
-      var span = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      // A tie (the diagonals of a rectangle) goes to the first pair, whatever the frame's rounding.
-      if (span > farthest + 1e-6) {
-        farthest = span;
-        first = i;
-        second = j;
+    for (i in 0...points.length) {
+      for (j in i + 1...points.length) {
+        var dx = points[j].x - points[i].x, dy = points[j].y - points[i].y, dz = points[j].z - points[i].z;
+        var span = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        // A tie (the diagonals of a rectangle) goes to the first pair, whatever the frame's rounding.
+        if (span > farthest + 1e-6) {
+          farthest = span;
+          first = i;
+          second = j;
+        }
       }
     }
     if (!(farthest > 2 * inboard)) return [];
@@ -268,10 +281,10 @@ class SupportedScrewDrive {
   }
 
   /**
-	 * The holes the seats need, in world mm: a tapped hole (or, with `throughBolts`, a clearance hole) for each foot bolt of
-	 * the fixed mount and of the floating support, and for each support two dowels on the line between its two farthest
-	 * bolts, `DOWEL_INBOARD` inboard of each, reamed through the foot at assembly once the support is aligned to the nut.
-	 */
+   * The holes the seats need, in world mm: a tapped hole (or, with `throughBolts`, a clearance hole) for each foot bolt of
+   * the fixed mount and of the floating support, and for each support two dowels on the line between its two farthest
+   * bolts, `DOWEL_INBOARD` inboard of each, reamed through the foot at assembly once the support is aligned to the nut.
+   */
   public function seatHoles(axis:ScrewDriveAxis, length:Float, throughBolts:Bool = false):Array<ScrewDriveSeatHole> {
     var at = poses(axis, length);
     var down = {x: -axis.normal[0], y: -axis.normal[1], z: -axis.normal[2]};
@@ -302,15 +315,17 @@ class SupportedScrewDrive {
         z: base[2] + across.z * p.x + axis.direction[2] * p.z
       }] : dowelPoints(points,
         holes.length == 0 ? DOWEL_INBOARD : footDowelInset(holes[0].diameter, floating.footSpacer));
-      for (point in pins) result.push({
-        kind: "dowel",
-        support: name,
-        thread: null,
-        diameter: DOWEL_DIAMETER,
-        depth: 2 * DOWEL_DIAMETER,
-        position: point,
-        direction: down
-      });
+      for (point in pins) {
+        result.push({
+          kind: "dowel",
+          support: name,
+          thread: null,
+          diameter: DOWEL_DIAMETER,
+          depth: 2 * DOWEL_DIAMETER,
+          position: point,
+          direction: down
+        });
+      }
     }
     support("fixed", need(at, "mount"), [for (hole in fixed.spec.baseHoles) {
       x: hole.x,

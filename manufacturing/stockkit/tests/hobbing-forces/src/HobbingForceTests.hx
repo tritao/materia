@@ -65,8 +65,10 @@ class HobbingForceTests {
       "radial time integral agrees with chip energy at constant cutting speed");
     var historyPath = full ? std.process.Environment.variable("HOBBER_FORCE_HISTORY") : null;
     if (full
-      && historyPath == null) historyPath =
-      "manufacturing/stockkit/tests/hobbing-forces/build/host/reference-force-passes.csv";
+      && historyPath == null) {
+      historyPath =
+        "manufacturing/stockkit/tests/hobbing-forces/build/host/reference-force-passes.csv";
+    }
     var statsJson = Object(JsonObject.of([
       new JsonField("radialMeanN", Number(stats.radialMeanN)),
       new JsonField("radialMinN", Number(stats.radialMinN)),
@@ -134,8 +136,10 @@ class HobbingForceTests {
         "full reference overlapping-window loads in tens of N");
       check(load.maxPower < 1500 * 0.8 && load.maxHobTorque < (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
         "full reference spindle 20% reserve");
-    } else check(load.maxPower > 1500 * 0.8 || load.maxHobTorque > (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
-      "mid-face plunge correctly exposes overload");
+    } else {
+      check(load.maxPower > 1500 * 0.8 || load.maxHobTorque > (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
+        "mid-face plunge correctly exposes overload");
+    }
     check(load.peakActiveWindows < 32, "overlap accumulator bounded");
   }
   static function quickCut():Void {
@@ -185,19 +189,19 @@ class HobbingForceTests {
     println('Quick hobbing force cut: $checks checks passed');
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("threads") >= 0) {
+    if (std.process.Environment.arguments().contains("threads")) {
       ForceSpeedChecks.run(true);
       return;
     }
-    if (std.process.Environment.arguments().indexOf("speed") >= 0) {
+    if (std.process.Environment.arguments().contains("speed")) {
       ForceSpeedChecks.run();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("quick") >= 0) {
+    if (std.process.Environment.arguments().contains("quick")) {
       quickCut();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("reference") >= 0) {
+    if (std.process.Environment.arguments().contains("reference")) {
       referenceSweep(true);
       return;
     }

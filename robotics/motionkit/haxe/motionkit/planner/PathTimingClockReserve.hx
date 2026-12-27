@@ -19,7 +19,9 @@ class PathTimingClockReserve {
     if (claims == null || operating == null || claims.jointCount > operating.maxVelocity.length
       || operating.maxJerk.length != operating.maxVelocity.length || !Math.isFinite(first)
       || first < 0 || !Math.isFinite(second) || second < 0 || !Math.isFinite(margin) || margin < 0 || margin
-      >= 1 - 512 * 2.220446049250313e-16) throw "Path clock reserve needs physical claims and finite clock derivatives";
+      >= 1 - 512 * 2.220446049250313e-16) {
+      throw "Path clock reserve needs physical claims and finite clock derivatives";
+    }
     this.first = first;
     this.second = second;
     this.margin = margin;

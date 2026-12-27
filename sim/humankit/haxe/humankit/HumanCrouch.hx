@@ -13,11 +13,11 @@ import haxeon.animation.rig.HumanoidRig;
  */
 class HumanCrouch {
   /** How many moments of the clip are measured; between them the moment of a given drop is interpolated. */
-  static inline var SAMPLES:Int = 128;
+  static inline final SAMPLES:Int = 128;
   /** How many depths the map holds; between them the time is interpolated. */
-  static inline var LEVELS:Int = 64;
+  static inline final LEVELS:Int = 64;
   /** The least the pelvis must drop, in metres, for the clip to count as a crouch. */
-  static inline var LEAST_DROP:Float = 0.15;
+  static inline final LEAST_DROP:Float = 0.15;
 
   public final clip:Int;
   /** Seconds into the clip at which the drop first reaches k / (LEVELS - 1) of the whole, never going back. */
@@ -36,9 +36,9 @@ class HumanCrouch {
   }
 
   /**
-	 * Measures a clip of going down. With `toLowest` the clip is taken only as far as the pelvis gets lowest, which is
-	 * for a clip that goes down, does something, and comes back up: its descent is the going-down part.
-	 */
+   * Measures a clip of going down. With `toLowest` the clip is taken only as far as the pelvis gets lowest, which is
+   * for a clip that goes down, does something, and comes back up: its descent is the going-down part.
+   */
   public static function measure(asset:AnimationAsset,
       rig:HumanoidRig, clip:Int, toLowest:Bool = false):Null<HumanCrouch> {
     if (clip < 0 || clip >= asset.clipNames.length) return null;
@@ -60,7 +60,11 @@ class HumanCrouch {
     }
     instance.dispose();
     var last = SAMPLES - 1;
-    if (toLowest) for (sample in 0...SAMPLES) if (heights[sample] < heights[last]) last = sample;
+    if (toLowest) {
+      for (sample in 0...SAMPLES) {
+        if (heights[sample] < heights[last]) last = sample;
+      }
+    }
     var drop = heights[0] - heights[last];
     if (drop < LEAST_DROP) return null;
     // For each depth, the first moment the pelvis has dropped that far, so a clip that dips and rises still has a monotone map.
@@ -76,8 +80,10 @@ class HumanCrouch {
           moment = sample * 1.0;
           if (sample > 0) {
             var before = (heights[0] - heights[sample - 1]) / drop;
-            if (dropped > before + 1e-12) moment = sample - 1 + Math.max(0.0,
-              Math.min(1.0, (depth - before) / (dropped - before)));
+            if (dropped > before + 1e-12) {
+              moment = sample - 1 + Math.max(0.0,
+                Math.min(1.0, (depth - before) / (dropped - before)));
+            }
           }
           break;
         }

@@ -30,7 +30,7 @@ class ArmDesignReview {
     return new Transform3(n("x"), n("y"), n("z"), n("qx"), n("qy"), n("qz"), n("qw"));
   }
   static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):JsonObject {
-    var zeros = [for (q in path)[for (_ in q) 0.0]],
+    var zeros = [for (q in path) [for (_ in q) 0.0]],
       curve = new motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
         path,
         zeros,
@@ -49,7 +49,7 @@ class ArmDesignReview {
     } catch (error:Exception) return StudyReport.row([
       "clear" => false,
       "error" => '$error',
-      "queries" => review == null ? 0 : review.queries
+      "queries" => review?.queries ?? 0
     ]);
   }
   public static function run():Void {
@@ -91,8 +91,12 @@ class ArmDesignReview {
       var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
       function bounded(q:Array<Float>):Bool {
         if (q == null || q.length != 6) return false;
-        for (i in 0...6) if (!Math.isFinite(q[i])
-          || q[i] < limits[i][0] - 1e-9 || q[i] > limits[i][1] + 1e-9) return false;
+        for (i in 0...6) {
+          if (!Math.isFinite(q[i])
+            || q[i] < limits[i][0] - 1e-9 || q[i] > limits[i][1] + 1e-9) {
+            return false;
+          }
+        }
         return true;
       }
       var probes:Array<Array<Float>> = StudyInput.table(row, "probes");
@@ -113,7 +117,9 @@ class ArmDesignReview {
           var solved = solver.solvePose(p, seed, tolerance);
           if (solved == null || !bounded(solved) || PoseMath.distance(solver.forward(solved),
             p) > 1e-6 || PoseMath.angle(solver.forward(solved),
-            p) > 1e-6) throw "Standalone reachable FK/IK regression: " + id + " probe " + index;
+            p) > 1e-6) {
+            throw "Standalone reachable FK/IK regression: " + id + " probe " + index;
+          }
           ik = StudyReport.row([
             "positionError" => PoseMath.distance(solver.forward(solved), p),
             "angleError" => PoseMath.angle(solver.forward(solved), p)
@@ -131,9 +137,9 @@ class ArmDesignReview {
       function candidates(target:Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
         var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
           8, tolerance) : [for (b in solver.exact.branches(target,
-          seed == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : seed)) b.q];
+          seed ?? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0])) b.q];
         if (options.length == 0) {
-          var q = solver.solvePose(target, seed == null ? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2] : seed, tolerance);
+          var q = solver.solvePose(target, seed ?? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
           if (q != null) options.push(q);
         }
         return options;
@@ -143,13 +149,17 @@ class ArmDesignReview {
           selected:Null<Array<Float>> = null,
           witness:Null<ClearanceViolation> = null;
         var options = candidates(goal, null);
-        for (q in options) if (bounded(q)) {
-          if (PoseMath.distance(solver.forward(q),
-            goal) > 1e-6 || PoseMath.angle(solver.forward(q), goal) > 1e-6) throw "Standalone target IK residual";
-          witness = clearance.violation(q);
-          if (witness == null) {
-            selected = q;
-            break;
+        for (q in options) {
+          if (bounded(q)) {
+            if (PoseMath.distance(solver.forward(q),
+              goal) > 1e-6 || PoseMath.angle(solver.forward(q), goal) > 1e-6) {
+              throw "Standalone target IK residual";
+            }
+            witness = clearance.violation(q);
+            if (witness == null) {
+              selected = q;
+              break;
+            }
           }
         }
         queries.push(StudyReport.row([
@@ -172,25 +182,33 @@ class ArmDesignReview {
             options = candidates(goal,
               seed),
             chosen:Null<Array<Float>> = null;
-          if (seed != null) options.sort((a, b) -> {
-            var da = 0.0, db = 0.0;
-            for (i in 0...6) {
-              da += (a[i] - seed[i]) * (a[i] - seed[i]);
-              db += (b[i] - seed[i]) * (b[i] - seed[i]);
+          if (seed != null) {
+            options.sort((a, b) -> {
+              var da = 0.0, db = 0.0;
+              for (i in 0...6) {
+                da += (a[i] - seed[i]) * (a[i] - seed[i]);
+                db += (b[i] - seed[i]) * (b[i] - seed[i]);
+              }
+              return da < db ? -1 : da > db ? 1 : 0;
+            });
+          }
+          for (q in options) {
+            if (bounded(q) && clearance.violation(q) == null) {
+              chosen = q;
+              break;
             }
-            return da < db ? -1 : da > db ? 1 : 0;
-          });
-          for (q in options) if (bounded(q) && clearance.violation(q) == null) {
-            chosen = q;
-            break;
           }
           if (chosen == null) {
             failure = StudyReport.row(["sample" => index, "reason" => "No clear IK candidate found"]);
             break;
           }
           if (PoseMath.distance(solver.forward(chosen),
-            goal) > 1e-6 || PoseMath.angle(solver.forward(chosen), goal) > 1e-6) throw "Standalone path IK residual";
-          if (seed != null) for (i in 0...6) maximumJump = Math.max(maximumJump, Math.abs(chosen[i] - seed[i]));
+            goal) > 1e-6 || PoseMath.angle(solver.forward(chosen), goal) > 1e-6) {
+            throw "Standalone path IK residual";
+          }
+          if (seed != null) {
+            for (i in 0...6) maximumJump = Math.max(maximumJump, Math.abs(chosen[i] - seed[i]));
+          }
           path.push(chosen);
         }
         var continuous = failure == null ? proof(clearance,
@@ -206,20 +224,22 @@ class ArmDesignReview {
             => "Joint quintics through Cartesian knots; straight Cartesian motion between knots and timed dynamics are not certified"
         ]));
       }
-      for (j in 0...6) if (limits[j][1] - limits[j][0] >= 2 * Math.PI + 0.2) {
-        var a = probes[0].copy(), b = a.copy();
-        a[j] = limits[j][0] + 0.1;
-        b[j] = a[j] + 2 * Math.PI;
-        var pa = solver.forward(a), pb = solver.forward(b);
-        if (PoseMath.distance(pa, pb) > 1e-8 || PoseMath.angle(pa, pb) > 1e-7) throw "Joint periodicity regression";
-        wraps.push(StudyReport.row([
-          "joint" => j,
-          "a" => a[j],
-          "b" => b[j],
-          "positionError" => PoseMath.distance(pa, pb),
-          "angleError" => PoseMath.angle(pa, pb),
-          "scope" => "FK equivalence only; not a clear full-turn path or harness permission"
-        ]));
+      for (j in 0...6) {
+        if (limits[j][1] - limits[j][0] >= 2 * Math.PI + 0.2) {
+          var a = probes[0].copy(), b = a.copy();
+          a[j] = limits[j][0] + 0.1;
+          b[j] = a[j] + 2 * Math.PI;
+          var pa = solver.forward(a), pb = solver.forward(b);
+          if (PoseMath.distance(pa, pb) > 1e-8 || PoseMath.angle(pa, pb) > 1e-7) throw "Joint periodicity regression";
+          wraps.push(StudyReport.row([
+            "joint" => j,
+            "a" => a[j],
+            "b" => b[j],
+            "positionError" => PoseMath.distance(pa, pb),
+            "angleError" => PoseMath.angle(pa, pb),
+            "scope" => "FK equivalence only; not a clear full-turn path or harness permission"
+          ]));
+        }
       }
       clearance.world.dispose();
       if (initial == null) throw "No hull-clear standalone observation";

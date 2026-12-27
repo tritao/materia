@@ -13,7 +13,7 @@ class CabinetBackplateLayout {
   /** Positive contact gap for conservative planning bounds, below the 0.5 mm pose window. */
   public static inline final CONTACT_GAP_MM = 0.02;
   public final product:CabinetProduct;
-  public function new(?product:CabinetProduct) this.product = product == null ? new CabinetProduct() : product;
+  public function new(?product:CabinetProduct) this.product = product ?? new CabinetProduct();
   public function origin():AssemblyFrame return AssemblyFrames.translation(0, -500, CabinetPlacementCell.TABLE_Z - 12);
   function index(id:String):Int {
     var found = product.modules.indexOf(id);
@@ -28,14 +28,18 @@ class CabinetBackplateLayout {
     var slot = index(id);
     // The narrow module's yawed small-gripper capture otherwise puts the
     // elbow within 1 mm of the empty drive-x tray rail in the complete cell.
-    if (id == "terminals") return AssemblyFrames.translation(-300, 500,
-      CabinetPlacementCell.TABLE_Z + PartTray.SEAT_Z + CONTACT_GAP_MM);
+    if (id == "terminals") {
+      return AssemblyFrames.translation(-300, 500,
+        CabinetPlacementCell.TABLE_Z + PartTray.SEAT_Z + CONTACT_GAP_MM);
+    }
     return AssemblyFrames.translation(-450 + (slot % 3) * 150, 150 + (slot / 3).toInt() * 150,
       CabinetPlacementCell.TABLE_Z + PartTray.SEAT_Z + CONTACT_GAP_MM);
   }
   public function presenterOrigin(slot:Int, capacity:Int = 12):AssemblyFrame {
     if ((capacity != 12 && capacity != 20) || slot < 0
-      || slot >= capacity) throw "Screw presenter slot is outside its declared cabinet kit";
+      || slot >= capacity) {
+      throw "Screw presenter slot is outside its declared cabinet kit";
+    }
     return AssemblyFrames.translation(230 + (slot % 4) * 80, -540 + (slot / 4).toInt() * 80,
       CabinetPlacementCell.TABLE_Z);
   }

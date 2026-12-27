@@ -112,9 +112,15 @@ class BeltElasticityTests {
     var screw:Null<AxisLoad> = null, shaft:Null<AxisLoad> = null;
     for (item in mixedLoads) if (item.axis == "screw") screw = item else if (item.axis == "shaft") shaft = item;
     if (screw == null || shaft == null || screw.stiffness != 0
-      || shaft.stiffness <= 0) throw "Independent screw must stay rigid beside a shaft-belt network";
-    for (assumption in screw.assumptions) if (assumption.label
-      == "belt stiffness with pretension") throw "Belt assumptions leaked onto an independent screw";
+      || shaft.stiffness <= 0) {
+      throw "Independent screw must stay rigid beside a shaft-belt network";
+    }
+    for (assumption in screw.assumptions) {
+      if (assumption.label
+        == "belt stiffness with pretension") {
+        throw "Belt assumptions leaked onto an independent screw";
+      }
+    }
     var screwOnly = DriveLoads.of(mixed, null, ["screw"]);
     if (screwOnly.length != 1) throw "Partial plan must retain its own compliance";
     var screwElastic = screwOnly[0].elastic;
@@ -178,11 +184,16 @@ class BeltElasticityTests {
     var partialLoads = DriveLoads.of(partial);
     if (partialLoads.length != 3 || partialLoads[0].stiffness != 0
       || partialLoads[1].stiffness != 0 || partialLoads[2].stiffness <= 0 || partialLoads[2].elastic
-      == null) throw "A partly bound coupled pair must not suppress its independent screw's stiffness";
+      == null) {
+      throw "A partly bound coupled pair must not suppress its independent screw's stiffness";
+    }
     var partialErrors = partial.validate();
-    if (partialErrors.length == 0 || partialErrors[0].indexOf("under-actuated")
-      < 0) throw 'A partly bound coupled pair needs a design diagnostic: $partialErrors';
+    if (partialErrors.length == 0 || !partialErrors[0].contains("under-actuated")) {
+      throw 'A partly bound coupled pair needs a design diagnostic: $partialErrors';
+    }
     if (!(partial.coupledLimits("x").requireEffort() > 0 && partial.coupledLimits("y").requireEffort()
-      > 0)) throw "Partly bound coupled axes retain the per-axis limit of their bound motor";
+      > 0)) {
+      throw "Partly bound coupled axes retain the per-axis limit of their bound motor";
+    }
   }
 }

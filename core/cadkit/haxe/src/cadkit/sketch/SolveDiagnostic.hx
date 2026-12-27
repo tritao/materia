@@ -15,10 +15,10 @@ class SolveDiagnostic {
   /** The constraints are independent in general, but the solved pose loses rank (the report is the general one). */
   public final degenerate:Bool;
   /**
-		False when a solve without diagnosis (a drag) reported some parts'
-		previous diagnosis instead of checking them again; the next normal
-		solve re-checks them.
-	*/
+    False when a solve without diagnosis (a drag) reported some parts'
+    previous diagnosis instead of checking them again; the next normal
+    solve re-checks them.
+   */
   public final diagnosed:Bool;
 
   public function new(status:String,

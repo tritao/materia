@@ -71,7 +71,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   final checked:processkit.WeldingPlanRunner.WeldPlanning;
   final clearance:Null<ClearanceWorld>;
   final channels:WelderChannels;
-  final eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool};
+  final eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool};
   final feedback = new TrackingFeedback();
   final outputs:ChannelWelderOutputs;
   final sequence:WeldServoSequence;
@@ -90,13 +90,13 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   var recoveringEntry:Bool = false;
   var schedule:Null<WeldTrackingSchedule> = null;
   var depositionEpoch:Float = 0.0;
-  public static inline var ALIGNMENT_TIMEOUT:Float = 5.0;
+  public static inline final ALIGNMENT_TIMEOUT:Float = 5.0;
   /** The mounted profiler must retain its authored transverse sheet orientation. */
   public static final ORIENTATION_POLICY:OrientationPolicy = OrientationPolicy.Interpolated;
 
   public function new(robot:Robot, group:Manipulator, sensorFrame:String,
-      capture:Void->Null<LaserProfileCapture>,
-      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels,
+      capture:() -> Null<LaserProfileCapture>,
+      eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels,
       limits:PlanningLimits, wireDiameterMeters:Float, ?clearance:ClearanceWorld, maxRestarts:Int = 3,
       ?viewRolls:Array<Float>, ?seamLimits:processkit.perception.LaserSeamEstimator.LaserSeamLimits) {
     if (robot == null || group == null || eventSource == null || channels == null || limits == null || maxRestarts < 0)
@@ -110,7 +110,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     this.eventSource = eventSource;
     this.clearance = clearance;
     this.maxRestarts = maxRestarts;
-    this.viewRolls = viewRolls == null ? [0.0] : viewRolls.copy();
+    this.viewRolls = viewRolls?.copy() ?? [0.0];
     checked = WeldingPlanRunner.planningWithLimits(group, limits, clearance);
     var inputFn = (channel:String) -> channel == WeldEngagementPolicy.ARC_ESTABLISHED
       ? EventValue.Digital(feedback.value.arc) : null;
@@ -145,8 +145,10 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
         + 'trajectory=${snapshot.trajectoryActive}/${snapshot.trajectoryQueueDepth}, '
         + 'joint velocities=${[for (index in group.jointIndices()) snapshot.velocities.get(index)]}';
     }
-    for (segment in plan.segments) if (segment.joint == null)
-      throw "Tracked welding requires the CAD joint's two faces and root line";
+    for (segment in plan.segments) {
+      if (segment.joint == null)
+        throw "Tracked welding requires the CAD joint's two faces and root line";
+    }
     var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
     var parts = checked.checkedRuns(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration,
       portion -> WeldContactPath.interiorEnds(portion, wireDiameterMeters));
@@ -213,7 +215,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
           process.update(distance, dtSeconds);
           if (process.state == ProcessRunState.Failed) {
             var reason = process.failure;
-            throw reason == null ? "Tracked welding preparation failed" : reason;
+            throw reason ?? "Tracked welding preparation failed";
           }
           if (process.state == ProcessRunState.Ready) launchApproach();
         case Approaching:
@@ -388,7 +390,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     var timed = schedule;
     var following = phase == Depositing;
     var elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
-    var future:Float->processkit.WeldTrackingMotion.WeldTrackingReference;
+    var future:(Float) -> WeldTrackingReference;
     var events:Null<(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>>;
     if (following && timed != null) {
       final activeSchedule = timed;
@@ -425,10 +427,11 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     var retreat = selected.retreat;
     var target = new Transform3(retreat.x + lastCorrection.x, retreat.y + lastCorrection.y,
       retreat.z + lastCorrection.z, retreat.qx, retreat.qy, retreat.qz, retreat.qw);
-    if (motionkit.path.PoseMath.distance(lift, target) > 1e-10)
+    if (motionkit.path.PoseMath.distance(lift, target) > 1e-10) {
       ops.push(MotionOp.FollowPath(new PosePath(WeldingPlanRunner.FRAME,
         [line(lift, target, WeldingPlanRunner.APPROACH_SPEED)]), WeldingPlanRunner.FRAME,
         WeldingPlanRunner.APPROACH_SPEED, []));
+    }
     var planner = new StructuredJointPathPlanner(group, null, null, clearance, 8, false, null, null, null, 0, null,
       selected.contact, selected.contactNeighborhood);
     var compiler = checked.compiler.withJointPathPlanner(planner);
@@ -470,7 +473,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
 
   function replaceSchedule(problem:WeldPathProblem, curves:Array<motionkit.planner.JointPathSamples>):Void {
     var old = schedule;
-    if (old != null) old.dispose();
+    old?.dispose();
     schedule = null;
     schedule = new WeldTrackingSchedule(problem, curves, checked.compiler, group);
   }
@@ -479,7 +482,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     abort();
     tracking.servo.dispose();
     var old = schedule;
-    if (old != null) old.dispose();
+    old?.dispose();
     schedule = null;
   }
 

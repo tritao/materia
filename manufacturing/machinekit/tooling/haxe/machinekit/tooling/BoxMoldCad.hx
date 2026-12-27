@@ -73,9 +73,11 @@ class BoxMoldCad {
       var body = b.unionAll(envelope);
       var cuts:Array<Feature> = [];
       for (c in materia.casting.CastingCavities.derive(p.document.input.envelope,
-        p.document.input.features)) for (piece in materia.casting.CastingCavities.prisms(c)) {
-        cuts.push(b.placeFrame(b.extrude(b.polygon([for (v in piece.profile) new Vector(v.x, v.y)]), piece.height),
-          F.compose(p.document.setup.sourceToMold, piece.pose)));
+        p.document.input.features)) {
+        for (piece in materia.casting.CastingCavities.prisms(c)) {
+          cuts.push(b.placeFrame(b.extrude(b.polygon([for (v in piece.profile) new Vector(v.x, v.y)]), piece.height),
+            F.compose(p.document.setup.sourceToMold, piece.pose)));
+        }
       }
       return cuts.length == 0 ? body : b.cutAll(body, cuts);
     });
@@ -85,27 +87,33 @@ class BoxMoldCad {
 
   public static function presentation(p:CastingMoldPlan,
       definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
-    var b = p.cavity, offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
-    for (m in p.panels.members) offsets.set(m.panel.id, switch m.panel.id {
-      case "bed":
-        new AssemblyVector(0.0, 0.0, -b.height * 0.6);
-      case "south":
-        new AssemblyVector(0.0, -b.depth * 0.9, 0.0);
-      case "north":
-        new AssemblyVector(0.0, b.depth * 0.9, 0.0);
-      case "east":
-        new AssemblyVector(b.width * 0.9, 0.0, 0.0);
-      case "west":
-        new AssemblyVector(-b.width * 0.9, 0.0, 0.0);
-      case _:
-        throw "Unknown box template panel";
-    });
-    for (i in 0...p.supportPanels.length) offsets.set(p.supportPanels[i].panel.id,
-      new AssemblyVector(0, 0, (i + 1) * b.height * 0.5));
+    var b = p.cavity, offsets = new Map<String, AssemblyVector>();
+    for (m in p.panels.members) {
+      offsets.set(m.panel.id, switch m.panel.id {
+        case "bed":
+          new AssemblyVector(0.0, 0.0, -b.height * 0.6);
+        case "south":
+          new AssemblyVector(0.0, -b.depth * 0.9, 0.0);
+        case "north":
+          new AssemblyVector(0.0, b.depth * 0.9, 0.0);
+        case "east":
+          new AssemblyVector(b.width * 0.9, 0.0, 0.0);
+        case "west":
+          new AssemblyVector(-b.width * 0.9, 0.0, 0.0);
+        case _:
+          throw "Unknown box template panel";
+      });
+    }
+    for (i in 0...p.supportPanels.length) {
+      offsets.set(p.supportPanels[i].panel.id,
+        new AssemblyVector(0, 0, (i + 1) * b.height * 0.5));
+    }
     for (c in p.cores) {
       offsets.set(c.id, new AssemblyVector(0, 0, b.height * 1.3));
-      if (c.support.foot != null) offsets.set(materia.tooling.ToolingIds.derive("", c.id, "-foot"),
-        new AssemblyVector(0, 0, -b.height));
+      if (c.support.foot != null) {
+        offsets.set(materia.tooling.ToolingIds.derive("", c.id, "-foot"),
+          new AssemblyVector(0, 0, -b.height));
+      }
     }
     offsets.set(p.document.input.inserts[0].id, new AssemblyVector(b.width * 1.4, -b.depth * 1.4, 0));
     return ToolingExplode.presentation(definition, "box-mold", offsets);
@@ -178,18 +186,20 @@ class BoxMoldCad {
     }
     var poses = a.solvedPoses(), bedPose = poses.get("bed");
     if (bedPose == null) throw 'Missing solved pose for "bed"';
-    for (row in a.components()) if (p.panels.members.filter(m -> m.panel.id == row.id).length == 0) {
-      var rowPose = poses.get(row.id);
-      if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
-      var local = F.compose(F.inverse(bedPose), rowPose);
-      a.addMemberConnector("bed", materia.tooling.ToolingIds.derive("", row.id, "-datum"), local);
-      a.addMemberConnector(row.id, "tooling-datum", F.identity());
-      a.addMate(materia.tooling.ToolingIds.derive("", row.id, "-positioned"),
-        "fixed",
-        "bed",
-        materia.tooling.ToolingIds.derive("", row.id, "-datum"),
-        row.id,
-        "tooling-datum");
+    for (row in a.components()) {
+      if (!p.panels.members.any(m -> m.panel.id == row.id)) {
+        var rowPose = poses.get(row.id);
+        if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
+        var local = F.compose(F.inverse(bedPose), rowPose);
+        a.addMemberConnector("bed", materia.tooling.ToolingIds.derive("", row.id, "-datum"), local);
+        a.addMemberConnector(row.id, "tooling-datum", F.identity());
+        a.addMate(materia.tooling.ToolingIds.derive("", row.id, "-positioned"),
+          "fixed",
+          "bed",
+          materia.tooling.ToolingIds.derive("", row.id, "-datum"),
+          row.id,
+          "tooling-datum");
+      }
     }
     return a;
   }
@@ -225,7 +235,9 @@ class BoxMoldCad {
         if (record.panelId != "bed" || core.support.socketOperationId != record.operationId || lo.x < cb.x
           + record.sealMargin || hi.x > cb.x + cb.width - record.sealMargin || lo.y < cb.y + record.sealMargin
           || hi.y > cb.y + cb.depth - record.sealMargin || Math.abs(hi.z - p.cavity.z) > 1e-7 || Math.abs(lo.z
-          - p.cavity.z + core.support.embedDepth) > 1e-7) throw "Core socket escapes sealing footprint";
+          - p.cavity.z + core.support.embedDepth) > 1e-7) {
+          throw "Core socket escapes sealing footprint";
+        }
       } else {
         materia.tooling.casting.DatumFixtures.validatePanelSeal(p, record);
       }
@@ -233,7 +245,7 @@ class BoxMoldCad {
   }
 
   /** Cover every intended closed face with actual panels; the single fixing seal is
-	 * represented only by its explicitly checked insert footprint. Fill +Z remains open. */
+   * represented only by its explicitly checked insert footprint. Fill +Z remains open. */
   static function coverage(p:CastingMoldPlan, panels:Array<Part>):Void {
     var b = p.cavity, s = 0.1;
     var slabs:Array<MoldBox> = [
@@ -261,18 +273,20 @@ class BoxMoldCad {
         });
         seals.push(seal);
         tools.push(seal);
-        for (core in p.cores) if (core.support.kind == CoreSupportKind.RoutedSocket) {
-          var cb = MoldCores.singleBox(core.cavity, core.id),
-            coreSeal = placedBox({
-              x: cb.x,
-              y: cb.y,
-              z: b.z - s,
-              width: cb.width,
-              depth: cb.depth,
-              height: s
-            });
-          seals.push(coreSeal);
-          tools.push(coreSeal);
+        for (core in p.cores) {
+          if (core.support.kind == CoreSupportKind.RoutedSocket) {
+            var cb = MoldCores.singleBox(core.cavity, core.id),
+              coreSeal = placedBox({
+                x: cb.x,
+                y: cb.y,
+                z: b.z - s,
+                width: cb.width,
+                depth: cb.depth,
+                height: s
+              });
+            seals.push(coreSeal);
+            tools.push(coreSeal);
+          }
         }
       }
       var missing = slab.subtractAll(tools), volume = missing.volume();
@@ -313,11 +327,13 @@ class BoxMoldCad {
       var rigidGroups:Array<{id:String, members:Array<String>}> = [];
       for (core in p.cores) {
         var bonded:Array<Part> = [];
-        for (m in p.supportPanels) if (core.support.panelIds.indexOf(m.panel.id) >= 0) {
-          var world = posed.posed(ToolingPanel.fromPlan(m.panel), m.pose);
-          parts.push(world);
-          if (core.support.bondedPanelIds.indexOf(m.panel.id) >= 0) bonded.push(world);
-          else members.push({id: m.panel.id, part: world, direction: new Vector(0, 0, 1)});
+        for (m in p.supportPanels) {
+          if (core.support.panelIds.contains(m.panel.id)) {
+            var world = posed.posed(ToolingPanel.fromPlan(m.panel), m.pose);
+            parts.push(world);
+            if (core.support.bondedPanelIds.contains(m.panel.id)) bonded.push(world);
+            else members.push({id: m.panel.id, part: world, direction: new Vector(0, 0, 1)});
+          }
         }
         if (bonded.length > 0) {
           var group = Part.fuseAll(bonded), id = materia.tooling.ToolingIds.derive("", core.id, "-bridge-carrier");
@@ -372,7 +388,9 @@ class BoxMoldCad {
         // Bond the EPS to the reusable fixture before installing the hanging unit.
         members.pop();
         var id = materia.tooling.ToolingIds.derive("", core.id, "-bridge-carrier"), index = -1;
-        for (k in 0...members.length) if (members[k].id == id) index = k;
+        for (k in 0...members.length) {
+          if (members[k].id == id) index = k;
+        }
         if (index < 0) throw "Missing hanging fixture group";
         var fixture = members[index];
         members.splice(index, 1);
@@ -432,7 +450,7 @@ class BoxMoldCad {
   public static function review(p:CastingMoldPlan):BoxMoldReview return analyze(p).review;
 
   /** Expose the existing exact case review through the common review record.
-	 * The single-pocket shop report keeps its existing delivered layout. */
+   * The single-pocket shop report keeps its existing delivered layout. */
   public static function commonReview(p:CastingMoldPlan):CastingMoldCad.CastingMoldReview {
     var state = analyze(p), review = state.review, fingerprint = CastingMoldPlanner.fingerprint(p);
     var checks = review.validation.concat([for (name in [

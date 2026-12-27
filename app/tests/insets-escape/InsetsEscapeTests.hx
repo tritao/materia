@@ -21,7 +21,9 @@ class InsetsEscapeTests {
       for (i in 0...escaped.length) {
         var value = escaped[i];
         if (value.left != i + 1
-          || value.bottom != i + 4) throw 'escaped padding corrupted at ' + i + ': ' + value.left + ', ' + value.bottom;
+          || value.bottom != i + 4) {
+          throw 'escaped padding corrupted at ' + i + ': ' + value.left + ', ' + value.bottom;
+        }
       }
     }
     println('PASS: retained Insets survives owner release and GC');

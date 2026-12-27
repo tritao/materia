@@ -17,8 +17,9 @@ class BendingSupportTable extends MachineAssembly {
   public function new(width:Float, depth:Float, height:Float, seatX:Float, seatY:Float) {
     super();
     if (!Math.isFinite(width + depth + height + seatX + seatY) || width <= 0 || depth <= 0 || height <= TOP_THICKNESS
-      || Math.abs(seatX) > width / 2 || Math.abs(seatY) > depth / 2)
+      || Math.abs(seatX) > width / 2 || Math.abs(seatY) > depth / 2) {
       throw "Bending support needs positive dimensions and a stock seat on its top plate";
+    }
     this.width = width;
     this.depth = depth;
     this.height = height;
@@ -30,10 +31,14 @@ class BendingSupportTable extends MachineAssembly {
     var centres:Array<{x:Float, y:Float}> = [];
     // A narrow outfeed supports the root wall while the bent flange overhangs it.
     if (width < 2 * LEG_SIZE || depth < 2 * LEG_SIZE) centres.push({x: 0.0, y: 0.0});
-    else for (x in [-1, 1]) for (y in [-1, 1]) centres.push({
-      x: x * (width - legWidth) / 2,
-      y: y * (depth - legDepth) / 2
-    });
+    else for (x in [-1, 1]) {
+      for (y in [-1, 1]) {
+        centres.push({
+          x: x * (width - legWidth) / 2,
+          y: y * (depth - legDepth) / 2
+        });
+      }
+    }
     for (i in 0...centres.length) {
       var point = centres[i], id = 'leg${i + 1}', seat = 'legSeat${i + 1}';
       addComponent(id, new MillPanel(legWidth, legDepth, legHeight), AssemblyFrames.translation(point.x, point.y, 0));

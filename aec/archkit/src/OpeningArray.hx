@@ -40,8 +40,11 @@ class OpeningArray {
   }
 
   public static function find(plan:Plan, id:String):Null<OpeningArrayInput> {
-    for (level in plan.binding.value.level) for (group in level.openingArray)
-      if (group.members.contains(id)) return group;
+    for (level in plan.binding.value.level) {
+      for (group in level.openingArray) {
+        if (group.members.contains(id)) return group;
+      }
+    }
     return null;
   }
 
@@ -58,25 +61,29 @@ class OpeningArray {
 
   internal static function validate(plan:Plan):Result<Plan, String> {
     final seen = new Map<String, Bool>();
-    for (level in plan.binding.value.level) for (group in level.openingArray) {
-      final key = try Plan.identity(group.header);
-      final storey = plan.levels.find(l -> l.id == level.header.id);
-      if (storey == null || group.members.length < 2) return Err('Array #$key needs at least two openings');
-      final host = storey.walls.find(w -> w.openings.exists(o -> o.id == group.members[0]));
-      if (host == null) return Err('Missing host for array #$key');
-      final cuts:Array<Opening> = [];
-      for (id in group.members) {
-        if (seen.exists(id)) return Err('Opening #$id belongs to multiple array slots');
-        seen.set(id, true);
-        final cut = host.openings.find(o -> o.id == id);
-        if (cut == null) return Err('Release array #$key before removing or moving #$id to another wall');
-        if (OpeningPosition.lockAt(plan, id, false) != "" || OpeningPosition.lockAt(plan, id, true) != "")
-          return Err('Release array #$key before locking #$id');
-        cuts.push(cut);
+    for (level in plan.binding.value.level) {
+      for (group in level.openingArray) {
+        final key = try Plan.identity(group.header);
+        final storey = plan.levels.find(l -> l.id == level.header.id);
+        if (storey == null || group.members.length < 2) return Err('Array #$key needs at least two openings');
+        final host = storey.walls.find(w -> w.openings.exists(o -> o.id == group.members[0]));
+        if (host == null) return Err('Missing host for array #$key');
+        final cuts:Array<Opening> = [];
+        for (id in group.members) {
+          if (seen.exists(id)) return Err('Opening #$id belongs to multiple array slots');
+          seen.set(id, true);
+          final cut = host.openings.find(o -> o.id == id);
+          if (cut == null) return Err('Release array #$key before removing or moving #$id to another wall');
+          if (OpeningPosition.lockAt(plan, id, false) != "" || OpeningPosition.lockAt(plan, id, true) != "")
+            return Err('Release array #$key before locking #$id');
+          cuts.push(cut);
+        }
+        final offsets = try layout(host.length, [for (cut in cuts) cut.width]);
+        for (i in 0...cuts.length) {
+          if (offsets[i] != cuts[i].along)
+            return Err('Array #$key requires equal spacing for #${cuts[i].id}');
+        }
       }
-      final offsets = try layout(host.length, [for (cut in cuts) cut.width]);
-      for (i in 0...cuts.length) if (offsets[i] != cuts[i].along)
-        return Err('Array #$key requires equal spacing for #${cuts[i].id}');
     }
     return Ok(plan);
   }

@@ -43,11 +43,13 @@ class PerceptionTcpIntegration {
         worldHost.step(Int64.fromFloat((tick + 1) * 10000000.0));
         runner.update(recorded);
         var available = remote.events(Int64.ofInt(0), 8);
-        for (candidate in available) switch candidate {
-          case Observation(_, _) if (event == null):
-            event = candidate;
-          case Observation(_, _):
-          case Overflow(_, _):
+        for (candidate in available) {
+          switch candidate {
+            case Observation(_, _) if (event == null):
+              event = candidate;
+            case Observation(_, _):
+            case Overflow(_, _):
+          }
         }
         if (event != null && behavior.count > 0) break;
         runtime.events.wait(0.01);
@@ -60,7 +62,9 @@ class PerceptionTcpIntegration {
           throw "unexpected event";
       };
       if (observation.detections.length != 1
-        || observation.sourceFrameId == "") throw "TCP detection lost image boxes or provenance";
+        || observation.sourceFrameId == "") {
+        throw "TCP detection lost image boxes or provenance";
+      }
       if (behavior.count < 1) throw "World behavior did not receive TCP observation";
       var replay = new ReplayRobot(remote.id(), recording);
       while (replay.advance()) {}
@@ -69,12 +73,16 @@ class PerceptionTcpIntegration {
       if (liveEvents.length != replayed.length) throw "Replay changed event count";
       for (index in 0...liveEvents.length) {
         if (Int64.compare(RobotEventRing.ordinalOf(liveEvents[index]),
-          RobotEventRing.ordinalOf(replayed[index])) != 0) throw "Replay changed event order";
+          RobotEventRing.ordinalOf(replayed[index])) != 0) {
+          throw "Replay changed event order";
+        }
         switch [liveEvents[index], replayed[index]] {
           case [Observation(_, live), Observation(_, copy)]:
             if (live.producerId != copy.producerId
               || live.sequence != copy.sequence || live.sourceFrameId != copy.sourceFrameId
-              || live.detections.length != copy.detections.length) throw "Replay changed observation payload";
+              || live.detections.length != copy.detections.length) {
+              throw "Replay changed observation payload";
+            }
           case [Overflow(_, liveCount), Overflow(_, copyCount)]:
             if (liveCount != copyCount) throw "Replay changed overflow gap";
           case _:

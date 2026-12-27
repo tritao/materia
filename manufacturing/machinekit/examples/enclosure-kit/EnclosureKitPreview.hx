@@ -44,7 +44,7 @@ class EnclosureKitPreview {
     while (!std.fs.Files.metadata(root
       + "/manufacturing/machinekit/examples/enclosure-kit/EnclosureKitPreview.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot locate enclosure example repository";
       root = parent;

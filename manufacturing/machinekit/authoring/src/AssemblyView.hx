@@ -176,27 +176,35 @@ class AssemblyView {
     }
 
     final instances = new Map<String, InstanceElement>();
-    for (element in cad.allElements()) if (element is InstanceElement) {
-      final property = element.property(RecipeDocument.occurrenceProperty)
-        ?? throw new Exception("Missing occurrence");
-      instances.set(property.value.asString(), element);
+    for (element in cad.allElements()) {
+      if (element is InstanceElement) {
+        final property = element.property(RecipeDocument.occurrenceProperty)
+          ?? throw new Exception("Missing occurrence");
+        instances.set(property.value.asString(), element);
+      }
     }
     function instance(id:String):InstanceElement return instances.get(id)
       ?? throw new Exception("Missing instance for #" + id);
     final attached = attach(definition, assembly.attachments, parts);
     var state = new AssemblyState(definition);
-    for (part in assembly.linked) if (!attached.exists(part.id)) state.setRootPose(part.id,
-      PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+    for (part in assembly.linked) {
+      if (!attached.exists(part.id)) {
+        state.setRootPose(part.id,
+          PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+      }
+    }
     // Coordinates are in the units of the assembly state: millimetres and radians.
     final motions = [for (joint in assembly.prismatic)
       {id: joint.id, mate: joint.mate, type: AssemblyJointType.Prismatic, value: joint.position}];
-    for (joint in assembly.revolute) motions.push({
-      id: joint.id,
-      mate: joint.mate,
-      type: AssemblyJointType.Revolute,
-      // A bounded joint keeps accumulated turns, so its coordinate stays inside the authored range.
-      value: (joint.lower == null && joint.upper == null ? joint.angle % 360 : joint.angle) * Math.PI / 180
-    });
+    for (joint in assembly.revolute) {
+      motions.push({
+        id: joint.id,
+        mate: joint.mate,
+        type: AssemblyJointType.Revolute,
+        // A bounded joint keeps accumulated turns, so its coordinate stays inside the authored range.
+        value: (joint.lower == null && joint.upper == null ? joint.angle % 360 : joint.angle) * Math.PI / 180
+      });
+    }
     if (motions.length > 0) {
       // Joint zero is the placement before motion. The added connectors must not reach the machine's records.
       definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
@@ -206,8 +214,10 @@ class AssemblyView {
         final direction = mate.travelDirection(parent);
         final posed = state.worldPose(mate.child);
         var zero:AssemblyFrame;
-        if (motion.type == AssemblyJointType.Prismatic) zero = AssemblyFrames.translated(posed,
-          -direction.x * motion.value, -direction.y * motion.value, -direction.z * motion.value);
+        if (motion.type == AssemblyJointType.Prismatic) {
+          zero = AssemblyFrames.translated(posed,
+            -direction.x * motion.value, -direction.y * motion.value, -direction.z * motion.value);
+        }
         else {
           // Undo the turn about the mate's line, which need not pass through the part or world origin.
           final point = mate.linePoint(parent);
@@ -236,16 +246,27 @@ class AssemblyView {
       // After every conversion: earlier joints stay at coordinate zero while later ones are derived.
       for (i in 0...definition.joints.length) {
         final joint = definition.joints[i];
-        for (slide in assembly.prismatic) if (slide.id == joint.id) definition.joints[i] = bound(joint, slide.position,
-          slide.lower,
-          slide.upper, 1);
-        for (turn in assembly.revolute) if (turn.id == joint.id) definition.joints[i] = bound(joint,
-          turn.angle * Math.PI / 180, turn.lower, turn.upper, Math.PI / 180);
+        for (slide in assembly.prismatic) {
+          if (slide.id == joint.id) {
+            definition.joints[i] = bound(joint, slide.position,
+              slide.lower,
+              slide.upper, 1);
+          }
+        }
+        for (turn in assembly.revolute) {
+          if (turn.id == joint.id) {
+            definition.joints[i] = bound(joint,
+              turn.angle * Math.PI / 180, turn.lower, turn.upper, Math.PI / 180);
+          }
+        }
       }
       state = new AssemblyState(definition);
-      for (part in assembly.linked) if (!attached.exists(part.id)
-        && !motions.exists(motion -> motion.mate.child == part.id))
-        state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+      for (part in assembly.linked) {
+        if (!attached.exists(part.id)
+          && !motions.exists(motion -> motion.mate.child == part.id)) {
+          state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+        }
+      }
       for (motion in motions) state.setJoint(motion.id, motion.value);
     }
 
@@ -268,18 +289,22 @@ class AssemblyView {
     }
     function rules(id:String):Array<DirectedPlacement> return relations.get(id)
       ?? throw new Exception("Missing driven occurrence #" + id);
-    for (mate in assembly.mates) rules(mate.child).push({
-      relation: mate.id,
-      parent: mate.parent,
-      axes: [mate.axis],
-      orientation: false
-    });
-    for (mate in assembly.coaxial) rules(mate.child).push({
-      relation: mate.id,
-      parent: mate.parent,
-      axes: ["x", "y", "z"].filter(axis -> mate.drives(axis)),
-      orientation: true
-    });
+    for (mate in assembly.mates) {
+      rules(mate.child).push({
+        relation: mate.id,
+        parent: mate.parent,
+        axes: [mate.axis],
+        orientation: false
+      });
+    }
+    for (mate in assembly.coaxial) {
+      rules(mate.child).push({
+        relation: mate.id,
+        parent: mate.parent,
+        axes: ["x", "y", "z"].filter(axis -> mate.drives(axis)),
+        orientation: true
+      });
+    }
     return new AssemblyView(definition, state.record(), entries,
       allowances, new AssemblyRelations(assembly, entries));
   }

@@ -52,7 +52,7 @@ class AecProductizationTests {
     if (!ok) throw new Exception("AecProductizationTests failed: " + message);
   }
 
-  static function expectThrows(action:Void->Void, expectedFragment:String, label:String):Void {
+  static function expectThrows(action:() -> Void, expectedFragment:String, label:String):Void {
     var message:Null<String> = null;
     try action() catch (e:Exception) message = e.message;
     check(message != null, '$label: expected exception containing "$expectedFragment", but succeeded');
@@ -204,8 +204,8 @@ class AecProductizationTests {
       "AecDeliveryPanel renders combined Site Budget section");
   }
 
-  static function waitForSessionPoll(session:ProjectDocumentSession, wakeSignal:std.thread.Semaphore,
-      action:Void->Bool, timeoutSeconds:Float = 3.0):Bool {
+  static function waitForSessionPoll(_session:ProjectDocumentSession, wakeSignal:std.thread.Semaphore,
+      action:() -> Bool, timeoutSeconds:Float = 3.0):Bool {
     final deadline = std.time.Clock.unixTime() + timeoutSeconds;
     while (true) {
       if (action()) return true;

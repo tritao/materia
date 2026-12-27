@@ -16,10 +16,10 @@ class InsertAnchorTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function bolts(spec:InsertSpec):Array<InsertBoltAnchor> return switch spec.anchorage {
     case Bolted(_, anchors):
@@ -29,18 +29,18 @@ class InsertAnchorTests {
   };
   static function withHole(base:materia.casting.InsertHole,
       ?id:String,
-      ?frame:materia.assembly.AssemblyRecord.AssemblyFrame,
-      ?depth:Null<Float>,
+      ?frame:AssemblyFrame,
+      ?depth:Float,
       ?extent:materia.casting.InsertHole.HoleExtent,
-      ?threadDepth:Null<Float>,
-      ?counterbore:Null<materia.casting.InsertHole.InsertCounterbore>,
+      ?threadDepth:Float,
+      ?counterbore:materia.casting.InsertHole.InsertCounterbore,
       setThreadDepth:Bool = false,
       setCounterbore:Bool = false):materia.casting.InsertHole return {
-        id: id == null ? base.id : id,
-        frame: frame == null ? base.frame : frame,
+        id: id ?? base.id,
+        frame: frame ?? base.frame,
         diameter: base.diameter,
-        depth: depth == null ? base.depth : depth,
-        extent: extent == null ? base.extent : extent,
+        depth: depth ?? base.depth,
+        extent: extent ?? base.extent,
         thread: base.thread,
         tapDrill: base.tapDrill,
         threadDepth: setThreadDepth ? threadDepth : base.threadDepth,
@@ -51,49 +51,49 @@ class InsertAnchorTests {
       };
   static function withAnchorScrew(base:InsertBoltAnchor,
       ?holeId:String,
-      ?insertionMm:Null<Float>,
+      ?insertionMm:Float,
       ?screw:InsertAnchorScrew,
       ?locking:InsertAnchorLock):InsertBoltAnchor return {
         id: base.id,
-        holeId: holeId == null ? base.holeId : holeId,
-        insertionMm: insertionMm == null ? base.insertionMm : insertionMm,
-        screw: screw == null ? base.screw : screw,
-        locking: locking == null ? base.locking : locking
+        holeId: holeId ?? base.holeId,
+        insertionMm: insertionMm ?? base.insertionMm,
+        screw: screw ?? base.screw,
+        locking: locking ?? base.locking
       };
   static function withScrewDim(base:InsertAnchorScrew,
-      ?headHeightMm:Null<Float>,
-      ?flangeThicknessMm:Null<Float>):InsertAnchorScrew return {
+      ?headHeightMm:Float,
+      ?flangeThicknessMm:Float):InsertAnchorScrew return {
         partNumber: base.partNumber,
         thread: base.thread,
         lengthMm: base.lengthMm,
         threadedLengthMm: base.threadedLengthMm,
-        headHeightMm: headHeightMm == null ? base.headHeightMm : headHeightMm,
+        headHeightMm: headHeightMm ?? base.headHeightMm,
         headAcrossFlatsMm: base.headAcrossFlatsMm,
         flangeDiameterMm: base.flangeDiameterMm,
-        flangeThicknessMm: flangeThicknessMm == null ? base.flangeThicknessMm : flangeThicknessMm,
+        flangeThicknessMm: flangeThicknessMm ?? base.flangeThicknessMm,
         bearingInnerDiameterMm: base.bearingInnerDiameterMm,
         bearingOuterDiameterMm: base.bearingOuterDiameterMm,
         assemblyPreloadN: base.assemblyPreloadN,
         preloadReference: base.preloadReference
       };
   static function withAnchorRules(base:InsertAnchorRules,
-      ?minimumCoverMm:Null<Float>,
-      ?minimumBearingAreaMm2:Null<Float>):InsertAnchorRules return {
+      ?minimumCoverMm:Float,
+      ?minimumBearingAreaMm2:Float):InsertAnchorRules return {
         demand: base.demand,
         minimumEmbedmentMm: base.minimumEmbedmentMm,
-        minimumBearingAreaMm2: minimumBearingAreaMm2 == null ? base.minimumBearingAreaMm2 : minimumBearingAreaMm2,
+        minimumBearingAreaMm2: minimumBearingAreaMm2 ?? base.minimumBearingAreaMm2,
         minimumSpacingMm: base.minimumSpacingMm,
-        minimumCoverMm: minimumCoverMm == null ? base.minimumCoverMm : minimumCoverMm
+        minimumCoverMm: minimumCoverMm ?? base.minimumCoverMm
       };
   static function withSpec(base:InsertSpec,
       ?holes:Array<materia.casting.InsertHole>,
       ?anchorage:InsertAnchorage,
       ?interfaces:Array<materia.casting.InterfaceRequirement>):InsertSpec return {
         body: base.body,
-        holes: holes == null ? base.holes : holes,
+        holes: holes ?? base.holes,
         origin: base.origin,
-        anchorage: anchorage == null ? base.anchorage : anchorage,
-        interfaces: interfaces == null ? base.interfaces : interfaces
+        anchorage: anchorage ?? base.anchorage,
+        interfaces: interfaces ?? base.interfaces
       };
   static function withInputInsert0(input:materia.tooling.casting.CastingToolingInput,
       ?holes:Array<materia.casting.InsertHole>,
@@ -112,9 +112,9 @@ class InsertAnchorTests {
       inserts: [{
         id: i0.id,
         body: i0.body,
-        holes: holes == null ? i0.holes : holes,
+        holes: holes ?? i0.holes,
         origin: i0.origin,
-        anchorage: anchorage == null ? i0.anchorage : anchorage,
+        anchorage: anchorage ?? i0.anchorage,
         interfaces: i0.interfaces,
         material: i0.material,
         pose: i0.pose,
@@ -130,9 +130,9 @@ class InsertAnchorTests {
       ?input:materia.tooling.casting.CastingToolingInput,
       ?setup:materia.tooling.casting.CastingSetup,
       ?recipe:materia.tooling.ToolingRecipe):materia.tooling.ToolingDocument return {
-        input: input == null ? base.input : input,
-        setup: setup == null ? base.setup : setup,
-        recipe: recipe == null ? base.recipe : recipe
+        input: input ?? base.input,
+        setup: setup ?? base.setup,
+        recipe: recipe ?? base.recipe
       };
   static function withRecipe(base:materia.tooling.ToolingRecipe,
       ?core:materia.tooling.casting.CoreStockSpec,
@@ -140,15 +140,15 @@ class InsertAnchorTests {
       ?designReview:materia.tooling.ToolingRecipe.CastingReviewLimits):materia.tooling.ToolingRecipe return {
         former: base.former,
         featureRules: base.featureRules,
-        designReview: designReview == null ? base.designReview : designReview,
+        designReview: designReview ?? base.designReview,
         id: base.id,
         revision: base.revision,
         panel: base.panel,
-        core: core == null ? base.core : core,
+        core: core ?? base.core,
         jointClearance: base.jointClearance,
         jointLiningAllowance: base.jointLiningAllowance,
         jointMachiningAllowance: base.jointMachiningAllowance,
-        hardware: hardware == null ? base.hardware : hardware,
+        hardware: hardware ?? base.hardware,
         coreWireAxis: base.coreWireAxis,
         adhesiveLineThickness: base.adhesiveLineThickness,
         mixDensityKgM3: base.mixDensityKgM3,
@@ -189,8 +189,7 @@ class InsertAnchorTests {
     }, [for (hole in holes) if (hole.id != "mounting") {
       id: hole.id, holeId: hole.id,
       lengthMm: 25, insertionMm: materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement + 0.5,
-      locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput
-        .Unresolved("Anchor retaining compound and cure/torque evidence"))
+      locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
     }]);
     values.setToken("anchorage", materia.project.CanonicalJson.write(C.record(anchorage)));
     return new CastInsert(values);
@@ -216,11 +215,11 @@ class InsertAnchorTests {
       == materia.tooling.ToolingCodec.canonical(spec.anchorage),
       "adapter copies anchor source, not extra dummy inserts");
     var native = machinekit.tooling.InsertAnchorReview.review(input);
-    check(native.filter(record -> record.rule.indexOf(".cad.") >= 0).length == 6
-      && native.filter(record -> record.rule.indexOf(".cad.") >= 0
-      && record.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 0
-      && native.filter(record -> record.rule.indexOf(".capacity.") >= 0
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 4,
+    check(native.count(record -> record.rule.contains(".cad.")) == 6
+      && !native.any(record -> record.rule.contains(".cad.")
+      && record.status != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass)
+      && native.count(record -> record.rule.contains(".capacity.")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 4,
       "both flange anchors have native bearing/cover while the two mix checks remain Pending");
     var sourceBolted = switch input.inserts[0].anchorage {
       case Bolted(rules, boltedAnchors):
@@ -229,13 +228,13 @@ class InsertAnchorTests {
         throw "Expected bolted source";
     };
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 50), sourceBolted.anchors));
-    check(machinekit.tooling.InsertAnchorReview.review(input).filter(record -> record.rule.endsWith(".cover")
+    check(machinekit.tooling.InsertAnchorReview.review(input).count(record -> record.rule.endsWith(".cover")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail
-      && record.affectedIds[0] == "seat").length == 2,
+      && record.affectedIds[0] == "seat") == 2,
       "casting cover is checked against native boundary faces and reports the insert owner");
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 8, 1000), sourceBolted.anchors));
-    check(machinekit.tooling.InsertAnchorReview.review(input).filter(record -> record.rule.endsWith(".bearing-area")
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 2,
+    check(machinekit.tooling.InsertAnchorReview.review(input).count(record -> record.rule.endsWith(".bearing-area")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) == 2,
       "bearing area cannot be supplied by nominal flange diameter alone");
     input = withInputInsert0(input, null, Bolted(withAnchorRules(sourceBolted.rules, 8, 20), sourceBolted.anchors));
     var badInput = materia.tooling.ToolingCodec.copyInput(input);
@@ -247,9 +246,9 @@ class InsertAnchorTests {
       == machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported,
       "anchor voids are not approximated by box collision hulls");
     rejects(() -> foundation.body.minimumSectionIy(-20, 20), "Unsupported non-box anchor material for inserts: seat");
-    check(materia.tooling.process.FillAnalysis.sourceSupport(input).filter(c -> c.status
+    check(materia.tooling.process.FillAnalysis.sourceSupport(input).count(c -> c.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
-      && c.affectedIds.indexOf("seat") >= 0).length == 1,
+      && c.affectedIds.contains("seat")) == 1,
       "fill box consumers report the anchor owner explicitly");
     var baseDoc = SinglePocketSetup.document(), bs = baseDoc.setup;
     var document = withDoc(baseDoc, input, {
@@ -285,8 +284,8 @@ class InsertAnchorTests {
       liftingEvidence: []
     };
     var sourceReview = machinekit.tooling.FoundationToolingAdapter.castingReview(foundation, document, context);
-    check(sourceReview.validation.filter(record -> record.rule.indexOf(".cad.") >= 0
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 6,
+    check(sourceReview.validation.count(record -> record.rule.contains(".cad.")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 6,
       "native anchor source geometry reaches foundation design diagnostics");
     var capability = sourceReview.validation.filter(record -> record.rule == "process.level1.geometry.seat");
     check(capability.length == 1
@@ -305,11 +304,11 @@ class InsertAnchorTests {
     materia.tooling.casting.CastingMoldPlanner.setGeometry(null);
     try {
       var screening = materia.tooling.process.CastabilityAnalysis.sourceReview(sourceOnly);
-      check(screening.proposals.filter(proposal -> proposal.action == CastabilityAction.DeclareLiftingPoint).length
+      check(screening.proposals.count(proposal -> proposal.action == CastabilityAction.DeclareLiftingPoint)
         == 4,
         "box-plus-anchor source moments still produce lifting review positions without a native fill kernel");
-      check(screening.validation.filter(record -> record.rule == "process.level1.geometry.seat"
-        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+      check(screening.validation.count(record -> record.rule == "process.level1.geometry.seat"
+        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
         "exact source moments do not falsely qualify unsupported box-only anchor filling or sweeps");
     } catch (error:Exception) {
       materia.tooling.casting.CastingMoldPlanner.setGeometry(previous);
@@ -321,8 +320,8 @@ class InsertAnchorTests {
       "panel mold planning retains exact native anchors while non-box fill remains a step-3 requirement");
     var panelPlan = assessment.plan ?? throw new Exception("Missing plan");
     var interference = machinekit.tooling.InsertAnchorReview.reviewMold(panelPlan);
-    check(interference.length == 2 && interference.filter(record -> record.status
-      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 0,
+    check(interference.length == 2 && !interference.any(record -> record.status
+      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
       "source anchor pairs clear every actual mold member");
     var baseProcessSpec = SpecFixtures.process();
     var processSpec:materia.tooling.process.CastingProcessSpec = {
@@ -339,8 +338,8 @@ class InsertAnchorTests {
     var process = materia.tooling.process.CastingProcessAnalysis.analyze(panelPlan, processSpec, 9.80665);
     check(process.fill == null && process.sections == null && process.pour == null && !process.fabrication.ready,
       "non-box source keeps unavailable process reports explicit without a box substitute or aborting the kit");
-    check(process.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+    check(process.validation.count(record -> record.rule.startsWith("process.sections.geometry")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
       "non-box sections remain explicitly unsupported");
     var nativeProcess = materia.tooling.process.CastingProcessAnalysis.analyze(panelPlan,
       processSpec,
@@ -352,17 +351,16 @@ class InsertAnchorTests {
     var anchorFill:materia.tooling.process.FillAnalysis.FillReport = nativeProcess.fill
       ?? throw new Exception("Missing fill");
     check(anchorFill.trappedPockets.length == 0, "continuous flanges and external hexes create no washer/socket trap");
-    check(nativeProcess.castability.proposals.filter(proposal -> proposal.rule.startsWith("process.fill.trap.")).length
-      == 0,
+    check(!nativeProcess.castability.proposals.any(proposal -> proposal.rule.startsWith("process.fill.trap.")),
       "a genuinely trap-free anchor layout needs no vent or pre-pour seal workaround");
     check(machinekit.tooling.CastingMoldCad.anchorComponents(panelPlan, "seat").length == anchors.length,
       "every source anchor maps to one real flange bolt in the mold");
 
-    check(nativeProcess.validation.filter(record -> record.rule == "process.fill.geometry"
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+    check(nativeProcess.validation.count(record -> record.rule == "process.fill.geometry"
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "native source geometry replaces the unavailable fill projection");
-    check(nativeProcess.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+    check(nativeProcess.validation.count(record -> record.rule.startsWith("process.sections.geometry")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
       "exact fill does not qualify unsupported geometric section measurements");
     var processDirectory = std.fs.Files.workingDirectory().toString() + "/build/tooling/anchor-process-"
       + nativeProcess.sourceFingerprint.substr(0,
@@ -377,8 +375,8 @@ class InsertAnchorTests {
       foundation,
       nativeProcess,
       context);
-    check(exportChecks.filter(record -> record.rule == "process.fill.cad-volume-agreement"
-      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+    check(exportChecks.count(record -> record.rule == "process.fill.cad-volume-agreement"
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
     var exportedFill =
       cadkit.parametric.DocumentCodec
@@ -616,8 +614,8 @@ class InsertAnchorTests {
     };
     var points:Array<materia.casting.InsertAnchorage.InsertBackAnchorChoice> = [for (x in [-15.0, 15.0]) {
       id: x < 0 ? "back-left" : "back-right",
-      xMm: x, yMm: 0, lengthMm: 25, insertionMm: 8.3, locking: InsertAnchorLock.RetainingCompound(materia.casting
-        .CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
+      xMm: x, yMm: 0, lengthMm: 25, insertionMm: 8.3,
+      locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
     }];
     var anchored = InsertAnchorGeometry.backPattern(source,
       machinekit.standard.FastenerThreads.coarse(6).mating(),
@@ -631,11 +629,11 @@ class InsertAnchorTests {
       default:
         throw "Expected source plan";
     };
-    check(plan.holeRoutes.filter(route -> route.holeId == "fixing"
-      && route.route == materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting).length == 1,
+    check(plan.holeRoutes.count(route -> route.holeId == "fixing"
+      && route.route == materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting) == 1,
       "adding anchors never changes a bought-part mounting-hole route");
-    check(plan.holeRoutes.filter(route -> route.route
-      == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting).length == 2,
+    check(plan.holeRoutes.count(route -> route.route
+      == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting) == 2,
       "only the new source anchor holes are declared pre-cast");
     check(InsertAnchorGeometry.components(anchored.insertSpec()).length == 2,
       "source pattern selects actual ISO 4162 flange bolts");
@@ -707,9 +705,9 @@ class InsertAnchorTests {
         cylinder:Null<cadkit.modeling.Part> = null,
         hex:Null<cadkit.modeling.Part> = null;
       defer {
-        if (hex != null) hex.close();
-        if (cylinder != null) cylinder.close();
-        if (sketch != null) sketch.close();
+        hex?.close();
+        cylinder?.close();
+        sketch?.close();
         wire.close();
       }
       var normal = new cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
@@ -785,10 +783,8 @@ class InsertAnchorTests {
     var rule = withAllowed(InsertAnchorSelection.sourceDemandRule("shared-thread-test"), [5, 6]);
     var rows:Array<machinekit.structural.MineralFoundation.CastInsertPlacement> = [];
     for (diameter in [4, 12]) {
-      var part = new machinekit.structural.CastInsert(machinekit.structural.CastInsert
-        .precastHoles(machinekit.structural.CastInsert.boxValues(100, 80, 30),
-        machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
-        .metricThread(machinekit.standard.FastenerThreads.coarse(diameter).mating()),
+      var part = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(100, 80, 30),
+        InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(diameter).mating()),
         30)).setToken("role",
         materia.casting.InsertSpec.InsertRole.GenericMount));
       rows.push({
@@ -803,20 +799,22 @@ class InsertAnchorTests {
       300).setNumber("height",
       100);
     var selected = machinekit.structural.FoundationSizing.anchors(rows, rule, values, true), sizes:Array<Float> = [];
-    for (row in selected) switch row.part.insertSpec().anchorage {
-      case Bolted(_, anchors):
-        for (anchor in anchors) sizes.push(anchor.screw.thread.majorDiameter);
-      default:
-        throw "Missing common anchor pattern";
+    for (row in selected) {
+      switch row.part.insertSpec().anchorage {
+        case Bolted(_, anchors):
+          for (anchor in anchors) sizes.push(anchor.screw.thread.majorDiameter);
+        default:
+          throw "Missing common anchor pattern";
+      }
     }
-    check(sizes.length > 2 && sizes.filter(size -> size != sizes[0]).length == 0,
+    check(sizes.length > 2 && !sizes.any(size -> size != sizes[0]),
       "A whole casting uses one smallest passing declared anchor diameter across different demands");
-    check(rule.allowedNominalDiametersMm.indexOf(sizes[0]) >= 0, "Common anchors use the shop's declared sizes");
+    check(rule.allowedNominalDiametersMm.contains(sizes[0]), "Common anchors use the shop's declared sizes");
     rule = withAllowed(rule, []);
     var message = "";
     try materia.casting.InsertAnchorage.InsertAnchorSelection.validateRule(rule) catch (error:Exception) message =
       '$error';
-    check(message.indexOf("Invalid anchor pattern rule") >= 0, "An empty allowed thread list is rejected");
+    check(message.contains("Invalid anchor pattern rule"), "An empty allowed thread list is rejected");
   }
 
   public static function main():Void run();
@@ -877,7 +875,7 @@ class InsertAnchorTests {
         "real anchor component retains its external thread metadata");
     }
     check(parts.length == 2, "two real flange bolts, with no separate washer");
-    check(parts.filter(p -> (p.part is machinekit.standard.HexFlangeBolt)).length == 2,
+    check(parts.count(p -> (p.part is machinekit.standard.HexFlangeBolt)) == 2,
       "anchors use standard BOM components");
     for (anchor in bolts(spec)) {
       var screw = parts.filter(p -> p.anchorId == anchor.id && p.kind == InsertAnchorComponentKind.Bolt)[0];
@@ -931,8 +929,7 @@ class InsertAnchorTests {
       true) : hole];
     copy = withSpec(copy, cbHoles, InsertAnchorGeometry.choose(withSpec(copy, cbHoles), rules, [for (a in bolts(copy)) {
       id: a.id, holeId: a.holeId, lengthMm: 12, insertionMm: 11.5,
-      locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput
-        .Unresolved("Anchor retaining compound and cure/torque evidence"))
+      locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
     }]));
     var occupied = bolts(copy)[0], serviceHole = copy.holes.filter(h -> h.id == occupied.holeId)[0];
     var rawHole = materia.casting.InsertStages.holes(copy,
@@ -945,7 +942,7 @@ class InsertAnchorTests {
       rawHole.frame,
       {shankLength: occupied.screw.lengthMm, threadedLength: occupied.screw.threadedLengthMm, bearingFrame: bearing},
       occupied.id));
-    check(fit.filter(f -> !f.passed).length == 0,
+    check(!fit.any(f -> !f.passed),
       "raw-stock collision control passes every source and pre-cast thread-fit rule");
     rejects(() -> InsertAnchorGeometry.components(copy), "Anchor flange intersects pre-cast steel");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
@@ -1009,15 +1006,15 @@ class InsertAnchorTests {
       && materia.tooling.casting.InsertFixturePlanner.availableHoles(input).length == 1,
       "occupied anchor taps remain source drilling but receive no fixture screw or duplicate bore mask");
     var manufacturing = materia.tooling.casting.InsertManufacturingPlan.build(input);
-    check(manufacturing.operations.filter(op -> op.kind
+    check(manufacturing.operations.count(op -> op.kind
       == materia.tooling.casting.InsertManufacturingPlan.InsertOperationKind.FitAnchors
-      && op.stage == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting).length == 2,
+      && op.stage == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting) == 2,
       "each source anchor appears in the pre-cast operation sheet");
     var checks = materia.casting.InsertAnchorage.InsertAnchorageChecks.check(input);
-    check(checks.filter(c -> c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 0,
+    check(!checks.any(c -> c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail),
       "valid nominal anchor limits pass their implemented checks");
-    check(checks.filter(c -> c.rule.indexOf(".capacity") >= 0
-      && c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 1,
+    check(checks.count(c -> c.rule.contains(".capacity")
+      && c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1,
       "capacity requires physical evidence");
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks).ready,
       "nominal thread fit cannot qualify casting occupancy or capacity");
@@ -1038,9 +1035,8 @@ class InsertAnchorTests {
       positionTolerance: input.positionTolerance,
       finish: input.finish
     };
-    check(materia.casting.InsertAnchorage.InsertAnchorageChecks.check(shoulderInput)
-      .filter(c -> c.rule.indexOf(".locking") >= 0
-      && c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+    check(InsertAnchorage.InsertAnchorageChecks.check(shoulderInput).count(c -> c.rule.contains(".locking")
+      && c.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1,
       "an undeclared physical shoulder stays Unsupported even with nominal standard hardware");
     foundationGeometry(source);
     println('InsertAnchorTests: $assertions assertions passed');

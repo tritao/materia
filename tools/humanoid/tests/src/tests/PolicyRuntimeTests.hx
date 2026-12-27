@@ -37,9 +37,13 @@ class PolicyRuntimeTests {
   static function specParsesAndValidates():Void {
     var spec = g1Spec();
     if (spec.joints.length != 12 || spec.observationSize() != 47
-      || spec.controlPeriod != 0.02) throw "the G1 spec did not parse to 12 joints and a 47-value observation";
+      || spec.controlPeriod != 0.02) {
+      throw "the G1 spec did not parse to 12 joints and a 47-value observation";
+    }
     if (spec.kp[3] != 150.0 || spec.kd[3] != 4.0
-      || spec.defaultPose[3] != 0.3 || spec.actionScale != 0.25) throw "the G1 spec gains or default pose are wrong";
+      || spec.defaultPose[3] != 0.3 || spec.actionScale != 0.25) {
+      throw "the G1 spec gains or default pose are wrong";
+    }
     var licence = spec.source.get("licence");
     if (licence == null || !licence.contains("BSD-3-Clause")) throw "the spec must name the policy's licence";
     var text = std.fs.Files.readText(specPath()).unwrap();
@@ -112,7 +116,9 @@ class PolicyRuntimeTests {
       gaitTime: 0.02));
     var first = frame(4.0);
     if (first.length != 141 || first[0] != 1.0
-      || first[47] != 1.0 || first[94] != 1.0) throw "the first observation must repeat until the history fills";
+      || first[47] != 1.0 || first[94] != 1.0) {
+      throw "the first observation must repeat until the history fills";
+    }
     frame(8.0);
     var third = frame(12.0);
     if (third[0] != 1.0 || third[47] != 2.0 || third[94] != 3.0) throw "history is not oldest first";
@@ -124,7 +130,9 @@ class PolicyRuntimeTests {
     var reference = new VelocityReference([1.0, 0.5, 1.0], [1.0, 1.0, 2.0]);
     if (reference.sample(ns(0.0)).vx != 0.0) throw "a reference with no command must read zero";
     if (reference.submit(new VelocityCommand(vx: 0.5,
-      vy: 0.0, wz: 0.0), 1, ns(1.0), ns(0.0)) != null) throw "a fresh command was rejected";
+      vy: 0.0, wz: 0.0), 1, ns(1.0), ns(0.0)) != null) {
+      throw "a fresh command was rejected";
+    }
     // 1 m/s^2: half a second to reach 0.5 m/s.
     var vx = 0.0;
     for (i in 1...11) vx = reference.sample(ns(0.02 * i)).vx;
@@ -133,31 +141,47 @@ class PolicyRuntimeTests {
     if (!near(vx, 0.5, 1e-9)) throw 'the reference did not reach its target: $vx';
     // Clamped to the limits.
     if (reference.submit(new VelocityCommand(vx: 5.0,
-      vy: -9.0, wz: 0.0), 2, ns(2.0), ns(0.5)) != null) throw "an over-limit command must be clamped, not rejected";
+      vy: -9.0, wz: 0.0), 2, ns(2.0), ns(0.5)) != null) {
+      throw "an over-limit command must be clamped, not rejected";
+    }
     var target = reference.targetCommand();
     if (target.vx != 1.0 || target.vy != -0.5) throw 'limits not applied: ${target.vx}, ${target.vy}';
     // Stale, non-finite and already-expired commands.
     if (reference.submit(new VelocityCommand(vx: 0.1,
-      vy: 0.0, wz: 0.0), 2, ns(3.0), ns(0.5)) != Stale) throw "a repeated sequence must be stale";
+      vy: 0.0, wz: 0.0), 2, ns(3.0), ns(0.5)) != Stale) {
+      throw "a repeated sequence must be stale";
+    }
     if (reference.submit(new VelocityCommand(vx: 0.1,
-      vy: 0.0, wz: 0.0), 1, ns(3.0), ns(0.5)) != Stale) throw "an older sequence must be stale";
+      vy: 0.0, wz: 0.0), 1, ns(3.0), ns(0.5)) != Stale) {
+      throw "an older sequence must be stale";
+    }
     if (reference.submit(new VelocityCommand(vx: Math.NaN,
-      vy: 0.0, wz: 0.0), 3, ns(3.0), ns(0.5)) != NotFinite) throw "NaN must be rejected";
+      vy: 0.0, wz: 0.0), 3, ns(3.0), ns(0.5)) != NotFinite) {
+      throw "NaN must be rejected";
+    }
     if (reference.submit(new VelocityCommand(vx: 0.1,
-      vy: 0.0, wz: 0.0), 3, ns(0.4), ns(0.5)) != Expired) throw "a past deadline must be rejected";
+      vy: 0.0, wz: 0.0), 3, ns(0.4), ns(0.5)) != Expired) {
+      throw "a past deadline must be rejected";
+    }
     if (reference.targetCommand().vx != 1.0) throw "rejected commands must not change the target";
     // The deadline passes: the target drops to zero and the value brakes within the acceleration limit.
     var previous = reference.sample(ns(1.99)).vx;
     var braked = reference.sample(ns(2.0));
     if (!reference.expired || reference.targetCommand().vx != 0.0) throw "the command did not expire at its deadline";
     if (braked.vx >= previous
-      || previous - braked.vx > 1.0 * 0.011 + 1e-9) throw "expiry must brake, within the limit, not jump";
+      || previous - braked.vx > 1.0 * 0.011 + 1e-9) {
+      throw "expiry must brake, within the limit, not jump";
+    }
     for (i in 1...80) braked = reference.sample(ns(2.0 + 0.02 * i));
     if (braked.vx != 0.0
-      || braked.vy != 0.0) throw 'the reference did not brake to zero: ${braked.vx}, ${braked.vy}, ${braked.wz}';
+      || braked.vy != 0.0) {
+      throw 'the reference did not brake to zero: ${braked.vx}, ${braked.vy}, ${braked.wz}';
+    }
     // A new command after expiry is accepted.
     if (reference.submit(new VelocityCommand(vx: 0.3,
-      vy: 0.0, wz: 0.0), 4, ns(5.0), ns(3.6)) != null) throw "a command after expiry was rejected";
+      vy: 0.0, wz: 0.0), 4, ns(5.0), ns(3.6)) != null) {
+      throw "a command after expiry was rejected";
+    }
   }
 
   static function gravityEstimatorFollowsGyroAndIgnoresShocks():Void {
@@ -198,9 +222,11 @@ class PolicyRuntimeTests {
     var moving = new GravityEstimator();
     moving.update([0.0, 0.5, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0);
     var unmoved:ReadonlyArray<Float> = [0.0, 0.0, -1.0];
-    for (step in 0...200) unmoved = moving.update([0.0, (step / 25).toInt() % 2 == 0 ? 0.5 : -0.5, 0.0],
-      leaning,
-      0.002 * 5.0); // swings out and back
+    for (step in 0...200) {
+      unmoved = moving.update([0.0, (step / 25).toInt() % 2 == 0 ? 0.5 : -0.5, 0.0],
+        leaning,
+        0.002 * 5.0);
+    } // swings out and back
     if (!near(unmoved[1], 0.0, 0.05)) throw 'a turning robot was pulled towards a misread gravity';
   }
 
@@ -216,7 +242,9 @@ class PolicyRuntimeTests {
     var controller = new PolicyController(spec, policy, model);
     var stand = controller.standTargets();
     if (stand.length != 12
-      || stand[3].stiffness != 150.0 || stand[3].target != 0.3) throw "stand targets are not the default pose";
+      || stand[3].stiffness != 150.0 || stand[3].target != 0.3) {
+      throw "stand targets are not the default pose";
+    }
     RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()); // the prepared model compiles
     // A spec naming a joint the model lacks, and a network that does not fit.
     var text = std.fs.Files.readText(specPath()).unwrap();

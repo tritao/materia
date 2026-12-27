@@ -10,11 +10,13 @@ class SheetDevelopedCut {
   public final owner:String;
   public final origin:BoundaryOrigin;
   public function new(wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin) {
-    if (owner == null || owner == "") throw new SheetDiagnosis("sheet.cut-identity",
-      "Developed cut requires an authored identity");
+    if (owner == null || owner == "") {
+      throw new SheetDiagnosis("sheet.cut-identity",
+        "Developed cut requires an authored identity");
+    }
     this.wall = wall;
     this.tool = tool;
     this.owner = owner;
-    this.origin = origin == null ? BoundaryOrigin.Cut(owner) : origin;
+    this.origin = origin ?? BoundaryOrigin.Cut(owner);
   }
 }

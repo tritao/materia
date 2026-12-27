@@ -40,7 +40,9 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       sensorSlot:Int = 0) {
     if (simulation == null || runtime == null || robotIndex < 0 || sensorId == null || sensorId == "" || blueprint
       == null || channels == null || feedJoint < 0 || spindleJoint < 0 || feedJoint == spindleJoint || sensorSlot < 0
-      || sensorSlot >= 8) throw "Virtual nutrunner needs its controller, physical joints and named sensor slot";
+      || sensorSlot >= 8) {
+      throw "Virtual nutrunner needs its controller, physical joints and named sensor slot";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
@@ -55,7 +57,9 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
     var result:Array<Int> = [];
     for (name in [channels.start, channels.direction, channels.program, channels.vacuum]) {
       var found = -1;
-      for (i in 0...blueprint.channels.length) if (blueprint.channels[i].id == name) found = i;
+      for (i in 0...blueprint.channels.length) {
+        if (blueprint.channels[i].id == name) found = i;
+      }
       if (found < 0) throw 'Virtual nutrunner channel "$name" is undeclared';
       result.push(found);
     }
@@ -68,7 +72,9 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       sensorSlot:Int = 0):Void {
     if (options == null
       || blueprint == null || channels == null || !Math.isFinite(maximumAge) || maximumAge <= 0 || sensorSlot < 0
-      || sensorSlot >= 8) throw "Virtual nutrunner needs valid channels, acquisition age and sensor slot";
+      || sensorSlot >= 8) {
+      throw "Virtual nutrunner needs valid channels, acquisition age and sensor slot";
+    }
     var indices = channelIndices(blueprint, channels);
     options.peripheralKind = 3;
     options.externalSensorSlots = [sensorSlot];
@@ -88,8 +94,9 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
       feedJoint),
       spindle = simulation.jointSample(robotIndex, spindleJoint);
     if (Int64.compare(feed.get_step_index(), spindle.get_step_index()) != 0
-      || feed.get_simulation_time() != spindle.get_simulation_time())
+      || feed.get_simulation_time() != spindle.get_simulation_time()) {
       throw "Virtual nutrunner feed and spindle came from different physics snapshots";
+    }
     physicalStep = feed.get_step_index();
     return new ScrewdriverJointState(feedPosition: feed.get_position(),
       spindlePosition: spindle.get_position(),
@@ -97,8 +104,10 @@ class VirtualNutrunnerSupply implements SimulationScrewdriverSupply {
   }
   public function publish(reading:ScrewdriverReading):Void {
     var step = physicalStep, previous = submittedStep;
-    if (step == null || previous != null && Int64.compare(step,
-      previous) <= 0) throw "Virtual nutrunner needs a new physical joint acquisition";
+    if (step == null || (previous != null && Int64.compare(step,
+      previous) <= 0)) {
+      throw "Virtual nutrunner needs a new physical joint acquisition";
+    }
     var values = ScrewdriverSensor.values(reading);
     if (!ScrewdriverSensor.valid(values)) throw "Virtual nutrunner needs a measured seven-value acquisition";
     for (i in 0...values.length) simulation.setVirtualDeviceInput(robotIndex, 3, i, values[i]);

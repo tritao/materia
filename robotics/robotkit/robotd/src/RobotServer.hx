@@ -59,7 +59,7 @@ class RobotServer implements std.Disposable {
   final observerHello:Map<Int, Bool> = new Map<Int, Bool>();
   final outbound:Map<Int, OutboundScheduler> = new Map<Int, OutboundScheduler>();
   final bulkBudgetBytes:Int;
-  final fixtureTick:Null<Void->Void>;
+  final fixtureTick:Null<() -> Void>;
   final perception:Null<PerceptionHost>;
   final perceptionConsumers:Map<String, Array<String>> = new Map<String, Array<String>>();
   final perceptionSequences:Map<String, Int64> = new Map<String, Int64>();
@@ -68,12 +68,12 @@ class RobotServer implements std.Disposable {
   final hostedRobot:RuntimeRobotAdapter;
   var stream:RobotFrameStream = new RobotFrameStream();
   final snapshots = new RobotSnapshotMailbox();
-  var sessionId:Int64 = std.Int64.ofInt(0);
-  var nextSessionId:Int64 = std.Int64.ofInt(1);
+  var sessionId:Int64 = Int64.ofInt(0);
+  var nextSessionId:Int64 = Int64.ofInt(1);
   var controllerGranted:Bool = false;
-  var lastRequestSequence:Int64 = std.Int64.ofInt(0);
-  var lastSentSnapshotSequence:Int64 = std.Int64.ofInt(-1);
-  var lastPublishedSnapshotSequence:Int64 = std.Int64.ofInt(-1);
+  var lastRequestSequence:Int64 = Int64.ofInt(0);
+  var lastSentSnapshotSequence:Int64 = Int64.ofInt(-1);
+  var lastPublishedSnapshotSequence:Int64 = Int64.ofInt(-1);
   var helloComplete:Bool = false;
   var servedState:Bool = false;
   var onceMode:Bool = false;
@@ -92,11 +92,11 @@ class RobotServer implements std.Disposable {
       robotId:Int,
       authorization:robotkit.auth.RobotAuthorization,
       ?behavior:RobotBehavior,
-      ?listenAddress:String = "127.0.0.1",
-      ?bulkBudgetBytes:Int = 0,
-      ?fixtureTick:Void->Void,
+      listenAddress:String = "127.0.0.1",
+      bulkBudgetBytes:Int = 0,
+      ?fixtureTick:() -> Void,
       ?perceptionConfigs:Array<PerceptionPipelineConfig>,
-      ?velocityTargetExpiryMs:Int = VELOCITY_TARGET_EXPIRY_MS) {
+      velocityTargetExpiryMs:Int = VELOCITY_TARGET_EXPIRY_MS) {
     if (authorization == null) throw "RobotServer requires authorization configuration";
     if (velocityTargetExpiryMs <= 0 || velocityTargetExpiryMs > CONTROL_LEASE_TIMEOUT_MS) {
       throw "RobotServer velocity target expiry must be positive and within the control lease timeout";
@@ -119,9 +119,13 @@ class RobotServer implements std.Disposable {
     this.fixtureTick = fixtureTick;
     robotkit.inference.ObjectDetectorPipeline.install();
     var pipelines:Array<robotkit.perception.PerceptionPipeline> = [];
-    if (perceptionConfigs != null) for (config in perceptionConfigs) if (config.host == "robotd") {
-      pipelines.push(PerceptionPipelineRegistry.create(config, "robotd/" + config.id));
-      perceptionConsumers.set(config.id, config.consumers.copy());
+    if (perceptionConfigs != null) {
+      for (config in perceptionConfigs) {
+        if (config.host == "robotd") {
+          pipelines.push(PerceptionPipelineRegistry.create(config, "robotd/" + config.id));
+          perceptionConsumers.set(config.id, config.consumers.copy());
+        }
+      }
     }
     perception = pipelines.length == 0 ? null : new PerceptionHost(pipelines);
     behaviorRunner = behavior == null ? null : new RobotBehaviorRunner(behavior);
@@ -162,7 +166,7 @@ class RobotServer implements std.Disposable {
     }
   }
 
-  public function run(?once:Bool = false):Void {
+  public function run(once:Bool = false):Void {
     onceMode = once;
     println('robotd: listening on $listenAddress:$port');
     defer dispose();
@@ -199,11 +203,10 @@ class RobotServer implements std.Disposable {
   /** Current-session drop count for test and host diagnostics. */
   public function outboundDropCount(connectionId:Int, family:OutboundFamily):Int {
     var scheduler = outbound.get(connectionId);
-    return scheduler == null ? 0 : scheduler.dropCount(family);
+    return scheduler?.dropCount(family) ?? 0;
   }
 
   public function events(afterOrdinal:Int64, max:Int):Array<RobotEvent> return hostedRobot.events(afterOrdinal, max);
-
 
   public function dispose():Void {
     if (disposed) return;
@@ -239,7 +242,7 @@ class RobotServer implements std.Disposable {
     principals.clear();
     deploymentSequences.clear();
     outbound.clear();
-    if (perception != null) perception.dispose();
+    perception?.dispose();
     listener.close();
     if (simulation != null) simulation.stop();
     else runtime.stop();
@@ -285,22 +288,22 @@ class RobotServer implements std.Disposable {
       helloComplete = false;
       controllerGranted = false;
       sessionId = nextSessionId;
-      nextSessionId = std.Int64.add(nextSessionId, std.Int64.ofInt(1));
-      lastRequestSequence = std.Int64.ofInt(0);
-      lastSentSnapshotSequence = std.Int64.ofInt(-1);
+      nextSessionId = Int64.add(nextSessionId, Int64.ofInt(1));
+      lastRequestSequence = Int64.ofInt(0);
+      lastSentSnapshotSequence = Int64.ofInt(-1);
     } else {
       observers.push(accepted);
       outbound.set(accepted.rawValue, scheduler);
       observerStreams.set(accepted.rawValue, new RobotFrameStream());
       observerSessions.set(accepted.rawValue, nextSessionId);
       observerHello.set(accepted.rawValue, false);
-      nextSessionId = std.Int64.add(nextSessionId, std.Int64.ofInt(1));
+      nextSessionId = Int64.add(nextSessionId, Int64.ofInt(1));
     }
   }
 
   function receive(transport:TransportHandle):Void {
     while (true) {
-      var bytes:std.bytes.Bytes;
+      var bytes:Bytes;
       try {
         bytes = TransportInterop.receive(transport);
       } catch (error:Exception) {
@@ -317,7 +320,7 @@ class RobotServer implements std.Disposable {
     var observerStream = observerStreams.get(transport.rawValue);
     if (observerStream == null) return;
     while (true) {
-      var bytes:std.bytes.Bytes;
+      var bytes:Bytes;
       try {
         bytes = TransportInterop.receive(transport);
       } catch (error:Exception) {
@@ -350,7 +353,9 @@ class RobotServer implements std.Disposable {
   }
 
   function findObserver(rawValue:Int):Null<TransportHandle> {
-    for (observer in observers) if (observer.rawValue == rawValue) return observer;
+    for (observer in observers) {
+      if (observer.rawValue == rawValue) return observer;
+    }
     return null;
   }
 

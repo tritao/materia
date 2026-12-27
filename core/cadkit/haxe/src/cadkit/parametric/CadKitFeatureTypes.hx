@@ -92,8 +92,10 @@ private class PlaceCodec extends CoreCodec {
       new JsonField("xDirection", JsonValue.Object(context.encodeVector(place.xDirection))),
       new JsonField("normal", JsonValue.Object(context.encodeVector(place.normal)))
     ];
-    if (place.datum != null) fields.push(new JsonField("datum",
-      JsonValue.Object(context.encodeElementReference(place.datum))));
+    if (place.datum != null) {
+      fields.push(new JsonField("datum",
+        JsonValue.Object(context.encodeElementReference(place.datum))));
+    }
     return JsonObject.of(fields);
   }
 

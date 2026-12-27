@@ -13,13 +13,17 @@ class PerceptionHost implements std.Disposable {
     var ids = new Map<String, Bool>();
     for (pipeline in this.pipelines) {
       if (pipeline == null || pipeline.id() == null
-        || pipeline.id() == "" || ids.exists(pipeline.id())) throw "PerceptionHost needs distinct pipeline IDs";
+        || pipeline.id() == "" || ids.exists(pipeline.id())) {
+        throw "PerceptionHost needs distinct pipeline IDs";
+      }
       ids.set(pipeline.id(), true);
     }
   }
   public function submit(frame:SensorFrame):Void {
     if (frame == null) throw "PerceptionHost needs a sensor frame";
-    for (pipeline in pipelines) if (pipeline.sensorId() == frame.sensorId) pipeline.submit(frame);
+    for (pipeline in pipelines) {
+      if (pipeline.sensorId() == frame.sensorId) pipeline.submit(frame);
+    }
   }
   public function poll():Array<ImageDetectionObservation> {
     var output:Array<ImageDetectionObservation> = [];

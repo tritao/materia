@@ -7,11 +7,12 @@ import std.text.StringBuilder;
   fine polygon blended at 10 µm are followed to within the planner's 1 µm
   lowering tolerance, however coarsely the joint path is sampled, because
   joint derivatives come from the geometry.
-**/
+ **/
 class ToolpathAccuracyTests {
   public static function run():Int {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.05,
       0.5);
     var cnc = new MotionCncRig("work", "x", "y", "z", 0.05, [0.02, 0.02, 0.0], 0.00001);
@@ -31,11 +32,15 @@ class ToolpathAccuracyTests {
       start,
       Int64.ofInt(10));
     var worst = 0.0;
-    for (block in circle.blocks) for (plan in block.plans) for (step in 0...401) {
-      var pose = binding.solver.forward(plan.evaluate(plan.durationSeconds * step / 400).positions);
-      var radius = Math.sqrt(Math.pow(pose.x - 0.02, 2) + Math.pow(pose.y - 0.02, 2));
-      var onApproach = Math.abs(pose.y - 0.02) < 1e-9 && pose.x < 0.021 - 1e-9;
-      if (!onApproach) worst = Math.max(worst, Math.abs(radius - 0.001));
+    for (block in circle.blocks) {
+      for (plan in block.plans) {
+        for (step in 0...401) {
+          var pose = binding.solver.forward(plan.evaluate(plan.durationSeconds * step / 400).positions);
+          var radius = Math.sqrt(Math.pow(pose.x - 0.02, 2) + Math.pow(pose.y - 0.02, 2));
+          var onApproach = Math.abs(pose.y - 0.02) < 1e-9 && pose.x < 0.021 - 1e-9;
+          if (!onApproach) worst = Math.max(worst, Math.abs(radius - 0.001));
+        }
+      }
     }
     circle.dispose();
     if (!(worst < 2e-6)) throw 'a 1 mm circle is followed within 2 um, worst ${worst * 1e6} um';

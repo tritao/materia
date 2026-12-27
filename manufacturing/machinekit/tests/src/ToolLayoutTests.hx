@@ -32,7 +32,9 @@ class ToolLayoutTests {
     if (row.length != 170 || row.span != 195) throw "Segment sum and gap span";
     var positions = row.placements(200);
     if (positions[0].start != 200 || positions[0].end != 300 || positions[1].start != 310 || positions[1].end != 360
-      || positions[2].start != 375 || positions[2].end != 395) throw "Gaps determine segment bed intervals";
+      || positions[2].start != 375 || positions[2].end != 395) {
+      throw "Gaps determine segment bed intervals";
+    }
     var dieRow = new ToolRow([new ToolSegment(die, 200)], []);
     var dieHulls = CollisionHullFacet.of(new ToolSegment(die, 200));
     if (dieHulls == null || dieHulls.hulls.length < 2) throw "Die simulation needs separate convex material pieces";
@@ -56,7 +58,9 @@ class ToolLayoutTests {
     if (layout.stations().length != 2) throw "Touching stations fit the bed";
     var process = first.processTooling();
     if (process.vWidth != 12 || process.punchRadius != 0.6
-      || process.shoulderRadius != 1) throw "Process contact dimensions derive from installed profiles";
+      || process.shoulderRadius != 1) {
+      throw "Process contact dimensions derive from installed profiles";
+    }
     reject(() -> {
       new ToolLayout(1600, [first, new ToolStation("overlap", row, dieRow, 399)]);
     }, "overlap");
@@ -90,8 +94,14 @@ class ToolLayoutTests {
         var coverVolume = 0.0;
         for (prism in segment.collisionPrisms(0.01)) {
           var atHorn = end == Left ? prism.start < 20 : prism.end > 80;
-          if (atHorn) for (point in prism.section.points()) if (point.z
-            > 25 + 1e-9) throw "Horn collision prism fills relieved upper end";
+          if (atHorn) {
+            for (point in prism.section.points()) {
+              if (point.z
+                > 25 + 1e-9) {
+                throw "Horn collision prism fills relieved upper end";
+              }
+            }
+          }
           coverVolume += prism.section.area * (prism.end - prism.start);
         }
         if (coverVolume < part.volume() - 1e-5) throw "Horn collision prisms lose material";
@@ -140,7 +150,9 @@ class ToolLayoutTests {
       new ToolRow([new ToolSegment(punch, 100), new ToolSegment(Punch(spoof), 100)], [0]);
     }, "different profile specifications sharing an identity");
     if (new ToolSegment(Punch(spoof),
-      100).componentType() != null) throw "Custom profile reused catalogue identity without matching its specification";
+      100).componentType() != null) {
+      throw "Custom profile reused catalogue identity without matching its specification";
+    }
     for (mode in [Manual, Powered]) {
       var clamp = new ToolClamp(mode);
       switch clamp.mode {
@@ -149,10 +161,13 @@ class ToolLayoutTests {
         case Powered:
           if (mode != ToolClampMode.Powered || clamp.ports().length != 4) throw "Powered clamp interface";
           if (clamp.port("lock").kind != Signal || clamp.port("unlock").kind != Signal
-            || clamp.port("locked").kind != Signal || clamp.port("air").kind != Pneumatic)
+            || clamp.port("locked").kind != Signal || clamp.port("air").kind != Pneumatic) {
             throw "Powered clamp signal and air port kinds";
+          }
           if (clamp.port("lock").role != Consumer || clamp.port("unlock").role != Consumer
-            || clamp.port("locked").role != Supply) throw "Powered clamp command and feedback roles";
+            || clamp.port("locked").role != Supply) {
+            throw "Powered clamp command and feedback roles";
+          }
       }
       var recipe = clamp.componentType();
       if (recipe == null) throw "Tool clamp recipe missing";
@@ -160,7 +175,9 @@ class ToolLayoutTests {
       if (recipe.key(rebuilt.values()) != recipe.key(clamp.values())) throw "Clamp recipe inputs changed";
       var part = rebuilt.geometry();
       if (CadKit.shapeValidChecked(part.shape.borrowHandle()) == 0
-        || Math.abs(part.volume() - 120000) > 1e-5) throw "Clamp recipe geometry";
+        || Math.abs(part.volume() - 120000) > 1e-5) {
+        throw "Clamp recipe geometry";
+      }
       part.close();
     }
     trace("Tool layout tests passed");
@@ -174,7 +191,7 @@ class ToolLayoutTests {
     }
   }
 
-  static function reject(action:Void->Void, label:String):Void {
+  static function reject(action:() -> Void, label:String):Void {
     var rejected = false;
     try {
       action();

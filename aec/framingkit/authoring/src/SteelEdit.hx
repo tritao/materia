@@ -13,7 +13,11 @@ import std.json.Json;
 class SteelEdit {
 
   static function wall(plan:Plan, id:String):Result<Wall, String> {
-    for (level in plan.levels) for (w in level.walls) if (w.id == id) return Ok(w);
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id == id) return Ok(w);
+      }
+    }
     return Err('Choose a wall in this project');
   }
 
@@ -48,9 +52,11 @@ class SteelEdit {
       ]) {
         final target = doc.byId(key) ?? throw new Exception("Missing framing target");
         final field = target.field(item.name);
-        if (field != null) switch field.expression {
-          case Text(_), Decimal(_, _):
-          default: return Err('Edit the ${item.name} formula in HXON');
+        if (field != null) {
+          switch field.expression {
+            case Text(_), Decimal(_, _):
+            default: return Err('Edit the ${item.name} formula in HXON');
+          }
         }
         doc = switch doc.setField(target, item.name, item.value) {
           case Ok(updated): updated;
@@ -64,12 +70,17 @@ class SteelEdit {
 
   /** Refuses an edit that changes the spacing under a wall's stud overrides, whose slots would then mean other studs. */
   internal static function keepsStuds(before:Plan, after:Plan):Result<Plan, String> {
-    for (level in before.levels) for (old in level.walls) if (old.studOverrides.length > 0) {
-      final next = try wall(after, old.id);
-      if (next.studSpacing != old.studSpacing)
-        return Err('Wall #${old.id} has stud overrides set at ${old.studSpacing} mm spacing ('
-          + [for (change in old.studOverrides) "#" + change.id].join(", ")
-          + "). Remove them before changing the spacing");
+    for (level in before.levels) {
+      for (old in level.walls) {
+        if (old.studOverrides.length > 0) {
+          final next = try wall(after, old.id);
+          if (next.studSpacing != old.studSpacing) {
+            return Err('Wall #${old.id} has stud overrides set at ${old.studSpacing} mm spacing ('
+              + [for (change in old.studOverrides) "#" + change.id].join(", ")
+              + "). Remove them before changing the spacing");
+          }
+        }
+      }
     }
     return Ok(after);
   }
@@ -79,7 +90,9 @@ class SteelEdit {
     final target = plan.wallBlock(id) == null ? try AssemblyEdit.defineBoundary(plan, id) : plan;
     final block = target.wallBlock(id);
     if (block == null || w.assembly.wallContribution != SteelFraming.ID
-      || bayEnd == "") return Err("Select an intermediate stud");
+      || bayEnd == "") {
+      return Err("Select an intermediate stud");
+    }
     final existing = w.studOverrides.find(o -> o.member == member);
     if (existing != null) {
       if (existing.bayEnd != bayEnd || existing.along == null) return Err("Select a current stud");

@@ -4,10 +4,10 @@ import cadkit.parametric.ParameterKind;
 import cadkit.sketch.ConstrainedSketch;
 
 /**
-	Slots: click the two centres, then a point on the edge to give the width. It draws two lines and two semicircular
-	arcs that meet at shared points, the lines tangent to both arcs and the arcs equal, so the slot stays a slot whatever
-	is dimensioned. A centre that snaps to a point uses it.
-*/
+  Slots: click the two centres, then a point on the edge to give the width. It draws two lines and two semicircular
+  arcs that meet at shared points, the lines tangent to both arcs and the arcs equal, so the slot stays a slot whatever
+  is dimensioned. A centre that snaps to a point uses it.
+ */
 class SlotTool implements SketchHudTool {
   private var clicks:Array<SketchSnap> = [];
   private var current:Null<SketchSnap> = null;

@@ -19,7 +19,7 @@ class GoTo implements Skill {
    * frame. The provider should update the Navigator's localization from the
    * same observation before returning.
    */
-  public final observePerception:RobotSnapshot->PerceptionSnapshot;
+  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
   /**
    * Longest continuous time, in update durations, that the Navigator may stay
    * Blocked before the skill fails with the blocked reason. The Navigator keeps
@@ -32,12 +32,16 @@ class GoTo implements Skill {
 
   public function new(navigator:Navigator,
       goal:NavigationGoal,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
-      ?blockedTimeoutSeconds:Float = 10.0) {
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
+      blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || goal == null
-      || observePerception == null) throw "GoTo requires a Navigator, goal, and robot observation processor";
+      || observePerception == null) {
+      throw "GoTo requires a Navigator, goal, and robot observation processor";
+    }
     if (!Math.isFinite(blockedTimeoutSeconds)
-      || blockedTimeoutSeconds < 0.0) throw "GoTo blocked timeout must be finite and non-negative";
+      || blockedTimeoutSeconds < 0.0) {
+      throw "GoTo blocked timeout must be finite and non-negative";
+    }
     this.navigator = navigator;
     this.goal = goal;
     this.observePerception = observePerception;

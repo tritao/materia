@@ -44,7 +44,9 @@ function buildPureRegistry():ComponentRegistry {
 }
 
 function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
-  for (line in bom) if (line.partNumber == partNumber) return line;
+  for (line in bom) {
+    if (line.partNumber == partNumber) return line;
+  }
   return null;
 }
 

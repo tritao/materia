@@ -33,7 +33,7 @@ class JsonEdit {
   }
 
   /** `root` with the list at `path` changed by `edit`, which is given a copy of it. */
-  public static function editList(root:JsonValue, path:String, edit:Array<JsonValue>->Void):JsonValue {
+  public static function editList(root:JsonValue, path:String, edit:(Array<JsonValue>) -> Void):JsonValue {
     var list = CastingRecordCodec.requireArray(at(root, path), path).copy();
     edit(list);
     return set(root, path, JsonValue.List(list));

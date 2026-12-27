@@ -1,8 +1,5 @@
 package robotkit.recording;
 
-
-
-
 class McapRecordingStatus {
   public final state:Int;
   public final accepted:Int64;

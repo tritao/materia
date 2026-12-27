@@ -22,8 +22,8 @@ enum CastingRegion {
  * the whole tree, including typed enum inputs, before recursive serialization.
  */
 class CastingRegionCodec {
-  public static inline var MAX_NODES = 2048;
-  public static inline var MAX_DEPTH = 32;
+  public static inline final MAX_NODES = 2048;
+  public static inline final MAX_DEPTH = 32;
   public static function snapshot(raw:JsonValue):CastingRegion {
     var budget = new NodeBudget();
     return read(raw, 0, budget);
@@ -42,14 +42,14 @@ class CastingRegionCodec {
         CastingRecordCodec.jsonFields(geometry, ["solid", "pose"]);
         var solid = CastingRecordCodec.jsonField(geometry, "solid");
         CastingRegion.Placed({
-          solid: CastingFeature.CastingGeometrySolids.snapshot(solid == null ? JsonValue.Null : solid),
+          solid: CastingFeature.CastingGeometrySolids.snapshot(solid ?? JsonValue.Null),
           pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(geometry, "pose"))
         });
       case "drafted":
         CastingRecordCodec.jsonFields(obj, ["kind", "featureId", "opening", "pose", "depth", "degrees"]);
         var id = CastingRecordCodec.jsonString(obj, "featureId");
         var openingRaw = CastingRecordCodec.jsonField(obj, "opening");
-        var opening = CastingProfile.CastingProfileCodec.snapshot(openingRaw == null ? JsonValue.Null : openingRaw);
+        var opening = CastingProfile.CastingProfileCodec.snapshot(openingRaw ?? JsonValue.Null);
         var pose = CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "pose"));
         var height = CastingRecordCodec.jsonNumber(obj, "depth"),
           degrees = CastingRecordCodec.jsonNumber(obj, "degrees");
@@ -64,7 +64,7 @@ class CastingRegionCodec {
       case "difference":
         CastingRecordCodec.jsonFields(obj, ["kind", "body", "cuts"]);
         var bodyRaw = CastingRecordCodec.jsonField(obj, "body");
-        var body = read(bodyRaw == null ? JsonValue.Null : bodyRaw, depth + 1, budget);
+        var body = read(bodyRaw ?? JsonValue.Null, depth + 1, budget);
         CastingRegion.Difference(body, children(obj, "cuts", depth, budget, false));
       default:
         throw "Unknown casting region kind";

@@ -21,9 +21,13 @@ class CastingCollisionQualification implements ComponentFacet {
 
   public function check(component:MachineComponent):Void {
     if (!component.hasGeometry() || reason == ""
-      || (status != Supported && status != Unsupported)) throw "Invalid casting collision qualification";
+      || (status != Supported && status != Unsupported)) {
+      throw "Invalid casting collision qualification";
+    }
     if ((machinekit.component.CollisionHullFacet.of(component)
-      != null) != (status == Supported)) throw "Casting collision qualification disagrees with its collision model";
+      != null) != (status == Supported)) {
+      throw "Casting collision qualification disagrees with its collision model";
+    }
   }
 
   public function diagnostics(subject:String):Diagnostics {

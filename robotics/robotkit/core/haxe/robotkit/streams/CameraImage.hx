@@ -1,7 +1,5 @@
 package robotkit.streams;
 
-
-
 import std.bytes.Bytes;
 /**
  * Immutable camera pixels carried with a sensor observation.
@@ -11,7 +9,7 @@ import std.bytes.Bytes;
  * instance instead of copying the pixels again.
  */
 class CameraImage {
-  static inline var MAX_BYTES:Int = 67108864;
+  static inline final MAX_BYTES:Int = 67108864;
 
   public final width:Int;
   public final height:Int;
@@ -31,11 +29,15 @@ class CameraImage {
   /** Checks image dimensions and byte count without copying pixels. */
   public static function validateBytes(width:Int, height:Int, encoding:String, byteLength:Int):Void {
     if (width <= 0 || height <= 0
-      || encoding == null) throw "Camera image requires positive dimensions, an encoding, and pixel bytes";
+      || encoding == null) {
+      throw "Camera image requires positive dimensions, an encoding, and pixel bytes";
+    }
     var bytesPerPixel = bytesPerPixelFor(encoding);
     if (byteLength == 0 || byteLength > MAX_BYTES) throw "Camera image byte length is outside the supported range";
     if (bytesPerPixel != 0 && (width > (MAX_BYTES / bytesPerPixel / height).toInt() || byteLength
-      != width * height * bytesPerPixel)) throw 'Camera image "$encoding" byte length does not match its dimensions';
+      != width * height * bytesPerPixel)) {
+      throw 'Camera image "$encoding" byte length does not match its dimensions';
+    }
   }
 
   /** Bytes per pixel for a raw encoding, or 0 for a compressed one. */
@@ -63,7 +65,6 @@ class CameraImage {
     if (x < 0 || y < 0 || x >= width || y >= height) throw "Depth pixel lies outside the image";
     return pixelBytes.getFloat((y * width + x) * 4);
   }
-
 
   static function copyOf(source:Bytes):Bytes {
     var result = Bytes.alloc(source.length);

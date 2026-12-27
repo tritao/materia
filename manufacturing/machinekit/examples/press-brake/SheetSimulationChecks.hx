@@ -63,15 +63,19 @@ class SheetSimulationChecks {
     checks++;
     if (strip[0].sharesBendInterface(strip[strip.length - 1]))
       throw "Distant strip partitions must retain collision checks";
-    for (wall in unrestricted) if (wall.wall != 0) {
-      checks++;
-      if (wall.sharesBendInterface(strip[0]) || strip[0].sharesBendInterface(wall))
-        throw "Walls must retain their physical contacts with strips and other walls";
+    for (wall in unrestricted) {
+      if (wall.wall != 0) {
+        checks++;
+        if (wall.sharesBendInterface(strip[0]) || strip[0].sharesBendInterface(wall))
+          throw "Walls must retain their physical contacts with strips and other walls";
+      }
     }
-    for (part in unrestricted) if (part.bend != 0 && part.bend != activeBend) {
-      checks++;
-      if (strip[0].sharesBendInterface(part) || part.sharesBendInterface(strip[0]))
-        throw "Separate bend regions must retain collision checks";
+    for (part in unrestricted) {
+      if (part.bend != 0 && part.bend != activeBend) {
+        checks++;
+        if (strip[0].sharesBendInterface(part) || part.sharesBendInterface(strip[0]))
+          throw "Separate bend regions must retain collision checks";
+      }
     }
     var limited = SheetBodyGeometry.atState(sheet, flat, 0.05, activeBend, 1.7);
     checks++;
@@ -109,21 +113,23 @@ class SheetSimulationChecks {
     var sheet = SheetDemoParts.p3(), bends = sheet.bends();
     var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 1);
     var station = new PressStationGeometry("v12", 400, 0, 480);
-    for (bend in bends) for (reverse in [false, true]) {
-      var other = bends[0].id == bend.id ? bends[1] : bends[0];
-      var prior = other.angle * 1.01;
-      var initial = sheet.flat().set(other.id, prior);
-      var orientation = new BendOrientation(bend.angle > 0, reverse, 20);
-      var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
-      for (fraction in [0.0, 0.2, 0.6, 1.0]) {
-        var angle = bend.angle * fraction;
-        var actual = initial.copy().set(bend.id, angle);
-        var contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
-        var observed = motion.atDepth(contact.depth);
-        near(observed.evaluation.bend(bend.id).angle, angle, 1e-9,
-          "Signed depth inversion survives reversed insertion");
-        near(observed.evaluation.bend(other.id).angle, prior, 1e-12,
-          "The next stroke preserves prior manufacturing error");
+    for (bend in bends) {
+      for (reverse in [false, true]) {
+        var other = bends[0].id == bend.id ? bends[1] : bends[0];
+        var prior = other.angle * 1.01;
+        var initial = sheet.flat().set(other.id, prior);
+        var orientation = new BendOrientation(bend.angle > 0, reverse, 20);
+        var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
+        for (fraction in [0.0, 0.2, 0.6, 1.0]) {
+          var angle = bend.angle * fraction;
+          var actual = initial.copy().set(bend.id, angle);
+          var contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
+          var observed = motion.atDepth(contact.depth);
+          near(observed.evaluation.bend(bend.id).angle, angle, 1e-9,
+            "Signed depth inversion survives reversed insertion");
+          near(observed.evaluation.bend(other.id).angle, prior, 1e-12,
+            "The next stroke preserves prior manufacturing error");
+        }
       }
     }
   }
@@ -146,10 +152,12 @@ class SheetSimulationChecks {
     var diePieces:Array<Array<Float>> = [];
     for (piece in ToolProfiles.collisionSection(ToolProfile.SingleV(die), 0.01).convexPieces()) {
       var vertices:Array<Float> = [];
-      for (x in [0.0, 0.48]) for (point in piece) {
-        vertices.push(x);
-        vertices.push(point.y * 0.001);
-        vertices.push(point.z * 0.001);
+      for (x in [0.0, 0.48]) {
+        for (point in piece) {
+          vertices.push(x);
+          vertices.push(point.y * 0.001);
+          vertices.push(point.z * 0.001);
+        }
       }
       diePieces.push(vertices);
     }
@@ -164,8 +172,10 @@ class SheetSimulationChecks {
       throw "Suction must expose the current sealable walls, excluding bend patches";
     for (wall in sheet.walls()) area += wall.outline.area();
     var developed = sheet.evaluate(sheet.flat());
-    for (record in sheet.bends()) for (region in record.materialRegions(developed.bend(record.id).allowance))
-      area += region.area();
+    for (record in sheet.bends()) {
+      for (region in record.materialRegions(developed.bend(record.id).allowance))
+        area += region.area();
+    }
     near(part.mass, area * thickness * density * 1e-9, 1e-9, "Physical mass conserves exact developed stock");
     var initialBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     if (initialBody.status != 0) throw "Missing physical sheet root";

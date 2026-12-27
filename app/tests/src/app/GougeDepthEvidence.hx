@@ -37,7 +37,9 @@ private class GougeSurfaceIndex {
   public function new(positions:Array<Float>, indices:Array<Int>) {
     for (i in 0...(indices.length / 3).toInt()) {
       var t:Array<Float> = [];
-      for (j in 0...3) for (axis in 0...3) t.push(positions[3 * indices[3 * i + j] + axis]);
+      for (j in 0...3) {
+        for (axis in 0...3) t.push(positions[3 * indices[3 * i + j] + axis]);
+      }
       triangles.push(t);
     }
     if (triangles.length == 0) throw "Distance reference has no triangles";
@@ -52,18 +54,26 @@ private class GougeSurfaceIndex {
   function build(indices:Array<Int>):Int {
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (i in indices) for (j in 0...3) for (axis in 0...3) {
-      var v = triangles[i][3 * j + axis];
-      low[axis] = Math.min(low[axis], v);
-      high[axis] = Math.max(high[axis], v);
+    for (i in indices) {
+      for (j in 0...3) {
+        for (axis in 0...3) {
+          var v = triangles[i][3 * j + axis];
+          low[axis] = Math.min(low[axis], v);
+          high[axis] = Math.max(high[axis], v);
+        }
+      }
     }
     var node:DistanceNode = {low: low, high: high, left: -1, right: -1, triangles: []};
     var id = nodes.length;
     nodes.push(node);
-    if (indices.length <= 12) node.triangles = indices;
+    if (indices.length <= 12) {
+      node.triangles = indices;
+    }
     else {
       var axis = 0;
-      for (i in 1...3) if (high[i] - low[i] > high[axis] - low[axis]) axis = i;
+      for (i in 1...3) {
+        if (high[i] - low[i] > high[axis] - low[axis]) axis = i;
+      }
       indices.sort((a, b) -> centre(a, axis) < centre(b, axis) ? -1 : centre(a, axis) > centre(b, axis) ? 1 : 0);
       var middle = (indices.length / 2).toInt();
       node.left = build(indices.slice(0, middle));
@@ -144,14 +154,18 @@ class GougeDepthEvidence {
   public static function controls():Void {
     var index = new GougeSurfaceIndex([-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0],
       [0, 1, 2, 0, 2, 3]);
-    for (depth in [0.000009, 0.000011]) if (Math.abs(index.distance([0.0, 0.0, -depth]) - depth) > 1e-14)
-      throw "Independent plane-distance control failed";
+    for (depth in [0.000009, 0.000011]) {
+      if (Math.abs(index.distance([0.0, 0.0, -depth]) - depth) > 1e-14)
+        throw "Independent plane-distance control failed";
+    }
     if (Math.abs(index.distance([1.01, 1.01, 0.0]) - Math.sqrt(2) * 0.01) > 1e-14)
       throw "Triangle-edge control failed";
     var a = Math.sqrt(0.5);
     var oblique = new GougeSurfaceIndex([-a, a, -1.0, a, -a, -1.0, a, -a, 1.0, -a, a, 1.0], [0, 1, 2, 0, 2, 3]);
-    for (depth in [0.000009, 0.000011]) if (Math.abs(oblique.distance([a * depth, a * depth, 0.0]) - depth) > 1e-14)
-      throw "Rotated-plane distance control failed";
+    for (depth in [0.000009, 0.000011]) {
+      if (Math.abs(oblique.distance([a * depth, a * depth, 0.0]) - depth) > 1e-14)
+        throw "Rotated-plane distance control failed";
+    }
     var tiledPositions:Array<Float> = [], tiledIndices:Array<Int> = [];
     for (i in 0...40) {
       var x = 3.0 * i, base = (tiledPositions.length / 3).toInt();
@@ -181,8 +195,9 @@ class GougeDepthEvidence {
       raw.dispose();
       goal.dispose();
       if (Math.abs(measured.maximumDepth - depth) > 1e-12 || measured.insideCutBoundarySamples == 0
-        || ((measured.maximumDepth <= 0.00001) != (depth < 0.00001)))
+        || ((measured.maximumDepth <= 0.00001) != (depth < 0.00001))) {
         throw "Stock gouge-depth acceptance control failed";
+      }
     }
   }
 
@@ -194,27 +209,33 @@ class GougeDepthEvidence {
       var grid = stock.lattice.grid(axis);
       var own = stock.rays(0, 0, grid.countU, grid.countV, axis),
         goal = target.rays(0, 0, grid.countU, grid.countV, axis);
-      for (ray in 0...own.length) for (span in own[ray]) for (end in 0...2) {
-        var source = end == 0 ? span.loSource : span.hiSource;
-        if (source < 0) continue;
-        var t = end == 0 ? span.lo : span.hi, inside = false;
-        for (g in goal[ray]) if (t > g.lo && t < g.hi) {
-          inside = true;
-          break;
-        }
-        if (!inside) continue;
-        var u = grid.u(ray % grid.countU), v = grid.v((ray / grid.countU).toInt());
-        var point = switch axis {
-          case X: [t, u, v];
-          case Y: [u, t, v];
-          case Z: [u, v, t];
-        };
-        var distance = index.distance(point);
-        count++;
-        if (distance > MAXIMUM_DEPTH) overLimit++;
-        if (distance > worst) {
-          worst = distance;
-          witness = {axis: '$axis', ray: ray, point: point, source: source, distance: distance};
+      for (ray in 0...own.length) {
+        for (span in own[ray]) {
+          for (end in 0...2) {
+            var source = end == 0 ? span.loSource : span.hiSource;
+            if (source < 0) continue;
+            var t = end == 0 ? span.lo : span.hi, inside = false;
+            for (g in goal[ray]) {
+              if (t > g.lo && t < g.hi) {
+                inside = true;
+                break;
+              }
+            }
+            if (!inside) continue;
+            var u = grid.u(ray % grid.countU), v = grid.v((ray / grid.countU).toInt());
+            var point = switch axis {
+              case X: [t, u, v];
+              case Y: [u, t, v];
+              case Z: [u, v, t];
+            };
+            var distance = index.distance(point);
+            count++;
+            if (distance > MAXIMUM_DEPTH) overLimit++;
+            if (distance > worst) {
+              worst = distance;
+              witness = {axis: '$axis', ray: ray, point: point, source: source, distance: distance};
+            }
+          }
         }
       }
     }

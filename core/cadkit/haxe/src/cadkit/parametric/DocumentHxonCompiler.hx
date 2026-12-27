@@ -97,12 +97,14 @@ class DocumentHxonCompiler {
 
   static function visibleOutput(feature:Feature):Feature {
     var current = feature;
-    while (!current.active) current = baseSolid(current)
-      ?? throw new ParametricError("Cannot suppress the output without a base solid");
+    while (!current.active) {
+      current = baseSolid(current)
+        ?? throw new ParametricError("Cannot suppress the output without a base solid");
+    }
     return current;
   }
 
-  static function compile(binding:Binding<HxonPart>, ?onFailure:String->Void,
+  static function compile(binding:Binding<HxonPart>, ?onFailure:(String) -> Void,
       ?producer:String):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
@@ -169,7 +171,9 @@ class DocumentHxonCompiler {
     final rootBlock = binding.document.roots[0];
     for (child in rootBlock.children) {
       if (child.kind == "param" || child.kind == "port" || child.kind == "pinnedAsset"
-        || child.kind == "facet") continue;
+        || child.kind == "facet") {
+        continue;
+      }
       if (child.kind == "body") {
         final bodyPath = HxonPath.blockPath(child);
         final bodyData = bodies.get(bodyPath);
@@ -320,8 +324,9 @@ class DocumentHxonCompiler {
             if (support == null && (axis != null || data.face_name != null || node.field("face_position") != null))
               throw new ParametricError("A face selector requires a sketch support");
             if (support != null && (axis == null || node.field("plane") != null || data.datum_plane != null
-              || node.field("x") != null || node.field("y") != null || node.field("z") != null))
+              || node.field("x") != null || node.field("y") != null || node.field("z") != null)) {
               throw new ParametricError("An attached sketch requires face_axis and cannot specify a fixed plane or origin");
+            }
             final attachment = if (support != null && axis != null) {
               final normal = resolveVector(axis, 'constrained "$path" face_axis');
               final source = compileByRef(support, 'constrained "$path" support');
@@ -330,7 +335,9 @@ class DocumentHxonCompiler {
               {
                 source: source, recipe: recipe, x: cadkit.sketch.FaceWorkplane.xForNormal(normal)
               };
-            } else null;
+            } else {
+              null;
+            }
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw new ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
@@ -727,28 +734,34 @@ class DocumentHxonCompiler {
         }
       };
 
-      if (producer == null) for (rec in nodesInOrder) compileRecord(rec);
-      else cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair")));
+      if (producer == null) {
+        for (rec in nodesInOrder) compileRecord(rec);
+      }
+      else {
+        cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair")));
+      }
 
-      if (producer == null) for (bodyInfo in bodyNodes) {
-        final bodyData = bodyInfo.body;
-        if (!bodyData.active) continue;
-        final bodyLabel = labelOf(bodyData.header);
-        var lastBodySolid:Null<Feature> = null;
-        for (featPath in bodyInfo.featurePaths) {
-          if (compiledSolids.exists(featPath)) {
-            final entry = entriesByPath.get(featPath);
-            if (entry != null) lastBodySolid = entry.outputFeature;
+      if (producer == null) {
+        for (bodyInfo in bodyNodes) {
+          final bodyData = bodyInfo.body;
+          if (!bodyData.active) continue;
+          final bodyLabel = labelOf(bodyData.header);
+          var lastBodySolid:Null<Feature> = null;
+          for (featPath in bodyInfo.featurePaths) {
+            if (compiledSolids.exists(featPath)) {
+              final entry = entriesByPath.get(featPath);
+              if (entry != null) lastBodySolid = entry.outputFeature;
+            }
           }
-        }
-        final bodyOutName = bodyData.output;
-        final bodyOut = bodyOutName != null
-          ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
-          : lastBodySolid;
-        if (bodyOut != null) {
-          final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut));
-          final bodyId = bodyData.header.id;
-          if (bodyId != null) elementsByBodyId.set(bodyId, element);
+          final bodyOutName = bodyData.output;
+          final bodyOut = bodyOutName != null
+            ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
+            : lastBodySolid;
+          if (bodyOut != null) {
+            final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut));
+            final bodyId = bodyData.header.id;
+            if (bodyId != null) elementsByBodyId.set(bodyId, element);
+          }
         }
       }
 
@@ -763,12 +776,16 @@ class DocumentHxonCompiler {
       cadDoc.recompute();
       checkSolidOperations(entriesByPath, id -> building = id);
       building = null;
-      for (sketch in projectedSketches)
-        for (edge in sketch.externals())
+      for (sketch in projectedSketches) {
+        for (edge in sketch.externals()) {
           if (edge.state == "dangling") {
-            for (entry in entriesByPath) if (entry.outputFeature == sketch) building = entry.blockId ?? entry.path;
+            for (entry in entriesByPath) {
+              if (entry.outputFeature == sketch) building = entry.blockId ?? entry.path;
+            }
             throw new ParametricError('projectEdge #${edge.id}: ${edge.message}');
           }
+        }
+      }
       return Ok({
         document: cadDoc,
         hasProjections: projectedSketches.length > 0,
@@ -782,9 +799,10 @@ class DocumentHxonCompiler {
     } catch (error:Exception) {
       if (error is RecomputeError) {
         final failed = error.feature.toInt();
-        for (entry in entriesByPath)
+        for (entry in entriesByPath) {
           if (entry.outputFeature.id.toInt() == failed || entry.editableFeature.id.toInt() == failed)
             building = entry.blockId ?? entry.path;
+        }
       }
       if (!cadDoc.isClosed()) cadDoc.close();
       final owner = building;
@@ -794,7 +812,7 @@ class DocumentHxonCompiler {
   }
 
   /** A successful kernel operation can still miss the body or create a detached solid. */
-  static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:String->Void):Void {
+  static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:(String) -> Void):Void {
     for (entry in entries) {
       final feature = entry.outputFeature;
       if (feature.active && (entry.kind == "loft" || entry.kind == "sweep")) {
@@ -819,9 +837,10 @@ class DocumentHxonCompiler {
       if (!hole && !pocket && count > before.subshapeCount(CadKit.ShapeKind.Solid))
         throw new ParametricError("The pad must join the supporting solid");
       final change = after.volume() - before.volume();
-      if (!Math.isFinite(change) || ((hole || pocket) ? change >= 0 : change <= 0))
+      if (!Math.isFinite(change) || ((hole || pocket) ? change >= 0 : change <= 0)) {
         throw new ParametricError(hole
           ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
+      }
     }
   }
 
@@ -834,8 +853,9 @@ class DocumentHxonCompiler {
       owner:String, ?edges:Array<cadkit.parametric.DocumentHxonSchema.HxonPartEdge>):Null<SelectionRecipe> {
     if (edges != null && edges.length > 0) {
       if (name != null || geometry != null || parallel != null || position != null || axis != null
-        || (expectedCount != null && expectedCount != edges.length))
+        || (expectedCount != null && expectedCount != edges.length)) {
         throw new ParametricError('$owner has conflicting edge selectors or count');
+      }
       return new SelectionSet([for (edge in edges) {
         if (edge.header.id == null) throw new ParametricError("Assign a persistent ID to each edge");
         HxonEdgeSelector.recipe(edge.edge_name, edge.edge_geometry);
@@ -872,7 +892,7 @@ class DocumentHxonCompiler {
     return HxonPartGraph.offsetPlane(base, x, y, z);
 
   static function compileDatumPlane(data:cadkit.parametric.DocumentHxonSchema.HxonPartDatumPlane,
-      node:Block, path:String, mmPerUnit:Float, cadDoc:Document,
+      node:Block, _path:String, mmPerUnit:Float, cadDoc:Document,
       compileRefId:(String, String) -> FeatureId,
       datumPlaneByRef:(String, String) -> Plane):Plane {
     final owner = 'datumPlane "${labelOf(data.header)}"';
@@ -903,7 +923,7 @@ class DocumentHxonCompiler {
     }
     final k = kFactor ?? 0.44;
     return new SheetMaterial(materialId, thickness, new KFactorTable([0], [k]), null,
-      def == null ? null : def.mechanical, 1.0, 0.5, grainAngle);
+      def?.mechanical, 1.0, 0.5, grainAngle);
   }
 
   static function parseLengthSpec(value:String):LengthSpec return switch value {
@@ -942,7 +962,7 @@ class DocumentHxonCompiler {
   }
 
   static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
-      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T>
+      children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T>
     return HxonPartGraph.featureIndex(root, bodies, children, header);
 
   static function headerPath(header:BlockHeader):String return HxonPartGraph.headerPath(header);

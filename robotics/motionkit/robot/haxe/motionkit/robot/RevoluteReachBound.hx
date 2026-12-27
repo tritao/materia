@@ -28,11 +28,13 @@ class RevoluteReachBound {
     var link = group.flangeLink;
     while (link != group.rootLink) {
       var parent:Null<Joint> = null;
-      for (joint in group.robot.joints) if (joint.child.id == link) {
-        if (parent != null) return null;
-        parent = joint;
+      for (joint in group.robot.joints) {
+        if (joint.child.id == link) {
+          if (parent != null) return null;
+          parent = joint;
+        }
       }
-      if (parent == null || path.indexOf(parent) >= 0) return null;
+      if (parent == null || path.contains(parent)) return null;
       switch parent.type {
         case Fixed | Revolute | Continuous:
         default:
@@ -83,12 +85,14 @@ class RevoluteReachBound {
         radius = Math.min(radius, Math.sqrt(planar * planar + axial * axial) + positionError + remaining);
       }
     }
-    for (frame in group.robot.frames) if (frame.id == group.flangeFrame) {
-      var rootToTcp = zero.compose(Transform3.fromArrays(frame.position, frame.rotation)).compose(group.flangeTTcp);
-      return new RevoluteReachBound(centre,
-        radius,
-        rootToTcp.inverse().transformPointVec(pivots[pivots.length - 1]),
-        path.length + 1);
+    for (frame in group.robot.frames) {
+      if (frame.id == group.flangeFrame) {
+        var rootToTcp = zero.compose(Transform3.fromArrays(frame.position, frame.rotation)).compose(group.flangeTTcp);
+        return new RevoluteReachBound(centre,
+          radius,
+          rootToTcp.inverse().transformPointVec(pivots[pivots.length - 1]),
+          path.length + 1);
+      }
     }
     return null;
   }

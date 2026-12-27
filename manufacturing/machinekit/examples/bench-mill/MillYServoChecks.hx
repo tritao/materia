@@ -36,19 +36,29 @@ class MillYServoChecks {
   }
   public static function main():Void {
     checkDetailedBlockSection();
-    if (std.process.Environment.arguments().indexOf("--preview-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--preview-only")) {
       var bytes = preview(), decoded = SceneArtifact.decode(bytes), found = false;
-      for (part in decoded.parts) if (part.id == "xyStage/screwY") {
-        if (part.threads == null || part.threads.length != 1) throw "Y screw lost cosmetic thread metadata";
-        var thread = part.threads[0];
-        if (Math.abs(thread.origin[2] - 51) > 1e-5
-          || thread.length <= 0) throw "Thread texture includes a machined end";
-        found = true;
+      for (part in decoded.parts) {
+        if (part.id == "xyStage/screwY") {
+          if (part.threads == null || part.threads.length != 1) throw "Y screw lost cosmetic thread metadata";
+          var thread = part.threads[0];
+          if (Math.abs(thread.origin[2] - 51) > 1e-5
+            || thread.length <= 0) {
+            throw "Thread texture includes a machined end";
+          }
+          found = true;
+        }
       }
       if (!found) throw "Missing selected Y screw";
       var detailed = 0;
-      for (part in decoded.parts) for (axis in ["X",
-        "Y"]) for (i in 0...4) if (part.id == 'xyStage/block$axis$i') detailed++;
+      for (part in decoded.parts) {
+        for (axis in ["X",
+          "Y"]) {
+          for (i in 0...4) {
+            if (part.id == 'xyStage/block$axis$i') detailed++;
+          }
+        }
+      }
       if (detailed != 8) throw "Mill preview lost detailed carriage blocks";
       var root = std.process.Environment.variable("MATERIA_ROOT");
       std.fs.Files.write(root + "/manufacturing/machinekit/examples/bench-mill/build/y-servo/mill-y-servo.mtrg",
@@ -85,13 +95,17 @@ class MillYServoChecks {
       rows.push({pair: label, intersectionMm3: v});
       check(v < 1e-5, label + ": " + v + " mm3");
     }
-    for (axis in ["X", "Y"]) for (i in 0...4) for (j in i + 1...4) {
-      var a = 'block$axis$i', b = 'block$axis$j';
-      overlap(stage.component(a),
-        requirePose(poses, a),
-        stage.component(b),
-        requirePose(poses, b),
-        'Detailed $a/$b');
+    for (axis in ["X", "Y"]) {
+      for (i in 0...4) {
+        for (j in i + 1...4) {
+          var a = 'block$axis$i', b = 'block$axis$j';
+          overlap(stage.component(a),
+            requirePose(poses, a),
+            stage.component(b),
+            requirePose(poses, b),
+            'Detailed $a/$b');
+        }
+      }
     }
     var drive = [
       "motorMountY",
@@ -103,11 +117,15 @@ class MillYServoChecks {
       "fixedPedestalY",
       "floatingPedestalY"
     ];
-    for (id in drive) for (other in frame.components()) overlap(stage.component(id),
-      requirePose(poses, id),
-      other.component,
-      requirePose(framePoses, other.id),
-      id + "/frame/" + other.id);
+    for (id in drive) {
+      for (other in frame.components()) {
+        overlap(stage.component(id),
+          requirePose(poses, id),
+          other.component,
+          requirePose(framePoses, other.id),
+          id + "/frame/" + other.id);
+      }
+    }
     for (pair in [
       ["motorMountY", "motorY"],
       ["motorMountY", "screwY"],
@@ -117,36 +135,44 @@ class MillYServoChecks {
       ["floatingBearingY", "floatingPedestalY"],
       ["couplingY", "screwY"],
       ["couplingY", "motorShaftY"]
-    ]) overlap(stage.component(pair[0]),
-      requirePose(poses, pair[0]),
-      stage.component(pair[1]),
-      requirePose(poses, pair[1]),
-      pair[0] + "/" + pair[1]);
+    ]) {
+      overlap(stage.component(pair[0]),
+        requirePose(poses, pair[0]),
+        stage.component(pair[1]),
+        requirePose(poses, pair[1]),
+        pair[0] + "/" + pair[1]);
+    }
     println("Selected Y drive/frame and installed interfaces passed");
     // Straight key approaches, with the rear hatch removed for motor access.
     // Nominal receiving threads are intentional engagement, not clearance failures.
     var access:Array<{id:String, part:Part}> = [];
-    for (station in [24.0, 40]) access.push({
-      id: "coupling key " + station,
-      part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.yScrewZ + 12.6, l.yScrewZ + 42.6, 0,
-        l.yMotorFace - station))
-    });
-    for (m in stage.components()) if (m.id.startsWith("mountYBolt") || m.id.startsWith("bearingBoltYfloating")
-      || m.id.startsWith("seatYAnchor")) {
-      var p = requirePose(poses, m.id);
+    for (station in [24.0, 40]) {
       access.push({
-        id: m.id,
-        part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y))
+        id: "coupling key " + station,
+        part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(2.5, l.yScrewZ + 12.6, l.yScrewZ + 42.6, 0,
+          l.yMotorFace - station))
       });
+    }
+    for (m in stage.components()) {
+      if (m.id.startsWith("mountYBolt") || m.id.startsWith("bearingBoltYfloating")
+        || m.id.startsWith("seatYAnchor")) {
+        var p = requirePose(poses, m.id);
+        access.push({
+          id: m.id,
+          part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y))
+        });
+      }
     }
     var mounting = l.yMotor.mounting();
     if (mounting == null) throw "Missing Y motor mounting flange";
     final flangeThickness = mounting.flangeThickness;
-    for (hole in mounting.holes) access.push({
-      id: "motor key " + hole.x + "/" + hole.y,
-      part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(hole.x,
-        l.yMotorFace + flangeThickness + 5.1, l.yScrewZ + hole.y), Vector.Y(), 2.5, 0, 30))
-    });
+    for (hole in mounting.holes) {
+      access.push({
+        id: "motor key " + hole.x + "/" + hole.y,
+        part: machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(hole.x,
+          l.yMotorFace + flangeThickness + 5.1, l.yScrewZ + hole.y), Vector.Y(), 2.5, 0, 30))
+      });
+    }
     for (tool in access) {
       var toolBox = PosedParts.boxOf(tool.part);
       for (m in frame.components()) {
@@ -180,12 +206,20 @@ class MillYServoChecks {
     for (travel in [-l.yHalfTravel, 0, l.yHalfTravel]) {
       state.setJoint("y", travel);
       state.forwardKinematics();
-      for (m in stage.components()) if (!MillXYStageIntegrity.yFixed(m.id)) for (id in drive) if (id != "screwY"
-        || m.id != "nutY") overlap(m.component,
-        state.worldPose(m.id),
-        stage.component(id),
-        state.worldPose(id),
-        'Y=$travel ${m.id}/$id');
+      for (m in stage.components()) {
+        if (!MillXYStageIntegrity.yFixed(m.id)) {
+          for (id in drive) {
+            if (id != "screwY"
+              || m.id != "nutY") {
+              overlap(m.component,
+                state.worldPose(m.id),
+                stage.component(id),
+                state.worldPose(id),
+                'Y=$travel ${m.id}/$id');
+            }
+          }
+        }
+      }
       check(Math.abs(state.joint("screwY-turn") + travel * 2 * Math.PI / 5) < 1e-6, "Signed 5 mm lead preserved");
       check(Math.abs(state.worldPose("motorY").y - l.yMotorFace) < 1e-6, "Motor remains fixed");
       check(Math.abs(state.worldPose("saddle").y - (l.centreY - travel)) < 1e-6, "Configured Y travel preserved");

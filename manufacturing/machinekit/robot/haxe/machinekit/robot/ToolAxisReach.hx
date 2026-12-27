@@ -4,7 +4,7 @@ import materia.assembly.AssemblyFrames;
 /** Design-only reach check for a named TCP and axis, with joint limits and free roll. */
 class ToolAxisReach {
   /** Weight of one unit of direction error against one millimetre of position error. */
-  static inline var DIRECTION_WEIGHT:Float = 200;
+  static inline final DIRECTION_WEIGHT:Float = 200;
 
   /** The joint values that put the tip on `target` with the wire along `direction`, or null. */
   public static function solve(state:AssemblyState,
@@ -18,13 +18,17 @@ class ToolAxisReach {
       ?xDirection:{x:Float, y:Float, z:Float},
       ?residualTolerance:Float):Null<Array<Float>> {
     if (residualTolerance != null && (!Math.isFinite(residualTolerance)
-      || residualTolerance <= 0)) throw "Tool reach residual tolerance must be finite and positive";
+      || residualTolerance <= 0)) {
+      throw "Tool reach residual tolerance must be finite and positive";
+    }
     var q = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, seed[j]))];
     var residual = evaluate(state, joints, q, target, direction, occurrence, connector, xDirection);
     var damping = 1.0;
     for (_ in 0...120) {
       if (norm(residual)
-        < (residualTolerance == null ? (xDirection == null ? 0.05 : 0.005) : residualTolerance)) return q;
+        < (residualTolerance ?? (xDirection == null ? 0.05 : 0.005))) {
+        return q;
+      }
       var jacobian:Array<Array<Float>> = [];
       for (j in 0...joints.length) {
         var step = q.copy();
@@ -54,10 +58,12 @@ class ToolAxisReach {
         q = next;
         residual = nextResidual;
         damping = Math.max(1e-6, damping * 0.5);
-      } else damping *= 4;
+      } else {
+        damping *= 4;
+      }
     }
     return norm(residual)
-      < (residualTolerance == null ? (xDirection == null ? 0.5 : 0.005) : residualTolerance) ? q : null;
+      < (residualTolerance ?? (xDirection == null ? 0.5 : 0.005)) ? q : null;
   }
 
   /** Full socket orientation, including roll; the free-axis solver's existing tolerance is unchanged. */
@@ -119,7 +125,9 @@ class ToolAxisReach {
     var n = matrix.length;
     for (column in 0...n) {
       var pivot = column;
-      for (row in column + 1...n) if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
+      for (row in column + 1...n) {
+        if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
+      }
       var swap = matrix[column];
       matrix[column] = matrix[pivot];
       matrix[pivot] = swap;

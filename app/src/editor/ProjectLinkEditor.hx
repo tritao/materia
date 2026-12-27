@@ -60,9 +60,9 @@ class ProjectLinkEditor implements Observable {
   }
 
   public function build(project:DesignProject, link:ProjectLink, files:Null<SceneFileDialogs>,
-      apply:ProjectEdit->Void):View {
+      apply:(ProjectEdit) -> Void):View {
     final rows:Array<Keyed> = [];
-    function button(key:String, title:String, click:Void->Void):Void {
+    function button(key:String, title:String, click:() -> Void):Void {
       final style = new LayoutStyle();
       style.width = LayoutAxis.grow();
       rows.push(new Keyed(key, new Button(title, style, click)));

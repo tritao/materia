@@ -14,10 +14,10 @@ import machinekit.component.ComponentRecipeSupport as P;
  */
 class MillZCounterbalance extends MachineComponent implements machinekit.fluid.CounterbalanceSpec {
   /** Square barrel profile over the bore, mm (ISO 15552 Ø50 class). */
-  public static inline var WALL:Float = 7;
-  public static inline var END_CAPS:Float = 60;
-  public static inline var LUG:Float = 30;
-  public static inline var PISTON:Float = 10;
+  public static inline final WALL:Float = 7;
+  public static inline final END_CAPS:Float = 60;
+  public static inline final LUG:Float = 30;
+  public static inline final PISTON:Float = 10;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
 
@@ -43,8 +43,9 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
     var v = P.resolve(parameters(), values);
     role = v.token("role");
     if (v.number("rod") >= v.number("bore") - 10 || v.number("footY") <= v.number("bore") / 2 + WALL
-      || v.number("lugY") <= v.number("rod") / 2)
+      || v.number("lugY") <= v.number("rod") / 2) {
       throw "Counterbalance rod, foot and lug must fit their cylinder";
+    }
     super("Z-COUNTERBALANCE-D" + v.number("bore") + "-S" + v.number("stroke") + "-" + role.toUpperCase(),
       role == "barrel"
       ? 'Pneumatic counterbalance cylinder Ø${v.number("bore")} × ${v.number("stroke")} — assumed class'
@@ -69,7 +70,7 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
   public function barrelLength():Float return parameterNumber("stroke") + END_CAPS + PISTON;
 
   /** Rod from the lug's lower face to the piston, which sits at the barrel's top cap when the rod is fully in: the
-	 * barrel stands `gap` above the lug's top at the carriage's top stop. */
+   * barrel stands `gap` above the lug's top at the carriage's top stop. */
   public function rodLength(gap:Float):Float return LUG + gap + barrelLength() - END_CAPS / 2;
 
   override public function componentType():Null<ComponentType> return recipeType();

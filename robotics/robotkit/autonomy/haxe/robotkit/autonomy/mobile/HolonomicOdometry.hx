@@ -30,7 +30,9 @@ class HolonomicOdometry {
 
   public function new(wheelJoints:Array<Int>, wheelRadius:Float, baseRadius:Float, ?initialPose:Pose2) {
     if (wheelJoints == null
-      || wheelJoints.length != 3) throw "Holonomic odometry requires exactly three wheel joint indices";
+      || wheelJoints.length != 3) {
+      throw "Holonomic odometry requires exactly three wheel joint indices";
+    }
     var seen = new Map<Int, Bool>();
     for (joint in wheelJoints) {
       if (joint < 0) throw "Holonomic odometry wheel joint indices must be non-negative";
@@ -38,12 +40,14 @@ class HolonomicOdometry {
       seen.set(joint, true);
     }
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0 || !Math.isFinite(baseRadius)
-      || baseRadius <= 0.0) throw "Holonomic odometry dimensions must be finite and positive";
+      || baseRadius <= 0.0) {
+      throw "Holonomic odometry dimensions must be finite and positive";
+    }
     this.wheelJoints = wheelJoints.copy();
     this.wheelRadius = wheelRadius;
     this.baseRadius = baseRadius;
     wheelAngles = [for (i in 0...3) Math.PI * 0.5 + i * (Math.PI * 2.0 / 3.0)];
-    pose = initialPose == null ? new Pose2() : initialPose;
+    pose = initialPose ?? new Pose2();
   }
 
   /** Updates and returns odometry from an immutable RobotSnapshot. */
@@ -88,7 +92,7 @@ class HolonomicOdometry {
   public function current():Pose2 return pose;
 
   public function reset(?newPose:Pose2):Void {
-    pose = newPose == null ? new Pose2() : newPose;
+    pose = newPose ?? new Pose2();
     previousPositions = null;
     previousTimestamp = null;
     previousClock = null;

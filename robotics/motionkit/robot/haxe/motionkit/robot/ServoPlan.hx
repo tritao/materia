@@ -29,17 +29,22 @@ class ServoPlanOptions {
 
   public function new(modelRevision:Int64,
       calibrationRevision:Int64,
-      ?leadSeconds:Float = 0.04,
+      leadSeconds:Float = 0.04,
       ?accelerationLimits:Array<Float>,
       ?velocityLimits:Array<Float>) {
     if (!(leadSeconds > 0.0) || !Math.isFinite(leadSeconds)) throw "Servo plan lead must be positive";
-    for (values in [accelerationLimits, velocityLimits]) if (values != null) for (limit in values)
-      if (!(limit > 0.0) || !Math.isFinite(limit)) throw "Servo planning caps must be finite and positive";
+    for (values in [accelerationLimits, velocityLimits]) {
+      if (values != null) {
+        for (limit in values) {
+          if (!(limit > 0.0) || !Math.isFinite(limit)) throw "Servo planning caps must be finite and positive";
+        }
+      }
+    }
     this.modelRevision = modelRevision;
     this.calibrationRevision = calibrationRevision;
     this.leadSeconds = leadSeconds;
-    this.accelerationLimits = accelerationLimits == null ? null : accelerationLimits.copy();
-    this.velocityLimits = velocityLimits == null ? null : velocityLimits.copy();
+    this.accelerationLimits = accelerationLimits?.copy();
+    this.velocityLimits = velocityLimits?.copy();
   }
 }
 
@@ -81,19 +86,22 @@ class ServoPlan {
     this.jointCount = jointCount;
     indices = manipulator.jointIndices();
     if ((options.velocityLimits != null && options.velocityLimits.length != indices.length)
-      || (options.accelerationLimits != null && options.accelerationLimits.length != indices.length))
+      || (options.accelerationLimits != null && options.accelerationLimits.length != indices.length)) {
       throw "Servo planning caps must match the motion group";
+    }
     accelerationLimits = [];
     velocityLimits = [];
     for (k in 0...indices.length) {
       var bound = manipulator.group.limitsOf(k);
-      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : bound.velocity;
+      var speed = bound.velocity ?? Math.POSITIVE_INFINITY;
       if (options.velocityLimits != null) speed = Math.min(speed, options.velocityLimits[k]);
       velocityLimits.push(speed);
       var limit = bound.maxAcceleration;
-      if (options.accelerationLimits != null) limit = limit == null
-        ? options.accelerationLimits[k] : Math.min(limit,
-        options.accelerationLimits[k]);
+      if (options.accelerationLimits != null) {
+        limit = limit == null
+          ? options.accelerationLimits[k] : Math.min(limit,
+          options.accelerationLimits[k]);
+      }
       if (limit == null || !(limit > 0.0)) throw 'Servo plans need an acceleration limit on arm joint $k';
       accelerationLimits.push(0.999 * limit);
     }
@@ -128,7 +136,7 @@ class ServoPlan {
     var target = [for (_ in 0...jointCount) 0.0];
     for (k in 0...indices.length) target[indices[k]] = velocity[k];
     var t = Int64.toFloat(durationNs) * 1e-9;
-    var coefficients = [for (j in 0...jointCount)[
+    var coefficients = [for (j in 0...jointCount) [
       endPosition[j],
       endVelocity[j],
       0.5 * (target[j] - endVelocity[j]) / t
@@ -164,7 +172,9 @@ class ServoPlan {
       endVelocity[j] = c[1] + 2.0 * c[2] * t;
       endAcceleration[j] = 2.0 * c[2];
     }
-    if (plan.endsAtRest) for (j in 0...jointCount) endVelocity[j] = 0.0;
+    if (plan.endsAtRest) {
+      for (j in 0...jointCount) endVelocity[j] = 0.0;
+    }
     endNs = endNs + segment.durationNs;
     streaming = true;
     endedAtRest = plan.endsAtRest;

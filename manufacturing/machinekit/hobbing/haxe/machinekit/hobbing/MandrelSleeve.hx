@@ -26,7 +26,9 @@ class MandrelSleeve extends MachineComponent {
     var v = P.resolve(parameters(), overrides);
     super("MANDREL-SLEEVE", "Hydraulic mandrel sleeve (assumed)", "steel", false, v);
     if (parameterNumber("wall") <= 0 || parameterNumber("outside") <= 2 * parameterNumber("wall")
-      || parameterNumber("height") <= 0) throw "invalid mandrel sleeve";
+      || parameterNumber("height") <= 0) {
+      throw "invalid mandrel sleeve";
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addFacet(new EngineeringMetadata(v));
     addFacet(machinekit.motion.PrecisionErrors.fromValues(v, []));

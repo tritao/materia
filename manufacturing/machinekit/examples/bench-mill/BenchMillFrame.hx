@@ -24,7 +24,7 @@ class BenchMillFrame extends MillFrame {
       ?zAxis:MillZAxisLayout,
       ?xyAxis:MillXYStageLayout,
       ?casting:MillCastingDetails):BenchMillFrame {
-    var chosen = casting == null ? new MillCastingDetails() : casting;
+    var chosen = casting ?? new MillCastingDetails();
     var sizing = MillCastingSizing.fitted(layout, chosen, zAxis, xyAxis);
     var source = new MillCastingSource(layout, chosen, sizing, zAxis, xyAxis);
     return new BenchMillFrame(layout, source, chosen, zAxis, xyAxis);
@@ -60,35 +60,43 @@ private class MillCastingSource extends MachineAssembly {
       sizing.columnPostCure,
       liftingPoints(columnInserts));
     group("Bed and column");
-    if (l.footPockets) for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var id = corner(sx, sy);
-      base.withGroup(MineralFoundation.purposeGroup(InsertRole.LevelingSeat), () -> {
-        base.addComponent('foot$id',
-          machinekit.structural.LevelingFoot.of(Plate(details.footPlateSide,
-          details.footPlateSide,
-          details.footPlateThickness,
-          details.levelingClearanceDiameter)),
-          F.translation(sx * (l.baseWidth / 2 - l.wall),
-          (sy < 0 ? l.front + details.footEndSetback : l.rear - details.footEndSetback) - l.baseCentreY,
-          details.footRoof - details.footPlateThickness));
-      });
+    if (l.footPockets) {
+      for (sx in [-1, 1]) {
+        for (sy in [-1, 1]) {
+          var id = corner(sx, sy);
+          base.withGroup(MineralFoundation.purposeGroup(InsertRole.LevelingSeat), () -> {
+            base.addComponent('foot$id',
+              machinekit.structural.LevelingFoot.of(Plate(details.footPlateSide,
+              details.footPlateSide,
+              details.footPlateThickness,
+              details.levelingClearanceDiameter)),
+              F.translation(sx * (l.baseWidth / 2 - l.wall),
+              (sy < 0 ? l.front + details.footEndSetback : l.rear - details.footEndSetback) - l.baseCentreY,
+              details.footRoof - details.footPlateThickness));
+          });
+        }
+      }
     }
     include("base", base, F.translation(0, l.baseCentreY, 0));
-    if (l.footPockets) for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var id = corner(sx, sy);
-      addComponent('levelingFoot$id', machinekit.structural.LevelingFoot.of(details.levelingFoot));
-      addMate('leveling-foot-$id', "fixed", 'base/foot$id', "mount", 'levelingFoot$id', "mount");
-      var thread = details.levelingThread;
-      addComponent('footSupportNut$id',
-        machinekit.structural.LevelingFoot.of(Nut(Hexagon(details.footNutAcrossFlats),
-        details.footSupportNutHeight,
-        thread)));
-      addMate('foot-support-$id', "fixed", 'base/foot$id', "mount", 'footSupportNut$id', "top");
-      addComponent('footLockNut$id',
-        machinekit.structural.LevelingFoot.of(Nut(Hexagon(details.footNutAcrossFlats),
-        details.footLockNutHeight,
-        thread)));
-      addMate('foot-lock-$id', "fixed", 'footSupportNut$id', "mount", 'footLockNut$id', "top");
+    if (l.footPockets) {
+      for (sx in [-1, 1]) {
+        for (sy in [-1, 1]) {
+          var id = corner(sx, sy);
+          addComponent('levelingFoot$id', machinekit.structural.LevelingFoot.of(details.levelingFoot));
+          addMate('leveling-foot-$id', "fixed", 'base/foot$id', "mount", 'levelingFoot$id', "mount");
+          var thread = details.levelingThread;
+          addComponent('footSupportNut$id',
+            machinekit.structural.LevelingFoot.of(Nut(Hexagon(details.footNutAcrossFlats),
+            details.footSupportNutHeight,
+            thread)));
+          addMate('foot-support-$id', "fixed", 'base/foot$id', "mount", 'footSupportNut$id', "top");
+          addComponent('footLockNut$id',
+            machinekit.structural.LevelingFoot.of(Nut(Hexagon(details.footNutAcrossFlats),
+            details.footLockNutHeight,
+            thread)));
+          addMate('foot-lock-$id', "fixed", 'footSupportNut$id', "mount", 'footLockNut$id', "top");
+        }
+      }
     }
 
     for (side in ["Left", "Right"]) {
@@ -96,12 +104,14 @@ private class MillCastingSource extends MachineAssembly {
       column.addMemberConnector(id,
         "railSeat",
         F.compose(F.translation(0, l.zRailStart + l.zRailLength / 2 - stripCentre, 0), top));
-      if (zAxis != null) for (end in ["Lower", "Upper"]) {
-        var centre = end
-          == "Lower" ? details.zBearingAnchorOffset : l.zRailStart + l.zRailLength + details.zBearingAnchorOffset;
-        var region = F.translation(0, centre - stripCentre, 0);
-        column.addMemberConnector(id, 'bearing$end', region);
-        column.addMemberConnector(id, 'bearing${end}Face', F.compose(region, top));
+      if (zAxis != null) {
+        for (end in ["Lower", "Upper"]) {
+          var centre = end
+            == "Lower" ? details.zBearingAnchorOffset : l.zRailStart + l.zRailLength + details.zBearingAnchorOffset;
+          var region = F.translation(0, centre - stripCentre, 0);
+          column.addMemberConnector(id, 'bearing$end', region);
+          column.addMemberConnector(id, 'bearing${end}Face', F.compose(region, top));
+        }
       }
     }
     include("column", column, F.translation(0, l.columnCentreY, l.columnMountPlane));
@@ -112,22 +122,24 @@ private class MillCastingSource extends MachineAssembly {
       "baseSeat",
       F.compose(F.inverse(first.pose), F.axial(firstFixing.x, firstFixing.y, -l.columnJointGapMm)));
     addMate("column-on-base", "fixed", "base/columnLeftFront", "top", "column/footLeftFront", "baseSeat");
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var id = corner(sx, sy), anchor = columnInserts.filter(row -> row.id == 'foot$id')[0];
-      var bolt = 'columnBolt$id';
-      var fixing = sourceHolePoint(anchor, "fixing", true);
-      addComponent(bolt,
-        machinekit.standard.SocketHeadCapScrew.metric(details.columnAnchorThread.thread.designation,
-        details.columnBoltLengthIncrement
-        * Math.ceil((l.insertThickness + l.columnJointGapMm
-        + machinekit.design.ThreadedHolePolicy.resolve(details.columnAnchorThread.thread,
-        C45Bright).minEngagement) / details.columnBoltLengthIncrement),
-        machinekit.standard.PropertyClass.Steel88));
-      addMemberConnector('column/foot$id',
-        "boltSeat",
-        F.compose(F.inverse(anchor.pose), F.translation(fixing.x, fixing.y, fixing.z)));
-      addMemberConnector(bolt, "seat", F.identity());
-      addMate('column-clamp-$id', "fixed", 'column/foot$id', "boltSeat", bolt, "seat");
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        var id = corner(sx, sy), anchor = columnInserts.filter(row -> row.id == 'foot$id')[0];
+        var bolt = 'columnBolt$id';
+        var fixing = sourceHolePoint(anchor, "fixing", true);
+        addComponent(bolt,
+          machinekit.standard.SocketHeadCapScrew.metric(details.columnAnchorThread.thread.designation,
+          details.columnBoltLengthIncrement
+          * Math.ceil((l.insertThickness + l.columnJointGapMm
+          + machinekit.design.ThreadedHolePolicy.resolve(details.columnAnchorThread.thread,
+          C45Bright).minEngagement) / details.columnBoltLengthIncrement),
+          machinekit.standard.PropertyClass.Steel88));
+        addMemberConnector('column/foot$id',
+          "boltSeat",
+          F.compose(F.inverse(anchor.pose), F.translation(fixing.x, fixing.y, fixing.z)));
+        addMemberConnector(bolt, "seat", F.identity());
+        addMate('column-clamp-$id', "fixed", 'column/foot$id', "boltSeat", bolt, "seat");
+      }
     }
     if (l.columnJointGapMm > 0) {
       var joint:materia.casting.FoundationJoint = {
@@ -142,49 +154,55 @@ private class MillCastingSource extends MachineAssembly {
         anchors: [],
         cureBeforeTorque: true
       };
-      for (sx in [-1, 1]) for (sy in [-1, 1]) {
-        var id = corner(sx, sy), lower = "base/column" + id, upper = "column/foot" + id;
-        joint.seats.push({
-          id: id,
-          lower: {member: lower, feature: "joint-seat"},
-          upper: {member: upper, feature: "joint-seat"}
-        });
-        joint.anchors.push({
-          id: id,
-          screw: "columnBolt" + id,
-          target: {member: lower, feature: "fixing"},
-          through: [{member: upper, feature: "fixing"}]
-        });
-        if (sx > 0 && sy > 0) continue;
-        var row = columnInserts.filter(row -> row.id == "foot" + id)[0];
-        var hole = row.part.insertSpec().holes.filter(hole -> hole.id == "jack")[0];
-        var point = F.transformPoint(row.pose, hole.frame.x, hole.frame.y, hole.frame.z);
-        var length = details.columnBoltLengthIncrement
-          * Math.ceil((l.insertThickness + l.columnJointGapMm) / details.columnBoltLengthIncrement);
-        var screw = "columnJack" + id;
-        addComponent(screw,
-          machinekit.standard.SocketSetScrew.forThread(details.jointJackThread.thread.mating(), length),
-          F.translation(point.x, l.columnCentreY + point.y, l.railPlane + length));
-        addMemberConnector(upper,
-          "jackSeat",
-          F.compose(F.inverse(row.pose), F.translation(point.x, point.y, length - l.columnJointGapMm)));
-        addMemberConnector(screw, "nominalSeat", F.identity());
-        addMate("column-jack-" + id, "fixed", upper, "jackSeat", screw, "nominalSeat");
-        joint.jacks.push({
-          id: id,
-          screw: screw,
-          receiver: {member: upper, feature: "jack"},
-          bearing: {member: lower, feature: "joint-seat"}
-        });
+      for (sx in [-1, 1]) {
+        for (sy in [-1, 1]) {
+          var id = corner(sx, sy), lower = "base/column" + id, upper = "column/foot" + id;
+          joint.seats.push({
+            id: id,
+            lower: {member: lower, feature: "joint-seat"},
+            upper: {member: upper, feature: "joint-seat"}
+          });
+          joint.anchors.push({
+            id: id,
+            screw: "columnBolt" + id,
+            target: {member: lower, feature: "fixing"},
+            through: [{member: upper, feature: "fixing"}]
+          });
+          if (sx > 0 && sy > 0) continue;
+          var row = columnInserts.filter(row -> row.id == "foot" + id)[0];
+          var hole = row.part.insertSpec().holes.filter(hole -> hole.id == "jack")[0];
+          var point = F.transformPoint(row.pose, hole.frame.x, hole.frame.y, hole.frame.z);
+          var length = details.columnBoltLengthIncrement
+            * Math.ceil((l.insertThickness + l.columnJointGapMm) / details.columnBoltLengthIncrement);
+          var screw = "columnJack" + id;
+          addComponent(screw,
+            machinekit.standard.SocketSetScrew.forThread(details.jointJackThread.thread.mating(), length),
+            F.translation(point.x, l.columnCentreY + point.y, l.railPlane + length));
+          addMemberConnector(upper,
+            "jackSeat",
+            F.compose(F.inverse(row.pose), F.translation(point.x, point.y, length - l.columnJointGapMm)));
+          addMemberConnector(screw, "nominalSeat", F.identity());
+          addMate("column-jack-" + id, "fixed", upper, "jackSeat", screw, "nominalSeat");
+          joint.jacks.push({
+            id: id,
+            screw: screw,
+            receiver: {member: upper, feature: "jack"},
+            bearing: {member: lower, feature: "joint-seat"}
+          });
+        }
       }
       addDesignRequirement(machinekit.design.DesignRequirement.FoundationConnection("base-column-joint", joint));
     }
     exposeConnector("mount", "base/casting", "mount");
     for (id in ["railYLeft", "railYRight"]) exposeConnector(id, 'base/$id', "top");
     for (id in ["railZLeft", "railZRight"]) exposeConnector(id, 'column/$id', "railSeat");
-    for (sx in [-1, 1]) for (sy in [-1, 1]) exposeConnector('foot${corner(sx, sy)}',
-      'base/foot${corner(sx, sy)}',
-      "top");
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        exposeConnector('foot${corner(sx, sy)}',
+          'base/foot${corner(sx, sy)}',
+          "top");
+      }
+    }
   }
 
   public static function liftingPoints(rows:Array<CastInsertPlacement>):Array<materia.casting.CastingLiftingPoint> return [for (row in rows)
@@ -200,8 +218,9 @@ private class MillCastingSource extends MachineAssembly {
     var holes = insert.part.insertSpec().holes.filter(hole -> hole.id == id);
     if (holes.length != 1) throw "Expected one source hole: " + insert.id + "/" + id;
     var hole = holes[0];
-    if (exit && hole.extent != materia.casting
-      .InsertHole.HoleExtent.Through) throw "Clamping head requires a through-hole exit: " + insert.id + "/" + id;
+    if (exit && hole.extent != materia.casting.InsertHole.HoleExtent.Through) {
+      throw "Clamping head requires a through-hole exit: " + insert.id + "/" + id;
+    }
     return F.transformPoint(F.compose(insert.pose, hole.frame), 0, 0, exit ? hole.depth : 0);
   }
 
@@ -225,11 +244,13 @@ private class MillCastingSizing {
       ?xyAxis:MillXYStageLayout):MillCastingSizing {
     var sizes = details.anchorRule.allowedNominalDiametersMm.copy(), failures:Array<String> = [];
     std.Comparison.sort(sizes);
-    for (size in sizes) try {
-      return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
-    } catch (error:Exception) {
-      if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-      failures.push('$size' + " mm: " + '$error');
+    for (size in sizes) {
+      try {
+        return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
+      } catch (error:Exception) {
+        if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        failures.push('$size' + " mm: " + '$error');
+      }
     }
     throw "No declared common mill anchor thread fits the source: " + failures.join("; ");
   }
@@ -271,36 +292,42 @@ private class MillCastingSizing {
       {name: "right", low: (l.yRailSpacing + l.seatWidth) / 2, high: l.baseWidth / 2 - l.wall}
     ];
     var trough = l.yDriveTrough;
-    for (row in 0...2) for (pocket in pockets) {
-      if (trough != null && pocket.name == "centre") continue;
-      baseVoids.push(CastingFeaturePatterns.underside('underside-row-$row-${pocket.name}',
-        pocket.high - pocket.low,
-        pocketLength,
-        l.baseHeight - l.roof,
-        (pocket.low + pocket.high) / 2,
-        pocketFront + pocketLength / 2 + row * (pocketLength + l.wall) - l.baseCentreY));
+    for (row in 0...2) {
+      for (pocket in pockets) {
+        if (trough != null && pocket.name == "centre") continue;
+        baseVoids.push(CastingFeaturePatterns.underside('underside-row-$row-${pocket.name}',
+          pocket.high - pocket.low,
+          pocketLength,
+          l.baseHeight - l.roof,
+          (pocket.low + pocket.high) / 2,
+          pocketFront + pocketLength / 2 + row * (pocketLength + l.wall) - l.baseCentreY));
+      }
     }
-    if (trough != null) baseVoids.push(CastingFeaturePatterns.box("y-drive-trough",
-      ServiceOpening,
-      [CastingPatterns.face("body.y-min"), CastingPatterns.face("body.z-max")],
-      trough.width,
-      trough.rearY - l.front,
-      trough.depth,
-      0,
-      (l.front + trough.rearY) / 2 - l.baseCentreY,
-      l.baseHeight - trough.depth));
-    if (xyAxis != null) for (side in [-1, 1]) {
-      var shoulderOuter = (l.yRailSpacing + l.seatWidth) / 2 + details.shoulderClearance;
-      var width = l.baseWidth / 2 - shoulderOuter;
-      baseVoids.push(CastingFeaturePatterns.box('guide-shoulder-outside-$side',
-        InterfaceRecess,
-        [CastingPatterns.face(side < 0 ? "body.x-min" : "body.x-max"), CastingPatterns.face("body.z-max")],
-        width,
-        l.yRailLength,
-        details.shoulderDepth,
-        side * (shoulderOuter + width / 2),
-        l.yRailStart + l.yRailLength / 2 - l.baseCentreY,
-        l.baseHeight - details.shoulderDepth));
+    if (trough != null) {
+      baseVoids.push(CastingFeaturePatterns.box("y-drive-trough",
+        ServiceOpening,
+        [CastingPatterns.face("body.y-min"), CastingPatterns.face("body.z-max")],
+        trough.width,
+        trough.rearY - l.front,
+        trough.depth,
+        0,
+        (l.front + trough.rearY) / 2 - l.baseCentreY,
+        l.baseHeight - trough.depth));
+    }
+    if (xyAxis != null) {
+      for (side in [-1, 1]) {
+        var shoulderOuter = (l.yRailSpacing + l.seatWidth) / 2 + details.shoulderClearance;
+        var width = l.baseWidth / 2 - shoulderOuter;
+        baseVoids.push(CastingFeaturePatterns.box('guide-shoulder-outside-$side',
+          InterfaceRecess,
+          [CastingPatterns.face(side < 0 ? "body.x-min" : "body.x-max"), CastingPatterns.face("body.z-max")],
+          width,
+          l.yRailLength,
+          details.shoulderDepth,
+          side * (shoulderOuter + width / 2),
+          l.yRailStart + l.yRailLength / 2 - l.baseCentreY,
+          l.baseHeight - details.shoulderDepth));
+      }
     }
     if (xyAxis != null) {
       var start = xyAxis.yFloatingY + xyAxis.yFloatingDepth / 2 + xyAxis.clearance, end = l.yRailStart + l.yRailLength;
@@ -314,31 +341,35 @@ private class MillCastingSizing {
         (start + end) / 2 - l.baseCentreY,
         l.baseHeight - details.shoulderDepth));
     }
-    for (side in [-1, 1]) baseInserts.push(insert(side < 0 ? "railYLeft" : "railYRight",
-      l.seatWidth,
-      l.yRailLength,
-      l.insertThickness,
-      GuideSeat,
-      "Y guide seat",
-      [CastingPatterns.face("body.z-max")],
-      F.translation(side * l.yRailSpacing / 2,
-      l.yRailStart + l.yRailLength / 2 - l.baseCentreY,
-      l.railPlane - l.insertThickness),
-      details.precisionFinishingStockMm));
-    if (xyAxis != null) for (end in ["Fixed", "Floating"]) {
-      var fixed = end == "Fixed", y = fixed ? xyAxis.yFixedY : xyAxis.yFloatingY;
-      // The floating seat meets the existing recess end faces. Its finished
-      // plane and every mounting/fixture hole keep their source frame.
-      var seatDepth = fixed ? xyAxis.yFixedDepth : xyAxis.yFloatingDepth + 2 * xyAxis.clearance;
-      baseInserts.push(insert('driveY$end',
-        details.driveBearingSeatWidth,
-        seatDepth,
+    for (side in [-1, 1]) {
+      baseInserts.push(insert(side < 0 ? "railYLeft" : "railYRight",
+        l.seatWidth,
+        l.yRailLength,
         l.insertThickness,
-        BearingSeat,
-        "Y drive bearing seat",
-        [CastingPatterns.feature(fixed ? "rear-y-drive-seat" : "front-y-bearing-seat")],
-        F.translation(0, y - l.baseCentreY, xyAxis.yMountPlane - l.insertThickness),
+        GuideSeat,
+        "Y guide seat",
+        [CastingPatterns.face("body.z-max")],
+        F.translation(side * l.yRailSpacing / 2,
+        l.yRailStart + l.yRailLength / 2 - l.baseCentreY,
+        l.railPlane - l.insertThickness),
         details.precisionFinishingStockMm));
+    }
+    if (xyAxis != null) {
+      for (end in ["Fixed", "Floating"]) {
+        var fixed = end == "Fixed", y = fixed ? xyAxis.yFixedY : xyAxis.yFloatingY;
+        // The floating seat meets the existing recess end faces. Its finished
+        // plane and every mounting/fixture hole keep their source frame.
+        var seatDepth = fixed ? xyAxis.yFixedDepth : xyAxis.yFloatingDepth + 2 * xyAxis.clearance;
+        baseInserts.push(insert('driveY$end',
+          details.driveBearingSeatWidth,
+          seatDepth,
+          l.insertThickness,
+          BearingSeat,
+          "Y drive bearing seat",
+          [CastingPatterns.feature(fixed ? "rear-y-drive-seat" : "front-y-bearing-seat")],
+          F.translation(0, y - l.baseCentreY, xyAxis.yMountPlane - l.insertThickness),
+          details.precisionFinishingStockMm));
+      }
     }
     if (xyAxis != null) {
       var a = xyAxis;
@@ -391,56 +422,62 @@ private class MillCastingSizing {
       maximumPadWidth,
       details.columnBoltLengthIncrement,
       anchorRule);
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var id = corner(sx, sy), x = sx * clampX, y = l.columnCentreY + sy * (l.columnDepth / 2 - l.roof);
-      baseInserts.push({
-        id: 'column$id',
-        purpose: InsertRole.ColumnMount,
-        openings: [CastingPatterns.face("body.z-max")],
-        part: jointSeat(new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(footWidth, footDepth,
-          details.columnAnchorThickness),
-          InsertHoles.tappedBlind(details.columnAnchorThread, details.columnAnchorThickness)).setToken("role",
-          InsertRole.ColumnMount).setToken("label",
-          "column mounting anchor").setToken("partId", "MILL-column" + id)),
-          details.columnAnchorThickness),
-        pose: F.translation(x, y - l.baseCentreY, l.railPlane - details.columnAnchorThickness)
-      });
-      if (l.footPockets) {
-        var fx = sx * (l.baseWidth / 2 - l.wall),
-          fy = (sy < 0 ? l.front + details.footEndSetback : l.rear - details.footEndSetback) - l.baseCentreY;
-        var foot = CastingFeaturePatterns.foot({access: 'foot-access-$id', stem: 'foot-stem-$id'},
-          fx,
-          fy,
-          sx * l.baseWidth / 2,
-          true,
-          2 * l.wall,
-          details.footAccessDepth,
-          details.footAccessFloor,
-          details.footRoof,
-          details.footStemSize,
-          [CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max")],
-          [CastingPatterns.face("body.z-min")]);
-        for (feature in foot) baseVoids.push(feature);
-      } else baseInserts.push(insert('foot$id',
-        l.wall,
-        l.wall,
-        l.insertThickness,
-        LevelingSeat,
-        "foundation foot seat",
-        [
-          CastingPatterns.face("body.z-min"),
-          CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max"),
-          CastingPatterns.face(sy < 0 ? "body.y-min" : "body.y-max")
-        ],
-        down(sx * (l.baseWidth / 2 - l.wall / 2),
-        (sy < 0 ? l.front + l.wall / 2 : l.rear - l.wall / 2) - l.baseCentreY,
-        l.insertThickness)));
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        var id = corner(sx, sy), x = sx * clampX, y = l.columnCentreY + sy * (l.columnDepth / 2 - l.roof);
+        baseInserts.push({
+          id: 'column$id',
+          purpose: InsertRole.ColumnMount,
+          openings: [CastingPatterns.face("body.z-max")],
+          part: jointSeat(new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(footWidth, footDepth,
+            details.columnAnchorThickness),
+            InsertHoles.tappedBlind(details.columnAnchorThread, details.columnAnchorThickness)).setToken("role",
+            InsertRole.ColumnMount).setToken("label",
+            "column mounting anchor").setToken("partId", "MILL-column" + id)),
+            details.columnAnchorThickness),
+          pose: F.translation(x, y - l.baseCentreY, l.railPlane - details.columnAnchorThickness)
+        });
+        if (l.footPockets) {
+          var fx = sx * (l.baseWidth / 2 - l.wall),
+            fy = (sy < 0 ? l.front + details.footEndSetback : l.rear - details.footEndSetback) - l.baseCentreY;
+          var foot = CastingFeaturePatterns.foot({access: 'foot-access-$id', stem: 'foot-stem-$id'},
+            fx,
+            fy,
+            sx * l.baseWidth / 2,
+            true,
+            2 * l.wall,
+            details.footAccessDepth,
+            details.footAccessFloor,
+            details.footRoof,
+            details.footStemSize,
+            [CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max")],
+            [CastingPatterns.face("body.z-min")]);
+          for (feature in foot) baseVoids.push(feature);
+        } else {
+          baseInserts.push(insert('foot$id',
+            l.wall,
+            l.wall,
+            l.insertThickness,
+            LevelingSeat,
+            "foundation foot seat",
+            [
+              CastingPatterns.face("body.z-min"),
+              CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max"),
+              CastingPatterns.face(sy < 0 ? "body.y-min" : "body.y-max")
+            ],
+            down(sx * (l.baseWidth / 2 - l.wall / 2),
+            (sy < 0 ? l.front + l.wall / 2 : l.rear - l.wall / 2) - l.baseCentreY,
+            l.insertThickness)));
+        }
+      }
     }
-    if (xyAxis != null) baseInserts = mountRails(baseInserts,
-      MillRailPlacement.y(xyAxis.guided()),
-      F.translation(0, l.baseCentreY, 0),
-      "xyStage",
-      details);
+    if (xyAxis != null) {
+      baseInserts = mountRails(baseInserts,
+        MillRailPlacement.y(xyAxis.guided()),
+        F.translation(0, l.baseCentreY, 0),
+        "xyStage",
+        details);
+    }
     baseInserts = baseInserts.concat(MillLiftingPattern.placements(body(l.baseWidth, l.baseDepth, l.baseHeight,
       baseVoids, "bench-mill-base"),
       baseInserts,
@@ -517,7 +554,7 @@ private class MillCastingSizing {
           0,
           (notchBack + back) / 2,
           0);
-        for (side in [-1, 1])
+        for (side in [-1, 1]) {
           columnVoids.push(CastingFeaturePatterns.box("rear-y-motor-cheek-" + (side < 0 ? "left" : "right"),
             ServiceOpening,
             [
@@ -531,6 +568,7 @@ private class MillCastingSizing {
             side * (half + notch) / 2,
             (front + notchBack) / 2,
             0));
+        }
       }
       columnVoids.push(rearBay);
 
@@ -561,157 +599,169 @@ private class MillCastingSizing {
     var stripStart = zAxis == null ? l.zRailStart : 0.0;
     var stripEnd = l.zRailStart + l.zRailLength + (zAxis == null ? 0 : details.zStripBearingExtension);
     var stripCentre = (stripStart + stripEnd) / 2;
-    for (side in [-1, 1]) columnInserts.push(insert(side < 0 ? "railZLeft" : "railZRight",
-      l.seatWidth,
-      stripEnd - stripStart,
-      l.insertThickness,
-      GuideSeat,
-      zAxis == null ? "Z guide seat" : "continuous Z guide and bearing mounting strip",
-      [CastingPatterns.face("body.y-min")].concat(stripEnd >= l.columnHeight
-      ? [CastingPatterns.face("body.z-max")] : []).concat(stripStart == 0 ? [CastingPatterns.face("body.z-min")] : []),
-      F.fromRotationMatrix(side * l.zRailSpacing / 2,
-      -l.columnDepth / 2 + l.insertThickness,
-      stripCentre,
-      [1, 0, 0, 0, 0, -1, 0, 1, 0]),
-      details.precisionFinishingStockMm));
-    for (sx in [-1, 1]) for (sy in [-1, 1]) {
-      var id = "foot" + corner(sx, sy);
-      var servicePose = down(sx * clampX, sy * (l.columnDepth / 2 - l.roof), l.insertThickness);
-      var pose = down(sx * (l.columnFootWidth / 2 - details.columnSolePadWidthMm / 2),
-        sy * (l.columnDepth / 2 - details.columnSolePadDepthMm / 2),
-        l.insertThickness);
-      if (sy > 0) {
-        var turn = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
-        pose = F.compose(pose, turn);
-        servicePose = F.compose(servicePose, turn);
-      }
-      var offset = F.transformPoint(F.inverse(pose), servicePose.x, servicePose.y, servicePose.z);
-      var part = solePad(id,
-        details.columnSolePadWidthMm,
-        details.columnSolePadDepthMm,
+    for (side in [-1, 1]) {
+      columnInserts.push(insert(side < 0 ? "railZLeft" : "railZRight",
+        l.seatWidth,
+        stripEnd - stripStart,
         l.insertThickness,
-        details,
-        offset.x,
-        offset.y);
-      columnInserts.push({
-        id: id,
-        purpose: InsertRole.ColumnMount,
-        part: part,
-        pose: pose,
-        openings: [
-          CastingPatterns.face("body.z-min"),
-          CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max"),
-          CastingPatterns.face(sy < 0 ? "body.y-min" : "body.y-max")
-        ]
-      });
-      var inner = clampX - details.columnBoltAccessHalfWidth, outer = l.columnFootWidth / 2;
-      columnVoids.push(CastingFeaturePatterns.box("bolt-access-" + id,
-        ServiceOpening,
-        [CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max")],
-        outer - inner,
-        details.columnBoltAccessDepth,
-        MillFrameLayout.COLUMN_ACCESS_TOP - l.insertThickness,
-        sx * (inner + outer) / 2,
-        servicePose.y,
-        l.insertThickness));
+        GuideSeat,
+        zAxis == null ? "Z guide seat" : "continuous Z guide and bearing mounting strip",
+        [CastingPatterns.face("body.y-min")].concat(stripEnd >= l.columnHeight
+        ? [CastingPatterns.face("body.z-max")] : []).concat(stripStart == 0
+        ? [CastingPatterns.face("body.z-min")] : []),
+        F.fromRotationMatrix(side * l.zRailSpacing / 2,
+        -l.columnDepth / 2 + l.insertThickness,
+        stripCentre,
+        [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+        details.precisionFinishingStockMm));
+    }
+    for (sx in [-1, 1]) {
+      for (sy in [-1, 1]) {
+        var id = "foot" + corner(sx, sy);
+        var servicePose = down(sx * clampX, sy * (l.columnDepth / 2 - l.roof), l.insertThickness);
+        var pose = down(sx * (l.columnFootWidth / 2 - details.columnSolePadWidthMm / 2),
+          sy * (l.columnDepth / 2 - details.columnSolePadDepthMm / 2),
+          l.insertThickness);
+        if (sy > 0) {
+          var turn = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
+          pose = F.compose(pose, turn);
+          servicePose = F.compose(servicePose, turn);
+        }
+        var offset = F.transformPoint(F.inverse(pose), servicePose.x, servicePose.y, servicePose.z);
+        var part = solePad(id,
+          details.columnSolePadWidthMm,
+          details.columnSolePadDepthMm,
+          l.insertThickness,
+          details,
+          offset.x,
+          offset.y);
+        columnInserts.push({
+          id: id,
+          purpose: InsertRole.ColumnMount,
+          part: part,
+          pose: pose,
+          openings: [
+            CastingPatterns.face("body.z-min"),
+            CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max"),
+            CastingPatterns.face(sy < 0 ? "body.y-min" : "body.y-max")
+          ]
+        });
+        var inner = clampX - details.columnBoltAccessHalfWidth, outer = l.columnFootWidth / 2;
+        columnVoids.push(CastingFeaturePatterns.box("bolt-access-" + id,
+          ServiceOpening,
+          [CastingPatterns.face(sx < 0 ? "body.x-min" : "body.x-max")],
+          outer - inner,
+          details.columnBoltAccessDepth,
+          MillFrameLayout.COLUMN_ACCESS_TOP - l.insertThickness,
+          sx * (inner + outer) / 2,
+          servicePose.y,
+          l.insertThickness));
+      }
     }
 
     // A wide source blank and two explicit side clearances form the step.
     // Extending the rounded cuts across their declared open faces leaves
     // only the two re-entrant radii on the finished casting.
-    if (l.columnFootWidth > l.columnWidth) for (side in [-1, 1]) {
-      var radius = details.columnFootCornerRadiusMm;
-      var width = (l.columnFootWidth - l.columnWidth) / 2 + radius;
-      var height = l.columnHeight - MillFrameLayout.COLUMN_FOOT_HEIGHT + radius;
-      var featureBase = CastingFeaturePatterns.box("column-step-clearance-" + (side < 0 ? "left" : "right"),
-        Clearance,
-        [
-          CastingPatterns.face(side < 0 ? "body.x-min" : "body.x-max"),
-          CastingPatterns.face("body.y-min"),
-          CastingPatterns.face("body.y-max"),
-          CastingPatterns.face("body.z-max")
-        ],
-        width,
-        height,
-        l.columnDepth);
-      var feature:CastingFeature = {
-        id: featureBase.id,
-        kind: featureBase.kind,
-        geometry: {
-          solid: featureBase.geometry.solid,
-          pose: F.fromRotationMatrix(side * (l.columnWidth + l.columnFootWidth + 2 * radius) / 4,
-            l.columnDepth / 2,
-            (MillFrameLayout.COLUMN_FOOT_HEIGHT + l.columnHeight + radius) / 2,
-            [1, 0, 0, 0, 0, -1, 0, 1, 0])
-        },
-        openings: featureBase.openings,
-        draft: featureBase.draft,
-        cornerRadius: radius,
-        owner: featureBase.owner,
-        adjustable: featureBase.adjustable
-      };
-      columnVoids.push(feature);
+    if (l.columnFootWidth > l.columnWidth) {
+      for (side in [-1, 1]) {
+        var radius = details.columnFootCornerRadiusMm;
+        var width = (l.columnFootWidth - l.columnWidth) / 2 + radius;
+        var height = l.columnHeight - MillFrameLayout.COLUMN_FOOT_HEIGHT + radius;
+        var featureBase = CastingFeaturePatterns.box("column-step-clearance-" + (side < 0 ? "left" : "right"),
+          Clearance,
+          [
+            CastingPatterns.face(side < 0 ? "body.x-min" : "body.x-max"),
+            CastingPatterns.face("body.y-min"),
+            CastingPatterns.face("body.y-max"),
+            CastingPatterns.face("body.z-max")
+          ],
+          width,
+          height,
+          l.columnDepth);
+        var feature:CastingFeature = {
+          id: featureBase.id,
+          kind: featureBase.kind,
+          geometry: {
+            solid: featureBase.geometry.solid,
+            pose: F.fromRotationMatrix(side * (l.columnWidth + l.columnFootWidth + 2 * radius) / 4,
+              l.columnDepth / 2,
+              (MillFrameLayout.COLUMN_FOOT_HEIGHT + l.columnHeight + radius) / 2,
+              [1, 0, 0, 0, 0, -1, 0, 1, 0])
+          },
+          openings: featureBase.openings,
+          draft: featureBase.draft,
+          cornerRadius: radius,
+          owner: featureBase.owner,
+          adjustable: featureBase.adjustable
+        };
+        columnVoids.push(feature);
+      }
     }
     var columnValues = body(l.columnFootWidth, l.columnDepth, l.columnHeight, columnVoids, "bench-mill-column");
     var postCure:Array<machinekit.structural.MineralFoundation.PostCureInsertPlacement> = [];
     var bonds:Array<materia.casting.PostCureBond> = [];
-    if (xyAxis != null) for (side in [-1, 1]) for (upper in [false, true]) {
-      var z = (upper ? xyAxis.yHatchUpperZ : xyAxis.yHatchLowerZ) - l.columnMountPlane;
-      var id = "hatchRear" + (side < 0 ? "Left" : "Right") + (upper ? "Upper" : "Lower");
-      var face = xyAxis.yServiceRear + details.hatchAnchorServiceFaceOffset - l.columnCentreY;
-      var part = new CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(C45Bright).setToken("body",
-        materia.casting.InsertSpec.InsertBodyCodec.encode(Primitive(Cylinder(details.hatchInsertDiameter,
-        details.hatchAnchorThickness)))),
-        InsertHoles.tappedBlind(details.hatchAnchorThread, details.hatchAnchorThickness)).setToken("role",
-        InsertRole.HatchMount).setToken("label",
-        "post-cure bonded hatch insert").setToken("finish",
-        materia.casting.InsertSpec.InsertFinish.AsSupplied));
-      var pose = F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
-        face - details.hatchAnchorThickness,
-        z,
-        [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-      postCure.push({id: id, purpose: InsertRole.HatchMount, part: part, pose: pose});
-      var receiverBase = InsertHoles.records(InsertHoles.through(details.hatchReceiverDiameter,
-        details.hatchReceiverDepth))[0];
-      var receiver:materia.casting.InsertHole = {
-        id: id + "-receiver",
-        frame: F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
-          l.columnDepth / 2,
-          z,
-          [1, 0, 0, 0, 0, -1, 0, 1, 0]),
-        diameter: receiverBase.diameter,
-        depth: receiverBase.depth,
-        extent: materia.casting.InsertHole.HoleExtent.Blind,
-        thread: receiverBase.thread,
-        tapDrill: receiverBase.tapDrill,
-        threadDepth: receiverBase.threadDepth,
-        clearanceDiameter: receiverBase.clearanceDiameter,
-        counterbore: receiverBase.counterbore,
-        relief: receiverBase.relief,
-        limits: {
-          policyId: "mill-hatch-bonded-receiver-v1",
-          threaded: null,
-          minWall: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
-          minBack: details.hatchReceiverDiameter * details.hatchReceiverBackDiameters,
-          minClearance: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
-          overrides: []
+    if (xyAxis != null) {
+      for (side in [-1, 1]) {
+        for (upper in [false, true]) {
+          var z = (upper ? xyAxis.yHatchUpperZ : xyAxis.yHatchLowerZ) - l.columnMountPlane;
+          var id = "hatchRear" + (side < 0 ? "Left" : "Right") + (upper ? "Upper" : "Lower");
+          var face = xyAxis.yServiceRear + details.hatchAnchorServiceFaceOffset - l.columnCentreY;
+          var part = new CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(C45Bright).setToken("body",
+            materia.casting.InsertSpec.InsertBodyCodec.encode(Primitive(Cylinder(details.hatchInsertDiameter,
+            details.hatchAnchorThickness)))),
+            InsertHoles.tappedBlind(details.hatchAnchorThread, details.hatchAnchorThickness)).setToken("role",
+            InsertRole.HatchMount).setToken("label",
+            "post-cure bonded hatch insert").setToken("finish",
+            materia.casting.InsertSpec.InsertFinish.AsSupplied));
+          var pose = F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
+            face - details.hatchAnchorThickness,
+            z,
+            [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+          postCure.push({id: id, purpose: InsertRole.HatchMount, part: part, pose: pose});
+          var receiverBase = InsertHoles.records(InsertHoles.through(details.hatchReceiverDiameter,
+            details.hatchReceiverDepth))[0];
+          var receiver:materia.casting.InsertHole = {
+            id: id + "-receiver",
+            frame: F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
+              l.columnDepth / 2,
+              z,
+              [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+            diameter: receiverBase.diameter,
+            depth: receiverBase.depth,
+            extent: materia.casting.InsertHole.HoleExtent.Blind,
+            thread: receiverBase.thread,
+            tapDrill: receiverBase.tapDrill,
+            threadDepth: receiverBase.threadDepth,
+            clearanceDiameter: receiverBase.clearanceDiameter,
+            counterbore: receiverBase.counterbore,
+            relief: receiverBase.relief,
+            limits: {
+              policyId: "mill-hatch-bonded-receiver-v1",
+              threaded: null,
+              minWall: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
+              minBack: details.hatchReceiverDiameter * details.hatchReceiverBackDiameters,
+              minClearance: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
+              overrides: []
+            }
+          };
+          bonds.push({
+            insertId: id,
+            receiver: receiver,
+            adhesive: materia.casting.CastingInput.CastingTextInput.Unresolved("Post-cure steel-to-compound bonding adhesive and coupon")
+          });
         }
-      };
-      bonds.push({
-        insertId: id,
-        receiver: receiver,
-        adhesive: materia.casting.CastingInput.CastingTextInput
-          .Unresolved("Post-cure steel-to-compound bonding adhesive and coupon")
-      });
+      }
     }
     columnValues.setToken("postCureBonds",
       materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
     this.columnPostCure = postCure;
-    if (zAxis != null) columnInserts = mountRails(columnInserts,
-      MillRailPlacement.z(zAxis),
-      F.translation(0, l.columnCentreY, l.columnMountPlane),
-      "zAxis",
-      details);
+    if (zAxis != null) {
+      columnInserts = mountRails(columnInserts,
+        MillRailPlacement.z(zAxis),
+        F.translation(0, l.columnCentreY, l.columnMountPlane),
+        "zAxis",
+        details);
+    }
     columnInserts = columnInserts.concat(MillLiftingPattern.placements(columnValues,
       columnInserts,
       details,
@@ -749,15 +799,14 @@ private class MillCastingSizing {
         toInsert,
         [for (connector in placed.rail.mountingConnectors()) connector.name],
         placed.rail.mountingThread(),
-        hole == null ? null : hole.diameter,
-        hole == null ? null : hole.reference,
+        hole?.diameter,
+        hole?.reference,
         details.permittedRailHoleRoutes,
         details.railHoleBudget);
       result[index] = {id: row.id, purpose: row.purpose, pose: row.pose, openings: row.openings, part: part};
     }
     return result;
   }
-
 
   static function down(x:Float,
       y:Float, z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return F.fromRotationMatrix(x,
@@ -850,7 +899,7 @@ private class MillCastingSizing {
       width:Float,
       depth:Float,
       thickness:Float,
-      role:materia.casting.InsertSpec.InsertRole,
+      role:InsertRole,
       label:String,
       openings:Array<CastingOpening>,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame,

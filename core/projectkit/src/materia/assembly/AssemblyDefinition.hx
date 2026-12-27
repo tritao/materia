@@ -1,6 +1,5 @@
 package materia.assembly;
 
-import materia.assembly.AssemblyJointStop;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.hardware.CylinderDriveSpec;
@@ -31,10 +30,10 @@ enum abstract AssemblyJointRole(String) from String to String {
 }
 
 /**
-	How a mate places its second connector frame B against its first, A, with
-	a = A's axis and b = B's axis (the mate's `axis`, in each connector frame)
-	and d = B's origin − A's origin. Mates position parts; joints move them.
-*/
+  How a mate places its second connector frame B against its first, A, with
+  a = A's axis and b = B's axis (the mate's `axis`, in each connector frame)
+  and d = B's origin − A's origin. Mates position parts; joints move them.
+ */
 enum abstract AssemblyMateKind(String) from String to String {
   /** B's origin on A's origin. */
   var Coincident = "coincident";
@@ -72,7 +71,7 @@ enum abstract AssemblyMateKind(String) from String to String {
     point.z);
 }
 
-/** Missing limits are unbounded. Velocity and effort are optional metadata. */
+/* Missing limits are unbounded. Velocity and effort are optional metadata. */
 /** Stated jerk ceiling in the authored joint coordinate per second cubed. */
 typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
 
@@ -82,11 +81,11 @@ typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
   @:id(3) var velocity:Null<Float>;
   @:id(4) var effort:Null<Float>;
   /**
-	 * How far the joint can travel past `lower` and `upper` before it meets its
-	 * end stop, in the joint's units: a machine's limit switch sits beyond its
-	 * soft limit. Motion stays within the limits; a simulation faults only past
-	 * the overtravel. Absent, a simulation picks a small default.
-	 */
+   * How far the joint can travel past `lower` and `upper` before it meets its
+   * end stop, in the joint's units: a machine's limit switch sits beyond its
+   * soft limit. Motion stays within the limits; a simulation faults only past
+   * the overtravel. Absent, a simulation picks a small default.
+   */
   @:id(5) @:optional var overtravel:Null<Float>;
   /** Largest acceleration the joint's drive can give, in the joint's units per second squared. */
   @:id(6) @:optional var acceleration:Null<Float>;
@@ -96,14 +95,14 @@ typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
   @:id(8) @:optional var rackingTolerance:Null<Float>;
   @:id(7) @:optional var assumptions:Null<Array<QuantityAssumption>>;
   /**
-	 * The fixed positions the joint rests at, ascending, in the joint's units (a rotary switch's clicks). Editors place a
-	 * detented joint only at one of them unless the user asks for free motion (see `JointDetents`).
-	 */
+   * The fixed positions the joint rests at, ascending, in the joint's units (a rotary switch's clicks). Editors place a
+   * detented joint only at one of them unless the user asks for free motion (see `JointDetents`).
+   */
   @:id(9) @:optional var detents:Null<Array<Float>>;
   /**
-	 * The position a spring returns the joint to when nothing holds it (a momentary push button), in the joint's units. A drag
-	 * that ends leaves the joint here, so what the joint did is what it read while held, not a state that is saved.
-	 */
+   * The position a spring returns the joint to when nothing holds it (a momentary push button), in the joint's units. A drag
+   * that ends leaves the joint here, so what the joint did is what it read while held, not a state that is saved.
+   */
   @:id(10) @:optional var rest:Null<Float>;
 }
 
@@ -170,10 +169,10 @@ typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
   /** Maximum closure position residual in the assembly length unit. */
   @:id(11) @:optional var closureTolerance:Float;
   /**
-		An input of the mechanism (a motor, a cylinder): its coordinate is set, never solved. The other movable tree
-		joints on a closure loop are dependent and follow it (see `AssemblyState.dependentJoints`). Only movable tree
-		joints that are not coupling targets can be driven.
-	*/
+    An input of the mechanism (a motor, a cylinder): its coordinate is set, never solved. The other movable tree
+    joints on a closure loop are dependent and follow it (see `AssemblyState.dependentJoints`). Only movable tree
+    joints that are not coupling targets can be driven.
+   */
   @:id(12) @:optional var driven:Bool;
   /** Include owning this joint; empty for the root assembly. */
   @:id(13) @:optional var includePath:String;
@@ -182,9 +181,9 @@ typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
   /** Authored mechanical end-stop response; nominal travel remains in `limits`. */
   @:id(15) @:optional var stop:AssemblyJointStop;
   /**
-		Constant force along the joint's positive coordinate that no controller commands, N (N m on a turning joint): a
-		counterbalance cylinder at regulated pressure. Only movable tree joints carry one; absent is none.
-	*/
+    Constant force along the joint's positive coordinate that no controller commands, N (N m on a turning joint): a
+    counterbalance cylinder at regulated pressure. Only movable tree joints carry one; absent is none.
+   */
   @:id(16) @:optional var biasForce:Null<Float>;
 }
 
@@ -245,10 +244,10 @@ typedef AssemblyMotorBrake = MotorBrakeSpec;
   /** Full steps in a turn of a stepper motor's rotor; absent for other motors. */
   @:id(6) @:optional var fullStepsPerRevolution:Null<Float>;
   /**
-	 * What drives the joint: "stepper" or "servo". With "stepper", `holdingTorque` and `torqueSpeed`
-	 * describe its pull-out curve; with "servo", the rated and peak torque and speed do. Absent, a
-	 * bare effort and rate (a stepper with only `fullStepsPerRevolution` is still understood).
-	 */
+   * What drives the joint: "stepper" or "servo". With "stepper", `holdingTorque` and `torqueSpeed`
+   * describe its pull-out curve; with "servo", the rated and peak torque and speed do. Absent, a
+   * bare effort and rate (a stepper with only `fullStepsPerRevolution` is still understood).
+   */
   @:id(7) @:optional var drive:Null<String>;
   /** Alternating speed (the joint's units per second) and torque (N m), points of the torque-speed curve. */
   @:id(8) @:optional var torqueSpeed:Array<Float>;
@@ -264,11 +263,11 @@ typedef AssemblyMotorBrake = MotorBrakeSpec;
   /** The id of the `AssemblyEncoder` that reads this motor, which a servo's feedback comes from; absent for none. */
   @:id(17) @:optional var encoder:Null<String>;
   /**
-	 * A gearbox between the motor and the joint: the motor turns `gearRatio` times for one turn (or one unit of
-	 * travel) of the joint, and the joint gets `gearEfficiency` of its power. `maxEffort`, `maxRate`, the
-	 * torque-speed curve and the rotor are then the motor's own, before the gearbox. Absent, the motor drives the
-	 * joint directly.
-	 */
+   * A gearbox between the motor and the joint: the motor turns `gearRatio` times for one turn (or one unit of
+   * travel) of the joint, and the joint gets `gearEfficiency` of its power. `maxEffort`, `maxRate`, the
+   * torque-speed curve and the rotor are then the motor's own, before the gearbox. Absent, the motor drives the
+   * joint directly.
+   */
   @:id(18) @:optional var gearRatio:Null<Float>;
   @:id(19) @:optional var gearEfficiency:Null<Float>;
   /** Engineering inputs assumed by this motor's rating or curve; absent when none. */

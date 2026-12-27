@@ -81,7 +81,9 @@ class ComponentDescriptor {
 
   public function defaultValues():Map<String, Value> {
     final values = new Map<String, Value>();
-    for (spec in inputs) if (spec.defaultValue != null) values.set(spec.name, spec.defaultValue);
+    for (spec in inputs) {
+      if (spec.defaultValue != null) values.set(spec.name, spec.defaultValue);
+    }
     return values;
   }
 
@@ -155,7 +157,7 @@ class ComponentDescriptor {
   }
 
   function schemaSource(definitionKind:String, instanceKind:String,
-      unitFn:String->Null<String>):Result<String, String> {
+      unitFn:(String) -> Null<String>):Result<String, String> {
     final rootKind = (definitionKind == "component" || instanceKind == "component") ? "document" : "component";
     final out = new StringBuilder();
     out.append('schema "$rootKind" {\n');
@@ -172,7 +174,7 @@ class ComponentDescriptor {
   }
 
   static function appendFieldRule(out:StringBuilder, spec:InputSpec, includeDefault:Bool,
-      unitFn:String->Null<String>):Result<Void, String> {
+      unitFn:(String) -> Null<String>):Result<Void, String> {
     out.append('    field "${spec.name}" { type = "${spec.type}"');
     if (includeDefault && spec.defaultValue != null) {
       final encoded = try TypeFamily.encode(spec.defaultValue, unitFn);
@@ -192,7 +194,9 @@ class ComponentDescriptor {
 
   function mergeDefaults(authored:Map<String, Value>):Map<String, Value> {
     final merged = new Map<String, Value>();
-    for (spec in inputs) if (spec.defaultValue != null) merged.set(spec.name, spec.defaultValue);
+    for (spec in inputs) {
+      if (spec.defaultValue != null) merged.set(spec.name, spec.defaultValue);
+    }
     for (key => value in authored) merged.set(key, value);
     return merged;
   }

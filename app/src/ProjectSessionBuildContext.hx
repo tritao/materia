@@ -68,7 +68,7 @@ class ProjectSessionBuildContext implements SessionBuildContext {
 
   public function sceneObjectRotation(id:String):Null<Array<Float>> {
     var object = session.scene.object(id);
-    return object == null ? null : object.rotation;
+    return object?.rotation;
   }
 
   public function runtimeGeometry():SessionRuntimeGeometry return session.scene;

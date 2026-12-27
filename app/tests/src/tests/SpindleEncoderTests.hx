@@ -14,8 +14,10 @@ class SpindleEncoderTests {
     checks = 0;
     var model = new RobotModel("belt-spindle");
     var base = model.addLink(new Link("base"));
-    for (id in ["B", "motor", "C"]) model.addJoint(new Joint(id, Continuous, base,
-      model.addLink(new Link(id + "-shaft"))));
+    for (id in ["B", "motor", "C"]) {
+      model.addJoint(new Joint(id, Continuous, base,
+        model.addLink(new Link(id + "-shaft"))));
+    }
     model.addCoupling(new JointCoupling("belt", "B", "motor", 3, 0));
     var cartridge = model.addEncoder(Encoder.perRevolution("cartridge", "B", Absolute, 524288));
     var motor = model.addEncoder(Encoder.perRevolution("motor-feedback", "motor", Absolute, 16777216));

@@ -34,7 +34,9 @@ class FloatingRadialBearing extends MachineComponent {
       v);
     ComponentEnvelopes.validateAnnular(v);
     if (v.number("axialFloat") <= 0
-      || v.number("radialStiffness") <= 0 || v.number("radialClearance") < 0) throw "invalid floating radial support";
+      || v.number("radialStiffness") <= 0 || v.number("radialClearance") < 0) {
+      throw "invalid floating radial support";
+    }
     addFacet(new EngineeringMetadata(v));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));

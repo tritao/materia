@@ -14,8 +14,8 @@ typedef FoundationDatum = {
   var id:String;
   var reference:DatumReference;
   /** In foundation coordinates: +Z is the face normal or bore axis; +X is
-	 * the reference direction of a line interface. The source declares this frame.
-	 */
+   * the reference direction of a line interface. The source declares this frame.
+   */
   var frame:AssemblyFrame;
 }
 
@@ -65,13 +65,13 @@ class FoundationDatums {
     var result:FoundationDatumScheme = {
       id: id,
       foundationId: foundation,
-      primary: readDatum(p == null ? std.json.JsonValue.Null : p),
-      secondary: readDatum(s == null ? std.json.JsonValue.Null : s),
-      tertiary: readDatum(t == null ? std.json.JsonValue.Null : t)
+      primary: readDatum(p ?? std.json.JsonValue.Null),
+      secondary: readDatum(s ?? std.json.JsonValue.Null),
+      tertiary: readDatum(t ?? std.json.JsonValue.Null)
     };
     var ids:Array<String> = [];
     for (datum in ordered(result)) {
-      if (ids.indexOf(datum.id) >= 0) throw "Duplicate foundation datum: " + datum.id;
+      if (ids.contains(datum.id)) throw "Duplicate foundation datum: " + datum.id;
       ids.push(datum.id);
     }
     return result;
@@ -96,9 +96,9 @@ class FoundationDatums {
   ];
 
   /** Resolve IDs against the source's exact supported boundary records. This does
-	 * not qualify the availability or accuracy of a physical datum contact patch.
-	 * Non-prismatic feature boundaries stay explicitly unresolved, never boxified.
-	 */
+   * not qualify the availability or accuracy of a physical datum contact patch.
+   * Non-prismatic feature boundaries stay explicitly unresolved, never boxified.
+   */
   public static function sourceInventory(envelope:Array<CastingPrism>,
       features:Array<CastingFeature>,
       inserts:Array<FoundationDatumInsert>):FoundationDatumSources {
@@ -109,19 +109,24 @@ class FoundationDatums {
       insertHoles: [],
       unsupportedFeatures: []
     };
-    for (face in CastingCavities.boundary(envelope)) if (result.bodyFaces.indexOf(face.id)
-      < 0) result.bodyFaces.push(face.id);
-    for (cavity in CastingCavities.derive(envelope, features)) switch cavity.geometry {
-      case Prisms(pieces):
-        var ids:Array<String> = [];
-        for (face in CastingCavities.boundary(pieces)) if (ids.indexOf(face.id) < 0) ids.push(face.id);
-        std.Comparison.sort(ids);
-        result.featureFaces.set(cavity.featureId, ids);
-      case SolidIntersection(_, _, _):
-        result.unsupportedFeatures.set(cavity.featureId,
-          "Exact non-prismatic feature-face references require native resolution");
-      case UnsupportedGeometry(reason):
-        result.unsupportedFeatures.set(cavity.featureId, reason);
+    for (face in CastingCavities.boundary(envelope)) {
+      if (!result.bodyFaces.contains(face.id)) result.bodyFaces.push(face.id);
+    }
+    for (cavity in CastingCavities.derive(envelope, features)) {
+      switch cavity.geometry {
+        case Prisms(pieces):
+          var ids:Array<String> = [];
+          for (face in CastingCavities.boundary(pieces)) {
+            if (!ids.contains(face.id)) ids.push(face.id);
+          }
+          std.Comparison.sort(ids);
+          result.featureFaces.set(cavity.featureId, ids);
+        case SolidIntersection(_, _, _):
+          result.unsupportedFeatures.set(cavity.featureId,
+            "Exact non-prismatic feature-face references require native resolution");
+        case UnsupportedGeometry(reason):
+          result.unsupportedFeatures.set(cavity.featureId, reason);
+      }
     }
     for (insert in inserts) {
       CastingFeatureCodec.identifier(insert.id);
@@ -144,12 +149,14 @@ class FoundationDatums {
     for (d in ordered(s)) {
       var found = switch d.reference {
         case BodyFace(face):
-          sources.bodyFaces.indexOf(face) >= 0;
+          sources.bodyFaces.contains(face);
         case FeatureFace(feature, face):
           if (sources.unsupportedFeatures.exists(feature)) {
             unresolved.push({datumId: d.id, featureId: feature, reason: sources.unsupportedFeatures.get(feature)});
             true;
-          } else contains(sources.featureFaces, feature, face);
+          } else {
+            contains(sources.featureFaces, feature, face);
+          }
         case InsertInterface(insert, face):
           contains(sources.insertInterfaces, insert, face);
         case InsertHole(insert, hole):
@@ -177,13 +184,15 @@ class FoundationDatums {
   static function validateRequirementReferences(scheme:FoundationDatumScheme,
       requirements:Array<InterfaceRequirement>):Void {
     var ids = [for (datum in ordered(scheme)) datum.id];
-    for (requirement in InterfaceRequirements.copy(requirements)) if (ids.indexOf(requirement.datumReference)
-      < 0) throw "Interface refers to an undeclared foundation datum: " + requirement.id;
+    for (requirement in InterfaceRequirements.copy(requirements)) {
+      if (!ids.contains(requirement.datumReference))
+        throw "Interface refers to an undeclared foundation datum: " + requirement.id;
+    }
   }
 
   static function contains(inventory:Map<String, Array<String>>, owner:String, feature:String):Bool {
     var values = inventory.get(owner);
-    return values != null && values.indexOf(feature) >= 0;
+    return values != null && values.contains(feature);
   }
 
   static function readDatum(raw:std.json.JsonValue):FoundationDatum {
@@ -194,7 +203,7 @@ class FoundationDatums {
     var refRaw = CastingRecordCodec.jsonField(obj, "reference");
     return {
       id: id,
-      reference: readReference(refRaw == null ? std.json.JsonValue.Null : refRaw),
+      reference: readReference(refRaw ?? std.json.JsonValue.Null),
       frame: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "frame"))
     };
   }

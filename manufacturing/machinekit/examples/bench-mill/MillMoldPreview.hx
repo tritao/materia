@@ -10,14 +10,14 @@ class MillMoldPreview {
 
   public static function main():Void {
     var frame = MillProject.smallFrame();
-    var casting:MillMoldSetup.MillMoldCasting = std.process.Environment.arguments().indexOf("--column")
-      >= 0 ? MillMoldSetup.MillMoldCasting.Column : MillMoldSetup.MillMoldCasting.Base;
+    var casting:MillMoldSetup.MillMoldCasting = std.process.Environment.arguments().contains("--column")
+      ? MillMoldSetup.MillMoldCasting.Column : MillMoldSetup.MillMoldCasting.Base;
     var input = MillMoldSetup.input(frame,
       casting),
       stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
     var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
     var options = MillMoldSetup.options(frame, casting);
-    if (std.process.Environment.arguments().indexOf("--fabrication") >= 0) {
+    if (std.process.Environment.arguments().contains("--fabrication")) {
       MillFabricationPreview.write(document,
         options,
         casting == MillMoldSetup.MillMoldCasting.Column ? frame.column : frame.base,
@@ -62,9 +62,11 @@ class MillMoldPreview {
     std.fs.Files.writeText(dir + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(review), "\t") + "\n").unwrap();
     if (casting == MillMoldSetup.MillMoldCasting.Base
-      && std.process.Environment.arguments().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
-      plan,
-      review);
+      && std.process.Environment.arguments().contains("--checks")) {
+      MillMoldChecks.run(frame,
+        plan,
+        review);
+    }
     machinekit.tooling.CastingMoldExport.write(plan, dir, review);
     println(stem + " mold plan: "
       + plan.cores.length + " cores, " + plan.formers.length + " formers, " + plan.fixtures.length + " datum fixtures");

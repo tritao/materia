@@ -51,11 +51,12 @@ import std.test.Expect;
   for (input in [
     source.replace('form = "mono"', 'form = "hip"'),
     source.replace("sill = 900mm", "sill = 1500mm").replace("height = 1200mm", "height = 1800mm")
-  ])
+  ]) {
     Expect.equal(switch FramingPipeline.load(input) {
       case Err(_): true;
       case Ok(_): false;
     }, true);
+  }
 }
 
 @:test function gableTracksMeetAboveTheWindowAndStayStableAfterPitchEdit():Void {
@@ -79,7 +80,7 @@ import std.test.Expect;
     final stud = original.find(entry -> entry.member.component.id == id) ?? throw new Exception('Missing $id');
     Expect.equal(stud.member.headSlope, tracks[i].member.trackSlope);
     // Each ridge cripple connects to its own upper track and the window header.
-    Expect.equal(stud.operations.filter(op -> op.kind == Swage).length, 2);
+    Expect.equal(stud.operations.count(op -> op.kind == Swage), 2);
     final track = tracks[i].member;
     // The lip is a full flange depth away from the top web datum.
     Expect.equal(tracks[i].operations.exists(op -> op.kind == LipNotch
@@ -102,16 +103,17 @@ import std.test.Expect;
   Expect.equal(tracks[0].member.panel, "a2/start");
   Expect.equal(tracks[1].member.panel, "d1");
   for (side in ["left-end", "right-end"])
-    Expect.equal(schedule.filter(entry -> entry.member.component.id == 'panel-break/d1/$side').length, 1);
+    Expect.equal(schedule.count(entry -> entry.member.component.id == 'panel-break/d1/$side'), 1);
   Expect.equal(schedule.exists(entry -> entry.member.component.id.startsWith("ridge-")), false);
   for (invalid in [
     same.replace("along = 3000mm", "along = 3040mm"),
     source.replace("along = 2400mm\n      width = 1200mm", "along = 1790mm\n      width = 1200mm")
-  ])
+  ]) {
     Expect.equal(switch FramingPipeline.load(invalid) {
       case Err(_): true;
       case Ok(_): false;
     }, true);
+  }
 }
 
 @:test function inspectorCanAddRoofFitToAuthoredAndGeneratedWalls():Void {

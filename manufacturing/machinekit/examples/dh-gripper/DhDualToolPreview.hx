@@ -107,13 +107,15 @@ class DhDualToolPreview {
         tools.push(b.cylinderZ(cap ? 1.7 : 1.25, z - 6, z + 9, x, y));
         if (cap) tools.push(b.cylinderZ(2.9, z + 5, z + 9, x, y));
       }
-      if (!cap) for (y in [-6.0, 6.0]) {
-        if (side == 0) {
-          tools.push(b.cylinderZ(2.25, 11, 28, -45, y * 5 / 6 - 34));
-          tools.push(b.cylinderZ(3.75, 23, 28, -45, y * 5 / 6 - 34));
-        } else {
-          tools.push(b.cylinderAlong(new Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 2.25, 0, 31));
-          tools.push(b.cylinderAlong(new Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 3.75, 0, 5));
+      if (!cap) {
+        for (y in [-6.0, 6.0]) {
+          if (side == 0) {
+            tools.push(b.cylinderZ(2.25, 11, 28, -45, y * 5 / 6 - 34));
+            tools.push(b.cylinderZ(3.75, 23, 28, -45, y * 5 / 6 - 34));
+          } else {
+            tools.push(b.cylinderAlong(new Vector(74, 45, 40 + y * 5 / 6), Vector.X(), 2.25, 0, 31));
+            tools.push(b.cylinderAlong(new Vector(100, 45, 40 + y * 5 / 6), Vector.X(), 3.75, 0, 5));
+          }
         }
       }
       var cutBody:cadkit.parametric.Feature = b.cutAll(body, tools);
@@ -161,14 +163,19 @@ class DhDualToolPreview {
   }
   static function shapeAt(shape:Shape, frame:AssemblyFrame):Shape {
     var placed = location(frame).apply(shape), bounds = envelope(shape);
-    var low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
-    for (x in [bounds.low.x, bounds.high.x]) for (y in [bounds.low.y, bounds.high.y]) for (z in [
-      bounds.low.z,
-      bounds.high.z
-    ]) {
-      var p = AssemblyFrames.transformPoint(frame, x, y, z);
-      low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
-      high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+    var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
+    for (x in [bounds.low.x, bounds.high.x]) {
+      for (y in [bounds.low.y, bounds.high.y]) {
+        for (z in [
+          bounds.low.z,
+          bounds.high.z
+        ]) {
+          var p = AssemblyFrames.transformPoint(frame, x, y, z);
+          low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
+          high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+        }
+      }
     }
     envelopes.set(placed, {low: low, high: high});
     return placed;
@@ -216,7 +223,9 @@ class DhDualToolPreview {
       parts.push(rendered);
       addMass(id, mass, properties.centerOfMass, "CAD volume, aluminium density 2700 kg/m3");
       model.add(id);
-      if (id == "adapter") model.ground(id);
+      if (id == "adapter") {
+        model.ground(id);
+      }
       else {
         model.connector("adapter", id, AssemblyFrames.identity());
         model.connector(id, "mount", AssemblyFrames.identity());
@@ -225,14 +234,20 @@ class DhDualToolPreview {
     }
     try {
       addMetal("adapter", "Prototype machined dual-wrist adapter", adapter(), [0.38, 0.44, 0.52]);
-      for (side in 0...2) for (cap in [false, true]) addMetal('support-$side-' + (cap ? "cap" : "base"),
-        'Cable ${side==0 ? "A" : "B"} ' + (cap ? "split-clamp cap" : "support and lower clamp"),
-        support(side, cap),
-        [0.58, 0.6, 0.63]);
-      for (side in 0...2) addMetal('return-$side-cap',
-        'Cable return saddle cap ' + side,
-        returnSupport(side, true),
-        [0.58, 0.6, 0.63]);
+      for (side in 0...2) {
+        for (cap in [false, true]) {
+          addMetal('support-$side-' + (cap ? "cap" : "base"),
+            'Cable ${side==0 ? "A" : "B"} ' + (cap ? "split-clamp cap" : "support and lower clamp"),
+            support(side, cap),
+            [0.58, 0.6, 0.63]);
+        }
+      }
+      for (side in 0...2) {
+        addMetal('return-$side-cap',
+          'Cable return saddle cap ' + side,
+          returnSupport(side, true),
+          [0.58, 0.6, 0.63]);
+      }
       var metalCount = owned.length;
       var definition = source.assemblyDefinition;
       if (definition == null) throw "Single gripper lost its kinematic definition";
@@ -259,25 +274,35 @@ class DhDualToolPreview {
           parts.push(copy);
         }
         for (o in definition.occurrences) model.add(prefix + o.id);
-        for (d in definition.definitions) for (c in d.connectors) model.connector(prefix + d.id, c.name, c.frame);
-        for (j in definition.joints) model.mateOnAxis(prefix + j.id,
-          j.type,
-          prefix + j.parent,
-          j.parentConnector,
-          prefix + j.child,
-          j.childConnector,
-          j.axis,
-          j.defaultValue,
-          j.limits);
-        if (definition.couplings != null) for (c in definition.couplings) model.couple(prefix + c.id,
-          prefix + c.source,
-          prefix + c.target,
-          c.ratio,
-          c.offset);
+        for (d in definition.definitions) {
+          for (c in d.connectors) model.connector(prefix + d.id, c.name, c.frame);
+        }
+        for (j in definition.joints) {
+          model.mateOnAxis(prefix + j.id,
+            j.type,
+            prefix + j.parent,
+            j.parentConnector,
+            prefix + j.child,
+            j.childConnector,
+            j.axis,
+            j.defaultValue,
+            j.limits);
+        }
+        if (definition.couplings != null) {
+          for (c in definition.couplings) {
+            model.couple(prefix + c.id,
+              prefix + c.source,
+              prefix + c.target,
+              c.ratio,
+              c.offset);
+          }
+        }
         // Attach every independent supplier root, preserving connector placement exactly.
         for (o in definition.occurrences) {
           var attached = false;
-          for (j in definition.joints) if (j.child == o.id) attached = true;
+          for (j in definition.joints) {
+            if (j.child == o.id) attached = true;
+          }
           if (!attached) {
             model.connector("adapter", prefix + o.id, AssemblyFrames.compose(placement, o.initialPose));
             model.connector(prefix + o.id, "dual-root", AssemblyFrames.identity());
@@ -365,8 +390,11 @@ class DhDualToolPreview {
         }
         groups = [group, group];
       }
-      for (i in 0...metalCount) for (j in i + 1...metalCount) overlap(owned[i], owned[j], 'Added metal $i / $j');
-      var low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
+      for (i in 0...metalCount) {
+        for (j in i + 1...metalCount) overlap(owned[i], owned[j], 'Added metal $i / $j');
+      }
+      var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+        high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
       function extend(shape:Shape):Void {
         var bounds = envelope(shape), a = bounds.low, b = bounds.high;
         low = new Vector(Math.min(low.x, a.x), Math.min(low.y, a.y), Math.min(low.z, a.z));
@@ -375,68 +403,79 @@ class DhDualToolPreview {
       for (i in 0...metalCount) extend(owned[i]);
       var cached:Array<Array<Array<Shape>>> = [[], []];
       println("Checking 121 dual-tool jaw combinations");
-      var minimum = 1e30;
-      for (a in 0...11) for (b in 0...11) {
-        state.setJoint("a-" + DhGripperJaws.MASTER, a * 2.5);
-        state.setJoint("b-" + DhGripperJaws.MASTER, b * 2.5);
-        var world:Array<Array<Shape>> = [];
-        for (side in 0...2) {
-          var prefix = side == 0 ? "a-" : "b-",
-            ids = [
-              "pgc-140-50",
-              "electrical-cable",
-              "jaw-left",
-              "jaw-right",
-              "finger-left",
-              "finger-right",
-              "cable-end-connector",
-              "blank-60"
-            ];
-          var sample = side == 0 ? a : b;
-          if (cached[side].length <= sample) {
-            var placed = [for (i in 0...ids.length) sample > 0
-              && (i < 2 || i > 5) ? cached[side][0][i] : shapeAt(groups[side][i],
-              state.worldPose(prefix + ids[i]))];
-            cached[side].push(placed);
-            for (i in 0...placed.length) if (sample == 0 || (i >= 2 && i <= 5)) owned.push(placed[i]);
+      var minimum = Math.POSITIVE_INFINITY;
+      for (a in 0...11) {
+        for (b in 0...11) {
+          state.setJoint("a-" + DhGripperJaws.MASTER, a * 2.5);
+          state.setJoint("b-" + DhGripperJaws.MASTER, b * 2.5);
+          var world:Array<Array<Shape>> = [];
+          for (side in 0...2) {
+            var prefix = side == 0 ? "a-" : "b-",
+              ids = [
+                "pgc-140-50",
+                "electrical-cable",
+                "jaw-left",
+                "jaw-right",
+                "finger-left",
+                "finger-right",
+                "cable-end-connector",
+                "blank-60"
+              ];
+            var sample = side == 0 ? a : b;
+            if (cached[side].length <= sample) {
+              var placed = [for (i in 0...ids.length)(sample > 0
+                && (i < 2 || i > 5)) ? cached[side][0][i] : shapeAt(groups[side][i],
+                state.worldPose(prefix + ids[i]))];
+              cached[side].push(placed);
+              for (i in 0...placed.length) {
+                if (sample == 0 || (i >= 2 && i <= 5)) owned.push(placed[i]);
+              }
+            }
+            world.push(cached[side][sample]);
+            // Supports must clear all gripper members and blanks. Adapter/body seat
+            // contacts are intentional; jaws and fingers must clear the adapter.
+            if ((side == 0 && b == 0) || (side == 1 && a == 0)) {
+              for (i in 0...ids.length) {
+                if (i == 1 || (sample > 0 && (i == 0 || i >= 6))) continue; // fixed roots checked once; cable below
+                for (metal in (i == 0 ? 1 : 0)...metalCount) {
+                  var distance = separation(world[side][i], owned[metal]);
+                  if (distance < 0.5) distance = world[side][i].distance(owned[metal]);
+                  if (distance < 0.05) throw 'Tool $prefix${ids[i]} / metal $metal clearance $distance mm';
+                }
+              }
+            }
+            var left = state.worldPose(prefix + "finger-left"), jaw = state.worldPose(prefix + "jaw-left");
+            var relativeLeft = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+              left);
+            var relativeRight = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
+              state.worldPose(prefix + "finger-right"));
+            var expected = (side == 0 ? a : b) * 2.5;
+            near(relativeLeft.x, -expected, "Independent left jaw opening");
+            near(relativeRight.x, expected, "Synchronized right jaw opening");
+            near(relativeLeft.y, 0, "Local jaw Y drift");
+            near(relativeLeft.z, 0, "Local jaw Z drift");
+            near(left.x, jaw.x, "Finger attachment X");
+            near(left.y, jaw.y, "Finger attachment Y");
+            near(left.z, jaw.z, "Finger attachment Z");
           }
-          world.push(cached[side][sample]);
-          // Supports must clear all gripper members and blanks. Adapter/body seat
-          // contacts are intentional; jaws and fingers must clear the adapter.
-          if ((side == 0 && b == 0) || (side == 1 && a == 0)) for (i in 0...ids.length) {
-            if (i == 1 || (sample > 0 && (i == 0 || i >= 6))) continue; // fixed roots checked once; cable below
-            for (metal in (i == 0 ? 1 : 0)...metalCount) {
-              var distance = separation(world[side][i], owned[metal]);
-              if (distance < 0.5) distance = world[side][i].distance(owned[metal]);
-              if (distance < 0.05) throw 'Tool $prefix${ids[i]} / metal $metal clearance $distance mm';
+          for (x in world[0]) {
+            for (y in world[1]) {
+              var distance = separation(x, y);
+              if (distance < 0.5) {
+                // Resolve a tight conservative envelope with the actual surface/solid distance.
+                distance = x.distance(y);
+                if (distance
+                  < 0.5) {
+                  throw 'Cross-gripper clearance below 0.5 mm at samples $a/$b: A ${world[0].indexOf(x)} / B ${world[1].indexOf(y)}';
+                }
+              }
+              minimum = Math.min(minimum, distance);
             }
           }
-          var left = state.worldPose(prefix + "finger-left"), jaw = state.worldPose(prefix + "jaw-left");
-          var relativeLeft = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
-            left);
-          var relativeRight = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(prefix + "pgc-140-50")),
-            state.worldPose(prefix + "finger-right"));
-          var expected = (side == 0 ? a : b) * 2.5;
-          near(relativeLeft.x, -expected, "Independent left jaw opening");
-          near(relativeRight.x, expected, "Synchronized right jaw opening");
-          near(relativeLeft.y, 0, "Local jaw Y drift");
-          near(relativeLeft.z, 0, "Local jaw Z drift");
-          near(left.x, jaw.x, "Finger attachment X");
-          near(left.y, jaw.y, "Finger attachment Y");
-          near(left.z, jaw.z, "Finger attachment Z");
-        }
-        for (x in world[0]) for (y in world[1]) {
-          var distance = separation(x, y);
-          if (distance < 0.5) {
-            // Resolve a tight conservative envelope with the actual surface/solid distance.
-            distance = x.distance(y);
-            if (distance
-              < 0.5)
-              throw 'Cross-gripper clearance below 0.5 mm at samples $a/$b: A ${world[0].indexOf(x)} / B ${world[1].indexOf(y)}';
+          for (group in world) {
+            for (shape in group) extend(shape);
           }
-          minimum = Math.min(minimum, distance);
         }
-        for (group in world) for (shape in group) extend(shape);
       }
       state.setJoint("a-" + DhGripperJaws.MASTER, 17);
       state.setJoint("b-" + DhGripperJaws.MASTER, 17);

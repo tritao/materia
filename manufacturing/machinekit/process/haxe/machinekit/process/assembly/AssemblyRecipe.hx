@@ -163,10 +163,12 @@ class AssemblyRecipe {
     if (program == null) throw "Planning fastening needs its program";
     var sourceVal = program.field("targetTorqueSource");
     var source:Null<String> = null;
-    if (sourceVal != null) switch sourceVal {
-      case Null: source = null;
-      case Text(s): source = s;
-      case _: throw "Planning torque reference needs a string";
+    if (sourceVal != null) {
+      switch sourceVal {
+        case Null: source = null;
+        case Text(s): source = s;
+        case _: throw "Planning torque reference needs a string";
+      }
     }
     return {
       fastening: string(p, "fastening"),
@@ -266,9 +268,11 @@ class AssemblyRecipe {
 
   static function strings(object:JsonObject, field:String):Array<String> {
     var result:Array<String> = [];
-    for (item in array(object, field)) switch item {
-      case Text(s): result.push(s);
-      case _: throw 'Recipe field "$field" needs strings';
+    for (item in array(object, field)) {
+      switch item {
+        case Text(s): result.push(s);
+        case _: throw 'Recipe field "$field" needs strings';
+      }
     }
     return result;
   }
@@ -290,7 +294,9 @@ class AssemblyRecipe {
   }
 
   public function operation(id:String):AssemblyOperation {
-    for (op in data.operations) if (op.id == id) return op;
+    for (op in data.operations) {
+      if (op.id == id) return op;
+    }
     throw 'Unknown assembly operation "$id"';
   }
 
@@ -314,13 +320,17 @@ class AssemblyRecipe {
     var result:Array<AssemblyOperation> = [], done = new Map<String, Bool>();
     while (result.length < data.operations.length) {
       var progress = false;
-      for (op in data.operations) if (!done.exists(op.id)) {
-        var ready = true;
-        for (id in op.requires) if (!done.exists(id)) ready = false;
-        if (ready) {
-          result.push(op);
-          done.set(op.id, true);
-          progress = true;
+      for (op in data.operations) {
+        if (!done.exists(op.id)) {
+          var ready = true;
+          for (id in op.requires) {
+            if (!done.exists(id)) ready = false;
+          }
+          if (ready) {
+            result.push(op);
+            done.set(op.id, true);
+            progress = true;
+          }
         }
       }
       if (!progress) throw "Assembly recipe contains a dependency cycle";
@@ -330,8 +340,9 @@ class AssemblyRecipe {
 
   public function validate():Void {
     if (data == null || data.version != VERSION || data.lengthUnit != "mm" || data.product == null
-      || data.product == "")
+      || data.product == "") {
       throw "Assembly recipe needs version 4, a product and millimetre units";
+    }
     unique(data.parts, "part");
     unique(data.tools, "tool");
     unique(data.connections, "connection");
@@ -341,49 +352,71 @@ class AssemblyRecipe {
     for (op in data.operations) {
       if (op.label == null || op.label == "" || op.skill == null || op.skill == ""
         || op.recovery == null || op.recovery == ""
-        || ["robot", "operator", "test-station"].indexOf(op.executor) < 0)
+        || (switch op.executor {
+          case "robot" | "operator" | "test-station": false;
+          default: true;
+        })) {
         throw 'Operation "${op.id}" needs a label, skill, executor and recovery';
+      }
       unique(op.requires, "prerequisite");
       unique(op.parts, "operation part");
       unique(op.tools, "operation tool");
-      for (id in op.requires) if (id == op.id || ids.indexOf(id) < 0)
-        throw 'Invalid prerequisite "$id" in ${op.id}';
-      for (id in op.parts) if (data.parts.indexOf(id) < 0) throw 'Unknown part "$id" in ${op.id}';
-      for (id in op.tools) if (data.tools.indexOf(id) < 0) throw 'Unknown tool "$id" in ${op.id}';
+      for (id in op.requires) {
+        if (id == op.id || !ids.contains(id))
+          throw 'Invalid prerequisite "$id" in ${op.id}';
+      }
+      for (id in op.parts) {
+        if (!data.parts.contains(id)) throw 'Unknown part "$id" in ${op.id}';
+      }
+      for (id in op.tools) {
+        if (!data.tools.contains(id)) throw 'Unknown tool "$id" in ${op.id}';
+      }
       if (op.skill == "pick-align-place" && (op.pick == null || op.place == null || !positive(op.approachMm)))
         throw 'Placement "${op.id}" needs pick/place frames and an approach distance';
-      for (frame in [op.pick, op.place]) if (frame != null && (data.parts.indexOf(frame.part) < 0
-        || frame.connector == null || frame.connector == "")) throw 'Invalid frame in ${op.id}';
+      for (frame in [op.pick, op.place]) {
+        if (frame != null && (!data.parts.contains(frame.part)
+          || frame.connector == null || frame.connector == "")) {
+          throw 'Invalid frame in ${op.id}';
+        }
+      }
       if (op.checks == null || op.checks.length == 0) throw 'Operation "${op.id}" needs acceptance checks';
       unique([for (check in op.checks) check.id], "check");
       for (check in op.checks) {
-        if (["pose", "fastener", "connection", "inspection"].indexOf(check.kind) < 0)
+        if ((switch check.kind {
+          case "pose" | "fastener" | "connection" | "inspection": false;
+          default: true;
+        })) {
           throw 'Unknown check kind "${check.kind}"';
+        }
         if (check.subject == null
-          || (check.kind == "connection" ? data.connections : data.parts).indexOf(check.subject) < 0)
+          || !(check.kind == "connection" ? data.connections : data.parts).contains(check.subject)) {
           throw 'Unknown check subject "${check.subject}"';
+        }
         if (check.kind == "pose" && (!positive(check.positionToleranceMm) || !positive(check.angleToleranceRad)))
           throw 'Pose check "${check.id}" needs finite positive tolerances';
-        if (check.kind == "fastener" && op.parts.indexOf(check.subject) < 0)
+        if (check.kind == "fastener" && !op.parts.contains(check.subject))
           throw 'Fastener "${check.subject}" is missing from operation parts';
         if (check.kind == "fastener") {
           if (check.fasteningScope != AssemblyFasteningScope.Installed
-            && check.fasteningScope != AssemblyFasteningScope.DriveStop)
+            && check.fasteningScope != AssemblyFasteningScope.DriveStop) {
             throw "Fastener checks need an explicit installed or drive-stop scope";
+          }
         } else if (check.fasteningScope != null || check.fasteningRetention != null)
           throw "Fastening scope and withdrawal policy belong to a fastener check";
         var planning = check.planningFastening;
         if (planning != null) {
-          if (check.kind != "fastener" || data.parts.indexOf(planning.member) < 0
-            || planning.member == check.subject)
+          if (check.kind != "fastener" || !data.parts.contains(planning.member)
+            || planning.member == check.subject) {
             throw "Planning fastening needs a fastener check and named recipe member";
+          }
           PlanningFasteningEvidence.validatePolicy(planning);
         }
         var retention = check.fasteningRetention;
         if (retention != null && (check.fasteningScope != AssemblyFasteningScope.Installed
           || retention.toolId == null || retention.toolId.trim() == "" || retention.toolId == "unspecified"
-          || !positive(retention.minimumClearanceM)))
+          || !positive(retention.minimumClearanceM))) {
           throw "Installed fastening withdrawal needs an identified tool and positive measured clearance";
+        }
         var fp = check.fasteningPolicy, ts = check.fasteningTorqueSource;
         if (fp != null || ts != null) {
           if (check.kind != "fastener" || fp == null || ts == null)
@@ -392,8 +425,9 @@ class AssemblyRecipe {
           new FasteningPolicy(fp);
         }
         if (check.fasteningLeadInM != null && (check.kind != "fastener" || !positive(check.fasteningLeadInM)
-          || check.fasteningPolicy == null || check.fasteningTorqueSource == null))
+          || check.fasteningPolicy == null || check.fasteningTorqueSource == null)) {
           throw "Measured fastening start needs a qualified positive lead-in and joint policy";
+        }
       }
     }
     ordered();
@@ -426,8 +460,12 @@ class AssemblyRun {
   final records:Map<String, Array<AssemblyEvidence>> = [];
 
   public function new(recipe:AssemblyRecipe, mode:String) {
-    if (["walkthrough", "planning", "simulation", "physical"].indexOf(mode) < 0)
+    if ((switch mode {
+      case "walkthrough" | "planning" | "simulation" | "physical": false;
+      default: true;
+    })) {
       throw 'Unknown assembly run mode "$mode"';
+    }
     if (recipe == null) throw "Assembly run needs a validated recipe";
     // Decode validates the entire graph and detaches all nested collections.
     // Subsequent authoring edits belong to a new execution, never this one.
@@ -440,7 +478,9 @@ class AssemblyRun {
     if (!records.exists(op.id) && prerequisitesMet(op)) op];
 
   function prerequisitesMet(op:AssemblyOperation):Bool {
-    for (id in op.requires) if (!records.exists(id)) return false;
+    for (id in op.requires) {
+      if (!records.exists(id)) return false;
+    }
     return true;
   }
 
@@ -462,16 +502,19 @@ class AssemblyRun {
       if (record.planningFastening != null && (mode != "planning" || check.kind != "fastener"))
         throw "Planning process receipts belong only to planning fastener checks";
       if (mode == "planning" && (record.fasteningStart != null || record.fasteningAcquisitions != null
-        || record.fasteningRetentionAcquisitions != null))
+        || record.fasteningRetentionAcquisitions != null)) {
         throw "Planning process receipts cannot stand in for acquired qualification traces";
+      }
       if (record.fasteningStart != null && (check.kind != "fastener" || mode == "walkthrough"))
         throw "Measured fastening start belongs to an acquired fastener check";
       if (check.kind == "pose" && (!within(record.positionErrorMm, check.positionToleranceMm)
-        || !within(record.angleErrorRad, check.angleToleranceRad)))
+        || !within(record.angleErrorRad, check.angleToleranceRad))) {
         throw 'Pose acceptance failed for "$id"';
+      }
       if (record.fasteningRetentionAcquisitions != null
-        && (check.kind != "fastener" || check.fasteningScope != AssemblyFasteningScope.Installed))
+        && (check.kind != "fastener" || check.fasteningScope != AssemblyFasteningScope.Installed)) {
         throw "Withdrawal evidence belongs to an installed-fastener check";
+      }
       if (check.kind == "fastener" && mode == "planning") {
         var planning = check.planningFastening;
         if (planning == null) throw 'Fastener "${check.subject}" needs an authored planning process policy';
@@ -488,7 +531,7 @@ class AssemblyRun {
           check.subject,
           torqueSource,
           mode,
-          acquisitions == null ? [] : acquisitions);
+          acquisitions ?? []);
         if (check.fasteningScope == AssemblyFasteningScope.Installed) {
           var retention = check.fasteningRetention;
           if (retention == null) throw 'Installed fastener "${check.subject}" needs qualified withdrawal acceptance';
@@ -496,7 +539,7 @@ class AssemblyRun {
           FasteningRetentionEvidence.replay(drive,
             retention.toolId,
             retention.minimumClearanceM,
-            retentionAcquisitions == null ? [] : retentionAcquisitions);
+            retentionAcquisitions ?? []);
         }
       }
     }
@@ -529,17 +572,24 @@ class AssemblyRun {
     var changed = true;
     while (changed) {
       changed = false;
-      for (op in boundRecipe.data.operations) if (!affected.exists(op.id)) for (prior in op.requires)
-        if (affected.exists(prior)) {
-        affected.set(op.id, true);
-        changed = true;
-        break;
+      for (op in boundRecipe.data.operations) {
+        if (!affected.exists(op.id)) {
+          for (prior in op.requires) {
+            if (affected.exists(prior)) {
+              affected.set(op.id, true);
+              changed = true;
+              break;
+            }
+          }
+        }
       }
     }
     var removed:Array<String> = [];
-    for (op in boundRecipe.ordered()) if (affected.exists(op.id) && records.exists(op.id)) {
-      records.remove(op.id);
-      removed.push(op.id);
+    for (op in boundRecipe.ordered()) {
+      if (affected.exists(op.id) && records.exists(op.id)) {
+        records.remove(op.id);
+        removed.push(op.id);
+      }
     }
     return removed;
   }

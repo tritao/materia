@@ -9,10 +9,12 @@ import robotkit.runtime.VirtualDeviceOptions;
 /** Servo emulation on the virtual board's pulse grid; physical stepper wiring stays in DeviceBinding. */
 class VirtualServoOptions {
   /** Reserve 2% of acceleration for clock fitting (up to 0.5% rate error) and float polynomial conversion. */
-  public static inline var ACCELERATION_SCALE:Float = 0.98;
+  public static inline final ACCELERATION_SCALE:Float = 0.98;
   public static function fromModel(model:RobotModel, tickHz:Int = 40000, baud:Int = 3000000):VirtualDeviceOptions {
     if (model == null
-      || tickHz <= 0 || baud <= 0 || model.actuators.length == 0) throw "Virtual servos need a model and tick rate";
+      || tickHz <= 0 || baud <= 0 || model.actuators.length == 0) {
+      throw "Virtual servos need a model and tick rate";
+    }
     var options = new VirtualDeviceOptions();
     options.stepTickHz = tickHz;
     // Full servo polynomials carry more coefficients than the stepper defaults;
@@ -29,13 +31,19 @@ class VirtualServoOptions {
       switch actuator.transmission {
         case SimpleTransmission(joint, ratio, _):
           var index = -1;
-          for (i in 0...model.joints.length) if (model.joints[i].id == joint) index = i;
+          for (i in 0...model.joints.length) {
+            if (model.joints[i].id == joint) index = i;
+          }
           if (index < 0) throw "Virtual servo joint is missing";
           var encoderCountsPerUnit = servo.encoderCounts / (2.0 * Math.PI);
           if (actuator.encoder != "") {
             encoderCountsPerUnit = 0.0;
-            for (encoder in model.encoders) if (encoder.id == actuator.encoder
-              && encoder.joint == joint) encoderCountsPerUnit = encoder.countsPerUnit / Math.abs(ratio);
+            for (encoder in model.encoders) {
+              if (encoder.id == actuator.encoder
+                && encoder.joint == joint) {
+                encoderCountsPerUnit = encoder.countsPerUnit / Math.abs(ratio);
+              }
+            }
           }
           if (encoderCountsPerUnit <= 0.0) throw 'Virtual servo "${actuator.id}" needs its authored encoder';
           // At most one count per tick at peak speed: either the grid is coarsened to exactly that (one

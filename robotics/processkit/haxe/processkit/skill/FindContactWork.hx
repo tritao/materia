@@ -9,13 +9,15 @@ import robotkit.skill.SkillStatus;
 
 /** Acquire an accepted work frame through executed, source-identified contact probes. */
 class FindContactWork implements Skill {
-  final make:Void->ContactRegistrationRunner;
-  final accept:ContactRegistrationRunner->Void;
+  final make:() -> ContactRegistrationRunner;
+  final accept:(ContactRegistrationRunner) -> Void;
   final lifecycle = new SkillLifecycle();
   var runner:Null<ContactRegistrationRunner> = null;
-  public function new(make:Void->ContactRegistrationRunner, accept:ContactRegistrationRunner->Void) {
+  public function new(make:() -> ContactRegistrationRunner, accept:(ContactRegistrationRunner) -> Void) {
     if (make == null
-      || accept == null) throw "Finding work needs an executed registration factory and evidence consumer";
+      || accept == null) {
+      throw "Finding work needs an executed registration factory and evidence consumer";
+    }
     this.make = make;
     this.accept = accept;
   }
@@ -44,14 +46,14 @@ class FindContactWork implements Skill {
       }
     } catch (error:Exception) {
       var active = runner;
-      if (active != null) active.cancel();
+      active?.cancel();
       lifecycle.fail('$error');
     }
     return lifecycle.status();
   }
   public function cancel():Void {
     var active = runner;
-    if (active != null) active.cancel();
+    active?.cancel();
     lifecycle.cancel();
   }
   public function status():SkillStatus return lifecycle.status();

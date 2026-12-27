@@ -191,7 +191,6 @@ typedef SceneArtifactChainEnd = SceneArtifactPlace;
   @:id(4) @:optional var positionTolerance:Float;
 }
 
-
 @:wire typedef SceneArtifactHullContact = {
   @:id(1) var occurrence:String;
   @:id(2) var surface:SceneContactSurface;

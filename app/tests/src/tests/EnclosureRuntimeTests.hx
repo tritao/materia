@@ -47,11 +47,11 @@ class EnclosureRuntimeTests {
     if (physical == null) throw "Missing fitted physical data";
     var assemblyDefinition = artifact.assemblyDefinition;
     if (assemblyDefinition == null) throw "Missing fitted assembly";
-    check(assemblyDefinition.joints.filter(j -> j.role
-      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure).length > 0,
+    check(assemblyDefinition.joints.any(j -> j.role
+      == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure),
       "Enclosure mounting constraints remain authored");
     var bridge = cadbridge.AssemblySimulationBridge.toRobotModel(assemblyDefinition, physical);
-    check(bridge.closures.filter(c -> c.parent == c.child).length == 0,
+    check(!bridge.closures.any(c -> c.parent == c.child),
       "Rigid mounting closures do not create physics constraints from a body to itself");
     var badMountArtifact = SceneArtifact.decode(SceneArtifact.encode(data));
     var badMountDefinition = badMountArtifact.assemblyDefinition;
@@ -124,8 +124,10 @@ class EnclosureRuntimeTests {
       check(fullScene.rebuild(project.sensors, project.scene, project),
         "Full collision scene builds: " + fullScene.error);
     }
-    for (object in loaded.objects) object.collisionEnabled =
-      false; // Isolate controller motion from contact qualification.
+    for (object in loaded.objects) {
+      object.collisionEnabled =
+        false;
+    } // Isolate controller motion from contact qualification.
     project.openGeneratedProject(loaded, "guard-runtime-test");
     checkPacking();
     check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
@@ -144,7 +146,7 @@ class EnclosureRuntimeTests {
       simulation.step();
       Present.of(guard).present();
     }
-    function until(test:Void->Bool, limit:Int, why:String):Void {
+    function until(test:() -> Bool, limit:Int, why:String):Void {
       var n = 0;
       while (!test() && n < limit && !Present.of(guard).status().fault && Present.of(cut).failure == null) {
         tick();
@@ -354,7 +356,7 @@ class EnclosureRuntimeTests {
     function pointer(kind:haxeon.ui.core.UiEvent.UiEventKind, x:Float, y:Float,
         ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
       var event = new haxeon.ui.core.UiEvent(kind, Present.of(imageNode).id, x, y, 0, 0, button,
-        modifiers: modifiers == null ? haxeon.ui.core.UiEvent.UiModifier.empty() : modifiers);
+        modifiers: modifiers ?? haxeon.ui.core.UiEvent.UiModifier.empty());
       @:privateAccess Present.of(imageNode).invokePhase(event, UiEventPhase.Bubble);
       return event;
     }
@@ -404,8 +406,10 @@ class EnclosureRuntimeTests {
       for (id in ids) {
         var root = editor.session.scene.info("project:" + id).node();
         nodes.set('${root.stableValue()}', true);
-        for (node in editor.session.scene.runtimePartNodes("project:" + id)) nodes.set('${node.stableValue()}',
-          true);
+        for (node in editor.session.scene.runtimePartNodes("project:" + id)) {
+          nodes.set('${node.stableValue()}',
+            true);
+        }
       }
       return [for (id in nodes.keys()) id].length;
     }
@@ -504,8 +508,10 @@ class EnclosureRuntimeTests {
   static function checkPacking():Void {
     var shapes:Array<robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape> = [];
     var points = [for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) for (v in [x, y, z]) v];
-    for (i in 0...4) shapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
-      new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
+    for (i in 0...4) {
+      shapes.push(new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(i,
+        new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(points))));
+    }
     var surface = app.SimulationContactSurfaces.robotPart();
     var pairs = [new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair(0, 2, surface)];
     var packed = robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
@@ -553,7 +559,9 @@ class EnclosureRuntimeTests {
   }
   static function has(n:haxeon.ui.core.RenderNode, label:String):Bool {
     if (n.semantics != null && n.semantics.label == label) return true;
-    for (child in n.children) if (has(child, label)) return true;
+    for (child in n.children) {
+      if (has(child, label)) return true;
+    }
     return false;
   }
 }

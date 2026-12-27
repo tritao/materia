@@ -193,7 +193,7 @@ class AecWebSceneBuilder {
       final spanEnd = wall.length - wall.endTrim;
 
       final sorted = wall.openings.copy();
-      sorted.sort((a, b) -> a.along - b.along);
+      sorted.sort((a, b) -> std.Comparison.compare(a.along, b.along));
 
       var cursor = spanStart;
       var segIdx = 0;
@@ -400,7 +400,9 @@ class AecWebSceneBuilder {
       for (ti in 0...roof.trim.length) {
         final trim = roof.trim[ti];
         if (trim.covering || trim.id.endsWith(":derived:fascia") || trim.id.endsWith(":derived:soffit")
-          || trim.id.contains(":derived:rim-")) continue;
+          || trim.id.contains(":derived:rim-")) {
+          continue;
+        }
         final isGlass = trim.id.endsWith(":derived:glass");
         final trimColor = isGlass ? "#7dd3fc"
           : trim.id.endsWith(":derived:frame") ? "#334155"
@@ -692,11 +694,13 @@ class AecWebSceneBuilder {
         {x: sl.x + hw, y: sl.y - hd},
         {x: sl.x + hw, y: sl.y + hd},
         {x: sl.x - hw, y: sl.y + hd}
-      ]) poly.push({
-        x: c.x,
-        y: c.y,
-        z: sl.z(c.x, c.y)
-      });
+      ]) {
+        poly.push({
+          x: c.x,
+          y: c.y,
+          z: sl.z(c.x, c.y)
+        });
+      }
     }
     emitVerticalExtrusion(meshes, bounds, id, label, kind, layer, storey, isRoof, color, opacity, poly, sl.height);
   }

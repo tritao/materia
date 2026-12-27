@@ -15,9 +15,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class MillGuidedXDrive {
   /** Support body to the saddle's end, and servo flange to the table deck, mm. */
-  public static inline var END_MARGIN:Float = 10;
-  public static inline var DECK_CLEARANCE:Float = 5;
-  public static inline var BRACKET:Float = 20;
+  public static inline final END_MARGIN:Float = 10;
+  public static inline final DECK_CLEARANCE:Float = 5;
+  public static inline final BRACKET:Float = 20;
 
   /** The servo's largest radial extent about its shaft axis, connectors included (its catalogue envelope). */
   public static function servoRadius(motor:LeadshineServo):Float {

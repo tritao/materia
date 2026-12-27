@@ -21,7 +21,7 @@ import nativekit.scene.GeometryData;
   static function zRange(geometry:GeometryData):{low:Float, high:Float} {
     var stream = geometry.stream(NksceneVertexSemantic.Position);
     if (stream == null) throw "Geometry has no positions";
-    var stride = stream.stride == 0 ? 12 : stream.stride, low = 1e30, high = -1e30;
+    var stride = stream.stride == 0 ? 12 : stream.stride, low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
     for (index in 0...stream.count) {
       var z = stream.bytes.getFloat(index * stride + 8);
       low = Math.min(low, z);

@@ -34,8 +34,9 @@ struct SteelRoofHead {
       return new SteelRoofHead(highTop(roof, wall) - storey.elevation, 0);
     }
     if ((roof.spec.form != "mono" && roof.spec.form != "gable") || roof.panels != null
-      || wall.vertical != roof.alongX())
+      || wall.vertical != roof.alongX()) {
       throw new Exception('Wall #${wall.id} needs a regular mono-pitch or gable roof sloping along the wall');
+    }
     final origin = wall.vertical ? wall.bottom() : wall.left();
     final finish = wall.vertical ? wall.top() : wall.right();
     final start = roof.underside(origin) - storey.elevation;
@@ -70,7 +71,9 @@ struct SteelRoofHead {
     if (member.role == "header" && item.base + item.height > Math.min(left, right) - thickness * factor)
       throw new Exception('Opening header ${item.id} has insufficient roof clearance on wall #${wall.id}');
     if (member.role != "stud" || item.id.endsWith("/below") || item.id.endsWith("/jack-start")
-      || item.id.endsWith("/jack-end")) return member;
+      || item.id.endsWith("/jack-end")) {
+      return member;
+    }
     final length = Math.max(left, right) - thickness * factor - item.base;
     if (length - Math.abs(right - left) <= 0)
       throw new Exception('Roof leaves insufficient stud height for ${item.id} on wall #${wall.id}');

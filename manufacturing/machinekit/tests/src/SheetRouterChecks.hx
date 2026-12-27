@@ -15,8 +15,8 @@ class SheetRouterChecks {
   static function mesh():Void {
     var machine = new SheetRouter(), definition = machine.definition(), state = new AssemblyState(definition);
     var wheel = machine.component("pinionX"), longRack = machine.component("rackX");
-    var rack = new machinekit.transmission
-      .HelicalRack(machinekit.transmission.RackGeometry.nominalHelical(longRack).values().setInteger("teeth",
+    var rack = new machinekit.transmission.HelicalRack(machinekit.transmission.RackGeometry.nominalHelical(longRack)
+      .values().setInteger("teeth",
       80));
     var mount = machine.rackMountFor({id: "x", lower: 0.0, upper: 0.0, initial: 0.0}, longRack, "beam");
     // Crop a tooth witness only; no cropped rack is installed without support.
@@ -64,20 +64,24 @@ class SheetRouterChecks {
       var definition = machine.definition(), state = new AssemblyState(definition);
       var start = state.worldConnector('spindle', 'gauge');
       var samples:Array<Array<Float>> = [];
-      for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, length / 2, length, length + 300]) for (z in [
-        0.0,
-        machine.routerSpec.travelZ / 2,
-        machine.routerSpec.travelZ
-      ]) {
-        state.setJoint('x', x);
-        state.setJoint('y', y);
-        state.setJoint('z', z);
-        state.forwardKinematics();
-        var gauge = state.worldConnector('spindle', 'gauge');
-        near(gauge.x - start.x, x, 'corner X');
-        near(gauge.y - start.y, y, 'corner Y');
-        near(gauge.z - start.z, -z, 'corner Z');
-        if (y <= length) samples.push([x, y, z]);
+      for (x in [0.0, 800.0, 1600.0]) {
+        for (y in [0.0, length / 2, length, length + 300]) {
+          for (z in [
+            0.0,
+            machine.routerSpec.travelZ / 2,
+            machine.routerSpec.travelZ
+          ]) {
+            state.setJoint('x', x);
+            state.setJoint('y', y);
+            state.setJoint('z', z);
+            state.forwardKinematics();
+            var gauge = state.worldConnector('spindle', 'gauge');
+            near(gauge.x - start.x, x, 'corner X');
+            near(gauge.y - start.y, y, 'corner Y');
+            near(gauge.z - start.z, -z, 'corner Z');
+            if (y <= length) samples.push([x, y, z]);
+          }
+        }
       }
       for (i in 0...8) {
         var pocket = F.compose(machine.zeroPose('fork${i+1}'),
@@ -120,7 +124,7 @@ class SheetRouterChecks {
       }
       println('SR3 layout verified ' + length);
       _ = std.io.Stdio.stdout().flush();
-      if (std.process.Environment.arguments().indexOf("--layout-only") >= 0) continue;
+      if (std.process.Environment.arguments().contains("--layout-only")) continue;
       var scene = AssemblyPreview.scene(machine, 'sheet-router-$length', 256);
       var compiled = scene.assemblyDefinition;
       if (compiled == null) throw "Sheet router has no compiled assembly";
@@ -130,7 +134,7 @@ class SheetRouterChecks {
       check(model.validate().length == 0, "full physical model validates");
       println('SR3 scene compiled ' + length);
       _ = std.io.Stdio.stdout().flush();
-      if (std.process.Environment.arguments().indexOf("--skip-clearance") < 0) {
+      if (!std.process.Environment.arguments().contains("--skip-clearance")) {
         var clearance = new GantryClearanceChecks(machine,
           compiled,
           [{a: "shoeLiftCylinder", b: "shoeLiftRod"}, {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"}]);
@@ -157,7 +161,7 @@ class SheetRouterChecks {
     println('Sheet router SR3: ' + assertions + ' assertions passed');
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--mesh-only") >= 0) mesh();
+    if (std.process.Environment.arguments().contains("--mesh-only")) mesh();
     else run();
   }
 }

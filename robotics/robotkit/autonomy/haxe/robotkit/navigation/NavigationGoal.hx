@@ -10,12 +10,14 @@ class NavigationGoal {
   public final headingTolerance:Float;
 
   public function new(pose:Pose2,
-      ?frameId:String = "map",
-      ?positionTolerance:Float = 0.1,
-      ?headingTolerance:Float = 0.1) {
+      frameId:String = "map",
+      positionTolerance:Float = 0.1,
+      headingTolerance:Float = 0.1) {
     if (pose == null || frameId == null || frameId == ""
       || !Math.isFinite(positionTolerance) || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance)
-      || headingTolerance <= 0.0) throw "Navigation goal requires a pose, frame, and positive finite tolerances";
+      || headingTolerance <= 0.0) {
+      throw "Navigation goal requires a pose, frame, and positive finite tolerances";
+    }
     this.pose = new Pose2(pose.x, pose.y, pose.yaw);
     this.frameId = frameId;
     this.positionTolerance = positionTolerance;

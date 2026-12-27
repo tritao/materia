@@ -153,7 +153,9 @@ class Stair {
 
   public function volume(?part:String):Float {
     var total = 0.0;
-    for (p in pieces) if (part == null || group(p) == part) total += p.volume();
+    for (p in pieces) {
+      if (part == null || group(p) == part) total += p.volume();
+    }
     return total;
   }
   public function visible(level:String):Bool return spec.base == level || spec.top == level;
@@ -223,52 +225,85 @@ class Stair {
     if (i < 0 || i + 1 >= levels.length || levels[i + 1].id != s.top)
       return Err("Choose a lower floor with a storey directly above");
     final low = levels[i], high = levels[i + 1];
-    if (!["east", "west", "north", "south"].contains(s.direction)) return Err("Invalid stair direction");
+    if ((switch s.direction {
+      case "east" | "west" | "north" | "south": false;
+      default: true;
+    })) {
+      return Err("Invalid stair direction");
+    }
     final rise = high.elevation * 1.0 - low.elevation;
     if (rise <= 0 || rise > 2147483647.0 || s.width <= 0 || s.run <= 0 || s.headroom <= 0
-      || Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + s.width > 2147483647.0)
+      || Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + s.width > 2147483647.0) {
       return Err("Invalid stair dimensions");
+    }
     final n = s.risers == 0 ? Math.ceil(rise / 180) : s.risers;
     if (n < 2 || n > 512 || s.run < n - 1 || rise < n) return Err("Use 2 to 512 risers with positive tread depth");
     if (s.headroom > low.clearHeight || s.headroom > high.clearHeight) return Err("Insufficient landing headroom");
-    if (!["straight", "l-left", "l-right", "u-left", "u-right"].contains(s.layout)) return Err("Invalid stair layout");
+    if ((switch s.layout {
+      case "straight" | "l-left" | "l-right" | "u-left" | "u-right": false;
+      default: true;
+    })) {
+      return Err("Invalid stair layout");
+    }
     if (s.winders != 0 && (s.layout == "straight" || s.winders < 2 || s.winders > 4))
       return Err("Use 2 to 4 winders per quarter turn, or 0 for a landing");
     final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
     if (s.layout != "straight" && n < turn + 3) return Err("Add risers to leave a tread on both sides of the turn");
     if (s.stringerWidth < 0 || s.stringerWidth * 2.0 >= s.width || s.treadThickness <= 0
-      || (s.stringerWidth > 0 && s.treadThickness >= rise / n)) return Err("Check stringer width and tread thickness");
+      || (s.stringerWidth > 0 && s.treadThickness >= rise / n)) {
+      return Err("Check stringer width and tread thickness");
+    }
     final rail = s.railing;
-    if (!["both", "left", "right", "none"].contains(rail.railSides)
-      || !["none", "balusters", "horizontal", "glass"].contains(rail.infill)
-      || !["match", "timber", "steel", "aluminium"].contains(rail.railMaterial))
+    if ((switch rail.railSides {
+      case "both" | "left" | "right" | "none": false;
+      default: true;
+    })
+      || (switch rail.infill {
+      case "none" | "balusters" | "horizontal" | "glass": false;
+      default: true;
+    })
+      || (switch rail.railMaterial {
+      case "match" | "timber" | "steel" | "aluminium": false;
+      default: true;
+    })) {
       return Err("Unknown railing side, infill or material");
+    }
     final t = rail.railThickness;
     if (t < 20 || t > 80 || rail.infillThickness <= 0 || rail.infillThickness > t
-      || rail.infillSpacing <= rail.infillThickness)
+      || rail.infillSpacing <= rail.infillThickness) {
       return Err("Use 20–80 mm rails with thinner infill and positive clear spacing");
+    }
     if (rail.autoGuard && (rail.guardHeight <= 2 * t || rail.guardHeight > high.clearHeight || s.postSpacing < 2 * t))
       return Err("Check guard height and post spacing");
     if (s.railHeight < 0 || s.postSpacing <= 0
       || (s.railHeight > 0 && (s.width < 6 * t || s.railHeight <= 2 * t + (s.winders > 0 ? 2 * rise / n : 0)
-      || s.railHeight + rise / n > s.headroom || s.postSpacing < 100)))
+      || s.railHeight + rise / n > s.headroom || s.postSpacing < 100))) {
       return Err("Check rail height, width and post spacing");
+    }
     if (s.landingDepth < 0
-      || (s.landingDepth > 0 && (s.landingDepth < s.width || s.winders > 0 || s.layout == "straight")))
+      || (s.landingDepth > 0 && (s.landingDepth < s.width || s.winders > 0 || s.layout == "straight"))) {
       return Err("Use a landing at least one stair width deep, or 0 for automatic");
+    }
     if (s.layout != "straight"
-      && Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + 3.0 * s.width + s.landingDepth > 2147483647.0)
+      && Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + 3.0 * s.width + s.landingDepth > 2147483647.0) {
       return Err("Stair extends outside the coordinate range");
+    }
     if ((rail.autoGuard || s.railHeight > 0) && (s.run * 2.0 + s.width * 6.0 + s.landingDepth * 2.0)
-      / Math.min(s.postSpacing, rail.infill == "balusters" ? rail.infillSpacing : s.postSpacing) > 2048)
+      / Math.min(s.postSpacing, rail.infill == "balusters" ? rail.infillSpacing : s.postSpacing) > 2048) {
       return Err("Increase spacing or shorten the railing");
+    }
     if (rail.infill == "horizontal" && Math.max(s.railHeight, rail.guardHeight) / rail.infillSpacing > 128)
       return Err("Increase horizontal rail spacing");
     final covered = (n - 2).min(Math.floor((low.clearHeight - s.headroom) * 1.0 * n / rise));
     final strips = layout(s, n, covered);
-    if (s.railHeight > 0) for (f in strips) if ((strips.length == 1 || f != strips[1])
-      && (f.going < 2 * t || f.going > s.postSpacing))
-      return Err("Rail posts need going at least twice the rail thickness and a spacing of one tread or more");
+    if (s.railHeight > 0) {
+      for (f in strips) {
+        if ((strips.length == 1 || f != strips[1])
+          && (f.going < 2 * t || f.going > s.postSpacing)) {
+          return Err("Rail posts need going at least twice the rail thickness and a spacing of one tread or more");
+        }
+      }
+    }
     final lower = [for (f in strips) for (r in f.regions) r];
     lower.push(strips[0].span(-s.width, 0));
     final last = strips[strips.length - 1];
@@ -283,26 +318,41 @@ class Stair {
     final stair = new Stair(s, low, high, n, strips, a.id, b);
     if (stair.guards.exists(g -> !b.space.parts.exists(p -> covers(p, g))))
       return Err("Leave slab space for the opening guard");
-    for (level in [low, high]) for (r in (level.id == low.id ? lower : upper.concat(stair.guards))) {
-      function hit(x:Float, y:Float, right:Float, top:Float):Bool
-        return x < r.east() && right > r.x && y < r.north() && top > r.y;
-      for (w in level.walls) if (hit(w.left(), w.bottom(), w.right(), w.top())) return Err('Stair meets wall #${w.id}');
-      for (c in columns) if (c.crosses(level) && hit(c.left(), c.south(), c.left() + c.width, c.south() + c.depth))
-        return Err('Stair meets column #${c.id}');
-      for (beam in beams) if (beam.spec.level == level.id
-        && hit(beam.left, beam.south, beam.left + beam.sizeX(), beam.south + beam.sizeY())) {
-        var surface = level.elevation * 1.0;
-        if (level.id == low.id) for (f in strips) if (f.regions.contains(r)) {
-          final edge = f.vertical ? beam.south : beam.left;
-          final far = edge + (f.vertical ? beam.sizeY() : beam.sizeX());
-          final distance = f.sign > 0 ? far - f.at(0) : f.at(0) - edge;
-          final step = s.winders > 0 && f == strips[1] ? f.steps : Math.min(f.steps, Math.ceil(distance / f.going));
-          surface += (f.offset + step) * stair.riser;
+    for (level in [low, high]) {
+      for (r in (level.id == low.id ? lower : upper.concat(stair.guards))) {
+        function hit(x:Float, y:Float, right:Float, top:Float):Bool
+          return x < r.east() && right > r.x && y < r.north() && top > r.y;
+        for (w in level.walls) {
+          if (hit(w.left(), w.bottom(), w.right(), w.top())) return Err('Stair meets wall #${w.id}');
         }
-        if (beam.bottom - surface < s.headroom) return Err('Insufficient clearance under beam #${beam.spec.id}');
-      }
-      for (other in others) if (other.visible(level.id)) {
-        if (other.occupied(level.id).exists(p -> r.overlaps(p))) return Err('Stair overlaps #${other.spec.id}');
+        for (c in columns) {
+          if (c.crosses(level) && hit(c.left(), c.south(), c.left() + c.width, c.south() + c.depth))
+            return Err('Stair meets column #${c.id}');
+        }
+        for (beam in beams) {
+          if (beam.spec.level == level.id
+            && hit(beam.left, beam.south, beam.left + beam.sizeX(), beam.south + beam.sizeY())) {
+            var surface = level.elevation * 1.0;
+            if (level.id == low.id) {
+              for (f in strips) {
+                if (f.regions.contains(r)) {
+                  final edge = f.vertical ? beam.south : beam.left;
+                  final far = edge + (f.vertical ? beam.sizeY() : beam.sizeX());
+                  final distance = f.sign > 0 ? far - f.at(0) : f.at(0) - edge;
+                  final step = s.winders > 0 && f == strips[1]
+                    ? f.steps : Math.min(f.steps, Math.ceil(distance / f.going));
+                  surface += (f.offset + step) * stair.riser;
+                }
+              }
+            }
+            if (beam.bottom - surface < s.headroom) return Err('Insufficient clearance under beam #${beam.spec.id}');
+          }
+        }
+        for (other in others) {
+          if (other.visible(level.id)) {
+            if (other.occupied(level.id).exists(p -> r.overlaps(p))) return Err('Stair overlaps #${other.spec.id}');
+          }
+        }
       }
     }
     return Ok(stair);

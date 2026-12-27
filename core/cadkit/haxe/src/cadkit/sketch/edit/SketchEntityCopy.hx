@@ -6,9 +6,9 @@ import cadkit.sketch.SolvedSketch;
 /** Putting a copy of an entity into a draft with its points already copied (mirror, paste, arrays). */
 class SketchEntityCopy {
   /**
-		A new entity like `entity` on the copied points `names` (old point id to new), with `radius` for a circle's, an ellipse's (the minor) or an
-		arc's. `reflected` is a copy that turns the other way (a mirror image): arcs and elliptic arcs run the opposite sense. Returns the new id.
-	*/
+    A new entity like `entity` on the copied points `names` (old point id to new), with `radius` for a circle's, an ellipse's (the minor) or an
+    arc's. `reflected` is a copy that turns the other way (a mirror image): arcs and elliptic arcs run the opposite sense. Returns the new id.
+   */
   private static function copiedPoint(names:Map<String, String>, id:Null<String>):String {
     if (id == null)
       throw "entity is missing a point reference";

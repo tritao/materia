@@ -24,22 +24,22 @@ struct HeaterReading {
  * the heater's analog channel and reads this frame back.
  */
 class HeaterSensor {
-  public static inline var KIND:String = "tool_heater";
-  public static inline var TEMPERATURE:Int = 0;
-  public static inline var TARGET:Int = 1;
-  public static inline var DUTY:Int = 2;
-  public static inline var AT_TARGET:Int = 3;
-  public static inline var FAULT:Int = 4;
-  public static inline var COUNT:Int = 5;
+  public static inline final KIND:String = "tool_heater";
+  public static inline final TEMPERATURE:Int = 0;
+  public static inline final TARGET:Int = 1;
+  public static inline final DUTY:Int = 2;
+  public static inline final AT_TARGET:Int = 3;
+  public static inline final FAULT:Int = 4;
+  public static inline final COUNT:Int = 5;
 
   /** Fault codes, as the controller latches them: the numbers of `fault` in `robotkit/device_protocol/boards/heater.rs`. */
-  public static inline var SENSOR_OPEN:Int = 1;
-  public static inline var SENSOR_SHORT:Int = 2;
-  public static inline var OVER_TEMPERATURE:Int = 3;
-  public static inline var NOT_HEATING:Int = 4;
-  public static inline var LEFT_BAND:Int = 5;
-  public static inline var COLD_EXTRUSION:Int = 6;
-  public static inline var INVALID:Int = 7;
+  public static inline final SENSOR_OPEN:Int = 1;
+  public static inline final SENSOR_SHORT:Int = 2;
+  public static inline final OVER_TEMPERATURE:Int = 3;
+  public static inline final NOT_HEATING:Int = 4;
+  public static inline final LEFT_BAND:Int = 5;
+  public static inline final COLD_EXTRUSION:Int = 6;
+  public static inline final INVALID:Int = 7;
 
   /** A heater that is off and has reported nothing yet. */
   public static function off():HeaterReading return new HeaterReading(celsius: 0, targetCelsius: 0, duty: 0,
@@ -60,11 +60,14 @@ class HeaterSensor {
     if (code == SENSOR_SHORT) return "heater: the thermistor reads shorted";
     if (code == OVER_TEMPERATURE) return "heater: over temperature";
     if (code
-      == NOT_HEATING)
+      == NOT_HEATING) {
       return "heater: thermal runaway, it is not heating (the heater or thermistor is disconnected, or a draught takes the heat)";
+    }
     if (code == LEFT_BAND) return "heater: thermal runaway, it left its target and did not come back";
     if (code
-      == COLD_EXTRUSION) return "heater: cold extrusion, the extruder pushed filament below the minimum temperature";
+      == COLD_EXTRUSION) {
+      return "heater: cold extrusion, the extruder pushed filament below the minimum temperature";
+    }
     if (code == INVALID) return "heater: invalid configuration or command";
     return 'heater: unknown fault $code';
   }
@@ -81,7 +84,9 @@ class HeaterSensor {
   /** Whether `values` is a well-formed frame: five finite values, a duty from 0 to 1, a flag of 0 or 1, a known fault code. */
   public static function valid(values:Array<Float>):Bool {
     if (values == null || values.length != COUNT) return false;
-    for (value in values) if (!Math.isFinite(value)) return false;
+    for (value in values) {
+      if (!Math.isFinite(value)) return false;
+    }
     return values[TARGET] >= 0.0
       && values[DUTY] >= 0.0 && values[DUTY] <= 1.0 && (values[AT_TARGET] == 0.0 || values[AT_TARGET] == 1.0)
       && values[FAULT] == values[FAULT].toInt() && values[FAULT] >= 0.0 && values[FAULT] <= INVALID;

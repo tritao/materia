@@ -9,10 +9,10 @@ import std.Int64;
 /** What `TimedMotionTransforms` makes of a timed motion; it owns the trajectories it made (not the motion it was given). */
 class TimedMotion implements std.Disposable {
   /**
-	 * What is executed when the merged form is refused: the shaped motion when there is shaping (shaped from the pre-shape
-	 * merge, so already within half the merge tolerances of the advanced one), else the coupled (and advanced) one, else the
-	 * lowered one.
-	 */
+   * What is executed when the merged form is refused: the shaped motion when there is shaping (shaped from the pre-shape
+   * merge, so already within half the merge tolerances of the advanced one), else the coupled (and advanced) one, else the
+   * lowered one.
+   */
   public final executed:Trajectory;
   /** `executed` merged into longer pieces, or null when merging is off or was refused. */
   public private(set) var merged:Null<Trajectory>;
@@ -29,7 +29,7 @@ class TimedMotion implements std.Disposable {
 
   /** The merged path broke a limit: it goes as `executed`. */
   public function dropMerged():Void {
-    if (merged != null) merged.dispose();
+    merged?.dispose();
     merged = null;
   }
 
@@ -55,7 +55,7 @@ typedef TimedMotionSettings = {
   /** The longest merged piece, seconds; zero for no merging. */
   var mergeSeconds:Float;
   /** Merges runs of segments of a trajectory (the followers not yet projected) within the given share of the merge tolerances. */
-  var mergeRuns:Trajectory->Float->Trajectory;
+  var mergeRuns:(Trajectory, Float) -> Trajectory;
 }
 
 /**
@@ -66,18 +66,20 @@ typedef TimedMotionSettings = {
  */
 class TimedMotionTransforms {
   /**
-	 * `pending` is the lowered motion; shaping moves its events and times by the shaper's delay. `mark` names the stage just
-	 * finished, for the compile profile.
-	 */
+   * `pending` is the lowered motion; shaping moves its events and times by the shaper's delay. `mark` names the stage just
+   * finished, for the compile profile.
+   */
   public static function apply(settings:TimedMotionSettings,
       projection:Null<CouplingProjection>,
       pending:PendingMotion,
-      mark:String->Void):TimedMotion {
+      mark:(String) -> Void):TimedMotion {
     if (pending.filtered) {
       var merged:Null<Trajectory> = null;
       if (settings.mergeSeconds > 0.0) {
         var runs = settings.mergeRuns(pending.trajectory, 1.0);
-        if (projection == null) merged = runs;
+        if (projection == null) {
+          merged = runs;
+        }
         else {
           defer runs.dispose();
           merged = projection.trajectory(runs);
@@ -99,19 +101,21 @@ class TimedMotionTransforms {
     try {
       // Pressure advance runs the driven joint ahead of itself, and what follows it follows.
       var advanced:Null<Trajectory> = null;
-      var drive = pending.path == null ? null : pending.path.drive;
+      var drive = pending.path?.drive;
       if (settings.filters.pressureAdvance > 0.0
-        && drive != null) advanced = pending.trajectory.advanceJoint(drive.joint,
-        settings.filters.pressureAdvance,
-        settings.filters.pressureAdvanceWindow);
+        && drive != null) {
+        advanced = pending.trajectory.advanceJoint(drive.joint,
+          settings.filters.pressureAdvance,
+          settings.filters.pressureAdvanceWindow);
+      }
       mark("pressureAdvance");
-      var timed = advanced == null ? pending.trajectory : advanced;
+      var timed = advanced ?? pending.trajectory;
       if (projection != null) projected = projection.trajectory(timed);
       else if (advanced != null) {
         projected = advanced;
         advanced = null;
       }
-      if (advanced != null) advanced.dispose();
+      advanced?.dispose();
       if (projected != null) owned.push(projected);
       mark("advanceCouplings");
       // Input shaping: each shaped joint's motion becomes the weighted sum of delayed copies of itself, rest to rest,
@@ -130,23 +134,27 @@ class TimedMotionTransforms {
           if (projection != null) {
             coarse = project(runs);
             runs.dispose();
-          } else coarse = runs;
+          } else {
+            coarse = runs;
+          }
         }
         mark("preShapeMerge");
         var cut:Trajectory;
         {
           defer {
-            if (coarse != null) coarse.dispose();
+            coarse?.dispose();
           }
-          cut = (coarse != null ? coarse
-            : (projected == null ? pending.trajectory : projected)).shape([for (joint in impulses) joint.delays],
+          cut = (coarse
+            ?? (projected == null ? pending.trajectory : projected)).shape([for (joint in impulses) joint.delays],
             [for (joint in impulses) joint.amplitudes]);
         }
         mark("shapeConvolution");
         if (projection != null) {
           shaped = project(cut);
           cut.dispose();
-        } else shaped = cut;
+        } else {
+          shaped = cut;
+        }
         owned.push(shaped);
         var lag = Trajectory.nanoseconds(settings.filters.shapingDelay);
         var later = [for (event in pending.events) new TimedEvent(Int64.add(event.timeNs, lag),
@@ -159,20 +167,22 @@ class TimedMotionTransforms {
         for (index in 0...pending.checkTimes.length) pending.checkTimes[index] += settings.filters.shapingDelay;
       }
       mark("inputShaping");
-      var executed = shaped != null ? shaped : (projected == null ? pending.trajectory : projected);
+      var executed = shaped ?? (projected == null ? pending.trajectory : projected);
       if (settings.mergeSeconds > 0.0 && pending.path != null) {
         var runs = settings.mergeRuns(executed, premerged ? 0.5 : 1.0);
         // The followers are again exactly the sum of their terms, in the merged coefficients.
         if (projection != null) {
           merged = project(runs);
           runs.dispose();
-        } else merged = runs;
+        } else {
+          merged = runs;
+        }
       }
       mark("segmentMerge");
       return new TimedMotion(executed, merged, shaped != null, owned);
     } catch (error:Exception) {
       for (trajectory in owned) trajectory.dispose();
-      if (merged != null) merged.dispose();
+      merged?.dispose();
       throw error;
     }
   }

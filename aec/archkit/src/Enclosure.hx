@@ -43,7 +43,9 @@ class Enclosure {
   function new(first:Strip) labelPart = first;
 
   public function contains(x:Int, y:Int):Bool {
-    for (p in parts) if (x >= p.west && x <= p.east && y >= p.south && y <= p.north) return true;
+    for (p in parts) {
+      if (x >= p.west && x <= p.east && y >= p.south && y <= p.north) return true;
+    }
     return false;
   }
 
@@ -55,8 +57,10 @@ class Enclosure {
       final id = try Plan.identity(input.header);
       if (input.use.trim() == "") return Err('Room #$id requires a use');
       final x = try Plan.mm(input.x, '#$id.x'), y = try Plan.mm(input.y, '#$id.y');
-      for (w in level.walls) if (w.independent() && x >= w.x && x <= w.endX() && y >= w.y && y <= w.endY())
-        return Err('Room #$id point lies on wall #${w.id}');
+      for (w in level.walls) {
+        if (w.independent() && x >= w.x && x <= w.endX() && y >= w.y && y <= w.endY())
+          return Err('Room #$id point lies on wall #${w.id}');
+      }
       final face = available.find(f -> f.contains(x, y));
       if (face == null) return Err('Room #$id needs a point inside an unclaimed closed enclosure');
       available.remove(face);
@@ -94,14 +98,14 @@ class Enclosure {
   public static function detect(level:Storey):Array<Enclosure> {
     final walls = level.walls.filter(w -> w.independent());
     if (walls.length < 4) return [];
-    walls.sort((a, b) -> a.x < b.x ? -1 : a.x > b.x ? 1 : 0);
+    walls.sort((a, b) -> std.Comparison.compare(a.x, b.x));
     final rows = new Map<Int, Bool>();
     for (w in walls) {
       rows.set(w.y, true);
       rows.set(w.endY(), true);
     }
     final ys = [for (y in rows.keys()) y];
-    ys.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    ys.sort((a, b) -> std.Comparison.compare(a, b));
     final outside = new Region();
     final cells:Array<Cell> = [];
     final contacts:Array<Contact> = [];
@@ -165,19 +169,29 @@ class Enclosure {
       face.perimeterM += 2.0 * (p.east * 1.0 - p.west + p.north - p.south);
     }
     // Cancel shared edges even when a dangling wall separates two parts of one face.
-    for (edge in contacts) if (edge.a.root() == edge.b.root()) {
-      final face = groups.get(edge.a.root());
-      if (face != null) face.perimeterM -= 2.0 * edge.length;
+    for (edge in contacts) {
+      if (edge.a.root() == edge.b.root()) {
+        final face = groups.get(edge.a.root());
+        if (face != null) face.perimeterM -= 2.0 * edge.length;
+      }
     }
     for (face in found) {
       face.areaM2 /= 1000000.0;
       face.perimeterM /= 1000.0;
     }
     return found.filter(face -> {
-      for (room in level.spaces) for (part in room.parts) for (p in face.parts)
-        if (part.x < p.east && part.east() > p.west && part.y < p.north && part.north() > p.south) return false;
-      for (room in level.polygons) for (p in face.parts)
-        if (bimkit.core.PolygonRoom.overlaps(room.outer, p.west, p.south, p.east, p.north)) return false;
+      for (room in level.spaces) {
+        for (part in room.parts) {
+          for (p in face.parts) {
+            if (part.x < p.east && part.east() > p.west && part.y < p.north && part.north() > p.south) return false;
+          }
+        }
+      }
+      for (room in level.polygons) {
+        for (p in face.parts) {
+          if (bimkit.core.PolygonRoom.overlaps(room.outer, p.west, p.south, p.east, p.north)) return false;
+        }
+      }
       return true;
     });
   }

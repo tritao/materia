@@ -111,42 +111,42 @@ class HousingSetup {
  * sizes and labelled assumptions: a machining reference, not an actuator design.
  */
 class ReferenceHousing extends MachineComponent {
-  public static inline var RADIUS:Float = 36.5;
-  public static inline var FRONT:Float = 40;
-  public static inline var REAR:Float = -45;
-  public static inline var SOCKET_FLOOR:Float = -39;
-  public static inline var SOCKET_FACE:Float = -48.5;
-  public static inline var BOSS_RADIUS:Float = 35.5;
-  public static inline var SOCKET_RADIUS:Float = 29;
-  public static inline var LINK_ROW:Float = -43;
-  public static inline var PILOT_RADIUS:Float = 35;
-  public static inline var PILOT_LENGTH:Float = 8;
+  public static inline final RADIUS:Float = 36.5;
+  public static inline final FRONT:Float = 40;
+  public static inline final REAR:Float = -45;
+  public static inline final SOCKET_FLOOR:Float = -39;
+  public static inline final SOCKET_FACE:Float = -48.5;
+  public static inline final BOSS_RADIUS:Float = 35.5;
+  public static inline final SOCKET_RADIUS:Float = 29;
+  public static inline final LINK_ROW:Float = -43;
+  public static inline final PILOT_RADIUS:Float = 35;
+  public static inline final PILOT_LENGTH:Float = 8;
   /** 6061-T6, g/mm³. */
-  public static inline var DENSITY:Float = 2.70e-3;
+  public static inline final DENSITY:Float = 2.70e-3;
 
   /** Square bar: X along the bar, section centred on the Op 1 rotary axis. */
-  public static inline var BAR:Float = 90;
-  public static inline var BAR_LENGTH:Float = 155;
-  public static inline var GRIP:Float = 20;
+  public static inline final BAR:Float = 90;
+  public static inline final BAR_LENGTH:Float = 155;
+  public static inline final GRIP:Float = 20;
   /** Bar kept between the cuts and the chuck face, where the bar's ends part off and leave with the workholding. It
    * leaves the Ø16 rougher 18 mm between the drum and the bar end: its diameter, the allowance either side and 1 mm
    * (`DrillTapHousingProgram` checks it against the rougher). */
-  public static inline var PARTING:Float = 3;
-  public static inline var TAB_RADIUS:Float = 15;
+  public static inline final PARTING:Float = 3;
+  public static inline final TAB_RADIUS:Float = 15;
   /** Drilled holes are drawn as drilled: full diameter to the stated depth, then a point of this included angle. */
-  public static inline var DRILL_POINT:Float = 118;
+  public static inline final DRILL_POINT:Float = 118;
   /** The M3 form tap's core: the drilled diameter of a tapped hole. */
-  public static inline var FORM_TAP_CORE:Float = 2.8;
+  public static inline final FORM_TAP_CORE:Float = 2.8;
   /** The drum–stem crease's edge state (ISO 13715, internal edge): material may stand this far from the sharp edge, a blend
    * a ball of this radius leaves. */
-  public static inline var JUNCTION_BLEND:Float = 3;
+  public static inline final JUNCTION_BLEND:Float = 3;
   /** How far a through hole's full diameter runs past the wall it breaks into. */
-  public static inline var BREAKTHROUGH:Float = 1;
+  public static inline final BREAKTHROUGH:Float = 1;
   public static final BAR_CENTRE = new Vector(0, -6, -2.5);
 
-  static inline var STEP = "eRob70H××T.STEP solid 8";
-  static inline var DRAWING = "ZeroErr eRob70T interface drawing";
-  static inline var ASSUMED = "assumed, representative size-14 stack";
+  static inline final STEP = "eRob70H××T.STEP solid 8";
+  static inline final DRAWING = "ZeroErr eRob70T interface drawing";
+  static inline final ASSUMED = "assumed, representative size-14 stack";
 
   public final features:Array<HousingFeature>;
   public final setups:Array<HousingSetup>;
@@ -294,14 +294,16 @@ class ReferenceHousing extends MachineComponent {
         "Ø3.4 thru, ⌵Ø6.6 × 90°",
         DRAWING);
     }
-    for (side in [1, -1]) add(side > 0 ? "tab-px" : "tab-nx",
-      "tab removal",
-      "op2",
-      new Vector(side * RADIUS, c.y, c.z),
-      new Vector(side, 0, 0),
-      [],
-      "blend to Ø73, ±0.1",
-      "stock holding");
+    for (side in [1, -1]) {
+      add(side > 0 ? "tab-px" : "tab-nx",
+        "tab removal",
+        "op2",
+        new Vector(side * RADIUS, c.y, c.z),
+        new Vector(side, 0, 0),
+        [],
+        "blend to Ø73, ±0.1",
+        "stock holding");
+    }
     addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
   }
 
@@ -368,7 +370,7 @@ class ReferenceHousing extends MachineComponent {
   }
 
   /** 90 mm square bar with the two holding tabs left by Op 1: the stock state between the operations is this part
-	 * fused with `tabs()`. */
+   * fused with `tabs()`. */
   public static function stock():Part return PartRecordings.evaluate(b -> b.boxBetween(
     -BAR_LENGTH / 2, BAR_LENGTH / 2,
     BAR_CENTRE.y - BAR / 2, BAR_CENTRE.y + BAR / 2,
@@ -395,8 +397,12 @@ class ReferenceHousing extends MachineComponent {
   /** How far `p` lies from the drum–stem crease, mm: sampled round the stem, then narrowed about the nearest sample. */
   public static function creaseDistance(p:Vector):Float {
     var n = 720, best = 0;
-    for (k in 1...n) if (crease(2 * Math.PI * k / n).subtract(p).length()
-      < crease(2 * Math.PI * best / n).subtract(p).length()) best = k;
+    for (k in 1...n) {
+      if (crease(2 * Math.PI * k / n).subtract(p).length()
+        < crease(2 * Math.PI * best / n).subtract(p).length()) {
+        best = k;
+      }
+    }
     var lo = 2 * Math.PI * (best - 1) / n, hi = 2 * Math.PI * (best + 1) / n;
     for (_ in 0...40) {
       var a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
@@ -409,12 +415,16 @@ class ReferenceHousing extends MachineComponent {
     == setup) feature];
 
   public function feature(id:String):HousingFeature {
-    for (feature in features) if (feature.id == id) return feature;
+    for (feature in features) {
+      if (feature.id == id) return feature;
+    }
     throw 'Unknown housing feature $id';
   }
 
   public function setup(id:String):HousingSetup {
-    for (setup in setups) if (setup.id == id) return setup;
+    for (setup in setups) {
+      if (setup.id == id) return setup;
+    }
     throw 'Unknown housing setup $id';
   }
 }

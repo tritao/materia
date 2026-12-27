@@ -232,8 +232,9 @@ class AssemblySimModel {
         if (b.massKg <= 0.0)
           return Err('Dynamic body "${b.id}" in "$assemblyName" has non-positive mass (${b.massKg})');
         if (b.centerOfMassM.length != 3 || !Math.isFinite(b.centerOfMassM[0])
-          || !Math.isFinite(b.centerOfMassM[1]) || !Math.isFinite(b.centerOfMassM[2]))
+          || !Math.isFinite(b.centerOfMassM[1]) || !Math.isFinite(b.centerOfMassM[2])) {
           return Err('Dynamic body "${b.id}" in "$assemblyName" has invalid centerOfMassM');
+        }
         if (b.inertiaTensorKgM2.length != 9)
           return Err('Dynamic body "${b.id}" in "$assemblyName" has invalid inertiaTensorKgM2 length');
         for (v in b.inertiaTensorKgM2) {
@@ -257,8 +258,9 @@ class AssemblySimModel {
         final box = b.proxyBox;
         if (!Math.isFinite(box.centerX) || !Math.isFinite(box.centerY) || !Math.isFinite(box.centerZ)
           || !Math.isFinite(box.halfX) || !Math.isFinite(box.halfY) || !Math.isFinite(box.halfZ)
-          || box.halfX <= 0.0 || box.halfY <= 0.0 || box.halfZ <= 0.0)
+          || box.halfX <= 0.0 || box.halfY <= 0.0 || box.halfZ <= 0.0) {
           return Err('Body "${b.id}" in "$assemblyName" has degenerate or non-finite proxyBox');
+        }
       }
     }
 
@@ -279,8 +281,9 @@ class AssemblySimModel {
       if (!Math.isFinite(j.initialValueSi) || !Math.isFinite(j.homeValueSi)
         || !Math.isFinite(j.dampingSi) || j.dampingSi < 0.0
         || !Math.isFinite(j.armatureSi) || j.armatureSi < 0.0
-        || !Math.isFinite(j.maxForceSi) || j.maxForceSi < 0.0)
+        || !Math.isFinite(j.maxForceSi) || j.maxForceSi < 0.0) {
         return Err('Joint "${j.id}" has invalid scalar dynamics parameters');
+      }
       if (j.limited) {
         if (j.kind != Revolute && j.kind != Prismatic)
           return Err('Joint "${j.id}" (${j.kind}) cannot be marked limited');
@@ -298,8 +301,9 @@ class AssemblySimModel {
 
   static function isFiniteTransform(t:Transform3):Bool {
     if (!Math.isFinite(t.x) || !Math.isFinite(t.y) || !Math.isFinite(t.z)
-      || !Math.isFinite(t.qx) || !Math.isFinite(t.qy) || !Math.isFinite(t.qz) || !Math.isFinite(t.qw))
+      || !Math.isFinite(t.qx) || !Math.isFinite(t.qy) || !Math.isFinite(t.qz) || !Math.isFinite(t.qw)) {
       return false;
+    }
     final norm = Math.sqrt(t.qx * t.qx + t.qy * t.qy + t.qz * t.qz + t.qw * t.qw);
     return Math.isFinite(norm) && Math.abs(norm - 1.0) <= 1e-3;
   }

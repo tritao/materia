@@ -31,11 +31,11 @@ class WheelImuLocalization implements Localization {
   /** `mountRotation` is the sensor's xyzw orientation in the body frame. */
   public function new(base:MobileBase,
       imuSensorId:String,
-      ?referenceFrame:String = "odom",
-      ?bodyFrame:String = "base",
-      ?fusionWeight:Float = 0.5,
-      ?imuYawVariance:Float = 0.01,
-      ?maximumAgeNs:Float = 200000000.0,
+      referenceFrame:String = "odom",
+      bodyFrame:String = "base",
+      fusionWeight:Float = 0.5,
+      imuYawVariance:Float = 0.01,
+      maximumAgeNs:Float = 200000000.0,
       ?sensorFrameId:String,
       ?mountRotation:Array<Float>) {
     if (base == null
@@ -43,10 +43,12 @@ class WheelImuLocalization implements Localization {
       || bodyFrame == null || bodyFrame == "" || referenceFrame == bodyFrame || !Math.isFinite(fusionWeight)
       || fusionWeight < 0.0 || fusionWeight > 1.0 || !Math.isFinite(imuYawVariance) || imuYawVariance < 0.0
       || !Math.isFinite(maximumAgeNs) || maximumAgeNs <= 0.0 || maximumAgeNs > 1.0e15 || (sensorFrameId != null
-      && sensorFrameId == "")) throw "Wheel and IMU localization configuration is invalid";
+      && sensorFrameId == "")) {
+      throw "Wheel and IMU localization configuration is invalid";
+    }
     var configuredOdometry = base.driveModel.createOdometry();
     if (configuredOdometry == null) throw "Wheel and IMU localization requires differential wheel odometry";
-    var rotation = mountRotation == null ? [0.0, 0.0, 0.0, 1.0] : mountRotation;
+    var rotation = mountRotation ?? [0.0, 0.0, 0.0, 1.0];
     if (rotation.length != 4) throw "IMU mount rotation requires an xyzw quaternion";
     var norm = 0.0;
     for (component in rotation) {
@@ -71,22 +73,28 @@ class WheelImuLocalization implements Localization {
       model:RobotModel,
       imuSensorId:String,
       bodyLinkId:String,
-      ?referenceFrame:String = "odom",
-      ?bodyFrame:String = "base",
-      ?fusionWeight:Float = 0.5,
-      ?imuYawVariance:Float = 0.01,
-      ?maximumAgeNs:Float = 200000000.0):WheelImuLocalization {
+      referenceFrame:String = "odom",
+      bodyFrame:String = "base",
+      fusionWeight:Float = 0.5,
+      imuYawVariance:Float = 0.01,
+      maximumAgeNs:Float = 200000000.0):WheelImuLocalization {
     if (model == null || imuSensorId == null
-      || imuSensorId == "") throw "Model-driven IMU localization requires a robot model and sensor ID";
+      || imuSensorId == "") {
+      throw "Model-driven IMU localization requires a robot model and sensor ID";
+    }
     var sensor:Null<robotkit.model.Sensor> = null;
-    for (candidate in model.sensors) if (candidate != null && candidate.id == imuSensorId) {
-      if (sensor != null) throw 'IMU sensor ID "$imuSensorId" is ambiguous';
-      sensor = candidate;
+    for (candidate in model.sensors) {
+      if (candidate != null && candidate.id == imuSensorId) {
+        if (sensor != null) throw 'IMU sensor ID "$imuSensorId" is ambiguous';
+        sensor = candidate;
+      }
     }
     if (sensor == null || sensor.kind != "imu") throw 'IMU sensor "$imuSensorId" is missing or not an imu';
-    var frameId = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+    var frameId = sensor.frame?.id ?? bodyLinkId;
     if (sensor.frame != null && sensor.frame.link.id
-      != bodyLinkId) throw 'IMU sensor "$imuSensorId" must be mounted on body link "$bodyLinkId"';
+      != bodyLinkId) {
+      throw 'IMU sensor "$imuSensorId" must be mounted on body link "$bodyLinkId"';
+    }
     return new WheelImuLocalization(base,
       imuSensorId,
       referenceFrame,
@@ -95,7 +103,7 @@ class WheelImuLocalization implements Localization {
       imuYawVariance,
       maximumAgeNs,
       frameId,
-      sensor.frame == null ? null : sensor.frame.rotation);
+      sensor.frame?.rotation);
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
@@ -151,12 +159,18 @@ class WheelImuLocalization implements Localization {
     var selected:Null<SensorFrame> = null;
     for (frame in snapshot.sensors.toArray()) {
       if (frame == null || frame.sensorId != imuSensorId || frame.kind != "imu"
-        || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length < 3) continue;
+        || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length < 3) {
+        continue;
+      }
       var age:Null<Int64> = null;
-      if (frame.sourceClockId == snapshot.sourceClockId) age = Int64.sub(snapshot.sourceTimestampNs,
-        frame.sourceTimestampNs);
-      else if (frame.receivedClockId == snapshot.receivedClockId) age = Int64.sub(snapshot.receivedTimestampNs,
-        frame.receivedTimestampNs);
+      if (frame.sourceClockId == snapshot.sourceClockId) {
+        age = Int64.sub(snapshot.sourceTimestampNs,
+          frame.sourceTimestampNs);
+      }
+      else if (frame.receivedClockId == snapshot.receivedClockId) {
+        age = Int64.sub(snapshot.receivedTimestampNs,
+          frame.receivedTimestampNs);
+      }
       if (age == null) continue;
       var absoluteAge:Int64 = age;
       if (Int64.compare(absoluteAge, Int64.ofInt(0)) < 0) absoluteAge = Int64.sub(Int64.ofInt(0), absoluteAge);

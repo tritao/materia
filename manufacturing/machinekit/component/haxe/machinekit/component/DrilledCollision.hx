@@ -165,10 +165,12 @@ class DrilledCollision {
 
   static function extrude(polygon:Array<Point2>, z0:Float, z1:Float):Array<Float> {
     var result:Array<Float> = [];
-    for (z in [z0, z1]) for (p in polygon) {
-      result.push(p.x);
-      result.push(p.y);
-      result.push(z);
+    for (z in [z0, z1]) {
+      for (p in polygon) {
+        result.push(p.x);
+        result.push(p.y);
+        result.push(z);
+      }
     }
     return result;
   }
@@ -226,6 +228,8 @@ class DrilledCollision {
 
   static function interval(z0:Float, z1:Float):Void {
     if (!Math.isFinite(z0) || !Math.isFinite(z1)
-      || z0 >= z1) throw "Collision extrusion needs increasing finite heights";
+      || z0 >= z1) {
+      throw "Collision extrusion needs increasing finite heights";
+    }
   }
 }

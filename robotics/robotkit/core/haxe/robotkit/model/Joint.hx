@@ -40,7 +40,7 @@ class Joint {
 
   public function new(name:String, type:JointType, parent:Link, child:Link, ?id:JointId) {
     // Authors can use the initial name once; imports pass the stored ID.
-    this.id = id == null ? name : id;
+    this.id = id ?? name;
     this.name = name;
     this.type = type;
     this.parent = parent;

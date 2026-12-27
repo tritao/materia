@@ -34,7 +34,9 @@ class HobbingHandlingTests {
     for (i in 0...161) {
       front.load(i * 0.025);
       if (front.frontMm > 0 && (front.liftMm != 35
-        || front.clamp != 0)) throw "front transfer must clear mandrel before moving horizontally";
+        || front.clamp != 0)) {
+        throw "front transfer must clear mandrel before moving horizontally";
+      }
       if (front.clamp > 0 && (front.frontMm != 0 || front.liftMm != 0)) throw "front clamp requires seating";
     }
     if (front.frontMm != 0 || front.liftMm != 0 || front.clamp != 1) throw "front loading incomplete";
@@ -43,7 +45,9 @@ class HobbingHandlingTests {
     for (i in 0...161) {
       front.unload(i * 0.025);
       if (front.frontMm > 0
-        && (front.liftMm != 35 || front.clamp != 0)) throw "front unload must release and lift before transferring";
+        && (front.liftMm != 35 || front.clamp != 0)) {
+        throw "front unload must release and lift before transferring";
+      }
     }
     if (front.frontMm != 250 || front.liftMm != 35 || front.clamp != 0) throw "front unloading incomplete";
     front.inspect("clamped");

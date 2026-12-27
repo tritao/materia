@@ -62,7 +62,9 @@ class HobSolid {
     if (steps > 128) throw "hob surface tolerance needs more than 128 land sections";
     var raw = [for (i in 0...steps + 1) d.relievedFaceRegion(0, 0, 0, land * i / steps, drop * i / steps)];
     var keep:Map<Int, Bool> = [];
-    for (section in raw) for (index in retained(section, edgeTolerance)) keep.set(index, true);
+    for (section in raw) {
+      for (index in retained(section, edgeTolerance)) keep.set(index, true);
+    }
     var indices = [for (i in 0...raw[0].length - 1) if (keep.exists(i)) i];
     var first = Math.floor(-length / (2 * d.axialPitch)) - d.starts - 2,
       last = Math.ceil(length / (2 * d.axialPitch)) + d.starts + 2;
@@ -74,8 +76,9 @@ class HobSolid {
       // Resident memory with each stage, where the platform reports it.
       var resident = "";
       if (std.fs.Files.readText("/proc/self/status") is Ok(content)) {
-        for (line in content.split("\n"))
+        for (line in content.split("\n")) {
           if (line.startsWith("VmRSS:")) resident = " rss=" + line.removePrefix("VmRSS:").trim();
+        }
       }
       _ = std.io.Stdio.stderr().writeText("HOB_SOLID " + std.time.Clock.unixTime() + " " + message + resident + "\n");
     }
@@ -89,9 +92,11 @@ class HobSolid {
     try {
       for (i in 0...steps + 1) {
         var profile:Array<Vector> = [];
-        for (tooth in first...last + 1) for (index in indices) {
-          var p = raw[i][index];
-          profile.push(new Vector(p.x, p.y, p.z + tooth * d.axialPitch + length / 2));
+        for (tooth in first...last + 1) {
+          for (index in indices) {
+            var p = raw[i][index];
+            profile.push(new Vector(p.x, p.y, p.z + tooth * d.axialPitch + length / 2));
+          }
         }
         var angle = Math.asin(radius * Math.sin(d.rake) / inner) - d.rake - land * i / steps;
         profile.push(new Vector(inner * Math.cos(angle), inner * Math.sin(angle), profile[profile.length - 1].z));
@@ -148,8 +153,12 @@ class HobSolid {
       return cut;
     } catch (error:Exception) {
       for (section in sections) section.close();
-      for (part in parts) if (!part.shape.isClosed()) part.close();
-      for (tool in tools) if (!tool.shape.isClosed()) tool.close();
+      for (part in parts) {
+        if (!part.shape.isClosed()) part.close();
+      }
+      for (tool in tools) {
+        if (!tool.shape.isClosed()) tool.close();
+      }
       if (base != null && !base.shape.isClosed()) base.close();
       if (blank != null && !blank.shape.isClosed()) blank.close();
       if (result != null && !result.shape.isClosed()) result.close();

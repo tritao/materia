@@ -32,9 +32,9 @@ class FoamVariableCompensation {
     var trace = new FoamKerfTrace(nominal, field, feed, root.signedArea, resolvedTolerance / 8, maxCalculations);
     var builder = new VariableCompensationBuilder(nominal, trace, resolvedTolerance, maxSegments, maxCalculations);
     builder.spend(trace.cells);
-    var sync = syncPoints == null ? (root.segments.length == tip.segments.length ? [
+    var sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
       for (i in 0...root.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]) : syncPoints;
+    ] : [new ProfileSync(0, 0)]);
     var left = builder.boundary(root, true);
     var right = builder.boundary(tip, false);
     var alignedA = new FoamProfileAlignment(left,

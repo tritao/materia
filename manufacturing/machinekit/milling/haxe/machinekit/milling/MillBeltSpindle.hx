@@ -5,8 +5,8 @@ import machinekit.assembly.MachineAssembly;
 /** BT30 cartridge driven by a timing belt from a servo beside it (`MillSpindleHead`). */
 class MillBeltSpindle implements MillSpindlePackage {
   /** Compact VMC head block: clamps the cartridge and carries the motor carrier feet. */
-  public static inline var HEAD_HEIGHT:Float = 170;
-  public static inline var MAXIMUM_RPM:Float = 8000;
+  public static inline final HEAD_HEIGHT:Float = 170;
+  public static inline final MAXIMUM_RPM:Float = 8000;
   public final motorAdjustment:Float;
   public final drive:Null<MillSpindleDrivePart>;
 
@@ -40,5 +40,5 @@ class MillBeltSpindle implements MillSpindlePackage {
 
   public function assembly(l:MillZAxisLayout):MachineAssembly return new MillSpindleHead(l,
     motorAdjustment,
-    drive == null ? MillSpindleDrivePart.installed(l.headHeight) : drive);
+    drive ?? MillSpindleDrivePart.installed(l.headHeight));
 }

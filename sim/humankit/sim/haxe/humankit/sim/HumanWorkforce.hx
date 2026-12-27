@@ -53,10 +53,10 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
   }
 
   /**
-	 * Builds a worker for every worker object in the scene, placed in `session`
-	 * among the environment objects. Throws when a worker cannot be built; nothing
-	 * made for the workers outlives a throw.
-	 */
+   * Builds a worker for every worker object in the scene, placed in `session`
+   * among the environment objects. Throws when a worker cannot be built; nothing
+   * made for the workers outlives a throw.
+   */
   public static function build(session:SimSession,
       scene:WorkforceScene,
       workers:Array<WorkforceWorker>,
@@ -98,7 +98,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       character.advance(0.0);
       character.publish();
       var proxy = HumanBodyProxy.standard(character.pose, HumanDescription.measure(character.pose, character.height()));
-      var rotation = record.rotation == null ? [0.0, 0.0, 0.0, 1.0] : record.rotation;
+      var rotation = record.rotation ?? [0.0, 0.0, 0.0, 1.0];
       var worker = new HumanWorker(session,
         character,
         proxy,
@@ -125,12 +125,14 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
         }
         worker.addZone(new HumanZone(zoneId, polygon));
       }
-      for (robotIndex in 0...robotModels.length) for (bound in RobotLinkBounds.shapes(robotModels[robotIndex])) {
-        var linkIndex = bound.link, offset = bound.offset, radius = bound.radius;
-        worker.addRobotLinkPose(robotIds[robotIndex], () -> {
-          var link = simulation.linkPose(robotIndex, linkIndex);
-          return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
-        }, radius);
+      for (robotIndex in 0...robotModels.length) {
+        for (bound in RobotLinkBounds.shapes(robotModels[robotIndex])) {
+          var linkIndex = bound.link, offset = bound.offset, radius = bound.radius;
+          worker.addRobotLinkPose(robotIds[robotIndex], () -> {
+            var link = simulation.linkPose(robotIndex, linkIndex);
+            return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
+          }, radius);
+        }
       }
       try worker.runSpec(HumanJobSpec.parse(data.job), targets, objectsById) catch (failure:Exception) {
         var failed = new HumanJob().add(new Wait(1.0));
@@ -143,25 +145,27 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
   public function ids():Array<String> return [for (entry in entries) entry.id];
 
   @:borrowed public function worker(id:String):Null<HumanWorker> {
-    for (entry in entries) if (entry.id == id) return entry.worker;
+    for (entry in entries) {
+      if (entry.id == id) return entry.worker;
+    }
     return null;
   }
 
   /** The worker's readings as of the last tick, taken when asked: the telemetry panel draws them, the job does not use them. */
   public function signals(id:String):Null<HumanWorkerSignals> {
     var found = worker(id);
-    return found == null ? null : found.readSignals();
+    return found?.readSignals();
   }
 
   public function warningsFor(id:String):Array<String> {
     var found = warningsById.get(id);
-    return found == null ? [] : found.copy();
+    return found?.copy() ?? [];
   }
 
   public function feed():Void {
     for (entry in entries) {
       var worker = entry.worker;
-      if (worker != null) worker.advance();
+      worker?.advance();
     }
   }
 
@@ -194,9 +198,9 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
   }
 
   /** Releases every worker and removes its character from the scene. */
-  public function dispose(?releases:Array<Void->Void>):Void {
+  public function dispose(?releases:Array<() -> Void>):Void {
     if (entries.length == 0) return;
-    for (entry in entries) if (entry.worker != null) entry.worker.dispose();
+    for (entry in entries) entry.worker?.dispose();
     var transaction = scene.runtimeContentScene().beginTransaction();
     defer transaction.dispose();
     for (entry in entries) {

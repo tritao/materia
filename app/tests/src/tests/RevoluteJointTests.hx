@@ -43,21 +43,27 @@ class RevoluteJointTests {
     defer picks.close();
     var found:Null<RecipeDocument> = null;
     // Try each pair of cylinders until the joint sits on the moved bore.
-    for (first in 0...64) for (second in 0...64) if (found == null) try {
-      if (picks.current.source.constrainCylinders(picks.current.cylinder("recipe:c2", first),
-        picks.current.cylinder("recipe:c1", second)) is Ok(next)) {
-        final source = seated(authored(next, eccentric));
-        if (source.makeRevolute(source.coaxialMates()[0]) is Ok(made)) {
-          final posed = new RecipeProject("eccentric", made);
-          defer posed.close();
-          final definition = (posed.current.assembly ?? throw new Exception("Missing view")).definition();
-          final away = definition.definitions.exists(component -> component.connectors.exists(item -> item.name
-            == "e2-child" && Math.abs(item.frame.x + 30) < 1e-6));
-          if (away) found = source;
+    for (first in 0...64) {
+      for (second in 0...64) {
+        if (found == null) {
+          try {
+            if (picks.current.source.constrainCylinders(picks.current.cylinder("recipe:c2", first),
+              picks.current.cylinder("recipe:c1", second)) is Ok(next)) {
+              final source = seated(authored(next, eccentric));
+              if (source.makeRevolute(source.coaxialMates()[0]) is Ok(made)) {
+                final posed = new RecipeProject("eccentric", made);
+                defer posed.close();
+                final definition = (posed.current.assembly ?? throw new Exception("Missing view")).definition();
+                final away = definition.definitions.exists(component -> component.connectors.exists(item -> item.name
+                  == "e2-child" && Math.abs(item.frame.x + 30) < 1e-6));
+                if (away) found = source;
+              }
+            }
+          } catch (_:Exception) {
+            // Skip non-cylindrical face pairs while searching for the moved bore.
+          }
         }
       }
-    } catch (_:Exception) {
-      // Skip non-cylindrical face pairs while searching for the moved bore.
     }
     equivalence(found ?? throw new Exception("No mate on the off-centre bore"), "c2");
   }
@@ -171,8 +177,10 @@ class RevoluteJointTests {
     final kept = made.coaxialMates()[0];
     rejects(made.makeRevolute(kept), "already has a revolute joint");
     check(made.makePrismatic(kept).match(Err(_)), "Second motion");
-    for (axis in ["x", "y", "z", "yaw", "pitch", "roll"]) check(made.placementValue("c1", axis) == null,
-      "Jointed part stayed placeable");
+    for (axis in ["x", "y", "z", "yaw", "pitch", "roll"]) {
+      check(made.placementValue("c1", axis) == null,
+        "Jointed part stayed placeable");
+    }
     rejects(made.setTwist(kept, 15), "fixes the turn");
     final posed = new RecipeProject("pose", made);
     defer posed.close();
@@ -195,11 +203,15 @@ class RevoluteJointTests {
     defer project.close();
     final bore = cylinder(project, "c9");
     var found:Null<RecipeDocument> = null;
-    for (index in 0...64) if (found == null) try {
-      final shaft = project.current.cylinder("recipe:c1", index);
-      if (project.current.source.constrainCylinders(shaft, bore) is Ok(next)) found = next;
-    } catch (_:Exception) {
-      // Skip non-cylindrical faces while scanning motor faces for the shaft cylinder.
+    for (index in 0...64) {
+      if (found == null) {
+        try {
+          final shaft = project.current.cylinder("recipe:c1", index);
+          if (project.current.source.constrainCylinders(shaft, bore) is Ok(next)) found = next;
+        } catch (_:Exception) {
+          // Skip non-cylindrical faces while scanning motor faces for the shaft cylinder.
+        }
+      }
     }
     final base = seated(found ?? throw new Exception("No concentric mate on the motor"));
     final hinge = new RecipeProject("mixed", base);

@@ -39,8 +39,10 @@ class PlanDrawing {
     final near = w.assembly.thickness / 2;
     final far = near + CABINET_DEPTH;
     // The positive side is to the left of the baseline: north of a horizontal wall, west of a vertical one.
-    if (w.vertical) return run.positiveSide ? new CabinetFootprint(w.x - far, start, w.x - near, end)
-      : new CabinetFootprint(w.x + near, start, w.x + far, end);
+    if (w.vertical) {
+      return run.positiveSide ? new CabinetFootprint(w.x - far, start, w.x - near, end)
+        : new CabinetFootprint(w.x + near, start, w.x + far, end);
+    }
     return run.positiveSide ? new CabinetFootprint(start, w.y + near, end, w.y + far)
       : new CabinetFootprint(start, w.y - far, end, w.y - near);
   }
@@ -51,21 +53,33 @@ class PlanDrawing {
   }
 
   public static function stair(plan:Plan, level:Storey, x:Float, y:Float):Null<String> {
-    for (s in plan.building.stairs) if (s.visible(level.id)
-      && (s.parts(level.id).exists(p -> p.contains(x, y))
-      || (level.id == s.spec.top && s.guards.exists(g -> g.contains(x, y))))) return s.spec.id;
+    for (s in plan.building.stairs) {
+      if (s.visible(level.id)
+        && (s.parts(level.id).exists(p -> p.contains(x, y))
+        || (level.id == s.spec.top && s.guards.exists(g -> g.contains(x, y))))) {
+        return s.spec.id;
+      }
+    }
     return null;
   }
 
   public static function beam(plan:Plan, level:Storey, x:Float, y:Float):Null<String> {
-    for (b in plan.building.beams) if (b.spec.level == level.id && x >= b.left && x <= b.left + b.sizeX()
-      && y >= b.south && y <= b.south + b.sizeY()) return b.spec.id;
+    for (b in plan.building.beams) {
+      if (b.spec.level == level.id && x >= b.left && x <= b.left + b.sizeX()
+        && y >= b.south && y <= b.south + b.sizeY()) {
+        return b.spec.id;
+      }
+    }
     return null;
   }
 
   public static function column(plan:Plan, level:Storey, x:Float, y:Float):Null<String> {
-    for (c in plan.building.columns) if (c.crosses(level) && Math.abs(x - c.x) <= c.width / 2
-      && Math.abs(y - c.y) <= c.depth / 2) return c.id;
+    for (c in plan.building.columns) {
+      if (c.crosses(level) && Math.abs(x - c.x) <= c.width / 2
+        && Math.abs(y - c.y) <= c.depth / 2) {
+        return c.id;
+      }
+    }
     return null;
   }
 
@@ -86,15 +100,28 @@ class PlanDrawing {
       empty = false;
     }
     for (level in levels) {
-      if (decks) for (deck in level.decks) include(Math.floor(deck.west), Math.floor(deck.south), Math.ceil(deck.east),
-        Math.ceil(deck.north));
-      for (polygon in level.polygons) for (p in polygon.outer)
-        include(Math.floor(p.x), Math.floor(p.y), Math.ceil(p.x), Math.ceil(p.y));
-      if (columns != null) for (c in columns) if (c.crosses(level))
-        include(Math.floor(c.left()), Math.floor(c.south()), Math.ceil(c.left() + c.width),
-        Math.ceil(c.south() + c.depth));
+      if (decks) {
+        for (deck in level.decks) {
+          include(Math.floor(deck.west), Math.floor(deck.south), Math.ceil(deck.east),
+            Math.ceil(deck.north));
+        }
+      }
+      for (polygon in level.polygons) {
+        for (p in polygon.outer)
+          include(Math.floor(p.x), Math.floor(p.y), Math.ceil(p.x), Math.ceil(p.y));
+      }
+      if (columns != null) {
+        for (c in columns) {
+          if (c.crosses(level)) {
+            include(Math.floor(c.left()), Math.floor(c.south()), Math.ceil(c.left() + c.width),
+              Math.ceil(c.south() + c.depth));
+          }
+        }
+      }
       for (s in level.spaces) include(s.x, s.y, s.east(), s.north());
-      for (w in level.walls) if (w.independent()) include(w.x, w.y, w.endX(), w.endY());
+      for (w in level.walls) {
+        if (w.independent()) include(w.x, w.y, w.endX(), w.endY());
+      }
     }
     return {west: west, south: south, east: east, north: north};
   }
@@ -111,12 +138,14 @@ class PlanDrawing {
   /** Nearest perpendicular walls bracketing the drag origin in a named enclosure. */
   public static function divider(level:Storey, vertical:Bool, at:Int, through:Int):Null<{low:Int, high:Int}> {
     var low:Null<Int> = null, high:Null<Int> = null;
-    for (w in level.walls) if (w.independent() && w.vertical != vertical) {
-      final start = vertical ? w.x : w.y;
-      if (at < start || at > start + w.length) continue;
-      final line = vertical ? w.y : w.x;
-      if (line < through && (low == null || line > low)) low = line;
-      if (line > through && (high == null || line < high)) high = line;
+    for (w in level.walls) {
+      if (w.independent() && w.vertical != vertical) {
+        final start = vertical ? w.x : w.y;
+        if (at < start || at > start + w.length) continue;
+        final line = vertical ? w.y : w.x;
+        if (line < through && (low == null || line > low)) low = line;
+        if (line > through && (high == null || line < high)) high = line;
+      }
     }
     if (low == null || high == null) return null;
     return {low: low, high: high};
@@ -124,28 +153,42 @@ class PlanDrawing {
 
   /** A door crosses the room boundary if its two sides are in different footprints. */
   public static function hasEntrance(level:Storey, room:Space):Bool {
-    for (wall in level.walls) for (opening in wall.openings) if (opening.kind == "door") {
-      final along = opening.along + opening.width / 2;
-      final x = wall.x + (wall.vertical ? 0 : along);
-      final y = wall.y + (wall.vertical ? along : 0);
-      final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
-      if (room.parts.exists(part -> part.contains(x - dx, y - dy))
-        != room.parts.exists(part -> part.contains(x + dx, y + dy))) return true;
+    for (wall in level.walls) {
+      for (opening in wall.openings) {
+        if (opening.kind == "door") {
+          final along = opening.along + opening.width / 2;
+          final x = wall.x + (wall.vertical ? 0 : along);
+          final y = wall.y + (wall.vertical ? along : 0);
+          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          if (room.parts.exists(part -> part.contains(x - dx, y - dy))
+            != room.parts.exists(part -> part.contains(x + dx, y + dy))) {
+            return true;
+          }
+        }
+      }
     }
     return false;
   }
 
   public static function room(level:Storey, x:Float, y:Float):Null<Space> {
-    for (s in level.spaces) for (p in s.parts) if (p.contains(x, y)) return s;
+    for (s in level.spaces) {
+      for (p in s.parts) {
+        if (p.contains(x, y)) return s;
+      }
+    }
     return null;
   }
 
   public static function element(level:Storey, x:Float, y:Float, tolerance:Float):Null<String> {
     for (polygon in level.polygons) {
-      for (part in polygon.parts) if (!part.floor && bimkit.core.PolygonRoom.contains(part.path, x, y)) {
-        final u = part.along(x, y);
-        for (o in part.openings) if (u >= o.along && u <= o.along + o.width) return o.id;
-        return part.id;
+      for (part in polygon.parts) {
+        if (!part.floor && bimkit.core.PolygonRoom.contains(part.path, x, y)) {
+          final u = part.along(x, y);
+          for (o in part.openings) {
+            if (u >= o.along && u <= o.along + o.width) return o.id;
+          }
+          return part.id;
+        }
       }
     }
     var best:Null<String> = null;
@@ -155,32 +198,54 @@ class PlanDrawing {
       final normal = w.vertical ? w.x - x : y - w.y;
       final offset = Math.abs(normal);
       if (along < w.startTrim || along > w.length - w.endTrim
-        || offset > Math.max(tolerance, w.faceDepth(normal >= 0))) continue;
-      for (o in w.openings) if (along >= o.along && along <= o.along + o.width) return o.id;
+        || offset > Math.max(tolerance, w.faceDepth(normal >= 0))) {
+        continue;
+      }
+      for (o in w.openings) {
+        if (along >= o.along && along <= o.along + o.width) return o.id;
+      }
       if (offset < distance) {
         best = w.id;
         distance = offset;
       }
     }
-    for (deck in level.decks) if (deck.contains(x, y)) return deck.id;
+    for (deck in level.decks) {
+      if (deck.contains(x, y)) return deck.id;
+    }
     if (best != null) return best;
     // Cabinets belong to their host wall. Walls and openings under the pointer come first.
-    for (w in level.walls) if (cabinets(w)?.contains(x, y) ?? false) return w.id;
+    for (w in level.walls) {
+      if (cabinets(w)?.contains(x, y) ?? false) return w.id;
+    }
     // Floors come last, so what stands in a polygon room can be picked over it.
-    for (polygon in level.polygons) if (bimkit.core.PolygonRoom.contains(polygon.inner, x, y)) return polygon.id;
+    for (polygon in level.polygons) {
+      if (bimkit.core.PolygonRoom.contains(polygon.inner, x, y)) return polygon.id;
+    }
     final s = room(level, x, y);
-    if (s != null) for (panel in level.slabs) if (panel.space.id == s.id && panel.part.contains(x, y)) return panel.id;
+    if (s != null) {
+      for (panel in level.slabs) {
+        if (panel.space.id == s.id && panel.part.contains(x, y)) return panel.id;
+      }
+    }
     return null;
   }
 
   public static function contains(level:Storey, id:String):Bool {
-    for (deck in level.decks) if (deck.id == id || deck.parts.exists(p -> p.id == id)) return true;
-    for (polygon in level.polygons) if (polygon.parts.exists(p -> p.id == id || p.openings.exists(o -> o.id == id)))
-      return true;
-    for (panel in level.slabs) if (panel.id == id) return true;
+    for (deck in level.decks) {
+      if (deck.id == id || deck.parts.exists(p -> p.id == id)) return true;
+    }
+    for (polygon in level.polygons) {
+      if (polygon.parts.exists(p -> p.id == id || p.openings.exists(o -> o.id == id)))
+        return true;
+    }
+    for (panel in level.slabs) {
+      if (panel.id == id) return true;
+    }
     for (w in level.walls) {
       if (w.id == id) return true;
-      for (o in w.openings) if (o.id == id) return true;
+      for (o in w.openings) {
+        if (o.id == id) return true;
+      }
     }
     return false;
   }

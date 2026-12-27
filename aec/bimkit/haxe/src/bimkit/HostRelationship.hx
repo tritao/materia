@@ -28,7 +28,7 @@ class HostRelationship {
     this.along = along;
     this.sill = sill;
     this.outputName = outputName;
-    this.unhostPlacement = unhostPlacement == null ? Placement.identity() : unhostPlacement;
+    this.unhostPlacement = unhostPlacement ?? Placement.identity();
     this.unhostParent = unhostParent;
     this.unhostDepth = unhostDepth;
   }

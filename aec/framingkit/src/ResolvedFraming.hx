@@ -120,15 +120,18 @@ class ResolvedFraming {
     final result:Array<ResolvedHost> = [];
     for (wall in walls)
       result.push(new ResolvedHost(wall.storey.id, wall.wall.id, wall.wall.label, WallHost(wall), wall.schedule));
-    for (floor in floors)
+    for (floor in floors) {
       result.push(new ResolvedHost(floor.storey.id, floor.panel.id,
         floor.storey.label + " / " + floor.panel.space.label, FloorHost(floor), floor.schedule));
-    for (unit in cassettes)
+    }
+    for (unit in cassettes) {
       result.push(new ResolvedHost(unit.roof.spec.level, unit.id,
         unit.roof.spec.label + " / Cassette " + unit.index, CassetteHost(unit), unit.schedule));
-    for (roofFrame in generalRoofs)
+    }
+    for (roofFrame in generalRoofs) {
       result.push(new ResolvedHost(roofFrame.roof.spec.level, roofFrame.id, roofFrame.roof.spec.label,
         GeneralRoofHost(roofFrame), [for (m in roofFrame.members) m.toMemberSchedule()]));
+    }
     return result;
   }
 
@@ -142,13 +145,19 @@ class ResolvedFraming {
   /** Hardware description indexed by fastener/anchor/bearing ID across every framed host. */
   public function hardwareById():Map<String, String> {
     final map:Map<String, String> = [];
-    for (r in walls) for (pin in r.rivets) map.set(pin.id, pin.code);
+    for (r in walls) {
+      for (pin in r.rivets) map.set(pin.id, pin.code);
+    }
     for (r in floors) {
       for (pin in r.rivets) map.set(pin.id, pin.code);
       for (anchor in r.foundations) map.set(anchor.id, anchor.description());
     }
-    for (r in cassettes) for (pin in r.rivets) map.set(pin.id, pin.code);
-    for (rf in generalRoofs) for (conn in rf.connections) map.set(conn.id, generalRoofHardware(conn));
+    for (r in cassettes) {
+      for (pin in r.rivets) map.set(pin.id, pin.code);
+    }
+    for (rf in generalRoofs) {
+      for (conn in rf.connections) map.set(conn.id, generalRoofHardware(conn));
+    }
     for (a in anchors) map.set(a.id, a.description());
     for (b in bearings) map.set(b.id, b.description());
     return map;
@@ -183,7 +192,9 @@ class ResolvedFraming {
     }
     for (floor in floors) LatticeConnections.braces(floor.panel.id, floor.schedule, floor.rivets);
     BaseAnchor.resolve(this);
-    for (floor in floors) if (floor.panel.floorFoundation != 0) FloorAnchor.resolve(building, floor);
+    for (floor in floors) {
+      if (floor.panel.floorFoundation != 0) FloorAnchor.resolve(building, floor);
+    }
     for (unit in cassettes) {
       final other = unit.neighbor == 0
         ? null : cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)

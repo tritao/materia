@@ -24,8 +24,10 @@ class SegmentDistance {
     return result;
   }
   public static function toLine(curve:Segment, line:Segment):Float {
-    if (!line.isLine()) throw new SheetDiagnosis("sheet.expected-fold-line",
-      "Distance target must be a straight fold line");
+    if (!line.isLine()) {
+      throw new SheetDiagnosis("sheet.expected-fold-line",
+        "Distance target must be a straight fold line");
+    }
     if (OutlineGeometry.intersections(curve, line).length > 0) return 0;
     var result = Math.min(Math.min(point(curve, line.start), point(curve, line.end)),
       Math.min(point(line, curve.start), point(line, curve.end)));

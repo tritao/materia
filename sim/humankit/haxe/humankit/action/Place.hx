@@ -11,7 +11,7 @@ import humankit.HumanLimb;
  * where the palms go. The object keeps the orientation it was carried with.
  */
 class Place extends HumanActionBase {
-  static inline var TOLERANCE = 0.005;
+  static inline final TOLERANCE = 0.005;
   public final target:Array<Float>;
   public final hands:Array<HumanLimb>;
   public final ramp:Float;
@@ -164,7 +164,7 @@ class Place extends HumanActionBase {
   function placedPoint(hand:HumanLimb):Array<Float> {
     var worker = requireWorker();
     var held = worker.heldPoint(hand);
-    return held != null ? held : worker.gripPoint(hand);
+    return held ?? worker.gripPoint(hand);
   }
 
   /** One hand's target, spread across the object for two hands. */

@@ -42,7 +42,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
       deliveryTime:Float,
       clock:String,
       ?captureView:SceneView):sensorkit.LaserProfile {
-    var c = profiler.calibration, view = captureView == null ? new SceneView() : captureView;
+    var c = profiler.calibration, view = captureView ?? new SceneView();
     view.setViewProjection(viewProjection(cameraWorld));
     var depth = renderer.captureDepth(snapshot, view, c.width, c.height);
     var profile = profiler.observe(depth, frame, sequence, captureTime, deliveryTime, clock);
@@ -52,7 +52,9 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
   }
 
   public function recorded(sequence:Int):RecordedLaserDepth {
-    for (record in records) if (record.sequence == sequence) return record;
+    for (record in records) {
+      if (record.sequence == sequence) return record;
+    }
     throw "Rejected laser packet has no matching raw capture";
   }
 }
@@ -69,7 +71,7 @@ class LaserSourceTests {
    * nominal profiles to diagnose a six-axis optical correspondence failure. */
   static function recordFailure(root:String, mission:MissionPlayer, host:SimulatedLaserProfiles):Void {
     try {
-      var tracked = mission.welding == null ? null : mission.welding.tracked;
+      var tracked = mission.welding?.tracked;
       if (tracked == null) return;
       var capture = tracked.tracking.tracker.latest, problem = tracked.problem;
       if (capture == null || problem == null) return;
@@ -107,7 +109,7 @@ class LaserSourceTests {
           axis: [c.axis.x, c.axis.y, c.axis.z],
           offset: c.offsetMeters
         },
-        points: [for (point in capture.profile.points)[point.x, point.y, point.z]],
+        points: [for (point in capture.profile.points) [point.x, point.y, point.z]],
         segments: [for (segment in problem.plan.segments) {
           var prior:processkit.WeldJointGeometry = Present.of(segment.joint);
           {
@@ -187,8 +189,9 @@ class LaserSourceTests {
       throw "An unstepped laser source already has a delivered observation";
     var first = receive();
     if (first.profile.sequence < 1 || first.profile.clock == "unspecified"
-      || first.profile.deliveryTime - first.profile.captureTime < 0.019999)
+      || first.profile.deliveryTime - first.profile.captureTime < 0.019999) {
       throw "Application laser observation lost its source stamps or latency";
+    }
     var sequence = first.profile.sequence;
     var viewer = host.acquire(id);
     stream.dispose();
@@ -204,7 +207,9 @@ class LaserSourceTests {
     if (!welding) {
       var end = Present.of(simulation.activeSession()).simulationTime() + 60;
       while (seen == 0
-        && Present.of(simulation.activeSession()).simulationTime() < end) seen = receive().profile.points.length;
+        && Present.of(simulation.activeSession()).simulationTime() < end) {
+        seen = receive().profile.points.length;
+      }
       if (seen == 0) throw "Application rendered source never saw the work";
     }
     viewer.dispose();
@@ -216,8 +221,12 @@ class LaserSourceTests {
       if (missions == null || missions.length == 0) throw "Tracked CAD project has no mission";
       var authored = missions[0];
       var firstWeld = -1;
-      for (index in 0...authored.steps.length) if (firstWeld < 0
-        && authored.steps[index].kind == "weld") firstWeld = index;
+      for (index in 0...authored.steps.length) {
+        if (firstWeld < 0
+          && authored.steps[index].kind == "weld") {
+          firstWeld = index;
+        }
+      }
       if (firstWeld < 0) throw "Tracked CAD mission has no weld";
       var limit = Present.of(simulation.activeSession()).simulationTime() + (wholeMission ? 3000 : 1500);
       var lastPhase = "", lastDistanceBucket = -1;
@@ -225,8 +234,12 @@ class LaserSourceTests {
       var measuredBeads:WeldBeads = Present.of(MissionSessionProvider.beads(simulation));
       var welder:processkit.simulation.SimulatedWelder = Present.of(SimulatedToolsSessionProvider.welder(simulation));
       var scenario = std.process.Environment.variable("LASER_WELD_FAULT");
-      if (scenario != null && ["missing", "stale", "arc-loss", "crater-dropout", "offset", "noise"].indexOf(scenario)
-        < 0) throw 'Unknown CAD laser fault scenario "$scenario"';
+      if (scenario != null && (switch scenario {
+        case "missing" | "stale" | "arc-loss" | "crater-dropout" | "offset" | "noise": false;
+        default: true;
+      })) {
+        throw 'Unknown CAD laser fault scenario "$scenario"';
+      }
       var injected = false, restoreSupply = false, expectedStopped = false;
       var noisySequence = -1;
       var faultRunner:Null<processkit.TrackedWeldingRunner> = null;
@@ -286,7 +299,7 @@ class LaserSourceTests {
           println(report);
           lastPhase = report;
         }
-        var tracked = mission.welding == null ? null : mission.welding.tracked;
+        var tracked = mission.welding?.tracked;
         if (tracked != null && tracked.phaseName() == "Depositing") {
           var bucket = (tracked.distance * 100).toInt();
           if (bucket != lastDistanceBucket) {
@@ -304,16 +317,18 @@ class LaserSourceTests {
           var shift = AssemblyRobot.rotate([rot.x, rot.y, rot.z, rot.w],
             measuredBeads.beadOf(firstWeld).beads[0].normalB);
           var moved = 0, plant:robotkit.simulation.Simulation = Present.of(simulation.simulation);
-          for (record in simulation.simulatedObjects) if (record.id.startsWith(prefix)) {
-            var p = plant.objectPose(record.object);
-            record.object.setPoseForNextTick(new Transform3(p.x + 0.001 * shift[0],
-              p.y + 0.001 * shift[1],
-              p.z + 0.001 * shift[2],
-              p.qx,
-              p.qy,
-              p.qz,
-              p.qw));
-            moved++;
+          for (record in simulation.simulatedObjects) {
+            if (record.id.startsWith(prefix)) {
+              var p = plant.objectPose(record.object);
+              record.object.setPoseForNextTick(new Transform3(p.x + 0.001 * shift[0],
+                p.y + 0.001 * shift[1],
+                p.z + 0.001 * shift[2],
+                p.qx,
+                p.qy,
+                p.qz,
+                p.qw));
+              moved++;
+            }
           }
           if (moved == 0) throw "CAD offset scenario did not move its work assembly";
           injected = true;
@@ -339,7 +354,10 @@ class LaserSourceTests {
           }
         }
         if (tracked != null && welder.reading().arc
-          && ["Igniting", "Depositing", "Crater"].indexOf(tracked.phaseName()) >= 0) {
+          && (switch tracked.phaseName() {
+            case "Igniting" | "Depositing" | "Crater": true;
+            default: false;
+          })) {
           // This is an independent plant witness, never an estimator input.
           var tip = measuredBeads.toFrame(mission.weldingStep(), welder.tip());
           var nearest = Math.POSITIVE_INFINITY;
@@ -371,22 +389,28 @@ class LaserSourceTests {
         var beads:WeldBeads = Present.of(MissionSessionProvider.beads(simulation));
         var checked = 0;
         var completedSteps:Map<Int, Bool> = new Map();
-        for (entry in beads.beads) if (wholeMission || entry.step == firstWeld) {
-          checked++;
-          completedSteps.set(entry.step, true);
-          var leg = entry.bead.meanLeg(0.3, 0.7), extent = entry.bead.extent();
-          if (Math.abs(leg - entry.weld.legSize) > 0.0005 || Math.abs(extent - entry.bead.length) > 0.002
-            || entry.bead.gaps() > 0)
-            throw 'Tracked CAD bead failed: leg ${leg * 1000} mm, extent ${extent * 1000} mm, gaps ${entry.bead.gaps()}';
-          println('Tracked CAD bead: leg ${leg * 1000} mm, extent ${extent * 1000} mm, no gap');
+        for (entry in beads.beads) {
+          if (wholeMission || entry.step == firstWeld) {
+            checked++;
+            completedSteps.set(entry.step, true);
+            var leg = entry.bead.meanLeg(0.3, 0.7), extent = entry.bead.extent();
+            if (Math.abs(leg - entry.weld.legSize) > 0.0005 || Math.abs(extent - entry.bead.length) > 0.002
+              || entry.bead.gaps() > 0) {
+              throw 'Tracked CAD bead failed: leg ${leg * 1000} mm, extent ${extent * 1000} mm, gaps ${entry.bead.gaps()}';
+            }
+            println('Tracked CAD bead: leg ${leg * 1000} mm, extent ${extent * 1000} mm, no gap');
+          }
         }
         if (checked == 0) throw "Tracked CAD welding did not produce a bead";
         if (tipSamples == 0 || maxTipError >= 0.0001)
           throw 'Tracked CAD tip error ${maxTipError * 1000} mm exceeds 0.1 mm ($tipSamples samples)';
         println('Tracked CAD tip: maximum transverse error ${maxTipError * 1000} mm over $tipSamples plant samples');
-        if (wholeMission) for (index in 0...authored.steps.length)
-          if (authored.steps[index].kind == "weld" && !completedSteps.exists(index))
-          throw 'Tracked CAD mission omitted the bead for weld step $index';
+        if (wholeMission) {
+          for (index in 0...authored.steps.length) {
+            if (authored.steps[index].kind == "weld" && !completedSteps.exists(index))
+              throw 'Tracked CAD mission omitted the bead for weld step $index';
+          }
+        }
         if (host.latestObservation(id, "map", Transform3.identity()) != null)
           throw "Completed CAD welding retained optical acquisition after releasing its motion owner";
         println('Application tracked CAD welding: ${wholeMission ? "whole mission" : "first seam"} complete at ${Present.of(simulation.activeSession()).simulationTime()} s, $checked beads, ${mission.weldRestarts()} restarts');

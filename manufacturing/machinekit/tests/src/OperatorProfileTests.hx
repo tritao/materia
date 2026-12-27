@@ -12,19 +12,21 @@ class OperatorProfileTests {
       hasDoor = false,
       spindle = true):OperatorProfile return new OperatorProfile("test",
     [new OperatorAxis("x", "X"), new OperatorAxis("z", "Z")],
-    pendant != null ? pendant : ["x", "z", null, null, null, null, null, null, null, null, null],
-    keys != null ? keys : [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
+    pendant ?? ["x", "z", null, null, null, null, null, null, null, null, null],
+    keys ?? [new OperatorKey(Unused, ""), new OperatorKey(Unused, ""), new OperatorKey(Unused, "")],
     [Auto, Jog],
     spindle,
     hasDoor,
-    rules != null ? rules : []);
+    rules ?? []);
 
   public static function run():Void {
     for (p in [ReferenceOperatorProfiles.drillTap(), ReferenceOperatorProfiles.hobber()]) {
       var bytes = OperatorProfileCodec.encode(p);
       var back = OperatorProfileCodec.decode(bytes);
       if ('${OperatorProfileCodec.toRecord(back)}'
-        != '${OperatorProfileCodec.toRecord(p)}') throw 'Round trip changed ${p.name}';
+        != '${OperatorProfileCodec.toRecord(p)}') {
+        throw 'Round trip changed ${p.name}';
+      }
       if (materia.project.CanonicalJson.write(OperatorProfileCodec.toRecord(back)) != bytes.toString())
         throw "Encoding is not stable";
     }

@@ -28,8 +28,10 @@ class SheetRouterAtcCover extends MachineComponent {
     function box(w:Float, d:Float, h:Float, x:Float, y:Float,
         z:Float):cadkit.parametric.Feature return b.boxBetween(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h);
     var parts:Array<cadkit.parametric.Feature> = [b.label(box(width, depth, web, 0, 0, 0), "Web")];
-    for (sign in [-1, 1]) parts.push(b.label(box(width, web, returnHeight, 0, sign * (depth - web) / 2, web),
-      sign < 0 ? "Front return" : "Back return"));
+    for (sign in [-1, 1]) {
+      parts.push(b.label(box(width, web, returnHeight, 0, sign * (depth - web) / 2, web),
+        sign < 0 ? "Front return" : "Back return"));
+    }
     return b.label(b.unionAll(parts), "Cover");
   }
 }

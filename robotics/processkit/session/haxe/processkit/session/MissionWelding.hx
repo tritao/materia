@@ -57,9 +57,9 @@ class MissionWelding {
   /** Rendered laser profiler host supplied by the application session, when mounted. */
   public var laserHost:Null<MissionLaserHost> = null;
   var laserSubscription:Null<MissionLaserSubscription> = null;
-  final makeRunner:Void->WeldingPlanRunner;
-  final makeTracked:SceneArtifactWeld->TrackedWeldingRunner;
-  final makeRegistration:SceneContactWork->ContactRegistrationRunner;
+  final makeRunner:() -> WeldingPlanRunner;
+  final makeTracked:(SceneArtifactWeld) -> TrackedWeldingRunner;
+  final makeRegistration:(SceneContactWork) -> ContactRegistrationRunner;
   final sensor:String;
   final mission:SceneArtifactMission;
   final robot:AssemblyRobot;
@@ -71,7 +71,7 @@ class MissionWelding {
   final wheels:Null<WheelOdometryLocalization>;
   final assemblyParts:SimulationAssemblyParts;
   final project:SessionBuildContext;
-  final rootEstimate:RobotSnapshot->Null<Transform3>;
+  final rootEstimate:(RobotSnapshot) -> Null<Transform3>;
   final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder;
   /** Contact-registered work frames in the map frame, retained across dock excursions. */
   final registered = new Map<String, Transform3>();
@@ -92,7 +92,7 @@ class MissionWelding {
       wheels:Null<WheelOdometryLocalization>,
       assemblyParts:SimulationAssemblyParts,
       project:SessionBuildContext,
-      rootEstimate:RobotSnapshot->Null<Transform3>,
+      rootEstimate:(RobotSnapshot) -> Null<Transform3>,
       services:MissionCellServices,
       scene:(Manipulator, Array<String>) -> CollisionSceneBuilder) {
     var torchProcess = tool.torch;
@@ -243,11 +243,22 @@ class MissionWelding {
   /** The occurrences a mission welds or registers: its seams' and contact work's faces. */
   public static function members(mission:SceneArtifactMission):Array<String> {
     var result:Array<String> = [];
-    for (step in mission.steps) if (step.weld != null)
-      for (segment in step.weld.path) for (face in segment.faces)
-      if (result.indexOf(face.member) < 0) result.push(face.member);
-    for (step in mission.steps) if (step.contactWork != null)
-      for (face in step.contactWork.faces) if (result.indexOf(face.member) < 0) result.push(face.member);
+    for (step in mission.steps) {
+      if (step.weld != null) {
+        for (segment in step.weld.path) {
+          for (face in segment.faces) {
+            if (!result.contains(face.member)) result.push(face.member);
+          }
+        }
+      }
+    }
+    for (step in mission.steps) {
+      if (step.contactWork != null) {
+        for (face in step.contactWork.faces) {
+          if (!result.contains(face.member)) result.push(face.member);
+        }
+      }
+    }
     return result;
   }
 
@@ -264,7 +275,7 @@ class MissionWelding {
   /** Releases any active tracked servo runner and its optical subscription. */
   public function releaseTracked():Void {
     var active = tracked;
-    if (active != null) active.dispose();
+    active?.dispose();
     releaseLaser();
     tracked = null;
   }
@@ -349,9 +360,10 @@ class MissionWelding {
   /** The last weld planned: how long it took, and how the torch comes in. */
   public function planReport():String {
     var activeTracked = tracked;
-    if (activeTracked != null)
+    if (activeTracked != null) {
       return '${activeTracked.planningSeconds.roundTo(2)} s, tracked ${activeTracked.phaseName()} '
         + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
+    }
     final active = runner as? WeldingPlanRunner;
     if (active == null) return "";
     var plan = active.lastPlan();
@@ -380,8 +392,9 @@ class MissionWelding {
   function collisionScene():CollisionSceneBuilder return scene(arm, metal);
 
   function requiresRegistration(weld:SceneArtifactWeld):Bool {
-    for (step in mission.steps)
+    for (step in mission.steps) {
       if (step.kind == "findWork" && step.contactWork != null && step.contactWork.frame == weld.frame) return true;
+    }
     return false;
   }
 

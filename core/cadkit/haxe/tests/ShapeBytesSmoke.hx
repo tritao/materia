@@ -74,9 +74,10 @@ class ShapeBytesSmoke {
   /** The distinct vertices of a mesh to a micron, sorted, as one text. */
   static function vertexSet(vertices:Bytes):String {
     var keys:Map<String, Bool> = [];
-    for (i in 0...(vertices.length / 24).toInt())
+    for (i in 0...(vertices.length / 24).toInt()) {
       keys.set([for (k in 0...3) '${Math.round(vertices.getDouble(i * 24 + k * 8) * 1e6) + 0.0}'].join(","),
         true);
+    }
     var list = [for (key in keys.keys()) key];
     std.Comparison.sort(list);
     return list.join(";");
@@ -101,10 +102,11 @@ class ShapeBytesSmoke {
       check(a.subshapeCount(kind) == b.subshapeCount(kind), what + ": " + kind + " count");
       check(a.elementNames(kind).join("\n") == b.elementNames(kind).join("\n"), what + ": " + kind + " names");
     }
-    for (kind in [CadKit.ShapeKind.Face, CadKit.ShapeKind.Solid])
+    for (kind in [CadKit.ShapeKind.Face, CadKit.ShapeKind.Solid]) {
       check([for (list in a.elementAliases(kind)) list.join(",")].join(";")
         == [for (list in b.elementAliases(kind)) list.join(",")].join(";"),
         what + ": " + kind + " aliases");
+    }
     check(a.kind() == b.kind(), what + ": kind");
     if (a.subshapeCount(CadKit.ShapeKind.Vertex) > 0) {
       var boundsA = a.bounds(), boundsB = b.bounds();
@@ -346,9 +348,10 @@ class ShapeBytesSmoke {
     fails(() -> Shape.fromBytes(Bytes.ofString("not a shape at all, just text")), "text");
     fails(() -> Shape.fromBytes(Bytes.alloc(4096)), "zeros");
     for (cut in [1,
-      3, 4, 8, 11, 12, 16, 40, bytes.length >> 1, bytes.length - 12, bytes.length - 5, bytes.length - 1])
+      3, 4, 8, 11, 12, 16, 40, bytes.length >> 1, bytes.length - 12, bytes.length - 5, bytes.length - 1]) {
       fails(() -> Shape.fromBytes(Bytes.view(bytes, 0, cut)),
         'truncation to $cut of ${bytes.length} bytes');
+    }
     // A flipped bit anywhere is caught: by the container, the native checksum, or the attribute checksum.
     var step = Math.max(1, bytes.length / 60).toInt();
     var position = 0;

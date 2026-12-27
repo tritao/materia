@@ -15,7 +15,9 @@ class WorkerResetTests {
       if (pickedAt < 0 && scenario.session.objectCarrier(scenario.part) != free) pickedAt = poses.length;
     }
     if (!scenario.worker.currentJobDone() || scenario.worker.currentJobFailure()
-      != null) throw "Rack job did not finish: " + scenario.worker.currentJobFailure();
+      != null) {
+      throw "Rack job did not finish: " + scenario.worker.currentJobFailure();
+    }
     if (pickedAt < 0) throw "The worker never picked the part up";
     var rest = poses[poses.length - 1];
     for (_ in 0...300) rest = scenario.tick();
@@ -45,24 +47,37 @@ class WorkerResetTests {
     if (gap([pose.x, pose.y, pose.z], scenario.partStart) > 1e-6) throw '$label: the part did not return to the rack';
     var root = scenario.worker.body.rootTransform();
     if (Math.abs(root[12]) > 1e-9
-      || Math.abs(root[13]) > 1e-9) throw '$label: the worker did not return to its start: ${root[12]}, ${root[13]}';
+      || Math.abs(root[13]) > 1e-9) {
+      throw '$label: the worker did not return to its start: ${root[12]}, ${root[13]}';
+    }
     if (resetAt > 0 && Math.abs(moved[12]) + Math.abs(moved[13])
-      < 0.05) throw '$label: the worker had not moved from its start, so the reset proved nothing';
+      < 0.05) {
+      throw '$label: the worker had not moved from its start, so the reset proved nothing';
+    }
     if (scenario.worker.currentJobDone()) throw '$label: the job should start again';
     if (scenario.worker.currentStep() != 0) throw '$label: the job should be back at its first step';
 
     var again = runToEnd(scenario);
     if (again.pickedAt
-      != fresh.pickedAt) throw '$label: picked at tick ${again.pickedAt}, a fresh run at ${fresh.pickedAt}';
+      != fresh.pickedAt) {
+      throw '$label: picked at tick ${again.pickedAt}, a fresh run at ${fresh.pickedAt}';
+    }
     if (again.poses.length
-      != fresh.poses.length) throw '$label: took ${again.poses.length} ticks, a fresh run ${fresh.poses.length}';
+      != fresh.poses.length) {
+      throw '$label: took ${again.poses.length} ticks, a fresh run ${fresh.poses.length}';
+    }
     // Leftover state from before the reset shows as millimetres or more. The two runs' float32
     // skeletons can still differ by an ulp for a tick, which contact turns into microns.
-    for (tick in 0...fresh.poses.length) if (gap(fresh.poses[tick], again.poses[tick])
-      > 1e-5)
-      throw '$label: the part path left the fresh path at tick $tick by ${gap(fresh.poses[tick], again.poses[tick])} m';
+    for (tick in 0...fresh.poses.length) {
+      if (gap(fresh.poses[tick], again.poses[tick])
+        > 1e-5) {
+        throw '$label: the part path left the fresh path at tick $tick by ${gap(fresh.poses[tick], again.poses[tick])} m';
+      }
+    }
     if (gap(fresh.rest, again.rest)
-      > 1e-5) throw '$label: the part came to rest ${gap(fresh.rest, again.rest)} m from where a fresh run left it';
+      > 1e-5) {
+      throw '$label: the part came to rest ${gap(fresh.rest, again.rest)} m from where a fresh run left it';
+    }
   }
 
   public static function run():Void {

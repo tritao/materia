@@ -1,6 +1,5 @@
 package processkit.feeding;
 
-
 typedef ScrewFeederIoSample = {
   var sequence:Int64;
   var acquiredAt:Float;

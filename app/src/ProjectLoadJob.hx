@@ -1,6 +1,5 @@
 package app;
 
-import app.GeneratedAssemblyScene;
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
 import std.thread.Mutex;
@@ -54,14 +53,14 @@ class ProjectLoadJob {
   var failure:Null<String> = null;
 
   #if wasm
-  var programReader:Null<String->std.bytes.Bytes>;
+  var programReader:Null<(String) -> std.bytes.Bytes>;
   var workerId:Int = 0;
   var artifactBytes:Null<std.bytes.Bytes>;
   var workerPhase:String = "";
   #end
 
   public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl) {
-    control = loadControl == null ? new WakingLoadControl() : loadControl;
+    control = loadControl ?? new WakingLoadControl();
     startedAt = std.time.Clock.unixTime();
     var self = this;
     #if wasm
@@ -73,7 +72,9 @@ class ProjectLoadJob {
         case Err(_): null;
       };
       if (metadata == null || metadata.isDirectory()
-        || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
+        || metadata.size.toFloat() > 150000000) {
+        throw "Project artifact is missing or too large";
+      }
       control.phase("Starting preparation worker");
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;

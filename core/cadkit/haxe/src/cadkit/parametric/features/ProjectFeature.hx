@@ -28,9 +28,9 @@ class ProjectFeature extends Feature {
     super();
     this.source = source;
     this.target = target;
-    new Parameter(this, "project.x", direction.x, -1e300);
-    new Parameter(this, "project.y", direction.y, -1e300);
-    new Parameter(this, "project.z", direction.z, -1e300);
+    new Parameter(this, "project.x", direction.x, Math.NEGATIVE_INFINITY);
+    new Parameter(this, "project.y", direction.y, Math.NEGATIVE_INFINITY);
+    new Parameter(this, "project.z", direction.z, Math.NEGATIVE_INFINITY);
   }
 
   override public function serializationType():String {

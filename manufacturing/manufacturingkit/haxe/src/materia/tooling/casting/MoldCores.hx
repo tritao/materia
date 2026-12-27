@@ -9,13 +9,15 @@ import materia.tooling.casting.CoreSupport.CoreCutting;
 class MoldCores {
   public static function carrierId(core:CastingMoldCore):String {
     if (core.support.kind
-      != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) throw "Non-bridge core has no carrier: " + core.id;
+      != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) {
+      throw "Non-bridge core has no carrier: " + core.id;
+    }
     return materia.tooling.ToolingIds.derive("", core.id, "-carrier");
   }
 
   public static function bridgeId(core:CastingMoldCore):String {
     var pads = [carrierId(core)];
-    var other = core.support.bondedPanelIds.filter(id -> pads.indexOf(id) < 0);
+    var other = core.support.bondedPanelIds.filter(id -> !pads.contains(id));
     if (other.length != 1) throw "Incomplete bonded core support: " + core.id;
     return other[0];
   }
@@ -23,12 +25,15 @@ class MoldCores {
   public static function receiverId(core:CastingMoldCore):String {
     if ((core.support.kind != materia.tooling.casting.CoreSupport.CoreSupportKind.RoutedSocket
       && core.support.kind != materia.tooling.casting.CoreSupport.CoreSupportKind.RegisteredFlange)
-      || core.support.panelIds.length != 1) throw "Routed core needs one receiving panel: " + core.id;
+      || core.support.panelIds.length != 1) {
+      throw "Routed core needs one receiving panel: " + core.id;
+    }
     return core.support.panelIds[0];
   }
 
-  public static function removal(core:CastingMoldCore):materia.tooling.casting
-    .CastingMoldPlan.CoreRemoval return core.support.kind != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge
+  public static function removal(core:CastingMoldCore):materia.tooling
+    .casting.CastingMoldPlan.CoreRemoval return core.support.kind
+    != materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge
     ? receiverId(core) == "bed" ? materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughBed
     : materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughPanel
     : materia.tooling.casting.CastingMoldPlan.CoreRemoval.BreakoutThroughFill;
@@ -39,8 +44,8 @@ class MoldCores {
   }
 
   /** Gross exclusion includes the foot's two declared glue lines. Otherwise
-	 * backing allocation would put a wood shim between the foot and its core.
-	 */
+   * backing allocation would put a wood shim between the foot and its core.
+   */
   public static function occupied(core:CastingMoldCore):CastingRegion {
     var foot = core.support.foot;
     if (foot == null) return core.cavity;
@@ -69,7 +74,7 @@ class MoldCores {
   }
 
   /** The delivered single-pocket cutting sheet keeps its shop layout while the
-	 * allocation uses the common region/layer/support records in memory. */
+   * allocation uses the common region/layer/support records in memory. */
   public static function singlePocketRecord(core:CastingMoldCore,
       recipe:materia.tooling.ToolingRecipe):std.json.JsonValue {
     if (core.layers.length != 1) throw "Single-pocket shop record requires one layer";
@@ -134,9 +139,9 @@ class MoldCores {
   };
 
   /** The certified foot rectangle lies in the first foam band. Intersecting
-	 * its footprint with exact stock tiles identifies the actual glued pieces;
-	 * stock bounds are used only for this known partition of that rectangle.
-	 */
+   * its footprint with exact stock tiles identifies the actual glued pieces;
+   * stock bounds are used only for this known partition of that rectangle.
+   */
   static function baseLayerIndices(core:CastingMoldCore):Array<Int> {
     var foot = core.support.foot;
     if (foot == null) return [];
@@ -150,7 +155,9 @@ class MoldCores {
         && Math.min(tile.x + tile.width, foot.foam.x + foot.foam.width) - Math.max(tile.x,
         foot.foam.x) > 1e-7 && Math.min(tile.y + tile.depth,
         foot.foam.y + foot.foam.depth) - Math.max(tile.y,
-        foot.foam.y) > 1e-7) indices.push(index);
+        foot.foam.y) > 1e-7) {
+        indices.push(index);
+      }
     }
     if (indices.length == 0) throw "Locating foot has no actual stock contact: " + core.id;
     return indices;
@@ -161,13 +168,15 @@ class MoldCores {
     index)];
 
   /** Keep the logical core ID on its bed-facing or carrier-facing stock piece.
-	 * Other pieces keep their cutting IDs. Thus existing core references remain
-	 * physical members while in-mold stock has separate checked approaches.
-	 */
+   * Other pieces keep their cutting IDs. Thus existing core references remain
+   * physical members while in-mold stock has separate checked approaches.
+   */
   public static function assemblyAnchor(core:CastingMoldCore):Int {
     if (core.layers.length == 0) throw "Core has no assembly stock: " + core.id;
     if (core.support.foot != null && core.support.kind
-      == materia.tooling.casting.CoreSupport.CoreSupportKind.RoutedSocket) return baseLayerIndices(core)[0];
+      == materia.tooling.casting.CoreSupport.CoreSupportKind.RoutedSocket) {
+      return baseLayerIndices(core)[0];
+    }
     var selected = 0,
       value = core.support.kind
         == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge ? Math.NEGATIVE_INFINITY : Math.POSITIVE_INFINITY;
@@ -227,9 +236,11 @@ class MoldCores {
     var material = MoldRegions.boxes(region);
     if (material != null) {
       var active = material.filter(box -> z >= box.z - 1e-7 && z <= box.z + box.height + 1e-7);
-      if (active.length <= 1) return [for (box in active) {
-        depth: 0, contour: materia.casting.CastingProfiles.rectangle(box.x, box.y, box.width, box.depth)
-      }];
+      if (active.length <= 1) {
+        return [for (box in active) {
+          depth: 0, contour: materia.casting.CastingProfiles.rectangle(box.x, box.y, box.width, box.depth)
+        }];
+      }
     }
     var kernel = CastingMoldPlanner.geometry;
     if (kernel == null) throw "Exact core section kernel required: " + id;
@@ -238,21 +249,25 @@ class MoldCores {
 
   public static function area(contours:Array<materia.casting.CastingSection.CastingSectionContour>):Float {
     var result = 0.0;
-    for (row in contours) result += (row.depth % 2
-      == 0 ? 1 : -1) * Math.abs(materia.casting.CastingProfileGeometry.area(row.contour));
+    for (row in contours) {
+      result += (row.depth % 2
+        == 0 ? 1 : -1) * Math.abs(materia.casting.CastingProfileGeometry.area(row.contour));
+    }
     return result;
   }
 
   /** The carrier follows the finished top footprint, including retained-material
-	 * openings. Stock bounds position its drawing; they are never its outline.
-	 */
+   * openings. Stock bounds position its drawing; they are never its outline.
+   */
   public static function carrier(core:CastingMoldCore,
       r:materia.tooling.ToolingRecipe, z:Float):materia.tooling.panel.PanelAssemblyPlan.PanelPlacement {
     try {
       var rows = section(core.foamEnvelope, z - core.support.adhesiveThickness, core.id);
       var outers = rows.filter(row -> row.depth == 0);
       if (outers.length != 1
-        || rows.filter(row -> row.depth > 1).length > 0) throw "Core carrier needs one connected top footprint";
+        || rows.any(row -> row.depth > 1)) {
+        throw "Core carrier needs one connected top footprint";
+      }
       var bounds = materia.casting.CastingProfileGeometry.bounds(outers[0].contour);
       var width = bounds.width, originX = bounds.x;
       var outline = materia.tooling.panel.PanelContours.placed(outers[0].contour, 0, -bounds.x, -bounds.y);
@@ -260,7 +275,9 @@ class MoldCores {
         // A small square stem needs a wider dry carrier to carry its part
         // mark. This is new board material, not a foam-envelope estimate.
         if (rows.length != 1 || Math.abs(Math.abs(materia.casting.CastingProfileGeometry.area(outers[0].contour))
-          - bounds.width * bounds.height) > 1e-7) throw "Narrow non-rectangular carrier needs a separate label land";
+          - bounds.width * bounds.height) > 1e-7) {
+          throw "Narrow non-rectangular carrier needs a separate label land";
+        }
         width = materia.tooling.panel.PanelCodec.LABEL_WIDTH_MM;
         originX -= (width - bounds.width) / 2;
         outline = materia.tooling.panel.PanelContours.rectangle(0, 0, width, bounds.height);
@@ -284,13 +301,15 @@ class MoldCores {
         reliefToolDiameter: firstOp.reliefToolDiameter,
         accessVia: firstOp.accessVia
       };
-      for (index in 0...rows.length) if (rows[index].depth == 1) {
-        var hole = materia.tooling.panel.PanelContours.placed(rows[index].contour, 0, -originX, -bounds.y);
-        panel.operations.push(materia.tooling.panel.PanelJoints.operation("core-opening-" + index,
-          InsideProfile,
-          hole,
-          r.panel.measuredThickness,
-          r.routerDiameter));
+      for (index in 0...rows.length) {
+        if (rows[index].depth == 1) {
+          var hole = materia.tooling.panel.PanelContours.placed(rows[index].contour, 0, -originX, -bounds.y);
+          panel.operations.push(materia.tooling.panel.PanelJoints.operation("core-opening-" + index,
+            InsideProfile,
+            hole,
+            r.panel.measuredThickness,
+            r.routerDiameter));
+        }
       }
       return {
         panel: materia.tooling.panel.PanelCodec.copy(panel),

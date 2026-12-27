@@ -76,7 +76,9 @@ class FeatureTypeRegistry {
     var pending = pendingProviders;
     if (pending == null || pending.length == 0) return;
     pendingProviders = [];
-    for (provider in pending) for (codec in provider()) add(codec);
+    for (provider in pending) {
+      for (codec in provider()) add(codec);
+    }
   }
 
   /** Register `codec` for its type. Registering the same codec again is a no-op; another codec for a taken type throws. */

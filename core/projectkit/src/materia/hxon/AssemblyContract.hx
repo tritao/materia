@@ -57,10 +57,12 @@ class AssemblyContract {
     final root = document.roots[0];
     var declared:Null<String> = null;
     final contract = root.field(FIELD);
-    if (contract != null) switch contract.expression {
-      case Text(value) if (value == STRUCTURAL || value == RECIPE): declared = value;
-      default:
-        return reject(contract.start, 'unknown contract. Use "$STRUCTURAL" or "$RECIPE"');
+    if (contract != null) {
+      switch contract.expression {
+        case Text(value) if (value == STRUCTURAL || value == RECIPE): declared = value;
+        default:
+          return reject(contract.start, 'unknown contract. Use "$STRUCTURAL" or "$RECIPE"');
+      }
     }
     final version = root.field("version");
     var number:Null<Int> = null;
@@ -105,18 +107,24 @@ class AssemblyContract {
     var chosen = declared ?? evidence;
     // Without blocks, only the structural schema version is distinctive. Recipes always declare some.
     if (chosen == null && number == AssemblyDefinitionCodec.VERSION) chosen = STRUCTURAL;
-    if (chosen == null) return reject(root.start,
-      'ambiguous document: no structural or recipe blocks. Add contract = "$STRUCTURAL" or "$RECIPE"');
+    if (chosen == null) {
+      return reject(root.start,
+        'ambiguous document: no structural or recipe blocks. Add contract = "$STRUCTURAL" or "$RECIPE"');
+    }
 
     if (chosen == STRUCTURAL) {
       // An omitted version takes the structural schema's default.
-      if (version != null && number != AssemblyDefinitionCodec.VERSION) return reject(version.start,
-        'unsupported structural assembly version $number; expected ${AssemblyDefinitionCodec.VERSION}');
+      if (version != null && number != AssemblyDefinitionCodec.VERSION) {
+        return reject(version.start,
+          'unsupported structural assembly version $number; expected ${AssemblyDefinitionCodec.VERSION}');
+      }
       return Ok(Structural);
     }
     if (version == null) return reject(root.start, 'a recipe assembly requires version = $RECIPE_VERSION');
-    if (number != RECIPE_VERSION) return reject(version.start,
-      'unsupported recipe assembly version $number; expected $RECIPE_VERSION');
+    if (number != RECIPE_VERSION) {
+      return reject(version.start,
+        'unsupported recipe assembly version $number; expected $RECIPE_VERSION');
+    }
     return Ok(Recipe);
   }
 

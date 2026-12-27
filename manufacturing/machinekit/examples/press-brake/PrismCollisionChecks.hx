@@ -19,7 +19,7 @@ class PrismCollisionChecks {
       [new Vector(-x, -y, -z), new Vector(x, -y, -z), new Vector(x, y, -z), new Vector(-x, y, -z)],
       new Vector(0, 0, 2 * z));
   }
-  static function invalid(action:Void->Void):Void {
+  static function invalid(action:() -> Void):Void {
     checks++;
     try {
       action();
@@ -60,9 +60,11 @@ class PrismCollisionChecks {
     var rodInset = rod.inset(0.1);
     check(rodInset != null, "Inset retains a sufficiently thick prism");
     if (rodInset == null) throw "Missing retained inset fixture";
-    for (point in rodInset.vertices()) check(Math.abs(point.x) <= 1.9 + 1e-8 && Math.abs(point.y) <= 0.1 + 1e-8
-      && Math.abs(point.z) <= 0.1 + 1e-8,
-      "Euclidean inset moves every box face inward by the declared distance");
+    for (point in rodInset.vertices()) {
+      check(Math.abs(point.x) <= 1.9 + 1e-8 && Math.abs(point.y) <= 0.1 + 1e-8
+        && Math.abs(point.z) <= 0.1 + 1e-8,
+        "Euclidean inset moves every box face inward by the declared distance");
+    }
     check(rod.inset(0.2) == null, "Collapsed thickness has no inset material");
     check(rod.inset(0.2 - 1e-9) == null, "Subresolution cap thickness does not construct an invalid prism");
     var longThin = box("long-thin-inset", 10000, 0.2, 1);
@@ -74,9 +76,11 @@ class PrismCollisionChecks {
     var obliqueInner = insetFixture.inset(0.1);
     check(obliqueInner != null, "Oblique extrusion retains its face inset");
     if (obliqueInner == null) throw "Missing oblique inset fixture";
-    for (point in obliqueInner.vertices()) check(point.z >= 0.1 - 1e-8 && point.z <= 1.9 + 1e-8
-      && Math.abs(point.y) <= 0.9 + 1e-8 && Math.abs(2 * point.x - point.z) <= 2 - 0.1 * Math.sqrt(5) + 1e-8,
-      "Oblique inset respects Euclidean side planes rather than shrinking vertex coordinates");
+    for (point in obliqueInner.vertices()) {
+      check(point.z >= 0.1 - 1e-8 && point.z <= 1.9 + 1e-8
+        && Math.abs(point.y) <= 0.9 + 1e-8 && Math.abs(2 * point.x - point.z) <= 2 - 0.1 * Math.sqrt(5) + 1e-8,
+        "Oblique inset respects Euclidean side planes rather than shrinking vertex coordinates");
+    }
     check(query.overlap(rod, rod), "A prism overlaps itself");
     check(query.overlap(rod, contained), "Containment is overlap");
     check(query.overlap(contained, rod), "Containment is symmetric");

@@ -59,15 +59,15 @@ private typedef LineAppearance = {
 
 /** Composes projected mechanical drawing views onto DrawingKit sheets and exports SVG / PDF via SheetSvg and SheetPdf. */
 class DrawingSvgExporter {
-  static inline var CALLOUT_GAP_MM:Float = 7.0;
-  static inline var CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
-  static inline var CALLOUT_PITCH_MM:Float = 4.0;
-  static inline var CAPTION_HEIGHT_MM:Float = 10.0;
-  static inline var PAD_X_MM:Float = 6.0;
-  static inline var PAD_TOP_MM:Float = 4.0;
-  static inline var PAD_BOTTOM_MM:Float = 4.0;
-  static inline var DIM_TOP_EXTRA_MM:Float = 7.0;
-  static inline var DIM_LEFT_EXTRA_MM:Float = 8.0;
+  static inline final CALLOUT_GAP_MM:Float = 7.0;
+  static inline final CALLOUT_CHAR_WIDTH_MM:Float = 1.65;
+  static inline final CALLOUT_PITCH_MM:Float = 4.0;
+  static inline final CAPTION_HEIGHT_MM:Float = 10.0;
+  static inline final PAD_X_MM:Float = 6.0;
+  static inline final PAD_TOP_MM:Float = 4.0;
+  static inline final PAD_BOTTOM_MM:Float = 4.0;
+  static inline final DIM_TOP_EXTRA_MM:Float = 7.0;
+  static inline final DIM_LEFT_EXTRA_MM:Float = 8.0;
 
   /** Converts a projected mechanical view into a DrawingKit Viewport in paper millimetres. */
   public static function toViewport(drawing:ProjectedDrawingView, x:Float, y:Float, scaleFactor:Float = 1.0,
@@ -75,7 +75,9 @@ class DrawingSvgExporter {
     final invalid = validateView(drawing);
     if (invalid != "") return Err(invalid);
     if (!Math.isFinite(scaleFactor)
-      || scaleFactor <= 0) return Err("Drawing viewport scale must be positive and finite");
+      || scaleFactor <= 0) {
+      return Err("Drawing viewport scale must be positive and finite");
+    }
     if (!Math.isFinite(x) || !Math.isFinite(y)) return Err("Drawing viewport coordinates must be finite");
 
     final frame = geometryFrame(drawing);
@@ -296,7 +298,9 @@ class DrawingSvgExporter {
     final explicitScale = opts.scale;
     final chosenScale = if (explicitScale != null) {
       if (!Math.isFinite(explicitScale)
-        || explicitScale <= 0) return Err("Drawing sheet scale must be positive and finite");
+        || explicitScale <= 0) {
+        return Err("Drawing sheet scale must be positive and finite");
+      }
       explicitScale;
     } else {
       try fitScale(views, sheetWidth, sheetHeight, bomContent, opts.showDimensions);
@@ -432,7 +436,7 @@ class DrawingSvgExporter {
   }
 
   static function appendOverallDimensions(push:(Mark, ?MarkStyle) -> Void, frame:GeometryFrame,
-      px:Float->Float, py:Float->Float, unit:String):Void {
+      px:(Float) -> Float, py:(Float) -> Float, unit:String):Void {
     final dimStyle = new MarkStyle(lineCap: "round", styleName: "dimension");
     final x0 = px(frame.minX);
     final x1 = px(frame.maxX);
@@ -460,7 +464,7 @@ class DrawingSvgExporter {
       dimStyle);
   }
 
-  static function layoutCalloutPaperY(callouts:Array<DrawingCallout>, py:Float->Float,
+  static function layoutCalloutPaperY(callouts:Array<DrawingCallout>, py:(Float) -> Float,
       minY:Float, maxY:Float):Array<Float> {
     final ys = [for (c in callouts) py(c.y)];
     if (ys.length <= 1) return ys;

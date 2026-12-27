@@ -19,10 +19,14 @@ class PublishedPathRestart {
       tolerance:Float,
       maxSamples:Int = 8192):Null<PendingMotion> {
     if (sources == null || sources.length == 0 || settings == null || !Math.isFinite(tolerance) || tolerance <= 0
-      || maxSamples < 2) throw "Held restart needs retained publications, deployment timing and bounded lowering";
+      || maxSamples < 2) {
+      throw "Held restart needs retained publications, deployment timing and bounded lowering";
+    }
     var source = sources[0];
     if (source == null || Int64.compare(sourceNs, Int64.ofInt(0)) < 0 || Int64.compare(sourceNs,
-      Trajectory.nanoseconds(source.durationSeconds)) >= 0) throw "Held restart needs an unconsumed source interval";
+      Trajectory.nanoseconds(source.durationSeconds)) >= 0) {
+      throw "Held restart needs an unconsumed source interval";
+    }
     var contexts:Array<PathExecutionContext> = [];
     var geometry:Array<Trajectory> = [], distances:Array<Trajectory> = [];
     var joined:Null<Trajectory> = null, map:Null<Trajectory> = null, clockMotion:Null<Trajectory> = null;
@@ -33,19 +37,19 @@ class PublishedPathRestart {
       for (value in geometry) value.dispose();
       for (value in distances) value.dispose();
       var j = joined;
-      if (j != null) j.dispose();
+      j?.dispose();
       var m = map;
-      if (m != null) m.dispose();
+      m?.dispose();
       var cm = clockMotion;
-      if (cm != null) cm.dispose();
+      cm?.dispose();
       var c = clock;
-      if (c != null) c.dispose();
+      c?.dispose();
       var mo = motion;
-      if (mo != null) mo.dispose();
+      mo?.dispose();
       var p = progress;
-      if (p != null) p.dispose();
+      p?.dispose();
       var rc = resultContext;
-      if (rc != null) rc.dispose();
+      rc?.dispose();
     }
     try {
       var sourceEvents:Array<{at:Float, event:TimedEvent}> = [];
@@ -54,19 +58,25 @@ class PublishedPathRestart {
       for (index in 0...sources.length) {
         var plan = sources[index];
         if (plan == null
-          || index > 0 && sources[index - 1].endsAtRest) throw "Held restart cannot cross an authored rest boundary";
+          || (index > 0 && sources[index - 1].endsAtRest)) {
+          throw "Held restart cannot cross an authored rest boundary";
+        }
         final owned = plan.retainContext(), context = owned as? PathExecutionContext;
         if (context == null) {
-          if (owned != null) owned.dispose();
+          owned?.dispose();
           throw "Held restart needs materialized path progress";
         }
         contexts.push(context);
         var first = contexts[0];
         if (context.path != first.path
           || context.opIndex != first.opIndex || context.distanceOffset != first.distanceOffset
-          || context.shaped != first.shaped) throw "Held restart windows must belong to the same exact process path";
+          || context.shaped != first.shaped) {
+          throw "Held restart windows must belong to the same exact process path";
+        }
         if (context.retimingBudget == null || context.retimingBudget.jointCount()
-          != plan.jointCount) throw "Held restart source has no reserved lowering-error budget";
+          != plan.jointCount) {
+          throw "Held restart source has no reserved lowering-error budget";
+        }
         budgets.push(context.retimingBudget);
         var begin = index == 0 ? sourceNs : Int64.ofInt(0);
         var full = plan.copyTrajectory();
@@ -79,10 +89,14 @@ class PublishedPathRestart {
           defer distance.dispose();
           distances.push(distance.sliceTicks(begin, distance.durationNanoseconds()));
         }
-        for (event in plan.events) if (index > 0 || Int64.compare(event.timeNs, begin) > 0) sourceEvents.push({
-          at: sourceSeconds + Int64.toFloat(Int64.sub(event.timeNs, begin)) * 1e-9,
-          event: event
-        });
+        for (event in plan.events) {
+          if (index > 0 || Int64.compare(event.timeNs, begin) > 0) {
+            sourceEvents.push({
+              at: sourceSeconds + Int64.toFloat(Int64.sub(event.timeNs, begin)) * 1e-9,
+              event: event
+            });
+          }
+        }
         sourceSeconds += geometry[geometry.length - 1].durationSeconds();
       }
       var first = contexts[0];
@@ -122,8 +136,12 @@ class PublishedPathRestart {
         TrajectoryCoreConstants.MK_CHECK_VELOCITY,
         TrajectoryCoreConstants.MK_CHECK_ACCELERATION,
         TrajectoryCoreConstants.MK_CHECK_JERK
-      ]) if (scalar.checks[check].status
-        != TrajectoryCoreConstants.MK_CHECK_PASSED) throw "Held restart scalar position/V/A/J certificate refused";
+      ]) {
+        if (scalar.checks[check].status
+          != TrajectoryCoreConstants.MK_CHECK_PASSED) {
+          throw "Held restart scalar position/V/A/J certificate refused";
+        }
+      }
       clock = PathTimeLaw.fromTrajectory(clockMotion);
       motion = joined.retimed(clock, tolerance);
       progress = map.retimed(clock, 1e-12);
@@ -143,19 +161,25 @@ class PublishedPathRestart {
       // Inspect original geometric samples at their actual new clock, as the
       // ordinary affine compiler does, rather than sampling a long cut at 1 kHz.
       var firstDistance = map.evaluate(0).positions[0], lastDistance = map.evaluate(sourceSeconds).positions[0];
-      if (first.curve != null) for (distance in first.curve.s) if (distance > firstDistance
-        && distance < lastDistance) {
-        var low = 0.0, high = sourceSeconds;
-        for (_ in 0...56) {
-          var middle = (low + high) / 2;
-          if (map.evaluate(middle).positions[0] < distance) low = middle;
-          else high = middle;
+      if (first.curve != null) {
+        for (distance in first.curve.s) {
+          if (distance > firstDistance
+            && distance < lastDistance) {
+            var low = 0.0, high = sourceSeconds;
+            for (_ in 0...56) {
+              var middle = (low + high) / 2;
+              if (map.evaluate(middle).positions[0] < distance) low = middle;
+              else high = middle;
+            }
+            times.push(clock.distanceToTime((low + high) / 2));
+          }
         }
-        times.push(clock.distanceToTime((low + high) / 2));
       }
-      times.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      times.sort((a, b) -> std.Comparison.compare(a, b));
       var unique:Array<Float> = [];
-      for (time in times) if (unique.length == 0 || time > unique[unique.length - 1]) unique.push(time);
+      for (time in times) {
+        if (unique.length == 0 || time > unique[unique.length - 1]) unique.push(time);
+      }
       times = unique;
       if (times.length > maxSamples) throw "Held restart exceeds its task sample budget";
       var positions = [for (time in times) progress.evaluate(time).positions[0]];

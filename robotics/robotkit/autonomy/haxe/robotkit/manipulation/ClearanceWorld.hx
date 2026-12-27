@@ -1,7 +1,6 @@
 package robotkit.manipulation;
 
 import kinematicskit.ClearanceMotionEnvelope;
-import robotkit.manipulation.ClearanceViolation;
 
 /**
  * What process planning asks of a clearance world (COLLISION.md CL-D12):
@@ -33,7 +32,7 @@ interface ClearanceWorld {
       ?contact:Bool,
       ?maxJointStep:Float,
       ?wanted:Float,
-      ?contactAt:Array<Float>->Bool,
+      ?contactAt:(Array<Float>) -> Bool,
       ?endpointsChecked:Bool):Null<ClearanceViolation>;
   /** The closest pair over the same sampled sweep. */
   function closestSweep(from:Array<Float>,

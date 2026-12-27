@@ -32,8 +32,8 @@ class InsertFixtureCad {
   }
 
   /** Exact removal graph after the explicitly required unscrewing operations.
-	 * Insert/casting solids are stationary obstacles; only tooling is swept.
-	 */
+   * Insert/casting solids are stationary obstacles; only tooling is swept.
+   */
   public static function check(plan:InsertPlatePlan):InsertFixtureReview return checkAssembly(plan,
     assembly(plan, true),
     []);
@@ -49,20 +49,26 @@ class InsertFixtureCad {
     var threadMates = new Map<String, String>();
     for (site in plan.sites) {
       threadMates.set(site.id, ToolingIds.derive("insert-", site.insertId));
-      if (site.plug != null) threadMates.set(ToolingIds.derive("", site.id, "-far-end"),
-        ToolingIds.derive("insert-", site.insertId));
+      if (site.plug != null) {
+        threadMates.set(ToolingIds.derive("", site.id, "-far-end"),
+          ToolingIds.derive("insert-", site.insertId));
+      }
     }
     for (mask in plan.masks) {
       var insert = plan.document.input.inserts.filter(row -> row.id == mask.insertId)[0];
       var hole = insert.holes.filter(row -> row.id == mask.protection.sourceHoleId)[0];
       if (hole.thread != null) {
         threadMates.set(mask.protection.hardwareId, ToolingIds.derive("insert-", insert.id));
-        if (mask.protection.farEndId != null) threadMates.set(mask.protection.farEndId,
-          ToolingIds.derive("insert-", insert.id));
+        if (mask.protection.farEndId != null) {
+          threadMates.set(mask.protection.farEndId,
+            ToolingIds.derive("insert-", insert.id));
+        }
       }
     }
-    for (member in plan.assembly.members) directions.set(member.panel.id,
-      new cadkit.modeling.Vector(member.withdrawal.x, member.withdrawal.y, member.withdrawal.z));
+    for (member in plan.assembly.members) {
+      directions.set(member.panel.id,
+        new cadkit.modeling.Vector(member.withdrawal.x, member.withdrawal.y, member.withdrawal.z));
+    }
     for (i in 0...2) directions.set("fixture-locator-" + i, new cadkit.modeling.Vector(0, 0, -1));
     for (i in 0...plan.clampPoints.length) {
       var id = "fixture-clamp-" + i;
@@ -98,7 +104,9 @@ class InsertFixtureCad {
     }
     for (row in additional) {
       if (directions.exists(row.id)
-        || fixedIds.indexOf(row.id) >= 0) throw "Duplicate fixture removal direction: " + row.id;
+        || fixedIds.contains(row.id)) {
+        throw "Duplicate fixture removal direction: " + row.id;
+      }
       directions.set(row.id, row.direction);
     }
     var cache = new machinekit.assembly.PosedParts(), owned:Array<cadkit.modeling.Part> = [];
@@ -109,7 +117,8 @@ class InsertFixtureCad {
         for (part in owned) part.close();
         cache.close();
       }
-      var min = new cadkit.modeling.Vector(1e30, 1e30, 1e30), max = new cadkit.modeling.Vector(-1e30, -1e30, -1e30);
+      var min = new cadkit.modeling.Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+        max = new cadkit.modeling.Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
       for (row in assembly.components()) {
         var rowPose = poses.get(row.id);
         if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
@@ -125,22 +134,27 @@ class InsertFixtureCad {
         max = new cadkit.modeling.Vector(Math.max(max.x, hi.x), Math.max(max.y, hi.y), Math.max(max.z, hi.z));
         var direction = directions.get(row.id);
         if (direction == null) {
-          if (fixedIds.indexOf(row.id) < 0) throw "Unknown fixture removal member: " + row.id;
+          if (!fixedIds.contains(row.id)) throw "Unknown fixture removal member: " + row.id;
           fixed.push({id: row.id, part: part});
-        } else moving.push({id: row.id, part: part, direction: direction});
+        } else {
+          moving.push({id: row.id, part: part, direction: direction});
+        }
       }
       report = SweptRemoval.analyze(moving);
       var travel = max.subtract(min).length() + 1;
       for (member in moving) {
         var swept = SweptRemoval.sweep(member.part, member.direction.scale(travel));
         defer swept.close();
-        for (obstacle in fixed)
+        for (obstacle in fixed) {
           // Thread engagement is released by the declared unscrewing operation.
           // Its source thread/coaxial entry and depth budget were validated above;
           // the tap-drill B-rep is not a helical thread-clearance model.
           if (threadMates.get(member.id) != obstacle.id && SweptRemoval.intersectionVolume(swept,
-            obstacle.part) > report.contactVolumeToleranceMm3) throw "Fixture tooling trapped by stationary source: "
-            + member.id + " / " + obstacle.id;
+            obstacle.part) > report.contactVolumeToleranceMm3) {
+            throw "Fixture tooling trapped by stationary source: "
+              + member.id + " / " + obstacle.id;
+          }
+        }
       }
       report = {
         blocking: report.blocking,
@@ -195,12 +209,16 @@ class InsertFixtureCad {
     for (site in plan.sites) {
       var washer = machinekit.standard.FlatWasher.metric(site.thread.designation);
       if (Math.abs(washer.thickness - site.washerThickness)
-        > 1e-7) throw "Fixture washer differs from selected source-thread hardware";
+        > 1e-7) {
+        throw "Fixture washer differs from selected source-thread hardware";
+      }
       var stock = plan.options.screwStock.filter(choice -> materia.tooling.ToolingCodec.canonical(choice.thread)
         == materia.tooling.ToolingCodec.canonical(site.thread))[0];
       var nominal = machinekit.standard.SocketHeadCapScrew.catalog().get(site.thread.designation);
       if (Math.abs(Math.min(site.screwLength, stock.threadedLength) - Math.min(site.screwLength, nominal.threadLength))
-        > 1e-7) throw "Fixture screw threaded span differs from selected source hardware: " + site.id;
+        > 1e-7) {
+        throw "Fixture screw threaded span differs from selected source hardware: " + site.id;
+      }
       var head = F.compose(site.entry, F.fromRotationMatrix(0, 0, -thickness, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
       var source = plan.document.input.inserts.filter(row -> row.id == site.insertId)[0];
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(source).filter(row -> row.id
@@ -244,19 +262,23 @@ class InsertFixtureCad {
       }
     }
     assembly.group("Casting");
-    if (cured) add(assembly,
-      root,
-      "cured-casting",
-      ToolingSourceCasting.fromInput(plan.document.input),
-      plan.document.setup.sourceToMold);
+    if (cured) {
+      add(assembly,
+        root,
+        "cured-casting",
+        ToolingSourceCasting.fromInput(plan.document.input),
+        plan.document.setup.sourceToMold);
+    }
     // Standard hardware helpers place world occurrences; bind them in the same reference frame.
     var poses = assembly.solvedPoses(), rootPose = poses.get(root);
     if (rootPose == null) throw 'Missing solved pose for "$root"';
     for (row in assembly.components()) {
       if (!row.id.startsWith("fixture-clamp-")
-        && plan.sites.filter(site -> row.id == site.id || row.id == ToolingIds.derive("",
+        && !plan.sites.any(site -> row.id == site.id || row.id == ToolingIds.derive("",
         site.id,
-        "-washer")).length == 0) continue;
+        "-washer"))) {
+        continue;
+      }
       var rowPose = poses.get(row.id);
       if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
       assembly.addMemberConnector(root,

@@ -8,10 +8,14 @@ class MillBasePreview {
     var cell = new EnclosedBenchMill(false), state = cell.state();
     var base = new MachineAssembly();
     base.group("Base and chip tray");
-    for (member in cell.components()) if (cell.standIds.indexOf(member.id) >= 0
-      || member.id == "chipTray") base.addComponent(member.id.split("/").join("-"),
-      member.component,
-      state.worldPose(member.id));
+    for (member in cell.components()) {
+      if (cell.standIds.contains(member.id)
+        || member.id == "chipTray") {
+        base.addComponent(member.id.split("/").join("-"),
+          member.component,
+          state.worldPose(member.id));
+      }
+    }
     return materia.project.SceneArtifact.encode(AssemblyPreview.scene(base, "mill-base"));
   }
   public static function main():Void {

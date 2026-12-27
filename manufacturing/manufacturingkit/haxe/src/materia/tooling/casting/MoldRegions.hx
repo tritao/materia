@@ -28,15 +28,16 @@ class MoldRegions {
     if (found.length != 1) throw "Unknown tooling feature: " + id;
     // The authoritative cavity already knows whether its planar fragments
     // form exact boxes, including clipping vertices on collinear edges.
-    if (materia.casting.CastingCavities.supportsBoxes(found[0]))
+    if (materia.casting.CastingCavities.supportsBoxes(found[0])) {
       return moved(CastingRegion.Union([for (piece in materia.casting.CastingCavities.boxes(found[0])) box(piece)]),
         document.setup.sourceToMold);
+    }
     return moved(materia.casting.CastingCavities.region(found[0]), document.setup.sourceToMold);
   }
 
   /** Full source steel envelope, including protected bores during the pour.
-	 * Stock bounds never replace cylindrical or catalogue retention geometry.
-	 */
+   * Stock bounds never replace cylindrical or catalogue retention geometry.
+   */
   public static function insert(document:materia.tooling.ToolingDocument, id:String):CastingRegion {
     var matches = document.input.inserts.filter(insert -> insert.id == id);
     if (matches.length != 1) throw "Expected one source insert: " + id;
@@ -47,13 +48,13 @@ class MoldRegions {
     });
   }
 
-  public static function envelope(document:materia.tooling.ToolingDocument):CastingRegion return moved(materia.casting
-    .CastingCavities.envelopeRegion(document.input.envelope),
+  public static function envelope(document:materia.tooling.ToolingDocument):CastingRegion return moved(materia.casting.CastingCavities
+    .envelopeRegion(document.input.envelope),
     document.setup.sourceToMold);
 
   /** Single finished tooling expression from the same operation profiles used
-	 * by panel CAD, drawings and CAM. Exact cuts are never replaced by bounds.
-	 */
+   * by panel CAD, drawings and CAM. Exact cuts are never replaced by bounds.
+   */
   public static function tooling(volume:CastingMoldPlan.MoldVolume):CastingRegion {
     var v = MoldVolumeRecords.copy(volume);
     var terms = [for (piece in v.pieces) box(piece)].concat(v.regions);
@@ -80,13 +81,19 @@ class MoldRegions {
       pose: pose
     });
     var pieces:Array<CastingRegion> = [];
-    for (outer in contours) if (outer.depth % 2 == 0) {
-      var holes:Array<CastingRegion> = [];
-      for (hole in contours) if (hole.depth == outer.depth + 1
-        && materia.casting.CastingProfileGeometry.inside(outer.contour,
-        hole.contour[0].start.x,
-        hole.contour[0].start.y)) holes.push(prism(hole.contour));
-      pieces.push(Difference(prism(outer.contour), holes));
+    for (outer in contours) {
+      if (outer.depth % 2 == 0) {
+        var holes:Array<CastingRegion> = [];
+        for (hole in contours) {
+          if (hole.depth == outer.depth + 1
+            && materia.casting.CastingProfileGeometry.inside(outer.contour,
+            hole.contour[0].start.x,
+            hole.contour[0].start.y)) {
+            holes.push(prism(hole.contour));
+          }
+        }
+        pieces.push(Difference(prism(outer.contour), holes));
+      }
     }
     return Union(pieces);
   }
@@ -149,9 +156,13 @@ class MoldRegions {
     try {
       var result = kernel.moments(normalized), first = result.firstMomentMm4;
       for (value in [result.volumeMm3,
-        first.x, first.y, first.z]) if (!Math.isFinite(value)) throw "Nonfinite region moments";
+        first.x, first.y, first.z]) {
+        if (!Math.isFinite(value)) throw "Nonfinite region moments";
+      }
       if (result.volumeMm3 < 0 || (result.volumeMm3 == 0
-        && (first.x != 0 || first.y != 0 || first.z != 0))) throw "Invalid empty/material region moments";
+        && (first.x != 0 || first.y != 0 || first.z != 0))) {
+        throw "Invalid empty/material region moments";
+      }
       return result;
     } catch (error:Exception) {
       throw "Tooling geometry " + affectedId + ": " + '$error';
@@ -171,9 +182,11 @@ class MoldRegions {
       var candidate = geometry;
       if (geometry.solid is Prism(profile, height)) {
         var bounds = materia.casting.CastingProfileGeometry.bounds(profile);
-        if (profile.length != 4 || profile.filter(segment -> segment.center != null
+        if (profile.length != 4 || profile.any(segment -> segment.center != null
           || (segment.start.x != bounds.x && segment.start.x != bounds.x + bounds.width)
-          || (segment.start.y != bounds.y && segment.start.y != bounds.y + bounds.height)).length > 0) return null;
+          || (segment.start.y != bounds.y && segment.start.y != bounds.y + bounds.height))) {
+          return null;
+        }
         candidate = {
           solid: CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(bounds.width, bounds.height, height)),
           pose: F.compose(geometry.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0))
@@ -204,9 +217,11 @@ class MoldRegions {
         var next = orthogonal(children[index]);
         if (next == null) return null;
         var intersections:Array<Box3> = [];
-        for (a in result) for (b in next) {
-          var common = BoxAlgebra.intersection(a, b);
-          if (common != null) intersections.push(common);
+        for (a in result) {
+          for (b in next) {
+            var common = BoxAlgebra.intersection(a, b);
+            if (common != null) intersections.push(common);
+          }
         }
         result = BoxAlgebra.subtract(intersections, []);
       }
@@ -225,7 +240,7 @@ class MoldRegions {
 
 class MoldVolumeRecords {
   /** Plain geometry records belong to the delivered fixture recipe, not a
-	 * separately versioned intermediate volume document. */
+   * separately versioned intermediate volume document. */
   static function raw(volume:MoldVolume):std.json.JsonObject {
     var text = ToolingCodec.canonical(volume);
     if (std.bytes.Bytes.ofString(text).length > 524288) throw "Mold volume exceeds limit";
@@ -239,14 +254,20 @@ class MoldVolumeRecords {
   }
 
   static function object(r:std.json.JsonObject, keys:Array<String>):Void {
-    for (entry in r) if (keys.indexOf(entry.name) < 0) throw "Unknown mold volume field: " + entry.name;
-    for (k in keys) if (!r.has(k)) throw "Missing mold volume field: " + k;
+    for (entry in r) {
+      if (!keys.contains(entry.name)) throw "Unknown mold volume field: " + entry.name;
+    }
+    for (k in keys) {
+      if (!r.has(k)) throw "Missing mold volume field: " + k;
+    }
   }
 
   static function number(r:std.json.JsonObject, k:String):Float {
     var v = r.number(k);
     if (v == null || !Math.isFinite(v)
-      || Math.abs(v) > 1000000) throw "Invalid mold volume number";
+      || Math.abs(v) > 1000000) {
+      throw "Invalid mold volume number";
+    }
     return v;
   }
 
@@ -281,15 +302,17 @@ class MoldVolumeRecords {
     }];
   }
 
-  static function frame(raw:std.json.JsonValue):materia.assembly.AssemblyRecord.AssemblyFrame {
+  static function frame(raw:std.json.JsonValue):AssemblyFrame {
     var obj = raw.asObject();
     if (obj == null) throw "Invalid mold volume object";
     object(obj, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(number(obj, "x"), number(obj, "y"),
+    var pose:AssemblyFrame = new AssemblyFrame(number(obj, "x"), number(obj, "y"),
       number(obj, "z"), number(obj, "qx"), number(obj, "qy"), number(obj, "qz"), number(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(pose);
     if (Math.abs(pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw - 1)
-      > 1e-8) throw "Mold profile needs unit frame";
+      > 1e-8) {
+      throw "Mold profile needs unit frame";
+    }
     return pose;
   }
 
@@ -308,8 +331,14 @@ class MoldVolumeRecords {
         throw "Invalid mold volume material";
     };
     var pieces = boxes(array(r, "pieces", 2048)), profiles:Array<MoldVolumeProfile> = [];
-    for (i in 0...pieces.length) for (j in i + 1...pieces.length) if (BoxAlgebra.intersection(pieces[i],
-      pieces[j]) != null) throw "Mold volume pieces overlap";
+    for (i in 0...pieces.length) {
+      for (j in i + 1...pieces.length) {
+        if (BoxAlgebra.intersection(pieces[i],
+          pieces[j]) != null) {
+          throw "Mold volume pieces overlap";
+        }
+      }
+    }
     pieces.sort((a, b) -> {
       var compare = std.Comparison.compare(a.x, b.x);
       if (compare != 0) return compare;
@@ -329,13 +358,15 @@ class MoldVolumeRecords {
       object(c, ["operation", "pose"]);
       var rawOp = materia.casting.CastingRecordCodec.jsonField(c, "operation");
       var rawPose = materia.casting.CastingRecordCodec.jsonField(c, "pose");
-      var operation = PanelCodec.operationSnapshot(rawOp == null ? std.json.JsonValue.Null : rawOp),
+      var operation = PanelCodec.operationSnapshot(rawOp ?? std.json.JsonValue.Null),
         id = operation.id;
       if (cutIds.exists(id) || operation.accessVia != null
         || (operation.kind != materia.tooling.panel.PanelPlan.PanelOperationKind.Drill && operation.kind
-        != materia.tooling.panel.PanelPlan.PanelOperationKind.Pocket)) throw "Invalid/duplicate mold cut";
+        != materia.tooling.panel.PanelPlan.PanelOperationKind.Pocket)) {
+        throw "Invalid/duplicate mold cut";
+      }
       cutIds.set(id, true);
-      cuts.push({operation: operation, pose: frame(rawPose == null ? std.json.JsonValue.Null : rawPose)});
+      cuts.push({operation: operation, pose: frame(rawPose ?? std.json.JsonValue.Null)});
     }
     cuts.sort((a, b) -> std.Comparison.compare(a.operation.id, b.operation.id));
 
@@ -344,23 +375,23 @@ class MoldVolumeRecords {
       object(p, ["panelId", "operationId", "contour", "pose", "depth", "subtract"]);
       var rawPose = materia.casting.CastingRecordCodec.jsonField(p, "pose");
       var rawContour = materia.casting.CastingRecordCodec.jsonField(p, "contour");
-      var pose = frame(rawPose == null ? std.json.JsonValue.Null : rawPose);
+      var pose = frame(rawPose ?? std.json.JsonValue.Null);
       var depth = number(p, "depth");
       if (depth <= 0) throw "Invalid mold profile depth";
       var subtract = [for (region in array(p,
-        "subtract", 128)) materia.casting.CastingRegion.CastingRegionCodec.snapshot(region)];
+        "subtract", 128)) CastingRegionCodec.snapshot(region)];
       subtract.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
       profiles.push({
         panelId: text(p, "panelId"),
         operationId: text(p, "operationId"),
-        contour: PanelCodec.contourSnapshot(rawContour == null ? std.json.JsonValue.Null : rawContour),
+        contour: PanelCodec.contourSnapshot(rawContour ?? std.json.JsonValue.Null),
         pose: pose,
         depth: depth,
         subtract: subtract
       });
     }
     var regions = [for (region in array(r,
-      "regions", 128)) materia.casting.CastingRegion.CastingRegionCodec.snapshot(region)];
+      "regions", 128)) CastingRegionCodec.snapshot(region)];
     regions.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     if (pieces.length == 0 && profiles.length == 0 && regions.length == 0) throw "Invalid mold volume pieces";
     return {id: text(r, "id"), material: material, pieces: pieces, regions: regions, profiles: profiles, cuts: cuts};

@@ -40,46 +40,48 @@ class RailSeatTests {
       MillRailFasteners.install(assembly, group.foundation, group.prefix, frame.casting.anchorRule.screwLengthsMm);
     }
     var poses = assembly.solvedPoses(), count = 0;
-    for (group in groups) for (location in group.foundation.insertLocations()) {
-      var spec = location.part.insertSpec();
-      var manufacturing = switch spec.origin {
-        case Fabricated(plan):
-          plan;
-        case Catalogue(_):
-          continue;
-      };
-      var raw = InsertStages.holes(spec, InsertStage.BeforeCasting);
-      for (requirement in manufacturing.mountingRequirements) {
-        count++;
-        check(raw.filter(hole -> hole.id == requirement.holeId).length == 0,
-          "unresolved pre-cast budget schedules transfer drilling without a raw bore");
-        var members = assembly.components().filter(member -> member.id == requirement.componentPath);
-        var rail = cast(members[0].component, machinekit.motion.LinearRail);
-        var id = MillRailFasteners.idFor(location.id, requirement.holeId);
-        var componentPose = poses.get(requirement.componentPath), idPose = poses.get(id);
-        if (componentPose == null || idPose == null) throw "Missing rail fastener poses";
-        var local = F.compose(F.inverse(componentPose), idPose);
-        var geometry = rail.mountingHole(), connector = rail.connector(requirement.connectorId).frame;
-        check(geometry != null && Math.abs(local.y + geometry.counterboreDepth) < 1e-7
-          && Math.abs(local.x - connector.x) < 1e-7 && Math.abs(local.z - connector.z) < 1e-7,
-          "every real screw seats at its actual rail counterbore");
-        var report = materia.tooling.casting.InsertManufacturingPlan.build({
-          id: location.id,
-          body: spec.body,
-          holes: spec.holes,
-          origin: spec.origin,
-          anchorage: spec.anchorage,
-          interfaces: spec.interfaces,
-          pose: location.pose,
-          role: cast(location.part.parameterToken("role"), materia.casting.InsertSpec.InsertRole),
-          label: location.part.parameterToken("label"),
-          finish: cast(location.part.parameterToken("finish"), materia.casting.InsertSpec.InsertFinish),
-          positionTolerance: location.part.parameterNumber("positionTolerance"),
-          material: location.part.insertMaterial()
-        });
-        check(report.holeBudgets.filter(budget -> budget.holeId == requirement.holeId && budget.status == "pending"
-          && budget.route == materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting).length == 1,
-          "each hole reports its pending budget and explicit transfer route");
+    for (group in groups) {
+      for (location in group.foundation.insertLocations()) {
+        var spec = location.part.insertSpec();
+        var manufacturing = switch spec.origin {
+          case Fabricated(plan):
+            plan;
+          case Catalogue(_):
+            continue;
+        };
+        var raw = InsertStages.holes(spec, InsertStage.BeforeCasting);
+        for (requirement in manufacturing.mountingRequirements) {
+          count++;
+          check(!raw.any(hole -> hole.id == requirement.holeId),
+            "unresolved pre-cast budget schedules transfer drilling without a raw bore");
+          var members = assembly.components().filter(member -> member.id == requirement.componentPath);
+          var rail = cast(members[0].component, machinekit.motion.LinearRail);
+          var id = MillRailFasteners.idFor(location.id, requirement.holeId);
+          var componentPose = poses.get(requirement.componentPath), idPose = poses.get(id);
+          if (componentPose == null || idPose == null) throw "Missing rail fastener poses";
+          var local = F.compose(F.inverse(componentPose), idPose);
+          var geometry = rail.mountingHole(), connector = rail.connector(requirement.connectorId).frame;
+          check(geometry != null && Math.abs(local.y + geometry.counterboreDepth) < 1e-7
+            && Math.abs(local.x - connector.x) < 1e-7 && Math.abs(local.z - connector.z) < 1e-7,
+            "every real screw seats at its actual rail counterbore");
+          var report = materia.tooling.casting.InsertManufacturingPlan.build({
+            id: location.id,
+            body: spec.body,
+            holes: spec.holes,
+            origin: spec.origin,
+            anchorage: spec.anchorage,
+            interfaces: spec.interfaces,
+            pose: location.pose,
+            role: cast(location.part.parameterToken("role"), materia.casting.InsertSpec.InsertRole),
+            label: location.part.parameterToken("label"),
+            finish: cast(location.part.parameterToken("finish"), materia.casting.InsertSpec.InsertFinish),
+            positionTolerance: location.part.parameterNumber("positionTolerance"),
+            material: location.part.insertMaterial()
+          });
+          check(report.holeBudgets.count(budget -> budget.holeId == requirement.holeId && budget.status == "pending"
+            && budget.route == materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting) == 1,
+            "each hole reports its pending budget and explicit transfer route");
+        }
       }
     }
     check(count > 0, "production guide seats derive real mounting patterns");
@@ -119,7 +121,7 @@ class RailSeatTests {
       var bad = new MachineAssembly();
       bad.addComponent("steel", location.part);
       var baseRot = F.identity();
-      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseRot.x, baseRot.y, baseRot.z,
+      var rotation:AssemblyFrame = new AssemblyFrame(baseRot.x, baseRot.y, baseRot.z,
         Math.sin(0.00005), baseRot.qy, baseRot.qz, Math.cos(0.00005));
       var changed = tilt ? F.compose(relative, rotation) : F.compose(F.translation(1, 0, 0), relative);
       bad.addComponent("screw", bolt, changed);
@@ -128,8 +130,8 @@ class RailSeatTests {
         {member: "steel", feature: requirement.holeId},
         1e-6));
       var failed = AssemblyDesignChecks.check(bad);
-      check(failed.items.filter(item -> item.code == "design.fastener-axis"
-        && item.subject == "deliberate-misalignment").length == 1,
+      check(failed.items.count(item -> item.code == "design.fastener-axis"
+        && item.subject == "deliberate-misalignment") == 1,
         tilt ? "small angular mismatch is caught independently" : "real screw displacement is caught independently");
     }
     println('RailSeatTests: $assertions assertions passed; $count connector-derived service screws');

@@ -42,27 +42,32 @@ class MachineKitDocuments {
     return definition;
   }
 
-  public static function partNumber(instance:cadkit.parametric
-    .InstanceElement):String return MachineKitRecipes.component(instance).bom.partNumber;
+  public static function partNumber(instance:cadkit.parametric.InstanceElement):String return MachineKitRecipes.component(instance)
+    .bom.partNumber;
 
-  public static function material(instance:cadkit.parametric
-    .InstanceElement):String return MachineKitRecipes.component(instance).materialId;
+  public static function material(instance:cadkit.parametric.InstanceElement):String return MachineKitRecipes.component(instance)
+    .materialId;
 
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
     var type = MachineKitRecipes.instanceType(instance);
     if (type == null) return null;
-    for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
-      var designation = instance.resolvedValue(parameter.name).toText();
-      var source = index.metadata(designation).source;
-      if (source != null) return source;
+    for (parameter in type.parameters()) {
+      if (parameter.type is CatalogDesignation(index)) {
+        var designation = instance.resolvedValue(parameter.name).toText();
+        var source = index.metadata(designation).source;
+        if (source != null) return source;
+      }
     }
     return null;
   }
 
   public static function bom(document:Document):Bom {
     var result = new Bom();
-    for (instance in document.allElements()) if (instance is cadkit.parametric.InstanceElement) {
-      if (MachineKitRecipes.instanceType(instance) != null) result.addComponent(MachineKitRecipes.component(instance));
+    for (instance in document.allElements()) {
+      if (instance is cadkit.parametric.InstanceElement) {
+        if (MachineKitRecipes.instanceType(instance) != null)
+          result.addComponent(MachineKitRecipes.component(instance));
+      }
     }
     return result;
   }
@@ -108,9 +113,9 @@ class MachineKitDocuments {
         case Scalar:
           new DefinitionInput(name, "scalar", "1", number(value));
         case Length:
-          new DefinitionInput(name, "length", parameter.unit == null ? "mm" : parameter.unit, number(value));
+          new DefinitionInput(name, "length", parameter.unit ?? "mm", number(value));
         case Angle:
-          new DefinitionInput(name, "angle", parameter.unit == null ? "deg" : parameter.unit, number(value));
+          new DefinitionInput(name, "angle", parameter.unit ?? "deg", number(value));
         case Count:
           DefinitionInput.integer(name, integer(value));
         case Bool:

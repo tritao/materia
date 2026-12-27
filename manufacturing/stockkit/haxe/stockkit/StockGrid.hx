@@ -5,7 +5,7 @@ package stockkit;
   (u, v) = (originU + i * spacing, originV + j * spacing), where u and v are
   the other two axes in order: (x, y) for Z rays, (y, z) for X rays and
   (x, z) for Y rays. Units are metres.
-**/
+ **/
 class StockGrid {
   public final axis:StockAxis;
   public final originU:Float;

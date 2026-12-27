@@ -13,12 +13,16 @@ class TendingGeometryCache {
     if (enabled) {
       println("Reach geometry: checking loaded-code cache identity");
       directory = runtimeDirectory();
-    } else directory = null;
+    } else {
+      directory = null;
+    }
   }
 
   static function runtimeDirectory():Null<String> {
     if (std.process.Environment.operatingSystem() != Linux
-      || std.process.Environment.arguments().indexOf("--no-geometry-cache") >= 0) return null;
+      || std.process.Environment.arguments().contains("--no-geometry-cache")) {
+      return null;
+    }
     try {
       var program = std.process.Environment.programPath().toString();
       if (!program.endsWith(".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
@@ -50,10 +54,10 @@ class TendingGeometryCache {
         var path = line.slice(start);
         if (!path.contains(".so") && !path.contains(".hdll") && !line.contains(" r-x")) continue;
         if (!std.fs.Files.metadata(path).isOk()) throw 'Mapped library is unavailable: $path';
-        if (paths.indexOf(path) < 0) paths.push(path);
+        if (!paths.contains(path)) paths.push(path);
       }
       if (paths.length <= 2) throw "Cannot discover loaded native libraries";
-      paths.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      paths.sort((a, b) -> std.Comparison.compare(a, b));
       // Native hashing avoids copying hundreds of megabytes through the VM.
       var key = contentKey(paths);
       var root = std.process.Environment.variable("XDG_CACHE_HOME");
@@ -73,26 +77,26 @@ class TendingGeometryCache {
     var hash = new std.process.Command("sha256sum").args(paths).output().unwrap();
     var identity = hash.stdoutText();
     if (!hash.succeeded() || identity.split("\n").length != paths.length + 1) throw "Cannot hash loaded code";
-    return Sha256.digest(std.bytes.Bytes.ofString(identity)).toHex();
+    return Sha256.digest(Bytes.ofString(identity)).toHex();
   }
 
   static function ensureDirectory(path:String):Void {
     if (std.fs.Files.metadata(path).isOk()) return;
     var parent = ({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     if (parent != "" && parent != path) ensureDirectory(parent);
     std.fs.Files.createDirectory(path).unwrap();
     if (!std.fs.Files.metadata(path).isOk()) throw "Cannot create geometry cache directory";
   }
 
-  public function scene(name:String, build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
+  public function scene(name:String, build:() -> SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     var path = directory == null ? null : directory + "/" + name + ".scene";
     return artifact(path, build);
   }
 
   static function artifact(path:Null<String>,
-      build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
+      build:() -> SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     if (path != null && std.fs.Files.metadata(path).isOk()) {
       try {
         var packed = switch std.fs.Files.read(path) {
@@ -101,7 +105,9 @@ class TendingGeometryCache {
         };
         if (packed.length < 32 || packed.length > SceneArtifact.MAX_BYTES + 32) throw "Invalid cached scene length";
         var bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
-        for (i in 0...32) if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
+        for (i in 0...32) {
+          if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
+        }
         var data = SceneArtifact.decode(bytes);
         println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
         return {data: data, bytes: bytes};
@@ -113,7 +119,7 @@ class TendingGeometryCache {
     if (path != null) {
       try {
         ensureDirectory(({var _p = std.fs.Path.of(path).parent();
-        _p == null ? "" : _p.toString();
+        _p?.toString() ?? "";
         }));
         var packed = Bytes.alloc(32 + bytes.length), digest = Sha256.digest(bytes);
         packed.blit(0, digest, 0, 32);

@@ -67,18 +67,20 @@ class CadGeometryData extends GeometryData {
   public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0, faceA:Int = -1,
       faceB:Int = -1):Void {
     cadStrokes.push({points: points, id: id, feature: feature, step: step, faceA: faceA, faceB: faceB});
-    if (showsStroke(feature)) super.addStrokeSegment(points[0],
-      points[1],
-      points[2],
-      points[3],
-      points[4],
-      points[5],
-      id,
-      step,
-      faceA,
-      faceB);
+    if (showsStroke(feature)) {
+      super.addStrokeSegment(points[0],
+        points[1],
+        points[2],
+        points[3],
+        points[4],
+        points[5],
+        id,
+        step,
+        faceA,
+        faceB);
+    }
   }
-  inline function showsStroke(feature:Bool):Bool return edgeMode == All || edgeMode == Feature && feature;
+  inline function showsStroke(feature:Bool):Bool return edgeMode == All || (edgeMode == Feature && feature);
 
   /** Reuse the picked mesh's exact tessellation for the selection overlay. */
   public function edgeSegments(index:Int):Array<Array<Float>>
@@ -88,9 +90,11 @@ class CadGeometryData extends GeometryData {
     if (edgeMode == mode) return;
     edgeMode = mode;
     clearStrokeSegments();
-    for (stroke in cadStrokes) if (showsStroke(stroke.feature)) {
-      var p = stroke.points;
-      super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step, stroke.faceA, stroke.faceB);
+    for (stroke in cadStrokes) {
+      if (showsStroke(stroke.feature)) {
+        var p = stroke.points;
+        super.addStrokeSegment(p[0], p[1], p[2], p[3], p[4], p[5], stroke.id, stroke.step, stroke.faceA, stroke.faceB);
+      }
     }
   }
 

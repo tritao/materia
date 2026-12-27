@@ -47,12 +47,12 @@ private class SetRow {
 
 /** Lays out the standard sheets of a building: every floor plan, the four elevations and the sections. */
 class DrawingSet {
-  static inline var GAP = 10;
-  static inline var LEFT = 12;
-  static inline var TOP = 12;
+  static inline final GAP = 10;
+  static inline final LEFT = 12;
+  static inline final TOP = 12;
   /** Paper kept clear on the right, and under the views for the title block. */
-  static inline var RIGHT = 12;
-  static inline var BOTTOM = 33;
+  static inline final RIGHT = 12;
+  static inline final BOTTOM = 33;
 
   static final FORMATS = [
     new SetFormat("A3", 50, true),
@@ -88,8 +88,11 @@ class DrawingSet {
     final root = plan.binding.document.roots[0];
     final sheets = plan.binding.value.sheet;
     final shown:Map<String, Bool> = [];
-    for (s in sheets) for (v in s.viewport)
-      if (v.services == "" && !SectionDetail.cropped(v)) shown.set(v.view, true);
+    for (s in sheets) {
+      for (v in s.viewport) {
+        if (v.services == "" && !SectionDetail.cropped(v)) shown.set(v.view, true);
+      }
+    }
 
     final plans = [for (l in plan.levels) if (!shown.exists(l.id)) new SetView(l.id, l.label, true)];
     final fronts:Array<SetView> = [];
@@ -168,8 +171,11 @@ class DrawingSet {
     final root = plan.binding.document.roots[0];
     final sheets = plan.binding.value.sheet;
     final shown:Map<String, Bool> = [];
-    for (s in sheets) for (v in s.viewport)
-      if (v.services == "" && !SectionDetail.cropped(v)) shown.set(v.view, true);
+    for (s in sheets) {
+      for (v in s.viewport) {
+        if (v.services == "" && !SectionDetail.cropped(v)) shown.set(v.view, true);
+      }
+    }
 
     final added:Array<StructureEdit> = [];
     final fresh = Authoring.allocator(plan);
@@ -251,9 +257,13 @@ class DrawingSet {
     final hasRooms = plan.levels.exists(l -> l.spaces.length > 0 || l.polygons.length > 0);
     var hasDoors = false;
     var hasWindows = false;
-    for (l in plan.levels) for (w in l.openingHosts()) for (o in w.openings) {
-      if (o.kind == "door") hasDoors = true;
-      else if (o.kind == "window") hasWindows = true;
+    for (l in plan.levels) {
+      for (w in l.openingHosts()) {
+        for (o in w.openings) {
+          if (o.kind == "door") hasDoors = true;
+          else if (o.kind == "window") hasWindows = true;
+        }
+      }
     }
     final usedScheduleNames:Map<String, Bool> = [];
     for (s in plan.binding.value.schedule) usedScheduleNames.set(s.header.labels[0].trim().toLowerCase(), true);
@@ -373,7 +383,7 @@ class DrawingSet {
         final sizes = [for (v in trial.views) new SetSize(Math.ceil(v.width), Math.ceil(v.height))];
         final paper = try Sheet.size(format.paper);
         final pages = pack(groups[i], sizes, paper.w - LEFT - RIGHT, paper.h - TOP - BOTTOM);
-        if (pages == null || format.single && pages.length > 1) continue;
+        if (pages == null || (format.single && pages.length > 1)) continue;
         layout = new SetLayout(format, pages);
         break;
       }
@@ -419,7 +429,7 @@ class DrawingSet {
     return new NamedSection(id, "A", alongX, offset);
   }
 
-  static function sheetText(id:String, fresh:Void->String, title:String, number:String, format:SetFormat,
+  static function sheetText(id:String, fresh:() -> String, title:String, number:String, format:SetFormat,
       places:Array<SetPlace>):String {
     var text = 'sheet ${quote(title)} #$id {\n  number = ${quote(number)}\n';
     if (format.paper != "A3") text += '  paper = ${quote(format.paper)}\n';
@@ -437,13 +447,15 @@ class DrawingSet {
     final fresh = Authoring.reserve(binding.document);
     final trials:Array<StructureEdit> = [];
     final keys:Map<String, String> = [];
-    for (i in 0...groups.length) for (format in FORMATS) {
-      final key = '$i/${format.scale}';
-      if (groups[i].length == 0 || keys.exists(key)) continue;
-      final id = fresh();
-      keys.set(key, id);
-      trials.push(Insert(binding.document.roots[0],
-        sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) new SetPlace(v, LEFT, TOP)])));
+    for (i in 0...groups.length) {
+      for (format in FORMATS) {
+        final key = '$i/${format.scale}';
+        if (groups[i].length == 0 || keys.exists(key)) continue;
+        final id = fresh();
+        keys.set(key, id);
+        trials.push(Insert(binding.document.roots[0],
+          sheetText(id, fresh, "Trial", "trial " + id, format, [for (v in groups[i]) new SetPlace(v, LEFT, TOP)])));
+      }
     }
     final measured = try Plan.resolve(try binding.restructure(trials), 0, framing);
     final result:Array<Null<SetLayout>> = [];
@@ -456,7 +468,7 @@ class DrawingSet {
         final sizes = [for (v in trial.views) new SetSize(Math.ceil(v.width), Math.ceil(v.height))];
         final paper = try Sheet.size(format.paper);
         final pages = pack(groups[i], sizes, paper.w - LEFT - RIGHT, paper.h - TOP - BOTTOM);
-        if (pages == null || format.single && pages.length > 1) continue;
+        if (pages == null || (format.single && pages.length > 1)) continue;
         layout = new SetLayout(format, pages);
         break;
       }

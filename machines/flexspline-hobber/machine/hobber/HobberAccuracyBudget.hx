@@ -277,7 +277,9 @@ class HobberAccuracyBudget {
   }
 
   static function axis(inputs:HobberAccuracyInputs, id:String):Null<AccuracyAxis> {
-    for (a in inputs.axes) if (a.id == id) return a;
+    for (a in inputs.axes) {
+      if (a.id == id) return a;
+    }
     return null;
   }
 
@@ -638,9 +640,11 @@ class HobberAccuracyBudget {
     var out = [];
     for (p in 0...PARAMETERS.length) {
       var c = result.classRss[p];
-      if (c == null || c > TARGET_CLASS) out.push(PARAMETERS[p] + ": predicted class " + (c == null
-        ? "worse than 11" : '$c') + " (" + r2(result.rss[p]) + " um against the class " + TARGET_CLASS
-        + " limit " + result.limitTarget[p] + " um)");
+      if (c == null || c > TARGET_CLASS) {
+        out.push(PARAMETERS[p] + ": predicted class " + (c == null
+          ? "worse than 11" : '$c') + " (" + r2(result.rss[p]) + " um against the class " + TARGET_CLASS
+          + " limit " + result.limitTarget[p] + " um)");
+      }
     }
     return out;
   }
@@ -695,10 +699,12 @@ class HobberAccuracyBudget {
       "cogging torque " + tv(inputs, "coggingTorque") + " N m peak, 48th harmonic",
       "Cogging compensation table; skewed or low-cogging motor; vendor value");
     var rip = inputs.cTorqueRipple * tv(inputs, "continuousTorque");
-    for (h in 1...4) torque("C.trk.ripple" + h, "ripple", "Assumed", rip / Math.pow(2, h - 1), h,
-      "torque ripple " + inputs.cTorqueRipple * 100 / Math.pow(2, h - 1) + " % of continuous torque " + tv(inputs,
-      "continuousTorque") + " N m (assumed), " + h + "x revolution",
-      "Current-loop offset and gain calibration; vendor ripple figure");
+    for (h in 1...4) {
+      torque("C.trk.ripple" + h, "ripple", "Assumed", rip / Math.pow(2, h - 1), h,
+        "torque ripple " + inputs.cTorqueRipple * 100 / Math.pow(2, h - 1) + " % of continuous torque " + tv(inputs,
+        "continuousTorque") + " N m (assumed), " + h + "x revolution",
+        "Current-loop offset and gain calibration; vendor ripple figure");
+    }
     torque("C.trk.seal", "seal", tb(inputs, "sealDragRipple"), tv(inputs, "sealDragRipple"), 2,
       "seal drag ripple " + tv(inputs, "sealDragRipple") + " N m peak, twice per revolution",
       "Low-drag or non-contact seal");
@@ -727,7 +733,9 @@ class HobberAccuracyBudget {
       bandwidths:Array<Float>):Array<String> {
     var lines = [], r2x = 2 * inputs.spec.pitchRadius() * 1000;
     var others = 0.0;
-    for (c in rows) if (!c.id.startsWith("C.trk.")) others += c.impact[1] * c.impact[1];
+    for (c in rows) {
+      if (!c.id.startsWith("C.trk.")) others += c.impact[1] * c.impact[1];
+    }
     var room = limit * limit - others;
     lines.push("C table smoothness spec (Fp class " + TARGET_CLASS + " limit " + r2(limit)
       + " um; every row outside the C smoothness terms uses " + r2(Math.sqrt(others)) + " um RSS, room "
@@ -737,13 +745,15 @@ class HobberAccuracyBudget {
         total = 0.0,
         kinds:Map<String, Float> = new Map(),
         amps:Map<String, Float> = new Map();
-      for (t in terms) if (!t.toothPass) {
-        var fp = r2x * t.angle;
-        total += fp * fp;
-        var k0 = got(kinds, t.kind);
-        kinds.set(t.kind, k0 + fp * fp);
-        var a0 = got(amps, t.kind);
-        amps.set(t.kind, a0 + t.amplitude);
+      for (t in terms) {
+        if (!t.toothPass) {
+          var fp = r2x * t.angle;
+          total += fp * fp;
+          var k0 = got(kinds, t.kind);
+          kinds.set(t.kind, k0 + fp * fp);
+          var a0 = got(amps, t.kind);
+          amps.set(t.kind, a0 + t.amplitude);
+        }
       }
       function alone(kind:String, unit:Float, name:String):String {
         var sumSq = got(kinds, kind),
@@ -770,7 +780,7 @@ class HobberAccuracyBudget {
 
   static function got(m:Map<String, Float>, k:String):Float {
     var v = m.get(k);
-    return v == null ? 0.0 : v;
+    return v ?? 0.0;
   }
 
   /** The earlier view for comparison: the once-per-turn speed ripple integrated to angle, and what the position loop leaves of it. */
@@ -856,10 +866,13 @@ class HobberAccuracyBudget {
         + TARGET_CLASS + " limit (" + c.note + "). Improve: " + c.improve);
     }
     var big:Null<AccuracyContributor> = null;
-    for (c in result.contributors) if (big == null || c.size > big.size) big = c;
-    if (big != null && big.size > 0)
+    for (c in result.contributors) {
+      if (big == null || c.size > big.size) big = c;
+    }
+    if (big != null && big.size > 0) {
       lines.push("Not class-graded: tooth thickness (size) RSS " + f(result.sizeRss) + " um, largest " + big.id
         + " " + f(big.size) + " um; static, set by the first-article trim. Improve: " + big.improve);
+    }
     return lines;
   }
 }

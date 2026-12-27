@@ -7,8 +7,8 @@ package robotkit.protocol;
 
   @:id(3) public var feedScale:Float;
 
-  public function new(?robotId:Int64, ?action:Int = 0, ?feedScale:Float = 1) {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+  public function new(?robotId:Int64, action:Int = 0, feedScale:Float = 1) {
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.action = action;
     this.feedScale = feedScale;
   }

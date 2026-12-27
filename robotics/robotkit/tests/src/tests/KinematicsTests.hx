@@ -175,8 +175,10 @@ class KinematicsTests {
     simulationHarness.step(Int64.ofInt(0));
     simulationHarness.step(Int64.ofInt(1));
     var snapshot = robot.snapshot();
-    for (i in 0...6) check(approx(snapshot.positions.get(i), q[i], 1e-6),
-      'Joint $i reaches its commanded target through RobotCommand and SimulatedRobot');
+    for (i in 0...6) {
+      check(approx(snapshot.positions.get(i), q[i], 1e-6),
+        'Joint $i reaches its commanded target through RobotCommand and SimulatedRobot');
+    }
     simulationHarness.dispose();
   }
 

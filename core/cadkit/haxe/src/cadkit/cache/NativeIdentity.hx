@@ -12,7 +12,7 @@ import std.build.CodeIdentity;
  */
 class NativeIdentity {
   /** The file in an OCCT install that identifies its build. */
-  public static inline var OCCT_STAMP = "occt.identity";
+  public static inline final OCCT_STAMP = "occt.identity";
 
   @:processWide("set once value is, which every thread computes alike")
   static var resolved = false;
@@ -36,11 +36,11 @@ class NativeIdentity {
     var stamps:Array<String> = [];
     for (library in CodeIdentity.mappedLibraries("libTK")) {
       var stamp = std.fs.Path.of(({var _p = std.fs.Path.of(({var _p = std.fs.Path.of(library).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       })).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       })).join(OCCT_STAMP).toString();
-      if (stamps.indexOf(stamp) >= 0) continue;
+      if (stamps.contains(stamp)) continue;
       if (!std.fs.Files.metadata(stamp).isOk())
         return off("the OCCT install has no " + OCCT_STAMP + " (" + stamp + ")");
       stamps.push(stamp);

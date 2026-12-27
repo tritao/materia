@@ -23,7 +23,7 @@ class SingleBendSetupChecks {
   static function near(actual:Float, expected:Float, label:String):Void {
     if (!Math.isFinite(actual) || Math.abs(actual - expected) > 1e-8) throw label + ": " + actual + " != " + expected;
   }
-  static function diagnosis(code:String, action:Void->Void):SheetDiagnosis {
+  static function diagnosis(code:String, action:() -> Void):SheetDiagnosis {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -53,8 +53,8 @@ class SingleBendSetupChecks {
     var unretracted = diagnosis("press.collision", () -> {
       collision.check(sheet, result);
     });
-    if (unretracted.elements.indexOf("machine:fingerLeft")
-      < 0) throw "Unretracted backgauge collision must name the physical finger";
+    if (!unretracted.elements.contains("machine:fingerLeft"))
+      throw "Unretracted backgauge collision must name the physical finger";
     var withdrawal = new BackgaugeStroke(result.registration, 20);
     collision.check(sheet, result, withdrawal);
     near(withdrawal.strokeX, result.registration.x + 20, "Withdrawal is an explicit X motion");
@@ -92,11 +92,18 @@ class SingleBendSetupChecks {
     near(later.registration.r, 40, "Complete later setup lifts to the folded edge");
     for (pose in result.stroke()) {
       var zone = pose.evaluation.bend(bend.id);
-      for (fraction in [0.0, 0.5, 1.0]) for (along in [0.0, zone.width]) for (depth in [0.0, stock.thickness]) {
-        var point = pose.placement.plane.toWorld(zone.point(fraction, along, depth)), envelope = result.sampledSwing;
-        if (point.x < envelope.minX - 1e-8 || point.x > envelope.maxX + 1e-8
-          || point.y < envelope.minY - 1e-8 || point.y > envelope.maxY + 1e-8 || point.z < envelope.minZ - 1e-8
-          || point.z > envelope.maxZ + 1e-8) throw "Sampled swing loses a physical bend point";
+      for (fraction in [0.0, 0.5, 1.0]) {
+        for (along in [0.0, zone.width]) {
+          for (depth in [0.0, stock.thickness]) {
+            var point = pose.placement.plane.toWorld(zone.point(fraction, along, depth)),
+              envelope = result.sampledSwing;
+            if (point.x < envelope.minX - 1e-8 || point.x > envelope.maxX + 1e-8
+              || point.y < envelope.minY - 1e-8 || point.y > envelope.maxY + 1e-8 || point.z < envelope.minZ - 1e-8
+              || point.z > envelope.maxZ + 1e-8) {
+              throw "Sampled swing loses a physical bend point";
+            }
+          }
+        }
       }
     }
     var long = fixture(stock, 40, 5000), longBend = long.bends()[0];
@@ -119,8 +126,8 @@ class SingleBendSetupChecks {
         new GaugeEdge(shortBend.wallB, new WallEdge(1)),
         process);
     });
-    if (refusal.elements.indexOf("wall:" + shortBend.wallB)
-      < 0) throw "Short flange diagnosis must name the failing wall";
+    if (!refusal.elements.contains("wall:" + shortBend.wallB))
+      throw "Short flange diagnosis must name the failing wall";
     var wide = fixture(stock, 40, 200), wideBend = wide.bends()[0];
     diagnosis("press.tool-support", () -> {
       planner.plan(wide,

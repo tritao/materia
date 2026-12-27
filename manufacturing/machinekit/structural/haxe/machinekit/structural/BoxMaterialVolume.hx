@@ -53,13 +53,15 @@ class BoxMaterialVolume {
       return created;
     }
     defer {
-      if (owned) for (part in built) if (part != null) part.close();
+      if (owned) {
+        for (part in built) part?.close();
+      }
     }
     var result = sum(boxes, tools, solid);
     return result;
   }
 
-  static function sum(boxes:Array<Box3>, tools:Array<KeyedSolid>, solid:Int->Part):Null<VolumeProperties> {
+  static function sum(boxes:Array<Box3>, tools:Array<KeyedSolid>, solid:(Int) -> Part):Null<VolumeProperties> {
     var sums = new Moments(boxes[0].x + boxes[0].width / 2, boxes[0].y + boxes[0].depth / 2,
       boxes[0].z + boxes[0].height / 2);
     for (box in boxes) sums.addBox(box);
@@ -67,16 +69,18 @@ class BoxMaterialVolume {
     for (index in 0...tools.length) {
       toolBoxes.push(keptBounds.get(tools[index].key, () -> PosedParts.boxOf(solid(index))));
     }
-    for (i in 0...tools.length) for (j in i + 1...tools.length) {
-      if (PosedParts.apart(toolBoxes[i], toolBoxes[j], 0)) continue;
-      var a = tools[i].key, b = tools[j].key, pair = a == null || b == null ? null : a + "#" + b;
-      var overlap = keptOverlaps.get(pair, () -> {
-        var shared = solid(i).combineKept(solid(j), cadkit.modeling.Mode.Intersect);
-        var volume = shared.volume();
-        shared.close();
-        return volume > CONTACT_VOLUME;
-      });
-      if (overlap) return null;
+    for (i in 0...tools.length) {
+      for (j in i + 1...tools.length) {
+        if (PosedParts.apart(toolBoxes[i], toolBoxes[j], 0)) continue;
+        var a = tools[i].key, b = tools[j].key, pair = a == null || b == null ? null : a + "#" + b;
+        var overlap = keptOverlaps.get(pair, () -> {
+          var shared = solid(i).combineKept(solid(j), cadkit.modeling.Mode.Intersect);
+          var volume = shared.volume();
+          shared.close();
+          return volume > CONTACT_VOLUME;
+        });
+        if (overlap) return null;
+      }
     }
     for (t in 0...tools.length) {
       var key = tools[t].key, bounds = toolBoxes[t];
@@ -117,7 +121,7 @@ class BoxMaterialVolume {
 /** A solid named by its shape and pose (`key`, or null for one not kept), built on demand by `build`. */
 typedef KeyedSolid = {key:Null<String>, build:() -> Part};
 
-/** What `BoxMaterialVolume` knows about keyed solids. */
+/* What `BoxMaterialVolume` knows about keyed solids. */
 /** Signed zeroth, first and second volume moments about a fixed reference point near the material. */
 private class Moments {
   final rx:Float;

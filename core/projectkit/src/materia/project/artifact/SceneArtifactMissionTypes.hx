@@ -22,8 +22,8 @@ import materia.project.SceneScrewInvocation;
 
 @:wire typedef SceneArtifactMission = {
   /** Optional replenishing screw supplies, each declared once for its pickup nest. */
-  @:id(1) @:optional var screwFeeders:Array<materia.project.SceneScrewFeeder>;
-  @:id(2) @:optional var blowFeeds:Array<materia.project.SceneBlowFeed>;
+  @:id(1) @:optional var screwFeeders:Array<SceneScrewFeeder>;
+  @:id(2) @:optional var blowFeeds:Array<SceneBlowFeed>;
   /** Optional simulated screw/thread reaction; absence keeps the qualified process model. */
   @:id(3) @:optional var screwEngagement:SceneArtifactScrewEngagement;
   /** Physical changer identity, dock and feedback contract for missions that swap tools. */
@@ -68,7 +68,6 @@ import materia.project.SceneScrewInvocation;
   @:id(6) var maximumObservationAgeSeconds:Float;
   @:id(7) var tools:Array<SceneArtifactToolChangerTool>;
 }
-
 
 /** Mission-level thread-reaction selection, independent of hole-search sensing. */
 @:wire typedef SceneArtifactScrewEngagement = {

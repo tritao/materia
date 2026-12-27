@@ -25,7 +25,9 @@ class OutboundSchedulerIntegration {
       switch value {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
-            == listener.borrow().rawValue) accepted = new TransportHandle(data.getInt32(4));
+            == listener.borrow().rawValue) {
+            accepted = new TransportHandle(data.getInt32(4));
+          }
         case _:
           return;
       }
@@ -40,13 +42,15 @@ class OutboundSchedulerIntegration {
       var server = accepted;
       if (server == null) throw "scheduler test TCP accept timed out";
       var scheduler = new OutboundScheduler(server, 256);
-      var oldVersion = new robotkit.protocol.Hello(1, "old-client", "robotkit-v1", "observer");
+      var oldVersion = new Hello(1, "old-client", "robotkit-v1", "observer");
       var unsupportedRejected = false;
       try RobotProtocol.decodeHello(RobotProtocol.hello(oldVersion)) catch (_:Exception) unsupportedRejected = true;
       if (!unsupportedRejected) throw "old protocol version was accepted";
       scheduler.configure([]);
       if (!scheduler.shouldOffer(OutboundFamily.Camera,
-        "default", Int64.ofInt(1), Int64.ofInt(0))) throw "default subscriptions lost camera family";
+        "default", Int64.ofInt(1), Int64.ofInt(0))) {
+        throw "default subscriptions lost camera family";
+      }
       scheduler.configure([new StreamSubscription("sensor", 2.0)]);
       scheduler.configure([new StreamSubscription("future_family", 1.0), new StreamSubscription("sensor", 2.0)]);
       if (!scheduler.subscribed(OutboundFamily.Sensor) || scheduler.subscribed(OutboundFamily.Camera))
@@ -57,7 +61,9 @@ class OutboundSchedulerIntegration {
       if (!invalidRate || !scheduler.subscribed(OutboundFamily.Sensor) || scheduler.subscribed(OutboundFamily.Camera))
         throw "invalid subscription partially replaced active configuration";
       if (scheduler.shouldOffer(OutboundFamily.Camera, "filtered", Int64.ofInt(1),
-        Int64.ofInt(0)) || !scheduler.subscribed(OutboundFamily.Essential)) throw "subscription filtering failed";
+        Int64.ofInt(0)) || !scheduler.subscribed(OutboundFamily.Essential)) {
+        throw "subscription filtering failed";
+      }
       if (!scheduler.shouldOffer(OutboundFamily.Sensor,
         "rate", Int64.ofInt(1), Int64.ofInt(0)) || scheduler.shouldOffer(OutboundFamily.Sensor,
         "rate",
@@ -65,37 +71,55 @@ class OutboundSchedulerIntegration {
         Int64.ofInt(250000000)) || !scheduler.shouldOffer(OutboundFamily.Sensor,
         "rate",
         Int64.ofInt(3),
-        Int64.ofInt(500000000))) throw "per-key subscription rate limiting failed";
+        Int64.ofInt(500000000))) {
+        throw "per-key subscription rate limiting failed";
+      }
       if (!scheduler.shouldOffer(OutboundFamily.Sensor,
-        "other", Int64.ofInt(1), Int64.ofInt(250000000))) throw "rate limit was shared across sensor keys";
+        "other", Int64.ofInt(1), Int64.ofInt(250000000))) {
+        throw "rate limit was shared across sensor keys";
+      }
       scheduler.configure([new StreamSubscription("sensor", 15.0)]);
       var delivered = 0;
-      for (index in 0...100) if (scheduler.shouldOffer(OutboundFamily.Sensor,
-        "jitter",
-        Int64.ofInt(index + 1),
-        Int64.fromFloat(index * 10000000.0 + (index % 3) * 1000000.0))) delivered++;
+      for (index in 0...100) {
+        if (scheduler.shouldOffer(OutboundFamily.Sensor,
+          "jitter",
+          Int64.ofInt(index + 1),
+          Int64.fromFloat(index * 10000000.0 + (index % 3) * 1000000.0))) {
+          delivered++;
+        }
+      }
       if (delivered < 14 || delivered > 16) throw '15 Hz pacing drifted under jitter: delivered=$delivered';
       scheduler.configure([new StreamSubscription("camera", 1.0)]);
       if (!scheduler.shouldOffer(OutboundFamily.Camera,
-        "paced", Int64.ofInt(1), Int64.ofInt(0))) throw "initial paced frame was rejected";
+        "paced", Int64.ofInt(1), Int64.ofInt(0))) {
+        throw "initial paced frame was rejected";
+      }
       scheduler.offer(OutboundFamily.Camera, "paced", Int64.ofInt(1), frame("paced1"));
       if (!scheduler.flush(1) || receiveOne(client.borrow(),
-        new RobotFrameStream(), runtime) != "paced1") throw "initial paced frame was not delivered";
+        new RobotFrameStream(), runtime) != "paced1") {
+        throw "initial paced frame was not delivered";
+      }
       if (!scheduler.shouldOffer(OutboundFamily.Camera,
-        "paced", Int64.ofInt(2), Int64.ofInt(1000000000))) throw "next paced frame was rejected";
+        "paced", Int64.ofInt(2), Int64.ofInt(1000000000))) {
+        throw "next paced frame was rejected";
+      }
       scheduler.offer(OutboundFamily.Camera, "paced", Int64.ofInt(2), frame("paced2"));
       if (!scheduler.flush(1)) throw "rate-limited flush failed";
       var quietUntil = std.time.Clock.unixTime() + 0.1;
       while (std.time.Clock.unixTime() < quietUntil) {
         if (TransportInterop.receive(client.borrow()).length
-          > 0) throw "per-key rate limit delivered frames too quickly";
+          > 0) {
+          throw "per-key rate limit delivered frames too quickly";
+        }
         runtime.events.wait(0.01);
       }
       scheduler.configure([new StreamSubscription("sensor")]);
       scheduler.configure([]);
       var capabilities = robotd.OutboundScheduler.OutboundPolicy.capabilities();
-      if (capabilities.indexOf("essential") < 0 || capabilities.indexOf("sensor") < 0 || capabilities.indexOf("camera")
-        < 0 || capabilities.indexOf("observation") < 0) throw "server capabilities omit an emitted family";
+      if (!capabilities.contains("essential") || !capabilities.contains("sensor") || !capabilities.contains("camera")
+        || !capabilities.contains("observation")) {
+        throw "server capabilities omit an emitted family";
+      }
       var stream = new RobotFrameStream();
       scheduler.offer(OutboundFamily.Camera, "a", Int64.ofInt(1), frame("a1"));
       scheduler.offer(OutboundFamily.Camera, "b", Int64.ofInt(1), frame("b1"));
@@ -116,7 +140,9 @@ class OutboundSchedulerIntegration {
       scheduler.offer(OutboundFamily.Sensor, "imu", Int64.ofInt(1), numeric);
       scheduler.offer(OutboundFamily.Sensor, "imu", Int64.ofInt(1), numeric);
       if (!scheduler.flush(1) || receiveOne(client.borrow(),
-        stream, runtime) != "imu1") throw "numeric sensor sequence was not sent exactly once";
+        stream, runtime) != "imu1") {
+        throw "numeric sensor sequence was not sent exactly once";
+      }
       if (scheduler.dropCount(OutboundFamily.Sensor) != 0) throw "camera drop affected numeric sensor counter";
       scheduler.configure([new StreamSubscription("observation")]);
       var observationFrame = new RobotFrame(RobotMessageType.ImageDetectionObservation, Bytes.ofString("detection"));
@@ -124,20 +150,28 @@ class OutboundSchedulerIntegration {
       scheduler.offer(OutboundFamily.Observation, "front", Int64.ofInt(2), observationFrame);
       if (scheduler.dropCount(OutboundFamily.Observation) != 1 || !scheduler.flush(1) || receiveOne(client.borrow(),
         stream,
-        runtime) != "detection") throw "per-producer observation latest-wins delivery failed";
+        runtime) != "detection") {
+        throw "per-producer observation latest-wins delivery failed";
+      }
       var oversized = new RobotFrame(RobotMessageType.CameraFrame, Bytes.alloc(4 * 1024 * 1024));
       scheduler.offer(OutboundFamily.Camera, "blocked", Int64.ofInt(1), oversized);
       if (!scheduler.flush(1)) throw "over-budget bulk frame failed the connection";
       if (scheduler.dropCount(OutboundFamily.Camera) != 2) throw "oversized bulk frame was not dropped and counted";
       scheduler.offer(OutboundFamily.Camera, "blocked", Int64.ofInt(2), oversized);
       if (!scheduler.flush(1) || scheduler.dropCount(OutboundFamily.Camera)
-        != 3) throw "second oversized bulk frame was not dropped and counted";
+        != 3) {
+        throw "second oversized bulk frame was not dropped and counted";
+      }
       scheduler.offer(OutboundFamily.Sensor, "imu", Int64.ofInt(0), numeric);
       if (!scheduler.flush(1) || receiveOne(client.borrow(),
-        stream, runtime) != "imu1") throw "sensor sequence reset did not resume delivery";
+        stream, runtime) != "imu1") {
+        throw "sensor sequence reset did not resume delivery";
+      }
       TransportInterop.send(server, new RobotFrame(RobotMessageType.RobotState, Bytes.ofString("essential")).encode());
       if (receiveOne(client.borrow(),
-        stream, runtime) != "essential") throw "essential frame was blocked by over-budget bulk traffic";
+        stream, runtime) != "essential") {
+        throw "essential frame was blocked by over-budget bulk traffic";
+      }
       println("robotd outbound scheduler latest-wins and fairness passed");
     } catch (error:Exception) failure = error;
     subscription.dispose();

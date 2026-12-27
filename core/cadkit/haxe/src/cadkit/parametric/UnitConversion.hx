@@ -26,7 +26,9 @@ class UnitConversion {
     var factor = factorFor(kind, unit);
     var result = value * factor;
     if (kind == QuantityKind.Count
-      && result != result.toInt()) throw new ParametricError("count parameter must be an integer");
+      && result != result.toInt()) {
+      throw new ParametricError("count parameter must be an integer");
+    }
     return result;
   }
 
@@ -48,7 +50,7 @@ class UnitConversion {
         if (unit == "count" || unit == "1") 1 else invalid(kind, unit);
       case QuantityKind.Length:
         var factor = LengthUnit.tryMillimetresPerUnit(unit);
-        factor == null ? invalid(kind, unit) : factor;
+        factor ?? invalid(kind, unit);
       case QuantityKind.Angle:
         switch unit {
           case "rad":

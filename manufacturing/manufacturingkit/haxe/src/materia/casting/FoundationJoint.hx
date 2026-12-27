@@ -87,7 +87,9 @@ class FoundationJoints {
     };
     if (result.lowerBody == result.upperBody) throw "Foundation joint needs two distinct casting bodies";
     if (result.gapMm <= 0 || result.gapToleranceMm < 0 || result.gapToleranceMm
-      >= result.gapMm) throw "Foundation joint requires a positive gap throughout its declared tolerance";
+      >= result.gapMm) {
+      throw "Foundation joint requires a positive gap throughout its declared tolerance";
+    }
     if (CastingRecordCodec.jsonOptionalBool(obj, "cureBeforeTorque") != true)
       throw "Foundation joint requires cure before final torque";
     var ids:Map<String, Bool> = [], pairs:Map<String, Bool> = [];
@@ -98,8 +100,8 @@ class FoundationJoints {
       var upperRaw = CastingRecordCodec.jsonField(row, "upper");
       var seat:FoundationJointSeat = {
         id: id(row, "id"),
-        lower: reference(lowerRaw == null ? std.json.JsonValue.Null : lowerRaw),
-        upper: reference(upperRaw == null ? std.json.JsonValue.Null : upperRaw)
+        lower: reference(lowerRaw ?? std.json.JsonValue.Null),
+        upper: reference(upperRaw ?? std.json.JsonValue.Null)
       };
       unique(ids, seat.id, "seat");
       var lower = key(seat.lower), upper = key(seat.upper), pair = lower + "|" + upper;
@@ -117,8 +119,8 @@ class FoundationJoints {
       var jack:FoundationJointJack = {
         id: id(row, "id"),
         screw: path(row, "screw"),
-        bearing: reference(bearingRaw == null ? std.json.JsonValue.Null : bearingRaw),
-        receiver: reference(receiverRaw == null ? std.json.JsonValue.Null : receiverRaw)
+        bearing: reference(bearingRaw ?? std.json.JsonValue.Null),
+        receiver: reference(receiverRaw ?? std.json.JsonValue.Null)
       };
       unique(ids, jack.id, "jack");
       unique(screws, jack.screw, "jack screw");
@@ -133,7 +135,7 @@ class FoundationJoints {
       var anchor:FoundationJointAnchor = {
         id: id(row, "id"),
         screw: path(row, "screw"),
-        target: reference(targetRaw == null ? std.json.JsonValue.Null : targetRaw),
+        target: reference(targetRaw ?? std.json.JsonValue.Null),
         through: []
       };
       unique(ids, anchor.id, "anchor");
@@ -149,7 +151,9 @@ class FoundationJoints {
       result.anchors.push(anchor);
     }
     if (result.seats.length == 0 || result.jacks.length == 0
-      || result.anchors.length == 0) throw "Foundation joint requires seats, jacking screws and anchors";
+      || result.anchors.length == 0) {
+      throw "Foundation joint requires seats, jacking screws and anchors";
+    }
     result.seats.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     result.jacks.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     result.anchors.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -157,7 +161,7 @@ class FoundationJoints {
   }
 
   /** Definition IDs remain local. Every assembly-member reference is remapped. */
-  public static function remap(authored:FoundationJoint, map:String->String):FoundationJoint {
+  public static function remap(authored:FoundationJoint, map:(String) -> String):FoundationJoint {
     var joint = snapshot(materia.project.CanonicalJson.toJsonValue(authored));
     var remapRef = (ref:FoundationJointReference) -> ({
       member: map(ref.member),

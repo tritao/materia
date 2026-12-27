@@ -17,8 +17,8 @@ struct ElevationMarker {
     final views = NamedElevation.list(plan);
     final result:Array<ElevationMarker> = [];
     for (v in views) {
-      final count = views.filter(other -> other.side == v.side).length;
-      final index = 1 + result.filter(m -> m.view.side == v.side).length;
+      final count = views.count(other -> other.side == v.side);
+      final index = 1 + result.count(m -> m.view.side == v.side);
       final title = NamedElevation.title(v.side);
       final code = (title == "" ? "" : title.slice(title.startIndex(), title.indexAfter(title.startIndex())))
         + (count > 1 ? '$index' : "");
@@ -37,7 +37,7 @@ struct ElevationMarker {
       final x = dx == 0 ? west + (east - west) * fraction : dx > 0 ? west - gap : east + gap;
       final y = dy == 0 ? south + (north - south) * fraction : dy > 0 ? north + gap : south - gap;
       final manual = v.marker;
-      result.push(new ElevationMarker(v, code, manual == null ? x : manual.x, manual == null ? y : manual.y, dx, dy));
+      result.push(new ElevationMarker(v, code, manual?.x ?? x, manual?.y ?? y, dx, dy));
     }
     return result;
   }

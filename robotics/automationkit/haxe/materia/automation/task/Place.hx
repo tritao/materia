@@ -11,7 +11,9 @@ class Place extends Task {
   public function new(id:String, rackId:String, slotId:String, payload:Payload) {
     super(id, TaskKind.Place);
     if (rackId == null || rackId == ""
-      || slotId == null || slotId == "" || payload == null) throw "Place requires a rack, slot, and payload";
+      || slotId == null || slotId == "" || payload == null) {
+      throw "Place requires a rack, slot, and payload";
+    }
     this.rackId = rackId;
     this.slotId = slotId;
     this.payload = payload;

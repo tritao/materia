@@ -39,7 +39,7 @@ class RepositoryRoot {
       var directory = program.parent();
       var root = directory == null ? null : search(directory.toString());
       // The flag goes last: another thread that sees it set must also see the root.
-      found = root == null ? search(Files.workingDirectory().toString()) : root;
+      found = root ?? search(Files.workingDirectory().toString());
       searched = true;
     }
     return found;

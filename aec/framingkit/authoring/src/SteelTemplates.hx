@@ -19,8 +19,10 @@ class SteelTemplates {
 
   public static function list(plan:Plan):Array<{id:String, name:String}> {
     final systems:Array<{id:String, name:String}> = [];
-    for (a in plan.binding.value.assembly) if (a.steelPreset != "")
-      systems.push({id: a.header.id ?? "", name: a.header.labels[0]});
+    for (a in plan.binding.value.assembly) {
+      if (a.steelPreset != "")
+        systems.push({id: a.header.id ?? "", name: a.header.labels[0]});
+    }
     return systems;
   }
 
@@ -81,9 +83,11 @@ class SteelTemplates {
     final block = doc.byId(key);
     if (block == null) return Err("Missing framing target");
     final field = block.field(name);
-    if (field != null) switch field.expression {
-      case Text(_), Reference(_), Nil, Decimal(_, _):
-      default: return Err('Edit the $name formula on #$key in HXON');
+    if (field != null) {
+      switch field.expression {
+        case Text(_), Reference(_), Nil, Decimal(_, _):
+        default: return Err('Edit the $name formula on #$key in HXON');
+      }
     }
     return Ok();
   }
@@ -104,19 +108,21 @@ class SteelTemplates {
     final inserts:Array<StructureEdit> = [];
     final targets:Array<{key:String, system:String}> = [];
     var count = 0;
-    for (level in plan.levels) for (wall in level.walls) {
-      final system = assignments.get(wall.id);
-      if (system == null) continue;
-      if (!systems.exists(s -> s.id == system)) return Err('Choose a framing system for #${wall.id}');
-      count++;
-      final block = plan.wallBlock(wall.id);
-      if (block == null) {
-        if (wall.independent()) return Err('Missing partition #${wall.id}');
-        inserts.push(Insert(root, AssemblyEdit.boundaryText(wall, fresh(), system)));
-      } else {
-        final key = block.id;
-        if (key == null) return Err("Missing wall definition");
-        targets.push({key: key, system: system});
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        final system = assignments.get(wall.id);
+        if (system == null) continue;
+        if (!systems.exists(s -> s.id == system)) return Err('Choose a framing system for #${wall.id}');
+        count++;
+        final block = plan.wallBlock(wall.id);
+        if (block == null) {
+          if (wall.independent()) return Err('Missing partition #${wall.id}');
+          inserts.push(Insert(root, AssemblyEdit.boundaryText(wall, fresh(), system)));
+        } else {
+          final key = block.id;
+          if (key == null) return Err("Missing wall definition");
+          targets.push({key: key, system: system});
+        }
       }
     }
     if (count == 0) return Err("Choose walls and a framing system");
@@ -126,21 +132,24 @@ class SteelTemplates {
     for (target in targets) {
       final key = target.key;
       _ = try literal(doc, key, "assembly");
-      if (reset) for (name in SteelSystem.fields) {
-        final field = doc.byId(key)?.field(name);
-        if (field == null) continue;
-        _ = try literal(doc, key, name);
-        doc = switch doc.removeField(field) {
-          case Ok(updated): updated;
-          case Err(problem): return Err(problem.message);
-        };
+      if (reset) {
+        for (name in SteelSystem.fields) {
+          final field = doc.byId(key)?.field(name);
+          if (field == null) continue;
+          _ = try literal(doc, key, name);
+          doc = switch doc.removeField(field) {
+            case Ok(updated): updated;
+            case Err(problem): return Err(problem.message);
+          };
+        }
       }
       final block = doc.byId(key) ?? throw new Exception("Missing framing target");
-      if (block.field("assembly") == null)
+      if (block.field("assembly") == null) {
         doc = switch doc.setField(block, "assembly", quote(target.system)) {
           case Ok(updated): updated;
           case Err(problem): return Err(problem.message);
         };
+      }
     }
     for (target in targets) {
       final field = doc.byId(target.key)?.field("assembly");

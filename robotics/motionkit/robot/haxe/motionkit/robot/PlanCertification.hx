@@ -39,7 +39,7 @@ typedef PlanCertificationContext = {
   var shapingDeviation:Float;
   var retimingBudget:Null<RetimingErrorBudget>;
   /** Record a rejected merge even if a later certification check fails. */
-  var mergeRefused:String->Void;
+  var mergeRefused:(String) -> Void;
 }
 
 /** Certifies transformed motion and owns any execution plan until all checks succeed. */
@@ -50,7 +50,7 @@ class PlanCertification {
 
   /** Borrows pending/transformed trajectories; returns the caller-owned certified plan. */
   public function certify(pending:PendingMotion,
-      transforms:TimedMotion, id:Int64, mark:String->Void, profiling:Bool):ExecutionPlan {
+      transforms:TimedMotion, id:Int64, mark:(String) -> Void, profiling:Bool):ExecutionPlan {
     var timedMotion = transforms.executed, shaped = transforms.shaped;
     var plan:Null<ExecutionPlan> = null;
     try {
@@ -72,15 +72,18 @@ class PlanCertification {
         // What is checked is what is executed: the shaped motion, when there is shaping.
         var failure = planner.checkMotion(timedMotion);
         if (failure
-          != null)
+          != null) {
           throw 'compiled trajectory clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required}';
+        }
       }
       mark("trajectoryClearance");
-      if (context.configurationConstraint != null) context.configurationConstraint.checkTrajectory(timedMotion,
-        context.controllerPeriodSeconds);
+      if (context.configurationConstraint != null) {
+        context.configurationConstraint.checkTrajectory(timedMotion,
+          context.controllerPeriodSeconds);
+      }
       mark("configurationCheck");
-      var planLimits = pending.path == null
-        || context.timing.boundsJerk() ? context.limits : context.limits.withoutJerk();
+      var planLimits = (pending.path == null
+        || context.timing.boundsJerk()) ? context.limits : context.limits.withoutJerk();
       var mergedPlan:Null<ExecutionPlan> = null;
       // A merged path follows what it replaces closely but not exactly: should it break a limit anyway, it is a
       // refusal, and the path goes unmerged (`transforms.executed`: as lowered, or shaped from the pre-shape merge).
@@ -101,7 +104,7 @@ class PlanCertification {
           transforms.dropMerged();
         }
       }
-      var completedPlan:ExecutionPlan = mergedPlan != null ? mergedPlan : ExecutionPlan.create(timedMotion,
+      var completedPlan:ExecutionPlan = mergedPlan ?? ExecutionPlan.create(timedMotion,
         planLimits,
         id,
         pending.startQ,
@@ -133,32 +136,38 @@ class PlanCertification {
       mark("taskSpaceCertificate");
       var auditTask =
         (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_TASK") #end) == "1";
-      if (pending.path != null && (taskProof == null || auditTask)) checkTaskSpace(completedPlan,
-        pending.path,
-        pending.checkDistances,
-        pending.checkTimes,
-        pending.opIndex,
-        pending.authoredPolyline,
-        pending.blendTolerance,
-        pending.taskSampleDistances,
-        taskProof,
-        shaped && !pending.filtered ? context.shapingDelay : 0.0,
-        shaped && !pending.filtered ? context.shapingTail : 0.0,
-        shaped ? context.shapingDeviation : 0.0);
-      if (taskProof != null) completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
-        taskProof.positionTolerance);
-      if (profiling && pending.path != null) println("PROCESS_PATH_TASK_CERTIFICATE "
-        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
-          new std.json.JsonField("certified", std.json.JsonValue.Bool(taskProof != null)),
-          new std.json.JsonField("audited", std.json.JsonValue.Bool(auditTask && taskProof != null)),
-          new std.json.JsonField("queries",
-            std.json.JsonValue.Integer(Int64.ofInt(taskProof == null ? 0 : taskProof.queries))),
-          new std.json.JsonField("positionBound",
-            taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.positionBound)),
-          new std.json.JsonField("orientationBound",
-            taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.orientationBound))
-        ]))));
+      if (pending.path != null && (taskProof == null || auditTask)) {
+        checkTaskSpace(completedPlan,
+          pending.path,
+          pending.checkDistances,
+          pending.checkTimes,
+          pending.opIndex,
+          pending.authoredPolyline,
+          pending.blendTolerance,
+          pending.taskSampleDistances,
+          taskProof,
+          shaped && !pending.filtered ? context.shapingDelay : 0.0,
+          shaped && !pending.filtered ? context.shapingTail : 0.0,
+          shaped ? context.shapingDeviation : 0.0);
+      }
+      if (taskProof != null) {
+        completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
+          taskProof.positionTolerance);
+      }
+      if (profiling && pending.path != null) {
+        println("PROCESS_PATH_TASK_CERTIFICATE "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
+            new std.json.JsonField("certified", std.json.JsonValue.Bool(taskProof != null)),
+            new std.json.JsonField("audited", std.json.JsonValue.Bool(auditTask && taskProof != null)),
+            new std.json.JsonField("queries",
+              std.json.JsonValue.Integer(Int64.ofInt(taskProof?.queries ?? 0))),
+            new std.json.JsonField("positionBound",
+              taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.positionBound)),
+            new std.json.JsonField("orientationBound",
+              taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.orientationBound))
+          ]))));
+      }
       mark("taskSpaceCheck");
       recordClearance(completedPlan, pending, timedMotion);
       mark("clearanceReport");
@@ -168,12 +177,14 @@ class PlanCertification {
         var captured = pending.retainContext == null && pending.path != null ? null : check.checkCaptured(completedPlan,
           pending.opIndex,
           pending.feed);
-        var result = captured == null ? check.check(completedPlan, pending.opIndex, pending.feed) : captured.result;
+        var result = captured?.result ?? check.check(completedPlan, pending.opIndex, pending.feed);
         if (captured != null) history = captured.history;
         result.locate(pending.times, pending.opDistances());
         completedPlan.checked = result;
         if (check.options.rejects && result.diagnostics.length
-          > 0) throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
+          > 0) {
+          throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
+        }
       }
       mark("planCheck");
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MOTIONKIT_MEASURE_DERIVATIVES") #end)
@@ -221,13 +232,15 @@ class PlanCertification {
       }
       return completedPlan;
     } catch (error:Exception) {
-      if (plan != null) plan.dispose();
+      plan?.dispose();
       throw error;
     }
   }
 
   function hasClearanceEvents(op:Int):Bool {
-    for (event in context.clearanceEvents) if (event.op == op) return true;
+    for (event in context.clearanceEvents) {
+      if (event.op == op) return true;
+    }
     return false;
   }
 
@@ -269,19 +282,20 @@ class PlanCertification {
     var began = std.time.Clock.unixTime();
     var proof = planner.proveMotion(motion, velocityBounds(motion), events, context.clearanceDepthLimit);
     if (proof == null) return;
-    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       println("PROCESS_PATH_TRAJECTORY_CLEARANCE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(pending.opIndex))),
+          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
           new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
           new std.json.JsonField("duration", std.json.JsonValue.Number(duration)),
-          new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+          new std.json.JsonField("queries", std.json.JsonValue.Integer(Int64.ofInt(proof.queries))),
           new std.json.JsonField("closed", std.json.JsonValue.Bool(proof.closed)),
           new std.json.JsonField("openStart", std.json.JsonValue.Number(proof.openStart)),
           new std.json.JsonField("openEnd", std.json.JsonValue.Number(proof.openEnd)),
           new std.json.JsonField("closest",
             proof.closest == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(proof.closest.distance))
         ]))));
+    }
     var failure = proof.failure;
     if (failure != null) {
       setClearance(plan,
@@ -293,21 +307,25 @@ class PlanCertification {
         proof.failureTime);
       throw 'trajectory clearance bound (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at ${proof.failureTime} s';
     }
-    if (proof.closed) setClearance(plan,
-      TrajectoryCoreConstants.MK_CHECK_PASSED,
-      TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
-      proof.closest,
-      proof.closestTime,
-      0.0,
-      duration);
-    else setClearance(plan,
-      TrajectoryCoreConstants.MK_CHECK_PASSED,
-      TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
-      proof.closest,
-      proof.closestTime,
-      proof.openStart,
-      proof.openEnd,
-      Int64.ofInt(10000000));
+    if (proof.closed) {
+      setClearance(plan,
+        TrajectoryCoreConstants.MK_CHECK_PASSED,
+        TrajectoryCoreConstants.MK_CHECK_METHOD_BOUND,
+        proof.closest,
+        proof.closestTime,
+        0.0,
+        duration);
+    }
+    else {
+      setClearance(plan,
+        TrajectoryCoreConstants.MK_CHECK_PASSED,
+        TrajectoryCoreConstants.MK_CHECK_METHOD_SAMPLED,
+        proof.closest,
+        proof.closestTime,
+        proof.openStart,
+        proof.openEnd,
+        Int64.ofInt(10000000));
+    }
   }
 
   static function setClearance(plan:ExecutionPlan,
@@ -318,7 +336,7 @@ class PlanCertification {
       start:Float,
       end:Float,
       ?resolutionNs:Int64):Void {
-    var resolution = resolutionNs == null ? Int64.ofInt(0) : resolutionNs;
+    var resolution = resolutionNs ?? Int64.ofInt(0);
     if (pair == null) plan.report.setCollision(status, method, 0.0, 0.0, time, start, end, resolution, "", "");
     else plan.report.setCollision(status,
       method,
@@ -362,12 +380,12 @@ class PlanCertification {
       blendTolerance:Float,
       taskSampleDistances:Array<Float>,
       ?certificate:JointCurveTask,
-      ?lag:Float = 0.0,
-      ?tail:Float = 0.0,
-      ?spread:Float = 0.0):Void {
+      lag:Float = 0.0,
+      tail:Float = 0.0,
+      spread:Float = 0.0):Void {
     var worst = 0.0, worstTime = 0.0, worstOrientation = 0.0;
-    var tolerance = authoredPolyline == null && path.authoredGeometry
-      == null ? context.positionTolerance : authoredPolyline == null ? path.blendTolerance : blendTolerance;
+    var tolerance = (authoredPolyline == null && path.authoredGeometry
+      == null) ? context.positionTolerance : authoredPolyline == null ? path.blendTolerance : blendTolerance;
     var failure:Null<String> = null;
     var positions:Array<Float> = [];
     function inspect(distance:Float, time:Float):Void {
@@ -384,12 +402,12 @@ class PlanCertification {
         var bound = PoseMath.distance(actual, desired.pose) + deviation + 64 * 2.220446049250313e-16 * scale;
         if (bound <= path.blendTolerance) authoredBound = bound;
       }
-      var error = authoredBound != null ? authoredBound : authoredPolyline != null
+      var error = authoredBound ?? (authoredPolyline != null
         ? Math.min(distanceToSegment(actual, authoredPolyline[0], authoredPolyline[1]),
         distanceToSegment(actual, authoredPolyline[1], authoredPolyline[2])) : path.authoredGeometry != null
         ? distanceToGeometry(actual,
         path.authoredGeometry) : PoseMath.distance(actual,
-        desired.pose);
+        desired.pose));
       var primitiveIndex = path.indexAfter(distance), primitive = path.primitives[primitiveIndex];
       if ((primitive is RuledPathPrimitive)) {
         if (!(context.solver is RuledKinematics)) throw "Wire certification needs both physical station points";
@@ -401,8 +419,10 @@ class PlanCertification {
         var stations = PathSampler.stationValues(kinematics.stationPoints(positions));
         for (offset in [0, 3]) {
           var squared = 0.0;
-          for (axis in offset...offset + 3) squared += (stations[axis] - wanted[axis])
-            * (stations[axis] - wanted[axis]);
+          for (axis in offset...offset + 3) {
+            squared += (stations[axis] - wanted[axis])
+              * (stations[axis] - wanted[axis]);
+          }
           error = Math.max(error, Math.sqrt(squared));
         }
       }
@@ -412,15 +432,18 @@ class PlanCertification {
       worstOrientation = Math.max(worstOrientation, angle);
       var cert = certificate;
       if (cert != null && (error > cert.positionBound + 1e-9 || angle > cert.orientationBound
-        + 1e-9))
+        + 1e-9)) {
         throw 'Task certificate audit exceeded its continuous bound at op $index: $error / ${cert.positionBound}, $angle / ${cert.orientationBound}';
+      }
       if (error > worst) {
         worst = error;
         worstTime = time;
         tolerance = allowed;
       }
-      if (error > allowed + 1e-9 || angle > desired.orientationTolerance + 1e-9) failure =
-        'Motion program op $index task-space tolerance exceeded at path distance $distance (position $error / $allowed, orientation $angle / ${desired.orientationTolerance})';
+      if (error > allowed + 1e-9 || angle > desired.orientationTolerance + 1e-9) {
+        failure =
+          'Motion program op $index task-space tolerance exceeded at path distance $distance (position $error / $allowed, orientation $angle / ${desired.orientationTolerance})';
+      }
     }
     for (sample in 0...checkDistances.length) inspect(checkDistances[sample], checkTimes[sample]);
     // Cover the trajectory clock as well as the authored path geometry.
@@ -436,16 +459,18 @@ class PlanCertification {
       worstTime,
       tolerance,
       Trajectory.nanoseconds(plan.durationSeconds / timeSteps));
-    if (certificate != null) println("PROCESS_PATH_TASK_AUDIT "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
-        new std.json.JsonField("samples",
-          std.json.JsonValue.Integer(Int64.ofInt(checkDistances.length + timeSteps + 1))),
-        new std.json.JsonField("positionError", std.json.JsonValue.Number(worst)),
-        new std.json.JsonField("positionBound", std.json.JsonValue.Number(certificate.positionBound)),
-        new std.json.JsonField("orientationError", std.json.JsonValue.Number(worstOrientation)),
-        new std.json.JsonField("orientationBound", std.json.JsonValue.Number(certificate.orientationBound))
-      ]))));
+    if (certificate != null) {
+      println("PROCESS_PATH_TASK_AUDIT "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
+          new std.json.JsonField("samples",
+            std.json.JsonValue.Integer(Int64.ofInt(checkDistances.length + timeSteps + 1))),
+          new std.json.JsonField("positionError", std.json.JsonValue.Number(worst)),
+          new std.json.JsonField("positionBound", std.json.JsonValue.Number(certificate.positionBound)),
+          new std.json.JsonField("orientationError", std.json.JsonValue.Number(worstOrientation)),
+          new std.json.JsonField("orientationBound", std.json.JsonValue.Number(certificate.orientationBound))
+        ]))));
+    }
     if (failure != null) throw failure;
   }
 

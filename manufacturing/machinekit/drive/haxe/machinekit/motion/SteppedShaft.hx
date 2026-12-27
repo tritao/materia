@@ -76,7 +76,7 @@ typedef ShaftGroove = {
 class SteppedShaft extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
+    return AssemblyFrames.identity();
   public final sections:Array<ShaftSection>;
   public final totalLength:Float;
   final namedFaces:Array<{name:String, z:Float}>;
@@ -90,15 +90,19 @@ class SteppedShaft extends MachineComponent {
       ?grooves:Array<ShaftGroove>,
       ?detail:ShaftDetail) {
     if (sections.length == 0) throw "Stepped shaft needs at least one section";
-    for (section in sections) if (!(section.diameter > 0)
-      || !(section.length > 0)) throw "Stepped shaft section needs a positive diameter and length";
+    for (section in sections) {
+      if (!(section.diameter > 0)
+        || !(section.length > 0)) {
+        throw "Stepped shaft section needs a positive diameter and length";
+      }
+    }
     var total = 0.0;
     for (section in sections) total += section.length;
     var sizes = [for (section in sections) '${Dimension.format(section.diameter)}x${Dimension.format(section.length)}'];
     var resolvedDetail:ShaftDetail = canonicalDetail(detail);
-    var resolvedKeyways = keyways == null ? [] : keyways.copy();
-    var resolvedGrooves = grooves == null ? [] : grooves.copy();
-    var resolvedFaces = namedFaces == null ? [] : namedFaces.copy();
+    var resolvedKeyways = keyways?.copy() ?? [];
+    var resolvedGrooves = grooves?.copy() ?? [];
+    var resolvedFaces = namedFaces?.copy() ?? [];
     resolvedFaces.sort((a, b) -> std.Comparison.compare(materia.project.CanonicalJson.write(a),
       materia.project.CanonicalJson.write(b)));
     resolvedKeyways.sort((a, b) -> std.Comparison.compare(a.name, b.name));
@@ -113,14 +117,16 @@ class SteppedShaft extends MachineComponent {
     this.detail = resolvedDetail;
     this.keyways = resolvedKeyways;
     this.grooves = resolvedGrooves;
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     validateDetail();
     addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Shaft, AssemblyFrames.axial(0, 0, total));
-    if (resolvedFaces.length > 0) for (face in resolvedFaces) {
-      if (face.z < 0 || face.z > total) throw 'Face "${face.name}" lies outside the shaft';
-      addConnector(face.name, Face, AssemblyFrames.axial(0, 0, face.z));
+    if (resolvedFaces.length > 0) {
+      for (face in resolvedFaces) {
+        if (face.z < 0 || face.z > total) throw 'Face "${face.name}" lies outside the shaft';
+        addConnector(face.name, Face, AssemblyFrames.axial(0, 0, face.z));
+      }
     }
     for (keyway in this.keyways) {
       var end = keyway.z0 + keyway.key.length;
@@ -137,16 +143,24 @@ class SteppedShaft extends MachineComponent {
       if (!(groove.width > 0)) throw "Retaining ring groove needs a positive width";
       if (groove.z0 < 0 || groove.z0 + groove.width > total) throw "Retaining ring groove lies outside the shaft";
       if (!withinOneSection(groove.z0,
-        groove.z0 + groove.width)) throw "Retaining ring groove must lie within one shaft section";
+        groove.z0 + groove.width)) {
+        throw "Retaining ring groove must lie within one shaft section";
+      }
       if (!(groove.diameter > 0) || !(groove.diameter
-        < diameterAt(groove.z0))) throw "Retaining ring groove diameter must be smaller than the shaft";
-      if (groove.name != null) addConnector(groove.name, Axis,
-        AssemblyFrames.axial(0, 0, groove.z0 + groove.width / 2));
+        < diameterAt(groove.z0))) {
+        throw "Retaining ring groove diameter must be smaller than the shaft";
+      }
+      if (groove.name != null) {
+        addConnector(groove.name, Axis,
+          AssemblyFrames.axial(0, 0, groove.z0 + groove.width / 2));
+      }
     }
     var inputThread = resolvedDetail.inputThread, outputThread = resolvedDetail.outputThread;
     if (inputThread != null) addConnector("inputThread", Shaft, AssemblyFrames.axial(0, 0, inputThread.length / 2));
-    if (outputThread != null) addConnector("outputThread", Shaft,
-      AssemblyFrames.axial(0, 0, total - outputThread.length / 2));
+    if (outputThread != null) {
+      addConnector("outputThread", Shaft,
+        AssemblyFrames.axial(0, 0, total - outputThread.length / 2));
+    }
   }
 
   /** Diameter of the section containing `z`; a boundary belongs to the following section. */
@@ -189,11 +203,13 @@ class SteppedShaft extends MachineComponent {
     validateChamfer(optionalFloat(detail.outputChamfer), diameterAt(totalLength), "output");
     var inputThread = detail.inputThread, outputThread = detail.outputThread;
     if (inputThread != null) validateThread(inputThread, diameterAt(0), sections[0].length, "input");
-    if (outputThread != null) validateThread(outputThread,
-      diameterAt(totalLength),
-      sections[sections.length - 1].length,
-      "output");
-    var shoulders = detail.shoulders == null ? [] : detail.shoulders;
+    if (outputThread != null) {
+      validateThread(outputThread,
+        diameterAt(totalLength),
+        sections[sections.length - 1].length,
+        "output");
+    }
+    var shoulders = detail.shoulders ?? [];
     for (i in 0...shoulders.length) {
       var shoulder = shoulders[i];
       if (shoulderIndex(shoulder.z) < 0) throw 'Shoulder detail z=${shoulder.z} is not a section boundary';
@@ -202,19 +218,29 @@ class SteppedShaft extends MachineComponent {
       var stepHeight = Math.abs(prior - next) / 2;
       var fillet = optionalFloat(shoulder.fillet);
       if (shoulder.fillet != null
-        && (!(fillet > 0) || fillet >= stepHeight)) throw 'Shoulder fillet at z=${shoulder.z} is too large';
+        && (!(fillet > 0) || fillet >= stepHeight)) {
+        throw 'Shoulder fillet at z=${shoulder.z} is too large';
+      }
       if (shoulder.fillet != null && shoulder.reliefWidth != null)
         throw 'Shoulder at z=${shoulder.z} takes a root fillet or an undercut, not both';
       if (shoulder.reliefWidth != null) {
         var width = optionalFloat(shoulder.reliefWidth);
         if (!(width > 0) || width >= 2 * Math.min(sectionLengthBefore(shoulder.z),
-          sectionLengthAfter(shoulder.z))) throw 'Shoulder relief at z=${shoulder.z} has invalid width';
+          sectionLengthAfter(shoulder.z))) {
+          throw 'Shoulder relief at z=${shoulder.z} has invalid width';
+        }
         var reliefDiameter = optionalFloat(shoulder.reliefDiameter);
         if (shoulder.reliefDiameter == null || !(reliefDiameter > 0)
-          || reliefDiameter >= smaller) throw 'Shoulder relief at z=${shoulder.z} has invalid diameter';
+          || reliefDiameter >= smaller) {
+          throw 'Shoulder relief at z=${shoulder.z} has invalid diameter';
+        }
       }
-      for (j in 0...i) if (Math.abs(shoulders[j].z - shoulder.z)
-        < 1e-6) throw 'Duplicate shoulder detail at z=${shoulder.z}';
+      for (j in 0...i) {
+        if (Math.abs(shoulders[j].z - shoulder.z)
+          < 1e-6) {
+          throw 'Duplicate shoulder detail at z=${shoulder.z}';
+        }
+      }
     }
   }
 
@@ -225,10 +251,14 @@ class SteppedShaft extends MachineComponent {
 
   function validateThread(thread:ShaftThreadEnd, diameter:Float, sectionLength:Float, end:String):Void {
     if (!(thread.diameter > 0) || thread.diameter >= diameter
-      || !Math.isFinite(thread.diameter)) throw 'Shaft $end thread diameter must be below the shaft diameter';
+      || !Math.isFinite(thread.diameter)) {
+      throw 'Shaft $end thread diameter must be below the shaft diameter';
+    }
     if (!(thread.pitch > 0) || !Math.isFinite(thread.pitch)) throw 'Shaft $end thread pitch must be positive';
     if (!(thread.length > 0) || thread.length > sectionLength
-      || !Math.isFinite(thread.length)) throw 'Shaft $end thread must fit within its end section';
+      || !Math.isFinite(thread.length)) {
+      throw 'Shaft $end thread must fit within its end section';
+    }
   }
 
   function shoulderIndex(z:Float):Int {
@@ -246,8 +276,7 @@ class SteppedShaft extends MachineComponent {
 
   static function geometryNumber(sections:Array<ShaftSection>, faces:Array<{name:String, z:Float}>,
       keyways:Array<ShaftKeyway>, grooves:Array<ShaftGroove>, detail:ShaftDetail):String {
-    function number(value:Null<Float>):String return machinekit.component.ComponentNumberKey.encode(value == null
-      ? 0 : value);
+    function number(value:Null<Float>):String return machinekit.component.ComponentNumberKey.encode(value ?? 0);
     function thread(value:Null<ShaftThreadEnd>):String return value == null ? "none"
       : [number(value.diameter), number(value.pitch), number(value.length)].join(":");
     var features:Array<String> = [];
@@ -265,15 +294,20 @@ class SteppedShaft extends MachineComponent {
         number(spec.hubDepth)
       ].join(":"));
     }
-    for (entry in grooves)
+    for (entry in grooves) {
       features.push("groove:" + (entry.name == null ? "" : entry.name.byteLength() + ":" + entry.name)
         + ":" + [number(entry.z0), number(entry.width), number(entry.diameter)].join(":"));
-    if (detail.shoulders != null) for (entry in detail.shoulders) features.push("shoulder:" + [
-      number(entry.z),
-      number(entry.fillet),
-      number(entry.reliefWidth),
-      number(entry.reliefDiameter)
-    ].join(":"));
+    }
+    if (detail.shoulders != null) {
+      for (entry in detail.shoulders) {
+        features.push("shoulder:" + [
+          number(entry.z),
+          number(entry.fillet),
+          number(entry.reliefWidth),
+          number(entry.reliefDiameter)
+        ].join(":"));
+      }
+    }
     var featured = features.length > 0 || optionalFloat(detail.inputChamfer) != 0
       || optionalFloat(detail.outputChamfer) != 0 || detail.inputThread != null || detail.outputThread != null;
     var readable = "SHAFT-" + [for (section in sections)
@@ -297,7 +331,7 @@ class SteppedShaft extends MachineComponent {
     var shoulders:Array<ShaftShoulderDetail> = value.shoulders == null ? [] : [for (entry in value.shoulders) {
       z: entry.z, fillet: entry.fillet, reliefWidth: entry.reliefWidth, reliefDiameter: entry.reliefDiameter
     }];
-    shoulders.sort((a, b) -> a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
+    shoulders.sort((a, b) -> std.Comparison.compare(a.z, b.z));
     return {
       inputChamfer: optionalFloat(value.inputChamfer) == 0 ? null : value.inputChamfer,
       outputChamfer: optionalFloat(value.outputChamfer) == 0 ? null : value.outputChamfer,
@@ -315,7 +349,7 @@ class SteppedShaft extends MachineComponent {
     shoulders: null
   };
 
-  static function optionalFloat(value:Null<Float>):Float return value == null ? 0.0 : value;
+  static function optionalFloat(value:Null<Float>):Float return value ?? 0.0;
 
   static function detailDescription(detail:ShaftDetail):String {
     var result = "";
@@ -407,7 +441,7 @@ class SteppedShaft extends MachineComponent {
       diameter: requireNumber(row, "diameter")
     }];
     var raw = JsonText.parse(values.token("shaftDetail"), "SteppedShaft shaftDetail").asObject();
-    var shouldersRaw = raw == null ? null : raw.array("shoulders");
+    var shouldersRaw = raw?.array("shoulders");
     var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (item in shouldersRaw) {
       var row = item.asObject();
       if (row == null) throw "Expected shoulder object in SteppedShaft recipe";
@@ -418,8 +452,8 @@ class SteppedShaft extends MachineComponent {
         reliefDiameter: optionalNumber(row, "reliefDiameter")
       };
     }];
-    var inputRaw = raw == null ? null : raw.object("inputThread"),
-      outputRaw = raw == null ? null : raw.object("outputThread");
+    var inputRaw = raw?.object("inputThread"),
+      outputRaw = raw?.object("outputThread");
     var inputThread:Null<ShaftThreadEnd> = inputRaw == null ? null : {
       diameter: requireNumber(inputRaw, "diameter"),
       pitch: requireNumber(inputRaw, "pitch"),
@@ -431,8 +465,8 @@ class SteppedShaft extends MachineComponent {
       length: requireNumber(outputRaw, "length")
     };
     var detail:ShaftDetail = {
-      inputChamfer: raw == null ? null : raw.number("inputChamfer"),
-      outputChamfer: raw == null ? null : raw.number("outputChamfer"),
+      inputChamfer: raw?.number("inputChamfer"),
+      outputChamfer: raw?.number("outputChamfer"),
       inputThread: inputThread,
       outputThread: outputThread,
       shoulders: shoulders
@@ -458,7 +492,7 @@ class SteppedShaft extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(SteppedShaft) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return recipeValues().setToken("material",
+  override public function values():ComponentValues return recipeValues().setToken("material",
     materialSpec());
 
   override public function hasGeometry():Bool return true;
@@ -474,12 +508,16 @@ class SteppedShaft extends MachineComponent {
     if (detail == Envelope) return b.label(turned, "Turned shaft");
     var finished:cadkit.parametric.Feature = b.label(turned, "Turned shaft");
     var input = this.detail.inputThread, output = this.detail.outputThread;
-    if (input != null) finished = b.label(b.thread(finished,
-      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
-      threadSpec(input), AxisMinimum, input.length), "Input thread");
-    if (output != null) finished = b.label(b.thread(finished,
-      cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
-      threadSpec(output), AxisMaximum, output.length), "Output thread");
+    if (input != null) {
+      finished = b.label(b.thread(finished,
+        cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "input-thread"),
+        threadSpec(input), AxisMinimum, input.length), "Input thread");
+    }
+    if (output != null) {
+      finished = b.label(b.thread(finished,
+        cadkit.parametric.recording.DocumentBuilder.sweptFace(turned, "output-thread"),
+        threadSpec(output), AxisMaximum, output.length), "Output thread");
+    }
     if (keyways.length == 0) return finished;
     var tools:Array<cadkit.parametric.Feature> = [for (keyway in keyways) {
       var radius = diameterAt(keyway.z0) / 2, spec = keyway.key.spec;
@@ -511,27 +549,32 @@ class SteppedShaft extends MachineComponent {
       var cuts:Array<{z0:Float, z1:Float, r:Float, name:String}> = [];
       var input = this.detail.inputThread, output = this.detail.outputThread;
       if (input != null) cuts.push({z0: 0, z1: input.length, r: input.diameter / 2, name: "input-thread"});
-      if (output != null) cuts.push({
-        z0: totalLength - output.length,
-        z1: totalLength,
-        r: output.diameter / 2,
-        name: "output-thread"
-      });
-      for (k => groove in grooves)
+      if (output != null) {
+        cuts.push({
+          z0: totalLength - output.length,
+          z1: totalLength,
+          r: output.diameter / 2,
+          name: "output-thread"
+        });
+      }
+      for (k => groove in grooves) {
         cuts.push({
           z0: groove.z0,
           z1: groove.z0 + groove.width,
           r: groove.diameter / 2,
           name: groove.name == null ? 'groove-${k + 1}' : 'groove-${groove.name}'
         });
-      for (shoulder in shoulders) if (optionalFloat(shoulder.reliefWidth) > 0) {
-        var width = optionalFloat(shoulder.reliefWidth), diameter = optionalFloat(shoulder.reliefDiameter);
-        cuts.push({
-          z0: shoulder.z - width / 2,
-          z1: shoulder.z + width / 2,
-          r: diameter / 2,
-          name: 'undercut-${shoulderIndex(shoulder.z) + 1}'
-        });
+      }
+      for (shoulder in shoulders) {
+        if (optionalFloat(shoulder.reliefWidth) > 0) {
+          var width = optionalFloat(shoulder.reliefWidth), diameter = optionalFloat(shoulder.reliefDiameter);
+          cuts.push({
+            z0: shoulder.z - width / 2,
+            z1: shoulder.z + width / 2,
+            r: diameter / 2,
+            name: 'undercut-${shoulderIndex(shoulder.z) + 1}'
+          });
+        }
       }
       for (cut in cuts) {
         var next:Array<{z0:Float, z1:Float, r:Float, name:String, cut:Bool}> = [], placed = false;
@@ -540,22 +583,26 @@ class SteppedShaft extends MachineComponent {
             next.push(piece);
             continue;
           }
-          if (piece.z0 < cut.z0 - 1e-9) next.push({
-            z0: piece.z0,
-            z1: cut.z0,
-            r: piece.r,
-            name: piece.name,
-            cut: piece.cut
-          });
+          if (piece.z0 < cut.z0 - 1e-9) {
+            next.push({
+              z0: piece.z0,
+              z1: cut.z0,
+              r: piece.r,
+              name: piece.name,
+              cut: piece.cut
+            });
+          }
           if (!placed) next.push({z0: cut.z0, z1: cut.z1, r: cut.r, name: cut.name, cut: true});
           placed = true;
-          if (piece.z1 > cut.z1 + 1e-9) next.push({
-            z0: cut.z1,
-            z1: piece.z1,
-            r: piece.r,
-            name: piece.name,
-            cut: piece.cut
-          });
+          if (piece.z1 > cut.z1 + 1e-9) {
+            next.push({
+              z0: cut.z1,
+              z1: piece.z1,
+              r: piece.r,
+              name: piece.name,
+              cut: piece.cut
+            });
+          }
         }
         pieces = next;
       }
@@ -564,22 +611,28 @@ class SteppedShaft extends MachineComponent {
       for (i in 0...pieces.length) {
         var piece = pieces[i], before:Int = seen.exists(piece.name) ? seen.get(piece.name) : 0, count = before + 1;
         seen.set(piece.name, count);
-        if (count > 1) pieces[i] = {
-          z0: piece.z0,
-          z1: piece.z1,
-          r: piece.r,
-          name: piece.name + "." + count,
-          cut: piece.cut
-        };
+        if (count > 1) {
+          pieces[i] = {
+            z0: piece.z0,
+            z1: piece.z1,
+            r: piece.r,
+            name: piece.name + "." + count,
+            cut: piece.cut
+          };
+        }
       }
     }
     var inputChamfer = detailed ? optionalFloat(this.detail.inputChamfer) : 0;
     var outputChamfer = detailed ? optionalFloat(this.detail.outputChamfer) : 0;
     var first = pieces[0], last = pieces[pieces.length - 1];
     if (inputChamfer >= first.z1 - first.z0
-      || inputChamfer >= first.r) throw "Shaft input chamfer is longer than its end";
+      || inputChamfer >= first.r) {
+      throw "Shaft input chamfer is longer than its end";
+    }
     if (outputChamfer >= last.z1 - last.z0
-      || outputChamfer >= last.r) throw "Shaft output chamfer is longer than its end";
+      || outputChamfer >= last.r) {
+      throw "Shaft output chamfer is longer than its end";
+    }
     var outline = new cadkit.parametric.recording.Outline(0, 0).to("input-end", first.r - inputChamfer, 0);
     if (inputChamfer > 0) outline.to("input-chamfer", first.r, inputChamfer);
     for (i in 0...pieces.length) {
@@ -590,8 +643,14 @@ class SteppedShaft extends MachineComponent {
       var step = after.cut ? after.name + ".start" : piece.cut
         ? piece.name + ".end" : 'shoulder-${shoulderIndex(piece.z1) + 1}';
       var fillet = 0.0;
-      if (!piece.cut && !after.cut) for (shoulder in shoulders) if (Math.abs(shoulder.z - piece.z1) < 1e-6) fillet =
-        optionalFloat(shoulder.fillet);
+      if (!piece.cut && !after.cut) {
+        for (shoulder in shoulders) {
+          if (Math.abs(shoulder.z - piece.z1) < 1e-6) {
+            fillet =
+              optionalFloat(shoulder.fillet);
+          }
+        }
+      }
       var round = 'fillet-${shoulderIndex(piece.z1) + 1}';
       if (fillet > 0 && piece.r < after.r) outline.round(round, fillet);
       outline.to(step, after.r, piece.z1);

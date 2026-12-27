@@ -6,7 +6,7 @@ class MillFemChecks {
     if (!value) throw label;
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label: $a vs $b');
-  static function rejected(action:Void->Void, label:String):Void {
+  static function rejected(action:() -> Void, label:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, label);

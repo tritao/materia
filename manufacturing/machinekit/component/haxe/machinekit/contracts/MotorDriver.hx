@@ -227,9 +227,13 @@ class MotorDriver extends MachineComponent {
       ?statedVoltage:DcVoltage) {
     var row = catalog().get(designation);
     if (!(current.amps() > 0 && current.amps() <= row.maximumCurrent)
-      || !Math.isFinite(current.amps())) throw 'Driver "$designation" current must be positive and within its rating';
+      || !Math.isFinite(current.amps())) {
+      throw 'Driver "$designation" current must be positive and within its rating';
+    }
     if (microsteps < 1 || microsteps > row.maximumMicrosteps || (microsteps & (microsteps - 1))
-      != 0) throw 'Driver "$designation" needs a supported power-of-two microstep setting';
+      != 0) {
+      throw 'Driver "$designation" needs a supported power-of-two microstep setting';
+    }
     if (row.family == Servo && microsteps != 1) throw "A servo driver has no microstep setting";
     if (statedVoltage != null) validateVoltage(row, statedVoltage);
     super('$designation-${Dimension.format(current.amps())}A-M$microsteps' + (statedVoltage
@@ -307,7 +311,7 @@ class MotorDriver extends MachineComponent {
     current.amps()).setInteger("microsteps",
     microsteps).setBoolean("wiredSupply",
     statedVoltage == null).setNumber("voltage",
-    statedVoltage == null ? 24 : statedVoltage.volts()).setToken("material",
+    statedVoltage?.volts() ?? 24).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
 

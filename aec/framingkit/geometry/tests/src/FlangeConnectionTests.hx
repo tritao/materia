@@ -24,7 +24,7 @@ import std.test.Expect;
       defer rim.close();
       final blank = MachinedProfile.forMember(track.with(operations: track.operations.map(o -> o.with(bore: null))));
       defer blank.close();
-      final seats = track.operations.filter(o -> o.bore != null).length;
+      final seats = track.operations.count(o -> o.bore != null);
       final delta = seats * Math.PI * (4.5 * 4.5 - 2.55 * 2.55) * pin.front / 2;
       Expect.equal(Math.abs(blank.volume() - rim.volume() - delta) < 0.001, true);
       for (missing in [false, true]) {

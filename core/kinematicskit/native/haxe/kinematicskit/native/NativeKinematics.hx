@@ -26,7 +26,7 @@ class NativeKinematics implements std.Disposable {
     requireLive();
     var result = KinematicsKitNative.kk_forward(owner.borrow(),
       q,
-      rootPoses == null ? [] : rootPoses,
+      rootPoses ?? [],
       model.bodyCount() * 7);
     check(result.status, "forward");
     return result.out_poses;

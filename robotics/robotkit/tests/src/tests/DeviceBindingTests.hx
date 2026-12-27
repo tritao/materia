@@ -25,7 +25,7 @@ class DeviceBindingTests {
     function near(actual:Float, expected:Float,
         message:String):Void check(Math.abs(actual - expected) <= 1e-9 * Math.max(1.0, Math.abs(expected)),
       '$message: $actual, expected $expected');
-    function fails(action:Void->Void, fragment:String, message:String):Void {
+    function fails(action:() -> Void, fragment:String, message:String):Void {
       var text:Null<String> = null;
       try action() catch (error:Exception) text = '$error';
       check(text != null && text.contains(fragment), '$message (got: $text)');

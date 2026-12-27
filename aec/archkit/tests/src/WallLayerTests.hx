@@ -75,7 +75,9 @@ import std.test.Expect;
     source.replace("sillThickness = 45mm", "sillThickness = 650mm"),
     source.replace("lintelBearing = 150mm", "lintelBearing = 350mm"),
     source.replace("lintelHeight = 180mm", "lintelHeight = 1m")
-  ]) Expect.that(Plan.load(bad).isErr());
+  ]) {
+    Expect.that(Plan.load(bad).isErr());
+  }
 }
 
 @:test function doorCasingsAndThresholds():Void {

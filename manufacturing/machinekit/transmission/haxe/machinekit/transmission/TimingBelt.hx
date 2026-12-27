@@ -136,9 +136,9 @@ class TimingBelt extends MachineComponent {
   /** Explicit assumed cord EA per mm of belt width, N; zero selects recorded family data. */
   public final statedCordRigidity:Float;
   /**
-	 * The belt drive's damping as a ratio of critical damping, stated by whoever knows the belt (a rubber belt on a
-	 * carriage rings, about 0.1). Zero is not stated: the belt part's assumed damping (`ASSUMED_DAMPING_RATIO`) is used.
-	 */
+   * The belt drive's damping as a ratio of critical damping, stated by whoever knows the belt (a rubber belt on a
+   * carriage rings, about 0.1). Zero is not stated: the belt part's assumed damping (`ASSUMED_DAMPING_RATIO`) is used.
+   */
   public final statedDampingRatio:Float;
 
   public function new(beltProfile:TimingBeltProfile,
@@ -148,9 +148,13 @@ class TimingBelt extends MachineComponent {
       statedCordRigidity:Float = 0,
       statedDampingRatio:Float = 0) {
     if (!(statedCordRigidity >= 0)
-      || !Math.isFinite(statedCordRigidity)) throw "Belt cord rigidity must be finite and nonnegative";
+      || !Math.isFinite(statedCordRigidity)) {
+      throw "Belt cord rigidity must be finite and nonnegative";
+    }
     if (!(statedDampingRatio >= 0)
-      || !Math.isFinite(statedDampingRatio)) throw "Belt damping ratio must be finite and nonnegative";
+      || !Math.isFinite(statedDampingRatio)) {
+      throw "Belt damping ratio must be finite and nonnegative";
+    }
     this.statedCordRigidity = statedCordRigidity;
     this.statedDampingRatio = statedDampingRatio;
     var pitch = TimingPulley.profileDimensions(beltProfile).pitch;
@@ -177,8 +181,10 @@ class TimingBelt extends MachineComponent {
     if (count < 1) throw "Timing belt is shorter than one tooth";
     var name = TimingPulley.profileDimensions(beltProfile).name;
     var key = 0;
-    for (wrap in loop) key = (key * 31 + Math.round(wrap.x
-      * 100) * 7 + Math.round(wrap.y * 100) * 13 + Math.round(wrap.radius * 100) * 17 + wrap.side) % 1000003;
+    for (wrap in loop) {
+      key = (key * 31 + Math.round(wrap.x
+        * 100) * 7 + Math.round(wrap.y * 100) * 13 + Math.round(wrap.radius * 100) * 17 + wrap.side) % 1000003;
+    }
     if (key < 0) key = -key;
     super('BELT-$name-W${Dimension.format(width)}-${count}T' + (pair == null ? '-L$key'
       : "") + (statedCordRigidity == 0 ? "" : '-EA${Dimension.format(statedCordRigidity)}') + (statedDampingRatio
@@ -198,11 +204,13 @@ class TimingBelt extends MachineComponent {
     this.arrivals = arrivals;
     this.pair = pair;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    if (pair == null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-      machinekit.component.Procurement.ProcurementCodec.choice("profile", name),
-      machinekit.component.Procurement.ProcurementCodec.requirement("teeth", "1", null, null, count),
-      machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width)
-    ]));
+    if (pair == null) {
+      addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+        machinekit.component.Procurement.ProcurementCodec.choice("profile", name),
+        machinekit.component.Procurement.ProcurementCodec.requirement("teeth", "1", null, null, count),
+        machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width)
+      ]));
+    }
   }
 
   /** Thickness of a belt's band, tooth and backing together, in millimetres. */
@@ -247,9 +255,9 @@ class TimingBelt extends MachineComponent {
   }
 
   /**
-	 * A belt round two pulleys of the same family, a driver at the origin and an idler
-	 * `centreDistance` away along +X, both wrapped counter-clockwise.
-	 */
+   * A belt round two pulleys of the same family, a driver at the origin and an idler
+   * `centreDistance` away along +X, both wrapped counter-clockwise.
+   */
   public static function twoPulley(beltProfile:TimingBeltProfile,
       driverTeeth:Int,
       idlerTeeth:Int,
@@ -273,20 +281,21 @@ class TimingBelt extends MachineComponent {
   public function wraps():ReadonlyArray<BeltWrap> return loop;
 
   /** Assumed power efficiency of a timing belt drive. */
-  public static inline var DEFAULT_EFFICIENCY:Float = 0.97;
+  public static inline final DEFAULT_EFFICIENCY:Float = 0.97;
   /** Assumed belt-drive drag at a powered pulley, N m. */
-  public static inline var DEFAULT_DRAG:Float = 0.005;
+  public static inline final DEFAULT_DRAG:Float = 0.005;
   /** Assumed rolling-bearing drag at a free idler, N m. */
-  public static inline var IDLER_BEARING_DRAG:Float = 0.0002;
+  public static inline final IDLER_BEARING_DRAG:Float = 0.0002;
 
   /** The damping of a rubber timing belt, as a ratio of critical damping: a carriage on one rings (assumed, not a datasheet value). */
-  public static inline var ASSUMED_DAMPING_RATIO:Float = 0.1;
+  public static inline final ASSUMED_DAMPING_RATIO:Float = 0.1;
 
   /** Resolve from the current loop geometry and width, never a saved stiffness. */
   public static function relation(belt:TimingBelt,
       pulley:TimingPulley, alignment:Float, idler:Bool = false):TransmissionRelation {
-    if (!(belt.beltProfile == pulley.beltProfile)) throw new machinekit.transmission
-      .TransmissionDesignError("Belt and pulley profiles differ; update the belt to match the pulley");
+    if (!(belt.beltProfile == pulley.beltProfile)) {
+      throw new machinekit.transmission.TransmissionDesignError("Belt and pulley profiles differ; update the belt to match the pulley");
+    }
     var result = new TransmissionRelation(alignment * 2 / pulley.pitchDiameter,
       idler ? 1.0 : DEFAULT_EFFICIENCY,
       null,
@@ -307,7 +316,7 @@ class TimingBelt extends MachineComponent {
     .pitch * 0.01;
 
   /** Follower rotation per leader rotation. Power direction belongs to the motor/load, so
-	 * the same efficiency applies when the motor is on the follower. */
+   * the same efficiency applies when the motor is on the follower. */
   public static function reduction(belt:TimingBelt,
       leaderPulley:TimingPulley,
       followerPulley:TimingPulley,
@@ -332,7 +341,9 @@ class TimingBelt extends MachineComponent {
   /** Free elastic lengths between two engaged pulleys; other wraps turn freely. */
   public function freePaths(first:Int, second:Int):Array<Float> {
     if (first == second || first < 0 || second < 0 || first >= loop.length
-      || second >= loop.length) throw new TransmissionDesignError("Belt reduction needs two distinct wraps");
+      || second >= loop.length) {
+      throw new TransmissionDesignError("Belt reduction needs two distinct wraps");
+    }
     var a = 0.0, index = first;
     while (index != second) {
       a += strandList[index].length;
@@ -345,12 +356,12 @@ class TimingBelt extends MachineComponent {
   }
 
   /**
-	 * Tensile stiffness of the belt's cords, EA in N, per millimetre of belt width. Assumption, not a
-	 * datasheet value (makers rate breaking strength and working tension, not stiffness): a 6 mm
-	 * GT2 belt with fibreglass cords breaks near 400 N at 2.5% elongation or more, which puts EA
-	 * for 6 mm at no more than about 16 kN, so 2500 N per mm of width (15 kN for 6 mm) is on the soft
-	 * side of that. Replace it with a measured value for a particular belt.
-	 */
+   * Tensile stiffness of the belt's cords, EA in N, per millimetre of belt width. Assumption, not a
+   * datasheet value (makers rate breaking strength and working tension, not stiffness): a 6 mm
+   * GT2 belt with fibreglass cords breaks near 400 N at 2.5% elongation or more, which puts EA
+   * for 6 mm at no more than about 16 kN, so 2500 N per mm of width (15 kN for 6 mm) is on the soft
+   * side of that. Replace it with a measured value for a particular belt.
+   */
   public static function cordStiffnessPerMm(profile:TimingBeltProfile):Float return switch profile {
     case GT2:
       2500.0;
@@ -374,21 +385,23 @@ class TimingBelt extends MachineComponent {
       throw new TransmissionDesignError("Belt needs positive finite pretension and finite transmitted force");
     var half = Math.abs(differential) / 2;
     if (pretension
-      <= half)
+      <= half) {
       throw new TransmissionDesignError("Belt load slackens a span; increase pretension or reduce motor force");
+    }
     if (pretension + half
-      > assumedWorkingTension())
+      > assumedWorkingTension()) {
       throw new TransmissionDesignError("Belt tight span exceeds its assumed working tension");
+    }
   }
 
   /**
-	 * Stiffness at a carriage clamped on strand `strand`, in N/mm of carriage travel, in the worst
-	 * place on the strand. The belt is anchored at the driving pulley, so the carriage is held by
-	 * two springs in parallel: the free length of the strand between it and the driver (at most the
-	 * strand's length, with the carriage at the far end) and the rest of the loop the other way
-	 * round. Each is EA over its length, EA from `cordStiffnessPerMm` times the width. Pretension,
-	 * tooth compliance and the clamp are left out, so a real belt is a little softer.
-	 */
+   * Stiffness at a carriage clamped on strand `strand`, in N/mm of carriage travel, in the worst
+   * place on the strand. The belt is anchored at the driving pulley, so the carriage is held by
+   * two springs in parallel: the free length of the strand between it and the driver (at most the
+   * strand's length, with the carriage at the far end) and the rest of the loop the other way
+   * round. Each is EA over its length, EA from `cordStiffnessPerMm` times the width. Pretension,
+   * tooth compliance and the clamp are left out, so a real belt is a little softer.
+   */
   public function carriageStiffness(strand:Int = 0):Float {
     var strands = strandList;
     if (strand < 0 || strand >= strands.length) throw "Belt has no such strand";
@@ -408,28 +421,30 @@ class TimingBelt extends MachineComponent {
   public function exactTeeth():Float return length / pitch;
 
   /**
-	 * How far a belt of `teeth` whole teeth is longer (positive) or shorter than the loop's pitch
-	 * line, in millimetres.
-	 */
+   * How far a belt of `teeth` whole teeth is longer (positive) or shorter than the loop's pitch
+   * line, in millimetres.
+   */
   public function slack():Float return toothLength() - length;
 
   /**
-	 * How far to move one end pulley of a loop of two parallel runs, along them, to make the loop
-	 * exactly `teeth` teeth long: the loop lengthens twice what the centres separate. Positive
-	 * moves the pulleys apart.
-	 */
+   * How far to move one end pulley of a loop of two parallel runs, along them, to make the loop
+   * exactly `teeth` teeth long: the loop lengthens twice what the centres separate. Positive
+   * moves the pulleys apart.
+   */
   public function centreAdjustment():Float return slack() / 2;
 
   /**
-	 * Which way wrap `wrap` turns about the plane's +Z (+1 counter-clockwise, -1 clockwise) while a
-	 * carriage clamped to strand `strand` moves along (`travelX`, `travelY`) in the plane, which
-	 * the strand must run along or against.
-	 */
+   * Which way wrap `wrap` turns about the plane's +Z (+1 counter-clockwise, -1 clockwise) while a
+   * carriage clamped to strand `strand` moves along (`travelX`, `travelY`) in the plane, which
+   * the strand must run along or against.
+   */
   public function rotation(wrap:Int, strand:Int, travelX:Float, travelY:Float):Int {
     var run = strandList[strand];
     var along = run.dx * travelX + run.dy * travelY;
     if (!(Math.abs(along) > 0.5 * Math.sqrt(travelX
-      * travelX + travelY * travelY))) throw 'Timing belt strand $strand does not run along the carriage\'s travel';
+      * travelX + travelY * travelY))) {
+      throw 'Timing belt strand $strand does not run along the carriage\'s travel';
+    }
     return loop[wrap].side * (along > 0 ? 1 : -1);
   }
 
@@ -441,7 +456,9 @@ class TimingBelt extends MachineComponent {
     var progress = loop[wrap].side * (phase - arrivals[wrap]);
     progress -= 2 * Math.PI * Math.floor(progress / (2 * Math.PI));
     if (progress > sweeps[wrap]
-      + 1e-6) throw new TransmissionDesignError("Belt leaves its held drive anchor; update the wrap attachments");
+      + 1e-6) {
+      throw new TransmissionDesignError("Belt leaves its held drive anchor; update the wrap attachments");
+    }
     var distance = 0.0;
     for (index in 0...loop.length) {
       distance += strandList[index].length;
@@ -461,10 +478,13 @@ class TimingBelt extends MachineComponent {
       var across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
       if (Math.abs(across) <= 1e-5 && along >= -1e-5 && along <= run.length + 1e-5) {
         if (along <= 1e-5 || along >= run.length
-          - 1e-5)
+          - 1e-5) {
           throw new TransmissionDesignError("Belt clamp lies on a wrap; move its connector inside a straight span");
+        }
         if (found
-          >= 0) throw new TransmissionDesignError("Belt clamp lies on several spans; give it one straight attachment");
+          >= 0) {
+          throw new TransmissionDesignError("Belt clamp lies on several spans; give it one straight attachment");
+        }
         found = index;
       }
     }
@@ -479,27 +499,30 @@ class TimingBelt extends MachineComponent {
     var along = (x - run.startX) * run.dx + (y - run.startY) * run.dy;
     var across = (x - run.startX) * run.dy - (y - run.startY) * run.dx;
     if (along < -1e-5 || along > run.length + 1e-5 || Math.abs(across)
-      > 1e-5)
+      > 1e-5) {
       throw new TransmissionDesignError("Belt clamp leaves its attached strand; update its connector or the belt path");
+    }
     var distance = along;
     for (index in 0...strand) distance += strandList[index].length + loop[index + 1].radius * sweeps[index + 1];
     return distance;
   }
 
   /**
-	 * The pitch line at `distance` along the belt, from where strand 0 leaves its wrap, wrapping
-	 * round at the belt's length. Without `target`, returns an independent snapshot.
-	 * Display mesh builders may pass their own target to reuse its storage.
-	 */
+   * The pitch line at `distance` along the belt, from where strand 0 leaves its wrap, wrapping
+   * round at the belt's length. Without `target`, returns an independent snapshot.
+   * Display mesh builders may pass their own target to reuse its storage.
+   */
   public function pointAt(distance:Float, ?target:BeltPoint):BeltPoint {
     if (target == null) target = new BeltPoint(0.0, 0.0, 0.0, 0.0);
     var rest = distance - length * Math.floor(distance / length);
     for (i in 0...strandList.length) {
       var run = strandList[i];
-      if (rest <= run.length) return target.assign(run.startX + run.dx * rest,
-        run.startY + run.dy * rest,
-        run.dx,
-        run.dy);
+      if (rest <= run.length) {
+        return target.assign(run.startX + run.dx * rest,
+          run.startY + run.dy * rest,
+          run.dx,
+          run.dy);
+      }
       rest -= run.length;
       var k = (i + 1) % loop.length, wrap = loop[k];
       var arc = wrap.radius * sweeps[k];

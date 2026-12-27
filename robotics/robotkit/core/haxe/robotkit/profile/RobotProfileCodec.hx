@@ -102,7 +102,7 @@ class RobotProfileCodec {
   };
 
   public static function tryFromJson(value:Null<JsonValue>):Result<RobotProfile, RobotProfileCodecError> {
-    var root = value == null ? null : value.asObject();
+    var root = value?.asObject();
     if (root == null) return Err(UnsupportedVersion(-1, RobotProfile.CURRENT_VERSION));
     var versionField = root.field("schemaVersion");
     if (versionField == null) return Err(UnsupportedVersion(-1, RobotProfile.CURRENT_VERSION));
@@ -110,9 +110,12 @@ class RobotProfileCodec {
     if (version == null) return Err(UnsupportedVersion(-1, RobotProfile.CURRENT_VERSION));
     if (version != RobotProfile.CURRENT_VERSION)
       return Err(UnsupportedVersion(version, RobotProfile.CURRENT_VERSION));
-    for (entry in root) if (entry.name != "schemaVersion"
-      && entry.name != "mobileBase" && entry.name != "forkMechanism")
-      return Err(ValidationFailed("Invalid RobotProfile field"));
+    for (entry in root) {
+      if (entry.name != "schemaVersion"
+        && entry.name != "mobileBase" && entry.name != "forkMechanism") {
+        return Err(ValidationFailed("Invalid RobotProfile field"));
+      }
+    }
     try {
       var mobileJsonValue = requiredJson(root, "mobileBase");
       var forkJsonValue = requiredJson(root, "forkMechanism");

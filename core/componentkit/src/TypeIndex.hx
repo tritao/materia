@@ -28,20 +28,26 @@ class TypeIndex {
   public function new(root:Block, families:Array<TypeFamily>) {
     final items:Array<TypeEntry> = [];
     final users = new Map<String, Array<Block>>();
-    for (spec in root.children) for (family in families) if (spec.kind == family.definition) {
-      final assigned:Array<Block> = [];
-      final entry = new TypeEntry(spec, family.instance, assigned);
-      items.push(entry);
-      index.set(entry.id, entry);
-      users.set(entry.id, assigned);
+    for (spec in root.children) {
+      for (family in families) {
+        if (spec.kind == family.definition) {
+          final assigned:Array<Block> = [];
+          final entry = new TypeEntry(spec, family.instance, assigned);
+          items.push(entry);
+          index.set(entry.id, entry);
+          users.set(entry.id, assigned);
+        }
+      }
     }
     function visit(block:Block):Void {
-      for (family in families) if (family.instance == block.kind) {
-        switch family.reference(block) {
-          case Ok(id) if (id != ""):
-            final assigned = users.get(id);
-            if (assigned != null && index.get(id)?.kind == block.kind) assigned.push(block);
-          default:
+      for (family in families) {
+        if (family.instance == block.kind) {
+          switch family.reference(block) {
+            case Ok(id) if (id != ""):
+              final assigned = users.get(id);
+              if (assigned != null && index.get(id)?.kind == block.kind) assigned.push(block);
+            default:
+          }
         }
       }
       for (child in block.children) visit(child);

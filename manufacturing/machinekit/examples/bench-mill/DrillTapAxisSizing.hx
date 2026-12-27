@@ -57,17 +57,17 @@ class DrillTapAxisSizing {
     guideDragN: MillAxisSizing.GUIDE_DRAG_N
   };
   /** Point-to-point move of a drill-tap cycle. */
-  public static inline var STROKE:Float = 100;
+  public static inline final STROKE:Float = 100;
   /** Screw beyond the bearing centres, both ends together (coupling end, journals), for its rotating inertia. */
-  public static inline var SCREW_ENDS:Float = 150;
+  public static inline final SCREW_ENDS:Float = 150;
   /** Standard ball screw d·n limit (catalogue-typical; high-speed nuts allow more). */
-  public static inline var DN_LIMIT:Float = 70000;
-  public static inline var LIFE_HOURS:Float = 20000;
+  public static inline final DN_LIMIT:Float = 70000;
+  public static inline final LIFE_HOURS:Float = 20000;
   /** Axial deflection allowed at the nut under the cutting load, nut at the far end (assumed share of the DT10 budget). */
-  public static inline var DEFLECTION_LIMIT:Float = 0.010;
+  public static inline final DEFLECTION_LIMIT:Float = 0.010;
   /** Seal friction left on Z when a pneumatic cylinder carries the head's weight. */
-  public static inline var COUNTERBALANCE_FRICTION:Float = 80;
-  static inline var G = 9.80665;
+  public static inline final COUNTERBALANCE_FRICTION:Float = 80;
+  static inline final G = 9.80665;
 
   static var assertions = 0;
 
@@ -84,7 +84,7 @@ class DrillTapAxisSizing {
   }
 
   /** Axial stiffness at the nut, N/µm: the shaft's root section over the whole bearing `span` (the nut at its far end,
-	 * conservatively), in series with the nut; the support bearings are not counted. */
+   * conservatively), in series with the nut; the support bearings are not counted. */
   public static function axialStiffness(model:String, span:Float):Float {
     var nut = SfsFamilyData.nut(model), root = Math.PI * Math.pow(nut.diameter - nut.ball, 2) / 4;
     var shaft = root * LeadScrew.YOUNGS_MODULUS / 1e6 / span / 1000;
@@ -142,7 +142,7 @@ class DrillTapAxisSizing {
           && d.peakNm * MillAxisSizing.RESERVE <= rating.peakTorque
           && d.maximumRpm <= rating.ratedSpeed * 60 / (2 * Math.PI)
           && d.inertiaRatio <= MillAxisSizing.INERTIA_RATIO_TARGET;
-        if (ok && (best == null || motor.spec.watts < best.watts))
+        if (ok && (best == null || motor.spec.watts < best.watts)) {
           best = {
             motor: name,
             watts: motor.spec.watts,
@@ -152,6 +152,7 @@ class DrillTapAxisSizing {
             motorRpm: d.maximumRpm,
             holdingNm: gravity * q * MillAxisSizing.RESERVE
           };
+        }
       }
       rows.push({
         screw: model,
@@ -228,8 +229,10 @@ class DrillTapAxisSizing {
         + '${motor.motor} RMS ${motor.rmsNm.roundTo(2)} N m, inertia ratio ${motor.inertiaRatio.roundTo(1)}');
     }
     var heavy = chosenDrive(unbalanced), balanced = chosenDrive(axes[2]);
-    if (heavy != null) println('Z without a counterbalance: ${heavy.motor.motor}, RMS '
-      + '${heavy.motor.rmsNm.roundTo(2)} N m');
+    if (heavy != null) {
+      println('Z without a counterbalance: ${heavy.motor.motor}, RMS '
+        + '${heavy.motor.rmsNm.roundTo(2)} N m');
+    }
     check(heavy == null || (balanced != null && heavy.motor.watts > balanced.motor.watts),
       "The counterbalance lets Z use a smaller servo");
     var dir = std.process.Environment.variable("MATERIA_ROOT")

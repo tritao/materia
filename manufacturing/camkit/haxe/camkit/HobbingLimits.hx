@@ -14,9 +14,13 @@ class HobbingLimits {
   public final maxTableRpm:Float;
   public function new(lower:Vec3, upper:Vec3, minTilt:Float, maxTilt:Float, maxHobRpm:Float, maxTableRpm:Float) {
     for (v in [lower.x, lower.y, lower.z, upper.x, upper.y,
-      upper.z, minTilt, maxTilt, maxHobRpm, maxTableRpm]) if (!Math.isFinite(v)) throw "Hobber limits must be finite";
+      upper.z, minTilt, maxTilt, maxHobRpm, maxTableRpm]) {
+      if (!Math.isFinite(v)) throw "Hobber limits must be finite";
+    }
     if (lower.x > upper.x || lower.y > upper.y || lower.z > upper.z
-      || minTilt > maxTilt || maxHobRpm <= 0 || maxTableRpm <= 0) throw "Invalid hobber travel or spindle limits";
+      || minTilt > maxTilt || maxHobRpm <= 0 || maxTableRpm <= 0) {
+      throw "Invalid hobber travel or spindle limits";
+    }
     this.lower = lower;
     this.upper = upper;
     this.minTilt = minTilt;
@@ -28,12 +32,14 @@ class HobbingLimits {
     if (job.rpm > maxHobRpm) throw 'Hob spindle overspeed: ${job.rpm} rpm exceeds $maxHobRpm';
     if (job.tableRpm > maxTableRpm) throw 'Table overspeed: ${job.tableRpm} rpm exceeds $maxTableRpm';
     if (-job.hob.leadAngle < minTilt || -job.hob.leadAngle > maxTilt) throw "Hob tilt exceeds swivel travel";
-    for (op in job.program.ops) switch op {
-      case Move(_, Line(a, b), _, _, _):
-        point(a);
-        point(b);
-      case _:
-        // Auxiliary named positions checked by their derived pass envelope below.
+    for (op in job.program.ops) {
+      switch op {
+        case Move(_, Line(a, b), _, _, _):
+          point(a);
+          point(b);
+        case _:
+          // Auxiliary named positions checked by their derived pass envelope below.
+      }
     }
     for (pass in job.passes) {
       point(new Vec3(job.safeX / 1000, pass.shift / 1000, pass.zStart / 1000));
@@ -50,7 +56,11 @@ class HobbingLimits {
         "Y",
         "Z"
       ];
-    for (i in 0...3) if (value[i] < lo[i] - 1e-9
-      || value[i] > hi[i] + 1e-9) throw 'Hobber ${axis[i]} position ${value[i]} mm exceeds travel [${lo[i]},${hi[i]}]';
+    for (i in 0...3) {
+      if (value[i] < lo[i] - 1e-9
+        || value[i] > hi[i] + 1e-9) {
+        throw 'Hobber ${axis[i]} position ${value[i]} mm exceeds travel [${lo[i]},${hi[i]}]';
+      }
+    }
   }
 }

@@ -158,7 +158,7 @@ class RouterPlate extends MachineComponent {
   override public function revisionFingerprint():Null<String> {
     var key = machinekit.component.ComponentNumberKey.encode;
     var inputs = [
-      drawingNumber == null ? "RouterStock" : drawingNumber,
+      drawingNumber ?? "RouterStock",
       materialSpec(),
       key(width),
       key(depth),
@@ -210,7 +210,7 @@ class FoldedZBearingPlate extends MachineComponent {
 /** Two short webs lead from the screw bearing to a motor pad forward and to its right. */
 class FoldedZMotorPlate extends MachineComponent {
   /** Total X adjustment; its projection onto the screw-to-motor line tensions the loop. */
-  public static inline var TENSION_TRAVEL:Float = 5.0;
+  public static inline final TENSION_TRAVEL:Float = 5.0;
   public final motor:NemaStepper;
   public final x:Float;
   public final y:Float;
@@ -476,9 +476,9 @@ class SpindleClamp extends MachineComponent {
  * spindle axis, which runs along +Z; the `nose` connector is there and points down the tool.
  */
 class RouterSpindle extends MachineComponent {
-  public static inline var DIAMETER:Float = 52;
-  public static inline var NUT_LENGTH:Float = 20;
-  public static inline var BODY_LENGTH:Float = 120;
+  public static inline final DIAMETER:Float = 52;
+  public static inline final NUT_LENGTH:Float = 20;
+  public static inline final BODY_LENGTH:Float = 120;
 
   public function new() {
     super("SPINDLE-D52-ER11", "Router spindle, 52 mm, ER11 collet", "steel", true);
@@ -527,7 +527,9 @@ class EndMill extends MachineComponent {
 
   public function new(diameter:Float, fluteLength:Float, stickout:Float, flutes:Int) {
     if (!(diameter > 0) || !(fluteLength > 0) || !(stickout >= fluteLength)
-      || flutes < 1) throw "End mill needs a positive diameter, flutes within its stickout and at least one flute";
+      || flutes < 1) {
+      throw "End mill needs a positive diameter, flutes within its stickout and at least one flute";
+    }
     super('ENDMILL-D${Dimension.format(diameter)}-F${Dimension.format(fluteLength)}-L${Dimension.format(stickout)}-Z$flutes',
       'Flat end mill, ${Dimension.format(diameter)} mm, $flutes flutes',
       "steel",
@@ -571,7 +573,7 @@ class EndMill extends MachineComponent {
 
 /** Twist drill with a 118° point. Origin at the point on the tool axis, which runs up along +Z. */
 class TwistDrill extends MachineComponent {
-  public static inline var POINT_ANGLE:Float = 118;
+  public static inline final POINT_ANGLE:Float = 118;
   public final diameter:Float;
   public final fluteLength:Float;
   /** Length out of the collet. */
@@ -579,7 +581,9 @@ class TwistDrill extends MachineComponent {
 
   public function new(diameter:Float, fluteLength:Float, stickout:Float) {
     if (!(diameter > 0) || !(fluteLength > pointHeight(diameter)) || !(stickout
-      >= fluteLength)) throw "Twist drill needs a positive diameter and flutes past its point, within its stickout";
+      >= fluteLength)) {
+      throw "Twist drill needs a positive diameter and flutes past its point, within its stickout";
+    }
     super('DRILL-D${Dimension.format(diameter)}-F${Dimension.format(fluteLength)}-L${Dimension.format(stickout)}',
       'Twist drill, ${Dimension.format(diameter)} mm',
       "steel",
@@ -619,7 +623,9 @@ class Standoff extends MachineComponent {
 
   public function new(drawing:String, diameter:Float, length:Float, bore:Float) {
     if (!(bore > 0)
-      || !(diameter > bore) || !(length > 0)) throw "Standoff needs a bore inside a positive diameter and length";
+      || !(diameter > bore) || !(length > 0)) {
+      throw "Standoff needs a bore inside a positive diameter and length";
+    }
     super('STANDOFF-D${Dimension.format(diameter)}-L${Dimension.format(length)}',
       'Standoff ${Dimension.format(diameter)} x ${Dimension.format(length)} mm',
       "aluminium 6061",
@@ -708,38 +714,38 @@ typedef RouterAxisSpec = machinekit.assembly.AxisBuilder.AxisSpec;
  * motors give the speed and acceleration a belt does. Z keeps its screw.
  */
 class CncRouter extends AxisBuilder {
-  public static inline var PROFILE:String = "HFS5-4040";
-  public static inline var RAIL:String = "MGN12C";
+  public static inline final PROFILE:String = "HFS5-4040";
+  public static inline final RAIL:String = "MGN12C";
   /** Frame: side members along Y at x = ±SIDE_X, cross members along X; 40 mm tall, on the floor. */
-  public static inline var SIDE_X:Float = 260;
-  public static inline var FRAME_LENGTH:Float = 640;
-  public static inline var SPOILBOARD_TOP:Float = 58;
+  public static inline final SIDE_X:Float = 260;
+  public static inline final FRAME_LENGTH:Float = 640;
+  public static inline final SPOILBOARD_TOP:Float = 58;
   /** Stock block, centred on the bed. */
-  public static inline var STOCK_WIDTH:Float = 120;
-  public static inline var STOCK_DEPTH:Float = 90;
-  public static inline var STOCK_HEIGHT:Float = 20;
+  public static inline final STOCK_WIDTH:Float = 120;
+  public static inline final STOCK_DEPTH:Float = 90;
+  public static inline final STOCK_HEIGHT:Float = 20;
   public static final STOCK_TOP:Float = SPOILBOARD_TOP + STOCK_HEIGHT;
   /**
-	 * The spindle nose at machine zero, in the assembly frame. Machine coordinates name where the
-	 * nose (the gauge line) is; each tool hangs its own length below it, applied by G43.
-	 */
-  public static inline var MACHINE_ZERO_X:Float = -150;
-  public static inline var MACHINE_ZERO_Y:Float = -150;
-  public static inline var MACHINE_ZERO_Z:Float = 162;
+   * The spindle nose at machine zero, in the assembly frame. Machine coordinates name where the
+   * nose (the gauge line) is; each tool hangs its own length below it, applied by G43.
+   */
+  public static inline final MACHINE_ZERO_X:Float = -150;
+  public static inline final MACHINE_ZERO_Y:Float = -150;
+  public static inline final MACHINE_ZERO_Z:Float = 162;
   /** Offset of the tool axis in front of the gantry's centre plane. */
-  public static inline var TOOL_OFFSET_Y:Float = 116;
-  public static inline var SCREW_CLEARANCE:Float = 5.5;
-  public static inline var Y_SCREW_Z:Float = 30;
-  public static inline var X_SCREW_Z:Float = 198;
+  public static inline final TOOL_OFFSET_Y:Float = 116;
+  public static inline final SCREW_CLEARANCE:Float = 5.5;
+  public static inline final Y_SCREW_Z:Float = 30;
+  public static inline final X_SCREW_Z:Float = 198;
   /** Belt drive: teeth on every pulley, belt width, and motor plate thickness. */
-  public static inline var BELT_TEETH:Int = 20;
-  public static inline var BELT_WIDTH:Float = 6;
-  static inline var BELT_PLATE:Float = 8;
+  public static inline final BELT_TEETH:Int = 20;
+  public static inline final BELT_WIDTH:Float = 6;
+  static inline final BELT_PLATE:Float = 8;
   /** Y belts run in the vertical plane x = ±Y_BELT_X, pulley centres ±Y_BELT_END from the middle in y. */
-  public static inline var Y_BELT_X:Float = 295;
-  public static inline var Y_BELT_END:Float = 320;
+  public static inline final Y_BELT_X:Float = 295;
+  public static inline final Y_BELT_END:Float = 320;
   /** The X belt runs in the gantry's gap, pulley centres ±X_BELT_END from the middle in x. */
-  public static inline var X_BELT_END:Float = 222;
+  public static inline final X_BELT_END:Float = 222;
 
   public final motorY:NemaStepper;
   /** True when X and Y run on belts instead of lead screws. */
@@ -757,15 +763,15 @@ class CncRouter extends AxisBuilder {
     {id: "z", lower: -80, upper: 0, initial: 0}
   ];
   /** The stepper drivers' supply, as on most desktop routers. */
-  public static inline var SUPPLY_VOLTS:Float = 24;
+  public static inline final SUPPLY_VOLTS:Float = 24;
   /**
-	 * Nominal wiring of the stepper drivers: 16 microsteps per full step, the usual setting of
-	 * desktop drivers, on a controller generating 40 kHz step edges (the RKD6 board's software step
-	 * tick, `robotkit/runtime/DEVICE_PROTOCOL.md`). Together they cap each axis: a NEMA 23 at 16
-	 * microsteps is 3200 steps a turn, so 40 kHz turns it 78.5 rad/s, 12.5 turns a second.
-	 */
-  public static inline var MICROSTEPS:Int = 16;
-  public static inline var STEP_TICK_HZ:Int = 40000;
+   * Nominal wiring of the stepper drivers: 16 microsteps per full step, the usual setting of
+   * desktop drivers, on a controller generating 40 kHz step edges (the RKD6 board's software step
+   * tick, `robotkit/runtime/DEVICE_PROTOCOL.md`). Together they cap each axis: a NEMA 23 at 16
+   * microsteps is 3200 steps a turn, so 40 kHz turns it 78.5 rad/s, 12.5 turns a second.
+   */
+  public static inline final MICROSTEPS:Int = 16;
+  public static inline final STEP_TICK_HZ:Int = 40000;
 
   public function new(belts:Bool = false, foldedZ:Bool = false) {
     super();
@@ -818,9 +824,11 @@ class CncRouter extends AxisBuilder {
       {id: "crossFront", y: -halfFrame + 20},
       {id: "crossMiddle", y: 0.0},
       {id: "crossBack", y: halfFrame - 20}
-    ]) place(entry.id,
-      new CncRouterExtrusionMember(profile, inner),
-      AxisBuilder.orient(-inner / 2, entry.y, 20, up, alongX));
+    ]) {
+      place(entry.id,
+        new CncRouterExtrusionMember(profile, inner),
+        AxisBuilder.orient(-inner / 2, entry.y, 20, up, alongX));
+    }
     group("Workholding");
     place("spoilboard",
       new RouterPlate("CNC-SPOILBOARD", inner - 10, FRAME_LENGTH - 40, SPOILBOARD_TOP - 40, "birch plywood",
@@ -844,14 +852,16 @@ class CncRouter extends AxisBuilder {
       AxisBuilder.orient(-SIDE_X, yb, railTop, up, alongY),
       {x: 0, y: 1, z: 0});
     // The screws' sense follows from the slide's direction, so they are driven once it exists.
-    if (!belts) for (side in [-1, 1]) {
-      var name = side < 0 ? "Left" : "Right";
-      driveRouterScrew(specs[1],
-        'screwY$name',
-        'motorY$name',
-        new LeadScrew(thread, FRAME_LENGTH + 8 - shaft - 10),
-        AxisBuilder.orient(side * 295, halfFrame + 8 - shaft, Y_SCREW_Z, up, [0, -1, 0]),
-        [0, -1, 0]);
+    if (!belts) {
+      for (side in [-1, 1]) {
+        var name = side < 0 ? "Left" : "Right";
+        driveRouterScrew(specs[1],
+          'screwY$name',
+          'motorY$name',
+          new LeadScrew(thread, FRAME_LENGTH + 8 - shaft - 10),
+          AxisBuilder.orient(side * 295, halfFrame + 8 - shaft, Y_SCREW_Z, up, [0, -1, 0]),
+          [0, -1, 0]);
+      }
     }
     var uprightTop = railTop + railSpec.blockHeight - railSpec.railHeight;
     var upright = new RouterPlate("CNC-UPRIGHT-LEFT", 12, 100, 200, "aluminium 6061", "Gantry upright");
@@ -887,11 +897,13 @@ class CncRouter extends AxisBuilder {
       AxisBuilder.orient(SIDE_X, yb, railTop, up, alongY),
       "uprightRight");
     if (belts) {
-      for (side in [-1, 1]) attach('beltBracketY${side < 0 ? "Left" : "Right"}',
-        new YBeltBracket((side < 0 ? "CNC-Y-BELT-BRACKET-LEFT" : "CNC-Y-BELT-BRACKET-RIGHT"), side,
-        Y_SCREW_Z + beltRadius()),
-        AssemblyFrames.translation(side * SIDE_X, yb, 0),
-        side < 0 ? "uprightLeft" : "uprightRight");
+      for (side in [-1, 1]) {
+        attach('beltBracketY${side < 0 ? "Left" : "Right"}',
+          new YBeltBracket((side < 0 ? "CNC-Y-BELT-BRACKET-LEFT" : "CNC-Y-BELT-BRACKET-RIGHT"), side,
+          Y_SCREW_Z + beltRadius()),
+          AssemblyFrames.translation(side * SIDE_X, yb, 0),
+          side < 0 ? "uprightLeft" : "uprightRight");
+      }
     } else {
       attach("nutBracketYLeft", new YNutBracket("CNC-Y-NUT-BRACKET-LEFT", -1),
         AssemblyFrames.translation(-SIDE_X, yb, 0), "uprightLeft");
@@ -910,7 +922,9 @@ class CncRouter extends AxisBuilder {
       LinearRail.metric(RAIL, railX),
       AxisBuilder.orient(-railX / 2, railXFace, beamZ[1], front, alongX),
       "beamLower");
-    if (belts) mountBeltX(yb, shaft);
+    if (belts) {
+      mountBeltX(yb, shaft);
+    }
     else {
       attach("motorX", NemaStepper.frame(23), motorXPose, "uprightRight");
     }
@@ -924,12 +938,14 @@ class CncRouter extends AxisBuilder {
       LinearRailBlock.metric(RAIL),
       AxisBuilder.orient(xc, railXFace, beamZ[0], front, alongX),
       {x: 1, y: 0, z: 0});
-    if (!belts) driveRouterScrew(specs[0],
-      "screwX",
-      "motorX",
-      new LeadScrew(thread, outside - shaft + beamLength / 2 - 4),
-      AxisBuilder.orient(outside - shaft, yb, X_SCREW_Z, up, [-1, 0, 0]),
-      [-1, 0, 0]);
+    if (!belts) {
+      driveRouterScrew(specs[0],
+        "screwX",
+        "motorX",
+        new LeadScrew(thread, outside - shaft + beamLength / 2 - 4),
+        AxisBuilder.orient(outside - shaft, yb, X_SCREW_Z, up, [-1, 0, 0]),
+        [-1, 0, 0]);
+    }
     var plateThickness = 12.0;
     var xPlateBottom = 128.0, xPlateHeight = 140.0;
     attach("xPlate",
@@ -940,11 +956,15 @@ class CncRouter extends AxisBuilder {
       LinearRailBlock.metric(RAIL),
       AxisBuilder.orient(xc, railXFace, beamZ[1], front, alongX),
       "xPlate");
-    if (belts) attach("beltBracketX",
-      new XBeltBracket("CNC-X-BELT-BRACKET", BELT_FAR_X(shaft), X_SCREW_Z - beltRadius()),
-      AssemblyFrames.translation(xc, yb, 0),
-      "xPlate");
-    else attach("nutBracketX", new XNutBracket("CNC-X-NUT-BRACKET"), AssemblyFrames.translation(xc, yb, 0), "xPlate");
+    if (belts) {
+      attach("beltBracketX",
+        new XBeltBracket("CNC-X-BELT-BRACKET", BELT_FAR_X(shaft), X_SCREW_Z - beltRadius()),
+        AssemblyFrames.translation(xc, yb, 0),
+        "xPlate");
+    }
+    else {
+      attach("nutBracketX", new XNutBracket("CNC-X-NUT-BRACKET"), AssemblyFrames.translation(xc, yb, 0), "xPlate");
+    }
     var xPlateFront = blockFace - plateThickness;
     var railZFace = xPlateFront - railSpec.railHeight;
     var railZ = xPlateHeight;
@@ -1029,10 +1049,12 @@ class CncRouter extends AxisBuilder {
     mountNut("screwZ", "zPlate", AxisBuilder.orient(xc, screwZY, zPlateBottom + 30, [0, 1, 0], [0, 0, 1]));
     if (belts) {
       attachBeltPath("beltX", "beltBracketX", "pulleyX", "idlerX");
-      for (name in ["Left", "Right"]) attachBeltPath("beltY" + name,
-        "beltBracketY" + name,
-        "pulleyY" + name,
-        "idlerY" + name);
+      for (name in ["Left", "Right"]) {
+        attachBeltPath("beltY" + name,
+          "beltBracketY" + name,
+          "pulleyY" + name,
+          "idlerY" + name);
+      }
     }
     // Independent Y contacts support squaring; Z homes upward before lateral travel.
     addHomeSwitch("CNC",
@@ -1186,9 +1208,9 @@ class CncRouter extends AxisBuilder {
   };
 
   /**
-	 * The tool table, numbered as programs call the tools: each tool's length below the nose and
-	 * shape in the spindle, in metres.
-	 */
+   * The tool table, numbered as programs call the tools: each tool's length below the nose and
+   * shape in the spindle, in metres.
+   */
   public function tools():Array<Tool> return [
     Tool.shaped(1, tool.stickout / 1000, spindle.holding(tool.cutter()), tool.flutes),
     Tool.shaped(2, drill.stickout / 1000, spindle.holding(drill.cutter()))
@@ -1246,11 +1268,11 @@ class CncRouter extends AxisBuilder {
   function beltPulley():TimingPulley return new TimingPulley(GT2, BELT_TEETH, motorY.variant.shaftDiameter, BELT_WIDTH);
 
   /**
-	 * Pulley member `id`, already added at `pose` with its origin on its axis, turns on a continuous
-	 * joint `id-turn` about world direction `about` (the belt plane's normal, so the belt's own
-	 * rotation sign applies), coupled to `axis` through its belt. `rotation` is +1 when it turns
-	 * counter-clockwise about `about` as the carriage moves positively.
-	 */
+   * Pulley member `id`, already added at `pose` with its origin on its axis, turns on a continuous
+   * joint `id-turn` about world direction `about` (the belt plane's normal, so the belt's own
+   * rotation sign applies), coupled to `axis` through its belt. `rotation` is +1 when it turns
+   * counter-clockwise about `about` as the carriage moves positively.
+   */
   function attachBeltPath(beltId:String, clampId:String, driver:String, idler:String):Void {
     var belt = cast(component(beltId), TimingBelt);
     var run = belt.strands()[0];

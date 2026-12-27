@@ -1,6 +1,5 @@
 package toolpathkit.geometry;
 
-
 import spatialkit.Vec3;
 /** Authored toolpath primitive. All coordinates and lengths are metres. */
 enum PathGeometry {
@@ -10,6 +9,6 @@ enum PathGeometry {
   /**
     Two local XY station curves in the setup's wire frame. Pairing is by
     arc-length fraction; the common path length is the longer side.
-  **/
+   **/
   Ruled(a:PathGeometry, b:PathGeometry);
 }

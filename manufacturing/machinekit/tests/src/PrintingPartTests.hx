@@ -13,7 +13,9 @@ import machinekit.transmission.SpurGear;
 class PrintingPartTests {
   static function close(actual:Float, expected:Float, message:String, tolerance:Float = 1e-9):Void {
     if (!(Math.abs(actual - expected) <= tolerance * Math.max(1.0,
-      Math.abs(expected)))) throw '$message: expected $expected, got $actual';
+      Math.abs(expected)))) {
+      throw '$message: expected $expected, got $actual';
+    }
   }
 
   public static function run():Void {
@@ -54,11 +56,12 @@ class PrintingPartTests {
       6975.2 * Math.exp(3950 * (1 / 483.15 - 1 / 373.15)),
       "the beta model at 210 C",
       1e-4);
-    for (celsius in [-10.0, 0.0, 25.0, 60.0, 100.0, 210.0, 285.0])
+    for (celsius in [-10.0, 0.0, 25.0, 60.0, 100.0, 210.0, 285.0]) {
       close(thermistor.temperature(thermistor.resistance(celsius)),
         celsius,
         'the curve inverts at $celsius C',
         1e-9);
+    }
     var rejected = false;
     try thermistor.resistance(-300) catch (_:Exception) rejected = true;
     if (!rejected) throw "A temperature below absolute zero has no resistance";
@@ -79,7 +82,9 @@ class PrintingPartTests {
     if (!(hotend.loss(210, 25, 0) < cartridge.spec.watts)) throw "the cartridge can hold 210 C in still air";
     close(hotend.maxSpeed(0.45e-3 * 0.2e-3), 15e-9 / 9e-8, "melt rate over a bead area is the speed limit", 1e-9);
     if (!(machinekit.printing.PrintMaterialSpec.assumedPla175().minExtrusionTemperature
-      < 210)) throw "210 C is above the cold-extrusion limit";
+      < 210)) {
+      throw "210 C is above the cold-extrusion limit";
+    }
 
     // The extruder: a 7.3 mm hob feeds pi * 7.3 mm of filament a turn.
     var extruder = new Extruder();
@@ -107,7 +112,9 @@ class PrintingPartTests {
     // Fans: the blower has an outlet connector, the axial fan does not.
     var blower = new Fan("BLOWER-5015-24V"), axial = new Fan("FAN-4010-24V");
     function has(component:machinekit.component.MachineComponent, name:String):Bool {
-      for (connector in component.connectors()) if (connector.name == name) return true;
+      for (connector in component.connectors()) {
+        if (connector.name == name) return true;
+      }
       return false;
     }
     if (!has(blower, "outlet") || has(axial, "outlet")) throw "only the blower has an outlet";
@@ -143,7 +150,9 @@ class PrintingPartTests {
       if (recipe == null) throw '${component.designation} has no recipe';
       var rebuilt = recipe.create(component.values());
       if (rebuilt.designation
-        != component.designation) throw '${component.designation} did not rebuild from its recipe';
+        != component.designation) {
+        throw '${component.designation} did not rebuild from its recipe';
+      }
       if (!registry.has(recipe.id)) throw '${recipe.id} is not registered';
     }
     close(bed.massProperties().mass,

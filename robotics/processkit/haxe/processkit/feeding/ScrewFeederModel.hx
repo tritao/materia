@@ -9,8 +9,8 @@ class ScrewFeederModel implements ScrewFeederDevice {
   final stock:Array<String> = [];
   final buffer:Array<String> = [];
   final identities:Map<String, Bool> = [];
-  final occupied:Void->Bool;
-  final deposit:String->Void;
+  final occupied:() -> Bool;
+  final deposit:(String) -> Void;
   final trackDelay:Float;
   final deliveryDelay:Float;
   final deliveryTimeout:Float;
@@ -33,13 +33,14 @@ class ScrewFeederModel implements ScrewFeederDevice {
       deliveryDelay:Float,
       deliveryTimeout:Float,
       clockId:String,
-      occupied:Void->Bool,
-      deposit:String->Void) {
+      occupied:() -> Bool,
+      deposit:(String) -> Void) {
     if (capacity < 1 || capacity > 256 || !Math.isFinite(trackDelay)
       || trackDelay <= 0 || !Math.isFinite(deliveryDelay) || deliveryDelay <= 0 || !Math.isFinite(deliveryTimeout)
       || deliveryTimeout <= deliveryDelay || clockId == null || clockId == "" || occupied == null || deposit
-      == null)
+      == null) {
       throw "Screw feeder model needs explicit buffering, transport timing, source clock and physical nest callbacks";
+    }
     if (inventory == null) throw "Screw feeder initial inventory is missing";
     initial = inventory.copy();
     this.capacity = capacity;
@@ -56,7 +57,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
     safe();
     stock.truncate(0);
     buffer.truncate(0);
-    for (id in identities.keys()) identities.remove(id);
+    identities.clear();
     for (id in initial) {
       identities.set(id, true);
       stock.push(id);
@@ -73,7 +74,9 @@ class ScrewFeederModel implements ScrewFeederDevice {
     var found:Map<String, Bool> = [];
     for (id in inventory) {
       if (id == null || id == "" || identities.exists(id)
-        || found.exists(id)) throw "Screw feeder inventory needs distinct, never previously delivered identities";
+        || found.exists(id)) {
+        throw "Screw feeder inventory needs distinct, never previously delivered identities";
+      }
       found.set(id, true);
     }
     for (id in inventory) {
@@ -88,7 +91,9 @@ class ScrewFeederModel implements ScrewFeederDevice {
   public function setJam(on:Bool):Void jammed = on;
   public function recover():Void {
     if (enabled || jammed || occupied()
-      || delivered != null) throw "Screw feeder recovery needs disabled, cleared equipment and a confirmed empty nest";
+      || delivered != null) {
+      throw "Screw feeder recovery needs disabled, cleared equipment and a confirmed empty nest";
+    }
     fault = null;
     latest = null;
   }
@@ -109,14 +114,18 @@ class ScrewFeederModel implements ScrewFeederDevice {
   public function request():Void {
     var value = reading();
     if (value == null || !value.ready || !enabled || pending || occupied() || delivered != null
-      || buffer.length == 0) throw "Screw feeder request needs a buffered screw and a confirmed empty pickup nest";
+      || buffer.length == 0) {
+      throw "Screw feeder request needs a buffered screw and a confirmed empty pickup nest";
+    }
     pending = true;
     requestedAt = time;
   }
   /** Losing presence alone is not a pickup: the host must identify the body held by the tool. */
   public function confirmPickup(identity:String):Void {
     if (delivered == null || identity != delivered
-      || occupied()) throw "Screw feeder pickup needs the delivered identity held clear of the nest";
+      || occupied()) {
+      throw "Screw feeder pickup needs the delivered identity held clear of the nest";
+    }
     delivered = null;
   }
   public function reading():Null<ScrewFeederReading> {
@@ -154,7 +163,9 @@ class ScrewFeederModel implements ScrewFeederDevice {
             if (item != null) buffer.push(item);
             trackAt = now;
           }
-        } else trackAt = -1;
+        } else {
+          trackAt = -1;
+        }
         if (pending) {
           if (physicalPresence) throw "Screw feeder cannot deliver into an occupied nest";
           if (now - requestedAt > deliveryTimeout) throw "Screw feeder delivery timed out";

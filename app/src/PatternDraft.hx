@@ -48,8 +48,9 @@ class PatternDraft {
     final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
       ? ["space" => space, "count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
       : ["space" => space, "count" => "4", "angle" => "90", "axis" => "z"];
-    if (kind == OccurrencePattern.CIRCULAR)
+    if (kind == OccurrencePattern.CIRCULAR) {
       for (key => value in defaultCentre(project, seed, space)) fields.set(key, value);
+    }
     return new PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
       session.scene.selectedId, treeKey);
   }
@@ -76,8 +77,12 @@ class PatternDraft {
     if (key == "space" && spec.id == null && spec.kind == OccurrencePattern.CIRCULAR) {
       final previous = defaultCentre(project, spec.seed, spec.fields.get(key) ?? "world");
       var untouched = true;
-      for (name => value in previous) if (spec.fields.get(name) != value) untouched = false;
-      if (untouched) for (name => value in defaultCentre(project, spec.seed, text)) spec.fields.set(name, value);
+      for (name => value in previous) {
+        if (spec.fields.get(name) != value) untouched = false;
+      }
+      if (untouched) {
+        for (name => value in defaultCentre(project, spec.seed, text)) spec.fields.set(name, value);
+      }
     }
     spec.fields.set(key, text);
     refresh();

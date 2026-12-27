@@ -54,9 +54,11 @@ class Selection implements std.Disposable {
   }
 
   private function appendOwned(shape:Shape):Void {
-    for (value in values) if (value.sameAs(shape)) {
-      shape.close();
-      return;
+    for (value in values) {
+      if (value.sameAs(shape)) {
+        shape.close();
+        return;
+      }
     }
     values.push(shape);
   }
@@ -97,8 +99,10 @@ class Selection implements std.Disposable {
   public function unique():Shape {
     check();
     if (values.length == 0) throw new SelectionError(SelectionErrorKind.Empty, "selection matched no topology");
-    if (values.length != 1) throw new SelectionError(SelectionErrorKind.Ambiguous,
-      "selection matched multiple topology elements");
+    if (values.length != 1) {
+      throw new SelectionError(SelectionErrorKind.Ambiguous,
+        "selection matched multiple topology elements");
+    }
     return values[0].cloneShape();
   }
 
@@ -108,7 +112,7 @@ class Selection implements std.Disposable {
     return values[index].cloneShape();
   }
 
-  public function filter(predicate:Shape->Bool):Selection {
+  public function filter(predicate:(Shape) -> Bool):Selection {
     check();
     var keep:Array<Shape> = [];
     var reject:Array<Shape> = [];
@@ -140,10 +144,16 @@ class Selection implements std.Disposable {
     return filter(s -> {
       var direction:Vector;
       if (s.kind() == CadKit.ShapeKind.Edge
-        && s.curveKind() == CadKit.CurveKind.Line) direction = Vector.fromNative(s.tangentAt());
+        && s.curveKind() == CadKit.CurveKind.Line) {
+        direction = Vector.fromNative(s.tangentAt());
+      }
       else if (s.kind() == CadKit.ShapeKind.Face
-        && s.surfaceKind() == CadKit.SurfaceKind.Plane) direction = Vector.fromNative(s.faceNormal());
-      else return false;
+        && s.surfaceKind() == CadKit.SurfaceKind.Plane) {
+        direction = Vector.fromNative(s.faceNormal());
+      }
+      else {
+        return false;
+      }
       return 1 - Math.abs(direction.normalized().dot(axis.direction)) <= tolerance;
     });
   }
@@ -163,7 +173,7 @@ class Selection implements std.Disposable {
     throw "measure requires edges, faces, or solids";
   }
 
-  public function sortBy(key:Shape->Float):Selection {
+  public function sortBy(key:(Shape) -> Float):Selection {
     check();
     var records:Array<{shape:Shape, key:Float, index:Int}> = [];
     for (i in 0...values.length) {
@@ -200,7 +210,7 @@ class Selection implements std.Disposable {
     });
   }
 
-  public function groupBy(key:Shape->Float, tolerance:Float = 0.000001):Array<Selection> {
+  public function groupBy(key:(Shape) -> Float, tolerance:Float = 0.000001):Array<Selection> {
     if (!Math.isFinite(tolerance) || tolerance < 0) throw "invalid grouping tolerance";
     sortBy(key);
     var groups:Array<Selection> = [];
@@ -225,7 +235,9 @@ class Selection implements std.Disposable {
     check();
     var result = new Selection([]);
     try {
-      for (value in values) for (i in 0...value.subshapeCount(kind)) result.appendOwned(value.subshape(kind, i));
+      for (value in values) {
+        for (i in 0...value.subshapeCount(kind)) result.appendOwned(value.subshape(kind, i));
+      }
       return result;
     } catch (error:Exception) {
       result.close();

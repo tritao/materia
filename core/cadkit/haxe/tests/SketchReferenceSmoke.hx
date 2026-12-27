@@ -8,10 +8,10 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchSolveError;
 
 /**
-	Reference (measured) dimensions (plan C5.2): measured on the solved
-	geometry, never solved for, so they neither over-constrain a sketch nor
-	enter its diagnosis, and they are not feature parameters.
-*/
+  Reference (measured) dimensions (plan C5.2): measured on the solved
+  geometry, never solved for, so they neither over-constrain a sketch nor
+  enter its diagnosis, and they are not feature parameters.
+ */
 class SketchReferenceSmoke {
   public static function run():Void {
     var sketch = rectangle();
@@ -90,7 +90,7 @@ class SketchReferenceSmoke {
     return sketch;
   }
 
-  static function throws(action:Void->Void):Bool {
+  static function throws(action:() -> Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }

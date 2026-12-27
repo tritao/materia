@@ -18,15 +18,19 @@ class SerialCellModel {
 
   public function new(group:KinematicGroup, base:Transform3, tool:Transform3) {
     if (group == null
-      || base == null || tool == null) throw "Serial cell export requires group and analytic frame conventions";
+      || base == null || tool == null) {
+      throw "Serial cell export requires group and analytic frame conventions";
+    }
     this.group = group;
     armIndices = [for (i in 0...group.group.count()) if (!group.external[i]) i];
     externalIndices = [for (i in 0...group.group.count()) if (group.external[i]) i];
     if (armIndices.length != 6) throw "Serial cell export requires six arm joints";
     var root:Null<LinkId> = null;
-    for (joint in group.pathJoints()) if (joint.id == group.group.jointIds[armIndices[0]]) {
-      root = joint.parent.id;
-      break;
+    for (joint in group.pathJoints()) {
+      if (joint.id == group.group.jointIds[armIndices[0]]) {
+        root = joint.parent.id;
+        break;
+      }
     }
     if (root == null) throw "Serial cell export cannot locate its arm root";
     armRoot = root;
@@ -55,9 +59,13 @@ class SerialCellModel {
           var axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized(), prior = entries.get(index);
           if (prior != null) {
             if (prior.kind != kind || prior.axis.sub(axis).norm() > 1e-8 || prior.origin.sub(frame.translation()).norm()
-              > 1e-8) throw "Shared external joint has inconsistent root geometry";
+              > 1e-8) {
+              throw "Shared external joint has inconsistent root geometry";
+            }
             entries.set(index, {axis: prior.axis, origin: prior.origin, scope: 2, kind: prior.kind});
-          } else entries.set(index, {axis: axis, origin: frame.translation(), scope: scope, kind: kind});
+          } else {
+            entries.set(index, {axis: axis, origin: frame.translation(), scope: scope, kind: kind});
+          }
         }
         at = frame.compose(Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation).inverse());
       }
@@ -65,9 +73,11 @@ class SerialCellModel {
     collect(KinematicGroup.walk(group.robot, group.rootLink, armRoot), 0);
     if (group.workFrame != null) {
       var link:Null<LinkId> = null;
-      for (frame in group.robot.frames) if (frame.id == group.workFrame) {
-        link = frame.link.id;
-        break;
+      for (frame in group.robot.frames) {
+        if (frame.id == group.workFrame) {
+          link = frame.link.id;
+          break;
+        }
       }
       if (link == null) throw "Serial cell export cannot locate work frame";
       collect(KinematicGroup.walk(group.robot, group.rootLink, link), 1);

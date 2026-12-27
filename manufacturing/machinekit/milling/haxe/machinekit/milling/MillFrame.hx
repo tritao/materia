@@ -20,7 +20,9 @@ class MillFrame extends MachineAssembly {
       ?xyAxis:MillXYStageLayout) {
     super();
     if (layout == null || base == null
-      || column == null || source == null) throw "Mill frame needs authored foundations and their assembly";
+      || column == null || source == null) {
+      throw "Mill frame needs authored foundations and their assembly";
+    }
     if (zAxis != null && zAxis.frame != layout) throw "Frame and Z datums must share one layout";
     if (xyAxis != null && xyAxis.frame != layout) throw "Frame and XY datums must share one layout";
     this.layout = layout;

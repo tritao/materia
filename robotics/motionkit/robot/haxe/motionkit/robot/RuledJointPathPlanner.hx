@@ -50,10 +50,11 @@ class RuledJointPathPlanner implements JointPathPlanner {
       request:PathRequest,
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<robotkit.manipulation.ClearanceViolation>):JointPathSamples {
+      ?exitCheck:(Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>):JointPathSamples {
     if (path == null || request == null || request.distances.length < 2 || request.distances[0] != 0
-      || request.distances[request.distances.length - 1] != path.length() || !PathSampler.ruled(path))
+      || request.distances[request.distances.length - 1] != path.length() || !PathSampler.ruled(path)) {
       throw "Ruled request must span a complete station path";
+    }
     var positions:Array<Array<Float>> = [];
     var first:Array<Array<Float>> = [];
     var second:Array<Array<Float>> = [];
@@ -67,8 +68,9 @@ class RuledJointPathPlanner implements JointPathPlanner {
       if (!StructuredJointPathPlanner.sameFreedom(primitive.orientationPolicy(), request.freedoms[i])
         || PoseMath.distance(waypoint.pose, request.poses[i]) > request.tolerance.position
         || ToolFreedom.orientationError(waypoint.pose, request.poses[i], primitive.orientationPolicy())
-        > request.tolerance.orientation)
+        > request.tolerance.orientation) {
         throw 'Ruled request differs from authored pose at sample $i';
+      }
       var wanted = PathSampler.stationValues(primitive.stationCoordinatesAt(local));
       var q = i == 0 ? request.startQ.copy() : map.mapCoordinates(wanted, true);
       var problem = solver.ruledProblem(q);
@@ -77,8 +79,9 @@ class RuledJointPathPlanner implements JointPathPlanner {
       if (PoseMath.distance(pose, waypoint.pose) > request.tolerance.position
         || ToolFreedom.orientationError(pose, waypoint.pose, primitive.orientationPolicy())
         > request.tolerance.orientation
-        || solver.solvePose(waypoint.pose, q, request.tolerance, primitive.orientationPolicy()) == null)
+        || solver.solvePose(waypoint.pose, q, request.tolerance, primitive.orientationPolicy()) == null) {
         throw 'Ruled station path is unreachable at sample $i';
+      }
       var actual = PathSampler.stationValues(solver.stationPoints(q));
       for (offset in [0, 3]) {
         var squared = 0.0;
@@ -102,7 +105,9 @@ class RuledJointPathPlanner implements JointPathPlanner {
         if (PathSampler.stationTurn(previous, primitive) > 1e-6)
           throw "Ruled refinement must stop at a station-rate discontinuity";
         before.push(map.mapCoordinates(PathSampler.stationValues(previous.stationSecondAt(previous.length()))));
-      } else before.push(second[i]);
+      } else {
+        before.push(second[i]);
+      }
       if (i > 0) {
         var middle = (request.distances[i - 1] + distance) * 0.5;
         var span = path.primitives[path.indexAfter(middle)] as? RuledPathPrimitive

@@ -18,8 +18,8 @@ import materia.tooling.ToolingValidation;
 class FoundationJointCad {
   public static function contacts(source:FoundationJointSources,
       joint:FoundationJoint,
-      local:String->Part,
-      pose:String->AssemblyFrame):Array<{
+      local:(String) -> Part,
+      pose:(String) -> AssemblyFrame):Array<{
         id:String,
         report:PlanarContactCad.PlanarCoverage
       }> return FoundationJointContacts.contacts(source, joint, local, pose);
@@ -57,7 +57,9 @@ class FoundationJointCad {
       if (screw.bom.partNumber != row.partNumber || Math.abs(threadedLength - row.threadedLength) > 1e-8
         || materia.tooling.ToolingCodec.canonical(machinekit.structural.InsertHoles.threadRecord(thread))
         != materia.tooling.ToolingCodec
-        .canonical(row.thread)) throw "Joint hardware differs from source standard component: " + row.member;
+        .canonical(row.thread)) {
+        throw "Joint hardware differs from source standard component: " + row.member;
+      }
       screws.set(row.member, screw);
       poses.set(row.member, F.compose(row.bearingFrame, F.inverse(bearing)));
     }
@@ -73,10 +75,12 @@ class FoundationJointCad {
         var pose = poses.get(id);
         if (pose == null) throw "Missing source joint pose: " + id;
         return pose;
-      })) result.push(check(prefix + ".jack-contact." + contact.id,
-        input.id,
-        contact.report.status,
-        instance.id + "/" + contact.id + ": " + contact.report.message));
+      })) {
+        result.push(check(prefix + ".jack-contact." + contact.id,
+          input.id,
+          contact.report.status,
+          instance.id + "/" + contact.id + ": " + contact.report.message));
+      }
     }
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;

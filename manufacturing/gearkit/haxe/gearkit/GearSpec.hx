@@ -28,13 +28,19 @@ class GearSpec {
     if (!Math.isFinite(faceWidth) || faceWidth <= 0) throw "gear face width must be finite and positive";
     if (form == null) throw "gear needs a tooth form";
     if (!Math.isFinite(profileShift)
-      || profileShift <= -2 || profileShift >= 2) throw "profile shift must be finite and strictly between -2 and 2";
-    var corner = cutterTipRadius == null ? 0.38 * module : cutterTipRadius;
-    var tip = tipFilletRadius == null ? 0.05 * module : tipFilletRadius;
+      || profileShift <= -2 || profileShift >= 2) {
+      throw "profile shift must be finite and strictly between -2 and 2";
+    }
+    var corner = cutterTipRadius ?? 0.38 * module;
+    var tip = tipFilletRadius ?? 0.05 * module;
     if (!Math.isFinite(corner)
-      || corner <= 0 || corner >= module) throw "cutter tip radius must be positive and less than module";
+      || corner <= 0 || corner >= module) {
+      throw "cutter tip radius must be positive and less than module";
+    }
     if (!Math.isFinite(tip)
-      || tip < 0 || tip >= module) throw "tip fillet radius must be non-negative and less than module";
+      || tip < 0 || tip >= module) {
+      throw "tip fillet radius must be non-negative and less than module";
+    }
     if (!Math.isFinite(module * teeth)) throw "gear pitch diameter must be finite";
     this.module = module;
     this.teeth = teeth;
@@ -48,7 +54,9 @@ class GearSpec {
     if (rootRadius() <= 0) throw "gear root radius must be positive";
     form.validate(this);
     if (pitchToothThickness() <= 0
-      || pitchToothThickness() >= Math.PI * module) throw "profile shift leaves no tooth or tooth space";
+      || pitchToothThickness() >= Math.PI * module) {
+      throw "profile shift leaves no tooth or tooth space";
+    }
   }
 
   public function sign():Float return internal ? -1.0 : 1.0;

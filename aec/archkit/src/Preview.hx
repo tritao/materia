@@ -38,9 +38,11 @@ class Preview {
       function y(v:Float):Float return dy + (top * 1.0 - v) * scale;
       out.append('<g id="level-${level.id}"><text x="$x0" y="${y0+27}" font-size="21" font-weight="bold">${xml(level.label)}</text>');
       out.append('<text x="${x0+500}" y="${y0+26}" text-anchor="end" font-size="14">${Numbers.fixed(level.elevation/1000,2)} m  /  ${Numbers.fixed(level.areaM2(),1)} m²</text>');
-      for (deck in level.decks) for (p in deck.planParts()) {
-        final a = p.path[0], b = p.path[2], tint = p.id.contains(":derived:guard-") ? "#53677a" : "#e4ecec";
-        out.append('<rect x="${x(a.x)}" y="${y(b.y)}" width="${(b.x-a.x)*scale}" height="${(b.y-a.y)*scale}" fill="$tint"><title>${xml(p.label)}</title></rect>');
+      for (deck in level.decks) {
+        for (p in deck.planParts()) {
+          final a = p.path[0], b = p.path[2], tint = p.id.contains(":derived:guard-") ? "#53677a" : "#e4ecec";
+          out.append('<rect x="${x(a.x)}" y="${y(b.y)}" width="${(b.x-a.x)*scale}" height="${(b.y-a.y)*scale}" fill="$tint"><title>${xml(p.label)}</title></rect>');
+        }
       }
       for (s in level.spaces) {
         final anchor = s.labelPart;
@@ -66,10 +68,12 @@ class Preview {
         final span = o.width * scale;
         out.append('<g id="opening-${o.id}" transform="translate(${o.along*scale} 0)"><title>${xml(o.label)} · ${o.width} mm</title>');
         out.append('<rect y="${-weight/2-0.3}" width="$span" height="${weight+0.6}" fill="#fbfaf6"/>');
-        if (o.trim != null) o.trim.plan(o, depth, (u, v, b, d, strip) -> {
-          final fill = strip ? "#e4e6e9" : "#183335";
-          out.append('<rect x="${u*scale}" y="${-(v+d)*scale}" width="${b*scale}" height="${d*scale}" fill="$fill"/>');
-        });
+        if (o.trim != null) {
+          o.trim.plan(o, depth, (u, v, b, d, strip) -> {
+            final fill = strip ? "#e4e6e9" : "#183335";
+            out.append('<rect x="${u*scale}" y="${-(v+d)*scale}" width="${b*scale}" height="${d*scale}" fill="$fill"/>');
+          });
+        }
         final frameWeight = o.depthIn(depth) * scale;
         out.append('<g transform="translate(0 ${-o.frameCentre(depth)*scale})">');
         if (o.hinged()) {
@@ -79,8 +83,9 @@ class Preview {
         } else if (o.sliding()) {
           for (ti in 0...2)
             out.append('<rect x="${o.trackStart(ti)*scale}" y="${(ti == 0 ? 0.1 : -0.4)*frameWeight}" width="${o.clearWidth()*scale/2}" height="${frameWeight*0.3}" stroke="#34717e" fill="none"/>');
-        } else if (o.kind == "window")
+        } else if (o.kind == "window") {
           out.append('<rect y="${-frameWeight/4}" width="$span" height="${frameWeight/2}" stroke="#34717e" fill="#c5e7ee"/>');
+        }
         else {
           for (dir in o.swings(symbol.direction)) {
             final hinge = o.hingeOffset(dir) * scale;
@@ -95,27 +100,35 @@ class Preview {
           out.append('<rect x="${u*scale}" y="${-frameWeight/2}" width="${o.frame()*scale}" height="$frameWeight" fill="#183335"/>');
         out.append('</g></g>');
       }
-      for (floor in [true, false]) for (room in level.polygons) for (part in room.parts) if (part.floor == floor) {
-        final points = [for (p in part.path) x(p.x) + "," + y(p.y)].join(" ");
-        final color = floor ? "#eaf0ee" : "#183335";
-        out.append('<polygon points="$points" fill="$color"/>');
-        if (floor) {
-          out.append('<text x="${x(room.center.x)}" y="${y(room.center.y)}" text-anchor="middle">${xml(room.label)}</text>');
-        } else {
-          final angle = -Math.atan2(part.uy(), part.ux()) * 180 / Math.PI;
-          out.append('<g id="wall-${part.id}" transform="translate(${x(part.start.x)} ${y(part.start.y)}) rotate($angle)">');
-          for (o in part.openings) {
-            final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
-            drawOpening(o, part.depth * scale, part.depth,
-              new PlanDrawing.OpeningSymbol(0, 0, o.hinge == "end" ? -1 : 1, side));
+      for (floor in [true, false]) {
+        for (room in level.polygons) {
+          for (part in room.parts) {
+            if (part.floor == floor) {
+              final points = [for (p in part.path) x(p.x) + "," + y(p.y)].join(" ");
+              final color = floor ? "#eaf0ee" : "#183335";
+              out.append('<polygon points="$points" fill="$color"/>');
+              if (floor) {
+                out.append('<text x="${x(room.center.x)}" y="${y(room.center.y)}" text-anchor="middle">${xml(room.label)}</text>');
+              } else {
+                final angle = -Math.atan2(part.uy(), part.ux()) * 180 / Math.PI;
+                out.append('<g id="wall-${part.id}" transform="translate(${x(part.start.x)} ${y(part.start.y)}) rotate($angle)">');
+                for (o in part.openings) {
+                  final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
+                  drawOpening(o, part.depth * scale, part.depth,
+                    new PlanDrawing.OpeningSymbol(0, 0, o.hinge == "end" ? -1 : 1, side));
+                }
+                out.append('</g>');
+              }
+            }
           }
-          out.append('</g>');
         }
       }
       final walls = level.walls;
-      if (walls.length == 0) for (edge in level.boundaries) {
-        final weight = edge.neighbor == null ? 4 : 1.5;
-        out.append('<path d="M${x(edge.x1)} ${y(edge.y1)} L${x(edge.x2)} ${y(edge.y2)}" stroke="#183335" stroke-width="$weight" stroke-linecap="square"/>');
+      if (walls.length == 0) {
+        for (edge in level.boundaries) {
+          final weight = edge.neighbor == null ? 4 : 1.5;
+          out.append('<path d="M${x(edge.x1)} ${y(edge.y1)} L${x(edge.x2)} ${y(edge.y2)}" stroke="#183335" stroke-width="$weight" stroke-linecap="square"/>');
+        }
       }
       for (w in walls) {
         final weight = w.assembly.thickness * scale;
@@ -131,12 +144,14 @@ class Preview {
         out.append('<g id="tag-${tag.id}"><rect x="${tag.x-tag.width/2}" y="${tag.y-tag.height/2}" width="${tag.width}" height="${tag.height}" rx="3" fill="#fbfaf6" stroke="#34717e" stroke-width="0.8"/>');
         out.append('<text x="${tag.x}" y="${tag.y+3.5}" font-size="10" text-anchor="middle" fill="#28465b">${xml(tag.text)}</text></g>');
       }
-      for (s in plan.building.stairs) if (s.visible(level.id)) {
-        out.append('<g id="stair-${s.spec.id}-${level.id}" stroke="#28465b"><title>${xml(s.spec.label)}</title>');
-        StairDrawing.lines(s, level.id == s.spec.top, (x1, y1, x2, y2, heavy) -> {
-          out.append('<line x1="${dx+(x1-left)*scale}" y1="${dy+(top-y1)*scale}" x2="${dx+(x2-left)*scale}" y2="${dy+(top-y2)*scale}" stroke-width="${heavy ? 1.6 : 0.8}"/>');
-        });
-        out.append('</g>');
+      for (s in plan.building.stairs) {
+        if (s.visible(level.id)) {
+          out.append('<g id="stair-${s.spec.id}-${level.id}" stroke="#28465b"><title>${xml(s.spec.label)}</title>');
+          StairDrawing.lines(s, level.id == s.spec.top, (x1, y1, x2, y2, heavy) -> {
+            out.append('<line x1="${dx+(x1-left)*scale}" y1="${dy+(top-y1)*scale}" x2="${dx+(x2-left)*scale}" y2="${dy+(top-y2)*scale}" stroke-width="${heavy ? 1.6 : 0.8}"/>');
+          });
+          out.append('</g>');
+        }
       }
       for (tag in OpeningTag.layout(plan, level, x(0), y(0), scale, 10, true)) {
         if (tag.leader)
@@ -144,13 +159,17 @@ class Preview {
         out.append('<g id="tag-${tag.id}"><rect x="${tag.x-tag.width/2}" y="${tag.y-tag.height/2}" width="${tag.width}" height="${tag.height}" rx="3" fill="#fbfaf6" stroke="#34717e" stroke-width="0.8"/>');
         out.append('<text x="${tag.x}" y="${tag.y+3.5}" font-size="10" text-anchor="middle" fill="#28465b">${xml(tag.text)}</text></g>');
       }
-      for (b in plan.building.beams) if (b.spec.level == level.id) {
-        final bx = dx + (b.left - left) * scale, by = dy + (top - b.south - b.sizeY()) * scale;
-        out.append('<rect id="beam-${b.spec.id}" x="$bx" y="$by" width="${b.sizeX()*scale}" height="${b.sizeY()*scale}" fill="#55798b" fill-opacity="0.36"><title>${xml(b.spec.label)}</title></rect>');
+      for (b in plan.building.beams) {
+        if (b.spec.level == level.id) {
+          final bx = dx + (b.left - left) * scale, by = dy + (top - b.south - b.sizeY()) * scale;
+          out.append('<rect id="beam-${b.spec.id}" x="$bx" y="$by" width="${b.sizeX()*scale}" height="${b.sizeY()*scale}" fill="#55798b" fill-opacity="0.36"><title>${xml(b.spec.label)}</title></rect>');
+        }
       }
-      for (c in plan.building.columns) if (c.crosses(level)) {
-        final w = c.width * scale, h = c.depth * scale;
-        out.append('<rect id="column-${level.id}-${c.id}" x="${x(c.x)-w/2}" y="${y(c.y)-h/2}" width="$w" height="$h" fill="#ad6b35"><title>${xml(c.label)}</title></rect>');
+      for (c in plan.building.columns) {
+        if (c.crosses(level)) {
+          final w = c.width * scale, h = c.depth * scale;
+          out.append('<rect id="column-${level.id}-${c.id}" x="${x(c.x)-w/2}" y="${y(c.y)-h/2}" width="$w" height="$h" fill="#ad6b35"><title>${xml(c.label)}</title></rect>');
+        }
       }
       for (cut in NamedSection.list(plan)) {
         if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
@@ -161,7 +180,9 @@ class Preview {
           final cursor = new std.text.TextCursor(cut.name);
           for (_ in 0...11) cursor.advance();
           cut.name.slice(cut.name.startIndex(), cursor.index()) + "…";
-        } else cut.name;
+        } else {
+          cut.name;
+        }
         final w = 12 + tag.codePointCount() * 7;
         final tx = Math.min(x0 + 520 - w / 2, Math.max(x0 + w / 2, cx));
         out.append('<g id="section-${level.id}-${cut.id}"><title>${xml(cut.name)}</title>');

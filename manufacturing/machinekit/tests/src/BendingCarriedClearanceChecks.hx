@@ -58,7 +58,7 @@ class BendingCarriedClearanceChecks {
       check(carried.violation(start) == null, "complete stock clears the extraction start");
       check(carried.violation(finish) == null, "complete stock clears the extraction end");
       var hit = carried.violation(middle);
-      check(hit != null && hit.indexOf("SheetWall(2)") >= 0 && hit.indexOf("extraction-obstacle") >= 0,
+      check(hit != null && hit.contains("SheetWall(2)") && hit.contains("extraction-obstacle"),
         "a non-root sheet wall hits while the mounted arm and tool remain clear");
       check(!carried.edgeClear(start, finish),
         "continuous certification rejects the carried-wall crossing between clear endpoints");
@@ -92,7 +92,7 @@ class BendingCarriedClearanceChecks {
       null, true)
     catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
       var detail = failure.toString();
-      refused = detail.indexOf("SheetWall(2)") >= 0 && detail.indexOf("material-overlap") >= 0;
+      refused = detail.contains("SheetWall(2)") && detail.contains("material-overlap");
     }
     check(refused,
       "carried pose selection rejects an otherwise reachable target whose other sheet wall overlaps a fixture");
@@ -101,7 +101,7 @@ class BendingCarriedClearanceChecks {
       var empty = BendingReachClearance.carrying(arm, start, Transform3.identity(), [],
         [new PressCollisionBody(SheetWall(1), [], 0)]);
       empty.dispose();
-    } catch (failure:Exception) emptyRejected = '$failure'.indexOf("no material pieces") >= 0;
+    } catch (failure:Exception) emptyRejected = '$failure'.contains("no material pieces");
     check(emptyRejected, "an empty material decomposition cannot certify carried stock");
     println('Bending carried clearance checks passed ($checks assertions)');
   }

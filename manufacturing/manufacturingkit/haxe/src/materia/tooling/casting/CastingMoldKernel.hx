@@ -28,9 +28,9 @@ interface CastingMoldKernel {
       affectedId:String):Array<materia.casting.CastingSection.CastingSectionContour>;
 
   /** A candidate section is accepted only when its complete extrusion has
-	 * symmetric difference within tolerance of the source solid. Null means
-	 * the source is not a representable line/arc prism along this direction.
-	 */
+   * symmetric difference within tolerance of the source solid. Null means
+   * the source is not a representable line/arc prism along this direction.
+   */
   public function prismaticSection(region:CastingRegion,
       direction:{x:Float, y:Float, z:Float},
       toleranceMm3:Float,
@@ -41,7 +41,7 @@ interface CastingMoldKernel {
       affectedId:String):Array<materia.casting.CastingSection.CastingSectionBand>;
   public function castingMass(document:ToolingDocument):CastingMassProperties;
   /** True interior intersections with one source resin solid, clipped at the
-	 * declared fill plane. Results retain query order; no qualification is cached.
-	 */
+   * declared fill plane. Results retain query order; no qualification is cached.
+   */
   public function resinIntersections(document:ToolingDocument, regions:Array<CastingRegion>):Array<Float>;
 }

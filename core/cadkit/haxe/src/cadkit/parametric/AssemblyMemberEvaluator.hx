@@ -7,8 +7,8 @@ import std.wire.WireFailure;
 
 /** Evaluates nested assembly instances from their scoped child instances. */
 class AssemblyMemberEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {
-  public static inline var RECIPE:String = "cadkit.assembly-member";
-  public static inline var NESTED_RECIPE:String = "cadkit.assembly-nested";
+  public static inline final RECIPE:String = "cadkit.assembly-member";
+  public static inline final NESTED_RECIPE:String = "cadkit.assembly-nested";
   static final shared = new AssemblyMemberEvaluator();
 
   /** Safe to call again, from any thread: it registers the same evaluator each time. */
@@ -28,31 +28,35 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var owner = ownerProperty.value.asReference();
     var result:Null<Shape> = null;
     try {
-      for (element in instance.document.allElements()) if (element is InstanceElement) {
-        var childScope = element.property("cadkit.assembly.scope");
-        var childOwner = element.property("cadkit.assembly.owner");
-        if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference = childOwner.value.asReference();
-        if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
-        var childDefinition = instance.document.definition(element.definitionId);
-        var geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
-        var placed = element.localPlacement.location.apply(geometry);
-        if (result == null) result = placed;
-        else {
-          var combined:Shape;
-          try combined = result.fuse(placed) catch (error:Exception) {
-            placed.close();
-            throw error;
+      for (element in instance.document.allElements()) {
+        if (element is InstanceElement) {
+          var childScope = element.property("cadkit.assembly.scope");
+          var childOwner = element.property("cadkit.assembly.owner");
+          if (childScope == null || childOwner == null || childScope.value != scope) continue;
+          var reference = childOwner.value.asReference();
+          if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
+          var childDefinition = instance.document.definition(element.definitionId);
+          var geometry = instance.document.definitionOutput(element, childDefinition.primaryGeometryOutput().name);
+          var placed = element.localPlacement.location.apply(geometry);
+          if (result == null) {
+            result = placed;
           }
-          result.close();
-          placed.close();
-          result = combined;
+          else {
+            var combined:Shape;
+            try combined = result.fuse(placed) catch (error:Exception) {
+              placed.close();
+              throw error;
+            }
+            result.close();
+            placed.close();
+            result = combined;
+          }
         }
       }
       if (result == null) throw new ParametricError('nested assembly "$scope" has no child instances');
       return result;
     } catch (error:Exception) {
-      if (result != null) result.close();
+      result?.close();
       throw error;
     }
   }
@@ -61,8 +65,12 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
       instance:InstanceElement):Array<String> return [for (connector in connectors(definition)) connector.name];
 
   public function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
-    for (candidate in connectors(definition)) if (candidate.name
-      == output) return PlacementFrames.fromAssemblyFrame(candidate.frame);
+    for (candidate in connectors(definition)) {
+      if (candidate.name
+        == output) {
+        return PlacementFrames.fromAssemblyFrame(candidate.frame);
+      }
+    }
     throw 'Unknown assembly connector "$output"';
   }
 

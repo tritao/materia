@@ -40,9 +40,11 @@ class PairedHomingTests {
     check(c.status() == "Return" && f.plan.length == 2, "Calibrated pair returns in one finite plan");
     f.finish();
     c.update(0.01);
-    for (_ in 0...4) if (c.isActive()) {
-      f.finish();
-      c.update(0.01);
+    for (_ in 0...4) {
+      if (c.isActive()) {
+        f.finish();
+        c.update(0.01);
+      }
     }
     check(c.isComplete(), "Both held home coordinates complete the pair");
   }

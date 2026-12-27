@@ -87,14 +87,20 @@ class EndEffectorSet extends EndEffector {
     var master = componentAt(this, instanceId);
     var coupling = master.coupling();
     if (coupling != null && connector
-      != coupling.connector) throw 'Changer connector "$connector" does not match master coupling connector';
+      != coupling.connector) {
+      throw 'Changer connector "$connector" does not match master coupling connector';
+    }
     var robotPorts:Map<String, Bool> = [], toolPorts:Map<String, Bool> = [];
     var copied:Array<ChangerPortMap> = [];
     for (mapping in portMap) {
       if (mapping == null || mapping.robot == null || mapping.robot == ""
-        || mapping.tool == null || mapping.tool == "") throw "Changer port mapping needs robot and tool names";
+        || mapping.tool == null || mapping.tool == "") {
+        throw "Changer port mapping needs robot and tool names";
+      }
       if (robotPorts.exists(mapping.robot)
-        || toolPorts.exists(mapping.tool)) throw "Changer port mapping repeats a port";
+        || toolPorts.exists(mapping.tool)) {
+        throw "Changer port mapping repeats a port";
+      }
       port(mapping.robot);
       robotPorts.set(mapping.robot, true);
       toolPorts.set(mapping.tool, true);
@@ -107,13 +113,19 @@ class EndEffectorSet extends EndEffector {
     if (changerRef == null) throw "End effector set needs a changer before adding tools";
     var changer = changerRef;
     if (id == null
-      || id == "" || tool == null || tool == this) throw "Changer tool needs a distinct id and end effector";
+      || id == "" || tool == null || tool == this) {
+      throw "Changer tool needs a distinct id and end effector";
+    }
     if (tools.exists(id)) throw 'Duplicate changer tool "$id"';
     tool.mountReference();
     var findings = new Diagnostics();
-    for (mapping in changer.ports) if (!tool.hasPort(mapping.tool)) findings.error("changer.missing-tool-port",
-      id + "/" + mapping.tool,
-      'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
+    for (mapping in changer.ports) {
+      if (!tool.hasPort(mapping.tool)) {
+        findings.error("changer.missing-tool-port",
+          id + "/" + mapping.tool,
+          'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
+      }
+    }
     findings.throwIfErrors();
     var master = componentAt(this, changer.instanceId);
     var mount = tool.mountReference();
@@ -127,30 +139,40 @@ class EndEffectorSet extends EndEffector {
       var robotHalf = masterCoupling;
       var toolHalf = toolCoupling;
       if (changer.connectorName != robotHalf.connector || mount.connectorName != toolHalf.connector
-        || robotHalf.key != toolHalf.key) throw 'Changer tool "$id" does not fit the master interface';
+        || robotHalf.key != toolHalf.key) {
+        throw 'Changer tool "$id" does not fit the master interface';
+      }
     }
     tools.set(id, tool.snapshot());
   }
 
   function componentAt(assembly:MachineAssembly, instanceId:String):machinekit.component.MachineComponent {
-    for (member in assembly.components()) if (member.id == instanceId) return member.component;
+    for (member in assembly.components()) {
+      if (member.id == instanceId) return member.component;
+    }
     throw 'Unknown assembly member "$instanceId"';
   }
-
 
   override public function check():Diagnostics {
     var result = super.check();
     if (changerRef == null) result.error("changer.missing", "changer", "End effector set needs a changer");
-    for (id in tools.keys()) {
-      var tool = tools.get(id);
-      for (finding in tool.check().items) result.add(finding.severity,
-        finding.code,
-        id + "/" + finding.subject,
-        finding.message);
-      if (changerRef != null) for (mapping in changerRef.ports) if (!tool.hasPort(mapping.tool))
-        result.error("changer.missing-tool-port",
-        id + "/" + mapping.tool,
-        'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
+    for (id => value in tools) {
+      var tool = value;
+      for (finding in tool.check().items) {
+        result.add(finding.severity,
+          finding.code,
+          id + "/" + finding.subject,
+          finding.message);
+      }
+      if (changerRef != null) {
+        for (mapping in changerRef.ports) {
+          if (!tool.hasPort(mapping.tool)) {
+            result.error("changer.missing-tool-port",
+              id + "/" + mapping.tool,
+              'Changer tool "$id" does not expose mapped port "${mapping.tool}"');
+          }
+        }
+      }
     }
     return result;
   }
@@ -178,12 +200,18 @@ class EndEffectorSet extends EndEffector {
     var result = new EndEffector();
     result.includeAsGroup("Robot side", "robot", this);
     result.includeAsGroup("Tool", "tool", tool);
-    for (member in components()) if (collisionExcluded(member.id))
-      result.excludeFromCollision(MachineAssembly.join("robot",
-      member.id));
-    for (member in tool.components()) if (tool.collisionExcluded(member.id))
-      result.excludeFromCollision(MachineAssembly.join("tool",
-      member.id));
+    for (member in components()) {
+      if (collisionExcluded(member.id)) {
+        result.excludeFromCollision(MachineAssembly.join("robot",
+          member.id));
+      }
+    }
+    for (member in tool.components()) {
+      if (tool.collisionExcluded(member.id)) {
+        result.excludeFromCollision(MachineAssembly.join("tool",
+          member.id));
+      }
+    }
     var robotMount = mountReference();
     var toolMount = tool.mountReference();
     result.mount(MachineAssembly.join("robot", robotMount.instanceId), robotMount.connectorName);
@@ -204,7 +232,9 @@ class EndEffectorSet extends EndEffector {
     }
     for (name in portNames()) {
       var mapped = false;
-      for (mapping in changer.ports) if (mapping.robot == name) mapped = true;
+      for (mapping in changer.ports) {
+        if (mapping.robot == name) mapped = true;
+      }
       if (!mapped) {
         var reference = port(name);
         result.exposePort(name, MachineAssembly.join("robot", reference.instanceId), reference.portName);

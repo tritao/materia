@@ -19,7 +19,9 @@ class PickIndicator extends MachineComponent {
 
   public function new(width:Float = 70, depth:Float = 24, height:Float = 48, confirmationDiameter:Float = 18) {
     if (!positive(width) || !positive(depth) || !positive(height)
-      || !positive(confirmationDiameter)) throw "Pick indicator dimensions must be finite and positive";
+      || !positive(confirmationDiameter)) {
+      throw "Pick indicator dimensions must be finite and positive";
+    }
     this.width = width;
     this.depth = depth;
     this.height = height;

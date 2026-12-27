@@ -39,14 +39,18 @@ class WeldPathProgram {
       channels:WelderChannels,
       ?interruptedAt:Float) {
     if (problem == null || curves == null || curves.length != problem.sections.length
-      || channels == null) throw "Weld execution requires aligned globally selected sections and channels";
+      || channels == null) {
+      throw "Weld execution requires aligned globally selected sections and channels";
+    }
     var recovering = interruptedAt != null;
     if (interruptedAt == null) {
       if (problem.startDistance != 0) throw "A sliced weld requires explicit recovery engagement";
       coveredPrefix = 0.0;
     } else {
       if (!Math.isFinite(interruptedAt) || interruptedAt < problem.startDistance
-        || interruptedAt >= problem.fullSeamLength) throw "Weld recovery interruption lies outside the remaining seam";
+        || interruptedAt >= problem.fullSeamLength) {
+        throw "Weld recovery interruption lies outside the remaining seam";
+      }
       coveredPrefix = interruptedAt - problem.startDistance;
     }
     this.problem = problem;
@@ -116,26 +120,34 @@ class WeldPathProgram {
           new WeldPathProgress(Retreating, end);
       };
     }
-    if (current.barrier != null) return switch current.barrier {
-      case WaitInput(_, _, _):
-        new WeldPathProgress(WaitingForArc, start);
-      case Dwell(_):
-        var welded = false;
-        for (block in 0...Math.min(compiled.blocks.length,
-          current.block + 1).toInt()) for (op in compiled.blocks[block].opIndices) {
-          var index = sectionOps.indexOf(op);
-          if (index >= 0 && phases[index] == Weld) welded = true;
-        }
-        new WeldPathProgress(welded ? FillingCrater : Pooling, welded ? end : start);
-    };
+    if (current.barrier != null) {
+      return switch current.barrier {
+        case WaitInput(_, _, _):
+          new WeldPathProgress(WaitingForArc, start);
+        case Dwell(_):
+          var welded = false;
+          for (block in 0...Math.min(compiled.blocks.length,
+            current.block + 1).toInt()) {
+            for (op in compiled.blocks[block].opIndices) {
+              var index = sectionOps.indexOf(op);
+              if (index >= 0 && phases[index] == Weld) welded = true;
+            }
+          }
+          new WeldPathProgress(welded ? FillingCrater : Pooling, welded ? end : start);
+      };
+    }
     if (current.op >= ignitionOp
-      && current.op < firstWeldOp()) return new WeldPathProgress(current.op == ignitionOp ? WaitingForArc : Pooling,
-      start);
+      && current.op < firstWeldOp()) {
+      return new WeldPathProgress(current.op == ignitionOp ? WaitingForArc : Pooling,
+        start);
+    }
     if (current.op > lastWeldOp) return new WeldPathProgress(FillingCrater, end);
     return new WeldPathProgress(Approaching, start);
   }
   function firstWeldOp():Int {
-    for (i in 0...phases.length) if (phases[i] == Weld) return sectionOps[i];
+    for (i in 0...phases.length) {
+      if (phases[i] == Weld) return sectionOps[i];
+    }
     throw "Weld program has no deposition section";
   }
 
@@ -210,15 +222,17 @@ class WeldPathProgram {
       planId);
     if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       var rows:Array<std.json.JsonValue> = [];
-      for (block in compiled.blocks) for (i in 0...block.plans.length) {
-        var section = sectionOps.indexOf(block.opIndices[i]);
-        rows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(block.opIndices[i]))),
-          new std.json.JsonField("phase",
-            std.json.JsonValue.Text(section < 0 ? "entry/dwell" : '${phases[section]}')),
-          new std.json.JsonField("lengthMetres", std.json.JsonValue.Number(block.pathLengths[i])),
-          new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(block.plans[i].durationSeconds))
-        ])));
+      for (block in compiled.blocks) {
+        for (i in 0...block.plans.length) {
+          var section = sectionOps.indexOf(block.opIndices[i]);
+          rows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(block.opIndices[i]))),
+            new std.json.JsonField("phase",
+              std.json.JsonValue.Text(section < 0 ? "entry/dwell" : '${phases[section]}')),
+            new std.json.JsonField("lengthMetres", std.json.JsonValue.Number(block.pathLengths[i])),
+            new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(block.plans[i].durationSeconds))
+          ])));
+        }
       }
       println("PROCESS_PATH_WELD_CLOCK " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("compileSeconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),

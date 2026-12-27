@@ -5,10 +5,10 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 
 /**
-	Constraints applied to the selection (the constraint buttons and keys): what the selection is decides what the
-	constraint means, and a selection that does not fit says why. A constraint that would leave the sketch unsolvable
-	is refused; one that repeats what is already held is kept with a warning.
-*/
+  Constraints applied to the selection (the constraint buttons and keys): what the selection is decides what the
+  constraint means, and a selection that does not fit says why. A constraint that would leave the sketch unsolvable
+  is refused; one that repeats what is already held is kept with a warning.
+ */
 class SketchConstrainer {
   /** The kinds `apply` understands, in the order a toolbar would list them. */
   public static function kinds():Array<String> {
@@ -108,10 +108,12 @@ class SketchConstrainer {
       case "fix":
         for (id in points)
           plan.push(new ConstraintPlan("fixed", id, null, null));
-        for (entity in entities)
-          for (id in entity.pointIds())
-            if (points.indexOf(id) < 0)
+        for (entity in entities) {
+          for (id in entity.pointIds()) {
+            if (!points.contains(id))
               plan.push(new ConstraintPlan("fixed", id, null, null));
+          }
+        }
       default:
         return SketchActionResult.failure("unknown constraint: " + kind);
     }
@@ -119,7 +121,7 @@ class SketchConstrainer {
     var existing = [for (constraint in sketch.constraints()) describe(constraint.kind, constraint.first,
       constraint.second, constraint.third)];
     plan =
-      [for (item in plan) if (existing.indexOf(describe(item.kind, item.first, item.second, item.third)) < 0) item];
+      [for (item in plan) if (!existing.contains(describe(item.kind, item.first, item.second, item.third))) item];
     if (plan.length == 0)
       return SketchActionResult.failure("the sketch already has that");
     return editor.apply(kindLabel(kind), function(draft:ConstrainedSketch):Void {
@@ -156,9 +158,10 @@ class SketchConstrainer {
     return "Constraint: " + kind;
 
   private static function entityNamed(sketch:ConstrainedSketch, id:String):Null<SketchEntity> {
-    for (entity in sketch.entities())
+    for (entity in sketch.entities()) {
       if (entity.id == id)
         return entity;
+    }
     return null;
   }
 }

@@ -41,7 +41,9 @@ class ProfileFeature extends Feature {
       default: false;
     }
     if (edges.length < 2
-      && !circle) throw new ParametricError("a profile needs at least two edges, or one arc closing on itself");
+      && !circle) {
+      throw new ParametricError("a profile needs at least two edges, or one arc closing on itself");
+    }
     var names:Map<String, Bool> = new Map();
     this.edges = [for (i in 0...edges.length) {
       var named = switch edges[i] {
@@ -56,7 +58,7 @@ class ProfileFeature extends Feature {
       named;
     }];
     this.plane = plane;
-    this.dimensions = dimensions == null ? [] : dimensions.copy();
+    this.dimensions = dimensions?.copy() ?? [];
   }
 
   override public function serializationType():String return "profile";

@@ -39,20 +39,29 @@ class ScrewdriverFacet implements ComponentFacet {
     this.springRate = springRate;
   }
   public function check(component:MachineComponent):Void {
-    for (value in [maxTorque, maxSpeed, strokeMm, springRate]) if (!Math.isFinite(value) || value
-      <= 0) throw 'Screwdriver "${component.designation}" needs finite positive capacity, stroke and spring rate';
+    for (value in [maxTorque, maxSpeed, strokeMm, springRate]) {
+      if (!Math.isFinite(value) || value
+        <= 0) {
+        throw 'Screwdriver "${component.designation}" needs finite positive capacity, stroke and spring rate';
+      }
+    }
     if (bit == null || feedJoint == null || feedJoint == ""
-      || spindleJoint == null || spindleJoint == "" || strokeEncoder == null || strokeEncoder == "")
+      || spindleJoint == null || spindleJoint == "" || strokeEncoder == null || strokeEncoder == "") {
       throw 'Screwdriver "${component.designation}" needs its bit, joints and stroke encoder';
+    }
     component.connector(tcpConnector);
     var port = component.port(controlPort);
     if (port.kind != Signal
-      || port.role != Consumer) throw 'Screwdriver "${component.designation}" needs a signal control inlet';
+      || port.role != Consumer) {
+      throw 'Screwdriver "${component.designation}" needs a signal control inlet';
+    }
   }
   public function describe():String return 'screwdriver $maxTorque Nm, $maxSpeed rad/s, $strokeMm mm, $springRate N/mm';
 
   public static function of(component:MachineComponent):Null<ScrewdriverFacet> {
-    for (facet in component.facets()) if (facet is ScrewdriverFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is ScrewdriverFacet) return facet;
+    }
     return null;
   }
 }

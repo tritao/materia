@@ -17,10 +17,10 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**
-	Every mate kind compiles to closure rows that a solve can satisfy and that
-	match central differences. The mated part hangs from ground on three slides
-	and three hinges, so its pose is plain joint coordinates.
-*/
+  Every mate kind compiles to closure rows that a solve can satisfy and that
+  match central differences. The mated part hangs from ground on three slides
+  and three hinges, so its pose is plain joint coordinates.
+ */
 class MateRowsSmoke {
   public static function run():Void {
     for (kind in [
@@ -118,17 +118,19 @@ class MateRowsSmoke {
       id: "ground",
       connectors: [{name: "a", frame: frame(0, 0, 0)}, {name: "g", frame: frame(100, 50, 25, 0.4)}]
     }];
-    for (id in links) definitions.push({
-      id: id,
-      connectors: id == "part" ? [
-        {name: "a", frame: frame(0, 0, 0)},
-        {name: "b", frame: frame(0, 0, 0)},
-        {name: "p", frame: frame(30, 20, 10, -0.3)}
-      ] : [
-        {name: "a", frame: frame(0, 0, 0)},
-        {name: "b", frame: frame(0, 0, 0)}
-      ]
-    });
+    for (id in links) {
+      definitions.push({
+        id: id,
+        connectors: id == "part" ? [
+          {name: "a", frame: frame(0, 0, 0)},
+          {name: "b", frame: frame(0, 0, 0)},
+          {name: "p", frame: frame(30, 20, 10, -0.3)}
+        ] : [
+          {name: "a", frame: frame(0, 0, 0)},
+          {name: "b", frame: frame(0, 0, 0)}
+        ]
+      });
+    }
     var axes = [
       new AssemblyVector(1.0, 0.0, 0.0),
       new AssemblyVector(0.0, 1.0, 0.0),
@@ -208,7 +210,7 @@ class MateRowsSmoke {
       && decodedMates.length == 1 && decodedMates[0].value == 40.0 && decoded.occurrences[0].grounded == true,
       "mates and grounded occurrences survive the codec");
     var invalid:Array<{label:String,
-      change:AssemblyMate->AssemblyMate}> = [
+      change:(AssemblyMate) -> AssemblyMate}> = [
         {
           label: "a distance mate without a value",
           change: m -> {
@@ -353,7 +355,7 @@ class MateRowsSmoke {
     };
     AssemblyDefinitionCodec.validate(nested);
     var flat = AssemblyDefinitionFlattener.flatten(nested);
-    var flatMates = flat.mates == null ? [] : flat.mates;
+    var flatMates = flat.mates ?? [];
     var mates = [for (mate in flatMates) mate.id
       + ":" + mate.first + "/" + mate.firstConnector + "-" + mate.second + "/" + mate.secondConnector];
     std.Comparison.sort(mates);
@@ -361,7 +363,7 @@ class MateRowsSmoke {
       'nested mates are scoped and resolved: $mates');
   }
 
-  static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x, y, z,
+  static function frame(x:Float, y:Float, z:Float, angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x, y, z,
     0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
 
   static function check(value:Bool, label:String):Void {

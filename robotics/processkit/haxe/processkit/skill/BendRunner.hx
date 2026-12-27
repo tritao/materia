@@ -97,10 +97,10 @@ class BendRunner implements Skill {
   final press:PressBrakeDevice;
   final programStep:Int;
   final settings:BendRunnerSettings;
-  final holding:Void->Bool;
-  final releasedPose:Void->Transform3;
-  final clampWork:Null<Void->Skill>;
-  final clamped:Null<Void->Bool>;
+  final holding:() -> Bool;
+  final releasedPose:() -> Transform3;
+  final clampWork:Null<() -> Skill>;
+  final clamped:Null<() -> Bool>;
   var handoff:Null<Skill> = null;
   final withdrawalTranslation:Vec3;
   var withdrawalPose:Null<Transform3> = null;
@@ -122,15 +122,16 @@ class BendRunner implements Skill {
       target:BendFollowTarget,
       plans:ServoPlanOptions,
       settings:BendRunnerSettings,
-      holding:Void->Bool,
-      releasedPose:Void->Transform3,
+      holding:() -> Bool,
+      releasedPose:() -> Transform3,
       registrationEntry:Transform3,
       withdrawalTranslation:Vec3,
-      ?clampWork:Void->Skill,
-      ?clamped:Void->Bool) {
+      ?clampWork:() -> Skill,
+      ?clamped:() -> Bool) {
     if (robot == null || arm == null || press == null || target == null || plans == null || settings == null
-      || holding == null || releasedPose == null || programStep < 0)
+      || holding == null || releasedPose == null || programStep < 0) {
       throw "Bend runner requires a robot, wired press, checked targets and explicit control settings";
+    }
     this.robot = robot;
     this.arm = arm;
     this.press = press;
@@ -144,11 +145,13 @@ class BendRunner implements Skill {
     this.clamped = clamped;
     this.releasedPose = releasedPose;
     this.target = new BendRunnerTarget(target);
-    for (value in [registrationEntry.x, registrationEntry.y, registrationEntry.z])
+    for (value in [registrationEntry.x, registrationEntry.y, registrationEntry.z]) {
       if (!Math.isFinite(value)) throw "Bend registration entry is not finite";
+    }
     this.registrationEntry = registrationEntry;
-    for (value in [withdrawalTranslation.x, withdrawalTranslation.y, withdrawalTranslation.z])
+    for (value in [withdrawalTranslation.x, withdrawalTranslation.y, withdrawalTranslation.z]) {
       if (!Math.isFinite(value)) throw "Bend withdrawal translation is not finite";
+    }
     this.withdrawalTranslation = withdrawalTranslation;
   }
 
@@ -187,9 +190,10 @@ class BendRunner implements Skill {
       if (!Math.isFinite(durationSeconds) || durationSeconds <= 0)
         throw "Bend runner requires finite positive control time";
       if (snapshot.faultCode != 0
-        || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
-        && !(phase == RegistrationBraking && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING))
+        || (snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
+        && !(phase == RegistrationBraking && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING))) {
         throw 'Bend robot runtime fault ${snapshot.faultCode}, safety ${snapshot.safety}';
+      }
       var stream = follow;
       if (stream == null && phase != Regripping) throw "Bend runner lost its execution stream";
       var feedback = press.feedback();
@@ -225,8 +229,9 @@ class BendRunner implements Skill {
           } else {
             var actual = arm.tcpPose([for (index in arm.jointIndices()) snapshot.positions.get(index)]);
             if (actual.translation().sub(registrationEntry.translation()).norm() <= settings.registrationDistance
-              && actual.rotation().angularDistance(registrationEntry.rotation()) <= settings.registrationAngle)
+              && actual.rotation().angularDistance(registrationEntry.rotation()) <= settings.registrationAngle) {
               enter(Registering);
+            }
           }
         case Registering:
           if (!feedback.ready || !feedback.backgaugeInPosition) throw "Bend registration lost press readiness";
@@ -412,7 +417,7 @@ class BendRunner implements Skill {
     }
     var child = handoff;
     handoff = null;
-    if (child != null) child.cancel();
+    child?.cancel();
     var stream = follow;
     if (stream != null) {
       stream.stop();

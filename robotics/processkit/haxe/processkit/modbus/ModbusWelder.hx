@@ -51,7 +51,9 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     inputStart = first;
     inputCount = last - first + 1;
     if (map.leaseMs / 1000.0 <= 2.0
-      * client.timeout + 0.1) throw "Modbus device lease is too short for two bounded transactions and the owner tick";
+      * client.timeout + 0.1) {
+      throw "Modbus device lease is too short for two bounded transactions and the owner tick";
+    }
   }
   public function reading():WeldReading return latest;
   public function outputs():WelderOutputs return this;
@@ -70,7 +72,9 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
   }
   public function setArc(on:Bool):Void {
     if (on && (faultMessage != null
-      || !initialized || latest.fault != WeldFault.None)) throw "Faulted Modbus welder cannot ignite";
+      || !initialized || latest.fault != WeldFault.None)) {
+      throw "Faulted Modbus welder cannot ignite";
+    }
     if (!on) client.discardQueued();
     arc = on;
     dirty = true;

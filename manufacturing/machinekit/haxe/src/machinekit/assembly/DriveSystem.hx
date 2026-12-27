@@ -42,9 +42,10 @@ class DriveSystem {
 
   public function new() {}
 
-
   public function transmission(coupling:String):Null<TransmissionRecord> {
-    for (entry in transmissions) if (entry.coupling == coupling) return entry;
+    for (entry in transmissions) {
+      if (entry.coupling == coupling) return entry;
+    }
     return null;
   }
 
@@ -54,7 +55,7 @@ class DriveSystem {
     return DriveFeedback.resolveSwitch(flat, contact, state);
 
   public static function copySwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
-      map:String->String):materia.assembly.AssemblyDefinition.AssemblySwitch
+      map:(String) -> String):materia.assembly.AssemblyDefinition.AssemblySwitch
     return DriveFeedback.copySwitch(contact, map);
 
   public static function derive(flat:FlatAssembly):Void DriveTransmission.derive(flat);
@@ -116,11 +117,11 @@ class DriveSystem {
   public static function checkSwitchSource(flat:FlatAssembly, record:SwitchSourceRecord):Void
     DriveFeedback.checkSwitchSource(flat, record);
 
-  public static function copySwitchSource(record:SwitchSourceRecord, map:String->String):SwitchSourceRecord
+  public static function copySwitchSource(record:SwitchSourceRecord, map:(String) -> String):SwitchSourceRecord
     return DriveFeedback.copySwitchSource(record, map);
 
   public static function copyCounterbalance(record:CounterbalanceRecord,
-      map:String->String):CounterbalanceRecord
+      map:(String) -> String):CounterbalanceRecord
     return DriveFeedback.copyCounterbalance(record, map);
 
   public static function checkCounterbalance(flat:FlatAssembly, record:CounterbalanceRecord):Void
@@ -129,22 +130,22 @@ class DriveSystem {
   public static function compileCounterbalances(flat:FlatAssembly):Map<String, Float>
     return DriveFluids.compileCounterbalances(flat);
 
-  public static function copyCylinder(record:CylinderRecord, map:String->String):CylinderRecord
+  public static function copyCylinder(record:CylinderRecord, map:(String) -> String):CylinderRecord
     return DriveFeedback.copyCylinder(record, map);
 
-  public static function copySensor(sensor:AssemblySensor, map:String->String):AssemblySensor
+  public static function copySensor(sensor:AssemblySensor, map:(String) -> String):AssemblySensor
     return DriveFeedback.copySensor(sensor, map);
 
   public static function copyTransmission(transmission:TransmissionRecord,
-      map:String->String):TransmissionRecord
+      map:(String) -> String):TransmissionRecord
     return DriveFeedback.copyTransmission(transmission, map);
 
-  public static function copyMotor(motor:MotorRecord, map:String->String):MotorRecord
+  public static function copyMotor(motor:MotorRecord, map:(String) -> String):MotorRecord
     return DriveFeedback.copyMotor(motor, map);
 
-  public static function copyEncoder(encoder:EncoderRecord, map:String->String):EncoderRecord
+  public static function copyEncoder(encoder:EncoderRecord, map:(String) -> String):EncoderRecord
     return DriveFeedback.copyEncoder(encoder, map);
 
-  public static function copyBeltPath(path:BeltPathRecord, map:String->String):BeltPathRecord
+  public static function copyBeltPath(path:BeltPathRecord, map:(String) -> String):BeltPathRecord
     return DriveFeedback.copyBeltPath(path, map);
 }

@@ -27,9 +27,10 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
       final x = panel.part.x + c.along, y = panel.part.y + c.base, z = panel.base(run.storey.elevation);
       final box = [x, y, 1.0 * z, x + c.width, y + c.height, z + c.depth];
       final bounds = item.array("bounds") ?? throw new Exception("Missing bounds");
-      for (k in 0...6)
+      for (k in 0...6) {
         Expect.equal(Math.abs((bounds[k].asNumber() ?? throw new Exception("Expected number")) - box[k]) < 0.00001,
           true);
+      }
       Expect.equal(m.flipped, item.bool("flipped") ?? throw new Exception("Missing flipped"));
       Expect.equal(m.length, item.number("length") ?? throw new Exception("Missing length"));
     }
@@ -58,10 +59,12 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
     Expect.equal(p.base(0), 2750);
     Expect.equal(part.y >= 2400 || part.north() <= 2400, true);
     Expect.equal(part.x >= 1800 || part.east() <= 1200 || part.y >= 1800 || part.north() <= 1200, true);
-    for (finish in run.finishes) if (finish.face == "lining") {
-      area += finish.area();
-      Expect.equal(finish.material, "MGO");
-      Expect.equal(finish.component.height <= 1200, true);
+    for (finish in run.finishes) {
+      if (finish.face == "lining") {
+        area += finish.area();
+        Expect.equal(finish.material, "MGO");
+        Expect.equal(finish.component.height <= 1200, true);
+      }
     }
   }
   Expect.equal(area, 3000.0 * 3600 - 600 * 600);
@@ -80,6 +83,7 @@ function studio():String return Embed.text("../../examples/ceiling.hxon");
     studio().replace("80mm", "100mm"),
     studio().replace("C90S41", "U153S41"),
     studio().replace("600mm", "20mm")
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
 }

@@ -25,18 +25,18 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
  * the editor to aim is the 3D view's camera, since a sketch is drawn there and has no controls of its own.
  */
 @:access(app.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
-  static inline var FRAME_SECONDS = 1.0 / 60.0;
+  static inline final FRAME_SECONDS = 1.0 / 60.0;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
-  static inline var CLICK_SPACING = 1.0;
-  static inline var MAX_SETTLE_FRAMES = 60;
+  static inline final CLICK_SPACING = 1.0;
+  static inline final MAX_SETTLE_FRAMES = 60;
   /** How far one notch of the wheel scrolls; a long panel is scrolled by as many as it takes. */
-  static inline var WHEEL_NOTCH = 60.0;
+  static inline final WHEEL_NOTCH = 60.0;
   /** The accessible name of the 3D view. */
-  static inline var MODEL_VIEW = "Scene perspective GPU view";
+  static inline final MODEL_VIEW = "Scene perspective GPU view";
   /** How the text over the 3D view that names the active sketch tool starts. */
-  static inline var SKETCH_TOOL = "Sketch · ";
+  static inline final SKETCH_TOOL = "Sketch · ";
   /** How the heading of the Sketch panel's constraints starts; their number follows. */
-  static inline var CONSTRAINT_LIST = "- CONSTRAINT LIST (";
+  static inline final CONSTRAINT_LIST = "- CONSTRAINT LIST (";
   /** How the timeline names a feature: its number, label and kind. */
   static final STEP_NAME = std.regex.Regex.compile("^[0-9]+\\. .+ \\([A-Za-z]+\\)").unwrap();
 
@@ -73,7 +73,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
    * panel lays out its toolbar and the part's timeline and takes input, but draws no model.
    */
   public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
-      width:Float, height:Float, ?change:String->String):UiDriver {
+      width:Float, height:Float, ?change:(String) -> String):UiDriver {
     var source = std.fs.Files.readText(app.RepositoryFiles.resolve(example)).unwrap();
     var folder = std.fs.Files.canonical(directory).unwrap().toString();
     var copy = folder + "/" + std.fs.Path.of(example).name();
@@ -120,7 +120,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   }
 
   /** Keeps the editor running until `ready` accepts the shown tree; fails after `seconds` without it. */
-  public function waitFor(description:String, ready:RenderNode->Bool, seconds:Float = 20.0):RenderNode {
+  public function waitFor(description:String, ready:(RenderNode) -> Bool, seconds:Float = 20.0):RenderNode {
     var deadline = PlatformClock.now() + seconds;
     var root = submit();
     while (!ready(root)) {
@@ -135,7 +135,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   /** The tree last submitted. */
   public function tree():RenderNode {
     var current = ui.root;
-    return current == null ? submit() : current;
+    return current ?? submit();
   }
 
   // Finding controls
@@ -177,7 +177,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** Whether some visible text or control name contains `fragment`. */
   public function shows(fragment:String):Bool {
-    for (label in labels()) if (label.contains(fragment)) return true;
+    for (label in labels()) {
+      if (label.contains(fragment)) return true;
+    }
     return false;
   }
 
@@ -188,7 +190,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       var semantics = node.semantics;
       if (semantics == null || (role != null && semantics.role != role) || !onScreen(node)) return;
       var label = semantics.label;
-      if (label != null && label != "" && result.indexOf(label) < 0) result.push(label);
+      if (label != null && label != "" && !result.contains(label)) result.push(label);
     });
     return result;
   }
@@ -203,7 +205,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   /** What the field named `label` holds. */
   public function fieldValue(label:String):String {
     var value = require(label, AccessibilityRole.TextField).accessibleValue();
-    return value == null ? "" : value;
+    return value ?? "";
   }
 
   public function enabled(label:String, ?role:AccessibilityRole):Bool
@@ -215,7 +217,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     tree().walk(node -> {
       var semantics = node.semantics;
       if (result == null && semantics != null && semantics.role == AccessibilityRole.TreeItem && onScreen(node)
-        && findIn(node, label, AccessibilityRole.Text) != null) result = node;
+        && findIn(node, label, AccessibilityRole.Text) != null) {
+        result = node;
+      }
     });
     return result;
   }
@@ -235,7 +239,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       var semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.TreeItem || !onScreen(node)) return;
       var label = semantics.label;
-      result.push(label == null ? "" : label);
+      result.push(label ?? "");
     });
     return result;
   }
@@ -265,7 +269,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   public function inspectorValue(section:String, label:String):String {
     var value = inspectorField(section, label).accessibleValue();
-    return value == null ? "" : value;
+    return value ?? "";
   }
 
   /** Types `text` over an Inspector field and presses Enter. */
@@ -322,12 +326,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     var strip = sketchTool("Select").parent;
     while (strip != null && findIn(strip, "Line", AccessibilityRole.Button) == null) strip = strip.parent;
     var result:Array<String> = [];
-    if (strip != null) strip.walk(node -> {
-      var semantics = node.semantics;
-      if (semantics == null || semantics.role != AccessibilityRole.Button || !onScreen(node)) return;
-      var label = semantics.label;
-      if (label != null) result.push(label);
-    });
+    if (strip != null) {
+      strip.walk(node -> {
+        var semantics = node.semantics;
+        if (semantics == null || semantics.role != AccessibilityRole.Button || !onScreen(node)) return;
+        var label = semantics.label;
+        if (label != null) result.push(label);
+      });
+    }
     return result;
   }
 
@@ -337,7 +343,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     tree().walk(node -> {
       var semantics = node.semantics;
       if (result == null && semantics != null && semantics.role == AccessibilityRole.Button && semantics.label == label
-        && onScreen(node) && scrollViewport(node) == null) result = node;
+        && onScreen(node) && scrollViewport(node) == null) {
+        result = node;
+      }
     });
     if (result == null) throw 'The 3D view offers no sketch tool "$label"; the window shows: ' + labels().join(" | ");
     return result;
@@ -371,8 +379,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   }
 
   function sketchToolText():Null<RenderNode> {
-    for (label in labels(AccessibilityRole.Text))
+    for (label in labels(AccessibilityRole.Text)) {
       if (label.startsWith(SKETCH_TOOL)) return find(label, AccessibilityRole.Text);
+    }
     return null;
   }
 
@@ -454,7 +463,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     if (at.x < shown.x || at.y < shown.y || at.x >= shown.x + shown.width || at.y >= shown.y + shown.height)
       throw 'The sketch point $x, $y is outside the 3D view';
     var over:Null<RenderNode> = null;
-    for (hit in ui.events.hitTestPath(at.x, at.y)) if (hit.semantics != null) over = hit;
+    for (hit in ui.events.hitTestPath(at.x, at.y)) {
+      if (hit.semantics != null) over = hit;
+    }
     if (over != node) throw 'The sketch point $x, $y is under ' + (over == null ? "nothing" : describe(over));
     return at;
   }
@@ -504,7 +515,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     return revealed(() -> require(label, role));
 
   /** Scrolls to the control `locate` finds, which is looked up again after every turn of the wheel. */
-  function revealed(locate:Void->RenderNode):RenderNode {
+  function revealed(locate:() -> RenderNode):RenderNode {
     var node = locate();
     for (_ in 0...40) {
       var clip = scrollViewport(node);
@@ -525,7 +536,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /** Presses and releases a key, sent to whatever holds the focus. */
   public function pressKey(key:UiKey, ?modifiers:UiModifier):RenderNode {
-    var held:UiModifier = modifiers == null ? UiModifier.empty() : modifiers;
+    var held:UiModifier = modifiers ?? UiModifier.empty();
     ui.key(UiEventKind.KeyDown, key, held);
     ui.key(UiEventKind.KeyUp, key, held);
     return settle();
@@ -573,7 +584,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     var role = semantics.role;
     if (role == AccessibilityRole.ScrollArea || role == AccessibilityRole.Menu || role == AccessibilityRole.List
       || role == AccessibilityRole.Dialog || role == AccessibilityRole.Tree || role == AccessibilityRole.TabList
-      || role == AccessibilityRole.Collection || role == AccessibilityRole.Grid) return false;
+      || role == AccessibilityRole.Collection || role == AccessibilityRole.Grid) {
+      return false;
+    }
     if (node.focusable) return true;
     var actions = semantics.actions;
     return actions.contains(AccessibilityAction.Activate) || actions.contains(AccessibilityAction.Toggle)
@@ -595,8 +608,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   public static function describe(node:RenderNode):String {
     var semantics = node.semantics;
-    if (semantics == null) return node.text != "" ? 'text "${node.text}"'
-      : "unnamed " + (node.styleType == null ? "node" : node.styleType);
+    if (semantics == null) {
+      return node.text != "" ? 'text "${node.text}"'
+        : "unnamed " + (node.styleType ?? "node");
+    }
     var label = semantics.label;
     return roleName(semantics.role) + (label == null || label == "" ? " without a name" : ' "$label"');
   }
@@ -655,11 +670,19 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     var bounds = shownBounds(node, frame);
     var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
     var path = ui.events.hitTestPath(x, y);
-    for (hit in path) if (hit == node || inside(hit, node)) return {x: x, y: y};
+    for (hit in path) {
+      if (hit == node || inside(hit, node)) return {x: x, y: y};
+    }
     // Text takes no pointer of its own: the control it labels does.
-    if (!isInteractive(node)) for (hit in path) if (isInteractive(hit) && inside(node, hit)) return {x: x, y: y};
+    if (!isInteractive(node)) {
+      for (hit in path) {
+        if (isInteractive(hit) && inside(node, hit)) return {x: x, y: y};
+      }
+    }
     var over:Null<RenderNode> = null;
-    for (hit in path) if (hit.semantics != null) over = hit;
+    for (hit in path) {
+      if (hit.semantics != null) over = hit;
+    }
     throw describe(node) + ' cannot be clicked at $x, $y: the pointer is over '
       + (over == null ? "nothing" : describe(over));
   }

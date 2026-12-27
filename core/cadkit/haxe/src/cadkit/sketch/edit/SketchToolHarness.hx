@@ -1,10 +1,10 @@
 package cadkit.sketch.edit;
 
 /**
-	Scripted pointer and key input for a `SketchEditor`, with no viewport: the way tools are tested, and the way
-	app tests can drive a sketch. Coordinates are sketch coordinates; `pixel` is the sketch units one screen pixel
-	covers (so a 3 px drag threshold is `3 * pixel`).
-*/
+  Scripted pointer and key input for a `SketchEditor`, with no viewport: the way tools are tested, and the way
+  app tests can drive a sketch. Coordinates are sketch coordinates; `pixel` is the sketch units one screen pixel
+  covers (so a 3 px drag threshold is `3 * pixel`).
+ */
 class SketchToolHarness {
   public final editor:SketchEditor;
   public var pixel:Float;

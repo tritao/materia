@@ -24,7 +24,9 @@ class RobotInterfaceExchange {
 
   public function new(request:Null<String>, confirms:Array<RobotInterfaceConfirm>, timeoutSeconds:Float) {
     if (!(timeoutSeconds > 0)
-      || !Math.isFinite(timeoutSeconds)) throw "A robot interface exchange needs a finite timeout";
+      || !Math.isFinite(timeoutSeconds)) {
+      throw "A robot interface exchange needs a finite timeout";
+    }
     this.request = request;
     this.confirms = confirms;
     this.timeoutSeconds = timeoutSeconds;

@@ -6,10 +6,12 @@ class TestInsertHoles {
     switch insert.origin {
       case Fabricated(manufacturing):
         while (manufacturing.holeRoutes.length > 0) manufacturing.holeRoutes.pop();
-        for (hole in insert.holes) manufacturing.holeRoutes.push({
-          holeId: hole.id,
-          route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
-        });
+        for (hole in insert.holes) {
+          manufacturing.holeRoutes.push({
+            holeId: hole.id,
+            route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
+          });
+        }
       case Catalogue(_):
         throw "Fabricated test insert expected";
     }
@@ -17,7 +19,9 @@ class TestInsertHoles {
 
   public static function through(diameter:Float, depth:Float):Array<InsertHole> {
     if (!Math.isFinite(diameter + depth)
-      || diameter <= 0 || depth <= 0) throw "Test hole pattern requires positive drilling dimensions";
+      || diameter <= 0 || depth <= 0) {
+      throw "Test hole pattern requires positive drilling dimensions";
+    }
     return [{
       id: "fixing",
       frame: materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, depth, [1, 0, 0, 0, -1, 0, 0, 0, -1]),

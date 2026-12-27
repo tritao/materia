@@ -11,7 +11,7 @@ class EditorDocumentCommands {
   /** While a sketch is open, undo and redo step through its own history; the document's would drop the draft. */
   static function sketching(app:ReferenceEditorApp):Bool {
     final part = app.scene.part;
-    return part == null ? app.scene.hasActiveSketchEdit() : part.editingSketch;
+    return part?.editingSketch ?? app.scene.hasActiveSketchEdit();
   }
 
   /** Why the document's undo and redo are off although it may have history: a feature draft is open. */

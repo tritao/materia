@@ -23,23 +23,32 @@ class SimulatedHomingSides implements HomingSideControl {
     this.robotIndex = robotIndex;
     this.runtime = runtime;
     if (blueprint == null) throw "Homing sides require a compiled blueprint";
-    for (contact in blueprint.switches) if (contact.role == "home" && contact.driveJoint != null) {
-      if (drives.exists(contact.id)) throw "Duplicate side home switch";
-      drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
-      var identity = blueprint.identity;
-      if (identity != null) for (i in 0...blueprint.jointCount) if (identity.jointId(i) == contact.joint)
-        leaders.set(contact.id,
-        i);
+    for (contact in blueprint.switches) {
+      if (contact.role == "home" && contact.driveJoint != null) {
+        if (drives.exists(contact.id)) throw "Duplicate side home switch";
+        drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
+        var identity = blueprint.identity;
+        if (identity != null) {
+          for (i in 0...blueprint.jointCount) {
+            if (identity.jointId(i) == contact.joint) {
+              leaders.set(contact.id,
+                i);
+            }
+          }
+        }
+      }
     }
   }
 
   public function beginSquaring(switchIds:Array<String>):Void {
     if (squaring.length > 0
-      || switchIds == null || switchIds.length < 2) throw "Squaring requires an idle controller and multiple sides";
+      || switchIds == null || switchIds.length < 2) {
+      throw "Squaring requires an idle controller and multiple sides";
+    }
     var shafts:Array<Int> = [];
     for (id in switchIds) {
       var drive = drives.get(id);
-      if (drive == null || shafts.indexOf(drive.joint) >= 0) throw "Squaring requires distinct known side shafts";
+      if (drive == null || shafts.contains(drive.joint)) throw "Squaring requires distinct known side shafts";
       shafts.push(drive.joint);
     }
     squaring = switchIds.copy();
@@ -51,7 +60,7 @@ class SimulatedHomingSides implements HomingSideControl {
   }
 
   public function hold(switchId:String):Void {
-    if (squaring.indexOf(switchId) < 0) throw "Side holds require an explicit squaring move";
+    if (!squaring.contains(switchId)) throw "Side holds require an explicit squaring move";
     var drive = drives.get(switchId);
     if (drive == null) throw 'Home switch "$switchId" has no motor-side binding';
     if (held.exists(drive.joint)) return;
@@ -63,7 +72,7 @@ class SimulatedHomingSides implements HomingSideControl {
   }
 
   public function leaderCapture(switchId:String, sideCapture:Float):Float {
-    if (squaring.indexOf(switchId) < 0 || !Math.isFinite(sideCapture)) throw "Leader capture requires active squaring";
+    if (!squaring.contains(switchId) || !Math.isFinite(sideCapture)) throw "Leader capture requires active squaring";
     var drive = drives.get(switchId), leader = leaders.get(switchId);
     if (drive == null || leader == null) throw "Missing side-to-leader binding";
     var q = runtime.snapshot().q.toArray();
@@ -76,10 +85,12 @@ class SimulatedHomingSides implements HomingSideControl {
 
   public function calibrate(switchIds:Array<String>):Void {
     if (switchIds == null || switchIds.length != squaring.length
-      || squaring.length == 0) throw "Calibrate the complete active squaring group";
+      || squaring.length == 0) {
+      throw "Calibrate the complete active squaring group";
+    }
     var seen = new Map<String, Bool>();
     for (id in switchIds) {
-      if (squaring.indexOf(id) < 0 || seen.exists(id)) throw "Calibration does not match the squaring group";
+      if (!squaring.contains(id) || seen.exists(id)) throw "Calibration does not match the squaring group";
       seen.set(id, true);
     }
     for (_ in held.keys()) throw "Release all shaft holds before motor calibration";

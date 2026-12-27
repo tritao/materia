@@ -145,14 +145,18 @@ class ManufacturingAudit {
       seen.set(id, true);
       ids.push(id);
     }
-    for (f in families) for (p in f.parts) pushUnique(p.pieceId());
+    for (f in families) {
+      for (p in f.parts) pushUnique(p.pieceId());
+    }
     for (b in roofParts) pushUnique(b.pieceId());
     return ids;
   }
 
   public static function resolve(frame:ResolvedFraming, window:Float = 15):ManufacturingAudit {
     final parts:Array<ShopPart> = [];
-    for (host in frame.hosts()) for (entry in host.schedule) parts.push(new ShopPart(host.level, host.id, entry));
+    for (host in frame.hosts()) {
+      for (entry in host.schedule) parts.push(new ShopPart(host.level, host.id, entry));
+    }
     return new ManufacturingAudit(parts, window, frame.purlins);
   }
 
@@ -160,11 +164,13 @@ class ManufacturingAudit {
     if (!window.isFinite() || window < 0) throw new Exception("Expected a non-negative review window in mm");
     this.window = window;
     this.roofs = roofs ?? [];
-    for (roof in this.roofs) for (p in roof.parts) {
-      final bought = new BoughtRoofPart(roof.roof.spec.level, roof.roof.spec.id, p);
-      roofParts.push(bought);
-      roofMembers++;
-      roofKg += bought.kg();
+    for (roof in this.roofs) {
+      for (p in roof.parts) {
+        final bought = new BoughtRoofPart(roof.roof.spec.level, roof.roof.spec.id, p);
+        roofParts.push(bought);
+        roofMembers++;
+        roofKg += bought.kg();
+      }
     }
     final groups:Map<String, PartFamily> = [];
     for (part in parts) {
@@ -173,7 +179,9 @@ class ManufacturingAudit {
       if (match == null) {
         groups.set(candidate.pattern, candidate);
         families.push(candidate);
-      } else match.parts.push(part);
+      } else {
+        match.parts.push(part);
+      }
       members++;
       kg += part.entry.member.length * candidate.kgPerMetre / 1000;
       blanks.set(candidate.blank, (blanks.get(candidate.blank) ?? 0) + 1);
@@ -205,7 +213,9 @@ class ManufacturingAudit {
           distance = change + shift;
         }
       }
-      if (best != null) options.push(best);
+      if (best != null) {
+        options.push(best);
+      }
       else {
         pool.push(family);
         retained.set(family.setup, pool);
@@ -218,11 +228,13 @@ class ManufacturingAudit {
   public function register():String {
     final out = new StringBuilder();
     out.append("family,copies,storey,host,member,mark,profile,role,flipped,length_mm,gauge_mm,developed_width_mm,blank_copies,stock_kg,operations,tools\n");
-    for (f in families) for (p in f.parts) {
-      final m = p.entry.member;
-      final fields = [p.storey, p.host, m.component.id, m.mark(), m.profile, m.role].map(SteelFraming.quote);
-      out.append('${f.id},${f.parts.length},${fields.join(",")},${m.flipped},${f.length},${round(f.gauge)},${round(f.width)},${blanks.get(f.blank)},'
-        + '${round(m.length*f.kgPerMetre/1000)},${f.tools.length},${f.tools.join(";")}\n');
+    for (f in families) {
+      for (p in f.parts) {
+        final m = p.entry.member;
+        final fields = [p.storey, p.host, m.component.id, m.mark(), m.profile, m.role].map(SteelFraming.quote);
+        out.append('${f.id},${f.parts.length},${fields.join(",")},${m.flipped},${f.length},${round(f.gauge)},${round(f.width)},${blanks.get(f.blank)},'
+          + '${round(m.length*f.kgPerMetre/1000)},${f.tools.length},${f.tools.join(";")}\n');
+      }
     }
     return out.toString();
   }

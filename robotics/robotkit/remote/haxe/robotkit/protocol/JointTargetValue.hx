@@ -7,7 +7,7 @@ package robotkit.protocol;
   @:id(2) public var mode:Int;
   @:id(3) public var target:Float;
 
-  public function new(?joint:Int = 0, ?mode:Int = 1, ?target:Float = 0.0) {
+  public function new(joint:Int = 0, mode:Int = 1, target:Float = 0.0) {
     this.joint = joint;
     this.mode = mode;
     this.target = target;

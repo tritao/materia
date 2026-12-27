@@ -15,7 +15,9 @@ class CabinetBackplateCell {
     var def = scene.assemblyDefinition;
     if (def == null) throw "Backplate cell lost its CAD assembly";
     var state = new AssemblyState(def, scene.assemblyState);
-    for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
+    for (id in product.modules) {
+      if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
+    }
     return {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,

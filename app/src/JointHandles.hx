@@ -64,13 +64,13 @@ class JointHandles implements std.Disposable {
 
   final session:ProjectDocumentSession;
   final project:RecipeProject;
-  final preview:Null<PlacementPreview>->Void;
+  final preview:(Null<PlacementPreview>) -> Void;
   final surface = new DrawingSurface();
   var drag:Null<JointDrag>;
   /** Painting asks for the axis every frame, and reading it copies the published definition. */
   var cached:Null<{view:RecipeProjection, joint:String, axis:Null<JointAxis>}>;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<PlacementPreview>->Void) {
+  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:(Null<PlacementPreview>) -> Void) {
     this.session = session;
     this.project = project;
     this.preview = preview;
@@ -107,12 +107,18 @@ class JointHandles implements std.Disposable {
     if (published == null) return null;
     final component = definition.occurrences.find(occurrence -> occurrence.id == published.parent);
     if (component == null) return null;
-    for (owner in definition.definitions) if (owner.id == component.definition)
-      for (connector in owner.connectors) if (connector.name == published.parentConnector) {
-      final frame = AssemblyFrames.compose(new AssemblyState(definition, view.state()).worldPose(published.parent),
-        connector.frame);
-      final z = AssemblyFrames.transformVector(frame, 0, 0, 1);
-      return {point: [frame.x / 1000, frame.y / 1000, frame.z / 1000], direction: [z.x, z.y, z.z]};
+    for (owner in definition.definitions) {
+      if (owner.id == component.definition) {
+        for (connector in owner.connectors) {
+          if (connector.name == published.parentConnector) {
+            final frame = AssemblyFrames.compose(new AssemblyState(definition,
+              view.state()).worldPose(published.parent),
+              connector.frame);
+            final z = AssemblyFrames.transformVector(frame, 0, 0, 1);
+            return {point: [frame.x / 1000, frame.y / 1000, frame.z / 1000], direction: [z.x, z.y, z.z]};
+          }
+        }
+      }
     }
     return null;
   }
@@ -148,7 +154,9 @@ class JointHandles implements std.Disposable {
       final at = screen(camera, width, height, p);
       if (at != null) points.push(at);
     }
-    if (joint.prismatic) for (end in [-1, 1]) add(onLine(axis, center, end * arrowPixels * scale));
+    if (joint.prismatic) {
+      for (end in [-1, 1]) add(onLine(axis, center, end * arrowPixels * scale));
+    }
     else {
       final d = axis.direction;
       // An edge-on ring has no usable angle.
@@ -204,7 +212,9 @@ class JointHandles implements std.Disposable {
     final center = [item.x, item.y, item.z];
     final points = outline(joint, axis, center, camera, width, height);
     var hit = false;
-    for (i in 1...points.length) if (distance(x, y, points[i - 1], points[i]) < 9) hit = true;
+    for (i in 1...points.length) {
+      if (distance(x, y, points[i - 1], points[i]) < 9) hit = true;
+    }
     if (!hit) return false;
     final start = coordinate(joint, axis, center, camera, width, height, x, y);
     if (start == null) return false;
@@ -269,9 +279,11 @@ class JointHandles implements std.Disposable {
     if (active.input != "") {
       if (!canAccept()) return;
       target = typed(active.input);
-    } else if (active.pointerDelta != 0) target = JointControls.clamp(active.joint,
-      active.step > 0 ? Math.round((initial + active.pointerDelta) / active.step) * active.step
-      : initial + active.pointerDelta.roundTo(1));
+    } else if (active.pointerDelta != 0) {
+      target = JointControls.clamp(active.joint,
+        active.step > 0 ? Math.round((initial + active.pointerDelta) / active.step) * active.step
+        : initial + active.pointerDelta.roundTo(1));
+    }
     if (target == active.value) return;
     active.value = target;
     final direction = active.axis.direction;
@@ -295,7 +307,9 @@ class JointHandles implements std.Disposable {
     drag = null;
     preview(null);
     if (!commit || !valid || active.base != project.current.source || selected()?.id != active.joint.id
-      || active.value == active.joint.value) return;
+      || active.value == active.joint.value) {
+      return;
+    }
     switch project.apply(active.base, JointControls.setValue(active.base, active.joint, active.value)) {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
@@ -320,8 +334,10 @@ class JointHandles implements std.Disposable {
     path.moveTo(points[0].x, points[0].y);
     for (i in 1...points.length) path.lineTo(points[i].x, points[i].y);
     canvas.strokeTransient(path.build(), color, active == null ? 3 : 5);
-    if (joint.prismatic) for (end in points)
-      canvas.fillRoundedRect(new haxeon.ui.Rect(end.x - 5, end.y - 5, 10, 10), 5, color);
+    if (joint.prismatic) {
+      for (end in points)
+        canvas.fillRoundedRect(new haxeon.ui.Rect(end.x - 5, end.y - 5, 10, 10), 5, color);
+    }
     final anchor = screen(camera, width, height, onLine(axis, center));
     if (anchor == null) return;
     final unit = joint.prismatic ? " mm" : "°";

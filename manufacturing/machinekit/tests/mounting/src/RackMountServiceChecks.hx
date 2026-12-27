@@ -27,7 +27,9 @@ class RackMountServiceChecks {
       bend:Float):Feature {
     var elbow = maximum - radius;
     if (bend < radius
-      || elbow - bend < driveTop + 0.01) throw "Short key bend enters the drive head; choose a longer leg";
+      || elbow - bend < driveTop + 0.01) {
+      throw "Short key bend enters the drive head; choose a longer leg";
+    }
     var stem = b.cylinderZ(radius, driveTop, elbow);
     var arm = b.placeFrame(b.cylinder(radius, 80),
       machinekit.assembly.AxisBuilder.orient(0, 0, elbow, [1.0, 0, 0], [0.0, sign, 0]));
@@ -41,8 +43,8 @@ class RackMountServiceChecks {
     return b.unionAll([stem, arm, corner]);
   }
   /** Purpose-sized thin open spanner envelope; opening follows the same
-  * nominal hex profile as the part. Confirm a purchased tool fits these bounds,
-  * or cut the stated plate tool before commissioning. */
+   * nominal hex profile as the part. Confirm a purchased tool fits these bounds,
+   * or cut the stated plate tool before commissioning. */
   static function recordSpanner(b:DocumentBuilder, af:Float, thickness:Float, z:Float):Feature {
     var outer = af / 2 + 4.2;
     var handle = b.translate(b.block(10.4, 90, thickness), 0, -45, z);
@@ -64,7 +66,7 @@ class RackMountServiceChecks {
       chainPoses:Array<std.json.JsonValue> = [];
     PosedParts.scope(cache -> {
       function tool(id:String,
-          build:DocumentBuilder->Feature,
+          build:(DocumentBuilder) -> Feature,
           pose:materia.assembly.AssemblyRecord.AssemblyFrame,
           axis:String,
           ?movingMember:String):Array<ToolClash> {
@@ -89,21 +91,23 @@ class RackMountServiceChecks {
             var chainBinding:Null<machinekit.motion.CableChain> = null,
               chainPosition = 0.0,
               chainBox:Null<PartBox> = null;
-            for (binding in machine.cableChainBindings) if (binding.member == m.id) {
-              var position = state.joint(binding.axis) + binding.positionOffset, key = m.id + ":" + position;
-              if (!chainBoxes.exists(key)) {
-                var routed = binding.chain.geometryAt(position);
-                chainBoxes.set(key, PosedParts.boxOf(routed));
-                routed.close();
-                chainPoses.push(materia.project.CanonicalJson.toJsonValue({
-                  member: m.id,
-                  axis: binding.axis,
-                  positionMm: position
-                }));
+            for (binding in machine.cableChainBindings) {
+              if (binding.member == m.id) {
+                var position = state.joint(binding.axis) + binding.positionOffset, key = m.id + ":" + position;
+                if (!chainBoxes.exists(key)) {
+                  var routed = binding.chain.geometryAt(position);
+                  chainBoxes.set(key, PosedParts.boxOf(routed));
+                  routed.close();
+                  chainPoses.push(materia.project.CanonicalJson.toJsonValue({
+                    member: m.id,
+                    axis: binding.axis,
+                    positionMm: position
+                  }));
+                }
+                chainBinding = binding.chain;
+                chainPosition = position;
+                chainBox = chainBoxes.get(key);
               }
-              chainBinding = binding.chain;
-              chainPosition = position;
-              chainBox = chainBoxes.get(key);
             }
             var bounds = if (chainBinding != null && chainBox != null) PosedParts.carried(chainBox, at)
               else cache.box(m.component, at);
@@ -116,24 +120,30 @@ class RackMountServiceChecks {
             common.close();
             part.close();
             tested++;
-            if (volume > 0.001) clashes.push({
-              tool: id,
-              other: m.id,
-              axis: axis,
-              parkMm: park,
-              intersectionMm3: volume
-            });
+            if (volume > 0.001) {
+              clashes.push({
+                tool: id,
+                other: m.id,
+                axis: axis,
+                parkMm: park,
+                intersectionMm3: volume
+              });
+            }
           }
         }
         return clashes;
       }
-      for (m in members) if ((m.component is RectTubeMember)) {
-        var tube = cast(m.component, RectTubeMember);
-        for (h in tube.drilling) if (h.id.endsWith("-cassette-entry")) {
-          rows = rows.concat(tool(h.id,
-            b -> b.cylinderZ(11.82, -100, 0.2),
-            F.compose(machine.zeroPose(m.id), h.frame),
-            h.id.startsWith("rackMountX") ? "x" : "y"));
+      for (m in members) {
+        if ((m.component is RectTubeMember)) {
+          var tube = cast(m.component, RectTubeMember);
+          for (h in tube.drilling) {
+            if (h.id.endsWith("-cassette-entry")) {
+              rows = rows.concat(tool(h.id,
+                b -> b.cylinderZ(11.82, -100, 0.2),
+                F.compose(machine.zeroPose(m.id), h.frame),
+                h.id.startsWith("rackMountX") ? "x" : "y"));
+            }
+          }
         }
       }
       for (m in members) {
@@ -144,13 +154,15 @@ class RackMountServiceChecks {
           if (screw.diameter == 3) continue; // cassette cover is serviced on the bench
           af = screw.spec.socketSize;
           driveTop = screw.spec.headHeight;
-          maximum = driveTop - screw.spec.socketDepth + (m.id.indexOf("WebBolt") >= 0 ? 12 : 16);
+          maximum = driveTop - screw.spec.socketDepth + (m.id.contains("WebBolt") ? 12 : 16);
         } else if ((m.component is SocketSetScrew)) {
           var screw = cast(m.component, SocketSetScrew);
           af = screw.socketSize;
           driveTop = 0;
           maximum = -screw.socketDepth + (af <= 2 ? 10 : 12);
-        } else continue;
+        } else {
+          continue;
+        }
         var axis = m.id.startsWith("rackMountX") || m.id.startsWith("pinionX") ? "x" : "y";
         var moving = m.id.startsWith("pinion") ? m.id : null;
         var radius = af / Math.sqrt(3) + 0.1,
@@ -169,51 +181,55 @@ class RackMountServiceChecks {
         }
         var negative = tool(m.id + "-key-negative", b -> recordKey(b, radius, driveTop, maximum, -1, bend),
           machine.zeroPose(m.id), axis, moving);
-        if (negative.length == 0) selected.push(materia.project.CanonicalJson.toJsonValue({
-          id: m.id,
-          handleDirection: -1,
-          afMm: af,
-          maximumProjectionMm: maximum,
-          maximumBendCentrelineRadiusMm: bend
-        }));
+        if (negative.length == 0) {
+          selected.push(materia.project.CanonicalJson.toJsonValue({
+            id: m.id,
+            handleDirection: -1,
+            afMm: af,
+            maximumProjectionMm: maximum,
+            maximumBendCentrelineRadiusMm: bend
+          }));
+        }
         else {
           rows = rows.concat(positive);
           rows = rows.concat(negative);
         }
       }
-      for (m in members) if (m.id.endsWith("SpringAdjuster") || m.id.endsWith("SpringAdjusterNut")) {
-        var adjuster = m.id.endsWith("SpringAdjuster");
-        var af = adjuster
-          ? machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster.WRENCH_AF : cast(m.component,
-          HexNut).spec.acrossFlats;
-        var height = adjuster
-          ? machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster.HEAD_HEIGHT : cast(m.component,
-          HexNut).spec.height;
-        var thickness = adjuster ? 3.0 : 5.0,
-          z = (height - thickness) / 2,
-          axis = m.id.startsWith("pinionX") ? "x" : "y";
-        var all:Array<ToolClash> = [], passed = false;
-        for (turn in 0...4) {
-          var angle = turn * Math.PI / 2, c = Math.cos(angle), v = Math.sin(angle);
-          var turnFrame = F.fromRotationMatrix(0, 0, 0, [c, -v, 0, v, c, 0, 0, 0, 1]);
-          var clashes = tool(m.id + "-spanner-" + turn,
-            b -> b.placeFrame(recordSpanner(b, af, thickness, z), turnFrame),
-            machine.zeroPose(m.id), axis, m.id);
-          if (clashes.length == 0) {
-            spanners.push(materia.project.CanonicalJson.toJsonValue({
-              id: m.id,
-              quarterTurn: turn,
-              afMm: af,
-              thicknessMm: thickness,
-              outerHeadRadiusMm: af / 2 + 4.2,
-              handleLengthMm: 90
-            }));
-            passed = true;
-            break;
+      for (m in members) {
+        if (m.id.endsWith("SpringAdjuster") || m.id.endsWith("SpringAdjusterNut")) {
+          var adjuster = m.id.endsWith("SpringAdjuster");
+          var af = adjuster
+            ? machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster.WRENCH_AF : cast(m.component,
+            HexNut).spec.acrossFlats;
+          var height = adjuster
+            ? machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster.HEAD_HEIGHT : cast(m.component,
+            HexNut).spec.height;
+          var thickness = adjuster ? 3.0 : 5.0,
+            z = (height - thickness) / 2,
+            axis = m.id.startsWith("pinionX") ? "x" : "y";
+          var all:Array<ToolClash> = [], passed = false;
+          for (turn in 0...4) {
+            var angle = turn * Math.PI / 2, c = Math.cos(angle), v = Math.sin(angle);
+            var turnFrame = F.fromRotationMatrix(0, 0, 0, [c, -v, 0, v, c, 0, 0, 0, 1]);
+            var clashes = tool(m.id + "-spanner-" + turn,
+              b -> b.placeFrame(recordSpanner(b, af, thickness, z), turnFrame),
+              machine.zeroPose(m.id), axis, m.id);
+            if (clashes.length == 0) {
+              spanners.push(materia.project.CanonicalJson.toJsonValue({
+                id: m.id,
+                quarterTurn: turn,
+                afMm: af,
+                thicknessMm: thickness,
+                outerHeadRadiusMm: af / 2 + 4.2,
+                handleLengthMm: 90
+              }));
+              passed = true;
+              break;
+            }
+            all = all.concat(clashes);
           }
-          all = all.concat(clashes);
+          if (!passed) rows = rows.concat(all);
         }
-        if (!passed) rows = rows.concat(all);
       }
     });
     std.fs.Files.writeText('build/router-mount-implementation/service-' + bed.toInt() + '.json',

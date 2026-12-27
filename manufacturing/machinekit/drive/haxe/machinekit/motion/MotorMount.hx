@@ -39,9 +39,9 @@ typedef MotorMountSpec = {
   var reference:String;
   var family:String;
   /**
-	 * How it holds the screw: `integrated`, its own fixed bearing pair in its rear block; `seat`, a pocket a separate
-	 * flange support bolts into (`acceptsSupport`); `module`, the end body of a linear module.
-	 */
+   * How it holds the screw: `integrated`, its own fixed bearing pair in its rear block; `seat`, a pocket a separate
+   * flange support bolts into (`acceptsSupport`); `module`, the end body of a linear module.
+   */
   var construction:String;
   var acceptsSupport:Null<String>;
   var face:Float;
@@ -87,7 +87,7 @@ typedef MotorMountSpec = {
  * published mass. Frame: base at y = 0, motor face at z = 0, the screw running towards +z at the shaft height.
  */
 class MotorMount extends MachineComponent {
-  public static inline var NOMINAL = "nominal";
+  public static inline final NOMINAL = "nominal";
 
   public final spec:MotorMountSpec;
   public final drawing:String;
@@ -108,20 +108,20 @@ class MotorMount extends MachineComponent {
 
   public static function revisions():Array<String> return HzMotionCatalog.revisions().concat(["vallder-rbk-v1"]);
 
-  public static function defaultRevision(model:String):String return rbkModels().indexOf(model)
-    >= 0 ? "vallder-rbk-v1" : HzMotionCatalog.revision();
+  public static function defaultRevision(model:String):String return rbkModels().contains(model)
+    ? "vallder-rbk-v1" : HzMotionCatalog.revision();
 
   public static function of(model:String,
       ?revision:String,
       drawing:String = NOMINAL,
       bearingGrade:String = "unspecified"):MotorMount return new MotorMount(model,
-    revision == null ? defaultRevision(model) : revision,
+    revision ?? defaultRevision(model),
     drawing,
     bearingGrade);
 
   /** The row for `model` at `revision`, with the reviewed CAD's measured interfaces applied where they belong to it. */
   public static function row(model:String,
-      revision:String):MotorMountSpec return rbkModels().indexOf(model) >= 0 ? rbkRow(model,
+      revision:String):MotorMountSpec return rbkModels().contains(model) ? rbkRow(model,
     revision) : hzmotionRow(model,
     revision);
 
@@ -138,7 +138,7 @@ class MotorMount extends MachineComponent {
         "integrated";
     };
     // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
-    var reviewed = HzMotionCatalog.cadModels().indexOf(model) >= 0
+    var reviewed = HzMotionCatalog.cadModels().contains(model)
       && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
     var width = s.width;
     var baseHoles:Array<MotorMountHole> = [for (h in s.baseHoles) {
@@ -235,7 +235,9 @@ class MotorMount extends MachineComponent {
         entry;
       }];
     });
-    for (entry in interfaces) if (entry.string("model") == model && entry.string("revision") == revision) return entry;
+    for (entry in interfaces) {
+      if (entry.string("model") == model && entry.string("revision") == revision) return entry;
+    }
     throw "Unknown pinned RBK interface revision";
   }
 
@@ -336,10 +338,17 @@ class MotorMount extends MachineComponent {
 
   function new(model:String, revision:String, drawing:String, bearingGrade:String) {
     var s = row(model, revision);
-    if (drawings(s).indexOf(drawing) < 0) throw 'No "$drawing" drawing of motor mount $model';
-    if (["unspecified", "C3", "C4", "C5"].indexOf(bearingGrade) < 0) throw "Unknown bearing grade";
+    if (!drawings(s).contains(drawing)) throw 'No "$drawing" drawing of motor mount $model';
+    if ((switch bearingGrade {
+      case "unspecified" | "C3" | "C4" | "C5": false;
+      default: true;
+    })) {
+      throw "Unknown bearing grade";
+    }
     if (bearingGrade != "unspecified"
-      && (s.family == "A" || s.maker != "HZMotion")) throw "Part has no selectable fixed-end bearing grade";
+      && (s.family == "A" || s.maker != "HZMotion")) {
+      throw "Part has no selectable fixed-end bearing grade";
+    }
     super('${s.maker.toUpperCase()}-$model' + (bearingGrade == "unspecified" ? "" : '-$bearingGrade'),
       '${s.maker} $model motor mount',
       "unspecified");
@@ -359,17 +368,25 @@ class MotorMount extends MachineComponent {
     addConnector("motor", Mount, F.axial(0, h, 0));
     addConnector("shaftAxis", Axis, F.axial(0, h, 0));
     // The fixed bearing pair's centre on the screw axis, where the CAD is measured.
-    if (s.bearingCentreZ != null && s.construction == "integrated") addConnector("bearingAxis", Axis,
-      F.axial(0, h, s.bearingCentreZ));
-    for (i in 0...s.motorBolts.length) addConnector('motorBolt${i + 1}',
-      Face,
-      F.axial(s.motorBolts[i].x, h + s.motorBolts[i].y, 0));
-    for (i in 0...s.baseHoles.length) addConnector('baseBolt${i + 1}',
-      Face,
-      F.alongY(s.baseHoles[i].x, 0, s.baseHoles[i].z, 0, 1, 0));
-    for (i in 0...s.auxiliaryHoles.length) addConnector('baseAux${i + 1}',
-      Face,
-      F.alongY(s.auxiliaryHoles[i].x, 0, s.auxiliaryHoles[i].z, 0, 1, 0));
+    if (s.bearingCentreZ != null && s.construction == "integrated") {
+      addConnector("bearingAxis", Axis,
+        F.axial(0, h, s.bearingCentreZ));
+    }
+    for (i in 0...s.motorBolts.length) {
+      addConnector('motorBolt${i + 1}',
+        Face,
+        F.axial(s.motorBolts[i].x, h + s.motorBolts[i].y, 0));
+    }
+    for (i in 0...s.baseHoles.length) {
+      addConnector('baseBolt${i + 1}',
+        Face,
+        F.alongY(s.baseHoles[i].x, 0, s.baseHoles[i].z, 0, 1, 0));
+    }
+    for (i in 0...s.auxiliaryHoles.length) {
+      addConnector('baseAux${i + 1}',
+        Face,
+        F.alongY(s.auxiliaryHoles[i].x, 0, s.auxiliaryHoles[i].z, 0, 1, 0));
+    }
     if (s.shoulderZ != null) addConnector("screwShoulder", Axis, F.axial(0, h, s.shoulderZ));
     if (s.family == "A") addConnector("fixedSupport", Mount, F.alongY(0, h, s.rearEnd, 0, 0, -1));
   }
@@ -407,8 +424,9 @@ class MotorMount extends MachineComponent {
   override public function massProperties(detail:ComponentDetail = Preview):MassProperties {
     var published = spec.massKg;
     if (published
-      == null)
+      == null) {
       throw 'Published assembly mass unavailable for $model; do not assign a homogeneous material to its bearings';
+    }
     // Catalogue mass, with the nominal drawing's centroid; no inertia declaration.
     var p = nominalSolid();
     try {
@@ -423,15 +441,14 @@ class MotorMount extends MachineComponent {
   }
 
   /** Axial rigidity of the integrated fixed bearing pair, N/mm: the catalogue-typical assumed value (the maker publishes none); null for a mount without one. */
-  public function axialStiffness():Null<Float> return spec.construction == "integrated"
-    && spec.bearingCentreZ != null ? LeadScrew.SUPPORT_BEARING_STIFFNESS : null;
+  public function axialStiffness():Null<Float> return (spec.construction == "integrated"
+    && spec.bearingCentreZ != null) ? LeadScrew.SUPPORT_BEARING_STIFFNESS : null;
 
   /** The seat the mount's base holes tap into: where its feet stand, y = 0 in the mount's frame. */
-  override public function mountingFace():Null<machinekit.component.MountingFace> return machinekit.component
-    .MountingFace
+  override public function mountingFace():Null<machinekit.component.MountingFace> return machinekit.component.MountingFace
     .tappedFoot([for (hole in spec.baseHoles) {x: hole.x, z: hole.z, diameter: hole.diameter}], 0);
 
-  /**
+  /*
    * The faces the mount is bolted by. `motor`: the flange face the servo's flange screws thread into (the row's bolt pattern, thread
    * and measured thread depth, in the mount's material). `foot`: the base holes, clearance holes the screws pass, bearing on the
    * bolt seat where the reviewed CAD measured it (none otherwise: a mount whose seat is not measured is not derived).
@@ -555,9 +572,10 @@ class MotorMount extends MachineComponent {
     var web = (s.width - s.rearWidth) / 2;
     if (s.construction != "integrated" || s.family == "RBK" || !(web > 0)) web = 8;
     var inner = s.width / 2 - web;
-    for (k => side in [-1, 1])
+    for (k => side in [-1, 1]) {
       pieces.push(b.label(block(web, 0, s.construction == "module" ? 10 : 24, s.flange, s.length,
         side * (inner + web / 2)), 'Web ${k + 1}'));
+    }
     pieces.push(b.label(block(s.rearWidth, 0, s.rearHeight, s.rearStart, s.rearEnd), "Rear block"));
     var up = Vector.Z(), axis = new Vector(0, h, 0);
     var tools:Array<cadkit.parametric.Feature> = [
@@ -572,7 +590,7 @@ class MotorMount extends MachineComponent {
     }
     var thread = Float.parse(s.thread == "" ? "" : s.thread.slice(s.thread.indexAfter(s.thread.startIndex())).trim())
       .unwrapOr(Float.NaN),
-      root = s.threadRootRadius != null ? s.threadRootRadius : thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65;
+      root = s.threadRootRadius ?? (thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65);
     for (k => bolt in s.motorBolts) {
       tools.push(b.cylinderAlong(new Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));
       labels.push('bolt ${k + 1}');
@@ -604,7 +622,7 @@ class MotorMount extends MachineComponent {
     ], v -> {
       var model = v.token("model"), revision = v.token("revision");
       // A revision belongs to one maker's tables; the default follows the model.
-      if ((rbkModels().indexOf(model) >= 0) != (revision == "vallder-rbk-v1")) revision = defaultRevision(model);
+      if ((rbkModels().contains(model)) != (revision == "vallder-rbk-v1")) revision = defaultRevision(model);
       var mount = new MotorMount(model, revision, v.token("geometry"), v.token("bearingGrade")) {
         footPinned = v.boolean("footPinned"),
         footSpacer = v.number("footSpacer")

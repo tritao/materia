@@ -33,7 +33,7 @@ private struct PendingCollisionEdge {
  */
 class CollisionPlannerSpace implements BoxClearanceSpace {
   /** Bound world-pose buffers and visit deep halves before expanding every edge. */
-  static inline var EDGE_BATCH_STATES:Int = 64;
+  static inline final EDGE_BATCH_STATES:Int = 64;
   static inline final MAX_BATCH_POSES = 8388608;
   public final bodies:ModelBodies;
   public final build:CollisionBuild;
@@ -79,8 +79,12 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var model = bodies.model;
     bodyLower = [for (dof in 0...model.dofCount()) model.dofLower[dof]];
     bodyUpper = [for (dof in 0...model.dofCount()) model.dofUpper[dof]];
-    for (d in 0...build.bodies.length) if (build.bodies[d]
-      != d) throw "A collision planner space needs a world built from its description alone";
+    for (d in 0...build.bodies.length) {
+      if (build.bodies[d]
+        != d) {
+        throw "A collision planner space needs a world built from its description alone";
+      }
+    }
     rigidWorld = build.world as? collisionkit.RigidMotionCollisionWorld;
     relativeWorld = build.world as? collisionkit.RelativeMotionCollisionWorld;
     rigidGroups = [for (_ in 0...build.bodies.length) 0];
@@ -94,21 +98,23 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     }
     if (relativeWorld != null) {
       var relative = new kinematicskit.RelativeMotionReach(model), n = model.dofCount();
-      for (i in 0...all.length) for (j in i + 1...all.length) {
-        var a = build.bodies[all[i]], b = build.bodies[all[j]];
-        var row = rigidGroups[a] == rigidGroups[b]
-          ? [for (_ in 0...n) 0.0]
-          : relative.coefficients(modelBody[i], radius[i], modelBody[j], radius[j]);
-        var useful = false;
-        for (k in 0...n) {
-          var independent = reach.distance[modelBody[i] * n + k] + reach.angular[modelBody[i] * n + k] * radius[i]
-            + reach.distance[modelBody[j] * n + k] + reach.angular[modelBody[j] * n + k] * radius[j];
-          if (row[k] < independent) useful = true;
-        }
-        if (useful) {
-          relativePairs.push(a);
-          relativePairs.push(b);
-          relativeCoefficients.push(row);
+      for (i in 0...all.length) {
+        for (j in i + 1...all.length) {
+          var a = build.bodies[all[i]], b = build.bodies[all[j]];
+          var row = rigidGroups[a] == rigidGroups[b]
+            ? [for (_ in 0...n) 0.0]
+            : relative.coefficients(modelBody[i], radius[i], modelBody[j], radius[j]);
+          var useful = false;
+          for (k in 0...n) {
+            var independent = reach.distance[modelBody[i] * n + k] + reach.angular[modelBody[i] * n + k] * radius[i]
+              + reach.distance[modelBody[j] * n + k] + reach.angular[modelBody[j] * n + k] * radius[j];
+            if (row[k] < independent) useful = true;
+          }
+          if (useful) {
+            relativePairs.push(a);
+            relativePairs.push(b);
+            relativeCoefficients.push(row);
+          }
         }
       }
     }
@@ -125,7 +131,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     if (reference.length != dimension()) throw "Held collision state has the wrong model dimension";
     for (i in 0...reference.length) {
       if (!Math.isFinite(reference[i])) throw "Held collision state must be finite";
-      if (active.indexOf(i) < 0) {
+      if (!active.contains(i)) {
         bodyLower[i] = reference[i];
         bodyUpper[i] = reference[i];
       }
@@ -161,10 +167,12 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var result = [for (_ in 0...count) true];
     // Pending halves: edge index, start, end, depth.
     var pending:Array<PendingCollisionEdge> = [];
-    for (e in 0...count) pending.push(new PendingCollisionEdge(edge: e,
-      a: edges.slice(2 * e * n, (2 * e + 1) * n),
-      b: edges.slice((2 * e + 1) * n, (2 * e + 2) * n),
-      depth: 0));
+    for (e in 0...count) {
+      pending.push(new PendingCollisionEdge(edge: e,
+        a: edges.slice(2 * e * n, (2 * e + 1) * n),
+        b: edges.slice((2 * e + 1) * n, (2 * e + 2) * n),
+        depth: 0));
+    }
     var worldBodies = build.bodies.length;
     var all = bodies.all();
     // Respect the native per-array limit even for unusually large worlds.
@@ -188,9 +196,11 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
         appendWorld(middle, poses);
         var offset = inflation.length;
         for (_ in 0...worldBodies) inflation.push(0.0);
-        for (i in 0...all.length) inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i],
-          radius[i],
-          travel);
+        for (i in 0...all.length) {
+          inflation[offset + build.bodies[all[i]]] = reach.bound(modelBody[i],
+            radius[i],
+            travel);
+        }
         appendRelative(travel);
       }
       queries += live.length;
@@ -207,8 +217,10 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
           var state = middles[flagged[i]].copy();
           blockedState = state;
           violation(state);
-          if (!real[i]) lastViolation = build.world.violation(margins,
-            inflation.slice(flagged[i] * worldBodies, (flagged[i] + 1) * worldBodies));
+          if (!real[i]) {
+            lastViolation = build.world.violation(margins,
+              inflation.slice(flagged[i] * worldBodies, (flagged[i] + 1) * worldBodies));
+          }
           result[p.edge] = false;
           continue;
         }
@@ -222,7 +234,9 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   public function boxesClear(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool> {
     var n = dimension();
     if (centres == null || halfWidths == null || centres.length != count * n
-      || halfWidths.length != count * n) throw "Collision planner boxes have the wrong dimension";
+      || halfWidths.length != count * n) {
+      throw "Collision planner boxes have the wrong dimension";
+    }
     if (count == 0) return [];
     var worldBodies = build.bodies.length, all = bodies.all();
     var poses = poseBuffer, inflation = inflationBuffer;
@@ -233,7 +247,9 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       var travel = [for (k in 0...n) {
         var half = halfWidths[box * n + k];
         if (!(half >= 0.0)
-          || !Math.isFinite(half)) throw "Collision planner box half widths must be finite and nonnegative";
+          || !Math.isFinite(half)) {
+          throw "Collision planner box half widths must be finite and nonnegative";
+        }
         half * (1 + 1e-9) + 1e-12;
       }];
       appendWorld(centres.slice(box * n, (box + 1) * n), poses);
@@ -250,7 +266,9 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   function appendRelative(travel:Array<Float>):Void {
     for (row in relativeCoefficients) {
       var value = 0.0;
-      for (k in 0...travel.length) if (travel[k] != 0) value += row[k] * travel[k];
+      for (k in 0...travel.length) {
+        if (travel[k] != 0) value += row[k] * travel[k];
+      }
       relativeBuffer.push(value);
     }
   }

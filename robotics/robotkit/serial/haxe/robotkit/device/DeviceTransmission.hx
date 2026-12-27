@@ -25,7 +25,9 @@ class DeviceTransmission {
         offset = zero;
     }
     function indexOf(id:String):Int {
-      for (index in 0...model.joints.length) if (model.joints[index].id == id) return index;
+      for (index in 0...model.joints.length) {
+        if (model.joints[index].id == id) return index;
+      }
       throw 'Device actuator "${actuator.id}" follows missing joint "$id"';
     }
     var original = new DeviceTransmissionMapping(jointIndex: indexOf(target), ratio:, offset:, singleLeader: false);
@@ -34,8 +36,10 @@ class DeviceTransmission {
       if (visited.exists(target)) throw 'Device transmission cycle at "$target"';
       visited.set(target, true);
       var terms = [for (coupling in model.couplings) if (coupling.follower == target) coupling];
-      if (terms.length == 0) return new DeviceTransmissionMapping(jointIndex: indexOf(target), ratio:, offset:,
-        singleLeader: true);
+      if (terms.length == 0) {
+        return new DeviceTransmissionMapping(jointIndex: indexOf(target), ratio:, offset:,
+          singleLeader: true);
+      }
       // A sum cannot be represented by RKD6's one-coordinate channel. Preserve the
       // original shaft coordinate; the native compiler evaluates its coupling sum.
       if (terms.length != 1) return original;
@@ -45,7 +49,9 @@ class DeviceTransmission {
       offset = (offset - term.offset) / term.ratio;
       ratio *= term.ratio;
       if (!Math.isFinite(ratio) || ratio == 0
-        || !Math.isFinite(offset)) throw 'Device transmission for "${actuator.id}" must be finite and nonzero';
+        || !Math.isFinite(offset)) {
+        throw 'Device transmission for "${actuator.id}" must be finite and nonzero';
+      }
       target = term.leader;
     }
     return original;

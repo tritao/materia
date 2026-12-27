@@ -124,12 +124,14 @@ function linePlan(text:String):Plan {
   final data = archkit.SurveyImport.read(building, text, "/private/site.dxf").unwrap();
   final layers = (data.drawing ?? throw new Exception("No DXF")).layers;
   data.units = "cm";
-  for (item in layers) item.role = switch item.name {
-    case "LIMIT": "boundary";
-    case "LEVELS": "contours";
-    case "MARKS": "points";
-    default: "ignore";
-  };
+  for (item in layers) {
+    item.role = switch item.name {
+      case "LIMIT": "boundary";
+      case "LEVELS": "contours";
+      case "MARKS": "points";
+      default: "ignore";
+    };
+  }
   final mapped = Survey.prepare(data).unwrap();
   final site = measured(mapped);
   Expect.equal(site.areaM2, 24.0);

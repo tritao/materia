@@ -90,9 +90,12 @@ class ProjectDocument {
       ofAssembly(edited, presentationOf(next));
     case Definition: ofDefinition(next, presentationOf(next));
     case Scene(scene):
-      for (component in next.definitions) if (!definition.definitions.exists(item -> item.id == component.id)
-        && !scene.parts.exists(part -> part.id == component.id))
-        return Err(CommandError("no_geometry", 'The scene has no part for the component "${component.id}"'));
+      for (component in next.definitions) {
+        if (!definition.definitions.exists(item -> item.id == component.id)
+          && !scene.parts.exists(part -> part.id == component.id)) {
+          return Err(CommandError("no_geometry", 'The scene has no part for the component "${component.id}"'));
+        }
+      }
       final state = scene.assemblyState;
       create(Scene(scene with {
         assemblyDefinition: next, assemblyState: state == null ? null : state with {
@@ -151,15 +154,18 @@ class ProjectDocument {
   public function withVisibility(id:String, visible:Bool):Result<ProjectDocument, CommandError> {
     final current = try occurrence(id);
     if ((current.visible != false) == visible) return Ok(this);
-    if (!definition.occurrences.exists(item -> item.id == id))
+    if (!definition.occurrences.exists(item -> item.id == id)) {
       return Err(CommandError("nested_occurrence", 'Occurrence "$id" belongs to a nested assembly',
         "Change the occurrence of that assembly instead"));
+    }
     switch origin {
       case Hxon(assembly):
         final inputs = assembly.data.occurrence.copy();
-        for (group in assembly.data.group) for (item in group.occurrence) inputs.push(item);
+        for (group in assembly.data.group) {
+          for (item in group.occurrence) inputs.push(item);
+        }
         final input = inputs.find(item -> (item.id ?? item.header.labels[0]) == id);
-        final block = input == null ? null : input.header.id;
+        final block = input?.header?.id;
         if (block == null)
           return Err(CommandError("unidentified_block", 'The source block of "$id" needs a #id to be edited'));
         final edited = try assembly.setField(block, "visible", visible ? "true" : "false")

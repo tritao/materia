@@ -54,7 +54,9 @@ class PassiveDynamicsReview {
           harness.step();
           if (step % stride == 0 || step == count - 1) {
             var snapshot = robot.snapshot(), q = snapshot.q.toArray(), velocity = snapshot.dq.toArray();
-            for (value in q.concat(velocity)) if (!Math.isFinite(value)) throw "Nonfinite passive state";
+            for (value in q.concat(velocity)) {
+              if (!Math.isFinite(value)) throw "Nonfinite passive state";
+            }
             var maxVelocity = 0.0;
             for (value in velocity) maxVelocity = Math.max(maxVelocity, Math.abs(value));
             samples.push(StudyReport.row([

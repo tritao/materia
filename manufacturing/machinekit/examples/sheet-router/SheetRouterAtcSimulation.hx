@@ -225,7 +225,9 @@ class SheetRouterAtcSimulation {
     if (assembly == null || state == null || clearance == null) return;
     var step = measuring != 0 ? 1.0 : geometryStepMm;
     if (!force && Math.isFinite(lastQ[0]) && distance(lastQ, q) < step
-      && Math.abs(lastCover - cover) < 50 && Math.abs(lastShoe - shoe) < 10 && lastOwner == atc.loaded) return;
+      && Math.abs(lastCover - cover) < 50 && Math.abs(lastShoe - shoe) < 10 && lastOwner == atc.loaded) {
+      return;
+    }
     state.setJoint("x", q[0]);
     state.setJoint("y", q[1]);
     state.setJoint("z", q[2]);
@@ -271,11 +273,17 @@ class SheetRouterAtcSimulation {
       move(dt);
       var observation = signals();
       atc.tick(now, observation);
-      if (oldLoaded != atc.loaded) for (t in atc.tools) maximumTransferJumpMm = Math.max(maximumTransferJumpMm,
-        distance(root(t.number, oldLoaded), root(t.number, atc.loaded)));
+      if (oldLoaded != atc.loaded) {
+        for (t in atc.tools) {
+          maximumTransferJumpMm = Math.max(maximumTransferJumpMm,
+            distance(root(t.number, oldLoaded), root(t.number, atc.loaded)));
+        }
+      }
       if (maximumTransferJumpMm > 1e-5) throw "Tool body jumped during ownership transfer";
       if (atc.release && (!observation.vfdZeroSpeed || !observation.spindleStopped
-        || observation.airPressurePa < 600000)) throw 'Unsafe drawbar release output: $injected';
+        || observation.airPressurePa < 600000)) {
+        throw 'Unsafe drawbar release output: $injected';
+      }
       checkGeometry(oldLoaded != atc.loaded || (!wasDone && instantDone) || (!wasLatched && probeLatched));
     }
     if (now - startS >= 120) throw 'ATC simulation did not terminate: ' + atc.action;

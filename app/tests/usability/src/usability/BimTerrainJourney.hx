@@ -14,23 +14,23 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
 class BimTerrainJourney {
-  static inline var EXAMPLES = "aec/archkit/examples/";
+  static inline final EXAMPLES = "aec/archkit/examples/";
   /** A studio whose downpipe runs into a channel, on ground without earthworks. */
-  static inline var GARDEN = "roof-to-site.hxon";
+  static inline final GARDEN = "roof-to-site.hxon";
   /** Two rooms on a raft, beside a hollow that no channel reaches. */
-  static inline var DRAINAGE = "site-drainage.hxon";
+  static inline final DRAINAGE = "site-drainage.hxon";
 
-  static inline var TERRAIN = "Import or edit site terrain";
-  static inline var TARGET = "Site, platform or survey point";
-  static inline var LINES = "Edit survey lines";
-  static inline var COMPARE = "Compare surveyed ground with the displayed terrain stage";
-  static inline var RUNOFF = "Show runoff";
-  static inline var GRADE = "Grade site";
-  static inline var LIMIT = "Limit to platform";
-  static inline var EDGE = "Edge treatment";
-  static inline var STAGE = "Terrain stage";
-  static inline var WARNINGS = "Locate warning";
-  static inline var ADD_OUTLET = "Add outlet";
+  static inline final TERRAIN = "Import or edit site terrain";
+  static inline final TARGET = "Site, platform or survey point";
+  static inline final LINES = "Edit survey lines";
+  static inline final COMPARE = "Compare surveyed ground with the displayed terrain stage";
+  static inline final RUNOFF = "Show runoff";
+  static inline final GRADE = "Grade site";
+  static inline final LIMIT = "Limit to platform";
+  static inline final EDGE = "Edge treatment";
+  static inline final STAGE = "Terrain stage";
+  static inline final WARNINGS = "Locate warning";
+  static inline final ADD_OUTLET = "Add outlet";
 
   /** The corners of a second platform south of the studio, in millimetres. */
   static final LAWN = [
@@ -109,7 +109,9 @@ class BimTerrainJourney {
         "Channel length",
         "Survey area",
         "Survey points"
-      ]) bim.checkReached(name, AccessibilityRole.TextField, at);
+      ]) {
+        bim.checkReached(name, AccessibilityRole.TextField, at);
+      }
     });
     UsabilitySuite.check(editor.isOn(RUNOFF, AccessibilityRole.Checkbox), "the example shows its runoff");
     for (raw in ["Outlet IDs", "Channel paths"])

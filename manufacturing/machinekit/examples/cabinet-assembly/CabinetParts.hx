@@ -26,7 +26,9 @@ class CabinetParts extends MachineComponent {
     this.height = height;
     this.holes = holes == null ? [] : [for (hole in holes) {x: hole.x, y: hole.y}];
     bores = [for (hole in this.holes) new CollisionBore(hole.x, hole.y, 1.7)];
-    if (additionalBores != null) for (bore in additionalBores) bores.push(bore);
+    if (additionalBores != null) {
+      for (bore in additionalBores) bores.push(bore);
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("grasp", Face, AssemblyFrames.axial(0, 0, height));
     for (i in 0...this.holes.length) {
@@ -39,17 +41,23 @@ class CabinetParts extends MachineComponent {
   /** Authored solids retain the same flange, bores and cavity as the visible CAD. */
   function collisionSolids():Array<Array<Float>> {
     if (kind == "spacer") return DrilledCollision.tube(width / 2, 1.25, 0, height);
-    if (kind == "enclosure") return CollisionHullFacet.fromBoxes([
-      [-width / 2, -depth / 2, 0, width / 2, depth / 2, 2],
-      [-width / 2, -depth / 2, 2, -width / 2 + 2, depth / 2, height],
-      [width / 2 - 2, -depth / 2, 2, width / 2, depth / 2, height],
-      [-width / 2 + 2, -depth / 2, 2, width / 2 - 2, -depth / 2 + 2, height],
-      [-width / 2 + 2, depth / 2 - 2, 2, width / 2 - 2, depth / 2, height]
-    ]).hulls;
+    if (kind == "enclosure") {
+      return CollisionHullFacet.fromBoxes([
+        [-width / 2, -depth / 2, 0, width / 2, depth / 2, 2],
+        [-width / 2, -depth / 2, 2, -width / 2 + 2, depth / 2, height],
+        [width / 2 - 2, -depth / 2, 2, width / 2, depth / 2, height],
+        [-width / 2 + 2, -depth / 2, 2, width / 2 - 2, -depth / 2 + 2, height],
+        [-width / 2 + 2, depth / 2 - 2, 2, width / 2 - 2, depth / 2, height]
+      ]).hulls;
+    }
     var pieces = DrilledCollision.plate(width, depth, 0, kind == "module" ? 3 : height, bores);
-    if (kind == "module") for (hull in CollisionHullFacet.fromBoxes([
-      [-(width - 22) / 2, -(depth - 8) / 2, 3, (width - 22) / 2, (depth - 8) / 2, height]
-    ]).hulls) pieces.push(hull);
+    if (kind == "module") {
+      for (hull in CollisionHullFacet.fromBoxes([
+        [-(width - 22) / 2, -(depth - 8) / 2, 3, (width - 22) / 2, (depth - 8) / 2, height]
+      ]).hulls) {
+        pieces.push(hull);
+      }
+    }
     return pieces;
   }
 
@@ -59,8 +67,10 @@ class CabinetParts extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    if (kind == "spacer") return b.label(b.cutAll(b.label(b.cylinderZ(width / 2, 0, height), "Post"),
-      [b.cylinderZ(1.25, -1, height + 1)], ["Bore"]), "Spacer");
+    if (kind == "spacer") {
+      return b.label(b.cutAll(b.label(b.cylinderZ(width / 2, 0, height), "Post"),
+        [b.cylinderZ(1.25, -1, height + 1)], ["Bore"]), "Spacer");
+    }
     /** A block centred on the part, `inset` in from each side in x and y. */
     function block(insetX:Float, insetY:Float, z0:Float, z1:Float, label:String):Feature
       return b.label(b.boxBetween(insetX - width / 2, width / 2 - insetX, insetY - depth / 2, depth / 2 - insetY, z0,
@@ -89,9 +99,13 @@ class CabinetHarness extends MachineComponent {
     var boxes:Array<Array<Float>> = [];
     for (i in 1...points.length) {
       var a = points[i - 1], b = points[i];
-      for (value in [a.x, a.y, a.z, b.x, b.y, b.z]) if (!Math.isFinite(value)) throw "Harness route must be finite";
+      for (value in [a.x, a.y, a.z, b.x, b.y, b.z]) {
+        if (!Math.isFinite(value)) throw "Harness route must be finite";
+      }
       var axes = 0;
-      for (distance in [b.x - a.x, b.y - a.y, b.z - a.z]) if (Math.abs(distance) > 1e-9) axes++;
+      for (distance in [b.x - a.x, b.y - a.y, b.z - a.z]) {
+        if (Math.abs(distance) > 1e-9) axes++;
+      }
       if (axes > 1) throw "Reference harness envelopes need orthogonal route segments";
       boxes.push([
         Math.min(a.x, b.x) - 1.5,

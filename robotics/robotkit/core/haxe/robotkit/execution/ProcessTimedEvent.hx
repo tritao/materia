@@ -1,7 +1,5 @@
 package robotkit.execution;
 
-
-
 import std.Int64;
 /** Output change scheduled in plan-relative trajectory time. */
 class ProcessTimedEvent {
@@ -17,6 +15,6 @@ class ProcessTimedEvent {
     this.timeNs = timeNs;
     this.channel = channel;
     this.value = value;
-    this.holdPolicy = holdPolicy == null ? ProcessHoldPolicy.Keep : holdPolicy;
+    this.holdPolicy = holdPolicy ?? ProcessHoldPolicy.Keep;
   }
 }

@@ -25,7 +25,7 @@ class ModifiedInvoluteStudy {
       case Ok(v): v;
       case Err(_): null;
     });
-    return parsed == null ? 12 : parsed;
+    return parsed ?? 12;
   }
 
   static function f(x:Float, digits:Int = 3):String {
@@ -74,8 +74,8 @@ class ModifiedInvoluteStudy {
       tip: tip,
       rounding: t.rounding,
       relief: t.relief,
-      cha: cha == null ? ha : cha,
-      ctip: ctip == null ? tip : ctip
+      cha: cha ?? ha,
+      ctip: ctip ?? tip
     };
   }
 
@@ -122,7 +122,7 @@ class ModifiedInvoluteStudy {
     return best;
   }
 
-  static function maxCutterTipRadius(make:Float->ToothProfile):Float {
+  static function maxCutterTipRadius(make:(Float) -> ToothProfile):Float {
     var lo = 0.0, hi = 0.99 * M;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
@@ -219,15 +219,21 @@ class ModifiedInvoluteStudy {
         try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Exception)
           println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${e}');
         if (cs == null) continue;
-        for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) row('derived kd=$kd', spec, cs, kd - dk, amp);
+        for (dk in [0.1, 0.05, 0.0]) {
+          for (amp in [-0.002, 0.0, 0.002]) row('derived kd=$kd', spec, cs, kd - dk, amp);
+        }
       }
       for (delta in [0.0, 0.05, 0.1, 0.15, 0.25]) {
         var cs:Null<CircularSpline> = null;
         try cs = nominalSpline(spec,
           delta) catch (e:Exception) println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${e}');
         if (cs == null) continue;
-        for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) for (amp in [-0.002, 0.0, 0.002]) row('nominal delta=$delta', spec, cs, k,
-          amp);
+        for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) {
+          for (amp in [-0.002, 0.0, 0.002]) {
+            row('nominal delta=$delta', spec, cs, k,
+              amp);
+          }
+        }
       }
     }
   }

@@ -12,7 +12,7 @@ class FairinoAdapterPreview {
     var root = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/tool-service/haxeon.toml").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot locate Materia repository";
       root = parent;

@@ -71,7 +71,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public private(set) var sections:Null<PartLoftSections>;
   public private(set) var pathLabel:Null<String>;
   public final dimensions:Array<SolidDimension> = [];
-  final create:Null<String->Result<String, String>>;
+  final create:Null<(String) -> Result<String, String>>;
 
   public static function title(kind:String):String return switch kind {
     case "revolve": "Revolve";
@@ -102,16 +102,18 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (!step.active || doc.featureByBlockId(step.id) == null) continue;
       final profile = step.kind == "constrained" || step.kind == "sketch" || step.kind == "profile";
       if (profile && kind != "guide" && isPath(doc, step.id)) continue;
-      if ((kind == "revolve" || kind == "sweep" || kind == "loft" || kind == "guide") == profile) result.push({
-        value: step.id,
-        label: step.label + " #" + step.id
-      });
+      if ((kind == "revolve" || kind == "sweep" || kind == "loft" || kind == "guide") == profile) {
+        result.push({
+          value: step.id,
+          label: step.label + " #" + step.id
+        });
+      }
     }
     return result;
   }
 
   public function new(session:HxonDocumentSession, steps:Array<HxonTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String, String>, ?preferred:String, ?support:HxonFaceSupport,
+      ?create:(String) -> Result<String, String>, ?preferred:String, ?support:HxonFaceSupport,
       ?edgeSource:HxonTimelineStep) {
     this.id = id;
     this.kind = kind;
@@ -121,7 +123,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     final block = doc.blockById(id);
     final feature = doc.featureByBlockId(id);
     if (create == null
-      && (feature == null || block == null)) throw new Exception("Assign a persistent feature ID first");
+      && (feature == null || block == null)) {
+      throw new Exception("Assign a persistent feature ID first");
+    }
     function choice(key:String, label:String, items:Array<SolidOption>, value:String):Void {
       final field = block?.field(key);
       choices.push(new SolidChoice(key, label, items, value, field == null || field.expression.match(Text(_))));
@@ -206,9 +210,13 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (axes.find(item -> item.value == axis) == null) axes.push({value: axis, label: "Custom " + axis});
       final vector = block?.field(key);
       var editable = true;
-      if (vector != null) switch vector.expression {
-        case Items(values): for (v in values) if (!v.match(Decimal(_, _) | Negative(Decimal(_, _)))) editable = false;
-        default: editable = false;
+      if (vector != null) {
+        switch vector.expression {
+          case Items(values): for (v in values) {
+              if (!v.match(Decimal(_, _) | Negative(Decimal(_, _)))) editable = false;
+            }
+          default: editable = false;
+        }
       }
       choices.push(new SolidChoice(key, label, axes, axis, editable));
     }
@@ -223,7 +231,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
         ?? throw new Exception("Expected DraftFeature");
       final normal = support?.normal ?? taper?.selection?.parallel ?? throw new Exception("Choose a planar wall");
       final up = Math.abs(normal.z) < 0.99 ? Vector.Z() : Vector.Y();
-      final pull = taper == null ? up.subtract(normal.scale(normal.dot(up))).normalized() : taper.pull;
+      final pull = taper?.pull ?? up.subtract(normal.scale(normal.dot(up))).normalized();
       axisChoice("pull", "Pull direction", '[${pull.x}, ${pull.y}, ${pull.z}]');
       dimension("angle", "Draft angle (°)", taper == null ? 3 : degrees(taper.angle.value * 180 / Math.PI));
       dimension("offset", "Neutral plane offset", taper == null ? 0 : taper.offset.value * mm);
@@ -247,7 +255,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
           final line = feature == null ? null : feature as? LinearPatternFeature
             ?? throw new Exception("Expected LinearPatternFeature");
           axisChoice("direction", "Direction", line == null ? directions[0] : vector(line.direction));
-          dimension("count", "Instances", line == null ? 3 : line.count.value);
+          dimension("count", "Instances", line?.count?.value ?? 3);
           dimension("spacing", "Spacing", line == null ? Math.ceil(width * 1.2) : line.spacing.value * mm);
         case "circularPattern":
           final ring = feature == null ? null : feature as? PolarPatternFeature
@@ -259,7 +267,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
             {value: "false", label: "Keep orientation"}
           ], ring == null || ring.orientInstances ? "true" : "false",
             orient == null || orient.expression.match(Boolean(_))));
-          dimension("count", "Instances", ring == null ? 6 : ring.count.value);
+          dimension("count", "Instances", ring?.count?.value ?? 6);
           dimension("radius", "Radius",
             ring == null ? Math.ceil(Math.sqrt(width * width + depth * depth) * 1.1) : ring.radius.value * mm);
           dimension("start", "Start (°)", ring == null ? 0 : degrees(ring.startAngle.value * 180 / Math.PI));
@@ -272,7 +280,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
             {value: "both", label: "Keep both"},
             {value: "copy", label: "Reflected only"},
             {value: "fuse", label: "Fuse"}
-          ], mirror == null ? "both" : mirror.mode);
+          ], mirror?.mode ?? "both");
           dimension("offset", "Plane offset", mirror == null ? Math.ceil(high.get_x() * mm + width * 0.1)
             : mirror.planeNormal.dot(mirror.planeOrigin) * mm);
         default:
@@ -295,7 +303,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       final low = bounds.get_min(), high = bounds.get_max();
       final lo = [low.get_x(), low.get_y(), low.get_z()], hi = [high.get_x(), high.get_y(), high.get_z()];
       var normal = 0;
-      for (i in 1...3) if (hi[i] - lo[i] < hi[normal] - lo[normal]) normal = i;
+      for (i in 1...3) {
+        if (hi[i] - lo[i] < hi[normal] - lo[normal]) normal = i;
+      }
       final direction = normal == 2 ? 1 : 2;
       axis = directions[direction];
       final radial = 3 - normal - direction;
@@ -304,8 +314,10 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     axisChoice("axis", "Axis", axis);
     dimension("angle", "Angle (°)", rev == null ? 360 : degrees(rev.angle.value * 180 / Math.PI));
-    for (i => component in ["x", "y", "z"]) dimension("origin_" + component, "Origin " + component.toUpperCase(),
-      origin[i]);
+    for (i => component in ["x", "y", "z"]) {
+      dimension("origin_" + component, "Origin " + component.toUpperCase(),
+        origin[i]);
+    }
   }
 
   // Suppress round-trip noise from radians while retaining precise fractional input.
@@ -330,7 +342,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     for (pick in choices) {
       if (insert == null && pick.value == pick.original) continue;
       if (!pick.editable
-        || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
+        || pick.options.find(option -> option.value == pick.value) == null) {
+        return Err("Invalid " + pick.label);
+      }
       final value = switch pick.key {
         case "axis", "pull", "normal", "direction", "orient", "ruled": pick.value;
         default: Json.print(Text(pick.value));
@@ -343,7 +357,9 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (!field.editable) return Err("Edit the driving expression in HXON");
       final input = DimensionInput.parse(field.text, field.type, doc.part.length_unit);
       if (!input.ok || input.name != null
-        || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
+        || !Math.isFinite(input.canonical)) {
+        return Err("Enter a valid " + field.label);
+      }
       final value = switch field.type {
         case ParameterKind.Count:
           if (input.canonical < 2) return Err("Choose at least two instances");
@@ -365,12 +381,16 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     final feature = doc.featureByBlockId(id) ?? throw new Exception("Missing solid feature");
     final shape = feature.currentShape() ?? throw new Exception("Missing result");
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
-      || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
+      || !(shape.volume() > 0)) {
+      throw new Exception("The operation must produce a valid solid");
+    }
     final operation = feature as? BooleanFeature;
     if (operation != null) {
       final target = operation.first.currentShape() ?? throw new Exception("Missing target");
       if (operation.operation.match(Cut)
-        && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");
+        && shape.volume() >= target.volume()) {
+        throw new Exception("The tool misses the target");
+      }
     }
   }
 }

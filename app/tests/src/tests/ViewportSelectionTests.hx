@@ -25,7 +25,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     TestEventRuntime.withEvents(events -> runWithEvents(events));
   }
 
-  static function runWithEvents(events:haxeon.platform.event.EventPump):Void {
+  static function runWithEvents(events:EventPump):Void {
     var data = SceneVisibilityTests.data();
     for (item in data) {
       item.x = item.id == "project:tool" ? 0 : 10;

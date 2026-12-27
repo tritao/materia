@@ -10,12 +10,14 @@ class FloorFraming {
     final system = SteelPreset.floors().find(p -> p.profile == panel.floorProfile);
     if (system == null) return 'Invalid floor profile on #${panel.id}';
     if (panel.assembly != null
-      || (panel.latticePattern == "" ? panel.thickness != system.web : panel.thickness != panel.latticeDepth))
+      || (panel.latticePattern == "" ? panel.thickness != system.web : panel.thickness != panel.latticeDepth)) {
       return 'Invalid floor profile on #${panel.id}';
+    }
     if (panel.latticePattern != "") return LatticeJoist.problem(panel, system);
     if (panel.joistSpacing < 2 * system.flange || panel.across() < 2 * system.flange
-      || panel.span() - 2 * system.thickness < 2 * (system.flange * 1.05 + 2))
+      || panel.span() - 2 * system.thickness < 2 * (system.flange * 1.05 + 2)) {
       return 'Insufficient space for floor framing on #${panel.id}';
+    }
     return null;
   }
 
@@ -36,9 +38,9 @@ class FloorFraming {
       final side = joist != panel.turned;
       final edge = system.flange;
       final opening = panel.frameCuts.find(o -> side
-        ? (p.x == o.east() && x - p.x < edge || p.east() == o.x && p.east() - x < edge)
+        ? ((p.x == o.east() && x - p.x < edge) || (p.east() == o.x && p.east() - x < edge))
         && p.y < o.north() && o.y < p.north()
-        : (p.y == o.north() && y - p.y < edge || p.north() == o.y && p.north() - y < edge)
+        : ((p.y == o.north() && y - p.y < edge) || (p.north() == o.y && p.north() - y < edge))
         && p.x < o.east() && o.x < p.east());
       if (opening == null) continue;
       final label = (joist ? "Trimmer" : "Opening header") + " #" + opening.id;

@@ -35,9 +35,15 @@ class House {
     for (run in frame.walls) add(run.wall.id, run.schedule);
     for (floor in frame.floors) add(floor.panel.id, floor.schedule);
     for (unit in frame.cassettes) add(unit.id, unit.schedule);
-    for (run in frame.walls) for (pin in run.rivets) join(run.wall.id, pin);
-    for (floor in frame.floors) for (pin in floor.rivets) join(floor.panel.id, pin);
-    for (unit in frame.cassettes) for (pin in unit.rivets) join(unit.id, pin);
+    for (run in frame.walls) {
+      for (pin in run.rivets) join(run.wall.id, pin);
+    }
+    for (floor in frame.floors) {
+      for (pin in floor.rivets) join(floor.panel.id, pin);
+    }
+    for (unit in frame.cassettes) {
+      for (pin in unit.rivets) join(unit.id, pin);
+    }
   }
 
   function add(host:String, schedule:Array<MemberSchedule>):Void for (entry in schedule) {

@@ -101,7 +101,9 @@ class DoubleArcProfile implements ToothProfile {
   function yAtRadius(radius:Float):Float {
     var lo = rootJoinRadius(), hi = tipJoinRadius();
     if (!Math.isFinite(radius) || radius < lo - 1e-12
-      || radius > hi + 1e-12) throw "radius is outside the active double-arc flank";
+      || radius > hi + 1e-12) {
+      throw "radius is outside the active double-arc flank";
+    }
     return Math.min(tipJoinY, Math.max(rootJoinY, radius - rp));
   }
 

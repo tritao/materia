@@ -19,20 +19,20 @@ typedef BudgetResult = {
  * each target so those studies know what to resolve.
  */
 class DrillTapErrorBudget {
-  public static inline var SCREW = "BSC-AAM-SFSR-032-32";
-  static inline var STEEL_EXPANSION:Float = 11.7e-6;
+  public static inline final SCREW = "BSC-AAM-SFSR-032-32";
+  static inline final STEEL_EXPANSION:Float = 11.7e-6;
   /** Screw temperature left after warm-up without a thermal model, K. */
-  static inline var THERMAL_RESIDUAL:Float = 1.0;
+  static inline final THERMAL_RESIDUAL:Float = 1.0;
   /** Lead variation within one revolution for C5 (JIS B 1192); pitch tables remove it only at spacing ≤ lead/8. */
-  static inline var C5_VARIATION:Float = 8;
-  static inline var SERVO_REPEATABILITY:Float = 1.0;
-  static inline var SPINDLE_RUNOUT:Float = 2.0;
+  static inline final C5_VARIATION:Float = 8;
+  static inline final SERVO_REPEATABILITY:Float = 1.0;
+  static inline final SPINDLE_RUNOUT:Float = 2.0;
   /** Z travel squareness to the table, µm per 300 mm (alignment target). */
-  static inline var SQUARENESS:Float = 10;
-  static inline var GUIDE_STRAIGHTNESS:Float = 3.0;
-  static inline var BORING_FORCE:Float = 20;
-  static inline var BORING_BAR:Float = 32;
-  static inline var SETTER_REPEATABILITY:Float = 1.0;
+  static inline final SQUARENESS:Float = 10;
+  static inline final GUIDE_STRAIGHTNESS:Float = 3.0;
+  static inline final BORING_FORCE:Float = 20;
+  static inline final BORING_BAR:Float = 32;
+  static inline final SETTER_REPEATABILITY:Float = 1.0;
 
   static var assertions = 0;
 
@@ -46,19 +46,25 @@ class DrillTapErrorBudget {
 
   static function rss(terms:Array<BudgetTerm>):Float {
     var sum = 0.0;
-    for (t in terms) if (!t.compensable) sum += t.microns * t.microns;
+    for (t in terms) {
+      if (!t.compensable) sum += t.microns * t.microns;
+    }
     return Math.sqrt(sum);
   }
 
   static function worst(terms:Array<BudgetTerm>):Float {
     var sum = 0.0;
-    for (t in terms) if (!t.compensable) sum += t.microns;
+    for (t in terms) {
+      if (!t.compensable) sum += t.microns;
+    }
     return sum;
   }
 
   static function largest(terms:Array<BudgetTerm>):BudgetTerm {
     var best = terms[0];
-    for (t in terms) if (!t.compensable && (best.compensable || t.microns > best.microns)) best = t;
+    for (t in terms) {
+      if (!t.compensable && (best.compensable || t.microns > best.microns)) best = t;
+    }
     return best;
   }
 
@@ -79,7 +85,7 @@ class DrillTapErrorBudget {
     var budgets:Array<{target:String, limit:Float, terms:Array<BudgetTerm>}> = [];
 
     // Positioning after pitch compensation, per axis: thermal growth of the screw is the floor without a thermal model.
-    for (axis in [{name: "X", travel: c.xTravel}, {name: "Y", travel: c.yTravel}, {name: "Z", travel: zStroke}])
+    for (axis in [{name: "X", travel: c.xTravel}, {name: "Y", travel: c.yTravel}, {name: "Z", travel: zStroke}]) {
       budgets.push({
         target: 'positioning ${axis.name}', limit: 5, terms: [
           term("lead variation within a turn (C5)", C5_VARIATION, Catalog,
@@ -91,6 +97,7 @@ class DrillTapErrorBudget {
             "Leadshine 23-bit encoder; stick-slip allowance")
         ]
       });
+    }
     budgets.push({
       target: "repeatability (any axis)",
       limit: 3,
@@ -159,14 +166,18 @@ class DrillTapErrorBudget {
       println('${b.target}: RSS ${r.roundTo(1)} µm, worst ${w.roundTo(1)} µm vs ${b.limit} µm — $verdict');
     }
     function row(prefix:String):BudgetResult {
-      for (r in rows) if (r.target.startsWith(prefix)) return r;
+      for (r in rows) {
+        if (r.target.startsWith(prefix)) return r;
+      }
       throw 'No budget $prefix';
     }
     // Acceptance: the bore targets are met; where a target is not, the budget names the limit.
     for (prefix in ["bore coaxiality", "socket floor", "socket squareness", "repeatability"])
       check(row(prefix).rssMicrons <= row(prefix).limitMicrons, '$prefix meets its target');
-    for (r in rows) check(r.rssMicrons <= r.limitMicrons || r.verdict.startsWith("limited by"),
-      '${r.target} names its limit');
+    for (r in rows) {
+      check(r.rssMicrons <= r.limitMicrons || r.verdict.startsWith("limited by"),
+        '${r.target} names its limit');
+    }
     // The DT0 setup sheet gives the shoulder at 62.5 mm from the stock face, which sits above the faced front.
     var stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;
     check(Math.abs(stack + stockTop - front.entry.z - 62.5) < 1e-9,

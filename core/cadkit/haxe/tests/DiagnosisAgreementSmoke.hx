@@ -8,11 +8,11 @@ import cadkit.solve.ConstraintDiagnosis;
 import cadkit.solve.SparseRow;
 
 /**
-	The sparse diagnosis (Gram Cholesky with dropped rows) and the dense one
-	(column-pivoted QR) must agree on real systems: random sketches with
-	implied, duplicate and conflicting constraints, at their authored pose and,
-	when they solve, at their solution.
-*/
+  The sparse diagnosis (Gram Cholesky with dropped rows) and the dense one
+  (column-pivoted QR) must agree on real systems: random sketches with
+  implied, duplicate and conflicting constraints, at their authored pose and,
+  when they solve, at their solution.
+ */
 class DiagnosisAgreementSmoke {
   static var seed = 424242;
   /** A separate stream for row subsets, so the sketches stay the ones the sparse/dense comparison has always drawn. */
@@ -46,9 +46,11 @@ class DiagnosisAgreementSmoke {
         });
         var sparseRows = [for (row in 0...rows) {
           var index:Array<Int> = [], value:Array<Float> = [];
-          for (column in 0...variables) if (jacobian[row * variables + column] != 0) {
-            index.push(column);
-            value.push(jacobian[row * variables + column]);
+          for (column in 0...variables) {
+            if (jacobian[row * variables + column] != 0) {
+              index.push(column);
+              value.push(jacobian[row * variables + column]);
+            }
           }
           new SparseRow(index:, value:);
         }];
@@ -59,9 +61,10 @@ class DiagnosisAgreementSmoke {
           ConstraintDiagnosis.DEFAULT_RANK_TOLERANCE);
         if (sparse.rank != dense.rank || groups(sparse) != groups(dense)
           || sparse.unsatisfied.join(",") != dense.unsatisfied.join(",") || sparse.subsystems.length != dense.subsystems
-          .length)
+          .length) {
           throw 'trial $trial: sparse rank ${sparse.rank} ${groups(sparse)} unsatisfied ${sparse.unsatisfied}, '
             + 'dense rank ${dense.rank} ${groups(dense)} unsatisfied ${dense.unsatisfied}';
+        }
         compared++;
         if (dense.dependencyGroups.length > 0) withGroups++;
         // What is still free agrees with a dense Gram-Schmidt, on all rows and on a random subset (which frees geometry).
@@ -75,12 +78,15 @@ class DiagnosisAgreementSmoke {
             var a = fast[column] > ConstraintDiagnosis.FREE_TOLERANCE,
               b = reference[column] > ConstraintDiagnosis.FREE_TOLERANCE;
             if (a != b || Math.abs(fast[column] - reference[column])
-              > 1e-6)
+              > 1e-6) {
               throw 'trial $trial: variable $column freedom ${fast[column]} (envelope) vs ${reference[column]} (dense)';
+            }
           }
-          for (value in reference) if (value > ConstraintDiagnosis.FREE_TOLERANCE) {
-            freed++;
-            break;
+          for (value in reference) {
+            if (value > ConstraintDiagnosis.FREE_TOLERANCE) {
+              freed++;
+              break;
+            }
           }
         }
       }
@@ -98,8 +104,12 @@ class DiagnosisAgreementSmoke {
       x.push(solved.x(point.id));
       x.push(solved.y(point.id));
     }
-    for (entity in sketch.entities()) if (entity.kind == "circle"
-      || entity.kind == "arc") x.push(solved.radius(entity.id));
+    for (entity in sketch.entities()) {
+      if (entity.kind == "circle"
+        || entity.kind == "arc") {
+        x.push(solved.radius(entity.id));
+      }
+    }
     return x;
   }
 
@@ -109,7 +119,7 @@ class DiagnosisAgreementSmoke {
   }
 
   /** Rectangles and triangles, some chained by a shared corner, then random extra constraints. */
-  static function randomSketch(trial:Int):ConstrainedSketch {
+  static function randomSketch(_trial:Int):ConstrainedSketch {
     var sketch = new ConstrainedSketch();
     var shapes = 1 + (random() * 4).toInt(), previous:Null<String> = null;
     var widths:Array<{shape:String, a:String, b:String, top:String, topEnd:String, length:Float}> = [];
@@ -174,19 +184,27 @@ class DiagnosisAgreementSmoke {
       var target = widths[(random() * widths.length).toInt()], id = target.shape + "extra" + extra, roll = random();
       if (roll < 0.35) sketch.addConstraint(SketchConstraint.distance(id, target.top, target.topEnd, target.length));
       else if (roll < 0.55) sketch.addConstraint(SketchConstraint.distance(id, target.a, target.b, target.length));
-      else if (roll < 0.75) sketch.addConstraint(SketchConstraint.parallel(id,
-        target.shape + "bottom",
-        target.shape + "top"));
-      else sketch.addConstraint(SketchConstraint.distance(id, target.top, target.topEnd, target.length + 1 + random()));
+      else if (roll < 0.75) {
+        sketch.addConstraint(SketchConstraint.parallel(id,
+          target.shape + "bottom",
+          target.shape + "top"));
+      }
+      else {
+        sketch.addConstraint(SketchConstraint.distance(id, target.top, target.topEnd, target.length + 1 + random()));
+      }
     }
     return sketch;
   }
 
   /** The first shape is fixed at its corner; later ones either share the previous shape's corner or get their own fix. */
   static function anchor(sketch:ConstrainedSketch, prefix:String, corner:String, previous:Null<String>):Void {
-    if (previous != null && random() < 0.5) sketch.addConstraint(SketchConstraint.coincident(prefix + "joint",
-      corner,
-      previous));
-    else sketch.addConstraint(SketchConstraint.fixed(prefix + "origin", corner));
+    if (previous != null && random() < 0.5) {
+      sketch.addConstraint(SketchConstraint.coincident(prefix + "joint",
+        corner,
+        previous));
+    }
+    else {
+      sketch.addConstraint(SketchConstraint.fixed(prefix + "origin", corner));
+    }
   }
 }

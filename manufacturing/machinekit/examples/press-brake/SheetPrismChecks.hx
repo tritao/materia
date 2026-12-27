@@ -31,7 +31,9 @@ class SheetPrismChecks {
   }
   static function overlaps(profile:SheetPrismProfile, point:ConvexPrism):Bool {
     var query = new CoalPrismQuery();
-    for (piece in profile.pieces()) if (query.overlap(piece, point)) return true;
+    for (piece in profile.pieces()) {
+      if (query.overlap(piece, point)) return true;
+    }
     return false;
   }
   static function prismVolume(profile:SheetPrismProfile):Float {
@@ -81,7 +83,9 @@ class SheetPrismChecks {
     var transform = Location.translation(new Vector(1000, 2000, 3000)).compose(Location.rotation(Axis.X(), 0.3));
     var transformedProbe = probe(5, 5).placed(transform), query = new CoalPrismQuery();
     var hit = false;
-    for (piece in holed.pieces()) if (query.overlap(piece.placed(transform), transformedProbe)) hit = true;
+    for (piece in holed.pieces()) {
+      if (query.overlap(piece.placed(transform), transformedProbe)) hit = true;
+    }
     check(!hit, "Rigid placement preserves the hole");
     var annulusOutline = new WallOutline([Segment.arc(new Vec2(5, 5), 5, 0, 2 * Math.PI)],
       [[Segment.arc(new Vec2(5, 5), 2, 0, -2 * Math.PI)]]);

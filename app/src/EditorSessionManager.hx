@@ -106,7 +106,7 @@ class EditorSessionManager {
   }
 
   /** Runs an action that installs a document, in the tab New would use. */
-  public static function requestRunInTab(app:ReferenceEditorApp, action:Void->Void):Void {
+  public static function requestRunInTab(app:ReferenceEditorApp, action:() -> Void):Void {
     if (app.documents.blocked()) return;
     if (!isEmptyUntitledTab(app)) addTab(app);
     app.documents.requestRun(action);
@@ -116,7 +116,7 @@ class EditorSessionManager {
   public static function showDocument(app:ReferenceEditorApp):Void {
     final chosen = app.activeDomain() == null ? null : app.workspace.activePanelId;
     app.workspace.activate("perspective");
-    if (chosen != null && ReferenceEditorApp.TRANSIENT_PANELS.indexOf(chosen) < 0) app.workspace.activate(chosen);
+    if (chosen != null && !ReferenceEditorApp.TRANSIENT_PANELS.contains(chosen)) app.workspace.activate(chosen);
     app.invalidateView();
   }
 
@@ -148,17 +148,19 @@ class EditorSessionManager {
 
   public static function openPathInNewTab(app:ReferenceEditorApp, path:String):Void {
     if (app.documents.blocked()) return;
-    for (i in 0...app.openTabs.length) if (app.openTabs[i].session.path == path) {
-      switchTab(app, i);
-      showDocument(app);
-      return;
+    for (i in 0...app.openTabs.length) {
+      if (app.openTabs[i].session.path == path) {
+        switchTab(app, i);
+        showDocument(app);
+        return;
+      }
     }
     if (isEmptyUntitledTab(app)) app.documents.requestOpenPath(path);
     else app.documents.requestOpenBeside(path, load -> installInNewTab(app, load));
   }
 
   /** Adds a tab for a document only once it has loaded, so a declined or failed Open leaves the tabs as they were. */
-  public static function installInNewTab(app:ReferenceEditorApp, load:ProjectDocumentSession->Void):Void {
+  public static function installInNewTab(app:ReferenceEditorApp, load:(ProjectDocumentSession) -> Void):Void {
     final target = app.createSession();
     try load(target) catch (failure:Exception) {
       target.dispose();
@@ -236,19 +238,25 @@ class EditorSessionManager {
     openProjectLink(app, project, selection.item.link, selection);
     if (app.session.designProject != project) return;
     // Keep other tabs on the same manifest revision, even if a link was removed.
-    for (tab in app.openTabs) if (tab.session.designProject?.path == project.path && tab.session != app.session)
-      tab.session.attachProject(project);
+    for (tab in app.openTabs) {
+      if (tab.session.designProject?.path == project.path && tab.session != app.session)
+        tab.session.attachProject(project);
+    }
   }
 
   public static function editProject(app:ReferenceEditorApp,
       project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
       change:projectkit.authoring.ProjectEdit):Void {
     if (app.documents.blocked() || app.simulation.isActive() || app.session.designProject != project
-      || app.session.path != project.location(link)) return;
+      || app.session.path != project.location(link)) {
+      return;
+    }
     try {
       final created = project.edit(change);
       app.projectLinkEditor.reset();
-      for (tab in app.openTabs) if (tab.session.designProject == project) tab.session.attachProject(project);
+      for (tab in app.openTabs) {
+        if (tab.session.designProject == project) tab.session.attachProject(project);
+      }
       if (created != null) openProjectLink(app, project, created.item.link, created);
       else if (app.session.designProject == null) app.syncDomainLayout();
     } catch (failure:Exception) {
@@ -268,9 +276,13 @@ class EditorSessionManager {
       // The same assembly file can resolve its part IDs differently in another manifest.
       final mechanical = existing.mechanical;
       if (mechanical != null && existing.designProject?.path != project.path
-        && mechanical.current.source.usesProjectDocuments()) continue;
+        && mechanical.current.source.usesProjectDocuments()) {
+        continue;
+      }
       existing.attachProject(project);
-      if (i != app.activeTabIndex) activateTab(app, i);
+      if (i != app.activeTabIndex) {
+        activateTab(app, i);
+      }
       else {
         app.syncDomainLayout();
         app.invalidateView();
@@ -318,9 +330,13 @@ class EditorSessionManager {
   public static function resolvePendingTab(app:ReferenceEditorApp, switching:Bool):Void {
     var id = app.pendingTab;
     app.pendingTab = null;
-    if (switching) for (i in 0...app.openTabs.length) if (app.openTabs[i].id == id) {
-      switchTab(app, i);
-      break;
+    if (switching) {
+      for (i in 0...app.openTabs.length) {
+        if (app.openTabs[i].id == id) {
+          switchTab(app, i);
+          break;
+        }
+      }
     }
     app.invalidateView();
   }
@@ -387,9 +403,11 @@ class EditorSessionManager {
 
   public static function removeTab(app:ReferenceEditorApp, tabId:String):Void {
     var idx = -1;
-    for (i in 0...app.openTabs.length) if (app.openTabs[i].id == tabId) {
-      idx = i;
-      break;
+    for (i in 0...app.openTabs.length) {
+      if (app.openTabs[i].id == tabId) {
+        idx = i;
+        break;
+      }
     }
     if (idx < 0) return;
     // The editor always has a document: an empty one takes the place of the last, behind the Start page.
@@ -413,11 +431,13 @@ class EditorSessionManager {
 
   // Check all dirty documents before closing the window. A cancelled prompt
   // leaves every tab open and keeps the document under review active.
-  public static function confirmCloseTabs(app:ReferenceEditorApp, start:Int, close:Void->Void):Void {
-    for (index in start...app.openTabs.length) if (app.openTabs[index].session.isDirty()) {
-      if (app.activeTabIndex != index) activateTab(app, index);
-      app.documents.requestClose(() -> confirmCloseTabs(app, index + 1, close));
-      return;
+  public static function confirmCloseTabs(app:ReferenceEditorApp, start:Int, close:() -> Void):Void {
+    for (index in start...app.openTabs.length) {
+      if (app.openTabs[index].session.isDirty()) {
+        if (app.activeTabIndex != index) activateTab(app, index);
+        app.documents.requestClose(() -> confirmCloseTabs(app, index + 1, close));
+        return;
+      }
     }
     close();
   }
@@ -438,7 +458,7 @@ class EditorSessionManager {
    * Installs the queued document once it is ready. One that wants a tab of its own reuses an empty untitled tab, or
    * adds one that goes away again when installing fails.
    */
-  public static function installQueued(app:ReferenceEditorApp, install:Void->Void):Void {
+  public static function installQueued(app:ReferenceEditorApp, install:() -> Void):Void {
     if (!app.startInOwnTab || isEmptyUntitledTab(app)) {
       install();
       return;
@@ -454,7 +474,7 @@ class EditorSessionManager {
   }
 
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
-  public static function prepareSimulation(app:ReferenceEditorApp, ?after:Void->Void):Void {
+  public static function prepareSimulation(app:ReferenceEditorApp, ?after:() -> Void):Void {
     app.machineControlPanel.commitGesture();
     app.closeGeometryPreview("the simulation is being built");
     if (app.simulationBuild != null) return;
@@ -478,11 +498,13 @@ class EditorSessionManager {
     if (app.simulation.rebuild(app.sensors, app.scene, app.session)) {
       app.log("Shared simulation configuration applied");
       if (after != null) after();
-    } else app.log("Simulation rebuild rejected: " + app.simulation.error);
+    } else {
+      app.log("Simulation rebuild rejected: " + app.simulation.error);
+    }
   }
 
   public static function cancelSimulationBuild(app:ReferenceEditorApp):Void {
-    if (app.simulationBuild != null) app.simulationBuild.control.cancel();
+    app.simulationBuild?.control?.cancel();
     app.invalidateView();
   }
 
@@ -567,7 +589,7 @@ class EditorSessionManager {
       if (after != null) after();
       else if (resume) app.simulation.start();
     } catch (error:Exception) {
-      if (prepared != null) prepared.dispose();
+      prepared?.dispose();
       if (job.control.isCancelled()) app.log("Cancelled simulation preparation");
       else app.reportFailure("Simulation rebuild rejected: " + '$error');
     }
@@ -655,7 +677,9 @@ class EditorSessionManager {
     var elapsed = (std.time.Clock.unixTime() - app.projectOpenStartedAt).toInt();
     var cancelling = job != null && job.control.isCancelled();
     if (app.startLoadingPhase == phase && app.startLoadingElapsedSeconds == elapsed
-      && app.startLoadingCancelling == cancelling) return false;
+      && app.startLoadingCancelling == cancelling) {
+      return false;
+    }
     app.startLoadingPhase = phase;
     app.startLoadingElapsedSeconds = elapsed;
     app.startLoadingCancelling = cancelling;
@@ -720,8 +744,10 @@ class EditorSessionManager {
       context -> ExtrusionLibraryPanel.build(app, context)), DockPanelContent.observingWithWidth("bim",
       (context, _width) -> {
       final sections = app.activeDomain()?.projectSections(app.session, app.showDrawingPanel);
-      if (sections != null) return ProjectBrowserPanel.build(app.session.label(), sections,
-        context.theme.tokens);
+      if (sections != null) {
+        return ProjectBrowserPanel.build(app.session.label(), sections,
+          context.theme.tokens);
+      }
       return new Text("Open or create an .hxon building on the Start page to inspect its BIM hierarchy.");
     }), DockPanelContent.observingWithWidth("perspective", app.perspectivePanel),
       DockPanelContent.observing("inspection-camera",
@@ -779,7 +805,7 @@ class EditorSessionManager {
   }
 
   /** Retained by what it observes; the log's text area observes its document. */
-  public static function consolePanel(app:ReferenceEditorApp, context:BuildContext):View {
+  public static function consolePanel(app:ReferenceEditorApp, _context:BuildContext):View {
     var style = ReferenceEditorApp.fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = app.appearance.theme.tokens.surface;
@@ -845,24 +871,31 @@ class EditorSessionManager {
       activeViewport.parameters = new PartHandles(part, app.scene);
     var controller = activeViewport.presentation;
     if (controller == null || controller.record != app.session.presentation
-      || controller.definition != app.session.projectAssemblyDefinition)
+      || controller.definition != app.session.projectAssemblyDefinition) {
       activeViewport.setPresentation(app.session.presentation,
         app.session.projectAssemblyDefinition,
         app.session.presentationCenters(),
         app.session.assemblyUnitMetres());
-    if (activeViewport.solvePresentationJoints == null) activeViewport.solvePresentationJoints =
-      app.session.presentationJointPoses;
+    }
+    if (activeViewport.solvePresentationJoints == null) {
+      activeViewport.solvePresentationJoints =
+        app.session.presentationJointPoses;
+    }
     activeViewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
-    if (activeViewport.onContextMenu == null) activeViewport.onContextMenu = (x, y) -> {
-      if (app.documents.blocked()) return;
-      app.contextMenuX = x;
-      app.contextMenuY = y;
-      app.contextMenuVisible = true;
-      app.invalidateView();
-    };
-    if (activeViewport.onSectionEdit == null) activeViewport.onSectionEdit = planes -> saveViewportView(app,
-      activeViewport,
-      planes);
+    if (activeViewport.onContextMenu == null) {
+      activeViewport.onContextMenu = (x, y) -> {
+        if (app.documents.blocked()) return;
+        app.contextMenuX = x;
+        app.contextMenuY = y;
+        app.contextMenuVisible = true;
+        app.invalidateView();
+      };
+    }
+    if (activeViewport.onSectionEdit == null) {
+      activeViewport.onSectionEdit = planes -> saveViewportView(app,
+        activeViewport,
+        planes);
+    }
   }
 
   public static function editPresentationOffset(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport):Void {
@@ -876,8 +909,9 @@ class EditorSessionManager {
       app.session.savePresentationOffset(offset);
       configurePresentationViewport(app);
       app.invalidateView();
-    }))
+    })) {
       app.log("Select an assembly part, then drag its orange offset handle. Orbit if the direction points into the camera.");
+    }
     app.invalidateView();
   }
 
@@ -892,7 +926,7 @@ class EditorSessionManager {
       default: false;
     })) {
       var index = 1;
-      while (controller.record.views.filter(v -> v.id == "view-" + index).length > 0) index++;
+      while (controller.record.views.any(v -> v.id == "view-" + index)) index++;
       id = "view-" + index;
     }
     var view = viewport.capturePresentationView(id, sections == null ? "Saved view " + id : "Section view");
@@ -925,12 +959,10 @@ class EditorSessionManager {
       default: false;
     }) || procedure.id == "") {
       var index = 1;
-      while (controller.record.procedures.filter(p -> p.id == "procedure-" + index).length > 0) index++;
-      function illustrativeMotion(motion:materia.presentation.AssemblyPresentation
-        .PresentationMotion):materia.presentation.AssemblyPresentation.PresentationMotion
+      while (controller.record.procedures.any(p -> p.id == "procedure-" + index)) index++;
+      function illustrativeMotion(motion:materia.presentation.AssemblyPresentation.PresentationMotion):materia.presentation.AssemblyPresentation.PresentationMotion
         return {path: motion.path, evidence: Illustrative};
-      function illustrativeAction(action:materia.presentation.AssemblyPresentation.StepAction):materia.presentation
-        .AssemblyPresentation.StepAction
+      function illustrativeAction(action:materia.presentation.AssemblyPresentation.StepAction):materia.presentation.AssemblyPresentation.StepAction
         return switch (action) {
           case Remove(s, m): Remove(s, illustrativeMotion(m));
           case Install(s, m): Install(s, illustrativeMotion(m));
@@ -958,13 +990,15 @@ class EditorSessionManager {
     }
     var direction = new AssemblyVector(0, 0, 1),
       distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / app.session.assemblyUnitMetres();
-    for (offset in controller.record.explode) if (offset.select.occurrence == select.occurrence) {
-      direction = offset.direction;
-      distance = offset.distance;
-      break;
+    for (offset in controller.record.explode) {
+      if (offset.select.occurrence == select.occurrence) {
+        direction = offset.direction;
+        distance = offset.distance;
+        break;
+      }
     }
     var index = 1;
-    while (procedure.steps.filter(s -> s.id == "step-" + index).length > 0) index++;
+    while (procedure.steps.any(s -> s.id == "step-" + index)) index++;
     procedure.steps.push({
       id: "step-" + index,
       title: "Remove " + item.label,
@@ -984,7 +1018,9 @@ class EditorSessionManager {
     configurePresentationViewport(app);
     viewport.selectPresentationProcedure(procedure.id);
     var current = viewport.presentation;
-    if (current != null) for (_ in 0...procedure.steps.length - 1) current.next(false);
+    if (current != null) {
+      for (_ in 0...procedure.steps.length - 1) current.next(false);
+    }
 
     app.invalidateView();
   }
@@ -1001,11 +1037,15 @@ class EditorSessionManager {
     app.mirrored = null;
     var note = why == null ? "Mirror is off." : 'Mirror stopped: $why.';
     // A closed tab has no model left to put back.
-    if (mirror != null) for (tab in app.openTabs) if (tab.session == mirror.project) {
-      try {
-        mirror.restore();
-        note += " The model is back in its design pose.";
-      } catch (error:Exception) note += ' The design pose could not be restored: ${error.message}';
+    if (mirror != null) {
+      for (tab in app.openTabs) {
+        if (tab.session == mirror.project) {
+          try {
+            mirror.restore();
+            note += " The model is back in its design pose.";
+          } catch (error:Exception) note += ' The design pose could not be restored: ${error.message}';
+        }
+      }
     }
     app.cncPanel.mirrorNote = why == null ? null : note;
     return note;
@@ -1016,13 +1056,15 @@ class EditorSessionManager {
     var mirror = app.mirrored;
     if (mirror == null) return;
     var why = app.session != mirror.project ? "another document is in front" : app.printerMirrorBlocked();
-    if (why == null) try {
-      var limit = mirror.follow(status);
-      if (limit != null) {
-        app.cncPanel.mirrorNote = '${ReferenceEditorApp.PRINTER_MIRRORING} $limit';
-        app.log(limit);
-      }
-    } catch (error:Exception) why = error.message;
+    if (why == null) {
+      try {
+        var limit = mirror.follow(status);
+        if (limit != null) {
+          app.cncPanel.mirrorNote = '${ReferenceEditorApp.PRINTER_MIRRORING} $limit';
+          app.log(limit);
+        }
+      } catch (error:Exception) why = error.message;
+    }
     if (why != null) app.reportFailure(stopPrinterMirror(app, why));
     app.invalidateView();
   }
@@ -1125,7 +1167,7 @@ class EditorSessionManager {
       app.drawingSession.invalidate();
       app.extrusionBrowser.clearDocumentContext();
       app.syncDomainLayout();
-      if (app.projectUiExtension != null) app.projectUiExtension.dispose();
+      app.projectUiExtension?.dispose();
       app.projectUiExtension = null;
       app.projectUiReference = null;
       app.projectUiError = null;
@@ -1150,7 +1192,7 @@ class EditorSessionManager {
       };
       app.treeModel.setFilter(app.hierarchySearch);
       app.inspectionCamera.dispose();
-      if (app.perspectiveViewport != null) app.perspectiveViewport.dispose();
+      app.perspectiveViewport?.dispose();
       var nextViewport = app.hostContext == null ? null : new EditorPerspectiveViewport("scene-perspective",
         app.scene,
         app.hostContext);
@@ -1171,7 +1213,7 @@ class EditorSessionManager {
       app.sceneProperties = null;
       app.recentInspectors = [];
     }
-    if (app.projectVariants != null) app.projectVariants.update();
+    app.projectVariants?.update();
     app.syncHxonWatcher();
     app.observeScene();
     app.updateCommandContext();
@@ -1193,7 +1235,7 @@ class EditorSessionManager {
     var saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");
-    else if (app.inspectionCameraRequested || saved == null && app.session.hobbingScenario != null)
+    else if (app.inspectionCameraRequested || (saved == null && app.session.hobbingScenario != null))
       openInspectionCamera(app);
     if (next == EditorMode.Simulate && saved == null && MachineControlModel.axes(app.session).length > 0) {
       app.workspace.activate("machine-control");

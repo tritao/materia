@@ -71,7 +71,9 @@ class MissionSessionProvider implements SessionProvider {
     var missions = [for (member in members.membersOf(ID)) member as? MissionPlayer
       ?? throw new Exception("Expected MissionPlayer session member")];
     if (controllerId != null) {
-      for (program in missions) if (program.mission.controllerId == controllerId) return program;
+      for (program in missions) {
+        if (program.mission.controllerId == controllerId) return program;
+      }
       return null;
     }
     if (missions.length > 1) throw "The cell runs several programs; name the controller whose program is wanted";
@@ -80,21 +82,25 @@ class MissionSessionProvider implements SessionProvider {
 
   /** The battery model of the cell's mobile robot, or null when it has none. */
   public static function power(members:SessionMembers):Null<MissionPowerMember> {
-    for (member in members.membersOf(POWER_ID)) return member as? MissionPowerMember
-      ?? throw new Exception("Expected MissionPowerMember session member");
+    for (member in members.membersOf(POWER_ID)) {
+      return member as? MissionPowerMember
+        ?? throw new Exception("Expected MissionPowerMember session member");
+    }
     return null;
   }
 
   /** The weld metal the mission has laid, or null when it does not weld. */
   public static function beads(members:SessionMembers):Null<WeldBeads> {
-    for (member in members.membersOf(BEADS_ID)) return member as? WeldBeads
-      ?? throw new Exception("Expected WeldBeads session member");
+    for (member in members.membersOf(BEADS_ID)) {
+      return member as? WeldBeads
+        ?? throw new Exception("Expected WeldBeads session member");
+    }
     return null;
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
     var context = build.context;
-    var missions = context == null ? null : context.missions();
+    var missions = context?.missions();
     if (missions != null && controller.control != null) {
       if (missions[0].controllerId == controller.id()) build.preferAssembly(controller);
       for (program in missions) {
@@ -115,8 +121,8 @@ class MissionSessionProvider implements SessionProvider {
       welderByChannel = build.get(SimulatedToolsSessionProvider.WELDERS);
     if (driverByChannel == null || welderByChannel == null) throw "Missions need the mounted tools";
     var services = build.get(SERVICES);
-    var authored = context == null ? null : context.missions();
-    var programs:Array<materia.project.SceneArtifact.SceneArtifactMission> = authored == null ? [] : authored;
+    var authored = context?.missions();
+    var programs:Array<materia.project.SceneArtifact.SceneArtifactMission> = authored ?? [];
     if (programs.length > 0 && services == null) throw "Missions need the cell services";
     var power:Null<MissionPowerMember> = null;
     var cellTools = context == null ? [] : context.robotTools();
@@ -125,11 +131,13 @@ class MissionSessionProvider implements SessionProvider {
       var programRobot = work.controllerId == null ? build.assembly : build.robotOf(work.controllerId);
       var programIndex = work.controllerId == null ? build.assemblyIndex : build.indexOf(work.controllerId);
       if (programRobot == null
-        || programIndex == null) throw 'A mission needs the robot of controller "${work.controllerId}"';
+        || programIndex == null) {
+        throw 'A mission needs the robot of controller "${work.controllerId}"';
+      }
       var robotIndex:Int = programIndex;
       var ownTools = [for (tool in cellTools) if (tool.controller == work.controllerId) tool];
       var drivers:Array<processkit.simulation.SimulatedScrewdriver> = [];
-      var welders:Array<processkit.simulation.SimulatedWelder> = [];
+      var welders:Array<SimulatedWelder> = [];
       for (tool in ownTools) {
         var driver = driverByChannel.get(tool.channel), welder = welderByChannel.get(tool.channel);
         if (tool.kind == "screwdriver") {
@@ -171,28 +179,34 @@ class MissionSessionProvider implements SessionProvider {
         }
       }
       var pairedScrews:Map<String, Bool> = [];
-      for (step in work.steps) if (step.kind == "screw") {
-        var job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
-        if (job == null
-          || drivers.length != 1) throw "A screw mission needs its named screw and one declared screwdriver";
-        var identities = [job.screw];
-        var recovery = job.recovery;
-        if (recovery != null) identities.push(recovery.replacement.screw);
-        var holder = drivers[0].holding;
-        // Only declared bit/screw couplings exclude mutual contact; fixture contacts remain physical.
-        for (identity in identities) {
-          if (pairedScrews.exists(identity)) continue;
-          var screws = [for (object in tools.objectsByScene()) if (object.id
-            == "project:" + identity) object.object];
-          if (screws.length
-            != 1) throw 'Fastening "${job.fastening}" has no unique independent screw body "$identity"';
-          build.simulation.excludeContactPair(holder.robotIndex, holder.linkIndex, screws[0]);
-          pairedScrews.set(identity, true);
+      for (step in work.steps) {
+        if (step.kind == "screw") {
+          var job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
+          if (job == null
+            || drivers.length != 1) {
+            throw "A screw mission needs its named screw and one declared screwdriver";
+          }
+          var identities = [job.screw];
+          var recovery = job.recovery;
+          if (recovery != null) identities.push(recovery.replacement.screw);
+          var holder = drivers[0].holding;
+          // Only declared bit/screw couplings exclude mutual contact; fixture contacts remain physical.
+          for (identity in identities) {
+            if (pairedScrews.exists(identity)) continue;
+            var screws = [for (object in tools.objectsByScene()) if (object.id
+              == "project:" + identity) object.object];
+            if (screws.length
+              != 1) {
+              throw 'Fastening "${job.fastening}" has no unique independent screw body "$identity"';
+            }
+            build.simulation.excludeContactPair(holder.robotIndex, holder.linkIndex, screws[0]);
+            pairedScrews.set(identity, true);
+          }
         }
       }
       var welds = [for (step in work.steps) if (step.kind == "weld") step].length > 0;
       var mobileProfile = context.mobileBase();
-      var mobileEnergy = mobileProfile == null ? null : mobileProfile.energy;
+      var mobileEnergy = mobileProfile?.energy;
       if (welds && mobileProfile != null && mobileEnergy != null) {
         if (welders.length != 1) throw "A powered mobile welding mission needs one simulated welder";
         var factory = build.get(POWER);
@@ -214,7 +228,7 @@ class MissionSessionProvider implements SessionProvider {
         null,
         build.virtualWelder || build.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
         * robotkit.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
-        power == null ? null : power.power(),
+        power?.power(),
         drivers,
         feeders,
         deliveries,

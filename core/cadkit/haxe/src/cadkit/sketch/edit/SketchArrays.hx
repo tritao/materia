@@ -6,15 +6,15 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPattern;
 
 /**
-	Patterns of the selection: copies that stay tied to the original, so editing the original moves them all.
-	Each copy's points are held a fixed step from the previous copy's by a constraint (`translated` along a construction line that is the
-	step, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. Membership lives in SketchPattern.
-*/
+  Patterns of the selection: copies that stay tied to the original, so editing the original moves them all.
+  Each copy's points are held a fixed step from the previous copy's by a constraint (`translated` along a construction line that is the
+  step, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. Membership lives in SketchPattern.
+ */
 class SketchArrays {
   /**
-		`count` copies in all, the original included, each (dx, dy) from the one before. The step is drawn as a construction line from the middle of the
-		selection, with its horizontal and vertical extents as dimensions. Returns the array's id (`arr0`, …) in the result's `created`.
-	*/
+    `count` copies in all, the original included, each (dx, dy) from the one before. The step is drawn as a construction line from the middle of the
+    selection, with its horizontal and vertical extents as dimensions. Returns the array's id (`arr0`, …) in the result's `created`.
+   */
   public static function linear(editor:SketchEditor, dx:Float, dy:Float, count:Int):SketchActionResult {
     if (count < 2)
       return SketchActionResult.failure("an array needs at least two copies");
@@ -34,9 +34,9 @@ class SketchArrays {
   }
 
   /**
-		`count` copies in all about (cx, cy): each turned `step` radians (counterclockwise) from the one before. An existing point at the
-		centre is used, otherwise one is made. `step` is the angle between neighbours; use `fullTurn` for copies spread round a circle.
-	*/
+    `count` copies in all about (cx, cy): each turned `step` radians (counterclockwise) from the one before. An existing point at the
+    centre is used, otherwise one is made. `step` is the angle between neighbours; use `fullTurn` for copies spread round a circle.
+   */
   public static function polar(editor:SketchEditor, cx:Float, cy:Float, step:Float, count:Int):SketchActionResult {
     if (count < 2)
       return SketchActionResult.failure("an array needs at least two copies");
@@ -46,11 +46,12 @@ class SketchArrays {
     var solved = editor.solution();
     if (solved == null) return SketchActionResult.failure("the sketch has no solution");
     var centre:Null<String> = null;
-    for (point in editor.peek().viewPoints())
+    for (point in editor.peek().viewPoints()) {
       if (Math.abs(solved.x(point.id) - cx) < 1e-9 && Math.abs(solved.y(point.id) - cy) < 1e-9) {
         centre = point.id;
         break;
       }
+    }
     return build(editor, count,
       function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
         var pivot:String = centre ?? w.point(cx, cy);
@@ -139,9 +140,10 @@ class SketchArrays {
 
   static function rotate(d:ConstrainedSketch, p:SketchPattern, pivot:String, step:Float):Void {
     var owned = [for (id in p.links) id => true];
-    for (c in d.constraints())
+    for (c in d.constraints()) {
       if (owned.exists(c.id) && c.kind == "rotated")
         d.replaceConstraint(SketchConstraint.rotated(c.id, c.first, c.second ?? throw "missing source", pivot, step));
+    }
   }
 
   public static function setStep(editor:SketchEditor, group:String, step:Float, ?center:String):SketchActionResult {
@@ -154,9 +156,10 @@ class SketchArrays {
     if (draft.points().find(point -> point.id == pivot) == null)
       return SketchActionResult.failure("select a center point");
     var owned = [for (id in p.links) id => true];
-    for (row in draft.constraints())
+    for (row in draft.constraints()) {
       if (row.kind == "rotated" && owned.exists(row.id) && (row.first == pivot || row.second == pivot))
         return SketchActionResult.failure("choose a center outside the repeated geometry");
+    }
     return editor.apply("Edit circular pattern", d -> {
       rotate(d, p, pivot, step);
       if (p.helpers.length > 0 && p.helpers[0] != pivot) {
@@ -204,13 +207,15 @@ class SketchArrays {
     var draft = editor.peek();
     var entityIds = editor.selection.entities(), pointIds = editor.selection.points().copy();
     var entities:Array<SketchEntity> = [];
-    for (entity in draft.viewEntities())
-      if (entityIds.indexOf(entity.id) >= 0) {
+    for (entity in draft.viewEntities()) {
+      if (entityIds.contains(entity.id)) {
         entities.push(entity);
-        for (id in entity.pointIds())
-          if (pointIds.indexOf(id) < 0)
+        for (id in entity.pointIds()) {
+          if (!pointIds.contains(id))
             pointIds.push(id);
+        }
       }
+    }
     var sx = 0.0, sy = 0.0;
     for (id in pointIds) {
       var at = solved.viewPoint(id);
@@ -244,10 +249,10 @@ class SketchArrays {
 
 /** How copies are made: where copy number k of a point lies, and the constraint that ties a copy's point to the previous copy's. */
 private class CopyRule {
-  public final place:Int->PatternPlacement;
+  public final place:(Int) -> PatternPlacement;
   public final tie:(SketchDraftWriter, String, String, String) -> Void;
 
-  public function new(place:Int->PatternPlacement,
+  public function new(place:(Int) -> PatternPlacement,
       tie:(SketchDraftWriter, String, String, String) -> Void) {
     this.place = place;
     this.tie = tie;

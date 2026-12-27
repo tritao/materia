@@ -183,8 +183,10 @@ import tests.PrismaticJointTests.rejects;
       linearPattern "Branch" #f7 { seed = "c3" space = "seed" count = 2 dy = 15mm }');
     check(patterned.placementParent("c3") == "c1" && patterned.placementParent("c4") == "c3"
       && patterned.placementParent("c1") == null, "Placement parents");
-    for (id in ["c3", "c4"]) for (axis in ["x", "y", "z", "roll", "pitch", "yaw"])
-      check(patterned.placementValue(id, axis) == null, 'Attached #$id has a world $axis');
+    for (id in ["c3", "c4"]) {
+      for (axis in ["x", "y", "z", "roll", "pitch", "yaw"])
+        check(patterned.placementValue(id, axis) == null, 'Attached #$id has a world $axis');
+    }
     final bounded = limited(patterned, -20, 500);
     final control = joint(bounded);
     final project = new RecipeProject("followers", bounded);
@@ -199,8 +201,10 @@ import tests.PrismaticJointTests.rejects;
       driven.setJoint(control.id, value * scale);
       final posed = new RecipeProject("followers pose", JointControls.setValue(bounded, control, value).unwrap());
       defer posed.close();
-      for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3", "f7/1"]) same(driven.worldPose(id), world(posed, id),
-        'Published #$id at $value');
+      for (id in ["c1", "c3", "c4", "f9/1", "f8/1", "f8/3", "f7/1"]) {
+        same(driven.worldPose(id), world(posed, id),
+          'Published #$id at $value');
+      }
       offset(world(posed, "c1"), world(posed, "c3"), 'Follower left its parent at $value');
       offset(world(posed, "c3"), world(posed, "c4"), 'Tail left its parent at $value');
       // A copy seeded on an attached follower steps in that follower's frame.
@@ -267,7 +271,7 @@ import tests.PrismaticJointTests.rejects;
   }
 
   /** Real pointer and key events through the editor's viewport. */
-  static function drag(directory:String, manifest:String, fonts:FontCollection, prismatic:Bool, patterned:Bool):Void {
+  static function drag(directory:String, manifest:String, fonts:FontCollection, _prismatic:Bool, patterned:Bool):Void {
     TestEventRuntime.withEvents(events -> {
       final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
       defer editor.dispose();
@@ -309,7 +313,9 @@ import tests.PrismaticJointTests.rejects;
         var point:Array<Float>;
         final anchor = JointHandles.onLine(axis, center);
         final scale = JointHandles.pixel(camera, bounds.height, anchor);
-        if (control.prismatic) point = JointHandles.onLine(axis, center, 60 * scale + by / 1000);
+        if (control.prismatic) {
+          point = JointHandles.onLine(axis, center, 60 * scale + by / 1000);
+        }
         else {
           final d = axis.direction;
           final side = JointHandles.cross(d, Math.abs(d[2]) < 0.9 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0]);
@@ -329,7 +335,9 @@ import tests.PrismaticJointTests.rejects;
       function preview(id:String) {
         final poses = viewport.editPoses;
         if (poses == null) throw new Exception("Missing joint preview");
-        for (pose in poses) if (pose.id == "recipe:" + id) return pose;
+        for (pose in poses) {
+          if (pose.id == "recipe:" + id) return pose;
+        }
         throw new Exception("Missing preview of #" + id);
       }
       function previewReport() {
@@ -384,9 +392,11 @@ import tests.PrismaticJointTests.rejects;
       final expected = accepted.interfering.filter(pair -> relevant(pair.a, pair.b));
       check(accepted.complete() && expected.length == live.interfering.length,
         "Joint preview and commit interfere differently");
-      for (pair in live.interfering) check(expected.exists(other -> ((other.a == pair.a && other.b == pair.b)
-        || (other.a == pair.b && other.b == pair.a))
-        && Math.abs(other.volume - pair.volume) < 0.01), "Joint preview volume: " + pair.a + " " + pair.b);
+      for (pair in live.interfering) {
+        check(expected.exists(other -> ((other.a == pair.a && other.b == pair.b)
+          || (other.a == pair.b && other.b == pair.a))
+          && Math.abs(other.volume - pair.volume) < 0.01), "Joint preview volume: " + pair.a + " " + pair.b);
+      }
       for (i in 0...moving.length) {
         final committed = marker(moving[i]);
         check(shown[i].scale(1000).sub(new spatialkit.Vec3(committed.x, committed.y, committed.z)).length() < 1e-5,
@@ -474,28 +484,30 @@ import tests.PrismaticJointTests.rejects;
     final fonts = FontCollection.create();
     defer fonts.dispose();
     fonts.add(TestPaths.font());
-    for (source in [slide, turn]) for (patterned in [false, true]) {
-      scoped var temp = TempDir.create().unwrap();
-      final directory = Files.canonical(temp.path).unwrap().toString();
-      final manifest = directory + "/pair.project.hxon";
-      Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
-        .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
-        .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
-      Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
-      // The stationary obstacle overlaps the moving lug at both test coordinates and clears its parent.
-      final row = patterned
-        ? '
+    for (source in [slide, turn]) {
+      for (patterned in [false, true]) {
+        scoped var temp = TempDir.create().unwrap();
+        final directory = Files.canonical(temp.path).unwrap().toString();
+        final manifest = directory + "/pair.project.hxon";
+        Files.writeText(manifest, Embed.text("../../../../linked-parts.project.hxon")
+          .replace("app/examples/lug-pair.assembly.hxon", "pair.hxon")
+          .replace("core/cadkit/examples/lug.part.hxon", "lug.part.hxon")).unwrap();
+        Files.writeText(directory + "/lug.part.hxon", lug).unwrap();
+        // The stationary obstacle overlaps the moving lug at both test coordinates and clears its parent.
+        final row = patterned
+          ? '
         linkedPart "Tool" #c4 { document = "b1" }
         placement #d4 { member = "c4" parent = "c1" x = 70mm yaw = 45deg }
         linearPattern "Row" #f9 { seed = "c1" space = "seed" count = 2 dx = 5mm }'
-        : "";
-      final fixture = source.document.source.replace("version = 1",
-        'version = 1
+          : "";
+        final fixture = source.document.source.replace("version = 1",
+          'version = 1
         linkedPart "Obstacle" #c3 { document = "b1" }
         placement #d3 { member = "c3" x = 50mm z = 13mm }
         $row');
-      Files.writeText(directory + "/pair.hxon", fixture).unwrap();
-      drag(directory, manifest, fonts, joint(source).prismatic, patterned);
+        Files.writeText(directory + "/pair.hxon", fixture).unwrap();
+        drag(directory, manifest, fonts, joint(source).prismatic, patterned);
+      }
     }
   }
 }

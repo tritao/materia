@@ -16,7 +16,9 @@ class ComponentView {
   public function new(up:Array<Float>, front:Array<Float>) {
     var u = unit(up), f = unit(front);
     if (Math.abs(u[0] * f[0] + u[1] * f[1] + u[2] * f[2])
-      > 1e-9) throw "A component view needs perpendicular up and front directions";
+      > 1e-9) {
+      throw "A component view needs perpendicular up and front directions";
+    }
     this.up = u;
     this.front = f;
   }
@@ -25,9 +27,9 @@ class ComponentView {
   public static function upright():ComponentView return new ComponentView([0, 0, 1], [0, -1, 0]);
 
   /**
-	 * Lying down for a part that runs along its local +Z with its working face towards +Y (rails, racks, screws,
-	 * profiles, keys): +Y up and the length running across the view.
-	 */
+   * Lying down for a part that runs along its local +Z with its working face towards +Y (rails, racks, screws,
+   * profiles, keys): +Y up and the length running across the view.
+   */
   public static function lengthAlongZ():ComponentView return new ComponentView([0, 1, 0], [1, 0, 0]);
 
   /** The view for a part with these CAD bounds: lying down when it is much longer along Z than across, else upright. */

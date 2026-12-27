@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
 import spatialkit.Quat;
@@ -61,7 +60,7 @@ class DigCyclePlanner {
       curlPitch:Float,
       dumpPitch:Float,
       feedRate:Float,
-      ?swingSteps:Int = 8):DigCyclePlan {
+      swingSteps:Int = 8):DigCyclePlan {
     if (frameId == null || frameId == "") throw "Dig cycle planning requires a non-empty frame id";
     if (entry == null || exit == null || dump == null) throw "Dig cycle planning requires entry, exit, and dump points";
     if (!Math.isFinite(groundZ)) throw "Dig cycle ground elevation must be finite";
@@ -69,7 +68,9 @@ class DigCyclePlanner {
     if (!Math.isFinite(clearanceZ) || clearanceZ <= groundZ) throw "Dig cycle clearance height must be above ground";
     if (!Math.isFinite(dumpZ)) throw "Dig cycle dump elevation must be finite";
     if (!Math.isFinite(bucketHalfWidth)
-      || bucketHalfWidth <= 0.0) throw "Dig cycle bucket half-width must be positive and finite";
+      || bucketHalfWidth <= 0.0) {
+      throw "Dig cycle bucket half-width must be positive and finite";
+    }
     if (!Math.isFinite(feedRate) || feedRate <= 0.0) throw "Dig cycle feed rate must be positive and finite";
     if (swingSteps < 1) throw "Dig cycle swing requires at least one step";
 

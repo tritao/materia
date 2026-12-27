@@ -74,7 +74,9 @@ class AssemblyCommands {
           !host.documents.blocked()
             && (host.session.prismaticCandidate(id) != null || host.session.revoluteCandidate(id) != null);
         case GeneratedAssembly:
-          if (!host.canEditObjects()) false;
+          if (!host.canEditObjects()) {
+            false;
+          }
           else {
             final joint = host.session.assemblyMateJoint(id);
             joint != null && joint.type != null;

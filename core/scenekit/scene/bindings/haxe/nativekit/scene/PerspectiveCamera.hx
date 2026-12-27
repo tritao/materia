@@ -1,11 +1,10 @@
 package nativekit.scene;
 
-
 /** Testable orbit camera state shared by perspective input and rendering. */
 class PerspectiveCamera {
-  public static inline var FOV_Y:Float = 50.0;
+  public static inline final FOV_Y:Float = 50.0;
   /** How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish. */
-  public static inline var MAX_PITCH:Float = 1.5699;
+  public static inline final MAX_PITCH:Float = 1.5699;
   public private(set) var targetX:Float = 0.0;
   public private(set) var targetY:Float = 0.0;
   public private(set) var targetZ:Float = 0.0;
@@ -25,7 +24,9 @@ class PerspectiveCamera {
   public function new() reset();
 
   public function reset():Void {
-    targetX = targetY = targetZ = 0.0;
+    targetX = 0.0;
+    targetY = 0.0;
+    targetZ = 0.0;
     distance = 9.354143466934854;
     yaw = -0.9652516631899266;
     pitch = 0.5639426413606289;
@@ -63,7 +64,7 @@ class PerspectiveCamera {
         ]);
       }
     }
-    var nearest = 1e300, farthest = 0.0, crossesEye = false;
+    var nearest = Math.POSITIVE_INFINITY, farthest = 0.0, crossesEye = false;
     for (box in bounds) {
       if (box == null || box.length != 6) continue;
       var cx = (box[0] + box[3]) * 0.5 - eye[0];
@@ -185,7 +186,9 @@ class PerspectiveCamera {
   /** Explicit metric focus, including small-part inspection below the navigation zoom floor. */
   public function setTarget(x:Float, y:Float, z:Float, nextDistance:Float):Void {
     if (!Math.isFinite(x + y + z + nextDistance)
-      || nextDistance < 0.0001) throw "Camera focus needs finite coordinates and positive distance";
+      || nextDistance < 0.0001) {
+      throw "Camera focus needs finite coordinates and positive distance";
+    }
     if (targetX == x && targetY == y && targetZ == z && distance == nextDistance) return;
     targetX = x;
     targetY = y;
@@ -335,10 +338,14 @@ class PerspectiveCamera {
     var tanY = Math.tan(FOV_Y * Math.PI / 360.0);
     var tanX = tanY * Math.max(0.01, aspect);
     var required = 0.05;
-    for (ix in 0...2) for (iy in 0...2) for (iz in 0...2) {
-      var corner = [(ix - 0.5) * width, (iy - 0.5) * height, (iz - 0.5) * depth];
-      required = Math.max(required,
-        dot(corner, backward) + Math.max(Math.abs(dot(corner, right)) / tanX, Math.abs(dot(corner, up)) / tanY));
+    for (ix in 0...2) {
+      for (iy in 0...2) {
+        for (iz in 0...2) {
+          var corner = [(ix - 0.5) * width, (iy - 0.5) * height, (iz - 0.5) * depth];
+          required = Math.max(required,
+            dot(corner, backward) + Math.max(Math.abs(dot(corner, right)) / tanX, Math.abs(dot(corner, up)) / tanY));
+        }
+      }
     }
     distance = clamp(required * 1.15, 0.05, 1000000.0);
     resetClipRange();
@@ -413,10 +420,12 @@ class PerspectiveCamera {
       0.0
     ];
     var combined:Array<Float> = [];
-    for (column in 0...4) for (row in 0...4) {
-      var value = 0.0;
-      for (index in 0...4) value += projection[index * 4 + row] * view[column * 4 + index];
-      combined.push(value);
+    for (column in 0...4) {
+      for (row in 0...4) {
+        var value = 0.0;
+        for (index in 0...4) value += projection[index * 4 + row] * view[column * 4 + index];
+        combined.push(value);
+      }
     }
     var result = Transform.identity();
     for (index in 0...16) result.set(index, combined[index]);
@@ -587,7 +596,7 @@ class PerspectiveCamera {
 
   static inline function clamp(value:Float, low:Float, high:Float):Float return Math.max(low, Math.min(high, value));
   static function normalize(value:Array<Float>):Array<Float> {
-    var length = Math.pow(dot(value, value), 0.5);
+    var length = Math.sqrt(dot(value, value));
     return [value[0] / length, value[1] / length, value[2] / length];
   }
   static function dot(left:Array<Float>,

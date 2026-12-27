@@ -35,7 +35,7 @@ class ScrewAxisComponents {
     this.rail = rail;
     this.block = block;
     var depth = block.mountThreadDepth();
-    this.blockThreadDepth = depth == null ? Math.NaN : depth;
+    this.blockThreadDepth = depth ?? Math.NaN;
     this.motorWasher = motorWasher;
   }
   static function same(a:Float, b:Float, label:String):Void {
@@ -47,21 +47,27 @@ class ScrewAxisComponents {
     same(mount.pilotDiameter, motor.spec.pilotDiameter, "motor pilot");
     var points = motor.boltPattern();
     var diameter = motor.variant.mountHoleDiameter;
-    var holeDiameter:Float = diameter == null
-      ? machinekit.standard.SocketHeadCapScrew.catalog().get(motor.variant.mountScrew).clearanceMedium : diameter;
+    var holeDiameter:Float = diameter
+      ?? machinekit.standard.SocketHeadCapScrew.catalog().get(motor.variant.mountScrew).clearanceMedium;
     var radialClearance = (holeDiameter - 4) / 2;
     for (i in 0...points.length) {
       var seat = mount.connector("motorBolt" + (i + 1)).frame;
       // Compare patterns as a set: catalog and CAD order need not match.
       var found = false;
-      for (p in points) if (Math.sqrt(Math.pow(p.x - seat.x,
-        2) + Math.pow(p.y - (seat.y - 25), 2)) <= radialClearance) found = true;
+      for (p in points) {
+        if (Math.sqrt(Math.pow(p.x - seat.x,
+          2) + Math.pow(p.y - (seat.y - 25), 2)) <= radialClearance) {
+          found = true;
+        }
+      }
       if (!found) throw "Incompatible axis motor mounting pattern";
     }
     if (points.length != 4 || motor.variant.tappedMount) throw "Axis motor requires four flange clearance holes";
     same(motor.variant.shaftDiameter, 6.35, "motor shaft/coupling bore");
     if (motor.variant.shaftLength < 20
-      || motor.variant.shaftLength > 27) throw "Axis motor shaft does not engage the coupling safely";
+      || motor.variant.shaftLength > 27) {
+      throw "Axis motor shaft does not engage the coupling safely";
+    }
     if (motor.variant.pilotHeight > 1.6) throw "Axis motor pilot exceeds the checked recess";
     // An M4x12 through the selected flange/washer stack must leave 6..12 mm in the bracket.
     var engagement = 12 - motor.variant.mountHoleDepth - (motorWasher ? 0.8 : 0);
@@ -81,8 +87,12 @@ class ScrewAxisComponents {
     if (holes.length != 6 || nut.mountScrew != "M5") throw "Incompatible axis nut mounting pattern";
     for (a in angles) {
       var found = false;
-      for (p in holes) if (Math.abs(p.x - 19 * Math.cos(a * Math.PI / 180)) < 1e-6
-        && Math.abs(p.y - 19 * Math.sin(a * Math.PI / 180)) < 1e-6) found = true;
+      for (p in holes) {
+        if (Math.abs(p.x - 19 * Math.cos(a * Math.PI / 180)) < 1e-6
+          && Math.abs(p.y - 19 * Math.sin(a * Math.PI / 180)) < 1e-6) {
+          found = true;
+        }
+      }
       if (!found) throw "Incompatible axis nut mounting pattern";
     }
     var r = rail.spec, b = block.spec;
@@ -97,10 +107,15 @@ class ScrewAxisComponents {
     same(b.blockHoleSpacingAlong, 26, "block longitudinal pattern");
     same(b.blockHoleSpacingAcross, 26, "block transverse pattern");
     if (b.blockMountThread != "M4"
-      || b.blockLength > 80 || b.blockWidth > 34) throw "Incompatible axis block mounting envelope";
+      || b.blockLength > 80 || b.blockWidth > 34) {
+      throw "Incompatible axis block mounting envelope";
+    }
     if (!Math.isFinite(blockThreadDepth)
-      || blockThreadDepth < 5) throw "Axis block needs at least 5 mm known thread depth";
-    for (component in ([mount, motor, screw, nut, support, rail, block]:Array<MachineComponent>))
+      || blockThreadDepth < 5) {
+      throw "Axis block needs at least 5 mm known thread depth";
+    }
+    for (component in ([mount, motor, screw, nut, support, rail, block]:Array<MachineComponent>)) {
       if (component.componentType() == null) throw "Axis components need saveable engineering recipes";
+    }
   }
 }

@@ -6,8 +6,8 @@ import drawingkit.Sheet.PaperContent;
 /** A paper-space table. All fragments share column widths, repeat the title
     and headings, and put the optional totals on the final fragment only. */
 class Table {
-  static inline var titleHeight = 9.0;
-  static inline var rowHeight = 7.0;
+  static inline final titleHeight = 9.0;
+  static inline final rowHeight = 7.0;
 
   public static function layout(title:String, headings:Array<String>, rows:Array<Array<String>>,
       ?footer:Array<String>, ?maxHeight:Float, compact:Bool = false):Result<Array<PaperContent>, String> {
@@ -20,7 +20,9 @@ class Table {
       return true;
     }
     _ = measure(headings);
-    for (row in rows) if (!measure(row)) return Err("Table row does not match the headings");
+    for (row in rows) {
+      if (!measure(row)) return Err("Table row does not match the headings");
+    }
     if (footer != null && !measure(footer)) return Err("Table footer does not match the headings");
     var width = 0.0;
     for (span in widths) width += span;

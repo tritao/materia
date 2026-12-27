@@ -3,15 +3,14 @@ import HobberMoldSetup.HobberMoldCasting;
 
 /** Same native planner, scene and fabrication exporter as the mill kits. */
 class HobberMoldPreview {
-  static function foundation(casting:HobberMoldCasting):machinekit.structural
-    .MineralFoundation return switch casting {
-      case HobberMoldCasting.Plinth:
-        new hobber.MineralCastBed(HobberSkeleton.reference());
-      case HobberMoldCasting.Column:
-        new hobber.MineralCastColumn(HobberSkeleton.reference());
-      default:
-        throw "Unknown hobber mold casting: " + casting;
-    };
+  static function foundation(casting:HobberMoldCasting):machinekit.structural.MineralFoundation return switch casting {
+    case HobberMoldCasting.Plinth:
+      new hobber.MineralCastBed(HobberSkeleton.reference());
+    case HobberMoldCasting.Column:
+      new hobber.MineralCastColumn(HobberSkeleton.reference());
+    default:
+      throw "Unknown hobber mold casting: " + casting;
+  };
 
   public static function plinthScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Plinth);
   public static function columnScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Column);
@@ -64,8 +63,8 @@ class HobberMoldPreview {
   }
 
   public static function main():Void {
-    var casting:HobberMoldCasting = std.process.Environment.arguments().indexOf("--column")
-      >= 0 ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
+    var casting:HobberMoldCasting = std.process.Environment.arguments().contains("--column")
+      ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
     var foundation = foundation(casting);
     var document = HobberMoldSetup.document(foundation, casting), cwd = std.fs.Files.workingDirectory().toString();
     var root = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()

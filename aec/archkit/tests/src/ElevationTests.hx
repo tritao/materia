@@ -89,11 +89,15 @@ import std.test.Expect;
   Expect.equal(page.problem(), "");
   for (v in page.views) {
     var count = 0;
-    for (m in v.marks) switch m {
-      case Label(x, y, code, _, _) if (y < v.height - 10 && ["N", "E", "S", "W"].contains(code)):
-        Expect.that(x >= 2 && x <= v.width - 2 && y >= 2 && y <= v.height - 12);
+    for (m in v.marks) {
+      switch m {
+        case Label(x, y, code, _, _) if (y < v.height - 10 && (switch code {
+          case "N" | "E" | "S" | "W": true;
+          default: false;
+        })): Expect.that(x >= 2 && x <= v.width - 2 && y >= 2 && y <= v.height - 12);
         count++;
-      default:
+        default:
+      }
     }
     Expect.equal(count, v.id == "f13" ? 0 : 4);
   }

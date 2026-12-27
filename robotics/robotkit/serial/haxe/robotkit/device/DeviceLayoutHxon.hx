@@ -209,7 +209,7 @@ class DeviceLayoutHxon {
           board: boardName,
           actuator: enc.actuator,
           countsPerRev: cpr,
-          sampleRateHz: sampleRate == null ? null : sampleRate.amount,
+          sampleRateHz: sampleRate?.amount,
           pinA: enc.pin_a,
           pinB: enc.pin_b
         });
@@ -257,7 +257,7 @@ class DeviceLayoutHxon {
     });
   }
 
-  static function resolveStepTickHz(rate:Null<std.schema.Quantity>, owner:String):Result<Null<Int>, String> {
+  static function resolveStepTickHz(rate:Null<Quantity>, owner:String):Result<Null<Int>, String> {
     if (rate == null) return Ok(null);
     if (!Math.isFinite(rate.amount) || rate.amount <= 0.0) return Err('$owner step_tick_rate must be positive');
     final rounded = Math.round(rate.amount);
@@ -267,7 +267,7 @@ class DeviceLayoutHxon {
   }
 
   static function resolveSetupTicks(ticks:Null<Int>,
-      time:Null<std.schema.Quantity>,
+      time:Null<Quantity>,
       stepTickHz:Null<Int>,
       axisName:String):Result<Int, String> {
     if (ticks != null && time != null)

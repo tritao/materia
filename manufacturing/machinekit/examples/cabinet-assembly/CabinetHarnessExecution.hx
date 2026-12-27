@@ -22,9 +22,12 @@ class CabinetHarnessExecution {
       var member = "work/" + c.harness;
       if (owner.hasPart(member)) {
         if (owner.cell.parent(member) != null || owner.worldPose(member).translation().sub(pose.translation()).norm()
-          > 0.000005 || owner.worldPose(member).rotation().angularDistance(pose.rotation()) > 0.00005)
+          > 0.000005 || owner.worldPose(member).rotation().angularDistance(pose.rotation()) > 0.00005) {
           throw "Prepared harness occurrence must match its independent kit datum";
-      } else owner.addProcessPart({id: member, hulls: plan.solids(c.id), pose: pose, capsules: plan.capsules(c.id)});
+        }
+      } else {
+        owner.addProcessPart({id: member, hulls: plan.solids(c.id), pose: pose, capsules: plan.capsules(c.id)});
+      }
     }
   }
   public function install(id:String, observation:CabinetHarnessObservation):Void {
@@ -50,7 +53,7 @@ class CabinetHarnessExecution {
   public function requireInstalled():Void {
     var completed = recipe.run.completed();
     for (c in plan.product.connections) {
-      if (completed.indexOf('connect-${c.id}') < 0 || owner.cell.parent("work/" + c.harness) != "work/backplate")
+      if (!completed.contains('connect-${c.id}') || owner.cell.parent("work/" + c.harness) != "work/backplate")
         throw "Harness recipe/attachment set is incomplete";
       plan.qualify(c.id, owner.worldPose("work/" + c.harness), owner.collisionParts([
         "work/" + c.from.part,

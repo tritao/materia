@@ -18,25 +18,25 @@ class RegionMoldPlannerTests {
       ?input:materia.tooling.casting.CastingToolingInput,
       ?setup:materia.tooling.casting.CastingSetup,
       ?recipe:materia.tooling.ToolingRecipe):materia.tooling.ToolingDocument return {
-        input: input == null ? base.input : input,
-        setup: setup == null ? base.setup : setup,
-        recipe: recipe == null ? base.recipe : recipe
+        input: input ?? base.input,
+        setup: setup ?? base.setup,
+        recipe: recipe ?? base.recipe
       };
   static function withInput(base:materia.tooling.casting.CastingToolingInput,
       ?envelope:Array<materia.casting.CastingPrism>,
       ?features:Array<materia.casting.CastingFeature>,
-      ?inserts:Array<materia.tooling.casting.CastingToolingInput.CastingToolingInsert>):materia.tooling.casting
-    .CastingToolingInput return {
+      ?inserts:Array<materia.tooling.casting.CastingToolingInput.CastingToolingInsert>):materia.tooling
+    .casting.CastingToolingInput return {
       id: base.id,
       revision: base.revision,
       lengthUnit: base.lengthUnit,
       datumScheme: base.datumScheme,
       interfaceContext: base.interfaceContext,
       interfaces: base.interfaces,
-      envelope: envelope == null ? base.envelope : envelope,
-      features: features == null ? base.features : features,
+      envelope: envelope ?? base.envelope,
+      features: features ?? base.features,
       postCureInserts: base.postCureInserts,
-      inserts: inserts == null ? base.inserts : inserts,
+      inserts: inserts ?? base.inserts,
       liftingPoints: base.liftingPoints
     };
   static function withSetup(base:materia.tooling.casting.CastingSetup,
@@ -51,18 +51,18 @@ class RegionMoldPlannerTests {
   static function withFeature(base:materia.casting.CastingFeature,
       ?kind:materia.casting.CastingFeature.CastingFeatureKind,
       ?solid:materia.casting.CastingFeature.CastingGeometrySolid,
-      ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?pose:AssemblyFrame,
       ?draft:materia.casting.CastingFeature.CastingDraft,
-      ?cornerRadius:Null<Float>):materia.casting.CastingFeature return {
+      ?cornerRadius:Float):materia.casting.CastingFeature return {
         id: base.id,
-        kind: kind == null ? base.kind : kind,
+        kind: kind ?? base.kind,
         geometry: {
-          solid: solid == null ? base.geometry.solid : solid,
-          pose: pose == null ? base.geometry.pose : pose
+          solid: solid ?? base.geometry.solid,
+          pose: pose ?? base.geometry.pose
         },
         openings: base.openings,
-        draft: draft == null ? base.draft : draft,
-        cornerRadius: cornerRadius == null ? base.cornerRadius : cornerRadius,
+        draft: draft ?? base.draft,
+        cornerRadius: cornerRadius ?? base.cornerRadius,
         owner: base.owner,
         adjustable: base.adjustable
       };
@@ -110,10 +110,11 @@ class RegionMoldPlannerTests {
         "side access preserves the authored rounded opening area under setup rotation");
       var review = machinekit.tooling.CastingMoldCad.review(plan);
       check(review.symmetricDifferenceMm3 < 1e-5, "side former reconstructs the exact tapered source cavity");
-      for (rule in ["assembly-graph", "demolding-graph"])
-        check(review.validation.filter(record -> record.rule == "tooling.cad." + rule
-          && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      for (rule in ["assembly-graph", "demolding-graph"]) {
+        check(review.validation.count(record -> record.rule == "tooling.cad." + rule
+          && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
           "side former passes complete " + rule + " sweeps under either setup orientation");
+      }
       feature = withFeature(feature, null, null, null, {degrees: 0, axis: feature.draft.axis});
       nextInput = withInput(document.input, null, [feature]);
       document = withDoc(document, nextInput, withSetup(document.setup, ToolingCodec.inputFingerprint(nextInput)));
@@ -129,7 +130,7 @@ class RegionMoldPlannerTests {
       nextInput = withInput(document.input, null, [feature]);
       document = withDoc(document, nextInput, withSetup(document.setup, ToolingCodec.inputFingerprint(nextInput)));
       try machinekit.tooling.CastingMoldCad.plan(document, authored) catch (error:Exception) failure = '$error';
-      check(failure.indexOf("side-window") >= 0 && failure.indexOf("Cutter exceeds internal radius") >= 0,
+      check(failure.contains("side-window") && failure.contains("Cutter exceeds internal radius"),
         "uncuttable side opening fails with its source feature ID");
     }
   }
@@ -282,16 +283,15 @@ class RegionMoldPlannerTests {
       check(plan.formers.length == 1
         && plan.formers[0].volume.regions.length == 1 && plan.formers[0].volume.pieces.length == 0,
         "drafted former uses exact allocated source geometry rather than a stock box");
-      check(plan.changeRequests.filter(request -> request.blockingChecks.indexOf("tooling.former.draft.pocket")
-        >= 0).length == 0,
+      check(!plan.changeRequests.any(request -> request.blockingChecks.contains("tooling.former.draft.pocket")),
         "positive aligned draft clears its release change request");
-      check(plan.validation.filter(record -> record.rule == "tooling.former.draft.pocket"
-        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      check(plan.validation.count(record -> record.rule == "tooling.former.draft.pocket"
+        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "source draft has an explicit passing rule");
       var sections = machinekit.tooling.ToolingSectionReview.build(plan);
       check(sections.records.length == plan.formers.length + plan.fixtures.length
-        && sections.validation.filter(record -> record.status
-        != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 0,
+        && !sections.validation.any(record -> record.status
+        != materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass),
         "every finished tooling member has exact source-bound section drawing evidence: "
         + ToolingCodec.canonical(sections.validation));
       check(ToolingCodec.canonical(machinekit.tooling.ToolingSectionReview.record(sections,
@@ -301,10 +301,11 @@ class RegionMoldPlannerTests {
         "rebuilding a drawing report preserves its exact records and fingerprint");
       P.setGeometry(null);
       var review = machinekit.tooling.CastingMoldCad.review(plan);
-      for (name in ["reconstruction", "coverage", "assembly-graph", "demolding-graph"])
-        check(review.validation.filter(record -> record.rule == "tooling.cad." + name
-          && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      for (name in ["reconstruction", "coverage", "assembly-graph", "demolding-graph"]) {
+        check(review.validation.count(record -> record.rule == "tooling.cad." + name
+          && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
           "drafted mold passes exact " + name);
+      }
       var baseProcessSpec = SpecFixtures.process();
       var processSpec:materia.tooling.process.CastingProcessSpec = {
         id: baseProcessSpec.id,
@@ -324,12 +325,12 @@ class RegionMoldPlannerTests {
         CastingMoldPlanner.fingerprint(plan),
         "draft-release-fixture",
         plan.validation);
-      check(castability.validation.filter(row -> row.rule == "tooling.former.draft.pocket"
-        && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      check(castability.validation.count(row -> row.rule == "tooling.former.draft.pocket"
+        && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "a real drafted former retains its passing source-release finding without orthogonal sections");
-      check(castability.proposals.filter(proposal -> proposal.action
+      check(!castability.proposals.any(proposal -> proposal.action
         == materia.tooling.process.CastabilityAnalysis.CastabilityAction.SplitOrSacrificial
-        && proposal.sourceIds.indexOf("pocket") >= 0).length == 0,
+        && proposal.sourceIds.contains("pocket")),
         "a natively verified drafted former does not receive an obsolete unsupported-draft suggestion");
       var rounded = ToolingCodec.copy(d);
       var ri0 = rounded.input.features[0];
@@ -338,8 +339,8 @@ class RegionMoldPlannerTests {
       rounded = withDoc(rounded, roundedInput, withSetup(rounded.setup, ToolingCodec.inputFingerprint(roundedInput)));
       var roundedReview = machinekit.tooling.CastingMoldCad.review(P.plan(rounded, options));
       check(roundedReview.symmetricDifferenceMm3 < 1e-5
-        && roundedReview.validation.filter(record -> record.rule == "tooling.cad.demolding-graph"
-        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+        && roundedReview.validation.count(record -> record.rule == "tooling.cad.demolding-graph"
+        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "rounded drafted walls retain exact conical surfaces through reconstruction and withdrawal");
       var mixed = SinglePocketSetup.document(18, false, true);
       var me0 = mixed.input.envelope[0];
@@ -411,12 +412,12 @@ class RegionMoldPlannerTests {
       };
       var mixedPlan = P.plan(mixed, mixedOptions);
       check(mixedPlan.fixtures.length == 1 && mixedPlan.cores.length == 1
-        && mixedPlan.formers.filter(former -> former.volume.regions.length > 0).length == 1,
+        && mixedPlan.formers.count(former -> former.volume.regions.length > 0) == 1,
         "the shared planner combines exact drafted formers with source-thread fixtures and box EPS");
       var mixedReview = machinekit.tooling.CastingMoldCad.review(mixedPlan);
       check(mixedReview.symmetricDifferenceMm3 < 1e-5, "mixed tooling reconstructs the actual source casting");
-      check(mixedReview.validation.filter(record -> record.rule == "tooling.cad.demolding-graph"
-        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      check(mixedReview.validation.count(record -> record.rule == "tooling.cad.demolding-graph"
+        && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
         "mixed drafted formers and fixtures pass complete demolding sweeps");
       sideFormers(options);
       var oblique = ToolingCodec.copy(d);
@@ -426,9 +427,9 @@ class RegionMoldPlannerTests {
         .concat(oblique.input.features.slice(1)));
       oblique = withDoc(oblique, obliqueInput, withSetup(oblique.setup, ToolingCodec.inputFingerprint(obliqueInput)));
       var declined = P.assess(oblique, options);
-      check(declined.plan == null && declined.validation.filter(record -> record.status
+      check(declined.plan == null && declined.validation.count(record -> record.status
         == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
-        && record.affectedIds.indexOf("pocket") >= 0).length == 1,
+        && record.affectedIds.contains("pocket")) == 1,
         "an unrealized oblique draft remains Unsupported by feature ID with the native bridge enabled");
       var flat = ToolingCodec.copy(d);
       var fi0 = flat.input.features[0];
@@ -437,8 +438,7 @@ class RegionMoldPlannerTests {
         .concat(flat.input.features.slice(1)));
       flat = withDoc(flat, flatInput, withSetup(flat.setup, ToolingCodec.inputFingerprint(flatInput)));
       check(P.plan(flat,
-        options).changeRequests.filter(request -> request.blockingChecks.indexOf("tooling.former.draft.pocket")
-        >= 0).length == 1,
+        options).changeRequests.count(request -> request.blockingChecks.contains("tooling.former.draft.pocket")) == 1,
         "removing source draft restores its release request");
     } catch (error:Exception) {
       P.setGeometry(previous);

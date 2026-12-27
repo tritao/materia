@@ -12,12 +12,14 @@ import spatialkit.Transform3;
 class RecoverScrew implements Skill {
   final runner:ScrewdrivingRunner;
   final localization:Localization;
-  final reject:Void->Transform3;
+  final reject:() -> Transform3;
   final frames:ScrewdriverFrames;
   final lifecycle = new SkillLifecycle();
-  public function new(runner:ScrewdrivingRunner, localization:Localization, reject:Void->Transform3, sensor:String) {
+  public function new(runner:ScrewdrivingRunner, localization:Localization, reject:() -> Transform3, sensor:String) {
     if (runner == null || localization == null
-      || reject == null) throw "Screw recovery needs its failed runner, localization and reject pose";
+      || reject == null) {
+      throw "Screw recovery needs its failed runner, localization and reject pose";
+    }
     this.runner = runner;
     this.localization = localization;
     this.reject = reject;

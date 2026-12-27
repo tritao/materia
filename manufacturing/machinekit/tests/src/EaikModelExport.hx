@@ -21,7 +21,7 @@ class EaikModelExport {
     value.rotation().z,
     value.rotation().w
   ]);
-  static function fixture(name:String, authored:MachineAssembly, spherical:Bool):Void {
+  static function fixture(name:String, authored:MachineAssembly, _spherical:Bool):Void {
     var scene =
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       name)));

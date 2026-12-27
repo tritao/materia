@@ -21,7 +21,9 @@ class FixtureBlock extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, material:String = "steel") {
     if (!(width > 0) || !(depth > 0) || !(height > 0)
-      || !Math.isFinite(width + depth + height)) throw "Fixture block needs finite positive dimensions";
+      || !Math.isFinite(width + depth + height)) {
+      throw "Fixture block needs finite positive dimensions";
+    }
     super('FIXTURE-BLOCK-${width}x${depth}x${height}-$material', "Hardened fixture block", material);
     this.width = width;
     this.depth = depth;

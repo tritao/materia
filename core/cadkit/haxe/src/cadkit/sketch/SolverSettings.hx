@@ -5,9 +5,9 @@ class SolverSettings {
   /** Largest acceptable residual norm, in scaled units. */
   public final tolerance:Float;
   /**
-		Rows closer than this (relative) count as dependent (see `ConstraintDiagnosis`). At 1e-6 or more the
-		diagnosis stays sparse even when it finds dependencies; below, those go through a dense QR.
-	*/
+    Rows closer than this (relative) count as dependent (see `ConstraintDiagnosis`). At 1e-6 or more the
+    diagnosis stays sparse even when it finds dependencies; below, those go through a dense QR.
+   */
   public final rankTolerance:Float;
   public final maxIterations:Int;
   public final initialDamping:Float;

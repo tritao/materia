@@ -54,7 +54,9 @@ class ContactSearch {
       || contactOffset > lateralTolerance || (sensorKind != WeldSensor.KIND && sensorKind != "tool_contact")
       || coordinateFrame == null || coordinateFrame == "" || !Math.isFinite(calibratedError)
       || calibratedError < 0 || !Math.isFinite(maximumOvershoot) || maximumOvershoot < 0 || maximumOvershoot > speed
-      * maxAgeSeconds) throw "Contact search needs finite geometry, positive bounds and a calibrated contact offset";
+      * maxAgeSeconds) {
+      throw "Contact search needs finite geometry, positive bounds and a calibrated contact offset";
+    }
     this.origin = origin;
     this.direction = direction.normalized();
     this.distance = distance;
@@ -69,8 +71,8 @@ class ContactSearch {
   }
 
   public function running():Bool return contact == null && failure == null;
-  public function velocity():Vec3 return running()
-    && armed && !awaitingEndpointContact ? direction.scale(speed) : new Vec3();
+  public function velocity():Vec3 return (running()
+    && armed && !awaitingEndpointContact) ? direction.scale(speed) : new Vec3();
   public function cancel():Void if (running()) failure = "contact search cancelled";
   function fail(reason:String):Void {
     failure = reason;
@@ -98,7 +100,7 @@ class ContactSearch {
       return;
     }
     var mapped:Null<MappedTimestamp> = frame.sourceClockId == clock ? new MappedTimestamp(frame.sourceTimestampNs,
-      Int64.ofInt(0)) : mappings == null ? null : mappings.map(frame.sourceTimestampNs,
+      Int64.ofInt(0)) : mappings?.map(frame.sourceTimestampNs,
       frame.sourceClockId,
       clock);
     if (mapped == null) {
@@ -205,8 +207,9 @@ class ContactSearch {
       if (endpointReachedAt == null) endpointReachedAt = now;
       awaitingEndpointContact = true;
       if (now - endpointReachedAt
-        >= maxAgeNs)
+        >= maxAgeNs) {
         fail('contact search found no fresh touch within its bounded endpoint wait (measured axial depth $depth m, nominal bound $distance m, maximum contact stopping allowance $maximumOvershoot m)');
+      }
     }
   }
 }

@@ -22,7 +22,9 @@ enum abstract WithdrawalAxis(String) to String {
 class WithdrawalAxes {
   public static function values():Array<WithdrawalAxis> return [WithdrawalAxis.X, WithdrawalAxis.Y, WithdrawalAxis.Z];
   public static function read(token:String):WithdrawalAxis {
-    for (axis in values()) if ((axis:String) == token) return axis;
+    for (axis in values()) {
+      if ((axis:String) == token) return axis;
+    }
     throw "Invalid casting strategy axis: " + token;
   }
 }
@@ -30,7 +32,9 @@ class WithdrawalAxes {
 class StrategyOpenings {
   public static function values():Array<StrategyOpening> return [StrategyOpening.BodyOpening, StrategyOpening.Enclosed];
   public static function read(token:String):StrategyOpening {
-    for (opening in values()) if ((opening:String) == token) return opening;
+    for (opening in values()) {
+      if ((opening:String) == token) return opening;
+    }
     throw "Invalid casting strategy opening condition: " + token;
   }
 }
@@ -68,14 +72,16 @@ class CastingStrategies {
     var kinds:Array<CastingFeatureKind> = [Lightening, ServiceOpening, InterfaceRecess, Clearance];
     var openings:Array<StrategyOpening> = [BodyOpening, Enclosed];
     for (kind in kinds) {
-      for (opening in openings) rules.push({
-        kind: kind,
-        opening: opening,
-        strategy: kind == Lightening || opening == Enclosed ? SacrificialEPS : ReusableFormer,
-        priority: 0,
-        preferredAxis: kind == ServiceOpening ? X : Z,
-        useEPSAboveBoardThickness: false
-      });
+      for (opening in openings) {
+        rules.push({
+          kind: kind,
+          opening: opening,
+          strategy: kind == Lightening || opening == Enclosed ? SacrificialEPS : ReusableFormer,
+          priority: 0,
+          preferredAxis: kind == ServiceOpening ? X : Z,
+          useEPSAboveBoardThickness: false
+        });
+      }
     }
     return rules;
   }
@@ -114,8 +120,8 @@ class CastingStrategies {
   }
 
   /** Stock height follows an actual declared opening, not the thinnest box
-	 * dimension. All clipping stays in CastingCavities. Unavailable non-box
-	 * queries retain the strategy for the existing Unsupported geometry gate. */
+   * dimension. All clipping stays in CastingCavities. Unavailable non-box
+   * queries retain the strategy for the existing Unsupported geometry gate. */
   static function withdrawalDepth(document:ToolingDocument,
       feature:CastingFeature,
       normal:{x:Float, y:Float, z:Float}):Null<Float> {
@@ -124,16 +130,22 @@ class CastingStrategies {
     return switch cavity.geometry {
       case Prisms(pieces):
         var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-        for (piece in pieces) for (point in piece.profile) for (z in [0.0, piece.height]) {
-          var p = F.transformPoint(piece.pose,
-            point.x, point.y, z),
-            projection = p.x * normal.x + p.y * normal.y + p.z * normal.z;
-          low = Math.min(low, projection);
-          high = Math.max(high, projection);
+        for (piece in pieces) {
+          for (point in piece.profile) {
+            for (z in [0.0, piece.height]) {
+              var p = F.transformPoint(piece.pose,
+                point.x, point.y, z),
+                projection = p.x * normal.x + p.y * normal.y + p.z * normal.z;
+              low = Math.min(low, projection);
+              high = Math.max(high, projection);
+            }
+          }
         }
         high - low;
       case SolidIntersection(_, _, _):
-        if (CastingMoldPlanner.geometry == null) null;
+        if (CastingMoldPlanner.geometry == null) {
+          null;
+        }
         else {
           var local = MoldRegions.moved(CastingCavities.region(cavity), F.inverse(F.sectionFrame(normal, feature.id)));
           MoldRegions.exactBounds(local, feature.id).height;
@@ -153,7 +165,7 @@ class CastingStrategies {
       if (rules.length != 1) throw "Missing or duplicate recipe strategy rule for feature: " + feature.id;
       var rule = rules[0], strategy = rule.strategy;
       var direction:Null<{x:Float, y:Float, z:Float}> = null;
-      if (rule.strategy == ReusableFormer || strategy == SacrificialEPS && opening == BodyOpening) {
+      if (rule.strategy == ReusableFormer || (strategy == SacrificialEPS && opening == BodyOpening)) {
         if (openings.length == 0) throw "Reusable former rule requires a body opening: " + feature.id;
         var normals = [for (o in openings) {
           id: o.target, normal: CastingCavities.bodyFaceNormal(document.input.envelope, o.target)
@@ -166,9 +178,11 @@ class CastingStrategies {
           var thickness = 0.0;
           for (stock in document.recipe.former.stocks) thickness = Math.max(thickness, stock.measuredThickness);
           var allDeep = true;
-          for (candidate in normals) if (Math.abs(Math.abs(coordinate(candidate.normal)) - best) <= 1e-9) {
-            var depth = withdrawalDepth(document, feature, candidate.normal);
-            if (depth == null || depth <= thickness + 1e-7) allDeep = false;
+          for (candidate in normals) {
+            if (Math.abs(Math.abs(coordinate(candidate.normal)) - best) <= 1e-9) {
+              var depth = withdrawalDepth(document, feature, candidate.normal);
+              if (depth == null || depth <= thickness + 1e-7) allDeep = false;
+            }
           }
           if (allDeep) strategy = SacrificialEPS;
         }
@@ -194,7 +208,9 @@ class CastingStrategies {
         for (candidate in candidates) {
           var v = candidate.normal;
           if (Math.abs(v.x - normal.x) + Math.abs(v.y - normal.y) + Math.abs(v.z - normal.z)
-            > 1e-9) throw "Ambiguous feature withdrawal; declare the source withdrawal axis: " + feature.id;
+            > 1e-9) {
+            throw "Ambiguous feature withdrawal; declare the source withdrawal axis: " + feature.id;
+          }
         }
         direction = F.transformVector(document.setup.sourceToMold, normal.x, normal.y, normal.z);
       }

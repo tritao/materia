@@ -99,7 +99,7 @@ class DrillTapTool {
  * Holder gauge lengths are catalogue-class BT30 sizes; stickouts are the shortest that reach the DT0 depths.
  */
 class DrillTapTooling {
-  static inline var HOLDERS = "Catalogue-class BT30 holder gauge length; confirm with the selected holder supplier.";
+  static inline final HOLDERS = "Catalogue-class BT30 holder gauge length; confirm with the selected holder supplier.";
 
   public final tools:Array<DrillTapTool>;
 
@@ -134,13 +134,17 @@ class DrillTapTooling {
     return new DrillTapTool(id, label, cutter, diameter, holder, holderDiameter, length, stickout, Assumed, HOLDERS);
 
   public function get(id:String):DrillTapTool {
-    for (tool in tools) if (tool.id == id) return tool;
+    for (tool in tools) {
+      if (tool.id == id) return tool;
+    }
     throw 'Unknown drill-tap tool $id';
   }
 
   public function longest():DrillTapTool {
     var best = tools[0];
-    for (tool in tools) if (tool.length > best.length) best = tool;
+    for (tool in tools) {
+      if (tool.length > best.length) best = tool;
+    }
     return best;
   }
 
@@ -152,7 +156,9 @@ class DrillTapTooling {
 
   /** The preset boring bar that finishes `feature`'s bore. */
   public function boringBar(feature:HousingFeature):DrillTapTool {
-    for (tool in tools) if (isBoringBar(tool) && Math.abs(tool.diameter - feature.diameter()) < 1e-9) return tool;
+    for (tool in tools) {
+      if (isBoringBar(tool) && Math.abs(tool.diameter - feature.diameter()) < 1e-9) return tool;
+    }
     throw 'No boring bar for ${feature.id} (Ø${feature.diameter()})';
   }
 
@@ -181,7 +187,7 @@ class DrillTapTooling {
  * body down to its nose and the cutter to the tip (`DrillTapTool` dimensions). */
 class DrillTapToolPart extends MachineComponent {
   /** BT30 taper at the gauge line, Ø31.75. */
-  public static inline var TAPER_RADIUS:Float = 15.875;
+  public static inline final TAPER_RADIUS:Float = 15.875;
 
   static var recipe:Null<ComponentType>;
 
@@ -196,9 +202,11 @@ class DrillTapToolPart extends MachineComponent {
   }
 
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("machinekit.example.drill-tap-tool", parameters(),
-      v -> new DrillTapToolPart(v))
-      .numbered(v -> "DRILL-TAP-TOOL-" + v.token("tool"));
+    if (recipe == null) {
+      recipe = new ComponentType("machinekit.example.drill-tap-tool", parameters(),
+        v -> new DrillTapToolPart(v))
+        .numbered(v -> "DRILL-TAP-TOOL-" + v.token("tool"));
+    }
     return recipe;
   }
 

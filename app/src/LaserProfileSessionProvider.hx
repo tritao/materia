@@ -19,8 +19,10 @@ class LaserProfileSessionProvider implements SessionProvider {
 
   /** The cell's rendered laser profiler host, or null when the project mounts no laser sensor. */
   public static function host(members:SessionMembers):Null<SimulatedLaserProfiles> {
-    for (member in members.membersOf(ID)) return member as? SimulatedLaserProfiles
-      ?? throw new Exception("Expected SimulatedLaserProfiles session member");
+    for (member in members.membersOf(ID)) {
+      return member as? SimulatedLaserProfiles
+        ?? throw new Exception("Expected SimulatedLaserProfiles session member");
+    }
     return null;
   }
 
@@ -47,9 +49,10 @@ class LaserProfileSessionProvider implements SessionProvider {
     final readPlantPoses = plantPoses;
     var missions = [for (member in build.membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
       ?? throw new Exception("Expected MissionPlayer session member")];
-    if (missions.length != 1)
+    if (missions.length != 1) {
       throw 'Laser sensor $names cannot be simulated: the project must have exactly one mission, '
         + 'which locates the robot, but it has ${missions.length}';
+    }
     var activeMission = missions[0];
     var beads:Null<WeldBeads> = null;
     for (member in build.membersOf(MissionSessionProvider.BEADS_ID))
@@ -57,7 +60,7 @@ class LaserProfileSessionProvider implements SessionProvider {
     final activeBeads = beads;
     var combinedPoses = () -> {
       var currentBeads = activeBeads;
-      if (currentBeads != null) currentBeads.publishGeometry();
+      currentBeads?.publishGeometry();
       return readPlantPoses();
     };
     var captureRenderer = makeRenderer();

@@ -74,7 +74,7 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   Expect.equal(audit.operations, 5780);
   Expect.that(Math.abs(audit.kg - measures.get("steel_kg")) < 1e-6);
   Expect.equal(audit.families.length, 113);
-  Expect.equal(audit.families.filter(f -> f.parts.length == 1).length, 57);
+  Expect.equal(audit.families.count(f -> f.parts.length == 1), 57);
   Expect.equal(audit.options.length, 2);
   Expect.equal(audit.register().split("\n").length, 819);
   final trial = new ResolvedFraming(plan.building, true);

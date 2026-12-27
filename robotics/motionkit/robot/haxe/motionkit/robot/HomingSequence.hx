@@ -15,7 +15,9 @@ class HomingSequence {
         var dependencies = contact.homeAfter.copy();
         std.Comparison.sort(dependencies);
         if (dependencies.join("\n")
-          != expected.join("\n")) throw "Home switches on one coordinate must agree on dependencies";
+          != expected.join("\n")) {
+          throw "Home switches on one coordinate must agree on dependencies";
+        }
       }
     }
     var visiting = new Map<String, Bool>(), visited = new Map<String, Bool>();

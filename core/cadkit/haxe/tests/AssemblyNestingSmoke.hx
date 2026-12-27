@@ -48,7 +48,9 @@ class AssemblyNestingSmoke {
     AssemblyDefinitionCodec.validate(nested);
     var flat = AssemblyDefinitionFlattener.flatten(nested);
     if (flat.occurrences.length != 2 || flat.occurrences[1].id != "module/body"
-      || flat.joints[0].child != "module/body") throw "Nested assembly did not flatten correctly";
+      || flat.joints[0].child != "module/body") {
+      throw "Nested assembly did not flatten correctly";
+    }
     var handBuilt:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "nested-test",
@@ -78,14 +80,18 @@ class AssemblyNestingSmoke {
     if (!AssemblyDefinitionCodec.same(flat, handBuilt)) throw "Nested and flat assembly definitions differ";
     var restored = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     if (!AssemblyDefinitionCodec.same(AssemblyDefinitionFlattener.flatten(restored),
-      flat)) throw "Nested assembly JSON round trip changed the flattened definition";
+      flat)) {
+      throw "Nested assembly JSON round trip changed the flattened definition";
+    }
     var state = new AssemblyState(restored);
     if (Math.abs(state.worldPose("module/body").x - 110) > 1e-9) throw "Nested assembly solved to the wrong pose";
     var saved = state.record();
     var loadedState = AssemblyDefinitionCodec.decodeState(restored,
       AssemblyDefinitionCodec.encodeState(restored, saved));
     if (AssemblyDefinitionCodec.encodeState(restored, loadedState) != AssemblyDefinitionCodec.encodeState(restored,
-      saved)) throw "Nested assembly state JSON round trip changed the state";
+      saved)) {
+      throw "Nested assembly state JSON round trip changed the state";
+    }
     var deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     var occ1 = deeper.occurrences[1];
     deeper.occurrences[1] = {
@@ -116,7 +122,9 @@ class AssemblyNestingSmoke {
     });
     AssemblyDefinitionCodec.validate(deeper);
     if (Math.abs(new AssemblyState(deeper).worldPose("module/inner/body").x - 110)
-      > 1e-9) throw "Two-level assembly nesting solved to the wrong pose";
+      > 1e-9) {
+      throw "Two-level assembly nesting solved to the wrong pose";
+    }
     var unjoined = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     unjoined = {
       schemaVersion: unjoined.schemaVersion,
@@ -143,7 +151,9 @@ class AssemblyNestingSmoke {
     };
     AssemblyDefinitionCodec.validateState(unjoined, groupPose);
     if (Math.abs(new AssemblyState(unjoined, groupPose).worldPose("module/body").x - 200)
-      > 1e-9) throw "Saved subassembly root pose did not reach its flattened member";
+      > 1e-9) {
+      throw "Saved subassembly root pose did not reach its flattened member";
+    }
     var legacy = DocumentCodec.toJsonValue(handBuilt).asObject();
     if (legacy == null) throw "Expected assembly definition object";
     var legacyJson = std.json.JsonValue.Object(std.json.JsonObject.of([
@@ -185,7 +195,7 @@ class AssemblyNestingSmoke {
     reject(() -> AssemblyDefinitionCodec.validate(nested), "cycle");
   }
 
-  static function reject(action:Void->Void, message:String):Void {
+  static function reject(action:() -> Void, message:String):Void {
     try action() catch (_:Exception) return;
     throw 'Expected invalid $message to be rejected';
   }

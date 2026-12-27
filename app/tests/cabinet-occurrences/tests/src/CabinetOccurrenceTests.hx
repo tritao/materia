@@ -43,23 +43,27 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
   Expect.equal(second.part.cabinet, 2);
   // Both sides of all four cabinets are cut alike.
   Expect.equal(run.identical(first.part), 8);
-  for (i in 0...24) for (j in 0...i) Expect.that(run.panels[i].id != run.panels[j].id);
+  for (i in 0...24) {
+    for (j in 0...i) Expect.that(run.panels[i].id != run.panels[j].id);
+  }
   for (other in ["scene", "hxon:a1", "hxon:a2:derived:c1/cabinet/1/left"]) Expect.that(run.selected(other) == null);
 }
 
 /** The oracle is the placement arithmetic of `ArchitectureGeometry`, which draws the panels. */
 @:test function everyPoseMatchesTheViewport():Void {
-  for (vertical in [false, true]) for (side in ["positive", "negative"]) {
-    final plan = kitchen(vertical, side), storey = plan.levels[0], wall = storey.walls[0], run = view(plan);
-    Expect.equal(run.panels.length, 24);
-    for (panel in run.panels) {
-      final c = panel.part.component, along = c.along + c.width / 2;
-      Expect.that(at(panel, vertical ? wall.x - c.offset : wall.left() + along,
-        vertical ? wall.bottom() + along : wall.y + c.offset, storey.elevation + c.base + c.height / 2));
-      // The turned box covers the same floor as the box that the viewport draws.
-      final size = AssemblyFrames.transformVector(panel.world, c.width, c.depth, c.height);
-      Expect.that(Math.abs(Math.abs(size.x) - (vertical ? c.depth : c.width)) < 1e-6);
-      Expect.that(Math.abs(Math.abs(size.y) - (vertical ? c.width : c.depth)) < 1e-6);
+  for (vertical in [false, true]) {
+    for (side in ["positive", "negative"]) {
+      final plan = kitchen(vertical, side), storey = plan.levels[0], wall = storey.walls[0], run = view(plan);
+      Expect.equal(run.panels.length, 24);
+      for (panel in run.panels) {
+        final c = panel.part.component, along = c.along + c.width / 2;
+        Expect.that(at(panel, vertical ? wall.x - c.offset : wall.left() + along,
+          vertical ? wall.bottom() + along : wall.y + c.offset, storey.elevation + c.base + c.height / 2));
+        // The turned box covers the same floor as the box that the viewport draws.
+        final size = AssemblyFrames.transformVector(panel.world, c.width, c.depth, c.height);
+        Expect.that(Math.abs(Math.abs(size.x) - (vertical ? c.depth : c.width)) < 1e-6);
+        Expect.that(Math.abs(Math.abs(size.y) - (vertical ? c.width : c.depth)) < 1e-6);
+      }
     }
   }
 }

@@ -33,16 +33,16 @@ import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 class HierarchyPanel {
-  public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+  public static inline final SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
 
   /** The least height the tree keeps above a part's tools: three rows. */
-  static inline var PART_TREE_MIN_HEIGHT:Float = 84.0;
+  static inline final PART_TREE_MIN_HEIGHT:Float = 84.0;
 
   static function stretchWidthStyle():LayoutStyle {
     return new LayoutStyle {width = LayoutAxis.stretch()};
   }
 
-  static function keyedButton(key:String, label:String, onClick:Void->Void, enabled:Bool = true,
+  static function keyedButton(key:String, label:String, onClick:() -> Void, enabled:Bool = true,
       variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String):Keyed {
     return new Keyed(key, new Button(label, null, onClick, enabled, variant, leadingIcon:, accessibilityLabel:));
   }
@@ -81,8 +81,8 @@ class HierarchyPanel {
     return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below);
 
   /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */
-  static function submitField(text:String, label:String, editable:Bool, changed:String->Void, apply:Void->Void,
-      cancel:Void->Void):View {
+  static function submitField(text:String, label:String, editable:Bool, changed:(String) -> Void, apply:() -> Void,
+      cancel:() -> Void):View {
     return new RootModifier().on(UiEventKind.KeyDown, event -> {
       if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
       event.preventDefault();
@@ -104,12 +104,19 @@ class HierarchyPanel {
     final item = scene.object(key);
     if (item != null) {
       if (has(tree.visibilityLabel(key)) || has(item.kind) || has(scene.objectDetail(key))) return true;
-      for (index in 0...scene.cadFeatureCount(key)) if (has(scene.cadFeatureNameAt(key, index))) return true;
+      for (index in 0...scene.cadFeatureCount(key)) {
+        if (has(scene.cadFeatureNameAt(key, index))) return true;
+      }
       final map = scene.sourceMap;
-      if (map != null) for (feature in map.features)
-        if (app.session.assemblySceneId(feature.occurrence) == key && has(feature.label)) return true;
+      if (map != null) {
+        for (feature in map.features) {
+          if (app.session.assemblySceneId(feature.occurrence) == key && has(feature.label)) return true;
+        }
+      }
     }
-    for (child in tree.visibilityChildren(key)) if (matchesSearch(app, child, text)) return true;
+    for (child in tree.visibilityChildren(key)) {
+      if (matchesSearch(app, child, text)) return true;
+    }
     return false;
   }
 
@@ -143,7 +150,9 @@ class HierarchyPanel {
   static function appendEdgeSelection(app:ReferenceEditorApp, part:app.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
     if (part.editingFeature || part.rolledBack || app.scene.selectedId != part.objectId
-      || app.scene.selectedCadEdgeIndex < 0 || !part.hasSolid) return;
+      || app.scene.selectedCadEdgeIndex < 0 || !part.hasSolid) {
+      return;
+    }
     function dress(kind:String):Void {
       part.beginEdgeSet(kind, app.scene.partEdgeIndices);
       app.invalidateView();
@@ -182,7 +191,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendLoftSections(loft:app.PartLoftSections, enabled:Bool, queue:Void->Void,
+  static function appendLoftSections(loft:app.PartLoftSections, enabled:Bool, queue:() -> Void,
       rows:Array<Keyed>):Void {
     rows.push(keyedText("section-hint",
       loft.editable ? "Pick a used section to swap" : "Sections driven by HXON"));
@@ -211,7 +220,7 @@ class HierarchyPanel {
     }, enabled && loft.editable && loft.values.length < loft.options.length));
   }
 
-  static function appendSolidDraft(solid:PartSolidDraft, enabled:Bool, queue:Void->Void,
+  static function appendSolidDraft(solid:PartSolidDraft, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final style = stretchWidthStyle();
     final sections = solid.sections;
@@ -236,7 +245,7 @@ class HierarchyPanel {
     }
   }
 
-  static function appendHoleDraft(hole:app.PartHoleDraft, unit:String, enabled:Bool, queue:Void->Void,
+  static function appendHoleDraft(hole:app.PartHoleDraft, unit:String, enabled:Bool, queue:() -> Void,
       field:(String, String, Bool, String -> Void) -> View, rows:Array<Keyed>):Void {
     final selectStyle = stretchWidthStyle();
     rows.push(new Keyed("style", new Select<String>([
@@ -254,13 +263,15 @@ class HierarchyPanel {
       hole.mode = value;
       queue();
     }, selectStyle, enabled && hole.modeEditable, "Depth mode")));
-    for (dimension in hole.fields) if (hole.visible(dimension.key)) {
-      final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
-      rows.push(keyedText(dimension.key + "-label", label));
-      rows.push(new Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
-        dimension.text = text;
-        queue();
-      })));
+    for (dimension in hole.fields) {
+      if (hole.visible(dimension.key)) {
+        final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
+        rows.push(keyedText(dimension.key + "-label", label));
+        rows.push(new Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
+          dimension.text = text;
+          queue();
+        })));
+      }
     }
   }
 
@@ -282,7 +293,7 @@ class HierarchyPanel {
       part.cancelFeature();
       app.invalidateView();
     }
-    function field(text:String, label:String, editable:Bool, changed:String->Void):View
+    function field(text:String, label:String, editable:Bool, changed:(String) -> Void):View
       return submitField(text, label, editable, changed, apply, cancel);
 
     final change = state.replacement;
@@ -314,10 +325,12 @@ class HierarchyPanel {
           part.previewEdges();
           app.invalidateView();
         }, enabled && app.scene.partEdgeIndices.length > 0));
-      } else rows.push(keyedButton("edit-edges", "Edit edges (" + picks.indices.length + ")", () -> {
-        part.editEdges();
-        app.invalidateView();
-      }, enabled));
+      } else {
+        rows.push(keyedButton("edit-edges", "Edit edges (" + picks.indices.length + ")", () -> {
+          part.editEdges();
+          app.invalidateView();
+        }, enabled));
+      }
     }
     if (size != null && !part.pickingEdges) {
       final label = size.label + " (" + unit + ")";
@@ -326,11 +339,13 @@ class HierarchyPanel {
         size.setInput(text, size.reversed);
         queue();
       })));
-      if (size.canReverse) rows.push(keyedButton("reverse",
-        size.reversed ? "Use forward direction" : "Reverse direction", () -> {
-          part.previewLength(size.text, !size.reversed);
-          app.invalidateView();
-        }, enabled));
+      if (size.canReverse) {
+        rows.push(keyedButton("reverse",
+          size.reversed ? "Use forward direction" : "Reverse direction", () -> {
+            part.previewLength(size.text, !size.reversed);
+            app.invalidateView();
+          }, enabled));
+      }
     }
     final solid = state.solid;
     if (solid != null) appendSolidDraft(solid, enabled, queue, field, rows);
@@ -357,11 +372,12 @@ class HierarchyPanel {
     }
     rows.push(new Keyed("feature", app.sectionHeading(step.label)));
     // A sketch is edited by the one button under ACTIVE SKETCH.
-    if (step.kind != "constrained" && part.canEditFeature(step))
+    if (step.kind != "constrained" && part.canEditFeature(step)) {
       rows.push(keyedButton("edit-feature", "Edit feature", () -> {
         part.beginFeature(index);
         app.invalidateView();
       }, enabled));
+    }
     if (part.renaming) {
       function finish():Void {
         part.finishRename();
@@ -377,15 +393,17 @@ class HierarchyPanel {
         keyedButton("apply", "Rename", finish, enabled, ButtonVariant.Primary),
         keyedButton("cancel", "Cancel", cancel, accessibilityLabel: "Cancel rename")
       ], ReferenceEditorApp.actionRowStyle())));
-    } else rows.push(new Keyed("feature-actions",
-      new Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
-      () -> perform(part.toggleStep(step.id, revision)), enabled),
-      keyedButton("rename", "Rename", () -> {
-        part.beginRename();
-        app.invalidateView();
-      }, enabled, accessibilityLabel: "Rename feature"),
-        keyedButton("delete-feature", "Delete", () -> perform(part.deleteStep(step.id, revision)), enabled,
-        leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature")], ReferenceEditorApp.actionRowStyle())));
+    } else {
+      rows.push(new Keyed("feature-actions",
+        new Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
+        () -> perform(part.toggleStep(step.id, revision)), enabled),
+        keyedButton("rename", "Rename", () -> {
+          part.beginRename();
+          app.invalidateView();
+        }, enabled, accessibilityLabel: "Rename feature"),
+          keyedButton("delete-feature", "Delete", () -> perform(part.deleteStep(step.id, revision)), enabled,
+          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature")], ReferenceEditorApp.actionRowStyle())));
+    }
     final earlier = part.moveBlock(step.id, -1);
     final later = part.moveBlock(step.id, 1);
     rows.push(new Keyed("order", new Row([
@@ -416,13 +434,17 @@ class HierarchyPanel {
         part.selectSketch(value);
         app.invalidateView();
       }, stretchWidthStyle(), enabled && !part.editingSketch, "Active sketch")));
-      if (!part.editingSketch) rows.push(keyedButton("edit-sketch", "Edit sketch", () -> {
-        part.editActiveSketch();
-        app.invalidateView();
-      }, enabled, ButtonVariant.Primary));
-      else rows.push(keyedText("draft", part.editingOnlyDimension
-        ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
-        ? "Enter to preview · Esc to stop typing" : "Apply to update the solid"));
+      if (!part.editingSketch) {
+        rows.push(keyedButton("edit-sketch", "Edit sketch", () -> {
+          part.editActiveSketch();
+          app.invalidateView();
+        }, enabled, ButtonVariant.Primary));
+      }
+      else {
+        rows.push(keyedText("draft", part.editingOnlyDimension
+          ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
+          ? "Enter to preview · Esc to stop typing" : "Apply to update the solid"));
+      }
     }
   }
 
@@ -498,12 +520,15 @@ class HierarchyPanel {
     if (ready) faceTools();
     function actions(key:String, kinds:Array<String>):Void {
       final operations:Array<Keyed> = [];
-      for (kind in kinds) if (part.canAddSolid(kind))
-        operations.push(keyedButton(kind, kind == "sweep" && part.hasSweepEdge() ? "Sweep edge"
-        : PartSolidDraft.title(kind), () -> {
-          part.beginSolid(kind);
-          app.invalidateView();
-        }, enabled));
+      for (kind in kinds) {
+        if (part.canAddSolid(kind)) {
+          operations.push(keyedButton(kind, kind == "sweep" && part.hasSweepEdge() ? "Sweep edge"
+            : PartSolidDraft.title(kind), () -> {
+              part.beginSolid(kind);
+              app.invalidateView();
+            }, enabled));
+        }
+      }
       if (operations.length > 0) rows.push(new Keyed(key, new Row(operations, ReferenceEditorApp.actionRowStyle())));
     }
     actions("solid-actions", ["revolve", "boolean", "mirror"]);
@@ -609,9 +634,11 @@ class HierarchyPanel {
     if (searchText != "") {
       final tokens = app.appearance.theme.tokens;
       var found = false;
-      for (key in app.treeModel.visibilityChildren("scene")) if (matchesSearch(app, key, searchText)) {
-        found = true;
-        break;
+      for (key in app.treeModel.visibilityChildren("scene")) {
+        if (matchesSearch(app, key, searchText)) {
+          found = true;
+          break;
+        }
       }
       // The tree would still list the selected row here, as if it had been found.
       if (!found) {
@@ -622,9 +649,11 @@ class HierarchyPanel {
         return new Column(rows, treeStyle);
       }
       final selected = app.treeModel.selectionKey();
-      if (selected != "scene" && !matchesSearch(app, selected, searchText)) rows.push(new Keyed("selection-note",
-        new Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
-        TextStyleOverride.text(Length.px(12.0)))));
+      if (selected != "scene" && !matchesSearch(app, selected, searchText)) {
+        rows.push(new Keyed("selection-note",
+          new Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
+          TextStyleOverride.text(Length.px(12.0)))));
+      }
     }
     rows.push(new Keyed(search != "" ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
@@ -651,9 +680,9 @@ class HierarchyPanel {
 /** A field that takes the keyboard on the first build for which `wanted` holds. */
 private class FocusedOnce implements View {
   final field:View;
-  final wanted:Void->Bool;
+  final wanted:() -> Bool;
 
-  public function new(field:View, wanted:Void->Bool) {
+  public function new(field:View, wanted:() -> Bool) {
     this.field = field;
     this.wanted = wanted;
   }

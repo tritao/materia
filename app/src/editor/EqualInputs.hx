@@ -15,7 +15,7 @@ class EqualInputs<T:Equatable> implements View {
   final key:Key;
   final scope:EqualInputsBody<T>;
 
-  public function new(key:String, input:T, make:T->View) {
+  public function new(key:String, input:T, make:(T) -> View) {
     if (key == null || key == "" || make == null) throw "Equal inputs need a key and builder";
     this.key = new Key(key);
     scope = new EqualInputsBody(input, make);
@@ -28,9 +28,9 @@ class EqualInputs<T:Equatable> implements View {
 /** The component an `EqualInputs` mounts at its key: equal while its input is. */
 private struct EqualInputsBody<T:Equatable> implements Component implements Equatable {
   final input:T;
-  final make:T->View;
+  final make:(T) -> View;
 
-  public function new(input:T, make:T->View) {
+  public function new(input:T, make:(T) -> View) {
     this.input = input;
     this.make = make;
   }

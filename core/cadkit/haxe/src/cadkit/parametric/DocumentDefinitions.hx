@@ -1,19 +1,12 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
-import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionChanges.DefinitionCreateChange;
 import cadkit.parametric.DefinitionChanges.DefinitionDefaultChange;
 import cadkit.parametric.DefinitionChanges.InstanceDefinitionChange;
 import cadkit.parametric.DefinitionChanges.InstanceOverrideChange;
-import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
-import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.ElementChanges.ElementCreateChange;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.UnitConversion;
 import std.json.JsonValue;
 
 /** Definition, subgraph, instance, cache-key, default, and override helpers for `Document`. */
@@ -38,9 +31,13 @@ class DocumentDefinitions {
       outputFeatures:Map<String, Int>):Definition {
     doc.ensureOpen();
     if (graph == null || graph == doc
-      || graph.isClosed()) throw new ParametricError("definition subgraph must be a separate open document");
+      || graph.isClosed()) {
+      throw new ParametricError("definition subgraph must be a separate open document");
+    }
     if (inputs == null || outputs == null || inputBindings == null
-      || outputFeatures == null) throw new ParametricError("definition subgraph ports must not be null");
+      || outputFeatures == null) {
+      throw new ParametricError("definition subgraph ports must not be null");
+    }
 
     var inputNames = new Map<String, Bool>();
     var boundParameters = new Map<String, Bool>();
@@ -48,18 +45,23 @@ class DocumentDefinitions {
       inputNames.set(input.name, true);
       var parameterName = inputBindings.get(input.name);
       if (parameterName == null) throw new ParametricError("definition input has no subgraph binding: " + input.name);
-      if (boundParameters.exists(parameterName))
+      if (boundParameters.exists(parameterName)) {
         throw new ParametricError("subgraph parameter is bound to more than one definition input: "
           + parameterName);
+      }
       var parameter = graph.parameter(parameterName);
       if (parameter.kind != input.kind)
         throw new ParametricError("definition input type does not match subgraph parameter: " + input.name);
       if (parameter.expression
-        != null) throw new ParametricError("definition input cannot bind an expression parameter: " + parameterName);
+        != null) {
+        throw new ParametricError("definition input cannot bind an expression parameter: " + parameterName);
+      }
       boundParameters.set(parameterName, true);
     }
-    for (bindingName in inputBindings.keys()) if (!inputNames.exists(bindingName))
-      throw new ParametricError("subgraph binding references an unknown definition input: " + bindingName);
+    for (bindingName in inputBindings.keys()) {
+      if (!inputNames.exists(bindingName))
+        throw new ParametricError("subgraph binding references an unknown definition input: " + bindingName);
+    }
 
     var outputNames = new Map<String, Bool>();
     for (output in outputs) {
@@ -68,14 +70,20 @@ class DocumentDefinitions {
       if (featureId == null) throw new ParametricError("definition output has no subgraph feature: " + output.name);
       var feature = graph.featureById(featureId);
       if (feature == null
-        || !feature.active) throw new ParametricError("definition output feature is missing or inactive: "
-        + output.name);
+        || !feature.active) {
+        throw new ParametricError("definition output feature is missing or inactive: "
+          + output.name);
+      }
     }
-    for (outputName in outputFeatures.keys()) if (!outputNames.exists(outputName))
-      throw new ParametricError("subgraph output references an unknown definition output: " + outputName);
+    for (outputName in outputFeatures.keys()) {
+      if (!outputNames.exists(outputName))
+        throw new ParametricError("subgraph output references an unknown definition output: " + outputName);
+    }
 
     var primaryGeometry = false;
-    for (output in outputs) if (output.purpose == DefinitionOutput.Geometry) primaryGeometry = true;
+    for (output in outputs) {
+      if (output.purpose == DefinitionOutput.Geometry) primaryGeometry = true;
+    }
     if (!primaryGeometry) throw new ParametricError("subgraph definition requires a geometry output");
 
     var subgraph = new DefinitionSubgraph(DocumentCodec.encode(graph), inputBindings, outputFeatures);
@@ -96,7 +104,9 @@ class DocumentDefinitions {
     if (doc.issuedDefinitionIds.exists(id.value))
       throw new ParametricError("duplicate or previously issued definition ID: " + id.value);
     if ((recipe == Definition.SubgraphRecipe)
-      != (subgraph != null)) throw new ParametricError("feature subgraph recipe and graph payload do not match");
+      != (subgraph != null)) {
+      throw new ParametricError("feature subgraph recipe and graph payload do not match");
+    }
     var result = new Definition(doc, id, name, recipe, inputs, outputs, subgraph);
     doc.definitions.push(id.value, result);
     doc.issuedDefinitionIds.set(id.value, true);
@@ -132,9 +142,9 @@ class DocumentDefinitions {
       overrides:Map<String, JsonValue>):InstanceElement {
     doc.definition(definitionId).primaryGeometryOutput();
     var result = new InstanceElement(doc, id, name, definitionId);
-    for (key in overrides.keys()) {
+    for (key => value in overrides) {
       var input = doc.definition(definitionId).input(key);
-      var raw = overrides.get(key);
+      var raw = value;
       if (raw == null) continue;
       result.restoreOverride(key,
         input.normalize(DefinitionValue.fromJson(raw),
@@ -150,7 +160,7 @@ class DocumentDefinitions {
     var overrides = new Map<String, JsonValue>();
     for (key in source.overrideNames())
       overrides.set(key, DocumentCodec.toJsonValue(source.typedOverrideValue(key)));
-    var result = installInstance(doc, name == null ? source.name + " copy" : name,
+    var result = installInstance(doc, name ?? source.name + " copy",
       doc.newElementId(),
       source.definitionId,
       overrides);
@@ -164,12 +174,14 @@ class DocumentDefinitions {
     DocumentElements.validateOwnedElement(doc, instance);
     var source = doc.definition(instance.definitionId);
     var inputs:Array<DefinitionInput> = [];
-    for (input in source.inputs()) inputs.push(new DefinitionInput(input.name,
-      input.kind,
-      input.unit,
-      input.authoredValue(),
-      input.allowedValues,
-      input.editedByUser));
+    for (input in source.inputs()) {
+      inputs.push(new DefinitionInput(input.name,
+        input.kind,
+        input.unit,
+        input.authoredValue(),
+        input.allowedValues,
+        input.editedByUser));
+    }
     var outputs:Array<DefinitionOutput> = [];
     for (output in source.outputs()) outputs.push(new DefinitionOutput(output.name, output.purpose));
 
@@ -183,7 +195,7 @@ class DocumentDefinitions {
       subgraph = new DefinitionSubgraph(sourceSubgraph.graph, inputBindings, outputFeatures);
     }
 
-    var name = definitionName == null ? instance.name + " definition" : definitionName;
+    var name = definitionName ?? instance.name + " definition";
     var unique = installDefinition(doc, new DefinitionId(doc.issue("definition", doc.issuedDefinitionIds)), name,
       source.recipe, inputs, outputs, subgraph);
     for (property in source.properties()) unique.restoreProperty(property.name, property);
@@ -231,13 +243,17 @@ class DocumentDefinitions {
       var owner = ownerProperty.value.asReference();
       parts.push(owner.targetId);
       var children:Array<InstanceElement> = [];
-      for (element in doc.elements) if (element is InstanceElement) {
-        var childScope = element.property("cadkit.assembly.scope");
-        var childOwner = element.property("cadkit.assembly.owner");
-        if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference = childOwner.value.asReference();
-        if (reference.documentId == owner.documentId
-          && reference.targetId == owner.targetId) children.push(element);
+      for (element in doc.elements) {
+        if (element is InstanceElement) {
+          var childScope = element.property("cadkit.assembly.scope");
+          var childOwner = element.property("cadkit.assembly.owner");
+          if (childScope == null || childOwner == null || childScope.value != scope) continue;
+          var reference = childOwner.value.asReference();
+          if (reference.documentId == owner.documentId
+            && reference.targetId == owner.targetId) {
+            children.push(element);
+          }
+        }
       }
       children.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
       for (child in children) {
@@ -276,11 +292,15 @@ class DocumentDefinitions {
 
   public static function refreshDefinition(doc:Document, definition:Definition):Void {
     var staged:Array<{instance:InstanceElement, shape:Shape}> = [];
-    for (instance in doc.elements) if (instance is InstanceElement) {
-      if (instance.definitionId.value == definition.id.value) staged.push({
-        instance: instance,
-        shape: resolveInstanceShape(doc, instance)
-      });
+    for (instance in doc.elements) {
+      if (instance is InstanceElement) {
+        if (instance.definitionId.value == definition.id.value) {
+          staged.push({
+            instance: instance,
+            shape: resolveInstanceShape(doc, instance)
+          });
+        }
+      }
     }
     for (value in staged) value.instance.restoreDirectShape(value.shape);
     DocumentRecompute.invalidateFrom(doc, DependencyNode.DefinitionNode(definition.id.value));
@@ -295,7 +315,7 @@ class DocumentDefinitions {
     var input = definition.input(name);
     if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
     setDefinitionDefaultCanonical(doc, definition, name,
-      input.normalize(value, unit == null ? input.unit : unit), userEdited);
+      input.normalize(value, unit ?? input.unit), userEdited);
   }
 
   public static function setDefinitionDefaultTyped(doc:Document,
@@ -345,7 +365,7 @@ class DocumentDefinitions {
     DocumentElements.validateOwnedElement(doc, instance);
     var input = doc.definition(instance.definitionId).input(name);
     if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    setInstanceOverrideCanonical(doc, instance, name, input.normalize(value, unit == null ? input.unit : unit));
+    setInstanceOverrideCanonical(doc, instance, name, input.normalize(value, unit ?? input.unit));
   }
 
   public static function setInstanceOverrideTyped(doc:Document,

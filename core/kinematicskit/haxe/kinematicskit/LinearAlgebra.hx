@@ -61,9 +61,11 @@ class LinearAlgebra {
     for (col in 0...n) {
       var pivotRow = col;
       var pivotValue = Math.abs(a[col * n + col]);
-      for (row in (col + 1)...n) if (Math.abs(a[row * n + col]) > pivotValue) {
-        pivotRow = row;
-        pivotValue = Math.abs(a[row * n + col]);
+      for (row in (col + 1)...n) {
+        if (Math.abs(a[row * n + col]) > pivotValue) {
+          pivotRow = row;
+          pivotValue = Math.abs(a[row * n + col]);
+        }
       }
       if (!Math.isFinite(pivotValue) || pivotValue < pivotTolerance) return false;
       if (pivotRow != col) {
@@ -101,11 +103,10 @@ class LinearAlgebra {
    * pivot is below `pivotTolerance` or not finite, or the result is not finite.
    */
   public static function solve(a:Array<Float>,
-      b:Array<Float>, n:Int, ?pivotTolerance:Float = 1e-15):Null<Array<Float>> {
+      b:Array<Float>, n:Int, pivotTolerance:Float = 1e-15):Null<Array<Float>> {
     var x = [for (_ in 0...n) 0.0];
     return solveInPlace(a.copy(), b.copy(), n, x, pivotTolerance) ? x : null;
   }
-
 
   /**
    * One damped least-squares step: `(JᵀJ + λ²I) Δ = Jᵀ e` over the selected
@@ -137,10 +138,12 @@ class LinearAlgebra {
       residual:Array<Float>,
       damping:Float):Null<Array<Float>> {
     var gram = [for (_ in 0...rows * rows) 0.0];
-    for (a in 0...rows) for (b in 0...rows) {
-      var sum = 0.0;
-      for (column in columns) sum += jacobian[a * stride + column] * jacobian[b * stride + column];
-      gram[a * rows + b] = a == b ? sum + damping * damping : sum;
+    for (a in 0...rows) {
+      for (b in 0...rows) {
+        var sum = 0.0;
+        for (column in columns) sum += jacobian[a * stride + column] * jacobian[b * stride + column];
+        gram[a * rows + b] = a == b ? sum + damping * damping : sum;
+      }
     }
     var y = solve(gram, residual, rows);
     if (y == null) return null;
@@ -163,22 +166,30 @@ class LinearAlgebra {
     var col = 0;
     while (row < rows && col < cols) {
       var pivot = row;
-      for (candidate in row...rows) if (Math.abs(m[candidate * cols + col])
-        > Math.abs(m[pivot * cols + col])) pivot = candidate;
+      for (candidate in row...rows) {
+        if (Math.abs(m[candidate * cols + col])
+          > Math.abs(m[pivot * cols + col])) {
+          pivot = candidate;
+        }
+      }
       if (Math.abs(m[pivot * cols + col]) <= threshold) {
         col++;
         continue;
       }
-      if (pivot != row) for (k in 0...cols) {
-        var swap = m[row * cols + k];
-        m[row * cols + k] = m[pivot * cols + k];
-        m[pivot * cols + k] = swap;
+      if (pivot != row) {
+        for (k in 0...cols) {
+          var swap = m[row * cols + k];
+          m[row * cols + k] = m[pivot * cols + k];
+          m[pivot * cols + k] = swap;
+        }
       }
       var divisor = m[row * cols + col];
       for (k in col...cols) m[row * cols + k] /= divisor;
-      for (candidate in 0...rows) if (candidate != row) {
-        var factor = m[candidate * cols + col];
-        for (k in col...cols) m[candidate * cols + k] -= factor * m[row * cols + k];
+      for (candidate in 0...rows) {
+        if (candidate != row) {
+          var factor = m[candidate * cols + col];
+          for (k in col...cols) m[candidate * cols + k] -= factor * m[row * cols + k];
+        }
       }
       row++;
       col++;

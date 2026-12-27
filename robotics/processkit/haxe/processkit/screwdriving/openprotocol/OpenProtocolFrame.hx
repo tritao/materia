@@ -35,20 +35,30 @@ class OpenProtocolFrame {
     return value;
   }
   static function ascii(bytes:Bytes, offset:Int, end:Int):Void {
-    for (i in offset...end) if (bytes.get(i) < 32
-      || bytes.get(i) > 126) throw 'Open Protocol needs printable ASCII at byte ${i + 1}';
+    for (i in offset...end) {
+      if (bytes.get(i) < 32
+        || bytes.get(i) > 126) {
+        throw 'Open Protocol needs printable ASCII at byte ${i + 1}';
+      }
+    }
   }
   public static function decode(bytes:Bytes):OpenProtocolFrame {
     if (bytes == null || bytes.length < 21
-      || bytes.length > 10000 || bytes.get(bytes.length - 1) != 0) throw "Malformed Open Protocol message boundary";
+      || bytes.length > 10000 || bytes.get(bytes.length - 1) != 0) {
+      throw "Malformed Open Protocol message boundary";
+    }
     ascii(bytes, 0, bytes.length - 1);
     if (number(bytes, 0, 4) != bytes.length - 1) throw "Open Protocol length differs from its bytes";
     var revision = bytes.getString(8, 3);
     if (revision != "001" && revision != "000" && revision != "   ") throw "Open Protocol profile requires revision 1";
     if (bytes.get(11) != 48 && bytes.get(11) != 32) throw "Open Protocol profile requires acknowledged messages";
     // This profile does not negotiate sequence numbering, linking or multiple stations.
-    for (i in 12...20) if (bytes.get(i) != 32
-      && bytes.get(i) != 48) throw "Open Protocol profile does not support routing, sequencing or linked messages";
+    for (i in 12...20) {
+      if (bytes.get(i) != 32
+        && bytes.get(i) != 48) {
+        throw "Open Protocol profile does not support routing, sequencing or linked messages";
+      }
+    }
     var mid = number(bytes, 4, 4).toInt();
     return new OpenProtocolFrame(mid, bytes.getString(20, bytes.length - 21));
   }

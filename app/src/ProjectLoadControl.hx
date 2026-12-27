@@ -8,7 +8,7 @@ import std.thread.Mutex;
  */
 class ProjectLoadControl {
   /** Thrown by a load that was cancelled; callers treat it as a normal outcome, not a failure. */
-  public static inline var CANCELLED:String = "project load cancelled";
+  public static inline final CANCELLED:String = "project load cancelled";
 
   final mutex:Mutex = new Mutex();
   var phaseText:String = "Starting";
@@ -17,7 +17,7 @@ class ProjectLoadControl {
   var measurements:Array<{name:String, milliseconds:Float}> = [];
   var timings:Array<{phase:String, milliseconds:Float}> = [];
   var cancelRequested:Bool = false;
-  var running:Null<Void->Void> = null;
+  var running:Null<() -> Void> = null;
 
   public function new() {}
 
@@ -69,8 +69,10 @@ class ProjectLoadControl {
     cancelRequested = true;
     var process = running;
     mutex.release();
-    if (process != null) try process() catch (_:Exception) {
-      // The run has already ended; the worker still sees the cancellation.
+    if (process != null) {
+      try process() catch (_:Exception) {
+        // The run has already ended; the worker still sees the cancellation.
+      }
     }
   }
 
@@ -79,13 +81,15 @@ class ProjectLoadControl {
   }
 
   /** Installs the execution adapter's cancellation action. Invoked outside the mutex. */
-  public function attachCancellation(action:Void->Void):Void {
+  public function attachCancellation(action:() -> Void):Void {
     mutex.acquire();
     running = action;
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try action() catch (_:Exception) {
-      // The run has already ended; the worker still sees the cancellation.
+    if (stop) {
+      try action() catch (_:Exception) {
+        // The run has already ended; the worker still sees the cancellation.
+      }
     }
   }
 
@@ -101,8 +105,10 @@ class ProjectLoadControl {
     running = () -> process.terminate();
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try process.terminate() catch (_:Exception) {
-      // The child has already exited; the worker still sees the cancellation.
+    if (stop) {
+      try process.terminate() catch (_:Exception) {
+        // The child has already exited; the worker still sees the cancellation.
+      }
     }
   }
 

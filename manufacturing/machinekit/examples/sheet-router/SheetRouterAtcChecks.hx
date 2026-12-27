@@ -45,8 +45,10 @@ class SheetRouterAtcChecks {
       check(!atc.release
         && !atc.spindleRun && atc.motionAbort && atc.recoveryRequired && !result.ack && !atc.actuatorCommandsEnabled(),
         '${c.inject} leaves safe outputs, held motion and no acknowledgement');
-      if (c.inject == "clamp_timeout") check(atc.loaded == 0 && atc.pocketOwner[0] == 1 && atc.pocketOwner[2] == 3,
-        "clamp timeout retains both tools in their pockets");
+      if (c.inject == "clamp_timeout") {
+        check(atc.loaded == 0 && atc.pocketOwner[0] == 1 && atc.pocketOwner[2] == 3,
+          "clamp timeout retains both tools in their pockets");
+      }
       results.push({injection: c.inject, result: result});
     }
     var writes = 0, saved = "", failed = new SheetRouterAtc(machine, tools(), 1, json -> {
@@ -125,8 +127,8 @@ class SheetRouterAtcChecks {
       trace:Array<String>,
       measuredGaugeTipMm:Null<Float>
     }> = [];
-    var selectedBed = std.process.Environment.arguments().indexOf("--bed2600") >= 0
-      ? 2600 : std.process.Environment.arguments().indexOf("--bed3150") >= 0 ? 3150 : 0;
+    var selectedBed = std.process.Environment.arguments().contains("--bed2600")
+      ? 2600 : std.process.Environment.arguments().contains("--bed3150") ? 3150 : 0;
     var evidencePath = selectedBed
       == 0 ? "build/sheet-router-work/sr7/sequence.json" : 'build/sheet-router-work/sr7/sequence-y$selectedBed.json';
     var expectedChanges = selectedBed == 0 ? 4 : 2;
@@ -157,22 +159,28 @@ class SheetRouterAtcChecks {
           poses.push({label: label, q: q, cover: cover, loaded: fixture.loaded});
         }
         {
-          for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, bed / 2, bed]) pose(atc,
-            [x, y, 200],
-            "full-Z cutting with closed cover",
-            600);
+          for (x in [0.0, 800.0, 1600.0]) {
+            for (y in [0.0, bed / 2, bed]) {
+              pose(atc,
+                [x, y, 200],
+                "full-Z cutting with closed cover",
+                600);
+            }
+          }
           println('SR7 Y=$bed: ' + poses.length + ' closed-cover cutting poses pass');
           _ = std.io.Stdio.stdout().flush();
-          if (std.process.Environment.arguments().indexOf("--cutting-only") >= 0) {
+          if (std.process.Environment.arguments().contains("--cutting-only")) {
             clearance.close();
             physical.close();
             continue;
           }
         }
         var fixedY = 0.0;
-        for (binding in machine.cableChainBindings) if (binding.axis == "y") fixedY = binding.pose.y;
+        for (binding in machine.cableChainBindings) {
+          if (binding.axis == "y") fixedY = binding.pose.y;
+        }
         for (offset in [-120.0, -60.0, 0.0, 60.0, 120.0]) pose(atc, [0, fixedY + offset, 0], "Y-chain bracket transit");
-        if (std.process.Environment.arguments().indexOf("--transit-only") >= 0) {
+        if (std.process.Environment.arguments().contains("--transit-only")) {
           println('SR7 Y=$bed: ' + poses.length + ' cutting/bracket poses pass');
           _ = std.io.Stdio.stdout().flush();
           clearance.close();
@@ -187,13 +195,17 @@ class SheetRouterAtcChecks {
               json -> {});
           var seat = atc.pocketGauge(t.number), entry = atc.approachGauge(t.number, seat[2] - 55);
           pose(returning, entry, 'return high approach T${t.number}');
-          for (lift in [55.0, 27.5, 0.0]) pose(returning,
-            [seat[0], seat[1], seat[2] - lift],
-            'vertical return/lift T${t.number} $lift');
+          for (lift in [55.0, 27.5, 0.0]) {
+            pose(returning,
+              [seat[0], seat[1], seat[2] - lift],
+              'vertical return/lift T${t.number} $lift');
+          }
           pose(empty, atc.approachGauge(t.number, seat[2] - 55), 'pickup approach T${t.number}');
-          for (lift in [55.0, 27.5, 0.0]) pose(empty,
-            [seat[0], seat[1], seat[2] - lift],
-            'pickup taper T${t.number} $lift');
+          for (lift in [55.0, 27.5, 0.0]) {
+            pose(empty,
+              [seat[0], seat[1], seat[2] - lift],
+              'pickup taper T${t.number} $lift');
+          }
         }
         var empty = new SheetRouterAtc(machine, inventory, 0, json -> {});
         for (cover in [0.0, 150.0, 300.0, 450.0, 600.0]) pose(empty, [0, 0, 0], "filled-rack cover", cover);
@@ -221,8 +233,10 @@ class SheetRouterAtcChecks {
             controller);
           check(compiled.diagnostics.length == 0, "next CNC segment compiles without diagnostics");
           var applied = false;
-          for (op in compiled.program.ops) if (op is toolpathkit.path.ToolpathOp.ToolLengthOffset(h, length, _)) {
-            if (h == number && Math.abs(length - expected / 1000) < 1e-9) applied = true;
+          for (op in compiled.program.ops) {
+            if (op is toolpathkit.path.ToolpathOp.ToolLengthOffset(h, length, _)) {
+              if (h == number && Math.abs(length - expected / 1000) < 1e-9) applied = true;
+            }
           }
           check(applied, "next CNC segment compiles with the newly measured G43 H value");
           check(result.relativeTimeError <= 0.1 && result.maximumTransferJumpMm < 1e-5,
@@ -254,14 +268,16 @@ class SheetRouterAtcChecks {
         throw error;
       }
     }
-    if (std.process.Environment.arguments().indexOf("--transit-only") < 0
-      && std.process.Environment.arguments().indexOf("--cutting-only") < 0) std.fs.Files.writeText(evidencePath,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-        status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
-        reports: reports,
-        assertions: assertions
-      }),
-      "  ") + "\n").unwrap();
+    if (!std.process.Environment.arguments().contains("--transit-only")
+      && !std.process.Environment.arguments().contains("--cutting-only")) {
+      std.fs.Files.writeText(evidencePath,
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
+          reports: reports,
+          assertions: assertions
+        }),
+        "  ") + "\n").unwrap();
+    }
   }
   static function coverAndSetter():Void {
     var assertions = 0;
@@ -292,7 +308,9 @@ class SheetRouterAtcChecks {
         trigger.y,
         trigger.z + machine.routerSpec.longestTool));
       if (target[0] < 0 || target[0] > 1600 || target[1] < 0
-        || target[1] > bed + 300 || target[2] < 0 || target[2] > 200) throw 'Unreachable setter on $bed';
+        || target[1] > bed + 300 || target[2] < 0 || target[2] > 200) {
+        throw 'Unreachable setter on $bed';
+      }
       state.setJoint("x", target[0]);
       state.setJoint("y", target[1]);
       for (i in 0...21) {
@@ -309,12 +327,12 @@ class SheetRouterAtcChecks {
   public static function main():Void {
     if (!std.fs.Files.metadata("build/sheet-router-work/sr7").isOk())
       std.fs.Files.createDirectory("build/sheet-router-work/sr7").unwrap();
-    if (std.process.Environment.arguments().indexOf("--cover-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--cover-only")) {
       coverAndSetter();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--sequence-only") < 0) policy();
-    if (std.process.Environment.arguments().indexOf("--policy-only") >= 0) return;
+    if (!std.process.Environment.arguments().contains("--sequence-only")) policy();
+    if (std.process.Environment.arguments().contains("--policy-only")) return;
     sequence();
   }
 }

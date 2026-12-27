@@ -98,8 +98,10 @@ class PlacementTests {
 
     check(plan.patches.length >= 2, 'A 6m wall splits into at least two patches (got ${plan.patches.length})');
     check(plan.fullyPlanned, "Every patch is fully reachable from its chosen base pose");
-    for (patch in plan.patches) check(patch.reachableFraction == 1.0,
-      'Patch reachable fraction is 1.0 (got ${patch.reachableFraction})');
+    for (patch in plan.patches) {
+      check(patch.reachableFraction == 1.0,
+        'Patch reachable fraction is 1.0 (got ${patch.reachableFraction})');
+    }
   }
 
   static function testObstacleForcesADifferentBasePose():Void {
@@ -314,10 +316,14 @@ class PlacementTests {
 
   static function boxVertices(centre:Vec3, half:Vec3):Array<Float> {
     var vertices = [];
-    for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) for (z in [-1.0, 1.0]) {
-      vertices.push(centre.x + x * half.x);
-      vertices.push(centre.y + y * half.y);
-      vertices.push(centre.z + z * half.z);
+    for (x in [-1.0, 1.0]) {
+      for (y in [-1.0, 1.0]) {
+        for (z in [-1.0, 1.0]) {
+          vertices.push(centre.x + x * half.x);
+          vertices.push(centre.y + y * half.y);
+          vertices.push(centre.z + z * half.z);
+        }
+      }
     }
     return vertices;
   }

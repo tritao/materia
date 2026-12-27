@@ -28,14 +28,16 @@ class DeviceBody extends MachineComponent {
     this.carriesPurchase = carriesPurchase;
     if (!carriesPurchase) addFacet(new IncludedInPurchase(purchase.bom.partNumber));
     declareMass(massKg, centreOfMass);
-    if (ports != null) for (port in ports) {
-      // The body is built in the device's frame, so a port keeps the device's frame for its terminals.
-      var conn = port.connector;
-      if (conn != null && !connectors().any(c -> c.name == conn)) {
-        var terminals = purchase.connector(conn);
-        addConnector(terminals.name, terminals.role, terminals.frame);
+    if (ports != null) {
+      for (port in ports) {
+        // The body is built in the device's frame, so a port keeps the device's frame for its terminals.
+        var conn = port.connector;
+        if (conn != null && !connectors().any(c -> c.name == conn)) {
+          var terminals = purchase.connector(conn);
+          addConnector(terminals.name, terminals.role, terminals.frame);
+        }
+        addPort(port);
       }
-      addPort(port);
     }
   }
 

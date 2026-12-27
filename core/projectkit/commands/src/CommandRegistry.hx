@@ -16,8 +16,10 @@ class CommandRegistry {
 
   /** Adds a service's methods under their own names (`@:name("domain.verb")`). Throws, adding none, when a name is taken. */
   public function register(methods:Array<ServiceMethodInfo>):Void {
-    for (method in methods) if (commands.exists(method.name))
-      throw new Exception('A command named "${method.name}" is already registered');
+    for (method in methods) {
+      if (commands.exists(method.name))
+        throw new Exception('A command named "${method.name}" is already registered');
+    }
     for (method in methods) commands.set(method.name, method);
   }
 
@@ -32,7 +34,7 @@ class CommandRegistry {
    * a `ProgressReporter` reports.
    */
   public function dispatchJson(name:String, args:JsonValue,
-      escaping ?listener:ProgressEvent->Void):Result<JsonValue, DispatchError> {
+      escaping ?listener:(ProgressEvent) -> Void):Result<JsonValue, DispatchError> {
     final command = find(name);
     if (command == null) return Err(InvalidArgs('Unknown command "$name"'));
     return listener == null ? command.invokeJson(args) : command.invokeWithProgress(args, listener);

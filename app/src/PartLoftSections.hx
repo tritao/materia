@@ -14,7 +14,7 @@ class PartLoftSections implements std.Observable {
   final original:Array<String>;
 
   public function new(doc:DocumentHxon, id:String, loft:Null<LoftFeature>, options:Array<SolidOption>,
-      reference:Feature->String) {
+      reference:(Feature) -> String) {
     if (options.length < 2) throw new Exception("Choose at least two sections");
     this.options = options;
     final field = doc.blockById(id)?.field("sections");
@@ -24,7 +24,9 @@ class PartLoftSections implements std.Observable {
     };
     if (loft == null) {
       for (option in options.slice(0, 2)) values.push(option.value);
-    } else for (section in loft.dependencyFeatures()) values.push(reference(section));
+    } else {
+      for (section in loft.dependencyFeatures()) values.push(reference(section));
+    }
     original = loft == null ? [] : values.copy();
   }
 
@@ -48,7 +50,9 @@ class PartLoftSections implements std.Observable {
   public function change():Null<String> {
     if (values.length == original.length) {
       var same = true;
-      for (i => value in values) if (value != original[i]) same = false;
+      for (i => value in values) {
+        if (value != original[i]) same = false;
+      }
       if (same) return null;
     }
     return "[" + [for (value in values) Json.print(Text(value))].join(", ") + "]";

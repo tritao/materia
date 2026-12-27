@@ -32,10 +32,10 @@ class RobotMotionPlayer implements SessionMember implements SessionWorldBinding 
   public function needsOwnerThread():Bool return true;
 
   /**
-	 * Checks each track against the robots it names and returns the tracks with
-	 * their joint indexes resolved. Throws for a robot or joint that does not
-	 * exist, or a key outside the joint's limits.
-	 */
+   * Checks each track against the robots it names and returns the tracks with
+   * their joint indexes resolved. Throws for a robot or joint that does not
+   * exist, or a key outside the joint's limits.
+   */
   public static function resolve(tracks:Array<RobotMotionTrack>,
       robotIds:Array<String>, models:Array<RobotModel>):Array<RobotMotionTrack> {
     var resolved:Array<RobotMotionTrack> = [];
@@ -46,16 +46,24 @@ class RobotMotionPlayer implements SessionMember implements SessionWorldBinding 
       var jointIndex = track.joint;
       if (track.jointId != null) {
         jointIndex = -1;
-        for (i in 0...joints.length) if (joints[i].id == track.jointId) {
-          jointIndex = i;
-          break;
+        for (i in 0...joints.length) {
+          if (joints[i].id == track.jointId) {
+            jointIndex = i;
+            break;
+          }
         }
         if (jointIndex < 0) throw 'Robot motion names unknown joint "${track.jointId}" of "${track.robotId}"';
       }
       if (jointIndex >= joints.length) throw 'Robot motion joint $jointIndex is missing from "${track.robotId}"';
       var limits = joints[jointIndex].limits;
-      if (limits.lower < limits.upper) for (key in track.keys) if (key.position < limits.lower
-        || key.position > limits.upper) throw 'Robot motion exceeds joint $jointIndex limits';
+      if (limits.lower < limits.upper) {
+        for (key in track.keys) {
+          if (key.position < limits.lower
+            || key.position > limits.upper) {
+            throw 'Robot motion exceeds joint $jointIndex limits';
+          }
+        }
+      }
       resolved.push(jointIndex == track.joint ? track : new RobotMotionTrack(track.robotId,
         jointIndex,
         track.loop,
@@ -75,9 +83,9 @@ class RobotMotionPlayer implements SessionMember implements SessionWorldBinding 
       }
       targets.push(JointTarget.position(track.joint, track.sample(session.simulationTime())));
     }
-    for (id in commands.keys()) {
+    for (id => value in commands) {
       var robot = world.robot(id);
-      if (robot != null) robot.submit(RobotCommand.JointTargets(commands.get(id), null));
+      robot?.submit(RobotCommand.JointTargets(value, null));
     }
   }
 
@@ -87,5 +95,5 @@ class RobotMotionPlayer implements SessionMember implements SessionWorldBinding 
 
   public function present():Void {}
   /** Nothing to retire: the session's own release takes what this member holds. */
-  public function dispose(?releases:Array<Void->Void>):Void {}
+  public function dispose(?releases:Array<() -> Void>):Void {}
 }

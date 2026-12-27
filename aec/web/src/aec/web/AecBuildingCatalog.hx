@@ -70,7 +70,9 @@ class AecBuildingCatalog {
   public static function all():Array<AecBuildingPreset> return PRESETS;
 
   public static function find(id:String):Null<AecBuildingPreset> {
-    for (p in PRESETS) if (p.id == id) return p;
+    for (p in PRESETS) {
+      if (p.id == id) return p;
+    }
     return null;
   }
 

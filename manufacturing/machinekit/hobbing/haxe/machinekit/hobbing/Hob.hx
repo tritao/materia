@@ -86,22 +86,32 @@ class Hob extends MachineComponent {
     addFacet(PrecisionErrors.fromValues(v,
       [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}, {name: "profileError", unit: "mm"}]));
     if (parameterNumber("bore")
-      >= design.pitchDiameter - 2 * design.rootHeight) throw "hob bore breaks into cutter roots";
+      >= design.pitchDiameter - 2 * design.rootHeight) {
+      throw "hob bore breaks into cutter roots";
+    }
     if (parameterNumber("landFraction") >= 0.95 || parameterNumber("reliefAngle") >= Math.PI / 6
       || parameterNumber("edgeTolerance") <= 0 || parameterNumber("surfaceTolerance") <= 0
-      || parameterNumber("surfaceTolerance") >= design.outsideDiameter / 4) throw "invalid hob land geometry/tolerance";
+      || parameterNumber("surfaceTolerance") >= design.outsideDiameter / 4) {
+      throw "invalid hob land geometry/tolerance";
+    }
     if (parameterNumber("keywayWidth") > 0 && (parameterNumber("keywayWidth") >= parameterNumber("bore")
       || parameterNumber("keywayDepth") + parameterNumber("bore") / 2 >= design.pitchDiameter
-      / 2 - design.rootHeight - parameterNumber("fluteExtraDepth"))) throw "hob keyway breaks into cutter roots";
+      / 2 - design.rootHeight - parameterNumber("fluteExtraDepth"))) {
+      throw "hob keyway breaks into cutter roots";
+    }
     if (v.boolean("detailed") || v.boolean("renderTeeth")) {
       var core = design.pitchDiameter / 2 - design.rootHeight - parameterNumber("fluteExtraDepth");
       if (parameterNumber("bore") / 2 >= core) throw "hob flutes break into bore";
       if (core
-        <= design.outsideDiameter / 2 * Math.abs(Math.sin(design.rake))) throw "hob flute floor misses rake plane";
+        <= design.outsideDiameter / 2 * Math.abs(Math.sin(design.rake))) {
+        throw "hob flute floor misses rake plane";
+      }
       if (parameterNumber("height") / design.axialPitch > 512) throw "detailed hob exceeds 512 teeth per land";
     }
     if (v.boolean("renderTeeth")
-      && !v.boolean("detailed")) addFacet(new ComponentDisplayMesh(() -> HobMesh.build(this)));
+      && !v.boolean("detailed")) {
+      addFacet(new ComponentDisplayMesh(() -> HobMesh.build(this)));
+    }
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, parameterNumber("height") / 2));
   }
   /** Captures the supplied design and enough generating geometry for an exact recipe rebuild. */
@@ -133,8 +143,12 @@ class Hob extends MachineComponent {
     for (g in 0...design.gashes) {
       var a = design.rakeFaceRegion(g), b = result.design.rakeFaceRegion(g);
       if (a.length != b.length) throw "hob design and target rack differ";
-      for (i in 0...a.length) if (Math.abs(a[i].x - b[i].x) + Math.abs(a[i].y - b[i].y) + Math.abs(a[i].z - b[i].z)
-        > 1e-8) throw "hob design and target rack differ";
+      for (i in 0...a.length) {
+        if (Math.abs(a[i].x - b[i].x) + Math.abs(a[i].y - b[i].y) + Math.abs(a[i].z - b[i].z)
+          > 1e-8) {
+          throw "hob design and target rack differ";
+        }
+      }
     }
     return result;
   }

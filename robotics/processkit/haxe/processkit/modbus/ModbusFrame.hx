@@ -8,7 +8,9 @@ class ModbusFrame {
   public final pdu:Bytes;
   public function new(transaction:Int, unit:Int, pdu:Bytes) {
     if (transaction < 0 || transaction > 65535
-      || unit < 1 || unit > 247 || pdu == null || pdu.length < 1 || pdu.length > 253) throw "Invalid Modbus TCP frame";
+      || unit < 1 || unit > 247 || pdu == null || pdu.length < 1 || pdu.length > 253) {
+      throw "Invalid Modbus TCP frame";
+    }
     this.transaction = transaction;
     this.unit = unit;
     this.pdu = pdu;
@@ -24,7 +26,9 @@ class ModbusFrame {
   }
   public static function decode(bytes:Bytes):ModbusFrame {
     if (bytes == null || bytes.length < 8 || bytes.length > 260 || word(bytes,
-      2) != 0 || word(bytes, 4) != bytes.length - 6) throw "Malformed Modbus TCP frame";
+      2) != 0 || word(bytes, 4) != bytes.length - 6) {
+      throw "Malformed Modbus TCP frame";
+    }
     return new ModbusFrame(word(bytes, 0), bytes.get(6), Bytes.view(bytes, 7, bytes.length - 7));
   }
   public static function word(bytes:Bytes, offset:Int):Int {
@@ -53,7 +57,9 @@ class ModbusFrame {
   }
   public static function writeMultiple(address:Int, values:Array<Int>):Bytes {
     if (values == null || values.length < 1
-      || values.length > 123 || address < 0 || address + values.length > 65536) throw "Invalid Modbus write range";
+      || values.length > 123 || address < 0 || address + values.length > 65536) {
+      throw "Invalid Modbus write range";
+    }
     var pdu = Bytes.alloc(6 + values.length * 2);
     pdu.set(0, 16);
     putWord(pdu, 1, address);

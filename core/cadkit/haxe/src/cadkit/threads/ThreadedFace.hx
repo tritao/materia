@@ -23,7 +23,9 @@ class ThreadedFace {
       length:Null<Float>,
       ?detail:SurfaceDetail) {
     if (!Math.isFinite(start) || (direction != 1 && direction != -1)
-      || (length != null && (!Math.isFinite(length) || length <= 0))) throw 'Invalid thread interval on $faceName';
+      || (length != null && (!Math.isFinite(length) || length <= 0))) {
+      throw 'Invalid thread interval on $faceName';
+    }
     this.faceName = faceName;
     this.spec = spec;
     this.start = start;

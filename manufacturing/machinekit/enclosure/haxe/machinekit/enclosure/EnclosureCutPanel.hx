@@ -29,10 +29,14 @@ class EnclosureCutPanel extends EnclosurePanel {
       oz:Float,
       diameter:Float = 0) {
     if (!Math.isFinite(ow + oh + ox + oz + diameter) || diameter < 0 || (diameter == 0 && (!(ow > 0)
-      || !(oh > 0))) || (diameter > 0 && (ow != 0 || oh != 0))) throw "Panel opening needs one valid shape";
+      || !(oh > 0))) || (diameter > 0 && (ow != 0 || oh != 0))) {
+      throw "Panel opening needs one valid shape";
+    }
     var w = diameter > 0 ? diameter : ow, h = diameter > 0 ? diameter : oh;
     if (Math.abs(ox) + w / 2 >= width / 2
-      || oz - h / 2 <= 0 || oz + h / 2 >= height) throw "Panel opening must leave an edge ligament";
+      || oz - h / 2 <= 0 || oz + h / 2 >= height) {
+      throw "Panel opening must leave an edge ligament";
+    }
     super(width, height, construction);
     openingWidth = ow;
     openingHeight = oh;
@@ -47,8 +51,8 @@ class EnclosureCutPanel extends EnclosurePanel {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var t = construction.thicknessMm();
-    var tool:cadkit.parametric.Feature = diameter > 0 ? b.cylinderAlong(new cadkit.modeling.Vector(openingX, 0,
-      openingZ), cadkit.modeling.Vector.Y(), diameter / 2, -t, t)
+    var tool:cadkit.parametric.Feature = diameter > 0 ? b.cylinderAlong(new Vector(openingX, 0,
+      openingZ), Vector.Y(), diameter / 2, -t, t)
       : b.boxBetween(openingX - openingWidth / 2, openingX + openingWidth / 2, -t, t, openingZ - openingHeight / 2,
       openingZ + openingHeight / 2);
     var base = super.record(b, detail);

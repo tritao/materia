@@ -15,19 +15,21 @@ import robotkit.spatial.SpatialOps;
 class DriveScrew implements robotkit.skill.ResumableSkill {
   public final runner:ScrewdrivingRunner;
   final localization:Localization;
-  final plan:Void->ScrewPlan;
+  final plan:() -> ScrewPlan;
   final lifecycle = new SkillLifecycle();
   final frames:ScrewdriverFrames;
-  final prepare:Null<robotkit.skill.Skill>;
+  final prepare:Null<Skill>;
   var prepared = false;
 
   public function new(runner:ScrewdrivingRunner,
       localization:Localization,
-      plan:Void->ScrewPlan,
+      plan:() -> ScrewPlan,
       sensor:String,
-      ?prepare:robotkit.skill.Skill) {
+      ?prepare:Skill) {
     if (runner == null || localization == null || plan == null || sensor == null
-      || sensor == "") throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
+      || sensor == "") {
+      throw "DriveScrew needs a runner, localization, fastening plan and screwdriver sensor";
+    }
     this.runner = runner;
     this.localization = localization;
     this.plan = plan;

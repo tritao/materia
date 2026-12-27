@@ -61,7 +61,9 @@ class Parallel {
     switch std.fs.Files.readText("/proc/cpuinfo") {
       case Ok(content):
         var count = 0;
-        for (line in content.split("\n")) if (line.startsWith("processor")) count++;
+        for (line in content.split("\n")) {
+          if (line.startsWith("processor")) count++;
+        }
         return count < 1 ? 1 : count;
       case Err(_):
         return 1;
@@ -102,13 +104,15 @@ class Parallel {
         outcomes[index] = try Ok(tasks[index]()) catch (error:Exception) Err(error);
       }
     }
-    for (_ in 0...extra) Thread.spawn("Parallel", () -> {
-      work();
-      threadLock.acquire();
-      helpers--;
-      threadLock.release();
-      finished.release();
-    });
+    for (_ in 0...extra) {
+      Thread.spawn("Parallel", () -> {
+        work();
+        threadLock.acquire();
+        helpers--;
+        threadLock.release();
+        finished.release();
+      });
+    }
     // The calling thread takes tasks too, so the step finishes even when every other thread is busy.
     work();
     for (_ in 0...extra) finished.acquire();
@@ -137,7 +141,7 @@ class Parallel {
    * have skipped (its result is discarded); an attempt that throws stops the scan with that error, if no earlier index gave a
    * value, as the serial scan would.
    */
-  public static function first<T>(count:Int, attempt:Int->Null<T>):Null<ParallelFound<T>> {
+  public static function first<T>(count:Int, attempt:(Int) -> Null<T>):Null<ParallelFound<T>> {
     var batch = threads(), start = 0;
     if (batch <= 1) {
       for (index in 0...count) {
@@ -149,10 +153,12 @@ class Parallel {
     while (start < count) {
       var end = Math.min(count, start + batch).toInt();
       var tasks:Array<() -> ParallelAttempt<T>> = [];
-      for (index in start...end) tasks.push(() -> {
-        try return new ParallelAttempt<T>(attempt(index), null,
-          false) catch (error:Exception) return new ParallelAttempt<T>(null, error, true);
-      });
+      for (index in start...end) {
+        tasks.push(() -> {
+          try return new ParallelAttempt<T>(attempt(index), null,
+            false) catch (error:Exception) return new ParallelAttempt<T>(null, error, true);
+        });
+      }
       var outcomes = all(tasks);
       for (offset in 0...outcomes.length) {
         var outcome = outcomes[offset];

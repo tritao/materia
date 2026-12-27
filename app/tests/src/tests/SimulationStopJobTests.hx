@@ -106,8 +106,10 @@ import std.time.Clock;
     job.control.wakeOn(events);
     check(waitForWake(events), "a load wakes its host");
     var deadline = Clock.unixTime() + 10.0;
-    while (!job.isFinished()) check(waitForWake(events) && Clock.unixTime() < deadline,
-      "a load wakes its host at its end");
+    while (!job.isFinished()) {
+      check(waitForWake(events) && Clock.unixTime() < deadline,
+        "a load wakes its host at its end");
+    }
     var problem = "";
     try _ = job.take() catch (error:Exception) problem = '$error';
     check(problem != "", "a missing project fails to load");
@@ -161,7 +163,7 @@ import std.time.Clock;
       frame:LayoutFrame):Bool return UiQuery.find(editor.submit(frame), "Play", AccessibilityRole.Button) != null
     && editor.canSimulate();
 
-  static function pollUntil(job:SimulationStopJob, done:Void->Bool):Void {
+  static function pollUntil(job:SimulationStopJob, done:() -> Bool):Void {
     var deadline = Clock.unixTime() + 10.0;
     while (!done()) {
       check(Clock.unixTime() < deadline, "the stop does not hang");
@@ -229,7 +231,7 @@ private class StoppingSimulation extends ApplicationSimulation {
     reach("quiesce");
   }
 
-  override public function clearWithReleases(releases:Null<Array<Void->Void>>):Void {
+  override public function clearWithReleases(releases:Null<Array<() -> Void>>):Void {
     if (releases == null) return;
     releases.push(() -> {
       _ = releaseGate.tryAcquire(10.0);

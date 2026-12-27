@@ -140,13 +140,17 @@ class ScrewLinearModulePart extends MachineComponent {
         faces.push(BoltedFace.drilledToSuit(support, plane((lo + hi) / 2, 0, s.baseThickness, -1), hi - lo + 18,
           s.drive.fixed.spec.width + 10, 12, s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M6", true));
       }
-      for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit("wall" + side,
-        plane(s.carriageCentre, s.wallY(side), s.baseThickness, -1), s.baseMax - s.baseMin, s.wallWidth, 12,
-        s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M6", true));
-      for (r in ROLES) if (r.startsWith("stop")) {
-        var temporary = new ScrewLinearModulePart(s.values().setToken("role", r)), p = temporary.stopCentre();
-        faces.push(BoltedFace.drilledToSuit(r, plane(p.x, p.y, s.baseThickness, -1), 40, 20, 12, s.baseThickness,
-          BoltedFace.ThreadMaterial.Steel, "M6", true));
+      for (side in [-1, 1]) {
+        faces.push(BoltedFace.drilledToSuit("wall" + side,
+          plane(s.carriageCentre, s.wallY(side), s.baseThickness, -1), s.baseMax - s.baseMin, s.wallWidth, 12,
+          s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M6", true));
+      }
+      for (r in ROLES) {
+        if (r.startsWith("stop")) {
+          var temporary = new ScrewLinearModulePart(s.values().setToken("role", r)), p = temporary.stopCentre();
+          faces.push(BoltedFace.drilledToSuit(r, plane(p.x, p.y, s.baseThickness, -1), 40, 20, 12, s.baseThickness,
+            BoltedFace.ThreadMaterial.Steel, "M6", true));
+        }
       }
       faces.push(BoltedFace.drilledToSuit("host", plane((s.baseMin + s.baseMax) / 2, 0, 0, 1), s.baseMax - s.baseMin,
         s.baseWidth, 12, s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M8"));
@@ -163,30 +167,36 @@ class ScrewLinearModulePart extends MachineComponent {
       faces.push(BoltedFace.drilledToSuit("rail",
         plane(s.carriageCentre, s.railY(side()), s.baseThickness + s.wallHeight, -1), s.baseMax - s.baseMin,
         s.wallWidth, 10, s.wallHeight, BoltedFace.ThreadMaterial.Steel, s.guide.railMountScrew.size));
-      if (side() < 0) faces.push(BoltedFace.drilledToSuit("scale", BoltedFace.frameOf({
-        x: s.scaleStart() - s.scaleHousing.overallLength() / 2,
-        y: s.wallY(-1) - s.wallWidth / 2,
-        z: s.baseThickness + s.scaleMountHeight()
-      }, {
-        x: 0.0,
-        y: 1,
-        z: 0
-      }, {
-        x: -1.0,
-        y: 0,
-        z: 0
-      }), s.scaleHousing.overallLength(), s.wallHeight, 14, s.wallWidth, BoltedFace.ThreadMaterial.Steel, "M8"));
+      if (side() < 0) {
+        faces.push(BoltedFace.drilledToSuit("scale", BoltedFace.frameOf({
+          x: s.scaleStart() - s.scaleHousing.overallLength() / 2,
+          y: s.wallY(-1) - s.wallWidth / 2,
+          z: s.baseThickness + s.scaleMountHeight()
+        }, {
+          x: 0.0,
+          y: 1,
+          z: 0
+        }, {
+          x: -1.0,
+          y: 0,
+          z: 0
+        }), s.scaleHousing.overallLength(), s.wallHeight, 14, s.wallWidth, BoltedFace.ThreadMaterial.Steel, "M8"));
+      }
     } else if (role == "carriage") {
       var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(s.guide.blockMountThread);
-      for (side in [-1, 1]) for (row in [-1, 1]) faces.push(BoltedFace.clamped("block" + side + row,
-        plane(s.carriageCentre + row * s.blockSpacing / 2, s.railY(side), s.carriageBottom(), 1),
-        [for (x in [-1, 1]) for (y in [-1, 1]) {
-          x: x * s.guide.blockHoleSpacingAlong / 2,
-          y: y * s.guide.blockHoleSpacingAcross / 2
-        }], screw.clearanceMedium, s.carriageThickness - (screw.headHeight + 0.2), s.guide.blockMountThread, {
-          diameter: screw.counterboreDiameter,
-          depth: screw.headHeight + 0.2
-        }, false));
+      for (side in [-1, 1]) {
+        for (row in [-1, 1]) {
+          faces.push(BoltedFace.clamped("block" + side + row,
+            plane(s.carriageCentre + row * s.blockSpacing / 2, s.railY(side), s.carriageBottom(), 1),
+            [for (x in [-1, 1]) for (y in [-1, 1]) {
+              x: x * s.guide.blockHoleSpacingAlong / 2,
+              y: y * s.guide.blockHoleSpacingAcross / 2
+            }], screw.clearanceMedium, s.carriageThickness - (screw.headHeight + 0.2), s.guide.blockMountThread, {
+              diameter: screw.counterboreDiameter,
+              depth: screw.headHeight + 0.2
+            }, false));
+        }
+      }
       var carrierScrew = machinekit.standard.SocketHeadCapScrew.catalog().get("M6");
       faces.push(BoltedFace.clamped("nut-carrier", plane(s.centre, 0, s.carriageBottom(), 1), carrierBolts(),
         carrierScrew.clearanceMedium, s.carriageThickness - carrierScrew.counterboreDepth, "M6", {
@@ -250,23 +260,29 @@ class ScrewLinearModulePart extends MachineComponent {
         faces.push(new PinnedFace(r, plane(p.x, p.y, s.baseThickness, -1), [{x: 0.0, y: -4.0}, {x: 0.0, y: 4.0}], 4,
           6));
       }
-      for (side in [-1, 1]) faces.push(new PinnedFace("wall" + side,
-        plane(s.carriageCentre, s.wallY(side), s.baseThickness, -1), [for (x in s.wallPins()) {
+      for (side in [-1, 1]) {
+        faces.push(new PinnedFace("wall" + side,
+          plane(s.carriageCentre, s.wallY(side), s.baseThickness, -1), [for (x in s.wallPins()) {
+            x: x - s.carriageCentre,
+            y: 0.0
+          }], 4, 6));
+      }
+    } else if (role.startsWith("wall")) {
+      faces.push(new PinnedFace("base",
+        plane(s.carriageCentre, s.wallY(side()), s.baseThickness, 1), [for (x in s.wallPins()) {
           x: x - s.carriageCentre,
           y: 0.0
         }], 4, 6));
-    } else if (role.startsWith("wall")) faces.push(new PinnedFace("base",
-      plane(s.carriageCentre, s.wallY(side()), s.baseThickness, 1), [for (x in s.wallPins()) {
-        x: x - s.carriageCentre,
-        y: 0.0
-      }], 4, 6));
+    }
     else if (role.startsWith("stop")) {
       var p = stopCentre();
       faces.push(new PinnedFace("base", plane(p.x, p.y, s.baseThickness, 1), [{x: 0.0, y: -4.0}, {x: 0.0, y: 4.0}], 4,
         6));
     }
-      else if (role == "carriage" || role == "nutCarrier") faces.push(new PinnedFace("carrier",
-      plane(s.centre, 0, s.carriageBottom(), role == "carriage" ? 1 : -1), carrierPins(), 6, 8));
+    else if (role == "carriage" || role == "nutCarrier") {
+      faces.push(new PinnedFace("carrier",
+        plane(s.centre, 0, s.carriageBottom(), role == "carriage" ? 1 : -1), carrierPins(), 6, 8));
+    }
     return faces;
   }
   public static function padBounds(s:ScrewLinearModuleSpec, support:String):{
@@ -277,14 +293,16 @@ class ScrewLinearModulePart extends MachineComponent {
   } {
     var lo = 1e9, hi = -1e9;
     var width = support == "fixed" ? s.drive.fixed.spec.width : s.drive.floating.width;
-    for (h in s.drive.seatHoles(s.axis(), s.screwLength)) if (h.support == support && h.kind == "tapped") {
-      lo = Math.min(lo, h.position.x);
-      hi = Math.max(hi, h.position.x);
-      var thread = h.thread;
-      if (thread == null) throw 'Tapped support hole missing thread size on "$support"';
-      var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
-      width = Math.max(width,
-        2 * (Math.abs(h.position.y) + machinekit.component.MountingFace.EDGE_DIAMETERS * bolt.diameter));
+    for (h in s.drive.seatHoles(s.axis(), s.screwLength)) {
+      if (h.support == support && h.kind == "tapped") {
+        lo = Math.min(lo, h.position.x);
+        hi = Math.max(hi, h.position.x);
+        var thread = h.thread;
+        if (thread == null) throw 'Tapped support hole missing thread size on "$support"';
+        var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+        width = Math.max(width,
+          2 * (Math.abs(h.position.y) + machinekit.component.MountingFace.EDGE_DIAMETERS * bolt.diameter));
+      }
     }
     // Extend the BF pad toward the free end for a full bearing seat, away from nut travel.
     return {minX: lo - (support == "floating" ? 16 : 9), maxX: hi + 9, minY: -width / 2, maxY: width / 2};
@@ -292,7 +310,9 @@ class ScrewLinearModulePart extends MachineComponent {
   static function headCarrierStockWidth(s:ScrewLinearModuleSpec):Float {
     var width = Math.max(s.scaleFootMaxY(), s.scaleCarrierY() + 6) - Math.min(s.scaleFootMaxY() - 44,
       s.scaleCarrierY() - 6);
-    for (stock in GroundStock.barWidths()) if (stock >= width) return stock;
+    for (stock in GroundStock.barWidths()) {
+      if (stock >= width) return stock;
+    }
     throw "No ground bar width for the head bracket";
   }
   public static function headCarrierBottom(s:ScrewLinearModuleSpec):Float return s.scaleHeadTop()
@@ -304,8 +324,10 @@ class ScrewLinearModulePart extends MachineComponent {
   /** The role's plain stock shape; the bores its joints call for are machined into it afterwards (`machine`). */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var s = spec;
-    if (role == "base") return b.label(b.boxBetween(s.baseMin, s.baseMax, -s.baseWidth / 2, s.baseWidth / 2, 0,
-      s.baseThickness), "Base");
+    if (role == "base") {
+      return b.label(b.boxBetween(s.baseMin, s.baseMax, -s.baseWidth / 2, s.baseWidth / 2, 0,
+        s.baseThickness), "Base");
+    }
     if (isScaleSpacer()) {
       var top = ScrewLinearModuleSpec.SCALE_PACKING;
       return b.label(b.holes(b.boxBetween(-20, 20, -15, 15, 0, top), [{
@@ -342,12 +364,16 @@ class ScrewLinearModulePart extends MachineComponent {
       return b.label(b.holes(b.boxBetween(p.minX, p.maxX, p.minY, p.maxY, s.baseThickness,
         s.baseThickness + s.supportLift), holes), "Support pad");
     }
-    if (role.startsWith("wall")) return b.label(b.boxBetween(s.baseMin, s.baseMax,
-      s.wallY(side()) - s.wallWidth / 2, s.wallY(side()) + s.wallWidth / 2,
-      s.baseThickness, s.baseThickness + s.wallHeight), "Wall");
-    if (role == "carriage") return b.label(b.boxBetween(s.carriageCentre - s.carriageLength / 2,
-      s.carriageCentre + s.carriageLength / 2, s.carriageMaxY() - s.carriageWidth,
-      s.carriageMaxY(), s.carriageBottom(), s.carriageBottom() + s.carriageThickness), "Carriage");
+    if (role.startsWith("wall")) {
+      return b.label(b.boxBetween(s.baseMin, s.baseMax,
+        s.wallY(side()) - s.wallWidth / 2, s.wallY(side()) + s.wallWidth / 2,
+        s.baseThickness, s.baseThickness + s.wallHeight), "Wall");
+    }
+    if (role == "carriage") {
+      return b.label(b.boxBetween(s.carriageCentre - s.carriageLength / 2,
+        s.carriageCentre + s.carriageLength / 2, s.carriageMaxY() - s.carriageWidth,
+        s.carriageMaxY(), s.carriageBottom(), s.carriageBottom() + s.carriageThickness), "Carriage");
+    }
     if (role == "nutCarrier") {
       // The screw passes through along +X.
       var face = F.fromRotationMatrix(s.centre - s.carrierThickness / 2, 0, s.axisHeight(),
@@ -365,12 +391,14 @@ class ScrewLinearModulePart extends MachineComponent {
           name: "screw"
         }]), "Nut carrier");
     }
-    if (role == "scaleHeadCarrier") return b.label(b.unionAll([
-      b.boxBetween(Math.min(s.scaleCentre - 60, s.scaleMountX() - 8), s.scaleCentre + 50, s.scaleCarrierY() - 6,
-        s.scaleCarrierY() + 6, headCarrierBottom(s), s.carriageBottom()),
-      b.boxBetween(s.scaleMountX() - 8, s.scaleMountX() + 8, s.scaleFootMaxY() - 44, s.scaleFootMaxY(),
-        headCarrierBridgeBottom(s), s.carriageBottom())
-    ]), "Head carrier");
+    if (role == "scaleHeadCarrier") {
+      return b.label(b.unionAll([
+        b.boxBetween(Math.min(s.scaleCentre - 60, s.scaleMountX() - 8), s.scaleCentre + 50, s.scaleCarrierY() - 6,
+          s.scaleCarrierY() + 6, headCarrierBottom(s), s.carriageBottom()),
+        b.boxBetween(s.scaleMountX() - 8, s.scaleMountX() + 8, s.scaleFootMaxY() - 44, s.scaleFootMaxY(),
+          headCarrierBridgeBottom(s), s.carriageBottom())
+      ]), "Head carrier");
+    }
     var p = stopCentre();
     return b.label(b.boxBetween(p.x - 20, p.x + 20, p.y - 10, p.y + 10, s.baseThickness, s.baseThickness + 20), "Stop");
   }

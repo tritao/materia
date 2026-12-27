@@ -93,44 +93,66 @@ class AssemblyPlan {
     label = frame.building.label;
     checks = new ConnectionAudit(frame);
     production = new ProductionPlan(ManufacturingAudit.resolve(frame), delivery);
-    for (batch in production.batches) for (piece in batch.oversize) stockHolds.set(piece.key, true);
+    for (batch in production.batches) {
+      for (piece in batch.oversize) stockHolds.set(piece.key, true);
+    }
     final levels = frame.building.storeys.copy();
     levels.sort((a, b) -> a.elevation == b.elevation ? std.Comparison.compare(a.id,
       b.id) : std.Comparison.compare(a.elevation, b.elevation));
     for (level in levels) {
       final floors = frame.floors.filter(f -> f.storey.id == level.id);
-      for (floor in floors) if (floor.panel.floorFoundation != 0)
-        hosts.push(new AssemblyHost(level.id, floor.panel.id, "Base frame", "Base", ["foundation"]));
-      for (outside in [true, false]) for (run in frame.walls) {
-        final wall = run.wall;
-        if (run.storey.id != level.id || (wall.neighbor == "") != outside) continue;
-        final supports:Array<String> = [];
-        for (anchor in frame.anchors) if (anchor.run.wall.id == wall.id && anchor.run.storey.id == level.id
-          && !supports.contains(anchor.supportId)) supports.push(anchor.supportId);
-        hosts.push(new AssemblyHost(level.id, wall.id, wall.label, outside ? "Exterior" : "Interior", supports));
+      for (floor in floors) {
+        if (floor.panel.floorFoundation != 0)
+          hosts.push(new AssemblyHost(level.id, floor.panel.id, "Base frame", "Base", ["foundation"]));
       }
-      for (floor in floors) if (floor.panel.floorFoundation == 0) {
-        final supports:Array<String> = [];
-        for (b in frame.bearings) if (b.spec.frame == floor.panel.id
-          && !supports.contains(b.spec.target)) supports.push(b.spec.target);
-        hosts.push(new AssemblyHost(level.id, floor.panel.id, floor.panel.ceiling == null ? "Floor" : "Ceiling",
-          "Horizontal", supports));
+      for (outside in [true, false]) {
+        for (run in frame.walls) {
+          final wall = run.wall;
+          if (run.storey.id != level.id || (wall.neighbor == "") != outside) continue;
+          final supports:Array<String> = [];
+          for (anchor in frame.anchors) {
+            if (anchor.run.wall.id == wall.id && anchor.run.storey.id == level.id
+              && !supports.contains(anchor.supportId)) {
+              supports.push(anchor.supportId);
+            }
+          }
+          hosts.push(new AssemblyHost(level.id, wall.id, wall.label, outside ? "Exterior" : "Interior", supports));
+        }
       }
-      for (unit in frame.cassettes) if (unit.roof.spec.level == level.id) {
-        final supports = [for (seat in unit.bearings) seat.wall.id];
-        hosts.push(new AssemblyHost(level.id, unit.id, "Roof cassette " + unit.index, "Roof", supports));
+      for (floor in floors) {
+        if (floor.panel.floorFoundation == 0) {
+          final supports:Array<String> = [];
+          for (b in frame.bearings) {
+            if (b.spec.frame == floor.panel.id
+              && !supports.contains(b.spec.target)) {
+              supports.push(b.spec.target);
+            }
+          }
+          hosts.push(new AssemblyHost(level.id, floor.panel.id, floor.panel.ceiling == null ? "Floor" : "Ceiling",
+            "Horizontal", supports));
+        }
       }
-      for (roofFrame in frame.generalRoofs) if (roofFrame.roof.spec.level == level.id) {
-        hosts.push(new AssemblyHost(level.id, roofFrame.id, roofFrame.roof.spec.label, "Roof", []));
+      for (unit in frame.cassettes) {
+        if (unit.roof.spec.level == level.id) {
+          final supports = [for (seat in unit.bearings) seat.wall.id];
+          hosts.push(new AssemblyHost(level.id, unit.id, "Roof cassette " + unit.index, "Roof", supports));
+        }
+      }
+      for (roofFrame in frame.generalRoofs) {
+        if (roofFrame.roof.spec.level == level.id) {
+          hosts.push(new AssemblyHost(level.id, roofFrame.id, roofFrame.roof.spec.label, "Roof", []));
+        }
       }
     }
     final seen:Map<String, Bool> = [];
-    for (batch in production.batches) for (piece in batch.pieces) {
-      if (seen.exists(piece.key)) throw new Exception("Duplicate assembly member " + piece.key);
-      seen.set(piece.key, true);
-      final host = hosts.find(h -> h.level == piece.part.storey && h.id == piece.part.host)
-        ?? throw new Exception("Unassigned assembly member " + piece.key);
-      host.pieces.push(piece);
+    for (batch in production.batches) {
+      for (piece in batch.pieces) {
+        if (seen.exists(piece.key)) throw new Exception("Duplicate assembly member " + piece.key);
+        seen.set(piece.key, true);
+        final host = hosts.find(h -> h.level == piece.part.storey && h.id == piece.part.host)
+          ?? throw new Exception("Unassigned assembly member " + piece.key);
+        host.pieces.push(piece);
+      }
     }
     for (host in hosts) pack(host);
   }
@@ -168,24 +190,28 @@ class AssemblyPlan {
   public function register():String {
     final out = new StringBuilder();
     out.append("revision,stage,storey,host,panel,kit,tag,member,mark,family,profile,role,flipped,length_mm,span_mm,kg,kit_kg,handling,dispatch,stock_hold,received,checked\n");
-    for (h in hosts) for (kit in h.kits) for (i in 0...kit.pieces.length) {
-      final p = kit.pieces[i], m = p.part.entry.member;
-      final values = [
-        limits.revision,
-        h.stage,
-        h.level,
-        h.id,
-        kit.panel,
-        kit.id,
-        kit.tag(i),
-        m.component.id,
-        m.mark(),
-        p.family.id,
-        m.profile,
-        m.role
-      ].map(SteelFraming.quote);
-      out.append(values.join(",")
-        + ',${m.flipped},${num(p.length)},${num(p.span)},${num(p.kg)},${num(kit.kg)},${kit.handling},${kit.dispatch},${kit.stockHold},,\n');
+    for (h in hosts) {
+      for (kit in h.kits) {
+        for (i in 0...kit.pieces.length) {
+          final p = kit.pieces[i], m = p.part.entry.member;
+          final values = [
+            limits.revision,
+            h.stage,
+            h.level,
+            h.id,
+            kit.panel,
+            kit.id,
+            kit.tag(i),
+            m.component.id,
+            m.mark(),
+            p.family.id,
+            m.profile,
+            m.role
+          ].map(SteelFraming.quote);
+          out.append(values.join(",")
+            + ',${m.flipped},${num(p.length)},${num(p.span)},${num(p.kg)},${num(kit.kg)},${kit.handling},${kit.dispatch},${kit.stockHold},,\n');
+        }
+      }
     }
     return out.toString();
   }

@@ -47,23 +47,27 @@ class HobberLoadingSizing {
       actual hollow cup and jaw/fixture checks are separate. */
   static function corridor(radius:Float, top:Bool, pad:Float):Array<Part> {
     var z = 363.0, r = radius + pad;
-    if (top) return [
-      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + 120 + 40 + pad)),
-      machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 25 + pad, z + 30 - pad, 1400))
-    ];
+    if (top) {
+      return [
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + 120 + 40 + pad)),
+        machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 25 + pad, z + 30 - pad, 1400))
+      ];
+    }
     var parts = [
       machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(r, z - pad, z + FRONT_LIFT + 40 + pad)),
       box(-600, 0, -r, r, z + FRONT_LIFT - pad, z + FRONT_LIFT + 40 + pad)
     ];
     // Two side fingers: rear extent +15 mm, 25 mm outside the cup,
     // 3 mm nominal contact engagement, gripping its upper 10 mm.
-    for (side in [-1, 1]) parts.push(box(
-      -600,
-      15 + pad,
-      side < 0 ? -radius - 25 - pad : radius - 3 - pad,
-      side < 0 ? -radius + 3 + pad : radius + 25 + pad,
-      z + 30 - pad,
-      z + FRONT_LIFT + 55 + pad));
+    for (side in [-1, 1]) {
+      parts.push(box(
+        -600,
+        15 + pad,
+        side < 0 ? -radius - 25 - pad : radius - 3 - pad,
+        side < 0 ? -radius + 3 + pad : radius + 25 + pad,
+        z + 30 - pad,
+        z + FRONT_LIFT + 55 + pad));
+    }
     // Wrist/palm is entirely in front, away from the column.
     parts.push(box(
       -600,
@@ -80,9 +84,11 @@ class HobberLoadingSizing {
     var changed = true;
     while (changed) {
       changed = false;
-      for (j in def.joints) if (ids.exists(j.parent) && !ids.exists(j.child)) {
-        ids.set(j.child, true);
-        changed = true;
+      for (j in def.joints) {
+        if (ids.exists(j.parent) && !ids.exists(j.child)) {
+          ids.set(j.child, true);
+          changed = true;
+        }
       }
     }
     return ids;
@@ -103,10 +109,16 @@ class HobberLoadingSizing {
         FlexsplineHobber.A),
       members = machine.components().filter(m -> moving.exists(m.id)),
       maxRadius = 0.0;
-    for (m in members) if (rotating.exists(m.id)) {
-      var b = cache.box(m.component, F.compose(canonical, state.worldPose(m.id)));
-      for (y in [b.minY, b.maxY]) for (z in [b.minZ, b.maxZ]) maxRadius = Math.max(maxRadius,
-        Math.sqrt(y * y + (z - 363) * (z - 363)));
+    for (m in members) {
+      if (rotating.exists(m.id)) {
+        var b = cache.box(m.component, F.compose(canonical, state.worldPose(m.id)));
+        for (y in [b.minY, b.maxY]) {
+          for (z in [b.minZ, b.maxZ]) {
+            maxRadius = Math.max(maxRadius,
+              Math.sqrt(y * y + (z - 363) * (z - 363)));
+          }
+        }
+      }
     }
     var angularPad = maxRadius * Math.PI / 360,
       poses:Array<{part:MachineComponent, id:String, pose:AssemblyFrame}> = [];
@@ -131,7 +143,9 @@ class HobberLoadingSizing {
             for (volume in volumes) {
               var bb = volume.shape.bounds(), lo = bb.get_min(), hi = bb.get_max();
               if (b.minX >= hi.get_x() || b.maxX <= lo.get_x() || b.minY >= hi.get_y()
-                || b.maxY <= lo.get_y() || b.minZ >= hi.get_z() || b.maxZ <= lo.get_z()) continue;
+                || b.maxY <= lo.get_y() || b.minZ >= hi.get_z() || b.maxZ <= lo.get_z()) {
+                continue;
+              }
               var solid = cache.posed(row.part, p), overlap = PosedParts.sharedVolume(solid, volume);
               solid.close();
               calls++;
@@ -182,17 +196,23 @@ class HobberLoadingSizing {
     for (spec in [
       new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)),
       new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))
-    ]) rows.push(measure(new FlexsplineHobber(spec)));
+    ]) {
+      rows.push(measure(new FlexsplineHobber(spec)));
+    }
     var frontMax = 0.0, topMax = 0.0;
-    for (row in rows) for (result in row.results) {
-      var limit = result.direction
-        == "front" ? hobber.HobberSkeleton.reference().xRetract : hobber.HobberSkeleton.reference().topRetract;
-      if (result.roundedRetractMm > limit) throw "loading retract obstructs a supported size";
-      if (result.direction == "front") frontMax = Math.max(frontMax, result.roundedRetractMm);
-      else topMax = Math.max(topMax, result.roundedRetractMm);
+    for (row in rows) {
+      for (result in row.results) {
+        var limit = result.direction
+          == "front" ? hobber.HobberSkeleton.reference().xRetract : hobber.HobberSkeleton.reference().topRetract;
+        if (result.roundedRetractMm > limit) throw "loading retract obstructs a supported size";
+        if (result.direction == "front") frontMax = Math.max(frontMax, result.roundedRetractMm);
+        else topMax = Math.max(topMax, result.roundedRetractMm);
+      }
     }
     if (frontMax != hobber.HobberSkeleton.reference().xRetract || topMax != hobber.HobberSkeleton.reference()
-      .topRetract) throw "loading retract must be the geometry-derived 5 mm round-up for the largest required corridor";
+      .topRetract) {
+      throw "loading retract must be the geometry-derived 5 mm round-up for the largest required corridor";
+    }
     println(materia.project.CanonicalJson.write({
       mechanicalFront: hobber.HobberSkeleton.reference().xNominal(),
       mechanicalTopAlternative: hobber.HobberSkeleton.reference()

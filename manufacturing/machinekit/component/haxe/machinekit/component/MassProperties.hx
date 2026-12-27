@@ -9,15 +9,15 @@ enum MassSource {
   Declared;
 
   /**
-	 * A purchased part's mass: its envelope's volume at an assumed effective density (kg/m³) for its product class
-	 * (`EffectiveDensities`), not its drawn housing. An authored value, like `Declared`.
-	 */
+   * A purchased part's mass: its envelope's volume at an assumed effective density (kg/m³) for its product class
+   * (`EffectiveDensities`), not its drawn housing. An authored value, like `Declared`.
+   */
   EffectiveDensity(kgPerCubicMetre:Float);
 
   /**
-	 * Computed from a simplified solid that stands in for the part's mass (`MachineComponent.massGeometry`), at its
-	 * material's density, so drawing detail does not move it. An authored model, like `Declared`.
-	 */
+   * Computed from a simplified solid that stands in for the part's mass (`MachineComponent.massGeometry`), at its
+   * material's density, so drawing detail does not move it. An authored model, like `Declared`.
+   */
   Modelled;
 }
 

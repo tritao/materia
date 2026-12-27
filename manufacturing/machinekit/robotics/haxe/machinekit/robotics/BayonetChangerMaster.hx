@@ -68,7 +68,6 @@ class BayonetChangerMaster extends MachineComponent {
       })));
   }
 
-
   public function new(designation:String) {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} robot-side bayonet', "aluminium 6061");
@@ -108,8 +107,8 @@ class BayonetChangerMaster extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(BayonetChangerMaster)
     ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setToken("designation",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setToken("designation",
     spec.designation).setToken("material",
     materialSpec());
 

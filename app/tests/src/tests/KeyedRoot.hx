@@ -16,9 +16,9 @@ struct KeyedRoot implements Component implements Equatable {
 
   public final key:String;
 
-  final make:Void->View;
+  final make:() -> View;
 
-  public function new(key:String, make:Void->View) {
+  public function new(key:String, make:() -> View) {
     this.key = key;
     this.make = make;
   }

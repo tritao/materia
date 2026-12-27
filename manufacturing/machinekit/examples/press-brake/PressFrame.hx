@@ -101,9 +101,11 @@ class PressFrame extends MachineComponent {
     var flipZ:AssemblyFrame = new AssemblyFrame(640, 500, 1000, 0, 0, 1, 0);
     addConnector("depthRail", Mount, flipZ);
     addConnector("depthMotorPlate", Mount, AssemblyFrames.translation(730, 407, 945));
-    for (end in 0...2) addConnector(end == 0 ? "depthNearSupport" : "depthFarSupport", Mount,
-      AssemblyFrames.compose(AssemblyFrames.translation(730, 447, end == 0 ? 965 : 1227.5),
-      machinekit.motion.ScrewSupportUnit.bk12().connector("mount").frame));
+    for (end in 0...2) {
+      addConnector(end == 0 ? "depthNearSupport" : "depthFarSupport", Mount,
+        AssemblyFrames.compose(AssemblyFrames.translation(730, 447, end == 0 ? 965 : 1227.5),
+        machinekit.motion.ScrewSupportUnit.bk12().connector("mount").frame));
+    }
     plate("hydraulic-platform", 850, 100, 480, 1100, 300, 500);
     join("hydraulic-platform", "lowerRight");
     join("hydraulic-platform", "webRight");

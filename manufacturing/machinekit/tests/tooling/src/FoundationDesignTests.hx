@@ -23,7 +23,7 @@ class FoundationDesignTests {
   }
 
   /** Certify that the approved radius adds only the two intended fillets,
-	 * leaving the base and every column service-hole frame unchanged. */
+   * leaving the base and every column service-hole frame unchanged. */
   static function columnCornerCorrection(frame:BenchMillFrame):Void {
     var details = new MillCastingDetails();
     details.columnFootCornerRadiusMm = 3.2;
@@ -47,7 +47,9 @@ class FoundationDesignTests {
     var expected = 2 * frame.layout.columnDepth * (1 - Math.PI / 4) * (radius * radius - 3.2 * 3.2);
     assertions++;
     if (removed.volume() > 1e-3 || outside.volume() > 1e-3 || Math.abs(added.volume() - expected)
-      > 1e-3) throw "Column corner correction changes geometry outside the approved fillets";
+      > 1e-3) {
+      throw "Column corner correction changes geometry outside the approved fillets";
+    }
     println("Approved column corner correction adds "
       + added.volume() + " mm3; removed " + removed.volume() + " mm3");
     var oldRows:Array<machinekit.structural.MineralFoundation.PostCureInsertPlacement> =
@@ -66,8 +68,9 @@ class FoundationDesignTests {
       if (old.length != 1
         || materia.tooling.ToolingCodec.canonical(old[0].pose) != materia.tooling.ToolingCodec.canonical(row.pose)
         || materia.tooling.ToolingCodec.canonical(old[0].part.insertSpec().holes)
-        != materia.tooling.ToolingCodec.canonical(row.part.insertSpec().holes))
+        != materia.tooling.ToolingCodec.canonical(row.part.insertSpec().holes)) {
         throw "Column corner correction moved an insert or service hole: " + row.id;
+      }
     }
     same(scope.own(previous.base.body.geometry()),
       scope.own(frame.base.body.geometry()),
@@ -75,28 +78,32 @@ class FoundationDesignTests {
   }
 
   /** Source pockets meet at declared openings; they never share interior.
-	 * Bounds only discard separated pairs. Profiles use the exact CAD cavity. */
+   * Bounds only discard separated pairs. Profiles use the exact CAD cavity. */
   static function disjointPockets(source:MineralCasting, id:String):Void {
     var cavities = source.finishedCavities(), envelope = source.castingEnvelope();
     var entries = [for (feature in source.castingFeatures()) if (feature.kind != InsertRecess) {
       id: feature.id, bounds: materia.casting.CastingRegionBounds.box(CastingCavities.cutRegion(envelope,
         feature)), cavity: cavities.filter(cavity -> cavity.featureId == feature.id)[0]
     }];
-    for (index in 0...entries.length) for (other in index + 1...entries.length) {
-      var a = entries[index], b = entries[other];
-      if (a.bounds != null && b.bounds != null && materia.casting.BoxAlgebra.intersection(a.bounds,
-        b.bounds) == null) continue;
-      var volume:Float;
-      {
-        var partA = machinekit.structural.CastingCavityCad.part(a.cavity);
-        defer partA.close();
-        var partB = machinekit.structural.CastingCavityCad.part(b.cavity);
-        defer partB.close();
-        var common = partA.intersect(partB);
-        defer common.close();
-        volume = common.volume();
+    for (index in 0...entries.length) {
+      for (other in index + 1...entries.length) {
+        var a = entries[index], b = entries[other];
+        if (a.bounds != null && b.bounds != null && materia.casting.BoxAlgebra.intersection(a.bounds,
+          b.bounds) == null) {
+          continue;
+        }
+        var volume:Float;
+        {
+          var partA = machinekit.structural.CastingCavityCad.part(a.cavity);
+          defer partA.close();
+          var partB = machinekit.structural.CastingCavityCad.part(b.cavity);
+          defer partB.close();
+          var common = partA.intersect(partB);
+          defer common.close();
+          volume = common.volume();
+        }
+        if (volume > 1e-7) throw "Source pockets overlap: " + id + ": " + a.id + ", " + b.id;
       }
-      if (volume > 1e-7) throw "Source pockets overlap: " + id + ": " + a.id + ", " + b.id;
     }
     assertions++;
   }
@@ -111,8 +118,10 @@ class FoundationDesignTests {
     });
     assertions++;
     // Ten tray clamps since the X motor bay opened (758a9ae92 removed the two inner clamp/socket pairs).
-    if (sockets.length != 10) throw "Hobber tray needs ten catalogue sockets without duplicate box seats: "
-      + sockets.length;
+    if (sockets.length != 10) {
+      throw "Hobber tray needs ten catalogue sockets without duplicate box seats: "
+        + sockets.length;
+    }
   }
 
   static function sourceGeometrySupport():Void {
@@ -139,8 +148,9 @@ class FoundationDesignTests {
         CastingPatterns.encode([feature])));
       assertions++;
       if (source.collisionHullQualification.status
-        != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus
-        .Unsupported) throw "A box-only hull must not approximate rounded or drafted source intent";
+        != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported) {
+        throw "A box-only hull must not approximate rounded or drafted source intent";
+      }
       if (rounded) {
         var body = source.geometry(), volume = body.volume();
         body.close();
@@ -169,11 +179,11 @@ class FoundationDesignTests {
         id: "anchor",
         purpose: materia.casting.InsertSpec.InsertRole.ThreadedAnchor,
         pose: F.translation(0, 0, 35),
-        openings: [materia.casting.CastingPatterns.face("body.z-max")],
+        openings: [CastingPatterns.face("body.z-max")],
         part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
           machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
       }]) catch (error:Exception) failed =
-      '$error'.indexOf("Through insert thread exits into casting material: anchor/fixing") >= 0;
+      '$error'.contains("Through insert thread exits into casting material: anchor/fixing");
     assertions++;
     if (!failed) throw "A buried tapped through-hole must be rejected by the source design";
     var foundation = new machinekit.structural.MineralFoundation(dimensions,
@@ -181,7 +191,7 @@ class FoundationDesignTests {
         id: "anchor",
         purpose: materia.casting.InsertSpec.InsertRole.ThreadedAnchor,
         pose: F.translation(0, 0, 35),
-        openings: [materia.casting.CastingPatterns.face("body.z-max")],
+        openings: [CastingPatterns.face("body.z-max")],
         part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
           machinekit.structural.InsertHoles.tappedBlind(choice, 25)))
       }]);
@@ -189,11 +199,13 @@ class FoundationDesignTests {
       machinekit.structural.InsertHoles.records(foundation.insertLocations()[0].part.parameterToken("holes"))[0];
     assertions++;
     if (hole.extent != Blind || hole.depth != 22 || hole.clearanceDiameter
-      != 13.5) throw "Blind C45 anchor must preserve its policy back wall and ISO 273 medium clearance";
+      != 13.5) {
+      throw "Blind C45 anchor must preserve its policy back wall and ISO 273 medium clearance";
+    }
     for (width in [40.0, 4.0]) {
       var opening = machinekit.structural.CastingFeaturePatterns.box("service",
         ServiceOpening,
-        [materia.casting.CastingPatterns.face("body.z-min")],
+        [CastingPatterns.face("body.z-min")],
         width,
         40,
         35,
@@ -202,25 +214,26 @@ class FoundationDesignTests {
         0);
       var accepted = true;
       try new machinekit.structural.MineralFoundation(dimensions.setToken("features",
-        materia.casting.CastingPatterns.encode([opening])),
+        CastingPatterns.encode([opening])),
         [{
           id: "anchor",
           purpose: materia.casting.InsertSpec.InsertRole.ThreadedAnchor,
           pose: F.translation(0, 0, 35),
           openings: [
-            materia.casting.CastingPatterns.face("body.z-max"),
-            materia.casting.CastingPatterns.feature("service")
+            CastingPatterns.face("body.z-max"),
+            CastingPatterns.feature("service")
           ],
           part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
             machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
         }]) catch (error:Exception) {
-        if ('$error'.indexOf("Through insert thread exits into casting material: anchor/fixing")
-          < 0) throw error;
+        if (!'$error'.contains("Through insert thread exits into casting material: anchor/fixing")) throw error;
         accepted = false;
       }
       assertions++;
       if (accepted
-        != (width == 40)) throw "The whole thread exit disk must open into the declared feature, not just its centre";
+        != (width == 40)) {
+        throw "The whole thread exit disk must open into the declared feature, not just its centre";
+      }
     }
 
   }
@@ -234,25 +247,28 @@ class FoundationDesignTests {
     assertions++;
     var negativePoint = false;
     try machinekit.design.DesignChecks.blindFastener(flat, "invalid point", 40, 20, 23.5, 27, -1, 30,
-      15.6, 1.75, 3) catch (error:Exception) negativePoint = '$error'.indexOf("Invalid blind drill point") >= 0;
+      15.6, 1.75, 3) catch (error:Exception) negativePoint = '$error'.contains("Invalid blind drill point");
     assertions++;
     if (!negativePoint) throw "A flat bottom must not admit an invalid negative drill point";
-
 
     var spec = machinekit.standard.FastenerThreads.coarse(12).mating();
     var limits = machinekit.design.ThreadedHolePolicy.resolve(spec, C45Bright);
     assertions++;
     if (Math.abs(limits.minEngagement - 15.6) > 1e-9
       || limits.minTipGap != spec.pitch || limits.minBack != 3 || limits.minWall != 12
-      || Math.abs(limits.minClearance - 1.2) > 1e-9) throw "Steel hole policy must resolve dimensional design minima";
+      || Math.abs(limits.minClearance - 1.2) > 1e-9) {
+      throw "Steel hole policy must resolve dimensional design minima";
+    }
     var custom = machinekit.design.ThreadedHolePolicy.resolve(spec, C45Bright, {minEngagement: 18});
     assertions++;
     if (custom.minEngagement != 18
       || custom.overrides.minEngagement != 18 || custom.minWall != limits.minWall || limits.overrides.minEngagement
-      != null) throw "Hole limit overrides must be recorded without changing policy defaults";
+      != null) {
+      throw "Hole limit overrides must be recorded without changing policy defaults";
+    }
     var rejected = false;
     try machinekit.design.ThreadedHolePolicy.resolve(spec,
-      C45Bright, {minWall: 0}) catch (e:Exception) rejected = '$e'.indexOf("finite and positive: minWall") >= 0;
+      C45Bright, {minWall: 0}) catch (e:Exception) rejected = '$e'.contains("finite and positive: minWall");
     assertions++;
     if (!rejected) throw "Hole policy accepted a placeholder wall limit";
     var pattern = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20));
@@ -295,7 +311,9 @@ class FoundationDesignTests {
     assertions++;
     if (copied.length != 2
       || copied[0].frame.x != -10 || copied[1].frame.x != 10 || machinekit.structural.InsertHoles.fromNeutral(copied)
-      != encoded) throw "Insert hole pattern must retain frames and resolved policy through the facet";
+      != encoded) {
+      throw "Insert hole pattern must retain frames and resolved policy through the facet";
+    }
     var c1 = copied[1];
     copied[1] = {
       id: c1.id,
@@ -321,7 +339,9 @@ class FoundationDesignTests {
     assertions++;
     if (Math.abs(analytic.volume - physical.volume) > 1e-6 || Math.abs(analytic.center.x - physical.centerOfMass.x)
       > 1e-7 || Math.abs(analytic.center.z - physical.centerOfMass.z)
-      > 1e-7) throw "Multi-hole insert mass and centroid must agree with actual drilled steel CAD";
+      > 1e-7) {
+      throw "Multi-hole insert mass and centroid must agree with actual drilled steel CAD";
+    }
     var b0 = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20))[0];
     var blind:materia.casting.InsertHole = {
       id: b0.id,
@@ -352,10 +372,13 @@ class FoundationDesignTests {
     var expectedBlind = materia.casting.InsertHoleGeometry.massProperties(50, 40, 20, [blind]);
     assertions++;
     if (overlapVolume > 1e-7 || Math.abs(expectedBlind.volume - actualBlind.volume)
-      > 1e-6) throw "Blind counterbore depth and stepped protection must agree with actual CAD";
+      > 1e-6) {
+      throw "Blind counterbore depth and stepped protection must agree with actual CAD";
+    }
     var tapped =
-      machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedThrough(machinekit.structural
-      .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
+      machinekit.structural.InsertHoles
+      .records(machinekit.structural.InsertHoles.tappedThrough(machinekit.structural.InsertHoles
+      .metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
       20));
     var t0 = tapped[0];
     tapped[0] = {
@@ -381,7 +404,9 @@ class FoundationDesignTests {
     assertions++;
     if (recovered[0].limits.policyId != custom.policyId
       || recovered[0].limits.overrides[0].value != 18 || machinekit.structural.InsertHoles.fromNeutral(recovered)
-      != overridden) throw "Insert facet lost resolved limits or their recorded overrides";
+      != overridden) {
+      throw "Insert facet lost resolved limits or their recorded overrides";
+    }
     var target = new machinekit.structural.CastInsert(machinekit.structural.CastInsert.boxValues(50, 40,
       20).setToken("role",
       "generic-mount").setToken("holes",
@@ -411,18 +436,20 @@ class FoundationDesignTests {
       machinekit.standard.SocketHeadCapScrew.metric("M12", 10, machinekit.standard.PropertyClass.Steel88));
     var shortAudit = machinekit.structural.AssemblyDesignChecks.check(joint);
     assertions++;
-    if (shortAudit.items.filter(item -> item.subject == "through-fixing thread engagement").length
-      != 1) throw "Through-hole fasteners must still enforce numeric engagement limits";
+    if (shortAudit.items.count(item -> item.subject == "through-fixing thread engagement")
+      != 1) {
+      throw "Through-hole fasteners must still enforce numeric engagement limits";
+    }
     rejected = false;
     try machinekit.structural.InsertHoles.records('{"version":2,"holes":[]}') catch (e:Exception) rejected =
-      '$e'.indexOf("Unsupported insert hole recipe") >= 0;
+      '$e'.contains("Unsupported insert hole recipe");
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
     var root =
       machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design");
     var frame = MillProject.smallFrame();
     columnCornerCorrection(frame);
-    if (std.process.Environment.arguments().indexOf("--export-approved-mill") >= 0) {
+    if (std.process.Environment.arguments().contains("--export-approved-mill")) {
       for (row in [{id: "mill-base", body: frame.base.body}, {id: "mill-column", body: frame.column.body}]) {
         var part = row.body.geometry();
         defer part.close();
@@ -430,7 +457,7 @@ class FoundationDesignTests {
       }
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--export-approved-hobber") >= 0) {
+    if (std.process.Environment.arguments().contains("--export-approved-hobber")) {
       var sources:Array<{id:String, part:machinekit.structural.MineralFoundation}> = [
         {id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())},
         {id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())}
@@ -448,24 +475,32 @@ class FoundationDesignTests {
     for (row in columnBolts) {
       var bolt = cast(row.component, machinekit.standard.SocketHeadCapScrew);
       assertions++;
-      if (bolt.length != 40 || bolt.propertyClass != machinekit.standard
-        .PropertyClass.Steel88) throw "Mill column service screws must derive the 40 mm stack length and class 8.8";
+      if (bolt.length != 40 || bolt.propertyClass != machinekit.standard.PropertyClass.Steel88) {
+        throw "Mill column service screws must derive the 40 mm stack length and class 8.8";
+      }
     }
     var mold = machinekit.tooling.CastingMoldCad.plan(MillMoldSetup.document(frame), MillMoldSetup.options(frame));
     assertions++;
-    if (mold.coreUnits.length != 10 || mold.coreUnits.filter(unit -> unit.coreIds.length == 1).length
-      != 10)
+    if (mold.coreUnits.length != 10 || mold.coreUnits.count(unit -> unit.coreIds.length == 1)
+      != 10) {
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
+    }
     var reference =
       cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root + "/reference.json").unwrap());
-    if (std.process.Environment.arguments().indexOf("--audit-openings") >= 0) for (source in [
-      frame.base.body,
-      frame.column.body
-    ]) for (feature in source.castingFeatures()) println(feature.id
-      + " " + materia.project.CanonicalJson.write(feature.openings));
-    var millOnly = std.process.Environment.arguments().indexOf("--mill-only") >= 0;
-    if (millOnly && std.process.Environment.arguments().indexOf("--write-baseline-current")
-      >= 0) throw "A focused mill check cannot overwrite the four-foundation baseline";
+    if (std.process.Environment.arguments().contains("--audit-openings")) {
+      for (source in [
+        frame.base.body,
+        frame.column.body
+      ]) {
+        for (feature in source.castingFeatures()) {
+          println(feature.id
+            + " " + materia.project.CanonicalJson.write(feature.openings));
+        }
+      }
+    }
+    var millOnly = std.process.Environment.arguments().contains("--mill-only");
+    if (millOnly && std.process.Environment.arguments().contains("--write-baseline-current"))
+      throw "A focused mill check cannot overwrite the four-foundation baseline";
     var foundations:Array<{id:String, part:machinekit.structural.MineralFoundation}> = [
       {id: "mill-base", part: frame.base},
       {id: "mill-column", part: frame.column}
@@ -478,14 +513,16 @@ class FoundationDesignTests {
     var baseline = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root
       + "/../../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (baseline.string("format") != "machinekit.foundation-baseline"
-      || baseline.int("version") != 3) throw "Unsupported foundation migration baseline";
+      || baseline.int("version") != 3) {
+      throw "Unsupported foundation migration baseline";
+    }
     var frozenRows = materia.casting.CastingRecordCodec.array(baseline, "currentBeforeMigration");
     var currentRows:Array<std.json.JsonValue> = [];
     for (row in foundations) {
       disjointPockets(row.part.body, row.id);
       assertions++;
-      if (row.part.body.castingFeatures().filter(feature -> feature.id.indexOf("-fragment-")
-        >= 0).length != 0) throw "Foundation pockets must be directly authored at named design stations: " + row.id;
+      if (row.part.body.castingFeatures().any(feature -> feature.id.contains("-fragment-")))
+        throw "Foundation pockets must be directly authored at named design stations: " + row.id;
       var result = new std.process.Command("gzip").args(["-dc", root + "/" + row.id + "-simplified.step.gz"])
         .output().unwrap();
       if (!result.succeeded()) throw "Cannot decode frozen migration CAD fixture";
@@ -498,13 +535,14 @@ class FoundationDesignTests {
         || std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()
         != materia.casting.CastingRecordCodec.string(matches[0], "stepSha256")
         || std.bytes.Bytes.ofString(text).length
-        != materia.casting.CastingRecordCodec.number(matches[0], "stepBytes"))
+        != materia.casting.CastingRecordCodec.number(matches[0], "stepBytes")) {
         throw "Frozen migration CAD fixture fingerprint mismatch: " + row.id;
+      }
       var previous = new Part(cadkit.Shape.importStepText(text)), actual = row.part.body.geometry();
       same(previous, actual, row.id + " approved source simplification");
       var sourceDatums = row.part.body.foundationDatumScheme();
       var sourceInput = machinekit.tooling.FoundationToolingAdapter.snapshot(row.part,
-        sourceDatums == null ? row.id : sourceDatums.foundationId,
+        sourceDatums?.foundationId ?? row.id,
         1);
       var unsupported = row.part.body.finishedCavities().filter(cavity -> !CastingCavities.supportsBoxes(cavity));
       var boxSupported = row.part.body.collisionHullQualification.status
@@ -544,7 +582,9 @@ class FoundationDesignTests {
           frozenIy = materia.casting.CastingRecordCodec.number(frozen, "minimumIy");
         assertions++;
         if (Math.abs(historicalIy - frozenIy)
-          > frozenIy * 1e-10) throw "Shared algebra changes historical frozen section Iy: " + row.id;
+          > frozenIy * 1e-10) {
+          throw "Shared algebra changes historical frozen section Iy: " + row.id;
+        }
         var boxFeatures = row.part.body.castingFeatures()
           .filter(feature -> materia.casting.CastingFeature.CastingGeometrySolids.isBox(feature.geometry.solid));
         var cells = materia.casting.BoxAlgebra.material(row.part.body.castingEnvelope(), boxFeatures);
@@ -576,22 +616,26 @@ class FoundationDesignTests {
           try row.part.body.minimumSectionIy(-half, half) catch (error:Exception) message = '$error';
           assertions++;
           if (message.indexOf("Unsupported non-box anchor material for inserts: ") != 0
-            || row.part.body.embeddedAnchors().filter(anchor -> message.indexOf(anchor.owner) < 0).length
-            > 0) throw "Final casting box-only stiffness must name its unsupported anchor owners: " + message;
+            || row.part.body.embeddedAnchors().any(anchor -> !message.contains(anchor.owner))) {
+            throw "Final casting box-only stiffness must name its unsupported anchor owners: " + message;
+          }
         }
         var features = row.part.body.castingFeatures();
         if (kind == "bed") {
           assertions++;
-          if (features.filter(feature -> feature.kind == InterfaceRecess
-            && feature.owner != null && feature.owner.startsWith("footSeat")).length != 0)
+          if (features.any(feature -> feature.kind == InterfaceRecess
+            && feature.owner != null && feature.owner.startsWith("footSeat"))) {
             throw "Compression feet must not leave cast plate registers";
+          }
         }
         assertions++;
         if (row.part.insertLocations().filter(entry -> entry.id == "driveSeat")[0].part.parameterToken("role")
-          != "drive-mount") throw "Hobber drive seats require their explicit source role";
+          != "drive-mount") {
+          throw "Hobber drive seats require their explicit source role";
+        }
       }
     }
-    if (std.process.Environment.arguments().indexOf("--write-baseline-current") >= 0) {
+    if (std.process.Environment.arguments().contains("--write-baseline-current")) {
       var updated = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.withField(baseline,
         "currentDesign", currentRows),
         "currentDesignBasis",

@@ -227,7 +227,9 @@ class ExcavatorTests {
 
     var groundZ = 0.0;
     var heightMap = new HeightMap("excavator", 0.0, -2.0, 0.1, 61, 41);
-    for (row in 0...41) for (col in 0...61) heightMap.setElevation(col, row, groundZ);
+    for (row in 0...41) {
+      for (col in 0...61) heightMap.setElevation(col, row, groundZ);
+    }
 
     var lineFrom = new Vec2(2.5, 0.0);
     var lineTo = new Vec2(4.0, 0.0);
@@ -314,12 +316,16 @@ class ExcavatorTests {
     if (design == null || trenchFootprint == null) throw "DigTrench did not retain its generated design region";
     var belowDesign = false;
     var outsideFootprint = false;
-    for (row in 0...heightMap.rows) for (col in 0...heightMap.columns) {
-      var point = new Vec2(heightMap.worldX(col), heightMap.worldY(row));
-      var actual = heightMap.elevationAt(col, row);
-      if (actual < design.elevationAt(col, row) - gradeTolerance - 1e-9) belowDesign = true;
-      if (!trenchFootprint.containsOrWithin(point,
-        heightMap.cellSize * 0.5) && actual < groundZ - 1e-9) outsideFootprint = true;
+    for (row in 0...heightMap.rows) {
+      for (col in 0...heightMap.columns) {
+        var point = new Vec2(heightMap.worldX(col), heightMap.worldY(row));
+        var actual = heightMap.elevationAt(col, row);
+        if (actual < design.elevationAt(col, row) - gradeTolerance - 1e-9) belowDesign = true;
+        if (!trenchFootprint.containsOrWithin(point,
+          heightMap.cellSize * 0.5) && actual < groundZ - 1e-9) {
+          outsideFootprint = true;
+        }
+      }
     }
     check(!belowDesign, "DigTrench does not cut below the design surface beyond grade tolerance");
     check(!outsideFootprint, "DigTrench does not lower vertices outside the footprint plus half a cell");

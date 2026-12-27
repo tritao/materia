@@ -66,15 +66,16 @@ class ToolingReleaseTests {
       var initialVolume = resin.volume();
       var plan = ToolingReleaseExport.fromGeometry("casting", system, 0.1, resin, parts);
       var checks = ReleasePlans.validate(plan);
-      for (rule in ["coverage", "bonding", "assembly", "eps-safety"])
-        check(checks.filter(row -> row.rule == "fabrication.release." + rule && row.status == "pass").length == 1,
+      for (rule in ["coverage", "bonding", "assembly", "eps-safety"]) {
+        check(checks.count(row -> row.rule == "fabrication.release." + rule && row.status == "pass") == 1,
           "Native release geometry passes " + rule);
+      }
       var boardWet = plan.faces.filter(face -> face.partId == "bed" && face.wettedAreaMm2 > 0);
       check(boardWet.length == 1, "A pocketed board has one exact wetted face, not its full bounding face");
       near(boardWet[0].wettedAreaMm2, 96, "Steel contact is subtracted from the board's wetted area");
       check(!boardWet[0].needsSealing,
         "A preserved melamine stock face is released without being called a machined edge");
-      check(plan.faces.filter(face -> face.partId == "bed" && face.needsSealing).length > 0,
+      check(plan.faces.any(face -> face.partId == "bed" && face.needsSealing),
         "The same board's actual cut edges and pocket surfaces are listed for sealing");
       var metalWet = plan.faces.filter(face -> face.partId == "datum" && face.wettedAreaMm2 > 0);
       check(metalWet.length == 1 && !metalWet[0].needsSealing,
@@ -85,11 +86,13 @@ class ToolingReleaseTests {
       var epsArea = 0.0;
       for (face in epsFaces) epsArea += face.wettedAreaMm2;
       near(epsArea, 24, "EPS release area is the exact cavity boundary");
-      check(plan.faces.filter(face -> face.partId == "insert" && face.adjacentCoatedFaceIds.length > 0).length > 0,
+      check(plan.faces.any(face -> face.partId == "insert" && face.adjacentCoatedFaceIds.length > 0),
         "Exact shared steel/board edges generate protective masks");
-      for (face in plan.faces) if (face.substrate == BondingSteel) {
-        check(plan.mustNotCoatFaceIds.indexOf(face.id) >= 0, "Every source steel face stays protected: " + face.id);
-        check(plan.coatedFaceIds.indexOf(face.id) < 0, "Neither insert nor anchor receives release: " + face.id);
+      for (face in plan.faces) {
+        if (face.substrate == BondingSteel) {
+          check(plan.mustNotCoatFaceIds.contains(face.id), "Every source steel face stays protected: " + face.id);
+          check(!plan.coatedFaceIds.contains(face.id), "Neither insert nor anchor receives release: " + face.id);
+        }
       }
       near(resin.volume(), initialVolume, "Surface extraction leaves borrowed resin geometry unchanged");
       check(bed.valid() && insert.valid() && anchor.valid(), "Borrowed component geometry survives extraction");
@@ -113,8 +116,10 @@ class ToolingReleaseTests {
       var unsafe = ReleasePlans.validate(plan).filter(row -> row.rule == "fabrication.release.eps-safety")[0];
       check(unsafe.status == "fail" && unsafe.affectedIds.length == 6,
         "Unsafe agent fails against every actual EPS-contact face");
-      for (face in epsFaces) check(unsafe.affectedIds.indexOf(face.id) >= 0,
-        "Unsafe diagnostics identify the physical EPS face");
+      for (face in epsFaces) {
+        check(unsafe.affectedIds.contains(face.id),
+          "Unsafe diagnostics identify the physical EPS face");
+      }
     }
     var document = SinglePocketSetup.document();
     var mold = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(document);
@@ -124,10 +129,11 @@ class ToolingReleaseTests {
     check(release.mustNotCoatFaceIds.length > 0, "Its real source insert has must-not-coat faces");
     var dryEPS = release.faces.filter(face -> face.substrate == EPSCovering && face.wettedAreaMm2 == 0);
     check(dryEPS.length > 0, "The fill-side carrier joint is a dry EPS face");
-    for (face in dryEPS)
-      check(release.steps.filter(step -> step.action == CoverEPS && step.faceIds.indexOf(face.id) >= 0).length == 0,
+    for (face in dryEPS) {
+      check(!release.steps.any(step -> step.action == CoverEPS && step.faceIds.contains(face.id)),
         "A real carrier bond face is not taped or released");
-    check(ReleasePlans.validate(release).filter(row -> row.status == "fail").length == 0,
+    }
+    check(!ReleasePlans.validate(release).any(row -> row.status == "fail"),
       "Actual panel/fixture/hardware geometry yields a complete release plan");
     println('ToolingReleaseTests: $assertions assertions passed');
   }

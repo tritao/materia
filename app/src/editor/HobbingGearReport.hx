@@ -33,7 +33,7 @@ class HobbingReportState implements Observable {
 
   public function new(source:Null<GearMeasurement>) this.source = source;
 
-  public function isExpanded(id:String):Bool return expanded.indexOf(id) >= 0;
+  public function isExpanded(id:String):Bool return expanded.contains(id);
 
   public function toggle(id:String):Void
     expanded = isExpanded(id) ? [for (open in expanded) if (open != id) open] : expanded.concat([id]);
@@ -84,9 +84,8 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
       new Column([
         text("qualification", data.quality(), tokens.textPrimary),
         text("reason",
-          data.measurement == null ? (data.telemetry.inspectionFailure != null ? data.telemetry.inspectionFailure
-          : data.telemetry.complete
-          ? "No inspection traces available." : "Profile and lead inspection runs when the cycle finishes.")
+          data.measurement == null ? (data.telemetry.inspectionFailure ?? (data.telemetry.complete
+          ? "No inspection traces available." : "Profile and lead inspection runs when the cycle finishes."))
           : '$warningCount inspection warnings · qualification depends on sampling, coverage and assessment scope.',
           tokens.textSecondary)
       ],
@@ -108,12 +107,14 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
         tokens.textSecondary));
       for (name in ["Sampling", "Coverage", "Assessment"]) {
         var warnings = groups.get(name);
-        if (warnings != null && warnings.length > 0) disclosure(state,
-          rows,
-          name,
-          '$name (${warnings.length})',
-          [for (i in 0...warnings.length) text('warning-$i', "• " + warnings[i], tokens.textPrimary)],
-          tokens);
+        if (warnings != null && warnings.length > 0) {
+          disclosure(state,
+            rows,
+            name,
+            '$name (${warnings.length})',
+            [for (i in 0...warnings.length) text('warning-$i', "• " + warnings[i], tokens.textPrimary)],
+            tokens);
+        }
       }
     }
     disclosure(state,
@@ -194,12 +195,18 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     var measured = data.measurement;
     if (measured == null) return;
     var records:Array<{kind:String, trace:GearTrace, index:Int}> = [];
-    for (kind in ["Profile", "Lead"]) for (trace in (kind == "Profile" ? measured.profiles : measured.helices).slice(0,
-      2)) for (i in 0...trace.x.length) records.push({
-        kind: kind,
-        trace: trace,
-        index: i
-      });
+    for (kind in ["Profile", "Lead"]) {
+      for (trace in (kind == "Profile" ? measured.profiles : measured.helices).slice(0,
+        2)) {
+        for (i in 0...trace.x.length) {
+          records.push({
+            kind: kind,
+            trace: trace,
+            index: i
+          });
+        }
+      }
+    }
     var pages = Math.max(1,
       Math.ceil(records.length / 24)).toInt(),
       current = Math.min(state.page, pages - 1).toInt();
@@ -249,9 +256,11 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     children.push(new Keyed("chart", new ReportPlot(selected, range.minimumY - pad, range.maximumY + pad,
       plotStyle, title + " filtered deviations", tokens)));
     children.push(text("x-range", '$xLabel · ${n(range.minimumX)} … ${n(range.maximumX)}', tokens.textSecondary));
-    for (t in selected) children.push(text('legend-${t.tooth}-${t.flank}',
-      'Tooth ${t.tooth} · flank ${t.flank} · total ${n(t.total)} µm',
-      flankColor(t.flank, tokens)));
+    for (t in selected) {
+      children.push(text('legend-${t.tooth}-${t.flank}',
+        'Tooth ${t.tooth} · flank ${t.flank} · total ${n(t.total)} µm',
+        flankColor(t.flank, tokens)));
+    }
     return new Column(children, card(tokens));
   }
 
@@ -259,11 +268,13 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
   static function traceRange(traces:Array<GearTrace>):PlotRange {
     var minimumX = Math.POSITIVE_INFINITY, maximumX = Math.NEGATIVE_INFINITY;
     var minimumY = Math.POSITIVE_INFINITY, maximumY = Math.NEGATIVE_INFINITY;
-    for (t in traces) for (i in 0...t.x.length) {
-      minimumX = Math.min(minimumX, t.x[i]);
-      maximumX = Math.max(maximumX, t.x[i]);
-      minimumY = Math.min(minimumY, t.filtered[i]);
-      maximumY = Math.max(maximumY, t.filtered[i]);
+    for (t in traces) {
+      for (i in 0...t.x.length) {
+        minimumX = Math.min(minimumX, t.x[i]);
+        maximumX = Math.max(maximumX, t.x[i]);
+        minimumY = Math.min(minimumY, t.filtered[i]);
+        maximumY = Math.max(maximumY, t.filtered[i]);
+      }
     }
     if (minimumX > maximumX) throw "Gear trace has no plotting range";
     return new PlotRange(minimumX, maximumX, minimumY, maximumY);
@@ -323,8 +334,12 @@ private struct ReportPlot implements Component implements Equatable {
 
   public function equals(other:ReportPlot):Bool {
     if (label != other.label || tokens != other.tokens || minimumY != other.minimumY
-      || maximumY != other.maximumY || style != other.style || traces.length != other.traces.length) return false;
-    for (i in 0...traces.length) if (traces[i] != other.traces[i]) return false;
+      || maximumY != other.maximumY || style != other.style || traces.length != other.traces.length) {
+      return false;
+    }
+    for (i in 0...traces.length) {
+      if (traces[i] != other.traces[i]) return false;
+    }
     return true;
   }
 
@@ -347,7 +362,7 @@ private struct ReportPlot implements Component implements Equatable {
 /** Native accessibility announces disclosure state along with its action. */
 private class ReportDisclosure implements View {
   final button:Button;
-  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void->Void) {
+  public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:() -> Void) {
     var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,
       label: (expanded ? "Collapse " : "Expand ") + label,
       states: expanded ? haxeon.ui.semantics.Semantics.AccessibilityState.Expanded

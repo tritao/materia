@@ -14,8 +14,12 @@ import std.Int64;
 /** Periodic geometry contract, not a force or continuous-clearance certificate. */
 class CrossLevelGeometryTests {
   public static function run():Void {
-    for (level in [SimulationFidelity.Ideal, SimulationFidelity.Physical]) for (substeps in [2, 4]) falling(level,
-      substeps);
+    for (level in [SimulationFidelity.Ideal, SimulationFidelity.Physical]) {
+      for (substeps in [2, 4]) {
+        falling(level,
+          substeps);
+      }
+    }
   }
 
   static function falling(level:SimulationFidelity, substeps:Int):Void {

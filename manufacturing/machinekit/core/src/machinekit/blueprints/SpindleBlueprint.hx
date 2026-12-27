@@ -62,7 +62,9 @@ class SpindleBlueprint {
   ];
 
   public static function colletRow(collet:String):Null<ColletSeriesRow> {
-    for (row in COLLETS) if (row.collet == collet) return row;
+    for (row in COLLETS) {
+      if (row.collet == collet) return row;
+    }
     return null;
   }
 

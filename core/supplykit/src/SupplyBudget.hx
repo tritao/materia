@@ -249,7 +249,9 @@ class SupplyBudgetBuilder {
       categoryTitles:Map<String, String>):Result<SupplyBudget, String> {
     try account.verify();
     final orderedCategories = categoryOrder.copy();
-    for (line in lines) if (!orderedCategories.contains(line.category)) orderedCategories.push(line.category);
+    for (line in lines) {
+      if (!orderedCategories.contains(line.category)) orderedCategories.push(line.category);
+    }
 
     final byCategory:Array<BudgetCategoryRollup> = [];
     for (cat in orderedCategories) {
@@ -479,7 +481,7 @@ class SupplyBudget {
 
   /** Compares every costed part in `plan` against budget allowances supplied by `lookup`. */
   public static function compareAllowances(plan:SupplyPlan,
-      lookup:String->Null<AllowanceTarget>):Result<Array<AllowanceComparison>, String> {
+      lookup:(String) -> Null<AllowanceTarget>):Result<Array<AllowanceComparison>, String> {
     final result:Array<AllowanceComparison> = [];
     final settings = plan.catalog.input;
     for (row in plan.parts) {
@@ -505,7 +507,9 @@ class SupplyBudget {
     final missing:Array<String> = [];
     for (entry in row.items) {
       final best = entry.supply.best(local);
-      if (best == null) missing.push(entry.item.name());
+      if (best == null) {
+        missing.push(entry.item.name());
+      }
       else {
         total += best.unit() * entry.need;
         if (best.old) old = true;

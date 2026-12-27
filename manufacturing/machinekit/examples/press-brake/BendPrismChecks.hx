@@ -35,8 +35,10 @@ class BendPrismChecks {
     var result = 0.0;
     for (piece in profile.pieces()) {
       var vertices = piece.vertices(), count = (vertices.length / 2).toInt(), area = new Vector();
-      for (i in 0...count) area = area.add(vertices[i].subtract(vertices[0]).cross(vertices[(i
-        + 1) % count].subtract(vertices[0])));
+      for (i in 0...count) {
+        area = area.add(vertices[i].subtract(vertices[0]).cross(vertices[(i
+          + 1) % count].subtract(vertices[0])));
+      }
       result += Math.abs(area.dot(piece.extrusion)) / 2;
     }
     return result;
@@ -54,7 +56,9 @@ class BendPrismChecks {
   }
   static function overlaps(profile:BendPrismProfile, point:Vector):Bool {
     var query = new CoalPrismQuery(), target = probe(point);
-    for (piece in profile.pieces()) if (query.overlap(piece, target)) return true;
+    for (piece in profile.pieces()) {
+      if (query.overlap(piece, target)) return true;
+    }
     return false;
   }
   static function uncut(profile:BendPrismProfile, zone:BendZone):Void {

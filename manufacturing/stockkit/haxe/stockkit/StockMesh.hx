@@ -6,7 +6,7 @@ import std.bytes.Bytes;
   float xyz positions and normals per vertex, uint32 triangle indices, RGBA8
   colours per vertex, and the source move of each triangle for picking: a
   column mesh (`Stock.mesh`) or a contoured surface (`Stock.contour`).
-**/
+ **/
 class StockMesh {
   public final vertexCount:Int;
   public final triangleCount:Int;

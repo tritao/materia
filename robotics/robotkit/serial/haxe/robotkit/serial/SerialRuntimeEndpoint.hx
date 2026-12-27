@@ -19,7 +19,7 @@ class SerialRuntimeEndpoint {
       controllerHex:String,
       binding:DeviceBinding,
       maxTargetError:Float,
-      ?baud:Int = 115200,
+      baud:Int = 115200,
       ?linkLossTimeoutNs:Int64,
       ?clockSyncBoundNs:Int64):RuntimeEndpoint {
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
@@ -27,9 +27,13 @@ class SerialRuntimeEndpoint {
     if (binding == null) throw "Serial runtime requires a device binding";
     if (controllerHex == null || !HexDigits.matches(controllerHex, 32)
       || controllerHex.toLowerCase()
-      == "00000000000000000000000000000000") throw "Serial runtime requires a nonzero 32-digit controller id";
+      == "00000000000000000000000000000000") {
+      throw "Serial runtime requires a nonzero 32-digit controller id";
+    }
     if (!Math.isFinite(maxTargetError)
-      || maxTargetError < 0.0) throw "Serial runtime requires a finite nonnegative target error budget";
+      || maxTargetError < 0.0) {
+      throw "Serial runtime requires a finite nonnegative target error budget";
+    }
     if (linkLossTimeoutNs == null) linkLossTimeoutNs = std.Int64.ofInt(500000000);
     if (clockSyncBoundNs == null) clockSyncBoundNs = std.Int64.ofInt(30000000);
     var device = new rk_serial_device_desc();
@@ -60,8 +64,10 @@ class SerialRuntimeEndpoint {
       device.set_actuator_skew_bound(i, channel.skewBound);
       var actuatorIdBytes = channel.actuatorId.utf8Bytes();
       if (actuatorIdBytes.length > 63) throw "Serial actuator ID is longer than 63 characters";
-      for (byte in 0...actuatorIdBytes.length) device.set_actuator_ids(i * 64 + byte,
-        actuatorIdBytes.get(byte));
+      for (byte in 0...actuatorIdBytes.length) {
+        device.set_actuator_ids(i * 64 + byte,
+          actuatorIdBytes.get(byte));
+      }
     }
     device.set_input_count(binding.inputs.length);
     for (i in 0...binding.inputs.length) {
@@ -117,7 +123,9 @@ class SerialRuntimeEndpoint {
   /** Reads the unique id (32 lowercase hex digits) of the board on a serial port. */
   public static function identify(devicePath:String, baud:Int):String {
     if (devicePath == null
-      || devicePath.trim() == "") throw "Identifying a serial device requires a device path";
+      || devicePath.trim() == "") {
+      throw "Identifying a serial device requires a device path";
+    }
     var result = RobotKitRuntime.rk_serial_device_identify(devicePath, baud);
     RobotRuntime.check(result.status, "serialEndpoint.identify");
     var text = "";

@@ -24,13 +24,15 @@ class HydraulicValve extends MachineComponent implements ValveSpec {
       addPort({name: name, kind: Hydraulic, role: Supply, iface: Thread("G1/2"), required: false});
       addBridge("P", name);
     }
-    for (name in ["coilA", "coilB"]) addPort({
-      name: name,
-      kind: Signal,
-      role: Consumer,
-      iface: Plug("24V-coil", 2),
-      required: false
-    });
+    for (name in ["coilA", "coilB"]) {
+      addPort({
+        name: name,
+        kind: Signal,
+        role: Consumer,
+        iface: Plug("24V-coil", 2),
+        required: false
+      });
+    }
   }
   public function controlSpec():ValveControlSpec return ClosedCentre;
   override public function valveSpec():Null<ValveSpec> return this;

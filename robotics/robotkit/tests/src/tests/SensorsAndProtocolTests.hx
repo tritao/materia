@@ -63,10 +63,10 @@ import tests.RobotWorldTestSupport.throws;
   static function testFullScan():Void {
     var model = new RobotModel("full-scan");
     model.addLink(new Link("base", "link/base"));
-    var scan = model.addSensor(new robotkit.model.Sensor("scan", "lidar", 0, "sensor/scan"));
+    var scan = model.addSensor(new Sensor("scan", "lidar", 0, "sensor/scan"));
     scan.rayCount = 360;
     scan.maxRange = 6.0;
-    model.addSensor(new robotkit.model.Sensor("imu", "imu", 0, "sensor/imu"));
+    model.addSensor(new Sensor("imu", "imu", 0, "sensor/imu"));
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var simulationHarness = new SimulationHarness();
     var runtime = simulationHarness.simulation.addRobot(blueprint);
@@ -105,22 +105,22 @@ import tests.RobotWorldTestSupport.throws;
   static function testConfiguredSensors():Void {
     var model = new RobotModel("configured");
     var base = model.addLink(new Link("base", "link/stable"));
-    var mount = model.addFrame(new robotkit.model.Frame("mount", base, "frame/stable"));
+    var mount = model.addFrame(new Frame("mount", base, "frame/stable"));
     mount.position = [0.5, 0.0, 0.0];
     mount.rotation = [0.0, 0.0, 0.7071067811865476, 0.7071067811865476];
-    var scan = model.addSensor(new robotkit.model.Sensor("scan", "lidar", 10, "sensor/scan"));
+    var scan = model.addSensor(new Sensor("scan", "lidar", 10, "sensor/scan"));
     scan.frame = mount;
     scan.rayCount = 16;
     scan.maxRange = 3.0;
-    var noisy = model.addSensor(new robotkit.model.Sensor("noisy", "lidar", 10, "sensor/noisy"));
+    var noisy = model.addSensor(new Sensor("noisy", "lidar", 10, "sensor/noisy"));
     noisy.frame = mount;
     noisy.rayCount = 16;
     noisy.maxRange = 3.0;
     noisy.noiseStddev = 0.01;
     noisy.noiseSeed = 42;
-    var imu = model.addSensor(new robotkit.model.Sensor("imu", "imu", 0, "sensor/imu"));
+    var imu = model.addSensor(new Sensor("imu", "imu", 0, "sensor/imu"));
     imu.frame = mount;
-    var partial = model.addSensor(new robotkit.model.Sensor("partial", "lidar", 0, "sensor/partial"));
+    var partial = model.addSensor(new Sensor("partial", "lidar", 0, "sensor/partial"));
     partial.frame = mount;
     partial.rayCount = 3;
     partial.maxRange = 3.0;
@@ -246,9 +246,11 @@ import tests.RobotWorldTestSupport.throws;
     equal(decoded.frame.mountPosition[0], 0.2, "camera protocol preserves sensor mount");
     var received = decoded.pixels();
     equal(received.length, pixels.length, "camera protocol resolves the complete attachment");
-    for (index in 0...pixels.length) equal(received.get(index),
-      index + 1,
-      "camera protocol preserves pixel byte $index");
+    for (index in 0...pixels.length) {
+      equal(received.get(index),
+        index + 1,
+        "camera protocol preserves pixel byte $index");
+    }
     outgoing.attachments[0].set(0, 255);
     equal(decoded.pixels().get(0), 1, "decoded camera pixels own a copy independent of the frame attachment");
     var remote = new RemoteRobot("camera-remote");
@@ -372,7 +374,6 @@ import tests.RobotWorldTestSupport.throws;
 
     var simulationHarness = new SimulationHarness();
 
-
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
     var robot = new SimulatedRobot("external-sensors", runtime, model.name, [base.name], []);
@@ -440,8 +441,12 @@ import tests.RobotWorldTestSupport.throws;
       Int64.ofInt(102),
       "camera.boot-3");
     var updated = 0;
-    for (sensor in robot.streams().latestFrames()) if (sensor.sensorId
-      == "sensor/front-camera") updated = Int64.toInt(sensor.sequence);
+    for (sensor in robot.streams().latestFrames()) {
+      if (sensor.sensorId
+        == "sensor/front-camera") {
+        updated = Int64.toInt(sensor.sequence);
+      }
+    }
     equal(updated, 2, "the simulated robot observes an image update without a physics step");
     robot.close();
     simulationHarness.dispose();
@@ -520,12 +525,12 @@ import tests.RobotWorldTestSupport.throws;
     var spindle = model.addLink(new Link("spindle", "link/spindle"));
     var slideJoint = new Joint("slide", JointType.Prismatic, base, carriage, "joint/slide") {
       axis = [0.0, 0.0, 1.0],
-      limits = new robotkit.model.JointLimits(-1.0, 1.0, 1.0, 1000.0)
+      limits = new JointLimits(-1.0, 1.0, 1.0, 1000.0)
     };
     model.addJoint(slideJoint);
     var spindleJoint = new Joint("spindle", JointType.Continuous, base, spindle, "joint/spindle") {
       axis = [0.0, 0.0, 1.0],
-      limits = new robotkit.model.JointLimits(-100.0, 100.0, 10.0, 1000.0)
+      limits = new JointLimits(-100.0, 100.0, 10.0, 1000.0)
     };
     model.addJoint(spindleJoint);
     var spindleActuator = new Actuator("spindle-drive",
@@ -537,20 +542,20 @@ import tests.RobotWorldTestSupport.throws;
       };
     model.addActuator(spindleActuator);
 
-    var closed = model.addSensor(new robotkit.model.Sensor("door-closed", "joint_switch", 0, "sensor/door-closed"));
+    var closed = model.addSensor(new Sensor("door-closed", "joint_switch", 0, "sensor/door-closed"));
     closed.joint = slideJoint.id;
     closed.windowLower = 0.1;
     closed.windowUpper = 0.2;
     closed.hysteresis = 0.05;
-    var atSpeed = model.addSensor(new robotkit.model.Sensor("spindle-at-speed",
+    var atSpeed = model.addSensor(new Sensor("spindle-at-speed",
       "at_speed",
       0,
       "sensor/spindle-at-speed"));
     atSpeed.joint = spindleJoint.id;
     atSpeed.windowLower = 0.25;
-    var presenceFrame = model.addFrame(new robotkit.model.Frame("sensor-face", base, "frame/sensor-face"));
+    var presenceFrame = model.addFrame(new Frame("sensor-face", base, "frame/sensor-face"));
     presenceFrame.position = [0.0, 0.0, 0.5];
-    var presence = model.addSensor(new robotkit.model.Sensor("stock-present", "presence", 0, "sensor/stock-present"));
+    var presence = model.addSensor(new Sensor("stock-present", "presence", 0, "sensor/stock-present"));
     presence.frame = presenceFrame;
     presence.maxRange = 3.0;
 
@@ -566,7 +571,7 @@ import tests.RobotWorldTestSupport.throws;
       "Current RobotModel preserves the typed spindle process binding");
     // A zone input's field is the union of its boxes; the codec and compiler keep and check every one.
     var zoneModel = RobotModelCodec.decode(encoded);
-    var zone = zoneModel.addSensor(new robotkit.model.Sensor("cell-zone", "zone_input", 0, "sensor/cell-zone"));
+    var zone = zoneModel.addSensor(new Sensor("cell-zone", "zone_input", 0, "sensor/cell-zone"));
     zone.zoneBoxes = [0.0, 0.0, 0.5, 0.2, 0.2, 0.2, 0.6, 0.0, 0.1, 0.1, 0.05, 0.05];
     var zoneRestored = RobotModelCodec.decode(RobotModelCodec.encode(zoneModel));
     var restoredZone = [for (sensor in zoneRestored.sensors) if (sensor.kind == "zone_input") sensor];

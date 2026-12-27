@@ -37,8 +37,10 @@ class ToolExchangeTests {
     try blocked.run() catch (error:Exception) reason = '${error}';
     check(reason != null && reason.contains("unexpected-fixture") && blocked.cell.timeSeconds == clock,
       'A new fixture must survive tool observation overlays and refuse movement: $reason');
-    for (i in 0...6) check(blocked.planner.coordinates()[i] == before[i],
-      "A blocked exchange must preserve the accepted arm pose");
+    for (i in 0...6) {
+      check(blocked.planner.coordinates()[i] == before[i],
+        "A blocked exchange must preserve the accepted arm pose");
+    }
     println("Tool exchange faults: mis-seating and newly observed obstruction refused.");
   }
   static function main():Void run();

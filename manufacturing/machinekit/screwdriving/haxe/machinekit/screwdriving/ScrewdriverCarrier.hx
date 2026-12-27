@@ -22,7 +22,7 @@ class ScrewdriverCarrier extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("bit", Mount, AssemblyFrames.axial(0, 0, 15));
-    addConnector("tcp", Mount, materia.assembly.AssemblyFrames.translation(0, 0, 15 + bit.length));
+    addConnector("tcp", Mount, AssemblyFrames.translation(0, 0, 15 + bit.length));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.tool(), required: true});
     addFacet(new ScrewdriverFacet("tcp",
       "control",

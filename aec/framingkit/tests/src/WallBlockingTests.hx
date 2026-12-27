@@ -13,8 +13,8 @@ import std.test.Expect;
   final channels = run.schedule.filter(e -> e.member.role == "blocking");
   Expect.equal(channels.length > 0, true);
   Expect.equal(run.blockFixings.length, 4 * channels.length);
-  Expect.equal(run.blockFixings.filter(f -> f.targets.length == 3).length, 4);
-  Expect.equal(run.schedule.filter(e -> e.member.role == "block-clip").length, 2 * channels.length);
+  Expect.equal(run.blockFixings.count(f -> f.targets.length == 3), 4);
+  Expect.equal(run.schedule.count(e -> e.member.role == "block-clip"), 2 * channels.length);
   for (e in channels) {
     final c = e.member.component;
     Expect.equal(c.along < 3800 && c.along + c.width > 3800, false);
@@ -24,13 +24,19 @@ import std.test.Expect;
   Expect.equal(channels.exists(e -> e.member.component.base == 2500 && e.member.centerX() > 1200
     && e.member.centerX() < 2400), true);
   final broken = run.blockFixings[0].pin;
-  for (i in 0...run.rivets.length) if (run.rivets[i].id == broken.id) {
-    run.rivets.splice(i, 1);
-    break;
+  for (i in 0...run.rivets.length) {
+    if (run.rivets[i].id == broken.id) {
+      run.rivets.splice(i, 1);
+      break;
+    }
   }
-  for (e in run.schedule) for (i in 0...e.operations.length) if (e.operations[i].bore?.id == broken.id) {
-    e.operations.splice(i, 1);
-    break;
+  for (e in run.schedule) {
+    for (i in 0...e.operations.length) {
+      if (e.operations[i].bore?.id == broken.id) {
+        e.operations.splice(i, 1);
+        break;
+      }
+    }
   }
   Expect.equal(new ConnectionAudit(frame).findings.exists(f -> f.code == "BLOCK_FIXING"), true);
 }
@@ -42,8 +48,9 @@ import std.test.Expect;
     src.replace("1500mm", "20mm"),
     src.replace("1000mm\n      steelBlock", "1200mm\n      steelBlock"),
     src.replace("1000mm\n      steelBlock", "880mm\n      steelBlock")
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
   final service = Embed.text("../../examples/authored-machining.hxon").replace('assembly = "e1"',
     'assembly = "e1" steelBlockHeight = 1400mm');
   Expect.equal(FramingPipeline.load(service).isErr(), true);

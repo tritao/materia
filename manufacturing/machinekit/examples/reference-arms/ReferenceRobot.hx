@@ -131,7 +131,9 @@ class ReferenceRobot {
       }
     if (manifest.schema != 1 || manifest.metresPerUnit != 1
       || digest(std.fs.Files.read(directory + "/robot.urdf").unwrap())
-      != manifest.urdfSha256) throw "Changed or unsupported reference description";
+      != manifest.urdfSha256) {
+      throw "Changed or unsupported reference description";
+    }
     wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(directory,
       manifest.wristInterfaceCatalogSha256,
       manifest.id);
@@ -149,9 +151,11 @@ class ReferenceRobot {
     for (link in manifest.links) {
       var cursor = link.id, found = false;
       while (!found) {
-        for (candidate in visible) if (candidate.id == cursor) {
-          found = true;
-          break;
+        for (candidate in visible) {
+          if (candidate.id == cursor) {
+            found = true;
+            break;
+          }
         }
         if (found) break;
         var incoming = [for (joint in manifest.joints) if (joint.child == cursor) joint];
@@ -165,7 +169,9 @@ class ReferenceRobot {
       linkAnchors.set(link.id,
         {id: cursor, offset: AssemblyFrames.compose(AssemblyFrames.inverse(parent.pose), link.pose)});
       if (link.visuals.length == 0
-        && link.massKg != null) throw "Mass-bearing invisible links need explicit geometry support";
+        && link.massKg != null) {
+        throw "Mass-bearing invisible links need explicit geometry support";
+      }
     }
     var tipAnchor = requireAnchor(linkAnchors, manifest.tip);
     tipOccurrence = tipAnchor.id;
@@ -177,16 +183,18 @@ class ReferenceRobot {
       };
       var hulls:Array<Array<Float>> = [];
       if (link.id == tipOccurrence) {
-        var flange = manifest.flangeOffset == null ? AssemblyFrames.identity() : manifest.flangeOffset;
+        var flange = manifest.flangeOffset ?? AssemblyFrames.identity();
         component.connectors.push({name: "tip", frame: AssemblyFrames.compose(tipAnchor.offset, flange)});
         component.robotFlangeConnector = "tip";
       }
-      for (joint in manifest.joints) if (joint.type != "fixed"
-        && requireAnchor(linkAnchors, joint.parent).id == link.id) {
-        component.connectors.push({
-          name: joint.id,
-          frame: AssemblyFrames.compose(requireAnchor(linkAnchors, joint.parent).offset, joint.origin)
-        });
+      for (joint in manifest.joints) {
+        if (joint.type != "fixed"
+          && requireAnchor(linkAnchors, joint.parent).id == link.id) {
+          component.connectors.push({
+            name: joint.id,
+            frame: AssemblyFrames.compose(requireAnchor(linkAnchors, joint.parent).offset, joint.origin)
+          });
+        }
       }
       for (mesh in link.collisions) {
         var vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24);
@@ -237,8 +245,12 @@ class ReferenceRobot {
             mesh,
             "indices",
             mesh.indexCount * 4);
-        for (i in 0...mesh.indexCount) if (indices.getInt32(i * 4) < 0
-          || indices.getInt32(i * 4) >= mesh.vertexCount) throw "Mesh index out of bounds";
+        for (i in 0...mesh.indexCount) {
+          if (indices.getInt32(i * 4) < 0
+            || indices.getInt32(i * 4) >= mesh.vertexCount) {
+            throw "Mesh index out of bounds";
+          }
+        }
         parts.push({
           id: id,
           name: manifest.id + " / " + id,
@@ -247,8 +259,8 @@ class ReferenceRobot {
           blue: color[2],
           appearance: {
             finish: "vendor",
-            metallic: mesh.metallic == null ? 0.0 : mesh.metallic,
-            roughness: mesh.roughness == null ? 0.65 : mesh.roughness
+            metallic: mesh.metallic ?? 0.0,
+            roughness: mesh.roughness ?? 0.65
           },
           materialId: "neutral",
           materialSpec: "Source URDF mass/inertia, assigned once per link; vendor visual material regions",
@@ -268,23 +280,27 @@ class ReferenceRobot {
         });
       }
     }
-    for (joint in manifest.joints) if (joint.type != "fixed") definition.joints.push({
-      id: joint.id,
-      type: joint.type,
-      role: "tree",
-      parent: requireAnchor(linkAnchors, joint.parent).id,
-      parentConnector: joint.id,
-      child: joint.child,
-      childConnector: "origin",
-      axis: new AssemblyVector(joint.axis[0], joint.axis[1], joint.axis[2]),
-      limits: {
-        lower: joint.limits.lower,
-        upper: joint.limits.upper,
-        velocity: joint.limits.velocity,
-        effort: joint.limits.effort
-      },
-      defaultValue: 0
-    });
+    for (joint in manifest.joints) {
+      if (joint.type != "fixed") {
+        definition.joints.push({
+          id: joint.id,
+          type: joint.type,
+          role: "tree",
+          parent: requireAnchor(linkAnchors, joint.parent).id,
+          parentConnector: joint.id,
+          child: joint.child,
+          childConnector: "origin",
+          axis: new AssemblyVector(joint.axis[0], joint.axis[1], joint.axis[2]),
+          limits: {
+            lower: joint.limits.lower,
+            upper: joint.limits.upper,
+            velocity: joint.limits.velocity,
+            effort: joint.limits.effort
+          },
+          defaultValue: 0
+        });
+      }
+    }
     AssemblyDefinitionCodec.validate(definition);
     var diagnostics = [
       manifest.tipStatus,
@@ -294,7 +310,9 @@ class ReferenceRobot {
       == 0 ? "Electrical wrist interface not prepared/qualified for this source model."
       : "Source-backed wrist interface profiles available: " + [for (p in wristInterfaces) p.id].join(", ")
       + ". Select hardware revision and rating edition explicitly; socket mating poses remain unqualified.");
-    if (manifest.sourceWarnings != null) for (warning in manifest.sourceWarnings) diagnostics.push(warning);
+    if (manifest.sourceWarnings != null) {
+      for (warning in manifest.sourceWarnings) diagnostics.push(warning);
+    }
     scene = {
       lengthUnit: "m",
       metresPerUnit: 1,

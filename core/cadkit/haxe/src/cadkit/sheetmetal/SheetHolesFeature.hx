@@ -41,7 +41,7 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
     var folded = graph.evaluate(graph.folded()), thickness = graph.thickness();
     var cuts:Array<SheetDevelopedCut> = [];
     for (index in 0...holes.length) {
-      var hole = holes[index], name = hole.name != null ? hole.name : 'hole${index + 1}';
+      var hole = holes[index], name = hole.name ?? 'hole${index + 1}';
       var o = AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
         d = AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
       var centre = new Vector(o.x, o.y, o.z), axis = new Vector(d.x, d.y, d.z);
@@ -61,15 +61,19 @@ class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
           if (cut.from <= low + 1e-9 && cut.to >= high - 1e-9) diameter = Math.max(diameter, cut.diameter);
         }
         if (!touched) continue;
-        if (diameter == 0) throw new SheetDiagnosis("sheet.blind-hole",
-          "A hole that stops inside a sheet wall cannot be cut in the blank",
-          [name, "wall:" + wall.id]);
+        if (diameter == 0) {
+          throw new SheetDiagnosis("sheet.blind-hole",
+            "A hole that stops inside a sheet wall cannot be cut in the blank",
+            [name, "wall:" + wall.id]);
+        }
         var owner = "feature:" + id.toInt() + ":hole:" + name + ":wall:" + wall.id;
         cuts.push(new SheetDevelopedCut(wall.id, circle(hit.x, hit.y, diameter / 2, name), owner));
         found++;
       }
-      if (found == 0) throw new SheetDiagnosis("sheet.hole-misses", "A hole crosses no sheet wall square to it",
-        [name]);
+      if (found == 0) {
+        throw new SheetDiagnosis("sheet.hole-misses", "A hole crosses no sheet wall square to it",
+          [name]);
+      }
     }
     return SheetCutGeometry.applyEdits(graph, [], cuts);
   }

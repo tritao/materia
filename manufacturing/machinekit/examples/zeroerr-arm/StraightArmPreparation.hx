@@ -32,7 +32,9 @@ class StraightArmPreparation {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
       + "/revised-layout.json").unwrap())).toHex() || files.string("layout.json")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(result.layoutPath).unwrap())).toHex())
+      {
       throw "Straight variant is stale or changed; rerun prepare-straight.py";
+    }
     return result;
   }
 

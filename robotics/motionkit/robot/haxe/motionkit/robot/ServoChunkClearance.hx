@@ -18,8 +18,10 @@ class ServoChunkClearance {
       throw "Servo braking caps must match the clearance group";
     var expected = world.group().jointIndices();
     if (expected.length != indices.length) throw "Servo clearance group differs from the motion owner";
-    for (i in 0...indices.length) if (expected[i] != indices[i])
-      throw "Servo clearance joint order differs from the motion owner";
+    for (i in 0...indices.length) {
+      if (expected[i] != indices[i])
+        throw "Servo clearance joint order differs from the motion owner";
+    }
     for (segment in submission.segments) {
       if (segment.degree > 2) throw "Servo clearance requires quadratic motion chunks";
       var coefficients = [for (index in indices) segment.coefficients[index]];

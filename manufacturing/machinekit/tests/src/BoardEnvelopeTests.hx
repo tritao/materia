@@ -54,9 +54,10 @@ class BoardEnvelopeTests {
     var path = repoRoot() + "/manufacturing/machinekit/examples/pendant/electronics/pendant/pendant.envelope.json";
     if (std.process.Environment.variable("PENDANT_ENVELOPE") == "write") std.fs.Files.writeText(path, text).unwrap();
     else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
-      != text)
+      != text) {
       throw "The pendant board's envelope differs from the case model; review and run with PENDANT_ENVELOPE=write:\n"
         + text;
+    }
   }
 
   static function repoRoot():String {

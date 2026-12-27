@@ -5,8 +5,8 @@ import std.test.Expect;
 @:test function housingServiceRoutesFollowFixtures():Void {
   final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")).unwrap();
   final routes = ServiceLayout.resolve(plan).unwrap();
-  Expect.equal(routes.filter(r -> r.system != "electrical").length, 49);
-  Expect.equal(routes.filter(r -> r.visible("waste-extract")).length, 15);
+  Expect.equal(routes.count(r -> r.system != "electrical"), 49);
+  Expect.equal(routes.count(r -> r.visible("waste-extract")), 15);
   final moved = plan.setLength("f103", "x", 240).unwrap();
   final revised = ServiceLayout.resolve(moved).unwrap();
   for (i in 0...routes.length) {

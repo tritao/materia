@@ -66,7 +66,7 @@ class OpeningDefinition {
   public static function fromBlueprint(document:Document, name:String, blueprint:Blueprint,
       ?spec:Opening, ?cache:CompiledBlueprintCache):Result<Definition, String> {
     var ownedCompiled:Null<CompiledBlueprint> = null;
-    defer if (ownedCompiled != null) ownedCompiled.close();
+    defer ownedCompiled?.close();
     final compiledInfo = if (cache != null) {
       final cached = try cache.getOrCompileOpening(blueprint);
       {port: cached.port("opening"), hash: cached.blueprintHash};
@@ -142,7 +142,7 @@ class OpeningDefinition {
         case Ok(out): out;
         case Err(msg):
           graph.close();
-          if (transaction != null) transaction.cancel();
+          transaction?.cancel();
           return Err(msg);
       };
 
@@ -180,11 +180,11 @@ class OpeningDefinition {
       }
 
       graph.close();
-      if (transaction != null) transaction.commit();
+      transaction?.commit();
       return Ok(definition);
     } catch (error:Exception) {
       graph.close();
-      if (transaction != null) transaction.cancel();
+      transaction?.cancel();
       return Err('Failed to create BIM definition from blueprint "${blueprint.componentId}": ${error.message}');
     }
   }
@@ -295,7 +295,9 @@ class OpeningDefinition {
               final oy = readBpLength(fields, ["oy", "origin_y", "cy"]) ?? 0.0;
               final oz = readBpLength(fields, ["oz", "origin_z", "cz", "zMin"]) ?? 0.0;
               (ox != 0.0 || oy != 0.0 || oz != 0.0) ? graph.add(PlaceFeature.offset(toolBase, ox, oy, oz)) : toolBase;
-            } else null;
+            } else {
+              null;
+            }
           };
           if (second == null) return Err('Opening blueprint "$componentId" boolean "${f.id}" missing tool');
           markConsumed(first);
@@ -384,9 +386,11 @@ class OpeningDefinition {
     return switch v {
       case List(items):
         final out:Array<String> = [];
-        for (item in items) switch item {
-          case Text(s): out.push(s);
-          default: return null;
+        for (item in items) {
+          switch item {
+            case Text(s): out.push(s);
+            default: return null;
+          }
         }
         out;
       default: null;

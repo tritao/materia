@@ -13,8 +13,8 @@ typedef DetailNote = {text:String, x:Float, y:Float};
 
 /** One window of a cross-section, clipped to its frame, with every visible material named once. */
 class SectionDetail {
-  static inline var LABEL_WIDTH = 66.0;
-  static inline var LABEL_PITCH = 5.0;
+  static inline final LABEL_WIDTH = 66.0;
+  static inline final LABEL_PITCH = 5.0;
 
   internal static function cropped(v:ViewportInput):Bool
     return v.cropLeft.amount != 0 || v.cropBottom.amount != 0 || v.cropWidth.amount != 0 || v.cropHeight.amount != 0;
@@ -25,8 +25,9 @@ class SectionDetail {
     _ = try Plan.mm(v.cropLeft, 'Viewport #$id cropLeft');
     _ = try Plan.mm(v.cropBottom, 'Viewport #$id cropBottom');
     if ((try Plan.mm(v.cropWidth, 'Viewport #$id cropWidth')) <= 0
-      || (try Plan.mm(v.cropHeight, 'Viewport #$id cropHeight')) <= 0)
+      || (try Plan.mm(v.cropHeight, 'Viewport #$id cropHeight')) <= 0) {
       return Err('Viewport #$id needs a positive cropWidth and cropHeight');
+    }
     return Ok();
   }
 
@@ -65,13 +66,15 @@ class SectionDetail {
 
   static function ink(face:SectionFace):String {
     final color = face.layer?.definition?.visual?.baseColor;
-    if (color == null) return switch face.kind {
-      case Floor: "#cdd3d6";
-      case WallBody: "#eef0f0";
-      case Cover: "#9db0bd";
-      case Girder: "#7193a3";
-      case Flight, Post, Door: "#c89262";
-      case Window: "#a7dae3";
+    if (color == null) {
+      return switch face.kind {
+        case Floor: "#cdd3d6";
+        case WallBody: "#eef0f0";
+        case Cover: "#9db0bd";
+        case Girder: "#7193a3";
+        case Flight, Post, Door: "#c89262";
+        case Window: "#a7dae3";
+      }
     }
     // Section fills need contrast with their outlines, so lift dark finishes towards the paper.
     function channel(i:Int):String return std.text.Format.hex(Math.round((color[i] * 0.7 + 0.3) * 255).clamp(0, 255),
@@ -120,7 +123,9 @@ class SectionDetail {
           j += 2;
           if (span <= width + 0.001) continue;
           var hidden = false;
-          for (k in i + 1...shown.length) if (inside(shown[k].path, x, y)) hidden = true;
+          for (k in i + 1...shown.length) {
+            if (inside(shown[k].path, x, y)) hidden = true;
+          }
           if (hidden) continue;
           best = {text: text, x: x, y: y};
           width = span;
@@ -149,8 +154,10 @@ class SectionDetail {
     notes.sort((a, b) -> std.Comparison.compare(b.y, a.y));
     // Keep each label near its own height, then push the column up if it runs past the frame.
     final rows:Array<Float> = [];
-    for (n in notes) rows.push(Math.max(view.py(n.y),
-      rows.length == 0 ? top + 2 : rows[rows.length - 1] + LABEL_PITCH));
+    for (n in notes) {
+      rows.push(Math.max(view.py(n.y),
+        rows.length == 0 ? top + 2 : rows[rows.length - 1] + LABEL_PITCH));
+    }
     var limit = bottom - 1;
     var last = rows.length - 1;
     while (last >= 0) {
@@ -160,16 +167,18 @@ class SectionDetail {
     }
     // Notes at one height fan out from a point, so trade rows until no two leaders cross.
     final column = edge + 4;
-    for (_ in notes) for (i in 1...notes.length) {
-      final a = notes[i - 1], b = notes[i];
-      final x = Math.max(view.px(a.x), view.px(b.x));
-      function height(n:DetailNote, row:Float):Float {
-        final start = view.px(n.x), y = view.py(n.y);
-        return y + (row - y) * (x - start) / (column - start);
+    for (_ in notes) {
+      for (i in 1...notes.length) {
+        final a = notes[i - 1], b = notes[i];
+        final x = Math.max(view.px(a.x), view.px(b.x));
+        function height(n:DetailNote, row:Float):Float {
+          final start = view.px(n.x), y = view.py(n.y);
+          return y + (row - y) * (x - start) / (column - start);
+        }
+        if (height(a, rows[i - 1]) <= height(b, rows[i]) + 0.0001) continue;
+        notes[i - 1] = b;
+        notes[i] = a;
       }
-      if (height(a, rows[i - 1]) <= height(b, rows[i]) + 0.0001) continue;
-      notes[i - 1] = b;
-      notes[i] = a;
     }
     for (i in 0...notes.length) {
       final x = view.px(notes[i].x), y = view.py(notes[i].y);

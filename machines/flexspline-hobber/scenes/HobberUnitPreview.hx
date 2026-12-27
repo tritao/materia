@@ -6,8 +6,12 @@ import std.bytes.Bytes;
 class HobberUnitPreview {
   static function unit(key:String):Bytes {
     var machine = new FlexsplineHobber();
-    for (unit in machine.units) if (unit.key == key) return SceneArtifact.encode(AssemblyPreview.scene(unit,
-      "hobber-" + key));
+    for (unit in machine.units) {
+      if (unit.key == key) {
+        return SceneArtifact.encode(AssemblyPreview.scene(unit,
+          "hobber-" + key));
+      }
+    }
     throw "Unknown hobber unit: " + key;
   }
   public static function foundation():Bytes return unit("foundation");

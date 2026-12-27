@@ -12,16 +12,18 @@ class Main {
       assembly "Partition" #e1 { layer "Interior" #e11 { thickness = 120mm } }
       level "Ground" #10 { elevation = 0m height = 3m slab = 200mm
 ');
-    for (y in 0...n) for (x in 0...n) {
-      final id = y * n + x;
-      text.append('space "Room $id" #a$id { use = "office" x = ${x * 4000}mm y = ${y * 3000}mm width = 4m depth = 3m }\n');
+    for (y in 0...n) {
+      for (x in 0...n) {
+        final id = y * n + x;
+        text.append('space "Room $id" #a$id { use = "office" x = ${x * 4000}mm y = ${y * 3000}mm width = 4m depth = 3m }\n');
+      }
     }
     text.append("}}");
     return text.toString();
   }
 
   static function median(samples:Array<Float>):Float {
-    samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    samples.sort((a, b) -> std.Comparison.compare(a, b));
     return Math.fround(samples[2] * 1000000) / 1000;
   }
 
@@ -52,8 +54,9 @@ class Main {
       count = level.spaces.length + level.walls.length + level.slabs.length;
       final rooms = next.levels[0].spaces;
       if (level.spaces.length != n * n || cached != area || area <= 0 || plan.binding.document.source != source
-        || level.spaces[0].width != 4000 || rooms[0].width != 4100 || rooms[1].x != 4100 || rooms[1].east() != 8000)
+        || level.spaces[0].width != 4000 || rooms[0].width != 4100 || rooms[1].x != 4100 || rooms[1].east() != 8000) {
         throw new Exception("Invalid benchmark geometry");
+      }
       load.push(loaded - start);
       cold.push(measured - loaded);
       warm.push(ready - measured);

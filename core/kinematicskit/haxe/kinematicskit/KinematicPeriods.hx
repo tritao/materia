@@ -8,10 +8,14 @@ package kinematicskit;
 class KinematicPeriods {
   public static function equivalent(model:KinematicModel, from:Array<Float>, to:Array<Float>):Bool {
     if (model == null || from == null || to == null || from.length != model.dofCount()
-      || to.length != model.dofCount())
+      || to.length != model.dofCount()) {
       throw "Mechanical periodicity requires two complete model configurations";
-    for (values in [from, to])
-      for (v in values) if (!Math.isFinite(v)) throw "Mechanical periodicity requires finite coordinates";
+    }
+    for (values in [from, to]) {
+      for (v in values) {
+        if (!Math.isFinite(v)) throw "Mechanical periodicity requires finite coordinates";
+      }
+    }
     for (joint in 0...model.jointCount()) {
       var delta = 0.0;
       for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1])

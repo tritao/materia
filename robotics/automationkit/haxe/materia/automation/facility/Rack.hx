@@ -30,7 +30,9 @@ class Rack extends Station {
   public function hasSlot(slotId:String):Bool return slot(slotId) != null;
 
   public function slot(slotId:String):Null<RackSlot> {
-    for (slot in slotValues) if (slot.id == slotId) return slot;
+    for (slot in slotValues) {
+      if (slot.id == slotId) return slot;
+    }
     return null;
   }
 

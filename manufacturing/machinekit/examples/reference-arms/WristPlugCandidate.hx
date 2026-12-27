@@ -81,16 +81,18 @@ class WristPlugCandidate {
   }
   static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   public static function layout(root:String, directory:String, plug:Shape, study:Null<WristPlugStudy> = null):Void {
-    if (study == null) study = {
-      id: "binder-7734290000200050500",
-      description: "Binder straight M12 candidate",
-      externalBodyStartZMm: 15.8,
-      preferredClockDeg: 0,
-      offsetsMm: [-8.0, 0.0, 8.0],
-      clocksDeg: [0.0, 90.0, 180.0, 270.0],
-      separationBoundMm: 0,
-      inspectMatingZone: true
-    };
+    if (study == null) {
+      study = {
+        id: "binder-7734290000200050500",
+        description: "Binder straight M12 candidate",
+        externalBodyStartZMm: 15.8,
+        preferredClockDeg: 0,
+        offsetsMm: [-8.0, 0.0, 8.0],
+        clocksDeg: [0.0, 90.0, 180.0, 270.0],
+        separationBoundMm: 0,
+        inspectMatingZone: true
+      };
+    }
     var config:WristPlugStudy = study;
     var robot = new ReferenceRobot(root + "/fairino5_v6"), profile = robot.wristInterfaces[0];
     var binding = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
@@ -99,7 +101,9 @@ class WristPlugCandidate {
       frame.qz, frame.qw);
     var file = root + "/" + binding.sourceStep;
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
-      != binding.sourceStepSha256) throw "Changed robot STEP";
+      != binding.sourceStepSha256) {
+      throw "Changed robot STEP";
+    }
     var step = Shape.importStep(file), terminal = step.subshape(CadKit.ShapeKind.Solid, 36);
     var shift = new Vector(820, -50, -102), wrist = terminal.translate(shift.native());
     terminal.close();
@@ -121,9 +125,11 @@ class WristPlugCandidate {
       if (z < config.externalBodyStartZMm) continue;
       if (x < bodyLow.get_x() - 0.001
         || x > bodyHigh.get_x() + 0.001 || y < bodyLow.get_y() - 0.001 || y > bodyHigh.get_y() + 0.001
-        || z > bodyHigh.get_z() + 0.001) throw "Exterior clip truncated the connector envelope";
+        || z > bodyHigh.get_z() + 0.001) {
+        throw "Exterior clip truncated the connector envelope";
+      }
     }
-    if (std.process.Environment.arguments().indexOf("--exterior-check-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--exterior-check-only")) {
       std.fs.Files.writeText(directory + "/exterior-envelope-check.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           candidate: config.id,
@@ -234,25 +240,28 @@ class WristPlugCandidate {
       var probe = robot.manifest.probes[probeIndex];
       for (i in 0...joints.length) state.setJoint(joints[i].id, probe.q[i]);
       for (object in objects) world.setBodyPose(object.body, cp(state.worldPose(object.id)));
-      for (offset in config.offsetsMm) for (clock in config.clocksDeg) {
-        var angle = clock * Math.PI / 180;
-        var local = AssemblyFrames.compose(frame,
-          new AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
-        world.setBodyPose(candidateBody, cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
-        var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
-        var distances = world.pairDistances(pairs), results:Array<JsonObject> = [];
-        for (i in 0...distances.length) {
-          var distance = distances[i].distance;
-          if (!Math.isFinite(distance)) throw "Nonfinite mesh distance";
-          results.push(StudyReport.row(["link" => objects[i].id, "surfaceDistanceMm" => distance * 1000]));
+      for (offset in config.offsetsMm) {
+        for (clock in config.clocksDeg) {
+          var angle = clock * Math.PI / 180;
+          var local = AssemblyFrames.compose(frame,
+            new AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
+          world.setBodyPose(candidateBody,
+            cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
+          var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
+          var distances = world.pairDistances(pairs), results:Array<JsonObject> = [];
+          for (i in 0...distances.length) {
+            var distance = distances[i].distance;
+            if (!Math.isFinite(distance)) throw "Nonfinite mesh distance";
+            results.push(StudyReport.row(["link" => objects[i].id, "surfaceDistanceMm" => distance * 1000]));
+          }
+          screens.push(StudyReport.row([
+            "sourceProbe" => probeIndex,
+            "q" => probe.q,
+            "assumedLeadingFaceOffsetMm" => offset,
+            "clockDeg" => clock,
+            "pairs" => results
+          ]));
         }
-        screens.push(StudyReport.row([
-          "sourceProbe" => probeIndex,
-          "q" => probe.q,
-          "assumedLeadingFaceOffsetMm" => offset,
-          "clockDeg" => clock,
-          "pairs" => results
-        ]));
       }
     }
     world.dispose();
@@ -300,14 +309,16 @@ class WristPlugCandidate {
           "high" => vector(fb.get_max())
         ]));
       }
-      if (face.surfaceKind() == CadKit.SurfaceKind.Plane) planes.push(StudyReport.row([
-        "face" => i,
-        "centre" => vector(face.center()),
-        "normal" => vector(face.faceNormal()),
-        "area" => face.faceArea(),
-        "low" => vector(fb.get_min()),
-        "high" => vector(fb.get_max())
-      ]));
+      if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
+        planes.push(StudyReport.row([
+          "face" => i,
+          "centre" => vector(face.center()),
+          "normal" => vector(face.faceNormal()),
+          "area" => face.faceArea(),
+          "low" => vector(fb.get_min()),
+          "high" => vector(fb.get_max())
+        ]));
+      }
       face.close();
     }
     var mesh = source.tessellate(0.1);
@@ -363,10 +374,14 @@ class WristPlugCandidate {
     var file = root + "/cad/binder-m12-candidate/binder-7734290000200050500.step";
     var directory = root + "/wrist-plug-candidate";
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
-      != "a732683ed40958c19c86017b76da9bcf731ece1b4655a8ea8e82e2a6e9f377c1") throw "Changed Binder STEP candidate";
+      != "a732683ed40958c19c86017b76da9bcf731ece1b4655a8ea8e82e2a6e9f377c1") {
+      throw "Changed Binder STEP candidate";
+    }
     var source = inspectFile(file, directory);
     if (source.subshapeCount(CadKit.ShapeKind.Solid) != 1
-      || source.subshapeCount(CadKit.ShapeKind.Face) != 308) throw "Changed Binder candidate topology";
+      || source.subshapeCount(CadKit.ShapeKind.Face) != 308) {
+      throw "Changed Binder candidate topology";
+    }
     layout(root, directory, source);
     source.close();
     println("Imported Binder candidate supplier STEP and saved exact surface observations");

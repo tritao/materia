@@ -23,8 +23,9 @@ class Channel {
   public function new(profile:String, web:Float, flange:Float, lip:Float, thickness:Float,
       ?grade:SteelGrade, manufacturer:String = "", product:String = "") {
     if (profile == "" || !Math.isFinite(web + flange + lip + thickness) || thickness <= 0 || flange <= 2 * thickness
-      || web <= 2 * Math.max(lip, thickness) || (lip != 0 && lip <= thickness))
+      || web <= 2 * Math.max(lip, thickness) || (lip != 0 && lip <= thickness)) {
       throw new Exception('Invalid channel dimensions for $profile');
+    }
     this.profile = profile;
     this.web = web;
     this.flange = flange;

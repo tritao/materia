@@ -59,7 +59,9 @@ class CorePackageTests {
     var runtime = RobotRuntime.create(blueprint);
     var capabilities = runtime.capabilities("core-only");
     if (capabilities.jointCount != 1
-      || !capabilities.execution.plans) throw "Core-only runtime did not retain joint and execution contracts";
+      || !capabilities.execution.plans) {
+      throw "Core-only runtime did not retain joint and execution contracts";
+    }
     runtime.dispose();
     decoded.joints[0].limits.setJerk(0.0, "Core-only explicitly immobile drive jerk fixture");
     blueprint = RobotRuntimeCompiler.compile(decoded, new RobotProfile());
@@ -162,8 +164,9 @@ class CorePackageTests {
         throw 'Expected JSON UnsupportedVersion, got $other';
     }
     if (RobotProfileCodec.formatError(RobotProfileCodecError.UnsupportedVersion(0, 1))
-      != "Unsupported RobotProfile schema version")
+      != "Unsupported RobotProfile schema version") {
       throw "UnsupportedVersion error formatting drifted";
+    }
   }
 
   static function testSkillRunnerCancelDiagnostic():Void {
@@ -223,7 +226,9 @@ class CorePackageTests {
       }
       if (snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD || Int64.compare(snapshot.trajectoryTimeNs,
         Int64.ofInt(0)) != 0 || snapshot.q.get(0)
-        != 0) throw "Publication clock policy did not reach the native owner or HOLD initiated motion";
+        != 0) {
+        throw "Publication clock policy did not reach the native owner or HOLD initiated motion";
+      }
       runtime.stop();
     }
     println("Published clock Haxe/native owner test passed");

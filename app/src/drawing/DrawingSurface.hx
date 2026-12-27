@@ -53,8 +53,10 @@ class DrawingSurface implements Disposable {
     if (used == labels.length)
       labels.push(TextLayout.create(fonts, text, 4096, new TextStyle(size), new ParagraphStyle(TextWrap.None)));
     final layout = labels[used++];
-    if (layout.textStyle.fontSize != size) layout.update(text, 4096, new TextStyle(size),
-      new ParagraphStyle(TextWrap.None));
+    if (layout.textStyle.fontSize != size) {
+      layout.update(text, 4096, new TextStyle(size),
+        new ParagraphStyle(TextWrap.None));
+    }
     else if (layout.text != text) layout.setText(text);
     layout.setColor(color);
     var metrics = layout.measure();
@@ -100,16 +102,18 @@ class DrawingSurface implements Disposable {
     final length = horizontal ? height : width;
     final path = new PathBuilder();
     // A guide should remain legible across solid walls without striking through room names.
-    final gaps = labels == null ? null : labels.filter(r -> horizontal
+    final gaps = labels?.filter(r -> horizontal
       ? x >= r.x && x <= r.x + r.width : y >= r.y && y <= r.y + r.height);
     var i = 0.0;
     while (i < length) {
       var skip = false;
-      if (gaps != null) for (r in gaps) {
-        final start = horizontal ? r.y : r.x;
-        if (i + 5 >= start && i <= start + (horizontal ? r.height : r.width)) {
-          skip = true;
-          break;
+      if (gaps != null) {
+        for (r in gaps) {
+          final start = horizontal ? r.y : r.x;
+          if (i + 5 >= start && i <= start + (horizontal ? r.height : r.width)) {
+            skip = true;
+            break;
+          }
         }
       }
       if (skip) {

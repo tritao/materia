@@ -38,8 +38,8 @@ class ServoStep {
     this.qpStatus = qpStatus;
     this.iterations = iterations;
     this.limited = limited;
-    this.avoided = avoided == null ? [] : avoided;
-    this.relaxed = relaxed == null ? [] : relaxed;
+    this.avoided = avoided ?? [];
+    this.relaxed = relaxed ?? [];
   }
 }
 
@@ -78,11 +78,11 @@ class ManipulatorServo implements std.Disposable {
   final task:FrameVelocityTask;
   final workspace = new SolverWorkspace();
   /** The pairs near the arm at a state of the group's model (COLLISION.md CL5), or null for none. */
-  public var avoidance:Null<kinematicskit.KinematicState->Array<AvoidancePair>> = null;
+  public var avoidance:Null<(kinematicskit.KinematicState) -> Array<AvoidancePair>> = null;
   /** The speed avoidance rows let a pair close at, far from its safety margin. */
   public var avoidanceSpeed:Float = 0.1;
 
-  public function new(manipulator:KinematicGroup, ?damping:Float = 1e-3, ?angularLength:Float = 1.0) {
+  public function new(manipulator:KinematicGroup, damping:Float = 1e-3, angularLength:Float = 1.0) {
     if (manipulator == null) throw "Servo requires a manipulator";
     if (!Math.isFinite(damping) || damping < 0.0) throw "Servo damping must be finite and non-negative";
     this.manipulator = manipulator;
@@ -97,25 +97,25 @@ class ManipulatorServo implements std.Disposable {
       twist:Twist6,
       dt:Float,
       ?velocityLimits:Array<Float>,
-      ?maxIterations:Int = 1000,
-      ?limitGain:Float = 1.0,
+      maxIterations:Int = 1000,
+      limitGain:Float = 1.0,
       ?previousVelocity:Array<Float>,
       ?accelerationLimits:Array<Float>,
-      ?ramped:Bool = false):ServoStep {
+      ramped:Bool = false):ServoStep {
     var n = manipulator.dofCount();
     if (q == null || q.length != n) throw 'Servo requires $n joint values';
     if (twist == null) throw "Servo requires a tool twist";
     if (!(dt > 0.0) || !Math.isFinite(dt)) throw "Servo period must be positive and finite";
     var limits = new StepLimits {limitGain, ramped,
-      velocity = velocityLimits != null ? velocityLimits.copy() : [for (joint in 0...n) {
+      velocity = velocityLimits?.copy() ?? [for (joint in 0...n) {
         var speed = manipulator.group.limitsOf(joint).velocity;
-        speed != null ? speed : Math.POSITIVE_INFINITY;
+        speed ?? Math.POSITIVE_INFINITY;
       }]};
     if (previousVelocity != null) {
       limits.previousVelocity = previousVelocity.copy();
-      limits.acceleration = accelerationLimits != null ? accelerationLimits.copy() : [for (joint in 0...n) {
+      limits.acceleration = accelerationLimits?.copy() ?? [for (joint in 0...n) {
         var acceleration = manipulator.group.limitsOf(joint).maxAcceleration;
-        acceleration == null ? Math.POSITIVE_INFINITY : acceleration;
+        acceleration ?? Math.POSITIVE_INFINITY;
       }];
     }
     task.setTwist(twist.toArray(), dt);

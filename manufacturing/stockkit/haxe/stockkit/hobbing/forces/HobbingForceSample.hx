@@ -25,9 +25,13 @@ class HobbingForceSample {
       pressureAngle:Float,
       material:KienzleMaterial) {
     for (v in [volume,
-      travel, radius, workRadius, edgeWidth, pressureAngle]) if (!Math.isFinite(v)) throw "non-finite force input";
+      travel, radius, workRadius, edgeWidth, pressureAngle]) {
+      if (!Math.isFinite(v)) throw "non-finite force input";
+    }
     if (volume < 0 || travel < 0 || radius <= 0 || workRadius <= 0 || edgeWidth <= 0 || pressureAngle < 0
-      || pressureAngle >= Math.PI / 2 || (volume > 0 && travel <= 0)) throw "invalid force geometry";
+      || pressureAngle >= Math.PI / 2 || (volume > 0 && travel <= 0)) {
+      throw "invalid force geometry";
+    }
     this.pass = pass;
     removedVolume = volume;
     chipArea = travel == 0 ? 0 : volume / travel;
@@ -44,7 +48,9 @@ class HobbingForceSample {
       friction or unresolved tooth peaks; these still belong to PlanCheck. */
   public function fits(powerRating:Float, hobTorqueRating:Float, tableTorqueRating:Float, reserve:Float = 0.2):Bool {
     for (v in [powerRating,
-      hobTorqueRating, tableTorqueRating]) if (!Math.isFinite(v) || v <= 0) throw "invalid force ratings";
+      hobTorqueRating, tableTorqueRating]) {
+      if (!Math.isFinite(v) || v <= 0) throw "invalid force ratings";
+    }
     if (!Math.isFinite(reserve) || reserve < 0 || reserve >= 1) throw "invalid force reserve";
     return power <= powerRating * (1 - reserve)
       && hobTorque <= hobTorqueRating * (1 - reserve) && tableTorqueBound <= tableTorqueRating * (1 - reserve);

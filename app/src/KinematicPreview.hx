@@ -27,9 +27,9 @@ class KinematicPreview implements Observable implements std.Disposable {
   final compiler:ProgramCompiler;
   final program:MotionProgram;
   final initial:Array<Float>;
-  final present:Array<Float>->Void;
-  final follow:Null<KinematicReplaySample->Void>;
-  final resetMaterial:Null<Void->Void>;
+  final present:(Array<Float>) -> Void;
+  final follow:Null<(KinematicReplaySample) -> Void>;
+  final resetMaterial:Null<() -> Void>;
   final materialStepNs:Int64;
   var materialNs:Int64 = Int64.ofInt(0);
   var nextMaterialNs:Int64;
@@ -40,9 +40,9 @@ class KinematicPreview implements Observable implements std.Disposable {
   public function new(compiler:ProgramCompiler,
       program:MotionProgram,
       initial:Array<Float>,
-      present:Array<Float>->Void,
-      ?follow:KinematicReplaySample->Void,
-      ?resetMaterial:Void->Void,
+      present:(Array<Float>) -> Void,
+      ?follow:(KinematicReplaySample) -> Void,
+      ?resetMaterial:() -> Void,
       materialStepSeconds:Float = 0.0025) {
     if (!Math.isFinite(materialStepSeconds) || materialStepSeconds <= 0)
       throw "Material sample interval must be positive";

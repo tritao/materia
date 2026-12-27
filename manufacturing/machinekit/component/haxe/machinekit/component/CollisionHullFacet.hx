@@ -13,12 +13,18 @@ class CollisionHullFacet implements ComponentFacet {
     var hulls:Array<Array<Float>> = [];
     for (box in boxes) {
       if (box.length != 6) throw "Collision box needs six bounds";
-      for (axis in 0...3) if (!(box[axis] < box[axis + 3])) throw "Collision box needs positive volume";
+      for (axis in 0...3) {
+        if (!(box[axis] < box[axis + 3])) throw "Collision box needs positive volume";
+      }
       var hull:Array<Float> = [];
-      for (x in [box[0], box[3]]) for (y in [box[1], box[4]]) for (z in [box[2], box[5]]) {
-        hull.push(x);
-        hull.push(y);
-        hull.push(z);
+      for (x in [box[0], box[3]]) {
+        for (y in [box[1], box[4]]) {
+          for (z in [box[2], box[5]]) {
+            hull.push(x);
+            hull.push(y);
+            hull.push(z);
+          }
+        }
       }
       hulls.push(hull);
     }
@@ -33,13 +39,17 @@ class CollisionHullFacet implements ComponentFacet {
       radius:Float):CollisionHullFacet {
     if (!Math.isFinite(width) || !Math.isFinite(height) || width <= 0 || height <= 0 || !Math.isFinite(lower)
       || !Math.isFinite(upper) || lower >= upper || !Math.isFinite(radius) || radius <= 0 || centers == null
-      || centers.length == 0) throw "Collision plate needs positive dimensions, depth, and round openings";
+      || centers.length == 0) {
+      throw "Collision plate needs positive dimensions, depth, and round openings";
+    }
     var minX = -width / 2, maxX = width / 2, minY = -height / 2, maxY = height / 2;
     var xs = [minX, maxX], ys = [minY, maxY];
     for (center in centers) {
       if (center == null || !Math.isFinite(center.x)
         || !Math.isFinite(center.y) || center.x - radius < minX || center.x + radius > maxX || center.y - radius < minY
-        || center.y + radius > maxY) throw "Collision plate opening does not fit inside its authored bounds";
+        || center.y + radius > maxY) {
+        throw "Collision plate opening does not fit inside its authored bounds";
+      }
       xs.push(center.x - radius);
       xs.push(center.x + radius);
       ys.push(center.y - radius);
@@ -50,14 +60,18 @@ class CollisionHullFacet implements ComponentFacet {
     xs = uniqueCoordinates(xs);
     ys = uniqueCoordinates(ys);
     var boxes:Array<Array<Float>> = [];
-    for (xi in 0...(xs.length - 1)) for (yi in 0...(ys.length - 1)) {
-      var x0 = xs[xi], x1 = xs[xi + 1], y0 = ys[yi], y1 = ys[yi + 1], cutout = false;
-      for (center in centers) if (x0 >= center.x - radius - 1e-9
-        && x1 <= center.x + radius + 1e-9 && y0 >= center.y - radius - 1e-9 && y1 <= center.y + radius + 1e-9) {
-        cutout = true;
-        break;
+    for (xi in 0...(xs.length - 1)) {
+      for (yi in 0...(ys.length - 1)) {
+        var x0 = xs[xi], x1 = xs[xi + 1], y0 = ys[yi], y1 = ys[yi + 1], cutout = false;
+        for (center in centers) {
+          if (x0 >= center.x - radius - 1e-9
+            && x1 <= center.x + radius + 1e-9 && y0 >= center.y - radius - 1e-9 && y1 <= center.y + radius + 1e-9) {
+            cutout = true;
+            break;
+          }
+        }
+        if (!cutout) boxes.push([x0, y0, lower, x1, y1, upper]);
       }
-      if (!cutout) boxes.push([x0, y0, lower, x1, y1, upper]);
     }
     if (boxes.length == 0) throw "Collision plate openings leave no authored material";
     // Grid lines locate the holes, not physical seams. Coalesce adjacent rectangles without
@@ -88,19 +102,27 @@ class CollisionHullFacet implements ComponentFacet {
   static function compareCoordinate(a:Float, b:Float):Int return a < b ? -1 : a > b ? 1 : 0;
   static function uniqueCoordinates(values:Array<Float>):Array<Float> {
     var unique:Array<Float> = [];
-    for (value in values) if (unique.length == 0
-      || Math.abs(value - unique[unique.length - 1]) > 1e-9) unique.push(value);
+    for (value in values) {
+      if (unique.length == 0
+        || Math.abs(value - unique[unique.length - 1]) > 1e-9) {
+        unique.push(value);
+      }
+    }
     return unique;
   }
   /** A bounded convex profile, in CAD millimetres; no union hull fills a neighbouring gap. */
   public static function prism(points:Array<Vector>, lower:Float, upper:Float):Array<Float> {
     if (points.length < 3 || points.length > 32 || !Math.isFinite(lower) || !Math.isFinite(upper)
-      || lower >= upper) throw "Collision prism needs a bounded convex profile and positive depth";
+      || lower >= upper) {
+      throw "Collision prism needs a bounded convex profile and positive depth";
+    }
     var hull:Array<Float> = [];
-    for (z in [lower, upper]) for (point in points) {
-      hull.push(point.x);
-      hull.push(point.y);
-      hull.push(z);
+    for (z in [lower, upper]) {
+      for (point in points) {
+        hull.push(point.x);
+        hull.push(point.y);
+        hull.push(z);
+      }
     }
     return hull;
   }
@@ -119,7 +141,9 @@ class CollisionHullFacet implements ComponentFacet {
       linearDeflection:Float = 0.1,
       angularDeflection:Float = 0.5):CollisionHullFacet {
     if (!Math.isFinite(linearDeflection) || linearDeflection <= 0 || !Math.isFinite(angularDeflection)
-      || angularDeflection <= 0) throw "Collision extrusion needs positive finite tessellation deflections";
+      || angularDeflection <= 0) {
+      throw "Collision extrusion needs positive finite tessellation deflections";
+    }
     var mesh = part.shape.tessellate(linearDeflection, angularDeflection), hulls:Array<Array<Float>> = [];
     var vertices:Array<Vector> = [], vertexIds = new Map<String, Int>();
     var regions:Array<Array<Int>> = [];
@@ -132,7 +156,9 @@ class CollisionHullFacet implements ComponentFacet {
           mesh.vertices.getDouble(offset + 16)));
       }
       if (Math.abs(triangle[0].z - upper) > 1e-6
-        || Math.abs(triangle[1].z - upper) > 1e-6 || Math.abs(triangle[2].z - upper) > 1e-6) continue;
+        || Math.abs(triangle[1].z - upper) > 1e-6 || Math.abs(triangle[2].z - upper) > 1e-6) {
+        continue;
+      }
       var ids = [for (point in triangle) collisionVertex(point, vertices, vertexIds)];
       var region = convexHullIndices(ids, vertices);
       if (region.length == 3 && polygonArea(region, vertices) > 1e-10) regions.push(region);
@@ -185,7 +211,9 @@ class CollisionHullFacet implements ComponentFacet {
           }
           if (previous == regionIndex) continue;
           var union = regions[previous].copy();
-          for (index in region) if (union.indexOf(index) < 0) union.push(index);
+          for (index in region) {
+            if (!union.contains(index)) union.push(index);
+          }
           var hull = convexHullIndices(union, vertices);
           var combinedArea = polygonArea(regions[previous], vertices) + polygonArea(region, vertices);
           var hullArea = polygonArea(hull, vertices);
@@ -206,7 +234,9 @@ class CollisionHullFacet implements ComponentFacet {
   /** Stable monotone-chain hull of unique cap vertices, counter-clockwise. */
   static function convexHullIndices(indices:Array<Int>, vertices:Array<Vector>):Array<Int> {
     var sorted:Array<Int> = [];
-    for (index in indices) if (sorted.indexOf(index) < 0) sorted.push(index);
+    for (index in indices) {
+      if (!sorted.contains(index)) sorted.push(index);
+    }
     sorted.sort((left, right) -> {
       var a = vertices[left], b = vertices[right];
       if (a.x < b.x) return -1;
@@ -220,7 +250,9 @@ class CollisionHullFacet implements ComponentFacet {
     for (index in sorted) {
       while (lower.length >= 2 && cross(vertices[lower[lower.length - 2]],
         vertices[lower[lower.length - 1]],
-        vertices[index]) <= 1e-10) lower.pop();
+        vertices[index]) <= 1e-10) {
+        lower.pop();
+      }
       lower.push(index);
     }
     var upper:Array<Int> = [];
@@ -229,7 +261,9 @@ class CollisionHullFacet implements ComponentFacet {
       var index = sorted[cursor];
       while (upper.length >= 2 && cross(vertices[upper[upper.length - 2]],
         vertices[upper[upper.length - 1]],
-        vertices[index]) <= 1e-10) upper.pop();
+        vertices[index]) <= 1e-10) {
+        upper.pop();
+      }
       upper.push(index);
       cursor--;
     }
@@ -251,12 +285,16 @@ class CollisionHullFacet implements ComponentFacet {
     if (hulls.length == 0 || !component.hasGeometry()) throw "Collision pieces need component geometry";
     for (hull in hulls) {
       if (hull.length < 12 || hull.length > 192 || hull.length % 3 != 0) throw "Invalid collision hull";
-      for (coordinate in hull) if (!Math.isFinite(coordinate)) throw "Collision hull must be finite";
+      for (coordinate in hull) {
+        if (!Math.isFinite(coordinate)) throw "Collision hull must be finite";
+      }
     }
   }
   public function describe():String return '${hulls.length} convex collision pieces';
   public static function of(component:MachineComponent):Null<CollisionHullFacet> {
-    for (facet in component.facets()) if (facet is CollisionHullFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is CollisionHullFacet) return facet;
+    }
     return null;
   }
 }

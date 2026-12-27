@@ -17,7 +17,7 @@ class ScrewAxisPart extends MachineComponent {
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "nutBracket", "carriage"];
   public function new(kind:String = "base", revision:String = "v2-tapped", ?layout:ScrewAxisLayout) {
     if (layout == null) layout = new ScrewAxisLayout();
-    if (kinds().indexOf(kind) < 0) throw "Unknown axis fabrication part";
+    if (!kinds().contains(kind)) throw "Unknown axis fabrication part";
     if (revision != "v2-tapped") throw "Unknown fabrication revision";
     super(numberFor(kind, revision, layout),
       "Twin rail screw axis " + kind,
@@ -73,10 +73,14 @@ class ScrewAxisPart extends MachineComponent {
     switch kind {
       case "base":
         body = box(layout.baseWidth(), 12, layout.screwLength + 42, 0, -6, 13, "Base");
-        for (z in [40.0, 70, 83]) for (x in [-23.0, 23]) tapped("M6", 12, x, 0, z);
+        for (z in [40.0, 70, 83]) {
+          for (x in [-23.0, 23]) tapped("M6", 12, x, 0, z);
+        }
         for (x in [-23.0, 23]) tapped("M6", 12, x, 0, layout.floatingZ());
         var outer = layout.halfSpacing() + RISER_BOLT_OFFSET;
-        for (x in [-outer, outer]) for (z in layout.riserBolts()) tapped("M6", 12, x, 0, z);
+        for (x in [-outer, outer]) {
+          for (z in layout.riserBolts()) tapped("M6", 12, x, 0, z);
+        }
       case "riserLeft", "riserRight":
         body = box(44, 37, layout.railLength, 0, 18.5, 0, "Riser");
         var x = kind == "riserLeft" ? -RISER_BOLT_OFFSET : RISER_BOLT_OFFSET;
@@ -91,15 +95,25 @@ class ScrewAxisPart extends MachineComponent {
           "Bracket");
         tools.push(b.cylinderZ(14.1, 9.9, 20.1, 0, 25));
         labels.push("Nut seat");
-        for (a in [45, 90, 135, 225, 270, 315]) tapped("M5", 10, 19 * Math.cos(a * Math.PI / 180),
-          25 + 19 * Math.sin(a * Math.PI / 180), 20, false);
-        for (x in [-30.0, 30]) for (z in [-10.0, 10]) tapped("M6", 10, x, 65, z);
+        for (a in [45, 90, 135, 225, 270, 315]) {
+          tapped("M5", 10, 19 * Math.cos(a * Math.PI / 180),
+            25 + 19 * Math.sin(a * Math.PI / 180), 20, false);
+        }
+        for (x in [-30.0, 30]) {
+          for (z in [-10.0, 10]) tapped("M6", 10, x, 65, z);
+        }
       case "carriage":
         body = box(layout.carriageWidth(), 10, 80, 0, 5, -40, "Carriage");
-        for (x in [-30.0, 30]) for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
-        for (rail in [-layout.halfSpacing(), layout.halfSpacing()]) for (x in [-13.0, 13]) for (z in [-13.0, 13]) {
-          bore(2.25, -0.1, 10.1, rail + x, z, 'Block bolt ${labels.length + 1}');
-          bore(3.75, 7.5, 10.1, rail + x, z, 'Block counterbore ${labels.length + 1}');
+        for (x in [-30.0, 30]) {
+          for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
+        }
+        for (rail in [-layout.halfSpacing(), layout.halfSpacing()]) {
+          for (x in [-13.0, 13]) {
+            for (z in [-13.0, 13]) {
+              bore(2.25, -0.1, 10.1, rail + x, z, 'Block bolt ${labels.length + 1}');
+              bore(3.75, 7.5, 10.1, rail + x, z, 'Block counterbore ${labels.length + 1}');
+            }
+          }
         }
       default:
         throw "Unknown fabrication part";

@@ -43,11 +43,15 @@ import std.test.Expect;
   final page = Sheets.compose(house, "f10").unwrap();
   for (v in page.views) {
     var length = 0.0;
-    for (m in v.marks) switch m {
-      case Box(_, y, w, _, _, _) if (y > v.height - 10): length += w;
-      default:
+    for (m in v.marks) {
+      switch m {
+        case Box(_, y, w, _, _, _) if (y > v.height - 10): length += w;
+        default:
+      }
     }
-    if (v.id == "f13") Expect.equal(length, 0.0);
+    if (v.id == "f13") {
+      Expect.equal(length, 0.0);
+    }
     else {
       Expect.equal(length, 20.0);
       Expect.that(v.marks.exists(m -> switch m {

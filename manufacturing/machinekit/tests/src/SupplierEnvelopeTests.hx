@@ -47,7 +47,7 @@ class SupplierEnvelopeTests {
     var zppPath = ZppComponent.directory() + "/CV15075.stp";
     var imported:Null<SupplierCadComponent> = null;
     defer {
-      if (imported != null) imported.close();
+      imported?.close();
     }
     if (std.fs.Files.metadata(zppPath).isOk()) {
       imported = new SupplierCadComponent(zppPath,

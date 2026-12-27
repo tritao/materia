@@ -40,14 +40,16 @@ class ForceSpeedChecks {
   static final fine = 0.00005;
   static function signature(stock:RingStock):{hash:String, values:Array<Float>, sources:Array<Int>} {
     var text = new StringBuilder(), values:Array<Float> = [], sources:Array<Int> = [];
-    for (z in 0...stock.grid.axialCount) for (r in 0...stock.grid.radialCount) {
-      var intervals = stock.circle(r, z);
-      sources.push(intervals.length);
-      for (i in intervals) {
-        text.append('${z}/${r}:${i.lo},${i.hi},${i.loGash},${i.loPass},${i.hiGash},${i.hiPass};');
-        values.push(i.lo);
-        values.push(i.hi);
-        for (id in [i.loGash, i.loPass, i.hiGash, i.hiPass]) sources.push(id);
+    for (z in 0...stock.grid.axialCount) {
+      for (r in 0...stock.grid.radialCount) {
+        var intervals = stock.circle(r, z);
+        sources.push(intervals.length);
+        for (i in intervals) {
+          text.append('${z}/${r}:${i.lo},${i.hi},${i.loGash},${i.loPass},${i.hiGash},${i.hiPass};');
+          values.push(i.lo);
+          values.push(i.hi);
+          for (id in [i.loGash, i.loPass, i.hiGash, i.hiPass]) sources.push(id);
+        }
       }
     }
     return {
@@ -94,7 +96,9 @@ class ForceSpeedChecks {
         s.hobTorque,
         s.tableTorqueBound,
         s.energy
-      ]) loadValues.push(value);
+      ]) {
+        loadValues.push(value);
+      }
     }
     var geometry = signature(stock);
     var result:ForceSpeedResult = {
@@ -123,12 +127,16 @@ class ForceSpeedChecks {
   }
   static function sameFloats(a:Array<Float>, b:Array<Float>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i] != b[i] || (a[i] == 0 && 1 / a[i] != 1 / b[i])) return false;
+    for (i in 0...a.length) {
+      if (a[i] != b[i] || (a[i] == 0 && 1 / a[i] != 1 / b[i])) return false;
+    }
     return true;
   }
   static function sameInts(a:Array<Int>, b:Array<Int>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i] != b[i]) return false;
+    for (i in 0...a.length) {
+      if (a[i] != b[i]) return false;
+    }
     return true;
   }
   static function summaryJson(s:ForceSpeedSummary):JsonValue return Object(JsonObject.of([
@@ -186,7 +194,9 @@ class ForceSpeedChecks {
         if (one.stockHash != many.stockHash || one.loadHash != many.loadHash || !sameFloats(one.stockValues,
           many.stockValues) || !sameInts(one.stockSources,
           many.stockSources) || !sameFloats(one.loadValues,
-          many.loadValues)) throw 'thread count changes stock or per-pass loads: $fixture';
+          many.loadValues)) {
+          throw 'thread count changes stock or per-pass loads: $fixture';
+        }
         println('FORCE_THREADS ' + Json.print(Object(JsonObject.of([
           new JsonField("fixture", Text(fixture)),
           new JsonField("one", summaryJson(one.summary)),
@@ -230,7 +240,9 @@ class ForceSpeedChecks {
         return;
       }
       var selected = fine;
-      for (i in 0...candidates.length) if (valid[i]) selected = candidates[i];
+      for (i in 0...candidates.length) {
+        if (valid[i]) selected = candidates[i];
+      }
       if (selected == fine) throw "no coarser force tolerance passed the 1 percent peak/mean criterion";
       println('FORCE_SPEED_ACCEPTANCE ' + Json.print(Object(JsonObject.of([
         new JsonField("recommendedToleranceMm", Number(selected)),

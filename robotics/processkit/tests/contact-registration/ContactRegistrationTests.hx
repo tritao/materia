@@ -32,9 +32,10 @@ class ContactRegistrationTests {
       actual.transformPointVec(points[i]))];
   }
   static function close(found:Transform3, expected:Transform3):Void {
-    for (point in [new Vec3(), new Vec3(0.2, -0.1, 0.3), new Vec3(-0.1, 0.2, 0.1)])
+    for (point in [new Vec3(), new Vec3(0.2, -0.1, 0.3), new Vec3(-0.1, 0.2, 0.1)]) {
       check(found.transformPointVec(point).sub(expected.transformPointVec(point)).norm() < 1e-7,
         "Registration recovers the full rigid frame");
+    }
   }
   public static function main():Void {
     ContactSearchTests.run();
@@ -44,21 +45,30 @@ class ContactRegistrationTests {
     ScrewEntryTests.run();
     ScrewEntryPlantTests.run();
     var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0.1, -0.1, 0.7));
-    for (x in [-0.02, 0.0, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var correction = Transform3.from(new Vec3(x, y, 0.01), Quat.fromRollPitchYaw(0.01, -0.015, yaw * Math.PI / 180));
-      var actual = nominal.compose(correction);
-      var result = ContactRegistration.fit(contacts(actual), nominal);
-      check(result.accepted && result.rank == 6, 'Three-face fit is accepted: ${result.reason}');
-      close(result.require(), actual);
-      check(result.maxResidual < 1e-8, "Exact contacts have negligible residual");
+    for (x in [-0.02, 0.0, 0.02]) {
+      for (y in [-0.02, 0.02]) {
+        for (yaw in [-2.0, 2.0]) {
+          var correction = Transform3.from(new Vec3(x, y, 0.01),
+            Quat.fromRollPitchYaw(0.01, -0.015, yaw * Math.PI / 180));
+          var actual = nominal.compose(correction);
+          var result = ContactRegistration.fit(contacts(actual), nominal);
+          check(result.accepted && result.rank == 6, 'Three-face fit is accepted: ${result.reason}');
+          close(result.require(), actual);
+          check(result.maxResidual < 1e-8, "Exact contacts have negligible residual");
+        }
+      }
     }
     // Parking rotates about the chassis, so the distant work origin moves by more than 20 mm.
-    for (x in [-0.02, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var parking = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
-      var observed = parking.inverse().compose(nominal);
-      var result = ContactRegistration.fit(contacts(observed), nominal);
-      check(result.accepted, "Chassis-origin parking uncertainty is recoverable");
-      close(result.require(), observed);
+    for (x in [-0.02, 0.02]) {
+      for (y in [-0.02, 0.02]) {
+        for (yaw in [-2.0, 2.0]) {
+          var parking = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
+          var observed = parking.inverse().compose(nominal);
+          var result = ContactRegistration.fit(contacts(observed), nominal);
+          check(result.accepted, "Chassis-origin parking uncertainty is recoverable");
+          close(result.require(), observed);
+        }
+      }
     }
     var actual = nominal.compose(Transform3.from(new Vec3(0.01, -0.02, 0.01), Quat.fromRollPitchYaw(0, 0, 0.03)));
     var samples = contacts(actual);

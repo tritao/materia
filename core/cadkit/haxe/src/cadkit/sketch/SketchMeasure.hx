@@ -1,10 +1,10 @@
 package cadkit.sketch;
 
 /**
-	A dimension's value measured on solved geometry, as its driving rows define it: a distance between two points,
-	the signed horizontal, vertical and point-to-line distances, a diameter, an arc length, and the signed angle from
-	the first line's direction to the second's. Used for reference dimensions and to find where a dimension edit starts.
-*/
+  A dimension's value measured on solved geometry, as its driving rows define it: a distance between two points,
+  the signed horizontal, vertical and point-to-line distances, a diameter, an arc length, and the signed angle from
+  the first line's direction to the second's. Used for reference dimensions and to find where a dimension edit starts.
+ */
 class SketchMeasure {
   /** The measured value (length unit, or radians), or null when the geometry the constraint names is missing or the wrong kind. */
   public static function value(constraint:SketchConstraint, entities:Map<String, SketchEntity>,

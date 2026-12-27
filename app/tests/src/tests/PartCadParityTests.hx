@@ -891,11 +891,11 @@ class PartCadParityTests {
 
 private class TestAsyncScheduler implements Scheduler {
   final mutex = new Mutex();
-  final queue:Array<Void->Void> = [];
+  final queue:Array<() -> Void> = [];
 
   public function new() {}
 
-  public function schedule(escaping task:Void->Void):Void {
+  public function schedule(escaping task:() -> Void):Void {
     mutex.acquire();
     queue.push(task);
     mutex.release();
@@ -914,7 +914,7 @@ private class TestAsyncScheduler implements Scheduler {
     return ran;
   }
 
-  public function waitUntil(predicate:Void->Bool, timeoutSeconds:Float):Bool {
+  public function waitUntil(predicate:() -> Bool, timeoutSeconds:Float):Bool {
     final deadline = haxeon.platform.app.PlatformClock.now() + timeoutSeconds;
     while (haxeon.platform.app.PlatformClock.now() < deadline) {
       drain();

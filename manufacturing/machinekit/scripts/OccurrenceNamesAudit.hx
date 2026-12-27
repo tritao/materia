@@ -32,7 +32,9 @@ class OccurrenceNamesAudit {
     check("zpp52-workholding", new machinekit.milling.ZppWorkholding(60, 60, false), failures);
     check("cnc-router-belt", new CncRouter(true), failures);
     check("cnc-router-folded-z", new CncRouter(false, true), failures);
-    if (hobber == null) failures.push("Enclosure naming audit has no hobber source");
+    if (hobber == null) {
+      failures.push("Enclosure naming audit has no hobber source");
+    }
     else {
       try check("hobber-enclosure", HobberEnclosurePreview.cell(hobber).assembly, failures)
       catch (error:Exception) failures.push("hobber-enclosure construction: " + '$error');

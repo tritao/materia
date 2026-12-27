@@ -25,17 +25,21 @@ class ErrorBudget {
   public final relativeTolerance:Float;
   public final absoluteTolerance:Float;
   public function new(sources:Array<BudgetSource>,
-      run:Array<String>->GearMeasurement,
+      run:(Array<String>) -> GearMeasurement,
       relativeTolerance:Float = 0.25,
       absoluteTolerance:Float = 0.1) {
     if (!Math.isFinite(relativeTolerance) || relativeTolerance < 0
-      || !Math.isFinite(absoluteTolerance) || absoluteTolerance < 0) throw "invalid error-budget tolerance";
+      || !Math.isFinite(absoluteTolerance) || absoluteTolerance < 0) {
+      throw "invalid error-budget tolerance";
+    }
     this.relativeTolerance = relativeTolerance;
     this.absoluteTolerance = absoluteTolerance;
     var ids:Array<String> = [];
     for (source in sources) {
       if (source.id == null
-        || source.id == "" || ids.indexOf(source.id) >= 0) throw "duplicate/empty budget source";
+        || source.id == "" || ids.contains(source.id)) {
+        throw "duplicate/empty budget source";
+      }
       ids.push(source.id);
     }
     baseline = run([]);
@@ -66,7 +70,9 @@ class ErrorBudget {
         individual = [for (row in contributions) trace(row.measurement,
           channel)];
       if (all.length != b.length || b.length == 0) throw 'incomplete budget channel $channel';
-      for (values in individual) if (values.length != b.length) throw 'inconsistent budget sampling $channel';
+      for (values in individual) {
+        if (values.length != b.length) throw 'inconsistent budget sampling $channel';
+      }
       var residual = 0.0, scale = 0.0;
       for (i in 0...b.length) {
         var sum = 0.0, envelope = 0.0;
@@ -84,24 +90,36 @@ class ErrorBudget {
       }
     }
     for (measured in [baseline,
-      combined]) for (warning in measured.warnings.concat(measured.extrapolation)) if (warnings.indexOf(warning)
-      < 0) warnings.push(warning);
+      combined]) {
+      for (warning in measured.warnings.concat(measured.extrapolation)) {
+        if (!warnings.contains(warning))
+          warnings.push(warning);
+      }
+    }
   }
   static function trace(m:GearMeasurement, channel:String):Array<Float> {
     var out:Array<Float> = [];
     switch channel {
       case "profile":
-        for (t in m.profiles) for (v in t.filtered) out.push(v);
+        for (t in m.profiles) {
+          for (v in t.filtered) out.push(v);
+        }
       case "lead":
-        for (t in m.helices) for (v in t.filtered) out.push(v);
+        for (t in m.helices) {
+          for (v in t.filtered) out.push(v);
+        }
       case "pitch":
-        for (flank in m.cumulativePitch) for (v in flank) out.push(v);
+        for (flank in m.cumulativePitch) {
+          for (v in flank) out.push(v);
+        }
       case "runout":
         for (v in m.radialMeasurements) out.push(v * 1000);
       case _:
         throw "unknown budget channel";
     }
-    for (v in out) if (!Math.isFinite(v)) throw "non-finite budget trace";
+    for (v in out) {
+      if (!Math.isFinite(v)) throw "non-finite budget trace";
+    }
     return out;
   }
   public function report():String {
@@ -111,7 +129,9 @@ class ErrorBudget {
     std.Comparison.sort(keys);
     for (key in keys) {
       var id = dominant.get(key), part = "none";
-      for (row in contributions) if (row.source.id == id) part = row.source.part;
+      for (row in contributions) {
+        if (row.source.id == id) part = row.source.part;
+      }
       lines.push('$key: baseline ${baseline.value(key)} um; all ${combined.value(key)} um; dominant $part ($id)');
       for (row in contributions)
         lines.push('  ${row.source.id}: delta ${row.delta.get(key)} um; ${row.source.part}; ${row.source.basis}');

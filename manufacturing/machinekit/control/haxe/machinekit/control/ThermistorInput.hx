@@ -27,8 +27,12 @@ class ThermistorInput extends MachineComponent {
   public final height:Float;
 
   public function new(pullupOhm:Float, reference:DcVoltage, channels:Int, width:Float, depth:Float, height:Float) {
-    for (value in [pullupOhm, width, depth, height]) if (!Math.isFinite(value)
-      || value <= 0) throw "Thermistor front-end resistance and dimensions must be finite and positive";
+    for (value in [pullupOhm, width, depth, height]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw "Thermistor front-end resistance and dimensions must be finite and positive";
+      }
+    }
     if (channels < 1 || channels > 64) throw "Thermistor front end needs 1 to 64 channels";
     super('THERMISTOR-INPUT-$channels',
       "Controller thermistor ADC front end (assumed ideal reference and envelope)",
@@ -42,13 +46,15 @@ class ThermistorInput extends MachineComponent {
     if (isExactly(ThermistorInput))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    for (slot in 0...channels) addPort({
-      name: inputName(slot),
-      kind: Signal,
-      role: Consumer,
-      iface: Unspecified,
-      required: true
-    });
+    for (slot in 0...channels) {
+      addPort({
+        name: inputName(slot),
+        kind: Signal,
+        role: Consumer,
+        iface: Unspecified,
+        required: true
+      });
+    }
   }
 
   public function inputName(slot:Int):String {
@@ -62,7 +68,9 @@ class ThermistorInput extends MachineComponent {
   }
   public function resistance(volts:Float):Float {
     if (!Math.isFinite(volts)
-      || volts <= 0 || volts >= reference.volts()) throw "NTC voltage must lie strictly between the reference rails";
+      || volts <= 0 || volts >= reference.volts()) {
+      throw "NTC voltage must lie strictly between the reference rails";
+    }
     return pullupOhm * volts / (reference.volts() - volts);
   }
   public static function recipeType():ComponentType {

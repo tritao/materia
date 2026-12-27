@@ -36,22 +36,26 @@ class SceneSourceMaps {
   public static function decodeNavigation(raw:JsonValue):Array<SceneNavigation> return decodeNavigationJson(raw);
 
   static function jsonFields(raw:Null<JsonValue>, names:Array<String>):JsonObject {
-    var obj = raw == null ? null : raw.asObject();
+    var obj = raw?.asObject();
     if (obj == null) throw "Invalid scene source record";
-    for (entry in obj) if (names.indexOf(entry.name) < 0) throw "Unknown scene source field: " + entry.name;
-    for (name in names) if (!obj.has(name)) throw "Missing scene source field: " + name;
+    for (entry in obj) {
+      if (!names.contains(entry.name)) throw "Unknown scene source field: " + entry.name;
+    }
+    for (name in names) {
+      if (!obj.has(name)) throw "Missing scene source field: " + name;
+    }
     return obj;
   }
 
   static function jsonArray(raw:Null<JsonValue>):Array<JsonValue> {
-    var values = raw == null ? null : raw.asList();
+    var values = raw?.asList();
     if (values == null) throw "Scene source field must be an array";
     if (values.length > 100000) throw "Scene source array is too large";
     return values;
   }
 
   static function jsonString(raw:Null<JsonValue>):String {
-    var value = raw == null ? null : raw.asText();
+    var value = raw?.asText();
     if (value == null) throw "Scene source field must be text";
     text(value);
     return value;
@@ -127,10 +131,14 @@ class SceneSourceMaps {
     var seen = new Map<String, Bool>();
     for (member in map.members) {
       if (!occurrences.exists(member.occurrence)
-        || seen.exists(member.occurrence)) throw "Invalid source member: " + member.occurrence;
+        || seen.exists(member.occurrence)) {
+        throw "Invalid source member: " + member.occurrence;
+      }
       seen.set(member.occurrence, true);
       if ((member.sources.length
-        == 0) != member.shared) throw "Source member needs source IDs or shared-hardware declaration";
+        == 0) != member.shared) {
+        throw "Source member needs source IDs or shared-hardware declaration";
+      }
       var ids = new Map<String, Bool>();
       for (id in member.sources) {
         if (!sources.exists(id) || ids.exists(id)) throw "Invalid member source: " + id;
@@ -139,14 +147,18 @@ class SceneSourceMaps {
     }
   }
   public static function tooling(map:SceneSourceMap, id:String):Array<String> return [for (member in map.members)
-    if (member.sources.indexOf(id) >= 0) member.occurrence];
+    if (member.sources.contains(id)) member.occurrence];
   public static function sources(map:SceneSourceMap, id:String):ReadonlyArray<String> {
-    for (member in map.members) if (member.occurrence == id) return member.sources;
+    for (member in map.members) {
+      if (member.occurrence == id) return member.sources;
+    }
     return [];
   }
   public static function text(value:String):Void {
     if (value == null || value.trim() == "" || value.byteLength() > 4096) throw "Invalid scene source text";
     final bytes = value.utf8Bytes();
-    for (index in 0...bytes.length) if (bytes.get(index) == 0) throw "Invalid scene source text";
+    for (index in 0...bytes.length) {
+      if (bytes.get(index) == 0) throw "Invalid scene source text";
+    }
   }
 }

@@ -23,7 +23,7 @@ class BendingReachStroke {
     this.wristSine = wristSine;
     this.joints = [for (q in joints) q.copy()];
     if (opening != null && opening.length != joints[0].length) throw "Opening configuration has the wrong joint count";
-    this.opening = opening == null ? null : opening.copy();
+    this.opening = opening?.copy();
   }
 
   public function samples():Array<Array<Float>> return [for (q in joints) q.copy()];

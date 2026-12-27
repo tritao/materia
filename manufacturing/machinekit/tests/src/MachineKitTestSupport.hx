@@ -27,7 +27,7 @@ class MachineKitTestSupport {
       action();
     } catch (error:Exception) {
       var message = '$error';
-      check(message.indexOf(fragment) >= 0, 'unexpected error "$message"');
+      check(message.contains(fragment), 'unexpected error "$message"');
       return;
     }
     throw 'expected an error containing "$fragment"';

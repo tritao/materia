@@ -61,8 +61,11 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 @:test function closingStripsKeepTheFinishedArea():Void {
   function area(plan:Plan, id:String):Float {
     var sum = 0.0;
-    for (run in new ResolvedFraming(plan.building).walls) for (p in run.sheathing)
-      if (p.source?.id == id) sum += p.area() / 1e6;
+    for (run in new ResolvedFraming(plan.building).walls) {
+      for (p in run.sheathing) {
+        if (p.source?.id == id) sum += p.area() / 1e6;
+      }
+    }
     return sum;
   }
   final before = HouseFiles.load("housing-t2.hxon"), after = house(change).unwrap();
@@ -101,15 +104,17 @@ function carried(p:ShopPanel):String return new LorryLimits().carry(p.length, p.
 }
 
 @:test function insideStaysOpenAtFixings():Void {
-  for (run in new ResolvedFraming(house(change).unwrap().building).walls) for (p in run.sheathing) {
-    final layer = p.source, c = p.component;
-    if (layer == null || (layer.id != "cb1" && layer.id != "cb5") || !p.inWorkshop()) continue;
-    Expect.that(c.base >= 600 - 0.001 && c.base + c.height <= 2800.001);
-    // Every inside wall is fixed through this one, as well as the walls at both ends.
-    for (node in run.junctions) {
-      final at = (run.wall.vertical ? node.y - run.wall.y : node.x - run.wall.x) - run.wall.startTrim;
-      final x = Math.max(0, Math.min(run.wall.span(), at));
-      Expect.that(c.along + c.width <= x - 299.999 || c.along >= x + 299.999);
+  for (run in new ResolvedFraming(house(change).unwrap().building).walls) {
+    for (p in run.sheathing) {
+      final layer = p.source, c = p.component;
+      if (layer == null || (layer.id != "cb1" && layer.id != "cb5") || !p.inWorkshop()) continue;
+      Expect.that(c.base >= 600 - 0.001 && c.base + c.height <= 2800.001);
+      // Every inside wall is fixed through this one, as well as the walls at both ends.
+      for (node in run.junctions) {
+        final at = (run.wall.vertical ? node.y - run.wall.y : node.x - run.wall.x) - run.wall.startTrim;
+        final x = Math.max(0, Math.min(run.wall.span(), at));
+        Expect.that(c.along + c.width <= x - 299.999 || c.along >= x + 299.999);
+      }
     }
   }
 }

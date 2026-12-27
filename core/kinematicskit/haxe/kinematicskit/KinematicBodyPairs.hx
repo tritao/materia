@@ -51,18 +51,26 @@ class KinematicBodyPairs {
         coupleWith(model.dofJoint[model.jointTermDof[term]]);
       }
     }
-    for (a in 0...count) for (b in a + 1...count) {
-      if (group[a] == group[b]) {
-        mark(a, b, Rigid);
-        continue;
+    for (a in 0...count) {
+      for (b in a + 1...count) {
+        if (group[a] == group[b]) {
+          mark(a, b, Rigid);
+          continue;
+        }
+        for (link in groupAdjacent) {
+          if (sameGroups(link, group[a], group[b])) mark(a, b, Adjacent);
+        }
+        for (link in groupClosure) {
+          if (sameGroups(link, group[a], group[b])) mark(a, b, Closure);
+        }
       }
-      for (link in groupAdjacent) if (sameGroups(link, group[a], group[b])) mark(a, b, Adjacent);
-      for (link in groupClosure) if (sameGroups(link, group[a], group[b])) mark(a, b, Closure);
     }
     var pairs:Array<BodyPair> = [];
-    for (a in 0...count) for (b in a + 1...count) {
-      var kind = relation[a * count + b];
-      if (kind != null) pairs.push(new BodyPair(a, b, kind));
+    for (a in 0...count) {
+      for (b in a + 1...count) {
+        var kind = relation[a * count + b];
+        if (kind != null) pairs.push(new BodyPair(a, b, kind));
+      }
     }
     return pairs;
   }

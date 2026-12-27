@@ -32,7 +32,9 @@ class PneumaticPartTests {
       for (i in 0...bores.length) {
         var cylinder = new PneumaticCylinder(family, bores[i], 100, 300);
         if (Math.abs(cylinder.extendForce(600000) - advance[i]) > 0.6 || Math.abs(cylinder.retractForce(600000)
-          - retract[i]) > 0.6) throw '$family bore ${bores[i]} disagrees with reference force table';
+          - retract[i]) > 0.6) {
+          throw '$family bore ${bores[i]} disagrees with reference force table';
+        }
         var recipe = cylinder.componentType();
         if (recipe == null) throw "Cylinder recipe is missing";
         var rebuilt = recipe.create(cylinder.values()).cylinderSpec();
@@ -42,7 +44,9 @@ class PneumaticPartTests {
     }
     var valve = new SolenoidValve(false, false);
     if (valve.routesToA(false,
-      false, true) || !valve.routesToA(true, false, false)) throw "Spring-return valve routing";
+      false, true) || !valve.routesToA(true, false, false)) {
+      throw "Spring-return valve routing";
+    }
     var latched = new SolenoidValve(true, true);
     if (!latched.routesToA(false, false, true) || latched.routesToA(false, false, false) || !latched.routesToA(true,
       false,
@@ -50,7 +54,9 @@ class PneumaticPartTests {
       true,
       true) || !latched.routesToA(true,
       true,
-      true)) throw "Double-solenoid valve latching";
+      true)) {
+      throw "Double-solenoid valve latching";
+    }
     var loadValve = new SolenoidValve(true, true, true);
     var loadRecipe = loadValve.componentType();
     if (loadRecipe == null) throw "Load valve has no recipe";
@@ -70,7 +76,9 @@ class PneumaticPartTests {
     var hoseCollision = CollisionHullFacet.of(routedHose);
     if (hoseCollision == null
       || hoseCollision.hulls.length != 2 || hoseCollision.hulls[0].length != 72 || hoseCollision.hulls[1].length
-      != 72) throw "Routed-hose collision geometry must retain one convex capsule per straight segment";
+      != 72) {
+      throw "Routed-hose collision geometry must retain one convex capsule per straight segment";
+    }
     var assembly = new MachineAssembly();
     assembly.addComponent("supply", new AirSupply());
     assembly.addComponent("valve", valve);
@@ -89,12 +97,16 @@ class PneumaticPartTests {
     assembly.connectPorts("retractHose", "valve", "B", "cylinder", "B", hose);
     var upstream = assembly.upstream("cylinder", "A");
     if (upstream.port.instanceId != "supply"
-      || upstream.port.portName != "air") throw "Cylinder pressure does not trace to supply";
+      || upstream.port.portName != "air") {
+      throw "Cylinder pressure does not trace to supply";
+    }
     close(assembly.fluidPressure("cylinder", "A"), 600000, "pressure traced through valve");
     close(assembly.fluidPressure("cylinder", "B"), 600000, "pressure traced through second hose");
     var lines = assembly.billOfMaterials().lines();
     var quantity = 0.0;
-    for (line in lines) if (line.partNumber == hose.partNumber) quantity += line.quantity;
+    for (line in lines) {
+      if (line.partNumber == hose.partNumber) quantity += line.quantity;
+    }
     close(quantity, 4, "connected hoses enter BOM");
     MachineAssemblyDescriptionTests.roundTrip(assembly, "pneumatic service", false);
 
@@ -127,7 +139,9 @@ class PneumaticPartTests {
     bound.addTo(model, "");
     var definition = model.definition("pneumatic-fixture");
     if (definition.schemaVersion != materia.assembly.AssemblyDefinitionCodec.VERSION || definition.actuators == null
-      || definition.actuators.length != 1) throw "Process actuator did not produce the process-format drive";
+      || definition.actuators.length != 1) {
+      throw "Process actuator did not produce the process-format drive";
+    }
     var drive = definition.actuators[0];
     var cyl = drive.cylinder;
     var normallyToA = cyl == null ? true : switch cyl.control {
@@ -136,7 +150,9 @@ class PneumaticPartTests {
     };
     if (drive.drive != "cylinder" || cyl == null || cyl.channelA != "valve/coilA"
       || cyl.channelB != null || normallyToA || cyl.extendSign
-      != 1) throw "Derived cylinder process binding has wrong valve channels or direction";
+      != 1) {
+      throw "Derived cylinder process binding has wrong valve channels or direction";
+    }
     close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
     close(drive.maxRate, 300, "bound cylinder speed");
     var millingRegistry = machinekit.milling.MillingComponents.registry();
@@ -150,7 +166,9 @@ class PneumaticPartTests {
     var persisted = restored.describe().machine;
     if (persisted.cylinders == null
       || persisted.cylinders.length != 1 || persisted.sensors == null || persisted.sensors.length != 1
-      || persisted.sensors[0].id != "door-open") throw "Assembly document lost cylinder or switch bindings";
+      || persisted.sensors[0].id != "door-open") {
+      throw "Assembly document lost cylinder or switch bindings";
+    }
     reopened.close();
     document.close();
 
@@ -185,7 +203,9 @@ class PneumaticPartTests {
       case _: false;
     };
     if (crossedDrive == null || crossedDrive.channelA != "valve/coilB" || crossedDrive.channelB != "valve/coilA"
-      || !crossedNormallyToA) throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
+      || !crossedNormallyToA) {
+      throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
+    }
 
     var failed = false;
     try new PneumaticCylinder("ISO6432", 32, 100, 300) catch (_:Exception) failed = true;

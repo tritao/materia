@@ -14,8 +14,11 @@ class OpeningAlignment {
     return input.level.exists(l -> l.openingAlign.length > 0);
 
   public static function find(plan:Plan, target:String):Null<OpeningAlignmentInput> {
-    for (level in plan.binding.value.level) for (link in level.openingAlign)
-      if (link.target == target) return link;
+    for (level in plan.binding.value.level) {
+      for (link in level.openingAlign) {
+        if (link.target == target) return link;
+      }
+    }
     return null;
   }
 
@@ -29,20 +32,25 @@ class OpeningAlignment {
   }
 
   public static function captureGap(plan:Plan, target:String, driver:String):Result<Plan, String> {
-    for (level in plan.levels) for (wall in level.walls) {
-      final a = wall.openings.find(cut -> cut.id == driver);
-      final b = wall.openings.find(cut -> cut.id == target);
-      if (a != null && b != null) return gap(plan, target, driver, b.along - a.along - a.width);
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        final a = wall.openings.find(cut -> cut.id == driver);
+        final b = wall.openings.find(cut -> cut.id == target);
+        if (a != null && b != null) return gap(plan, target, driver, b.along - a.along - a.width);
+      }
     }
     return Err("Choose openings on one wall");
   }
 
   public static function gap(plan:Plan, target:String, driver:String, mm:Float):Result<Plan, String> {
     if (!Math.isFinite(mm) || mm < 0 || mm > 2147483647.0
-      || mm != Math.fround(mm)) return Err("Enter a whole millimetre gap");
+      || mm != Math.fround(mm)) {
+      return Err("Enter a whole millimetre gap");
+    }
     if (!plan.levels.exists(l -> l.walls.exists(w -> w.openings.exists(o -> o.id == target)
-      && w.openings.exists(o -> o.id == driver))))
+      && w.openings.exists(o -> o.id == driver)))) {
       return Err("Choose openings on one wall");
+    }
     final existing = find(plan, target);
     if (existing != null) {
       if (!isGap(existing, driver)) return Err('Release the existing driver of #$target first');
@@ -80,7 +88,9 @@ class OpeningAlignment {
         if (block == null) return Err("Missing opening alignment");
         binding = try binding.restructure([Rename(block, 0, side)]);
       }
-    } else return insert(plan, target, driver, side, "", 0);
+    } else {
+      return insert(plan, target, driver, side, "", 0);
+    }
     return binding == plan.binding ? Ok(plan) : plan.edited(binding);
   }
 
@@ -100,26 +110,34 @@ class OpeningAlignment {
   internal static function resolve(input:BuildingInput, hosts:Map<String, Array<Wall>>,
       solver:Null<OpeningConstraints>):Result<Void, String> {
     final locations = new Map<String, Location>();
-    for (level => walls in hosts) for (wall in walls) for (i in 0...wall.openings.length)
-      locations.set(wall.openings[i].id, {level: level, wall: wall, index: i});
+    for (level => walls in hosts) {
+      for (wall in walls) {
+        for (i in 0...wall.openings.length)
+          locations.set(wall.openings[i].id, {level: level, wall: wall, index: i});
+      }
+    }
     final links:Array<DrivingDimension> = [];
-    for (level in input.level) for (link in level.openingAlign) {
-      final id = try Plan.identity(link.header);
-      final source = locations.get(link.driver), target = locations.get(link.target);
-      if (source == null || target == null || target.level != level.header.id)
-        return Err('Check opening alignment #${link.target} to #${link.driver}. Unlink before deleting either opening');
-      if (target.wall.vertical != source.wall.vertical) return Err("Choose parallel walls");
-      if (target.level == source.level
-        && (target.wall.id != source.wall.id || !isGap(link, link.driver) || link.offset.amount < 0))
-        return Err("On one storey choose a non-negative gap between jambs on the same wall");
-      if (level.openingArray.exists(a -> a.members.contains(link.target))
-        || level.lock.exists(l -> l.target == link.target && l.header.labels[0] != "opening"))
-        return Err('Release the position lock or array on #${link.target} first');
-      final features = ["start", "centre", "end"];
-      final side = link.header.labels[0];
-      if (!features.contains(side) || !features.contains(driverSide(link))) return Err("Choose start, centre or end");
-      links.push(new DrivingDimension(id, new DimensionReference(link.driver, driverSide(link), link.driver),
-        new DimensionReference(link.target, side, link.target), link.offset.amount));
+    for (level in input.level) {
+      for (link in level.openingAlign) {
+        final id = try Plan.identity(link.header);
+        final source = locations.get(link.driver), target = locations.get(link.target);
+        if (source == null || target == null || target.level != level.header.id)
+          return Err('Check opening alignment #${link.target} to #${link.driver}. Unlink before deleting either opening');
+        if (target.wall.vertical != source.wall.vertical) return Err("Choose parallel walls");
+        if (target.level == source.level
+          && (target.wall.id != source.wall.id || !isGap(link, link.driver) || link.offset.amount < 0)) {
+          return Err("On one storey choose a non-negative gap between jambs on the same wall");
+        }
+        if (level.openingArray.exists(a -> a.members.contains(link.target))
+          || level.lock.exists(l -> l.target == link.target && l.header.labels[0] != "opening")) {
+          return Err('Release the position lock or array on #${link.target} first');
+        }
+        final features = ["start", "centre", "end"];
+        final side = link.header.labels[0];
+        if (!features.contains(side) || !features.contains(driverSide(link))) return Err("Choose start, centre or end");
+        links.push(new DrivingDimension(id, new DimensionReference(link.driver, driverSide(link), link.driver),
+          new DimensionReference(link.target, side, link.target), link.offset.amount));
+      }
     }
     for (step in try DrivingDimension.ordered(links)) {
       final source = locations.get(step.driver.objectId), target = locations.get(step.target.objectId);

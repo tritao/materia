@@ -14,7 +14,7 @@ import std.collections.ReadonlyArray;
 
 /** Draws a sketch's constraint glyphs and dimensions (see `SketchAnnotations`) over the canvas. */
 class SketchAnnotationPainter implements std.Disposable {
-  static inline var MAX_LAYOUTS = 256;
+  static inline final MAX_LAYOUTS = 256;
   static final DIMENSION_COLOR = Color.rgba(0.12, 0.32, 0.72, 1.0);
   static final REFERENCE_COLOR = Color.rgba(0.42, 0.45, 0.5, 1.0);
   static final GLYPH_COLOR = Color.rgba(0.2, 0.2, 0.24, 1.0);
@@ -144,7 +144,7 @@ class SketchAnnotationPainter implements std.Disposable {
           var rect = pill(canvas, item.label, at.x, at.y,
             item.inactive ? INACTIVE_COLOR : item.reference ? REFERENCE_COLOR : DIMENSION_COLOR,
             item.inactive ? "off" : item.reference ? "ref" : "dim",
-            selected != null && selected.indexOf(item.constraintId) >= 0, true);
+            selected != null && selected.contains(item.constraintId), true);
           addHit(item.constraintId, rect, true);
         }
       } else if (item.glyph == "o") {
@@ -152,7 +152,7 @@ class SketchAnnotationPainter implements std.Disposable {
       } else {
         var rect = pill(canvas, displayGlyph(item.glyph), at.x + 12.0 + item.slot * 20.0, at.y - 12.0,
           item.inactive ? INACTIVE_COLOR : GLYPH_COLOR, item.inactive ? "off" : "glyph",
-          selected != null && selected.indexOf(item.constraintId) >= 0);
+          selected != null && selected.contains(item.constraintId));
         addHit(item.constraintId, rect, false);
       }
     }
@@ -176,7 +176,9 @@ class SketchAnnotationPainter implements std.Disposable {
           if (!hitDimensions[i]) continue;
           final other = hitRects[i];
           if (x + width / 2 + 4 <= other.x || x - width / 2 >= other.x + other.width + 4
-            || y + height / 2 + 4 <= other.y || y - height / 2 >= other.y + other.height + 4) continue;
+            || y + height / 2 + 4 <= other.y || y - height / 2 >= other.y + other.height + 4) {
+            continue;
+          }
           y = other.y + other.height + 5 + height / 2;
           moved = true;
         }
@@ -188,9 +190,10 @@ class SketchAnnotationPainter implements std.Disposable {
       }
     }
     var rect = new Rect(x - width / 2, y - height / 2, width, height);
-    if (outlined)
+    if (outlined) {
       canvas.fillRoundedRect(new Rect(rect.x - 1.5, rect.y - 1.5, rect.width + 3.0, rect.height + 3.0), 5.0,
         DIMENSION_COLOR);
+    }
     canvas.fillRoundedRect(rect, 4.0, PILL);
     canvas.drawText(shaped, x - ink / 2, y - size.height / 2);
     return rect;

@@ -39,11 +39,11 @@ private class PinEvaluator implements DefinitionEvaluator {
 }
 
 /**
-	Mates on faces instead of connectors (plan C4.4): a pin seated on a
-	plate's top face and in its bore, through geometric connectors that a
-	document keeps as topology fingerprints and frames again from the current
-	geometry, so the pin follows the bore when the plate is edited.
-*/
+  Mates on faces instead of connectors (plan C4.4): a pin seated on a
+  plate's top face and in its bore, through geometric connectors that a
+  document keeps as topology fingerprints and frames again from the current
+  geometry, so the pin follows the bore when the plate is edited.
+ */
 class GeometricConnectorSmoke {
   public static function run():Void {
     checkEdgeAnchors();
@@ -110,8 +110,10 @@ class GeometricConnectorSmoke {
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null
-        && '${id.value}' == "spare") cast(element, cadkit.parametric.InstanceElement).setOverride("width",
-        70);
+        && '${id.value}' == "spare") {
+        cast(element, cadkit.parametric.InstanceElement).setOverride("width",
+          70);
+      }
     }
     check(diagnosticCode(() -> AssemblyDocuments.reframe(spareRoot)) == "assembly.instance-dependent",
       "occurrences that place a connector differently are reported");
@@ -178,7 +180,7 @@ class GeometricConnectorSmoke {
     document.close();
   }
 
-  static function diagnosticCode(action:Void->Void):String {
+  static function diagnosticCode(action:() -> Void):String {
     try action() catch (error:cadkit.parametric.AssemblyDocuments.AssemblyDocumentDiagnostic) return error.code;
     return "";
   }
@@ -219,8 +221,8 @@ class GeometricConnectorSmoke {
   }
 
   /**
-		Edge fingerprints save their midpoint anchor and resolve to the same edge.
-	*/
+    Edge fingerprints save their midpoint anchor and resolve to the same edge.
+   */
   static function checkEdgeAnchors():Void {
     var box = Shape.box(30, 20, 10);
     for (index in [0, 5, 11]) {
@@ -292,7 +294,7 @@ class GeometricConnectorSmoke {
     var tool = Shape.cylinder(5, 12), placed = tool.translate(Geometry.vec3(10, 20, -1)), twoBores = wide.cut(placed);
     var state = "";
     try GeometricConnectors.frame(twoBores,
-      bore) catch (error:cadkit.parametric.GeometricConnectors.GeometricConnectorError) state = error.code;
+      bore) catch (error:GeometricConnectorError) state = error.code;
     check(state == "ambiguous", 'two bores like it make it ambiguous: "$state"');
     for (shape in [narrow, wide, tool, placed, twoBores]) shape.close();
   }

@@ -17,8 +17,10 @@ class SheetGrip {
 
   public function new(wall:Int, center:Vec2, faceA:Bool, rotation:Float = 0) {
     if (wall <= 0) throw new SheetDiagnosis("press.grip", "A grip needs an authored wall and finite local center");
-    if (!Math.isFinite(rotation)) throw new SheetDiagnosis("press.grip-rotation",
-      "Grip rotation must be finite radians");
+    if (!Math.isFinite(rotation)) {
+      throw new SheetDiagnosis("press.grip-rotation",
+        "Grip rotation must be finite radians");
+    }
     this.wall = wall;
     this.center = center;
     this.faceA = faceA;

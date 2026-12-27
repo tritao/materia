@@ -38,8 +38,10 @@ class DxfSurvey {
 
   public function new(path:String, recipe:Null<DxfImportInput>) {
     file = path.replace("\\", "/").split("/").pop() ?? "";
-    if (recipe != null) for (entry in recipe.dxfLayer)
-      layer(entry.header.labels[0], entry.role);
+    if (recipe != null) {
+      for (entry in recipe.dxfLayer)
+        layer(entry.header.labels[0], entry.role);
+    }
   }
 
   function layer(name:String, role:String):DxfLayer {
@@ -112,11 +114,13 @@ class DxfSurvey {
       if ((item.role == "points" ? item.points : item.lines) == 0)
         return Err("Missing matching entities on " + item.name + ". Remap or ignore this layer.");
     }
-    for (spot in spots) if (spot.layer.role == "points") {
-      if (spot.row.contains("")) return Err("Missing DXF point coordinates at line " + spot.line);
-      if (data.rows.length >= 2000) return Err("Import at most 2000 survey points");
-      data.rows.push(spot.row);
-      data.lines.push(spot.line);
+    for (spot in spots) {
+      if (spot.layer.role == "points") {
+        if (spot.row.contains("")) return Err("Missing DXF point coordinates at line " + spot.line);
+        if (data.rows.length >= 2000) return Err("Import at most 2000 survey points");
+        data.rows.push(spot.row);
+        data.lines.push(spot.line);
+      }
     }
     for (path in paths) {
       final role = path.layer.role;
@@ -128,8 +132,10 @@ class DxfSurvey {
       if (vertices.length < (closed ? 3 : 2)) return Err("Incomplete polyline on " + path.layer.name);
       if (role == "contours") {
         final height = try Survey.decimal(vertices[0][3], 1);
-        for (v in vertices) if ((try Survey.decimal(v[3], 1)) != height)
-          return Err("Contour changes elevation on " + path.layer.name + ". Choose breaklines instead.");
+        for (v in vertices) {
+          if ((try Survey.decimal(v[3], 1)) != height)
+            return Err("Contour changes elevation on " + path.layer.name + ". Choose breaklines instead.");
+        }
         if (closed) vertices.push(vertices[0]);
       }
       data.paths.push({outer: role == "boundary", hole: false, vertices: vertices});

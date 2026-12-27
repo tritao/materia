@@ -37,7 +37,7 @@ private class HardwareProtocolScript implements OpenProtocolTransport {
     if (closed) throw "Scripted controller closed";
     if (replies.length == 0) return Bytes.alloc(0);
     var value = replies.shift();
-    return value == null ? Bytes.alloc(0) : value;
+    return value ?? Bytes.alloc(0);
   }
   public function close():Void closed = true;
 }
@@ -124,7 +124,7 @@ class ScrewHardwareTests {
     count++;
     if (!value) throw message;
   }
-  static function rejects(f:Void->Void):Void {
+  static function rejects(f:() -> Void):Void {
     var refused = false;
     try f() catch (_:Exception) refused = true;
     check(refused, "Unsafe hardware output must be refused");
@@ -147,7 +147,7 @@ class ScrewHardwareTests {
     Int64.ofInt(0),
     Int64.ofInt(0),
     0);
-  static function await(test:Void->Bool, message:String):Void {
+  static function await(test:() -> Bool, message:String):Void {
     var deadline = std.time.Clock.unixTime() + 2;
     while (!test() && std.time.Clock.unixTime() < deadline) std.time.Clock.sleep(0.002);
     check(test(), message);
@@ -294,7 +294,7 @@ class ScrewHardwareTests {
     try {
       OpenProtocolClient.connect("", 0, -1);
     } catch (error:Exception) timeout = '$error';
-    check(timeout.indexOf("response timeout") >= 0, "Invalid response timeout is rejected before the TCP constructor");
+    check(timeout.contains("response timeout"), "Invalid response timeout is rejected before the TCP constructor");
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
     blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
       RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE,
@@ -310,9 +310,11 @@ class ScrewHardwareTests {
       0,
       [0, 0, 0],
       [0, 0, 0, 1]));
-    for (name in ["start", "reverse", "vacuum"]) blueprint.addChannel(new ProcessChannelDeclaration(name,
-      Digital(false),
-      name == "vacuum"));
+    for (name in ["start", "reverse", "vacuum"]) {
+      blueprint.addChannel(new ProcessChannelDeclaration(name,
+        Digital(false),
+        name == "vacuum"));
+    }
     blueprint.addChannel(new ProcessChannelDeclaration("program", Analog(0)));
     var runtime = RobotRuntime.create(blueprint);
     runtime.start();

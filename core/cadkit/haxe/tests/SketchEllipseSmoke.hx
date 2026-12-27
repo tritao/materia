@@ -17,9 +17,9 @@ import cadkit.sketch.edit.SketchToolHarness;
 import cadkit.sketch.edit.SketchTransforms;
 
 /**
-	ellipses and elliptic arcs as solver entities. An ellipse is a centre, the end of its major semi-axis
-	and a minor radius. This checks that the constraints mean what they say once solved; the Jacobians are checked by `SketchJacobianSmoke`.
-*/
+  ellipses and elliptic arcs as solver entities. An ellipse is a centre, the end of its major semi-axis
+  and a minor radius. This checks that the constraints mean what they say once solved; the Jacobians are checked by `SketchJacobianSmoke`.
+ */
 class SketchEllipseSmoke {
   public static function run():Void {
     pointsOnEllipses();
@@ -182,10 +182,16 @@ class SketchEllipseSmoke {
       "s"));
     half.addConstraint(SketchConstraint.fixed("fs", "s")).addConstraint(SketchConstraint.fixed("ft", "t"));
     var halfSketch = new ConstrainedSketch();
-    for (point in half.points()) if (point.id != "m") halfSketch.addPoint(point);
+    for (point in half.points()) {
+      if (point.id != "m") halfSketch.addPoint(point);
+    }
     halfSketch.addPoint(new SketchPoint("m", 5, 0));
-    for (entity in half.entities()) if (entity.id != "e") halfSketch.addEntity(entity);
-    for (constraint in half.constraints()) if (constraint.id != "minor") halfSketch.addConstraint(constraint);
+    for (entity in half.entities()) {
+      if (entity.id != "e") halfSketch.addEntity(entity);
+    }
+    for (constraint in half.constraints()) {
+      if (constraint.id != "minor") halfSketch.addConstraint(constraint);
+    }
     var halfSolved = solve(halfSketch);
     var halfFace = SketchProfile.build(halfSketch, halfSolved);
     near(halfFace.shape.area(), Math.PI * 15 / 2, "half an ellipse", 1e-5);
@@ -212,9 +218,10 @@ class SketchEllipseSmoke {
       && Math.abs(preview.ellipses[3] - 2) < 1e-9, "the preview ellipse: " + preview.ellipses);
     harness.click(4, 3);
     var found:Null<SketchEntity> = null;
-    for (entity in editor.sketch().entities())
+    for (entity in editor.sketch().entities()) {
       if (entity.kind == "ellipse")
         found = entity;
+    }
     check(found != null, "an ellipse was made");
     var solved = solvedOf(editor);
     var ellipse:SketchEntity = found ?? throw new Exception("Missing ellipse");
@@ -290,9 +297,10 @@ class SketchEllipseSmoke {
     // Trimmed by the line x = 0 (which cuts it at (0, 2) and (0, -2)): the right part goes, and what is left is an elliptic arc of the same ellipse.
     check(SketchOperations.trim(trimmed, 2.8284271247, 1.4142135624, 0.05).ok, "trim an ellipse");
     var left:Null<SketchEntity> = null;
-    for (entity in trimmed.sketch().entities())
+    for (entity in trimmed.sketch().entities()) {
       if (entity.id == "e")
         left = entity;
+    }
     var kept:SketchEntity = left ?? throw new Exception("Missing kept part");
     check(kept.kind == "ellipseArc", "the ellipse became an arc of itself");
     var after = solvedOf(trimmed);
@@ -328,9 +336,10 @@ class SketchEllipseSmoke {
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
-    for (entity in loaded.sketch().entities())
+    for (entity in loaded.sketch().entities()) {
       if (entity.id == "arc")
         found = entity;
+    }
     var arc:SketchEntity = found ?? throw new Exception("Missing arc");
     check(arc.kind == "ellipseArc" && arc.third == "s" && arc.fourth == "t" && arc.clockwise && arc.radius == 3,
       "the elliptic arc survives a save");

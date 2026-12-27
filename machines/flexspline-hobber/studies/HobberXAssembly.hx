@@ -136,39 +136,48 @@ class HobberXAssembly {
       members = machine.components(),
       count = 0;
     var guards = hobber.HobberChipCover.fixedMembers(HobberSkeleton.reference()).concat(["Xskirt"]);
-    for (joint in derived.joints) if (joint.clampedMember == "XscaleHead") {
-      var host = members.filter(p -> p.id == joint.receivingMember)[0];
-      var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var hostPose = poses.get(host.id);
-      if (hostPose == null) throw "Missing pose for " + host.id;
-      var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
-      for (volume in joint.volumes) if (volume.access) for (hole in joint.hostHoles) {
-        // ASSUMED low-profile AF3 key: circumscribed D3.5, 6 mm exposed
-        // stub and a 90 mm handle along the scale, clear of the inner rib.
-        var stub = machinekit.component.PartRecordings
-          .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, volume.to - 6, volume.to, hole.x, hole.y), frame));
-        var elbow = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y, volume.to - 6);
-        var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling
-          .Vector(elbow.x, elbow.y, elbow.z), cadkit.modeling.Vector.Y(), 1.75, 0, 90));
-        for (tool in [stub, handle]) {
-          var box = machinekit.assembly.PosedParts.boxOf(tool);
-          for (other in members) if (!guards.contains(other.id)) {
-            var pose = poses.get(other.id);
-            if (pose == null) throw "Missing pose for " + other.id;
-            if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
-            var part = cache.posed(other.component, pose);
-            var overlap = part.intersectionVolume(tool);
-            part.close();
-            if (overlap > 0.001) {
+    for (joint in derived.joints) {
+      if (joint.clampedMember == "XscaleHead") {
+        var host = members.filter(p -> p.id == joint.receivingMember)[0];
+        var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+        var hostPose = poses.get(host.id);
+        if (hostPose == null) throw "Missing pose for " + host.id;
+        var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
+        for (volume in joint.volumes) {
+          if (volume.access) {
+            for (hole in joint.hostHoles) {
+              // ASSUMED low-profile AF3 key: circumscribed D3.5, 6 mm exposed
+              // stub and a 90 mm handle along the scale, clear of the inner rib.
+              var stub = machinekit.component.PartRecordings
+                .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, volume.to - 6, volume.to, hole.x, hole.y), frame));
+              var elbow = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y, volume.to - 6);
+              var handle = machinekit.component.PartRecordings
+                .evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(elbow.x, elbow.y, elbow.z),
+                cadkit.modeling.Vector.Y(), 1.75, 0, 90));
+              for (tool in [stub, handle]) {
+                var box = machinekit.assembly.PosedParts.boxOf(tool);
+                for (other in members) {
+                  if (!guards.contains(other.id)) {
+                    var pose = poses.get(other.id);
+                    if (pose == null) throw "Missing pose for " + other.id;
+                    if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
+                    var part = cache.posed(other.component, pose);
+                    var overlap = part.intersectionVolume(tool);
+                    part.close();
+                    if (overlap > 0.001) {
+                      stub.close();
+                      handle.close();
+                      throw 'X scale head driver meets ${other.id}: $overlap mm3';
+                    }
+                  }
+                }
+              }
               stub.close();
               handle.close();
-              throw 'X scale head driver meets ${other.id}: $overlap mm3';
+              count++;
             }
           }
         }
-        stub.close();
-        handle.close();
-        count++;
       }
     }
     if (count != 2) throw "Expected two X scale head driver corridors";
@@ -183,80 +192,91 @@ class HobberXAssembly {
     var poses = machine.solvedPoses(),
       members = machine.components(),
       count = 0;
-    var back = materia.assembly.AssemblyFrames.inverse(hobber.HobberSkeleton.reference().workFrame());
-    for (joint in derived.joints) if (joint.clampedMember == "XrearCover") {
-      var host = members.filter(p -> p.id == joint.receivingMember)[0];
-      var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var hostPose = poses.get(host.id);
-      if (hostPose == null) throw "Missing pose for " + host.id;
-      var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
-      for (volume in joint.volumes) if (volume.name == "nut") for (targetIndex => hole in joint.hostHoles) {
-        var centre = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y,
-          (volume.from + volume.to) / 2);
-        var point = materia.assembly.AssemblyFrames.transformPoint(back, centre.x, centre.y, centre.z);
-        var x0 = point.x - 5, x1 = hobber.HobberChipCover.REAR_END + 5;
-        // ASSUMED AF5.5 offset spanner: D10 jaw, 5-wide handle offset 7, 2 thick, >=140 reach.
-        var outward = point.y < 0 ? -1 : 1, handleY = point.y + outward * 7;
-        function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):cadkit.modeling.Part {
-          return machinekit.component.PartRecordings
-            .evaluate(b -> b.placeFrame(b.boxBetween(minX, maxX, y0, y1, point.z - 1, point.z + 1),
-            hobber.HobberSkeleton.reference().workFrame()));
-        }
-        var tools = [
-          envelope(x0, point.x + 5, point.y - 5, point.y + 5),
-          envelope(point.x + 5, point.x + 15, Math.min(point.y, handleY) - 2.5,
-            Math.max(point.y, handleY) + 2.5),
-          envelope(point.x + 10, x1, handleY - 2.5, handleY + 2.5)
-        ];
-        for (tool in tools) {
-          var box = machinekit.assembly.PosedParts.boxOf(tool);
-          for (other in members) {
-            var pose = poses.get(other.id);
-            if (pose == null) throw "Missing pose for " + other.id;
-            if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
-            var part = cache.posed(other.component, pose);
-            var overlap = part.intersectionVolume(tool);
-            part.close();
-            if (overlap > 0.001) {
-              for (t in tools) t.close();
-              throw 'Bay lid spanner meets ${other.id}: $overlap mm3';
-            }
-          }
-          // Other hardware also occupies the corridor, including the second nut
-          // in this very joint. Only the engaged target nut/bolt is exempt.
-          for (other in derived.joints) {
-            var receiving = members.filter(p -> p.id == other.receivingMember)[0];
-            var otherFace = receiving.component.fasteningFaces().filter(f -> f.id
-              == other.receivingFace)[0];
-            var otherFramePose = poses.get(receiving.id);
-            if (otherFramePose == null) throw "Missing pose for " + receiving.id;
-            var otherFrame = materia.assembly.AssemblyFrames.compose(otherFramePose,
-              otherFace.frame);
-            for (physical in other.volumes) if (["head", "head washer", "nut",
-              "nut washer"].contains(physical.name)) {
-              var r = physical.diameter / 2;
-              var lo = Math.min(physical.from, physical.to), hi = Math.max(physical.from, physical.to);
-              for (index => at in other.hostHoles) {
-                if (other.id == joint.id && index == targetIndex) continue;
-                var hwBox = machinekit.assembly.PosedParts.carried(new machinekit.assembly.PosedParts.PartBox(at.x - r,
-                  at.y - r, lo, at.x + r, at.y + r, hi),
-                  otherFrame);
-                if (machinekit.assembly.PosedParts.apart(box, hwBox, 0)) continue;
-                var hardware = machinekit.component.PartRecordings
-                  .evaluate(b -> b.placeFrame(b.cylinderZ(r, physical.from, physical.to, at.x, at.y),
-                  otherFrame));
-                var overlap = tool.intersectionVolume(hardware);
-                hardware.close();
-                if (overlap > 0.001) {
-                  for (t in tools) t.close();
-                  throw 'Bay spanner meets hardware ${other.id}: $overlap mm3';
+    var back = materia.assembly.AssemblyFrames.inverse(HobberSkeleton.reference().workFrame());
+    for (joint in derived.joints) {
+      if (joint.clampedMember == "XrearCover") {
+        var host = members.filter(p -> p.id == joint.receivingMember)[0];
+        var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+        var hostPose = poses.get(host.id);
+        if (hostPose == null) throw "Missing pose for " + host.id;
+        var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
+        for (volume in joint.volumes) {
+          if (volume.name == "nut") {
+            for (targetIndex => hole in joint.hostHoles) {
+              var centre = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y,
+                (volume.from + volume.to) / 2);
+              var point = materia.assembly.AssemblyFrames.transformPoint(back, centre.x, centre.y, centre.z);
+              var x0 = point.x - 5, x1 = hobber.HobberChipCover.REAR_END + 5;
+              // ASSUMED AF5.5 offset spanner: D10 jaw, 5-wide handle offset 7, 2 thick, >=140 reach.
+              var outward = point.y < 0 ? -1 : 1, handleY = point.y + outward * 7;
+              function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):cadkit.modeling.Part {
+                return machinekit.component.PartRecordings
+                  .evaluate(b -> b.placeFrame(b.boxBetween(minX, maxX, y0, y1, point.z - 1, point.z + 1),
+                  HobberSkeleton.reference().workFrame()));
+              }
+              var tools = [
+                envelope(x0, point.x + 5, point.y - 5, point.y + 5),
+                envelope(point.x + 5, point.x + 15, Math.min(point.y, handleY) - 2.5,
+                  Math.max(point.y, handleY) + 2.5),
+                envelope(point.x + 10, x1, handleY - 2.5, handleY + 2.5)
+              ];
+              for (tool in tools) {
+                var box = machinekit.assembly.PosedParts.boxOf(tool);
+                for (other in members) {
+                  var pose = poses.get(other.id);
+                  if (pose == null) throw "Missing pose for " + other.id;
+                  if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
+                  var part = cache.posed(other.component, pose);
+                  var overlap = part.intersectionVolume(tool);
+                  part.close();
+                  if (overlap > 0.001) {
+                    for (t in tools) t.close();
+                    throw 'Bay lid spanner meets ${other.id}: $overlap mm3';
+                  }
+                }
+                // Other hardware also occupies the corridor, including the second nut
+                // in this very joint. Only the engaged target nut/bolt is exempt.
+                for (other in derived.joints) {
+                  var receiving = members.filter(p -> p.id == other.receivingMember)[0];
+                  var otherFace = receiving.component.fasteningFaces().filter(f -> f.id
+                    == other.receivingFace)[0];
+                  var otherFramePose = poses.get(receiving.id);
+                  if (otherFramePose == null) throw "Missing pose for " + receiving.id;
+                  var otherFrame = materia.assembly.AssemblyFrames.compose(otherFramePose,
+                    otherFace.frame);
+                  for (physical in other.volumes) {
+                    if ((switch physical.name {
+                      case "head" | "head washer" | "nut" | "nut washer": true;
+                      default: false;
+                    })) {
+                      var r = physical.diameter / 2;
+                      var lo = Math.min(physical.from, physical.to), hi = Math.max(physical.from, physical.to);
+                      for (index => at in other.hostHoles) {
+                        if (other.id == joint.id && index == targetIndex) continue;
+                        var hwBox =
+                          machinekit.assembly.PosedParts.carried(new machinekit.assembly.PosedParts.PartBox(at.x - r,
+                          at.y - r, lo, at.x + r, at.y + r, hi),
+                          otherFrame);
+                        if (machinekit.assembly.PosedParts.apart(box, hwBox, 0)) continue;
+                        var hardware = machinekit.component.PartRecordings
+                          .evaluate(b -> b.placeFrame(b.cylinderZ(r, physical.from, physical.to, at.x, at.y),
+                          otherFrame));
+                        var overlap = tool.intersectionVolume(hardware);
+                        hardware.close();
+                        if (overlap > 0.001) {
+                          for (t in tools) t.close();
+                          throw 'Bay spanner meets hardware ${other.id}: $overlap mm3';
+                        }
+                      }
+                    }
+                  }
                 }
               }
+              for (tool in tools) tool.close();
+              count++;
             }
           }
         }
-        for (tool in tools) tool.close();
-        count++;
       }
     }
     if (count != 4) throw "Expected four bay nut spanner corridors";
@@ -274,60 +294,75 @@ class HobberXAssembly {
     for (front in [true, false]) {
       var state = new cadkit.modeling.AssemblyState(machine.definition());
       state.setJoint("X", front ? travel.upper : travel.lower);
-      state.setJoint("Z", hobber.HobberSkeleton.reference().zTravelMax);
+      state.setJoint("Z", HobberSkeleton.reference().zTravelMax);
       state.forwardKinematics();
       var poses = machine.solvedPoses(state);
-      for (joint in derived.joints) if (joint.clampedFace == "pad"
-        && joint.clampedMember.startsWith(front ? "XcoverFront" : "XcoverRear")) {
-        var host = members.filter(m -> m.id == joint.receivingMember)[0], hp = poses.get(host.id);
-        if (hp == null) throw "Missing guard receiver pose";
-        var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-        var frame = materia.assembly.AssemblyFrames.compose(hp, face.frame);
-        for (index => point in joint.hostHoles) for (head in joint.volumes) if (head.name == "head") {
-          var tool = machinekit.component.PartRecordings
-            .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, head.from - 100, head.from, point.x, point.y), frame));
-          var toolBox = machinekit.assembly.PosedParts.boxOf(tool);
-          for (other in members) if (other.component.hasGeometry() && !plugs.contains(other.id)) {
-            var pose = poses.get(other.id);
-            if (pose == null) throw "Missing guard tool obstacle";
-            if (machinekit.assembly.PosedParts.apart(toolBox, cache.box(other.component, pose))) continue;
-            var body = cache.posed(other.component, pose);
-            var volume = tool.intersectionVolume(body);
-            body.close();
-            if (volume > 0.001) {
-              tool.close();
-              throw 'Guard AF2.5 corridor ${joint.id} / ${other.id}: $volume mm3';
-            }
-          }
-          // The engaged target head is the sole hardware exemption.
-          for (other in derived.joints) {
-            var receiver = members.filter(m -> m.id == other.receivingMember)[0],
-              rp = poses.get(receiver.id);
-            if (rp == null) throw "Missing hardware pose";
-            var rf = receiver.component.fasteningFaces().filter(f -> f.id == other.receivingFace)[0];
-            var world = materia.assembly.AssemblyFrames.compose(rp, rf.frame);
-            for (v in other.volumes)
-              if (["head", "head washer", "nut", "nut washer"].contains(v.name)) {
-                var r = v.diameter / 2;
-                var lo = Math.min(v.from, v.to), hi = Math.max(v.from, v.to);
-                for (k => p in other.hostHoles) if (other.id != joint.id || k != index) {
-                  var hwBox = machinekit.assembly.PosedParts.carried(new machinekit.assembly.PosedParts.PartBox(p.x - r,
-                    p.y - r, lo, p.x + r, p.y + r, hi),
-                    world);
-                  if (machinekit.assembly.PosedParts.apart(toolBox, hwBox)) continue;
-                  var body = machinekit.component.PartRecordings
-                    .evaluate(b -> b.placeFrame(b.cylinderZ(r, v.from, v.to, p.x, p.y), world));
-                  var volume = tool.intersectionVolume(body);
-                  body.close();
-                  if (volume > 0.001) {
-                    tool.close();
-                    throw "Guard key meets hardware: " + other.id;
+      for (joint in derived.joints) {
+        if (joint.clampedFace == "pad"
+          && joint.clampedMember.startsWith(front ? "XcoverFront" : "XcoverRear")) {
+          var host = members.filter(m -> m.id == joint.receivingMember)[0], hp = poses.get(host.id);
+          if (hp == null) throw "Missing guard receiver pose";
+          var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+          var frame = materia.assembly.AssemblyFrames.compose(hp, face.frame);
+          for (index => point in joint.hostHoles) {
+            for (head in joint.volumes) {
+              if (head.name == "head") {
+                var tool = machinekit.component.PartRecordings
+                  .evaluate(b -> b.placeFrame(b.cylinderZ(1.75, head.from - 100, head.from, point.x, point.y), frame));
+                var toolBox = machinekit.assembly.PosedParts.boxOf(tool);
+                for (other in members) {
+                  if (other.component.hasGeometry() && !plugs.contains(other.id)) {
+                    var pose = poses.get(other.id);
+                    if (pose == null) throw "Missing guard tool obstacle";
+                    if (machinekit.assembly.PosedParts.apart(toolBox, cache.box(other.component, pose))) continue;
+                    var body = cache.posed(other.component, pose);
+                    var volume = tool.intersectionVolume(body);
+                    body.close();
+                    if (volume > 0.001) {
+                      tool.close();
+                      throw 'Guard AF2.5 corridor ${joint.id} / ${other.id}: $volume mm3';
+                    }
                   }
                 }
+                // The engaged target head is the sole hardware exemption.
+                for (other in derived.joints) {
+                  var receiver = members.filter(m -> m.id == other.receivingMember)[0],
+                    rp = poses.get(receiver.id);
+                  if (rp == null) throw "Missing hardware pose";
+                  var rf = receiver.component.fasteningFaces().filter(f -> f.id == other.receivingFace)[0];
+                  var world = materia.assembly.AssemblyFrames.compose(rp, rf.frame);
+                  for (v in other.volumes) {
+                    if ((switch v.name {
+                      case "head" | "head washer" | "nut" | "nut washer": true;
+                      default: false;
+                    })) {
+                      var r = v.diameter / 2;
+                      var lo = Math.min(v.from, v.to), hi = Math.max(v.from, v.to);
+                      for (k => p in other.hostHoles) {
+                        if (other.id != joint.id || k != index) {
+                          var hwBox =
+                            machinekit.assembly.PosedParts.carried(new machinekit.assembly.PosedParts.PartBox(p.x - r,
+                            p.y - r, lo, p.x + r, p.y + r, hi),
+                            world);
+                          if (machinekit.assembly.PosedParts.apart(toolBox, hwBox)) continue;
+                          var body = machinekit.component.PartRecordings
+                            .evaluate(b -> b.placeFrame(b.cylinderZ(r, v.from, v.to, p.x, p.y), world));
+                          var volume = tool.intersectionVolume(body);
+                          body.close();
+                          if (volume > 0.001) {
+                            tool.close();
+                            throw "Guard key meets hardware: " + other.id;
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                tool.close();
+                count++;
               }
+            }
           }
-          tool.close();
-          count++;
         }
       }
     }
@@ -359,8 +394,10 @@ class HobberXAssembly {
       first += section.width * section.height * section.z;
     }
     var neutral = first / area, inertia = 0.0;
-    for (section in sections) inertia += section.width * Math.pow(section.height, 3) / 12
-      + section.width * section.height * Math.pow(section.z - neutral, 2);
+    for (section in sections) {
+      inertia += section.width * Math.pow(section.height, 3) / 12
+        + section.width * section.height * Math.pow(section.z - neutral, 2);
+    }
     var crash = HobberCrashProtection.axis(machine, "X"),
       shear = crash.movingKg * (9.80665 + 0.5) + HobberJointLoads.CUTTING_FORCE;
     var derived = machine.derivedFasteners();
@@ -403,9 +440,13 @@ class HobberXAssembly {
     for (step in declarations) {
       if (step.tools.length == 0 || step.measurement.trim() == "")
         throw "Assembly step needs tools and measurement: " + step.id;
-      for (part in step.parts) if (!parts.contains(part)) throw 'Assembly step ${step.id} names missing $part';
-      for (rule in step.joints) if (!METHODS.contains(rule.method))
-        throw 'Unknown alignment method ${rule.method}';
+      for (part in step.parts) {
+        if (!parts.contains(part)) throw 'Assembly step ${step.id} names missing $part';
+      }
+      for (rule in step.joints) {
+        if (!METHODS.contains(rule.method))
+          throw 'Unknown alignment method ${rule.method}';
+      }
     }
     var derived = machine.derivedFasteners();
     if (derived == null) throw "X sequence needs derived joints";
@@ -423,13 +464,20 @@ class HobberXAssembly {
       "XscaleHead"
     ]
       .concat([for (role in HobberCarriageRib.ROLES) "Xrib-" + role]);
-    for (joint in derived.joints) if (precision.contains(joint.clampedMember)) {
-      var matches = 0;
-      for (step in declarations) for (rule in step.joints)
-        if (rule.member == joint.clampedMember
-        && (rule.face == "*" || rule.face == joint.clampedFace)) matches++;
-      if (matches != 1) throw 'Precision joint ${joint.id} needs exactly one alignment declaration, got $matches';
-      count++;
+    for (joint in derived.joints) {
+      if (precision.contains(joint.clampedMember)) {
+        var matches = 0;
+        for (step in declarations) {
+          for (rule in step.joints) {
+            if (rule.member == joint.clampedMember
+              && (rule.face == "*" || rule.face == joint.clampedFace)) {
+              matches++;
+            }
+          }
+        }
+        if (matches != 1) throw 'Precision joint ${joint.id} needs exactly one alignment declaration, got $matches';
+        count++;
+      }
     }
     println('X assembly: $count precision joints have alignment methods; ${declarations.length} steps name tools and measurement. Short matched ground bars; A6 release remains open.');
     var cache = new machinekit.assembly.PosedParts();

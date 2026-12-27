@@ -25,15 +25,15 @@ class AssemblyLoopSolveResult {
   public final closureIds:Array<String>;
   public final message:String;
   /**
-		The closures' diagnosis over the dependent coordinates (see `ConstraintDiagnosis`). Owners are closure
-		IDs; a planar linkage modelled with 3D closures shows its out-of-plane rows as satisfied (redundant by
-		design) groups.
-	*/
+    The closures' diagnosis over the dependent coordinates (see `ConstraintDiagnosis`). Owners are closure
+    IDs; a planar linkage modelled with 3D closures shows its out-of-plane rows as satisfied (redundant by
+    design) groups.
+   */
   public final report:Null<DiagnosisReport>;
   /**
-		The closures' dependency belongs to the solved pose only (a linkage at a toggle): at a nearby pose reached
-		by nudging the driven joints, the rows are independent. `report` is then that pose's diagnosis.
-	*/
+    The closures' dependency belongs to the solved pose only (a linkage at a toggle): at a nearby pose reached
+    by nudging the driven joints, the rows are independent. `report` is then that pose's diagnosis.
+   */
   public final degenerate:Bool;
 
   public function new(status:String,
@@ -62,22 +62,24 @@ class AssemblyLoopSolveResult {
 }
 
 /**
-	Solves closed mechanisms by varying selected tree-joint coordinates. Other
-	tree coordinates remain fixed and closure joints contribute geometric
-	residuals; closure joints are never treated as additional FK edges. Runs
-	`kinematicskit.LevenbergMarquardt` on closure tasks with analytic Jacobians.
-*/
+  Solves closed mechanisms by varying selected tree-joint coordinates. Other
+  tree coordinates remain fixed and closure joints contribute geometric
+  residuals; closure joints are never treated as additional FK edges. Runs
+  `kinematicskit.LevenbergMarquardt` on closure tasks with analytic Jacobians.
+ */
 class AssemblyLoopSolver {
   /**
-		Adjusts only the named tree-joint coordinates. The supplied state is
-		updated when all closure residuals meet tolerance; on failure it is left
-		at its original configuration.
-	*/
+    Adjusts only the named tree-joint coordinates. The supplied state is
+    updated when all closure residuals meet tolerance; on failure it is left
+    at its original configuration.
+   */
   public static function solve(state:AssemblyState,
       dependentJointIds:Array<String>, ?options:AssemblyLoopSolveOptions):AssemblyLoopSolveResult {
     if (state == null) throw "Assembly loop solve needs a state";
     if (dependentJointIds == null
-      || dependentJointIds.length == 0) throw "Assembly loop solve needs at least one dependent tree joint";
+      || dependentJointIds.length == 0) {
+      throw "Assembly loop solve needs at least one dependent tree joint";
+    }
     var settings = AssemblySolve.settings(state.definition.lengthUnit, options);
     var kinematics = state.kinematicModel();
     var model = kinematics.model;
@@ -91,17 +93,21 @@ class AssemblyLoopSolver {
       var joint = jointById.get(id);
       if (joint == null || joint.role != AssemblyJointRole.Tree || (joint.type != AssemblyJointType.Revolute
         && joint.type != AssemblyJointType.Continuous && joint.type != AssemblyJointType.Prismatic)
-        || model.dofIndex(id) < 0) throw 'Dependent assembly coordinate "$id" is not a movable tree joint';
+        || model.dofIndex(id) < 0) {
+        throw 'Dependent assembly coordinate "$id" is not a movable tree joint';
+      }
       if (seen.exists(id)) throw 'Dependent assembly coordinate "$id" is listed more than once';
       seen.set(id, true);
       dofs.push(model.dofIndex(id));
     }
 
     var problem = new KinematicProblem(model).setActiveDofs(dofs);
-    for (closure in 0...model.closureCount()) problem.add(new ClosureTask(model,
-      closure,
-      settings.positionTolerance,
-      settings.angularTolerance));
+    for (closure in 0...model.closureCount()) {
+      problem.add(new ClosureTask(model,
+        closure,
+        settings.positionTolerance,
+        settings.angularTolerance));
+    }
     var scale = AssemblySolve.scale(state.definition);
     // A witness pose of the same mechanism: nudge the inputs (the driven joints), close the loops again.
     var driven = [for (joint in state.definition.joints) if (joint.driven == true

@@ -42,10 +42,10 @@ class DocsRuntime {
   @:expose("docs_char") static function char(code:Int):Void input.appendChar(code);
 
   /**
-	 * Compiles the pending input as LinuxCNC G-code with CncKit and prints the result: every diagnostic with
-	 * its line and column, and every move as a polyline in millimetres, tagged with its kind and source line.
-	 * Returns the number of errors.
-	 */
+   * Compiles the pending input as LinuxCNC G-code with CncKit and prints the result: every diagnostic with
+   * its line and column, and every move as a polyline in millimetres, tagged with its kind and source line.
+   * Returns the number of errors.
+   */
   @:expose("docs_gcode") static function gcode():Int {
     var source = input.toString();
     input = new StringBuilder();
@@ -63,13 +63,15 @@ class DocsRuntime {
       ])));
     }
     var moves:Array<JsonValue> = [];
-    for (op in result.program.ops) if (op is Move(kind, geometry, _, _, provenance)) {
-      moves.push(Object(JsonObject.of([
-        new JsonField("kind", Text('$kind'.toLowerCase())),
-        new JsonField("line", Integer(Int64.ofInt(provenance.line))),
-        new JsonField("points",
-          List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
-      ])));
+    for (op in result.program.ops) {
+      if (op is Move(kind, geometry, _, _, provenance)) {
+        moves.push(Object(JsonObject.of([
+          new JsonField("kind", Text('$kind'.toLowerCase())),
+          new JsonField("line", Integer(Int64.ofInt(provenance.line))),
+          new JsonField("points",
+            List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
+        ])));
+      }
     }
     println(Json.print(Object(JsonObject.of([
       new JsonField("diagnostics", List(diagnostics)),
@@ -79,10 +81,10 @@ class DocsRuntime {
   }
 
   /**
-	 * Derives a belt-driven axis's limits with RobotKit's `RobotModel.coupledLimits`, for every pulley from 12 to 60
-	 * teeth (GT2, 2 mm pitch), and prints them: the carriage of `mass` kg rides a belt on a pulley driven directly by
-	 * a stepper with `holding` N m up to `corner` rad/s, falling as 1 / speed beyond it. Returns the number of rows.
-	 */
+   * Derives a belt-driven axis's limits with RobotKit's `RobotModel.coupledLimits`, for every pulley from 12 to 60
+   * teeth (GT2, 2 mm pitch), and prints them: the carriage of `mass` kg rides a belt on a pulley driven directly by
+   * a stepper with `holding` N m up to `corner` rad/s, falling as 1 / speed beyond it. Returns the number of rows.
+   */
   @:expose("docs_belt") static function belt(mass:Float, holding:Float, corner:Float):Int {
     var rows:Array<JsonValue> = [];
     var teeth = 12;

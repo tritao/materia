@@ -9,10 +9,10 @@ import std.json.JsonValue;
 /** What a `FeatureCodec` may use from the document being saved or restored. */
 class FeatureCodecContext {
   final document:Document;
-  final remapDocument:Null<String->String>;
+  final remapDocument:Null<(String) -> String>;
 
   /** `remapDocument` maps a saved document id to the one being decoded into (a clone gets a new id). */
-  public function new(document:Document, ?remapDocument:String->String) {
+  public function new(document:Document, ?remapDocument:(String) -> String) {
     this.document = document;
     this.remapDocument = remapDocument;
   }
@@ -117,7 +117,9 @@ class FeatureCodecContext {
     if (number == null) throw new ParametricError('document field is not a number: $name');
     if (!Math.isFinite(number)) throw new ParametricError('document field is not finite: $name');
     if (Math.ffloor(number) != number
-      || Math.abs(number) > 2147483647) throw new ParametricError('document field is not an integer: $name');
+      || Math.abs(number) > 2147483647) {
+      throw new ParametricError('document field is not an integer: $name');
+    }
     return number.toInt();
   }
 
@@ -166,7 +168,9 @@ class FeatureCodecContext {
   public function integer(record:JsonObject, name:String):Int {
     var value = number(record, name);
     if (Math.ffloor(value) != value
-      || Math.abs(value) > 2147483647) throw new ParametricError('document field is not an integer: $name');
+      || Math.abs(value) > 2147483647) {
+      throw new ParametricError('document field is not an integer: $name');
+    }
     return value.toInt();
   }
 

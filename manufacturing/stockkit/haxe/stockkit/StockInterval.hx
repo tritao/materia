@@ -5,7 +5,7 @@ package stockkit;
   outward normal of the material there and the source of the move that made
   it: an index into the stock's move history, or `Stock.ORIGINAL` for
   surfaces no move has touched.
-**/
+ **/
 class StockInterval {
   public final lo:Float;
   public final hi:Float;

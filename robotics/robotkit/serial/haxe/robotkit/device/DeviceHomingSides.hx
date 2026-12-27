@@ -36,19 +36,32 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
       skewBound:Float) {
     if (runtime == null
       || endpoint == null || blueprint == null || binding == null || !Math.isFinite(skewBound) || skewBound <= 0
-      || skewBound > 3.4028234663852886e38) throw "Device homing requires explicit wiring and a finite skew bound";
+      || skewBound > 3.4028234663852886e38) {
+      throw "Device homing requires explicit wiring and a finite skew bound";
+    }
     this.runtime = runtime;
     this.endpoint = endpoint;
     this.skewBound = skewBound;
     normalBounds = [for (value in binding.channels) value.skewBound];
-    for (contact in blueprint.switches) if (contact.role == "home" && contact.driveJoint != null) {
-      drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
-      var identity = blueprint.identity;
-      if (identity != null) for (i in 0...blueprint.jointCount) if (identity.jointId(i) == contact.joint)
-        leaders.set(contact.id,
-        i);
-      for (input in binding.inputs) if (input.wiring.switchId == contact.id) channels.set(contact.id,
-        input.actuatorChannel);
+    for (contact in blueprint.switches) {
+      if (contact.role == "home" && contact.driveJoint != null) {
+        drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
+        var identity = blueprint.identity;
+        if (identity != null) {
+          for (i in 0...blueprint.jointCount) {
+            if (identity.jointId(i) == contact.joint) {
+              leaders.set(contact.id,
+                i);
+            }
+          }
+        }
+        for (input in binding.inputs) {
+          if (input.wiring.switchId == contact.id) {
+            channels.set(contact.id,
+              input.actuatorChannel);
+          }
+        }
+      }
     }
   }
 
@@ -88,30 +101,36 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
 
   public function beginSquaring(switchIds:Array<String>):Void {
     if (squaring.length != 0
-      || ending || switchIds == null || switchIds.length != 2) throw "Device squaring requires one idle two-side group";
+      || ending || switchIds == null || switchIds.length != 2) {
+      throw "Device squaring requires one idle two-side group";
+    }
     var first = channel(switchIds[0]), second = channel(switchIds[1]);
     var a = drives.get(switchIds[0]), b = drives.get(switchIds[1]);
     var firstLeader = leaders.get(switchIds[0]), secondLeader = leaders.get(switchIds[1]);
     if (firstLeader == null || secondLeader == null) throw "Squaring pair has no leader axis";
     if (first == second
       || a == null || b == null || a.joint == b.joint || firstLeader != secondLeader || skewBound < bindingSkew(first)
-      || skewBound < bindingSkew(second)) throw "Device squaring requires distinct shafts on one axis";
+      || skewBound < bindingSkew(second)) {
+      throw "Device squaring requires distinct shafts on one axis";
+    }
     scope = sequence + Int64.ofInt(1);
     squaring = switchIds.copy();
     enqueue(0, first, second);
   }
 
   public function hold(switchId:String):Void {
-    if (squaring.indexOf(switchId) < 0 || ending) throw "Side hold requires an active squaring group";
+    if (!squaring.contains(switchId) || ending) throw "Side hold requires an active squaring group";
     if (held.exists(switchId)) return;
     enqueue(2, channel(switchId), channel(switchId));
     held.set(switchId, true);
   }
 
   public function releaseAll():Void {
-    for (id in squaring) if (held.exists(id)) {
-      enqueue(3, channel(id), channel(id));
-      held.remove(id);
+    for (id in squaring) {
+      if (held.exists(id)) {
+        enqueue(3, channel(id), channel(id));
+        held.remove(id);
+      }
     }
   }
 
@@ -144,7 +163,7 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
   }
 
   public function leaderCapture(switchId:String, sideCapture:Float):Float {
-    if (squaring.indexOf(switchId) < 0 || !Math.isFinite(sideCapture)) throw "Leader capture requires active squaring";
+    if (!squaring.contains(switchId) || !Math.isFinite(sideCapture)) throw "Leader capture requires active squaring";
     var drive = drives.get(switchId), leader = leaders.get(switchId);
     if (drive == null || leader == null) throw "Missing physical side mapping";
     var q = runtime.snapshot().q.toArray();
@@ -157,9 +176,15 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
 
   public function calibrate(switchIds:Array<String>):Void {
     if (ending || calibrating != null || switchIds == null || switchIds.length != 2
-      || squaring.length != 2 || switchIds[0] == switchIds[1]) throw "Calibrate the complete active device pair";
-    for (id in switchIds) if (squaring.indexOf(id) < 0
-      || held.exists(id)) throw "Release both physical sides before calibration";
+      || squaring.length != 2 || switchIds[0] == switchIds[1]) {
+      throw "Calibrate the complete active device pair";
+    }
+    for (id in switchIds) {
+      if (!squaring.contains(id)
+        || held.exists(id)) {
+        throw "Release both physical sides before calibration";
+      }
+    }
     calibrating = switchIds.copy();
   }
 

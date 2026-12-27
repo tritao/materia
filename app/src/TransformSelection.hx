@@ -117,9 +117,11 @@ class TransformSelection implements std.Observable {
     group.copy = true;
     final shape = new PlanTransform(level, group.ids, 0, 0, true, "");
     var left = Math.POSITIVE_INFINITY, right = Math.NEGATIVE_INFINITY;
-    for (path in shape.paths) for (p in path) {
-      left = Math.min(left, p.x);
-      right = Math.max(right, p.x);
+    for (path in shape.paths) {
+      for (p in path) {
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
+      }
     }
     // Keep the new footprint clear of the entire storey, including earlier pastes.
     final extent = archkit.PlanDrawing.bounds([level], editor.plan.building.columns);

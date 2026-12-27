@@ -23,8 +23,10 @@ function house(form:String, depth:Int, door:Bool, frame:Int = 0, bars:Int = 0, m
   final cuts = [insert ?? new Opening("win", "Window", "window", 500, 1000, 1200, 800, frame, bars, bars,
     mode == "double" ? "" : mode, percent,
     "aluminium", "end", tilt ? "tilt" : "turn")];
-  if (door) cuts.push(new Opening("door", "Door", "door", 2000, doorWidth, 2100, 0, 0, 0, 0,
-    mode == "double" || mode == "sliding" ? mode : "single", percent, "timber", "start", "turn", 1, handle));
+  if (door) {
+    cuts.push(new Opening("door", "Door", "door", 2000, doorWidth, 2100, 0, 0, 0, 0,
+      mode == "double" || mode == "sliding" ? mode : "single", percent, "timber", "start", "turn", 1, handle));
+  }
   final end = new Wall("end", "End", "room", "east", "", a, 6000, 0, true, 4000, cuts, 100, 100);
   final side = new Wall("side", "Side", "room", "south", "", a, 0, 0, false, 6000, [], -100, -100);
   final level = new Storey("level", "Ground", 0, 3000, 3000, [room], [], [], [end, side]);

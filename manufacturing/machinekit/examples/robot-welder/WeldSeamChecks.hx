@@ -53,7 +53,9 @@ class WeldSeamChecks {
     var names = [for (seam in tee) seam.name()];
     std.Comparison.sort(names);
     if (names.join(",")
-      != PLATE_SEAMS.join(",")) throw 'The T-joint should have a seam on each side of the upright, got $names';
+      != PLATE_SEAMS.join(",")) {
+      throw 'The T-joint should have a seam on each side of the upright, got $names';
+    }
     for (seam in tee) {
       if (seam.joint != JointType.Fillet) throw 'Seam ${seam.name()} should be a fillet, not ${seam.joint}';
       near(seam.length(), WeldingWorkpiece.PLATE_LENGTH, "seam length matches the plate", 1e-6);
@@ -85,11 +87,15 @@ class WeldSeamChecks {
       var wire = pushed.wire();
       near(z.x * wire.x + z.y * wire.y + z.z * wire.z, 1, "tcp z along the wire", 1e-9);
       if (!(x.x * pushed.tangent.x + x.y * pushed.tangent.y + x.z * pushed.tangent.z
-        > 0.9)) throw "tcp x should follow the travel";
+        > 0.9)) {
+        throw "tcp x should follow the travel";
+      }
       // A work angle leans the axis toward the first face (the plate), so it makes a steeper angle to the plate's top.
       var leaned = seam.configured(null, null, 0, 0.2).frameAtParameter(0.5);
       if (!(leaned.torchAxis.dot(seam.normalA)
-        > Math.cos(Math.PI / 4) + 0.05)) throw "work angle should lean toward the first face";
+        > Math.cos(Math.PI / 4) + 0.05)) {
+        throw "work angle should lean toward the first face";
+      }
       near(seam.reversed().start.x, seam.stop.x, "reversed seam starts at the stop");
       if (seam.reversed().name() != seam.name()) throw "reversing a seam keeps its name";
     }
@@ -113,7 +119,9 @@ class WeldSeamChecks {
       if (count != 4) throw "The four sides of a post are four differently named seams";
       var chains = WeldSeams.chains(sides);
       if (chains.length != 1 || !chains[0].closed
-        || chains[0].seams.length != 4) throw "The sides of a post should chain into one closed loop";
+        || chains[0].seams.length != 4) {
+        throw "The sides of a post should chain into one closed loop";
+      }
       for (i in 0...4) {
         var seam = chains[0].seams[i], next = chains[0].seams[(i + 1) % 4];
         near(seam.stop.subtract(next.start).length(), 0, "chained seams run on end to end", 1e-6);
@@ -124,7 +132,7 @@ class WeldSeamChecks {
   }
 
   /** Editing a size renames nothing and moves the seam with its edge. */
-  static function checkEdits(cell:WeldingCell, seams:Array<WeldSeam>):Void {
+  static function checkEdits(_cell:WeldingCell, seams:Array<WeldSeam>):Void {
     function names(list:Array<WeldSeam>):String {
       var result = [for (seam in list) seam.name().replace("work/", "")];
       std.Comparison.sort(result);
@@ -146,7 +154,9 @@ class WeldSeamChecks {
     for (seam in alone) {
       var after = [for (other in edited) if (other.name() == seam.name()) other];
       if (after.length
-        != 1) throw 'Editing a size should keep the seam ${seam.name()}, got ${[for (other in edited) other.name()]}';
+        != 1) {
+        throw 'Editing a size should keep the seam ${seam.name()}, got ${[for (other in edited) other.name()]}';
+      }
       if (seam.a.member == "basePlate") {
         near(after[0].length(), shorter, "the shorter upright's seam is shorter", 1e-6);
         near(Math.abs(after[0].start.x), shorter / 2, "the seam ends where the upright does", 1e-6);
@@ -174,12 +184,16 @@ class WeldSeamChecks {
     }
     var touching = weld(0);
     if (touching.seams.length != 2
-      || touching.diagnostics.hasErrors()) throw "A plate and an upright that touch should have two seams";
+      || touching.diagnostics.hasErrors()) {
+      throw "A plate and an upright that touch should have two seams";
+    }
     var apart = weld(0.5);
     if (apart.seams.length != 0 || !apart.diagnostics.hasErrors()) throw "Members with a gap should report no seam";
     var message = apart.diagnostics.items[0].message;
     if (apart.diagnostics.items[0].code != "weld.no-seam"
-      || !message.contains("0.5 mm apart")) throw 'The missing seam should be reported with the gap, got "$message"';
+      || !message.contains("0.5 mm apart")) {
+      throw 'The missing seam should be reported with the gap, got "$message"';
+    }
     var threw = false;
     try apart.require() catch (_:Exception) threw = true;
     if (!threw) throw "require() should refuse a weldment with a missing seam";
@@ -196,8 +210,12 @@ class WeldSeamChecks {
     var lap = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 100, -50, 50, 0, 10)),
       PartRecordings.evaluate(b -> b.boxBetween(-50, 50, -40, 40, 10, 18)));
     if (lap.length
-      != 4) throw 'A plate lying on a plate should have a seam along each of its four edges, got ${lap.length}';
-    for (seam in lap) if (seam.joint != JointType.Lap) throw 'Seam ${seam.name()} should be a lap, not ${seam.joint}';
+      != 4) {
+      throw 'A plate lying on a plate should have a seam along each of its four edges, got ${lap.length}';
+    }
+    for (seam in lap) {
+      if (seam.joint != JointType.Lap) throw 'Seam ${seam.name()} should be a lap, not ${seam.joint}';
+    }
     var butt = find(PartRecordings.evaluate(b -> b.boxBetween(-100, 0, -25, 25, 0, 10)),
       PartRecordings.evaluate(b -> b.boxBetween(0, 100, -25, 25, 0, 10)));
     if (butt.length != 4) throw 'Two plates butted edge to edge should have four seams, got ${butt.length}';
@@ -217,7 +235,9 @@ class WeldSeamChecks {
     var corners = [for (seam in elbow) if (seam.joint == JointType.Corner) seam],
       flats = [for (seam in elbow) if (seam.joint == JointType.Butt) seam];
     if (corners.length != 2
-      || flats.length != 2) throw 'A mitred elbow should have two corner and two butt seams, got ${elbow.length}';
+      || flats.length != 2) {
+      throw 'A mitred elbow should have two corner and two butt seams, got ${elbow.length}';
+    }
     for (seam in corners) {
       near(seam.length(), 40, "corner seam length", 1e-6);
       near(seam.normalAngle(), Math.PI / 2, "a corner's faces are square");

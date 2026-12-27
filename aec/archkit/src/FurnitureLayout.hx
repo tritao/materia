@@ -175,8 +175,10 @@ internal class FurnitureLayout {
 
     for (key in order) {
       final item = try place(key);
-      for (other in room.furniture) if (item.bounds.overlaps(other.bounds))
-        return Err('Furniture #$key overlaps #${other.bounds.id} in space #${room.id}');
+      for (other in room.furniture) {
+        if (item.bounds.overlaps(other.bounds))
+          return Err('Furniture #$key overlaps #${other.bounds.id} in space #${room.id}');
+      }
       room.furniture.push({label: item.label, bounds: item.bounds, role: item.role});
     }
     return Ok();

@@ -71,7 +71,7 @@ class FinishSurface implements Skill {
   public final map_T_surface:Transform3;
   public final surface:WorkSurface;
   public final spec:FinishSpec;
-  public final observePerception:RobotSnapshot->PerceptionSnapshot;
+  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
   public final runner:SurfacePlanRunner;
   public final toolAdapter:ChannelToolAdapter;
   public final processChannel:String;
@@ -96,7 +96,7 @@ class FinishSurface implements Skill {
       map_T_surface:Transform3,
       surface:WorkSurface,
       spec:FinishSpec,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       runner:SurfacePlanRunner,
       toolAdapter:ChannelToolAdapter,
       processChannel:String,
@@ -105,7 +105,9 @@ class FinishSurface implements Skill {
       ?toolPlanning:ToolPlanningContext) {
     if (navigator == null || manipulator == null || robot == null || map_T_surface == null || surface == null
       || spec == null || observePerception == null || runner == null || toolAdapter == null || processChannel == null
-      || seed == null) throw "FinishSurface requires navigation, a manipulator, a robot, a surface, a spec, and a seed";
+      || seed == null) {
+      throw "FinishSurface requires navigation, a manipulator, a robot, a surface, a spec, and a seed";
+    }
     this.navigator = navigator;
     this.manipulator = manipulator;
     this.robot = robot;
@@ -117,11 +119,13 @@ class FinishSurface implements Skill {
     this.toolAdapter = toolAdapter;
     this.processChannel = processChannel;
     this.seed = seed.copy();
-    this.obstacles = obstacles == null ? new CollisionDescription() : obstacles;
+    this.obstacles = obstacles ?? new CollisionDescription();
     if (toolPlanning != null
       && (toolPlanning.tool.flangeTTcp.translation().sub(manipulator.flangeTTcp.translation()).norm()
       > 1e-6 || toolPlanning.tool.flangeTTcp.rotation().angularDistance(manipulator.flangeTTcp.rotation())
-      > 1e-6)) throw "FinishSurface mounted tool TCP does not match the manipulator TCP";
+      > 1e-6)) {
+      throw "FinishSurface mounted tool TCP does not match the manipulator TCP";
+    }
     this.toolPlanning = toolPlanning;
   }
 
@@ -146,12 +150,12 @@ class FinishSurface implements Skill {
         obstacles,
         1e-4,
         1e-3,
-        toolPlanning == null ? null : toolPlanning.tool.collision,
-        toolPlanning == null ? null : toolPlanning.obstacles,
-        toolPlanning == null ? 0.0 : toolPlanning.clearance,
-        toolPlanning == null ? null : toolPlanning.maxJointStep,
-        toolPlanning == null ? 0.005 : toolPlanning.maxToolStep,
-        toolPlanning == null ? null : toolPlanning.makeWorld);
+        toolPlanning?.tool?.collision,
+        toolPlanning?.obstacles,
+        toolPlanning?.clearance ?? 0.0,
+        toolPlanning?.maxJointStep,
+        toolPlanning?.maxToolStep ?? 0.005,
+        toolPlanning?.makeWorld);
       if (result.patches.length == 0) {
         lifecycle.fail("work patch planner produced no patches");
         return;
@@ -206,7 +210,7 @@ class FinishSurface implements Skill {
 
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    if (currentGoTo != null) currentGoTo.cancel();
+    currentGoTo?.cancel();
     try runner.abort() catch (_:Exception) {}
     lifecycle.cancel();
   }
@@ -262,14 +266,16 @@ class FinishSurface implements Skill {
     while (eventIndex < fired.length) {
       var event = fired[eventIndex++];
       toolAdapter.apply(event);
-      if (event.channel == processChannel) toolOn = switch event.value {
-        case Digital(enabled):
-          enabled;
-        case Analog(value):
-          value > 0.0;
-        case Process(_, _):
-          false;
-      };
+      if (event.channel == processChannel) {
+        toolOn = switch event.value {
+          case Digital(enabled):
+            enabled;
+          case Analog(value):
+            value > 0.0;
+          case Process(_, _):
+            false;
+        };
+      }
     }
     var runnerFailure = runner.failure();
     if (runnerFailure != null) {
@@ -284,7 +290,7 @@ class FinishSurface implements Skill {
         var baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
         var tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
         var local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
-        if (coverage != null) coverage.markFootprint(new Vec2(local.x, local.y), spec.footprintRadius);
+        coverage?.markFootprint(new Vec2(local.x, local.y), spec.footprintRadius);
       }
     }
     if (runner.completed()) {

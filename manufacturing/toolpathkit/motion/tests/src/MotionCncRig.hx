@@ -14,7 +14,7 @@ class MotionCncRig {
       zAxisId:String,
       rapidSpeed:Float,
       ?initialPosition:Array<Float>,
-      ?positionTolerance:Float = 0.0005) {
+      positionTolerance:Float = 0.0005) {
     binding = new MachineBinding(frameId,
       xAxisId,
       yAxisId,
@@ -22,7 +22,7 @@ class MotionCncRig {
       rapidSpeed,
       new toolpathkit.motion.ToolpathChannels(""),
       positionTolerance);
-    var initial = initialPosition == null ? [0.0, 0.0, 0.0] : initialPosition;
+    var initial = initialPosition ?? [0.0, 0.0, 0.0];
     start = new Vec3(initial[0], initial[1], initial[2]);
   }
 }

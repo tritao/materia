@@ -37,10 +37,10 @@ class ThreadSurface {
   public final rings:Array<Float> = [];
 
   /**
-	 * The rest of the face, outside the thread's span, as plain triangles (flat xyz positions and normals, three
-	 * vertices per triangle): with the thread surface it covers the face, for viewers that replace the face rather
-	 * than draw over it.
-	 */
+   * The rest of the face, outside the thread's span, as plain triangles (flat xyz positions and normals, three
+   * vertices per triangle): with the thread surface it covers the face, for viewers that replace the face rather
+   * than draw over it.
+   */
   public final outsidePositions:Array<Float> = [];
 
   public final outsideNormals:Array<Float> = [];
@@ -60,10 +60,10 @@ class ThreadSurface {
   }
 
   /**
-	 * Unwraps one face's triangles (`points` and `normals` flat xyz per vertex, `faceTriangles` three indices per
-	 * triangle) for a thread whose axis frame is `frame` (origin on the axis at the thread's start, normal along
-	 * the axis) running `length` along it, with `pitch` in the same units.
-	 */
+   * Unwraps one face's triangles (`points` and `normals` flat xyz per vertex, `faceTriangles` three indices per
+   * triangle) for a thread whose axis frame is `frame` (origin on the axis at the thread's start, normal along
+   * the axis) running `length` along it, with `pitch` in the same units.
+   */
   public static function unwrap(faceName:String,
       spec:ThreadSpecData,
       frame:Plane,
@@ -140,7 +140,9 @@ class ThreadSurface {
           result.uvs.push(vertex.u);
           result.uvs.push(vertex.v);
           if (vertex.sourceIndex >= 0) vertexMap.set(key, index);
-        } else index = existing;
+        } else {
+          index = existing;
+        }
         polygonIndices.push(index);
       }
       for (index in 1...polygon.length - 1) {
@@ -182,15 +184,19 @@ class ThreadSurface {
   /** A clipped piece outside the span, fanned into triangles; pieces touching the span only along a line drop out. */
   static function outside(result:ThreadSurface, polygon:Array<ThreadVertex>, boundary:Float):Void {
     var flat = true;
-    for (vertex in polygon) if (Math.abs(vertex.depth - boundary) > 1e-9) flat = false;
+    for (vertex in polygon) {
+      if (Math.abs(vertex.depth - boundary) > 1e-9) flat = false;
+    }
     if (polygon.length < 3 || flat) return;
-    for (index in 1...polygon.length - 1) for (vertex in [polygon[0], polygon[index], polygon[index + 1]]) {
-      result.outsidePositions.push(vertex.point.x);
-      result.outsidePositions.push(vertex.point.y);
-      result.outsidePositions.push(vertex.point.z);
-      result.outsideNormals.push(vertex.normal.x);
-      result.outsideNormals.push(vertex.normal.y);
-      result.outsideNormals.push(vertex.normal.z);
+    for (index in 1...polygon.length - 1) {
+      for (vertex in [polygon[0], polygon[index], polygon[index + 1]]) {
+        result.outsidePositions.push(vertex.point.x);
+        result.outsidePositions.push(vertex.point.y);
+        result.outsidePositions.push(vertex.point.z);
+        result.outsideNormals.push(vertex.normal.x);
+        result.outsideNormals.push(vertex.normal.y);
+        result.outsideNormals.push(vertex.normal.z);
+      }
     }
   }
 
@@ -201,15 +207,19 @@ class ThreadSurface {
     for (current in polygon) {
       if ((previous.depth < depth
         && current.depth >= depth)
-        || (current.depth < depth && previous.depth >= depth)) crossings.push(interpolate(previous,
-        current,
-        depth).point);
+        || (current.depth < depth && previous.depth >= depth)) {
+        crossings.push(interpolate(previous,
+          current,
+          depth).point);
+      }
       previous = current;
     }
-    if (crossings.length == 2 && crossings[0].subtract(crossings[1]).length() > 1e-10) for (point in crossings) {
-      result.rings.push(point.x);
-      result.rings.push(point.y);
-      result.rings.push(point.z);
+    if (crossings.length == 2 && crossings[0].subtract(crossings[1]).length() > 1e-10) {
+      for (point in crossings) {
+        result.rings.push(point.x);
+        result.rings.push(point.y);
+        result.rings.push(point.z);
+      }
     }
   }
 }

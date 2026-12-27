@@ -12,11 +12,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * The datum is the fixed jaw face, parallels' top and end stop face.
  */
 class PneumaticVise extends MachineAssembly {
-  public static inline var FIXED_JAW:String = "fixedJaw";
-  public static inline var MOVING_JAW:String = "movingJaw";
-  public static inline var PARALLEL_FIRST:String = "parallel0";
-  public static inline var PARALLEL_SECOND:String = "parallel1";
-  public static inline var END_STOP:String = "endStop";
+  public static inline final FIXED_JAW:String = "fixedJaw";
+  public static inline final MOVING_JAW:String = "movingJaw";
+  public static inline final PARALLEL_FIRST:String = "parallel0";
+  public static inline final PARALLEL_SECOND:String = "parallel1";
+  public static inline final END_STOP:String = "endStop";
   /** Actual members touching correctly seated and clamped stock. */
   public function stockContacts():Array<String> return [
     FIXED_JAW,
@@ -50,7 +50,9 @@ class PneumaticVise extends MachineAssembly {
   public function new(blankWidth:Float = 40, blankLength:Float = 60, clearance:Float = 1.5) {
     super();
     if (!(blankWidth > stroke) || !(blankLength > 2 * clearance && blankLength < jawWidth)
-      || !(clearance > 0 && 2 * clearance < stroke)) throw "Vise preset needs room for the blank and air stroke";
+      || !(clearance > 0 && 2 * clearance < stroke)) {
+      throw "Vise preset needs room for the blank and air stroke";
+    }
     this.blankWidth = blankWidth;
     this.blankLength = blankLength;
     this.clearance = clearance;

@@ -164,15 +164,17 @@ class BendingStrokeTests {
     session.step();
     moved.beginStroke(bend.id, tooling, station, orientation, destination, binding);
     var patches = 0;
-    for (part in moved.physicalParts()) if (part.geometry.bend != 0) {
-      var expected = destination.compose(transform(pressContact.placement))
-        .compose(transform(part.geometry.frame(flat)));
-      var measured = session.objectPose(part.object);
-      near(measured.translation().sub(expected.translation()).norm(), 0, 0.00005,
-        "New bend patches must be created at the measured stock placement before physics");
-      near(measured.rotation().angularDistance(expected.rotation()), 0, 0.0001,
-        "New bend patches must retain the moved stock rotation");
-      patches++;
+    for (part in moved.physicalParts()) {
+      if (part.geometry.bend != 0) {
+        var expected = destination.compose(transform(pressContact.placement))
+          .compose(transform(part.geometry.frame(flat)));
+        var measured = session.objectPose(part.object);
+        near(measured.translation().sub(expected.translation()).norm(), 0, 0.00005,
+          "New bend patches must be created at the measured stock placement before physics");
+        near(measured.rotation().angularDistance(expected.rotation()), 0, 0.0001,
+          "New bend patches must retain the moved stock rotation");
+        patches++;
+      }
     }
     if (patches == 0) throw "Moved-stock regression needs newly partitioned bend patches";
     session.step();

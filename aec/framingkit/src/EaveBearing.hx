@@ -87,7 +87,7 @@ class EaveBearing {
   public function append(schedule:Array<MemberSchedule>, gauge:Float):Void {
     final posts = [for (e in schedule) if (e.member.panel == panel() && e.member.role == "stud")
       e.member.component.along];
-    posts.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    posts.sort((a, b) -> std.Comparison.compare(a, b));
     for (i in 1...posts.length) {
       final lo = Math.max(start, posts[i - 1] + SteelPreset.DEFAULT.flange + 40);
       final hi = Math.min(end, posts[i] - 40);

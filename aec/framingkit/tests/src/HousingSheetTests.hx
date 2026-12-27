@@ -10,8 +10,10 @@ import std.test.Expect;
 
 function labels(view:Viewport):Array<String> {
   final result:Array<String> = [];
-  for (m in view.marks) if (m is Label(_, _, text, _, _)) {
-    result.push(text);
+  for (m in view.marks) {
+    if (m is Label(_, _, text, _, _)) {
+      result.push(text);
+    }
   }
   return result;
 }
@@ -88,8 +90,10 @@ function sheetedT2Source():String {
     final first = box.text.codePointAt(box.text.startIndex());
     if (first < "0".code || first > "9".code) continue;
     figures++;
-    for (t in tags) Expect.that(Math.abs(t.x - box.x) >= (t.width + box.w) / 2
-      || Math.abs(t.y - box.y) >= (t.height + box.h) / 2, '${t.text} covers ${box.text}');
+    for (t in tags) {
+      Expect.that(Math.abs(t.x - box.x) >= (t.width + box.w) / 2
+        || Math.abs(t.y - box.y) >= (t.height + box.h) / 2, '${t.text} covers ${box.text}');
+    }
   }
   Expect.that(figures > 15);
 }
@@ -107,7 +111,9 @@ function sheetedT2Source():String {
   Expect.that(raft.contains("XPS · 60 mm") && raft.contains("Raft waterproofing · 2 mm"));
   Expect.that(raft.contains("Concrete") && raft.contains("Screed · 55 mm"));
   Expect.that(eave.contains("Mineral wool · 45 mm") && eave.contains("EPS · 80 mm"));
-  for (list in [raft, eave]) for (text in list) Expect.equal(list.count(t -> t == text), 1);
+  for (list in [raft, eave]) {
+    for (text in list) Expect.equal(list.count(t -> t == text), 1);
+  }
 }
 
 @:test function everyDeviceTagIsReadable():Void {
@@ -118,10 +124,12 @@ function sheetedT2Source():String {
     default: continue;
   }];
   Expect.that(boxes.length > 0);
-  for (i in 0...boxes.length) for (other in boxes.slice(i + 1)) {
-    final clear = Math.abs(boxes[i].x - other.x) >= DeviceTag.width
-      || Math.abs(boxes[i].y - other.y) >= DeviceTag.height;
-    Expect.that(clear);
+  for (i in 0...boxes.length) {
+    for (other in boxes.slice(i + 1)) {
+      final clear = Math.abs(boxes[i].x - other.x) >= DeviceTag.width
+        || Math.abs(boxes[i].y - other.y) >= DeviceTag.height;
+      Expect.that(clear);
+    }
   }
   Expect.that(ElectricalLayout.csv(plan).trim().split("\n").length > 1);
 }

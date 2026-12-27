@@ -25,9 +25,10 @@ class ConstraintIndex {
   internal function new(plan:Plan) {
     this.plan = plan;
     for (level in plan.binding.value.level) {
-      for (lock in level.lock)
+      for (lock in level.lock) {
         add(lock.room ?? lock.target, lock.header.id ?? "",
           Locked(lock.header.labels[0], lock.length.amount));
+      }
       for (link in level.align)
         pair(link.header.id ?? "", link.room, link.header.labels[0], link.driver, link.side, link.offset.amount);
       for (link in level.wallDistance) {
@@ -35,11 +36,14 @@ class ConstraintIndex {
         pair(link.header.id ?? "", link.target, low ? "low" : "high", link.driver, low ? "high" : "low",
           link.offset.amount);
       }
-      for (link in level.openingAlign)
+      for (link in level.openingAlign) {
         pair(link.header.id ?? "", link.target, link.header.labels[0], link.driver, OpeningAlignment.driverSide(link),
           link.offset.amount);
-      for (group in level.openingArray) for (member in group.members)
-        add(member, group.header.id ?? "", EqualSpacing(group.members.length));
+      }
+      for (group in level.openingArray) {
+        for (member in group.members)
+          add(member, group.header.id ?? "", EqualSpacing(group.members.length));
+      }
     }
   }
 
@@ -49,8 +53,12 @@ class ConstraintIndex {
   }
 
   function add(objectId:String, id:String, role:ConstraintRole, ?offset:Float):Void {
-    if (!objects.exists(objectId)) objects.set(objectId, []);
-    objects.get(objectId).push(new ConstraintEntry(id, role, offset));
+    var list = objects.get(objectId);
+    if (list == null) {
+      list = [];
+      objects.set(objectId, list);
+    }
+    list.push(new ConstraintEntry(id, role, offset));
     ids.set(id, true);
   }
 
@@ -59,12 +67,16 @@ class ConstraintIndex {
 
   public function positionConflict(id:String):Null<String> {
     final items = objects.get(id);
-    if (items != null) for (item in items) switch item.role {
-      case Follows(_, driver, _): return 'Move driver #$driver or unlink #$id first';
-      case EqualSpacing(_): return 'Release equal spacing #${item.id} before moving #$id';
-      case Locked(name, mm) if (OpeningConstraints.positional(name)):
-        return 'Edit or release the $name lock on #$id ($mm mm)';
-      default:
+    if (items != null) {
+      for (item in items) {
+        switch item.role {
+          case Follows(_, driver, _): return 'Move driver #$driver or unlink #$id first';
+          case EqualSpacing(_): return 'Release equal spacing #${item.id} before moving #$id';
+          case Locked(name, mm) if (OpeningConstraints.positional(name)):
+            return 'Edit or release the $name lock on #$id ($mm mm)';
+          default:
+        }
+      }
     }
     return null;
   }

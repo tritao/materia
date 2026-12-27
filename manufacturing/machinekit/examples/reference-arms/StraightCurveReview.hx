@@ -14,7 +14,7 @@ class StraightCurveReview {
     return result.toString();
   }
   public static function run():Void {
-    var original = std.process.Environment.arguments().indexOf("--original-reference") >= 0;
+    var original = std.process.Environment.arguments().contains("--original-reference");
     var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm/build" + (original ? "" : "/straight");
     var artifactPath = directory + (original ? "/zeroerr5.mtrg" : "/zeroerr5-straight80.mtrg");
     var bytes = std.fs.Files.read(artifactPath).unwrap();
@@ -27,7 +27,9 @@ class StraightCurveReview {
     if (frames.length != 1) throw "Straight arm needs one semantic flange frame";
     var arm = new Manipulator(converted.model, converted.model.links[0].id, frames[0].id);
     if (arm.group.count() != 6) throw "Straight arm needs six joints";
-    for (i in 0...6) if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
+    for (i in 0...6) {
+      if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
+    }
     var configPath = original
       ? directory + "/../original-comparison-config.json" : directory + "/../../revised-engineering-config.json";
     var config = StudyInput.read(configPath), application = StudyInput.object(config, "application");
@@ -43,7 +45,7 @@ class StraightCurveReview {
       knots.push(knots[i - 1] + Math.max(1.0,
         Math.max(1.875 * delta / speed, Math.sqrt(5.773502691896258 * delta / acceleration))));
     }
-    var zeros = [for (_ in rows)[for (_ in 0...6) 0.0]];
+    var zeros = [for (_ in rows) [for (_ in 0...6) 0.0]];
     var curve = new JointPathSamples(knots, rows, zeros, zeros);
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, rows[0], "straight-cycle", 0.0005);
     var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
@@ -64,9 +66,9 @@ class StraightCurveReview {
         .toHex(),
       waypoints: rows,
       knotsSeconds: knots,
-      queries: proof == null ? 0 : proof.queries,
-      failedSpan: proof == null ? -1 : proof.failedSpan,
-      failure: proof == null ? null : proof.failure,
+      queries: proof?.queries ?? 0,
+      failedSpan: proof?.failedSpan ?? -1,
+      failure: proof?.failure,
       error: error,
       clearanceMetres: 0.0005,
       loweringToleranceRad: 1e-6,

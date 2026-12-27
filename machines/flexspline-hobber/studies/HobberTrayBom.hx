@@ -32,7 +32,9 @@ class HobberTrayBom {
         material: raw.string("material")
       };
       if (ids.exists(baseItem.partNumber)
-        || baseItem.quantity <= 0) throw "Tray BOM needs unique positive requirements";
+        || baseItem.quantity <= 0) {
+        throw "Tray BOM needs unique positive requirements";
+      }
       ids.set(baseItem.partNumber, true);
       materials.set(baseItem.partNumber, baseItem.material);
       var item:BomItem = {
@@ -58,9 +60,13 @@ class HobberTrayBom {
       "HOBBER-TRAY-SCREW-ISO4762-M6X25",
       "HOBBER-TRAY-WASHER-14X6.6X1",
       "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL"
-    ]) if (bom.quantity(number) != count) throw 'Hardware quantity mismatch: $number';
+    ]) {
+      if (bom.quantity(number) != count) throw 'Hardware quantity mismatch: $number';
+    }
     if (bom.quantity("HOBBER-TRAY-SHEET-RECT-V2") != 1 || bom.quantity("HOBBER-TRAY-GASKET-TAPE-CANDIDATE")
-      != proposal.gasketPurchaseLengthM) throw "Sheet/gasket quantity mismatch";
+      != proposal.gasketPurchaseLengthM) {
+      throw "Sheet/gasket quantity mismatch";
+    }
     var view =
       machinekit.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
       "proposal", "2026-01-01T00:00:00Z"))).procurement;
@@ -91,7 +97,9 @@ class HobberTrayBom {
     var rows = plan.lines(view),
       sleeve = [for (r in rows) if (r.requirement.partNumber == "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL") r][0];
     if (sleeve.offers.length != 1 || sleeve.offers[0].supplierSku != "007.66.089" || sleeve.offers[0]
-      .compatibilityVerified) throw "Spacer candidate must retain its SKU and unverified compatibility";
+      .compatibilityVerified) {
+      throw "Spacer candidate must retain its SKU and unverified compatibility";
+    }
     var out = folder + "/build/tray-mounting";
     FileAccess.createDirectory(out);
     FileAccess.writeText(out + "/tray-bom-sourced.json",

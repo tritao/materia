@@ -9,9 +9,11 @@ class SimulatedChangerLock implements ChangerLock {
   final sourceClockId:String;
   var sourceTimestampNs:Int64 = Int64.ofInt(0);
 
-  public function new(initialToolId:String, ?sourceClockId:String = "robotkit.monotonic") {
+  public function new(initialToolId:String, sourceClockId:String = "robotkit.monotonic") {
     if (initialToolId == null
-      || initialToolId == "") throw "Simulated changer needs its initially mounted tool ID";
+      || initialToolId == "") {
+      throw "Simulated changer needs its initially mounted tool ID";
+    }
     if (sourceClockId == null || sourceClockId == "") throw "Simulated changer needs a source clock ID";
     mountedToolId = initialToolId;
     this.sourceClockId = sourceClockId;

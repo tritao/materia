@@ -7,15 +7,15 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 /**
-	The drill-tap configuration as an editor scene with its Op 1 job (DRILL_TAP_PLAN.md DT9): the housing program cuts the
-	bar between chuck and tailstock, indexing A with the program's A words.
+  The drill-tap configuration as an editor scene with its Op 1 job (DRILL_TAP_PLAN.md DT9): the housing program cuts the
+  bar between chuck and tailstock, indexing A with the program's A words.
 
-	The scene shares the definitions of identical parts (`AssemblyPreview.scene`), so their collision hulls are stored
-	once. The job's target is the in-process part (the housing with its tabs, Op 2's holes still solid) in the bar's
-	own frame.
-**/
+  The scene shares the definitions of identical parts (`AssemblyPreview.scene`), so their collision hulls are stored
+  once. The job's target is the in-process part (the housing with its tabs, Op 2's holes still solid) in the bar's
+  own frame.
+ **/
 class DrillTapScene {
-  public static inline var A_JOINT:String = DrillTapHousingProgram.A_JOINT;
+  public static inline final A_JOINT:String = DrillTapHousingProgram.A_JOINT;
   /** The job as the editor's mission: its status, progress and Play. */
   public static final MISSION:materia.project.SceneArtifact.SceneArtifactMachiningMission = {
     id: "housing-op1",
@@ -52,8 +52,8 @@ class DrillTapScene {
 
     var tools = DrillTapHousingProgram.tools(l);
     var numbered = [for (tool in tools) tool];
-    numbered.sort((a, b) -> a.number - b.number);
-    var notes = data.recipeDiagnostics == null ? [] : data.recipeDiagnostics;
+    numbered.sort((a, b) -> std.Comparison.compare(a.number, b.number));
+    var notes = data.recipeDiagnostics ?? [];
     notes.push('400 x 300 x 380 mm working travel with +${l.toolChangeHeight} mm for the tool change; gauge to table ${l.capacity.noseMin}-${l.capacity.noseMax} mm.');
     notes.push("Op 1 of the reference housing: the program from DrillTapHousingProgram, cut on the bar between chuck and tailstock.");
     var result:SceneArtifact.SceneArtifactData = {

@@ -1,6 +1,5 @@
 package tests;
 
-
 /** Finds checked-in files whether tests run from the repository root or a project directory. */
 class Files {
   /** Path of a file relative to robotics/robotkit/, e.g. "policy/tests/fixtures/affine_state.onnx". */

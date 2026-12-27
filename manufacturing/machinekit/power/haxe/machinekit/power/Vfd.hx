@@ -25,13 +25,17 @@ class Vfd extends AssumedCatalogComponent {
     addPort({name: "mains", kind: ElectricalPower, role: Consumer, iface: Plug("3-phase-PE", 4), required: true});
     addPort({name: "motor", kind: ElectricalPower, role: Supply, iface: Plug("3-phase-PE", 4), required: true});
     addPort({name: "brake_resistor", kind: ElectricalPower, role: Supply, iface: Plug("DC-brake", 2), required: false});
-    if (flag("sto")) for (i in 1...3) addPort({
-      name: "sto" + i,
-      kind: Signal,
-      role: Consumer,
-      iface: Plug("24V", 1),
-      required: true
-    });
+    if (flag("sto")) {
+      for (i in 1...3) {
+        addPort({
+          name: "sto" + i,
+          kind: Signal,
+          role: Consumer,
+          iface: Plug("24V", 1),
+          required: true
+        });
+      }
+    }
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.power.vfd", inputs(), v -> new Vfd(v))

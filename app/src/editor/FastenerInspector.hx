@@ -14,7 +14,7 @@ import machinekit.authoring.MotorMountEdit;
 /** Screw or through bolt placement on the selected motor plate, according to its motor's flange. */
 class FastenerInspector {
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      blocked:Void->Bool):Void {
+      blocked:() -> Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
     final scene = session.scene;
@@ -75,7 +75,7 @@ class FastenerInspector {
   }
 
   static function appendBolts(rows:Array<Keyed>, session:ProjectDocumentSession,
-      mounts:MotorMountEdit, plate:String, available:Void->Bool, field:Void->LayoutStyle):Void {
+      mounts:MotorMountEdit, plate:String, available:() -> Bool, field:() -> LayoutStyle):Void {
     rows.push(new Keyed("bolt-heading", new Text("Through bolt and nut")));
     function note(key:String, text:String):Void
       rows.push(new Keyed(key, new Text(text, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));

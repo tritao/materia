@@ -31,10 +31,12 @@ class HousingMeasures {
     var hasLivingOrBedroom = false;
     var hasSteelWall = false;
     for (level in building.storeys) {
-      for (space in level.spaces)
+      for (space in level.spaces) {
         if (space.use == "living" || space.use == "bedroom") hasLivingOrBedroom = true;
-      for (wall in level.walls)
+      }
+      for (wall in level.walls) {
         if (wall.assembly.coreThickness > 0) hasSteelWall = true;
+      }
     }
     final hasFoundation = building.raft != null || building.foundation != null || building.pads.length > 0;
     return hasLivingOrBedroom && hasSteelWall && hasFoundation && building.roofs.length > 0;
@@ -81,7 +83,9 @@ class HousingMeasures {
       for (entry in entries) {
         final part = entry.member, sheet = part.sheetPiece;
         var kg = 0.0;
-        if (sheet != null) kg = part.length * sheet.blank * gauge * 7850 / 1e9;
+        if (sheet != null) {
+          kg = part.length * sheet.blank * gauge * 7850 / 1e9;
+        }
         else {
           final section = part.component.section;
           final profile:Null<steelkit.Channel> = part.role == "blocking" && section != null
@@ -131,7 +135,9 @@ class HousingMeasures {
           m.add("wall_profiles", 1);
         }
       }
-      for (opening in run.wall.openings) if (opening.steelReinforced) m.add("reinforced_openings", 1);
+      for (opening in run.wall.openings) {
+        if (opening.steelReinforced) m.add("reinforced_openings", 1);
+      }
       m.add("rivets", run.rivets.length);
       for (piece in run.sheathing) {
         final sourceId = piece.source?.id ?? "";
@@ -223,11 +229,13 @@ class HousingMeasures {
     }
     for (purlins in frame.purlins) {
       m.add("purlin_bay_mm", purlins.bay);
-      for (part in purlins.parts) switch part.role {
-        case "purlin": m.add("purlin_kg", part.kg());
-          m.add("purlin_m", part.length / 1000);
-        case "carrier": m.add("ceiling_carrier_m", part.length / 1000);
-        default: m.add("roof_beam_kg", part.kg());
+      for (part in purlins.parts) {
+        switch part.role {
+          case "purlin": m.add("purlin_kg", part.kg());
+            m.add("purlin_m", part.length / 1000);
+          case "carrier": m.add("ceiling_carrier_m", part.length / 1000);
+          default: m.add("roof_beam_kg", part.kg());
+        }
       }
       m.add("ridge_m", purlins.faces[0].length / 1000);
       final layout = roofLayouts.get(purlins.roof.spec.id);
@@ -243,9 +251,10 @@ class HousingMeasures {
       for (part in roof.trim) {
         if (cover != null && part.covering && part.layer.id == cover.layers[cover.layers.length - 1].id)
           roofAreaM2 += part.panels.area * roof.spec.slopeFactor() / 1e6;
-        if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit"))
+        if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit")) {
           m.add(part.id.endsWith(":derived:fascia") ? "fascia_m2" : "soffit_m2",
             part.volume() / part.layer.thickness / 1e6);
+        }
         if (part.layer.id == "de8") m.add("roof_rim_m2", part.volume() / part.layer.thickness / 1e6);
         for (run in part.runs) {
           m.add("gutter_m", (run.end - run.start) / 1000);
@@ -310,25 +319,31 @@ class HousingMeasures {
     if (m.get("ceiling_m2") <= 1e-6 && genericCeilingM2 > 1e-6) m.add("ceiling_m2", genericCeilingM2);
     if (m.get("lining_m2") <= 1e-6) {
       var finishLiningM2 = 0.0;
-      for (finish in b.wallFinishes) if (finish.area > 0) finishLiningM2 += finish.area / 1e6;
+      for (finish in b.wallFinishes) {
+        if (finish.area > 0) finishLiningM2 += finish.area / 1e6;
+      }
       if (finishLiningM2 > 1e-6) m.add("lining_m2", finishLiningM2);
     }
 
     for (level in b.storeys) {
       for (deck in level.decks) m.add("terrace_m2", deck.areaM2());
-      for (wall in level.walls) for (o in wall.openings) {
-        if (o.kind == "window") {
-          m.add("window_m2", o.width * 1.0 * o.height / 1e6);
-          m.add("window_glass_m2", HousingOpenings.glassM2(o));
-          m.add("window_panes", o.paneCount());
-          m.add("windows_" + o.operation.replace("-", "_"), 1);
-          m.add("window_sills_m", o.sillThickness > 0 ? o.width / 1000 : 0);
-        }
-          else m.add(wall.neighbor == "" ? "external_doors" : "internal_doors", 1);
-        if (o.shadeProjection > 0) {
-          m.add("shades", 1);
-          m.add("shade_m2", o.width * 1.0 * o.shadeProjection / 1e6);
-          m.add("shade_m", o.width / 1000);
+      for (wall in level.walls) {
+        for (o in wall.openings) {
+          if (o.kind == "window") {
+            m.add("window_m2", o.width * 1.0 * o.height / 1e6);
+            m.add("window_glass_m2", HousingOpenings.glassM2(o));
+            m.add("window_panes", o.paneCount());
+            m.add("windows_" + o.operation.replace("-", "_"), 1);
+            m.add("window_sills_m", o.sillThickness > 0 ? o.width / 1000 : 0);
+          }
+          else {
+            m.add(wall.neighbor == "" ? "external_doors" : "internal_doors", 1);
+          }
+          if (o.shadeProjection > 0) {
+            m.add("shades", 1);
+            m.add("shade_m2", o.width * 1.0 * o.shadeProjection / 1e6);
+            m.add("shade_m", o.width / 1000);
+          }
         }
       }
     }
@@ -370,7 +385,9 @@ class HousingMeasures {
     for (length in review.circuitMetres) m.add("circuit_routes_m", length);
     m.add("water_m", m.get("cold_m") + m.get("hot_m"));
     m.add("member_ratio", m.get("members") / 1027);
-    for (p in plan.binding.value.servicePoint) if (p.device != "") m.add("devices", 1);
+    for (p in plan.binding.value.servicePoint) {
+      if (p.device != "") m.add("devices", 1);
+    }
     return Ok(m);
   }
 }

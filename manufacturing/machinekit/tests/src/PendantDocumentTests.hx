@@ -30,14 +30,18 @@ class PendantDocumentTests {
     var faceCount = result.subshapeCount(CadKit.ShapeKind.Face);
     var seen = new Map<Int, Bool>();
     var owned = 0;
-    for (row in rows) for (face in row.faces) {
-      check(!seen.exists(face), name + ": face " + face + " is owned twice");
-      seen.set(face, true);
-      owned++;
+    for (row in rows) {
+      for (face in row.faces) {
+        check(!seen.exists(face), name + ": face " + face + " is owned twice");
+        seen.set(face, true);
+        owned++;
+      }
     }
     check(owned == faceCount, name + ": " + owned + " of " + faceCount + " faces are owned by a step");
-    for (row in rows) check(row.parent < 0 || row.faces.length == 0,
-      name + ": '" + row.label + "' is part of another step but owns faces");
+    for (row in rows) {
+      check(row.parent < 0 || row.faces.length == 0,
+        name + ": '" + row.label + "' is part of another step but owns faces");
+    }
     var perGroup = new Map<String, Int>();
     for (row in rows) {
       var count = 0;
@@ -49,9 +53,11 @@ class PendantDocumentTests {
     // Labels, groups and the rounded profile survive a save and load.
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(recorded));
     check(reloaded.featureCount() == recorded.featureCount(), name + ": reload feature count");
-    for (i in 0...recorded.featureCount()) check(reloaded.featureAt(i).label == recorded.featureAt(i).label
-      && reloaded.featureAt(i).group == recorded.featureAt(i).group,
-      name + ": label and group survive a reload at " + i);
+    for (i in 0...recorded.featureCount()) {
+      check(reloaded.featureAt(i).label == recorded.featureAt(i).label
+        && reloaded.featureAt(i).group == recorded.featureAt(i).group,
+        name + ": label and group survive a reload at " + i);
+    }
     reloaded.recompute();
     check(Math.abs(reloaded.result().volume() - result.volume()) < 1e-3, name + ": reloaded volume");
     reloaded.close();
@@ -94,7 +100,9 @@ class PendantDocumentTests {
     for (history in histories) {
       var part = expected.get(history.occurrence);
       var reloaded = DocumentCodec.decode(history.document);
-      if (part == null) check(reloaded.featureCount() > 0, history.occurrence + ": the history has steps");
+      if (part == null) {
+        check(reloaded.featureCount() > 0, history.occurrence + ": the history has steps");
+      }
       else {
         cases++;
         check(reloaded.featureCount() == part.document.featureCount(),
@@ -103,10 +111,12 @@ class PendantDocumentTests {
       reloaded.close();
     }
     check(cases == 3, "The plate, shell and board each carry one history, not " + cases);
-    for (part in decoded.parts) if (expected.exists(part.id)) {
-      var faces = expected.get(part.id).document.result().subshapeCount(CadKit.ShapeKind.Face);
-      check(part.faceRanges.length == faces,
-        part.id + ": scene has " + part.faceRanges.length + " faces, the recording " + faces);
+    for (part in decoded.parts) {
+      if (expected.exists(part.id)) {
+        var faces = expected.get(part.id).document.result().subshapeCount(CadKit.ShapeKind.Face);
+        check(part.faceRanges.length == faces,
+          part.id + ": scene has " + part.faceRanges.length + " faces, the recording " + faces);
+      }
     }
     var steps = 0, withFaces = 0;
     for (feature in sources.features) {

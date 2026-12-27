@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 import robotkit.streams.ImageDetectionObservation;
 import std.Int64;
 
@@ -11,7 +9,7 @@ class RobotEventRing {
   final values:Array<RobotEvent> = [];
   var nextOrdinal:Int64 = Int64.ofInt(1);
 
-  public function new(?capacity:Int = 256) {
+  public function new(capacity:Int = 256) {
     if (capacity < 1) throw "Robot event capacity must be positive";
     this.capacity = capacity;
   }
@@ -29,7 +27,6 @@ class RobotEventRing {
     if (next == null) throw "Robot event ordinal overflow";
     nextOrdinal = next;
   }
-
 
   /** Used by replay; stored ordinals must remain strictly increasing. */
   public function restore(event:RobotEvent):Void {

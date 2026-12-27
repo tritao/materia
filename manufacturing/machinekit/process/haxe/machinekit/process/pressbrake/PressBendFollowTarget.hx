@@ -30,9 +30,10 @@ class PressBendFollowTarget implements BendFollowTarget {
       press:PressGeometry,
       baseFromPress:Transform3,
       gripFromTcp:Transform3) {
-    if (sheet == null || initial == null || setup == null || grip == null || press == null)
+    if (sheet == null || initial == null || setup == null || grip == null || press == null) {
       throw new SheetDiagnosis("press.follow-target",
         "Bend following needs stock, setup, grip and explicit reference frames");
+    }
     this.sheet = sheet.copy();
     this.sheet.wall(grip.wall);
     this.grip = grip;

@@ -42,14 +42,18 @@ class RadialPinionTests {
         var guideOffset = 56 * (1 - Math.cos(maximum)) + 13 * Math.sin(maximum) + 3 * Math.tan(maximum);
         check(guideOffset < 0.25 - 0.05, "whole-stroke cup guide bound retains 0.05 mm fit allowance");
         PosedParts.scope(cache -> {
-          for (member in machine.components()) if (member.id.startsWith(id)) {
-            var solid:cadkit.modeling.Part;
-            try solid = cache.local(member.component) catch (e:Exception) {
-              throw "Pivot part " + member.id + ": " + '$e';
+          for (member in machine.components()) {
+            if (member.id.startsWith(id)) {
+              var solid:cadkit.modeling.Part;
+              try solid = cache.local(member.component) catch (e:Exception) {
+                throw "Pivot part " + member.id + ": " + '$e';
+              }
+              check(solid.valid(), "valid physical part " + member.id);
+              if (member.id == carrierId || member.id == anchorId) {
+                check(solid.solidCount() == 1,
+                  "connected support " + member.id);
+              }
             }
-            check(solid.valid(), "valid physical part " + member.id);
-            if (member.id == carrierId || member.id == anchorId) check(solid.solidCount() == 1,
-              "connected support " + member.id);
           }
           for (angle in [RadialPinionAssembly.lowerAngle(), 0.0, RadialPinionAssembly.upperAngle()]) {
             state.setJoint(id + "-preload-pivot", angle);
@@ -60,12 +64,16 @@ class RadialPinionTests {
             check(Math.abs(motorDz - dz) < 1e-6, "motor follows pinion on the same lever");
             check(cache.volume(machine, state, "pivot", carrierId, anchorId) < 0.001,
               "lever clears fixed anchor through stroke");
-            for (stop in ["UpperStop", "LowerStop"]) check(cache.volume(machine, state, "pivot", carrierId, id + stop)
-              < 0.001,
-              "stroke stop does not penetrate lever");
-            for (thrust in ["PivotThrustFront", "PivotThrustRear"]) check(cache.volume(machine, state, "pivot",
-              carrierId, id + thrust) < 0.001,
-              "lever clears its thrust shims");
+            for (stop in ["UpperStop", "LowerStop"]) {
+              check(cache.volume(machine, state, "pivot", carrierId, id + stop)
+                < 0.001,
+                "stroke stop does not penetrate lever");
+            }
+            for (thrust in ["PivotThrustFront", "PivotThrustRear"]) {
+              check(cache.volume(machine, state, "pivot",
+                carrierId, id + thrust) < 0.001,
+                "lever clears its thrust shims");
+            }
             for (thrust in ["PivotThrustFront", "PivotThrustRear"]) {
               check(cache.volume(machine, state, "pivot", id + "PivotBush", id + thrust) < 0.001,
                 "pivot bush clears its thrust shim throughout stroke");

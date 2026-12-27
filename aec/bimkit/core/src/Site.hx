@@ -116,7 +116,11 @@ struct PlacedBuilding {
       for (p in strips.profiles) out.push(transformPath(p));
     }
     final raft = building.raft;
-    if (raft != null) for (box in raft.parts) if (box.top == raft.top) out.push(boxPath(box));
+    if (raft != null) {
+      for (box in raft.parts) {
+        if (box.top == raft.top) out.push(boxPath(box));
+      }
+    }
     for (pad in building.pads) {
       final r = pad.footprint;
       out.push(rectPath(r.west, r.south, r.east, r.north));
@@ -129,7 +133,9 @@ struct PlacedBuilding {
     var grade = Math.POSITIVE_INFINITY;
     for (level in building.storeys) grade = Math.min(grade, level.elevation);
     var total = 0.0;
-    for (level in building.storeys) if (level.elevation == grade) total += level.areaM2();
+    for (level in building.storeys) {
+      if (level.elevation == grade) total += level.areaM2();
+    }
     return total;
   }
 }
@@ -176,7 +182,7 @@ class Site {
 
   static function transformFootprint(placed:PlacedBuilding, shape:GradeFootprint):GradeFootprint {
     final rings:Array<Array<Vertex>> = [
-      for (ring in shape.rings)[for (p in ring) placed.toSite(p.x, p.y, 0)]
+      for (ring in shape.rings) [for (p in ring) placed.toSite(p.x, p.y, 0)]
     ];
     return new GradeFootprint(rings, shape.treatments.copy());
   }
@@ -275,11 +281,13 @@ class Site {
       final bConcrete = transformFootprint(placed, band.concrete);
       polyPits.push(new PolygonPit(bDig, band.bottom + z));
       var west = Math.POSITIVE_INFINITY, south = west, east = -west, north = -west;
-      for (ring in bConcrete.rings) for (p in ring) {
-        west = Math.min(west, p.x);
-        south = Math.min(south, p.y);
-        east = Math.max(east, p.x);
-        north = Math.max(north, p.y);
+      for (ring in bConcrete.rings) {
+        for (p in ring) {
+          west = Math.min(west, p.x);
+          south = Math.min(south, p.y);
+          east = Math.max(east, p.x);
+          north = Math.max(north, p.y);
+        }
       }
       solids.push(new FoundationSolid(west, south, band.bottom + z, east, north, trench.top + z, bConcrete));
     }
@@ -313,8 +321,9 @@ class Site {
     for (placed in buildings) {
       try register(placed.id);
       if (!placed.x.isFinite() || !placed.y.isFinite() || !placed.elevation.isFinite()
-        || !placed.rotationDeg.isFinite() || Math.abs(placed.rotationDeg) > 360)
+        || !placed.rotationDeg.isFinite() || Math.abs(placed.rotationDeg) > 360) {
         return Err('Invalid placement for building #${placed.id}');
+      }
       final clr = placed.excavationClearance;
       if (clr != null && (!clr.isFinite() || clr < 0))
         return Err('Excavation clearance cannot be negative on #${placed.id}');
@@ -382,11 +391,14 @@ class Site {
           final t = try raft.polygon.trench(raft.spec, raft.top, w);
           appendTrench(placed, t, trenches, polyPits, solids);
         }
-        for (box in raft.parts) if (raft.polygon == null || box.top < raft.top)
-          appendBoxSolid(placed, box, ortho, axisSolids, solids);
-        for (r in raft.footprint)
+        for (box in raft.parts) {
+          if (raft.polygon == null || box.top < raft.top)
+            appendBoxSolid(placed, box, ortho, axisSolids, solids);
+        }
+        for (r in raft.footprint) {
           appendRectPit(placed, r.west, r.south, r.east, r.north, raft.top - raft.spec.thickness, w, ortho, pits,
             polyPits);
+        }
         for (r in raft.edges)
           appendRectPit(placed, r.west, r.south, r.east, r.north, raft.bottom, w, ortho, pits, polyPits);
       }

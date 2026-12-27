@@ -31,11 +31,11 @@ class FlexsplineHobberTests {
   public static function main():Void {
     var args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
-      if (PART_SUBCOMMANDS.indexOf(args[0]) >= 0) {
+      if (PART_SUBCOMMANDS.contains(args[0])) {
         HobberPartTests.main();
         return;
       }
-      if (HOBBER_SUBCOMMANDS.indexOf(args[0]) >= 0) {
+      if (HOBBER_SUBCOMMANDS.contains(args[0])) {
         FlexsplineHobberChecks.main();
         return;
       }

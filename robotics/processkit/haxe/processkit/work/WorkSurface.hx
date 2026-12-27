@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 import robotkit.spatial.FrameTransform3;
 import spatialkit.Transform3;
 
@@ -30,8 +29,8 @@ class WorkSurface {
       frame_T_surface:Transform3,
       boundary:Polygon2,
       ?exclusions:Array<Polygon2>,
-      ?tolerance:Float = 0.002,
-      ?materialTag:String = "",
+      tolerance:Float = 0.002,
+      materialTag:String = "",
       ?provenance:Provenance,
       ?surfaceFrameId:String) {
     if (id == null || id == "") throw "WorkSurface requires a non-empty id";
@@ -41,13 +40,13 @@ class WorkSurface {
     if (!Math.isFinite(tolerance) || tolerance < 0.0) throw "WorkSurface tolerance must be finite and non-negative";
     this.id = id;
     this.frameId = frameId;
-    this.surfaceFrameId = surfaceFrameId == null ? id : surfaceFrameId;
+    this.surfaceFrameId = surfaceFrameId ?? id;
     this.frame_T_surface = frame_T_surface;
     this.boundary = boundary;
-    this.exclusions = exclusions == null ? [] : exclusions.copy();
+    this.exclusions = exclusions?.copy() ?? [];
     this.tolerance = tolerance;
     this.materialTag = materialTag;
-    this.provenance = provenance == null ? new Provenance(id, SourceKind.Design) : provenance;
+    this.provenance = provenance ?? new Provenance(id, SourceKind.Design);
   }
 
   /** The `frameId -> surfaceFrameId` registration edge, ready for `FrameTree3.add`. */

@@ -16,7 +16,7 @@ import toolpathkit.tool.Tool;
   Reference cases for the simulator: each builds exact stock with the OCCT
   oracle and checks it against closed-form volumes and ray depths, so the
   oracle itself is trusted before simulated stock is compared with it.
-**/
+ **/
 class OracleFixtures {
   static inline final STOCK_X = 0.04;
   static inline final STOCK_Y = 0.02;
@@ -125,7 +125,7 @@ class OracleFixtures {
   /**
     A CamKit profile and pocket, cut exactly. This is the end-to-end reference
     for simulating real CAM output.
-  **/
+   **/
   static function camProgram():Void {
     var contour = new CamContour([
       new Vec3(0.01, 0.005, 0),
@@ -221,7 +221,7 @@ class OracleFixtures {
   }
 
   /** Composite Simpson's rule; the integrands here are smooth per piece. */
-  static function integrate(f:Float->Float, a:Float, b:Float):Float {
+  static function integrate(f:(Float) -> Float, a:Float, b:Float):Float {
     var n = 20000;
     var h = (b - a) / n, sum = f(a) + f(b);
     for (i in 1...n) sum += f(a + i * h) * (i % 2 == 1 ? 4 : 2);

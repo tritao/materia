@@ -28,8 +28,10 @@ class PrismaticJointTests {
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]).unwrap();
 
   public static function cylinder(project:RecipeProject, id:String):CylinderPick {
-    for (index in 0...64) try return project.current.cylinder("recipe:" + id, index) catch (_:Exception) {
-      // Skip non-cylindrical faces while scanning for a cylinder on the occurrence.
+    for (index in 0...64) {
+      try return project.current.cylinder("recipe:" + id, index) catch (_:Exception) {
+        // Skip non-cylindrical faces while scanning for a cylinder on the occurrence.
+      }
     }
     throw new Exception("No cylinder on #" + id);
   }
@@ -128,8 +130,10 @@ class PrismaticJointTests {
     final made = source.makePrismatic(mate).unwrap();
     final kept = made.coaxialMates()[0];
     rejects(made.makePrismatic(kept), "already has a prismatic joint");
-    for (axis in ["x", "y", "z", "yaw"]) check(made.placementValue("c1", axis) == null,
-      "Jointed part stayed placeable");
+    for (axis in ["x", "y", "z", "yaw"]) {
+      check(made.placementValue("c1", axis) == null,
+        "Jointed part stayed placeable");
+    }
     rejects(made.setTwist(kept, null), "can still turn");
     final posed = new RecipeProject("pose", made);
     defer posed.close();
@@ -149,11 +153,15 @@ class PrismaticJointTests {
     defer project.close();
     final bore = cylinder(project, "c9");
     var source:Null<RecipeDocument> = null;
-    for (index in 0...64) if (source == null) try {
-      final shaft = project.current.cylinder("recipe:c1", index);
-      if (project.current.source.constrainCylinders(shaft, bore) is Ok(next)) source = twisted(next);
-    } catch (_:Exception) {
-      // Skip non-cylindrical faces while scanning motor faces for the shaft cylinder.
+    for (index in 0...64) {
+      if (source == null) {
+        try {
+          final shaft = project.current.cylinder("recipe:c1", index);
+          if (project.current.source.constrainCylinders(shaft, bore) is Ok(next)) source = twisted(next);
+        } catch (_:Exception) {
+          // Skip non-cylindrical faces while scanning motor faces for the shaft cylinder.
+        }
+      }
     }
     final base = source ?? throw new Exception("No concentric mate on the motor");
     final slider = new RecipeProject("mixed", base);

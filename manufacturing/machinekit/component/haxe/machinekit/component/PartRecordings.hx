@@ -92,11 +92,13 @@ class PartRecordings {
       var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
       var sheet = recordedBody as? cadkit.sheetmetal.SheetFeature;
-      if (cuts.length > 0) builder.group("Fasteners", () -> {
-        var target = sheet;
-        result = builder.label(target != null ? builder.sheetHoles(target, cuts)
-          : builder.holes(recordedBody, cuts), "Derived holes");
-      });
+      if (cuts.length > 0) {
+        builder.group("Fasteners", () -> {
+          var target = sheet;
+          result = builder.label(target != null ? builder.sheetHoles(target, cuts)
+            : builder.holes(recordedBody, cuts), "Derived holes");
+        });
+      }
       builder.output(result);
       return builder;
     } catch (error:Exception) {
@@ -106,7 +108,7 @@ class PartRecordings {
   }
 
   /** A solid recorded and evaluated on its own (a mass envelope, a drawing another drawing stands in for); the caller owns it. */
-  public static function evaluate(build:DocumentBuilder->cadkit.parametric.Feature):Part {
+  public static function evaluate(build:(DocumentBuilder) -> Feature):Part {
     machinekit.catalog.SupplierLibraries.installResolver();
     return solid(DocumentBuilder.build(b -> b.output(build(b))));
   }
@@ -133,10 +135,12 @@ class PartRecordings {
     var recipe = component.componentType();
     if (recipe == null) return;
     var inputs = recipe.declaredInputs(), values = ComponentRecipeSupport.resolve(inputs, component.values());
-    for (parameter in inputs) switch parameter.type {
-      case Scalar | Length | Angle: builder.length(parameter.name, values.number(parameter.name));
-      case Count: builder.count(parameter.name, values.integer(parameter.name));
-      case _:
+    for (parameter in inputs) {
+      switch parameter.type {
+        case Scalar | Length | Angle: builder.length(parameter.name, values.number(parameter.name));
+        case Count: builder.count(parameter.name, values.integer(parameter.name));
+        case _:
+      }
     }
   }
 
@@ -153,12 +157,16 @@ class PartRecordings {
     var recipe = component.componentType(), designation = component.designation;
     var inputs = new Map<String, Float>();
     var values = recipe == null ? null : resolved(component, recipe);
-    if (recipe != null && values != null) for (parameter in recipe.parameters()) switch parameter.type {
-      case Scalar | Length | Angle:
-        inputs.set(parameter.name, values.number(parameter.name));
-      case Count:
-        inputs.set(parameter.name, values.integer(parameter.name));
-      case _:
+    if (recipe != null && values != null) {
+      for (parameter in recipe.parameters()) {
+        switch parameter.type {
+          case Scalar | Length | Angle:
+            inputs.set(parameter.name, values.number(parameter.name));
+          case Count:
+            inputs.set(parameter.name, values.integer(parameter.name));
+          case _:
+        }
+      }
     }
     for (name => value in inputs) {
       var named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
@@ -169,7 +177,9 @@ class PartRecordings {
       if (Math.abs(named.value - value) > 1e-9 * Math.max(1, Math.abs(value)))
         throw 'Recorded part "$designation": "$name" is ${named.value} in the document but $value in the recipe';
     }
-    for (named in document.namedParameters()) if (named.role == ParameterRole.Editable && !inputs.exists(named.name))
-      throw 'Recorded part "$designation": editable parameter "${named.name}" is not a recipe input; record it as derived or fixed';
+    for (named in document.namedParameters()) {
+      if (named.role == ParameterRole.Editable && !inputs.exists(named.name))
+        throw 'Recorded part "$designation": editable parameter "${named.name}" is not a recipe input; record it as derived or fixed';
+    }
   }
 }

@@ -25,7 +25,7 @@ function backingSource():String return Embed.text("../../examples/backing-stud.h
     Expect.equal(stud.flipped, true);
     Expect.equal(stud.panel, "a1/start");
     Expect.equal(stud.mark(), "BS-D1");
-    Expect.equal(entry.operations.filter(op -> op.kind == Swage).length, 2);
+    Expect.equal(entry.operations.count(op -> op.kind == Swage), 2);
     Expect.equal(wall.schedule.length, standard.length + 1);
     for (old in standard) {
       final current = wall.schedule.find(e -> e.member.component.id == old.member.component.id)

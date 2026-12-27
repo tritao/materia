@@ -22,7 +22,7 @@ class ViewportOverlayStack {
   public function new() {}
 
   public function add(layer:ViewportOverlayLayer):Void {
-    if (layers.indexOf(layer) >= 0) return;
+    if (layers.contains(layer)) return;
     layers.push(layer);
     revision++;
   }

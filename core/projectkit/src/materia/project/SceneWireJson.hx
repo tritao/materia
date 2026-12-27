@@ -65,7 +65,9 @@ class SceneWireJson {
         if (v < -2147483648 || v > 2147483647) throw "Scene wire integer is fractional or outside Int32";
       case Number(value):
         if (!Math.isFinite(value) || value < -2147483648.0 || value > 2147483647.0
-          || Math.floor(value) != value) throw "Scene wire integer is fractional or outside Int32";
+          || Math.floor(value) != value) {
+          throw "Scene wire integer is fractional or outside Int32";
+        }
       case _:
         throw "Scene wire integer must be numeric";
     }
@@ -77,9 +79,13 @@ class SceneWireJson {
         var prefix = label.splitOnce(":")?.before ?? label;
         final pBytes = prefix.utf8Bytes();
         if (pBytes.length == 0
-          || (pBytes.length > 1 && pBytes.get(0) == 48)) throw "Scene wire field ID is not decimal";
-        for (index in 0...pBytes.length) if (!digit(pBytes.get(index)))
+          || (pBytes.length > 1 && pBytes.get(0) == 48)) {
           throw "Scene wire field ID is not decimal";
+        }
+        for (index in 0...pBytes.length) {
+          if (!digit(pBytes.get(index)))
+            throw "Scene wire field ID is not decimal";
+        }
         var value = Float.parse(prefix.trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(value) || value < 1 || value > 2147483647.0) throw "Scene wire field ID is outside Int32";
         return value.toInt();
@@ -95,7 +101,7 @@ class SceneWireJson {
     }
   }
   static function pairs(raw:Null<JsonValue>):Array<Array<JsonValue>> {
-    var list = raw == null ? null : raw.asList();
+    var list = raw?.asList();
     if (list == null) throw "Scene wire map needs its current tuple representation";
     var result:Array<Array<JsonValue>> = [];
     for (item in list) {
@@ -115,41 +121,53 @@ class SceneWireJson {
       var label = pair[0].asText();
       if (label == null) continue;
       var split = label.splitOnce(":");
-      if (split != null && names.indexOf(split.after) >= 0) ids.push(fieldId(pair[0]));
+      if (split != null && names.contains(split.after)) ids.push(fieldId(pair[0]));
     }
     if (ids.length != names.length) throw "Scene wire integer fields are missing from the current codec";
-    for (pair in pairs(raw)) if (ids.indexOf(fieldId(pair[0])) >= 0) integer(pair[1]);
+    for (pair in pairs(raw)) {
+      if (ids.contains(fieldId(pair[0]))) integer(pair[1]);
+    }
   }
   /** Nested qualified frames and settings use the same strict annotated field IDs. */
   static function fieldMaps(raw:Null<JsonValue>, canonical:Null<JsonValue>):Void {
-    var expected = canonical == null ? null : canonical.asList();
-    var source = raw == null ? null : raw.asList();
+    var expected = canonical?.asList();
+    var source = raw?.asList();
     if (expected == null || source == null || expected.length == 0) return;
     var tuple = expected[0].asList();
     if (tuple != null && tuple.length == 2) {
       var label = tuple[0].asText();
-      var colon = label == null ? null : label.find(":");
+      var colon = label?.find(":");
       if (label != null && colon != null && !colon.equals(label.startIndex())) {
         var fields = pairs(canonical);
-        for (pair in pairs(raw)) for (field in fields) if (fieldId(pair[0]) == fieldId(field[0])) {
-          fieldMaps(pair[1], field[1]);
-          break;
+        for (pair in pairs(raw)) {
+          for (field in fields) {
+            if (fieldId(pair[0]) == fieldId(field[0])) {
+              fieldMaps(pair[1], field[1]);
+              break;
+            }
+          }
         }
         return;
       }
     }
-    for (index in 0...source.length) if (index < expected.length) fieldMaps(source[index], expected[index]);
+    for (index in 0...source.length) {
+      if (index < expected.length) fieldMaps(source[index], expected[index]);
+    }
   }
   /** Current enum arguments are the CAD job, the numeric snug slot or the named final reference. */
   public static function enumArguments(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue> {
     var source = pairs(raw), expected = pairs(canonical);
     if (source.length != 1 || expected.length != 1
-      || fieldId(source[0][0]) != fieldId(expected[0][0])) throw "Scene wire invocation needs one current variant";
+      || fieldId(source[0][0]) != fieldId(expected[0][0])) {
+      throw "Scene wire invocation needs one current variant";
+    }
     var actual = source[0][1].asList(), arguments = expected[0][1].asList();
     if (actual == null || arguments == null) throw "Scene wire invocation needs arguments";
     if (actual.length != arguments.length) throw "Scene wire invocation has the wrong argument count";
-    for (index in 0...arguments.length) if (arguments[index] is Integer(_)) {
-      integer(actual[index]);
+    for (index in 0...arguments.length) {
+      if (arguments[index] is Integer(_)) {
+        integer(actual[index]);
+      }
     }
     return actual;
   }

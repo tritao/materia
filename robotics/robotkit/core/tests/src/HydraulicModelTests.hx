@@ -65,8 +65,10 @@ class HydraulicModelTests {
     var blueprint = RobotRuntimeCompiler.compile(source, new RobotProfile());
     check(blueprint.cylinderDrives.length == 1 && blueprint.channels.length == 2,
       "one shared process binding and two coils");
-    for (channel in blueprint.channels) check(!channel.keepOnStop,
-      "hydraulic stop de-energizes the closed-centre valve");
+    for (channel in blueprint.channels) {
+      check(!channel.keepOnStop,
+        "hydraulic stop de-energizes the closed-centre valve");
+    }
     var binding = blueprint.cylinderDrives[0];
     check(binding.control == CylinderControl.FlowLimited, "hydraulic binding selects flow control");
     near(binding.extensionForce, hydraulic.extensionForce(), "compiled extension force");
@@ -98,18 +100,18 @@ class HydraulicModelTests {
     if (restoredDrive == null) throw "Saved hydraulic actuator lost its drive";
     var restoredHydraulic = restoredDrive.hydraulic();
     if (restoredHydraulic == null) throw "Saved hydraulic actuator lost its typed hydraulic data";
-    check(restored.schemaVersion == robotkit.model.RobotModel.CURRENT_VERSION && restoredDrive.kind() == "hydraulic",
+    check(restored.schemaVersion == RobotModel.CURRENT_VERSION && restoredDrive.kind() == "hydraulic",
       "one current RobotModel format");
     near(restoredHydraulic.changePoint, 0.0685, "saved phase boundary");
     near(restoredHydraulic.extensionForce(), hydraulic.extensionForce(), "saved pressure-area force");
     check(restoredHydraulic.channelA == "valve/coilA" && restoredHydraulic.channelB == "valve/coilB",
       "saved valve channels");
     var text = encoded.toString();
-    check(text.contains('"1:schemaVersion",' + robotkit.model.RobotModel.CURRENT_VERSION),
+    check(text.contains('"1:schemaVersion",' + RobotModel.CURRENT_VERSION),
       "serialized current version");
     check(text.contains('"3:Cylinder"'), "shared saved cylinder wire shape");
     for (version in 9...robotkit.model.RobotModel.CURRENT_VERSION) {
-      var old = Bytes.ofString(text.replace('"1:schemaVersion",' + robotkit.model.RobotModel.CURRENT_VERSION,
+      var old = Bytes.ofString(text.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION,
         '"1:schemaVersion",' + version));
       reject(() -> {
         RobotModelCodec.decode(old);
@@ -158,7 +160,9 @@ class HydraulicModelTests {
   static function diagnosed(model:RobotModel, code:String):Void {
     var found = false;
     for (diagnostic in RobotRuntimeCompiler.validate(model,
-      new RobotProfile())) if (diagnostic.code == code) found = true;
+      new RobotProfile())) {
+      if (diagnostic.code == code) found = true;
+    }
     check(found, 'missing $code diagnosis');
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.isFinite(actual)
@@ -168,7 +172,7 @@ class HydraulicModelTests {
     assertions++;
     if (!value) throw message;
   }
-  static function reject(action:Void->Void, message:String):Void {
+  static function reject(action:() -> Void, message:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, message);

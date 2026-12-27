@@ -19,15 +19,23 @@ class HobberJointLoads {
 
   /** The member of `machine` with id `id`. */
   public static function member(machine:FlexsplineHobber, id:String):machinekit.component.MachineComponent {
-    for (entry in machine.components()) if (entry.id == id) return entry.component;
+    for (entry in machine.components()) {
+      if (entry.id == id) return entry.component;
+    }
     throw 'The hobber has no member "$id"';
   }
 
   /** Mass of the members whose id is `id` or starts with `id` + "/", kg. */
   public static function massOf(machine:FlexsplineHobber, ids:Array<String>):Float {
     var total = 0.0;
-    for (entry in machine.components()) for (id in ids) if (entry.id == id
-      || entry.id.startsWith(id + "/")) total += entry.component.massProperties().mass;
+    for (entry in machine.components()) {
+      for (id in ids) {
+        if (entry.id == id
+          || entry.id.startsWith(id + "/")) {
+          total += entry.component.massProperties().mass;
+        }
+      }
+    }
     return total;
   }
 
@@ -39,13 +47,17 @@ class HobberJointLoads {
     var joints = machine.definition().joints, changed = true;
     while (changed) {
       changed = false;
-      for (j in joints) if (moving.exists(j.parent) && !moving.exists(j.child)) {
-        moving.set(j.child, true);
-        changed = true;
+      for (j in joints) {
+        if (moving.exists(j.parent) && !moving.exists(j.child)) {
+          moving.set(j.child, true);
+          changed = true;
+        }
       }
     }
     var total = 0.0;
-    for (entry in machine.components()) if (moving.exists(entry.id)) total += entry.component.massProperties().mass;
+    for (entry in machine.components()) {
+      if (moving.exists(entry.id)) total += entry.component.massProperties().mass;
+    }
     return total;
   }
 
@@ -54,12 +66,14 @@ class HobberJointLoads {
     // Conservative column interface shear: the whole X-moving mass is charged
     // to this joint. Gravity is normal to this horizontal interface, not shear.
     var xCrash = HobberCrashProtection.axis(machine, "X");
-    for (pad in machine.skeleton.columnSolePads()) loads.push({
-      label: "Column sole pad " + pad.id + " on the X carriage (whole shear charged to each pad)",
-      between: ["column/" + pad.id, "Xbridge"],
-      shear: {peak: xCrash.movingKg * 0.5 + CUTTING_FORCE,
-        momentary: xCrash.limit.thrust + CUTTING_FORCE}
-    });
+    for (pad in machine.skeleton.columnSolePads()) {
+      loads.push({
+        label: "Column sole pad " + pad.id + " on the X carriage (whole shear charged to each pad)",
+        between: ["column/" + pad.id, "Xbridge"],
+        shear: {peak: xCrash.movingKg * 0.5 + CUTTING_FORCE,
+          momentary: xCrash.limit.thrust + CUTTING_FORCE}
+      });
+    }
     // The A axis: the eRob's output torque passes the output flange, the adapter ring and the swivel plate, and its reaction the housing and the Z saddle.
     // Design peak and momentary (collision or emergency stop) torque are the maker's for the ratio; the flange M4 are tightened to the maker-table torque
     // of 12.9 M4 (4.95 N m, 6790 N, `FastenerTightening`: 80 % of proof) because 70 % leaves only 1.12 x on the momentary torque.
@@ -152,23 +166,29 @@ class HobberJointLoads {
         between: ["Ymodule/rail" + side, "Ymodule/wall" + side],
         shear: railLoad
       });
-      for (end in ["Front", "Rear"]) loads.push({
-        label: "Y guide block " + side + end,
-        between: ["Ymodule/carriage", "Ymodule/block" + side + end],
-        shear: {peak: railPeak / 2, momentary: railCrash / 2}
+      for (end in ["Front", "Rear"]) {
+        loads.push({
+          label: "Y guide block " + side + end,
+          between: ["Ymodule/carriage", "Ymodule/block" + side + end],
+          shear: {peak: railPeak / 2, momentary: railCrash / 2}
+        });
+      }
+    }
+    for (end in ["Front", "Rear"]) {
+      loads.push({
+        label: "Y stop " + end,
+        between: ["Ymodule/stop" + end, "Ymodule/base"],
+        shear: {peak: normal, momentary: crash}
       });
     }
-    for (end in ["Front", "Rear"]) loads.push({
-      label: "Y stop " + end,
-      between: ["Ymodule/stop" + end, "Ymodule/base"],
-      shear: {peak: normal, momentary: crash}
-    });
     for (pair in [["scaleHousing", "wallLeft"], ["scaleHead", "scaleHeadCarrier"],
-      ["carriage", "scaleHeadCarrier"]]) loads.push({
+      ["carriage", "scaleHeadCarrier"]]) {
+      loads.push({
         label: "Y scale " + pair[0],
         between: ["Ymodule/" + pair[0], "Ymodule/" + pair[1]],
         shear: {peak: 20.0, momentary: 40.0}
-      }); // ASSUMED scale/cable drag.
+      });
+    } // ASSUMED scale/cable drag.
     // The spindle seat on the Y saddle's plate carries the weight of the seat, cradle and spindle (with the Y axis's 0.5 m/s2) and the cutting force; a jammed
     // hob loads it with the tangential force the servo's peak torque makes at the hob's radius.
     var mass = massOf(machine, ["spindleSeat", "motorCradle", "spindle"]);
@@ -220,11 +240,13 @@ class HobberJointLoads {
       loads.push({label: cover.id + " moving flange", between: [cover.movingMember, moving],
         shear: {peak: load}});
       loads.push({label: cover.id + " moving bracket", between: [moving, "Zplate"], shear: {peak: load}});
-      if (!upper) loads.push({
-        label: cover.id + " fixed flange",
-        between: [cover.fixedMember, "Xbridge"],
-        shear: {peak: load}
-      });
+      if (!upper) {
+        loads.push({
+          label: cover.id + " fixed flange",
+          between: [cover.fixedMember, "Xbridge"],
+          shear: {peak: load}
+        });
+      }
       else {
         var fixed = cover.id + "FixedMount", side = cover.id.contains("Left") ? -1 : 1;
         var rail = machine.skeleton.rails("column",

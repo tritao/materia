@@ -62,7 +62,7 @@ class MotionSession {
   });
   public function hasPending():Bool return pending.length > 0;
 
-  public function begin(?axis:Null<String>):Void {
+  public function begin(?axis:String):Void {
     requireReady();
     state = Running;
     jogAxis = axis;
@@ -81,7 +81,9 @@ class MotionSession {
     if (!(switch (state) {
       case Running: true;
       default: false;
-    })) return false;
+    })) {
+      return false;
+    }
     state = Holding;
     resumePending = false;
     return true;
@@ -149,7 +151,9 @@ class MotionSession {
     if ((switch (state) {
       case Running: true;
       default: false;
-    })) state = Idle;
+    })) {
+      state = Idle;
+    }
     jogAxis = null;
   }
 

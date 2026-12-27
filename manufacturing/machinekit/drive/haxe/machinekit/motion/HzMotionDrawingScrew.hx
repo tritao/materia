@@ -33,7 +33,12 @@ class HzMotionDrawingScrew extends LeadScrew {
   public static function couplingDiameterFor(endProfile:String):Float return checked(endProfile)
     == "BK15" ? 12.0 : 10.0;
   static function checked(endProfile:String):String {
-    if (["BK12", "BK15"].indexOf(endProfile) < 0) throw "Unknown HZMotion screw end";
+    if ((switch endProfile {
+      case "BK12" | "BK15": false;
+      default: true;
+    })) {
+      throw "Unknown HZMotion screw end";
+    }
     return endProfile;
   }
   public function new(length:Float = 400, endProfile:String = "BK12") {
@@ -102,15 +107,17 @@ class HzMotionDrawingScrew extends LeadScrew {
     var coupling = endProfile == "BK15" ? 20.0 : 15.0, journal = endProfile == "BK15" ? 32.0 : 27.0;
     var diameter = z < coupling ? (endProfile
       == "BK15" ? 12.0 : 10.0) : z < journal ? (endProfile == "BK15" ? 13.8 : 10.8) : z < fixedEnd ? (endProfile
-      == "BK15" ? 15.0 : 12.0) : z < totalLength - floatingEnd ? thread.rootDiameter() : z >= totalLength - 4
-      && z <= totalLength - 2.85 && endProfile == "BK15" ? 14.3 : endProfile == "BK15" ? 15.0 : 10.0;
+      == "BK15" ? 15.0 : 12.0) : z < totalLength - floatingEnd ? thread.rootDiameter() : (z >= totalLength - 4
+      && z <= totalLength - 2.85 && endProfile == "BK15") ? 14.3 : endProfile == "BK15" ? 15.0 : 10.0;
     return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * diameter * diameter / 4;
   }
   override public function inputDiameter():Float return couplingDiameterFor(endProfile);
   override public function axialStiffness():Float return 1 / axialComplianceBetween(0, totalLength);
   override public function axialComplianceBetween(from:Float, to:Float):Float {
     if (!Math.isFinite(from + to) || Math.min(from,
-      to) < 0 || Math.max(from, to) > totalLength) throw "Invalid HZ screw compliance interval";
+      to) < 0 || Math.max(from, to) > totalLength) {
+      throw "Invalid HZ screw compliance interval";
+    }
     var points = endProfile == "BK15" ? [
       0.0,
       20,

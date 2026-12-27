@@ -35,7 +35,7 @@ class HxonSchemaFieldPolicy {
   public final document:Document;
   public final model:Evaluator;
   public final context:Context;
-  public final blockKey:Block->String;
+  public final blockKey:(Block) -> String;
   public final onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult;
 
   /** Globally marks projected rows read-only (for example while an unapplied text draft is active). */
@@ -99,7 +99,7 @@ class HxonSchemaFieldPolicy {
   /** Optional flag: when false, empty reference fields stay plain text unless `choicesFor` supplies options. */
   public var referencePickers:Bool = true;
 
-  public function new(schema:Schema, document:Document, model:Evaluator, context:Context, blockKey:Block->String,
+  public function new(schema:Schema, document:Document, model:Evaluator, context:Context, blockKey:(Block) -> String,
       escaping onCommit:(Block, String, FieldRule, PropertyValue) -> PropertyEditResult) {
     this.schema = schema;
     this.document = document;
@@ -280,7 +280,7 @@ class HxonSchemaInspector {
 
   /** Build dropdown options for a `reference:KIND` schema field, with optional filtering and label customization. */
   public static function referenceOptions(document:Document, owner:Block, spec:FieldRule, targetKind:String,
-      ?noneLabel:String, ?filter:Block->Bool, ?labelFor:Block->String):Array<PropertyOption> {
+      ?noneLabel:String, ?filter:(Block) -> Bool, ?labelFor:(Block) -> String):Array<PropertyOption> {
     final into:Array<PropertyOption> = [];
     if (!spec.required || isNullableType(spec.type)) into.push(new PropertyOption(NONE_KEY, noneLabel ?? "None"));
     for (candidate in collectBlocks(document, targetKind)) {
@@ -443,7 +443,9 @@ class HxonSchemaInspector {
 
   static function ensureOptionPresent(options:Array<PropertyOption>, current:PropertyValue, document:Document):Void {
     if (current is PropertyValue.Enum(key)) {
-      for (option in options) if (option.key == key) return;
+      for (option in options) {
+        if (option.key == key) return;
+      }
       final target = key == NONE_KEY ? null : document.byId(key);
       final label = key == NONE_KEY ? "None"
         : target != null && target.labels.length > 0 ? target.labels[0] + " #" + key : key;

@@ -26,7 +26,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
   public private(set) var stockTime:Float = 0.0;
   final scene:EditorScene;
   var stockObject:Null<String> = null;
-  var newStock:Null<Void->PrintingStock> = null;
+  var newStock:Null<() -> PrintingStock> = null;
   var deposition:Null<KinematicDeposition> = null;
   var shownAt:Float = Math.NEGATIVE_INFINITY;
   var meshing:Bool = false;
@@ -40,7 +40,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
 
   public function new(project:ProjectDocumentSession, scene:EditorScene, timestep:Float, ?stockSpacing:Float) {
     this.scene = scene;
-    var spacing = stockSpacing == null ? PrintProgramGeometry.STOCK_SPACING : stockSpacing;
+    var spacing = stockSpacing ?? PrintProgramGeometry.STOCK_SPACING;
     if (!Math.isFinite(spacing) || spacing <= 0) throw "Preview stock spacing must be positive";
     var definition = project.projectAssemblyDefinition,
       physical = project.projectPhysical,
@@ -54,8 +54,9 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       || machine.hobbing != null);
     if (project.controllers.length > 1 || (project.missions != null && project.missions.length > 0)
       || project.mobileBase != null || project.cncJob != null || project.sheets.length > 0 || independentProgram
-      || project.robotMotions.length > 0)
+      || project.robotMotions.length > 0) {
       throw "Coordinated, sheet, or non-print programs need their own explicit geometry preview adapter";
+    }
     var data = AssemblyRobotBuilder.modelData(scene, project, definition), converted = data.converted;
     if (converted.closureIds.length > 0) throw "Geometry preview cannot solve assembly closures";
     converted.model.switches.truncate(0);
@@ -160,7 +161,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       resetMaterial)
     catch (error:Exception) {
       var material = stock;
-      if (material != null) material.dispose();
+      material?.dispose();
       builtGeometry.dispose();
       throw error;
     }
@@ -198,7 +199,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     geometry.dispose();
     var material = stock;
     stock = null;
-    if (material != null) material.dispose();
+    material?.dispose();
     var id = stockObject;
     if (id != null) scene.clearRuntimeGeometry(id);
   }

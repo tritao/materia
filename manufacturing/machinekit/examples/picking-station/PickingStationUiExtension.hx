@@ -59,9 +59,11 @@ class PickingStationUiExtension {
           requestedSelection = null;
           if (id != null && id.startsWith("project:")) {
             var positionId = id.removePrefix("project:").removeSuffix("/indicator");
-            for (position in scenario.station.storagePositions()) if (position.id == positionId) {
-              scenario.selectBin(positionId);
-              requestedSelection = "scene";
+            for (position in scenario.station.storagePositions()) {
+              if (position.id == positionId) {
+                scenario.selectBin(positionId);
+                requestedSelection = "scene";
+              }
             }
           }
         default:
@@ -85,10 +87,12 @@ class PickingStationUiExtension {
           == null ? "Select the highlighted bin." : "Selected: " + compactPosition(state.selectedPositionId)
       }
     ];
-    for (position in scenario.station.storagePositions()) rows.push({
-      key: "stock-" + position.id,
-      text: '${compactPosition(position.id)} · ${scenario.skuAt(position.id)} · ${scenario.quantityAt(position.id)} available'
-    });
+    for (position in scenario.station.storagePositions()) {
+      rows.push({
+        key: "stock-" + position.id,
+        text: '${compactPosition(position.id)} · ${scenario.skuAt(position.id)} · ${scenario.quantityAt(position.id)} available'
+      });
+    }
     var colours:Array<{id:String, r:Float, g:Float, b:Float}> = [];
     var target = scenario.highlightedPositionId(), shortage = scenario.status == Shortage;
     for (position in scenario.station.storagePositions()) {

@@ -13,16 +13,16 @@ import haxeon.ui.icons.IconName;
  * plus building-level Roofs, Stairs, Structure and Services groups.
  */
 class ArchitectureHierarchy implements SceneHierarchyProvider {
-  final buildingProvider:Void->Null<Building>;
+  final buildingProvider:() -> Null<Building>;
 
-  final servicesProvider:Void->Null<ServiceRoutes>;
+  final servicesProvider:() -> Null<ServiceRoutes>;
 
-  public function new(buildingProvider:Void->Null<Building>, servicesProvider:Void->Null<ServiceRoutes>) {
+  public function new(buildingProvider:() -> Null<Building>, servicesProvider:() -> Null<ServiceRoutes>) {
     this.buildingProvider = buildingProvider;
     this.servicesProvider = servicesProvider;
   }
 
-  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+  public function build(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot> {
     var building = buildingProvider();
     if (building == null) return null;
 
@@ -97,7 +97,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       return full.splitOnceLast(" / ")?.after ?? full;
     }
 
-    function attachDerived(hostRawId:String, parent:String, ?labelFn:String->Null<String>):Void {
+    function attachDerived(hostRawId:String, parent:String, ?labelFn:(String) -> Null<String>):Void {
       var list = derivedByHost.get(hostRawId);
       if (list == null) return;
       for (id in list) {
@@ -130,7 +130,9 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         final pieces = ids.filter(id -> id.contains(":derived:" + kind + "-"));
         if (pieces.length == 0) continue;
         final name = kind == "finish" ? "Floor finish" : kind == "ceiling" ? "Ceiling" : "Skirting";
-        if (pieces.length == 1) attach(pieces[0], parent, name);
+        if (pieces.length == 1) {
+          attach(pieces[0], parent, name);
+        }
         else {
           final group = "arch:" + kind + ":" + room;
           ensureGroup(group, name, path + "/" + name, parent, name, IconName.Grid);
@@ -169,8 +171,10 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           final group = "arch:guard:" + deck.id;
           ensureGroup(group, "Railing", storey.label + "/" + deck.label + "/Railing", "hxon:" + deck.id, "Railing",
             IconName.Grid);
-          for (p in deck.parts) if (p.id.contains(":derived:guard-"))
-            attach("hxon:" + p.id, group, derivedLeafLabel("hxon:" + p.id));
+          for (p in deck.parts) {
+            if (p.id.contains(":derived:guard-"))
+              attach("hxon:" + p.id, group, derivedLeafLabel("hxon:" + p.id));
+          }
         }
         attachDerived(deck.id, "hxon:" + deck.id);
       }
@@ -178,11 +182,13 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         ensureStorey();
         attach("hxon:" + room.id, storeyKey, room.label);
         roomParts(room.id, "hxon:" + room.id, storey.label + "/" + room.label);
-        for (part in room.parts) if (!part.floor) {
-          attach("hxon:" + part.id, "hxon:" + room.id, part.label);
-          for (o in part.openings) {
-            attach("hxon:" + o.id, "hxon:" + part.id, o.label);
-            attachDerived(o.id, "hxon:" + o.id);
+        for (part in room.parts) {
+          if (!part.floor) {
+            attach("hxon:" + part.id, "hxon:" + room.id, part.label);
+            for (o in part.openings) {
+              attach("hxon:" + o.id, "hxon:" + part.id, o.label);
+              attachDerived(o.id, "hxon:" + o.id);
+            }
           }
         }
       }
@@ -237,9 +243,11 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
           var wallId = "hxon:" + wall.id;
           var derived = derivedByHost.get(wall.id);
           var hasOpenings = false;
-          for (opening in wall.openings) if (available.exists("hxon:" + opening.id)) {
-            hasOpenings = true;
-            break;
+          for (opening in wall.openings) {
+            if (available.exists("hxon:" + opening.id)) {
+              hasOpenings = true;
+              break;
+            }
           }
           if (!available.exists(wallId) && !hasOpenings && (derived == null || derived.length == 0)) continue;
           ensureSpace();
@@ -275,9 +283,11 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         var wallId = "hxon:" + wall.id;
         var derived = derivedByHost.get(wall.id);
         var hasOpenings = false;
-        for (opening in wall.openings) if (available.exists("hxon:" + opening.id)) {
-          hasOpenings = true;
-          break;
+        for (opening in wall.openings) {
+          if (available.exists("hxon:" + opening.id)) {
+            hasOpenings = true;
+            break;
+          }
         }
         if (!available.exists(wallId) && !hasOpenings && (derived == null || derived.length == 0)) continue;
         ensureStorey();
@@ -304,15 +314,20 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
         cabinetParts(wall, wallParent, storey.label + "/" + wall.label);
         attachDerived(wall.id, wallParent, null);
       }
-      for (frame in building.serviceFrames) if (frame.level == storey.id && derivedByHost.exists(frame.id)) {
-        ensureStorey();
-        final key = "arch:service-frame:" + frame.id;
-        ensureGroup(key, frame.label, storey.label + "/" + frame.label, storeyKey, "Group", IconName.Hierarchy, false);
-        attachDerived(frame.id, key, null);
+      for (frame in building.serviceFrames) {
+        if (frame.level == storey.id && derivedByHost.exists(frame.id)) {
+          ensureStorey();
+          final key = "arch:service-frame:" + frame.id;
+          ensureGroup(key, frame.label, storey.label + "/" + frame.label, storeyKey, "Group", IconName.Hierarchy,
+            false);
+          attachDerived(frame.id, key, null);
+        }
       }
-      for (box in building.serviceBoxes) if (box.level == storey.id) {
-        ensureStorey();
-        attach("hxon:" + box.id, storeyKey, box.label);
+      for (box in building.serviceBoxes) {
+        if (box.level == storey.id) {
+          ensureStorey();
+          attach("hxon:" + box.id, storeyKey, box.label);
+        }
       }
     }
 

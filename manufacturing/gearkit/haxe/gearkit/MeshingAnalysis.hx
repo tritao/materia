@@ -81,12 +81,14 @@ class MeshingAnalysis {
         // A tooth within the threshold is attributed to the region of its closest point: the working flank,
         // or the tip (edge contact). Counting every flank point near the tip edge as flank engagement would
         // report the edge's own neighbourhood as engagement.
-        if (closest <= contactThreshold) switch closestRegion {
-          case Flank:
-            flankEngaged++;
-            report.contactZone = Math.max(report.contactZone, Math.abs(folded));
-          case Tip: tipContact++;
-          case Root:
+        if (closest <= contactThreshold) {
+          switch closestRegion {
+            case Flank:
+              flankEngaged++;
+              report.contactZone = Math.max(report.contactZone, Math.abs(folded));
+            case Tip: tipContact++;
+            case Root:
+          }
         }
         report.minFlankClearance = Math.min(report.minFlankClearance, flankMin);
         report.minTipClearance = Math.min(report.minTipClearance, tipMin);
@@ -114,12 +116,18 @@ class MeshingAnalysis {
     report.tipContactFraction = report.meanTipContact / zf;
     report.maxTipContact = tipMax;
     // Interference, each naming the parameter responsible.
-    if (report.rootClearance < 0) report.interference
-      .push('kappa too large: flexspline tips reach ${-report.rootClearance} mm past the circular-spline root (tooth ${report.penetrationTooth}, wave generator ${report.penetrationAngle} rad)');
-    if (report.minorTipClearance < -space.deviationBound) report.interference
-      .push('kappa too small (or tooth too tall): at the minor axis the flexspline tip is ${-report.minorTipClearance} mm inside the circular-spline tip circle, tooth meets tooth (circular-spline thickness there ${report.minToothThickness} mm)');
-    if (report.penetration > space.deviationBound && report.rootClearance >= 0) report.interference
-      .push('penetration ${report.penetration} mm exceeds the fit bound at tooth ${report.penetrationTooth}, wave generator ${report.penetrationAngle} rad');
+    if (report.rootClearance < 0) {
+      report.interference
+        .push('kappa too large: flexspline tips reach ${-report.rootClearance} mm past the circular-spline root (tooth ${report.penetrationTooth}, wave generator ${report.penetrationAngle} rad)');
+    }
+    if (report.minorTipClearance < -space.deviationBound) {
+      report.interference
+        .push('kappa too small (or tooth too tall): at the minor axis the flexspline tip is ${-report.minorTipClearance} mm inside the circular-spline tip circle, tooth meets tooth (circular-spline thickness there ${report.minToothThickness} mm)');
+    }
+    if (report.penetration > space.deviationBound && report.rootClearance >= 0) {
+      report.interference
+        .push('penetration ${report.penetration} mm exceeds the fit bound at tooth ${report.penetrationTooth}, wave generator ${report.penetrationAngle} rad');
+    }
     return report;
   }
 }

@@ -186,9 +186,10 @@ class CadAndBimBasicsJourneys {
     for (size in UsabilitySuite.PART_WINDOWS) {
       var at = UsabilitySuite.resizePart(editor, size);
       UsabilitySuite.checkPartLeads(editor, "Part", at);
-      for (plane in ["Sketch XY", "Sketch XZ", "Sketch YZ"])
+      for (plane in ["Sketch XY", "Sketch XZ", "Sketch YZ"]) {
         UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, plane),
           '"$plane" can start the part again' + at);
+      }
       suite.step("empty part" + at);
     }
   }
@@ -245,8 +246,10 @@ class CadAndBimBasicsJourneys {
     // Nothing is left to move, but the ends of the round side are fixed as well as held to one radius.
     UsabilitySuite.check(editor.sketchStatus() == "Redundant constraints",
       "the sketch says how far it is defined" + at + ", got " + editor.sketchStatus());
-    for (name in ["Look at", "Slice"]) UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, name),
-      '"$name" is usable' + at);
+    for (name in ["Look at", "Slice"]) {
+      UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, name),
+        '"$name" is usable' + at);
+    }
 
     var reach = [for (row in editor.sketchConstraints()) if (row.startsWith("Reach · distance")) row];
     UsabilitySuite.check(reach.length == 1 && reach[0].contains("60"),
@@ -266,11 +269,11 @@ class CadAndBimBasicsJourneys {
     editor.clickNode(editor.sketchTool("Rectangle"));
     editor.clickSketch(25.0, -25.0);
     UsabilitySuite.check(editor.activeSketchTool() == "rectangle", "the 3D view names the chosen tool" + at);
-    UsabilitySuite.check(editor.sketchHints().indexOf("click the opposite corner") >= 0,
+    UsabilitySuite.check(editor.sketchHints().contains("click the opposite corner"),
       "the tool asks for its next click" + at + ", got " + editor.sketchHints().join(" | "));
     suite.step("rectangle started" + at);
     editor.pressKey(UiKey.Escape);
-    UsabilitySuite.check(editor.sketching() && editor.sketchHints().indexOf("click the opposite corner") < 0,
+    UsabilitySuite.check(editor.sketching() && !editor.sketchHints().contains("click the opposite corner"),
       "Escape drops the started rectangle and keeps the sketch" + at);
     editor.pressKey(UiKey.Escape);
     UsabilitySuite.check(editor.sketching() && editor.activeSketchTool() == "select",
@@ -288,8 +291,10 @@ class CadAndBimBasicsJourneys {
     UsabilitySuite.check(tools.join("|") == UsabilitySuite.SKETCH_TOOLS.join("|"),
       "the 3D view offers the everyday tools" + at + ", got "
       + tools.join(" | "));
-    for (name in UsabilitySuite.SKETCH_TOOLS) UsabilitySuite.check(UiDriver.isEnabled(editor.sketchTool(name)),
-      '"$name" is usable' + at);
+    for (name in UsabilitySuite.SKETCH_TOOLS) {
+      UsabilitySuite.check(UiDriver.isEnabled(editor.sketchTool(name)),
+        '"$name" is usable' + at);
+    }
   }
 
   /** Escape leaves the form without a trace of what was typed; Enter applies it as one undo step. */
@@ -376,7 +381,6 @@ class CadAndBimBasicsJourneys {
     UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
   }
 
-
   /** A stair offers the level it lacks. The copy is first shown over an underlay of the level below. */
   function addSecondLevel(editor:UiDriver):Void {
     editor.click("Show Structure tools", AccessibilityRole.Button);
@@ -409,9 +413,10 @@ class CadAndBimBasicsJourneys {
     UsabilitySuite.check(editor.find("Reference level") == null, "a second click closes the display options");
 
     editor.click(UsabilitySuite.startingWith(editor, UsabilitySuite.CHECKS), AccessibilityRole.Button);
-    for (level in ["Ground", "Level 2"])
+    for (level in ["Ground", "Level 2"]) {
       UsabilitySuite.check(editor.visible("Add door to Bedroom on " + level, AccessibilityRole.Button),
         'the list tells the bedroom on "$level" from the other');
+    }
     suite.stepAtEverySize("checks of two levels");
     editor.pressKey(UiKey.Escape);
     UsabilitySuite.check(!editor.visible("BUILDING CHECKS"), "Escape closes the list");

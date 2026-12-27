@@ -32,7 +32,9 @@ class RobotInterface {
   public function new(requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS,
       clearTimeoutSeconds:Float = DEFAULT_CLEAR_TIMEOUT_SECONDS) {
     if (!(requestTimeoutSeconds > 0.0) || !Math.isFinite(requestTimeoutSeconds) || !(clearTimeoutSeconds > 0.0)
-      || !Math.isFinite(clearTimeoutSeconds)) throw "Robot interface timeouts must be finite and positive";
+      || !Math.isFinite(clearTimeoutSeconds)) {
+      throw "Robot interface timeouts must be finite and positive";
+    }
     this.requestTimeoutSeconds = requestTimeoutSeconds;
     this.clearTimeoutSeconds = clearTimeoutSeconds;
   }
@@ -40,23 +42,29 @@ class RobotInterface {
   /** Consume one 10 ms controller image and return the complete output image. */
   public function update(input:RobotInterfaceInput, dt:Float):RobotInterfaceOutputs {
     if (input == null
-      || !(dt > 0.0) || !Math.isFinite(dt)) throw "Robot interface needs finite positive controller time";
+      || !(dt > 0.0) || !Math.isFinite(dt)) {
+      throw "Robot interface needs finite positive controller time";
+    }
     var old = previous;
-    var openEdge = edge(input.requestDoorOpen, old == null ? false : old.requestDoorOpen);
-    var closeEdge = edge(input.requestDoorClose, old == null ? false : old.requestDoorClose);
-    var clampEdge = edge(input.requestClamp, old == null ? false : old.requestClamp);
-    var unclampEdge = edge(input.requestUnclamp, old == null ? false : old.requestUnclamp);
-    var startEdge = edge(input.cycleStart, old == null ? false : old.cycleStart);
-    var resetEdge = edge(input.faultReset, old == null ? false : old.faultReset);
+    var openEdge = edge(input.requestDoorOpen, old?.requestDoorOpen ?? false);
+    var closeEdge = edge(input.requestDoorClose, old?.requestDoorClose ?? false);
+    var clampEdge = edge(input.requestClamp, old?.requestClamp ?? false);
+    var unclampEdge = edge(input.requestUnclamp, old?.requestUnclamp ?? false);
+    var startEdge = edge(input.cycleStart, old?.cycleStart ?? false);
+    var resetEdge = edge(input.faultReset, old?.faultReset ?? false);
     var wasActive = activeCycle;
     previous = input;
     holdRequested = false;
 
     if (alarmCode == RobotInterfaceAlarm.None && !input.airPressureOk) fail(AirPressureLow, activeCycle);
-    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && !input.doorClosed) fail(DoorOpenedDuringCycle,
-      true);
-    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && input.toolChangeRequired) fail(ToolChangeRequired,
-      true);
+    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && !input.doorClosed) {
+      fail(DoorOpenedDuringCycle,
+        true);
+    }
+    else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && input.toolChangeRequired) {
+      fail(ToolChangeRequired,
+        true);
+    }
     else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && unclampEdge) fail(UnclampInterlock, false);
     else if (alarmCode == RobotInterfaceAlarm.None && activeCycle && !input.clear) fail(RobotInZone, true);
     else if (alarmCode == RobotInterfaceAlarm.None && state == CLOSING_DOOR && !input.clear) fail(RobotInZone, false);
@@ -104,18 +112,28 @@ class RobotInterface {
         if (input.doorClosed) {} else if (!input.spindleStopped) fail(DoorCloseInterlock, false);
         else begin(input.clear ? CLOSING_DOOR : AWAITING_CLEAR);
       } else if (clampEdge) {
-        if (input.clamped && input.partPresent) {} else if (!input.doorOpen || !input.partPresent) fail(ClampInterlock,
-          false);
-        else begin(CLAMPING);
+        if (input.clamped && input.partPresent) {} else if (!input.doorOpen || !input.partPresent) {
+          fail(ClampInterlock,
+            false);
+        }
+        else {
+          begin(CLAMPING);
+        }
       } else if (unclampEdge) {
         if (input.unclamped) {} else if (!input.doorOpen || !input.spindleStopped
-          || !input.axesAtLoad) fail(UnclampInterlock, false);
-        else begin(UNCLAMPING);
+          || !input.axesAtLoad) {
+          fail(UnclampInterlock, false);
+        }
+        else {
+          begin(UNCLAMPING);
+        }
       } else if (startEdge) {
         if (!input.doorClosed
           || !input.clamped || !input.partPresent || !input.clear || !input.spindleStopped
-          || !input.axesAtLoad) fail(CycleInterlock,
-          false);
+          || !input.axesAtLoad) {
+          fail(CycleInterlock,
+            false);
+        }
         else {
           activeCycle = true;
           complete = false;

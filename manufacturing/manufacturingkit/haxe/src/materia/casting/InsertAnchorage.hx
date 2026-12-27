@@ -58,7 +58,7 @@ typedef InsertBoltAnchor = {
   var id:String;
   var holeId:String;
   /** Tip insertion measured from the source finished-steel hole entry.
-	 * Finishing stock never counts toward permanent thread engagement. */
+   * Finishing stock never counts toward permanent thread engagement. */
   var insertionMm:Float;
   var screw:InsertAnchorScrew;
   var locking:InsertAnchorLock;
@@ -144,9 +144,11 @@ class InsertAnchorageCodec {
               "preloadReference"
             ]);
           var threadRaw = CastingRecordCodec.jsonField(s, "thread");
-          var thread = InsertThreadCodec.snapshot(threadRaw == null ? std.json.JsonValue.Null : threadRaw);
+          var thread = InsertThreadCodec.snapshot(threadRaw ?? std.json.JsonValue.Null);
           if (thread.internal || thread.profile
-            != InsertThreadProfile.Metric) throw "Anchor requires an external metric ISO 4162 class 8.8 bolt: " + id;
+            != InsertThreadProfile.Metric) {
+            throw "Anchor requires an external metric ISO 4162 class 8.8 bolt: " + id;
+          }
           var screw:InsertAnchorScrew = {
             partNumber: text(s, "partNumber"),
             thread: thread,
@@ -165,9 +167,11 @@ class InsertAnchorageCodec {
             || screw.threadedLengthMm > screw.lengthMm || screw.bearingInnerDiameterMm < thread.majorDiameter
             || screw.bearingOuterDiameterMm <= screw.bearingInnerDiameterMm
             || screw.flangeDiameterMm < screw.bearingOuterDiameterMm || screw.flangeDiameterMm
-            < screw.headAcrossFlatsMm / Math.cos(Math.PI / 6)) throw "Inconsistent anchor hardware: " + id;
+            < screw.headAcrossFlatsMm / Math.cos(Math.PI / 6)) {
+            throw "Inconsistent anchor hardware: " + id;
+          }
           var lockRaw = CastingRecordCodec.jsonField(a, "locking");
-          var locking = readLock(lockRaw == null ? std.json.JsonValue.Null : lockRaw);
+          var locking = readLock(lockRaw ?? std.json.JsonValue.Null);
           var insertion = positive(a, "insertionMm");
           if (insertion >= screw.lengthMm) throw "Anchor flange must remain outside the insert entry: " + id;
           anchors.push({id: id, holeId: holeId, insertionMm: insertion, screw: screw, locking: locking});
@@ -215,7 +219,7 @@ class InsertAnchorageCodec {
       case "retaining-compound":
         CastingRecordCodec.jsonFields(obj, ["kind", "reference"]);
         var refRaw = CastingRecordCodec.jsonField(obj, "reference");
-        RetainingCompound(CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw));
+        RetainingCompound(CastingInput.CastingInputs.text(refRaw ?? std.json.JsonValue.Null));
       default:
         throw "Unknown anchor locking method";
     };
@@ -250,32 +254,48 @@ class InsertAnchorageCodec {
           if (matches.length != 1) throw "Unknown anchor source hole: " + anchor.holeId;
           var hole = matches[0], normal = F.transformVector(hole.frame, 0, 0, 1);
           if (hole.extent != HoleExtent.Blind
-            || hole.thread == null) throw "Anchor requires a blind source tap: " + anchor.id;
+            || hole.thread == null) {
+            throw "Anchor requires a blind source tap: " + anchor.id;
+          }
           if ((back != null && Math.abs(hole.frame.z - back) > 1e-8) || Math.abs(normal.x) > 1e-10 || Math.abs(normal.y)
-            > 1e-10 || normal.z < 1 - 1e-10) throw "Anchor source hole must enter the insert back face: " + anchor.id;
-          if (stock != null) try InsertStages.validateServiceHole(hole,
-            stock) catch (error:Exception) throw "Anchor " + anchor.id + ": " + '$error';
+            > 1e-10 || normal.z < 1 - 1e-10) {
+            throw "Anchor source hole must enter the insert back face: " + anchor.id;
+          }
+          if (stock != null) {
+            try InsertStages.validateServiceHole(hole,
+              stock) catch (error:Exception) throw "Anchor " + anchor.id + ": " + '$error';
+          }
           var internal = hole.thread;
           if (internal == null) throw "Missing anchor thread";
           var external = anchor.screw.thread;
           if (internal.majorDiameter != external.majorDiameter
             || internal.pitch != external.pitch || internal.starts != external.starts || internal.hand != external.hand
-            || internal.profile != external.profile) throw "Anchor screw differs from its source thread: " + anchor.id;
+            || internal.profile != external.profile) {
+            throw "Anchor screw differs from its source thread: " + anchor.id;
+          }
           if (origin is Fabricated(manufacturing)) {
-            if (manufacturing.holeRoutes.filter(route -> route.holeId == hole.id
-              && route.route == InsertManufacturing.InsertHoleRoute.BeforeCasting).length
-              != 1) throw "Anchor source hole must be drilled before casting: " + anchor.id;
+            if (manufacturing.holeRoutes.count(route -> route.holeId == hole.id
+              && route.route == InsertManufacturing.InsertHoleRoute.BeforeCasting)
+              != 1) {
+              throw "Anchor source hole must be drilled before casting: " + anchor.id;
+            }
           }
         }
         var occupied = [for (anchor in anchors) anchor.holeId];
         for (load in rules.demand.servicePreloads) {
           var service = holes.filter(h -> h.id == load.holeId && h.thread != null);
           if (service.length != 1
-            || occupied.indexOf(load.holeId) >= 0) throw "Unknown anchor service preload hole: " + load.holeId;
+            || occupied.contains(load.holeId)) {
+            throw "Unknown anchor service preload hole: " + load.holeId;
+          }
         }
-        for (hole in holes) if (hole.thread != null
-          && occupied.indexOf(hole.id) < 0 && rules.demand.servicePreloads.filter(load -> load.holeId
-          == hole.id).length != 1) throw "Missing anchor service preload: " + hole.id;
+        for (hole in holes) {
+          if (hole.thread != null
+            && !occupied.contains(hole.id) && rules.demand.servicePreloads.count(load -> load.holeId
+            == hole.id) != 1) {
+            throw "Missing anchor service preload: " + hole.id;
+          }
+        }
     }
   }
 
@@ -306,7 +326,9 @@ class InsertAnchorageCodec {
   static function text(obj:std.json.JsonObject, name:String):String {
     var s = CastingRecordCodec.jsonString(obj, name);
     if (s.trim() == ""
-      || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid anchor reference: " + name;
+      || materia.assembly.AssemblyCodec.containsNul(s)) {
+      throw "Invalid anchor reference: " + name;
+    }
     return s;
   }
 }
@@ -326,7 +348,6 @@ typedef InsertAnchorPatternRule = {
   var allowedNominalDiametersMm:Array<Float>;
 }
 
-
 typedef InsertAnchorChoice = {
   var id:String;
   var holeId:String;
@@ -344,21 +365,19 @@ typedef InsertBackAnchorChoice = {
   var locking:InsertAnchorLock;
 }
 
-
 typedef EmbeddedInsertAnchors = {
   var owner:String;
   var pose:AssemblyFrame;
   var spec:InsertSpec;
 }
 
-
 /** Derived source occupancy, copied from the owning inserts when a foundation
  * is built. It is never a second independent anchor layout or a box substitute. */
 class EmbeddedAnchors {
   /** Exact nominal cylinder/external-hex moments of the declared hardware.
-	 * exposedOnly removes the shank portion inside the rectangular steel blank;
-	 * otherwise returns the metal added to the steel union (thread-envelope
-	 * overlap is counted once). Callers qualify containment with source CAD. */
+   * exposedOnly removes the shank portion inside the rectangular steel blank;
+   * otherwise returns the metal added to the steel union (thread-envelope
+   * overlap is counted once). Callers qualify containment with source CAD. */
   public static function moments(spec:InsertSpec, exposedOnly:Bool):{
     volume:Float,
     center:{x:Float, y:Float, z:Float}
@@ -396,8 +415,10 @@ class EmbeddedAnchors {
           for (index in 0...events.length - 1) {
             var low = events[index], high = events[index + 1], mid = (low + high) / 2;
             var diameter = raw.diameter;
-            if (raw.counterbore != null && mid < raw.counterbore.depth) diameter = Math.max(diameter,
-              raw.counterbore.diameter);
+            if (raw.counterbore != null && mid < raw.counterbore.depth) {
+              diameter = Math.max(diameter,
+                raw.counterbore.diameter);
+            }
             if (raw.relief != null && mid >= raw.relief.start) diameter = Math.max(diameter, raw.relief.diameter);
             var overlap = Math.PI / 4 * Math.max(0,
               screw.thread.majorDiameter * screw.thread.majorDiameter - diameter * diameter) * (high - low);
@@ -428,7 +449,7 @@ class EmbeddedAnchors {
       if (seen.exists(owner)) throw "Duplicate embedded anchor owner: " + owner;
       seen.set(owner, true);
       var specRaw = CastingRecordCodec.jsonField(row, "spec");
-      var spec = InsertSpec.InsertSpecCodec.snapshot(specRaw == null ? std.json.JsonValue.Null : specRaw);
+      var spec = InsertSpec.InsertSpecCodec.snapshot(specRaw ?? std.json.JsonValue.Null);
       switch spec.anchorage {
         case Bolted(_, _):
         default:
@@ -457,22 +478,24 @@ class EmbeddedAnchors {
 
 /** Source geometry/rules are independent of pull-out capacity and process evidence. */
 class InsertAnchorageChecks {
-  public static inline var BEARING_MODEL = "projected-bearing-area-times-allowable-stress-v1";
-  public static inline var CONE_MODEL = "45-degree-projected-cone-area-times-tensile-strength-v1";
+  public static inline final BEARING_MODEL = "projected-bearing-area-times-allowable-stress-v1";
+  public static inline final CONE_MODEL = "45-degree-projected-cone-area-times-tensile-strength-v1";
 
   /** Elementary force = stress x area. The 45-degree cone and equal load
-	 * sharing are explicit in-house screening assumptions, not EN 1992-4 or a
-	 * concrete-anchor certification. Exact circle union removes double-counted
-	 * overlap; no empirical edge/group factor is introduced. */
+   * sharing are explicit in-house screening assumptions, not EN 1992-4 or a
+   * concrete-anchor certification. Exact circle union removes double-counted
+   * overlap; no empirical edge/group factor is introduced. */
   public static function materialChecks(insert:CastingToolingInput.CastingToolingInsert,
       facts:Array<{anchorId:String, bearingAreaMm2:Float, embedmentMm:Float}>,
       bearingStrengthMPa:CastingInput,
       tensileStrengthMPa:CastingInput):Array<ToolingValidation> {
-    for (value in [bearingStrengthMPa, tensileStrengthMPa]) switch value {
-      case Known(strength):
-        if (!Math.isFinite(strength) || strength <= 0) throw "Mix anchor strengths must be positive";
-      case Unresolved(reason):
-        if (reason.trim() == "") throw "Missing unresolved mix strength reason";
+    for (value in [bearingStrengthMPa, tensileStrengthMPa]) {
+      switch value {
+        case Known(strength):
+          if (!Math.isFinite(strength) || strength <= 0) throw "Mix anchor strengths must be positive";
+        case Unresolved(reason):
+          if (reason.trim() == "") throw "Missing unresolved mix strength reason";
+      }
     }
     var result:Array<ToolingValidation> = [];
     if (insert.anchorage is Bolted(rules, anchors)) {
@@ -483,7 +506,9 @@ class InsertAnchorageChecks {
         if (matches.length != 1) throw "Missing/duplicate anchor capacity geometry: " + insert.id + "/" + anchor.id;
         var fact = matches[0];
         if (!Math.isFinite(fact.bearingAreaMm2 + fact.embedmentMm) || fact.bearingAreaMm2 < 0
-          || fact.embedmentMm < 0) throw "Invalid anchor capacity geometry: " + insert.id + "/" + anchor.id;
+          || fact.embedmentMm < 0) {
+          throw "Invalid anchor capacity geometry: " + insert.id + "/" + anchor.id;
+        }
         var hole = insert.holes.filter(h -> h.id == anchor.holeId)[0];
         circles.push({x: hole.frame.x, y: hole.frame.y, radius: fact.embedmentMm});
       }
@@ -530,8 +555,8 @@ class InsertAnchorageChecks {
   }
 
   /** Exact projected circle-union area from exposed circular arcs (Green's
-	 * theorem). This handles multiple/triple overlaps without pairwise area
-	 * subtraction, sampling or an interaction coefficient. */
+   * theorem). This handles multiple/triple overlaps without pairwise area
+   * subtraction, sampling or an interaction coefficient. */
   public static function projectedConeUnionArea(input:Array<{x:Float, y:Float, radius:Float}>):Float {
     if (input.length == 0) return 0;
     var circles = input.copy();
@@ -544,27 +569,29 @@ class InsertAnchorageChecks {
       var c = circles[index], intervals:Array<{a:Float, b:Float}> = [], covered = false;
       if (!Math.isFinite(c.x + c.y + c.radius) || c.radius < 0) throw "Invalid projected anchor cone";
       if (c.radius == 0) continue;
-      for (other in 0...circles.length) if (index != other) {
-        var q = circles[other], dx = q.x - c.x, dy = q.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
-        if (d + c.radius <= q.radius && (c.radius != q.radius || d != 0 || other < index)) {
-          covered = true;
-          break;
+      for (other in 0...circles.length) {
+        if (index != other) {
+          var q = circles[other], dx = q.x - c.x, dy = q.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
+          if (d + c.radius <= q.radius && (c.radius != q.radius || d != 0 || other < index)) {
+            covered = true;
+            break;
+          }
+          if (d == 0 || d >= c.radius + q.radius || d + q.radius <= c.radius) continue;
+          var half = Math.acos(Math.max(
+            -1,
+            Math.min(1, (c.radius * c.radius + d * d - q.radius * q.radius) / (2 * c.radius * d))));
+          var middle = Math.atan2(dy, dx), start = middle - half, finish = middle + half;
+          while (start < 0) {
+            start += tau;
+            finish += tau;
+          }
+          while (start >= tau) {
+            start -= tau;
+            finish -= tau;
+          }
+          intervals.push({a: start, b: Math.min(tau, finish)});
+          if (finish > tau) intervals.push({a: 0, b: finish - tau});
         }
-        if (d == 0 || d >= c.radius + q.radius || d + q.radius <= c.radius) continue;
-        var half = Math.acos(Math.max(
-          -1,
-          Math.min(1, (c.radius * c.radius + d * d - q.radius * q.radius) / (2 * c.radius * d))));
-        var middle = Math.atan2(dy, dx), start = middle - half, finish = middle + half;
-        while (start < 0) {
-          start += tau;
-          finish += tau;
-        }
-        while (start >= tau) {
-          start -= tau;
-          finish -= tau;
-        }
-        intervals.push({a: start, b: Math.min(tau, finish)});
-        if (finish > tau) intervals.push({a: 0, b: finish - tau});
       }
       if (covered) continue;
       intervals.sort((a, b) -> std.Comparison.compare(a.a, b.a));
@@ -610,10 +637,12 @@ class InsertAnchorageChecks {
           for (finding in materia.casting.ThreadedFastenerFit.checkIntervals(hole,
             hole.frame,
             {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
-            anchor.id)) result.push(record(key + "." + finding.code,
-            insert.id,
-            finding.passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
-            finding.message));
+            anchor.id)) {
+            result.push(record(key + "." + finding.code,
+              insert.id,
+              finding.passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
+              finding.message));
+          }
           var area = InsertAnchorageCodec.bearingArea(anchor.screw);
           result.push(record(key + ".bearing-area",
             insert.id,
@@ -623,10 +652,12 @@ class InsertAnchorageChecks {
           if (switch anchor.locking {
             case Shoulder: true;
             default: false;
-          }) result.push(record(key + ".locking",
-            insert.id,
-            ToolingCheckStatus.Unsupported,
-            "Declare and realize the actual shoulder/stop geometry; no flange-to-insert contact or thread-runout stop is inferred."));
+          }) {
+            result.push(record(key + ".locking",
+              insert.id,
+              ToolingCheckStatus.Unsupported,
+              "Declare and realize the actual shoulder/stop geometry; no flange-to-insert contact or thread-runout stop is inferred."));
+          }
           else {
             var detail = switch anchor.locking {
               case RetainingCompound(reference):
@@ -645,16 +676,18 @@ class InsertAnchorageChecks {
               + ". Qualify the retaining process against the actual source anchor; a reference alone is not cure/torque evidence."));
           }
         }
-        for (a in 0...anchors.length) for (b in a + 1...anchors.length) {
-          var first = anchors[a], second = anchors[b];
-          var p = holes.filter(h -> h.id == first.holeId)[0].frame,
-            q = holes.filter(h -> h.id == second.holeId)[0].frame;
-          var dx = p.x - q.x, dy = p.y - q.y;
-          var gap = Math.sqrt(dx * dx + dy * dy) - (first.screw.flangeDiameterMm + second.screw.flangeDiameterMm) / 2;
-          result.push(record(prefix + ".spacing." + first.id + "." + second.id,
-            insert.id,
-            gap >= rules.minimumSpacingMm - 1e-7 ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
-            "Clear flange-envelope spacing " + gap + " mm; source minimum " + rules.minimumSpacingMm + " mm."));
+        for (a in 0...anchors.length) {
+          for (b in a + 1...anchors.length) {
+            var first = anchors[a], second = anchors[b];
+            var p = holes.filter(h -> h.id == first.holeId)[0].frame,
+              q = holes.filter(h -> h.id == second.holeId)[0].frame;
+            var dx = p.x - q.x, dy = p.y - q.y;
+            var gap = Math.sqrt(dx * dx + dy * dy) - (first.screw.flangeDiameterMm + second.screw.flangeDiameterMm) / 2;
+            result.push(record(prefix + ".spacing." + first.id + "." + second.id,
+              insert.id,
+              gap >= rules.minimumSpacingMm - 1e-7 ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,
+              "Clear flange-envelope spacing " + gap + " mm; source minimum " + rules.minimumSpacingMm + " mm."));
+          }
         }
         result.push(record(prefix + ".casting-geometry",
           insert.id,
@@ -702,9 +735,9 @@ typedef InsertAnchorCandidate = {
 
 class InsertAnchorSelection {
   /** Named source rule shared by the mill and hobber. This is a demand-side
-	 * design choice; compound capacity still requires the declared material data.
-	 * Return fresh records so one source cannot mutate another's recipe.
-	 */
+   * design choice; compound capacity still requires the declared material data.
+   * Return fresh records so one source cannot mutate another's recipe.
+   */
   public static function sourceDemandRule(id:String):InsertAnchorPatternRule return {
     id: id,
     demandFactor: 1.5,
@@ -721,11 +754,11 @@ class InsertAnchorSelection {
   };
 
   /** The same CoM-based source locations used by the castability proposals.
-	 * They propose attachment positions, not rigging or compound capacity.
-	 */
+   * They propose attachment positions, not rigging or compound capacity.
+   */
   public static function liftingPositions(body:Box3,
       center:{x:Float, y:Float, z:Float},
-      count:Int):Array<materia.assembly.AssemblyDefinition.AssemblyVector> {
+      count:Int):Array<AssemblyVector> {
     if (count < 1) throw "Lifting pattern needs a positive count";
     var rx = Math.min(center.x - body.x, body.x + body.width - center.x) / 2;
     var ry = Math.min(center.y - body.y, body.y + body.depth - center.y) / 2;
@@ -745,17 +778,24 @@ class InsertAnchorSelection {
       || rule.coverDiameters <= 0 || rule.spacingDiameters <= 0 || !Math.isFinite(rule.maximumPitchInShortWidths
       + rule.embedmentDiameters + rule.coverDiameters + rule.spacingDiameters)
       || rule.screwLengthsMm == null || rule.screwLengthsMm.length == 0 || rule.allowedNominalDiametersMm == null
-      || rule.allowedNominalDiametersMm.length == 0) throw "Invalid anchor pattern rule";
+      || rule.allowedNominalDiametersMm.length == 0) {
+      throw "Invalid anchor pattern rule";
+    }
     var sizes:Array<Float> = [];
     for (diameter in rule.allowedNominalDiametersMm) {
       if (!Math.isFinite(diameter)
-        || diameter <= 0 || sizes.indexOf(diameter) >= 0) throw "Invalid allowed anchor thread diameter";
+        || diameter <= 0 || sizes.contains(diameter)) {
+        throw "Invalid allowed anchor thread diameter";
+      }
       sizes.push(diameter);
     }
-    for (length in rule.screwLengthsMm) if (!Math.isFinite(length)
-      || length <= 0) throw "Invalid declared standard anchor screw length";
+    for (length in rule.screwLengthsMm) {
+      if (!Math.isFinite(length)
+        || length <= 0) {
+        throw "Invalid declared standard anchor screw length";
+      }
+    }
   }
-
 
   public static function requiredHoleLigament(a:InsertHole,
       b:InsertHole):Float return Math.max(Math.max(a.limits.minWall, b.limits.minWall),
@@ -766,7 +806,7 @@ class InsertAnchorSelection {
       demand:InsertAnchorDemand,
       choices:Array<InsertAnchorStockChoice>,
       failures:Array<String>,
-      admit:InsertAnchorCandidate->Bool):InsertAnchorCandidate {
+      admit:(InsertAnchorCandidate) -> Bool):InsertAnchorCandidate {
     validateRule(rule);
     var steel = switch InsertFinishing.assess(spec.body, spec.interfaces) {
       case Resolved(result):
@@ -795,94 +835,119 @@ class InsertAnchorSelection {
       // axis; source resin beside the other edge need not be discarded.
       var coveredEdge = Math.max(edge, nominal.flangeDiameter / 2 + rule.coverDiameters * diameter);
       var edges = coveredEdge > edge ? [edge, coveredEdge] : [edge];
-      for (edgeX in edges) for (edgeY in edges) {
-        var sx = stock.width - 2 * edgeX, sy = stock.depth - 2 * edgeY;
-        if (sx < 0 || sy < 0) {
-          failures.push(size + ": policy edge wall does not fit the footprint");
-          continue;
-        }
-        var spacing = rule.spacingDiameters * diameter, step = nominal.flangeDiameter + spacing;
-        var nxMax = Math.min(rule.maximumCount, Math.floor(sx / step) + 1).toInt();
-        var nyMax = Math.min(rule.maximumCount, Math.floor(sy / step) + 1).toInt();
-        var pitch = rule.maximumPitchInShortWidths * Math.min(stock.width, stock.depth);
-        var limit = choice.assemblyPreloadN;
-        var rules:InsertAnchorRules = {
-          demand: demand,
-          minimumEmbedmentMm: rule.embedmentDiameters * diameter,
-          minimumCoverMm: rule.coverDiameters * diameter,
-          minimumSpacingMm: spacing,
-          minimumBearingAreaMm2: Math.PI / 4 * (nominal.bearingOuterDiameter
-            * nominal.bearingOuterDiameter - nominal.bearingInnerDiameter * nominal.bearingInnerDiameter)
-        };
-        for (nx in 1...nxMax + 1) for (ny in 1...nyMax + 1) {
-          if (nx * ny > rule.maximumCount || nx * ny < rule.minimumCount || nx * ny * limit < total) continue;
-          if (sx > pitch && nx < 2
-            || sy > pitch && ny < 2 || nx > 1 && sx / (nx - 1) > pitch || ny > 1 && sy / (ny - 1) > pitch) continue;
-          // Also pack the same grid at minimum flange spacing so an
-          // off-centre service hole does not force sites beside it.
-          var spansX = nx > 1 && (nx - 1) * step < sx ? [sx, (nx - 1) * step] : [nx == 1 ? 0.0 : sx];
-          var spansY = ny > 1 && (ny - 1) * step < sy ? [sy, (ny - 1) * step] : [ny == 1 ? 0.0 : sy];
-          for (spanX in spansX) for (spanY in spansY) {
-            var offsetsX = spanX < sx ? [(sx - spanX) / 2, 0.0, sx - spanX] : [0.0];
-            var offsetsY = spanY < sy ? [(sy - spanY) / 2, 0.0, sy - spanY] : [0.0];
-            for (ox in offsetsX) for (oy in offsetsY) {
-              var points:Array<InsertBackAnchorChoice> = [];
-              for (ix in 0...nx) for (iy in 0...ny) {
-                var x = stock.x + edgeX + ox + (nx == 1 ? 0.0 : ix * spanX / (nx - 1));
-                var y = stock.y + edgeY + oy + (ny == 1 ? 0.0 : iy * spanY / (ny - 1));
-                var clear = true;
-                for (other in spec.holes) {
-                  var axis = F.transformVector(other.frame, 0, 0, 1);
-                  if (Math.abs(axis.x) + Math.abs(axis.y)
-                    > 1e-8) throw "Mounting-hole direction needs an explicit back-pattern clearance construction: "
-                    + other.id;
-                  var radius = (other.thread == null ? other.diameter : other.thread.majorDiameter) / 2;
-                  if (other.counterbore != null) radius = Math.max(radius, other.counterbore.diameter / 2);
-                  if (other.relief != null) radius = Math.max(radius, other.relief.diameter / 2);
-                  var dx = x - other.frame.x, dy = y - other.frame.y;
-                  if (Math.sqrt(dx * dx + dy * dy) < radius + diameter / 2 + requiredHoleLigament(hole,
-                    other)) clear = false;
-                }
-                if (clear) points.push({
-                  id: "back-anchor-" + ix + "-" + iy,
-                  xMm: x,
-                  yMm: y,
-                  lengthMm: lengths[0],
-                  insertionMm: insertion,
-                  locking: InsertAnchorLock.RetainingCompound(materia.casting
-                    .CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
-                });
+      for (edgeX in edges) {
+        for (edgeY in edges) {
+          var sx = stock.width - 2 * edgeX, sy = stock.depth - 2 * edgeY;
+          if (sx < 0 || sy < 0) {
+            failures.push(size + ": policy edge wall does not fit the footprint");
+            continue;
+          }
+          var spacing = rule.spacingDiameters * diameter, step = nominal.flangeDiameter + spacing;
+          var nxMax = Math.min(rule.maximumCount, Math.floor(sx / step) + 1).toInt();
+          var nyMax = Math.min(rule.maximumCount, Math.floor(sy / step) + 1).toInt();
+          var pitch = rule.maximumPitchInShortWidths * Math.min(stock.width, stock.depth);
+          var limit = choice.assemblyPreloadN;
+          var rules:InsertAnchorRules = {
+            demand: demand,
+            minimumEmbedmentMm: rule.embedmentDiameters * diameter,
+            minimumCoverMm: rule.coverDiameters * diameter,
+            minimumSpacingMm: spacing,
+            minimumBearingAreaMm2: Math.PI / 4 * (nominal.bearingOuterDiameter
+              * nominal.bearingOuterDiameter - nominal.bearingInnerDiameter * nominal.bearingInnerDiameter)
+          };
+          for (nx in 1...nxMax + 1) {
+            for (ny in 1...nyMax + 1) {
+              if (nx * ny > rule.maximumCount || nx * ny < rule.minimumCount || nx * ny * limit < total) continue;
+              if ((sx > pitch && nx < 2)
+                || (sy > pitch && ny < 2) || (nx > 1 && sx / (nx - 1) > pitch) || (ny > 1 && sy / (ny - 1) > pitch)) {
+                continue;
               }
-              // Removing sites beside mounting holes must not leave a long
-              // unsupported interval that the unfiltered grid did not have.
-              var supported = true;
-              for (axis in 0...2) {
-                var low = axis == 0 ? stock.x : stock.y, span = axis == 0 ? stock.width : stock.depth;
-                if (span <= pitch || points.length == 0) continue;
-                var positions = [for (point in points) axis == 0 ? point.xMm : point.yMm];
-                std.Comparison.sort(positions);
-                if (positions[0] - low > pitch
-                  || low + span - positions[positions.length - 1] > pitch) supported = false;
-                for (index in 1...positions.length) if (positions[index] - positions[index - 1]
-                  > pitch) supported = false;
-              }
-              if (supported && points.length >= rule.minimumCount && points.length * limit >= total) {
-                var margin = nominal.flangeDiameter / 2 + rules.minimumCoverMm, landX = 0.0, landY = 0.0;
-                for (point in points) {
-                  landX = Math.max(landX,
-                    Math.max(stock.x + margin - point.xMm, point.xMm + margin - stock.x - stock.width));
-                  landY = Math.max(landY,
-                    Math.max(stock.y + margin - point.yMm, point.yMm + margin - stock.y - stock.depth));
+              // Also pack the same grid at minimum flange spacing so an
+              // off-centre service hole does not force sites beside it.
+              var spansX = nx > 1 && (nx - 1) * step < sx ? [sx, (nx - 1) * step] : [nx == 1 ? 0.0 : sx];
+              var spansY = ny > 1 && (ny - 1) * step < sy ? [sy, (ny - 1) * step] : [ny == 1 ? 0.0 : sy];
+              for (spanX in spansX) {
+                for (spanY in spansY) {
+                  var offsetsX = spanX < sx ? [(sx - spanX) / 2, 0.0, sx - spanX] : [0.0];
+                  var offsetsY = spanY < sy ? [(sy - spanY) / 2, 0.0, sy - spanY] : [0.0];
+                  for (ox in offsetsX) {
+                    for (oy in offsetsY) {
+                      var points:Array<InsertBackAnchorChoice> = [];
+                      for (ix in 0...nx) {
+                        for (iy in 0...ny) {
+                          var x = stock.x + edgeX + ox + (nx == 1 ? 0.0 : ix * spanX / (nx - 1));
+                          var y = stock.y + edgeY + oy + (ny == 1 ? 0.0 : iy * spanY / (ny - 1));
+                          var clear = true;
+                          for (other in spec.holes) {
+                            var axis = F.transformVector(other.frame, 0, 0, 1);
+                            if (Math.abs(axis.x) + Math.abs(axis.y)
+                              > 1e-8) {
+                              throw "Mounting-hole direction needs an explicit back-pattern clearance construction: "
+                                + other.id;
+                            }
+                            var radius = (other.thread?.majorDiameter ?? other.diameter) / 2;
+                            if (other.counterbore != null) radius = Math.max(radius, other.counterbore.diameter / 2);
+                            if (other.relief != null) radius = Math.max(radius, other.relief.diameter / 2);
+                            var dx = x - other.frame.x, dy = y - other.frame.y;
+                            if (Math.sqrt(dx * dx + dy * dy) < radius + diameter / 2 + requiredHoleLigament(hole,
+                              other)) {
+                              clear = false;
+                            }
+                          }
+                          if (clear) {
+                            points.push({
+                              id: "back-anchor-" + ix + "-" + iy,
+                              xMm: x,
+                              yMm: y,
+                              lengthMm: lengths[0],
+                              insertionMm: insertion,
+                              locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence"))
+                            });
+                          }
+                        }
+                      }
+                      // Removing sites beside mounting holes must not leave a long
+                      // unsupported interval that the unfiltered grid did not have.
+                      var supported = true;
+                      for (axis in 0...2) {
+                        var low = axis == 0 ? stock.x : stock.y, span = axis == 0 ? stock.width : stock.depth;
+                        if (span <= pitch || points.length == 0) continue;
+                        var positions = [for (point in points) axis == 0 ? point.xMm : point.yMm];
+                        std.Comparison.sort(positions);
+                        if (positions[0] - low > pitch
+                          || low + span - positions[positions.length - 1] > pitch) {
+                          supported = false;
+                        }
+                        for (index in 1...positions.length) {
+                          if (positions[index] - positions[index - 1]
+                            > pitch) {
+                            supported = false;
+                          }
+                        }
+                      }
+                      if (supported && points.length >= rule.minimumCount && points.length * limit >= total) {
+                        var margin = nominal.flangeDiameter / 2 + rules.minimumCoverMm, landX = 0.0, landY = 0.0;
+                        for (point in points) {
+                          landX = Math.max(landX,
+                            Math.max(stock.x + margin - point.xMm, point.xMm + margin - stock.x - stock.width));
+                          landY = Math.max(landY,
+                            Math.max(stock.y + margin - point.yMm, point.yMm + margin - stock.y - stock.depth));
+                        }
+                        for (length in lengths) {
+                          candidates.push({
+                            size: size,
+                            diameter: diameter,
+                            thread: holeThread,
+                            rules: rules,
+                            points: points,
+                            lengthMm: length,
+                            landMm: landX + landY
+                          });
+                        }
+                      }
+                    }
+                  }
                 }
-                for (length in lengths) candidates.push({
-                  size: size,
-                  diameter: diameter,
-                  thread: holeThread,
-                  rules: rules,
-                  points: points,
-                  lengthMm: length,
-                  landMm: landX + landY
-                });
               }
             }
           }
@@ -915,7 +980,9 @@ class InsertAnchorSelection {
           candidate: candidates[index]
         }];
         tied.sort((a, b) -> a.key == b.key ? 0 : a.key < b.key ? -1 : 1);
-        for (item in tied) if (admit(item.candidate)) return item.candidate;
+        for (item in tied) {
+          if (admit(item.candidate)) return item.candidate;
+        }
       }
       start = end;
     }
@@ -942,7 +1009,7 @@ typedef AnchorFace = {
  * actual trimmed face edges, including inner loops. No mesh or pose sampling.
  * Native CAD confirms the one selected complete pattern. */
 class InsertAnchorScreen {
-  static inline var EPS = 1e-8;
+  static inline final EPS = 1e-8;
   static function add(a:AnchorPoint, b:AnchorPoint):AnchorPoint return {x: a.x + b.x, y: a.y + b.y, z: a.z + b.z};
   static function sub(a:AnchorPoint, b:AnchorPoint):AnchorPoint return {x: a.x - b.x, y: a.y - b.y, z: a.z - b.z};
   static function scale(a:AnchorPoint, s:Float):AnchorPoint return {x: a.x * s, y: a.y * s, z: a.z * s};
@@ -993,9 +1060,11 @@ class InsertAnchorScreen {
     }
     std.Comparison.sort(hits);
     var count = 0, last = Math.NEGATIVE_INFINITY;
-    for (hit in hits) if (hit - last > EPS) {
-      count++;
-      last = hit;
+    for (hit in hits) {
+      if (hit - last > EPS) {
+        count++;
+        last = hit;
+      }
     }
     return count % 2 == 1;
   }
@@ -1018,7 +1087,7 @@ class InsertAnchorScreen {
   }
 
   /** Squared distance to a capped cylinder is convex along a line. Solve its
-	 * monotone analytic derivative; this is root finding, not sampled geometry. */
+   * monotone analytic derivative; this is root finding, not sampled geometry. */
   static function cylinderEdge(edge:AnchorEdge, origin:AnchorPoint, axis:AnchorPoint, r:Float, h:Float):Float {
     var v = sub(edge.b, edge.a), vz = dot(v, axis), vr = sub(v, scale(axis, vz));
     function derivative(t:Float):Float {
@@ -1031,7 +1100,9 @@ class InsertAnchorScreen {
     }
     var t = 0.0;
     if (derivative(0) >= 0) t = 0;
-    else if (derivative(1) <= 0) t = 1;
+    else if (derivative(1) <= 0) {
+      t = 1;
+    }
     else {
       var lo = 0.0, hi = 1.0;
       for (_ in 0...64) {
@@ -1096,8 +1167,10 @@ class InsertAnchorScreen {
       Math.min(pointSegment(second.a, first.a, first.b), pointSegment(second.b, first.a, first.b)));
     if (denominator > 1e-20) {
       var s = (b * e - c * d) / denominator, t = (a * e - b * d) / denominator;
-      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) best = Math.min(best,
-        norm(sub(add(first.a, scale(u, s)), add(second.a, scale(v, t)))));
+      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
+        best = Math.min(best,
+          norm(sub(add(first.a, scale(u, s)), add(second.a, scale(v, t)))));
+      }
     }
     return best;
   }
@@ -1137,14 +1210,16 @@ class InsertAnchorScreen {
 
   public static function hexFace(frame:AssemblyFrame, acrossFlats:Float, z0:Float, z1:Float, target:AnchorFace):Float {
     var hull = hexFaces(frame, acrossFlats, z0, z1), best = Math.POSITIVE_INFINITY;
-    for (face in hull) for (edge in face.edges) {
-      if (segmentHitsFace(edge, target)) return 0;
-      best = Math.min(best, pointFace(edge.a, target));
-      for (other in target.edges) best = Math.min(best, segmentSegment(edge, other));
+    for (face in hull) {
+      for (edge in face.edges) {
+        if (segmentHitsFace(edge, target)) return 0;
+        best = Math.min(best, pointFace(edge.a, target));
+        for (other in target.edges) best = Math.min(best, segmentSegment(edge, other));
+      }
     }
     for (edge in target.edges) {
       var p = edge.a;
-      if (hull.filter(face -> dot(sub(p, face.edges[0].a), face.normal) > EPS).length == 0) return 0;
+      if (!hull.any(face -> dot(sub(p, face.edges[0].a), face.normal) > EPS)) return 0;
       for (face in hull) {
         if (segmentHitsFace(edge, face)) return 0;
         best = Math.min(best, pointFace(p, face));
@@ -1171,13 +1246,15 @@ class InsertAnchorScreen {
       maxX = Math.NEGATIVE_INFINITY,
       maxY = Math.NEGATIVE_INFINITY,
       maxZ = Math.NEGATIVE_INFINITY;
-    for (edge in face.edges) for (p in [edge.a, edge.b]) {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      minZ = Math.min(minZ, p.z);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
-      maxZ = Math.max(maxZ, p.z);
+    for (edge in face.edges) {
+      for (p in [edge.a, edge.b]) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        minZ = Math.min(minZ, p.z);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+        maxZ = Math.max(maxZ, p.z);
+      }
     }
     var dx = Math.max(0, Math.max(minX - high.x, low.x - maxX)),
       dy = Math.max(0,
@@ -1219,21 +1296,29 @@ class InsertAnchorScreen {
       {origin: flangeOrigin, r: screw.flangeDiameterMm / 2, h: screw.flangeThicknessMm}
     ]) {
       if (!inside(add(cylinder.origin, scale(axis, cylinder.h / 2)), faces)) return false;
-      for (face in faces) if (near(cylinder.origin, axis, cylinder.r, cylinder.h, face, cover)
-        && cylinderFace(cylinder.origin,
-        axis,
-        cylinder.r,
-        cylinder.h,
-        face) + 1e-7 < cover) return false;
+      for (face in faces) {
+        if (near(cylinder.origin, axis, cylinder.r, cylinder.h, face, cover)
+          && cylinderFace(cylinder.origin,
+          axis,
+          cylinder.r,
+          cylinder.h,
+          face) + 1e-7 < cover) {
+          return false;
+        }
+      }
     }
     var hexHeight = screw.headHeightMm - screw.flangeThicknessMm;
     if (!inside(add(hexOrigin, scale(axis, hexHeight / 2)), faces)) return false;
-    for (face in faces) if (near(hexOrigin,
-      axis, screw.headAcrossFlatsMm / Math.sqrt(3), hexHeight, face, cover) && hexFace(bearing,
-      screw.headAcrossFlatsMm,
-      -screw.headHeightMm,
-      -screw.flangeThicknessMm,
-      face) + 1e-7 < cover) return false;
+    for (face in faces) {
+      if (near(hexOrigin,
+        axis, screw.headAcrossFlatsMm / Math.sqrt(3), hexHeight, face, cover) && hexFace(bearing,
+        screw.headAcrossFlatsMm,
+        -screw.headHeightMm,
+        -screw.flangeThicknessMm,
+        face) + 1e-7 < cover) {
+        return false;
+      }
+    }
     return true;
   }
 }

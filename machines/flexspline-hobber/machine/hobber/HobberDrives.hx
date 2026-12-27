@@ -88,12 +88,14 @@ class HobberDrives {
   });
   public static function jointId(id:String):String return id == "Y" ? HobberSkeleton.Y_JOINT : id;
   public static function member(id:String, role:String):String {
-    if (id == "Y") return "Ymodule/" + switch (role) {
-      case "mount": "motorMount";
-      case "floating": "floatingBearing";
-      case "ring": "floatingRing";
-      case _: role;
-    };
+    if (id == "Y") {
+      return "Ymodule/" + switch (role) {
+        case "mount": "motorMount";
+        case "floating": "floatingBearing";
+        case "ring": "floatingRing";
+        case _: role;
+      };
+    }
     return id + switch (role) {
       case "mount": "fixed";
       case "nutCarrier": "nutBlock";
@@ -212,26 +214,28 @@ class HobberDrives {
   public static function seatRouteHoles(d:HobberDriveAxis,
       support:String):Array<machinekit.component.ManufacturingRoute.RouteHole> {
     var counts = new Map<String, Int>(), result = [];
-    for (h in d.drive.seatHoles(d.axis, d.length)) if (h.support == support) {
-      var spec = null;
-      if (h.kind == "tapped") {
-        var thread = h.thread;
-        if (thread == null) throw "Tapped seat hole requires thread";
-        spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+    for (h in d.drive.seatHoles(d.axis, d.length)) {
+      if (h.support == support) {
+        var spec = null;
+        if (h.kind == "tapped") {
+          var thread = h.thread;
+          if (thread == null) throw "Tapped seat hole requires thread";
+          spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+        }
+        var n = (counts.get(h.kind) ?? 0) + 1;
+        counts.set(h.kind, n);
+        result.push({
+          id: (h.kind == "dowel" ? "D" : "T") + n,
+          kind: h.kind,
+          thread: h.thread,
+          diameter: spec == null ? h.diameter : spec.tapDrill,
+          nominal: h.diameter,
+          fit: h.kind == "dowel" ? "H7" : null,
+          depth: h.depth,
+          position: [h.position.x, h.position.y, h.position.z],
+          direction: [h.direction.x, h.direction.y, h.direction.z]
+        });
       }
-      var n = (counts.get(h.kind) ?? 0) + 1;
-      counts.set(h.kind, n);
-      result.push({
-        id: (h.kind == "dowel" ? "D" : "T") + n,
-        kind: h.kind,
-        thread: h.thread,
-        diameter: spec == null ? h.diameter : spec.tapDrill,
-        nominal: h.diameter,
-        fit: h.kind == "dowel" ? "H7" : null,
-        depth: h.depth,
-        position: [h.position.x, h.position.y, h.position.z],
-        direction: [h.direction.x, h.direction.y, h.direction.z]
-      });
     }
     return result;
   }
@@ -254,7 +258,7 @@ class HobberDrives {
   static final reliefs = new machinekit.cache.Memo<Array<Float>>("hobber-mount-reliefs", 64, bounds -> bounds.copy());
 
   static function measureRelief(mount:machinekit.component.MachineComponent,
-      pose:materia.assembly.AssemblyRecord.AssemblyFrame):Array<Float> {
+      pose:AssemblyFrame):Array<Float> {
     var body = mount.geometry();
     var slab = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-200, 200, -10, 0, -100, 300));
     var hanging = body.combineKept(slab, cadkit.modeling.Mode.Intersect);
@@ -263,20 +267,20 @@ class HobberDrives {
     var bounds = hanging.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
     hanging.close();
     var result = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-    for (x in [lo.get_x(), hi.get_x()]) for (y in [lo.get_y() - 0.5, 0.0]) for (z in [lo.get_z(), hi.get_z()]) {
-      var p = F.transformPoint(pose, x, y, z), q = [p.x, p.y, p.z];
-      for (i in 0...3) {
-        result[i] = Math.min(result[i], q[i] - 0.5);
-        result[i + 3] = Math.max(result[i + 3], q[i] + 0.5);
+    for (x in [lo.get_x(), hi.get_x()]) {
+      for (y in [lo.get_y() - 0.5, 0.0]) {
+        for (z in [lo.get_z(), hi.get_z()]) {
+          var p = F.transformPoint(pose, x, y, z), q = [p.x, p.y, p.z];
+          for (i in 0...3) {
+            result[i] = Math.min(result[i], q[i] - 0.5);
+            result[i + 3] = Math.max(result[i + 3], q[i] + 0.5);
+          }
+        }
       }
     }
     return result;
   }
 
-  /**
-   * The box of a pad under one support: the holes' bounds plus `margin` along the plane, `width` across the screw
-   * and `thickness` down from the seat plane, as {x0, x1, y0, y1, z0, z1}.
-   */
   /** Matched short ground bars: height is the bought support's foot plane
    * minus the cast insert plane, never a new typed axis height. */
   public static function barThickness(d:HobberDriveAxis):Float {
@@ -291,19 +295,25 @@ class HobberDrives {
   /** Width of the ground bar under one support, across the screw: its tapped seat holes + 3 diameters, up to 5 mm. */
   public static function barWidth(d:HobberDriveAxis, support:String):Float {
     var ci = 0;
-    for (i in 0...3) if (Math.abs(d.axis.normal[i]) <= 0.5 && Math.abs(d.axis.direction[i]) <= 0.5) ci = i;
+    for (i in 0...3) {
+      if (Math.abs(d.axis.normal[i]) <= 0.5 && Math.abs(d.axis.direction[i]) <= 0.5) ci = i;
+    }
     var lo = 1e9, hi = -1e9, diameter = 0.0;
-    for (h in seatRouteHoles(d, support)) if (h.kind == "tapped") {
-      lo = Math.min(lo, h.position[ci]);
-      hi = Math.max(hi, h.position[ci]);
-      diameter = Math.max(diameter, h.nominal);
+    for (h in seatRouteHoles(d, support)) {
+      if (h.kind == "tapped") {
+        lo = Math.min(lo, h.position[ci]);
+        hi = Math.max(hi, h.position[ci]);
+        diameter = Math.max(diameter, h.nominal);
+      }
     }
     return Math.ceil((hi - lo + 3 * diameter) / 5) * 5;
   }
 
   public static function barBounds(d:HobberDriveAxis, support:String):Array<Float> {
     var ai = 0;
-    for (i in 0...3) if (Math.abs(d.axis.direction[i]) > 0.5) ai = i;
+    for (i in 0...3) {
+      if (Math.abs(d.axis.direction[i]) > 0.5) ai = i;
+    }
     var holes = seatRouteHoles(d, support).filter(h -> h.kind == "tapped");
     var alo = 1e9, ahi = -1e9, diameter = 0.0;
     for (h in holes) {
@@ -328,9 +338,11 @@ class HobberDrives {
   public static function padBounds(d:HobberDriveAxis, support:String, width:Float, thickness:Float,
       margin:Float = 18):Array<Float> {
     var holes = seatHoles(d, support), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (h in holes) for (i in 0...3) {
-      lo[i] = Math.min(lo[i], h.position[i]);
-      hi[i] = Math.max(hi[i], h.position[i]);
+    for (h in holes) {
+      for (i in 0...3) {
+        lo[i] = Math.min(lo[i], h.position[i]);
+        hi[i] = Math.max(hi[i], h.position[i]);
+      }
     }
     var n = d.axis.normal, a = d.axis.direction, result = [0.0, 0, 0, 0, 0, 0];
     for (i in 0...3) {

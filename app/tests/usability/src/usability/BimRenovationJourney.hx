@@ -15,26 +15,26 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.Main.ReferenceEditorApp)
 class BimRenovationJourney {
 
-  static inline var PARTITION = "Split a room with a partition";
-  static inline var MERGE = "Merge adjacent rooms";
-  static inline var EXTEND = "Extend a room";
-  static inline var TRANSFORM = "Move, copy or mirror rooms";
-  static inline var POLYGON = "Click the corners of a room";
-  static inline var WALL = "Click to draw walls";
-  static inline var PROMOTE = "Promote enclosed walls to a room";
+  static inline final PARTITION = "Split a room with a partition";
+  static inline final MERGE = "Merge adjacent rooms";
+  static inline final EXTEND = "Extend a room";
+  static inline final TRANSFORM = "Move, copy or mirror rooms";
+  static inline final POLYGON = "Click the corners of a room";
+  static inline final WALL = "Click to draw walls";
+  static inline final PROMOTE = "Promote enclosed walls to a room";
 
-  static inline var MERGE_NEEDS = "Merge needs two adjacent rooms on this level.";
-  static inline var PARTITION_NEEDS = "Draw a room first. Partition splits one in two.";
-  static inline var PARTITION_LIMIT = "Partition works on rectangular rooms.";
+  static inline final MERGE_NEEDS = "Merge needs two adjacent rooms on this level.";
+  static inline final PARTITION_NEEDS = "Draw a room first. Partition splits one in two.";
+  static inline final PARTITION_LIMIT = "Partition works on rectangular rooms.";
 
-  static inline var WIDTH = "Width in mm or metres";
-  static inline var DEPTH = "Depth in mm or metres";
-  static inline var WALL_LENGTH = "Wall length in mm or metres";
-  static inline var MODE = "Move, copy or array";
-  static inline var MIRROR = "Mirror about selection centre";
-  static inline var ROTATION = "Rotate counterclockwise about selection centre";
-  static inline var OFFSET_X = "X offset in mm";
-  static inline var OFFSET_Y = "Y offset in mm";
+  static inline final WIDTH = "Width in mm or metres";
+  static inline final DEPTH = "Depth in mm or metres";
+  static inline final WALL_LENGTH = "Wall length in mm or metres";
+  static inline final MODE = "Move, copy or array";
+  static inline final MIRROR = "Mirror about selection centre";
+  static inline final ROTATION = "Rotate counterclockwise about selection centre";
+  static inline final OFFSET_X = "X offset in mm";
+  static inline final OFFSET_Y = "Y offset in mm";
 
   /** The corners of a room with one slanted wall, in millimetres. */
   static final OUTLINE = [
@@ -393,7 +393,7 @@ class BimRenovationJourney {
     checkCount(rooms().length, expected, "rooms", message);
 
   function checkWalls(expected:Int, message:String):Void
-    checkCount(bim.level().walls.filter(w -> w.independent()).length, expected, "walls", message);
+    checkCount(bim.level().walls.count(w -> w.independent()), expected, "walls", message);
 
   function checkCorners(expected:Int, message:String):Void
     checkCount(bim.building().polygonDraft.length, expected, "corners", message);

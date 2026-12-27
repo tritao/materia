@@ -25,20 +25,23 @@ internal class RigidPlacement {
    * The caller checks each member and words the duplicate failure. Parent and local poses are not composed here.
    */
   public static function collect(doc:Document, model:Evaluator, text:(Block, String) -> String,
-      member:Block->String, duplicate:(Block, String) -> RecipeFailure):{
+      member:(Block) -> String, duplicate:(Block, String) -> RecipeFailure):{
         poses:Map<String, AssemblyFrame>,
         links:Array<RigidPlacement>
       } {
     final poses = new Map<String, AssemblyFrame>();
     final links:Array<RigidPlacement> = [];
-    for (block in doc.roots[0].children) if (block.kind == "placement") {
-      final child = member(block);
-      if (poses.exists(child)) throw duplicate(block, child);
-      final pose = placement(model, block);
-      poses.set(child, pose);
-      if (block.field("parent") != null)
-        links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
-          child, pose));
+    for (block in doc.roots[0].children) {
+      if (block.kind == "placement") {
+        final child = member(block);
+        if (poses.exists(child)) throw duplicate(block, child);
+        final pose = placement(model, block);
+        poses.set(child, pose);
+        if (block.field("parent") != null) {
+          links.push(new RigidPlacement(block.id ?? throw new Exception("Missing placement ID"), text(block, "parent"),
+            child, pose));
+        }
+      }
     }
     return {poses: poses, links: ordered(doc, model, links)};
   }
@@ -66,8 +69,10 @@ internal class RigidPlacement {
       final seen = new Map<String, Bool>();
       var next = pending.get(link.child);
       while (next != null) {
-        if (seen.exists(next.child)) throw new RecipeFailure("directed.cycle", next.id,
-          'Placement cycle through #${next.child}');
+        if (seen.exists(next.child)) {
+          throw new RecipeFailure("directed.cycle", next.id,
+            'Placement cycle through #${next.child}');
+        }
         for (id in [next.parent, next.child]) {
           final part = doc.byId(id);
           if (part == null || part.kind != "linkedPart" || LinkedPartSuppression.read(model, part))

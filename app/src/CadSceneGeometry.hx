@@ -19,9 +19,9 @@ typedef CenteredSceneMesh = {
 
 /** Converts CadKit's millimetre mesh convention into SceneKit metres and `SceneObjectData` records. */
 class CadSceneGeometry {
-  public static inline var METRES_PER_MILLIMETRE:Float = 0.001;
+  public static inline final METRES_PER_MILLIMETRE:Float = 0.001;
   /** Smallest scene size along an axis, in metres: a flat shape (a sketch profile) still has a serializable depth. */
-  public static inline var MIN_SCENE_SIZE:Float = 0.000001;
+  public static inline final MIN_SCENE_SIZE:Float = 0.000001;
 
   /** Compute model-space center and clamped scene-space dimensions (in metres) from CadKit bounds. */
   public static function boundsFrame(bounds:CadKit.Bounds,
@@ -218,7 +218,9 @@ class CadSceneGeometry {
   public static function fromFastPreviewMesh(mesh:Mesh, bounds:CadKit.Bounds, watertight:Bool,
       ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
     if (mesh.vertexCount <= 0
-      || mesh.vertices.length != mesh.vertexCount * 24) throw "CadKit returned an inconsistent fast-preview mesh";
+      || mesh.vertices.length != mesh.vertexCount * 24) {
+      throw "CadKit returned an inconsistent fast-preview mesh";
+    }
     final low = bounds.get_min(), high = bounds.get_max();
     final minimum = [low.get_x(), low.get_y(), low.get_z()];
     final maximum = [high.get_x(), high.get_y(), high.get_z()];
@@ -233,14 +235,19 @@ class CadSceneGeometry {
    */
   public static function fromMesh(mesh:Mesh,
       ?source:Shape, ?origin:Array<Float>, scale:Float = METRES_PER_MILLIMETRE):GeometryData {
-    var minimum = [1e300, 1e300, 1e300], maximum = [-1e300, -1e300, -1e300];
+    var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     if (mesh.vertexCount <= 0
-      || mesh.vertices.length != mesh.vertexCount * 24) throw "CadKit returned an inconsistent tessellation";
-    for (index in 0...mesh.vertexCount) for (axis in 0...3) {
-      var value = mesh.vertices.getDouble(index * 24 + axis * 8);
-      if (!Math.isFinite(value)) throw "CadKit returned a non-finite vertex";
-      minimum[axis] = Math.min(minimum[axis], value);
-      maximum[axis] = Math.max(maximum[axis], value);
+      || mesh.vertices.length != mesh.vertexCount * 24) {
+      throw "CadKit returned an inconsistent tessellation";
+    }
+    for (index in 0...mesh.vertexCount) {
+      for (axis in 0...3) {
+        var value = mesh.vertices.getDouble(index * 24 + axis * 8);
+        if (!Math.isFinite(value)) throw "CadKit returned a non-finite vertex";
+        minimum[axis] = Math.min(minimum[axis], value);
+        maximum[axis] = Math.max(maximum[axis], value);
+      }
     }
     if (source != null) {
       var bounds = source.bounds(), low = bounds.get_min(), high = bounds.get_max();

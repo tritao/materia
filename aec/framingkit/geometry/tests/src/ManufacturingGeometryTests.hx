@@ -40,7 +40,9 @@ import std.test.Expect;
   for (entry in run.schedule) {
     final m = entry.member, c = m.component;
     if (m.role != "top-track"
-      && !(m.role == "stud" && xs.exists(x -> x >= c.along - 25 && x <= c.along + c.width + 25))) continue;
+      && !(m.role == "stud" && xs.exists(x -> x >= c.along - 25 && x <= c.along + c.width + 25))) {
+      continue;
+    }
     if (m.role == "stud") studs++;
     final member = MachinedProfile.forMember(entry);
     defer member.close();

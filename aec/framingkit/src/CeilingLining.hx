@@ -29,8 +29,10 @@ class CeilingLining {
       }
     }
     final t = spec.board();
-    if (t > 0) tile("lining", spec.lining == "mgo" ? "MGO" : "Gypsum", 0, 0, w, d, t, -t / 2,
-      (spec.direction == "x") != panel.turned ? 2400 : 1200, (spec.direction == "x") != panel.turned ? 1200 : 2400);
+    if (t > 0) {
+      tile("lining", spec.lining == "mgo" ? "MGO" : "Gypsum", 0, 0, w, d, t, -t / 2,
+        (spec.direction == "x") != panel.turned ? 2400 : 1200, (spec.direction == "x") != panel.turned ? 1200 : 2400);
+    }
     if (spec.insulation > 0) {
       final joists = schedule.filter(e -> e.member.role == "joist");
       joists.sort((a, b) -> std.Comparison.compare(a.member.component.along, b.member.component.along));

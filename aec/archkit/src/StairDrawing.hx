@@ -35,11 +35,13 @@ class StairDrawing {
         for (edge in [start, f.run]) segment(edge, 0, edge, f.width, true);
       }
       if (i == 1) {
-        for (piece in s.pieces) if (piece.role == "winder") {
-          final path = piece.path;
-          for (j in [0, path.length - 1]) {
-            final a = path[j], b = path[(j + 1) % path.length];
-            if (a.u != b.u && a.z != b.z) draw(a.u, a.z, b.u, b.z, false);
+        for (piece in s.pieces) {
+          if (piece.role == "winder") {
+            final path = piece.path;
+            for (j in [0, path.length - 1]) {
+              final a = path[j], b = path[(j + 1) % path.length];
+              if (a.u != b.u && a.z != b.z) draw(a.u, a.z, b.u, b.z, false);
+            }
           }
         }
         final middle = f.run - w / 2;
@@ -49,8 +51,10 @@ class StairDrawing {
         }
         continue;
       }
-      if (s.spec.stringerWidth > 0) for (edge in [s.spec.stringerWidth, w - s.spec.stringerWidth])
-        segment(start, edge, f.run, edge, false);
+      if (s.spec.stringerWidth > 0) {
+        for (edge in [s.spec.stringerWidth, w - s.spec.stringerWidth])
+          segment(start, edge, f.run, edge, false);
+      }
       for (j in 1...f.steps) {
         final pos = j * f.going;
         if (pos > start + 1) segment(pos, 0, pos, w, false);
@@ -69,23 +73,25 @@ class StairDrawing {
         for (side in [-1, 1]) segment(end, centre, end + (upper ? tip : -tip), centre + side * tip * 0.65, true);
       }
     }
-    for (p in s.pieces) if (p.role == "rail") {
-      if (p.strip < 0) {
-        if (upper) {
-          final a = p.path[0].u, b = p.path[1].u;
-          for (cross in [p.low, p.high]) {
-            if (p.vertical) draw(cross, a, cross, b, true);
-            else draw(a, cross, b, cross, true);
+    for (p in s.pieces) {
+      if (p.role == "rail") {
+        if (p.strip < 0) {
+          if (upper) {
+            final a = p.path[0].u, b = p.path[1].u;
+            for (cross in [p.low, p.high]) {
+              if (p.vertical) draw(cross, a, cross, b, true);
+              else draw(a, cross, b, cross, true);
+            }
           }
+          continue;
         }
-        continue;
+        final f = s.strips[p.strip];
+        if (upper && f.start == f.run) continue;
+        final a = upper && p.strip != 1 ? f.at(f.start) : p.path[0].u;
+        final b = p.path[1].u, cross = (p.low + p.high) / 2;
+        if (p.vertical) draw(cross, a, cross, b, true);
+        else draw(a, cross, b, cross, true);
       }
-      final f = s.strips[p.strip];
-      if (upper && f.start == f.run) continue;
-      final a = upper && p.strip != 1 ? f.at(f.start) : p.path[0].u;
-      final b = p.path[1].u, cross = (p.low + p.high) / 2;
-      if (p.vertical) draw(cross, a, cross, b, true);
-      else draw(a, cross, b, cross, true);
     }
   }
 }

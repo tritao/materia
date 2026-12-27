@@ -55,8 +55,10 @@ class WireGuideObserver {
           authored.y * physical.metresPerUnit,
           authored.z * physical.metresPerUnit
         ];
-        for (axis in 0...3) if (Math.abs(point[axis] - wanted[side][axis]) > 1e-9)
-          throw 'Wire ${wire.id} guide $id/${mount.connector} disagrees with its declared machine geometry';
+        for (axis in 0...3) {
+          if (Math.abs(point[axis] - wanted[side][axis]) > 1e-9)
+            throw 'Wire ${wire.id} guide $id/${mount.connector} disagrees with its declared machine geometry';
+        }
         pair.push({part: robot.part(id), connector: parts.connectorFrame(id, mount.connector)});
       }
       seats.push(pair);
@@ -79,8 +81,9 @@ class WireGuideObserver {
     for (w in 0...seats.length) {
       var pos = observed[w];
       var velocity = [for (i in 0...6) dt > 0 ? (pos[i] - previous[w][i]) / dt : 0.0];
-      for (value in pos.concat(velocity))
+      for (value in pos.concat(velocity)) {
         if (!Math.isFinite(value)) throw "Physical wire guides have a nonfinite observation";
+      }
       samples.push({positions: pos, velocities: velocity, time: time, seconds: dt});
     }
     previous = [for (item in samples) item.positions.copy()];
@@ -106,7 +109,9 @@ class WireGuideObserver {
         };
         result = result.concat(AssemblyRobot.compose(pose, seat.connector).position);
       }
-      for (value in result) if (!Math.isFinite(value)) throw "Physical wire guide frame is nonfinite";
+      for (value in result) {
+        if (!Math.isFinite(value)) throw "Physical wire guide frame is nonfinite";
+      }
       result;
     }];
   }

@@ -9,7 +9,7 @@ class DrilledCollisionTests {
     if (!ok) throw message;
   }
 
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, "Malformed drilled stock must be rejected");
@@ -38,7 +38,9 @@ class DrilledCollisionTests {
       [new CollisionBore(-3.0, 0.0, 1.7), new CollisionBore(-3.0, 0.0, 1.7)],
       [new CollisionBore(-10.0, 0.0, 1.7), new CollisionBore(15.0, 0.0, 1.7)],
       [new CollisionBore(0.0, 0.0, 4.0), new CollisionBore(0.0, 0.0, 1.0)]
-    ]) materialGrid(holes);
+    ]) {
+      materialGrid(holes);
+    }
     var tube = DrilledCollision.tube(4, 1.25, 0, 10);
     check(volume(tube) >= Math.PI * (16 - 1.25 * 1.25) * 10,
       "Tube pieces must enclose both outer wall and inner bore boundary conservatively");
@@ -68,25 +70,27 @@ class DrilledCollisionTests {
     check(world.colliding(0).length > 0, "Gauge moved into surrounding material must collide");
   }
 
-  static function materialGrid(bores:Array<machinekit.component.DrilledCollision.CollisionBore>):Void {
+  static function materialGrid(bores:Array<CollisionBore>):Void {
     var world = new NativeCollisionWorld();
     defer world.dispose();
     for (hull in DrilledCollision.plate(20, 12, 0, 3, bores))
       world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
     var body = world.addBody(0);
     world.add(body, Transform3.identity(), Sphere(0.000005));
-    for (ix in 0...53) for (iy in 0...29) {
-      var x = -9.62 + ix * 0.37, y = -5.74 + iy * 0.41, empty = false, uncertain = false;
-      for (bore in bores) {
-        var dx = x - bore.x, dy = y - bore.y, distance = Math.sqrt(dx * dx + dy * dy);
-        if (distance < bore.radius - 0.02) empty = true;
-        if (Math.abs(distance - bore.radius) <= 0.02) uncertain = true;
+    for (ix in 0...53) {
+      for (iy in 0...29) {
+        var x = -9.62 + ix * 0.37, y = -5.74 + iy * 0.41, empty = false, uncertain = false;
+        for (bore in bores) {
+          var dx = x - bore.x, dy = y - bore.y, distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < bore.radius - 0.02) empty = true;
+          if (Math.abs(distance - bore.radius) <= 0.02) uncertain = true;
+        }
+        if (uncertain) continue;
+        world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, 0.0015));
+        var hits = world.colliding(0).length;
+        check((hits > 0) != empty,
+          'Partition must preserve drilled material at ($x,$y): empty=$empty hits=$hits bores=${materia.project.CanonicalJson.write(bores)}');
       }
-      if (uncertain) continue;
-      world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, 0.0015));
-      var hits = world.colliding(0).length;
-      check((hits > 0) != empty,
-        'Partition must preserve drilled material at ($x,$y): empty=$empty hits=$hits bores=${materia.project.CanonicalJson.write(bores)}');
     }
   }
 

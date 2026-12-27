@@ -19,7 +19,7 @@ class PendantPreview {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/pendant/PendantPreview.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent.length == 0) throw "Cannot locate pendant example repository";
       root = parent;

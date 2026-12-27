@@ -8,7 +8,9 @@ class ForkAxisConfig {
 
   public function new(jointName:String, minimum:Float, maximum:Float) {
     if (jointName == null || jointName == "" || !Math.isFinite(minimum) || !Math.isFinite(maximum)
-      || minimum > maximum) throw "Fork axis requires a joint name and finite ordered limits";
+      || minimum > maximum) {
+      throw "Fork axis requires a joint name and finite ordered limits";
+    }
     this.jointName = jointName;
     this.minimum = minimum;
     this.maximum = maximum;
@@ -16,6 +18,8 @@ class ForkAxisConfig {
 
   public function validate(target:Float):Void {
     if (!Math.isFinite(target) || target < minimum
-      || target > maximum) throw 'Fork target $target is outside [$minimum, $maximum] for $jointName';
+      || target > maximum) {
+      throw 'Fork target $target is outside [$minimum, $maximum] for $jointName';
+    }
   }
 }

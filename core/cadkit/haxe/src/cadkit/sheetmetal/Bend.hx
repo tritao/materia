@@ -28,7 +28,7 @@ class Bend {
     this.edgeB = edgeB;
     this.angle = angle;
     this.radius = radius;
-    this.cuts = cuts == null ? [] : cuts.copy();
+    this.cuts = cuts?.copy() ?? [];
   }
   public function cutTools():ReadonlyArray<BendCut> {
     return cuts;
@@ -38,9 +38,11 @@ class Bend {
   }
   /** Material regions derive from current allowance and authored cuts on every evaluation. */
   public function developedRegion(allowance:Float):WallOutline {
-    if (!Math.isFinite(allowance) || allowance <= 0) throw new SheetDiagnosis("sheet.zero-bend-allowance",
-      "Bend material needs positive developed length",
-      ["bend:" + id]);
+    if (!Math.isFinite(allowance) || allowance <= 0) {
+      throw new SheetDiagnosis("sheet.zero-bend-allowance",
+        "Bend material needs positive developed length",
+        ["bend:" + id]);
+    }
     var width = edgeA.span.length();
     return new WallOutline(WallOutline.rectangle(allowance, width).loops()[0],
       [],
@@ -50,8 +52,12 @@ class Bend {
     var regions = [developedRegion(allowance)];
     for (cut in cuts) {
       var next:Array<WallOutline> = [];
-      for (region in regions) for (part in OutlineBoolean.regions(region,
-        cut.region, cut.owner, cut.origin)) next.push(part);
+      for (region in regions) {
+        for (part in OutlineBoolean.regions(region,
+          cut.region, cut.owner, cut.origin)) {
+          next.push(part);
+        }
+      }
       regions = next;
     }
     return regions;

@@ -1,6 +1,5 @@
 package componentkit;
 
-import componentkit.TypeFamily;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 import std.document.Document;
@@ -47,9 +46,10 @@ class ComponentContract {
   public final schema:Schema;
   public final parameters:ReadonlyArray<ParameterSpec>;
   final byKey = new Map<String, ParameterSpec>();
-  final unit:String->Null<String>;
+  final unit:(String) -> Null<String>;
 
-  public function new(family:TypeFamily, schema:Schema, unit:String->Null<String>, hints:String->ParameterHints) {
+  public function new(family:TypeFamily, schema:Schema, unit:(String) -> Null<String>,
+      hints:(String) -> ParameterHints) {
     this.family = family;
     this.schema = schema;
     this.unit = unit;

@@ -18,7 +18,7 @@ class UiQuery {
   }
 
   /** The first node, in tree order, that `match` accepts. */
-  public static function first(root:RenderNode, match:RenderNode->Bool):Null<RenderNode> {
+  public static function first(root:RenderNode, match:(RenderNode) -> Bool):Null<RenderNode> {
     if (match(root)) return root;
     for (child in root.children) {
       var found = first(child, match);
@@ -28,7 +28,7 @@ class UiQuery {
   }
 
   /** Every node, in tree order, that `match` accepts. */
-  public static function all(root:RenderNode, match:RenderNode->Bool):Array<RenderNode> {
+  public static function all(root:RenderNode, match:(RenderNode) -> Bool):Array<RenderNode> {
     var result:Array<RenderNode> = [];
     root.walk(node -> if (match(node)) result.push(node));
     return result;
@@ -61,7 +61,7 @@ class UiQuery {
     });
 
   /** The first node `match` accepts, other than `anchor`, in the smallest subtree around the anchor that holds one. */
-  public static function nearest(anchor:RenderNode, match:RenderNode->Bool):Null<RenderNode> {
+  public static function nearest(anchor:RenderNode, match:(RenderNode) -> Bool):Null<RenderNode> {
     var scope:Null<RenderNode> = anchor;
     while (scope != null) {
       var found = first(scope, node -> node != anchor && match(node));

@@ -12,7 +12,7 @@ class FoundationIntegrity {
     var groups = foundation.functionalGroups();
     for (member in foundation.components()) {
       var path = groups.get(member.id);
-      if (path == null || path == "" || path.split("/").indexOf("Ungrouped") >= 0)
+      if (path == null || path == "" || path.split("/").contains("Ungrouped"))
         out.error("foundation.ungrouped", member.id, 'Foundation member "${member.id}" has no purpose group');
     }
     return out;
@@ -21,7 +21,7 @@ class FoundationIntegrity {
   public static function check(foundation:MineralFoundation,
       ?measured:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>):Diagnostics {
     var out = checkGroups(foundation),
-      poses = measured == null ? foundation.solvedPoses() : measured,
+      poses = measured ?? foundation.solvedPoses(),
       bodyPose = poses.get("casting");
     if (bodyPose == null) throw "missing casting pose";
     for (row in foundation.insertLocations()) {
@@ -43,9 +43,11 @@ class FoundationIntegrity {
         case Cylinder(diameter, _):
           diameter;
       };
-      if (distance + tilt * faceSpan > tolerance) out.error("foundation.insert-plane",
-        row.id,
-        'Insert "${row.id}" is outside its position/face-parallelism tolerance');
+      if (distance + tilt * faceSpan > tolerance) {
+        out.error("foundation.insert-plane",
+          row.id,
+          'Insert "${row.id}" is outside its position/face-parallelism tolerance');
+      }
     }
     return out;
   }
@@ -59,20 +61,22 @@ class FoundationIntegrity {
       var found = members.filter(p -> p.id == m.parent),
         connections = jointIds == null ? [] : joints.filter(j -> j.id == jointIds.get(m.name));
       if (found.length != 1 || !((found[0].component) is CastInsert)
-        || (jointIds != null && (connections.length != 1 || connections[0].parent != m.parent)))
+        || (jointIds != null && (connections.length != 1 || connections[0].parent != m.parent))) {
         out.error("foundation.precision-mount",
           m.name,
           'Precision mount "${m.name}" must land on a cast-in steel insert, got "${m.parent}"');
+      }
     }
     for (joint in joints) {
       var parents = members.filter(part -> part.id == joint.parent),
         children = members.filter(part -> part.id == joint.child);
       if (parents.length == 1 && children.length == 1 && ((parents[0].component) is MineralCasting)
         && (((children[0].component) is machinekit.motion.LinearRail)
-        || machinekit.component.PrecisionMountFacet.of(children[0].component) != null))
+        || machinekit.component.PrecisionMountFacet.of(children[0].component) != null)) {
         out.error("foundation.precision-mount",
           joint.id,
           "Precision mount attaches directly to the casting body");
+      }
     }
     return out;
   }

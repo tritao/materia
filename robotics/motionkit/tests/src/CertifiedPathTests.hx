@@ -38,8 +38,10 @@ class CertifiedPathTests extends MotionKitTestSupport {
     var original = [1e-9, 1e-6, 4e-12];
     var budget = motionkit.robot.RetimingErrorBudget.reserve(original);
     var reserved = budget.allowances();
-    for (joint in 0...original.length) check(reserved[joint] == original[joint] * 0.5,
-      "restart reserve is carved out of each original joint allowance");
+    for (joint in 0...original.length) {
+      check(reserved[joint] == original[joint] * 0.5,
+        "restart reserve is carved out of each original joint allowance");
+    }
     near(budget.nextTolerance(1e-10), 1e-12, "the tightest joint controls the common retiming accuracy", 1e-27);
     for (_ in 0...24) {
       var previous = budget.spent;
@@ -71,15 +73,20 @@ class CertifiedPathTests extends MotionKitTestSupport {
 
   public function testCertifiedPathContext():Void {
     for (mode in 0...8) {
-      var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-        .Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
+      var blueprint =
+        MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80,
+        80)),
         0.1,
         0.4);
       var solver = new AxisKinematics(blueprint);
       var ids = [for (joint in blueprint.model.joints) joint.id];
       var scales = [for (_ in ids) 0.0];
-      for (axis in blueprint.axes) for (i in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[i])] =
-        Math.abs(axis.jointScales[i]);
+      for (axis in blueprint.axes) {
+        for (i in 0...axis.jointIds.length) {
+          scales[ids.indexOf(axis.jointIds[i])] =
+            Math.abs(axis.jointScales[i]);
+        }
+      }
       var v = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
       var a = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
       var j = [for (scale in scales) 10.0 * scale];
@@ -119,15 +126,17 @@ class CertifiedPathTests extends MotionKitTestSupport {
       var pose = solver.forward(start);
       var goal = new Transform3(pose.x + 0.04, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
       var scheduleCalls = 0;
-      if (mode == 3) compiler.pathEventSchedule = (op, offset, last, distances, times, authored) -> {
-        scheduleCalls++;
-        return [
-          new PathEvent(offset + 0.02, "sprayer.enabled", EventValue.Digital(true), 0.01),
-          new PathEvent(offset + 0.02001, "sprayer.enabled", EventValue.Digital(false), 0.0001,
-            HoldPolicy.SafeWhileHeld),
-          new PathEvent(offset + 0.03, "sprayer.enabled", EventValue.Digital(true))
-        ];
-      };
+      if (mode == 3) {
+        compiler.pathEventSchedule = (op, offset, last, distances, times, authored) -> {
+          scheduleCalls++;
+          return [
+            new PathEvent(offset + 0.02, "sprayer.enabled", EventValue.Digital(true), 0.01),
+            new PathEvent(offset + 0.02001, "sprayer.enabled", EventValue.Digital(false), 0.0001,
+              HoldPolicy.SafeWhileHeld),
+            new PathEvent(offset + 0.03, "sprayer.enabled", EventValue.Digital(true))
+          ];
+        };
+      }
       var line = new PosePath("work",
         [new PoseLine(new PoseWaypoint(pose, 0.005, 0.02),
         new PoseWaypoint(goal, 0.005, 0.02),
@@ -135,16 +144,18 @@ class CertifiedPathTests extends MotionKitTestSupport {
         0.1,
         0.002)]);
       var followed = line;
-      if (mode == 4) followed = new PosePath("work",
-        [
-          line.primitives[0],
-          new PoseLine(new PoseWaypoint(goal, 0.005, 0.02),
-            new PoseWaypoint(new Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw), 0.005,
-            0.02),
-            OrientationPolicy.Interpolated,
-            0.1,
-            0.002)
-        ]);
+      if (mode == 4) {
+        followed = new PosePath("work",
+          [
+            line.primitives[0],
+            new PoseLine(new PoseWaypoint(goal, 0.005, 0.02),
+              new PoseWaypoint(new Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw), 0.005,
+              0.02),
+              OrientationPolicy.Interpolated,
+              0.1,
+              0.002)
+          ]);
+      }
       var cornerEnd = new Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw);
       var op = mode == 5 ? MotionOp.MoveL(goal,
         "work", 0.002, Blend.ToleranceBlend(0.002)) : (mode == 0 || mode == 7) ? MotionOp.MoveL(goal,
@@ -164,9 +175,13 @@ class CertifiedPathTests extends MotionKitTestSupport {
       operations.push(MotionOp.SetOutput("post.enabled", EventValue.Digital(false)));
       var compiled = compiler.compile(new MotionProgram(operations), start, Int64.ofInt(1400));
       var plans = [for (block in compiled.blocks) for (plan in block.plans) plan];
-      if (mode == 2 || mode == 4 || mode == 6) check(plans.length > 2,
-        "streaming context fixture uses bounded publications");
-      else check(plans.length == 1, "whole-path context fixture preserves its publication contract");
+      if (mode == 2 || mode == 4 || mode == 6) {
+        check(plans.length > 2,
+          "streaming context fixture uses bounded publications");
+      }
+      else {
+        check(plans.length == 1, "whole-path context fixture preserves its publication contract");
+      }
       if (mode == 3) check(scheduleCalls == 1, "whole-domain event scheduling retains its single timing call");
       var selected = mode == 6 ? plans.length - 1 : mode == 2 || mode == 4 ? 1 : 0;
       var sources = [for (i in selected...Math.min(plans.length,
@@ -241,17 +256,21 @@ class CertifiedPathTests extends MotionKitTestSupport {
         var time = restarted.durationSeconds * i / 100;
         var expected = oracle.evaluate(clock.evaluate(time).positions[0]);
         var actual = restarted.evaluate(time);
-        for (joint in 0...ids.length) near(actual.positions[joint],
-          expected.positions[joint],
-          "normal restart follows the actual materialized/shaped polynomial",
-          2e-9);
+        for (joint in 0...ids.length) {
+          near(actual.positions[joint],
+            expected.positions[joint],
+            "normal restart follows the actual materialized/shaped polynomial",
+            2e-9);
+        }
       }
       var future =
         [for (i in 0...sources.length) for (event in sources[i].events) if (i > 0 || Int64.compare(event.timeNs,
         held) > 0) event];
       check(restarted.events.length == future.length, "restart retires consumed events and retains future events once");
-      for (i in 0...future.length) check(restarted.events[i].holdPolicy == future[i].holdPolicy,
-        "restart preserves each process event hold policy");
+      for (i in 0...future.length) {
+        check(restarted.events[i].holdPolicy == future[i].holdPolicy,
+          "restart preserves each process event hold policy");
+      }
       check(restarted.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
         == TrajectoryCoreConstants.MK_CHECK_PASSED,
         "normal restart retains the axis jerk certificate");
@@ -278,8 +297,10 @@ class CertifiedPathTests extends MotionKitTestSupport {
           if (nextBudget == null) throw "Repeated restart lost its geometry reserve";
           check(nextBudget.spent > spent, "each materialized restart spends the inherited geometry reserve");
           spent = nextBudget.spent;
-          for (limit in nextBudget.allowances()) check(spent <= limit,
-            "repeated resumes never exceed any joint's original reserve");
+          for (limit in nextBudget.allowances()) {
+            check(spent <= limit,
+              "repeated resumes never exceed any joint's original reserve");
+          }
           nextContext.dispose();
           previous.dispose();
           previous = next;

@@ -14,7 +14,7 @@ class SwivelParameterization implements RedundancyParameterization {
   /** Swivel resolution per metre of path (radians). */
   public final rate:Float;
 
-  public function new(group:KinematicGroup, ?rate:Float = 5.0) {
+  public function new(group:KinematicGroup, rate:Float = 5.0) {
     if (group == null || !group.redundant()) throw "A swivel parameterization needs a redundant arm";
     if (!(rate > 0.0)) throw "Swivel rate must be positive";
     this.group = group;
@@ -26,8 +26,7 @@ class SwivelParameterization implements RedundancyParameterization {
     preferTargetOrientation = preferTarget;
   }
 
-  public function preferringPosture(preference:Null<Array<Float>>):Void posturePreference = preference == null
-    ? null : preference.copy();
+  public function preferringPosture(preference:Null<Array<Float>>):Void posturePreference = preference?.copy();
 
   public function dimension():Int return 1;
 

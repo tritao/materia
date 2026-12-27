@@ -96,28 +96,32 @@ class RoomSchedule {
         if (!choices.contains(use)) choices.push(use);
         return (q.level == "" || q.level == level.id) && (q.use == "" || q.use == use);
       }
-      for (room in level.spaces) if (include(room.use)) {
-        final floor = plan.roomMeasure(level, room);
-        final number = plan.roomNumber(room.id);
-        final lining = building.wallFinishes.get(room.id);
-        append(new RoomLine(room.id, room.label, number == "" ? "#" + room.id : number, level.id, level.label,
-          room.use, room.areaM2(), floor.areaM2, floor.perimeterM, height, floor.areaM2 * height,
-          assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
-          assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
-      }
-      for (room in level.polygons) if (include("Unspecified")) {
-        var perimeter = 0.0;
-        var a = room.inner[room.inner.length - 1];
-        for (b in room.inner) {
-          final dx = b.x - a.x, dy = b.y - a.y;
-          perimeter += Math.sqrt(dx * dx + dy * dy);
-          a = b;
+      for (room in level.spaces) {
+        if (include(room.use)) {
+          final floor = plan.roomMeasure(level, room);
+          final number = plan.roomNumber(room.id);
+          final lining = building.wallFinishes.get(room.id);
+          append(new RoomLine(room.id, room.label, number == "" ? "#" + room.id : number, level.id, level.label,
+            room.use, room.areaM2(), floor.areaM2, floor.perimeterM, height, floor.areaM2 * height,
+            assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
+            assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
         }
-        final lining = building.wallFinishes.get(room.id);
-        append(new RoomLine(room.id, room.label, "#" + room.id, level.id, level.label, "Unspecified",
-          room.areaM2, room.usableM2, perimeter / 1000, height, room.usableM2 * height,
-          assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
-          assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
+      }
+      for (room in level.polygons) {
+        if (include("Unspecified")) {
+          var perimeter = 0.0;
+          var a = room.inner[room.inner.length - 1];
+          for (b in room.inner) {
+            final dx = b.x - a.x, dy = b.y - a.y;
+            perimeter += Math.sqrt(dx * dx + dy * dy);
+            a = b;
+          }
+          final lining = building.wallFinishes.get(room.id);
+          append(new RoomLine(room.id, room.label, "#" + room.id, level.id, level.label, "Unspecified",
+            room.areaM2, room.usableM2, perimeter / 1000, height, room.usableM2 * height,
+            assembly(building.floorFinishes.get(room.id)), assembly(building.skirtings.get(room.id)),
+            assembly(building.roomCeilings.get(room.id)), lining?.assembly?.label ?? "", (lining?.area ?? 0) / 1e6));
+        }
       }
     }
     final result:Array<RoomLine> = [];
@@ -179,8 +183,10 @@ class RoomSchedule {
       final values = [QuantityExport.field(row.id)];
       for (key in keys) {
         final text = cell(row, key, true);
-        values.push(["name", "number", "use", "storey", "floorFinish", "wallFinish", "skirting",
-          "ceiling"].contains(key) ? QuantityExport.field(text) : text);
+        values.push((switch key {
+          case "name" | "number" | "use" | "storey" | "floorFinish" | "wallFinish" | "skirting" | "ceiling": true;
+          default: false;
+        }) ? QuantityExport.field(text) : text);
       }
       output.push(values.join(","));
     }
@@ -191,7 +197,7 @@ class RoomSchedule {
 
   public function layout(title:String, keys:Array<String>):Result<PaperContent, String> {
     final headings = [for (key in keys) heading(key)];
-    final rows = [for (row in lines)[for (key in keys) cell(row, key)]];
+    final rows = [for (row in lines) [for (key in keys) cell(row, key)]];
     final pages = try Table.layout(title, headings, rows, [for (key in keys) cell(total, key)]);
     return Ok(pages[0]);
   }

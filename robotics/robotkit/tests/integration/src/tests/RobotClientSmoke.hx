@@ -55,6 +55,8 @@ class RobotClientSmoke {
       width = width == 1 ? 3 : width == 3 ? 7 : encoded.length;
     }
     if (decoded.length != 1 || stream.pendingBytes() != 0 || decoded[0].flags != -1
-      || decoded[0].attachments.length != 1) throw "RobotFrame segmented buffering or u32 flag round-trip failed";
+      || decoded[0].attachments.length != 1) {
+      throw "RobotFrame segmented buffering or u32 flag round-trip failed";
+    }
   }
 }

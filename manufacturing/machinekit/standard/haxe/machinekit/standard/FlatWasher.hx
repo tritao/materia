@@ -64,13 +64,15 @@ class FlatWasher extends MachineComponent {
 
   private function new(spec:FlatWasherSpec, codeOnly:Bool = false) {
     if (!(spec.innerDiameter > 0) || !(spec.outerDiameter > spec.innerDiameter)
-      || !(spec.thickness > 0)) throw 'Flat washer ${spec.size} has inconsistent dimensions';
+      || !(spec.thickness > 0)) {
+      throw 'Flat washer ${spec.size} has inconsistent dimensions';
+    }
     var designation = 'ISO7089-${spec.size}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("WASHER-" + spec.size, spec) : designation,
+    super(codeOnly ? MachineComponent.customDesignation("WASHER-" + spec.size, spec) : designation,
       'Flat washer ${spec.size}', "steel", codeOnly);
     this.spec = spec;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 7089")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
@@ -81,8 +83,7 @@ class FlatWasher extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.cutAll(b.label(b.cylinderZ(outerDiameter / 2, 0, thickness), "Body"),

@@ -104,7 +104,7 @@ import tests.RobotWorldTestSupport.throws;
       "000102030405060708090a0b0c0d0e0f",
       layout,
       1e-6) catch (_:Exception) failed = true;
-    if (robot != null) robot.close();
+    robot?.close();
     check(failed, "serial adapter reports an unavailable device path through Haxe FFI");
     var timingMessage = "";
     try new SerialRobot("under-period",
@@ -131,12 +131,14 @@ import tests.RobotWorldTestSupport.throws;
 
   static function testSerialDeploymentVersions():Void {
     var fixture = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/device-deployment/";
-    if (!std.fs.Files.metadata(fixture + "deployment.json").isOk()) fixture = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(fixture + "deployment.json").isOk()) {
+      fixture = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/device-deployment/";
+    }
     var current = new SerialDeployment(fixture + "deployment.json");
     equal(current.protocol, "rkd6", "v5 deployment implies RKD6");
     equal(current.stepTickHz, 40000, "v5 step tick rate");
-    equal(current.clockSyncBoundNs, std.Int64.ofInt(30000000), "v5 sync bound");
+    equal(current.clockSyncBoundNs, Int64.ofInt(30000000), "v5 sync bound");
     equal(current.controller, "0123456789abcdef0123456789abcdef", "v5 names the board it is for");
     equal(current.binding.channels.length, 3, "the layout wires three channels");
     // 200 full steps at 16 microsteps a turn; the lift's 8 mm lead gives its ratio. The binding holds it as the wire carries it (f32).
@@ -180,8 +182,10 @@ import tests.RobotWorldTestSupport.throws;
     check(unwiredMessage.contains("has no channel"), "a stepper without a channel fails loudly: " + unwiredMessage);
     var bench = std.fs.Files.workingDirectory().toString()
       + "/robotics/robotkit/deployment/bench-nucleo-g474re/deployment.json";
-    if (!std.fs.Files.metadata(bench).isOk()) bench = std.fs.Files.workingDirectory().toString()
-      + "/../deployment/bench-nucleo-g474re/deployment.json";
+    if (!std.fs.Files.metadata(bench).isOk()) {
+      bench = std.fs.Files.workingDirectory().toString()
+        + "/../deployment/bench-nucleo-g474re/deployment.json";
+    }
     var benchDeployment = new SerialDeployment(bench);
     equal(benchDeployment.protocol, "rkd6", "bench deployment selects RKD6");
     equal(benchDeployment.stepTickHz, 40000, "bench minimal step tick");
@@ -190,8 +194,10 @@ import tests.RobotWorldTestSupport.throws;
   static function testProcessChannelDeployment():Void {
     var path = std.fs.Files.workingDirectory().toString()
       + "/robotics/robotkit/tests/fixtures/device-deployment/deployment.json";
-    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/device-deployment/deployment.json";
+    if (!std.fs.Files.metadata(path).isOk()) {
+      path = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/device-deployment/deployment.json";
+    }
     var deployment = new SerialDeployment(path);
     equal(deployment.channels.length, 1, "deployment declares one process channel");
     equal(deployment.channels[0].id, "sprayer.flow", "deployment keeps channel ID");
@@ -514,7 +520,7 @@ import tests.RobotWorldTestSupport.throws;
     }
     var checkedModel = model(true), saved = RobotModelCodec.decode(RobotModelCodec.encode(checkedModel));
     var savedDrive = saved.actuators[0].drive;
-    var restored = savedDrive == null ? null : savedDrive.pneumatic();
+    var restored = savedDrive?.pneumatic();
     check(restored != null && restored.loadHolding, "Model roundtrip retains the actual load checks");
     var ordinary = new SimulationHarness(), held = new SimulationHarness();
     defer {
@@ -630,10 +636,10 @@ import tests.RobotWorldTestSupport.throws;
     var tool = model.addLink(new Link("tool", "link/tool"));
     var shoulder = model.addJoint(new Joint("shoulder", JointType.Revolute, base, elbow, "joint/shoulder"));
     var wrist = model.addJoint(new Joint("wrist", JointType.Revolute, elbow, tool, "joint/wrist"));
-    var imu = model.addSensor(new robotkit.model.Sensor("imu", "imu", 100, "sensor/imu"));
-    model.addSensor(new robotkit.model.Sensor("lidar", "lidar", 10, "sensor/lidar"));
-    var frame = model.addFrame(new robotkit.model.Frame("base frame", base, "frame/base"));
-    model.addFrame(new robotkit.model.Frame("tool frame", tool, "frame/tool"));
+    var imu = model.addSensor(new Sensor("imu", "imu", 100, "sensor/imu"));
+    model.addSensor(new Sensor("lidar", "lidar", 10, "sensor/lidar"));
+    var frame = model.addFrame(new Frame("base frame", base, "frame/base"));
+    model.addFrame(new Frame("tool frame", tool, "frame/tool"));
     var original = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile(), 1, 9);
     equal(original.calibrationRevision, 9, "compiler preserves calibration revision");
     var revisionSimulationHarness = new SimulationHarness();
@@ -681,10 +687,10 @@ import tests.RobotWorldTestSupport.throws;
     equal(legacy.id, "legacy", "legacy identity is assigned only at construction");
     model.addLink(new Link("different name", base.id));
     model.addJoint(new Joint("different joint", JointType.Fixed, base, tool, shoulder.id));
-    model.addSensor(new robotkit.model.Sensor("different sensor", "imu", 0, imu.id));
-    model.addSensor(new robotkit.model.Sensor("empty ID", "imu", 0, ""));
-    model.addFrame(new robotkit.model.Frame("duplicate", base, frame.id));
-    model.addFrame(new robotkit.model.Frame("foreign", new Link("foreign"), ""));
+    model.addSensor(new Sensor("different sensor", "imu", 0, imu.id));
+    model.addSensor(new Sensor("empty ID", "imu", 0, ""));
+    model.addFrame(new Frame("duplicate", base, frame.id));
+    model.addFrame(new Frame("foreign", new Link("foreign"), ""));
     var diagnostics = RobotRuntimeCompiler.validate(model, new robotkit.profile.RobotProfile());
     check(hasDiagnostic(diagnostics, "RK_LINK_ID_DUPLICATE"), "duplicate link IDs rejected");
     check(hasDiagnostic(diagnostics, "RK_JOINT_ID_DUPLICATE"), "duplicate joint IDs rejected");
@@ -747,8 +753,10 @@ import tests.RobotWorldTestSupport.throws;
     check(snapshot.robot(robot.id()) != null, "worldd composes one world and one shared simulation");
     var deploymentPath = std.fs.Files.workingDirectory().toString()
       + "/robotics/robotkit/tests/fixtures/device-deployment/perception-worldd.json";
-    if (!std.fs.Files.metadata(deploymentPath).isOk()) deploymentPath = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/device-deployment/perception-worldd.json";
+    if (!std.fs.Files.metadata(deploymentPath).isOk()) {
+      deploymentPath = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/device-deployment/perception-worldd.json";
+    }
     var remote = host.addRemoteRobot("worldd-camera", false, new SerialDeployment(deploymentPath));
     var pixels = std.bytes.Bytes.alloc(8 * 4 * 3);
     for (index in 0...pixels.length) pixels.set(index, 51);
@@ -766,8 +774,10 @@ import tests.RobotWorldTestSupport.throws;
     var worldObservation = false;
     for (index in 0...500) {
       host.step(Int64.ofInt(4000 + index));
-      for (event in remote.events(Int64.ofInt(0), 8)) if (event is robotkit.core.RobotEvent.Observation(_, value)) {
-        if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
+      for (event in remote.events(Int64.ofInt(0), 8)) {
+        if (event is robotkit.core.RobotEvent.Observation(_, value)) {
+          if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
+        }
       }
       if (worldObservation) break;
       std.time.Clock.sleep(0.005);
@@ -904,7 +914,6 @@ import tests.RobotWorldTestSupport.throws;
 
     var simulationHarness = new SimulationHarness(0.1);
 
-
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint);
     runtime.submitPosition(0, 0.8, 1);
@@ -918,10 +927,9 @@ import tests.RobotWorldTestSupport.throws;
 
     var segmentSimulationHarness = new SimulationHarness(0.1);
 
-
     var segmentSimulation = segmentSimulationHarness.simulation;
     var segmentRuntime = segmentSimulation.addRobot(blueprint);
-    segmentRuntime.submitPlan(new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(1),
+    segmentRuntime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
@@ -939,7 +947,6 @@ import tests.RobotWorldTestSupport.throws;
 
     var planSimulationHarness = new SimulationHarness(0.1);
 
-
     var planSimulation = planSimulationHarness.simulation;
     var planRuntime = planSimulation.addRobot(blueprint);
     var planPath = '/tmp/robotkit-${std.process.Environment.id()}-plan-session.mcap';
@@ -947,7 +954,7 @@ import tests.RobotWorldTestSupport.throws;
     var recorded = new RecordingRobot(new SimulatedRobot("plan-session", planRuntime, model.name, ["base", "tool"],
       ["shoulder"]),
       writer);
-    var plan = new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(77),
+    var plan = new ExecutionPlanSubmission(Int64.ofInt(77),
       Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision),
       RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,

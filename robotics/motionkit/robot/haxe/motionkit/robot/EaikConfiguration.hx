@@ -36,7 +36,9 @@ class EaikConfiguration {
       g = geometryOf(path, reference);
     } else {
       if (Math.abs(Math.abs(g.axes[1].dot(g.axes[2])) - 1) > 1e-6 || Math.abs(Math.abs(g.axes[1].dot(g.axes[3])) - 1)
-        > 1e-6) throw "EAIK configuration labels require spherical-wrist or three-parallel-axis geometry";
+        > 1e-6) {
+        throw "EAIK configuration labels require spherical-wrist or three-parallel-axis geometry";
+      }
       reference[1] = align(g.origins[2].sub(g.origins[1]), x.scale(-1), g.axes[1]);
       g = geometryOf(path, reference);
       reference[2] = align(g.origins[3].sub(g.origins[2]), x.scale(-1), g.axes[2]);

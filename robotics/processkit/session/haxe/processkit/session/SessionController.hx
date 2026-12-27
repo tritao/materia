@@ -21,7 +21,7 @@ class SessionController {
   }
 
   /** The authored controller's id, or null for the implicit one. */
-  public function id():Null<String> return control == null ? null : control.id;
+  public function id():Null<String> return control?.id;
 
   /** Whether this controller owns something assigned to `controllerId`: the implicit controller owns everything. */
   public function owns(controllerId:Null<String>):Bool return control == null || control.id == controllerId;

@@ -13,7 +13,9 @@ class WorkerObjectTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function property(scene:EditorScene, label:String):haxeon.ui.properties.PropertyDescriptor {
-    for (descriptor in scene.properties()) if (descriptor.label == label) return descriptor;
+    for (descriptor in scene.properties()) {
+      if (descriptor.label == label) return descriptor;
+    }
     throw 'Missing worker property "$label"';
   }
 
@@ -41,8 +43,12 @@ class WorkerObjectTests {
         "undoing the add takes the worker and its character away");
       check(app.scene.document.redo() && app.scene.object(workerId) != null && app.scene.hasWorkerVisual(workerId),
         "redo brings the worker and its character back");
-      for (field in app.scene.properties()) if (field.label == "Collision" || field.label == "Mass"
-        || field.label == "Colour") throw 'Worker exposes a physics or box colour field: ${field.label}';
+      for (field in app.scene.properties()) {
+        if (field.label == "Collision" || field.label == "Mass"
+          || field.label == "Colour") {
+          throw 'Worker exposes a physics or box colour field: ${field.label}';
+        }
+      }
       var job = '{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1.0},{"action":"pick","object":"'
         + targetId + '"}]}';
       app.scene.setWorkerData(workerId, {asset: createdWorker.asset, job: job, zones: [targetId]});
@@ -86,7 +92,9 @@ class WorkerObjectTests {
         });
       app.editor.HumanWorkerKind.selectStep(workerId, 1);
       var action:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-      for (field in app.scene.properties()) if (field.id.endsWith("worker-step-1-action")) action = field;
+      for (field in app.scene.properties()) {
+        if (field.id.endsWith("worker-step-1-action")) action = field;
+      }
       if (action == null) throw "Missing second worker step action";
       switch new PropertyBinding(action, app.scene.context()).apply(PropertyValue.Enum("place")) {
         case Rejected(message):
@@ -127,7 +135,9 @@ class WorkerObjectTests {
       var malformed = new EditorScene(SceneCodec.decode(SceneCodec.encode(app.scene)));
       malformed.select(workerId);
       var foundError = false;
-      for (descriptor in malformed.properties()) if (descriptor.label == "Job error") foundError = true;
+      for (descriptor in malformed.properties()) {
+        if (descriptor.label == "Job error") foundError = true;
+      }
       check(foundError, "malformed job loads with an inspector error");
       malformed.dispose();
       app.dispose();

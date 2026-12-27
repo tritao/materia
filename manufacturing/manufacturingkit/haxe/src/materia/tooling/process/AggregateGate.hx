@@ -74,7 +74,9 @@ class AggregateGate {
   public static function classes(a:AggregateBoundary, b:AggregateBoundary):Array<AggregateGapKind> {
     if (a.insert && b.insert) {
       var owners = a.assemblyIds.copy();
-      for (id in b.assemblyIds) if (owners.indexOf(id) < 0) owners.push(id);
+      for (id in b.assemblyIds) {
+        if (!owners.contains(id)) owners.push(id);
+      }
       return owners.length == 1 ? [WithinAssembly] : [SteelSpacing];
     }
     if (a.insert || b.insert) return [SteelCover];
@@ -135,13 +137,15 @@ class AggregateGate {
 
   public static function pairs(a:AggregateBoundary, b:AggregateBoundary):Array<Array<String>> {
     var result:Array<Array<String>> = [], seen = new Map<String, Bool>();
-    for (first in a.featureIds) for (second in b.featureIds) {
-      var pair = [first, second];
-      std.Comparison.sort(pair);
-      var key = ToolingCodec.canonical(pair);
-      if (!seen.exists(key)) {
-        seen.set(key, true);
-        result.push(pair);
+    for (first in a.featureIds) {
+      for (second in b.featureIds) {
+        var pair = [first, second];
+        std.Comparison.sort(pair);
+        var key = ToolingCodec.canonical(pair);
+        if (!seen.exists(key)) {
+          seen.set(key, true);
+          result.push(pair);
+        }
       }
     }
     result.sort((left, right) -> std.Comparison.compare(ToolingCodec.canonical(left), ToolingCodec.canonical(right)));
@@ -154,49 +158,61 @@ class AggregateGate {
       sections:OrthogonalSections.OrthogonalSectionReport):AggregateReport {
     function boundary(ids:Array<String>):AggregateBoundary {
       var owners:Array<String> = [], steel = false, tooling = false;
-      for (feature in document.input.features) if (ids.indexOf(feature.id) >= 0
-        && feature.kind != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) tooling = true;
-      for (feature in document.input.features) if (ids.indexOf(feature.id) >= 0
-        && feature.kind == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
-        steel = true;
-        if (feature.owner != null && owners.indexOf(feature.owner) < 0) owners.push(feature.owner);
+      for (feature in document.input.features) {
+        if (ids.contains(feature.id)
+          && feature.kind != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
+          tooling = true;
+        }
+      }
+      for (feature in document.input.features) {
+        if (ids.contains(feature.id)
+          && feature.kind == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
+          steel = true;
+          if (feature.owner != null && !owners.contains(feature.owner)) owners.push(feature.owner);
+        }
       }
       return {ids: ids.copy(), featureIds: ids.copy(), assemblyIds: owners, insert: steel, tooling: tooling};
     }
     var gaps:Array<AggregateGap> = [];
-    for (span in sections.spans) for (region in materia.casting.BoxAlgebra.coalesce(span.strips)) {
-      var a = boundary(span.lowerSourceIds), b = boundary(span.upperSourceIds), ids = a.ids.copy();
-      for (id in b.ids) if (ids.indexOf(id) < 0) ids.push(id);
-      std.Comparison.sort(ids);
-      for (kind in classes(a, b)) for (featurePair in pairs(a, b)) {
-        var draft:AggregateGap = {
-          id: "gap",
-          kind: kind,
-          first: a,
-          second: b,
-          featurePair: featurePair,
-          sourceIds: ids,
-          measuredMm: span.thicknessMm,
-          axis: span.axis,
-          region: region,
-          method: "Exact merged opposing-face material span",
-          witness: null
-        };
-        var draftDigest = ToolingCodec.digest(draft);
-        var gap:AggregateGap = {
-          id: "aggregate-gap-" + draftDigest.slice(draftDigest.startIndex(), draftDigest.utf8Bytes().textIndex(24)),
-          kind: draft.kind,
-          first: draft.first,
-          second: draft.second,
-          featurePair: draft.featurePair,
-          sourceIds: draft.sourceIds,
-          measuredMm: draft.measuredMm,
-          axis: draft.axis,
-          region: draft.region,
-          method: draft.method,
-          witness: draft.witness
-        };
-        gaps.push(gap);
+    for (span in sections.spans) {
+      for (region in materia.casting.BoxAlgebra.coalesce(span.strips)) {
+        var a = boundary(span.lowerSourceIds), b = boundary(span.upperSourceIds), ids = a.ids.copy();
+        for (id in b.ids) {
+          if (!ids.contains(id)) ids.push(id);
+        }
+        std.Comparison.sort(ids);
+        for (kind in classes(a, b)) {
+          for (featurePair in pairs(a, b)) {
+            var draft:AggregateGap = {
+              id: "gap",
+              kind: kind,
+              first: a,
+              second: b,
+              featurePair: featurePair,
+              sourceIds: ids,
+              measuredMm: span.thicknessMm,
+              axis: span.axis,
+              region: region,
+              method: "Exact merged opposing-face material span",
+              witness: null
+            };
+            var draftDigest = ToolingCodec.digest(draft);
+            var gap:AggregateGap = {
+              id: "aggregate-gap-" + draftDigest.slice(draftDigest.startIndex(), draftDigest.utf8Bytes().textIndex(24)),
+              kind: draft.kind,
+              first: draft.first,
+              second: draft.second,
+              featurePair: draft.featurePair,
+              sourceIds: draft.sourceIds,
+              measuredMm: draft.measuredMm,
+              axis: draft.axis,
+              region: draft.region,
+              method: draft.method,
+              witness: draft.witness
+            };
+            gaps.push(gap);
+          }
+        }
       }
     }
     return evaluate(document.input.id, sourceFingerprint, limits, gaps);
@@ -248,24 +264,32 @@ class AggregateGate {
       group.minimumMeasuredMm = Math.min(group.minimumMeasuredMm, gap.measuredMm);
       group.witnessCount++;
       group.region = envelope(group.region, gap.region);
-      for (id in gap.sourceIds) if (group.sourceIds.indexOf(id) < 0) group.sourceIds.push(id);
+      for (id in gap.sourceIds) {
+        if (!group.sourceIds.contains(id)) group.sourceIds.push(id);
+      }
       if (minimum != null && gap.measuredMm < minimum - 1e-7) failures.push({gap: gap, requiredMm: minimum});
       if (gap.kind == WithinAssembly) {
-        if (fill == null) group.status = Pending;
+        if (fill == null) {
+          group.status = Pending;
+        }
         else {
           var owners = gap.first
             .assemblyIds.concat(gap.second.assemblyIds).concat(gap.first.featureIds).concat(gap.second.featureIds);
-          if (fill.trappedPockets.filter(pocket -> pocket.sourceIds.filter(id -> owners.indexOf(id)
-            >= 0).length > 0).length > 0) group.status = Fail;
+          if (fill.trappedPockets.any(pocket -> pocket.sourceIds.any(id -> owners.contains(id)))) {
+            group.status = Fail;
+          }
         }
       } else if (minimum == null) group.status = Pending;
       else if (gap.measuredMm < minimum - 1e-7) group.status = Fail;
     }
     var accums = [for (group in grouped) group];
     if (coverage == null) coverage = [];
-    for (group in accums) if (group.status != Fail
-      && coverage.filter(check -> check.affectedIds.filter(id -> group.sourceIds.indexOf(id)
-      >= 0).length > 0).length > 0) group.status = Unsupported;
+    for (group in accums) {
+      if (group.status != Fail
+        && coverage.any(check -> check.affectedIds.any(id -> group.sourceIds.contains(id)))) {
+        group.status = Unsupported;
+      }
+    }
     for (group in accums) std.Comparison.sort(group.sourceIds);
     var groups:Array<AggregateGroup> = [for (group in accums) group.toRecord()];
     groups.sort((a, b) -> std.Comparison.compare(groupKey(a.kind, a.featurePair),
@@ -276,7 +300,11 @@ class AggregateGate {
       var pending = rows.filter(group -> group.status == Pending),
         unsupported = rows.filter(group -> group.status == Unsupported),
         ids:Array<String> = [];
-      for (group in failed) for (id in group.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
+      for (group in failed) {
+        for (id in group.sourceIds) {
+          if (!ids.contains(id)) ids.push(id);
+        }
+      }
       std.Comparison.sort(ids);
       var status = failed.length
         > 0 ? Fail : unsupported.length > 0 ? Unsupported : pending.length > 0 ? Pending : Pass;

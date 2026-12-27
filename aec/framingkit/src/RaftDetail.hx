@@ -62,15 +62,19 @@ class RaftDetail {
     final colors = ["#098278", "#bbdada", "#c6bca9", "#a68461", "#c68b56"];
     for (f in cut.faces) {
       if (f.id == raft.id) draw(f, "#c6cfd3");
-      if (f.id == wall.id) draw(f, switch f.layer?.face {
-        case "interior": "#f0ece1";
-        case "exterior": f.layerIndex % 2 == 0 ? "#a5bbb9" : "#dfebe8";
-        default: "#ffe6b6";
-      });
-      if (f.id.startsWith(raft.spec.level + ":derived:plinth-")) draw(f, switch f.layer?.material {
-        case "XPS": "#c9dce8";
-        default: "#5d6467";
-      });
+      if (f.id == wall.id) {
+        draw(f, switch f.layer?.face {
+          case "interior": "#f0ece1";
+          case "exterior": f.layerIndex % 2 == 0 ? "#a5bbb9" : "#dfebe8";
+          default: "#ffe6b6";
+        });
+      }
+      if (f.id.startsWith(raft.spec.level + ":derived:plinth-")) {
+        draw(f, switch f.layer?.material {
+          case "XPS": "#c9dce8";
+          default: "#5d6467";
+        });
+      }
       if (f.id.startsWith(wall.owner + ":derived:skirting-")) draw(f, "#c68b56");
       if (f.id.startsWith(wall.owner + ":derived:finish-")) draw(f, colors[f.layerIndex % colors.length]);
     }
@@ -85,9 +89,13 @@ class RaftDetail {
     if (raft.spec.exposure > 0) {
       var reach = raft.spec.projection * 1.0;
       final counted:Map<String, Bool> = [];
-      for (p in edge) for (c in p.layers()) if (!counted.exists(c.layer.id)) {
-        counted.set(c.layer.id, true);
-        reach += p.depth;
+      for (p in edge) {
+        for (c in p.layers()) {
+          if (!counted.exists(c.layer.id)) {
+            counted.set(c.layer.id, true);
+            reach += p.depth;
+          }
+        }
       }
       final level = 450 + raft.spec.exposure * scale, end = 286 - reach * scale;
       svg.append('<path d="M36 $level H$end" stroke="#6b4f2c" stroke-width="3"/>');

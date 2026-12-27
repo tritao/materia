@@ -20,7 +20,7 @@ class PressBrakeControllerPlayer implements SessionMember {
   public function new(authored:SceneArtifactPressBrake,
       robot:AssemblyRobot,
       session:SimSession,
-      requests:String->Null<EventValue>) {
+      requests:(String) -> Null<EventValue>) {
     machine = new AssemblyPressBrakeMachine(authored, robot, session);
     host = new PressBrakeHost(authored, machine, requests);
   }
@@ -52,5 +52,5 @@ class PressBrakeControllerPlayer implements SessionMember {
   public function present():Void {}
 
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
+  public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 }

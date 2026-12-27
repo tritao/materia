@@ -61,7 +61,6 @@ class EaikKinematicsTests extends MotionKitTestSupport {
     check(!new motionkit.kinematics.SixAxisConfiguration("front", "up", "no-flip", [0, 0, 0, 0, 0, 0]).accepts(counted),
       "turn pins reject a different periodic lift");
 
-
     var model = new RobotModel("opw-abb-test");
     var links = [for (index in 0...7) model.addLink(new Link('opw-link-$index'))];
     var positions = [
@@ -279,8 +278,10 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true, null, null, pin));
     for (layer in pinned.samples) {
       check(layer.candidates.length > 0, "configuration-pinned ladder retains the authored branch");
-      for (candidate in layer.candidates) check(pin.accepts(candidate.configuration),
-        "every pinned candidate preserves branch and turn labels");
+      for (candidate in layer.candidates) {
+        check(pin.accepts(candidate.configuration),
+          "every pinned candidate preserves branch and turn labels");
+      }
     }
     var pinnedSelection = motionkit.robot.StructuredLadder.search(pinned);
     check(pinnedSelection.diagnostic == null, "configuration-pinned ladder selects a complete route");
@@ -322,9 +323,9 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       Int64.ofInt(915));
     check(pinnedPoseMove.blocks[0].plans.length == 1, "pose-target joint moves select the pinned analytic lift");
     pinnedPoseMove.dispose();
-    var retainedPath = new motionkit.path.PosePath("work",
-      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(wrappedTarget, 1e-6, 1e-6),
-      new motionkit.path.PoseWaypoint(wrappedAnalytic.forward(nextPinned), 1e-6, 1e-6),
+    var retainedPath = new PosePath("work",
+      [new PoseLine(new PoseWaypoint(wrappedTarget, 1e-6, 1e-6),
+      new PoseWaypoint(wrappedAnalytic.forward(nextPinned), 1e-6, 1e-6),
       OrientationPolicy.Interpolated,
       0.01,
       0.1)]);
@@ -391,7 +392,9 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       var sampleFound = false;
       for (candidate in sampleCandidates) {
         var same = true;
-        for (joint in 0...6) if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        for (joint in 0...6) {
+          if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        }
         sampleFound = sampleFound || same;
       }
       check(sampleFound, "UR inverse contains the original legal lift");
@@ -412,7 +415,9 @@ class EaikKinematicsTests extends MotionKitTestSupport {
       var sampleFound = false;
       for (candidate in placedUr.branches(target, sampleQ)) {
         var same = true;
-        for (joint in 0...6) if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        for (joint in 0...6) {
+          if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        }
         sampleFound = sampleFound || same;
       }
       check(sampleFound, "UR extraction recovers placed joint references");

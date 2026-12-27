@@ -10,25 +10,26 @@ import spatialkit.Transform3;
  * measured hardware rest or actuator feedback.
  */
 class KinematicScrewdrivingMotion implements ScrewdrivingMotion {
-  final read:Void->Transform3;
-  final write:Transform3->Float->Void;
+  final read:() -> Transform3;
+  final write:(Transform3, Float) -> Void;
   final travelSpeed:Float;
   final contactSpeed:Float;
-  final qualify:Null<Transform3->Void>;
+  final qualify:Null<(Transform3) -> Void>;
   final attitudeToleranceRad:Float;
   var target:Null<Transform3>;
   var speed = 0.0;
   var fault:Null<String>;
 
-  public function new(read:Void->Transform3,
-      write:Transform3->Float->Void,
+  public function new(read:() -> Transform3,
+      write:(Transform3, Float) -> Void,
       travelSpeed:Float,
       contactSpeed:Float,
-      ?qualify:Transform3->Void,
+      ?qualify:(Transform3) -> Void,
       attitudeToleranceRad:Float = 1e-6) {
     if (read == null || write == null || !Math.isFinite(travelSpeed) || travelSpeed <= 0
-      || !Math.isFinite(contactSpeed) || contactSpeed <= 0)
+      || !Math.isFinite(contactSpeed) || contactSpeed <= 0) {
       throw "Planning screw motion needs a pose owner and positive finite speeds";
+    }
     if (!Math.isFinite(attitudeToleranceRad) || attitudeToleranceRad <= 0)
       throw "Planning motion needs a finite positive attitude tolerance";
     this.read = read;

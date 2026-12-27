@@ -51,9 +51,11 @@ class PolarPatternFeature extends Feature {
     this.radialDirection = normalized(projected, "polar pattern radial direction");
     this.orientInstances = orientInstances;
     new Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
-    new Parameter(this, "polar.radius", radiusValue, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "polar.startAngle", startAngleValue, -1e300, false, 1e300, ParameterKind.Angle);
-    new Parameter(this, "polar.angularSpan", angularSpanValue, -1e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "polar.radius", radiusValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "polar.startAngle", startAngleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
+    new Parameter(this, "polar.angularSpan", angularSpanValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
   }
 
   override public function serializationType():String {

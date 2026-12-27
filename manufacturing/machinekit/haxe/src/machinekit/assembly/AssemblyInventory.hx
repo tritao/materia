@@ -53,7 +53,7 @@ class AssemblyInventory {
     for (entry in flat.bomItems) {
       switch entry.mass {
         case Unknown:
-          if (unaccounted.indexOf(entry.item.partNumber) < 0) unaccounted.push(entry.item.partNumber);
+          if (!unaccounted.contains(entry.item.partNumber)) unaccounted.push(entry.item.partNumber);
         case Point(kg, centre) | Attached(kg, _, centre):
           var worldCentre = switch entry.mass {
             case Attached(_, instanceId, _):
@@ -88,10 +88,12 @@ class AssemblyInventory {
         centre.z - combinedCentre.z));
     }
     // BOM-only masses are represented as point masses at their declared centres.
-    for (point in bomPoints) inertia = inertia.shifted(point.mass,
-      point.centre.x - combinedCentre.x,
-      point.centre.y - combinedCentre.y,
-      point.centre.z - combinedCentre.z);
+    for (point in bomPoints) {
+      inertia = inertia.shifted(point.mass,
+        point.centre.x - combinedCentre.x,
+        point.centre.y - combinedCentre.y,
+        point.centre.z - combinedCentre.z);
+    }
     return {
       mass: mass,
       centreOfMass: combinedCentre,

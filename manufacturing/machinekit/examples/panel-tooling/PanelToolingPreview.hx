@@ -74,12 +74,14 @@ class PanelToolingPreview {
   static function addPinHardware(a:MachineAssembly, pair:PanelJointPair, base:AssemblyFrame):Void {
     var t = pair.fixed.stock.measuredThickness, washer = FlatWasher.metric("M6"), nut = HexNut.metric("M6");
     var boltLength = 5 * Math.ceil((2 * t + 2 * washer.thickness + nut.height + 1) / 5);
-    for (x in [40.0, 140.0]) hardware(a,
-      pair.fixed.id,
-      x == 40 ? "primary-pin" : "secondary-pin",
-      new ToolingPin(new ComponentValues().setNumber("diameter", 6).setNumber("length", 2 * t + 4)),
-      F.translation(x, 35, -2),
-      base);
+    for (x in [40.0, 140.0]) {
+      hardware(a,
+        pair.fixed.id,
+        x == 40 ? "primary-pin" : "secondary-pin",
+        new ToolingPin(new ComponentValues().setNumber("diameter", 6).setNumber("length", 2 * t + 4)),
+        F.translation(x, 35, -2),
+        base);
+    }
     hardware(a,
       pair.fixed.id,
       "bolt",
@@ -93,8 +95,12 @@ class PanelToolingPreview {
   }
   public static function main():Void {
     var t = 18.0;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--thickness=")) t =
-      Float.parse(arg.substr(12).trim()).unwrapOr(Float.NaN);
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--thickness=")) {
+        t =
+          Float.parse(arg.substr(12).trim()).unwrapOr(Float.NaN);
+      }
+    }
     var stock = PanelJoints.stock(t), cwd = std.fs.Files.workingDirectory().toString();
     var dir = std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
       ? cwd + "/manufacturing/machinekit/examples/panel-tooling/build/review" : cwd + "/build/review";
@@ -119,7 +125,7 @@ class PanelToolingPreview {
     var assembled = new MachineAssembly();
     var reports:Array<PanelPairReport> = [];
     assembled.group("Panel tooling");
-    var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    var offsets = new Map<String, AssemblyVector>();
     for (i in 0...pairs.length) {
       var pair = pairs[i],
         base = F.translation(i * 450, 0, 0),

@@ -13,7 +13,9 @@ class DigitalSensorFacet implements ComponentFacet {
   public function describe():String return 'digital sensor $kind';
 
   public static function of(component:MachineComponent):Null<DigitalSensorFacet> {
-    for (facet in component.facets()) if (facet is DigitalSensorFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is DigitalSensorFacet) return facet;
+    }
     return null;
   }
 }

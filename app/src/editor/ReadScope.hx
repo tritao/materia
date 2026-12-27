@@ -18,7 +18,7 @@ class ReadScope implements View {
   final key:Key;
   final scope:ReadScopeBody;
 
-  public function new(key:String, make:BuildContext->View) {
+  public function new(key:String, make:(BuildContext) -> View) {
     if (key == null || key == "" || make == null) throw "A read scope needs a key and builder";
     this.key = new Key(key);
     scope = new ReadScopeBody(make);
@@ -30,9 +30,9 @@ class ReadScope implements View {
 
 /** The component a `ReadScope` mounts at its key. */
 private struct ReadScopeBody implements Component implements Equatable {
-  final make:BuildContext->View;
+  final make:(BuildContext) -> View;
 
-  public function new(make:BuildContext->View)
+  public function new(make:(BuildContext) -> View)
     this.make = make;
 
   public function kind():StyleType

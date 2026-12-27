@@ -1,6 +1,5 @@
 package robotkit.inference;
 
-
 import RobotKitInference;
 import RobotKitRuntime;
 import std.Int64;
@@ -52,9 +51,9 @@ class InferenceSession implements std.Disposable {
   var closed = false;
 
   public function new(path:String,
-      ?threads:Int = 1,
-      ?dynamicWidth:Int = 0,
-      ?dynamicHeight:Int = 0,
+      threads:Int = 1,
+      dynamicWidth:Int = 0,
+      dynamicHeight:Int = 0,
       ?expectedDigest:String) {
     var options = new rk_inference_options();
     options.set_struct_size(rk_inference_options.byteSize());
@@ -68,7 +67,9 @@ class InferenceSession implements std.Disposable {
     } else {
       var opened = RobotKitInference.rk_inference_create_checked(path, expectedDigest.toLowerCase(), options);
       if (opened.status
-        == RobotKitRuntimeConstants.RK_ERROR_MODEL_MISMATCH) throw 'Inference model SHA-256 mismatch for $path';
+        == RobotKitRuntimeConstants.RK_ERROR_MODEL_MISMATCH) {
+        throw 'Inference model SHA-256 mismatch for $path';
+      }
       check(opened.status, 'inference.open($path)');
       owner = opened.out_session;
     }
@@ -78,8 +79,10 @@ class InferenceSession implements std.Disposable {
     inputBytes = Int64.toInt(info.get_input_bytes());
     outputBytes = Int64.toInt(info.get_output_bytes());
     for (index in 0...info.get_input_count()) inputs.push(tensor(RobotKitInferenceConstants.RK_INFERENCE_INPUT, index));
-    for (index in 0...info.get_output_count()) outputs.push(tensor(RobotKitInferenceConstants.RK_INFERENCE_OUTPUT,
-      index));
+    for (index in 0...info.get_output_count()) {
+      outputs.push(tensor(RobotKitInferenceConstants.RK_INFERENCE_OUTPUT,
+        index));
+    }
   }
 
   function tensor(direction:Int, index:Int):InferenceTensor {
@@ -126,12 +129,12 @@ class InferenceSession implements std.Disposable {
       pixels:Bytes,
       targetWidth:Int,
       targetHeight:Int,
-      ?layout:Int = 1,
-      ?padding:Float = 0.0,
-      ?scale:Float = 1.0 / 255.0,
+      layout:Int = 1,
+      padding:Float = 0.0,
+      scale:Float = 1.0 / 255.0,
       ?mean:Array<Float>,
       ?std:Array<Float>,
-      ?stride:Int = 0):Void {
+      stride:Int = 0):Void {
     ensureOpen();
     var options = new rk_inference_image_options();
     options.set_struct_size(rk_inference_image_options.byteSize());
@@ -140,8 +143,8 @@ class InferenceSession implements std.Disposable {
     options.set_layout(layout);
     options.set_padding_value(padding);
     options.set_scale(scale);
-    var m = mean == null ? [0.0, 0.0, 0.0] : mean;
-    var s = std == null ? [1.0, 1.0, 1.0] : std;
+    var m = mean ?? [0.0, 0.0, 0.0];
+    var s = std ?? [1.0, 1.0, 1.0];
     if (m.length != 3 || s.length != 3) throw "Inference mean/std need three channels";
     for (i in 0...3) {
       options.set_mean(i, m[i]);

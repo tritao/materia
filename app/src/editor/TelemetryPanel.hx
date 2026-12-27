@@ -56,14 +56,16 @@ class TelemetryPanel implements Observable {
     model = new PlotModel();
     model.addSeries(frameTime);
     if (demo) {
-      var gpuTime = new PlotSeries("gpu-time", "GPU submission", Color.rgba(0.78, 0.45, 0.98, 1.0), 2.0);
+      final gpuTime = new PlotSeries("gpu-time", "GPU submission", Color.rgba(0.78, 0.45, 0.98, 1.0), 2.0);
       for (index in 0...64) {
         frameTime.add(new PlotPoint(index, 10.0 + Math.sin(index * 0.24) * 2.2));
         gpuTime.add(new PlotPoint(index, 4.0 + Math.cos(index * 0.19) * 1.2));
       }
       model.addSeries(gpuTime);
       plotted = true;
-    } else model.setRange(null, null, 0.0, null);
+    } else {
+      model.setRange(null, null, 0.0, null);
+    }
   }
 
   /** Adds the time between two drawn frames to the live plot. */
@@ -93,42 +95,42 @@ class TelemetryPanel implements Observable {
   static function hundredths(value:Float):String return '${value.roundTo(2)}';
 
   /** Colours come from the caller on every build; worker and snapshot data is read from observable simulation fields. */
-  public function build(frame:Void->Null<ApplicationPresentationSnapshot>,
+  public function build(frame:() -> Null<ApplicationPresentationSnapshot>,
       surface:Color,
       textSecondary:Color,
       ?simulation:ApplicationSimulation):View {
-    var style = fillStyle();
+    final style = fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = surface;
-    var plotStyle = fillStyle();
+    final plotStyle = fillStyle();
     plotStyle.height = LayoutAxis.fixed(PLOT_HEIGHT);
-    var plot = new TrackedScope("frame-plot", () -> plotted ? new PlotView(model, plotStyle, "Frame telemetry")
+    final plot = new TrackedScope("frame-plot", () -> plotted ? new PlotView(model, plotStyle, "Frame telemetry")
       : new Column([]));
-    var header = new Keyed("heading",
+    final header = new Keyed("heading",
       new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
-    var caption = new Keyed("caption",
+    final caption = new Keyed("caption",
       demo ? new Text("Demo frame time · GPU submission") : new TrackedScope("frame-caption", () -> {
-        var running = simulation?.isRunning() ?? false;
+        final running = simulation?.isRunning() ?? false;
         return new FrameTimeProbe(running, recordFrame, () -> frameCaption(running));
       }));
-    var physics = new Keyed("physics-revision", new LiveText("physics", () -> {
-      var snapshot = frame();
+    final physics = new Keyed("physics-revision", new LiveText("physics", () -> {
+      final snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
         : nativekit.sim.SimulationCheck.label(snapshot.fidelity)
         + (snapshot.fidelity == nativekit.sim.SimulationFidelity.Kinematic ? " geometry sample " : " step ")
         + snapshot.revision + " · time " + hundredths(snapshot.simulationTime) + " s";
     }));
-    var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
-      var groups:Array<Keyed> = [];
+    final workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
+      final groups:Array<Keyed> = [];
       if (simulation != null) {
         final activeSimulation = simulation;
         for (workerId in WorkforceSessionProvider.workerIds(activeSimulation)) {
-          var id = workerId;
+          final id = workerId;
           var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
           var cachedSignals:Null<HumanWorkerSignals> = null;
           var signalsReady = false;
           function workerSignals():Null<HumanWorkerSignals> {
-            var next = frame();
+            final next = frame();
             if (!signalsReady || cachedFrame != next) {
               cachedFrame = next;
               cachedSignals = WorkforceSessionProvider.signals(activeSimulation, id);
@@ -137,13 +139,16 @@ class TelemetryPanel implements Observable {
             return cachedSignals;
           }
           groups.push(new Keyed("worker-" + id, new TrackedScope("worker-lines", () -> {
-            var signals = workerSignals();
-            var robots:Array<String> = [];
-            if (signals != null) for (robotId in activeSimulation.simulatedRobotIds())
-              if (signals.separation.get(robotId) != null) robots.push(robotId);
-            var key = [for (robot in robots) robot.byteLength() + ":" + robot].join("");
+            final signals = workerSignals();
+            final robots:Array<String> = [];
+            if (signals != null) {
+              for (robotId in activeSimulation.simulatedRobotIds()) {
+                if (signals.separation.get(robotId) != null) robots.push(robotId);
+              }
+            }
+            final key = [for (robot in robots) robot.byteLength() + ":" + robot].join("");
             return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
-              var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
+              final rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
                 frame();
                 return workerLine(activeSimulation, id);
               })), new Keyed("problems", new TrackedScope("problems", () -> {
@@ -151,18 +156,18 @@ class TelemetryPanel implements Observable {
                 return new WorkerProblems(workerProblems(activeSimulation, id));
               })),
                 new Keyed("zones", new LiveText("zones", () -> {
-                var value = workerSignals();
+                final value = workerSignals();
                 return "Zones: " + (value == null || value.zones.length == 0 ? "—" : value.zones.join(", "));
               }))];
               for (robotId in robots) {
-                var robot = robotId;
+                final robot = robotId;
                 rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
-                  var current = workerSignals();
-                  var distance = current == null ? null : current.separation.get(robot);
+                  final current = workerSignals();
+                  final distance = current?.separation?.get(robot);
                   return robot + " separation: " + (distance == null ? "—" : hundredths(distance) + " m");
                 })));
               }
-              var groupStyle = new LayoutStyle();
+              final groupStyle = new LayoutStyle();
               groupStyle.childGap = 8.0;
               return new Column(rows, groupStyle);
             });
@@ -171,28 +176,28 @@ class TelemetryPanel implements Observable {
       }
       return new Column(groups);
     }));
-    var contentStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
+    final contentStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
     // The caption says what the plot is, so it stays above it, in view in a short dock too.
     return new ScrollView(new Column([header, caption, new Keyed("plot", plot), physics, workers], contentStyle), style,
       label: "Telemetry");
   }
 
   static function workerLine(simulation:ApplicationSimulation, id:String):String {
-    var worker = WorkforceSessionProvider.worker(simulation, id);
-    var step = worker == null ? null : worker.currentStep();
+    final worker = WorkforceSessionProvider.worker(simulation, id);
+    final step = worker?.currentStep();
     return id + " · step " + (step == null ? "done" : '${step + 1}');
   }
 
   /** Why the worker's job failed, and what its session warned about, a line each. */
   static function workerProblems(simulation:ApplicationSimulation, id:String):String {
-    var worker = WorkforceSessionProvider.worker(simulation, id);
-    var failure = worker == null ? null : worker.currentJobFailure();
-    var warnings = WorkforceSessionProvider.warnings(simulation, id);
+    final worker = WorkforceSessionProvider.worker(simulation, id);
+    final failure = worker?.currentJobFailure();
+    final warnings = WorkforceSessionProvider.warnings(simulation, id);
     return (failure == null ? [] : [failure]).concat(warnings).join("\n");
   }
 
   static function fillStyle():LayoutStyle {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
+    final style = new LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
     return style;
   }
 }
@@ -202,10 +207,10 @@ private class FrameTimeProbe implements Stateful<FrameTimeSampler> {
   public static final Kind = new StyleType("frame-time-probe");
 
   final running:Bool;
-  final record:Float->Void;
-  final caption:Void->String;
+  final record:(Float) -> Void;
+  final caption:() -> String;
 
-  public function new(running:Bool, record:Float->Void, caption:Void->String) {
+  public function new(running:Bool, record:(Float) -> Void, caption:() -> String) {
     this.running = running;
     this.record = record;
     this.caption = caption;
@@ -225,16 +230,16 @@ private class FrameTimeProbe implements Stateful<FrameTimeSampler> {
 /** Receives the time of every drawn frame while sampling. */
 private class FrameTimeSampler implements Animation implements Disposable {
   final scheduler:AnimationScheduler;
-  final record:Float->Void;
+  final record:(Float) -> Void;
   var handle:Null<AnimationHandle> = null;
 
-  public function new(scheduler:AnimationScheduler, record:Float->Void) {
+  public function new(scheduler:AnimationScheduler, record:(Float) -> Void) {
     this.scheduler = scheduler;
     this.record = record;
   }
 
   public function sample(on:Bool):Void {
-    var current = handle;
+    final current = handle;
     if (on && current == null) handle = scheduler.track(this);
     else if (!on && current != null) {
       current.cancel();

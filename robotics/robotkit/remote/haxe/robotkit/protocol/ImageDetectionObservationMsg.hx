@@ -25,37 +25,37 @@ import std.Int64;
 
   public function new(?robotId:Int64,
       ?ordinal:Int64,
-      ?producerId:String = "",
-      ?pipelineId:String = "",
-      ?sensorId:String = "",
-      ?modelId:String = "",
-      ?modelDigest:String = "",
-      ?sourceFrameId:String = "",
+      producerId:String = "",
+      pipelineId:String = "",
+      sensorId:String = "",
+      modelId:String = "",
+      modelDigest:String = "",
+      sourceFrameId:String = "",
       ?sequence:Int64,
       ?sourceTimestampNs:Int64,
       ?receivedTimestampNs:Int64,
-      ?sourceClockId:String = "",
-      ?receivedClockId:String = "",
+      sourceClockId:String = "",
+      receivedClockId:String = "",
       ?completedTimestampNs:Int64,
-      ?completedClockId:String = "",
+      completedClockId:String = "",
       ?detections:Array<ImageDetectionMsg>,
-      ?droppedFrames:Int = 0) {
-    this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
-    this.ordinal = ordinal == null ? Int64.ofInt(0) : ordinal;
+      droppedFrames:Int = 0) {
+    this.robotId = robotId ?? Int64.ofInt(0);
+    this.ordinal = ordinal ?? Int64.ofInt(0);
     this.producerId = producerId;
     this.pipelineId = pipelineId;
     this.sensorId = sensorId;
     this.modelId = modelId;
     this.modelDigest = modelDigest;
     this.sourceFrameId = sourceFrameId;
-    this.sequence = sequence == null ? Int64.ofInt(0) : sequence;
-    this.sourceTimestampNs = sourceTimestampNs == null ? Int64.ofInt(0) : sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.sequence = sequence ?? Int64.ofInt(0);
+    this.sourceTimestampNs = sourceTimestampNs ?? Int64.ofInt(0);
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.completedTimestampNs = completedTimestampNs == null ? Int64.ofInt(0) : completedTimestampNs;
+    this.completedTimestampNs = completedTimestampNs ?? Int64.ofInt(0);
     this.completedClockId = completedClockId;
-    this.detections = detections == null ? [] : detections.copy();
+    this.detections = detections?.copy() ?? [];
     this.droppedFrames = droppedFrames;
     this.logicalRobotId = "";
   }

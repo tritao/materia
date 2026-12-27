@@ -31,9 +31,13 @@ class ThreadedFastenerFit {
     if (thread == null || usable == null) throw "Thread fit requires a resolved source thread";
     if (!Math.isFinite(fastener.shankLength)
       || !Math.isFinite(fastener.threadedLength) || fastener.shankLength <= 0 || fastener.threadedLength <= 0
-      || fastener.threadedLength > fastener.shankLength) throw "Invalid nominal screw dimensions";
+      || fastener.threadedLength > fastener.shankLength) {
+      throw "Invalid nominal screw dimensions";
+    }
     if (!Math.isFinite(usable)
-      || usable <= 0 || !Math.isFinite(target.depth) || usable > target.depth) throw "Invalid source thread depth";
+      || usable <= 0 || !Math.isFinite(target.depth) || usable > target.depth) {
+      throw "Invalid source thread depth";
+    }
     var rules = InsertHole.InsertHoleCodec.threadLimits(target);
     var relative = F.compose(F.inverse(fastener.bearingFrame), frame), axis = F.transformVector(relative, 0, 0, 1);
     var radial = Math.sqrt(relative.x * relative.x + relative.y * relative.y);
@@ -51,7 +55,7 @@ class ThreadedFastenerFit {
     var reverse = axis.z < 0, fullThrough = through && usable >= target.depth - 1e-8;
     add("thread-entry", !reverse || fullThrough, "Reverse entry requires a source hole tapped through its full depth.");
     var counterbore = target.counterbore;
-    var start = counterbore == null ? 0.0 : counterbore.depth;
+    var start = counterbore?.depth ?? 0.0;
     var first = relative.z + axis.z * start, last = relative.z + axis.z * usable;
     var low = Math.min(first, last), high = Math.max(first, last);
     var screwStart = fastener.shankLength - fastener.threadedLength;

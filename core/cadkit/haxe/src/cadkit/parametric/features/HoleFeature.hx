@@ -74,13 +74,19 @@ class HoleFeature extends Feature {
       threadDepthValue:Float = 1) {
     super();
     if (style != "plain" && style != "counterbore" && style != "countersink"
-      && style != "tapped") throw new ParametricError("hole style must be plain, counterbore, countersink, or tapped");
+      && style != "tapped") {
+      throw new ParametricError("hole style must be plain, counterbore, countersink, or tapped");
+    }
     if (mode != "blind" && mode != "through-all") throw new ParametricError("hole mode must be blind or through-all");
     if (!Math.isFinite(offset)) throw new ParametricError("hole attachment offset must be finite");
     if ((style == "tapped") != (thread
-      != null)) throw new ParametricError("only a tapped hole accepts a thread; recessed tapped holes are unsupported");
+      != null)) {
+      throw new ParametricError("only a tapped hole accepts a thread; recessed tapped holes are unsupported");
+    }
     if (thread != null
-      && !thread.internal) throw new ParametricError("tapped hole needs an internal thread");
+      && !thread.internal) {
+      throw new ParametricError("tapped hole needs an internal thread");
+    }
     this.thread = thread;
     this.target = target;
     this.selection = selection;
@@ -89,20 +95,21 @@ class HoleFeature extends Feature {
     this.flipped = flipped;
     this.style = style;
     this.mode = mode;
-    new Parameter(this, "hole.threadDepth", threadDepthValue, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "hole.x", xValue, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "hole.y", yValue, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "hole.diameter", diameterValue, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "hole.depth", depthValue, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "hole.threadDepth", threadDepthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "hole.x", xValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "hole.y", yValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "hole.diameter", diameterValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "hole.depth", depthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     new Parameter(this,
       "hole.recessDiameter",
       recessDiameterValue,
       0,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "hole.recessDepth", recessDepthValue, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "hole.includedAngle", includedAngleValue, 0, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "hole.recessDepth", recessDepthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "hole.includedAngle", includedAngleValue, 0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
   }
 
   public static function plain(target:Feature,
@@ -219,9 +226,13 @@ class HoleFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     if (style == "counterbore") {
       if (recessDiameter.value
-        <= diameter.value) throw new ParametricError("counterbore recess diameter must exceed the bore diameter");
+        <= diameter.value) {
+        throw new ParametricError("counterbore recess diameter must exceed the bore diameter");
+      }
       if (mode == "blind" && recessDepth.value
-        >= depth.value) throw new ParametricError("counterbore recess depth must be less than the blind hole depth");
+        >= depth.value) {
+        throw new ParametricError("counterbore recess depth must be less than the blind hole depth");
+      }
     }
     var targetShape = context.shape(target);
     var plane = FaceWorkplane.resolve(targetShape, selection, xDirection, offset, flipped, context);
@@ -240,14 +251,20 @@ class HoleFeature extends Feature {
     }
     if (style == "plain") return EvaluationResult.fromShape(bore);
     if (style == "countersink") {
-      if (recessDiameter.value <= diameter.value) throwInvalidCountersink(bore,
-        "countersink mouth diameter must exceed the bore diameter");
-      if (includedAngle.value <= 0 || includedAngle.value >= Math.PI) throwInvalidCountersink(bore,
-        "countersink included angle must be between zero and pi radians");
+      if (recessDiameter.value <= diameter.value) {
+        throwInvalidCountersink(bore,
+          "countersink mouth diameter must exceed the bore diameter");
+      }
+      if (includedAngle.value <= 0 || includedAngle.value >= Math.PI) {
+        throwInvalidCountersink(bore,
+          "countersink included angle must be between zero and pi radians");
+      }
       var sinkDepth = (recessDiameter.value - diameter.value) / 2 / Math.tan(includedAngle.value / 2);
       var availableDepth = mode == "blind" ? depth.value : span;
-      if (!Math.isFinite(sinkDepth) || sinkDepth <= 0 || sinkDepth >= availableDepth) throwInvalidCountersink(bore,
-        "countersink dimensions must define a recess shallower than the hole");
+      if (!Math.isFinite(sinkDepth) || sinkDepth <= 0 || sinkDepth >= availableDepth) {
+        throwInvalidCountersink(bore,
+          "countersink dimensions must define a recess shallower than the hole");
+      }
       var sink:Null<Shape> = null;
       try {
         sink = Shape.instance(countersinkAt(plane, diameter.value / 2, recessDiameter.value / 2, sinkDepth, margin),
@@ -258,7 +275,7 @@ class HoleFeature extends Feature {
         return EvaluationResult.fromShape(result);
       } catch (error:Exception) {
         bore.close();
-        if (sink != null) sink.close();
+        sink?.close();
         throw error;
       }
     }
@@ -272,7 +289,7 @@ class HoleFeature extends Feature {
       return EvaluationResult.fromShape(result);
     } catch (error:Exception) {
       bore.close();
-      if (recess != null) recess.close();
+      recess?.close();
       throw error;
     }
   }
@@ -302,8 +319,8 @@ class HoleFeature extends Feature {
       profile.close();
       return placed;
     } catch (error:Exception) {
-      if (revolved != null) revolved.close();
-      if (profile != null) profile.close();
+      revolved?.close();
+      profile?.close();
       throw error;
     }
   }

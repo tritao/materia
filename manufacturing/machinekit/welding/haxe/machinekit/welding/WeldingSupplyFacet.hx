@@ -22,16 +22,22 @@ class WeldingSupplyFacet implements ComponentFacet {
 
   public function check(component:MachineComponent):Void {
     if (processes == null || processes.length == 0 || !(maxCurrentA
-      > 0)) throw 'Welding supply on "${component.designation}" needs a process and a positive rated current';
+      > 0)) {
+      throw 'Welding supply on "${component.designation}" needs a process and a positive rated current';
+    }
     if (!(efficiency > 0
-      && efficiency <= 1)) throw 'Welding supply on "${component.designation}" needs an efficiency in (0, 1]';
+      && efficiency <= 1)) {
+      throw 'Welding supply on "${component.designation}" needs an efficiency in (0, 1]';
+    }
   }
 
   public function describe():String return 'welding supply ${processes.join("/")} $maxCurrentA A $controlInterface $efficiency';
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<WeldingSupplyFacet> {
-    for (facet in component.facets()) if (facet is WeldingSupplyFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is WeldingSupplyFacet) return facet;
+    }
     return null;
   }
 }

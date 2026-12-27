@@ -51,11 +51,13 @@ class MillYNutDesignChecks {
       }],
       [],
       InstalledMembers(["saddle"])));
-    for (p in MillYNutMount.pilots()) axis.addDesignRequirement(AccessPath('pilot-insertion${p.x}',
-      {member: "nutBracketY", feature: 'pilot${p.x}'},
-      [{id: "pilot", frame: F.identity(), volume: CylinderVolume(3, -8, 80)}],
-      [],
-      InstalledMembers(["saddle"])));
+    for (p in MillYNutMount.pilots()) {
+      axis.addDesignRequirement(AccessPath('pilot-insertion${p.x}',
+        {member: "nutBracketY", feature: 'pilot${p.x}'},
+        [{id: "pilot", frame: F.identity(), volume: CylinderVolume(3, -8, 80)}],
+        [],
+        InstalledMembers(["saddle"])));
+    }
     // Assumed 8 mm extension, 10 mm elbow, 40 mm handling room, 20 mm
     // hose centreline bend radius. Envelopes add the documented clearance.
     // Port-local +Z is the connection direction, not a world axis.

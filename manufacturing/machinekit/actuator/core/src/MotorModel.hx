@@ -81,9 +81,9 @@ typedef MotorResult = {
 
 class MotorModel {
   /** Standard annealed copper (100% IACS) resistivity at 20 C, ohm m. */
-  public static inline var COPPER_RESISTIVITY_20C_OHM_M:Float = 1.724e-8;
+  public static inline final COPPER_RESISTIVITY_20C_OHM_M:Float = 1.724e-8;
   /** Standard annealed copper temperature coefficient of resistance at 20 C, 1/K. */
-  public static inline var COPPER_TEMP_COEFF_PER_K:Float = 0.00393;
+  public static inline final COPPER_TEMP_COEFF_PER_K:Float = 0.00393;
 
   /** Lumped PMSM relations: T = Kt I_rms, E_phase = (Kt/3) omega_m, R(T) = R_20 (1 + alpha (T - 20)),
    * L = L_turn N^2, P_cu = 3 I_rms^2 R(T), and annular rotor inertia J = m (ro^2 + ri^2) / 2.
@@ -109,7 +109,9 @@ class MotorModel {
       && ambScale > 0 && hotScale > 0
       && p.inductancePerTurnSquaredH.value >= 0 && p.rotorDensityKgM3.value > 0
       && p.windingToHousingKPerW.value > 0 && p.thermalTimeConstantS.value > 0
-      && p.maxWindingRiseK.value > 0 && p.massKg.value > 0)) throw "invalid motor input";
+      && p.maxWindingRiseK.value > 0 && p.massKg.value > 0)) {
+      throw "invalid motor input";
+    }
 
     var ro = rotorOd / 2000.0;
     var ri = rotorId / 2000.0;
@@ -211,7 +213,7 @@ class MotorModel {
    * with + for motoring and - for regenerating (opposite signs of torque and speed). */
   public static function phaseVoltageRms(m:MotorResult, motorTorqueNm:Float, motorSpeedRpm:Float,
       ?resistanceOhm:Float):Float {
-    var r = resistanceOhm != null ? resistanceOhm : m.hotResistanceOhm.value;
+    var r = resistanceOhm ?? m.hotResistanceOhm.value;
     var i = Math.abs(motorTorqueNm) / m.ktNmPerA.value;
     var omega = Math.abs(motorSpeedRpm) * 2.0 * Math.PI / 60.0;
     var ke = m.ktNmPerA.value / 3.0;
@@ -224,7 +226,7 @@ class MotorModel {
   /** Maximum motoring base speed (rpm) at |torqueNm| under I_d = 0 control (no field weakening),
    * including both hot-winding resistive drop and synchronous inductive reactance. */
   public static function speedRpm(m:MotorResult, torqueNm:Float, ?resistanceOhm:Float):Float {
-    var r = resistanceOhm != null ? resistanceOhm : m.hotResistanceOhm.value;
+    var r = resistanceOhm ?? m.hotResistanceOhm.value;
     var vMax = m.input.busVoltageV.value / Math.sqrt(6.0);
     var i = Math.abs(torqueNm) / m.ktNmPerA.value;
     var ir = i * r;

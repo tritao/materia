@@ -22,10 +22,12 @@ class PressBendSection {
     var result:Array<WallOutline> = [], query = new PressSectionQuery();
     for (region in record.materialRegions(zone.allowance)) {
       var intervals = record.hasCuts() ? query.projection(region, low, high) : [0.0, zone.allowance];
-      for (i in 0...(intervals.length / 2).toInt()) result.push(cap(zone,
-        placement,
-        intervals[2 * i] / zone.allowance,
-        intervals[2 * i + 1] / zone.allowance));
+      for (i in 0...(intervals.length / 2).toInt()) {
+        result.push(cap(zone,
+          placement,
+          intervals[2 * i] / zone.allowance,
+          intervals[2 * i + 1] / zone.allowance));
+      }
     }
     return result;
   }
@@ -34,7 +36,9 @@ class PressBendSection {
     var edges:Array<Segment> = [];
     var a = point(zone, placement, first, inner), b = point(zone, placement, last, inner);
     var c = point(zone, placement, last, outer), d = point(zone, placement, first, outer);
-    if (zone.angle == 0) edges = [Segment.line(a, b), Segment.line(b, c), Segment.line(c, d), Segment.line(d, a)];
+    if (zone.angle == 0) {
+      edges = [Segment.line(a, b), Segment.line(b, c), Segment.line(c, d), Segment.line(d, a)];
+    }
     else {
       var center3 = placement.plane.toWorld(zone.axis()), center = new Vec2(center3.y, center3.z);
       var frame = placement.compose(zone.frame),
@@ -43,10 +47,12 @@ class PressBendSection {
           0,
           1));
       var sweep = zone.angle * (x.y * z.z - x.z * z.y) * (last - first);
-      if (zone.curvedInnerRadius() > 0) edges.push(Segment.arc(center,
-        zone.curvedInnerRadius(),
-        Math.atan2(a.y - center.y, a.x - center.x),
-        sweep));
+      if (zone.curvedInnerRadius() > 0) {
+        edges.push(Segment.arc(center,
+          zone.curvedInnerRadius(),
+          Math.atan2(a.y - center.y, a.x - center.x),
+          sweep));
+      }
       edges.push(Segment.line(b, c));
       edges.push(Segment.arc(center,
         zone.curvedInnerRadius() + zone.thickness,

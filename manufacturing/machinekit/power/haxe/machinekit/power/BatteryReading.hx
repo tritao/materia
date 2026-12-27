@@ -1,6 +1,5 @@
 package machinekit.power;
 
-
 /** Local simulation observation of a battery pack; transport clocks are added by its runtime adapter. */
 class BatteryReading {
   public final batteryId:String;

@@ -9,7 +9,7 @@ class ReleaseSystemTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
@@ -34,25 +34,25 @@ class ReleaseSystemTests {
     epsSafety: EPSReleaseSafety.DeclaredSafe
   };
 
-  static function withRelease(s:ReleaseSystem, ?sealer:ReleaseSealer, ?agent:ReleaseAgent, ?pva:Null<ReleaseFilm>,
+  static function withRelease(s:ReleaseSystem, ?sealer:ReleaseSealer, ?agent:ReleaseAgent, ?pva:ReleaseFilm,
       ?setPva:Bool, ?epsCovering:{kind:EPSCoveringKind, reference:CastingTextInput},
       ?epsSafety:EPSReleaseSafety):ReleaseSystem return {
-        sealer: sealer != null ? sealer : s.sealer,
-        agent: agent != null ? agent : s.agent,
+        sealer: sealer ?? s.sealer,
+        agent: agent ?? s.agent,
         pva: setPva == true ? pva : s.pva,
-        epsCovering: epsCovering != null ? epsCovering : s.epsCovering,
-        epsSafety: epsSafety != null ? epsSafety : s.epsSafety
+        epsCovering: epsCovering ?? s.epsCovering,
+        epsSafety: epsSafety ?? s.epsSafety
       };
   static function withSealer(s:ReleaseSealer, ?reference:CastingTextInput, ?coats:Int, ?drySeconds:CastingInput,
       ?cureSeconds:CastingInput):ReleaseSealer return {
-        reference: reference != null ? reference : s.reference,
-        coats: coats != null ? coats : s.coats,
-        drySeconds: drySeconds != null ? drySeconds : s.drySeconds,
-        cureSeconds: cureSeconds != null ? cureSeconds : s.cureSeconds
+        reference: reference ?? s.reference,
+        coats: coats ?? s.coats,
+        drySeconds: drySeconds ?? s.drySeconds,
+        cureSeconds: cureSeconds ?? s.cureSeconds
       };
   static function withAgent(a:ReleaseAgent, ?coats:Int):ReleaseAgent return {
     reference: a.reference,
-    coats: coats != null ? coats : a.coats,
+    coats: coats ?? a.coats,
     drySeconds: a.drySeconds,
     buffSeconds: a.buffSeconds,
     recoatSeconds: a.recoatSeconds,

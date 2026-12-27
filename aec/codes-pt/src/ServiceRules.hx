@@ -21,11 +21,11 @@ class ServiceRules {
       final loaded = [for (c in board.circuits) if (c.load > 0.3 * limit(c.type.cable, false)) c.code];
       final loft = loft(plan);
       for (c in board.circuits) {
-        final points = routes.filter(s -> s.b.circuit == c.code && s.b.device != "switch").length;
+        final points = routes.count(s -> s.b.circuit == c.code && s.b.device != "switch");
         final segments = routes.filter(s -> s.system == "electrical" && review.circuits(s).contains(c.code));
         circuit(result, c, points, [for (s in segments) {
           air: Math.min(s.a.z, s.b.z) > loft,
-          sharing: 1 + review.circuits(s).filter(u -> u != c.code && loaded.contains(u)).length
+          sharing: 1 + review.circuits(s).count(u -> u != c.code && loaded.contains(u))
         }]);
       }
     }
@@ -75,7 +75,9 @@ class ServiceRules {
   /** Conduits above every ceiling and its insulation hang in open air. Without ceilings nothing counts as such. */
   static function loft(plan:Plan):Float {
     var top = Math.NEGATIVE_INFINITY;
-    for (parts in plan.building.roomCeilings) for (p in parts) top = Math.max(top, p.bottom + p.height);
+    for (parts in plan.building.roomCeilings) {
+      for (p in parts) top = Math.max(top, p.bottom + p.height);
+    }
     return top == Math.NEGATIVE_INFINITY ? Math.POSITIVE_INFINITY : top;
   }
 
@@ -85,16 +87,28 @@ class ServiceRules {
     return circuits <= factors.length ? factors[circuits - 1] : circuits <= 12 ? 0.45 : 0.38;
 
   static function rooms(result:Array<RuleResult>, plan:Plan, wires:Array<ServiceSegment>):Void {
-    for (level in plan.levels) for (room in level.spaces) {
-      if (!["living", "bedroom", "kitchen"].contains(room.use) || room.areaM2() < 6) continue;
-      final count = wires.filter(s -> ["outlet", "main-outlet"].contains(s.b.device) && s.b.level == level.id
-        && room.parts.exists(p -> p.contains(s.b.x, s.b.y))).length;
-      result.push(new RuleResult("Tomada de dados e TV por compartimento", room.label, '$count', "pelo menos 1",
-        count > 0 ? Pass : Fail, LegalText.ited, "quadro 4.44"));
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        if ((switch room.use {
+          case "living" | "bedroom" | "kitchen": false;
+          default: true;
+        }) || room.areaM2() < 6) {
+          continue;
+        }
+        final count = wires.count(s -> (switch s.b.device {
+          case "outlet" | "main-outlet": true;
+          default: false;
+        }) && s.b.level == level.id
+          && room.parts.exists(p -> p.contains(s.b.x, s.b.y)));
+        result.push(new RuleResult("Tomada de dados e TV por compartimento", room.label, '$count', "pelo menos 1",
+          count > 0 ? Pass : Fail, LegalText.ited, "quadro 4.44"));
+      }
     }
     final main = wires.filter(s -> s.b.device == "main-outlet" && s.diameter >= 25);
     var spread = 0.0;
-    for (a in main) for (b in main) spread = Math.max(spread, Math.abs(a.b.x - b.b.x) + Math.abs(a.b.y - b.b.y));
+    for (a in main) {
+      for (b in main) spread = Math.max(spread, Math.abs(a.b.x - b.b.x) + Math.abs(a.b.y - b.b.y));
+    }
     result.push(new RuleResult("Condutas da zona de acesso privilegiado", "Habitação",
       main.length == 0 ? "nenhuma" : '${main.length} de 25 mm, caixas a ${RuleResult.number(spread, 0)} mm',
       "3 condutas de 25 mm para 2 tomadas PC, 2 CC e 2 FO a menos de 200 mm",
@@ -102,13 +116,15 @@ class ServiceRules {
   }
 
   static function cabinet(result:Array<RuleResult>, plan:Plan, routes:Array<ServiceSegment>):Void {
-    for (box in plan.building.serviceBoxes) if (box.spaces == 0) {
-      result.push(new RuleResult("Espaço para equipamento ativo no ATI", box.label,
-        '${box.depth} mm de profundidade exterior', "150 x 200 x 100 mm e 5 dm³ livres no interior",
-        box.depth <= 100 ? Fail : Review, LegalText.ited, "3.3.2.2"));
-      final powered = routes.exists(s -> s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
-      result.push(new RuleResult("Tomada elétrica no ATI", box.label, powered ? "1" : "0", "pelo menos 1 com terra",
-        powered ? Pass : Fail, LegalText.ited, "3.3.2.2"));
+    for (box in plan.building.serviceBoxes) {
+      if (box.spaces == 0) {
+        result.push(new RuleResult("Espaço para equipamento ativo no ATI", box.label,
+          '${box.depth} mm de profundidade exterior', "150 x 200 x 100 mm e 5 dm³ livres no interior",
+          box.depth <= 100 ? Fail : Review, LegalText.ited, "3.3.2.2"));
+        final powered = routes.exists(s -> s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
+        result.push(new RuleResult("Tomada elétrica no ATI", box.label, powered ? "1" : "0", "pelo menos 1 com terra",
+          powered ? Pass : Fail, LegalText.ited, "3.3.2.2"));
+      }
     }
   }
 

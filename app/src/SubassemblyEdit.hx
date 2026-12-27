@@ -22,14 +22,14 @@ class SubassemblyEdit {
   /** Part documents of the open project, any of which can be inserted or named by a linked part. */
   public static function parts(session:ProjectDocumentSession):Array<ProjectLink> {
     final design = session.designProject;
-    return design == null ? [] : design.links.filter(link -> link.kind == Part);
+    return design?.links?.filter(link -> link.kind == Part) ?? [];
   }
 
   /** Published part documents of the open project (self-describing `.part.hxon` or legacy manifest family). */
   public static function families(session:ProjectDocumentSession):Array<ProjectLink> {
     final design = session.designProject;
-    return design == null ? []
-      : design.links.filter(link -> link.kind == Part && ProjectFamilies.isLinkPublished(design, link));
+    return design == null ? [] : design.links.filter(link -> link.kind == Part
+      && ProjectFamilies.isLinkPublished(design, link));
   }
 
   internal static function editable(session:ProjectDocumentSession, project:RecipeProject,
@@ -116,8 +116,12 @@ class SubassemblyEdit {
   internal static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
       proposal:LinkedAssemblyProposal, ?expectedParts:Map<String, String>):Result<Bool, String> {
     final item = try read(session, proposal);
-    if (expectedParts != null) for (key => value in expectedParts) if (item.parts.get(key) != value)
-      return Err("Linked geometry changed. Cancel and insert again.");
+    if (expectedParts != null) {
+      for (key => value in expectedParts) {
+        if (item.parts.get(key) != value)
+          return Err("Linked geometry changed. Cancel and insert again.");
+      }
+    }
     return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, item.parts),
       DesignProject.variantFiles(item));
   }

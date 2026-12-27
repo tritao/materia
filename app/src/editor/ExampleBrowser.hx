@@ -54,12 +54,14 @@ class ExampleBrowser implements Observable {
     for (family in families(entries)) {
       if (category != "All" && family.category != category) continue;
       var matching = [for (entry in family.examples) if (matches(family, entry, words)) entry];
-      if (matching.length > 0) result.push({
-        id: family.id,
-        title: family.title,
-        category: family.category,
-        examples: matching
-      });
+      if (matching.length > 0) {
+        result.push({
+          id: family.id,
+          title: family.title,
+          category: family.category,
+          examples: matching
+        });
+      }
     }
     return result;
   }
@@ -67,7 +69,9 @@ class ExampleBrowser implements Observable {
   static function matches(family:ExampleFamily, entry:ExampleEntry, words:Array<String>):Bool {
     var text = (family.title + " " + family.category
       + " " + entry.title + " " + variantTitle(entry) + " " + entry.description.join(" ")).toLowerCase();
-    for (word in words) if (!text.contains(word)) return false;
+    for (word in words) {
+      if (!text.contains(word)) return false;
+    }
     return true;
   }
 

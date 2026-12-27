@@ -36,7 +36,7 @@ import toolpathkit.tool.Tool;
   The block spans the object's width, height and depth, centred on its
   origin; the program's work origin is the block's top corner at minimum x
   and y.
-**/
+ **/
 class StockSimulationSession implements std.Disposable {
   public static inline final KIND = "stock-simulation";
   /** Ray spacing of the simulation: 0.25 mm. */
@@ -65,7 +65,9 @@ class StockSimulationSession implements std.Disposable {
 
   public function new(width:Float, height:Float, depth:Float) {
     if (!(width > 0.01) || !(height > 0.01) || !(depth > 0.003) || width > 0.5 || height > 0.5
-      || depth > 0.2) throw "Stock simulation needs a block between 10 × 10 × 3 mm and 500 × 500 × 200 mm";
+      || depth > 0.2) {
+      throw "Stock simulation needs a block between 10 × 10 × 3 mm and 500 × 500 × 200 mm";
+    }
     this.width = width;
     this.height = height;
     this.depth = depth;
@@ -78,11 +80,13 @@ class StockSimulationSession implements std.Disposable {
     var compiled = CncCompiler.compileDetailed(text, controller);
     if (compiled.diagnostics.length > 0) throw "Stock simulation program does not compile: " + compiled.diagnostics[0];
     if (compiled.program.ops.length
-      != program.program.ops.length) throw "Stock simulation G-code does not match its CAM operations";
+      != program.program.ops.length) {
+      throw "Stock simulation G-code does not match its CAM operations";
+    }
     // Compiled ops follow the CAM ops one for one; each CAM op records its operation number.
     operations = [for (op in program.program.ops) {
       var index = provenanceOf(op).operationIndex;
-      index == null ? 0 : index;
+      index ?? 0;
     }];
     // Work coordinates put the block's top corner at the origin; the object centres the
     // block, so object = work - (width / 2, height / 2, -depth / 2).
@@ -113,7 +117,7 @@ class StockSimulationSession implements std.Disposable {
 
   public function seek(position:Int):Void {
     timeline.seek(Math.max(0, Math.min(moves.length, position)).toInt());
-    if (picked != null && timeline.stock.history.indexOf(picked) < 0) picked = null;
+    if (picked != null && !timeline.stock.history.contains(picked)) picked = null;
   }
 
   public function setColorBy(mode:String):Void {
@@ -148,7 +152,7 @@ class StockSimulationSession implements std.Disposable {
   /**
     Picks the surface under triangle `triangle` of the last geometry: the move
     that made it becomes `picked`, or null for untouched stock.
-  **/
+   **/
   public function pick(triangle:Int):Null<CutMove> {
     var mesh = lastMesh;
     if (mesh == null || triangle < 0 || triangle >= mesh.triangleCount) return picked = null;
@@ -168,14 +172,18 @@ class StockSimulationSession implements std.Disposable {
   /** Moves that removed stock at rapid feed, over the whole program. */
   public function rapidContacts():Int {
     var count = 0;
-    for (outcome in timeline.outcomes) if (outcome.move.rapid && outcome.removed > 0.0) count++;
+    for (outcome in timeline.outcomes) {
+      if (outcome.move.rapid && outcome.removed > 0.0) count++;
+    }
     return count;
   }
 
   /** Moves whose shank or holder touched stock, over the whole program. */
   public function collisions():Int {
     var count = 0;
-    for (outcome in timeline.outcomes) if (outcome.shankContact > 0.0 || outcome.holderContact > 0.0) count++;
+    for (outcome in timeline.outcomes) {
+      if (outcome.shankContact > 0.0 || outcome.holderContact > 0.0) count++;
+    }
     return count;
   }
 
@@ -311,7 +319,7 @@ class StockSimulationSession implements std.Disposable {
     minus the pocket around the boss (square corners: a round cutter leaves
     fillets there, which show as leftover) and minus the drilled holes as
     cylinders (the drill's cone tip shows as leftover below them).
-  **/
+   **/
   static function finishedPart(width:Float, height:Float, depth:Float, program:{
     program:ToolpathProgram,
     safeZ:Float,
@@ -354,7 +362,9 @@ class StockSimulationSession implements std.Disposable {
       parts.push(next);
       next = next.subtract(cylinder);
     }
-    for (part in parts) if (part != next) part.close();
+    for (part in parts) {
+      if (part != next) part.close();
+    }
     return next;
   }
 }

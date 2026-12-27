@@ -34,15 +34,25 @@ class MotorBrakeTests {
     assembly.addTo(model, "");
     var definition = model.definition("brake-test");
     var found = false, contact = false;
-    if (definition.actuators != null) for (actuator in definition.actuators) {
-      var brake = actuator.brake;
-      if (actuator.id == prefix + "motor" && brake != null && brake.id == prefix + "brake"
-        && brake.releaseChannel == prefix + "brake.release" && brake.releasedSensor == prefix + "brake.released"
-        && brake.holdingEffort == 4 && brake.releaseDelay == 0.05 && brake.applicationDelay == 0.03
-        && brake.releaseTimeoutMs == 250 && brake.feedbackMaxAgeMs == 30) found = true;
+    if (definition.actuators != null) {
+      for (actuator in definition.actuators) {
+        var brake = actuator.brake;
+        if (actuator.id == prefix + "motor" && brake != null && brake.id == prefix + "brake"
+          && brake.releaseChannel == prefix + "brake.release" && brake.releasedSensor == prefix + "brake.released"
+          && brake.holdingEffort == 4 && brake.releaseDelay == 0.05 && brake.applicationDelay == 0.03
+          && brake.releaseTimeoutMs == 250 && brake.feedbackMaxAgeMs == 30) {
+          found = true;
+        }
+      }
     }
-    if (definition.sensors != null) for (sensor in definition.sensors) if (sensor.id == prefix + "brake.released"
-      && sensor.kind == "brake_released" && sensor.joint == prefix + "turn") contact = true;
+    if (definition.sensors != null) {
+      for (sensor in definition.sensors) {
+        if (sensor.id == prefix + "brake.released"
+          && sensor.kind == "brake_released" && sensor.joint == prefix + "turn") {
+          contact = true;
+        }
+      }
+    }
     if (!found || !contact) throw "Saved brake lost its physical rating, controller policy, scoped names or contact";
   }
 
@@ -77,7 +87,9 @@ class MotorBrakeTests {
         var originalSolid = part.geometry(), restoredSolid = restored.geometry();
         var volume = originalSolid.volume();
         if (!(volume > 0) || Math.abs(restoredSolid.volume() - volume)
-          > 1e-7) throw "Brake sector or rotor solid changed after recipe rebuild";
+          > 1e-7) {
+          throw "Brake sector or rotor solid changed after recipe rebuild";
+        }
         originalSolid.close();
         restoredSolid.close();
       }

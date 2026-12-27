@@ -294,7 +294,9 @@ private class SheetCutCodec extends SheetCodec {
     var profile =
       context.feature(data.profile) as? ConstrainedSketchFeature;
     if (source == null
-      || profile == null) throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
+      || profile == null) {
+      throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
+    }
     return new SheetCutFeature(source, profile, data.wall, data.side);
   }
 }

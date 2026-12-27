@@ -12,19 +12,19 @@ class ForceTorqueMeasurementTests {
     assertions++;
     if (!value) throw reason;
   }
-  static function frame(?sensor:String = "ft/tool",
-      ?frameId:String = "tool/ft",
-      ?kind:String = "force_torque",
-      ?clock:String = "sensor.clock",
-      ?sequence:Int = 1,
-      ?timestamp:Int = 100000,
+  static function frame(sensor:String = "ft/tool",
+      frameId:String = "tool/ft",
+      kind:String = "force_torque",
+      clock:String = "sensor.clock",
+      sequence:Int = 1,
+      timestamp:Int = 100000,
       ?values:Array<Float>):SensorFrame {
     return new SensorFrame(sensor,
       kind,
       frameId,
       Int64.ofInt(sequence),
       Int64.ofInt(timestamp),
-      values == null ? [1, 2, 3, 4, 5, 6] : values,
+      values ?? [1, 2, 3, 4, 5, 6],
       null,
       null,
       null,
@@ -40,7 +40,7 @@ class ForceTorqueMeasurementTests {
     "robot.clock",
     Int64.ofInt(maximumAge),
     mappings);
-  static function rejected(action:Void->ForceTorqueMeasurement):Bool {
+  static function rejected(action:() -> ForceTorqueMeasurement):Bool {
     try {
       action();
     } catch (_:Exception) return true;

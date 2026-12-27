@@ -49,28 +49,34 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       mechanisms:Array<RobotZoneMechanism>,
       objects:Array<SimObject>,
       margin:Float,
-      makeWorld:Void->CollisionWorld,
+      makeWorld:() -> CollisionWorld,
       ?grippers:Array<SimulatedGripperContacts>) {
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0
       || mechanisms == null || objects == null || !(margin >= 0.0) || !Math.isFinite(margin) || makeWorld
-      == null) throw "Simulated robot zones need a simulation, runtime, blueprint, robots, scene objects and a margin";
+      == null) {
+      throw "Simulated robot zones need a simulation, runtime, blueprint, robots, scene objects and a margin";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
     this.margin = margin;
     // Keep the shared list: the cell installs its tool observers after zones.
-    this.grippers = grippers == null ? [] : grippers;
+    this.grippers = grippers ?? [];
     world = makeWorld();
     sensors = [for (sensor in blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
     for (sensor in sensors) {
       var boxes = sensor.zoneBoxes;
       if (sensor.link < 0 || sensor.link >= blueprint.linkCount || boxes == null
-        || boxes.length == 0 || boxes.length % 6 != 0) throw 'Robot zone "${sensor.id}" has an invalid mount or boxes';
+        || boxes.length == 0 || boxes.length % 6 != 0) {
+        throw 'Robot zone "${sensor.id}" has an invalid mount or boxes';
+      }
       // One body per zone: its field is the union of its boxes.
       var zone = world.addBody(0);
-      for (box in 0...(boxes.length / 6).toInt()) world.add(zone,
-        new Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
-        CollisionGeometry.Box(boxes.get(6 * box + 3), boxes.get(6 * box + 4), boxes.get(6 * box + 5)));
+      for (box in 0...(boxes.length / 6).toInt()) {
+        world.add(zone,
+          new Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
+          CollisionGeometry.Box(boxes.get(6 * box + 3), boxes.get(6 * box + 4), boxes.get(6 * box + 5)));
+      }
       zones.push(zone);
     }
     for (mechanism in mechanisms) {
@@ -94,7 +100,9 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
     for (object in objects) {
       var points = object.shape.convexVertices();
       var body = world.addBody(2);
-      if (points.length > 0) world.add(body, Transform3.identity(), CollisionGeometry.Convex(points.copy()));
+      if (points.length > 0) {
+        world.add(body, Transform3.identity(), CollisionGeometry.Convex(points.copy()));
+      }
       else {
         var half = object.shape.boundingHalfExtents();
         if (half == null) throw "A robot zone needs finite geometry for every part a robot may carry";
@@ -105,18 +113,30 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
     }
     // Only a zone and what may enter it are compared; a free part never occupies a zone.
     var watched = [for (link in links) link.body].concat([for (entry in this.objects) entry.body]);
-    for (i in 0...watched.length) for (j in i + 1...watched.length) world.setBodyRule(watched[i],
-      watched[j],
-      CollisionPairRule.Allow,
-      CollisionPairStatus.Rigid);
-    for (i in 0...zones.length) for (j in i + 1...zones.length) world.setBodyRule(zones[i],
-      zones[j],
-      CollisionPairRule.Allow,
-      CollisionPairStatus.Rigid);
-    for (zone in zones) for (entry in this.objects) world.setBodyRule(zone,
-      entry.body,
-      CollisionPairRule.Allow,
-      CollisionPairStatus.Rigid);
+    for (i in 0...watched.length) {
+      for (j in i + 1...watched.length) {
+        world.setBodyRule(watched[i],
+          watched[j],
+          CollisionPairRule.Allow,
+          CollisionPairStatus.Rigid);
+      }
+    }
+    for (i in 0...zones.length) {
+      for (j in i + 1...zones.length) {
+        world.setBodyRule(zones[i],
+          zones[j],
+          CollisionPairRule.Allow,
+          CollisionPairStatus.Rigid);
+      }
+    }
+    for (zone in zones) {
+      for (entry in this.objects) {
+        world.setBodyRule(zone,
+          entry.body,
+          CollisionPairRule.Allow,
+          CollisionPairStatus.Rigid);
+      }
+    }
   }
 
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
@@ -154,27 +174,34 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
     }
     var contactHeld:Array<Int> = [];
     var sampled:Array<RobotRuntime> = [], images:Array<Array<RobotContact>> = [];
-    for (gripper in grippers) if (gripper.runtime != runtime) {
-      var at = sampled.indexOf(gripper.runtime);
-      if (at < 0) {
-        at = sampled.length;
-        sampled.push(gripper.runtime);
-        images.push(simulation.robotContacts(gripper.runtime));
+    for (gripper in grippers) {
+      if (gripper.runtime != runtime) {
+        var at = sampled.indexOf(gripper.runtime);
+        if (at < 0) {
+          at = sampled.length;
+          sampled.push(gripper.runtime);
+          images.push(simulation.robotContacts(gripper.runtime));
+        }
+        for (handle in gripper.grippedObjects(images[at])) {
+          if (!contactHeld.contains(handle)) contactHeld.push(handle);
+        }
       }
-      for (handle in gripper.grippedObjects(images[at]))
-        if (contactHeld.indexOf(handle) < 0) contactHeld.push(handle);
     }
     for (index in 0...objects.length) {
       var entry = objects[index];
       var carrier = simulation.objectCarrier(entry.object);
-      var held = contactHeld.indexOf(entry.object.handle.rawValue) >= 0;
-      for (link in links) if (link.carrier == carrier) held = true;
+      var held = contactHeld.contains(entry.object.handle.rawValue);
+      for (link in links) {
+        if (link.carrier == carrier) held = true;
+      }
       if (held != carried[index]) {
         carried[index] = held;
-        for (zone in zones) world.setBodyRule(zone,
-          entry.body,
-          held ? CollisionPairRule.Default : CollisionPairRule.Allow,
-          CollisionPairStatus.Rigid);
+        for (zone in zones) {
+          world.setBodyRule(zone,
+            entry.body,
+            held ? CollisionPairRule.Default : CollisionPairRule.Allow,
+            CollisionPairStatus.Rigid);
+        }
       }
       if (held) {
         var pose = simulation.objectPose(entry.object);
@@ -182,20 +209,30 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
       }
     }
     var occupied = [for (_ in zones) false];
-    var found:Array<Array<String>> = [for (_ in zones)[]];
-    for (pair in world.colliding(margin)) for (index in 0...zones.length) if (pair.bodyA == zones[index]
-      || pair.bodyB == zones[index]) {
-      occupied[index] = true;
-      var other = pair.bodyA == zones[index] ? pair.bodyB : pair.bodyA;
-      for (link in links) if (link.body == other) found[index].push('robot ${link.robotIndex} link ${link.link}');
-      for (object in 0...objects.length) if (objects[object].body == other) found[index].push('object $object');
+    var found:Array<Array<String>> = [for (_ in zones) []];
+    for (pair in world.colliding(margin)) {
+      for (index in 0...zones.length) {
+        if (pair.bodyA == zones[index]
+          || pair.bodyB == zones[index]) {
+          occupied[index] = true;
+          var other = pair.bodyA == zones[index] ? pair.bodyB : pair.bodyA;
+          for (link in links) {
+            if (link.body == other) found[index].push('robot ${link.robotIndex} link ${link.link}');
+          }
+          for (object in 0...objects.length) {
+            if (objects[object].body == other) found[index].push('object $object');
+          }
+        }
+      }
     }
     intruders = found;
-    for (index in 0...sensors.length) runtime.publishSensorFrame(sensors[index].id,
-      [occupied[index] ? 1.0 : 0.0],
-      sequence,
-      sourceTimestampNs,
-      runtime.sourceClockId);
+    for (index in 0...sensors.length) {
+      runtime.publishSensorFrame(sensors[index].id,
+        [occupied[index] ? 1.0 : 0.0],
+        sequence,
+        sourceTimestampNs,
+        runtime.sourceClockId);
+    }
   }
 
   public function dispose():Void world.dispose();

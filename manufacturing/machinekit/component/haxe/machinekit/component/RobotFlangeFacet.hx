@@ -9,7 +9,9 @@ class RobotFlangeFacet implements ComponentFacet {
   }
   public function describe():String return 'robot flange $connector';
   public static function of(component:MachineComponent):Null<RobotFlangeFacet> {
-    for (facet in component.facets()) if (facet is RobotFlangeFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is RobotFlangeFacet) return facet;
+    }
     return null;
   }
 }

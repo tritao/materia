@@ -25,7 +25,7 @@ import materialkit.sheetmetal.SheetDiagnosis;
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {
   /** Acceptance parts P1-P5; each plans independently, so a test suite can run them as separate groups. */
-  public static inline var PARTS:Int = 5;
+  public static inline final PARTS:Int = 5;
 
   public static function main():Void run();
 
@@ -104,20 +104,26 @@ class BendSequenceChecks {
             case Planned(alternative):
               checkProgram(sheet, alternative);
               if (admission.rejected == 0 || BendTimeModel.sameGrip(alternative.steps()[0].grip,
-                program.steps()[0].grip))
+                program.steps()[0].grip)) {
                 throw "A refused cheap transfer must leave alternative preceding grips available";
+              }
             case _: throw "Transition refusal pruned every alternative sequence";
           }
         }
         if (part == 2) {
           var flipped = false;
-          for (step in program.steps()) if (step.flip) flipped = true;
+          for (step in program.steps()) {
+            if (step.flip) flipped = true;
+          }
           if (!flipped) throw "P3 must retain its required stock-face flip";
         }
         trace(label + " planned: " + program.expectedTime + " seconds");
-        for (step in program.steps()) trace("bend " + step.setup.bend + " station " + step.setup.station + " center "
-          + step.setup.orientation.bedCenter + " reverse " + step.setup.orientation.reverse + " grip " + step.grip.wall
-          + " at " + step.grip.center.x + "," + step.grip.center.y + " face " + step.grip.faceA);
+        for (step in program.steps()) {
+          trace("bend " + step.setup.bend + " station " + step.setup.station + " center "
+            + step.setup.orientation.bedCenter + " reverse " + step.setup.orientation.reverse + " grip "
+            + step.grip.wall
+            + " at " + step.grip.center.x + "," + step.grip.center.y + " face " + step.grip.faceA);
+        }
       case NoSequence(failures):
         if (failures.length > 0) trace("Deepest failed state: " + failures[0].completed().join(","));
         for (failure in failures) trace(failure.diagnosis.toString());
@@ -134,7 +140,7 @@ class BendSequenceChecks {
     var steps = program.steps(), ids:Array<Int> = [], seconds = 0.0;
     if (steps.length != sheet.bends().length) throw "Every authored bend must be planned";
     for (step in steps) {
-      if (ids.indexOf(step.setup.bend) >= 0) throw "A program must bend each seam exactly once";
+      if (ids.contains(step.setup.bend)) throw "A program must bend each seam exactly once";
       ids.push(step.setup.bend);
       seconds += step.time.total;
       step.gauge.validate(step.setup.registration);
@@ -145,8 +151,10 @@ class BendSequenceChecks {
     }
     near(program.expectedTime, seconds, "Program time sums its checked actions");
     var state = program.finalState();
-    for (bend in sheet.bends()) near(state.angle(bend.id), bend.angle,
-      "Final program reaches the authored released angle");
+    for (bend in sheet.bends()) {
+      near(state.angle(bend.id), bend.angle,
+        "Final program reaches the authored released angle");
+    }
     _ = sheet.evaluate(state);
     if (sheet.bends().length > 0) {
       var first = sheet.bends()[0];
@@ -185,17 +193,23 @@ class BendSequenceChecks {
         case _: throw "P4's last bend must retain an installed punch";
       }
     }
-    if (part == 4) for (step in steps) {
-      var station = installed(press, step.setup.station);
-      if (station.punches.span <= station.punches.length || station.dies.span <= station.dies.length)
-        throw "P5's selected station must retain physical gaps in both installed rows";
-      for (segment in station.punches.segments()) if (segment.horn != null)
-        throw "P5's supported gapped-row sequence must not depend on an end-relief horn";
+    if (part == 4) {
+      for (step in steps) {
+        var station = installed(press, step.setup.station);
+        if (station.punches.span <= station.punches.length || station.dies.span <= station.dies.length)
+          throw "P5's selected station must retain physical gaps in both installed rows";
+        for (segment in station.punches.segments()) {
+          if (segment.horn != null)
+            throw "P5's supported gapped-row sequence must not depend on an end-relief horn";
+        }
+      }
     }
   }
 
   static function installed(press:PressBrake, id:String):ToolStation {
-    for (station in press.toolLayout.stations()) if (station.id == id) return station;
+    for (station in press.toolLayout.stations()) {
+      if (station.id == id) return station;
+    }
     throw "Program station must belong to its authored machine";
   }
 
@@ -215,9 +229,11 @@ class BendSequenceChecks {
           throw "Node budget diagnosis does not match the search";
       case _: throw "Node budget exhaustion must not claim physical infeasibility";
     }
-    if (!single) switch planner.plan(sheet, grips.candidates(sheet), 20) {
-      case Planned(repeated): checkRepeat(program, repeated);
-      case _: throw "Repeating a feasible search must find the same program";
+    if (!single) {
+      switch planner.plan(sheet, grips.candidates(sheet), 20) {
+        case Planned(repeated): checkRepeat(program, repeated);
+        case _: throw "Repeating a feasible search must find the same program";
+      }
     }
   }
 
@@ -236,7 +252,9 @@ class BendSequenceChecks {
         || left.setup.gaugeEdge.edge.segment != right.setup.gaugeEdge.edge.segment
         || !BendTimeModel.sameGrip(left.grip, right.grip) || left.flip != right.flip || left.regrip != right.regrip
         || left.gauge.registeredX != right.gauge.registeredX || left.gauge.r != right.gauge.r
-        || left.gauge.strokeX != right.gauge.strokeX) throw "Repeat search must retain the same typed actions";
+        || left.gauge.strokeX != right.gauge.strokeX) {
+        throw "Repeat search must retain the same typed actions";
+      }
     }
   }
 
@@ -286,17 +304,20 @@ private class CheckedTransition implements machinekit.pressbrake.planning.GripCh
       grips:Array<SheetGrip>,
       gauge:machinekit.pressbrake.planning.BackgaugeStroke):Array<machinekit.pressbrake.planning.GripCandidateResult> {
     var results = delegate.checkCandidates(sheet, setup, grips, gauge);
-    for (result in results) switch result {
-      case GripAccepted(grip): checked.push({setup: setup, grip: grip, gauge: gauge});
-      case _: {}
+    for (result in results) {
+      switch result {
+        case GripAccepted(grip): checked.push({setup: setup, grip: grip, gauge: gauge});
+        case _: {}
+      }
     }
     return results;
   }
 
   public function rejection(sheet:Sheet, previous:Null<BendProgramStep>, next:BendProgramStep):Null<SheetDiagnosis> {
     if ([for (sample in checked)
-      if (sample.setup == next.setup && sample.grip == next.grip && sample.gauge == next.gauge) sample].length == 0)
+      if (sample.setup == next.setup && sample.grip == next.grip && sample.gauge == next.gauge) sample].length == 0) {
       throw "Transfer was checked before the receiving grip was admitted";
+    }
     if (previous != null && BendTimeModel.sameGrip(previous.grip, forbidden)) {
       rejected++;
       return new SheetDiagnosis("test.transfer-refused", "The preceding grip cannot make this transfer");

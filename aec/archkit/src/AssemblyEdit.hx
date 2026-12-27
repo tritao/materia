@@ -12,19 +12,37 @@ class AssemblyEdit {
   static function quote(s:String):String return Json.print(Text(s));
 
   public static function slabLevel(plan:Plan, target:String):String {
-    for (level in plan.levels) if (level.slabs.exists(p -> p.id == target)
-      || level.polygons.exists(r -> r.id == target)) return level.id;
+    for (level in plan.levels) {
+      if (level.slabs.exists(p -> p.id == target)
+        || level.polygons.exists(r -> r.id == target)) {
+        return level.id;
+      }
+    }
     return "";
   }
 
   public static function current(plan:Plan, target:String):String {
-    for (level in plan.levels) for (room in level.polygons)
-      if (room.id == target) return room.parts[0].assembly?.id ?? "";
-    for (level in plan.levels) for (panel in level.slabs)
-      if (panel.id == target) return panel.assembly?.id ?? "";
-    for (r in plan.building.roofs) if (r.spec.id == target) return r.spec.cassetteCover?.id ?? r.spec.assembly?.id
-      ?? "";
-    for (level in plan.levels) for (w in level.walls) if (w.id == target) return w.assembly.id;
+    for (level in plan.levels) {
+      for (room in level.polygons) {
+        if (room.id == target) return room.parts[0].assembly?.id ?? "";
+      }
+    }
+    for (level in plan.levels) {
+      for (panel in level.slabs) {
+        if (panel.id == target) return panel.assembly?.id ?? "";
+      }
+    }
+    for (r in plan.building.roofs) {
+      if (r.spec.id == target) {
+        return r.spec.cassetteCover?.id ?? r.spec.assembly?.id
+          ?? "";
+      }
+    }
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id == target) return w.assembly.id;
+      }
+    }
     return "";
   }
 
@@ -52,10 +70,22 @@ class AssemblyEdit {
         if (room.skirtingAssembly == id) count++;
       }
     }
-    for (w in plan.binding.value.wall) for (deck in w.deck) if (deck.surface == id) count++;
-    for (r in plan.binding.value.roof) if (r.rimAssembly == id) count++;
-    for (r in plan.building.roofs) if (r.spec.assembly?.id == id || r.spec.cassetteCover?.id == id) count++;
-    for (level in plan.levels) for (w in level.walls) if (w.assembly.id == id) count++;
+    for (w in plan.binding.value.wall) {
+      for (deck in w.deck) {
+        if (deck.surface == id) count++;
+      }
+    }
+    for (r in plan.binding.value.roof) {
+      if (r.rimAssembly == id) count++;
+    }
+    for (r in plan.building.roofs) {
+      if (r.spec.assembly?.id == id || r.spec.cassetteCover?.id == id) count++;
+    }
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.assembly.id == id) count++;
+      }
+    }
     return count;
   }
 
@@ -89,7 +119,9 @@ class AssemblyEdit {
       changes.push(Insert(target, text));
       return Ok();
     }
-    for (part in stock.layers) if (part.face != "") try append(part);
+    for (part in stock.layers) {
+      if (part.face != "") try append(part);
+    }
     if (stock.cavity != null) try append(stock.cavity);
     if (stock.openingLiner != null) try append(stock.openingLiner);
     return Plan.resolve(try binding.restructure(changes), plan.idHighWater, ext);
@@ -128,7 +160,9 @@ class AssemblyEdit {
     if (block == null || block.kind != "layer") return Err("Choose a layer");
     final field = block.field("thickness");
     if (field == null || material.trim() == "" || !mm.isFinite()
-      || mm <= 0) return Err("Enter a material and a positive thickness in mm");
+      || mm <= 0) {
+      return Err("Enter a material and a positive thickness in mm");
+    }
     var binding = plan.binding;
     final value = binding.model.resolve("layer.id_" + id + ".thickness");
     switch value {
@@ -188,11 +222,15 @@ class AssemblyEdit {
       return Err("Choose a room assembly first");
     if (skirting && mm <= 0) return Err("Enter a positive skirting height");
     if (!mm.isFinite() || mm < 0 || mm > 2147483647
-      || Math.round(mm) != mm) return Err("Enter whole millimetres or zero for automatic height");
+      || Math.round(mm) != mm) {
+      return Err("Enter whole millimetres or zero for automatic height");
+    }
     final field = block.field(name);
-    if (field != null) switch field.expression {
-      case Decimal(_, _):
-      default: return Err("Edit the height formula in Code");
+    if (field != null) {
+      switch field.expression {
+        case Decimal(_, _):
+        default: return Err("Edit the height formula in Code");
+      }
     }
     return switch doc.setField(block, name, Math.round(mm) + "mm") {
       case Ok(next): plan.reload(next.source);
@@ -204,15 +242,26 @@ class AssemblyEdit {
     return roomAssembly(plan, room, id, ceiling ? "ceilingAssembly" : "floorFinish");
 
   public static function roomAssembly(plan:Plan, room:String, id:String, name:String):Result<Plan, String> {
-    if (!["floorFinish", "wallFinish", "ceilingAssembly", "skirtingAssembly"].contains(name))
+    if ((switch name {
+      case "floorFinish" | "wallFinish" | "ceilingAssembly" | "skirtingAssembly": false;
+      default: true;
+    })) {
       return Err("Unknown room assembly");
+    }
     final doc = plan.binding.document, block = doc.byId(room);
-    if (block == null || !["space", "room", "polygonRoom"].contains(block.kind)) return Err("Select a room");
+    if (block == null || (switch block.kind {
+      case "space" | "room" | "polygonRoom": false;
+      default: true;
+    })) {
+      return Err("Select a room");
+    }
     if (id != "") _ = try assembly(plan, id);
     final field = block.field(name);
-    if (field != null) switch field.expression {
-      case Text(_), Reference(_), Nil:
-      default: return Err("Edit the assembly formula in Code");
+    if (field != null) {
+      switch field.expression {
+        case Text(_), Reference(_), Nil:
+        default: return Err("Edit the assembly formula in Code");
+      }
     }
     return plan.reload((try Plan.setText(doc, block, name, id)).source);
   }
@@ -228,9 +277,11 @@ class AssemblyEdit {
       final previous = level != "" && block.field("slab") != null ? "slab"
         : !cassette && block.kind == "roof" && block.field("thickness") != null ? "thickness" : name;
       final field = block.field(previous);
-      if (field != null) switch field.expression {
-        case Text(_), Reference(_), Nil, Decimal(_, _):
-        default: return Err("Edit the driving expression in HXON");
+      if (field != null) {
+        switch field.expression {
+          case Text(_), Reference(_), Nil, Decimal(_, _):
+          default: return Err("Edit the driving expression in HXON");
+        }
       }
       return switch doc.setField(block, name, quote(id), field == null ? null : previous) {
         case Err(problem): Err(problem.message);
@@ -250,9 +301,13 @@ class AssemblyEdit {
   public static function defineBoundary(plan:Plan, target:String, id:String = ""):Result<Plan, String> {
     final doc = plan.binding.document;
     if (plan.wallBlock(target) != null) return Err("This wall already has a definition");
-    for (level in plan.levels) for (w in level.walls) if (w.id == target && !w.independent()) {
-      final text = boundaryText(w, Authoring.allocator(plan)(), id);
-      return plan.resolveBinding(try plan.binding.restructure([Insert(doc.roots[0], text)]));
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id == target && !w.independent()) {
+          final text = boundaryText(w, Authoring.allocator(plan)(), id);
+          return plan.resolveBinding(try plan.binding.restructure([Insert(doc.roots[0], text)]));
+        }
+      }
     }
     return Err("Select a wall, roof or floor");
   }

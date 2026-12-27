@@ -1,6 +1,5 @@
 package app;
 
-import app.GeneratedAssemblyScene;
 import app.PrintedPatternTextures;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
@@ -16,12 +15,12 @@ import materia.project.Appearance.Appearances;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import materialkit.MaterialDef;
-import materialkit.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materialkit.MaterialDef;
+import materialkit.MaterialLibrary;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import projectkit.authoring.DocumentVariant;
@@ -64,31 +63,32 @@ class ProjectPersistence {
     final blueprint = session.blueprintAssembly;
     final source = editing != null ? editing.accepted : openSite != null ? openSite.source
       : part != null ? part.current.source
-      : assembly != null ? assembly.current.source.document.source : blueprint != null ? blueprint.source : null;
-    if (source != null) return Json.print(JsonValue.Object(JsonObject.of([
-      new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
-      new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
-      new JsonField("manifest",
-        session.designProject == null ? JsonValue.Null : JsonValue.Text(session.designProject.path)),
-      new JsonField("content", JsonValue.Text(source)),
-      new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
-      new JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
-        JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
-      new JsonField("saved", session.savedSource == null ? JsonValue.Null : JsonValue.Text(session.savedSource)),
-      new JsonField("dirty", JsonValue.Bool(session.isDirty()))
-    ])));
-    var destination = session.path
-      != null ? session.path : session.projectReference != null
-      ? session.projectReference + ".materia" : std.fs.Files.workingDirectory().toString() + "/untitled.materia";
-    var project = session.projectReference == null ? null : projectSaveData(session, destination);
+      : assembly != null ? assembly.current.source.document.source : blueprint?.source;
+    if (source != null) {
+      return Json.print(JsonValue.Object(JsonObject.of([
+        new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
+        new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
+        new JsonField("manifest",
+          session.designProject == null ? JsonValue.Null : JsonValue.Text(session.designProject.path)),
+        new JsonField("content", JsonValue.Text(source)),
+        new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
+        new JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
+          JsonValue.List([JsonValue.Text(layer.path), JsonValue.Text(layer.document.source)])])),
+        new JsonField("saved", session.savedSource == null ? JsonValue.Null : JsonValue.Text(session.savedSource)),
+        new JsonField("dirty", JsonValue.Bool(session.isDirty()))
+      ])));
+    }
+    final destination = session.path ?? (session.projectReference != null
+      ? session.projectReference + ".materia" : std.fs.Files.workingDirectory().toString() + "/untitled.materia");
+    final project = session.projectReference == null ? null : projectSaveData(session, destination);
     return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
       new JsonField("destination", JsonValue.Text(destination)),
       new JsonField("content", JsonValue.Text(SceneCodec.encode(session.scene,
         session.sensors,
-        session.scriptOwnership == null ? null : session.scriptOwnership.record(),
-        project == null ? null : project.record,
-        project == null ? null : project.authored,
+        session.scriptOwnership?.record(),
+        project?.record,
+        project?.authored,
         session.customMaterials,
         session.recipeDocument == null ? null : DocumentCodec.encode(session.recipeDocument),
         session.robotMotions))),
@@ -98,10 +98,10 @@ class ProjectPersistence {
 
   public static function restoreLiveState(session:ProjectDocumentSession, value:String,
       ?projects:Map<String, DesignProject>):Void {
-    var state = JsonText.parse(value, "the live document state").asObject();
+    final state = JsonText.parse(value, "the live document state").asObject();
     if (state == null) throw "Live document state must be a JSON object";
-    var destination = state.string("destination");
-    var content = state.string("content");
+    final destination = state.string("destination");
+    final content = state.string("content");
     if (content == null) throw "Live document state is incomplete";
     final oldPath = state.string("path");
     final manifest = state.string("manifest");
@@ -112,7 +112,7 @@ class ProjectPersistence {
       if (project == null) {
         final selection = DesignProject.inspect(manifest) ?? throw new Exception("Expected a design project");
         project = selection.project;
-        if (projects != null) projects.set(manifest, project);
+        projects?.set(manifest, project);
       }
     }
     switch design {
@@ -133,7 +133,9 @@ class ProjectPersistence {
             session.openMechanical(oldPath, revision, item.parts, owner:);
             if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
           }
-        } else session.openDesign(oldPath, content);
+        } else {
+          session.openDesign(oldPath, content);
+        }
         final draft = state.string("draft");
         if (draft != null && draft != content) session.architecture?.input(draft);
       case null:
@@ -197,13 +199,12 @@ class ProjectPersistence {
       generated.wireJob,
       generated.patternTexturesBySnapshot);
     session.setProjectVariant(generated.projectVariant);
-    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint);
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
-    var presentationDefinition = generated.assemblyDefinition;
+    final presentationDefinition = generated.assemblyDefinition;
     session.setPresentation(presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
       session.authoredPresentation));
@@ -212,21 +213,27 @@ class ProjectPersistence {
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
       generated:GeneratedAssemblyScene):Void {
-    session.scene.partNumbers = generated.partNumbers == null ? new Map() : generated.partNumbers;
+    session.scene.partNumbers = generated.partNumbers ?? new Map();
     session.scene.histories.clear();
-    var histories = generated.histories, definition = generated.assemblyDefinition;
+    final histories = generated.histories, definition = generated.assemblyDefinition;
     if (histories == null || definition == null) return;
-    var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
+    final flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     // A history is recorded once per part definition (on its first occurrence); every occurrence of that definition shows it.
-    var byDefinition = new Map<String, String>();
-    for (history in histories) for (occurrence in flat.occurrences) if (occurrence.id == history.occurrence)
-      byDefinition.set(occurrence.definition, history.document);
+    final byDefinition = new Map<String, String>();
+    for (history in histories) {
+      for (occurrence in flat.occurrences) {
+        if (occurrence.id == history.occurrence)
+          byDefinition.set(occurrence.definition, history.document);
+      }
+    }
     for (occurrence in flat.occurrences) {
-      var document = byDefinition.get(occurrence.definition);
+      final document = byDefinition.get(occurrence.definition);
       if (document == null) continue;
-      var centre = generated.localCentersByDefinition.get(occurrence.definition);
-      if (centre != null) session.scene.histories.register("project:" + occurrence.id, document, centre,
-        generated.metresPerUnit);
+      final centre = generated.localCentersByDefinition.get(occurrence.definition);
+      if (centre != null) {
+        session.scene.histories.register("project:" + occurrence.id, document, centre,
+          generated.metresPerUnit);
+      }
     }
   }
 
@@ -258,10 +265,10 @@ class ProjectPersistence {
       ?patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture>):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
-    var reference = manifestPath == null
-      || !std.fs.Files.metadata(manifestPath).isOk() ? null : FileAccess.canonical(manifestPath).toString();
-    var nextDocument = ProjectDocumentSession.createDocument();
-    var next = new EditorScene(data, nextDocument, null, geometryBySnapshot, patternTexturesBySnapshot);
+    final reference = (manifestPath == null
+      || !std.fs.Files.metadata(manifestPath).isOk()) ? null : FileAccess.canonical(manifestPath).toString();
+    final nextDocument = ProjectDocumentSession.createDocument();
+    final next = new EditorScene(data, nextDocument, null, geometryBySnapshot, patternTexturesBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
     var nextSensors:SensorConfiguration;
     var createdSensors:Null<SensorConfiguration> = null;
@@ -270,22 +277,22 @@ class ProjectPersistence {
       createdSensors = nextSensors;
     } catch (error:Exception) {
       next.dispose();
-      if (createdSensors != null) createdSensors.dispose();
+      createdSensors?.dispose();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
     try {
-      runtime = assemblyDefinition == null ? null : model != null
-        && model.definition == assemblyDefinition ? AssemblyState.fromModel(model,
+      runtime = assemblyDefinition == null ? null : (model != null
+        && model.definition == assemblyDefinition) ? AssemblyState.fromModel(model,
         assemblyState) : new AssemblyState(assemblyDefinition,
         assemblyState);
       ProjectAssemblyController.configureAssembly(session, next, assemblyDefinition);
     } catch (error:Exception) {
       next.dispose();
-      if (nextSensors != null) nextSensors.dispose();
+      nextSensors?.dispose();
       throw error;
     }
-    var nextRecipe = ProjectDocumentSession.decodeRecipe(recipeText);
+    final nextRecipe = ProjectDocumentSession.decodeRecipe(recipeText);
     session.replace(next, nextSensors, null, null, nextDocument);
     session.setRecipeDocument(nextRecipe);
     ProjectAssemblyController.installAssemblyRuntime(session,
@@ -316,25 +323,25 @@ class ProjectPersistence {
 
   public static function openProjectDocument(session:ProjectDocumentSession,
       absolute:String,
-      root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
+      root:JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
     final reference = FileAccess.canonical(ProjectDocumentSession.projectFile(absolute, project.reference)).toString();
     if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
       throw new Exception("Resolved project type differs from the scene reference");
-    if (snapshot != null) snapshot.verify(reference);
-    var savedRecipe = root.string("recipeDocument");
-    var diagnostics:Array<String> = [];
-    var projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId, snapshot);
+    snapshot?.verify(reference);
+    final savedRecipe = root.string("recipeDocument");
+    final diagnostics:Array<String> = [];
+    final projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId, snapshot);
     var generated = ProjectSourceLoader.load(reference,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
       project.variantId, snapshot);
     if (savedRecipe != null && generated.assemblyDefinition != null
       && generated.assemblyDefinition.id == "rectangular-extrusion-frame") {
-      var frameRecipe = ProjectDocumentSession.decodeRecipe(savedRecipe);
+      final frameRecipe = ProjectDocumentSession.decodeRecipe(savedRecipe);
       if (frameRecipe != null) {
         try {
-          var settings = machinekit.extrusion.ExtrusionFrameSettings.read(frameRecipe);
+          final settings = machinekit.extrusion.ExtrusionFrameSettings.read(frameRecipe);
           if (settings != null)
             generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(settings.artifact()));
           MachineKitRecipes.forget(frameRecipe);
@@ -348,19 +355,25 @@ class ProjectPersistence {
     }
     if (projectRequirement.reconcilesSavedRecipe) {
       if (generated.recipeDiagnostics
-        != null) for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
+        != null) {
+        for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
+      }
     } else if (!ProjectSourceLoader.isPrebuilt(reference) && savedRecipe != null && generated.recipeDocument != null) {
-      var reconciled = ProjectDocumentSession.reconcileRecipe(generated.recipeDocument, savedRecipe, diagnostics);
-      if (reconciled.changed) generated = ProjectSourceLoader.load(reference,
-        reconciled.text,
-        null,
-        project.variantId, snapshot);
-      else generated.recipeDocument = reconciled.text;
+      final reconciled = ProjectDocumentSession.reconcileRecipe(generated.recipeDocument, savedRecipe, diagnostics);
+      if (reconciled.changed) {
+        generated = ProjectSourceLoader.load(reference,
+          reconciled.text,
+          null,
+          project.variantId, snapshot);
+      }
+      else {
+        generated.recipeDocument = reconciled.text;
+      }
     }
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
-    var generatedDefinition = generated.assemblyDefinition;
+    final generatedDefinition = generated.assemblyDefinition;
     final original = ProjectAssemblyMates.decode(project.assemblyMates);
-    var overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
+    final overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
       original,
       generated.faceDescriptorsByDefinition);
     // A converted joint removes the child's root pose and adds a coordinate. Neither can be
@@ -370,27 +383,33 @@ class ProjectPersistence {
       ProjectAssemblyController.validateSuspended(generatedDefinition, original, project);
     generated.assemblyDefinition = suspended ? generatedDefinition : overlaid.definition;
     // Null means no saved choice (derive from the definition); an empty list is an explicit choice of none.
-    var dependentJoints = suspended
-      || project.assemblyDependentJoints == null ? null : project.assemblyDependentJoints.copy();
+    final dependentJoints = (suspended
+      || project.assemblyDependentJoints == null) ? null : project.assemblyDependentJoints.copy();
     if (dependentJoints != null)
       ProjectAssemblyController.validateAssemblyDependentJoints(generated.assemblyDefinition, dependentJoints);
-    var savedPresentation = project.presentation == null ? null : PresentationEdits.decode(project.presentation);
+    final savedPresentation = project.presentation == null ? null : PresentationEdits.decode(project.presentation);
     if (savedPresentation != null
-      && generated.assemblyDefinition == null) throw "Authored presentation has no assembly";
-    if (generated.assemblyDefinition != null) PresentationEdits.merge(generated.assemblyDefinition,
-      generated.presentation,
-      savedPresentation);
+      && generated.assemblyDefinition == null) {
+      throw "Authored presentation has no assembly";
+    }
+    if (generated.assemblyDefinition != null) {
+      PresentationEdits.merge(generated.assemblyDefinition,
+        generated.presentation,
+        savedPresentation);
+    }
     var stateRecord = generated.assemblyState;
     if (!suspended && project.assemblyState != null) {
       if (generated.assemblyDefinition == null) throw "Generated project state has no kinematic assembly definition";
       stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, project.assemblyState);
     }
     if (stateRecord != null
-      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(generated,
-      stateRecord);
-    var baseline = generated.objects;
-    var data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
-    var nextDocument = ProjectDocumentSession.createDocument();
+      && generated.assemblyDefinition != null) {
+      generated = MateriaProjectRunner.evaluateAssemblyState(generated,
+        stateRecord);
+    }
+    final baseline = generated.objects;
+    final data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
+    final nextDocument = ProjectDocumentSession.createDocument();
     var next:EditorScene, nextSensors:SensorConfiguration;
     var createdScene:Null<EditorScene> = null;
     var createdSensors:Null<SensorConfiguration> = null;
@@ -404,8 +423,8 @@ class ProjectPersistence {
         generated.assemblyDefinition != null);
       createdSensors = nextSensors;
     } catch (error:Exception) {
-      if (createdScene != null) createdScene.dispose();
-      if (createdSensors != null) createdSensors.dispose();
+      createdScene?.dispose();
+      createdSensors?.dispose();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
@@ -414,24 +433,23 @@ class ProjectPersistence {
         stateRecord);
       ProjectAssemblyController.configureAssembly(session, next, generated.assemblyDefinition);
     } catch (error:Exception) {
-      if (next != null) next.dispose();
-      if (nextSensors != null) nextSensors.dispose();
+      next?.dispose();
+      nextSensors?.dispose();
       throw error;
     }
-    var nextRecipe = ProjectDocumentSession.decodeRecipe(generated.recipeDocument);
+    final nextRecipe = ProjectDocumentSession.decodeRecipe(generated.recipeDocument);
     session.replace(next, nextSensors, absolute, null, nextDocument);
     session.setRecipeDocument(nextRecipe);
     session.setProjectReference(reference);
     session.projectBaseline = baseline;
     session.setProjectVariant(generated.projectVariant);
     session.authoredPresentation = savedPresentation;
-    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint);
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
     session.generatedPresentation = generated.presentation;
-    var presentationDefinition = generated.assemblyDefinition;
+    final presentationDefinition = generated.assemblyDefinition;
     session.setPresentation(presentationDefinition == null ? null : PresentationEdits.merge(presentationDefinition,
       session.generatedPresentation,
       session.authoredPresentation));
@@ -464,9 +482,9 @@ class ProjectPersistence {
   }
 
   public static function save(session:ProjectDocumentSession, ?file:String):Void {
-    var destination = file == null ? session.path : file;
+    final destination = file ?? session.path;
     if (destination == null) throw "Choose a filename for this scene";
-    var absolute = ProjectDocumentSession.checkedPath(destination);
+    final absolute = ProjectDocumentSession.checkedPath(destination);
     final part = session.scene.part;
     if (part != null) {
       if (!absolute.endsWith(".part.hxon")) throw "Save a part with the .part.hxon extension";
@@ -519,7 +537,9 @@ class ProjectPersistence {
     final editing = session.architecture;
     if (editing != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
+        || absolute.endsWith(".project.hxon")) {
+        throw "Choose a building .hxon file";
+      }
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       writeDesign(session, absolute, editing.accepted);
@@ -531,7 +551,9 @@ class ProjectPersistence {
     final openSite = session.site;
     if (openSite != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) throw "Choose a site .hxon file";
+        || absolute.endsWith(".project.hxon")) {
+        throw "Choose a site .hxon file";
+      }
       writeDesign(session, absolute, openSite.source);
       session.setPath(absolute);
       session.document.markSaved();
@@ -539,13 +561,13 @@ class ProjectPersistence {
       return;
     }
     if (absolute.endsWith(".hxon")) throw "A scene cannot overwrite an HXON document";
-    var project = session.projectReference == null ? null : projectSaveData(session, absolute);
+    final project = session.projectReference == null ? null : projectSaveData(session, absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(session.scene,
       session.sensors,
-      session.scriptOwnership == null ? null : session.scriptOwnership.record(),
-      project == null ? null : project.record,
-      project == null ? null : project.authored,
+      session.scriptOwnership?.record(),
+      project?.record,
+      project?.authored,
       session.customMaterials,
       session.recipeDocument == null ? null : DocumentCodec.encode(session.recipeDocument),
       session.robotMotions));
@@ -553,7 +575,7 @@ class ProjectPersistence {
     session.setPath(absolute);
     session.document.markSaved();
     session.scene.markSaved();
-    if (session.scriptOwnership != null) session.scriptOwnership.markSaved();
+    session.scriptOwnership?.markSaved();
   }
 
   /**
@@ -595,9 +617,12 @@ class ProjectPersistence {
       final destination = designLocation(absolute);
       if (destination != designLocation(current)) skipped.push(current);
       final layers = session.variant;
-      if (layers != null) for (layer in layers.layers)
-        if (layer.path != current && designLocation(layer.path) == destination)
-        throw new Exception("Choose a different file. This variant depends on " + layer.path);
+      if (layers != null) {
+        for (layer in layers.layers) {
+          if (layer.path != current && designLocation(layer.path) == destination)
+            throw new Exception("Choose a different file. This variant depends on " + layer.path);
+        }
+      }
     }
     final changed = changedOnDisk(session, skipped);
     if (changed == null) return;
@@ -658,7 +683,9 @@ class ProjectPersistence {
     final editing = session.architecture;
     if (editing != null) {
       if (!absolute.endsWith(".hxon") || absolute.endsWith(".part.hxon")
-        || absolute.endsWith(".project.hxon")) throw "Choose a building .hxon file";
+        || absolute.endsWith(".project.hxon")) {
+        throw "Choose a building .hxon file";
+      }
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       AtomicWrite.text(absolute, editing.accepted);
@@ -697,12 +724,12 @@ class ProjectPersistence {
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession):Void {
-    var recipe = session.recipeDocument, reference = session.projectReference;
+    final recipe = session.recipeDocument, reference = session.projectReference;
     if (recipe == null || reference == null) throw "This project has no editable recipe document";
-    var saved = projectSaveData(session, session.path == null ? reference + ".materia" : session.path);
+    final saved = projectSaveData(session, session.path ?? reference + ".materia");
     var generated = MateriaProjectRunner.loadProject(reference, DocumentCodec.encode(recipe));
-    var generatedDefinition = generated.assemblyDefinition;
-    var overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
+    final generatedDefinition = generated.assemblyDefinition;
+    final overlaid = ProjectAssemblyController.overlayDefinition(generatedDefinition,
       session.assemblyMates,
       generated.faceDescriptorsByDefinition);
     if (session.assemblyMates.joints.length > 0 && (generatedDefinition == null || overlaid.problem != null))
@@ -710,33 +737,36 @@ class ProjectPersistence {
     generated.assemblyDefinition = overlaid.definition;
     var stateRecord = generated.assemblyState;
     if (saved.record.assemblyState != null
-      && generated.assemblyDefinition != null) stateRecord =
-      AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition,
-      saved.record.assemblyState);
+      && generated.assemblyDefinition != null) {
+      stateRecord =
+        AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition,
+        saved.record.assemblyState);
+    }
     if (stateRecord != null
-      && generated.assemblyDefinition != null) generated = MateriaProjectRunner.evaluateAssemblyState(generated,
-      stateRecord);
-    var nextPresentation = generated.assemblyDefinition == null
+      && generated.assemblyDefinition != null) {
+      generated = MateriaProjectRunner.evaluateAssemblyState(generated,
+        stateRecord);
+    }
+    final nextPresentation = generated.assemblyDefinition == null
       ? null : PresentationEdits.merge(generated.assemblyDefinition,
       generated.presentation,
       session.authoredPresentation);
-    var diagnostics:Array<String> = [];
-    var data = materializeProject(generated.objects,
+    final diagnostics:Array<String> = [];
+    final data = materializeProject(generated.objects,
       saved.record,
       saved.authored,
       diagnostics,
       session.customMaterials);
     // Refuse a rebuild that does not fit before the scene changes.
-    var nextState = generated.assemblyDefinition == null
+    final nextState = generated.assemblyDefinition == null
       ? null : new AssemblyState(generated.assemblyDefinition, stateRecord);
-    var dependentJoints = saved.record.assemblyDependentJoints;
+    final dependentJoints = saved.record.assemblyDependentJoints;
     if (nextState != null && dependentJoints != null)
       ProjectAssemblyController.validateAssemblyDependentJoints(generated.assemblyDefinition, dependentJoints);
     session.scene.refreshGenerated(data, generated.geometryBySnapshot, generated.patternTexturesBySnapshot);
     // The next refresh compares the scene with this baseline, so the two change together.
     session.projectBaseline = generated.objects;
-    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint
-      == null ? "" : generated.presentationGeometryFingerprint);
+    session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
@@ -760,45 +790,60 @@ class ProjectPersistence {
         record:ProjectSceneRecord,
         authored:Array<SceneObjectData>
       } {
-    var baseline = session.projectBaseline, reference = session.projectReference;
+    final baseline = session.projectBaseline, reference = session.projectReference;
     if (baseline == null || reference == null) throw "Generated project has no source baseline";
-    var sources = new Map<String, SceneObjectData>();
+    final sources = new Map<String, SceneObjectData>();
     for (item in baseline) sources.set(item.id, item);
-    var present = new Map<String, Bool>();
-    var overrides:Array<ProjectFieldOverride> = [], instances:Array<ProjectSceneInstance> = [];
-    var authored:Array<SceneObjectData> = [];
+    final present = new Map<String, Bool>();
+    final overrides:Array<ProjectFieldOverride> = [], instances:Array<ProjectSceneInstance> = [];
+    final authored:Array<SceneObjectData> = [];
     for (item in session.scene.recordsForSave()) {
-      var source = sources.get(item.id);
+      final source = sources.get(item.id);
       if (source != null) {
         if (item.type != source.type || item.meshSnapshot
-          != source.meshSnapshot) throw 'Generated geometry for "${item.id}" must come from its project source';
+          != source.meshSnapshot) {
+          throw 'Generated geometry for "${item.id}" must come from its project source';
+        }
         present.set(item.id, true);
         addDeltas(overrides, item.id, item, source, !session.assemblyOccurrenceIds.exists(item.id));
       } else if (item.type == "cad-preview") {
         var origin:Null<SceneObjectData> = null;
-        for (candidate in baseline) if (candidate.meshSnapshot == item.meshSnapshot) {
-          origin = candidate;
-          break;
+        for (candidate in baseline) {
+          if (candidate.meshSnapshot == item.meshSnapshot) {
+            origin = candidate;
+            break;
+          }
         }
         if (origin == null) throw 'CAD preview "${item.id}" has no project source';
-        var deltas:Array<ProjectFieldOverride> = [];
+        final deltas:Array<ProjectFieldOverride> = [];
         addDeltas(deltas, item.id, item, origin, true);
         instances.push({sourceId: origin.id, id: item.id, overrides: deltas});
-      } else authored.push(item);
+      } else {
+        authored.push(item);
+      }
     }
-    var removed:Array<String> = [];
-    for (item in baseline) if (!present.exists(item.id)) removed.push(item.id);
-    var stale = session.staleProjectRecord;
+    final removed:Array<String> = [];
+    for (item in baseline) {
+      if (!present.exists(item.id)) removed.push(item.id);
+    }
+    final stale = session.staleProjectRecord;
     if (stale != null) {
-      for (id in stale.removed) if (!sources.exists(id)) removed.push(id);
-      for (edit in stale.overrides) if (!sources.exists(edit.targetId)) overrides.push(edit);
-      for (instance in stale.instances) if (!sources.exists(instance.sourceId)) instances.push(instance);
+      for (id in stale.removed) {
+        if (!sources.exists(id)) removed.push(id);
+      }
+      for (edit in stale.overrides) {
+        if (!sources.exists(edit.targetId)) overrides.push(edit);
+      }
+      for (instance in stale.instances) {
+        if (!sources.exists(instance.sourceId)) instances.push(instance);
+      }
     }
-    var savedAssemblyState = session.projectAssemblyDefinition == null
-      || session.assemblyRuntime == null ? null : AssemblyDefinitionCodec.encodeState(session.projectAssemblyDefinition,
-      session.initialAssemblyState == null ? session.assemblyRuntime.record() : session.initialAssemblyState);
+    final savedAssemblyState = (session.projectAssemblyDefinition == null
+      || session.assemblyRuntime == null)
+      ? null : AssemblyDefinitionCodec.encodeState(session.projectAssemblyDefinition,
+      session.initialAssemblyState ?? session.assemblyRuntime.record());
     final suspended = session.suspendedAssembly;
-    var record:ProjectSceneRecord = {
+    final record:ProjectSceneRecord = {
       version: 2,
       reference: relativeReference(destination, reference),
       variantId: session.projectVariant,
@@ -845,8 +890,13 @@ class ProjectPersistence {
       source:SceneObjectData,
       includePose:Bool):Void {
     for (property in EDITABLE_FIELDS) {
-      if (!includePose && ["x", "y", "z", "rotation"].indexOf(property) >= 0) continue;
-      var value = readEditableField(item, property);
+      if (!includePose && (switch property {
+        case "x" | "y" | "z" | "rotation": true;
+        default: false;
+      })) {
+        continue;
+      }
+      final value = readEditableField(item, property);
       if (property == "materialId" && value == null) continue;
       if (sameEditableField(property, item, source)) continue;
       result.push({
@@ -858,32 +908,40 @@ class ProjectPersistence {
       });
     }
     if (Math.abs(item.red - source.red) >= 1e-6
-      || Math.abs(item.green - source.green) >= 1e-6 || Math.abs(item.blue - source.blue) >= 1e-6) result.push({
+      || Math.abs(item.green - source.green) >= 1e-6 || Math.abs(item.blue - source.blue) >= 1e-6) {
+      result.push({
         targetId: id,
         property: "visual.baseColor",
         kind: "vector",
         value: [item.red, item.green, item.blue]
       });
-    var appearance = item.appearance == null ? Appearances.neutral() : item.appearance;
-    var baselineAppearance = source.appearance == null ? Appearances.neutral() : source.appearance;
-    if (appearance.finish != baselineAppearance.finish) result.push({
-      targetId: id,
-      property: "visual.finish",
-      kind: "text",
-      value: appearance.finish
-    });
-    if (Math.abs(appearance.metallic - baselineAppearance.metallic) >= 1e-6) result.push({
-      targetId: id,
-      property: "visual.metallic",
-      kind: "number",
-      value: appearance.metallic
-    });
-    if (Math.abs(appearance.roughness - baselineAppearance.roughness) >= 1e-6) result.push({
-      targetId: id,
-      property: "visual.roughness",
-      kind: "number",
-      value: appearance.roughness
-    });
+    }
+    final appearance = item.appearance ?? Appearances.neutral();
+    final baselineAppearance = source.appearance ?? Appearances.neutral();
+    if (appearance.finish != baselineAppearance.finish) {
+      result.push({
+        targetId: id,
+        property: "visual.finish",
+        kind: "text",
+        value: appearance.finish
+      });
+    }
+    if (Math.abs(appearance.metallic - baselineAppearance.metallic) >= 1e-6) {
+      result.push({
+        targetId: id,
+        property: "visual.metallic",
+        kind: "number",
+        value: appearance.metallic
+      });
+    }
+    if (Math.abs(appearance.roughness - baselineAppearance.roughness) >= 1e-6) {
+      result.push({
+        targetId: id,
+        property: "visual.roughness",
+        kind: "number",
+        value: appearance.roughness
+      });
+    }
   }
 
   public static function materializeProject(baseline:Array<SceneObjectData>,
@@ -891,16 +949,16 @@ class ProjectPersistence {
       authored:Array<SceneObjectData>,
       diagnostics:Array<String>,
       materials:Array<MaterialDef>):Array<SceneObjectData> {
-    var sources = new Map<String, SceneObjectData>();
+    final sources = new Map<String, SceneObjectData>();
     for (item in baseline) sources.set(item.id, item);
-    var removed = new Map<String, Bool>();
+    final removed = new Map<String, Bool>();
     for (id in project.removed) {
       if (!sources.exists(id)) diagnostics.push("removed:" + id);
       else removed.set(id, true);
     }
-    var overrides = new Map<String, Array<ProjectFieldOverride>>();
+    final overrides = new Map<String, Array<ProjectFieldOverride>>();
     for (edit in project.overrides) {
-      var id = edit.targetId;
+      final id = edit.targetId;
       if (!sources.exists(id)) {
         diagnostics.push("override:" + id);
         continue;
@@ -912,15 +970,17 @@ class ProjectPersistence {
       }
       list.push(edit);
     }
-    var data:Array<SceneObjectData> = [];
-    var ids = new Map<String, Bool>();
-    for (item in baseline) if (!removed.exists(item.id)) {
-      if (ids.exists(item.id)) throw 'Duplicate project part ID: ${item.id}';
-      ids.set(item.id, true);
-      data.push(applyDeltas(item, item.id, overrides.get(item.id), diagnostics, materials));
+    final data:Array<SceneObjectData> = [];
+    final ids = new Map<String, Bool>();
+    for (item in baseline) {
+      if (!removed.exists(item.id)) {
+        if (ids.exists(item.id)) throw 'Duplicate project part ID: ${item.id}';
+        ids.set(item.id, true);
+        data.push(applyDeltas(item, item.id, overrides.get(item.id), diagnostics, materials));
+      }
     }
     for (instance in project.instances) {
-      var source = sources.get(instance.sourceId);
+      final source = sources.get(instance.sourceId);
       if (source == null) {
         diagnostics.push("instance:" + instance.id);
         continue;
@@ -955,11 +1015,11 @@ class ProjectPersistence {
   }
 
   static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Null<Any>):Void {
-    var appearance = candidate.appearance == null ? Appearances.neutral() : candidate.appearance;
+    final appearance = candidate.appearance ?? Appearances.neutral();
     candidate.appearance = appearance;
     switch (property) {
       case "visual.baseColor":
-        var color = raw as? Array;
+        final color = raw as? Array;
         if (color == null || color.length != 3) throw "Expected RGB array";
         candidate.red = expectFloat(color[0]);
         candidate.green = expectFloat(color[1]);
@@ -1001,16 +1061,20 @@ class ProjectPersistence {
       case "materialId":
         candidate.materialId = raw == null ? null : expectString(raw);
       case "rotation":
-        if (raw == null) candidate.rotation = null;
+        if (raw == null) {
+          candidate.rotation = null;
+        }
         else {
-          var components = raw as? Array;
+          final components = raw as? Array;
           if (components == null) throw "Expected quaternion array";
           candidate.rotation = [for (component in components) expectFloat(component)];
         }
       case "hiddenBy":
-        if (raw == null) candidate.hiddenBy = null;
+        if (raw == null) {
+          candidate.hiddenBy = null;
+        }
         else {
-          var masks = raw as? Array;
+          final masks = raw as? Array;
           if (masks == null) throw "Expected string array";
           candidate.hiddenBy = [for (mask in masks) expectString(mask)];
         }
@@ -1026,19 +1090,21 @@ class ProjectPersistence {
       materials:Array<MaterialDef>):SceneObjectData {
     var value = withoutMesh(source);
     value.id = id;
-    if (edits != null) for (edit in edits) {
-      if ((EDITABLE_FIELDS.indexOf(edit.property) < 0
-        && VISUAL_FIELDS.indexOf(edit.property) < 0) || edit.targetId != id) {
-        diagnostics.push("override:" + id + ":" + edit.property);
-        continue;
-      }
-      var previous = withoutMesh(value);
-      try {
-        applyEditableOverride(value, edit.property, edit.value);
-        decodeProjectObject(value, materials);
-      } catch (_:Exception) {
-        value = previous;
-        diagnostics.push("override:" + id + ":" + edit.property);
+    if (edits != null) {
+      for (edit in edits) {
+        if ((!EDITABLE_FIELDS.contains(edit.property)
+          && !VISUAL_FIELDS.contains(edit.property)) || edit.targetId != id) {
+          diagnostics.push("override:" + id + ":" + edit.property);
+          continue;
+        }
+        final previous = withoutMesh(value);
+        try {
+          applyEditableOverride(value, edit.property, edit.value);
+          decodeProjectObject(value, materials);
+        } catch (_:Exception) {
+          value = previous;
+          diagnostics.push("override:" + id + ":" + edit.property);
+        }
       }
     }
     return decodeProjectObject(value, materials, source.meshSnapshot);
@@ -1046,9 +1112,9 @@ class ProjectPersistence {
 
   static function decodeProjectObject(value:SceneObjectData, materials:Array<MaterialDef>,
       ?snapshot:String):SceneObjectData {
-    var candidate = withoutMesh(value);
+    final candidate = withoutMesh(value);
     candidate.meshSnapshot = "_";
-    var result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
+    final result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
       materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(materials)), "the material library"),
@@ -1082,7 +1148,7 @@ class ProjectPersistence {
     materialId = item.materialId,
     visible = item.visible,
     hiddenBy = app.editor.SceneVisibility.masks(item.hiddenBy),
-    rotation = item.rotation == null ? null : item.rotation.copy(),
+    rotation = item.rotation?.copy(),
     cadGraph = null,
     meshSnapshot = null,
     sketchDraft = null
@@ -1091,18 +1157,20 @@ class ProjectPersistence {
   static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {
     if (left == null || right == null) return left == right;
     if (left.length != 4 || right.length != 4) return false;
-    for (index in 0...4) if (Math.abs(left[index] - right[index]) >= 1e-6) return false;
+    for (index in 0...4) {
+      if (Math.abs(left[index] - right[index]) >= 1e-6) return false;
+    }
     return true;
   }
 
   static function relativeReference(destination:String, target:String):String {
-    var folder = std.fs.Path.of(destination).parent()?.toString() ?? "";
-    var from = materia.project.LaunchPaths.normalize(FileAccess.canonical(folder).toString()).split("/");
-    var to = materia.project.LaunchPaths.normalize(target).split("/");
+    final folder = std.fs.Path.of(destination).parent()?.toString() ?? "";
+    final from = materia.project.LaunchPaths.normalize(FileAccess.canonical(folder).toString()).split("/");
+    final to = materia.project.LaunchPaths.normalize(target).split("/");
     if (from.length == 0 || to.length == 0 || from[0] != to[0]) return target;
     var index = 0;
     while (index < from.length && index < to.length && from[index] == to[index]) index++;
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     for (_ in index...from.length) result.push("..");
     for (part in to.slice(index)) result.push(part);
     return result.length == 0 ? "." : result.join("/");

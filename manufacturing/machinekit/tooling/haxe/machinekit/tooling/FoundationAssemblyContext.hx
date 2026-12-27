@@ -24,15 +24,18 @@ class FoundationAssemblyContext {
     var parts:Map<String, MachineComponent> = [];
     for (part in assembly.components()) parts.set(part.id, part.component);
     var body = parts.get(bodyMember);
-    if (body == null || !(body is machinekit.structural.MineralCasting))
+    if (body == null || !(body is machinekit.structural.MineralCasting)) {
       throw "Interface context body binding needs a source casting: "
         + bodyMember;
+    }
     var local:Map<String, Bool> = [bodyMember => true];
     for (binding in inserts) {
       var part = parts.get(binding.member);
       if (part == null
-        || !(part is machinekit.structural.CastInsert)) throw "Interface context insert binding needs a source insert: "
-        + binding.member;
+        || !(part is machinekit.structural.CastInsert)) {
+        throw "Interface context insert binding needs a source insert: "
+          + binding.member;
+      }
       local.set(binding.member, true);
     }
     var model = new AssemblyModel("mm");
@@ -45,41 +48,47 @@ class FoundationAssemblyContext {
       var part = parts.get(partId);
       if (part == null) continue;
       var interfaces = DesignInterfaces.of(part);
-      if (interfaces != null) for (requirement in interfaces.precisionRequirements()) {
-        var source:InterfaceContextSource = Precision(partId,
-          requirement,
-          F.compose(worldToFoundation, state.worldPose(partId)));
-        sources.set(CastingInterfaceContexts.sourceKey(source), source);
+      if (interfaces != null) {
+        for (requirement in interfaces.precisionRequirements()) {
+          var source:InterfaceContextSource = Precision(partId,
+            requirement,
+            F.compose(worldToFoundation, state.worldPose(partId)));
+          sources.set(CastingInterfaceContexts.sourceKey(source), source);
+        }
       }
     }
     var relationships:Array<{id:String, relationship:materia.casting.InterfaceRelationship}> = [];
     var joints:Array<materia.casting.FoundationJointSources.FoundationJointOccurrence> = [];
-    for (requirement in assembly.designRequirements()) switch requirement {
-      case FoundationConnection(id, joint):
-        if (joint.lowerBody == bodyMember || joint.upperBody == bodyMember) joints.push({id: id, joint: joint});
-      case InterfaceAlignment(id, relationship):
-        var relevant = false;
-        for (member in relationship.members) if (member is ComponentInterface(part, _)) {
-          if (local.exists(part)) relevant = true;
-        }
-        if (!relevant) continue;
-        var copy = InterfaceRelationships.copy([relationship])[0];
-        relationships.push({id: id, relationship: copy});
-        for (member in copy.members) {
-          var source:InterfaceContextSource = switch member {
-            case ComponentInterface(part, face):
-              Precision(part,
-                InterfaceSourceSupport.precision(parts, part, face, copy.id),
-                F.compose(worldToFoundation, state.worldPose(part)));
-            case MachineAxis(axis):
-              var joint = InterfaceSourceSupport.axis(definition, axis);
-              Axis(axis,
-                F.compose(worldToFoundation, state.worldConnector(joint.parent, joint.parentConnector)),
-                joint.axis);
-          };
-          sources.set(CastingInterfaceContexts.sourceKey(source), source);
-        }
-      default:
+    for (requirement in assembly.designRequirements()) {
+      switch requirement {
+        case FoundationConnection(id, joint):
+          if (joint.lowerBody == bodyMember || joint.upperBody == bodyMember) joints.push({id: id, joint: joint});
+        case InterfaceAlignment(id, relationship):
+          var relevant = false;
+          for (member in relationship.members) {
+            if (member is ComponentInterface(part, _)) {
+              if (local.exists(part)) relevant = true;
+            }
+          }
+          if (!relevant) continue;
+          var copy = InterfaceRelationships.copy([relationship])[0];
+          relationships.push({id: id, relationship: copy});
+          for (member in copy.members) {
+            var source:InterfaceContextSource = switch member {
+              case ComponentInterface(part, face):
+                Precision(part,
+                  InterfaceSourceSupport.precision(parts, part, face, copy.id),
+                  F.compose(worldToFoundation, state.worldPose(part)));
+              case MachineAxis(axis):
+                var joint = InterfaceSourceSupport.axis(definition, axis);
+                Axis(axis,
+                  F.compose(worldToFoundation, state.worldConnector(joint.parent, joint.parentConnector)),
+                  joint.axis);
+            };
+            sources.set(CastingInterfaceContexts.sourceKey(source), source);
+          }
+        default:
+      }
     }
     var jointSources = machinekit.structural.FoundationJointSourceSupport.capture(joints, parts, state,
       worldToFoundation);

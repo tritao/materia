@@ -16,7 +16,7 @@ class InvoluteVariantTests {
   }
   static function near(a:Float, b:Float, tolerance:Float,
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
-  static function rejects(f:Void->Void, fragment:String):Void {
+  static function rejects(f:() -> Void, fragment:String):Void {
     var error = "";
     try f() catch (e:Exception) error = '$e';
     check(error.contains(fragment), 'expected "$fragment", got "$error"');

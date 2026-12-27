@@ -9,7 +9,9 @@ class HomingDynamics {
 
   public function new(acceleration:Float, jerk:Float, latencySeconds:Float, timestep:Float) {
     for (value in [acceleration,
-      jerk, timestep]) if (!Math.isFinite(value) || value <= 0) throw "Homing dynamics require positive finite limits";
+      jerk, timestep]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Homing dynamics require positive finite limits";
+    }
     if (!Math.isFinite(latencySeconds) || latencySeconds < 0) throw "Invalid homing response latency";
     this.acceleration = acceleration;
     this.jerk = jerk;
@@ -34,7 +36,9 @@ class HomingDynamics {
 
   public function speedForRoom(room:Float, maximum:Float):Float {
     if (!Math.isFinite(room) || room <= 0
-      || !Math.isFinite(maximum) || maximum <= 0) throw "Homing braking needs positive finite room and speed";
+      || !Math.isFinite(maximum) || maximum <= 0) {
+      throw "Homing braking needs positive finite room and speed";
+    }
     var lower = 0.0, upper = maximum;
     for (_ in 0...48) {
       var candidate = (lower + upper) / 2;

@@ -92,14 +92,14 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       project:SessionBuildContext) {
     var configHandling = config.handling;
     handling = configHandling == null
-      ? null : new HobbingHandling(configHandling.frontApproachMm == null ? 0 : configHandling.frontApproachMm,
-      configHandling.liftMm == null ? 120 : configHandling.liftMm);
+      ? null : new HobbingHandling(configHandling.frontApproachMm ?? 0,
+      configHandling.liftMm ?? 120);
     this.config = config;
     this.robot = robot;
     this.simulation = simulation;
     this.session = session;
     this.project = project;
-    indices = [for (id in config.axes)[for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id
+    indices = [for (id in config.axes) [for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id
       == id) j][0]];
     var definition = project.assemblyDefinition();
     if (definition == null) throw "Hobbing needs assembly placement";
@@ -152,12 +152,16 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     var bp = new MotionSystemBlueprint(robot.model, robot.blueprint, axes, session.fixedTimestep());
     var held = [config.axes[4]];
     var motionConfig = project.machineMotion();
-    var guardConfig = motionConfig == null ? null : motionConfig.enclosureGuard;
+    var guardConfig = motionConfig?.enclosureGuard;
     if (guardConfig != null) {
       // A process actuator may carry mechanically coupled door leaves or shafts.
       var owned = robot.blueprint.processJoints();
-      for (index in 0...owned.length) if (owned[index]
-        && held.indexOf(robot.model.joints[index].id) < 0) held.push(robot.model.joints[index].id);
+      for (index in 0...owned.length) {
+        if (owned[index]
+          && !held.contains(robot.model.joints[index].id)) {
+          held.push(robot.model.joints[index].id);
+        }
+      }
     }
     var planning = new ToolpathMotionBinding(binding, bp, null, null, held);
     compiler = planning.compiler;
@@ -188,14 +192,21 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       var sc = project.assemblyPreviewCenter(sleeve.definition);
       if (sc == null) throw "Handling sleeve preview center is absent";
       sleeveCenter = [for (v in sc) v * project.assemblyUnitMetres()];
-    } else sleeveCenter = [0.0, 0, 0];
+    } else {
+      sleeveCenter = [0.0, 0, 0];
+    }
     motion = buildMotion(robot, compiler, indices, spindleAtSpeedChannel, job);
     stock = new HobbingStock(config, centerMetres);
     observerId = simulation.addStepObserver(this);
     selectScenario(project.hobbingScenario() == null ? config.scenario : project.hobbingScenario());
   }
   public function selectScenario(id:Null<String>):Void {
-    if (id != null && ["idle", "cutting", "loading"].indexOf(id) < 0) throw "Unknown hobbing scenario";
+    if (id != null && (switch id {
+      case "idle" | "cutting" | "loading": false;
+      default: true;
+    })) {
+      throw "Unknown hobbing scenario";
+    }
     setScenario(id);
     scenarioStage = id == "idle" ? "idle" : "waiting";
     scenarioAccess = false;
@@ -312,9 +323,13 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   public function advanceHandling(seconds:Float):Void {
     if (scenario != null) {
       if (scenario == "loading"
-        && scenarioAccess && (scenarioStage == "loading" || scenarioStage == "unloading")) handlingClock += seconds;
+        && scenarioAccess && (scenarioStage == "loading" || scenarioStage == "unloading")) {
+        handlingClock += seconds;
+      }
     } else if (handling != null
-      && !completed && handling.inspection == "sequence" && (!cutStarted || headRetracted)) handlingClock += seconds;
+      && !completed && handling.inspection == "sequence" && (!cutStarted || headRetracted)) {
+      handlingClock += seconds;
+    }
   }
   public function feed():Void {
     if (disposed) return;
@@ -365,7 +380,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         setCutStarted(true);
       }
       if (!cutCompleted) {
-        if (handling != null) handling.cutting();
+        handling?.cutting();
         motion.update(session.fixedTimestep());
         failure = motion.failure;
         if (motion.completed) {
@@ -393,7 +408,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
           var q = robot.robot.snapshot().positions;
           if (Math.abs(x - hc.retractX) > 0.01 || Math.abs(LengthUnit.metresToMm(q.get(indices[2]) + offsets[2])) > 0.01
             || Math.abs(LengthUnit.metresToMm(q.get(indices[1]) + offsets[1]))
-            > 0.01) throw "Head has not reached loading park X/Y/Z";
+            > 0.01) {
+            throw "Head has not reached loading park X/Y/Z";
+          }
           headRetracted = true;
           unloadStart = handlingClock;
           if (scenario == "loading") scenarioStage = "opening-unload";
@@ -406,7 +423,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   }
   public function afterSimulationStep(timestamp:Int64):Void {
     if (!started
-      || cutCompleted || completed || failure != null || disposed || guardInterrupted && !motion.running) return;
+      || cutCompleted || completed || failure != null || disposed || (guardInterrupted && !motion.running)) {
+      return;
+    }
     try {
       var snapshot = robot.robot.snapshot(), q = snapshot.positions;
       var axes = new HobbingAxes(LengthUnit.metresToMm(q.get(indices[0]) + offsets[0]),
@@ -423,11 +442,15 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         try {
           var contacts = simulation.robotContacts(robot.runtime);
           contactCount = contacts.length;
-          for (contact in contacts) if (contact.active) pairs.push({
-            a: robot.model.links[contact.linkIndex].id,
-            b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
-            distanceM: contact.distance
-          });
+          for (contact in contacts) {
+            if (contact.active) {
+              pairs.push({
+                a: robot.model.links[contact.linkIndex].id,
+                b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
+                distanceM: contact.distance
+              });
+            }
+          }
         } catch (_:Exception) {
           // Contact tracing is diagnostic only; keep emitting axis state without contact pairs.
         }
@@ -441,7 +464,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
           contacts: contactCount,
           contactPairs: pairs,
           expected: axes.b * config.starts / config.teeth + job.passes[0].tablePhase,
-          removed: stock.forces.last == null ? 0 : stock.forces.last.removedVolume
+          removed: stock.forces.last?.removedVolume ?? 0
         }));
       }
       // Compare measured phase only while the material feed is underway (A and C datum already positioned).
@@ -455,14 +478,16 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             x: axes.x, z: axes.z, b: axes.b, c: axes.c,
             bVelocity: snapshot.velocities.get(indices[4]), cVelocity: snapshot.velocities.get(indices[5]),
             cSet: snapshot.setpointPositions.get(indices[5]) + offsets[5], cEffort: snapshot.efforts.get(indices[5]),
-            passStart: force == null ? 0 : force.pass.start, passEnd: force == null ? 0 : force.pass.end
+            passStart: force?.pass?.start ?? 0, passEnd: force?.pass?.end ?? 0
           }));
         }
         syncError = Math.max(syncError, error);
       }
       elapsed = session.simulationTime() - startTime;
       if (stock.maxBytes > 128 * 1024 * 1024
-        || stock.stream.peakFrames > 4096) throw "Hobbing allocation budget exceeded";
+        || stock.stream.peakFrames > 4096) {
+        throw "Hobbing allocation budget exceeded";
+      }
     } catch (e:Exception) {
       failure = '$e';
       motion.abort();
@@ -472,7 +497,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   public function inspectCup(mode:String):Void {
     if (handling == null) throw "This scene has no cup handling demonstration";
     if (mode != "sequence"
-      && cutStarted && !completed) throw "Finish or reset the handling sequence before inspecting another state";
+      && cutStarted && !completed) {
+      throw "Finish or reset the handling sequence before inspecting another state";
+    }
     if (mode == "finished" && !cutCompleted) throw "No finished cut is available";
     handling.inspect(mode);
     present();
@@ -484,9 +511,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   }
   public function present():Void {
     if (disposed) return;
-    var lift = handling == null ? 0 : handling.displayedLift(),
+    var lift = handling?.displayedLift() ?? 0,
       blank = handling != null && (handling.inspection == "blank" || handling.inspection == "clamped");
-    var front = handling == null ? 0 : handling.displayedFront();
+    var front = handling?.displayedFront() ?? 0;
     var q = project.sceneObjectRotation("project:" + config.stock);
     if (q == null) throw "Cup presentation frame is absent";
     var c = robot.robot.snapshot().positions.get(indices[5]) + offsets[5];
@@ -570,7 +597,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     selectScenario(scenario);
   }
   /** Stops the cut and releases the stock; with `releases`, the whole release waits there. */
-  public function dispose(?releases:Array<Void->Void>):Void {
+  public function dispose(?releases:Array<() -> Void>):Void {
     if (releases != null) {
       releases.push(() -> dispose());
       return;

@@ -21,10 +21,12 @@ class WeldBeadWorkTests {
     check(work.distance(0.005, 0.0025, 0.0025) == Math.POSITIVE_INFINITY, "bare seam adds no grounded metal");
     var area = 0.005 * 0.005 / 2;
     var rate = 8.0 / 60 * bead.wireArea * bead.depositionEfficiency;
-    for (station in 0...bead.count) bead.step(area * bead.binLength(station) / rate,
-      true,
-      8,
-      bead.pointAt(bead.stationAt(station) + bead.binLength(station) / 2));
+    for (station in 0...bead.count) {
+      bead.step(area * bead.binLength(station) / rate,
+        true,
+        8,
+        bead.pointAt(bead.stationAt(station) + bead.binLength(station) / 2));
+    }
     near(bead.leg(5), 0.005, "actual wire volume makes a 5 mm root");
     check(work.vertices(5).length == 18, "station is a six-vertex prism");
     near(grounded.distance(0.0055, 0.0025, 0.0025), 0, "later tip touches prior exposed face");

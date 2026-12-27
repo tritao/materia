@@ -121,8 +121,10 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
 
   public function renamed(path:String, newPath:String):Void {
     MateriaWebFiles.materia_files_renamed(path, newPath);
-    if (links.exists(newPath) && !MemoryFileSystem.isDirectory(newPath)) export(newPath,
-      MemoryFileSystem.getBytes(newPath));
+    if (links.exists(newPath) && !MemoryFileSystem.isDirectory(newPath)) {
+      export(newPath,
+        MemoryFileSystem.getBytes(newPath));
+    }
   }
 
   /** Writes `content` to the save target linked to `path`, if any. Failures go to the browser console. */

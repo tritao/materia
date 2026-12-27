@@ -9,7 +9,9 @@ class RoundedRectangle {
   /** The rounded box spanning z0 to z1; the radius must be below half the smaller side. */
   public static function box(width:Float, height:Float, radius:Float, z0:Float, z1:Float):Part {
     if (!(radius > 0) || radius * 2 >= Math.min(width,
-      height) || !(z1 > z0)) throw "A rounded rectangle needs a radius below half its size and a positive height";
+      height) || !(z1 > z0)) {
+      throw "A rounded rectangle needs a radius below half its size and a positive height";
+    }
     var h = z1 - z0;
     var pieces:Array<Part> = [];
     defer {
@@ -17,11 +19,15 @@ class RoundedRectangle {
     }
     pieces.push(shifted(Part.box(width - 2 * radius, height, h), z0));
     pieces.push(shifted(Part.box(width, height - 2 * radius, h), z0));
-    for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) pieces.push(Part.cylinderSpan(radius,
-      z0,
-      z1,
-      sx * (width / 2 - radius),
-      sy * (height / 2 - radius)));
+    for (sx in [-1.0, 1.0]) {
+      for (sy in [-1.0, 1.0]) {
+        pieces.push(Part.cylinderSpan(radius,
+          z0,
+          z1,
+          sx * (width / 2 - radius),
+          sy * (height / 2 - radius)));
+      }
+    }
     var union = pieces[0].combine(pieces[1]);
     for (i in 2...pieces.length) {
       var previous = union;

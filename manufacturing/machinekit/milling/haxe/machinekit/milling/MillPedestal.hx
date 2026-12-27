@@ -13,9 +13,11 @@ import materia.casting.InsertSpec.InsertRole;
  */
 class MillPedestal extends MineralFoundation {
   public function new(width:Float, depth:Float, height:Float, ?details:MillPedestalDetails) {
-    var d = details == null ? new MillPedestalDetails() : details;
+    var d = details ?? new MillPedestalDetails();
     if (!Math.isFinite(width + depth + height) || width < d.minimumDimension || depth < d.minimumDimension || height
-      < d.minimumDimension) throw "Mill pedestal needs finite dimensions of at least " + d.minimumDimension + " mm";
+      < d.minimumDimension) {
+      throw "Mill pedestal needs finite dimensions of at least " + d.minimumDimension + " mm";
+    }
     var features = CastingPatterns.grid(width,
       depth,
       height,

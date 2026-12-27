@@ -31,13 +31,17 @@ class KinematicGeometry implements std.Disposable {
 
   public function new(robot:RobotModel, initialPositions:Array<Float>, world:CollisionWorld, ?rootPose:Transform3) {
     if (robot == null || initialPositions == null || initialPositions.length != robot.joints.length
-      || world == null) throw "Kinematic geometry needs a model, complete joints and collision world";
+      || world == null) {
+      throw "Kinematic geometry needs a model, complete joints and collision world";
+    }
     if (robot.floatingBase) throw "Kinematic geometry needs an authored fixed root pose";
     this.robot = robot;
     var reference = RobotKinematics.compile(robot);
     var ids = [for (joint in robot.joints) joint.id];
     slots = [for (dof in 0...reference.dofCount()) ids.indexOf(reference.dofId(dof))];
-    for (value in initialPositions) if (!Math.isFinite(value)) throw "Non-finite kinematic geometry start";
+    for (value in initialPositions) {
+      if (!Math.isFinite(value)) throw "Non-finite kinematic geometry start";
+    }
     var options = new RobotCollisionOptions(robot.name) {
       reference = [for (slot in slots) initialPositions[slot]],
       rootPose
@@ -53,7 +57,9 @@ class KinematicGeometry implements std.Disposable {
   public function update(positions:Array<Float>):Void {
     ensureLive();
     if (positions == null || positions.length != robot.joints.length) throw "Kinematic geometry joint count mismatch";
-    for (value in positions) if (!Math.isFinite(value)) throw "Non-finite kinematic geometry state";
+    for (value in positions) {
+      if (!Math.isFinite(value)) throw "Non-finite kinematic geometry state";
+    }
     for (dof in 0...slots.length) state.q[dof] = positions[slots[dof]];
     converted.bodies.place(build, state);
     snapshot.evaluate(state);

@@ -23,7 +23,7 @@ class CableChainFold extends MachineComponent {
   public final chain:CableChain;
 
   public function new(?chain:CableChain) {
-    this.chain = chain == null ? CableChain.sized() : chain;
+    this.chain = chain ?? CableChain.sized();
     super(numberFor(this.chain.innerWidth(), this.chain.innerHeight(), this.chain.bendRadius()),
       'Cable chain fold, ${Dimension.format(this.chain.innerWidth())} x '
       + '${Dimension.format(this.chain.innerHeight())} R${Dimension.format(this.chain.bendRadius())}', "plastic");

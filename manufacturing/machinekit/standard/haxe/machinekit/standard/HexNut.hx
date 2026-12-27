@@ -70,9 +70,11 @@ class HexNut extends MachineComponent {
 
   private function new(spec:HexNutSpec, codeOnly:Bool = false, thread:Null<ThreadSpec> = null) {
     if (!(spec.diameter > 0) || !(spec.acrossFlats > spec.diameter)
-      || !(spec.height > 0)) throw 'Hex nut ${spec.size} has inconsistent dimensions';
+      || !(spec.height > 0)) {
+      throw 'Hex nut ${spec.size} has inconsistent dimensions';
+    }
     var designation = 'ISO4032-${spec.size}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("HEX-NUT-" + spec.size, {
+    super(codeOnly ? MachineComponent.customDesignation("HEX-NUT-" + spec.size, {
       spec: spec,
       thread: thread == null ? null : {
         diameter: thread.majorDiameter,
@@ -84,13 +86,15 @@ class HexNut extends MachineComponent {
       }
     }) : designation, 'Hex nut ${spec.size}', "steel 8", codeOnly);
     this.spec = spec;
-    this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : thread;
+    this.thread = thread ?? FastenerThreads.coarse(spec.diameter).mating();
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 4032")));
     if (!this.thread.internal || Math.abs(this.thread.majorDiameter - spec.diameter)
-      > 1e-6) throw "Nut thread must be internal and match its nominal bore";
+      > 1e-6) {
+      throw "Nut thread must be internal and match its nominal bore";
+    }
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.height / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.height));
@@ -99,8 +103,7 @@ class HexNut extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var body = b.label(b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats)), spec.height), "Body");
@@ -110,8 +113,8 @@ class HexNut extends MachineComponent {
   }
 
   /** Cutting tool for a trapped-nut pocket, sized with a 0.5 mm diametral clearance around
-	 * the flats, from z=0 to z=depth.
-	 */
+   * the flats, from z=0 to z=depth.
+   */
   public function pocket(depth:Float):Part {
     if (!(depth >= spec.height)) throw 'Nut pocket for ${spec.size} needs depth at least ${spec.height}';
     return machinekit.component.PartRecordings.evaluate(b -> b.extrude(b.polygon(Polygon.regular(6,

@@ -18,25 +18,25 @@ typedef BoreMeasure = {
 };
 
 /**
-	DT9b: both housing programs cut on one bar, then the cut compared with the finished housing and the precision bores
-	inspected against the drawing (DRILL_TAP_PLAN.md DT9).
+  DT9b: both housing programs cut on one bar, then the cut compared with the finished housing and the precision bores
+  inspected against the drawing (DRILL_TAP_PLAN.md DT9).
 
-	The stock lives in the part frame. Each program's moves are its work coordinates turned into the part by the index
-	the A axis holds (`DrillTapHousingProgram.workFrame` inverted), so Op 1 and Op 2 cut the same stock. Between them the
-	bar ends go, as parting takes them. Op 1 is compared with the in-process part and the bar ends, Op 2
-	with the finished housing.
-	Bores are measured from the stock's own rays across them: wall crossings at several depths, a least-squares circle
-	at each depth, diameter and centre.
-**/
+  The stock lives in the part frame. Each program's moves are its work coordinates turned into the part by the index
+  the A axis holds (`DrillTapHousingProgram.workFrame` inverted), so Op 1 and Op 2 cut the same stock. Between them the
+  bar ends go, as parting takes them. Op 1 is compared with the in-process part and the bar ends, Op 2
+  with the finished housing.
+  Bores are measured from the stock's own rays across them: wall crossings at several depths, a least-squares circle
+  at each depth, diameter and centre.
+ **/
 class DrillTapHousingCut {
   /** Ray spacing, mm. */
-  static inline var SPACING:Float = 0.25;
+  static inline final SPACING:Float = 0.25;
   /** What the finished housing may carry over its drawing, cm³: the drum–stem junction's blend (0.12 cm³ today). */
-  static inline var LEFTOVER_CM3:Float = 0.2;
+  static inline final LEFTOVER_CM3:Float = 0.2;
   /** Leftover the drawing tolerates anywhere, mm: the tab blends' and the junction's ±0.1. */
-  static inline var TOLERANCE:Float = 0.1;
+  static inline final TOLERANCE:Float = 0.1;
   /** A thousandth of a cubic millimetre: grazing, not a rapid or holder in the stock (as `MachiningStock`). */
-  static inline var CONTACT_VOLUME:Float = 1e-12;
+  static inline final CONTACT_VOLUME:Float = 1e-12;
 
   static var assertions = 0;
 
@@ -74,9 +74,9 @@ class DrillTapHousingCut {
   }
 
   /**
-		Takes away everything past the parting planes, as parting the housing from the bar ends does: a cutter wider than
-		the bar, its axis along each end, its tip on the plane. Returns the volume removed, cubic metres.
-	**/
+    Takes away everything past the parting planes, as parting the housing from the bar ends does: a cutter wider than
+    the bar, its axis along each end, its tip on the plane. Returns the volume removed, cubic metres.
+   **/
   static function transfer(stock:Stock):Float {
     var reach = ReferenceHousing.partingReach() / 1000, c = ReferenceHousing.BAR_CENTRE;
     var wide = new toolpathkit.tool.Tool(99, 0.4, 0.4);
@@ -92,11 +92,11 @@ class DrillTapHousingCut {
   }
 
   /**
-		How far the leftover stands off the part, mm, and where (part frame, mm): at every grid node in leftover, the nearest
-		part surface along X, Y or Z, the least of the three. The part lies at most that far from the node, so the largest
-		is a bound on the deepest step from above, within the ray spacing. Nodes `allowed` (an edge state) are left out.
-	**/
-  static function deepestStep(stock:Stock, goal:Stock, lattice:StockLattice, allowed:Vector->Bool, ?dump:String):{
+    How far the leftover stands off the part, mm, and where (part frame, mm): at every grid node in leftover, the nearest
+    part surface along X, Y or Z, the least of the three. The part lies at most that far from the node, so the largest
+    is a bound on the deepest step from above, within the ray spacing. Nodes `allowed` (an edge state) are left out.
+   **/
+  static function deepestStep(stock:Stock, goal:Stock, lattice:StockLattice, allowed:(Vector) -> Bool, ?dump:String):{
     depth:Float,
     at:Vector
   } {
@@ -110,20 +110,24 @@ class DrillTapHousingCut {
       for (p in ray) best = Math.min(best, c < p.lo ? p.lo - c : c > p.hi ? c - p.hi : 0.0);
       return best;
     }
-    for (j in 0...gz.countV) for (i in 0...gz.countU) {
-      var r = j * gz.countU + i;
-      for (iv in cut[r]) {
-        var k0 = Math.ceil((iv.lo - lattice.originZ) / lattice.spacing),
-          k1 = Math.floor((iv.hi - lattice.originZ) / lattice.spacing);
-        for (k in k0...k1 + 1) {
-          var z = lattice.z(k), along = reach(alongZ[r], z);
-          if (along == 0 || (dump == null && along <= deepest.depth / 1000)) continue;
-          var d = Math.min(along,
-            Math.min(reach(alongX[k * gx.countU + j], lattice.x(i)), reach(alongY[k * gy.countU + i], lattice.y(j))));
-          if (dump != null
-            && d > 1e-4) rows.append('${lattice.x(i) * 1000} ${lattice.y(j) * 1000} ${z * 1000} ${d * 1000}\n');
-          var at = new Vector(lattice.x(i) * 1000, lattice.y(j) * 1000, z * 1000);
-          if (d * 1000 > deepest.depth && !allowed(at)) deepest = {depth: d * 1000, at: at};
+    for (j in 0...gz.countV) {
+      for (i in 0...gz.countU) {
+        var r = j * gz.countU + i;
+        for (iv in cut[r]) {
+          var k0 = Math.ceil((iv.lo - lattice.originZ) / lattice.spacing),
+            k1 = Math.floor((iv.hi - lattice.originZ) / lattice.spacing);
+          for (k in k0...k1 + 1) {
+            var z = lattice.z(k), along = reach(alongZ[r], z);
+            if (along == 0 || (dump == null && along <= deepest.depth / 1000)) continue;
+            var d = Math.min(along,
+              Math.min(reach(alongX[k * gx.countU + j], lattice.x(i)), reach(alongY[k * gy.countU + i], lattice.y(j))));
+            if (dump != null
+              && d > 1e-4) {
+              rows.append('${lattice.x(i) * 1000} ${lattice.y(j) * 1000} ${z * 1000} ${d * 1000}\n');
+            }
+            var at = new Vector(lattice.x(i) * 1000, lattice.y(j) * 1000, z * 1000);
+            if (d * 1000 > deepest.depth && !allowed(at)) deepest = {depth: d * 1000, at: at};
+          }
         }
       }
     }
@@ -137,10 +141,12 @@ class DrillTapHousingCut {
       var grid = lattice.grid(axis),
         out = new std.text.StringBuilder(),
         rows = stock.rays(0, 0, grid.countU, grid.countV, axis);
-      for (j in 0...grid.countV) for (i in 0...grid.countU) {
-        var length = 0.0;
-        for (iv in rows[j * grid.countU + i]) length += iv.hi - iv.lo;
-        if (length > 0) out.append('${grid.originU + i * grid.spacing} ${grid.originV + j * grid.spacing} $length\n');
+      for (j in 0...grid.countV) {
+        for (i in 0...grid.countU) {
+          var length = 0.0;
+          for (iv in rows[j * grid.countU + i]) length += iv.hi - iv.lo;
+          if (length > 0) out.append('${grid.originU + i * grid.spacing} ${grid.originV + j * grid.spacing} $length\n');
+        }
       }
       std.fs.Files.writeText('$path-$axis.txt', out.toString()).unwrap();
     }
@@ -209,7 +215,9 @@ class DrillTapHousingCut {
         var pieces = [l.inProcessPart()].concat(barEnds());
         goalPart = Part.fuseAll(pieces);
         for (piece in pieces) piece.close();
-      } else goalPart = l.housing.geometry();
+      } else {
+        goalPart = l.housing.geometry();
+      }
       var goal = meshStock(lattice, goalPart);
       goalPart.close();
       var worst = {gouge: 0.0, leftoverVolume: 0.0, gougeVolume: 0.0};
@@ -237,9 +245,10 @@ class DrillTapHousingCut {
       // What 3+1 waterline steps leave at the drum-stem junction, and Op 1's corners round the tabs that Op 2 takes.
       check(worst.leftoverVolume / 1000 < (p.setup == "op1" ? 15 : LEFTOVER_CM3),
         '${p.setup} leaves ${worst.leftoverVolume / 1000} cm³');
-      if (p.setup == "op2")
+      if (p.setup == "op2") {
         check(step.depth <= TOLERANCE,
           'the housing is within ${TOLERANCE} mm outside the junction blend: ${step.depth} mm at ${step.at}');
+      }
       rows.push({
         setup: p.setup,
         moves: moves.length,
@@ -269,13 +278,17 @@ class DrillTapHousingCut {
       ay += c.y / datum.centres.length;
     }
     var coaxial:Array<{feature:String, coaxiality:Float}> = [];
-    for (b in bores) if (b.feature == "stator-bore" || b.feature == "rotor-bearing-seat") {
-      var worstOffset = 0.0;
-      for (c in b.centres) worstOffset = Math.max(worstOffset,
-        Math.sqrt(Math.pow(c.x - ax, 2) + Math.pow(c.y - ay, 2)));
-      println('${b.feature}: coaxial to A within Ø${round(2 * worstOffset, 5)} (drawing Ø0.01)');
-      check(2 * worstOffset <= 0.01, '${b.feature} coaxiality');
-      coaxial.push({feature: b.feature, coaxiality: 2 * worstOffset});
+    for (b in bores) {
+      if (b.feature == "stator-bore" || b.feature == "rotor-bearing-seat") {
+        var worstOffset = 0.0;
+        for (c in b.centres) {
+          worstOffset = Math.max(worstOffset,
+            Math.sqrt(Math.pow(c.x - ax, 2) + Math.pow(c.y - ay, 2)));
+        }
+        println('${b.feature}: coaxial to A within Ø${round(2 * worstOffset, 5)} (drawing Ø0.01)');
+        check(2 * worstOffset <= 0.01, '${b.feature} coaxiality');
+        coaxial.push({feature: b.feature, coaxiality: 2 * worstOffset});
+      }
     }
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
@@ -293,49 +306,51 @@ class DrillTapHousingCut {
   }
 
   /**
-		The precision bores from the stock's rays: at depths inside each bore, the rays crossing it near its axis give wall
-		points, and a least-squares circle through them its diameter and centre.
-	**/
+    The precision bores from the stock's rays: at depths inside each bore, the rays crossing it near its axis give wall
+    points, and a least-squares circle through them its diameter and centre.
+   **/
   static function inspect(stock:Stock, lattice:StockLattice, housing:ReferenceHousing):Array<BoreMeasure> {
     var out:Array<BoreMeasure> = [];
-    for (f in housing.features) if (f.kind == "precision-bore") {
-      var radius = f.diameter() / 2, depth = f.depth(), n = f.approach;
-      // The bore runs into the part along -n from its entry; measure 1 mm in from each end and between.
-      var front = n.z > 0.5;
-      var measures:Array<Float> = [for (k in 0...3) 1 + (depth - 2) * k / 2];
-      var diameters:Array<Float> = [], centres:Array<{along:Float, x:Float, y:Float}> = [];
-      for (m in measures) {
-        var at = f.entry.subtract(n.scale(m));
-        // Front bores: rays along X and Y at height z; the socket: rays along X and Z at depth y.
-        var axisCoord = front ? at.z : at.y,
-          k = Math.round((axisCoord / 1000 - (front ? lattice.originZ : lattice.originY)) / lattice.spacing);
-        var level = (front ? lattice.originZ : lattice.originY) + k * lattice.spacing;
-        var points:Array<{u:Float, v:Float}> = [];
-        // u, v: the two coordinates across the bore (front: x, y; socket: x, z).
-        var cu = at.x / 1000, cv = (front ? at.y : at.z) / 1000;
-        for (offset in [-0.6, -0.3, 0.0, 0.3, 0.6]) {
-          // Rays along u at v = cv + offset r, and along v at u = cu + offset r.
-          for (along in [0, 1]) {
-            var fixed = (along == 0 ? cv : cu) + offset * radius / 1000;
-            var axis:StockAxis = along == 0 ? X : (front ? Y : Z);
-            var ray = rayAt(stock, lattice, axis, front, fixed, level);
-            if (ray == null) continue;
-            var centre = along == 0 ? cu : cv, gapLo = Math.NEGATIVE_INFINITY, gapHi = Math.POSITIVE_INFINITY;
-            for (iv in ray.intervals) {
-              if (iv.hi <= centre) gapLo = Math.max(gapLo, iv.hi);
-              if (iv.lo >= centre) gapHi = Math.min(gapHi, iv.lo);
+    for (f in housing.features) {
+      if (f.kind == "precision-bore") {
+        var radius = f.diameter() / 2, depth = f.depth(), n = f.approach;
+        // The bore runs into the part along -n from its entry; measure 1 mm in from each end and between.
+        var front = n.z > 0.5;
+        var measures:Array<Float> = [for (k in 0...3) 1 + (depth - 2) * k / 2];
+        var diameters:Array<Float> = [], centres:Array<{along:Float, x:Float, y:Float}> = [];
+        for (m in measures) {
+          var at = f.entry.subtract(n.scale(m));
+          // Front bores: rays along X and Y at height z; the socket: rays along X and Z at depth y.
+          var axisCoord = front ? at.z : at.y,
+            k = Math.round((axisCoord / 1000 - (front ? lattice.originZ : lattice.originY)) / lattice.spacing);
+          var level = (front ? lattice.originZ : lattice.originY) + k * lattice.spacing;
+          var points:Array<{u:Float, v:Float}> = [];
+          // u, v: the two coordinates across the bore (front: x, y; socket: x, z).
+          var cu = at.x / 1000, cv = (front ? at.y : at.z) / 1000;
+          for (offset in [-0.6, -0.3, 0.0, 0.3, 0.6]) {
+            // Rays along u at v = cv + offset r, and along v at u = cu + offset r.
+            for (along in [0, 1]) {
+              var fixed = (along == 0 ? cv : cu) + offset * radius / 1000;
+              var axis:StockAxis = along == 0 ? X : (front ? Y : Z);
+              var ray = rayAt(stock, lattice, axis, front, fixed, level);
+              if (ray == null) continue;
+              var centre = along == 0 ? cu : cv, gapLo = Math.NEGATIVE_INFINITY, gapHi = Math.POSITIVE_INFINITY;
+              for (iv in ray.intervals) {
+                if (iv.hi <= centre) gapLo = Math.max(gapLo, iv.hi);
+                if (iv.lo >= centre) gapHi = Math.min(gapHi, iv.lo);
+              }
+              if (!Math.isFinite(gapLo) || !Math.isFinite(gapHi)) continue;
+              for (wall in [gapLo, gapHi])
+                points.push(along == 0 ? {u: wall * 1000, v: ray.fixed * 1000} : {u: ray.fixed * 1000, v: wall * 1000});
             }
-            if (!Math.isFinite(gapLo) || !Math.isFinite(gapHi)) continue;
-            for (wall in [gapLo, gapHi])
-              points.push(along == 0 ? {u: wall * 1000, v: ray.fixed * 1000} : {u: ray.fixed * 1000, v: wall * 1000});
           }
+          if (points.length < 6) throw '${f.id}: too few wall points at $m mm';
+          var circle = fit(points);
+          diameters.push(2 * circle.r);
+          centres.push({along: level * 1000, x: circle.cu, y: circle.cv});
         }
-        if (points.length < 6) throw '${f.id}: too few wall points at $m mm';
-        var circle = fit(points);
-        diameters.push(2 * circle.r);
-        centres.push({along: level * 1000, x: circle.cu, y: circle.cv});
+        out.push({feature: f.id, nominal: 2 * radius, diameters: diameters, centres: centres});
       }
-      out.push({feature: f.id, nominal: 2 * radius, diameters: diameters, centres: centres});
     }
     return out;
   }
@@ -384,7 +399,9 @@ class DrillTapHousingCut {
     // Gaussian elimination with partial pivoting.
     for (col in 0...3) {
       var pivot = col;
-      for (r in col + 1...3) if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r;
+      for (r in col + 1...3) {
+        if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r;
+      }
       var tmp = m[col];
       m[col] = m[pivot];
       m[pivot] = tmp;

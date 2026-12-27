@@ -22,7 +22,9 @@ class PneumaticGripperFeedback {
     if (couplings.length != 1 || couplings[0].leader != drive.joint) return;
     var coupling = couplings[0];
     if (drive.joint < 0 || drive.joint >= blueprint.joints.length || coupling.follower < 0
-      || coupling.follower >= blueprint.joints.length || coupling.ratio == 0) return;
+      || coupling.follower >= blueprint.joints.length || coupling.ratio == 0) {
+      return;
+    }
     var leader = blueprint.joints[drive.joint], follower = blueprint.joints[coupling.follower];
     var lower = drive.extendSign > 0;
     var target = (lower ? leader.lowerLimit : leader.upperLimit) * coupling.ratio + coupling.offset;

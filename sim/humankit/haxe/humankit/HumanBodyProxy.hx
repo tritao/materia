@@ -19,10 +19,10 @@ class HumanBodyProxy {
   }
 
   /**
-	 * The standard proxy for a rig, measured at its rest pose. Radii are
-	 * proportions of stature; capsule lengths follow the rig's bones, scaled
-	 * by description.scale like the character's visual root.
-	 */
+   * The standard proxy for a rig, measured at its rest pose. Radii are
+   * proportions of stature; capsule lengths follow the rig's bones, scaled
+   * by description.scale like the character's visual root.
+   */
   public static function standard(rest:HumanPose, description:HumanDescription):HumanBodyProxy {
     var s = description.stature;
     var capsules:Array<HumanCapsule> = [];
@@ -62,7 +62,7 @@ class HumanBodyProxy {
 
   /** Every capsule's placement for a pose, through a root transform (column-major 4x4). */
   public function place(pose:HumanPose, ?root:Array<Float>):Array<CapsulePlacement> {
-    var transform = root != null ? root : Mat4.identity();
+    var transform = root ?? Mat4.identity();
     return [for (capsule in capsules) {
       var from = transformPoint(transform, requirePosition(pose, capsule.from));
       var to = transformPoint(transform, requirePosition(pose, capsule.to));

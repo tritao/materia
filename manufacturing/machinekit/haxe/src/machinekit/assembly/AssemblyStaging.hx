@@ -22,9 +22,12 @@ class AssemblyStaging {
     for (id in ids) {
       if (freed.exists(id) || [for (part in flat.occurrences) if (part.id == id) part].length != 1)
         throw 'Staging needs a distinct existing occurrence "$id"';
-      for (joint in flat.joints) if ((joint.parent == id || joint.child == id)
-        && joint.type != AssemblyJointType.Fixed)
-        throw 'Cannot free "$id" while it owns moving joint "${joint.id}"';
+      for (joint in flat.joints) {
+        if ((joint.parent == id || joint.child == id)
+          && joint.type != AssemblyJointType.Fixed) {
+          throw 'Cannot free "$id" while it owns moving joint "${joint.id}"';
+        }
+      }
       freed.set(id, true);
     }
     // A populated subassembly may be freed from its parent while retaining
@@ -57,12 +60,16 @@ class AssemblyStaging {
     };
     var execution = new AssemblyState(flat), joints:Map<String, Bool> = [];
     for (joint in flat.joints) joints.set(joint.id, true);
-    for (coordinate in state.record().jointCoordinates) if (joints.exists(coordinate.joint))
-      execution.setJoint(coordinate.joint, coordinate.value);
+    for (coordinate in state.record().jointCoordinates) {
+      if (joints.exists(coordinate.joint))
+        execution.setJoint(coordinate.joint, coordinate.value);
+    }
     var roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
-    for (part in flat.occurrences) if (roots.exists(part.id)) {
-      var pose = poses.get(part.id);
-      if (pose != null) execution.setRootPose(part.id, pose);
+    for (part in flat.occurrences) {
+      if (roots.exists(part.id)) {
+        var pose = poses.get(part.id);
+        if (pose != null) execution.setRootPose(part.id, pose);
+      }
     }
     return {
       sheets: scene.sheets,

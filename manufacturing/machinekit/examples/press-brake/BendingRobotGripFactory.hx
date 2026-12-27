@@ -44,34 +44,47 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 
   public function reachFailures():Array<BendSequenceFailure> {
     var result:Array<BendSequenceFailure> = [];
-    for (check in checks) for (failure in check.reachFailures()) result.push(failure);
+    for (check in checks) {
+      for (failure in check.reachFailures()) result.push(failure);
+    }
     return result;
   }
 
   public function checkedApproach(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep, previous:SheetGrip,
       entry:ReadonlyArray<Float>):Null<Array<Float>> {
-    for (sample in approaches) if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.previous, previous)
-      && BendTimeModel.sameGrip(sample.next, step.grip)) return sample.q;
-    for (check in checks) if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
-      var q:Null<Array<Float>> = null;
-      try q = check.clampApproach(sheet, step, previous, entry) catch (_:materialkit.sheetmetal.SheetDiagnosis) {
-        // Cache unreachable or invalid approach transitions as null.
+    for (sample in approaches) {
+      if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.previous, previous)
+        && BendTimeModel.sameGrip(sample.next, step.grip)) {
+        return sample.q;
       }
-      approaches.push({setup: step.setup, previous: previous, next: step.grip, q: q});
-      return q;
+    }
+    for (check in checks) {
+      if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
+        var q:Null<Array<Float>> = null;
+        try q = check.clampApproach(sheet, step, previous, entry) catch (_:materialkit.sheetmetal.SheetDiagnosis) {
+          // Cache unreachable or invalid approach transitions as null.
+        }
+        approaches.push({setup: step.setup, previous: previous, next: step.grip, q: q});
+        return q;
+      }
     }
     throw "Clamp transfer has no stroke checker";
   }
 
   public function checkedClamp(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
       grip:SheetGrip):Null<ReadonlyArray<Float>> {
-    for (sample in clamps) if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.grip, grip))
-      return sample.q;
-    for (check in checks) for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge))
-      if (result is GripAccepted(_)) {
-      var q = check.clampFor(step.setup, grip, step.gauge);
-      clamps.push({setup: step.setup, grip: grip, q: q});
-      return q;
+    for (sample in clamps) {
+      if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.grip, grip))
+        return sample.q;
+    }
+    for (check in checks) {
+      for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge)) {
+        if (result is GripAccepted(_)) {
+          var q = check.clampFor(step.setup, grip, step.gauge);
+          clamps.push({setup: step.setup, grip: grip, q: q});
+          return q;
+        }
+      }
     }
     clamps.push({setup: step.setup, grip: grip, q: null});
     return null;
@@ -80,9 +93,12 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   /** A clamp-entry grip is accepted conservatively against the complete stroke before authoring a handoff. */
   public function checkedGrip(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
       grip:SheetGrip):Null<BendingReachStroke> {
-    for (check in checks) for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge))
-      if (result is GripAccepted(_)) {
-      return check.strokeFor(step.setup, grip, step.gauge);
+    for (check in checks) {
+      for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge)) {
+        if (result is GripAccepted(_)) {
+          return check.strokeFor(step.setup, grip, step.gauge);
+        }
+      }
     }
     return null;
   }

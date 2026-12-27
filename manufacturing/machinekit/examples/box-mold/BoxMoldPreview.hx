@@ -33,8 +33,10 @@ class BoxMoldPreview {
   public static function main():Void {
     var thickness = 18.0, turn = false, bedCore = false;
     for (arg in std.process.Environment.arguments()) {
-      if (arg.startsWith("--thickness=")) thickness =
-        Float.parse(arg.removePrefix("--thickness=").trim()).unwrapOr(Float.NaN);
+      if (arg.startsWith("--thickness=")) {
+        thickness =
+          Float.parse(arg.removePrefix("--thickness=").trim()).unwrapOr(Float.NaN);
+      }
       if (arg == "--quarter-turn") turn = true;
       if (arg == "--bed-core") bedCore = true;
     }

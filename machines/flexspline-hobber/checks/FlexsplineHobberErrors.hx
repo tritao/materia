@@ -6,13 +6,14 @@ import stockkit.hobbing.errors.RingCompliance;
     Runtime sync and supported blank compliance must be supplied explicitly. */
 class FlexsplineHobberErrors {
   public static function sources(machine:FlexsplineHobber,
-      radialForce:Float->Float,
+      radialForce:(Float) -> Float,
       wall:RingCompliance,
       sync:HobbingErrorSource):Array<HobbingErrorSource> {
     if (sync.id != "sync") throw "hobber budget needs an explicitly identified runtime/diagnostic sync source";
     if (Math.abs(wall.radius - (machine.spec.rootRadius() - wall.wall / 2)) > 1e-8
-      || Math.abs(wall.width - machine.spec.faceWidth) > 1e-8)
+      || Math.abs(wall.width - machine.spec.faceWidth) > 1e-8) {
       throw "wall compliance does not match blank geometry";
+    }
     var table = machine.tableSpec, arbor = machine.spindle.arbor, tool = machine.hob;
     var pivotDepth = machine.mandrel.parameterNumber("workSeat") + table.number("pivotBelowFace");
     var tablePart = "table/" + table.errorPart, encoderPart = "table/" + table.encoderPart;
@@ -25,7 +26,9 @@ class FlexsplineHobberErrors {
     var axial = HobbingErrorSource.hobAxial("spindle/arbor", arbor.parameterNumber("axialRunout"));
     var toolAxial = HobbingErrorSource.hobAxial("hob", tool.parameterNumber("axialRunout"));
     if (Math.abs(tool.design.rake) > 1e-12
-      && tool.parameterNumber("profileError") > 0) throw "assumed profile waveform supports zero rake only";
+      && tool.parameterNumber("profileError") > 0) {
+      throw "assumed profile waveform supports zero rake only";
+    }
     var sources = [
       HobbingErrorSource.workEccentricity("mandrel",
         "mandrel", machine.mandrel.eccentricity),
@@ -104,7 +107,7 @@ class FlexsplineHobberErrors {
       "Assumed non-repeating quasiperiodic bounded radial surrogate; periodic share reduced to retain total TIR; "
       + table.reason("radialNrro"), (t,
       a) -> {
-        var offset = a.offset == null ? new stockkit.hobbing.HobbingPoseOffset() : a.offset.copy();
+        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset();
         offset.workX += table.number("radialNrro") * Math.cos(a.c * 1.41421356237);
         offset.workY += table.number("radialNrro") * Math.sin(a.c * 1.41421356237);
         return new stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
@@ -112,14 +115,14 @@ class FlexsplineHobberErrors {
     sources.push(new HobbingErrorSource("table-nrro-axial",
       tablePart, "Assumed non-repeatable bounded axial sequence; " + table.reason("axialNrro"), (t,
       a) -> {
-        var offset = a.offset == null ? new stockkit.hobbing.HobbingPoseOffset() : a.offset.copy();
+        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset();
         offset.workZ += table.number("axialNrro") * Math.sin(a.c * 1.41421356237);
         return new stockkit.hobbing.HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
       }));
     sources.push(new HobbingErrorSource("table-radial-compliance",
       tablePart, "Assumed Fr/radialStiffness; " + table.reason("radialStiffness"), (t,
       a) -> {
-        var offset = a.offset == null ? new stockkit.hobbing.HobbingPoseOffset() : a.offset.copy(),
+        var offset = a.offset?.copy() ?? new stockkit.hobbing.HobbingPoseOffset(),
           d = radialForce(t) / table.number("radialStiffness");
         offset.workX += d * Math.cos(a.c);
         offset.workY -= d * Math.sin(a.c);
@@ -129,12 +132,16 @@ class FlexsplineHobberErrors {
     return [for (source in sources) {
       var basis = source.basis;
       if (source.id.startsWith("table-")
-        || source.part.startsWith("table/")) basis += "; installed rotary-axis field provenance: "
-        + materia.project.CanonicalJson.write(table.report());
-      for (member in members) if (member.id == source.part) {
-        var part = machinekit.component.EngineeringMetadata.of(member.component);
-        if (part == null) continue;
-        basis += '; part errors basis ${part.errorsBasis}; source ${part.source}';
+        || source.part.startsWith("table/")) {
+        basis += "; installed rotary-axis field provenance: "
+          + materia.project.CanonicalJson.write(table.report());
+      }
+      for (member in members) {
+        if (member.id == source.part) {
+          var part = machinekit.component.EngineeringMetadata.of(member.component);
+          if (part == null) continue;
+          basis += '; part errors basis ${part.errorsBasis}; source ${part.source}';
+        }
       }
       new HobbingErrorSource(source.id, source.part, basis, source.apply, source.warp);
     }];
@@ -142,9 +149,9 @@ class FlexsplineHobberErrors {
   /** at() is the baseline motion. Provide measured C-minus-baseline sync once,
       and an explicitly stated HB10 radial-force history / support model. */
   public static function budget(machine:FlexsplineHobber,
-      at:Float->stockkit.hobbing.HobbingAxes,
+      at:(Float) -> stockkit.hobbing.HobbingAxes,
       passes:Array<stockkit.hobbing.GashPass>,
-      radialForce:Float->Float,
+      radialForce:(Float) -> Float,
       wall:RingCompliance,
       sync:HobbingErrorSource,
       radialStep:Float = 0.005,

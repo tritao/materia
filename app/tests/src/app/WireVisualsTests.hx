@@ -21,7 +21,7 @@ class WireVisualsTests {
     if (!ok) throw message;
   }
 
-  public static function run(root:String):Void {
+  public static function run(_root:String):Void {
     checks = 0;
     var editor = new EditorScene([]), scene = editor.runtimeContentScene(), revision = editor.revision;
     var initial = scene.snapshot(), initialCount = initial.nodeCount();
@@ -110,7 +110,11 @@ class WireVisualsTests {
     var initial = scene.snapshot(), count = initial.nodeCount();
     initial.dispose();
     var positions:Array<Float> = [];
-    for (z in [0.03, 0.04]) for (y in [0.02, 0.04]) for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
+    for (z in [0.03, 0.04]) {
+      for (y in [0.02, 0.04]) {
+        for (x in [0.01, 0.02]) positions = positions.concat([x, y, z]);
+      }
+    }
     var source:StockSource = {
       occurrence: "material-view-test",
       minimum: [0.01, 0.02, 0.03],
@@ -239,7 +243,11 @@ class WireVisualsTests {
 
   static function deviationView():Void {
     var positions:Array<Float> = [];
-    for (z in [0.032, 0.038]) for (y in [0.029, 0.031]) for (x in [0.01, 0.14]) positions = positions.concat([x, y, z]);
+    for (z in [0.032, 0.038]) {
+      for (y in [0.029, 0.031]) {
+        for (x in [0.01, 0.14]) positions = positions.concat([x, y, z]);
+      }
+    }
     var indices = [
       0,
       2,
@@ -337,7 +345,7 @@ class WireVisualsTests {
     check(maxX < 0.001, "float vertices retain small guide deflection in a centred frame at a large world origin");
     for (i in 0...geometry.triangleCount()) {
       var ids = [for (j in 0...3) geometry.indexAt(i * 3 + j)];
-      var p = [for (id in ids)[for (axis in 0...3) positions.bytes.getFloat(id * 12 + axis * 4)]];
+      var p = [for (id in ids) [for (axis in 0...3) positions.bytes.getFloat(id * 12 + axis * 4)]];
       var a = [for (axis in 0...3) p[1][axis] - p[0][axis]], b = [for (axis in 0...3) p[2][axis] - p[0][axis]];
       var n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], facing = 0.0;
       for (axis in 0...3) facing += n[axis] * normals.bytes.getFloat(ids[0] * 12 + axis * 4);

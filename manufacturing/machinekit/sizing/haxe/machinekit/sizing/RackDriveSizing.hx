@@ -55,28 +55,34 @@ class RackDriveSizing {
     };
   }
   /** Two equally loaded straight belt spans: k_theta = 2 EA R_driven² / span.
-     * EA is N, span and driven pitch radius are metres; result is travel m/N.
-     */
+   * EA is N, span and driven pitch radius are metres; result is travel m/N.
+   */
   public static function beltCompliance(radiusM:Float, drivenRadiusM:Float, spanM:Float, axialRigidityN:Float):Float {
     for (value in [radiusM, drivenRadiusM,
-      spanM, axialRigidityN]) if (!Math.isFinite(value) || value <= 0) throw "Invalid reduction belt span";
+      spanM, axialRigidityN]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Invalid reduction belt span";
+    }
     return radiusM * radiusM * spanM / (2 * axialRigidityN * drivenRadiusM * drivenRadiusM);
   }
   /** Conservative one-tooth Lewis bending and Hertz line-contact screens.
-     * Geometry factor uses virtual tooth count; no credit for overlap/contact ratio.
-     * Steel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa.
-     */
+   * Geometry factor uses virtual tooth count; no credit for overlap/contact ratio.
+   * Steel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa.
+   */
   public static function strength(pinion:HelicalPinion,
       tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength {
     if (!Math.isFinite(tangentialN)
-      || tangentialN < 0 || !Math.isFinite(loadFactor) || loadFactor < 1) throw "Invalid tooth load";
+      || tangentialN < 0 || !Math.isFinite(loadFactor) || loadFactor < 1) {
+      throw "Invalid tooth load";
+    }
     if (!Math.isFinite(preloadN) || preloadN < 0) throw "Invalid tooth preload";
     var beta = pinion.n("helixAngle"), normal = pinion.n("pressureAngle"), angle = pinion.transversePressureAngle();
     var z = pinion.parameterCount("teeth") / Math.pow(Math.cos(beta), 3);
     var lewis = Math.PI * (0.154 - 0.912 / z), width = pinion.n("faceWidth"), moduleSize = pinion.n("normalModule");
     // The empirical Lewis factor here is valid only for the assumed 20-degree full-depth system.
     if (Math.abs(normal - 20 * Math.PI / 180) > 1e-8
-      || lewis <= 0) throw "Lewis screen supports 20 degree full-depth teeth";
+      || lewis <= 0) {
+      throw "Lewis screen supports 20 degree full-depth teeth";
+    }
     var drivenNormal = tangentialN / (Math.cos(angle) * Math.cos(beta));
     // With radial preload and closed opposing flanks, N+/- satisfy radial
     // equilibrium and their tangential difference transmits the drive force.

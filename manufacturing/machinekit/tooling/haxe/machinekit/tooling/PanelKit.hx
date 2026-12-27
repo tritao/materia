@@ -17,18 +17,23 @@ class PanelKit {
   public static function presentation(plan:PanelAssemblyRecord,
       definition:materia.assembly.AssemblyDefinition):materia.presentation.AssemblyPresentation {
     PanelAssemblyPlan.validate(plan);
-    var low = new Vector(1e30, 1e30, 1e30), high = new Vector(-1e30, -1e30, -1e30);
+    var low = new Vector(Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY),
+      high = new Vector(Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY);
     for (m in plan.members) {
       var b = CastingProfileGeometry.bounds(PanelContours.outside(m.panel));
       for (x in [b.x,
-        b.x + b.width]) for (y in [b.y, b.y + b.height]) for (z in [0.0, m.panel.stock.measuredThickness]) {
-        var p = F.transformPoint(m.pose, x, y, z);
-        low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
-        high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+        b.x + b.width]) {
+        for (y in [b.y, b.y + b.height]) {
+          for (z in [0.0, m.panel.stock.measuredThickness]) {
+            var p = F.transformPoint(m.pose, x, y, z);
+            low = new Vector(Math.min(low.x, p.x), Math.min(low.y, p.y), Math.min(low.z, p.z));
+            high = new Vector(Math.max(high.x, p.x), Math.max(high.y, p.y), Math.max(high.z, p.z));
+          }
+        }
       }
     }
     var separation = high.subtract(low).length() + 1;
-    var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
+    var offsets = new Map<String, AssemblyVector>();
     for (i in 0...plan.members.length) {
       var m = plan.members[i], d = (i + 1) * separation;
       offsets.set(m.panel.id, new AssemblyVector(m.withdrawal.x * d, m.withdrawal.y * d, m.withdrawal.z * d));
@@ -43,12 +48,18 @@ class PanelKit {
     var assembly = new MachineAssembly();
     assembly.group("Panels");
     if (finishedComponents != null) {
-      for (id in finishedComponents.keys()) if (plan.members.filter(member -> member.panel.id
-        == id).length != 1) throw "Unknown finished panel component: " + id;
+      for (id in finishedComponents.keys()) {
+        if (plan.members.count(member -> member.panel.id
+          == id) != 1) {
+          throw "Unknown finished panel component: " + id;
+        }
+      }
     }
     for (m in plan.members) {
       var component:machinekit.component.MachineComponent;
-      if (finishedComponents == null) component = ToolingPanel.fromPlan(m.panel, material);
+      if (finishedComponents == null) {
+        component = ToolingPanel.fromPlan(m.panel, material);
+      }
       else {
         var found = finishedComponents.get(m.panel.id);
         if (found == null) throw "Missing finished panel component: " + m.panel.id;
@@ -108,7 +119,9 @@ class PanelKit {
       contactVolumeToleranceMm3:Float = 1e-5):Void {
     PanelAssemblyPlan.validate(plan);
     if (accesses == null || accesses.length > 128 || !Math.isFinite(contactVolumeToleranceMm3)
-      || contactVolumeToleranceMm3 < 0) throw "Invalid tool access records";
+      || contactVolumeToleranceMm3 < 0) {
+      throw "Invalid tool access records";
+    }
     for (m in plan.members) {
       var world = placedPanel(m.panel, m.pose);
       defer world.close();

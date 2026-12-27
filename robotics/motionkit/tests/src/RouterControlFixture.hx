@@ -36,20 +36,27 @@ class RouterControlFixture {
     placement = new RouterControlPlacement(std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
     var control = raw.field("control");
     if (raw.string("backend") != "affine" || raw.string("entry") != "rapid-x" || (control != null
-      && control != std.json.JsonValue.Null)) throw "Curved runner requires a nominal affine rapid-entry configuration";
+      && control != std.json.JsonValue.Null)) {
+      throw "Curved runner requires a nominal affine rapid-entry configuration";
+    }
     jerkSource = text(raw, "jerkSource");
     jerks = [number(raw, "jerkX"), number(raw, "jerkY"), number(raw, "jerkZ")];
     driveSource = text(raw, "driveSource");
     driveJerks = [number(raw, "driveJerkX"), number(raw, "driveJerkY"), number(raw, "driveJerkZ")];
-    for (value in driveJerks) if (value <= 0) throw "Curved runner needs explicit positive drive jerk assumptions";
+    for (value in driveJerks) {
+      if (value <= 0) throw "Curved runner needs explicit positive drive jerk assumptions";
+    }
     var shape = raw.object("shaping"), clock = raw.object("clockAdmission");
     shapeKind = text(shape, "kind");
     frequencyHz = number(shape, "frequencyHz");
     dampingRatio = number(shape, "dampingRatio");
     accelerationStep = number(clock, "accelerationStepMPerS2");
     clockAdmissionSource = text(clock, "source");
-    if (shapeKind != "none" && shapeKind != "zv" && shapeKind != "zvd" || accelerationStep <= 0 || shapeKind == "none"
-      && (frequencyHz != 0 || dampingRatio != 0)) throw "Invalid curved runner shaping/clock configuration";
+    if ((shapeKind != "none" && shapeKind != "zv" && shapeKind != "zvd") || accelerationStep <= 0
+      || (shapeKind == "none"
+      && (frequencyHz != 0 || dampingRatio != 0))) {
+      throw "Invalid curved runner shaping/clock configuration";
+    }
   }
 
   public function blueprint():MotionSystemBlueprint {
@@ -93,13 +100,13 @@ class RouterControlFixture {
   }
 
   static function number(raw:Null<JsonObject>, name:String):Float {
-    var value = raw == null ? null : raw.number(name);
+    var value = raw?.number(name);
     if (value == null) throw 'Missing numeric curved runner field $name';
     if (!Math.isFinite(value)) throw 'Non-finite curved runner field $name';
     return value;
   }
   static function text(raw:Null<JsonObject>, name:String):String {
-    var value = raw == null ? null : raw.string(name);
+    var value = raw?.string(name);
     if (value == null) throw 'Missing text curved runner field $name';
     if (value.trim() == "") throw 'Empty curved runner field $name';
     return value;

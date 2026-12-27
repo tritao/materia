@@ -37,8 +37,10 @@ class PressCollisionGeometry {
   public static function tools(press:PressGeometry,
       ramTravel:Float, maximumError:Float = 0.01):Array<PressCollisionBody> {
     travel(ramTravel, press.ramTravel, "ram");
-    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis("press.collision-error",
-      "Tool collision error must be finite positive mm");
+    if (!Math.isFinite(maximumError) || maximumError <= 0) {
+      throw new SheetDiagnosis("press.collision-error",
+        "Tool collision error must be finite positive mm");
+    }
     var result:Array<PressCollisionBody> = [];
     for (station in press.installedTools.stations()) {
       var contact = press.station(station.id), offset = station.offset - press.bedLength / 2;
@@ -132,8 +134,10 @@ class PressCollisionGeometry {
   }
   static function travel(value:Float, range:PressTravel, member:String):Void {
     if (!Math.isFinite(value) || value < range.lower - 1e-8
-      || value > range.upper + 1e-8) throw new SheetDiagnosis("press.collision-travel",
-      "Collision pose exceeds nominal travel",
-      [member]);
+      || value > range.upper + 1e-8) {
+      throw new SheetDiagnosis("press.collision-travel",
+        "Collision pose exceeds nominal travel",
+        [member]);
+    }
   }
 }

@@ -23,25 +23,27 @@ typedef SocketExteriorStudy = {
 
 /** Catalogue variants create the ordinary insert component, not another component family. */
 class FixingSockets {
-  public static inline var PFEIFER_REFERENCE = "05.250.064.040";
-  public static inline var PFEIFER_REVISION = "sha256:8cc485b6908661ee4b21f9079ec052cff06361a94b47bb6994a5d57ba6cd1e98";
-  public static inline var PFEIFER_DOCUMENT = "https://www.pfeifer.info/out/assets/PFEIFER_SOCKET-CRIMPED-END_PPEN.PDF";
+  public static inline final PFEIFER_REFERENCE = "05.250.064.040";
+  public static inline final PFEIFER_REVISION =
+    "sha256:8cc485b6908661ee4b21f9079ec052cff06361a94b47bb6994a5d57ba6cd1e98";
+  public static inline final PFEIFER_DOCUMENT =
+    "https://www.pfeifer.info/out/assets/PFEIFER_SOCKET-CRIMPED-END_PPEN.PDF";
   /** PFEIFER fixing socket, crimped end: M6 x 40, a=25, e=6; grade 1.4571.
-	 * Catalogue concrete capacity is not mineral-cast anchorage evidence.
-	 */
-  public static inline var LENGTH = 40.0;
-  public static inline var BORE_DEPTH = 25.0;
-  public static inline var THREAD_LENGTH = 6.0;
-  public static inline var POLICY = "pfeifer-05.250.064.040-fixing-study-v1";
+   * Catalogue concrete capacity is not mineral-cast anchorage evidence.
+   */
+  public static inline final LENGTH = 40.0;
+  public static inline final BORE_DEPTH = 25.0;
+  public static inline final THREAD_LENGTH = 6.0;
+  public static inline final POLICY = "pfeifer-05.250.064.040-fixing-study-v1";
   /** In-house study rules: one pitch at the blind bottom; >=0.8 mm sleeve
-	 * ligament and >=0.5 mm closed-end material to avoid a resin path. They screen
-	 * geometry only, not strength. The unverified exterior cannot qualify them.
-	 */
-  public static inline var TIP_GAP_PITCHES = 1.0;
-  public static inline var MINIMUM_SLEEVE_WALL = 0.8;
-  public static inline var MINIMUM_CLOSED_END = 0.5;
+   * ligament and >=0.5 mm closed-end material to avoid a resin path. They screen
+   * geometry only, not strength. The unverified exterior cannot qualify them.
+   */
+  public static inline final TIP_GAP_PITCHES = 1.0;
+  public static inline final MINIMUM_SLEEVE_WALL = 0.8;
+  public static inline final MINIMUM_CLOSED_END = 0.5;
   /** In-house machining separation, independently of ISO 273 bolt clearance. */
-  public static inline var FEATURE_SEPARATION_DIAMETERS = 0.1;
+  public static inline final FEATURE_SEPARATION_DIAMETERS = 0.1;
 
   public static function pfeiferStudy(exterior:SocketExteriorStudy, positionToleranceMm:Float):CastInsert {
     var choice = InsertHoles.metricThread(FastenerThreads.coarse(6).mating());

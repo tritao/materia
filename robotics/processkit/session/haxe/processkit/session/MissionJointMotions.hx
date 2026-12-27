@@ -73,12 +73,14 @@ internal class MissionJointMotions {
 
   /** Disposes the native collision worlds owned by cached joint-motion planners. */
   public function clear():Void {
-    for (name in jointMotions.keys()) {
-      var cached = jointMotions.get(name);
+    for (name => value in jointMotions) {
+      var cached = value;
       if (cached == null) continue;
       if (cached.motion.shutdownPlanning()
-        != 0) throw 'Joint-motion planner "$name" did not stop before collision-world teardown';
-      if (cached.space != null) cached.space.dispose();
+        != 0) {
+        throw 'Joint-motion planner "$name" did not stop before collision-world teardown';
+      }
+      cached.space?.dispose();
     }
     jointMotions = new Map<String, CachedJointMotion>();
   }
@@ -139,13 +141,15 @@ internal class MissionJointMotions {
       revision.modelRevision) != 0 || Int64.compare(cached.motion.compiler.limits.calibrationRevision,
       revision.calibrationRevision) != 0)) {
       if (cached.motion.shutdownPlanning()
-        != 0) throw 'Joint-motion planner "$name" did not stop before updating its reference';
+        != 0) {
+        throw 'Joint-motion planner "$name" did not stop before updating its reference';
+      }
       cached.motion.reset();
-      if (cached.space != null) cached.space.dispose();
+      cached.space?.dispose();
       jointMotions.remove(name);
       cached = null;
     }
-    var motion = cached == null ? null : cached.motion;
+    var motion = cached?.motion;
     if (motion == null) {
       var limits = new ValidationLimits(count, revision.modelRevision, revision.calibrationRevision);
       var velocities:Array<Float> = [];
@@ -184,8 +188,10 @@ internal class MissionJointMotions {
     }
     if (cached == null) throw "Joint-motion cache was not created";
     if (motion.shutdownPlanning()
-      != 0) throw 'Joint-motion planner "$name" did not stop before replacing its collision world';
-    if (cached.space != null) cached.space.dispose();
+      != 0) {
+      throw 'Joint-motion planner "$name" did not stop before replacing its collision world';
+    }
+    cached.space?.dispose();
     cached.space = null;
     motion.reset();
     var reference = startingJointPositions(motion, indices);
@@ -233,11 +239,15 @@ internal class MissionJointMotions {
           var tolerance = 1e-12 * Math.max(1.0, Math.max(Math.abs(limits.lower), Math.abs(limits.upper)));
           if (requested < limits.lower) {
             if (limits.lower - requested
-              > tolerance) throw 'Joint "${target.joint}" target $requested is below its limit ${limits.lower}';
+              > tolerance) {
+              throw 'Joint "${target.joint}" target $requested is below its limit ${limits.lower}';
+            }
             requested = limits.lower;
           } else if (requested > limits.upper) {
             if (requested - limits.upper
-              > tolerance) throw 'Joint "${target.joint}" target $requested is above its limit ${limits.upper}';
+              > tolerance) {
+              throw 'Joint "${target.joint}" target $requested is above its limit ${limits.upper}';
+            }
             requested = limits.upper;
           }
         }

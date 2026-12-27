@@ -28,10 +28,10 @@ class PanelNativeTests {
 
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-4, '$label: $a vs $b');
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
-    check(message.indexOf(expected) >= 0 && message.length > 0, 'Expected $expected, got $message');
+    check(message.contains(expected) && message.length > 0, 'Expected $expected, got $message');
   }
 
   public static function run():Void {
@@ -71,13 +71,17 @@ class PanelNativeTests {
         var component = ToolingPanel.fromPlan(p), solid = component.geometry();
         check(solid.valid() && solid.solidCount() == 1, "connected valid panel solid");
         var expected = 0.0;
-        for (op in p.operations) expected += (op.kind
-          == OutsideProfile ? 1 : -1) * CastingProfileGeometry.area(PanelContours.operation(op)) * op.depth;
+        for (op in p.operations) {
+          expected += (op.kind
+            == OutsideProfile ? 1 : -1) * CastingProfileGeometry.area(PanelContours.operation(op)) * op.depth;
+        }
         near(solid.volume(), expected, "CAD uses exact operation areas and depths");
         solid.close();
         var drawing = PanelDrawing.drawing(p), curveCount = 0;
-        for (e in drawing.entities()) if (e is Curve(_, _)) {
-          curveCount++;
+        for (e in drawing.entities()) {
+          if (e is Curve(_, _)) {
+            curveCount++;
+          }
         }
         var expectedCount = 0;
         for (op in p.operations) expectedCount += PanelContours.operation(op).length;
@@ -85,11 +89,12 @@ class PanelNativeTests {
         var svg = Svg.write(drawing), dxf = Dxf.write(drawing);
         for (op in p.operations) {
           var layer = (op.kind:String).toUpperCase().split("-").join("_");
-          check(svg.indexOf('id="' + layer + '"') >= 0 && dxf.indexOf(layer) >= 0, "SVG/DXF operation layer");
+          check(svg.contains('id="' + layer + '"') && dxf.contains(layer), "SVG/DXF operation layer");
         }
-        if (p.operations.filter(o -> o.contour.filter(s -> s.kind == "arc").length > 0).length > 0)
-          check(svg.indexOf("<path") >= 0 && dxf.indexOf("ARC") >= 0,
+        if (p.operations.any(o -> o.contour.any(s -> s.kind == "arc"))) {
+          check(svg.contains("<path") && dxf.contains("ARC"),
             "exact arcs in both existing writers");
+        }
         var recipe = component.componentType();
         if (recipe == null) throw "Missing panel recipe";
         var rebuilt = machinekit.tooling.ToolingComponents.registry().byId(recipe.id).create(component.values());
@@ -221,7 +226,7 @@ class PanelNativeTests {
       {id: "A", part: a, direction: Vector.X()},
       {id: "B", part: b, direction: Vector.Z()}
     ]);
-    check(report.blocking.filter(e -> e.movingId == "A" && e.blockerId == "B").length == 1,
+    check(report.blocking.count(e -> e.movingId == "A" && e.blockerId == "B") == 1,
       "swept volume catches middle obstacle");
     var endB = b.translated(new Vector(-report.travelMm, 0, 0)), endHit = endB.intersect(a);
     near(endHit.volume(), 0, "both trapped-case endpoints are clear");
@@ -249,7 +254,7 @@ class PanelNativeTests {
     pin.close();
     tube.close();
     var baseReversed = PanelAssemblyPlan.pair(keyed), baseFlip = F.turnY(Math.PI);
-    var flip:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(280, baseFlip.y, stock.measuredThickness,
+    var flip:AssemblyFrame = new AssemblyFrame(280, baseFlip.y, stock.measuredThickness,
       baseFlip.qx, baseFlip.qy, baseFlip.qz, baseFlip.qw);
     var revM1 = baseReversed.members[1];
     var revMembers = baseReversed.members.copy();
@@ -310,7 +315,7 @@ class PanelNativeTests {
       var couponShape = ToolingPanel.fromPlan(p).geometry();
       check(couponShape.valid(), "coupon CAD");
       couponShape.close();
-      check(Dxf.write(PanelDrawing.drawing(p)).indexOf("ARC") >= 0, "coupon DXF retains relief arcs");
+      check(Dxf.write(PanelDrawing.drawing(p)).contains("ARC"), "coupon DXF retains relief arcs");
     }
     println('PanelNativeTests: $count assertions passed');
   }

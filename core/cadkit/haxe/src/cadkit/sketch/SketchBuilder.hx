@@ -3,20 +3,20 @@ package cadkit.sketch;
 import cadkit.modeling.Plane;
 
 /**
-	Code-first authoring of a constrained sketch. Points, entities and
-	constraints get ids automatically (`p0`, `line1`, `distance2`…) unless one is passed, and every method
-	returns the id it made, so a sketch reads as a drawing:
+  Code-first authoring of a constrained sketch. Points, entities and
+  constraints get ids automatically (`p0`, `line1`, `distance2`…) unless one is passed, and every method
+  returns the id it made, so a sketch reads as a drawing:
 
-		var s = new SketchBuilder();
-		var a = s.point(0, 0), b = s.point(40, 1), c = s.point(41, 20), d = s.point(-1, 19);
-		var bottom = s.line(a, b), right = s.line(b, c), top = s.line(c, d), left = s.line(d, a);
-		s.fix(a).horizontal(bottom).horizontal(top).vertical(right).vertical(left);
-		s.length(bottom, 40, "width").length(right, 20, "height");
-		var sketch = s.sketch();
+    var s = new SketchBuilder();
+    var a = s.point(0, 0), b = s.point(40, 1), c = s.point(41, 20), d = s.point(-1, 19);
+    var bottom = s.line(a, b), right = s.line(b, c), top = s.line(c, d), left = s.line(d, a);
+    s.fix(a).horizontal(bottom).horizontal(top).vertical(right).vertical(left);
+    s.length(bottom, 40, "width").length(right, 20, "height");
+    var sketch = s.sketch();
 
-	Dimension methods (`length`, `distance`, `radius`, `angle`) take an optional name, the constraint's id, to
-	bind it to a named parameter in `DocumentBuilder.constrainedSketch`. Constraint methods return the builder.
-*/
+  Dimension methods (`length`, `distance`, `radius`, `angle`) take an optional name, the constraint's id, to
+  bind it to a named parameter in `DocumentBuilder.constrainedSketch`. Constraint methods return the builder.
+ */
 class SketchBuilder {
   private final result:ConstrainedSketch;
   private var counter:Int = 0;
@@ -30,7 +30,7 @@ class SketchBuilder {
     return result.copy();
 
   private function next(kind:String, given:Null<String>):String
-    return given != null ? given : kind + counter++;
+    return given ?? kind + counter++;
 
   // ---- Geometry -------------------------------------------------------------------------------------------
 
@@ -62,9 +62,9 @@ class SketchBuilder {
   }
 
   /**
-		An arc about `center` by angles, with its end points made for it (`<arc>.start`, `<arc>.end`): their
-		ids are `startPoint` and `endPoint` of the returned arc, i.e. `<id>.start` and `<id>.end`.
-	*/
+    An arc about `center` by angles, with its end points made for it (`<arc>.start`, `<arc>.end`): their
+    ids are `startPoint` and `endPoint` of the returned arc, i.e. `<id>.start` and `<id>.end`.
+   */
   public function arcByAngles(center:String, radius:Float, startAngle:Float, endAngle:Float, clockwise:Bool = false,
       ?id:String,
       construction:Bool = false):String {
@@ -134,14 +134,15 @@ class SketchBuilder {
     return add(SketchConstraint.pointSymmetric(next("pointSymmetric", id), first, second, center));
 
   /**
-		Holds a whole entity where it is: every one of its points fixed, and a circle's or arc's radius too
-		(as a dimension, so it can be named and edited).
-	*/
+    Holds a whole entity where it is: every one of its points fixed, and a circle's or arc's radius too
+    (as a dimension, so it can be named and edited).
+   */
   public function block(entity:String, ?id:String):SketchBuilder {
     var found:Null<SketchEntity> = null;
-    for (candidate in result.entities())
+    for (candidate in result.entities()) {
       if (candidate.id == entity)
         found = candidate;
+    }
     if (found == null)
       throw "unknown sketch entity: " + entity;
     for (pointId in found.pointIds())
@@ -176,9 +177,10 @@ class SketchBuilder {
 
   /** A line's length. */
   public function length(line:String, value:Float, ?id:String):SketchBuilder {
-    for (entity in result.entities())
+    for (entity in result.entities()) {
       if (entity.id == line && entity.second != null)
         return distance(entity.first, entity.second, value, id);
+    }
     throw "unknown sketch line: " + line;
   }
 

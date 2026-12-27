@@ -18,7 +18,7 @@ class InsertManufacturingTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
     check(error.contains(expected), 'Expected "$expected", got "$error"');
@@ -27,11 +27,11 @@ class InsertManufacturingTests {
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>, ?inspections:Array<InsertInspection>,
       ?processReference:materia.casting.CastingInput.CastingTextInput):InsertManufacturing return {
         material: d.material,
-        blank: blank == null ? d.blank : blank,
-        holeRoutes: holeRoutes == null ? d.holeRoutes : holeRoutes,
+        blank: blank ?? d.blank,
+        holeRoutes: holeRoutes ?? d.holeRoutes,
         mountingRequirements: d.mountingRequirements,
-        inspections: inspections == null ? d.inspections : inspections,
-        processReference: processReference == null ? d.processReference : processReference
+        inspections: inspections ?? d.inspections,
+        processReference: processReference ?? d.processReference
       };
   static function withInsert(insert:CastingToolingInsert, ?origin:materia.casting.InsertOrigin,
       ?interfaces:Array<materia.casting.InterfaceRequirement>):CastingToolingInsert return {
@@ -39,8 +39,8 @@ class InsertManufacturingTests {
         body: insert.body,
         holes: insert.holes,
         anchorage: insert.anchorage,
-        origin: origin == null ? insert.origin : origin,
-        interfaces: interfaces == null ? insert.interfaces : interfaces,
+        origin: origin ?? insert.origin,
+        interfaces: interfaces ?? insert.interfaces,
         material: insert.material,
         pose: insert.pose,
         role: insert.role,
@@ -167,9 +167,9 @@ class InsertManufacturingTests {
       finish: materia.casting.InsertSpec.InsertFinish.AsSupplied
     };
     var pending = InsertManufacturingPlan.build(insert);
-    check(pending.operations.filter(op -> op.kind == Drill || op.kind == TransferDrill).length == 0,
+    check(!pending.operations.any(op -> op.kind == Drill || op.kind == TransferDrill),
       "unassigned source hole generates no guessed drilling operation");
-    check(pending.validation.filter(v -> v.status == Pending && v.message.contains("hole route fixing")).length
+    check(pending.validation.count(v -> v.status == Pending && v.message.contains("hole route fixing"))
       == 1,
       "missing hole route blocks manufacturing readiness with source hole ID");
     draft = withDraft(draft, null, [{holeId: "missing", route: InsertHoleRoute.BeforeCasting}]);
@@ -178,14 +178,14 @@ class InsertManufacturingTests {
     draft.inspections.push(HolePosition("fixing", 0.05));
     insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
     var before = InsertManufacturingPlan.build(insert);
-    check(before.operations.filter(op -> op.kind == Drill && op.stage == InsertOperationStage.BeforeCasting).length
+    check(before.operations.count(op -> op.kind == Drill && op.stage == InsertOperationStage.BeforeCasting)
       == 1,
       "declared pre-cast source hole receives one drilling operation");
-    check(before.validation.filter(v -> v.rule == "fabrication.insert.plan.synthetic-seat" && v.status == Pass).length
+    check(before.validation.count(v -> v.rule == "fabrication.insert.plan.synthetic-seat" && v.status == Pass)
       == 1,
       "declared process and inspection limits clear the plan check");
-    check(before.validation.filter(v -> v.rule == "fabrication.insert.inspection.synthetic-seat"
-      && v.status == Pending).length == 1,
+    check(before.validation.count(v -> v.rule == "fabrication.insert.inspection.synthetic-seat"
+      && v.status == Pending) == 1,
       "an inspection plan never becomes a physical inspection result");
     draft = withDraft(draft, null, [{holeId: "fixing", route: InsertHoleRoute.TransferAfterCasting}]);
     insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
@@ -206,14 +206,14 @@ class InsertManufacturingTests {
       },
       materia.casting.InsertStages.InsertStage.Service).length == 1,
       "one source pattern produces the correct pre-cast and service hole sets");
-    check(after.operations.filter(op -> op.kind == TransferDrill
-      && op.stage == InsertOperationStage.AfterCasting).length == 1,
+    check(after.operations.count(op -> op.kind == TransferDrill
+      && op.stage == InsertOperationStage.AfterCasting) == 1,
       "transfer route moves the hole operation after casting");
-    check(after.validation.filter(v -> v.rule == "fabrication.insert.hole-geometry.synthetic-seat"
-      && v.status == Pass).length == 1,
+    check(after.validation.count(v -> v.rule == "fabrication.insert.hole-geometry.synthetic-seat"
+      && v.status == Pass) == 1,
       "resolved source routes produce distinct pre-cast and service hole sets");
-    check(after.inspectionRequirements.filter(row -> row.kind == InsertInspectionKind.HolePosition
-      && row.stage == InsertInspectionStage.AfterCasting && row.declared && row.toleranceMm == 0.05).length == 1,
+    check(after.inspectionRequirements.count(row -> row.kind == InsertInspectionKind.HolePosition
+      && row.stage == InsertInspectionStage.AfterCasting && row.declared && row.toleranceMm == 0.05) == 1,
       "inspection schedule follows the declared hole route and tolerance");
     insert = withInsert(insert, null, [{
       id: "ground-face",
@@ -233,20 +233,20 @@ class InsertManufacturingTests {
       if (finishing.operations[index].kind == TransferDrill) transfer = index;
     }
     check(grind >= 0 && transfer > grind, "finishing precedes transfer drilling through an aligned bought part");
-    check(finishing.validation.filter(v -> v.rule == "fabrication.insert.finish-geometry.synthetic-seat"
-      && v.status == Pass).length == 1,
+    check(finishing.validation.count(v -> v.rule == "fabrication.insert.finish-geometry.synthetic-seat"
+      && v.status == Pass) == 1,
       "finished steel geometry and service drilling share the source stock realization");
     check(finishing.operations[finishing.operations.length - 1].kind == Inspect
       && finishing.operations[finishing.operations.length - 1].stage == InsertOperationStage.AfterCasting,
       "post-cast work ends with inspection");
-    check(finishing.inspectionRequirements.filter(row -> row.kind == InsertInspectionKind.FaceFlatness
-      && !row.declared && row.toleranceMm == null).length == 1,
+    check(finishing.inspectionRequirements.count(row -> row.kind == InsertInspectionKind.FaceFlatness
+      && !row.declared && row.toleranceMm == null) == 1,
       "missing pre-cast face-flatness specification is visible without a placeholder limit");
     draft = withDraft(draft, Stock("finished-size-only", Box(40, 30, 19), F.identity()));
     insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
-    check(InsertManufacturingPlan.build(insert).validation.filter(v -> v.rule
+    check(InsertManufacturingPlan.build(insert).validation.count(v -> v.rule
       == "fabrication.insert.blank.synthetic-seat"
-      && v.status == Fail).length == 1,
+      && v.status == Fail) == 1,
       "stock must contain the raw insert's finishing layer, not only the finished dimensions");
     draft = withDraft(draft, Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity()));
     draft.inspections.push(ThreadGauge("fixing"));

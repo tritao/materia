@@ -59,16 +59,18 @@ import materia.assembly.AssemblyFrames;
     model.mate("slide-moving", "prismatic", "base", "mount", "slide", "mount");
     model.mate("tool-fixed", "fixed", "slide", "mount", "tool", "mount");
     var result = model.definition("visibility-test");
-    for (occurrence in result.occurrences) occurrence.includePath = switch occurrence.id {
-      case "base", "cover", "bracket":
-        "machine";
-      case "slide":
-        "machine/slide";
-      case "tool":
-        "machine/slide/tooling";
-      default:
-        null;
-    };
+    for (occurrence in result.occurrences) {
+      occurrence.includePath = switch occurrence.id {
+        case "base", "cover", "bracket":
+          "machine";
+        case "slide":
+          "machine/slide";
+        case "tool":
+          "machine/slide/tooling";
+        default:
+          null;
+      };
+    }
     return result;
   }
   public static function main():Int {
@@ -76,7 +78,7 @@ import materia.assembly.AssemblyFrames;
     assemblyGrouping();
     ownershipSemantics();
     legacyVisibility();
-    if (std.process.Environment.arguments().indexOf("--regressions") >= 0) {
+    if (std.process.Environment.arguments().contains("--regressions")) {
       if (SceneAtomicityTests.main() != 0) return 1;
       SceneDocumentTests.run();
       if (ProjectDocumentTests.main() != 0) return 1;
@@ -86,22 +88,24 @@ import materia.assembly.AssemblyFrames;
   }
   static function assemblyGrouping():Void {
     var scene = new EditorScene(data()), authored = definition();
-    for (occurrence in authored.occurrences) occurrence.includePath = switch occurrence.id {
-      case "base", "other":
-        "tables/infeed/upper-frame";
-      case "cover", "bracket":
-        "tables/infeed/worktop";
-      default:
-        null;
-    };
+    for (occurrence in authored.occurrences) {
+      occurrence.includePath = switch occurrence.id {
+        case "base", "other":
+          "tables/infeed/upper-frame";
+        case "cover", "bracket":
+          "tables/infeed/worktop";
+        default:
+          null;
+      };
+    }
     var tree = new EditorSceneTree(scene, authored);
     var tables = tree.assemblyKey("tables"), infeed = tree.assemblyKey("tables/infeed");
     check(tree.childCount(tables) == 1 && tree.childKeyAt(tables, 0) == infeed,
       "authored assembly ownership nests root groups");
     check(tree.visibilityMembers(tables).length == 4, "assembly visibility follows ownership independent of joints");
     scene.select("project:bracket");
-    check(tree.selectionPath().indexOf(tables) >= 0
-      && tree.selectionPath().indexOf(tree.assemblyKey("tables/infeed/worktop")) >= 0,
+    check(tree.selectionPath().contains(tables)
+      && tree.selectionPath().contains(tree.assemblyKey("tables/infeed/worktop")),
       "selection reveals assembly and connection ancestors");
     tree.toggleVisibility(tables);
     check(scene.isVisible("project:tool") && !scene.isVisible("project:other"),
@@ -154,9 +158,11 @@ import materia.assembly.AssemblyFrames;
       var scene = new EditorScene(records);
       defer scene.dispose();
       var physics = scene.environmentRevision, tree = new EditorSceneTree(scene, definition());
-      for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) check(scene.isVisible("project:" + id)
-        == (saved.hidden.indexOf(id) < 0),
-        "legacy mask resolves old membership: " + saved.key + " / " + id);
+      for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) {
+        check(scene.isVisible("project:" + id)
+          == (!saved.hidden.contains(id)),
+          "legacy mask resolves old membership: " + saved.key + " / " + id);
+      }
       check(!scene.document.isDirty && scene.environmentRevision == physics,
         "migration leaves history and physics unchanged");
       tree.showAll();
@@ -196,7 +202,7 @@ import materia.assembly.AssemblyFrames;
     check(tree.visibilityMembers(moves).join(",") == "project:slide,project:tool",
       "moves-with contains descendants in other groups");
     check(tree.itemName(moves) == "Moves: slide-moving", "a joint's set leads with a short prefix");
-    check(tree.visibilityChildren(tree.setKey("all")).indexOf(fasteners) >= 0, "Sets section lists derived sets");
+    check(tree.visibilityChildren(tree.setKey("all")).contains(fasteners), "Sets section lists derived sets");
     var setInfo = tree.groupInfo(fasteners), axisInfo = tree.groupInfo(axis);
     check(setInfo != null && setInfo.kind == "Set" && setInfo.path == "Fasteners",
       "set inspector exposes a readable selection");
@@ -242,8 +248,10 @@ import materia.assembly.AssemblyFrames;
       defer saved.dispose();
       new EditorSceneTree(saved, authored);
       check(saved.isVisible(member), "saved isolation keeps its revealed ancestor visible");
-      for (item in scene.items()) check(saved.isVisible(item.id) == scene.isVisible(item.id),
-        "isolate rebind preserves " + item.id);
+      for (item in scene.items()) {
+        check(saved.isVisible(item.id) == scene.isVisible(item.id),
+          "isolate rebind preserves " + item.id);
+      }
     }
     hiddenAncestorIsolation(tree.assemblyKey(), axis, "project:slide");
     hiddenAncestorIsolation(tree.setKey("all"), fasteners, "project:bracket");
@@ -313,8 +321,10 @@ import materia.assembly.AssemblyFrames;
       var history = scene.document.history.undoCount;
       tree.toggleVisibility(tree.assemblyKey("machine"));
       check(scene.document.history.undoCount == history + 1, "whole group is one undo operation");
-      for (id in ["base", "cover", "bracket", "slide", "tool"]) check(!scene.isVisible("project:" + id),
-        "body hides its full subtree");
+      for (id in ["base", "cover", "bracket", "slide", "tool"]) {
+        check(!scene.isVisible("project:" + id),
+          "body hides its full subtree");
+      }
       check(item(scene, "project:bracket").visible, "parent does not overwrite child flag");
       check(scene.isVisible("project:other"), "unrelated object remains visible");
       tree.toggleVisibility(tree.assemblyKey("machine"));
@@ -407,7 +417,7 @@ import materia.assembly.AssemblyFrames;
     println('Scene visibility: $assertions assertions passed');
   }
   static function findNode(root:haxeon.ui.core.RenderNode,
-      predicate:haxeon.ui.core.RenderNode->Bool):Null<haxeon.ui.core.RenderNode> {
+      predicate:(haxeon.ui.core.RenderNode) -> Bool):Null<haxeon.ui.core.RenderNode> {
     if (predicate(root)) return root;
     for (child in root.children) {
       var found = findNode(child, predicate);
@@ -465,7 +475,7 @@ import materia.assembly.AssemblyFrames;
       check(track.style.zIndex > 0, "scrollbar overlay paints above ordinary tree rows");
       var scrollbarPath = ui.events.hitTestPath(trackBounds.x + trackBounds.width / 2,
         bounds.y + bounds.height / 2);
-      check(scrollbarPath.indexOf(track) >= 0, "scrollbar owns pointer input in its overlay strip");
+      check(scrollbarPath.contains(track), "scrollbar owns pointer input in its overlay strip");
       check(bounds.x + bounds.width <= trackBounds.x, "visibility eye does not extend beneath the scrollbar: eye "
         + bounds.x + "+" + bounds.width + ", track at " + trackBounds.x);
       var eyePath = ui.events.hitTestPath(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -627,8 +637,10 @@ import materia.assembly.AssemblyFrames;
     std.fs.Files.createDirectory(folder).unwrap();
     var artifact = folder + "/source.mtrg", file = folder + "/saved.materia.json";
     var assembly = new machinekit.assembly.MachineAssembly();
-    for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) assembly.addComponent(id,
-      new machinekit.milling.MillPanel(100, 100, 100));
+    for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) {
+      assembly.addComponent(id,
+        new machinekit.milling.MillPanel(100, 100, 100));
+    }
     assembly.addMate("cover-fixed", "fixed", "base", "mount", "cover", "mount");
     assembly.addMate("bracket-fixed", "fixed", "base", "mount", "bracket", "mount");
     assembly.addMate("slide-moving", "prismatic", "base", "mount", "slide", "mount");
@@ -657,17 +669,19 @@ import materia.assembly.AssemblyFrames;
     check(reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
       "generated save/open preserves independently hidden children");
     var root = std.json.Json.parse(std.fs.Files.readText(file).unwrap()).unwrap().asObject();
-    var project = root == null ? null : root.object("project");
+    var project = root?.object("project");
     check(project != null, "generated project stays source owned");
-    var found = false, overrides = project == null ? null : project.array("overrides");
-    if (overrides != null) for (edit in overrides) {
-      var obj = edit.asObject();
-      if (obj != null && obj.string("property") == "hiddenBy") found = true;
+    var found = false, overrides = project?.array("overrides");
+    if (overrides != null) {
+      for (edit in overrides) {
+        var obj = edit.asObject();
+        if (obj != null && obj.string("property") == "hiddenBy") found = true;
+      }
     }
     check(found, "generated project persists inherited visibility overrides");
     // The regular scene codec also validates every generated mask's type and duplicate ids.
     var malformed = std.json.Json.parse(SceneCodec.encode(session.scene)).unwrap().asObject();
-    var objects = malformed == null ? null : malformed.array("objects");
+    var objects = malformed?.array("objects");
     var firstObj = objects == null || objects.length == 0 ? null : objects[0].asObject();
     if (malformed == null || objects == null || firstObj == null) throw "expected encoded scene objects";
     var firstFields = [for (f in firstObj) if (f.name != "hiddenBy") f];

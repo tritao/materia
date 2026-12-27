@@ -41,13 +41,17 @@ class ObservationBuilder {
   public function build(observed:Observed):Array<Float> {
     var current:Array<Float> = [];
     for (term in spec.observation) appendTerm(current, term, observed);
-    if (history.length == 0) for (_ in 0...spec.historyLength) history.push(current.copy());
+    if (history.length == 0) {
+      for (_ in 0...spec.historyLength) history.push(current.copy());
+    }
     else {
       history.shift();
       history.push(current.copy());
     }
     var stacked:Array<Float> = [];
-    for (frame in history) for (value in frame) stacked.push(value);
+    for (frame in history) {
+      for (value in frame) stacked.push(value);
+    }
     return stacked;
   }
 

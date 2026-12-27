@@ -312,7 +312,9 @@ class ToolProcessRuntimeTests {
       space.session.step();
       check(driver.carried() == screw, "independently mounted screwdriver picks up its real screw");
       outputs.start(true);
-      for (_ in 0...5000) if (driver.reading().result == 0) space.session.step();
+      for (_ in 0...5000) {
+        if (driver.reading().result == 0) space.session.step();
+      }
       check(driver.reading().result == ScrewdriverContract.OK
         && Math.abs(driver.reading().torqueNm - 9.9) < 1e-9,
         'independently mounted screwdriver completes tightening ($backend: result=${driver.reading().result}, torque=${driver.reading().torqueNm})');

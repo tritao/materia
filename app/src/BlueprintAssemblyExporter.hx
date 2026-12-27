@@ -148,7 +148,7 @@ class BlueprintAssemblyExporter {
     final filePath = session.path;
     if (filePath == null || filePath.trim() == "") return null;
     final parent = Path.of(filePath).parent();
-    return parent == null ? null : parent.join("exports").toString();
+    return parent?.join("exports")?.toString();
   }
 
   /** Dispatch any `BlueprintExportKind` to `pathOrDir` through `session` (updating `lastExportStatus`). */
@@ -549,14 +549,14 @@ class BlueprintAssemblyExporter {
   }
 
   static function withWorldCompound<T>(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
-      action:Shape->Result<T, String>):Result<T, String> {
+      action:(Shape) -> Result<T, String>):Result<T, String> {
     if (assembly.resolved.length == 0) {
       return Err('Assembly "${assembly.name}" has no resolved occurrences to export');
     }
     final placedShapes:Array<Shape> = [];
     var compound:Null<Shape> = null;
     defer {
-      if (compound != null) compound.close();
+      compound?.close();
       for (shape in placedShapes) shape.close();
     }
     try {

@@ -8,10 +8,10 @@ class HobberEnclosurePreview {
     return new FlexsplineHobber(spec, gashes, detailedHob, null, skeleton);
 
   /** The occurrence whose Inspector carries the machine's layout inputs: the X carriage, whose recipe holds them. */
-  public static inline var LAYOUT_OCCURRENCE:String = "machine/Xbridge";
+  public static inline final LAYOUT_OCCURRENCE:String = "machine/Xbridge";
 
   public static function cell(?source:FlexsplineHobber):HobberCell.HobberInstalledCell
-    return HobberCell.build(source == null ? machine() : source);
+    return HobberCell.build(source ?? machine());
 
   /**
    * The installed machine as a scene, with an editable recipe for its layout on the X carriage. `savedDocument` is that
@@ -32,11 +32,15 @@ class HobberEnclosurePreview {
       instance.restoreProperty("machinekit.occurrence",
         cadkit.parametric.TypedProperty.text("machinekit.occurrence", LAYOUT_OCCURRENCE));
       var diagnostics:Array<String>= [];
-      if (savedDocument != null) machinekit.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
-        diagnostics);
+      if (savedDocument != null) {
+        machinekit.document.MachineKitRecipes.reconcileDocument(recipe, savedDocument,
+          diagnostics);
+      }
       var inputs = new machinekit.component.ComponentValues();
-      for (input in hobber.HobberSkeleton.layoutInputs()) inputs.setNumber(input.name,
-        instance.resolved(input.name));
+      for (input in hobber.HobberSkeleton.layoutInputs()) {
+        inputs.setNumber(input.name,
+          instance.resolved(input.name));
+      }
       var source = machine(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4, true,
         hobber.HobberSkeleton.withInputs(inputs));
       t1 = std.time.Clock.unixTime();
@@ -87,14 +91,14 @@ class HobberEnclosurePreview {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot locate hobber worktree";
       root = parent;
     }
     var output = root + "/machines/flexspline-hobber/build/hobber";
     FileAccess.createDirectory(({var _p = std.fs.Path.of(output).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     }));
     FileAccess.createDirectory(output);
     FileAccess.write(output + "/hobber.mtrg", bytes);

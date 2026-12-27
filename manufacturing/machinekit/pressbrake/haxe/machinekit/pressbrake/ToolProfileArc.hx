@@ -13,7 +13,9 @@ class ToolProfileArc {
   public function new(center:ToolProfilePoint, radius:Float, startAngle:Float, sweep:Float) {
     if (center == null || !Math.isFinite(radius)
       || !(radius > 0) || !Math.isFinite(startAngle) || !Math.isFinite(sweep) || !(Math.abs(sweep) > 0
-      && Math.abs(sweep) < Math.PI)) throw "Tool contact arc needs a centre, radius and sweep below pi";
+      && Math.abs(sweep) < Math.PI)) {
+      throw "Tool contact arc needs a centre, radius and sweep below pi";
+    }
     this.center = center;
     this.radius = radius;
     this.startAngle = startAngle;
@@ -28,8 +30,8 @@ class ToolProfileArc {
   public function segment():Segment return Segment.arc(new Vec2(center.y, center.z), radius, startAngle, sweep);
 
   /** Intersections of neighbouring circle tangents, excluding the exact endpoints.
-	 * The radial excess is at most `maximumError` mm; no inscribed chord enters the material.
-	 */
+   * The radial excess is at most `maximumError` mm; no inscribed chord enters the material.
+   */
   public function tangentVertices(maximumError:Float):Array<ToolProfilePoint> {
     if (!Math.isFinite(maximumError) || !(maximumError > 0)) throw "Tool contact cover needs a positive error";
     var maximumSweep = 2 * Math.acos(radius / (radius + maximumError));

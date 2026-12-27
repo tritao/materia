@@ -44,16 +44,16 @@ class ScrewdrivingCell extends MachineAssembly {
     this.fieldHeads = fieldHeads;
     if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
     workSeatZMm = RobotArm.TABLE_TOP + workSeatLiftMm;
-    work = new FlangeBearingMount(bearing == null ? DeepGrooveBearing.metric("608") : bearing,
+    work = new FlangeBearingMount(bearing ?? DeepGrooveBearing.metric("608"),
       plateEdgeMargin,
       bearingFitted);
-    var fitted = bit == null ? new ScrewdriverBit(work.flange.screw.screwDrive()) : bit;
+    var fitted = bit ?? new ScrewdriverBit(work.flange.screw.screwDrive());
     tool = blowSupply ? new machinekit.screwdriving.BlowFeedTool(fitted,
       work.flange.screw, 14, 18, 200, 2500) : new ArmScrewdrivingTool(fitted);
     arm = new RobotArm(false, tool);
     controller = new TighteningController();
-    presenter = automaticSupply
-      || blowSupply
+    presenter = (automaticSupply
+      || blowSupply)
       ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(work.flange.screw,
       fieldHeads);
     group("Robot");
@@ -78,7 +78,9 @@ class ScrewdrivingCell extends MachineAssembly {
       addMate("work-support-mount", "fixed", "table", "supportSeat", "workSupport", "mount");
     }
     if (!Math.isFinite(fixtureHeight)
-      || fixtureHeight <= 0) throw "Screwdriving fixture stops need a positive finite height";
+      || fixtureHeight <= 0) {
+      throw "Screwdriving fixture stops need a positive finite height";
+    }
     var fixtureWidth = registrationDatums ? DATUM_STOP_WIDTH : 20.0;
     var stop = work.plate.width / 2 + fixtureWidth / 2 + (registrationDatums ? 10.0 : 0.0);
     for (side in [-1, 1]) {

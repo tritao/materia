@@ -33,19 +33,21 @@ class MillDirectSpindleHead extends MillSpindlePayload {
         "spindle");
     }
     fixed("adapter", part("adapter"), gauge, "spindle");
-    for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]])
+    for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) {
       fixed('adapterBolt${p[0]}-${p[1]}', SocketHeadCapScrew.metric("M5", 12),
         F.translation(p[0], y + p[1], z + MillDirectSpindle.ADAPTER_FLANGE),
         "adapter");
+    }
     // Shaft down into the coupling, connectors to the side: the motor body stands above its face.
     var motor = spindle.motor;
     fixed("motor", motor, F.fromRotationMatrix(0, y, z + MillDirectSpindle.FACE, down), "adapter");
     var i = 0;
     var motorMounting = motor.mounting();
     if (motorMounting == null) throw "Spindle motor has no mounting flange";
-    for (p in motorMounting.holes)
+    for (p in motorMounting.holes) {
       fixed('motorBolt${i++}', SocketHeadCapScrew.metric("M12", 30),
         F.translation(p.x, y - p.y, z + MillDirectSpindle.FACE + MillSpindleServo.FLANGE), "motor");
+    }
     fixed("cylinder", part("cylinder"), gauge, "motor");
     moving("pistonRod", part("piston"), gauge, "cylinder", MillDrawbarLayout.RELEASE_STROKE);
     fixed("union", part("union"), gauge, "cylinder");

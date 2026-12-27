@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 /** Traces a WorkSurface back to the design element (and derivation kind) it came from. */
 class Provenance {
   public final designElementId:String;

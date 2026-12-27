@@ -54,7 +54,9 @@ class PressGeometry {
       members:Array<PressMachineMember>,
       depthTravel:PressTravel) {
     if (profile == null || !(bedLength > 0 && openHeight > 0 && capacityN > 0) || !Math.isFinite(bedLength
-      + bedTopHeight + openHeight + throatY + capacityN)) throw "Invalid press geometry dimensions or capacity";
+      + bedTopHeight + openHeight + throatY + capacityN)) {
+      throw "Invalid press geometry dimensions or capacity";
+    }
     this.bedLength = bedLength;
     this.bedTopHeight = bedTopHeight;
     this.openHeight = openHeight;
@@ -68,7 +70,9 @@ class PressGeometry {
     this.installedTools = installedTools;
     this.depthTravel = depthTravel;
     if (installedTools == null || installedTools.bedLength != bedLength || installedTools.stations().length
-      != stations.length) throw "Installed tooling disagrees with evaluated press stations";
+      != stations.length) {
+      throw "Installed tooling disagrees with evaluated press stations";
+    }
     toolStations = stations.copy();
     fingerShapes = fingers.copy();
     contactDatums = contacts.copy();
@@ -76,8 +80,14 @@ class PressGeometry {
     for (installed in installedTools.stations()) {
       station(installed.id);
     }
-    for (i in 0...toolStations.length) for (j in 0...i) if (toolStations[i].id
-      == toolStations[j].id) throw 'Duplicate press station "${toolStations[i].id}"';
+    for (i in 0...toolStations.length) {
+      for (j in 0...i) {
+        if (toolStations[i].id
+          == toolStations[j].id) {
+          throw 'Duplicate press station "${toolStations[i].id}"';
+        }
+      }
+    }
   }
 
   public function stations():ReadonlyArray<PressStationGeometry> return toolStations;
@@ -86,14 +96,18 @@ class PressGeometry {
   public function machineMembers():ReadonlyArray<PressMachineMember> return otherVolumes;
 
   public function installedStation(id:String):ToolStation {
-    for (station in installedTools.stations()) if (station.id == id) return station;
+    for (station in installedTools.stations()) {
+      if (station.id == id) return station;
+    }
     throw new SheetDiagnosis("press.station-not-installed",
       "No installed tool station has the requested identity",
       [id]);
   }
 
   public function station(id:String):PressStationGeometry {
-    for (station in toolStations) if (station.id == id) return station;
+    for (station in toolStations) {
+      if (station.id == id) return station;
+    }
     throw 'Press geometry has no installed station "$id"';
   }
 
@@ -102,7 +116,9 @@ class PressGeometry {
     if (source == null) throw "Press geometry needs an assembly source";
     var assembly = source.pressAssembly(), datums = source.pressGeometryDatums();
     if (assembly == null || datums == null || datums.tools == null || datums.tools.length == 0 || datums.fingers == null
-      || datums.fingers.length == 0) throw "Press geometry needs installed tooling and finger datums";
+      || datums.fingers.length == 0) {
+      throw "Press geometry needs installed tooling and finger datums";
+    }
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new AssemblyState(model.definition("press-geometry"));
@@ -112,7 +128,9 @@ class PressGeometry {
     state.forwardKinematics();
     var left = state.worldConnector(datums.bed, "left"), right = state.worldConnector(datums.bed, "right");
     if (Math.abs(left.y - right.y) > 1e-6
-      || Math.abs(left.z - right.z) > 1e-6) throw "Press bed endpoints are not aligned with the press X axis";
+      || Math.abs(left.z - right.z) > 1e-6) {
+      throw "Press bed endpoints are not aligned with the press X axis";
+    }
     var ramMount = state.worldConnector(datums.ram, "tool-mount");
     var throat = state.worldConnector(datums.throat, "throat");
     var stations:Array<PressStationGeometry> = [];
@@ -144,7 +162,9 @@ class PressGeometry {
       if (cached != null) {
         var before = cached.frame;
         if (frame.x == before.x && frame.y == before.y && frame.z == before.z && frame.qx == before.qx
-          && frame.qy == before.qy && frame.qz == before.qz && frame.qw == before.qw) return cached.location;
+          && frame.qy == before.qy && frame.qz == before.qz && frame.qw == before.qw) {
+          return cached.location;
+        }
       }
       var result = location(frame);
       locations.set(id, {frame: frame, location: result});
@@ -154,12 +174,15 @@ class PressGeometry {
     for (tool in datums.tools) {
       var matches = [for (item in source.pressToolLayout().stations()) if (item.id == tool.station) item];
       if (matches.length == 0 || tool.punches.length != matches[0].punches.placements(0).length
-        || tool.dies.length != matches[0].dies.placements(0).length)
+        || tool.dies.length != matches[0].dies.placements(0).length) {
         throw "Tool datums must account for every installed segment";
+      }
       for (id in tool.punches.concat(tool.dies)) {
         if (toolMembers.exists(id)) throw 'Duplicate installed tool member "$id"';
         var found = false;
-        for (entry in assembly.components()) if (entry.id == id && (entry.component is ToolSegment)) found = true;
+        for (entry in assembly.components()) {
+          if (entry.id == id && (entry.component is ToolSegment)) found = true;
+        }
         if (!found) throw 'Missing installed tool member "$id"';
         toolMembers.set(id, true);
       }
@@ -203,13 +226,15 @@ class PressGeometry {
 
   static function memberPieces(id:String, component:MachineComponent):ReadonlyArray<ConvexPrism> {
     var authored = CollisionHullFacet.of(component), pieces:Array<ConvexPrism> = [];
-    if (authored != null) for (hull in authored.hulls) {
-      var piece = boxHull(id + ":" + pieces.length, hull, AssemblyFrames.identity());
-      if (piece == null) {
-        pieces = [];
-        break;
+    if (authored != null) {
+      for (hull in authored.hulls) {
+        var piece = boxHull(id + ":" + pieces.length, hull, AssemblyFrames.identity());
+        if (piece == null) {
+          pieces = [];
+          break;
+        }
+        pieces.push(piece);
       }
-      pieces.push(piece);
     }
     if (pieces.length > 0) return pieces;
     var part = component.geometry();
@@ -223,11 +248,15 @@ class PressGeometry {
     if (hull.length != 24) return null;
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (i in 0...8) for (axis in 0...3) {
-      low[axis] = Math.min(low[axis], hull[i * 3 + axis]);
-      high[axis] = Math.max(high[axis], hull[i * 3 + axis]);
+    for (i in 0...8) {
+      for (axis in 0...3) {
+        low[axis] = Math.min(low[axis], hull[i * 3 + axis]);
+        high[axis] = Math.max(high[axis], hull[i * 3 + axis]);
+      }
     }
-    for (axis in 0...3) if (high[axis] <= low[axis]) return null;
+    for (axis in 0...3) {
+      if (high[axis] <= low[axis]) return null;
+    }
     var corners = 0;
     for (i in 0...8) {
       var corner = 0;
@@ -249,20 +278,26 @@ class PressGeometry {
   }
 
   static function travel(state:AssemblyState, id:String):PressTravel {
-    for (joint in state.definition.joints) if (joint.id == id) {
-      if (joint.type != AssemblyJointType.Prismatic || joint.limits.lower == null
-        || joint.limits.upper == null) throw 'Press joint "$id" needs finite prismatic travel limits';
-      return new PressTravel(joint.limits.lower, joint.limits.upper);
+    for (joint in state.definition.joints) {
+      if (joint.id == id) {
+        if (joint.type != AssemblyJointType.Prismatic || joint.limits.lower == null
+          || joint.limits.upper == null) {
+          throw 'Press joint "$id" needs finite prismatic travel limits';
+        }
+        return new PressTravel(joint.limits.lower, joint.limits.upper);
+      }
     }
     throw 'Press geometry has no joint "$id"';
   }
 
   static function envelope(assembly:MachineAssembly, state:AssemblyState, id:String):PressEnvelope {
-    for (entry in assembly.components()) if (entry.id == id) {
-      var part = entry.component.geometry();
-      defer part.close();
-      var result = PressEnvelope.of(part, state.worldPose(id));
-      return result;
+    for (entry in assembly.components()) {
+      if (entry.id == id) {
+        var part = entry.component.geometry();
+        defer part.close();
+        var result = PressEnvelope.of(part, state.worldPose(id));
+        return result;
+      }
     }
     throw 'Press geometry has no member "$id"';
   }

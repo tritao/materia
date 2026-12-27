@@ -57,7 +57,7 @@ class FoundationJointSourceCodec {
       var body:FoundationJointBody = {
         member: member(row, seen),
         pose: C.jsonFrame(C.jsonField(row, "pose")),
-        interfaces: InterfaceRequirements.snapshot(interfacesRaw == null ? std.json.JsonValue.Null : interfacesRaw),
+        interfaces: InterfaceRequirements.snapshot(interfacesRaw ?? std.json.JsonValue.Null),
         insertMembers: []
       };
       var owners:Map<String, Bool> = [];
@@ -79,7 +79,7 @@ class FoundationJointSourceCodec {
       result.inserts.push({
         member: member(row, seen),
         pose: C.jsonFrame(C.jsonField(row, "pose")),
-        spec: InsertSpecCodec.snapshot(specRaw == null ? std.json.JsonValue.Null : specRaw)
+        spec: InsertSpecCodec.snapshot(specRaw ?? std.json.JsonValue.Null)
       });
     }
     for (rowValue in bounded(obj, "screws")) {
@@ -95,19 +95,23 @@ class FoundationJointSourceCodec {
       };
       var partNumber = C.jsonString(row, "partNumber");
       if (partNumber.trim() == "" || partNumber.byteLength() > 2048
-        || materia.assembly.AssemblyCodec.containsNul(partNumber)) throw "Invalid foundation joint screw part number";
+        || materia.assembly.AssemblyCodec.containsNul(partNumber)) {
+        throw "Invalid foundation joint screw part number";
+      }
       var threadRaw = C.jsonField(row, "thread");
       var screw:FoundationJointScrew = {
         member: member(row, seen),
         kind: kind,
         partNumber: partNumber,
-        thread: InsertThreadCodec.snapshot(threadRaw == null ? std.json.JsonValue.Null : threadRaw),
+        thread: InsertThreadCodec.snapshot(threadRaw ?? std.json.JsonValue.Null),
         shankLength: C.jsonNumber(row, "shankLength"),
         threadedLength: C.jsonNumber(row, "threadedLength"),
         bearingFrame: C.jsonFrame(C.jsonField(row, "bearingFrame"))
       };
       if (screw.thread.internal || screw.shankLength <= 0 || screw.threadedLength <= 0 || screw.threadedLength
-        > screw.shankLength) throw "Invalid foundation joint external screw geometry: " + screw.member;
+        > screw.shankLength) {
+        throw "Invalid foundation joint external screw geometry: " + screw.member;
+      }
       result.screws.push(screw);
     }
     result.bodies.sort((a, b) -> std.Comparison.compare(a.member, b.member));
@@ -145,7 +149,7 @@ class FoundationJointSourceCodec {
       var jointRaw = C.jsonField(row, "joint");
       result.push({
         id: id,
-        joint: FoundationJoint.FoundationJoints.snapshot(jointRaw == null ? std.json.JsonValue.Null : jointRaw)
+        joint: FoundationJoint.FoundationJoints.snapshot(jointRaw ?? std.json.JsonValue.Null)
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));

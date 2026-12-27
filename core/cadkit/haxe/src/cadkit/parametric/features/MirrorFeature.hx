@@ -20,7 +20,9 @@ class MirrorFeature extends Feature {
   public function new(source:Feature, planeOrigin:Vector, planeNormal:Vector, mode:String = "copy") {
     super();
     if (mode != "copy"
-      && mode != "both" && mode != "fuse") throw new ParametricError("mirror mode must be copy, both, or fuse");
+      && mode != "both" && mode != "fuse") {
+      throw new ParametricError("mirror mode must be copy, both, or fuse");
+    }
     this.source = source;
     this.planeOrigin = planeOrigin;
     this.planeNormal = planeNormal.normalized();
@@ -58,7 +60,7 @@ class MirrorFeature extends Feature {
       reflection.close();
       return EvaluationResult.fromShape(compound);
     } catch (error:Exception) {
-      if (reflected != null) reflected.close();
+      reflected?.close();
       reflection.close();
       throw error;
     }

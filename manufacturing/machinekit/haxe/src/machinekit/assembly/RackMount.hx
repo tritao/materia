@@ -33,7 +33,9 @@ class RackMount {
       phaseOffsetMm:Float = 0) {
     if (host == null || host.trim() == ""
       || host == "$rack" || attachment == null || attachment.trim() == "" || attachment == "$rack"
-      || contacts == null || contacts.length == 0) throw "Rack mount requires a host and physical contact load path";
+      || contacts == null || contacts.length == 0) {
+      throw "Rack mount requires a host and physical contact load path";
+    }
     machinekit.design.DesignGeometry.validateFrame(datum);
     if (!Math.isFinite(phaseOffsetMm)) throw "Rack phase offset must be finite";
     this.phaseOffsetMm = phaseOffsetMm;
@@ -58,10 +60,14 @@ class RackMount {
         }
       }
     }
-    if (contacts.filter(c -> c.first == "$rack" && c.second == attachment || c.second == "$rack"
-      && c.first == attachment).length == 0) throw "Rack attachment must touch the element directly";
+    if (!contacts.any(c -> (c.first == "$rack" && c.second == attachment) || (c.second == "$rack"
+      && c.first == attachment))) {
+      throw "Rack attachment must touch the element directly";
+    }
     if (!reached.exists(host)) throw "Rack contact graph does not reach its host";
-    for (c in contacts) if (!reached.exists(c.first)) throw "Disconnected rack support contact";
+    for (c in contacts) {
+      if (!reached.exists(c.first)) throw "Disconnected rack support contact";
+    }
   }
   public function validate(builder:AxisBuilder, rack:MachineComponent, pose:AssemblyFrame):Void {
     PosedParts.scope(cache -> {

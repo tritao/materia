@@ -64,10 +64,12 @@ class HelicalPinion extends AssumedCatalogComponent {
     // its faces names of their own. A smooth loft through the twisted sections makes each flank one helical face.
     var edges = toothOutline(), stations = 7, twist = handSign() * 2 * Math.tan(n("helixAngle")) / pitchDiameter();
     var pieces:Array<Feature> = [b.label(b.cylinderZ(rootDiameter() / 2, 0, face), "Core")];
-    for (tooth in 0...count) pieces.push(b.label(b.loft([for (i in 0...stations) {
-      var z = face * i / (stations - 1);
-      b.profile(edges, turned(z, 2 * Math.PI * tooth / count + z * twist));
-    }]), 'Tooth ${tooth + 1}'));
+    for (tooth in 0...count) {
+      pieces.push(b.label(b.loft([for (i in 0...stations) {
+        var z = face * i / (stations - 1);
+        b.profile(edges, turned(z, 2 * Math.PI * tooth / count + z * twist));
+      }]), 'Tooth ${tooth + 1}'));
+    }
     var body = b.label(b.unionAll(pieces), "Teeth");
     return n("bore") == 0 ? body : b.label(b.cutAll(body, [b.cylinderZ(n("bore") / 2, -1, face + 1)], ["Shaft bore"]),
       "Bored pinion");
@@ -137,7 +139,9 @@ class HelicalPinion extends AssumedCatalogComponent {
       result.push(Named("root-left", Straight(left[6], rootB)));
       result.push(Named("root", Straight(rootB, rootA)));
       result.push(Named("root-right", Straight(rootA, right[0])));
-    } else result.push(Named("root", Straight(left[6], right[0])));
+    } else {
+      result.push(Named("root", Straight(left[6], right[0])));
+    }
     return result;
   }
   static function involute(r:Float, rb:Float):Float {

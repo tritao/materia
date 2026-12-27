@@ -80,7 +80,9 @@ class ParallelGripperFinger extends MachineComponent {
   /** Explicit pad response override when non-default compliance is authored. */
   override public function simulationContact():Null<materia.project.SceneContactSurface> {
     if (spec.fingerPadContactTimeConstantSec == ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC
-      && spec.fingerPadContactDampingRatio == 1.0) return null;
+      && spec.fingerPadContactDampingRatio == 1.0) {
+      return null;
+    }
     return {
       friction: [spec.fingerPadFrictionCoefficient, spec.fingerPadTorsionalFrictionMm / 1000, 0],
       frictionDimensions: 4,

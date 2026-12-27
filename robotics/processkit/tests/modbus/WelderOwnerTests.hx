@@ -13,7 +13,7 @@ import processkit.WelderDeviceOwner;
 
 class WelderOwnerTests {
   static function clock():Float return std.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
-  static function await(test:Void->Bool, message:String):Void {
+  static function await(test:() -> Bool, message:String):Void {
     var deadline = clock() + 3.0;
     while (!test() && clock() < deadline) std.time.Clock.sleep(0.002);
     if (!test()) throw message;
@@ -26,7 +26,9 @@ class WelderOwnerTests {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
-            == listener.borrow().rawValue) accepted.push(new TransportHandle(data.getInt32(4)));
+            == listener.borrow().rawValue) {
+            accepted.push(new TransportHandle(data.getInt32(4)));
+          }
         case _:
           return;
       }
@@ -70,7 +72,9 @@ class WelderOwnerTests {
       // The planning caller does no work for longer than both response timeout and lease.
       std.time.Clock.sleep(1.5);
       if (!hardware.arc() || hardware.wire() != 8
-        || owner.faultDetail() != null) throw "Planner stall starved device polling or watchdog renewal";
+        || owner.faultDetail() != null) {
+        throw "Planner stall starved device polling or watchdog renewal";
+      }
       var snapshot = owner.reading();
       if (!snapshot.arc) throw "Feedback snapshot did not report arc";
       var mutated = snapshot with {arc: false};

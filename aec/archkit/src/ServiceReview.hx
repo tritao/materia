@@ -25,26 +25,28 @@ class ServiceReview {
     segments = routes.filter(s -> s.system == "electrical");
     final parent:Map<String, ServiceSegment> = [];
     for (s in segments) parent.set(s.b.id, s);
-    for (s in segments) if (s.b.circuit != "") {
-      final circuit = s.b.circuit;
-      var p = s.b, path = 0.0;
-      var hops = 0;
-      while (p.device != "board") {
-        if (++hops > segments.length) throw new Exception("Cycle in electrical route");
-        final edge = parent.get(p.id) ?? throw new Exception("Missing upstream containment");
-        final users = groups.get(p.id) ?? [];
-        final metres = edge.length() / 1000;
-        if (!users.contains(circuit)) {
-          users.push(circuit);
-          groups.set(p.id, users);
-          circuitMetres.set(circuit, (circuitMetres.get(circuit) ?? 0) + metres);
-          if (users.length == 2) shared += metres;
-          if (users.length > peak) peak = users.length;
+    for (s in segments) {
+      if (s.b.circuit != "") {
+        final circuit = s.b.circuit;
+        var p = s.b, path = 0.0;
+        var hops = 0;
+        while (p.device != "board") {
+          if (++hops > segments.length) throw new Exception("Cycle in electrical route");
+          final edge = parent.get(p.id) ?? throw new Exception("Missing upstream containment");
+          final users = groups.get(p.id) ?? [];
+          final metres = edge.length() / 1000;
+          if (!users.contains(circuit)) {
+            users.push(circuit);
+            groups.set(p.id, users);
+            circuitMetres.set(circuit, (circuitMetres.get(circuit) ?? 0) + metres);
+            if (users.length == 2) shared += metres;
+            if (users.length > peak) peak = users.length;
+          }
+          path += metres;
+          p = edge.a;
         }
-        path += metres;
-        p = edge.a;
+        longest = Math.max(longest, path);
       }
-      longest = Math.max(longest, path);
     }
   }
 
@@ -68,7 +70,7 @@ class ServiceReview {
     final routes = try ServiceLayout.resolve(plan, ext), result:Array<ServiceClash> = [];
     if (routes.length == 0 && plan.building.serviceBoxes.length == 0) return Ok(result);
     final boxes = OrientedBox.openings(plan.building).concat(OrientedBox.roofing(plan.building));
-    if (ext != null) ext.collectServiceClashes(plan.building, boxes, result);
+    ext?.collectServiceClashes(plan.building, boxes, result);
     for (b in plan.building.beams)
       boxes.push(OrientedBox.aligned(b.spec.id, [b.left, b.south, b.bottom], [b.sizeX(), b.sizeY(), b.spec.depth]));
     for (c in plan.building.columns)
@@ -83,13 +85,18 @@ class ServiceReview {
         final overlap = (-gap).roundTo(3);
         if (overlap > 0) result.push(new ServiceClash(s.id, s.index, other, overlap));
       }
-      for (box in boxes) if (near(s, box) && !own(plan.building, box.id, s))
-        found(box.id, distance(s, t -> box.square(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t,
-        s.a.z + (s.b.z - s.a.z) * t)) - radius);
+      for (box in boxes) {
+        if (near(s, box) && !own(plan.building, box.id, s)) {
+          found(box.id, distance(s, t -> box.square(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t,
+            s.a.z + (s.b.z - s.a.z) * t)) - radius);
+        }
+      }
       for (j in i + 1...routes.length) {
         final o = routes[j];
-        if (!joined(s, o)) found(o.id, distance(s, t -> square(o, s.a.x + (s.b.x - s.a.x) * t,
-          s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t)) - radius - o.diameter / 2);
+        if (!joined(s, o)) {
+          found(o.id, distance(s, t -> square(o, s.a.x + (s.b.x - s.a.x) * t,
+            s.a.y + (s.b.y - s.a.y) * t, s.a.z + (s.b.z - s.a.z) * t)) - radius - o.diameter / 2);
+        }
       }
     }
     return Ok(result);
@@ -116,7 +123,7 @@ class ServiceReview {
   static function own(building:bimkit.core.Building, id:String, s:ServiceSegment):Bool {
     final box = building.serviceBoxes.find(b -> b.id == id);
     return box != null && (s.system == (box.spaces > 0 ? "electrical" : "telecom")
-      || s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z));
+      || (s.b.device == "socket" && box.holds(s.b.x, s.b.y, s.b.z)));
   }
 
   /** The squared distance from a point to a segment. */
@@ -129,7 +136,7 @@ class ServiceReview {
   }
 
   /** The least distance along a segment to a convex body, whose squared distance has a single valley. */
-  static function distance(s:ServiceSegment, square:Float->Float):Float {
+  static function distance(s:ServiceSegment, square:(Float) -> Float):Float {
     var low = 0.0, high = 1.0;
     while ((high - low) * s.length() > 0.0001) {
       final a = low + (high - low) / 3, b = high - (high - low) / 3;

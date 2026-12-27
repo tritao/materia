@@ -25,8 +25,8 @@ class PanelTests {
       ?pose:AssemblyFrame,
       ?withdrawal:{x:Float, y:Float, z:Float}):PanelPlacement return {
         panel: p.panel,
-        pose: pose == null ? p.pose : pose,
-        withdrawal: withdrawal == null ? p.withdrawal : withdrawal
+        pose: pose ?? p.pose,
+        withdrawal: withdrawal ?? p.withdrawal
       };
 
   static function withOperation(op:PanelOperation,
@@ -35,13 +35,13 @@ class PanelTests {
       ?setupId:String,
       ?toolDiameter:Float):PanelOperation return {
         id: op.id,
-        kind: kind == null ? op.kind : kind,
+        kind: kind ?? op.kind,
         contour: op.contour,
-        side: side == null ? op.side : side,
-        setupId: setupId == null ? op.setupId : setupId,
+        side: side ?? op.side,
+        setupId: setupId ?? op.setupId,
         depth: op.depth,
         through: op.through,
-        toolDiameter: toolDiameter == null ? op.toolDiameter : toolDiameter,
+        toolDiameter: toolDiameter ?? op.toolDiameter,
         reliefToolDiameter: op.reliefToolDiameter,
         accessVia: op.accessVia
       };
@@ -83,7 +83,7 @@ class PanelTests {
     if (!ok) throw label;
   }
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try {
       fn();
@@ -127,7 +127,7 @@ class PanelTests {
       var slot = pair.fixed.operations.filter(o -> o.id == "slot-0")[0],
         bounds = CastingProfileGeometry.bounds(PanelContours.operation(slot));
       check(Math.abs(bounds.height - (t + 0.2 + 6)) < 1e-6, "measured stock controls slot and corner overcut");
-      check(pair.moving.operations[0].contour.filter(s -> s.kind == "arc").length == 4,
+      check(pair.moving.operations[0].contour.count(s -> s.kind == "arc") == 4,
         "root relief arcs in exact outside contour");
     }
     var stock = PanelJoints.stock(17.8);
@@ -140,7 +140,7 @@ class PanelTests {
     rejects(() -> PanelCoupon.make(stock, [0.1, 0.1]), "Invalid or duplicate coupon clearance");
     var bad = PanelJoints.blank("bad", 100, 100, stock);
     bad.operations[0] = withOperation(bad.operations[0],
-      cast("inferred", materia.tooling.panel.PanelPlan.PanelOperationKind));
+      cast("inferred", PanelOperationKind));
     rejects(() -> PanelCodec.copy(bad), "Unsupported panel operation kind");
     var circle = PanelContours.circle(20, 20, 10);
     CastingProfileGeometry.validate(circle);
@@ -170,22 +170,26 @@ class PanelTests {
     rejects(() -> PanelAssemblyPlan.validate(reversed), "Misaligned or reversed joint");
     var wrongSide = PanelJoints.blank("wrong-side", 100, 100, stock);
     wrongSide.operations[0] = withOperation(wrongSide.operations[0], null,
-      cast("sideways", materia.tooling.ToolingEnums.MachiningSide));
+      cast("sideways", MachiningSide));
     rejects(() -> PanelCodec.encode(wrongSide), "Invalid machining side");
     var skin = withContactFace(PanelJoints.blank("contact", 100, 100, stock), ContactFace.PositiveZ);
     rejects(() -> PanelCodec.encode(skin), "Label zone on contact face");
     var wrongTool = PanelCodec.copy(coupon.receiver);
-    for (i in 0...wrongTool.operations.length) if (wrongTool.operations[i].kind == InsideProfile) {
-      wrongTool.operations[i] = withOperation(wrongTool.operations[i], null, null, null, 8);
-      break;
+    for (i in 0...wrongTool.operations.length) {
+      if (wrongTool.operations[i].kind == InsideProfile) {
+        wrongTool.operations[i] = withOperation(wrongTool.operations[i], null, null, null, 8);
+        break;
+      }
     }
     rejects(() -> PanelCodec.encode(wrongTool), "Relief cutter must match operation tool");
     var arc = PanelCodec.copy(coupon.plug);
-    for (i in 0...arc.operations[0].contour.length) if (arc.operations[0].contour[i].kind == "arc") {
-      // Keep all endpoints and neighboring segments valid; break only the arc.
-      var broken = arc.operations[0].contour[i];
-      arc.operations[0].contour[i] = withSegmentSweep(broken, broken.sweep + 0.1);
-      break;
+    for (i in 0...arc.operations[0].contour.length) {
+      if (arc.operations[0].contour[i].kind == "arc") {
+        // Keep all endpoints and neighboring segments valid; break only the arc.
+        var broken = arc.operations[0].contour[i];
+        arc.operations[0].contour[i] = withSegmentSweep(broken, broken.sweep + 0.1);
+        break;
+      }
     }
     rejects(() -> PanelCodec.encode(arc), "Invalid profile arc");
     var pocket = PanelJoints.blank("pocket", 100, 100, stock);

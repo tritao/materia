@@ -23,19 +23,19 @@ class DetailImage {
  * u runs round the face from its reference direction (counter-clockwise about the axis), v along it from its start.
  */
 class DetailTexture {
-  public static inline var KNURL_SIZE:Int = 64;
-  public static inline var SCALE_WIDTH:Int = 2048;
-  public static inline var SCALE_HEIGHT:Int = 128;
+  public static inline final KNURL_SIZE:Int = 64;
+  public static inline final SCALE_WIDTH:Int = 2048;
+  public static inline final SCALE_HEIGHT:Int = 128;
   /** Fractions of the surface line, from its start: where the ticks begin, how far each length reaches, where numbers sit. */
-  public static inline var TICK_START:Float = 0.06;
-  public static inline var TICK_LONG:Float = 0.36;
-  public static inline var TICK_MEDIUM:Float = 0.28;
-  public static inline var TICK_SHORT:Float = 0.2;
-  public static inline var NUMBER_BASELINE:Float = 0.46;
-  public static inline var NUMBER_HEIGHT:Float = 2.4;
+  public static inline final TICK_START:Float = 0.06;
+  public static inline final TICK_LONG:Float = 0.36;
+  public static inline final TICK_MEDIUM:Float = 0.28;
+  public static inline final TICK_SHORT:Float = 0.2;
+  public static inline final NUMBER_BASELINE:Float = 0.46;
+  public static inline final NUMBER_HEIGHT:Float = 2.4;
   /** Half the width of a tick and of a numeral stroke, millimetres. */
-  public static inline var TICK_HALF_WIDTH:Float = 0.11;
-  public static inline var STROKE_HALF_WIDTH:Float = 0.12;
+  public static inline final TICK_HALF_WIDTH:Float = 0.11;
+  public static inline final STROKE_HALF_WIDTH:Float = 0.12;
 
   /**
    * Straight knurling: one tooth across the image, repeated `teeth` times round the face by the mapping. `radius` and `depth`
@@ -46,23 +46,25 @@ class DetailTexture {
     var pitch = 2 * Math.PI * radius / teeth;
     var slope = pitch > 0 ? 2 * depth / pitch : 0.0;
     var base = Bytes.alloc(size * size * 4);
-    for (y in 0...size) for (x in 0...size) {
-      var t = (x + 0.5) / size;
-      var height = Math.abs(2 * t - 1);
-      var sign = t < 0.5 ? -1.0 : 1.0;
-      var offset = (y * size + x) * 4;
-      if (normal) {
-        var nx = -sign * slope, nz = 1.0, length = Math.sqrt(nx * nx + nz * nz);
-        base.set(offset, channel(nx / length));
-        base.set(offset + 1, channel(0.0));
-        base.set(offset + 2, channel(nz / length));
-      } else {
-        var color = Math.round(255 * (0.88 + 0.12 * height));
-        base.set(offset, color);
-        base.set(offset + 1, color);
-        base.set(offset + 2, color);
+    for (y in 0...size) {
+      for (x in 0...size) {
+        var t = (x + 0.5) / size;
+        var height = Math.abs(2 * t - 1);
+        var sign = t < 0.5 ? -1.0 : 1.0;
+        var offset = (y * size + x) * 4;
+        if (normal) {
+          var nx = -sign * slope, nz = 1.0, length = Math.sqrt(nx * nx + nz * nz);
+          base.set(offset, channel(nx / length));
+          base.set(offset + 1, channel(0.0));
+          base.set(offset + 2, channel(nz / length));
+        } else {
+          var color = Math.round(255 * (0.88 + 0.12 * height));
+          base.set(offset, color);
+          base.set(offset + 1, color);
+          base.set(offset + 2, color);
+        }
+        base.set(offset + 3, 255);
       }
-      base.set(offset + 3, 255);
     }
     return mipChain(base, size, size, normal);
   }
@@ -100,39 +102,43 @@ class DetailTexture {
           if (strokes == null) continue;
           var left = index * (StrokeText.CELL_WIDTH + StrokeText.GAP) * scale - total / 2;
           for (points in strokes) {
-            for (i in 0...(points.length / 2).toInt() - 1) stroke(ink,
-              width,
-              height,
-              centre + (left + points[2 * i] * scale) * u,
-              baseV + points[2 * i + 1] * scale * perMmV,
-              centre + (left + points[2 * i + 2] * scale) * u,
-              baseV + points[2 * i + 3] * scale * perMmV,
-              halfWidth);
+            for (i in 0...(points.length / 2).toInt() - 1) {
+              stroke(ink,
+                width,
+                height,
+                centre + (left + points[2 * i] * scale) * u,
+                baseV + points[2 * i + 1] * scale * perMmV,
+                centre + (left + points[2 * i + 2] * scale) * u,
+                baseV + points[2 * i + 3] * scale * perMmV,
+                halfWidth);
+            }
           }
         }
         k += every;
       }
     }
     var base = Bytes.alloc(width * height * 4);
-    for (y in 0...height) for (x in 0...width) {
-      var offset = (y * width + x) * 4;
-      if (normal) {
-        // Engraved: the surface falls where there is ink, so its slope follows the ink's gradient.
-        var left = ink[y * width + (x + width - 1) % width], right = ink[y * width + (x + 1) % width];
-        var up = ink[Math.max(0,
-          y - 1).toInt() * width + x],
-          down = ink[Math.min(height - 1, y + 1).toInt() * width + x];
-        var nx = (right - left) * 0.8, ny = (down - up) * 0.8, length = Math.sqrt(nx * nx + ny * ny + 1.0);
-        base.set(offset, channel(nx / length));
-        base.set(offset + 1, channel(ny / length));
-        base.set(offset + 2, channel(1.0 / length));
-      } else {
-        var color = Math.round(255 * (1.0 - 0.82 * ink[y * width + x]));
-        base.set(offset, color);
-        base.set(offset + 1, color);
-        base.set(offset + 2, color);
+    for (y in 0...height) {
+      for (x in 0...width) {
+        var offset = (y * width + x) * 4;
+        if (normal) {
+          // Engraved: the surface falls where there is ink, so its slope follows the ink's gradient.
+          var left = ink[y * width + (x + width - 1) % width], right = ink[y * width + (x + 1) % width];
+          var up = ink[Math.max(0,
+            y - 1).toInt() * width + x],
+            down = ink[Math.min(height - 1, y + 1).toInt() * width + x];
+          var nx = (right - left) * 0.8, ny = (down - up) * 0.8, length = Math.sqrt(nx * nx + ny * ny + 1.0);
+          base.set(offset, channel(nx / length));
+          base.set(offset + 1, channel(ny / length));
+          base.set(offset + 2, channel(1.0 / length));
+        } else {
+          var color = Math.round(255 * (1.0 - 0.82 * ink[y * width + x]));
+          base.set(offset, color);
+          base.set(offset + 1, color);
+          base.set(offset + 2, color);
+        }
+        base.set(offset + 3, 255);
       }
-      base.set(offset + 3, 255);
     }
     return mipChain(base, width, height, normal);
   }
@@ -144,14 +150,16 @@ class DetailTexture {
     var minY = Math.max(0, Math.floor(Math.min(y0, y1) - half - 1)).toInt();
     var maxY = Math.min(height - 1, Math.ceil(Math.max(y0, y1) + half + 1)).toInt();
     var dx = x1 - x0, dy = y1 - y0, length2 = dx * dx + dy * dy;
-    for (y in minY...maxY + 1) for (x in minX...maxX + 1) {
-      var px = x + 0.5 - x0, py = y + 0.5 - y0;
-      var t = length2 < 1e-12 ? 0.0 : Math.max(0.0, Math.min(1.0, (px * dx + py * dy) / length2));
-      var ex = px - t * dx, ey = py - t * dy;
-      var coverage = Math.max(0.0, Math.min(1.0, 0.5 + half - Math.sqrt(ex * ex + ey * ey)));
-      if (coverage <= 0) continue;
-      var index = y * width + (((x % width) + width) % width);
-      if (coverage > ink[index]) ink[index] = coverage;
+    for (y in minY...maxY + 1) {
+      for (x in minX...maxX + 1) {
+        var px = x + 0.5 - x0, py = y + 0.5 - y0;
+        var t = length2 < 1e-12 ? 0.0 : Math.max(0.0, Math.min(1.0, (px * dx + py * dy) / length2));
+        var ex = px - t * dx, ey = py - t * dy;
+        var coverage = Math.max(0.0, Math.min(1.0, 0.5 + half - Math.sqrt(ex * ex + ey * ey)));
+        if (coverage <= 0) continue;
+        var index = y * width + (((x % width) + width) % width);
+        if (coverage > ink[index]) ink[index] = coverage;
+      }
     }
   }
 
@@ -171,20 +179,29 @@ class DetailTexture {
     result.blit(0, base, 0, width * height * 4);
     for (level in 1...levels.length) {
       var source = levels[level - 1], target = levels[level];
-      for (y in 0...target.h) for (x in 0...target.w) {
-        var value = [0.0, 0.0, 0.0];
-        var samples = 0;
-        for (dy in 0...2) for (dx in 0...2) {
-          var sx = Math.min(source.w - 1, x * 2 + dx).toInt(), sy = Math.min(source.h - 1, y * 2 + dy).toInt();
-          var at = source.offset + (sy * source.w + sx) * 4;
-          samples++;
-          for (axis in 0...3) value[axis] += normal ? result.get(at + axis) / 127.5 - 1 : result.get(at + axis) * 1.0;
+      for (y in 0...target.h) {
+        for (x in 0...target.w) {
+          var value = [0.0, 0.0, 0.0];
+          var samples = 0;
+          for (dy in 0...2) {
+            for (dx in 0...2) {
+              var sx = Math.min(source.w - 1, x * 2 + dx).toInt(), sy = Math.min(source.h - 1, y * 2 + dy).toInt();
+              var at = source.offset + (sy * source.w + sx) * 4;
+              samples++;
+              for (axis in 0...3) {
+                value[axis] += normal
+                  ? result.get(at + axis) / 127.5 - 1 : result.get(at + axis) * 1.0;
+              }
+            }
+          }
+          var out = target.offset + (y * target.w + x) * 4;
+          // The mean vector is kept, with the variance of the finer levels, so the shader can filter roughness from its length.
+          for (axis in 0...3) {
+            result.set(out + axis,
+              normal ? channel(value[axis] / samples) : Math.round(value[axis] / samples));
+          }
+          result.set(out + 3, 255);
         }
-        var out = target.offset + (y * target.w + x) * 4;
-        // The mean vector is kept, with the variance of the finer levels, so the shader can filter roughness from its length.
-        for (axis in 0...3) result.set(out + axis,
-          normal ? channel(value[axis] / samples) : Math.round(value[axis] / samples));
-        result.set(out + 3, 255);
       }
     }
     return new DetailImage(width, height, levels.length, result);

@@ -71,11 +71,13 @@ class FoamBallScrew extends BallScrew {
     var jOut = ScrewSupportUnit.bf12().boreDiameter / 2;
     var input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
     var race = thread.screwDiameter / 2;
-    if (detail == Envelope) return threadedRace(b, machinekit.motion.LeadScrew.turnedSections([
-      {r: jIn, z1: input, name: "input-journal"},
-      {r: race, z1: output, name: "race"},
-      {r: jOut, z1: end, name: "output-journal"}
-    ]).turned(b), detail);
+    if (detail == Envelope) {
+      return threadedRace(b, machinekit.motion.LeadScrew.turnedSections([
+        {r: jIn, z1: input, name: "input-journal"},
+        {r: race, z1: output, name: "race"},
+        {r: jOut, z1: end, name: "output-journal"}
+      ]).turned(b), detail);
+    }
     var section = new cadkit.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
       jIn, input - 1.2).line(jIn - 0.3, input - 0.8).line(jIn - 0.3, input).line(race, input).to("race", race,
       output).line(jOut - 0.3, output).line(jOut - 0.3, output + 0.8).line(jOut, output + 1.2).to("output-journal",
@@ -97,10 +99,10 @@ class FoamBallScrew extends BallScrew {
  * latching base and NC contact block behind the 3 mm lid.
  */
 class EmergencyStopBox extends MachineComponent {
-  public static inline var SIZE:Float = 68;
-  public static inline var WALL:Float = 4;
-  public static inline var LID:Float = 3;
-  public static inline var PANEL_HOLE:Float = 22.3;
+  public static inline final SIZE:Float = 68;
+  public static inline final WALL:Float = 4;
+  public static inline final LID:Float = 3;
+  public static inline final PANEL_HOLE:Float = 22.3;
 
   public function new() {
     super("FOAM-ESTOP-BOX-68", "Surface-mount emergency stop enclosure, 68 mm cube", "plastic", true);
@@ -159,97 +161,97 @@ class EmergencyStopBox extends MachineComponent {
  */
 class FoamCutter extends AxisBuilder {
   /** Travel along the machine and in height, millimetres (assumed from the class's effective cut). */
-  public static inline var X_TRAVEL:Float = 2000;
-  public static inline var Y_TRAVEL:Float = 1200;
+  public static inline final X_TRAVEL:Float = 2000;
+  public static inline final Y_TRAVEL:Float = 1200;
   /** Where a carriage's middle is at `x = 0`. */
-  public static inline var X_ZERO:Float = -1000;
+  public static inline final X_ZERO:Float = -1000;
   /** The side beams: centre line, section and top. */
-  public static inline var SIDE_Y:Float = 1080;
-  public static inline var BEAM_WIDTH:Float = 120;
-  public static inline var BEAM_HEIGHT:Float = 80;
-  public static inline var BEAM_TOP:Float = 420;
-  public static inline var FRAME_LENGTH:Float = 2700;
-  public static inline var TUBE_WALL:Float = 4;
+  public static inline final SIDE_Y:Float = 1080;
+  public static inline final BEAM_WIDTH:Float = 120;
+  public static inline final BEAM_HEIGHT:Float = 80;
+  public static inline final BEAM_TOP:Float = 420;
+  public static inline final FRAME_LENGTH:Float = 2700;
+  public static inline final TUBE_WALL:Float = 4;
   /**
    * The side beams' wall: thicker than the other tubes', as their twist under the columns' moment is the frame's largest
    * give (at 4 mm the cut moved 0.10 mm at the steepest taper).
    */
-  public static inline var BEAM_WALL:Float = 6;
+  public static inline final BEAM_WALL:Float = 6;
   /** The foam table on the cross members: its thickness, top (slot 0's wire at `y = 0` lies on it), length and width. */
-  public static inline var TABLE_THICKNESS:Float = 40;
-  public static inline var TABLE_TOP:Float = 460;
-  public static inline var TABLE_LENGTH:Float = 2200;
-  public static inline var TABLE_WIDTH:Float = 1300;
+  public static inline final TABLE_THICKNESS:Float = 40;
+  public static inline final TABLE_TOP:Float = 460;
+  public static inline final TABLE_LENGTH:Float = 2200;
+  public static inline final TABLE_WIDTH:Float = 1300;
   /**
    * The block's locating stop: an L at the table's start corner, outside the wire's travel (the wire reaches down to the
    * table, so nothing may stand on it where the wire goes). Its fence's face along Y is the block's X datum, its arm's
    * face along X the Y datum; their corner is the stock origin. The stop stands `STOP_HEIGHT` and ends `STOP_CLEARANCE`
    * short of the wire's lowest X.
    */
-  public static inline var STOCK_ORIGIN_X:Float = -1075;
-  public static inline var STOCK_ORIGIN_Y:Float = -620;
-  public static inline var STOP_HEIGHT:Float = 30;
-  public static inline var STOP_CLEARANCE:Float = 5;
-  public static inline var RAIL:String = "HGH15CA";
+  public static inline final STOCK_ORIGIN_X:Float = -1075;
+  public static inline final STOCK_ORIGIN_Y:Float = -620;
+  public static inline final STOP_HEIGHT:Float = 30;
+  public static inline final STOP_CLEARANCE:Float = 5;
+  public static inline final RAIL:String = "HGH15CA";
   /** The two rails of a side stand this far either side of the beam's centre line. */
-  public static inline var RAIL_SPREAD:Float = 40;
+  public static inline final RAIL_SPREAD:Float = 40;
   /** A carriage's blocks stand this far either side of its middle. */
-  public static inline var BLOCK_OFFSET:Float = 110;
-  public static inline var CARRIAGE_LENGTH:Float = 320;
-  public static inline var CARRIAGE_WIDTH:Float = 200;
-  public static inline var CARRIAGE_THICKNESS:Float = 20;
+  public static inline final BLOCK_OFFSET:Float = 110;
+  public static inline final CARRIAGE_LENGTH:Float = 320;
+  public static inline final CARRIAGE_WIDTH:Float = 200;
+  public static inline final CARRIAGE_THICKNESS:Float = 20;
   /** The carriage plate sits this far outboard of the beam's centre line, clear of the slide plate below its top. */
-  public static inline var CARRIAGE_OUTSET:Float = 15;
+  public static inline final CARRIAGE_OUTSET:Float = 15;
   /** The column: section along X and Y, wall; its middle stands this far inboard of the beam's centre line. */
-  public static inline var COLUMN_X:Float = 140;
-  public static inline var COLUMN_Y:Float = 100;
-  public static inline var COLUMN_WALL:Float = 5;
-  public static inline var COLUMN_INSET:Float = 20;
+  public static inline final COLUMN_X:Float = 140;
+  public static inline final COLUMN_Y:Float = 100;
+  public static inline final COLUMN_WALL:Float = 5;
+  public static inline final COLUMN_INSET:Float = 20;
   /** The vertical rails stand this far either side of the column's middle. */
-  public static inline var VERTICAL_RAIL_SPREAD:Float = 45;
+  public static inline final VERTICAL_RAIL_SPREAD:Float = 45;
   /** The slide plate: from this far behind the column's middle to this far ahead of it along X, and its thickness. */
-  public static inline var SLIDE_BACK:Float = 100;
-  public static inline var SLIDE_FRONT:Float = 150;
-  public static inline var SLIDE_THICKNESS:Float = 15;
+  public static inline final SLIDE_BACK:Float = 100;
+  public static inline final SLIDE_FRONT:Float = 150;
+  public static inline final SLIDE_THICKNESS:Float = 15;
   /** The comb's arms: the gap they bridge between the slide plate and the comb's back, and their section. */
-  public static inline var ARM_REACH:Float = 180;
-  public static inline var ARM_WIDTH:Float = 40;
-  public static inline var ARM_THICKNESS:Float = 15;
+  public static inline final ARM_REACH:Float = 180;
+  public static inline final ARM_WIDTH:Float = 40;
+  public static inline final ARM_THICKNESS:Float = 15;
   /**
    * The phenolic blocks between a comb and its arms: the combs carry the wires' current, and on bare metal arms the whole
    * machine would be live.
    */
-  public static inline var INSULATOR_THICKNESS:Float = 10;
+  public static inline final INSULATOR_THICKNESS:Float = 10;
   /** The mains switchgear's rating, A (the transformer draws about 3.5 A at full power; 25 A is the common size). */
-  public static inline var MAINS_SWITCH_AMPS:Float = 25;
+  public static inline final MAINS_SWITCH_AMPS:Float = 25;
   /** The cable from each transformer terminal to its comb: 2.5 mm² (25 A against six wires' 11 A), 3 m (assumed run). */
-  public static inline var WIRE_CABLE_AREA:Float = 2.5;
-  public static inline var WIRE_CABLE_LENGTH:Float = 3000;
+  public static inline final WIRE_CABLE_AREA:Float = 2.5;
+  public static inline final WIRE_CABLE_LENGTH:Float = 3000;
   /** The vertical screw stands this far outboard of the column's inner face; its bearings bolt to the column's front side. */
-  public static inline var SCREW_INSET:Float = 30;
-  public static inline var SCREW_LENGTH:Float = 1420;
-  public static inline var MOTOR_PLATE:Float = 8;
+  public static inline final SCREW_INSET:Float = 30;
+  public static inline final SCREW_LENGTH:Float = 1420;
+  public static inline final MOTOR_PLATE:Float = 8;
   /** Rack and pinion of the long axes: module, pinion teeth, face width and the rack's bar under its teeth. */
-  public static inline var RACK_MODULE:Float = 1.5;
-  public static inline var PINION_TEETH:Int = 20;
-  public static inline var PINION_WIDTH:Float = 12;
-  public static inline var RACK_BAR:Float = 10;
+  public static inline final RACK_MODULE:Float = 1.5;
+  public static inline final PINION_TEETH:Int = 20;
+  public static inline final PINION_WIDTH:Float = 12;
+  public static inline final RACK_BAR:Float = 10;
   /** Stepper drivers' supply and microstepping. */
-  public static inline var SUPPLY_VOLTS:Float = 48;
-  public static inline var MICROSTEPS:Int = 16;
-  public static inline var STEP_TICK_HZ:Int = 40000;
-  public static inline var WIRE:String = "NICR80-0.4";
+  public static inline final SUPPLY_VOLTS:Float = 48;
+  public static inline final MICROSTEPS:Int = 16;
+  public static inline final STEP_TICK_HZ:Int = 40000;
+  public static inline final WIRE:String = "NICR80-0.4";
   /**
    * The frame's budgets, assumed: the wires' pull may move the cut a fifth of the ±0.5 mm accuracy, and a column's
    * first mode must stay well above the moves' content (a few hertz at 200 mm/s²).
    */
-  public static inline var CUT_ERROR_BUDGET:Float = 0.1;
-  public static inline var FIRST_MODE_MIN_HZ:Float = 15;
+  public static inline final CUT_ERROR_BUDGET:Float = 0.1;
+  public static inline final FIRST_MODE_MIN_HZ:Float = 15;
   /** The wire's temperature when cutting EPS (assumed until calibrated), at which the springs hold initial tension. */
-  public static inline var WORKING_CELSIUS:Float = 400;
+  public static inline final WORKING_CELSIUS:Float = 400;
   /** The electronics base stands on the floor off the machine's start end. */
-  public static inline var CABINET_X:Float = -1900;
-  public static inline var CABINET_Y:Float = -600;
+  public static inline final CABINET_X:Float = -1900;
+  public static inline final CABINET_Y:Float = -600;
 
   public final specs:Array<AxisSpec> = [
     {id: "x", lower: 0, upper: X_TRAVEL, initial: X_TRAVEL / 2},
@@ -292,12 +294,14 @@ class FoamCutter extends AxisBuilder {
 
   public function new(?wireSlots:Array<Int>, ?family:FrameFamily) {
     super();
-    frameFamily = family == null ? WeldedSteel : family;
-    this.wireSlots = wireSlots == null ? [0] : wireSlots.copy();
+    frameFamily = family ?? WeldedSteel;
+    this.wireSlots = wireSlots?.copy() ?? [0];
     if (this.wireSlots.length == 0 || this.wireSlots[0] != 0)
       throw "A foam cutter's first wire is slot 0, the base wire";
-    for (index in 1...this.wireSlots.length) if (this.wireSlots[index] <= this.wireSlots[index - 1])
-      throw "A foam cutter's wire slots must rise";
+    for (index in 1...this.wireSlots.length) {
+      if (this.wireSlots[index] <= this.wireSlots[index - 1])
+        throw "A foam cutter's wire slots must rise";
+    }
     if (TABLE_TOP != BEAM_TOP + TABLE_THICKNESS)
       throw "The foam table lies on the cross members, which are flush with the beams' tops";
     motor = NemaStepper.frame(23);
@@ -415,12 +419,15 @@ class FoamCutter extends AxisBuilder {
       {name: "table", frame: connectorAt(AssemblyFrames.translation(0, 0, BEAM_TOP), table, "base")}
     ];
     var railTop = BEAM_TOP + railSpec.railHeight;
-    for (sign in [-1, 1]) for (lane in ["Outer", "Inner"])
-      seats.push({
-        name: 'rail${side(sign)}$lane',
-        frame: connectorAt(AxisBuilder.orient(railStart(), laneY(sign, lane), railTop, [0.0, 0, 1], [1.0, 0, 0]),
-          LinearRail.metric(RAIL, railLength()), "base")
-      });
+    for (sign in [-1, 1]) {
+      for (lane in ["Outer", "Inner"]) {
+        seats.push({
+          name: 'rail${side(sign)}$lane',
+          frame: connectorAt(AxisBuilder.orient(railStart(), laneY(sign, lane), railTop, [0.0, 0, 1], [1.0, 0, 0]),
+            LinearRail.metric(RAIL, railLength()), "base")
+        });
+      }
+    }
     place("frame", new StructuralFrame("Foam cutter frame", frame, members, seats, joints,
       steel ? "steel" : "aluminium 6061", steel ? "FOAM-FRAME-STEEL" : "FOAM-FRAME-AL"), AssemblyFrames.identity());
     mount("table", table, "base", "frame", "table");
@@ -466,10 +473,13 @@ class FoamCutter extends AxisBuilder {
     // The carriage plate on its four blocks' tops; the column on its top, the motor hanger under its outer edge.
     var carriagePose = AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y + CARRIAGE_OUTSET), carriageBottom);
     var seats:Array<PlateSeat> = [];
-    for (lane in ["Inner", "Outer"]) for (end in ["Rear", "Front"]) {
-      var pose = AxisBuilder.orient(X_ZERO + (end == "Rear" ? -BLOCK_OFFSET : BLOCK_OFFSET), laneY(sign, lane), railTop,
-        up, alongX);
-      seats.push({name: 'block$lane$end', frame: AxisBuilder.localFrame(carriagePose, blockTop(pose)), holes: []});
+    for (lane in ["Inner", "Outer"]) {
+      for (end in ["Rear", "Front"]) {
+        var pose = AxisBuilder.orient(X_ZERO + (end == "Rear" ? -BLOCK_OFFSET : BLOCK_OFFSET), laneY(sign, lane),
+          railTop,
+          up, alongX);
+        seats.push({name: 'block$lane$end', frame: AxisBuilder.localFrame(carriagePose, blockTop(pose)), holes: []});
+      }
     }
     var columnBase = connectorAt(AssemblyFrames.translation(X_ZERO, sign * (SIDE_Y - COLUMN_INSET), carriageTop),
       columnTube(), "base");
@@ -480,8 +490,12 @@ class FoamCutter extends AxisBuilder {
     var carriage = 'carriage$name';
     mount(carriage, new SeatedPlate("FOAM-CARRIAGE-" + name.toUpperCase(), CARRIAGE_LENGTH, CARRIAGE_WIDTH,
       CARRIAGE_THICKNESS, "Foam cutter carriage " + name, seats), "blockInnerRear", 'block${name}InnerRear', "top");
-    for (lane in ["Inner", "Outer"]) for (end in ["Rear", "Front"]) if (lane != "Inner" || end != "Rear")
-      mount('block$name$lane$end', LinearRailBlock.metric(RAIL), "top", carriage, 'block$lane$end');
+    for (lane in ["Inner", "Outer"]) {
+      for (end in ["Rear", "Front"]) {
+        if (lane != "Inner" || end != "Rear")
+          mount('block$name$lane$end', LinearRailBlock.metric(RAIL), "top", carriage, 'block$lane$end');
+      }
+    }
 
     // The motor hanger: a plate standing square to the motor's shaft, the motor on its outer face, the shaft through it.
     var plateBottom = faceZ - (motor.spec.face + 12) / 2;
@@ -561,11 +575,13 @@ class FoamCutter extends AxisBuilder {
       {name: "nutBracket", frame: AxisBuilder.localFrame(slidePose, bracketFace), holes: []}
     ];
     var springs = sign > 0 ? springLayout() : [];
-    for (entry in springs) seats.push({
-      name: entry.seat,
-      frame: AxisBuilder.localFrame(slidePose, entry.face),
-      holes: []
-    });
+    for (entry in springs) {
+      seats.push({
+        name: entry.seat,
+        frame: AxisBuilder.localFrame(slidePose, entry.face),
+        holes: []
+      });
+    }
     var plate = 'slide$name';
     mount(plate, new SeatedPlate("FOAM-SLIDE-" + name.toUpperCase(), SLIDE_BACK + SLIDE_FRONT, slideHeight,
       SLIDE_THICKNESS, "Slide plate " + name, seats), "blockRear", 'block${name}Rear', "top");
@@ -604,12 +620,13 @@ class FoamCutter extends AxisBuilder {
       mount('arm$which$name', new SeatedPlate("FOAM-ARM-" + which.toUpperCase() + "-" + name.toUpperCase(), ARM_WIDTH,
         ARM_REACH + comb.thickness, ARM_THICKNESS, "Comb arm", armSeats), "slide", plate, 'arm$which');
       var insulatorSeats:Array<PlateSeat> = [{name: "arm", frame: against, holes: []}];
-      if (which == "Bottom")
+      if (which == "Bottom") {
         insulatorSeats.push({
           name: "comb",
           frame: AxisBuilder.localFrame(insulatorPose(which), connectorAt(combPose, comb, "mount")),
           holes: []
         });
+      }
       mount('insulator$which$name', new SeatedPlate("FOAM-INS-" + which.toUpperCase() + "-" + name.toUpperCase(),
         comb.width, comb.thickness, INSULATOR_THICKNESS, "Comb insulator", insulatorSeats, null, "phenolic laminate"),
         "arm", 'arm$which$name', "insulator");
@@ -706,9 +723,10 @@ class FoamCutter extends AxisBuilder {
     anchorY:Float,
     z:Float
   }> {
-    for (index in 1...wireSlots.length)
+    for (index in 1...wireSlots.length) {
       if ((wireSlots[index] - wireSlots[index - 1]) * comb.pitch < spring.spec.outerDiameter + 2)
         throw 'Wire slots ${wireSlots[index - 1]} and ${wireSlots[index]} are too close for their springs';
+    }
     var result:Array<{
       slot:Int,
       seat:String,
@@ -761,11 +779,13 @@ class FoamCutter extends AxisBuilder {
       {name: "regulator", frame: SeatedPlate.onTop(-140, -215, 20), holes: []},
       {name: "emergencyStop", frame: SeatedPlate.onTop(250, -230, 20), holes: []}
     ];
-    for (index in 0...4) seats.push({
-      name: 'driver$index',
-      frame: SeatedPlate.onTop(-255 + 170 * index, 220, 20),
-      holes: []
-    });
+    for (index in 0...4) {
+      seats.push({
+        name: 'driver$index',
+        frame: SeatedPlate.onTop(-255 + 170 * index, 220, 20),
+        holes: []
+      });
+    }
     place("cabinetBase", new SeatedPlate("FOAM-CABINET-BASE", 700, 600, 20, "Electronics base", seats),
       AssemblyFrames.translation(CABINET_X, CABINET_Y, 0));
     mount("driverSupply", new PowerSupply(new machinekit.power.DcVoltage(SUPPLY_VOLTS),
@@ -889,10 +909,11 @@ class FoamCutter extends AxisBuilder {
       var along = specs[sign < 0 ? 0 : 2], up = specs[sign < 0 ? 1 : 3];
       // Along: a flag hanging under the carriage's rear edge, outboard of the beam where nothing else runs.
       var alongFlag = [X_ZERO - CARRIAGE_LENGTH / 2 + 10, sign * (SIDE_Y + BEAM_WIDTH / 2 + 22), carriageBottom - 35];
-      for (end in [-1, 1])
+      for (end in [-1, 1]) {
         switches.push(addAxisSwitch("FOAM", along, end < 0 ? HomeAndLimit : Limit, name + "X", "frame",
           'carriage$name', alongFlag, [10.0, 10.0, 70.0], [1.0, 0, 0], end, [0.0, 0, 1], false, null, 1,
           frame.memberBounds('beam$name')));
+      }
       // Up, homed at the top of travel (the wire rises clear first).
       var upFlag = [X_ZERO - SLIDE_BACK + 4, sign * (slideBack + 20), slideFoot + slideHeight - 5];
       var upFlagSize = [8.0, 40.0, 10.0];

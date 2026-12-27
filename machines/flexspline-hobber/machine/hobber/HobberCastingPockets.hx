@@ -17,7 +17,7 @@ class HobberCastingPockets {
   static inline final SOCKET_BOSS_DEPTH = 60.0;
   static inline final DECK_RIB_WIDTH = 50.0;
 
-  public static function plinth(skeleton:HobberSkeleton, width:Float, depth:Float,
+  public static function plinth(skeleton:HobberSkeleton, width:Float, _depth:Float,
       height:Float):Array<CastingFeature> {
     var layout = skeleton.xNominal();
     var wall = WALL;

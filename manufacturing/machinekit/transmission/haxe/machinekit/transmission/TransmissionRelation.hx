@@ -2,7 +2,6 @@ package machinekit.transmission;
 
 import materialkit.ValueBasis;
 
-
 /** Resolved motion and engineering allowances, in the coupling's units. */
 class TransmissionRelation {
   public var calibration:Null<materia.assembly.BeltCalibration> = null;
@@ -21,9 +20,8 @@ class TransmissionRelation {
   public var assumed:Array<String> {
     get {
       var result:Array<String> = [];
-      for (field in labels.keys()) {
-        var label = labels.get(field);
-        if (label != null && result.indexOf(label) < 0) result.push(label);
+      for (label in labels) {
+        if (label != null && !result.contains(label)) result.push(label);
       }
       std.Comparison.sort(result);
       return result;
@@ -36,23 +34,24 @@ class TransmissionRelation {
         true;
       default:
         false;
-    }) throw 'Unknown relation field "$field"';
+    }) {
+      throw 'Unknown relation field "$field"';
+    }
     bases.set(field, basis);
-    if (basis == Assumed) labels.set(field, label == null ? field : label);
+    if (basis == Assumed) labels.set(field, label ?? field);
     else labels.remove(field);
   }
 
   public function basis(field:String):ValueBasis {
     var value = bases.get(field);
-    return value == null ? Derived : value;
+    return value ?? Derived;
   }
-
 
   /** Assumption labels stay attached to the field that uses them. */
   public function assumptions():Array<materia.assembly.AssemblyDefinition.QuantityAssumption> {
     var result:Array<materia.assembly.AssemblyDefinition.QuantityAssumption> = [];
-    for (field in labels.keys()) {
-      var label = labels.get(field);
+    for (field => value in labels) {
+      var label = value;
       if (label != null) result.push({quantity: field == "followerSpeedCap" ? "speed limit" : field, label: label});
     }
     result.sort((a, b) -> std.Comparison.compare(a.quantity + "/" + a.label, b.quantity + "/" + b.label));

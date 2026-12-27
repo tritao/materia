@@ -54,7 +54,9 @@ internal class GradeEdges {
       final e = shape.edges[i], dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
       final len = Math.sqrt(dx * dx + dy * dy);
       if (Math.abs((p.x - e.a.x) * dy - (p.y - e.a.y) * dx) > len * 1e-6
-        || Math.abs((q.x - e.a.x) * dy - (q.y - e.a.y) * dx) > len * 1e-6) continue;
+        || Math.abs((q.x - e.a.x) * dy - (q.y - e.a.y) * dx) > len * 1e-6) {
+        continue;
+      }
       final u = ((p.x - e.a.x) * dx + (p.y - e.a.y) * dy) / len;
       final v = ((q.x - e.a.x) * dx + (q.y - e.a.y) * dy) / len;
       final l = Math.max(0, Math.min(u, v)), r = Math.min(len, Math.max(u, v));
@@ -141,9 +143,9 @@ internal class GradeEdges {
     final u = a.z - c.z, v = b.z - d.z;
     final g = spec;
     final x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-    final perimeter = polygon >= 0 || g.bounded && g.footprint == null
+    final perimeter = polygon >= 0 || (g.bounded && g.footprint == null
       && (((x == g.west || x == g.east()) && y >= g.south && y <= g.north())
-      || ((y == g.south || y == g.north()) && x >= g.west && x <= g.east()));
+      || ((y == g.south || y == g.north()) && x >= g.west && x <= g.east())));
     if (Math.abs(u) < 1e-6 && Math.abs(v) < 1e-6) {
       if (perimeter) work.edges.push(new Segment(a, b));
       return;

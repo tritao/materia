@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 /**
  * Deterministic linear congruential generator, the same recurrence
  * `KinematicsTests`' seeded IK fixture uses, promoted to a library type so

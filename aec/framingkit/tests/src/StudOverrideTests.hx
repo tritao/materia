@@ -29,10 +29,12 @@ function findStud(schedule:Array<MemberSchedule>, id:String):MemberSchedule
   Expect.equal(moved.panel, old.panel);
   Expect.equal(edited.length, original.length - 1);
   Expect.equal(edited.exists(entry -> entry.member.component.id == suppressedId), false);
-  for (entry in original) if (entry.member.component.id != movedId && entry.member.component.id != suppressedId) {
-    final current = findStud(edited, entry.member.component.id).member;
-    Expect.equal(current.component.along, entry.member.component.along);
-    Expect.equal(current.length, entry.member.length);
+  for (entry in original) {
+    if (entry.member.component.id != movedId && entry.member.component.id != suppressedId) {
+      final current = findStud(edited, entry.member.component.id).member;
+      Expect.equal(current.component.along, entry.member.component.along);
+      Expect.equal(current.length, entry.member.length);
+    }
   }
   for (trackId in ["top-track", "bottom-track-end"]) {
     final track = findStud(edited, trackId);
@@ -133,7 +135,9 @@ function problem(result:Result<Plan, String>):String return switch result {
     for (edit in [
       SteelEdit.frame(plan, ["a1"], "C90S41", 600),
       SteelTemplates.spacing(plan, "a1", 600)
-    ]) Expect.equal(problem(edit).contains("#d1"), true);
+    ]) {
+      Expect.equal(problem(edit).contains("#d1"), true);
+    }
     Expect.equal(SteelEdit.frame(plan, ["a1"], "C90S41", 400).isOk(), true);
     Expect.equal(plan.binding.document.source, text);
   }

@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /**
  * A tool that works against a standoff distance from a work surface and can
  * be turned on/off for a process. Commands carry the caller's timestamp

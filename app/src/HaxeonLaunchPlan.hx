@@ -97,6 +97,6 @@ class HaxeonLaunchPlan {
   public function run(extra:Array<String>, description:String, ?control:ProjectLoadControl,
       ?workingDirectory:Path):String
     return MateriaProjectRunner.runCommand(command, arguments.concat(extra), description, control, environment,
-      workingDirectory == null ? directory : workingDirectory);
+      workingDirectory ?? directory);
 }
 #end

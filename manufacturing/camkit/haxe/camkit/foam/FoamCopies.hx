@@ -24,7 +24,7 @@ class FoamCopies {
       passes:Array<Vec3>, ?sync:Array<ProfileSync>, featureRef:String = "copies") {
     var frame = setup.wireFrame;
     if (frame == null || passes.length == 0) throw "Profile copies need a wire frame and indexed passes";
-    var wires = setup.wireSet == null ? WireSet.single() : setup.wireSet;
+    var wires = setup.wireSet ?? WireSet.single();
     var offsets = wires.offsets;
     placements = [];
     var boxes:Array<Fixture> = [];
@@ -48,7 +48,7 @@ class FoamCopies {
     var ops:Array<ToolpathOp> = [];
     var cursor = initial;
     for (index in 0...passes.length) {
-      var guards:Array<Array<Fixture>> = [for (wire in 0...offsets.length)[
+      var guards:Array<Array<Fixture>> = [for (wire in 0...offsets.length) [
         for (i in 0...boxes.length) if (i != index * offsets.length + wire) boxes[i]
       ]];
       var producer = new FoamJob(setup, cursor, settings, "wire", guards);
@@ -57,12 +57,14 @@ class FoamCopies {
       var tip = translated(b, pass);
       var path = producer.ruled(root, tip, sync, featureRef).finish();
       var source = Provenance.cam(index, featureRef);
-      for (op in path.ops) switch op {
-        case Move(k, g, f, t, _): ops.push(Move(k, g, f, t, source));
-        case Heat(h, p, w, _): ops.push(Heat(h, p, w, source));
-        case Dwell(t, _): ops.push(Dwell(t, source));
-        case End(_):
-        case _: throw "Unexpected phase in a generated foam copy pass";
+      for (op in path.ops) {
+        switch op {
+          case Move(k, g, f, t, _): ops.push(Move(k, g, f, t, source));
+          case Heat(h, p, w, _): ops.push(Heat(h, p, w, source));
+          case Dwell(t, _): ops.push(Dwell(t, source));
+          case End(_):
+          case _: throw "Unexpected phase in a generated foam copy pass";
+        }
       }
       cursor = producer.position();
       if (index + 1 < passes.length) ops.push(ProgramStop(Provenance.cam(index, "remove finished copies")));

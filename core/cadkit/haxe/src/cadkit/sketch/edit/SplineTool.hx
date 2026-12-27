@@ -4,10 +4,10 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchSpline;
 
 /**
-	Splines: click points, then press Enter or double-click to finish. In mode "control" the clicks are the control points of a cubic B-spline
-	(it starts at the first and ends at the last, the others steer it); in mode "fit" (press M to switch) the curve passes through the clicks: the
-	spline's control points are made to fit, and each click stays in the sketch as a point held on the curve. A click on an existing point uses it.
-*/
+  Splines: click points, then press Enter or double-click to finish. In mode "control" the clicks are the control points of a cubic B-spline
+  (it starts at the first and ends at the last, the others steer it); in mode "fit" (press M to switch) the curve passes through the clicks: the
+  spline's control points are made to fit, and each click stays in the sketch as a point held on the curve. A click on an existing point uses it.
+ */
 class SplineTool implements SketchTool {
   public var mode:String = "control";
   private var clicks:Array<SketchSnap> = [];
@@ -87,7 +87,7 @@ class SplineTool implements SketchTool {
       if (spec == null) return;
       var controls = [for (index in 0...spec[0].length) w.point(spec[0][index], spec[1][index])];
       var id = w.spline(controls, degree);
-      for (index in 0...through.length)
+      for (index in 0...through.length) {
         // The ends are the curve's own ends: tie them to the end control points instead of searching the curve.
         if (index == 0)
           w.coincident(through[0], controls[0]);
@@ -95,6 +95,7 @@ class SplineTool implements SketchTool {
           w.coincident(through[index], controls[controls.length - 1]);
         else
           w.pointOn(through[index], id);
+      }
     });
     return true;
   }

@@ -42,8 +42,7 @@ private class ProcessGeometryPlanner implements JointPathPlanner {
     this.solver = solver;
     this.rejectDrive = rejectDrive;
   }
-  public function withConfiguration(configuration:motionkit.kinematics
-    .SixAxisConfiguration):JointPathPlanner throw "Fixture has no labelled branches";
+  public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner throw "Fixture has no labelled branches";
   public function withSolver(worker:KinematicsSolver):JointPathPlanner return new ProcessGeometryPlanner(worker,
     rejectDrive);
   public function allowsFreeStart():Bool return true;
@@ -65,7 +64,7 @@ private class ProcessGeometryPlanner implements JointPathPlanner {
       request:PathRequest,
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>):JointPathSamples {
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>):JointPathSamples {
     var provider = new PosePathRefinement(path);
     var q:Array<Array<Float>> = [],
       first:Array<Array<Float>> = [],
@@ -145,7 +144,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     "work",
     0.1,
     [])]);
-  function fails(action:Void->Void, fragment:String):Void {
+  function fails(action:() -> Void, fragment:String):Void {
     var failure = "";
     try action() catch (error:Exception) failure = '$error';
     check(failure.contains(fragment), 'expected "$fragment", got "$failure"');
@@ -203,9 +202,11 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
       var plans = compiled.blocks[0].plans;
       check(plans.length == 3, "free path entry and retreat remain separate from deposition");
       check(planner.checkedUpdatedCurve, "clearance checks updated process columns with the old proof invalidated");
-      for (k in [0, 2]) for (sample in 0...21) {
-        var state = plans[k].evaluate(plans[k].durationSeconds * sample / 20);
-        near(state.positions[4], k == 0 ? 2 : 102, "pose entry/retreat does not extrude or reset the process", 1e-9);
+      for (k in [0, 2]) {
+        for (sample in 0...21) {
+          var state = plans[k].evaluate(plans[k].durationSeconds * sample / 20);
+          near(state.positions[4], k == 0 ? 2 : 102, "pose entry/retreat does not extrude or reset the process", 1e-9);
+        }
       }
       near(plans[2].evaluate(plans[2].durationSeconds).positions[0],
         0,

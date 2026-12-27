@@ -16,11 +16,11 @@ class HobberFootChecks {
     }
     var machine = new FlexsplineHobber(), members = machine.components(), feet = HobberSkeleton.reference().feet();
     check(feet.length == 3, "three primary support points");
-    check(machine.bed.insertLocations().filter(p -> p.id.startsWith("foot")).length == 0,
+    check(!machine.bed.insertLocations().any(p -> p.id.startsWith("foot")),
       "no permanently embedded foot anchors");
     var features = machine.bed.body.castingFeatures();
-    check(features.filter(feature -> feature.id.contains("plate-register")
-      || feature.id.contains("stem-upper")).length == 0,
+    check(!features.any(feature -> feature.id.contains("plate-register")
+      || feature.id.contains("stem-upper")),
       "no cast plate registers or upper stud passages");
     var restored = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
     check(restored.components().length == members.length, "separate foot hardware persists");
@@ -106,8 +106,8 @@ class HobberFootChecks {
           F.translation(p.x, p.y, MineralCastBed.FOOT_ROOF - MineralCastBed.FOOT_PLATE_THICKNESS));
         check(volumeInBody(loaded) < 0.001, "installed plate bears directly on the solid roof " + i);
         loaded.close();
-        check(members.filter(m -> m.id == "footSeat" + i
-          || m.id == "footNut" + i || m.id == "footLocknut" + i || m.id == "foot" + i).length == 4,
+        check(members.count(m -> m.id == "footSeat" + i
+          || m.id == "footNut" + i || m.id == "footLocknut" + i || m.id == "foot" + i) == 4,
           "four separate physical components per foot");
       }
     }

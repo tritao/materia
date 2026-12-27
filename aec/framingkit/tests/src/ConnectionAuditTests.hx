@@ -9,15 +9,15 @@ import std.test.Expect;
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 18);
-  Expect.equal(audit.findings.filter(row -> row.code == "ANCHORED_PATH").length, 9);
-  Expect.equal(audit.findings.filter(row -> row.code == "INFERRED_PATH").length, 0);
+  Expect.equal(audit.findings.count(row -> row.code == "ANCHORED_PATH"), 9);
+  Expect.equal(audit.findings.count(row -> row.code == "INFERRED_PATH"), 0);
   Expect.equal(audit.csv(), new ConnectionAudit(frame).csv());
   frame.anchors.pop();
   Expect.equal(new ConnectionAudit(frame).findings.exists(row -> row.code == "MISSING_FASTENER"), true);
   frame.anchors.splice(0, frame.anchors.length);
   final disconnected = new ConnectionAudit(frame);
   Expect.equal(disconnected.errors, 4);
-  Expect.equal(disconnected.findings.filter(row -> row.code == "NO_FOUNDATION_PATH").length, 9);
+  Expect.equal(disconnected.findings.count(row -> row.code == "NO_FOUNDATION_PATH"), 9);
 }
 @:test function eaves():Void {
   final frame = new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/eaves.hxon")).unwrap().building);
@@ -83,10 +83,10 @@ import std.test.Expect;
   final audit = new ConnectionAudit(frame);
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.verifiedPins, 245);
-  Expect.equal(audit.findings.filter(r -> r.code == "TIE_COVERAGE").length, 0);
-  Expect.equal(audit.findings.filter(r -> r.code == "DISCONNECTED_GROUP").length, 0);
-  Expect.equal(audit.findings.filter(r -> r.code == "ISOLATED_MEMBER").length, 0);
-  Expect.equal(audit.findings.filter(r -> r.code == "NO_FOUNDATION_PATH").length, 131);
+  Expect.equal(audit.findings.count(r -> r.code == "TIE_COVERAGE"), 0);
+  Expect.equal(audit.findings.count(r -> r.code == "DISCONNECTED_GROUP"), 0);
+  Expect.equal(audit.findings.count(r -> r.code == "ISOLATED_MEMBER"), 0);
+  Expect.equal(audit.findings.count(r -> r.code == "NO_FOUNDATION_PATH"), 131);
   final opposite = frame.cassettes[1].schedule.find(e -> e.member.component.id == "ridge-closure")
     ?? throw new Exception("No opposite ridge closure");
   opposite.operations.splice(0, 1);
@@ -96,28 +96,31 @@ import std.test.Expect;
 }
 
 @:test function braceEndPatterns():Void {
-  for (pattern in ["PRATT", "HOWE", "WARREN"]) for (profile in ["C90S41", "C150S41"]) {
-    final input = Embed.text("../../examples/lattice.hxon").replace("WARREN", pattern)
-      .replace("C90S41", profile).replace("1290mm", "1500mm");
-    final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
-    final floor = frame.floors[0];
-    final braces = floor.schedule.filter(e -> e.member.braceRise != 0);
-    Expect.equal(braces.length > 0, true);
-    Expect.equal(floor.rivets.filter(pin -> pin.spacer == 0).length, braces.length * 2);
-    for (entry in braces) {
-      final id = entry.member.component.id;
-      final pins = floor.rivets.filter(pin -> pin.first == id);
-      Expect.equal(pins[0].second == entry.member.panel + (entry.member.braceRise > 0 ? "/bottom-track" : "/top-track"),
-        true);
-      Expect.equal(pins[0].second != pins[1].second, true);
-      Expect.equal(entry.operations.filter(op -> op.kind == Swage).length, 2);
+  for (pattern in ["PRATT", "HOWE", "WARREN"]) {
+    for (profile in ["C90S41", "C150S41"]) {
+      final input = Embed.text("../../examples/lattice.hxon").replace("WARREN", pattern)
+        .replace("C90S41", profile).replace("1290mm", "1500mm");
+      final frame = new ResolvedFraming(FramingPipeline.load(input).unwrap().building);
+      final floor = frame.floors[0];
+      final braces = floor.schedule.filter(e -> e.member.braceRise != 0);
+      Expect.equal(braces.length > 0, true);
+      Expect.equal(floor.rivets.count(pin -> pin.spacer == 0), braces.length * 2);
+      for (entry in braces) {
+        final id = entry.member.component.id;
+        final pins = floor.rivets.filter(pin -> pin.first == id);
+        Expect.equal(pins[0].second
+          == entry.member.panel + (entry.member.braceRise > 0 ? "/bottom-track" : "/top-track"),
+          true);
+        Expect.equal(pins[0].second != pins[1].second, true);
+        Expect.equal(entry.operations.count(op -> op.kind == Swage), 2);
+      }
+      final audit = new ConnectionAudit(frame);
+      Expect.equal(audit.errors, 0);
+      Expect.equal(audit.verifiedPins, floor.rivets.length);
+      Expect.equal(audit.findings.exists(row -> row.code == "ISOLATED_MEMBER"), false);
+      floor.rivets.pop();
+      Expect.equal(new ConnectionAudit(frame).errors, 1);
     }
-    final audit = new ConnectionAudit(frame);
-    Expect.equal(audit.errors, 0);
-    Expect.equal(audit.verifiedPins, floor.rivets.length);
-    Expect.equal(audit.findings.exists(row -> row.code == "ISOLATED_MEMBER"), false);
-    floor.rivets.pop();
-    Expect.equal(new ConnectionAudit(frame).errors, 1);
   }
 }
 
@@ -135,8 +138,10 @@ import std.test.Expect;
       for (strap in straps) {
         final rows = unit.schedule.filter(e -> e.member.role == "bottom-track");
         Expect.equal(strap.operations.length, rows.length);
-        for (row in rows) Expect.equal(unit.rivets.exists(r -> r.first == strap.member.component.id
-          && r.second == row.member.component.id), true);
+        for (row in rows) {
+          Expect.equal(unit.rivets.exists(r -> r.first == strap.member.component.id
+            && r.second == row.member.component.id), true);
+        }
       }
     }
     final audit = new ConnectionAudit(frame);
@@ -168,7 +173,7 @@ import std.test.Expect;
   run.rivets.splice(0, run.rivets.length);
   final broken = new ConnectionAudit(frame);
   Expect.equal(broken.errors, 14);
-  Expect.equal(broken.findings.filter(r -> r.code == "ANCHORED_PATH").length, 1);
+  Expect.equal(broken.findings.count(r -> r.code == "ANCHORED_PATH"), 1);
   Expect.equal(broken.findings.exists(r -> r.code == "INFERRED_PATH"), false);
 }
 
@@ -189,9 +194,11 @@ import std.test.Expect;
     Expect.equal(audit.errors, 0);
     Expect.equal(audit.findings.exists(r -> r.code == "UNRESOLVED_FLANGE" || r.code == "DISCONNECTED_GROUP"), false);
     Expect.equal(sloped.walls[0].rivets.exists(pin -> pin.dx == 1), true);
-    for (track in sloped.walls[0].schedule) if (track.member.trackSlope != 0) {
-      final punches = track.operations.filter(op -> op.kind == FlangeDimple);
-      Expect.equal(punches.length > 0 && !punches.exists(op -> op.bore == null), true);
+    for (track in sloped.walls[0].schedule) {
+      if (track.member.trackSlope != 0) {
+        final punches = track.operations.filter(op -> op.kind == FlangeDimple);
+        Expect.equal(punches.length > 0 && !punches.exists(op -> op.bore == null), true);
+      }
     }
   }
 }

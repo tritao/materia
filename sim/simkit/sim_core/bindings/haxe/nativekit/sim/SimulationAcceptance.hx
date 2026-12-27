@@ -43,7 +43,7 @@ class SimulationAcceptance {
 
   /** Capture the caller's boundary, restoring the worker's prior context even on failure.
    * The caller must await its work before completing the acceptance case. */
-  public static function bindCurrentScope(body:Void->Void):Void->Void {
+  public static function bindCurrentScope(body:() -> Void):() -> Void {
     var scope = getCurrent();
     return () -> {
       var previous = getCurrent();
@@ -58,7 +58,7 @@ class SimulationAcceptance {
 
   function record(actual:SimulationFidelity):Void {
     observationsLock.acquire();
-    if (observed.indexOf(actual) < 0) observed.push(actual);
+    if (!observed.contains(actual)) observed.push(actual);
     observationsLock.release();
   }
 
@@ -84,7 +84,7 @@ class SimulationAcceptance {
     }
   }
 
-  public static function run(name:String, requirement:SimulationRequirement, body:Void->Void):Void {
+  public static function run(name:String, requirement:SimulationRequirement, body:() -> Void):Void {
     var parent = getCurrent();
     var scope = new SimulationAcceptance(name, requirement, parent);
     setCurrent(scope);
@@ -97,7 +97,9 @@ class SimulationAcceptance {
     var observed = scope.observations();
     if (minimum != null) {
       var satisfied = false;
-      for (actual in observed) if (SimulationCheck.supports(actual, minimum)) satisfied = true;
+      for (actual in observed) {
+        if (SimulationCheck.supports(actual, minimum)) satisfied = true;
+      }
       if (!satisfied) throw 'Check "$name" produced no ${SimulationCheck.label(minimum)} evidence';
     }
     var payload = JsonValue.Object(JsonObject.of([

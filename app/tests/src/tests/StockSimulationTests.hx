@@ -11,31 +11,37 @@ class StockSimulationTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function apply(scene:EditorScene, label:String, value:PropertyValue):Void {
-    for (descriptor in scene.properties()) if (descriptor.label == label) {
-      switch new PropertyBinding(descriptor, scene.context()).apply(value) {
-        case Rejected(message):
-          throw 'Stock simulation property "$label" rejected the edit: $message';
-        case Pending(_):
-          throw 'An editor property edit stayed pending; scene edits commit at once';
-        case Applied, Unchanged:
+    for (descriptor in scene.properties()) {
+      if (descriptor.label == label) {
+        switch new PropertyBinding(descriptor, scene.context()).apply(value) {
+          case Rejected(message):
+            throw 'Stock simulation property "$label" rejected the edit: $message';
+          case Pending(_):
+            throw 'An editor property edit stayed pending; scene edits commit at once';
+          case Applied, Unchanged:
+        }
+        return;
       }
-      return;
     }
     throw 'Missing stock simulation property: $label';
   }
 
   static function text(scene:EditorScene, label:String):String {
-    for (descriptor in scene.properties()) if (descriptor.label
-      == label) return switch descriptor.readValue() {
-        case PropertyValue.Text(value):
-          value;
-        case PropertyValue.Int(value):
-          '$value';
-        case PropertyValue.Enum(value):
-          value;
-        default:
-          throw 'Unexpected value for "$label"';
-      };
+    for (descriptor in scene.properties()) {
+      if (descriptor.label
+        == label) {
+        return switch descriptor.readValue() {
+          case PropertyValue.Text(value):
+            value;
+          case PropertyValue.Int(value):
+            '$value';
+          case PropertyValue.Enum(value):
+            value;
+          default:
+            throw 'Unexpected value for "$label"';
+        };
+      }
+    }
     throw 'Missing stock simulation property: $label';
   }
 

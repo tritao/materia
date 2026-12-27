@@ -94,13 +94,13 @@ class HeaterExtruder {
  */
 class VirtualHeaters {
   /** `input` kinds of `setInput`. */
-  public static inline var ELEMENT:Int = 0;
-  public static inline var SENSOR_ATTACHED:Int = 1;
-  public static inline var BLAST:Int = 2;
-  public static inline var SENSOR_OPEN:Int = 3;
-  public static inline var SENSOR_SHORT:Int = 4;
-  static inline var INPUTS_PER_HEATER:Int = 8;
-  static inline var PARAMETERS_PER_HEATER:Int = 27;
+  public static inline final ELEMENT:Int = 0;
+  public static inline final SENSOR_ATTACHED:Int = 1;
+  public static inline final BLAST:Int = 2;
+  public static inline final SENSOR_OPEN:Int = 3;
+  public static inline final SENSOR_SHORT:Int = 4;
+  static inline final INPUTS_PER_HEATER:Int = 8;
+  static inline final PARAMETERS_PER_HEATER:Int = 27;
 
   final simulation:Simulation;
   final runtime:RobotRuntime;
@@ -126,11 +126,15 @@ class VirtualHeaters {
       setups:Array<HeaterSetup>):Void {
     if (setups.length < 1 || setups.length > 2) throw "A virtual device has one or two heaters";
     function channelIndex(name:String):Int {
-      for (i in 0...blueprint.channels.length) if (blueprint.channels[i].id == name) return i;
+      for (i in 0...blueprint.channels.length) {
+        if (blueprint.channels[i].id == name) return i;
+      }
       throw 'Virtual heater channel "$name" is undeclared';
     }
     var extended = false;
-    for (setup in setups) if (setup.openLoopFullScale != null) extended = true;
+    for (setup in setups) {
+      if (setup.openLoopFullScale != null) extended = true;
+    }
     var parameters:Array<Float> = [setups.length];
     var slots:Array<Int> = [];
     for (setup in setups) {
@@ -140,8 +144,8 @@ class VirtualHeaters {
         setup.sensorSlot,
         channelIndex(setup.targetChannel),
         setup.fanChannel == null ? -1 : channelIndex(setup.fanChannel),
-        setup.extruder == null ? -1 : setup.extruder.actuator,
-        setup.extruder == null ? 0 : setup.extruder.feed,
+        setup.extruder?.actuator ?? -1,
+        setup.extruder?.feed ?? 0,
         tuning.r0Ohm,
         tuning.t0Celsius,
         tuning.beta,
@@ -168,7 +172,7 @@ class VirtualHeaters {
       if (extended) {
         var scale = setup.openLoopFullScale;
         if (scale != null && (!(scale > 0) || !Math.isFinite(scale))) throw "Invalid open-loop full scale";
-        parameters = parameters.concat([scale == null ? 0.0 : 1.0, scale == null ? 0.0 : scale]);
+        parameters = parameters.concat([scale == null ? 0.0 : 1.0, scale ?? 0.0]);
       }
     }
     options.peripheralKind = extended ? 4 : 2;
@@ -218,7 +222,9 @@ class VirtualHeaters {
     value);
 
   function indexOf(name:String):Int {
-    for (i in 0...setups.length) if (setups[i].name == name) return i;
+    for (i in 0...setups.length) {
+      if (setups[i].name == name) return i;
+    }
     throw 'No virtual heater "$name"';
   }
 }

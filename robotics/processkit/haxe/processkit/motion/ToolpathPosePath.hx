@@ -14,7 +14,7 @@ import spatialkit.Transform3;
 
 /** Converts RobotKit authoring points into a framed MotionKit process path. */
 class ToolpathPosePath {
-  public static function convert(toolpath:Toolpath, channel:String, ?rotationWeight:Float = 0.1):PosePath {
+  public static function convert(toolpath:Toolpath, channel:String, rotationWeight:Float = 0.1):PosePath {
     if (toolpath == null || toolpath.points.length < 2) throw "Toolpath conversion needs at least two points";
     var primitives:Array<PosePrimitive> = [];
     var events:Array<PathEvent> = [];

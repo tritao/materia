@@ -44,9 +44,12 @@ class SheetDimensions {
         if (a > low && b < high) insert(axes, vertical ? wall.y : wall.x);
       }
     }
-    if (level.walls.length == 0) for (boundary in level.boundaries)
-      if (vertical ? boundary.y1 == boundary.y2 : boundary.x1 == boundary.x2)
-      insert(axes, vertical ? boundary.y1 : boundary.x1);
+    if (level.walls.length == 0) {
+      for (boundary in level.boundaries) {
+        if (vertical ? boundary.y1 == boundary.y2 : boundary.x1 == boundary.x2)
+          insert(axes, vertical ? boundary.y1 : boundary.x1);
+      }
+    }
 
     var row = edge + first;
     function chain(points:Array<Float>, overall:Bool):Void {
@@ -66,7 +69,7 @@ class SheetDimensions {
       view.marks.push(vertical ? Line(b, a, d, c, Sheet.dark, pen) : Line(a, b, c, d, Sheet.dark, pen));
     }
     var upperEnd = Math.NEGATIVE_INFINITY, lowerEnd = Math.NEGATIVE_INFINITY;
-    points.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    points.sort((a, b) -> std.Comparison.compare(a, b));
     final low = points[0], high = points[points.length - 1];
     line(paper(low), row, paper(high), row, DimensionFormat.linePen);
     function point(along:Float, across:Float):{x:Float, y:Float} return vertical ? {x: across, y: along} : {
@@ -109,10 +112,12 @@ class SheetDimensions {
       var mid = (at + previous) / 2;
       var size = Math.min(format.textHeight, (distance / view.scale - 0.6) / (0.6 * text.codePointCount()));
       // A unit suffix can make a centred label too wide to slide past a crossing.
-      if (crossings != null) for (cross in crossings) {
-        final space = Math.abs(at - previous) / 2 + Math.abs(mid - cross);
-        if (space < Math.abs(at - previous))
-          size = Math.min(size, (space - 2.2) / (0.6 * text.codePointCount()));
+      if (crossings != null) {
+        for (cross in crossings) {
+          final space = Math.abs(at - previous) / 2 + Math.abs(mid - cross);
+          if (space < Math.abs(at - previous))
+            size = Math.min(size, (space - 2.2) / (0.6 * text.codePointCount()));
+        }
       }
       // A short span can share paper space with its neighbours. Keep its
       // witness marks fixed and stagger text only where the labels touch.
@@ -123,11 +128,15 @@ class SheetDimensions {
         final clearance = half + 0.8;
         final limit = Math.abs(at - previous) / 2 - clearance;
         var shift = 0.0;
-        for (cross in crossings) if (Math.abs(mid + shift - cross) < clearance) {
-          for (candidate in [cross - clearance, cross + clearance]) {
-            if (Math.abs(candidate - mid) > limit
-              || crossings.exists(c -> Math.abs(c - candidate) < half + 0.5)) continue;
-            if (shift == 0 || Math.abs(candidate - mid) < Math.abs(shift)) shift = candidate - mid;
+        for (cross in crossings) {
+          if (Math.abs(mid + shift - cross) < clearance) {
+            for (candidate in [cross - clearance, cross + clearance]) {
+              if (Math.abs(candidate - mid) > limit
+                || crossings.exists(c -> Math.abs(c - candidate) < half + 0.5)) {
+                continue;
+              }
+              if (shift == 0 || Math.abs(candidate - mid) < Math.abs(shift)) shift = candidate - mid;
+            }
           }
         }
         mid += shift;

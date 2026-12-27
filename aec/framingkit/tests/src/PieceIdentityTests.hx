@@ -43,11 +43,13 @@ function boardSignature(p:SheathingPiece):String {
       seen.set(id, true);
       Expect.that(!PieceIdentity.segment(id).contains("/"));
     }
-    for (f in audit.families) for (p in f.parts) {
-      final m = p.entry.member;
-      Expect.equal(p.pieceId(), m.pieceId(p.storey, p.host));
-      Expect.that(seen.exists(p.pieceId()));
-      marks.set(m.mark(), true);
+    for (f in audit.families) {
+      for (p in f.parts) {
+        final m = p.entry.member;
+        Expect.equal(p.pieceId(), m.pieceId(p.storey, p.host));
+        Expect.that(seen.exists(p.pieceId()));
+        marks.set(m.mark(), true);
+      }
     }
     for (b in audit.roofParts) {
       Expect.equal(b.pieceId(), b.part.pieceId(b.storey, b.host));
@@ -114,28 +116,32 @@ function boardSignature(p:SheathingPiece):String {
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];
-  for (run in before.walls) for (p in run.sheathing) {
-    final id = p.pieceId(run.storey.id, run.wall.id);
-    Expect.that(!beforeById.exists(id));
-    final sig = run.storey.id + "/" + run.wall.id + "/" + boardSignature(p);
-    beforeById.set(id, sig);
-    beforeByGeom.set(sig, id);
+  for (run in before.walls) {
+    for (p in run.sheathing) {
+      final id = p.pieceId(run.storey.id, run.wall.id);
+      Expect.that(!beforeById.exists(id));
+      final sig = run.storey.id + "/" + run.wall.id + "/" + boardSignature(p);
+      beforeById.set(id, sig);
+      beforeByGeom.set(sig, id);
+    }
   }
 
   final afterSeen:Map<String, Bool> = [];
   var preserved = 0;
   var staleReuse = 0;
-  for (run in after.walls) for (p in run.sheathing) {
-    final id = p.pieceId(run.storey.id, run.wall.id);
-    Expect.that(!afterSeen.exists(id));
-    afterSeen.set(id, true);
-    final sig = run.storey.id + "/" + run.wall.id + "/" + boardSignature(p);
-    final oldSig = beforeById.get(id);
-    if (oldSig != null && oldSig != sig) staleReuse++;
-    final oldId = beforeByGeom.get(sig);
-    if (oldId != null) {
-      Expect.equal(id, oldId);
-      preserved++;
+  for (run in after.walls) {
+    for (p in run.sheathing) {
+      final id = p.pieceId(run.storey.id, run.wall.id);
+      Expect.that(!afterSeen.exists(id));
+      afterSeen.set(id, true);
+      final sig = run.storey.id + "/" + run.wall.id + "/" + boardSignature(p);
+      final oldSig = beforeById.get(id);
+      if (oldSig != null && oldSig != sig) staleReuse++;
+      final oldId = beforeByGeom.get(sig);
+      if (oldId != null) {
+        Expect.equal(id, oldId);
+        preserved++;
+      }
     }
   }
   Expect.equal(staleReuse, 0);

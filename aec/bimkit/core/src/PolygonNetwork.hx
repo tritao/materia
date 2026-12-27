@@ -47,14 +47,16 @@ private typedef Run = {wall:PolygonPart, spans:Array<Span>}
 /** Split centrelines only for incidence. Each span has two directed rays,
     one physical owner and at most one room on either side. */
 class PolygonNetwork {
-  static inline var eps = 0.0001;
+  static inline final eps = 0.0001;
 
   static function same(a:Corner, b:Corner):Bool
     return Math.abs(a.x - b.x) < eps && Math.abs(a.y - b.y) < eps;
 
   static function clean(path:Array<Corner>):Array<Corner> {
     final result:Array<Corner> = [];
-    for (p in path) if (result.length == 0 || !same(p, result[result.length - 1])) result.push(p);
+    for (p in path) {
+      if (result.length == 0 || !same(p, result[result.length - 1])) result.push(p);
+    }
     if (result.length > 1 && same(result[0], result[result.length - 1])) result.pop();
     var i = 0;
     while (i < result.length && result.length >= 3) {
@@ -64,7 +66,9 @@ class PolygonNetwork {
       if (Math.abs(x * v - y * u) < eps && x * u + y * v > 0) {
         result.splice(i, 1);
         if (i > 0) i--;
-      } else i++;
+      } else {
+        i++;
+      }
     }
     return result;
   }
@@ -88,7 +92,8 @@ class PolygonNetwork {
       final d = 1 - a.x * b.x - a.y * b.y;
       if (d < 0.02) return Err('Junction too sharp at #${node.p.id}');
       final p = new Corner("", "", node.p.x + (b.y - a.y) * half / d, node.p.y + (a.x - b.x) * half / d);
-      a.l = b.r = p;
+      a.l = p;
+      b.r = p;
       if (!strip && a.left == "") {
         if (++gaps > 1) return Err("Rooms must share a wall instead of touching at a single point");
         node.outside = p;
@@ -179,16 +184,25 @@ class PolygonNetwork {
         p.rays.push(a);
         q.rays.push(b);
       }
-      if (a.owner != w.id) a.peer = b.peer = w.id;
+      if (a.owner != w.id) {
+        a.peer = w.id;
+        b.peer = w.id;
+      }
       final mode = w.start.bearing;
       if (mode != "auto") {
         if (a.bearing != "auto" && a.bearing != mode)
           return Err('Conflicting bearing settings on #${a.owner} and #${w.id}');
-        a.bearing = b.bearing = mode;
+        a.bearing = mode;
+        b.bearing = mode;
       }
       if ((ccw ? a.left : a.right) != "") return Err('Rooms overlap on wall #${w.id}');
-      if (ccw) a.left = b.right = roomId;
-      else a.right = b.left = roomId;
+      if (ccw) {
+        a.left = roomId;
+        b.right = roomId;
+      } else {
+        a.right = roomId;
+        b.left = roomId;
+      }
       spans.push({a: a, b: b});
     }
     return Ok(spans);
@@ -208,12 +222,16 @@ class PolygonNetwork {
       return fresh;
     }
     final spans:Array<Span> = [];
-    for (room in rooms) for (edge in room.supports) if (edge.included()) {
-      final p = node(edge.start), q = node(edge.end);
-      final a = new Ray(p, q, edge.owner.id), b = new Ray(q, p, edge.owner.id);
-      p.rays.push(a);
-      q.rays.push(b);
-      spans.push({a: a, b: b});
+    for (room in rooms) {
+      for (edge in room.supports) {
+        if (edge.included()) {
+          final p = node(edge.start), q = node(edge.end);
+          final a = new Ray(p, q, edge.owner.id), b = new Ray(q, p, edge.owner.id);
+          p.rays.push(a);
+          q.rays.push(b);
+          spans.push({a: a, b: b});
+        }
+      }
     }
     for (n in vertices) try mitres(n, width / 2, true);
     final paths:Array<Array<Corner>> = [];
@@ -222,15 +240,19 @@ class PolygonNetwork {
       final a = s.a, b = s.b;
       final path = profile([s], 0, 1);
       if ((b.l.x - a.r.x) * a.x + (b.l.y - a.r.y) * a.y < eps || (b.r.x - a.l.x) * a.x + (b.r.y - a.l.y) * a.y < eps
-        || path.length < 3 || !PolygonRoom.simple(path) || PolygonRoom.area(path) <= eps)
+        || path.length < 3 || !PolygonRoom.simple(path) || PolygonRoom.area(path) <= eps) {
         return Err('Not enough space for strip junctions on #${a.owner}');
+      }
       for (i in 0...active.length) {
         final t = active[i];
         if (a.from == t.a.from || a.from == t.b.from || b.from == t.a.from || b.from == t.b.from) continue;
         final other = paths[i];
-        for (j in 0...path.length) for (k in 0...other.length)
-          if (PolygonRoom.intersects(path[j], path[(j + 1) % path.length], other[k], other[(k + 1) % other.length]))
-          return Err('Strip profiles overlap on #${a.owner} and #${t.a.owner}');
+        for (j in 0...path.length) {
+          for (k in 0...other.length) {
+            if (PolygonRoom.intersects(path[j], path[(j + 1) % path.length], other[k], other[(k + 1) % other.length]))
+              return Err('Strip profiles overlap on #${a.owner} and #${t.a.owner}');
+          }
+        }
       }
       active.push(s);
       paths.push(path);
@@ -251,39 +273,49 @@ class PolygonNetwork {
         final key = p.x + "," + p.y;
         if (!vertices.exists(key)) vertices.set(key, new Node(p));
       }
-      for (w in room.parts) if (!w.floor) {
-        if (w.depth != depth) return Err("Use equal thickness for adjoining polygon rooms");
-        for (v in walls) {
-          final a = w.across(v.start.x, v.start.y), b = w.across(v.end.x, v.end.y);
-          if (a * b >= 0 || Math.abs(a) < eps || Math.abs(b) < eps) continue;
-          final c = v.across(w.start.x, w.start.y), d = v.across(w.end.x, w.end.y);
-          if (c * d < 0 && Math.abs(c) >= eps && Math.abs(d) >= eps) return Err('Walls #${w.id} and #${v.id} cross');
+      for (w in room.parts) {
+        if (!w.floor) {
+          if (w.depth != depth) return Err("Use equal thickness for adjoining polygon rooms");
+          for (v in walls) {
+            final a = w.across(v.start.x, v.start.y), b = w.across(v.end.x, v.end.y);
+            if (a * b >= 0 || Math.abs(a) < eps || Math.abs(b) < eps) continue;
+            final c = v.across(w.start.x, w.start.y), d = v.across(w.end.x, w.end.y);
+            if (c * d < 0 && Math.abs(c) >= eps && Math.abs(d) >= eps) return Err('Walls #${w.id} and #${v.id} cross');
+          }
+          walls.push(w);
         }
-        walls.push(w);
       }
     }
     final outlines:Array<Array<Run>> = [];
     for (room in rooms) {
       final runs:Array<Run> = [];
       final ccw = PolygonRoom.area(room.corners) > 0;
-      for (w in room.parts) if (!w.floor) {
-        final spans = try incidence(vertices, w, room.id, ccw);
-        runs.push({wall: w, spans: spans});
+      for (w in room.parts) {
+        if (!w.floor) {
+          final spans = try incidence(vertices, w, room.id, ccw);
+          runs.push({wall: w, spans: spans});
+        }
       }
       outlines.push(runs);
     }
     for (node in vertices) try mitres(node, depth / 2);
     // Distinct centrelines can still put two exterior faces through each other.
     final exterior:Array<Span> = [];
-    for (runs in outlines) for (run in runs) for (s in run.spans) if (!s.a.shared()) {
-      final a = s.a.from, b = s.b.from;
-      for (t in exterior) {
-        final c = t.a.from, d = t.b.from;
-        if (a == c || a == d || b == c || b == d) continue;
-        if (PolygonRoom.intersects(a.outside, b.outside, c.outside, d.outside))
-          return Err('Exterior faces overlap on #${s.a.owner} and #${t.a.owner}');
+    for (runs in outlines) {
+      for (run in runs) {
+        for (s in run.spans) {
+          if (!s.a.shared()) {
+            final a = s.a.from, b = s.b.from;
+            for (t in exterior) {
+              final c = t.a.from, d = t.b.from;
+              if (a == c || a == d || b == c || b == d) continue;
+              if (PolygonRoom.intersects(a.outside, b.outside, c.outside, d.outside))
+                return Err('Exterior faces overlap on #${s.a.owner} and #${t.a.owner}');
+            }
+            exterior.push(s);
+          }
+        }
       }
-      exterior.push(s);
     }
     for (i in 0...rooms.length) {
       final room = rooms[i], runs = outlines[i];
@@ -291,16 +323,25 @@ class PolygonNetwork {
       for (run in runs) {
         final owner = run.wall.start;
         final modes:Map<String, String> = [];
-        if (owner.bearingSpans != "") for (entry in owner.bearingSpans.split(",")) {
-          final pair = entry.split(":");
-          if (pair.length != 2 || pair[0] == "" || !["yes", "no"].contains(pair[1]) || modes.exists(pair[0])
-            || !run.spans.exists(s -> s.a.owner == owner.id && s.a.peer == pair[0]))
-            return Err('Invalid shared bearing span "$entry" on #${owner.id}');
-          modes.set(pair[0], pair[1]);
+        if (owner.bearingSpans != "") {
+          for (entry in owner.bearingSpans.split(",")) {
+            final pair = entry.split(":");
+            if (pair.length != 2 || pair[0] == "" || (switch pair[1] {
+              case "yes" | "no": false;
+              default: true;
+            }) || modes.exists(pair[0])
+              || !run.spans.exists(s -> s.a.owner == owner.id && s.a.peer == pair[0])) {
+              return Err('Invalid shared bearing span "$entry" on #${owner.id}');
+            }
+            modes.set(pair[0], pair[1]);
+          }
         }
-        for (s in run.spans) if (s.a.owner == owner.id)
-          room.supports.push(new PolygonRoom.BearingSpan(owner, s.a.peer, s.a.from.p, s.b.from.p, s.a.bearing,
-          modes.get(s.a.peer) ?? ""));
+        for (s in run.spans) {
+          if (s.a.owner == owner.id) {
+            room.supports.push(new PolygonRoom.BearingSpan(owner, s.a.peer, s.a.from.p, s.b.from.p, s.a.bearing,
+              modes.get(s.a.peer) ?? ""));
+          }
+        }
       }
       final spans = [for (run in runs) for (s in run.spans) s];
       for (s in spans) {
@@ -308,8 +349,10 @@ class PolygonNetwork {
         if ((b.l.x - a.r.x) * a.x + (b.l.y - a.r.y) * a.y < eps || (b.r.x - a.l.x) * a.x + (b.r.y - a.l.y) * a.y < eps)
           return Err('Not enough space for junctions on #${a.owner}');
         final x = (a.from.p.x + a.to.p.x) / 2, y = (a.from.p.y + a.to.p.y) / 2;
-        for (other in rooms) if (other.id != a.left && other.id != a.right && PolygonRoom.contains(other.corners, x, y))
-          return Err('Room overlaps #${other.id}');
+        for (other in rooms) {
+          if (other.id != a.left && other.id != a.right && PolygonRoom.contains(other.corners, x, y))
+            return Err('Room overlaps #${other.id}');
+        }
       }
       final floor = slab(spans);
       if (floor.length < 3 || !PolygonRoom.simple(floor)) return Err('Invalid slab for #${room.id}');

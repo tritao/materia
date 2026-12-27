@@ -19,11 +19,15 @@ function moisture(source:String):Array<Array<String>> {
   final insulation = parts.find(p -> p.layer.id == "de8") ?? throw new Exception("Missing rim insulation");
   Expect.that(Math.abs(insulation.panels.area - ring) < 0.01);
   final cover = roof.trim.find(p -> p.covering) ?? throw new Exception("Missing panel");
-  for (part in parts) for (face in part.panels.faces) for (p in face) {
-    // Each course starts at or above the 3000 mm wall head and ends under the panel.
-    Expect.that(p.z >= 3000);
-    final rise = Math.min(p.y - roof.south, roof.north - p.y) * roof.spec.pitch / 100;
-    Expect.that(Math.abs(p.z - roof.low - rise) < 0.001);
+  for (part in parts) {
+    for (face in part.panels.faces) {
+      for (p in face) {
+        // Each course starts at or above the 3000 mm wall head and ends under the panel.
+        Expect.that(p.z >= 3000);
+        final rise = Math.min(p.y - roof.south, roof.north - p.y) * roof.spec.pitch / 100;
+        Expect.that(Math.abs(p.z - roof.low - rise) < 0.001);
+      }
+    }
   }
   Expect.that(Math.abs(cover.panels.faces[0][0].z - roof.surface.vertices[roof.surface.faces[0][0]].z
     - insulation.height) < 0.001);

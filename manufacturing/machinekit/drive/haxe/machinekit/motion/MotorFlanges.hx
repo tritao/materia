@@ -21,7 +21,9 @@ class MotorFlanges {
     if (flange.holes.length != face.bolts.length) out.push('Face expects ${face.bolts.length} motor holes');
     for (hole in flange.holes) {
       var matched = false;
-      for (bolt in face.bolts) if (Math.abs(hole.x - bolt.x) < 0.01 && Math.abs(hole.y - bolt.y) < 0.01) matched = true;
+      for (bolt in face.bolts) {
+        if (Math.abs(hole.x - bolt.x) < 0.01 && Math.abs(hole.y - bolt.y) < 0.01) matched = true;
+      }
       if (!matched) out.push("Motor bolt pattern differs");
     }
     if (face.thread != null && flange.thread != null) out.push("Face and motor are both tapped");

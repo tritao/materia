@@ -19,22 +19,28 @@ class NumericBranchIk implements AnalyticIk {
 
   public function new(group:KinematicGroup, reason:String, ?tolerance:IkTolerance) {
     if (group == null || reason == null || reason.trim()
-      == "") throw "Numeric fallback requires a group and an unsupported-family diagnostic";
+      == "") {
+      throw "Numeric fallback requires a group and an unsupported-family diagnostic";
+    }
     this.group = group;
     diagnostic = "Unsupported analytic family: " + reason + "; using multi-seed numeric IK";
-    this.tolerance = tolerance == null ? new IkTolerance() : tolerance;
+    this.tolerance = tolerance ?? new IkTolerance();
     var n = group.group.count();
     var centre = [for (i in 0...n) {
       var limits = group.group.limitsOf(i);
-      Math.isFinite(limits.lower)
-        && Math.isFinite(limits.upper) && limits.lower < limits.upper ? (limits.lower + limits.upper) * 0.5 : 0.0;
+      (Math.isFinite(limits.lower)
+        && Math.isFinite(limits.upper) && limits.lower < limits.upper) ? (limits.lower + limits.upper) * 0.5 : 0.0;
     }];
     fixedSeeds = [centre];
-    for (i in 0...n) if (!group.external[i]) for (fraction in [0.2, 0.8]) {
-      var q = centre.copy(), limits = group.group.limitsOf(i);
-      q[i] = Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper
-        ? limits.lower + fraction * (limits.upper - limits.lower) : (fraction < 0.5 ? -Math.PI : Math.PI);
-      fixedSeeds.push(q);
+    for (i in 0...n) {
+      if (!group.external[i]) {
+        for (fraction in [0.2, 0.8]) {
+          var q = centre.copy(), limits = group.group.limitsOf(i);
+          q[i] = Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper
+            ? limits.lower + fraction * (limits.upper - limits.lower) : (fraction < 0.5 ? -Math.PI : Math.PI);
+          fixedSeeds.push(q);
+        }
+      }
     }
   }
   public function family():String return "numeric-fallback";
@@ -54,11 +60,15 @@ class NumericBranchIk implements AnalyticIk {
       includeFixedSeeds:Bool = true,
       ?heldJoints:Array<Int>):Array<AnalyticBranch> {
     if (target == null || cell == null || cell.length != jointCount()
-      || neighbours == null) throw "Numeric fallback requires a target, neighbours and complete lattice cell";
+      || neighbours == null) {
+      throw "Numeric fallback requires a target, neighbours and complete lattice cell";
+    }
     var held = [for (i in 0...jointCount()) if (group.external[i]) i];
-    if (heldJoints != null) for (j in heldJoints) {
-      if (j < 0 || j >= jointCount()) throw "Numeric held joint lies outside the group";
-      if (held.indexOf(j) < 0) held.push(j);
+    if (heldJoints != null) {
+      for (j in heldJoints) {
+        if (j < 0 || j >= jointCount()) throw "Numeric held joint lies outside the group";
+        if (!held.contains(j)) held.push(j);
+      }
     }
     for (i in 0...jointCount()) {
       if (!Math.isFinite(cell[i])) throw "Numeric fallback seed must be finite";
@@ -78,10 +88,14 @@ class NumericBranchIk implements AnalyticIk {
       // external coordinates. Solve each exact resulting seed once, preserving
       // its first original index and every distinct internal configuration.
       var key = [for (v in q) '$v'].join(","), bucket = attempted.get(key), repeated = false;
-      if (bucket != null) for (previous in bucket) {
-        var same = true;
-        for (j in 0...q.length) if (previous[j] != q[j]) same = false;
-        if (same) repeated = true;
+      if (bucket != null) {
+        for (previous in bucket) {
+          var same = true;
+          for (j in 0...q.length) {
+            if (previous[j] != q[j]) same = false;
+          }
+          if (same) repeated = true;
+        }
       }
       if (repeated) continue;
       if (bucket == null) {

@@ -102,11 +102,11 @@ class ServoSession implements std.Disposable {
    */
   public function new(robot:Robot,
       manipulator:Manipulator,
-      ?controlPeriod:Float = 0.01,
-      ?damping:Float = 1e-3,
-      ?restVelocity:Float = 1e-4,
+      controlPeriod:Float = 0.01,
+      damping:Float = 1e-3,
+      restVelocity:Float = 1e-4,
       ?plans:ServoPlanOptions,
-      ?angularLength:Float = 1.0) {
+      angularLength:Float = 1.0) {
     if (robot == null || manipulator == null) throw "Servo session requires a robot and a manipulator";
     if (!(controlPeriod > 0.0) || !Math.isFinite(controlPeriod)) throw "Servo control period must be positive";
     this.controlPeriod = controlPeriod;
@@ -131,7 +131,9 @@ class ServoSession implements std.Disposable {
   public function command(value:Twist6, sequence:Int, deadlineNs:Int64):Null<CommandRejection> {
     if (value == null) return NotFinite;
     var values = value.toArray();
-    for (component in values) if (!Math.isFinite(component)) return NotFinite;
+    for (component in values) {
+      if (!Math.isFinite(component)) return NotFinite;
+    }
     if (sequence <= lastSequence) return Stale;
     if (deadlineNs <= nowNs()) return Expired;
     lastSequence = sequence;
@@ -168,8 +170,10 @@ class ServoSession implements std.Disposable {
     if (plan == null || !live || nowNs() >= deadlineNs) throw "Servo events require a live plan-stream command";
     if (events == null || pendingEvents.length + events.length > 256) throw "Invalid servo event batch";
     var periodNs = (controlPeriod * 1e9).round().toInt64();
-    for (event in events) if (event == null || event.timeNs < 0 || event.timeNs >= periodNs)
-      throw "Servo events must lie within the next control period";
+    for (event in events) {
+      if (event == null || event.timeNs < 0 || event.timeNs >= periodNs)
+        throw "Servo events must lie within the next control period";
+    }
     for (event in events) {
       var index = pendingEvents.length;
       while (index > 0 && pendingEvents[index - 1].timeNs > event.timeNs) index--;
@@ -203,7 +207,11 @@ class ServoSession implements std.Disposable {
     commanded = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
     // exact zero, or the last tiny command would keep the arm creeping.
-    if (!live) for (i in 0...commanded.length) if (Math.abs(commanded[i]) <= restVelocity) commanded[i] = 0.0;
+    if (!live) {
+      for (i in 0...commanded.length) {
+        if (Math.abs(commanded[i]) <= restVelocity) commanded[i] = 0.0;
+      }
+    }
     var atRest = !live && isAtRest(commanded);
     if (atRest && velocityControlActive) {
       var holdSubmittedAt = positionHoldSubmittedAt;
@@ -265,8 +273,10 @@ class ServoSession implements std.Disposable {
     while (chunks < 4 && !plan.endedAtRest && (!plan.streaming || plan.endNs - executed < leadNs)) {
       var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
       var controlled = controller;
-      if (live && controlled != null) requested = controlled(plan.armPosition(),
-        Math.max(0.0, Int64.toFloat(plan.endNs - executed) * 1e-9), controlPeriod);
+      if (live && controlled != null) {
+        requested = controlled(plan.armPosition(),
+          Math.max(0.0, Int64.toFloat(plan.endNs - executed) * 1e-9), controlPeriod);
+      }
       var armV = plan.armVelocity();
       step = servo.step(plan.armPosition(),
         requested,
@@ -278,26 +288,35 @@ class ServoSession implements std.Disposable {
         plan.accelerationLimits,
         true);
       var velocity = step.velocity.copy(), endsAtRest = !live;
-      if (!live) for (i in 0...velocity.length) {
-        // The rest threshold does not permit a larger acceleration jump. Keep
-        // a tiny remainder for another chunk when zero is not yet reachable.
-        if (Math.abs(velocity[i]) <= restVelocity
-          && Math.abs(armV[i]) <= plan.accelerationLimits[i] * controlPeriod) velocity[i] = 0.0;
-        if (velocity[i] != 0.0) endsAtRest = false;
+      if (!live) {
+        for (i in 0...velocity.length) {
+          // The rest threshold does not permit a larger acceleration jump. Keep
+          // a tiny remainder for another chunk when zero is not yet reachable.
+          if (Math.abs(velocity[i]) <= restVelocity
+            && Math.abs(armV[i]) <= plan.accelerationLimits[i] * controlPeriod) {
+            velocity[i] = 0.0;
+          }
+          if (velocity[i] != 0.0) endsAtRest = false;
+        }
       }
       var submission = plan.chunk(velocity, periodNs, endsAtRest, pendingEvents);
       var clear = clearance;
-      if (clear != null) ServoChunkClearance.check(clear, submission, indices, controlPeriod, clearanceContact,
-        plan.accelerationLimits, clearanceContactAt);
+      if (clear != null) {
+        ServoChunkClearance.check(clear, submission, indices, controlPeriod, clearanceContact,
+          plan.accelerationLimits, clearanceContactAt);
+      }
       var check = planCheck;
       if (check != null && check.checks()) {
-        var result = check.checkSegments(new motionkit.robot.TrajectoryStream
-          .ArrayStreamSegments([for (segment in submission.segments) {
+        var result =
+          check.checkSegments(new motionkit.robot.TrajectoryStream.ArrayStreamSegments([for (segment in submission.segments)
+          {
             timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs, coefficients: segment.coefficients
           }]));
         planChecks.add(result);
         if (check.options.rejects && result.diagnostics.length
-          > 0) throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
+          > 0) {
+          throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
+        }
       }
       try robot.submit(RobotCommand.ExecutionPlan(submission)) catch (error:RobotRuntimeError) {
         // The queue moved on underneath (it ran dry): start a new stream next update.
@@ -319,12 +338,16 @@ class ServoSession implements std.Disposable {
   public function dispose():Void servo.dispose();
 
   function isAtRest(velocity:Array<Float>):Bool {
-    for (value in velocity) if (Math.abs(value) > restVelocity) return false;
+    for (value in velocity) {
+      if (Math.abs(value) > restVelocity) return false;
+    }
     return true;
   }
 
   function measuredAtRest(snapshot:robotkit.core.RobotSnapshot):Bool {
-    for (index in indices) if (Math.abs(snapshot.velocities.get(index)) > restVelocity) return false;
+    for (index in indices) {
+      if (Math.abs(snapshot.velocities.get(index)) > restVelocity) return false;
+    }
     return true;
   }
 }

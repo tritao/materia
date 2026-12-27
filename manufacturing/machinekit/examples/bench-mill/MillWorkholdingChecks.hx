@@ -55,8 +55,10 @@ class MillWorkholdingChecks {
     for (row in zpp.components()) {
       var g = cache.local(row.component);
       check(g.valid() && g.solidCount() > 0, "ZPP valid supplier/fabricated geometry: " + row.id);
-      if (["body",
-        "plate", "vise", "positive-jaw", "negative-jaw", "screw", "parallel-1", "parallel1"].indexOf(row.id) >= 0) {
+      if ((switch row.id {
+        case "body" | "plate" | "vise" | "positive-jaw" | "negative-jaw" | "screw" | "parallel-1" | "parallel1": true;
+        default: false;
+      })) {
         var posed = cache.posed(row.component, zs.worldPose(row.id)), hit = posed.intersect(zstock);
         check(hit.volume() < 1e-4, "ZPP blank seats without penetration: " + row.id);
         hit.close();
@@ -98,17 +100,11 @@ class MillWorkholdingChecks {
     for (row in airVise.components()) {
       var g = cache.local(row.component);
       check(g.valid() && g.solidCount() > 0, "valid AR155-I/TS96 geometry: " + row.id);
-      if ([
-        "body",
-        "plate",
-        "vise",
-        "positive-jaw",
-        "negative-jaw",
-        "positive-soft-jaw",
-        "negative-soft-jaw",
-        "positive-hard-jaw",
-        "negative-hard-jaw"
-      ].indexOf(row.id) >= 0) {
+      if ((switch row.id {
+        case "body" | "plate" | "vise" | "positive-jaw" | "negative-jaw" | "positive-soft-jaw" | "negative-soft-jaw"
+          | "positive-hard-jaw" | "negative-hard-jaw": true;
+        default: false;
+      })) {
         var posed = cache.posed(row.component, ast.worldPose(row.id)), hit = posed.intersect(airStock);
         check(hit.volume() < 0.01, "pneumatic stock has no fixture penetration: " + row.id + ": " + hit.volume());
         hit.close();

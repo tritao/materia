@@ -105,16 +105,20 @@ class QuantityAccount {
   public function verify():Result<Void, String> {
     final suppliedLines:Map<String, Array<AccountedItem>> = [];
     final suppliedPaths:Map<String, AccountedItem> = [];
-    for (entry in items) if (entry.status is Supplied(line)) {
-      suppliedPaths.set(entry.path, entry);
-      final list = suppliedLines.get(line) ?? [];
-      list.push(entry);
-      suppliedLines.set(line, list);
+    for (entry in items) {
+      if (entry.status is Supplied(line)) {
+        suppliedPaths.set(entry.path, entry);
+        final list = suppliedLines.get(line) ?? [];
+        list.push(entry);
+        suppliedLines.set(line, list);
+      }
     }
-    for (entry in items) if (entry.status is Included(owner)) {
-      if (owner == entry.path) return Err('Item "${entry.path}" cannot include itself');
-      if (!suppliedLines.exists(owner) && !suppliedPaths.exists(owner))
-        return Err('Item "${entry.path}" is included in unknown or unsupplied owner "$owner"');
+    for (entry in items) {
+      if (entry.status is Included(owner)) {
+        if (owner == entry.path) return Err('Item "${entry.path}" cannot include itself');
+        if (!suppliedLines.exists(owner) && !suppliedPaths.exists(owner))
+          return Err('Item "${entry.path}" is included in unknown or unsupplied owner "$owner"');
+      }
     }
     for (entry in items) {
       if (!entry.lossAllowance || entry.quantity.amount == 0) continue;
@@ -196,10 +200,15 @@ class QuantityAccount {
     final exact = suppliedPaths.get(target);
     if (exact != null && exact.path != selfPath) result.push(exact);
     final byLine = suppliedLines.get(target);
-    if (byLine != null) for (entry in byLine) if (entry.path != selfPath && !result.contains(entry)) result.push(entry);
+    if (byLine != null) {
+      for (entry in byLine) {
+        if (entry.path != selfPath && !result.contains(entry)) result.push(entry);
+      }
+    }
     final prefix = target + "/";
-    for (path => entry in suppliedPaths)
+    for (path => entry in suppliedPaths) {
       if (path != selfPath && path.startsWith(prefix) && !result.contains(entry)) result.push(entry);
+    }
     return result;
   }
 

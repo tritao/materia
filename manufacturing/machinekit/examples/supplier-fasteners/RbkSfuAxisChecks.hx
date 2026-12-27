@@ -100,14 +100,18 @@ class RbkSfuAxisChecks {
       ["blockLeft", "bracket"],
       ["blockRight", "bracket"]
     ];
-    for (h in axis.hardware) if (h.interfacePair == "motor/rbk") {
-      comparisons.push(["motor", h.id]);
-      comparisons.push(["motor", h.id + "-washer"]);
+    for (h in axis.hardware) {
+      if (h.interfacePair == "motor/rbk") {
+        comparisons.push(["motor", h.id]);
+        comparisons.push(["motor", h.id + "-washer"]);
+      }
     }
     // Actual block wings and seals can encounter nearby fasteners omitted by the old envelope.
     for (h in axis.hardware) {
-      if (h.interfacePair == "riser/base") for (side in ["Left", "Right"]) {
-        comparisons.push(["block" + side, h.id]);
+      if (h.interfacePair == "riser/base") {
+        for (side in ["Left", "Right"]) {
+          comparisons.push(["block" + side, h.id]);
+        }
       }
       if (h.interfacePair == "carriage/block") comparisons.push(["carriage", h.id]);
       if (h.interfacePair == "nut/bracket") comparisons.push(["ballNut", h.id]);
@@ -135,7 +139,7 @@ class RbkSfuAxisChecks {
         results.push({travel_mm: travel, a: pair[0], b: pair[1], intersection_mm3: v});
         if (v > 0.001) failures++;
       }
-      if (travel == 0 && std.process.Environment.arguments().indexOf("--export-step") >= 0) {
+      if (travel == 0 && std.process.Environment.arguments().contains("--export-step")) {
         var shapes:Array<Shape> = [];
         for (p in world) shapes.push(p.shape);
         var compound = Shape.compound(shapes);

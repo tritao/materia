@@ -30,9 +30,9 @@ typedef GearRackSpec = {
 
 /** ATLANTA HPR quality 6, heat-treatable steel; table rows, not interpolated sizes. */
 class GearRackCatalog {
-  public static inline var SOURCE =
+  public static inline final SOURCE =
     "https://www.motiontech.com.au/wp-content/uploads/2026/01/Atlanta-Servo-Drive-Systems.pdf";
-  public static inline var PDF_SHA256 = "b0666c07fd2f0d0ec97c4541138a997e31de71a6871fbc53b117fc7b5cbcae4e";
+  public static inline final PDF_SHA256 = "b0666c07fd2f0d0ec97c4541138a997e31de71a6871fbc53b117fc7b5cbcae4e";
   static final table = new machinekit.cache.Once<Catalog<GearRackSpec>>();
   static function row(code:String,
       module:Float, length:Float, teeth:Int, width:Float, pitchHeight:Float, mass:Float):GearRackSpec return {

@@ -31,15 +31,16 @@ class HobberInspectionViews {
       "chip",
       "coolant",
       "guard"
-    ]) cutaway.push(prefix + id);
+    ]) {
+      cutaway.push(prefix + id);
+    }
     function rules(families:Array<String>, mode:VisibilityMode):Array<VisibilityRule> {
-      return [for (part in flat.occurrences) if (families.filter(f -> part.id.startsWith(f)).length
-        > 0) {
-          select: {
-            occurrence: part.id,
-            subtree: false
-          }, mode: mode
-        }];
+      return [for (part in flat.occurrences) if (families.any(f -> part.id.startsWith(f))) {
+        select: {
+          occurrence: part.id,
+          subtree: false
+        }, mode: mode
+      }];
     }
     var enclosure = rules(["enclosure/"], Hidden);
     var scale = scene.metresPerUnit;
@@ -81,13 +82,15 @@ class HobberInspectionViews {
     for (choice in [
       {id: "enclosure-transparent", label: "Enclosure transparent", mode: Transparent},
       {id: "enclosure-hidden", label: "Enclosure hidden", mode: Hidden}
-    ]) presentation.views.push(new PresentationView(choice.id,
-      choice.label,
-      presentation.views[0].camera,
-      rules(["enclosure/"], choice.mode),
-      [],
-      0,
-      Generated("hobber")));
+    ]) {
+      presentation.views.push(new PresentationView(choice.id,
+        choice.label,
+        presentation.views[0].camera,
+        rules(["enclosure/"], choice.mode),
+        [],
+        0,
+        Generated("hobber")));
+    }
     var external = [for (part in flat.occurrences) if (part.id.startsWith(prefix)
       && HobberEnclosureFit.external(part.id.removePrefix(prefix))) {
         select: {

@@ -30,9 +30,13 @@ class InvoluteProfile implements ToothProfile {
     if (cornerU >= Math.PI * spec.module / 2) throw "rack corner leaves no cutter tip land";
     var vJoin = cornerV - rho * Math.sin(a);
     if (!spec.internal && vJoin <= -spec.pitchRadius() * Math.pow(Math.sin(a),
-      2)) throw "rack-generated tooth is undercut; increase tooth count or profile shift";
+      2)) {
+      throw "rack-generated tooth is undercut; increase tooth count or profile shift";
+    }
     if (spec.internal && rho * spec.pitchRadius() <= cornerV * vJoin / Math.pow(Math.sin(a),
-      3)) throw "internal rack-limit root is undercut; use more teeth, less shift or a pinion-shaped cutter";
+      3)) {
+      throw "internal rack-limit root is undercut; use more teeth, less shift or a pinion-shaped cutter";
+    }
     rootJoinR = rootPoint(spec, cornerU, cornerV, 0).norm();
     var rb = Involute.baseRadius(spec), rt = spec.tipRadius(), radius = spec.tipFilletRadius;
     var rc = rt - spec.sign() * radius;
@@ -65,7 +69,9 @@ class InvoluteProfile implements ToothProfile {
               qm = involutePoint(spec, half, relief,
                 mid);
             var gm = Math.sqrt(Math.pow(qm.x - radius * nm.x, 2) + Math.pow(qm.y - radius * nm.y, 2)) - rc;
-            if (ga * gm <= 0) hiR = mid;
+            if (ga * gm <= 0) {
+              hiR = mid;
+            }
             else {
               loR = mid;
               ga = gm;
@@ -94,7 +100,9 @@ class InvoluteProfile implements ToothProfile {
     while (tipArcSweep < -Math.PI) tipArcSweep += 2 * Math.PI;
     if (Math.atan2(tipCentre.x, tipCentre.y) <= 0) throw "tip rounding leaves a pointed or overlapping tooth";
     if (Math.atan2(rootFillet(1).x,
-      rootFillet(1).y) >= Math.PI / spec.teeth) throw "root fillets overlap the adjacent tooth";
+      rootFillet(1).y) >= Math.PI / spec.teeth) {
+      throw "root fillets overlap the adjacent tooth";
+    }
     evaluationRange();
   }
 
@@ -131,7 +139,9 @@ class InvoluteProfile implements ToothProfile {
   public function flankAtRadius(radius:Float):Vec2 {
     var lo = Math.min(rootJoinR, tipJoinR), hi = Math.max(rootJoinR, tipJoinR);
     if (!Math.isFinite(radius)
-      || radius < lo - 1e-12 || radius > hi + 1e-12) throw "radius is outside the active involute flank";
+      || radius < lo - 1e-12 || radius > hi + 1e-12) {
+      throw "radius is outside the active involute flank";
+    }
     return involuteAtRadius(radius);
   }
 
@@ -140,8 +150,10 @@ class InvoluteProfile implements ToothProfile {
   static function involutePoint(spec:GearSpec, half:Float, relief:Null<TipRelief>, radius:Float):Vec2 {
     var alpha = Math.acos(Math.min(1, Involute.baseRadius(spec) / radius));
     var theta = half / spec.pitchRadius() + spec.sign() * (involute(spec.form.pressureAngle()) - involute(alpha));
-    if (relief != null) theta -= relief.removal(relief.length - spec.sign() * (spec.tipRadius() - radius))
-      / Involute.baseRadius(spec);
+    if (relief != null) {
+      theta -= relief.removal(relief.length - spec.sign() * (spec.tipRadius() - radius))
+        / Involute.baseRadius(spec);
+    }
     return new Vec2(radius * Math.sin(theta), radius * Math.cos(theta));
   }
 
@@ -183,8 +195,8 @@ class InvoluteProfile implements ToothProfile {
       relief:Null<TipRelief>,
       radius:Float,
       ?angle:Float):Vec2 {
-    var theta = angle == null ? Math.atan2(involutePoint(spec, half, relief, radius).x,
-      involutePoint(spec, half, relief, radius).y) : angle;
+    var theta = angle ?? Math.atan2(involutePoint(spec, half, relief, radius).x,
+      involutePoint(spec, half, relief, radius).y);
     var rb = Involute.baseRadius(spec);
     var tangent = Math.sqrt(radius * radius / (rb * rb) - 1);
     // r * dtheta/dr: the involute's -sign * tangent, less the relief slope over the base radius.

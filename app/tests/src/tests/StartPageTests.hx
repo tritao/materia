@@ -164,7 +164,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var welderCard = UiQuery.find(root, openLabel("robot-welder"), AccessibilityRole.Button);
     var preview = welderCard == null ? null : UiQuery.first(welderCard,
       node -> node.visualKind == LayoutVisualKind.Custom);
-    var previewBox = preview == null ? null : preview.resolved;
+    var previewBox = preview?.resolved;
     check(previewBox != null && previewBox.width > 0 && previewBox.height > 0,
       "preview illustrations have paintable dimensions");
     for (id in [
@@ -173,8 +173,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "robot-welder-post",
       "robot-welder-weave",
       "robot-welder-multipass"
-    ]) check(UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
-      "family exposes " + id + " directly");
+    ]) {
+      check(UiQuery.find(root, openLabel(id), AccessibilityRole.Button) != null,
+        "family exposes " + id + " directly");
+    }
     check(UiQuery.find(root, "Back", AccessibilityRole.Button) == null, "examples have no drill-down navigation");
     editor.startExamples.search("Complete weldment");
     editor.invalidateView();

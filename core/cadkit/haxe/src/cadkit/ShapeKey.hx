@@ -1,6 +1,5 @@
 package cadkit;
 
-
 import CadKit;
 import runtime.FloatBits;
 import std.crypto.Sha256;
@@ -50,7 +49,9 @@ class ShapeKey {
 
   /** What to call an unkeyed result: the first reason an input is unkeyed, else `name`. For coverage reports. */
   public static function gapOf(name:String, inputs:Array<Shape>):String {
-    for (input in inputs) if (input.key == null && input.gap != null) return input.gap;
+    for (input in inputs) {
+      if (input.key == null && input.gap != null) return input.gap;
+    }
     return name;
   }
 }

@@ -44,7 +44,9 @@ private typedef Transform = {a:Float, b:Float, c:Float, d:Float, x:Float, y:Floa
 class DxfReader {
   static inline final TAU = 6.283185307179586;
   static function value(e:Entity, code:Int, ?fallback:String):String {
-    for (p in e.fields) if (p.code == code) return p.value;
+    for (p in e.fields) {
+      if (p.code == code) return p.value;
+    }
     if (fallback == null) throw 'DXF ${e.kind} at line ${e.line} lacks group $code';
     return fallback;
   }
@@ -73,7 +75,9 @@ class DxfReader {
       if (c >= 48 && c <= 57) {
         digits++;
         i++;
-      } else break;
+      } else {
+        break;
+      }
     }
     if (i < len && bytes.get(i) == 46) {
       i++;
@@ -82,7 +86,9 @@ class DxfReader {
         if (c >= 48 && c <= 57) {
           digits++;
           i++;
-        } else break;
+        } else {
+          break;
+        }
       }
     }
     if (digits == 0) return false;
@@ -95,7 +101,9 @@ class DxfReader {
         if (c >= 48 && c <= 57) {
           expDigits++;
           i++;
-        } else break;
+        } else {
+          break;
+        }
       }
       if (expDigits == 0) return false;
     }
@@ -129,7 +137,9 @@ class DxfReader {
   static function extrusion(e:Entity):Transform {
     if (Math.abs(number(e, 210, 0)) > 1e-12 || Math.abs(number(e, 220, 0)) > 1e-12 || Math.abs(Math.abs(number(e,
       230,
-      1)) - 1) > 1e-12) throw 'DXF tilted extrusion is not a sheet at line ${e.line}';
+      1)) - 1) > 1e-12) {
+      throw 'DXF tilted extrusion is not a sheet at line ${e.line}';
+    }
     return {a: number(e, 230, 1) < 0 ? -1 : 1, b: 0, c: 0, d: 1, x: 0, y: 0};
   }
   static function emit(out:DxfDocument, t:Transform, segment:Segment, layer:String, source:String):Void {
@@ -185,7 +195,12 @@ class DxfReader {
           if (current != null) vertices.push({p: point(current, 10), bulge: number(current, 42, 0)});
           current = {kind: "VERTEX", fields: [], vertices: [], line: p.line};
         }
-        if (current != null && [10, 20, 30, 40, 41, 42].indexOf(p.code) >= 0) current.fields.push(p);
+        if (current != null && (switch p.code {
+          case 10 | 20 | 30 | 40 | 41 | 42: true;
+          default: false;
+        })) {
+          current.fields.push(p);
+        }
       }
       if (current != null) vertices.push({p: point(current, 10), bulge: number(current, 42, 0)});
       if (integer(e, 90, vertices.length) != vertices.length) throw "DXF polyline vertex count mismatch";
@@ -228,8 +243,10 @@ class DxfReader {
           polyline(out, e, compose(t, extrusion(e)), layer);
         case "INSERT":
           var name = value(e, 2), block = blocks.get(name);
-          if (block == null || stack.indexOf(name) >= 0
-            || stack.length >= 32) throw 'DXF unresolved or recursive block "$name" at ${e.line}';
+          if (block == null || stack.contains(name)
+            || stack.length >= 32) {
+            throw 'DXF unresolved or recursive block "$name" at ${e.line}';
+          }
           var origin = point(e, 10),
             angle = number(e, 50, 0) * Math.PI / 180,
             sx = number(e, 41, 1),
@@ -249,19 +266,21 @@ class DxfReader {
               x: origin.x,
               y: origin.y
             };
-          for (row in 0...rows) for (column in 0...columns) {
-            // Array spacing is rotated with the insert, independent of its scale.
-            var item:Transform = {
-              a: base.a,
-              b: base.b,
-              c: base.c,
-              d: base.d,
-              x: base.x + c * column * number(e,
-                44, 0) - s * row * number(e, 45, 0) - base.a * block.base.x - base.b * block.base.y,
-              y: base.y + s * column * number(e,
-                44, 0) + c * row * number(e, 45, 0) - base.c * block.base.x - base.d * block.base.y
-            };
-            expand(out, block.entities, blocks, compose(t, compose(extrusion(e), item)), layer, stack.concat([name]));
+          for (row in 0...rows) {
+            for (column in 0...columns) {
+              // Array spacing is rotated with the insert, independent of its scale.
+              var item:Transform = {
+                a: base.a,
+                b: base.b,
+                c: base.c,
+                d: base.d,
+                x: base.x + c * column * number(e,
+                  44, 0) - s * row * number(e, 45, 0) - base.a * block.base.x - base.b * block.base.y,
+                y: base.y + s * column * number(e,
+                  44, 0) + c * row * number(e, 45, 0) - base.c * block.base.x - base.d * block.base.y
+              };
+              expand(out, block.entities, blocks, compose(t, compose(extrusion(e), item)), layer, stack.concat([name]));
+            }
           }
         case "SPLINE":
           var points:Array<Vec2> = [],
@@ -275,18 +294,27 @@ class DxfReader {
               if (current != null) points.push(point(current, 10));
               current = {kind: "CONTROL", fields: [], vertices: [], line: p.line};
             }
-            if (current != null && [10, 20, 30].indexOf(p.code) >= 0) current.fields.push(p);
+            if (current != null && (switch p.code {
+              case 10 | 20 | 30: true;
+              default: false;
+            })) {
+              current.fields.push(p);
+            }
           }
           if (current != null) points.push(point(current, 10));
           if (integer(e, 72, knots.length) != knots.length || integer(e,
-            73, points.length) != points.length) throw "DXF spline control count mismatch";
+            73, points.length) != points.length) {
+            throw "DXF spline control count mismatch";
+          }
           if (weights.length == 0) weights = [for (_ in points) 1.0];
           var norm = Math.sqrt(t.a * t.a + t.b * t.b + t.c * t.c + t.d * t.d);
-          for (segment in DxfSpline.sample(points, weights, knots, integer(e, 71, 3), out.tolerance / norm)) emit(out,
-            t,
-            segment,
-            layer,
-            id);
+          for (segment in DxfSpline.sample(points, weights, knots, integer(e, 71, 3), out.tolerance / norm)) {
+            emit(out,
+              t,
+              segment,
+              layer,
+              id);
+          }
         case "TEXT":
           var height = number(e, 40), angle = number(e, 50, 0) * Math.PI / 180;
           var textFrame = compose(t, extrusion(e));
@@ -345,7 +373,9 @@ class DxfReader {
             });
             if (raw.code != 70 || n == null || !isDigits(raw.value)) return Err(InvalidDocument("Invalid $INSUNITS"));
             units = n;
-          } else while (cursor < pairs.length && pairs[cursor].code != 0 && pairs[cursor].code != 9) cursor++;
+          } else {
+            while (cursor < pairs.length && pairs[cursor].code != 0 && pairs[cursor].code != 9) cursor++;
+          }
           continue;
         }
         if (pairs[cursor].code == 999) {
@@ -356,14 +386,19 @@ class DxfReader {
         switch (e.kind) {
           case "SECTION":
             section = value(e, 2);
-            if (section == "HEADER") for (i in 0...e.fields.length - 1) if (e.fields[i].code == 9
-              && e.fields[i].value == "$INSUNITS") {
-              var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
-                case Ok(v): v;
-                case Err(_): null;
-              });
-              if (raw.code != 70 || n == null || !isDigits(raw.value)) return Err(InvalidDocument("Invalid $INSUNITS"));
-              units = n;
+            if (section == "HEADER") {
+              for (i in 0...e.fields.length - 1) {
+                if (e.fields[i].code == 9
+                  && e.fields[i].value == "$INSUNITS") {
+                  var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
+                    case Ok(v): v;
+                    case Err(_): null;
+                  });
+                  if (raw.code != 70 || n == null || !isDigits(raw.value))
+                    return Err(InvalidDocument("Invalid $INSUNITS"));
+                  units = n;
+                }
+              }
             }
           case "ENDSEC":
             section = "";
@@ -410,7 +445,7 @@ class DxfReader {
         15 => 10000.0,
         16 => 100000.0
       ];
-      var unitOverride = options == null ? null : options.millimetresPerUnit;
+      var unitOverride = options?.millimetresPerUnit;
       if (unitOverride == null && units != 0 && !scales.exists(units)) return Err(UnsupportedUnits(units));
       var scale:Float = 1.0;
       if (unitOverride != null) scale = unitOverride;
@@ -432,8 +467,9 @@ class DxfReader {
       };
       expand(out, entities, blocks, {a: scale, b: 0, c: 0, d: scale, x: 0, y: 0}, "0", []);
       if ([for (w in out.warnings) if (w.startsWith("Unsupported DXF")) w].length > 0
-        && (options == null || options.allowUnsupported != true))
+        && (options == null || options.allowUnsupported != true)) {
         return Err(UnsupportedContent(out.warnings.join("; ")));
+      }
       return Ok(out);
     } catch (error:Exception) {
       return Err(InvalidDocument(error.message));

@@ -148,7 +148,7 @@ class HomingTests {
         // Stuck switch faults during release travel; fault status is checked after the loop.
       }
     }
-    check(stuckCycle.status() == "Fault" && stuck.events.indexOf("end") >= 0,
+    check(stuckCycle.status() == "Fault" && stuck.events.contains("end"),
       "A switch stuck active faults at bounded release travel and closes the squaring scope");
     var changed = new HomingFixture(), changedCycle = changed.cycle();
     approach(changed, changedCycle);
@@ -171,12 +171,12 @@ class HomingTests {
       "First-side hold acknowledgment must progress while the second switch is open");
     delayed.next(-0.002, true, true, 2, 1);
     delayedCycle.update(0.01);
-    check(delayedCycle.status() == "AwaitSideHolds" && delayed.events.indexOf("stop") < 0,
+    check(delayedCycle.status() == "AwaitSideHolds" && !delayed.events.contains("stop"),
       "Slow approach must await both side hold acknowledgments before stopping");
     delayed.delayHolds = false;
     delayed.next(-0.002, true, true, 2, 1);
     delayedCycle.update(0.01);
-    check(delayedCycle.status() == "StopAfterLatch" && delayed.events.indexOf("stop") >= 0,
+    check(delayedCycle.status() == "StopAfterLatch" && delayed.events.contains("stop"),
       "Accepted side holds must allow the latch stop");
 
     var driver = new HomingFixture(), cycle = driver.cycle();
@@ -235,7 +235,7 @@ class HomingTests {
     driver.next(-0.001, true, false, 1, 0);
     var rejected = false;
     try cycle.update(0.01) catch (_:Exception) rejected = true;
-    check(rejected && cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
+    check(rejected && cycle.status() == "Fault" && driver.events.contains("end"),
       "An old edge capture must fault and close squaring");
 
     driver = new HomingFixture();
@@ -244,7 +244,7 @@ class HomingTests {
     driver.failStop = true;
     var cancelError:Null<String> = null;
     try cycle.cancel() catch (error:Exception) cancelError = '$error';
-    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
+    check(cycle.status() == "Fault" && driver.events.contains("end")
       && cancelError != null && cancelError.contains("stop failed")
       && cycle.fault != null && cycle.fault.contains("stop failed"),
       "Cancellation must close squaring and surface stop failures");
@@ -258,7 +258,7 @@ class HomingTests {
     driver.next(-0.002, true, true, 2, 1);
     var updateError:Null<String> = null;
     try cycle.update(0.01) catch (error:Exception) updateError = '$error';
-    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
+    check(cycle.status() == "Fault" && driver.events.contains("end")
       && updateError != null && updateError.contains("stop failed")
       && cycle.fault != null && cycle.fault.contains("stop failed"),
       "Fault cleanup stop failure in update() must be preserved in fault and thrown error");

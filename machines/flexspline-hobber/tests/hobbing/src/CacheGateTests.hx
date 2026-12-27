@@ -22,7 +22,7 @@ import machinekit.hobbing.*;
  */
 class CacheGateTests {
   /** Keyed booleans a warm run of `model()` finds in the store. */
-  static inline var BASELINE_HITS = 7;
+  static inline final BASELINE_HITS = 7;
 
   static var checks = 0;
 

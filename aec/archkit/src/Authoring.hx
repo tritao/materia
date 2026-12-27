@@ -18,10 +18,10 @@ class Authoring {
   static function quote(s:String):String return Json.print(Text(s));
 
   // Reserve monotonic, never-reused IDs for the whole batch before HXON binds any new blocks.
-  public static function allocator(plan:Plan):Void->String
+  public static function allocator(plan:Plan):() -> String
     return IdAllocator.reserve(plan.binding.document, plan.idHighWater);
 
-  internal static function reserve(document:std.document.Document, minSerial:Int = 0):Void->String
+  internal static function reserve(document:std.document.Document, minSerial:Int = 0):() -> String
     return IdAllocator.reserve(document, minSerial);
 
   static function apply(plan:Plan, changes:Array<StructureEdit>):Result<Plan, String>
@@ -66,13 +66,18 @@ class Authoring {
       if (doc.files[0].defaultBlocks().contains(scope)) return false;
       return true;
     }
-    for (level in plan.binding.value.level) for (s in level.space) if (s.header.id == room)
-      return finishText(keep("floorFinish") ? s.floorFinish : null,
-      keep("ceilingAssembly") ? s.ceilingAssembly : null,
-      keep("ceilingHeight") ? s.ceilingHeight.amount : 0.0,
-      keep("skirtingAssembly") ? s.skirtingAssembly : null,
-      keep("skirtingHeight") ? s.skirtingHeight.amount : 100.0,
-      keep("wallFinish") ? s.wallFinish : null);
+    for (level in plan.binding.value.level) {
+      for (s in level.space) {
+        if (s.header.id == room) {
+          return finishText(keep("floorFinish") ? s.floorFinish : null,
+            keep("ceilingAssembly") ? s.ceilingAssembly : null,
+            keep("ceilingHeight") ? s.ceilingHeight.amount : 0.0,
+            keep("skirtingAssembly") ? s.skirtingAssembly : null,
+            keep("skirtingHeight") ? s.skirtingHeight.amount : 100.0,
+            keep("wallFinish") ? s.wallFinish : null);
+        }
+      }
+    }
     return "";
   }
 
@@ -104,33 +109,18 @@ class Authoring {
   }
 
   public static function isDoorTrim(name:String):Bool
-    return [
-      "interiorCasing",
-      "exteriorCasing",
-      "casingWidth",
-      "casingDepth",
-      "casingFinish",
-      "threshold",
-      "thresholdThickness",
-      "thresholdRecess",
-      "thresholdFinish"
-    ].contains(name);
+    return (switch name {
+      case "interiorCasing" | "exteriorCasing" | "casingWidth" | "casingDepth" | "casingFinish" | "threshold"
+        | "thresholdThickness" | "thresholdRecess" | "thresholdFinish": true;
+      default: false;
+    });
 
   public static function isOpeningDetail(name:String):Bool
-    return [
-      "bracketPitch",
-      "installationGap",
-      "steelReinforced",
-      "shadeProjection",
-      "panelThickness",
-      "frameDepth",
-      "framePosition",
-      "setback",
-      "lintelHeight",
-      "lintelBearing",
-      "sillThickness",
-      "sillProjection"
-    ].contains(name);
+    return (switch name {
+      case "bracketPitch" | "installationGap" | "steelReinforced" | "shadeProjection" | "panelThickness" | "frameDepth"
+        | "framePosition" | "setback" | "lintelHeight" | "lintelBearing" | "sillThickness" | "sillProjection": true;
+      default: false;
+    });
 
   public static function openingOption(plan:Plan, id:String, name:String,
       scalar:std.expression.Value):Result<Plan, String> {
@@ -143,21 +133,27 @@ class Authoring {
       }
     }
     if (isOpeningDetail(name)
-      && (kind == "window" || kind == "door" && name != "sillThickness" && name != "sillProjection"))
+      && (kind == "window" || (kind == "door" && name != "sillThickness" && name != "sillProjection"))) {
       return option(plan, id, name, scalar);
-    if (kind == "window" && (name == "mullions" || name == "transoms" || name == "openingMode" || name == "hinge")
-      || kind == "door" && (name == "handle" || isDoorTrim(name))
-      || (kind == "window" || kind == "door")
-      && (name == "frameFinish" || name == "frameWidth" || name == "operation" || name == "openPercent"))
+    }
+    if ((kind == "window" && (name == "mullions" || name == "transoms" || name == "openingMode" || name == "hinge"))
+      || (kind == "door" && (name == "handle" || isDoorTrim(name)))
+      || ((kind == "window" || kind == "door")
+      && (name == "frameFinish" || name == "frameWidth" || name == "operation" || name == "openPercent"))) {
       return option(plan, id, name, scalar);
+    }
     return Err("Select a door or window frame setting");
   }
 
   public static function penetrationOption(plan:Plan, id:String, name:String,
       value:std.expression.Value):Result<Plan, String> {
     if (plan.binding.document.byId(id)?.kind != "penetration"
-      || !["bodyMaterial", "flashingMaterial", "depth"].contains(name))
+      || (switch name {
+        case "bodyMaterial" | "flashingMaterial" | "depth": false;
+        default: true;
+      })) {
       return Err("Select a penetration setting");
+    }
     return option(plan, id, name, value);
   }
 
@@ -171,44 +167,35 @@ class Authoring {
   public static function dormerMaterial(plan:Plan, id:String, name:String,
       value:std.expression.Value):Result<Plan, String> {
     if (plan.binding.document.byId(id)?.kind != "dormer"
-      || !["wallMaterial", "roofMaterial", "frameMaterial", "glassMaterial"].contains(name))
+      || (switch name {
+        case "wallMaterial" | "roofMaterial" | "frameMaterial" | "glassMaterial": false;
+        default: true;
+      })) {
       return Err("Select a dormer material");
+    }
     return option(plan, id, name, value);
   }
 
   public static function skylightOption(plan:Plan, id:String, name:String,
       value:std.expression.Value):Result<Plan, String> {
     if (plan.binding.document.byId(id)?.kind != "skylight"
-      || !["frameWidth", "frameMaterial", "glassMaterial"].contains(name)) return Err("Select a skylight option");
+      || (switch name {
+        case "frameWidth" | "frameMaterial" | "glassMaterial": false;
+        default: true;
+      })) {
+      return Err("Select a skylight option");
+    }
     return option(plan, id, name, value);
   }
 
   public static function isRoofTrim(name:String):Bool
-    return [
-      "parapet",
-      "parapetHeight",
-      "parapetThickness",
-      "parapetMaterial",
-      "parapetOpen",
-      "fascia",
-      "fasciaDrop",
-      "fasciaThickness",
-      "fasciaMaterial",
-      "soffit",
-      "soffitThickness",
-      "soffitMaterial",
-      "rimInset",
-      "gutter",
-      "scupperEdge",
-      "gutterWidth",
-      "gutterDepth",
-      "gutterMaterial",
-      "downpipe",
-      "downpipeSize",
-      "downpipeInset",
-      "downpipeGap",
-      "downpipeMaterial"
-    ].contains(name);
+    return (switch name {
+      case "parapet" | "parapetHeight" | "parapetThickness" | "parapetMaterial" | "parapetOpen" | "fascia"
+        | "fasciaDrop" | "fasciaThickness" | "fasciaMaterial" | "soffit" | "soffitThickness" | "soffitMaterial"
+        | "rimInset" | "gutter" | "scupperEdge" | "gutterWidth" | "gutterDepth" | "gutterMaterial" | "downpipe"
+        | "downpipeSize" | "downpipeInset" | "downpipeGap" | "downpipeMaterial": true;
+      default: false;
+    });
 
   public static function roofTrim(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan, String> {
     if (plan.binding.document.byId(id)?.kind != "roof" || !isRoofTrim(name)) return Err("Select a roof edge setting");
@@ -218,8 +205,9 @@ class Authoring {
   public static function cassetteOption(plan:Plan, id:String, name:String,
       scalar:std.expression.Value):Result<Plan, String> {
     if (plan.binding.document.byId(id)?.kind != "roof"
-      || (name != "cassettePattern" && name != "cassetteSpacing" && name != "ventGap"))
+      || (name != "cassettePattern" && name != "cassetteSpacing" && name != "ventGap")) {
       return Err("Select a roof cassette setting");
+    }
     return option(plan, id, name, scalar);
   }
 
@@ -246,54 +234,47 @@ class Authoring {
   }
 
   public static function isEarthworkOption(name:String):Bool
-    return [
-      "showRunoff",
-      "drainOutlets",
-      "drainChannels",
-      "cutChannels",
-      "channelWidth",
-      "channelDepth",
-      "channelBatter",
-      "earthworkStage",
-      "excavate",
-      "clearance",
-      "gradeSite",
-      "gradeLevel",
-      "boundedGrade",
-      "platformX",
-      "platformY",
-      "platformRings",
-      "platformWidth",
-      "platformDepth",
-      "slopeX",
-      "slopeY",
-      "platformEdge",
-      "platformBatter",
-      "wallThickness",
-      "wallBase",
-      "wallBaseThickness",
-      "wallToe",
-      "wallHeel",
-      "pitBatter"
-    ].contains(name);
+    return (switch name {
+      case "showRunoff" | "drainOutlets" | "drainChannels" | "cutChannels" | "channelWidth" | "channelDepth"
+        | "channelBatter" | "earthworkStage" | "excavate" | "clearance" | "gradeSite" | "gradeLevel" | "boundedGrade"
+        | "platformX" | "platformY" | "platformRings" | "platformWidth" | "platformDepth" | "slopeX" | "slopeY"
+        | "platformEdge" | "platformBatter" | "wallThickness" | "wallBase" | "wallBaseThickness" | "wallToe"
+        | "wallHeel" | "pitBatter": true;
+      default: false;
+    });
 
   public static function isStripOption(name:String):Bool
-    return ["stripWidth", "stripDepth", "stripStepAxis", "stripStepRun", "stripStepRise",
-      "stripEmbedment"].contains(name);
+    return (switch name {
+      case "stripWidth" | "stripDepth" | "stripStepAxis" | "stripStepRun" | "stripStepRise" | "stripEmbedment": true;
+      default: false;
+    });
 
   public static function isRaftOption(name:String):Bool
-    return ["raftThickness", "raftProjection", "raftEdgeWidth", "raftEdgeDrop", "raftExposure"].contains(name);
+    return (switch name {
+      case "raftThickness" | "raftProjection" | "raftEdgeWidth" | "raftEdgeDrop" | "raftExposure": true;
+      default: false;
+    });
 
   public static function isPadOption(name:String):Bool
-    return ["pad", "padWidth", "padDepth", "padThickness", "pedestalHeight"].contains(name);
+    return (switch name {
+      case "pad" | "padWidth" | "padDepth" | "padThickness" | "pedestalHeight": true;
+      default: false;
+    });
 
   public static function setBearing(plan:Plan, line:BearingPlan, mode:String):Result<Plan, String> {
-    if (!["auto", "yes", "no"].contains(mode)) return Err("Choose a bearing mode");
+    if ((switch mode {
+      case "auto" | "yes" | "no": false;
+      default: true;
+    })) {
+      return Err("Choose a bearing mode");
+    }
     final level = plan.levels[0];
     final span = line.span;
     if (span != null) {
       if (!level.polygons.exists(room -> room.supports.exists(s -> s.owner.id == span.owner.id && s.peer == span.peer
-        && s.owner.bearingSpans == span.owner.bearingSpans))) return Err("Select a current ground floor span");
+        && s.owner.bearingSpans == span.owner.bearingSpans))) {
+        return Err("Select a current ground floor span");
+      }
       if (span.peer != "") {
         final values = span.owner.bearingSpans.split(",").filter(v -> v != "" && !v.startsWith(span.peer + ":"));
         if (mode != "auto") values.push(span.peer + ":" + mode);
@@ -313,10 +294,12 @@ class Authoring {
       value:std.expression.Value):Result<Plan, String> {
     final kind = plan.binding.document.byId(id)?.kind;
     if ((kind == "terrain" || kind == "platform") && isEarthworkOption(name)) return option(plan, id, name, value);
-    if (kind == "level" && (isRaftOption(name) || isStripOption(name) || name == "padFootings")
-      || kind == "column" && isPadOption(name)
-      || (kind == "wall" || kind == "partition" || kind == "corner") && name == "bearing") return option(plan, id, name,
-      value);
+    if ((kind == "level" && (isRaftOption(name) || isStripOption(name) || name == "padFootings"))
+      || (kind == "column" && isPadOption(name))
+      || ((kind == "wall" || kind == "partition" || kind == "corner") && name == "bearing")) {
+      return option(plan, id, name,
+        value);
+    }
     return Err("Select a foundation setting");
   }
 
@@ -324,15 +307,11 @@ class Authoring {
     return option(plan, id, "steelBase", mode);
 
   public static function isFloorOption(name:String):Bool
-    return [
-      "floorProfile",
-      "joistAxis",
-      "joistSpacing",
-      "latticePattern",
-      "latticeDepth",
-      "braceSpacing",
-      "floorFoundation"
-    ].contains(name);
+    return (switch name {
+      case "floorProfile" | "joistAxis" | "joistSpacing" | "latticePattern" | "latticeDepth" | "braceSpacing"
+        | "floorFoundation": true;
+      default: false;
+    });
 
   public static function floorOption(plan:Plan, id:String, name:String,
       scalar:std.expression.Value):Result<Plan, String> {
@@ -365,9 +344,11 @@ class Authoring {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Missing block");
     final field = block.field(name);
-    if (field != null) switch field.expression {
-      case Text(_), Reference(_), Boolean(_), Nil, Decimal(_, _), Negative(Decimal(_, _)):
-      default: return Err("Edit the formula in Source");
+    if (field != null) {
+      switch field.expression {
+        case Text(_), Reference(_), Boolean(_), Nil, Decimal(_, _), Negative(Decimal(_, _)):
+        default: return Err("Edit the formula in Source");
+      }
     }
     if (scalar.match(Text("")) && Plan.refers(block.kind, name)) {
       final hasDefault = plan.binding.fieldProvenance(block, name) != null;
@@ -478,37 +459,42 @@ class Authoring {
 
   /** Split an explicit rectangle or span a named enclosure with an independent divider. */
   public static function partition(plan:Plan, id:String, vertical:Bool, at:Int, ?through:Int):Result<Plan, String> {
-    for (level in plan.levels) for (s in level.spaces) if (s.id == id) {
-      if (plan.followsWalls(id)) {
-        final part = s.labelPart;
-        final origin = through ?? (vertical ? part.y + (part.depth / 2).toInt() : part.x + (part.width / 2).toInt());
-        final span = PlanDrawing.divider(level, vertical, at, origin);
-        if (span == null || !s.parts.exists(p -> p.contains(vertical ? at : origin, vertical ? origin : at)))
-          return Err("Start inside the room");
-        final assembly = plan.binding.value.partition;
-        if (assembly == null) return Err("Set a partition assembly or draw a wall");
-        final next = try wall(plan, level.id, vertical ? at : span.low, vertical ? span.low : at,
-          vertical ? at : span.high, vertical ? span.high : at, assembly);
-        final updated = next.levels.find(l -> l.id == level.id);
-        if (updated == null || updated.spaces.length <= level.spaces.length)
-          return Err("Partition must divide the room");
-        return Ok(next);
+    for (level in plan.levels) {
+      for (s in level.spaces) {
+        if (s.id == id) {
+          if (plan.followsWalls(id)) {
+            final part = s.labelPart;
+            final origin = through
+              ?? (vertical ? part.y + (part.depth / 2).toInt() : part.x + (part.width / 2).toInt());
+            final span = PlanDrawing.divider(level, vertical, at, origin);
+            if (span == null || !s.parts.exists(p -> p.contains(vertical ? at : origin, vertical ? origin : at)))
+              return Err("Start inside the room");
+            final assembly = plan.binding.value.partition;
+            if (assembly == null) return Err("Set a partition assembly or draw a wall");
+            final next = try wall(plan, level.id, vertical ? at : span.low, vertical ? span.low : at,
+              vertical ? at : span.high, vertical ? span.high : at, assembly);
+            final updated = next.levels.find(l -> l.id == level.id);
+            if (updated == null || updated.spaces.length <= level.spaces.length)
+              return Err("Partition must divide the room");
+            return Ok(next);
+          }
+          if (s.parts.length > 1) return Err("Partition requires a rectangular room");
+          final name = vertical ? "width" : "depth";
+          final low = vertical ? s.x : s.y;
+          final high = vertical ? s.east() : s.north();
+          if (at <= low || at >= high) return Err("Partition must cross the room interior");
+          final field = plan.binding.document.byId(id)?.field(name);
+          if (field == null) return Err("Missing room dimension");
+          final binding = try plan.binding.edit([{field: field, value: Number(at - low, "length")}]);
+          final parent = binding.document.byId(level.id);
+          if (parent == null) return Err("Missing storey");
+          final key = allocator(plan)();
+          final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
+            vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
+          final next = try plan.resolveBinding(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
+          return preserveOutline(plan, next);
+        }
       }
-      if (s.parts.length > 1) return Err("Partition requires a rectangular room");
-      final name = vertical ? "width" : "depth";
-      final low = vertical ? s.x : s.y;
-      final high = vertical ? s.east() : s.north();
-      if (at <= low || at >= high) return Err("Partition must cross the room interior");
-      final field = plan.binding.document.byId(id)?.field(name);
-      if (field == null) return Err("Missing room dimension");
-      final binding = try plan.binding.edit([{field: field, value: Number(at - low, "length")}]);
-      final parent = binding.document.byId(level.id);
-      if (parent == null) return Err("Missing storey");
-      final key = allocator(plan)();
-      final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
-        vertical ? high - at : s.width, vertical ? s.depth : high - at, finishOf(plan, s.id, true));
-      final next = try plan.resolveBinding(try binding.restructure([Insert(parent, text)]), plan.idHighWater);
-      return preserveOutline(plan, next);
     }
     return Err("Select a room to split");
   }
@@ -523,50 +509,60 @@ class Authoring {
   }
 
   public static function merge(plan:Plan, id:String):Result<Plan, String> {
-    for (level in plan.levels) for (w in level.walls) if (w.id == id && w.independent()) {
-      if (w.openings.length > 0) return Err("Remove openings on the partition first");
-      final candidate = try remove(plan, id);
-      final updated = candidate.levels.find(l -> l.id == level.id);
-      if (updated == null || updated.spaces.length >= level.spaces.length)
-        return Err("Select a divider between named rooms");
-      return Ok(candidate);
-    }
-    for (level in plan.levels) for (w in level.walls) if (w.id == id && w.neighbor != "") {
-      final a = level.spaces.find(s -> s.id == w.owner);
-      final b = level.spaces.find(s -> s.id == w.neighbor);
-      if (a == null || b == null) return Err("Missing adjacent room");
-      if (b.furniture.length > 0 || (a.furniture.length > 0 && (b.x < a.x || b.y < a.y)))
-        return Err("Move furniture before merging these rooms");
-      final rectangle = a.parts.length == 1 && b.parts.length == 1
-        && (w.vertical ? a.y == b.y && a.depth == b.depth : a.x == b.x && a.width == b.width);
-      if (w.openings.length > 0) return Err("Remove openings on the partition first");
-      final removed = plan.binding.document.byId(b.id);
-      if (removed == null) return Err("Missing room");
-      final changes:Array<StructureEdit> = [Delete(removed)];
-      final explicit = plan.wallBlock(w.id);
-      if (explicit != null) changes.push(Delete(explicit));
-      if (!rectangle) {
-        final parent = plan.binding.document.byId(a.id);
-        if (parent == null) return Err("Missing room");
-        final fresh = allocator(plan);
-        for (part in b.parts) {
-          final source = plan.binding.document.byId(part.id);
-          if (source == null) return Err("Missing footprint part");
-          for (field in source.fields) switch field.expression {
-            case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil:
-            default: return Err("Merge would discard an expression in #" + part.id);
-          }
-          changes.push(Insert(parent, partText(fresh(), source.labels[0], part)));
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id == id && w.independent()) {
+          if (w.openings.length > 0) return Err("Remove openings on the partition first");
+          final candidate = try remove(plan, id);
+          final updated = candidate.levels.find(l -> l.id == level.id);
+          if (updated == null || updated.spaces.length >= level.spaces.length)
+            return Err("Select a divider between named rooms");
+          return Ok(candidate);
         }
-        return preserveOutline(plan, try apply(plan, changes));
       }
-      final binding = try plan.binding.restructure(changes);
-      final field = binding.document.byId(a.id)?.field(w.vertical ? "width" : "depth");
-      if (field == null) return Err("Missing room dimension");
-      final size = w.vertical ? a.width * 1.0 + b.width : a.depth * 1.0 + b.depth;
-      final next = try plan.resolveBinding(try binding.edit([{field: field, value: Number(size, "length")}]),
-        plan.idHighWater);
-      return preserveOutline(plan, next);
+    }
+    for (level in plan.levels) {
+      for (w in level.walls) {
+        if (w.id == id && w.neighbor != "") {
+          final a = level.spaces.find(s -> s.id == w.owner);
+          final b = level.spaces.find(s -> s.id == w.neighbor);
+          if (a == null || b == null) return Err("Missing adjacent room");
+          if (b.furniture.length > 0 || (a.furniture.length > 0 && (b.x < a.x || b.y < a.y)))
+            return Err("Move furniture before merging these rooms");
+          final rectangle = a.parts.length == 1 && b.parts.length == 1
+            && (w.vertical ? a.y == b.y && a.depth == b.depth : a.x == b.x && a.width == b.width);
+          if (w.openings.length > 0) return Err("Remove openings on the partition first");
+          final removed = plan.binding.document.byId(b.id);
+          if (removed == null) return Err("Missing room");
+          final changes:Array<StructureEdit> = [Delete(removed)];
+          final explicit = plan.wallBlock(w.id);
+          if (explicit != null) changes.push(Delete(explicit));
+          if (!rectangle) {
+            final parent = plan.binding.document.byId(a.id);
+            if (parent == null) return Err("Missing room");
+            final fresh = allocator(plan);
+            for (part in b.parts) {
+              final source = plan.binding.document.byId(part.id);
+              if (source == null) return Err("Missing footprint part");
+              for (field in source.fields) {
+                switch field.expression {
+                  case Decimal(_, _), Negative(Decimal(_, _)), Text(_), Reference(_), Nil:
+                  default: return Err("Merge would discard an expression in #" + part.id);
+                }
+              }
+              changes.push(Insert(parent, partText(fresh(), source.labels[0], part)));
+            }
+            return preserveOutline(plan, try apply(plan, changes));
+          }
+          final binding = try plan.binding.restructure(changes);
+          final field = binding.document.byId(a.id)?.field(w.vertical ? "width" : "depth");
+          if (field == null) return Err("Missing room dimension");
+          final size = w.vertical ? a.width * 1.0 + b.width : a.depth * 1.0 + b.depth;
+          final next = try plan.resolveBinding(try binding.edit([{field: field, value: Number(size, "length")}]),
+            plan.idHighWater);
+          return preserveOutline(plan, next);
+        }
+      }
     }
     return Err("Select an interior wall to merge rooms");
   }
@@ -633,54 +629,72 @@ class Authoring {
 
   internal static function insertOpenings(plan:Plan, wallId:String, spec:OpeningSpec, along:Int,
       count:Int):Result<Plan, String> {
-    for (level in plan.levels) for (room in level.polygons) for (part in room.parts) if (part.id == wallId
-      && !part.floor) {
-      if (count != 1) return Err("Place one opening at a time on polygon walls");
-      final block = plan.binding.document.byId(part.start.id);
-      if (block == null) return Err("Missing corner");
-      final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
-        + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
-      final id = allocator(plan)();
-      final label = spec.kind == "door" ? "Door" : "Window";
-      return apply(plan, [Insert(block, '${spec.kind} "$label" #$id { along = ${along}mm $fields }')]);
-    }
-    for (level in plan.levels) for (wall in level.walls) if (wall.id == wallId) {
-      final offsets = count == 1 ? [along] : try OpeningArray.preview(level, wall, spec, count);
-      final fresh = allocator(plan);
-      final label = spec.kind == "door" ? "Door" : "Window";
-      final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
-        + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
-      final ids = [for (_ in offsets) fresh()];
-      final edits:Array<StructureEdit> = [];
-      if (count > 1) {
-        final parent = plan.binding.document.byId(level.id);
-        if (parent == null) return Err("Missing storey");
-        edits.push(Insert(parent, OpeningArray.text(fresh(), ids)));
+    for (level in plan.levels) {
+      for (room in level.polygons) {
+        for (part in room.parts) {
+          if (part.id == wallId
+            && !part.floor) {
+            if (count != 1) return Err("Place one opening at a time on polygon walls");
+            final block = plan.binding.document.byId(part.start.id);
+            if (block == null) return Err("Missing corner");
+            final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
+              + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+            final id = allocator(plan)();
+            final label = spec.kind == "door" ? "Door" : "Window";
+            return apply(plan, [Insert(block, '${spec.kind} "$label" #$id { along = ${along}mm $fields }')]);
+          }
+        }
       }
-      final host = plan.wallBlock(wallId);
-      final cuts = [for (i in 0...count) '${spec.kind} "$label" #${ids[i]} { along = ${offsets[i]}mm $fields }'];
-      if (host == null) edits.push(Insert(plan.binding.document.roots[0],
-        overrideText(wall, fresh(), cuts.join("\n  "))));
-      else for (cut in cuts) edits.push(Insert(host, cut));
-      return apply(plan, edits);
+    }
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        if (wall.id == wallId) {
+          final offsets = count == 1 ? [along] : try OpeningArray.preview(level, wall, spec, count);
+          final fresh = allocator(plan);
+          final label = spec.kind == "door" ? "Door" : "Window";
+          final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
+            + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+          final ids = [for (_ in offsets) fresh()];
+          final edits:Array<StructureEdit> = [];
+          if (count > 1) {
+            final parent = plan.binding.document.byId(level.id);
+            if (parent == null) return Err("Missing storey");
+            edits.push(Insert(parent, OpeningArray.text(fresh(), ids)));
+          }
+          final host = plan.wallBlock(wallId);
+          final cuts = [for (i in 0...count) '${spec.kind} "$label" #${ids[i]} { along = ${offsets[i]}mm $fields }'];
+          if (host == null) {
+            edits.push(Insert(plan.binding.document.roots[0],
+              overrideText(wall, fresh(), cuts.join("\n  "))));
+          }
+          else {
+            for (cut in cuts) edits.push(Insert(host, cut));
+          }
+          return apply(plan, edits);
+        }
+      }
     }
     return Err("Select a wall");
   }
 
   public static function deck(plan:Plan, wallId:String, kind:String, centre:Float):Result<Plan, String> {
     if (kind != "balcony" && kind != "terrace") return Err("Choose balcony or terrace");
-    for (level in plan.levels) for (wall in level.walls) if (wall.id == wallId && !wall.independent()
-      && wall.neighbor == "") {
-      final balcony = kind == "balcony";
-      final width = Math.min(wall.length, balcony ? 3200 : 4500);
-      final along = Math.round(Math.max(0, Math.min(wall.length - width, centre - width / 2)));
-      final fresh = allocator(plan);
-      final name = balcony ? "Balcony" : "Terrace";
-      final text =
-        'deck "$name" #${fresh()} { kind = "$kind" along = ${along}mm width = ${width}mm depth = ${balcony ? 1500 : 2500}mm }';
-      final host = plan.wallBlock(wall.id);
-      if (host == null) return wallOverride(plan, wall, fresh(), text);
-      return apply(plan, [Insert(host, text)]);
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        if (wall.id == wallId && !wall.independent()
+          && wall.neighbor == "") {
+          final balcony = kind == "balcony";
+          final width = Math.min(wall.length, balcony ? 3200 : 4500);
+          final along = Math.round(Math.max(0, Math.min(wall.length - width, centre - width / 2)));
+          final fresh = allocator(plan);
+          final name = balcony ? "Balcony" : "Terrace";
+          final text =
+            'deck "$name" #${fresh()} { kind = "$kind" along = ${along}mm width = ${width}mm depth = ${balcony ? 1500 : 2500}mm }';
+          final host = plan.wallBlock(wall.id);
+          if (host == null) return wallOverride(plan, wall, fresh(), text);
+          return apply(plan, [Insert(host, text)]);
+        }
+      }
     }
     return Err("Choose a straight exterior room wall");
   }
@@ -695,34 +709,44 @@ class Authoring {
     final block = plan.binding.document.byId(id);
     if (block == null) return Err("Select a room, column, beam, independent wall, opening or storey");
     final changes:Array<StructureEdit> = [Delete(block)];
-    if (block.kind == "partition" || block.kind == "space") for (input in plan.binding.value.level) {
-      final level = plan.levels.find(l -> l.id == input.header.id);
-      if (level == null) continue;
-      for (item in input.dimension)
-        if (level.walls.exists(w -> w.id == item.target && (w.id == id || w.owner == id || w.neighbor == id))) {
-          final pin = plan.binding.document.byId(try Plan.identity(item.header));
-          if (pin != null) changes.push(Delete(pin));
+    if (block.kind == "partition" || block.kind == "space") {
+      for (input in plan.binding.value.level) {
+        final level = plan.levels.find(l -> l.id == input.header.id);
+        if (level == null) continue;
+        for (item in input.dimension) {
+          if (level.walls.exists(w -> w.id == item.target && (w.id == id || w.owner == id || w.neighbor == id))) {
+            final pin = plan.binding.document.byId(try Plan.identity(item.header));
+            if (pin != null) changes.push(Delete(pin));
+          }
         }
+      }
     }
     final rooms:Array<String> = [];
     switch block.kind {
       case "space": rooms.push(id);
       case "level":
         if (plan.levels.length == 1) return Err("Keep at least one storey");
-        for (c in block.children) if (c.id != null) rooms.push(c.id);
+        for (c in block.children) {
+          if (c.id != null) rooms.push(c.id);
+        }
       case "partition":
-        for (level in plan.levels) if (level.walls.exists(w -> w.id == id))
-          return OpeningMarks.preserve(plan,
-          try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
+        for (level in plan.levels) {
+          if (level.walls.exists(w -> w.id == id)) {
+            return OpeningMarks.preserve(plan,
+              try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
+          }
+        }
         return Err("Missing wall");
       case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner",
         "servicePoint", "serviceBox", "component", "use":
       default: return Err("Select a room, column, beam, independent wall, opening or storey");
     }
-    for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor ?? "")) {
-      final key = try Plan.identity(w.header);
-      final wall = plan.binding.document.byId(key);
-      if (wall != null) changes.push(Delete(wall));
+    for (w in plan.binding.value.wall) {
+      if (rooms.contains(w.owner) || rooms.contains(w.neighbor ?? "")) {
+        final key = try Plan.identity(w.header);
+        final wall = plan.binding.document.byId(key);
+        if (wall != null) changes.push(Delete(wall));
+      }
     }
     return apply(plan, changes);
   }
@@ -773,52 +797,66 @@ class Authoring {
       }
       return Ok(copy);
     }
-    if (duplicate) for (r in spec.room) {
-      final id = fresh();
-      ids.set(try Plan.identity(r.header), id);
-      text += "\n  " + roomText(id, r.header.labels[0], r.use, try Plan.mm(r.x, key), try Plan.mm(r.y, key),
-        finishText(r.floorFinish, r.ceilingAssembly, r.ceilingHeight.amount, r.skirtingAssembly,
-        r.skirtingHeight.amount, r.wallFinish));
-    }
-    if (duplicate) for (s in source.spaces) if (!plan.followsWalls(s.id)) {
-      final id = fresh();
-      ids.set(s.id, id);
-      final primary = s.parts[0];
-      var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth,
-        finishOf(plan, s.id));
-      final sInput = spec.space.find(item -> item.header.id == s.id);
-      if (s.parts.length > 1 || s.furniture.length > 0
-        || (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0))) {
-        room = room.slice(room.startIndex(), room.indexBefore(room.endIndex()));
-        for (i in 1...s.parts.length) {
-          final part = s.parts[i];
-          final partId = fresh();
-          ids.set(part.id, partId);
-          final block = plan.binding.document.byId(part.id);
-          if (block == null) return Err("Missing footprint part");
-          room += "  " + partText(partId, block.labels[0], part) + "\n";
-        }
-        for (item in s.furniture) {
-          final b = item.bounds, role = item.role == "" ? "" : ' role = ${quote(item.role)}';
-          room +=
-            '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm$role }\n';
-        }
-        if (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0)) {
-          final spaceOpenings = try copyOpenings(sInput.door, sInput.window);
-          room += (spaceOpenings.isEmpty()
-            ? "" : spaceOpenings.slice(spaceOpenings.indexAfter(spaceOpenings.startIndex())))
-            + "\n";
-        }
-        room += "}";
+    if (duplicate) {
+      for (r in spec.room) {
+        final id = fresh();
+        ids.set(try Plan.identity(r.header), id);
+        text += "\n  " + roomText(id, r.header.labels[0], r.use, try Plan.mm(r.x, key), try Plan.mm(r.y, key),
+          finishText(r.floorFinish, r.ceilingAssembly, r.ceilingHeight.amount, r.skirtingAssembly,
+          r.skirtingHeight.amount, r.wallFinish));
       }
-      text += "\n  " + room.replace("\n", "\n  ");
     }
-    if (duplicate) for (lock in spec.lock) if (lock.target == "") {
-      final owner = ids.get(lock.room ?? "");
-      if (owner == null) return Err("Missing locked room");
-      text += "\n  " + DimensionLock.text(fresh(), owner, lock.header.labels[0], lock.length.amount);
+    if (duplicate) {
+      for (s in source.spaces) {
+        if (!plan.followsWalls(s.id)) {
+          final id = fresh();
+          ids.set(s.id, id);
+          final primary = s.parts[0];
+          var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth,
+            finishOf(plan, s.id));
+          final sInput = spec.space.find(item -> item.header.id == s.id);
+          if (s.parts.length > 1 || s.furniture.length > 0
+            || (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0))) {
+            room = room.slice(room.startIndex(), room.indexBefore(room.endIndex()));
+            for (i in 1...s.parts.length) {
+              final part = s.parts[i];
+              final partId = fresh();
+              ids.set(part.id, partId);
+              final block = plan.binding.document.byId(part.id);
+              if (block == null) return Err("Missing footprint part");
+              room += "  " + partText(partId, block.labels[0], part) + "\n";
+            }
+            for (item in s.furniture) {
+              final b = item.bounds, role = item.role == "" ? "" : ' role = ${quote(item.role)}';
+              room +=
+                '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm$role }\n';
+            }
+            if (sInput != null && (sInput.door.length > 0 || sInput.window.length > 0)) {
+              final spaceOpenings = try copyOpenings(sInput.door, sInput.window);
+              room += (spaceOpenings.isEmpty()
+                ? "" : spaceOpenings.slice(spaceOpenings.indexAfter(spaceOpenings.startIndex())))
+                + "\n";
+            }
+            room += "}";
+          }
+          text += "\n  " + room.replace("\n", "\n  ");
+        }
+      }
     }
-    if (duplicate) for (room in spec.polygonRoom) for (c in room.corner) _ = copiedId(try Plan.identity(c.header));
+    if (duplicate) {
+      for (lock in spec.lock) {
+        if (lock.target == "") {
+          final owner = ids.get(lock.room ?? "");
+          if (owner == null) return Err("Missing locked room");
+          text += "\n  " + DimensionLock.text(fresh(), owner, lock.header.labels[0], lock.length.amount);
+        }
+      }
+    }
+    if (duplicate) {
+      for (room in spec.polygonRoom) {
+        for (c in room.corner) _ = copiedId(try Plan.identity(c.header));
+      }
+    }
     function spanText(value:String):String {
       if (value == "") return "";
       final entries = [for (v in value.split(",")) {
@@ -827,66 +865,85 @@ class Authoring {
       }];
       return " bearingSpans = " + quote(entries.join(","));
     }
-    if (duplicate) for (room in spec.polygonRoom) {
-      text +=
-        '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm${finishText(room.floorFinish,room.ceilingAssembly,room.ceilingHeight.amount,room.skirtingAssembly,room.skirtingHeight.amount, room.wallFinish)}';
-      for (c in room.corner) {
-        final openings = try copyOpenings(c.door, c.window);
+    if (duplicate) {
+      for (room in spec.polygonRoom) {
         text +=
-          '\n    corner ${quote(c.header.labels[0])} #${ids.get(c.header.id ?? "")} { x = ${c.x.amount}mm y = ${c.y.amount}mm${c.lengthLock.amount == 0 ? "" : " lengthLock = "+c.lengthLock.amount+"mm"}${c.angleLock == 0 ? "" : " angleLock = "+c.angleLock}${c.bearing == "auto" ? "" : ' bearing = "${c.bearing}"'}${spanText(c.bearingSpans)}$openings }';
+          '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm${finishText(room.floorFinish,room.ceilingAssembly,room.ceilingHeight.amount,room.skirtingAssembly,room.skirtingHeight.amount, room.wallFinish)}';
+        for (c in room.corner) {
+          final openings = try copyOpenings(c.door, c.window);
+          text +=
+            '\n    corner ${quote(c.header.labels[0])} #${ids.get(c.header.id ?? "")} { x = ${c.x.amount}mm y = ${c.y.amount}mm${c.lengthLock.amount == 0 ? "" : " lengthLock = "+c.lengthLock.amount+"mm"}${c.angleLock == 0 ? "" : " angleLock = "+c.angleLock}${c.bearing == "auto" ? "" : ' bearing = "${c.bearing}"'}${spanText(c.bearingSpans)}$openings }';
+        }
+        text += "\n  }";
       }
-      text += "\n  }";
     }
-    if (duplicate) for (p in spec.partition) {
-      final wallId = copiedId(p.header.id ?? "");
-      final openings = try copyOpenings(p.door, p.window);
-      final wall = wallText(wallId, p.header.labels[0], try Plan.mm(p.startX, key),
-        try Plan.mm(p.startY, key),
-        try Plan.mm(p.endX, key), try Plan.mm(p.endY, key),
-        p.assembly) + (p.bearing == "auto" ? "" : ' bearing = "${p.bearing}"') + openings + "\n}";
-      text += "\n  " + wall.replace("\n", "\n  ");
+    if (duplicate) {
+      for (p in spec.partition) {
+        final wallId = copiedId(p.header.id ?? "");
+        final openings = try copyOpenings(p.door, p.window);
+        final wall = wallText(wallId, p.header.labels[0], try Plan.mm(p.startX, key),
+          try Plan.mm(p.startY, key),
+          try Plan.mm(p.endX, key), try Plan.mm(p.endY, key),
+          p.assembly) + (p.bearing == "auto" ? "" : ' bearing = "${p.bearing}"') + openings + "\n}";
+        text += "\n  " + wall.replace("\n", "\n  ");
+      }
     }
     final changes:Array<StructureEdit> = [];
-    for (w in plan.binding.value.wall) if (ids.exists(w.owner)) {
-      final name = quote(w.header.labels[0]);
-      var copy = 'wall $name #${copiedId(w.header.id ?? "")} {\n  owner = "${ids.get(w.owner)}" face = "${w.face}"';
-      final neighbor = w.neighbor;
-      if (neighbor != null) copy += ' neighbor = "${ids.get(neighbor)}"';
-      if (w.span != "") copy += ' span = "${WallIdentity.remap(w.span, ids)}"';
-      if (w.bearing != "auto") copy += ' bearing = "${w.bearing}"';
-      if (w.open) copy += " open = true";
-      if (w.assembly != null) copy += ' assembly = "${w.assembly}"';
-      copy += try copyOpenings(w.door, w.window);
-      for (d in w.deck) copy += '\n  deck ${quote(d.header.labels[0])} #${fresh()} { kind = ${quote(d.kind)}'
-        + ' along = ${d.along.amount}mm width = ${d.width.amount}mm depth = ${d.depth.amount}mm'
-        + ' wallGap = ${d.wallGap.amount}mm outwardFall = ${d.outwardFall.amount}mm jointWidth = ${d.jointWidth.amount}mm'
-        + ' thickness = ${d.thickness.amount}mm drop = ${d.drop.amount}mm${d.surface == null ? "" : ' surface = "${d.surface}"'}'
-        + ' guard = ${quote(d.guard)} guardHeight = ${d.guardHeight.amount}mm guardThickness = ${d.guardThickness.amount}mm postSpacing = ${d.postSpacing.amount}mm }';
-      changes.push(Insert(root, copy + "\n}"));
-    }
-    if (duplicate) for (link in spec.wallDistance) {
-      final target = ids.get(link.target), driver = ids.get(link.driver);
-      if (target == null || driver == null) return Err("Missing wall dimension reference");
-      text += "\n  " + WallDistance.text(fresh(), target, driver, link.header.labels[0], link.offset.amount);
-    }
-    if (duplicate) for (link in spec.openingAlign) {
-      final copy = ids.get(link.target);
-      if (copy == null) return Err("Missing aligned opening");
-      text += "\n  " + OpeningAlignment.text(fresh(), copy, ids.get(link.driver) ?? link.driver, link.header.labels[0],
-        link.driverSide, link.offset.amount);
-    }
-    if (duplicate) for (group in spec.openingArray) {
-      final members:Array<String> = [];
-      for (id in group.members) {
-        final copy = ids.get(id);
-        if (copy == null) return Err("Missing array member");
-        members.push(copy);
+    for (w in plan.binding.value.wall) {
+      if (ids.exists(w.owner)) {
+        final name = quote(w.header.labels[0]);
+        var copy = 'wall $name #${copiedId(w.header.id ?? "")} {\n  owner = "${ids.get(w.owner)}" face = "${w.face}"';
+        final neighbor = w.neighbor;
+        if (neighbor != null) copy += ' neighbor = "${ids.get(neighbor)}"';
+        if (w.span != "") copy += ' span = "${WallIdentity.remap(w.span, ids)}"';
+        if (w.bearing != "auto") copy += ' bearing = "${w.bearing}"';
+        if (w.open) copy += " open = true";
+        if (w.assembly != null) copy += ' assembly = "${w.assembly}"';
+        copy += try copyOpenings(w.door, w.window);
+        for (d in w.deck) {
+          copy += '\n  deck ${quote(d.header.labels[0])} #${fresh()} { kind = ${quote(d.kind)}'
+            + ' along = ${d.along.amount}mm width = ${d.width.amount}mm depth = ${d.depth.amount}mm'
+            + ' wallGap = ${d.wallGap.amount}mm outwardFall = ${d.outwardFall.amount}mm jointWidth = ${d.jointWidth.amount}mm'
+            + ' thickness = ${d.thickness.amount}mm drop = ${d.drop.amount}mm${d.surface == null ? "" : ' surface = "${d.surface}"'}'
+            + ' guard = ${quote(d.guard)} guardHeight = ${d.guardHeight.amount}mm guardThickness = ${d.guardThickness.amount}mm postSpacing = ${d.postSpacing.amount}mm }';
+        }
+        changes.push(Insert(root, copy + "\n}"));
       }
-      text += "\n  " + OpeningArray.text(fresh(), members);
     }
-    if (duplicate) for (lock in spec.lock) if (lock.target != "") {
-      final target = ids.get(lock.target) ?? WallIdentity.remap(lock.target, ids);
-      text += "\n  " + DimensionLock.featureText(fresh(), target, lock.header.labels[0], lock.length.amount);
+    if (duplicate) {
+      for (link in spec.wallDistance) {
+        final target = ids.get(link.target), driver = ids.get(link.driver);
+        if (target == null || driver == null) return Err("Missing wall dimension reference");
+        text += "\n  " + WallDistance.text(fresh(), target, driver, link.header.labels[0], link.offset.amount);
+      }
+    }
+    if (duplicate) {
+      for (link in spec.openingAlign) {
+        final copy = ids.get(link.target);
+        if (copy == null) return Err("Missing aligned opening");
+        text += "\n  " + OpeningAlignment.text(fresh(), copy, ids.get(link.driver) ?? link.driver,
+          link.header.labels[0],
+          link.driverSide, link.offset.amount);
+      }
+    }
+    if (duplicate) {
+      for (group in spec.openingArray) {
+        final members:Array<String> = [];
+        for (id in group.members) {
+          final copy = ids.get(id);
+          if (copy == null) return Err("Missing array member");
+          members.push(copy);
+        }
+        text += "\n  " + OpeningArray.text(fresh(), members);
+      }
+    }
+    if (duplicate) {
+      for (lock in spec.lock) {
+        if (lock.target != "") {
+          final target = ids.get(lock.target) ?? WallIdentity.remap(lock.target, ids);
+          text += "\n  " + DimensionLock.featureText(fresh(), target, lock.header.labels[0], lock.length.amount);
+        }
+      }
     }
     final levelEdit:Array<StructureEdit> = [Insert(root, text + "\n}")];
     return apply(plan, levelEdit.concat(changes));

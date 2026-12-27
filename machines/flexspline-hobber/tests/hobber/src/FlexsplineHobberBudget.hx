@@ -62,17 +62,24 @@ class FlexsplineHobberBudget {
       path = cam.passes[0];
     var forceInputs = inputs.object("force");
     if (forceInputs == null || forceInputs.bool("referenceForceAccepted") != true
-      || forceInputs.bool("forceToleranceValidated") != true)
+      || forceInputs.bool("forceToleranceValidated") != true) {
       throw "HB10 accepted full-reference force inputs required";
+    }
     if (Math.abs(materia.casting.CastingRecordCodec.number(forceInputs, "seconds") - cam.cuttingSeconds) > 1e-6
       || forceInputs.number("teeth") != s.teeth || forceInputs.number("moduleMm") != s.module
-      || forceInputs.number("faceWidthMm") != s.faceWidth) throw "force history does not match reference CAM";
+      || forceInputs.number("faceWidthMm") != s.faceWidth) {
+      throw "force history does not match reference CAM";
+    }
     var sync = history(inputs, "sync"), force = history(inputs, "radial");
     for (rows in [sync, force]) {
       if (rows.length < 2
-        || rows[0][0] > 0 || rows[rows.length - 1][0] < cam.cuttingSeconds) throw "incomplete history";
+        || rows[0][0] > 0 || rows[rows.length - 1][0] < cam.cuttingSeconds) {
+        throw "incomplete history";
+      }
       for (i in 0...rows.length) {
-        for (v in rows[i]) if (!Math.isFinite(v)) throw "non-finite history";
+        for (v in rows[i]) {
+          if (!Math.isFinite(v)) throw "non-finite history";
+        }
         if (i > 0 && rows[i][0] <= rows[i - 1][0]) throw "history times must increase";
       }
     }
@@ -170,7 +177,7 @@ class FlexsplineHobberBudget {
       var baselineSweep = new HobbingSweep(machine.hob.design, -span, span, tolerance);
       std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
       var candidateSweep = new HobbingSweep(machine.hob.design, -span, span, tolerance);
-      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", previous == null ? "" : previous);
+      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", previous ?? "");
       var sorted:Array<Float> = [], i = 0, j = 0;
       while (i < sync.length || j < force.length) {
         var t = j >= force.length || (i < sync.length && sync[i][0] < force[j][0]) ? sync[i++][0] : force[j++][0];
@@ -207,17 +214,23 @@ class FlexsplineHobberBudget {
       var exact = true, maxArc = 0.0;
       for (stockIndex in 0...a.stocks.length) {
         var left = a.stocks[stockIndex], right = b.stocks[stockIndex], difference = left.compareStock(right);
-        for (z in 0...left.grid.axialCount) for (r in 0...left.grid.radialCount) {
-          var k = z * left.grid.radialCount + r;
-          maxArc = Math.max(maxArc, (difference.leftover[k] + difference.gouge[k]) * left.grid.radius(r));
-          var aa = left.circle(r, z), bb = right.circle(r, z);
-          if (aa.length != bb.length) {
-            exact = false;
-            continue;
+        for (z in 0...left.grid.axialCount) {
+          for (r in 0...left.grid.radialCount) {
+            var k = z * left.grid.radialCount + r;
+            maxArc = Math.max(maxArc, (difference.leftover[k] + difference.gouge[k]) * left.grid.radius(r));
+            var aa = left.circle(r, z), bb = right.circle(r, z);
+            if (aa.length != bb.length) {
+              exact = false;
+              continue;
+            }
+            for (seg in 0...aa.length) {
+              if (aa[seg].lo != bb[seg].lo
+                || aa[seg].hi != bb[seg].hi || aa[seg].loGash != bb[seg].loGash || aa[seg].hiGash != bb[seg].hiGash
+                || aa[seg].loPass != bb[seg].loPass || aa[seg].hiPass != bb[seg].hiPass) {
+                exact = false;
+              }
+            }
           }
-          for (seg in 0...aa.length) if (aa[seg].lo != bb[seg].lo
-            || aa[seg].hi != bb[seg].hi || aa[seg].loGash != bb[seg].loGash || aa[seg].hiGash != bb[seg].hiGash
-            || aa[seg].loPass != bb[seg].loPass || aa[seg].hiPass != bb[seg].hiPass) exact = false;
         }
       }
       reference.assertOverlap();
@@ -293,8 +306,10 @@ class FlexsplineHobberBudget {
       var combined = endJob.run([for (source in sources) source.id]);
       std.fs.Files.writeText(output + "/face-end-combined.json",
         materia.project.CanonicalJson.write(measurement(combined))).unwrap();
-      for (m in [base, combined]) if (m.warnings.indexOf("Face endpoints not sampled; end excess material unchecked")
-        >= 0) throw "face-end coverage was not measured";
+      for (m in [base, combined]) {
+        if (m.warnings.contains("Face endpoints not sampled; end excess material unchecked"))
+          throw "face-end coverage was not measured";
+      }
       var leadKeys = ["Fbeta",
         "ffbeta", "fHbeta"],
         failed = [for (key in leadKeys) if (combined.value(key) > Iso1328.tolerance(s,
@@ -330,14 +345,16 @@ class FlexsplineHobberBudget {
       var cross = mode == "engaged-cross" ? InspectionRingStock.create(stock.grid, inspection) : null;
       if (mode == "engaged-cross" && cross == null) throw "reference grid has no exact inspection cross";
       var domains = cross == null ? [stock] : [stock].concat(cross.stocks);
-      if (cross != null) for (part in cross.stocks) part.setThreads(threads);
+      if (cross != null) {
+        for (part in cross.stocks) part.setThreads(threads);
+      }
       var first = 8400, count = 100, started = std.time.Clock.unixTime();
       try {
         for (pass in passes.slice(first - 2400, first)) seed.cutPassMany(domains, motion.axesAt, pass, 0.002 / 16);
       } catch (e:Exception) {
         seed.dispose();
         stock.dispose();
-        if (cross != null) cross.dispose();
+        cross?.dispose();
         throw e;
       }
       seed.dispose();
@@ -376,7 +393,7 @@ class FlexsplineHobberBudget {
       } catch (e:Exception) {
         sweep.dispose();
         stock.dispose();
-        if (cross != null) cross.dispose();
+        cross?.dispose();
         throw e;
       }
       var elapsed = std.time.Clock.unixTime() - started, hashes = new StringBuilder();
@@ -391,7 +408,9 @@ class FlexsplineHobberBudget {
             for (k in 0...circles.length) {
               var a = circles[k], b = other[k];
               if (a.lo != b.lo || a.hi != b.hi || a.loGash != b.loGash || a.hiGash != b.hiGash || a.loPass != b.loPass
-                || a.hiPass != b.hiPass) throw "reference inspection cross endpoint/provenance differs";
+                || a.hiPass != b.hiPass) {
+                throw "reference inspection cross endpoint/provenance differs";
+              }
             }
           }
           row.append('$z:${circles.length};');

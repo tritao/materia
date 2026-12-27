@@ -23,12 +23,12 @@ import std.fs.Files;
 
 class FramingInspector {
   /** The most characters of a path that fit a value field in a narrow Inspector. */
-  static inline var PATH_LENGTH = 22;
+  static inline final PATH_LENGTH = 22;
 
   static function resolved(state:ArchitectureSession):framingkit.ResolvedFraming {
     final current = state.geometry.framing;
-    return current != null
-      && current.building == state.plan.building ? current : new framingkit.ResolvedFraming(state.plan.building);
+    return (current != null
+      && current.building == state.plan.building) ? current : new framingkit.ResolvedFraming(state.plan.building);
   }
 
   public static function audit(state:ArchitectureSession):framingkit.ConnectionAudit
@@ -37,17 +37,22 @@ class FramingInspector {
   static function host(state:ArchitectureSession, selected:String):Null<{wall:Wall, storey:Storey}> {
     if (!selected.startsWith("hxon:")) return null;
     final id = ArchitectureGeometry.sourceId(selected);
-    for (storey in state.plan.building.storeys)
-      for (wall in storey.walls)
+    for (storey in state.plan.building.storeys) {
+      for (wall in storey.walls) {
         if (wall.id == id && wall.assembly.wallContribution == SteelFraming.ID)
           return {wall: wall, storey: storey};
+      }
+    }
     return null;
   }
 
   static function floorHost(state:ArchitectureSession, selected:String):Null<bimkit.core.Slab> {
     final id = ArchitectureGeometry.sourceId(selected);
-    for (level in state.plan.building.storeys) for (panel in level.horizontalPanels())
-      if (panel.id == id && panel.floorProfile != "") return panel;
+    for (level in state.plan.building.storeys) {
+      for (panel in level.horizontalPanels()) {
+        if (panel.id == id && panel.floorProfile != "") return panel;
+      }
+    }
     return null;
   }
 
@@ -66,17 +71,29 @@ class FramingInspector {
       ? resolved(state) : null;
     if (parent == null) {
       final roof = roofHost(state, selected);
-      if (roof != null && connected != null) for (unit in connected.cassettes) if (unit.roof.spec.id == roof.spec.id) {
-        final prefix = "cassette/" + unit.index + "/";
-        if (id.startsWith(prefix)) return unit.schedule.find(e -> prefix + e.member.component.id == id);
+      if (roof != null && connected != null) {
+        for (unit in connected.cassettes) {
+          if (unit.roof.spec.id == roof.spec.id) {
+            final prefix = "cassette/" + unit.index + "/";
+            if (id.startsWith(prefix)) return unit.schedule.find(e -> prefix + e.member.component.id == id);
+          }
+        }
       }
       final panel = floorHost(state, selected);
-      if (panel != null && connected != null) for (floor in connected.floors) if (floor.panel.id == panel.id)
-        return floor.schedule.find(e -> e.member.component.id == id);
+      if (panel != null && connected != null) {
+        for (floor in connected.floors) {
+          if (floor.panel.id == panel.id)
+            return floor.schedule.find(e -> e.member.component.id == id);
+        }
+      }
       return panel == null ? null : framingkit.FloorFraming.machining(panel).find(e -> e.member.component.id == id);
     }
-    if (connected != null) for (run in connected.walls) if (run.wall.id == parent.wall.id)
-      return run.schedule.find(entry -> entry.member.component.id == id);
+    if (connected != null) {
+      for (run in connected.walls) {
+        if (run.wall.id == parent.wall.id)
+          return run.schedule.find(entry -> entry.member.component.id == id);
+      }
+    }
     return SteelFraming.machining(parent.wall, parent.storey,
       head: framingkit.SteelRoofHead.resolve(state.plan.building, parent.wall,
       parent.storey)).find(entry -> entry.member.component.id == id);
@@ -115,7 +132,7 @@ class FramingInspector {
     var tailStart = path.endIndex();
     for (_ in 0...room) tailStart = path.indexBefore(tailStart);
     final slash = path.find("/", tailStart);
-    return "…" + path.slice(slash == null ? tailStart : slash);
+    return "…" + path.slice(slash ?? tailStart);
   }
 
   /** A length to 0.1 mm, for reading; the machining export has the exact one. */
@@ -320,9 +337,10 @@ class FramingInspector {
       final wallId = wall.id;
       final detailed = state.detailedFramingWall == wallId;
       hasCore = wall.assembly.coreThickness > 0;
-      if (detailed || hasCore || wall.machining != null || wall.openings.exists(opening -> opening.sill > 0))
+      if (detailed || hasCore || wall.machining != null || wall.openings.exists(opening -> opening.sill > 0)) {
         actions.push(new Keyed("framing-detail", new Button(detailed ? "Nominal framing" : "Show machining", null,
           () -> state.showFramingDetail(detailed ? null : wallId))));
+      }
     } else if (floorHost(state, selected) == null && roofHost(state, selected) == null) return;
     if (files == null) return;
     final dialogs = files;
@@ -330,7 +348,7 @@ class FramingInspector {
     if (exports.exporting) actions.push(new Keyed("framing-exporting", new Label(exports.exportLabel)));
     // The short text fits a narrow Inspector; the full name is read out, and titles the file dialog. A worker calls
     // `csv`, so it uses only its argument.
-    function export(key:String, text:String, label:String, filename:String, csv:Building->String):Void {
+    function export(key:String, text:String, label:String, filename:String, csv:(Building) -> String):Void {
       actions.push(new Keyed(key, new Button(text, null, () -> {
         if (exports.exporting) return;
         if (state.draft != state.accepted) {
@@ -364,12 +382,14 @@ class FramingInspector {
       building -> SteelFraming.cutList(building));
     export("framing-export", "Export machining", "Export machining CSV", "framing-machining.csv",
       building -> SteelFraming.machiningSchedule(building));
-    if (parent == null || hasCore) export("framing-takeoff", "Export takeoff", "Export material takeoff",
-      "framing-materials.csv", building -> framingkit.WallSheathing.takeoff(building));
+    if (parent == null || hasCore) {
+      export("framing-takeoff", "Export takeoff", "Export material takeoff",
+        "framing-materials.csv", building -> framingkit.WallSheathing.takeoff(building));
+    }
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function saveCsv(source:String, path:String, csv:Building->String):Result<Void, String> {
+  static function saveCsv(source:String, path:String, csv:(Building) -> String):Result<Void, String> {
     try {
       final plan = archkit.Plan.load(source, framingkit.authoring.FramingAuthoring.extension())?;
       return switch Files.writeAtomicText(path, csv(plan.building)) {

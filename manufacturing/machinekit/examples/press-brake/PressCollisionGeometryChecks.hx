@@ -50,21 +50,29 @@ class PressCollisionGeometryChecks {
 
   static function overlaps(bodies:Array<PressCollisionBody>, point:Vector):Bool {
     var query = new CoalPrismQuery(), target = probe(point);
-    for (body in bodies) for (piece in body.pieces()) if (query.overlap(piece, target)) return true;
+    for (body in bodies) {
+      for (piece in body.pieces()) {
+        if (query.overlap(piece, target)) return true;
+      }
+    }
     return false;
   }
 
   static function member(bodies:Array<PressCollisionBody>, id:String):PressCollisionBody {
-    for (body in bodies) if (body.owner is MachineMember(name)) {
-      if (name == id) return body;
+    for (body in bodies) {
+      if (body.owner is MachineMember(name)) {
+        if (name == id) return body;
+      }
     }
     throw "Missing physical member " + id;
   }
 
   static function minimum(body:PressCollisionBody, axis:Int):Float {
     var result = Math.POSITIVE_INFINITY;
-    for (piece in body.pieces()) for (point in piece.vertices())
-      result = Math.min(result, axis == 0 ? point.x : axis == 1 ? point.y : point.z);
+    for (piece in body.pieces()) {
+      for (point in piece.vertices())
+        result = Math.min(result, axis == 0 ? point.x : axis == 1 ? point.y : point.z);
+    }
     return result;
   }
 
@@ -79,7 +87,7 @@ class PressCollisionGeometryChecks {
     return result;
   }
 
-  static function refusal(action:Void->Void):Void {
+  static function refusal(action:() -> Void):Void {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -164,11 +172,13 @@ class PressCollisionGeometryChecks {
     check(overlaps([frame], new Vector(825, 250, 950)), "Rear frame web remains material");
     check(overlaps([frame], new Vector(825, 100, 700)), "Lower frame web remains material");
     check(overlaps([frame], new Vector(825, 100, 1200)), "Upper frame web remains material");
-    for (entry in press.components()) if (entry.id == "bed") {
-      var part = entry.component.geometry();
-      var same = Math.abs(part.volume() - volume(frame)) < 1e-3;
-      part.close();
-      check(same, "Collision frame boxes preserve exact CAD weldment volume");
+    for (entry in press.components()) {
+      if (entry.id == "bed") {
+        var part = entry.component.geometry();
+        var same = Math.abs(part.volume() - volume(frame)) < 1e-3;
+        part.close();
+        check(same, "Collision frame boxes preserve exact CAD weldment volume");
+      }
     }
     check(minimum(frame, 2) == 0, "Frame bed plate stands on the floor");
     check(minimum(member(actualMachine, "gaugeX"), 1) == 260, "Backgauge carriage follows X only");
@@ -177,11 +187,13 @@ class PressCollisionGeometryChecks {
       "Space between the gauge uprights remains clear");
     check(overlaps([member(actualMachine, "gaugeX")], new Vector(200, 320, 900)),
       "Gauge upright material remains in collision geometry");
-    for (entry in press.components()) if (entry.id == "gaugeX") {
-      var part = entry.component.geometry(),
-        same = Math.abs(part.volume() - volume(member(actualMachine, "gaugeX"))) < 1e-3;
-      part.close();
-      check(same, "Gauge pieces preserve native CAD material volume");
+    for (entry in press.components()) {
+      if (entry.id == "gaugeX") {
+        var part = entry.component.geometry(),
+          same = Math.abs(part.volume() - volume(member(actualMachine, "gaugeX"))) < 1e-3;
+        part.close();
+        check(same, "Gauge pieces preserve native CAD material volume");
+      }
     }
     check(minimum(member(actualMachine, "gaugeR"), 2) == 810, "Backgauge lift follows physical R");
     check(minimum(member(actualMachine, "ramBracketLeft"), 2) == 1070, "Ram bracket follows physical downward stroke");
@@ -190,10 +202,12 @@ class PressCollisionGeometryChecks {
       homeClamp = member(PressCollisionGeometry.machineMembers(actual, 0, 50, 20), clampId);
     check(Math.abs(minimum(homeClamp, 2) - minimum(clamp, 2) - 80) < 1e-8,
       "Installed clamp follows the actual ram stroke");
-    for (entry in press.components()) if (entry.id == clampId) {
-      var part = entry.component.geometry(), same = Math.abs(part.volume() - volume(clamp)) < 1e-6;
-      part.close();
-      check(same, "Installed clamp collision material preserves native CAD volume");
+    for (entry in press.components()) {
+      if (entry.id == clampId) {
+        var part = entry.component.geometry(), same = Math.abs(part.volume() - volume(clamp)) < 1e-6;
+        part.close();
+        check(same, "Installed clamp collision material preserves native CAD volume");
+      }
     }
     check(overlaps([member(actualMachine, "supportLeft")], new Vector(-450, -240, 790)),
       "Fixed support participates in collision geometry");
@@ -201,14 +215,18 @@ class PressCollisionGeometryChecks {
     press.addComponent("extra-probe", new PressCollisionProbe());
     press.addMate("extra-probe-mount", "fixed", "gaugeR", "fingerLeft", "extra-probe", "mount");
     var complete = PressGeometry.of(press), ids:Map<String, Bool> = [];
-    for (body in PressCollisionGeometry.machineMembers(complete, 30, 70, 25, 60)) switch body.owner {
-      case MachineMember(id):
-        check(!ids.exists(id), "Each physical machine member occurs once");
-        ids.set(id, true);
-      case _: throw "Machine geometry must retain member identities";
+    for (body in PressCollisionGeometry.machineMembers(complete, 30, 70, 25, 60)) {
+      switch body.owner {
+        case MachineMember(id):
+          check(!ids.exists(id), "Each physical machine member occurs once");
+          ids.set(id, true);
+        case _: throw "Machine geometry must retain member identities";
+      }
     }
-    for (entry in press.components()) if (entry.component.hasGeometry() && !(entry.component is ToolSegment))
-      check(ids.exists(entry.id), "Every geometric member participates: " + entry.id);
+    for (entry in press.components()) {
+      if (entry.component.hasGeometry() && !(entry.component is ToolSegment))
+        check(ids.exists(entry.id), "Every geometric member participates: " + entry.id);
+    }
     var extra0 = member(PressCollisionGeometry.machineMembers(complete, 0, 0, 0), "extra-probe");
     var extra1 = member(PressCollisionGeometry.machineMembers(complete, 30, 70, 25), "extra-probe");
     check(Math.abs(minimum(extra1, 1) - minimum(extra0, 1) - 70) < 1e-8, "New descendant inherits X motion");
@@ -228,8 +246,10 @@ class PressCollisionGeometryChecks {
     });
     var withoutR = PressGeometry.of(new PressBrake(false, null, null, 30));
     var absentR = true;
-    for (body in PressCollisionGeometry.machineMembers(withoutR, 0, 0, 0)) if (body.owner is MachineMember(id)) {
-      if (id == "gaugeR") absentR = false;
+    for (body in PressCollisionGeometry.machineMembers(withoutR, 0, 0, 0)) {
+      if (body.owner is MachineMember(id)) {
+        if (id == "gaugeR") absentR = false;
+      }
     }
     check(absentR, "Optional R hardware is absent when not installed");
     refusal(() -> {
@@ -261,18 +281,22 @@ class PressCollisionGeometryChecks {
         walls:Array<PressCollisionBody> = [];
       check(bodies.length == sheet.walls().length + sheet.bends().length,
         "Every evaluated material owner participates");
-      for (body in bodies) switch body.owner {
-        case SheetWall(id): if (id == root.id) walls.push(body);
-        case SheetBend(_): check(body.error <= 0.01 + 1e-8, "Placed bend retains bounded curvature error");
-        case _: throw "Wrong sheet owner";
+      for (body in bodies) {
+        switch body.owner {
+          case SheetWall(id): if (id == root.id) walls.push(body);
+          case SheetBend(_): check(body.error <= 0.01 + 1e-8, "Placed bend retains bounded curvature error");
+          case _: throw "Wrong sheet owner";
+        }
       }
       check(!overlaps(walls, pose.wall(root.id).plane.toWorld(new Vector(25, 60, -0.75))),
         "Placed wall hole remains clear through loaded stroke");
       check(overlaps(walls, pose.wall(root.id).plane.toWorld(new Vector(10, 60, -0.75))),
         "Placed wall material follows actual FK");
       var zones:Array<PressCollisionBody> = [];
-      for (body in bodies) if (body.owner is SheetBend(id)) {
-        if (id == bend.id) zones.push(body);
+      for (body in bodies) {
+        if (body.owner is SheetBend(id)) {
+          if (id == bend.id) zones.push(body);
+        }
       }
       var zone = pose.evaluation.bend(bend.id);
       check(overlaps(zones, pose.placement.plane.toWorld(zone.point(0.3, 60, 0.75))),
@@ -285,8 +309,10 @@ class PressCollisionGeometryChecks {
         negative.id, prediction, installed.processTooling(), actual.station(installed.id),
         new BendOrientation(false, true, -10));
       var bodies = PressCollisionGeometry.sheet(opposite, pose), active:Array<PressCollisionBody> = [];
-      for (body in bodies) if (body.owner is SheetBend(id)) {
-        if (id == negative.id) active.push(body);
+      for (body in bodies) {
+        if (body.owner is SheetBend(id)) {
+          if (id == negative.id) active.push(body);
+        }
       }
       check(overlaps(active, pose.placement.plane.toWorld(pose.evaluation.bend(negative.id).point(0.3, 60, 0.75))),
         "Negative bend material follows face-B-up placement through loaded stroke");

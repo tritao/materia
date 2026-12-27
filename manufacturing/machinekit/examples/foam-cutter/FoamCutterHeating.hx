@@ -13,10 +13,10 @@ import toolpathkit.path.HeatSetpoint;
     Air loss and transformer thermal values are assumptions until calibrated. */
 class FoamCutterHeating {
   /** Assumed free-air loss per metre, W/(m K); replaced by calibration when measured. */
-  public static inline var LOSS_PER_METRE:Float = 0.06;
+  public static inline final LOSS_PER_METRE:Float = 0.06;
 
   /** How far a tower may leave a corner to keep the wire moving, metres; also the CV distance set in Mach3. */
-  public static inline var CORNER_TOLERANCE:Float = 0.00005;
+  public static inline final CORNER_TOLERANCE:Float = 0.00005;
 
   public static function plant(cutter:FoamCutter):WireSupplyPlant {
     var specs = [for (i in 0...cutter.wires.length) {
@@ -134,7 +134,7 @@ class FoamCutterHeating {
         },
         mach3: {
           axisLetters: ["X", "Y", "Z", "A"],
-          workOffsets: [for (_ in 0...6)[0.0, 0.0, 0.0, 0.0]],
+          workOffsets: [for (_ in 0...6) [0.0, 0.0, 0.0, 0.0]],
           fullScaleS: 1000.0,
           fullScaleWatts: thermal.maxVolts * thermal.maxVolts / resistance,
           powerScale: "voltage",

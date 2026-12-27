@@ -57,8 +57,10 @@ class InsertMountPattern {
       permitted,
       allocation);
     for (hole in derived.holes) {
-      if (spec.holes.filter(existing -> existing.id
-        == hole.id).length > 0) throw "Duplicate source mounting hole: " + componentPath + "/" + hole.id;
+      if (spec.holes.any(existing -> existing.id
+        == hole.id)) {
+        throw "Duplicate source mounting hole: " + componentPath + "/" + hole.id;
+      }
       spec.holes.push(hole);
     }
     for (requirement in derived.requirements) manufacturing.mountingRequirements.push(requirement);

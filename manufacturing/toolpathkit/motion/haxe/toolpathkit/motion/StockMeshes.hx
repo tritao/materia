@@ -43,9 +43,9 @@ class StockMeshes implements std.Disposable {
   }
 
   /**
-	 * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
-	 * `chunks` is how many chunks the stock shows as.
-	 */
+   * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
+   * `chunks` is how many chunks the stock shows as.
+   */
   public function take():Null<Map<Int, GeometryData>> return harvest(true);
 
   function harvest(publish:Bool):Null<Map<Int, GeometryData>> {
@@ -54,7 +54,9 @@ class StockMeshes implements std.Disposable {
     var changedChunks:Map<Int, GeometryData> = new Map();
     for (update in updates) {
       if (chunkMeshes.length
-        != update.chunksX * update.chunksY) chunkMeshes = [for (_ in 0...update.chunksX * update.chunksY) null];
+        != update.chunksX * update.chunksY) {
+        chunkMeshes = [for (_ in 0...update.chunksX * update.chunksY) null];
+      }
       for (k in 0...update.chunks.length) {
         chunkMeshes[update.chunks[k]] = update.meshes[k];
         if (publish) changedChunks.set(update.chunks[k], meshGeometry([update.meshes[k]]));
@@ -103,8 +105,10 @@ class StockMeshes implements std.Disposable {
         normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
         colors.blit(vertexBase * 4, mesh.colors, 0, mesh.vertexCount * 4);
         if (vertexBase == 0) indices.blit(indexBase * 4, mesh.indices, 0, mesh.triangleCount * 12);
-        else for (index in 0...mesh.triangleCount * 3) indices.setInt32((indexBase + index) * 4,
-          mesh.indices.getInt32(index * 4) + vertexBase);
+        else for (index in 0...mesh.triangleCount * 3) {
+          indices.setInt32((indexBase + index) * 4,
+            mesh.indices.getInt32(index * 4) + vertexBase);
+        }
         vertexBase += mesh.vertexCount;
         indexBase += mesh.triangleCount * 3;
       }
@@ -118,10 +122,12 @@ class StockMeshes implements std.Disposable {
     if (vertices > 0) {
       var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (vertex in 0...vertices) for (axis in 0...3) {
-        var value = positions.getFloat(vertex * 12 + axis * 4);
-        if (value < low[axis]) low[axis] = value;
-        if (value > high[axis]) high[axis] = value;
+      for (vertex in 0...vertices) {
+        for (axis in 0...3) {
+          var value = positions.getFloat(vertex * 12 + axis * 4);
+          if (value < low[axis]) low[axis] = value;
+          if (value > high[axis]) high[axis] = value;
+        }
       }
       geometry.setBounds(low[0], low[1], low[2], high[0], high[1], high[2]);
     }

@@ -93,11 +93,13 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = spec.width, h = spec.height, depth = spec.depth, r = spec.rollerDiameter / 2;
     var body:cadkit.parametric.Feature = b.label(b.boxBetween(-w / 2, w / 2, -h / 2, h / 2, 0, depth), "Housing");
-    if (detail != Envelope) body = b.label(b.holes(body, machinekit.component.MountingHoles.clearance([
-      {x: -6.0, y: 0.0},
-      {x: 6.0, y: 0.0}
-    ], 2.4,
-      depth, "mount")), "Mounting holes");
+    if (detail != Envelope) {
+      body = b.label(b.holes(body, machinekit.component.MountingHoles.clearance([
+        {x: -6.0, y: 0.0},
+        {x: 6.0, y: 0.0}
+      ], 2.4,
+        depth, "mount")), "Mounting holes");
+    }
     // The lever ends at the roller axle rather than crossing its full diameter.
     return b.label(b.unionAll([
       body,

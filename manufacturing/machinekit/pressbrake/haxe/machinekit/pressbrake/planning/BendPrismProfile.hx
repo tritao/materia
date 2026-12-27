@@ -22,12 +22,16 @@ class BendPrismProfile {
   /** Canonical developed cut regions remain the material owner through flat and curved states. */
   public static function of(record:Bend, zone:BendZone, maximumError:Float = 0.01):BendPrismProfile {
     if (record.id != zone.id
-      || Math.abs(record.edgeA.span.length() - zone.width) > 1e-8) throw new SheetDiagnosis("press.bend-profile",
-      "Bend material and evaluated zone identities or widths disagree",
-      ["bend:" + record.id]);
-    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis("press.bend-profile",
-      "Bend approximation error must be finite positive mm",
-      ["bend:" + record.id]);
+      || Math.abs(record.edgeA.span.length() - zone.width) > 1e-8) {
+      throw new SheetDiagnosis("press.bend-profile",
+        "Bend material and evaluated zone identities or widths disagree",
+        ["bend:" + record.id]);
+    }
+    if (!Math.isFinite(maximumError) || maximumError <= 0) {
+      throw new SheetDiagnosis("press.bend-profile",
+        "Bend approximation error must be finite positive mm",
+        ["bend:" + record.id]);
+    }
     var id = "bend:" + record.id, result:Array<ConvexPrism> = [], error = 0.0;
     var regions = record.materialRegions(zone.allowance);
     if (zone.angle == 0) {
@@ -42,9 +46,11 @@ class BendPrismProfile {
     var step = Math.min(Math.PI / 2, Math.sqrt(8 * maximumError / radius));
     if (record.hasCuts()) step = Math.min(step / Math.sqrt(3), 2 * maximumError / (3 * zone.thickness));
     var estimate = Math.abs(zone.angle) / step;
-    if (!Math.isFinite(estimate) || estimate > 1000000) throw new SheetDiagnosis("press.bend-profile-resolution",
-      "Requested error exceeds the one-million-sector bend budget",
-      [id]);
+    if (!Math.isFinite(estimate) || estimate > 1000000) {
+      throw new SheetDiagnosis("press.bend-profile-resolution",
+        "Requested error exceeds the one-million-sector bend budget",
+        [id]);
+    }
     var count = Math.ceil(estimate);
     if (count < 1) count = 1;
     var sign = zone.angle > 0 ? 1.0 : -1.0;
@@ -71,25 +77,27 @@ class BendPrismProfile {
           new Vec2(left, zone.width)
         ]);
         var scale = Math.max(1, radius * Math.abs(zone.angle) / zone.allowance);
-        for (region in regions) for (part in clipped(region, clip, id, i, left, right)) {
-          var profile = SheetPrismProfile.of(id + ":cut:" + i, part, 1, maximumError / (3 * scale));
-          for (piece in profile.pieces()) {
-            var vertices = piece.vertices(), size = (vertices.length / 2).toInt();
-            for (j in 1...(size - 1)) {
-              var source = [vertices[0], vertices[j], vertices[j + 1]];
-              var low = source[0].x, high = source[0].x;
-              for (point in source) {
-                low = Math.min(low, point.x);
-                high = Math.max(high, point.x);
+        for (region in regions) {
+          for (part in clipped(region, clip, id, i, left, right)) {
+            var profile = SheetPrismProfile.of(id + ":cut:" + i, part, 1, maximumError / (3 * scale));
+            for (piece in profile.pieces()) {
+              var vertices = piece.vertices(), size = (vertices.length / 2).toInt();
+              for (j in 1...(size - 1)) {
+                var source = [vertices[0], vertices[j], vertices[j + 1]];
+                var low = source[0].x, high = source[0].x;
+                for (point in source) {
+                  low = Math.min(low, point.x);
+                  high = Math.max(high, point.x);
+                }
+                var midpoint = (low + high) / (2 * zone.allowance), angle = zone.angle * midpoint;
+                var thickness = zone.frame.direction(new Vector(-Math.sin(angle),
+                  0, Math.cos(angle))).scale(sign * zone.thickness);
+                var triangle = [for (point in source) zone.point(point.x / zone.allowance, point.y, outerDepth)];
+                result.push(new ConvexPrism(id + ":cut-piece:" + result.length, triangle, thickness));
+                var span = Math.abs(zone.angle) * (high - low) / zone.allowance;
+                error = Math.max(error,
+                  profile.curveError * scale + radius * span * span / 8 + zone.thickness * span / 2);
               }
-              var midpoint = (low + high) / (2 * zone.allowance), angle = zone.angle * midpoint;
-              var thickness = zone.frame.direction(new Vector(-Math.sin(angle),
-                0, Math.cos(angle))).scale(sign * zone.thickness);
-              var triangle = [for (point in source) zone.point(point.x / zone.allowance, point.y, outerDepth)];
-              result.push(new ConvexPrism(id + ":cut-piece:" + result.length, triangle, thickness));
-              var span = Math.abs(zone.angle) * (high - low) / zone.allowance;
-              error = Math.max(error,
-                profile.curveError * scale + radius * span * span / 8 + zone.thickness * span / 2);
             }
           }
         }
@@ -109,8 +117,12 @@ class BendPrismProfile {
   }
   static function clean(points:Array<Vector>):Array<Vector> {
     var result:Array<Vector> = [];
-    for (point in points) if (result.length == 0
-      || result[result.length - 1].subtract(point).length() > 1e-10) result.push(point);
+    for (point in points) {
+      if (result.length == 0
+        || result[result.length - 1].subtract(point).length() > 1e-10) {
+        result.push(point);
+      }
+    }
     if (result.length > 1 && result[0].subtract(result[result.length - 1]).length() <= 1e-10) {
       result.pop();
     }

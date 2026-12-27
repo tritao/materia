@@ -1,7 +1,6 @@
 package toolpathkit.motion;
 
 import motionkit.program.MotionProgram;
-import toolpathkit.motion.ToolpathSourceMap;
 
 class ToolpathLoweringResult {
   public final program:Null<MotionProgram>;
@@ -17,6 +16,6 @@ class ToolpathLoweringResult {
     this.program = program;
     this.sourceMap = sourceMap;
     this.diagnostics = diagnostics;
-    this.stops = stops == null ? new Map() : stops;
+    this.stops = stops ?? new Map();
   }
 }

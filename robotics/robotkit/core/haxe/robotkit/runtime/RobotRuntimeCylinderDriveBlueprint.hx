@@ -45,12 +45,12 @@ class RobotRuntimeCylinderDriveBlueprint {
     this.stroke = cylinder.stroke;
     var hydraulic = cylinder.hydraulic();
     var pneumatic = cylinder.pneumatic();
-    this.control = hydraulic != null ? FlowLimited : pneumatic != null
-      && pneumatic.loadHolding ? PressureHeld : PressureEffort;
-    this.approachSpeed = hydraulic == null ? cylinder.ratedSpeed : hydraulic.approachSpeed;
-    this.workingSpeed = hydraulic == null ? cylinder.ratedSpeed : hydraulic.workingSpeed;
+    this.control = hydraulic != null ? FlowLimited : (pneumatic != null
+      && pneumatic.loadHolding) ? PressureHeld : PressureEffort;
+    this.approachSpeed = hydraulic?.approachSpeed ?? cylinder.ratedSpeed;
+    this.workingSpeed = hydraulic?.workingSpeed ?? cylinder.ratedSpeed;
     this.returnSpeed = cylinder.returningSpeed();
-    this.changePoint = hydraulic == null ? cylinder.stroke : hydraulic.changePoint;
-    this.retractedPosition = hydraulic == null ? 0.0 : hydraulic.retractedPosition;
+    this.changePoint = hydraulic?.changePoint ?? cylinder.stroke;
+    this.retractedPosition = hydraulic?.retractedPosition ?? 0.0;
   }
 }

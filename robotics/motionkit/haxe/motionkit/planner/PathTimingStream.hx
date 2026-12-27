@@ -83,12 +83,11 @@ enum TimingStreamStep {
 /** One planning worker's bounded native timing queue. Returned candidates own
  * their results independently of the source path and this stream's lifetime.
  */
-@:allow(motionkit.path.NativeJointPath) @:allow(motionkit.planner.ToppraPathTiming) @:allow(motionkit.planner
-  .PathTimingPreview) class PathTimingStream implements std.Disposable {
+@:allow(motionkit.path.NativeJointPath) @:allow(motionkit.planner.ToppraPathTiming) @:allow(motionkit.planner.PathTimingPreview) class PathTimingStream implements std.Disposable {
   final owner:Ownedmk_path_timing_stream_handle;
   final geometry:motionkit.path.NativeJointPath;
   final requireFeasible:Bool;
-  var windowObserver:Null<Int->Void> = null;
+  var windowObserver:Null<(Int) -> Void> = null;
   var disposed = false;
   var started = false;
   var selectedJoints:Null<Array<Int>>;
@@ -97,7 +96,9 @@ enum TimingStreamStep {
   public function selectJoints(indices:Array<Int>):PathTimingStream {
     if (disposed || started) throw "Timing output joints must be configured before stepping";
     if (indices == null || indices.length == 0) throw "Timing output selection needs indices";
-    for (index in indices) if (index < 0) throw "Timing output joint index is negative";
+    for (index in indices) {
+      if (index < 0) throw "Timing output joint index is negative";
+    }
     selectedJoints = indices.copy();
     return this;
   }
@@ -112,7 +113,9 @@ enum TimingStreamStep {
       maxRefinementPasses:Int = 8):PathTimingStream {
     if (disposed || started) throw "Distance shaping must be configured before stepping";
     if (impulses == null || maxStages <= 0 || maxRefinementPasses <= 0
-      || maxRefinementPasses > 64) throw "Distance shaping needs impulses and a stage budget";
+      || maxRefinementPasses > 64) {
+      throw "Distance shaping needs impulses and a stage budget";
+    }
     var status = MotionKitNative.mk_path_timing_stream_set_shaper(owner.borrow(),
       impulses.delays,
       impulses.amplitudes,
@@ -150,10 +153,13 @@ enum TimingStreamStep {
     started = true;
     var created = MotionKitNative.mk_path_timing_stream_step(owner.borrow());
     if (created.status != TrajectoryCoreConstants.MK_OK && created.out_report.get_derivative()
-      != 0)
+      != 0) {
       throw '${requireFeasible ? "Refined process" : "Streamed path"} timing requires an adjustment: joint ${created.out_report.get_joint()}, derivative ${created.out_report.get_derivative()}, ${created.out_report.get_value()} > ${created.out_report.get_limit()}, sustainable feed scale ${created.out_report.get_sustainable_scale()}';
+    }
     if (created.status
-      != TrajectoryCoreConstants.MK_OK) throw 'path.timing.stream.step failed with MotionKit error ${created.status}';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'path.timing.stream.step failed with MotionKit error ${created.status}';
+    }
     var observer = windowObserver;
     if (initial && observer != null) observer(created.out_progress.get_total_windows());
     switch created.out_progress.get_state() {
@@ -191,18 +197,20 @@ enum TimingStreamStep {
     var series = new TimedPathSeries();
     try {
       var done = false;
-      while (!done) switch step() {
-        case Waiting:
-        case Done:
-          done = true;
-        case Ready(preview):
-          var timed = preview.commitTiming();
-          try series.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
-          catch (error:Exception) {
-            timed.releaseDistanceMap();
-            timed.trajectory.dispose();
-            throw error;
-          }
+      while (!done) {
+        switch step() {
+          case Waiting:
+          case Done:
+            done = true;
+          case Ready(preview):
+            var timed = preview.commitTiming();
+            try series.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
+            catch (error:Exception) {
+              timed.releaseDistanceMap();
+              timed.trajectory.dispose();
+              throw error;
+            }
+        }
       }
       dispose();
       return series.finish();

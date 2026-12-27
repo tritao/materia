@@ -28,16 +28,22 @@ class GearInspection {
     spec = s;
     var p = s.profile();
     this.controlRadius = controlRadius;
-    this.tipFormRadius = tipFormRadius == null ? s.tipRadius() - s.sign() * s.tipFilletRadius : tipFormRadius;
-    this.measurementRadius = measurementRadius == null ? s.pitchRadius() : measurementRadius;
-    this.pitchZ = pitchZ == null ? s.faceWidth / 2 : pitchZ;
-    this.profileZ = profileZ == null ? s.faceWidth / 2 : profileZ;
+    this.tipFormRadius = tipFormRadius ?? s.tipRadius() - s.sign() * s.tipFilletRadius;
+    this.measurementRadius = measurementRadius ?? s.pitchRadius();
+    this.pitchZ = pitchZ ?? s.faceWidth / 2;
+    this.profileZ = profileZ ?? s.faceWidth / 2;
     var lo = Math.min(p.rootJoinRadius(), p.tipJoinRadius()), hi = Math.max(p.rootJoinRadius(), p.tipJoinRadius());
-    for (r in [controlRadius, this.tipFormRadius, this.measurementRadius]) if (!Math.isFinite(r)
-      || r < lo || r > hi) throw "inspection radius is outside the unrounded flank";
+    for (r in [controlRadius, this.tipFormRadius, this.measurementRadius]) {
+      if (!Math.isFinite(r)
+        || r < lo || r > hi) {
+        throw "inspection radius is outside the unrounded flank";
+      }
+    }
     if (s.sign() * (this.tipFormRadius - controlRadius) <= 0) throw "profile control must precede tip form";
     for (z in [this.pitchZ,
-      this.profileZ]) if (!Math.isFinite(z) || z < 0 || z > s.faceWidth) throw "inspection Z outside face";
+      this.profileZ]) {
+      if (!Math.isFinite(z) || z < 0 || z > s.faceWidth) throw "inspection Z outside face";
+    }
     rollStart = p.profileCoordinate(controlRadius);
     rollTip = p.profileCoordinate(s.tipRadius());
     rollEnd = rollStart + 0.95 * (p.profileCoordinate(this.tipFormRadius) - rollStart);
@@ -45,11 +51,15 @@ class GearInspection {
     axialStart = trim;
     axialEnd = s.faceWidth - trim;
     var pc = Math.max(Math.abs(rollEnd - rollStart) / 30, 0.25);
-    this.profileCutoff = profileCutoff == null ? pc : profileCutoff;
-    this.helixCutoff = helixCutoff == null ? Math.max(s.faceWidth / 30, pc) : helixCutoff;
+    this.profileCutoff = profileCutoff ?? pc;
+    this.helixCutoff = helixCutoff ?? Math.max(s.faceWidth / 30, pc);
     for (c in [this.profileCutoff,
-      this.helixCutoff]) if (!Math.isFinite(c) || c < 0) throw "filter cutoff must be finite and non-negative";
+      this.helixCutoff]) {
+      if (!Math.isFinite(c) || c < 0) throw "filter cutoff must be finite and non-negative";
+    }
     if (this.profileCutoff > pc || this.helixCutoff > Math.max(s.faceWidth / 30,
-      pc)) throw "filter cutoff exceeds ISO recommended maximum";
+      pc)) {
+      throw "filter cutoff exceeds ISO recommended maximum";
+    }
   }
 }

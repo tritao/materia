@@ -49,8 +49,8 @@ struct Rivet {
   public function spec():WallFasteners.RivetSpec return WallFasteners.spec(code);
 
   public function grip():Float return front + back;
-  public function key():String return "rivet/" + code + "/" + front + "/" + back + "/" + spacer + (recessed
-    && spacer == 0 ? "/flush" : "") + (jointOffset == 0 ? "" : "/joint/" + jointOffset + "/" + junctionShim);
+  public function key():String return "rivet/" + code + "/" + front + "/" + back + "/" + spacer + ((recessed
+    && spacer == 0) ? "/flush" : "") + (jointOffset == 0 ? "" : "/joint/" + jointOffset + "/" + junctionShim);
 }
 
 private struct EaveFixing {
@@ -104,7 +104,7 @@ class ConnectionPattern {
       final chord = member(unit, "lattice/end/top-track");
       final posts = [for (e in unit.schedule) if (e.member.panel == "lattice/end" && e.member.role == "stud")
         e.member.component.along];
-      posts.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      posts.sort((a, b) -> std.Comparison.compare(a, b));
       for (i in 1...posts.length) {
         final gap = posts[i] - posts[i - 1] - joint.leg;
         if (gap < 24) continue;
@@ -141,9 +141,13 @@ class ConnectionPattern {
         // Keep the entire bearing footprint clear of the service opening.
         final center = unit.point(x, y, z - depth);
         final datum = wall.vertical ? center.y - wall.bottom() : center.x - wall.left();
-        for (rail in run.schedule) if (rail.member.role == "top-track"
-          && rail.operations.exists(op -> op.kind == ServiceHole
-          && Math.abs(rail.member.component.along + op.station - datum) < (op.diameter ?? 0) / 2 + radius)) return null;
+        for (rail in run.schedule) {
+          if (rail.member.role == "top-track"
+            && rail.operations.exists(op -> op.kind == ServiceHole
+            && Math.abs(rail.member.component.along + op.station - datum) < (op.diameter ?? 0) / 2 + radius)) {
+            return null;
+          }
+        }
         for (shift in [0, -10, 10]) {
           final p = unit.point(x + shift, y, z - depth);
           final along = wall.vertical ? p.y - wall.bottom() : p.x - wall.left();
@@ -151,7 +155,9 @@ class ConnectionPattern {
             && along >= e.member.component.along + 8 && along <= e.member.component.along + e.member.length - 8);
           if (support == null) continue;
           if (run.schedule.exists(e -> e.member.role == "stud" && Math.abs(along - e.member.component.along
-            - (e.member.flipped ? e.member.component.width : 0)) < 7)) continue;
+            - (e.member.flipped ? e.member.component.width : 0)) < 7)) {
+            continue;
+          }
           return new EaveFixing(support, along, x + shift);
         }
         return null;
@@ -179,16 +185,23 @@ class ConnectionPattern {
             && along >= e.member.component.along + half && along <= e.member.component.along + e.member.length - half);
           if (support == null || run.schedule.exists(e -> e.member.role == "stud"
             && along >= e.member.component.along - 7
-            && along <= e.member.component.along + e.member.component.width + 7)) continue;
+            && along <= e.member.component.along + e.member.component.width + 7)) {
+            continue;
+          }
           if (support.operations.exists(op -> op.kind == FlangeDimple
-            && Math.abs(along - support.member.component.along - op.station) < 10)) continue;
+            && Math.abs(along - support.member.component.along - op.station) < 10)) {
+            continue;
+          }
           ties.push(new EaveFixing(support, along, x));
         }
         // Try the existing seat first. Include exact seat/tie contact limits
         // so rounding to the search grid cannot lose a close-fitting pair.
         final centers = stations(mid, bay.hi - mid - radius);
-        for (tie in ties) for (limit in [tie.x - separation, tie.x + separation])
-          if (limit >= bay.lo + radius && limit <= bay.hi - radius) centers.push(limit);
+        for (tie in ties) {
+          for (limit in [tie.x - separation, tie.x + separation]) {
+            if (limit >= bay.lo + radius && limit <= bay.hi - radius) centers.push(limit);
+          }
+        }
         centers.sort((a, b) -> {
           final delta = Math.abs(a - mid) - Math.abs(b - mid);
           return delta == 0 ? std.Comparison.compare(a, b) : delta < 0 ? -1 : 1;

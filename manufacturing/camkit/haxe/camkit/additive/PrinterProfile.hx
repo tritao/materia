@@ -26,19 +26,25 @@ class PrinterProfile {
       bedCenterY:Float,
       purgeStart:Vec3,
       purgeEnd:Vec3,
-      ?purgeHeight:Float = 0.0003,
-      ?purgeWidth:Float = 0.00045,
-      ?purgeSpeed:Float = 0.02,
+      purgeHeight:Float = 0.0003,
+      purgeWidth:Float = 0.00045,
+      purgeSpeed:Float = 0.02,
       ?home:Vec3,
-      ?parkLift:Float = 0.02,
-      ?purgePrimeLength:Float = 0.0015) {
+      parkLift:Float = 0.02,
+      purgePrimeLength:Float = 0.0015) {
     if (!Math.isFinite(bedCenterX) || !Math.isFinite(bedCenterY)) throw "the bed centre must be finite";
     if (purgeStart == null
-      || purgeEnd == null || purgeStart.distanceTo(purgeEnd) < 0.001) throw "the purge line needs two distinct ends";
+      || purgeEnd == null || purgeStart.distanceTo(purgeEnd) < 0.001) {
+      throw "the purge line needs two distinct ends";
+    }
     for (value in [purgeHeight, purgeWidth, purgeSpeed,
-      parkLift]) if (!Math.isFinite(value) || value <= 0.0) throw "profile heights, widths and speeds must be positive";
+      parkLift]) {
+      if (!Math.isFinite(value) || value <= 0.0) throw "profile heights, widths and speeds must be positive";
+    }
     if (!Math.isFinite(purgePrimeLength)
-      || purgePrimeLength < 0.0) throw "purge prime must be a non-negative finite filament length";
+      || purgePrimeLength < 0.0) {
+      throw "purge prime must be a non-negative finite filament length";
+    }
     this.purgePrimeLength = purgePrimeLength;
     this.bedCenterX = bedCenterX;
     this.bedCenterY = bedCenterY;
@@ -47,7 +53,7 @@ class PrinterProfile {
     this.purgeHeight = purgeHeight;
     this.purgeWidth = purgeWidth;
     this.purgeSpeed = purgeSpeed;
-    this.home = home == null ? new Vec3(0.0, 0.0, 0.01) : home;
+    this.home = home ?? new Vec3(0.0, 0.0, 0.01);
     this.parkLift = parkLift;
   }
 

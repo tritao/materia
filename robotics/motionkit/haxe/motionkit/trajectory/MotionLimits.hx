@@ -13,7 +13,7 @@ class MotionLimits {
   public final maxAcceleration:Float;
   public final maxJerk:Float;
 
-  public function new(?maxVelocity:Float = 0.0, ?maxAcceleration:Float = 0.0, ?maxJerk:Float = 0.0) {
+  public function new(maxVelocity:Float = 0.0, maxAcceleration:Float = 0.0, maxJerk:Float = 0.0) {
     requireNonnegative(maxVelocity, "maximum velocity");
     requireNonnegative(maxAcceleration, "maximum acceleration");
     requireNonnegative(maxJerk, "maximum jerk");

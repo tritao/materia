@@ -28,18 +28,20 @@ class TopologyRemapReport {
   }
 
   public function add(state:ReferenceState, ?method:ResolutionMethod):Void {
-    if (method != null) switch method {
-      case ResolutionMethod.Name:
-        byName++;
-      case ResolutionMethod.Relative:
-        byRelative++;
-      case ResolutionMethod.Identity:
-        byIdentity++;
-      case ResolutionMethod.Geometry:
-        byGeometry++;
-      case ResolutionMethod.Selection:
-        bySelection++;
-      case ResolutionMethod.NotFound:
+    if (method != null) {
+      switch method {
+        case ResolutionMethod.Name:
+          byName++;
+        case ResolutionMethod.Relative:
+          byRelative++;
+        case ResolutionMethod.Identity:
+          byIdentity++;
+        case ResolutionMethod.Geometry:
+          byGeometry++;
+        case ResolutionMethod.Selection:
+          bySelection++;
+        case ResolutionMethod.NotFound:
+      }
     }
     switch state {
       case Remapped:

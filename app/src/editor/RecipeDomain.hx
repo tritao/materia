@@ -12,13 +12,14 @@ class RecipeDomain implements EditorDomain {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;
   public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
-      getSession:Void->ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
+      getSession:() -> ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
   public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
     if (floatingHierarchy && workspace.isOpen("hierarchy")) workspace.close("hierarchy");
-    for (panel in ["bim", "sensors", "console", "telemetry"])
+    for (panel in ["bim", "sensors", "console", "telemetry"]) {
       if (workspace.isOpen(panel)) workspace.close(panel);
+    }
   }
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
     final project = session.mechanical;
@@ -41,7 +42,7 @@ class RecipeDomain implements EditorDomain {
       : session.canSaveRecipeAssembly() ? " parts · Select a motor plate to place screws" : " parts · Read-only");
   }
   public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:Void->Void):Void {}
+      requestFrame:() -> Void):Void {}
   public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
       viewport:EditorPerspectiveViewport):Void {
     if (!isActive(session)) return;
@@ -52,19 +53,20 @@ class RecipeDomain implements EditorDomain {
       scene:EditorScene):Void {
     final project = session.mechanical;
     if (viewport.parameters == null && project != null
-      && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly()))
+      && (project.current.source.hasLinkedParts() || session.canSaveRecipeAssembly())) {
       viewport.parameters = new RecipeHandles(session, project, viewport.previewPlacement);
+    }
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
   public function projectSections(session:ProjectDocumentSession,
-      openPanel:String->Void):Null<Array<ProjectBrowserSection>> return null;
+      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 }
 
 private class RecipeHierarchy implements SceneHierarchyProvider {
   final project:RecipeProject;
   public function new(project:RecipeProject) this.project = project;
 
-  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+  public function build(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot> {
     // Read the current revision: edits add and remove pattern groups.
     final source = project.current.source;
     final root = source.document.roots[0];
@@ -87,51 +89,53 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
       return members;
     }
     final types = group(assembly, root.labels[0], "Assembly");
-    for (block in root.children) if (block.kind == "linkedPart") {
-      final owner = block.id ?? throw new Exception("Missing linked part ID");
-      final id = RecipeScene.objectId(owner);
-      if (machinekit.authoring.LinkedPartSuppression.suppressed(source, owner)) {
-        final key = AssemblyLinkInspector.SUPPRESSED + owner;
-        group(key, block.labels[0] + " (suppressed)", "Suppressed part");
+    for (block in root.children) {
+      if (block.kind == "linkedPart") {
+        final owner = block.id ?? throw new Exception("Missing linked part ID");
+        final id = RecipeScene.objectId(owner);
+        if (machinekit.authoring.LinkedPartSuppression.suppressed(source, owner)) {
+          final key = AssemblyLinkInspector.SUPPRESSED + owner;
+          group(key, block.labels[0] + " (suppressed)", "Suppressed part");
+          types.push(key);
+          parents.set(key, assembly);
+        } else if (available.exists(id)) {
+          types.push(id);
+          parents.set(id, assembly);
+        }
+      } else if (block.kind == "linkedAssembly" || machinekit.authoring.OccurrencePattern.isPattern(block.kind)) {
+        final owner = block.id ?? throw new Exception("Missing occurrence owner");
+        final nested = block.kind == "linkedAssembly";
+        final prefix = RecipeScene.objectId(owner) + "/";
+        final leaves = objectIds.filter(id -> id.startsWith(prefix));
+        // A pattern with every copy suppressed keeps its group, so that it can still be selected and edited.
+        if (leaves.length == 0 && nested) continue;
+        final key = (nested ? "recipe-assembly:" : "recipe-pattern:") + owner;
+        final members = group(key, block.labels[0], nested ? "Linked assembly" : "Pattern");
         types.push(key);
         parents.set(key, assembly);
-      } else if (available.exists(id)) {
-        types.push(id);
-        parents.set(id, assembly);
-      }
-    } else if (block.kind == "linkedAssembly" || machinekit.authoring.OccurrencePattern.isPattern(block.kind)) {
-      final owner = block.id ?? throw new Exception("Missing occurrence owner");
-      final nested = block.kind == "linkedAssembly";
-      final prefix = RecipeScene.objectId(owner) + "/";
-      final leaves = objectIds.filter(id -> id.startsWith(prefix));
-      // A pattern with every copy suppressed keeps its group, so that it can still be selected and edited.
-      if (leaves.length == 0 && nested) continue;
-      final key = (nested ? "recipe-assembly:" : "recipe-pattern:") + owner;
-      final members = group(key, block.labels[0], nested ? "Linked assembly" : "Pattern");
-      types.push(key);
-      parents.set(key, assembly);
-      for (id in leaves) {
+        for (id in leaves) {
+          members.push(id);
+          parents.set(id, key);
+        }
+      } else if (source.binding.isMember(block.kind)) {
+        final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
+        if (!available.exists(id)) continue;
+        final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");
+        final type = switch family.contract.family.reference(block) {
+          case Ok(reference): reference;
+          case Err(reason): throw new Exception('Could not read the type of ${block.kind} #${block.id}: $reason');
+        };
+        final key = "recipe-type:" + type;
+        var members = children.get(key);
+        if (members == null) {
+          final definition = source.document.byId(type) ?? throw new Exception("Missing definition");
+          members = group(key, definition.labels[0], "Type");
+          types.push(key);
+          parents.set(key, assembly);
+        }
         members.push(id);
         parents.set(id, key);
       }
-    } else if (source.binding.isMember(block.kind)) {
-      final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
-      if (!available.exists(id)) continue;
-      final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");
-      final type = switch family.contract.family.reference(block) {
-        case Ok(reference): reference;
-        case Err(reason): throw new Exception('Could not read the type of ${block.kind} #${block.id}: $reason');
-      };
-      final key = "recipe-type:" + type;
-      var members = children.get(key);
-      if (members == null) {
-        final definition = source.document.byId(type) ?? throw new Exception("Missing definition");
-        members = group(key, definition.labels[0], "Type");
-        types.push(key);
-        parents.set(key, assembly);
-      }
-      members.push(id);
-      parents.set(id, key);
     }
     return {groups: groups, children: children, parents: parents, shortLabels: [], rootOrder: [assembly]};
   }

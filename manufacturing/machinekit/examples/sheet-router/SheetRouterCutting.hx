@@ -18,13 +18,13 @@ class SheetRouterCutting {
     0.050,
     0.060);
   public static function cut(material:String, depthMm:Float, widthMm:Float, ?feedChipMm:Float):RouterCutResult {
-    var data = MaterialLibrary.require(material).routerCutting;
+    final data = MaterialLibrary.require(material).routerCutting;
     if (data == null) throw "No router cutting data: " + material;
-    var row = data.chipLoads[0];
-    var result = RouterCut.evaluate(material + " profile",
+    final row = data.chipLoads[0];
+    final result = RouterCut.evaluate(material + " profile",
       bit(),
       18000,
-      feedChipMm == null ? row.nominalChipMm : feedChipMm,
+      feedChipMm ?? row.nominalChipMm,
       row.minChipMm,
       row.maxChipMm,
       data.specificEnergyJPerMm3,
@@ -33,16 +33,18 @@ class SheetRouterCutting {
       20,
       24000);
     // Assumed 6 kW constant-torque spindle below 24 krpm: 2.387 Nm.
-    var torque = 6000 / (24000 * 2 * Math.PI / 60);
+    final torque = 6000 / (24000 * 2 * Math.PI / 60);
     if (result.forceEnvelopeN
-      > 300) throw result.operation + ": exceeds 300 N process envelope; reduce axial depth/feed";
+      > 300) {
+      throw result.operation + ": exceeds 300 N process envelope; reduce axial depth/feed";
+    }
     PlanCheck.spindle(result.operation, result.powerW, result.torqueNm, torque * result.rpm * 2 * Math.PI / 60, torque);
     return result;
   }
   public static function forceEnvelopeN():Float {
     var maximum = 0.0;
     for (id in ["plywood-birch", "mdf", "acrylic"]) {
-      var c = cut(id, 6, 6);
+      final c = cut(id, 6, 6);
       maximum = Math.max(maximum, c.forceEnvelopeN);
     }
     return maximum;

@@ -27,12 +27,18 @@ class Brake {
       feedbackMaxAgeMs:Int) {
     if (id == null || id == "" || joint == null
       || joint == "" || releaseChannel == null || releaseChannel == "" || releasedSensor == null
-      || releasedSensor == "") throw "Brake needs a joint, release channel and contact sensor";
+      || releasedSensor == "") {
+      throw "Brake needs a joint, release channel and contact sensor";
+    }
     if (!(holdingEffort > 0)
       || !Math.isFinite(holdingEffort) || releaseDelay < 0 || !Math.isFinite(releaseDelay) || applicationDelay < 0
-      || !Math.isFinite(applicationDelay)) throw "Brake needs finite positive effort and nonnegative physical delays";
+      || !Math.isFinite(applicationDelay)) {
+      throw "Brake needs finite positive effort and nonnegative physical delays";
+    }
     if (releaseTimeoutMs <= 0 || feedbackMaxAgeMs <= 0
-      || releaseTimeoutMs <= releaseDelay * 1000) throw "Brake release timeout must exceed its physical release delay";
+      || releaseTimeoutMs <= releaseDelay * 1000) {
+      throw "Brake release timeout must exceed its physical release delay";
+    }
     this.id = id;
     this.joint = joint;
     this.releaseChannel = releaseChannel;

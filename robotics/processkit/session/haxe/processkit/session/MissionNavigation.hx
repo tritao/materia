@@ -123,9 +123,11 @@ internal class MissionNavigation {
 
   /** Where synchronized wheel odometry puts the robot's root at `snapshot`, or null when it has no estimate for it. */
   public function rootEstimate(snapshot:RobotSnapshot):Null<Transform3> {
-    var estimate = wheels == null ? null : wheels.state();
+    var estimate = wheels?.state();
     if (estimate == null || estimate.sourceTimestampNs != snapshot.sourceTimestampNs
-      || estimate.sourceClockId != snapshot.sourceClockId) return null;
+      || estimate.sourceClockId != snapshot.sourceClockId) {
+      return null;
+    }
     return SpatialOps.fromPose2(estimate.pose);
   }
 
@@ -138,7 +140,9 @@ internal class MissionNavigation {
     var name = scanner;
     if (reading == null || name == null) return idle;
     var sequence:Null<Int64> = null;
-    for (frame in snapshot.streamSequences) if (frame.streamId == name) sequence = frame.sequence;
+    for (frame in snapshot.streamSequences) {
+      if (frame.streamId == name) sequence = frame.sequence;
+    }
     if (sequence == null) return idle;
     var latest:Int64 = sequence;
     var before = scanned;
@@ -169,21 +173,21 @@ internal class MissionNavigation {
     var map = costmap;
     var driver = navigator;
     var base = robot.mobile;
-    var footprint = base == null ? null : base.footprint;
+    var footprint = base?.footprint;
     if (map == null || driver == null || base == null || footprint == null) return null;
     var path = driver.activePath;
-    var estimate = wheels == null ? null : wheels.state();
+    var estimate = wheels?.state();
     var outline:Array<Pose2> = [];
     if (estimate != null) {
       outline = [for (corner in footprint.vertices()) estimate.pose.compose(new Pose2(corner.x, corner.y))];
     }
     return {
-      route: path == null ? [] : path.poses(),
+      route: path?.poses() ?? [],
       costmap: map,
       obstacles: map.dynamicLayer(),
-      odometry: estimate == null ? null : estimate.pose,
+      odometry: estimate?.pose,
       outline: outline,
-      guard: guard == null ? MotionGuardState.Clear : guard.state
+      guard: guard?.state ?? MotionGuardState.Clear
     };
   }
 }

@@ -1,7 +1,8 @@
 package humanoid;
 
 import materia.project.FileAccess;
-import std.Int64;
+import robotkit.core.Robot;
+import robotkit.core.RobotCommand;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.policy.OnnxPolicy;
@@ -9,18 +10,17 @@ import robotkit.policy.PolicyController;
 import robotkit.policy.PolicySession;
 import robotkit.policy.PolicySpec;
 import robotkit.policy.VelocityReference.VelocityCommand;
-import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.recording.McapRobotRecording;
+import robotkit.recording.RecordingRobot;
+import robotkit.recording.RobotRecording;
+import robotkit.recording.RobotRecordingEvent;
 import robotkit.runtime.RobotRuntime;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationSpace;
-import robotkit.recording.McapRobotRecording;
-import robotkit.core.RobotCommand;
-import robotkit.recording.RobotRecording;
-import robotkit.recording.RobotRecordingEvent;
-import robotkit.recording.RecordingRobot;
-import robotkit.core.Robot;
-import robotkit.simulation.SimulatedRobot;
+import std.Int64;
 
 /** A velocity command from `from` seconds on, until the next segment. */
 typedef CommandSegment = {from:Float, vx:Float, vy:Float, wz:Float};
@@ -130,11 +130,13 @@ class WalkRun {
     var robot:Robot = writer == null ? simulated : new RecordingRobot(simulated, writer);
 
     var controller = new PolicyController(spec, policy, model);
-    if (scenario.truthObservations) controller.debugTruth = () -> {
-      var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
-      return new DebugTruth(down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
-        angularVelocity: rotateInverse(pose.rotation, velocity.angular));
-    };
+    if (scenario.truthObservations) {
+      controller.debugTruth = () -> {
+        var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
+        return new DebugTruth(down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),
+          angularVelocity: rotateInverse(pose.rotation, velocity.angular));
+      };
+    }
     var session = new PolicySession(robot, controller, null, PHYSICS_STEP);
     session.start(scenario.warmup);
 
@@ -153,11 +155,17 @@ class WalkRun {
       rig.harness.step(Int64.ofInt(tick));
       // The command is a cyclic reference: refreshed every tick with a deadline a few ticks ahead.
       var segment = scenario.commands[0];
-      for (candidate in scenario.commands) if (candidate.from <= t + 1e-9) segment = candidate;
+      for (candidate in scenario.commands) {
+        if (candidate.from <= t + 1e-9) segment = candidate;
+      }
       session.commandFor(new VelocityCommand(vx: segment.vx, vy: segment.vy, wz: segment.wz), 5.0 * spec.controlPeriod);
-      for (push in scenario.pushes) if (t + 1e-9 >= push.at
-        && t < push.at + push.duration - 1e-9) simulation.applyRobotForce(0,
-        push.force);
+      for (push in scenario.pushes) {
+        if (t + 1e-9 >= push.at
+          && t < push.at + push.duration - 1e-9) {
+          simulation.applyRobotForce(0,
+            push.force);
+        }
+      }
       session.update();
 
       var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
@@ -201,7 +209,7 @@ class WalkRun {
     }
     var clampedTargets = controller.clampedTargets;
     if (errCount > 0) meanEstimateError = [for (v in errSum) round(v / errCount, 4)];
-    if (writer != null) writer.close();
+    writer?.close();
     robot.close();
     rig.harness.dispose();
     policy.dispose();
@@ -231,17 +239,21 @@ class WalkRun {
   } {
     var rig = build(scenario);
     var steps = 0, worstJoint = 0.0, worstTime = 0.0, sequence = 1;
-    for (event in recording.events) switch event {
-      case Command(JointTargets(targets, _)):
-        rig.runtime.submitTargets(targets, sequence++);
-      case RobotSnapshot(recorded):
-        rig.harness.step(Int64.ofInt(steps++));
-        var now = rig.runtime.snapshot();
-        for (joint in 0...recorded.positions.length) worstJoint = Math.max(worstJoint,
-          Math.abs(now.q.get(joint) - recorded.positions.get(joint)));
-        worstTime = Math.max(worstTime,
-          Math.abs(Int64.toInt(now.sourceTimestampNs - recorded.sourceTimestampNs)) * 1e-9);
-      case _:
+    for (event in recording.events) {
+      switch event {
+        case Command(JointTargets(targets, _)):
+          rig.runtime.submitTargets(targets, sequence++);
+        case RobotSnapshot(recorded):
+          rig.harness.step(Int64.ofInt(steps++));
+          var now = rig.runtime.snapshot();
+          for (joint in 0...recorded.positions.length) {
+            worstJoint = Math.max(worstJoint,
+              Math.abs(now.q.get(joint) - recorded.positions.get(joint)));
+          }
+          worstTime = Math.max(worstTime,
+            Math.abs(Int64.toInt(now.sourceTimestampNs - recorded.sourceTimestampNs)) * 1e-9);
+        case _:
+      }
     }
     rig.harness.dispose();
     rig.policy.dispose();
@@ -251,11 +263,13 @@ class WalkRun {
   /** Mean base velocity in the base frame over [from, to] seconds. */
   public static function meanVelocity(result:WalkResult, from:Float, to:Float):VelocityCommand {
     var vx = 0.0, vy = 0.0, wz = 0.0, count = 0;
-    for (sample in result.samples) if (sample.t >= from && sample.t <= to) {
-      vx += sample.vx;
-      vy += sample.vy;
-      wz += sample.wz;
-      count++;
+    for (sample in result.samples) {
+      if (sample.t >= from && sample.t <= to) {
+        vx += sample.vx;
+        vy += sample.vy;
+        wz += sample.wz;
+        count++;
+      }
     }
     return count == 0 ? new VelocityCommand(vx: 0.0, vy: 0.0, wz: 0.0)
       : new VelocityCommand(vx: vx / count, vy: vy / count, wz: wz / count);

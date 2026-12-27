@@ -2,9 +2,6 @@ package robotkit.perception;
 
 import spatialkit.Vec3;
 
-
-
-
 /**
  * A fitted plane `normal . x = offset` (both expressed in the cloud's own
  * frame), plus the fit's inlier count and RMS residual.
@@ -20,7 +17,9 @@ class PlaneEstimate {
     if (!Math.isFinite(offset)) throw "PlaneEstimate offset must be finite";
     if (inlierCount < 0) throw "PlaneEstimate inlier count must be non-negative";
     if (!Math.isFinite(rmsResidual)
-      || rmsResidual < 0.0) throw "PlaneEstimate RMS residual must be finite and non-negative";
+      || rmsResidual < 0.0) {
+      throw "PlaneEstimate RMS residual must be finite and non-negative";
+    }
     this.normal = normal;
     this.offset = offset;
     this.inlierCount = inlierCount;

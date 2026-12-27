@@ -58,8 +58,9 @@ class ScrewEntryLimits {
       || approachSpeed > maximumLinearSpeed || !positive(spiralRadius) || !positive(spiralPitch)
       || spiralPitch > spiralRadius || !positive(spiralSpeed) || spiralSpeed > maximumLinearSpeed
       || !positive(trackingGainPerSecond) || !positive(trackingTolerance) || !positive(entryAdvance)
-      || !positive(stallSeconds))
+      || !positive(stallSeconds)) {
       throw "Screw entry needs explicit positive forces, speeds, spiral, entry and stall bounds that agree";
+    }
     this.contactForceN = contactForceN;
     this.contactThresholdN = contactThresholdN;
     this.confirmationSamples = confirmationSamples;
@@ -120,17 +121,25 @@ class ScrewEntryController {
       admittance:CartesianAdmittance) {
     if (limits == null || axisU == null || axisV == null || admittance == null
       || Math.abs(axisU.norm() - 1.0) > 1e-8 || Math.abs(axisV.norm() - 1.0) > 1e-8 || Math.abs(axisU.dot(axisV))
-      > 1e-8) throw "Screw entry needs its limits, orthonormal hole-plane axes and an admittance";
+      > 1e-8) {
+      throw "Screw entry needs its limits, orthonormal hole-plane axes and an admittance";
+    }
     if (!Math.isFinite(depthTolerance) || depthTolerance < 0 || depthTolerance >= limits.entryAdvance)
       throw "Screw entry depth tolerance must be below the entry advance, or a flat surface would pass for a hole";
     if (!Math.isFinite(entryDepth)
-      || !(entryDepth > depthTolerance)) throw "Screw entry plane must lie ahead of the approach origin";
-    var target = admittance.target;
+      || !(entryDepth > depthTolerance)) {
+      throw "Screw entry plane must lie ahead of the approach origin";
+    }
+    final target = admittance.target;
     if (target.force.x != 0
       || target.force.y != 0 || Math.abs(target.force.z + limits.contactForceN) > 1e-12 || target.torque.norm()
-      != 0) throw "Screw entry admittance must regulate only the commissioned axial contact force";
+      != 0) {
+      throw "Screw entry admittance must regulate only the commissioned axial contact force";
+    }
     if (admittance.maxLinearSpeed
-      > limits.maximumLinearSpeed) throw "Screw entry admittance exceeds the commissioned linear speed";
+      > limits.maximumLinearSpeed) {
+      throw "Screw entry admittance exceeds the commissioned linear speed";
+    }
     this.limits = limits;
     this.axisU = axisU;
     this.axisV = axisV;
@@ -152,14 +161,16 @@ class ScrewEntryController {
   public function step(displacement:Vec3, wrench:Wrench3, dt:Float):Twist6 {
     if (finished()) return new Twist6(0, 0, 0, 0, 0, 0);
     if (displacement == null || wrench == null
-      || !Math.isFinite(dt) || !(dt > 0)) throw "Screw entry needs a measured displacement, wrench and positive period";
-    var u = displacement.dot(axisU), v = displacement.dot(axisV), depth = displacement.dot(axisN);
-    var local = new Wrench3(new Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
+      || !Math.isFinite(dt) || !(dt > 0)) {
+      throw "Screw entry needs a measured displacement, wrench and positive period";
+    }
+    final u = displacement.dot(axisU), v = displacement.dot(axisV), depth = displacement.dot(axisN);
+    final local = new Wrench3(new Vec3(wrench.force.dot(axisU), wrench.force.dot(axisV), wrench.force.dot(axisN)),
       new Vec3(wrench.torque.dot(axisU), wrench.torque.dot(axisV), wrench.torque.dot(axisN)));
     compressionN = -local.force.z;
     contactSamples = compressionN >= limits.contactThresholdN ? contactSamples + 1 : 0;
-    var touching = contactSamples >= limits.confirmationSamples;
-    var pastPlane = depth - entryDepth;
+    final touching = contactSamples >= limits.confirmationSamples;
+    final pastPlane = depth - entryDepth;
     switch (phase) {
       case Approach, Descend:
         if (pastPlane >= limits.entryAdvance - depthTolerance) {
@@ -174,7 +185,7 @@ class ScrewEntryController {
           stalledSeconds = 0.0;
         }
       case Search:
-        var touchedAt = contactDepth;
+        final touchedAt = contactDepth;
         if (touchedAt != null && depth >= touchedAt + limits.entryAdvance) phase = Descend;
       case Seated, Failed:
     }
@@ -183,57 +194,60 @@ class ScrewEntryController {
       targetU = u;
       targetV = v;
     }
-    var correction = admittance.step(local, dt);
+    final correction = admittance.step(local, dt);
     var lateralU = correction.linearX, lateralV = correction.linearY, axial = correction.linearZ;
     // Unloaded before or between surfaces, the advance axis is a guarded move, and any measured load hands it to the
     // force regulation. On a searched surface it stays regulated: a slip on a chamfer must not become a plunge.
     if (phase != Search && compressionN < limits.contactThresholdN) axial = limits.approachSpeed;
     var referenceU = targetU, referenceV = targetV;
     if (phase == Search) {
-      var scale = spiralScale();
+      final scale = spiralScale();
       var radius = scale * theta;
-      var errorU = targetU + radius * Math.cos(theta) - u, errorV = targetV + radius * Math.sin(theta) - v;
+      final errorU = targetU + radius * Math.cos(theta) - u, errorV = targetV + radius * Math.sin(theta) - v;
       // A lateral contact force deflects the tool from its reference by design: tracking and admittance settle at
       // force / (damping * gain). Progress is judged on the lag beyond that, so a hole's chamfer pushing the screw
       // towards the hole is not mistaken for a stall. A chamfer pushes sideways by about the regulated axial force;
       // only that much is excused, so a wall pressing harder still stalls the spiral.
-      var lateralForce = Math.sqrt(local.force.x * local.force.x + local.force.y * local.force.y);
-      var excused = lateralForce > limits.contactForceN ? limits.contactForceN / lateralForce : 1.0;
-      var lagU = errorU + excused * local.force.x / (admittance.dampingOf(0) * limits.trackingGainPerSecond);
-      var lagV = errorV + excused * local.force.y / (admittance.dampingOf(1) * limits.trackingGainPerSecond);
+      final lateralForce = Math.sqrt(local.force.x * local.force.x + local.force.y * local.force.y);
+      final excused = lateralForce > limits.contactForceN ? limits.contactForceN / lateralForce : 1.0;
+      final lagU = errorU + excused * local.force.x / (admittance.dampingOf(0) * limits.trackingGainPerSecond);
+      final lagV = errorV + excused * local.force.y / (admittance.dampingOf(1) * limits.trackingGainPerSecond);
       if (compressionN < limits.contactThresholdN) {
         // Falling off the touched surface, likely into the hole: hold the reference rather than drive into a wall.
       } else if (Math.sqrt(lagU * lagU + lagV * lagV) <= limits.trackingTolerance) {
         // The reference moves only while the tool keeps up with it.
-        var tangent = scale * Math.sqrt(1.0 + theta * theta);
+        final tangent = scale * Math.sqrt(1.0 + theta * theta);
         theta += Math.min(limits.spiralSpeed * dt / tangent, Math.PI / 8.0);
         stalledSeconds = 0.0;
         radius = scale * theta;
         if (radius
-          > limits.spiralRadius) return fail('spiral exhausted its ${millimetres(limits.spiralRadius)} mm radius at '
-          + '${millimetres(depth)} mm depth (${millimetres(depth - entryDepth)} mm from the CAD entry plane) '
-          + 'without an entry');
-        var speed = limits.spiralSpeed;
-        var tangentU = (Math.cos(theta) - theta * Math.sin(theta)) / Math.sqrt(1.0 + theta * theta);
-        var tangentV = (Math.sin(theta) + theta * Math.cos(theta)) / Math.sqrt(1.0 + theta * theta);
+          > limits.spiralRadius) {
+          return fail('spiral exhausted its ${millimetres(limits.spiralRadius)} mm radius at '
+            + '${millimetres(depth)} mm depth (${millimetres(depth - entryDepth)} mm from the CAD entry plane) '
+            + 'without an entry');
+        }
+        final speed = limits.spiralSpeed;
+        final tangentU = (Math.cos(theta) - theta * Math.sin(theta)) / Math.sqrt(1.0 + theta * theta);
+        final tangentV = (Math.sin(theta) + theta * Math.cos(theta)) / Math.sqrt(1.0 + theta * theta);
         lateralU += speed * tangentU;
         lateralV += speed * tangentV;
       } else {
         stalledSeconds += dt;
-        if (stalledSeconds >= limits.stallSeconds)
+        if (stalledSeconds >= limits.stallSeconds) {
           return fail('spiral made no progress for ${limits.stallSeconds} s: ${millimetres(Math.sqrt(lagU * lagU +
             lagV * lagV))} mm behind its reference at radius ${millimetres(radius)} mm, '
             + '${compressionN.roundTo(2)} N compression');
+        }
       }
       referenceU = targetU + radius * Math.cos(theta);
       referenceV = targetV + radius * Math.sin(theta);
     }
     lateralU += limits.trackingGainPerSecond * (referenceU - u);
     lateralV += limits.trackingGainPerSecond * (referenceV - v);
-    var speed = Math.sqrt(lateralU * lateralU + lateralV * lateralV + axial * axial);
-    var scale = speed > limits.maximumLinearSpeed ? limits.maximumLinearSpeed / speed : 1.0;
-    var linear = axisU.scale(lateralU * scale).add(axisV.scale(lateralV * scale)).add(axisN.scale(axial * scale));
-    var angular =
+    final speed = Math.sqrt(lateralU * lateralU + lateralV * lateralV + axial * axial);
+    final scale = speed > limits.maximumLinearSpeed ? limits.maximumLinearSpeed / speed : 1.0;
+    final linear = axisU.scale(lateralU * scale).add(axisV.scale(lateralV * scale)).add(axisN.scale(axial * scale));
+    final angular =
       axisU.scale(correction.angularX).add(axisV.scale(correction.angularY)).add(axisN.scale(correction.angularZ));
     return new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z);
   }

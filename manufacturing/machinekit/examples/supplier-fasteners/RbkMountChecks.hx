@@ -37,7 +37,7 @@ class RbkMountChecks {
     var dir = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var registry = MachineKitComponents.defaultRegistry();
-    var persistenceOnly = std.process.Environment.arguments().indexOf("--persistence-only") >= 0;
+    var persistenceOnly = std.process.Environment.arguments().contains("--persistence-only");
     check(registry.has(MotorMount.recipeType().id), "Motor-mount recipe is registered");
     var report:Array<JsonValue> = [], assembly = new MachineAssembly(), failures = 0, index = 0;
     for (model in MotorMount.rbkModels()) {
@@ -62,12 +62,14 @@ class RbkMountChecks {
         var edge = shape.shape.subshape(CadKit.ShapeKind.Edge, i);
         if (edge.curveKind() == CadKit.CurveKind.Circle) {
           var axis = edge.edgeAxis(), origin = axis.get_origin();
-          if (Math.abs(axis.get_direction().get_y()) > 0.999) verticalCircles.push({
-            x: origin.get_x(),
-            y: origin.get_y(),
-            z: origin.get_z(),
-            radius: axis.get_radius()
-          });
+          if (Math.abs(axis.get_direction().get_y()) > 0.999) {
+            verticalCircles.push({
+              x: origin.get_x(),
+              y: origin.get_y(),
+              z: origin.get_z(),
+              radius: axis.get_radius()
+            });
+          }
         }
         edge.close();
       }
@@ -89,9 +91,11 @@ class RbkMountChecks {
             vertical(hole.diameter / 2 - 0.15, hole.x, hole.z, bounds.get_max().get_y() + 1));
         check(circleAt(verticalCircles, hole.x, hole.z, hole.diameter / 2),
           "Base datum matches an actual CAD bore edge");
-        if (hole.counterboreDiameter != null) check(circleAt(verticalCircles, hole.x, hole.z,
-          hole.counterboreDiameter / 2),
-          "Counterbore diameter matches CAD");
+        if (hole.counterboreDiameter != null) {
+          check(circleAt(verticalCircles, hole.x, hole.z,
+            hole.counterboreDiameter / 2),
+            "Counterbore diameter matches CAD");
+        }
         report.push(CanonicalJson.toJsonValue({
           model: model,
           feature: "baseBolt" + (i + 1),
@@ -157,9 +161,11 @@ class RbkMountChecks {
         "  ")).unwrap();
       trace('Measured interfaces checked: $model; accumulated failures: $failures');
     }
-    if (!persistenceOnly) std.fs.Files.writeText(dir + "rbk-interface-checks.json",
-      std.json.Json.print(DocumentCodec.toJsonValue({schema_version: 1, checks: report, failures: failures}),
-      "  ")).unwrap();
+    if (!persistenceOnly) {
+      std.fs.Files.writeText(dir + "rbk-interface-checks.json",
+        std.json.Json.print(DocumentCodec.toJsonValue({schema_version: 1, checks: report, failures: failures}),
+        "  ")).unwrap();
+    }
     check(failures == 0, "RBK hole/pilot/motor/base checks need review; see rbk-interface-checks.json");
     var saved = assembly.encode(), loaded = MachineAssembly.decode(saved), poses = loaded.solvedPoses();
     for (model in MotorMount.rbkModels()) {
@@ -168,10 +174,13 @@ class RbkMountChecks {
         && Math.abs(motorPose.y - mountPose.y - MotorMount.of(model).shaftHeight) < 0.000001,
         "Named motor connector solves at the face plane and correct shaft height");
     }
-    for (entry in loaded.components()) if (entry.id.startsWith("mount-"))
-      check(entry.component.connectors().length == 13,
-      "All mounting datums survive assembly reload");
-    check(saved.indexOf(dir) < 0, "Saved RBK recipe has no absolute cache path");
+    for (entry in loaded.components()) {
+      if (entry.id.startsWith("mount-")) {
+        check(entry.component.connectors().length == 13,
+          "All mounting datums survive assembly reload");
+      }
+    }
+    check(!saved.contains(dir), "Saved RBK recipe has no absolute cache path");
     var document = new Document(), original = MotorMount.of("RBK12-57", null, "vallder");
     var instance = document.createInstance("RBK",
       MachineKitDocuments.define(document, MotorMount.recipeType(), original.values()));
@@ -191,8 +200,12 @@ class RbkMountChecks {
       : "RBK interface geometry, named mating and assembly persistence checks passed");
   }
   static function circleAt(edges:Array<EdgeCircle>, x:Float, z:Float, radius:Float):Bool {
-    for (edge in edges) if (Math.abs(edge.x - x) < 0.001
-      && Math.abs(edge.z - z) < 0.001 && Math.abs(edge.radius - radius) < 0.001) return true;
+    for (edge in edges) {
+      if (Math.abs(edge.x - x) < 0.001
+        && Math.abs(edge.z - z) < 0.001 && Math.abs(edge.radius - radius) < 0.001) {
+        return true;
+      }
+    }
     return false;
   }
   static function shaftAxisMatches(part:Part, meta:MotorMountSpec):Bool {
@@ -202,7 +215,9 @@ class RbkMountChecks {
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
         var axis = face.faceAxis(), origin = axis.get_origin();
         if (Math.abs(axis.get_radius() - meta.shaftBore / 2) < 0.001 && Math.abs(axis.get_direction().get_z()) > 0.999
-          && Math.abs(origin.get_x()) < 0.001 && Math.abs(origin.get_y() - meta.shaftHeight) < 0.001) matched = true;
+          && Math.abs(origin.get_x()) < 0.001 && Math.abs(origin.get_y() - meta.shaftHeight) < 0.001) {
+          matched = true;
+        }
       }
       face.close();
     }

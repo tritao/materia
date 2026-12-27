@@ -30,14 +30,14 @@ class WallJunction {
   public function hostVertical():Bool {
     final through = contacts.find(c -> c.through());
     if (through != null) return through.wall.vertical;
-    return kind == Tee && contacts.filter(c -> c.wall.vertical).length == 2;
+    return kind == Tee && contacts.count(c -> c.wall.vertical) == 2;
   }
 
   public function new(x:Int, y:Int, contacts:Array<WallContact>) {
     this.x = x;
     this.y = y;
     this.contacts = contacts;
-    contacts.sort((a, b) -> a.wall.id < b.wall.id ? -1 : a.wall.id > b.wall.id ? 1 : 0);
+    contacts.sort((a, b) -> std.Comparison.compare(a.wall.id, b.wall.id));
     id = [for (contact in contacts) contact.key()].join("|");
     var west = false, east = false, south = false, north = false;
     for (c in contacts) {
@@ -67,7 +67,7 @@ class WallNetwork {
 
   public function new(walls:Array<Wall>) {
     final ordered = walls.copy();
-    ordered.sort((a, b) -> a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (w in ordered) runs.set(w.id, []);
     // Index collinear runs so intersection lookup visits only walls on the two axes.
     final columns = new Map<Int, Array<Wall>>();
@@ -97,13 +97,13 @@ class WallNetwork {
       junctions.push(node);
       for (c in contacts) {
         final run = runs.get(c.wall.id);
-        if (run != null) run.push(node);
+        run?.push(node);
       }
     }
     // Endpoints already cover corners and tees. Search only columns strictly
     // inside a horizontal run for crossings through both wall interiors.
     final axes = [for (axis in columns.keys()) axis];
-    axes.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    axes.sort((a, b) -> std.Comparison.compare(a, b));
     for (w in ordered) {
       add(w.x, w.y);
       add(w.vertical ? w.x : w.x + w.length, w.vertical ? w.y + w.length : w.y);
@@ -116,16 +116,17 @@ class WallNetwork {
       }
       final crossings:Array<Wall> = [];
       while (lo < axes.length && axes[lo] < w.endX()) {
-        for (v in columns.get(axes[lo++]) ?? [])
+        for (v in columns.get(axes[lo++]) ?? []) {
           if (w.y > v.y && w.y < v.endY()) crossings.push(v);
+        }
       }
       // Preserve the public junction order regardless of coordinate order.
-      crossings.sort((a, b) -> a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      crossings.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       for (v in crossings) add(v.x, w.y);
     }
     for (w in ordered) {
       final run = runs.get(w.id);
-      if (run != null) run.sort((a, b) -> w.vertical ? (a.y < b.y ? -1 : a.y > b.y ? 1 : 0)
+      run?.sort((a, b) -> w.vertical ? (a.y < b.y ? -1 : a.y > b.y ? 1 : 0)
         : (a.x < b.x ? -1 : a.x > b.x ? 1 : 0));
     }
   }
@@ -137,8 +138,11 @@ class WallNetwork {
 
   public function neighbors(id:String):Array<String> {
     final ids:Array<String> = [];
-    for (node in along(id)) for (c in node.contacts)
-      if (c.wall.id != id && !ids.contains(c.wall.id)) ids.push(c.wall.id);
+    for (node in along(id)) {
+      for (c in node.contacts) {
+        if (c.wall.id != id && !ids.contains(c.wall.id)) ids.push(c.wall.id);
+      }
+    }
     return ids;
   }
 }

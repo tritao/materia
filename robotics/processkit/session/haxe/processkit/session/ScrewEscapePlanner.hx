@@ -65,9 +65,12 @@ class ScrewEscapePlanner implements MotionPlanner {
     }
     var edgesBegan = std.time.Clock.unixTime(), checked = escapeEdgesClear(edges, count);
     checkSeconds += std.time.Clock.unixTime() - edgesBegan;
-    for (i in 0...checked.length) if (!checked[i])
-      return failed('withdrawal edge ${i+1} of $count could not be certified',
-      began);
+    for (i in 0...checked.length) {
+      if (!checked[i]) {
+        return failed('withdrawal edge ${i+1} of $count could not be certified',
+          began);
+      }
+    }
     var endBegan = std.time.Clock.unixTime(), clear = normal.invalid(previous);
     checkSeconds += std.time.Clock.unixTime() - endBegan;
     if (clear != null) return failed('withdrawal does not restore normal clearance: $clear', began);
@@ -111,10 +114,12 @@ class ScrewEscapePlanner implements MotionPlanner {
   }
 
   function enableEscapeMargins(enabled:Bool):Void {
-    for (pair in margins) world.setObjectMargins(pair.first,
-      pair.second,
-      enabled ? pair.margin : pair.air,
-      enabled ? pair.margin : pair.contact);
+    for (pair in margins) {
+      world.setObjectMargins(pair.first,
+        pair.second,
+        enabled ? pair.margin : pair.air,
+        enabled ? pair.margin : pair.contact);
+    }
   }
 
   function failed(reason:String, began:Float):MotionPlan return new MotionPlan(null,

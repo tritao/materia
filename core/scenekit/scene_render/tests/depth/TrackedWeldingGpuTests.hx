@@ -41,7 +41,9 @@ class TrackedWeldingGpuTests {
   public static function run(gpu:Renderer):Void {
     var renderer = SceneRenderer.create(gpu.nativeHandle()), scene = Scene.create();
     var geometry = scene.createGeometry(), mesh = new GeometryData();
-    for (y in [-0.1, 0.001, 0.1]) for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    for (y in [-0.1, 0.001, 0.1]) {
+      for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    }
     mesh.addTriangle(0, 3, 2);
     mesh.addTriangle(0, 1, 3);
     mesh.addTriangle(2, 5, 4);
@@ -169,9 +171,13 @@ class TrackedWeldingGpuTests {
         default: 0.0;
       };
       if (runner.phaseName() == "Depositing" && commandedArc && wire >= WeldArcModel.MIN_WIRE_SPEED
-        && wire < parameters.wireSpeed - 1e-6) sawReducedDepositionFeed = true;
+        && wire < parameters.wireSpeed - 1e-6) {
+        sawReducedDepositionFeed = true;
+      }
       if (runner.phaseName() == "Crater" && commandedArc
-        && Math.abs(wire - parameters.wireSpeed) < 1e-12) sawRecipeCraterFeed = true;
+        && Math.abs(wire - parameters.wireSpeed) < 1e-12) {
+        sawRecipeCraterFeed = true;
+      }
       var voltage = switch runtime.channelValue(channels.voltage) {
         case Analog(value): value;
         default: 0.0;
@@ -190,8 +196,12 @@ class TrackedWeldingGpuTests {
         "Checked and tracking motion owners must never overlap");
       if (runner.phaseName() == "Releasing" && commandedArc && wire == 0.0) sawArcDuringRelease = true;
       harness.step(Int64.ofInt(++tick));
-      if (["Depositing", "Crater", "Releasing"].indexOf(runner.phaseName()) >= 0)
+      if ((switch runner.phaseName() {
+        case "Depositing" | "Crater" | "Releasing": true;
+        default: false;
+      })) {
         endpointOvershoot = Math.max(endpointOvershoot, pose().translation().z - contactStop);
+      }
       if (runner.phaseName() == "Depositing") {
         if (runner.distance > 0.004 && !moved) {
           var change = scene.beginTransaction();
@@ -228,10 +238,14 @@ class TrackedWeldingGpuTests {
       var injected = false, missing = false, stale = false, dropout = false;
       function box(z0:Float, z1:Float, size:Float):Array<Float> {
         var vertices:Array<Float> = [];
-        for (x in [-size, size]) for (y in [-size, size]) for (z in [z0, z1]) {
-          vertices.push(x);
-          vertices.push(y);
-          vertices.push(z);
+        for (x in [-size, size]) {
+          for (y in [-size, size]) {
+            for (z in [z0, z1]) {
+              vertices.push(x);
+              vertices.push(y);
+              vertices.push(z);
+            }
+          }
         }
         return vertices;
       }
@@ -270,11 +284,13 @@ class TrackedWeldingGpuTests {
             new Vec3(1.0, 0.0, 0.0), new WeldJointGeometry(middle, stop.translation(), joint.faceA, joint.faceB))
         ], parameters);
       }
-      if (mode == "offset") variant = new WeldPlan(processkit.WeldPassPath.offset(plan.segments,
-        [[joint.faceA, joint.faceB]],
-        0.0005,
-        0.0005),
-        parameters);
+      if (mode == "offset") {
+        variant = new WeldPlan(processkit.WeldPassPath.offset(plan.segments,
+          [[joint.faceA, joint.faceB]],
+          0.0005,
+          0.0005),
+          parameters);
+      }
       if (mode == "weave") {
         var woven:WeldParameters = {
           wireSpeed: 8.0,
@@ -299,7 +315,9 @@ class TrackedWeldingGpuTests {
           source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
             camera);
         }
-        if (!stale) for (packet in source.deliver(now)) latest = measured(packet);
+        if (!stale) {
+          for (packet in source.deliver(now)) latest = measured(packet);
+        }
         var arc = switch runtime.channelValue(channels.arc) {
           case Digital(value): value;
           default: false;
@@ -349,19 +367,25 @@ class TrackedWeldingGpuTests {
         }
         check(!(trial.motion.running && trial.tracking.ownsMotion()), 'Motion owners overlap during $mode');
         harness.step(Int64.ofInt(++tick));
-        if (mode == "clearance" && injected) minimumGap = Math.min(minimumGap,
-          0.0095 - (pose().translation().z + 0.001));
+        if (mode == "clearance" && injected) {
+          minimumGap = Math.min(minimumGap,
+            0.0095 - (pose().translation().z + 0.001));
+        }
         if (trial.phaseName() == "Depositing") {
           minimumY = Math.min(minimumY, pose().translation().y);
           maximumY = Math.max(maximumY, pose().translation().y);
-          if (mode == "offset" && trial.distance > 0.007) offsetError = Math.max(offsetError,
-            Math.abs(pose().translation().x - (0.203 + 0.0005 * (joint.faceA.x + joint.faceB.x))));
+          if (mode == "offset" && trial.distance > 0.007) {
+            offsetError = Math.max(offsetError,
+              Math.abs(pose().translation().x - (0.203 + 0.0005 * (joint.faceA.x + joint.faceB.x))));
+          }
         }
         if (!trial.running()) {
-          if (!trial.completed()) check(!switch runtime.channelValue(channels.arc) {
-            case Digital(value): value;
-            default: false;
-          }, 'Tracked $mode must cut the native arc on its first failure control cycle');
+          if (!trial.completed()) {
+            check(!switch runtime.channelValue(channels.arc) {
+              case Digital(value): value;
+              default: false;
+            }, 'Tracked $mode must cut the native arc on its first failure control cycle');
+          }
           break;
         }
       }
@@ -391,17 +415,23 @@ class TrackedWeldingGpuTests {
       } else if (mode == "offset" || mode == "weave") {
         check(trial.completed() && trial.restarts() == 0,
           'Tracked $mode must execute its complete pass: ${trial.failure()}');
-        if (mode == "offset") check(offsetError < 0.0001,
-          'Measured root correction must preserve the authored face offset: ${offsetError * 1000} mm');
-        else check(maximumY - minimumY > 0.0015,
-          'Measured root correction must preserve the authored weave: ${(maximumY - minimumY) * 1000} mm');
+        if (mode == "offset") {
+          check(offsetError < 0.0001,
+            'Measured root correction must preserve the authored face offset: ${offsetError * 1000} mm');
+        }
+        else {
+          check(maximumY - minimumY > 0.0015,
+            'Measured root correction must preserve the authored weave: ${(maximumY - minimumY) * 1000} mm');
+        }
       } else {
         var reason = trial.failure();
         var expected = mode == "missing" ? "Missing" : mode == "stale" ? "Stale" : mode == "clearance"
           ? "Servo clearance" : "the arc could not be held in 3 restarts";
         check(reason != null && reason.contains(expected), 'Tracked $mode must fail explicitly: $reason');
-        if (mode == "clearance") check(minimumGap >= 0.003 - 1e-6,
-          'Tracked clearance rejection must preserve braking room: ${minimumGap * 1000} mm');
+        if (mode == "clearance") {
+          check(minimumGap >= 0.003 - 1e-6,
+            'Tracked clearance rejection must preserve braking room: ${minimumGap * 1000} mm');
+        }
         check(trial.restarts() == (mode == "no-arc" ? 4 : 0),
           'Tracked $mode has the expected bounded restart attempts');
       }
@@ -421,7 +451,9 @@ class TrackedWeldingGpuTests {
       "weave",
       "clearance",
       "partition"
-    ]) faultTrial(mode);
+    ]) {
+      faultTrial(mode);
+    }
     harness.dispose();
     snapshot.dispose();
     renderer.dispose();

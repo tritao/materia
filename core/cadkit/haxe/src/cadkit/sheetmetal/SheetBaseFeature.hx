@@ -32,16 +32,18 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
       side:SheetSide = A,
       ?identities:SheetIdentityLedger,
       ?savedWall:Int) {
-    super(identities == null ? new SheetIdentityLedger() : identities);
-    if ((identities == null) != (savedWall == null))
+    super(identities ?? new SheetIdentityLedger());
+    if ((identities == null) != (savedWall == null)) {
       throw new SheetDiagnosis("sheet.invalid-identity-ledger",
         "A saved sheet ledger and its root wall identity restore together");
+    }
     restoreWall = savedWall != null;
-    rootWall = savedWall == null ? 0 : savedWall;
+    rootWall = savedWall ?? 0;
     this.source = source;
     this.side = side;
     authoredStock = stock;
-    _thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, 1e300, ParameterKind.Length);
+    _thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
     setEvaluator(this);
   }
 
@@ -74,9 +76,11 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   public function buildSheet(context:EvaluationContext):Sheet {
     var geometry = source.profileForEvaluation(context);
     var regions = geometry.regions();
-    if (regions.length != 1) throw new SheetDiagnosis("sheet.base-region-count",
-      "A sheet base requires one connected region, got " + regions.length,
-      ["feature:" + source.id.toInt()]);
+    if (regions.length != 1) {
+      throw new SheetDiagnosis("sheet.base-region-count",
+        "A sheet base requires one connected region, got " + regions.length,
+        ["feature:" + source.id.toInt()]);
+    }
     var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
     var graph = new Sheet(stock(), plane.location());
     graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));

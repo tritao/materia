@@ -5,7 +5,7 @@ import spatialkit.Vec2;
 /** A flexspline and its wave-generator kinematics built from a `StrainWaveInput`, with the
     circular-spline tooth space derived from them (TOOTH_DESIGN_PLAN.md TD-D1, TD-D3).
     The double-circular-arc form is Liu 2025's optimum scaled to the input module (`DoubleCircularArc.liu`).
-    **Assumed:** wall under the root `0.01 m Z_f` (so the neutral line is half a wall below the
+ **Assumed:** wall under the root `0.01 m Z_f` (so the neutral line is half a wall below the
     root circle), face width 8 mm (the analysis is planar). */
 class StrainWavePair {
   public final input:StrainWaveInput;

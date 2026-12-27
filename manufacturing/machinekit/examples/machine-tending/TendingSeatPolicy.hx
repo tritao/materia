@@ -41,14 +41,22 @@ class TendingSeatPolicy {
     var identity = [0.0, 0, 0, 1], yaw = [0.0, 0, Math.sin(0.00125), Math.cos(0.00125)];
     if (orientationError(yaw, identity, TendingSeatOrientation.SupportNormal) > 1e-7 || orientationError(yaw,
       identity,
-      TendingSeatOrientation.FullPose) < 0.0024) throw "Support-normal seating must not claim final jaw alignment";
+      TendingSeatOrientation.FullPose) < 0.0024) {
+      throw "Support-normal seating must not claim final jaw alignment";
+    }
     var tilt = [Math.sin(0.0006), 0.0, 0, Math.cos(0.0006)];
     if (orientationError(tilt,
-      identity, TendingSeatOrientation.SupportNormal) <= 0.001) throw "Support-normal seating accepted excessive tilt";
+      identity, TendingSeatOrientation.SupportNormal) <= 0.001) {
+      throw "Support-normal seating accepted excessive tilt";
+    }
     if (orientationError([0.0, 0,
-      0, -1], identity, TendingSeatOrientation.FullPose) > 1e-7) throw "Quaternion sign changed the full-pose result";
+      0, -1], identity, TendingSeatOrientation.FullPose) > 1e-7) {
+      throw "Quaternion sign changed the full-pose result";
+    }
     if (orientationError([1.0, 0, 0,
-      0], identity, TendingSeatOrientation.SupportNormal) < 3) throw "Inverted stock passed the support-normal check";
+      0], identity, TendingSeatOrientation.SupportNormal) < 3) {
+      throw "Inverted stock passed the support-normal check";
+    }
     var rejected = false;
     try parseOrientation("anything") catch (_:Exception) rejected = true;
     if (!rejected) throw "Unknown seating constraint accepted";

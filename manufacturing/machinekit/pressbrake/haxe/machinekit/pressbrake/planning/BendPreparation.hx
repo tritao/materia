@@ -18,7 +18,7 @@ class BendPreparation {
     flip = previous
       == null ? initialFaceAUp != setup.orientation.faceAUp : previous.setup.orientation.faceAUp
       != setup.orientation.faceAUp;
-    previousGrip = previous == null ? null : previous.grip;
+    previousGrip = previous?.grip;
     heldTime = timing.measure(previous, setup, gauge, flip, false);
     changedTime = previous == null ? heldTime : timing.measure(previous, setup, gauge, flip, true);
   }

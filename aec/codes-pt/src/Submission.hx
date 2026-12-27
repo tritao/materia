@@ -29,7 +29,7 @@ struct SubmissionPiece {
 /**
   The working folder of a licence application for a new single-family house, by Portaria 320/2026/1. It holds drawings in
   PDF/A, drafts for each author and a list of what is missing. Nothing in it is signed.
-**/
+ **/
 class Submission {
   /** For the project team only. */
   static inline final internalFolder = "verificacao-interna";
@@ -54,8 +54,12 @@ class Submission {
   function sheetsOf(s:Specialty):Result<Array<SheetInput>, String> {
     final result:Array<SheetInput> = [];
     // Workshop drawings are for the factory, not the municipality.
-    for (def in plan.binding.value.sheet) if (def.discipline != "workshop"
-      && (try Specialty.of(def.discipline)).key == s.key) result.push(def);
+    for (def in plan.binding.value.sheet) {
+      if (def.discipline != "workshop"
+        && (try Specialty.of(def.discipline)).key == s.key) {
+        result.push(def);
+      }
+    }
     return Ok(result);
   }
 
@@ -63,8 +67,10 @@ class Submission {
     final pages:Array<Sheet> = [];
     for (def in try sheetsOf(s)) {
       final scales:Array<Int> = [];
-      for (v in def.viewport) if (v.scale > 1 && !scales.contains(v.scale)) scales.push(v.scale);
-      scales.sort((a, b) -> a - b);
+      for (v in def.viewport) {
+        if (v.scale > 1 && !scales.contains(v.scale)) scales.push(v.scale);
+      }
+      scales.sort((a, b) -> std.Comparison.compare(a, b));
       final block = new TitleBlock([
         "Requerente: " + details.get("requerente"),
         "Local: " + details.get("local"),
@@ -88,16 +94,18 @@ class Submission {
 
   public function pieces():Result<Array<SubmissionPiece>, String> {
     final result:Array<SubmissionPiece> = [];
-    for (line in Embed.text("../data/pieces.tsv").split("\n")) if (line != "") {
-      final cells = line.split("\t");
-      final specialty = try Specialty.of(cells[0]);
-      final state = switch cells[4] {
-        case "missing": "Em falta";
-        case "absent": "Não se aplica";
-        case "plan", "elevation", "section", "detail", "drawings": try drawn(specialty, cells[4], cells[5]);
-        default: "Rascunho por completar e assinar";
+    for (line in Embed.text("../data/pieces.tsv").split("\n")) {
+      if (line != "") {
+        final cells = line.split("\t");
+        final specialty = try Specialty.of(cells[0]);
+        final state = switch cells[4] {
+          case "missing": "Em falta";
+          case "absent": "Não se aplica";
+          case "plan", "elevation", "section", "detail", "drawings": try drawn(specialty, cells[4], cells[5]);
+          default: "Rascunho por completar e assinar";
+        }
+        result.push(new SubmissionPiece(specialty, cells[1], state, cells[5], cells[2], cells[3]));
       }
-      result.push(new SubmissionPiece(specialty, cells[1], state, cells[5], cells[2], cells[3]));
     }
     return Ok(result);
   }
@@ -105,7 +113,10 @@ class Submission {
   function drawn(s:Specialty, kind:String, note:String):Result<String, String> {
     final views = [for (def in try sheetsOf(s)) for (v in def.viewport) if (kind == "drawings" || kindOf(v) == kind) v];
     if (views.length == 0) return Ok("Em falta");
-    if (["plan", "elevation", "section"].contains(kind)) {
+    if ((switch kind {
+      case "plan" | "elevation" | "section": true;
+      default: false;
+    })) {
       final wrong = views.find(v -> v.scale != 50 && v.scale != 100);
       if (wrong != null) return Ok('Corrigir a escala 1:${wrong.scale}');
     }
@@ -166,7 +177,9 @@ class Submission {
     for (s in Specialty.all) {
       final folder = out.join(s.folder);
       try Files.createDirectory(folder).mapErr(e -> 'Cannot create ${s.folder}: ${e.describe()}');
-      for (d in documents) if (d.specialty.key == s.key) index.push(row([s.folder, d.name, ""]));
+      for (d in documents) {
+        if (d.specialty.key == s.key) index.push(row([s.folder, d.name, ""]));
+      }
       final pages = try drawings(s);
       if (pages.length == 0) continue;
       final name = s.folder + "-desenhos.pdf";

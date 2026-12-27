@@ -54,10 +54,10 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   public function advancePresentation(seconds:Float):Bool return viewport != null
     && viewport.advancePresentation(seconds);
   public function preparePresentationFrame():Void {
-    if (viewport != null) viewport.preparePresentationFrame();
+    viewport?.preparePresentationFrame();
   }
   public function dispose():Void {
-    if (viewport != null) viewport.dispose();
+    viewport?.dispose();
     viewport = null;
     shownPreview = null;
     simulationRevision = -1;
@@ -95,9 +95,9 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
     var frame = app.currentFramePresentation();
     // A geometry preview poses the parts as a simulation does, here as in the main viewport.
     var preview = app.kinematicPreview;
-    var active = app.simulation.isActive() || preview != null, revision = frame == null ? 0 : frame.revision;
+    var active = app.simulation.isActive() || preview != null, revision = frame?.revision ?? 0;
     if (simulationRevision != revision || simulationActive != active || shownPreview != preview) {
-      viewport.setSimulationState(active, frame == null ? [] : frame.environment, revision);
+      viewport.setSimulationState(active, frame?.environment ?? [], revision);
       simulationRevision = revision;
       simulationActive = active;
       shownPreview = preview;
@@ -131,21 +131,21 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   }
 
   /** Picks the assembly view, or null without a presentation. */
-  static function viewSelect(viewport:EditorPerspectiveViewport, changed:Void->Void, minimum:Float = 0.0):Null<View> {
+  static function viewSelect(viewport:EditorPerspectiveViewport, changed:() -> Void, minimum:Float = 0.0):Null<View> {
     var controller = viewport.presentation;
     if (controller == null) return null;
     var frame = viewport.presentationFrame();
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow(minimum);
     return new Select<String>([for (view in controller.record.views) new SelectOption<String>(view.id, view.label,
-      view.id)], frame == null ? controller.cursor.view : frame.view, id -> {
+      view.id)], frame?.view ?? controller.cursor.view, id -> {
         viewport.selectPresentationView(id);
         changed();
       }, style, accessibilityLabel: "Inspection camera view");
   }
 
   /** View choice while a simulation or geometry preview is active. */
-  static function liveViews(viewport:EditorPerspectiveViewport, changed:Void->Void):View {
+  static function liveViews(viewport:EditorPerspectiveViewport, changed:() -> Void):View {
     var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4};
     var rows:Array<Keyed> = [];
     var select = viewSelect(viewport, changed);
@@ -157,7 +157,7 @@ class InspectionCameraPanel implements Observable implements std.Disposable {
   }
 
   /** Returns to the default view and zoom. Its accessible name tells it from the scene card's. */
-  static function resetButton(viewport:EditorPerspectiveViewport, changed:Void->Void, label:String):Button
+  static function resetButton(viewport:EditorPerspectiveViewport, changed:() -> Void, label:String):Button
     return new Button(label, null, () -> {
       viewport.resetPresentation();
       changed();

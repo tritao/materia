@@ -62,7 +62,7 @@ class Polygon2 {
         xs.push(a.x + t * (b.x - a.x));
       }
     }
-    xs.sort((left, right) -> left < right ? -1 : (left > right ? 1 : 0));
+    xs.sort((left, right) -> std.Comparison.compare(left, right));
     var intervals:Array<Array<Float>> = [];
     var i = 0;
     while (i + 1 < xs.length) {
@@ -91,7 +91,9 @@ class Polygon2 {
   public function containsOrWithin(point:Vec2, tolerance:Float):Bool {
     if (!point.isFinite()) throw "WorkSurface points must be finite";
     if (!Math.isFinite(tolerance)
-      || tolerance < 0.0) throw "Polygon containment tolerance must be finite and non-negative";
+      || tolerance < 0.0) {
+      throw "Polygon containment tolerance must be finite and non-negative";
+    }
     if (contains(point)) return true;
     if (tolerance == 0.0) return false;
     var limitSquared = tolerance * tolerance;

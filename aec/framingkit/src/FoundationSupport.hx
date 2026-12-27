@@ -16,9 +16,10 @@ struct FoundationSupport {
 
   public static function from(building:Building):Null<FoundationSupport> {
     final strip = building.foundation, raft = building.raft;
-    if (strip != null && strip.pours.length == 0 && strip.boxes.length > 0)
+    if (strip != null && strip.pours.length == 0 && strip.boxes.length > 0) {
       return new FoundationSupport(strip.id, strip.spec.level, "strip", strip.top, strip.bottom, strip.boxes,
         strip.key());
+    }
     if (raft != null && raft.polygon == null && raft.parts.length > 0)
       return new FoundationSupport(raft.id, raft.spec.level, "raft", raft.top, raft.bottom, raft.parts, raft.key());
     return null;
@@ -31,7 +32,9 @@ struct FoundationSupport {
     var missing = [new ConcreteBox(x - m, y - m, top - BaseAnchor.minimumDepth, x + m, y + m, top)];
     for (box in boxes) {
       if (box.path != null || box.east <= x - m || box.west >= x + m || box.north <= y - m
-        || box.south >= y + m) continue;
+        || box.south >= y + m) {
+        continue;
+      }
       final next:Array<ConcreteBox>= [];
       for (piece in missing) piece.subtract(box, next);
       if (next.length == 0) return true;

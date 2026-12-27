@@ -20,7 +20,7 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
   final contact:ScrewdrivingMotion;
   final cell:CabinetControllerSequence;
   var active:ScrewdrivingMotion;
-  var sample:Transform3->Float->Void;
+  var sample:(Transform3, Float) -> Void;
   public function new(cell:CabinetControllerSequence) {
     this.cell = cell;
     air = cell.planner.motion([for (_ in 0...6) 1.0], () -> cell.job.screw, [for (_ in 0...6) 0.5], false,
@@ -33,8 +33,9 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
         throw "Controller contact pose is outside actual arm reach";
       var actual = CabinetToolExchange.metric(robot.flange()).compose(cell.flangeTtcp);
       if (actual.translation().sub(pose.translation()).norm() > 0.000005
-        || actual.rotation().angularDistance(pose.rotation()) > 0.00005)
+        || actual.rotation().angularDistance(pose.rotation()) > 0.00005) {
         throw "Independent CAD FK disagrees with the planning process target";
+      }
       cell.planner.processCoordinates(robot.coordinates(), dt, cell.job.screw);
     };
     contact = new KinematicScrewdrivingMotion(() -> cell.tcp(), sample, 0.05, 0.02, null, 0.00005);
@@ -86,12 +87,13 @@ class CabinetControllerSequence implements std.Disposable {
   final process:PlanningScrewdriver;
   final rated:SceneArtifact.SceneArtifactScrewdriver;
   var runner:Null<ScrewdrivingRunner>;
-  final onCompleted:Null<CabinetCompletedFastening->Void>;
+  final onCompleted:Null<(CabinetCompletedFastening) -> Void>;
   final jobs:Map<String, SceneScrew> = [];
   final initialJobs:Array<String>;
   final accepted:Map<String, Bool> = [];
   var failed = false;
-  public function new(exchange:CabinetToolExchange, ?absentScrew:String, ?onCompleted:CabinetCompletedFastening->Void,
+  public function new(exchange:CabinetToolExchange, ?absentScrew:String,
+      ?onCompleted:(CabinetCompletedFastening) -> Void,
       ?initialJobs:Array<String>) {
     this.exchange = exchange;
     this.scene = exchange.assets.scene;
@@ -106,14 +108,16 @@ class CabinetControllerSequence implements std.Disposable {
       jobs.set(selected.screw, selected);
       all.push(selected.screw);
     }
-    this.initialJobs = initialJobs == null ? all : initialJobs.copy();
+    this.initialJobs = initialJobs?.copy() ?? all;
     var initialSelected:Array<SceneScrew> = [];
     var seenInit:Map<String, Bool> = [];
     if (this.initialJobs.length == 0) throw "Fastening phase needs explicit nonempty screw identities";
     for (id in this.initialJobs) {
       var bound = jobs.get(id);
       if (bound == null || bound.screw != id
-        || seenInit.exists(id)) throw "Unknown, repeated or already accepted phase screw: " + id;
+        || seenInit.exists(id)) {
+        throw "Unknown, repeated or already accepted phase screw: " + id;
+      }
       seenInit.set(id, true);
       initialSelected.push(bound);
     }
@@ -156,13 +160,15 @@ class CabinetControllerSequence implements std.Disposable {
     for (id in ids) {
       var bound = jobs.get(id);
       if (bound == null || bound.screw != id || seen.exists(id)
-        || accepted.exists(id)) throw "Unknown, repeated or already accepted phase screw: " + id;
+        || accepted.exists(id)) {
+        throw "Unknown, repeated or already accepted phase screw: " + id;
+      }
       seen.set(id, true);
       selected.push(bound);
     }
     return selected;
   }
-  static function requireSeated(selected:Array<SceneScrew>, scene:SceneArtifact.SceneArtifactData,
+  static function requireSeated(selected:Array<SceneScrew>, _scene:SceneArtifact.SceneArtifactData,
       exchange:CabinetToolExchange):Void {
     for (candidate in selected) exchange.requireSeatedModule(candidate.clamped);
   }
@@ -171,19 +177,21 @@ class CabinetControllerSequence implements std.Disposable {
    * unseated jobs are not preconditions; accepted screws can never run twice.
    * The optional recipe guard is checked for every job before phase motion.
    */
-  public function runJobs(ids:Array<String>, ?validate:SceneScrew->Void,
-      ?completed:CabinetCompletedFastening->Void):Void {
+  public function runJobs(ids:Array<String>, ?validate:(SceneScrew) -> Void,
+      ?completed:(CabinetCompletedFastening) -> Void):Void {
     if (failed) throw "Failed fastening sequence needs explicit recovery before reuse";
     if (exchange != null && exchange.active != "driver") throw "Fastening phase requires the picked driver";
     var selectedJobs = resolve(ids);
     requireSeated(selectedJobs, scene, exchange);
-    if (validate != null) for (selected in selectedJobs) validate(selected);
-    try execute(selectedJobs, completed == null ? onCompleted : completed) catch (error:Exception) {
+    if (validate != null) {
+      for (selected in selectedJobs) validate(selected);
+    }
+    try execute(selectedJobs, completed ?? onCompleted) catch (error:Exception) {
       failed = true;
       throw error;
     }
   }
-  function execute(selectedJobs:Array<SceneScrew>, completed:Null<CabinetCompletedFastening->Void>):Void {
+  function execute(selectedJobs:Array<SceneScrew>, completed:Null<(CabinetCompletedFastening) -> Void>):Void {
     var m = motion, r = runner;
     if (m == null || r == null) throw "Fastening sequence was not initialized";
     final activeMotion = m, activeRunner = r;
@@ -211,7 +219,9 @@ class CabinetControllerSequence implements std.Disposable {
         }, engage: () -> exchange.requireEngagedScrew(job),
           advance: (advance, dt) -> {
         if (!Math.isFinite(advance) || advance < 0
-          || advance > plan.runDownMm) throw "Modeled feed exceeds its named CAD rundown";
+          || advance > plan.runDownMm) {
+          throw "Modeled feed exceeds its named CAD rundown";
+        }
         activeMotion.feed(ScrewPlan.along(plan.entry, advance / 1000), dt);
       },
         retain: () -> exchange.attachScrew(job, exchange.worldPose(job.screw))});
@@ -231,22 +241,24 @@ class CabinetControllerSequence implements std.Disposable {
         return true;
       });
       if (!activeRunner.completed() || exchange.cell.parent(job.screw) != job.frame
-        || activeRunner.tighteningResult == null)
+        || activeRunner.tighteningResult == null) {
         throw 'Controller screw ${job.screw} failed: ${activeRunner.failure()}';
+      }
       accepted.set(job.screw, true);
       results.push(activeRunner.tighteningResult);
       exchange.finishScrew(job);
-      if (completed != null) completed({
-        job: job,
-        result: activeRunner.tighteningResult ?? throw new Exception("Missing tightening result"),
-        startedAt: startedAt,
-        finishedAt: planner.timeSeconds,
-        socketReleased: !process.reading().vacuum
-      });
+      if (completed != null) {
+        completed({
+          job: job,
+          result: activeRunner.tighteningResult ?? throw new Exception("Missing tightening result"),
+          startedAt: startedAt,
+          finishedAt: planner.timeSeconds,
+          socketReleased: !process.reading().vacuum
+        });
+      }
       println('Fastened ${job.screw} at ${planner.timeSeconds} planning seconds.');
     }
   }
-  static function metric(p:materia.assembly.AssemblyRecord
-    .AssemblyFrame):Transform3 return CabinetToolExchange.metric(p);
+  static function metric(p:AssemblyFrame):Transform3 return CabinetToolExchange.metric(p);
   public function dispose():Void {}
 }

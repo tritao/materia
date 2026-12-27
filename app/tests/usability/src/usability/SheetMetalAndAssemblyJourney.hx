@@ -25,16 +25,16 @@ import materia.project.SceneArtifact;
 class SheetMetalAndAssemblyJourney {
   /** The first size is the one each step leaves the window at. */
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 720.0], [900.0, 720.0]];
-  static inline var GRADE = "Sheet grade";
-  static inline var THICKNESS = "Thickness (mm)";
-  static inline var K_FACTOR = "ANSI K factor override (blank uses sheet grade)";
-  static inline var LENGTH = "Flange straight length (mm)";
-  static inline var ANGLE = "Signed bend angle (deg)";
-  static inline var RADIUS = "Inner radius (mm)";
-  static inline var FLAT = "Flat pattern";
-  static inline var CREATE_BASE = "Create sheet base";
-  static inline var CREATE_FLANGE = "Create edge flange";
-  static inline var PROCEDURE = "Cover service";
+  static inline final GRADE = "Sheet grade";
+  static inline final THICKNESS = "Thickness (mm)";
+  static inline final K_FACTOR = "ANSI K factor override (blank uses sheet grade)";
+  static inline final LENGTH = "Flange straight length (mm)";
+  static inline final ANGLE = "Signed bend angle (deg)";
+  static inline final RADIUS = "Inner radius (mm)";
+  static inline final FLAT = "Flat pattern";
+  static inline final CREATE_BASE = "Create sheet base";
+  static inline final CREATE_FLANGE = "Create edge flange";
+  static inline final PROCEDURE = "Cover service";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -172,7 +172,7 @@ class SheetMetalAndAssemblyJourney {
 
   function checkBends(expected:Int, at:String):Void {
     final bends = [for (label in editor.labels(AccessibilityRole.Text)) for (line in label.split("\n"))
-      if (line.startsWith("B") && (line.splitOnce(" · up · ")?.before ?? "") != ""
+      if ((line.startsWith("B") && (line.splitOnce(" · up · ")?.before ?? "") != "")
       || (line.splitOnce(" · down · ")?.before ?? "") != "") line];
     check(bends.length == expected, '$at lists $expected bends, got ${bends.length}: ' + bends.join(" | "));
   }
@@ -218,8 +218,10 @@ class SheetMetalAndAssemblyJourney {
   static function openAssembly(suite:UsabilitySuite, stock:Bool = false):SheetMetalAndAssemblyJourney {
     final folder = suite.newFolder(), path = folder + "/guarded-base.mtrg";
     writeAssembly(path);
-    if (stock) std.fs.Files.writeText(path + ".sheet.json",
-      UsabilitySuite.readRepository(UsabilitySuite.CUTTING_PLAN)).unwrap();
+    if (stock) {
+      std.fs.Files.writeText(path + ".sheet.json",
+        UsabilitySuite.readRepository(UsabilitySuite.CUTTING_PLAN)).unwrap();
+    }
     final editor = suite.launchDocument(folder, path);
     editor.waitFor("the assembly to open", _ -> editor.visible("Assembly view", AccessibilityRole.ComboBox));
     return new SheetMetalAndAssemblyJourney(suite, editor);

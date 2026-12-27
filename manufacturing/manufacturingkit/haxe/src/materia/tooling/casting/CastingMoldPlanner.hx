@@ -77,7 +77,7 @@ typedef CastingMoldAssessment = {
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported);
     var regionTooling = unsupported.length > 0 && CastingMoldSupport.canPlanRegions(d);
     if (regionTooling) {
-      checks = checks.filter(check -> unsupported.indexOf(check) < 0);
+      checks = checks.filter(check -> !unsupported.contains(check));
       checks.push(materia.tooling.process.FillAnalysis.check("tooling.feature.box-geometry",
         [d.input.id].concat([for (feature in d.input.features) feature.id]),
         Pass,
@@ -87,8 +87,7 @@ typedef CastingMoldAssessment = {
     }
     if (unsupported.length > 0) {
       var changes:Array<DesignChangeRequest> =
-        [for (check in unsupported) if (d.input.features.filter(feature -> check.affectedIds.indexOf(feature.id)
-        >= 0).length > 0) {
+        [for (check in unsupported) if (d.input.features.any(feature -> check.affectedIds.contains(feature.id))) {
           id: materia.tooling.ToolingIds.derive("geometry-", check.affectedIds.join("-")),
           kind: DesignChangeKind.ReleaseAlternative, sourceIds: check.affectedIds.copy(), reason: check.message
             + ". Select supported source geometry or implement profile-capable tooling before fabrication.",

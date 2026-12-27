@@ -20,10 +20,12 @@ class GizmoCamera {
       height:Float,
       fovDegrees:Float = 50,
       near:Float = 0.000001,
-      far:Float = 1e300) {
+      far:Float = Math.POSITIVE_INFINITY) {
     if (!eye.isFinite() || !target.isFinite() || !worldUp.isFinite() || !Math.isFinite(width) || !Math.isFinite(height)
       || width <= 0 || height <= 0 || !Math.isFinite(fovDegrees) || fovDegrees <= 0 || fovDegrees >= 179
-      || !Math.isFinite(near) || !Math.isFinite(far) || near <= 0 || far <= near) throw "Invalid gizmo camera snapshot";
+      || !Math.isFinite(near) || Math.isNaN(far) || near <= 0 || far <= near) {
+      throw "Invalid gizmo camera snapshot";
+    }
     this.eye = eye;
     this.width = width;
     this.height = height;

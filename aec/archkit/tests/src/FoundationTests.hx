@@ -86,7 +86,7 @@ import std.test.Expect;
   Expect.equal(totals.total.netLayerM2, 45.36);
   Expect.equal(totals.total.elements.length, 1);
   final section = new Orthographic(b, Cut(true, 2500));
-  Expect.equal(section.faces.filter(f -> f.id == raft.id).length, 1);
+  Expect.equal(section.faces.count(f -> f.id == raft.id), 1);
   Expect.equal(section.pick(4000, -400) ?? "", raft.id);
   Expect.that(section.pick(4000, -500) == null);
   Expect.equal(section.pick(-150, -740) ?? "", raft.id);
@@ -142,7 +142,7 @@ import std.test.Expect;
   Expect.equal(totals.total.netLayerM2, 18.24);
   Expect.equal(totals.total.volumeM3, 14.592);
   final cut = new Orthographic(b, Cut(true, 200));
-  Expect.equal(cut.faces.filter(f -> f.id == strip.id).length, 1);
+  Expect.equal(cut.faces.count(f -> f.id == strip.id), 1);
   for (i in 0...4) {
     final x = 500 + i * 2150, z = -1300 + i * 200;
     Expect.equal(cut.pick(x, z + 1) ?? "", strip.id);
@@ -210,11 +210,11 @@ import std.test.Expect;
   Expect.that(Math.abs(totals.total.netLayerM2 - expected) < 0.000001);
   Expect.that(Math.abs(totals.total.volumeM3 - expected * 0.3) < 0.000001);
   final cut = new Orthographic(b, Cut(true, 2500));
-  Expect.equal(cut.faces.filter(f -> f.id == strip.id).length, 3);
+  Expect.equal(cut.faces.count(f -> f.id == strip.id), 3);
   Expect.equal(cut.pick(4500, -400) ?? "", strip.id);
   Expect.that(cut.pick(4900, -400) == null && cut.pick(4500, -501) == null);
   Expect.equal(new Orthographic(b, Cut(false, 4500)).pick(2500, -400) ?? "", strip.id);
-  Expect.equal(new Orthographic(b, Cut(true, 0)).faces.filter(f -> f.id == strip.id).length, 1);
+  Expect.equal(new Orthographic(b, Cut(true, 0)).faces.count(f -> f.id == strip.id), 1);
   final sheet = archkit.Sheets.compose(plan, "f2").unwrap();
   Expect.that(drawingkit.SheetSvg.render(sheet).unwrap().contains("#c6cfd8"));
   final moved = plan.movePolygonCorner("b2", 5500, 0).unwrap();
@@ -275,7 +275,7 @@ import std.test.Expect;
   Expect.that(Math.abs(totals.total.volumeM3 - area) < 1e-7);
   Expect.that(Math.abs(totals.total.netLayerM2 - area) < 1e-7);
   final cut = new Orthographic(b, Cut(true, 200));
-  Expect.equal(cut.faces.filter(f -> f.id == strip.id).length, 1);
+  Expect.equal(cut.faces.count(f -> f.id == strip.id), 1);
   for (i in 0...4) {
     final x = 500 + i * 2150, z = -1500 + i * 200;
     Expect.equal(cut.pick(x, z + 1) ?? "", strip.id);
@@ -414,8 +414,10 @@ import std.test.Expect;
   final source = Embed.text("../../examples/polygon-room.hxon").replace("slab = 200mm",
     "slab = 200mm stripWidth = 600mm");
   var plan = Plan.load(source).unwrap();
-  for (id in ["b2", "b3", "b4", "b5"]) plan = archkit.Authoring.foundationOption(plan, id, "bearing",
-    Text("no")).unwrap();
+  for (id in ["b2", "b3", "b4", "b5"]) {
+    plan = archkit.Authoring.foundationOption(plan, id, "bearing",
+      Text("no")).unwrap();
+  }
   final single = plan.building.foundation ?? throw new Exception("Missing isolated strip");
   Expect.equal(single.area, 7600.0 * 600);
   final off = archkit.Authoring.foundationOption(plan, "b1", "bearing", Text("no")).unwrap();
@@ -486,7 +488,7 @@ import std.test.Expect;
   final totals = new QuantitySchedule(b).summarize(new QuantityQuery(category: Foundations));
   Expect.that(Math.abs(totals.total.volumeM3 - deck * 0.25 - rim * 0.3) < 1e-7);
   final cut = new Orthographic(b, Cut(true, 2500));
-  Expect.equal(cut.faces.filter(f -> f.id == raft.id).length, 1);
+  Expect.equal(cut.faces.count(f -> f.id == raft.id), 1);
   Expect.equal(cut.pick(4000, -400) ?? "", raft.id);
   Expect.that(cut.pick(4000, -550) == null);
   Expect.equal(cut.pick(7650, -700) ?? "", raft.id);

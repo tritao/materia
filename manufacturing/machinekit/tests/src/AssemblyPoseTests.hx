@@ -14,7 +14,7 @@ class AssemblyPoseTests {
     if (!ok) throw message;
   }
 
-  static function refuses(work:Void->Void):Void {
+  static function refuses(work:() -> Void):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, "Invalid pose input must refuse");

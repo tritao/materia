@@ -25,7 +25,7 @@ typedef HotendSpec = {
   var blockDepth:Float;
   var blockHeight:Float;
   /** Thermal model (assumed): heat capacity of the block with nozzle and cartridge, J/K; heat lost to still air, W/K;
-	 * extra loss at full part-cooling fan, W/K. */
+   * extra loss at full part-cooling fan, W/K. */
   var heatCapacity:Float;
   var lossCoefficient:Float;
   var fanLossCoefficient:Float;

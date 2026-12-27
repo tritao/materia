@@ -15,7 +15,9 @@ class TighteningSupplyFacet implements ComponentFacet {
   }
   public function check(component:MachineComponent):Void {
     if (programs.length == 0
-      || controlInterface == null) throw 'Tightening supply "${component.designation}" needs programs and an interface';
+      || controlInterface == null) {
+      throw 'Tightening supply "${component.designation}" needs programs and an interface';
+    }
     var seen:Map<Int, Bool> = [];
     for (program in programs) {
       if (program <= 0 || seen.exists(program))
@@ -26,7 +28,9 @@ class TighteningSupplyFacet implements ComponentFacet {
   public function describe():String return 'tightening supply ${programs.join("/")} $controlInterface';
 
   public static function of(component:MachineComponent):Null<TighteningSupplyFacet> {
-    for (facet in component.facets()) if (facet is TighteningSupplyFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is TighteningSupplyFacet) return facet;
+    }
     return null;
   }
 }

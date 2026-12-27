@@ -4,10 +4,10 @@ import cadkit.modeling.Sketch;
 import std.collections.ReadonlyArray;
 
 /**
-	 * An editable sketch draft whose solve state is independent of profile construction.
-	 * Open and under-constrained sketches can be solved and inspected before they are
-	 * ready to drive a solid feature.
-	 */
+ * An editable sketch draft whose solve state is independent of profile construction.
+ * Open and under-constrained sketches can be solved and inspected before they are
+ * ready to drive a solid feature.
+ */
 class SketchSession {
   private var authored:ConstrainedSketch;
   public private(set) var solution:Null<SolvedSketch>;
@@ -16,10 +16,10 @@ class SketchSession {
   public private(set) var lastValidSolution:Null<SolvedSketch>;
   public private(set) var diagnostic:Null<SolveDiagnostic>;
   public var degreesOfFreedom:Int {
-    get return diagnostic == null ? 0 : diagnostic.degreesOfFreedom;
+    get return diagnostic?.degreesOfFreedom ?? 0;
   }
   public var conflictingConstraintIds:ReadonlyArray<String> {
-    get return diagnostic == null ? [] : diagnostic.constraintIds;
+    get return diagnostic?.constraintIds ?? [];
   }
   public var isSolved:Bool {
     get return solution != null && solution.diagnostic.converged;
@@ -41,10 +41,10 @@ class SketchSession {
     return authored.copy();
 
   /**
-	 * Apply one edit to a private copy, then solve it. Solver conflicts remain in
-	 * the draft for repair; malformed edits throw before replacing the current draft.
-	 */
-  public function edit(change:ConstrainedSketch->Void, reseed:Bool = false):Bool {
+   * Apply one edit to a private copy, then solve it. Solver conflicts remain in
+   * the draft for repair; malformed edits throw before replacing the current draft.
+   */
+  public function edit(change:(ConstrainedSketch) -> Void, reseed:Bool = false):Bool {
     if (change == null)
       throw "sketch edit callback must not be null";
     var candidate = authored.copy();
@@ -58,13 +58,13 @@ class SketchSession {
   }
 
   /**
-		One step of a soft drag (see `ConstrainedSketch.drag`): the solution with `targets` pulled as close as the
-		constraints allow, not diagnosed, the authored draft unchanged. False (and the solution kept) when the
-		draft does not solve.
-	*/
+    One step of a soft drag (see `ConstrainedSketch.drag`): the solution with `targets` pulled as close as the
+    constraints allow, not diagnosed, the authored draft unchanged. False (and the solution kept) when the
+    draft does not solve.
+   */
   public function dragPreview(targets:Map<String, Array<Float>>):Bool {
     try {
-      var candidate = authored.drag(targets, solution == null ? lastValidSolution : solution);
+      var candidate = authored.drag(targets, solution ?? lastValidSolution);
       solution = candidate;
       diagnostic = candidate.diagnostic;
       return true;
@@ -79,8 +79,9 @@ class SketchSession {
     if (dragged == null) return solveDraft();
     var before = lastValidSolution;
     var external = new Map<String, Bool>();
-    for (c in authored.constraints())
+    for (c in authored.constraints()) {
       if (c.kind == "fixed" && c.id.startsWith("ext.")) external.set(c.first, true);
+    }
     var candidate = authored.copy();
     for (point in authored.points()) {
       if (external.exists(point.id)) continue;
@@ -99,7 +100,7 @@ class SketchSession {
       if (entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc"
         || entity.kind == "conic") {
         var r = dragged.radius(entity.id);
-        var prevR = before == null ? entity.radius : before.radius(entity.id);
+        var prevR = before?.radius(entity.id) ?? entity.radius;
         if (Math.abs(r - prevR) > 1e-7) candidate.replaceEntity(entity.withRadius(r));
       }
     }
@@ -115,10 +116,10 @@ class SketchSession {
 
   /** Build a profile only when the current draft has a valid current solution. */
   public function buildProfile():Sketch {
-    if (solution == null)
-      throw new SketchSolveError(diagnostic == null
-        ? new SolveDiagnostic("invalid", false, 0, 0, 0, [], "sketch has no valid current solution")
-        : diagnostic);
+    if (solution == null) {
+      throw new SketchSolveError(diagnostic
+        ?? new SolveDiagnostic("invalid", false, 0, 0, 0, [], "sketch has no valid current solution"));
+    }
     return SketchProfile.build(authored, solution);
   }
 

@@ -3,9 +3,9 @@ package cadkit.sketch.edit;
 import cadkit.sketch.ConstrainedSketch;
 
 /**
-	Ellipses: click the centre, then the end of the major semi-axis (which also sets its direction), then a point the ellipse passes
-	through, whose distance from the major axis is the minor semi-axis. A centre or major end that snaps to a point uses it.
-*/
+  Ellipses: click the centre, then the end of the major semi-axis (which also sets its direction), then a point the ellipse passes
+  through, whose distance from the major axis is the minor semi-axis. A centre or major end that snaps to a point uses it.
+ */
 class EllipseTool implements SketchTool {
   private var clicks:Array<SketchSnap> = [];
   private var current:Null<SketchSnap> = null;

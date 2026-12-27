@@ -7,7 +7,7 @@ import materia.project.JsonText;
 
 /** Versioned whole-frame parameters stored beside component recipes. */
 class ExtrusionFrameSettings {
-  public static inline var KEY = "machinekit.extrusion.frame-settings";
+  public static inline final KEY = "machinekit.extrusion.frame-settings";
 
   public static function encode(frame:ExtrusionFrameBuilder):String return materia.project.CanonicalJson.write({
     version: 1,
@@ -19,7 +19,7 @@ class ExtrusionFrameSettings {
 
   public static function decode(text:String):ExtrusionFrameBuilder {
     var value = JsonText.parse(text, "frame settings").asObject();
-    var profile = value == null ? null : value.string("profile");
+    var profile = value?.string("profile");
     if (value == null || value.int("version") != 1 || profile == null) throw "Invalid frame settings";
     var numbers:Array<Float> = [];
     for (name in ["width", "depth", "height"]) {
@@ -44,16 +44,22 @@ class ExtrusionFrameSettings {
     // Earlier rectangular-frame artifacts have stable occurrence names, but no settings object.
     var members:Map<String, ExtrusionMember> = [];
     var instances = 0;
-    for (element in document.allElements()) if (element is cadkit.parametric.InstanceElement) {
-      instances++;
-      var part = MachineKitRecipes.component(element);
-      if (part is ExtrusionMember) members.set(element.name, part);
+    for (element in document.allElements()) {
+      if (element is cadkit.parametric.InstanceElement) {
+        instances++;
+        var part = MachineKitRecipes.component(element);
+        if (part is ExtrusionMember) members.set(element.name, part);
+      }
     }
     if (instances != 100 || !members.exists("post-0-0") || !members.exists("rail-0-0-0")
-      || !members.exists("rail-0-1-0")) return null;
+      || !members.exists("rail-0-1-0")) {
+      return null;
+    }
     var post = members.get("post-0-0"), across = members.get("rail-0-0-0"), deep = members.get("rail-0-1-0");
     var profile = post.section.spec.designation, g = post.section.series.grid;
-    for (member in members) if (member.section.spec.designation != profile) return null;
+    for (member in members) {
+      if (member.section.spec.designation != profile) return null;
+    }
     return new ExtrusionFrameBuilder(profile, across.length + 2 * g, deep.length + 2 * g, post.length);
   }
 }

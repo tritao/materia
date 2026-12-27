@@ -80,7 +80,9 @@ class EditorMenus {
       "start.show",
       "editor.command-palette",
       "editor.settings"
-    ]) ids.push(id);
+    ]) {
+      ids.push(id);
+    }
     var items = [for (id in ids) commandItem(app, id)];
     items.push(MenuItem.section("panels-heading", "Panels", true));
     for (entry in EditorWorkspaceLayout.GENERAL_PANELS)
@@ -171,11 +173,13 @@ class EditorMenus {
       "Frame selected",
       () -> app.commands.execute("scene.frame-selected"),
       app.scene.object(app.scene.selectedId) != null)]);
-    if (sceneLink != null) objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, () -> {
-      app.projectVariants.navigate(sceneLink);
-      app.hierarchyMenuVisible = false;
-      app.invalidateView();
-    }, app.projectVariants.snapshot().switchAllowed));
+    if (sceneLink != null) {
+      objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, () -> {
+        app.projectVariants.navigate(sceneLink);
+        app.hierarchyMenuVisible = false;
+        app.invalidateView();
+      }, app.projectVariants.snapshot().switchAllowed));
+    }
     var objectMenu = new Menu(objectItems, app.hierarchyMenuX, app.hierarchyMenuY, () -> {
       app.hierarchyMenuVisible = false;
       app.invalidateView();
@@ -243,33 +247,28 @@ class EditorMenus {
   /** The view angle menu. */
   static function viewAngleLayer(app:ReferenceEditorApp):StackChild {
     var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.resetView();
+      app.perspectiveViewport?.resetView();
     }),
       new MenuItem("iso", "Isometric", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.ISO);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.ISO);
     }),
       new MenuItem("top", "Top view", () -> {
-      if (app.perspectiveViewport != null) app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.TOP);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.TOP);
     }),
       new MenuItem("bottom", "Bottom view", () -> {
-      if (app.perspectiveViewport != null)
-        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.BOTTOM);
     }),
       new MenuItem("front", "Front view", () -> {
-      if (app.perspectiveViewport != null)
-        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.FRONT);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.FRONT);
     }),
       new MenuItem("back", "Back view", () -> {
-      if (app.perspectiveViewport != null)
-        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.BACK);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.BACK);
     }),
       new MenuItem("right", "Right view", () -> {
-      if (app.perspectiveViewport != null)
-        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.RIGHT);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.RIGHT);
     }),
       new MenuItem("left", "Left view", () -> {
-      if (app.perspectiveViewport != null)
-        app.perspectiveViewport.applyOrientationTarget(ViewportOrientationCube.LEFT);
+      app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.LEFT);
     })], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
       app.viewAngleMenuVisible = false;
       app.invalidateView();
@@ -437,11 +436,15 @@ class EditorMenus {
         : new Button(unfinished == null ? "Save" : "Apply and save", null, () -> app.documents.resolve("save"), null,
         ButtonVariant.Primary);
       buttons.push(new Keyed("save", save));
-      if (unfinished != null) buttons.push(new Keyed("discard-edit",
-        new Button("Discard edit and save", null, () -> app.documents.resolve("discard-edit"))));
-      if (!app.documents.confirmingSave()) buttons.push(new Keyed("discard",
-        new Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
-        () -> app.documents.resolve("discard"))));
+      if (unfinished != null) {
+        buttons.push(new Keyed("discard-edit",
+          new Button("Discard edit and save", null, () -> app.documents.resolve("discard-edit"))));
+      }
+      if (!app.documents.confirmingSave()) {
+        buttons.push(new Keyed("discard",
+          new Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
+          () -> app.documents.resolve("discard"))));
+      }
       buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
     }
     var content = new Column([new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],

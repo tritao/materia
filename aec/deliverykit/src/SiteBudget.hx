@@ -181,13 +181,13 @@ class SiteBudget {
     if (work == null)
       return new SiteEarthworksSummary(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     final stages = work.stages;
-    final gradingCut = stages == null ? work.cutM3 : stages.gradingCutM3;
-    final foundationCut = stages == null ? 0.0 : stages.extraCutM3();
-    final totalExc = stages == null ? work.cutM3 : stages.excavationM3;
-    final formationFill = stages == null ? work.fillM3 : stages.formationFillM3;
-    final backfill = stages == null ? 0.0 : stages.backfillM3;
-    final totalFill = stages == null ? work.fillM3 : stages.placedM3();
-    final buriedConcrete = stages == null ? 0.0 : stages.foundationM3;
+    final gradingCut = stages?.gradingCutM3 ?? work.cutM3;
+    final foundationCut = stages?.extraCutM3() ?? 0.0;
+    final totalExc = stages?.excavationM3 ?? work.cutM3;
+    final formationFill = stages?.formationFillM3 ?? work.fillM3;
+    final backfill = stages?.backfillM3 ?? 0.0;
+    final totalFill = stages?.placedM3() ?? work.fillM3;
+    final buriedConcrete = stages?.foundationM3 ?? 0.0;
     return new SiteEarthworksSummary(true, gradingCut, foundationCut, totalExc, formationFill, backfill, totalFill,
       buriedConcrete, work.channelM3, work.balanceM3(), work.excavationAreaM2, work.outsideM2, work.platformOutsideM2);
   }
@@ -200,26 +200,31 @@ class SiteBudget {
       try account.add(new AccountedItem(excPath, "Site total excavation",
         new MeasuredQuantity(work.totalExcavationM3, "m³", QuantityBasis.Net),
         SupplyStatus.Supplied("site-earthworks")));
-      if (work.gradingCutM3 > 1e-9)
+      if (work.gradingCutM3 > 1e-9) {
         try account.add(new AccountedItem("site/earthworks/grading-cut", "Site grading cut",
           new MeasuredQuantity(work.gradingCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
-      if (work.foundationExcavationM3 > 1e-9)
+      }
+      if (work.foundationExcavationM3 > 1e-9) {
         try account.add(new AccountedItem("site/earthworks/foundation-excavation", "Site foundation excavation",
           new MeasuredQuantity(work.foundationExcavationM3, "m³", QuantityBasis.Net),
           SupplyStatus.Included(excPath)));
-      if (work.channelCutM3 > 1e-9)
+      }
+      if (work.channelCutM3 > 1e-9) {
         try account.add(new AccountedItem("site/earthworks/channel-cut", "Drainage channel cut",
           new MeasuredQuantity(work.channelCutM3, "m³", QuantityBasis.Net), SupplyStatus.Included(excPath)));
+      }
     }
     if (work.totalFillM3 > 1e-9) {
       try account.add(new AccountedItem(fillPath, "Site total placed fill",
         new MeasuredQuantity(work.totalFillM3, "m³", QuantityBasis.Net), SupplyStatus.Supplied("site-earthworks")));
-      if (work.formationFillM3 > 1e-9)
+      if (work.formationFillM3 > 1e-9) {
         try account.add(new AccountedItem("site/earthworks/formation-fill", "Site formation fill",
           new MeasuredQuantity(work.formationFillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
-      if (work.backfillM3 > 1e-9)
+      }
+      if (work.backfillM3 > 1e-9) {
         try account.add(new AccountedItem("site/earthworks/backfill", "Foundation backfill",
           new MeasuredQuantity(work.backfillM3, "m³", QuantityBasis.Net), SupplyStatus.Included(fillPath)));
+      }
     }
     if (work.excavationAreaM2 > 1e-9) {
       try account.add(new AccountedItem("site/earthworks/excavation-area", "Merged excavation footprint",

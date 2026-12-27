@@ -10,8 +10,8 @@ class SheetStockCodec {
     var table = stock.kFactors, process = stock.process;
     return {
       id: stock.id,
-      kFactors: table == null ? null : table.rows(),
-      process: process == null ? null : process.record(),
+      kFactors: table?.rows(),
+      process: process?.record(),
       mechanical: stock.mechanical,
       defaultRadiusRatio: stock.defaultRadiusRatio,
       minRadiusRatio: stock.minRadiusRatio,

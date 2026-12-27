@@ -45,51 +45,63 @@ class ContactPoseEnvelopeTests {
   }
   public static function run():Void {
     var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
-    for (x in [-0.02, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
-      var actual = error.inverse().compose(nominal);
-      var contacts = samples(actual, 0.000005);
-      var envelope = new ContactPoseEnvelope(nominal,
-        new Vec3(0.02, 0.02, 0),
-        new Vec3(0, 0, 2 * Math.PI / 180),
-        0.00001);
-      encloses(envelope, actual, nominal);
-      envelope.refine(contacts.slice(0, 3));
-      var estimate = envelope.estimate();
-      encloses(envelope, actual, estimate);
-      var remaining = envelope.region(new Vec3(0.29, 0.03, 0.04),
-        new Vec3(0, 1, 0),
-        new Vec3(1, 0, 0),
-        new Vec3(0, 0, 1),
-        estimate);
-      check(remaining.normalTravel < 0.003,
-        'Measured first-plane normal uncertainty is reduced (${remaining.normalTravel})');
-      envelope.refine(contacts);
-      var noisyFit = processkit.perception.ContactRegistration.fit(contacts, nominal).require();
-      var boundedFit = envelope.constrainWorkFrame(noisyFit);
-      check(boundedFit != null && envelope.containsWorkFrame(boundedFit),
-        "Noisy contact registration respects every corner of the authored planar root bounds");
-      estimate = envelope.estimate();
-      encloses(envelope, actual, estimate);
-      check(estimate.transformPointVec(new Vec3(0.2,
-        -0.03, 0.05)).sub(actual.transformPointVec(new Vec3(0.2, -0.03, 0.05))).norm() < 0.001,
-        "Additional independent contacts reduce the provisional pose error");
+    for (x in [-0.02, 0.02]) {
+      for (y in [-0.02, 0.02]) {
+        for (yaw in [-2.0, 2.0]) {
+          var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
+          var actual = error.inverse().compose(nominal);
+          var contacts = samples(actual, 0.000005);
+          var envelope = new ContactPoseEnvelope(nominal,
+            new Vec3(0.02, 0.02, 0),
+            new Vec3(0, 0, 2 * Math.PI / 180),
+            0.00001);
+          encloses(envelope, actual, nominal);
+          envelope.refine(contacts.slice(0, 3));
+          var estimate = envelope.estimate();
+          encloses(envelope, actual, estimate);
+          var remaining = envelope.region(new Vec3(0.29, 0.03, 0.04),
+            new Vec3(0, 1, 0),
+            new Vec3(1, 0, 0),
+            new Vec3(0, 0, 1),
+            estimate);
+          check(remaining.normalTravel < 0.003,
+            'Measured first-plane normal uncertainty is reduced (${remaining.normalTravel})');
+          envelope.refine(contacts);
+          var noisyFit = processkit.perception.ContactRegistration.fit(contacts, nominal).require();
+          var boundedFit = envelope.constrainWorkFrame(noisyFit);
+          check(boundedFit != null && envelope.containsWorkFrame(boundedFit),
+            "Noisy contact registration respects every corner of the authored planar root bounds");
+          estimate = envelope.estimate();
+          encloses(envelope, actual, estimate);
+          check(estimate.transformPointVec(new Vec3(0.2,
+            -0.03, 0.05)).sub(actual.transformPointVec(new Vec3(0.2, -0.03, 0.05))).norm() < 0.001,
+            "Additional independent contacts reduce the provisional pose error");
+        }
+      }
     }
     var interiorActual = Transform3.from(new Vec3(), Quat.fromRollPitchYaw(0, 0, 0.03)).inverse().compose(nominal);
-    for (x in [-0.02, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
-      var actual = error.inverse().compose(nominal);
-      var horizontal = new ContactPoseEnvelope(nominal,
-        new Vec3(0.02, 0.02, 0),
-        new Vec3(0, 0, 2 * Math.PI / 180),
-        0.00001);
-      var normal = new Vec3(0, 0, 1);
-      horizontal.refine([for (point in [new Vec3(-0.1,
-        -0.1, 0.05), new Vec3(0.1, -0.1, 0.05), new Vec3(0, 0.1, 0.05)]) new PlaneContact(normal,
-        0.05,
-        actual.transformPointVec(point))]);
-      check(horizontal.cells == 1, "A horizontal plane does not subdivide unobservable parking yaw");
-      encloses(horizontal, actual, horizontal.estimate());
+    for (x in [-0.02, 0.02]) {
+      for (y in [-0.02, 0.02]) {
+        for (yaw in [-2.0, 2.0]) {
+          var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
+          var actual = error.inverse().compose(nominal);
+          var horizontal = new ContactPoseEnvelope(nominal,
+            new Vec3(0.02, 0.02, 0),
+            new Vec3(0, 0, 2 * Math.PI / 180),
+            0.00001);
+          var normal = new Vec3(0, 0, 1);
+          horizontal.refine([for (point in [
+            new Vec3(-0.1,
+              -0.1, 0.05),
+            new Vec3(0.1, -0.1, 0.05),
+            new Vec3(0, 0.1, 0.05)
+          ]) new PlaneContact(normal,
+            0.05,
+            actual.transformPointVec(point))]);
+          check(horizontal.cells == 1, "A horizontal plane does not subdivide unobservable parking yaw");
+          encloses(horizontal, actual, horizontal.estimate());
+        }
+      }
     }
     var interior = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0), new Vec3(0, 0, 0.04), 0.00001);
     interior.refine(samples(interiorActual, 0.000005).slice(0, 3));

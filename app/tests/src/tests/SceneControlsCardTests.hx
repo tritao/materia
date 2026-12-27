@@ -141,7 +141,7 @@ class SceneControlsCardTests {
     model.toggleCollapsed();
     check(!model.collapsed(), "the card can be opened during Play");
     var saved = new AppPreferences(file).store.getState(SceneCardModel.STATE_KEY);
-    var savedFields = saved == null ? null : saved.asObject();
+    var savedFields = saved?.asObject();
     check(savedFields != null && savedFields.bool("collapsed") == false, "Play does not overwrite the saved choice");
     model.setPlaying(false);
     check(!model.collapsed(), "the restored state is the user's choice");

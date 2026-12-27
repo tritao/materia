@@ -16,7 +16,9 @@ class ToolpathProgram {
 
   public function new(ops:ReadonlyArray<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>) {
     if (ops == null || tools == null
-      || setups == null || setups.length == 0) throw "toolpath program needs operations, tools and setups";
+      || setups == null || setups.length == 0) {
+      throw "toolpath program needs operations, tools and setups";
+    }
     var ids = new Map<String, Bool>();
     for (setup in setups) {
       if (setup == null || ids.exists(setup.id)) throw "toolpath program has a duplicate or missing setup";
@@ -27,20 +29,30 @@ class ToolpathProgram {
       switch op {
         case PositionJoint(joint, position, _):
           if (joint == null
-            || joint == "" || !Math.isFinite(position)) throw 'toolpath op $index: invalid auxiliary position';
+            || joint == "" || !Math.isFinite(position)) {
+            throw 'toolpath op $index: invalid auxiliary position';
+          }
         case WaitSignal(channel, _, timeout, _):
           if (channel == null || channel == ""
-            || !Math.isFinite(timeout) || timeout <= 0) throw 'toolpath op $index: invalid measured barrier';
+            || !Math.isFinite(timeout) || timeout <= 0) {
+            throw 'toolpath op $index: invalid measured barrier';
+          }
         case FeedPerRevolution(master, axis, distance, _):
           if (master == null || master == "" || axis == null || axis == ""
-            || !Math.isFinite(distance) || distance < 0) throw 'toolpath op $index: invalid revolution feed';
+            || !Math.isFinite(distance) || distance < 0) {
+            throw 'toolpath op $index: invalid revolution feed';
+          }
         case ElectronicGear(follower, terms, _):
           if (follower == null || follower == "" || terms == null || terms.length == 0
-            || terms.length > 8) throw 'toolpath op $index: electronic gear needs a follower and one to eight masters';
+            || terms.length > 8) {
+            throw 'toolpath op $index: electronic gear needs a follower and one to eight masters';
+          }
           var masters:Array<String> = [];
           for (term in terms) {
             if (term == null || term.master == follower
-              || masters.indexOf(term.master) >= 0) throw 'toolpath op $index: invalid electronic gear master';
+              || masters.contains(term.master)) {
+              throw 'toolpath op $index: invalid electronic gear master';
+            }
             masters.push(term.master);
           }
         case ReleaseGear(follower, _):
@@ -60,7 +72,7 @@ class ToolpathProgram {
   /**
     The volume, in m^3, of the beads the program lays: each `Cut` move's length times the bead
     area of the `Deposit` in force.
-  **/
+   **/
   public function depositedVolume():Float {
     var total = 0.0;
     walkDeposition((volume, _, _) -> {
@@ -104,18 +116,20 @@ class ToolpathProgram {
 
   function walkDeposition(visit:(Float, {index: Int, z: Float}, Null<String>) -> Void):Void {
     var area = 0.0, layer = {index: -1, z: 0.0}, object:Null<String> = null;
-    for (op in ops) switch op {
-      case Deposit(bead, _, _, _):
-        area = bead;
-      case DepositOff(_):
-        area = 0.0;
-      case Layer(index, z, _):
-        layer = {index: index, z: z};
-      case PrintObject(name, start, _):
-        object = start ? name : null;
-      case Move(Cut, geometry, _, _, _), MachineMove(Cut, geometry, _, _, _):
-        if (area > 0.0) visit(area * GeometryTools.length(geometry), layer, object);
-      case _:
+    for (op in ops) {
+      switch op {
+        case Deposit(bead, _, _, _):
+          area = bead;
+        case DepositOff(_):
+          area = 0.0;
+        case Layer(index, z, _):
+          layer = {index: index, z: z};
+        case PrintObject(name, start, _):
+          object = start ? name : null;
+        case Move(Cut, geometry, _, _, _), MachineMove(Cut, geometry, _, _, _):
+          if (area > 0.0) visit(area * GeometryTools.length(geometry), layer, object);
+        case _:
+      }
     }
   }
 }

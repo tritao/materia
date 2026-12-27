@@ -70,12 +70,14 @@ class BendingRobotGeometry {
         }
         break;
       }
-      if (!found) groups.push({
-        branch: candidate.branch,
-        serial: groups.length,
-        q: candidate.q.copy(),
-        distance: distance
-      });
+      if (!found) {
+        groups.push({
+          branch: candidate.branch,
+          serial: groups.length,
+          q: candidate.q.copy(),
+          distance: distance
+        });
+      }
     }
     groups.sort((a, b) -> a.branch == b.branch ? a.serial - b.serial : a.branch - b.branch);
     return [for (entry in groups) entry.q];

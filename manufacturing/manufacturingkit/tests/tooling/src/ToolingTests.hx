@@ -54,34 +54,34 @@ class ToolingTests {
     if (!ok) throw label;
   }
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message:Null<String> = null;
     try fn() catch (e:Exception) message = '$e';
     check(message != null && message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
-  static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
-    == null ? f.x : x, f.y, z == null ? f.z : z, f.qx, f.qy, f.qz, qw == null ? f.qw : qw);
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float,
+      ?qw:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, f.y, z ?? f.z, f.qx, f.qy, f.qz, qw ?? f.qw);
 
   static function withDraft(d:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {
-        degrees: degrees == null ? d.degrees : degrees,
-        axis: axis == null ? d.axis : axis
+        degrees: degrees ?? d.degrees,
+        axis: axis ?? d.axis
       };
 
   static function withGeometry(g:CastingGeometry, ?solid:CastingGeometrySolid,
       ?pose:AssemblyFrame):CastingGeometry return {
-        solid: solid == null ? g.solid : solid,
-        pose: pose == null ? g.pose : pose
+        solid: solid ?? g.solid,
+        pose: pose ?? g.pose
       };
 
   static function withFeature(f:CastingFeature, ?kind:CastingFeatureKind, ?geometry:CastingGeometry,
       ?draft:CastingDraft):CastingFeature return {
         id: f.id,
-        kind: kind == null ? f.kind : kind,
-        geometry: geometry == null ? f.geometry : geometry,
+        kind: kind ?? f.kind,
+        geometry: geometry ?? f.geometry,
         openings: f.openings,
-        draft: draft == null ? f.draft : draft,
+        draft: draft ?? f.draft,
         cornerRadius: f.cornerRadius,
         owner: f.owner,
         adjustable: f.adjustable
@@ -90,15 +90,15 @@ class ToolingTests {
   static function withPrism(p:CastingPrism, ?profile:Array<CastingPoint2>,
       ?height:Float):CastingPrism return {
         id: p.id,
-        profile: profile == null ? p.profile : profile,
-        height: height == null ? p.height : height,
+        profile: profile ?? p.profile,
+        height: height ?? p.height,
         pose: p.pose
       };
 
   static function withHoleLimits(l:InsertHoleLimits, ?policyId:String,
       ?threaded:Null<{minEngagement:Float, minTipGap:Float}>):InsertHoleLimits return {
-        policyId: policyId == null ? l.policyId : policyId,
-        threaded: threaded == null ? l.threaded : threaded,
+        policyId: policyId ?? l.policyId,
+        threaded: threaded ?? l.threaded,
         minBack: l.minBack,
         minWall: l.minWall,
         minClearance: l.minClearance,
@@ -106,28 +106,28 @@ class ToolingTests {
       };
 
   static function withHole(h:InsertHole, ?id:String, ?frame:AssemblyFrame, ?diameter:Float, ?depth:Float,
-      ?extent:HoleExtent, ?thread:Null<InsertThread>, ?tapDrill:Null<Float>, ?threadDepth:Null<Float>,
-      ?clearanceDiameter:Float, ?counterbore:Null<InsertCounterbore>, ?relief:Null<InsertBoreRelief>,
+      ?extent:HoleExtent, ?thread:InsertThread, ?tapDrill:Float, ?threadDepth:Float,
+      ?clearanceDiameter:Float, ?counterbore:InsertCounterbore, ?relief:InsertBoreRelief,
       ?limits:InsertHoleLimits):InsertHole return {
-        id: id == null ? h.id : id,
-        frame: frame == null ? h.frame : frame,
-        diameter: diameter == null ? h.diameter : diameter,
-        depth: depth == null ? h.depth : depth,
-        extent: extent == null ? h.extent : extent,
-        thread: thread == null ? h.thread : thread,
-        tapDrill: tapDrill == null ? h.tapDrill : tapDrill,
-        threadDepth: threadDepth == null ? h.threadDepth : threadDepth,
-        clearanceDiameter: clearanceDiameter == null ? h.clearanceDiameter : clearanceDiameter,
-        counterbore: counterbore == null ? h.counterbore : counterbore,
-        relief: relief == null ? h.relief : relief,
-        limits: limits == null ? h.limits : limits
+        id: id ?? h.id,
+        frame: frame ?? h.frame,
+        diameter: diameter ?? h.diameter,
+        depth: depth ?? h.depth,
+        extent: extent ?? h.extent,
+        thread: thread ?? h.thread,
+        tapDrill: tapDrill ?? h.tapDrill,
+        threadDepth: threadDepth ?? h.threadDepth,
+        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
+        counterbore: counterbore ?? h.counterbore,
+        relief: relief ?? h.relief,
+        limits: limits ?? h.limits
       };
 
   static function withManufacturing(m:InsertManufacturing, ?material:InsertMaterialSpec,
       ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>):InsertManufacturing return {
-        material: material == null ? m.material : material,
+        material: material ?? m.material,
         blank: m.blank,
-        holeRoutes: holeRoutes == null ? m.holeRoutes : holeRoutes,
+        holeRoutes: holeRoutes ?? m.holeRoutes,
         mountingRequirements: m.mountingRequirements,
         inspections: m.inspections,
         processReference: m.processReference
@@ -136,9 +136,9 @@ class ToolingTests {
   static function withCatalogue(c:CatalogueInsert, ?reference:String, ?revision:String,
       ?holePolicyId:String):CatalogueInsert return {
         manufacturer: c.manufacturer,
-        reference: reference == null ? c.reference : reference,
-        revision: revision == null ? c.revision : revision,
-        holePolicyId: holePolicyId == null ? c.holePolicyId : holePolicyId,
+        reference: reference ?? c.reference,
+        revision: revision ?? c.revision,
+        holePolicyId: holePolicyId ?? c.holePolicyId,
         document: c.document,
         geometryBasis: c.geometryBasis,
         geometryFingerprint: c.geometryFingerprint,
@@ -149,17 +149,17 @@ class ToolingTests {
       ?origin:InsertOrigin, ?interfaces:Array<InterfaceRequirement>, ?material:InsertMaterialSpec,
       ?pose:AssemblyFrame, ?role:InsertRole, ?finish:InsertFinish):CastingToolingInsert return {
         id: i.id,
-        body: body == null ? i.body : body,
-        holes: holes == null ? i.holes : holes,
-        origin: origin == null ? i.origin : origin,
+        body: body ?? i.body,
+        holes: holes ?? i.holes,
+        origin: origin ?? i.origin,
         anchorage: i.anchorage,
-        interfaces: interfaces == null ? i.interfaces : interfaces,
-        material: material == null ? i.material : material,
-        pose: pose == null ? i.pose : pose,
-        role: role == null ? i.role : role,
+        interfaces: interfaces ?? i.interfaces,
+        material: material ?? i.material,
+        pose: pose ?? i.pose,
+        role: role ?? i.role,
         label: i.label,
         positionTolerance: i.positionTolerance,
-        finish: finish == null ? i.finish : finish
+        finish: finish ?? i.finish
       };
 
   static function withInput(i:CastingToolingInput, ?envelope:Array<CastingPrism>,
@@ -170,10 +170,10 @@ class ToolingTests {
         datumScheme: i.datumScheme,
         interfaceContext: i.interfaceContext,
         interfaces: i.interfaces,
-        envelope: envelope == null ? i.envelope : envelope,
-        features: features == null ? i.features : features,
+        envelope: envelope ?? i.envelope,
+        features: features ?? i.features,
         postCureInserts: i.postCureInserts,
-        inserts: inserts == null ? i.inserts : inserts,
+        inserts: inserts ?? i.inserts,
         liftingPoints: i.liftingPoints
       };
 
@@ -192,16 +192,15 @@ class ToolingTests {
         opening: r.opening,
         strategy: r.strategy,
         priority: r.priority,
-        preferredAxis: preferredAxis == null ? r.preferredAxis : preferredAxis,
-        useEPSAboveBoardThickness: useEPSAboveBoardThickness == null
-          ? r.useEPSAboveBoardThickness : useEPSAboveBoardThickness
+        preferredAxis: preferredAxis ?? r.preferredAxis,
+        useEPSAboveBoardThickness: useEPSAboveBoardThickness ?? r.useEPSAboveBoardThickness
       };
 
   static function withStock(s:PanelStockSpec, ?nominalThickness:Float,
       ?measuredThickness:Float):PanelStockSpec return {
         materialSpec: s.materialSpec,
-        nominalThickness: nominalThickness == null ? s.nominalThickness : nominalThickness,
-        measuredThickness: measuredThickness == null ? s.measuredThickness : measuredThickness,
+        nominalThickness: nominalThickness ?? s.nominalThickness,
+        measuredThickness: measuredThickness ?? s.measuredThickness,
         thicknessVariation: s.thicknessVariation,
         width: s.width,
         height: s.height,
@@ -210,19 +209,18 @@ class ToolingTests {
         directionConstraint: s.directionConstraint
       };
 
-  static function withCore(c:CoreStockSpec, ?densityKgM3:Null<Float>,
-      ?compressionStrengthPa:Null<Float>, ?compressionStrainFraction:Null<Float>,
-      ?maximumTemperatureC:Null<Float>, ?evidence:Array<String>):CoreStockSpec return {
+  static function withCore(c:CoreStockSpec, ?densityKgM3:Float,
+      ?compressionStrengthPa:Float, ?compressionStrainFraction:Float,
+      ?maximumTemperatureC:Float, ?evidence:Array<String>):CoreStockSpec return {
         materialSpec: c.materialSpec,
         width: c.width,
         depth: c.depth,
         height: c.height,
-        densityKgM3: densityKgM3 == null ? c.densityKgM3 : densityKgM3,
-        compressionStrengthPa: compressionStrengthPa == null ? c.compressionStrengthPa : compressionStrengthPa,
-        compressionStrainFraction: compressionStrainFraction == null
-          ? c.compressionStrainFraction : compressionStrainFraction,
-        maximumTemperatureC: maximumTemperatureC == null ? c.maximumTemperatureC : maximumTemperatureC,
-        evidence: evidence == null ? c.evidence : evidence
+        densityKgM3: densityKgM3 ?? c.densityKgM3,
+        compressionStrengthPa: compressionStrengthPa ?? c.compressionStrengthPa,
+        compressionStrainFraction: compressionStrainFraction ?? c.compressionStrainFraction,
+        maximumTemperatureC: maximumTemperatureC ?? c.maximumTemperatureC,
+        evidence: evidence ?? c.evidence
       };
 
   static function withHardware(h:ToolingHardware, fixtureReceiver:FixtureReceiver):ToolingHardware return {
@@ -277,17 +275,17 @@ class ToolingTests {
       ?featureRules:Array<CastingStrategyRule>, ?panel:PanelStockSpec, ?core:CoreStockSpec,
       ?hardware:ToolingHardware, ?minimumLigament:Float, ?releaseSystem:ReleaseSystem,
       ?processEvidence:Array<String>):ToolingRecipe return {
-        former: former == null ? r.former : former,
-        featureRules: featureRules == null ? r.featureRules : featureRules,
+        former: former ?? r.former,
+        featureRules: featureRules ?? r.featureRules,
         designReview: r.designReview,
         id: r.id,
         revision: r.revision,
-        panel: panel == null ? r.panel : panel,
-        core: core == null ? r.core : core,
+        panel: panel ?? r.panel,
+        core: core ?? r.core,
         jointClearance: r.jointClearance,
         jointLiningAllowance: r.jointLiningAllowance,
         jointMachiningAllowance: r.jointMachiningAllowance,
-        hardware: hardware == null ? r.hardware : hardware,
+        hardware: hardware ?? r.hardware,
         coreWireAxis: r.coreWireAxis,
         adhesiveLineThickness: r.adhesiveLineThickness,
         mixDensityKgM3: r.mixDensityKgM3,
@@ -295,18 +293,18 @@ class ToolingTests {
         handlingLoadFactor: r.handlingLoadFactor,
         linerThickness: r.linerThickness,
         routerDiameter: r.routerDiameter,
-        minimumLigament: minimumLigament == null ? r.minimumLigament : minimumLigament,
+        minimumLigament: minimumLigament ?? r.minimumLigament,
         resinSpec: r.resinSpec,
-        releaseSystem: releaseSystem == null ? r.releaseSystem : releaseSystem,
+        releaseSystem: releaseSystem ?? r.releaseSystem,
         adhesiveSpec: r.adhesiveSpec,
-        processEvidence: processEvidence == null ? r.processEvidence : processEvidence
+        processEvidence: processEvidence ?? r.processEvidence
       };
 
   static function withDoc(d:ToolingDocument, ?input:CastingToolingInput, ?setup:CastingSetup,
       ?recipe:ToolingRecipe):ToolingDocument return {
-        input: input == null ? d.input : input,
-        setup: setup == null ? d.setup : setup,
-        recipe: recipe == null ? d.recipe : recipe
+        input: input ?? d.input,
+        setup: setup ?? d.setup,
+        recipe: recipe ?? d.recipe
       };
 
   static function withPanel(p:PanelPlan, ?contactFace:ContactFace, ?labelSide:MachiningSide):PanelPlan return {
@@ -315,9 +313,9 @@ class ToolingTests {
     stock: p.stock,
     operations: p.operations,
     minimumLigament: p.minimumLigament,
-    contactFace: contactFace == null ? p.contactFace : contactFace,
+    contactFace: contactFace ?? p.contactFace,
     contactOpenings: p.contactOpenings,
-    labelSide: labelSide == null ? p.labelSide : labelSide,
+    labelSide: labelSide ?? p.labelSide,
     labelX: p.labelX,
     labelY: p.labelY
   };
@@ -325,8 +323,8 @@ class ToolingTests {
   static function withScrewStock(s:FixtureScrewStock, ?lengths:Array<Float>,
       ?threadedLength:Float):FixtureScrewStock return {
         thread: s.thread,
-        lengths: lengths == null ? s.lengths : lengths,
-        threadedLength: threadedLength == null ? s.threadedLength : threadedLength,
+        lengths: lengths ?? s.lengths,
+        threadedLength: threadedLength ?? s.threadedLength,
         washerThickness: s.washerThickness,
         driverDiameter: s.driverDiameter,
         driverToolDiameter: s.driverToolDiameter
@@ -335,12 +333,12 @@ class ToolingTests {
   static function withPlateOptions(o:InsertPlateOptions, ?insertIds:Array<String>,
       ?screwStock:Array<FixtureScrewStock>):InsertPlateOptions return {
         id: o.id,
-        insertIds: insertIds == null ? o.insertIds : insertIds,
+        insertIds: insertIds ?? o.insertIds,
         contactZ: o.contactZ,
         edgeMargin: o.edgeMargin,
         locatorEndInset: o.locatorEndInset,
         locatorSideInset: o.locatorSideInset,
-        screwStock: screwStock == null ? o.screwStock : screwStock
+        screwStock: screwStock ?? o.screwStock
       };
 
   static function withPlateSite(s:InsertPlateSite, screwLength:Float):InsertPlateSite return {
@@ -498,50 +496,55 @@ class ToolingTests {
       [0.0, 0, 1, 0, 1, 0, -1, 0, 0],
       [0.0, 0, -1, 0, 1, 0, 1, 0, 0]
     ];
-    for (rotation in rotations) for (positive in [false, true]) {
-      var r = withRecipe(fixture().recipe, null, null, null, null, null, 2);
-      var basePanel = materia.tooling.panel.PanelJoints.blank("socket-receiver",
-        100,
-        100,
-        r.panel,
-        r.routerDiameter,
-        r.minimumLigament);
-      var panel = withPanel(basePanel,
-        positive
-        ? materia.tooling.ToolingEnums.ContactFace.PositiveZ : materia.tooling.ToolingEnums.ContactFace.NegativeZ,
-        positive
-        ? materia.tooling.ToolingEnums.MachiningSide.NegativeZ : materia.tooling.ToolingEnums.MachiningSide.PositiveZ);
-      var receiver:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement = {
-        panel: panel,
-        pose: F.fromRotationMatrix(31, -27, 92, rotation),
-        withdrawal: {x: 0, y: 0, z: 1}
-      };
-      var frame = materia.tooling.casting.CoreSupports.socketFrame(receiver);
-      var cavity = materia.tooling.casting.CastingMoldPlanner.box(60,
-        40,
-        30,
-        F.compose(frame, F.translation(50, positive ? 50 : -50, 0)));
-      var built = materia.tooling.casting.CoreSupports.routedSocket(cavity, "side-pocket", r, receiver);
-      var core = built.core,
-        operation = receiver.panel.operations.filter(op -> op.id == core.support.socketOperationId)[0];
-      check(operation.side == (positive
-        ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ : materia.tooling.ToolingEnums.MachiningSide.NegativeZ),
-        "Socket opens on the actual receiving face");
-      check(built.penetration.panelId == panel.id && built.penetration.coreId == core.id,
-        "Every socket penetration names its core and receiver");
-      var actual = materia.tooling.casting.MoldCores.singleBox(core.cavity, core.id);
-      check(Math.abs(actual.x - cavity.x) + Math.abs(actual.y - cavity.y) + Math.abs(actual.z - cavity.z)
-        + Math.abs(actual.width - cavity.width) + Math.abs(actual.depth - cavity.depth)
-        + Math.abs(actual.height - cavity.height) < 1e-6,
-        "Routed support preserves the exact source cavity on every Cartesian face");
-      var foot:materia.tooling.casting.CoreSupport.CoreFoot = core.support.foot ?? throw new Exception("Missing foot");
-      check(foot != null && core.support.panelIds[0] == panel.id, "Routed EPS foot belongs to its actual panel");
-      var origin = F.transformPoint(F.inverse(frame),
-        foot.cutting.stockToMold.x,
-        foot.cutting.stockToMold.y,
-        foot.cutting.stockToMold.z);
-      check(origin.z < 0 && origin.z > -r.panel.measuredThickness,
-        "Foot stock occupies only the receiving panel socket");
+    for (rotation in rotations) {
+      for (positive in [false, true]) {
+        var r = withRecipe(fixture().recipe, null, null, null, null, null, 2);
+        var basePanel = materia.tooling.panel.PanelJoints.blank("socket-receiver",
+          100,
+          100,
+          r.panel,
+          r.routerDiameter,
+          r.minimumLigament);
+        var panel = withPanel(basePanel,
+          positive
+          ? materia.tooling.ToolingEnums.ContactFace.PositiveZ : materia.tooling.ToolingEnums.ContactFace.NegativeZ,
+          positive
+          ? materia.tooling.ToolingEnums.MachiningSide.NegativeZ
+          : materia.tooling.ToolingEnums.MachiningSide.PositiveZ);
+        var receiver:PanelPlacement = {
+          panel: panel,
+          pose: F.fromRotationMatrix(31, -27, 92, rotation),
+          withdrawal: {x: 0, y: 0, z: 1}
+        };
+        var frame = materia.tooling.casting.CoreSupports.socketFrame(receiver);
+        var cavity = materia.tooling.casting.CastingMoldPlanner.box(60,
+          40,
+          30,
+          F.compose(frame, F.translation(50, positive ? 50 : -50, 0)));
+        var built = materia.tooling.casting.CoreSupports.routedSocket(cavity, "side-pocket", r, receiver);
+        var core = built.core,
+          operation = receiver.panel.operations.filter(op -> op.id == core.support.socketOperationId)[0];
+        check(operation.side == (positive
+          ? materia.tooling.ToolingEnums.MachiningSide.PositiveZ
+          : materia.tooling.ToolingEnums.MachiningSide.NegativeZ),
+          "Socket opens on the actual receiving face");
+        check(built.penetration.panelId == panel.id && built.penetration.coreId == core.id,
+          "Every socket penetration names its core and receiver");
+        var actual = materia.tooling.casting.MoldCores.singleBox(core.cavity, core.id);
+        check(Math.abs(actual.x - cavity.x) + Math.abs(actual.y - cavity.y) + Math.abs(actual.z - cavity.z)
+          + Math.abs(actual.width - cavity.width) + Math.abs(actual.depth - cavity.depth)
+          + Math.abs(actual.height - cavity.height) < 1e-6,
+          "Routed support preserves the exact source cavity on every Cartesian face");
+        var foot:materia.tooling.casting.CoreSupport.CoreFoot = core.support.foot
+          ?? throw new Exception("Missing foot");
+        check(foot != null && core.support.panelIds[0] == panel.id, "Routed EPS foot belongs to its actual panel");
+        var origin = F.transformPoint(F.inverse(frame),
+          foot.cutting.stockToMold.x,
+          foot.cutting.stockToMold.y,
+          foot.cutting.stockToMold.z);
+        check(origin.z < 0 && origin.z > -r.panel.measuredThickness,
+          "Foot stock occupies only the receiving panel socket");
+      }
     }
   }
 
@@ -607,67 +610,70 @@ class ToolingTests {
       materia.casting.CastingSolid.Cylinder(16, size.height),
       materia.casting.CastingSolid.Cylinder(8, size.height)
     ];
-    for (shape in shapes) for (rotation in rotations) {
-      var document = fixture(), baseSource = document.input.inserts[0];
-      var diameter:Null<Float> = switch shape {
-        case Cylinder(d, _):
-          d;
-        case Box(_, _, _):
-          null;
-      };
-      var thin = diameter != null && diameter == 8;
-      var source = withInsert(baseSource,
-        materia.casting.InsertSpec.InsertBody.Primitive(shape),
-        thin ? [withHole(baseSource.holes[0], null, null, 6, null, null, null, null, null, 6.6)] : baseSource.holes);
-      var transform = F.fromRotationMatrix(31, -27, 92, rotation), stock = F.compose(transform, source.pose);
-      var face = F.compose(stock,
-        F.translation(0, 0, size.height)),
-        thickness = document.recipe.panel.measuredThickness;
-      var pose = F.compose(F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
-        F.translation(-50, -50, -thickness));
-      var panel = withPanel(materia.tooling.panel.PanelJoints.blank("face-fixture", 100, 100, document.recipe.panel, 6,
-        2), materia.tooling.ToolingEnums.ContactFace.PositiveZ);
-      panel.operations.push(materia.tooling.panel.PanelJoints.operation("mask-access",
-        materia.tooling.panel.PanelPlan.PanelOperationKind.Drill,
-        materia.tooling.panel.PanelContours.circle(50, 50, thin ? 3.3 : 4.5),
-        thickness,
-        thin ? 6.6 : 9,
-        materia.tooling.ToolingEnums.MachiningSide.PositiveZ,
-        true));
-      var location = materia.tooling.casting.DatumFixtureLocation.onPanel(source,
-        transform,
-        face,
-        {panel: panel, pose: pose, withdrawal: {x: 0, y: 0, z: 1}},
-        []);
-      check(location.unsupportedReasons.length == 0 && location.report.rank == 3,
-        "Every Cartesian panel face supplies only the three real plane constraints");
-      check(location.contacts.length == 3, "Clearance access hole receives no lateral locating credit");
-      var placement:PanelPlacement = {panel: panel, pose: pose, withdrawal: {x: 0.0, y: 0.0, z: 1.0}};
-      check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], face) == placement,
-        "Receiver selection follows every Cartesian mounting plane");
-      check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], F.compose(face, F.translation(0, 0, 1)))
-        == null,
-        "Parallel receiver off the mounting plane is rejected");
-      rejects(() -> materia.tooling.casting.DatumFixtures.panelOnFace([placement, placement], face),
-        "multiple receiver panels");
-      panel = withPanel(panel, materia.tooling.ToolingEnums.ContactFace.NegativeZ);
-      placement = {
-        panel: panel,
-        pose: F.compose(face, F.translation(-50, -50, 0)),
-        withdrawal: placement.withdrawal
-      };
-      check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], face) == placement,
-        "Negative-Z wall contact selects the same exact mounting plane");
-      var wallLocation = materia.tooling.casting.DatumFixtureLocation.onPanel(source, transform, face, placement, []);
-      check(wallLocation.unsupportedReasons.length == 0 && wallLocation.report.rank == 3,
-        "Wall receiver preserves three real plane constraints");
-      for (contact in location.contacts) {
-        var point = F.transformPoint(F.inverse(stock), contact.point.x, contact.point.y, contact.point.z);
-        check(Math.abs(point.z - size.height) < 1e-7, "Contact witness lies on the actual steel mouth plane");
-        check(diameter != null ? point.x * point.x + point.y * point.y <= diameter * diameter / 4 + 1e-7
-          : Math.abs(point.x) <= size.width / 2 && Math.abs(point.y) <= size.depth / 2,
-          "Contact witness lies on real steel, including circular mouths");
-        check(point.x * point.x + point.y * point.y > (thin ? 9 : 16), "Contact witness avoids the source bore");
+    for (shape in shapes) {
+      for (rotation in rotations) {
+        var document = fixture(), baseSource = document.input.inserts[0];
+        var diameter:Null<Float> = switch shape {
+          case Cylinder(d, _):
+            d;
+          case Box(_, _, _):
+            null;
+        };
+        var thin = diameter != null && diameter == 8;
+        var source = withInsert(baseSource,
+          materia.casting.InsertSpec.InsertBody.Primitive(shape),
+          thin ? [withHole(baseSource.holes[0], null, null, 6, null, null, null, null, null, 6.6)] : baseSource.holes);
+        var transform = F.fromRotationMatrix(31, -27, 92, rotation), stock = F.compose(transform, source.pose);
+        var face = F.compose(stock,
+          F.translation(0, 0, size.height)),
+          thickness = document.recipe.panel.measuredThickness;
+        var pose = F.compose(F.compose(face, F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
+          F.translation(-50, -50, -thickness));
+        var panel = withPanel(materia.tooling.panel.PanelJoints.blank("face-fixture", 100, 100, document.recipe.panel,
+          6,
+          2), materia.tooling.ToolingEnums.ContactFace.PositiveZ);
+        panel.operations.push(materia.tooling.panel.PanelJoints.operation("mask-access",
+          materia.tooling.panel.PanelPlan.PanelOperationKind.Drill,
+          materia.tooling.panel.PanelContours.circle(50, 50, thin ? 3.3 : 4.5),
+          thickness,
+          thin ? 6.6 : 9,
+          materia.tooling.ToolingEnums.MachiningSide.PositiveZ,
+          true));
+        var location = materia.tooling.casting.DatumFixtureLocation.onPanel(source,
+          transform,
+          face,
+          {panel: panel, pose: pose, withdrawal: {x: 0, y: 0, z: 1}},
+          []);
+        check(location.unsupportedReasons.length == 0 && location.report.rank == 3,
+          "Every Cartesian panel face supplies only the three real plane constraints");
+        check(location.contacts.length == 3, "Clearance access hole receives no lateral locating credit");
+        var placement:PanelPlacement = {panel: panel, pose: pose, withdrawal: {x: 0.0, y: 0.0, z: 1.0}};
+        check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], face) == placement,
+          "Receiver selection follows every Cartesian mounting plane");
+        check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], F.compose(face, F.translation(0, 0, 1)))
+          == null,
+          "Parallel receiver off the mounting plane is rejected");
+        rejects(() -> materia.tooling.casting.DatumFixtures.panelOnFace([placement, placement], face),
+          "multiple receiver panels");
+        panel = withPanel(panel, materia.tooling.ToolingEnums.ContactFace.NegativeZ);
+        placement = {
+          panel: panel,
+          pose: F.compose(face, F.translation(-50, -50, 0)),
+          withdrawal: placement.withdrawal
+        };
+        check(materia.tooling.casting.DatumFixtures.panelOnFace([placement], face) == placement,
+          "Negative-Z wall contact selects the same exact mounting plane");
+        var wallLocation = materia.tooling.casting.DatumFixtureLocation.onPanel(source, transform, face, placement, []);
+        check(wallLocation.unsupportedReasons.length == 0 && wallLocation.report.rank == 3,
+          "Wall receiver preserves three real plane constraints");
+        for (contact in location.contacts) {
+          var point = F.transformPoint(F.inverse(stock), contact.point.x, contact.point.y, contact.point.z);
+          check(Math.abs(point.z - size.height) < 1e-7, "Contact witness lies on the actual steel mouth plane");
+          check(diameter != null ? point.x * point.x + point.y * point.y <= diameter * diameter / 4 + 1e-7
+            : Math.abs(point.x) <= size.width / 2 && Math.abs(point.y) <= size.depth / 2,
+            "Contact witness lies on real steel, including circular mouths");
+          check(point.x * point.x + point.y * point.y > (thin ? 9 : 16), "Contact witness avoids the source bore");
+        }
       }
     }
   }
@@ -766,8 +772,8 @@ class ToolingTests {
     var plan = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
     check(plan.sites.length == 1 && plan.sites[0].sourceHoleId == hole.id && plan.sites[0].screwLength == 30,
       "shared plate derives fixing site and selects stock screw from source depth budget");
-    check(plan.penetrations.filter(pen -> pen.kind == InsertSealed && pen.sourceHoleId == hole.id
-      && pen.sealingFace != null && pen.plug == null && pen.sealMaterial == d.recipe.hardware.sealMaterial).length == 1,
+    check(plan.penetrations.count(pen -> pen.kind == InsertSealed && pen.sourceHoleId == hole.id
+      && pen.sealingFace != null && pen.plug == null && pen.sealMaterial == d.recipe.hardware.sealMaterial) == 1,
       "shared carrier records the source-thread penetration and its insert sealing face");
     check(plan.assembly.members.length == 2
       && plan.assembly.members[1].pose.z == options.contactZ - d.recipe.panel.measuredThickness,
@@ -814,7 +820,7 @@ class ToolingTests {
     d = withDoc(d, emptyInput, withSetup(d.setup, ToolingCodec.inputFingerprint(emptyInput)));
     var absent = materia.tooling.casting.InsertFixturePlanner.plate(d, options);
     check(absent.sites.length == 0 && absent.changeRequests.length == 1
-      && absent.validation.filter(row -> row.rule == "tooling.fixture.source-hole.seat").length == 1,
+      && absent.validation.count(row -> row.rule == "tooling.fixture.source-hole.seat") == 1,
       "missing source thread blocks fixture without inventing a hole");
   }
 
@@ -837,7 +843,7 @@ class ToolingTests {
     }
     var document = docWithProduct(product);
     var review = ToolingReview.inspect(document);
-    check(review.filter(row -> row.ruleId == "tooling.insert.geometry.seat" && row.status == "pending").length == 1,
+    check(review.count(row -> row.ruleId == "tooling.insert.geometry.seat" && row.status == "pending") == 1,
       "input review retains nominal product geometry as pending");
     var source = materia.tooling.casting.CastingMoldPlanner.sourceSupport(document.input);
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(source).ready,
@@ -895,9 +901,7 @@ class ToolingTests {
           kind: InsertRecess,
           owner: "seat",
           geometry: {
-            solid: materia.casting.CastingFeature
-              .CastingGeometrySolid
-              .Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40,
+            solid: CastingFeature.CastingGeometrySolid.Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40,
               30,
               20))),
             pose: F.translation(80, 0, 90)
@@ -915,8 +919,8 @@ class ToolingTests {
         id: "seat",
         body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 30, 20)),
         anchorage: materia.casting.InsertAnchorage.Undeclared,
-        origin: materia.casting.InsertOrigin.Fabricated(materia.casting.InsertManufacturing
-          .InsertManufacturingCodec.draft(materia.casting.InsertMaterial.InsertMaterials.specification(C45Bright))),
+        origin: materia.casting.InsertOrigin.Fabricated(InsertManufacturing.InsertManufacturingCodec
+          .draft(materia.casting.InsertMaterial.InsertMaterials.specification(C45Bright))),
         interfaces: [],
         holes: TestInsertHoles.through(8, 20),
         pose: F.translation(80, 0, 90),
@@ -928,7 +932,7 @@ class ToolingTests {
       }]
     };
     TestInsertHoles.beforeCasting(input.inserts[0]);
-    var stock:materia.tooling.panel.PanelStockSpec = {
+    var stock:PanelStockSpec = {
       materialSpec: "melamine-faced particleboard, study",
       nominalThickness: 18,
       measuredThickness: 17.8,
@@ -941,7 +945,7 @@ class ToolingTests {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = withStock(materia.tooling.ToolingCodec.stockSnapshot(CanonicalJson.toJsonValue(stock)), 25, 25);
+      var thicker = withStock(ToolingCodec.stockSnapshot(CanonicalJson.toJsonValue(stock)), 25, 25);
       formerStocks.push(thicker);
     }
     var recipe:ToolingRecipe = {
@@ -1007,7 +1011,7 @@ class ToolingTests {
       releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.unresolved(2,
         5,
         1,
-        materia.tooling.ReleaseSystem.EPSCoveringKind.Tape),
+        ReleaseSystem.EPSCoveringKind.Tape),
       adhesiveSpec: "adhesive unselected",
       processEvidence: [],
       designReview: {
@@ -1056,7 +1060,7 @@ class ToolingTests {
     check(actual != null
       && Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z) < 1e-8,
       "source axis chooses the intended end and follows the source-to-mold orientation without an ID-keyed override");
-    check(materia.tooling.casting.CastingStrategies.standardRules().filter(rule -> rule.priority != 0).length == 0,
+    check(!materia.tooling.casting.CastingStrategies.standardRules().any(rule -> rule.priority != 0),
       "generic strategy rules contain no machine-specific ownership priorities");
   }
 
@@ -1094,27 +1098,32 @@ class ToolingTests {
         0,
         null,
         materia.casting.CastingFeature.CastingDimensions.values());
-      if (kind == CastingFeatureKind.InsertRecess) feature = withFeature(feature, null, withGeometry(feature.geometry,
-        materia.casting.CastingFeature.CastingGeometrySolid
-        .Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(10, 10, 10)))));
+      if (kind == CastingFeatureKind.InsertRecess) {
+        feature = withFeature(feature, null, withGeometry(feature.geometry,
+          materia.casting.CastingFeature.CastingGeometrySolid.Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(10,
+          10, 10)))));
+      }
       var round = materia.casting.CastingFeatureCodec.decode(materia.casting.CastingFeatureCodec.encode([feature]))[0];
       check(round.kind == kind
         && round.adjustable.length == materia.casting.CastingFeature.CastingDimensions.values().length,
         "Feature kinds and adjustable dimension tokens survive the source codec");
     }
     for (opening in materia.tooling
-      .casting.CastingStrategies.StrategyOpenings.values()) for (axis in materia.tooling.casting.CastingStrategies
-      .WithdrawalAxes.values()) for (strategy in materia.tooling.casting.CastingSetup.CoreStrategies.values()) {
-      var round = materia.tooling.casting.CastingStrategies.snapshotRules(CanonicalJson.toJsonValue([{
-        kind: "lightening",
-        opening: (opening: String),
-        strategy: (strategy: String),
-        priority: 0,
-        preferredAxis: (axis: String),
-        useEPSAboveBoardThickness: false
-      }]))[0];
-      check(round.opening == opening && round.preferredAxis == axis && round.strategy == strategy,
-        "Every strategy, opening and withdrawal token survives its codec");
+      .casting.CastingStrategies.StrategyOpenings.values()) {
+      for (axis in materia.tooling.casting.CastingStrategies.WithdrawalAxes.values()) {
+        for (strategy in materia.tooling.casting.CastingSetup.CoreStrategies.values()) {
+          var round = materia.tooling.casting.CastingStrategies.snapshotRules(CanonicalJson.toJsonValue([{
+            kind: "lightening",
+            opening: (opening: String),
+            strategy: (strategy: String),
+            priority: 0,
+            preferredAxis: (axis: String),
+            useEPSAboveBoardThickness: false
+          }]))[0];
+          check(round.opening == opening && round.preferredAxis == axis && round.strategy == strategy,
+            "Every strategy, opening and withdrawal token survives its codec");
+        }
+      }
     }
   }
 
@@ -1357,7 +1366,7 @@ class ToolingTests {
       withSetup(baseAntipodal.setup, ToolingCodec.inputFingerprint(antipodalInput)));
     check(ToolingCodec.encode(antipodal) != "", "antipodal quaternions describe the same insert pose");
 
-    function corrupt(edit:std.json.JsonValue->std.json.JsonValue, expected:String):Void {
+    function corrupt(edit:(std.json.JsonValue) -> std.json.JsonValue, expected:String):Void {
       var raw = edit(stored);
       rejects(() -> ToolingCodec.decode(CanonicalJson.write(raw)), expected);
     }
@@ -1432,14 +1441,16 @@ class ToolingTests {
 
     var review = ToolingReview.inspect(fixture());
     var pendingRules = [for (diagnostic in review) if (diagnostic.status == "pending") diagnostic.ruleId];
-    for (rule in ["tooling.geometry", "tooling.process", "tooling.loads", "tooling.core-stock"])
-      check(pendingRules.indexOf(rule) >= 0,
+    for (rule in ["tooling.geometry", "tooling.process", "tooling.loads", "tooling.core-stock"]) {
+      check(pendingRules.contains(rule),
         "unknown qualification remains pending: " + rule);
-    for (insert in fixture().input.inserts)
-      check(pendingRules.indexOf("tooling.insert.anchorage." + insert.id + ".source") >= 0,
+    }
+    for (insert in fixture().input.inserts) {
+      check(pendingRules.contains("tooling.insert.anchorage." + insert.id + ".source"),
         "undeclared source anchorage remains pending: " + insert.id);
+    }
     var unsupported = ToolingTestRules.first(fixture(), Unsupported, null);
-    check(ToolingReview.inspect(unsupported).filter(d -> d.status == "unsupported").length == 1,
+    check(ToolingReview.inspect(unsupported).count(d -> d.status == "unsupported") == 1,
       "explicit unsupported strategy survives serialization and review");
     var reusable = ToolingTestRules.first(fixture(), ReusableFormer, {x: 0, y: 0, z: 1});
     var restoredDirection = materia.tooling.casting.CastingStrategies
@@ -1448,7 +1459,7 @@ class ToolingTests {
     reusable = withDoc(reusable, null, null, withRecipe(reusable.recipe, null, null, null,
       withCore(reusable.recipe.core, 25, 100000, 0.1, 60, ["test-only supplier reference"]),
       null, null, null, ["test-only trial reference"]));
-    check(ToolingReview.inspect(reusable).filter(d -> d.ruleId == "tooling.process" && d.status == "pending").length
+    check(ToolingReview.inspect(reusable).count(d -> d.ruleId == "tooling.process" && d.status == "pending")
       == 1,
       "evidence references alone never qualify process");
     println('ToolingTests: $assertions assertions passed');

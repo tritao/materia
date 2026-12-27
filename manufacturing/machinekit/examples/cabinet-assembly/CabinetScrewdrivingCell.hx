@@ -60,9 +60,11 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     exposePort("mains", "tightening", "mains");
     exposePort("control", "tightening", "control");
     exposePort("air", "vacuum", "air");
-    if (changer) for (service in ["lock", "air1", "air2", "signal", "vacuumEnable"]) {
-      var port = arm.port(service);
-      exposePort("changer/" + service, "arm/" + port.instanceId, port.portName);
+    if (changer) {
+      for (service in ["lock", "air1", "air2", "signal", "vacuumEnable"]) {
+        var port = arm.port(service);
+        exposePort("changer/" + service, "arm/" + port.instanceId, port.portName);
+      }
     }
     include("work", work, AssemblyFrames.translation(0, -500, CabinetPlacementCell.TABLE_Z - 12));
     addComponent("fixture", new CabinetParts("fixture", "CUSTOM-PLACEMENT-FIXTURE", 360, 320, 20),
@@ -73,20 +75,25 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       if (bothScrews) addPresenter("presenter2", -350, "input2");
     } else {
       var layout = new CabinetBackplateLayout(product), kit = new MachineAssembly(), hasKit = false;
-      for (id in chosen) if (id != "controller") {
-        var spec = [for (entry in product.moduleSpecs) if (entry.id == id) entry][0];
-        var at = AssemblyFrames.translated(layout.presentation(id),
-          0,
-          0,
-          -(PartTray.SEAT_Z + CabinetBackplateLayout.CONTACT_GAP_MM));
-        kit.include(id, new PartTray(1, 1, spec.width, spec.depth, spec.width + 28, spec.depth + 20, -1, "seat-" + id),
-          at);
-        hasKit = true;
+      for (id in chosen) {
+        if (id != "controller") {
+          var spec = [for (entry in product.moduleSpecs) if (entry.id == id) entry][0];
+          var at = AssemblyFrames.translated(layout.presentation(id),
+            0,
+            0,
+            -(PartTray.SEAT_Z + CabinetBackplateLayout.CONTACT_GAP_MM));
+          kit.include(id,
+            new PartTray(1, 1, spec.width, spec.depth, spec.width + 28, spec.depth + 20, -1, "seat-" + id),
+            at);
+          hasKit = true;
+        }
       }
       if (hasKit) include("kit", kit);
       mountPresenter("presenter", presenter, layout.presenterOrigin(0, wholeCabinet ? 20 : 12), "input1");
-      for (i in 1...count) addPresenterAt(presenterId(i), layout.presenterOrigin(i, wholeCabinet ? 20 : 12),
-        'input${i+1}');
+      for (i in 1...count) {
+        addPresenterAt(presenterId(i), layout.presenterOrigin(i, wholeCabinet ? 20 : 12),
+          'input${i+1}');
+      }
     }
   }
   static function presenterId(index:Int):String return index == 0 ? "presenter" : "presenter" + (index + 1);
@@ -113,26 +120,31 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     if (fullPhysical) throw "Physical-tightening Track B mode is not enabled on this planning branch";
     if (wholeCabinet && (!changer || selectedModules != null))
       throw "Whole cabinet needs the complete product and changer at process fidelity";
-    var modules = wholeCabinet ? new CabinetProduct().modules : selectedModules == null
-      ? ["controller"] : selectedModules;
+    var modules = wholeCabinet ? new CabinetProduct().modules : selectedModules ?? ["controller"];
     var cell = new CabinetScrewdrivingCell(4, !fullPhysical, changer, selectedModules, wholeCabinet);
     var order = [for (module in modules) for (i in fullPhysical ? [1] : [1, 2]) module + "-screw" + i];
-    if (wholeCabinet) for (part in ["plate", "cover"]) for (i in 1...5) order.push(part + "-screw" + i);
+    if (wholeCabinet) {
+      for (part in ["plate", "cover"]) {
+        for (i in 1...5) order.push(part + "-screw" + i);
+      }
+    }
     // Explicit reference qualification for this simulated process model. Actual
     // cabinet joint limits remain absent from the product assembly recipe.
     var policies:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
-    for (screw in order) policies.set(screw, {
-      minimumDiameters: null,
-      angleWindow: {minimum: fullPhysical ? 0.0 : 0.2, maximum: 1.0},
-      torqueTarget: {
-        torqueNm: fullPhysical ? 0.012 : 2.15,
-        source: fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : wholeCabinet
-          ? "simulation-reference:cabinet-closure/M3" : selectedModules == null
-          ? "simulation-reference:cabinet-controller/M3" : "simulation-reference:cabinet-backplate/M3"
-      }
-    });
+    for (screw in order) {
+      policies.set(screw, {
+        minimumDiameters: null,
+        angleWindow: {minimum: fullPhysical ? 0.0 : 0.2, maximum: 1.0},
+        torqueTarget: {
+          torqueNm: fullPhysical ? 0.012 : 2.15,
+          source: fullPhysical ? "simulation-reference:cabinet-controller/M3/physical" : wholeCabinet
+            ? "simulation-reference:cabinet-closure/M3" : selectedModules == null
+            ? "simulation-reference:cabinet-controller/M3" : "simulation-reference:cabinet-backplate/M3"
+        }
+      });
+    }
     var found = machinekit.screwdriving.Fastenings.find(cell.work, policies).require();
-    var candidates = [for (connection in found) if (order.indexOf(connection.screw.member) >= 0) connection];
+    var candidates = [for (connection in found) if (order.contains(connection.screw.member)) connection];
     candidates.sort((a, b) -> order.indexOf(a.screw.member) - order.indexOf(b.screw.member));
     if (candidates.length != order.length) throw "Cabinet sequence lost its named screw connections";
     var scene = AssemblyPreview.scene(cell, wholeCabinet ? "cabinet-closure-prepared" : selectedModules == null
@@ -152,8 +164,9 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     for (id in joints) {
       var matches = [for (joint in definition.joints) if (joint.id == id) joint];
       if (matches.length != 1 || matches[0].limits == null || matches[0].limits.lower == null
-        || matches[0].limits.upper == null)
+        || matches[0].limits.upper == null) {
         throw 'Controller screw arm has no bounded joint $id';
+      }
       limits.push({lower: matches[0].limits.lower, upper: matches[0].limits.upper});
     }
     var fitted = cell.arm.tool;

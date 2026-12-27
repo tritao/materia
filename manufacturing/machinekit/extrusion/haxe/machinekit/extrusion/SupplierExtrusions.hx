@@ -14,19 +14,24 @@ import machinekit.catalog.MotedisCatalog.MotedisProduct;
 class SupplierExtrusions {
   /** Only exact product-to-recipe matches are offered as verified native geometry. */
   public static function geometryPartId(row:MotedisProduct):Null<String> {
-    for (id in SupplierSectionData.ids()) if (SupplierSectionData.info(id).productUrl == row.productUrl)
-      return "profile:"
-      + id;
+    for (id in SupplierSectionData.ids()) {
+      if (SupplierSectionData.info(id).productUrl == row.productUrl) {
+        return "profile:"
+          + id;
+      }
+    }
     return null;
   }
 
   public static function productForPartId(id:String):Null<MotedisProduct> {
     if (!id.startsWith("profile:MOTEDIS-")) return null;
-    for (row in MotedisCatalog.all()) if (geometryPartId(row) == id) return row;
+    for (row in MotedisCatalog.all()) {
+      if (geometryPartId(row) == id) return row;
+    }
     return null;
   }
 
-  public static function has(id:String):Bool return SupplierSectionData.ids().indexOf(id) >= 0;
+  public static function has(id:String):Bool return SupplierSectionData.ids().contains(id);
 
   public static function metadata(id:String):CatalogMetadata {
     var info = SupplierSectionData.info(id);
@@ -46,7 +51,7 @@ class SupplierExtrusions {
     var curves:Array<Curve> = [], wires:Array<Curve> = [], sketch:Null<Sketch> = null;
     function close():Void {
       var currentSketch = sketch;
-      if (currentSketch != null) currentSketch.close();
+      currentSketch?.close();
       for (wire in wires) wire.close();
       for (curve in curves) curve.close();
     }

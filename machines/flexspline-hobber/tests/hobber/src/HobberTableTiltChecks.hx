@@ -17,10 +17,12 @@ class HobberTableTiltChecks {
       near(pose[9], radial * Math.cos(c), 1e-10);
       near(pose[10], -radial * Math.sin(c), 1e-10);
       near(pose[11], -45 * Math.sin(theta) + (4 + depth) * Math.cos(theta) - depth, 1e-9);
-      for (i in 0...3) for (j in 0...3) {
-        var dot = 0.0;
-        for (k in 0...3) dot += pose[3 * k + i] * pose[3 * k + j];
-        near(dot, i == j ? 1 : 0, 1e-12);
+      for (i in 0...3) {
+        for (j in 0...3) {
+          var dot = 0.0;
+          for (k in 0...3) dot += pose[3 * k + i] * pose[3 * k + j];
+          near(dot, i == j ? 1 : 0, 1e-12);
+        }
       }
       var axial = HobbingErrorSource.tableAxial("table/bearing", 0.002).apply(0, axes).poseValues();
       near(axial[11], 4 - 0.001 * Math.cos(c), 1e-12);

@@ -3,11 +3,11 @@ package cadkit.sketch;
 import std.collections.ReadonlyArray;
 
 /**
-	Stable authored entity. Lines reference their two end points; circles a centre point and a radius;
-	arcs a centre, a start and an end point (every curve end is a point, ). An arc runs from its
-	start point to its end point, counterclockwise unless `clockwise`, on the circle through the start
-	point about the centre; the solver keeps the end point on that circle.
-*/
+  Stable authored entity. Lines reference their two end points; circles a centre point and a radius;
+  arcs a centre, a start and an end point (every curve end is a point, ). An arc runs from its
+  start point to its end point, counterclockwise unless `clockwise`, on the circle through the start
+  point about the centre; the solver keeps the end point on that circle.
+ */
 class SketchEntity {
   public final id:String;
   public final kind:String;
@@ -34,7 +34,7 @@ class SketchEntity {
     this.second = second;
     this.third = third;
     this.fourth = fourth;
-    this.controls = controls == null ? [] : controls;
+    this.controls = controls ?? [];
     this.degree = degree;
     this.radius = radius;
     this.clockwise = clockwise;
@@ -52,10 +52,10 @@ class SketchEntity {
     return new SketchEntity(id, "arc", center, start, end, 0, clockwise, construction);
 
   /**
-		An ellipse: centre, the end of its major semi-axis (a point, so the axis can be placed and constrained like any other), and the minor
-		semi-axis `minorRadius`, a variable like a circle's radius. The minor axis is the major one turned a quarter turn counterclockwise.
-		(It may be longer than the "major" one: the two are then just the semi-axes along and across the first.)
-	*/
+    An ellipse: centre, the end of its major semi-axis (a point, so the axis can be placed and constrained like any other), and the minor
+    semi-axis `minorRadius`, a variable like a circle's radius. The minor axis is the major one turned a quarter turn counterclockwise.
+    (It may be longer than the "major" one: the two are then just the semi-axes along and across the first.)
+   */
   public static function ellipse(id:String, center:String, majorEnd:String, minorRadius:Float,
       construction:Bool = false):SketchEntity
     return new SketchEntity(id, "ellipse", center, majorEnd, null, minorRadius, false, construction);
@@ -78,10 +78,10 @@ class SketchEntity {
       degree) : this;
 
   /**
-		A clamped B-spline of the given degree (cubic by default) whose control points are the sketch points `controls`, uniform knots, unit weights:
-		it starts at the first control point and ends at the last (so, like any curve, its ends are points), and the points between steer it without lying on it.
-		It needs at least degree + 1 control points.
-	*/
+    A clamped B-spline of the given degree (cubic by default) whose control points are the sketch points `controls`, uniform knots, unit weights:
+    it starts at the first control point and ends at the last (so, like any curve, its ends are points), and the points between steer it without lying on it.
+    It needs at least degree + 1 control points.
+   */
   public static function spline(id:String, controls:Array<String>, degree:Int = 3,
       construction:Bool = false):SketchEntity {
     if (controls.length < degree + 1 || degree < 1)
@@ -91,9 +91,9 @@ class SketchEntity {
   }
 
   /**
-		A conic arc by rho (see `SketchConic`): from `start` to `end`, its tangents there meeting at `apex`, bent by `rho` between 0 and 1 (a half is a parabola).
-		Rho is a variable of the solver like a circle's radius, held where it is unless a point is put on the curve or a continuity constraint fixes it.
-	*/
+    A conic arc by rho (see `SketchConic`): from `start` to `end`, its tangents there meeting at `apex`, bent by `rho` between 0 and 1 (a half is a parabola).
+    Rho is a variable of the solver like a circle's radius, held where it is unless a point is put on the curve or a continuity constraint fixes it.
+   */
   public static function conic(id:String, start:String, apex:String, end:String, rho:Float,
       construction:Bool = false):SketchEntity
     return new SketchEntity(id, "conic", start, apex, end, rho, false, construction);
@@ -142,7 +142,7 @@ class SketchEntity {
 
   /** Whether this entity references `pointId`, without allocating. */
   public function hasPoint(pointId:String):Bool {
-    if (kind == "spline") return controls.indexOf(pointId) >= 0;
+    if (kind == "spline") return controls.contains(pointId);
     return first == pointId || second == pointId || third == pointId || fourth == pointId;
   }
 

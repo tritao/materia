@@ -37,61 +37,77 @@ class TendingElectricAccess {
 
   public static function main():Void {
     var args = std.process.Environment.arguments();
-    var clearanceFirst = args.indexOf("--clearance-first") >= 0;
+    var clearanceFirst = args.contains("--clearance-first");
     var snapshotRoot = DhGripperPreview.directory() + "/../machine-tending/build/";
-    if (clearanceFirst && args.indexOf("--plan-saved") < 0)
+    if (clearanceFirst && !args.contains("--plan-saved"))
       throw "Clearance-first planning requires reviewed proposal samples";
-    var viseOnly = args.indexOf("--vise-only") >= 0, exactVise = args.indexOf("--coarse-only") < 0;
-    if (args.indexOf("--audit-process") >= 0 && args.indexOf("--plan-saved") < 0)
+    var viseOnly = args.contains("--vise-only"), exactVise = !args.contains("--coarse-only");
+    if (args.contains("--audit-process") && !args.contains("--plan-saved"))
       throw "--audit-process requires --plan-saved and a saved proposal report";
     var setback = 0.0;
-    for (arg in args) if (arg.startsWith("--tray-setback=")) setback =
-      Float.parse(arg.substr("--tray-setback=".length).trim()).unwrapOr(Float.NaN);
+    for (arg in args) {
+      if (arg.startsWith("--tray-setback=")) {
+        setback =
+          Float.parse(arg.substr("--tray-setback=".length).trim()).unwrapOr(Float.NaN);
+      }
+    }
     if (!Math.isFinite(setback) || setback < 0 || setback > 80) throw "Tray setback study range is 0 to 80 mm";
     var selectedCase:Null<String> = null;
-    for (arg in args) if (arg.startsWith("--case=")) selectedCase = arg.substr("--case=".length);
+    for (arg in args) {
+      if (arg.startsWith("--case=")) selectedCase = arg.substr("--case=".length);
+    }
     var sides = ["a", "b"];
     if (selectedCase != null) {
       var split = selectedCase.split("/");
-      if (split.length != 2 || ["a", "b"].indexOf(split[1]) < 0 || split[0].indexOf("..") >= 0)
+      if (split.length != 2 || (switch split[1] {
+        case "a" | "b": false;
+        default: true;
+      }) || split[0].contains("..")) {
         throw "Case must be station/a or station/b";
+      }
       sides = [split[1]];
     }
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseOnly
       ? "electric-expert-vise" : "electric-expert-access") + (setback == 0 ? "" : "-setback-" + setback)
-      + (args.indexOf("--trays-only") >= 0 ? "-trays" : "");
+      + (args.contains("--trays-only") ? "-trays" : "");
     var baseDirectory = directory;
     if (clearanceFirst) directory += "-clearance-first";
     if (selectedCase != null) directory += "-case-" + selectedCase.split("/").join("-");
     std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
-    for (arg in args) if (arg.startsWith("--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
+    for (arg in args) {
+      if (arg.startsWith("--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
+    }
     var priorRows:Array<TendingAccessRow> = [];
-    if (args.indexOf("--reuse-endpoints") >= 0) for (folder in [
-      "electric-expert-vise",
-      "electric-expert-access",
-      std.fs.Path.of(baseDirectory).name()
-    ]) {
-      var path = DhGripperPreview.directory() + "/../machine-tending/build/" + folder + "/report.json";
-      if (std.fs.Files.metadata(path).isOk()) {
-        var prior = TendingRecordReader.parse(std.fs.Files.readText(path).unwrap(), "Access report " + folder);
-        for (row in TendingElectricReports.accessRows(prior)) priorRows.push(row);
+    if (args.contains("--reuse-endpoints")) {
+      for (folder in [
+        "electric-expert-vise",
+        "electric-expert-access",
+        std.fs.Path.of(baseDirectory).name()
+      ]) {
+        var path = DhGripperPreview.directory() + "/../machine-tending/build/" + folder + "/report.json";
+        if (std.fs.Files.metadata(path).isOk()) {
+          var prior = TendingRecordReader.parse(std.fs.Files.readText(path).unwrap(), "Access report " + folder);
+          for (row in TendingElectricReports.accessRows(prior)) priorRows.push(row);
+        }
       }
     }
-    if (args.indexOf("--reuse-endpoints") >= 0 && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
+    if (args.contains("--reuse-endpoints") && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
       var progress = TendingRecordReader.parse(std.fs.Files.readText(directory + "/progress.json").unwrap(),
         "Access progress");
       for (row in TendingElectricReports.accessRows(progress)) priorRows.unshift(row);
     }
     var geometryStarted = std.time.Clock.unixTime(), geometryCache = new TendingGeometryCache(true);
     TendingElectricAccessSupport.progress("Building current dual tool and live cell geometry");
-    var cachedExpert = args.indexOf("--cached-expert") >= 0;
+    var cachedExpert = args.contains("--cached-expert");
     var toolBytes = cachedExpert ? std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap() : DhExpertToolPreview.preview();
     var reference = DhGripperPreview.referenceFrame;
-    if (cachedExpert) reference =
-      TendingElectricReports.referenceFrame(std.fs.Files.readText(DhGripperPreview.directory()
-      + "/build/reference-frame.json").unwrap());
+    if (cachedExpert) {
+      reference =
+        TendingElectricReports.referenceFrame(std.fs.Files.readText(DhGripperPreview.directory()
+        + "/build/reference-frame.json").unwrap());
+    }
     if (reference == null) throw "DH frame was not generated";
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     if (setback != 0) {
@@ -139,16 +155,18 @@ class TendingElectricAccess {
     var viseGripped = requiredVise.grippedPosition;
     var viseContacts = [for (member in requiredVise.stockContacts()) "cell/mill/mill/vise/" + member];
     var stations:Array<AccessStation> = [];
-    var fillOutfeed = args.indexOf("--plan-saved") >= 0 || args.indexOf("--geometry-only") >= 0;
+    var fillOutfeed = args.contains("--plan-saved") || args.contains("--geometry-only");
     for (tray in layout.trays) {
       var inventory = new MachineAssembly();
       inventory.group("Cell fixtures");
       fixtures.include(tray.id, new PartTray(2, 3, 60, 60, tray.pitchX, tray.pitchY), tray.frame);
       for (slot in tray.slots) {
         var name = slot.name.substr(5), local = AssemblyFrames.compose(AssemblyFrames.inverse(tray.frame), slot.frame);
-        if (tray.id == "infeedTray" || fillOutfeed) inventory.addComponent("blank-" + name,
-          new TendingBlank(60, 60, 20),
-          local);
+        if (tray.id == "infeedTray" || fillOutfeed) {
+          inventory.addComponent("blank-" + name,
+            new TendingBlank(60, 60, 20),
+            local);
+        }
         fixtures.addComponent(tray.id + "-sensor-" + name,
           new DigitalSensor("presence"),
           TendingReach.presenceHeadFrame(slot.frame));
@@ -159,9 +177,11 @@ class TendingElectricAccess {
           vise: false
         });
       }
-      if (tray.id == "infeedTray" || fillOutfeed) fixtures.include(tray.id == "infeedTray" ? "infeed" : "outfeed",
-        inventory,
-        tray.frame);
+      if (tray.id == "infeedTray" || fillOutfeed) {
+        fixtures.include(tray.id == "infeedTray" ? "infeed" : "outfeed",
+          inventory,
+          tray.frame);
+      }
     }
     fixtures.include("cellTable",
       new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset),
@@ -184,7 +204,7 @@ class TendingElectricAccess {
     stations.unshift({id: "vise-seat",
       pose: fs.worldConnector("mill/mill/vise/body", "seat"), blank: null, vise: true});
     if (viseOnly) stations = [for (station in stations) if (station.vise) station];
-    if (args.indexOf("--trays-only") >= 0) stations = [for (station in stations) if (!station.vise) station];
+    if (args.contains("--trays-only")) stations = [for (station in stations) if (!station.vise) station];
     if (selectedCase != null) {
       stations = [for (station in stations) if (station.id == selectedCase.split("/")[0]) station];
       if (stations.length != 1) throw "Unknown selected station";
@@ -200,8 +220,9 @@ class TendingElectricAccess {
         "Electric cycle review"));
       if (TendingElectricAccessSupport.digest(toolBytes) != reviewed.toolSha256
         || TendingElectricAccessSupport.digest(SceneArtifact.encode(armScene)) != reviewed.armSha256
-        || TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)) != reviewed.fixtureSha256)
+        || TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)) != reviewed.fixtureSha256) {
         throw "Clearance-first planning needs the exact baseline review geometry";
+      }
     }
     var armDef = armScene.assemblyDefinition;
     if (armDef == null) throw "Missing arm scene assembly definition";
@@ -222,7 +243,7 @@ class TendingElectricAccess {
     DhCustomFingers.checkBlankOrientation(topStock.shape, 604);
     topStock.close();
     var hullCache:Map<String, Array<Array<Float>>> = [];
-    var profiles = args.indexOf("--all-profiles") >= 0 ? [
+    var profiles = args.contains("--all-profiles") ? [
       "reference-side-entry",
       "tending-top-entry"
     ] : ["tending-top-entry"];
@@ -241,7 +262,7 @@ class TendingElectricAccess {
         layout.armPlacement,
         reference.offset,
         profile == "tending-top-entry",
-        args.indexOf("--plan-saved") >= 0 ? directory + "/planner-native" : directory) : null;
+        args.contains("--plan-saved") ? directory + "/planner-native" : directory) : null;
       var world = new NativeCollisionWorld(),
         names:Map<Int, String> = [],
         env:Array<AccessBody> = [],
@@ -265,7 +286,9 @@ class TendingElectricAccess {
         var p = [for (p in fixturePhysical.parts) if (p.id == o.definition) p][0];
         var d = [for (d in fs.definition.definitions) if (d.id == o.definition) d][0];
         var cached = hullCache.get("cell:" + o.definition), pieces:Array<Array<Float>> = [];
-        if (cached != null) pieces = cached;
+        if (cached != null) {
+          pieces = cached;
+        }
         else {
           var rendered = TendingElectricAccessSupport.find(fixtureScene, o.definition);
           pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
@@ -285,43 +308,59 @@ class TendingElectricAccess {
         }
         env.push({id: o.id, body: body, objects: objects});
       }
-      for (o in armState.definition.occurrences) if (TendingElectricAccessSupport.mechanical(o.id)) {
-        var p = [for (p in physical.parts) if (p.id == o.definition) p][0],
-          d = [for (d in armState.definition.definitions) if (d.id == o.definition) d][0];
-        var cached = hullCache.get("arm:" + o.definition), pieces:Array<Array<Float>> = [];
-        if (cached != null) pieces = cached;
-        else {
-          var rendered = TendingElectricAccessSupport.find(armScene, o.definition);
-          pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
-            rendered.vertexCount,
-            0.001,
-            0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);
-          hullCache.set("arm:" + o.definition, pieces);
+      for (o in armState.definition.occurrences) {
+        if (TendingElectricAccessSupport.mechanical(o.id)) {
+          var p = [for (p in physical.parts) if (p.id == o.definition) p][0],
+            d = [for (d in armState.definition.definitions) if (d.id == o.definition) d][0];
+          var cached = hullCache.get("arm:" + o.definition), pieces:Array<Array<Float>> = [];
+          if (cached != null) {
+            pieces = cached;
+          }
+          else {
+            var rendered = TendingElectricAccessSupport.find(armScene, o.definition);
+            pieces = d.collisionHulls == null ? [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+              rendered.vertexCount,
+              0.001,
+              0.001).vertices] : materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, p);
+            hullCache.set("arm:" + o.definition, pieces);
+          }
+          var objects:Array<Int> = [];
+          if (pieces.length == 0) continue;
+          var body = world.addBody(2);
+          world.setBodyStatic(body, true);
+          world.setBodyRule(toolBody, body, Allow, Allowed);
+          for (piece in pieces) {
+            var object = world.add(body, Transform3.identity(), Convex(piece));
+            objects.push(object);
+            names.set(object, "arm/" + o.id);
+          }
+          for (other in armBodies) world.setBodyRule(body, other.body, Allow, Allowed);
+          armBodies.push({id: o.id, body: body, objects: objects});
         }
-        var objects:Array<Int> = [];
-        if (pieces.length == 0) continue;
-        var body = world.addBody(2);
-        world.setBodyStatic(body, true);
-        world.setBodyRule(toolBody, body, Allow, Allowed);
-        for (piece in pieces) {
-          var object = world.add(body, Transform3.identity(), Convex(piece));
-          objects.push(object);
-          names.set(object, "arm/" + o.id);
-        }
-        for (other in armBodies) world.setBodyRule(body, other.body, Allow, Allowed);
-        armBodies.push({id: o.id, body: body, objects: objects});
       }
-      for (body in armBodies) if (body.id == "toolFlange") for (object in body.objects)
-        world.setObjectRule(toolObject("adapter"), object, Allow, DeclaredContact);
-      for (fixture in env) if (fixture.id
-        == "armRiser") for (body in armBodies) if (body.id == "baseFlange") world.setBodyRule(fixture.body,
-        body.body,
-        Allow,
-        DeclaredContact);
+      for (body in armBodies) {
+        if (body.id == "toolFlange") {
+          for (object in body.objects)
+            world.setObjectRule(toolObject("adapter"), object, Allow, DeclaredContact);
+        }
+      }
+      for (fixture in env) {
+        if (fixture.id
+          == "armRiser") {
+          for (body in armBodies) {
+            if (body.id == "baseFlange") {
+              world.setBodyRule(fixture.body,
+                body.body,
+                Allow,
+                DeclaredContact);
+            }
+          }
+        }
+      }
       function fixturePoses(station:AccessStation):Void {
         fs.setJoint("mill/door", station.vise ? cell.doorStroke : 0);
         fs.setJoint("mill/mill/vise/jaw",
-          args.indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? viseGripped : 0);
+          args.contains("--plan-saved") && station.id == "vise-seat" ? viseGripped : 0);
         for (body in env) {
           world.setBodyPose(body.body, TendingElectricAccessSupport.cp(fs.worldPose(body.id)));
           world.setBodyRule(toolBody, body.body, body.id == station.blank ? Allow : Check, Allowed);
@@ -333,15 +372,17 @@ class TendingElectricAccess {
         if (key != lastJawState) {
           ts.setJoint("a-jaw-opening", activeSide == "a" ? opening : 17);
           ts.setJoint("b-jaw-opening", activeSide == "b" ? opening : 17);
-          for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
-            var id = side + "-" + member;
-            world.attach(toolObject(id), toolBody, TendingElectricAccessSupport.cp(ts.worldPose(id)));
+          for (side in ["a", "b"]) {
+            for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
+              var id = side + "-" + member;
+              world.attach(toolObject(id), toolBody, TendingElectricAccessSupport.cp(ts.worldPose(id)));
+            }
           }
           lastJawState = key;
         }
         world.setBodyPose(toolBody, TendingElectricAccessSupport.cp(wrist));
         var activeExact = exact;
-        if (activeExact != null) activeExact.toolPose(wrist);
+        activeExact?.toolPose(wrist);
       }
       function hits(station:AccessStation, side:String, contact:Bool):Array<AccessHit> {
         var out:Array<AccessHit> = [];
@@ -352,8 +393,7 @@ class TendingElectricAccess {
           var active = "tool/" + side + "-blank-60";
           var other = a == active ? b : b == active ? a : "";
           var intentional = contact && other != ""
-            && (station.vise ? viseContacts.indexOf(other)
-            >= 0 : other.startsWith("cell/" + station.id.substr(0,
+            && (station.vise ? viseContacts.contains(other) : other.startsWith("cell/" + station.id.substr(0,
             station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
           var member = a.startsWith("tool/" + side + "-") ? a.substr(("tool/" + side + "-").length)
@@ -361,22 +401,28 @@ class TendingElectricAccess {
           var fixture = a.startsWith("cell/") ? a : b.startsWith("cell/") ? b : "";
           var selectedFixture = station.vise
             ? fixture.startsWith("cell/mill/mill/vise/") : fixture.startsWith("cell/" + station.id.split("-")[0] + "/");
-          var closeMember = ["pgc-140-50",
-            "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) >= 0;
+          var closeMember = (switch member {
+            case "pgc-140-50" | "jaw-left" | "jaw-right" | "finger-left" | "finger-right" | "blank-60": true;
+            default: false;
+          });
           if (contact && closeMember && selectedFixture && distance.distance >= CONTACT_MARGIN + meshReserve) continue;
           var activeExact = exact;
           if (activeExact != null && station.vise) {
             var precise = activeExact.query(a, b, distance.distance, station.id, side);
             var required = contact && closeMember && selectedFixture ? CONTACT_MARGIN : MARGIN;
             if (precise.overlapMm3 <= 0.1
-              && (precise.distanceMm + 0.000001 >= required || (intentional && precise.distanceMm < 0.001))) continue;
+              && (precise.distanceMm + 0.000001 >= required || (intentional && precise.distanceMm < 0.001))) {
+              continue;
+            }
             out.push({first: a, second: b, distanceMm: precise.distanceMm});
-          } else out.push({first: a, second: b, distanceMm: distance.distance});
+          } else {
+            out.push({first: a, second: b, distanceMm: distance.distance});
+          }
           if (out.length >= 12) break;
         }
         return out;
       }
-      if (args.indexOf("--plan-saved") >= 0) {
+      if (args.contains("--plan-saved")) {
         TendingElectricAccessPlanner.run(profile, directory, proposalFile, clearanceFirst, setback, geometrySeconds,
           sides, stations, cell, vise, layout, reference, toolBytes, fixtureScene, fs, armScene, armState, converted,
           carrier, manipulator, tool, ts, hullCache, exact, world, fixturePoses);

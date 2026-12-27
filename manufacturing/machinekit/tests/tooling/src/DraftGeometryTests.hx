@@ -137,7 +137,7 @@ class DraftGeometryTests {
       var failure = "";
       try scope.own(machinekit.tooling.SweptRemoval.sweep(twisted,
         new Vector(0, 0, 100))) catch (error:Exception) failure = '$error';
-      check(failure.indexOf("Unsupported removal boundary surface") >= 0,
+      check(failure.contains("Unsupported removal boundary surface"),
         "unsupported curved sweep still rejects a twisted loft");
       return twisted;
     }).close();

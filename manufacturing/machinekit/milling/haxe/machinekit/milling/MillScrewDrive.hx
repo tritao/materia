@@ -115,10 +115,12 @@ class MillScrewDrive implements MillZDrive {
     var mounting = drive.motor.mounting();
     if (mounting == null) throw "Z motor needs catalog mounting data";
     axis.attach("motor", drive.motor, MillZAxis.down(0, l.screwY, l.motorFace), "motorMount");
-    for (i => p in mounting.holes) axis.attach('motorBolt${i + 1}',
-      SocketHeadCapScrew.metric("M6", 16),
-      F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness),
-      "motorMount");
+    for (i => p in mounting.holes) {
+      axis.attach('motorBolt${i + 1}',
+        SocketHeadCapScrew.metric("M6", 16),
+        F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness),
+        "motorMount");
+    }
     for (i in 0...drive.fixed.spec.baseHoles.length) {
       var h = drive.fixed.spec.baseHoles[i];
       axis.attach('mountBolt$i',

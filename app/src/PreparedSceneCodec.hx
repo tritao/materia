@@ -1,6 +1,5 @@
 package app;
 
-import app.PreparedProjectPart;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.JsonText;
 import std.Int64;
@@ -14,14 +13,16 @@ import std.json.JsonValue;
 
 /** Validated portable binary data shared by cache storage and worker messages. */
 class PreparedSceneCodec {
-  static inline var LIMIT:Int = 150000000;
+  static inline final LIMIT:Int = 150000000;
   public static function decode(bytes:Bytes,
       parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):Array<PreparedProjectPart> {
     if (bytes.length > LIMIT) throw "Prepared cache is too large";
     if (bytes.length < 40 || bytes.getInt32(0) != 0x5052544d) throw "Invalid prepared cache header";
     var end = bytes.length - 32;
     var digest = Sha256.digest(Bytes.view(bytes, 0, end));
-    for (i in 0...32) if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
+    for (i in 0...32) {
+      if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
+    }
     var length = bytes.getInt32(4);
     if (length <= 0 || length > end - 8) throw "Invalid prepared cache metadata";
     var entries = JsonText.parse(bytes.getString(8, length), "the prepared cache metadata").asList();
@@ -35,7 +36,9 @@ class PreparedSceneCodec {
       if (hullCountOpt == null) throw "Invalid prepared hull count";
       var hullCount:Int = hullCountOpt;
       if (hullCount < 12 || hullCount > cadkit.ConvexHullVertices.MAX_VERTICES * 3
-        || hullCount % 3 != 0) throw "Invalid prepared hull count";
+        || hullCount % 3 != 0) {
+        throw "Invalid prepared hull count";
+      }
       var size = source.vertexCount * 12;
       if (size <= 0 || size > ((end - offset - (21 + hullCount) * 8) / 2).toInt()) throw "Invalid prepared streams";
       function numbers(count:Int):Array<Float> {
@@ -49,11 +52,13 @@ class PreparedSceneCodec {
       var minimum = numbers(3), maximum = numbers(3), scalars = numbers(3);
       finiteArray(minimum, 3);
       finiteArray(maximum, 3);
-      for (axis in 0...3) if (minimum[axis] > maximum[axis]) throw "Invalid prepared bounds";
+      for (axis in 0...3) {
+        if (minimum[axis] > maximum[axis]) throw "Invalid prepared bounds";
+      }
       var materialId = entry.string("materialId");
       var physical:AssemblyPhysicalPart = {
         id: source.id,
-        materialId: materialId == null ? "" : materialId,
+        materialId: materialId ?? "",
         volume: scalars[0],
         density: scalars[1],
         collisionErrorRatio: scalars[2],
@@ -66,11 +71,15 @@ class PreparedSceneCodec {
       var positions = Bytes.view(bytes, offset, size), normals = Bytes.view(bytes, offset + size, size);
       offset += size * 2;
       if (physical.id != source.id || materialId == null || !Math.isFinite(physical.volume) || physical.volume
-        < 0 || !Math.isFinite(physical.density) || physical.density <= 0) throw "Invalid prepared physical properties";
+        < 0 || !Math.isFinite(physical.density) || physical.density <= 0) {
+        throw "Invalid prepared physical properties";
+      }
       finiteArray(physical.centerOfMass, 3);
       finiteArray(physical.inertia, 9);
       if (physical.collisionHull == null || physical.collisionHull.length % 3 != 0 || physical.collisionHull.length
-        > cadkit.ConvexHullVertices.MAX_VERTICES * 3) throw "Invalid prepared collision hull";
+        > cadkit.ConvexHullVertices.MAX_VERTICES * 3) {
+        throw "Invalid prepared collision hull";
+      }
       finiteArray(physical.collisionHull, physical.collisionHull.length);
       var errorRatio = physical.collisionErrorRatio;
       if (errorRatio == null || !Math.isFinite(errorRatio)) throw "Invalid prepared hull error";
@@ -114,7 +123,9 @@ class PreparedSceneCodec {
         part.physical.centerOfMass,
         part.physical.inertia,
         hull
-      ]) for (value in values) output.addDouble(value);
+      ]) {
+        for (value in values) output.addDouble(value);
+      }
       output.add(part.geometry.positions);
       output.add(part.geometry.normals);
     }
@@ -128,7 +139,9 @@ class PreparedSceneCodec {
 
   static function finiteArray(values:Array<Float>, length:Int):Void {
     if (values == null || values.length != length) throw "Invalid prepared numeric array";
-    for (value in values) if (!Math.isFinite(value)) throw "Non-finite prepared value";
+    for (value in values) {
+      if (!Math.isFinite(value)) throw "Non-finite prepared value";
+    }
   }
 
 }

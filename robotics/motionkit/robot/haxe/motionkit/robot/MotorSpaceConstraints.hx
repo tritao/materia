@@ -28,13 +28,23 @@ class MotorSpaceConstraints {
       ?jerks:Array<Null<Float>>,
       ?jerkProvenance:Array<String>) {
     if (rows == null
-      || rates == null || rows.length != rates.length) throw "Motor constraints need matching rows and rates";
+      || rates == null || rows.length != rates.length) {
+      throw "Motor constraints need matching rows and rates";
+    }
     if (efforts != null
-      && efforts.length != rows.length) throw "Motor constraints need an effort limit (or null) for each row";
-    for (values in [accelerations, jerks]) if (values != null
-      && values.length != rows.length) throw "Motor derivative limits need one value per row";
+      && efforts.length != rows.length) {
+      throw "Motor constraints need an effort limit (or null) for each row";
+    }
+    for (values in [accelerations, jerks]) {
+      if (values != null
+        && values.length != rows.length) {
+        throw "Motor derivative limits need one value per row";
+      }
+    }
     if (jerkProvenance != null
-      && jerkProvenance.length != rows.length) throw "Motor jerk provenance needs one source per row";
+      && jerkProvenance.length != rows.length) {
+      throw "Motor jerk provenance needs one source per row";
+    }
     this.accelerations = [for (i in 0...rows.length) accelerations == null ? null : accelerations[i]];
     this.jerks = [for (i in 0...rows.length) jerks == null ? null : jerks[i]];
     this.jerkProvenance = [for (i in 0...rows.length) jerkProvenance == null ? "" : jerkProvenance[i]];
@@ -43,32 +53,46 @@ class MotorSpaceConstraints {
     this.efforts = [for (i in 0...rows.length) efforts == null ? null : efforts[i]];
     for (i in 0...rows.length) {
       if (rows[i].length == 0
-        || rows[i].length != rows[0].length) throw "Motor constraint rows must have matching joint counts";
-      for (value in rows[i]) if (!Math.isFinite(value)) throw "Motor constraint coefficients must be finite";
+        || rows[i].length != rows[0].length) {
+        throw "Motor constraint rows must have matching joint counts";
+      }
+      for (value in rows[i]) {
+        if (!Math.isFinite(value)) throw "Motor constraint coefficients must be finite";
+      }
       if (!Math.isFinite(rates[i]) || rates[i] <= 0.0) throw "Motor constraint rates must be finite and positive";
-      for (value in [this.accelerations[i], this.jerks[i]]) if (value != null
-        && (!Math.isFinite(value) || value <= 0.0)) throw "Motor derivative limits must be finite and positive";
+      for (value in [this.accelerations[i], this.jerks[i]]) {
+        if (value != null
+          && (!Math.isFinite(value) || value <= 0.0)) {
+          throw "Motor derivative limits must be finite and positive";
+        }
+      }
       if (this.jerks[i] != null && (this.jerkProvenance[i] == null
-        || this.jerkProvenance[i].trim() == "")) throw "Motor jerk limits need provenance";
+        || this.jerkProvenance[i].trim() == "")) {
+        throw "Motor jerk limits need provenance";
+      }
     }
   }
 
   /** A planned subset of independent axes; shared followers are derived from their coupling terms. */
-  public static function of(model:RobotModel, jointIds:Array<String>, ?rateScale:Float = 1.0):MotorSpaceConstraints {
+  public static function of(model:RobotModel, jointIds:Array<String>, rateScale:Float = 1.0):MotorSpaceConstraints {
     if (!Math.isFinite(rateScale) || rateScale <= 0.0 || rateScale > 1.0) throw "Motor rate scale must be in (0, 1]";
     function weights(id:String, depth:Int):Array<Float> {
       if (depth > model.joints.length) throw "Cyclic motor coupling";
       var result = [for (_ in jointIds) 0.0];
       var coupled = false;
-      for (term in model.couplings) if (term.follower == id) coupled = true;
+      for (term in model.couplings) {
+        if (term.follower == id) coupled = true;
+      }
       var index = jointIds.indexOf(id);
       if (!coupled && index >= 0) {
         result[index] = 1.0;
         return result;
       }
-      for (term in model.couplings) if (term.follower == id) {
-        var source = weights(term.leader, depth + 1);
-        for (i in 0...result.length) result[i] += term.ratio * source[i];
+      for (term in model.couplings) {
+        if (term.follower == id) {
+          var source = weights(term.leader, depth + 1);
+          for (i in 0...result.length) result[i] += term.ratio * source[i];
+        }
       }
       return result;
     }
@@ -82,7 +106,9 @@ class MotorSpaceConstraints {
         source:String):Void {
       if (rate == null || rate <= 0.0) return;
       var nonzero = 0;
-      for (value in row) if (Math.abs(value) > 1e-12) nonzero++;
+      for (value in row) {
+        if (Math.abs(value) > 1e-12) nonzero++;
+      }
       if (nonzero < 2) return;
       rows.push(row);
       rates.push(rate * rateScale);
@@ -92,7 +118,7 @@ class MotorSpaceConstraints {
       sources.push(source);
     }
     for (joint in model.joints) {
-      var mechanical = joint.mechanicalLimits == null ? joint.limits : joint.mechanicalLimits;
+      var mechanical = joint.mechanicalLimits ?? joint.limits;
       var effective = model.coupledLimits(joint.id, null, true);
       add(weights(joint.id, 0),
         mechanical.velocity,
@@ -101,20 +127,22 @@ class MotorSpaceConstraints {
         mechanical.maxJerk,
         mechanical.jerkSource);
     }
-    for (actuator in model.actuators) switch actuator.transmission {
-      case SimpleTransmission(joint, ratio, _):
-        var candidates = [for (candidate in model.joints) if (candidate.id == joint) candidate];
-        if (candidates.length != 1) throw "Motor transmission has no unique joint";
-        var target = candidates[0];
-        var mechanical = target.mechanicalLimits == null ? target.limits : target.mechanicalLimits;
-        var acceleration = model.coupledLimits(joint, null, true).maxAcceleration;
-        add([for (value in weights(joint, 0)) value * ratio],
-          actuator.planningRate(),
-          actuator.planningEffort(),
-          acceleration == null ? null : Math.abs(ratio) * acceleration,
-          mechanical.maxJerk == null ? null : Math.abs(ratio) * mechanical.requireJerk(),
-          mechanical.maxJerk
-          == null ? "" : '${mechanical.jerkSource}; actuator ${actuator.id}, transmission ratio $ratio');
+    for (actuator in model.actuators) {
+      switch actuator.transmission {
+        case SimpleTransmission(joint, ratio, _):
+          var candidates = [for (candidate in model.joints) if (candidate.id == joint) candidate];
+          if (candidates.length != 1) throw "Motor transmission has no unique joint";
+          var target = candidates[0];
+          var mechanical = target.mechanicalLimits ?? target.limits;
+          var acceleration = model.coupledLimits(joint, null, true).maxAcceleration;
+          add([for (value in weights(joint, 0)) value * ratio],
+            actuator.planningRate(),
+            actuator.planningEffort(),
+            acceleration == null ? null : Math.abs(ratio) * acceleration,
+            mechanical.maxJerk == null ? null : Math.abs(ratio) * mechanical.requireJerk(),
+            mechanical.maxJerk
+            == null ? "" : '${mechanical.jerkSource}; actuator ${actuator.id}, transmission ratio $ratio');
+      }
     }
     return new MotorSpaceConstraints(rows, rates, efforts, accelerations, jerks, sources);
   }
@@ -149,11 +177,13 @@ class MotorSpaceConstraints {
     var n = masses.length;
     var r = [for (i in motors) rows[i]];
     // A = R R^T (m x m), solved against R (m x n) for W = A^-1 R by Gauss-Jordan.
-    var a = [for (i in 0...m)[for (j in 0...m) dot(r[i], r[j])]];
+    var a = [for (i in 0...m) [for (j in 0...m) dot(r[i], r[j])]];
     var w = [for (i in 0...m) r[i].copy()];
     for (pivot in 0...m) {
       var best = pivot;
-      for (row in pivot + 1...m) if (Math.abs(a[row][pivot]) > Math.abs(a[best][pivot])) best = row;
+      for (row in pivot + 1...m) {
+        if (Math.abs(a[row][pivot]) > Math.abs(a[best][pivot])) best = row;
+      }
       if (Math.abs(a[best][pivot]) < 1e-18) throw "The motor rows do not determine the axes' forces";
       var swapA = a[pivot];
       a[pivot] = a[best];
@@ -164,11 +194,13 @@ class MotorSpaceConstraints {
       var scale = a[pivot][pivot];
       for (c in 0...m) a[pivot][c] /= scale;
       for (c in 0...n) w[pivot][c] /= scale;
-      for (row in 0...m) if (row != pivot) {
-        var factor = a[row][pivot];
-        if (factor == 0.0) continue;
-        for (c in 0...m) a[row][c] -= factor * a[pivot][c];
-        for (c in 0...n) w[row][c] -= factor * w[pivot][c];
+      for (row in 0...m) {
+        if (row != pivot) {
+          var factor = a[row][pivot];
+          if (factor == 0.0) continue;
+          for (c in 0...m) a[row][c] -= factor * a[pivot][c];
+          for (c in 0...n) w[row][c] -= factor * w[pivot][c];
+        }
       }
     }
     var best = Math.POSITIVE_INFINITY;
@@ -202,12 +234,16 @@ class MotorSpaceConstraints {
       } {
     var delta = [for (i in 0...start.length) goal[i] - start[i]];
     var moving = false;
-    for (value in delta) if (Math.abs(value) > 1e-12) moving = true;
+    for (value in delta) {
+      if (Math.abs(value) > 1e-12) moving = true;
+    }
     var speed = Math.POSITIVE_INFINITY, accel = Math.POSITIVE_INFINITY, jolt = Math.POSITIVE_INFINITY;
-    for (i in 0...delta.length) if (Math.abs(delta[i]) > 1e-12) {
-      speed = Math.min(speed, velocity[i] / Math.abs(delta[i]));
-      accel = Math.min(accel, acceleration[i] / Math.abs(delta[i]));
-      jolt = Math.min(jolt, jerk[i] / Math.abs(delta[i]));
+    for (i in 0...delta.length) {
+      if (Math.abs(delta[i]) > 1e-12) {
+        speed = Math.min(speed, velocity[i] / Math.abs(delta[i]));
+        accel = Math.min(accel, acceleration[i] / Math.abs(delta[i]));
+        jolt = Math.min(jolt, jerk[i] / Math.abs(delta[i]));
+      }
     }
     for (i in 0...rows.length) {
       var scale = Math.abs(dot(rows[i], delta));
@@ -230,7 +266,9 @@ class MotorSpaceConstraints {
       physical:ValidationLimits,
       settings:PublishedPathClockSettings):Float {
     if (physical == null || settings == null || start.length
-      != physical.jointCount) throw "Published motor-space rapid needs aligned physical joints and clock settings";
+      != physical.jointCount) {
+      throw "Published motor-space rapid needs aligned physical joints and clock settings";
+    }
     var bounds = progressBounds(start, goal, velocity, acceleration, jerk);
     if (!bounds.moving) return 1;
     var claims = physical.nativeValue(), scale = 1.0;
@@ -238,7 +276,9 @@ class MotorSpaceConstraints {
       var rate = Math.abs(bounds.delta[joint]);
       if (rate == 0) continue;
       if ((claims.get_derivative_claimed(joint) & 7)
-        != 7) throw 'Published rapid joint $joint needs physical V/A/J claims';
+        != 7) {
+        throw 'Published rapid joint $joint needs physical V/A/J claims';
+      }
       scale = Math.min(scale,
         settings.sourceDerivativeScale(rate * bounds.velocity,
         rate * bounds.acceleration,
@@ -271,7 +311,9 @@ class MotorSpaceConstraints {
       jerk:Array<Float>,
       sourceScale:Float = 1.0):Trajectory {
     if (!Math.isFinite(sourceScale)
-      || sourceScale <= 0 || sourceScale > 1) throw "Motor-space source time scale must be in (0,1]";
+      || sourceScale <= 0 || sourceScale > 1) {
+      throw "Motor-space source time scale must be in (0,1]";
+    }
     var bounds = progressBounds(start, goal, velocity, acceleration, jerk), delta = bounds.delta;
     if (!bounds.moving) return Trajectory.fromPositionSamples([0.0, 0.01], [start, start]);
     var speed = bounds.velocity * sourceScale, accel = (bounds.acceleration * sourceScale) * sourceScale;
@@ -280,7 +322,7 @@ class MotorSpaceConstraints {
     defer progress.dispose();
     var segments = [for (segment in progress.segments()) {
       timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
-      coefficients: [for (i in 0...start.length)[for (p in 0...segment.coefficients[0].length)(p
+      coefficients: [for (i in 0...start.length) [for (p in 0...segment.coefficients[0].length)(p
         == 0 ? start[i] : 0.0) + delta[i] * segment.coefficients[0][p]]]
     }];
     var result = Trajectory.fromSegments(segments);
@@ -326,8 +368,10 @@ class MotorSpaceConstraints {
     for (i in 0...rows.length) {
       var a = accelerations[i], j = jerks[i];
       if (limits.maxJerk.length > 0
-        && (a == null || j == null)) throw 'Affine timing motor row $i needs stated acceleration and jerk limits';
-      rowAccelerations.push(a == null ? 1e12 : a);
+        && (a == null || j == null)) {
+        throw 'Affine timing motor row $i needs stated acceleration and jerk limits';
+      }
+      rowAccelerations.push(a ?? 1e12);
       if (j != null) rowJerks.push(j);
     }
     return {
@@ -352,7 +396,7 @@ class MotorSpaceConstraints {
     if (rows.length == 0) return;
     var motors = Trajectory.fromSegments([for (segment in trajectory.segments()) {
       timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
-      coefficients: [for (row in rows)[for (power in 0...segment.coefficients[0].length) dot(row,
+      coefficients: [for (row in rows) [for (power in 0...segment.coefficients[0].length) dot(row,
         [for (joint in segment.coefficients) joint[power]])]]
     }]);
     defer motors.dispose();

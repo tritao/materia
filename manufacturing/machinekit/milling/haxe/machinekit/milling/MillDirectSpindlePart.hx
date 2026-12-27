@@ -35,15 +35,19 @@ class MillDirectSpindlePart extends MachineComponent {
       default: "Reserved rotary-union envelope for through-spindle coolant — not fitted";
     }, role == "adapter" || role == "cylinder" ? "aluminium 6061" : "steel", false, v);
     addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
-    if (role == "cylinder") addPort({
-      name: "releaseAir",
-      kind: Pneumatic,
-      role: Consumer,
-      iface: Unspecified,
-      required: false
-    });
-    if (role == "union") addPort({name: "coolant", kind: Hydraulic, role: Passive, iface: Unspecified,
-      required: false});
+    if (role == "cylinder") {
+      addPort({
+        name: "releaseAir",
+        kind: Pneumatic,
+        role: Consumer,
+        iface: Unspecified,
+        required: false
+      });
+    }
+    if (role == "union") {
+      addPort({name: "coolant", kind: Hydraulic, role: Passive, iface: Unspecified,
+        required: false});
+    }
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
@@ -65,16 +69,19 @@ class MillDirectSpindlePart extends MachineComponent {
           b.label(b.cylinderZ(D.COUPLING_RADIUS + 1.5, top - 1, D.FACE + 1), "Coupling bore"),
           b.label(b.cylinderZ(114.3 / 2 + 0.25, D.FACE - 4.5, D.FACE + 1), "Motor pilot")
         ];
-        for (k => p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]])
+        for (k => p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) {
           cuts.push(b.label(b.cylinderZ(2.75, Bt30Cartridge.REAR - 1, D.ADAPTER_FLANGE + 1, p[0], p[1]),
             'Cartridge bolt ${k + 1}'));
+        }
         var servoMounting = new MillSpindleServo().mounting();
         if (servoMounting == null) throw "MillSpindleServo has no mounting flange";
         for (k => p in servoMounting.holes)
           cuts.push(b.label(b.cylinderZ(5.1, top - 1, D.FACE + 1, p.x, p.y), 'Motor bolt ${k + 1}'));
         // Clamp-screw windows either side of the coupling.
-        for (side in [-1, 1]) cuts.push(b.label(b.boxBetween(-30, 30, side * 50 - 15, side * 50 + 15,
-          D.COUPLING_BOTTOM + 10, D.COUPLING_TOP - 10), side < 0 ? "Front window" : "Rear window"));
+        for (side in [-1, 1]) {
+          cuts.push(b.label(b.boxBetween(-30, 30, side * 50 - 15, side * 50 + 15,
+            D.COUPLING_BOTTOM + 10, D.COUPLING_TOP - 10), side < 0 ? "Front window" : "Rear window"));
+        }
         var housing = b.unionAll([
           ring(b, 55, 35, Bt30Cartridge.REAR, D.ADAPTER_FLANGE, "Cartridge flange"),
           ring(b, 55, 45, D.ADAPTER_FLANGE - 1, top + 1, "Collar"),

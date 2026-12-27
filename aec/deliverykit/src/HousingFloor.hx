@@ -38,8 +38,9 @@ class HousingFloor {
       for (item in parts) {
         final path = item.part.path;
         if (path.length != 4 || item.thickness() != parts[0].thickness()
-          || item.course.layer.material != parts[0].course.layer.material)
+          || item.course.layer.material != parts[0].course.layer.material) {
           return Err("Expected rectangular rooms with one floor insulation specification");
+        }
         var x0 = 1.0 * path[0].x, y0 = 1.0 * path[0].y, x1 = x0, y1 = y0;
         for (v in path) {
           x0 = Math.min(x0, v.x);
@@ -50,12 +51,14 @@ class HousingFloor {
         if (Math.abs((x1 - x0) * (y1 - y0) - item.area()) > 1e-4) return Err("Non-rectangular floor " + item.id());
         final blanks:Array<WallBoardBlank> = [];
         final dx = axis == "X" ? 1200 : 600, dy = axis == "X" ? 600 : 1200;
-        for (i in 0...Math.ceil((x1 - x0) / dx)) for (j in 0...Math.ceil((y1 - y0) / dy)) {
-          final x = x0 + i * dx, y = y0 + j * dy;
-          final w = Math.min(x1 - x, dx), h = Math.min(y1 - y, dy);
-          final p = new WallBoardBlank('${item.id()},$x,$y', axis == "X" ? w : h, axis == "X" ? h : w, w * h);
-          blanks.push(p);
-          all.push(p);
+        for (i in 0...Math.ceil((x1 - x0) / dx)) {
+          for (j in 0...Math.ceil((y1 - y0) / dy)) {
+            final x = x0 + i * dx, y = y0 + j * dy;
+            final w = Math.min(x1 - x, dx), h = Math.min(y1 - y, dy);
+            final p = new WallBoardBlank('${item.id()},$x,$y', axis == "X" ? w : h, axis == "X" ? h : w, w * h);
+            blanks.push(p);
+            all.push(p);
+          }
         }
         _ = try emit(blanks, "separate", item.id());
       }

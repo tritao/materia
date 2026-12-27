@@ -6,7 +6,7 @@ class HobberTools {
 
   public static function main():Void {
     var args = std.process.Environment.arguments();
-    if (args.length > 0 && EXPORTERS.indexOf(args[0]) >= 0) {
+    if (args.length > 0 && EXPORTERS.contains(args[0])) {
       var rest = args.slice(1);
       switch args[0] {
         case "fem":

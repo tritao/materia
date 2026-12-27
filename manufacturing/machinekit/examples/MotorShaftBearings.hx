@@ -16,9 +16,9 @@ import machinekit.standard.SocketHeadCapScrew;
  * exercising `SteppedShaft`'s keyway and groove machining.
  */
 class MotorShaftBearings {
-  public static inline var PLATE_THICKNESS:Float = 6;
-  public static inline var SHAFT_LENGTH:Float = 60;
-  public static inline var COLLAR_LENGTH:Float = 51.5;
+  public static inline final PLATE_THICKNESS:Float = 6;
+  public static inline final SHAFT_LENGTH:Float = 60;
+  public static inline final COLLAR_LENGTH:Float = 51.5;
 
   public final motor = NemaStepper.frame(17);
   public final plate:MotorPlate;

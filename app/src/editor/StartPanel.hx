@@ -31,27 +31,29 @@ import haxeon.ui.widgets.text.Text;
 /** Start page dock panel: new document shortcuts, recent files, and bundled examples. */
 class StartPanel {
   /** The width of a card with a picture: an example or a recent file. */
-  static inline var CARD_WIDTH:Float = 250.0;
+  static inline final CARD_WIDTH:Float = 250.0;
 
   /** The width of a card that starts something new, where the pane has room for it. */
-  static inline var ACTION_CARD_WIDTH:Float = 210.0;
+  static inline final ACTION_CARD_WIDTH:Float = 210.0;
 
   /** The least width of such a card, which its button still fits: narrower panes put fewer cards on a row. */
-  static inline var MIN_ACTION_CARD_WIDTH:Float = 150.0;
+  static inline final MIN_ACTION_CARD_WIDTH:Float = 150.0;
 
   /** The space between cards. */
-  static inline var CARD_GAP:Float = 10.0;
+  static inline final CARD_GAP:Float = 10.0;
 
   /** Opening is allowed only while nothing loads and the document is not blocked. */
-  public static function build(app:ReferenceEditorApp, context:BuildContext, width:Float = 1000.0):View {
+  public static function build(app:ReferenceEditorApp, _context:BuildContext, width:Float = 1000.0):View {
     var tokens = app.appearance.theme.tokens;
     var interactive = app.startLoading == null && !app.documents.blocked();
     var rows:Array<Keyed> = [new Keyed("title",
       new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(Length.px(22.0))))];
     var loading = app.startLoading;
     if (loading != null) rows.push(new Keyed("loading", loadingRow(app, loading)));
-    else if (app.startFailure != null) rows.push(new Keyed("failure",
-      new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
+    else if (app.startFailure != null) {
+      rows.push(new Keyed("failure",
+        new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
+    }
 
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
@@ -135,21 +137,29 @@ class StartPanel {
       if (category == "All") continue;
       var categoryFamilies = [for (family in families) if (family.category == category) family];
       if (categoryFamilies.length == 0) continue;
-      if (browser.category == "All") rows.push(new Keyed("category-heading:" + category,
-        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(Length.px(18.0)))));
+      if (browser.category == "All") {
+        rows.push(new Keyed("category-heading:" + category,
+          new Text(category, null, tokens.textPrimary, TextStyleOverride.text(Length.px(18.0)))));
+      }
       var singles:Array<Keyed> = [];
       var groupedFamilies:Array<ExampleFamily> = [];
       for (family in categoryFamilies) {
         var grouped = false;
-        for (original in allFamilies) if (original.id == family.id) grouped = original.examples.length > 1;
-        if (grouped) groupedFamilies.push(family);
+        for (original in allFamilies) {
+          if (original.id == family.id) grouped = original.examples.length > 1;
+        }
+        if (grouped) {
+          groupedFamilies.push(family);
+        }
         else {
           var entry = family.examples[0];
           singles.push(new Keyed(entry.id, exampleCard(app, family, entry, cardWidth, false, interactive)));
         }
       }
-      if (singles.length > 0) rows.push(new Keyed("singles:" + category,
-        cardGrid(singles, columns)));
+      if (singles.length > 0) {
+        rows.push(new Keyed("singles:" + category,
+          cardGrid(singles, columns)));
+      }
       for (family in groupedFamilies) {
         rows.push(new Keyed("family-heading:" + family.id,
           new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(Length.px(14.0)))));
@@ -165,11 +175,13 @@ class StartPanel {
         null,
         tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))));
-      if (available.length > 0) rows.push(new Keyed("clear", new Button("Clear filters", null, () -> {
-        browser.search("");
-        browser.selectCategory("All");
-        app.invalidateView();
-      })));
+      if (available.length > 0) {
+        rows.push(new Keyed("clear", new Button("Clear filters", null, () -> {
+          browser.search("");
+          browser.selectCategory("All");
+          app.invalidateView();
+        })));
+      }
     }
 
     var showAtStartup = app.preferences.showStartPage;
@@ -270,7 +282,7 @@ class StartPanel {
   /** A recent file: with its picture when saving it left one, otherwise a plain card. */
   static function recentCard(app:ReferenceEditorApp, path:String, width:Float, enabled:Bool):View {
     var name = std.fs.Path.of(path).name(), parent = std.fs.Path.of(path).parent();
-    var lines = [shorten(parent == null ? "" : parent.toString(), 34)];
+    var lines = [shorten(parent?.toString() ?? "", 34)];
     var open = () -> app.requestOpenPath(path);
     var image = app.thumbnails.load(path);
     if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open, width);
@@ -292,7 +304,7 @@ class StartPanel {
       details:Array<Keyed>,
       width:Float,
       enabled:Bool,
-      onClick:Void->Void,
+      onClick:() -> Void,
       accessibleName:String):View {
     var detailsStyle = new LayoutStyle {
       childGap = 4.0,
@@ -394,8 +406,10 @@ class StartPanel {
     var secondary = app.appearance.theme.tokens.textSecondary;
     var result:Array<Keyed> = [for (index in 0...lines.length) new Keyed("line:" + index,
       new Text(lines[index], null, secondary, TextStyleOverride.text(Length.px(12.0))))];
-    if (tag != null) result.push(new Keyed("tag",
-      new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(Length.px(11.0)))));
+    if (tag != null) {
+      result.push(new Keyed("tag",
+        new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(Length.px(11.0)))));
+    }
     return result;
   }
 
@@ -405,7 +419,7 @@ class StartPanel {
       lines:Array<String>,
       tag:Null<String>,
       enabled:Bool,
-      onClick:Void->Void,
+      onClick:() -> Void,
       width:Float):View {
     var button = new Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, tag));

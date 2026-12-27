@@ -27,16 +27,16 @@ class HobbingStock implements std.Disposable {
   public private(set) var report:String = "Cutting";
   final centerMetres:Array<Float>;
   final config:SceneArtifactHobbing;
-  final initialBand:nativekit.scene.GeometryData;
-  final cupBody:Null<nativekit.scene.GeometryData>;
-  var displayedBand:nativekit.scene.GeometryData;
+  final initialBand:GeometryData;
+  final cupBody:Null<GeometryData>;
+  var displayedBand:GeometryData;
   final blankGeometry:GeometryData;
   var cutGeometry:Null<GeometryData>;
   var presented = false;
   public private(set) var displayMeshUpdates = 0;
   var lastBlank = false;
   var previewPasses = -1;
-  var lastPreviewTime = -1e30;
+  var lastPreviewTime = Math.NEGATIVE_INFINITY;
   var finalPreview = false;
   var disposed = false;
   var lastMaster:Null<Float> = null;
@@ -66,10 +66,12 @@ class HobbingStock implements std.Disposable {
     initialBand = buildRingGeometry(stock.contour(), stock, centerMetres);
     displayedBand = initialBand;
     var height = config.cupLength, thickness = config.cupEndThickness;
-    if (height == null) cupBody = null;
+    if (height == null) {
+      cupBody = null;
+    }
     else {
       if (height == null) throw "Invalid cup body dimensions";
-      var cupHeight:Float = height, end:Float = thickness == null ? 2 : thickness;
+      var cupHeight:Float = height, end:Float = thickness ?? 2;
       if (!Math.isFinite(cupHeight) || end <= 0 || cupHeight <= config.width + end) throw "Invalid cup body dimensions";
       cupBody = HobbingCupDisplay.body(stock.grid.radiusMin,
         spec.rootRadius(),
@@ -94,7 +96,9 @@ class HobbingStock implements std.Disposable {
       if (previous != null && axes.b < previous - 1e-8 && axes.x > stock.grid.radiusMax + config.outside / 2) {
         stream.finish();
         streamStopped = true;
-      } else stream.push(time, axes);
+      } else {
+        stream.push(time, axes);
+      }
       lastMaster = axes.b;
     }
     maxBytes = Math.max(maxBytes, stock.bytes() + forces.retainedBytes());
@@ -114,8 +118,10 @@ class HobbingStock implements std.Disposable {
       var diagnostic = config.tolerance >= 0.001;
       var inspection:Null<GearInspection> = diagnostic ? new GearInspection(spec, spec.pitchRadius()) : null;
       measurement = GearMeasurement.fromRings(stock, spec, inspection);
-      if (diagnostic) measurement.warnings
-        .push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
+      if (diagnostic) {
+        measurement.warnings
+          .push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
+      }
     } catch (e:Exception) {
       measurementFailure = '$e';
     }
@@ -128,15 +134,21 @@ class HobbingStock implements std.Disposable {
       + '${Math.round(forces.maxPower)} W; B ${forces.maxHobTorque.roundTo(3)} Nm; '
       + 'C bound ${forces.maxTableTorqueBound.roundTo(3)} Nm\n'
       + forces.material.basis + '; effective edge width 1 mm assumed; overlap summed, instantaneous peaks unresolved';
-    if (m == null) report += '\nInspection incomplete: ' + measurementFailure;
+    if (m == null) {
+      report += '\nInspection incomplete: ' + measurementFailure;
+    }
     else {
       report +=
         '\nCandidate grade ${m.overallGrade==null?"worse than 11 / incomplete":("" + m.overallGrade)}; ISO class ${m.isoClass==null?"not qualified":("" + m.isoClass)}\n'
         + m.warnings.concat(m.extrapolation).join("\n");
       for (trace in m.profiles.slice(0,
-        2)) report += '\nProfile tooth ${trace.tooth} flank ${trace.flank} [um]: ' + traceText(trace);
+        2)) {
+        report += '\nProfile tooth ${trace.tooth} flank ${trace.flank} [um]: ' + traceText(trace);
+      }
       for (trace in m.helices.slice(0,
-        2)) report += '\nLead tooth ${trace.tooth} flank ${trace.flank} [um]: ' + traceText(trace);
+        2)) {
+        report += '\nLead tooth ${trace.tooth} flank ${trace.flank} [um]: ' + traceText(trace);
+      }
     }
   }
   static function traceText(trace:GearTrace):String {
@@ -165,12 +177,14 @@ class HobbingStock implements std.Disposable {
     if (presented && lastBlank == blank && (blank || mesh == null)) return null;
     presented = true;
     lastBlank = blank;
-    if (!blank && cutGeometry == null) cutGeometry = cupBody == null
-      ? displayedBand : HobbingCupDisplay.combine(displayedBand,
-      cupBody,
-      centerMetres,
-      spec.rootRadius(),
-      config.width);
+    if (!blank && cutGeometry == null) {
+      cutGeometry = cupBody == null
+        ? displayedBand : HobbingCupDisplay.combine(displayedBand,
+        cupBody,
+        centerMetres,
+        spec.rootRadius(),
+        config.width);
+    }
     displayMeshUpdates++;
     return blank ? blankGeometry : cutGeometry;
   }
@@ -180,8 +194,12 @@ class HobbingStock implements std.Disposable {
       stock:RingStock,
       centerMetres:Array<Float>):GeometryData {
     var positions = Bytes.alloc(mesh.vertexCount * 12);
-    for (i in 0...mesh.vertexCount) for (axis in 0...3) positions.setFloat(i * 12 + axis * 4,
-      LengthUnit.mmToMetres(mesh.positions.getFloat(i * 12 + axis * 4)) - centerMetres[axis]);
+    for (i in 0...mesh.vertexCount) {
+      for (axis in 0...3) {
+        positions.setFloat(i * 12 + axis * 4,
+          LengthUnit.mmToMetres(mesh.positions.getFloat(i * 12 + axis * 4)) - centerMetres[axis]);
+      }
+    }
     var g = new GeometryData();
     g.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);

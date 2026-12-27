@@ -42,7 +42,7 @@ class VisibilityPanel implements TreeViewModel {
       width:Float,
       height:Float,
       enabled:Bool,
-      dismiss:Void->Void):View {
+      dismiss:() -> Void):View {
     var body = new LayoutStyle {
       width = LayoutAxis.fixed(Math.min(340, Math.max(200, width - 16))),
       childGap = 6,

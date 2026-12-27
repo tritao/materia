@@ -29,8 +29,8 @@ class HobberMountingHoles {
         toInsert,
         [for (connector in placed.rail.mountingConnectors()) connector.name],
         placed.rail.mountingThread(),
-        clearance == null ? null : clearance.diameter,
-        clearance == null ? null : clearance.reference,
+        clearance?.diameter,
+        clearance?.reference,
         [BeforeCasting, TransferAfterCasting],
         {
           placementOffsetMm: Unresolved("RM0 insert placement offset"),
@@ -49,38 +49,50 @@ class HobberMountingHoles {
         part: addFixture(skeleton, row.id, part)
       };
     }
-    if (kind == "column") for (placed in skeleton.rails(kind, rows)) for (index in 0...result.length)
-      if (result[index].id == placed.insertId) {
-      var row = result[index];
-      result[index] = {
-        id: row.id,
-        purpose: row.purpose,
-        pose: row.pose,
-        openings: row.openings,
-        part: addBellowsHoles(skeleton, row, placed.contact.y < 0 ? -1 : 1)
-      };
+    if (kind == "column") {
+      for (placed in skeleton.rails(kind, rows)) {
+        for (index in 0...result.length) {
+          if (result[index].id == placed.insertId) {
+            var row = result[index];
+            result[index] = {
+              id: row.id,
+              purpose: row.purpose,
+              pose: row.pose,
+              openings: row.openings,
+              part: addBellowsHoles(skeleton, row, placed.contact.y < 0 ? -1 : 1)
+            };
+          }
+        }
+      }
     }
     // The drive pad bar's screws: the pad declares its pattern (`HobberPadBolts`), the cast insert under it is tapped to suit.
-    for (index in 0...result.length) if (result[index].id == "driveSeat") {
-      var row = result[index];
-      result[index] = {
-        id: row.id,
-        purpose: row.purpose,
-        pose: row.pose,
-        openings: row.openings,
-        part: addPadHoles(skeleton, kind, row)
-      };
+    for (index in 0...result.length) {
+      if (result[index].id == "driveSeat") {
+        var row = result[index];
+        result[index] = {
+          id: row.id,
+          purpose: row.purpose,
+          pose: row.pose,
+          openings: row.openings,
+          part: addPadHoles(skeleton, kind, row)
+        };
+      }
     }
-    if (kind == "column") for (pad in skeleton.columnSolePads())
-      for (index in 0...result.length) if (result[index].id == pad.id) {
-      var row = result[index];
-      result[index] = {
-        id: row.id,
-        purpose: row.purpose,
-        pose: row.pose,
-        openings: row.openings,
-        part: addSoleHoles(skeleton, row, pad)
-      };
+    if (kind == "column") {
+      for (pad in skeleton.columnSolePads()) {
+        for (index in 0...result.length) {
+          if (result[index].id == pad.id) {
+            var row = result[index];
+            result[index] = {
+              id: row.id,
+              purpose: row.purpose,
+              pose: row.pose,
+              openings: row.openings,
+              part: addSoleHoles(skeleton, row, pad)
+            };
+          }
+        }
+      }
     }
     return result;
   }
@@ -231,27 +243,29 @@ class HobberMountingHoles {
         }
       }
     }
-    if (kind == "bed") for (face in HobberChipCover.insertReceivers(skeleton)) {
-      var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
-      var q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0),
-        h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      spec.holes.push({
-        id: face.id,
-        frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
-        diameter: h.diameter,
-        depth: h.depth,
-        extent: h.extent,
-        thread: h.thread,
-        tapDrill: h.tapDrill,
-        threadDepth: h.threadDepth,
-        clearanceDiameter: h.clearanceDiameter,
-        counterbore: h.counterbore,
-        relief: h.relief,
-        limits: h.limits
-      });
-      switch spec.origin {
-        case Fabricated(m): m.holeRoutes.push({holeId: face.id, route: BeforeCasting});
-        case _: throw "Guard needs made insert";
+    if (kind == "bed") {
+      for (face in HobberChipCover.insertReceivers(skeleton)) {
+        var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
+        var q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0),
+          h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+        spec.holes.push({
+          id: face.id,
+          frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
+        switch spec.origin {
+          case Fabricated(m): m.holeRoutes.push({holeId: face.id, route: BeforeCasting});
+          case _: throw "Guard needs made insert";
+        }
       }
     }
     return new CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
@@ -263,8 +277,12 @@ class HobberMountingHoles {
     var spec = part.insertSpec(), stations = [for (hole in spec.holes) hole.frame.y];
     std.Comparison.sort(stations);
     var gaps:Array<Float> = [];
-    for (index in 1...stations.length) if (stations[index] - stations[index - 1]
-      > 1e-7) gaps.push((stations[index] + stations[index - 1]) / 2);
+    for (index in 1...stations.length) {
+      if (stations[index] - stations[index - 1]
+        > 1e-7) {
+        gaps.push((stations[index] + stations[index - 1]) / 2);
+      }
+    }
     gaps.sort((a, b) -> {
       var distance = std.Comparison.compare(Math.abs(a), Math.abs(b));
       return distance == 0 ? std.Comparison.compare(a, b) : distance;

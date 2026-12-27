@@ -73,9 +73,9 @@ class PlanDiagnostic {
 
   /** Plain-sentence description; `line` is the source line of the op when the caller knows it, else 0. */
   public function describe(line:Int = 0):String {
-    var where = (line > 0 ? 'line $line, ' : '') + 'op $opIndex' + (pathDistance
+    final where = (line > 0 ? 'line $line, ' : '') + 'op $opIndex' + (pathDistance
       >= 0.0 ? ' at ${round(pathDistance * 1000.0)} mm' : '') + ' (${round(timeSeconds)} s into the plan)';
-    var description = switch kind {
+    final description = switch kind {
       case GearSpeed:
         '$where: electronic gear axis $axis needs ${round(value)} joint units/s against ${round(limit)} joint units/s permitted';
       case Accuracy:
@@ -120,12 +120,14 @@ class PlanSlip {
   /** The distance lost by plan time `time`: nothing before the first loss, the total after the last. */
   public function lostAt(time:Float):Float {
     if (times.length == 0 || time <= times[0]) return 0.0;
-    var last = times.length - 1;
+    final last = times.length - 1;
     if (time >= times[last]) return lost[last];
-    for (index in 1...times.length) if (time <= times[index]) {
-      var span = times[index] - times[index - 1];
-      return span
-        > 0.0 ? lost[index - 1] + (time - times[index - 1]) / span * (lost[index] - lost[index - 1]) : lost[index];
+    for (index in 1...times.length) {
+      if (time <= times[index]) {
+        final span = times[index] - times[index - 1];
+        return span
+          > 0.0 ? lost[index - 1] + (time - times[index - 1]) / span * (lost[index] - lost[index - 1]) : lost[index];
+      }
     }
     return lost[last];
   }
@@ -154,7 +156,7 @@ class PlanCheckResult {
       worstDeviation:Float,
       worstAxis:String,
       ?slips:Array<PlanSlip>) {
-    this.slips = slips == null ? [] : slips;
+    this.slips = slips ?? [];
     this.diagnostics = diagnostics;
     this.worstTorqueRatio = worstTorqueRatio;
     this.worstMotor = worstMotor;
@@ -166,13 +168,15 @@ class PlanCheckResult {
   public function locate(times:Array<Float>, distances:Array<Float>):Void {
     if (times.length < 2 || times.length != distances.length) return;
     for (diagnostic in diagnostics) {
-      var time = diagnostic.timeSeconds;
+      final time = diagnostic.timeSeconds;
       var found = distances[distances.length - 1];
-      for (index in 1...times.length) if (time <= times[index]) {
-        var span = times[index] - times[index - 1];
-        var along = span > 0.0 ? (time - times[index - 1]) / span : 0.0;
-        found = distances[index - 1] + along * (distances[index] - distances[index - 1]);
-        break;
+      for (index in 1...times.length) {
+        if (time <= times[index]) {
+          final span = times[index] - times[index - 1];
+          final along = span > 0.0 ? (time - times[index - 1]) / span : 0.0;
+          found = distances[index - 1] + along * (distances[index] - distances[index - 1]);
+          break;
+        }
       }
       diagnostic.pathDistance = found;
     }

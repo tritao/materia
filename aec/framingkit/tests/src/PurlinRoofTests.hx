@@ -11,7 +11,7 @@ final shared = Embed.text("../../examples/housing-z-roof.hxon");
 final change = Embed.text("../../examples/housing-t2-z-roof.hxon");
 
 function stack(file:String, ?overrides:Map<String, String>):Result<Null<DocumentVariant>, String> {
-  final files:Map<String, String> = overrides == null ? [] : overrides.copy();
+  final files:Map<String, String> = overrides?.copy() ?? [];
   if (!files.exists("z-roof.hxon")) files.set("z-roof.hxon", change);
   if (!files.exists("panels.hxon")) files.set("panels.hxon", panels);
   return DocumentVariant.load(file, path -> HouseFiles.read(path, files));
@@ -46,8 +46,9 @@ function rejects(from:String, to:String, reason:String):Void {
     "ceiling_m2",
     "waste_m",
     "electrical_terminals"
-  ])
+  ]) {
     Expect.that(Math.abs(after.get(key) - before.get(key)) < 1e-6, '$key differed');
+  }
   Expect.equal(after.get("roof_kg"), 0.0);
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final beforeCost = new HousingCost(before, prices);
@@ -59,16 +60,18 @@ function rejects(from:String, to:String, reason:String):Void {
 @:test function purlinsRestOnWallsAndBeams():Void {
   final steel = PurlinRoof.resolve(house().unwrap().building)[0];
   Expect.that(Math.abs(steel.bay - 3600) < 1e-6);
-  function count(role:String):Int return steel.parts.filter(p -> p.role == role).length;
+  function count(role:String):Int return steel.parts.count(p -> p.role == role);
   // The south eave line stops at both beam ends. The other five lines are whole.
   Expect.equal(count("purlin"), 8);
   Expect.equal(count("girder"), 2);
   // Two posts on each beam and one on each wall. The ridge lines share theirs.
   Expect.equal(count("post"), 6);
-  for (p in steel.parts) if (p.role == "girder" || p.role == "post") {
-    // Beams stand on the 3000 mm wall head. Posts stand there or on a beam.
-    Expect.that(p.origin.z == 3000 || (p.role == "post" && p.origin.z == 3160));
-    if (p.role == "post") Expect.that(p.origin.y >= -50 && (p.origin.z == 3000 || p.origin.y + 160 <= 4300));
+  for (p in steel.parts) {
+    if (p.role == "girder" || p.role == "post") {
+      // Beams stand on the 3000 mm wall head. Posts stand there or on a beam.
+      Expect.that(p.origin.z == 3000 || (p.role == "post" && p.origin.z == 3160));
+      if (p.role == "post") Expect.that(p.origin.y >= -50 && (p.origin.z == 3000 || p.origin.y + 160 <= 4300));
+    }
   }
   // Beam ends stay below the panel, whose underside is one purlin depth above the roof plane.
   final beam = steel.parts.find(p -> p.role == "girder") ?? throw new Exception("Missing beam");
@@ -81,7 +84,7 @@ function rejects(from:String, to:String, reason:String):Void {
   final plan = house().unwrap().setLength("a2", "width", 3500).unwrap();
   final steel = PurlinRoof.resolve(plan.building)[0];
   Expect.equal([for (p in steel.parts) if (p.role == "girder") p.origin.x].join(" "), "3500 7100");
-  Expect.equal(steel.parts.filter(p -> p.role == "carrier" && p.id.endsWith("/1")).length, 6);
+  Expect.equal(steel.parts.count(p -> p.role == "carrier" && p.id.endsWith("/1")), 6);
   final clashes =
     [for (c in archkit.ServiceReview.clashes(plan).unwrap()) '${c.run}[${c.segment}]:${c.other}'].join("; ");
   Expect.equal(clashes, "");
@@ -91,7 +94,7 @@ function rejects(from:String, to:String, reason:String):Void {
   final plan = HouseFiles.load("housing-t1-z-roof.hxon");
   Expect.equal(plan.label, "Casa Pátio T1 · Z purlin roof");
   final steel = PurlinRoof.resolve(plan.building)[0];
-  function count(role:String):Int return steel.parts.filter(p -> p.role == role).length;
+  function count(role:String):Int return steel.parts.count(p -> p.role == role);
   Expect.equal(count("girder"), 1);
   Expect.equal(count("post"), 3);
   Expect.that(Math.abs(steel.bay - 3600) < 1e-6);

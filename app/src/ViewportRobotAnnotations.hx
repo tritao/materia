@@ -61,9 +61,9 @@ class ViewportRobotAnnotations {
       ];
       // A mount exists before its first observation; use measured link poses to
       // place configured mounts without synthesizing a measurement.
-      if (authored != null)
-        for (definition in authored)
-          if (definition.id == robot.id)
+      if (authored != null) {
+        for (definition in authored) {
+          if (definition.id == robot.id) {
             for (sensor in definition.sensors) {
               var found = false;
               for (i in 0...sensors.length) {
@@ -86,6 +86,9 @@ class ViewportRobotAnnotations {
               if (!found)
                 sensors.push(sensor);
             }
+          }
+        }
+      }
       result.push({
         id: robot.id,
         position: robot.position,
@@ -105,47 +108,56 @@ class ViewportRobotAnnotations {
       ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
       metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
     var result:Array<ViewportRobotAnnotation> = [];
-    var robots = try configuration.robotModels() catch (_:Exception)[];
-    for (robot in robots) try {
-      var model = RobotKinematics.compile(robot.model);
-      var state = new KinematicState(model);
-      if (assembly != null) for (dof in 0...model.dofCount()) {
-        var joint = robot.model.joints[model.dofJoint[dof]];
-        for (coordinate in assembly.jointCoordinates) if (coordinate.joint == joint.id)
-          state.q[dof] = coordinate.value * (joint.type == robotkit.model.JointType.Prismatic ? metresPerUnit : 1.0);
-      }
-      var base = Transform3.fromArrays(robot.position, robot.rotation);
-      for (body in 0...model.bodyCount())
-        if (model.bodyParentJoint[body] < 0)
-          state.setRootPose(body, base);
-      var snapshot = KinematicSnapshot.of(state);
-      var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
-        var pose = snapshot.bodyPose(body);
-        {
-          id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
-        };
-      }];
-      result.push({
-        id: robot.id,
-        position: robot.position,
-        rotation: robot.rotation,
-        links: links,
-        sensors: [
-          for (sensor in robot.model.sensors)
-            {
-              id: sensor.id,
-              kind: sensor.kind,
-              linkId: sensor.frame == null ? "" : sensor.frame.link.id,
-              position: sensor.frame == null ? [0.0, 0.0, 0.0] : sensor.frame.position.copy(),
-              rotation: mountRotation(sensor),
-              startAngle: sensor.startAngleRadians,
-              fieldOfView: sensor.fieldOfViewRadians,
-              reading: null
+    var robots = try configuration.robotModels() catch (_:Exception) [];
+    for (robot in robots) {
+      try {
+        var model = RobotKinematics.compile(robot.model);
+        var state = new KinematicState(model);
+        if (assembly != null) {
+          for (dof in 0...model.dofCount()) {
+            var joint = robot.model.joints[model.dofJoint[dof]];
+            for (coordinate in assembly.jointCoordinates) {
+              if (coordinate.joint == joint.id) {
+                state.q[dof] = coordinate.value * (joint.type == robotkit.model.JointType.Prismatic
+                  ? metresPerUnit : 1.0);
+              }
             }
-        ]
-      });
-    } catch (_:Exception) {
-      // Skip incomplete or invalid robot assembly definitions in viewport annotations.
+          }
+        }
+        var base = Transform3.fromArrays(robot.position, robot.rotation);
+        for (body in 0...model.bodyCount()) {
+          if (model.bodyParentJoint[body] < 0)
+            state.setRootPose(body, base);
+        }
+        var snapshot = KinematicSnapshot.of(state);
+        var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
+          var pose = snapshot.bodyPose(body);
+          {
+            id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
+          };
+        }];
+        result.push({
+          id: robot.id,
+          position: robot.position,
+          rotation: robot.rotation,
+          links: links,
+          sensors: [
+            for (sensor in robot.model.sensors)
+              {
+                id: sensor.id,
+                kind: sensor.kind,
+                linkId: sensor.frame?.link?.id ?? "",
+                position: sensor.frame?.position?.copy() ?? [0.0, 0.0, 0.0],
+                rotation: mountRotation(sensor),
+                startAngle: sensor.startAngleRadians,
+                fieldOfView: sensor.fieldOfViewRadians,
+                reading: null
+              }
+          ]
+        });
+      } catch (_:Exception) {
+        // Skip incomplete or invalid robot assembly definitions in viewport annotations.
+      }
     }
     return result;
   }
@@ -153,6 +165,6 @@ class ViewportRobotAnnotations {
   static function mountRotation(sensor:robotkit.model.Sensor):Array<Float> {
     var frame = sensor.frame;
     var unit = frame == null ? null : SensorConfiguration.unitRotation(frame.rotation);
-    return unit == null ? [0.0, 0.0, 0.0, 1.0] : unit;
+    return unit ?? [0.0, 0.0, 0.0, 1.0];
   }
 }

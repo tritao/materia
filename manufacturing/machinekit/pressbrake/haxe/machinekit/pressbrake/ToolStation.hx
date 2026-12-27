@@ -20,9 +20,13 @@ class ToolStation {
 
   public function new(id:String, punches:ToolRow, dies:ToolRow, offset:Float) {
     if (id == null
-      || id == "" || punches == null || dies == null) throw "Tool station needs an identity and both rows";
+      || id == "" || punches == null || dies == null) {
+      throw "Tool station needs an identity and both rows";
+    }
     if (!ToolProfiles.isPunch(punches.profile)
-      || ToolProfiles.isPunch(dies.profile)) throw 'Tool station "$id" needs a punch row above a die row';
+      || ToolProfiles.isPunch(dies.profile)) {
+      throw 'Tool station "$id" needs a punch row above a die row';
+    }
     if (!Math.isFinite(offset) || offset < 0) throw 'Tool station "$id" needs a nonnegative bed offset';
     this.id = id;
     this.punches = punches;
@@ -31,7 +35,7 @@ class ToolStation {
     if (!Math.isFinite(end)) throw 'Tool station "$id" exceeds the finite bed range';
   }
 
-  /** Punch material length; die material length remains available from the die row. */
+  /* Punch material length; die material length remains available from the die row. */
 
   /** Derive contact dimensions from the installed parts whenever a process is rebuilt. */
   public function processTooling():ProcessTooling {

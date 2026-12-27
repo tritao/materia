@@ -3,14 +3,14 @@ package cadkit.sketch.edit;
 import cadkit.parametric.ExpressionValue;
 
 /**
-	The editing flow of the heads-up display: which field has focus, what has been typed, and what Tab and Enter do.
-	Tab accepts what was typed in the focused field (it is then locked: the cursor no longer moves it) and moves on to the
-	next, wrapping round; Enter accepts it and finishes the gesture; Escape (through the editor) abandons all of it.
-	A typed value that is not understood stays in its field with the reason, and focus stays too.
-*/
+  The editing flow of the heads-up display: which field has focus, what has been typed, and what Tab and Enter do.
+  Tab accepts what was typed in the focused field (it is then locked: the cursor no longer moves it) and moves on to the
+  next, wrapping round; Enter accepts it and finishes the gesture; Escape (through the editor) abandons all of it.
+  A typed value that is not understood stays in its field with the reason, and focus stays too.
+ */
 class SketchHud {
   /** Resolves a named parameter for typed expressions; null when there are none. */
-  public var resolve:Null<String->Null<ExpressionValue>> = null;
+  public var resolve:Null<(String) -> Null<ExpressionValue>> = null;
   private final editor:SketchEditor;
   private var focusIndex:Int = 0;
   private var typedText:Array<String> = [];
@@ -98,17 +98,17 @@ class SketchHud {
 
   /** Whether something is typed or locked: then Enter finishes the gesture with those numbers. */
   public function hasInput():Bool {
-    for (field in fields())
+    for (field in fields()) {
       if (field.locked || field.typed != "")
         return true;
+    }
     return false;
   }
 
   /** Unlocks a field so the cursor moves it again. */
   public function unlock(index:Int):Void {
     var source = tool();
-    if (source != null)
-      source.unlockField(editor, index);
+    source?.unlockField(editor, index);
     if (index < typedText.length)
       typedText[index] = "";
   }

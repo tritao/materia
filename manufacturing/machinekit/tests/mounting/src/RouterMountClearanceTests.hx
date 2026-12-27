@@ -44,33 +44,42 @@ class RouterMountClearanceTests {
         if (side == null || candidate == null || existingMember == null)
           throw "Router mount flag missing side, candidate, or existingMember";
         var key = side + "/" + candidate;
-        if (!candidates.exists(key)) candidates.set(key,
-          blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec
-          .field(materia.casting.CastingRecordCodec.field(bed, "candidateBoxes"),
-          side), candidate)));
+        if (!candidates.exists(key)) {
+          candidates.set(key,
+            blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec
+            .field(materia.casting.CastingRecordCodec.field(bed, "candidateBoxes"),
+            side), candidate)));
+        }
         var component = router.component(existingMember);
         if (!validated.exists(existingMember)) {
           if (!cache.local(component).valid()) throw 'Invalid existing solid $existingMember';
           validated.set(existingMember, true);
         }
-        var minimum = 1e100, maximum = 0.0, governing:Null<{x:Float, y:Float, z:Float}> = null, checked = 0;
-        for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, bedMm / 2.0, bedMm]) for (z in [0.0, 200.0]) {
-          state.setJoint("x", x);
-          state.setJoint("y", y);
-          state.setJoint("z", z);
-          state.forwardKinematics();
-          var placed = cache.posed(component, state.worldPose(existingMember));
-          var target = candidates.get(key), common = placed.intersect(target);
-          var volume = common.volume(), gap = placed.distance(target);
-          common.close();
-          placed.close();
-          checked++;
-          if (!Math.isFinite(volume) || !Math.isFinite(gap)) throw "Non-finite native clearance";
-          if (volume > maximum) {
-            maximum = volume;
-            governing = {x: x, y: y, z: z};
+        var minimum = Math.POSITIVE_INFINITY,
+          maximum = 0.0,
+          governing:Null<{x:Float, y:Float, z:Float}> = null,
+          checked = 0;
+        for (x in [0.0, 800.0, 1600.0]) {
+          for (y in [0.0, bedMm / 2.0, bedMm]) {
+            for (z in [0.0, 200.0]) {
+              state.setJoint("x", x);
+              state.setJoint("y", y);
+              state.setJoint("z", z);
+              state.forwardKinematics();
+              var placed = cache.posed(component, state.worldPose(existingMember));
+              var target = candidates.get(key), common = placed.intersect(target);
+              var volume = common.volume(), gap = placed.distance(target);
+              common.close();
+              placed.close();
+              checked++;
+              if (!Math.isFinite(volume) || !Math.isFinite(gap)) throw "Non-finite native clearance";
+              if (volume > maximum) {
+                maximum = volume;
+                governing = {x: x, y: y, z: z};
+              }
+              minimum = Math.min(minimum, gap);
+            }
           }
-          minimum = Math.min(minimum, gap);
         }
         var result = {
           bedMm: bedMm,

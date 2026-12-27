@@ -33,22 +33,24 @@ class LazyCollisionLadder {
     return new LadderSelection(selected.candidates, selected.cost, -1, 0, null, closest);
   }
   public static function selectWithChecks(problem:CandidateProblem,
-      check:Array<Float>->Null<ClearanceViolation>,
+      check:(Array<Float>) -> Null<ClearanceViolation>,
       rounds:Int = 8,
       ?sweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
       ?coarse:CoarseSearchOptions,
-      ?refinedCheck:LadderSelection->Null<RefinedCollision>,
+      ?refinedCheck:(LadderSelection) -> Null<RefinedCollision>,
       ?stateCost:(Int, LatticeCandidate) -> Float,
       ?entrySweep:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<ClearanceViolation>,
+      ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>,
       ?weights:Array<Float>,
       rollWeight:Float = 0):LadderSelection {
     if (problem == null || check == null
-      || rounds < 1) throw "Lazy collision selection requires a problem, checker and positive round budget";
+      || rounds < 1) {
+      throw "Lazy collision selection requires a problem, checker and positive round budget";
+    }
     var blocked = [for (_ in problem.samples) new Map<LatticeCandidate, Bool>()];
     var edges:Array<BlockedLadderEdge> = [];
     var last:Null<ClearanceViolation> = null, lastSample = -1;
-    var baseCost:(Int, LatticeCandidate) -> Float = stateCost == null ? (_, _) -> 0.0 : stateCost;
+    var baseCost:(Int, LatticeCandidate) -> Float = stateCost ?? ((_, _) -> 0.0);
     for (_ in 0...rounds) {
       var route = StructuredLadder.search(problem,
         weights,
@@ -67,7 +69,9 @@ class LazyCollisionLadder {
           // Exclude every duplicate representation of this blocked physical start.
           for (candidate in problem.samples[0].candidates) {
             var same = true;
-            for (joint in 0...chosen.q.length) if (Math.abs(candidate.q[joint] - chosen.q[joint]) > 1e-7) same = false;
+            for (joint in 0...chosen.q.length) {
+              if (Math.abs(candidate.q[joint] - chosen.q[joint]) > 1e-7) same = false;
+            }
             if (same) blocked[0].set(candidate, true);
           }
           last = entry;
@@ -86,15 +90,17 @@ class LazyCollisionLadder {
         }
       }
       if (rejected) continue;
-      if (sweep != null) for (i in 1...route.candidates.length) {
-        var failure = sweep(route.candidates[i - 1].q, route.candidates[i].q);
-        if (failure != null) {
-          var from = problem.samples[i - 1].candidates.indexOf(route.candidates[i - 1]);
-          var to = problem.samples[i].candidates.indexOf(route.candidates[i]);
-          edges.push(new BlockedLadderEdge(i, from, to));
-          last = failure;
-          lastSample = i;
-          rejected = true;
+      if (sweep != null) {
+        for (i in 1...route.candidates.length) {
+          var failure = sweep(route.candidates[i - 1].q, route.candidates[i].q);
+          if (failure != null) {
+            var from = problem.samples[i - 1].candidates.indexOf(route.candidates[i - 1]);
+            var to = problem.samples[i].candidates.indexOf(route.candidates[i]);
+            edges.push(new BlockedLadderEdge(i, from, to));
+            last = failure;
+            lastSample = i;
+            rejected = true;
+          }
         }
       }
       if (rejected) continue;
@@ -103,11 +109,17 @@ class LazyCollisionLadder {
         if (failure != null) {
           var i = failure.sample;
           if (i < 0 || i >= route.candidates.length
-            || (failure.edge && i == 0)) throw "Refined collision must address a route sample or incoming edge";
-          if (failure.edge) edges.push(new BlockedLadderEdge(i,
-            problem.samples[i - 1].candidates.indexOf(route.candidates[i - 1]),
-            problem.samples[i].candidates.indexOf(route.candidates[i])));
-          else blocked[i].set(route.candidates[i], true);
+            || (failure.edge && i == 0)) {
+            throw "Refined collision must address a route sample or incoming edge";
+          }
+          if (failure.edge) {
+            edges.push(new BlockedLadderEdge(i,
+              problem.samples[i - 1].candidates.indexOf(route.candidates[i - 1]),
+              problem.samples[i].candidates.indexOf(route.candidates[i])));
+          }
+          else {
+            blocked[i].set(route.candidates[i], true);
+          }
           last = failure.failure;
           lastSample = i;
           continue;
@@ -120,7 +132,9 @@ class LazyCollisionLadder {
         if (exit != null) {
           for (candidate in problem.samples[sample].candidates) {
             var same = true;
-            for (joint in 0...chosen.q.length) if (Math.abs(candidate.q[joint] - chosen.q[joint]) > 1e-7) same = false;
+            for (joint in 0...chosen.q.length) {
+              if (Math.abs(candidate.q[joint] - chosen.q[joint]) > 1e-7) same = false;
+            }
             if (same) blocked[sample].set(candidate, true);
           }
           last = exit;

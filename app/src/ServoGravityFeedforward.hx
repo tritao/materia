@@ -27,7 +27,7 @@ class ServoGravityFeedforward implements SessionMember {
   final ratings:Array<Float>;
   final qBuffer:Array<Float>;
   final effortBuffer:Array<Float>;
-  var sinceUpdate = 1e300;
+  var sinceUpdate = Math.POSITIVE_INFINITY;
   var lastTime = -1.0;
 
   /**
@@ -40,12 +40,18 @@ class ServoGravityFeedforward implements SessionMember {
     var identity:Null<RobotRuntimeIdentity> = blueprint.identity;
     if (identity == null || model.floatingBase) return null;
     var driven:Array<Int> = [];
-    for (actuator in model.actuators) if (actuator.drive != null
-      && actuator.drive.servo() != null) if (actuator.transmission is SimpleTransmission(id, _, _)) {
-      var index = identity.jointIndex(id);
-      if (index >= 0 && blueprint.joints[index].servoStiffness > 0
-        && !(blueprint.joints[index].servoGravityCompensation > 0)
-        && driven.indexOf(index) < 0) driven.push(index);
+    for (actuator in model.actuators) {
+      if (actuator.drive != null
+        && actuator.drive.servo() != null) {
+        if (actuator.transmission is SimpleTransmission(id, _, _)) {
+          var index = identity.jointIndex(id);
+          if (index >= 0 && blueprint.joints[index].servoStiffness > 0
+            && !(blueprint.joints[index].servoGravityCompensation > 0)
+            && !driven.contains(index)) {
+            driven.push(index);
+          }
+        }
+      }
     }
     return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, runtime, model, blueprint,
       identity, driven);
@@ -62,7 +68,7 @@ class ServoGravityFeedforward implements SessionMember {
     this.driven = driven;
     ratings = [for (index in driven) {
       var rating = blueprint.joints[index].maxEffort;
-      rating == null || !(rating > 0) ? 1e300 : rating;
+      rating == null || !(rating > 0) ? Math.POSITIVE_INFINITY : rating;
     }];
     qBuffer = [for (_ in 0...jointCount) 0.0];
     effortBuffer = [for (_ in 0...jointCount) 0.0];
@@ -76,18 +82,20 @@ class ServoGravityFeedforward implements SessionMember {
     sinceUpdate = 0;
     runtime.copyJointPositionsInto(qBuffer);
     gravity.actuatedInto(qBuffer, driven, effortBuffer);
-    for (k in 0...driven.length) simulation.setServoFeedforward(robotIndex, driven[k],
-      Math.max(-ratings[k], Math.min(ratings[k], effortBuffer[driven[k]])));
+    for (k in 0...driven.length) {
+      simulation.setServoFeedforward(robotIndex, driven[k],
+        Math.max(-ratings[k], Math.min(ratings[k], effortBuffer[driven[k]])));
+    }
   }
 
   public function beforeReset():Void {}
 
   public function reset():Void {
-    sinceUpdate = 1e300;
+    sinceUpdate = Math.POSITIVE_INFINITY;
     lastTime = -1;
   }
 
   public function present():Void {}
   /** Nothing to retire: the session's own release takes what this member holds. */
-  public function dispose(?releases:Array<Void->Void>):Void {}
+  public function dispose(?releases:Array<() -> Void>):Void {}
 }

@@ -8,23 +8,25 @@ import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	operations on the selection as a whole: move, rotate, scale, mirror, copy and paste. The selected
-	entities and points, with every point the entities use, are the set. Each is one undoable `apply`; one that the sketch's constraints
-	forbid (rotating a line held horizontal, say) is refused with the constraints named.
-*/
+  operations on the selection as a whole: move, rotate, scale, mirror, copy and paste. The selected
+  entities and points, with every point the entities use, are the set. Each is one undoable `apply`; one that the sketch's constraints
+  forbid (rotating a line held horizontal, say) is refused with the constraints named.
+ */
 class SketchTransforms {
   /** The ids the selection stands for: its points and entities, and the points its entities use. */
   private static function setOf(editor:SketchEditor, draft:ConstrainedSketch):SelectionSet {
     var entityIds = editor.selection.entities();
     var pointIds = editor.selection.points().copy();
     var entities:Array<SketchEntity> = [];
-    for (entity in draft.viewEntities())
-      if (entityIds.indexOf(entity.id) >= 0) {
+    for (entity in draft.viewEntities()) {
+      if (entityIds.contains(entity.id)) {
         entities.push(entity);
-        for (id in entity.pointIds())
-          if (pointIds.indexOf(id) < 0)
+        for (id in entity.pointIds()) {
+          if (!pointIds.contains(id))
             pointIds.push(id);
+        }
       }
+    }
     return new SelectionSet(pointIds, entities);
   }
 
@@ -34,16 +36,16 @@ class SketchTransforms {
       if (id == null)
         continue;
       any = true;
-      if (set.points.indexOf(id) < 0 && !set.hasEntity(id))
+      if (!set.points.contains(id) && !set.hasEntity(id))
         return false;
     }
     return any;
   }
 
   /**
-		Rewrites the selected set with `place` applied to every point, and `factor` to lengths (circle radii and the length dimensions among
-		the set's own points and entities). Every other point is rewritten at its solved position, so the solver starts from a consistent draft.
-	*/
+    Rewrites the selected set with `place` applied to every point, and `factor` to lengths (circle radii and the length dimensions among
+    the set's own points and entities). Every other point is rewritten at its solved position, so the solver starts from a consistent draft.
+   */
   private static function transform(editor:SketchEditor, label:String, place:(Float, Float) -> Array<Float>,
       factor:Float):SketchActionResult {
     var solved = editor.solution();
@@ -58,19 +60,23 @@ class SketchTransforms {
     var result = editor.apply(label, function(d:ConstrainedSketch):Void {
       for (point in d.points()) {
         var at = solution.viewPoint(point.id);
-        var moved = set.points.indexOf(point.id) >= 0 ? place(at[0], at[1]) : at;
-        if (set.points.indexOf(point.id) >= 0)
+        var moved = set.points.contains(point.id) ? place(at[0], at[1]) : at;
+        if (set.points.contains(point.id))
           expected.set(point.id, moved);
         d.replacePoint(new SketchPoint(point.id, moved[0], moved[1]));
       }
-      if (factor != 1)
-        for (entity in set.entities)
+      if (factor != 1) {
+        for (entity in set.entities) {
           if (SketchEntity.radiusIsLength(entity.kind) && SketchEntityCopy.needsEqualRadius(entity))
             d.replaceEntity(entity.withRadius(solution.radius(entity.id) * factor));
-      if (factor != 1)
-        for (constraint in d.constraints())
+        }
+      }
+      if (factor != 1) {
+        for (constraint in d.constraints()) {
           if (SketchConstraint.isLengthDimension(constraint.kind) && !constraint.reference && inside(set, constraint))
             d.replaceConstraint(constraint.withValue(constraint.value * factor));
+        }
+      }
       // What is tied to the set follows it: solve with the set pinned where it was put, and take the rest from that, so the
       // solver does not split the move between the set and its neighbours.
       var probe = d.copy();
@@ -94,8 +100,8 @@ class SketchTransforms {
       editor.undo();
       return SketchActionResult.failure("the sketch has no solution");
     }
-    for (id in expected.keys()) {
-      var want = expected.get(id);
+    for (id => value in expected) {
+      var want = value;
       if (want == null)
         continue;
       var got = now.viewPoint(id);
@@ -133,10 +139,10 @@ class SketchTransforms {
   // ---- Mirror ---------------------------------------------------------------------------------------------
 
   /**
-		Mirrors the selection across the line `axisId` (not itself in the selection): a copy of every selected entity, each point held
-		symmetric to its original about the line (`symmetric`) and each circle or arc equal in radius. A point that lies on the line is
-		shared with the copy, so a mirrored shape closes on the axis.
-	*/
+    Mirrors the selection across the line `axisId` (not itself in the selection): a copy of every selected entity, each point held
+    symmetric to its original about the line (`symmetric`) and each circle or arc equal in radius. A point that lies on the line is
+    shared with the copy, so a mirrored shape closes on the axis.
+   */
   public static function mirror(editor:SketchEditor, axisId:String):SketchActionResult {
     var solved = editor.solution();
     if (solved == null)
@@ -144,9 +150,10 @@ class SketchTransforms {
     var solution:SolvedSketch = solved;
     var draft = editor.peek();
     var axis:Null<SketchEntity> = null;
-    for (entity in draft.viewEntities())
+    for (entity in draft.viewEntities()) {
       if (entity.id == axisId)
         axis = entity;
+    }
     if (axis == null || axis.kind != "line")
       return SketchActionResult.failure("mirror across a line");
     var line:SketchEntity = axis;
@@ -262,15 +269,17 @@ private class SelectionSet {
   }
 
   public function hasEntity(id:String):Bool {
-    for (entity in entities)
+    for (entity in entities) {
       if (entity.id == id)
         return true;
+    }
     return false;
   }
 
   public function removeEntity(id:String):Void {
-    for (entity in entities.copy())
+    for (entity in entities.copy()) {
       if (entity.id == id)
         entities.remove(entity);
+    }
   }
 }

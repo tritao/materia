@@ -32,7 +32,7 @@ function checkBoard(value:Float, expected:Float):Void {
   final volume = ((studio - 4 * 0.016) * 0.12 + (kitchen - 4 * 0.016) * 0.10) * 0.016;
   checkBoard(totals.total.volumeM3, volume);
   checkBoard(totals.total.knownKg, volume * 700);
-  Expect.that(archkit.QuantityExport.csv(totals).contains("Skirting (m)"));
+  Expect.that(QuantityExport.csv(totals).contains("Skirting (m)"));
   final updated = AssemblyEdit.roomHeight(plan, "a2", 85, true).unwrap();
   final parts = updated.building.skirtings.get("a2") ?? throw new Exception("Missing boards");
   checkBoard(parts[0].bottom, 90);
@@ -117,7 +117,9 @@ function checkBoard(value:Float, expected:Float):Void {
     .startsWith("Key,Material ID,Name,Length (m),Skirting (m),Raft edge layers (m),Status"));
   final page = ScheduleTable.layout(runs, all).unwrap();
   final cells:Array<String> = [];
-  for (mark in page.marks) if (mark is Label(_, _, value, _, _)) cells.push(value);
+  for (mark in page.marks) {
+    if (mark is Label(_, _, value, _, _)) cells.push(value);
+  }
   function cell(value:Float):String return '${value.roundTo(3)}';
   Expect.that(cells.join("|").contains("Material|Length (m)|Skirting (m)|Raft edge layers (m)|"));
   Expect.that(cells.join("|").endsWith('|${cell(skirting + edge)}|${cell(skirting)}|${cell(edge)}'));

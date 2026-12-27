@@ -9,8 +9,8 @@ import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
-import materialkit.MaterialLibrary;
 import materia.sheetmetal.SheetDefinition.SheetDefinitions;
+import materialkit.MaterialLibrary;
 
 /** Authored flat stock; physics receives its sheet graph rather than recovering it from this preview. */
 class BendingBlank extends MachineComponent {
@@ -25,21 +25,25 @@ class BendingBlank extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var pattern = FlatPattern.of(sheet), blanks:Array<Feature> = [], openings:Array<Feature> = [];
-    for (region in pattern.regions()) for (k => loop in region.loops()) {
-      var solid = b.extrude(b.profile([for (segment in loop) edge(segment)], pattern.plane), sheet.thickness(),
-        pattern.plane.normal, true);
-      if (k == 0) blanks.push(b.label(solid, "Outline"));
-      else openings.push(b.label(solid, 'Opening ${openings.length + 1}'));
+    final pattern = FlatPattern.of(sheet), blanks:Array<Feature> = [], openings:Array<Feature> = [];
+    for (region in pattern.regions()) {
+      for (k => loop in region.loops()) {
+        final solid = b.extrude(b.profile([for (segment in loop) edge(segment)], pattern.plane), sheet.thickness(),
+          pattern.plane.normal, true);
+        if (k == 0) blanks.push(b.label(solid, "Outline"));
+        else openings.push(b.label(solid, 'Opening ${openings.length + 1}'));
+      }
     }
-    var blank = b.label(b.unionAll(blanks), "Flat blank");
+    final blank = b.label(b.unionAll(blanks), "Flat blank");
     return openings.length == 0 ? blank : b.label(b.cutAll(blank, openings), "Openings");
   }
 
   static function edge(segment:Segment):ProfileEdge {
-    if (segment.isLine()) return Straight(new Vector(segment.start.x, segment.start.y),
-      new Vector(segment.end.x, segment.end.y));
-    var centre = segment.arcCenter();
+    if (segment.isLine()) {
+      return Straight(new Vector(segment.start.x, segment.start.y),
+        new Vector(segment.end.x, segment.end.y));
+    }
+    final centre = segment.arcCenter();
     return Arc(new Vector(centre.x, centre.y), segment.radius, segment.startAngle, segment.startAngle + segment.sweep,
       segment.sweep < 0);
   }

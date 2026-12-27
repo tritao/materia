@@ -28,7 +28,9 @@ class RackFrame extends MachineComponent {
       shelfCount:Int = 2,
       shelfSpacing:Float = 300) {
     if (!positive(width) || !positive(depth)
-      || !positive(height) || !positive(footHeight)) throw "Rack frame dimensions must be finite and positive";
+      || !positive(height) || !positive(footHeight)) {
+      throw "Rack frame dimensions must be finite and positive";
+    }
     this.width = width;
     this.depth = depth;
     this.height = height;

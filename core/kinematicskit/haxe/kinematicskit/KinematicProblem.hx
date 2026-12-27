@@ -59,7 +59,9 @@ class KinematicProblem {
    */
   public function setRootMotion(body:Int, mode:RootMotion):KinematicProblem {
     if (body < 0 || body >= model.bodyCount()
-      || model.bodyParentJoint[body] >= 0) throw 'Kinematic problem body $body is not a root';
+      || model.bodyParentJoint[body] >= 0) {
+      throw 'Kinematic problem body $body is not a root';
+    }
     var index = rootBodies.indexOf(body);
     if (index >= 0) {
       rootBodies.splice(index, 1);
@@ -92,7 +94,9 @@ class KinematicProblem {
   public function setLimits(dof:Int, lowerBound:Float, upperBound:Float):KinematicProblem {
     if (dof < 0 || dof >= model.dofCount()) throw 'Kinematic problem DOF $dof is not part of the model';
     if (Math.isNaN(lowerBound) || Math.isNaN(upperBound)
-      || lowerBound > upperBound) throw 'Kinematic problem limits for "${model.dofId(dof)}" are invalid';
+      || lowerBound > upperBound) {
+      throw 'Kinematic problem limits for "${model.dofId(dof)}" are invalid';
+    }
     lower[dof] = lowerBound;
     upper[dof] = upperBound;
     return this;
@@ -152,7 +156,9 @@ class KinematicProblem {
 
   /** Whether every hard task met its tolerances at the last `evaluate`. */
   public function satisfied():Bool {
-    for (i in 0...tasks.length) if (!tasks[i].isSoft() && !tasks[i].satisfied()) return false;
+    for (i in 0...tasks.length) {
+      if (!tasks[i].isSoft() && !tasks[i].satisfied()) return false;
+    }
     return true;
   }
 
@@ -161,7 +167,9 @@ class KinematicProblem {
     var rows:Array<Int> = [];
     var row = 0;
     for (task in tasks) {
-      if (!task.isSoft()) for (i in 0...task.rowCount()) rows.push(row + i);
+      if (!task.isSoft()) {
+        for (i in 0...task.rowCount()) rows.push(row + i);
+      }
       row += task.rowCount();
     }
     return rows;

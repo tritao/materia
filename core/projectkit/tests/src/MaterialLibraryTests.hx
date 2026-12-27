@@ -20,9 +20,9 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyJointStop;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
+import materia.project.SceneArtifact;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
-import materia.project.SceneArtifact;
 import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
@@ -49,7 +49,7 @@ class MaterialLibraryTests {
       && !MaterialLibrary.isInsulator(MaterialLibrary.require("neutral")),
       "unspecified material counts as conducting");
     for (id in ["phenolic", "ptfe", "eps", "xps", "rubber"]) {
-      var mat = MaterialLibrary.require(id);
+      final mat = MaterialLibrary.require(id);
       check(mat.physical.conductive == false && MaterialLibrary.isInsulator(mat), '$id is an insulator');
     }
     check(MaterialLibrary.require("eps").physical.density == 20
@@ -58,8 +58,8 @@ class MaterialLibraryTests {
     check(MaterialLibrary.fromSpec("EPS") == "eps" && MaterialLibrary.fromSpec("XPS") == "xps"
       && MaterialLibrary.fromSpec("phenolic laminate") == "phenolic" && MaterialLibrary.fromSpec("PTFE") == "ptfe",
       "foam and insulator spec lookups");
-    var foamEncoded = JsonWire.encode([MaterialLibrary.require("eps"), MaterialLibrary.require("copper")]);
-    var foamDecoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(foamEncoded) {
+    final foamEncoded = JsonWire.encode([MaterialLibrary.require("eps"), MaterialLibrary.require("copper")]);
+    final foamDecoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(foamEncoded) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -70,7 +70,7 @@ class MaterialLibraryTests {
   /** Custom, machined and sheet materials, and appearance presets. */
   public static function customMaterials():Void {
     rejects(() -> MaterialLibrary.require("unknown"), "unknown material");
-    var custom:MaterialDef = {
+    final custom:MaterialDef = {
       id: "custom-bronze",
       name: "Custom bronze",
       visual: {baseColor: [0.5, 0.3, 0.2], metallic: 0.7, roughness: 0.4},
@@ -90,30 +90,30 @@ class MaterialLibraryTests {
     MaterialLibrary.validateCustom([custom]);
     check(true, "valid custom material");
     rejects(() -> MaterialLibrary.validateCustom([custom, custom]), "duplicate custom material");
-    var machined = MaterialLibrary.require("aluminium").machining;
+    final machined = MaterialLibrary.require("aluminium").machining;
     check(machined != null && machined.specificCuttingForce == 800, "6061 carries its assumed specific cutting force");
     rejects(() -> MaterialLibrary.validateCustom([withCustom({specificCuttingForce: -1})]),
       "negative specific cutting force");
-    var sheetGrades = MaterialLibrary.sheetMaterials();
+    final sheetGrades = MaterialLibrary.sheetMaterials();
     check(sheetGrades.length == 2, "specific sheet grades have development defaults");
     check(MaterialLibrary.require("painted").mechanical == null, "visual steel does not infer a structural grade");
-    var steel = MaterialLibrary.require("mild-steel");
+    final steel = MaterialLibrary.require("mild-steel");
     MaterialLibrary.validateSheetProperties(steel);
-    var mechanical = steel.mechanical;
+    final mechanical = steel.mechanical;
     if (mechanical == null) throw "missing steel properties";
     near(mechanical.uts, 400, "plan material A UTS in MPa");
     near(mechanical.youngs, 205000, "plan material A modulus in MPa");
-    var aluminium = MaterialLibrary.require("aluminium-5052-h32");
-    var aluminiumMechanical = aluminium.mechanical;
+    final aluminium = MaterialLibrary.require("aluminium-5052-h32");
+    final aluminiumMechanical = aluminium.mechanical;
     if (aluminiumMechanical == null) throw "missing aluminium properties";
     near(aluminiumMechanical.yield, 193, "plan material B yield in MPa");
-    var encoded = JsonWire.encode(sheetGrades);
-    var decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) {
+    final encoded = JsonWire.encode(sheetGrades);
+    final decoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(encoded) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
     check(decoded.length == 2, "typed material array round trip");
-    var decodedSheet = decoded[0].sheet;
+    final decodedSheet = decoded[0].sheet;
     if (decodedSheet == null) throw "missing decoded sheet defaults";
     near(decodedSheet.kFactorTable[1].k, 0.38, "typed sheet defaults round trip");
     check(decodedSheet.grain, "rolling-direction requirement round trip");

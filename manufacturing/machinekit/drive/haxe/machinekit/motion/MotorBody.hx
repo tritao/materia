@@ -21,7 +21,9 @@ class MotorBody {
       holes:Array<{x:Float, y:Float}>,
       ?relief:Float):Feature {
     if (!(face > 0)
-      || !(length > flange) || !(flange > 0)) throw "Motor body needs a positive face, flange and a longer body";
+      || !(length > flange) || !(flange > 0)) {
+      throw "Motor body needs a positive face, flange and a longer body";
+    }
     var housing = face * 0.9, cap = face * 0.84, capLength = Math.min(length * 0.22, face * 0.5);
     function prism(side:Float, chamfer:Float, z0:Float, z1:Float):Feature
       return b.extrude(b.polygon(chamfered(side, chamfer), new Plane(new Vector(0, 0, z0), Vector.X(), Vector.Z())),
@@ -41,9 +43,11 @@ class MotorBody {
     }
     // Corner reliefs behind the flange: a cylinder the width of the screw head and its driver round each bolt axis, over
     // the whole body, so the heads of the flange screws can be reached from the back (`ServoMotor.reliefDiameter`).
-    if (relief != null && relief > 0) for (k => hole in holes) {
-      tools.push(b.cylinderAlong(new Vector(hole.x, hole.y, 0), Vector.Z(), relief / 2, -length - 0.1, -flange));
-      labels.push('screw relief ${k + 1}');
+    if (relief != null && relief > 0) {
+      for (k => hole in holes) {
+        tools.push(b.cylinderAlong(new Vector(hole.x, hole.y, 0), Vector.Z(), relief / 2, -length - 0.1, -flange));
+        labels.push('screw relief ${k + 1}');
+      }
     }
     return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Bolt holes and reliefs");
   }

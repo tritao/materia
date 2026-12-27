@@ -37,12 +37,13 @@ import std.Int64;
 /** Referenced Cartesian motion fixture: the real runner, UART and device own
  * publication, HOLD and restart. Synthetic drive/grid claims, no homing claim.
  */
-@:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot
-  .PlanExecutor) class SerialPublishedProgramTests extends MotionKitTestSupport {
+@:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot.PlanExecutor) class SerialPublishedProgramTests extends MotionKitTestSupport {
   public function new() super();
 
   public function testShapedHistoryThroughSerialRestart():Void {
-    for (shaped in [false, true]) for (drift in [0, 2000, -2000]) trial(shaped, drift);
+    for (shaped in [false, true]) {
+      for (drift in [0, 2000, -2000]) trial(shaped, drift);
+    }
   }
 
   public function testOverrideDuringSerialRestart():Void {
@@ -186,10 +187,12 @@ import std.Int64;
       // Queue status can precede the last position packet. The reconstructed
       // binary32 setpoint must stay inside the declared device error; after
       // the UART drains, actual step feedback must remain exactly stationary.
-      for (i in 0...3) near(robot.snapshot().setpointPositions.get(i),
-        stationary[i],
-        "serial Held setpoint stays inside its device allowance",
-        device.targetError);
+      for (i in 0...3) {
+        near(robot.snapshot().setpointPositions.get(i),
+          stationary[i],
+          "serial Held setpoint stays inside its device allowance",
+          device.targetError);
+      }
       var stopped = robot.snapshot().positions.toArray();
       for (_ in 0...25) step();
       for (i in 0...3) near(robot.snapshot().positions.get(i), stopped[i], "serial Held emits no further steps", 1e-12);
@@ -221,8 +224,10 @@ import std.Int64;
       var restores = 0, terminal = 0;
       for (event in motion.firedEvents()) {
         if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
-        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) if (event.value is Digital(value)) {
-          if (!value) terminal++;
+        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) {
+          if (event.value is Digital(value)) {
+            if (!value) terminal++;
+          }
         }
       }
       check(restores == 1 && terminal == 1, "serial restart restores once and consumes the terminal event once");
@@ -293,15 +298,19 @@ import std.Int64;
             power *= h;
           }
           var bound = 0.0;
-          for (value in motionkit.math.QuinticPolynomial.bernsteinRow(coefficients)) bound = Math.max(bound,
-            Math.abs(value));
+          for (value in motionkit.math.QuinticPolynomial.bernsteinRow(coefficients)) {
+            bound = Math.max(bound,
+              Math.abs(value));
+          }
           bounds.push(bound + 1024 * 2.220446049250313e-16 * magnitude);
         }
         check(bounds[0] <= 0.04
           && bounds[1] + bounds[0] * d.first <= 1 && bounds[2] + 3 * bounds[1] * d.first + bounds[0] * d.second <= 10,
           "actual coupled motor polynomials retain V/A/J for all admitted clock histories");
-        for (k in 0...row.length) check(segment.coefficients[0][k] - segment.coefficients[1][k] == 0,
-          "stationary CoreXY difference row needs no invented derivative ratings");
+        for (k in 0...row.length) {
+          check(segment.coefficients[0][k] - segment.coefficients[1][k] == 0,
+            "stationary CoreXY difference row needs no invented derivative ratings");
+        }
       }
     }
     var refused = false;
@@ -397,10 +406,12 @@ import std.Int64;
       for (_ in 0...25) step();
       var stationary = robot.snapshot().positions.toArray();
       for (_ in 0...25) step();
-      for (i in 0...3) near(robot.snapshot().positions.get(i),
-        stationary[i],
-        "rapid Held emits no further steps",
-        1e-12);
+      for (i in 0...3) {
+        near(robot.snapshot().positions.get(i),
+          stationary[i],
+          "rapid Held emits no further steps",
+          1e-12);
+      }
       motion.resume();
       for (_ in 0...20000) {
         step();

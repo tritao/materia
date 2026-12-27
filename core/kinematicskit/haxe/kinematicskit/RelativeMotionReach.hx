@@ -19,9 +19,12 @@ class RelativeMotionReach {
    * of pair separation. Each radius encloses its complete geometry in its body frame.
    */
   public function coefficients(a:Int, radiusA:Float, b:Int, radiusB:Float):Array<Float> {
-    for (body in [a, b]) if (body < 0 || body >= model.bodyCount()) throw "Relative motion body is outside its model";
-    for (radius in [radiusA, radiusB])
+    for (body in [a, b]) {
+      if (body < 0 || body >= model.bodyCount()) throw "Relative motion body is outside its model";
+    }
+    for (radius in [radiusA, radiusB]) {
       if (!Math.isFinite(radius) || radius < 0) throw "Relative motion radii must be finite and nonnegative";
+    }
     var ancestors = [for (_ in 0...model.bodyCount()) false];
     var current = a;
     while (current >= 0) {

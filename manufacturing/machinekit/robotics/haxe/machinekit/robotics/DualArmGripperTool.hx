@@ -8,14 +8,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Two independently valved parallel grippers mounted at right angles on one wrist plate. */
 class DualArmGripperTool implements ArmTool {
-  public static inline var VALVE_COUNT:Int = 2;
-  public static inline var VALVE_COIL_OUTPUTS:Int = VALVE_COUNT * 2;
-  public static inline var GRIPPER_A_BODY:String = "tool/gripperA/body";
-  public static inline var GRIPPER_B_BODY:String = "tool/gripperB/body";
-  public static inline var TOOL_CHANNEL_A:String = "arm/tool/gripperA/body.close";
-  public static inline var TOOL_CHANNEL_B:String = "arm/tool/gripperB/body.close";
+  public static inline final VALVE_COUNT:Int = 2;
+  public static inline final VALVE_COIL_OUTPUTS:Int = VALVE_COUNT * 2;
+  public static inline final GRIPPER_A_BODY:String = "tool/gripperA/body";
+  public static inline final GRIPPER_B_BODY:String = "tool/gripperB/body";
+  public static inline final TOOL_CHANNEL_A:String = "arm/tool/gripperA/body.close";
+  public static inline final TOOL_CHANNEL_B:String = "arm/tool/gripperB/body.close";
   /** Assumed free edge clearance between the two separately valved gripper envelopes. */
-  public static inline var INTER_GRIPPER_CLEARANCE_MM:Float = 15.0;
+  public static inline final INTER_GRIPPER_CLEARANCE_MM:Float = 15.0;
 
   public final spec:ParallelGripperSpec;
   /** B can handle a different commissioned part width from A. */
@@ -50,10 +50,12 @@ class DualArmGripperTool implements ArmTool {
       supportStep,
       fingerDepth,
       fingerWidth);
-    specB = secondSpec == null ? spec : secondSpec;
-    this.adapterThicknessMm = adapterThicknessMm == null ? 12.0 : adapterThicknessMm;
+    specB = secondSpec ?? spec;
+    this.adapterThicknessMm = adapterThicknessMm ?? 12.0;
     if (!Math.isFinite(this.adapterThicknessMm)
-      || this.adapterThicknessMm <= 0) throw "Dual gripper adapter thickness must be finite and positive";
+      || this.adapterThicknessMm <= 0) {
+      throw "Dual gripper adapter thickness must be finite and positive";
+    }
     var valve = new SolenoidValve(true, false);
     var inwardReach = 0.0, crossAxisReach = 0.0;
     for (grip in [spec, specB]) {
@@ -126,13 +128,15 @@ class DualArmGripperTool implements ArmTool {
     for (name in ["A", "B"]) {
       var valve = name == "A" ? "valveA" : "valveB";
       var gripper = name == "A" ? "gripperA" : "gripperB";
-      for (outlet in ["A", "B"]) GripperAirRouting.add(result,
-        poses,
-        gripper,
-        valve,
-        name == "A" ? spec : specB,
-        outlet,
-        'airHose$valve$outlet');
+      for (outlet in ["A", "B"]) {
+        GripperAirRouting.add(result,
+          poses,
+          gripper,
+          valve,
+          name == "A" ? spec : specB,
+          outlet,
+          'airHose$valve$outlet');
+      }
       result.addCylinder('jaw-cylinder-$name', gripper + "/jaw-left-slide", gripper + "/cylinder", valve);
     }
     result.exposePort("compressedAir", "manifold", "input");

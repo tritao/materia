@@ -28,18 +28,20 @@ function refusal(result:Result<Plan, String>):String return switch result {
 }
 
 @:test function runIsAddedToBareWall():Void {
-  for (vertical in [false, true]) for (side in ["positive", "negative"]) {
-    final base = bareWall(vertical), wall = base.levels[0].walls[0].id;
-    final placed = CabinetEdit.place(base, wall, 3, side).unwrap();
-    final run = runOf(placed);
-    Expect.equal(run.count, 3);
-    Expect.equal(run.along, 0);
-    Expect.equal(run.positiveSide, side == "positive");
-    Expect.that(base.binding.document.byId(run.id) == null);
-    Expect.that(base.levels[0].walls[0].cabinetRun == null);
-    checkBuilds(placed);
-    // The edit is authored text, so it survives a save.
-    Expect.equal(runOf(Plan.load(placed.binding.document.source).unwrap()).id, run.id);
+  for (vertical in [false, true]) {
+    for (side in ["positive", "negative"]) {
+      final base = bareWall(vertical), wall = base.levels[0].walls[0].id;
+      final placed = CabinetEdit.place(base, wall, 3, side).unwrap();
+      final run = runOf(placed);
+      Expect.equal(run.count, 3);
+      Expect.equal(run.along, 0);
+      Expect.equal(run.positiveSide, side == "positive");
+      Expect.that(base.binding.document.byId(run.id) == null);
+      Expect.that(base.levels[0].walls[0].cabinetRun == null);
+      checkBuilds(placed);
+      // The edit is authored text, so it survives a save.
+      Expect.equal(runOf(Plan.load(placed.binding.document.source).unwrap()).id, run.id);
+    }
   }
 }
 

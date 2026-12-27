@@ -40,7 +40,9 @@ class PickingStationWorkflow {
           preview(required(args, 1), required(args, 2), required(args, 3), args.length > 4 ? args[4] : null);
         case "execute":
           if (args.length != 6
-            || args[5] != "CONFIRM") throw 'Usage: execute <project> <piece-id> <plan-id> <execution-id> CONFIRM';
+            || args[5] != "CONFIRM") {
+            throw 'Usage: execute <project> <piece-id> <plan-id> <execution-id> CONFIRM';
+          }
           var inventory = SheetInventory.open(args[1]);
           var execution = inventory.execute(args[3], args[2], args[4], true);
           println('Recorded ${execution.id}: consumed ${execution.consumedPieceId}, produced ${execution.blanks.length} blanks and ${execution.remnantPieceIds.length} remnants');
@@ -117,9 +119,10 @@ class PickingStationWorkflow {
   static function status(path:String):Void {
     var inventory = SheetInventory.open(path);
     println('Stock pieces: ${inventory.record.stockPieces.length}');
-    for (piece in inventory.record.stockPieces)
+    for (piece in inventory.record.stockPieces) {
       println('${piece.id} · ${piece.state} · ${piece.width} × ${piece.height} × ${piece.thickness} ${piece.lengthUnit}'
         + (piece.parentPieceId == null ? "" : ' · from ${piece.parentPieceId}'));
+    }
     println('Executions: ${inventory.record.executions.length}');
     for (execution in inventory.record.executions)
       println('${execution.id} · ${execution.blanks.length} blanks · ${execution.remnantPieceIds.length} remnants');
@@ -143,7 +146,9 @@ class PickingStationWorkflow {
     var preview = SceneArtifact.decode(PickingStationPreview.station());
     if (station.storagePositions().length != 6
       || preview.assemblyDefinition == null || preview.assemblyDefinition.occurrences.length
-      != station.instances().length) throw "Station assembly occurrence count does not match the layout";
+      != station.instances().length) {
+      throw "Station assembly occurrence count does not match the layout";
+    }
     println('Virtual station contains ${station.storagePositions().length} addressed positions and ${station.instances().length} selectable occurrences');
   }
 

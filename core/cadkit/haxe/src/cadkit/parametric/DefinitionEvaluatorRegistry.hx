@@ -17,7 +17,9 @@ class DefinitionEvaluatorRegistry {
       evaluator:DefinitionEvaluator,
       ?connectors:DefinitionConnectorEvaluator):Void {
     if (recipe == null
-      || recipe.trim() == "") throw new ParametricError("definition recipe name must not be empty");
+      || recipe.trim() == "") {
+      throw new ParametricError("definition recipe name must not be empty");
+    }
     if (evaluator == null) throw new ParametricError("definition evaluator must not be null");
     lock.acquire();
     defer lock.release();
@@ -53,21 +55,25 @@ class DefinitionEvaluatorRegistry {
   /** A document's own binding replaces the whole registered pair, including an absent connector evaluator. */
   static function connectorsFor(definition:Definition):Null<DefinitionConnectorEvaluator> {
     var bound = definition.document.localEvaluators.get(definition.recipe);
-    return bound == null ? connectorEvaluatorOf(definition.recipe) : bound.connectors;
+    return bound?.connectors ?? connectorEvaluatorOf(definition.recipe);
   }
 
   public static function connector(definition:Definition, instance:InstanceElement, output:String):Placement {
     var evaluator = connectorsFor(definition);
     if (evaluator
-      == null) throw new ParametricError("definition recipe has no connector evaluator: " + definition.recipe);
-    if (evaluator.connectorNames(definition,
-      instance).indexOf(output) < 0) throw new ParametricError("unknown instance connector: " + output);
+      == null) {
+      throw new ParametricError("definition recipe has no connector evaluator: " + definition.recipe);
+    }
+    if (!evaluator.connectorNames(definition,
+      instance).contains(output)) {
+      throw new ParametricError("unknown instance connector: " + output);
+    }
     return evaluator.connector(definition, instance, output);
   }
 
   public static function connectorNames(definition:Definition, instance:InstanceElement):Array<String> {
     var evaluator = connectorsFor(definition);
-    return evaluator == null ? [] : evaluator.connectorNames(definition, instance);
+    return evaluator?.connectorNames(definition, instance) ?? [];
   }
 
   public static function evaluate(definition:Definition, instance:InstanceElement, output:String):Shape {

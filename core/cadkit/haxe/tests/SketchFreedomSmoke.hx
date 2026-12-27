@@ -4,10 +4,10 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
 /**
-	"Still free" geometry (plan C5.1): a solved sketch names the points and
-	entities its constraints leave free to move, from the null space of each
-	part's Jacobian.
-*/
+  "Still free" geometry (plan C5.1): a solved sketch names the points and
+  entities its constraints leave free to move, from the null space of each
+  part's Jacobian.
+ */
 class SketchFreedomSmoke {
   public static function run():Void {
     var sketch = new ConstrainedSketch();
@@ -29,16 +29,16 @@ class SketchFreedomSmoke {
       60,
       5));
     var mixed = sketch.solve();
-    check(mixed.freePoints.indexOf("c") < 0 && mixed.freeEntities.indexOf("ring") >= 0,
+    check(!mixed.freePoints.contains("c") && mixed.freeEntities.contains("ring"),
       "a fixed center with a free radius: the circle is free, its center is not");
-    check(mixed.freePoints.indexOf("loose") >= 0, "an unconstrained point is free");
+    check(mixed.freePoints.contains("loose"), "an unconstrained point is free");
 
     // A drag (no diagnosis) keeps the last answer; the solve on release finds it again.
     var dragged = sketch.solve(mixed, null, false);
     check(sorted(dragged.freePoints) == sorted(mixed.freePoints), 'a drag keeps what is free: ${dragged.freePoints}');
     sketch.addConstraint(SketchConstraint.radius("ring-r", "ring", 3));
     var settled = sketch.solve(dragged);
-    check(settled.freeEntities.indexOf("ring") < 0, "a radius fixes the circle");
+    check(!settled.freeEntities.contains("ring"), "a radius fixes the circle");
   }
 
   static function rectangle(sketch:ConstrainedSketch):Void {

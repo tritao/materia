@@ -1,6 +1,5 @@
 package app.editor;
 
-
 import std.Observable;
 import std.text.StringBuilder;
 
@@ -18,23 +17,23 @@ class HobbingReportData implements Observable {
 
   public function quality():String {
     if (measurement == null) return telemetry.complete ? "Inspection incomplete" : "Inspection pending";
-    var grade = measurement.overallGrade;
+    final grade = measurement.overallGrade;
     return (grade == null ? "Grade estimate incomplete or worse than 11" : 'Candidate grade $grade')
       + (measurement.isoClass == null ? " · ISO class not qualified" : ' · ISO class ${measurement.isoClass}');
   }
 
   public function warnings():Map<String, Array<String>> {
-    var groups:Map<String, Array<String>> = ["Sampling" => [], "Coverage" => [], "Assessment" => []];
+    final groups:Map<String, Array<String>> = ["Sampling" => [], "Coverage" => [], "Assessment" => []];
     if (measurement == null) return groups;
     for (warning in measurement.warnings.concat(measurement.extrapolation)) {
-      var text = warning.toLowerCase();
-      var group = text.contains("sampl") || text.contains("spacing")
-        || text.contains("cutoff") ? "Sampling" : text.contains("unchecked") || text.contains("coverage")
-        || text.contains("covered") || text.contains("profile control") ? "Coverage" : "Assessment";
+      final text = warning.toLowerCase();
+      var group = (text.contains("sampl") || text.contains("spacing")
+        || text.contains("cutoff")) ? "Sampling" : (text.contains("unchecked") || text.contains("coverage")
+        || text.contains("covered") || text.contains("profile control")) ? "Coverage" : "Assessment";
       // Missing face endpoints are a coverage issue as well as missing samples.
       if (text.contains("endpoints")) group = "Coverage";
-      var bucket = groups.get(group);
-      if (bucket != null) bucket.push(warning);
+      final bucket = groups.get(group);
+      bucket?.push(warning);
     }
     return groups;
   }
@@ -43,9 +42,9 @@ class HobbingReportData implements Observable {
 
   /** Lossless sample coverage: every tooth, both trace families, raw and filtered deviations. */
   public function csv():String {
-    var out = new StringBuilder();
+    final out = new StringBuilder();
     out.append("trace,tooth,flank,position_mm,raw_um,filtered_um\n");
-    var measured = measurement;
+    final measured = measurement;
     if (measured != null) {
       appendCsv(out, "profile", measured.profiles);
       appendCsv(out, "lead", measured.helices);
@@ -54,8 +53,12 @@ class HobbingReportData implements Observable {
   }
 
   static function appendCsv(out:StringBuilder, kind:String, traces:Array<GearTrace>):Void {
-    for (trace in traces) for (i in 0...trace
-      .x.length) out.append('$kind,${trace.tooth},${trace.flank},${trace.x[i]},${trace.raw[i]},${trace.filtered[i]}\n');
+    for (trace in traces) {
+      for (i in 0...trace
+        .x.length) {
+        out.append('$kind,${trace.tooth},${trace.flank},${trace.x[i]},${trace.raw[i]},${trace.filtered[i]}\n');
+      }
+    }
   }
 }
 

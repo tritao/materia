@@ -22,7 +22,9 @@ class ImageView {
         0;
     };
     if (width <= 0 || height <= 0 || pixelBytes == 0 || bytes == null || strideBytes < width * pixelBytes
-      || bytes.length < (height - 1) * strideBytes + width * pixelBytes) throw "Invalid image view";
+      || bytes.length < (height - 1) * strideBytes + width * pixelBytes) {
+      throw "Invalid image view";
+    }
     this.width = width;
     this.height = height;
     this.strideBytes = strideBytes;

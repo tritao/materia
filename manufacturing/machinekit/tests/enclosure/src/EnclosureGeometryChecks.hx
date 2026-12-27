@@ -13,13 +13,15 @@ class EnclosureGeometryChecks {
       state:cadkit.modeling.AssemblyState, id:String):Part {
     var pose = state.worldPose(id);
     var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    for (entry in assembly.components()) if (entry.id == id) {
-      var local = entry.component.geometry();
-      var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
-        new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z))));
-      local.close();
-      return result;
+    for (entry in assembly.components()) {
+      if (entry.id == id) {
+        var local = entry.component.geometry();
+        var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
+          new Vector(x.x, x.y, x.z),
+          new Vector(z.x, z.y, z.z))));
+        local.close();
+        return result;
+      }
     }
     throw 'Missing $id';
   }
@@ -31,13 +33,17 @@ class EnclosureGeometryChecks {
     if (Math.abs(panel.massProperties().mass - 0.8 * 11.39) > 1e-9) throw "Panel mass used only core density";
     var rebuilt = EnclosurePanel.recipeType().create(panel.values());
     if (rebuilt.bom.valuesKey != panel.bom.valuesKey || Math.abs(rebuilt.massProperties().mass
-      - panel.massProperties().mass) > 1e-9) throw "Panel recipe did not reproduce construction";
+      - panel.massProperties().mass) > 1e-9) {
+      throw "Panel recipe did not reproduce construction";
+    }
     var bom = new Bom();
     bom.addComponent(panel, 2);
     var lines = bom.lines();
     var metadata:Null<machinekit.component.BomItem.BomProperties> = lines[0].properties;
     if (lines[0].quantity != 2 || metadata == null
-      || metadata.construction.layers.length != 3) throw "Aggregate BOM lost layer metadata or quantity";
+      || metadata.construction.layers.length != 3) {
+      throw "Aggregate BOM lost layer metadata or quantity";
+    }
     var frame = new EnclosureFrame(1000, 600, 800);
     var frameProblems = frame.validate();
     if (frameProblems.length != 0 || frame.components().length != 12)
@@ -59,7 +65,9 @@ class EnclosureGeometryChecks {
       .decode<machinekit.assembly.MachineAssemblyDescription.SavedBomItem>(std.wire.JsonWire.encode(saved)).unwrap();
     var savedMetadata:Null<machinekit.component.BomItem.BomProperties> = savedAgain.properties;
     if (savedMetadata == null
-      || savedMetadata.construction.layers.length != 3) throw "Saved BOM lost construction metadata";
+      || savedMetadata.construction.layers.length != 3) {
+      throw "Saved BOM lost construction metadata";
+    }
     var model = new cadkit.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new cadkit.modeling.AssemblyState(model.definition("enclosure-kit"));
@@ -67,11 +75,13 @@ class EnclosureGeometryChecks {
     for (step in 0...11) {
       state.setJoint("door/slide", 510 * step / 10);
       var leaf = posed(assembly, state, "door/leaf");
-      for (entry in assembly.components()) if (entry.id != "door/leaf") {
-        var fixed = posed(assembly, state, entry.id), common = leaf.intersect(fixed), volume = common.volume();
-        common.close();
-        fixed.close();
-        if (volume > 0.001) throw 'Door intersects ${entry.id} at $step';
+      for (entry in assembly.components()) {
+        if (entry.id != "door/leaf") {
+          var fixed = posed(assembly, state, entry.id), common = leaf.intersect(fixed), volume = common.volume();
+          common.close();
+          fixed.close();
+          if (volume > 0.001) throw 'Door intersects ${entry.id} at $step';
+        }
       }
       leaf.close();
     }

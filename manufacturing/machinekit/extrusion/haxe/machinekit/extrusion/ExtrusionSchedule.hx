@@ -30,18 +30,22 @@ class ExtrusionSchedule {
     if (member == null) return;
     var key = member.section.spec.designation + ":" + '${member.length}';
     var line = cuts.get(key);
-    if (line == null) cuts.set(key, {
-      profile: member.section.spec.designation,
-      length: member.length,
-      quantity: 1,
-      totalLength: member.length
-    });
-    else cuts.set(key, {
-      profile: line.profile,
-      length: line.length,
-      quantity: line.quantity + 1,
-      totalLength: line.totalLength + member.length
-    });
+    if (line == null) {
+      cuts.set(key, {
+        profile: member.section.spec.designation,
+        length: member.length,
+        quantity: 1,
+        totalLength: member.length
+      });
+    }
+    else {
+      cuts.set(key, {
+        profile: line.profile,
+        length: line.length,
+        quantity: line.quantity + 1,
+        totalLength: line.totalLength + member.length
+      });
+    }
     totalLength += member.length;
     memberCount++;
   }
@@ -49,7 +53,9 @@ class ExtrusionSchedule {
   /** Supplier STEP parts retain actual purchasing identity; no material is inferred. */
   public function addSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
     var material:Null<String> = null;
-    for (property in product.properties) if (property.name.toLowerCase() == "material") material = property.value;
+    for (property in product.properties) {
+      if (property.name.toLowerCase() == "material") material = property.value;
+    }
     bom.add({partNumber: product.id, description: product.name, quantity: 1, material: material});
     supplierByPartNumber.set(product.id, product);
     componentCount++;
@@ -69,12 +75,14 @@ class ExtrusionSchedule {
 
   public function cutCsv():String {
     var rows = ["profile,length_mm,quantity,total_length_mm"];
-    for (line in cutList()) rows.push([
-      cell(line.profile),
-      '${line.length}',
-      '${line.quantity}',
-      '${line.totalLength}'
-    ].join(","));
+    for (line in cutList()) {
+      rows.push([
+        cell(line.profile),
+        '${line.length}',
+        '${line.quantity}',
+        '${line.totalLength}'
+      ].join(","));
+    }
     rows.push('TOTAL,,$memberCount,$totalLength');
     return rows.join("\r\n") + "\r\n";
   }
@@ -89,11 +97,11 @@ class ExtrusionSchedule {
         cell(line.partNumber),
         cell(line.description),
         '${line.quantity}',
-        cell(line.material == null ? "" : line.material),
-        cell(supplier == null ? "" : supplier.supplier),
-        cell(supplier == null ? "" : supplier.sku),
-        cell(supplier == null ? "" : supplier.articleNumber),
-        cell(supplier == null ? "" : supplier.productUrl)
+        cell(line.material ?? ""),
+        cell(supplier?.supplier ?? ""),
+        cell(supplier?.sku ?? ""),
+        cell(supplier?.articleNumber ?? ""),
+        cell(supplier?.productUrl ?? "")
       ].join(","));
     }
     rows.push('TOTAL,,$componentCount,,,,,');

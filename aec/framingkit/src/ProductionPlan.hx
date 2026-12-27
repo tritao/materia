@@ -26,8 +26,9 @@ struct ProductionLimits {
   public function maximum():Float return Math.max(longBar, extra);
 
   public function validate():Void {
-    for (n in [deck, payload, shortBar, longBar, kerf, trim, startLoss, extra])
+    for (n in [deck, payload, shortBar, longBar, kerf, trim, startLoss, extra]) {
       if (!n.isFinite() || n < 0) throw new Exception("Expected finite non-negative production limits");
+    }
     if (deck == 0 || payload == 0 || shortBar <= trim + kerf || longBar < shortBar || (extra != 0 && extra <= longBar))
       throw new Exception("Check deck, payload, stock lengths and cutting allowances");
   }
@@ -147,9 +148,11 @@ class ProductionBatch {
       }
       if (!sheet) {
         var best = pack(group, rules.maximum(), rules);
-        for (limit in rules.lengths()) if (limit != rules.maximum()) {
-          final option = pack(group, limit, rules);
-          if (better(option, best)) best = option;
+        for (limit in rules.lengths()) {
+          if (limit != rules.maximum()) {
+            final option = pack(group, limit, rules);
+            if (better(option, best)) best = option;
+          }
         }
         for (bar in best) isolated.push(bar);
       }
@@ -256,7 +259,9 @@ class ProductionPlan {
         out.append('B${i+1},${SteelFraming.quote(batch.profile)},${p.family.id},${fields.join(",")},${number(p.length)},${number(p.kg)},'
           + '$route,$stock,${number(p.span)},${p.dispatch}\n');
       }
-      if (batch.sheet) for (piece in batch.pieces) row(piece, "SHEET_REVIEW", ",,,");
+      if (batch.sheet) {
+        for (piece in batch.pieces) row(piece, "SHEET_REVIEW", ",,,");
+      }
       for (piece in batch.oversize) row(piece, "HOLD_STOCK", ",,,");
       for (j in 0...batch.bars.length) {
         final bar = batch.bars[j];

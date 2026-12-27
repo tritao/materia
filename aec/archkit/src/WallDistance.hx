@@ -46,34 +46,43 @@ class WallDistance {
       if (seen.exists(w.id)) continue;
       seen.set(w.id, true);
       if (w.id < result) result = w.id;
-      for (node in level.wallNetwork().along(w.id)) for (contact in node.contacts)
-        if (contact.wall.vertical == w.vertical && !seen.exists(contact.wall.id)) queue.push(contact.wall);
+      for (node in level.wallNetwork().along(w.id)) {
+        for (contact in node.contacts) {
+          if (contact.wall.vertical == w.vertical && !seen.exists(contact.wall.id)) queue.push(contact.wall);
+        }
+      }
     }
     return result;
   }
 
   static function ordered(plan:Plan):Result<Array<DrivingDimension>, String> {
     final items:Array<DrivingDimension> = [];
-    for (input in plan.binding.value.level) for (link in input.wallDistance) {
-      final level = plan.levels.find(l -> l.id == input.header.id);
-      final id = try Plan.identity(link.header);
-      if (level == null) return Err("Missing wall storey");
-      final a = level.walls.find(w -> w.id == link.driver);
-      final b = level.walls.find(w -> w.id == link.target);
-      if (a == null || b == null || !parallel(a, b)) return Err('Release dimension #$id before changing its walls');
-      final side = link.header.labels[0];
-      final gap = link.offset.amount;
-      if ((side != "low" && side != "high") || !Math.isFinite(gap) || gap < 0)
-        return Err('Dimension #$id needs a facing wall and a non-negative distance');
-      final positive = side == "low";
-      items.push(new DrivingDimension(id, new DimensionReference(a.id, positive ? "high" : "low", key(level, a)),
-        new DimensionReference(b.id, side, key(level, b)), positive ? gap : -gap));
+    for (input in plan.binding.value.level) {
+      for (link in input.wallDistance) {
+        final level = plan.levels.find(l -> l.id == input.header.id);
+        final id = try Plan.identity(link.header);
+        if (level == null) return Err("Missing wall storey");
+        final a = level.walls.find(w -> w.id == link.driver);
+        final b = level.walls.find(w -> w.id == link.target);
+        if (a == null || b == null || !parallel(a, b)) return Err('Release dimension #$id before changing its walls');
+        final side = link.header.labels[0];
+        final gap = link.offset.amount;
+        if ((side != "low" && side != "high") || !Math.isFinite(gap) || gap < 0)
+          return Err('Dimension #$id needs a facing wall and a non-negative distance');
+        final positive = side == "low";
+        items.push(new DrivingDimension(id, new DimensionReference(a.id, positive ? "high" : "low", key(level, a)),
+          new DimensionReference(b.id, side, key(level, b)), positive ? gap : -gap));
+      }
     }
     return DrivingDimension.ordered(items);
   }
 
   static function wall(plan:Plan, id:String):Result<Wall, String> {
-    for (level in plan.levels) for (wall in level.walls) if (wall.id == id) return Ok(wall);
+    for (level in plan.levels) {
+      for (wall in level.walls) {
+        if (wall.id == id) return Ok(wall);
+      }
+    }
     return Err('Missing wall #$id');
   }
 

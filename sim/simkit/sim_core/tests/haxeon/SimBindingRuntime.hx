@@ -52,7 +52,9 @@ class SimBindingRuntime {
     var session = new SimSession(scene, world.nativeHandle());
     if (session.fidelity != SimulationFidelity.Test || !session.modelLayers.testDynamics
       || session.modelLayers.dynamics || session.modelLayers.contacts
-      || session.modelLayers.driveEffects) return 21;
+      || session.modelLayers.driveEffects) {
+      return 21;
+    }
     var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new Transform3(3.0, 0.0, 5.0),
       1.0);
     var walker = session.createActor([SimShape.capsule(0.15, 0.8)], [new Transform3(0.0, 0.0, 0.6)]);
@@ -80,8 +82,12 @@ class SimBindingRuntime {
     var pieces:Array<Array<Float>> = [];
     for (side in 0...2) {
       var vertices:Array<Float> = [];
-      for (z in [-0.2, 0.2]) for (y in [-0.2, 0.2]) for (x in (side == 0 ? [-0.2, -0.05] : [0.05, 0.2]))
-        vertices = vertices.concat([x, y, z]);
+      for (z in [-0.2, 0.2]) {
+        for (y in [-0.2, 0.2]) {
+          for (x in (side == 0 ? [-0.2, -0.05] : [0.05, 0.2]))
+            vertices = vertices.concat([x, y, z]);
+        }
+      }
       pieces.push(vertices);
     }
     var compound = SimShape.compoundConvex(pieces);
@@ -100,7 +106,9 @@ class SimBindingRuntime {
     crate.reconfigure(MotionType.Dynamic, compound, 0.8, null, null, inertia);
     if (crate.shape != compound || crate.motion != MotionType.Dynamic
       || session.objectBody(crate).rawValue != originalBody.rawValue
-      || session.simulationTime() != clock) return 16;
+      || session.simulationTime() != clock) {
+      return 16;
+    }
     frame = session.capture();
     if (frame.objectPose(crate).z != before.z || crate.overlapsVolume(before, [0.01, 0.01, 0.01])) return 17;
     frame.dispose();
@@ -113,7 +121,9 @@ class SimBindingRuntime {
     archived.dispose();
     crate.initialConfiguration.restore(crate);
     if (crate.shape != originalShape || session.objectBody(crate).rawValue != originalBody.rawValue
-      || session.simulationTime() != clock) return 20;
+      || session.simulationTime() != clock) {
+      return 20;
+    }
     session.stop();
     session.reset();
     frame = session.capture();

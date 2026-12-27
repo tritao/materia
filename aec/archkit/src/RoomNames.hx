@@ -11,8 +11,10 @@ class RoomNames {
 
   public function new(level:Storey) {
     for (room in level.spaces) used.set(room.label.trim().toLowerCase(), true);
-    for (room in level.spaces) if (room.label == "Room " + room.id && automaticId(room.id))
-      aliases.set(room.id, next());
+    for (room in level.spaces) {
+      if (room.label == "Room " + room.id && automaticId(room.id))
+        aliases.set(room.id, next());
+    }
   }
 
   static function automaticId(id:String):Bool {

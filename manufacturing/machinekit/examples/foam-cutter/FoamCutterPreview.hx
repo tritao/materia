@@ -17,7 +17,7 @@ import toolpathkit.path.HeatSetpoint;
 
 /** Materia project entrypoint for the hot-wire foam cutter. */
 class FoamCutterPreview {
-  public static inline var ASSEMBLY_ID:String = "foam-cutter";
+  public static inline final ASSEMBLY_ID:String = "foam-cutter";
 
   public static function star():Bytes return FoamCutterJobs.star();
   public static function wing():Bytes return FoamCutterJobs.wing();
@@ -32,11 +32,12 @@ class FoamCutterPreview {
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
-    for (row in cutter.components())
+    for (row in cutter.components()) {
       switch row.component {
         case motor is machinekit.motion.NemaStepper: motors.set(row.id, motor);
         case _:
       }
+    }
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
@@ -122,12 +123,16 @@ class FoamCutterChecks {
     var cutter = new FoamCutter();
     if (definition == null || definition.occurrences.length != cutter.components().length)
       throw "Foam cutter preview has the wrong number of occurrences";
-    for (part in scene.parts) if (part.volume == null || part.volume <= 0 || part.inertia == null)
-      throw 'Foam cutter part "${part.id}" has no mass properties';
+    for (part in scene.parts) {
+      if (part.volume == null || part.volume <= 0 || part.inertia == null)
+        throw 'Foam cutter part "${part.id}" has no mass properties';
+    }
     // The axes are the prismatic joints nothing drives from another; the cable chains' folds follow their carriages at
     // one half.
     var followers = new Map<String, materia.assembly.AssemblyDefinition.AssemblyJointCoupling>();
-    if (definition.couplings != null) for (coupling in definition.couplings) followers.set(coupling.target, coupling);
+    if (definition.couplings != null) {
+      for (coupling in definition.couplings) followers.set(coupling.target, coupling);
+    }
     var prismatic = [
       for (joint in definition.joints)
         if (joint.type == AssemblyJointType.Prismatic && !followers.exists(joint.id)) joint.id
@@ -154,7 +159,7 @@ class FoamCutterChecks {
       throw "Foam cutter should mount a physical HMI emergency stop";
     // Mach3 wiring: at each axis's home end one switch is home and limit, at the far end a limit (X and U home at the
     // start of travel, Y and V at the top).
-    var switches = definition.switches == null ? [] : definition.switches;
+    var switches = definition.switches ?? [];
     for (axis in ["x", "y", "u", "v"]) {
       var homeSide = axis == "x" || axis == "u" ? -1 : 1;
       var homes = [for (contact in switches) if (contact.joint == axis && contact.role == "home") contact];
@@ -254,12 +259,15 @@ class FoamCutterChecks {
     // enable; the switchgear carries the transformer's full mains draw and each comb's cable six wires' current.
     cutter.check().throwIfErrors();
     var mains = cutter.upstreamChain("wireSupply", "mains").join(" ");
-    for (step in ["regulator/load", "contactor/load", "isolator/load"]) if (!mains.contains(step))
-      throw 'The transformer\'s mains must come through $step: $mains';
+    for (step in ["regulator/load", "contactor/load", "isolator/load"]) {
+      if (!mains.contains(step))
+        throw 'The transformer\'s mains must come through $step: $mains';
+    }
     var regulator = mains.find("regulator/"), contactor = mains.find("contactor/"), isolator = mains.find("isolator/");
     if (regulator == null || contactor == null || isolator == null || contactor.isBefore(regulator)
-      || isolator.isBefore(contactor))
+      || isolator.isBefore(contactor)) {
       throw 'The mains runs isolator, contactor, regulator to the transformer: $mains';
+    }
     var coil = cutter.upstreamChain("contactor", "control");
     if (!coil.join(" ").contains("emergencyStopBox/out") || coil[coil.length - 1] != "controller/output1")
       throw 'The contactor\'s coil must be held through the emergency stop by the controller\'s enable: $coil';
@@ -270,8 +278,10 @@ class FoamCutterChecks {
         throw '$id is rated ${device.ratedCurrent} A, under the transformer\'s $mainsAmps A';
     }
     if (cutter.wireCables.length != 2) throw "Each comb needs its cable from the transformer";
-    for (cable in cutter.wireCables) if (cable.ratedCurrent() < six.amps)
-      throw 'A comb cable is rated ${cable.ratedCurrent()} A, under six wires\' ${six.amps} A';
+    for (cable in cutter.wireCables) {
+      if (cable.ratedCurrent() < six.amps)
+        throw 'A comb cable is rated ${cable.ratedCurrent()} A, under six wires\' ${six.amps} A';
+    }
     var multi = new FoamCutter([0, 5, 10, 15, 20, 25]);
     AssemblyIntegrity.check(multi, {floorZ: 0, sweepStates: [], electricallyApart: liveApart(multi)}).require();
     // Both CAD-owned hot-wire job entrypoints compile, post, and pass wire-cutting scene validation.
@@ -325,7 +335,7 @@ class FoamCutterChecks {
    * replaces the column's section (to size it); the budgets are `FoamCutter`'s.
    */
   public static function frameStudy(cutter:FoamCutter, ?column:StructuralProfile):FrameStudy {
-    var profile:StructuralProfile = column == null ? FoamCutter.columnProfile() : column;
+    var profile:StructuralProfile = column ?? FoamCutter.columnProfile();
     var slots = [0, 5, 10, 15, 20, 25];
     var spring = cutter.spring, wire = cutter.wires[0];
     var installed = wire.thermalElongation(FoamCutter.WORKING_CELSIUS);
@@ -365,8 +375,10 @@ class FoamCutterChecks {
     var material = cutter.frameFamily == WeldedSteel ? FrameAnalysis.STEEL : FrameAnalysis.ALUMINIUM;
     var base = FrameAnalysis.joined(structure.frame, [for (joint in structure.joints) {a: joint.a, b: joint.b}],
       material);
-    for (sign in [-1, 1]) for (index in 0...3)
-      base.fix('leg${sign < 0 ? "Left" : "Right"}$index-foot', [true, true, true, false, false, false]);
+    for (sign in [-1, 1]) {
+      for (index in 0...3)
+        base.fix('leg${sign < 0 ? "Left" : "Right"}$index-foot', [true, true, true, false, false, false]);
+    }
     var worst:FrameStudy = {
       cut: 0.0,
       across: 0.0,
@@ -395,7 +407,7 @@ class FoamCutterChecks {
         var guide = [t[0] + r[1] * lever, t[1] - r[0] * lever - sign * bend[1], t[2]];
         var across = Math.sqrt(guide[0] * guide[0] + guide[2] * guide[2]), along = Math.abs(guide[1]);
         var cut = across + along * slope;
-        if (cut > worst.cut)
+        if (cut > worst.cut) {
           worst = {
             cut: cut,
             across: across,
@@ -405,6 +417,7 @@ class FoamCutterChecks {
             firstMode: firstMode,
             carried: carried
           };
+        }
       }
     }
     return worst;
@@ -412,10 +425,11 @@ class FoamCutterChecks {
 
   /** Throws, naming what failed, when `study` misses a budget. */
   public static function requireFrameBudgets(study:FrameStudy):Void {
-    if (study.cut > FoamCutter.CUT_ERROR_BUDGET)
+    if (study.cut > FoamCutter.CUT_ERROR_BUDGET) {
       throw 'The wires\' pull moves the cut ${study.cut} mm (a wire guide ${study.across} mm across the wire and ${study.along} mm along '
         + 'it at the steepest taper\'s slope ${study.slope}, carriage at x = ${study.worstX}: the column and beam bend), over its '
         + '${FoamCutter.CUT_ERROR_BUDGET} mm budget';
+    }
     if (study.firstMode < FoamCutter.FIRST_MODE_MIN_HZ)
       throw 'The column\'s first mode, carrying ${study.carried} kg, is ${study.firstMode} Hz, under its ${FoamCutter.FIRST_MODE_MIN_HZ} Hz budget';
   }

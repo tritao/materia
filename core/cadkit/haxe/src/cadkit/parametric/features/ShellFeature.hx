@@ -24,7 +24,8 @@ class ShellFeature extends Feature {
     if (selection.kind != "face") throw new ParametricError("shell requires a face selection");
     this.source = source;
     this.selection = selection;
-    this.thickness = new Parameter(this, "shell.thickness", thickness, -1e300, false, 1e300, ParameterKind.Length);
+    this.thickness = new Parameter(this, "shell.thickness", thickness, Math.NEGATIVE_INFINITY, false,
+      Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   override public function serializationType():String {
@@ -44,12 +45,14 @@ class ShellFeature extends Feature {
     var faces = selection.resolve(shape);
     var solid:Null<Shape> = null;
     defer {
-      if (solid != null) solid.close();
+      solid?.close();
       for (face in faces) face.close();
     }
     if (shape.kind() != CadKit.ShapeKind.Solid) {
       if (shape.subshapeCount(CadKit.ShapeKind.Solid)
-        != 1) throw new ParametricError("shell requires exactly one solid");
+        != 1) {
+        throw new ParametricError("shell requires exactly one solid");
+      }
       solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
       shape = solid;
     }

@@ -14,38 +14,46 @@ private typedef Point = {x:Int, y:Int}
 internal class RoomEdit {
   static function swept(before:Storey, after:Storey):Array<Strip> {
     final bands:Array<Strip> = [];
-    for (w in before.walls) if (w.independent()) {
-      final next = after.walls.find(n -> n.id == w.id);
-      if (next == null) continue;
-      if (w.vertical && w.x != next.x)
-        bands.push(new Strip(w.x.min(next.x), w.x.max(next.x), w.y, w.endY()));
-      if (!w.vertical && w.y != next.y)
-        bands.push(new Strip(w.x, w.endX(), w.y.min(next.y), w.y.max(next.y)));
+    for (w in before.walls) {
+      if (w.independent()) {
+        final next = after.walls.find(n -> n.id == w.id);
+        if (next == null) continue;
+        if (w.vertical && w.x != next.x)
+          bands.push(new Strip(w.x.min(next.x), w.x.max(next.x), w.y, w.endY()));
+        if (!w.vertical && w.y != next.y)
+          bands.push(new Strip(w.x, w.endX(), w.y.min(next.y), w.y.max(next.y)));
+      }
     }
     return bands;
   }
 
   static function overlaps(room:Space, face:Enclosure, bands:Array<Strip>):Bool {
-    for (p in room.parts) for (q in face.parts) {
-      final x = p.x.max(q.west), y = p.y.max(q.south);
-      final east = p.east().min(q.east), north = p.north().min(q.north);
-      if (east <= x || north <= y) continue;
-      // Connected translations sweep disjoint lengths of the same axis.
-      var area = (east * 1.0 - x) * (north * 1.0 - y);
-      for (b in bands) {
-        final width = east.min(b.east) * 1.0 - x.max(b.west);
-        final depth = north.min(b.north) * 1.0 - y.max(b.south);
-        if (width > 0 && depth > 0) area -= width * depth;
+    for (p in room.parts) {
+      for (q in face.parts) {
+        final x = p.x.max(q.west), y = p.y.max(q.south);
+        final east = p.east().min(q.east), north = p.north().min(q.north);
+        if (east <= x || north <= y) continue;
+        // Connected translations sweep disjoint lengths of the same axis.
+        var area = (east * 1.0 - x) * (north * 1.0 - y);
+        for (b in bands) {
+          final width = east.min(b.east) * 1.0 - x.max(b.west);
+          final depth = north.min(b.north) * 1.0 - y.max(b.south);
+          if (width > 0 && depth > 0) area -= width * depth;
+        }
+        if (area > 0) return true;
       }
-      if (area > 0) return true;
     }
     return false;
   }
 
   static function interior(face:Enclosure, ?previous:Point):Result<Point, String> {
     var best:Null<Strip> = null;
-    for (p in face.parts) if (p.east * 1.0 - p.west >= 2 && p.north * 1.0 - p.south >= 2
-      && (best == null || p.area() > best.area())) best = p;
+    for (p in face.parts) {
+      if (p.east * 1.0 - p.west >= 2 && p.north * 1.0 - p.south >= 2
+        && (best == null || p.area() > best.area())) {
+        best = p;
+      }
+    }
     if (best == null) return Err("No interior room point on the millimetre grid");
     // Preserve the unaffected coordinate, including any expression driving it.
     final x = previous != null && previous.x > best.west && previous.x < best.east
@@ -83,7 +91,9 @@ internal class RoomEdit {
       final current = onWall ? null : matches.find(f -> f.contains(x, y));
       var keep = matches[0];
       if (current != null) keep = current;
-      else for (f in matches) if (f.areaM2 > keep.areaM2) keep = f;
+      else for (f in matches) {
+        if (f.areaM2 > keep.areaM2) keep = f;
+      }
       if (claimed.contains(keep)) {
         if (matches.length != 1 || bands.length > 0) return Err("Ambiguous room change");
         remove.push(key);
@@ -124,9 +134,12 @@ internal class RoomEdit {
     if (edits.length > 0) {
       final resolved = result.levels.find(l -> l.id == id);
       if (resolved == null) return Err("Missing storey");
-      for (w in after.walls) if (!resolved.walls.exists(n -> n.id == w.id && n.x == w.x && n.y == w.y
-        && n.vertical == w.vertical && n.length == w.length))
-        return Err('Room point relocation would move dependent wall #${w.id}');
+      for (w in after.walls) {
+        if (!resolved.walls.exists(n -> n.id == w.id && n.x == w.x && n.y == w.y
+          && n.vertical == w.vertical && n.length == w.length)) {
+          return Err('Room point relocation would move dependent wall #${w.id}');
+        }
+      }
     }
     return Ok(result);
   }

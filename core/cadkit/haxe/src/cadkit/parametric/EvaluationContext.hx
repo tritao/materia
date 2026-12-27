@@ -1,9 +1,6 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
-import cadkit.parametric.EvaluationCancelled;
-import cadkit.parametric.Feature;
-import cadkit.parametric.ParametricError;
 
 /** Reads committed shapes and staged results during recompute. */
 class EvaluationContext {

@@ -41,7 +41,7 @@ class MechanicalDrawingPanel {
       wrapMode = LayoutWrapMode.Wrap
     };
 
-    function pill(key:String, label:String, active:Bool, onClick:Void->Void, enabled:Bool = true):Keyed {
+    function pill(key:String, label:String, active:Bool, onClick:() -> Void, enabled:Bool = true):Keyed {
       return new Keyed(key, new Button(label, null, () -> {
         onClick();
         app.invalidateView();

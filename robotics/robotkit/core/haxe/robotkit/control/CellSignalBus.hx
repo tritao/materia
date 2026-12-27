@@ -28,10 +28,10 @@ class CellSignalWire {
  */
 class CellSignalBus {
   final wires:Array<CellSignalWire>;
-  final readOutput:String->String->Bool;
-  final publishInput:String->String->Bool->Int64->Int64->Void;
-  final writeOutput:Null<String->String->Bool->Void>;
-  final simulationTime:Void->Float;
+  final readOutput:(String, String) -> Bool;
+  final publishInput:(String, String, Bool, Int64, Int64) -> Void;
+  final writeOutput:Null<(String, String, Bool) -> Void>;
+  final simulationTime:() -> Float;
   final values = new Map<String, Bool>();
   var sequence = 0;
 
@@ -39,8 +39,8 @@ class CellSignalBus {
    * `readOutput(controller, name)` reads a source output; `publishInput(controller, name, on, sequence, stampNs)`
    * delivers it; `writeOutput(controller, name, on)`, when given, writes an owned output.
    */
-  public function new(wires:Array<CellSignalWire>, simulationTime:Void->Float, readOutput:String->String->Bool,
-      publishInput:String->String->Bool->Int64->Int64->Void, ?writeOutput:String->String->Bool->Void) {
+  public function new(wires:Array<CellSignalWire>, simulationTime:() -> Float, readOutput:(String, String) -> Bool,
+      publishInput:(String, String, Bool, Int64, Int64) -> Void, ?writeOutput:(String, String, Bool) -> Void) {
     for (wire in wires) {
       if (values.exists(wire.name)) throw 'Cell signal "${wire.name}" is wired twice';
       values.set(wire.name, false);
@@ -54,9 +54,10 @@ class CellSignalBus {
 
   /** The value `controller` sees on `channel` (the wire name or its receiving port), or null when unwired. */
   public function input(controller:String, channel:String):Null<Bool> {
-    for (wire in wires)
+    for (wire in wires) {
       if (wire.toController == controller && (wire.name == channel || wire.toPort == channel))
         return values.get(wire.name) == true;
+    }
     return null;
   }
 
@@ -64,10 +65,12 @@ class CellSignalBus {
   public function write(controller:String, name:String, value:Bool):Void {
     var writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
-    for (wire in wires) if (wire.name == name) {
-      if (wire.fromController != controller) throw 'Controller "$controller" does not own output "$name"';
-      writer(controller, name, value);
-      return;
+    for (wire in wires) {
+      if (wire.name == name) {
+        if (wire.fromController != controller) throw 'Controller "$controller" does not own output "$name"';
+        writer(controller, name, value);
+        return;
+      }
     }
     throw 'Unknown cell signal "$name"';
   }

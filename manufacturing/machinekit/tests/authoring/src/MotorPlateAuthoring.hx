@@ -56,10 +56,12 @@ class MotorPlateAuthoring {
   }
 
   static function occurrence(doc:Document, id:String):InstanceElement {
-    for (element in doc.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
-      final property = instance.property("machinekit.occurrence");
-      if (property != null && property.value == id) return instance;
+    for (element in doc.allElements()) {
+      if (element.kind == "instance") {
+        final instance = cast(element, InstanceElement);
+        final property = instance.property("machinekit.occurrence");
+        if (property != null && property.value == id) return instance;
+      }
     }
     throw new Exception("Missing occurrence " + id);
   }
@@ -174,12 +176,14 @@ class MotorPlateAuthoring {
     check(Math.abs(top.connector("bolt1").location.plane.origin.z - (3 + lower + upper)) < 1e-6,
       "Dependent geometry did not move");
     var rebuilt = false;
-    for (element in doc.allElements()) if (element.property("cadkit.assembly.kind")?.value == "root") {
-      final assembly = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(element);
-      final solved = assembly.solvedPoses().get("c2") ?? throw new Exception("Missing reconstructed member");
-      check(Math.abs(solved.x - motor.x) < 1e-6 && Math.abs(solved.y - motor.y) < 1e-6
-        && Math.abs(solved.z - motor.z) < 1e-6, "CAD and reconstructed assembly disagree");
-      rebuilt = true;
+    for (element in doc.allElements()) {
+      if (element.property("cadkit.assembly.kind")?.value == "root") {
+        final assembly = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(element);
+        final solved = assembly.solvedPoses().get("c2") ?? throw new Exception("Missing reconstructed member");
+        check(Math.abs(solved.x - motor.x) < 1e-6 && Math.abs(solved.y - motor.y) < 1e-6
+          && Math.abs(solved.z - motor.z) < 1e-6, "CAD and reconstructed assembly disagree");
+        rebuilt = true;
+      }
     }
     check(rebuilt, "Missing assembly root");
     final relations = doc.allRelationships();

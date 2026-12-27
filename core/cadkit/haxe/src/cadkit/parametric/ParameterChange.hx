@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.Parameter;
-
 /** One coalesced parameter change in a transaction. */
 class ParameterChange {
   public final parameter:Parameter;

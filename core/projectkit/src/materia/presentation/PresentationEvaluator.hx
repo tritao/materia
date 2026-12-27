@@ -52,8 +52,10 @@ typedef PresentationFrame = {
 /** Stateless evaluation. Input poses and engineering records are never modified. */
 class PresentationEvaluator {
   public static function reset(value:AssemblyPresentation):PresentationCursor {
-    for (view in value.views) if (view.id == value.defaultView)
-      return new PresentationCursor(view.id, view.explode, null, 0, 0);
+    for (view in value.views) {
+      if (view.id == value.defaultView)
+        return new PresentationCursor(view.id, view.explode, null, 0, 0);
+    }
     throw "Missing default presentation view";
   }
   public static function badge(evidence:MotionEvidence, fingerprint:String):String return switch evidence {
@@ -78,15 +80,21 @@ class PresentationEvaluator {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     if (cursor == null
       || !Math.isFinite(cursor.explode) || cursor.explode < 0 || cursor.explode > 1 || !Math.isFinite(cursor.progress)
-      || cursor.progress < 0 || cursor.progress > 1) throw "Invalid presentation cursor";
+      || cursor.progress < 0 || cursor.progress > 1) {
+      throw "Invalid presentation cursor";
+    }
     function findView(id:String):PresentationView {
-      for (candidate in value.views) if (candidate.id == id) return candidate;
+      for (candidate in value.views) {
+        if (candidate.id == id) return candidate;
+      }
       throw "Unknown cursor view";
     }
     var view = findView(cursor.view);
     var procedure:Null<Procedure> = null;
     if (cursor.procedure != null) {
-      for (candidate in value.procedures) if (candidate.id == cursor.procedure) procedure = candidate;
+      for (candidate in value.procedures) {
+        if (candidate.id == cursor.procedure) procedure = candidate;
+      }
       if (procedure == null) throw "Unknown cursor procedure";
       if (cursor.step < 0 || cursor.step > procedure.steps.length) throw "Invalid procedure step";
       // The most recently referenced view remains active until the next view reference.
@@ -108,48 +116,64 @@ class PresentationEvaluator {
       poses.set(part.id, AssemblyFrames.compose(AssemblyFrames.identity(), pose));
       visibility.set(part.id, Shown);
     }
-    for (rule in view.visibility) for (id in PresentationCodec.resolve(flat, rule.select)) visibility.set(id,
-      rule.mode);
+    for (rule in view.visibility) {
+      for (id in PresentationCodec.resolve(flat, rule.select)) {
+        visibility.set(id,
+          rule.mode);
+      }
+    }
     // Flattened solves omit subassembly nodes. Recover each scope from an internal root's
     // solved pose and its authored placement within that scope. Supplied scope poses take precedence.
     var scopePoses = new Map<String, AssemblyFrame>();
-    for (id in solved.keys()) {
-      var pose = solved.get(id);
+    for (id => value in solved) {
+      var pose = value;
       if (pose != null) scopePoses.set(id, pose);
     }
     var library = new Map<String, materia.assembly.AssemblyDefinition.AssemblySubdefinition>();
-    if (definition.assemblies != null) for (entry in definition.assemblies) library.set(entry.id, entry);
+    if (definition.assemblies != null) {
+      for (entry in definition.assemblies) library.set(entry.id, entry);
+    }
     function scopes(members:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence>,
         prefix:String,
         authored:AssemblyFrame):Void {
-      for (member in members) if (member.assembly != null) {
-        var id = prefix + member.id;
-        var initial = AssemblyFrames.compose(authored, member.initialPose);
-        if (!scopePoses.exists(id)) {
-          for (leaf in flat.occurrences) if (leaf.id.startsWith(id + "/")) {
-            var internalChild = false;
-            for (joint in flat.joints) if (joint.role == "tree" && joint.child == leaf.id
-              && joint.parent.startsWith(id + "/")) internalChild = true;
-            if (internalChild) continue;
-            var pose = solved.get(leaf.id);
-            if (pose != null) {
-              var local = AssemblyFrames.compose(AssemblyFrames.inverse(initial), leaf.initialPose);
-              scopePoses.set(id, AssemblyFrames.compose(pose, AssemblyFrames.inverse(local)));
-              break;
+      for (member in members) {
+        if (member.assembly != null) {
+          var id = prefix + member.id;
+          var initial = AssemblyFrames.compose(authored, member.initialPose);
+          if (!scopePoses.exists(id)) {
+            for (leaf in flat.occurrences) {
+              if (leaf.id.startsWith(id + "/")) {
+                var internalChild = false;
+                for (joint in flat.joints) {
+                  if (joint.role == "tree" && joint.child == leaf.id
+                    && joint.parent.startsWith(id + "/")) {
+                    internalChild = true;
+                  }
+                }
+                if (internalChild) continue;
+                var pose = solved.get(leaf.id);
+                if (pose != null) {
+                  var local = AssemblyFrames.compose(AssemblyFrames.inverse(initial), leaf.initialPose);
+                  scopePoses.set(id, AssemblyFrames.compose(pose, AssemblyFrames.inverse(local)));
+                  break;
+                }
+              }
             }
           }
+          var assemblyId = member.assembly;
+          var nested = assemblyId == null ? null : library.get(assemblyId);
+          if (nested == null) throw "Missing presentation assembly scope";
+          scopes(nested.occurrences, id + "/", initial);
         }
-        var assemblyId = member.assembly;
-        var nested = assemblyId == null ? null : library.get(assemblyId);
-        if (nested == null) throw "Missing presentation assembly scope";
-        scopes(nested.occurrences, id + "/", initial);
       }
     }
     scopes(definition.occurrences, "", AssemblyFrames.identity());
     // All offsets are translations. Rotate them by the solved parent frame, never the child's rotation.
     function move(select:PartSelector, direction:AssemblyVector, scale:Float):Void {
       var parent:Null<String> = null;
-      for (joint in flat.joints) if (joint.child == select.occurrence && joint.role == "tree") parent = joint.parent;
+      for (joint in flat.joints) {
+        if (joint.child == select.occurrence && joint.role == "tree") parent = joint.parent;
+      }
       if (parent == null) parent = select.occurrence.splitOnceLast("/")?.before;
       var rotation = parent == null ? null : scopePoses.get(parent);
       var delta = rotation == null ? direction : AssemblyVector.of(AssemblyFrames.transformVector(rotation,
@@ -165,22 +189,34 @@ class PresentationEvaluator {
     if (!playing) {
       var stages = 1;
       for (offset in value.explode) stages = Math.max(stages, offset.stage).toInt();
-      for (offset in value.explode) move(offset.select,
-        offset.direction,
-        offset.distance * Math.max(0, Math.min(1, cursor.explode * stages - offset.stage + 1)));
+      for (offset in value.explode) {
+        move(offset.select,
+          offset.direction,
+          offset.distance * Math.max(0, Math.min(1, cursor.explode * stages - offset.stage + 1)));
+      }
       if (procedure != null) {
         var removed = new Map<String, PresentationMotion>();
-        if (procedure.start == Disassembled) for (step in procedure.steps)
-          for (member in StepMotions.members(step.action)) for (id in PresentationCodec.resolve(flat,
-          member.select)) removed.set(id,
-          member.motion);
+        if (procedure.start == Disassembled) {
+          for (step in procedure.steps) {
+            for (member in StepMotions.members(step.action)) {
+              for (id in PresentationCodec.resolve(flat,
+                member.select)) {
+                removed.set(id,
+                  member.motion);
+              }
+            }
+          }
+        }
         for (index in 0...cursor.step) {
           var action = procedure.steps[index].action;
-          if (!StepMotions.failed(action)) for (member in StepMotions.members(action))
-            for (id in PresentationCodec.resolve(flat,
-            member.select)) {
-            if (StepMotions.installing(action)) removed.remove(id);
-            else removed.set(id, member.motion);
+          if (!StepMotions.failed(action)) {
+            for (member in StepMotions.members(action)) {
+              for (id in PresentationCodec.resolve(flat,
+                member.select)) {
+                if (StepMotions.installing(action)) removed.remove(id);
+                else removed.set(id, member.motion);
+              }
+            }
           }
           if (action is SetJoints(coordinates)) {
             for (coordinate in coordinates) jointOverrides.set(coordinate.joint, coordinate.value);
@@ -190,14 +226,20 @@ class PresentationEvaluator {
         if (cursor.step < procedure.steps.length) {
           var step = procedure.steps[cursor.step];
           activeStep = step;
-          for (select in step.highlight) for (id in PresentationCodec.resolve(flat,
-            select)) if (highlight.indexOf(id) < 0) highlight.push(id);
+          for (select in step.highlight) {
+            for (id in PresentationCodec.resolve(flat,
+              select)) {
+              if (!highlight.contains(id)) highlight.push(id);
+            }
+          }
           for (member in StepMotions.members(step.action)) {
             var select = member.select, motion = member.motion;
             var evidence = badge(motion.evidence, fingerprint);
             // A group's badge reflects its weakest evidence.
-            if (activeEvidence == null || evidence == "Failed" || evidence == "Stale" && activeEvidence != "Failed"
-              || evidence == "Illustrative" && activeEvidence == "Checked") activeEvidence = evidence;
+            if (activeEvidence == null || evidence == "Failed" || (evidence == "Stale" && activeEvidence != "Failed")
+              || (evidence == "Illustrative" && activeEvidence == "Checked")) {
+              activeEvidence = evidence;
+            }
             var t = StepMotions.installing(step.action) ? 1 - cursor.progress : cursor.progress;
             if (StepMotions.failed(step.action)) t = StepMotions.installing(step.action) ? 1 : 0;
             var segment = t * (motion.path.length - 1);

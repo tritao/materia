@@ -97,7 +97,7 @@ class PartInsertion implements std.Observable {
       final shape = preview.occurrenceInstance(proposal.id).shape();
       final bounds = shape.bounds();
       final low = bounds.get_min(), high = bounds.get_max();
-      final box = [for (i in 0...8)[
+      final box = [for (i in 0...8) [
         (i & 1) == 0 ? low.get_x() : high.get_x(),
         (i & 2) == 0 ? low.get_y() : high.get_y(),
         (i & 4) == 0 ? low.get_z() : high.get_z()
@@ -164,10 +164,12 @@ class PartInsertion implements std.Observable {
     final key = (axis + 1) * sign;
     if (!supports.exists(key)) {
       var source = previewSource;
-      for (i => name in ["roll", "pitch", "yaw"]) source = switch source.setPlacement(id, name, angles[i]) {
-        case Ok(value): value;
-        case Err(reason): throw new Exception(reason);
-      };
+      for (i => name in ["roll", "pitch", "yaw"]) {
+        source = switch source.setPlacement(id, name, angles[i]) {
+          case Ok(value): value;
+          case Err(reason): throw new Exception(reason);
+        };
+      }
       final preview = RecipeProjection.prepare(source, null);
       defer preview.dispose();
       final shape = preview.occurrenceInstance(id).shape();
@@ -337,9 +339,11 @@ class PartInsertion implements std.Observable {
     if (solid is Err(reason)) throw new Exception(reason);
     final points = corners();
     final low = points[0].copy(), high = points[0].copy();
-    for (point in points) for (axis in 0...3) {
-      low[axis] = Math.min(low[axis], point[axis]);
-      high[axis] = Math.max(high[axis], point[axis]);
+    for (point in points) {
+      for (axis in 0...3) {
+        low[axis] = Math.min(low[axis], point[axis]);
+        high[axis] = Math.max(high[axis], point[axis]);
+      }
     }
     return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
@@ -361,12 +365,17 @@ class PartInsertion implements std.Observable {
   /** Build a free placement or start a new cylinder pair. Face mates claim their axes first. */
   function placed(parent:Null<CylinderPick>):std.Result<RecipeDocument, String> {
     var next = previewSource;
-    for (i in 0...3) if (pose[i] != 0 && mates[i] == null
-      && (parent == null || PlacementGizmo.axes[i] == parent.axis))
-      next = try next.setPlacement(id, PlacementGizmo.axes[i], pose[i]);
+    for (i in 0...3) {
+      if (pose[i] != 0 && mates[i] == null
+        && (parent == null || PlacementGizmo.axes[i] == parent.axis)) {
+        next = try next.setPlacement(id, PlacementGizmo.axes[i], pose[i]);
+      }
+    }
     final angles = orientation();
-    for (i => name in ["roll", "pitch", "yaw"]) if (angles[i] != 0)
-      next = try next.setPlacement(id, name, angles[i]);
+    for (i => name in ["roll", "pitch", "yaw"]) {
+      if (angles[i] != 0)
+        next = try next.setPlacement(id, name, angles[i]);
+    }
     for (i in 0...mates.length) {
       final mate = mates[i];
       if (mate != null) next = try next.constrainFace(id, mate.parent, PlacementGizmo.axes[i], mate.sign, mate.gap);

@@ -13,9 +13,9 @@ import materia.tooling.casting.CastingMoldPlan.HandlingPlan;
  * uses the application kernel, with results expressed in mm/kg. */
 class CastHandling {
   /** Resin quantity of the complete source casting. Cavities retain their exact
-	 * regions; anchor hardware outside the steel blank displaces mix as well.
-	 * Stock/layout bounds never enter this material calculation.
-	 */
+   * regions; anchor hardware outside the steel blank displaces mix as well.
+   * Stock/layout bounds never enter this material calculation.
+   */
   public static function resinVolume(d:ToolingDocument):Float {
     var region = materia.casting.CastingRegion.Difference(MoldRegions.envelope(d),
       [for (feature in d.input.features) MoldRegions.feature(d, feature.id)]);
@@ -41,11 +41,15 @@ class CastHandling {
       false).filter(check -> check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported);
     if (unsupported.length > 0) {
       var kernel = CastingMoldPlanner.geometry;
-      if (kernel == null) throw "Unsupported exact handling geometry: "
-        + [for (check in unsupported) check.affectedIds.join(", ")].join("; ");
+      if (kernel == null) {
+        throw "Unsupported exact handling geometry: "
+          + [for (check in unsupported) check.affectedIds.join(", ")].join("; ");
+      }
       var exact = kernel.castingMass(d), center = exact.centerOfMassMoldMm;
       for (value in [exact.massKg,
-        center.x, center.y, center.z]) if (!Math.isFinite(value)) throw "Nonfinite exact casting mass: " + d.input.id;
+        center.x, center.y, center.z]) {
+        if (!Math.isFinite(value)) throw "Nonfinite exact casting mass: " + d.input.id;
+      }
       if (exact.massKg <= 0) throw "Casting handling requires positive mass";
       return exact;
     }
@@ -96,7 +100,9 @@ class CastHandling {
       }
     }
     if (!Math.isFinite(mass) || !Math.isFinite(mx)
-      || !Math.isFinite(my) || !Math.isFinite(mz) || mass <= 0) throw "Casting handling requires positive mass";
+      || !Math.isFinite(my) || !Math.isFinite(mz) || mass <= 0) {
+      throw "Casting handling requires positive mass";
+    }
     return {massKg: mass, centerOfMassMoldMm: {x: mx / mass, y: my / mass, z: mz / mass}};
   }
 
@@ -116,13 +122,15 @@ class CastHandling {
   }
 
   /** Source attachment declarations are distinct from equipment qualification.
-	 * Anchor holes are occupied and post-cast holes do not yet exist at the lift. */
+   * Anchor holes are occupied and post-cast holes do not yet exist at the lift. */
   public static function liftingIds(d:ToolingDocument):Array<String> {
     var ids:Array<String> = [];
     for (point in d.input.liftingPoints) {
       var inserts = d.input.inserts.filter(insert -> insert.id == point.insertId);
-      if (inserts.length == 1 && InsertFixturePlanner.holes(inserts[0]).filter(hole -> hole.id == point.holeId
-        && hole.thread != null).length == 1) ids.push(point.id);
+      if (inserts.length == 1 && InsertFixturePlanner.holes(inserts[0]).count(hole -> hole.id == point.holeId
+        && hole.thread != null) == 1) {
+        ids.push(point.id);
+      }
     }
     std.Comparison.sort(ids);
     return ids;
@@ -136,7 +144,9 @@ class CastHandling {
   public static function qualified(d:ToolingDocument, o:CastingMoldOptions, p:HandlingPlan):Bool {
     for (q in o.liftingEvidence) {
       if (q.capacityKg < p.castingMassKg * d.recipe.handlingLoadFactor
-        || q.verifiedMassKg < p.castingMassKg || q.attachmentIds.length == 0) continue;
+        || q.verifiedMassKg < p.castingMassKg || q.attachmentIds.length == 0) {
+        continue;
+      }
       var c = p.centerOfMassMoldMm,
         dx = c.x - q.centerOfMass.x,
         dy = c.y - q.centerOfMass.y,
@@ -147,8 +157,8 @@ class CastHandling {
         if (seen.exists(id)) valid = false;
         seen.set(id, true);
         if (q.method == CastInPoints) {
-          if (liftingIds(d).indexOf(id) < 0) valid = false;
-        } else if (d.input.envelope.filter(e -> e.id == id).length != 1) valid = false;
+          if (!liftingIds(d).contains(id)) valid = false;
+        } else if (d.input.envelope.count(e -> e.id == id) != 1) valid = false;
       }
       if (valid) return true;
     }

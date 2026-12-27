@@ -21,10 +21,10 @@ class FoundationContextTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (value:Exception) error = '$value';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
   public static function main():Void run();
 
@@ -50,7 +50,6 @@ class FoundationContextTests {
     blankKerfMm: 3.2,
     couponClearancesMm: [0.1, 0.2, 0.3]
   };
-
 
   public static function run():Void {
     var requirements:Array<InterfaceRequirement> = [{
@@ -111,19 +110,21 @@ class FoundationContextTests {
     assembly.addDesignRequirement(machinekit.design.DesignRequirement.InterfaceAlignment("seat-alignment",
       relationship));
     for (side in ["left",
-      "right"]) assembly.addDesignRequirement(machinekit.design.DesignRequirement.InterfaceAlignment("seat-axis-" + side
-      + "-alignment",
-      {
-        id: "seat-axis-" + side,
-        kind: Perpendicular,
-        members: [ComponentInterface("base/" + side, "seat-plane"), MachineAxis("C")],
-        tolerance: PerLength(0.005, 300),
-        metrology: {
-          method: AxisMasterIndicator,
-          instrumentReference: materia.casting.CastingInput.CastingTextInput.Known("synthetic-instrument"),
-          uncertaintyMm: materia.casting.CastingInput.Known(0.006)
-        }
-      }));
+      "right"]) {
+      assembly.addDesignRequirement(machinekit.design.DesignRequirement.InterfaceAlignment("seat-axis-" + side
+        + "-alignment",
+        {
+          id: "seat-axis-" + side,
+          kind: Perpendicular,
+          members: [ComponentInterface("base/" + side, "seat-plane"), MachineAxis("C")],
+          tolerance: PerLength(0.005, 300),
+          metrology: {
+            method: AxisMasterIndicator,
+            instrumentReference: materia.casting.CastingInput.CastingTextInput.Known("synthetic-instrument"),
+            uncertaintyMm: materia.casting.CastingInput.Known(0.006)
+          }
+        }));
+    }
     var bindings = [{id: "left", member: "base/left"}, {id: "right", member: "base/right"}];
     var context = FoundationAssemblyContext.snapshot(assembly, "base/casting", bindings);
     check(context.relationships.length == 3 && context.sources.length == 3,
@@ -138,21 +139,23 @@ class FoundationContextTests {
       1,
       FoundationAssemblyContext.snapshot(assembly, "base/casting", bindings))) == ToolingCodec.inputFingerprint(input),
       "binding order does not change the context fingerprint");
-    for (source in context.sources) switch source {
-      case Precision(member, _, pose):
-        check(Math.abs(pose.x - (member == "base/left" ? -25 : 25)) < 1e-8 && Math.abs(pose.z - 40) < 1e-8,
-          "insert poses use foundation coordinates despite the service assembly rotation");
-      case Axis(_, frame, direction):
-        var global = F.transformVector(frame, direction.x, direction.y, direction.z);
-        check(Math.abs(frame.x) + Math.abs(frame.y) + Math.abs(frame.z) < 1e-8
-          && Math.abs(global.x) + Math.abs(global.y) + Math.abs(global.z - 1) < 1e-8,
-          "machine axis composes its connector frame with the local joint direction into foundation coordinates");
+    for (source in context.sources) {
+      switch source {
+        case Precision(member, _, pose):
+          check(Math.abs(pose.x - (member == "base/left" ? -25 : 25)) < 1e-8 && Math.abs(pose.z - 40) < 1e-8,
+            "insert poses use foundation coordinates despite the service assembly rotation");
+        case Axis(_, frame, direction):
+          var global = F.transformVector(frame, direction.x, direction.y, direction.z);
+          check(Math.abs(frame.x) + Math.abs(frame.y) + Math.abs(frame.z) < 1e-8
+            && Math.abs(global.x) + Math.abs(global.y) + Math.abs(global.z - 1) < 1e-8,
+            "machine axis composes its connector frame with the local joint direction into foundation coordinates");
+      }
     }
     var checks = InterfaceQualification.relationships(input);
     check(checks.length == 6
-      && checks.filter(row -> row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 6,
+      && checks.count(row -> row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 6,
       "source metrology uncertainty reaches tooling and remains pending");
-    check(checks[0].affectedIds.indexOf("left") >= 0 && checks[0].affectedIds.indexOf("right") >= 0,
+    check(checks[0].affectedIds.contains("left") && checks[0].affectedIds.contains("right"),
       "relationship validation identifies the affected source inserts");
     var altered = ToolingCodec.copyInput(input);
     var alteredContext = altered.interfaceContext;

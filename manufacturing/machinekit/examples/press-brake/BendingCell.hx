@@ -85,8 +85,9 @@ class BendingCell extends BendingControllers {
     var solvedCellFromArm = transform(base).compose(transform(originalBase).inverse());
     var solvedBaseFromPress = solvedCellFromArm.inverse().compose(solvedCellFromPress);
     if (solvedCellFromPress.translation().sub(cellFromPress.translation()).length() > 1e-6
-      || solvedBaseFromPress.translation().sub(baseFromPress.translation()).length() > 1e-6)
+      || solvedBaseFromPress.translation().sub(baseFromPress.translation()).length() > 1e-6) {
       throw "Bending cell placement drifted from its declared press and arm frames";
+    }
     addMemberConnector(pressCarrier, pressFrame.connector, AssemblyFrames.inverse(originalBed));
     var t = local.translation(), r = local.rotation();
     addMemberConnector(bendToolFrame.occurrence, bendToolFrame.connector,
@@ -209,8 +210,10 @@ class BendingCell extends BendingControllers {
 
   function addFence():Void {
     // Explicit cell-layout assumptions, not certified guarding dimensions.
-    for (side in [-1, 1]) addComponent('fence-side-$side', new MillPanel(20, 3500, 1800),
-      AssemblyFrames.translation(side * 1900, -350, 0));
+    for (side in [-1, 1]) {
+      addComponent('fence-side-$side', new MillPanel(20, 3500, 1800),
+        AssemblyFrames.translation(side * 1900, -350, 0));
+    }
     addComponent("fence-rear", new MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, 1410, 0));
     addComponent("fence-front", new MillPanel(3780, 20, 1800), AssemblyFrames.translation(0, -2110, 0));
   }

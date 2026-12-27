@@ -26,7 +26,9 @@ class CncStartAdmissionTests {
         new CncController(),
         new Vec3(0.0, 0.0, initial),
         travel);
-      for (diagnostic in result.diagnostics) if (diagnostic.severity == CncSeverity.Error) return true;
+      for (diagnostic in result.diagnostics) {
+        if (diagnostic.severity == CncSeverity.Error) return true;
+      }
       return false;
     }
     if (rejected(1.9082687162925707e-7, "-10")) throw "Homed start within the emitted half-step must compile";

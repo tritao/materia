@@ -47,7 +47,7 @@ class GripChecks {
       new Vector(x, y + length, z)
     ], new Vector(0, 0, height));
 
-  static function diagnosis(code:String, action:Void->Void):SheetDiagnosis {
+  static function diagnosis(code:String, action:() -> Void):SheetDiagnosis {
     checks++;
     try action() catch (failure:SheetDiagnosis) {
       if (failure.code == code) return failure;
@@ -141,7 +141,7 @@ class GripChecks {
     var interference = diagnosis("press.grip-collision", () -> {
       accept(oversized, sheet, setup, new SheetGrip(root.id, new Vec2(30, 50), true), withdrawal);
     });
-    check(interference.elements.indexOf("machine:ram") >= 0, "Gripper collision names the actual ram body");
+    check(interference.elements.contains("machine:ram"), "Gripper collision names the actual ram body");
     var candidates = geometric.candidates(sheet), repeated = geometric.candidates(sheet);
     check(candidates.length > 0 && candidates.length == repeated.length, "Supported grip candidates are deterministic");
     for (i in 0...candidates.length) {
@@ -160,7 +160,7 @@ class GripChecks {
     var unsupported = diagnosis("press.grip-support", () -> {
       accept(checker, sheet, curvedSetup, grip, withdrawal);
     });
-    check(unsupported.elements.indexOf("wall:" + root.id) >= 0, "Unsupported grip names the authored wall");
+    check(unsupported.elements.contains("wall:" + root.id), "Unsupported grip names the authored wall");
     trace("Grip checks passed (" + checks + " assertions)");
   }
 }

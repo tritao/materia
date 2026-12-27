@@ -28,16 +28,16 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class WeldingCell extends MachineAssembly {
   /** The table is the arm's own work table, as tall as its cell's. */
-  public static inline var TABLE_TOP:Float = RobotArm.TABLE_TOP;
+  public static inline final TABLE_TOP:Float = RobotArm.TABLE_TOP;
   /** The table stands in front of the arm (-Y), and the weldment sits on its centre line, in the arm's reach. */
-  public static inline var TABLE_CENTRE_Y:Float = -570;
-  public static inline var WORK_Y:Float = -450;
+  public static inline final TABLE_CENTRE_Y:Float = -570;
+  public static inline final WORK_Y:Float = -450;
   /** The workpiece's origin, the plate's centre, on the table. The plate and the tube frame beside it are both in the arm's reach. */
-  public static inline var WORK_X:Float = -155;
-  static inline var FIXTURE_SIZE:Float = 20;
+  public static inline final WORK_X:Float = -155;
+  static inline final FIXTURE_SIZE:Float = 20;
   /** The work clamp's seat on the plate's top, in the plate's frame: a back corner, clear of the seams. */
-  public static inline var CLAMP_X:Float = -60;
-  public static inline var CLAMP_Y:Float = 62;
+  public static inline final CLAMP_X:Float = -60;
+  public static inline final CLAMP_Y:Float = 62;
 
   public final arm = new RobotArm(false, new ArmWeldingTool());
   public final feeder = new WireFeeder(150, 240, 180);
@@ -48,7 +48,7 @@ class WeldingCell extends MachineAssembly {
 
   public function new(?workpiece:WeldingWorkpiece) {
     super();
-    work = workpiece == null ? new WeldingWorkpiece() : workpiece;
+    work = workpiece ?? new WeldingWorkpiece();
     group("Robot");
     include("arm", arm);
     // The feeder rides on the upper arm, on the side the tube's centre line faces, and moves with it.
@@ -124,8 +124,8 @@ class WeldingCell extends MachineAssembly {
   public function weldment():Weldment return work.weldment().prefixed("work/");
 
   /**
-	 * The cell's welding equipment as its connections give it: the supply's limits, the wire, and the work
-	 * the circuit returns through (the plate the clamp sits on and everything welded to it).
-	 */
+   * The cell's welding equipment as its connections give it: the supply's limits, the wire, and the work
+   * the circuit returns through (the plate the clamp sits on and everything welded to it).
+   */
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 }

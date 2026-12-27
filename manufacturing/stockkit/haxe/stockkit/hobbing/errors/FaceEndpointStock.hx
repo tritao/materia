@@ -32,20 +32,28 @@ class FaceEndpointStock implements GearRings {
     try {
       for (z in [0.0, faceWidth]) {
         var present = false;
-        for (value in zs) if (value == z) present = true;
+        for (value in zs) {
+          if (value == z) present = true;
+        }
         if (present) continue;
         var half = grid.axialStep / 2;
         var planeGrid = new RingGrid(grid.radiusMin, grid.radiusMax, z - half, z + half, grid.radialStep, 2 * half);
         if (planeGrid.axialCount != 1 || planeGrid.z(0) != z || planeGrid.radialCount
-          != endpointRadii.length) throw "face-end sampling grid must retain exact endpoint and radial coordinates";
-        for (r in 0...endpointRadii.length) if (planeGrid.radius(r)
-          != rs[endpointRadii[r]]) throw "face-end radial coordinates differ from inspection";
+          != endpointRadii.length) {
+          throw "face-end sampling grid must retain exact endpoint and radial coordinates";
+        }
+        for (r in 0...endpointRadii.length) {
+          if (planeGrid.radius(r)
+            != rs[endpointRadii[r]]) {
+            throw "face-end radial coordinates differ from inspection";
+          }
+        }
         var stock = RingStock.annulus(planeGrid);
         nodes.push({z: z, base: -1, plane: planes.length});
         planes.push(stock);
         stocks.push(stock);
       }
-      nodes.sort((a, b) -> a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
+      nodes.sort((a, b) -> std.Comparison.compare(a.z, b.z));
     } catch (e:Exception) {
       for (stock in planes) stock.dispose();
       throw e;

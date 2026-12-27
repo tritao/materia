@@ -125,7 +125,9 @@ class PickingStationRecipes {
     } else if ((component is AdjustableFoot)) {
       var part = cast(component, AdjustableFoot);
       result.setNumber("diameter", part.diameter).setNumber("height", part.height);
-    } else throw 'Unknown picking-station component "${component.designation}"';
+    } else {
+      throw 'Unknown picking-station component "${component.designation}"';
+    }
     return result.setToken("material", component.materialSpec());
   }
 }

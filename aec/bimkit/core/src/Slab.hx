@@ -58,19 +58,23 @@ class Slab {
 
   public function withThresholds(walls:Array<Wall>):Result<Slab, String> {
     final cuts:Array<ThresholdPocket> = [];
-    for (w in walls) for (o in w.openings) {
-      final drop = o.slabPocket();
-      if (drop <= 0) continue;
-      final left = Math.max(part.x, w.vertical ? w.left() : w.x + o.along);
-      final right = Math.min(part.east(), w.vertical ? w.right() : w.x + o.along + o.width);
-      final bottom = Math.max(part.y, w.vertical ? w.y + o.along : w.bottom());
-      final top = Math.min(part.north(), w.vertical ? w.y + o.along + o.width : w.top());
-      if (right <= left || top <= bottom) continue;
-      if (drop >= thickness) return Err('Threshold #${o.id} must leave slab material below it');
-      final x = left - part.x, y = bottom - part.y;
-      for (c in cuts) if (x < c.x + c.width && y < c.y + c.depth && right - part.x > c.x && top - part.y > c.y)
-        return Err('Overlapping threshold pockets #${o.id}');
-      cuts.push(new ThresholdPocket(x, y, right - left, top - bottom, drop));
+    for (w in walls) {
+      for (o in w.openings) {
+        final drop = o.slabPocket();
+        if (drop <= 0) continue;
+        final left = Math.max(part.x, w.vertical ? w.left() : w.x + o.along);
+        final right = Math.min(part.east(), w.vertical ? w.right() : w.x + o.along + o.width);
+        final bottom = Math.max(part.y, w.vertical ? w.y + o.along : w.bottom());
+        final top = Math.min(part.north(), w.vertical ? w.y + o.along + o.width : w.top());
+        if (right <= left || top <= bottom) continue;
+        if (drop >= thickness) return Err('Threshold #${o.id} must leave slab material below it');
+        final x = left - part.x, y = bottom - part.y;
+        for (c in cuts) {
+          if (x < c.x + c.width && y < c.y + c.depth && right - part.x > c.x && top - part.y > c.y)
+            return Err('Overlapping threshold pockets #${o.id}');
+        }
+        cuts.push(new ThresholdPocket(x, y, right - left, top - bottom, drop));
+      }
     }
     if (cuts.length == 0 && pockets.length == 0) return Ok(this);
     return Ok(new Slab(id, space, thickness, part, assembly, floorProfile, joistSpacing, latticePattern, latticeDepth,
@@ -101,8 +105,10 @@ class Slab {
     layers = [];
     for (layer in PanelLayer.resolve(assembly, 1.0 * this.part.width * this.part.depth)) {
       var net = layer.volume;
-      for (p in pockets) net -= p.width * p.depth * Math.min(layer.layer.thickness,
-        Math.max(0, layer.offset + layer.layer.thickness - thickness + p.drop));
+      for (p in pockets) {
+        net -= p.width * p.depth * Math.min(layer.layer.thickness,
+          Math.max(0, layer.offset + layer.layer.thickness - thickness + p.drop));
+      }
       layers.push(new PanelLayer(layer.layer, layer.offset, net));
     }
   }

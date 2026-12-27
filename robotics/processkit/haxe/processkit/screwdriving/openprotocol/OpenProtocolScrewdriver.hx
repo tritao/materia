@@ -20,9 +20,15 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
 
   public function new(client:OpenProtocolClient, io:ScrewdriverIo, profile:ScrewdriverIoProfile) {
     if (client == null
-      || io == null || profile == null) throw "Network screwdriver needs a client and commissioned measured I/O";
-    for (program in profile.programs) if (program.code < 1
-      || program.code > 999) throw "Network screwdriver parameter-set codes must be in 1..999";
+      || io == null || profile == null) {
+      throw "Network screwdriver needs a client and commissioned measured I/O";
+    }
+    for (program in profile.programs) {
+      if (program.code < 1
+        || program.code > 999) {
+        throw "Network screwdriver parameter-set codes must be in 1..999";
+      }
+    }
     this.client = client;
     this.profile = profile.copy();
     machine = new DiscreteScrewdriver(io, profile);
@@ -52,7 +58,9 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
   }
   public function reverse(on:Bool):Void {
     if (on
-      && !ready()) throw "Network screwdriver reverse requires acknowledged program, enable and measured readiness";
+      && !ready()) {
+      throw "Network screwdriver reverse requires acknowledged program, enable and measured readiness";
+    }
     machine.reverse(on);
   }
   public function vacuum(on:Bool):Void {

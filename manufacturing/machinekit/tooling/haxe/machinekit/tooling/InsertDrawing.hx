@@ -47,7 +47,9 @@ class InsertDrawing {
       var width = view.axis == 0 ? dimensions.depth : dimensions.width;
       var height = view.axis == 2 ? dimensions.depth : dimensions.height;
       var x = view.x - width / 2, y = view.axis == 2 ? -height / 2 : 0.0;
-      if (dimensions.round && view.axis == 2) circle(Outline, view.x, view.y, width / 2);
+      if (dimensions.round && view.axis == 2) {
+        circle(Outline, view.x, view.y, width / 2);
+      }
       else {
         line(Outline, x, y, x + width, y);
         line(Outline, x + width, y, x + width, y + height);
@@ -87,17 +89,23 @@ class InsertDrawing {
         note(cut.id + " PRE-CAST machining entry XYZ=" + cut.frame.x + ","
           + cut.frame.y + "," + cut.frame.z + " / drill depth=" + cut.depth + " / thread endpoint=" + cut.threadDepth);
         if (cut.counterbore
-          != null) note(cut.id + " PRE-CAST counterbore D" + cut.counterbore.diameter + " x " + cut.counterbore.depth);
+          != null) {
+          note(cut.id + " PRE-CAST counterbore D" + cut.counterbore.diameter + " x " + cut.counterbore.depth);
+        }
         if (cut.relief
-          != null) note(cut.id + " PRE-CAST relief D" + cut.relief.diameter + " from depth=" + cut.relief.start);
+          != null) {
+          note(cut.id + " PRE-CAST relief D" + cut.relief.diameter + " from depth=" + cut.relief.start);
+        }
         var normal = F.transformVector(cut.frame, 0, 0, 1), axis = CastingBounds.axis(normal);
-        var diameter = cut.thread == null ? cut.diameter : cut.thread.majorDiameter;
+        var diameter = cut.thread?.majorDiameter ?? cut.diameter;
         if (axis == null) unsupported.push(cut.id);
-        else for (view in views) if (view.axis == axis) {
-          var x = view.x + (axis == 0 ? cut.frame.y : cut.frame.x), y = axis == 2 ? cut.frame.y : cut.frame.z;
-          circle(Process("HOLE_ENTRY"), x, y, diameter / 2);
-          if (cut.thread != null) circle(Process("TAP_DRILL"), x, y, cut.diameter / 2);
-          if (cut.counterbore != null) circle(Process("COUNTERBORE"), x, y, cut.counterbore.diameter / 2);
+        else for (view in views) {
+          if (view.axis == axis) {
+            var x = view.x + (axis == 0 ? cut.frame.y : cut.frame.x), y = axis == 2 ? cut.frame.y : cut.frame.z;
+            circle(Process("HOLE_ENTRY"), x, y, diameter / 2);
+            if (cut.thread != null) circle(Process("TAP_DRILL"), x, y, cut.diameter / 2);
+            if (cut.counterbore != null) circle(Process("COUNTERBORE"), x, y, cut.counterbore.diameter / 2);
+          }
         }
       }
       var normal = F.transformVector(hole.frame, 0, 0, 1);
@@ -105,17 +113,27 @@ class InsertDrawing {
       var datumX = dimensions.round ? hole.frame.x : hole.frame.x + dimensions.width / 2;
       var datumY = dimensions.round ? hole.frame.y : hole.frame.y + dimensions.depth / 2;
       note(hole.id + " datum offsets XYZ=" + datumX + "," + datumY + "," + hole.frame.z
-        + " axis=" + normal.x + "," + normal.y + "," + normal.z + " / " + (hole.thread == null ? "D" + hole.diameter
-        : hole.thread.designation) + " / depth=" + hole.depth + " / " + hole.extent + " / route=" + (routes.length
+        + " axis=" + normal.x + "," + normal.y + "," + normal.z + " / " + (hole.thread?.designation
+        ?? "D" + hole.diameter) + " / depth=" + hole.depth + " / " + hole.extent + " / route=" + (routes.length
         == 0 ? "undecided" : (routes[0].route:String)));
-      for (requirement in manufacturing.mountingRequirements) if (requirement.holeId
-        == hole.id) note(hole.id + " derived from " + requirement.componentPath + "/" + requirement.connectorId);
-      if (hole.thread != null) note(hole.id + " tap drill="
-        + hole.tapDrill + " / full-thread endpoint=" + hole.threadDepth + " / policy=" + hole.limits.policyId);
+      for (requirement in manufacturing.mountingRequirements) {
+        if (requirement.holeId
+          == hole.id) {
+          note(hole.id + " derived from " + requirement.componentPath + "/" + requirement.connectorId);
+        }
+      }
+      if (hole.thread != null) {
+        note(hole.id + " tap drill="
+          + hole.tapDrill + " / full-thread endpoint=" + hole.threadDepth + " / policy=" + hole.limits.policyId);
+      }
       if (hole.counterbore
-        != null) note(hole.id + " counterbore D" + hole.counterbore.diameter + " x " + hole.counterbore.depth);
+        != null) {
+        note(hole.id + " counterbore D" + hole.counterbore.diameter + " x " + hole.counterbore.depth);
+      }
       if (hole.relief
-        != null) note(hole.id + " bore relief D" + hole.relief.diameter + " from depth=" + hole.relief.start);
+        != null) {
+        note(hole.id + " bore relief D" + hole.relief.diameter + " from depth=" + hole.relief.start);
+      }
     }
     for (requirement in insert.interfaces) {
       var frame = materia.casting.InterfaceRequirement.InterfaceRequirements.geometryFrame(requirement.geometry);

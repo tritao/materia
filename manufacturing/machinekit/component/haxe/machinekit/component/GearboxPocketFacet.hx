@@ -15,7 +15,9 @@ class GearboxPocketFacet implements ComponentFacet {
   public function describe():String return 'gearbox pocket ${Dimension.format(pocketDiameter)}x${Dimension.format(pocketLength)}';
 
   public static function of(component:MachineComponent):Null<GearboxPocketFacet> {
-    for (facet in component.facets()) if (facet is GearboxPocketFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is GearboxPocketFacet) return facet;
+    }
     return null;
   }
 }

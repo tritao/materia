@@ -217,18 +217,20 @@ class HousingPackage {
     if (panels != null)
       result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
 
-    if (framing.purlins.length > 0)
+    if (framing.purlins.length > 0) {
       result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
         framingkit.PurlinRoof.schedule(framing.purlins)));
+    }
     switch BlueprintBomBridge.fromPlan(plan) {
       case Ok(bom) if (bom.items.length > 0):
         result.push(new PackageFile("bom.csv", "Component and opening BOM reconciled across all storeys", bom.csv()));
       default:
     }
     if (plan.components.length > 0) {
-      if (KitLockfile.capturePlan(plan) is Ok(lockText))
+      if (KitLockfile.capturePlan(plan) is Ok(lockText)) {
         result.push(new PackageFile("kit-lockfile.hxon", "Deterministic ADR-006 component blueprint lockfile",
           lockText));
+      }
     }
     result.push(new PackageFile("rules-pt.csv",
       "Portuguese rules for rooms, power and telecom, checked against the model",

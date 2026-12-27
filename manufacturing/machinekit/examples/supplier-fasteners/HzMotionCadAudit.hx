@@ -95,20 +95,26 @@ class HzMotionCadAudit {
           var mn = c.min,
             mx = c.max;
           if (Math.abs(c.r - 25) < 0.001
-            && Math.abs(mn[2] - 78.5) < 0.001 && Math.abs(mx[2] - 84) < 0.001) pilot = true;
+            && Math.abs(mn[2] - 78.5) < 0.001 && Math.abs(mx[2] - 84) < 0.001) {
+            pilot = true;
+          }
         }
         if (!motor || !base || !pilot) throw "BK12 planar datums/pilot differ from reviewed source";
-        for (hole in [{x: 25.0, z: 60.5, r: 3.3}, {x: 23.0, z: 20.5, r: 3.3}, {x: 23.0, z: 7.5, r: 3.3}]) for (side in [
-          -1,
-          1
-        ]) {
-          var found = false;
-          for (c in circles) {
-            var o = c.o, d = c.d;
-            if (Math.abs(c.r - hole.r) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
-              && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
+        for (hole in [{x: 25.0, z: 60.5, r: 3.3}, {x: 23.0, z: 20.5, r: 3.3}, {x: 23.0, z: 7.5, r: 3.3}]) {
+          for (side in [
+            -1,
+            1
+          ]) {
+            var found = false;
+            for (c in circles) {
+              var o = c.o, d = c.d;
+              if (Math.abs(c.r - hole.r) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
+                && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) {
+                found = true;
+              }
+            }
+            if (!found) throw "BK12 base mounting hole differs from PDF p12 P/P1/E/C1/C2";
           }
-          if (!found) throw "BK12 base mounting hole differs from PDF p12 P/P1/E/C1/C2";
         }
       }
       if (model == "M80E-BK15-C") {
@@ -123,9 +129,13 @@ class HzMotionCadAudit {
           var mn = c.min,
             mx = c.max;
           if (Math.abs(c.r - 35) < 0.001
-            && Math.abs(mn[2] - 103) < 0.001 && Math.abs(mx[2] - 108.5) < 0.001) pilot = true;
+            && Math.abs(mn[2] - 103) < 0.001 && Math.abs(mx[2] - 108.5) < 0.001) {
+            pilot = true;
+          }
           if (Math.abs(c.r - 7.5) < 0.001
-            && Math.abs(mn[2] - 7.6) < 0.001 && Math.abs(mx[2] - 24.4) < 0.001) bearing = true;
+            && Math.abs(mn[2] - 7.6) < 0.001 && Math.abs(mx[2] - 24.4) < 0.001) {
+            bearing = true;
+          }
         }
         if (!motor || !base || !pilot || !bearing) throw "BK15 datums or bearing bore changed";
         // Regression: copying trimmed geometry during two rigid placements used to
@@ -135,31 +145,41 @@ class HzMotionCadAudit {
         for (height in [1040.0, 1440.0]) {
           var installed = machinePlacement(normalized, 0, 300, height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
           if (!installed.valid() || installed.solidCount() != solids.length || Math.abs(installed.volume() - s.volume())
-            > 1e-4) throw "Rigid STEP placement changed topology or volume";
+            > 1e-4) {
+            throw "Rigid STEP placement changed topology or volume";
+          }
           installed.close();
         }
         normalized.close();
 
-        for (x in [-90 / (2 * Math.sqrt(2)), 90 / (2 * Math.sqrt(2))]) for (y in [
-          -90 / (2 * Math.sqrt(2)),
-          90 / (2 * Math.sqrt(2))
-        ]) {
-          var found = false;
-          for (c in circles) {
-            var o = c.o, d = c.d;
-            if (Math.abs(c.r - 2.5) < 0.001
-              && Math.abs(o[0] - x) < 0.001 && Math.abs(o[1] - y) < 0.001 && Math.abs(d[2]) > 0.999) found = true;
+        for (x in [-90 / (2 * Math.sqrt(2)), 90 / (2 * Math.sqrt(2))]) {
+          for (y in [
+            -90 / (2 * Math.sqrt(2)),
+            90 / (2 * Math.sqrt(2))
+          ]) {
+            var found = false;
+            for (c in circles) {
+              var o = c.o, d = c.d;
+              if (Math.abs(c.r - 2.5) < 0.001
+                && Math.abs(o[0] - x) < 0.001 && Math.abs(o[1] - y) < 0.001 && Math.abs(d[2]) > 0.999) {
+                found = true;
+              }
+            }
+            if (!found) throw "BK15 motor M6 bolt circle changed";
           }
-          if (!found) throw "BK15 motor M6 bolt circle changed";
         }
-        for (hole in [{x: 29.0, z: 67.0}, {x: 27.0, z: 22.0}, {x: 27.0, z: 7.0}]) for (side in [-1, 1]) {
-          var found = false;
-          for (c in circles) {
-            var o = c.o, d = c.d;
-            if (Math.abs(c.r - 3.3) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
-              && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
+        for (hole in [{x: 29.0, z: 67.0}, {x: 27.0, z: 22.0}, {x: 27.0, z: 7.0}]) {
+          for (side in [-1, 1]) {
+            var found = false;
+            for (c in circles) {
+              var o = c.o, d = c.d;
+              if (Math.abs(c.r - 3.3) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
+                && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) {
+                found = true;
+              }
+            }
+            if (!found) throw "BK15 measured base-hole pattern changed";
           }
-          if (!found) throw "BK15 measured base-hole pattern changed";
         }
       }
       if (model == "BF12" || model == "BF15") {
@@ -170,12 +190,16 @@ class HzMotionCadAudit {
             var o = c.o, d = c.d;
             if (Math.abs(c.r - radius) < 0.001 && (vertical ? Math.abs(d[1]) > 0.999
               && Math.abs(o[0] - px) < 0.001 && Math.abs(o[2] - pz) < 0.001 : Math.abs(d[2]) > 0.999
-              && Math.abs(o[0]) < 0.001 && Math.abs(o[1]) < 0.001)) return true;
+              && Math.abs(o[0]) < 0.001 && Math.abs(o[1]) < 0.001)) {
+              return true;
+            }
           }
           return false;
         }
         if (!has(bore, 0, 0, false) || !has(3.3, x,
-          z, true) || !has(3.3, -x, z, true) || Math.abs(lo.get_y() + h) > 0.001) throw "Support interface discrepancy";
+          z, true) || !has(3.3, -x, z, true) || Math.abs(lo.get_y() + h) > 0.001) {
+          throw "Support interface discrepancy";
+        }
       }
       s.close();
     }

@@ -32,17 +32,21 @@ class RobotServerTelemetry {
       var consumers = s.perceptionConsumers.get(observation.pipelineId);
       if (consumers == null) continue;
       var event = s.producedEvents.publish(observation);
-      if (consumers.indexOf("local") >= 0) {
+      if (consumers.contains("local")) {
         var local = s.hostedRobot.publishObservation(observation);
-        if (s.behaviorRunner != null) s.behaviorRunner.offerEvent(local);
+        s.behaviorRunner?.offerEvent(local);
       }
-      if (consumers.indexOf("worldd") < 0) continue;
+      if (!consumers.contains("worldd")) continue;
       var ordinal = RobotEventRing.ordinalOf(event);
       var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(s.robotId), ordinal, observation);
       if (s.client != null && s.helloComplete) offerObservation(s, s.client, message);
-      for (observer in s.observers.copy()) if (s.observerHello.get(observer.rawValue) == true) offerObservation(s,
-        observer,
-        message);
+      for (observer in s.observers.copy()) {
+        if (s.observerHello.get(observer.rawValue) == true) {
+          offerObservation(s,
+            observer,
+            message);
+        }
+      }
     }
   }
 
@@ -51,7 +55,9 @@ class RobotServerTelemetry {
     if (scheduler == null || !scheduler.shouldOffer(OutboundFamily.Observation,
       value.producerId,
       value.ordinal,
-      NativeKit.nk_time_now_ns())) return;
+      NativeKit.nk_time_now_ns())) {
+      return;
+    }
     var targetSession = target == s.client ? s.sessionId : s.observerSessions.get(target.rawValue);
     if (targetSession == null) return;
     scheduler.offer(OutboundFamily.Observation,
@@ -65,12 +71,14 @@ class RobotServerTelemetry {
     s.snapshots.publish(snapshot);
     var latest = s.snapshots.latest();
     if (latest == null) return;
-    if (s.perception != null) for (sensor in RobotSensorFrames.fromRuntimeSnapshot(latest)) {
-      if (sensor.image == null) continue;
-      var last = s.perceptionSequences.get(sensor.sensorId);
-      if (last != null && Int64.compare(sensor.sequence, last) == 0) continue;
-      s.perceptionSequences.set(sensor.sensorId, sensor.sequence);
-      s.perception.submit(sensor);
+    if (s.perception != null) {
+      for (sensor in RobotSensorFrames.fromRuntimeSnapshot(latest)) {
+        if (sensor.image == null) continue;
+        var last = s.perceptionSequences.get(sensor.sensorId);
+        if (last != null && Int64.compare(sensor.sequence, last) == 0) continue;
+        s.perceptionSequences.set(sensor.sensorId, sensor.sequence);
+        s.perception.submit(sensor);
+      }
     }
     applyBehavior(s, latest);
     if (!forceSend && Int64.compare(latest.sequence, s.lastPublishedSnapshotSequence) <= 0) return;
@@ -94,7 +102,9 @@ class RobotServerTelemetry {
         false;
       case _:
         true;
-    }) return;
+    }) {
+      return;
+    }
     var intent = runner.update(snapshot, NativeKit.nk_time_now_ns());
     if (intent == null) {
       stopBehavior(s);
@@ -231,10 +241,12 @@ class RobotServerTelemetry {
     s.sendTo(currentClient, s.sessionId, frame);
   }
 
-  static function sendTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64, frame:RobotFrame):Void {
+  static function sendTo(s:RobotServer, target:Null<TransportHandle>, _targetSession:Int64, frame:RobotFrame):Void {
     if (target == null) return;
     if (OutboundPolicy.family(frame.messageType)
-      != OutboundFamily.Essential) throw "bulk RKF1 frames must use the outbound scheduler";
+      != OutboundFamily.Essential) {
+      throw "bulk RKF1 frames must use the outbound scheduler";
+    }
     try {
       TransportInterop.send(target, frame.encode());
     } catch (error:Exception) {

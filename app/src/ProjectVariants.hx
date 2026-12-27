@@ -22,7 +22,9 @@ class ProjectVariants {
   public static function selected(root:ProjectGenerator, requested:Null<String>):Null<ProjectVariant> {
     final id = requested ?? root.defaultVariant;
     if (id == null) return null;
-    for (variant in root.variants) if (variant.id == id) return variant;
+    for (variant in root.variants) {
+      if (variant.id == id) return variant;
+    }
     throw new Exception('Unknown project variant "$id"');
   }
 

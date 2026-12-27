@@ -16,13 +16,21 @@ class ClockStepCoordinate {
       accelerationStep:Float,
       coefficientAccelerationResolution:Float,
       source:String) {
-    for (value in [id, unit, source]) if (value == null
-      || value.trim() == "") throw "Clock-step coordinate needs identity, units and provenance";
+    for (value in [id, unit, source]) {
+      if (value == null
+        || value.trim() == "") {
+        throw "Clock-step coordinate needs identity, units and provenance";
+      }
+    }
     if (!Math.isFinite(accelerationStep)
       || accelerationStep <= 0 || !Math.isFinite(coefficientAccelerationResolution) || coefficientAccelerationResolution
-      < 0) throw "Clock-step coordinate needs a positive allocation and nonnegative coefficient resolution";
+      < 0) {
+      throw "Clock-step coordinate needs a positive allocation and nonnegative coefficient resolution";
+    }
     if (coefficientAccelerationResolution
-      > accelerationStep) throw 'Executed coefficient resolution exceeds the physical clock-step allocation for $id';
+      > accelerationStep) {
+      throw 'Executed coefficient resolution exceeds the physical clock-step allocation for $id';
+    }
     this.id = id;
     this.unit = unit;
     this.accelerationStep = accelerationStep;

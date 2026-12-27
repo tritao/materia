@@ -10,12 +10,12 @@ package humankit;
  */
 class HumanWalker {
   /** How long the body takes to get up to walking speed and to stop. */
-  static inline var FADE_SECONDS:Float = 0.3;
+  static inline final FADE_SECONDS:Float = 0.3;
   /**
-	 * How long the idle and walk clips take to cross-fade. Shorter than the speed ramp: while the body speeds up
-	 * the idle pose keeps its feet still, so the longer the idle shows through the further a planted foot is dragged.
-	 */
-  static inline var BLEND_SECONDS:Float = 0.3;
+   * How long the idle and walk clips take to cross-fade. Shorter than the speed ramp: while the body speeds up
+   * the idle pose keeps its feet still, so the longer the idle shows through the further a planted foot is dragged.
+   */
+  static inline final BLEND_SECONDS:Float = 0.3;
 
   public final character:HumanCharacter;
   public final gait:HumanGait;
@@ -79,12 +79,12 @@ class HumanWalker {
   }
 
   /**
-	 * Walks along points ([x, y] on the floor, metres) at speed, starting at
-	 * the first point facing the second. A looping route returns to its start.
-	 */
+   * Walks along points ([x, y] on the floor, metres) at speed, starting at
+   * the first point facing the second. A looping route returns to its start.
+   */
   public function follow(route:Array<Array<Float>>, metresPerSecond:Float, loop:Bool = false):Void {
     if (route.length < 2 || !(metresPerSecond > 0.0)) throw "A walk needs at least two points and a positive speed";
-    points = [for (point in route)[point[0], point[1]]];
+    points = [for (point in route) [point[0], point[1]]];
     if (loop) points.push([route[0][0], route[0][1]]);
     distances = [0.0];
     for (index in 1...points.length) distances.push(distances[index - 1] + segmentLength(index - 1));
@@ -106,16 +106,16 @@ class HumanWalker {
   }
 
   /**
-	 * Whether the next walk is one that carries something: a character with a carrying walk clip uses it, with
-	 * the shoulders and stance of a worker holding a load. It applies from the next route, not the one under way.
-	 */
+   * Whether the next walk is one that carries something: a character with a carrying walk clip uses it, with
+   * the shoulders and stance of a worker holding a load. It applies from the next route, not the one under way.
+   */
   public function setCarrying(value:Bool):Void carrying = value;
 
   /**
-	 * Walks along route from where the character stands (the route's first
-	 * point), keeping its heading and turning onto the route at turnRate rather
-	 * than snapping to it, so what it carries does not swing.
-	 */
+   * Walks along route from where the character stands (the route's first
+   * point), keeping its heading and turning onto the route at turnRate rather
+   * than snapping to it, so what it carries does not swing.
+   */
   public function continueAlong(route:Array<Array<Float>>, metresPerSecond:Float):Void {
     var current = heading;
     follow(route, metresPerSecond);
@@ -130,10 +130,10 @@ class HumanWalker {
     // Backwards on the character's own backward walk, or else sliding in the idle pose.
     var backWalk = backGait;
     if (backWalk != null) routeGait = backWalk;
-    character.player.play(backWalk != null ? backWalk.clip : idleClip,
+    character.player.play(backWalk?.clip ?? idleClip,
       BLEND_SECONDS,
       true,
-      backWalk != null ? backWalk.startTime : 0.0);
+      backWalk?.startTime ?? 0.0);
   }
 
   /** Sets the starting floor pose before a job begins. */
@@ -146,9 +146,9 @@ class HumanWalker {
   }
 
   /**
-	 * Returns to rest at a floor pose as if newly constructed: no route, no turn
-	 * pending, and the idle clip playing from its start.
-	 */
+   * Returns to rest at a floor pose as if newly constructed: no route, no turn
+   * pending, and the idle clip playing from its start.
+   */
   public function restart(x:Float, y:Float, heading:Float):Void {
     points = [];
     distances = [];
@@ -177,9 +177,9 @@ class HumanWalker {
   }
 
   /**
-	 * A turn of about a right angle or more, standing still, is taken in steps of the character's turn clip, which
-	 * steps the feet round, and what is left over (under about 45 degrees) by turning the root as before.
-	 */
+   * A turn of about a right angle or more, standing still, is taken in steps of the character's turn clip, which
+   * steps the feet round, and what is left over (under about 45 degrees) by turning the root as before.
+   */
   function planTurnClips():Void {
     turnsLeft = 0;
     turnPlaying = null;
@@ -200,9 +200,9 @@ class HumanWalker {
   public function turningByClip():Bool return turnPlaying != null;
 
   /**
-	 * How much of the pose showing is the idle one, whose feet are on the floor: 1 standing, 0 in a steady walk, and
-	 * in between while the walk fades in or out. A planted foot is held in the world while this is high.
-	 */
+   * How much of the pose showing is the idle one, whose feet are on the floor: 1 standing, 0 in a steady walk, and
+   * in between while the walk fades in or out. A planted foot is held in the world while this is high.
+   */
   public function stanceShare():Float {
     var weight = character.player.fadeWeight();
     var playing = character.player.currentClip();
@@ -265,17 +265,19 @@ class HumanWalker {
       if (Math.abs(turn) <= limit) {
         heading = target;
         facing = null;
-      } else heading = wrap(heading + (turn > 0.0 ? limit : -limit));
+      } else {
+        heading = wrap(heading + (turn > 0.0 ? limit : -limit));
+      }
     }
-    character.player.speed = walking
-      && (!retreating || backGait != null) ? velocity * paceShare / routeGait.naturalSpeed : 1.0;
+    character.player.speed = (walking
+      && (!retreating || backGait != null)) ? velocity * paceShare / routeGait.naturalSpeed : 1.0;
     character.advance(seconds);
   }
 
   /**
-	 * Plays the turn clip for one step and, when its turn is done, turns the root by the same angle while
-	 * the idle pose takes over, which is that pose turned the same way: nothing moves but the root.
-	 */
+   * Plays the turn clip for one step and, when its turn is done, turns the root by the same angle while
+   * the idle pose takes over, which is that pose turned the same way: nothing moves but the root.
+   */
   function advanceTurnClip(seconds:Float):Void {
     var clip = turnSign > 0.0 ? turnLeft : turnRight;
     if (clip == null) {
@@ -313,7 +315,9 @@ class HumanWalker {
   }
 
   function segmentAt(along:Float):Int {
-    for (index in 0...points.length - 1) if (along <= distances[index + 1]) return index;
+    for (index in 0...points.length - 1) {
+      if (along <= distances[index + 1]) return index;
+    }
     return points.length - 2;
   }
 

@@ -548,7 +548,9 @@ class FeatureGraphProgram {
           }
           final angleKeys = ["angle", "angleDeg", "angle_deg", "draft", "draftDeg", "draft_deg"];
           var hasAngle = false;
-          for (k in angleKeys) if (fields.exists(k)) hasAngle = true;
+          for (k in angleKeys) {
+            if (fields.exists(k)) hasAngle = true;
+          }
           if (!hasAngle) {
             return Err('FeatureGraph draft "${f.id}" requires angle');
           }
@@ -1641,7 +1643,9 @@ class FeatureGraphProgram {
               case Number(n, dim) if (dim == ""): n;
               default: return Err('$owner[$i] bulge must be a dimensionless number');
             }
-          } else 0.0;
+          } else {
+            0.0;
+          }
           if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(bulge)) {
             return Err('$owner[$i] coordinates and bulge must be finite');
           }
@@ -1967,7 +1971,9 @@ class FeatureGraphProgram {
     }
     final spacingOpt = readOptionalLength(fields, spacingKeys);
     var hasDir = false;
-    for (key in dirKeys) if (fields.exists(key)) hasDir = true;
+    for (key in dirKeys) {
+      if (fields.exists(key)) hasDir = true;
+    }
     if (spacingOpt != null || hasDir) {
       final spacing = spacingOpt ?? {
         return Err('$owner requires spacing alongside direction');
@@ -2207,7 +2213,9 @@ class FeatureGraphProgram {
   static function makeFiniteBounds(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float,
       z1:Float):Null<FeatureGraphBounds> {
     if (!Math.isFinite(x0) || !Math.isFinite(y0) || !Math.isFinite(z0)
-      || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) return null;
+      || !Math.isFinite(x1) || !Math.isFinite(y1) || !Math.isFinite(z1)) {
+      return null;
+    }
     return new FeatureGraphBounds(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1),
       Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
   }

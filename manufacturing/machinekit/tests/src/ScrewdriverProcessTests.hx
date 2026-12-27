@@ -11,7 +11,7 @@ class ScrewdriverProcessTests {
     count++;
     if (!value) throw message;
   }
-  static function rejects(run:Void->Void):Void {
+  static function rejects(run:() -> Void):Void {
     var refused = false;
     try run() catch (_:Exception) refused = true;
     check(refused, "Invalid screwdriver input must be refused");
@@ -49,32 +49,33 @@ class ScrewdriverProcessTests {
     damagedLeadIn: false);
   static function withInput(s:TighteningInput, ?screwPresent:Bool, ?vacuum:Bool, ?start:Bool, ?angle:Float,
       ?strokeMm:Float, ?radialErrorMm:Float, ?axialErrorMm:Float, ?axisAngle:Float,
-      ?damagedLeadIn:Bool):TighteningInput return new TighteningInput(screwPresent: screwPresent != null
-    ? screwPresent : s.screwPresent,
-    vacuum: vacuum != null ? vacuum : s.vacuum,
-    start: start != null ? start : s.start,
-    angle: angle != null ? angle : s.angle,
-    strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
-    radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
-    axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
-    axisAngle: axisAngle != null ? axisAngle : s.axisAngle,
-    damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn);
+      ?damagedLeadIn:Bool):TighteningInput return new TighteningInput(screwPresent: screwPresent ?? s.screwPresent,
+    vacuum: vacuum ?? s.vacuum,
+    start: start ?? s.start,
+    angle: angle ?? s.angle,
+    strokeMm: strokeMm ?? s.strokeMm,
+    radialErrorMm: radialErrorMm ?? s.radialErrorMm,
+    axialErrorMm: axialErrorMm ?? s.axialErrorMm,
+    axisAngle: axisAngle ?? s.axisAngle,
+    damagedLeadIn: damagedLeadIn ?? s.damagedLeadIn);
   static function withJoint(j:TighteningJoint, ?prevailingTorque:Float, ?stiffnessNmPerRad:Float,
       ?stripTorque:Float, ?runDownMm:Float):TighteningJoint return {
         leadMm: j.leadMm,
-        runDownMm: runDownMm != null ? runDownMm : j.runDownMm,
+        runDownMm: runDownMm ?? j.runDownMm,
         leadInMm: j.leadInMm,
         maximumAxisAngle: j.maximumAxisAngle,
         springRate: j.springRate,
-        prevailingTorque: prevailingTorque != null ? prevailingTorque : j.prevailingTorque,
-        stiffnessNmPerRad: stiffnessNmPerRad != null ? stiffnessNmPerRad : j.stiffnessNmPerRad,
-        stripTorque: stripTorque != null ? stripTorque : j.stripTorque
+        prevailingTorque: prevailingTorque ?? j.prevailingTorque,
+        stiffnessNmPerRad: stiffnessNmPerRad ?? j.stiffnessNmPerRad,
+        stripTorque: stripTorque ?? j.stripTorque
       };
   static function runToEnd(model:TighteningModel, sample:TighteningInput):ScrewdriverReading {
     var result = ScrewdriverSensor.idle();
-    for (i in 0...4000) if (result.result == 0) {
-      sample = withInput(sample, null, null, null, i * 0.01);
-      result = model.step(sample);
+    for (i in 0...4000) {
+      if (result.result == 0) {
+        sample = withInput(sample, null, null, null, i * 0.01);
+        result = model.step(sample);
+      }
     }
     return result;
   }
@@ -167,8 +168,12 @@ class ScrewdriverProcessTests {
 
     var a = new TighteningModel(program(), joint()), b = new TighteningModel(program(), joint());
     var same = true;
-    for (i in 0...1500) if (materia.project.CanonicalJson.write(a.step(input(i * 0.01)))
-      != materia.project.CanonicalJson.write(b.step(input(i * 0.01)))) same = false;
+    for (i in 0...1500) {
+      if (materia.project.CanonicalJson.write(a.step(input(i * 0.01)))
+        != materia.project.CanonicalJson.write(b.step(input(i * 0.01)))) {
+        same = false;
+      }
+    }
     check(same, "Identical samples give identical traces");
     var boundary = new TighteningModel(program(), joint());
     boundary.step(input(0));
@@ -287,12 +292,14 @@ class ScrewdriverProcessTests {
           maximumStroke: 15
         });
     });
-    for (torque in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) rejects(() -> {
-      machinekit.screwdriving.Fastening.copyTorqueTarget({
-        torqueNm: torque,
-        source: "test:invalid-target"
+    for (torque in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
+      rejects(() -> {
+        machinekit.screwdriving.Fastening.copyTorqueTarget({
+          torqueNm: torque,
+          source: "test:invalid-target"
+        });
       });
-    });
+    }
     rejects(() -> {
       machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm: 2.5, source: "  "});
     });

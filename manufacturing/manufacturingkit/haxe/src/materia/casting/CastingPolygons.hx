@@ -20,10 +20,16 @@ class CastingPolygons {
 
   public static function clean(points:Array<CastingPoint2>):Array<CastingPoint2> {
     var out:Array<CastingPoint2> = [];
-    for (p in points) if (out.length == 0
-      || Math.abs(p.x - out[out.length - 1].x) + Math.abs(p.y - out[out.length - 1].y) > 1e-9) out.push(p);
+    for (p in points) {
+      if (out.length == 0
+        || Math.abs(p.x - out[out.length - 1].x) + Math.abs(p.y - out[out.length - 1].y) > 1e-9) {
+        out.push(p);
+      }
+    }
     if (out.length > 1
-      && Math.abs(out[0].x - out[out.length - 1].x) + Math.abs(out[0].y - out[out.length - 1].y) < 1e-9) out.pop();
+      && Math.abs(out[0].x - out[out.length - 1].x) + Math.abs(out[0].y - out[out.length - 1].y) < 1e-9) {
+      out.pop();
+    }
     var changed = true;
     while (changed && out.length >= 3) {
       changed = false;

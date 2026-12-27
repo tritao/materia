@@ -101,8 +101,12 @@ class FasteningTests {
     var sorted:Array<Vector> = [];
     for (point in points) {
       var duplicate = false;
-      for (existing in sorted) if (Math.abs(existing.x - point.x) < 1e-8
-        && Math.abs(existing.y - point.y) < 1e-8) duplicate = true;
+      for (existing in sorted) {
+        if (Math.abs(existing.x - point.x) < 1e-8
+          && Math.abs(existing.y - point.y) < 1e-8) {
+          duplicate = true;
+        }
+      }
       if (!duplicate) sorted.push(point);
     }
     sorted.sort((a, b) -> {
@@ -152,21 +156,25 @@ class FasteningTests {
     return true;
   }
   static function hullsContainAt(hulls:Array<Array<Float>>, x:Float, y:Float, z:Float):Bool {
-    for (hull in hulls) if (hullContainsAt(hull, x, y, z)) return true;
+    for (hull in hulls) {
+      if (hullContainsAt(hull, x, y, z)) return true;
+    }
     return false;
   }
   static function error(result:FasteningsResult, code:String, validCount:Int = 0):Void {
     var found = false;
-    for (item in result.diagnostics.items) if (item.code == code) found = true;
+    for (item in result.diagnostics.items) {
+      if (item.code == code) found = true;
+    }
     check(found, 'missing diagnostic $code: ${result.diagnostics.items}');
     check(result.fastenings.length == validCount, "a failed connection never yields a fastening");
   }
   static function fixture(screw:SocketHeadCapScrew,
       tap:MachineComponent = null, clamp:MachineComponent = null):FastenedAssembly {
     var assembly = new FastenedAssembly();
-    assembly.addComponent("clamp", clamp == null ? new FasteningClamp() : clamp);
+    assembly.addComponent("clamp", clamp ?? new FasteningClamp());
     assembly.addComponent("screw", screw);
-    assembly.addComponent("tap", tap == null ? new FasteningTap(screw.thread.mating()) : tap);
+    assembly.addComponent("tap", tap ?? new FasteningTap(screw.thread.mating()));
     assembly.addMate("seat", "fixed", "clamp", "head", "screw", "head");
     return assembly;
   }
@@ -184,9 +192,11 @@ class FasteningTests {
         Math.NEGATIVE_INFINITY,
         Math.NEGATIVE_INFINITY
       ];
-      for (i in 0...(hull.length / 3).toInt()) for (axis in 0...3) {
-        bounds[axis] = Math.min(bounds[axis], hull[i * 3 + axis]);
-        bounds[axis + 3] = Math.max(bounds[axis + 3], hull[i * 3 + axis]);
+      for (i in 0...(hull.length / 3).toInt()) {
+        for (axis in 0...3) {
+          bounds[axis] = Math.min(bounds[axis], hull[i * 3 + axis]);
+          bounds[axis + 3] = Math.max(bounds[axis + 3], hull[i * 3 + axis]);
+        }
       }
       bounds;
     }];
@@ -197,15 +207,21 @@ class FasteningTests {
       for (j in (i + 1)...boxes.length) {
         var b = boxes[j];
         if (Math.min(a[3],
-          b[3]) > Math.max(a[0], b[0]) && Math.min(a[4], b[4]) > Math.max(a[1], b[1])) disjoint = false;
+          b[3]) > Math.max(a[0], b[0]) && Math.min(a[4], b[4]) > Math.max(a[1], b[1])) {
+          disjoint = false;
+        }
       }
     }
     near(volume, (20 * 20 - 4 * 2 * 2) * 2);
     check(disjoint, "Merged plate collision pieces have disjoint interiors");
-    for (xi in 0...40) for (yi in 0...40) {
-      var x = -9.75 + xi * 0.5, y = -9.75 + yi * 0.5, material = true;
-      for (center in centers) if (Math.abs(x - center.x) < 1 && Math.abs(y - center.y) < 1) material = false;
-      if (hullsContainAt(proxy.hulls, x, y, 1) != material) footprint = false;
+    for (xi in 0...40) {
+      for (yi in 0...40) {
+        var x = -9.75 + xi * 0.5, y = -9.75 + yi * 0.5, material = true;
+        for (center in centers) {
+          if (Math.abs(x - center.x) < 1 && Math.abs(y - center.y) < 1) material = false;
+        }
+        if (hullsContainAt(proxy.hulls, x, y, 1) != material) footprint = false;
+      }
     }
     check(footprint, "The compact proxy preserves solid material and every authored square opening");
   }
@@ -216,8 +232,8 @@ class FasteningTests {
     var found = flange.fastenings().require();
     check(found.length == 4, "flange gives four fastenings");
     var unfitted = new FlangeBearingMount(DeepGrooveBearing.metric("608"), 10, false);
-    check(flange.components().filter(item -> item.id == "flange/bearing").length == 1
-      && unfitted.components().filter(item -> item.id == "flange/bearing").length == 0,
+    check(flange.components().count(item -> item.id == "flange/bearing") == 1
+      && !unfitted.components().any(item -> item.id == "flange/bearing"),
       "An unfitted housing omits the bearing while the default assembly retains it");
     var unfittedFastenings = unfitted.fastenings().require();
     check(unfittedFastenings.length == found.length, "Unfitted housing retains all CAD fastenings");
@@ -266,7 +282,7 @@ class FasteningTests {
     error(moved, "fastening.no-thread");
 
     var six = SocketHeadCapScrew.metric("M6", 12);
-    var screwCollision = machinekit.component.CollisionHullFacet.of(six);
+    var screwCollision = CollisionHullFacet.of(six);
     if (screwCollision == null) throw "M6 screw has no authored collision envelope";
     var threadedHull = screwCollision.hulls[0];
     near(2 * Math.sqrt(threadedHull[0] * threadedHull[0] + threadedHull[1] * threadedHull[1]),
@@ -353,7 +369,7 @@ class FasteningTests {
 
     var badPolicy:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
     badPolicy.set("screw", {minimumDiameters: null, angleWindow: null, torqueTarget: {torqueNm: 2.5, source: " "}});
-    error(machinekit.screwdriving.Fastenings.find(fixture(six), badPolicy), "fastening.torque-target");
+    error(Fastenings.find(fixture(six), badPolicy), "fastening.torque-target");
     var nut = HexNut.metric("M6");
     // Put the nut's top bearing face on the clamp's underside; it is a through bore.
     var nutAssembly = new FastenedAssembly();

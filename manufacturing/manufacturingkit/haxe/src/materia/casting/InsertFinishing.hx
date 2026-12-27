@@ -32,7 +32,7 @@ enum InsertFinishResult {
  * All coordinates remain in the insert's authored frame.
  */
 class InsertFinishing {
-  public static inline var EPS_MM = 1e-8;
+  public static inline final EPS_MM = 1e-8;
 
   public static function assess(body:InsertBody, authored:Array<InterfaceRequirement>):InsertFinishResult {
     InsertSpec.InsertBodyCodec.validate(body);
@@ -84,10 +84,14 @@ class InsertFinishing {
     var removedSteel:Array<Box3> = [];
     if (removedIds.length > 0) {
       if (raw == null) throw "Non-box removal passed the stock qualifier";
-      for (axis in 0...3) if (high[axis] - low[axis] <= EPS_MM) return Invalid([{
-        interfaceIds: removedIds,
-        message: "Combined finishing leaves no retained steel"
-      }]);
+      for (axis in 0...3) {
+        if (high[axis] - low[axis] <= EPS_MM) {
+          return Invalid([{
+            interfaceIds: removedIds,
+            message: "Combined finishing leaves no retained steel"
+          }]);
+        }
+      }
       var service:Box3 = {
         x: low[0],
         y: low[1],
@@ -99,16 +103,22 @@ class InsertFinishing {
       finishedBody = Primitive(CastingSolid.Box(service.width, service.depth, service.height));
       finishedPose = F.translation(service.x + service.width / 2, service.y + service.depth / 2, service.z);
       removedSteel = BoxAlgebra.subtract([raw], [service]);
-      for (requirement in requirements) if (requirement.route
-        != InterfaceRoute.Replicated) if (requirement.geometry is Plane(frame)) {
-        var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
-        if (axis == null) continue;
-        var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
-        var boundary = direction[axis] > 0 ? high[axis] : low[axis];
-        if (Math.abs(position[axis] - boundary) > EPS_MM) invalid.push({
-          interfaceIds: [requirement.id].concat(removedIds),
-          message: "Finishing requirements disagree on the retained steel face"
-        });
+      for (requirement in requirements) {
+        if (requirement.route
+          != InterfaceRoute.Replicated) {
+          if (requirement.geometry is Plane(frame)) {
+            var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
+            if (axis == null) continue;
+            var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
+            var boundary = direction[axis] > 0 ? high[axis] : low[axis];
+            if (Math.abs(position[axis] - boundary) > EPS_MM) {
+              invalid.push({
+                interfaceIds: [requirement.id].concat(removedIds),
+                message: "Finishing requirements disagree on the retained steel face"
+              });
+            }
+          }
+        }
       }
     }
     var result:InsertFinishedSteel = {
@@ -118,41 +128,43 @@ class InsertFinishing {
       replicatedLayers: []
     };
     if (invalid.length > 0) return Invalid(invalid);
-    for (requirement in requirements) if (requirement.route == InterfaceRoute.Replicated) {
-      var original = InterfaceRequirements.copy([requirement])[0];
-      var local:InterfaceRequirement = {id: original.id,
-        geometry: switch original.geometry {
-          case Plane(frame):
-            Plane(F.compose(F.inverse(result.pose), frame));
-          case Line(frame):
-            Line(F.compose(F.inverse(result.pose), frame));
-        },
-          route: original.route,
-          allowanceMm: original.allowanceMm,
-          finishingProcessErrorMm: original.finishingProcessErrorMm,
-          permittedFinishes: original.permittedFinishes,
-          positionToleranceMm: original.positionToleranceMm,
-          datumReference: original.datumReference,
-          relationshipIds: original.relationshipIds};
-      switch InterfaceStocks.assess(result.body, local) {
-        case Replicate(layer):
-          result.replicatedLayers.push({
-            interfaceId: requirement.id,
-            region: {
-              x: layer.x + result.pose.x,
-              y: layer.y + result.pose.y,
-              z: layer.z + result.pose.z,
-              width: layer.width,
-              depth: layer.depth,
-              height: layer.height
-            }
-          });
-        case Invalid(reason):
-          invalid.push({interfaceIds: [requirement.id], message: reason});
-        case Unsupported(reason):
-          unsupported.push({interfaceIds: [requirement.id], message: reason});
-        case NoLayer, Remove(_):
-          throw "Replicated requirement has no added layer";
+    for (requirement in requirements) {
+      if (requirement.route == InterfaceRoute.Replicated) {
+        var original = InterfaceRequirements.copy([requirement])[0];
+        var local:InterfaceRequirement = {id: original.id,
+          geometry: switch original.geometry {
+            case Plane(frame):
+              Plane(F.compose(F.inverse(result.pose), frame));
+            case Line(frame):
+              Line(F.compose(F.inverse(result.pose), frame));
+          },
+            route: original.route,
+            allowanceMm: original.allowanceMm,
+            finishingProcessErrorMm: original.finishingProcessErrorMm,
+            permittedFinishes: original.permittedFinishes,
+            positionToleranceMm: original.positionToleranceMm,
+            datumReference: original.datumReference,
+            relationshipIds: original.relationshipIds};
+        switch InterfaceStocks.assess(result.body, local) {
+          case Replicate(layer):
+            result.replicatedLayers.push({
+              interfaceId: requirement.id,
+              region: {
+                x: layer.x + result.pose.x,
+                y: layer.y + result.pose.y,
+                z: layer.z + result.pose.z,
+                width: layer.width,
+                depth: layer.depth,
+                height: layer.height
+              }
+            });
+          case Invalid(reason):
+            invalid.push({interfaceIds: [requirement.id], message: reason});
+          case Unsupported(reason):
+            unsupported.push({interfaceIds: [requirement.id], message: reason});
+          case NoLayer, Remove(_):
+            throw "Replicated requirement has no added layer";
+        }
       }
     }
     return invalid.length > 0 ? Invalid(invalid) : unsupported.length > 0 ? Unsupported(unsupported) : Resolved(result);

@@ -31,16 +31,18 @@ class BendingStrokeWindingChecks {
       if (BendingRobotGripCheck.marginFailure(arm, chosen.samples[i]) != null)
         throw "A selected stroke lost its margin";
       var a = KinematicSnapshot.of(arm.stateOf(source[i])), b = KinematicSnapshot.of(arm.stateOf(chosen.samples[i]));
-      for (body in 0...arm.model.bodyCount()) for (point in [
-        [0.0, 0.0, 0.0],
-        [0.1, 0.0, 0.0],
-        [0.0, 0.1, 0.0],
-        [0.0, 0.0, 0.1]
-      ]) {
-        var before = a.bodyPose(body).transformPoint(point[0], point[1], point[2]);
-        var after = b.bodyPose(body).transformPoint(point[0], point[1], point[2]);
-        if (Math.abs(before.x - after.x) + Math.abs(before.y - after.y) + Math.abs(before.z - after.z) > 0.00000001)
-          throw "A stroke winding changed a physical link pose";
+      for (body in 0...arm.model.bodyCount()) {
+        for (point in [
+          [0.0, 0.0, 0.0],
+          [0.1, 0.0, 0.0],
+          [0.0, 0.1, 0.0],
+          [0.0, 0.0, 0.1]
+        ]) {
+          var before = a.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+          var after = b.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+          if (Math.abs(before.x - after.x) + Math.abs(before.y - after.y) + Math.abs(before.z - after.z) > 0.00000001)
+            throw "A stroke winding changed a physical link pose";
+        }
       }
     }
     var later = entry.copy();

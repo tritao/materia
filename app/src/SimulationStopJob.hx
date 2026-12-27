@@ -30,7 +30,7 @@ class SimulationStopJob implements Observable {
     launch(() -> simulation.quiesceForStop());
   }
 
-  function launch(action:Void->Void):Void {
+  function launch(action:() -> Void):Void {
     mutex.acquire();
     ready = false;
     mutex.release();
@@ -71,7 +71,7 @@ class SimulationStopJob implements Observable {
     if (!complete) return false;
     if (problem != null) throw problem;
     if (releasing) return true;
-    var releases:Array<Void->Void> = [];
+    var releases:Array<() -> Void> = [];
     var detachFailure:Null<String> = null;
     try simulation.clearWithReleases(releases) catch (error:Exception) detachFailure = '$error';
     releasing = true;

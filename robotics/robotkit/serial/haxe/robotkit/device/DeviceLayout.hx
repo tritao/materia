@@ -19,7 +19,7 @@ class DeviceLayout {
 
   public function new(channels:Array<DeviceChannel>, ?inputs:Array<DeviceInput>) {
     this.channels = channels;
-    this.inputs = inputs == null ? [] : inputs;
+    this.inputs = inputs ?? [];
   }
 
   public static inline final VERSION:Int = 1;
@@ -32,12 +32,18 @@ class DeviceLayout {
     for (index in 0...model.actuators.length) {
       var mapping = mappings[index];
       var peers = 0;
-      if (mapping.singleLeader) for (candidate in mappings) if (candidate.singleLeader
-        && candidate.jointIndex == mapping.jointIndex) peers++;
+      if (mapping.singleLeader) {
+        for (candidate in mappings) {
+          if (candidate.singleLeader
+            && candidate.jointIndex == mapping.jointIndex) {
+            peers++;
+          }
+        }
+      }
       var bound = 0.0;
       if (peers > 1) {
         var leader = model.joints[mapping.jointIndex];
-        var limits = leader.mechanicalLimits == null ? leader.limits : leader.mechanicalLimits;
+        var limits = leader.mechanicalLimits ?? leader.limits;
         bound = limits.rackingTolerance;
         if (!Math.isFinite(bound) || bound < 0) throw "Device racking tolerance must be finite and non-negative";
       }
@@ -95,18 +101,22 @@ class DeviceLayout {
   /** Pulse channels cover only steppers; servo limits remain in their motor/driver model. */
   public static function forSteppers(model:RobotModel, directionSetupTicks:Int = 0):DeviceLayout {
     var channels:Array<DeviceChannel> = [];
-    for (actuator in model.actuators) if (actuator.fullStepsPerRevolution > 0) {
-      channels.push(new DeviceChannel(channels.length, actuator.id, 1, directionSetupTicks));
+    for (actuator in model.actuators) {
+      if (actuator.fullStepsPerRevolution > 0) {
+        channels.push(new DeviceChannel(channels.length, actuator.id, 1, directionSetupTicks));
+      }
     }
     return new DeviceLayout(channels);
   }
 
   /** Load a device layout from disk, dispatching `.hxon` (Haxeon Document) and `.json`. */
   public static function load(path:String):DeviceLayout {
-    if (path.toLowerCase().endsWith(".hxon")) return switch DeviceLayoutHxon.loadFile(path) {
-      case Ok(document): document.layout;
-      case Err(error): throw new Exception('robotd: device layout $path: $error');
-    };
+    if (path.toLowerCase().endsWith(".hxon")) {
+      return switch DeviceLayoutHxon.loadFile(path) {
+        case Ok(document): document.layout;
+        case Err(error): throw new Exception('robotd: device layout $path: $error');
+      };
+    }
     return switch std.fs.Files.read(path) {
       case Ok(content): decode(content);
       case Err(error): throw new Exception('robotd: could not read device layout $path: ${error.describe()}');
@@ -136,21 +146,29 @@ class DeviceLayout {
       var index = record.int("index");
       var actuator = record.string("actuator");
       if (index == null || actuator == null || actuator.trim()
-        == "") throw "robotd: device layout channel requires an integer index and an actuator ID";
+        == "") {
+        throw "robotd: device layout channel requires an integer index and an actuator ID";
+      }
       if (record.has("joint") || record.has("microsteps"))
         throw "robotd: device layout channels contain wiring only; driver settings belong to actuators";
       var directionField = record.field("direction");
       var direction = directionField == null || directionField == JsonValue.Null ? 1 : record.int("direction");
       if (direction == null
-        || (direction != 1 && direction != -1)) throw 'robotd: device layout channel $index direction must be 1 or -1';
+        || (direction != 1 && direction != -1)) {
+        throw 'robotd: device layout channel $index direction must be 1 or -1';
+      }
       var setupField = record.field("direction_setup_ticks");
       var setup = setupField == null || setupField == JsonValue.Null ? 0 : record.int("direction_setup_ticks");
       if (setup == null || setup < 0 || setup
-        > 65535) throw 'robotd: device layout channel $index direction_setup_ticks must be an integer from 0 to 65535';
+        > 65535) {
+        throw 'robotd: device layout channel $index direction_setup_ticks must be an integer from 0 to 65535';
+      }
       var skewField = record.field("skew_bound");
       var skew = skewField == null || skewField == JsonValue.Null ? 0.0 : record.number("skew_bound");
       if (skew == null || !Math.isFinite(skew)
-        || skew < 0) throw 'robotd: device layout channel $index skew_bound must be a finite nonnegative number';
+        || skew < 0) {
+        throw 'robotd: device layout channel $index skew_bound must be a finite nonnegative number';
+      }
       channels.push(new DeviceChannel(index, actuator, direction, setup, skew));
     }
     var inputs:Array<DeviceInput> = [];
@@ -172,8 +190,9 @@ class DeviceLayout {
         var pinField = record.field("pin");
         var pin = pinField == null || pinField == JsonValue.Null ? "" : record.string("pin");
         if (index == null || index != inputs.length || id == null || id.trim() == ""
-          || actuator == null || actuator.trim() == "" || polarity == null || pin == null)
+          || actuator == null || actuator.trim() == "" || polarity == null || pin == null) {
           throw "robotd: device input requires ordered index, switch ID, actuator ID and electrical polarity";
+        }
         if (switches.exists(id)) throw "robotd: duplicate switch input";
         if (pin != "" && pins.exists(pin)) throw "robotd: duplicate input pin";
         switches.set(id, true);

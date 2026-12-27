@@ -30,7 +30,9 @@ class MillWayCoverChecks {
   ];
 
   static function mentions(text:String, members:Array<String>):Bool {
-    for (id in members) if (text.indexOf(id) >= 0) return true;
+    for (id in members) {
+      if (text.contains(id)) return true;
+    }
     return false;
   }
 
@@ -52,28 +54,34 @@ class MillWayCoverChecks {
     for (m in mill.components()) parts.set(m.id, m.component);
     var cache = new machinekit.assembly.PosedParts();
     defer cache.close();
-    for (joint in derived.joints) if (mounts.indexOf(joint.clampedMember) >= 0) {
-      var host = parts.get(joint.receivingMember), clamped = parts.get(joint.clampedMember);
-      var hostPose = poses.get(joint.receivingMember);
-      if (host == null || clamped == null || hostPose == null) throw 'Missing fastener joint data for ${joint.id}';
-      var face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
-      for (hole in joint.hostHoles) for (zone in ["thread wall", "grip", "head bearing"]) {
-        var thread = zone == "thread wall", from = thread ? 0.01 : -joint.grip + 0.01;
-        var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
-        var inner = thread ? joint.tapDrill / 2 + 0.1 : 2.8, outer = thread ? joint.tapDrill / 2 + 3 : 4.25;
-        var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,
-          to, hole.x, hole.y), [b.cylinderZ(inner, from - 1, to + 1, hole.x, hole.y)]), world));
-        var expected = tool.shape.volume();
-        var id = thread ? joint.receivingMember : joint.clampedMember;
-        var member = parts.get(id), pose = poses.get(id);
-        if (member == null || pose == null) throw 'Missing posed member $id';
-        var body = cache.posed(member, pose);
-        var actual = machinekit.assembly.PosedParts.commonVolume(body, machinekit.assembly.PosedParts.boxOf(body), tool,
-          machinekit.assembly.PosedParts.boxOf(tool));
-        body.close();
-        tool.close();
-        check(Math.abs(expected - actual) < 0.01, '${joint.id}: $zone has $actual of $expected mm3 of required stock');
+    for (joint in derived.joints) {
+      if (mounts.contains(joint.clampedMember)) {
+        var host = parts.get(joint.receivingMember), clamped = parts.get(joint.clampedMember);
+        var hostPose = poses.get(joint.receivingMember);
+        if (host == null || clamped == null || hostPose == null) throw 'Missing fastener joint data for ${joint.id}';
+        var face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
+        var world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
+        for (hole in joint.hostHoles) {
+          for (zone in ["thread wall", "grip", "head bearing"]) {
+            var thread = zone == "thread wall", from = thread ? 0.01 : -joint.grip + 0.01;
+            var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
+            var inner = thread ? joint.tapDrill / 2 + 0.1 : 2.8, outer = thread ? joint.tapDrill / 2 + 3 : 4.25;
+            var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cutAll(b.cylinderZ(outer, from,
+              to, hole.x, hole.y), [b.cylinderZ(inner, from - 1, to + 1, hole.x, hole.y)]), world));
+            var expected = tool.shape.volume();
+            var id = thread ? joint.receivingMember : joint.clampedMember;
+            var member = parts.get(id), pose = poses.get(id);
+            if (member == null || pose == null) throw 'Missing posed member $id';
+            var body = cache.posed(member, pose);
+            var actual = machinekit.assembly.PosedParts.commonVolume(body, machinekit.assembly.PosedParts.boxOf(body),
+              tool,
+              machinekit.assembly.PosedParts.boxOf(tool));
+            body.close();
+            tool.close();
+            check(Math.abs(expected - actual) < 0.01,
+              '${joint.id}: $zone has $actual of $expected mm3 of required stock');
+          }
+        }
       }
     }
   }
@@ -105,11 +113,17 @@ class MillWayCoverChecks {
     }
     // Every combination of the three axes at their ends and middles: the covers pass each other and the head at every one of them.
     var states = new Array<Map<String, Float>>();
-    for (x in [0.0, 125, 250]) for (y in [0.0, 75, 150]) for (z in [-250.0, -125, 0]) states.push([
-      "x" => x,
-      "y" => y,
-      "z" => z
-    ]);
+    for (x in [0.0, 125, 250]) {
+      for (y in [0.0, 75, 150]) {
+        for (z in [-250.0, -125, 0]) {
+          states.push([
+            "x" => x,
+            "y" => y,
+            "z" => z
+          ]);
+        }
+      }
+    }
     var started = std.time.Clock.unixTime();
     var report = AssemblyIntegrity.check(mill, {sweepStates: states});
     var related = [for (item in report.errors()) if (mentions(item.message, members)) item];
@@ -131,8 +145,8 @@ class MillWayCoverChecks {
     }];
     var actual = [for (item in report.errors()) item.code + " " + item.message];
     actual.sort((a, b) -> std.Comparison.compare(a, b));
-    var added = [for (finding in actual) if (expected.indexOf(finding) < 0) finding];
-    var missing = [for (finding in expected) if (actual.indexOf(finding) < 0) finding];
+    var added = [for (finding in actual) if (!expected.contains(finding)) finding];
+    var missing = [for (finding in expected) if (!actual.contains(finding)) finding];
     check(report.statesChecked == baselineStates, "the regression baseline checks every requested state");
     check(actual.length == expected.length && added.length == 0 && missing.length == 0,
       "integrity findings changed; added: " + added.join("; ") + "; missing: " + missing.join("; "));
@@ -156,7 +170,9 @@ class MillWayCoverChecks {
     for (id in mounts) {
       var joints = [for (joint in derived.joints) if (joint.clampedMember == id) joint], count = 0, pins = 0;
       for (joint in joints) count += joint.count;
-      for (joint in derived.dowels) if (joint.memberA == id || joint.memberB == id) pins += joint.count;
+      for (joint in derived.dowels) {
+        if (joint.memberA == id || joint.memberB == id) pins += joint.count;
+      }
       check(count == 2 && pins == 2,
         '$id needs two derived clamping screws and two locating dowels, found $count and $pins');
       mountJoints += joints.length;
@@ -166,9 +182,11 @@ class MillWayCoverChecks {
     mountMaterial(mill, mounts);
     // The drains: declared on the base's gutters and found by the integrity run (a missing bore would be a finding).
     var declared = 0;
-    for (requirement in mill.designRequirements()) if (requirement is GuardedChannel(_, channel, _, drain)) {
-      declared++;
-      check(channel == "base" && drain.length == 2, "the Y covers' gutters have a drain each side");
+    for (requirement in mill.designRequirements()) {
+      if (requirement is GuardedChannel(_, channel, _, drain)) {
+        declared++;
+        check(channel == "base" && drain.length == 2, "the Y covers' gutters have a drain each side");
+      }
     }
     check(declared == 1, "one guarded channel is declared");
     // The BOM: a cover is one line (the whole cover is one purchase) and the wipers another.

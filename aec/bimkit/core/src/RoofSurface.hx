@@ -60,7 +60,9 @@ class RoofSurface {
           final id = surface.vertex(p.x, p.y, p.z);
           indices.set(key, id);
           ring.push(id);
-        } else ring.push(known);
+        } else {
+          ring.push(known);
+        }
       }
       surface.faces.push(ring);
     }
@@ -77,7 +79,9 @@ class RoofSurface {
           for (k in 0...points.length) {
             final v = points[k];
             if (p.x == q.x ? v.x == p.x && (v.y - p.y) * (v.y - q.y) < 0
-              : v.y == p.y && (v.x - p.x) * (v.x - q.x) < 0) ids.push(k);
+              : v.y == p.y && (v.x - p.x) * (v.x - q.x) < 0) {
+              ids.push(k);
+            }
           }
           ids.sort((u, v) -> std.Comparison.compare(Math.abs(points[u].x - p.x) + Math.abs(points[u].y - p.y),
             Math.abs(points[v].x - p.x) + Math.abs(points[v].y - p.y)));
@@ -112,7 +116,6 @@ class RoofSurface {
     }
     return Seam;
   }
-
 
   function vertex(x:Float, y:Float, z:Float):Int {
     vertices.push({x: x, y: y, z: z});
@@ -161,7 +164,9 @@ class RoofSurface {
       if (hip) surface.faces.push([c[1], c[2], b]);
       surface.faces.push(a == b ? [c[2], c[3], b] : [c[2], c[3], a, b]);
       if (hip) surface.faces.push([c[3], c[0], a]);
-    } else surface.faces.push([sw, se, ne, nw]);
+    } else {
+      surface.faces.push([sw, se, ne, nw]);
+    }
     surface.indexEdges();
     return surface;
   }
@@ -190,7 +195,7 @@ class RoofSurface {
       final u = alongX ? a.x + t * (b.x - a.x) : a.y + t * (b.y - a.y);
       if (!points.exists(p -> Math.abs(p.u - u) < 1e-7)) points.push({u: u, z: a.z + t * (b.z - a.z)});
     }
-    points.sort((a, b) -> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
+    points.sort((a, b) -> std.Comparison.compare(a.u, b.u));
     return points;
   }
 }

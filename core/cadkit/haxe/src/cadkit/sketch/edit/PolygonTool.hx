@@ -5,10 +5,10 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 
 /**
-	Regular polygons: click the centre, then a corner (mode "inscribed") or the middle of a side (mode "circumscribed";
-	M switches). The sides are held equal and the corners on a construction circle, so the polygon stays regular whatever is
-	dimensioned. `sides` is 6 until set.
-*/
+  Regular polygons: click the centre, then a corner (mode "inscribed") or the middle of a side (mode "circumscribed";
+  M switches). The sides are held equal and the corners on a construction circle, so the polygon stays regular whatever is
+  dimensioned. `sides` is 6 until set.
+ */
 class PolygonTool implements SketchHudTool {
   public var sides:Int;
   public var mode:String = "inscribed";

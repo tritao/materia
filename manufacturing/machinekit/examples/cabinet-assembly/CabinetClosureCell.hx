@@ -11,7 +11,9 @@ class CabinetClosureCell {
   public static function scene():SceneArtifact.SceneArtifactData {
     var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true), layout = new CabinetBackplateLayout();
     var product = layout.product, free = ["work/backplate", "work/cover"];
-    for (id in product.modules) if (id != "controller") free.push("work/" + id);
+    for (id in product.modules) {
+      if (id != "controller") free.push("work/" + id);
+    }
     scene = AssemblyStaging.freeAtCurrentPose(scene, free, true);
     var def = scene.assemblyDefinition;
     if (def == null) throw "Closure cell lost its CAD assembly";
@@ -24,7 +26,9 @@ class CabinetClosureCell {
       0,
       CabinetBackplateLayout.CONTACT_GAP_MM);
     state.setRootPose("work/backplate", plate);
-    for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
+    for (id in product.modules) {
+      if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
+    }
     state.setRootPose("work/cover", AssemblyFrames.translation(450, 350, CabinetPlacementCell.TABLE_Z));
     var harnesses = new CabinetHarnessPlan(product);
     for (i in 0...product.connections.length) {

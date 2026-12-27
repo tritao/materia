@@ -21,35 +21,35 @@ class TendingRecordReader {
 
   public function text(name:String):String {
     var value = fields.string(name);
-    return value == null ? invalid(name, "a string") : value;
+    return value ?? invalid(name, "a string");
   }
 
   public function optionalText(name:String):Null<String> return present(name) ? text(name) : null;
 
   public function flag(name:String):Bool {
     var value = fields.bool(name);
-    return value == null ? invalid(name, "a boolean") : value;
+    return value ?? invalid(name, "a boolean");
   }
 
   public function optionalFlag(name:String):Null<Bool> return present(name) ? flag(name) : null;
 
   public function number(name:String):Float {
     var value = fields.number(name);
-    return value == null ? invalid(name, "a number") : value;
+    return value ?? invalid(name, "a number");
   }
 
   public function optionalNumber(name:String):Null<Float> return present(name) ? number(name) : null;
 
   public function integer(name:String):Int {
     var value = fields.int(name);
-    return value == null ? invalid(name, "an integer") : value;
+    return value ?? invalid(name, "an integer");
   }
 
   public function optionalInteger(name:String):Null<Int> return present(name) ? integer(name) : null;
 
   public function texts(name:String):Array<String> return [for (item in items(name)) {
     var value = item.asText();
-    value == null ? invalid(name, "an array of strings") : value;
+    value ?? invalid(name, "an array of strings");
   }];
 
   public function optionalTexts(name:String):Null<Array<String>> return present(name) ? texts(name) : null;
@@ -101,12 +101,12 @@ class TendingRecordReader {
 
   function items(name:String):Array<JsonValue> {
     var value = fields.array(name);
-    return value == null ? invalid(name, "an array") : value;
+    return value ?? invalid(name, "an array");
   }
 
   function coordinate(item:JsonValue, name:String):Float {
     var value = item.asNumber();
-    return value == null ? invalid(name, "numbers only") : value;
+    return value ?? invalid(name, "numbers only");
   }
 
   function invalid<T>(name:String, expected:String):T throw '$path needs $expected in "$name"';

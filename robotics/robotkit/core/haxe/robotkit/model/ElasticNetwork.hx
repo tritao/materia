@@ -30,7 +30,9 @@ class ElasticNetwork {
     if (spec.assumptions != null) {
       for (item in spec.assumptions) {
         if (item.quantity == null || item.quantity.trim() == "" || item.label == null
-          || item.label.trim() == "") throw "Engineering assumptions need a quantity and a label";
+          || item.label.trim() == "") {
+          throw "Engineering assumptions need a quantity and a label";
+        }
         EngineeringAssumptions.add(network.assumptions, item.quantity, item.label);
       }
     }
@@ -48,32 +50,50 @@ class ElasticNetwork {
 
   public function validate(joints:Array<Joint>, motion:Array<JointCoupling>):Void {
     if (id == null
-      || id.trim() == "" || spans.length == 0) throw "Elastic network needs an identity and spans";
+      || id.trim() == "" || spans.length == 0) {
+      throw "Elastic network needs an identity and spans";
+    }
     var owners:Array<String> = [];
     for (owner in couplings) {
       var found = false;
-      for (coupling in motion) if (coupling.id == owner) found = true;
+      for (coupling in motion) {
+        if (coupling.id == owner) found = true;
+      }
       if (!found
-        || owners.indexOf(owner) >= 0) throw 'Elastic network "$id" has an unknown or duplicate motion coupling';
+        || owners.contains(owner)) {
+        throw 'Elastic network "$id" has an unknown or duplicate motion coupling';
+      }
       owners.push(owner);
     }
     var clearanceJoints:Array<String> = [];
     for (clearance in clearances) {
       var found = false;
-      for (span in spans) for (term in span.terms) if (term.joint == clearance.joint) found = true;
-      if (!found || clearanceJoints.indexOf(clearance.joint) >= 0 || !Math.isFinite(clearance.allowance)
-        || clearance.allowance < 0) throw 'Elastic network "$id" has an invalid tooth clearance';
+      for (span in spans) {
+        for (term in span.terms) {
+          if (term.joint == clearance.joint) found = true;
+        }
+      }
+      if (!found || clearanceJoints.contains(clearance.joint) || !Math.isFinite(clearance.allowance)
+        || clearance.allowance < 0) {
+        throw 'Elastic network "$id" has an invalid tooth clearance';
+      }
       clearanceJoints.push(clearance.joint);
     }
     for (span in spans) {
       if (!(span.stiffness > 0) || !Math.isFinite(span.stiffness)
-        || span.terms.length == 0) throw 'Elastic network "$id" needs positive finite span stiffness';
+        || span.terms.length == 0) {
+        throw 'Elastic network "$id" needs positive finite span stiffness';
+      }
       var terms:Array<String> = [];
       for (term in span.terms) {
         var found = false;
-        for (joint in joints) if (joint.id == term.joint && joint.type != JointType.Fixed) found = true;
-        if (!found || terms.indexOf(term.joint) >= 0 || !Math.isFinite(term.coefficient)
-          || term.coefficient == 0) throw 'Elastic network "$id" has an invalid span coordinate';
+        for (joint in joints) {
+          if (joint.id == term.joint && joint.type != JointType.Fixed) found = true;
+        }
+        if (!found || terms.contains(term.joint) || !Math.isFinite(term.coefficient)
+          || term.coefficient == 0) {
+          throw 'Elastic network "$id" has an invalid span coordinate';
+        }
         terms.push(term.joint);
       }
     }

@@ -21,22 +21,22 @@ import haxeon.ui.widgets.controls.Slider;
 class MachineControlSlider implements View {
   final slider:Slider;
   public final enabled:Bool;
-  final begin:UiEvent->Void;
-  final finish:Bool->Void;
-  final change:Float->Void;
-  final hold:Null<UiEvent->Void>;
-  final release:Null<Void->Void>;
+  final begin:(UiEvent) -> Void;
+  final finish:(Bool) -> Void;
+  final change:(Float) -> Void;
+  final hold:Null<(UiEvent) -> Void>;
+  final release:Null<() -> Void>;
   public function new(label:String,
       value:Float,
       minimum:Float,
       maximum:Float,
       step:Float,
-      change:Float->Void,
-      begin:UiEvent->Void,
-      finish:Bool->Void,
+      change:(Float) -> Void,
+      begin:(UiEvent) -> Void,
+      finish:(Bool) -> Void,
       enabled:Bool = true,
-      ?hold:UiEvent->Void,
-      ?release:Void->Void) {
+      ?hold:(UiEvent) -> Void,
+      ?release:() -> Void) {
     // The panel's width, whatever the dock's: the shared slider is otherwise wider than a narrow one.
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();

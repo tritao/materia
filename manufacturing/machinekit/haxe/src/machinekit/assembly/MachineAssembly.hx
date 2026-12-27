@@ -87,7 +87,7 @@ typedef MachineAssemblyMassProperties = {
  */
 @:allow(machinekit.assembly) class MachineAssembly {
   /** Current MachineKit assembly format; older descriptions must be regenerated. */
-  public static inline var SCHEMA_VERSION:Int = 29;
+  public static inline final SCHEMA_VERSION:Int = 29;
   /** Findings from rebuilding sources; invalid transmissions remain available for repair. */
   public final diagnostics:Diagnostics = new Diagnostics();
   final mechanical:MechanicalAssembly = new MechanicalAssembly();
@@ -110,7 +110,7 @@ typedef MachineAssemblyMassProperties = {
   static function checkedGroup(path:String):String return MachineAssemblyMechanical.checkedGroup(path);
   public function group(path:String):Void activeGroup = checkedGroup(path);
 
-  public function withGroup(path:String, build:Void->Void):Void {
+  public function withGroup(path:String, build:() -> Void):Void {
     var previous = activeGroup;
     activeGroup = MachineAssemblyMechanical.checkedGroup(path);
     try build() catch (error:Exception) {
@@ -170,7 +170,9 @@ typedef MachineAssemblyMassProperties = {
     MachineAssemblyMechanical.replaceComponent(this, id, component);
   public function addComponentAt(path:InstancePath, component:MachineComponent, ?pose:AssemblyFrame):Void {
     if (mechanical.subassembly(path.segments()[0])
-      != null) throw 'Member "$path" would be inside subassembly "${path.segments()[0]}"';
+      != null) {
+      throw 'Member "$path" would be inside subassembly "${path.segments()[0]}"';
+    }
     addMember(path, component, pose);
   }
   function addMember(id:String, component:MachineComponent, ?pose:AssemblyFrame):Void
@@ -250,12 +252,18 @@ typedef MachineAssemblyMassProperties = {
     MachineAssemblyMechanical.exposePort(this, name, instanceId, portName);
   public function portNames():Array<String> return [for (port in services.exposures) port.name];
   public function hasPort(name:String):Bool {
-    for (entry in services.exposures) if (entry.name == name) return true;
+    for (entry in services.exposures) {
+      if (entry.name == name) return true;
+    }
     return false;
   }
   public function port(name:String, prefix:String = ""):PortRef {
-    for (entry in services.exposures) if (entry.name == name) return ServiceNetwork.portRef(join(prefix,
-      entry.instanceId), entry.portName);
+    for (entry in services.exposures) {
+      if (entry.name == name) {
+        return ServiceNetwork.portRef(join(prefix,
+          entry.instanceId), entry.portName);
+      }
+    }
     throw 'Missing assembly port "$name"';
   }
   public function upstream(instanceId:String, portName:String):UpstreamResult {

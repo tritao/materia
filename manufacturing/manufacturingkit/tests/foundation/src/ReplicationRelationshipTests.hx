@@ -20,11 +20,11 @@ class ReplicationRelationshipTests {
   static function withRequirement(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
         id: r.id,
-        geometry: geometry == null ? r.geometry : geometry,
-        route: route == null ? r.route : route,
-        allowanceMm: allowanceMm == null ? r.allowanceMm : allowanceMm,
+        geometry: geometry ?? r.geometry,
+        route: route ?? r.route,
+        allowanceMm: allowanceMm ?? r.allowanceMm,
         finishingProcessErrorMm: r.finishingProcessErrorMm,
-        permittedFinishes: permittedFinishes == null ? r.permittedFinishes : permittedFinishes,
+        permittedFinishes: permittedFinishes ?? r.permittedFinishes,
         positionToleranceMm: r.positionToleranceMm,
         datumReference: r.datumReference,
         relationshipIds: r.relationshipIds
@@ -32,9 +32,9 @@ class ReplicationRelationshipTests {
   static function withRelationship(r:InterfaceRelationship, ?kind:InterfaceRelationshipKind,
       ?members:Array<InterfaceMember>, ?tolerance:RelationshipTolerance):InterfaceRelationship return {
         id: r.id,
-        kind: kind == null ? r.kind : kind,
-        members: members == null ? r.members : members,
-        tolerance: tolerance == null ? r.tolerance : tolerance,
+        kind: kind ?? r.kind,
+        members: members ?? r.members,
+        tolerance: tolerance ?? r.tolerance,
         metrology: r.metrology
       };
   static function withContext(c:CastingInterfaceContext,
@@ -49,11 +49,11 @@ class ReplicationRelationshipTests {
   static function withMaster(m:ReplicationMaster, ?kind:ReplicationMasterKind, ?pose:AssemblyFrame,
       ?members:Array<InterfaceMember>):ReplicationMaster return {
         id: m.id,
-        kind: kind == null ? m.kind : kind,
+        kind: kind ?? m.kind,
         body: m.body,
-        pose: pose == null ? m.pose : pose,
+        pose: pose ?? m.pose,
         reference: m.reference,
-        members: members == null ? m.members : members,
+        members: members ?? m.members,
         finish: m.finish,
         jacks: m.jacks,
         releaseSpec: m.releaseSpec,
@@ -65,8 +65,8 @@ class ReplicationRelationshipTests {
         id: j.id,
         datumSchemeId: j.datumSchemeId,
         frameReference: j.frameReference,
-        pose: pose == null ? j.pose : pose,
-        masters: masters == null ? j.masters : masters
+        pose: pose ?? j.pose,
+        masters: masters ?? j.masters
       };
   static function requirement(id:String, x:Float):InterfaceRequirement return {
     id: id,

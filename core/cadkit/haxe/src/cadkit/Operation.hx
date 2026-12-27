@@ -24,10 +24,16 @@ class Operation implements std.Disposable {
     resultGap = key != null ? "" : inputs == null ? (name ?? "operation") : ShapeKey.gapOf(name ?? "operation", inputs);
     threadSources = [];
     try {
-      if (inputs != null) for (input in inputs) for (attribute in input.faceAttributes()) threadSources.push({
-        attribute: attribute,
-        face: input.subshape(CadKit.ShapeKind.Face, Threads.namedIndex(input, attribute.faceName))
-      });
+      if (inputs != null) {
+        for (input in inputs) {
+          for (attribute in input.faceAttributes()) {
+            threadSources.push({
+              attribute: attribute,
+              face: input.subshape(CadKit.ShapeKind.Face, Threads.namedIndex(input, attribute.faceName))
+            });
+          }
+        }
+      }
     } catch (error:Exception) {
       close();
       throw error;
@@ -54,12 +60,14 @@ class Operation implements std.Disposable {
           for (faceIndex in 0...result.subshapeCount(CadKit.ShapeKind.Face)) {
             var face = result.subshape(CadKit.ShapeKind.Face, faceIndex);
             defer face.close();
-            if (face.sameAs(target) && targets.indexOf(faceIndex) < 0) targets.push(faceIndex);
+            if (face.sameAs(target) && !targets.contains(faceIndex)) targets.push(faceIndex);
           }
         }
         if (targets.length > 0) {
-          for (index in targets) attributes.push(source.attribute.renamed(result.elementName(CadKit.ShapeKind.Face,
-            index)));
+          for (index in targets) {
+            attributes.push(source.attribute.renamed(result.elementName(CadKit.ShapeKind.Face,
+              index)));
+          }
           continue;
         }
         var deleted = false;

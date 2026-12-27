@@ -24,7 +24,7 @@ typedef FormerWithdrawal = {
  * finished geometry; cutter compensation belongs to CamKit.
  */
 class MoldFormerAccess {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   static function sectionFeature(d:ToolingDocument, feature:CastingFeature, direction:FormerWithdrawal):CastingFeature {
     var copy = materia.casting.CastingFeatureCodec.copy([feature])[0];
@@ -47,7 +47,9 @@ class MoldFormerAccess {
   public static function supported(d:ToolingDocument, feature:CastingFeature, direction:FormerWithdrawal):Bool {
     if (Math.abs(direction.z) > 1 - EPS) return true;
     if (Math.abs(direction.z) > EPS
-      || (Math.abs(direction.x) < 1 - EPS && Math.abs(direction.y) < 1 - EPS)) return false;
+      || (Math.abs(direction.x) < 1 - EPS && Math.abs(direction.y) < 1 - EPS)) {
+      return false;
+    }
     var source = sectionFeature(d, feature, direction);
     // Without draft the authored radius belongs to the original XY prism.
     // A transverse pull needs a true section, never a reoriented fillet.
@@ -61,7 +63,7 @@ class MoldFormerAccess {
     if (CastingDraftSections.unsupportedReason(d.input.envelope, source) != null) return false;
     var normal = F.transformVector(d.setup.sourceToMold, source.draft.axis.x, source.draft.axis.y, source.draft.axis.z);
     if (normal.x * direction.x + normal.y * direction.y + normal.z * direction.z < 1 - EPS) return false;
-    return feature.openings.filter(opening -> opening.kind == CastingOpeningKind.BodyFace).length == 1;
+    return feature.openings.count(opening -> opening.kind == CastingOpeningKind.BodyFace) == 1;
   }
 
   public static function add(plan:CastingMoldPlan,
@@ -78,18 +80,20 @@ class MoldFormerAccess {
   }
 
   /** Bed access lives entirely outside the source envelope. A rectangular
-	 * removable neck can therefore include front-face backing without rounding
-	 * or enlarging the casting cavity. It uses the existing relieved profile.
-	 */
+   * removable neck can therefore include front-face backing without rounding
+   * or enlarging the casting cavity. It uses the existing relieved profile.
+   */
   public static function registeredBedAccess(plan:CastingMoldPlan,
       feature:CastingFeature,
       volume:MoldVolume,
       exclusions:Array<CastingRegion>):Array<CastingRegion> {
     var d = plan.document, r = d.recipe;
     var bedIndex = -1;
-    for (i in 0...plan.panels.members.length) if (plan.panels.members[i].panel.id == "bed") {
-      bedIndex = i;
-      break;
+    for (i in 0...plan.panels.members.length) {
+      if (plan.panels.members[i].panel.id == "bed") {
+        bedIndex = i;
+        break;
+      }
     }
     var bed = plan.panels.members[bedIndex];
     var bounds = MoldRegions.exactBounds(MoldRegions.feature(d, feature.id), feature.id);
@@ -110,7 +114,9 @@ class MoldFormerAccess {
       MoldRegions.box(plan.cavity)
     ]) : null;
     if (neck != null && MoldRegions.volume(Intersection([neck, MoldRegions.envelope(d)]),
-      feature.id) > EPS) throw "Bed access would change source casting geometry: " + feature.id;
+      feature.id) > EPS) {
+      throw "Bed access would change source casting geometry: " + feature.id;
+    }
     var operation = PanelJoints.operation(materia.tooling.ToolingIds.derive("access-", feature.id),
       InsideProfile,
       contour,
@@ -164,15 +170,19 @@ class MoldFormerAccess {
     var wallId = Math.abs(direction.x)
       > 0.9 ? (direction.x > 0 ? "east" : "west") : (direction.y > 0 ? "north" : "south");
     var wallIndex = -1;
-    for (i in 0...plan.panels.members.length) if (plan.panels.members[i].panel.id == wallId) {
-      wallIndex = i;
-      break;
+    for (i in 0...plan.panels.members.length) {
+      if (plan.panels.members[i].panel.id == wallId) {
+        wallIndex = i;
+        break;
+      }
     }
     var wall = plan.panels.members[wallIndex];
     var local = F.compose(F.inverse(wall.pose), opening);
     var normal = F.transformVector(local, 0, 0, 1), u = F.transformVector(local, 1, 0, 0);
     if (Math.abs(local.z) > EPS
-      || normal.z < 1 - EPS || Math.abs(u.z) > EPS) throw "Source withdrawal section is not on its panel contact plane";
+      || normal.z < 1 - EPS || Math.abs(u.z) > EPS) {
+      throw "Source withdrawal section is not on its panel contact plane";
+    }
     var contour = PanelContours.placed(section.opening, Math.atan2(u.y, u.x), local.x, local.y);
     if (registeredEPS) {
       // A dry registration neck occupies the wall thickness outside the

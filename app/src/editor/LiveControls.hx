@@ -33,7 +33,7 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
     var positions:Map<String, Float> = [];
     var ids = simulation.simulatedRobotIds();
     for (robot in simulation.world.robots()) {
-      if (ids.indexOf(robot.id()) < 0) continue;
+      if (!ids.contains(robot.id())) continue;
       var joints = robot.description().joints, measured = robot.snapshot().positions;
       if (joints.length != measured.length) continue;
       for (index in 0...joints.length) positions.set(joints[index], measured.get(index));
@@ -42,7 +42,7 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
   }
 
   function valueOf(axis:MachineControlAxis):Float {
-    var live = livePositions == null ? null : livePositions.get(axis.id);
+    var live = livePositions?.get(axis.id);
     return live == null ? axis.value : axis.value + (axis.unit == "mm" ? live * 1000.0 : live * 180.0 / Math.PI);
   }
 
@@ -75,8 +75,12 @@ class LiveControls implements materia.project.LiveDisplay.LiveInputs {
     var axis = find(id);
     if (axis == null || axis.detents.length == 0) return 0;
     var best = 0, value = valueOf(axis);
-    for (i in 1...axis.detents.length) if (Math.abs(axis.detents[i] - value)
-      < Math.abs(axis.detents[best] - value)) best = i;
+    for (i in 1...axis.detents.length) {
+      if (Math.abs(axis.detents[i] - value)
+        < Math.abs(axis.detents[best] - value)) {
+        best = i;
+      }
+    }
     return best;
   }
 }

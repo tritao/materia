@@ -32,22 +32,26 @@ class ExtrusionProjectSchedule {
       included.set(item.id, true);
     }
     var recipe = session.recipeDocument;
-    if (recipe != null) for (element in recipe.allElements()) {
-      if (!(element is cadkit.parametric.InstanceElement)) continue;
-      var occurrence = element.property("machinekit.occurrence");
-      if (occurrence == null) continue;
-      var id = "project:" + '${occurrence.value}';
-      if (scene.object(id) == null || included.exists(id)) continue;
-      var component = MachineKitRecipes.component(element);
-      var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
-      final member = component as? machinekit.extrusion.ExtrusionMember;
-      if (member != null) {
-        supplier =
-          machinekit.extrusion.SupplierExtrusions.productForPartId("profile:" + member.section.spec.designation);
+    if (recipe != null) {
+      for (element in recipe.allElements()) {
+        if (!(element is cadkit.parametric.InstanceElement)) continue;
+        var occurrence = element.property("machinekit.occurrence");
+        if (occurrence == null) continue;
+        var id = "project:" + '${occurrence.value}';
+        if (scene.object(id) == null || included.exists(id)) continue;
+        var component = MachineKitRecipes.component(element);
+        var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
+        final member = component as? machinekit.extrusion.ExtrusionMember;
+        if (member != null) {
+          supplier =
+            machinekit.extrusion.SupplierExtrusions.productForPartId("profile:" + member.section.spec.designation);
+        }
+        schedule.add(component, supplier);
+        included.set(id, true);
       }
-      schedule.add(component, supplier);
-      included.set(id, true);
     }
-    for (item in scene.items()) if (!included.exists(item.id)) unitemized++;
+    for (item in scene.items()) {
+      if (!included.exists(item.id)) unitemized++;
+    }
   }
 }

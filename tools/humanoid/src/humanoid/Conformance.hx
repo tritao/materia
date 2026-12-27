@@ -37,7 +37,7 @@ class Conformance {
     var headerLine = rows.shift();
     if (headerLine == null) throw 'reference CSV ${args[1]} is empty';
     var header = headerLine.split(",");
-    var reference = [for (row in rows)[for (value in row.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)]];
+    var reference = [for (row in rows) [for (value in row.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)]];
     var period = Float.parse(args[2].trim()).unwrapOr(Float.NaN);
     var substeps = Arguments.int(args[3], "substeps");
     var amplitude = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
@@ -51,7 +51,9 @@ class Conformance {
     var jointColumns:Array<Int> = [];
     for (column in 8...header.length) {
       var index = -1;
-      for (joint in 0...model.joints.length) if (model.joints[joint].name == header[column]) index = joint;
+      for (joint in 0...model.joints.length) {
+        if (model.joints[joint].name == header[column]) index = joint;
+      }
       if (index < 0) throw 'reference joint ${header[column]} is not in the model';
       jointColumns.push(index);
     }
@@ -83,8 +85,8 @@ class Conformance {
       for (i in 0...model.actuators.length) {
         var actuator = model.actuators[i];
         var joint = actuators.joints[i], gear = actuators.gears[i];
-        var control = (pose == null ? 0.0
-          : pose.actuatorTarget(actuator.id)) + amplitude * Math.sin(2.0 * Math.PI * (0.7 + 0.3 * i) * t + 0.5 * i);
+        var control = (pose?.actuatorTarget(actuator.id)
+          ?? 0.0) + amplitude * Math.sin(2.0 * Math.PI * (0.7 + 0.3 * i) * t + 0.5 * i);
         if (actuator.servoStiffness > 0.0) {
           // A position actuator: force = kp (ctrl - gear q) - kv gear qdot on
           // an actuator length of gear q, with ctrl clamped to the joint range.
@@ -105,8 +107,10 @@ class Conformance {
       var expected = reference[tick + 1];
       var robotPose = simulation.robotPose(0);
       var positionError = 0.0;
-      for (axis in 0...3) positionError = Math.max(positionError,
-        Math.abs(robotPose.position[axis] - expected[axis + 1]));
+      for (axis in 0...3) {
+        positionError = Math.max(positionError,
+          Math.abs(robotPose.position[axis] - expected[axis + 1]));
+      }
       var dot = 0.0;
       for (axis in 0...4) dot += robotPose.rotation[axis] * expected[axis + 4];
       var angleError = 2.0 * Math.acos(Math.min(1.0, Math.abs(dot)));
@@ -130,8 +134,10 @@ class Conformance {
           + '${snapshot.q.get(jointColumns[worstColumn])}, reference ${expected[8 + worstColumn]})');
       }
       if (tick < 3 || (tick + 1) % Math.max(1, Math.round(0.25 / period)).toInt()
-        == 0) println('t=${expected[0]}: base ${positionError} m, ${angleError} rad; joints ${jointError} rad'
-        + ' (worst ${header[8 + worstColumn]})');
+        == 0) {
+        println('t=${expected[0]}: base ${positionError} m, ${angleError} rad; joints ${jointError} rad'
+          + ' (worst ${header[8 + worstColumn]})');
+      }
     }
     harness.dispose();
     println('${model.name}: ${reference.length - 1} ticks, worst base position $worstPosition m, '

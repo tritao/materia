@@ -38,7 +38,9 @@ class HobberEnclosureGuardChecks {
           locked = output.lock && input.closed;
           lockDelay = 0;
         }
-      } else lockDelay = 0;
+      } else {
+        lockDelay = 0;
+      }
       return output;
     }
     var output = tick();
@@ -115,8 +117,10 @@ class HobberEnclosureGuardChecks {
     var switches = [for (sensor in sensors) if (sensor.id == "enclosure/door/closed"
       || sensor.id == "enclosure/door/open") sensor];
     require(switches.length == 2, "Exported assembly contains both door end switches");
-    for (sensor in switches) require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
-      "Door feedback binds to the actual sliding joint");
+    for (sensor in switches) {
+      require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
+        "Door feedback binds to the actual sliding joint");
+    }
     var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode(), hobber.HobberComponents.registry()),
       reopened = new AssemblyModel("mm");
     roundtrip.addTo(reopened, "");

@@ -18,6 +18,6 @@ struct Layer {
 
   /** Whether the part of a workshop layer around this point waits for the site. */
   public function waits(joints:Array<Float>, along:Float, up:Float):Bool
-    return workshop && (up < workshopBase || workshopTop > 0 && up > workshopTop
+    return workshop && (up < workshopBase || (workshopTop > 0 && up > workshopTop)
       || joints.exists(x -> Math.abs(along - x) < jointSetback));
 }

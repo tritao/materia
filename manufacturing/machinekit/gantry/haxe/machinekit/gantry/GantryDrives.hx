@@ -122,14 +122,16 @@ class GantryDrives {
         // end and the fixed BK support sits on the fixed journal, whose bore it matches.
         var model =
           'SFU${Math.round(thread.screwDiameter)}${("" + Math.round(thread.lead)).padStart(2, "0")}';
-        if (ball && machinekit.motion.SfuDrawingScrew.models().indexOf(model)
-          < 0) throw 'Ball screw $model has no published standard ends';
+        if (ball && !machinekit.motion.SfuDrawingScrew.models().contains(model))
+          throw 'Ball screw $model has no published standard ends';
         var ends = ball ? machinekit.motion.SfuFamilyData.ends(model) : null;
         var unit = ball ? ScrewSupportUnit.forScrew(thread.screwDiameter, true) : null;
         if (unit != null && ends != null && unit.boreDiameter
-          != ends.journalDiameter) throw '${unit.designation} does not fit the $model fixed journal';
-        var shaftEnd = ends == null ? thread.screwDiameter : ends.couplingDiameter;
-        var couplingEnd = ends == null ? Math.POSITIVE_INFINITY : ends.couplingLength;
+          != ends.journalDiameter) {
+          throw '${unit.designation} does not fit the $model fixed journal';
+        }
+        var shaftEnd = ends?.couplingDiameter ?? thread.screwDiameter;
+        var couplingEnd = ends?.couplingLength ?? Math.POSITIVE_INFINITY;
         var coupling = new ShaftCoupling(selectedMotor.shaftDiameter, shaftEnd);
         // Short-shaft motors cannot bury a long sleeve inside their pilot or mounting plate; nor can it grip past the coupling end.
         if (ball) {
@@ -149,11 +151,17 @@ class GantryDrives {
         if (unit != null && !(axis.id == "z" && spec.frontGuides != null)) {
           var bounds = GantrySupports.mountBounds(gantry.component(moving), gantry.zeroPose(moving));
           var leading = Math.POSITIVE_INFINITY;
-          for (x in [bounds.min[0], bounds.max[0]]) for (y in [bounds.min[1], bounds.max[1]]) for (z in [
-            bounds.min[2],
-            bounds.max[2]
-          ]) leading = Math.min(leading,
-            (x - origin[0]) * direction[0] + (y - origin[1]) * direction[1] + (z - origin[2]) * direction[2]);
+          for (x in [bounds.min[0], bounds.max[0]]) {
+            for (y in [bounds.min[1], bounds.max[1]]) {
+              for (z in [
+                bounds.min[2],
+                bounds.max[2]
+              ]) {
+                leading = Math.min(leading,
+                  (x - origin[0]) * direction[0] + (y - origin[1]) * direction[1] + (z - origin[2]) * direction[2]);
+              }
+            }
+          }
           // The switch trigger extends 3 mm beyond the carriage along travel (buildSwitches).
           leading -= gantry.axisOvertravel(axis.id) + 3;
           endRoom = Math.max(0, raceStart + Gantry.DRIVE_CLEARANCE - driveMargin - leading);
@@ -366,10 +374,12 @@ class GantryDrives {
             spec.preload,
             hostFace,
             axis.id == "y");
-        } else GantrySupports.mountMotor(gantry, motorId,
-          moving,
-          AxisBuilder.orient(face[0], face[1], face[2], transverse, normal),
-          Math.max(wheel.diameter + 2 * moduleSize, reducer == null ? 0 : reducer.n("diameter")) + 2);
+        } else {
+          GantrySupports.mountMotor(gantry, motorId,
+            moving,
+            AxisBuilder.orient(face[0], face[1], face[2], transverse, normal),
+            Math.max(wheel.diameter + 2 * moduleSize, reducer?.n("diameter") ?? 0) + 2);
+        }
         // driveRack places the rack under the pinion, phases a gap to the pinion's tooth and derives the sense.
         var rackPitch = Math.PI * wheel.moduleSize;
         var rackMargin = Math.ceil(Math.max(railMargin,
@@ -385,7 +395,9 @@ class GantryDrives {
         var rackMount:machinekit.assembly.RackMount;
         if (spec.catalogueRackMount) {
           if (helix == null
-            || Math.abs(moduleSize - 1.5) > 1e-9) throw "Router mount requires its reviewed module-1.5 catalogue rack";
+            || Math.abs(moduleSize - 1.5) > 1e-9) {
+            throw "Router mount requires its reviewed module-1.5 catalogue rack";
+          }
           var sections = Math.ceil((axis.upper
             - axis.lower + 2 * gantry.axisOvertravel(axis.id) + 4 * rackPitch) / 500);
           var run = new machinekit.transmission.GearRackRun(new ComponentValues().setInteger("sections",

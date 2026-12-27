@@ -1,6 +1,5 @@
 package machinekit.document;
 
-
 import std.text.StringBuilder;
 /** A JSON value built in code, written with sorted keys so a record's text depends only on its content. */
 enum JsonValue {
@@ -44,20 +43,22 @@ class CanonicalJson {
           inner)].join(",\n") + "\n" + indent + "]";
       case JObject(fields):
         var keys = [for (k in fields.keys()) k];
-        keys.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+        keys.sort((a, b) -> std.Comparison.compare(a, b));
         if (keys.length == 0) "{}" else "{\n" + [for (k in keys) {
           var fieldVal = fields.get(k);
-          inner + quote(k) + ": " + text(fieldVal == null ? JNull : fieldVal, digits, inner);
+          inner + quote(k) + ": " + text(fieldVal ?? JNull, digits, inner);
         }].join(",\n") + "\n" + indent + "}";
     };
   }
 
   /** Arrays of plain numbers (a point, a rectangle) stay on one line. */
   static function flat(items:Array<JsonValue>):Bool {
-    for (i in items) switch i {
-      case JNumber(_):
-      default:
-        return false;
+    for (i in items) {
+      switch i {
+        case JNumber(_):
+        default:
+          return false;
+      }
     }
     return true;
   }

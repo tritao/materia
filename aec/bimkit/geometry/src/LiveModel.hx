@@ -17,10 +17,10 @@ import cadkit.parametric.LevelElement;
 import cadkit.parametric.features.BlockFeature;
 
 private class SnapshotChange implements DocumentChange {
-  final install:Building->Void;
+  final install:(Building) -> Void;
   final before:Building;
   final after:Building;
-  public function new(install:Building->Void, before:Building, after:Building) {
+  public function new(install:(Building) -> Void, before:Building, after:Building) {
     this.install = install;
     this.before = before;
     this.after = after;
@@ -133,8 +133,12 @@ class LiveModel implements std.Disposable {
     if (raft != null) keys.set(raft.id, raft.key());
     final strip = p.foundation;
     if (strip != null) keys.set(strip.id, strip.key());
-    for (s in p.stairs) for (group in s.groups) keys.set(s.spec.id + group,
-      "stair:" + s.spec.base + ":" + s.shapeKey());
+    for (s in p.stairs) {
+      for (group in s.groups) {
+        keys.set(s.spec.id + group,
+          "stair:" + s.spec.base + ":" + s.shapeKey());
+      }
+    }
     for (r in p.roofs) {
       keys.set(r.spec.id, "roof:" + r.spec.level + ":" + r.shapeKey());
       for (part in r.trim) keys.set(part.id, r.spec.level + ":" + part.key());
@@ -152,8 +156,10 @@ class LiveModel implements std.Disposable {
       }
       for (w in l.walls) {
         keys.set(w.id, "wall:" + l.id);
-        for (o in w.openings) keys.set(o.id,
-          '${o.kind}:${l.id}:${w.id}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(w.assembly.thickness)}');
+        for (o in w.openings) {
+          keys.set(o.id,
+            '${o.kind}:${l.id}:${w.id}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(w.assembly.thickness)}');
+        }
       }
     }
     return keys;
@@ -186,18 +192,24 @@ class LiveModel implements std.Disposable {
       CadProjection.stageRemoveSlab(cad, element(id).id);
       elements().remove(id);
     }
-    for (pad in building.pads) if (removed(pad.id)) removeConcrete(pad.id);
+    for (pad in building.pads) {
+      if (removed(pad.id)) removeConcrete(pad.id);
+    }
     final oldRaft = building.raft;
     if (oldRaft != null && removed(oldRaft.id)) removeConcrete(oldRaft.id);
     final oldStrip = building.foundation;
     if (oldStrip != null && removed(oldStrip.id)) removeConcrete(oldStrip.id);
-    for (s in building.stairs) for (group in s.groups) if (removed(s.spec.id + group)) {
-      final member = element(s.spec.id + group);
-      final output = member.output;
-      if (output == null) throw new Exception("Missing stair solid");
-      retirePanel(output);
-      CadProjection.stageRemoveStair(cad, member.id);
-      elements().remove(s.spec.id + group);
+    for (s in building.stairs) {
+      for (group in s.groups) {
+        if (removed(s.spec.id + group)) {
+          final member = element(s.spec.id + group);
+          final output = member.output;
+          if (output == null) throw new Exception("Missing stair solid");
+          retirePanel(output);
+          CadProjection.stageRemoveStair(cad, member.id);
+          elements().remove(s.spec.id + group);
+        }
+      }
     }
     function removeRoof(id:String):Void {
       final member = element(id);
@@ -208,43 +220,53 @@ class LiveModel implements std.Disposable {
       elements().remove(id);
     }
     for (r in building.roofs) {
-      for (part in r.trim) if (removed(part.id)) removeRoof(part.id);
+      for (part in r.trim) {
+        if (removed(part.id)) removeRoof(part.id);
+      }
       if (removed(r.spec.id)) removeRoof(r.spec.id);
     }
-    for (b in building.beams) if (removed(b.spec.id)) {
-      deactivate(b.spec.id);
-      CadProjection.stageRemoveBeam(cad, element(b.spec.id).id);
-      elements().remove(b.spec.id);
+    for (b in building.beams) {
+      if (removed(b.spec.id)) {
+        deactivate(b.spec.id);
+        CadProjection.stageRemoveBeam(cad, element(b.spec.id).id);
+        elements().remove(b.spec.id);
+      }
     }
-    for (c in building.columns) if (removed(c.id)) {
-      deactivate(c.id);
-      CadProjection.stageRemoveColumn(cad, element(c.id).id);
-      elements().remove(c.id);
+    for (c in building.columns) {
+      if (removed(c.id)) {
+        deactivate(c.id);
+        CadProjection.stageRemoveColumn(cad, element(c.id).id);
+        elements().remove(c.id);
+      }
     }
     for (l in building.storeys) {
-      for (part in building.polygonParts(l)) if (removed(part.id)) {
-        final member = element(part.id);
-        for (o in part.openings) {
-          final instance = element(o.id) as? InstanceElement
-            ?? throw new Exception("Expected opening instance for " + o.id);
-          final type = cad.definition(instance.definitionId);
-          CadProjection.removeOpening(cad, instance.id);
-          _ = cad.removeUnusedDefinition(type);
-          elements().remove(o.id);
+      for (part in building.polygonParts(l)) {
+        if (removed(part.id)) {
+          final member = element(part.id);
+          for (o in part.openings) {
+            final instance = element(o.id) as? InstanceElement
+              ?? throw new Exception("Expected opening instance for " + o.id);
+            final type = cad.definition(instance.definitionId);
+            CadProjection.removeOpening(cad, instance.id);
+            _ = cad.removeUnusedDefinition(type);
+            elements().remove(o.id);
+          }
+          retirePanel(member.output ?? throw new Exception("Missing polygon body"));
+          if (part.floor) CadProjection.stageRemoveSlab(cad, member.id);
+          else CadProjection.stageRemoveWall(cad, member.id);
+          elements().remove(part.id);
         }
-        retirePanel(member.output ?? throw new Exception("Missing polygon body"));
-        if (part.floor) CadProjection.stageRemoveSlab(cad, member.id);
-        else CadProjection.stageRemoveWall(cad, member.id);
-        elements().remove(part.id);
       }
       for (w in l.walls) {
-        for (o in w.openings) if (removed(o.id)) {
-          final instance = element(o.id) as? InstanceElement
-            ?? throw new Exception("Expected opening instance for " + o.id);
-          final type = cad.definition(instance.definitionId);
-          CadProjection.removeOpening(cad, instance.id);
-          _ = cad.removeUnusedDefinition(type);
-          elements().remove(o.id);
+        for (o in w.openings) {
+          if (removed(o.id)) {
+            final instance = element(o.id) as? InstanceElement
+              ?? throw new Exception("Expected opening instance for " + o.id);
+            final type = cad.definition(instance.definitionId);
+            CadProjection.removeOpening(cad, instance.id);
+            _ = cad.removeUnusedDefinition(type);
+            elements().remove(o.id);
+          }
         }
         if (removed(w.id)) {
           bimkit.WallLayers.clear(cad, element(w.id));
@@ -254,16 +276,20 @@ class LiveModel implements std.Disposable {
           elements().remove(w.id);
         }
       }
-      for (p in l.slabs) if (removed(p.id)) {
-        final output = element(p.id).output;
-        if (output == null) throw new Exception("Missing slab output");
-        retirePanel(output);
-        CadProjection.stageRemoveSlab(cad, element(p.id).id);
-        elements().remove(p.id);
+      for (p in l.slabs) {
+        if (removed(p.id)) {
+          final output = element(p.id).output;
+          if (output == null) throw new Exception("Missing slab output");
+          retirePanel(output);
+          CadProjection.stageRemoveSlab(cad, element(p.id).id);
+          elements().remove(p.id);
+        }
       }
-      for (s in l.spaces) if (removed(s.id)) {
-        CadProjection.removeSpace(cad, element(s.id).id);
-        elements().remove(s.id);
+      for (s in l.spaces) {
+        if (removed(s.id)) {
+          CadProjection.removeSpace(cad, element(s.id).id);
+          elements().remove(s.id);
+        }
       }
       if (removed(l.id)) {
         CadProjection.removeSpatialContainer(cad, element(l.id).id);
@@ -317,51 +343,71 @@ class LiveModel implements std.Disposable {
         if (lookup(s.id) == null) register(s.id, CadProjection.createSpace(cad, s.label, element(l.id).id));
         else element(s.id).rename(s.label);
       }
-      for (s in next.stairs) if (s.spec.base == l.id) for (group in s.groups) {
-        final member = lookup(s.spec.id + group);
-        if (member == null) register(s.spec.id + group, Materialize.stair(cad, element(l.id), s, group));
-        else {
-          member.rename(s.spec.label);
-          Materialize.placeStair(member, s);
+      for (s in next.stairs) {
+        if (s.spec.base == l.id) {
+          for (group in s.groups) {
+            final member = lookup(s.spec.id + group);
+            if (member == null) {
+              register(s.spec.id + group, Materialize.stair(cad, element(l.id), s, group));
+            }
+            else {
+              member.rename(s.spec.label);
+              Materialize.placeStair(member, s);
+            }
+          }
         }
       }
-      for (r in next.roofs) if (r.spec.level == l.id) {
-        final member = lookup(r.spec.id);
-        if (member == null) register(r.spec.id, Materialize.roof(cad, element(l.id), r));
-        else {
-          member.rename(r.spec.label);
-          Materialize.placeRoof(member, r);
-          Materialize.describeRoof(member, r);
+      for (r in next.roofs) {
+        if (r.spec.level == l.id) {
+          final member = lookup(r.spec.id);
+          if (member == null) {
+            register(r.spec.id, Materialize.roof(cad, element(l.id), r));
+          }
+          else {
+            member.rename(r.spec.label);
+            Materialize.placeRoof(member, r);
+            Materialize.describeRoof(member, r);
+          }
+          for (part in r.trim) {
+            final boards = lookup(part.id);
+            if (boards == null) register(part.id, Materialize.edgeBoards(cad, element(l.id), r, part));
+            else boards.rename(r.spec.label + " / " + part.label);
+          }
         }
-        for (part in r.trim) {
-          final boards = lookup(part.id);
-          if (boards == null) register(part.id, Materialize.edgeBoards(cad, element(l.id), r, part));
-          else boards.rename(r.spec.label + " / " + part.label);
+      }
+      for (b in next.beams) {
+        if (b.spec.level == l.id) {
+          final member = lookup(b.spec.id);
+          if (member == null) register(b.spec.id, Materialize.beam(cad, element(l.id), b));
+          else updateMember(member, b.spec.label, b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
         }
       }
-      for (b in next.beams) if (b.spec.level == l.id) {
-        final member = lookup(b.spec.id);
-        if (member == null) register(b.spec.id, Materialize.beam(cad, element(l.id), b));
-        else updateMember(member, b.spec.label, b.left, b.south, b.bottom, b.sizeX(), b.sizeY(), b.spec.depth);
+      for (c in next.columns) {
+        if (c.base == l.id) {
+          final member = lookup(c.id);
+          if (member == null) register(c.id, Materialize.column(cad, element(l.id), c));
+          else updateMember(member, c.label, c.left(), c.south(), c.bottom, c.width, c.depth, c.height);
+        }
       }
-      for (c in next.columns) if (c.base == l.id) {
-        final member = lookup(c.id);
-        if (member == null) register(c.id, Materialize.column(cad, element(l.id), c));
-        else updateMember(member, c.label, c.left(), c.south(), c.bottom, c.width, c.depth, c.height);
+      for (pad in next.pads) {
+        if (pad.column.base == l.id && lookup(pad.id) == null)
+          register(pad.id, SlabSolid.concrete(cad, element(l.id), "Pad footing", pad.bottom, pad.parts));
       }
-      for (pad in next.pads) if (pad.column.base == l.id && lookup(pad.id) == null)
-        register(pad.id, SlabSolid.concrete(cad, element(l.id), "Pad footing", pad.bottom, pad.parts));
       final raft = next.raft;
       if (raft != null && raft.spec.level == l.id && lookup(raft.id) == null)
         register(raft.id, SlabSolid.concrete(cad, element(l.id), "Raft foundation", raft.bottom, raft.parts));
       final strip = next.foundation;
       if (strip != null && strip.spec.level == l.id && lookup(strip.id) == null)
         register(strip.id, SlabSolid.foundation(cad, element(l.id), strip));
-      for (part in next.polygonParts(l)) if (lookup(part.id) == null) {
-        final member = Materialize.polygonPart(cad, element(l.id), part);
-        register(part.id, member);
-        for (o in part.openings) elements().set(o.id,
-          Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types, blueprintCache));
+      for (part in next.polygonParts(l)) {
+        if (lookup(part.id) == null) {
+          final member = Materialize.polygonPart(cad, element(l.id), part);
+          register(part.id, member);
+          for (o in part.openings) {
+            elements().set(o.id,
+              Materialize.hosted(cad, next.id, element(l.id), member, part.depth, o.along, o, types, blueprintCache));
+          }
+        }
       }
       for (panel in l.slabs) {
         final member = lookup(panel.id);
@@ -398,15 +444,19 @@ class LiveModel implements std.Disposable {
           CadProjection.stageOpeningDimension(cad, instance, "depth", w.assembly.thickness);
           CadProjection.stageOpeningPosition(cad, instance.id, o.along - w.startTrim, o.sill);
         }
-        for (o in w.openings) if (lookup(o.id) == null)
-          elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types, blueprintCache));
+        for (o in w.openings) {
+          if (lookup(o.id) == null)
+            elements().set(o.id, Materialize.opening(cad, next.id, element(l.id), wall, w, o, types, blueprintCache));
+        }
         Materialize.layers(cad, wall, w, l.clearHeight, head);
       }
     }
   }
 
   function verify(next:Building, checks:SolidChecks):Void {
-    for (s in next.stairs) for (group in s.groups) checks.check(element(s.spec.id + group), s.volume(group), solids);
+    for (s in next.stairs) {
+      for (group in s.groups) checks.check(element(s.spec.id + group), s.volume(group), solids);
+    }
     for (r in next.roofs) {
       checks.check(element(r.spec.id), r.volume(), solids);
       for (part in r.trim) checks.check(element(part.id), part.volume(), solids);
@@ -447,7 +497,7 @@ class LiveModel implements std.Disposable {
   }
 
   /** Project a verified candidate before committing. A rejected projection cancels the CAD transaction. */
-  public function apply(next:Building, ?project:Building->Void):Void {
+  public function apply(next:Building, ?project:(Building) -> Void):Void {
     if (next == building) return;
     if (building.id != next.id) throw new Exception("Open a new document to replace the building ID");
     final checks = new SolidChecks();

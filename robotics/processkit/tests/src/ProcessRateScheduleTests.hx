@@ -12,13 +12,15 @@ class ProcessRateScheduleTests {
     var events = ProcessRateSchedule.section("wire", 2.0, distances, times);
     check(events.length == 3, "every timed interval gets its rate");
     var deposited = 0.0;
-    for (i in 0...events.length) switch events[i].value {
-      case Analog(rate):
-        check(Math.abs(rate * (times[i + 1] - times[i]) - 0.02) < 1e-12,
-          "a slow interval deposits the same quantity per metre");
-        deposited += rate * (times[i + 1] - times[i]);
-      case _:
-        throw "Expected an analog rate";
+    for (i in 0...events.length) {
+      switch events[i].value {
+        case Analog(rate):
+          check(Math.abs(rate * (times[i + 1] - times[i]) - 0.02) < 1e-12,
+            "a slow interval deposits the same quantity per metre");
+          deposited += rate * (times[i + 1] - times[i]);
+        case _:
+          throw "Expected an analog rate";
+      }
     }
     check(Math.abs(deposited - 0.06) < 1e-12, "total deposited quantity follows length");
     var compact = ProcessRateSchedule.section("wire", 2.0, distances, times, 1);

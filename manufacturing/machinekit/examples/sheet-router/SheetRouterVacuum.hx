@@ -87,7 +87,9 @@ class SheetRouterVacuum {
   }
   public function operatingPoint(open:Array<Bool>, conductance:Array<Float>):RouterVacuumPoint {
     if (open.length != zoneCount || conductance.length != zoneCount) throw "Vacuum zone count mismatch";
-    for (value in conductance) if (!Math.isFinite(value) || value < 0) throw "Invalid zone conductance";
+    for (value in conductance) {
+      if (!Math.isFinite(value) || value < 0) throw "Invalid zone conductance";
+    }
     var branch = lossCoefficient(branchIdM, branchLengthM, branchFittingK);
     var trunk = lossCoefficient(trunkIdM,
       trunkLengthM, trunkFittingK) + filterLossAtFreeFlowPa / (freeFlowM3PerS * freeFlowM3PerS);
@@ -136,7 +138,9 @@ class SheetRouterVacuum {
       freeFlowM3PerS,
       shutoffPa,
       forcePerPartN
-    ]) if (!Math.isFinite(value) || value <= 0) throw "Vacuum assumptions require finite positive dimensions/ratings";
+    ]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Vacuum assumptions require finite positive dimensions/ratings";
+    }
     for (value in [
       sheetPermeabilityM2,
       friction,
@@ -146,32 +150,42 @@ class SheetRouterVacuum {
       trunkFittingK,
       branchFittingK,
       filterLossAtFreeFlowPa
-    ]) if (!Math.isFinite(value) || value < 0) throw "Vacuum assumptions cannot be negative or nonfinite";
+    ]) {
+      if (!Math.isFinite(value) || value < 0) throw "Vacuum assumptions cannot be negative or nonfinite";
+    }
     if (!Math.isFinite(effectiveAreaFactor) || effectiveAreaFactor < 0
-      || effectiveAreaFactor > 1 || !Math.isFinite(safetyFactor) || safetyFactor < 1) throw "Invalid hold-down factors";
+      || effectiveAreaFactor > 1 || !Math.isFinite(safetyFactor) || safetyFactor < 1) {
+      throw "Invalid hold-down factors";
+    }
     var coveredFlow:Array<Float> = [for (_ in 0...zoneCount) 0.0], minimumThickness = Math.POSITIVE_INFINITY;
     var boardResistance = viscosityPaS * spoilThicknessM / spoilPermeabilityM2,
       cellArea = stock.grid.spacing * stock.grid.spacing;
     var components = StockComponents.fromRows(stock.grid, row -> {
       var rays = stock.rays(0, row, stock.grid.countU, 1);
-      for (i in 0...rays.length) for (interval in rays[i]) if (interval.lo <= 1e-12 && interval.hi > 1e-12) {
-        var r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
-        minimumThickness = Math.min(minimumThickness, height);
-        var resistance = sheetPermeabilityM2 == 0
-          ? Math.POSITIVE_INFINITY : viscosityPaS * height / sheetPermeabilityM2;
-        coveredFlow[r] += cellArea / (boardResistance + resistance);
+      for (i in 0...rays.length) {
+        for (interval in rays[i]) {
+          if (interval.lo <= 1e-12 && interval.hi > 1e-12) {
+            var r = zone(stock.grid.u(i), stock.grid.v(row)), height = interval.hi;
+            minimumThickness = Math.min(minimumThickness, height);
+            var resistance = sheetPermeabilityM2 == 0
+              ? Math.POSITIVE_INFINITY : viscosityPaS * height / sheetPermeabilityM2;
+            coveredFlow[r] += cellArea / (boardResistance + resistance);
+          }
+        }
       }
       return rays;
     }, 0, 1e-12, zoneCount, (x, y) -> zone(x, y));
     var covered:Array<Float> = [for (_ in 0...zoneCount) 0.0];
-    for (component in components) for (i in 0...zoneCount) covered[i] += component.supportByRegion[i];
+    for (component in components) {
+      for (i in 0...zoneCount) covered[i] += component.supportByRegion[i];
+    }
     var conductance:Array<Float> = [], automatic:Array<Bool> = [];
     for (i in 0...zoneCount) {
       var scale = covered[i] > zoneAreaM2 ? zoneAreaM2 / covered[i] : 1.0;
       conductance.push(Math.max(0, zoneAreaM2 - covered[i]) / boardResistance + coveredFlow[i] * scale);
       automatic.push(covered[i] > 1e-12);
     }
-    var open = openMask == null ? automatic : openMask.copy(),
+    var open = openMask?.copy() ?? automatic,
       point = operatingPoint(open,
         conductance);
     var line = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].provenance.line;
@@ -196,12 +210,15 @@ class SheetRouterVacuum {
         passes: passes,
         independent: components.length > 1
       });
-      if (!passes) warnings.push({
-        line: line,
-        component: index,
-        code: !resolved
-          ? "stock_resolution_insufficient" : components.length > 1 ? "freed_part_slipping" : "stock_hold_insufficient"
-      });
+      if (!passes) {
+        warnings.push({
+          line: line,
+          component: index,
+          code: !resolved
+            ? "stock_resolution_insufficient" : components.length > 1
+            ? "freed_part_slipping" : "stock_hold_insufficient"
+        });
+      }
     }
     var kerfArea = 0.0;
     if (initialCoverage != null) {

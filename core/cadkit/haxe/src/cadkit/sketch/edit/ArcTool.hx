@@ -5,10 +5,10 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 
 /**
-	Arcs: in mode "center", click the centre, the start and the end (the arc goes the way the pointer travelled round the
-	centre between the start and the end click); in mode "threePoint", click the start, the end and a point the arc
-	passes through. M switches. The end of a centre arc is placed on the circle through the start.
-*/
+  Arcs: in mode "center", click the centre, the start and the end (the arc goes the way the pointer travelled round the
+  centre between the start and the end click); in mode "threePoint", click the start, the end and a point the arc
+  passes through. M switches. The end of a centre arc is placed on the circle through the start.
+ */
 class ArcTool implements SketchHudTool {
   public var mode:String = "center";
   private var clicks:Array<SketchSnap> = [];
@@ -152,9 +152,9 @@ class ArcTool implements SketchHudTool {
     return Math.atan2(y - center.y, x - center.x);
 
   /**
-		The arc the clicks and `extra` describe: centre x, y, radius, start x, y, end x, y and whether it runs clockwise;
-		or null. In centre mode the end is `extra` pulled onto the circle through the start.
-	*/
+    The arc the clicks and `extra` describe: centre x, y, radius, start x, y, end x, y and whether it runs clockwise;
+    or null. In centre mode the end is `extra` pulled onto the circle through the start.
+   */
   private function shape(point:Null<SketchSnap>):Null<Array<Float>> {
     if (point == null || clicks.length < 2)
       return null;

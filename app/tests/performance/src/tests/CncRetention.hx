@@ -25,16 +25,18 @@ import tests.HeadlessEditorProfile.Target;
       centers.set(id, [0, 0, 0]);
     }
     model.ground("base");
-    for (index in 0...3) model.mateOnAxis(ids[index + 1], "prismatic", ids[index], "axis", ids[index + 1], "axis",
-      new AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
-      {
-        lower: -0.1,
-        upper: 0.1,
-        velocity: 0.1,
-        effort: 100,
-        acceleration: 1,
-        jerk: {maximum: 100, source: "retention fixture assumption"}
-      });
+    for (index in 0...3) {
+      model.mateOnAxis(ids[index + 1], "prismatic", ids[index], "axis", ids[index + 1], "axis",
+        new AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
+        {
+          lower: -0.1,
+          upper: 0.1,
+          velocity: 0.1,
+          effort: 100,
+          acceleration: 1,
+          jerk: {maximum: 100, source: "retention fixture assumption"}
+        });
+    }
     var data:Array<app.SceneObjectData> = [for (id in ids) new app.SceneObjectData {
       id = "project:" + id, label = id, type = "rectangle", x = 0.0, y = 0.0, z = 0.0,
       width = 0.01, height = 0.01, depth = 0.01, collisionEnabled = false, dynamicBody = false,
@@ -94,19 +96,25 @@ import tests.HeadlessEditorProfile.Target;
     }
     function text(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null, root = editor.ui.root;
-      if (root != null) root.walk(node -> {
-        if (node.text == value) found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          if (node.text == value) found = node;
+        });
+      }
       return found;
     }
     function select(index:Int):Void {
       var found:Null<RenderNode> = null, root = editor.ui.root;
-      if (root != null) root.walk(node -> {
-        if (node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
-          && node.semantics.positionInSet == index + 1) found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          if (node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
+            && node.semantics.positionInSet == index + 1) {
+            found = node;
+          }
+        });
+      }
       var row = found;
-      var resolved = row == null ? null : row.resolved;
+      var resolved = row?.resolved;
       if (row == null || resolved == null) throw "Missing visible CNC row " + index;
       var bounds = resolved.clippedViewportBounds();
       editor.ui.pointerDown(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
@@ -124,7 +132,7 @@ import tests.HeadlessEditorProfile.Target;
         var before = text("CNC PROGRAM");
         HeadlessEditorProfile.beginActionCensus("cnc-unchanged");
         step("cnc-unchanged", cycle);
-        if (before == null || editor.ui.verifyRetentionEvery == 0 && text("CNC PROGRAM") != before)
+        if (before == null || (editor.ui.verifyRetentionEvery == 0 && text("CNC PROGRAM") != before))
           throw "Unchanged CNC preview rebuilt";
         HeadlessEditorProfile.beginActionCensus("cnc-select");
         select(2);
@@ -175,8 +183,9 @@ import tests.HeadlessEditorProfile.Target;
         var root = editor.ui.root;
         var speed = root == null ? null : Target.labelled("Speed override", AccessibilityRole.Slider).find(root);
         if (speed == null || !editor.ui.accessibilityAction(speed.id.value,
-          haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "0.5", 0, 0, 0))
+          haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "0.5", 0, 0, 0)) {
           throw "CNC speed override rejected SetValue";
+        }
         step("cnc-speed", cycle);
         if (player.speedOverride != 0.5) throw "CNC speed override is stale";
         editor.workspace.setRoot(DockNode.Panel("hierarchy"));

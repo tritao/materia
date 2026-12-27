@@ -40,16 +40,22 @@ class WorkspaceSaveWorkerTests {
     explicit.close();
     var explicitSaved = DockWorkspaceSnapshotCodec.decode(storage.writes[2]);
     if (explicitSaved == null
-      || explicitSaved.activePanelId != "explicit") throw "Explicit workspace save did not wait for storage";
+      || explicitSaved.activePanelId != "explicit") {
+      throw "Explicit workspace save did not wait for storage";
+    }
     var failing = new WorkspaceSaveWorker(new FailingWorkspaceStorage(), "test");
     if (failing.saveNow(snapshot("failure"))
-      != "disk full") throw "Workspace save failure was not returned to the UI thread";
+      != "disk full") {
+      throw "Workspace save failure was not returned to the UI thread";
+    }
     failing.close();
     var asynchronousFailure = new WorkspaceSaveWorker(new FailingWorkspaceStorage(), "test");
     asynchronousFailure.schedule(snapshot("failure"));
     asynchronousFailure.awaitIdle();
     if (!asynchronousFailure.isIdle() || asynchronousFailure.takeError() != "disk full"
-      || asynchronousFailure.takeError() != null) throw "Idle barrier consumed or lost a save failure";
+      || asynchronousFailure.takeError() != null) {
+      throw "Idle barrier consumed or lost a save failure";
+    }
     asynchronousFailure.close();
     return 0;
   }

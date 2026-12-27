@@ -22,13 +22,15 @@ class LinearScale extends MachineComponent implements EncoderPart {
   public final length:Float;
   public final absolute:Bool;
   public final hasIndex:Bool;
-  static inline var WIDTH = 10.0;
-  static inline var THICKNESS = 2.0;
+  static inline final WIDTH = 10.0;
+  static inline final THICKNESS = 2.0;
 
   public function new(length:Float, countsPerMillimetre:Float, absolute:Bool = false, hasIndex:Bool = true) {
     if (!(length > 0) || !Math.isFinite(length)) throw "Linear scale needs a positive length";
     if (!(countsPerMillimetre > 0)
-      || !Math.isFinite(countsPerMillimetre)) throw "Linear scale needs a positive resolution";
+      || !Math.isFinite(countsPerMillimetre)) {
+      throw "Linear scale needs a positive resolution";
+    }
     super('SCALE-${Dimension.format(countsPerMillimetre)}${absolute ? "A" : "I"}${hasIndex ? "Z" : ""}-${Dimension.format(length)}',
       'Linear scale, ${Dimension.format(countsPerMillimetre)} counts per mm, ${Dimension.format(length)} mm, ${absolute ? "absolute" : "incremental"}'
       + (hasIndex ? " with reference mark" : ""),
@@ -68,8 +70,8 @@ class LinearScale extends MachineComponent implements EncoderPart {
 
   override public function componentType():Null<ComponentType> return isExactly(LinearScale) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("length",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("length",
     length).setNumber("countsPerMillimetre",
     countsPerMillimetre).setBoolean("absolute",
     absolute).setBoolean("index",
@@ -94,8 +96,10 @@ class LinearScale extends MachineComponent implements EncoderPart {
 
   override public function hasGeometry():Bool return true;
 
-  /** The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass. */
-  /** The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip. */
+  /**
+   * The tape: chamfered top edges and a 4 mm graduation track recessed 0.1 mm along its middle. Envelope detail is its box, which also sets the mass.
+   * The strip's section along +Z: chamfered edges and the shallow reading track in the top face; the envelope is the plain strip.
+   */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     if (detail == Envelope) return strip(b);

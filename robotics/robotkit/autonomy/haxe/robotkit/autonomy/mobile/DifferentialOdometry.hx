@@ -29,18 +29,24 @@ class DifferentialOdometry {
       leftDirection:Int = 1,
       rightDirection:Int = 1) {
     if (leftWheelJoint < 0 || rightWheelJoint < 0
-      || leftWheelJoint == rightWheelJoint) throw "Odometry requires two distinct non-negative wheel joint indices";
+      || leftWheelJoint == rightWheelJoint) {
+      throw "Odometry requires two distinct non-negative wheel joint indices";
+    }
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0
-      || !Math.isFinite(trackWidth) || trackWidth <= 0.0) throw "Odometry dimensions must be finite and positive";
+      || !Math.isFinite(trackWidth) || trackWidth <= 0.0) {
+      throw "Odometry dimensions must be finite and positive";
+    }
     if (Math.abs(leftDirection) != 1
-      || Math.abs(rightDirection) != 1) throw "Odometry wheel directions must be 1 or -1";
+      || Math.abs(rightDirection) != 1) {
+      throw "Odometry wheel directions must be 1 or -1";
+    }
     this.leftDirection = leftDirection;
     this.rightDirection = rightDirection;
     this.leftWheelJoint = leftWheelJoint;
     this.rightWheelJoint = rightWheelJoint;
     this.wheelRadius = wheelRadius;
     this.trackWidth = trackWidth;
-    pose = initialPose == null ? new Pose2() : initialPose;
+    pose = initialPose ?? new Pose2();
   }
 
   /** Updates and returns odometry from an immutable RobotSnapshot. */
@@ -48,7 +54,9 @@ class DifferentialOdometry {
     if (snapshot == null) throw "Wheel odometry requires a robot snapshot";
     var positions = snapshot.positions;
     if (positions.length <= leftWheelJoint
-      || positions.length <= rightWheelJoint) throw "Wheel odometry joint index is outside the robot snapshot";
+      || positions.length <= rightWheelJoint) {
+      throw "Wheel odometry joint index is outside the robot snapshot";
+    }
     var left = positions.get(leftWheelJoint);
     var right = positions.get(rightWheelJoint);
     lastDistance = 0.0;
@@ -75,7 +83,7 @@ class DifferentialOdometry {
   public function current():Pose2 return pose;
 
   public function reset(?newPose:Pose2):Void {
-    pose = newPose == null ? new Pose2() : newPose;
+    pose = newPose ?? new Pose2();
     previousLeft = null;
     previousRight = null;
     previousTimestamp = null;

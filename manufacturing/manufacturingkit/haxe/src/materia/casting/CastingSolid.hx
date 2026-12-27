@@ -75,7 +75,11 @@ class CastingSolidCodec {
       case Cylinder(diameter, height):
         [diameter, height];
     };
-    for (dimension in dimensions) if (!Math.isFinite(dimension)
-      || dimension <= 0) throw "Casting solid dimensions must be finite and positive";
+    for (dimension in dimensions) {
+      if (!Math.isFinite(dimension)
+        || dimension <= 0) {
+        throw "Casting solid dimensions must be finite and positive";
+      }
+    }
   }
 }

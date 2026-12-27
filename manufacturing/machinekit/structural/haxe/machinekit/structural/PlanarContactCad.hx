@@ -24,8 +24,8 @@ typedef PlanarCoverage = {
  */
 class PlanarContactCad {
   // Numerical coincidence only; neither is a manufacturing accuracy allowance.
-  static inline var FRAME_MM = 1e-8;
-  static inline var FRAME_DIRECTION = 1e-10;
+  static inline final FRAME_MM = 1e-8;
+  static inline final FRAME_DIRECTION = 1e-10;
 
   public static function coverage(support:Part,
       supportFrame:AssemblyFrame, target:Part, targetFrame:AssemblyFrame):PlanarCoverage {
@@ -42,24 +42,32 @@ class PlanarContactCad {
     }
     try {
       var actual = boundary(support, supportFrame, shapes), wanted = boundary(target, targetFrame, shapes);
-      if (actual == null) return finish(ToolingCheckStatus.Fail,
-        "Supporting reference is not an actual planar stock boundary.",
-        NotEvaluated);
-      if (wanted == null) return finish(ToolingCheckStatus.Fail,
-        "Source interface is not an actual realized planar boundary.",
-        NotEvaluated);
+      if (actual == null) {
+        return finish(ToolingCheckStatus.Fail,
+          "Supporting reference is not an actual planar stock boundary.",
+          NotEvaluated);
+      }
+      if (wanted == null) {
+        return finish(ToolingCheckStatus.Fail,
+          "Source interface is not an actual realized planar boundary.",
+          NotEvaluated);
+      }
       var normal = axis(supportFrame), other = axis(targetFrame);
       var delta = new Vector(targetFrame.x - supportFrame.x,
         targetFrame.y - supportFrame.y,
         targetFrame.z - supportFrame.z);
       if (normal.cross(other).length() > FRAME_DIRECTION
-        || Math.abs(delta.dot(normal)) > FRAME_MM) return finish(ToolingCheckStatus.Unsupported,
-        "Exact coverage requires coincident nominal planes; tolerance-aware projection or a varying layer is not implemented.",
-        NotEvaluated);
+        || Math.abs(delta.dot(normal)) > FRAME_MM) {
+        return finish(ToolingCheckStatus.Unsupported,
+          "Exact coverage requires coincident nominal planes; tolerance-aware projection or a varying layer is not implemented.",
+          NotEvaluated);
+      }
       var overlap = own(support.shape.common(target.shape));
-      if (overlap.subshapeCount(CadKit.ShapeKind.Solid) > 0) return finish(ToolingCheckStatus.Fail,
-        "Supporting stock overlaps the target material instead of touching its boundary.",
-        NotEvaluated);
+      if (overlap.subshapeCount(CadKit.ShapeKind.Solid) > 0) {
+        return finish(ToolingCheckStatus.Fail,
+          "Supporting stock overlaps the target material instead of touching its boundary.",
+          NotEvaluated);
+      }
       var missing = own(wanted.planarCut(actual));
       var area = wanted.area(), uncovered = missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? missing.area() : 0;
       return missing.subshapeCount(CadKit.ShapeKind.Face) > 0 ? finish(ToolingCheckStatus.Fail,
@@ -81,8 +89,12 @@ class PlanarContactCad {
       if (face.surfaceKind() != CadKit.SurfaceKind.Plane) continue;
       var faceNormal = Vector.fromNative(face.faceNormal()).normalized();
       if (faceNormal.cross(normal).length() > FRAME_DIRECTION
-        || Math.abs(Vector.fromNative(face.center()).subtract(origin).dot(normal)) > FRAME_MM) continue;
-      if (result == null) result = face;
+        || Math.abs(Vector.fromNative(face.center()).subtract(origin).dot(normal)) > FRAME_MM) {
+        continue;
+      }
+      if (result == null) {
+        result = face;
+      }
       else {
         result = result.planarFuse(face);
         owned.push(result);

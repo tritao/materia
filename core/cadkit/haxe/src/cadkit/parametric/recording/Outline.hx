@@ -95,9 +95,10 @@ class Outline {
       var from = corners[(i + n - 1) % n].leave, to = corners[i].enter;
       if (to.subtract(from).length() > 1e-9) result.push(Named(points[i].edge, Straight(from, to)));
       var corner = corners[i], centre = corner.centre;
-      if (centre != null)
+      if (centre != null) {
         result.push(Named(points[i].roundName,
           Arc(centre, points[i].round, corner.startAngle, corner.endAngle, corner.clockwise)));
+      }
     }
     return result;
   }
@@ -124,7 +125,7 @@ class Outline {
    * turn or `angle` from the +X side; its faces are named by `sweptFace`.
    */
   public function turned(b:DocumentBuilder, ?axis:Vector, angle:Float = 2 * Math.PI):Feature {
-    var at = axis == null ? new Vector(0, 0, 0) : axis;
+    var at = axis ?? new Vector(0, 0, 0);
     return b.revolve(profile(b, new Plane(at, Vector.X(), Vector.Y().scale(-1))), at, Vector.Z(), angle);
   }
 
@@ -136,9 +137,11 @@ class Outline {
   function layout():Array<Corner> {
     if (!closed) throw new ParametricError("the outline is not closed");
     var n = points.length, corners:Array<Corner> = [], names:Map<String, Bool> = new Map();
-    for (point in points) for (name in point.round > 0 ? [point.edge, point.roundName] : [point.edge]) {
-      if (names.exists(name)) throw new ParametricError('the outline names two edges "$name"');
-      names.set(name, true);
+    for (point in points) {
+      for (name in point.round > 0 ? [point.edge, point.roundName] : [point.edge]) {
+        if (names.exists(name)) throw new ParametricError('the outline names two edges "$name"');
+        names.set(name, true);
+      }
     }
     for (i in 0...n) {
       var point = points[i], corner = point.at;
@@ -150,7 +153,9 @@ class Outline {
       var d1 = before.subtract(corner).normalized(), d2 = after.subtract(corner).normalized();
       var angle = Math.acos(Math.max(-1, Math.min(1, d1.dot(d2))));
       if (angle < 1e-6
-        || Math.PI - angle < 1e-6) throw new ParametricError('corner "${point.roundName}" is not a corner');
+        || Math.PI - angle < 1e-6) {
+        throw new ParametricError('corner "${point.roundName}" is not a corner');
+      }
       var reach = point.round / Math.tan(angle / 2);
       var into = corner.add(d1.scale(reach)), out = corner.add(d2.scale(reach));
       var centre = corner.add(d1.add(d2).normalized().scale(point.round / Math.sin(angle / 2)));
@@ -168,8 +173,9 @@ class Outline {
       var before = points[(i + n - 1) % n].at, at = points[i].at;
       var from = corners[(i + n - 1) % n].leave, to = corners[i].enter;
       if (to.subtract(from).length() > at.subtract(before).length() + 1e-9
-        || to.subtract(from).dot(at.subtract(before)) < -1e-12)
+        || to.subtract(from).dot(at.subtract(before)) < -1e-12) {
         throw new ParametricError('the rounded corners either side of edge "${points[i].edge}" overlap');
+      }
     }
     return corners;
   }
@@ -179,8 +185,9 @@ class Outline {
     if (name == null || name == "") throw new ParametricError("an outline edge needs a name");
     for (c in name.codePoints()) {
       if (!((c >= "a".code && c <= "z".code) || (c >= "A".code && c <= "Z".code) || (c >= "0".code && c <= "9".code)
-        || c == "-".code || c == "_".code || c == ".".code))
+        || c == "-".code || c == "_".code || c == ".".code)) {
         throw new ParametricError('outline edge name "$name" has a character a face name escapes');
+      }
     }
     return name;
   }

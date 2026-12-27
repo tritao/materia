@@ -31,8 +31,10 @@ class FlangeTappedPlate extends MachineComponent {
       edgeMargin:Float = 10) {
     if (!Math.isFinite(thickness) || !Math.isFinite(tapDepth)
       || !Math.isFinite(holeShift) || !Math.isFinite(edgeMargin) || thickness <= 0 || tapDepth <= 0
-      || tapDepth > thickness || edgeMargin < 10) throw "Fixture tap depth and edge margin must fit its plate";
-    var nominal = thread == null ? screw.thread.mating() : thread;
+      || tapDepth > thickness || edgeMargin < 10) {
+      throw "Fixture tap depth and edge margin must fit its plate";
+    }
+    var nominal = thread ?? screw.thread.mating();
     if (!nominal.internal) throw "Fixture plate requires an internal thread";
     var key = materia.project.CanonicalJson.write([
       housing.designation,
@@ -73,7 +75,9 @@ class FlangeTappedPlate extends MachineComponent {
     // drill opening; the lower unthreaded web remains a solid box.
     var radialClearance = (screw.spec.tapDrill - screw.thread.externalMinorDiameter()) / 2;
     if (!Math.isFinite(radialClearance)
-      || radialClearance <= 0) throw "Tapped-plate collision needs positive screw-to-bore clearance";
+      || radialClearance <= 0) {
+      throw "Tapped-plate collision needs positive screw-to-bore clearance";
+    }
     var centers = [for (point in housing.boltPattern()) new Vector(point.x + holeShift, point.y)];
     var pieces = machinekit.component.CollisionHullFacet.aroundCircularOpenings(width,
       width,
@@ -81,14 +85,16 @@ class FlangeTappedPlate extends MachineComponent {
       thickness,
       centers,
       screw.spec.tapDrill / 2).hulls;
-    if (thickness > tapDepth) pieces = machinekit.component.CollisionHullFacet.fromBoxes([[
-      -width / 2,
-      -width / 2,
-      0,
-      width / 2,
-      width / 2,
-      thickness - tapDepth
-    ]]).hulls.concat(pieces);
+    if (thickness > tapDepth) {
+      pieces = machinekit.component.CollisionHullFacet.fromBoxes([[
+        -width / 2,
+        -width / 2,
+        0,
+        width / 2,
+        width / 2,
+        thickness - tapDepth
+      ]]).hulls.concat(pieces);
+    }
     addFacet(new machinekit.component.CollisionHullFacet(pieces));
   }
 

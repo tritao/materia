@@ -260,7 +260,9 @@ class RobotServerCommands {
 
   static function checkControlLeaseTimeout(s:RobotServer):Void {
     if (!s.controllerGranted || !remoteOwnsControl(s)
-      || Int64.compare(s.lastLeaseRenewalNs, Int64.ofInt(0)) <= 0) return;
+      || Int64.compare(s.lastLeaseRenewalNs, Int64.ofInt(0)) <= 0) {
+      return;
+    }
     var elapsedNs = Int64.sub(NativeKit.nk_time_now_ns(), s.lastLeaseRenewalNs);
     var timeoutNs = Int64.fromFloat(RobotServer.CONTROL_LEASE_TIMEOUT_MS * 1000000.0);
     if (Int64.compare(elapsedNs, timeoutNs) < 0) return;
@@ -295,7 +297,7 @@ class RobotServerCommands {
     if (!remoteOwnsControl(s)) return;
     s.controlOwner = None;
     s.behaviorPositions = null;
-    if (s.behaviorRunner != null) s.behaviorRunner.reset();
+    s.behaviorRunner?.reset();
     s.runtime.submitStop64(nextRuntimeSequence(s), true);
   }
 

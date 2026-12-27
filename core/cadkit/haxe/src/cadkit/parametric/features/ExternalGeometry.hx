@@ -6,12 +6,12 @@ import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 
 /**
-	Geometry in a sketch that comes from the model: a model edge or vertex projected onto the sketch
-	plane, or the model's origin or an axis. It is made of ordinary sketch points and entities, held where they were projected by
-	constraints that are never shown (`ext.` ids), so user constraints and dimensions can name them like anything else. A model
-	edge is found again after every recompute by its topological name; when it cannot be, the geometry stays where it last was and
-	the external is `dangling` until it is relinked or its link is broken.
-*/
+  Geometry in a sketch that comes from the model: a model edge or vertex projected onto the sketch
+  plane, or the model's origin or an axis. It is made of ordinary sketch points and entities, held where they were projected by
+  constraints that are never shown (`ext.` ids), so user constraints and dimensions can name them like anything else. A model
+  edge is found again after every recompute by its topological name; when it cannot be, the geometry stays where it last was and
+  the external is `dangling` until it is relinked or its link is broken.
+ */
 class ExternalGeometry {
   /** The sketch ids this external owns start with this id: `x0`, `x0.a`, `x0.b`, … */
   public final id:String;

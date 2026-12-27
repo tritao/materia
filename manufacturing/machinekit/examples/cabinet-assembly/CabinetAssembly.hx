@@ -106,7 +106,7 @@ class CabinetAssembly {
             thickness: (z1 - z0) * 0.001,
             boreRadius: boreRadius * 0.001,
             radialError: 0.00001,
-            hulls: [for (hull in hulls)[for (value in hull) value * 0.001]]
+            hulls: [for (hull in hulls) [for (value in hull) value * 0.001]]
           }) + "\n").unwrap();
         println('Exported ${hulls.length} production collision pieces to ${args[1]}');
       case "export":

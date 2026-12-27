@@ -80,8 +80,7 @@ class RackScenario {
 
   public static function build(restingOn:Bool = true, ?layout:RackLayout):RackScenario {
     if (layout == null) layout = {hand: "right", surface: 1.06, yaw: 0.0};
-    var asset = AnimationAsset.load("../../../animkit/assets/" + (layout.character
-      == null ? "quaternius/worker-ual.glb" : layout.character));
+    var asset = AnimationAsset.load("../../../animkit/assets/" + (layout.character ?? "quaternius/worker-ual.glb"));
     var rig = HumanoidRig.detect(asset);
     var scene = Scene.create();
     var world = MujocoSimWorld.create(scene, {timestep: 0.01, physicsSubsteps: 4, gravity: [0.0, 0.0, -9.81]});
@@ -90,9 +89,9 @@ class RackScenario {
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
     var worker = new HumanWorker(session, human, proxy, new Transform3(0.0, 0.0, 0.0));
-    var side0 = layout.partHalf == null ? 0.04 : layout.partHalf;
-    var half:Array<Float> = layout.partSize == null ? [side0, side0, side0] : layout.partSize;
-    var partHalf = half[2], surface = layout.surface, top = layout.surfaceHalf == null ? 0.2 : layout.surfaceHalf;
+    var side0 = layout.partHalf ?? 0.04;
+    var half:Array<Float> = layout.partSize ?? [side0, side0, side0];
+    var partHalf = half[2], surface = layout.surface, top = layout.surfaceHalf ?? 0.2;
     // The layout is built facing +X with the part on the working hand's side, then turned about the start.
     var side = layout.hand == "left" ? 1.0 : layout.hand == "both" ? 0.0 : -1.0,
       cosine = Math.cos(layout.yaw),

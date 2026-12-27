@@ -27,8 +27,10 @@ class Insertion {
     this.entrySide = entrySide;
     this.parentEnd = parentEnd;
     this.childEnd = childEnd;
-    for (key in ["entrySide", "parentEnd", "childEnd"]) if (!options(key).contains(value(key)))
-      throw new RecipeFailure("assembly.insertion", id, "Expected " + key + " to be " + options(key).join(" or "));
+    for (key in ["entrySide", "parentEnd", "childEnd"]) {
+      if (!options(key).contains(value(key)))
+        throw new RecipeFailure("assembly.insertion", id, "Expected " + key + " to be " + options(key).join(" or "));
+    }
   }
 
   public function value(key:String):String return switch key {
@@ -89,8 +91,10 @@ class CoaxialMate {
 
   function faceIndex(shape:Shape, member:String, name:String):Int {
     final face = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, name);
-    if (face.index < 0) throw new RecipeFailure("directed.reference", id,
-      "Missing or ambiguous cylinder on #" + member);
+    if (face.index < 0) {
+      throw new RecipeFailure("directed.reference", id,
+        "Missing or ambiguous cylinder on #" + member);
+    }
     return face.index;
   }
 
@@ -128,9 +132,10 @@ class CoaxialMate {
   internal function orient(fixed:InstanceElement, moving:InstanceElement):Vector {
     final target = Vector.fromNative(resolve(fixed.shape(), parent, parentFace).get_direction()).normalized();
     final source = Vector.fromNative(resolve(moving.shape(), child, childFace).get_direction()).normalized();
-    if (Math.abs(component(target, ["x", "y", "z"].indexOf(axis))) < 1e-6)
+    if (Math.abs(component(target, ["x", "y", "z"].indexOf(axis))) < 1e-6) {
       throw new RecipeFailure("directed.travel", id,
         "Cylinder no longer travels along " + axis + ". Pick the mate again.");
+    }
     final dot = source.dot(target);
     final cross = source.cross(dot < 0 ? target.scale(-1) : target);
     final degrees = twist;

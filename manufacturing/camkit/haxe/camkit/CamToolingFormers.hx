@@ -36,23 +36,31 @@ class CamToolingFormers {
     var top = base + blankHeight, height = base + finishedHeight;
     var breakthrough = settings.breakthroughAllowance;
     if (blankHeight < finishedHeight - 1e-10 || finishedHeight <= 0
-      || plan.bands.length == 0 || plan.toleranceMm <= 0) throw "Invalid former machining stock/bands: " + plan.id;
+      || plan.bands.length == 0 || plan.toleranceMm <= 0) {
+      throw "Invalid former machining stock/bands: " + plan.id;
+    }
     var rough = tool(plan.roughingCutter, 1, settings, measuredTools);
     var finish = tool(plan.cutter, plan.draftDegrees == 0 ? 1 : 2, settings, measuredTools);
     if (!settings.singleToolPrograms && (rough.length <= 0 || finish.length
-      <= 0)) throw "Former programs need measured tool lengths or declared per-tool touch-off: " + plan.id;
+      <= 0)) {
+      throw "Former programs need measured tool lengths or declared per-tool touch-off: " + plan.id;
+    }
     if (plan.roughingCutter.taperDegrees != 0 || Math.abs(plan.cutter.taperDegrees - plan.draftDegrees)
-      > 1e-7) throw "Former cutter does not match the declared source draft: " + plan.id;
+      > 1e-7) {
+      throw "Former cutter does not match the declared source draft: " + plan.id;
+    }
     for (cutter in [rough, finish]) {
       var flutes = cutter.fluteLength, stickOut = cutter.stickOut;
       if (flutes == null || stickOut == null || flutes < finishedHeight + breakthrough - 1e-10
-        || stickOut < blankHeight + settings.approachClearance) throw "Former cutter reach is insufficient: " + plan.id;
+        || stickOut < blankHeight + settings.approachClearance) {
+        throw "Former cutter reach is insufficient: " + plan.id;
+      }
     }
     var safe = top + settings.safeZ, margin = settings.blankMargin;
     var width = LengthUnit.mmToMetres(plan.widthMm) + 2 * margin,
       depth = LengthUnit.mmToMetres(plan.depthMm) + 2 * margin;
-    var fits = (plan.stock.allowedRotations.indexOf(0) >= 0 && LengthUnit.metresToMm(width) <= plan.stock.width
-      && LengthUnit.metresToMm(depth) <= plan.stock.height) || (plan.stock.allowedRotations.indexOf(90) >= 0
+    var fits = (plan.stock.allowedRotations.contains(0) && LengthUnit.metresToMm(width) <= plan.stock.width
+      && LengthUnit.metresToMm(depth) <= plan.stock.height) || (plan.stock.allowedRotations.contains(90)
       && LengthUnit.metresToMm(depth) <= plan.stock.width && LengthUnit.metresToMm(width) <= plan.stock.height);
     if (!fits) throw "Former raw blank and machining margin exceed the declared sheet: " + plan.id;
     // Vertical error on a shallow drafted wall amplifies radial chord error.
@@ -71,18 +79,22 @@ class CamToolingFormers {
       settings.cutDirection,
       settings.approachClearance);
     var roughing = job();
-    if (top > height + 1e-10) roughing.surface(new Vec3(0, 0, top),
-      new Vec3(width, depth, top),
-      rough,
-      height,
-      settings.feed,
-      rough.diameter * settings.stepOverFraction,
-      settings.stepDown,
-      settings.plungeFeed,
-      materia.tooling.ToolingIds.derive("", plan.id, "-facing"));
+    if (top > height + 1e-10) {
+      roughing.surface(new Vec3(0, 0, top),
+        new Vec3(width, depth, top),
+        rough,
+        height,
+        settings.feed,
+        rough.diameter * settings.stepOverFraction,
+        settings.stepDown,
+        settings.plungeFeed,
+        materia.tooling.ToolingIds.derive("", plan.id, "-facing"));
+    }
     for (band in plan.bands) {
       if (band.topMm <= band.bottomMm
-        || band.bottomMm < 0 || band.topMm > plan.heightMm + 1e-7) throw "Invalid former band depth: " + plan.id;
+        || band.bottomMm < 0 || band.topMm > plan.heightMm + 1e-7) {
+        throw "Invalid former band depth: " + plan.id;
+      }
       for (row in band.contours) {
         var operation = PanelJoints.operation("former-profile",
           row.depth % 2 == 0 ? OutsideProfile : InsideProfile,
@@ -146,7 +158,9 @@ class CamToolingFormers {
       if (measured == null) throw "Missing measured former cutter: " + spec.id;
       if (Math.abs(measured.nominalDiameter - 2 * outer) > settings.diameterMatchTolerance
         || Math.abs(tipDiameter(measured) - 2 * radius)
-        > settings.diameterMatchTolerance) throw "Measured former cutter differs from recipe dimensions: " + spec.id;
+        > settings.diameterMatchTolerance) {
+        throw "Measured former cutter differs from recipe dimensions: " + spec.id;
+      }
       var angle = switch measured.profile().segments[1] {
         case Line(r0, z0, r1, z1, zone) if (z1 > z0 && zone == Cutting):
           Math.atan2(r1 - r0, z1 - z0) * 180 / Math.PI;
@@ -154,7 +168,9 @@ class CamToolingFormers {
           throw "Measured former cutter is not a straight tapered edge: " + spec.id;
       };
       if (Math.abs(angle - spec.taperDegrees)
-        > 1e-7) throw "Measured former cutter taper differs from recipe: " + spec.id;
+        > 1e-7) {
+        throw "Measured former cutter taper differs from recipe: " + spec.id;
+      }
       return measured;
     }
     var profile = spec.taperDegrees == 0 ? CutterProfile.flat(2 * radius, flute) : new CutterProfile([
@@ -216,20 +232,22 @@ class CamToolingFormers {
       settings.stepDown,
       settings.plungeFeed,
       materia.tooling.ToolingIds.derive("", plan.id, "-outside"));
-    for (hole in band.contours) if (hole.depth % 2 == 1) {
-      var children = [for (row in band.contours) if (row.depth == hole.depth + 1
-        && materia.casting.CastingProfileGeometry.inside(hole.contour,
-        row.contour[0].start.x,
-        row.contour[0].start.y)) contour(row)];
-      job.pocketContours(contour(hole),
-        children,
-        tool,
-        bottom,
-        settings.feed,
-        tool.diameter * settings.stepOverFraction,
-        settings.stepDown,
-        settings.plungeFeed,
-        materia.tooling.ToolingIds.derive("", plan.id, "-inside"));
+    for (hole in band.contours) {
+      if (hole.depth % 2 == 1) {
+        var children = [for (row in band.contours) if (row.depth == hole.depth + 1
+          && materia.casting.CastingProfileGeometry.inside(hole.contour,
+          row.contour[0].start.x,
+          row.contour[0].start.y)) contour(row)];
+        job.pocketContours(contour(hole),
+          children,
+          tool,
+          bottom,
+          settings.feed,
+          tool.diameter * settings.stepOverFraction,
+          settings.stepDown,
+          settings.plungeFeed,
+          materia.tooling.ToolingIds.derive("", plan.id, "-inside"));
+      }
     }
   }
 }

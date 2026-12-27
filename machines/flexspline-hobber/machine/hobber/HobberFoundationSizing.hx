@@ -103,7 +103,7 @@ class HobberFoundationSizing {
   }
 
   /** A continuous plate occupies each clear side land. Its two service threads
-	 * are declared separately; a fixture or rear anchor is never a lift point. */
+   * are declared separately; a fixture or rear anchor is never a lift point. */
   static function columnLifting(skeleton:HobberSkeleton,
       body:ComponentValues,
       rows:Array<CastInsertPlacement>,
@@ -142,8 +142,10 @@ class HobberFoundationSizing {
     var result = rows.filter(row -> row.part.parameterToken("role") != LiftingMount);
     for (original in rows.filter(row -> row.part.parameterToken("role") == LiftingMount)) {
       var sx = original.pose.x < 0 ? -1 : 1, x = sx * (x0 + x1) / 2;
-      if (Math.abs(x - original.pose.x) > 1e-7) throw "Merged lifting land would move the original X: "
-        + original.id;
+      if (Math.abs(x - original.pose.x) > 1e-7) {
+        throw "Merged lifting land would move the original X: "
+          + original.id;
+      }
       var holes = [];
       for (site in [{id: "lifting-primary", y: original.pose.y}, {id: "lifting-secondary", y: secondaryY}]) {
         var h = InsertHoles.records(InsertHoles.tappedBlind(choice, LIFT_THICKNESS_MM))[0];
@@ -180,16 +182,18 @@ class HobberFoundationSizing {
     var resin = new machinekit.structural.MineralCasting(body).geometry(),
       steel:Null<machinekit.structural.SourceSteel> = null;
     defer {
-      if (steel != null) steel.close();
+      steel?.close();
       resin.close();
     }
     steel = new machinekit.structural.SourceSteel(fixed);
     for (candidate in result.filter(row -> row.part.parameterToken("role")
-      == LiftingMount)) machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
-      steel,
-      resin,
-      d,
-      cover);
+      == LiftingMount)) {
+      machinekit.structural.InsertAnchorGeometry.checkSourceClearance(candidate,
+        steel,
+        resin,
+        d,
+        cover);
+    }
     return result;
   }
 
@@ -209,7 +213,9 @@ class HobberFoundationSizing {
     }];
     var mass = FoundationSizing.asCastMass(new MineralFoundation(body, result.concat(sites)));
     if (mass.mass <= 0 || !Math.isFinite(mass.mass)
-      || mass.unaccounted.length > 0) throw "Hobber lifting layout requires known source mass: plinth";
+      || mass.unaccounted.length > 0) {
+      throw "Hobber lifting layout requires known source mass: plinth";
+    }
     var d = skeleton.foundationDimensions("bed");
     var proposed = InsertAnchorSelection.liftingPositions({
       x: -d[0] / 2,
@@ -267,20 +273,24 @@ class HobberFoundationSizing {
     }
     for (site in sites) {
       var stock = site.part.boxDimensions(site.id), any = false;
-      for (width in minimumWidth...stock.width.toInt() + 1) if (carries(site.id, blank(width, stock.depth))) {
-        any = true;
-        break;
+      for (width in minimumWidth...stock.width.toInt() + 1) {
+        if (carries(site.id, blank(width, stock.depth))) {
+          any = true;
+          break;
+        }
       }
-      if (!any) throw "No source lifting footprint fits plinth/" + site.id + ": no pattern of " + minimumWidth
-        + ".."
-        + stock.width + " x " + stock.depth + " mm carries " + liftingShareN + " N";
+      if (!any) {
+        throw "No source lifting footprint fits plinth/" + site.id + ": no pattern of " + minimumWidth
+          + ".."
+          + stock.width + " x " + stock.depth + " mm carries " + liftingShareN + " N";
+      }
     }
     var casting = new machinekit.structural.MineralCasting(body),
       resin = casting.geometry(),
       resinKey = casting.geometryKey();
     var neighbours:Null<machinekit.structural.SourceSteel> = null;
     defer {
-      if (neighbours != null) neighbours.close();
+      neighbours?.close();
       resin.close();
     }
     neighbours = new machinekit.structural.SourceSteel(FoundationSizing.anchors(result, rule, body));
@@ -333,8 +343,10 @@ class HobberFoundationSizing {
         }
         if (chosen != null) break;
       }
-      if (chosen == null || chosenHardware == null) throw "No source lifting footprint fits plinth/" + site.id + ": "
-        + failures.join("; ");
+      if (chosen == null || chosenHardware == null) {
+        throw "No source lifting footprint fits plinth/" + site.id + ": "
+          + failures.join("; ");
+      }
       result.push(chosen);
       neighbours.add(chosenHardware);
     }

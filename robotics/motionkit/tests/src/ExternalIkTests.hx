@@ -86,10 +86,12 @@ class ExternalIkTests extends MotionKitTestSupport {
         nativeSeed[0] - 0.02,
         nativeSeed[0] + 0.02,
         3)];
-      if (withPositioner) grid.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(nativeSeed.length - 1,
-        nativeSeed[nativeSeed.length - 1] - 0.03,
-        nativeSeed[nativeSeed.length - 1] + 0.03,
-        3));
+      if (withPositioner) {
+        grid.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(nativeSeed.length - 1,
+          nativeSeed[nativeSeed.length - 1] - 0.03,
+          nativeSeed[nativeSeed.length - 1] + 0.03,
+          3));
+      }
       var coneAxis = group.tcpPose(nativeSeed).transformVectorVec(new Vec3(0, 0, 1)).toArray();
       for (policy in [
         motionkit.path.OrientationPolicy.Fixed,
@@ -123,8 +125,10 @@ class ExternalIkTests extends MotionKitTestSupport {
             var bound = group.group.limitsOf(joint);
             check(candidate.q[joint] >= bound.lower - 1e-9 && candidate.q[joint] <= bound.upper + 1e-9,
               "combined serial lifts satisfy all compiled bounds");
-            if (group.external[joint]) check(candidate.wraps[joint] == 0,
-              "external lattice coordinates are never independently lifted");
+            if (group.external[joint]) {
+              check(candidate.wraps[joint] == 0,
+                "external lattice coordinates are never independently lifted");
+            }
           }
           for (axis in 0...candidate.external.length) {
             check(candidate.external[axis] == again.external[axis], "serial external coordinates are deterministic");
@@ -136,8 +140,12 @@ class ExternalIkTests extends MotionKitTestSupport {
               1e-12);
           }
           var same = true;
-          for (joint in 0...nativeSeed.length) if (Math.abs(candidate.q[joint] - nativeSeed[joint])
-            > 1e-5) same = false;
+          for (joint in 0...nativeSeed.length) {
+            if (Math.abs(candidate.q[joint] - nativeSeed[joint])
+              > 1e-5) {
+              same = false;
+            }
+          }
           original = original || same;
           var actual = numeric.forward(candidate.q);
           near(motionkit.path.PoseMath.distance(actual, nativeTarget),
@@ -186,11 +194,16 @@ class ExternalIkTests extends MotionKitTestSupport {
         "bounded pinned construction accepts an authored external grid wider than the joint window");
       check(pathProblem.samples[0].candidates.length == 1 && pathProblem.samples[1].candidates.length > 0,
         "per-sample external rules build a populated path ladder");
-      for (candidate in pathProblem.samples[1].candidates) for (joint in 0...ruleEnd.length) if (group.external[joint])
-        near(candidate.q[joint],
-        ruleEnd[joint],
-        "path ladder holds the per-sample external rule",
-        1e-12);
+      for (candidate in pathProblem.samples[1].candidates) {
+        for (joint in 0...ruleEnd.length) {
+          if (group.external[joint]) {
+            near(candidate.q[joint],
+              ruleEnd[joint],
+              "path ladder holds the per-sample external rule",
+              1e-12);
+          }
+        }
+      }
 
       checkMovingExternalRefinement(group, pathProblem, nativeSeed);
 
@@ -206,19 +219,23 @@ class ExternalIkTests extends MotionKitTestSupport {
           var solved = analytic.solvePose(target, q, new IkTolerance(1e-6, 1e-6));
           check(solved != null, "External OPW KinematicsSolver interface returns a branch");
           var answer:Array<Float> = solved ?? throw new Exception("Missing IK solution");
-          for (joint in 0...q.length) near(answer[joint],
-            q[joint],
-            "External OPW seeded solve selects the original complete configuration",
-            1e-5);
+          for (joint in 0...q.length) {
+            near(answer[joint],
+              q[joint],
+              "External OPW seeded solve selects the original complete configuration",
+              1e-5);
+          }
         }
         for (branch in analytic.branches(target, q)) {
           var same = true;
           for (joint in 0...q.length) {
             same = same && Math.abs(branch.q[joint] - q[joint]) < 1e-5;
-            if (group.external[joint]) near(branch.q[joint],
-              q[joint],
-              "OPW holds the requested external lattice cell",
-              1e-12);
+            if (group.external[joint]) {
+              near(branch.q[joint],
+                q[joint],
+                "OPW holds the requested external lattice cell",
+                1e-12);
+            }
           }
           original = original || same;
           var actual = numeric.forward(branch.q);
@@ -291,10 +308,12 @@ class ExternalIkTests extends MotionKitTestSupport {
       var before = group.numericSolveCount();
       var seed = [for (i in 0...group.group.count()) 0.3 * Math.sin(i + 0.4)];
       var ranges = [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, -0.2, 0.2, 3)];
-      if (withPositioner) ranges.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(seed.length - 1,
-        -0.4,
-        0.4,
-        2));
+      if (withPositioner) {
+        ranges.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(seed.length - 1,
+          -0.4,
+          0.4,
+          2));
+      }
       var cells = motionkit.robot.ExternalAxisGrid.sample(group, seed, ranges);
       check(cells.length == (withPositioner ? 6 : 3), "native external grid Cartesian-product count");
       for (i in 0...cells.length) {
@@ -302,24 +321,32 @@ class ExternalIkTests extends MotionKitTestSupport {
         check(cell.coordinates[0] == (withPositioner ? (i / 2).toInt() : i),
           "track lattice coordinate follows group ordering");
         if (withPositioner) check(cell.coordinates[1] == i % 2, "positioner lattice coordinate varies fastest");
-        for (joint in 0...seed.length) if (!group.external[joint]) near(cell.q[joint],
-          seed[joint],
-          "native external grid retains arm joints",
-          1e-12);
+        for (joint in 0...seed.length) {
+          if (!group.external[joint]) {
+            near(cell.q[joint],
+              seed[joint],
+              "native external grid retains arm joints",
+              1e-12);
+          }
+        }
         var target = numeric.forward(cell.q), found = false;
         for (branch in analytic.branches(target, cell.q)) {
           var same = true;
-          for (joint in 0...seed.length) if (Math.abs(branch.q[joint] - cell.q[joint]) > 1e-5) same = false;
+          for (joint in 0...seed.length) {
+            if (Math.abs(branch.q[joint] - cell.q[joint]) > 1e-5) same = false;
+          }
           found = found || same;
         }
         check(found, "native rotated track/positioner cell retains original UR branch");
       }
       var heldCells = motionkit.robot.ExternalAxisGrid.sample(group, seed, []);
       check(heldCells.length == 1, "unspecified external axes become one-point rules");
-      for (joint in 0...seed.length) near(heldCells[0].q[joint],
-        seed[joint],
-        "held external cell copies complete seed",
-        1e-12);
+      for (joint in 0...seed.length) {
+        near(heldCells[0].q[joint],
+          seed[joint],
+          "held external cell copies complete seed",
+          1e-12);
+      }
       var nativeSeed = [for (i in 0...group.group.count()) 0.3 * Math.sin(i + 0.4)];
       var nativeTarget = numeric.forward(nativeSeed);
       var nativeBefore = group.numericSolveCount();
@@ -327,10 +354,12 @@ class ExternalIkTests extends MotionKitTestSupport {
         nativeSeed[0] - 0.02,
         nativeSeed[0] + 0.02,
         3)];
-      if (withPositioner) grid.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(nativeSeed.length - 1,
-        nativeSeed[nativeSeed.length - 1] - 0.03,
-        nativeSeed[nativeSeed.length - 1] + 0.03,
-        3));
+      if (withPositioner) {
+        grid.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(nativeSeed.length - 1,
+          nativeSeed[nativeSeed.length - 1] - 0.03,
+          nativeSeed[nativeSeed.length - 1] + 0.03,
+          3));
+      }
       var coneAxis = group.tcpPose(nativeSeed).transformVectorVec(new Vec3(0, 0, 1)).toArray();
       for (policy in [
         motionkit.path.OrientationPolicy.Fixed,
@@ -364,8 +393,10 @@ class ExternalIkTests extends MotionKitTestSupport {
             var bound = group.group.limitsOf(joint);
             check(candidate.q[joint] >= bound.lower - 1e-9 && candidate.q[joint] <= bound.upper + 1e-9,
               "combined serial lifts satisfy all compiled bounds");
-            if (group.external[joint]) check(candidate.wraps[joint] == 0,
-              "external lattice coordinates are never independently lifted");
+            if (group.external[joint]) {
+              check(candidate.wraps[joint] == 0,
+                "external lattice coordinates are never independently lifted");
+            }
           }
           for (axis in 0...candidate.external.length) {
             check(candidate.external[axis] == again.external[axis], "serial external coordinates are deterministic");
@@ -377,8 +408,12 @@ class ExternalIkTests extends MotionKitTestSupport {
               1e-12);
           }
           var same = true;
-          for (joint in 0...nativeSeed.length) if (Math.abs(candidate.q[joint] - nativeSeed[joint])
-            > 1e-5) same = false;
+          for (joint in 0...nativeSeed.length) {
+            if (Math.abs(candidate.q[joint] - nativeSeed[joint])
+              > 1e-5) {
+              same = false;
+            }
+          }
           original = original || same;
           var actual = numeric.forward(candidate.q);
           near(motionkit.path.PoseMath.distance(actual, nativeTarget),
@@ -427,11 +462,16 @@ class ExternalIkTests extends MotionKitTestSupport {
         "bounded pinned construction accepts an authored external grid wider than the joint window");
       check(pathProblem.samples[0].candidates.length == 1 && pathProblem.samples[1].candidates.length > 0,
         "per-sample external rules build a populated path ladder");
-      for (candidate in pathProblem.samples[1].candidates) for (joint in 0...ruleEnd.length) if (group.external[joint])
-        near(candidate.q[joint],
-        ruleEnd[joint],
-        "path ladder holds the per-sample external rule",
-        1e-12);
+      for (candidate in pathProblem.samples[1].candidates) {
+        for (joint in 0...ruleEnd.length) {
+          if (group.external[joint]) {
+            near(candidate.q[joint],
+              ruleEnd[joint],
+              "path ladder holds the per-sample external rule",
+              1e-12);
+          }
+        }
+      }
 
       checkMovingExternalRefinement(group, pathProblem, nativeSeed);
 
@@ -447,10 +487,12 @@ class ExternalIkTests extends MotionKitTestSupport {
           var same = true;
           for (joint in 0...q.length) {
             same = same && Math.abs(branch.q[joint] - q[joint]) < 1e-5;
-            if (group.external[joint]) near(branch.q[joint],
-              q[joint],
-              "UR holds the requested external lattice cell",
-              1e-12);
+            if (group.external[joint]) {
+              near(branch.q[joint],
+                q[joint],
+                "UR holds the requested external lattice cell",
+                1e-12);
+            }
           }
           original = original || same;
           var actual = numeric.forward(branch.q);
@@ -480,7 +522,9 @@ class ExternalIkTests extends MotionKitTestSupport {
     // remain constant while the track and optional work frame move together.
     function externalPose(s:Float):Transform3 {
       var q = nativeSeed.copy();
-      for (j in 0...q.length) if (group.external[j]) q[j] += 0.5 * s;
+      for (j in 0...q.length) {
+        if (group.external[j]) q[j] += 0.5 * s;
+      }
       return numeric.forward(q);
     }
     var refinedSeed = nativeSeed.copy(), h = 1e-4;
@@ -562,7 +606,7 @@ class ExternalIkTests extends MotionKitTestSupport {
       motionkit.path.OrientationPolicy.Interpolated,
       0.1,
       0.1);
-    var sevenPath = new motionkit.path.PosePath("task",
+    var sevenPath = new PosePath("task",
       [sevenLine]),
       sevenDistances = [for (i in 0...5) sevenPath.length() * i / 4];
     var sevenRequest = new PathRequest(sevenDistances,
@@ -574,11 +618,13 @@ class ExternalIkTests extends MotionKitTestSupport {
     var sevenPlanner = new motionkit.robot.StructuredJointPathPlanner(fixture.arm);
     var sevenSamples = sevenPlanner.plan(sevenPath, sevenRequest);
     check(sevenSamples.jointCount == 7, "numeric refinement prescribes internal redundancy for a seven-axis arm");
-    for (i in 0...sevenDistances.length) near(motionkit.path.PoseMath.distance(sevenSolver.forward(sevenSamples.q[i]),
-      sevenPath.poseAt(sevenDistances[i])),
-      0,
-      "seven-axis differential refinement preserves authored task geometry",
-      1e-6);
+    for (i in 0...sevenDistances.length) {
+      near(motionkit.path.PoseMath.distance(sevenSolver.forward(sevenSamples.q[i]),
+        sevenPath.poseAt(sevenDistances[i])),
+        0,
+        "seven-axis differential refinement preserves authored task geometry",
+        1e-6);
+    }
     var sevenMid = 2,
       sevenQ = sevenSamples.q[sevenMid],
       sevenRate = sevenSamples.qPrime[sevenMid],
@@ -625,10 +671,12 @@ class ExternalIkTests extends MotionKitTestSupport {
       var sevenDuration = sevenTimed.trajectory.durationSeconds();
       check(sevenDuration > 0, "internally redundant refinement succeeds in TOPP-RA");
       var sevenFinal = sevenTimed.trajectory.evaluate(sevenDuration);
-      for (j in 0...7) near(sevenFinal.positions[j],
-        sevenSamples.q[sevenSamples.q.length - 1][j],
-        "timed seven-axis path reaches its refined endpoint",
-        1e-6);
+      for (j in 0...7) {
+        near(sevenFinal.positions[j],
+          sevenSamples.q[sevenSamples.q.length - 1][j],
+          "timed seven-axis path reaches its refined endpoint",
+          1e-6);
+      }
       var sevenBounds = new ValidationLimits(7, Int64.ofInt(0), Int64.ofInt(0));
       for (j in 0...7) {
         var bound = fixture.arm.group.limitsOf(j);
@@ -671,7 +719,7 @@ class ExternalIkTests extends MotionKitTestSupport {
       motionkit.path.OrientationPolicy.Interpolated,
       0.1,
       0.1);
-    var path = new motionkit.path.PosePath("task", [line]), distances = [for (i in 0...5) path.length() * i / 4];
+    var path = new PosePath("task", [line]), distances = [for (i in 0...5) path.length() * i / 4];
     var numericRequest = new PathRequest(distances,
       [for (s in distances) path.poseAt(s)],
       seed,
@@ -682,11 +730,13 @@ class ExternalIkTests extends MotionKitTestSupport {
     var numericPath = numericPlanner.plan(path, numericRequest);
     check(numericPlanner.fallbackDiagnostic != null,
       "numeric path planner retains the unsupported-geometry diagnostic");
-    for (i in 0...distances.length) near(motionkit.path.PoseMath.distance(unsupportedSolver.forward(numericPath.q[i]),
-      path.poseAt(distances[i])),
-      0,
-      "numeric continuation refinement preserves authored geometry",
-      1e-6);
+    for (i in 0...distances.length) {
+      near(motionkit.path.PoseMath.distance(unsupportedSolver.forward(numericPath.q[i]),
+        path.poseAt(distances[i])),
+        0,
+        "numeric continuation refinement preserves authored geometry",
+        1e-6);
+    }
     var freeNumeric = new PathRequest([0.0, 0.02],
       [unsupportedSolver.forward(seed), unsupportedSolver.forward(goal)],
       seed,
@@ -715,7 +765,9 @@ class ExternalIkTests extends MotionKitTestSupport {
     var candidates = held.branches(held.forward(complete), complete);
     check(candidates.length > 0, "numeric fallback accepts an external lattice cell");
     var changedExternal = complete.copy();
-    for (i in 0...complete.length) if (cell.group.external[i]) changedExternal[i] += 0.01;
+    for (i in 0...complete.length) {
+      if (cell.group.external[i]) changedExternal[i] += 0.01;
+    }
     var solveBefore = cell.group.numericSolveCount();
     var deduplicated = held.branchesFromNeighbours(held.forward(complete),
       [complete, changedExternal, complete.copy()],
@@ -727,9 +779,15 @@ class ExternalIkTests extends MotionKitTestSupport {
     check(deduplicated.length == 1 && deduplicated[0].branch == 0,
       "collapsed numeric seeds retain the first original identity");
 
-    for (candidate in candidates) for (i in 0...complete.length) if (cell.group.external[i]) near(candidate.q[i],
-      complete[i],
-      "numeric fallback holds external coordinates",
-      1e-12);
+    for (candidate in candidates) {
+      for (i in 0...complete.length) {
+        if (cell.group.external[i]) {
+          near(candidate.q[i],
+            complete[i],
+            "numeric fallback holds external coordinates",
+            1e-12);
+        }
+      }
+    }
   }
 }

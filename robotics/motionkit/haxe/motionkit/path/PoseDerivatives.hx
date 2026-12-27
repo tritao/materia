@@ -3,11 +3,10 @@ package motionkit.path;
 import spatialkit.Transform3;
 import std.collections.ReadonlyArray;
 
-
 /**
   First and second derivatives of a pose with respect to path distance, in the
   base frame: linear in m/m and 1/m, angular in rad/m and rad/m².
-**/
+ **/
 class PoseDerivatives {
   public final linear:ReadonlyArray<Float>;
   public final angular:ReadonlyArray<Float>;
@@ -28,7 +27,9 @@ class PoseDerivatives {
 
   static function requireVector(vector:ReadonlyArray<Float>):Void {
     if (vector == null || vector.length != 3) throw "Pose derivatives need three components each";
-    for (value in vector) if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
+    for (value in vector) {
+      if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
+    }
   }
 
   /** Derivatives of a translation along `geometry` with a fixed orientation. */
@@ -47,7 +48,7 @@ class PoseDerivatives {
     Derivatives of `primitive` by differences of its own geometry: central
     inside it and one-sided at its ends, so they never mix two primitives.
     For primitives with no closed form, such as interpolated orientations.
-  **/
+   **/
   public static function numeric(primitive:PosePrimitive, distance:Float):PoseDerivatives {
     var length = primitive.length();
     var step = Math.min(1e-5, length / 8.0);

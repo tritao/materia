@@ -23,7 +23,9 @@ class FeatureSubgraphEvaluator implements DefinitionEvaluator {
       graph.recompute();
       var feature = graph.featureById(subgraph.featureId(output));
       if (feature == null
-        || !feature.active) throw new ParametricError("definition output feature is missing or inactive: " + output);
+        || !feature.active) {
+        throw new ParametricError("definition output feature is missing or inactive: " + output);
+      }
       var shape = feature.currentShape();
       if (shape == null) throw new ParametricError("definition output has not produced geometry: " + output);
       final cloned = shape.cloneShape();
@@ -32,7 +34,7 @@ class FeatureSubgraphEvaluator implements DefinitionEvaluator {
       return cloned;
     } catch (error:Exception) {
       graph.close();
-      if (result != null) result.close();
+      result?.close();
       throw error;
     }
   }

@@ -50,7 +50,9 @@ class SolidInterference {
   }
 
   static function separated(a:PlacedSolid, b:PlacedSolid):Bool {
-    for (i in 0...3) if (a.high[i] <= b.low[i] || b.high[i] <= a.low[i]) return true;
+    for (i in 0...3) {
+      if (a.high[i] <= b.low[i] || b.high[i] <= a.low[i]) return true;
+    }
     return false;
   }
 }

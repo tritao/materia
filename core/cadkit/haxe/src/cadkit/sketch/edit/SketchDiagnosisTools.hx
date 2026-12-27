@@ -5,17 +5,18 @@ import cadkit.sketch.SketchSolveError;
 import std.collections.ReadonlyArray;
 
 /**
-	working with what the solver reports. The constraints at fault can be selected; each way of removing a
-	conflict or a redundancy is listed as a resolution set, tried against the sketch, so the ones offered are known to work; redundant
-	constraints can all be removed at once; and constraints can be found by name or kind.
-*/
+  working with what the solver reports. The constraints at fault can be selected; each way of removing a
+  conflict or a redundancy is listed as a resolution set, tried against the sketch, so the ones offered are known to work; redundant
+  constraints can all be removed at once; and constraints can be found by name or kind.
+ */
 class SketchDiagnosisTools {
   /** The constraints the solver blames (in conflict, or redundant), visible ones only. */
   public static function culprits(editor:SketchEditor):ReadonlyArray<String> {
     var diagnostic = editor.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "redundant"
-      && diagnostic.status != "nonconvergent"))
+      && diagnostic.status != "nonconvergent")) {
       return [];
+    }
     return diagnostic.constraintIds;
   }
 
@@ -31,35 +32,39 @@ class SketchDiagnosisTools {
   }
 
   /**
-		The ways to make the sketch solvable (or not redundant) by deleting constraints: each single constraint of each dependency group, and the
-		solver's own suggestion for the whole set. Each is tried, the ones that work first, then smaller ones, then the ones that leave more freedom
-		out (fewer degrees of freedom first: they keep more of the design).
-	*/
+    The ways to make the sketch solvable (or not redundant) by deleting constraints: each single constraint of each dependency group, and the
+    solver's own suggestion for the whole set. Each is tried, the ones that work first, then smaller ones, then the ones that leave more freedom
+    out (fewer degrees of freedom first: they keep more of the design).
+   */
   public static function resolutionSets(editor:SketchEditor):Array<ResolutionSet> {
     var diagnostic = editor.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "redundant"
-      && diagnostic.status != "nonconvergent"))
+      && diagnostic.status != "nonconvergent")) {
       return [];
+    }
     var candidates:Array<Array<String>> = [];
     var add = function(ids:Array<String>):Void {
       var sorted = ids.copy();
       std.Comparison.sort(sorted);
-      for (known in candidates)
+      for (known in candidates) {
         if (known.join(",") == sorted.join(","))
           return;
+      }
       if (sorted.length > 0)
         candidates.push(sorted);
     };
     var report = diagnostic.report;
     if (report != null) {
-      for (group in report.dependencyGroups)
+      for (group in report.dependencyGroups) {
         for (owner in group.owners)
           add([owner]);
+      }
       add(report.suggestedRemovals);
     }
-    if (candidates.length == 0)
+    if (candidates.length == 0) {
       for (id in diagnostic.constraintIds)
         add([id]);
+    }
     var draft = editor.peek();
     var seed = editor.solution();
     var sets = [for (ids in candidates) tried(draft, seed, ids)];
@@ -123,10 +128,12 @@ class SketchDiagnosisTools {
   public static function find(sketch:ConstrainedSketch, text:String, kind:String = ""):Array<String> {
     var needle = text.toLowerCase();
     var result:Array<String> = [];
-    for (constraint in sketch.viewConstraints())
+    for (constraint in sketch.viewConstraints()) {
       if (!constraint.id.startsWith("ext.") && (kind == "" || constraint.kind == kind)
-        && (needle == "" || constraint.id.toLowerCase().contains(needle)))
+        && (needle == "" || constraint.id.toLowerCase().contains(needle))) {
         result.push(constraint.id);
+      }
+    }
     return result;
   }
 }

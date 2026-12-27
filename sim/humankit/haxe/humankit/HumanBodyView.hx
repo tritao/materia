@@ -20,9 +20,9 @@ import std.bytes.Bytes;
  * the character's model space.
  */
 class HumanBodyView {
-  static inline var BONE_THICKNESS:Float = 0.02;
-  static inline var SEGMENTS:Int = 12;
-  static inline var CAP_RINGS:Int = 4;
+  static inline final BONE_THICKNESS:Float = 0.02;
+  static inline final SEGMENTS:Int = 12;
+  static inline final CAP_RINGS:Int = 4;
 
   final scene:Scene;
   final proxy:HumanBodyProxy;
@@ -78,8 +78,10 @@ class HumanBodyView {
     var transaction = scene.beginTransaction();
     defer transaction.dispose();
     var placements = proxy.place(pose);
-    for (index in 0...capsuleNodes.length) transaction.setTransform(capsuleNodes[index],
-      transform(placements[index].center, placements[index].rotation));
+    for (index in 0...capsuleNodes.length) {
+      transaction.setTransform(capsuleNodes[index],
+        transform(placements[index].center, placements[index].rotation));
+    }
     for (index in 0...boneNodes.length) {
       var from = pose.bonePosition(bones[index][0]), to = pose.bonePosition(bones[index][1]);
       if (from == null || to == null) continue;
@@ -148,11 +150,13 @@ class HumanBodyView {
     }
     var indices = Bytes.alloc((rings - 1) * SEGMENTS * 6 * 4);
     var index = 0;
-    for (ring in 0...rings - 1) for (column in 0...SEGMENTS) {
-      var a = ring * columns + column, b = a + 1, c = a + columns, d = c + 1;
-      for (value in [a, b, d, a, d, c]) {
-        indices.setInt32(index * 4, value);
-        index++;
+    for (ring in 0...rings - 1) {
+      for (column in 0...SEGMENTS) {
+        var a = ring * columns + column, b = a + 1, c = a + columns, d = c + 1;
+        for (value in [a, b, d, a, d, c]) {
+          indices.setInt32(index * 4, value);
+          index++;
+        }
       }
     }
     var half = length * 0.5 + radius;

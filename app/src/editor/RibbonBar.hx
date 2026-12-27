@@ -25,7 +25,7 @@ typedef RibbonItem = {
   final icon:IconName;
   final active:Bool;
   final hint:String;
-  final onClick:Void->Void;
+  final onClick:() -> Void;
 }
 
 typedef RibbonGroup = {
@@ -41,11 +41,11 @@ typedef RibbonTab = {
 
 /** Persisted state for the slim collapsible Fusion-style ribbon bar. */
 class RibbonModel implements Observable {
-  public static inline var STATE_KEY:String = "ribbon";
+  public static inline final STATE_KEY:String = "ribbon";
 
   public private(set) var activeTabId:String = "";
   public private(set) var collapsed:Bool = false;
-  @:unobservable public var onPersist:Null<Void->Void> = null;
+  @:unobservable public var onPersist:Null<() -> Void> = null;
 
   public function new() {}
 
@@ -55,7 +55,9 @@ class RibbonModel implements Observable {
   }
 
   public function resolveTab(tabs:Array<RibbonTab>):RibbonTab {
-    for (tab in tabs) if (tab.id == activeTabId) return tab;
+    for (tab in tabs) {
+      if (tab.id == activeTabId) return tab;
+    }
     return tabs[0];
   }
 
@@ -81,7 +83,7 @@ class RibbonModel implements Observable {
     ]));
 
   public function load(state:Null<JsonValue>):Void {
-    var fields = state == null ? null : state.asObject();
+    var fields = state?.asObject();
     if (fields == null) return;
     var savedTab = fields.string("tab");
     if (savedTab != null) activeTabId = savedTab;
@@ -100,7 +102,7 @@ class RibbonBar {
   /** Inline ribbon tab buttons for the main header bar, on further rows where one is too narrow for them. */
   public static function tabsView(model:RibbonModel,
       tabs:Array<RibbonTab>,
-      invalidate:Void->Void):View {
+      invalidate:() -> Void):View {
     var activeTab = model.resolveTab(tabs);
     var collapsed = model.collapsed;
     var tabBtnStyle = new LayoutStyle();
@@ -126,7 +128,7 @@ class RibbonBar {
   }
 
   /** Collapse/expand chevron button for the right side of the header bar. */
-  public static function collapseButton(model:RibbonModel, invalidate:Void->Void):View {
+  public static function collapseButton(model:RibbonModel, invalidate:() -> Void):View {
     var collapsed = model.collapsed;
     var style = new LayoutStyle();
     style.padding = new Insets(4.0, 4.0, 4.0, 4.0);
@@ -142,7 +144,7 @@ class RibbonBar {
   public static function toolStrip(model:RibbonModel,
       tabs:Array<RibbonTab>,
       tokens:ThemeTokens,
-      invalidate:Void->Void):View {
+      invalidate:() -> Void):View {
     var activeTab = model.resolveTab(tabs);
     var toolBarStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -162,9 +164,10 @@ class RibbonBar {
     for (gi in 0...activeTab.groups.length) {
       var group = activeTab.groups[gi];
       if (group.items.length == 0) continue;
-      if (toolItems.length > 0)
+      if (toolItems.length > 0) {
         toolItems.push(new Keyed("div-" + gi, new StyledBox(LayoutAxis.fixed(1.0), LayoutAxis.fixed(20.0),
           tokens.border)));
+      }
       for (item in group.items) {
         var action = item.onClick;
         toolItems.push(new Keyed(item.id, new Button(item.label, toolBtnStyle, () -> {

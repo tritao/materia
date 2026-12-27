@@ -57,8 +57,10 @@ class MineralCasting extends MachineComponent {
       .records(materia.casting.InsertAnchorage.EmbeddedAnchors
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("embeddedAnchors"))))));
     var datumRaw = cadkit.parametric.DocumentCodec.parseJsonValue(v.token("datumScheme"));
-    if (datumRaw != std.json.JsonValue.Null) datumRaw = materia.casting.FoundationDatumScheme
-      .FoundationDatums.record(materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumRaw));
+    if (datumRaw != std.json.JsonValue.Null) {
+      datumRaw = materia.casting.FoundationDatumScheme.FoundationDatums
+        .record(materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumRaw));
+    }
     v.setToken("datumScheme", materia.project.CanonicalJson.writeJson(datumRaw));
     var interfaces =
       materia.casting.InterfaceRequirement.InterfaceRequirements
@@ -66,10 +68,14 @@ class MineralCasting extends MachineComponent {
     v.setToken("interfaces",
       materia.project.CanonicalJson
       .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(interfaces)));
-    for (name in ["width", "depth", "height"]) if (v.number(name) <= 0) throw "Casting dimensions must be positive";
+    for (name in ["width", "depth", "height"]) {
+      if (v.number(name) <= 0) throw "Casting dimensions must be positive";
+    }
     if (v.get("material") != null && v.token("material") != "mineral cast") throw "Casting requires mineral cast";
     if (v.number("cornerChamfer") < 0 || 2 * v.number("cornerChamfer") >= Math.min(v.number("width"),
-      v.number("depth"))) throw "Casting chamfer consumes body";
+      v.number("depth"))) {
+      throw "Casting chamfer consumes body";
+    }
     super("MINERAL-CASTING", "Mineral casting (purchase by casting mass, kg)", "mineral cast", false, v);
     features = cuts;
     envelope = CastingEnvelope.build(v.number("width"),
@@ -136,33 +142,44 @@ class MineralCasting extends MachineComponent {
   }
 
   /**
-	 * The box cavities taken from the envelope's disjoint material boxes in closed form, less the solids box algebra
-	 * cannot hold: the non-box cavities (realized and validated as `geometry` realizes them), the embedded anchor
-	 * hardware and, in service, the post-cure receivers (`BoxMaterialVolume`). Null for a chamfered envelope or when
-	 * those solids overlap one another, and the solid is integrated instead.
-	 */
+   * The box cavities taken from the envelope's disjoint material boxes in closed form, less the solids box algebra
+   * cannot hold: the non-box cavities (realized and validated as `geometry` realizes them), the embedded anchor
+   * hardware and, in service, the post-cure receivers (`BoxMaterialVolume`). Null for a chamfered envelope or when
+   * those solids overlap one another, and the solid is integrated instead.
+   */
   override public function analyticVolume():Null<machinekit.component.VolumeProperties> {
     var envelope = castingEnvelope();
-    for (prism in envelope) if (!CastingCavities.supportsBoxes({
-      featureId: prism.id,
-      geometry: CastingCavities.FinishedCavityGeometry.Prisms([prism])
-    })) return null;
+    for (prism in envelope) {
+      if (!CastingCavities.supportsBoxes({
+        featureId: prism.id,
+        geometry: CastingCavities.FinishedCavityGeometry.Prisms([prism])
+      })) {
+        return null;
+      }
+    }
     var cavities = finishedCavities();
     var boxes = materialLess(envelope, cavities.filter(cavity -> CastingCavities.supportsBoxes(cavity)));
     // Each solid is named by its inputs and built only when the integral has not met it before.
     var tools:Array<BoxMaterialVolume.KeyedSolid> = [];
-    for (cavity in cavities) if (!CastingCavities.supportsBoxes(cavity)) tools.push({
-      key: CastingCavityCad.key(cavity),
-      build: () -> CastingCavityCad.part(cavity)
-    });
+    for (cavity in cavities) {
+      if (!CastingCavities.supportsBoxes(cavity)) {
+        tools.push({
+          key: CastingCavityCad.key(cavity),
+          build: () -> CastingCavityCad.part(cavity)
+        });
+      }
+    }
     var screws = new machinekit.assembly.PosedParts();
     defer screws.close();
     for (solid in InsertAnchorGeometry.embeddedSolids(embeddedAnchors(), screws)) tools.push(solid);
-    if (parameterToken("buildStage") == materia.casting.InsertStages
-      .InsertStage.Service) for (bond in postCureBonds()) tools.push({
-        key: "receiver|" + materia.project.CanonicalJson.write(bond.receiver),
-        build: () -> CastingCavityCad.receiver(bond.receiver)
-      });
+    if (parameterToken("buildStage") == materia.casting.InsertStages.InsertStage.Service) {
+      for (bond in postCureBonds()) {
+        tools.push({
+          key: "receiver|" + materia.project.CanonicalJson.write(bond.receiver),
+          build: () -> CastingCavityCad.receiver(bond.receiver)
+        });
+      }
+    }
     var result = BoxMaterialVolume.ofKeyed(boxes, tools);
     return result;
   }
@@ -173,8 +190,7 @@ class MineralCasting extends MachineComponent {
   public function postCureBonds():Array<materia.casting.PostCureBond> return materia.casting.PostCureBond.PostCureBonds
     .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("postCureBonds")));
 
-  public function embeddedAnchors():Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> return materia.casting
-    .InsertAnchorage.EmbeddedAnchors
+  public function embeddedAnchors():Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> return materia.casting.InsertAnchorage.EmbeddedAnchors
     .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("embeddedAnchors")));
 
   public function foundationDatumScheme():Null<materia.casting.FoundationDatumScheme> {
@@ -187,7 +203,7 @@ class MineralCasting extends MachineComponent {
 
   public function precisionRequirements():Array<materia.casting.InterfaceRequirement> {
     var interfaces = machinekit.design.DesignInterfaces.of(this);
-    return interfaces == null ? [] : interfaces.precisionRequirements();
+    return interfaces?.precisionRequirements() ?? [];
   }
 
   public function castingFeatures():Array<CastingFeature> return materia.casting.CastingFeatureCodec.copy(features);
@@ -203,11 +219,15 @@ class MineralCasting extends MachineComponent {
 
   public function materialBoxes():Array<materia.casting.Box3> {
     if (postCureBonds().length > 0 && parameterToken("buildStage")
-      == materia.casting.InsertStages.InsertStage.Service) throw "Unsupported non-box post-cure receivers: "
-      + [for (bond in postCureBonds()) bond.insertId].join(", ");
+      == materia.casting.InsertStages.InsertStage.Service) {
+      throw "Unsupported non-box post-cure receivers: "
+        + [for (bond in postCureBonds()) bond.insertId].join(", ");
+    }
     var embedded = embeddedAnchors();
     if (embedded.length
-      > 0) throw "Unsupported non-box anchor material for inserts: " + [for (row in embedded) row.owner].join(", ");
+      > 0) {
+      throw "Unsupported non-box anchor material for inserts: " + [for (row in embedded) row.owner].join(", ");
+    }
     return materialLess(castingEnvelope(), finishedCavities());
   }
 
@@ -229,14 +249,16 @@ class MineralCasting extends MachineComponent {
 
   static function copyBoxes(boxes:Array<materia.casting.Box3>):Array<materia.casting.Box3> {
     var copies:Array<materia.casting.Box3> = [];
-    for (box in boxes) copies.push({
-      x: box.x,
-      y: box.y,
-      z: box.z,
-      width: box.width,
-      depth: box.depth,
-      height: box.height
-    });
+    for (box in boxes) {
+      copies.push({
+        x: box.x,
+        y: box.y,
+        z: box.z,
+        width: box.width,
+        depth: box.depth,
+        height: box.height
+      });
+    }
     return copies;
   }
 

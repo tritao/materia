@@ -13,7 +13,7 @@ function layout(text:String):SteelLayout {
 @:test function continuousStoreys():Void {
   final p = layout(source());
   Expect.equal(p.supports.reviews.length, 0);
-  Expect.equal(p.anchors.filter(a -> a.run.wall.id == "a3").length, 7);
+  Expect.equal(p.anchors.count(a -> a.run.wall.id == "a3"), 7);
   final path = p.audit.route("a3/bottom-track-end");
   final steps = p.audit.steps("a3/bottom-track-end");
   Expect.equal(steps.length, path.length);
@@ -95,7 +95,7 @@ function layout(text:String):SteelLayout {
 @:test function headerAndReturnFit():Void {
   final p = layout(source());
   Expect.equal(p.audit.reviews, 0);
-  Expect.equal(p.audit.findings.filter(f -> f.code == "JUNCTION_SPACER" && f.severity == "info").length, 8);
+  Expect.equal(p.audit.findings.count(f -> f.code == "JUNCTION_SPACER" && f.severity == "info"), 8);
   final run = p.frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing entry");
   final header = run.schedule.find(e -> e.member.component.id == "d1/header") ?? throw new Exception("Missing header");
   final shifted = header.operations.filter(o -> o.flangeLift() > 0);
@@ -117,13 +117,13 @@ function layout(text:String):SteelLayout {
     branch.rivets[index] = invalid;
     final audit = new framingkit.ConnectionAudit(p.frame);
     Expect.equal(audit.findings.exists(f -> f.code == "JUNCTION_FIT" && f.connection == pin.id), true);
-    Expect.equal(audit.findings.filter(f -> f.code == "JUNCTION_SPACER").length, 7);
+    Expect.equal(audit.findings.count(f -> f.code == "JUNCTION_SPACER"), 7);
   }
 }
 
 @:test function constrainedHeader():Void {
   final p = layout(source().replace('face = "south"', 'face = "south" assembly = "c2" steelEdgeDistance = 16mm'));
-  Expect.equal(p.audit.findings.filter(f -> f.code == "UNRESOLVED_FLANGE" && f.connection == "d1/header").length, 2);
+  Expect.equal(p.audit.findings.count(f -> f.code == "UNRESOLVED_FLANGE" && f.connection == "d1/header"), 2);
 }
 
 @:test function absentJointKeepsItsInspectionPoint():Void {

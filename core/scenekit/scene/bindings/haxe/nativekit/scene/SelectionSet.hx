@@ -17,9 +17,11 @@ class SelectionSet {
   public function new() {}
 
   public function add(node:NodeId, ?material:Material):SelectionSet {
-    for (entry in entries) if (entry.node.equals(node)) {
-      if (material != null) entry.material = material;
-      return this;
+    for (entry in entries) {
+      if (entry.node.equals(node)) {
+        if (material != null) entry.material = material;
+        return this;
+      }
     }
     entries.push(new SelectionEntry(node, material));
     return this;
@@ -40,13 +42,15 @@ class SelectionSet {
   }
 
   public function contains(node:NodeId):Bool {
-    for (value in entries) if (value.node.equals(node)) return true;
+    for (value in entries) {
+      if (value.node.equals(node)) return true;
+    }
     return false;
   }
 
   public function count():Int return entries.length;
 
   @:allow(nativekit.scene.SceneView) function apply(view:SceneView, material:Material):Void {
-    for (entry in entries) view.setSelectionMaterial(entry.node, entry.material == null ? material : entry.material);
+    for (entry in entries) view.setSelectionMaterial(entry.node, entry.material ?? material);
   }
 }

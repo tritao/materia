@@ -42,33 +42,40 @@ class WorkPatchPlanner {
       standoffDistanceMin:Float,
       standoffDistanceMax:Float,
       seed:Array<Float>,
-      ?standoffSteps:Int = 3,
-      ?lateralSteps:Int = 5,
-      ?clearance:Float = 0.4,
+      standoffSteps:Int = 3,
+      lateralSteps:Int = 5,
+      clearance:Float = 0.4,
       ?obstacles:CollisionDescription,
-      ?positionTolerance:Float = 1e-4,
-      ?orientationTolerance:Float = 1e-3,
+      positionTolerance:Float = 1e-4,
+      orientationTolerance:Float = 1e-3,
       ?toolCollision:Array<CollisionShape>,
       ?toolObstacles:CollisionDescription,
-      ?toolClearance:Float = 0.0,
-      ?toolJointStep:Null<Float>,
-      ?maxToolStep:Float = 0.005,
-      ?makeWorld:Void->CollisionWorld,
-      ?checkApproach:Bool = false):WorkPatchPlanResult {
+      toolClearance:Float = 0.0,
+      ?toolJointStep:Float,
+      maxToolStep:Float = 0.005,
+      ?makeWorld:() -> CollisionWorld,
+      checkApproach:Bool = false):WorkPatchPlanResult {
     if (design == null) throw "Work patch planning requires a design work surface";
     if (map_T_surface == null) throw "Work patch planning requires a map_T_surface transform";
     if (manipulator == null) throw "Work patch planning requires a manipulator";
     if (!Math.isFinite(maxPatchWidth)
-      || maxPatchWidth <= 0.0) throw "Work patch planning max patch width must be positive and finite";
+      || maxPatchWidth <= 0.0) {
+      throw "Work patch planning max patch width must be positive and finite";
+    }
     if (!Math.isFinite(standoffDistanceMin) || !Math.isFinite(standoffDistanceMax) || standoffDistanceMin
-      > standoffDistanceMax) throw "Work patch planning requires standoffDistanceMin <= standoffDistanceMax";
-    var obstacleList = obstacles == null ? new CollisionDescription() : obstacles;
-    var toolObstacleList = toolObstacles == null ? new CollisionDescription() : toolObstacles;
+      > standoffDistanceMax) {
+      throw "Work patch planning requires standoffDistanceMin <= standoffDistanceMax";
+    }
+    var obstacleList = obstacles ?? new CollisionDescription();
+    var toolObstacleList = toolObstacles ?? new CollisionDescription();
     if (toolObstacleList.objects.length > 0
-      && toolCollision == null) throw "Tool obstacles require a tool collision shape";
+      && toolCollision == null) {
+      throw "Tool obstacles require a tool collision shape";
+    }
     if ((obstacleList.objects.length > 0
-      || toolObstacleList.objects.length > 0) && makeWorld == null) throw "Work obstacles require a collision backend";
-
+      || toolObstacleList.objects.length > 0) && makeWorld == null) {
+      throw "Work obstacles require a collision backend";
+    }
 
     var bounds = design.boundary.bounds();
     var width = bounds.maxX - bounds.minX;
@@ -147,8 +154,10 @@ class WorkPatchPlanner {
           var collisionChecker:Null<CollisionClearance> = null;
           if (toolCollision != null && toolObstacleList.objects.length > 0) {
             var scene = new CollisionDescription();
-            for (link in manipulator.robot.links) scene.append(CollisionClearance.shapes(link.id,
-              link.collisionShapes));
+            for (link in manipulator.robot.links) {
+              scene.append(CollisionClearance.shapes(link.id,
+                link.collisionShapes));
+            }
             var flange = manipulator.model.frameTransform(manipulator.model.frameIndex(manipulator.flangeFrame));
             var prepared:Array<CollisionShape> = [];
             for (i in 0...toolCollision.length) {
@@ -164,11 +173,14 @@ class WorkPatchPlanner {
             var posedObstacles = toolObstacleList.copy();
             for (body in posedObstacles.bodies) body.pose = candidateTransform.inverse().compose(body.pose);
             scene.append(posedObstacles);
-            for (first in 0...scene.groupCount()) for (second in first...scene.groupCount())
-              scene.setGroupMargins(first,
-              second,
-              toolClearance,
-              toolClearance);
+            for (first in 0...scene.groupCount()) {
+              for (second in first...scene.groupCount()) {
+                scene.setGroupMargins(first,
+                  second,
+                  toolClearance,
+                  toolClearance);
+              }
+            }
             var createWorld = makeWorld;
             if (createWorld == null) throw "Work obstacles require a collision backend";
             collisionChecker = new CollisionClearance(manipulator, scene, seed, createWorld);
@@ -176,7 +188,7 @@ class WorkPatchPlanner {
           var result:ReachabilityChecker.ReachabilityResult;
           {
             defer {
-              if (collisionChecker != null) collisionChecker.world.dispose();
+              collisionChecker?.world?.dispose();
             }
             result = ReachabilityChecker.check(manipulator,
               patchToolpath,
@@ -203,8 +215,9 @@ class WorkPatchPlanner {
 
       if (best == null
         || bestPose
-        == null)
+        == null) {
         throw 'Work patch planner found no viable base candidate for patch $col (all candidates blocked by obstacles)';
+      }
       if (!best.fullyReachable()) fullyPlanned = false;
       patches.push(new WorkPatch(patchSurface, patchToolpath, bestPose, best.reachableFraction));
     }

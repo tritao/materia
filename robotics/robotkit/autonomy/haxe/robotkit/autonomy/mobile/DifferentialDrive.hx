@@ -24,11 +24,17 @@ class DifferentialDrive implements DriveModel {
       leftDirection:Int = 1,
       rightDirection:Int = 1) {
     if (leftWheelJoint < 0 || rightWheelJoint < 0 || leftWheelJoint
-      == rightWheelJoint) throw "Differential drive requires two distinct non-negative wheel joint indices";
+      == rightWheelJoint) {
+      throw "Differential drive requires two distinct non-negative wheel joint indices";
+    }
     if (!Math.isFinite(wheelRadius) || wheelRadius <= 0.0 || !Math.isFinite(trackWidth)
-      || trackWidth <= 0.0) throw "Differential drive dimensions must be finite and positive";
+      || trackWidth <= 0.0) {
+      throw "Differential drive dimensions must be finite and positive";
+    }
     if (Math.abs(leftDirection) != 1
-      || Math.abs(rightDirection) != 1) throw "Differential drive wheel directions must be 1 or -1";
+      || Math.abs(rightDirection) != 1) {
+      throw "Differential drive wheel directions must be 1 or -1";
+    }
     this.leftDirection = leftDirection;
     this.rightDirection = rightDirection;
     this.leftWheelJoint = leftWheelJoint;

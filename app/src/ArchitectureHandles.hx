@@ -10,10 +10,10 @@ class ArchitectureHandles implements ViewportParameters implements std.Disposabl
   var owner:Null<ViewportParameters>;
 
   final state:ArchitectureSession;
-  final focus:Null<Void->Void>;
+  final focus:Null<() -> Void>;
   final region:Null<(Float, Float, Float, Float) -> Void>;
 
-  public function new(state:ArchitectureSession, scene:EditorScene, ?focus:Void->Void,
+  public function new(state:ArchitectureSession, scene:EditorScene, ?focus:() -> Void,
       ?region:(Float, Float, Float, Float) -> Void) {
     this.state = state;
     this.focus = focus;
@@ -29,26 +29,30 @@ class ArchitectureHandles implements ViewportParameters implements std.Disposabl
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
-    for (tool in tools) if (owner == null || owner == tool) tool.paint(canvas, fonts, camera, width, height);
+    for (tool in tools) {
+      if (owner == null || owner == tool) tool.paint(canvas, fonts, camera, width, height);
+    }
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     if (owner != null) return false;
-    for (tool in tools) if (tool.begin(camera, width, height, x, y)) {
-      owner = tool;
-      return true;
+    for (tool in tools) {
+      if (tool.begin(camera, width, height, x, y)) {
+        owner = tool;
+        return true;
+      }
     }
     return false;
   }
 
   public function move(dx:Float, dy:Float):Void {
-    if (owner != null) owner.move(dx, dy);
+    owner?.move(dx, dy);
   }
 
   public function finish(commit:Bool):Void {
     final active = owner;
     owner = null;
-    if (active != null) active.finish(commit);
+    active?.finish(commit);
   }
 
   public function dispose():Void {

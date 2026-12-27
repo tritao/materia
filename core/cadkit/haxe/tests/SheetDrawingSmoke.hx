@@ -125,32 +125,34 @@ class SheetDrawingSmoke {
     var before = original.entities();
     var after = decoded.entities();
     near(after.length, before.length, "entity count");
-    for (i in 0...before.length) switch (before[i]) {
-      case Curve(owner, expected):
-        switch (after[i]) {
-          case Curve(actualOwner, actual):
-            check(Drawing2D.layerName(actualOwner) == Drawing2D.layerName(owner), "curve layer");
-            near(actual.length(), expected.length(), "exact curve length");
-            if (!expected.isLine() && Math.abs(expected.sweep) > 2 * Math.PI - 1e-10) {
-              near(actual.arcCenter().distanceTo(expected.arcCenter()), 0, "circle center");
-              near(actual.sweep, expected.sweep, "circle winding");
-            } else {
-              near(actual.start.distanceTo(expected.start), 0, "curve start");
-              near(actual.end.distanceTo(expected.end), 0, "curve end");
-              near(actual.point(0.5).distanceTo(expected.point(0.5)), 0, "arc midpoint");
-            }
-          case _:
-            throw "Curve became label";
-        }
-      case Label(owner, position, height, text):
-        switch (after[i]) {
-          case Label(actualOwner, actualPosition, actualHeight, actualText):
-            check(owner == actualOwner && text == actualText, "text content and layer");
-            near(position.distanceTo(actualPosition), 0, "text placement");
-            near(height, actualHeight, "text height");
-          case _:
-            throw "Label became curve";
-        }
+    for (i in 0...before.length) {
+      switch (before[i]) {
+        case Curve(owner, expected):
+          switch (after[i]) {
+            case Curve(actualOwner, actual):
+              check(Drawing2D.layerName(actualOwner) == Drawing2D.layerName(owner), "curve layer");
+              near(actual.length(), expected.length(), "exact curve length");
+              if (!expected.isLine() && Math.abs(expected.sweep) > 2 * Math.PI - 1e-10) {
+                near(actual.arcCenter().distanceTo(expected.arcCenter()), 0, "circle center");
+                near(actual.sweep, expected.sweep, "circle winding");
+              } else {
+                near(actual.start.distanceTo(expected.start), 0, "curve start");
+                near(actual.end.distanceTo(expected.end), 0, "curve end");
+                near(actual.point(0.5).distanceTo(expected.point(0.5)), 0, "arc midpoint");
+              }
+            case _:
+              throw "Curve became label";
+          }
+        case Label(owner, position, height, text):
+          switch (after[i]) {
+            case Label(actualOwner, actualPosition, actualHeight, actualText):
+              check(owner == actualOwner && text == actualText, "text content and layer");
+              near(position.distanceTo(actualPosition), 0, "text placement");
+              near(height, actualHeight, "text height");
+            case _:
+              throw "Label became curve";
+          }
+      }
     }
   }
 
@@ -167,14 +169,18 @@ class SheetDrawingSmoke {
       var drawing = Drawing2D.of(flat);
       compare(drawing, read(Dxf.write(drawing)));
       var svg = Svg.write(drawing);
-      for (owner in Drawing2D.layers()) check(svg.contains('id="' + Drawing2D.layerName(owner) + '"'),
-        "SVG manufacturing layer");
+      for (owner in Drawing2D.layers()) {
+        check(svg.contains('id="' + Drawing2D.layerName(owner) + '"'),
+          "SVG manufacturing layer");
+      }
       check(svg.contains("mm\""), "SVG dimensions in millimetres");
     }
     var curves:Array<DrawingEntity> = [];
     for (sweep in [Math.PI / 3,
-      -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) curves.push(Curve(Outline,
-      Segment.arc(new Vec2(17, -23), 4, 5.8, sweep)));
+      -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) {
+      curves.push(Curve(Outline,
+        Segment.arc(new Vec2(17, -23), 4, 5.8, sweep)));
+    }
     var curved = new Drawing2D(curves);
     compare(curved, read(Dxf.write(curved)));
     var process = new Drawing2D([
@@ -229,16 +235,20 @@ class SheetDrawingSmoke {
     compare(drawing, decoded);
     var boundary:Array<Segment> = [];
     var etches = 0;
-    for (entity in decoded.entities()) switch (entity) {
-      case Curve(owner, segment):
-        if (owner == Outline) boundary.push(segment);
-        if (owner == Etch) {
-          if (etches == 0) check(segment.start.y == segment.end.y && segment.end.x > segment.start.x,
-            "grain arrow follows exported X");
-          etches++;
-        }
-      case _:
-        {}
+    for (entity in decoded.entities()) {
+      switch (entity) {
+        case Curve(owner, segment):
+          if (owner == Outline) boundary.push(segment);
+          if (owner == Etch) {
+            if (etches == 0) {
+              check(segment.start.y == segment.end.y && segment.end.x > segment.start.x,
+                "grain arrow follows exported X");
+            }
+            etches++;
+          }
+        case _:
+          {}
+      }
     }
     near(etches, 3, "authored grain arrow uses etch layer");
     var outer = boundary.slice(0, 4);

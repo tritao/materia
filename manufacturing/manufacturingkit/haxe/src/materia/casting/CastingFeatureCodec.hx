@@ -12,7 +12,7 @@ import std.json.JsonValue;
 
 /** Strict source schema; no old box-list encoding is accepted. */
 class CastingFeatureCodec {
-  public static inline var VERSION = 5;
+  public static inline final VERSION = 5;
 
   public static function records(features:Array<CastingFeature>):Array<JsonValue>
     return [for (feature in features) CanonicalJson.toJsonValue({
@@ -42,7 +42,7 @@ class CastingFeatureCodec {
     CastingRecordCodec.jsonFields(raw, ["version", "features"]);
     if (CastingRecordCodec.jsonNumber(raw, "version") != VERSION) throw "Unsupported casting feature schema";
     var features = CastingRecordCodec.jsonField(raw, "features");
-    return snapshot(features == null ? JsonValue.Null : features);
+    return snapshot(features ?? JsonValue.Null);
   }
 
   public static function snapshot(raw:JsonValue):Array<CastingFeature> {
@@ -79,7 +79,7 @@ class CastingFeatureCodec {
         id: CastingRecordCodec.jsonString(row, "id"),
         kind: CastingFeatureKinds.read(CastingRecordCodec.jsonString(row, "kind")),
         geometry: {
-          solid: CastingFeature.CastingGeometrySolids.snapshot(solid == null ? JsonValue.Null : solid),
+          solid: CastingFeature.CastingGeometrySolids.snapshot(solid ?? JsonValue.Null),
           pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "pose"))
         },
         openings: openings,
@@ -128,9 +128,13 @@ class CastingFeatureCodec {
       AssemblyCodec.validateFrame(g.pose);
       var a = f.draft.axis;
       if (!Math.isFinite(f.draft.degrees) || f.draft.degrees < 0 || f.draft.degrees >= 45
-        || Math.abs(a.x * a.x + a.y * a.y + a.z * a.z - 1) > 1e-8) throw "Invalid casting feature draft: " + f.id;
+        || Math.abs(a.x * a.x + a.y * a.y + a.z * a.z - 1) > 1e-8) {
+        throw "Invalid casting feature draft: " + f.id;
+      }
       if (!Math.isFinite(f.cornerRadius)
-        || f.cornerRadius < 0 || f.cornerRadius > radiusLimit) throw "Invalid casting feature corner radius: " + f.id;
+        || f.cornerRadius < 0 || f.cornerRadius > radiusLimit) {
+        throw "Invalid casting feature corner radius: " + f.id;
+      }
       if (f.owner != null) identifier(f.owner);
       if (f.openings == null || f.adjustable == null) throw "Missing casting feature declarations: " + f.id;
       var openings = new Map<String, Bool>();
@@ -146,8 +150,14 @@ class CastingFeatureCodec {
         dimensions.set(d, true);
       }
     }
-    for (f in copy) for (o in f.openings) if (o.kind == Feature && (openingTargets(copy,
-      o.target).length == 0 || o.target == f.id)) throw "Unknown feature opening: " + f.id;
+    for (f in copy) {
+      for (o in f.openings) {
+        if (o.kind == Feature && (openingTargets(copy,
+          o.target).length == 0 || o.target == f.id)) {
+          throw "Unknown feature opening: " + f.id;
+        }
+      }
+    }
     copy.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return copy;
   }
@@ -160,12 +170,16 @@ class CastingFeatureCodec {
     var obj = CastingRecordCodec.asObject(raw);
     if (obj == null) throw "Invalid casting record";
     if (obj.length != names.length) throw "Unexpected casting record fields";
-    for (name in names) if (!obj.has(name)) throw "Missing casting field: " + name;
+    for (name in names) {
+      if (!obj.has(name)) throw "Missing casting field: " + name;
+    }
   }
 
   public static function identifier(id:String):Void {
     if (id == null
       || !Patterns.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").isMatch(id)
-      || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
+      || AssemblyCodec.containsNul(id)) {
+      throw "Invalid casting ID";
+    }
   }
 }

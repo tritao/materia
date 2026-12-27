@@ -9,15 +9,15 @@ private typedef ProjectionBodyMesh = {
   final vertices:Array<Vector>;
   final faceOffset:Int;
   final faceCount:Int;
-  final outline:Int->Array<Array<Vector>>;
+  final outline:(Int) -> Array<Array<Vector>>;
 }
 
 /** Pick on one or more upstream solid meshes. The final part can have different holes and face indices. */
 class ProjectionFaces {
   final bodies:Array<ProjectionBodyMesh>;
-  public final outline:Int->Array<Array<Vector>>;
+  public final outline:(Int) -> Array<Array<Vector>>;
 
-  public function new(mesh:Null<Mesh>, scale:Float, outline:Int->Array<Array<Vector>>,
+  public function new(mesh:Null<Mesh>, scale:Float, outline:(Int) -> Array<Array<Vector>>,
       ?multiBodies:Array<ProjectionBodyMesh>) {
     if (multiBodies != null) {
       bodies = multiBodies;
@@ -37,8 +37,12 @@ class ProjectionFaces {
     }
   }
 
-  public static function multi(entries:Array<{mesh:Mesh, scale:Float, faceCount:Int,
-    outline:Int->Array<Array<Vector>>}>):ProjectionFaces {
+  public static function multi(entries:Array<{
+    mesh:Mesh,
+    scale:Float,
+    faceCount:Int,
+    outline:(Int) -> Array<Array<Vector>>
+  }>):ProjectionFaces {
     final list:Array<ProjectionBodyMesh> = [];
     var offset = 0;
     for (entry in entries) {
@@ -49,7 +53,7 @@ class ProjectionFaces {
     return new ProjectionFaces(null, 1.0, _ -> [], list);
   }
 
-  static function buildBody(mesh:Mesh, scale:Float, faceOffset:Int, outline:Int->Array<Array<Vector>>,
+  static function buildBody(mesh:Mesh, scale:Float, faceOffset:Int, outline:(Int) -> Array<Array<Vector>>,
       faceCount:Int = -1):ProjectionBodyMesh {
     final data = mesh.vertices;
     final vertices = [for (i in 0...mesh.vertexCount) {
@@ -60,14 +64,16 @@ class ProjectionFaces {
     var count = faceCount;
     if (count < 0) {
       count = 0;
-      for (range in mesh.faceRanges) if (range.faceIndex + 1 > count) count = range.faceIndex + 1;
+      for (range in mesh.faceRanges) {
+        if (range.faceIndex + 1 > count) count = range.faceIndex + 1;
+      }
     }
     return {mesh: mesh, vertices: vertices, faceOffset: faceOffset, faceCount: count, outline: outline};
   }
 
   /** Barycentric depth picks the front triangle across all upstream bodies and leaves openings empty. */
-  public function pick(x:Float, y:Float, project:Vector->Null<PerspectiveScreenPoint>):Int {
-    var depth = 1e30;
+  public function pick(x:Float, y:Float, project:(Vector) -> Null<PerspectiveScreenPoint>):Int {
+    var depth = Math.POSITIVE_INFINITY;
     var hit = -1;
     for (body in bodies) {
       final screen = [for (v in body.vertices) project(v)];

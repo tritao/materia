@@ -15,7 +15,7 @@ class RbkAxisPart extends MachineComponent {
   static var recipe:Null<ComponentType>;
   public static function kinds():Array<String> return ["base", "riserLeft", "riserRight", "nutBracket", "carriage"];
   public function new(kind:String = "base", revision:String = "v2-tapped") {
-    if (kinds().indexOf(kind) < 0) throw "Unknown axis fabrication part";
+    if (!kinds().contains(kind)) throw "Unknown axis fabrication part";
     if (revision != "v1-clearance" && revision != "v2-tapped") throw "Unknown fabrication revision";
     super("RBK-SFU1605-STUDY-" + kind + (revision == "v1-clearance" ? "" : "-v2-tapped"),
       "Worked axis " + kind,
@@ -56,12 +56,12 @@ class RbkAxisPart extends MachineComponent {
       labels:Array<String> = [],
       holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(x, 0, z), cadkit.modeling.Vector.Y(), radius, y0, y1));
+      tools.push(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, y0, y1));
       labels.push(label);
     }
     function tapped(size:String, depth:Float, x:Float, y:Float, z:Float, alongY:Bool = true):Void
       holes.push(machinekit.component.MountingHoles.tappedAt('tap${holes.length + 1}', size, depth, x, y, z,
-        alongY ? cadkit.modeling.Vector.Y() : cadkit.modeling.Vector.Z()));
+        alongY ? Vector.Y() : Vector.Z()));
     switch kind {
       case "base":
         body = box(200, 12, 442, 0, -6, 13, "Base");
@@ -78,8 +78,10 @@ class RbkAxisPart extends MachineComponent {
         var x = kind == "riserLeft" ? -offset : offset;
         for (k => z in [10.0, 290]) {
           bore(3.3, -0.1, 37.1, x, z, 'Riser bolt ${k + 1}');
-          if (tappedRevision) bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(),
-            37.1, x, z, 'Riser counterbore ${k + 1}');
+          if (tappedRevision) {
+            bore(SocketHeadCapScrew.catalog().get("M6").counterboreDiameter / 2, riserBoltSeat(),
+              37.1, x, z, 'Riser counterbore ${k + 1}');
+          }
         }
         for (z in [20.0, 80, 140, 200, 260]) if (tappedRevision) tapped("M4", 12, 0, 37, z) else bore(1.65, 25, 37.1, 0,
           z, 'Rail hole ${labels.length + 1}');
@@ -97,10 +99,16 @@ class RbkAxisPart extends MachineComponent {
           54.9, 65.1, x, z, 'Flange bolt ${labels.length + 1}');
       case "carriage":
         body = box(180, 10, 80, 0, 5, -40, "Carriage");
-        for (x in [-30.0, 30]) for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
-        for (rail in [-67.0, 67]) for (x in [-13.0, 13]) for (z in [-13.0, 13]) {
-          bore(2.25, -0.1, 10.1, rail + x, z, 'Block bolt ${labels.length + 1}');
-          if (tappedRevision) bore(3.75, 7.5, 10.1, rail + x, z, 'Block counterbore ${labels.length + 1}');
+        for (x in [-30.0, 30]) {
+          for (z in [-10.0, 10]) bore(3.3, -0.1, 10.1, x, z, 'Bracket bolt ${labels.length + 1}');
+        }
+        for (rail in [-67.0, 67]) {
+          for (x in [-13.0, 13]) {
+            for (z in [-13.0, 13]) {
+              bore(2.25, -0.1, 10.1, rail + x, z, 'Block bolt ${labels.length + 1}');
+              if (tappedRevision) bore(3.75, 7.5, 10.1, rail + x, z, 'Block counterbore ${labels.length + 1}');
+            }
+          }
         }
       default:
         throw "Unknown fabrication part";
@@ -109,10 +117,12 @@ class RbkAxisPart extends MachineComponent {
     return holes.length == 0 ? result : b.label(b.holes(result, holes), "Tapped holes");
   }
   public static function recipeType():ComponentType {
-    if (recipe == null) recipe = new ComponentType("example.rbk-axis.fabricated-part",
-      [P.choice("kind", kinds(), "base"), P.choice("revision", ["v1-clearance", "v2-tapped"], "v1-clearance")],
-      v -> new RbkAxisPart(v.token("kind"), v.token("revision")),
-      true);
+    if (recipe == null) {
+      recipe = new ComponentType("example.rbk-axis.fabricated-part",
+        [P.choice("kind", kinds(), "base"), P.choice("revision", ["v1-clearance", "v2-tapped"], "v1-clearance")],
+        v -> new RbkAxisPart(v.token("kind"), v.token("revision")),
+        true);
+    }
     return recipe;
   }
   override public function componentType():Null<ComponentType> return recipeType();

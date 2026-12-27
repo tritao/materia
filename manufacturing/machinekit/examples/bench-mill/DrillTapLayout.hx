@@ -36,16 +36,16 @@ typedef ToolReach = {
  *   90 mm square shank in the same jaws, so the cobot alternates the operations without a jaw change (DT7 details it).
  */
 class DrillTapLayout {
-  public static inline var CLEARANCE:Float = 10;
-  /** The drive cabinet's centre on the floor (DT8): beside the enclosure's left wall, toward the operator side. The
+  public static inline final CLEARANCE:Float = 10;
+  /* The drive cabinet's centre on the floor (DT8): beside the enclosure's left wall, toward the operator side. The
 	 * enclosure study checks it stands outside the enclosure. */
   /** The axes' controllers (requirements.json): 30 m/min rapids at 5 m/s², the duty the drives are sized for (DT2). */
-  public static inline var RAPID_MM_MIN:Float = 30000;
-  public static inline var ACCELERATION:Float = 5;
-  public static inline var CABINET_X:Float = -1400;
-  public static inline var CABINET_Y:Float = -400;
+  public static inline final RAPID_MM_MIN:Float = 30000;
+  public static inline final ACCELERATION:Float = 5;
+  public static inline final CABINET_X:Float = -1400;
+  public static inline final CABINET_Y:Float = -400;
   /** The axis servos' amplifier: Leadshine's EtherCAT drive for 220 V-class motors (DT-D6). */
-  public static inline var AMPLIFIER:String = "LEADSHINE-EL7-EC1500N";
+  public static inline final AMPLIFIER:String = "LEADSHINE-EL7-EC1500N";
 
   /** The drive cabinet's body (DT8): wall-standing, five DIN rows. */
   public static function cabinetValues():ComponentValues
@@ -64,20 +64,20 @@ class DrillTapLayout {
     0,
     1
   ]);
-  public static inline var SLOT_PITCH:Float = 40;
-  public static inline var TURRET_POCKETS:Int = 21;
+  public static inline final SLOT_PITCH:Float = 40;
+  public static inline final TURRET_POCKETS:Int = 21;
   /** Turret pivot from the spindle axis: beyond the column side, 210 mm in front of its face. */
-  public static inline var TURRET_PIVOT_X:Float = 305;
-  public static inline var TURRET_PIVOT_Y:Float = 200;
+  public static inline final TURRET_PIVOT_X:Float = 305;
+  public static inline final TURRET_PIVOT_Y:Float = 200;
   /** Op 2 bracket: base flange, gap to the drum, leg on the front register (DT7 replaces this with its component). */
-  public static inline var BRACKET_BASE:Float = 20;
-  public static inline var BRACKET_GAP:Float = 5;
-  public static inline var BRACKET_LEG:Float = 25;
-  public static inline var BRACKET_WIDTH:Float = 80;
+  public static inline final BRACKET_BASE:Float = 20;
+  public static inline final BRACKET_GAP:Float = 5;
+  public static inline final BRACKET_LEG:Float = 25;
+  public static inline final BRACKET_WIDTH:Float = 80;
   /** Base flange half-width about the stem axis. */
-  public static inline var BRACKET_FLANGE:Float = 60;
+  public static inline final BRACKET_FLANGE:Float = 60;
   /** Tool-to-bracket clearance kept beside the link-hole holders. */
-  public static inline var TOOL_CLEARANCE:Float = 2;
+  public static inline final TOOL_CLEARANCE:Float = 2;
 
   public final housing:ReferenceHousing;
   public final tooling:DrillTapTooling;
@@ -122,8 +122,11 @@ class DrillTapLayout {
     op2Along = chuck + BRACKET_BASE + BRACKET_GAP + ReferenceHousing.RADIUS;
     tailstockSpan = chuck - ReferenceHousing.GRIP + ReferenceHousing.BAR_LENGTH;
     var widest = 0.0;
-    for (feature in housing.featuresIn("op2")) if (feature.kind != "tab removal")
-      for (tool in tooling.toolsFor(feature)) widest = Math.max(widest, tool.holderDiameter / 2);
+    for (feature in housing.featuresIn("op2")) {
+      if (feature.kind != "tab removal") {
+        for (tool in tooling.toolsFor(feature)) widest = Math.max(widest, tool.holderDiameter / 2);
+      }
+    }
     bracketLegEnd = ReferenceHousing.LINK_ROW + widest + TOOL_CLEARANCE;
     if (bracketLegEnd >= 0) throw "Link-hole holders leave no bracket leg on the front register";
     var bar = ReferenceHousing.stock(),
@@ -174,7 +177,9 @@ class DrillTapLayout {
     turretPivotY = TURRET_PIVOT_Y;
     var column = capacity.frame.columnWidth / 2, face = capacity.spindleY + turretPivotY;
     if (turretPivotX <= column
-      || face >= 0) throw "Turret pivot must stand beyond the column side, in front of its face";
+      || face >= 0) {
+      throw "Turret pivot must stand beyond the column side, in front of its face";
+    }
     turret = new ComponentValues().setNumber("pitchRadius", turretPitch).setInteger("pockets",
       TURRET_POCKETS).setNumber("spindleX", -turretPivotX)
       .setNumber("spindleY", -turretPivotY).setNumber("bracketReachX", turretPivotX - column).setNumber("bracketReachY",
@@ -182,13 +187,18 @@ class DrillTapLayout {
     faceplateX = -capacity.tableWidth / 2 + CLEARANCE + indexer.number("bodyLength") + indexer.number("faceThickness");
     var front = indexer.number("bodyWidth") / 2 + indexer.number("motorWidth"), rear = indexer.number("bodyWidth") / 2;
     var slot:Null<Float> = null;
-    for (k in [0, 1, -1, 2, -2]) if (slot == null && k * SLOT_PITCH - front >= -capacity.tableDepth / 2
-      && k * SLOT_PITCH + rear <= capacity.tableDepth / 2) slot = k * SLOT_PITCH;
+    for (k in [0, 1, -1, 2, -2]) {
+      if (slot == null && k * SLOT_PITCH - front >= -capacity.tableDepth / 2
+        && k * SLOT_PITCH + rear <= capacity.tableDepth / 2) {
+        slot = k * SLOT_PITCH;
+      }
+    }
     if (slot == null) throw "The 4th axis body does not fit across the table on any slot";
     axisY = slot;
     if (faceplateX + tailstockSpan + MillIndexerPart.QUILL_REACH + indexer.number("tailstockLength")
-      > capacity.tableWidth / 2)
+      > capacity.tableWidth / 2) {
       throw "The tailstock does not fit on the table behind the Op 1 bar";
+    }
   }
 
   static function computeTop(indexer:MillIndexerSpec, role:String):Float {
@@ -215,7 +225,7 @@ class DrillTapLayout {
   }
 
   /** Part frame to the indexer frame (origin on the mounting face below the faceplate front face, A along X) with
-	 * `setup` indexed to `degrees`: the setup's index direction points up, at the spindle. */
+   * `setup` indexed to `degrees`: the setup's index direction points up, at the spindle. */
   public function partFrame(setup:String, degrees:Float):AssemblyFrame
     return partFrameFrom(housing, along(setup), indexer, setup, degrees);
 
@@ -271,8 +281,10 @@ class DrillTapLayout {
     add("tailstock", "tailstock", F.compose(toPart, F.translation(tailstockSpan, 0, 0)));
     add("faceplate", "faceplate", F.compose(rotating, F.translation(0, 0, h)));
     add("chuck", "chuck", F.compose(rotating, F.translation(0, 0, h)));
-    for (i in 0...4) add('jaw$i', "jaw", F.compose(rotating,
-      F.compose(F.translation(0, 0, h), MillIndexer.jawFrame(indexer, i, ReferenceHousing.BAR / 2))));
+    for (i in 0...4) {
+      add('jaw$i', "jaw", F.compose(rotating,
+        F.compose(F.translation(0, 0, h), MillIndexer.jawFrame(indexer, i, ReferenceHousing.BAR / 2))));
+    }
     if (setup == "op2") out.push({id: "bracket", part: bracketGeometry()});
     return out;
   }

@@ -160,7 +160,9 @@ class StudHandles implements ViewportParameters implements std.Disposable {
       final conflicts = new PathBuilder();
       var visible = false, blocked = false;
       final affected:Map<String, Bool> = [];
-      for (hit in layout.clashes) for (part in [hit.a, hit.b]) affected.set(part.host + "/" + part.member, true);
+      for (hit in layout.clashes) {
+        for (part in [hit.a, hit.b]) affected.set(part.host + "/" + part.member, true);
+      }
       for (run in layout.frame.walls) {
         final w = run.wall;
         if (!layout.changed.exists(w.id) && layout.clashes.length == 0) continue;
@@ -203,10 +205,14 @@ class StudHandles implements ViewportParameters implements std.Disposable {
           visible = true;
         }
       }
-      for (floor in layout.frame.floors) if (layout.supports.floors.contains(floor.panel.id))
-        drawMembers(floor.panel.id, floor.schedule);
-      for (unit in layout.frame.cassettes) if (layout.supports.roofs.contains(unit.roof.spec.id))
-        drawMembers(unit.id, unit.schedule);
+      for (floor in layout.frame.floors) {
+        if (layout.supports.floors.contains(floor.panel.id))
+          drawMembers(floor.panel.id, floor.schedule);
+      }
+      for (unit in layout.frame.cassettes) {
+        if (layout.supports.roofs.contains(unit.roof.spec.id))
+          drawMembers(unit.id, unit.schedule);
+      }
       if (visible) canvas.strokeTransient(path.build(), Color.rgba(0.01, 0.65, 0.59, 1), 1.6);
       if (blocked) canvas.strokeTransient(conflicts.build(), Color.rgba(0.9, 0.15, 0.10, 1), 3);
       final markers = new PathBuilder();
@@ -225,16 +231,18 @@ class StudHandles implements ViewportParameters implements std.Disposable {
         markers.moveTo(pt.x - 4, pt.y + 4).lineTo(pt.x + 4, pt.y - 4);
         marked = true;
       }
-      for (unit in layout.frame.cassettes) if (layout.supports.roofs.contains(unit.roof.spec.id)) {
-        for (pin in unit.rivets) {
-          if (!pin.id.endsWith("/foot") && !pin.id.endsWith("/wall")) continue;
-          final point = audit.fixingPoint(pin.id);
-          if (point == null) continue;
-          final pt = camera.project(point.x / 1000, point.y / 1000, point.z / 1000, width, height);
-          if (pt == null) continue;
-          markers.moveTo(pt.x - 4, pt.y - 4).lineTo(pt.x + 4, pt.y + 4);
-          markers.moveTo(pt.x - 4, pt.y + 4).lineTo(pt.x + 4, pt.y - 4);
-          marked = true;
+      for (unit in layout.frame.cassettes) {
+        if (layout.supports.roofs.contains(unit.roof.spec.id)) {
+          for (pin in unit.rivets) {
+            if (!pin.id.endsWith("/foot") && !pin.id.endsWith("/wall")) continue;
+            final point = audit.fixingPoint(pin.id);
+            if (point == null) continue;
+            final pt = camera.project(point.x / 1000, point.y / 1000, point.z / 1000, width, height);
+            if (pt == null) continue;
+            markers.moveTo(pt.x - 4, pt.y - 4).lineTo(pt.x + 4, pt.y + 4);
+            markers.moveTo(pt.x - 4, pt.y + 4).lineTo(pt.x + 4, pt.y - 4);
+            marked = true;
+          }
         }
       }
       if (marked) canvas.strokeTransient(markers.build(), Color.rgba(1, 0.56, 0.06, 1), 2.5);
@@ -244,7 +252,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
         if (d != null && selectedIssue?.diagnostic != d)
           ConnectionFocus.rim(d).paint(audit, canvas, camera, width, height, false);
       }
-      if (selectedIssue != null) selectedIssue.paint(audit, canvas, camera, width, height, true);
+      selectedIssue?.paint(audit, canvas, camera, width, height, true);
       return;
     }
     if (bench.inspection != "Off") {
@@ -253,16 +261,16 @@ class StudHandles implements ViewportParameters implements std.Disposable {
         overlay.paint(scene, canvas, camera, width, height, bench.inspection == "Issues");
         if (bench.inspection == "Issues" && overlay.selectedFloor != "") {
           final floor = overlay.floorFocus();
-          if (floor != null) floor.paint(overlay.audit, canvas, camera, width, height, true);
+          floor?.paint(overlay.audit, canvas, camera, width, height, true);
         }
       }
       return;
     }
     final d = drag;
     if (d != null && !current(d)) return;
-    final g = d == null ? selected(camera, width, height) : d.grip;
+    final g = d?.grip ?? selected(camera, width, height);
     if (g == null) return;
-    final value = d == null ? g.initial : d.value;
+    final value = d?.value ?? g.initial;
     final offset = (value - g.initial) / 1000;
     final at = camera.project(g.x + (g.vertical ? 0 : offset), g.y + (g.vertical ? offset : 0), g.z, width, height);
     if (at == null) return;

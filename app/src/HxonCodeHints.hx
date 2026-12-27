@@ -306,16 +306,21 @@ class HxonCodeHints {
     final target = Schema.referenceKind(rule.type), values = rule.values;
     final detail = HxonAssist.fieldDetail(rule);
     final type = if (values != null) "one of " + [for (v in values) v == "" ? '""' : v].join(", ");
-    else if (target != null)(rule.type.contains("List<") ? "references to " : "reference to ")
-      + (target == "" ? "any block" : target);
-    else detail.replace("quantity:", "");
+    else if (target != null) {
+      (rule.type.contains("List<") ? "references to " : "reference to ")
+        + (target == "" ? "any block" : target);
+    }
+    else {
+      detail.replace("quantity:", "");
+    }
     final fallback = HxonAssist.defaultText(schema, kind, name);
     return joined([type, fallback == null ? "" : 'default ${oneLine(fallback)}', rule.description ?? ""]);
   }
 
   function findScannedBlock(source:String, id:String):Null<AssistBlock> {
-    for (block in HxonAssist.blocks(source, importResolver, sourcePath, importResolver != null))
+    for (block in HxonAssist.blocks(source, importResolver, sourcePath, importResolver != null)) {
       if (block.id == id) return block;
+    }
     return null;
   }
 

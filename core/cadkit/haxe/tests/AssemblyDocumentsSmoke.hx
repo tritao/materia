@@ -79,15 +79,20 @@ class AssemblyDocumentsSmoke {
     var document = new Document();
     var root = AssemblyDocuments.fromDefinition(document, original);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(root),
-      original)) throw "Assembly document changed the mechanical definition";
+      original)) {
+      throw "Assembly document changed the mechanical definition";
+    }
     checkMembership(document, root);
     var savedText = DocumentCodec.encode(document);
     // Keep the joint and its document reference, but remove one endpoint
     // from the assembly's set of recognized occurrences.
     var damaged = DocumentCodec.decode(savedText, false, false);
-    for (element in damaged.allElements()) if (element.name == "follower")
-      element.setProperty(TypedProperty.text("cadkit.assembly.kind",
-      "damaged"));
+    for (element in damaged.allElements()) {
+      if (element.name == "follower") {
+        element.setProperty(TypedProperty.text("cadkit.assembly.kind",
+          "damaged"));
+      }
+    }
     var broken = DocumentCodec.decode(DocumentCodec.encode(damaged), false, false);
     var caught = false;
     try AssemblyDocuments.toDefinition(broken.element(root.id)) catch (problem:AssemblyDocumentDiagnostic) {
@@ -98,7 +103,9 @@ class AssemblyDocumentsSmoke {
     damaged.close();
     var cloned = DocumentCodec.decode(savedText, true, false);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(cloned.element(root.id)),
-      original)) throw "Cloning lost assembly ownership references";
+      original)) {
+      throw "Cloning lost assembly ownership references";
+    }
     cloned.close();
     var reopened = DocumentCodec.decode(savedText, false, false);
     var loadedRoot = reopened.element(root.id);
@@ -110,21 +117,26 @@ class AssemblyDocumentsSmoke {
       if (relationship.typeName == AssemblyDocuments.JOINT) {
         joints++;
         var idProperty = relationship.property("cadkit.assembly.id");
-        if (idProperty != null && idProperty.value == "slide")
+        if (idProperty != null && idProperty.value == "slide") {
           relationship.setProperty(TypedProperty.quantity("cadkit.assembly.defaultValue",
             QuantityKind.Scalar,
             25,
             "1"));
+        }
       } else if (relationship.typeName == AssemblyDocuments.COUPLING) couplings++;
     }
     if (joints != 2 || couplings != 1) throw "Assembly relationships were not saved";
     rebuilt = AssemblyDocuments.toDefinition(loadedRoot);
     if (Math.abs(new AssemblyState(rebuilt).worldPose("module/body").y - 25)
-      > 1e-9) throw "Editing a joint property did not change the solved pose";
+      > 1e-9) {
+      throw "Editing a joint property did not change the solved pose";
+    }
     var edited = DocumentCodec.decode(DocumentCodec.encode(reopened), false, false);
     var savedEdit = AssemblyDocuments.toDefinition(edited.element(root.id));
     if (Math.abs(new AssemblyState(savedEdit).worldPose("module/body").y - 25)
-      > 1e-9) throw "The edited joint property was not saved";
+      > 1e-9) {
+      throw "The edited joint property was not saved";
+    }
     edited.close();
     reopened.close();
     document.close();
@@ -152,9 +164,13 @@ class AssemblyDocumentsSmoke {
       throw "Undo changed an exported collection";
     if (!document.redo()) throw "Missing assembly redo";
     checkPresent();
-    for (i in 0...elements.length) if (document.elementAt(i) != elements[i]) throw "Redo changed element order";
+    for (i in 0...elements.length) {
+      if (document.elementAt(i) != elements[i]) throw "Redo changed element order";
+    }
     final restored = document.allRelationships();
-    for (i in 0...relationships.length) if (restored[i] != relationships[i]) throw "Redo changed relationship order";
+    for (i in 0...relationships.length) {
+      if (restored[i] != relationships[i]) throw "Redo changed relationship order";
+    }
     final transaction = document.beginTransaction();
     document.removeRelationship(edge.id);
     // A replacement restores the count before the next reactive read.

@@ -36,8 +36,8 @@ typedef MillFrameOptions = {
  * Dimensions are a design concept, not material/process or stiffness qualification.
  */
 class MillFrameLayout {
-  public static inline var COLUMN_FOOT_HEIGHT:Float = 150;
-  public static inline var COLUMN_ACCESS_TOP:Float = 80;
+  public static inline final COLUMN_FOOT_HEIGHT:Float = 150;
+  public static inline final COLUMN_ACCESS_TOP:Float = 80;
   public final yTravel:MillYTravel;
   public final yRailSpacing:Float;
   public final yRailStart:Float;
@@ -94,7 +94,9 @@ class MillFrameLayout {
     columnJointGapMm = options.columnJointGapMm ?? 0;
     if (!Math.isFinite(columnFootWidth) || columnFootWidth < columnWidth
       || columnFootWidth > baseWidth - 2 * wall || (columnFootWidth > columnWidth && columnFootWidth
-      < columnWidth + 3 * wall)) throw "Column foot must retain material around its steel clamping stations";
+      < columnWidth + 3 * wall)) {
+      throw "Column foot must retain material around its steel clamping stations";
+    }
     for (value in [
       frontExtension,
       yRailSpacing,
@@ -114,7 +116,9 @@ class MillFrameLayout {
       seatWidth,
       insertThickness,
       columnJointGapMm
-    ]) if (!Math.isFinite(value)) throw "Mill frame dimensions must be finite";
+    ]) {
+      if (!Math.isFinite(value)) throw "Mill frame dimensions must be finite";
+    }
     for (value in [
       yRailSpacing,
       yRailLength,
@@ -129,14 +133,18 @@ class MillFrameLayout {
       roof,
       seatWidth,
       insertThickness
-    ]) if (value <= 0) throw "Mill frame dimensions must be positive";
+    ]) {
+      if (value <= 0) throw "Mill frame dimensions must be positive";
+    }
     if (frontExtension < 0 || (footPockets && (baseHeight < 180
       || wall < 40 || insertThickness >= 40)) || columnJointGapMm < 0 || columnJointGapMm >= insertThickness
       || insertThickness >= roof || roof >= baseHeight || 3 * wall >= columnWidth || 2 * roof + wall >= columnHeight
       || columnDepth <= 3 * roof || columnWidth > baseWidth - 2 * wall || yRailSpacing <= seatWidth
       || yRailSpacing + seatWidth + 2 * wall >= baseWidth || zRailSpacing + seatWidth >= columnWidth || zRailStart < 0
       || zRailStart + zRailLength > columnHeight || yRailStart + yRailLength > columnFront || columnFront - yRailStart
-      <= 3 * wall) throw "Mill frame interfaces leave no continuous walls, webs or insert support";
+      <= 3 * wall) {
+      throw "Mill frame interfaces leave no continuous walls, webs or insert support";
+    }
     front = yRailStart - wall - frontExtension;
     // Finished rail seats share the casting top/face; stock belongs to the source inserts.
     rear = columnFront + columnDepth + wall;
@@ -149,7 +157,8 @@ class MillFrameLayout {
     var trough = yDriveTrough;
     if (trough != null && (!(trough.width > 0) || !(trough.depth > 0) || trough.depth >= baseHeight - roof
       || trough.rearY <= front + wall || trough.rearY >= columnFront
-      || trough.width + 2 * wall >= yRailSpacing - seatWidth))
+      || trough.width + 2 * wall >= yRailSpacing - seatWidth)) {
       throw "Y drive trough must leave the base's floor, rail beams and column web";
+    }
   }
 }

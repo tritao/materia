@@ -56,8 +56,8 @@ class DocumentHxonTests {
     var manualEdited:Null<Document> = null;
     var coldEdited:Null<DocumentHxon> = null;
     defer {
-      if (coldEdited != null) coldEdited.close();
-      if (manualEdited != null) manualEdited.close();
+      coldEdited?.close();
+      manualEdited?.close();
       manual.close();
       docHxon.close();
     }
@@ -124,9 +124,9 @@ class DocumentHxonTests {
     var renamed:Null<DocumentHxon> = null;
     var moved:Null<DocumentHxon> = null;
     defer {
-      if (moved != null) moved.close();
-      if (renamed != null) renamed.close();
-      if (withDesc != null) withDesc.close();
+      moved?.close();
+      renamed?.close();
+      withDesc?.close();
       doc.close();
     }
     withDesc = doc.setField("0106", "description", '"Offset stand-off boss outer radius"').unwrap();
@@ -434,8 +434,9 @@ part "Turned Bushing" #b001 {
       'loft "Bad" #b1 { sections = ["a1"] }',
       'loft "Bad" #b1 { sections = ["a1", "a1"] }',
       'sweep "Bad" #b1 { profile = "a2" path = "a2" }'
-    ])
+    ]) {
       check(DocumentHxon.parse(profiles + invalid + '}').isErr(), "reject invalid sections");
+    }
   }
 
   static function datumGeometry():Void {

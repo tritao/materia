@@ -38,7 +38,7 @@ class AssemblyLinkInspector {
   }
 
   public static function placement(rows:Array<Keyed>, session:ProjectDocumentSession, draft:app.PartInsertion,
-      viewport:Null<app.EditorPerspectiveViewport>, select:String->Void, blocked:Void->Bool):Void {
+      viewport:Null<app.EditorPerspectiveViewport>, select:(String) -> Void, blocked:() -> Bool):Void {
     function available():Bool return !blocked() && draft.live(session);
     rows.push(new Keyed("placing", new Text("Placing " + draft.label)));
     rows.push(new Keyed("placing-help", new Text(draft.concentric == null ? "Drag the arrows or yaw ring"
@@ -68,18 +68,23 @@ class AssemblyLinkInspector {
       rows.push(new Keyed("placing-" + i,
         new Text(app.PlacementGizmo.axes[i].toUpperCase() + "  " + draft.pose[i] + unit)));
       if (i == 3 && fixed == null
-        && !draft.free(i)) rows.push(new Keyed("placing-yaw-lock", new Text("Release X/Y mates to rotate")));
+        && !draft.free(i)) {
+        rows.push(new Keyed("placing-yaw-lock", new Text("Release X/Y mates to rotate")));
+      }
       if (i == 3) continue;
       final mate = draft.mates[i];
-      if (mate != null) rows.push(new Keyed("release-insert-" + i,
-        new Button("Release " + app.PlacementGizmo.axes[i].toUpperCase() + ' mate · #${mate.parent} · ${mate.gap} mm',
-        null, () -> {
-          if (available()) draft.release(i);
-        }, available())));
+      if (mate != null) {
+        rows.push(new Keyed("release-insert-" + i,
+          new Button("Release " + app.PlacementGizmo.axes[i].toUpperCase() + ' mate · #${mate.parent} · ${mate.gap} mm',
+          null, () -> {
+            if (available()) draft.release(i);
+          }, available())));
+      }
     }
-    if (draft.pitch != 0 || draft.roll != 0)
+    if (draft.pitch != 0 || draft.roll != 0) {
       rows.push(new Keyed("placing-tilt", new Text("Pitch " + draft.pitch.roundTo(3)
         + "° · Roll " + draft.roll.roundTo(3) + "°")));
+    }
     rows.push(new Keyed("place-part", new Button("Place part", null, () -> {
       if (!available() || viewport?.activeMatePick() != null) return;
       switch draft.commit(session) {
@@ -96,7 +101,7 @@ class AssemblyLinkInspector {
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      groupKey:String, select:String->Void, blocked:Void->Bool):Void {
+      groupKey:String, select:(String) -> Void, blocked:() -> Bool):Void {
     if (!session.canSaveRecipeAssembly()) return;
     final view = project.current;
     final source = view.source;
@@ -112,7 +117,7 @@ class AssemblyLinkInspector {
       final leaf = session.scene.items().find(item -> item.id.startsWith(prefix));
       if (leaf != null) session.scene.select(leaf.id);
     }
-    function reference(prefix:String, id:String, noun:String, links:Array<ProjectLink>, changed:Void->Void):Void {
+    function reference(prefix:String, id:String, noun:String, links:Array<ProjectLink>, changed:() -> Void):Void {
       final target = LinkedAssemblyEdit.target(source, id);
       if (target == null) {
         rows.push(new Keyed(prefix + "reference-fx", new Text("Reference is driven by HXON")));
@@ -131,10 +136,13 @@ class AssemblyLinkInspector {
           }
         }, style, available(), noun + " reference")));
     }
-    function coordinates(prefix:String, label:String, read:String->Null<Float>,
+    function coordinates(prefix:String, label:String, read:(String) -> Null<Float>,
         write:(String, Float) -> Result<Bool, String>):Void {
       for (axis in LinkedAssemblyEdit.AXES) {
-        final angle = ["roll", "pitch", "yaw"].contains(axis);
+        final angle = (switch axis {
+          case "roll" | "pitch" | "yaw": true;
+          default: false;
+        });
         final axisNext = axis == "" ? axis.startIndex() : axis.indexAfter(axis.startIndex());
         final title = (angle ? axis.slice(axis.startIndex(),
           axisNext).toUpperCase() + axis.slice(axisNext) : axis.toUpperCase())
@@ -183,7 +191,9 @@ class AssemblyLinkInspector {
           for (block in source.document.roots[0].children) {
             final id = block.id;
             if (block.kind != "linkedPart" || id == null || id == part || downstream.contains(id)
-              || LinkedPartSuppression.suppressed(source, id)) continue;
+              || LinkedPartSuppression.suppressed(source, id)) {
+              continue;
+            }
             options.push(new SelectOption(id, "Parent · " + title(id), id));
           }
           rows.push(new Keyed(prefix + "parent-" + session.mateRejectionRevision,
@@ -195,9 +205,10 @@ class AssemblyLinkInspector {
                 case Err(reason): reject(reason, "Linked part");
               }
             }, style, available(), "Linked part parent")));
-        } else if (parent != null)
+        } else if (parent != null) {
           rows.push(new Keyed(prefix + "parent-locked",
             new Text("Attached to " + title(parent) + " · parent is locked")));
+        }
         if (parent != null) {
           rows.push(new Keyed(prefix + "offset", new Text('Offset in #$parent coordinates')));
           coordinates(prefix + "local-", "Local", axis -> source.editablePlacementValue(part, axis),
@@ -268,13 +279,15 @@ class AssemblyLinkInspector {
         }
       }, style, available(), "Insert linked part")));
     }
-    for (link in candidates) rows.push(new Keyed("subassembly-insert-" + link.id,
-      new Button('Insert assembly · ${link.label} #${link.id}', null, () -> {
-        if (!available()) return;
-        switch SubassemblyEdit.insert(session, project, source, link) {
-          case Ok(id): selectFirst(id);
-          case Err(reason): reject(reason, "Linked assembly");
-        }
-      }, available())));
+    for (link in candidates) {
+      rows.push(new Keyed("subassembly-insert-" + link.id,
+        new Button('Insert assembly · ${link.label} #${link.id}', null, () -> {
+          if (!available()) return;
+          switch SubassemblyEdit.insert(session, project, source, link) {
+            case Ok(id): selectFirst(id);
+            case Err(reason): reject(reason, "Linked assembly");
+          }
+        }, available())));
+    }
   }
 }

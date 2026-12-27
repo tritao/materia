@@ -27,7 +27,9 @@ class PressRamBraking {
   public static function of(model:RobotModel, ram:String):PressRamBraking {
     if (model.floatingBase) throw "Ram braking needs a fixed base";
     var primary:Null<Joint> = null;
-    for (joint in model.joints) if (joint.id == ram) primary = joint;
+    for (joint in model.joints) {
+      if (joint.id == ram) primary = joint;
+    }
     if (primary == null) throw "Ram braking lost its primary joint";
     var group = [primary], changed = true;
     while (changed) {
@@ -40,11 +42,14 @@ class PressRamBraking {
         }
         if (!leader && !follower) continue;
         if (!leader || coupling.ratio != 1 || coupling.offset != 0 || coupling.stiffness != 0
-          || coupling.backlash != 0 || coupling.drag != 0 || coupling.efficiency != 1)
+          || coupling.backlash != 0 || coupling.drag != 0 || coupling.efficiency != 1) {
           throw "Ram braking needs independent rigid unit couplings";
+        }
         if (!follower) {
           var next:Null<Joint> = null;
-          for (joint in model.joints) if (joint.id == coupling.follower) next = joint;
+          for (joint in model.joints) {
+            if (joint.id == coupling.follower) next = joint;
+          }
           if (next == null) throw "Ram braking lost a coupled joint";
           group.push(next);
           changed = true;
@@ -53,10 +58,14 @@ class PressRamBraking {
     }
     for (joint in group) {
       var incoming = 0;
-      for (coupling in model.couplings) if (coupling.follower == joint.id) incoming++;
+      for (coupling in model.couplings) {
+        if (coupling.follower == joint.id) incoming++;
+      }
       if (incoming != (joint == primary ? 0 : 1)) throw "Ram braking needs a coupling tree";
     }
-    for (joint in model.joints) if (joint.child == primary.parent) throw "Ram braking needs root-mounted sliders";
+    for (joint in model.joints) {
+      if (joint.child == primary.parent) throw "Ram braking needs root-mounted sliders";
+    }
     var axis = direction(primary), mass = 0.0, force = 0.0;
     var speed:Null<Float> = null;
     var channelA:Null<String> = null, channelB:Null<String> = null;
@@ -69,43 +78,49 @@ class PressRamBraking {
       while (frontier.length > 0) {
         var link = frontier.pop();
         if (link == null) continue;
-        if (seen.indexOf(link.id) >= 0) throw "Ram braking subtrees overlap";
+        if (seen.contains(link.id)) throw "Ram braking subtrees overlap";
         seen.push(link.id);
         if (!Math.isFinite(link.mass) || link.mass < 0) throw "Ram braking needs finite nonnegative link masses";
         mass += link.mass;
-        for (child in model.joints) if (child.parent == link) {
-          if (child.type != Fixed) throw "Ram braking needs rigid carried subtrees";
-          frontier.push(child.child);
+        for (child in model.joints) {
+          if (child.parent == link) {
+            if (child.type != Fixed) throw "Ram braking needs rigid carried subtrees";
+            frontier.push(child.child);
+          }
         }
       }
       if (!Math.isFinite(joint.armature) || joint.armature < 0)
         throw "Ram braking needs finite nonnegative armature";
       mass += joint.armature;
       var drives = 0;
-      for (actuator in model.actuators) switch actuator.transmission {
-        case SimpleTransmission(target, ratio, offset):
-          if (target != joint.id) continue;
-          var cylinder = actuator.drive == null ? null : actuator.drive.cylinder();
-          if (cylinder == null || cylinder.hydraulic() == null || cylinder.extendSign != 1 || !Math.isFinite(ratio)
-            || ratio == 0 || !Math.isFinite(offset))
-            throw "Ram braking needs direct downward-positive hydraulic cylinders";
-          if (cylinder.channelB == null) throw "Ram braking needs a closed-centre valve";
-          if (channelA == null) {
-            channelA = cylinder.channelA;
-            channelB = cylinder.channelB;
-          } else if (channelA != cylinder.channelA || channelB != cylinder.channelB)
-            throw "Ram braking needs one shared valve";
-          var returning = cylinder.returningSpeed() * 1000;
-          if (!Math.isFinite(returning) || returning <= 0
-            || speed != null && Math.abs(speed - returning) > 1e-10)
-            throw "Ram braking needs equal positive return speeds";
-          speed = returning;
-          // Cylinder process bindings already carry SI force and speed. The transmission
-          // ratio may convert assembly millimetres; it does not multiply this force.
-          var ceiling = Math.max(cylinder.extensionForce(), cylinder.retractionForce());
-          if (!Math.isFinite(ceiling) || ceiling <= 0) throw "Ram braking needs positive cylinder force";
-          force += ceiling;
-          drives++;
+      for (actuator in model.actuators) {
+        switch actuator.transmission {
+          case SimpleTransmission(target, ratio, offset):
+            if (target != joint.id) continue;
+            var cylinder = actuator.drive?.cylinder();
+            if (cylinder == null || cylinder.hydraulic() == null || cylinder.extendSign != 1 || !Math.isFinite(ratio)
+              || ratio == 0 || !Math.isFinite(offset)) {
+              throw "Ram braking needs direct downward-positive hydraulic cylinders";
+            }
+            if (cylinder.channelB == null) throw "Ram braking needs a closed-centre valve";
+            if (channelA == null) {
+              channelA = cylinder.channelA;
+              channelB = cylinder.channelB;
+            } else if (channelA != cylinder.channelA || channelB != cylinder.channelB)
+              throw "Ram braking needs one shared valve";
+            var returning = cylinder.returningSpeed() * 1000;
+            if (!Math.isFinite(returning) || returning <= 0
+              || (speed != null && Math.abs(speed - returning) > 1e-10)) {
+              throw "Ram braking needs equal positive return speeds";
+            }
+            speed = returning;
+            // Cylinder process bindings already carry SI force and speed. The transmission
+            // ratio may convert assembly millimetres; it does not multiply this force.
+            var ceiling = Math.max(cylinder.extensionForce(), cylinder.retractionForce());
+            if (!Math.isFinite(ceiling) || ceiling <= 0) throw "Ram braking needs positive cylinder force";
+            force += ceiling;
+            drives++;
+        }
       }
       if (drives != 1) throw "Ram braking needs one cylinder per coupled slider";
     }
@@ -133,7 +148,9 @@ class PressRamBraking {
       gravityUpperMps2,
       adverseContactForceUpperN,
       positionErrorMm
-    ]) if (!Math.isFinite(value) || value < 0) throw "Ram stopping bounds must be finite and nonnegative";
+    ]) {
+      if (!Math.isFinite(value) || value < 0) throw "Ram stopping bounds must be finite and nonnegative";
+    }
     if (speedUpperMmPerSecond < returnSpeedMmPerSecond || physicsStepSeconds <= 0)
       throw "Ram stopping bound must cover return speed and a positive integration interval";
     var available = neutralForceN - movingMassKg * gravityUpperMps2 - adverseContactForceUpperN;

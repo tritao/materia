@@ -110,8 +110,10 @@ class ReferenceArmsApplicationTests {
       "J2 must execute the 5 degree excursion");
     check(maximumSpeed < 2.5 * Math.PI / 180, "Measured speed must remain slow: " + maximumSpeed);
     var returned = robot.snapshot().positions.toArray();
-    for (j in 0...returned.length) check(Math.abs(returned[j] - initial[j]) < 0.005,
-      "Must return to inspection pose");
+    for (j in 0...returned.length) {
+      check(Math.abs(returned[j] - initial[j]) < 0.005,
+        "Must return to inspection pose");
+    }
     // Exercise the existing latched power-off handoff only after the move has stopped.
     robot.stop(robotkit.core.StopMode.Normal);
     for (_ in 0...100) editor.simulation.step();
@@ -148,11 +150,11 @@ class ReferenceArmsApplicationTests {
   }
 
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--slow-reference") >= 0) {
+    if (std.process.Environment.arguments().contains("--slow-reference")) {
       checkSlowReference();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--braked-reference") >= 0) {
+    if (std.process.Environment.arguments().contains("--braked-reference")) {
       checkBrakedReference();
       return;
     }
@@ -172,16 +174,22 @@ class ReferenceArmsApplicationTests {
         var link = listed.asObject() ?? throw 'Manifest of $id has a link that is not an object';
         var visuals = link.array("visuals") ?? throw 'Manifest of $id has a link without visuals';
         expectedVisuals += visuals.length;
-        if (visuals.length > 0) expectedMass += link.number("massKg")
-          ?? throw 'Manifest of $id has a link without a mass';
+        if (visuals.length > 0) {
+          expectedMass += link.number("massKg")
+            ?? throw 'Manifest of $id has a link without a mass';
+        }
       }
       check(generated.objects.length == expectedVisuals && generated.projectVariant == id,
         "Source job must retain every visual material region");
       var mass = 0.0;
       for (object in generated.objects) mass += object.mass;
       check(Math.abs(mass - expectedMass) < 1e-8, "Visual regions must not duplicate link mass");
-      for (object in generated.objects) if (object.mass == 0) check(!object.collisionEnabled,
-        "Visual-only material regions must not appear as editor collisions");
+      for (object in generated.objects) {
+        if (object.mass == 0) {
+          check(!object.collisionEnabled,
+            "Visual-only material regions must not appear as editor collisions");
+        }
+      }
       if (id == "ur5e") {
         check([for (o in generated.objects) if (o.blue > 0.7 && o.red < 0.55 && o.green > 0.6) o].length > 0,
           "UR blue must survive the app loader");
@@ -193,8 +201,12 @@ class ReferenceArmsApplicationTests {
       var robotMotions = moving.robotMotions;
       check(robotMotions != null && robotMotions.length == 6,
         "Cartesian artifact must retain six tracks");
-      if (robotMotions != null) for (track in robotMotions) check(Math.abs(track.keys[0].position) < 1e-12,
-        "Playback coordinates must start at the saved pose without a jump");
+      if (robotMotions != null) {
+        for (track in robotMotions) {
+          check(Math.abs(track.keys[0].position) < 1e-12,
+            "Playback coordinates must start at the saved pose without a jump");
+        }
+      }
       var editor = new ReferenceEditorApp(null,
         root + "/build/test-workspace.json",
         null,
@@ -225,7 +237,7 @@ class ReferenceArmsApplicationTests {
       check(motion > 1e-4, "Checked Cartesian keys must produce observed joint motion");
       reports.push({model: id, parts: moving.objects.length, jointMotion: motion, maxTrackingError: error});
     }
-    if (std.process.Environment.arguments().indexOf("--commercial-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--commercial-only")) {
       println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
       return;
     }
@@ -245,10 +257,10 @@ class ReferenceArmsApplicationTests {
       for (joint in ours) check(joint.passive == true, "Comparison must preserve passive prototype joints");
       var planning = std.json.Json.parse(std.fs.Files
         .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap()).unwrap().asObject();
-      var limitsDeg = planning == null ? null : planning.object("limitsDeg");
+      var limitsDeg = planning?.object("limitsDeg");
       for (id in ["j3", "j4"]) {
         var restricted = [for (joint in ours) if (joint.id.endsWith("/" + id)) joint];
-        var rawRange = limitsDeg == null ? null : limitsDeg.array(id);
+        var rawRange = limitsDeg?.array(id);
         var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
         check(restricted.length == 1, "Comparison needs the restricted joint");
         var lower:Float = Present.of(restricted[0].limits.lower), upper:Float = Present.of(restricted[0].limits.upper);
@@ -273,10 +285,10 @@ class ReferenceArmsApplicationTests {
         for (joint in moving) check(joint.passive == true, "Registered prototype must remain passive");
         var planning = std.json.Json.parse(std.fs.Files
           .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap()).unwrap().asObject();
-        var limitsDeg = planning == null ? null : planning.object("limitsDeg");
+        var limitsDeg = planning?.object("limitsDeg");
         for (name in ["j3", "j4"]) {
           var restricted = [for (joint in moving) if (joint.id.endsWith("/" + name)) joint];
-          var rawRange = limitsDeg == null ? null : limitsDeg.array(name);
+          var rawRange = limitsDeg?.array(name);
           var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
           check(restricted.length == 1, "Registered scene needs the restricted joint");
           var lower:Float = Present.of(restricted[0].limits.lower),
@@ -289,15 +301,17 @@ class ReferenceArmsApplicationTests {
       registeredModels.push(id);
     }
     var originalChecked = false;
-    if (std.process.Environment.arguments().indexOf("--original-reference") >= 0) {
+    if (std.process.Environment.arguments().contains("--original-reference")) {
       var original = ProjectSourceLoader.load(root + "/../zeroerr-arm/build/zeroerr5.mtrg");
       check(original.objects.length == 127, "Original supplier project must retain 127 occurrences");
       var definition = original.assemblyDefinition;
       if (definition == null) throw "Original supplier project is missing its assembly definition";
       var moving = [for (j in definition.joints) if (j.type == "revolute") j];
       check(moving.length == 6, "Original supplier project needs six joints");
-      for (j in moving) check(j.passive == true && j.limits.lower == null && j.limits.upper == null,
-        "Original supplier project must remain passive without modified-arm limits");
+      for (j in moving) {
+        check(j.passive == true && j.limits.lower == null && j.limits.upper == null,
+          "Original supplier project must remain passive without modified-arm limits");
+      }
       var cell = ProjectSourceLoader.load(root + "/build/cell-registration/zeroerr-original-cell.mtrg");
       var cellDefinition = cell.assemblyDefinition;
       if (cellDefinition == null) throw "Original registered cell is missing its assembly definition";

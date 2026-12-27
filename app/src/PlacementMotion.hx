@@ -12,7 +12,7 @@ typedef PlacementPreview = {
   final center:Array<Float>;
   final motion:Transform3;
   final value:Float;
-  final proposal:Void->std.Result<RecipeDocument, String>;
+  final proposal:() -> std.Result<RecipeDocument, String>;
 }
 
 /** Relative motion from a placement edit in recipe coordinates (world millimetres). */

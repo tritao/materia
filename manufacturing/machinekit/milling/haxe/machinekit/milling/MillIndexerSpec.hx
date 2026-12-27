@@ -17,16 +17,21 @@ class MillIndexerSpec {
   /** Reads its own fields from `values`, which may be a member's full recipe inputs. */
   public function new(?values:ComponentValues) {
     var own = new ComponentValues();
-    if (values != null) for (parameter in parameters()) {
-      var value = values.get(parameter.name);
-      if (value != null) own.set(parameter.name, value);
+    if (values != null) {
+      for (parameter in parameters()) {
+        var value = values.get(parameter.name);
+        if (value != null) own.set(parameter.name, value);
+      }
     }
     data = P.resolve(parameters(), own);
-    for (row in all()) if (!Math.isFinite(row.value) || row.value <= 0 || row.reason.trim() == "")
-      throw 'Invalid indexer value ${row.name}';
+    for (row in all()) {
+      if (!Math.isFinite(row.value) || row.value <= 0 || row.reason.trim() == "")
+        throw 'Invalid indexer value ${row.name}';
+    }
     if (number("housingRadius") >= number("centreHeight") || number("faceDiameter") / 2 >= number("centreHeight")
-      || number("chuckDiameter") / 2 >= number("centreHeight") || number("bore") >= number("faceDiameter"))
+      || number("chuckDiameter") / 2 >= number("centreHeight") || number("bore") >= number("faceDiameter")) {
       throw "Indexer housing, faceplate and chuck must clear the mounting face and keep a through bore";
+    }
   }
 
   public function number(name:String):Float return data.number(name);
@@ -81,7 +86,7 @@ class MillIndexerSpec {
   }
 
   /** A 180-class NC rotary (Lyndex-Nikken CNCZ180 class). The catalogue PDFs could not be retrieved, so the published
-	 * values come from a used-unit listing and every outline value is assumed until a vendor drawing replaces it. */
+   * values come from a used-unit listing and every outline value is assumed until a vendor drawing replaces it. */
   public static function defaults():Array<MillIndexerField> {
     var listing =
       "Lyndex-Nikken CNCZ180 class, published in a used-unit listing (equipt.com 170737); confirm on the vendor drawing.";

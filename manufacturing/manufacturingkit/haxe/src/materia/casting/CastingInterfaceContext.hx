@@ -38,14 +38,16 @@ class CastingInterfaceContexts {
       inserts: [],
       relationships: [],
       sources: [],
-      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(fjRaw == null
-        ? std.json.JsonValue.Null : fjRaw),
-      jointSources: FoundationJointSources.FoundationJointSourceCodec.snapshot(jsRaw == null
-        ? std.json.JsonValue.Null : jsRaw)
+      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(fjRaw ?? std.json.JsonValue.Null),
+      jointSources: FoundationJointSources.FoundationJointSourceCodec.snapshot(jsRaw ?? std.json.JsonValue.Null)
     };
     FoundationJointAnalysis.validate(result.jointSources, result.foundationJoints);
-    for (instance in result.foundationJoints) if (instance.joint.lowerBody != body
-      && instance.joint.upperBody != body) throw "Foundation joint does not concern this casting: " + instance.id;
+    for (instance in result.foundationJoints) {
+      if (instance.joint.lowerBody != body
+        && instance.joint.upperBody != body) {
+        throw "Foundation joint does not concern this casting: " + instance.id;
+      }
+    }
     var ids:Map<String, Bool> = [], members:Map<String, Bool> = [body => true];
     for (rowValue in bounded(obj, "inserts")) {
       var row = CastingRecordCodec.requireObject(rowValue, "interface context insert");
@@ -77,16 +79,17 @@ class CastingInterfaceContexts {
       if (ids.exists(id)) throw "Duplicate interface relationship occurrence: " + id;
       ids.set(id, true);
       var relRaw = CastingRecordCodec.jsonField(row, "relationship");
-      var relationship = InterfaceRelationships.snapshot(std.json.JsonValue
-        .List([relRaw == null ? std.json.JsonValue.Null : relRaw]))[0],
+      var relationship =
+        InterfaceRelationships.snapshot(std.json.JsonValue.List([relRaw ?? std.json.JsonValue.Null]))[0],
         local = false;
       for (reference in relationship.members) {
         var key = InterfaceRelationships.memberKey(reference), source = sourceKeys.get(key);
         if (source == null) throw "Missing interface context source: " + id + ": " + key;
         used.set(key, true);
         if (source is Precision(member, requirement, _)) {
-          if (requirement.relationshipIds.indexOf(relationship.id)
-            < 0) throw "Context source omits participating relationship: " + id + ": " + key;
+          if (!requirement.relationshipIds.contains(relationship.id)) {
+            throw "Context source omits participating relationship: " + id + ": " + key;
+          }
           if (members.exists(member)) local = true;
         }
       }
@@ -94,19 +97,29 @@ class CastingInterfaceContexts {
       result.relationships.push({id: id, relationship: relationship});
     }
     result.relationships.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    for (source in result.sources) switch source {
-      case Precision(member, requirement, _):
-        if (members.exists(member)) {
-          for (id in requirement.relationshipIds) {
-            var found = false;
-            for (instance in result.relationships) if (instance.relationship.id
-              == id) for (reference in instance.relationship.members) if (InterfaceRelationships.memberKey(reference)
-              == sourceKey(source)) found = true;
-            if (!found) throw "Missing casting relationship occurrence: " + member + "/" + requirement.id + ": " + id;
-          }
-        } else if (!used.exists(sourceKey(source))) throw "Unused external interface context source";
-      case Axis(_, _, _):
-        if (!used.exists(sourceKey(source))) throw "Unused interface context machine axis";
+    for (source in result.sources) {
+      switch source {
+        case Precision(member, requirement, _):
+          if (members.exists(member)) {
+            for (id in requirement.relationshipIds) {
+              var found = false;
+              for (instance in result.relationships) {
+                if (instance.relationship.id
+                  == id) {
+                  for (reference in instance.relationship.members) {
+                    if (InterfaceRelationships.memberKey(reference)
+                      == sourceKey(source)) {
+                      found = true;
+                    }
+                  }
+                }
+              }
+              if (!found) throw "Missing casting relationship occurrence: " + member + "/" + requirement.id + ": " + id;
+            }
+          } else if (!used.exists(sourceKey(source))) throw "Unused external interface context source";
+        case Axis(_, _, _):
+          if (!used.exists(sourceKey(source))) throw "Unused interface context machine axis";
+      }
     }
     return result;
   }
@@ -162,8 +175,7 @@ class CastingInterfaceContexts {
         CastingRecordCodec.referencePath(member);
         var reqRaw = CastingRecordCodec.jsonField(obj, "requirement");
         Precision(member,
-          InterfaceRequirements.snapshot(std.json.JsonValue
-          .List([reqRaw == null ? std.json.JsonValue.Null : reqRaw]))[0],
+          InterfaceRequirements.snapshot(std.json.JsonValue.List([reqRaw ?? std.json.JsonValue.Null]))[0],
           CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "pose")));
       case "axis":
         CastingRecordCodec.jsonFields(obj, ["kind", "joint", "frame", "direction"]);
@@ -175,7 +187,9 @@ class CastingInterfaceContexts {
           CastingRecordCodec.jsonNumber(d, "y"),
           CastingRecordCodec.jsonNumber(d, "z"));
         if (Math.abs(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z - 1)
-          > 1e-8) throw "Interface context machine axis must be unit length";
+          > 1e-8) {
+          throw "Interface context machine axis must be unit length";
+        }
         Axis(joint, CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "frame")), direction);
       default:
         throw "Unknown interface context source kind";

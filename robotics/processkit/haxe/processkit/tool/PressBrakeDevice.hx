@@ -51,11 +51,12 @@ class PressBrakeFeedback {
 
 /** Works the press through its declared cabinet wires, never through ram actuator commands. */
 class PressBrakeDevice {
-  final input:String->Null<EventValue>;
-  final output:String->EventValue->Void;
+  final input:(String) -> Null<EventValue>;
+  final output:(String, EventValue) -> Void;
   final extraction:Bool;
 
-  public function new(input:String->Null<EventValue>, output:String->EventValue->Void, extraction:Bool = false) {
+  public function new(input:(String) -> Null<EventValue>, output:(String, EventValue) -> Void,
+      extraction:Bool = false) {
     if (input == null || output == null) throw "Press handshake needs wired input and output callbacks";
     this.input = input;
     this.output = output;
@@ -64,7 +65,9 @@ class PressBrakeDevice {
 
   public function feedback():PressBrakeFeedback {
     var code = 0, bits = PressBrakeChannels.alarmCodeBits();
-    for (index in 0...bits.length) if (digital(input, bits[index])) code |= 1 << index;
+    for (index in 0...bits.length) {
+      if (digital(input, bits[index])) code |= 1 << index;
+    }
     if (PressBrakeChannels.alarmFromCode(code) == null) throw "Press handshake has an invalid alarm code";
     var ram = analog(input, PressBrakeChannels.RAM_POSITION_MM);
     var configured = analog(input, PressBrakeChannels.CONFIGURED_STEP);
@@ -98,7 +101,7 @@ class PressBrakeDevice {
   }
 
   /** Samples the robot-owned cabinet image for the press PLC, with the same strict wire types. */
-  public static function requestFromInputs(input:String->Null<EventValue>):PressBrakeRobotRequest {
+  public static function requestFromInputs(input:(String) -> Null<EventValue>):PressBrakeRobotRequest {
     var step = analog(input, PressBrakeChannels.PROGRAM_STEP);
     if (step < 0 || step > 2147483647 || step != Math.floor(step))
       throw "Press handshake has an invalid program step";
@@ -112,7 +115,7 @@ class PressBrakeDevice {
       digital(input, PressBrakeChannels.SAFETY_READY));
   }
 
-  static function digital(input:String->Null<EventValue>, channel:String):Bool {
+  static function digital(input:(String) -> Null<EventValue>, channel:String):Bool {
     return switch input(channel) {
       case Digital(value):
         value;
@@ -121,7 +124,7 @@ class PressBrakeDevice {
     };
   }
 
-  static function analog(input:String->Null<EventValue>, channel:String):Float {
+  static function analog(input:(String) -> Null<EventValue>, channel:String):Float {
     return switch input(channel) {
       case Analog(value):
         if (!Math.isFinite(value)) throw 'Press handshake input "$channel" is not finite';

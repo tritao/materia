@@ -43,22 +43,22 @@ class WeldTrackingMotion {
   public final servo:ServoSession;
   public final tracker:LaserSeamTracker;
   public private(set) var failure:Null<String> = null;
-  final capture:Void->Null<LaserProfileCapture>;
+  final capture:() -> Null<LaserProfileCapture>;
   final indices:ReadonlyArray<Int>;
   var sequence:Int = 0;
   var startedAt:Float = -1;
   var observed:Bool = false;
   var active:Bool = false;
-  public static inline var POSITION_GAIN:Float = 6.0;
-  public static inline var ORIENTATION_GAIN:Float = 4.0;
-  public static inline var MAX_FEEDBACK_SPEED:Float = 0.01;
-  public static inline var MAX_FEEDBACK_ANGULAR_SPEED:Float = 0.5;
-  public static inline var MAX_POSITION_ERROR:Float = 0.01;
-  public static inline var POSITION_TOLERANCE:Float = 0.00005;
-  public static inline var ORIENTATION_TOLERANCE:Float = 0.002;
-  public static inline var COMMAND_LIFETIME:Float = 0.05;
+  public static inline final POSITION_GAIN:Float = 6.0;
+  public static inline final ORIENTATION_GAIN:Float = 4.0;
+  public static inline final MAX_FEEDBACK_SPEED:Float = 0.01;
+  public static inline final MAX_FEEDBACK_ANGULAR_SPEED:Float = 0.5;
+  public static inline final MAX_POSITION_ERROR:Float = 0.01;
+  public static inline final POSITION_TOLERANCE:Float = 0.00005;
+  public static inline final ORIENTATION_TOLERANCE:Float = 0.002;
+  public static inline final COMMAND_LIFETIME:Float = 0.05;
 
-  public function new(servo:ServoSession, tracker:LaserSeamTracker, capture:Void->Null<LaserProfileCapture>) {
+  public function new(servo:ServoSession, tracker:LaserSeamTracker, capture:() -> Null<LaserProfileCapture>) {
     if (servo == null || tracker == null || capture == null)
       throw "Tracking motion needs a servo owner and measured capture source";
     this.servo = servo;
@@ -108,15 +108,19 @@ class WeldTrackingMotion {
   public function atRest():Bool {
     var snapshot = servo.robot.snapshot();
     if (snapshot.trajectoryActive || snapshot.trajectoryQueueDepth > 0
-      || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) return false;
-    for (index in indices) if (Math.abs(snapshot.velocities.get(index)) > 1e-4) return false;
+      || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) {
+      return false;
+    }
+    for (index in indices) {
+      if (Math.abs(snapshot.velocities.get(index)) > 1e-4) return false;
+    }
     return true;
   }
 
   /** Zero feed aligns the measured start; deposition supplies the intended
    * feed and full orientation. MotionKit enforces joint velocity/acceleration. */
   public function update(reference:Transform3, tangent:Vec3, faceA:Vec3, faceB:Vec3, linearFeed:Vec3,
-      angularFeed:Vec3, ?jointReference:Vec3, ?plannedReference:Float->WeldTrackingReference,
+      angularFeed:Vec3, ?jointReference:Vec3, ?plannedReference:(Float) -> WeldTrackingReference,
       ?queuedEvents:(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>):Null<WeldTrackingTick> {
     if (failure != null) return null;
     if (!active) throw "Tracking motion has not acquired the arm";
@@ -130,7 +134,7 @@ class WeldTrackingMotion {
         return null;
       }
       tracker.receive(packet, now);
-      var measured = tracker.measure(now, jointReference == null ? reference.translation() : jointReference, tangent,
+      var measured = tracker.measure(now, jointReference ?? reference.translation(), tangent,
         faceA, faceB);
       observed = true;
       var snapshot = servo.robot.snapshot();

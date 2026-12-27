@@ -17,19 +17,19 @@ class CncController {
   /**
     The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never
     interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
-  **/
+   **/
   public private(set) var rotaryJoint:Null<String> = null;
   final hTools:Map<Int, Int> = new Map();
   final dTools:Map<Int, Int> = new Map();
 
-  public function new(?dialect:CncDialect = LinuxCnc,
+  public function new(dialect:CncDialect = LinuxCnc,
       ?toolLibrary:ToolLibrary, ?printer:PrinterSettings, ?hotwire:cnckit.hotwire.HotWireSettings) {
     if (dialect != Printer && printer != null) throw "only a printer controller has printer settings";
     if ((dialect == HotWire) != (hotwire != null)) throw "Hot-wire controller needs explicit wire settings";
     this.dialect = dialect;
-    this.printer = dialect == Printer ? (printer == null ? new PrinterSettings() : printer) : null;
+    this.printer = dialect == Printer ? (printer ?? new PrinterSettings()) : null;
     this.hotwire = hotwire;
-    this.toolLibrary = toolLibrary == null ? new ToolLibrary() : toolLibrary;
+    this.toolLibrary = toolLibrary ?? new ToolLibrary();
     for (code in 54...60) offsets.set(code, [0.0, 0.0, 0.0]);
     homes.set(28, [0.0, 0.0, 0.0]);
     homes.set(30, [0.0, 0.0, 0.0]);
@@ -46,7 +46,9 @@ class CncController {
       case Err(_): null;
     });
     if (number == null
-      || number < 1 || number > 6 || '$number' != id) throw 'CNC controller cannot map setup $id to G54-G59';
+      || number < 1 || number > 6 || '$number' != id) {
+      throw 'CNC controller cannot map setup $id to G54-G59';
+    }
     return switch dialect {
       case LinuxCnc:
         number + 53;
@@ -79,7 +81,9 @@ class CncController {
 
   public function setHomePosition(code:Int, x:Float, y:Float, z:Float):Void {
     if ((code != 28 && code != 30) || !Math.isFinite(x)
-      || !Math.isFinite(y) || !Math.isFinite(z)) throw "CNC home needs G28 or G30 and finite XYZ metres";
+      || !Math.isFinite(y) || !Math.isFinite(z)) {
+      throw "CNC home needs G28 or G30 and finite XYZ metres";
+    }
     homes.set(code, [x, y, z]);
   }
 
@@ -101,19 +105,19 @@ class CncController {
 
   public function toolForH(number:Int):Tool {
     var mapped = hTools.get(number);
-    return toolLibrary.tool(mapped != null ? mapped : number);
+    return toolLibrary.tool(mapped ?? number);
   }
 
   public function toolForD(number:Int):Tool {
     var mapped = dTools.get(number);
-    return toolLibrary.tool(mapped != null ? mapped : number);
+    return toolLibrary.tool(mapped ?? number);
   }
 
   public function setToolLength(h:Int, length:Float):Void {
     var mapped = hTools.get(h);
-    var toolId = mapped != null ? mapped : h;
+    var toolId = mapped ?? h;
     var old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Exception) null;
-    toolLibrary.set(old == null ? new Tool(toolId, length, 0.0) : old.withLength(length));
+    toolLibrary.set(old?.withLength(length) ?? new Tool(toolId, length, 0.0));
   }
 
   public function toolLength(h:Int):Float return toolForH(h).length;

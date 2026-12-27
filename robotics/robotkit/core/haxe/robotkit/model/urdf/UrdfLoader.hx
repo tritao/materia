@@ -83,7 +83,9 @@ private class UrdfXmlParser {
         skipSpace();
         if (!cursor.skip(">".code)) throw 'Expected ">" closing </$name>';
         if (closingTag != null
-          && name != closingTag) throw 'Mismatched XML closing tag </$name>, expected </$closingTag>';
+          && name != closingTag) {
+          throw 'Mismatched XML closing tag </$name>, expected </$closingTag>';
+        }
         return;
       } else {
         cursor.advance();
@@ -164,7 +166,9 @@ private class UrdfXmlParser {
                   case Err(_): null;
                 });
                 code != null ? String.fromCharCode(code) : null;
-              } else null;
+              } else {
+                null;
+              }
           };
           if (decoded != null) {
             out.append(decoded);
@@ -206,7 +210,7 @@ class UrdfImport {
  */
 class UrdfLoader {
   /** Mass given to a link without an `inertial`, which the runtime requires to be positive. */
-  public static inline var PLACEHOLDER_MASS = 1e-3;
+  public static inline final PLACEHOLDER_MASS = 1e-3;
 
   public static function load(source:String):UrdfImport {
     var document = UrdfElement.parse(source);
@@ -301,7 +305,9 @@ class UrdfLoader {
           limits.upper = number(limit, "upper", 0.0);
         }
       } else if (jointType == JointType.Revolute
-        || jointType == JointType.Prismatic) throw 'URDF joint $jointName needs <limit>';
+        || jointType == JointType.Prismatic) {
+        throw 'URDF joint $jointName needs <limit>';
+      }
       joint.limits = limits;
       var dynamics = child(element, "dynamics");
       if (dynamics != null) {
@@ -309,12 +315,14 @@ class UrdfLoader {
         joint.frictionLoss = Math.abs(number(dynamics, "friction", 0.0));
       }
       var mimic = child(element, "mimic");
-      if (mimic != null) mimics.push({
-        follower: jointName,
-        leader: required(mimic, "joint"),
-        ratio: number(mimic, "multiplier", 1.0),
-        offset: number(mimic, "offset", 0.0)
-      });
+      if (mimic != null) {
+        mimics.push({
+          follower: jointName,
+          leader: required(mimic, "joint"),
+          ratio: number(mimic, "multiplier", 1.0),
+          offset: number(mimic, "offset", 0.0)
+        });
+      }
     }
     for (mimic in mimics) {
       var leader = joints.get(mimic.leader), follower = joints.get(mimic.follower);
@@ -381,10 +389,14 @@ class UrdfLoader {
     // Inertia is given in the inertial frame; the model keeps it in link axes: R I R^T.
     var r = rotationMatrix(origin.rotation);
     var result = [for (_ in 0...9) 0.0];
-    for (row in 0...3) for (column in 0...3) {
-      var sum = 0.0;
-      for (a in 0...3) for (b in 0...3) sum += r[row * 3 + a] * local[a * 3 + b] * r[column * 3 + b];
-      result[row * 3 + column] = sum;
+    for (row in 0...3) {
+      for (column in 0...3) {
+        var sum = 0.0;
+        for (a in 0...3) {
+          for (b in 0...3) sum += r[row * 3 + a] * local[a * 3 + b] * r[column * 3 + b];
+        }
+        result[row * 3 + column] = sum;
+      }
     }
     link.inertiaTensor = result;
   }
@@ -416,7 +428,7 @@ class UrdfLoader {
   static function meshFile(element:UrdfElement):Null<String> {
     var geometry = child(element, "geometry");
     var mesh = geometry == null ? null : child(geometry, "mesh");
-    return mesh == null ? null : mesh.get("filename");
+    return mesh?.get("filename");
   }
 
   static function readOrigin(element:UrdfElement):{position:Array<Float>, rotation:Array<Float>} {

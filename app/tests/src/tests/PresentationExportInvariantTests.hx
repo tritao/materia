@@ -59,10 +59,12 @@ class PresentationExportInvariantTests {
           "Complete exported STEP bytes are identical across presentation changes");
         check(exportBom() == bom, "Complete exported BOM bytes are identical across presentation changes");
       }
-      for (view in controller.record.views) for (amount in [0.0, 1.0]) {
-        viewport.selectPresentationView(view.id);
-        viewport.setPresentationExplode(amount);
-        unchanged();
+      for (view in controller.record.views) {
+        for (amount in [0.0, 1.0]) {
+          viewport.selectPresentationView(view.id);
+          viewport.setPresentationExplode(amount);
+          unchanged();
+        }
       }
       for (procedure in controller.record.procedures) {
         viewport.selectPresentationProcedure(procedure.id);

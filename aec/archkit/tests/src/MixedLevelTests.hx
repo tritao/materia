@@ -37,7 +37,7 @@ function standalone(plan:Plan):Wall
 function configured(plan:Plan, settings:String):Result<Plan, String> {
   final source = plan.binding.document.source;
   final afterTen = source.splitOnce("#10");
-  final afterBrace = afterTen == null ? null : afterTen.after.splitOnce("{");
+  final afterBrace = afterTen?.after?.splitOnce("{");
   Expect.that(afterTen != null && afterBrace != null);
   return Plan.load((afterTen?.before ?? "") + "#10" + (afterBrace?.before ?? "") + "{\n" + settings + "\n"
     + (afterBrace?.after ?? ""));
@@ -127,7 +127,7 @@ function configured(plan:Plan, settings:String):Result<Plan, String> {
   final source = plan.binding.document.source;
   final marker = '#${wall.id} ';
   final afterWall = source.splitOnce(marker);
-  final afterBrace = afterWall == null ? null : afterWall.after.splitOnce("{");
+  final afterBrace = afterWall?.after?.splitOnce("{");
   Expect.that(afterWall != null && afterBrace != null);
   final run = '\n baseRun "Units" #run1 { along = 1m count = 2 side = "positive" }\n';
   final kitchen = Plan.load((afterWall?.before ?? "") + marker + (afterBrace?.before ?? "") + "{" + run

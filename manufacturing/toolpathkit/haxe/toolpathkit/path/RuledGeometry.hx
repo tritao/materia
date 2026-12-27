@@ -12,7 +12,7 @@ typedef StationPoints = {
 /**
   Exact queries in the wire frame's local coordinates. A side is a planar
   Line or Arc. A stationary Line permits a pivot; both sides cannot stop.
-**/
+ **/
 class RuledGeometry {
   public static function sides(geometry:PathGeometry):{a:PathGeometry, b:PathGeometry} return switch geometry {
     case Ruled(a, b):
@@ -33,8 +33,9 @@ class RuledGeometry {
         if (!Math.isFinite(radius) || radius <= 0 || !Math.isFinite(start) || !Math.isFinite(sweep) || sweep == 0)
           throw "Wire side needs a finite positive radius and nonzero sweep";
         if (!Math.isFinite(start + sweep) || !Math.isFinite(center.x + radius) || !Math.isFinite(center.x - radius)
-          || !Math.isFinite(center.y + radius) || !Math.isFinite(center.y - radius))
+          || !Math.isFinite(center.y + radius) || !Math.isFinite(center.y - radius)) {
           throw "Wire arc coordinates and angles must remain finite";
+        }
         radius * Math.abs(sweep);
       case _:
         throw "Wire sides must be local XY lines or arcs, without nested ruled paths";

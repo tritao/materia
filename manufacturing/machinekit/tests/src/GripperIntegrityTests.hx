@@ -37,12 +37,15 @@ class GripperIntegrityTests {
 
   static function checkTool(tool:ArmTool, label:String):Void {
     var effector = tool.build(new RobotFlange(50));
-    for (entry in effector.components()) if ((entry.component is ParallelGripperJaw))
-      for (detail in [ComponentDetail.Envelope, ComponentDetail.Preview]) {
-      var part = entry.component.geometry(detail);
-      defer part.close();
-      if (!part.valid() || part.solidCount() != 1)
-        throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
+    for (entry in effector.components()) {
+      if ((entry.component is ParallelGripperJaw)) {
+        for (detail in [ComponentDetail.Envelope, ComponentDetail.Preview]) {
+          var part = entry.component.geometry(detail);
+          defer part.close();
+          if (!part.valid() || part.solidCount() != 1)
+            throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
+        }
+      }
     }
     var supplied = new MachineAssembly();
     supplied.include("tool", effector);
@@ -70,36 +73,44 @@ class GripperIntegrityTests {
         }
       });
       if (maxX - minX > dual.envelopeWidthMm + 1e-5 || maxY - minY
-        > dual.envelopeDepthMm + 1e-5) throw '$label: installed geometry exceeds the advertised tool envelope';
+        > dual.envelopeDepthMm + 1e-5) {
+        throw '$label: installed geometry exceeds the advertised tool envelope';
+      }
     }
     println('$label: ${report.statesChecked} integrity states passed');
   }
 
   static function checkPorts(effector:EndEffector, label:String):Void {
     var poses = effector.solvedPoses();
-    for (entry in effector.components()) if ((entry.component is RoutedHose)) {
-      var hose = cast(entry.component, RoutedHose);
-      var dual = entry.id.startsWith("airHosevalve");
-      var valve = dual ? (entry.id.indexOf("valveA") >= 0 ? "valveA" : "valveB") : "valve";
-      var gripper = dual ? (valve == "valveA" ? "gripperA" : "gripperB") : "gripper";
-      var outlet = entry.id.substr(entry.id.length - 1);
-      for (atEnd in [false, true]) {
-        var index = atEnd ? hose.route.length - 1 : 0;
-        var point = hose.route[index], neighbour = hose.route[atEnd ? index - 1 : index + 1];
-        var hosePose = poses.get(entry.id);
-        if (hosePose == null) throw 'Missing pose for ${entry.id}';
-        var world = AssemblyFrames.transformPoint(hosePose, point.x, point.y, point.z);
-        var member = atEnd ? gripper + "/cylinder" : valve;
-        var memberPose = poses.get(member);
-        if (memberPose == null) throw 'Missing pose for $member';
-        var port = AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(member, "port" + outlet));
-        if (new Vector(world.x - port.x,
-          world.y - port.y, world.z - port.z).length() > 1e-6) throw '$label: ${entry.id} misses its port';
-        var tangent = neighbour.subtract(point).normalized();
-        var direction = AssemblyFrames.transformVector(hosePose, tangent.x, tangent.y, tangent.z);
-        var normal = AssemblyFrames.transformVector(port, 0, 1, 0);
-        if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z
-          < 0.999999) throw '$label: ${entry.id} enters its port obliquely';
+    for (entry in effector.components()) {
+      if ((entry.component is RoutedHose)) {
+        var hose = cast(entry.component, RoutedHose);
+        var dual = entry.id.startsWith("airHosevalve");
+        var valve = dual ? (entry.id.contains("valveA") ? "valveA" : "valveB") : "valve";
+        var gripper = dual ? (valve == "valveA" ? "gripperA" : "gripperB") : "gripper";
+        var outlet = entry.id.substr(entry.id.length - 1);
+        for (atEnd in [false, true]) {
+          var index = atEnd ? hose.route.length - 1 : 0;
+          var point = hose.route[index], neighbour = hose.route[atEnd ? index - 1 : index + 1];
+          var hosePose = poses.get(entry.id);
+          if (hosePose == null) throw 'Missing pose for ${entry.id}';
+          var world = AssemblyFrames.transformPoint(hosePose, point.x, point.y, point.z);
+          var member = atEnd ? gripper + "/cylinder" : valve;
+          var memberPose = poses.get(member);
+          if (memberPose == null) throw 'Missing pose for $member';
+          var port = AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(member, "port" + outlet));
+          if (new Vector(world.x - port.x,
+            world.y - port.y, world.z - port.z).length() > 1e-6) {
+            throw '$label: ${entry.id} misses its port';
+          }
+          var tangent = neighbour.subtract(point).normalized();
+          var direction = AssemblyFrames.transformVector(hosePose, tangent.x, tangent.y, tangent.z);
+          var normal = AssemblyFrames.transformVector(port, 0, 1, 0);
+          if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z
+            < 0.999999) {
+            throw '$label: ${entry.id} enters its port obliquely';
+          }
+        }
       }
     }
   }

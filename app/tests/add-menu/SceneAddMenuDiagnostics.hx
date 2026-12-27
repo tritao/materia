@@ -26,12 +26,16 @@ class SceneAddMenuDiagnostics {
     return node.semantics != null && node.semantics.role == AccessibilityRole.MenuItem;
   static function hasMenuItem(node:RenderNode):Bool {
     if (isMenuItem(node)) return true;
-    for (child in node.children) if (hasMenuItem(child)) return true;
+    for (child in node.children) {
+      if (hasMenuItem(child)) return true;
+    }
     return false;
   }
   static function hasSemantics(node:RenderNode):Bool {
     if (node.semantics != null) return true;
-    for (child in node.children) if (hasSemantics(child)) return true;
+    for (child in node.children) {
+      if (hasSemantics(child)) return true;
+    }
     return false;
   }
   static function menuCount(root:RenderNode):Int {
@@ -44,7 +48,7 @@ class SceneAddMenuDiagnostics {
   /** Capture the real popup in an isolated temporary workspace, in either theme. */
   static function capture():Int {
     var options = new haxeon.ui.host.UiHostOptions();
-    var dark = std.process.Environment.arguments().indexOf("--dark") >= 0;
+    var dark = std.process.Environment.arguments().contains("--dark");
     var output = "/tmp/materia-add-menu-" + (dark ? "dark-" : "light-") + std.process.Environment.id();
     std.fs.Files.createDirectory(output).unwrap();
     options.title = "Materia Add menu capture " + std.process.Environment.id();
@@ -68,10 +72,12 @@ class SceneAddMenuDiagnostics {
         }
         var screenshot = output + "/frame.png";
         if (!new std.process.Command("import").args(["-window", options.title, screenshot]).status().unwrap()
-          .succeeded()) throw "Menu screenshot failed";
+          .succeeded()) {
+          throw "Menu screenshot failed";
+        }
         println("Menu screenshot: " + screenshot);
         var context = host;
-        if (context != null) context.requestClose();
+        context?.requestClose();
         return;
       }
       var trigger = findAdd(root);
@@ -95,13 +101,15 @@ class SceneAddMenuDiagnostics {
     return 0;
   }
   public static function main():Int {
-    if (std.process.Environment.arguments().indexOf("--capture-menu") >= 0) return capture();
+    if (std.process.Environment.arguments().contains("--capture-menu")) return capture();
     var runtime = Runtime.start();
     var rootDir = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(rootDir + "/app/src/Main.hx").isOk()) rootDir =
-      ({var _p = std.fs.Path.of(rootDir).parent();
-    _p == null ? "" : _p.toString();
-    });
+    while (!std.fs.Files.metadata(rootDir + "/app/src/Main.hx").isOk()) {
+      rootDir =
+        ({var _p = std.fs.Path.of(rootDir).parent();
+      _p?.toString() ?? "";
+      });
+    }
     var fonts = FontCollection.create();
     fonts.add(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf");
     var output = "/tmp/materia-add-menu-" + std.process.Environment.id();
@@ -129,7 +137,7 @@ class SceneAddMenuDiagnostics {
           }
           var before = editor.hierarchyAddVisible;
           var path = editor.ui.events.hitTestPath(x, y);
-          var hits = [for (node in path) node.semantics == null ? node.styleType : node.semantics.label];
+          var hits = [for (node in path) node.semantics?.label ?? node.styleType];
           var t0 = std.time.Clock.unixTime();
           editor.ui.pointerDown(x, y, 0);
           var t1 = std.time.Clock.unixTime();
@@ -151,7 +159,7 @@ class SceneAddMenuDiagnostics {
             before: before,
             after: editor.hierarchyAddVisible,
             menuCount: menuCount(root),
-            reused: metrics == null ? false : metrics.reusedSubmission,
+            reused: metrics?.reusedSubmission ?? false,
             downMs: (t1 - t0) * 1000,
             intermediateFrameMs: (t2 - t1) * 1000,
             upMs: (t3 - t2) * 1000,
@@ -165,8 +173,9 @@ class SceneAddMenuDiagnostics {
               var labels:Array<String> = [];
               root.walk(node -> {
                 if (node.semantics != null
-                  && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem)
+                  && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem) {
                   labels.push(Present.of(node.semantics.label));
+                }
               });
               var expected = [
                 "Rectangle",
@@ -184,7 +193,7 @@ class SceneAddMenuDiagnostics {
               root.walk(node -> {
                 var parent = node.parent;
                 if (parent != null && !hasSemantics(node) && node.children.length == 1
-                  && parent.children.filter(hasMenuItem).length > 0) {
+                  && parent.children.any(hasMenuItem)) {
                   dividers++;
                   var line = node.children[0];
                   if (line.resolved == null || line.globalBounds().width < 100) throw "Menu divider collapsed";
@@ -195,7 +204,9 @@ class SceneAddMenuDiagnostics {
             if (!editor.hierarchyAddVisible) {
               var closedHit = editor.ui.events.hitTestPath(x, y);
               var reachesAdd = false;
-              for (node in closedHit) if (isAdd(node)) reachesAdd = true;
+              for (node in closedHit) {
+                if (isAdd(node)) reachesAdd = true;
+              }
               if (!reachesAdd) throw 'Dismissed menu still intercepts Add at ${size[0]} / $mode / $index';
             }
           }

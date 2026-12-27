@@ -136,9 +136,9 @@ class AecDeliveryPanel {
 
     // Setbacks & inter-building clearances
     final setbacks = check.site.setbackChecks;
-    final setbacksOk = setbacks.filter(c -> c.compliant()).length;
+    final setbacksOk = setbacks.count(c -> c.compliant());
     final conflicts = check.site.buildingConflicts;
-    final conflictCount = conflicts.filter(c -> c.hasConflict()).length;
+    final conflictCount = conflicts.count(c -> c.hasConflict());
     rows.push(new Keyed("site-clearances",
       new Text('Setbacks · $setbacksOk/${setbacks.length} compliant · Inter-building clearances · '
       + (conflictCount == 0 ? '${conflicts.length} pairs clear' : '$conflictCount conflict(s)'),
@@ -147,7 +147,7 @@ class AecDeliveryPanel {
     // Truck access corridors
     if (check.accessChecks.length > 0) {
       rows.push(new Keyed("site-access-div", divider(tokens)));
-      final accessPassed = check.accessChecks.filter(c -> c.compliant()).length;
+      final accessPassed = check.accessChecks.count(c -> c.compliant());
       rows.push(new Keyed("site-access-header", new Row([
         new Keyed("heading", new Text("Truck Access Corridors", null, tokens.textPrimary)),
         new Keyed("badge", badge('$accessPassed/${check.accessChecks.length} clear',
@@ -233,14 +233,25 @@ class AecDeliveryPanel {
     final ruleLower = result.rule.toLowerCase();
     function findDoor():Null<String> {
       for (level in plan.levels) {
-        for (wall in level.walls) for (o in wall.openings) if (o.label == subject) return editor.resolveBlockId(o.id);
-        for (poly in level.polygons) for (part in poly.parts) for (o in part.openings)
-          if (o.label == subject) return editor.resolveBlockId(o.id);
+        for (wall in level.walls) {
+          for (o in wall.openings) {
+            if (o.label == subject) return editor.resolveBlockId(o.id);
+          }
+        }
+        for (poly in level.polygons) {
+          for (part in poly.parts) {
+            for (o in part.openings) {
+              if (o.label == subject) return editor.resolveBlockId(o.id);
+            }
+          }
+        }
       }
       return null;
     }
     function findBox():Null<String> {
-      for (box in plan.building.serviceBoxes) if (box.label == subject) return editor.resolveBlockId(box.id);
+      for (box in plan.building.serviceBoxes) {
+        if (box.label == subject) return editor.resolveBlockId(box.id);
+      }
       return null;
     }
     function findCircuit():Null<String> {
@@ -254,8 +265,11 @@ class AecDeliveryPanel {
       return null;
     }
     function findSpace():Null<String> {
-      for (level in plan.levels) for (space in level.spaces)
-        if (space.label == subject || plan.roomLabel(level, space) == subject) return editor.resolveBlockId(space.id);
+      for (level in plan.levels) {
+        for (space in level.spaces) {
+          if (space.label == subject || plan.roomLabel(level, space) == subject) return editor.resolveBlockId(space.id);
+        }
+      }
       return null;
     }
     if (ruleLower.contains("porta")) return findDoor() ?? findSpace() ?? editor.resolveBlockId(subject);
@@ -304,8 +318,10 @@ class AecDeliveryPanel {
       for (item in report.entries) {
         if (item.status == Clean) continue;
         final id = resolveKitPinBlockId(editor, item.id);
-        if (id != null) links.push(new DeliverySourceLink("kit-lock", id,
-          '${item.id} (${item.componentId}): ${item.message}'));
+        if (id != null) {
+          links.push(new DeliverySourceLink("kit-lock", id,
+            '${item.id} (${item.componentId}): ${item.message}'));
+        }
       }
     } else {
       for (pin in state.kitPins) {

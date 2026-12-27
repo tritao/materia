@@ -54,7 +54,7 @@ class FoamJobTests {
     return new FoamJob(setup(length, fixtures), {a: p(-0.3, -0.45, 0), b: p(-0.3, -0.45, length)},
       new FoamCutSettings(0.01, 30, 0.0004, 2, kerf, kerf, 0.01, 0.00005));
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -67,27 +67,29 @@ class FoamJobTests {
     var cold = 0;
     var preheats = 0;
     var contours:Array<PathGeometry> = [];
-    for (op in program.ops) switch op {
-      case Heat(_, Power(watts), wait, _):
-        powered = watts > 0;
-        if (wait) {
-          check(powered, "only positive power waits");
-          waiting++;
-        }
-      case Move(kind, geometry, feed, _, source):
-        check(source.operationId == "cam:0", "all phases retain operation provenance");
-        if (kind == MoveKind.Cut) {
-          check(powered && feed > 0, "every cut is powered and fed");
-          contours.push(geometry);
-        } else {
-          cold++;
-          check(!powered, "every rapid is cold");
-        }
-      case End(_): check(!powered, "the program ends with wire power off");
-      case Dwell(seconds, _):
-        check(powered && seconds == 2, "sensorless preheat is explicit and powered");
-        preheats++;
-      case _: throw "Foam job emitted an unrelated operation";
+    for (op in program.ops) {
+      switch op {
+        case Heat(_, Power(watts), wait, _):
+          powered = watts > 0;
+          if (wait) {
+            check(powered, "only positive power waits");
+            waiting++;
+          }
+        case Move(kind, geometry, feed, _, source):
+          check(source.operationId == "cam:0", "all phases retain operation provenance");
+          if (kind == MoveKind.Cut) {
+            check(powered && feed > 0, "every cut is powered and fed");
+            contours.push(geometry);
+          } else {
+            cold++;
+            check(!powered, "every rapid is cold");
+          }
+        case End(_): check(!powered, "the program ends with wire power off");
+        case Dwell(seconds, _):
+          check(powered && seconds == 2, "sensorless preheat is explicit and powered");
+          preheats++;
+        case _: throw "Foam job emitted an unrelated operation";
+      }
     }
     check(waiting == 1 && preheats == 1 && cold >= 3,
       "voltage settling and timed preheat separate cold approach from cutting");
@@ -102,12 +104,14 @@ class FoamJobTests {
     if (lowered == null) throw "CAM wire program did not lower";
     var waits = 0;
     var paths = 0;
-    for (op in lowered.ops) switch op {
-      case WaitInput(_, _, _):
-        waits++;
-      case FollowPath(_, _, _, _):
-        paths++;
-      case _:
+    for (op in lowered.ops) {
+      switch op {
+        case WaitInput(_, _, _):
+          waits++;
+        case FollowPath(_, _, _, _):
+          paths++;
+        case _:
+      }
     }
     check(waits == 1 && paths >= 2, "wire CAM lowers to a real heater barrier and paired motion paths");
     compile(lowered, geometry);
@@ -116,8 +120,10 @@ class FoamJobTests {
 
   static function compile(program:MotionProgram, geometry:WireKinematics):Void {
     var start:Null<Transform3> = null;
-    for (op in program.ops) if (op is FollowPath(path, _, _, _)) {
-      if (start == null) start = path.primitives[0].startWaypoint().pose;
+    for (op in program.ops) {
+      if (op is FollowPath(path, _, _, _)) {
+        if (start == null) start = path.primitives[0].startWaypoint().pose;
+      }
     }
     if (start == null) throw "CAM program has no motion start";
     var q = geometry.solvePose(start, [0.0, 0, 0, 0], new IkTolerance(1e-6, 0.001), OrientationPolicy.FreeAboutTool);
@@ -139,9 +145,11 @@ class FoamJobTests {
       StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6), new ToppraPathTiming(), 0.005, 0.1, 0.00005, 0.001);
     var compiled = compiler.compile(program, q, Int64.ofInt(500));
     var plans = 0;
-    for (block in compiled.blocks) for (plan in block.plans) {
-      plans++;
-      check(plan.jointCount == 4 && plan.durationSeconds > 0, "CAM produces certified four-axis native plans");
+    for (block in compiled.blocks) {
+      for (plan in block.plans) {
+        plans++;
+        check(plan.jointCount == 4 && plan.durationSeconds > 0, "CAM produces certified four-axis native plans");
+      }
     }
     check(plans >= 3, "approach, heated contour and retraction all reach the planner");
     compiled.dispose();
@@ -228,14 +236,16 @@ class FoamJobTests {
     ]), "second").finish();
     var waits = 0;
     var ids = new Map<String, Bool>();
-    for (op in repeated.ops) switch op {
-      case Heat(_, Power(watts), wait, _):
-        if (wait) {
-          check(watts > 0, "each operation waits for positive power");
-          waits++;
-        }
-      case Move(_, _, _, _, source): if (source.operationId != null) ids.set(source.operationId, true);
-      case _:
+    for (op in repeated.ops) {
+      switch op {
+        case Heat(_, Power(watts), wait, _):
+          if (wait) {
+            check(watts > 0, "each operation waits for positive power");
+            waits++;
+          }
+        case Move(_, _, _, _, source): if (source.operationId != null) ids.set(source.operationId, true);
+        case _:
+      }
     }
     check(waits == 2 && ids.exists("cam:0") && ids.exists("cam:1"),
       "sequential profile jobs keep distinct heat barriers and provenance");

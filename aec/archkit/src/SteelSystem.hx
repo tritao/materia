@@ -27,7 +27,7 @@ class SteelSystem {
   }
 
   public function validate(assembly:Assembly, ?framing:FramingExtension):Result<Void, String>
-    return framing == null ? Ok() : framing.validateSteelSystem(assembly, profile, track, spacing);
+    return framing?.validateSteelSystem(assembly, profile, track, spacing) ?? Ok();
 
   public function inherit(w:Wall, block:Null<Block>):Wall {
     function own(name:String):Bool return block != null && (block.field(name) != null || block.inherited(name) != null);

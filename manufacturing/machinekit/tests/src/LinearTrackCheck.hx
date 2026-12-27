@@ -97,13 +97,16 @@ class LinearTrackCheck {
     var posed = new PosedParts();
     defer posed.close();
     var fixed = ["frameLeft", "frameRight", "frameEnd0", "frameEnd1", "rackSupport", "powerSupply", "driver"];
-    for (member in track.components()) if (member.id != "rackSupport")
-      check(posed.overlap(track.component("rackSupport"),
-      state.worldPose("rackSupport"),
-      member.component,
-      state.worldPose(member.id),
-      ComponentDetail.Preview) < 1e-5,
-      'real rack support clears ${member.id}, including fixed same-motion parts');
+    for (member in track.components()) {
+      if (member.id != "rackSupport") {
+        check(posed.overlap(track.component("rackSupport"),
+          state.worldPose("rackSupport"),
+          member.component,
+          state.worldPose(member.id),
+          ComponentDetail.Preview) < 1e-5,
+          'real rack support clears ${member.id}, including fixed same-motion parts');
+      }
+    }
     var moving = [
       "carriage",
       "armMount",
@@ -118,12 +121,16 @@ class LinearTrackCheck {
       state.setJoint("track", coordinate);
       near(state.worldPose("carriage").x, coordinate, "carriage reaches both travel ends");
       near(state.joint("pinion-turn"), coordinate / 20, "pinion follows each travel end");
-      for (movingId in moving) for (fixedId in fixed) check(posed.overlap(track.component(movingId),
-        state.worldPose(movingId),
-        track.component(fixedId),
-        state.worldPose(fixedId),
-        ComponentDetail.Preview) < 1e-5,
-        '$movingId clears $fixedId at $coordinate mm');
+      for (movingId in moving) {
+        for (fixedId in fixed) {
+          check(posed.overlap(track.component(movingId),
+            state.worldPose(movingId),
+            track.component(fixedId),
+            state.worldPose(fixedId),
+            ComponentDetail.Preview) < 1e-5,
+            '$movingId clears $fixedId at $coordinate mm');
+        }
+      }
     }
   }
 

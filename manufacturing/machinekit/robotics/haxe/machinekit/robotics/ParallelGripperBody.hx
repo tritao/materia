@@ -103,9 +103,9 @@ class ParallelGripperBody extends MachineComponent {
     materialSpec());
 
   /** The two carriages slide through the front of the housing. Keep their full
-	 * swept envelope open in both the CAD solid and the collision pieces; one box
-	 * would fill those slots and report the designed jaw motion as a collision.
-	 */
+   * swept envelope open in both the CAD solid and the collision pieces; one box
+   * would fill those slots and report the designed jaw motion as a collision.
+   */
   static function housingCollisionBoxes(spec:ParallelGripperSpec):Array<Array<Float>> {
     var clearance = ParallelGripperSpec.HOUSING_SIDE_CLEARANCE;
     var guideZ = spec.bodyLength - spec.jawHeight;

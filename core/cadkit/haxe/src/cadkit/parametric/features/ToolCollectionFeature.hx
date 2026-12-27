@@ -17,13 +17,17 @@ class ToolCollectionFeature extends Feature {
   public function new(tools:Array<Feature>, labels:Array<String>) {
     super();
     if (tools.length == 0 || tools.length
-      != labels.length) throw new ParametricError("tool collection requires matching nonempty tools and labels");
+      != labels.length) {
+      throw new ParametricError("tool collection requires matching nonempty tools and labels");
+    }
     this.tools = tools.copy();
     this.labels = labels.copy();
     var seen = new Map<String, Bool>();
     for (label in labels) {
       if (label == null || label.trim() == ""
-        || seen.exists(label)) throw new ParametricError("tool collection labels must be unique and nonempty");
+        || seen.exists(label)) {
+        throw new ParametricError("tool collection labels must be unique and nonempty");
+      }
       seen.set(label, true);
     }
   }

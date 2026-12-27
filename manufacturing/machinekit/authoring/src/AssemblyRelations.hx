@@ -45,8 +45,10 @@ class AssemblyRelations {
   internal function new(assembly:RecipeAssembly, entries:Array<AssemblyViewOccurrence>) {
     final rules:Array<AssemblyRelation> = [];
     final joints = new Map<String, RelationJoint>();
-    for (joint in assembly.prismatic) joints.set(joint.mate.id,
-      new RelationJoint(joint.id, AssemblyJointType.Prismatic));
+    for (joint in assembly.prismatic) {
+      joints.set(joint.mate.id,
+        new RelationJoint(joint.id, AssemblyJointType.Prismatic));
+    }
     for (joint in assembly.revolute) joints.set(joint.mate.id, new RelationJoint(joint.id, AssemblyJointType.Revolute));
     for (entry in entries) {
       incoming.set(entry.path, []);
@@ -57,8 +59,10 @@ class AssemblyRelations {
       }
     }
     for (mate in assembly.fixed) rules.push(new AssemblyRelation(mate.id, Fixed, mate.parent, [mate.child]));
-    for (pattern in assembly.patterns) rules.push(new AssemblyRelation(pattern.id, Pattern, pattern.seed,
-      [for (slot in pattern.slots) pattern.path(slot)]));
+    for (pattern in assembly.patterns) {
+      rules.push(new AssemblyRelation(pattern.id, Pattern, pattern.seed,
+        [for (slot in pattern.slots) pattern.path(slot)]));
+    }
     rules.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     all = rules;
     for (rule in rules) {
@@ -81,10 +85,14 @@ class AssemblyRelations {
     final result:Array<String> = [];
     var i = 0;
     while (i < pending.length) {
-      for (rule in usedBy(pending[i++])) for (child in rule.children) if (!visited.exists(child)) {
-        visited.set(child, true);
-        pending.push(child);
-        result.push(child);
+      for (rule in usedBy(pending[i++])) {
+        for (child in rule.children) {
+          if (!visited.exists(child)) {
+            visited.set(child, true);
+            pending.push(child);
+            result.push(child);
+          }
+        }
       }
     }
     result.sort((a, b) -> std.Comparison.compare(a, b));
@@ -94,7 +102,9 @@ class AssemblyRelations {
   /** Split `downstream` by distance. An occurrence that is both a direct and an indirect dependent is direct. */
   public function impact(path:String):EditImpact {
     final children = new Map<String, Bool>();
-    for (rule in usedBy(path)) for (child in rule.children) children.set(child, true);
+    for (rule in usedBy(path)) {
+      for (child in rule.children) children.set(child, true);
+    }
     final direct:Array<String> = [], transitive:Array<String> = [];
     for (child in downstream(path))(children.exists(child) ? direct : transitive).push(child);
     return new EditImpact(direct, transitive);

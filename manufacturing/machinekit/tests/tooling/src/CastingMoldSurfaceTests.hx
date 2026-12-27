@@ -86,7 +86,9 @@ import materia.tooling.panel.PanelContours;
         var face = scope.own(new Model(finished.shape.subshape(CadKit.ShapeKind.Face, i)));
         var bounds = face.shape.bounds();
         if (Math.abs(bounds.get_min().get_z() - 30) < 1e-6
-          && Math.abs(bounds.get_max().get_z() - 30) < 1e-6) topFaces++;
+          && Math.abs(bounds.get_max().get_z() - 30) < 1e-6) {
+          topFaces++;
+        }
       }
       check(topFaces == 1, "The face around the opening highlights as one face, without four dark discs");
     }

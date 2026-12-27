@@ -35,8 +35,8 @@ class BackgroundExport implements Observable {
    * Edits happen at any time, so `work` takes only values that no edit changes. What it throws becomes its error.
    * Callers check `running` first, since a second export is refused.
    */
-  public function runOn(scheduler:Scheduler, label:String, escaping work:Void->Result<Void, String>,
-      escaping done:Result<Void, String>->Void):Void {
+  public function runOn(scheduler:Scheduler, label:String, escaping work:() -> Result<Void, String>,
+      escaping done:(Result<Void, String>) -> Void):Void {
     if (running) {
       done(Err("Another export is still running"));
       return;
@@ -53,8 +53,8 @@ class BackgroundExport implements Observable {
   }
 
   /** Runs `work` on a worker thread and delivers `done` on the thread that polls `events`. */
-  public function run(events:EventPump, label:String, escaping work:Void->Result<Void, String>,
-      escaping done:Result<Void, String>->Void):Void
+  public function run(events:EventPump, label:String, escaping work:() -> Result<Void, String>,
+      escaping done:(Result<Void, String>) -> Void):Void
     runOn(new EventPumpScheduler(events), label, work, done);
 
   /** Reports a written file. `changed` says that its source was edited after the export started. */
@@ -104,8 +104,8 @@ class SheetSettings implements Observable {
   public function new() {}
 
   /** Runs `work` on a worker thread and then `done` on the UI thread (`BackgroundExport.runOn`). */
-  public function export(files:SceneFileDialogs, label:String, escaping work:Void->Result<Void, String>,
-      escaping done:Result<Void, String>->Void):Void
+  public function export(files:SceneFileDialogs, label:String, escaping work:() -> Result<Void, String>,
+      escaping done:(Result<Void, String>) -> Void):Void
     exports.runOn(files.host.scheduler, label, work, done);
 
   public function current(plan:Plan):Null<SheetInput>

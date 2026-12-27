@@ -36,8 +36,8 @@ class ArcEndpointsSmoke {
     near(Math.sqrt(end[0] * end[0] + end[1] * end[1]), 5, "a dragged end stays on the arc's circle", 1e-4);
     expect(end[1] > 3.5 && end[0] > 0, "and follows the pointer round the circle: " + end.join(","));
     var free = solved.freePoints;
-    expect(free.indexOf("arc.end") >= 0, "the unconstrained end is free: " + free.join(","));
-    expect(free.indexOf("arc.start") < 0 && free.indexOf("centre") < 0, "the fixed points are not: " + free.join(","));
+    expect(free.contains("arc.end"), "the unconstrained end is free: " + free.join(","));
+    expect(!free.contains("arc.start") && !free.contains("centre"), "the fixed points are not: " + free.join(","));
   }
 
   /** A slot drawn with the builder: two lines and two arcs joined by end points, tangent, fully constrained. */
@@ -82,7 +82,7 @@ class ArcEndpointsSmoke {
     expect(diagnostic.status == "conflicting", "radius 5 against a start 3 away conflicts: " + diagnostic.status);
     for (id in diagnostic.constraintIds)
       expect(!id.contains("#"), "an internal row was reported: " + id);
-    expect(diagnostic.constraintIds.indexOf("radius") >= 0 && diagnostic.constraintIds.indexOf("start") >= 0,
+    expect(diagnostic.constraintIds.contains("radius") && diagnostic.constraintIds.contains("start"),
       "the authored constraints are named: " + diagnostic.constraintIds.join(","));
 
     // The same radius met by the fixed start: redundant, again naming authored constraints only.
@@ -142,8 +142,9 @@ class ArcEndpointsSmoke {
       new SketchPoint("br", 3, -2),
       new SketchPoint("tl", -3, 2),
       new SketchPoint("tr", 3, 2)
-    ])
+    ]) {
       source.addPoint(point);
+    }
     source.addEntity(SketchEntity.line("bottom", "bl", "br")).addEntity(SketchEntity.line("top", "tr", "tl"))
       .addEntity(SketchEntity.arc("right-cap", "r", "br", "tr")).addEntity(SketchEntity.arc("left-cap", "l", "tl",
       "bl"));

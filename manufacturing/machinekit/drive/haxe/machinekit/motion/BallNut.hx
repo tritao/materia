@@ -35,17 +35,19 @@ class BallNut extends LeadScrewNut {
       Mount,
       AssemblyFrames.alongY(0, flangeDiameter / 2, bodyLength + flangeThickness / 2, 0, 1, 0));
     var holes:Array<machinekit.design.DesignInterfaces.HoleInterface> = [], i = 0;
-    for (p in boltPattern()) holes.push({
-      id: 'flange${i++}',
-      frame: AssemblyFrames.translation(p.x, p.y, bodyLength),
-      radius: 2.75,
-      depth: flangeThickness,
-      minWall: 0.5,
-      minClearance: 0.3,
-      thread: null,
-      counterbore: null,
-      approach: null
-    });
+    for (p in boltPattern()) {
+      holes.push({
+        id: 'flange${i++}',
+        frame: AssemblyFrames.translation(p.x, p.y, bodyLength),
+        radius: 2.75,
+        depth: flangeThickness,
+        minWall: 0.5,
+        minClearance: 0.3,
+        thread: null,
+        counterbore: null,
+        approach: null
+      });
+    }
     addFacet(new machinekit.design.DesignInterfaces(holes,
       [{
         id: "grease",
@@ -58,7 +60,7 @@ class BallNut extends LeadScrewNut {
       []));
   }
 
-  /** Assumed exterior details; bore, flange face and bolt pattern retain their catalog datums. */
+  /* Assumed exterior details; bore, flange face and bolt pattern retain their catalog datums. */
   /** The nut's furthest reach from the screw axis (mm), on its +Y side: the flange's rim or the grease fitting's tip. */
   public function radialReach():Float return Math.max(flangeDiameter / 2, GREASE_FITTING_TIP);
 

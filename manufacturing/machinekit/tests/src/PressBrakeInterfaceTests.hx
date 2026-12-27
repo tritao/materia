@@ -562,14 +562,18 @@ class PressBrakeInterfaceTests {
     var channels = PressBrakeChannels.declarations();
     var alarmSafe = false, safeCode = 0, bits = PressBrakeChannels.alarmCodeBits();
     for (channel in channels) {
-      if (channel.id == PressBrakeChannels.ALARM) switch channel.safeValue {
-        case Digital(value): alarmSafe = value;
-        case _: throw "Press alarm must be digital";
+      if (channel.id == PressBrakeChannels.ALARM) {
+        switch channel.safeValue {
+          case Digital(value): alarmSafe = value;
+          case _: throw "Press alarm must be digital";
+        }
       }
       var bit = bits.indexOf(channel.id);
-      if (bit >= 0) switch channel.safeValue {
-        case Digital(on): if (on) safeCode |= 1 << bit;
-        case _: throw "Press alarm code bits must be digital";
+      if (bit >= 0) {
+        switch channel.safeValue {
+          case Digital(on): if (on) safeCode |= 1 << bit;
+          case _: throw "Press alarm code bits must be digital";
+        }
       }
     }
     check(alarmSafe && safeCode == PressBrakeChannels.alarmCode(RuntimeFailure),

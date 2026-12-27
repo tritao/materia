@@ -17,7 +17,7 @@ class TendingReachInputs {
   public function new(customCell:Null<EnclosedBenchMill>, persistent:Bool = false) {
     // A supplied cell may have runtime overrides: never reuse its disk artifact.
     var cache = new TendingGeometryCache(persistent && customCell == null);
-    this.cell = customCell == null ? new EnclosedBenchMill() : customCell;
+    this.cell = customCell ?? new EnclosedBenchMill();
     tool = TendingReach.tendingTool();
     source = new CobotArm(TendingReach.ARM_CLASS, tool);
     assembly = TendingReach.armAssembly(source);

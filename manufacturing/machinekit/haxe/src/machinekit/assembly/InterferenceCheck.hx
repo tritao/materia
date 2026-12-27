@@ -8,7 +8,7 @@ typedef InterferenceSolid = {
   /** Occurrence ID, unique in the check. */
   var id:String;
   /** The occurrence's solid in world millimetres. It stays the caller's: the check works on a clone. */
-  var borrow:Void->Shape;
+  var borrow:() -> Shape;
 }
 
 /** A solid whose bounds are known without its geometry, which is borrowed only when another solid is near. */
@@ -16,9 +16,9 @@ typedef BoundedSolid = {
   /** Occurrence ID, unique in the check. */
   var id:String;
   /** A box containing the solid in world millimetres. */
-  var box:Void->PartBox;
+  var box:() -> PartBox;
   /** As in `InterferenceSolid`. */
-  var borrow:Void->Shape;
+  var borrow:() -> Shape;
 }
 
 private typedef OpenSolid = {part:Part, box:PartBox}
@@ -80,12 +80,14 @@ class InterferenceCheck {
     final report = new InterferenceReport();
     final measure = commonVolume ?? PosedParts.commonVolume;
     final opened:Array<Null<OpenSolid>> = [];
-    function release():Void for (solid in opened) if (solid != null) solid.part.close();
+    function release():Void for (solid in opened) solid?.part?.close();
     defer release();
     // A Part owns and closes its shape, so it wraps a clone.
     for (solid in solids) opened.push(open(solid.id, () -> solid.borrow().cloneShape(), report));
-    for (i in 0...solids.length) for (j in i + 1...solids.length)
-      judge(solids[i].id, opened[i], solids[j].id, opened[j], allowance, measure, report);
+    for (i in 0...solids.length) {
+      for (j in i + 1...solids.length)
+        judge(solids[i].id, opened[i], solids[j].id, opened[j], allowance, measure, report);
+    }
     return report;
   }
 
@@ -111,7 +113,7 @@ class InterferenceCheck {
     // Moving solids stay open for later pairs; a stationary one is closed after its own.
     final opened:Array<Null<OpenSolid>> = [for (_ in moving) null];
     final tried = [for (_ in moving) false];
-    function release():Void for (solid in opened) if (solid != null) solid.part.close();
+    function release():Void for (solid in opened) solid?.part?.close();
     defer release();
     function openPlain(index:Int):Null<OpenSolid>
       return open(solids[index].id, () -> plain(solids[index].borrow()), report);
@@ -185,7 +187,7 @@ class InterferenceCheck {
   }
 
   /** Take ownership of the shape `make` returns, or report `id` missing. */
-  static function open(id:String, make:Void->Shape, report:InterferenceReport):Null<OpenSolid> {
+  static function open(id:String, make:() -> Shape, report:InterferenceReport):Null<OpenSolid> {
     var part:Null<Part> = null;
     try {
       // The constructor closes a shape it rejects.
@@ -194,7 +196,7 @@ class InterferenceCheck {
       if (made.isEmpty()) throw new Exception("empty geometry");
       return {part: made, box: PosedParts.boxOf(made)};
     } catch (error:Exception) {
-      if (part != null) part.close();
+      part?.close();
       report.missing.push({id: id, reason: error.message});
       return null;
     }

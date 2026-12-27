@@ -32,7 +32,9 @@ class OrientationLattice {
       tiltRings:Int = 3,
       azimuthCount:Int = 8):mk_orientation_lattice {
     if (rollCount <= 0
-      || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires positive resolutions";
+      || tiltRings <= 0 || azimuthCount <= 0) {
+      throw "Orientation lattice requires positive resolutions";
+    }
     var lattice = new mk_orientation_lattice();
     lattice.set_struct_size(mk_orientation_lattice.byteSize());
     lattice.set_roll_count(rollCount);
@@ -61,7 +63,9 @@ class OrientationLattice {
       tiltRings:Int = 3,
       azimuthCount:Int = 8):Array<OrientationCell> {
     if (rollCount <= 0
-      || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires a target and positive resolutions";
+      || tiltRings <= 0 || azimuthCount <= 0) {
+      throw "Orientation lattice requires a target and positive resolutions";
+    }
     var lattice = describe(freedom, rollCount, tiltRings, azimuthCount);
     var count = MotionKitNative.mk_orientation_lattice_count(lattice);
     if (count.status != TrajectoryCoreConstants.MK_OK) throw 'Invalid orientation lattice: ${count.status}';

@@ -18,9 +18,9 @@ class FoamCompensation {
       tolerance:Float = 0.000001, maxSegments:Int = 100000) {
     // Validate synchronization against the original feature indices first.
     new RuledCurves(root, tip, syncPoints, maxSegments);
-    var sync = syncPoints == null ? (root.segments.length == tip.segments.length ? [
+    var sync = syncPoints ?? (root.segments.length == tip.segments.length ? [
       for (i in 0...root.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]) : syncPoints;
+    ] : [new ProfileSync(0, 0)]);
     var left = new FoamProfileAlignment(FoamOffset.apply(root, offsetA, tolerance, maxSegments),
       FoamProfileAlignment.queries(root, [for (point in sync) point.a], [for (_ in sync) offsetA]),
       maxSegments);

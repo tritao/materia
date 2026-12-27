@@ -11,14 +11,11 @@ import haxeon.ui.icons.IconName;
 class ArchitectureDomain implements EditorDomain {
   public function new() {}
 
-
   public function isActive(session:ProjectDocumentSession):Bool return session.architecture != null;
-
-
 
   public function registerPanels(workspace:DockWorkspaceModel,
       contents:Array<DockPanelContent>,
-      getSession:Void->ProjectDocumentSession,
+      getSession:() -> ProjectDocumentSession,
       files:Null<SceneFileDialogs>):Void {
     workspace.register(new DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
     workspace.register(new DockPanelDescriptor("hxon-source", "Code", true, true, IconName.Terminal));
@@ -36,10 +33,16 @@ class ArchitectureDomain implements EditorDomain {
     EditorWorkspaceLayout.syncDrawingPanels(workspace, active && designMode);
     if (active && hasViewport) {
       // Reclaim left and bottom space in Architecture mode; panels stay toggleable from the top bar.
-      if (floatingHierarchy) for (panel in ["hierarchy", "bim", "sensors"]) if (workspace.isOpen(panel))
-        workspace.close(panel);
-      for (panel in ["machine-control", "console", "telemetry"]) if (workspace.isOpen(panel))
-        workspace.close(panel);
+      if (floatingHierarchy) {
+        for (panel in ["hierarchy", "bim", "sensors"]) {
+          if (workspace.isOpen(panel))
+            workspace.close(panel);
+        }
+      }
+      for (panel in ["machine-control", "console", "telemetry"]) {
+        if (workspace.isOpen(panel))
+          workspace.close(panel);
+      }
     }
   }
 
@@ -49,7 +52,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
-    if (session.architecture != null) session.architecture.followSelection(key);
+    session.architecture?.followSelection(key);
   }
 
   public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool {
@@ -70,7 +73,7 @@ class ArchitectureDomain implements EditorDomain {
 
   public function tick(session:ProjectDocumentSession,
       viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:Void->Void):Void {
+      requestFrame:() -> Void):Void {
     final editing = session.architecture;
     if (editing == null) return;
     if (editing.fitScene && viewport != null) {
@@ -99,9 +102,10 @@ class ArchitectureDomain implements EditorDomain {
   public function attachViewportHandles(session:ProjectDocumentSession,
       viewport:EditorPerspectiveViewport,
       scene:EditorScene):Void {
-    if (viewport.parameters == null && session.architecture != null)
+    if (viewport.parameters == null && session.architecture != null) {
       viewport.parameters = new ArchitectureHandles(session.architecture, scene, viewport.frameSelected,
         viewport.frameRegion);
+    }
   }
 
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
@@ -112,7 +116,7 @@ class ArchitectureDomain implements EditorDomain {
   }
 
   public function projectSections(session:ProjectDocumentSession,
-      openPanel:String->Void):Null<Array<ProjectBrowserSection>> {
+      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> {
     final candidate = session.architecture;
     if (candidate == null) return null;
     final editing:ArchitectureSession = candidate;
@@ -235,19 +239,21 @@ class ArchitectureDomain implements EditorDomain {
     // 6. The files of a variant, the complete building first
     final sections:Array<ProjectBrowserSection> = [];
     final layers = session.variant;
-    if (layers != null) sections.push({id: "sec-variant", title: "VARIANT", items: [for (layer in layers.layers) {
-      final own = layer == layers.active;
-      {
-        id: "variant-" + layer.fileName(),
-        label: layer.label() + " (" + layer.fileName() + ")",
-        icon: own ? IconName.Sliders : IconName.Building,
-        active: own,
-        badge: own ? "Edits go here" : "Read-only",
-        hint: layer.path,
-        blocked: own ? null : '${layer.path}. Open this file to change it',
-        onSelect: () -> openPanel("hxon-source")
-      };
-    }]});
+    if (layers != null) {
+      sections.push({id: "sec-variant", title: "VARIANT", items: [for (layer in layers.layers) {
+        final own = layer == layers.active;
+        {
+          id: "variant-" + layer.fileName(),
+          label: layer.label() + " (" + layer.fileName() + ")",
+          icon: own ? IconName.Sliders : IconName.Building,
+          active: own,
+          badge: own ? "Edits go here" : "Read-only",
+          hint: layer.path,
+          blocked: own ? null : '${layer.path}. Open this file to change it',
+          onSelect: () -> openPanel("hxon-source")
+        };
+      }]});
+    }
 
     return sections.concat([
       {id: "sec-floors", title: "FLOOR PLANS", items: floorItems},

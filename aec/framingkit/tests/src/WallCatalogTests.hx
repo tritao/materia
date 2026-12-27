@@ -40,15 +40,18 @@ function closeTo(a:Float, b:Float):Void {
       for (e in run.schedule) {
         final m = e.member.component;
         if (Math.min(m.along + m.width, c.along + c.width) > Math.max(m.along, c.along) + 0.00001
-          && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001)
+          && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001) {
           throw new Exception('Infill overlaps ${m.id}');
+        }
       }
     }
     closeTo(barrierArea, membrane ? 3600 * 3000 - 900 * 1200 : 0);
     Expect.equal(woolArea > 0, wool);
     final reveals = run.sheathing.filter(p -> p.face == "opening");
     Expect.equal(reveals.length, i == 4 ? 8 : 4);
-    if (i == 4) for (p in reveals) closeTo(p.thickness, 12.5);
+    if (i == 4) {
+      for (p in reveals) closeTo(p.thickness, 12.5);
+    }
   }
   final csv = WallSheathing.takeoff(frame.building, frame);
   Expect.equal(csv.contains("Rock wool,80 mm"), true);
@@ -87,11 +90,14 @@ function closeTo(a:Float, b:Float):Void {
     Expect.equal(wool.length > 0, true);
     final blocks = run.schedule.filter(e -> e.member.role == "blocking" || e.member.role == "block-clip");
     Expect.equal(blocks.length > 0, true);
-    for (p in wool) for (e in blocks) {
-      final c = p.component, m = e.member.component;
-      if (Math.min(m.along + m.width, c.along + c.width) > Math.max(m.along, c.along) + 0.00001
-        && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001)
-        throw new Exception('Wool overlaps ${m.id}');
+    for (p in wool) {
+      for (e in blocks) {
+        final c = p.component, m = e.member.component;
+        if (Math.min(m.along + m.width, c.along + c.width) > Math.max(m.along, c.along) + 0.00001
+          && Math.min(m.base + m.height, c.base + c.height) > Math.max(m.base, c.base) + 0.00001) {
+          throw new Exception('Wool overlaps ${m.id}');
+        }
+      }
     }
   }
 }

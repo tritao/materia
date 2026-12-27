@@ -25,19 +25,23 @@ class PositionStiffness {
       for (coordinate in spring.coordinates) {
         if (coordinate.joint == null
           || coordinate.joint == "" || seen.exists(coordinate.joint) || !Math.isFinite(coordinate.coefficient)
-          || coordinate.coefficient == 0.0) throw "Spring compliance needs unique finite coordinate gradients";
+          || coordinate.coefficient == 0.0) {
+          throw "Spring compliance needs unique finite coordinate gradients";
+        }
         seen.set(coordinate.joint, true);
       }
     }
   }
 
-  public function at(position:String->Float):Float {
+  public function at(position:(String) -> Float):Float {
     var stiffness = 0.0;
     for (spring in springs) {
       var compliance = spring.compliance;
       for (coordinate in spring.coordinates) compliance += coordinate.coefficient * position(coordinate.joint);
       if (!(compliance > 0.0)
-        || !Math.isFinite(compliance)) throw "Spring compliance is non-positive at this physical pose";
+        || !Math.isFinite(compliance)) {
+        throw "Spring compliance is non-positive at this physical pose";
+      }
       stiffness += 1.0 / compliance;
     }
     return stiffness;
@@ -47,16 +51,21 @@ class PositionStiffness {
    * Maxima are at vertices. Coordinate minimisation supplies a point; its supporting hyperplane supplies a lower bound,
    * so even early termination never turns a sampled minimum into a claimed worst-case stiffness.
    */
-  public function range(bounds:String-> {lower:Float, upper:Float}):{minimum:Float, maximum:Float} {
+  public function range(bounds:(String) -> {lower:Float, upper:Float}):{minimum:Float, maximum:Float} {
     var ids:Array<String> = [];
-    for (spring in springs) for (coordinate in spring.coordinates) if (ids.indexOf(coordinate.joint)
-      < 0) ids.push(coordinate.joint);
+    for (spring in springs) {
+      for (coordinate in spring.coordinates) {
+        if (!ids.contains(coordinate.joint)) ids.push(coordinate.joint);
+      }
+    }
     if (ids.length > 8) throw "Position stiffness travel box has more than eight independent coordinates";
     var lower:Array<Float> = [], upper:Array<Float> = [], q:Array<Float> = [];
     for (id in ids) {
       var bound = bounds(id);
       if (!Math.isFinite(bound.lower) || !Math.isFinite(bound.upper)
-        || bound.lower > bound.upper) throw 'Position stiffness needs finite ordered travel for "$id"';
+        || bound.lower > bound.upper) {
+        throw 'Position stiffness needs finite ordered travel for "$id"';
+      }
       lower.push(bound.lower);
       upper.push(bound.upper);
       q.push((bound.lower + bound.upper) * 0.5);
@@ -98,7 +107,9 @@ class PositionStiffness {
         q[axis] = b;
         var gb = gradient(axis);
         if (ga >= 0.0) q[axis] = a;
-        else if (gb <= 0.0) q[axis] = b;
+        else if (gb <= 0.0) {
+          q[axis] = b;
+        }
         else {
           for (_ in 0...60) {
             q[axis] = (a + b) * 0.5;
@@ -113,7 +124,9 @@ class PositionStiffness {
         var enclosedGradient = exact(0.0);
         for (spring in springs) {
           var derivative = 0.0;
-          for (coordinate in spring.coordinates) if (coordinate.joint == ids[axis]) derivative = coordinate.coefficient;
+          for (coordinate in spring.coordinates) {
+            if (coordinate.joint == ids[axis]) derivative = coordinate.coefficient;
+          }
           if (derivative == 0.0) continue;
           var c = enclosedCompliance(spring, ids, q);
           var reciprocalSquare = reciprocal(multiply(c, c));
@@ -126,7 +139,9 @@ class PositionStiffness {
       if (here.upper - minimum <= here.upper * 1e-10) break;
     }
     if (!(minimum > 0.0)
-      || !Math.isFinite(maximum)) throw "Could not certify a positive finite position stiffness range";
+      || !Math.isFinite(maximum)) {
+      throw "Could not certify a positive finite position stiffness range";
+    }
     return {minimum: minimum, maximum: maximum};
   }
 
@@ -156,8 +171,10 @@ class PositionStiffness {
   }
   static function enclosedCompliance(spring:ComplianceSpring, ids:Array<String>, q:Array<Float>):StiffnessInterval {
     var result = exact(spring.compliance);
-    for (coordinate in spring.coordinates) result = add(result,
-      multiply(exact(coordinate.coefficient), exact(q[ids.indexOf(coordinate.joint)])));
+    for (coordinate in spring.coordinates) {
+      result = add(result,
+        multiply(exact(coordinate.coefficient), exact(q[ids.indexOf(coordinate.joint)])));
+    }
     return result;
   }
   function enclosedValue(ids:Array<String>, q:Array<Float>):StiffnessInterval {
@@ -167,7 +184,7 @@ class PositionStiffness {
   }
 
   public function scaled(complianceScale:Float,
-      coordinateScale:String->Float, origin:String->Float):PositionStiffness {
+      coordinateScale:(String) -> Float, origin:(String) -> Float):PositionStiffness {
     return new PositionStiffness([for (spring in springs) {
       var constant = spring.compliance;
       for (coordinate in spring.coordinates) constant += coordinate.coefficient * origin(coordinate.joint);

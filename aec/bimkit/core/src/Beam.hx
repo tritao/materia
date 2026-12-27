@@ -29,7 +29,9 @@ struct Beam {
     final level = levels.find(l -> l.id == s.level);
     final a = supports.get(s.start), b = supports.get(s.end);
     if (level == null || a == null
-      || b == null) return Err('Missing storey or support for beam #${s.id}. Reassign or remove the beam first');
+      || b == null) {
+      return Err('Missing storey or support for beam #${s.id}. Reassign or remove the beam first');
+    }
     if (!a.crosses(level) || !b.crosses(level)) return Err('Both columns must reach the storey of beam #${s.id}');
     if (a.id == b.id || (a.x == b.x && a.y == b.y)) return Err("Choose two distinct column centres");
     if (a.x != b.x && a.y != b.y) return Err('Beam #${s.id} needs columns aligned along X or Y');
@@ -44,10 +46,13 @@ struct Beam {
     final left = vertical ? a.x - s.width / 2 : low;
     final south = vertical ? low : a.y - s.width / 2;
     final beam = new Beam(s, vertical, left, south, level.elevation * 1.0 + level.clearHeight - s.depth, high - low);
-    for (c in supports) if (c != a && c != b && c.crosses(level)
-      && c.left() < left + beam.sizeX() && c.left() + c.width > left
-      && c.south() < south + beam.sizeY() && c.south() + c.depth > south)
-      return Err('Beam #${s.id} crosses column #${c.id}. Connect adjacent supports');
+    for (c in supports) {
+      if (c != a && c != b && c.crosses(level)
+        && c.left() < left + beam.sizeX() && c.left() + c.width > left
+        && c.south() < south + beam.sizeY() && c.south() + c.depth > south) {
+        return Err('Beam #${s.id} crosses column #${c.id}. Connect adjacent supports');
+      }
+    }
     return Ok(beam);
   }
 }

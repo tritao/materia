@@ -94,12 +94,14 @@ class CastingCavityFeature extends Feature {
   override public function dependencyFeatures():ReadonlyArray<Feature> return [body];
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
-    for (cavity in body.cavities()) if (cavity.featureId == featureId) {
-      var raw = CastingCavityCad.part(cavity);
-      defer raw.close();
-      var part = raw.named(featureId);
-      defer part.close();
-      return EvaluationResult.fromShape(part.shape.cloneShape());
+    for (cavity in body.cavities()) {
+      if (cavity.featureId == featureId) {
+        var raw = CastingCavityCad.part(cavity);
+        defer raw.close();
+        var part = raw.named(featureId);
+        defer part.close();
+        return EvaluationResult.fromShape(part.shape.cloneShape());
+      }
     }
     throw new ParametricError("casting has no feature " + featureId);
   }

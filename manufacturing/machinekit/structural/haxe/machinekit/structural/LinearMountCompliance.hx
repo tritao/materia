@@ -61,8 +61,8 @@ class LinearMountCompliance implements ComponentFacet {
     var terms:Array<MountComplianceTerm> = [];
     for (entry in source) {
       var term = entry.asObject();
-      var raw = term == null ? null : term.array("members");
-      var assumed = term == null ? null : term.bool("assumed");
+      var raw = term?.array("members");
+      var assumed = term?.bool("assumed");
       if (term == null || raw == null || assumed == null)
         throw "Incomplete mount compliance term";
       var ids:Array<String> = [];
@@ -117,7 +117,9 @@ class LinearMountCompliance implements ComponentFacet {
   public function snapshot():MountComplianceRecord return copy(data);
   static function member(id:String):Void {
     if (id == null || id.trim() == "" || id.contains("/")
-      || id == "." || id == "..") throw "Mount compliance needs a sibling member identity: " + id;
+      || id == "." || id == "..") {
+      throw "Mount compliance needs a sibling member identity: " + id;
+    }
   }
   function validate():Void {
     if (data.schema != 1) throw "Unsupported mount compliance schema";
@@ -129,27 +131,37 @@ class LinearMountCompliance implements ComponentFacet {
     var seen:Map<String, Bool> = [];
     for (term in data.terms) {
       if (term.name == null || term.name.trim() == ""
-        || seen.exists(term.name)) throw "Invalid or duplicate mount compliance term";
+        || seen.exists(term.name)) {
+        throw "Invalid or duplicate mount compliance term";
+      }
       seen.set(term.name, true);
       if (term.reference == null || term.reference.trim() == "" || term.members == null
-        || term.members.length == 0) throw "Mount compliance needs provenance and actual carrying members";
+        || term.members.length == 0) {
+        throw "Mount compliance needs provenance and actual carrying members";
+      }
       var ids:Map<String, Bool> = [];
       for (id in term.members) {
         member(id);
         if (ids.exists(id)) throw "Duplicate compliance member";
         ids.set(id, true);
       }
-      for (value in [term.xMPerN, term.yMPerN, term.zMPerN]) if (!Math.isFinite(value)
-        || value <= 0) throw "Mount flexibility must be positive and finite in every direction";
+      for (value in [term.xMPerN, term.yMPerN, term.zMPerN]) {
+        if (!Math.isFinite(value)
+          || value <= 0) {
+          throw "Mount flexibility must be positive and finite in every direction";
+        }
+      }
     }
   }
   public function check(component:MachineComponent):Void validate();
   public function describe():String return "Linear mount translational series compliance (SI; rotation unqualified)";
   public static function of(component:MachineComponent):Null<LinearMountCompliance> {
     var found:Null<LinearMountCompliance> = null;
-    for (facet in component.facets()) if (facet is LinearMountCompliance) {
-      if (found != null) throw "Duplicate mount compliance facet";
-      found = facet;
+    for (facet in component.facets()) {
+      if (facet is LinearMountCompliance) {
+        if (found != null) throw "Duplicate mount compliance facet";
+        found = facet;
+      }
     }
     return found;
   }
@@ -175,6 +187,8 @@ class LinearMountCompliance implements ComponentFacet {
     return Math.pow(span, 3) / (48 * youngsPa * inertia);
   }
   static function positive(values:Array<Float>):Void {
-    for (v in values) if (!Math.isFinite(v) || v <= 0) throw "Invalid mount mechanics input";
+    for (v in values) {
+      if (!Math.isFinite(v) || v <= 0) throw "Invalid mount mechanics input";
+    }
   }
 }

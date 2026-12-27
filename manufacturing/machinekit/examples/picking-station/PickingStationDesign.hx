@@ -29,7 +29,7 @@ class PickingStationDesign {
   };
 
   public static function requirements(?config:PickingStationConfig):Array<SheetPartRequirement> {
-    var value = config == null ? PickingStationConfig.defaults() : config;
+    var value = config ?? PickingStationConfig.defaults();
     return [
       requirement("bench-worktop", "operator-bench/worktop", 1, value.benchWidth, value.benchDepth),
       requirement("rack-shelf", "rack-01/shelf/panel", value.shelfCount, value.shelfWidth, value.shelfDepth),
@@ -67,9 +67,11 @@ class PickingStationDesign {
   public static function plans(sheet:SheetStockSpec,
       requirements:Array<SheetPartRequirement>,
       ?config:PickingStationConfig):Array<SheetCutPlan> {
-    var value = config == null ? PickingStationConfig.defaults() : config;
+    var value = config ?? PickingStationConfig.defaults();
     if (value.shelfCount != 2 || value.benchWidth != 900
-      || value.benchDepth != 600 || value.shelfWidth != 740 || value.shelfDepth != 340) return [];
+      || value.benchDepth != 600 || value.shelfWidth != 740 || value.shelfDepth != 340) {
+      return [];
+    }
     return [{
       schemaVersion: 1,
       id: "station-default-sheet-1",
@@ -129,7 +131,7 @@ class PickingStationDesign {
       };
 
   public static function initialRecord(?config:PickingStationConfig):SheetProjectRecord {
-    var value = config == null ? PickingStationConfig.defaults() : config;
+    var value = config ?? PickingStationConfig.defaults();
     var sheet = stock(), items = requirements(value);
     return {
       schemaVersion: 1,
@@ -142,17 +144,21 @@ class PickingStationDesign {
   }
 
   public static function finishedBom(?config:PickingStationConfig):Bom {
-    var value = config == null ? PickingStationConfig.defaults() : config;
+    var value = config ?? PickingStationConfig.defaults();
     var result = new PickingStation(value).billOfMaterials();
     for (item in requirements(value)) result.addComponent(panelByPartId(item.partId, value), item.quantity);
     return result;
   }
 
   public static function panelByPartId(id:String, ?config:PickingStationConfig):PickingStationPanel {
-    for (item in requirements(config)) if (item.partId == id) return new PickingStationPanel(item.partId,
-      item.blankWidth,
-      item.blankHeight,
-      item.thickness);
+    for (item in requirements(config)) {
+      if (item.partId == id) {
+        return new PickingStationPanel(item.partId,
+          item.blankWidth,
+          item.blankHeight,
+          item.thickness);
+      }
+    }
     throw 'No sheet panel geometry for part "$id"';
   }
 }

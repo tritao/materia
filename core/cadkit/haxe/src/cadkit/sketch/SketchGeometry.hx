@@ -4,11 +4,11 @@ import CadKit;
 import std.collections.ReadonlyArray;
 
 /**
-	The solved curves of one sketch, held natively. Upload once after a
-	solve and ask many times: intersections, the nearest entity to a point, display polylines. The
-	geometry never changes; a changed sketch is uploaded again. Construction entities are included and
-	answer like any other.
-*/
+  The solved curves of one sketch, held natively. Upload once after a
+  solve and ask many times: intersections, the nearest entity to a point, display polylines. The
+  geometry never changes; a changed sketch is uploaded again. Construction entities are included and
+  answer like any other.
+ */
 class SketchGeometry implements std.Disposable {
   private static final CONSTRUCTION = 1;
   private static final CLOCKWISE = 2;
@@ -33,9 +33,9 @@ class SketchGeometry implements std.Disposable {
   }
 
   /**
-		`tolerance` is the length below which points count as coincident; zero (the default) means 1e-9
-		times the sketch's extent.
-	*/
+    `tolerance` is the length below which points count as coincident; zero (the default) means 1e-9
+    times the sketch's extent.
+   */
   public static function build(sketch:ConstrainedSketch, solved:SolvedSketch, tolerance:Float = 0):SketchGeometry
     return fromSpecs(specsOf(sketch, solved), tolerance);
 
@@ -149,10 +149,10 @@ class SketchGeometry implements std.Disposable {
   }
 
   /**
-		The bounded regions the non-construction entities enclose, each with its boundary in pieces and a name (see
-		`SketchRegionNames`). Found once and kept. Curves that cross or overlap split each other, so overlapping shapes give
-		several regions; curves that enclose nothing give none.
-	*/
+    The bounded regions the non-construction entities enclose, each with its boundary in pieces and a name (see
+    `SketchRegionNames`). Found once and kept. Curves that cross or overlap split each other, so overlapping shapes give
+    several regions; curves that enclose nothing give none.
+   */
   public function regions():ReadonlyArray<SketchRegion> {
     if (regionList != null)
       return regionList;
@@ -182,9 +182,9 @@ class SketchGeometry implements std.Disposable {
   }
 
   /**
-		The chain of entities `ids` offset by `distance` towards the side of (sideX, sideY): lines, circles and arcs (ids `offset0`, …) joined with
-		arcs at outer corners and trimmed where they cross, as the native wire offset makes them. Throws when the distance cannot be offset.
-	*/
+    The chain of entities `ids` offset by `distance` towards the side of (sideX, sideY): lines, circles and arcs (ids `offset0`, …) joined with
+    arcs at outer corners and trimmed where they cross, as the native wire offset makes them. Throws when the distance cannot be offset.
+   */
   public function offset(ids:Array<String>, distance:Float, sideX:Float, sideY:Float):Array<SketchCurveSpec> {
     var indices:Array<Int> = [];
     for (id in ids) {
@@ -225,9 +225,9 @@ class SketchGeometry implements std.Disposable {
   }
 
   /**
-		Display polylines within `deflection` of the true curves, one per entity in sketch order, as flat
-		x, y, x, y… arrays. A circle's polyline is closed.
-	*/
+    Display polylines within `deflection` of the true curves, one per entity in sketch order, as flat
+    x, y, x, y… arrays. A circle's polyline is closed.
+   */
   public function polylines(deflection:Float):Array<Array<Float>> {
     var ranges = CadKit.sketchCopyPolylineRangesBytesChecked(native.borrow(), deflection);
     var points = CadKit.sketchCopyPolylinePointsBytesChecked(native.borrow(), deflection);

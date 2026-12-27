@@ -25,10 +25,10 @@ class ToolpathCoreCoverage {
   }
 
   static function near(actual:Float, expected:Float, message:String,
-      ?tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
+      tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
     '$message: expected $expected, got $actual');
 
-  static function rejects(action:Void->Void, fragment:String):Void {
+  static function rejects(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'expected "$fragment" in "$message"');
@@ -162,9 +162,9 @@ class ToolpathCoreCoverage {
     rejects(() -> occupied.validate(cut, library), "clamp");
     rejects(() -> new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.1, [clamp]), "safe Z");
     var shaped = new ToolLibrary();
-    shaped.set(toolpathkit.tool.Tool.shaped(4,
+    shaped.set(Tool.shaped(4,
       0.045,
-      toolpathkit.tool.CutterProfile.flat(0.004, 0.01).withShank(0.004, 0.005).withHolder(0.02, 0.03)));
+      CutterProfile.flat(0.004, 0.01).withShank(0.004, 0.005).withHolder(0.02, 0.03)));
     var shortCut = [
       ToolpathOp.ToolChange(4, span),
       ToolpathOp.ToolLengthOffset(4, 0.045, span),

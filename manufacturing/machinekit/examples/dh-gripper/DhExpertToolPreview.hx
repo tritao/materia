@@ -15,8 +15,8 @@ import std.text.StringBuilder;
 
 /** Installed-envelope study. Preserves DH exit constraints; Expert flexible lead dimensions are estimates. */
 class DhExpertToolPreview {
-  static function remove(id:String):Bool return id.indexOf("electrical-cable") >= 0
-    || id.indexOf("cable-end-connector") >= 0 || id.startsWith("support-") || id.startsWith("return-");
+  static function remove(id:String):Bool return id.contains("electrical-cable")
+    || id.contains("cable-end-connector") || id.startsWith("support-") || id.startsWith("return-");
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
     for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
@@ -76,37 +76,59 @@ class DhExpertToolPreview {
     var cached = DhGripperPreview.directory() + "/build/dual/dual-electric-tool.mtrg";
     routeMetrics = [];
     fastenerTrials = [];
-    var original = SceneArtifact.decode(std.process.Environment.arguments().indexOf("--cached-dual")
-      >= 0 ? std.fs.Files.read(cached).unwrap() : DhDualToolPreview.preview());
+    var original = SceneArtifact.decode(std.process.Environment.arguments().contains("--cached-dual")
+      ? std.fs.Files.read(cached).unwrap() : DhDualToolPreview.preview());
     var source = original.assemblyDefinition;
     if (source == null) throw "Missing dual definition";
     var directory = DhGripperPreview.directory() + "/build/expert";
     std.fs.Files.createDirectory(directory).unwrap();
     // Remove superseded generated service STEP files so audits cannot pick up retired brackets.
-    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (file.endsWith(".step"))
-      std.fs.Files.delete(directory + "/" + file).unwrap();
+    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) {
+      if (file.endsWith(".step"))
+        std.fs.Files.delete(directory + "/" + file).unwrap();
+    }
     var model = new AssemblyModel("mm"),
       parts:Array<SceneArtifactPart> = [],
       solids:Array<{id:String, shape:Shape}> = [];
-    for (o in source.occurrences) if (!remove(o.id)) model.add(o.id, o.initialPose);
-    for (d in source.definitions) if (!remove(d.id)) for (c in d.connectors) if (!remove(c.name)) model.connector(d.id,
-      c.name,
-      c.frame);
-    for (j in source.joints) if (!remove(j.parent) && !remove(j.child)) model.mateOnAxis(j.id,
-      j.type,
-      j.parent,
-      j.parentConnector,
-      j.child,
-      j.childConnector,
-      j.axis,
-      j.defaultValue,
-      j.limits);
-    if (source.couplings != null) for (c in source.couplings) model.couple(c.id,
-      c.source,
-      c.target,
-      c.ratio,
-      c.offset);
-    for (p in original.parts) if (!remove(p.id)) parts.push(p);
+    for (o in source.occurrences) {
+      if (!remove(o.id)) model.add(o.id, o.initialPose);
+    }
+    for (d in source.definitions) {
+      if (!remove(d.id)) {
+        for (c in d.connectors) {
+          if (!remove(c.name)) {
+            model.connector(d.id,
+              c.name,
+              c.frame);
+          }
+        }
+      }
+    }
+    for (j in source.joints) {
+      if (!remove(j.parent) && !remove(j.child)) {
+        model.mateOnAxis(j.id,
+          j.type,
+          j.parent,
+          j.parentConnector,
+          j.child,
+          j.childConnector,
+          j.axis,
+          j.defaultValue,
+          j.limits);
+      }
+    }
+    if (source.couplings != null) {
+      for (c in source.couplings) {
+        model.couple(c.id,
+          c.source,
+          c.target,
+          c.ratio,
+          c.offset);
+      }
+    }
+    for (p in original.parts) {
+      if (!remove(p.id)) parts.push(p);
+    }
     function add(id:String, name:String, p:Part, color:Array<Float>):Void {
       if (!p.valid() || p.solidCount() != 1) throw 'Invalid or disconnected CAD $id';
       p.exportStep(directory + "/" + id + ".step");
@@ -205,11 +227,15 @@ class DhExpertToolPreview {
         cuts.push(doc.cylinderZ(1.7, 15, 21, x, 44));
         cuts.push(doc.cylinderZ(3, 18, 21, x, 44));
       }
-      for (y in [56.0, 76.0]) for (x in [-46.0, -4.0]) cuts.push(boxFeature(doc, x, y, 15, 3, 10, 6));
+      for (y in [56.0, 76.0]) {
+        for (x in [-46.0, -4.0]) cuts.push(boxFeature(doc, x, y, 15, 3, 10, 6));
+      }
       doc.cutAll(boxFeature(doc, -25, 65, 16, 52, 54, 4), cuts);
     });
     var splitterShape:Null<Shape> = null;
-    for (s in solids) if (s.id == "expert-splitter") splitterShape = s.shape;
+    for (s in solids) {
+      if (s.id == "expert-splitter") splitterShape = s.shape;
+    }
     for (x in [-47.0, -3.0]) screwTrial(saddle, "M3", 10, new Vector(x, 44, 18), "saddle-M3-" + x, splitterShape);
     add("expert-saddle", "Low splitter saddle: two M3 mounts and reusable strap slots", saddle, [0.65, 0.5, 0.25]);
     // Envelope of a soft 1 mm pad plus two reusable 10 mm straps. No clamp caps.
@@ -261,25 +287,31 @@ class DhExpertToolPreview {
     });
     std.fs.Files.write(directory + "/dual-expert-tool.mtrg", bytes).unwrap();
     var renderRows:Array<{id:String, pose:AssemblyFrame, color:Array<Float>}> = [];
-    for (o in def.occurrences) for (p in parts) if (p.id == o.definition) {
-      std.fs.Files.write(directory + "/" + o.id + ".vertices", p.vertices).unwrap();
-      std.fs.Files.write(directory + "/" + o.id + ".indices", p.indices).unwrap();
-      renderRows.push({id: o.id, pose: state.worldPose(o.id), color: [p.red, p.green, p.blue]});
+    for (o in def.occurrences) {
+      for (p in parts) {
+        if (p.id == o.definition) {
+          std.fs.Files.write(directory + "/" + o.id + ".vertices", p.vertices).unwrap();
+          std.fs.Files.write(directory + "/" + o.id + ".indices", p.indices).unwrap();
+          renderRows.push({id: o.id, pose: state.worldPose(o.id), color: [p.red, p.green, p.blue]});
+        }
+      }
     }
     std.fs.Files.writeText(directory + "/render.json", materia.project.CanonicalJson.write(renderRows)).unwrap();
     // Exact solid checks among new static pieces. Contacts/coupled cable ends are reported, not hidden.
     var checks:Array<{a:String, b:String, distanceMm:Float, overlapMm3:Float, expectedAttachment:Bool}> = [];
     var unexpected = 0;
-    for (i in 0...solids.length) for (j in i + 1...solids.length) {
-      var x = solids[i], y = solids[j], distance = x.shape.distance(y.shape), volume = 0.0;
-      if (distance < 0.01) {
-        var common = x.shape.common(y.shape);
-        if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = common.volume();
-        common.close();
+    for (i in 0...solids.length) {
+      for (j in i + 1...solids.length) {
+        var x = solids[i], y = solids[j], distance = x.shape.distance(y.shape), volume = 0.0;
+        if (distance < 0.01) {
+          var common = x.shape.common(y.shape);
+          if (common.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = common.volume();
+          common.close();
+        }
+        var attachment = x.id == "expert-splitter" && (y.id == "expert-branch-a" || y.id == "expert-branch-b");
+        if (volume > 0.1 && (!attachment || volume > 64)) unexpected++;
+        checks.push({a: x.id, b: y.id, distanceMm: distance, overlapMm3: volume, expectedAttachment: attachment});
       }
-      var attachment = x.id == "expert-splitter" && (y.id == "expert-branch-a" || y.id == "expert-branch-b");
-      if (volume > 0.1 && (!attachment || volume > 64)) unexpected++;
-      checks.push({a: x.id, b: y.id, distanceMm: distance, overlapMm3: volume, expectedAttachment: attachment});
     }
     std.fs.Files.writeText(directory + "/layout-report.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

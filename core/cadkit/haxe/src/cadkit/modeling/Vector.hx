@@ -37,7 +37,7 @@ struct Vector implements Hashable {
   }
 
   public function length():Float {
-    return Math.pow(dot(this), 0.5);
+    return Math.sqrt(dot(this));
   }
 
   public function normalized():Vector {

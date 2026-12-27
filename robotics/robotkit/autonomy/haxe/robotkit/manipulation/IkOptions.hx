@@ -64,10 +64,10 @@ class IkOptions {
   public var held:Null<Array<Int>> = null;
   public var heldValues:Null<Array<Float>> = null;
 
-  public function new(?positionTolerance:Float = 1e-4,
-      ?orientationTolerance:Float = 1e-3,
-      ?maxIterations:Int = 100,
-      ?damping:Float = 0.02) {
+  public function new(positionTolerance:Float = 1e-4,
+      orientationTolerance:Float = 1e-3,
+      maxIterations:Int = 100,
+      damping:Float = 0.02) {
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
     this.maxIterations = maxIterations;
@@ -75,7 +75,7 @@ class IkOptions {
   }
 
   /** Selects the hard tool task. Returns this. */
-  public function freedom(orientation:FrameOrientation, ?positionAxes:Int = 7):IkOptions {
+  public function freedom(orientation:FrameOrientation, positionAxes:Int = 7):IkOptions {
     if (orientation == null) throw "IK task requires an orientation policy";
     if (positionAxes < 0 || positionAxes > 7) throw "IK position axes must be a mask of X, Y and Z";
     this.positionAxes = positionAxes;
@@ -84,9 +84,11 @@ class IkOptions {
   }
 
   /** Prefers an orientation without adding any hard orientation rows. */
-  public function preferringOrientation(rotation:Quat, ?weight:Float = 0.05):IkOptions {
+  public function preferringOrientation(rotation:Quat, weight:Float = 0.05):IkOptions {
     if (!Math.isFinite(weight)
-      || weight <= 0) throw "IK orientation preference needs a rotation and positive finite weight";
+      || weight <= 0) {
+      throw "IK orientation preference needs a rotation and positive finite weight";
+    }
     orientationPreference = rotation;
     orientationPreferenceWeight = weight;
     return this;
@@ -99,7 +101,7 @@ class IkOptions {
   }
 
   /** Solves at a swivel angle, held exactly or as a preference. Returns this. */
-  public function atSwivel(angle:Float, ?exact:Bool = true, ?tolerance:Float = 1e-4):IkOptions {
+  public function atSwivel(angle:Float, exact:Bool = true, tolerance:Float = 1e-4):IkOptions {
     swivel = angle;
     swivelExact = exact;
     swivelTolerance = tolerance;
@@ -107,7 +109,7 @@ class IkOptions {
   }
 
   /** Moves the robot's base too, from its current world pose; the target is then in the world. Returns this. */
-  public function movingBase(rootPose:Transform3, ?baseCost:Float = 0.1):IkOptions {
+  public function movingBase(rootPose:Transform3, baseCost:Float = 0.1):IkOptions {
     this.rootPose = rootPose;
     this.baseCost = baseCost;
     return this;
@@ -120,7 +122,7 @@ class IkOptions {
   }
 
   /** Draws the arm towards `posture` while the external axes take up the rest. Returns this. */
-  public function preferring(posture:Array<Float>, ?weight:Float = 0.05):IkOptions {
+  public function preferring(posture:Array<Float>, weight:Float = 0.05):IkOptions {
     this.posture = posture.copy();
     postureWeight = weight;
     return this;
@@ -145,12 +147,12 @@ class IkOptions {
       swivel,
       swivelExact,
       swivelTolerance,
-      posture = posture == null ? null : posture.copy(),
+      posture = posture?.copy(),
       postureWeight,
       rootPose,
       baseCost,
-      held = held == null ? null : held.copy(),
-      heldValues = heldValues == null ? null : heldValues.copy()
+      held = held?.copy(),
+      heldValues = heldValues?.copy()
     };
     return result;
   }

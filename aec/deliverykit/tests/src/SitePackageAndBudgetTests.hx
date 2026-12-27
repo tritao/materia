@@ -105,8 +105,8 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.equal(pack.revision, "S-unit");
   Expect.equal(pack.totalProblems(), 0);
   Expect.equal(pack.buildingChecks.length, 3);
-  Expect.equal(pack.buildingChecks.filter(b -> b.applicable).length, 2);
-  Expect.equal(pack.buildingChecks.filter(b -> !b.applicable).length, 1);
+  Expect.equal(pack.buildingChecks.count(b -> b.applicable), 2);
+  Expect.equal(pack.buildingChecks.count(b -> !b.applicable), 1);
 
   for (name in ["index.md", "site-check.txt", "site-budget.csv", "site-accounting.csv", "earthworks.csv"]) {
     final file = pack.file(name) ?? throw new Exception('Missing package file $name');

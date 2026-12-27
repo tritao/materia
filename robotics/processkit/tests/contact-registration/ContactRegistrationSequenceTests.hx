@@ -75,9 +75,11 @@ class ContactRegistrationSequenceTests {
       planeNormals[1],
       planeNormals[2]
     ];
-    for (i in 0...points.length) noisyContacts.push(new PlaneContact(contactNormals[i],
-      contactNormals[i].dot(points[i]),
-      smallTilt.transformPointVec(points[i])));
+    for (i in 0...points.length) {
+      noisyContacts.push(new PlaneContact(contactNormals[i],
+        contactNormals[i].dot(points[i]),
+        smallTilt.transformPointVec(points[i])));
+    }
     var boundedEnvelope = new ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0.01, 0.01, 0.01),
       new Vec3(),
@@ -243,12 +245,14 @@ class ContactRegistrationSequenceTests {
   /** The authored chassis bounds decide acceptance, also where contact noise carries the free fit past them. */
   static function limits():Void {
     var bound = 2 * Math.PI / 180;
-    for (yaw in [-bound, bound]) for (noise in [-0.000008, 0.0, 0.000008]) {
-      var registered = registerYaw(yaw, noise), result = registered.sequence.result;
-      check(result != null && registered.sequence.envelope.containsWorkFrame(result.require()),
-        "A chassis parked at its authored bound registers within that bound");
-      check(result != null && result.require().translation().sub(registered.actual.translation()).norm() < 0.0002,
-        "A registration at the authored bound recovers the parked pose");
+    for (yaw in [-bound, bound]) {
+      for (noise in [-0.000008, 0.0, 0.000008]) {
+        var registered = registerYaw(yaw, noise), result = registered.sequence.result;
+        check(result != null && registered.sequence.envelope.containsWorkFrame(result.require()),
+          "A chassis parked at its authored bound registers within that bound");
+        check(result != null && result.require().translation().sub(registered.actual.translation()).norm() < 0.0002,
+          "A registration at the authored bound recovers the parked pose");
+      }
     }
     for (yaw in [-bound - 0.0005, bound + 0.0005]) {
       var refused = false;

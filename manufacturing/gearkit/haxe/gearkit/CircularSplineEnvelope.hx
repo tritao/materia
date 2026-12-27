@@ -12,7 +12,7 @@ import spatialkit.Vec2;
 class CircularSplineEnvelope {
   /** `boundary` is the open tooth outline in the tooth frame (tooth centred on +Y). */
   public static function sweep(boundary:Array<Vec2>,
-      motion:Float->ToothPose,
+      motion:(Float) -> ToothPose,
       from:Float,
       to:Float,
       steps:Int,
@@ -61,7 +61,9 @@ class CircularSplineEnvelope {
     var halfAngles:Array<Float> = [], asym = 0.0;
     for (k in 0...bins) {
       if (pos[k] == Math.NEGATIVE_INFINITY
-        || neg[k] == Math.NEGATIVE_INFINITY) throw 'swept tooth never reaches radius ${radii[k]}';
+        || neg[k] == Math.NEGATIVE_INFINITY) {
+        throw 'swept tooth never reaches radius ${radii[k]}';
+      }
       halfAngles.push(Math.max(pos[k], neg[k]));
       asym = Math.max(asym, Math.abs(pos[k] - neg[k]) * radii[k]);
     }
@@ -74,7 +76,7 @@ class CircularSplineEnvelope {
       quadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference). */
   public static function derive(boundary:Array<Vec2>,
       refined:Array<Vec2>,
-      motion:Float->ToothPose,
+      motion:(Float) -> ToothPose,
       from:Float,
       to:Float,
       steps:Int,

@@ -68,8 +68,8 @@ class SceneSnapshot implements std.Disposable {
   public function childrenOf(parent:NodeId):ReadonlyArray<NodeId> {
     ensureNodeCache();
     var index = childrenIndex;
-    var result = index != null ? index.get(key(parent)) : null;
-    return result == null ? [] : result;
+    var result = index?.get(key(parent));
+    return result ?? [];
   }
 
   /** Returns nodes associated with one source entity. */
@@ -176,7 +176,9 @@ class SceneSnapshot implements std.Disposable {
       check(pageResult.status, "snapshot.nodePage");
       var pageCount = page.get_count();
       if (pageCount <= 0 || pageCount > pageSize
-        || pageCount > count - offset) throw "SceneSnapshot node page returned an invalid count";
+        || pageCount > count - offset) {
+        throw "SceneSnapshot node page returned an invalid count";
+      }
       for (index in 0...pageCount) {
         var info = new SceneNode(page.get_nodes(index));
         result.push(info);

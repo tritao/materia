@@ -62,10 +62,16 @@ class PolicyController {
    * on the spec's link. Call before compiling the model.
    */
   public static function prepareModel(model:RobotModel, spec:PolicySpec):Void {
-    for (sensor in model.sensors) if (sensor.id == spec.imu.id) return;
+    for (sensor in model.sensors) {
+      if (sensor.id == spec.imu.id) return;
+    }
     var link:Null<Link> = null;
-    for (candidate in model.links) if (candidate.id == spec.imu.link
-      || candidate.name == spec.imu.link) link = candidate;
+    for (candidate in model.links) {
+      if (candidate.id == spec.imu.link
+        || candidate.name == spec.imu.link) {
+        link = candidate;
+      }
+    }
     if (link == null) throw 'policy spec "${spec.name}": the model has no link "${spec.imu.link}" for the IMU';
     var frame = new Frame(spec.imu.id + "_frame", link) {
       position = spec.imu.position.copy(),
@@ -86,14 +92,16 @@ class PolicyController {
     lastAction = [for (_ in spec.joints) 0.0];
 
     var indexOf = function(id:String):Int {
-      for (i in 0...model.joints.length) if (model.joints[i].id == id || model.joints[i].name == id) return i;
+      for (i in 0...model.joints.length) {
+        if (model.joints[i].id == id || model.joints[i].name == id) return i;
+      }
       return -1;
     };
     policyJoints = [];
     for (id in spec.joints) {
       var index = indexOf(id);
       if (index < 0) throw 'policy spec "${spec.name}": the model has no joint "$id"';
-      if (policyJoints.indexOf(index) >= 0) throw 'policy spec "${spec.name}": joint "$id" is listed twice';
+      if (policyJoints.contains(index)) throw 'policy spec "${spec.name}": joint "$id" is listed twice';
       policyJoints.push(index);
       var limits = model.joints[index].limits;
       var limited = limits.upper > limits.lower;
@@ -101,35 +109,44 @@ class PolicyController {
       upper.push(limited ? limits.upper : Math.POSITIVE_INFINITY);
     }
     var hold = spec.hold;
-    if (hold != null) for (i in 0...model.joints.length) if (policyJoints.indexOf(i) < 0
-      && model.joints[i].type != robotkit.model.JointType.Fixed) {
-      holdJoints.push(i);
-      var pose = hold.pose.get(model.joints[i].id);
-      if (pose == null) pose = hold.pose.get(model.joints[i].name);
-      holdPose.push(pose == null ? 0.0 : pose);
+    if (hold != null) {
+      for (i in 0...model.joints.length) {
+        if (!policyJoints.contains(i)
+          && model.joints[i].type != robotkit.model.JointType.Fixed) {
+          holdJoints.push(i);
+          var pose = hold.pose.get(model.joints[i].id);
+          if (pose == null) pose = hold.pose.get(model.joints[i].name);
+          holdPose.push(pose ?? 0.0);
+        }
+      }
     }
     if (policyJoints.length + holdJoints.length > JointTarget.MAX_BATCH_SIZE)
       throw 'policy spec "${spec.name}": more than ${JointTarget.MAX_BATCH_SIZE} joints to command';
 
     var imuSensor:Null<Sensor> = null;
-    for (sensor in model.sensors) if (sensor.id == spec.imu.id) imuSensor = sensor;
+    for (sensor in model.sensors) {
+      if (sensor.id == spec.imu.id) imuSensor = sensor;
+    }
     if (imuSensor == null || imuSensor.kind
-      != "imu")
+      != "imu") {
       throw 'policy spec "${spec.name}": the model has no IMU "${spec.imu.id}" (see PolicyController.prepareModel)';
+    }
     var frame = imuSensor.frame;
-    imuRotation = frame == null ? [0.0, 0.0, 0.0, 1.0] : frame.rotation.copy();
+    imuRotation = frame?.rotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
     var root = rootLink(model);
     if (frame != null && frame.link.id
-      != root)
+      != root) {
       throw 'policy spec "${spec.name}": the IMU must be mounted on the base link ($root), not ${frame.link.id}';
+    }
 
     // The network's tensors must match the spec.
     var input = policy.input(spec.observationInput);
     if (input.elements != observation.inputSize())
       throw 'policy spec "${spec.name}": the network takes ${input.elements} observation values, the spec builds ${observation.inputSize()}';
     if (policy.output(spec.actionOutput).elements != spec.joints
-      .length)
+      .length) {
       throw 'policy spec "${spec.name}": the network outputs ${policy.output(spec.actionOutput).elements} actions for ${spec.joints.length} joints';
+    }
     for (state in spec.recurrent) {
       var stateIn = policy.input(state.input), stateOut = policy.output(state.output);
       if (stateIn.elements != stateOut.elements)
@@ -137,17 +154,22 @@ class PolicyController {
     }
     for (tensor in policy.inputs) {
       var carried = false;
-      for (state in spec.recurrent) if (state.input == tensor.name) carried = true;
+      for (state in spec.recurrent) {
+        if (state.input == tensor.name) carried = true;
+      }
       if (tensor.name != spec.observationInput
-        && !carried)
+        && !carried) {
         throw 'policy spec "${spec.name}": the network input "${tensor.name}" is neither the observation nor recurrent state';
+      }
     }
     reset();
   }
 
   static function rootLink(model:RobotModel):String {
     var children = [for (joint in model.joints) joint.child];
-    for (link in model.links) if (children.indexOf(link) < 0) return link.id;
+    for (link in model.links) {
+      if (!children.contains(link)) return link.id;
+    }
     return model.links[0].id;
   }
 
@@ -156,8 +178,10 @@ class PolicyController {
     observation.reset();
     estimator.reset();
     for (i in 0...lastAction.length) lastAction[i] = 0.0;
-    for (state in spec.recurrent) recurrentState.set(state.input,
-      [for (_ in 0...policy.input(state.input).elements) 0.0]);
+    for (state in spec.recurrent) {
+      recurrentState.set(state.input,
+        [for (_ in 0...policy.input(state.input).elements) 0.0]);
+    }
     evaluations = 0;
     imuReady = false;
     lastImuTimeNs = null;
@@ -217,7 +241,9 @@ class PolicyController {
     var outputs = policy.run(inputs);
     var action = outputs.get(spec.actionOutput);
     if (action == null) throw 'the policy produced no output ${spec.actionOutput}';
-    for (value in action) if (!Math.isFinite(value)) throw "the policy produced a non-finite action";
+    for (value in action) {
+      if (!Math.isFinite(value)) throw "the policy produced a non-finite action";
+    }
     for (state in spec.recurrent) {
       var nextState = outputs.get(state.output);
       if (nextState == null) throw 'the policy produced no recurrent output ${state.output}';
@@ -243,7 +269,9 @@ class PolicyController {
 
   function readImu(sensors:Array<SensorFrame>):Void {
     var frame:Null<SensorFrame> = null;
-    for (candidate in sensors) if (candidate.sensorId == spec.imu.id) frame = candidate;
+    for (candidate in sensors) {
+      if (candidate.sensorId == spec.imu.id) frame = candidate;
+    }
     if (frame == null || frame.values.length < 6 || frame.sequence == Int64.ofInt(0)) return;
     var truth = debugTruth;
     if (frame.sequence != lastImuSequence) {

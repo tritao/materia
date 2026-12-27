@@ -462,7 +462,9 @@ class BlueprintPortSnapTool {
   }
 
   static function findMarker(markers:Array<PortMarker3D>, ref:String):Null<PortMarker3D> {
-    for (marker in markers) if (marker.ref == ref) return marker;
+    for (marker in markers) {
+      if (marker.ref == ref) return marker;
+    }
     return null;
   }
 

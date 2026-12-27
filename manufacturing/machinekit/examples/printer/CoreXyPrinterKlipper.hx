@@ -18,20 +18,20 @@ typedef PrinterAxisLimit = {speed:Float, acceleration:Float};
  */
 class CoreXyPrinterKlipper {
   /** Homing speed as a fraction of an axis's speed, and its cap, in millimetres per second. */
-  static inline var HOMING_FRACTION:Float = 0.2;
-  static inline var HOMING_CAP:Float = 50.0;
+  static inline final HOMING_FRACTION:Float = 0.2;
+  static inline final HOMING_CAP:Float = 50.0;
   /** Klipper's own default corner velocity, mm/s: written out, see `printer`. */
-  static inline var SQUARE_CORNER_VELOCITY:Float = 5.0;
+  static inline final SQUARE_CORNER_VELOCITY:Float = 5.0;
 
   /**
-	 * `x` and `y` are the axes' limits at the motors' full rate, so a pure x or y move can be faster than a diagonal;
-	 * Klipper has one `max_velocity` for every direction, which is `cartesianSpeed`, the speed the motors give on the
-	 * worst direction (`MotorSpaceConstraints.inscribedSpeed`), at most the axes' own. Its `max_accel` is one Euclidean
-	 * bound too: `cartesianAcceleration`, what the motors' torques give on the worst direction
-	 * (`MotorSpaceConstraints.inscribedAcceleration`), at most the weaker axis's own. `square_corner_velocity` is written out:
-	 * Klipper jumps velocity at a corner by up to it, and this stack plans corners with no velocity jump (AM-D4), so the
-	 * smallest value Klipper accepts keeps its planner as near to that as it can be.
-	 */
+   * `x` and `y` are the axes' limits at the motors' full rate, so a pure x or y move can be faster than a diagonal;
+   * Klipper has one `max_velocity` for every direction, which is `cartesianSpeed`, the speed the motors give on the
+   * worst direction (`MotorSpaceConstraints.inscribedSpeed`), at most the axes' own. Its `max_accel` is one Euclidean
+   * bound too: `cartesianAcceleration`, what the motors' torques give on the worst direction
+   * (`MotorSpaceConstraints.inscribedAcceleration`), at most the weaker axis's own. `square_corner_velocity` is written out:
+   * Klipper jumps velocity at a corner by up to it, and this stack plans corners with no velocity jump (AM-D4), so the
+   * smallest value Klipper accepts keeps its planner as near to that as it can be.
+   */
   public static function printer(source:CoreXyPrinter,
       job:SceneArtifactPrinting,
       x:PrinterAxisLimit,
@@ -57,13 +57,17 @@ class CoreXyPrinterKlipper {
           homingSpeed: homing(limit)
         };
     function heater(name:String):SceneArtifactHeater {
-      for (item in job.heaters) if (item.name == name) return item;
+      for (item in job.heaters) {
+        if (item.name == name) return item;
+      }
       throw 'The print job has no heater "$name"';
     }
     function klipper(item:SceneArtifactHeater):KlipperHeater {
       // A 100k NTC of beta 3950 is Klipper's "Generic 3950"; another thermistor needs its own table.
       if (item.beta != 3950.0
-        || item.r0Ohm != 100000.0) throw 'Heater "${item.name}" has a thermistor Klipper has no table for';
+        || item.r0Ohm != 100000.0) {
+        throw 'Heater "${item.name}" has a thermistor Klipper has no table for';
+      }
       return {
         sensorType: "Generic 3950",
         pullupOhm: item.pullupOhm,

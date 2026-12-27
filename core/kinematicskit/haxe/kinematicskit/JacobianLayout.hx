@@ -25,8 +25,8 @@ class JacobianLayout {
     this.dofs = dofs.copy();
     columnOfDof = [for (_ in 0...model.dofCount()) -1];
     for (column in 0...dofs.length) columnOfDof[dofs[column]] = column;
-    this.rootBodies = rootBodies == null ? [] : rootBodies.copy();
-    this.rootModes = rootModes == null ? [] : rootModes.copy();
+    this.rootBodies = rootBodies?.copy() ?? [];
+    this.rootModes = rootModes?.copy() ?? [];
     blockOfRoot = [for (_ in 0...model.bodyCount()) -1];
     rootColumns = [];
     var next = dofs.length;

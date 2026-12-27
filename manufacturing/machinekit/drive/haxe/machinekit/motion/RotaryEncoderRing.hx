@@ -33,8 +33,7 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
           v.number("eccentricity") * 1000)
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary ring encoder",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Rotary ring encoder",
     "RING-ENCODER-23BIT",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");

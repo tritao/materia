@@ -50,8 +50,12 @@ class Threads {
     var indices:Array<Int> = [];
     for (index in 0...names.length) {
       var found = matches[index].grade == ElementNames.EXACT;
-      if (!found && aliases[index].length > 0) for (match in ElementNames.match(name,
-        aliases[index])) if (match.grade == ElementNames.EXACT) found = true;
+      if (!found && aliases[index].length > 0) {
+        for (match in ElementNames.match(name,
+          aliases[index])) {
+          if (match.grade == ElementNames.EXACT) found = true;
+        }
+      }
       if (found) indices.push(index);
     }
     return indices;
@@ -67,7 +71,9 @@ class Threads {
   public static function extent(face:Shape):{minimum:Float, maximum:Float} {
     var kind = face.surfaceKind();
     if (kind != CadKit.SurfaceKind.Cylinder
-      && kind != CadKit.SurfaceKind.Cone) throw "Thread needs a cylindrical or conical face";
+      && kind != CadKit.SurfaceKind.Cone) {
+      throw "Thread needs a cylindrical or conical face";
+    }
     var axis = face.faceAxis();
     var origin = Vector.fromNative(axis.get_origin());
     var direction = Vector.fromNative(axis.get_direction());
@@ -97,7 +103,9 @@ class Threads {
   /** The thread that survives on the faces bound to `name` (`boundFaces`), mm along the axis: what a screw can engage. */
   public static function boundLength(shape:Shape, name:String):Float {
     var faces = boundFaces(shape, name), total = 0.0;
-    for (thread in ofShape(shape)) if (faces.indexOf(thread.faceIndex) >= 0) total += thread.length;
+    for (thread in ofShape(shape)) {
+      if (faces.contains(thread.faceIndex)) total += thread.length;
+    }
     return total;
   }
 
@@ -134,7 +142,9 @@ class Threads {
       var along = piece.direction.dot(axis.direction), shift = piece.origin.subtract(axis.origin);
       var across = shift.subtract(axis.direction.scale(shift.dot(axis.direction)));
       if (Math.abs(Math.abs(along) - 1) > 1e-9
-        || across.length() > 1e-6) throw 'Thread face $name was split into pieces that are not coaxial';
+        || across.length() > 1e-6) {
+        throw 'Thread face $name was split into pieces that are not coaxial';
+      }
       for (end in [piece.minimum, piece.maximum]) {
         var at = shift.dot(axis.direction) + along * end;
         low = Math.min(low, at);
@@ -159,7 +169,9 @@ class Threads {
   public static function tappedBore(spec:ThreadSpec, tapDrill:Float, depth:Float):Part {
     if (!spec.internal) throw "Tapped bore needs an internal thread";
     if (!Math.isFinite(tapDrill) || tapDrill <= 0 || tapDrill
-      >= spec.majorDiameter) throw 'Tap drill for ${spec.designation} must be positive and below its major diameter';
+      >= spec.majorDiameter) {
+      throw 'Tap drill for ${spec.designation} must be positive and below its major diameter';
+    }
     var base = Part.cylinderSpan(tapDrill / 2, -depth, 0);
     defer base.close();
     var named = base.named("bore");

@@ -143,12 +143,18 @@ class QuantitySchedule {
     }
 
     final raft = building.raft;
-    if (raft != null) add(raft.spec.level, Foundations, raft.id, null,
-      new Layer("strip:concrete", "Concrete", raft.spec.thickness),
-      raft.spec.thickness, raft.volume(), 0, false, raft.area);
-    if (raft != null) for (p in building.raftEdge) add(raft.spec.level, Foundations, building.raftEdge[0].id,
-      p.assembly,
-      p.assembly == null ? null : p.assembly.layers[0], p.depth, p.volume(), 0, false, null, p.length() / 1000);
+    if (raft != null) {
+      add(raft.spec.level, Foundations, raft.id, null,
+        new Layer("strip:concrete", "Concrete", raft.spec.thickness),
+        raft.spec.thickness, raft.volume(), 0, false, raft.area);
+    }
+    if (raft != null) {
+      for (p in building.raftEdge) {
+        add(raft.spec.level, Foundations, building.raftEdge[0].id,
+          p.assembly,
+          p.assembly == null ? null : p.assembly.layers[0], p.depth, p.volume(), 0, false, null, p.length() / 1000);
+      }
+    }
     for (pad in building.pads) {
       final s = pad.column.pad;
       if (s == null) continue;
@@ -159,66 +165,94 @@ class QuantitySchedule {
       }
     }
     final strip = building.foundation;
-    if (strip != null) add(strip.spec.level, Foundations, strip.id, null,
-      new Layer("strip:concrete", "Concrete", strip.spec.depth),
-      strip.spec.depth, strip.volume(), 0, false, strip.area);
+    if (strip != null) {
+      add(strip.spec.level, Foundations, strip.id, null,
+        new Layer("strip:concrete", "Concrete", strip.spec.depth),
+        strip.spec.depth, strip.volume(), 0, false, strip.area);
+    }
     for (level in building.storeys) {
       for (wall in level.walls) {
         final head = Roof.headFor(building, wall);
-        for (part in WallLayer.ordered(wall))
+        for (part in WallLayer.ordered(wall)) {
           add(level.id, Walls, wall.id, wall.assembly, part.layer, part.layer.thickness,
             part.volume(wall, level.clearHeight, head), 0);
+        }
       }
       for (room in level.polygons) {
         final floor = room.parts[0];
         panel(level.id, Slabs, floor.id, floor.assembly, floor.layers(), floor.height, floor.volume(), 0);
       }
-      for (deck in level.decks) for (p in deck.parts) {
-        if (deck.framed() && p.id.contains(":derived:guard-")) {
-          final glass = p.id.contains(":derived:guard-glass-");
-          final size = glass ? 12 : p.id.contains(":derived:guard-bar-") ? 16 : 40;
-          final material = new Layer(glass ? "deck:glass" : "deck:metal", glass ? "Guard glass" : "Guard metal", size);
-          add(level.id, Decks, p.id, null, material, size, p.volume(), 0);
-        } else panel(level.id, Decks, p.id, p.assembly, p.layers(), p.height, p.volume(), 0);
+      for (deck in level.decks) {
+        for (p in deck.parts) {
+          if (deck.framed() && p.id.contains(":derived:guard-")) {
+            final glass = p.id.contains(":derived:guard-glass-");
+            final size = glass ? 12 : p.id.contains(":derived:guard-bar-") ? 16 : 40;
+            final material = new Layer(glass ? "deck:glass" : "deck:metal", glass ? "Guard glass" : "Guard metal",
+              size);
+            add(level.id, Decks, p.id, null, material, size, p.volume(), 0);
+          } else {
+            panel(level.id, Decks, p.id, p.assembly, p.layers(), p.height, p.volume(), 0);
+          }
+        }
       }
       function finish(id:String):Void {
         final parts = building.floorFinishes.get(id);
-        if (parts != null) for (p in parts)
-          panel(level.id, Finishes, parts[0].id, p.assembly, p.layers(), p.height, p.volume(), 0);
+        if (parts != null) {
+          for (p in parts)
+            panel(level.id, Finishes, parts[0].id, p.assembly, p.layers(), p.height, p.volume(), 0);
+        }
         final lining = building.wallFinishes.get(id);
-        if (lining != null && lining.parts.length > 0) for (layer in lining.assembly.layers)
-          add(level.id, WallFinishes, lining.parts[0].id, lining.assembly, layer, layer.thickness,
-          lining.area * layer.thickness, 0);
+        if (lining != null && lining.parts.length > 0) {
+          for (layer in lining.assembly.layers) {
+            add(level.id, WallFinishes, lining.parts[0].id, lining.assembly, layer, layer.thickness,
+              lining.area * layer.thickness, 0);
+          }
+        }
         final trim = building.skirtings.get(id);
-        if (trim != null) for (p in trim)
-          add(level.id, Skirting, trim[0].id, p.assembly, p.assembly == null ? null : p.assembly.layers[0], p.depth,
-          p.volume(), 0, false, null, p.length() / 1000);
+        if (trim != null) {
+          for (p in trim) {
+            add(level.id, Skirting, trim[0].id, p.assembly, p.assembly == null ? null : p.assembly.layers[0], p.depth,
+              p.volume(), 0, false, null, p.length() / 1000);
+          }
+        }
         final ceiling = building.roomCeilings.get(id);
-        if (ceiling != null) for (p in ceiling)
-          panel(level.id, Ceilings, ceiling[0].id, p.assembly, p.layers(), p.height, p.volume(), 0);
+        if (ceiling != null) {
+          for (p in ceiling)
+            panel(level.id, Ceilings, ceiling[0].id, p.assembly, p.layers(), p.height, p.volume(), 0);
+        }
       }
       for (room in level.spaces) finish(room.id);
       for (room in level.polygons) finish(room.id);
       // Framed panels are spatial hosts. Their physical steel is scheduled by FramingKit.
-      for (s in level.slabs) if (s.floorProfile == "") panel(level.id, Slabs, s.id, s.assembly, s.layers, s.thickness,
-        s.volume(), 0);
-    }
-    for (r in building.roofs) if (!r.spec.framed()) panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
-      r.layers, r.spec.thickness, r.volume(), r.netSurfaceM2);
-    for (r in building.roofs) for (part in r.trim) {
-      if (part.covering) {
-        add(r.spec.level, Roofs, r.spec.id, r.spec.cassetteCover, part.layer, part.layer.thickness,
-          part.volume(), part.panels.area * r.spec.slopeFactor() / 1e6, false, part.panels.area);
-        continue;
+      for (s in level.slabs) {
+        if (s.floorProfile == "") {
+          panel(level.id, Slabs, s.id, s.assembly, s.layers, s.thickness,
+            s.volume(), 0);
+        }
       }
-      final d = r.spec.dormers.find(d -> part.id == d.id + ":derived:roof");
-      final slope = d == null || d.form == "flat" ? 0.0 : d.pitch / 100;
-      var projected = part.panels.area;
-      for (w in part.wedges) projected += w.top.area;
-      if (d != null && projected == 0) projected = d.width * 1.0 * d.depth;
-      final surface = d == null ? 0.0 : projected * Math.sqrt(1 + slope * slope) / 1e6;
-      add(r.spec.level, Roofs, r.spec.id, null, part.layer, part.layer.thickness, part.volume(), surface, d == null,
-        projected);
+    }
+    for (r in building.roofs) {
+      if (!r.spec.framed()) {
+        panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
+          r.layers, r.spec.thickness, r.volume(), r.netSurfaceM2);
+      }
+    }
+    for (r in building.roofs) {
+      for (part in r.trim) {
+        if (part.covering) {
+          add(r.spec.level, Roofs, r.spec.id, r.spec.cassetteCover, part.layer, part.layer.thickness,
+            part.volume(), part.panels.area * r.spec.slopeFactor() / 1e6, false, part.panels.area);
+          continue;
+        }
+        final d = r.spec.dormers.find(d -> part.id == d.id + ":derived:roof");
+        final slope = d == null || d.form == "flat" ? 0.0 : d.pitch / 100;
+        var projected = part.panels.area;
+        for (w in part.wedges) projected += w.top.area;
+        if (d != null && projected == 0) projected = d.width * 1.0 * d.depth;
+        final surface = d == null ? 0.0 : projected * Math.sqrt(1 + slope * slope) / 1e6;
+        add(r.spec.level, Roofs, r.spec.id, null, part.layer, part.layer.thickness, part.volume(), surface, d == null,
+          projected);
+      }
     }
     levels = [for (l in building.storeys) new QuantityOption(l.id, l.label)];
     categories = types;
@@ -233,7 +267,9 @@ class QuantitySchedule {
     final index:Map<String, Accumulator> = [];
     for (item in items) {
       if ((q.level != "" && item.level != q.level) || (q.category != null && item.category != q.category)
-        || (q.assembly != "" && item.assembly != q.assembly) || (q.material != "" && item.key != q.material)) continue;
+        || (q.assembly != "" && item.assembly != q.assembly) || (q.material != "" && item.key != q.material)) {
+        continue;
+      }
       var row = index.get(item.key);
       if (row == null) {
         row = new Accumulator(item);

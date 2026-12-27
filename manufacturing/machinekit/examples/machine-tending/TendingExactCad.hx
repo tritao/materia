@@ -100,7 +100,7 @@ class TendingExactCad {
   static function ensureDirectory(path:String):Void {
     if (std.fs.Files.metadata(path).isOk()) return;
     var parent = ({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     if (parent != path && parent != "") ensureDirectory(parent);
     std.fs.Files.createDirectory(path).unwrap();
@@ -126,7 +126,7 @@ class TendingExactCad {
       local.set(id, raw);
       var file = directory + '/exact-cad/' + id + '.step';
       ensureDirectory(({var _p = std.fs.Path.of(file).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       }));
       raw.exportStep(file);
       sources.push({id: 'exact-cad/' + id + '.step', sha256: digest(std.fs.Files.read(file).unwrap())});
@@ -134,7 +134,7 @@ class TendingExactCad {
     var pose = pose(id);
     var key = materia.project.CanonicalJson.write(pose), prior = placed.get(id);
     if (prior != null && prior.key == key) return prior.shape;
-    if (prior != null) prior.shape.close();
+    prior?.shape?.close();
     var m = AssemblyFrames.toRotationMatrix(pose);
     var shape = new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
       new Vector(m[0], m[3], m[6]),

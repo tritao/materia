@@ -12,14 +12,16 @@ class HobberEnclosureFit {
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (prism in body.castingEnvelope()) {
       var frame = F.compose(pose, prism.pose);
-      for (point in prism.profile) for (z in [0.0, prism.height]) {
-        var p = F.transformPoint(frame, point.x, point.y, z);
-        low[0] = Math.min(low[0], p.x);
-        low[1] = Math.min(low[1], p.y);
-        low[2] = Math.min(low[2], p.z);
-        high[0] = Math.max(high[0], p.x);
-        high[1] = Math.max(high[1], p.y);
-        high[2] = Math.max(high[2], p.z);
+      for (point in prism.profile) {
+        for (z in [0.0, prism.height]) {
+          var p = F.transformPoint(frame, point.x, point.y, z);
+          low[0] = Math.min(low[0], p.x);
+          low[1] = Math.min(low[1], p.y);
+          low[2] = Math.min(low[2], p.z);
+          high[0] = Math.max(high[0], p.x);
+          high[1] = Math.max(high[1], p.y);
+          high[2] = Math.max(high[2], p.z);
+        }
       }
     }
     if (!Math.isFinite(low[0])) throw "Missing declared casting envelope";
@@ -69,7 +71,7 @@ class HobberEnclosureFit {
       samples = 0,
       radiusBound = 0.0;
     defer cache.close();
-    var ranges = [for (t in machine.travel)[t.lower, t.upper]];
+    var ranges = [for (t in machine.travel) [t.lower, t.upper]];
     var aj = [for (j in definition.joints) if (j.id == FlexsplineHobber.A) j][0];
     if (aj.limits.lower == null || aj.limits.upper == null) throw "Enclosure needs bounded swivel travel";
     var lower:Float = aj.limits.lower,
@@ -77,34 +79,42 @@ class HobberEnclosureFit {
       steps = Math.ceil((upper - lower) / (Math.PI / 180));
     if (steps < 1) throw "Enclosure needs nonzero swivel travel";
     var step = (upper - lower) / steps;
-    for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in 0...steps + 1) {
-      state.setJoint("X", x);
-      state.setJoint(FlexsplineHobber.Y, y);
-      state.setJoint("Z", z);
-      state.setJoint(FlexsplineHobber.A, lower + a * step);
-      state.forwardKinematics();
-      var pivot = state.worldConnector(aj.parent, aj.parentConnector);
-      for (m in members) if (!external(m.id)) {
-        var pose = state.worldPose(m.id);
-        var box = (m.component is machinekit.structural.MineralCasting)
-          ? castingBox(m.component, pose)
-          : cache.box(m.component, pose);
-        var r = rotor(m.id);
-        if (r != null) {
-          var j = [for (j in definition.joints) if (j.id == r) j][0],
-            p = state.worldConnector(j.parent,
-              j.parentConnector),
-            rr = radius(box,
-              p.x,
-              p.y,
-              p.z);
-          box = new PartBox(p.x - rr, p.y - rr, p.z - rr, p.x + rr, p.y + rr, p.z + rr);
+    for (x in ranges[0]) {
+      for (y in ranges[1]) {
+        for (z in ranges[2]) {
+          for (a in 0...steps + 1) {
+            state.setJoint("X", x);
+            state.setJoint(FlexsplineHobber.Y, y);
+            state.setJoint("Z", z);
+            state.setJoint(FlexsplineHobber.A, lower + a * step);
+            state.forwardKinematics();
+            var pivot = state.worldConnector(aj.parent, aj.parentConnector);
+            for (m in members) {
+              if (!external(m.id)) {
+                var pose = state.worldPose(m.id);
+                var box = (m.component is machinekit.structural.MineralCasting)
+                  ? castingBox(m.component, pose)
+                  : cache.box(m.component, pose);
+                var r = rotor(m.id);
+                if (r != null) {
+                  var j = [for (j in definition.joints) if (j.id == r) j][0],
+                    p = state.worldConnector(j.parent,
+                      j.parentConnector),
+                    rr = radius(box,
+                      p.x,
+                      p.y,
+                      p.z);
+                  box = new PartBox(p.x - rr, p.y - rr, p.z - rr, p.x + rr, p.y + rr, p.z + rr);
+                }
+                radiusBound = Math.max(radiusBound, radius(box, pivot.x, pivot.y, pivot.z));
+                swept = swept == null ? box : union(swept, box);
+                if (m.id == "bed/casting") plinth = box;
+              }
+            }
+            samples++;
+          }
         }
-        radiusBound = Math.max(radiusBound, radius(box, pivot.x, pivot.y, pivot.z));
-        swept = swept == null ? box : union(swept, box);
-        if (m.id == "bed/casting") plinth = box;
       }
-      samples++;
     }
     if (swept == null || plinth == null) throw "Missing machine/plinth envelope";
     var padding = radiusBound * step / 2;

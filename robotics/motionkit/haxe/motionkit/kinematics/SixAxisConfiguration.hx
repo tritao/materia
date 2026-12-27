@@ -12,18 +12,22 @@ class SixAxisConfiguration {
   public final turns:Null<Array<Int>>;
 
   public function new(shoulder:String, elbow:String, wrist:String, ?turns:Array<Int>) {
-    if (shoulder != "front" && shoulder != "back" || elbow != "up"
-      && elbow != "down" || wrist != "no-flip" && wrist != "flip") throw "Invalid six-axis configuration label";
+    if ((shoulder != "front" && shoulder != "back") || (elbow != "up"
+      && elbow != "down") || (wrist != "no-flip" && wrist != "flip")) {
+      throw "Invalid six-axis configuration label";
+    }
     if (turns != null && turns.length != 6) throw "Configuration turns require six arm joints";
     this.shoulder = shoulder;
     this.elbow = elbow;
     this.wrist = wrist;
-    this.turns = turns == null ? null : turns.copy();
+    this.turns = turns?.copy();
   }
 
   public static function of(family:String, branch:Int, q:Array<Float>):SixAxisConfiguration {
     if (branch < 0
-      || branch >= 8 || q == null || q.length != 6) throw "Six-axis configuration requires a branch and six arm joints";
+      || branch >= 8 || q == null || q.length != 6) {
+      throw "Six-axis configuration requires a branch and six arm joints";
+    }
     var shoulderBit:Int, wristBit:Int;
     switch family {
       case "EAIK":
@@ -53,7 +57,9 @@ class SixAxisConfiguration {
     var wanted = turns, found = value.turns;
     if (wanted == null) return true;
     if (found == null) return false;
-    for (i in 0...6) if (wanted[i] != found[i]) return false;
+    for (i in 0...6) {
+      if (wanted[i] != found[i]) return false;
+    }
     return true;
   }
 

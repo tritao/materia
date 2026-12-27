@@ -8,9 +8,15 @@ class SimInertialProperties {
   final tensor:Array<Float>;
   public function new(centerOfMass:Array<Float>, inertiaTensor:Array<Float>) {
     if (centerOfMass == null || centerOfMass.length != 3 || inertiaTensor == null || inertiaTensor.length
-      != 9) throw "Object inertial properties need three centre coordinates and nine tensor entries";
-    for (value in centerOfMass) if (!Math.isFinite(value)) throw "Object centre of mass must be finite";
-    for (value in inertiaTensor) if (!Math.isFinite(value)) throw "Object inertia must be finite";
+      != 9) {
+      throw "Object inertial properties need three centre coordinates and nine tensor entries";
+    }
+    for (value in centerOfMass) {
+      if (!Math.isFinite(value)) throw "Object centre of mass must be finite";
+    }
+    for (value in inertiaTensor) {
+      if (!Math.isFinite(value)) throw "Object inertia must be finite";
+    }
     center = centerOfMass.copy();
     tensor = inertiaTensor.copy();
   }

@@ -66,7 +66,7 @@ class SeamSolid {
   public final edges:Array<SeamEdge> = [];
 
   /** Samples per curved edge when it is read as chords. */
-  static inline var CURVE_SAMPLES:Int = 16;
+  static inline final CURVE_SAMPLES:Int = 16;
 
   function new(member:String) {
     this.member = member;
@@ -102,9 +102,11 @@ class SeamSolid {
           var loop:Array<Int> = [];
           for (k in 0...wire.subshapeCount(CadKit.ShapeKind.Edge)) {
             var edge = wire.subshape(CadKit.ShapeKind.Edge, k);
-            for (index in 0...edgeShapes.length) if (edgeShapes[index].sameAs(edge)) {
-              loop.push(index);
-              break;
+            for (index in 0...edgeShapes.length) {
+              if (edgeShapes[index].sameAs(edge)) {
+                loop.push(index);
+                break;
+              }
             }
             edge.close();
           }
@@ -121,14 +123,16 @@ class SeamSolid {
           }
         }
         // Chords, outline and edge-to-face adjacency.
-        for (index in 0...face.loops.length) for (edge in face.loops[index]) {
-          var chain = chordsOf[edge];
-          for (k in 0...chain.length - 1) {
-            face.chords.push([chain[k], chain[k + 1]]);
-            if (index == face.outer) face.outline.push(chain[k]);
-            if (index == face.outer && k == chain.length - 2) face.outline.push(chain[k + 1]);
+        for (index in 0...face.loops.length) {
+          for (edge in face.loops[index]) {
+            var chain = chordsOf[edge];
+            for (k in 0...chain.length - 1) {
+              face.chords.push([chain[k], chain[k + 1]]);
+              if (index == face.outer) face.outline.push(chain[k]);
+              if (index == face.outer && k == chain.length - 2) face.outline.push(chain[k + 1]);
+            }
+            if (!result.edges[edge].faces.contains(j)) result.edges[edge].faces.push(j);
           }
-          if (result.edges[edge].faces.indexOf(j) < 0) result.edges[edge].faces.push(j);
         }
         result.faces.push(face);
       }
@@ -148,14 +152,21 @@ class SeamSolid {
 
   static function loopSpan(edges:Array<SeamEdge>, loop:Array<Int>):Float {
     if (loop.length == 0) return 0;
-    var lowX = 1e300, lowY = 1e300, lowZ = 1e300, highX = -1e300, highY = -1e300, highZ = -1e300;
-    for (index in loop) for (p in [edges[index].p0, edges[index].p1]) {
-      lowX = Math.min(lowX, p.x);
-      lowY = Math.min(lowY, p.y);
-      lowZ = Math.min(lowZ, p.z);
-      highX = Math.max(highX, p.x);
-      highY = Math.max(highY, p.y);
-      highZ = Math.max(highZ, p.z);
+    var lowX = Math.POSITIVE_INFINITY,
+      lowY = Math.POSITIVE_INFINITY,
+      lowZ = Math.POSITIVE_INFINITY,
+      highX = Math.NEGATIVE_INFINITY,
+      highY = Math.NEGATIVE_INFINITY,
+      highZ = Math.NEGATIVE_INFINITY;
+    for (index in loop) {
+      for (p in [edges[index].p0, edges[index].p1]) {
+        lowX = Math.min(lowX, p.x);
+        lowY = Math.min(lowY, p.y);
+        lowZ = Math.min(lowZ, p.z);
+        highX = Math.max(highX, p.x);
+        highY = Math.max(highY, p.y);
+        highZ = Math.max(highZ, p.z);
+      }
     }
     return Math.sqrt((highX
       - lowX) * (highX - lowX) + (highY - lowY) * (highY - lowY) + (highZ - lowZ) * (highZ - lowZ));
@@ -193,16 +204,16 @@ typedef SeamCandidate = {
  */
 class WeldSeams {
   /** Two surfaces this close are touching, in millimetres: a bigger gap is a gap, not a seam. */
-  public static inline var TOUCH:Float = 0.01;
+  public static inline final TOUCH:Float = 0.01;
   /** How far beside an edge to look for the other face, in millimetres. */
-  static inline var PROBE:Float = 0.02;
+  static inline final PROBE:Float = 0.02;
   /** Tolerance on |cos| for parallel and opposite directions. */
-  static inline var ANGLE:Float = 1e-6;
+  static inline final ANGLE:Float = 1e-6;
 
   /**
-	 * The seams between members `a` and `b`, in the frame their parts are in. Each carries the leg size, passes and
-	 * angles given. A pair that doesn't touch has none, so the result is empty.
-	 */
+   * The seams between members `a` and `b`, in the frame their parts are in. Each carries the leg size, passes and
+   * angles given. A pair that doesn't touch has none, so the result is empty.
+   */
   public static function find(a:SeamMember,
       b:SeamMember,
       legSize:Float = 0,
@@ -226,11 +237,13 @@ class WeldSeams {
       var direction = edge.p1.subtract(edge.p0).scale(1 / length);
       for (plane in y.faces) {
         if (!plane.planar || Math.abs(plane.normal.dot(edge.p0.subtract(plane.centre))) > TOUCH
-          || Math.abs(plane.normal.dot(edge.p1.subtract(plane.centre))) > TOUCH) continue;
+          || Math.abs(plane.normal.dot(edge.p1.subtract(plane.centre))) > TOUCH) {
+          continue;
+        }
         for (k in 0...2) {
           var contact = x.faces[edge.faces[k]], side = x.faces[edge.faces[1 - k]];
           if (!contact.planar || !side.planar || contact.normal.dot(plane.normal) > -1 + ANGLE) continue;
-          if (contact.loops.length == 0 || contact.loops[contact.outer].indexOf(index) < 0) continue;
+          if (contact.loops.length == 0 || !contact.loops[contact.outer].contains(index)) continue;
           // Where the corner is open: along the side face's normal, within the other member's face.
           var toward = inPlane(side.normal, plane.normal);
           if (toward == null) continue;
@@ -253,32 +266,38 @@ class WeldSeams {
       for (ib in 0...b.edges.length) {
         var eb = b.edges[ib];
         if (!eb.line || eb.faces.length != 2) continue;
-        var same = ea.p0.subtract(eb.p0).length() <= TOUCH && ea.p1.subtract(eb.p1).length() <= TOUCH
-          || ea.p0.subtract(eb.p1).length() <= TOUCH && ea.p1.subtract(eb.p0).length() <= TOUCH;
+        var same = (ea.p0.subtract(eb.p0).length() <= TOUCH && ea.p1.subtract(eb.p1).length() <= TOUCH)
+          || (ea.p0.subtract(eb.p1).length() <= TOUCH && ea.p1.subtract(eb.p0).length() <= TOUCH);
         if (!same) continue;
-        for (ka in 0...2) for (kb in 0...2) {
-          var contactA = a.faces[ea.faces[ka]], sideA = a.faces[ea.faces[1 - ka]];
-          var contactB = b.faces[eb.faces[kb]], sideB = b.faces[eb.faces[1 - kb]];
-          if (!contactA.planar || !contactB.planar
-            || !sideA.planar || !sideB.planar || contactA.normal.dot(contactB.normal) > -1 + ANGLE) continue;
-          if (contactA.loops[contactA.outer].indexOf(ia) < 0
-            || contactB.loops[contactB.outer].indexOf(ib) < 0) continue;
-          // The contact faces must overlap beside the shared edge, not just meet along it.
-          var into = inPlane(sideA.normal, contactA.normal);
-          if (into == null) continue;
-          var middle = ea.p0.add(ea.p1).scale(0.5);
-          if (!inside(contactB, middle.subtract(into.scale(PROBE)))) continue;
-          if (!(sideA.normal.add(sideB.normal).length() > 1e-6)) continue;
-          var joint = sideA.normal.dot(sideB.normal) > 1 - ANGLE ? JointType.Butt : JointType.Corner;
-          out.push({
-            a: {member: a.member, face: sideA.name},
-            b: {member: b.member, face: sideB.name},
-            normalA: sideA.normal,
-            normalB: sideB.normal,
-            p0: ea.p0,
-            p1: ea.p1,
-            joint: joint
-          });
+        for (ka in 0...2) {
+          for (kb in 0...2) {
+            var contactA = a.faces[ea.faces[ka]], sideA = a.faces[ea.faces[1 - ka]];
+            var contactB = b.faces[eb.faces[kb]], sideB = b.faces[eb.faces[1 - kb]];
+            if (!contactA.planar || !contactB.planar
+              || !sideA.planar || !sideB.planar || contactA.normal.dot(contactB.normal) > -1 + ANGLE) {
+              continue;
+            }
+            if (!contactA.loops[contactA.outer].contains(ia)
+              || !contactB.loops[contactB.outer].contains(ib)) {
+              continue;
+            }
+            // The contact faces must overlap beside the shared edge, not just meet along it.
+            var into = inPlane(sideA.normal, contactA.normal);
+            if (into == null) continue;
+            var middle = ea.p0.add(ea.p1).scale(0.5);
+            if (!inside(contactB, middle.subtract(into.scale(PROBE)))) continue;
+            if (!(sideA.normal.add(sideB.normal).length() > 1e-6)) continue;
+            var joint = sideA.normal.dot(sideB.normal) > 1 - ANGLE ? JointType.Butt : JointType.Corner;
+            out.push({
+              a: {member: a.member, face: sideA.name},
+              b: {member: b.member, face: sideB.name},
+              normalA: sideA.normal,
+              normalB: sideB.normal,
+              p0: ea.p0,
+              p1: ea.p1,
+              joint: joint
+            });
+          }
         }
       }
     }
@@ -313,9 +332,9 @@ class WeldSeams {
   }
 
   /**
-	 * The stretches of the segment `origin + t * direction`, `t` in 0...`length`, where the face `plane` continues past it
-	 * toward `toward`. Cut where the face's boundary crosses or runs along the segment, and each piece tested at its middle.
-	 */
+   * The stretches of the segment `origin + t * direction`, `t` in 0...`length`, where the face `plane` continues past it
+   * toward `toward`. Cut where the face's boundary crosses or runs along the segment, and each piece tested at its middle.
+   */
   static function spans(plane:SeamSurface, origin:Vector, direction:Vector, length:Float, toward:Vector):Array<{
     lo:Float,
     hi:Float
@@ -340,18 +359,22 @@ class WeldSeams {
         }
       }
     }
-    breaks.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+    breaks.sort((a, b) -> std.Comparison.compare(a, b));
     var result:Array<{lo:Float, hi:Float}> = [];
     for (i in 0...breaks.length - 1) {
       var lo = breaks[i], hi = breaks[i + 1];
       if (hi - lo < 1e-4) continue;
       var middle = origin.add(direction.scale((lo + hi) / 2)).add(toward.scale(PROBE));
       if (!inside(plane, middle)) continue;
-      if (result.length > 0 && lo - result[result.length - 1].hi < 1e-4) result[result.length - 1] = {
-        lo: result[result.length - 1].lo,
-        hi: hi
-      };
-      else result.push({lo: lo, hi: hi});
+      if (result.length > 0 && lo - result[result.length - 1].hi < 1e-4) {
+        result[result.length - 1] = {
+          lo: result[result.length - 1].lo,
+          hi: hi
+        };
+      }
+      else {
+        result.push({lo: lo, hi: hi});
+      }
     }
     return result;
   }
@@ -378,9 +401,13 @@ class WeldSeams {
     var result:Array<SeamCandidate> = [];
     for (c in found) {
       var duplicate = false;
-      for (other in result) if (key(c) == key(other)
-        && c.p0.add(c.p1).subtract(other.p0.add(other.p1)).length() <= 2 * TOUCH
-        && Math.abs(c.p1.subtract(c.p0).length() - other.p1.subtract(other.p0).length()) <= TOUCH) duplicate = true;
+      for (other in result) {
+        if (key(c) == key(other)
+          && c.p0.add(c.p1).subtract(other.p0.add(other.p1)).length() <= 2 * TOUCH
+          && Math.abs(c.p1.subtract(c.p0).length() - other.p1.subtract(other.p0).length()) <= TOUCH) {
+          duplicate = true;
+        }
+      }
       if (!duplicate) result.push(c);
     }
     return result;
@@ -453,14 +480,16 @@ class WeldSeams {
 
   /** The sign of an edge's first significant component, to give flat seams a direction that does not depend on the edge. */
   static function firstPositive(direction:Vector):Float {
-    for (c in [direction.x, direction.y, direction.z]) if (Math.abs(c) > 1e-6) return c;
+    for (c in [direction.x, direction.y, direction.z]) {
+      if (Math.abs(c) > 1e-6) return c;
+    }
     return 1;
   }
 
   /**
-	 * Groups seams into chains of seams that meet end to end, as around a tube's perimeter. Each chain is in welding order
-	 * and each seam is turned to run on from the one before; the first keeps its direction. `closed` is set for a loop.
-	 */
+   * Groups seams into chains of seams that meet end to end, as around a tube's perimeter. Each chain is in welding order
+   * and each seam is turned to run on from the one before; the first keeps its direction. `closed` is set for a loop.
+   */
   public static function chains(seams:Array<WeldSeam>):Array<SeamChain> {
     var left = seams.copy();
     var result:Array<SeamChain> = [];

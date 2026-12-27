@@ -32,18 +32,27 @@ class ChamferFeature extends Feature {
       ?selection:SelectionRecipe) {
     super();
     if (selection != null && (selectedEdges != null || savedFingerprints != null || selection.kind
-      != "edge")) throw new ParametricError("finishing requires either edge references or an edge selection recipe");
+      != "edge")) {
+      throw new ParametricError("finishing requires either edge references or an edge selection recipe");
+    }
     this.selection = selection;
     if (selectedEdges != null
-      && savedFingerprints != null) throw new ParametricError("chamfer selection cannot be both live and serialized");
+      && savedFingerprints != null) {
+      throw new ParametricError("chamfer selection cannot be both live and serialized");
+    }
     if (selectedEdges != null
-      && selectedEdges.length == 0) throw new ParametricError("chamfer selection must not be empty");
+      && selectedEdges.length == 0) {
+      throw new ParametricError("chamfer selection must not be empty");
+    }
     if (savedFingerprints != null
-      && savedFingerprints.length == 0) throw new ParametricError("chamfer selection must not be empty");
+      && savedFingerprints.length == 0) {
+      throw new ParametricError("chamfer selection must not be empty");
+    }
     this.source = source;
     edgeReferences = [];
     pendingEdges = null;
-    distance = new Parameter(this, "chamfer.distance", distanceValue, 0.0, false, 1e300, ParameterKind.Length);
+    distance = new Parameter(this, "chamfer.distance", distanceValue, 0.0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
     if (selectedEdges != null) {
       var clonedEdges:Array<Shape> = [];
       try {
@@ -70,10 +79,12 @@ class ChamferFeature extends Feature {
       for (topology in pendingEdges) edgeReferences.push(TopologyReference.fromShape(this, topology, source));
       pendingEdges = null;
     } else if (pendingFingerprints != null) {
-      for (fingerprint in pendingFingerprints) edgeReferences.push(TopologyReference.fromFingerprint(this,
-        CadKit.ShapeKind.Edge,
-        fingerprint,
-        source));
+      for (fingerprint in pendingFingerprints) {
+        edgeReferences.push(TopologyReference.fromFingerprint(this,
+          CadKit.ShapeKind.Edge,
+          fingerprint,
+          source));
+      }
       pendingFingerprints = null;
     }
   }

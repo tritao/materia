@@ -39,9 +39,10 @@ struct RuleResult {
 
   public static function csv(results:Array<RuleResult>):String {
     final rows = ["regra,elemento,encontrado,exigido,resultado,diploma,edicao,artigo"];
-    for (r in results)
+    for (r in results) {
       rows.push([for (v in [r.rule, r.subject, r.found, r.required, r.status, r.law.title, r.law.edition, r.article])
         archkit.QuantityExport.field(v)].join(","));
+    }
     return rows.join("\r\n") + "\r\n";
   }
 

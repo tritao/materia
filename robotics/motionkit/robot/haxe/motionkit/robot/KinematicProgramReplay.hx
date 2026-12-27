@@ -39,8 +39,12 @@ class KinematicProgramReplay implements std.Disposable {
 
   public function new(planner:ProgramPlanner, initialPositions:Array<Float>) {
     if (planner == null || initialPositions == null
-      || initialPositions.length == 0) throw "Kinematic program replay needs a planner and initial joints";
-    for (value in initialPositions) if (!Math.isFinite(value)) throw "Non-finite kinematic start";
+      || initialPositions.length == 0) {
+      throw "Kinematic program replay needs a planner and initial joints";
+    }
+    for (value in initialPositions) {
+      if (!Math.isFinite(value)) throw "Non-finite kinematic start";
+    }
     this.planner = planner;
     last = new TrajectoryState(initialPositions.copy(),
       zeros(initialPositions.length),
@@ -48,7 +52,7 @@ class KinematicProgramReplay implements std.Disposable {
       zeros(initialPositions.length));
     clock = new KinematicSession(time -> {
       var plan = active;
-      return plan == null ? last : plan.evaluateNanoseconds(Int64.sub(time, startNs));
+      return plan?.evaluateNanoseconds(Int64.sub(time, startNs)) ?? last;
     });
     fidelity = clock.fidelity;
     modelLayers = clock.modelLayers;
@@ -193,10 +197,13 @@ class KinematicProgramReplay implements std.Disposable {
     var pt = plan.positionTolerances(),
       vt = plan.velocityTolerances(),
       at = plan.accelerationTolerances();
-    for (joint in 0...plan.jointCount) if (Math.abs(last.positions[joint] - p[joint]) > pt[joint]
-      || Math.abs(last.velocities[joint] - v[joint]) > vt[joint]
-      || Math.abs(last.accelerations[joint] - a[joint]) > at[joint])
-      throw 'Kinematic start-state mismatch at joint $joint';
+    for (joint in 0...plan.jointCount) {
+      if (Math.abs(last.positions[joint] - p[joint]) > pt[joint]
+        || Math.abs(last.velocities[joint] - v[joint]) > vt[joint]
+        || Math.abs(last.accelerations[joint] - a[joint]) > at[joint]) {
+        throw 'Kinematic start-state mismatch at joint $joint';
+      }
+    }
   }
 
   function sample(time:Int64,

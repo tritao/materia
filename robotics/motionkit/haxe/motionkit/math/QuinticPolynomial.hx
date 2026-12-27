@@ -55,7 +55,9 @@ class QuinticPolynomial {
   /** Restrict Bernstein controls to an exact subinterval, still parameterized on [0,1]. */
   public static function slice(control:Array<Array<Float>>, from:Float, to:Float):Array<Array<Float>> {
     if (!Math.isFinite(from)
-      || !Math.isFinite(to) || from < 0 || to > 1 || from >= to) throw "Polynomial slice outside unit interval";
+      || !Math.isFinite(to) || from < 0 || to > 1 || from >= to) {
+      throw "Polynomial slice outside unit interval";
+    }
     if (from == 0 && to == 1) return control;
     return [for (row in control) {
       var result = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], work = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
@@ -68,9 +70,15 @@ class QuinticPolynomial {
       from:Float, to:Float, result:Array<Float>, work:Array<Float>):Void {
     if (row.length != 6 || result.length != 6
       || work.length != 6 || work == row || work == result || !Math.isFinite(from) || !Math.isFinite(to)
-      || from < 0 || to > 1 || from >= to) throw "Invalid polynomial restriction workspace or interval";
-    if (to == 1) for (i in 0...6) result[i] = row[i];
-    else cutInto(row, to, result, null, work);
+      || from < 0 || to > 1 || from >= to) {
+      throw "Invalid polynomial restriction workspace or interval";
+    }
+    if (to == 1) {
+      for (i in 0...6) result[i] = row[i];
+    }
+    else {
+      cutInto(row, to, result, null, work);
+    }
     if (from != 0) cutInto(result, from / to, null, result, work);
   }
   static function cutInto(row:Array<Float>,

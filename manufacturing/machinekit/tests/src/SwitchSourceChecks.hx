@@ -16,10 +16,10 @@ class SwitchSourceChecks {
     if (!value) throw message;
   }
 
-  static function rejected(action:Void->Void, detail:String):Void {
+  static function rejected(action:() -> Void, detail:String):Void {
     var failure:Null<String> = null;
     try action() catch (error:Exception) failure = '$error';
-    check(failure != null && failure.indexOf(detail) >= 0, 'Expected $detail, got $failure');
+    check(failure != null && failure.contains(detail), 'Expected $detail, got $failure');
   }
 
   static function finger():MachineAssembly {
@@ -49,8 +49,9 @@ class SwitchSourceChecks {
   static function owner(scene:SceneArtifactData):Void {
     var controllers = scene.controllers;
     if (controllers == null || controllers.length != 1
-      || controllers[0].kind != materia.project.CabinetKind.PressBrake)
+      || controllers[0].kind != materia.project.CabinetKind.PressBrake) {
       throw "A passive switch needs its declared press cabinet";
+    }
     check(controllers[0].joints.length == 1 && controllers[0].joints[0] == "module/hinge"
       && controllers[0].sensors.length == 1 && controllers[0].sensors[0] == "module/contact",
       "The physical source wire owns the observed passive hinge and measured switch");
@@ -63,12 +64,18 @@ class SwitchSourceChecks {
     var drives = withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
     assembly.addComponent("controller", new PressBrakeController(drives.length, 2, 0, 2),
       AssemblyFrames.translation(1500, 0, 0));
-    for (i in 0...drives.length) assembly.connectPorts('axis${i + 1}', "controller", 'axis${i + 1}',
-      'press/${drives[i]}-driver', "bus");
-    for (i in 0...2) assembly.connectPorts('valve${i + 1}', "controller", 'valve${i + 1}', "press/ramValve",
-      i == 0 ? "coilA" : "coilB");
-    for (i in 0...2) assembly.connectPorts('finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight",
-      "contact", "controller", 'input${i + 1}');
+    for (i in 0...drives.length) {
+      assembly.connectPorts('axis${i + 1}', "controller", 'axis${i + 1}',
+        'press/${drives[i]}-driver', "bus");
+    }
+    for (i in 0...2) {
+      assembly.connectPorts('valve${i + 1}', "controller", 'valve${i + 1}', "press/ramValve",
+        i == 0 ? "coilA" : "coilB");
+    }
+    for (i in 0...2) {
+      assembly.connectPorts('finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight",
+        "contact", "controller", 'input${i + 1}');
+    }
     var model = new cadkit.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
     var definition = model.definition("wired-press");
@@ -76,12 +83,14 @@ class SwitchSourceChecks {
     check(wiring != null && wiring.controllers.length == 1, "Installed press has one wired motion owner");
     if (wiring == null) throw "Installed press lost its cabinet wiring";
     var cabinet = wiring.controllers[0];
-    for (joint in definition.joints) if ('${joint.role}' == "tree" && '${joint.type}' != "fixed")
-      check(cabinet.joints.indexOf(joint.id) >= 0, 'Installed press joint ${joint.id} belongs to its cabinet');
+    for (joint in definition.joints) {
+      if ('${joint.role}' == "tree" && '${joint.type}' != "fixed")
+        check(cabinet.joints.contains(joint.id), 'Installed press joint ${joint.id} belongs to its cabinet');
+    }
     for (sensor in ["press/fingerLeft-contact", "press/fingerRight-contact"])
-      check(cabinet.sensors.indexOf(sensor) >= 0, 'Installed press measures $sensor independently');
-    check(cabinet.channels.length == 2 && cabinet.channels.indexOf("press/ramValve/coilA") >= 0
-      && cabinet.channels.indexOf("press/ramValve/coilB") >= 0,
+      check(cabinet.sensors.contains(sensor), 'Installed press measures $sensor independently');
+    check(cabinet.channels.length == 2 && cabinet.channels.contains("press/ramValve/coilA")
+      && cabinet.channels.contains("press/ramValve/coilB"),
       "The shared ram valve has two outputs, with no actuator for either finger");
   }
 

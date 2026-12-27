@@ -97,7 +97,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
     if (heaters == null || controller == null || definition == null || physical == null)
       throw "Wire playback needs its cutter and sensorless output";
-    var localCheck = check == null ? new PlanCheckOptions() : check.copy();
+    var localCheck = check?.copy() ?? new PlanCheckOptions();
     var model = DeviceBinding.planningModel(robot.model, controller.stepTickHz);
     var axes:Array<MotionAxisBlueprint> = [], jointMap = new Map<String, Int>(), rapid = 0.0;
     for (id in cloned.axes) {
@@ -210,8 +210,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     inputRef.fn = channel -> input(channel);
     initial = initialSeed.copy();
     authored = initialCompiled.authored;
-    for (line in initialCompiled.kindByLine.keys()) {
-      var kind = initialCompiled.kindByLine.get(line);
+    for (line => value in initialCompiled.kindByLine) {
+      var kind = value;
       if (kind != null) kindByLine.set(line, kind);
     }
     plant = configuration.newPlant();
@@ -280,10 +280,12 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     var compiled = new ToolpathProgram(ops, imported.program.tools,
       [new Setup("1", new Vec3(0, 0, 0), environment.stock, settings.frame, settings.wires)]);
     var kinds = new Map<Int, MoveKind>();
-    for (op in compiled.ops) switch op {
-      case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
-        kinds.set(provenance.line, kind);
-      case _:
+    for (op in compiled.ops) {
+      switch op {
+        case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
+          kinds.set(provenance.line, kind);
+        case _:
+      }
     }
     var lowered:ToolpathLoweringResult;
     try lowered = ToolpathMotion.lower(compiled, binding.machine, WireProcessChecks.inspect(compiled, binding.machine))
@@ -299,8 +301,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     program = result.program;
     sourceMap = result.sourceMap;
     kindByLine.clear();
-    for (line in result.kindByLine.keys()) {
-      var kind = result.kindByLine.get(line);
+    for (line => value in result.kindByLine) {
+      var kind = value;
       if (kind != null) kindByLine.set(line, kind);
     }
   }
@@ -320,9 +322,11 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         certifiedPlanCount++;
         plannedMotionSeconds += plan.durationSeconds;
       }
-      if (block.barrier != null) switch block.barrier {
-        case Dwell(seconds): plannedDwellSeconds += seconds;
-        case WaitInput(_, _, _): plannedInputWaits++;
+      if (block.barrier != null) {
+        switch block.barrier {
+          case Dwell(seconds): plannedDwellSeconds += seconds;
+          case WaitInput(_, _, _): plannedInputWaits++;
+        }
       }
     }
     try motion.runCompiled(checked.compiled)
@@ -355,7 +359,9 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         if (!homingStarted) {
           var seen = robot.robot.snapshot(), available = new Map<String, Bool>();
           for (frame in seen.sensors.toArray()) available.set(frame.sensorId, true);
-          for (contact in robot.blueprint.switches) if (contact.role == "home" && !available.exists(contact.id)) return;
+          for (contact in robot.blueprint.switches) {
+            if (contact.role == "home" && !available.exists(contact.id)) return;
+          }
           homeView.home();
           homingStarted = true;
           return;
@@ -411,7 +417,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     var progress = motion.progress();
     var at = originalAt(progress.op, progress.pathDistance);
     var provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
-    currentLine = provenance == null ? 0 : provenance.line;
+    currentLine = provenance?.line ?? 0;
     afterStep(at, provenance, passFinished);
   }
 
@@ -528,7 +534,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
   override public function statusDetail():String
     return 'Wires ${plant.brokenWires().length}/${plant.wires.length} broken';
 
-  override public function dispose(?releases:Array<Void->Void>):Void {
+  override public function dispose(?releases:Array<() -> Void>):Void {
     beforeReset();
     motion.abort();
     wireVisuals.dispose();
@@ -546,9 +552,9 @@ private class BindingRef {
 }
 
 private class InputRef {
-  public var fn:String->Null<EventValue>;
+  public var fn:(String) -> Null<EventValue>;
 
-  public function new(fn:String->Null<EventValue>) {
+  public function new(fn:(String) -> Null<EventValue>) {
     this.fn = fn;
   }
 }

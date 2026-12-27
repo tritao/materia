@@ -70,7 +70,7 @@ class InsertMountHoleRequirements {
       var connector = CastingRecordCodec.jsonString(row, "connectorId");
       CastingFeatureCodec.identifier(connector);
       var clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
-      var reference = CastingInput.CastingInputs.text(clearanceRaw == null ? std.json.JsonValue.Null : clearanceRaw);
+      var reference = CastingInput.CastingInputs.text(clearanceRaw ?? std.json.JsonValue.Null);
       if (reference is Known(value)) {
         if (value.byteLength() > 2048) throw "Invalid mounting clearance reference: " + id;
       }
@@ -83,7 +83,7 @@ class InsertMountHoleRequirements {
           case "transfer-after-casting": TransferAfterCasting;
           default: throw "Unknown permitted mounting-hole route: " + id;
         };
-        if (routes.indexOf(route) >= 0) throw "Duplicate permitted mounting-hole route: " + id;
+        if (routes.contains(route)) throw "Duplicate permitted mounting-hole route: " + id;
         routes.push(route);
       }
       std.Comparison.sort(routes);
@@ -96,7 +96,7 @@ class InsertMountHoleRequirements {
         connectorFrame: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(row, "connectorFrame")),
         clearanceReference: reference,
         permittedRoutes: routes,
-        budget: HoleClearanceBudgets.snapshot(budgetRaw == null ? std.json.JsonValue.Null : budgetRaw)
+        budget: HoleClearanceBudgets.snapshot(budgetRaw ?? std.json.JsonValue.Null)
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
@@ -104,8 +104,8 @@ class InsertMountHoleRequirements {
   }
 
   /** Validate lineage, without changing the one stored hole frame. These are
- * numerical checks of nominal source geometry, not physical accuracy evidence.
- */
+   * numerical checks of nominal source geometry, not physical accuracy evidence.
+   */
   public static function references(requirements:Array<InsertMountHoleRequirement>, holes:Array<InsertHole>):Void {
     for (requirement in requirements) {
       var matches = holes.filter(hole -> hole.id == requirement.holeId);
@@ -113,16 +113,22 @@ class InsertMountHoleRequirements {
       var hole = matches[0], thread = hole.thread;
       var lever = Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y);
       if (Math.abs(lever - requirement.budget.distanceFromDatumMm)
-        > 1e-8) throw "Mounting budget datum distance differs from source hole: " + requirement.holeId;
+        > 1e-8) {
+        throw "Mounting budget datum distance differs from source hole: " + requirement.holeId;
+      }
       if (thread == null || requirement.budget.boltDiameterMm
-        != thread.majorDiameter) throw "Mounting bolt differs from the source thread: " + requirement.holeId;
+        != thread.majorDiameter) {
+        throw "Mounting bolt differs from the source thread: " + requirement.holeId;
+      }
       var axis = F.transformVector(requirement.connectorFrame, 0, 1, 0);
       var drill = F.transformVector(hole.frame, 0, 0, 1);
       var ax = axis.y * drill.z - axis.z * drill.y;
       var ay = axis.z * drill.x - axis.x * drill.z;
       var az = axis.x * drill.y - axis.y * drill.x;
       if (ax * ax + ay * ay + az * az
-        > 1e-18) throw "Mounting connector axis differs from source hole: " + requirement.holeId;
+        > 1e-18) {
+        throw "Mounting connector axis differs from source hole: " + requirement.holeId;
+      }
       var dx = hole.frame.x - requirement.connectorFrame.x;
       var dy = hole.frame.y - requirement.connectorFrame.y;
       var dz = hole.frame.z - requirement.connectorFrame.z;
@@ -130,7 +136,9 @@ class InsertMountHoleRequirements {
       var y = dz * axis.x - dx * axis.z;
       var z = dx * axis.y - dy * axis.x;
       if (x * x + y * y + z * z
-        > 1e-12) throw "Mounting connector is not coaxial with source hole: " + requirement.holeId;
+        > 1e-12) {
+        throw "Mounting connector is not coaxial with source hole: " + requirement.holeId;
+      }
     }
   }
 }

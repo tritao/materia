@@ -13,8 +13,10 @@ import framingkit.SteelFraming.CutMember;
 class LatticeConnections {
   public static function braces(host:String, schedule:Array<MemberSchedule>, pins:Array<Rivet>):Void {
     final chords:Map<String, MemberSchedule> = [];
-    for (e in schedule) if (e.member.lattice && e.member.role.endsWith("-track"))
-      chords.set(e.member.component.id, e);
+    for (e in schedule) {
+      if (e.member.lattice && e.member.role.endsWith("-track"))
+        chords.set(e.member.component.id, e);
+    }
     for (entry in schedule) {
       final m = entry.member;
       if (m.braceRise == 0) continue;
@@ -42,7 +44,9 @@ class LatticeConnections {
             final station = x - track.component.along;
             if (height < 9 || height > f - 9 || station < 9 || station > track.length - 9) continue;
             if (chord.operations.exists(op -> (op.kind == FlangeDimple || op.kind == ConnectionHole)
-              && Math.abs(op.station - station) < 12)) continue;
+              && Math.abs(op.station - station) < 12)) {
+              continue;
+            }
             final id = host + "/fastener/" + c.id + (start ? "/start" : "/end");
             pins.push(new Rivet(id, x, y, z, 1, 0, t, t, c.id, track.component.id));
             entry.operations.push(new MachiningOperation(ConnectionHole, s, diameter: ConnectionPattern.hole,
@@ -89,9 +93,13 @@ class LatticeConnections {
           && x <= e.member.component.along + e.member.length - width / 2);
         if (tips.exists(tip -> x + width / 2 >= tip.left && x - width / 2 <= tip.right)) continue;
         if (unit.schedule.exists(e -> e.member.panel == "eave"
-          && Math.abs(e.member.centerX() - x) < (e.member.length + width) / 2 + 6)) continue;
+          && Math.abs(e.member.centerX() - x) < (e.member.length + width) / 2 + 6)) {
+          continue;
+        }
         if (covered.exists(e -> e.operations.exists(op -> op.kind == FlangeDimple
-          && Math.abs(e.member.component.along + op.station - x) < 32))) continue;
+          && Math.abs(e.member.component.along + op.station - x) < 32))) {
+          continue;
+        }
         final name = "transverse-strap/" + side;
         final item = new WallComponent(name, "Transverse strap", x - width / 2, -t, width, t, hi - lo,
           new WallSection(t, 0, true, false), piece.centerY);

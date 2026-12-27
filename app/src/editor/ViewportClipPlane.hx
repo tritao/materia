@@ -66,7 +66,9 @@ class SectionClipState {
     final clampedAxis = axis < 0 ? 0 : (axis > 2 ? 2 : axis);
     final safeOffset = Math.isFinite(offsetMetres) ? offsetMetres : 0.0;
     if (active && this.axis == clampedAxis && Math.abs(this.offsetMetres - safeOffset) <= 1e-9
-      && this.flipped == flipped) return;
+      && this.flipped == flipped) {
+      return;
+    }
     active = true;
     this.axis = clampedAxis;
     this.offsetMetres = safeOffset;

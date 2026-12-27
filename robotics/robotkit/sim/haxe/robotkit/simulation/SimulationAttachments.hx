@@ -76,7 +76,9 @@ class SimulationAttachments {
       threadDampingRatio:Float,
       advanceArmature:Float):nksim_joint {
     if (screw == null || screw.motion != MotionType.Dynamic || axisPoint == null || axisPoint.length != 3
-      || axis == null || axis.length != 3) throw "Screw joint needs a dynamic session screw and a world thread axis";
+      || axis == null || axis.length != 3) {
+      throw "Screw joint needs a dynamic session screw and a world thread axis";
+    }
     var desc = new rk_simulation_object_screw_desc();
     desc.set_struct_size(rk_simulation_object_screw_desc.byteSize());
     desc.set_robot_index(robotIndex);

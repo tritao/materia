@@ -5,7 +5,7 @@ import std.test.Shards;
 
 /** Sharded app regression entry point (`--shard I/N`, `--only A,B*`, `--list`, `--keep-going`). */
 class AppTests {
-  static function checkExit(name:String, action:Void->Int):Void {
+  static function checkExit(name:String, action:() -> Int):Void {
     var code = action();
     if (code != 0) throw '$name failed with exit code $code';
   }

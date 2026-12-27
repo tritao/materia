@@ -16,7 +16,9 @@ class CastingProfiles {
 
   public static function arc(x:Float, y:Float, r:Float, start:Float, sweep:Float):CastingSegment {
     if (!Math.isFinite(x) || !Math.isFinite(y)
-      || !Math.isFinite(r) || r <= 0 || !Math.isFinite(start) || !Math.isFinite(sweep)) throw "Invalid arc parameters";
+      || !Math.isFinite(r) || r <= 0 || !Math.isFinite(start) || !Math.isFinite(sweep)) {
+      throw "Invalid arc parameters";
+    }
     return {
       kind: CastingCurveKind.Arc,
       start: {x: x + r * Math.cos(start), y: y + r * Math.sin(start)},
@@ -52,18 +54,20 @@ class CastingProfiles {
 
   public static function obround(x:Float, y:Float, w:Float, h:Float):Array<CastingSegment> {
     if (!Math.isFinite(w + h) || w <= 0 || h <= 0) throw "Invalid obround";
-    if (w < h) return [for (segment in obround(y, -x, h, w)) {
-      kind: segment.kind, start: {
-        x: -segment.start.y,
-        y: segment.start.x
-      }, end: {
-        x: -segment.end.y,
-        y: segment.end.x
-      }, center: segment.center == null ? null : {
-        x: -segment.center.y,
-        y: segment.center.x
-      }, sweep: segment.sweep
-    }];
+    if (w < h) {
+      return [for (segment in obround(y, -x, h, w)) {
+        kind: segment.kind, start: {
+          x: -segment.start.y,
+          y: segment.start.x
+        }, end: {
+          x: -segment.end.y,
+          y: segment.end.x
+        }, center: segment.center == null ? null : {
+          x: -segment.center.y,
+          y: segment.center.x
+        }, sweep: segment.sweep
+      }];
+    }
     if (w == h) return circle(x, y, h / 2);
     var a = (w - h) / 2, r = h / 2;
     return [
@@ -103,9 +107,9 @@ class CastingProfiles {
   }
 
   /** Circular fillets of a line polygon, including re-entrant corners. Adjacent
-	 * tangency distances must fit their common edge; overlapping fillets fail.
-	 * The exact arcs returned here are shared by CAD, drawings and CAM.
-	 */
+   * tangency distances must fit their common edge; overlapping fillets fail.
+   * The exact arcs returned here are shared by CAD, drawings and CAM.
+   */
   public static function roundedPolygon(points:Array<CastingPoint2>, radius:Float):Array<CastingSegment> {
     CastingProfileGeometry.validate(polygon(points));
     if (!Math.isFinite(radius) || radius <= 0) throw "Invalid polygon corner radius";

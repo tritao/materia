@@ -2,9 +2,9 @@ package cadkit.parametric;
 
 /** A typed persistent reference. The document ID keeps cross-document references explicit. */
 class PersistentReference {
-  public static inline var ElementTarget:String = "element";
-  public static inline var DefinitionTarget:String = "definition";
-  public static inline var FeatureTarget:String = "feature";
+  public static inline final ElementTarget:String = "element";
+  public static inline final DefinitionTarget:String = "definition";
+  public static inline final FeatureTarget:String = "feature";
 
   public final documentId:String;
   public final targetType:String;
@@ -12,18 +12,26 @@ class PersistentReference {
 
   public function new(documentId:String, targetType:String, targetId:String) {
     if (documentId == null
-      || documentId.trim() == "") throw new ParametricError("persistent reference needs a document ID");
+      || documentId.trim() == "") {
+      throw new ParametricError("persistent reference needs a document ID");
+    }
     if (targetType != ElementTarget && targetType != DefinitionTarget && targetType
-      != FeatureTarget) throw new ParametricError("unsupported persistent reference target: " + targetType);
+      != FeatureTarget) {
+      throw new ParametricError("unsupported persistent reference target: " + targetType);
+    }
     if (targetId == null
-      || targetId.trim() == "") throw new ParametricError("persistent reference needs a target ID");
+      || targetId.trim() == "") {
+      throw new ParametricError("persistent reference needs a target ID");
+    }
     if (targetType == FeatureTarget) {
       var featureId = (switch Int.parse(targetId.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
       if (featureId == null || featureId < 1 || '$featureId'
-        != targetId) throw new ParametricError("feature reference needs a positive canonical feature ID");
+        != targetId) {
+        throw new ParametricError("feature reference needs a positive canonical feature ID");
+      }
     }
     this.documentId = documentId;
     this.targetType = targetType;

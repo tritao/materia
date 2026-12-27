@@ -20,10 +20,10 @@ typedef ScrewdriverVacuumNose = {
 
 /** Replaceable bit and vacuum sleeve. The drive states its fit; the preview is its envelope. */
 class ScrewdriverBit extends MachineComponent {
-  static inline var TIP_LENGTH:Float = 8;
-  static inline var STEM_RADIUS:Float = 3;
-  static inline var SLEEVE_BORE:Float = 3.5;
-  static inline var SLEEVE_FLOOR:Float = 3;
+  static inline final TIP_LENGTH:Float = 8;
+  static inline final STEM_RADIUS:Float = 3;
+  static inline final SLEEVE_BORE:Float = 3.5;
+  static inline final SLEEVE_FLOOR:Float = 3;
   public final drive:ScrewDrive;
   public final length:Float;
   public final sleeveRadius:Float;
@@ -49,7 +49,7 @@ class ScrewdriverBit extends MachineComponent {
     var head = screw.spec.headDiameter / 2;
     return new ScrewdriverBit(screw.screwDrive(),
       length,
-      sleeveRadius == null ? Math.max(4, head + 1) : sleeveRadius,
+      sleeveRadius ?? Math.max(4, head + 1),
       fitClearance,
       {boreRadius: head - 0.25, headRadius: head, socketDepth: screw.spec.socketDepth});
   }
@@ -61,13 +61,17 @@ class ScrewdriverBit extends MachineComponent {
       ?vacuumNose:ScrewdriverVacuumNose) {
     if (!Math.isFinite(fitClearance) || fitClearance < 0) throw "Bit fit clearance must be finite and non-negative";
     if (drive == null || !Math.isFinite(length) || length <= TIP_LENGTH + SLEEVE_FLOOR || !Math.isFinite(sleeveRadius)
-      || sleeveRadius <= SLEEVE_BORE) throw "Screwdriver bit needs a drive and positive finite dimensions";
+      || sleeveRadius <= SLEEVE_BORE) {
+      throw "Screwdriver bit needs a drive and positive finite dimensions";
+    }
     if (vacuumNose != null) {
-      for (value in [vacuumNose.boreRadius, vacuumNose.headRadius, vacuumNose.socketDepth])
+      for (value in [vacuumNose.boreRadius, vacuumNose.headRadius, vacuumNose.socketDepth]) {
         if (!Math.isFinite(value) || value <= 0) throw "Vacuum nose needs finite positive head, bore and depth";
+      }
       if (vacuumNose.boreRadius >= Math.min(vacuumNose.headRadius, sleeveRadius)
-        || vacuumNose.socketDepth >= TIP_LENGTH)
+        || vacuumNose.socketDepth >= TIP_LENGTH) {
         throw "Vacuum nose needs a sealing land and exposed bit tip";
+      }
       switch drive {
         case HexSocket(size):
           if (vacuumNose.boreRadius <= (size - fitClearance) / Math.sqrt(3)) throw "Vacuum nose blocks its hex bit";
@@ -88,9 +92,9 @@ class ScrewdriverBit extends MachineComponent {
     this.length = length;
     this.sleeveRadius = sleeveRadius;
     this.fitClearance = fitClearance;
-    noseBoreRadius = vacuumNose == null ? null : vacuumNose.boreRadius;
-    noseHeadRadius = vacuumNose == null ? null : vacuumNose.headRadius;
-    noseSocketDepth = vacuumNose == null ? null : vacuumNose.socketDepth;
+    noseBoreRadius = vacuumNose?.boreRadius;
+    noseHeadRadius = vacuumNose?.headRadius;
+    noseSocketDepth = vacuumNose?.socketDepth;
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -111,7 +115,7 @@ class ScrewdriverBit extends MachineComponent {
         if (fitClearance != 0) throw "Bit fit clearance requires an authored hex-socket profile";
     }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    addConnector("tcp", Mount, materia.assembly.AssemblyFrames.translation(0, 0, length));
+    addConnector("tcp", Mount, AssemblyFrames.translation(0, 0, length));
     addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: ScrewdrivingInterfaces.vacuum(), required: true});
     var pieces = [
       machinekit.component.CollisionHullFacet.cylinder(STEM_RADIUS, 0, length - TIP_LENGTH),

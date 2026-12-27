@@ -34,12 +34,16 @@ class MountThroughBolts {
     if (!nut.thread.matches(element.thread)) throw "Mounted element and nut threads differ: " + id;
     var lengths = preferredLengths.copy();
     std.Comparison.sort(lengths);
-    for (length in lengths) if (!Math.isFinite(length) || length <= 0) throw "Invalid through-bolt preferred length";
+    for (length in lengths) {
+      if (!Math.isFinite(length) || length <= 0) throw "Invalid through-bolt preferred length";
+    }
     for (length in lengths) {
       var screw = SocketHeadCapScrew.metric(size, length, Steel88), bore = element.bore;
       if (screw.spec.headDiameter > bore.counterboreDiameter
         || screw.spec.headHeight > bore.counterboreDepth || screw.diameter > bore.diameter
-        || washer.innerDiameter < screw.diameter) throw "Through-bolt hardware does not fit mounted element: " + id;
+        || washer.innerDiameter < screw.diameter) {
+        throw "Through-bolt hardware does not fit mounted element: " + id;
+      }
       var pose = F.compose(seat, F.inverse(screw.connector("head").frame));
       var bearing = F.compose(pose, screw.bearingFrame()), axis = F.transformVector(bearing, 0, 0, 1);
       var dx = backFace.x - bearing.x, dy = backFace.y - bearing.y, dz = backFace.z - bearing.z;
@@ -47,7 +51,9 @@ class MountThroughBolts {
       var normal = F.transformVector(backFace, 0, 1, 0);
       if (grip <= 0 || Math.abs(Math.abs(normal.x * axis.x + normal.y * axis.y + normal.z * axis.z) - 1) > 1e-6
         || Math.abs(dx - axis.x * grip) + Math.abs(dy - axis.y * grip) + Math.abs(dz - axis.z * grip)
-        > 1e-6) throw "Through-bolt back face is not coaxial, perpendicular and behind the head: " + id;
+        > 1e-6) {
+        throw "Through-bolt back face is not coaxial, perpendicular and behind the head: " + id;
+      }
       var threadStart = grip + washer.thickness, projection = length - threadStart - nut.height;
       if (length - screw.threadLength > threadStart + 1e-6 || projection < 2 * screw.thread.pitch - 1e-6) continue;
       return {

@@ -54,7 +54,7 @@ class RobotRuntime implements std.Disposable {
   var cachedExternalVersion:Int = -1;
   var cachedNativeSensorCount:Int = 0;
   final sensorPollMutex = new Mutex();
-  var sensorPoller:Null<RobotSnapshot->Void> = null;
+  var sensorPoller:Null<(RobotSnapshot) -> Void> = null;
   final limits:LimitInputs;
 
   /**
@@ -87,14 +87,22 @@ class RobotRuntime implements std.Disposable {
     references = new JointReferenceState(blueprint);
     limits = new LimitInputs(blueprint.switches, id -> {
       var index = -1;
-      for (joint in 0...blueprint.jointCount) if (blueprint.identity != null
-        && blueprint.identity.jointId(joint) == id) index = joint;
+      for (joint in 0...blueprint.jointCount) {
+        if (blueprint.identity != null
+          && blueprint.identity.jointId(joint) == id) {
+          index = joint;
+        }
+      }
       index;
     });
     // Configure before any worker or shared simulation tick can admit motion.
-    for (joint in 0...blueprint.jointCount) if (references.requiresHome(joint)) check(endpoint.requireReference(joint,
-      true),
-      'runtime.requireReference[$joint]');
+    for (joint in 0...blueprint.jointCount) {
+      if (references.requiresHome(joint)) {
+        check(endpoint.requireReference(joint,
+          true),
+          'runtime.requireReference[$joint]');
+      }
+    }
   }
 
   /** Contacts from the latest simulation tick. Standalone runtimes have none. */
@@ -108,7 +116,9 @@ class RobotRuntime implements std.Disposable {
     && !contact.active);
 
   public function hasExternalSensor(id:String, kind:String):Bool {
-    for (sensor in externalSensorLayout) if (sensor.id == id && sensor.kind == kind) return true;
+    for (sensor in externalSensorLayout) {
+      if (sensor.id == id && sensor.kind == kind) return true;
+    }
     return false;
   }
 
@@ -121,7 +131,6 @@ class RobotRuntime implements std.Disposable {
       throw error;
     }
   }
-
 
   /** Starts a standalone runtime worker; Simulation-owned runtimes reject this. */
   public function start():Void {
@@ -170,7 +179,7 @@ class RobotRuntime implements std.Disposable {
       sequence:Int,
       ?timestampNs:Int64,
       ?expiresAtNs:Int64):Void {
-    submitTargets64(targets, std.Int64.ofInt(sequence), timestampNs, expiresAtNs);
+    submitTargets64(targets, Int64.ofInt(sequence), timestampNs, expiresAtNs);
   }
 
   public function submitTargets64(targets:Array<robotkit.core.JointTarget>,
@@ -182,9 +191,9 @@ class RobotRuntime implements std.Disposable {
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(timestampNs == null ? std.Int64.ofInt(0) : timestampNs);
+    command.set_timestamp_ns(timestampNs ?? Int64.ofInt(0));
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_JOINT_TARGETS);
-    command.set_expires_at_ns(expiresAtNs == null ? std.Int64.ofInt(0) : expiresAtNs);
+    command.set_expires_at_ns(expiresAtNs ?? Int64.ofInt(0));
     command.set_target_count(batch.length);
     for (index in 0...batch.length) {
       var targetValue = batch[index];
@@ -225,7 +234,7 @@ class RobotRuntime implements std.Disposable {
     copied once there; managed segments are flattened into arrays first. Only
     the small header is marshalled field by field, into storage reused across
     plans.
-  **/
+   **/
   public function submitPlan(plan:ExecutionPlanSubmission, sequence:Int):Void {
     ensureLive();
     if (plan == null) throw "Execution plan is required";
@@ -282,7 +291,7 @@ class RobotRuntime implements std.Disposable {
     header.set_replace_after_plan_id(plan.replaceAfterPlanId);
     header.set_replace_after_time_ns(plan.replaceAfterTimeNs);
     // The header is reused: explicitly clear a preceding controlled policy.
-    header.set_path_clock(plan.pathClock == null ? new rk_path_clock_policy() : plan.pathClock.nativeValue());
+    header.set_path_clock(plan.pathClock?.nativeValue() ?? new rk_path_clock_policy());
     var positions = plan.startPosition.toArray(),
       velocities = plan.startVelocity.toArray(),
       accelerations = plan.startAcceleration.toArray(),
@@ -358,7 +367,9 @@ class RobotRuntime implements std.Disposable {
   public function writeOutput(channel:String, value:ProcessEventValue):Void {
     ensureLive();
     var declaration:Null<ProcessChannelDeclaration> = null;
-    for (candidate in channels) if (candidate.id == channel) declaration = candidate;
+    for (candidate in channels) {
+      if (candidate.id == channel) declaration = candidate;
+    }
     if (declaration == null) throw 'runtime.writeOutput("$channel"): undeclared channel';
     var compatible = switch declaration.safeValue {
       case Digital(_):
@@ -398,7 +409,7 @@ class RobotRuntime implements std.Disposable {
 
   /** Submits all position targets in one native call. */
   public function submitPositions(positions:Array<Float>, sequence:Int, ?timestampNs:Int64):Void {
-    submitPositions64(positions, std.Int64.ofInt(sequence), timestampNs);
+    submitPositions64(positions, Int64.ofInt(sequence), timestampNs);
   }
 
   public function submitPositions64(positions:Array<Float>, sequence:Int64, ?timestampNs:Int64):Void {
@@ -414,7 +425,7 @@ class RobotRuntime implements std.Disposable {
 
   /** Submits a stop to the owner thread; it never steps synchronously. */
   public function submitStop(sequence:Int, emergency:Bool):Void {
-    submitStop64(std.Int64.ofInt(sequence), emergency);
+    submitStop64(Int64.ofInt(sequence), emergency);
   }
 
   public function submitStop64(sequence:Int64, emergency:Bool):Void {
@@ -422,7 +433,7 @@ class RobotRuntime implements std.Disposable {
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(std.Int64.ofInt(0));
+    command.set_timestamp_ns(Int64.ofInt(0));
     command.set_kind(emergency
       ? RobotKitRuntimeConstants.RK_COMMAND_EMERGENCY_STOP : RobotKitRuntimeConstants.RK_COMMAND_STOP);
     command.set_target_count(0);
@@ -452,14 +463,14 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
-    command.set_sequence(std.Int64.ofInt(sequence));
+    command.set_sequence(Int64.ofInt(sequence));
     command.set_kind(kind);
     check(endpoint.submit(command), "runtime.submitLifecycle");
   }
 
   /** Clears a latched safety stop only after the application has acknowledged it. */
   public function resetSafety(sequence:Int):Void {
-    resetSafety64(std.Int64.ofInt(sequence));
+    resetSafety64(Int64.ofInt(sequence));
   }
 
   public function resetSafety64(sequence:Int64):Void {
@@ -467,7 +478,7 @@ class RobotRuntime implements std.Disposable {
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(std.Int64.ofInt(0));
+    command.set_timestamp_ns(Int64.ofInt(0));
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_RESET_SAFETY);
     command.set_target_count(0);
     check(endpoint.submit(command), "runtime.resetSafety");
@@ -522,7 +533,7 @@ class RobotRuntime implements std.Disposable {
       var joints:Array<Int> = [], zeros:Array<Float> = [];
       for (id in switchIds) {
         var joint = candidate.homeDriveJoint(id);
-        if (joints.indexOf(joint) >= 0) throw "Motor calibration requires distinct side drives";
+        if (joints.contains(joint)) throw "Motor calibration requires distinct side drives";
         if (!candidate.isReferenced(candidate.homeJoint(id))) throw "Motor calibration requires all side latches";
         joints.push(joint);
         zeros.push(candidate.homeDriveOffset(id));
@@ -612,7 +623,7 @@ class RobotRuntime implements std.Disposable {
   }
 
   /** Install a device sensor source before exposing the runtime to consumers. */
-  public function installSensorPoller(poll:RobotSnapshot->Void):Void {
+  public function installSensorPoller(poll:(RobotSnapshot) -> Void):Void {
     ensureLive();
     if (poll == null || sensorPoller != null) throw "Runtime device sensor source is already installed or missing";
     sensorPoller = poll;
@@ -627,8 +638,8 @@ class RobotRuntime implements std.Disposable {
       defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.status");
-      result = snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
-        || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT ? Fault : Ready;
+      result = (snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
+        || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT) ? Fault : Ready;
     }
     return result;
   }
@@ -815,13 +826,18 @@ class RobotRuntime implements std.Disposable {
     if (sensorId == null || sensorId == "" || values == null || sequence == null || Int64.compare(sequence,
       Int64.ofInt(0)) <= 0 || sourceTimestampNs == null || Int64.compare(sourceTimestampNs,
       Int64.ofInt(0)) < 0 || sourceClockId == null || sourceClockId
-      == "") throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
-    for (value in values)
+      == "") {
+      throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
+    }
+    for (value in values) {
       if (!Math.isFinite(value)) throw 'Sensor "$sensorId" publication has a non-finite value';
+    }
     var config:Null<RobotRuntimeSensorBlueprint> = null;
-    for (candidate in externalSensorLayout) if (candidate.id == sensorId) {
-      config = candidate;
-      break;
+    for (candidate in externalSensorLayout) {
+      if (candidate.id == sensorId) {
+        config = candidate;
+        break;
+      }
     }
     if (config == null) throw 'Robot model has no externally sourced sensor "$sensorId"';
     switch config.kind {
@@ -829,44 +845,60 @@ class RobotRuntime implements std.Disposable {
         if (image == null || values.length != 0) throw 'Camera "$sensorId" publication requires an image and no values';
       case "gnss_pose":
         if (image != null
-          || values.length != 3) throw 'GNSS "$sensorId" publication requires latitude, longitude, and yaw';
+          || values.length != 3) {
+          throw 'GNSS "$sensorId" publication requires latitude, longitude, and yaw';
+        }
       case "trip_switch":
         if (image != null || !JointSwitchFrame.valid(values))
           throw 'Switch "$sensorId" publication requires digital state and optional closing-edge capture';
       case "tool_contact":
         if (image != null || values.length != 1
-          || (values[0] != 0.0 && values[0] != 1.0)) throw 'Contact "$sensorId" publication requires one digital value';
+          || (values[0] != 0.0 && values[0] != 1.0)) {
+          throw 'Contact "$sensorId" publication requires one digital value';
+        }
       case "force_torque":
         if (image != null || values.length
-          != 6) throw 'Force/torque "$sensorId" publication requires three newtons and three newton-metres';
+          != 6) {
+          throw 'Force/torque "$sensorId" publication requires three newtons and three newton-metres';
+        }
       case "digital_input":
         if (image != null || values.length != 1 || (values[0] != 0.0
-          && values[0] != 1.0)) throw 'Digital input "$sensorId" publication requires one digital value';
+          && values[0] != 1.0)) {
+          throw 'Digital input "$sensorId" publication requires one digital value';
+        }
       case "presence_input":
         if (image != null || values.length != 1 || (values[0] != 0.0
-          && values[0] != 1.0)) throw 'Presence input "$sensorId" publication requires one digital value';
+          && values[0] != 1.0)) {
+          throw 'Presence input "$sensorId" publication requires one digital value';
+        }
       case "zone_input":
         if (image != null || values.length != 1 || (values[0] != 0.0
-          && values[0] != 1.0)) throw 'Zone input "$sensorId" publication requires one digital value';
+          && values[0] != 1.0)) {
+          throw 'Zone input "$sensorId" publication requires one digital value';
+        }
       case "tool_vacuum_kpa":
         if (image != null || values.length != 1
-          || values[0] < 0.0) throw 'Vacuum "$sensorId" publication requires one non-negative kPa value';
+          || values[0] < 0.0) {
+          throw 'Vacuum "$sensorId" publication requires one non-negative kPa value';
+        }
       case "tool_screwdriver":
         if (image != null || !robotkit.tool.ScrewdriverContract
-          .valid(values))
+          .valid(values)) {
           throw 'Screwdriver sensor "$sensorId" publication requires torque, angle, speed, stroke, phase, result and vacuum';
+        }
       case "tool_weld":
         if (image != null
-          || !validExternalWeldFrame(values))
+          || !validExternalWeldFrame(values)) {
           throw 'Weld sensor "$sensorId" publication requires arc, current, voltage, touch, fault and power values';
+        }
       case "tool_heater":
         if (image != null || !robotkit.tool.HeaterSensor
-          .valid(values))
+          .valid(values)) {
           throw 'Heater sensor "$sensorId" publication requires temperature, target, duty, at-target and fault values';
+        }
       case _:
     }
-    var resolvedValues = valuesOwned != null ? valuesOwned
-      : (values.length == 0 ? ImmutableFloatArray.EMPTY
+    var resolvedValues = valuesOwned ?? (values.length == 0 ? ImmutableFloatArray.EMPTY
       : (values.length == 1 && values[0] == 0.0 ? ImmutableFloatArray.DIGITAL_ZERO
       : (values.length == 1 && values[0] == 1.0 ? ImmutableFloatArray.DIGITAL_ONE
       : null)));
@@ -912,7 +944,7 @@ class RobotRuntime implements std.Disposable {
       image:CameraImage,
       sequence:Int64,
       sourceTimestampNs:Int64,
-      ?sourceClockId:String = "unspecified"):Void {
+      sourceClockId:String = "unspecified"):Void {
     publishSensorFrame(sensorId, [], sequence, sourceTimestampNs, sourceClockId, image);
   }
 
@@ -941,7 +973,9 @@ class RobotRuntime implements std.Disposable {
   // Frozen external sensor frame contract; process behavior belongs to ProcessKit.
   static function validExternalWeldFrame(values:Array<Float>):Bool {
     if (values == null || values.length != 6) return false;
-    for (value in values) if (!Math.isFinite(value)) return false;
+    for (value in values) {
+      if (!Math.isFinite(value)) return false;
+    }
     return (values[0] == 0.0 || values[0] == 1.0) && (values[3] == 0.0 || values[3] == 1.0) && values[1] >= 0.0
       && values[5] >= 0.0 && values[4] == values[4].toInt() && values[4] >= 0.0 && values[4] <= 3.0;
   }
@@ -963,13 +997,16 @@ private class SegmentValues {
       values.starts.push(segment.timeFromStartNs);
       values.durations.push(segment.durationNs);
       values.degrees.push(segment.degree);
-      for (joint in 0...segment.jointCount) for (power in 0
-        ...RobotKitRuntimeConstants.RK_TRAJECTORY_COEFFICIENT_STRIDE) values.coefficients.push(power
-        <= segment.degree ? segment.coefficients[joint][power] : 0.0);
+      for (joint in 0...segment.jointCount) {
+        for (power in 0
+          ...RobotKitRuntimeConstants.RK_TRAJECTORY_COEFFICIENT_STRIDE) {
+          values.coefficients.push(power
+            <= segment.degree ? segment.coefficients[joint][power] : 0.0);
+        }
+      }
     }
     return values;
   }
-
 
 }
 

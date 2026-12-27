@@ -126,16 +126,20 @@ class KinematicReplayGeometryTests {
     binding.compiler.maximumPathPlanSeconds = 0.25;
     var source:Array<String> = ["G21\nG90\nM82\nG92 E0\n"];
     var e = 0.0;
-    for (_ in 0...scale) for (point in [[20, 0], [20, 20], [0, 20], [0, 0]]) {
-      e += 0.02 * 0.0004 * 0.0002 / (Math.PI * 0.00175 * 0.00175 / 4) * 1000;
-      source.push('G1 X${point[0]} Y${point[1]} E$e F3000\n');
+    for (_ in 0...scale) {
+      for (point in [[20, 0], [20, 20], [0, 20], [0, 0]]) {
+        e += 0.02 * 0.0004 * 0.0002 / (Math.PI * 0.00175 * 0.00175 / 4) * 1000;
+        source.push('G1 X${point[0]} Y${point[1]} E$e F3000\n');
+      }
     }
     var parsed = cnckit.CncCompiler.compileDetailed(source.join(""),
       new cnckit.CncController(Printer, null, new cnckit.PrinterSettings(0.00175)),
       new Vec3(0, 0, 0.001),
       machine.travel);
-    for (diagnostic in parsed.diagnostics) if (diagnostic.severity == cnckit.CncDiagnostic.CncSeverity.Error)
-      throw diagnostic.toString();
+    for (diagnostic in parsed.diagnostics) {
+      if (diagnostic.severity == cnckit.CncDiagnostic.CncSeverity.Error)
+        throw diagnostic.toString();
+    }
     var lowered = toolpathkit.motion.ToolpathMotion.lower(parsed.program, machine);
     var program = lowered.program;
     if (program == null) throw "Scaled print did not lower";
@@ -176,9 +180,11 @@ class KinematicReplayGeometryTests {
           lastId = id;
         }
         var retained = 0;
-        for (block in planner.blocks.blocks) for (plan in block.plans) {
-          retained++;
-          if (Int64.compare(plan.planId, lastId) == 0 && !plan.endsAtRest) continuous++;
+        for (block in planner.blocks.blocks) {
+          for (plan in block.plans) {
+            retained++;
+            if (Int64.compare(plan.planId, lastId) == 0 && !plan.endsAtRest) continuous++;
+          }
         }
         if (retained > peakPlans) peakPlans = retained;
         clock = sample.timeNs;

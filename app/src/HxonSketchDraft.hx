@@ -100,7 +100,7 @@ class HxonSketchDraft {
     }
 
     final faceEntries:Array<{mesh:cadkit.Mesh, scale:Float, faceCount:Int,
-      outline:Int->Array<Array<Vector>>}> = [];
+      outline:(Int) -> Array<Array<Vector>>}> = [];
     final faceOwners:Array<{source:ProjectionSource, shape:Shape, localIndex:Int}> = [];
     for (src in sources) {
       final shape = src.feature.currentShape();
@@ -130,8 +130,9 @@ class HxonSketchDraft {
         final picked = hit.shape.subshape(CadKit.ShapeKind.Face, hit.localIndex);
         defer picked.close();
         if (picked.surfaceKind() == CadKit.SurfaceKind.Plane
-          && Math.abs(Vector.fromNative(picked.faceNormal()).dot(view.sketch.plane.normal)) < 1e-9)
+          && Math.abs(Vector.fromNative(picked.faceNormal()).dot(view.sketch.plane.normal)) < 1e-9) {
           return SketchActionResult.failure("This face projects to a line. Pick an edge instead.");
+        }
         final document:cadkit.parametric.DocumentHxon = doc;
         return ExternalProjection.withOutline(picked, view.sketch.plane, 1,
           edges -> project(document, hit.source.id, hit.source.feature, edges, true));
@@ -147,13 +148,16 @@ class HxonSketchDraft {
     final editor = draft.editor;
     final feature = doc.featureByBlockId(view.id);
     final existing = feature is ConstrainedSketchFeature ? feature.externals() : [];
-    for (pending in projections) if (pending.present(editor.peek())) existing.push(pending.external);
+    for (pending in projections) {
+      if (pending.present(editor.peek())) existing.push(pending.external);
+    }
     final batch:Array<HxonEdgeProjection> = [];
     var next = serial;
     for (edge in edges) {
       if (existing.find(item -> item.source == source && item.fingerprint != null && item.fingerprint.score(edge) >= 0)
-        != null)
+        != null) {
         continue;
+      }
       var id = "e" + next++;
       while (doc.blockById(id) != null) id = "e" + next++;
       batch.push(new HxonEdgeProjection(id, sourceId, source, edge, editor.peek()));
@@ -182,9 +186,10 @@ class HxonSketchDraft {
     final solved = draft.sketch.solution;
     if (!draft.active || !draft.sketch.isSolved || solved == null) return Err("Resolve the sketch before applying");
     final candidate = draft.sketch.snapshot();
-    if (newBlock != null && candidate.viewEntities().find(e -> !e.construction) == null)
+    if (newBlock != null && candidate.viewEntities().find(e -> !e.construction) == null) {
       return Err(view.openPath
         ? "Draw a connected path before applying" : "Draw a closed profile before applying");
+    }
     return HxonSketchPatch.build(doc, view.id, view.sketch, candidate, solved, projections, newBlock);
   }
 }

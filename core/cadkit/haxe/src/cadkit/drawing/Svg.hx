@@ -1,6 +1,5 @@
 package cadkit.drawing;
 
-
 import cadkit.sheetmetal.Segment;
 import std.text.StringBuilder;
 
@@ -11,8 +10,10 @@ class Svg {
       "&apos;");
   }
   static function curve(segment:Segment):String {
-    if (segment.isLine()) return '<line x1="'
-      + segment.start.x + '" y1="' + -segment.start.y + '" x2="' + segment.end.x + '" y2="' + -segment.end.y + '"/>';
+    if (segment.isLine()) {
+      return '<line x1="'
+        + segment.start.x + '" y1="' + -segment.start.y + '" x2="' + segment.end.x + '" y2="' + -segment.end.y + '"/>';
+    }
     if (Math.abs(Math.abs(segment.sweep) - 2 * Math.PI) < 1e-10) {
       var center = segment.arcCenter();
       return '<circle cx="' + center.x + '" cy="' + -center.y + '" r="' + segment.radius + '"/>';
@@ -43,20 +44,24 @@ class Svg {
       };
       output.append('<g id="' + Drawing2D.layerName(layer) + '" fill="none" stroke="' + color
         + '" stroke-width="0.2">\n');
-      for (entity in drawing.entities()) switch (entity) {
-        case Curve(owner, segment):
-          if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
-            output.append(curve(segment));
-            output.append("\n");
-          }
-        case Label(owner, position, textHeight, value):
-          if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
-            output.append('<text x="' + position.x + '" y="' + -position.y
-              + '" font-family="monospace" font-size="' + textHeight + '" fill="' + color + '" stroke="none"');
-            if (value != "") output.append(' textLength="' + Drawing2D.textWidth(textHeight,
-              value) + '" lengthAdjust="spacingAndGlyphs"');
-            output.append('>' + escape(value) + '</text>\n');
-          }
+      for (entity in drawing.entities()) {
+        switch (entity) {
+          case Curve(owner, segment):
+            if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
+              output.append(curve(segment));
+              output.append("\n");
+            }
+          case Label(owner, position, textHeight, value):
+            if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
+              output.append('<text x="' + position.x + '" y="' + -position.y
+                + '" font-family="monospace" font-size="' + textHeight + '" fill="' + color + '" stroke="none"');
+              if (value != "") {
+                output.append(' textLength="' + Drawing2D.textWidth(textHeight,
+                  value) + '" lengthAdjust="spacingAndGlyphs"');
+              }
+              output.append('>' + escape(value) + '</text>\n');
+            }
+        }
       }
       output.append('</g>\n');
     }

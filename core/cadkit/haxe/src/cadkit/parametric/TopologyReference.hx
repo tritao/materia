@@ -6,11 +6,7 @@ import cadkit.ElementNames;
 import cadkit.Face;
 import cadkit.Shape;
 import cadkit.Vertex;
-import cadkit.parametric.Feature;
-import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferenceState;
-import cadkit.parametric.TopologyFingerprint;
-import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
 import materia.project.Patterns;
 import std.collections.ReadonlyArray;
@@ -38,11 +34,13 @@ class TopologyReference implements std.Disposable {
       ?remapFeature:Feature,
       ?fallbackSelection:SelectionRecipe) {
     this.feature = feature;
-    this.remapFeature = remapFeature == null ? feature : remapFeature;
+    this.remapFeature = remapFeature ?? feature;
     this.fallbackSelection = fallbackSelection;
     if (topology == null) {
       if (savedKind == null
-        || savedFingerprint == null) throw new ParametricError("unresolved topology references need fingerprint data");
+        || savedFingerprint == null) {
+        throw new ParametricError("unresolved topology references need fingerprint data");
+      }
       this.kind = savedKind;
       this.current = null;
       this.fingerprint = savedFingerprint;
@@ -52,7 +50,9 @@ class TopologyReference implements std.Disposable {
       this.fingerprint = TopologyFingerprint.capture(topology);
     }
     if (kind != CadKit.ShapeKind.Face && kind != CadKit.ShapeKind.Edge && kind
-      != CadKit.ShapeKind.Vertex) throw new ParametricError("topology references require faces, edges, or vertices");
+      != CadKit.ShapeKind.Vertex) {
+      throw new ParametricError("topology references require faces, edges, or vertices");
+    }
     this.state = current == null ? ReferenceState.Unresolved : ReferenceState.Resolved;
     this.fallbackAmbiguous = false;
     this.stateGenerationValue = 0;
@@ -111,7 +111,9 @@ class TopologyReference implements std.Disposable {
   /** Rebind this document-owned reference to an explicitly selected topology. */
   public function rebind(topology:Shape):Void {
     if (topology == null
-      || topology.kind() != kind) throw new ParametricError("replacement topology has the wrong kind");
+      || topology.kind() != kind) {
+      throw new ParametricError("replacement topology has the wrong kind");
+    }
     restore(topology, TopologyFingerprint.capture(topology), ReferenceState.Resolved);
   }
 
@@ -119,16 +121,22 @@ class TopologyReference implements std.Disposable {
   public function restore(topology:Null<Shape>, savedFingerprint:TopologyFingerprint, nextState:ReferenceState):Void {
     if (state == ReferenceState.Closed) throw new ParametricError("closed topology references cannot be restored");
     if (savedFingerprint == null
-      || savedFingerprint.kind != kind) throw new ParametricError("saved topology fingerprint has the wrong kind");
+      || savedFingerprint.kind != kind) {
+      throw new ParametricError("saved topology fingerprint has the wrong kind");
+    }
     var needsTopology = nextState == ReferenceState.Resolved || nextState == ReferenceState.Remapped;
     if (needsTopology
-      != (topology != null)) throw new ParametricError("resolved topology references require a replacement shape");
+      != (topology != null)) {
+      throw new ParametricError("resolved topology references require a replacement shape");
+    }
     if (topology != null
-      && topology.kind() != kind) throw new ParametricError("replacement topology has the wrong kind");
+      && topology.kind() != kind) {
+      throw new ParametricError("replacement topology has the wrong kind");
+    }
     if (nextState == ReferenceState.Closed) throw new ParametricError("closed topology references cannot be restored");
 
-    var next = topology == null ? null : topology.cloneShape();
-    if (current != null) current.close();
+    var next = topology?.cloneShape();
+    current?.close();
     current = next;
     fingerprint = savedFingerprint;
     fallbackAmbiguous = false;
@@ -137,10 +145,10 @@ class TopologyReference implements std.Disposable {
   }
 
   /**
-		Resolve against a staged or committed shape, recording failure state. Operation history plays no part: it only
-		relates one evaluation's inputs to its outputs, so across recomputes the element is found by its name, then its
-		geometry (plans/TOPOLOGICAL_NAMING.md, TN-D2).
-	*/
+    Resolve against a staged or committed shape, recording failure state. Operation history plays no part: it only
+    relates one evaluation's inputs to its outputs, so across recomputes the element is found by its name, then its
+    geometry (plans/TOPOLOGICAL_NAMING.md, TN-D2).
+   */
   public function resolveFor(result:Shape):Shape {
     if (state == ReferenceState.Closed) throw new ParametricError("closed topology references cannot be resolved");
     var resolution = TopologyResolver.resolve(result, fingerprint, kind, current);
@@ -173,12 +181,14 @@ class TopologyReference implements std.Disposable {
   }
 
   public function prepareRemap(result:Null<Shape>):TopologyReferenceUpdate {
-    if (state == ReferenceState.Closed) return new TopologyReferenceUpdate(this,
-      null,
-      fingerprint,
-      state,
-      fallbackAmbiguous,
-      true);
+    if (state == ReferenceState.Closed) {
+      return new TopologyReferenceUpdate(this,
+        null,
+        fingerprint,
+        state,
+        fallbackAmbiguous,
+        true);
+    }
 
     var next:Null<Shape> = null;
     var nextState:ReferenceState = ReferenceState.Unresolved;
@@ -232,7 +242,7 @@ class TopologyReference implements std.Disposable {
         method,
         candidates);
     } catch (error:Exception) {
-      if (next != null) next.close();
+      next?.close();
       throw error;
     }
   }
@@ -241,20 +251,22 @@ class TopologyReference implements std.Disposable {
   public function resolvedBy():ResolutionMethod return resolvedByValue;
 
   /**
-		When ambiguous: the elements it could not choose between, best first, captured from the shape it was resolved
-		against (a failed recompute discards that shape, so they are kept as fingerprints with their names). A repair
-		UI offers them; `retarget` to one. Empty otherwise.
-	*/
+    When ambiguous: the elements it could not choose between, best first, captured from the shape it was resolved
+    against (a failed recompute discards that shape, so they are kept as fingerprints with their names). A repair
+    UI offers them; `retarget` to one. Empty otherwise.
+   */
   public function candidates():ReadonlyArray<TopologyFingerprint> return candidatesValue;
 
   /**
-		Point this reference at `replacement` (one of `candidates()`, or a face or edge the user picked), as one undoable
-		document change. The reference is pending until the next recompute finds the element, by its name first.
-	*/
+    Point this reference at `replacement` (one of `candidates()`, or a face or edge the user picked), as one undoable
+    document change. The reference is pending until the next recompute finds the element, by its name first.
+   */
   public function retarget(replacement:TopologyFingerprint):Void {
     if (state == ReferenceState.Closed) throw new ParametricError("closed topology references cannot be retargeted");
     if (replacement == null
-      || replacement.kind != kind) throw new ParametricError("replacement topology has the wrong kind");
+      || replacement.kind != kind) {
+      throw new ParametricError("replacement topology has the wrong kind");
+    }
     var owner = feature.document;
     if (owner == null) throw new ParametricError("retargeting a topology reference requires an attached feature");
     var change = new TopologyReferenceChange(this, fingerprint, state, replacement);
@@ -273,9 +285,9 @@ class TopologyReference implements std.Disposable {
   }
 
   /**
-		Whether the feature whose tag starts the element's name no longer exists or is suppressed: the element was not
-		lost by an edit, its maker was removed (`Deleted` rather than `Unresolved`).
-	*/
+    Whether the feature whose tag starts the element's name no longer exists or is suppressed: the element was not
+    lost by an edit, its maker was removed (`Deleted` rather than `Unresolved`).
+   */
   function creatorRemoved():Bool {
     var name = fingerprint.name;
     var owner = feature.document;
@@ -291,7 +303,9 @@ class TopologyReference implements std.Disposable {
   /** Publish a prepared remap without native calls; the document retires the old shape afterward. */
   public function validateRemapUpdate(update:TopologyReferenceUpdate):Void {
     if (update.reference != this
-      || update.published) throw new ParametricError("topology remap update does not belong to this reference");
+      || update.published) {
+      throw new ParametricError("topology remap update does not belong to this reference");
+    }
   }
 
   public function publishRemap(update:TopologyReferenceUpdate):Void {
@@ -313,13 +327,13 @@ class TopologyReference implements std.Disposable {
     var update = prepareRemap(remapFeature.currentShape());
     var previous = current;
     publishRemap(update);
-    if (previous != null) previous.close();
+    previous?.close();
     return state;
   }
 
   public function close():Void {
     if (state == ReferenceState.Closed) return;
-    if (current != null) current.close();
+    current?.close();
     current = null;
     state = ReferenceState.Closed;
   }
@@ -329,19 +343,19 @@ class TopologyReference implements std.Disposable {
   }
 
   private function markUnresolved():Void {
-    if (current != null) current.close();
+    current?.close();
     current = null;
     setState(ReferenceState.Unresolved);
   }
 
   private function markAmbiguous():Void {
-    if (current != null) current.close();
+    current?.close();
     current = null;
     setState(ReferenceState.Ambiguous);
   }
 
   private function markDeleted():Void {
-    if (current != null) current.close();
+    current?.close();
     current = null;
     setState(ReferenceState.Deleted);
   }

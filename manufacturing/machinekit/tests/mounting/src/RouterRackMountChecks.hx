@@ -36,8 +36,10 @@ class RouterRackMountChecks {
         if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
         var machine = new SheetRouter(new SheetRouterSpec(bed));
         machine.check().throwIfErrors();
-        if (mode == "model") SheetRouterRackMountExport.write(machine,
-          'build/router-mount-implementation/model-' + bed.toInt());
+        if (mode == "model") {
+          SheetRouterRackMountExport.write(machine,
+            'build/router-mount-implementation/model-' + bed.toInt());
+        }
         else if (mode == "zero") RackMountClearanceChecks.atZero(machine, bed);
         else if (mode == "service") RackMountServiceChecks.run(machine, bed);
         else RackMountTravelChecks.run(machine, bed);

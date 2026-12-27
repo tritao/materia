@@ -1,6 +1,5 @@
 package robotkit.runtime;
 
-
 /** Physical device observation; timestamps share the endpoint snapshot's source clock. */
 class DeviceInputReading {
   public final active:Bool;

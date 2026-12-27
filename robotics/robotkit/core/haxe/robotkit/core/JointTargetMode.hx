@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 /** Interpretation of a joint target value, independent of its transport. */
 enum JointTargetMode {
   Position;

@@ -27,18 +27,17 @@ class ExcavatorComponent {
 }
 
 /**
-	Code-authored, multi-part excavator geometry for the assembly workflow.
-	All dimensions are millimetres. The example deliberately builds independent
-	OCCT solids rather than importing a mesh or collapsing the mechanism into one
-	shape. The parts use a provisional shared mechanism coordinate space; an
-	assembly document will own explicit placements and joints in a later stage.
-**/
+  Code-authored, multi-part excavator geometry for the assembly workflow.
+  All dimensions are millimetres. The example deliberately builds independent
+  OCCT solids rather than importing a mesh or collapsing the mechanism into one
+  shape. The parts use a provisional shared mechanism coordinate space; an
+  assembly document will own explicit placements and joints in a later stage.
+ **/
 class ProceduralExcavator {
   static final SIDE_PLANE_NORMAL:Vector = Vector.Y().scale(-1);
 
-  public static function build(?progress:String->Void):Array<ExcavatorComponent> {
-    var report = progress == null ? (message:String) -> {}
-      : progress;
+  public static function build(?progress:(String) -> Void):Array<ExcavatorComponent> {
+    var report = progress ?? ((message:String) -> {});
     var result:Array<ExcavatorComponent> = [];
     try {
       report("Building Base");
@@ -99,9 +98,11 @@ class ProceduralExcavator {
     for (side in [-1, 1]) {
       var y = side * 54.0;
       pieces.push(scope.own(boxAt(88, 12, 10, 0, y, 0)));
-      for (x in [-30.0, 0.0, 30.0]) pieces.push(scope.own(cylinderBetween(new Vector(x, y + 6, 8),
-        new Vector(x, y - 6, 8),
-        6.5)));
+      for (x in [-30.0, 0.0, 30.0]) {
+        pieces.push(scope.own(cylinderBetween(new Vector(x, y + 6, 8),
+          new Vector(x, y - 6, 8),
+          6.5)));
+      }
     }
     var result = fuseAll(scope, pieces);
     scope.release(result);
@@ -362,7 +363,7 @@ class ProceduralExcavator {
       for (curve in holeCurves) curve.close();
       return result;
     } catch (error:Exception) {
-      if (sketch != null) sketch.close();
+      sketch?.close();
       boundary.close();
       for (curve in holeCurves) curve.close();
       throw error;
@@ -390,9 +391,11 @@ class ProceduralExcavator {
     var scope = new Scope();
     defer scope.close();
     var parts:Array<Part> = [scope.own(plate)];
-    for (boss in bosses) parts.push(scope.own(cylinderBetween(new Vector(boss.x, bossLength / 2, boss.z),
-      new Vector(boss.x, -bossLength / 2, boss.z),
-      boss.radius)));
+    for (boss in bosses) {
+      parts.push(scope.own(cylinderBetween(new Vector(boss.x, bossLength / 2, boss.z),
+        new Vector(boss.x, -bossLength / 2, boss.z),
+        boss.radius)));
+    }
     var withBosses = fuseAll(scope, parts);
     var result = withBosses;
     for (item in holes) {

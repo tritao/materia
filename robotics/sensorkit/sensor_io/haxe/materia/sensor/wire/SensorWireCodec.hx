@@ -1,8 +1,5 @@
 package materia.sensor.wire;
 
-import materia.sensor.wire.ImuSampleMessage;
-import materia.sensor.wire.LidarScanMessage;
-import materia.sensor.wire.PackedFrameMessage;
 import std.Int64;
 import std.bytes.Bytes;
 import std.wire.MessagePack;
@@ -34,11 +31,17 @@ class SensorWireCodec {
     if (Int64.compare(value.sequence, Int64.ofInt(0)) < 0) throw "PackedFrameMessage.sequence is out of range";
     if (Int64.compare(value.frame, Int64.ofInt(0)) < 0) throw "PackedFrameMessage.frame is out of range";
     if (Int64.compare(value.width, Int64.ofInt(0)) < 0 || Int64.compare(value.width, Int64.make(0,
-      -1)) > 0) throw "PackedFrameMessage.width is out of range";
+      -1)) > 0) {
+      throw "PackedFrameMessage.width is out of range";
+    }
     if (Int64.compare(value.height, Int64.ofInt(0)) < 0 || Int64.compare(value.height, Int64.make(0,
-      -1)) > 0) throw "PackedFrameMessage.height is out of range";
+      -1)) > 0) {
+      throw "PackedFrameMessage.height is out of range";
+    }
     if (Int64.compare(value.stride, Int64.ofInt(0)) < 0 || Int64.compare(value.stride, Int64.make(0,
-      -1)) > 0) throw "PackedFrameMessage.stride is out of range";
+      -1)) > 0) {
+      throw "PackedFrameMessage.stride is out of range";
+    }
     if (value.pixelFormat < 0 || value.pixelFormat > 255) throw "PackedFrameMessage.pixel_format is out of range";
   }
 
@@ -91,13 +94,21 @@ class SensorWireCodec {
     if (Int64.compare(value.sequence, Int64.ofInt(0)) < 0) throw "LidarScanMessage.sequence is out of range";
     if (Int64.compare(value.frame, Int64.ofInt(0)) < 0) throw "LidarScanMessage.frame is out of range";
     if (Int64.compare(value.horizontalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.horizontalCount, Int64.make(0,
-      -1)) > 0) throw "LidarScanMessage.horizontal_count is out of range";
+      -1)) > 0) {
+      throw "LidarScanMessage.horizontal_count is out of range";
+    }
     if (Int64.compare(value.verticalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.verticalCount, Int64.make(0,
-      -1)) > 0) throw "LidarScanMessage.vertical_count is out of range";
+      -1)) > 0) {
+      throw "LidarScanMessage.vertical_count is out of range";
+    }
     if (Int64.compare(value.returnStride,
-      Int64.parseString("12")) != 0) throw "invalid constant field LidarScanMessage.return_stride";
+      Int64.parseString("12")) != 0) {
+      throw "invalid constant field LidarScanMessage.return_stride";
+    }
     if (Int64.compare(value.returnStride, Int64.ofInt(0)) < 0 || Int64.compare(value.returnStride, Int64.make(0,
-      -1)) > 0) throw "LidarScanMessage.return_stride is out of range";
+      -1)) > 0) {
+      throw "LidarScanMessage.return_stride is out of range";
+    }
   }
 
   static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {
@@ -107,11 +118,13 @@ class SensorWireCodec {
     while (reader.hasItem()) {
       var key = reader.readInt();
       if (key < 0) throw 'negative field ID $key in $message';
-      if (seen.indexOf(key) >= 0) throw 'duplicate field ID $key in $message';
+      if (seen.contains(key)) throw 'duplicate field ID $key in $message';
       seen.push(key);
       reader.skip();
     }
-    for (id in required) if (seen.indexOf(id) < 0) throw 'missing required field ID $id in $message';
+    for (id in required) {
+      if (!seen.contains(id)) throw 'missing required field ID $id in $message';
+    }
     if (!reader.atEnd()) throw 'trailing bytes after $message';
   }
 }

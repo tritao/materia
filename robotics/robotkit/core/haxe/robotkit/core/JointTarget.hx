@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 /** Immutable target for one joint inside an atomic RobotCommand batch. */
 class JointTarget {
   /** Maximum targets accepted by the fixed-size RobotRuntime ABI. */
@@ -49,7 +47,9 @@ class JointTarget {
       damping:Float,
       feedforward:Float):JointTarget {
     if (!Math.isFinite(velocity) || !Math.isFinite(stiffness) || !Math.isFinite(damping) || !Math.isFinite(feedforward)
-      || stiffness < 0.0 || damping < 0.0) throw "Servo terms must be finite, with non-negative stiffness and damping";
+      || stiffness < 0.0 || damping < 0.0) {
+      throw "Servo terms must be finite, with non-negative stiffness and damping";
+    }
     var result = new JointTarget(joint, JointTargetMode.Servo, position) {
       servoVelocity = velocity,
       stiffness,
@@ -71,7 +71,9 @@ class JointTarget {
   /** Validates and copies a complete batch so callers cannot mutate it mid-submit. */
   public static function copyBatch(values:Array<JointTarget>):Array<JointTarget> {
     if (values == null || values.length == 0
-      || values.length > MAX_BATCH_SIZE) throw 'Joint target batch must contain 1..$MAX_BATCH_SIZE targets';
+      || values.length > MAX_BATCH_SIZE) {
+      throw 'Joint target batch must contain 1..$MAX_BATCH_SIZE targets';
+    }
     var seen = new Map<Int, Bool>();
     var result:Array<JointTarget> = [];
     for (value in values) {

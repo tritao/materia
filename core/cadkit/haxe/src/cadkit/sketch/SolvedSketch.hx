@@ -15,9 +15,9 @@ class SolvedSketch {
   /** Each reference dimension's measured value (length unit, or radians for an angle). */
   final referenceValues:Map<String, Float>;
   /**
-		Only in the partial solution of a failed solve: points and entities in a part whose constraints could not all
-		be met. Their positions are where the solve stopped; everything else is solved.
-	*/
+    Only in the partial solution of a failed solve: points and entities in a part whose constraints could not all
+    be met. Their positions are where the solve stopped; everything else is solved.
+   */
   public final failedPoints:Array<String>;
   public final failedEntities:Array<String>;
 
@@ -25,16 +25,16 @@ class SolvedSketch {
       ?partCache:Map<String, CachedPart>, ?structures:Map<String, PartStructure>, ?freePoints:Array<String>,
       ?freeEntities:Array<String>, ?referenceValues:Map<String, Float>, ?failedPoints:Array<String>,
       ?failedEntities:Array<String>) {
-    this.failedPoints = failedPoints == null ? [] : failedPoints;
-    this.failedEntities = failedEntities == null ? [] : failedEntities;
+    this.failedPoints = failedPoints ?? [];
+    this.failedEntities = failedEntities ?? [];
     this.coordinates = coordinates;
     this.radii = radii;
     this.diagnostic = diagnostic;
-    this.partCache = partCache == null ? new Map() : partCache;
-    this.structures = structures == null ? new Map() : structures;
-    this.freePoints = freePoints == null ? [] : freePoints;
-    this.freeEntities = freeEntities == null ? [] : freeEntities;
-    this.referenceValues = referenceValues == null ? new Map() : referenceValues;
+    this.partCache = partCache ?? new Map();
+    this.structures = structures ?? new Map();
+    this.freePoints = freePoints ?? [];
+    this.freeEntities = freeEntities ?? [];
+    this.referenceValues = referenceValues ?? new Map();
   }
 
   /** A reference dimension's measured value: the distance or radius in the sketch's unit, or the angle in radians. */
@@ -63,7 +63,7 @@ class SolvedSketch {
 
   public function tryPoint(id:String):Null<Array<Float>> {
     var value = coordinates.get(id);
-    return value == null ? null : value.copy();
+    return value?.copy();
   }
 
   public function radius(id:String):Float {

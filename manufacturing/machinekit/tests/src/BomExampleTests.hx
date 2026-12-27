@@ -9,12 +9,14 @@ class BomExampleTests {
     var bracket = new BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10);
     var revised = new BenchMill.MillDriveBox("MILL-TEST-BRACKET", 20, 30, 10.001);
     if (bracket.bom.partNumber != revised.bom.partNumber || bracket.bom.fingerprint == null
-      || bracket.bom.fingerprint == revised.bom.fingerprint)
+      || bracket.bom.fingerprint == revised.bom.fingerprint) {
       throw "A bracket geometry change must preserve its drawing number and change its fingerprint";
+    }
     var lidar = new MobileBase.LidarPuck().bom;
     if (lidar.maturity != "Assumed" || lidar.requirements == null
-      || [for (term in lidar.requirements) if (term.name == "range" && term.min == "6") term].length != 1)
+      || [for (term in lidar.requirements) if (term.name == "range" && term.min == "6") term].length != 1) {
       throw "The mobile lidar must carry its assumed range";
+    }
     for (recipe in pickingstation.PickingStationRecipes.all()) {
       var item = recipe.create().bom;
       if (item.procurement == null || item.maturity == null)
@@ -24,8 +26,9 @@ class BomExampleTests {
     var revisedLead = machinekit.welding.WeldingServiceStock.powerLead(false, 4, 35);
     var weldingTerms = weldingLead.requirements;
     if (weldingLead.maturity != "Assumed" || weldingTerms == null || weldingTerms.length != 2
-      || weldingLead.fingerprint == null || weldingLead.fingerprint == revisedLead.fingerprint)
+      || weldingLead.fingerprint == null || weldingLead.fingerprint == revisedLead.fingerprint) {
       throw "Welding leads need structured selection dimensions and a fingerprint";
+    }
     var pack = machinekit.welding.WeldingServiceStock.torchPack("ROBOT", 1.5);
     var packTerms = pack.requirements;
     if (packTerms == null || packTerms.length != 5)
@@ -33,8 +36,9 @@ class BomExampleTests {
     var pressBlock = new PressBrake.PressBlock("TEST-PRESS-BED", "test bed", 100, 80, 60).bom;
     var curtain = new PressBrake.PressLightCurtain().bom;
     if (pressBlock.procurement == null || pressBlock.maturity != "Assumed" || pressBlock.requirements == null
-      || pressBlock.requirements.length != 3 || curtain.procurement == null || curtain.maturity != "Assumed")
+      || pressBlock.requirements.length != 3 || curtain.procurement == null || curtain.maturity != "Assumed") {
       throw "Press-brake reference parts must declare their selection inputs";
+    }
     check("bench-mill", new BenchMill());
     check("cnc-router", new CncRouter());
     check("cnc-router-belt", new CncRouter(true));
@@ -113,7 +117,9 @@ class BomExampleTests {
     var json = cadkit.parametric.DocumentCodec.parseJsonObject(encoded);
     if (json.string("schema") != "machinekit.bom" || json.int("version") != 1 || json.string("machineId") != name
       || json.string("sourceCommit") != "test-commit"
-      || json.object("assembly")?.string("path") != "") throw 'Invalid $name BOM document';
+      || json.object("assembly")?.string("path") != "") {
+      throw 'Invalid $name BOM document';
+    }
     if (document.procurement.length == 0) throw 'Empty $name BOM';
     for (line in document.procurement) {
       var total = 0.0;
@@ -138,21 +144,26 @@ class BomExampleTests {
       var included = countIncluded(document.assembly, owner);
       if (included != 27) throw 'The brake engineering tree must retain its disc and sectors, got $included';
       var railHoles = 0;
-      for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRail)) {
-        var rail = cast(entry.component, machinekit.motion.LinearRail);
-        railHoles += rail.holePositions.length;
+      for (entry in machine.components()) {
+        if ((entry.component is machinekit.motion.LinearRail)) {
+          var rail = cast(entry.component, machinekit.motion.LinearRail);
+          railHoles += rail.holePositions.length;
+        }
       }
       var blocks = 0;
-      for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRailBlock))
-        blocks++;
+      for (entry in machine.components()) {
+        if ((entry.component is machinekit.motion.LinearRailBlock))
+          blocks++;
+      }
       // Four screws per carriage block join the rail screws in the same M4 x 16 line.
       // The six covers add 16 M5x12 and 56 M5x10 flange screws, each with a washer.
       if (quantity(document, "ISO4762-M4x16") != railHoles + 4 * blocks || railHoles == 0
         || quantity(document, "ISO4762-M5x12") != 8 + 16 || quantity(document, "ISO4762-M6x12") != 4
         || quantity(document, "ISO4762-M5x10") != 56 || quantity(document, "ISO7089-M5") != 18 + 72
         || quantity(document, "ISO4762-M5x25") != 12 || quantity(document, "ISO4762-M5x20") != 4
-        || quantity(document, "ISO8734-4x8") != 16)
+        || quantity(document, "ISO8734-4x8") != 16) {
         throw "Bench mill fasteners must match the rail, motor and cover flange patterns";
+      }
       var mill = cast(machine, BenchMill);
       for (drive in mill.axisDrives) {
         var id = 'motor${drive.spec.id.toUpperCase()}Plate';
@@ -162,8 +173,9 @@ class BomExampleTests {
         var motorFlange = drive.motor.mounting();
         if (plate.flange == null || motorFlange == null || plate.flange.holeDiameter != motorFlange.holeDiameter
           || materia.project.CanonicalJson.write(plate.flange.holes)
-          != materia.project.CanonicalJson.write(motorFlange.holes))
+          != materia.project.CanonicalJson.write(motorFlange.holes)) {
           throw 'Motor plate $id must use its motor flange pattern';
+        }
       }
       var power =
         [for (line in document.procurement) if (line.item.partNumber == "MILL-POWER-CABLE-4C-400V-ASSUMED") line];
@@ -171,18 +183,23 @@ class BomExampleTests {
       var chains =
         [for (line in document.procurement) if (line.item.partNumber.startsWith("CHAIN-ASSUMED-")) line];
       var chainCuts = 0;
-      for (line in chains) for (cut in line.item.cuts) chainCuts += cut.count;
+      for (line in chains) {
+        for (cut in line.item.cuts) chainCuts += cut.count;
+      }
       if (power.length != 1 || power[0].item.quantity.unit != "m" || power[0].item.cuts.length != 4
         || encoder.length != 1 || encoder[0].item.quantity.unit != "m" || encoder[0].item.cuts.length != 3
-        || chainCuts != 3 || quantity(document, "MILL-LUBE-15-OUT-ASSUMED") != 1)
+        || chainCuts != 3 || quantity(document, "MILL-LUBE-15-OUT-ASSUMED") != 1) {
         throw "The mill must declare its cable cuts, three chains and lubrication set";
+      }
     }
     if (name == "robot-welder") {
       var workpiece = findUse(document.assembly, "work/basePlate");
       if (workpiece == null || workpiece.procurement == null || workpiece.procurement.kind != "NotSupplied")
         throw "The weldment workpiece must remain in the engineering BOM as not supplied";
-      for (line in document.procurement) if (line.item.partNumber == workpiece.partNumber)
-        throw "The weldment workpiece must not appear in the procurement view";
+      for (line in document.procurement) {
+        if (line.item.partNumber == workpiece.partNumber)
+          throw "The weldment workpiece must not appear in the procurement view";
+      }
       if (countIncludedPrefix(document.assembly, "WELD-TORCH-") != 2)
         throw "The torch neck and nozzle must be included in the torch purchase";
     }
@@ -196,8 +213,9 @@ class BomExampleTests {
       var carrier = findUse(document.assembly, "arm/tool/driver/carrier");
       if (body == null || slide == null || carrier == null) throw "Missing screwdriver body, slide or carrier";
       if (slide.includedIn != body.partNumber || carrier.includedIn != body.partNumber
-        || countIncludedPrefix(document.assembly, body.partNumber) != 2)
+        || countIncludedPrefix(document.assembly, body.partNumber) != 2) {
         throw "The screwdriver slide and carrier must be included in its purchase";
+      }
     }
     if (name == "cnc-router") {
       var yBracket = [for (line in document.procurement)
@@ -210,7 +228,11 @@ class BomExampleTests {
 
   static function findUse(node:machinekit.assembly.BomDocument.BomAssemblyNode,
       path:String):Null<machinekit.assembly.BomDocument.BomDocumentItem> {
-    for (line in node.lines) for (use in line.uses) if (use.path == path) return line.item;
+    for (line in node.lines) {
+      for (use in line.uses) {
+        if (use.path == path) return line.item;
+      }
+    }
     for (child in node.children) {
       var found = findUse(child, path);
       if (found != null) return found;
@@ -218,22 +240,30 @@ class BomExampleTests {
     return null;
   }
 
-  static function quantity(document:machinekit.assembly.BomDocument, number:String):Float {
-    for (line in document.procurement) if (line.item.partNumber == number) return line.item.quantity.value;
+  static function quantity(document:BomDocument, number:String):Float {
+    for (line in document.procurement) {
+      if (line.item.partNumber == number) return line.item.quantity.value;
+    }
     return 0;
   }
 
   static function countIncluded(node:machinekit.assembly.BomDocument.BomAssemblyNode, owner:String):Int {
     var count = 0;
-    for (line in node.lines) if (line.item.includedIn == owner) count++;
+    for (line in node.lines) {
+      if (line.item.includedIn == owner) count++;
+    }
     for (child in node.children) count += countIncluded(child, owner);
     return count;
   }
 
   static function countIncludedPrefix(node:machinekit.assembly.BomDocument.BomAssemblyNode, prefix:String):Int {
     var count = 0;
-    for (line in node.lines) if (line.item.includedIn != null
-      && line.item.includedIn.startsWith(prefix)) count++;
+    for (line in node.lines) {
+      if (line.item.includedIn != null
+        && line.item.includedIn.startsWith(prefix)) {
+        count++;
+      }
+    }
     for (child in node.children) count += countIncludedPrefix(child, prefix);
     return count;
   }

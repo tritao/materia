@@ -13,7 +13,9 @@ abstract InstancePath(String) to String {
 
   public static function segment(name:String):String {
     if (name == null || name == ""
-      || name.contains("/")) throw 'Instance name "$name" must be nonempty and cannot contain "/"';
+      || name.contains("/")) {
+      throw 'Instance name "$name" must be nonempty and cannot contain "/"';
+    }
     return name;
   }
 

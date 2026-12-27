@@ -27,8 +27,12 @@ internal class RoofFootprint {
       boxes.push({l: l - overhang, b: b - overhang, r: r + overhang, t: t + overhang});
     }
     if (adjusted == null) {
-      for (space in level.spaces) for (p in space.parts) include(p.x, p.y, p.east(), p.north());
-      for (w in level.walls) if (!w.independent()) include(w.left(), w.bottom(), w.right(), w.top());
+      for (space in level.spaces) {
+        for (p in space.parts) include(p.x, p.y, p.east(), p.north());
+      }
+      for (w in level.walls) {
+        if (!w.independent()) include(w.left(), w.bottom(), w.right(), w.top());
+      }
     }
     final lines = [for (box in boxes) box.b];
     for (box in boxes) lines.push(box.t);
@@ -43,8 +47,9 @@ internal class RoofFootprint {
       active.sort((a, b) -> std.Comparison.compare(a.l, b.l));
       final spans:Array<Rect> = [];
       for (box in active) {
-        if (spans.length == 0 || spans[spans.length - 1].r < box.l)
+        if (spans.length == 0 || spans[spans.length - 1].r < box.l) {
           spans.push({l: box.l, r: box.r, b: y, t: cuts[i]});
+        }
         else {
           final last = spans[spans.length - 1];
           spans[spans.length - 1] = {l: last.l, r: Math.max(last.r, box.r), b: last.b, t: last.t};
@@ -53,8 +58,11 @@ internal class RoofFootprint {
       if (strips.length > 0) {
         final prev = strips[strips.length - 1];
         var same = prev.length == spans.length;
-        if (same) for (j in 0...prev.length)
-          if (prev[j].l != spans[j].l || prev[j].r != spans[j].r) same = false;
+        if (same) {
+          for (j in 0...prev.length) {
+            if (prev[j].l != spans[j].l || prev[j].r != spans[j].r) same = false;
+          }
+        }
         if (same) continue;
       }
       for (span in spans) {
@@ -88,11 +96,15 @@ internal class RoofFootprint {
     for (i in 1...cuts.length) {
       final b = cuts[i - 1], t = cuts[i];
       var cursor = left;
-      for (j in 0...rows.length) if (ys[j] <= b && b < ys[j + 1]) {
-        for (k in 0...rows[j].length) if (rows[j][k]) {
-          if (xs[k] > cursor) gaps.push({l: cursor, b: b, r: Math.min(right, xs[k]), t: t});
-          cursor = Math.max(cursor, xs[k + 1]);
-          if (cursor >= right) break;
+      for (j in 0...rows.length) {
+        if (ys[j] <= b && b < ys[j + 1]) {
+          for (k in 0...rows[j].length) {
+            if (rows[j][k]) {
+              if (xs[k] > cursor) gaps.push({l: cursor, b: b, r: Math.min(right, xs[k]), t: t});
+              cursor = Math.max(cursor, xs[k + 1]);
+              if (cursor >= right) break;
+            }
+          }
         }
       }
       if (cursor < right) gaps.push({l: cursor, b: b, r: right, t: t});
@@ -106,7 +118,9 @@ internal class RoofFootprint {
     final result:Array<Rect> = [];
     function contains(i:Int, from:Int, to:Int):Bool {
       if (i < 0 || i >= rows.length) return false;
-      for (x in from...to) if (!rows[i][x]) return false;
+      for (x in from...to) {
+        if (!rows[i][x]) return false;
+      }
       return true;
     }
     for (i in 0...rows.length) {
@@ -147,14 +161,16 @@ internal class RoofFootprint {
         for (i in 1...stops.length) {
           final x = stops[i - 1];
           var below = false, above = false;
-          for (q in crossing) if (q.l <= x && q.r > x) {
-            if (q.b < at) below = true;
-            if (q.t > at) above = true;
+          for (q in crossing) {
+            if (q.l <= x && q.r > x) {
+              if (q.b < at) below = true;
+              if (q.t > at) above = true;
+            }
           }
           if (below == above) continue;
           final side = above ? 1 : -1;
           final last = result.length == 0 ? null : result[result.length - 1];
-          if (last != null && last.horizontal == horizontal && last.at == at && last.side == side && last.end == x)
+          if (last != null && last.horizontal == horizontal && last.at == at && last.side == side && last.end == x) {
             result[result.length - 1] = {
               horizontal: last.horizontal,
               side: last.side,
@@ -162,7 +178,10 @@ internal class RoofFootprint {
               start: last.start,
               end: stops[i]
             };
-          else result.push({horizontal: horizontal, side: side, at: at, start: x, end: stops[i]});
+          }
+          else {
+            result.push({horizontal: horizontal, side: side, at: at, start: x, end: stops[i]});
+          }
         }
       }
     }
@@ -192,40 +211,56 @@ internal class RoofFootprint {
         if (b <= edge.start || a >= edge.end) continue;
         // Match the projected wall face, or the bare room edge on an open side.
         var outer = at * 1.0;
-        for (wall in level.walls) if (wall.owner == span.owner && wall.face == face
-          && wall.x == span.x1 && wall.y == span.y1) outer -= edge.side * wall.assembly.thickness / 2;
+        for (wall in level.walls) {
+          if (wall.owner == span.owner && wall.face == face
+            && wall.x == span.x1 && wall.y == span.y1) {
+            outer -= edge.side * wall.assembly.thickness / 2;
+          }
+        }
         if (outer - edge.side * margin == edge.at && !owners.contains(span.owner)) owners.push(span.owner);
       }
       if (owners.length == 0) continue;
       owners.sort((a, b) -> std.Comparison.compare(a, b));
       var owner = owners[0];
       var id:Null<String> = null;
-      for (g in overrides) if (g.face == face && owners.contains(g.owner)) {
-        if (id != null || matched.exists(g.id)) return Err("Duplicate or ambiguous gable on " + face);
-        id = g.id;
-        owner = g.owner;
-        matched.set(g.id, true);
+      for (g in overrides) {
+        if (g.face == face && owners.contains(g.owner)) {
+          if (id != null || matched.exists(g.id)) return Err("Duplicate or ambiguous gable on " + face);
+          id = g.id;
+          owner = g.owner;
+          matched.set(g.id, true);
+        }
       }
       var slope:Null<RoofEnd.SlopeSpec> = null;
-      for (s in slopes) if (s.face == face && owners.contains(s.owner)) {
-        if (slope != null || matched.exists(s.id)) return Err("Duplicate or ambiguous slope on " + face);
-        slope = s;
-        if (id == null) owner = s.owner;
-        matched.set(s.id, true);
+      for (s in slopes) {
+        if (s.face == face && owners.contains(s.owner)) {
+          if (slope != null || matched.exists(s.id)) return Err("Duplicate or ambiguous slope on " + face);
+          slope = s;
+          if (id == null) owner = s.owner;
+          matched.set(s.id, true);
+        }
       }
       var eave:Null<RoofEnd.EaveSpec> = null;
-      for (e in eaves) if (e.face == face && owners.contains(e.owner)) {
-        if (eave != null || matched.exists(e.id)) return Err("Duplicate or ambiguous overhang on " + face);
-        if (e.overhang < 0) return Err("Edge overhang must be non-negative");
-        eave = e;
-        if (id == null && slope == null) owner = e.owner;
-        matched.set(e.id, true);
+      for (e in eaves) {
+        if (e.face == face && owners.contains(e.owner)) {
+          if (eave != null || matched.exists(e.id)) return Err("Duplicate or ambiguous overhang on " + face);
+          if (e.overhang < 0) return Err("Edge overhang must be non-negative");
+          eave = e;
+          if (id == null && slope == null) owner = e.owner;
+          matched.set(e.id, true);
+        }
       }
       result.push(new RoofEnd(owner, face, edge.horizontal, edge.at, edge.start, edge.end, id, slope, eave));
     }
-    for (g in overrides) if (!matched.exists(g.id)) return Err('No outer roof end for #${g.owner} ${g.face}');
-    for (s in slopes) if (!matched.exists(s.id)) return Err('No outer roof end for #${s.owner} ${s.face}');
-    for (e in eaves) if (!matched.exists(e.id)) return Err('No outer roof end for #${e.owner} ${e.face}');
+    for (g in overrides) {
+      if (!matched.exists(g.id)) return Err('No outer roof end for #${g.owner} ${g.face}');
+    }
+    for (s in slopes) {
+      if (!matched.exists(s.id)) return Err('No outer roof end for #${s.owner} ${s.face}');
+    }
+    for (e in eaves) {
+      if (!matched.exists(e.id)) return Err('No outer roof end for #${e.owner} ${e.face}');
+    }
     return Ok(result);
   }
 
@@ -235,8 +270,10 @@ internal class RoofFootprint {
   public function adjusted(level:Storey, ends:Array<RoofEnd>):Result<RoofFootprint, String> {
     final boxes = maximal();
     function shift(face:String, at:Float, a:Float, b:Float):Float {
-      for (e in ends) if (e.face == face && e.at == at && e.start <= a && e.end >= b)
-        return (e.eave?.overhang ?? margin) - margin;
+      for (e in ends) {
+        if (e.face == face && e.at == at && e.start <= a && e.end >= b)
+          return (e.eave?.overhang ?? margin) - margin;
+      }
       return 0;
     }
     final moved:Array<Rect> = [];
@@ -269,10 +306,12 @@ internal class RoofFootprint {
     final boxes = maximal();
     // Parameterize the sweep by default run. All fronts gain equal height.
     function speed(face:String, at:Float, a:Float, b:Float):Float {
-      for (e in ends) if (e.face == face && e.at == at && e.start <= a && e.end >= b) {
-        if (e.gableId != null) return 0;
-        final custom = e.slope;
-        if (custom != null) return slope / (custom.pitch / 100);
+      for (e in ends) {
+        if (e.face == face && e.at == at && e.start <= a && e.end >= b) {
+          if (e.gableId != null) return 0;
+          final custom = e.slope;
+          if (custom != null) return slope / (custom.pitch / 100);
+        }
       }
       return 1;
     }
@@ -298,8 +337,12 @@ internal class RoofFootprint {
         lines.push({at: horizontal ? q.b : q.l, velocity: horizontal ? v.b : v.l});
         lines.push({at: horizontal ? q.t : q.r, velocity: horizontal ? -v.t : -v.r});
       }
-      for (a in lines) for (b in lines) if (a.at < b.at && a.velocity > b.velocity)
-        events.push((b.at - a.at) / (a.velocity - b.velocity));
+      for (a in lines) {
+        for (b in lines) {
+          if (a.at < b.at && a.velocity > b.velocity)
+            events.push((b.at - a.at) / (a.velocity - b.velocity));
+        }
+      }
     }
     // Weld shared event vertices despite roundoff in fractional intersections.
     function snap(n:Float):Float {
@@ -350,15 +393,21 @@ internal class RoofFootprint {
     function add(l:Float, b:Float, r:Float, t:Float):Void {
       result.push([point(l, b), point(r, b), point(r, t), point(l, t)]);
     }
-    for (i in 0...rows.length) for (j in 0...rows[i].length) if (rows[i][j]) {
-      final l = xs[j], r = xs[j + 1], b = ys[i], t = ys[i + 1];
-      if (spec.form == "gable" && alongX && b < middle && middle < t) {
-        add(l, b, r, middle);
-        add(l, middle, r, t);
-      } else if (spec.form == "gable" && !alongX && l < middle && middle < r) {
-        add(l, b, middle, t);
-        add(middle, b, r, t);
-      } else add(l, b, r, t);
+    for (i in 0...rows.length) {
+      for (j in 0...rows[i].length) {
+        if (rows[i][j]) {
+          final l = xs[j], r = xs[j + 1], b = ys[i], t = ys[i + 1];
+          if (spec.form == "gable" && alongX && b < middle && middle < t) {
+            add(l, b, r, middle);
+            add(l, middle, r, t);
+          } else if (spec.form == "gable" && !alongX && l < middle && middle < r) {
+            add(l, b, middle, t);
+            add(middle, b, r, t);
+          } else {
+            add(l, b, r, t);
+          }
+        }
+      }
     }
     return result;
   }

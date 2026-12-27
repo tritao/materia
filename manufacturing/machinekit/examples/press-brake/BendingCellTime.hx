@@ -27,8 +27,8 @@ class BendingCellTime {
       limits.velocity, limits.acceleration, limits.jerk, limits.jerkProvenance, limits.startTolerances(0.005), null,
       HandlingPlanRunner.CARTESIAN_RESOLUTION, HandlingPlanRunner.MAX_JOINT_JUMP, 0.002, 0.02,
       HandlingPlanRunner.gripperTolerance());
-    jointTiming = new motionkit.robot
-      .JointPathTiming([for (i in 0...limits.velocity.length) new JointMotionRates(velocity: limits.velocity[i],
+    jointTiming = new motionkit.robot.JointPathTiming([for (i in 0...limits.velocity.length)
+      new JointMotionRates(velocity: limits.velocity[i],
       acceleration: limits.acceleration[i],
       jerk: limits.jerk[i])]);
     position = ready.copy();
@@ -41,7 +41,9 @@ class BendingCellTime {
     var path = [position.copy()];
     for (point in points) {
       var moved = false;
-      for (i in 0...point.length) if (Math.abs(point[i] - path[path.length - 1][i]) > 1e-10) moved = true;
+      for (i in 0...point.length) {
+        if (Math.abs(point[i] - path[path.length - 1][i]) > 1e-10) moved = true;
+      }
       if (moved) path.push(point.copy());
     }
     if (path.length < 2) return;
@@ -52,7 +54,7 @@ class BendingCellTime {
   }
 
   public function handling(target:Transform3, hold:Bool, ?axis:Vec3, ?pickupLift:Vec3,
-      ?checkMotion:motionkit.trajectory.ExecutionPlan->Void):Void {
+      ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
     if (axis == null) axis = new Vec3(0, 0, 1);
     var t = target.translation(), r = target.rotation();
     var above = Transform3.from(t.add(axis.scale(BendingMission.APPROACH_METRES)), r);
@@ -114,13 +116,15 @@ class BendingCellTime {
     position = withdrawn.copy();
   }
 
-  function compile(ops:Array<MotionOp>, ?checkMotion:motionkit.trajectory.ExecutionPlan->Void):Void {
+  function compile(ops:Array<MotionOp>, ?checkMotion:(motionkit.trajectory.ExecutionPlan) -> Void):Void {
     var program = compiler.compile(new MotionProgram(ops), position, Int64.ofInt(1));
     defer program.dispose();
-    for (block in program.blocks) for (plan in block.plans) {
-      if (checkMotion != null) checkMotion(plan);
-      seconds += plan.durationSeconds;
-      position = plan.evaluate(plan.durationSeconds).positions;
+    for (block in program.blocks) {
+      for (plan in block.plans) {
+        if (checkMotion != null) checkMotion(plan);
+        seconds += plan.durationSeconds;
+        position = plan.evaluate(plan.durationSeconds).positions;
+      }
     }
   }
 

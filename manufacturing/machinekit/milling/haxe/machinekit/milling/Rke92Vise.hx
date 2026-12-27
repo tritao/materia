@@ -17,14 +17,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * X across jaws, Y from front of body toward drive, Z from mounting plane.
  */
 class Rke92Vise extends MachineAssembly {
-  public static inline var JAW_WIDTH:Float = 92;
-  public static inline var OPENING:Float = 138;
-  public static inline var BODY_LENGTH:Float = 276;
-  public static inline var FIXED_FACE:Float = 80;
-  public static inline var BED_HEIGHT:Float = 80;
-  public static inline var JAW_HEIGHT:Float = 32;
-  public static inline var PARALLEL_HEIGHT:Float = 26;
-  public static inline var SCREW_LEAD:Float = 4; // nominal internal reconstruction, not supplier data
+  public static inline final JAW_WIDTH:Float = 92;
+  public static inline final OPENING:Float = 138;
+  public static inline final BODY_LENGTH:Float = 276;
+  public static inline final FIXED_FACE:Float = 80;
+  public static inline final BED_HEIGHT:Float = 80;
+  public static inline final JAW_HEIGHT:Float = 32;
+  public static inline final PARALLEL_HEIGHT:Float = 26;
+  public static inline final SCREW_LEAD:Float = 4; // nominal internal reconstruction, not supplier data
   public final seat:AssemblyFrame;
   public final stockWidth:Float;
   public final stockDepth:Float;
@@ -32,7 +32,9 @@ class Rke92Vise extends MachineAssembly {
   public function new(stockWidth:Float = 60, stockDepth:Float = 60) {
     super();
     if (!Math.isFinite(stockWidth + stockDepth) || stockWidth <= 0 || stockWidth > JAW_WIDTH
-      || stockDepth < 30 || stockDepth > OPENING) throw "RKE92 stock must fit the jaw width and opening";
+      || stockDepth < 30 || stockDepth > OPENING) {
+      throw "RKE92 stock must fit the jaw width and opening";
+    }
     this.stockWidth = stockWidth;
     this.stockDepth = stockDepth;
     seat = F.translation(0, FIXED_FACE + stockDepth / 2, BED_HEIGHT + PARALLEL_HEIGHT);
@@ -58,17 +60,21 @@ class Rke92Vise extends MachineAssembly {
       new Rke92VisePart("jaw-plate"),
       F.fromRotationMatrix(0, FIXED_FACE + stockDepth, BED_HEIGHT, reverse),
       "slide");
-    for (jaw in ["fixedPlate", "movingPlate"]) for (boltIndex in 0...2) {
-      var x = boltIndex == 0 ? -31.5 : 31.5;
-      var head = F.fromRotationMatrix(x, -6.4, 14, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-      var jawPose = zero.get(jaw);
-      if (jawPose == null) throw 'Missing jaw pose for "$jaw"';
-      fixed(jaw + "Bolt" + (boltIndex + 1), SocketHeadCapScrew.metric("M6", 30), F.compose(jawPose, head), jaw);
+    for (jaw in ["fixedPlate", "movingPlate"]) {
+      for (boltIndex in 0...2) {
+        var x = boltIndex == 0 ? -31.5 : 31.5;
+        var head = F.fromRotationMatrix(x, -6.4, 14, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+        var jawPose = zero.get(jaw);
+        if (jawPose == null) throw 'Missing jaw pose for "$jaw"';
+        fixed(jaw + "Bolt" + (boltIndex + 1), SocketHeadCapScrew.metric("M6", 30), F.compose(jawPose, head), jaw);
+      }
     }
-    for (side in [-1, 1]) fixed("parallel" + side,
-      new MillPanel(80, 5, PARALLEL_HEIGHT),
-      F.translation(0, FIXED_FACE + (side < 0 ? 4 : stockDepth - 4), BED_HEIGHT),
-      "body");
+    for (side in [-1, 1]) {
+      fixed("parallel" + side,
+        new MillPanel(80, 5, PARALLEL_HEIGHT),
+        F.translation(0, FIXED_FACE + (side < 0 ? 4 : stockDepth - 4), BED_HEIGHT),
+        "body");
+    }
     fixed("stop", new Rke92VisePart("stop"), F.translation(-stockWidth / 2 - 3, seat.y, BED_HEIGHT), "body");
     fixed("stopBolt",
       SocketHeadCapScrew.metric("M4", 12),
@@ -93,31 +99,35 @@ class Rke92Vise extends MachineAssembly {
     // Local X=+/-80 maps onto the mill's +/-80 mm table slots after installation.
     var washer = FlatWasher.metric("M6");
     var clampIndex = 0;
-    for (side in [-1, 1]) for (y in [30.0, 200.0]) {
-      var tag = '${++clampIndex}',
-        flip = side < 0 ? [-1.0, 0, 0, 0, -1, 0, 0, 0, 1] : [
-          1.0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ];
-      fixed("clamp" + tag, new Rke92VisePart("clamp"), F.fromRotationMatrix(side * 70, y, 12, flip), "body");
-      fixed("heel" + tag, new MillPanel(16, 24, 12), F.translation(side * 92, y, 0), "body");
-      fixed("washer" + tag, washer, F.translation(side * 80, y, 22), "body");
-      fixed("mountBolt" + tag,
-        SocketHeadCapScrew.metric("M6", 35),
-        F.translation(side * 80, y, 22 + washer.thickness),
-        "body");
-      fixed("slotNut" + tag,
-        new SlideInSlotNut(17.4, 24, 5.8, 9.6, 2, "M6"), F.translation(side * 80, y, -6.2), "body");
+    for (side in [-1, 1]) {
+      for (y in [30.0, 200.0]) {
+        var tag = '${++clampIndex}',
+          flip = side < 0 ? [-1.0, 0, 0, 0, -1, 0, 0, 0, 1] : [
+            1.0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ];
+        fixed("clamp" + tag, new Rke92VisePart("clamp"), F.fromRotationMatrix(side * 70, y, 12, flip), "body");
+        fixed("heel" + tag, new MillPanel(16, 24, 12), F.translation(side * 92, y, 0), "body");
+        fixed("washer" + tag, washer, F.translation(side * 80, y, 22), "body");
+        fixed("mountBolt" + tag,
+          SocketHeadCapScrew.metric("M6", 35),
+          F.translation(side * 80, y, 22 + washer.thickness),
+          "body");
+        fixed("slotNut" + tag,
+          new SlideInSlotNut(17.4, 24, 5.8, 9.6, 2, "M6"), F.translation(side * 80, y, -6.2), "body");
+      }
     }
-    for (index in 0...2) fixed("key" + (index + 1), new Rke92VisePart("key"),
-      F.translation(0, index == 0 ? 30.0 : 170.0, 0), "body");
+    for (index in 0...2) {
+      fixed("key" + (index + 1), new Rke92VisePart("key"),
+        F.translation(0, index == 0 ? 30.0 : 170.0, 0), "body");
+    }
     addMemberConnector("body", "stockSeat", seat);
     exposeConnector("stockSeat", "body", "stockSeat");
     exposeConnector("mount", "body", "mount");

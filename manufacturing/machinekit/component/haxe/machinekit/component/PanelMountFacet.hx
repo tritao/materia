@@ -44,28 +44,48 @@ class PanelMountFacet implements ComponentFacet {
     this.body = body;
     this.maxPanelThickness = maxPanelThickness;
     this.source = source;
-    this.bosses = bosses == null ? [] : bosses.copy();
+    this.bosses = bosses?.copy() ?? [];
   }
 
   public function check(component:MachineComponent):Void {
     var name = component.designation;
-    for (v in [above, behind, maxPanelThickness]) if (!Math.isFinite(v)
-      && v != maxPanelThickness) throw '$name has a non-finite panel mount value';
+    for (v in [above, behind, maxPanelThickness]) {
+      if (!Math.isFinite(v)
+        && v != maxPanelThickness) {
+        throw '$name has a non-finite panel mount value';
+      }
+    }
     if (above < 0 || !(behind > 0) || !(maxPanelThickness
-      > 0)) throw '$name needs a height above of zero or more and a positive depth and panel limit';
-    for (f in [cutout, keepOut, body]) if (!(FootprintGeometry.area(f) > 0)) throw '$name has an empty panel footprint';
-    for (h in holes) if (!(h.diameter > 0) || !Math.isFinite(h.x + h.y)) throw '$name has a bad panel hole';
-    for (b in bosses) if (!(b.diameter > b.pilotDiameter) || !(b.pilotDiameter > 0)
-      || !(b.height > 0) || !(b.pilotDepth > 0) || !Math.isFinite(b.x + b.y)) throw '$name has a bad panel boss';
-    if (["vendor-drawing",
-      "listing", "measured", "assumed"].indexOf(source) < 0) throw '$name has an unknown data source $source';
+      > 0)) {
+      throw '$name needs a height above of zero or more and a positive depth and panel limit';
+    }
+    for (f in [cutout, keepOut, body]) {
+      if (!(FootprintGeometry.area(f) > 0)) throw '$name has an empty panel footprint';
+    }
+    for (h in holes) {
+      if (!(h.diameter > 0) || !Math.isFinite(h.x + h.y)) throw '$name has a bad panel hole';
+    }
+    for (b in bosses) {
+      if (!(b.diameter > b.pilotDiameter) || !(b.pilotDiameter > 0)
+        || !(b.height > 0) || !(b.pilotDepth > 0) || !Math.isFinite(b.x + b.y)) {
+        throw '$name has a bad panel boss';
+      }
+    }
+    if ((switch source {
+      case "vendor-drawing" | "listing" | "measured" | "assumed": false;
+      default: true;
+    })) {
+      throw '$name has an unknown data source $source';
+    }
   }
 
   public function describe():String return 'panel mount, ${above} above, ${behind} behind, from $source';
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<PanelMountFacet> {
-    for (facet in component.facets()) if (facet is PanelMountFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is PanelMountFacet) return facet;
+    }
     return null;
   }
 }

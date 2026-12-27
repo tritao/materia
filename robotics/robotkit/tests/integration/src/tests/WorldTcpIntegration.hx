@@ -82,7 +82,7 @@ class WorldTcpIntegration {
     if (failure != null) throw failure;
   }
 
-  public static function run(host:String, port:Int, ?cameraFixture:Bool = false):Void {
+  public static function run(host:String, port:Int, cameraFixture:Bool = false):Void {
     var runtime = Runtime.start();
     var world = new RobotWorld();
     var remote = new RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
@@ -125,8 +125,9 @@ class WorldTcpIntegration {
       liftJoint.limits.upper = 1.0;
       liftJoint.limits.velocity = 2.0;
       liftJoint.limits.effort = 100.0;
-      profile.mobileBase = new robotkit.profile.RobotMobileConfiguration(robotkit.profile.RobotDriveConfiguration
-        .Differential("joint/left-wheel", "joint/right-wheel", 0.1, 0.5),
+      profile.mobileBase =
+        new robotkit.profile.RobotMobileConfiguration(robotkit.profile.RobotDriveConfiguration.Differential("joint/left-wheel",
+        "joint/right-wheel", 0.1, 0.5),
         0.5,
         1.0,
         1.0,
@@ -163,12 +164,16 @@ class WorldTcpIntegration {
       remote.connect(host, port, runtime.events);
       waitUntil(runtime, () -> remote.status() == RobotStatus.Ready, "RemoteRobot did not become ready");
       var families = remote.streamCapabilities();
-      if (families.indexOf("essential") < 0 || families.indexOf("sensor") < 0
-        || families.indexOf("camera") < 0) throw "robotd Welcome did not report stream capabilities";
+      if (!families.contains("essential") || !families.contains("sensor")
+        || !families.contains("camera")) {
+        throw "robotd Welcome did not report stream capabilities";
+      }
       if (remote.id() != LOGICAL_ID) throw "world changed the logical robot ID";
       var protocolId = remote.protocolRobotId();
       if (protocolId == null || Int64.compare(protocolId,
-        Int64.ofInt(42)) != 0) throw 'expected protocol robot ID 42, got ${protocolId}';
+        Int64.ofInt(42)) != 0) {
+        throw 'expected protocol robot ID 42, got ${protocolId}';
+      }
       waitUntil(runtime, () -> {
         var capabilities = remote.capabilities();
         return capabilities.jointCount == 3 && capabilities.accepts(robotkit.core.JointTargetMode.Position)
@@ -236,23 +241,39 @@ class WorldTcpIntegration {
       }, "translated world command did not update robotd state");
 
       var state = world.snapshot().robot(LOGICAL_ID);
-      var position = state == null ? 0.0 : state.positions.get(0);
+      var position = state?.positions?.get(0) ?? 0.0;
       waitUntil(runtime,
         () -> remote.streams().latestFrames().length == (cameraFixture ? 4 : 3),
         "bulk sensor connection did not publish all frames");
       if (state == null
-        || state.sensors.length != 2) throw "robotd did not transport simulated encoder, IMU, and LiDAR frames";
+        || state.sensors.length != 2) {
+        throw "robotd did not transport simulated encoder, IMU, and LiDAR frames";
+      }
       for (sensor in remote.streams().latestFrames()) {
         if (sensor.sensorId != 'demo/${sensor.kind}' || sensor.frameId != "demo/sensor-mount" || sensor.linkId != "base"
-          || sensor.mountPosition.get(0) != 0.2) throw "transport lost configured sensor identity or mount";
+          || sensor.mountPosition.get(0) != 0.2) {
+          throw "transport lost configured sensor identity or mount";
+        }
         if (sensor.kind == "imu" && (sensor.values.length != 6
-          || Math.abs(sensor.values.get(5) - 9.81) > 1e-9)) throw "transport changed the stationary IMU specific force";
-        if (sensor.kind == "lidar") for (range in sensor.values.toArray()) if (range
-          != 10.0) throw "single-robot LiDAR must exclude self geometry";
+          || Math.abs(sensor.values.get(5) - 9.81) > 1e-9)) {
+          throw "transport changed the stationary IMU specific force";
+        }
+        if (sensor.kind == "lidar") {
+          for (range in sensor.values.toArray()) {
+            if (range
+              != 10.0) {
+              throw "single-robot LiDAR must exclude self geometry";
+            }
+          }
+        }
         if (sensor.kind == "camera" && (sensor.image == null || sensor.image.width != 2
-          || sensor.image.bytes().get(5) != 6)) throw "robotd did not transport the camera fixture pixels";
+          || sensor.image.bytes().get(5) != 6)) {
+          throw "robotd did not transport the camera fixture pixels";
+        }
         if (Int64.compare(sensor.receivedTimestampNs,
-          sensor.sourceTimestampNs) == 0) throw "sensor receipt reused simulation source time";
+          sensor.sourceTimestampNs) == 0) {
+          throw "sensor receipt reused simulation source time";
+        }
       }
       // Same behavior instance, fresh runner per adapter. Compare settled values,
       // not sequence numbers or timestamps from independently ticking clocks.
@@ -265,19 +286,27 @@ class WorldTcpIntegration {
         var localRunner = new WorldBehaviorRunner(shared);
         var remoteRunner = new WorldBehaviorRunner(shared);
         if (localRunner.update(local) != 1
-          || remoteRunner.update(remote) != 1) throw "shared behavior did not emit one command on each adapter";
+          || remoteRunner.update(remote) != 1) {
+          throw "shared behavior did not emit one command on each adapter";
+        }
         recording.recordCommand(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, goal)],
           null),
           LOGICAL_ID);
         if (localRunner.update(local) != 0
-          || remoteRunner.update(remote) != 0) throw "runner emitted duplicate commands for an unchanged snapshot";
+          || remoteRunner.update(remote) != 0) {
+          throw "runner emitted duplicate commands for an unchanged snapshot";
+        }
         simulationHarness.step(Int64.ofInt(tick++));
         simulationHarness.step(Int64.ofInt(tick++));
         waitUntil(runtime, () -> {
           var value = remote.snapshot();
           if (value.positions.length != 3 || value.positions.get(0) != goal) return false;
-          for (sensor in value.sensors.toArray()) if (sensor.kind == "joint_encoder"
-            && sensor.values.get(0) == goal) return true;
+          for (sensor in value.sensors.toArray()) {
+            if (sensor.kind == "joint_encoder"
+              && sensor.values.get(0) == goal) {
+              return true;
+            }
+          }
           return false;
         }, "shared behavior failed to converge remotely");
         var expected = local.snapshot();
@@ -285,7 +314,9 @@ class WorldTcpIntegration {
         recording.recordSnapshot(actual);
         recordedTargets.push(goal);
         if (expected.positions.get(0) != goal || actual.positions.get(0) != expected.positions.get(0)
-          || expected.faultCode != 0 || actual.faultCode != 0) throw "local and remote behavior outcomes differ";
+          || expected.faultCode != 0 || actual.faultCode != 0) {
+          throw "local and remote behavior outcomes differ";
+        }
         if (actual.sensors.length != expected.sensors.length) throw "sensor counts differ";
         for (sensor in expected.sensors.toArray()) {
           var found = false;
@@ -293,17 +324,28 @@ class WorldTcpIntegration {
             if (other.sensorId != sensor.sensorId) continue;
             found = true;
             if (other.kind != sensor.kind || other.frameId != sensor.frameId || other.linkId != sensor.linkId
-              || other.values.length != sensor.values.length) throw "sensor contracts differ";
-            for (i in 0...3) if (other.mountPosition.get(i)
-              != sensor.mountPosition.get(i)) throw "sensor mounts differ";
-            for (i in 0...4) if (other.mountRotation.get(i)
-              != sensor.mountRotation.get(i)) throw "sensor rotations differ";
+              || other.values.length != sensor.values.length) {
+              throw "sensor contracts differ";
+            }
+            for (i in 0...3) {
+              if (other.mountPosition.get(i)
+                != sensor.mountPosition.get(i)) {
+                throw "sensor mounts differ";
+              }
+            }
+            for (i in 0...4) {
+              if (other.mountRotation.get(i)
+                != sensor.mountRotation.get(i)) {
+                throw "sensor rotations differ";
+              }
+            }
             for (i in 0...sensor.values.length) {
               var expectedValue = sensor.values.get(i);
               var actualValue = other.values.get(i);
               if (Math.abs(actualValue - expectedValue)
-                > 1e-9)
+                > 1e-9) {
                 throw 'sensor measurements differ for ${sensor.sensorId}[$i]: expected=$expectedValue actual=$actualValue';
+              }
             }
           }
           if (!found) throw "remote sensor identity missing";
@@ -315,9 +357,13 @@ class WorldTcpIntegration {
       for (index in 0...recordedTargets.length) {
         if (index > 0 && !replay.advance()) throw "replay ended before recorded observations";
         if (replay.snapshot().positions.get(0)
-          != recordedTargets[index]) throw "replay changed the recorded observation sequence";
+          != recordedTargets[index]) {
+          throw "replay changed the recorded observation sequence";
+        }
         if (new WorldBehaviorRunner(new HoldJointBehavior(0,
-          recordedTargets[index])).update(replay) != 1) throw "replayed observation changed behavior output";
+          recordedTargets[index])).update(replay) != 1) {
+          throw "replayed observation changed behavior output";
+        }
       }
       replay.close();
       if (std.fs.Files.delete(recordingPath) is Err(e)) {
@@ -353,12 +399,16 @@ class WorldTcpIntegration {
         case SkillStatus.Running: true;
         default: false;
       })
-        || skillRunner.activeSkill() != goTo) throw "SkillRunner did not start goal-level GoTo for RemoteRobot";
+        || skillRunner.activeSkill() != goTo) {
+        throw "SkillRunner did not start goal-level GoTo for RemoteRobot";
+      }
       if (!(switch (skillRunner.update(current,
         0.02)) {
           case SkillStatus.Running: true;
           default: false;
-        })) throw "RemoteRobot GoTo did not remain active after its first update";
+        })) {
+        throw "RemoteRobot GoTo did not remain active after its first update";
+      }
       waitUntil(runtime, () -> {
         var remoteState = remote.snapshot();
         return remoteState.velocities.length == 3 && remoteState.velocities.get(0) > 0.0
@@ -369,7 +419,9 @@ class WorldTcpIntegration {
         case SkillStatus.Cancelled: true;
         default: false;
       }) || skillRunner.activeSkill() != null
-        || skillRunner.result() == null) throw "SkillRunner did not cancel RemoteRobot GoTo cleanly";
+        || skillRunner.result() == null) {
+        throw "SkillRunner did not cancel RemoteRobot GoTo cleanly";
+      }
 
       var facility = new Facility("serial-facility", "Serial integration facility");
       facility.addZone(new Zone("floor", "Floor", "map", robotkit.mobile.Footprint.rectangle(5.0, 5.0)));
@@ -412,20 +464,25 @@ class WorldTcpIntegration {
             true;
           case _:
             false;
-        }) runtime.events.wait(0.01);
+        }) {
+          runtime.events.wait(0.01);
+        }
       }
       if (!switch missionStatus {
         case MissionExecutionStatus.Succeeded:
           true;
         case _:
           false;
-      }) throw 'RemoteRobot mission did not succeed: ${missionStatus}';
+      }) {
+        throw 'RemoteRobot mission did not succeed: ${missionStatus}';
+      }
       if (!(switch (mission.status) {
         case materia.automation.mission.MissionStatus.Succeeded: true;
         default: false;
       })
-        || fleet.availableRobotIds().indexOf(LOGICAL_ID)
-        < 0) throw "serial mission did not complete and release its fleet assignment";
+        || !fleet.availableRobotIds().contains(LOGICAL_ID)) {
+        throw "serial mission did not complete and release its fleet assignment";
+      }
       println("SkillRunner GoTo, shared behavior, and MissionExecutor passed: local simulation and robotd serial");
       println('RobotKit TCP world test passed: logical=$LOGICAL_ID protocol=42 q0=$position');
     } catch (error:Exception) failure = error;
@@ -435,7 +492,7 @@ class WorldTcpIntegration {
     if (failure != null) throw failure;
   }
 
-  static function waitUntil(runtime:Runtime, condition:Void->Bool, failure:String):Void {
+  static function waitUntil(runtime:Runtime, condition:() -> Bool, failure:String):Void {
     for (_ in 0...500) {
       while (runtime.events.poll()) {}
       if (condition()) return;

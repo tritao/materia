@@ -53,8 +53,7 @@ class InsertOriginCodec {
     if (kind == "fabricated") {
       CastingRecordCodec.jsonFields(obj, ["kind", "manufacturing"]);
       var mfg = CastingRecordCodec.jsonField(obj, "manufacturing");
-      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(mfg == null
-        ? std.json.JsonValue.Null : mfg));
+      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(mfg ?? std.json.JsonValue.Null));
     }
     if (kind != "catalogue") throw "Unknown insert origin";
     CastingRecordCodec.jsonFields(obj, ["kind", "product"]);
@@ -100,11 +99,19 @@ class InsertOriginCodec {
     result.evidence.sort((a, b) -> std.Comparison.compare(a.reference, b.reference));
     if (basis == NominalStudy) {
       if (result.geometryFingerprint != null
-        || result.evidence.length != 0) throw "Nominal insert geometry cannot claim verified geometry evidence";
+        || result.evidence.length != 0) {
+        throw "Nominal insert geometry cannot claim verified geometry evidence";
+      }
     } else if (result.evidence.length == 0 || result.geometryFingerprint != geometryFingerprint(result,
-      body, holes)) throw "Insert geometry evidence is absent or bound to different geometry";
-    for (hole in holes) if (hole.limits.policyId
-      != result.holePolicyId) throw "Catalogue insert hole policy differs from product declaration";
+      body, holes)) {
+      throw "Insert geometry evidence is absent or bound to different geometry";
+    }
+    for (hole in holes) {
+      if (hole.limits.policyId
+        != result.holePolicyId) {
+        throw "Catalogue insert hole policy differs from product declaration";
+      }
+    }
     return Catalogue(result);
   }
 
@@ -138,7 +145,9 @@ class InsertOriginCodec {
   static function text(obj:std.json.JsonObject, name:String):String {
     var value = CastingRecordCodec.jsonString(obj, name);
     if (value.trim() == ""
-      || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert origin text: " + name;
+      || materia.assembly.AssemblyCodec.containsNul(value)) {
+      throw "Invalid insert origin text: " + name;
+    }
     return value;
   }
 }

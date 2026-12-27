@@ -47,9 +47,13 @@ class HeaterControlPolicy {
       value.gainMinCelsius,
       value.hysteresisCelsius,
       value.hysteresisWindowSeconds
-    ]) if (!Math.isFinite(number) || number <= 0) throw "Heater policy values must be finite and positive";
+    ]) {
+      if (!Math.isFinite(number) || number <= 0) throw "Heater policy values must be finite and positive";
+    }
     if (value.maxDuty > 1 || value.pidRangeCelsius
-      < value.bandCelsius) throw "Heater policy needs duty at most one and a PID range covering its settling band";
+      < value.bandCelsius) {
+      throw "Heater policy needs duty at most one and a PID range covering its settling band";
+    }
     // Snapshot the authored record: callers cannot mutate a running policy through an alias.
     spec = {
       responseTimeFraction: value.responseTimeFraction,
@@ -66,17 +70,23 @@ class HeaterControlPolicy {
   }
 
   /** C dT/dt = P*duty - loss*(T-room); tau=C/loss, kp=C/(P*lambda), ki=kp/Ti.
-	 * There is no derivative term: this assumed block has no transport delay to lead.
-	 */
+   * There is no derivative term: this assumed block has no transport delay to lead.
+   */
   public function settings(capacity:Float, power:Float, loss:Float):HeaterControlSettings {
-    for (number in [capacity, power, loss]) if (!Math.isFinite(number)
-      || number <= 0) throw "First-order heater tuning needs positive finite C, P and loss";
+    for (number in [capacity, power, loss]) {
+      if (!Math.isFinite(number)
+        || number <= 0) {
+        throw "First-order heater tuning needs positive finite C, P and loss";
+      }
+    }
     var tau = capacity / loss;
     var kp = capacity / (power * (tau * spec.responseTimeFraction));
     var ki = kp / (tau * spec.integralTimeFraction);
     var window = Math.max(spec.gainWindowMinSeconds, tau * spec.gainWindowFraction);
     for (number in [tau,
-      kp, ki, window]) if (!Math.isFinite(number) || number <= 0) throw "Heater tuning exceeds numeric range";
+      kp, ki, window]) {
+      if (!Math.isFinite(number) || number <= 0) throw "Heater tuning exceeds numeric range";
+    }
     return {
       kp: kp,
       ki: ki,

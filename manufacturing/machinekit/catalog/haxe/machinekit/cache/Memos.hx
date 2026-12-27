@@ -29,13 +29,15 @@ class Memos {
   }
 
   /** Native solids, each caller getting its own deep copy (see `Memo`). */
-  public static function parts(name:String, capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache
-    .Memo<Part>(name, capacity, part -> new Part(independent(part.shape)),
+  public static function parts(name:String,
+      capacity:Int):machinekit.cache.Memo<Part> return new machinekit.cache.Memo<Part>(name, capacity,
+    part -> new Part(independent(part.shape)),
     part -> part.close());
 
   /** Native shapes, each caller getting its own deep copy (see `Memo`). */
-  public static function shapes(name:String, capacity:Int):machinekit.cache.Memo<Shape> return new machinekit.cache
-    .Memo<Shape>(name, capacity, shape -> independent(shape),
+  public static function shapes(name:String,
+      capacity:Int):machinekit.cache.Memo<Shape> return new machinekit.cache.Memo<Shape>(name, capacity,
+    shape -> independent(shape),
     shape -> shape.close());
 
   /**
@@ -64,7 +66,7 @@ class Memos {
     held.acquire();
     defer held.release();
     var known = tables;
-    return known == null ? [] : known.copy();
+    return known?.copy() ?? [];
   }
 
   public static function all():Array<MemoStats> {

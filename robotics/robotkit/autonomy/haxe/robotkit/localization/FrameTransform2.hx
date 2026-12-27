@@ -10,7 +10,9 @@ class FrameTransform2 {
 
   public function new(parentFrame:String, childFrame:String, childPoseInParent:Pose2) {
     if (parentFrame == null || parentFrame == "" || childFrame == null || childFrame == "" || parentFrame
-      == childFrame || childPoseInParent == null) throw "Frame transform requires distinct frame IDs and a pose";
+      == childFrame || childPoseInParent == null) {
+      throw "Frame transform requires distinct frame IDs and a pose";
+    }
     this.parentFrame = parentFrame;
     this.childFrame = childFrame;
     this.childPoseInParent = new Pose2(childPoseInParent.x, childPoseInParent.y, childPoseInParent.yaw);

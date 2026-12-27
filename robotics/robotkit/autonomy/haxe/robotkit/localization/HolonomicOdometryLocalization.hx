@@ -26,13 +26,15 @@ class HolonomicOdometryLocalization implements Localization {
   public function new(wheelJoints:Array<Int>,
       wheelRadius:Float,
       baseRadius:Float,
-      ?referenceFrame:String = "odom",
-      ?bodyFrame:String = "base",
-      ?variancePerMeter:Float = 0.01,
-      ?yawVariancePerRadian:Float = 0.02,
+      referenceFrame:String = "odom",
+      bodyFrame:String = "base",
+      variancePerMeter:Float = 0.01,
+      yawVariancePerRadian:Float = 0.02,
       ?initialPose:Pose2) {
     if (!Math.isFinite(variancePerMeter) || variancePerMeter < 0.0 || !Math.isFinite(yawVariancePerRadian)
-      || yawVariancePerRadian < 0.0) throw "Holonomic odometry noise rates must be finite and non-negative";
+      || yawVariancePerRadian < 0.0) {
+      throw "Holonomic odometry noise rates must be finite and non-negative";
+    }
     this.referenceFrame = referenceFrame;
     this.bodyFrame = bodyFrame;
     this.variancePerMeter = variancePerMeter;

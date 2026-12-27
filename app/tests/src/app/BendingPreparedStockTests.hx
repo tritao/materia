@@ -40,12 +40,14 @@ class BendingPreparedStockTests {
       if (stock.sheet.root != rootObject || SheetStockSessionProvider.stock(simulation, stock.id) != stock)
         throw "Desktop stepping must retain the installed stock and its native root";
       if (!simulation.reset() || stock.sheet.root != rootObject
-        || SheetStockSessionProvider.stock(simulation, stock.id) != stock)
+        || SheetStockSessionProvider.stock(simulation, stock.id) != stock) {
         throw "Desktop reset must preserve the installed stock identity";
+      }
       var view = simulation.capturePresentationSnapshot();
       if (view.sheets.length != 1 || view.sheets[0].id != stock.id
-        || view.sheets[0].meshes.length != stock.sheet.physicalParts().length)
+        || view.sheets[0].meshes.length != stock.sheet.physicalParts().length) {
         throw "Presentation must capture every physical sheet patch";
+      }
       var capturedCount = view.sheets[0].meshes.length;
       var mesh = view.sheets[0].meshes[0];
       stock.presentSnapshot(new SheetStockPresentation(stock.id, [mesh, mesh]));

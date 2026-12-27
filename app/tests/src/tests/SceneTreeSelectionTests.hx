@@ -23,7 +23,9 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
   }
   static function find(root:RenderNode, label:String):Null<RenderNode> {
     if (root.semantics != null
-      && root.semantics.role == AccessibilityRole.TreeItem && root.semantics.label == label) return root;
+      && root.semantics.role == AccessibilityRole.TreeItem && root.semantics.label == label) {
+      return root;
+    }
     for (child in root.children) {
       var row = find(child, label);
       if (row != null) return row;
@@ -37,8 +39,12 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
   static function anySelected(root:RenderNode):Bool {
     if (root.semantics != null
       && root.semantics.role == AccessibilityRole.TreeItem
-      && root.semantics.states.contains(AccessibilityState.Selected)) return true;
-    for (child in root.children) if (anySelected(child)) return true;
+      && root.semantics.states.contains(AccessibilityState.Selected)) {
+      return true;
+    }
+    for (child in root.children) {
+      if (anySelected(child)) return true;
+    }
     return false;
   }
   public static function main():Int {

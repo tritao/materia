@@ -27,9 +27,11 @@ class ControlCabinet extends AssumedCatalogComponent {
       "DIN rows exceed cabinet interior");
     require(2 * n("wall") < Math.min(n("width"), Math.min(n("depth"), n("height"))), "cabinet wall consumes interior");
     addConnector("mount", Mount, F.translation(0, 0, 0));
-    for (i in 0...parameterCount("dinRows")) addConnector("din" + (i + 1),
-      Mount,
-      F.translation(0, -n("depth") / 2 + n("wall") + 7.5, (i + 1) * n("height") / (parameterCount("dinRows") + 1)));
+    for (i in 0...parameterCount("dinRows")) {
+      addConnector("din" + (i + 1),
+        Mount,
+        F.translation(0, -n("depth") / 2 + n("wall") + 7.5, (i + 1) * n("height") / (parameterCount("dinRows") + 1)));
+    }
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.control.control-cabinet",
@@ -65,14 +67,16 @@ class ControlCabinet extends AssumedCatalogComponent {
   /** Build-time count from actual components; channels remain named for SR17 wiring. */
   public static function forParts(parts:Array<{id:String,
     part:AssumedCatalogComponent}>, ?dimensions:ComponentValues):ControlCabinet {
-    var v = dimensions == null ? new ComponentValues() : dimensions.copy(),
+    var v = dimensions?.copy() ?? new ComponentValues(),
       inputs = 0,
       outputs = 0,
       analog = 0,
       seen:Map<String, Bool> = [];
     for (entry in parts) {
       if (entry.id == null
-        || entry.id == "" || seen.exists(entry.id)) throw "Cabinet component ids must be unique and nonempty";
+        || entry.id == "" || seen.exists(entry.id)) {
+        throw "Cabinet component ids must be unique and nonempty";
+      }
       seen.set(entry.id, true);
       var channels = entry.part.io();
       inputs += channels.inputs.length;

@@ -44,8 +44,9 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
       false,
       v);
     var catalogueRatings = true;
-    for (name in ["continuousTorque", "peakTorque", "ratedSpeed", "maxSpeed", "loadCapacity"])
+    for (name in ["continuousTorque", "peakTorque", "ratedSpeed", "maxSpeed", "loadCapacity"]) {
       if (v.token(name + "Basis") != "Catalog") catalogueRatings = false;
+    }
     addFacet(new EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", variant == "adapter" ? "Stated" : catalogueRatings ? "Catalog" : "Assumed")
       .setToken("errorsBasis", "Assumed")
@@ -53,7 +54,9 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     var height = variant == "body" ? axis.number("height") - axis.number("faceThickness")
       : variant == "rotor" ? axis.number("faceThickness") : v.number("adapterHeight");
     if (height <= 0
-      || axis.number("mass") <= axis.number("rotatingMass")) throw "invalid purchased rotary mass/envelope";
+      || axis.number("mass") <= axis.number("rotatingMass")) {
+      throw "invalid purchased rotary mass/envelope";
+    }
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, height));

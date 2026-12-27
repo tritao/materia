@@ -25,10 +25,14 @@ class ProjectModel {
     for (entry in build.entrypoints) {
       final id = entry.id;
       if (!validId.matchesWhole(id) || entries.exists(id)) return Err("Invalid or duplicate entrypoint " + id);
-      for (part in entry.module.split(".")) if (!identifier.matchesWhole(part)) return Err("Invalid module for " + id);
+      for (part in entry.module.split(".")) {
+        if (!identifier.matchesWhole(part)) return Err("Invalid module for " + id);
+      }
       if (!identifier.matchesWhole(entry.method)) return Err("Invalid function for " + id);
       if (entry.reconcilesSavedRecipe
-        && !entry.documentInput) return Err(id + ": reconcilesSavedRecipe requires documentInput");
+        && !entry.documentInput) {
+        return Err(id + ": reconcilesSavedRecipe requires documentInput");
+      }
       entries.set(id, true);
     }
     if (!entries.exists(build.defaultEntrypoint)) return Err("Unknown defaultEntrypoint " + build.defaultEntrypoint);
@@ -39,7 +43,9 @@ class ProjectModel {
       if (!entries.exists(variant.entrypoint))
         return Err("Unknown entrypoint " + variant.entrypoint + " for variant " + id);
       if (variant.kind != "configuration"
-        && variant.kind != "study") return Err("Unknown variant kind " + variant.kind);
+        && variant.kind != "study") {
+        return Err("Unknown variant kind " + variant.kind);
+      }
       variants.set(id, true);
     }
     final selected = build.defaultVariant;

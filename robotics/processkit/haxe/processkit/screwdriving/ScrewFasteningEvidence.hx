@@ -73,16 +73,18 @@ class ScrewFasteningEvidence {
     if (acquired == null || !ScrewdriverSensor.valid(acquired.values)
       || acquired.clockId == null || acquired.clockId == "" || acquired.clockId == "unspecified"
       || !Math.isFinite(acquired.acquiredAt) || acquired.acquiredAt < 0
-      || Int64.compare(acquired.sequence, Int64.ofInt(0)) <= 0)
+      || Int64.compare(acquired.sequence, Int64.ofInt(0)) <= 0) {
       return monitor.refuse("Fastening screwdriver acquisition invalid or repeated");
+    }
     if (receipt == null || receipt.clockId != acquired.clockId)
       return monitor.refuse("Fastening receipt clock differs from the acquisition clock");
     if (actualTorqueSource != torqueSource)
       return monitor.refuse("Fastening torque provenance differs from the qualified policy");
     var reading = ScrewdriverSensor.reading(acquired.values);
     if (reading.result != robotkit.tool.ScrewdriverContract.NONE
-      && reading.result != robotkit.tool.ScrewdriverContract.OK)
+      && reading.result != robotkit.tool.ScrewdriverContract.OK) {
       return monitor.refuse('Fastening controller refused: ${ScrewdriverSensor.faultMessage(reading.result)}');
+    }
     if (joint == null) return monitor.refuse("Fastening joint observation unavailable");
     if (joint.clockId != acquired.clockId || joint.acquiredAt != acquired.acquiredAt)
       return monitor.refuse("Fastening joint and screwdriver acquisitions are not synchronized");

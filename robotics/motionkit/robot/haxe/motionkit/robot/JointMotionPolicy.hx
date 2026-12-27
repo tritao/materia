@@ -20,8 +20,12 @@ class JointMotionPolicy {
   public final linearJerk:Float;
 
   public function new(angularAcceleration:Float, angularJerk:Float, linearAcceleration:Float, linearJerk:Float) {
-    for (value in [angularAcceleration, angularJerk, linearAcceleration, linearJerk]) if (!Math.isFinite(value)
-      || value <= 0) throw "Requested joint-motion rates must be finite and positive";
+    for (value in [angularAcceleration, angularJerk, linearAcceleration, linearJerk]) {
+      if (!Math.isFinite(value)
+        || value <= 0) {
+        throw "Requested joint-motion rates must be finite and positive";
+      }
+    }
     this.angularAcceleration = angularAcceleration;
     this.angularJerk = angularJerk;
     this.linearAcceleration = linearAcceleration;
@@ -33,12 +37,16 @@ class JointMotionPolicy {
 
   public function rates(type:JointType, limits:JointLimits):JointMotionRates {
     if (type != JointType.Revolute && type != JointType.Continuous
-      && type != JointType.Prismatic) throw "Joint-motion policy requires a scalar moving joint";
+      && type != JointType.Prismatic) {
+      throw "Joint-motion policy requires a scalar moving joint";
+    }
     var error = limits.validate();
     if (error != null) throw 'Invalid mechanical joint limits: $error';
     var velocity = limits.requireVelocity();
     if (!Math.isFinite(velocity)
-      || velocity <= 0) throw "Joint motion needs a finite positive mechanical velocity limit";
+      || velocity <= 0) {
+      throw "Joint motion needs a finite positive mechanical velocity limit";
+    }
     var acceleration = type == JointType.Prismatic ? linearAcceleration : angularAcceleration;
     var jerk = type == JointType.Prismatic ? linearJerk : angularJerk;
     var ceiling = limits.maxAcceleration;

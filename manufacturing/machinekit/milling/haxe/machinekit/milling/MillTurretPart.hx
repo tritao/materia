@@ -28,11 +28,11 @@ typedef MillTurretGeometry = {
  * relative to the disc, so the swing never scrapes a held holder.
  */
 class MillTurretPart extends MachineComponent {
-  public static inline var DISC:Float = 10;
+  public static inline final DISC:Float = 10;
   /** Pocket channel width: BT30 V-flange Ø46 plus running clearance. */
-  public static inline var POCKET:Float = 47;
+  public static inline final POCKET:Float = 47;
   /** The bracket sits above the carrier arm (60–90 above the pocket plane). */
-  public static inline var BRACKET_BOTTOM:Float = 100;
+  public static inline final BRACKET_BOTTOM:Float = 100;
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final role:String;
@@ -131,8 +131,10 @@ class MillTurretPart extends MachineComponent {
         var path = mouthPath(), pockets = values().integer("pockets"), cuts:Array<Feature> = [];
         for (k in 0...pockets) {
           var a = k * 2 * Math.PI / pockets, c = Math.cos(a), s = Math.sin(a);
-          for (p in path) cuts.push(b.label(b.cylinderZ(POCKET / 2, -DISC - 1, 1, c * p.x - s * p.y, s * p.x + c * p.y),
-            'Pocket ${k + 1}'));
+          for (p in path) {
+            cuts.push(b.label(b.cylinderZ(POCKET / 2, -DISC - 1, 1, c * p.x - s * p.y, s * p.x + c * p.y),
+              'Pocket ${k + 1}'));
+          }
         }
         b.label(b.cutAll(b.label(b.cylinderZ(parameterNumber("pitchRadius") + parameterNumber("rim"), -DISC, 0),
           "Disc"),

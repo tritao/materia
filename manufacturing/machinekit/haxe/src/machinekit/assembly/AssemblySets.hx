@@ -15,31 +15,43 @@ class AssemblySets {
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     var result:Array<AssemblySet> = [];
     var categories:Map<String, Array<String>> = [];
-    for (occurrence in flat.occurrences) if (occurrence.selectionKinds != null)
-      for (kind in occurrence.selectionKinds) {
-      if (!categories.exists(kind)) categories.set(kind, []);
-      categories.get(kind).push(occurrence.id);
+    for (occurrence in flat.occurrences) {
+      if (occurrence.selectionKinds != null) {
+        for (kind in occurrence.selectionKinds) {
+          var members = categories.get(kind);
+          if (members == null) {
+            members = [];
+            categories.set(kind, members);
+          }
+          members.push(occurrence.id);
+        }
+      }
     }
     var names = [for (kind in categories.keys()) kind];
     std.Comparison.sort(names);
     for (kind in names) result.push({id: "kind:" + kind, label: kind, members: categories.get(kind)});
     var parents:Map<String, String> = [];
-    for (joint in flat.joints) if (joint.role == "tree") parents.set(joint.child, joint.parent);
-    for (joint in flat.joints) if (joint.role == "tree" && joint.type != "fixed") {
-      var members:Array<String> = [];
-      for (occurrence in flat.occurrences) {
-        var cursor = occurrence.id, visited:Map<String, Bool> = [];
-        while (!visited.exists(cursor)) {
-          if (cursor == joint.child) {
-            members.push(occurrence.id);
-            break;
+    for (joint in flat.joints) {
+      if (joint.role == "tree") parents.set(joint.child, joint.parent);
+    }
+    for (joint in flat.joints) {
+      if (joint.role == "tree" && joint.type != "fixed") {
+        var members:Array<String> = [];
+        for (occurrence in flat.occurrences) {
+          var cursor = occurrence.id, visited:Map<String, Bool> = [];
+          while (!visited.exists(cursor)) {
+            if (cursor == joint.child) {
+              members.push(occurrence.id);
+              break;
+            }
+            visited.set(cursor, true);
+            var next = parents.get(cursor);
+            if (next == null) break;
+            cursor = next;
           }
-          visited.set(cursor, true);
-          if (!parents.exists(cursor)) break;
-          cursor = parents.get(cursor);
         }
+        result.push({id: "moves:" + joint.id, label: "Moves with " + joint.id, members: members});
       }
-      result.push({id: "moves:" + joint.id, label: "Moves with " + joint.id, members: members});
     }
     for (selection in result) std.Comparison.sort(selection.members);
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -50,9 +62,11 @@ class AssemblySets {
   public static function kinds(component:MachineComponent):Array<String> {
     var bom = component.bom, result:Array<String> = [];
     var identity =
-      ((bom.typeId == null ? "" : bom.typeId) + "." + (bom.familyId == null ? "" : bom.familyId)).toLowerCase();
+      ((bom.typeId ?? "") + "." + (bom.familyId ?? "")).toLowerCase();
     function has(tokens:Array<String>):Bool {
-      for (token in tokens) if (identity.contains(token)) return true;
+      for (token in tokens) {
+        if (identity.contains(token)) return true;
+      }
       return false;
     }
     var standardFastener = identity.startsWith("machinekit.standard.") && has([
@@ -65,7 +79,9 @@ class AssemblySets {
       || (component is machinekit.standard.HexNut)
       || (component is machinekit.standard.FinePitchNut)
       || (component is machinekit.standard.FlatWasher)
-      || has(["slide-in-slot-nut"])) result.push("Fasteners");
+      || has(["slide-in-slot-nut"])) {
+      result.push("Fasteners");
+    }
     if (has(["dowel"])) result.push("Dowels");
     if (has(["cover", "wiper", "bellows", "guard"])) result.push("Covers and wipers");
     if (has(["casting", "cast-", "mineral", "insert"])) result.push("Castings and inserts");
@@ -77,9 +93,11 @@ class AssemblySets {
     }
     var electrical = component.axisMotor() != null || component.motorDrive() != null
       || component.electricalSource() != null;
-    for (port in component.ports()) switch port.kind {
-      case ElectricalPower, Signal: electrical = true;
-      default:
+    for (port in component.ports()) {
+      switch port.kind {
+        case ElectricalPower, Signal: electrical = true;
+        default:
+      }
     }
     if (electrical) result.push("Electrical");
     return result;

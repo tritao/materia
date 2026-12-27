@@ -41,12 +41,18 @@ class MillBallNutBracket extends MachineComponent {
       labels.push('flange bolt ${k + 1}');
     }
     var anchor = 0;
-    if (foot) for (x in [-25.0, 25.0]) {
-      tools.push(b.cylinderAlong(new Vector(x, 0, 20), Vector.Y(), 2.5, 29, 49));
-      labels.push('foot bolt ${++anchor}');
-    } else for (x in [-35.0, 35.0]) for (y in [-20.0, 20.0]) {
-      tools.push(post(3.3, -1, 11, x, y));
-      labels.push('anchor ${++anchor}');
+    if (foot) {
+      for (x in [-25.0, 25.0]) {
+        tools.push(b.cylinderAlong(new Vector(x, 0, 20), Vector.Y(), 2.5, 29, 49));
+        labels.push('foot bolt ${++anchor}');
+      }
+    } else {
+      for (x in [-35.0, 35.0]) {
+        for (y in [-20.0, 20.0]) {
+          tools.push(post(3.3, -1, 11, x, y));
+          labels.push('anchor ${++anchor}');
+        }
+      }
     }
     return b.label(b.cutAll(b.label(b.unionAll(pieces), "Bracket"), tools, labels), "Bores and bolts");
   }

@@ -11,9 +11,9 @@ interface SessionMember {
   function feed():Void;
 
   /**
-	 * The session is about to be reset, and its robots' runtimes still answer: stop what is running through
-	 * them (a cancel after the reset would stop the fresh runtime, or find it unready).
-	 */
+   * The session is about to be reset, and its robots' runtimes still answer: stop what is running through
+   * them (a cancel after the reset would stop the fresh runtime, or find it unready).
+   */
   function beforeReset():Void;
 
   /** The session has just been reset to its start; return to it too. */
@@ -26,5 +26,5 @@ interface SessionMember {
    * Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.
    * A release that may block (a worker join, a native world) can be pushed to `releases` instead of run now.
    */
-  function dispose(?releases:Array<Void->Void>):Void;
+  function dispose(?releases:Array<() -> Void>):Void;
 }

@@ -53,7 +53,7 @@ class RedundancyResolver {
     request).configurations;
 
   /** The path for `request` and, when the route was smoothed, the exact rate of its redundancy along it. */
-  public function solve(solver:KinematicsSolver, request:PathRequest):PathSolution {
+  public function solve(_solver:KinematicsSolver, request:PathRequest):PathSolution {
     var costs = parameterization.costFactors();
     var weights = [for (j in 0...request.velocity.length) costs[j] / request.velocity[j]];
     var rates = parameterization.ratesPerMetre();
@@ -68,7 +68,9 @@ class RedundancyResolver {
     // The cheapest end, traced back.
     var last = layers[layers.length - 1];
     var best = 0;
-    for (k in 1...last.length) if (last[k].cost < last[best].cost) best = k;
+    for (k in 1...last.length) {
+      if (last[k].cost < last[best].cost) best = k;
+    }
     var chosen:Array<Array<Float>> = [];
     var at = best;
     var layer = layers.length - 1;
@@ -80,8 +82,8 @@ class RedundancyResolver {
     chosen.reverse();
     var refined = refine(request, chosen);
     var result:Array<Null<Array<Float>>> = [];
-    for (q in (refined != null ? refined.configurations : chosen)) result.push(q);
-    return new PathSolution(result, refined == null ? null : refined.rates);
+    for (q in (refined?.configurations ?? chosen)) result.push(q);
+    return new PathSolution(result, refined?.rates);
   }
 
   function grow(target:Transform3,
@@ -94,44 +96,50 @@ class RedundancyResolver {
     var tolerance = request.tolerance;
     // Held first, then one step up and down along each value.
     var offsets:Array<Array<Float>> = [[for (_ in 0...dimension) 0.0]];
-    for (d in 0...dimension) for (sign in [1.0, -1.0]) offsets.push([for (k in 0...dimension) k == d ? sign : 0.0]);
+    for (d in 0...dimension) {
+      for (sign in [1.0, -1.0]) offsets.push([for (k in 0...dimension) k == d ? sign : 0.0]);
+    }
     var found:Array<Candidate> = [];
     var cells = new Map<String, Int>();
-    for (o in 0...offsets.length) for (seed in previous) {
-      var values = parameterization.valuesAt(seed.q);
-      if (values == null) continue;
-      var goal = [for (d in 0...dimension) values[d] + offsets[o][d] * steps[d]];
-      var solved = parameterization.solveAt(target, seed.q, goal, tolerance, freedom);
-      if (solved == null && o == 0) solved = parameterization.solveNear(target, seed.q, tolerance, freedom);
-      if (solved == null) continue;
-      var reached = parameterization.valuesAt(solved);
-      if (reached == null) continue;
-      // The cheapest way here from any previous candidate.
-      var cost = Math.POSITIVE_INFINITY, parent = -1;
-      for (p in 0...previous.length) {
-        var step = edge(previous[p].q, solved, weights, request.maxJump);
-        if (previous[p].cost + step < cost) {
-          cost = previous[p].cost + step;
-          parent = p;
+    for (o in 0...offsets.length) {
+      for (seed in previous) {
+        var values = parameterization.valuesAt(seed.q);
+        if (values == null) continue;
+        var goal = [for (d in 0...dimension) values[d] + offsets[o][d] * steps[d]];
+        var solved = parameterization.solveAt(target, seed.q, goal, tolerance, freedom);
+        if (solved == null && o == 0) solved = parameterization.solveNear(target, seed.q, tolerance, freedom);
+        if (solved == null) continue;
+        var reached = parameterization.valuesAt(solved);
+        if (reached == null) continue;
+        // The cheapest way here from any previous candidate.
+        var cost = Math.POSITIVE_INFINITY, parent = -1;
+        for (p in 0...previous.length) {
+          var step = edge(previous[p].q, solved, weights, request.maxJump);
+          if (previous[p].cost + step < cost) {
+            cost = previous[p].cost + step;
+            parent = p;
+          }
         }
+        if (parent < 0) continue;
+        var key = [for (d in 0...dimension) '${steps[d] > 0.0 ? Math.round(reached[d] / steps[d]) : 0}'].join(",");
+        var existing = cells.get(key);
+        if (existing != null) {
+          var index:Int = existing;
+          if (cost < found[index].cost) found[index] = new Candidate(solved.copy(), cost, parent);
+          continue;
+        }
+        cells.set(key, found.length);
+        found.push(new Candidate(solved.copy(), cost, parent));
       }
-      if (parent < 0) continue;
-      var key = [for (d in 0...dimension) '${steps[d] > 0.0 ? Math.round(reached[d] / steps[d]) : 0}'].join(",");
-      var existing = cells.get(key);
-      if (existing != null) {
-        var index:Int = existing;
-        if (cost < found[index].cost) found[index] = new Candidate(solved.copy(), cost, parent);
-        continue;
-      }
-      cells.set(key, found.length);
-      found.push(new Candidate(solved.copy(), cost, parent));
     }
-    found.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0);
+    found.sort((a, b) -> std.Comparison.compare(a.cost, b.cost));
     var kept:Array<Candidate> = [];
     for (candidate in found) {
       if (kept.length >= request.maxCandidates) break;
       var duplicate = false;
-      for (other in kept) if (distance(other.q, candidate.q) < tolerance.candidateSeparation) duplicate = true;
+      for (other in kept) {
+        if (distance(other.q, candidate.q) < tolerance.candidateSeparation) duplicate = true;
+      }
       if (!duplicate) kept.push(candidate);
     }
     return kept;
@@ -173,10 +181,14 @@ class RedundancyResolver {
       if (current == null) return null;
       var row = current.copy();
       // Unwrapped, so smoothing never averages across the ±π seam.
-      if (values.length > 0) for (d in 0...dimension) if (parameterization.periodic(d)) {
-        var last = values[values.length - 1][d];
-        while (row[d] - last > Math.PI) row[d] -= 2.0 * Math.PI;
-        while (row[d] - last < -Math.PI) row[d] += 2.0 * Math.PI;
+      if (values.length > 0) {
+        for (d in 0...dimension) {
+          if (parameterization.periodic(d)) {
+            var last = values[values.length - 1][d];
+            while (row[d] - last > Math.PI) row[d] -= 2.0 * Math.PI;
+            while (row[d] - last < -Math.PI) row[d] += 2.0 * Math.PI;
+          }
+        }
       }
       values.push(row);
     }
@@ -223,7 +235,9 @@ class RedundancyResolver {
       var solved = parameterization.solveAt(request.poses[i],
         seed, smoothed[i], request.tolerance, request.freedoms[i]);
       if (solved == null) return null;
-      for (joint in 0...solved.length) if (Math.abs(solved[joint] - seed[joint]) > request.maxJump[joint]) return null;
+      for (joint in 0...solved.length) {
+        if (Math.abs(solved[joint] - seed[joint]) > request.maxJump[joint]) return null;
+      }
       refined.push(solved.copy());
     }
     return {configurations: refined, rates: rates};

@@ -15,8 +15,8 @@ import machinekit.motion.ServoMotor;
  * volume from the housing. Output ratings describe the generic size family.
  */
 class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart {
-  public static inline var RATIO:Float = 100;
-  public static inline var EFFICIENCY:Float = 0.85;
+  public static inline final RATIO:Float = 100;
+  public static inline final EFFICIENCY:Float = 0.85;
   public final size:Int;
   public final inputPilotDepth:Float;
   public final wristStator:Bool;
@@ -35,7 +35,9 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
       wristStator:Bool = false,
       wristRotor:Bool = false) {
     if (size < 0 || size > 4 || !(speedDegrees > 0) || !Math.isFinite(speedDegrees) || inputPilotDepth < 0
-      || !Math.isFinite(inputPilotDepth)) throw "Cobot module needs size 0–4 and a positive joint speed";
+      || !Math.isFinite(inputPilotDepth)) {
+      throw "Cobot module needs size 0–4 and a positive joint speed";
+    }
     var diameters = [75.0, 96, 110, 140, 150];
     var lengths = [30.0, 40, 50, 70, 65];
     var pockets = [40.0, 60, 70, 100, 110];
@@ -91,10 +93,10 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
   }
 
   /** Explicit physical drive gains select CSP interpolation, including on an
-	 * uncoupled joint. Assumption: peak torque at 0.01 motor radians of error,
-	 * with critical damping for the stated rotor inertia. Reflected load inertia
-	 * and the drive loop rate determine integration when the arm is compiled.
-	 */
+   * uncoupled joint. Assumption: peak torque at 0.01 motor radians of error,
+   * with critical damping for the stated rotor inertia. Reflected load inertia
+   * and the drive loop rate determine integration when the arm is compiled.
+   */
   override public function actuator(id:String,
       joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
     var result = super.actuator(id, joint, volts, margin, current);

@@ -39,30 +39,44 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
     if (sensorId == null || bundle.runtime.vacuum == null)
       throw "Simulation vacuum feedback needs a coupled pressure sensor and vacuum runtime";
     if (!Math.isFinite(sealedVacuumKpa) || sealedVacuumKpa <= 0
-      || sealedVacuumKpa > 101.325) throw "Simulated sealed vacuum must be within ambient pressure";
+      || sealedVacuumKpa > 101.325) {
+      throw "Simulated sealed vacuum must be within ambient pressure";
+    }
     if (!bundle.runtime.tool.id.startsWith(configurationId + "/"))
       throw "Vacuum feedback configuration does not match the mounted tool";
     if (!robot.hasExternalSensor(sensorId,
-      "tool_vacuum_kpa")) throw "Robot blueprint needs the authored EOAT pressure sensor";
+      "tool_vacuum_kpa")) {
+      throw "Robot blueprint needs the authored EOAT pressure sensor";
+    }
     var configuration = set.configuration(configurationId);
     var collision = EndEffectorCollision.pieces(configuration, state);
     var cups:Array<String> = [];
-    for (member in configuration.components()) if ((member.component is SuctionCup)) cups.push(member.id);
+    for (member in configuration.components()) {
+      if ((member.component is SuctionCup)) cups.push(member.id);
+    }
     if (cups.length != 1) throw "Simulation vacuum feedback needs exactly one suction cup";
     var cupIndex = -1;
-    for (index in 0...collision.pieces.length) if (collision.pieces[index].memberIds.indexOf(cups[0]) >= 0) {
-      if (collision.pieces[index].memberIds.length
-        != 1) throw "Suction cup collision piece is merged with another member";
-      cupIndex = index;
+    for (index in 0...collision.pieces.length) {
+      if (collision.pieces[index].memberIds.contains(cups[0])) {
+        if (collision.pieces[index].memberIds.length
+          != 1) {
+          throw "Suction cup collision piece is merged with another member";
+        }
+        cupIndex = index;
+      }
     }
     if (cupIndex < 0) throw "Suction cup has no collision piece";
     var shapes = bundle.runtime.tool.collision;
     if (shapes.length
-      != collision.pieces.length) throw "Mounted tool collision does not match the coupled configuration";
-    for (shape in shapes) switch shape.geometry {
-      case Convex(_):
-      case _:
-        throw "Simulation vacuum feedback needs per-member tool hulls";
+      != collision.pieces.length) {
+      throw "Mounted tool collision does not match the coupled configuration";
+    }
+    for (shape in shapes) {
+      switch shape.geometry {
+        case Convex(_):
+        case _:
+          throw "Simulation vacuum feedback needs per-member tool hulls";
+      }
     }
     this.selection = selection;
     this.bundle = bundle;
@@ -96,18 +110,26 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
   public function sample(timestampNs:Int64):Bool {
     if (timestampNs == null || Int64.compare(timestampNs,
       Int64.ofInt(0)) < 0 || (lastTimestampNs != null && Int64.compare(timestampNs,
-      lastTimestampNs) <= 0)) throw "Vacuum feedback needs increasing non-negative simulation timestamps";
+      lastTimestampNs) <= 0)) {
+      throw "Vacuum feedback needs increasing non-negative simulation timestamps";
+    }
     var sourceClockId = robot.sourceClockId;
     if (selection.active() == bundle.runtime && selection.selectedClockId()
-      != sourceClockId) throw "Vacuum feedback selection needs the robot endpoint's current source clock";
+      != sourceClockId) {
+      throw "Vacuum feedback selection needs the robot endpoint's current source clock";
+    }
     var vacuum = bundle.runtime.vacuum;
     var sealed = false;
     if (selection.active() == bundle.runtime
       && vacuum != null
-      && vacuum.isEnabled()) for (contact in robot.contacts()) if (contact.toolPieceIndex == cupPieceIndex
-      && contact.distance <= 0.0) {
-      sealed = true;
-      break;
+      && vacuum.isEnabled()) {
+      for (contact in robot.contacts()) {
+        if (contact.toolPieceIndex == cupPieceIndex
+          && contact.distance <= 0.0) {
+          sealed = true;
+          break;
+        }
+      }
     }
     var nextSequence = Int64.add(sequence, Int64.ofInt(1));
     var frame = robot.publishSensorFrameAndGet(vacuumSensorId,

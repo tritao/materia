@@ -28,7 +28,9 @@ class SimulatedToolContact implements SimulationStepObserver {
       tcp:Transform3) {
     if (simulation == null
       || runtime == null || !simulation.ownsRobot(runtime) || robotIndex < 0 || linkIndex < 0 || sensorId == null
-      || sensorId == "" || tcp == null) throw "Simulated contact needs its mounted robot link, sensor and TCP";
+      || sensorId == "" || tcp == null) {
+      throw "Simulated contact needs its mounted robot link, sensor and TCP";
+    }
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
@@ -63,7 +65,9 @@ class SimulatedToolContact implements SimulationStepObserver {
   function nearTip(contact:RobotContact, worldTcp:Transform3):Bool {
     if (contact == null
       || !contact.active || contact.linkIndex != linkIndex || (contact.otherKind != RobotContactOtherKind.Object
-      && contact.otherKind != RobotContactOtherKind.RobotLink) || contact.position == null) return false;
+      && contact.otherKind != RobotContactOtherKind.RobotLink) || contact.position == null) {
+      return false;
+    }
     var point = worldTcp.inverse().transformPointVec(contact.position);
     // The CAD bit's front profile is at the declared TCP. Side contact on its
     // shank or sleeve must not masquerade as a touch-probe observation.

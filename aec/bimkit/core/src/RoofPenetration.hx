@@ -54,8 +54,18 @@ struct RoofPenetration {
   public function sizeY():Int return round() ? width : depth;
 
   public function opening():Result<RoofOpening, String> {
-    if (!["chimney", "vent", "pipe"].contains(kind)) return Err("Choose chimney, vent or pipe");
-    if (!["rectangular", "circular"].contains(profile)) return Err("Choose a rectangular or circular profile");
+    if ((switch kind {
+      case "chimney" | "vent" | "pipe": false;
+      default: true;
+    })) {
+      return Err("Choose chimney, vent or pipe");
+    }
+    if ((switch profile {
+      case "rectangular" | "circular": false;
+      default: true;
+    })) {
+      return Err("Choose a rectangular or circular profile");
+    }
     if (body.thickness <= 0 || width <= 2 * body.thickness || sizeY() <= 2 * body.thickness)
       return Err('Leave an open bore inside #$id');
     if (height < 150 || flashing.thickness <= 0 || flashing.thickness >= 100)
@@ -69,8 +79,10 @@ struct RoofPenetration {
         final a = (2 * i + 1) * Math.PI / 64;
         clearance.push({x: x + radius * Math.cos(a), y: y + radius * Math.sin(a), z: 0.0});
       }
-    } else for (p in [{x: x - w, y: y - d}, {x: x + w, y: y - d}, {x: x + w, y: y + d}, {x: x - w, y: y + d}])
-      clearance.push({x: p.x, y: p.y, z: 0.0});
+    } else {
+      for (p in [{x: x - w, y: y - d}, {x: x + w, y: y - d}, {x: x + w, y: y + d}, {x: x - w, y: y + d}])
+        clearance.push({x: p.x, y: p.y, z: 0.0});
+    }
     return Ok(new RoofOpening(id, x, y, width, sizeY(), clearance:, round: round()));
   }
 

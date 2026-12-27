@@ -24,14 +24,14 @@ struct WeldReading {
  * a Modbus supply) publishes the same frame.
  */
 class WeldSensor {
-  public static inline var KIND:String = WeldContract.SENSOR_KIND;
-  public static inline var ARC:Int = WeldContract.ARC;
-  public static inline var CURRENT:Int = WeldContract.CURRENT;
-  public static inline var VOLTAGE:Int = WeldContract.VOLTAGE;
-  public static inline var TOUCH:Int = WeldContract.TOUCH;
-  public static inline var FAULT:Int = WeldContract.FAULT;
-  public static inline var POWER:Int = WeldContract.POWER;
-  public static inline var COUNT:Int = WeldContract.SENSOR_COUNT;
+  public static inline final KIND:String = WeldContract.SENSOR_KIND;
+  public static inline final ARC:Int = WeldContract.ARC;
+  public static inline final CURRENT:Int = WeldContract.CURRENT;
+  public static inline final VOLTAGE:Int = WeldContract.VOLTAGE;
+  public static inline final TOUCH:Int = WeldContract.TOUCH;
+  public static inline final FAULT:Int = WeldContract.FAULT;
+  public static inline final POWER:Int = WeldContract.POWER;
+  public static inline final COUNT:Int = WeldContract.SENSOR_COUNT;
 
   /** A supply with no arc, no current and no touch, reporting `fault`. */
   public static function idle(fault:Int = WeldFault.None):WeldReading return new WeldReading(arc: false,
@@ -75,7 +75,9 @@ class WeldSensor {
   /** Whether `values` is a well-formed frame: six finite values, flags 0 or 1, a known fault code, no negative current or power. */
   public static function valid(values:Array<Float>):Bool {
     if (values == null || values.length != COUNT) return false;
-    for (value in values) if (!Math.isFinite(value)) return false;
+    for (value in values) {
+      if (!Math.isFinite(value)) return false;
+    }
     return (values[ARC] == 0.0 || values[ARC] == 1.0)
       && (values[TOUCH] == 0.0 || values[TOUCH] == 1.0) && values[CURRENT] >= 0.0 && values[POWER] >= 0.0
       && values[FAULT] == values[FAULT].toInt() && values[FAULT] >= 0.0 && values[FAULT] <= 3.0;

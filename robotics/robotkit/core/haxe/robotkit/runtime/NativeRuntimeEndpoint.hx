@@ -5,11 +5,11 @@ import runtime.memory.NativeSpan;
 class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable {
   final owner:Ownedrk_robot_runtime;
   final sourceClock:robotkit.time.SourceClock;
-  final captureContacts:Null<Void->Array<RobotContact>>;
+  final captureContacts:Null<() -> Array<RobotContact>>;
   var closed:Bool = false;
   public function new(owner:Ownedrk_robot_runtime,
       sourceClock:robotkit.time.SourceClock,
-      ?captureContacts:Void->Array<RobotContact>) {
+      ?captureContacts:() -> Array<RobotContact>) {
     this.owner = owner;
     if (sourceClock == null) throw "Native endpoint requires its source clock";
     this.sourceClock = sourceClock;
@@ -38,7 +38,9 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
   public function deviceHomingControl(action:Int,
       sequence:Int64, scope:Int64, first:Int, second:Int, skewBound:Float):Int {
     if (action < 0
-      || action > 5 || first < 0 || first >= 64 || second < 0 || second >= 64) throw "Invalid device homing control";
+      || action > 5 || first < 0 || first >= 64 || second < 0 || second >= 64) {
+      throw "Invalid device homing control";
+    }
     var control = new rk_device_homing_control();
     control.set_struct_size(rk_device_homing_control.byteSize());
     control.set_action(action);
@@ -77,7 +79,9 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
     offsets);
   public function calibrateHomeDrives(joints:Array<Int>, sideZeros:Array<Float>):Int {
     if (joints == null || sideZeros == null || joints.length == 0
-      || joints.length != sideZeros.length) return RobotKitRuntimeConstants.RK_ERROR_INVALID_ARGUMENT;
+      || joints.length != sideZeros.length) {
+      return RobotKitRuntimeConstants.RK_ERROR_INVALID_ARGUMENT;
+    }
     return RobotKitRuntime.rk_robot_runtime_calibrate_home_drives(nativeHandle(), joints, sideZeros);
   }
   public function stop():Int return closed

@@ -9,7 +9,7 @@ class ScrewFeederTests {
     checks++;
     if (!value) throw detail;
   }
-  static function rejects(work:Void->Void, detail:String):Void {
+  static function rejects(work:() -> Void, detail:String):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, detail);

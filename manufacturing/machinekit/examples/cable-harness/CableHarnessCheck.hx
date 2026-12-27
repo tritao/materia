@@ -27,7 +27,7 @@ class CableHarnessCheck {
 
   /** The point `value`, 20 mm higher. */
   static function raised(value:Null<JsonValue>):JsonValue {
-    var point = value == null ? null : value.asList();
+    var point = value?.asList();
     if (point == null || point.length != 3) throw "Cable plan needs three-coordinate points";
     var z = point[2].asNumber();
     if (z == null) throw "Cable plan needs numeric points";

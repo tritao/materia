@@ -2,7 +2,6 @@ package machinekit.process.screwdriving;
 
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
-import machinekit.process.screwdriving.ScrewStaging;
 import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
 import machinekit.screwdriving.Fastening;
 import machinekit.standard.ScrewFastener;
@@ -51,10 +50,16 @@ class ScrewdrivingScene {
     var clampedOccurrences = [for (item in flat.occurrences) if (item.id == clampedId) item];
     if (clampedOccurrences.length != 1) throw '${fastening.name()}: clamped occurrence "$clampedId" is missing';
     var packets:Array<ThreadRenderData> = [];
-    for (part in scene.parts) if (part.id == occurrences[0].definition) {
-      var threads = part.threads;
-      if (threads
-        != null) for (thread in threads) if (thread.faceName == fastening.threaded.faceName) packets.push(thread);
+    for (part in scene.parts) {
+      if (part.id == occurrences[0].definition) {
+        var threads = part.threads;
+        if (threads
+          != null) {
+          for (thread in threads) {
+            if (thread.faceName == fastening.threaded.faceName) packets.push(thread);
+          }
+        }
+      }
     }
     if (packets.length != 1) throw '${fastening.name()}: exact named thread packet is missing or ambiguous';
     var metres = scene.metresPerUnit, thread = packets[0];
@@ -114,11 +119,13 @@ class ScrewdrivingScene {
       var originals = [for (item in stagedOccurrences) if (item.id == supply.like) item];
       if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
       var pose = state.worldPose(supply.template);
-      if (bodyIndices.length == 0) stagedOccurrences.push({
-        id: supply.body,
-        definition: originals[0].definition,
-        initialPose: pose
-      });
+      if (bodyIndices.length == 0) {
+        stagedOccurrences.push({
+          id: supply.body,
+          definition: originals[0].definition,
+          initialPose: pose
+        });
+      }
       else if (bodyIndices.length == 1) {
         var existing = stagedOccurrences[bodyIndices[0]];
         stagedOccurrences[bodyIndices[0]] = {
@@ -134,13 +141,15 @@ class ScrewdrivingScene {
           includeFolder: existing.includeFolder
         };
       }
-        else throw 'Supply "${supply.body}" has ambiguous body identity';
+      else {
+        throw 'Supply "${supply.body}" has ambiguous body identity';
+      }
     }
     var stagedJoints =
-      [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
+      [for (joint in flat.joints) if (!freed.contains(joint.parent) && !freed.contains(joint.child)) joint];
     var mates = flat.mates;
     var stagedMates = mates == null ? null
-      : [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
+      : [for (mate in mates) if (!freed.contains(mate.first) && !freed.contains(mate.second)) mate];
     var stagedFlat:materia.assembly.AssemblyDefinition = {
       schemaVersion: flat.schemaVersion,
       id: flat.id,
@@ -191,8 +200,8 @@ class ScrewdrivingScene {
         schemaVersion: previous.schemaVersion,
         definition: stagedFlat.id,
         jointCoordinates: [for (coordinate in previous.jointCoordinates)
-          if (joints.indexOf(coordinate.joint) >= 0) coordinate],
-        rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
+          if (joints.contains(coordinate.joint)) coordinate],
+        rootPoses: [for (root in previous.rootPoses) if (!freed.contains(root.occurrence)) root]
       });
     return {
       sheets: stagedScene.sheets,

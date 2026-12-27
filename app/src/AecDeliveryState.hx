@@ -92,7 +92,7 @@ class AecDeliveryState implements Observable {
       final sc = siteCheck;
       if (sc != null) return sc.problems.length;
       final hc = houseCheck;
-      return hc == null ? 0 : hc.problems.length;
+      return hc?.problems?.length ?? 0;
     }
   }
 
@@ -209,7 +209,7 @@ class AecDeliveryState implements Observable {
       steelFindings = audit.findings.filter(f -> f.severity == "error" || f.severity == "warning"
         || f.severity == "review");
       steelErrorCount = audit.errors;
-      steelWarningCount = audit.findings.filter(f -> f.severity == "warning").length;
+      steelWarningCount = audit.findings.count(f -> f.severity == "warning");
       steelSummary = audit.summary();
     } catch (e:Exception) {
       steelFindings = [];
@@ -226,10 +226,12 @@ class AecDeliveryState implements Observable {
     if (RuleResult.all(plan) is Ok(results)) {
       ruleResults = results;
       rulesTotal = results.length;
-      for (r in results) switch r.status {
-        case RuleStatus.Pass: rulesPassed++;
-        case RuleStatus.Fail: rulesFailed++;
-        case RuleStatus.Review: rulesReview++;
+      for (r in results) {
+        switch r.status {
+          case RuleStatus.Pass: rulesPassed++;
+          case RuleStatus.Fail: rulesFailed++;
+          case RuleStatus.Review: rulesReview++;
+        }
       }
     }
 
@@ -394,7 +396,7 @@ class AecDeliveryState implements Observable {
   }
 
   /** Load a multi-building `Site` `.hxon` document from source text with a custom file loader. */
-  public function refreshSiteText(source:String, loader:String->Result<String, String>,
+  public function refreshSiteText(source:String, loader:(String) -> Result<String, String>,
       sitePath:String = ""):Result<SiteCheck, String> {
     reset();
     sourcePath = sitePath == "" ? null : sitePath;
@@ -465,6 +467,6 @@ class AecDeliveryState implements Observable {
   /** Resolve a relative path against a sibling directory, helper for site loading. */
   public static function siblingPath(baseFile:String, relative:String):String {
     final parent = Path.of(baseFile).parent();
-    return parent == null ? relative : parent.join(relative).toString();
+    return parent?.join(relative)?.toString() ?? relative;
   }
 }

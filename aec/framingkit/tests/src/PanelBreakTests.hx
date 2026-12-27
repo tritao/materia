@@ -28,11 +28,11 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
       Expect.equal(item.along, isStart ? 0.0 : seam.along * 1.0);
       Expect.equal(piece.length, isStart ? seam.along * 1.0 : run.wall.length - seam.along * 1.0);
       // The abutting panel's end stud never contributes track machining.
-      Expect.equal(entry.operations.filter(op -> op.kind == LipNotch).length,
-        run.schedule.filter(candidate -> candidate.member.role == "stud" && candidate.member.panel == piece.panel
-        && candidate.member.length > 2500).length
-        + run.schedule.filter(candidate -> candidate.member.role == "stud" && candidate.member.panel == piece.panel
-        && candidate.member.component.id.endsWith(piece.role == "top-track" ? "/above" : "/below")).length);
+      Expect.equal(entry.operations.count(op -> op.kind == LipNotch),
+        run.schedule.count(candidate -> candidate.member.role == "stud" && candidate.member.panel == piece.panel
+        && candidate.member.length > 2500)
+        + run.schedule.count(candidate -> candidate.member.role == "stud" && candidate.member.panel == piece.panel
+        && candidate.member.component.id.endsWith(piece.role == "top-track" ? "/above" : "/below")));
     }
     for (id in ["panel-break/c1/left-end", "panel-break/c1/right-end", "b1/header", "top-track/panel-right/c1"])
       Expect.equal(run.schedule.exists(entry -> entry.member.component.id == id), true);
@@ -113,16 +113,18 @@ function panelExample():Plan return FramingPipeline.load(Embed.text("../../examp
   Expect.equal(audit.errors, 0);
   Expect.equal(audit.reviews, 0);
   Expect.equal(audit.verifiedPins, 273);
-  Expect.equal(audit.findings.filter(r -> r.code == "ANCHORED_PATH").length, 137);
+  Expect.equal(audit.findings.count(r -> r.code == "ANCHORED_PATH"), 137);
   for (run in frame.walls) {
     final pins = run.rivets.filter(pin -> pin.dx != 0);
     Expect.equal(pins.length, 6);
     final id = pins[0].id;
     run.rivets.splice(run.rivets.length - pins.length, 1);
     for (entry in run.schedule) {
-      for (i in 0...entry.operations.length) if (entry.operations[i].bore?.id == id) {
-        entry.operations.splice(i, 1);
-        break;
+      for (i in 0...entry.operations.length) {
+        if (entry.operations[i].bore?.id == id) {
+          entry.operations.splice(i, 1);
+          break;
+        }
       }
     }
     Expect.equal(new framingkit.ConnectionAudit(frame).findings.exists(r -> r.code == "MISSING_FASTENER"

@@ -19,7 +19,7 @@ class FlexsplineHobberLoads {
   /** Conservative magnitudes for planned X/C. The process-owned B spindle is
       checked by fits(), because it is absent from the position polynomial. */
   public static function planOptions(loads:HobbingForces, ?base:PlanCheckOptions):PlanCheckOptions {
-    var options = base == null ? new PlanCheckOptions() : base.copy();
+    var options = base?.copy() ?? new PlanCheckOptions();
     options.resistingEfforts.set("X", loads.maxRadial);
     options.resistingEfforts.set(FlexsplineHobber.C, loads.maxTableTorqueBound);
     return options;

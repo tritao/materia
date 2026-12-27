@@ -13,9 +13,11 @@ class SheetCorner {
       relief:CornerRelief,
       reliefSize:Float,
       owner:String):Sheet {
-    if (first.wall == second.wall) throw new SheetDiagnosis("sheet.corner-adjacency",
-      "Corner closure requires different flange walls",
-      ["wall:" + first.wall]);
+    if (first.wall == second.wall) {
+      throw new SheetDiagnosis("sheet.corner-adjacency",
+        "Corner closure requires different flange walls",
+        ["wall:" + first.wall]);
+    }
     var firstBend = flangeBend(source, first.wall);
     var secondBend = flangeBend(source, second.wall);
     var cut = CornerReliefGeometry.cut(source, firstBend.id, secondBend.id, relief, reliefSize, owner);
@@ -43,15 +45,21 @@ class SheetCorner {
   }
   static function flangeBend(source:Sheet, wall:Int):Bend {
     var selected:Null<Bend> = null;
-    for (bend in source.bends()) if (bend.wallB == wall && !source.isRipped(bend.id)) {
-      if (selected != null) throw new SheetDiagnosis("sheet.corner-adjacency",
-        "Corner flange has more than one incoming bend",
-        ["wall:" + wall]);
-      selected = bend;
+    for (bend in source.bends()) {
+      if (bend.wallB == wall && !source.isRipped(bend.id)) {
+        if (selected != null) {
+          throw new SheetDiagnosis("sheet.corner-adjacency",
+            "Corner flange has more than one incoming bend",
+            ["wall:" + wall]);
+        }
+        selected = bend;
+      }
     }
-    if (selected == null) throw new SheetDiagnosis("sheet.corner-adjacency",
-      "Corner selection is not an active flange wall",
-      ["wall:" + wall]);
+    if (selected == null) {
+      throw new SheetDiagnosis("sheet.corner-adjacency",
+        "Corner selection is not an active flange wall",
+        ["wall:" + wall]);
+    }
     return selected;
   }
 }

@@ -8,13 +8,17 @@ class HomingDatum {
   /** Put a switch-referenced stepper home inside the soft limit by its stated uncertainty. */
   public static function forAxis(model:RobotModel, axisId:String, lower:Float, upper:Float):Float {
     var home = lower, jointIndex = -1;
-    for (index in 0...model.joints.length) if (model.joints[index].id == axisId) jointIndex = index;
+    for (index in 0...model.joints.length) {
+      if (model.joints[index].id == axisId) jointIndex = index;
+    }
     if (jointIndex < 0) throw 'Gantry axis "$axisId" has no compiled joint';
     var repeatability = 0.0, homeSide = 0;
-    for (contact in model.switches) if (contact.role == "home" && contact.joint == axisId) {
-      if (homeSide != 0 && homeSide != contact.side) throw 'Machine axis "$axisId" homes at conflicting ends';
-      homeSide = contact.side;
-      repeatability = Math.max(repeatability, contact.repeatability);
+    for (contact in model.switches) {
+      if (contact.role == "home" && contact.joint == axisId) {
+        if (homeSide != 0 && homeSide != contact.side) throw 'Machine axis "$axisId" homes at conflicting ends';
+        homeSide = contact.side;
+        repeatability = Math.max(repeatability, contact.repeatability);
+      }
     }
     home = homeSide > 0 ? upper : lower;
     var resolution = 0.0;
@@ -22,7 +26,9 @@ class HomingDatum {
       var mapping = singleLeaderRatio(model, actuator);
       var microsteps = actuator.microsteps;
       if (mapping == null || mapping.jointIndex != jointIndex || microsteps == null
-        || microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) continue;
+        || microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) {
+        continue;
+      }
       resolution = Math.max(resolution,
         2 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(mapping.ratio)));
     }
@@ -49,8 +55,10 @@ class HomingDatum {
       visited.set(target, true);
       var terms = [for (coupling in model.couplings) if (coupling.follower == target) coupling];
       if (terms.length == 0) {
-        for (index in 0...model.joints.length) if (model.joints[index].id == target)
-          return {jointIndex: index, ratio: ratio};
+        for (index in 0...model.joints.length) {
+          if (model.joints[index].id == target)
+            return {jointIndex: index, ratio: ratio};
+        }
         throw 'Actuator "${actuator.id}" follows missing joint "$target"';
       }
       if (terms.length != 1) return null;

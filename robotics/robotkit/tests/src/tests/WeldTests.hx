@@ -22,9 +22,9 @@ import spatialkit.Vec3;
  */
 class WeldTests {
   static var assertions = 0;
-  static inline var STEP = 0.01;
+  static inline final STEP = 0.01;
   /** The deposition efficiency the beads here are given, as the scene's torch block would give it. */
-  static inline var EFFICIENCY = 0.95;
+  static inline final EFFICIENCY = 0.95;
 
   public static function run():Int {
     assertions = 0;
@@ -53,9 +53,9 @@ class WeldTests {
     return assertions;
   }
 
-  static function config(?maxCurrent:Float = 350,
-      ?efficiency:Float = 0.88, ?wire:Float = 1.2,
-      ?stickout:Float = 15):WeldArcConfig return new WeldArcConfig(maxCurrentA: maxCurrent,
+  static function config(maxCurrent:Float = 350,
+      efficiency:Float = 0.88, wire:Float = 1.2,
+      stickout:Float = 15):WeldArcConfig return new WeldArcConfig(maxCurrentA: maxCurrent,
     efficiency:,
     wireDiameterMm: wire,
     stickoutMm: stickout);
@@ -74,11 +74,11 @@ class WeldTests {
       work:GroundedWork,
       height:Float,
       arc:Bool,
-      ?wire:Float = 8.0,
-      ?volts:Float = 24.0,
-      ?ready:Bool = true,
-      ?x:Float = 0.0,
-      ?dt:Float = STEP):WeldReading {
+      wire:Float = 8.0,
+      volts:Float = 24.0,
+      ready:Bool = true,
+      x:Float = 0.0,
+      dt:Float = STEP):WeldReading {
     return model.step(dt,
       new WeldArcInput(arcCommanded: arc,
       wireSpeed: wire,
@@ -94,8 +94,8 @@ class WeldTests {
       height:Float,
       arc:Bool,
       seconds:Float,
-      ?wire:Float = 8.0,
-      ?volts:Float = 24.0):WeldReading {
+      wire:Float = 8.0,
+      volts:Float = 24.0):WeldReading {
     var reading = model.reading;
     for (_ in 0...Math.round(seconds / STEP)) reading = step(model, work, height, arc, wire, volts);
     return reading;
@@ -134,21 +134,29 @@ class WeldTests {
     near(wedge.distance(1.5, 1.5, 0.5), Math.sqrt(0.5), "distance to the slant", 1e-9);
     // A hull of more than EXACT_LIMIT vertices is boxed, which only grows it.
     var many:Array<Float> = [];
-    for (i in 0...9) for (j in 0...9) for (z in [0.0, 1.0]) many = many.concat([i * 0.1, j * 0.1, z]);
+    for (i in 0...9) {
+      for (j in 0...9) {
+        for (z in [0.0, 1.0]) many = many.concat([i * 0.1, j * 0.1, z]);
+      }
+    }
     var big = new ConvexSolid(many);
     check(big.distance(0.4, 0.4, 2.0) > 0.99 && big.distance(0.4, 0.4, 0.5) < 0, "a large hull is its bounding box");
     var round:Array<Float> = [];
-    for (i in 0...64) for (z in [-1.0, 1.0]) {
-      var angle = i * 2 * Math.PI / 64;
-      round.push(Math.cos(angle));
-      round.push(Math.sin(angle));
-      round.push(z);
+    for (i in 0...64) {
+      for (z in [-1.0, 1.0]) {
+        var angle = i * 2 * Math.PI / 64;
+        round.push(Math.cos(angle));
+        round.push(Math.sin(angle));
+        round.push(z);
+      }
     }
     var boxed = new ConvexSolid(round).cornerPoints();
     check(boxed.length == 24, "a boxed round cloud supplies all eight box corners");
-    for (i in 0...8) check(Math.abs(Math.abs(boxed[3 * i]) - 1) < 1e-9
-      && Math.abs(Math.abs(boxed[3 * i + 1]) - 1) < 1e-9 && Math.abs(Math.abs(boxed[3 * i + 2]) - 1) < 1e-9,
-      "box corners are constructed from bounds, even when absent from the input cloud");
+    for (i in 0...8) {
+      check(Math.abs(Math.abs(boxed[3 * i]) - 1) < 1e-9
+        && Math.abs(Math.abs(boxed[3 * i + 1]) - 1) < 1e-9 && Math.abs(Math.abs(boxed[3 * i + 2]) - 1) < 1e-9,
+        "box corners are constructed from bounds, even when absent from the input cloud");
+    }
     var flat = false;
     try new ConvexSolid([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]) catch (_:Exception) flat = true;
     check(flat, "a flat set of vertices is no solid");
@@ -395,7 +403,7 @@ class WeldTests {
   }
 
   /** A 100 mm seam along +X on the plate's top (z = 0) against an upright's face that looks toward -Y. */
-  static function seam(?wire:Float = 1.2):WeldBead return new WeldBead([0.0, 0.0, 0.0],
+  static function seam(wire:Float = 1.2):WeldBead return new WeldBead([0.0, 0.0, 0.0],
     [0.1, 0.0, 0.0],
     [0.0, 0.0, 1.0],
     [0.0, -1.0, 0.0],
@@ -403,7 +411,7 @@ class WeldTests {
     EFFICIENCY);
 
   /** The tip travels the seam from `from` to `to` (metres along it) at `speed` m/s, wire at `wire` m/min, in 1 ms steps. */
-  static function travel(bead:WeldBead, from:Float, to:Float, speed:Float, wire:Float, ?arc:Bool = true):Void {
+  static function travel(bead:WeldBead, from:Float, to:Float, speed:Float, wire:Float, arc:Bool = true):Void {
     var steps = Math.round((to - from) / speed / 0.001);
     for (i in 0...steps) bead.step(0.001, arc, wire, [from + (to - from) * (i + 0.5) / steps, 0.0, 0.0]);
   }
@@ -475,7 +483,9 @@ class WeldTests {
     travel(bead, 0.05, 0.1, 0.01146, 8.0);
     check(bead.gaps() == 0 && bead.covered() == 100, "the second run closes the bead");
     var twice = 0;
-    for (i in 0...100) if (bead.runs(i) == 2) twice++;
+    for (i in 0...100) {
+      if (bead.runs(i) == 2) twice++;
+    }
     near(twice, 10, "the restart overlaps by the 10 mm it backed up", 1);
     check(bead.leg(55) > bead.leg(20) * 1.3, "the overlap carries both runs' metal, a hump of root two the leg");
     var changed = bead.takeChanges();

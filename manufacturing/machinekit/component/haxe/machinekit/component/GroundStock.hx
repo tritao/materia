@@ -1,6 +1,5 @@
 package machinekit.component;
 
-import machinekit.component.Dimension;
 import machinekit.component.ManufacturingRoute.GroundStockRow;
 
 /**
@@ -23,7 +22,9 @@ class GroundStock {
   public static function barWidths():Array<Float> return [10, 12, 15, 16, 20, 25, 30, 32, 40, 50, 60, 80, 100];
 
   static function contains(values:Array<Float>, value:Float):Bool {
-    for (candidate in values) if (Math.abs(candidate - value) < 1e-9) return true;
+    for (candidate in values) {
+      if (Math.abs(candidate - value) < 1e-9) return true;
+    }
     return false;
   }
 
@@ -43,14 +44,18 @@ class GroundStock {
     source:String
   } {
     var thin = thickness <= 12;
-    if (kind == "flat bar") return {
-      tolerance: thin ? 0.03 : 0.05, flatness: 0.05, parallelism: 0.03,
-      source: "precision-ground flat steel, DIN 59350 type (typical catalogue values, assumed)"
-    };
-    if (material == STEEL) return {
-      tolerance: thin ? 0.05 : 0.10, flatness: 0.10, parallelism: 0.05,
-      source: "Blanchard/precision-ground steel plate, C45 or 1.2842 (typical catalogue values, assumed)"
-    };
+    if (kind == "flat bar") {
+      return {
+        tolerance: thin ? 0.03 : 0.05, flatness: 0.05, parallelism: 0.03,
+        source: "precision-ground flat steel, DIN 59350 type (typical catalogue values, assumed)"
+      };
+    }
+    if (material == STEEL) {
+      return {
+        tolerance: thin ? 0.05 : 0.10, flatness: 0.10, parallelism: 0.05,
+        source: "Blanchard/precision-ground steel plate, C45 or 1.2842 (typical catalogue values, assumed)"
+      };
+    }
     return {
       tolerance: thin ? 0.08 : 0.10, flatness: 0.10, parallelism: 0.05,
       source: "cast aluminium tooling plate, MIC-6 / 5083 type (datasheet-typical +-0.1 mm, assumed)"
@@ -76,7 +81,9 @@ class GroundStock {
   /** The ground plate row of a standard `thickness` in `material` (`STEEL` or `ALUMINIUM`); there is no default material. */
   public static function plate(material:String, thickness:Float):GroundStockRow {
     if (material != STEEL
-      && material != ALUMINIUM) throw 'No ground plate in "$material"; use "$STEEL" or "$ALUMINIUM"';
+      && material != ALUMINIUM) {
+      throw 'No ground plate in "$material"; use "$STEEL" or "$ALUMINIUM"';
+    }
     if (!contains(plateThicknesses(), thickness))
       throw 'No ground plate ${Dimension.format(thickness)} mm thick; standard: ${plateThicknesses()}';
     return row("plate", material, thickness);
@@ -99,7 +106,9 @@ class GroundStock {
       case "flat bar": barThicknesses();
       default: throw 'Unknown ground stock kind "$kind"';
     };
-    for (size in sizes) if (size >= thickness - 1e-9) return size;
+    for (size in sizes) {
+      if (size >= thickness - 1e-9) return size;
+    }
     throw 'No ground $kind of ${Dimension.format(thickness)} mm or more';
   }
 }

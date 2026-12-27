@@ -24,10 +24,12 @@ class ClockMappings {
   /** Replaces an older mapping for the same directed clock pair. */
   public function add(mapping:ClockMapping):Void {
     if (mapping == null) throw "Clock mapping is required";
-    for (index in 0...mappings.length) if (mappings[index].fromClockId == mapping.fromClockId
-      && mappings[index].toClockId == mapping.toClockId) {
-      mappings[index] = mapping;
-      return;
+    for (index in 0...mappings.length) {
+      if (mappings[index].fromClockId == mapping.fromClockId
+        && mappings[index].toClockId == mapping.toClockId) {
+        mappings[index] = mapping;
+        return;
+      }
     }
     mappings.push(mapping);
   }
@@ -36,7 +38,9 @@ class ClockMappings {
    * Equal-bound paths differing by more than one nanosecond are ambiguous. */
   public function map(timestampNs:Int64, fromClockId:String, toClockId:String):Null<MappedTimestamp> {
     if (fromClockId == null
-      || fromClockId == "" || toClockId == null || toClockId == "") throw "Clock IDs are required";
+      || fromClockId == "" || toClockId == null || toClockId == "") {
+      throw "Clock IDs are required";
+    }
     if (fromClockId == toClockId) return new MappedTimestamp(timestampNs, Int64.ofInt(0));
     var pending:Array<ClockRoute> = [new ClockRoute(fromClockId, timestampNs, Int64.ofInt(0), [fromClockId])];
     var best:Null<MappedTimestamp> = null;
@@ -45,7 +49,7 @@ class ClockMappings {
       var route = pending.pop();
       if (route == null) break;
       for (mapping in mappings) {
-        if (mapping.fromClockId != route.clockId || route.visited.indexOf(mapping.toClockId) >= 0) continue;
+        if (mapping.fromClockId != route.clockId || route.visited.contains(mapping.toClockId)) continue;
         var mapped = mapping.map(route.valueNs);
         if (mapped == null) continue;
         var bound = ClockMapping.checkedAdd(route.errorBoundNs, mapped.errorBoundNs);
@@ -58,7 +62,9 @@ class ClockMappings {
           } else {
             var difference = ClockMapping.checkedSubtract(mapped.valueNs, best.valueNs);
             if (difference == null || Int64.compare(difference, Int64.ofInt(1)) > 0 || Int64.compare(difference,
-              Int64.ofInt(-1)) < 0) ambiguous = true;
+              Int64.ofInt(-1)) < 0) {
+              ambiguous = true;
+            }
           }
         } else {
           var visited = route.visited.copy();

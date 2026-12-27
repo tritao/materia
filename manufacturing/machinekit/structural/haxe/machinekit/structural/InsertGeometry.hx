@@ -21,12 +21,13 @@ class InsertGeometry {
       size.depth,
       size.height);
     var physicalBody = spec.body, pose = materia.assembly.AssemblyFrames.identity();
-    if (stage == materia.casting.InsertStages.InsertStage.Service)
+    if (stage == materia.casting.InsertStages.InsertStage.Service) {
       if (materia.casting.InsertFinishing.assess(spec.body,
         spec.interfaces) is Resolved(steel)) {
         physicalBody = steel.body;
         pose = steel.pose;
       }
+    }
     return PartRecordings.evaluate(b -> {
       var body = b.label(b.placeFrame(InsertBodies.record(b, physicalBody), pose), "insert");
       var drilled = drilling.recordDrilling(b);

@@ -25,8 +25,10 @@ class ExtrusionFrameBuilder {
     var section = new ExtrusionProfile(profile), g = section.series.grid;
     if (section.spec.columns != 1 || section.spec.rows != 1 || section.spec.openFaces != 15)
       throw "Frame builder requires a fully open single-cell profile";
-    for (value in [width, depth, height]) if (!Math.isFinite(value) || value < 6 * g)
-      throw 'Frame dimensions must each be at least ${6 * g} mm to clear the corner hardware';
+    for (value in [width, depth, height]) {
+      if (!Math.isFinite(value) || value < 6 * g)
+        throw 'Frame dimensions must each be at least ${6 * g} mm to clear the corner hardware';
+    }
     this.profile = profile;
     this.width = width;
     this.depth = depth;
@@ -37,52 +39,62 @@ class ExtrusionFrameBuilder {
     var result = new MachineAssembly(), section = new ExtrusionProfile(profile), g = section.series.grid;
     var bracket = ExtrusionAccessory.bracket(section.series.id), t = bracket.thickness();
     var screwLength = 4.0;
-    for (length in [4, 5, 6, 8, 10, 12, 16, 20, 25]) if (length <= t + section.series.depth * 0.6 - 0.1)
-      screwLength = length;
-    for (y in 0...2) for (x in 0...2) {
-      var id = 'post-$x-$y';
-      result.addComponent(id, new ExtrusionMember(profile, height),
-        AssemblyFrames.translation(x == 0 ? g / 2 : width - g / 2, y == 0 ? g / 2 : depth - g / 2, 0));
-      result.addMemberConnector(id, "frame-origin", AssemblyFrames.identity());
-      if (x != 0 || y != 0) {
-        result.addMemberConnector("post-0-0", id, AssemblyFrames.translation(x * (width - g), y * (depth - g), 0));
-        result.addMate(id + "-seat", "fixed", "post-0-0", id, id, "frame-origin");
-      }
-      for (end in 0...2) {
-        var cap = id + '-cap-$end';
-        result.addComponent(cap, ExtrusionAccessory.cap(profile));
-        result.addMate(cap + "-seat", "fixed", id, end == 0 ? "start" : "cap-end", cap, "mount");
+    for (length in [4, 5, 6, 8, 10, 12, 16, 20, 25]) {
+      if (length <= t + section.series.depth * 0.6 - 0.1)
+        screwLength = length;
+    }
+    for (y in 0...2) {
+      for (x in 0...2) {
+        var id = 'post-$x-$y';
+        result.addComponent(id, new ExtrusionMember(profile, height),
+          AssemblyFrames.translation(x == 0 ? g / 2 : width - g / 2, y == 0 ? g / 2 : depth - g / 2, 0));
+        result.addMemberConnector(id, "frame-origin", AssemblyFrames.identity());
+        if (x != 0 || y != 0) {
+          result.addMemberConnector("post-0-0", id, AssemblyFrames.translation(x * (width - g), y * (depth - g), 0));
+          result.addMate(id + "-seat", "fixed", "post-0-0", id, id, "frame-origin");
+        }
+        for (end in 0...2) {
+          var cap = id + '-cap-$end';
+          result.addComponent(cap, ExtrusionAccessory.cap(profile));
+          result.addMate(cap + "-seat", "fixed", id, end == 0 ? "start" : "cap-end", cap, "mount");
+        }
       }
     }
     for (level in 0...2) {
       var z = level == 0 ? g / 2 : height - g / 2;
       var station = z + (level == 0 ? 1 : -1) * (1.05 * g + t);
       var brackets:Map<String, String> = [];
-      for (y in 0...2) for (x in 0...2) for (axis in 0...2) {
-        var post = 'post-$x-$y', face = axis == 0 ? (x == 0 ? 0 : 2) : (y == 0 ? 1 : 3);
-        var id = 'bracket-$level-$x-$y-$axis';
-        var frame = section.slotFrame(face, 0, station);
-        if (level == 1) frame = AssemblyFrames.compose(frame, new AssemblyFrame(0, 0, 0, 0, 1, 0, 0));
-        result.addMemberConnector(post, id, frame);
-        result.addComponent(id, ExtrusionAccessory.bracket(section.series.id));
-        result.addMate(id + "-seat", "fixed", post, id, id, "mount");
-        brackets.set('$x-$y-$axis', id);
-        for (side in ["post", "rail"]) {
-          var nut = id + "-" + side + "-nut", screw = id + "-" + side + "-screw";
-          result.addComponent(nut, ExtrusionAccessory.nut(section.series.id, section.series.bracketThread));
-          result.addMate(nut + "-seat", "fixed", id, side == "post" ? "mount" : "cross-mount", nut, "mount");
-          // Length covers the bracket and slot nut without reaching the groove floor.
-          result.addComponent(screw, bracket.screw(screwLength));
-          result.addMate(screw + "-seat", "fixed", id, side == "post" ? "screw-0" : "cross-screw-0", screw, "head");
+      for (y in 0...2) {
+        for (x in 0...2) {
+          for (axis in 0...2) {
+            var post = 'post-$x-$y', face = axis == 0 ? (x == 0 ? 0 : 2) : (y == 0 ? 1 : 3);
+            var id = 'bracket-$level-$x-$y-$axis';
+            var frame = section.slotFrame(face, 0, station);
+            if (level == 1) frame = AssemblyFrames.compose(frame, new AssemblyFrame(0, 0, 0, 0, 1, 0, 0));
+            result.addMemberConnector(post, id, frame);
+            result.addComponent(id, ExtrusionAccessory.bracket(section.series.id));
+            result.addMate(id + "-seat", "fixed", post, id, id, "mount");
+            brackets.set('$x-$y-$axis', id);
+            for (side in ["post", "rail"]) {
+              var nut = id + "-" + side + "-nut", screw = id + "-" + side + "-screw";
+              result.addComponent(nut, ExtrusionAccessory.nut(section.series.id, section.series.bracketThread));
+              result.addMate(nut + "-seat", "fixed", id, side == "post" ? "mount" : "cross-mount", nut, "mount");
+              // Length covers the bracket and slot nut without reaching the groove floor.
+              result.addComponent(screw, bracket.screw(screwLength));
+              result.addMate(screw + "-seat", "fixed", id, side == "post" ? "screw-0" : "cross-screw-0", screw, "head");
+            }
+          }
         }
       }
-      for (axis in 0...2) for (side in 0...2) {
-        var length = (axis == 0 ? width : depth) - 2 * g;
-        var rail = 'rail-$level-$axis-$side';
-        result.addComponent(rail, new ExtrusionMember(profile, length, 0.55 * g / length));
-        var parent = brackets.get(axis == 0 ? '0-$side-0' : '$side-0-1');
-        if (parent == null) throw "Frame corner missing";
-        result.addMate(rail + "-seat", "fixed", parent, "cross-mount", rail, "slot-1-0");
+      for (axis in 0...2) {
+        for (side in 0...2) {
+          var length = (axis == 0 ? width : depth) - 2 * g;
+          var rail = 'rail-$level-$axis-$side';
+          result.addComponent(rail, new ExtrusionMember(profile, length, 0.55 * g / length));
+          var parent = brackets.get(axis == 0 ? '0-$side-0' : '$side-0-1');
+          if (parent == null) throw "Frame corner missing";
+          result.addMate(rail + "-seat", "fixed", parent, "cross-mount", rail, "slot-1-0");
+        }
       }
     }
     result.validate();
@@ -109,7 +121,7 @@ class ExtrusionFrameBuilder {
       }
       ExtrusionFrameSettings.write(document, this);
       var base = AssemblyPreview.scene(assembly, "rectangular-extrusion-frame");
-      var artifact:materia.project.SceneArtifact.SceneArtifactData = {
+      var artifact:SceneArtifactData = {
         sheets: base.sheets,
         lengthUnit: base.lengthUnit,
         metresPerUnit: base.metresPerUnit,

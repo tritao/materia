@@ -14,7 +14,7 @@ class PresentationTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, "Invalid presentation accepted");
@@ -30,8 +30,7 @@ class PresentationTests {
     }
     return values.join("|") + ":" + frame.highlight.join(",") + ":" + frame.evidence;
   }
-  static function pose(frame:materia.presentation.PresentationEvaluator.PresentationFrame):materia.assembly
-    .AssemblyRecord.AssemblyFrame {
+  static function pose(frame:PresentationEvaluator.PresentationFrame):AssemblyFrame {
     var value = frame.poses.get("unit/a");
     if (value == null) throw "Missing pose";
     return value;
@@ -49,7 +48,7 @@ class PresentationTests {
 
   static function withScene(s:materia.project.SceneArtifact.SceneArtifactData,
       ?parts:Array<materia.project.SceneArtifact.SceneArtifactPart>,
-      ?assemblyDefinition:Null<AssemblyDefinition>, clearDef:Bool = false,
+      ?assemblyDefinition:AssemblyDefinition, clearDef:Bool = false,
       ?presentation:AssemblyPresentation):materia.project.SceneArtifact.SceneArtifactData return {
         sheets: s.sheets,
         lengthUnit: s.lengthUnit,
@@ -170,7 +169,7 @@ class PresentationTests {
     record = PresentationCodec.decode(definition, PresentationCodec.encode(definition, record));
     check(materia.presentation.StepMotions.members(record.procedures[0].steps[0].action).length == 2,
       "Rigid group survives wire round trip");
-    var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var poses = new Map<String, AssemblyFrame>();
     for (id in ["unit/a", "unit/b"]) poses.set(id, AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(record);
     cursor = new PresentationCursor(cursor.view, cursor.explode, "group", cursor.step, cursor.progress);
@@ -274,7 +273,7 @@ class PresentationTests {
     };
     var compiled = new materia.presentation.CompiledPresentation(definition, value);
     var compiledCursor = PresentationEvaluator.reset(value);
-    var compiledPoses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+    var compiledPoses:Map<String, AssemblyFrame> = [];
     for (occurrence in definition.occurrences) compiledPoses.set(occurrence.id, occurrence.initialPose);
     check(signature(compiled.evaluate(compiledPoses, compiledCursor, "geometry"))
       == signature(PresentationEvaluator.evaluate(definition, compiledPoses, value, compiledCursor, "geometry")),
@@ -335,7 +334,7 @@ class PresentationTests {
       "Observable presentation view round trip is byte-stable");
     check(PresentationCodec.encode(definition, PresentationCodec.decode(definition, encoded)) == encoded,
       "Presentation round trip");
-    var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var poses = new Map<String, AssemblyFrame>();
     for (part in definition.occurrences) poses.set(part.id, AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(value);
     cursor = new PresentationCursor(cursor.view, 0.5, cursor.procedure, cursor.step, cursor.progress);
@@ -495,9 +494,9 @@ class PresentationTests {
       }]
     };
     var baseGroup = AssemblyFrames.turnY(Math.PI / 2);
-    var group:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, baseGroup.y, baseGroup.z,
+    var group:AssemblyFrame = new AssemblyFrame(100, baseGroup.y, baseGroup.z,
       baseGroup.qx, baseGroup.qy, baseGroup.qz, baseGroup.qw);
-    var solved = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var solved = new Map<String, AssemblyFrame>();
     solved.set("unit/a", AssemblyFrames.compose(group, a));
     solved.set("unit/b", AssemblyFrames.compose(group, b));
     var cursor = PresentationEvaluator.reset(value);
@@ -556,7 +555,7 @@ class PresentationTests {
         ]
       }]
     };
-    var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
+    var poses = new Map<String, AssemblyFrame>();
     poses.set("base", AssemblyFrames.identity());
     poses.set("jaw", AssemblyFrames.identity());
     var cursor = PresentationEvaluator.reset(value);

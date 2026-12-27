@@ -21,7 +21,9 @@ class AssemblyToolPartition {
       roots:Array<String>,
       ?state:AssemblyStateRecord):AssemblyToolPartitionResult {
     if (definition == null || roots == null
-      || roots.length == 0) throw "Tool partition needs an assembly and removable tool roots";
+      || roots.length == 0) {
+      throw "Tool partition needs an assembly and removable tool roots";
+    }
     var arm = AssemblyDefinitionFlattener.flatten(definition);
     AssemblyDefinitionCodec.validate(arm);
     var saved = state == null ? null : AssemblyDefinitionFlattener.flattenState(definition, state);
@@ -37,10 +39,14 @@ class AssemblyToolPartition {
       rootSet.set(root, true);
       tools.push(tool);
     }
-    for (joint in arm.joints) if (removed.exists(joint.parent) != removed.exists(joint.child))
-      if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed
-      || !rootSet.exists(joint.child))
-      throw 'Joint "${joint.id}" crosses a removable tool boundary without a fixed mount';
+    for (joint in arm.joints) {
+      if (removed.exists(joint.parent) != removed.exists(joint.child)) {
+        if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed
+          || !rootSet.exists(joint.child)) {
+          throw 'Joint "${joint.id}" crosses a removable tool boundary without a fixed mount';
+        }
+      }
+    }
 
     var armOccurrences = [for (part in arm.occurrences) if (!removed.exists(part.id)) part];
     if (armOccurrences.length == 0) throw "Tool partition must retain the arm";
@@ -54,8 +60,10 @@ class AssemblyToolPartition {
     var armCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
     var couplings = arm.couplings;
     if (couplings != null) {
-      for (coupling in couplings) if (joints.exists(coupling.source) != joints.exists(coupling.target))
-        throw 'Coupling "${coupling.id}" crosses a removable tool boundary';
+      for (coupling in couplings) {
+        if (joints.exists(coupling.source) != joints.exists(coupling.target))
+          throw 'Coupling "${coupling.id}" crosses a removable tool boundary';
+      }
       armCouplings = [for (coupling in couplings) if (joints.exists(coupling.source)) coupling];
     }
     var armActuators = arm.actuators == null ? null
@@ -67,9 +75,12 @@ class AssemblyToolPartition {
     var armSwitches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>> = null;
     var switches = arm.switches;
     if (switches != null) {
-      for (entry in switches) if (joints.exists(entry.joint)
-        && (removed.exists(entry.part) || removed.exists(entry.trigger)))
-        throw 'Switch "${entry.id}" crosses a removable tool boundary';
+      for (entry in switches) {
+        if (joints.exists(entry.joint)
+          && (removed.exists(entry.part) || removed.exists(entry.trigger))) {
+          throw 'Switch "${entry.id}" crosses a removable tool boundary';
+        }
+      }
       armSwitches = [for (entry in switches) if (joints.exists(entry.joint)) entry];
     }
     var armExposedConnectors = arm.exposedConnectors == null ? null
@@ -81,11 +92,18 @@ class AssemblyToolPartition {
       var networks:Array<AssemblyElasticNetwork> = [];
       for (network in arm.elasticNetworks) {
         var inside = false, outside = false;
-        for (span in network.spans) for (term in span.terms) if (joints.exists(term.joint)) inside = true;
-        else outside = true;
-        if (network.clearances != null) for (clearance in network.clearances)
-          if (joints.exists(clearance.joint)) inside = true;
-        else outside = true;
+        for (span in network.spans) {
+          for (term in span.terms) {
+            if (joints.exists(term.joint)) inside = true;
+            else outside = true;
+          }
+        }
+        if (network.clearances != null) {
+          for (clearance in network.clearances) {
+            if (joints.exists(clearance.joint)) inside = true;
+            else outside = true;
+          }
+        }
         if (inside && outside) throw 'Elastic network "${network.id}" crosses a removable tool boundary';
         if (inside) networks.push(network);
       }

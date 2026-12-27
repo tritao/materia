@@ -19,13 +19,21 @@ class Details {
         if (teeth < 2 || !(depth >= 0)) throw 'Knurl on $name needs at least two teeth and a depth';
       case Graduation(divisions, every, slant, endRadius):
         if (divisions < 2 || every < 0 || every > divisions || !(slant > 0)
-          || !(endRadius >= 0)) throw 'Graduation on $name needs two or more divisions and its surface size';
+          || !(endRadius >= 0)) {
+          throw 'Graduation on $name needs two or more divisions and its surface size';
+        }
       case Display(spec):
         if (spec.source == null || spec.source == "") throw 'Display on $name needs a source';
         if (!(spec.width > 0) || !(spec.height > 0) || !Math.isFinite(spec.offsetX)
-          || !Math.isFinite(spec.offsetY)) throw 'Display on $name needs a positive size and a finite offset';
-        for (binding in spec.bindings) if (binding.signal == null || binding.signal == "" || binding.joint == null
-          || binding.joint == "") throw 'Display on $name has a binding without a signal or a joint';
+          || !Math.isFinite(spec.offsetY)) {
+          throw 'Display on $name needs a positive size and a finite offset';
+        }
+        for (binding in spec.bindings) {
+          if (binding.signal == null || binding.signal == "" || binding.joint == null
+            || binding.joint == "") {
+            throw 'Display on $name has a binding without a signal or a joint';
+          }
+        }
     }
     var index = Threads.namedIndex(shape, name);
     var face = shape.subshape(CadKit.ShapeKind.Face, index);

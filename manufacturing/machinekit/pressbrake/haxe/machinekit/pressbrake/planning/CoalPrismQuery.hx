@@ -13,11 +13,13 @@ import std.collections.ReadonlyArray;
 class CoalPrismQuery implements SheetCollisionQuery {
   // Coal's absolute EPA tolerance is 1e-6 native units. Micrometres keep it
   // below the declared mm penetration tolerance without lowering its solver tolerance.
-  static inline var NATIVE_SCALE:Float = 1000;
+  static inline final NATIVE_SCALE:Float = 1000;
   public final penetrationTolerance:Float;
   public function new(penetrationTolerance:Float = 1e-8) {
     if (!Math.isFinite(penetrationTolerance)
-      || penetrationTolerance < 0) throw "Collision penetration tolerance must be finite nonnegative mm";
+      || penetrationTolerance < 0) {
+      throw "Collision penetration tolerance must be finite nonnegative mm";
+    }
     this.penetrationTolerance = penetrationTolerance;
   }
 
@@ -32,9 +34,11 @@ class CoalPrismQuery implements SheetCollisionQuery {
     if (distance <= 0) return distance;
     var direction = new Vector(sampled.normal[0], sampled.normal[1], sampled.normal[2]);
     var length = direction.length();
-    if (!Math.isFinite(length) || length <= 0) throw new SheetDiagnosis("press.collision-query",
-      "CollisionKit returned no separating direction",
-      [a.id, b.id]);
+    if (!Math.isFinite(length) || length <= 0) {
+      throw new SheetDiagnosis("press.collision-query",
+        "CollisionKit returned no separating direction",
+        [a.id, b.id]);
+    }
     var normal = direction.scale(1 / length), pointsA = a.vertices(), pointsB = b.vertices(), origin = pointsA[0];
     var lowA = Math.POSITIVE_INFINITY, highA = Math.NEGATIVE_INFINITY;
     var lowB = Math.POSITIVE_INFINITY, highB = Math.NEGATIVE_INFINITY;
@@ -64,12 +68,16 @@ class CoalPrismQuery implements SheetCollisionQuery {
       var objectB = world.add(bodyB, Transform3.identity(), CollisionGeometry.Convex(points(pointsB, origin)));
       var measured = world.pairDistances([new CollisionPair(objectA, objectB, bodyA, bodyB)]);
       if (measured.length != 1
-        || !Math.isFinite(measured[0].distance)) throw "CollisionKit did not return one finite convex distance";
+        || !Math.isFinite(measured[0].distance)) {
+        throw "CollisionKit did not return one finite convex distance";
+      }
       sampled = measured[0];
       // Coal's hard solver fallback has a finite negative scalar but NaN witnesses.
       for (values in [sampled.pointA, sampled.pointB, sampled.normal]) {
         if (values.length != 3) throw "CollisionKit returned an incomplete convex witness";
-        for (value in values) if (!Math.isFinite(value)) throw "CollisionKit returned a nonfinite convex witness";
+        for (value in values) {
+          if (!Math.isFinite(value)) throw "CollisionKit returned a nonfinite convex witness";
+        }
       }
     } catch (failure:Exception) {
       world.dispose();

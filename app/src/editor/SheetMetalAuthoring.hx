@@ -19,8 +19,8 @@ class SheetMetalAuthoring {
   public var angleDegrees:String = "90";
   public function new() {}
   public static function number(value:String, label:String):Float {
-    var text = value.trim();
-    var cursor = new std.text.TextCursor(text);
+    final text = value.trim();
+    final cursor = new std.text.TextCursor(text);
     if (cursor.peek() == "+".code || cursor.peek() == "-".code) cursor.advance();
     var digits = 0;
     while (isDigit(cursor.peek())) {
@@ -44,7 +44,7 @@ class SheetMetalAuthoring {
       }
       if (exponentDigits == 0) throw label + " requires a finite number";
     }
-    var result = Float.parse(text).unwrapOr(Math.NaN);
+    final result = Float.parse(text).unwrapOr(Math.NaN);
     if (!cursor.atEnd() || !Math.isFinite(result)) throw label + " requires a finite number";
     return result;
   }
@@ -59,11 +59,15 @@ class SheetMetalAuthoring {
     if (materialId.trim() == "") throw "Choose a material identity";
     var definition = MaterialLibrary.get(materialId);
     if (definition == null && customMaterials
-      != null) for (candidate in customMaterials) if (candidate.id == materialId) definition = candidate;
+      != null) {
+      for (candidate in customMaterials) {
+        if (candidate.id == materialId) definition = candidate;
+      }
+    }
     if (definition != null && definition.sheet != null) {
-      var defaults = definition.sheet;
+      final defaults = definition.sheet;
       if (defaults == null) throw "Missing sheet defaults";
-      var stock = SheetMaterial.fromDefinition(definition,
+      final stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
         defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);
       if (kFactor.trim() == "") return stock;
@@ -80,6 +84,6 @@ class SheetMetalAuthoring {
       number(thickness, "Thickness"),
       new KFactorTable([0], [number(kFactor, "ANSI K factor")]),
       null,
-      definition == null ? null : definition.mechanical);
+      definition?.mechanical);
   }
 }

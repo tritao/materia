@@ -30,25 +30,42 @@ class PresentationEdits {
       case Err(error): throw new WireFailure(error);
     };
     if (value.schemaVersion != 1 || value.views == null
-      || value.explode == null || value.procedures == null) throw "Unsupported or incomplete authored presentation";
-    for (view in value.views) if (!(switch (view.source) {
-      case Authored: true;
-      default: false;
-    })) throw "Saved presentation view must be Authored";
-    for (offset in value.explode) if (!(switch (offset.source) {
-      case Authored: true;
-      default: false;
-    })) throw "Saved explode offset must be Authored";
+      || value.explode == null || value.procedures == null) {
+      throw "Unsupported or incomplete authored presentation";
+    }
+    for (view in value.views) {
+      if (!(switch (view.source) {
+        case Authored: true;
+        default: false;
+      })) {
+        throw "Saved presentation view must be Authored";
+      }
+    }
+    for (offset in value.explode) {
+      if (!(switch (offset.source) {
+        case Authored: true;
+        default: false;
+      })) {
+        throw "Saved explode offset must be Authored";
+      }
+    }
     for (procedure in value.procedures) {
       if (!(switch (procedure.source) {
         case Authored: true;
         default: false;
-      })) throw "Saved procedure must be Authored";
-      for (step in procedure.steps) for (member in StepMotions.members(step.action))
-        if (!(switch (member.motion.evidence) {
-          case Illustrative: true;
-          default: false;
-        })) throw "Authored motions must be Illustrative";
+      })) {
+        throw "Saved procedure must be Authored";
+      }
+      for (step in procedure.steps) {
+        for (member in StepMotions.members(step.action)) {
+          if (!(switch (member.motion.evidence) {
+            case Illustrative: true;
+            default: false;
+          })) {
+            throw "Authored motions must be Illustrative";
+          }
+        }
+      }
     }
     return value;
   }
@@ -60,7 +77,7 @@ class PresentationEdits {
   public static function merge(definition:AssemblyDefinition,
       generated:Null<AssemblyPresentation>,
       authored:Null<AuthoredPresentation>):AssemblyPresentation {
-    var base = generated == null ? Presentations.assembled(definition) : generated;
+    var base = generated ?? Presentations.assembled(definition);
     var views = base.views.copy();
     var explode = base.explode.copy();
     var procedures = base.procedures.copy();

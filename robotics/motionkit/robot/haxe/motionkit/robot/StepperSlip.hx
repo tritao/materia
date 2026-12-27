@@ -41,14 +41,14 @@ class StepperSlip {
   /** A plan starts: what the check found for it is carried out as it runs. */
   public function start(checked:Null<PlanCheckResult>):Void {
     settle();
-    running = checked == null ? [] : checked.slips;
+    running = checked?.slips ?? [];
   }
 
   /** The running plan is `elapsed` seconds in. */
   public function update(elapsed:Float):Void {
     for (slip in running) {
       var before = lostBefore.get(slip.axis);
-      lostNow.set(slip.axis, (before == null ? 0.0 : before) + slip.lostAt(elapsed));
+      lostNow.set(slip.axis, (before ?? 0.0) + slip.lostAt(elapsed));
     }
     apply();
   }
@@ -57,7 +57,7 @@ class StepperSlip {
   public function settle():Void {
     for (slip in running) {
       var now = lostNow.get(slip.axis);
-      lostBefore.set(slip.axis, now == null ? 0.0 : now);
+      lostBefore.set(slip.axis, now ?? 0.0);
     }
     running = [];
   }
@@ -65,12 +65,14 @@ class StepperSlip {
   /** Distance axis `axis` is behind its command, in its units, since the last reset: signed along the motion. */
   public function lost(axis:String):Float {
     var found = lostNow.get(axis);
-    return found == null ? 0.0 : found;
+    return found ?? 0.0;
   }
 
   /** Whether any axis has lost steps. */
   public function slipped():Bool {
-    for (axis in lostNow.keys()) if (lostNow.get(axis) != 0.0) return true;
+    for (value in lostNow) {
+      if (value != 0.0) return true;
+    }
     return false;
   }
 
@@ -90,30 +92,34 @@ class StepperSlip {
     lostBefore.clear();
     stepsBefore.clear();
     referenceOffsets = new Map<Int, Float>();
-    for (joint in touched.keys()) referenceOffsets.set(joint, touched.get(joint));
+    for (joint => value in touched) referenceOffsets.set(joint, value);
   }
 
   /** Writes each axis's offset (behind its command, so negative along the motion) to its joint and what couples to it. */
   function apply():Void {
     var offsets = new Map<Int, Float>();
-    for (axis in lostNow.keys()) {
+    for (axis => value in lostNow) {
       var joint = jointOfAxis.get(axis);
       if (joint == null) continue;
-      offsets.set(joint, -lostNow.get(axis));
+      offsets.set(joint, -value);
     }
     // Followers move by their ratios times their leaders (summed over several), so offsets propagate down the couplings.
     var followers:Array<Int> = [];
-    for (coupling in couplings) if (followers.indexOf(coupling.follower) < 0) followers.push(coupling.follower);
+    for (coupling in couplings) {
+      if (!followers.contains(coupling.follower)) followers.push(coupling.follower);
+    }
     var changed = true, passes = 0;
     while (changed && passes++ <= couplings.length) {
       changed = false;
       for (follower in followers) {
         var wanted = 0.0, any = false;
-        for (coupling in couplings) if (coupling.follower == follower) {
-          var leader = offsets.get(coupling.leader);
-          if (leader == null) continue;
-          wanted += coupling.ratio * leader;
-          any = true;
+        for (coupling in couplings) {
+          if (coupling.follower == follower) {
+            var leader = offsets.get(coupling.leader);
+            if (leader == null) continue;
+            wanted += coupling.ratio * leader;
+            any = true;
+          }
         }
         if (!any) continue;
         var current = offsets.get(follower);
@@ -123,16 +129,18 @@ class StepperSlip {
         }
       }
     }
-    for (joint in referenceOffsets.keys()) {
+    for (joint => value in referenceOffsets) {
       var loss = offsets.get(joint);
-      offsets.set(joint, referenceOffsets.get(joint) + (loss == null ? 0.0 : loss));
+      offsets.set(joint, value + (loss ?? 0.0));
     }
-    for (joint in offsets.keys()) {
+    for (joint => value in offsets) {
       var previous = touched.get(joint);
-      var offset = offsets.get(joint);
+      var offset = value;
       if (previous == null || previous != offset) sink(joint, offset);
     }
-    for (joint in touched.keys()) if (!offsets.exists(joint)) sink(joint, 0.0);
+    for (joint in touched.keys()) {
+      if (!offsets.exists(joint)) sink(joint, 0.0);
+    }
     touched = offsets;
   }
 }

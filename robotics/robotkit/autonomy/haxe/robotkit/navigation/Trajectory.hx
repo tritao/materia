@@ -11,7 +11,7 @@ class Trajectory {
   public final frameId:String;
   public final durationSeconds:Float;
 
-  public function new(samples:Array<TrajectorySample>, ?frameId:String = "map") {
+  public function new(samples:Array<TrajectorySample>, frameId:String = "map") {
     if (samples == null || samples.length == 0) throw "A trajectory requires at least one sample";
     if (frameId == null || frameId == "") throw "A trajectory requires a frame ID";
     this.frameId = frameId;
@@ -19,7 +19,9 @@ class Trajectory {
     var previousTime = -1.0;
     for (sample in samples) {
       if (sample == null
-        || sample.timeFromStartSeconds <= previousTime) throw "Trajectory sample times must be strictly increasing";
+        || sample.timeFromStartSeconds <= previousTime) {
+        throw "Trajectory sample times must be strictly increasing";
+      }
       values.push(new TrajectorySample(sample.timeFromStartSeconds, sample.pose, sample.twist));
       previousTime = sample.timeFromStartSeconds;
     }
@@ -33,13 +35,15 @@ class Trajectory {
    */
   public static function fromPath(path:Path,
       base:MobileBase,
-      ?maxSpeed:Float = 1.0e300,
-      ?maxLateralAcceleration:Float = 1.0,
-      ?sampleSpacing:Float = 0.1,
-      ?allowReverse:Bool = true):Trajectory {
+      maxSpeed:Float = 1.0e300,
+      maxLateralAcceleration:Float = 1.0,
+      sampleSpacing:Float = 0.1,
+      allowReverse:Bool = true):Trajectory {
     if (path == null || base == null || !Math.isFinite(maxSpeed) || maxSpeed <= 0.0
       || !Math.isFinite(maxLateralAcceleration) || maxLateralAcceleration <= 0.0 || !Math.isFinite(sampleSpacing)
-      || sampleSpacing <= 0.0) throw "Trajectory parameterization requires a path, base, and positive finite limits";
+      || sampleSpacing <= 0.0) {
+      throw "Trajectory parameterization requires a path, base, and positive finite limits";
+    }
 
     var poses:Array<Pose2> = [];
     var distances:Array<Float> = [];
@@ -51,10 +55,12 @@ class Trajectory {
       var to = pathPoses[segment + 1];
       var dx = to.x - from.x;
       var dy = to.y - from.y;
-      var length = Math.pow(dx * dx + dy * dy, 0.5);
+      var length = Math.sqrt(dx * dx + dy * dy);
       if (length <= 1e-9) {
         if (Math.abs(Pose2.wrapAngle(to.yaw - from.yaw))
-          > 1e-6) throw "Path contains an in-place rotation; provide explicit trajectory samples";
+          > 1e-6) {
+          throw "Path contains an in-place rotation; provide explicit trajectory samples";
+        }
         continue;
       }
       var tangent = PlanarMath.atan2(dy, dx);
@@ -84,7 +90,9 @@ class Trajectory {
       distance += length;
     }
     if (poses.length < 2
-      || distances[distances.length - 1] <= 1e-9) throw "Trajectory parameterization requires a non-degenerate path";
+      || distances[distances.length - 1] <= 1e-9) {
+      throw "Trajectory parameterization requires a non-degenerate path";
+    }
 
     // Preserve exact waypoint corners in the samples and accumulated arc length.
     // Segment resampling above ends each segment at its endpoint.
@@ -111,7 +119,7 @@ class Trajectory {
       var cap = Math.min(configuredMaxSpeed, base.pathSpeed(yawSlope));
       if (Math.abs(yawSlope) > 1e-9) {
         cap = Math.min(cap, base.motionLimits.maxAngularSpeed / Math.abs(yawSlope));
-        cap = Math.min(cap, Math.pow(maxLateralAcceleration / Math.abs(yawSlope), 0.5));
+        cap = Math.min(cap, Math.sqrt(maxLateralAcceleration / Math.abs(yawSlope)));
       }
       speedCaps.push(cap);
     }
@@ -136,7 +144,7 @@ class Trajectory {
         var omegaTo = curvature[index + 1] * speeds[index + 1];
         var acceleration = Math.abs(omegaTo - omegaFrom) / interval;
         if (acceleration > angularAcceleration * 1.0001) {
-          var scale = Math.pow(angularAcceleration / acceleration, 0.5) * 0.98;
+          var scale = Math.sqrt(angularAcceleration / acceleration) * 0.98;
           speedCaps[index] = Math.min(speedCaps[index], speeds[index] * scale);
           speedCaps[index + 1] = Math.min(speedCaps[index + 1], speeds[index + 1] * scale);
           adjusted = true;
@@ -153,7 +161,9 @@ class Trajectory {
       var angularAccelerationUsed = Math.abs(curvature[index
         + 1] * speeds[index + 1] - curvature[index] * speeds[index]) / interval;
       if (angularAccelerationUsed
-        > angularAcceleration * 1.01) throw "Trajectory curvature cannot satisfy the base's angular acceleration limit";
+        > angularAcceleration * 1.01) {
+        throw "Trajectory curvature cannot satisfy the base's angular acceleration limit";
+      }
     }
 
     var samples:Array<TrajectorySample> = [];
@@ -175,13 +185,13 @@ class Trajectory {
     for (index in 1...speeds.length) {
       var ds = distances[index] - distances[index - 1];
       speeds[index] = Math.min(speeds[index],
-        Math.pow(speeds[index - 1] * speeds[index - 1] + 2.0 * maxAcceleration * ds, 0.5));
+        Math.sqrt(speeds[index - 1] * speeds[index - 1] + 2.0 * maxAcceleration * ds));
     }
     var index = speeds.length - 2;
     while (index >= 0) {
       var ds = distances[index + 1] - distances[index];
       speeds[index] = Math.min(speeds[index],
-        Math.pow(speeds[index + 1] * speeds[index + 1] + 2.0 * maxAcceleration * ds, 0.5));
+        Math.sqrt(speeds[index + 1] * speeds[index + 1] + 2.0 * maxAcceleration * ds));
       index--;
     }
     return speeds;

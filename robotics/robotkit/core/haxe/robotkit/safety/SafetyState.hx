@@ -32,12 +32,16 @@ class SafetyState {
     if (phase == null
       || stoppingEnvelope == null || !Math.isFinite(speedLimitMetersPerSecond) || speedLimitMetersPerSecond < 0.0
       || sourceClockId == null || sourceClockId == "" || receivedClockId == null || receivedClockId
-      == "") throw "Safety state requires phase, speed limit, stopping envelope, and clock IDs";
+      == "") {
+      throw "Safety state requires phase, speed limit, stopping envelope, and clock IDs";
+    }
     this.phase = phase;
     this.speedLimitMetersPerSecond = speedLimitMetersPerSecond;
     this.stoppingEnvelope = stoppingEnvelope;
-    values = restrictions == null ? [] : restrictions.copy();
-    for (value in values) if (value == null) throw "Safety restrictions cannot be null";
+    values = restrictions?.copy() ?? [];
+    for (value in values) {
+      if (value == null) throw "Safety restrictions cannot be null";
+    }
     this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs;
     this.sourceClockId = sourceClockId;

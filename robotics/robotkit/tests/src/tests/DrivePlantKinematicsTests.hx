@@ -75,13 +75,17 @@ class DrivePlantKinematicsTests {
       "DifferentialDrivePlant starts from the simulated base pose and authored height");
     var tick = 1;
     function imuFrame(snapshot:RobotSnapshot):Null<SensorFrame> {
-      for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
-        == "sensor/imu") return snapshot.sensors.get(index);
+      for (index in 0...snapshot.sensors.length) {
+        if (snapshot.sensors.get(index).sensorId
+          == "sensor/imu") {
+          return snapshot.sensors.get(index);
+        }
+      }
       return null; // Unpublished while the derivative is priming.
     }
     function imuSequence(snapshot:RobotSnapshot):Int64 {
       var frame = imuFrame(snapshot);
-      return frame == null ? Int64.ofInt(0) : frame.sequence;
+      return frame?.sequence ?? Int64.ofInt(0);
     }
     function imuValue(snapshot:RobotSnapshot, index:Int):Float {
       var frame = imuFrame(snapshot);
@@ -233,13 +237,17 @@ class DrivePlantKinematicsTests {
       "HolonomicDrivePlant starts from the simulated base pose and authored height");
     var tick = 1;
     function imuFrame(snapshot:RobotSnapshot):Null<SensorFrame> {
-      for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
-        == "sensor/imu") return snapshot.sensors.get(index);
+      for (index in 0...snapshot.sensors.length) {
+        if (snapshot.sensors.get(index).sensorId
+          == "sensor/imu") {
+          return snapshot.sensors.get(index);
+        }
+      }
       return null;
     }
     function imuSequence(snapshot:RobotSnapshot):Int64 {
       var frame = imuFrame(snapshot);
-      return frame == null ? Int64.ofInt(0) : frame.sequence;
+      return frame?.sequence ?? Int64.ofInt(0);
     }
     function imuValue(snapshot:RobotSnapshot, index:Int):Float {
       var frame = imuFrame(snapshot);

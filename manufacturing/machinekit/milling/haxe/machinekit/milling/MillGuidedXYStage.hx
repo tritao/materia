@@ -59,25 +59,33 @@ class MillGuidedXYStage extends AxisBuilder {
       l.yRailSpacing,
       l.xBlockSpan,
       l.yBlockSpan
-    ]) if (!Math.isFinite(v) || v <= 0) throw "Cross slide dimensions must be finite and positive";
+    ]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Cross slide dimensions must be finite and positive";
+    }
     var g = l.block.spec;
     var xReach = l.xBlockSpan + g.blockLength / 2 + g.railEndMargin + l.xOvertravel;
     var yReach = l.yBlockSpan + g.blockLength / 2 + g.railEndMargin + l.yOvertravel;
     if (!Math.isFinite(l.xOvertravel) || !Math.isFinite(l.yOvertravel)
       || l.xOvertravel < 0 || l.yOvertravel < 0 || l.xRail.length / 2 < l.xHalfTravel + xReach - 1e-6
       || l.centreY - l.yHalfTravel - yReach < l.yRailStart - 1e-6 || l.centreY + l.yHalfTravel + yReach
-      > l.yRailStart + l.yRail.length + 1e-6) throw "Cross-slide rails cannot retain guide support through overtravel";
-    for (rail in [l.xRail, l.yRail]) if (rail.spec.railWidth != g.railWidth
-      || rail.spec.railHeight != g.railHeight) throw "Cross-slide guide blocks must match both rails";
+      > l.yRailStart + l.yRail.length + 1e-6) {
+      throw "Cross-slide rails cannot retain guide support through overtravel";
+    }
+    for (rail in [l.xRail, l.yRail]) {
+      if (rail.spec.railWidth != g.railWidth
+        || rail.spec.railHeight != g.railHeight) {
+        throw "Cross-slide guide blocks must match both rails";
+      }
+    }
     var saddleBottom = l.yRailPlane + g.blockHeight;
     var xRailPlane = saddleBottom + l.saddleHeight;
     var tableBottom = xRailPlane + g.blockHeight + l.riserHeight;
     function horizontal(x:Float, y:Float, z:Float, alongX:Bool):AssemblyFrame return alongX
-      ? machinekit.assembly.AxisBuilder.orient(x,
+      ? AxisBuilder.orient(x,
       y,
       z,
       [0, 0, 1],
-      [1, 0, 0]) : machinekit.assembly.AxisBuilder.orient(x,
+      [1, 0, 0]) : AxisBuilder.orient(x,
       y,
       z,
       [0, 0, 1],
@@ -115,10 +123,14 @@ class MillGuidedXYStage extends AxisBuilder {
       if (placed.memberId == "railYLeft") place(placed.memberId, placed.rail, placed.pose);
       else attach(placed.memberId, placed.rail, placed.pose, "railYLeft");
     }
-    for (side in [-1, 1]) for (span in [-l.yBlockSpan, l.yBlockSpan]) yp.push(horizontal(side * l.yRailSpacing / 2,
-      l.centreY + span,
-      l.yRailPlane + g.railHeight,
-      false));
+    for (side in [-1, 1]) {
+      for (span in [-l.yBlockSpan, l.yBlockSpan]) {
+        yp.push(horizontal(side * l.yRailSpacing / 2,
+          l.centreY + span,
+          l.yRailPlane + g.railHeight,
+          false));
+      }
+    }
     slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0, motion: l.axisMotion},
       "railYLeft",
       "blockY0",
@@ -131,12 +143,14 @@ class MillGuidedXYStage extends AxisBuilder {
     for (i in 1...4) attach('blockY$i', l.block, yp[i], "saddle");
     // 12 mm retained sole, with one nominal diameter of thread engagement.
     var boltLength = MillCrossSaddle.BLOCK_SEAT + screw.diameter;
-    for (i in 0...4) for (hole in 1...5) {
-      var p = F.compose(yp[i], l.block.connector('mount$hole').frame);
-      attach('blockYBolt$i-$hole',
-        SocketHeadCapScrew.metric(mountingSize, boltLength),
-        F.translation(p.x, p.y, saddleBottom + MillCrossSaddle.BLOCK_SEAT),
-        "saddle");
+    for (i in 0...4) {
+      for (hole in 1...5) {
+        var p = F.compose(yp[i], l.block.connector('mount$hole').frame);
+        attach('blockYBolt$i-$hole',
+          SocketHeadCapScrew.metric(mountingSize, boltLength),
+          F.translation(p.x, p.y, saddleBottom + MillCrossSaddle.BLOCK_SEAT),
+          "saddle");
+      }
     }
     group("X axis");
     for (side in [-1, 1]) {
@@ -144,10 +158,12 @@ class MillGuidedXYStage extends AxisBuilder {
         l.xRail,
         horizontal(-l.xRail.length / 2, l.centreY + side * l.xRailSpacing / 2, xRailPlane + g.railHeight, true),
         "saddle");
-      for (span in [-l.xBlockSpan, l.xBlockSpan]) xp.push(horizontal(span,
-        l.centreY + side * l.xRailSpacing / 2,
-        xRailPlane + g.railHeight,
-        true));
+      for (span in [-l.xBlockSpan, l.xBlockSpan]) {
+        xp.push(horizontal(span,
+          l.centreY + side * l.xRailSpacing / 2,
+          xRailPlane + g.railHeight,
+          true));
+      }
     }
     slide({id: "x", lower: -l.xHalfTravel, upper: l.xHalfTravel, initial: 0, motion: l.axisMotion},
       "railXFront",

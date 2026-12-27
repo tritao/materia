@@ -125,7 +125,7 @@ import nativekit.scene.SceneView;
       "closed section leaves no clip planes in the retained rendering view");
     check(scene.revision == revision, "section inspection does not edit scene geometry or visibility");
   }
-  /** The viewport-coordinates entry: owns the event runtime for `run`. */
+  /* The viewport-coordinates entry: owns the event runtime for `run`. */
   /** Two-finger touchpad scrolling orbits around the surface under the cursor, pans with Shift, zooms with Ctrl. */
   static function touchpadNavigation(ui:UiContext, viewport:EditorPerspectiveViewport, scene:EditorScene, left:Float,
       top:Float, width:Float, height:Float):Void {
@@ -176,7 +176,7 @@ import nativekit.scene.SceneView;
   }
 
   /** The checks on a runtime the caller started, so another entry can run them inside its own. */
-  public static function run(events:haxeon.platform.event.EventPump):Void {
+  public static function run(events:EventPump):Void {
     var scene = new EditorScene([new app.SceneObjectData {
       id = "target",
       label = "Target",
@@ -233,13 +233,15 @@ import nativekit.scene.SceneView;
         var point = viewport.camera.project(0.3, -0.2, 0, width, height);
         if (point == null) throw "Target is behind the camera";
         check(viewport.pick(point.x, point.y) == "target", "pick matches the displayed object after resize");
-        if (width > 2048 || height > 2048) check(EditorPerspectiveViewport.pickScene(scene,
-          viewport.camera,
-          viewport.renderedWidth,
-          viewport.renderedHeight,
-          point.x,
-          point.y) != "target",
-          "fixture reproduces the old texture-coordinate miss");
+        if (width > 2048 || height > 2048) {
+          check(EditorPerspectiveViewport.pickScene(scene,
+            viewport.camera,
+            viewport.renderedWidth,
+            viewport.renderedHeight,
+            point.x,
+            point.y) != "target",
+            "fixture reproduces the old texture-coordinate miss");
+        }
         var x = bounds.x + point.x, y = bounds.y + point.y;
         ui.pointerMove(x, y);
         check(viewport.hoveredId() == "target", "hover uses viewport-local layout coordinates");

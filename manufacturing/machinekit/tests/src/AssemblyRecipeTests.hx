@@ -28,7 +28,7 @@ class AssemblyRecipeTests {
     if (!ok) throw message;
   }
 
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, "An incomplete or mismatched installed fastening was recorded");
@@ -234,7 +234,7 @@ class AssemblyRecipeTests {
     maximumTorqueNm: c.maximumTorqueNm,
     maximumRundownTorqueNm: c.maximumRundownTorqueNm,
     minimumClampN: c.minimumClampN,
-    maximumClampN: maximumClampN != null ? maximumClampN : c.maximumClampN,
+    maximumClampN: maximumClampN ?? c.maximumClampN,
     stableSeconds: c.stableSeconds,
     timeoutSeconds: c.timeoutSeconds,
     maximumSampleAgeSeconds: c.maximumSampleAgeSeconds,
@@ -244,11 +244,11 @@ class AssemblyRecipeTests {
   };
 
   static function patchAcq(a:FasteningAcquisition, ?domain:String, ?sequence:String,
-      ?clampForceN:Float, ?nullObservation:Bool = false):FasteningAcquisition {
+      ?clampForceN:Float, nullObservation:Bool = false):FasteningAcquisition {
     var obs = a.observation;
     return {
-      domain: domain != null ? domain : a.domain,
-      sequence: sequence != null ? sequence : a.sequence,
+      domain: domain ?? a.domain,
+      sequence: sequence ?? a.sequence,
       receivedClock: a.receivedClock,
       receivedAt: a.receivedAt,
       torqueSource: a.torqueSource,
@@ -263,37 +263,37 @@ class AssemblyRecipeTests {
         angularSpeedRadps: obs.angularSpeedRadps,
         axialSpeedMps: obs.axialSpeedMps,
         torqueNm: obs.torqueNm,
-        clampForceN: clampForceN != null ? clampForceN : obs.clampForceN
+        clampForceN: clampForceN ?? obs.clampForceN
       }
     };
   }
 
   static function patchRet(r:FasteningRetentionAcquisition, ?acq:FasteningAcquisition,
       ?toolId:String, ?sourceClock:String, ?socketReleased:Bool, ?clearanceM:Float,
-      ?nullWithdrawal:Bool = false):FasteningRetentionAcquisition {
+      nullWithdrawal:Bool = false):FasteningRetentionAcquisition {
     var w = r.withdrawal;
     return {
-      acquisition: acq != null ? acq : r.acquisition,
+      acquisition: acq ?? r.acquisition,
       withdrawal: nullWithdrawal
         ? machinekit.testing.MissingValue.like(w) : {
-          sourceClock: sourceClock != null ? sourceClock : w.sourceClock,
+          sourceClock: sourceClock ?? w.sourceClock,
           timeSeconds: w.timeSeconds,
           sequence: w.sequence,
           fastenerId: w.fastenerId,
-          toolId: toolId != null ? toolId : w.toolId,
-          socketReleased: socketReleased != null ? socketReleased : w.socketReleased,
-          clearanceM: clearanceM != null ? clearanceM : w.clearanceM
+          toolId: toolId ?? w.toolId,
+          socketReleased: socketReleased ?? w.socketReleased,
+          clearanceM: clearanceM ?? w.clearanceM
         }
     };
   }
 
   static function patchCheck(c:machinekit.process.assembly.AssemblyRecipe.AssemblyCheck,
-      ?fasteningRetention:Null<machinekit.process.assembly.AssemblyRecipe.AssemblyRetentionPolicy>,
+      ?fasteningRetention:machinekit.process.assembly.AssemblyRecipe.AssemblyRetentionPolicy,
       clearRetention:Bool = false,
-      ?fasteningScope:Null<machinekit.process.assembly.AssemblyRecipe.AssemblyFasteningScope>,
+      ?fasteningScope:machinekit.process.assembly.AssemblyRecipe.AssemblyFasteningScope,
       clearScope:Bool = false,
-      ?fasteningLeadInM:Null<Float>,
-      ?clearPolicy:Bool = false):machinekit.process.assembly.AssemblyRecipe.AssemblyCheck return {
+      ?fasteningLeadInM:Float,
+      clearPolicy:Bool = false):machinekit.process.assembly.AssemblyRecipe.AssemblyCheck return {
         id: c.id,
         kind: c.kind,
         subject: c.subject,
@@ -301,10 +301,10 @@ class AssemblyRecipeTests {
         angleToleranceRad: c.angleToleranceRad,
         fasteningPolicy: clearPolicy ? null : c.fasteningPolicy,
         fasteningTorqueSource: clearPolicy ? null : c.fasteningTorqueSource,
-        fasteningScope: clearScope ? null : (fasteningScope != null ? fasteningScope : c.fasteningScope),
+        fasteningScope: clearScope ? null : (fasteningScope ?? c.fasteningScope),
         fasteningRetention: clearRetention
-          ? null : (fasteningRetention != null ? fasteningRetention : c.fasteningRetention),
-        fasteningLeadInM: fasteningLeadInM != null ? fasteningLeadInM : c.fasteningLeadInM,
+          ? null : (fasteningRetention ?? c.fasteningRetention),
+        fasteningLeadInM: fasteningLeadInM ?? c.fasteningLeadInM,
         planningFastening: c.planningFastening
       };
 
@@ -491,10 +491,10 @@ class AssemblyRecipeTests {
       "Live measured-start capture and persisted replay must accept the same travel");
     function patchStart(s:ScrewStartObservation, ?fastenerId:String, ?sourceClock:String, ?timeSeconds:Float,
         ?sequence:String):ScrewStartObservation return {
-          fastenerId: fastenerId != null ? fastenerId : s.fastenerId,
-          sourceClock: sourceClock != null ? sourceClock : s.sourceClock,
-          timeSeconds: timeSeconds != null ? timeSeconds : s.timeSeconds,
-          sequence: sequence != null ? sequence : s.sequence,
+          fastenerId: fastenerId ?? s.fastenerId,
+          sourceClock: sourceClock ?? s.sourceClock,
+          timeSeconds: timeSeconds ?? s.timeSeconds,
+          sequence: sequence ?? s.sequence,
           axisMember: s.axisMember,
           entryHeadMember: s.entryHeadMember,
           seatHeadMember: s.seatHeadMember,
@@ -811,20 +811,20 @@ class AssemblyRecipeTests {
         ?socketReleased:Bool, ?finishedAt:Float, ?generation:Int):PlanningFasteningReceipt {
       var res = r.result;
       return {
-        fastener: fastener != null ? fastener : r.fastener,
-        programSha256: programSha256 != null ? programSha256 : r.programSha256,
+        fastener: fastener ?? r.fastener,
+        programSha256: programSha256 ?? r.programSha256,
         result: {
-          fastening: joint != null ? joint : res.fastening,
-          torqueNm: torqueNm != null ? torqueNm : res.torqueNm,
-          angle: angle != null ? angle : res.angle,
-          outcome: outcome != null ? outcome : res.outcome,
+          fastening: joint ?? res.fastening,
+          torqueNm: torqueNm ?? res.torqueNm,
+          angle: angle ?? res.angle,
+          outcome: outcome ?? res.outcome,
           diagnostic: res.diagnostic
         },
         startedAt: r.startedAt,
-        finishedAt: finishedAt != null ? finishedAt : r.finishedAt,
-        socketReleased: socketReleased != null ? socketReleased : r.socketReleased,
-        attachedTo: attachedTo != null ? attachedTo : r.attachedTo,
-        generation: generation != null ? generation : r.generation
+        finishedAt: finishedAt ?? r.finishedAt,
+        socketReleased: socketReleased ?? r.socketReleased,
+        attachedTo: attachedTo ?? r.attachedTo,
+        generation: generation ?? r.generation
       };
     }
     for (fault in [

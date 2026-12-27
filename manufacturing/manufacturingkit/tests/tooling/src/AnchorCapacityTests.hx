@@ -17,7 +17,7 @@ class AnchorCapacityTests {
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-7,
     message + ": " + a + " vs " + b);
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (value:Exception) error = '$value';
     check(error.contains(expected), "Expected " + expected + ", got " + error);
@@ -42,9 +42,9 @@ class AnchorCapacityTests {
       ?anchorage:InsertAnchorage):CastingToolingInsert return {
         id: insert.id,
         body: insert.body,
-        holes: holes == null ? insert.holes : holes,
+        holes: holes ?? insert.holes,
         origin: insert.origin,
-        anchorage: anchorage == null ? insert.anchorage : anchorage,
+        anchorage: anchorage ?? insert.anchorage,
         interfaces: insert.interfaces,
         material: insert.material,
         pose: insert.pose,
@@ -188,8 +188,7 @@ class AnchorCapacityTests {
         id: id,
         holeId: id,
         insertionMm: 8,
-        locking: RetainingCompound(materia.casting.CastingInput.CastingTextInput
-          .Unresolved("Anchor retaining compound and cure/torque evidence")),
+        locking: RetainingCompound(materia.casting.CastingInput.CastingTextInput.Unresolved("Anchor retaining compound and cure/torque evidence")),
         screw: {
           partNumber: "ISO4162-F-full-head-M6x20-8.8",
           thread: {
@@ -258,25 +257,27 @@ class AnchorCapacityTests {
       anchorId: anchor.id, bearingAreaMm2: 80.0, embedmentMm: 20.0
     }];
     var unknown = Checks.materialChecks(insert, facts, Unresolved("Bearing test"), Unresolved("Tensile test"));
-    check(unknown.length == 4 && unknown.filter(row -> row.status == Pending).length == 4,
+    check(unknown.length == 4 && unknown.count(row -> row.status == Pending) == 4,
       "unknown mix strengths keep exactly the two checks per anchor Pending");
     check(unknown[0].message.contains("Bearing test") || unknown[0].message.contains("Tensile test"),
       "typed unresolved strength retains its missing-input reason");
     var pass = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
-    check(pass.length == 4 && pass.filter(row -> row.status != Pass).length == 0,
+    check(pass.length == 4 && !pass.any(row -> row.status != Pass),
       "both material checks pass only with sufficient supplied values");
     var fail = Checks.materialChecks(insert, facts, Known(1), Known(1));
-    check(fail.filter(row -> row.status == Fail).length == 4, "insufficient supplied strengths fail both checks");
+    check(fail.count(row -> row.status == Fail) == 4, "insufficient supplied strengths fail both checks");
     insert = withInsert(insert, [
       for (hole in insert.holes) withHoleFrame(hole, withFrameX(hole.frame, hole.frame.x < 0 ? -10 : 10))
     ]);
     var overlap = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
-    check(overlap.filter(row -> row.rule.endsWith(".cone") && row.status == Fail).length == 2,
+    check(overlap.count(row -> row.rule.endsWith(".cone") && row.status == Fail) == 2,
       "simple projected cone overlap prevents counting the same mix area twice");
-    check(overlap.filter(row -> row.rule.endsWith(".bearing") && row.status == Pass).length == 2,
+    check(overlap.count(row -> row.rule.endsWith(".bearing") && row.status == Pass) == 2,
       "cone overlap does not invent a flange-bearing penalty");
-    for (row in overlap) check(row.affectedIds.indexOf(insert.id) >= 0 && row.affectedIds.length == 2,
-      "capacity finding names the source insert and anchor");
+    for (row in overlap) {
+      check(row.affectedIds.contains(insert.id) && row.affectedIds.length == 2,
+        "capacity finding names the source insert and anchor");
+    }
     var saved = ToolingCodec.canonical(insert);
     anchors.reverse();
     facts.reverse();

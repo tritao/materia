@@ -27,14 +27,15 @@ class SheetEdgeFeature extends SheetFeature {
       throw new ParametricError("saved sheet edge bend identities must cover every selected edge");
     var seen:Map<String, Bool> = new Map();
     for (edge in edges) {
-      if (seen.exists(edge.key()))
+      if (seen.exists(edge.key())) {
         throw new SheetDiagnosis("sheet.duplicate-edge-selection",
           "Sheet edge feature selects one edge more than once", [edge.key()]);
+      }
       seen.set(edge.key(), true);
     }
     restoreIdentities = savedWallIds != null;
-    outputWallIds = savedWallIds == null ? [] : savedWallIds.copy();
-    outputBendIds = savedBendIds == null ? [] : savedBendIds.copy();
+    outputWallIds = savedWallIds?.copy() ?? [];
+    outputBendIds = savedBendIds?.copy() ?? [];
     this.source = source;
     edgeData = edges.copy();
   }

@@ -7,7 +7,7 @@ import std.test.Expect;
 function groundSetting(plan:Plan, settings:String):Plan {
   final source = plan.binding.document.source;
   final afterTen = source.splitOnce("#10");
-  final afterBrace = afterTen == null ? null : afterTen.after.splitOnce("{");
+  final afterBrace = afterTen?.after?.splitOnce("{");
   Expect.that(afterTen != null && afterBrace != null);
   return Plan.load((afterTen?.before ?? "") + "#10" + (afterBrace?.before ?? "") + "{\n" + settings + "\n"
     + (afterBrace?.after ?? "")).unwrap();

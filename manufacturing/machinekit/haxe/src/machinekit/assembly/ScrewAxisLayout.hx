@@ -12,7 +12,9 @@ class ScrewAxisLayout {
   public final railHoles:Array<Float>;
   public function new(travel:Float = 200, screwLength:Float = 400, railLength:Float = 300, railSpacing:Float = 134) {
     for (v in [travel, screwLength,
-      railLength, railSpacing]) if (!Math.isFinite(v) || v <= 0) throw "Axis layout needs finite positive dimensions";
+      railLength, railSpacing]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Axis layout needs finite positive dimensions";
+    }
     if (screwLength < 300 || screwLength > 4000) throw "Axis screw length must be 300..4000 mm";
     if (railSpacing < 134) throw "Axis rail spacing must clear the support and carriage hardware (134 mm minimum)";
     // Carriage spans -40..40 about its origin, which starts 40 mm into each rail.

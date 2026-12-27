@@ -12,13 +12,13 @@ import std.text.StringBuilder;
  * (`CONTINUOUS`, `DASHED`, `CENTER`), and R12 ASCII symbol escapes (`%%C`, `%%D`, `%%P`).
  */
 class SheetDxf {
-  static inline var LAYER_VISIBLE = "VISIBLE";
-  static inline var LAYER_HIDDEN = "HIDDEN";
-  static inline var LAYER_CENTER = "CENTER";
-  static inline var LAYER_SECTION = "SECTION";
-  static inline var LAYER_HATCH = "HATCH";
-  static inline var LAYER_DIMENSION = "DIMENSION";
-  static inline var LAYER_TEXT = "TEXT";
+  static inline final LAYER_VISIBLE = "VISIBLE";
+  static inline final LAYER_HIDDEN = "HIDDEN";
+  static inline final LAYER_CENTER = "CENTER";
+  static inline final LAYER_SECTION = "SECTION";
+  static inline final LAYER_HATCH = "HATCH";
+  static inline final LAYER_DIMENSION = "DIMENSION";
+  static inline final LAYER_TEXT = "TEXT";
 
   /** Render a validated `drawingkit.Sheet` to R12 ASCII DXF text. */
   public static function render(sheet:Sheet):Result<String, String> {

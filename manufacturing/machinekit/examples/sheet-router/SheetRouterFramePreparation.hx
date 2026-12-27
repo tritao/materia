@@ -69,7 +69,7 @@ class SheetRouterFramePreparation {
     if (id.startsWith("tableSide")) return 2;
     if (id == "frameFront" || id == "frameBack") return 3;
     if (id.startsWith("post")) return 4;
-    if (id.indexOf("Brace") < 0) return 5;
+    if (!id.contains("Brace")) return 5;
     return 6;
   }
   static function overlap(a:Part, b:Part):Bool {
@@ -182,56 +182,58 @@ class SheetRouterFramePreparation {
   public function findSeams():Void {
     var links:Map<String, Array<String>> = new Map();
     for (p in pieces) links.set(p.id, []);
-    for (i in 0...pieces.length) for (j in i + 1...pieces.length) {
-      var a = pieces[i], b = pieces[j];
-      if (!overlap(a.part, b.part)) continue;
-      if (a.part.shape.distance(b.part.shape) > 1e-4) continue;
-      var common = a.part.shape.common(b.part.shape), volume = common.volume(), area = common.area();
-      common.close();
-      if (volume > 0.1) failures.push('Overlapping prepared solids: ${a.id}/${b.id}: $volume mm3');
-      var leg = 5.0;
-      var found = WeldSeams.find({id: a.id, part: a.part}, {id: b.id, part: b.part}, leg);
-      if (found.length == 0) {
-        var contactArea = 0.0;
-        for (k in 0...a.part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-          var face = a.part.shape.subshape(CadKit.ShapeKind.Face, k), shared = face.common(b.part.shape);
-          contactArea += shared.area();
-          shared.close();
-          face.close();
+    for (i in 0...pieces.length) {
+      for (j in i + 1...pieces.length) {
+        var a = pieces[i], b = pieces[j];
+        if (!overlap(a.part, b.part)) continue;
+        if (a.part.shape.distance(b.part.shape) > 1e-4) continue;
+        var common = a.part.shape.common(b.part.shape), volume = common.volume(), area = common.area();
+        common.close();
+        if (volume > 0.1) failures.push('Overlapping prepared solids: ${a.id}/${b.id}: $volume mm3');
+        var leg = 5.0;
+        var found = WeldSeams.find({id: a.id, part: a.part}, {id: b.id, part: b.part}, leg);
+        if (found.length == 0) {
+          var contactArea = 0.0;
+          for (k in 0...a.part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
+            var face = a.part.shape.subshape(CadKit.ShapeKind.Face, k), shared = face.common(b.part.shape);
+            contactArea += shared.area();
+            shared.close();
+            face.close();
+          }
+          if (contactArea > 0.01) failures.push('Prepared contact without seam: ${a.id}/${b.id}, area=$contactArea');
+          continue;
         }
-        if (contactArea > 0.01) failures.push('Prepared contact without seam: ${a.id}/${b.id}, area=$contactArea');
-        continue;
-      }
-      var jointId = 'J' + (joints.length + 1), length = 0.0;
-      for (s in found) {
-        var len = s.stop.subtract(s.start).length();
-        length += len;
-        seams.push({
-          id: s.name(),
-          joint: jointId,
-          a: s.a,
-          b: s.b,
-          startMm: point(s.start),
-          endMm: point(s.stop),
+        var jointId = 'J' + (joints.length + 1), length = 0.0;
+        for (s in found) {
+          var len = s.stop.subtract(s.start).length();
+          length += len;
+          seams.push({
+            id: s.name(),
+            joint: jointId,
+            a: s.a,
+            b: s.b,
+            startMm: point(s.start),
+            endMm: point(s.stop),
+            legMm: leg,
+            lengthMm: len,
+            type: '${s.joint}'
+          });
+        }
+        joints.push({
+          id: jointId,
+          a: a.id,
+          b: b.id,
           legMm: leg,
-          lengthMm: len,
-          type: '${s.joint}'
+          availableSeamMm: length,
+          seams: found.length,
+          contactAreaMm2: area,
+          sequenceGroup: rank(a.stock.id) > rank(b.stock.id) ? rank(a.stock.id) : rank(b.stock.id)
         });
+        var linksA = links.get(a.id), linksB = links.get(b.id);
+        if (linksA == null || linksB == null) throw 'Missing seam links for ${a.id} or ${b.id}';
+        linksA.push(b.id);
+        linksB.push(a.id);
       }
-      joints.push({
-        id: jointId,
-        a: a.id,
-        b: b.id,
-        legMm: leg,
-        availableSeamMm: length,
-        seams: found.length,
-        contactAreaMm2: area,
-        sequenceGroup: rank(a.stock.id) > rank(b.stock.id) ? rank(a.stock.id) : rank(b.stock.id)
-      });
-      var linksA = links.get(a.id), linksB = links.get(b.id);
-      if (linksA == null || linksB == null) throw 'Missing seam links for ${a.id} or ${b.id}';
-      linksA.push(b.id);
-      linksB.push(a.id);
     }
     var seen:Map<String, Bool> = new Map(), todo = [pieces[0].id];
     while (todo.length > 0) {
@@ -239,9 +241,13 @@ class SheetRouterFramePreparation {
       if (id == null || seen.exists(id)) continue;
       seen.set(id, true);
       var next = links.get(id);
-      if (next != null) for (n in next) todo.push(n);
+      if (next != null) {
+        for (n in next) todo.push(n);
+      }
     }
-    for (p in pieces) if (!seen.exists(p.id)) failures.push('Disconnected prepared piece: ' + p.id);
+    for (p in pieces) {
+      if (!seen.exists(p.id)) failures.push('Disconnected prepared piece: ' + p.id);
+    }
   }
   public function close():Void {
     for (p in pieces) p.part.close();

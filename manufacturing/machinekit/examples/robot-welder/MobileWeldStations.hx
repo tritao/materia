@@ -98,10 +98,22 @@ class MobileWeldStations {
     var mount = converted.partLinks.get(contact.occurrence);
     if (mount == null) throw "Mobile torch has no model carrier";
     var connectors:Array<AssemblyFrame> = [];
-    for (occurrence in flat.occurrences) if (occurrence.id
-      == contact.occurrence) for (part in flat.definitions) if (part.id
-      == occurrence.definition) for (connector in part.connectors) if (connector.name
-      == contact.connector) connectors.push(connector.frame);
+    for (occurrence in flat.occurrences) {
+      if (occurrence.id
+        == contact.occurrence) {
+        for (part in flat.definitions) {
+          if (part.id
+            == occurrence.definition) {
+            for (connector in part.connectors) {
+              if (connector.name
+                == contact.connector) {
+                connectors.push(connector.frame);
+              }
+            }
+          }
+        }
+      }
+    }
     if (connectors.length != 1) throw "Mobile torch needs one CAD contact frame";
     var tcp = AssemblyFrames.compose(mount.offset, scaled(connectors[0], scene.metresPerUnit));
     var frame = converted.model.addFrame(new Frame("welding-contact", converted.model.links[mount.link]));
@@ -134,7 +146,7 @@ class MobileWeldStations {
     ready = [for (_ in arm.group.jointIds) 0.0];
     var weldment = cell.weldment();
     seams = weldment.findIn(cell, cell.solvedPoses(state)).require();
-    probeFaces = machinekit.welding.WeldProbeGeometry.findIn(cell,
+    probeFaces = WeldProbeGeometry.findIn(cell,
       weldment,
       cell.solvedPoses(state),
       ["table", "clamp"]).contactFaces(scene.metresPerUnit);
@@ -174,9 +186,11 @@ class MobileWeldStations {
     var points = [for (seam in seams) new Vec3(seam.start.x * scene.metresPerUnit,
       seam.start.y * scene.metresPerUnit,
       seam.start.z * scene.metresPerUnit)];
-    for (seam in seams) points.push(new Vec3(seam.stop.x * scene.metresPerUnit,
-      seam.stop.y * scene.metresPerUnit,
-      seam.stop.z * scene.metresPerUnit));
+    for (seam in seams) {
+      points.push(new Vec3(seam.stop.x * scene.metresPerUnit,
+        seam.stop.y * scene.metresPerUnit,
+        seam.stop.z * scene.metresPerUnit));
+    }
     // Sampling parameters, not authored parking poses: access decides which proposals are usable.
     candidates = WeldStationCandidates.aroundWithHeadings(points,
       SpatialOps.toPose2(work),
@@ -215,8 +229,14 @@ class MobileWeldStations {
     if (cached != null) return cached;
     var scene = collision.at(SpatialOps.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
     var work:Array<String> = [];
-    for (seam in seams) for (face in [seam.a, seam.b]) if (work.indexOf(face.member) < 0) work.push(face.member);
-    for (face in probeFaces) if (work.indexOf(face.member) < 0) work.push(face.member);
+    for (seam in seams) {
+      for (face in [seam.a, seam.b]) {
+        if (!work.contains(face.member)) work.push(face.member);
+      }
+    }
+    for (face in probeFaces) {
+      if (!work.contains(face.member)) work.push(face.member);
+    }
     processkit.WeldCollisionPolicy.apply(scene,
       scene.memberObjects(work),
       processkit.WeldPathPlanner.AIR_MARGIN,
@@ -243,7 +263,7 @@ class MobileWeldStations {
     }
   }
 
-  function screen(station:WeldStationCandidate, name:String):Null<String> {
+  function screen(station:WeldStationCandidate, _name:String):Null<String> {
     var cell = navigation.costmap.grid.worldToCell(station.pose);
     return cell == null || !navigation.costmap.isTraversable(cell.x, cell.y) ? "parking footprint is blocked" : null;
   }
@@ -272,9 +292,15 @@ class MobileWeldStations {
       // Registration adds the physical wire to its own copy; welding keeps the reusable station description.
       var scene = collision.at(SpatialOps.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
       var workMembers:Array<String> = [];
-      for (seam in seams) for (face in [seam.a,
-        seam.b]) if (workMembers.indexOf(face.member) < 0) workMembers.push(face.member);
-      for (face in probeFaces) if (workMembers.indexOf(face.member) < 0) workMembers.push(face.member);
+      for (seam in seams) {
+        for (face in [seam.a,
+          seam.b]) {
+          if (!workMembers.contains(face.member)) workMembers.push(face.member);
+        }
+      }
+      for (face in probeFaces) {
+        if (!workMembers.contains(face.member)) workMembers.push(face.member);
+      }
       processkit.WeldCollisionPolicy.apply(scene,
         scene.memberObjects(workMembers),
         processkit.WeldPathPlanner.AIR_MARGIN,
@@ -311,15 +337,21 @@ class MobileWeldStations {
         if (Math.abs(denominator) < 1e-8) throw "Nominal contact ray is tangent to its selected CAD plane";
         var travel = rootNormal.dot(rootPlanePoint.sub(request.approach.translation())) / denominator;
         if (!Math.isFinite(travel) || travel < 0
-          || travel > request.distance + 1e-8) throw "Nominal contact lies outside the checked sensing corridor";
+          || travel > request.distance + 1e-8) {
+          throw "Nominal contact lies outside the checked sensing corridor";
+        }
         var measured = request.approach.translation().add(request.direction.scale(travel));
         var workPoint = estimate.inverse().transformPointVec(measured);
         var patch = false;
-        for (face in probeGeometry.faces) if (face.target && new Vec3(face.normal.x,
-          face.normal.y, face.normal.z).sub(stage.normal).norm() < 1e-8
-          && Math.abs(face.offset() - stage.offset) < 1e-8
-          && face.contains(new Vector(workPoint.x, workPoint.y, workPoint.z),
-          0.000001)) patch = true;
+        for (face in probeGeometry.faces) {
+          if (face.target && new Vec3(face.normal.x,
+            face.normal.y, face.normal.z).sub(stage.normal).norm() < 1e-8
+            && Math.abs(face.offset() - stage.offset) < 1e-8
+            && face.contains(new Vector(workPoint.x, workPoint.y, workPoint.z),
+            0.000001)) {
+            patch = true;
+          }
+        }
         if (!patch) throw "Nominal contact ray misses the selected target CAD patch";
         if (request.approachJoints == null) throw "CAD registration plan has no checked probe posture";
         registrationJoints = request.approachJoints.copy();
@@ -342,16 +374,26 @@ class MobileWeldStations {
           var nextStage = sequence.activeStage();
           if (nextStage == null) throw "CAD registration plan lost its next stage entry";
           var stageCheckpoint = nextStage.entryJoints;
-          var checkpoint = stageCheckpoint == null ? ready.copy() : stageCheckpoint;
+          var checkpoint = stageCheckpoint ?? ready.copy();
           if (checkpoint.length
-            != registrationJoints.length) throw "CAD registration stage checkpoint has the wrong joint count";
+            != registrationJoints.length) {
+            throw "CAD registration stage checkpoint has the wrong joint count";
+          }
           var moved = false;
-          for (joint in 0...checkpoint.length) if (Math.abs(registrationJoints[joint] - checkpoint[joint])
-            > 1e-12) moved = true;
+          for (joint in 0...checkpoint.length) {
+            if (Math.abs(registrationJoints[joint] - checkpoint[joint])
+              > 1e-12) {
+              moved = true;
+            }
+          }
           if (moved) {
             var restore = probes.approachJoints(checkpoint, registrationJoints);
-            for (joint in 0...checkpoint.length) if (Math.abs(restore.endJoints[joint] - checkpoint[joint])
-              > 0.005) throw 'CAD registration plane transition misses checkpoint joint $joint';
+            for (joint in 0...checkpoint.length) {
+              if (Math.abs(restore.endJoints[joint] - checkpoint[joint])
+                > 0.005) {
+                throw 'CAD registration plane transition misses checkpoint joint $joint';
+              }
+            }
           }
           registrationJoints = checkpoint.copy();
         }
@@ -361,11 +403,17 @@ class MobileWeldStations {
       }
       var result = sequence.result;
       if (contacts != 6 || result == null
-        || !result.accepted) throw result == null ? "CAD registration plan did not fit a complete work frame"
-        : 'CAD registration plan is not observable: ${result.reason}';
+        || !result.accepted) {
+        throw result == null ? "CAD registration plan did not fit a complete work frame"
+          : 'CAD registration plan is not observable: ${result.reason}';
+      }
       var restore = probes.approachJoints(ready, registrationJoints);
-      for (joint in 0...ready.length) if (Math.abs(restore.endJoints[joint] - ready[joint])
-        > 0.005) throw 'CAD registration return misses ready joint $joint';
+      for (joint in 0...ready.length) {
+        if (Math.abs(restore.endJoints[joint] - ready[joint])
+          > 0.005) {
+          throw 'CAD registration return misses ready joint $joint';
+        }
+      }
       println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
     } catch (error:Exception) {
       var summary = '$error'.trim();
@@ -449,7 +497,7 @@ class MobileWeldStations {
       var names = plan.seams[index];
       var key = scheduleKey(station, names);
       if (verifiedSchedules.exists(key)) continue;
-      var group = [for (seam in seams) if (names.indexOf(seam.name()) >= 0) seam];
+      var group = [for (seam in seams) if (names.contains(seam.name())) seam];
       var steps:Array<SceneArtifactMissionStep>;
       try steps = generateSteps(station, group) catch (error:Exception) return new WeldStationPlanFailure(station.id,
         names,
@@ -458,30 +506,34 @@ class MobileWeldStations {
       var selected = context(station);
       var where = SpatialOps.fromPose2(station.pose).inverse().compose(work);
       var q = ready.copy();
-      for (step in steps) if (step.kind == "weld") {
-        var weld = step.weld;
-        if (weld == null) throw "Generated weld run has no process definition";
-        var runNames:Array<String> = [];
-        for (segment in weld.path) if (runNames.indexOf(segment.seam) < 0) runNames.push(segment.seam);
-        try {
-          for (pass in weld.passes) {
-            var requested = WeldScenePlan.pass(weld, pass, where);
-            if (cell.robot.tracking) {
-              var parts = selected.checkedRuns(requested, q, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
-                viewRolls, null, portion -> processkit.WeldContactPath.interiorEnds(portion, probeWireDiameter));
-              q = parts[parts.length - 1].endJoints.copy();
-              if (parts.length > 1)
-                println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
-            } else {
-              var selection = selected.checked(requested, q, null, viewRolls);
-              var last = selection.curves[selection.curves.length - 1];
-              q = last.q[last.q.length - 1];
-            }
+      for (step in steps) {
+        if (step.kind == "weld") {
+          var weld = step.weld;
+          if (weld == null) throw "Generated weld run has no process definition";
+          var runNames:Array<String> = [];
+          for (segment in weld.path) {
+            if (!runNames.contains(segment.seam)) runNames.push(segment.seam);
           }
-        } catch (error:Exception) {
-          return new WeldStationPlanFailure(station.id,
-            runNames,
-            'Ordered weld run ${runNames.join(", ")} is not reachable from the preceding run: ${error}');
+          try {
+            for (pass in weld.passes) {
+              var requested = WeldScenePlan.pass(weld, pass, where);
+              if (cell.robot.tracking) {
+                var parts = selected.checkedRuns(requested, q, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+                  viewRolls, null, portion -> processkit.WeldContactPath.interiorEnds(portion, probeWireDiameter));
+                q = parts[parts.length - 1].endJoints.copy();
+                if (parts.length > 1)
+                  println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
+              } else {
+                var selection = selected.checked(requested, q, null, viewRolls);
+                var last = selection.curves[selection.curves.length - 1];
+                q = last.q[last.q.length - 1];
+              }
+            }
+          } catch (error:Exception) {
+            return new WeldStationPlanFailure(station.id,
+              runNames,
+              'Ordered weld run ${runNames.join(", ")} is not reachable from the preceding run: ${error}');
+          }
         }
       }
 
@@ -506,31 +558,35 @@ class MobileWeldStations {
     if (clearance == null) throw 'Station ${station.id} has no collision context';
     if (clearance.violation(from) != null) return false;
     var moving = false;
-    for (i in 0...from.length) if (Math.abs(from[i] - to[i]) > 1e-12) moving = true;
+    for (i in 0...from.length) {
+      if (Math.abs(from[i] - to[i]) > 1e-12) moving = true;
+    }
     if (!moving) return true;
     var selected = context(station);
     var program:Null<motionkit.robot.CompiledProgram> = null;
     try {
-      program = selected.compiler.compile(new motionkit.program
-        .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(to),
+      program = selected.compiler
+        .compile(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(to),
         new motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)]),
         from,
-        std.Int64.ofInt(1));
-      for (block in program.blocks) for (trajectory in block.plans) {
-        var proof = motionkit.robot.TrajectoryClearanceProof.run(clearance,
-          trajectory,
-          selected.compiler.maxVelocity,
-          false);
-        if (!proof.closed || proof.failure != null) {
-          program.dispose();
-          return false;
+        Int64.ofInt(1));
+      for (block in program.blocks) {
+        for (trajectory in block.plans) {
+          var proof = motionkit.robot.TrajectoryClearanceProof.run(clearance,
+            trajectory,
+            selected.compiler.maxVelocity,
+            false);
+          if (!proof.closed || proof.failure != null) {
+            program.dispose();
+            return false;
+          }
         }
       }
       program.dispose();
       return true;
     } catch (_:Exception) {
-      if (program != null) program.dispose();
+      program?.dispose();
       return false;
     }
   }
@@ -546,7 +602,7 @@ class MobileWeldStations {
     var result:Array<SceneArtifactMissionStep> = [];
     for (index in 0...chosen.stations.length) {
       var station = chosen.stations[index];
-      var group = [for (seam in seams) if (chosen.seams[index].indexOf(seam.name()) >= 0) seam];
+      var group = [for (seam in seams) if (chosen.seams[index].contains(seam.name())) seam];
       var schedule = verifiedSchedules.get(scheduleKey(station, [for (seam in group) seam.name()]));
       if (schedule == null) throw 'Station ${station.id} has no verified ordered weld schedule';
       result.push({kind: "goTo", pose: {x: station.pose.x, y: station.pose.y, yaw: station.pose.yaw}});

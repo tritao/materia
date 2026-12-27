@@ -6,7 +6,7 @@ class CornerBlender {
     Share of a blend tolerance the corner geometry may use. The rest bounds
     the error of timing the path and lowering it to joint motion, which is
     checked against the whole tolerance.
-  **/
+   **/
   public static inline final GEOMETRY_SHARE = 0.8;
 
   /**
@@ -15,14 +15,14 @@ class CornerBlender {
     acceleration `a` it gives in the plane), so a corner between very short moves, which only a tiny arc can round
     within its tolerance, would be taken at next to no speed: stopping there costs about the same and spares the
     timing an arc it cannot resolve. See `minimumRadius`.
-  **/
+   **/
   public static inline final CORNER_SPEED_SHARE = 0.5;
 
   /**
     The tightest arc, metres, that a machine giving `acceleration` in the plane can take at `CORNER_SPEED_SHARE` of
     `speed`: `(share v)^2 / a`. Zero when the machine's acceleration is unknown (no minimum). A corner whose own
     tolerance asks for a tighter arc keeps it (`blendPerCorner`).
-  **/
+   **/
   public static function minimumRadius(speed:Float, acceleration:Float):Float {
     if (!(acceleration > 0.0) || !(speed > 0.0) || !Math.isFinite(speed) || !Math.isFinite(acceleration)) return 0.0;
     var kept = CORNER_SPEED_SHARE * speed;
@@ -32,8 +32,8 @@ class CornerBlender {
   public static function blend(path:GeometricPath,
       tolerance:Float,
       maxTurnAngleRadians:Float,
-      ?minRadius:Float = 0.0,
-      ?continuity:BlendContinuity = Curvature):BlendedGeometry {
+      minRadius:Float = 0.0,
+      continuity:BlendContinuity = Curvature):BlendedGeometry {
     if (path == null || !Math.isFinite(tolerance) || tolerance < 0.0) throw "Invalid corner blend request";
     return blendPerCorner(path,
       [for (_ in 0...Math.max(0, path.primitives.length - 1).toInt()) tolerance],
@@ -46,19 +46,27 @@ class CornerBlender {
     Each entry bounds deviation at the join after its authored primitive. `minRadii`, when given, is each corner's
     tightest worthwhile arc (`minimumRadius`); a corner whose arc would come out tighter, and under half of what its
     tolerance wanted, is stopped at.
-  **/
+   **/
   public static function blendPerCorner(path:GeometricPath,
       cornerTolerances:Array<Float>,
       maxTurnAngleRadians:Float,
       ?minRadii:Array<Float>,
-      ?continuity:BlendContinuity = Curvature):BlendedGeometry {
+      continuity:BlendContinuity = Curvature):BlendedGeometry {
     if (path == null || cornerTolerances == null
       || cornerTolerances.length != path.primitives.length - 1 || !Math.isFinite(maxTurnAngleRadians)
-      || maxTurnAngleRadians <= 0.0 || maxTurnAngleRadians >= Math.PI) throw "Invalid corner blend request";
-    for (tolerance in cornerTolerances) if (!Math.isFinite(tolerance)
-      || tolerance < 0.0) throw "Invalid corner blend tolerance";
+      || maxTurnAngleRadians <= 0.0 || maxTurnAngleRadians >= Math.PI) {
+      throw "Invalid corner blend request";
+    }
+    for (tolerance in cornerTolerances) {
+      if (!Math.isFinite(tolerance)
+        || tolerance < 0.0) {
+        throw "Invalid corner blend tolerance";
+      }
+    }
     if (minRadii != null
-      && minRadii.length != cornerTolerances.length) throw "Corner minimum radii must match the corners";
+      && minRadii.length != cornerTolerances.length) {
+      throw "Corner minimum radii must match the corners";
+    }
     if (continuity == Tangent) return tangentBlends(path, cornerTolerances, maxTurnAngleRadians, minRadii);
     var count = path.primitives.length;
     var blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
@@ -86,7 +94,9 @@ class CornerBlender {
       if (circular) reason = "circular primitive";
       else if (!supported) reason = "nonlinear primitive";
       else if (Math.abs(incoming[2]) > 1e-9 || Math.abs(outgoing[2]) > 1e-9
-        || Math.abs(corner.z - after.pointAt(0.0).z) > 1e-9) reason = "nonplanar primitive";
+        || Math.abs(corner.z - after.pointAt(0.0).z) > 1e-9) {
+        reason = "nonplanar primitive";
+      }
       else if (turn >= maxTurnAngleRadians) reason = 'turn angle $turn exceeds blend limit';
       if (reason != null) {
         diagnostics.push('corner ${i + 1}: exact stop ($reason)');
@@ -126,8 +136,10 @@ class CornerBlender {
           // Admission heuristic only: continuous drive certification owns
           // acceleration/jerk feasibility after timing.
           var tightest = 0.0;
-          for (sample in 0...65) tightest = Math.max(tightest,
-            Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
+          for (sample in 0...65) {
+            tightest = Math.max(tightest,
+              Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
+          }
           var floor = Math.min(minRadius, 1.2 * tolerance);
           if (floor > 0.0 && tightest > 1.0 / floor) break;
           accepted = candidate;
@@ -148,7 +160,6 @@ class CornerBlender {
     }
     return finish(path, blends, startCuts, endCuts, diagnostics, diagnosticCorners);
   }
-
 
   /** Tangent continuity is sufficient for acceleration-limited timing. Circular
    * line fillets avoid imposing jerk-only stops on the TOPP-RA route. */
@@ -212,8 +223,10 @@ class CornerBlender {
             if (worst + candidate.parameterSpeedBound() / 512.0 <= tolerance) {
               // Cutting less only tightens the blend, so a blend too tight to follow ends the search.
               var tightest = 0.0;
-              for (sample in 0...65) tightest = Math.max(tightest,
-                Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
+              for (sample in 0...65) {
+                tightest = Math.max(tightest,
+                  Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
+              }
               var floor = Math.min(minRadius, 1.2 * tolerance);
               if (floor > 0.0 && tightest > 1.0 / floor) break;
               accepted = candidate;

@@ -13,11 +13,17 @@ class RetimingErrorBudget {
   public final spent:Float;
   public function new(limits:ReadonlyArray<Float>, spent:Float = 0.0) {
     if (limits == null || limits.length == 0
-      || !Math.isFinite(spent) || spent < 0) throw "Retiming needs finite reserved geometry allowances";
+      || !Math.isFinite(spent) || spent < 0) {
+      throw "Retiming needs finite reserved geometry allowances";
+    }
     this.limits = limits.copy();
     this.spent = spent;
-    for (limit in limits) if (!Math.isFinite(limit)
-      || limit <= 0 || spent > limit) throw "Retiming exceeds its reserved joint geometry allowance";
+    for (limit in limits) {
+      if (!Math.isFinite(limit)
+        || limit <= 0 || spent > limit) {
+        throw "Retiming exceeds its reserved joint geometry allowance";
+      }
+    }
   }
   public static function nativeAllowance(original:Float):Float {
     if (!Math.isFinite(original) || original <= 0) throw "Lowering needs a finite positive allowance";
@@ -35,11 +41,15 @@ class RetimingErrorBudget {
   public function allowances():ReadonlyArray<Float> return limits;
   public static function combine(values:Array<RetimingErrorBudget>):RetimingErrorBudget {
     if (values == null
-      || values.length == 0 || values[0] == null) throw "Retiming needs every source's geometry reserve";
+      || values.length == 0 || values[0] == null) {
+      throw "Retiming needs every source's geometry reserve";
+    }
     var limits = values[0].allowances().copy(), spent = 0.0;
     for (value in values) {
       if (value == null
-        || value.jointCount() != limits.length) throw "Retiming sources have different geometry budgets";
+        || value.jointCount() != limits.length) {
+        throw "Retiming sources have different geometry budgets";
+      }
       var next = value.allowances();
       for (joint in 0...limits.length) limits[joint] = Math.min(limits[joint], next[joint]);
       spent = Math.max(spent, value.spent);
@@ -53,12 +63,16 @@ class RetimingErrorBudget {
     // Retain headroom for further restarts and outward-rounded accumulation.
     var tolerance = Math.min(preferred, remaining / 2);
     if (!Math.isFinite(tolerance) || tolerance <= 0
-      || spent + tolerance <= spent) throw "Held restart has exhausted its representable geometry reserve";
+      || spent + tolerance <= spent) {
+      throw "Held restart has exhausted its representable geometry reserve";
+    }
     return tolerance;
   }
   public function spend(tolerance:Float):RetimingErrorBudget {
     if (!Math.isFinite(tolerance)
-      || tolerance <= 0 || spent + tolerance <= spent) throw "Retiming error accumulation is not representable";
+      || tolerance <= 0 || spent + tolerance <= spent) {
+      throw "Retiming error accumulation is not representable";
+    }
     // One binary64 successor encloses addition rounding, including subnormals;
     // never recover budget by concatenating fresh successor windows.
     var total = FloatBits.fromInt64(Int64.add(FloatBits.toInt64(spent + tolerance), Int64.ofInt(1)));

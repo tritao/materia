@@ -26,8 +26,8 @@ class RobotInterfaceChannels {
     "cnc.alarm_code.bit3"
   ];
 
-  public static function alarmCodeChannel(scope:String):String return scope == null
-    || scope == "" ? "cnc.alarm_code" : scope + "/cnc.alarm_code";
+  public static function alarmCodeChannel(scope:String):String return (scope == null
+    || scope == "") ? "cnc.alarm_code" : scope + "/cnc.alarm_code";
 
   public static function robotRequests():Array<String> return [
     REQUEST_DOOR_OPEN,

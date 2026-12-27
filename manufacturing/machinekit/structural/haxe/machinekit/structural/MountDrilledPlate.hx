@@ -18,7 +18,7 @@ class MountDrilledPlate extends MachinedPlate {
     P.text("partId", "")
   ];
   public function new(?overrides:ComponentValues) {
-    var v = P.resolve(inputs(), overrides, false);
+    final v = P.resolve(inputs(), overrides, false);
     super(null, "clearance-drilled host pad", v.number("width"), v.number("depth"), v.number("height"));
     partId = v.token("partId");
     drilling = InsertHoles.records(v.token("holes"));
@@ -53,7 +53,7 @@ class MountDrilledPlate extends MachinedPlate {
     partId);
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
+    final plate = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate");
     return InsertHoles.recordDrilled(b, plate, drilling, width, depth, height);
   }
 }

@@ -1,10 +1,10 @@
 package cadkit.sketch.edit;
 
 /**
-	One constraint as the canvas shows it: a short glyph near what it constrains, or a dimension with its measure
-	lines and value. Positions are sketch units; `slot` orders annotations that share an anchor so the painter can
-	stack them.
-*/
+  One constraint as the canvas shows it: a short glyph near what it constrains, or a dimension with its measure
+  lines and value. Positions are sketch units; `slot` orders annotations that share an anchor so the painter can
+  stack them.
+ */
 class SketchAnnotation {
   public final constraintId:String;
   public final kind:String;

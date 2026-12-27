@@ -31,7 +31,9 @@ class FasteningsResult {
     return fastenings;
   }
   public function named(name:String):Null<Fastening> {
-    for (fastening in fastenings) if (fastening.name() == name) return fastening;
+    for (fastening in fastenings) {
+      if (fastening.name() == name) return fastening;
+    }
     return null;
   }
 }
@@ -53,7 +55,7 @@ private typedef ThreadCandidate = {
 
 /** Seat mates select the clamped occurrence; semantic named threads select the threaded occurrence. */
 class Fastenings {
-  public static inline var TOLERANCE:Float = 1e-4;
+  public static inline final TOLERANCE:Float = 1e-4;
 
   public static function find(assembly:MachineAssembly, policies:Map<String, FasteningPolicy> = null):FasteningsResult {
     var diagnostics = new Diagnostics(), fastenings:Array<Fastening> = [];
@@ -87,7 +89,9 @@ class Fastenings {
         } else if ((parent is ScrewFastener) && joint.parentConnector == "head") {
           screwId = joint.parent;
           clampedId = joint.child;
-        } else continue;
+        } else {
+          continue;
+        }
         var id = screwId, clamp = clampedId;
         if (id == null || clamp == null) continue;
         if (visited.exists(id)) {
@@ -116,7 +120,9 @@ class Fastenings {
         for (index in 0...clampPart.shape.subshapeCount(CadKit.ShapeKind.Face)) {
           var bore = boreOnAxis(clampPart.shape, index, origin, axis);
           if (bore != null && bore.minimum <= TOLERANCE && bore.maximum > TOLERANCE && inward(clampPart.shape,
-            index)) clearances.push(bore);
+            index)) {
+            clearances.push(bore);
+          }
         }
         if (clearances.length != 1) {
           diagnostics.error("fastening.clearance",
@@ -138,7 +144,9 @@ class Fastenings {
           if (memberThreads == null) continue;
           for (thread in memberThreads) {
             if (!thread.attribute.spec.internal || !coaxial(thread.frame.origin,
-              thread.frame.normal, origin, axis)) continue;
+              thread.frame.normal, origin, axis)) {
+              continue;
+            }
             var first = projection(thread.frame.origin, origin, axis);
             var last = projection(thread.frame.toWorld(new Vector(0, 0, thread.length)), origin, axis);
             var low = Math.min(first, last), high = Math.max(first, last);
@@ -146,8 +154,10 @@ class Fastenings {
             var memberPart = parts.get(member);
             if (memberPart == null) continue;
             var bore = boreOnAxis(memberPart.shape, thread.faceIndex, origin, axis, true);
-            if (bore != null) candidates.push({member: member,
-              thread: thread, minimum: low, maximum: high, bore: bore});
+            if (bore != null) {
+              candidates.push({member: member,
+                thread: thread, minimum: low, maximum: high, bore: bore});
+            }
           }
         }
         candidates.sort((a, b) -> a.bore.minimum
@@ -182,7 +192,9 @@ class Fastenings {
         var intervening = false;
         for (member in memberIds) {
           if (member == id || member == clamp || member == target.member
-            || (components.get(member) is ScrewFastener)) continue;
+            || (components.get(member) is ScrewFastener)) {
+            continue;
+          }
           var other = parts.get(member);
           if (other == null) continue;
           for (index in 0...other.shape.subshapeCount(CadKit.ShapeKind.Face)) {
@@ -211,11 +223,11 @@ class Fastenings {
         }
         if (intervening) continue;
         var engagement = Math.max(0, Math.min(end, target.maximum) - Math.max(start, target.minimum));
-        var policy = policies == null ? null : policies.get(id);
+        var policy = policies?.get(id);
         var targetComponent = components.get(target.member);
         if (targetComponent == null) continue;
-        var diameters = policy != null
-          && policy.minimumDiameters != null ? policy.minimumDiameters : defaultMinimum(targetComponent,
+        var diameters = (policy != null
+          && policy.minimumDiameters != null) ? policy.minimumDiameters : defaultMinimum(targetComponent,
           diagnostics,
           id);
         if (diameters == null) continue;
@@ -244,30 +256,37 @@ class Fastenings {
           valid = false;
         }
         var torqueTarget:Null<Fastening.TighteningTorqueTarget> = null;
-        try torqueTarget = Fastening.copyTorqueTarget(policy == null ? null : policy.torqueTarget)
+        try torqueTarget = Fastening.copyTorqueTarget(policy?.torqueTarget)
         catch (error:Exception) {
           diagnostics.error("fastening.torque-target", id, '$subject: $error');
           valid = false;
         }
-        if (valid && tightening != null) fastenings.push(new Fastening({
-          member: id,
-          faceName: external.attribute.faceName
-        },
-          {member: clamp, faceName: clearance.name},
-          {member: target.member, faceName: target.thread.attribute.faceName},
-          new Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),
-          origin.add(axis.scale(tip)),
-          engagement,
-          minimum,
-          external.attribute.spec,
-          tightening,
-          policy == null ? null : policy.angleWindow,
-          torqueTarget));
+        if (valid && tightening != null) {
+          fastenings.push(new Fastening({
+            member: id,
+            faceName: external.attribute.faceName
+          },
+            {member: clamp, faceName: clearance.name},
+            {member: target.member, faceName: target.thread.attribute.faceName},
+            new Plane(origin.add(axis.scale(target.bore.minimum)), external.frame.xDirection, axis),
+            origin.add(axis.scale(tip)),
+            engagement,
+            minimum,
+            external.attribute.spec,
+            tightening,
+            policy?.angleWindow,
+            torqueTarget));
+        }
       }
-      if (policies != null) for (id in policies.keys()) if (!visited.exists(id))
-        diagnostics.error("fastening.missing-seat",
-        id,
-        'Declared fastening $id has no fixed head seat');
+      if (policies != null) {
+        for (id in policies.keys()) {
+          if (!visited.exists(id)) {
+            diagnostics.error("fastening.missing-seat",
+              id,
+              'Declared fastening $id has no fixed head seat');
+          }
+        }
+      }
       for (part in parts) part.close();
       fastenings = [for (fastening in fastenings) if (!ambiguousSeats.exists(fastening.screw.member)) fastening];
       fastenings.sort((a, b) -> std.Comparison.compare(a.name(), b.name()));
@@ -321,15 +340,16 @@ class Fastenings {
         return null;
       }
       if (kind == CadKit.SurfaceKind.Cone) {
-        radius = 1e300;
+        radius = Math.POSITIVE_INFINITY;
         for (edgeIndex in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
           var edge = face.subshape(CadKit.ShapeKind.Edge, edgeIndex);
           defer edge.close();
           if (edge.curveKind() == CadKit.CurveKind.Circle) radius = Math.min(radius, edge.edgeAxis().get_radius());
         }
-        if (radius == 1e300 || radius
-          <= 0)
+        if (radius == Math.POSITIVE_INFINITY || radius
+          <= 0) {
           throw 'Named conical thread ${shape.elementName(CadKit.ShapeKind.Face, index)} has no circular bore boundary';
+        }
       }
       var extent = Threads.extent(face);
       var first = projection(point.add(direction.scale(extent.minimum)), origin, axis);

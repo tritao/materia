@@ -71,19 +71,21 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       modelId:String,
       modelPath:String,
       expectedDigest:String,
-      ?scoreThreshold:Float = 0.4,
-      ?iouThreshold:Float = 0.5,
-      ?maxRateHz:Float = 0.0,
-      ?threads:Int = 1,
-      ?dynamicWidth:Int = 0,
-      ?dynamicHeight:Int = 0,
+      scoreThreshold:Float = 0.4,
+      iouThreshold:Float = 0.5,
+      maxRateHz:Float = 0.0,
+      threads:Int = 1,
+      dynamicWidth:Int = 0,
+      dynamicHeight:Int = 0,
       ?calibration:CameraModel,
-      ?rectifyInput:Bool = false) {
+      rectifyInput:Bool = false) {
     if (producerId == null || producerId == "" || pipelineId == null
       || pipelineId == "" || sensorId == null || sensorId == "" || modelId == null || modelId == ""
       || modelPath == null || modelPath == "" || !Math.isFinite(scoreThreshold) || scoreThreshold < 0
       || scoreThreshold > 1 || !Math.isFinite(iouThreshold) || iouThreshold < 0 || iouThreshold > 1
-      || !Math.isFinite(maxRateHz) || maxRateHz < 0) throw "Object detector needs IDs, a model, and valid thresholds";
+      || !Math.isFinite(maxRateHz) || maxRateHz < 0) {
+      throw "Object detector needs IDs, a model, and valid thresholds";
+    }
     if (rectifyInput && calibration == null) throw "Rectified detector input requires calibration";
     this.calibration = calibration;
     this.rectification = rectifyInput && calibration != null ? new UndistortMap(calibration) : null;
@@ -92,8 +94,9 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     this.inputSensorId = sensorId;
     this.modelId = modelId;
     if (expectedDigest == null
-      || !HexDigits.matches(expectedDigest, 64))
+      || !HexDigits.matches(expectedDigest, 64)) {
       throw "Object detector needs a SHA-256 model digest";
+    }
     modelDigest = expectedDigest.toLowerCase();
     session = new InferenceSession(modelPath, threads, dynamicWidth, dynamicHeight, modelDigest);
     if (session.inputs.length != 1
@@ -129,7 +132,9 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     var nativeSequence = nextNativeSequence;
     nextNativeSequence = Int64.add(nextNativeSequence, Int64.ofInt(1));
     if (calibration != null && (image.width != calibration.width
-      || image.height != calibration.height)) throw "Detector image does not match calibration dimensions";
+      || image.height != calibration.height)) {
+      throw "Detector image does not match calibration dimensions";
+    }
     var pixels = image.bytes();
     if (rectification != null) {
       var rectified = Bytes.alloc(pixels.length);
@@ -149,9 +154,11 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     var ready = session.poll();
     if (ready == null) return [];
     var index = -1;
-    for (i in 0...submitted.length) if (Int64.compare(submitted[i].nativeSequence, ready.sequence) == 0) {
-      index = i;
-      break;
+    for (i in 0...submitted.length) {
+      if (Int64.compare(submitted[i].nativeSequence, ready.sequence) == 0) {
+        index = i;
+        break;
+      }
     }
     if (index < 0) {
       carriedDrops += Int64.toInt(ready.dropped);
@@ -190,7 +197,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     if (!closed) {
       closed = true;
       session.dispose();
-      if (rectification != null) rectification.dispose();
+      rectification?.dispose();
     }
   }
 
@@ -219,12 +226,14 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       right = Math.max(0, Math.min(camera.width, right));
       top = Math.max(0, Math.min(camera.height, top));
       bottom = Math.max(0, Math.min(camera.height, bottom));
-      if (right > left && bottom > top) result.push(new ImageDetection(box.label,
-        box.score,
-        left,
-        top,
-        right - left,
-        bottom - top));
+      if (right > left && bottom > top) {
+        result.push(new ImageDetection(box.label,
+          box.score,
+          left,
+          top,
+          right - left,
+          bottom - top));
+      }
     }
     return result;
   }
@@ -244,25 +253,31 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
       var classId = Math.round(classValue);
       if (!Math.isFinite(cx)
         || !Math.isFinite(cy) || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(classValue)
-        || Math.abs(classValue - classId) > 0.001 || w <= 0 || h <= 0 || classId < 0) continue;
+        || Math.abs(classValue - classId) > 0.001 || w <= 0 || h <= 0 || classId < 0) {
+        continue;
+      }
       var left = Math.max(0, Math.min(transform.sourceWidth, (cx - w / 2 - transform.padX) / transform.imageScale));
       var top = Math.max(0, Math.min(transform.sourceHeight, (cy - h / 2 - transform.padY) / transform.imageScale));
       var right = Math.max(0, Math.min(transform.sourceWidth, (cx + w / 2 - transform.padX) / transform.imageScale));
       var bottom = Math.max(0, Math.min(transform.sourceHeight, (cy + h / 2 - transform.padY) / transform.imageScale));
-      if (right > left && bottom > top) candidates.push(new ImageDetection('class-$classId',
-        score,
-        left,
-        top,
-        right - left,
-        bottom - top));
+      if (right > left && bottom > top) {
+        candidates.push(new ImageDetection('class-$classId',
+          score,
+          left,
+          top,
+          right - left,
+          bottom - top));
+      }
     }
-    candidates.sort((a, b) -> a.score > b.score ? -1 : a.score < b.score ? 1 : 0);
+    candidates.sort((a, b) -> std.Comparison.compare(b.score, a.score));
     var accepted:Array<ImageDetection> = [];
     for (candidate in candidates) {
       var suppressed = false;
-      for (prior in accepted) if (prior.label == candidate.label && overlap(prior, candidate) > iouThreshold) {
-        suppressed = true;
-        break;
+      for (prior in accepted) {
+        if (prior.label == candidate.label && overlap(prior, candidate) > iouThreshold) {
+          suppressed = true;
+          break;
+        }
       }
       if (!suppressed) accepted.push(candidate);
     }

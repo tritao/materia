@@ -24,11 +24,15 @@ class PressBendToolSeparation {
     ];
     var lowY = Math.POSITIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
     var lowZ = Math.POSITIVE_INFINITY, highZ = Math.NEGATIVE_INFINITY;
-    for (loop in tool.section.loops()) for (segment in loop) for (p in segment.extrema()) {
-      lowY = Math.min(lowY, p.x);
-      highY = Math.max(highY, p.x);
-      lowZ = Math.min(lowZ, p.y);
-      highZ = Math.max(highZ, p.y);
+    for (loop in tool.section.loops()) {
+      for (segment in loop) {
+        for (p in segment.extrema()) {
+          lowY = Math.min(lowY, p.x);
+          highY = Math.max(highY, p.x);
+          lowZ = Math.min(lowZ, p.y);
+          highZ = Math.max(highZ, p.y);
+        }
+      }
     }
     var middle = (lowY + highY) / 2;
     for (interval in [[lowY, middle], [middle, highY]]) {
@@ -56,19 +60,21 @@ class PressBendToolSeparation {
   }
   static function project(section:WallOutline, axis:Vector):Array<Float> {
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-    for (loop in section.loops()) for (segment in loop) {
-      var points = [segment.start, segment.end];
-      if (!segment.isLine()) {
-        var center = segment.arcCenter(), angle = Math.atan2(axis.z, axis.y);
-        for (a in [angle, angle + Math.PI]) {
-          var point = new Vec2(center.x + segment.radius * Math.cos(a), center.y + segment.radius * Math.sin(a));
-          if (segment.fractionAt(point) <= 1 + 1e-12) points.push(point);
+    for (loop in section.loops()) {
+      for (segment in loop) {
+        var points = [segment.start, segment.end];
+        if (!segment.isLine()) {
+          var center = segment.arcCenter(), angle = Math.atan2(axis.z, axis.y);
+          for (a in [angle, angle + Math.PI]) {
+            var point = new Vec2(center.x + segment.radius * Math.cos(a), center.y + segment.radius * Math.sin(a));
+            if (segment.fractionAt(point) <= 1 + 1e-12) points.push(point);
+          }
         }
-      }
-      for (point in points) {
-        var value = axis.y * point.x + axis.z * point.y;
-        low = Math.min(low, value);
-        high = Math.max(high, value);
+        for (point in points) {
+          var value = axis.y * point.x + axis.z * point.y;
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
       }
     }
     return [low, high];

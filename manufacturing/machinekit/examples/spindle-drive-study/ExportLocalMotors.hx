@@ -52,9 +52,12 @@ class ExportLocalMotors {
       // Compare values rather than object-field serialization order.
       if (!std.fs.Files.metadata(path).isOk() || materia.project.CanonicalJson
         .write(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap()))
-        != materia.project.CanonicalJson.write(cadkit.parametric.DocumentCodec.parseJson(text)))
+        != materia.project.CanonicalJson.write(cadkit.parametric.DocumentCodec.parseJson(text))) {
         throw "Local motor snapshot is stale; regenerate it from MachineKit";
-    } else std.fs.Files.writeText(path, text).unwrap();
+      }
+    } else {
+      std.fs.Files.writeText(path, text).unwrap();
+    }
     println('Exported ${rows.length} local motor models and BT30 reference');
   }
 }

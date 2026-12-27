@@ -75,9 +75,10 @@ class TendingElectricGripperPhysicsChecks {
     for (_ in 0...2000) {
       harness.step();
       if (_ == 0 && Math.abs(harness.simulation.jointSample(0,
-        2).get_position() + 0.025) > 0.0001) throw "Passive follower was not seeded open";
-      var bilateral = grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue)
-        >= 0;
+        2).get_position() + 0.025) > 0.0001) {
+        throw "Passive follower was not seeded open";
+      }
+      var bilateral = grip.grippedObjects(harness.simulation.robotContacts(runtime)).contains(stock.handle.rawValue);
       if (bilateral && !grip.commandComplete()) earlyContact = true;
       if (bilateral && grip.commandComplete()) {
         confirmed = true;
@@ -107,11 +108,13 @@ class TendingElectricGripperPhysicsChecks {
     var afterHold = harness.simulation.objectPose(stock);
     var dx = afterHold.x - heldPose.x, dy = afterHold.y - heldPose.y, dz = afterHold.z - heldPose.z;
     var holdDrift = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (holdDrift > 0.00001) throw "Frictional hold creeps under gravity: "
-      + holdDrift + " m; wrist=" + harness.simulation.jointSample(0,
-      0).get_position();
-    if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue)
-      < 0) throw "Stop lost bilateral grasp";
+    if (holdDrift > 0.00001) {
+      throw "Frictional hold creeps under gravity: "
+        + holdDrift + " m; wrist=" + harness.simulation.jointSample(0,
+        0).get_position();
+    }
+    if (!grip.grippedObjects(harness.simulation.robotContacts(runtime)).contains(stock.handle.rawValue))
+      throw "Stop lost bilateral grasp";
     var initialWrist = harness.simulation.linkPose(0, 1).rotation;
     var initialRelative = new Quat(initialWrist[0],
       initialWrist[1], initialWrist[2], initialWrist[3]).conjugate().multiply(new Quat(afterHold.qx,
@@ -126,7 +129,7 @@ class TendingElectricGripperPhysicsChecks {
         -(0.2 + 0.1944) * 9.81 * 0.03 * Math.sin(angle))],
         1000 + i);
       harness.step();
-      if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue) < 0) {
+      if (!grip.grippedObjects(harness.simulation.robotContacts(runtime)).contains(stock.handle.rawValue)) {
         println(materia.project.CanonicalJson.write({
           tick: i,
           wrist: harness.simulation.jointSample(0, 0).get_position(),
@@ -165,7 +168,9 @@ class TendingElectricGripperPhysicsChecks {
     }
     if (!released) throw "Physical release was not confirmed";
     if (runtime.snapshot().safety
-      == RobotKitRuntimeConstants.RK_SAFETY_FAULT) throw "Gripper physics runtime faulted";
+      == RobotKitRuntimeConstants.RK_SAFETY_FAULT) {
+      throw "Gripper physics runtime faulted";
+    }
     release.dispose();
     grip.dispose();
     var releasedPosition = release.opening();
@@ -184,7 +189,9 @@ class TendingElectricGripperPhysicsChecks {
     for (_ in 0...500) {
       harness.step();
       if (empty.grippedObjects(harness.simulation.robotContacts(runtime)).length
-        != 0) throw "Empty close falsely confirmed a grasp";
+        != 0) {
+        throw "Empty close falsely confirmed a grasp";
+      }
     }
     empty.dispose();
     var result = {

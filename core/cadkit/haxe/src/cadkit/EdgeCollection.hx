@@ -1,7 +1,5 @@
 package cadkit;
 
-import cadkit.EdgeQuery;
-
 /** Lazy indexed edges; no native edge handles are allocated until at(). */
 class EdgeCollection {
   private final owner:Shape;
@@ -18,7 +16,7 @@ class EdgeCollection {
     return new Edge(owner.subshape(CadKit.ShapeKind.Edge, index));
   }
 
-  public function first(predicate:Edge->Bool):Null<Edge> {
+  public function first(predicate:(Edge) -> Bool):Null<Edge> {
     for (index in 0...count()) {
       var value = at(index), found = false;
       defer {

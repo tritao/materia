@@ -1,6 +1,5 @@
 package cadkit.parametric;
 
-
 import cadkit.Shape;
 import materia.project.FileAccess;
 import std.text.StringBuilder;
@@ -13,14 +12,14 @@ import std.text.StringBuilder;
  */
 class PinnedAssets {
   @:processWide("where the host keeps its libraries, one function replaced whole")
-  static var resolver:Null<String->String->String> = null;
+  static var resolver:Null<(String, String) -> String> = null;
   @:processWide("shapes of files named by their digest, under lock and handed out as copies")
   static final loaded:Map<String, Shape> = new Map();
   @:processWide("guards loaded")
   static final lock = new std.thread.Mutex();
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
-  public static function setResolver(resolve:String->String->String):Void resolver = resolve;
+  public static function setResolver(resolve:(String, String) -> String):Void resolver = resolve;
 
   /** The file of `sha256` in `library`. */
   public static function path(library:String, sha256:String):String {

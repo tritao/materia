@@ -27,20 +27,20 @@ class HandlePart implements Skill {
   public final holdThreshold:Float;
 
   final localization:Localization;
-  final contact:Void->Vec3;
-  final orientation:Null<Void->Quat>;
-  final approach:Null<Void->Vec3>;
+  final contact:() -> Vec3;
+  final orientation:Null<() -> Quat>;
+  final approach:Null<() -> Vec3>;
   final lifecycle = new SkillLifecycle();
   /** The pick finished its motion but the tool never confirmed holding the part. */
   public private(set) var missedGrasp:Bool = false;
 
   public static function pick(runner:HandlingRunner,
       localization:Localization,
-      grasp:Void->Vec3,
+      grasp:() -> Vec3,
       ?graspSensor:String,
       holdThreshold:Float = 40.0,
-      ?orientation:Void->Quat,
-      ?approach:Void->Vec3):HandlePart return new HandlePart(runner,
+      ?orientation:() -> Quat,
+      ?approach:() -> Vec3):HandlePart return new HandlePart(runner,
     localization,
     grasp,
     true,
@@ -51,11 +51,11 @@ class HandlePart implements Skill {
 
   public static function place(runner:HandlingRunner,
       localization:Localization,
-      contact:Void->Vec3,
+      contact:() -> Vec3,
       ?graspSensor:String,
       holdThreshold:Float = 40.0,
-      ?orientation:Void->Quat,
-      ?approach:Void->Vec3):HandlePart return new HandlePart(runner,
+      ?orientation:() -> Quat,
+      ?approach:() -> Vec3):HandlePart return new HandlePart(runner,
     localization,
     contact,
     false,
@@ -66,14 +66,16 @@ class HandlePart implements Skill {
 
   public function new(runner:HandlingRunner,
       localization:Localization,
-      contact:Void->Vec3,
+      contact:() -> Vec3,
       hold:Bool,
       ?graspSensor:String,
       holdThreshold:Float = 40.0,
-      ?orientation:Void->Quat,
-      ?approach:Void->Vec3) {
+      ?orientation:() -> Quat,
+      ?approach:() -> Vec3) {
     if (runner == null || localization == null || contact == null || !(holdThreshold
-      > 0)) throw "HandlePart needs a runner, localization, contact point and a positive hold threshold";
+      > 0)) {
+      throw "HandlePart needs a runner, localization, contact point and a positive hold threshold";
+    }
     this.runner = runner;
     this.localization = localization;
     this.contact = contact;
@@ -110,7 +112,9 @@ class HandlePart implements Skill {
       if (failure != null) fail(failure);
       else if (runner.completed()) {
         var sensed = holding(snapshot);
-        if (sensed == null || sensed == hold) lifecycle.succeed(hold ? "part picked" : "part placed");
+        if (sensed == null || sensed == hold) {
+          lifecycle.succeed(hold ? "part picked" : "part placed");
+        }
         else {
           missedGrasp = hold;
           lifecycle.fail(hold ? "the tool did not confirm a grasp" : "the tool still reports a grasp");

@@ -26,8 +26,8 @@ class WallHead {
     function signature(path:Array<ProfilePoint>):String
       return [for (p in path)(p.u - path[0].u) + "," + (p.z - level.elevation)].join("/");
     key = wall.vertical + ":" + level.clearHeight + ":"
-      + (local != null ? local.key(left, south, level.elevation) : signature(x) + ":" + signature(y));
-    volume = local != null ? local.volumeAbove(base) : integrate(x, y);
+      + (local?.key(left, south, level.elevation) ?? signature(x) + ":" + signature(y));
+    volume = local?.volumeAbove(base) ?? integrate(x, y);
   }
 
   static function maximum(path:Array<ProfilePoint>):Float {
@@ -46,7 +46,9 @@ class WallHead {
 
   internal static function trim(path:Array<ProfilePoint>, start:Float, end:Float):Array<ProfilePoint> {
     final result:Array<ProfilePoint> = [{u: start, z: height(path, start)}];
-    for (p in path) if (p.u > start && p.u < end) result.push(p);
+    for (p in path) {
+      if (p.u > start && p.u < end) result.push(p);
+    }
     result.push({u: end, z: height(path, end)});
     return result;
   }
@@ -89,7 +91,11 @@ class WallHead {
 
   function integrate(x:Array<ProfilePoint>, y:Array<ProfilePoint>):Float {
     final breaks = [base];
-    for (path in [x, y]) for (p in path) if (p.z > base) breaks.push(p.z);
+    for (path in [x, y]) {
+      for (p in path) {
+        if (p.z > base) breaks.push(p.z);
+      }
+    }
     breaks.sort((a, b) -> std.Comparison.compare(a, b));
     var total = 0.0;
     for (i in 1...breaks.length) {

@@ -1,10 +1,10 @@
 package cadkit.sketch.edit;
 
 /**
-	Where a tool's point lands and why: on an existing point, on a line's midpoint,
-	on a curve, in line with another point, on the grid, or nowhere in particular. Snapping alone changes nothing in
-	the sketch; the tool turns the snap into constraints when it commits.
-*/
+  Where a tool's point lands and why: on an existing point, on a line's midpoint,
+  on a curve, in line with another point, on the grid, or nowhere in particular. Snapping alone changes nothing in
+  the sketch; the tool turns the snap into constraints when it commits.
+ */
 class SketchSnap {
   /** "point", "midpoint", "curve", "align", "grid" or "free". */
   public final kind:String;
@@ -23,7 +23,7 @@ class SketchSnap {
     this.y = y;
     this.pointId = pointId;
     this.entityId = entityId;
-    this.guides = guides == null ? [] : guides;
+    this.guides = guides ?? [];
   }
 
   /** The glyph or hint to show next to the cursor. */

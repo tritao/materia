@@ -25,9 +25,9 @@ class HobberAndSketchJourney {
   /** Here the 3D view has no room for the scenarios side by side. */
   static final NARROWEST = [700.0, 720.0];
   static final SCENARIOS = ["Idle / doors", "Cutting", "Load / cut / unload"];
-  static inline var LOCKED = "Locked until the open dialog or file operation finishes";
-  static inline var REACH = "distance Reach";
-  static inline var CREATE_FLANGE = "Create edge flange";
+  static inline final LOCKED = "Locked until the open dialog or file operation finishes";
+  static inline final REACH = "distance Reach";
+  static inline final CREATE_FLANGE = "Create edge flange";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -132,8 +132,10 @@ class HobberAndSketchJourney {
   }
 
   function checkScenario(chosen:String, message:String):Void {
-    for (name in SCENARIOS) check(editor.isOn("Scenario: " + name, AccessibilityRole.Button) == (name == chosen),
-      '$message: "$name" is ' + (name == chosen ? "marked" : "not marked"));
+    for (name in SCENARIOS) {
+      check(editor.isOn("Scenario: " + name, AccessibilityRole.Button) == (name == chosen),
+        '$message: "$name" is ' + (name == chosen ? "marked" : "not marked"));
+    }
   }
 
   /** Six cutting axes and a door of plain blocks, with what the scenarios need: a guard, a blank and its handling. */
@@ -227,11 +229,11 @@ class HobberAndSketchJourney {
   function refuseConstraints():Void {
     everywhere("sketch", UsabilitySuite.SKETCH_PANEL_REPEATS);
     press("Parallel");
-    check(hints().indexOf("Select something to constrain") >= 0,
+    check(hints().contains("Select something to constrain"),
       "the drawing says that nothing is selected, got " + hints().join(" | "));
     editor.clickSketch(-28.0, -20.0);
     press("Parallel");
-    check(hints().indexOf("Select two or more lines to make parallel") >= 0,
+    check(hints().contains("Select two or more lines to make parallel"),
       "the drawing says what Parallel needs, got " + hints().join(" | "));
     everywhere("constraint refused", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
@@ -249,19 +251,19 @@ class HobberAndSketchJourney {
     editor.clickNode(editor.reveal(row, AccessibilityRole.Button));
     editor.replaceText(REACH, "-3");
     editor.pressKey(UiKey.Enter);
-    check(hints().length > 0 && editor.sketchConstraints().indexOf(row) >= 0,
+    check(hints().length > 0 && editor.sketchConstraints().contains(row),
       "a length below nothing is refused and changes nothing");
     everywhere("dimension refused", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
     editor.replaceText(REACH, "75");
     editor.pressKey(UiKey.Escape);
-    check(editor.sketching() && editor.sketchConstraints().indexOf(row) >= 0,
+    check(editor.sketching() && editor.sketchConstraints().contains(row),
       "Escape leaves the length as it was, and keeps the sketch");
     if (editor.find(REACH, AccessibilityRole.TextField) == null)
       editor.clickNode(editor.reveal(row, AccessibilityRole.Button));
     editor.replaceText(REACH, "75");
     editor.pressKey(UiKey.Enter);
-    check(editor.sketchConstraints().indexOf("Reach · distance = 75") >= 0,
+    check(editor.sketchConstraints().contains("Reach · distance = 75"),
       "Enter takes the length, got " + editor.sketchConstraints().join(" | "));
     everywhere("dimension edited", UsabilitySuite.SKETCH_PANEL_REPEATS);
   }

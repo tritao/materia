@@ -39,11 +39,17 @@ class ProcessRecipe {
       || standoff < 0.0 || orientationPolicy == null || !Math.isFinite(passSpacing) || passSpacing <= 0.0
       || !Math.isFinite(quantityPerDistance) || quantityPerDistance <= 0.0 || !Math.isFinite(triggerLeadSeconds)
       || triggerLeadSeconds < 0.0 || !Math.isFinite(recoveryBackoff) || recoveryBackoff < 0.0 || feedChangePolicy
-      == null) throw "Process recipe needs finite positive speed, spacing, quantity and valid policy";
+      == null) {
+      throw "Process recipe needs finite positive speed, spacing, quantity and valid policy";
+    }
     if (approachSpeed != null && !(approachSpeed > 0.0
-      && Math.isFinite(approachSpeed))) throw "Process recipe approach speed must be finite and positive";
+      && Math.isFinite(approachSpeed))) {
+      throw "Process recipe approach speed must be finite and positive";
+    }
     if (prepareTimeout != null && !(prepareTimeout > 0.0
-      && Math.isFinite(prepareTimeout))) throw "Process recipe prepare timeout must be finite and positive";
+      && Math.isFinite(prepareTimeout))) {
+      throw "Process recipe prepare timeout must be finite and positive";
+    }
     this.prepareTimeout = prepareTimeout;
     this.engagement = engagement;
     this.approachSpeed = approachSpeed;
@@ -61,7 +67,9 @@ class ProcessRecipe {
 
   public function rateForSpeed(speed:Float):Float {
     if (!Math.isFinite(speed)
-      || speed < minSpeed || speed > maxSpeed) throw 'Process speed $speed lies outside [$minSpeed, $maxSpeed]';
+      || speed < minSpeed || speed > maxSpeed) {
+      throw 'Process speed $speed lies outside [$minSpeed, $maxSpeed]';
+    }
     return quantityPerDistance * speed;
   }
 }

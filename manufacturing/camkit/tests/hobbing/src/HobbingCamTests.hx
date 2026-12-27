@@ -15,7 +15,7 @@ class HobbingCamTests {
   }
   static function near(a:Float,
       b:Float, tol:Float, label:String):Void check(Math.abs(a - b) <= tol, '$label: $a vs $b');
-  static function rejects(f:Void->Void, text:String):Void {
+  static function rejects(f:() -> Void, text:String):Void {
     var error = "";
     try {
       f();
@@ -51,12 +51,14 @@ class HobbingCamTests {
       var boundY = Math.sqrt(Math.max(0, radius * radius - (D - w) * (D - w))),
         boundV = Math.sqrt(Math.max(0,
           R * R - w * w));
-      for (y in [-boundY, boundY]) for (v in [-boundV, boundV]) {
-        var S = (-y - v * Math.sin(a)) / Math.cos(a), z = S * Math.sin(a) - v * Math.cos(a);
-        check(Math.abs(z) <= pass.engagement.overrun + 1e-8, "entry/exit cover cylinder engagement");
-        check(Math.abs(S) <= pass.engagement.axialHalfSpan + 1e-8, "finite hob covers active axial span");
-        observedZ = Math.max(observedZ, Math.abs(z));
-        observedS = Math.max(observedS, Math.abs(S));
+      for (y in [-boundY, boundY]) {
+        for (v in [-boundV, boundV]) {
+          var S = (-y - v * Math.sin(a)) / Math.cos(a), z = S * Math.sin(a) - v * Math.cos(a);
+          check(Math.abs(z) <= pass.engagement.overrun + 1e-8, "entry/exit cover cylinder engagement");
+          check(Math.abs(S) <= pass.engagement.axialHalfSpan + 1e-8, "finite hob covers active axial span");
+          observedZ = Math.max(observedZ, Math.abs(z));
+          observedS = Math.max(observedS, Math.abs(S));
+        }
       }
     }
     near(observedZ, pass.engagement.overrun, 0.001, "overrun bound is tight, not an arbitrary allowance");
@@ -142,26 +144,30 @@ class HobbingCamTests {
       gearJointIds = ["X", "Y", "Z", "swivel/A", "spindle/B", "table/C"],
       gearFollowers = ["table/C"]
     };
-    for (id in ["spindle/B", "table/C"]) binding.gearEncoders.set(id,
-      {latencyNs: 1000000, quantum: 2 * Math.PI / 8388608, loopHz: 4000});
+    for (id in ["spindle/B", "table/C"]) {
+      binding.gearEncoders.set(id,
+        {latencyNs: 1000000, quantum: 2 * Math.PI / 8388608, loopHz: 4000});
+    }
     var lowered = new ToolpathLowering(binding).lower(job.program.ops), program = lowered.program;
     if (program == null) throw "missing lowered hobbing program";
     var feedFound = false, infeedFound = false, tiltFound = false, gearFound = false, stopFound = false;
-    for (op in program.ops) switch op {
-      case FollowPath(path, _, feed, _):
-        if (Math.abs(feed - 0.0005) < 1e-12) infeedFound = true;
-        if (Math.abs(feed - job.axialFeed / 1000) < 1e-10) {
-          feedFound = true;
-          near(path.length(), (pass.zEnd - pass.zStart) / 1000, 1e-10, "feed path covers derived overrun");
-        }
-      case MoveJ(JointPosition(3, position), _, _):
-        tiltFound = true;
-        near(position, -hob.leadAngle, 1e-12, "swivel lead tilt in radians");
-      case SetOutput("motion.gear/5", Process("gear.engage", _)):
-        gearFound = true;
-      case WaitInput("hob.stopped", _, _):
-        stopFound = true;
-      case _:
+    for (op in program.ops) {
+      switch op {
+        case FollowPath(path, _, feed, _):
+          if (Math.abs(feed - 0.0005) < 1e-12) infeedFound = true;
+          if (Math.abs(feed - job.axialFeed / 1000) < 1e-10) {
+            feedFound = true;
+            near(path.length(), (pass.zEnd - pass.zStart) / 1000, 1e-10, "feed path covers derived overrun");
+          }
+        case MoveJ(JointPosition(3, position), _, _):
+          tiltFound = true;
+          near(position, -hob.leadAngle, 1e-12, "swivel lead tilt in radians");
+        case SetOutput("motion.gear/5", Process("gear.engage", _)):
+          gearFound = true;
+        case WaitInput("hob.stopped", _, _):
+          stopFound = true;
+        case _:
+      }
     }
     check(feedFound && infeedFound && tiltFound && gearFound && stopFound,
       "CAM lowers to motion, gearbox and measured spindle barriers");
@@ -199,21 +205,24 @@ class HobbingCamTests {
     var cuttingOpIndex = -1, cuttingChunks = 0, cuttingSeconds = 0.0, cuttingFinalEndsAtRest = false;
     {
       defer compiled.dispose();
-      for (block in compiled.blocks) for (i in 0...block.plans.length) {
-        var plan = block.plans[i];
-        var opIndex = block.opIndices[i];
-        switch program.ops[opIndex] {
-          case FollowPath(_, _, feed, _) if (Math.abs(feed - job.axialFeed / 1000) < 1e-10):
-            if (cuttingOpIndex < 0) cuttingOpIndex = opIndex;
-            else check(opIndex == cuttingOpIndex, "all cutting chunks belong to one lowered cutting stroke");
-            if (cuttingChunks > 0) check(!cuttingFinalEndsAtRest, "intermediate cutting chunks publish as continuing");
-            cuttingChunks++;
-            cuttingSeconds += plan.durationSeconds;
-            cuttingFinalEndsAtRest = plan.endsAtRest;
-            var q = plan.evaluate(plan.durationSeconds).positions;
-            near(q[3], -hob.leadAngle, 1e-9, "planned cut retains absolute tilt");
-            near(q[5], pass.tablePhase, 1e-9, "planned cut retains additive table phase");
-          case _:
+      for (block in compiled.blocks) {
+        for (i in 0...block.plans.length) {
+          var plan = block.plans[i];
+          var opIndex = block.opIndices[i];
+          switch program.ops[opIndex] {
+            case FollowPath(_, _, feed, _) if (Math.abs(feed - job.axialFeed / 1000) < 1e-10):
+              if (cuttingOpIndex < 0) cuttingOpIndex = opIndex;
+              else check(opIndex == cuttingOpIndex, "all cutting chunks belong to one lowered cutting stroke");
+              if (cuttingChunks > 0)
+                check(!cuttingFinalEndsAtRest, "intermediate cutting chunks publish as continuing");
+              cuttingChunks++;
+              cuttingSeconds += plan.durationSeconds;
+              cuttingFinalEndsAtRest = plan.endsAtRest;
+              var q = plan.evaluate(plan.durationSeconds).positions;
+              near(q[3], -hob.leadAngle, 1e-9, "planned cut retains absolute tilt");
+              near(q[5], pass.tablePhase, 1e-9, "planned cut retains additive table phase");
+            case _:
+          }
         }
       }
       check(cuttingChunks >= 1, "at least one compiled cutting chunk");
@@ -222,12 +231,14 @@ class HobbingCamTests {
         "complete lowered cut plans to nominal work-revolution time");
     }
     var crownError = 0.0;
-    for (op in crowned.program.ops) switch op {
-      case Move(Cut, Line(start, end), _, _, _) if (Math.abs(start.z - end.z) > 1e-15):
-        var z = (start.z + end.z) * 500;
-        var baseX = start.x * 1000 - crowned.crownAt(start.z * 1000);
-        crownError = Math.max(crownError, Math.abs((start.x + end.x) * 500 - baseX - crowned.crownAt(z)));
-      case _:
+    for (op in crowned.program.ops) {
+      switch op {
+        case Move(Cut, Line(start, end), _, _, _) if (Math.abs(start.z - end.z) > 1e-15):
+          var z = (start.z + end.z) * 500;
+          var baseX = start.x * 1000 - crowned.crownAt(start.z * 1000);
+          crownError = Math.max(crownError, Math.abs((start.x + end.x) * 500 - baseX - crowned.crownAt(z)));
+        case _:
+      }
     }
     check(crownError <= multi.crownChordTolerance / 2 + 1e-9, "crown chords leave half tolerance for blending");
     var wrong = new MachineBinding("work", "X", "Y", "Z", 0.02, new ToolpathChannels(""));

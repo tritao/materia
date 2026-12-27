@@ -1,22 +1,23 @@
 package cadkit.sketch;
 
 /**
-	Curvature of the solved curves, and the comb that shows it: along each curve, a tooth at every sample, pointing away from
-	the centre of curvature and as long as the curvature times a scale, so a flat stretch has no teeth and a tight bend has long ones. Curvature is signed:
-	positive when the curve turns counterclockwise as it is walked from its start to its end.
-*/
+  Curvature of the solved curves, and the comb that shows it: along each curve, a tooth at every sample, pointing away from
+  the centre of curvature and as long as the curvature times a scale, so a flat stretch has no teeth and a tight bend has long ones. Curvature is signed:
+  positive when the curve turns counterclockwise as it is walked from its start to its end.
+ */
 class SketchCurvature {
   /** The combs of every curved entity (circles, arcs, ellipses, elliptic arcs and splines; lines have none), `samples` teeth each. */
   public static function combs(sketch:ConstrainedSketch, solved:SolvedSketch, scale:Float,
       samples:Int = 64):Array<CurvatureComb> {
     var result:Array<CurvatureComb> = [];
-    for (entity in sketch.viewEntities())
+    for (entity in sketch.viewEntities()) {
       if (entity.kind != "line")
         result.push(comb(sketch, solved, entity, scale, samples));
+    }
     return result;
   }
 
-  public static function comb(sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, scale:Float,
+  public static function comb(_sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, scale:Float,
       samples:Int = 64):CurvatureComb {
     var points:Array<Float> = [], kappas:Array<Float> = [], teeth:Array<Float> = [];
     var curve = new CurveFrame(entity, solved);
@@ -38,7 +39,7 @@ class SketchCurvature {
   }
 
   /** The signed curvature of an entity at t, 0 to 1 along it. */
-  public static function at(sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, t:Float):Float
+  public static function at(_sketch:ConstrainedSketch, solved:SolvedSketch, entity:SketchEntity, t:Float):Float
     return new CurveFrame(entity, solved).at(t)[4];
 }
 

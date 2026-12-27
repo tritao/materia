@@ -26,7 +26,7 @@ class FollowPath implements Skill {
     this.navigation = navigation;
     this.path = path;
     this.goal = goal;
-    this.speedLimits = speedLimits == null ? null : speedLimits.copy();
+    this.speedLimits = speedLimits?.copy();
   }
 
   public function start():Void {

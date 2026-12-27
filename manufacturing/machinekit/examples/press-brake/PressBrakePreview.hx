@@ -64,12 +64,18 @@ class PressBrakePreview {
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
-    for (entry in press.components()) if ((entry.component is machinekit.motion.MotorDriver)) {
-      for (id in ["depth", "gaugeX", "gaugeR"]) if (entry.id == id + "-driver")
-        drivers.set(prefix + id + "-drive", cast(entry.component, machinekit.motion.MotorDriver));
+    for (entry in press.components()) {
+      if ((entry.component is machinekit.motion.MotorDriver)) {
+        for (id in ["depth", "gaugeX", "gaugeR"]) {
+          if (entry.id == id + "-driver")
+            drivers.set(prefix + id + "-drive", cast(entry.component, machinekit.motion.MotorDriver));
+        }
+      }
     }
     var axes = [prefix + "depth", prefix + "X"];
-    for (joint in model.joints) if (joint.id == prefix + "R") axes.push(prefix + "R");
+    for (joint in model.joints) {
+      if (joint.id == prefix + "R") axes.push(prefix + "R");
+    }
     cadbridge.ServoJerkAssumptions.apply(definition, model, drivers, axes, 0.1, physical.metresPerUnit,
       "press backgauge/depth commissioning; configuration-invariant Cartesian load");
   }

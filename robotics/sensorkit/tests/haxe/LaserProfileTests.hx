@@ -32,39 +32,67 @@ class LaserProfileTests {
       check(along > previous, "Profile is ordered across the calibrated sheet");
       previous = along;
     }
-    for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
-      normalized(column < c.width / 2 ? 0.2 : 0.5));
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        depth.setFloat((row * c.width + column) * 4,
+          normalized(column < c.width / 2 ? 0.2 : 0.5));
+      }
+    }
     var discontinuity = profiler.observe(depth, "camera", 8, 2, 2.02, "simulation");
     check(discontinuity.points.length == c.width, "Both visible surfaces retain their sheet samples");
-    for (point in discontinuity.points) check(Math.abs(point.x - 0.2) < 1e-6 || Math.abs(point.x - 0.5) < 1e-6,
-      "Occlusion gap creates no invented intermediate surface");
-    for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
-      normalized(row < c.height / 2 ? 0.2 : 0.204));
+    for (point in discontinuity.points) {
+      check(Math.abs(point.x - 0.2) < 1e-6 || Math.abs(point.x - 0.5) < 1e-6,
+        "Occlusion gap creates no invented intermediate surface");
+    }
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        depth.setFloat((row * c.width + column) * 4,
+          normalized(row < c.height / 2 ? 0.2 : 0.204));
+      }
+    }
     var smallGap = profiler.observe(depth, "camera", 9, 3, 3.02, "simulation");
     check(smallGap.points.length >= c.width, "A sheet at a small depth boundary retains measured surface support");
-    for (point in smallGap.points) check(Math.abs(point.x - 0.2) < 1e-6 || Math.abs(point.x - 0.204) < 1e-6,
-      "A depth gap smaller than the step limit cannot invent an intermediate face");
-    for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
-      row < c.height / 2 ? normalized(0.2) : 1);
+    for (point in smallGap.points) {
+      check(Math.abs(point.x - 0.2) < 1e-6 || Math.abs(point.x - 0.204) < 1e-6,
+        "A depth gap smaller than the step limit cannot invent an intermediate face");
+    }
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        depth.setFloat((row * c.width + column) * 4,
+          row < c.height / 2 ? normalized(0.2) : 1);
+      }
+    }
     var silhouette = profiler.observe(depth, "camera", 10, 4, 4.02, "simulation");
     check(silhouette.points.length == c.width,
       "A silhouette retains its one-sided measured surface at the sheet boundary");
-    for (point in silhouette.points) check(Math.abs(point.x - 0.2) < 1e-6,
-      "Silhouette reconstruction stays on its measured face");
-    for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
-      normalized(row == (c.height / 2).toInt() - 1 ? 0.2 : 0.204));
+    for (point in silhouette.points) {
+      check(Math.abs(point.x - 0.2) < 1e-6,
+        "Silhouette reconstruction stays on its measured face");
+    }
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        depth.setFloat((row * c.width + column) * 4,
+          normalized(row == (c.height / 2).toInt() - 1 ? 0.2 : 0.204));
+      }
+    }
     var thin = profiler.observe(depth, "camera", 11, 5, 5.02, "simulation");
     check(thin.points.length > 0, "A thin depth island retains the independently supported background stripe");
-    for (point in thin.points) check(Math.abs(point.x - 0.204) < 1e-6,
-      "An unsupported one-pixel island cannot manufacture a tilted surface patch");
-    for (row in 0...c.height) for (column in 0...c.width) {
-      var offset = (row + 0.5) / c.height - 0.5;
-      depth.setFloat((row * c.width + column) * 4, normalized(0.2 + 0.01 * offset * offset));
+    for (point in thin.points) {
+      check(Math.abs(point.x - 0.204) < 1e-6,
+        "An unsupported one-pixel island cannot manufacture a tilted surface patch");
+    }
+    for (row in 0...c.height) {
+      for (column in 0...c.width) {
+        var offset = (row + 0.5) / c.height - 0.5;
+        depth.setFloat((row * c.width + column) * 4, normalized(0.2 + 0.01 * offset * offset));
+      }
     }
     var curved = profiler.observe(depth, "camera", 12, 6, 6.02, "simulation");
     check(curved.points.length == c.width, "Smoothly changing surface tangents retain a measured stripe");
-    for (point in curved.points) check(Math.abs(point.x - 0.2) < 0.000005,
-      "Supported curved patches retain bounded sub-pixel reconstruction error");
+    for (point in curved.points) {
+      check(Math.abs(point.x - 0.2) < 0.000005,
+        "Supported curved patches retain bounded sub-pixel reconstruction error");
+    }
     for (index in 0...c.width * c.height) depth.setFloat(index * 4, normalized(0.2));
     var grazing = new LaserCalibration(c.width, c.height, c.fovY, c.nearMeters, c.farMeters,
       new LaserPoint(Math.cos(0.01), 0, Math.sin(0.01)), 0.2 * Math.cos(0.01), c.axis, c.maxSurfaceStepMeters);

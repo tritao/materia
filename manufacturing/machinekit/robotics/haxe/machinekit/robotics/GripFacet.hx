@@ -69,7 +69,9 @@ class GripFacet implements ComponentFacet {
       || !(fingerPadTorsionalFrictionMm > 0)
       || !Math.isFinite(minimumPartWidthMm + nominalPartWidthMm + maximumPartWidthMm
       + fingerLengthMm + fingerPadFrictionCoefficient
-      + fingerPadTorsionalFrictionMm)) throw "Gripper needs a grasp sensor and contact frame";
+      + fingerPadTorsionalFrictionMm)) {
+      throw "Gripper needs a grasp sensor and contact frame";
+    }
     component.connector(contactConnector);
   }
 
@@ -79,7 +81,9 @@ class GripFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<GripFacet> {
-    for (facet in component.facets()) if (facet is GripFacet) return facet;
+    for (facet in component.facets()) {
+      if (facet is GripFacet) return facet;
+    }
     return null;
   }
 }

@@ -18,16 +18,17 @@ class InsertStageTests {
     if (!ok) throw message;
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
-    check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
+    check(error.contains(expected), 'Expected "$expected", got "$error"');
   }
   public static function main():Void run();
 
   static function postCure():Void {
-    var insert = new CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(materia.casting.InsertMaterial
-      .C45Bright).setToken("body",
+    var insert =
+      new CastInsert(CastInsert.precastHoles(CastInsert.manufacturedValues(materia.casting.InsertMaterial.C45Bright)
+      .setToken("body",
       InsertBodyCodec.encode(Primitive(Cylinder(12, 12)))),
       InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating()),
       12)).setToken("role",
@@ -119,8 +120,8 @@ class InsertStageTests {
     check(materia.tooling.ToolingCodec.inputFingerprint(decoded) != fingerprint,
       "receiver machining dimensions enter the fingerprint");
     var checks = materia.tooling.casting.InsertQualifications.postCure(input);
-    check(checks.filter(check -> check.rule == "tooling.insert.post-cure-bond"
-      && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 1,
+    check(checks.count(check -> check.rule == "tooling.insert.post-cure-bond"
+      && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending) == 1,
       "adhesive input blocks all bonded installations once");
     var saved = machinekit.assembly.MachineAssembly.decode(foundation.encode());
     var casting = cast(saved.components().filter(row -> row.id
@@ -261,14 +262,16 @@ class InsertStageTests {
     check(serviceFacet.holes.length == 2 && raw.insertSpec().holes.length == 2,
       "full source design survives the pre-cast view without phantom physical interfaces");
     var drawing = machinekit.tooling.InsertDrawing.review(input).drawing, entries = 0, serviceNote = false;
-    for (entity in drawing.entities()) switch entity {
-      case Curve(layer, segment):
-        if (cadkit.drawing.Drawing2D.layerName(layer) == "HOLE_ENTRY") {
-          entries++;
-          near(segment.arcCenter().x, -12, "raw drawing entry follows the pre-cast hole position");
-        }
-      case Label(_, _, _, text):
-        if (text.indexOf("post datum offsets XYZ=37,20,20 ") == 0) serviceNote = true;
+    for (entity in drawing.entities()) {
+      switch entity {
+        case Curve(layer, segment):
+          if (cadkit.drawing.Drawing2D.layerName(layer) == "HOLE_ENTRY") {
+            entries++;
+            near(segment.arcCenter().x, -12, "raw drawing entry follows the pre-cast hole position");
+          }
+        case Label(_, _, _, text):
+          if (text.indexOf("post datum offsets XYZ=37,20,20 ") == 0) serviceNote = true;
+      }
     }
     check(entries == 2 && serviceNote, "raw drawings omit the future bore while retaining its service schedule");
     var assembly = new machinekit.assembly.MachineAssembly();
@@ -321,10 +324,14 @@ class InsertStageTests {
       finish: input.finish
     };
     var rawSchedule = false;
-    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) if (entity is Label(_, _, _,
-      text)) {
-      if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
-        == 0) rawSchedule = true;
+    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) {
+      if (entity is Label(_, _, _,
+        text)) {
+        if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
+          == 0) {
+          rawSchedule = true;
+        }
+      }
     }
     check(rawSchedule,
       "raw manufacturing drawing gives the extended machining entry and depth, not only service dimensions");

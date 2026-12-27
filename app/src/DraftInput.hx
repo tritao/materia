@@ -8,8 +8,10 @@ class DraftInput {
     .mapErr(_ -> "Expected an integer");
   /** A signed scalar, allowing partial input while the gesture is active. */
   public static function decimal(text:String, key:UiKey):Null<String> {
-    if (key == UiKey.Backspace) return text == "" ? "" : text.slice(text.startIndex(),
-      text.indexBefore(text.endIndex()));
+    if (key == UiKey.Backspace) {
+      return text == "" ? "" : text.slice(text.startIndex(),
+        text.indexBefore(text.endIndex()));
+    }
     if (key == UiKey.Minus || key == UiKey.KpSubtract)
       return text.startsWith("-") ? text.removePrefix("-") : "-" + text;
     if (key == UiKey.Period || key == UiKey.Comma) return text.contains(".") ? text : text + ".";
@@ -22,8 +24,10 @@ class DraftInput {
 
   /** Return null for unrelated keys so tool shortcuts still work. */
   public static function type(text:String, key:UiKey):Null<String> {
-    if (key == UiKey.Backspace) return text == "" ? null : text.slice(text.startIndex(),
-      text.indexBefore(text.endIndex()));
+    if (key == UiKey.Backspace) {
+      return text == "" ? null : text.slice(text.startIndex(),
+        text.indexBefore(text.endIndex()));
+    }
     final component = text.splitOnceLast(",")?.after ?? text;
     if (key == UiKey.Comma) return text.contains(",") ? text : text + ",";
     if (key == UiKey.Minus || key == UiKey.KpSubtract) return component == "" ? text + "-" : text;

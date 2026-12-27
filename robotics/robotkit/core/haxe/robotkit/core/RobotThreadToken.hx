@@ -1,6 +1,5 @@
 package robotkit.core;
 
-
 /** Internal owner-thread identity used by RobotWorld's confinement check. */
 #if hl
 extern abstract RobotThreadToken(runtime.NativeHandle<"hl_thread">) {

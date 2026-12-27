@@ -67,18 +67,24 @@ class DepthCaptureTests {
     }
     println('Rendered profile diagnostic: ${profile.points.length} points, raw $minimum/$maximum, center ${raw.getFloat((32 * 64 + 32) * 4)}');
     check(profile.points.length == 64, "Rendered laser sheet must cross the plane in every column");
-    for (point in profile.points) check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
-      "Rendered metric profile must follow camera +X and calibrated +Z sheet normal");
+    for (point in profile.points) {
+      check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
+        "Rendered metric profile must follow camera +X and calibrated +Z sheet normal");
+    }
     var translatedPose = Transform.identity().translated(-0.01 * scale, 0, 0);
     var shifted = sensor.capture(renderer, snapshot, translatedPose, "camera", 2, 2, 2.02, "simulation");
     check(shifted.points.length == 64, "Translated camera lost its measured plane");
-    for (point in shifted.points) check(Math.abs(point.x - 0.21) < 1e-6,
-      "Capture must use the supplied capture-time camera pose");
+    for (point in shifted.points) {
+      check(Math.abs(point.x - 0.21) < 1e-6,
+        "Capture must use the supplied capture-time camera pose");
+    }
     var plantView = new SceneView().replacePoses([node], [Transform.identity().translated(0.012 * scale, 0, 0)]);
     var movedPlant = sensor.capture(renderer, snapshot, pose, "camera", 4, 4, 4.02, "simulation", plantView);
     check(movedPlant.points.length == 64, "Capture-time plant pose lost the measured plane");
-    for (point in movedPlant.points) check(Math.abs(point.x - 0.212) < 1e-6,
-      "Sensor must measure the plant pose override rather than the authored scene pose");
+    for (point in movedPlant.points) {
+      check(Math.abs(point.x - 0.212) < 1e-6,
+        "Sensor must measure the plant pose override rather than the authored scene pose");
+    }
     check(plantView.poseOverrideCount() == 1, "Sensor projection must preserve the host plant poses");
     var source = new SceneLaserSource<LaserPoint>(sensor, "camera", "simulation", 50, 0.02);
     check(source.capture(0, renderer, snapshot, translatedPose, plantView, new LaserPoint(-0.01, 0, 0)),
@@ -87,8 +93,10 @@ class DepthCaptureTests {
     var delivered = source.deliver(0.02);
     check(delivered.length == 1 && delivered[0].profile.sequence == 1,
       "Source must deliver one stamped rendered observation");
-    for (point in delivered[0].profile.points) check(Math.abs(point.x + delivered[0].context.x - 0.212) < 1e-6,
-      "Delayed source must reconstruct the moved plant with its retained capture-time camera context");
+    for (point in delivered[0].profile.points) {
+      check(Math.abs(point.x + delivered[0].context.x - 0.212) < 1e-6,
+        "Delayed source must reconstruct the moved plant with its retained capture-time camera context");
+    }
     check(source.capture(0.5, renderer, snapshot, pose, plantView, new LaserPoint(0, 0, 0)),
       "Source must resume after missed ticks");
     check(!source.captureDue(0.501), "Source must not burst synthetic historical observations after missed ticks");
@@ -105,8 +113,10 @@ class DepthCaptureTests {
     rotatedPose.set(5, Math.cos(angle)).set(6, Math.sin(angle)).set(9, -Math.sin(angle)).set(10, Math.cos(angle));
     var rotated = sensor.capture(renderer, snapshot, rotatedPose, "camera", 3, 3, 3.02, "simulation");
     check(rotated.points.length == 64, "Rotated camera lost its measured sheet");
-    for (point in rotated.points) check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
-      "Camera rotation must preserve metric capture-frame coordinates");
+    for (point in rotated.points) {
+      check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
+        "Camera rotation must preserve metric capture-frame coordinates");
+    }
     var reflected = Transform.identity().set(5, -1);
     var rejected = false;
     try sensor.viewProjection(reflected) catch (_:Exception) rejected = true;
@@ -121,7 +131,9 @@ class DepthCaptureTests {
     var renderer = SceneRenderer.create(gpu.nativeHandle());
     var scene = Scene.create();
     var geometry = scene.createGeometry(), mesh = new GeometryData();
-    for (y in [-0.1, 0.001, 0.1]) for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    for (y in [-0.1, 0.001, 0.1]) {
+      for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    }
     mesh.addTriangle(0, 3, 2);
     mesh.addTriangle(0, 1, 3);
     mesh.addTriangle(2, 5, 4);

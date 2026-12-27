@@ -44,7 +44,9 @@ class RackMesh {
     if (!(length > 0)) throw 'Rack of axis ${axis.id} needs a side';
     var n = [rackSide[0] / length, rackSide[1] / length, rackSide[2] / length];
     if (Math.abs(dot(n, [a.x, a.y, a.z])) > 1e-9 || Math.abs(dot(n,
-      t)) > 1e-9) throw 'Rack of axis ${axis.id} must lie square to its pinion\'s axis and to the travel';
+      t)) > 1e-9) {
+      throw 'Rack of axis ${axis.id} must lie square to its pinion\'s axis and to the travel';
+    }
     // Rack frame: face along +X (the pinion's axis), teeth along +Y (towards the pinion), length along +Z = X x Y.
     var x = [a.x, a.y, a.z], y = [-n[0], -n[1], -n[2]];
     var z = cross(x, y);
@@ -73,8 +75,9 @@ class RackMesh {
     var centred = (low + high) / 2 - bar.length / 2 + phaseOffsetMm * travel;
     var start = tooth - Math.round((tooth - centred) / pitch) * pitch;
     if (start > low - 2 * pitch || start + bar.length < high + 2
-      * pitch)
+      * pitch) {
       throw 'Rack of axis ${axis.id} is too short: it needs ${Math.ceil((high - low) / pitch) + 5} teeth, has ${bar.teeth}';
+    }
     var origin = [contact[0] + start * z[0], contact[1] + start * z[1], contact[2] + start * z[2]];
     // Rolling: the pinion's centre moves along a x n per unit turn of radius; it turns by (t . z) / radius per unit
     // travel, and Rack.relation gives alignment * 2 / pitch diameter.
@@ -89,10 +92,14 @@ class RackMesh {
     };
     var up = AssemblyFrames.transformVector(datum, 0, 1, 0), along = AssemblyFrames.transformVector(datum, 0, 0, 1);
     if (Math.abs(Math.abs(dot(z,
-      [along.x, along.y, along.z])) - 1) > 1e-9) throw "Rack datum tangent disagrees with mesh";
+      [along.x, along.y, along.z])) - 1) > 1e-9) {
+      throw "Rack datum tangent disagrees with mesh";
+    }
     var back = AssemblyFrames.transformPoint(result.pose, bar.width / 2, -backDepth(rack), bar.length / 2);
     if (Math.abs((back.x - datum.x) * up.x + (back.y - datum.y) * up.y + (back.z - datum.z) * up.z)
-      > 1e-6) throw "Rack host back datum disagrees with pinion mesh";
+      > 1e-6) {
+      throw "Rack host back datum disagrees with pinion mesh";
+    }
     return result;
   }
 

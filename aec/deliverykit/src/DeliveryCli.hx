@@ -50,7 +50,7 @@ class DeliveryCli {
   }
 
   static function readText(path:String):Result<String, String> {
-    return std.fs.Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}');
+    return Files.readText(path).mapErr(error -> 'Cannot read $path: ${error.describe()}');
   }
 
   static function exitFailure(reason:String):Result<Void, String> {
@@ -100,8 +100,13 @@ class DeliveryCli {
     for (arg in options) {
       final pair = arg.split("=");
       if (pair.length != 2
-        || !["deck", "payload", "short", "long", "kerf", "trim", "startup", "extra"].contains(pair[0])
-        || values.exists(pair[0])) return Err('Unknown or duplicate production option "$arg"');
+        || (switch pair[0] {
+          case "deck" | "payload" | "short" | "long" | "kerf" | "trim" | "startup" | "extra": false;
+          default: true;
+        })
+          || values.exists(pair[0])) {
+        return Err('Unknown or duplicate production option "$arg"');
+      }
       values.set(pair[0], try parseFloat(pair[1], pair[0]));
     }
     final defaults = new framingkit.ProductionPlan.ProductionLimits();
@@ -120,7 +125,12 @@ class DeliveryCli {
     final opts:Map<String, String> = [];
     for (arg in args.slice(guide ? 3 : 2)) {
       final pair = arg.split("=");
-      if (!["kitKg", "kitCount", "kitSpan", "revision"].contains(pair[0])) prod.push(arg);
+      if ((switch pair[0] {
+        case "kitKg" | "kitCount" | "kitSpan" | "revision": false;
+        default: true;
+      })) {
+        prod.push(arg);
+      }
       else {
         if (pair.length != 2 || opts.exists(pair[0])) return Err('Invalid kit option "$arg"');
         opts.set(pair[0], pair[1]);
@@ -208,8 +218,13 @@ class DeliveryCli {
         asCsv = false;
       } else if (arg.contains("=")) {
         final pair = arg.split("=");
-        if (pair.length != 2 || !["install", "tape", "paint", "waste", "vat", "date"].contains(pair[0])
-          || opts.exists(pair[0])) return Err('Unknown or duplicate wall-budget option "$arg"');
+        if (pair.length != 2 || (switch pair[0] {
+          case "install" | "tape" | "paint" | "waste" | "vat" | "date": false;
+          default: true;
+        })
+          || opts.exists(pair[0])) {
+          return Err('Unknown or duplicate wall-budget option "$arg"');
+        }
         opts.set(pair[0], pair[1]);
       } else {
         positional.push(arg);
@@ -249,8 +264,12 @@ class DeliveryCli {
         asCsv = false;
       } else if (arg.contains("=")) {
         final pair = arg.split("=");
-        if (pair.length != 2 || !["vat", "date"].contains(pair[0]) || opts.exists(pair[0]))
+        if (pair.length != 2 || (switch pair[0] {
+          case "vat" | "date": false;
+          default: true;
+        }) || opts.exists(pair[0])) {
           return Err('Unknown or duplicate budget option "$arg"');
+        }
         opts.set(pair[0], pair[1]);
       } else {
         positional.push(arg);
@@ -468,18 +487,17 @@ class DeliveryCli {
       return Ok();
     }
     if (args.length > 0
-      && [
-        "--assembly",
-        "--kit-list",
-        "--kit-labels",
-        "--wall-guide",
-        "--wall-fixings",
-        "--house-manual",
-        "--house-fixings"
-      ].contains(args[0])) {
+      && (switch args[0] {
+        case "--assembly" | "--kit-list" | "--kit-labels" | "--wall-guide" | "--wall-fixings" | "--house-manual"
+          | "--house-fixings": true;
+        default: false;
+      })) {
       return assembly(args);
     }
-    if (args.length > 0 && ["--production", "--batch-plan"].contains(args[0])) {
+    if (args.length > 0 && (switch args[0] {
+      case "--production" | "--batch-plan": true;
+      default: false;
+    })) {
       if (args.length < 2) return Err("Usage: --production|--batch-plan building.hxon [key=value ...]");
       final limits = try productionLimits(args.slice(2));
       final building = (try loadHouse(args[1])).building;
@@ -488,7 +506,10 @@ class DeliveryCli {
       print(args[0] == "--batch-plan" ? plan.schedule() : framingkit.ProductionReport.read(building.label, plan));
       return Ok();
     }
-    if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation", "--steel"].contains(args[0])) {
+    if (args.length > 0 && (switch args[0] {
+      case "--manufacturing" | "--part-register" | "--standardisation" | "--steel": true;
+      default: false;
+    })) {
       if (args.length != 2 && args.length != 3)
         return Err("Usage: --manufacturing|--part-register|--standardisation|--steel building.hxon [window_mm]");
       final plan = try loadHouse(args[1]);
@@ -522,13 +543,17 @@ class DeliveryCli {
       print(new HousingCost(current, prices).csv(base));
       return Ok();
     }
-    if (args.length > 0 && ["--shopping", "--offers", "--comparison", "--shipments"].contains(args[0])) {
+    if (args.length > 0 && (switch args[0] {
+      case "--shopping" | "--offers" | "--comparison" | "--shipments": true;
+      default: false;
+    })) {
       final command = args[0], dated = args.length > 2 && !args[args.length - 1].endsWith(".hxon");
       final date = dated
         ? try DateTime.parseIso(args.pop() ?? "").mapErr(error -> 'Invalid date: $error') : DateTime.now();
-      if (args.length != 3 && !(command == "--shopping" && args.length == 2))
+      if (args.length != 3 && !(command == "--shopping" && args.length == 2)) {
         return Err("Usage: --shopping|--offers|--comparison|--shipments supplies.hxon building.hxon [date]\n"
           + "       --shopping equipment.hxon [date]");
+      }
       final catalog = try SupplyCatalog.load(try readText(args[1]), path -> readText(path), args[1]);
       if (args.length == 2) {
         print((try SupplyPlan.read(catalog, null, date)).shoppingList());

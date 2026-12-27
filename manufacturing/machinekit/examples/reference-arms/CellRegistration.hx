@@ -70,8 +70,12 @@ private class RegisteredRouteSpace implements motionkit.planner.PlannerSpace {
   public function lower():Array<Float> return [for (i in 0...dimension()) arm.group.limitsOf(i).lower];
   public function upper():Array<Float> return [for (i in 0...dimension()) arm.group.limitsOf(i).upper];
   public function invalid(q:Array<Float>):Null<String> {
-    for (i in 0...dimension()) if (q[i] < arm.group.limitsOf(i).lower
-      || q[i] > arm.group.limitsOf(i).upper) return "Joint limit";
+    for (i in 0...dimension()) {
+      if (q[i] < arm.group.limitsOf(i).lower
+        || q[i] > arm.group.limitsOf(i).upper) {
+        return "Joint limit";
+      }
+    }
     for (world in worlds) {
       var found = world.violation(q);
       if (found != null) return found.a + " / " + found.b;
@@ -130,20 +134,26 @@ class CellRegistration {
         if (hull == null) throw "Registered part has no collision hull: " + part.id;
         hulls = [hull];
       }
-      for (i in 0...hulls.length) result.push({
-        name: o.id + (hulls.length > 1 ? '/piece$i' : ''),
-        vertices: [for (value in hulls[i]) value * scene.metresPerUnit],
-        frame: scaled(state.worldPose(o.id), scene.metresPerUnit)
-      });
+      for (i in 0...hulls.length) {
+        result.push({
+          name: o.id + (hulls.length > 1 ? '/piece$i' : ''),
+          vertices: [for (value in hulls[i]) value * scene.metresPerUnit],
+          frame: scaled(state.worldPose(o.id), scene.metresPerUnit)
+        });
+      }
     }
     return result;
   }
   static function box(w:Float, d:Float, h:Float):Array<Float> {
     var result:Array<Float> = [];
-    for (x in [-w / 2, w / 2]) for (y in [-d / 2, d / 2]) for (z in [0.0, h]) {
-      result.push(x);
-      result.push(y);
-      result.push(z);
+    for (x in [-w / 2, w / 2]) {
+      for (y in [-d / 2, d / 2]) {
+        for (z in [0.0, h]) {
+          result.push(x);
+          result.push(y);
+          result.push(z);
+        }
+      }
     }
     return result;
   }
@@ -161,21 +171,25 @@ class CellRegistration {
       var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
       var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
       var definition = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene)), rows:Array<JsonObject> = [];
-      for (o in definition.occurrences) if (o.id.startsWith("tool/")) {
-        var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
-        var scale = scene.metresPerUnit, baseMass = part.volume * part.density * Math.pow(scale, 3);
-        var mass:Float = part.physicalMassKg == null ? baseMass : part.physicalMassKg;
-        var inertia = part.physicalInertiaKgM2;
-        if (inertia == null) inertia = [for (v in part.inertia) v * part.density * Math.pow(scale,
-          5) * mass / baseMass];
-        rows.push(StudyReport.row([
-          "id" => o.id,
-          "massKg" => mass,
-          "centerLocalMetres" => [for (v in part.centerOfMass) v * scale],
-          "inertiaLocalKgM2" => inertia,
-          "frameMetres" => scaled(state.worldPose(o.id), scale),
-          "declaredMass" => part.physicalMassDeclared
-        ]));
+      for (o in definition.occurrences) {
+        if (o.id.startsWith("tool/")) {
+          var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
+          var scale = scene.metresPerUnit, baseMass = part.volume * part.density * Math.pow(scale, 3);
+          var mass:Float = part.physicalMassKg ?? baseMass;
+          var inertia = part.physicalInertiaKgM2;
+          if (inertia == null) {
+            inertia = [for (v in part.inertia) v * part.density * Math.pow(scale,
+              5) * mass / baseMass];
+          }
+          rows.push(StudyReport.row([
+            "id" => o.id,
+            "massKg" => mass,
+            "centerLocalMetres" => [for (v in part.centerOfMass) v * scale],
+            "inertiaLocalKgM2" => inertia,
+            "frameMetres" => scaled(state.worldPose(o.id), scale),
+            "declaredMass" => part.physicalMassDeclared
+          ]));
+        }
       }
       output.push(StudyReport.row([
         "holding" => entry.field("holding"),
@@ -186,13 +200,15 @@ class CellRegistration {
     var mill = readScene("mill.mtrg", StudyInput.text(data, "millArtifactSha256"));
     var stock = [for (p in AssemblyPhysicalPartView.fromSceneArtifact(mill).parts) if (p.id == "mill/stock") p][0];
     var unit = mill.metresPerUnit, geometricMass = stock.volume * stock.density * Math.pow(unit, 3);
-    var stockMass:Float = stock.physicalMassKg == null ? geometricMass : stock.physicalMassKg;
+    var stockMass:Float = stock.physicalMassKg ?? geometricMass;
     var stockInertia = stock.physicalInertiaKgM2;
-    if (stockInertia == null) stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
-      5) * stockMass / geometricMass];
+    if (stockInertia == null) {
+      stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
+        5) * stockMass / geometricMass];
+    }
     std.fs.Files.writeText(ROOT + "/tool-properties.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-        fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(raw)).toHex(),
+        fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(raw)).toHex(),
         states: output,
         stock: {
           massKg: stockMass,
@@ -210,25 +226,28 @@ class CellRegistration {
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap(),
       config = StudyInput.parse(configText);
-    var prefix = std.process.Environment.arguments().indexOf("--original-reference")
-      >= 0 ? "original-" : std.process.Environment.arguments().indexOf("--unrestricted-modified-reference") >= 0
+    var prefix = std.process.Environment.arguments().contains("--original-reference")
+      ? "original-" : std.process.Environment.arguments().contains("--unrestricted-modified-reference")
       ? "unrestricted-" : "";
     var report = StudyInput.read(ROOT + "/" + prefix + "registration-planned.json");
-    if (report.string("fixtureSha256") != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
-      || report.string("configSha256") != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+    if (report.string("fixtureSha256") != std.crypto.Sha256.digest(Bytes.ofString(fixtureText)).toHex()
+      || report.string("configSha256") != std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex()) {
       throw "Stale registered cell review";
+    }
     var models = StudyInput.rows(report, "models"),
       seats = StudyInput.rows(data, "traySeats"),
       frames = StudyInput.object(data, "frames");
     for (model in models) {
       var id = StudyInput.text(model, "model");
       if (model.string("sourceFingerprint")
-        != ComparisonReview.fingerprint(ComparisonProject.source(id))) throw "Changed registered arm";
+        != ComparisonReview.fingerprint(ComparisonProject.source(id))) {
+        throw "Changed registered arm";
+      }
       var candidate = StudyInput.rows(model, "candidates")[0], poses = StudyInput.rows(candidate, "poses");
       var stage = [for (p in poses) if (p.string("name") == "outside staging"
         && p.string("channel") == "A" && StudyInput.has(p, "q")) p];
       var staged = stage.length > 0 ? StudyInput.numbers(stage[0], "q") : null;
-      var q = staged != null ? staged : id.startsWith("zeroerr") ? [
+      var q = staged ?? (id.startsWith("zeroerr") ? [
         0.2,
         -0.8,
         1.0,
@@ -242,7 +261,7 @@ class CellRegistration {
         -1.5,
         -1.0,
         0.0
-      ];
+      ]);
       RegisteredCellPreview.save(id,
         frameOf(candidate, "baseWorldMetres"),
         q,
@@ -253,15 +272,15 @@ class CellRegistration {
     }
   }
   static function channel(value:String):String {
-    if (value.indexOf("gripperA/") >= 0) return "A";
-    if (value.indexOf("gripperB/") >= 0) return "B";
+    if (value.contains("gripperA/")) return "A";
+    if (value.contains("gripperB/")) return "B";
     if (value.endsWith("A") || value.endsWith("a")) return "A";
     if (value.endsWith("B") || value.endsWith("b")) return "B";
     throw "Unknown tending tool channel " + value;
   }
   public static function curveReview(worlds:Array<robotkit.collision.CollisionClearance>,
       path:Array<Array<Float>>):CurveProof {
-    var knots = [for (i in 0...path.length) i * 1.0], zeros = [for (q in path)[for (_ in q) 0.0]];
+    var knots = [for (i in 0...path.length) i * 1.0], zeros = [for (q in path) [for (_ in q) 0.0]];
     var curve = new motionkit.planner.JointPathSamples(knots, path, zeros, zeros), queries = 0;
     for (index in 0...worlds.length) {
       var proof:Null<motionkit.robot.JointCurveClearance> = null;
@@ -272,19 +291,21 @@ class CellRegistration {
           false);
         var clear = proof.check();
         queries += proof.queries;
-        if (!clear) return {
-          clear: false,
-          queries: queries,
-          failedWorld: index,
-          failedSpan: proof.failedSpan,
-          violation: proof.failure,
-          error: null
-        };
+        if (!clear) {
+          return {
+            clear: false,
+            queries: queries,
+            failedWorld: index,
+            failedSpan: proof.failedSpan,
+            violation: proof.failure,
+            error: null
+          };
+        }
       } catch (error:Exception) return {
         clear: false,
         queries: queries,
         failedWorld: index,
-        failedSpan: proof == null ? -1 : proof.failedSpan,
+        failedSpan: proof?.failedSpan ?? -1,
         violation: null,
         error: '$error'
       };
@@ -292,19 +313,23 @@ class CellRegistration {
     return {clear: true, queries: queries, failedWorld: -1, failedSpan: -1, violation: null, error: null};
   }
   public static function run():Void {
-    var original = std.process.Environment.arguments().indexOf("--original-reference") >= 0;
-    var refining = std.process.Environment.arguments().indexOf("--refine-routes") >= 0;
+    var original = std.process.Environment.arguments().contains("--original-reference");
+    var refining = std.process.Environment.arguments().contains("--refine-routes");
     if (refining && !original) throw "Route refinement is isolated to the original reference";
-    var unrestricted = std.process.Environment.arguments().indexOf("--unrestricted-modified-reference") >= 0;
-    var numericOnly = std.process.Environment.arguments().indexOf("--numeric-only") >= 0;
+    var unrestricted = std.process.Environment.arguments().contains("--unrestricted-modified-reference");
+    var numericOnly = std.process.Environment.arguments().contains("--numeric-only");
     var candidateIndex:Null<Int> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-index=")) {
-      candidateIndex = (switch Int.parse(arg.substr(23).trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      if (candidateIndex == null
-        || candidateIndex < 0 || candidateIndex > 8 || !original) throw "Original candidate index must be 0..8";
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--plan-candidate-index=")) {
+        candidateIndex = (switch Int.parse(arg.substr(23).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        if (candidateIndex == null
+          || candidateIndex < 0 || candidateIndex > 8 || !original) {
+          throw "Original candidate index must be 0..8";
+        }
+      }
     }
     if (numericOnly && !original) throw "Numeric control is isolated to the original reference";
     if (original && unrestricted) throw "Choose one isolated reference study";
@@ -315,49 +340,67 @@ class CellRegistration {
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap();
     if (data.string("configSha256")
-      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+      != std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex()) {
       throw "Changed candidate registration inputs; rerun fixture export";
+    }
     var config = StudyInput.parse(configText);
-    var planning = std.process.Environment.arguments().indexOf("--plan-transfers") >= 0 || refining;
+    var planning = std.process.Environment.arguments().contains("--plan-transfers") || refining;
     if (refining && (numericOnly || candidateIndex != null)) throw "Refine the selected original base only";
     if (candidateIndex != null
-      && (!planning || numericOnly)) throw "Candidate workers require ordinary original transfer planning";
+      && (!planning || numericOnly)) {
+      throw "Candidate workers require ordinary original transfer planning";
+    }
     var candidateCount = 1;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-count=")) {
-      var parsed = (switch Int.parse(arg.substr(23).trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      if (parsed == null || parsed < 1 || parsed > 9) throw "Planning candidate count must be 1..9";
-      candidateCount = parsed;
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--plan-candidate-count=")) {
+        var parsed = (switch Int.parse(arg.substr(23).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        if (parsed == null || parsed < 1 || parsed > 9) throw "Planning candidate count must be 1..9";
+        candidateCount = parsed;
+      }
     }
     var selected:Null<String> = null, reused:Null<JsonObject> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--registration-model=")) selected =
-      arg.substr(21);
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--registration-model=")) {
+        selected =
+          arg.substr(21);
+      }
+    }
     if (selected != null) {
       if (original || unrestricted) throw "Reference studies use isolated reports; omit --registration-model";
-      if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
+      if ((switch selected {
+        case "zeroerr" | "ur5e" | "fairino5_v6": false;
+        default: true;
+      })) {
+        throw "Unknown registration model";
+      }
       reused = StudyInput.read(ROOT + (planning ? "/registration-planned.json" : "/registration-review.json"));
-      if (reused.string("fixtureSha256") != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
+      if (reused.string("fixtureSha256") != std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex()
         || reused.string("configSha256") != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(configText)).toHex())
+        .digest(Bytes.ofString(configText)).toHex()) {
         throw "Cannot reuse registration results with changed fixtures/configuration";
+      }
     }
     var previous:Null<JsonObject> = null;
     if (planning) {
       previous = StudyInput.read(ROOT + reportStem + (refining ? "-planned.json" : "-review.json"));
-      if (previous.string("fixtureSha256") != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
-        || previous.string("configSha256") != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+      if (previous.string("fixtureSha256") != std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex()
+        || previous.string("configSha256") != std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex()) {
         throw "Run the current candidate registration scan before transfer planning";
+      }
     }
     var mill = readScene("mill.mtrg", StudyInput.text(data, "millArtifactSha256"));
     var trays = readScene("trays.mtrg", StudyInput.text(data, "trayArtifactSha256"));
     var toolStates = StudyInput.rows(data, "toolStates"), frames = StudyInput.object(data, "frames");
     var tools:Map<String, Array<RegisteredPiece>> = [];
-    for (entry in toolStates) tools.set(StudyInput.text(entry, "holding"),
-      [for (p in pieces(readScene(StudyInput.text(entry, "file"), StudyInput.text(entry, "sha256"))))
-      if (p.name.startsWith("tool/"))
-      p]);
+    for (entry in toolStates) {
+      tools.set(StudyInput.text(entry, "holding"),
+        [for (p in pieces(readScene(StudyInput.text(entry, "file"), StudyInput.text(entry, "sha256"))))
+        if (p.name.startsWith("tool/"))
+        p]);
+    }
     var mount = frameOf(frames, "toolMountZ");
     var inverseMount = AssemblyFrames.inverse(scaled(mount, 0.001));
     var frameA = frameOf(frames, "toolA"), frameB = frameOf(frames, "toolB");
@@ -413,22 +456,28 @@ class CellRegistration {
     ])) {
       var source = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(source);
       if ((original || unrestricted) && candidateIndex == null
-        && !refining) std.fs.Files.write(ROOT + "/" + id + "-study-source.mtrg",
-        SceneArtifact.encode(source)).unwrap();
+        && !refining) {
+        std.fs.Files.write(ROOT + "/" + id + "-study-source.mtrg",
+          SceneArtifact.encode(source)).unwrap();
+      }
       if (reused != null && selected != id) {
         var oldModels = StudyInput.rows(reused, "models");
         var old = [for (m in oldModels) if (m.string("model") == id) m];
         if (old.length != 1
-          || old[0].string("sourceFingerprint") != sourceHash) throw "Cannot reuse changed model: " + id;
+          || old[0].string("sourceFingerprint") != sourceHash) {
+          throw "Cannot reuse changed model: " + id;
+        }
         reports.push(old[0]);
         continue;
       }
       var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(source),
         AssemblyPhysicalPartView.fromSceneArtifact(source));
       var flange = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f][0];
-      for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
-        joint.limits.lower = -Math.PI;
-        joint.limits.upper = Math.PI;
+      for (joint in converted.model.joints) {
+        if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
+          joint.limits.lower = -Math.PI;
+          joint.limits.upper = Math.PI;
+        }
       }
       var flangePose:AssemblyFrame = new AssemblyFrame(flange.position[0], flange.position[1], flange.position[2],
         flange.rotation[0], flange.rotation[1], flange.rotation[2], flange.rotation[3]);
@@ -457,7 +506,7 @@ class CellRegistration {
         }
         if (!refining) choices.sort((a, b) -> score(b) - score(a));
         scanCandidates = [];
-        var first = candidateIndex == null ? 0 : candidateIndex;
+        var first = candidateIndex ?? 0;
         for (choice in choices.slice(first, candidateIndex == null ? candidateCount : first + 1)) {
           var base = frameOf(choice, "baseWorldMetres");
           scanCandidates.push([base.x * 1000, base.y * 1000, base.z * 1000]);
@@ -491,18 +540,22 @@ class CellRegistration {
             id,
             StudyInput.number(config, "collisionMarginMetres"));
           var geometry = (door == "Open" ? environmentOpen : environmentClosed).concat(trayGeometry);
-          for (piece in geometry) if (piece.name != "mill/stock") builder.add("fixture/" + piece.name,
-            Fixture,
-            piece.vertices,
-            transform(AssemblyFrames.compose(baseInverse, piece.frame)));
+          for (piece in geometry) {
+            if (piece.name != "mill/stock") {
+              builder.add("fixture/" + piece.name,
+                Fixture,
+                piece.vertices,
+                transform(AssemblyFrames.compose(baseInverse, piece.frame)));
+            }
+          }
           builder.add("seated/mill-stock",
             Loose,
             stockPiece.vertices,
             transform(AssemblyFrames.compose(baseInverse, stockPiece.frame)));
           for (piece in held) {
             var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(inverseMount, piece.frame));
-            var member = piece.name.indexOf("gripperA/finger")
-              >= 0 ? "fingers/A" : piece.name.indexOf("gripperB/finger") >= 0 ? "fingers/B" : "dual-tool";
+            var member = piece.name.contains("gripperA/finger") ? "fingers/A" : piece.name.contains("gripperB/finger")
+              ? "fingers/B" : "dual-tool";
             builder.add("dual/" + piece.name,
               Mechanism(id, flange.link.id),
               piece.vertices,
@@ -510,21 +563,23 @@ class CellRegistration {
               true,
               member);
           }
-          for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
-            var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(tcpOf(c), inverseGrasp));
-            builder.add("held/" + c,
-              Held(id, flange.link.id),
-              stockPiece.vertices,
-              transform(local),
-              false,
-              "held/" + c);
-            var fingers = [for (object in builder.description.objects)
-              if (object.name.startsWith("dual/tool/gripper" + c + "/finger")) object.name];
-            builder.payload("held/" + c,
-              fingers,
-              collisionkit.CollisionPairRule.Touch,
-              collisionkit.CollisionPairStatus.DeclaredContact,
-              0);
+          for (c in ["A", "B"]) {
+            if (holding.contains(c)) {
+              var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(tcpOf(c), inverseGrasp));
+              builder.add("held/" + c,
+                Held(id, flange.link.id),
+                stockPiece.vertices,
+                transform(local),
+                false,
+                "held/" + c);
+              var fingers = [for (object in builder.description.objects)
+                if (object.name.startsWith("dual/tool/gripper" + c + "/finger")) object.name];
+              builder.payload("held/" + c,
+                fingers,
+                collisionkit.CollisionPairRule.Touch,
+                collisionkit.CollisionPairStatus.DeclaredContact,
+                0);
+            }
           }
           for (entry in seats) {
             var frame = frameOf(entry, "frame");
@@ -539,114 +594,130 @@ class CellRegistration {
             transform(AssemblyFrames.compose(baseInverse,
             new AssemblyFrame(base.x, base.y, 0.0, 0.0, 0.0, 0.0, 1.0))));
           var result = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-          for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
-            var contacts = [for (object in builder.description.objects) if (object.member
-              == "fingers/" + c) object.name];
-            if (contacts.length < 2) throw "Rigid grasp needs both modelled fingers";
-            var distances:Array<Float> = [];
-            for (contact in contacts) {
-              var distance = result.distanceBetween(reference, "held/" + c, contact);
-              if (distance < -1e-8 || distance > 1e-6) throw "Held blank does not touch its intended rigid finger: "
-                + contact + " distance=" + distance;
-              distances.push(distance);
+          for (c in ["A", "B"]) {
+            if (holding.contains(c)) {
+              var contacts = [for (object in builder.description.objects) if (object.member
+                == "fingers/" + c) object.name];
+              if (contacts.length < 2) throw "Rigid grasp needs both modelled fingers";
+              var distances:Array<Float> = [];
+              for (contact in contacts) {
+                var distance = result.distanceBetween(reference, "held/" + c, contact);
+                if (distance < -1e-8 || distance > 1e-6) {
+                  throw "Held blank does not touch its intended rigid finger: "
+                    + contact + " distance=" + distance;
+                }
+                distances.push(distance);
+              }
+              // Both groups have constant offsets on the same flange link. Their
+              // relative transform is invariant for every arm configuration and
+              // every lowered arm trajectory. Validate contact once, then exempt
+              // exactly these finger/blank pairs from independent motion inflation.
+              result.apply(robotkit.manipulation.ClearanceChange.OpenWindow("held/" + c,
+                "fingers/" + c, null), reference);
+              rigidContacts.push(StudyReport.row([
+                "world" => key,
+                "holding" => holding,
+                "channel" => c,
+                "carrier" => flange.link.id,
+                "contacts" => contacts,
+                "distancesMetres" => distances,
+                "reason"
+                  => "Validated zero-penetration contacts at invariant relative transforms; ideal rigid grasp assumption"
+              ]));
             }
-            // Both groups have constant offsets on the same flange link. Their
-            // relative transform is invariant for every arm configuration and
-            // every lowered arm trajectory. Validate contact once, then exempt
-            // exactly these finger/blank pairs from independent motion inflation.
-            result.apply(robotkit.manipulation.ClearanceChange.OpenWindow("held/" + c,
-              "fingers/" + c, null), reference);
-            rigidContacts.push(StudyReport.row([
-              "world" => key,
-              "holding" => holding,
-              "channel" => c,
-              "carrier" => flange.link.id,
-              "contacts" => contacts,
-              "distancesMetres" => distances,
-              "reason"
-                => "Validated zero-penetration contacts at invariant relative transforms; ideal rigid grasp assumption"
-            ]));
           }
           worlds.set(key, result);
           return result;
         }
-        var baseline = refining
-          && previous != null ? StudyInput.rows(StudyInput.rows(previous, "models")[0], "candidates")[0] : null;
+        var baseline = (refining
+          && previous != null) ? StudyInput.rows(StudyInput.rows(previous, "models")[0], "candidates")[0] : null;
         var solved:Array<RegisteredPose> = [];
-        if (baseline != null) for (p in StudyInput.rows(baseline, "poses")) solved.push({
-          name: StudyInput.text(p, "name"),
-          channel: StudyInput.text(p, "channel"),
-          q: StudyInput.optionalNumbers(p, "q"),
-          reason: StudyInput.text(p, "reason"),
-          witness: p.field("witness") ?? JsonValue.Null,
-          yawRad: StudyInput.number(p, "yawRad")
-        });
-        if (!refining) for (target in targets) for (c in ["A", "B"]) {
-          var available = solvers.get(c);
-          if (available == null) throw "No solver for channel " + c;
-          var solver:Null<motionkit.robot.ManipulatorKinematics> = numericOnly ? numerical.get(c) : available;
-          if (solver == null) throw "No numerical solver for channel " + c;
-          var exact:Null<motionkit.robot.EaikKinematics> = numericOnly ? null : available.exact;
-          var solution:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness = JsonValue.Null;
-          var solutionYaw = 0.0;
-          for (roll in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-            var orientation = AssemblyFrames.compose(new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(roll / 2),
-              Math.cos(roll / 2)),
-              new AssemblyFrame(0.0, 0.0, 0.0, target.frame.qx, target.frame.qy, target.frame.qz, target.frame.qw));
-            var rolled = new AssemblyFrame(target.frame.x, target.frame.y, target.frame.z, orientation.qx,
-              orientation.qy, orientation.qz, orientation.qw);
-            var wanted = pose(AssemblyFrames.compose(baseInverse, rolled));
-            var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
-            var options:Array<Array<Float>> = exact == null ? solver.sampleCandidates(wanted,
-              8, tolerance) : [for (branch in exact.branches(wanted,
-              reference)) branch.q];
-            if (options.length == 0) for (seed in [
-              reference,
-              [1.7, 0.6, 0.5, 2.6, -1.57, 1.4],
-              [-1.7, 0.6, 0.5, 2.6, -1.57, -1.4]
-            ]) {
-              var q = solver.solvePose(wanted, seed, tolerance);
-              if (q != null) options.push(q);
-            }
-            var freeTransfer = target.name.endsWith("-approach") || target.name.endsWith("-clearance")
-              || target.name == "outside staging";
-            for (q in options) {
-              var actual = solver.forward(q);
-              if (PoseMath.distance(actual,
-                wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) throw "Registered IK residual";
-              var clear = true;
-              for (holding in (freeTransfer ? ["empty", "A", "B", "AB"] : ["empty"])) {
-                var found = world(target.name.startsWith("vise") ? "Open" : "Closed", holding).violation(q);
-                if (found != null) {
-                  clear = false;
-                  reason = "collision";
-                  witness = JsonValue.Object(StudyReport.row([
-                    "holding" => holding,
-                    "a" => found.a,
-                    "b" => found.b,
-                    "distance" => found.distance,
-                    "required" => found.required
-                  ]));
-                  break;
-                }
-              }
-              if (clear) {
-                solution = q;
-                solutionYaw = roll;
-                reason = freeTransfer ? "all_holding_states_clear" : "empty_tool_contact_pose_clear";
-                break;
-              }
-            }
-            if (solution != null) break;
+        if (baseline != null) {
+          for (p in StudyInput.rows(baseline, "poses")) {
+            solved.push({
+              name: StudyInput.text(p, "name"),
+              channel: StudyInput.text(p, "channel"),
+              q: StudyInput.optionalNumbers(p, "q"),
+              reason: StudyInput.text(p, "reason"),
+              witness: p.field("witness") ?? JsonValue.Null,
+              yawRad: StudyInput.number(p, "yawRad")
+            });
           }
-          solved.push({
-            name: target.name,
-            channel: c,
-            q: solution,
-            reason: reason,
-            witness: witness,
-            yawRad: solutionYaw
-          });
+        }
+        if (!refining) {
+          for (target in targets) {
+            for (c in ["A", "B"]) {
+              var available = solvers.get(c);
+              if (available == null) throw "No solver for channel " + c;
+              var solver:Null<motionkit.robot.ManipulatorKinematics> = numericOnly ? numerical.get(c) : available;
+              if (solver == null) throw "No numerical solver for channel " + c;
+              var exact:Null<motionkit.robot.EaikKinematics> = numericOnly ? null : available.exact;
+              var solution:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness = JsonValue.Null;
+              var solutionYaw = 0.0;
+              for (roll in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+                var orientation = AssemblyFrames.compose(new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(roll / 2),
+                  Math.cos(roll / 2)),
+                  new AssemblyFrame(0.0, 0.0, 0.0, target.frame.qx, target.frame.qy, target.frame.qz, target.frame.qw));
+                var rolled = new AssemblyFrame(target.frame.x, target.frame.y, target.frame.z, orientation.qx,
+                  orientation.qy, orientation.qz, orientation.qw);
+                var wanted = pose(AssemblyFrames.compose(baseInverse, rolled));
+                var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
+                var options:Array<Array<Float>> = exact == null ? solver.sampleCandidates(wanted,
+                  8, tolerance) : [for (branch in exact.branches(wanted,
+                  reference)) branch.q];
+                if (options.length == 0) {
+                  for (seed in [
+                    reference,
+                    [1.7, 0.6, 0.5, 2.6, -1.57, 1.4],
+                    [-1.7, 0.6, 0.5, 2.6, -1.57, -1.4]
+                  ]) {
+                    var q = solver.solvePose(wanted, seed, tolerance);
+                    if (q != null) options.push(q);
+                  }
+                }
+                var freeTransfer = target.name.endsWith("-approach") || target.name.endsWith("-clearance")
+                  || target.name == "outside staging";
+                for (q in options) {
+                  var actual = solver.forward(q);
+                  if (PoseMath.distance(actual,
+                    wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) {
+                    throw "Registered IK residual";
+                  }
+                  var clear = true;
+                  for (holding in (freeTransfer ? ["empty", "A", "B", "AB"] : ["empty"])) {
+                    var found = world(target.name.startsWith("vise") ? "Open" : "Closed", holding).violation(q);
+                    if (found != null) {
+                      clear = false;
+                      reason = "collision";
+                      witness = JsonValue.Object(StudyReport.row([
+                        "holding" => holding,
+                        "a" => found.a,
+                        "b" => found.b,
+                        "distance" => found.distance,
+                        "required" => found.required
+                      ]));
+                      break;
+                    }
+                  }
+                  if (clear) {
+                    solution = q;
+                    solutionYaw = roll;
+                    reason = freeTransfer ? "all_holding_states_clear" : "empty_tool_contact_pose_clear";
+                    break;
+                  }
+                }
+                if (solution != null) break;
+              }
+              solved.push({
+                name: target.name,
+                channel: c,
+                q: solution,
+                reason: reason,
+                witness: witness,
+                yawRad: solutionYaw
+              });
+            }
+          }
         }
         var waypointPool:Array<Array<Float>> = [], portal:Null<JsonObject> = null, branchReviews:Array<JsonObject> = [];
         if (baseline != null) {
@@ -683,13 +754,17 @@ class CellRegistration {
               != null ? "both segments clear" : "unproven"));
             _ = std.io.Stdio.stdout().flush();
           }
-          for (p in solved) if (p.name.endsWith("-approach") || p.name.endsWith("-clearance")
-            || p.name == "outside staging") {
-            var q = p.q;
-            if (q != null) waypointPool.push(q);
+          for (p in solved) {
+            if (p.name.endsWith("-approach") || p.name.endsWith("-clearance")
+              || p.name == "outside staging") {
+              var q = p.q;
+              if (q != null) waypointPool.push(q);
+            }
           }
           var goals:Map<String, Array<Float>> = [];
-          for (p in solved) if (p.name == "vise-approach" && p.q != null) goals.set(p.channel, p.q);
+          for (p in solved) {
+            if (p.name == "vise-approach" && p.q != null) goals.set(p.channel, p.q);
+          }
           var generated = OriginalPortalWaypoints.generate(solvers,
             goals,
             base,
@@ -698,8 +773,11 @@ class CellRegistration {
           for (q in generated.points) waypointPool.push(q);
           println("Original front-entry waypoint IK: " + generated.points.length + " clear configurations");
           _ = std.io.Stdio.stdout().flush();
-          for (r in StudyInput.rows(baseline, "routes")) if (continuouslyClear(r))
-            for (q in StudyInput.table(r, "path")) waypointPool.push(q);
+          for (r in StudyInput.rows(baseline, "routes")) {
+            if (continuouslyClear(r)) {
+              for (q in StudyInput.table(r, "path")) waypointPool.push(q);
+            }
+          }
         }
         var routes:Array<JsonObject> = [];
         for (request in transfers) {
@@ -714,25 +792,27 @@ class CellRegistration {
             == 0 ? null : from[0].q;
           var end:Null<Array<Float>> = to.length == 0 ? null : to[0].q;
           var states:Array<JsonObject> = [];
-          if (!refining && start != null && end != null) for (holding in ["empty", "A", "B", "AB"]) {
-            var clearance = world(door, holding), violation:Null<JsonObject> = null;
-            for (index in 0...33) {
-              var u = index / 32.0, blend = 10 * u * u * u - 15 * u * u * u * u + 6 * u * u * u * u * u;
-              var q = [for (j in 0...6) start[j] + blend * (end[j] - start[j])];
-              var found = clearance.violation(q);
-              if (found != null) {
-                violation = StudyReport.row([
-                  "sample" => index,
-                  "a" => found.a,
-                  "b" => found.b,
-                  "distance" => found.distance,
-                  "required" => found.required
-                ]);
-                break;
+          if (!refining && start != null && end != null) {
+            for (holding in ["empty", "A", "B", "AB"]) {
+              var clearance = world(door, holding), violation:Null<JsonObject> = null;
+              for (index in 0...33) {
+                var u = index / 32.0, blend = 10 * u * u * u - 15 * u * u * u * u + 6 * u * u * u * u * u;
+                var q = [for (j in 0...6) start[j] + blend * (end[j] - start[j])];
+                var found = clearance.violation(q);
+                if (found != null) {
+                  violation = StudyReport.row([
+                    "sample" => index,
+                    "a" => found.a,
+                    "b" => found.b,
+                    "distance" => found.distance,
+                    "required" => found.required
+                  ]);
+                  break;
+                }
               }
+              states.push(StudyReport.row(["holding" => holding, "clear" => violation == null,
+                "violation" => violation]));
             }
-            states.push(StudyReport.row(["holding" => holding, "clear" => violation == null,
-              "violation" => violation]));
           }
           var routePath:Null<Array<Array<Float>>> = null, proof = JsonValue.Null, planner:Null<JsonObject> = null;
           if (baseline != null) {
@@ -752,7 +832,9 @@ class CellRegistration {
               routePath = [start, end];
               var review = curveReview(checks, routePath);
               proof = json(review);
-              if (review.clear) planner = StudyReport.row(["method" => "compatible_endpoint_branches"]);
+              if (review.clear) {
+                planner = StudyReport.row(["method" => "compatible_endpoint_branches"]);
+              }
               else {
                 var improved = roadmap.refine(door, checks, start, end, waypointPool);
                 routePath = improved.path;
@@ -790,10 +872,12 @@ class CellRegistration {
                 routePath = result.waypoints;
                 if (routePath != null) proof = json(curveReview(checks, routePath));
               }
-            } else proof = JsonValue.Object(StudyReport.row([
-              "clear" => false,
-              "error" => "A selected endpoint fails one required physical state"
-            ]));
+            } else {
+              proof = JsonValue.Object(StudyReport.row([
+                "clear" => false,
+                "error" => "A selected endpoint fails one required physical state"
+              ]));
+            }
           }
           routes.push(StudyReport.row([
             "station" => request.field("station"),
@@ -808,13 +892,15 @@ class CellRegistration {
             "continuous" => proof,
             "planner" => planner
           ]));
-          if (refining) std.fs.Files.writeText(ROOT + "/original-refinement-progress.json",
-            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-              routes: routes,
-              edgeChecks: roadmap.edgeChecks,
-              cacheHits: roadmap.cacheHits
-            }),
-            "  ")).unwrap();
+          if (refining) {
+            std.fs.Files.writeText(ROOT + "/original-refinement-progress.json",
+              std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+                routes: routes,
+                edgeChecks: roadmap.edgeChecks,
+                cacheHits: roadmap.cacheHits
+              }),
+              "  ")).unwrap();
+          }
         }
         for (value in worlds) value.world.dispose();
         var report:RegisteredCandidate = {
@@ -835,8 +921,8 @@ class CellRegistration {
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             model: id,
             sourceFingerprint: sourceHash,
-            fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
-            configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
+            fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex(),
+            configSha256: std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex(),
             candidates: modelReports
           }),
           "  ")).unwrap();
@@ -859,7 +945,7 @@ class CellRegistration {
         var best = modelReports[0];
         var stage = [for (p in best.poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];
         var staged = stage.length > 0 ? stage[0].q : null;
-        var visible = staged != null ? staged : id.startsWith("zeroerr") ? [
+        var visible = staged ?? (id.startsWith("zeroerr") ? [
           0.2,
           -0.8,
           1.0,
@@ -873,14 +959,16 @@ class CellRegistration {
           -1.5,
           -1.0,
           0.0
-        ];
-        if (candidateIndex == null && !refining) RegisteredCellPreview.save(id,
-          best.baseWorldMetres,
-          visible,
-          mount,
-          frameA,
-          pedestalWidthMm / 1000,
-          seats);
+        ]);
+        if (candidateIndex == null && !refining) {
+          RegisteredCellPreview.save(id,
+            best.baseWorldMetres,
+            visible,
+            mount,
+            frameA,
+            pedestalWidthMm / 1000,
+            seats);
+        }
       }
       var selectedSolver = solvers.get("A");
       if (selectedSolver == null) throw "No solver for channel A";
@@ -899,8 +987,8 @@ class CellRegistration {
       == null ? "" : "-candidate" + candidateIndex) + (planning ? "-planned.json" : "-review.json"),
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "candidate_review_not_cell_certificate",
-        fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
-        configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
+        fixtureSha256: std.crypto.Sha256.digest(Bytes.ofString(rawText)).toHex(),
+        configSha256: std.crypto.Sha256.digest(Bytes.ofString(configText)).toHex(),
         models: reports,
         baselineSha256: refining
           ? digest(std.fs.Files.read(ROOT + "/original-registration-planned.json").unwrap()) : null,

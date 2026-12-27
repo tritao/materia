@@ -38,12 +38,14 @@ class AggregateSourceChecks {
     vector(F.transformPoint(columnPose, 0, 0, 0),
       [0, frame.layout.columnCentreY, frame.layout.columnMountPlane],
       "Column source frame");
-    for (id in ["base/casting", "column/casting"]) for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) {
-      var pose = poses.get(id);
-      if (pose == null) throw 'Missing pose for $id';
-      vector(F.transformVector(pose, axis[0], axis[1], axis[2]),
-        axis,
-        id + " orientation");
+    for (id in ["base/casting", "column/casting"]) {
+      for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) {
+        var pose = poses.get(id);
+        if (pose == null) throw 'Missing pose for $id';
+        vector(F.transformVector(pose, axis[0], axis[1], axis[2]),
+          axis,
+          id + " orientation");
+      }
     }
     var castings = reference.array("castings");
     if (castings == null) throw "Reference missing castings";
@@ -57,7 +59,7 @@ class AggregateSourceChecks {
         check(found.length == 1, "Service insert retained: " + expectedId);
         var row = found[0], spec = row.part.insertSpec();
         var occupied = InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
-        var service = spec.holes.filter(hole -> occupied.indexOf(hole.id) < 0);
+        var service = spec.holes.filter(hole -> !occupied.contains(hole.id));
         var expectedHoles = expected.asObject()?.array("holes");
         if (expectedHoles == null) throw "Reference insert missing holes: " + row.id;
         check(service.length == expectedHoles.length, "Service-hole set retained: " + row.id);
@@ -110,7 +112,7 @@ class AggregateSourceChecks {
       }
     }
     println("Aggregate service interfaces: " + assertions + " assertions passed");
-    if (std.process.Environment.arguments().indexOf("--interfaces-only") >= 0) return;
+    if (std.process.Environment.arguments().contains("--interfaces-only")) return;
     for (kind in [MillMoldSetup.MillMoldCasting.Base, MillMoldSetup.MillMoldCasting.Column]) {
       var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, kind);
       var plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, kind));
@@ -120,9 +122,14 @@ class AggregateSourceChecks {
         + document.input.id);
       machinekit.tooling.ToolingFiles.directory(dir);
       machinekit.tooling.ToolingProcessExport.writeAggregate(plan, report, dir);
-      for (group in report.groups) if (group.status
-        == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) println("AGGREGATE FAIL "
-        + group.kind + " " + group.featurePair.join(" / ") + ": " + group.minimumMeasuredMm + " < " + group.requiredMm);
+      for (group in report.groups) {
+        if (group.status
+          == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) {
+          println("AGGREGATE FAIL "
+            + group.kind + " " + group.featurePair.join(" / ") + ": " + group.minimumMeasuredMm + " < "
+            + group.requiredMm);
+        }
+      }
       check(report.failures.length == 0, "Aggregate source gate: " + document.input.id + "; see " + dir);
     }
     println("AggregateSourceChecks: " + assertions + " assertions passed");

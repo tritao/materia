@@ -11,11 +11,15 @@ class RackSlot {
     if (id == null || id == "" || pose == null) throw "Rack slot requires an ID and relative pose";
     if (itemHalfExtents != null) {
       if (itemHalfExtents.length != 3) throw "Rack slot item extents need x, y, and z";
-      for (extent in itemHalfExtents) if (!(extent > 0.0)
-        || !Math.isFinite(extent)) throw "Rack slot item extents must be positive and finite";
+      for (extent in itemHalfExtents) {
+        if (!(extent > 0.0)
+          || !Math.isFinite(extent)) {
+          throw "Rack slot item extents must be positive and finite";
+        }
+      }
     }
     this.id = id;
     this.pose = new RackSlotPose(pose.x, pose.y, pose.z, pose.yaw);
-    this.itemHalfExtents = itemHalfExtents == null ? null : itemHalfExtents.copy();
+    this.itemHalfExtents = itemHalfExtents?.copy();
   }
 }

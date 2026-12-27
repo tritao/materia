@@ -61,7 +61,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     var ids = [for (joint in model.joints) joint.id];
     var simulationHarness = new SimulationHarness(0.01);
     var runtime = simulationHarness.simulation.addRobot(blueprint.runtime);
-    var fixtureRobot = new robotkit.simulation.SimulatedRobot("start-tolerances",
+    var fixtureRobot = new SimulatedRobot("start-tolerances",
       runtime,
       model.name,
       [for (link in model.links) link.name],
@@ -69,8 +69,12 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     homeGantryFixture(blueprint, runtime, simulationHarness, fixtureRobot);
     var count = ids.length;
     var scales = [for (_ in ids) 0.0];
-    for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[slot])] =
-      Math.abs(axis.jointScales[slot]);
+    for (axis in blueprint.axes) {
+      for (slot in 0...axis.jointIds.length) {
+        scales[ids.indexOf(axis.jointIds[slot])] =
+          Math.abs(axis.jointScales[slot]);
+      }
+    }
     var speeds = [for (joint in model.joints) joint.limits.requireVelocity()];
     var accelerations = [for (joint in model.joints) joint.limits.requireAcceleration()];
     var jerks = [for (scale in scales) 10.0 * scale];
@@ -207,10 +211,12 @@ class ProgramCompilerTests extends MotionKitTestSupport {
       defer single.dispose();
       var plan = single.blocks[0].plans[0];
       var end = plan.evaluate(plan.durationSeconds).positions;
-      for (joint in 0...6) near(end[joint],
-        goal[joint],
-        "uncoupled single-coordinate move preserves the other joints",
-        1e-6);
+      for (joint in 0...6) {
+        near(end[joint],
+          goal[joint],
+          "uncoupled single-coordinate move preserves the other joints",
+          1e-6);
+      }
     }
 
     var outputBeforeWait = compiler.compile(new MotionProgram([
@@ -384,8 +390,8 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     var linearPlan = linearCompiler.compile(linearProgram, [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(500));
     var reference = new ToppraPathTiming().time(new JointPathSamples([0.0, 0.05, 0.1],
       [[0.0, 0.0, 0.0, 0.0, 0.1, 0.0], [0.05, 0.0, 0.0, 0.0, 0.1, 0.0], [0.1, 0.0, 0.0, 0.0, 0.1, 0.0]],
-      [for (_ in 0...3)[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
-      [for (_ in 0...3)[for (_ in 0...6) 0.0]]),
+      [for (_ in 0...3) [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+      [for (_ in 0...3) [for (_ in 0...6) 0.0]]),
       new PathTimingLimits(velocity, acceleration, [0.1, 0.1]));
     check(Int64.compare(linearPlan.blocks[0].plans[0].events[0].timeNs,
       Trajectory.nanoseconds(reference.distanceToTime(0.05) - 0.02)) == 0,
@@ -416,12 +422,14 @@ class ProgramCompilerTests extends MotionKitTestSupport {
       cornerBlocks);
     var delivered:Array<Int> = [];
     while (stepping.step()) delivered.push(cornerBlocks.blocks[0].plans.length);
-    check(delivered.indexOf(0) >= 0 && delivered.indexOf(1) >= 0 && cornerBlocks.done
+    check(delivered.contains(0) && delivered.contains(1) && cornerBlocks.done
       && cornerBlocks.blocks[0].plans.length
       == 2 && cornerBlocks.blocks[0].plans[0].endsAtRest && cornerBlocks.blocks[0].plans[1].endsAtRest,
       'bounded planning publishes each authored stopped stretch in order, got $delivered');
-    for (i in 1...delivered.length) check(delivered[i] >= delivered[i - 1] && delivered[i] - delivered[i - 1] <= 1,
-      "a bounded planning step preserves ordered incremental publication");
+    for (i in 1...delivered.length) {
+      check(delivered[i] >= delivered[i - 1] && delivered[i] - delivered[i - 1] <= 1,
+        "a bounded planning step preserves ordered incremental publication");
+    }
     stepping.dispose();
     cornerBlocks.dispose();
     var bounded = new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(1));
@@ -505,7 +513,7 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     A ProgramPlanner plans on a worker thread what a synchronous compile
     plans, stays its lookahead ahead of the plans started, and cancels
     cleanly while it waits.
-  **/
+   **/
   public function testProgramPlanner():Void {
     var fixture = buildContractArmFixture();
     var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
@@ -533,14 +541,20 @@ class ProgramCompilerTests extends MotionKitTestSupport {
     while (!planner.blocks.done && planner.failure == null) planner.waitForMore();
     var planned = planner.blocks.finishedBlocks();
     var same = planner.failure == null && planned.length == compiled.blocks.length;
-    if (same) for (index in 0...planned.length) {
-      var expected = compiled.blocks[index].plans, actual = planned[index].plans;
-      same = same && actual.length == expected.length
-        && '${planned[index].barrier}' == '${compiled.blocks[index].barrier}';
-      if (same) for (plan in 0...actual.length) same = same
-        && Math.abs(actual[plan].durationSeconds - expected[plan].durationSeconds) < 1e-12
-        && Int64.compare(actual[plan].planId,
-        expected[plan].planId) == 0;
+    if (same) {
+      for (index in 0...planned.length) {
+        var expected = compiled.blocks[index].plans, actual = planned[index].plans;
+        same = same && actual.length == expected.length
+          && '${planned[index].barrier}' == '${compiled.blocks[index].barrier}';
+        if (same) {
+          for (plan in 0...actual.length) {
+            same = same
+              && Math.abs(actual[plan].durationSeconds - expected[plan].durationSeconds) < 1e-12
+              && Int64.compare(actual[plan].planId,
+              expected[plan].planId) == 0;
+          }
+        }
+      }
     }
     check(same && Int64.compare(planner.nextPlanId, Int64.ofInt(306)) == 0,
       "the planner's worker plans the blocks a synchronous compile plans");
@@ -631,7 +645,7 @@ private class SeededPoseProbeSolver extends WristBranchSolver {
   public var solveCalls:Int = 0;
   public var sampleCalls:Int = 0;
 
-  public function new(?rejectSeed:Bool = false) {
+  public function new(rejectSeed:Bool = false) {
     super();
     this.rejectSeed = rejectSeed;
   }

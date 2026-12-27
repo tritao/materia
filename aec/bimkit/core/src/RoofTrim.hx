@@ -76,7 +76,7 @@ struct RoofTrim {
     final wall = new RoofFootprint(level, 0);
     if (s.cassetteCover == null || !wall.rectangular())
       return Err("A roof rim needs a cassette covering over a rectangular outline");
-    final underside = new RoofPanels([for (face in surface.faces)[for (i in face) surface.vertices[i]]]);
+    final underside = new RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
     var inset = trim.rimInset * 1.0;
     for (layer in trim.rim) inset += layer.thickness;
     if (trim.rimInset < 0 || 2 * inset >= Math.min(wall.east() - wall.west(), wall.north() - wall.south()))
@@ -91,7 +91,9 @@ struct RoofTrim {
         [west, north - t, east, north],
         [west, south + t, west + t, north - t],
         [east - t, south + t, east, north - t]
-      ]) for (face in underside.band(true, r[0], r[2]).band(false, r[1], r[3]).faces) faces.push(face);
+      ]) {
+        for (face in underside.band(true, r[0], r[2]).band(false, r[1], r[3]).faces) faces.push(face);
+      }
       result.push(new RoofTrim(s.id + ":derived:rim-" + layer.id, "Roof rim / " + layer.material, layer,
         new RoofPanels(faces), s.frameTop() + s.ventGap * s.slopeFactor(), []));
       inset = outer;
@@ -109,12 +111,14 @@ struct RoofTrim {
       var z = s.frameTop() + s.ventGap * factor;
       for (layer in cover.layers) {
         final faces:Array<Array<RoofVertex>> = [];
-        for (face in surface.faces) faces.push([for (index in face) {
-          final p = surface.vertices[index];
-          {
-            x: p.x, y: p.y, z: p.z + z
-          };
-        }]);
+        for (face in surface.faces) {
+          faces.push([for (index in face) {
+            final p = surface.vertices[index];
+            {
+              x: p.x, y: p.y, z: p.z + z
+            };
+          }]);
+        }
         final height = layer.thickness * factor;
         result.push(new RoofTrim(s.id + ":derived:cover-" + layer.id, layer.material, layer,
           new RoofPanels(faces), height, [], covering: true));
@@ -170,7 +174,7 @@ struct RoofTrim {
           t: north - s.overhang
         }])
         : new RoofFootprint(level, 0);
-      final underside = new RoofPanels([for (face in surface.faces)[for (i in face) surface.vertices[i]]]);
+      final underside = new RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
       final faces:Array<Array<RoofVertex>> = [];
       final returns:Array<RoofPrism> = [];
       final along = s.ridge == "x";
@@ -188,9 +192,13 @@ struct RoofTrim {
       for (gap in footprint.outside(west, south, east, north)) {
         final strip = underside.band(true, gap.l, gap.r).band(false, gap.b, gap.t);
         if (!trim.horizontal || !rake) {
-          if (trim.horizontal) for (face in strip.faces)
-            faces.push([for (p in face) {x: p.x, y: p.y, z: low - t}]);
-          else line(strip, false);
+          if (trim.horizontal) {
+            for (face in strip.faces)
+              faces.push([for (p in face) {x: p.x, y: p.y, z: low - t}]);
+          }
+          else {
+            line(strip, false);
+          }
           continue;
         }
         // The rake lining reaches the corners. Only the eave between the
@@ -201,21 +209,25 @@ struct RoofTrim {
       }
       if (trim.horizontal && rake && footprint.rectangular()) {
         final profiles = surface.sections(!along, (start + end) / 2);
-        for (path in profiles) for (i in 1...path.length) {
-          final a = path[i - 1], b = path[i];
-          if (b.u <= a.u || a.z == b.z) continue;
-          for (lower in [true, false]) {
-            final wall = along ? (lower ? footprint.south() : footprint.north())
-              : (lower ? footprint.west() : footprint.east());
-            final l = lower ? a.u : Math.max(a.u, wall);
-            final h = lower ? Math.min(b.u, wall) : b.u;
-            if (h <= l) continue;
-            final slope = (b.z - a.z) / (b.u - a.u);
-            final z = a.z + (l - a.u) * slope, high = a.z + (h - a.u) * slope;
-            final base = Math.min(z, high);
-            if (2 * t > end - start) return Err("Soffit is too thick for the eave returns");
-            for (at in [start, end - t]) returns.push(new RoofPrism(along, at, at + t,
-              [{u: l, z: base}, {u: h, z: base}, {u: slope > 0 ? h : l, z: Math.max(z, high)}]));
+        for (path in profiles) {
+          for (i in 1...path.length) {
+            final a = path[i - 1], b = path[i];
+            if (b.u <= a.u || a.z == b.z) continue;
+            for (lower in [true, false]) {
+              final wall = along ? (lower ? footprint.south() : footprint.north())
+                : (lower ? footprint.west() : footprint.east());
+              final l = lower ? a.u : Math.max(a.u, wall);
+              final h = lower ? Math.min(b.u, wall) : b.u;
+              if (h <= l) continue;
+              final slope = (b.z - a.z) / (b.u - a.u);
+              final z = a.z + (l - a.u) * slope, high = a.z + (h - a.u) * slope;
+              final base = Math.min(z, high);
+              if (2 * t > end - start) return Err("Soffit is too thick for the eave returns");
+              for (at in [start, end - t]) {
+                returns.push(new RoofPrism(along, at, at + t,
+                  [{u: l, z: base}, {u: h, z: base}, {u: slope > 0 ? h : l, z: Math.max(z, high)}]));
+              }
+            }
           }
         }
       }

@@ -37,15 +37,19 @@ class BoxTopMeasurement {
     var floor = -halfExtents.z + floorClearance;
     var candidates:Array<Vec3> = [];
     var top = Math.NEGATIVE_INFINITY;
-    for (v in 0...height) for (u in 0...width) {
-      var z = depth.getFloat((v * width + u) * 4);
-      if (!(z > 0) || !(z < farPlane)) continue;
-      var point = regionTCamera.transformPoint(z, -(u - k.principalPointXPixels) / k.focalLengthXPixels * z,
-        -(v - k.principalPointYPixels) / k.focalLengthYPixels * z);
-      if (Math.abs(point.x) > halfExtents.x || Math.abs(point.y) > halfExtents.y || point.z > halfExtents.z
-        || point.z < floor) continue;
-      candidates.push(point);
-      if (point.z > top) top = point.z;
+    for (v in 0...height) {
+      for (u in 0...width) {
+        var z = depth.getFloat((v * width + u) * 4);
+        if (!(z > 0) || !(z < farPlane)) continue;
+        var point = regionTCamera.transformPoint(z, -(u - k.principalPointXPixels) / k.focalLengthXPixels * z,
+          -(v - k.principalPointYPixels) / k.focalLengthYPixels * z);
+        if (Math.abs(point.x) > halfExtents.x || Math.abs(point.y) > halfExtents.y || point.z > halfExtents.z
+          || point.z < floor) {
+          continue;
+        }
+        candidates.push(point);
+        if (point.z > top) top = point.z;
+      }
     }
     var face = [for (point in candidates) if (point.z >= top - faceBand) point];
     if (face.length < minimumPoints) return null;

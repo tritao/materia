@@ -52,9 +52,11 @@ class ConstrainedSketchSmoke {
       sketch.addPoint(new SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("rectangle.fixed" + index, "rectangle.point" + index));
     }
-    for (index in 0...4) sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
-      "rectangle.point" + index,
-      "rectangle.point" + ((index + 1) % 4)));
+    for (index in 0...4) {
+      sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
+        "rectangle.point" + index,
+        "rectangle.point" + ((index + 1) % 4)));
+    }
     return sketch;
   }
   static function sketchInUnits(source:ConstrainedSketch, units:String):ConstrainedSketch {
@@ -135,7 +137,7 @@ class ConstrainedSketchSmoke {
     var conflictDiagnostic:cadkit.sketch.SolveDiagnostic = sketchSession.diagnostic
       ?? throw new Exception("Missing conflict diagnostic");
     check(!sketchSession.isSolved && conflictDiagnostic.status == "conflicting"
-      && sketchSession.conflictingConstraintIds.indexOf("draft.conflict") >= 0
+      && sketchSession.conflictingConstraintIds.contains("draft.conflict")
       && sketchSession.lastValidSolution == previousDraftSolution,
       "draft conflict exposes implicated constraints and retains the previous valid solution");
     check(sketchSession.edit(draft -> draft.removeConstraint("draft.conflict"))
@@ -213,7 +215,9 @@ class ConstrainedSketchSmoke {
       new SketchPoint("mc2", 2, 4),
       new SketchPoint("ms0", -1, 2),
       new SketchPoint("ms1", 1, 2)
-    ]) mixed.addPoint(p);
+    ]) {
+      mixed.addPoint(p);
+    }
     mixed.addEntity(SketchEntity.line("ml1",
       "m0", "m1")).addEntity(SketchEntity.line("ml2", "m2", "m3")).addEntity(SketchEntity.line("ml3",
       "m0",
@@ -294,7 +298,9 @@ class ConstrainedSketchSmoke {
       new SketchPoint("cap.tr", 3, 2),
       new SketchPoint("cap.hole", 0, 0),
       new SketchPoint("cap.island", 0, 0)
-    ]) capsule.addPoint(point);
+    ]) {
+      capsule.addPoint(point);
+    }
     capsule.addEntity(SketchEntity.line("cap.bottom", "cap.bl", "cap.br")) // Authored left-to-right so loop assembly must reverse this edge.
       .addEntity(SketchEntity.line("cap.top", "cap.tl", "cap.tr")).addEntity(SketchEntity.circle("cap.holeCircle",
       "cap.hole",
@@ -500,7 +506,9 @@ class ConstrainedSketchSmoke {
       new SketchPoint("l1", 10, 0),
       new SketchPoint("l2", 10, 5),
       new SketchPoint("l3", 0, 5)
-    ]) locked.addPoint(point);
+    ]) {
+      locked.addPoint(point);
+    }
     locked.addEntity(SketchEntity.line("locked.bottom", "l0", "l1")).addEntity(SketchEntity.line("locked.right",
       "l1",
       "l2")).addEntity(SketchEntity.line("locked.top",
@@ -578,7 +586,7 @@ class ConstrainedSketchSmoke {
     var arbitrary = directionalDocument.add(ExtrudeFeature.along(directionalProfile, 5, new Vector(1, 0, 1)));
     directionalDocument.setOutput(arbitrary);
     directionalDocument.recompute();
-    near(directionalDocument.result().volume(), 1000 / Math.pow(2, 0.5));
+    near(directionalDocument.result().volume(), 1000 / Math.sqrt(2));
     directionalDocument.close();
 
     var reversedDocument = new Document();

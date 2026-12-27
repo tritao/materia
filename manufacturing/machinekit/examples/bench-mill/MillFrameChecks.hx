@@ -18,7 +18,7 @@ class MillFrameChecks {
     if (pose == null) throw 'Missing pose $id';
     return pose;
   }
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, label);
@@ -81,9 +81,10 @@ class MillFrameChecks {
       check(!grouping.hasErrors(), "mill foundation members all grouped: "
         + [for (item in grouping.items) item.message].join("; "));
       var groups = foundation.functionalGroups();
-      for (insert in foundation.postCureLocations())
+      for (insert in foundation.postCureLocations()) {
         check(groups.get(insert.id) == machinekit.structural.MineralFoundation.purposeGroup(insert.purpose),
           "mill post-cure member uses its installation purpose " + insert.id);
+      }
     }
     println("Foundation grouping: bench-mill post-cure members " + frame.column.postCureLocations().length
       + " passed");
@@ -108,24 +109,28 @@ class MillFrameChecks {
       var lifting = foundation.insertLocations().filter(row -> row.part.parameterToken("role")
         == materia.casting.InsertSpec.InsertRole.LiftingMount);
       check(lifting.length == 4, "four declared source lifting connections");
-      for (row in lifting) println("LIFT-SOURCE " + (foundation
-        == frame.base ? "base/" : "column/") + row.id + " XYZ=" + row.pose.x + "," + row.pose.y + "," + row.pose.z);
+      for (row in lifting) {
+        println("LIFT-SOURCE " + (foundation
+          == frame.base ? "base/" : "column/") + row.id + " XYZ=" + row.pose.x + "," + row.pose.y + "," + row.pose.z);
+      }
       var designs = [for (row in lifting) materia.tooling.ToolingCodec
         .canonical(materia.casting.InsertSpec.InsertSpecCodec.record(row.part.insertSpec()))];
-      check(designs.filter(design -> design != designs[0]).length == 0,
+      check(!designs.any(design -> design != designs[0]),
         "one lifting part per casting, without mirrored drilling patterns");
       var diameters:Array<Float> = [];
       for (row in foundation.insertLocations()) {
-        for (hole in row.part.insertSpec().holes) if (row.part.parameterToken("role")
-          == materia.casting.InsertSpec.InsertRole.LiftingMount && hole.id == "fixing") {
-          near(hole.frame.x, 0, "lifting service thread is centred in its blank X");
-          near(hole.frame.y, 0, "lifting service thread is centred in its blank Y");
+        for (hole in row.part.insertSpec().holes) {
+          if (row.part.parameterToken("role")
+            == materia.casting.InsertSpec.InsertRole.LiftingMount && hole.id == "fixing") {
+            near(hole.frame.x, 0, "lifting service thread is centred in its blank X");
+            near(hole.frame.y, 0, "lifting service thread is centred in its blank Y");
+          }
         }
         if (row.part.insertSpec().anchorage is Bolted(_, anchors)) {
           for (anchor in anchors) diameters.push(anchor.screw.thread.majorDiameter);
         }
       }
-      check(diameters.length > 0 && diameters.filter(diameter -> diameter != diameters[0]).length == 0,
+      check(diameters.length > 0 && !diameters.any(diameter -> diameter != diameters[0]),
         "one shop-declared anchor diameter per casting");
 
       var body = foundation.body.geometry();
@@ -179,7 +184,7 @@ class MillFrameChecks {
       }
     }
     var insertState = new cadkit.modeling.AssemblyState(frame.definition());
-    check(frame.column.insertLocations().filter(row -> row.id.startsWith("drive")).length == 0,
+    check(!frame.column.insertLocations().any(row -> row.id.startsWith("drive")),
       "Z bearing regions are not extra physical inserts");
     for (side in ["Left", "Right"]) {
       var id = 'railZ$side', member = frame.column.insertLocations().filter(row -> row.id == id)[0].part;
@@ -195,84 +200,89 @@ class MillFrameChecks {
           "Bearing anchor height preserved");
       }
     }
-    check(frame.components().filter(m -> m.id.startsWith("levelingFoot")).length == 4,
+    check(frame.components().count(m -> m.id.startsWith("levelingFoot")) == 4,
       "four leveling feet installed");
     var frameCache = new PosedParts();
     defer frameCache.close();
-    for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
-      var id = side + end;
-      var steelComp = frame.base.components().filter(m -> m.id == 'foot$id')[0].component;
-      var footComp = frame.components().filter(m -> m.id == 'levelingFoot$id')[0].component;
-      var steel = frameCache.posed(steelComp, requirePose(poses, 'base/foot$id')),
-        foot = frameCache.posed(footComp, requirePose(poses, 'levelingFoot$id'));
-      var nutComp = frame.components().filter(member -> member.id == 'footSupportNut$id')[0].component;
-      var nutPose = requirePose(poses, 'footSupportNut$id');
-      var nut = frameCache.posed(nutComp, nutPose);
-      near(steel.distance(nut), 0, "support nut bears on the plate underside");
-      var pressed = frameCache.posed(nutComp, F.compose(F.translation(0, 0, 1e-3), nutPose));
-      var bearing = steel.intersect(pressed);
-      check(bearing.volume() > 1e-6, "upward foot reaction meets the steel plate");
-      bearing.close();
-      pressed.close();
-      var lowered = frameCache.posed(nutComp, F.compose(F.translation(0, 0, -1e-3), nutPose));
-      bearing = steel.intersect(lowered);
-      near(bearing.volume(), 0, "support separates when the foot reaction reverses");
-      bearing.close();
-      lowered.close();
-      var common = steel.intersect(foot);
-      near(common.volume(), 0, "stem clears bored steel seat");
-      common.close();
-      var body = frameCache.posed(frame.base.body, requirePose(poses, "base/casting"));
-      common = body.intersect(foot);
-      near(common.volume(), 0, "foot clears access pocket and stem opening");
-      common.close();
-      near(body.distance(steel), 0, "bearing plate contacts the casting ceiling");
-      var plateUp = frameCache.posed(steelComp,
-        F.compose(F.translation(0, 0, 1e-3), requirePose(poses, 'base/foot$id')));
-      var ceilingContact = body.intersect(plateUp);
-      check(ceilingContact.volume() > 1e-6, "upward plate reaction meets the casting ceiling");
-      ceilingContact.close();
-      plateUp.close();
-      check(frame.casting.footPlateSide * Math.sqrt(2) < frame.casting.footAccessDepth,
-        "floating bearing plate stays in the pocket at every rotation around the rod");
-      common = body.intersect(nut);
-      near(common.volume(), 0, "support nut clears the dry access pocket");
-      common.close();
-      body.close();
-      steel.close();
-      foot.close();
-      nut.close();
+    for (side in ["Left", "Right"]) {
+      for (end in ["Front", "Rear"]) {
+        var id = side + end;
+        var steelComp = frame.base.components().filter(m -> m.id == 'foot$id')[0].component;
+        var footComp = frame.components().filter(m -> m.id == 'levelingFoot$id')[0].component;
+        var steel = frameCache.posed(steelComp, requirePose(poses, 'base/foot$id')),
+          foot = frameCache.posed(footComp, requirePose(poses, 'levelingFoot$id'));
+        var nutComp = frame.components().filter(member -> member.id == 'footSupportNut$id')[0].component;
+        var nutPose = requirePose(poses, 'footSupportNut$id');
+        var nut = frameCache.posed(nutComp, nutPose);
+        near(steel.distance(nut), 0, "support nut bears on the plate underside");
+        var pressed = frameCache.posed(nutComp, F.compose(F.translation(0, 0, 1e-3), nutPose));
+        var bearing = steel.intersect(pressed);
+        check(bearing.volume() > 1e-6, "upward foot reaction meets the steel plate");
+        bearing.close();
+        pressed.close();
+        var lowered = frameCache.posed(nutComp, F.compose(F.translation(0, 0, -1e-3), nutPose));
+        bearing = steel.intersect(lowered);
+        near(bearing.volume(), 0, "support separates when the foot reaction reverses");
+        bearing.close();
+        lowered.close();
+        var common = steel.intersect(foot);
+        near(common.volume(), 0, "stem clears bored steel seat");
+        common.close();
+        var body = frameCache.posed(frame.base.body, requirePose(poses, "base/casting"));
+        common = body.intersect(foot);
+        near(common.volume(), 0, "foot clears access pocket and stem opening");
+        common.close();
+        near(body.distance(steel), 0, "bearing plate contacts the casting ceiling");
+        var plateUp = frameCache.posed(steelComp,
+          F.compose(F.translation(0, 0, 1e-3), requirePose(poses, 'base/foot$id')));
+        var ceilingContact = body.intersect(plateUp);
+        check(ceilingContact.volume() > 1e-6, "upward plate reaction meets the casting ceiling");
+        ceilingContact.close();
+        plateUp.close();
+        check(frame.casting.footPlateSide * Math.sqrt(2) < frame.casting.footAccessDepth,
+          "floating bearing plate stays in the pocket at every rotation around the rod");
+        common = body.intersect(nut);
+        near(common.volume(), 0, "support nut clears the dry access pocket");
+        common.close();
+        body.close();
+        steel.close();
+        foot.close();
+        nut.close();
+      }
     }
     check(layout.columnFootWidth > layout.columnWidth, "column has a wider separate foot");
-    for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
-      var id = side + end;
-      var bolt = requirePose(poses, 'columnBolt$id');
-      var casting = frameCache.posed(frame.column.body, requirePose(poses, "column/casting"));
-      var sign = bolt.x < 0 ? -1 : 1;
-      var bit = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 6,
-        layout.columnMountPlane + 68, bolt.x, bolt.y));
-      var handle = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(bolt.x,
-        bolt.y, layout.columnMountPlane + 68), new cadkit.modeling.Vector(sign, 0, 0), 6, 0,
-        layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60));
-      for (access in [bit, handle]) {
-        var common = casting.intersect(access);
-        near(common.volume(), 0, "column bolt has side-entry L-key access");
+    for (side in ["Left", "Right"]) {
+      for (end in ["Front", "Rear"]) {
+        var id = side + end;
+        var bolt = requirePose(poses, 'columnBolt$id');
+        var casting = frameCache.posed(frame.column.body, requirePose(poses, "column/casting"));
+        var sign = bolt.x < 0 ? -1 : 1;
+        var bit = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 6,
+          layout.columnMountPlane + 68, bolt.x, bolt.y));
+        var handle =
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(bolt.x,
+          bolt.y, layout.columnMountPlane + 68), new cadkit.modeling.Vector(sign, 0, 0), 6, 0,
+          layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60));
+        for (access in [bit, handle]) {
+          var common = casting.intersect(access);
+          near(common.volume(), 0, "column bolt has side-entry L-key access");
+          common.close();
+          access.close();
+        }
+        var blocked = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 12,
+          layout.columnMountPlane + 180, bolt.x, bolt.y));
+        var common = casting.intersect(blocked);
+        check(common.volume() > 1, "column taper stays closed above the bolt");
         common.close();
-        access.close();
+        blocked.close();
+        casting.close();
+        near(bolt.z, layout.columnMountPlane + layout.insertThickness, "clamp head bears on steel sole");
+        var screw = cast(frame.components().filter(m -> m.id
+          == 'columnBolt$id')[0].component, machinekit.standard.SocketHeadCapScrew);
+        var tip:Float = bolt.z - screw.shankLength();
+        var anchor = requirePose(poses, 'base/column$id');
+        check(tip < layout.railPlane && tip > anchor.z, "actual clamp screw engages the declared embedded anchor");
       }
-      var blocked = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(6, bolt.z + 12,
-        layout.columnMountPlane + 180, bolt.x, bolt.y));
-      var common = casting.intersect(blocked);
-      check(common.volume() > 1, "column taper stays closed above the bolt");
-      common.close();
-      blocked.close();
-      casting.close();
-      near(bolt.z, layout.columnMountPlane + layout.insertThickness, "clamp head bears on steel sole");
-      var screw = cast(frame.components().filter(m -> m.id
-        == 'columnBolt$id')[0].component, machinekit.standard.SocketHeadCapScrew);
-      var tip:Float = bolt.z - screw.shankLength();
-      var anchor = requirePose(poses, 'base/column$id');
-      check(tip < layout.railPlane && tip > anchor.z, "actual clamp screw engages the declared embedded anchor");
     }
     var restored:MachineAssembly = MachineAssembly.decode(frame.encode(),
       machinekit.milling.MillingComponents.registry());
@@ -298,11 +308,13 @@ class MillFrameChecks {
     for (_ in ownership.keys()) grouped++;
     check(grouped == study.components().length, "framed concept ownership is total and single-valued");
     check(ownership.get("zAxis/railLeft") == "Z axis/zAxis/Z axis", "Z fixed rail shares the axis function");
-    for (id in ownership.keys()) if (id.startsWith("rail-bolt-railZ"))
-      check(ownership.get(id) == ownership.get("zAxis/railLeft"), "Z rail bolt shares its fixed guide function");
+    for (id => value in ownership) {
+      if (id.startsWith("rail-bolt-railZ"))
+        check(value == ownership.get("zAxis/railLeft"), "Z rail bolt shares its fixed guide function");
+    }
     var selections = study.sets();
     var moves = selections.filter(s -> s.id == "moves:xyStage/x")[0].members;
-    check(moves.indexOf("xyStage/table") >= 0 && moves.indexOf("xyStage/railXFront") < 0,
+    check(moves.contains("xyStage/table") && !moves.contains("xyStage/railXFront"),
       "mill moves-with X follows the table, not fixed guides");
     check(selections.filter(s -> s.id == "kind:Fasteners")[0].members.length > 0,
       "mill fastener set derives from metadata");
@@ -310,10 +322,12 @@ class MillFrameChecks {
       + " derived sets");
     var studyPoses:Map<String, AssemblyFrame> = study.solvedPoses();
     reference.solvedPoses();
-    check(study.components().filter(m -> m.id == "reference/base" || m.id == "reference/column").length == 0,
+    check(!study.components().any(m -> m.id == "reference/base" || m.id == "reference/column"),
       "old structural bodies omitted");
-    for (id in ["railYLeft", "saddle", "table", "screwX", "screwY"]) check(studyPoses.exists('xyStage/$id'),
-      'mechanical XY part $id included');
+    for (id in ["railYLeft", "saddle", "table", "screwX", "screwY"]) {
+      check(studyPoses.exists('xyStage/$id'),
+        'mechanical XY part $id included');
+    }
     var table = requirePose(studyPoses, "xyStage/table");
     near(table.z, xy.tableBottom, "table follows new stack datum");
     near(table.y, z.spindleY, "table centred beneath spindle");

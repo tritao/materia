@@ -105,9 +105,11 @@ class DeepGrooveBearing extends MachineComponent {
     if (!(spec.bore > 0) || !(spec.outside > spec.bore)
       || !(spec.width > 0) || !(spec.chamfer >= 0) || spec.chamfer >= 0.3 * section
       || 2 * spec.chamfer >= Math.min(spec.width,
-      section)) throw 'Invalid deep groove bearing "${spec.designation}"';
+      section)) {
+      throw 'Invalid deep groove bearing "${spec.designation}"';
+    }
     var designation = spec.designation + (shielded ? "-2Z" : "");
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("BEARING-" + spec.designation, {
+    super(codeOnly ? MachineComponent.customDesignation("BEARING-" + spec.designation, {
       spec: spec,
       shielded: shielded
     }) : designation,
@@ -118,7 +120,7 @@ class DeepGrooveBearing extends MachineComponent {
     this.spec = spec;
     this.shielded = shielded;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 15")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
@@ -129,13 +131,14 @@ class DeepGrooveBearing extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var ri = bore / 2, ro = outside / 2, w = width;
-    if (detail == Envelope) return b.label(new Outline(ri, 0).line(ro, 0).to("outside", ro, w).line(ri, w)
-      .close("bore").turned(b), "Envelope");
+    if (detail == Envelope) {
+      return b.label(new Outline(ri, 0).line(ro, 0).to("outside", ro, w).line(ri, w)
+        .close("bore").turned(b), "Envelope");
+    }
     // Ring shoulders at 30% of the section height; the recess shows the shield or ball gap.
     var c = spec.chamfer, section = ro - ri;
     var a = ri + 0.3 * section, o = ro - 0.3 * section;
@@ -152,8 +155,8 @@ class DeepGrooveBearing extends MachineComponent {
   }
 
   /** Two thin annular shields seated inside the front and back ring recesses.
-	 * Kept separate so preview renderers can assign a different surface finish.
-	 */
+   * Kept separate so preview renderers can assign a different surface finish.
+   */
   public function shieldGeometry():Part {
     if (!shielded) throw "Open bearings have no shields";
     var section = (outside - bore) / 2;
@@ -170,13 +173,13 @@ class DeepGrooveBearing extends MachineComponent {
 
   /** Cutting tool for a housing bore, using a named fit and a diametral allowance. */
   public function housingSeat(?depth:Float, fit:BearingHousingFit = Slip):Part {
-    var length = depth == null ? width : depth;
+    var length = depth ?? width;
     return housingSeatAllowance(length, BearingFit.housingAllowance(fit, outside));
   }
 
   /** Housing seat tool with an explicit diametral allowance for drawing-specific fits. */
   public function housingSeatAllowance(?depth:Float, allowance:Float):Part {
-    var length = depth == null ? width : depth;
+    var length = depth ?? width;
     if (!(length > 0) || !Math.isFinite(length)) throw "Bearing housing seat depth must be positive";
     if (!(outside + allowance > bore)) throw "Bearing housing seat allowance leaves no bearing wall";
     return machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ((outside + allowance) / 2, 0, length));
@@ -200,8 +203,10 @@ class DeepGrooveBearing extends MachineComponent {
     ])];
 
   override function buildTool(name:String, values:ComponentValues):Part {
-    if (name == "bearingSeat") return housingSeat(values.number("depth"),
-      BearingFit.housingFromToken(values.token("fit")));
+    if (name == "bearingSeat") {
+      return housingSeat(values.number("depth"),
+        BearingFit.housingFromToken(values.token("fit")));
+    }
     return super.buildTool(name, values);
   }
 

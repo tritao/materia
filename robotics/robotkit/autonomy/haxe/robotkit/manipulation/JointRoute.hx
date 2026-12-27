@@ -60,12 +60,16 @@ class JointRoute {
       step:Float = 0.08):Array<Array<Float>> {
     if (from == null || to == null || lower == null || upper == null || clear == null || from.length == 0 || from.length
       > PRIMES.length || to.length != from.length || lower.length != from.length || upper.length != from.length
-      || iterations < 1 || !(step > 0)) throw "Joint route needs matching finite bounds and a positive search budget";
+      || iterations < 1 || !(step > 0)) {
+      throw "Joint route needs matching finite bounds and a positive search budget";
+    }
     var spans:Array<Float> = [];
     for (i in 0...from.length) {
       if (!Math.isFinite(lower[i]) || !Math.isFinite(upper[i]) || !(upper[i] > lower[i])
         || !Math.isFinite(from[i]) || !Math.isFinite(to[i]) || from[i] < lower[i] || from[i] > upper[i]
-        || to[i] < lower[i] || to[i] > upper[i]) throw "Joint route endpoint is outside its finite bounds";
+        || to[i] < lower[i] || to[i] > upper[i]) {
+        throw "Joint route endpoint is outside its finite bounds";
+      }
       spans.push(upper[i] - lower[i]);
     }
     if (!clear(from, from) || !clear(to, to)) throw "Joint route endpoint is blocked";

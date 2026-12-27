@@ -24,7 +24,9 @@ class FastenerStackTests {
 
   static function quantity(view:RecipeProjection, prefix:String):Int {
     var total = 0;
-    for (line in view.lines()) if (line.partNumber.startsWith(prefix)) total += line.quantity;
+    for (line in view.lines()) {
+      if (line.partNumber.startsWith(prefix)) total += line.quantity;
+    }
     return total;
   }
 
@@ -93,7 +95,7 @@ class FastenerStackTests {
       && count(text, "washer2Type ") == 1 && count(text, "childConnector = ") == 5, "Alias, comments or mates");
     final placedEdit = new MotorMountEdit(placed);
     rejects(placedEdit.placeBoltStack("c2", "bolt2"), "already holds");
-    check(placedEdit.boltSeats("c2").unwrap().filter(seat -> seat.occupant != null).length == 1, "Occupancy");
+    check(placedEdit.boltSeats("c2").unwrap().count(seat -> seat.occupant != null) == 1, "Occupancy");
     // A later edit that leaves the screw too short for its nut is refused.
     final thick = RecipeDocument.loadRegistered(std.document.Document.parse(text.replace("thickness = 8mm",
       "thickness = 14mm")).unwrap());
@@ -174,7 +176,7 @@ class FastenerStackTests {
     final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
     AssemblyViewTests.verify(again.current);
     check(stacks(again.current, 2)
-      && new MotorMountEdit(again.current.source).boltSeats("c2").unwrap().filter(s -> s.occupant != null).length == 2,
+      && new MotorMountEdit(again.current.source).boltSeats("c2").unwrap().count(s -> s.occupant != null) == 2,
       "Reopened BOM or seats");
   }
 }

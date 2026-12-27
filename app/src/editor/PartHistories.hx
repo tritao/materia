@@ -18,7 +18,7 @@ class PartHistories {
   /** Remember the history of scene object `objectId`; `origin` and `scale` are the frame of its static geometry. */
   public function register(objectId:String, graph:String, origin:Array<Float>, scale:Float):Void {
     var previous = entries.get(objectId);
-    if (previous != null) previous.dispose();
+    previous?.dispose();
     entries.set(objectId, new PartHistory(graph, origin, scale));
   }
 
@@ -39,7 +39,9 @@ class PartHistories {
   /** The step with document feature id `featureId` as an index into the document, or -1. */
   public function featureIndex(objectId:String, featureId:Int):Int {
     var document = session(objectId).document;
-    for (index in 0...document.featureCount()) if (document.featureAt(index).id.toInt() == featureId) return index;
+    for (index in 0...document.featureCount()) {
+      if (document.featureAt(index).id.toInt() == featureId) return index;
+    }
     return -1;
   }
 
@@ -126,7 +128,7 @@ private class PartHistory implements std.Disposable {
 
   public function dispose():Void {
     var opened = session;
-    if (opened != null) opened.close();
+    opened?.close();
     session = null;
   }
 }

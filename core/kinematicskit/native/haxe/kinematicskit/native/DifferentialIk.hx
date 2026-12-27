@@ -31,7 +31,7 @@ class DifferentialStep {
   public function new(velocity:Array<Float>,
       status:Int,
       iterations:Int,
-      ?fallback:Bool = false,
+      fallback:Bool = false,
       ?limited:Array<Int>,
       ?avoided:Array<AvoidancePair>,
       ?relaxed:Array<AvoidancePair>) {
@@ -39,9 +39,9 @@ class DifferentialStep {
     this.status = status;
     this.iterations = iterations;
     this.fallback = fallback;
-    this.limited = limited == null ? [] : limited;
-    this.avoided = avoided == null ? [] : avoided;
-    this.relaxed = relaxed == null ? [] : relaxed;
+    this.limited = limited ?? [];
+    this.avoided = avoided ?? [];
+    this.relaxed = relaxed ?? [];
   }
 }
 
@@ -71,20 +71,24 @@ class DifferentialIk {
       dt:Float,
       qp:NativeQpStep,
       ?limits:StepLimits,
-      ?gain:Float = 1.0,
-      ?damping:Float = 1e-3,
+      gain:Float = 1.0,
+      damping:Float = 1e-3,
       ?workspace:SolverWorkspace,
-      ?maxIterations:Int = 1000,
+      maxIterations:Int = 1000,
       ?avoidance:Array<AvoidancePair>,
-      ?xi:Float = 0.1):DifferentialStep {
+      xi:Float = 0.1):DifferentialStep {
     if (problem == null || state == null || state.model != problem.model
-      || qp == null) throw "Differential IK requires a problem, a state of its model and a QP step";
+      || qp == null) {
+      throw "Differential IK requires a problem, a state of its model and a QP step";
+    }
     if (!(dt > 0.0) || !Math.isFinite(dt) || !(gain > 0.0)
-      || gain > 1.0 || !(damping >= 0.0)) throw "Differential IK needs dt > 0, gain in (0, 1] and damping >= 0";
+      || gain > 1.0 || !(damping >= 0.0)) {
+      throw "Differential IK needs dt > 0, gain in (0, 1] and damping >= 0";
+    }
     var layout = problem.layout();
     var width = layout.width;
     if (qp.width != width) throw 'Differential IK QP has ${qp.width} variables, the problem ${width}';
-    var work = workspace == null ? new SolverWorkspace() : workspace;
+    var work = workspace ?? new SolverWorkspace();
     work.prepare(problem);
     var snapshot = work.preparedSnapshot();
     var rows = problem.rowCount();
@@ -92,7 +96,7 @@ class DifferentialIk {
     var jacobian = work.jacobian.slice(0, rows * width);
     var residual = [for (row in 0...rows) gain * work.residual[row]];
     var lower = [for (_ in 0...width) 0.0], upper = [for (_ in 0...width) 0.0];
-    (limits == null ? new StepLimits() : limits).bounds(problem, state, dt, lower, upper);
+    (limits ?? new StepLimits()).bounds(problem, state, dt, lower, upper);
     var delta:Null<Array<Float>> = null;
     var status = -1, iterations = 0;
     var avoidRows = avoidance == null || avoidance.length == 0 ? null : AvoidanceRows.build(layout,
@@ -133,7 +137,7 @@ class DifferentialIk {
         if (partial != null && avoidRows != null) relaxed = [for (row in partial.relaxed) avoidRows.pairs[row]];
     }
     var fallback = delta == null;
-    var result:Array<Float> = delta == null ? [] : delta;
+    var result:Array<Float> = delta ?? [];
     if (fallback && avoidRows != null && avoidRows.count() > 0) {
       result = [for (_ in 0...width) 0.0];
     } else if (fallback) {
@@ -143,7 +147,7 @@ class DifferentialIk {
         [for (column in 0...width) column],
         residual,
         Math.max(damping, 1e-6));
-      result = damped == null ? [for (_ in 0...width) 0.0] : damped;
+      result = damped ?? [for (_ in 0...width) 0.0];
       for (column in 0...width) result[column] = Math.min(Math.max(result[column], lower[column]), upper[column]);
     }
     var limited = [for (column in 0...width) if (result[column] <= lower[column] + 1e-12
@@ -153,7 +157,7 @@ class DifferentialIk {
       iterations,
       fallback,
       limited,
-      avoidRows == null ? [] : avoidRows.pairs,
+      avoidRows?.pairs ?? [],
       relaxed);
   }
 }

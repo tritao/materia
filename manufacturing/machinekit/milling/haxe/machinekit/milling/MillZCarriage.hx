@@ -12,8 +12,8 @@ import machinekit.motion.BallNut;
  * centre X, bottom Z; +Y goes back toward the recessed screw. Nominal holes.
  */
 class MillZCarriage extends MachineComponent {
-  public static inline var GUSSET_HEIGHT:Float = 20;
-  public static inline var SHELF_MARGIN:Float = 6;
+  public static inline final GUSSET_HEIGHT:Float = 20;
+  public static inline final SHELF_MARGIN:Float = 6;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
     P.choice("nutModel", ["generic1605", "SFU2005"].concat(machinekit.motion.SfsFamilyData.models()), "generic1605"),
@@ -53,7 +53,9 @@ class MillZCarriage extends MachineComponent {
     if (width <= v.number("railSpacing") + block.spec.blockWidth || height <= 2 * v.number("blockSpan")
       + block.spec.blockLength || t <= 0 || v.number("nutReach") <= nut.flangeDiameter / 2 || v.number("nutPlate") <= 0
       || v.number("nutCentreZ") + nut.bodyLength / 2 - nut.flangeOffset - nut.flangeThickness
-      - v.number("nutPlate") - GUSSET_HEIGHT <= 0) throw "Z carriage leaves insufficient plate or nut-shelf material";
+      - v.number("nutPlate") - GUSSET_HEIGHT <= 0) {
+      throw "Z carriage leaves insufficient plate or nut-shelf material";
+    }
     super("MILL-Z-CARRIAGE",
       "Welded Z carriage with central ball-nut shelf",
       v.get("material") == null ? "steel" : v.token("material"),
@@ -98,18 +100,26 @@ class MillZCarriage extends MachineComponent {
       across = block.spec.blockHoleSpacingAcross / 2,
       along = block.spec.blockHoleSpacingAlong / 2;
     var blockTap = block.spec.blockMountThread == "M6" ? 3.3 : 2.25, span = parameterNumber("blockSpan");
-    for (side in [-1, 1]) for (s in [-1, 1]) for (x in [-across, across]) for (z in [-along, along]) {
-      var px = side * parameterNumber("railSpacing") / 2 + x, pz = parameterNumber("nutCentreZ") + s * span + z;
-      tools.push(b.cylinderAlong(new Vector(px, 0, pz), back, blockTap, -t - 1, 1));
-      labels.push('block screw ${side < 0 ? "left" : "right"} ${s < 0 ? "lower" : "upper"} ${x < 0 ? "inner" : "outer"} ${z < 0 ? "low" : "high"}');
+    for (side in [-1, 1]) {
+      for (s in [-1, 1]) {
+        for (x in [-across, across]) {
+          for (z in [-along, along]) {
+            var px = side * parameterNumber("railSpacing") / 2 + x, pz = parameterNumber("nutCentreZ") + s * span + z;
+            tools.push(b.cylinderAlong(new Vector(px, 0, pz), back, blockTap, -t - 1, 1));
+            labels.push('block screw ${side < 0 ? "left" : "right"} ${s < 0 ? "lower" : "upper"} ${x < 0 ? "inner" : "outer"} ${z < 0 ? "low" : "high"}');
+          }
+        }
+      }
     }
     // Blind nominal M6 taps match the head flange; retain the rear face of the carriage.
-    for (x in [-parameterNumber("headBoltX"), parameterNumber("headBoltX")]) for (z in [
-      h / 2 - parameterNumber("headBoltZ"),
-      h / 2 + parameterNumber("headBoltZ")
-    ]) {
-      tools.push(b.cylinderAlong(new Vector(x, 0, z), back, 2.5, -t - 1, -t + 12));
-      labels.push('head tap ${x < 0 ? "left" : "right"} ${z < h / 2 ? "low" : "high"}');
+    for (x in [-parameterNumber("headBoltX"), parameterNumber("headBoltX")]) {
+      for (z in [
+        h / 2 - parameterNumber("headBoltZ"),
+        h / 2 + parameterNumber("headBoltZ")
+      ]) {
+        tools.push(b.cylinderAlong(new Vector(x, 0, z), back, 2.5, -t - 1, -t + 12));
+        labels.push('head tap ${x < 0 ? "left" : "right"} ${z < h / 2 ? "low" : "high"}');
+      }
     }
     return b.label(b.cutAll(body, tools, labels), "Nut bore, nut screws, block screws and head taps");
   }

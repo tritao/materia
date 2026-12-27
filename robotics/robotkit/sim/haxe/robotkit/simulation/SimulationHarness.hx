@@ -22,9 +22,9 @@ class SimulationHarness implements std.Disposable {
   public final simulation:Simulation;
   var disposed:Bool = false;
 
-  public function new(?fixedTimestep:Float = 0.01,
-      ?physicsSubsteps:Int = 1,
-      ?backend:Int = SimulationSpace.DETERMINISTIC,
+  public function new(fixedTimestep:Float = 0.01,
+      physicsSubsteps:Int = 1,
+      backend:Int = SimulationSpace.DETERMINISTIC,
       ?solver:SimWorldOptions) {
     space = SimulationSpace.create(backend, fixedTimestep, physicsSubsteps, solver);
     var created:Simulation;
@@ -43,7 +43,7 @@ class SimulationHarness implements std.Disposable {
    */
   public function step(?timestampNs:Int64):Void {
     try {
-      space.session.step(timestampNs == null ? Int64.ofInt(0) : timestampNs);
+      space.session.step(timestampNs ?? Int64.ofInt(0));
     } catch (error:Exception) {
       var rejected = simulation.rejection();
       if (rejected != RobotKitRuntimeConstants.RK_OK) throw 'simulation.step failed with RobotKit status $rejected';
@@ -81,10 +81,12 @@ class SimulationHarness implements std.Disposable {
    * origin), facing the +Z axis of `rotation` (default the world XY plane).
    */
   public function spawnPlane(?position:Array<Float>, ?rotation:Array<Float>):SimObject {
-    var at = position == null ? [0.0, 0.0, 0.0] : position;
-    var facing = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
+    var at = position ?? [0.0, 0.0, 0.0];
+    var facing = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (at.length != 3 || facing.length
-      != 4) throw "SimulationHarness.spawnPlane requires a three-component position and four-component rotation";
+      != 4) {
+      throw "SimulationHarness.spawnPlane requires a three-component position and four-component rotation";
+    }
     stop();
     return space.session.createObject(MotionType.Static,
       SimShape.plane(),
@@ -94,11 +96,13 @@ class SimulationHarness implements std.Disposable {
   /** Adds a box to the shared physics world and returns its owned session object. */
   public function spawnBox(position:Array<Float>,
       halfExtents:Array<Float>,
-      ?dynamicBody:Bool = false,
-      ?mass:Float = 1.0,
+      dynamicBody:Bool = false,
+      mass:Float = 1.0,
       ?orientation:Array<Float>):SimObject {
     if (position == null || position.length != 3 || halfExtents == null
-      || halfExtents.length != 3) throw "SimulationHarness.spawnBox requires three-component position and extents";
+      || halfExtents.length != 3) {
+      throw "SimulationHarness.spawnBox requires three-component position and extents";
+    }
     stop();
     return space.session.createObject(dynamicBody ? MotionType.Dynamic : MotionType.Static,
       SimShape.box(halfExtents[0], halfExtents[1], halfExtents[2]),
@@ -135,7 +139,7 @@ class SimulationHarness implements std.Disposable {
   }
 
   function makePose(position:Array<Float>, ?rotation:Array<Float>):Transform3 {
-    var chosen = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
+    var chosen = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (chosen.length != 4) throw "SimulationHarness pose rotation requires four components";
     return new Transform3(position[0], position[1], position[2], chosen[0], chosen[1], chosen[2], chosen[3]);
   }

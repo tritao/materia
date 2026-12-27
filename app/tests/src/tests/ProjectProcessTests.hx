@@ -17,6 +17,8 @@ class ProjectProcessTests {
     try MateriaProjectRunner.runCommand("/bin/sh",
       ["-c", script], "Project compiler") catch (error:Exception) failure = '$error';
     if (failure == null || !failure.contains(status)
-      || (diagnostic != null && !failure.contains(diagnostic))) throw 'Incorrect child process diagnostic: $failure';
+      || (diagnostic != null && !failure.contains(diagnostic))) {
+      throw 'Incorrect child process diagnostic: $failure';
+    }
   }
 }

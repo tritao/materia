@@ -14,15 +14,14 @@ import motionkit.trajectory.Trajectory;
 import std.Int64;
 
 private class DeclaredAffinePlanarSolver extends PlanarSolver {
-  public override function affineMap():Null<motionkit.kinematics.AffineJointMap> return new motionkit.kinematics
-    .AffineJointMap([
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ],
+  public override function affineMap():Null<motionkit.kinematics.AffineJointMap> return new motionkit.kinematics.AffineJointMap([
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
     [[1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
     [0, 0, 0],
     [[1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]);
@@ -36,17 +35,23 @@ class PathTimingStreamTests extends MotionKitTestSupport {
   function blendEvaluationEquivalence():Void {
     // Independent original point-valued de Casteljau oracle. Translated tiny
     // curves and alternating controls expose reassociation/cancellation errors.
-    for (count in 1...7) for (scale in [1e-12, 1.0, 1e12]) for (offset in [0.0, 1e12, -1e12]) {
-      var points =
-        [for (i in 0...count) new motionkit.path.PathPoint(offset + scale * (i % 2 == 0 ? i + 1.0 : -i - 1.0),
-        offset + scale * (i * i - 2.5),
-        scale * (i - 0.25))];
-      for (step in 0...129) {
-        var t = step / 128.0, work = points.copy();
-        for (remaining in 1...count) for (i in 0...(count - remaining)) work[i] = work[i].lerp(work[i + 1], t);
-        var actual = @:privateAccess motionkit.path.QuinticBlend.bezier(t, points);
-        check(actual.x == work[0].x && actual.y == work[0].y && actual.z == work[0].z,
-          "blend evaluation retains original floating-point arithmetic");
+    for (count in 1...7) {
+      for (scale in [1e-12, 1.0, 1e12]) {
+        for (offset in [0.0, 1e12, -1e12]) {
+          var points =
+            [for (i in 0...count) new motionkit.path.PathPoint(offset + scale * (i % 2 == 0 ? i + 1.0 : -i - 1.0),
+            offset + scale * (i * i - 2.5),
+            scale * (i - 0.25))];
+          for (step in 0...129) {
+            var t = step / 128.0, work = points.copy();
+            for (remaining in 1...count) {
+              for (i in 0...(count - remaining)) work[i] = work[i].lerp(work[i + 1], t);
+            }
+            var actual = @:privateAccess motionkit.path.QuinticBlend.bezier(t, points);
+            check(actual.x == work[0].x && actual.y == work[0].y && actual.z == work[0].z,
+              "blend evaluation retains original floating-point arithmetic");
+          }
+        }
       }
     }
     throws(() -> {
@@ -199,8 +204,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       0.02,
       0.02)]);
     path.withAuthoredGeometry(geometry, 0.002, 0.001);
-    function compile() return compiler.compile(new motionkit.program
-      .MotionProgram([motionkit.program.MotionOp.FollowPath(path, "work", 0.02, [])]),
+    function compile() return compiler.compile(new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path,
+      "work", 0.02, [])]),
       [for (_ in 0...6) 0.0],
       Int64.ofInt(100));
     var bounded = compile();
@@ -257,8 +262,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       couplings);
     var origin = [for (_ in 0...6) 0.0], goal = [1.0, 1.0, 2.0, 0.0, 0.0, 0.0];
     var entry = compiler.generateEntry(origin, goal);
-    var program = new motionkit.program
-      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(goal),
+    var program =
+      new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(goal),
       new motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]);
     var compiled = compiler.compile(program, origin, Int64.ofInt(100));
@@ -321,26 +326,34 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(false)),
         motionkit.program.MotionOp.Dwell(0.01)
       ]);
-      if (mode == 5) program = new motionkit.program.MotionProgram([
-        motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
-          new motionkit.MotionOptions(),
-          motionkit.program.Blend.ExactStop),
-        motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(true)),
-        motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(false)),
-        motionkit.program.MotionOp.Dwell(10 * dt)
-      ]);
+      if (mode == 5) {
+        program = new motionkit.program.MotionProgram([
+          motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            new motionkit.MotionOptions(),
+            motionkit.program.Blend.ExactStop),
+          motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(true)),
+          motionkit.program.MotionOp.SetOutput("tool.enabled", motionkit.event.EventValue.Digital(false)),
+          motionkit.program.MotionOp.Dwell(10 * dt)
+        ]);
+      }
       var origin = [for (_ in 0...6) 0.0];
       if (mode == 2) {
         var compiled = compiler.compile(program, origin, Int64.ofInt(900));
         defer compiled.dispose();
         var owned = compiled.takeBlocks(), first = owned[0].plans[0];
         check(!first.endsAtRest, "a publication cut explicitly requires a successor");
-        for (block in owned) for (plan in block.plans) if (plan != first) plan.dispose();
+        for (block in owned) {
+          for (plan in block.plans) {
+            if (plan != first) plan.dispose();
+          }
+        }
         var executor = new motionkit.robot.PlanExecutor(robot);
         executor.start(first, false);
         var faulted = false;
         for (tick in 0...300) {
-          if (!faulted) try executor.update() catch (_:Exception) faulted = true;
+          if (!faulted) {
+            try executor.update() catch (_:Exception) faulted = true;
+          }
           harness.step(Int64.ofInt(tick + 1));
         }
         check(faulted && robot.snapshot().faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW,
@@ -355,7 +368,9 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           check(compiled.blocks[0].plans.length > 2, "runtime test has multiple moving publication cuts");
           motion.runCompiled(compiled);
           compiled.dispose();
-        } else motion.run(program);
+        } else {
+          motion.run(program);
+        }
         if (stale != null) {
           // Poll before the runtime owner applies the first queued command.
           motion.update(dt);
@@ -397,10 +412,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           check(stopped && !motion.running && !motion.completed && motion.failure == null,
             'controlled stop releases queued successors without a fault: ${motion.failure}');
           check(robot.snapshot().positions.get(0) < 0.1, "controlled stop discards the unpublished suffix");
-          for (velocity in robot.snapshot().velocities.toArray()) near(velocity,
-            0.0,
-            "cancelled stream reaches rest",
-            1e-6);
+          for (velocity in robot.snapshot().velocities.toArray()) {
+            near(velocity,
+              0.0,
+              "cancelled stream reaches rest",
+              1e-6);
+          }
         } else {
           check(motion.completed && motion.failure == null, 'continuous execution completes: ${motion.failure}');
           check(samples > 100 && sawBarrier, "continuous execution retains the final exact-stop barrier");
@@ -446,10 +463,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     candidate.maximumPathPlanSeconds = 0.1;
     var compiled = candidate.compile(program, [for (_ in 0...6) 0.0], Int64.ofInt(500));
     var count = 0;
-    for (block in compiled.blocks) for (plan in block.plans) {
-      check(plan.guarantees().jerk == trajectorykit.validation.ValidationGuarantee.Proven,
-        "every streamed affine publication retains continuously proven jerk");
-      count++;
+    for (block in compiled.blocks) {
+      for (plan in block.plans) {
+        check(plan.guarantees().jerk == trajectorykit.validation.ValidationGuarantee.Proven,
+          "every streamed affine publication retains continuously proven jerk");
+        count++;
+      }
     }
     check(count > 1, "jerk claims survive execution chunk boundaries");
     compiled.dispose();
@@ -518,10 +537,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     for (plan in plans) {
       check(plan.durationSeconds <= 0.1 + 1e-9, "publication obeys the owning planner's duration budget");
       var initial = plan.evaluate(0.0);
-      if (previous != null) for (joint in 0...6) {
-        near(initial.positions[joint], previous.positions[joint], "published position seam", 1e-10);
-        near(initial.velocities[joint], previous.velocities[joint], "published velocity seam", 1e-8);
-        near(initial.accelerations[joint], previous.accelerations[joint], "published acceleration seam", 1e-6);
+      if (previous != null) {
+        for (joint in 0...6) {
+          near(initial.positions[joint], previous.positions[joint], "published position seam", 1e-10);
+          near(initial.velocities[joint], previous.velocities[joint], "published velocity seam", 1e-8);
+          near(initial.accelerations[joint], previous.accelerations[joint], "published acceleration seam", 1e-6);
+        }
       }
       for (i in 0...11) {
         var local = plan.durationSeconds * i / 10;
@@ -616,8 +637,10 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         check(Int64.compare(candidate.startNs, published) == 0, "filter chunks share one global integer clock");
         var duration = candidate.trajectory.durationSeconds();
         check(duration <= 0.1 + 1e-9, "filter publication obeys its application budget");
-        if (!candidate.finalChunk) check(duration >= 0.1 - 2e-9,
-          "moving filter suffix waits for a full publication budget");
+        if (!candidate.finalChunk) {
+          check(duration >= 0.1 - 2e-9,
+            "moving filter suffix waits for a full publication budget");
+        }
         var origin = Int64.toFloat(candidate.startNs) * 1e-9;
         for (sample in 0...11) {
           var time = duration * sample / 10;
@@ -861,8 +884,9 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       null,
       ["x", "y", "a", "b", "c", "d"]);
     var origin = [for (_ in 0...6) 0.0];
-    var program = new motionkit.program
-      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointPosition(3, 0.5),
+    var program =
+      new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointPosition(3,
+      0.5),
       new motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]);
     var compiled = compiler.compile(program, origin, Int64.ofInt(200));

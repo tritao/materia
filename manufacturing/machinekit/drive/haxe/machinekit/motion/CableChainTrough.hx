@@ -19,13 +19,13 @@ class CableChainTrough extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final chain:CableChain;
   public final length:Float;
-  public static inline var SHEET:Float = 2;
+  public static inline final SHEET:Float = 2;
   /** Room either side of the links, millimetres. */
-  public static inline var CLEARANCE:Float = 3;
+  public static inline final CLEARANCE:Float = 3;
 
   public function new(length:Float, ?chain:CableChain) {
     if (!(length > 0) || !Math.isFinite(length)) throw "A cable chain trough needs a positive length";
-    this.chain = chain == null ? CableChain.sized() : chain;
+    this.chain = chain ?? CableChain.sized();
     this.length = length;
     super(numberFor(this.chain.innerWidth(), this.chain.innerHeight(), this.chain.bendRadius(), length),
       'Cable chain trough, ${Dimension.format(length)} mm', "painted steel");

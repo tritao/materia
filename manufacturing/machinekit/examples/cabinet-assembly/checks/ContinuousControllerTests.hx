@@ -28,8 +28,10 @@ class ContinuousControllerTests {
       sequence = new CabinetControllerSequence(exchange, missingSecond ? second.screw : null);
       check(sequence.planner == exchange.planner && sequence.planner.timeSeconds == time,
         "Continuation must reuse the accepted planner and clock");
-      for (i in 0...6) check(sequence.planner.coordinates()[i] == q[i],
-        "Contact owner creation must preserve arm coordinates");
+      for (i in 0...6) {
+        check(sequence.planner.coordinates()[i] == q[i],
+          "Contact owner creation must preserve arm coordinates");
+      }
       check(exchange.cell.pose("arm/tool/tool/half").translation().sub(driver.translation()).norm() < 1e-12,
         "Handoff must preserve the picked driver pose");
       var failure:Null<String> = null;
@@ -67,7 +69,7 @@ class ContinuousControllerTests {
       sequence.dispose();
       exchange.dispose();
     } catch (error:Exception) {
-      if (sequence != null) sequence.dispose();
+      sequence?.dispose();
       exchange.dispose();
       throw error;
     }

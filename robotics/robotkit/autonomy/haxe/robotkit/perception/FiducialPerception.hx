@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTransform2;
 import robotkit.localization.FrameTree2;
@@ -23,7 +21,7 @@ class FiducialPerception implements Perception {
 
   public function new(sensorId:String,
       targets:Array<FiducialTargetConfig>,
-      ?minConfidence:Float = 0.5,
+      minConfidence:Float = 0.5,
       ?frameTree:FrameTree2,
       ?outputFrameId:String,
       ?sensorFrameId:String,
@@ -31,11 +29,17 @@ class FiducialPerception implements Perception {
       ?bodyLinkId:String) {
     if (sensorId == null || sensorId == "" || targets == null
       || targets.length == 0 || !Math.isFinite(minConfidence) || minConfidence < 0.0 || minConfidence > 1.0
-      || (sensorFrameId != null && sensorFrameId == "")) throw "Fiducial perception configuration is invalid";
+      || (sensorFrameId != null && sensorFrameId == "")) {
+      throw "Fiducial perception configuration is invalid";
+    }
     if (outputFrameId != null && (outputFrameId == ""
-      || frameTree == null)) throw "Fiducial output frame requires a non-empty frame ID and a frame tree";
+      || frameTree == null)) {
+      throw "Fiducial output frame requires a non-empty frame ID and a frame tree";
+    }
     if ((cameraMountPose3 == null) != (bodyLinkId == null) || (bodyLinkId != null
-      && bodyLinkId == "")) throw "3D fiducial transformation requires both a camera mount and body link ID";
+      && bodyLinkId == "")) {
+      throw "3D fiducial transformation requires both a camera mount and body link ID";
+    }
     this.sensorId = sensorId;
     this.sensorFrameId = sensorFrameId;
     this.minConfidence = minConfidence;
@@ -59,25 +63,37 @@ class FiducialPerception implements Perception {
       bodyFrameId:String,
       outputFrameId:String,
       targets:Array<FiducialTargetConfig>,
-      ?minConfidence:Float = 0.5):FiducialPerception {
+      minConfidence:Float = 0.5):FiducialPerception {
     if (model == null || sensorId == null
-      || sensorId == "") throw "Model-driven fiducial configuration requires a robot model and sensor ID";
+      || sensorId == "") {
+      throw "Model-driven fiducial configuration requires a robot model and sensor ID";
+    }
     var bodyCount = 0;
-    for (link in model.links) if (link != null && link.id == bodyLinkId) bodyCount++;
+    for (link in model.links) {
+      if (link != null && link.id == bodyLinkId) bodyCount++;
+    }
     if (bodyCount != 1) throw 'Fiducial body link "$bodyLinkId" is missing or ambiguous';
     var sensor:Null<robotkit.model.Sensor> = null;
-    for (candidate in model.sensors) if (candidate != null && candidate.id == sensorId) {
-      if (sensor != null) throw 'Camera sensor ID "$sensorId" is ambiguous';
-      sensor = candidate;
+    for (candidate in model.sensors) {
+      if (candidate != null && candidate.id == sensorId) {
+        if (sensor != null) throw 'Camera sensor ID "$sensorId" is ambiguous';
+        sensor = candidate;
+      }
     }
     if (sensor == null) throw 'Camera sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "camera"
-      && sensor.kind != "camera_detections") throw 'Sensor "$sensorId" must use the camera kind';
+      && sensor.kind != "camera_detections") {
+      throw 'Sensor "$sensorId" must use the camera kind';
+    }
     if (outputFrameId != bodyLinkId
-      && outputFrameId != bodyFrameId) throw "Model-driven 3D fiducials must output in the body frame";
+      && outputFrameId != bodyFrameId) {
+      throw "Model-driven 3D fiducials must output in the body frame";
+    }
     if (sensor.frame != null
-      && sensor.frame.link.id != bodyLinkId) throw "Fiducial camera must be mounted on the body link";
-    var sourceFrame = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+      && sensor.frame.link.id != bodyLinkId) {
+      throw "Fiducial camera must be mounted on the body link";
+    }
+    var sourceFrame = sensor.frame?.id ?? bodyLinkId;
     var mountPose = sensor.frame == null ? Transform3.identity()
       : Transform3.checked(Transform3.fromArrays(sensor.frame.position, sensor.frame.rotation),
       "Camera mount",
@@ -109,19 +125,25 @@ class FiducialPerception implements Perception {
     var dockingTargets:Array<DockingTarget> = [];
     for (frame in frames) {
       if (frame == null || frame.sensorId != sensorId || (frame.kind != "camera_detections" && frame.kind != "camera")
-        || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length == 0) continue;
+        || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length == 0) {
+        continue;
+      }
       if (frame.values.length % 5 != 0) throw 'Camera sensor "$sensorId" must provide five-value fiducial records';
       var records = (frame.values.length / 5).toInt();
       for (index in 0...records) {
         var markerValue = frame.values.get(index * 5);
         if (!Math.isFinite(markerValue)
-          || markerValue < 0.0 || markerValue > 2147483647.0 || markerValue != Math.floor(markerValue)) continue;
+          || markerValue < 0.0 || markerValue > 2147483647.0 || markerValue != Math.floor(markerValue)) {
+          continue;
+        }
         var x = frame.values.get(index * 5 + 1);
         var y = frame.values.get(index * 5 + 2);
         var yaw = frame.values.get(index * 5 + 3);
         var confidence = frame.values.get(index * 5 + 4);
         if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(yaw) || !Math.isFinite(confidence) || confidence
-          < minConfidence || confidence > 1.0 || !targetsByMarkerId.exists(markerValue.toInt())) continue;
+          < minConfidence || confidence > 1.0 || !targetsByMarkerId.exists(markerValue.toInt())) {
+          continue;
+        }
         appendObservation(frame,
           index,
           new FiducialMarkerObservation(markerValue.toInt(), new Pose2(x, y, yaw), confidence),
@@ -141,7 +163,9 @@ class FiducialPerception implements Perception {
     var dockingTargets:Array<DockingTarget> = [];
     for (frame in frames) {
       if (frame == null || frame.sensorId != sensorId || frame.kind != "camera"
-        || frame.image == null || (sensorFrameId != null && frame.frameId != sensorFrameId)) continue;
+        || frame.image == null || (sensorFrameId != null && frame.frameId != sensorFrameId)) {
+        continue;
+      }
       var observations = detector.detect(frame);
       if (observations == null) throw 'Fiducial detector returned null for camera sensor "$sensorId"';
       for (index in 0...observations.length) {
@@ -163,7 +187,7 @@ class FiducialPerception implements Perception {
     var target = targetsByMarkerId.get(observation.markerId);
     if (target == null) return;
     var pose = observation.pose;
-    var outputFrame = outputFrameId == null ? frame.frameId : outputFrameId;
+    var outputFrame = outputFrameId ?? frame.frameId;
     var sourceFrame = frame.frameId;
     var observationPose3 = observation.pose3;
     if (observationPose3 != null && cameraMountPose3 != null && bodyLinkId != null) {

@@ -12,14 +12,17 @@ class ShaperImpulses {
 
   public function new(delays:Array<Float>, amplitudes:Array<Float>) {
     if (delays.length < 1 || delays.length != amplitudes.length
-      || delays.length > Trajectory.MAX_SHAPER_IMPULSES) throw "A shaper has between one and "
-      + Trajectory.MAX_SHAPER_IMPULSES + " impulses, each with a delay and an amplitude";
+      || delays.length > Trajectory.MAX_SHAPER_IMPULSES) {
+      throw "A shaper has between one and "
+        + Trajectory.MAX_SHAPER_IMPULSES + " impulses, each with a delay and an amplitude";
+    }
     var total = 0.0;
     for (index in 0...delays.length) {
       if (!(delays[index] >= 0.0) || !Math.isFinite(delays[index])
         || (index > 0 && delays[index] < delays[index - 1]) || !(amplitudes[index] > 0.0)
-        || !Math.isFinite(amplitudes[index]))
+        || !Math.isFinite(amplitudes[index])) {
         throw "Shaper impulses need ordered nonnegative delays and finite positive amplitudes";
+      }
       total += amplitudes[index];
     }
     if (!Math.isFinite(total)) throw "Shaper amplitudes must have a finite sum";
@@ -40,19 +43,23 @@ class ShaperImpulses {
     meanDelay:Float,
     tail:Float
   } {
-    if (sources == null || sources.length == 0 || constantJoints != null
-      && constantJoints.length != sources.length) throw "Coordinated shaping needs one activity flag per joint";
+    if (sources == null || sources.length == 0 || (constantJoints != null
+      && constantJoints.length != sources.length)) {
+      throw "Coordinated shaping needs one activity flag per joint";
+    }
     var reference = 0.0;
     for (joint in 0...sources.length) {
       var source = sources[joint];
       if (source != null
-        && (constantJoints == null || !constantJoints[joint])) reference = Math.max(reference, source.meanDelay());
+        && (constantJoints == null || !constantJoints[joint])) {
+        reference = Math.max(reference, source.meanDelay());
+      }
     }
     var impulses:Array<ShaperImpulses> = [], tail = 0.0;
     for (joint in 0...sources.length) {
       var stationary = constantJoints != null && constantJoints[joint];
       var source = sources[joint];
-      var own = source == null ? delay(0.0) : source;
+      var own = source ?? delay(0.0);
       var lined = stationary ? delay(0.0) : own.later(reference - own.meanDelay());
       impulses.push(lined);
       tail = Math.max(tail, lined.tail());
@@ -75,7 +82,7 @@ class ShaperImpulses {
     What is left of a sinusoid of `frequencyHz` and damping ratio `systemDamping` that the motion would excite, as a
     fraction of what the unshaped motion excites (Singhose's residual vibration: the magnitude of the impulses' phasors
     weighted by their amplitudes and the decay until the last impulse).
-  **/
+   **/
   public function residual(frequencyHz:Float, systemDamping:Float):Float {
     var omega = 2.0 * Math.PI * frequencyHz;
     var damped = omega * Math.sqrt(1.0 - systemDamping * systemDamping);
@@ -94,8 +101,9 @@ class ShaperImpulses {
   public function residualBound(lower:Float, upper:Float, systemDamping:Float, accuracy:Float = 0.001):Float {
     if (!(lower > 0.0) || upper < lower || !Math.isFinite(upper)
       || !Math.isFinite(systemDamping) || systemDamping < 0.0 || systemDamping >= 1.0 || !(accuracy > 0.0)
-      || !Math.isFinite(accuracy))
+      || !Math.isFinite(accuracy)) {
       throw "Residual band needs positive ordered frequencies, damping below one and positive accuracy";
+    }
     var root = Math.sqrt(1.0 - systemDamping * systemDamping), derivative = 0.0, last = tail();
     for (index in 0...delays.length) {
       var time = delays[index], decayTime = systemDamping * (last - time);
@@ -106,8 +114,10 @@ class ShaperImpulses {
     if (!Math.isFinite(refinement) || refinement > 65536) throw "Residual band requires excessive refinement";
     var steps = Math.max(1, refinement).toInt();
     var measured = 0.0;
-    for (index in 0...(steps + 1)) measured = Math.max(measured,
-      residual(lower + (upper - lower) * index / steps, systemDamping));
+    for (index in 0...(steps + 1)) {
+      measured = Math.max(measured,
+        residual(lower + (upper - lower) * index / steps, systemDamping));
+    }
     return Math.min(1.0, measured + derivative * (upper - lower) / (2 * steps) + 1e-14);
   }
 

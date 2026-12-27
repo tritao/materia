@@ -15,7 +15,7 @@ class SimContactSurface {
       contactTimeConstant:Float = 0.0,
       contactDampingRatio:Float = 0.0,
       contactFilter:SimContactFilter = SimContactFilter.Layers) {
-    this.friction = friction == null ? [0.0, 0.0, 0.0] : friction.copy();
+    this.friction = friction?.copy() ?? [0.0, 0.0, 0.0];
     this.frictionDimensions = frictionDimensions;
     this.contactTimeConstant = contactTimeConstant;
     this.contactDampingRatio = contactDampingRatio;
@@ -35,14 +35,24 @@ class SimContactSurface {
 
   function validate():Null<String> {
     if (friction == null || friction.length != 3) return "contact friction needs three values";
-    for (value in friction) if (!Math.isFinite(value)
-      || value < 0.0) return "contact friction must be finite and non-negative";
+    for (value in friction) {
+      if (!Math.isFinite(value)
+        || value < 0.0) {
+        return "contact friction must be finite and non-negative";
+      }
+    }
     if (frictionDimensions != 0 && frictionDimensions != 1 && frictionDimensions != 3
-      && frictionDimensions != 4 && frictionDimensions != 6) return "friction dimensions must be 0, 1, 3, 4 or 6";
+      && frictionDimensions != 4 && frictionDimensions != 6) {
+      return "friction dimensions must be 0, 1, 3, 4 or 6";
+    }
     if (contactFilter < SimContactFilter.Layers
-      || contactFilter > SimContactFilter.PairsAndEnvironment) return "contact filter is not supported";
+      || contactFilter > SimContactFilter.PairsAndEnvironment) {
+      return "contact filter is not supported";
+    }
     if (!Math.isFinite(contactTimeConstant) || contactTimeConstant < 0.0 || !Math.isFinite(contactDampingRatio)
-      || contactDampingRatio < 0.0) return "contact time constant and damping ratio must be finite and non-negative";
+      || contactDampingRatio < 0.0) {
+      return "contact time constant and damping ratio must be finite and non-negative";
+    }
     return null;
   }
 }

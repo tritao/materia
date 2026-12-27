@@ -23,7 +23,9 @@ class RouterContourFixture {
       ySign:Float = 1,
       zOffset:Float = 0):GeometricPath {
     if (!Math.isFinite(xOffset) || !Math.isFinite(yOffset) || !Math.isFinite(zOffset)
-      || (xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) throw "Invalid router panel placement";
+      || (xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) {
+      throw "Invalid router panel placement";
+    }
     function point(x:Float, y:Float):PathPoint return new PathPoint(xSign * x + xOffset, ySign * y + yOffset, zOffset);
     function arc(x:Float, y:Float, angle:Float):ArcSegment return new ArcSegment(point(x, y),
       0.01,
@@ -58,20 +60,26 @@ class RouterContourFixture {
       } {
     if ((entry != "none" && entry != "rapid-x")
       || !Math.isFinite(xOffset) || !Math.isFinite(yOffset) || !Math.isFinite(zOffset) || (xSign != 1
-      && xSign != -1) || (ySign != 1 && ySign != -1)) throw "Invalid router contour fixture entry or translation";
+      && xSign != -1) || (ySign != 1 && ySign != -1)) {
+      throw "Invalid router contour fixture entry or translation";
+    }
     var authored = panel(xOffset, yOffset, xSign, ySign, zOffset), pieces:Array<PathPrimitive> = [];
-    if (entry == "rapid-x") pieces.push(new LineSegment(new PathPoint(-0.29 * xSign + xOffset, yOffset, zOffset),
-      new PathPoint(0.01 * xSign + xOffset, yOffset, zOffset)));
+    if (entry == "rapid-x") {
+      pieces.push(new LineSegment(new PathPoint(-0.29 * xSign + xOffset, yOffset, zOffset),
+        new PathPoint(0.01 * xSign + xOffset, yOffset, zOffset)));
+    }
     for (piece in authored.primitives) pieces.push(piece);
     var motion = new GeometricPath(pieces);
     var blended = CornerBlender.blend(motion, TOLERANCE * CornerBlender.GEOMETRY_SHARE, Math.PI * 0.99);
     var arcs = 0, blends = 0;
-    for (piece in blended.path.primitives) switch piece.kind() {
-      case Arc:
-        arcs++;
-      case Blend:
-        blends++;
-      default:
+    for (piece in blended.path.primitives) {
+      switch piece.kind() {
+        case Arc:
+          arcs++;
+        case Blend:
+          blends++;
+        default:
+      }
     }
     if (arcs == 0 || blends == 0) throw "Curved fixture must retain arcs and accepted J2 blends";
     var path = new PosePath("work",

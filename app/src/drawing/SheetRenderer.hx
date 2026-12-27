@@ -25,7 +25,7 @@ class SheetRenderer {
   public static function drawMarks(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface,
       marks:Array<Mark>, left:Float, top:Float, scale:Float, ?styles:Map<Int, MarkStyle>):Void {
     for (index in 0...marks.length) {
-      final style = styles == null ? null : styles.get(index);
+      final style = styles?.get(index);
       switch marks[index] {
         case Polygon(points, ink, stroke):
           if (points.length < 3) continue;
@@ -44,8 +44,10 @@ class SheetRenderer {
           final x1 = left + u * scale, y1 = top + v * scale;
           final sw = Math.max(0.6, stroke * scale);
           final c = parseHex(ink);
-          final dash = style == null ? null : style.dashArray;
-          if (dash != null && dash != "") strokeDashed(canvas, x0, y0, x1, y1, dash, scale, c, sw);
+          final dash = style?.dashArray;
+          if (dash != null && dash != "") {
+            strokeDashed(canvas, x0, y0, x1, y1, dash, scale, c, sw);
+          }
           else {
             final path = new PathBuilder();
             path.moveTo(x0, y0).lineTo(x1, y1);

@@ -37,7 +37,9 @@ class EndEffectorCollisionOptions {
 
   public function new(minFeature:Float = 10, maxPieces:Int = 16, padding:Float = 0) {
     if (!Math.isFinite(minFeature) || minFeature < 0
-      || maxPieces < 1 || !Math.isFinite(padding) || padding < 0) throw "Invalid end effector collision options";
+      || maxPieces < 1 || !Math.isFinite(padding) || padding < 0) {
+      throw "Invalid end effector collision options";
+    }
     this.minFeature = minFeature;
     this.maxPieces = maxPieces;
     this.padding = padding;
@@ -51,8 +53,8 @@ class EndEffectorCollision {
       ?options:EndEffectorCollisionOptions,
       ?solved:EndEffectorSolvedContext):EndEffectorCollisionResult {
     if (effector == null) throw "End effector is required";
-    var settings = options == null ? new EndEffectorCollisionOptions() : options;
-    var context = solved == null ? effector.solve(state) : solved;
+    var settings = options ?? new EndEffectorCollisionOptions();
+    var context = solved ?? effector.solve(state);
     var inverse = AssemblyFrames.inverse(context.mountWorld);
     var result:Array<CollisionPiece> = [];
     var excluded:Array<String> = [];
@@ -99,9 +101,15 @@ class EndEffectorCollision {
         var diameter = diagonal(result[index].vertices);
         var shouldMerge = result.length > settings.maxPieces;
         if (!shouldMerge
-          && diameter < settings.minFeature) for (other in 0...result.length) if (other != index
-          && boxDistance(result[index].vertices,
-          result[other].vertices) <= settings.minFeature) shouldMerge = true;
+          && diameter < settings.minFeature) {
+          for (other in 0...result.length) {
+            if (other != index
+              && boxDistance(result[index].vertices,
+              result[other].vertices) <= settings.minFeature) {
+              shouldMerge = true;
+            }
+          }
+        }
         if (shouldMerge && diameter < size) {
           smallest = index;
           size = diameter;
@@ -109,11 +117,13 @@ class EndEffectorCollision {
       }
       if (smallest < 0) break;
       var neighbour = -1, distance = Math.POSITIVE_INFINITY;
-      for (index in 0...result.length) if (index != smallest) {
-        var squared = boxDistance(result[smallest].vertices, result[index].vertices);
-        if (squared < distance) {
-          distance = squared;
-          neighbour = index;
+      for (index in 0...result.length) {
+        if (index != smallest) {
+          var squared = boxDistance(result[smallest].vertices, result[index].vertices);
+          if (squared < distance) {
+            distance = squared;
+            neighbour = index;
+          }
         }
       }
       var absorbed = result[smallest], retained = result[neighbour];
@@ -129,8 +139,12 @@ class EndEffectorCollision {
         vertices: ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices);
       result.splice(smallest, 1);
     }
-    for (piece in result) for (index in 0...piece.vertices.length) piece.vertices[index] =
-      LengthUnit.mmToMetres(piece.vertices[index]);
+    for (piece in result) {
+      for (index in 0...piece.vertices.length) {
+        piece.vertices[index] =
+          LengthUnit.mmToMetres(piece.vertices[index]);
+      }
+    }
     return {
       pieces: result,
       merged: merged,

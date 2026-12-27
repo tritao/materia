@@ -38,17 +38,21 @@ class CoverageMap {
     allowedFlag = [for (_ in 0...total) false];
     excludedFlag = [for (_ in 0...total) false];
     covered = [for (_ in 0...total) false];
-    for (row in 0...rowsCount) for (col in 0...columns) {
-      var center = cellCenter(col, row);
-      var index = row * columns + col;
-      if (!surface.boundary.contains(center)) continue;
-      var excluded = false;
-      for (exclusion in surface.exclusions) if (exclusion.contains(center)) {
-        excluded = true;
-        break;
+    for (row in 0...rowsCount) {
+      for (col in 0...columns) {
+        var center = cellCenter(col, row);
+        var index = row * columns + col;
+        if (!surface.boundary.contains(center)) continue;
+        var excluded = false;
+        for (exclusion in surface.exclusions) {
+          if (exclusion.contains(center)) {
+            excluded = true;
+            break;
+          }
+        }
+        if (excluded) excludedFlag[index] = true;
+        else allowedFlag[index] = true;
       }
-      if (excluded) excludedFlag[index] = true;
-      else allowedFlag[index] = true;
     }
   }
 
@@ -97,9 +101,11 @@ class CoverageMap {
 
   public function coverageFraction():Float {
     var allowedCount = 0, coveredCount = 0;
-    for (i in 0...allowedFlag.length) if (allowedFlag[i]) {
-      allowedCount++;
-      if (covered[i]) coveredCount++;
+    for (i in 0...allowedFlag.length) {
+      if (allowedFlag[i]) {
+        allowedCount++;
+        if (covered[i]) coveredCount++;
+      }
     }
     return allowedCount == 0 ? 0.0 : coveredCount / allowedCount;
   }
@@ -107,9 +113,11 @@ class CoverageMap {
   /** Fraction of excluded cells the process footprint nonetheless touched; should be zero. */
   public function exclusionCoverageFraction():Float {
     var excludedCount = 0, coveredCount = 0;
-    for (i in 0...excludedFlag.length) if (excludedFlag[i]) {
-      excludedCount++;
-      if (covered[i]) coveredCount++;
+    for (i in 0...excludedFlag.length) {
+      if (excludedFlag[i]) {
+        excludedCount++;
+        if (covered[i]) coveredCount++;
+      }
     }
     return excludedCount == 0 ? 0.0 : coveredCount / excludedCount;
   }
@@ -117,9 +125,11 @@ class CoverageMap {
   /** Excluded cell centers a footprint nonetheless touched; should be empty. */
   public function excludedCellsTouched():Array<Vec2> {
     var result:Array<Vec2> = [];
-    for (row in 0...rowsCount) for (col in 0...columns) {
-      var index = row * columns + col;
-      if (excludedFlag[index] && covered[index]) result.push(cellCenter(col, row));
+    for (row in 0...rowsCount) {
+      for (col in 0...columns) {
+        var index = row * columns + col;
+        if (excludedFlag[index] && covered[index]) result.push(cellCenter(col, row));
+      }
     }
     return result;
   }
@@ -127,9 +137,11 @@ class CoverageMap {
   /** Allowed cell centers that remain uncovered. */
   public function uncoveredCells():Array<Vec2> {
     var result:Array<Vec2> = [];
-    for (row in 0...rowsCount) for (col in 0...columns) {
-      var index = row * columns + col;
-      if (allowedFlag[index] && !covered[index]) result.push(cellCenter(col, row));
+    for (row in 0...rowsCount) {
+      for (col in 0...columns) {
+        var index = row * columns + col;
+        if (allowedFlag[index] && !covered[index]) result.push(cellCenter(col, row));
+      }
     }
     return result;
   }

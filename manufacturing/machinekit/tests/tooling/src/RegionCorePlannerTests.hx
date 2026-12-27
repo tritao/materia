@@ -15,10 +15,10 @@ class RegionCorePlannerTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
   static function variants(document:materia.tooling.ToolingDocument,
@@ -145,9 +145,10 @@ class RegionCorePlannerTests {
       "real core-order reversal after decoding preserves support geometry and IDs");
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "curved and polygon cores reconstruct the shared casting");
-    for (rule in ["assembly-graph", "demolding-graph"])
-      check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
+    for (rule in ["assembly-graph", "demolding-graph"]) {
+      check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
         "curved carriers clear their bounding-box neighbours in complete " + rule);
+    }
   }
 
   static function packageEvidence(plan:CastingMoldPlan,
@@ -212,8 +213,8 @@ class RegionCorePlannerTests {
       fabrication: process.fabrication
     };
     var markdown = std.fs.Files.readText(directory + "/castability-review.md").unwrap();
-    check(markdown.indexOf("process.castability.release.") >= 0
-      && markdown.indexOf("process.level1.lifting-points") >= 0,
+    check(markdown.contains("process.castability.release.")
+      && markdown.contains("process.level1.lifting-points"),
       "human review includes available release and source findings rather than only an Unsupported note");
     machinekit.tooling.ToolingPackageManifest.write(directory, fabrication, checks, plan, process.spec);
     machinekit.tooling.ToolingPackageManifest.verify(directory);
@@ -355,7 +356,7 @@ class RegionCorePlannerTests {
     check(R.volume(core.cavity, core.id) > R.volume(core.foamEnvelope, core.id),
       "lining and the carrier glue line stay inside the finished cavity");
     var carrier = plan.supportPanels.filter(row -> row.panel.id
-      == materia.tooling.casting.MoldCores.carrierId(core))[0];
+      == MoldCores.carrierId(core))[0];
     var carrierArea =
       Math.abs(materia.casting.CastingProfileGeometry.area(materia.tooling.panel.PanelContours.outside(carrier.panel)));
     var topArea = MoldCores.area(MoldCores.section(core.foamEnvelope, 100 - core.support.adhesiveThickness, core.id));
@@ -364,12 +365,13 @@ class RegionCorePlannerTests {
       "beam bonding credits only exact foam contact");
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "non-box EPS reconstructs the source casting exactly");
-    for (rule in ["coverage", "assembly-graph", "demolding-graph"])
-      check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
+    for (rule in ["coverage", "assembly-graph", "demolding-graph"]) {
+      check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
         "non-box EPS passes complete " + rule);
+    }
     var sections = machinekit.tooling.ToolingSectionReview.build(plan);
     check(sections.records.length == core.layers.length
-      && sections.validation.filter(row -> row.status != Status.Pass).length == 0,
+      && !sections.validation.any(row -> row.status != Status.Pass),
       "every real EPS stock piece has exact finished section drawings");
     check(Math.abs(R.volume(core.cavity, core.id) - 192000) < 1e-5,
       "gross triangular cavity agrees with its independent analytic volume");
@@ -400,15 +402,15 @@ class RegionCorePlannerTests {
     check(process.castability.sourceFingerprint == process.sourceFingerprint
       && process.castability.processFingerprint == process.processFingerprint,
       "native non-box processing preserves source-bound castability");
-    check(process.castability.validation.filter(row -> row.rule == "process.castability.release.pocket"
-      && row.status == Status.Pending).length == 1,
+    check(process.castability.validation.count(row -> row.rule == "process.castability.release.pocket"
+      && row.status == Status.Pending) == 1,
       "non-box EPS keeps its physical breakout qualification alongside exact fill evidence");
-    check(process.castability.validation.filter(row -> row.rule == "process.castability.minimum-passage"
-      && row.status == Status.Unsupported).length == 1,
+    check(process.castability.validation.count(row -> row.rule == "process.castability.minimum-passage"
+      && row.status == Status.Unsupported) == 1,
       "native fill does not turn unsupported section measurements into a pass");
     check(process.sections == null
-      && process.validation.filter(row -> row.status == Status.Unsupported
-      && row.rule.startsWith("process.sections.geometry")).length > 0,
+      && process.validation.any(row -> row.status == Status.Unsupported
+      && row.rule.startsWith("process.sections.geometry")),
       "non-box orthogonal sections stay explicitly Unsupported");
     var ring = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Placed({
       solid: Cut(materia.casting.CastingSolid.Cylinder(40, 40)),

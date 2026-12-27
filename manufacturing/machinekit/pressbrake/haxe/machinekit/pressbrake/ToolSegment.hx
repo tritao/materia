@@ -27,14 +27,20 @@ class ToolSegment extends MachineComponent {
   public function new(profile:ToolProfile, length:Float, ?horn:ToolHorn) {
     if (profile == null) throw "Tool segment needs a profile";
     var standard = false;
-    for (value in standardLengths()) if (length == value) standard = true;
+    for (value in standardLengths()) {
+      if (length == value) standard = true;
+    }
     if (!standard) throw "Tool segment length is outside the standard set";
-    if (horn != null) switch profile {
-      case Punch(p):
-        if (!(horn.reliefLength < length) || !(horn.remainingHeight > p.tipRadius && horn.remainingHeight
-          < p.height)) throw "Tool horn must retain its nose and leave an unrelieved mounting length";
-      case _:
-        throw "End horns are supported on punch segments";
+    if (horn != null) {
+      switch profile {
+        case Punch(p):
+          if (!(horn.reliefLength < length) || !(horn.remainingHeight > p.tipRadius && horn.remainingHeight
+            < p.height)) {
+            throw "Tool horn must retain its nose and leave an unrelieved mounting length";
+          }
+        case _:
+          throw "End horns are supported on punch segments";
+      }
     }
     var profileId = ToolProfiles.identity(profile);
     var hornId = horn
@@ -52,10 +58,12 @@ class ToolSegment extends MachineComponent {
     var hulls:Array<Array<Float>> = [];
     for (prism in collisionPrisms(0.01)) {
       var hull:Array<Float> = [];
-      for (x in [prism.start, prism.end]) for (point in prism.section.points()) {
-        hull.push(x);
-        hull.push(point.y);
-        hull.push(point.z);
+      for (x in [prism.start, prism.end]) {
+        for (point in prism.section.points()) {
+          hull.push(x);
+          hull.push(point.y);
+          hull.push(point.z);
+        }
       }
       hulls.push(hull);
     }
@@ -106,8 +114,8 @@ class ToolSegment extends MachineComponent {
     if (catalogueProfile == null) throw "Custom tooling section has no catalogue recipe";
     return new ComponentValues().setToken("profile", catalogueProfile).setNumber("length", length).setToken("horn",
       horn == null ? "None" : '${horn.end}').setNumber("reliefLength",
-      horn == null ? 20 : horn.reliefLength).setNumber("remainingHeight",
-      horn == null ? 25 : horn.remainingHeight).setToken("material",
+      horn?.reliefLength ?? 20).setNumber("remainingHeight",
+      horn?.remainingHeight ?? 25).setToken("material",
       materialSpec());
   }
 
@@ -139,16 +147,20 @@ class ToolSegment extends MachineComponent {
     var section = ToolProfiles.collisionSection(profile, maximumError);
     var result:Array<ToolProfilePrism> = [];
     for (piece in section.convexPieces()) {
-      if (horn == null) result.push(new ToolProfilePrism(new ToolProfilePolygon(piece), 0, length));
+      if (horn == null) {
+        result.push(new ToolProfilePrism(new ToolProfilePolygon(piece), 0, length));
+      }
       else {
         var split = horn.end == Left ? horn.reliefLength : length - horn.reliefLength;
         result.push(new ToolProfilePrism(new ToolProfilePolygon(piece),
           horn.end == Left ? split : 0,
           horn.end == Left ? length : split));
         var clipped = ToolProfileClip.below(piece, horn.remainingHeight);
-        if (clipped.length >= 3) result.push(new ToolProfilePrism(new ToolProfilePolygon(clipped),
-          horn.end == Left ? 0 : split,
-          horn.end == Left ? split : length));
+        if (clipped.length >= 3) {
+          result.push(new ToolProfilePrism(new ToolProfilePolygon(clipped),
+            horn.end == Left ? 0 : split,
+            horn.end == Left ? split : length));
+        }
       }
     }
     return result;
@@ -160,10 +172,14 @@ class ToolSegment extends MachineComponent {
     var split = horn.end == Left ? horn.reliefLength : length - horn.reliefLength;
     var result = [new ToolContactPrism(section, horn.end == Left ? split : 0, horn.end == Left ? length : split)];
     var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
-    for (loop in section.loops()) for (edge in loop) for (point in edge.extrema()) {
-      minY = Math.min(minY, point.x);
-      maxY = Math.max(maxY, point.x);
-      minZ = Math.min(minZ, point.y);
+    for (loop in section.loops()) {
+      for (edge in loop) {
+        for (point in edge.extrema()) {
+          minY = Math.min(minY, point.x);
+          maxY = Math.max(maxY, point.x);
+          minZ = Math.min(minZ, point.y);
+        }
+      }
     }
     var clip = WallOutline.polygon([
       new Vec2(minY - 1, minZ - 1),
@@ -171,9 +187,11 @@ class ToolSegment extends MachineComponent {
       new Vec2(maxY + 1, horn.remainingHeight),
       new Vec2(minY - 1, horn.remainingHeight)
     ]);
-    for (part in OutlineBoolean.intersection(section, clip, "tool-horn")) result.push(new ToolContactPrism(part,
-      horn.end == Left ? 0 : split,
-      horn.end == Left ? split : length));
+    for (part in OutlineBoolean.intersection(section, clip, "tool-horn")) {
+      result.push(new ToolContactPrism(part,
+        horn.end == Left ? 0 : split,
+        horn.end == Left ? split : length));
+    }
     return result;
   }
 }

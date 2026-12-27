@@ -31,13 +31,13 @@ typedef MountAttachment = {
 };
 
 private typedef MountClampRecipe = {
-  id:String, frame:materia.assembly.AssemblyRecord.AssemblyFrame,
+  id:String, frame:AssemblyFrame,
   holes:Null<Array<machinekit.component.BoltedFace.BoltHole>>, width:Float, height:Float,
   size:Null<String>, clearance:Float, grip:Float, recess:Null<machinekit.component.BoltedFace.BoltRecess>,
   drawn:Bool, washer:Bool, alternative:Null<String>, rated:Bool
 };
 private typedef MountPinRecipe = {
-  id:String, frame:materia.assembly.AssemblyRecord.AssemblyFrame,
+  id:String, frame:AssemblyFrame,
   holes:Array<machinekit.component.BoltedFace.PinHole>, diameter:Float, depth:Float,
   through:Bool, drawn:Bool, fit:String
 };
@@ -67,13 +67,15 @@ class WayCoverMount extends MachineComponent {
     super(drawing,
       "Way cover mounting plate", "steel", true);
     if (!(halfWidth > 0) || !(height > 0)
-      || !(thickness >= 8)) throw "A cover mount needs a width, a height and at least 8 mm of steel to tap";
+      || !(thickness >= 8)) {
+      throw "A cover mount needs a width, a height and at least 8 mm of steel to tap";
+    }
     this.halfWidth = halfWidth;
     this.height = height;
     this.below = below;
     this.thickness = thickness;
-    this.bores = bores == null ? [] : bores.copy();
-    this.cuts = cuts == null ? [] : cuts.copy();
+    this.bores = bores?.copy() ?? [];
+    this.cuts = cuts?.copy() ?? [];
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make(attachment == null
       ? "laser cutting and tapping" : "CNC machining")));
@@ -81,24 +83,33 @@ class WayCoverMount extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     if (attachment != null) {
       if (attachment.stock.length == 0
-        || attachment.bolted.length == 0) throw "A mounting foot needs stock and clamping faces";
-      for (b in attachment.stock) if (!(b.x1 > b.x0) || !(b.y1 > b.y0) || !(b.z1 > b.z0)
-        || !Math.isFinite(b.x0 + b.x1 + b.y0 + b.y1 + b.z0 + b.z1))
-        throw "A mounting foot needs finite, positive stock";
-      for (face in attachment.bolted) if (!face.isClamped())
-        throw "A mounting foot declares its clamped faces; its host owns the receiving faces";
+        || attachment.bolted.length == 0) {
+        throw "A mounting foot needs stock and clamping faces";
+      }
+      for (b in attachment.stock) {
+        if (!(b.x1 > b.x0) || !(b.y1 > b.y0) || !(b.z1 > b.z0)
+          || !Math.isFinite(b.x0 + b.x1 + b.y0 + b.y1 + b.z0 + b.z1)) {
+          throw "A mounting foot needs finite, positive stock";
+        }
+      }
+      for (face in attachment.bolted) {
+        if (!face.isClamped())
+          throw "A mounting foot declares its clamped faces; its host owns the receiving faces";
+      }
     }
     this.attachment = attachment == null ? null : {
       stock: attachment.stock.copy(), bolted: attachment.bolted.copy(), pinned: attachment.pinned.copy()
     };
     var x0 = -halfWidth, x1 = halfWidth, y0 = -below, y1 = height, z0 = -thickness, z1 = 0.0;
-    if (attachment != null) for (b in attachment.stock) {
-      x0 = Math.min(x0, b.x0);
-      x1 = Math.max(x1, b.x1);
-      y0 = Math.min(y0, b.y0);
-      y1 = Math.max(y1, b.y1);
-      z0 = Math.min(z0, b.z0);
-      z1 = Math.max(z1, b.z1);
+    if (attachment != null) {
+      for (b in attachment.stock) {
+        x0 = Math.min(x0, b.x0);
+        x1 = Math.max(x1, b.x1);
+        y0 = Math.min(y0, b.y0);
+        y1 = Math.max(y1, b.y1);
+        z0 = Math.min(z0, b.z0);
+        z1 = Math.max(z1, b.z1);
+      }
     }
     addFacet(machinekit.component.ManufacturingRoute.milled(attachment == null ? 1 : 2, "fine",
       [{name: "guard interfaces and holes; RFQ shop to confirm fixturing", tolerance: 0.05, roughnessRa: 3.2}],
@@ -127,7 +138,7 @@ class WayCoverMount extends MachineComponent {
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues()
-    .setToken("drawing", drawingNumber == null ? "" : drawingNumber).setNumber("halfWidth",
+    .setToken("drawing", drawingNumber ?? "").setNumber("halfWidth",
     halfWidth).setNumber("height", height)
     .setNumber("thickness", thickness).setNumber("below", below).setToken("bores",
     materia.project.CanonicalJson.write(bores))
@@ -209,8 +220,8 @@ class WayCoverMount extends MachineComponent {
       };
     }];
   }
-  static function readFrame(r:JsonObject):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var frame:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(requireNumber(r, "x",
+  static function readFrame(r:JsonObject):AssemblyFrame {
+    var frame:AssemblyFrame = new AssemblyFrame(requireNumber(r, "x",
       "Invalid frame x"), requireNumber(r, "y", "Invalid frame y"), requireNumber(r, "z", "Invalid frame z"),
       requireNumber(r, "qx", "Invalid frame qx"), requireNumber(r, "qy", "Invalid frame qy"),
       requireNumber(r, "qz", "Invalid frame qz"), requireNumber(r, "qw", "Invalid frame qw"));
@@ -293,7 +304,7 @@ class WayCoverMount extends MachineComponent {
   static function dimensionsKey(values:Array<Float>):String
     return values.map(v -> machinekit.component.ComponentNumberKey.encode(v)).join(",");
 
-  static function frameKey(f:materia.assembly.AssemblyRecord.AssemblyFrame):String
+  static function frameKey(f:AssemblyFrame):String
     return dimensionsKey([f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw]);
 
   static function attachmentKey(attachment:MountAttachment):String {
@@ -353,9 +364,9 @@ class WayCoverMount extends MachineComponent {
     height + below,
     thickness - 2,
     thickness,
-    ThreadMaterial.Steel)].concat(attachment == null ? [] : attachment.bolted);
+    ThreadMaterial.Steel)].concat(attachment?.bolted ?? []);
 
-  override public function pinnedFaces():Array<PinnedFace> return attachment == null ? [] : attachment.pinned.copy();
+  override public function pinnedFaces():Array<PinnedFace> return attachment?.pinned?.copy() ?? [];
 
   override public function machinable():Bool return true;
 
@@ -367,8 +378,10 @@ class WayCoverMount extends MachineComponent {
       "Plate");
     if (attachment != null) {
       var pieces = [body];
-      for (k => s in attachment.stock) pieces.push(b.label(b.boxBetween(s.x0, s.x1, s.y0, s.y1, s.z0, s.z1),
-        'Attachment ${k + 1}'));
+      for (k => s in attachment.stock) {
+        pieces.push(b.label(b.boxBetween(s.x0, s.x1, s.y0, s.y1, s.z0, s.z1),
+          'Attachment ${k + 1}'));
+      }
       body = b.label(b.unionAll(pieces), "Plate and attachment");
     }
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];

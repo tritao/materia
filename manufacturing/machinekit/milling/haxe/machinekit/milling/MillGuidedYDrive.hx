@@ -26,11 +26,11 @@ typedef MillGuidedYPlace = {
  * `CLEARANCE` below the saddle; the supports stand in the trough so it does.
  */
 class MillGuidedYDrive {
-  public static inline var CLEARANCE:Float = 10;
-  public static inline var BRACKET:Float = 20;
+  public static inline final CLEARANCE:Float = 10;
+  public static inline final BRACKET:Float = 20;
   /** BK25 body behind the base's front face, and trough beyond the BF25. */
-  public static inline var FRONT_WALL:Float = 15;
-  public static inline var TROUGH_MARGIN:Float = 12;
+  public static inline final FRONT_WALL:Float = 15;
+  public static inline final TROUGH_MARGIN:Float = 12;
 
   public static function place(drive:MillSupportedScrewDrive, block:LinearRailBlock, railPlane:Float, baseTop:Float,
       centreY:Float,

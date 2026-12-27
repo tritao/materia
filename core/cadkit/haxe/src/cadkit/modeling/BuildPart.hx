@@ -100,7 +100,7 @@ class BuildPart implements std.Disposable {
   public function close():Void {
     if (closed) return;
     closed = true;
-    if (current != null) current.close();
+    current?.close();
     current = null;
   }
 
@@ -108,7 +108,7 @@ class BuildPart implements std.Disposable {
     close();
   }
 
-  public static function build(callback:BuildPart->Void):Part {
+  public static function build(callback:(BuildPart) -> Void):Part {
     var builder = new BuildPart();
     defer builder.close();
     callback(builder);

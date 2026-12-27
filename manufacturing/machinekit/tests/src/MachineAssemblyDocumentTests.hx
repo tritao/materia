@@ -33,17 +33,23 @@ class MachineAssemblyDocumentTests {
     if (JsonWire.encode(assembly.describe()) != JsonWire.encode(restored.describe()))
       throw "MachineKit document changed the assembly description";
     if (restored.upstreamChain("generator",
-      "air")[1] != "manifold/out1") throw "MachineKit document changed the service source";
+      "air")[1] != "manifold/out1") {
+      throw "MachineKit document changed the service source";
+    }
     var count = 0;
-    for (relationship in reopened.allRelationships()) if (relationship.typeName
-      == MachineAssemblyDocuments.PORT_CONNECTION) {
-      count++;
-      relationship.setProperty(TypedProperty.text("machinekit.assembly.fromPort", "out2"));
+    for (relationship in reopened.allRelationships()) {
+      if (relationship.typeName
+        == MachineAssemblyDocuments.PORT_CONNECTION) {
+        count++;
+        relationship.setProperty(TypedProperty.text("machinekit.assembly.fromPort", "out2"));
+      }
     }
     if (count != 1) throw "Port connection was not saved as a document relationship";
     var edited = MachineAssemblyDocuments.rebuildAssembly(loaded);
     if (edited.describe().machine.portConnections[0].fromPort != "out2" || edited.upstreamChain("generator",
-      "air")[1] != "manifold/out2") throw "Editing a document port connection did not change the rebuilt assembly";
+      "air")[1] != "manifold/out2") {
+      throw "Editing a document port connection did not change the rebuilt assembly";
+    }
     reopened.close();
     document.close();
   }
@@ -69,9 +75,13 @@ class MachineAssemblyDocumentTests {
     var root = MachineAssemblyDocuments.defineAssembly(document, set);
     var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
     var toolConnections = 0;
-    for (relationship in reopened.allRelationships()) if (relationship.typeName
-      == MachineAssemblyDocuments.PORT_CONNECTION
-      && relationship.property("machinekit.assembly.tool") != null) toolConnections++;
+    for (relationship in reopened.allRelationships()) {
+      if (relationship.typeName
+        == MachineAssemblyDocuments.PORT_CONNECTION
+        && relationship.property("machinekit.assembly.tool") != null) {
+        toolConnections++;
+      }
+    }
     if (toolConnections != 1) throw "Tool port connection was not saved as a scoped relationship";
     var restored = cast(MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id)), EndEffectorSet);
     if (JsonWire.encode(set.describeSet()) != JsonWire.encode(restored.describeSet())) {
@@ -87,7 +97,9 @@ class MachineAssemblyDocumentTests {
     restoredLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     if (!Same.bom(originalLines, restoredLines)) throw "EOAT BOM changed after document round trip";
     if (restored.configuration("manual").upstream("tool/half",
-      "airOut1").port.instanceId != "robot/master") throw "EOAT service path changed after document round trip";
+      "airOut1").port.instanceId != "robot/master") {
+      throw "EOAT service path changed after document round trip";
+    }
     reopened.close();
     document.close();
   }
@@ -107,14 +119,19 @@ class MachineAssemblyDocumentTests {
       var massBefore = before.massPropertiesAtMount(), massAfter = after.massPropertiesAtMount();
       MachineAssemblyDescriptionTests.close(massBefore.mass, massAfter.mass, 'EOAT $name document mass');
       if (!Same.frame(before.mountTFrame("contact").raw(),
-        after.mountTFrame("contact").raw())) throw 'EOAT $name document TCP changed';
+        after.mountTFrame("contact").raw())) {
+        throw 'EOAT $name document TCP changed';
+      }
       var upBefore = before.upstream("tool/cup", "vacuum"), upAfter = after.upstream("tool/cup", "vacuum");
       if (upBefore.external != upAfter.external || upBefore.port.instanceId != upAfter.port.instanceId
-        || upBefore.port.portName != upAfter.port.portName) throw 'EOAT $name document upstream path changed';
+        || upBefore.port.portName != upAfter.port.portName) {
+        throw 'EOAT $name document upstream path changed';
+      }
       if (!Same.strings(MachineAssemblyDescriptionTests.collisionSignature(cadbridge.EndEffectorCollision
         .pieces(before)),
-        MachineAssemblyDescriptionTests.collisionSignature(cadbridge.EndEffectorCollision.pieces(after))))
+        MachineAssemblyDescriptionTests.collisionSignature(cadbridge.EndEffectorCollision.pieces(after)))) {
         throw 'EOAT $name document collision pieces changed';
+      }
     }
     reopened.close();
     document.close();
@@ -138,12 +155,14 @@ class MachineAssemblyDocumentTests {
     if (!document.undo()) throw "Saving did not create an undo step";
     if (!document.redo()) throw "Saving did not create a redo step";
     var edited = false;
-    for (relationship in document.allRelationships()) if (relationship.typeName == "cadkit.joint") {
-      relationship.setProperty(TypedProperty.quantity("cadkit.assembly.limitUpper",
-        cadkit.parametric.QuantityKind.Scalar,
-        12,
-        "1"));
-      edited = true;
+    for (relationship in document.allRelationships()) {
+      if (relationship.typeName == "cadkit.joint") {
+        relationship.setProperty(TypedProperty.quantity("cadkit.assembly.limitUpper",
+          cadkit.parametric.QuantityKind.Scalar,
+          12,
+          "1"));
+        edited = true;
+      }
     }
     if (!edited) throw "Joint was not saved as a relationship";
     var description = MachineAssemblyDocuments.describeAssembly(document.element(root.id));
@@ -152,12 +171,12 @@ class MachineAssemblyDocumentTests {
     var victim:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
-      if (id != null && id.value == "slider") victim = cast(element, cadkit.parametric.InstanceElement);
+      if (id != null && id.value == "slider") victim = cast(element, InstanceElement);
     }
     if (victim == null) throw "Assembly member is not an instance";
     var missing = false;
     try document.removeElement(victim.id) catch (error:Exception) missing =
-      '$error'.indexOf("target of relationship") >= 0;
+      '$error'.contains("target of relationship");
     if (!missing) throw "Deleting a joint endpoint silently discarded a relationship";
     document.close();
     var free = new MachineAssembly();
@@ -167,10 +186,12 @@ class MachineAssemblyDocumentTests {
     for (element in movedDocument.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null
-        && id.value == "part") element.setPlacement(new cadkit.parametric
-        .Placement(new cadkit.modeling.Plane(new cadkit.modeling.Vector(25, 0, 0),
-        cadkit.modeling.Vector.X(),
-        cadkit.modeling.Vector.Z())));
+        && id.value == "part") {
+        element.setPlacement(new cadkit.parametric.Placement(new cadkit.modeling.Plane(new cadkit.modeling.Vector(25, 0,
+          0),
+          cadkit.modeling.Vector.X(),
+          cadkit.modeling.Vector.Z())));
+      }
     }
     var movedPose = MachineAssemblyDocuments.rebuildAssembly(movedRoot).solvedPoses().get("part");
     if (movedPose == null || movedPose.x != 25) throw "Moving a document instance did not move the rebuilt assembly";
@@ -191,7 +212,9 @@ class MachineAssemblyDocumentTests {
     machinekit.document.MachineKitRecipes.reconcileDocument(fresh, savedText, diagnostics);
     var rebuilt = MachineAssemblyDocuments.rebuildAssembly(root);
     if (rebuilt.components()[0].component.ports().length
-      != 4) throw "Reconciled assembly did not use current recipe inputs";
+      != 4) {
+      throw "Reconciled assembly did not use current recipe inputs";
+    }
     fresh.close();
     saved.close();
   }

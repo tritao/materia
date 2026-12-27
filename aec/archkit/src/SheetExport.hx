@@ -31,8 +31,10 @@ class SheetExport {
     final report = new SheetReview(id == null && selection == null, selection != null);
     if (selection != null) {
       if (selection.length == 0) report.errors.push("Select at least one sheet");
-      for (item in selection) if (!plan.binding.value.sheet.exists(s -> s.header.id == item))
-        report.errors.push('Unknown sheet #$item');
+      for (item in selection) {
+        if (!plan.binding.value.sheet.exists(s -> s.header.id == item))
+          report.errors.push('Unknown sheet #$item');
+      }
       if (report.errors.length > 0) return report;
     }
     for (s in plan.binding.value.sheet) {

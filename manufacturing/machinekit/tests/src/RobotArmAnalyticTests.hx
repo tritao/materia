@@ -66,8 +66,12 @@ class RobotArmAnalyticTests {
         check(PoseMath.distance(actual, target) < 1e-9 && PoseMath.angle(actual, target) < 1e-9,
           "Production EAIK independent compiled FK");
         var same = true;
-        for (j in 0...6) if (Math.abs(Math.atan2(Math.sin(joints[j] - q[j]),
-          Math.cos(joints[j] - q[j]))) > 1e-9) same = false;
+        for (j in 0...6) {
+          if (Math.abs(Math.atan2(Math.sin(joints[j] - q[j]),
+            Math.cos(joints[j] - q[j]))) > 1e-9) {
+            same = false;
+          }
+        }
         eaikOriginal = eaikOriginal || same;
       }
       check(eaikOriginal, "Production EAIK contains original branch");
@@ -114,8 +118,10 @@ class RobotArmAnalyticTests {
             check(problem.family == "EAIK", "Authored industrial ladder must use the analytic backend");
             for (layer in problem.samples) {
               check(layer.candidates.length > 0, 'Authored configuration pin lost slot $slot');
-              for (candidate in layer.candidates) check(pin.accepts(candidate.configuration),
-                "Authored pinned candidates preserve labels and physical turns");
+              for (candidate in layer.candidates) {
+                check(pin.accepts(candidate.configuration),
+                  "Authored pinned candidates preserve labels and physical turns");
+              }
             }
             var selected = motionkit.robot.StructuredLadder.search(problem);
             check(selected.diagnostic == null, "Every authored configuration pin selects a complete route");
@@ -140,8 +146,10 @@ class RobotArmAnalyticTests {
       machinekit.robotics.CobotClass.Reach850,
       machinekit.robotics.CobotClass.Reach900,
       machinekit.robotics.CobotClass.Reach1300
-    ]) runAssembly(new machinekit.robotics.CobotArm(cls),
-      '$cls');
+    ]) {
+      runAssembly(new machinekit.robotics.CobotArm(cls),
+        '$cls');
+    }
     println("Production EAIK all-size RobotArm/Cobot acceptance passed");
   }
 }

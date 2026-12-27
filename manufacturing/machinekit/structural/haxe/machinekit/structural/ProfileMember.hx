@@ -15,8 +15,8 @@ import materia.assembly.AssemblyFrames;
 /** Cut structural stock along local +Z. Hollow sections retain their actual material and mass. */
 class ProfileMember extends MachineComponent {
   /** Cut stock lies along its length (+Z), whatever the cut. */
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
-    .ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
+    .lengthAlongZ();
 
   public final profile:StructuralProfile;
   public final length:Float;
@@ -25,7 +25,9 @@ class ProfileMember extends MachineComponent {
 
   public function new(profile:StructuralProfile, length:Float, material:String = "steel") {
     if (profile == null || !(length > 0)
-      || !Math.isFinite(length)) throw "Structural member needs a profile and a finite positive length";
+      || !Math.isFinite(length)) {
+      throw "Structural member needs a profile and a finite positive length";
+    }
     super(machinekit.component.PartNumbers.bounded('${profile.profileDesignation()}-L${Dimension.format(length)}'),
       profile.profileDescription(), material);
     this.profile = profile;
@@ -49,15 +51,15 @@ class ProfileMember extends MachineComponent {
       ComponentRecipeSupport.length("length", 100),
       ComponentRecipeSupport.optionalText("section")
     ], v -> {
-      var section = v.optionalToken("section");
+      final section = v.optionalToken("section");
       return new ProfileMember(TSlotExtrusion.forSystem(v.token("system"),
         v.number("width"),
         v.number("height"),
         section == null ? null : DrawingExtrusionProfile.fromText(section)),
         v.number("length"));
     }).numbered(v -> {
-      var section = v.optionalToken("section");
-      var prefix = section == null
+      final section = v.optionalToken("section");
+      final prefix = section == null
         ? '${v.token("system")}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("height"))}'
         : 'TS-${DrawingExtrusionProfile.fromText(section).sectionId}';
       return '$prefix-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
@@ -72,7 +74,7 @@ class ProfileMember extends MachineComponent {
         ComponentRecipeSupport.length("length", 100)
       ],
       v -> new ProfileMember(DrawingExtrusionProfile.fromText(v.token("section")), v.number("length"))).numbered(v -> {
-        var section = DrawingExtrusionProfile.fromText(v.token("section"));
+        final section = DrawingExtrusionProfile.fromText(v.token("section"));
         return 'DRAWN-${section.sectionId}-L${Dimension.format(v.number("length"))}' + materialSuffix(v);
       }).procured(_ -> Buy(null, null, null)));
   }
@@ -91,14 +93,14 @@ class ProfileMember extends MachineComponent {
   }
 
   override public function values():ComponentValues {
-    var values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
+    final values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
     if (profile is DrawingExtrusionProfile) return values.setToken("section", profile.sectionText());
     final slot = profile as? TSlotExtrusion;
     if (slot != null && portableSlot(slot)) {
-      var systemId = slot.systemId;
+      final systemId = slot.systemId;
       if (systemId == null) throw "Structural profile has no portable recipe";
       values.setToken("system", systemId).setNumber("width", slot.size).setNumber("height", slot.height);
-      var drawing = slot.drawingSection();
+      final drawing = slot.drawingSection();
       return drawing == null ? values.setUnset("section") : values.setToken("section", drawing.sectionText());
     }
     throw "Structural profile has no portable recipe";
@@ -109,33 +111,40 @@ class ProfileMember extends MachineComponent {
     if (slot.systemId == null || (slot.sectionVariantId != null && slot.drawingSection() == null)) return false;
     var expected:TSlotExtrusion;
     try expected = TSlotExtrusion.forSystem(slot.systemId, slot.size, slot.height) catch (_:Exception) return false;
-    var designation = expected.designation + (slot.sectionVariantId == null ? "" : "-SECTION-" + slot.sectionVariantId);
+    final designation = expected.designation + (slot.sectionVariantId == null
+      ? "" : "-SECTION-" + slot.sectionVariantId);
     if (slot.designation != designation || slot.family != expected.family) return false;
     if (slot.slotWidth != expected.slotWidth || slot.slotDepth != expected.slotDepth
       || slot.throatDepth != expected.throatDepth || slot.headDepth != expected.headDepth
-      || slot.tWidth != expected.tWidth || slot.boreDiameter != expected.boreDiameter) return false;
+      || slot.tWidth != expected.tWidth || slot.boreDiameter != expected.boreDiameter) {
+      return false;
+    }
     for (face in 0...4) {
       if (slot.sectionVariantId == null && slot.modeledSlotDepth(face) != expected.modeledSlotDepth(face)) return false;
-      var a = slot.slotPositions(face), b = expected.slotPositions(face);
+      final a = slot.slotPositions(face), b = expected.slotPositions(face);
       if (a.length != b.length) return false;
-      for (i in 0...a.length) if (a[i] != b[i]) return false;
+      for (i in 0...a.length) {
+        if (a[i] != b[i]) return false;
+      }
     }
-    var a = slot.boreCentres(), b = expected.boreCentres();
+    final a = slot.boreCentres(), b = expected.boreCentres();
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    for (i in 0...a.length) {
+      if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    }
     return true;
   }
 }
 
 /** Saved values retain section geometry; identity keys use a compact digest of that payload. */
 private class ProfileMemberRecipeType extends ComponentType {
-  public function new(id:String, inputs:Array<ComponentParameter>, build:ComponentValues->MachineComponent) {
+  public function new(id:String, inputs:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent) {
     super(id, inputs, build, true, true);
   }
   function compact(values:ComponentValues):ComponentValues {
-    var result = resolve(values);
+    final result = resolve(values);
     if (result.get("section") is Token(text)) {
-      var drawing = DrawingExtrusionProfile.fromText(text);
+      final drawing = DrawingExtrusionProfile.fromText(text);
       result.setToken("section", drawing.sectionId + ":" + drawing.geometryIdentity());
     }
     return result;

@@ -18,7 +18,7 @@ class HobberTableWork extends HobberUnit {
   public function new(skeleton:HobberSkeleton, spec:GearSpec, ?rotaryAxis:PrecisionRotaryAxis) {
     super("tableWork", skeleton);
     var installed:machinekit.assembly.PrecisionRotaryAxis = rotaryAxis
-      == null ? new machinekit.assembly.PurchasedRotaryTable() : rotaryAxis;
+      ?? new machinekit.assembly.PurchasedRotaryTable();
     table = installed.assembly();
     tableSpec = installed.specification();
     var diameter = 2 * (spec.rootRadius() - 0.6), workSeat = layout.nativeHobCentreZ - layout.nativeTableFace;
@@ -42,7 +42,9 @@ class HobberTableWork extends HobberUnit {
     workOrigin = layout.alignedAt(0, 0, heights.hobCentreZ);
     var tableBase = layout.nativeTableFace - tableSpec.number("height"), seat = layout.nativeTableSeat;
     if (tableBase
-      < seat) throw "Rotary-axis height exceeds reserved table well; resize foundation seat before installation";
+      < seat) {
+      throw "Rotary-axis height exceeds reserved table well; resize foundation seat before installation";
+    }
     var tableParent = "bed/tablePlate";
     if (tableBase > seat) {
       externalPart("tableAdapter",
@@ -55,10 +57,14 @@ class HobberTableWork extends HobberUnit {
       tableParent = "tableAdapter";
     }
     include("table", table, layout.alignedAt(0, 0, layout.workDatumZ + tableBase));
-    if (tableParent == "tableAdapter") fixed("table-mount", tableParent, "top", "table/" + tableSpec.mountPart,
-      "mount");
-    else externalNativeMate("table-mount", "table/" + tableSpec.mountPart, "mount", "foundation", "bed-tablePlate",
-      true);
+    if (tableParent == "tableAdapter") {
+      fixed("table-mount", tableParent, "top", "table/" + tableSpec.mountPart,
+        "mount");
+    }
+    else {
+      externalNativeMate("table-mount", "table/" + tableSpec.mountPart, "mount", "foundation", "bed-tablePlate",
+        true);
+    }
     for (name in table.portNames()) {
       var port = table.port(name, "table");
       exposePort("table." + name, port.instanceId, port.portName);

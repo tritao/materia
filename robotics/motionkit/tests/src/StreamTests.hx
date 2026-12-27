@@ -21,7 +21,6 @@ import robotkit.simulation.SimulationHarness;
 import std.Int64;
 import trajectorykit.validation.ValidationGuarantee;
 
-
 class StreamTests extends MotionKitTestSupport {
   public function new() {
     super();
@@ -105,9 +104,11 @@ class StreamTests extends MotionKitTestSupport {
     var positionsOnly = second.evaluatePositions(0.0);
     check(positionsOnly.length == second.evaluate(0.0).positions.length,
       "position-only plan evaluation preserves joint count");
-    for (joint in 0...positionsOnly.length) near(positionsOnly[joint],
-      second.evaluate(0.0).positions[joint],
-      "position-only plan evaluation equals complete state");
+    for (joint in 0...positionsOnly.length) {
+      near(positionsOnly[joint],
+        second.evaluate(0.0).positions[joint],
+        "position-only plan evaluation equals complete state");
+    }
     positionsOnly[0] = 999;
     check(second.evaluatePositions(0.0)[0] != 999, "position-only plan result owns its array");
     near(machine.progress(), 0.0, "buffer starts with zero progress");
@@ -213,8 +214,10 @@ class StreamTests extends MotionKitTestSupport {
     machine.queueTrajectory(trajectory);
     function submittedSegments():Int {
       var total = 0;
-      for (command in recording.commands) if (command is RobotCommand.ExecutionPlan(plan)) {
-        total += plan.segments.length;
+      for (command in recording.commands) {
+        if (command is RobotCommand.ExecutionPlan(plan)) {
+          total += plan.segments.length;
+        }
       }
       return total;
     }
@@ -240,13 +243,15 @@ class StreamTests extends MotionKitTestSupport {
     }
     for (_ in 0...4) simulationHarness.step(Int64.ofInt(tick++));
     check(recording.commands.length >= 3, "long trajectory refills native chunks before the queue drains");
-    for (command in recording.commands) switch command {
-      case RobotCommand.JointTargets(_, _):
-        throw "long trajectory unexpectedly fell back to sample-by-sample targets";
-      case RobotCommand.ExecutionPlan(plan):
-        check(plan.segments.length <= 27, "streamed trajectory plans hold at most a quarter second of motion each");
-      case Hold | Resume | Abort | FeedOverride(_):
-        throw "long trajectory unexpectedly submitted a lifecycle command";
+    for (command in recording.commands) {
+      switch command {
+        case RobotCommand.JointTargets(_, _):
+          throw "long trajectory unexpectedly fell back to sample-by-sample targets";
+        case RobotCommand.ExecutionPlan(plan):
+          check(plan.segments.length <= 27, "streamed trajectory plans hold at most a quarter second of motion each");
+        case Hold | Resume | Abort | FeedOverride(_):
+          throw "long trajectory unexpectedly submitted a lifecycle command";
+      }
     }
     near(instrumented.snapshot().positions.get(0), 0.05, "streamed trajectory reaches its final position", 1e-5);
     near(machine.progress(), 1.0, "streamed trajectory reports completed progress");

@@ -26,8 +26,10 @@ class CastingFeatureContours {
           throw "Insert recess must use its source exterior";
       };
       if (radius == 0) return raw;
-      if (raw.filter(segment -> segment.center
-        != null).length > 0) throw "Authored arc profile cannot also request implicit corner fillets";
+      if (raw.any(segment -> segment.center
+        != null)) {
+        throw "Authored arc profile cannot also request implicit corner fillets";
+      }
       return CastingProfiles.roundedPolygon([for (segment in raw) segment.start], radius);
     } catch (error:Exception) {
       throw "Casting feature " + feature.id + ": " + '$error';

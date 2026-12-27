@@ -55,10 +55,12 @@ class Assembly {
     this.cavity = cavity;
     this.openingLiner = openingLiner;
     var interior = 0.0, exterior = 0.0;
-    for (layer in layers) switch layer.face {
-      case "interior": interior += layer.thickness;
-      case "exterior": exterior += layer.thickness;
-      default:
+    for (layer in layers) {
+      switch layer.face {
+        case "interior": interior += layer.thickness;
+        case "exterior": exterior += layer.thickness;
+        default:
+      }
     }
     interiorFinish = interior;
     exteriorFinish = exterior;

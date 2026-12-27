@@ -11,7 +11,7 @@ typedef Span = {lo:Float, hi:Float};
   The direction of a ray and how it is named: a `Z` ray runs along +Z at
   (u, v) = (x, y), an `X` ray along +X at (u, v) = (y, z) and a `Y` ray along
   +Y at (u, v) = (x, z). Spans are the ray's own coordinate (z, x or y).
-**/
+ **/
 enum ReferenceAxis {
   X;
   Y;
@@ -21,7 +21,7 @@ enum ReferenceAxis {
 /**
   Sets along a ray that bracket an unknown one: `inner` is certainly inside
   it and `outer` certainly contains it. Both are sorted and disjoint.
-**/
+ **/
 typedef SpanBounds = {inner:Array<Span>, outer:Array<Span>};
 
 /** One tool motion for the reference: the tool shape and its tip path. */
@@ -51,12 +51,12 @@ typedef ReferenceMove = {profile:CutterProfile, geometry:PathGeometry};
 
   Checks against these bounds are set containment, so a wrong reference can
   only raise a false alarm, never pass a wrong answer.
-**/
+ **/
 class SampledReference {
   /**
     Bounds on the set of positions that `geometry` sweeps `profile` through
     along the `axis` ray at (u, v); see `ReferenceAxis` for the naming.
-  **/
+   **/
   public static function sweepAlong(axis:ReferenceAxis,
       profile:CutterProfile,
       geometry:PathGeometry,
@@ -75,7 +75,7 @@ class SampledReference {
     Horizontal rays: along +X at (y, z) when `alongX`, else along +Y at
     (x, z). At height h above the tip each pose is a disc of radius R(h),
     and grown by `rho` a disc of radius G(h), about the pose's axis.
-  **/
+   **/
   static function sweepHorizontal(profile:CutterProfile,
       geometry:PathGeometry,
       alongX:Bool,
@@ -125,7 +125,9 @@ class SampledReference {
       var pose = section.inside(d);
       for (span in pose) inner.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
       for (span in pose) outer.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
-      if (rho > 0) for (span in section.near(d, rho)) outer.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
+      if (rho > 0) {
+        for (span in section.near(d, rho)) outer.push({lo: span.lo + tipZ, hi: span.hi + tipZ});
+      }
     }
     return {inner: merge(inner), outer: merge(outer)};
   }
@@ -135,7 +137,7 @@ class SampledReference {
     with `moves`: `inner` (initial minus every move's outer sweep) certainly
     remains and `outer` (initial minus every inner sweep) contains all that
     remains.
-  **/
+   **/
   public static function remaining(initial:Array<Span>,
       moves:Array<ReferenceMove>, x:Float, y:Float, samples:Int):SpanBounds return remainingAlong(Z,
     initial,
@@ -175,7 +177,7 @@ class SampledReference {
     True when `inner` ⊆ `candidate` ⊆ `outer`, allowing `slack` metres of
     rounding: each set is shrunk by `slack` before it must fit inside the
     next one grown by `slack`.
-  **/
+   **/
   public static function contains(inner:Array<Span>,
       candidate:Array<Span>, outer:Array<Span>, slack:Float):Bool return subset(erode(inner, slack),
     dilate(candidate, slack)) && subset(erode(candidate, slack),
@@ -193,7 +195,7 @@ class SampledReference {
     var sorted = [for (span in spans) if (span.hi >= span.lo) {
       lo: span.lo, hi: span.hi
     }];
-    sorted.sort((a, b) -> a.lo < b.lo ? -1 : a.lo > b.lo ? 1 : 0);
+    sorted.sort((a, b) -> std.Comparison.compare(a.lo, b.lo));
     var merged:Array<Span> = [];
     for (span in sorted) {
       var last = merged.length == 0 ? null : merged[merged.length - 1];
@@ -238,9 +240,11 @@ class SampledReference {
   static function subset(a:Array<Span>, b:Array<Span>):Bool {
     for (span in a) {
       var covered = false;
-      for (other in b) if (other.lo <= span.lo && span.hi <= other.hi) {
-        covered = true;
-        break;
+      for (other in b) {
+        if (other.lo <= span.lo && span.hi <= other.hi) {
+          covered = true;
+          break;
+        }
       }
       if (!covered) return false;
     }
@@ -305,7 +309,7 @@ private class SampledPath {
 /**
   The tool's cross-section in (r, z) with the tip at the origin. `inside`
   and `near` answer for the vertical line at radius `d` >= 0.
-**/
+ **/
 private class Section {
   /** No part of the tool is further than this from its axis. */
   public final reach:Float;
@@ -318,11 +322,13 @@ private class Section {
     height = profile.height();
     top = profile.topRadius();
     var widest = 0.0;
-    for (segment in profile.segments) switch segment {
-      case Line(r0, _, r1, _, _):
-        widest = Math.max(widest, Math.max(r0, r1));
-      case Arc(cr, cz, r0, z0, _, _, _):
-        widest = Math.max(widest, cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz)));
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(r0, _, r1, _, _):
+          widest = Math.max(widest, Math.max(r0, r1));
+        case Arc(cr, cz, r0, z0, _, _, _):
+          widest = Math.max(widest, cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz)));
+      }
     }
     reach = widest;
   }
@@ -331,35 +337,37 @@ private class Section {
     Heights where the line r = d is inside the tool. Heights never decrease
     along the profile, so the tool at height z is r <= R(z), and each segment
     contributes the heights in its range where its radius reaches d.
-  **/
+   **/
   public function inside(d:Float):Array<Span> {
     var spans:Array<Span> = [];
-    for (segment in profile.segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        if (z1 == z0) {
-          if (Math.max(r0, r1) >= d) spans.push({lo: z0, hi: z0});
-        } else if (r1 == r0) {
-          if (r0 >= d) spans.push({lo: z0, hi: z1});
-        } else {
-          // r(z) = r0 + (r1 - r0) s with s = (z - z0) / (z1 - z0) in [0, 1].
-          var s = (d - r0) / (r1 - r0);
-          if (r1 > r0) {
-            if (s <= 1) spans.push({lo: z0 + (z1 - z0) * Math.max(0.0, s), hi: z1});
-          } else if (s >= 0) {
-            spans.push({lo: z0, hi: z0 + (z1 - z0) * Math.min(1.0, s)});
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(r0, z0, r1, z1, _):
+          if (z1 == z0) {
+            if (Math.max(r0, r1) >= d) spans.push({lo: z0, hi: z0});
+          } else if (r1 == r0) {
+            if (r0 >= d) spans.push({lo: z0, hi: z1});
+          } else {
+            // r(z) = r0 + (r1 - r0) s with s = (z - z0) / (z1 - z0) in [0, 1].
+            var s = (d - r0) / (r1 - r0);
+            if (r1 > r0) {
+              if (s <= 1) spans.push({lo: z0 + (z1 - z0) * Math.max(0.0, s), hi: z1});
+            } else if (s >= 0) {
+              spans.push({lo: z0, hi: z0 + (z1 - z0) * Math.min(1.0, s)});
+            }
           }
-        }
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
-        // Points of the arc with cr + R cos(a) >= d.
-        var k = (d - cr) / arc.radius;
-        if (k > 1) continue;
-        var half = k <= -1 ? Math.PI : Math.acos(k);
-        for (turn in -1...2) {
-          var lo = Math.max(arc.low, -half + 2 * Math.PI * turn);
-          var hi = Math.min(arc.high, half + 2 * Math.PI * turn);
-          if (lo <= hi) spans.push(arc.heights(lo, hi));
-        }
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
+          // Points of the arc with cr + R cos(a) >= d.
+          var k = (d - cr) / arc.radius;
+          if (k > 1) continue;
+          var half = k <= -1 ? Math.PI : Math.acos(k);
+          for (turn in -1...2) {
+            var lo = Math.max(arc.low, -half + 2 * Math.PI * turn);
+            var hi = Math.min(arc.high, half + 2 * Math.PI * turn);
+            if (lo <= hi) spans.push(arc.heights(lo, hi));
+          }
+      }
     }
     return SampledReference.merge(spans);
   }
@@ -367,14 +375,18 @@ private class Section {
   /**
     Heights on the line r = d within `rho` of the boundary of the full,
     mirrored section: the profile, its mirror image and the flat top.
-  **/
+   **/
   public function near(d:Float, rho:Float):Array<Span> {
     var spans:Array<Span> = [];
-    for (mirror in [1.0, -1.0]) for (segment in profile.segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        capsule(mirror * r0, z0, mirror * r1, z1, d, rho, spans);
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        annularSector(mirror * cr, cz, mirror * r0, z0, mirror * r1, z1, d, rho, spans);
+    for (mirror in [1.0, -1.0]) {
+      for (segment in profile.segments) {
+        switch segment {
+          case Line(r0, z0, r1, z1, _):
+            capsule(mirror * r0, z0, mirror * r1, z1, d, rho, spans);
+          case Arc(cr, cz, r0, z0, r1, z1, _):
+            annularSector(mirror * cr, cz, mirror * r0, z0, mirror * r1, z1, d, rho, spans);
+        }
+      }
     }
     capsule(-top, height, top, height, d, rho, spans);
     return SampledReference.merge(spans);
@@ -384,21 +396,27 @@ private class Section {
     The tool's radius R(h) at height `h` above the tip, the larger one at a
     horizontal step, or -1 outside the tool's heights. Each segment gives its
     widest point at that height; R is the widest of those.
-  **/
+   **/
   public function radius(h:Float):Float {
     var widest = -1.0;
-    for (segment in profile.segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        if (h < Math.min(z0, z1) || h > Math.max(z0, z1)) continue;
-        if (z1 == z0) widest = Math.max(widest, Math.max(r0, r1));
-        else widest = Math.max(widest, r0 + (r1 - r0) * (h - z0) / (z1 - z0));
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        if (h < Math.min(z0, z1) || h > Math.max(z0, z1)) continue;
-        var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
-        // Points cz + R sin(a) = h, on either side of the centre.
-        var a = Math.asin(Math.max(-1.0, Math.min(1.0, (h - cz) / arc.radius)));
-        for (angle in [a, Math.PI - a]) if (arc.covers(angle)) widest = Math.max(widest,
-          cr + arc.radius * Math.cos(angle));
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(r0, z0, r1, z1, _):
+          if (h < Math.min(z0, z1) || h > Math.max(z0, z1)) continue;
+          if (z1 == z0) widest = Math.max(widest, Math.max(r0, r1));
+          else widest = Math.max(widest, r0 + (r1 - r0) * (h - z0) / (z1 - z0));
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          if (h < Math.min(z0, z1) || h > Math.max(z0, z1)) continue;
+          var arc = ArcGeometry.of(cr, cz, r0, z0, r1, z1);
+          // Points cz + R sin(a) = h, on either side of the centre.
+          var a = Math.asin(Math.max(-1.0, Math.min(1.0, (h - cz) / arc.radius)));
+          for (angle in [a, Math.PI - a]) {
+            if (arc.covers(angle)) {
+              widest = Math.max(widest,
+                cr + arc.radius * Math.cos(angle));
+            }
+          }
+      }
     }
     return widest;
   }
@@ -411,15 +429,17 @@ private class Section {
     the profile curve, so G(h) is the widest point at height h of the union of
     discs of radius `rho` centred on the profile, taken segment by segment,
     and the grown tool at height h is the disc of radius G(h).
-  **/
+   **/
   public function grown(h:Float, rho:Float):Float {
     var widest = -1.0;
-    for (segment in profile.segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        // The profile allows a rounding-sized dip in height; order the ends.
-        widest = Math.max(widest, z0 <= z1 ? grownLine(r0, z0, r1, z1, h, rho) : grownLine(r1, z1, r0, z0, h, rho));
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        widest = Math.max(widest, grownArc(ArcGeometry.of(cr, cz, r0, z0, r1, z1), cr, r0, z0, r1, z1, h, rho));
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(r0, z0, r1, z1, _):
+          // The profile allows a rounding-sized dip in height; order the ends.
+          widest = Math.max(widest, z0 <= z1 ? grownLine(r0, z0, r1, z1, h, rho) : grownLine(r1, z1, r0, z0, h, rho));
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          widest = Math.max(widest, grownArc(ArcGeometry.of(cr, cz, r0, z0, r1, z1), cr, r0, z0, r1, z1, h, rho));
+      }
     }
     return widest;
   }
@@ -429,7 +449,7 @@ private class Section {
     the maximum over its heights z in reach of r(z) + sqrt(rho² - (z - h)²),
     a linear plus a concave function of z, found where its slope vanishes and
     clamped to the heights in reach.
-  **/
+   **/
   static function grownLine(r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
     var lo = Math.max(z0, h - rho), hi = Math.min(z1, h + rho);
     if (lo > hi) return -1;
@@ -448,7 +468,7 @@ private class Section {
     and radial pieces that lie inside the end discs. So the widest point is
     an end disc's, or a crossing of the line with one of those circles at an
     angle in range.
-  **/
+   **/
   static function grownArc(arc:ArcGeometry,
       cr:Float, r0:Float, z0:Float, r1:Float, z1:Float, h:Float, rho:Float):Float {
     var widest = -1.0;
@@ -458,7 +478,9 @@ private class Section {
     for (circle in [arc.radius + rho, arc.radius - rho]) {
       if (circle <= 0 || Math.abs(dz) > circle) continue;
       var dr = Math.sqrt(circle * circle - dz * dz);
-      for (side in [dr, -dr]) if (arc.covers(Math.atan2(dz, side))) widest = Math.max(widest, cr + side);
+      for (side in [dr, -dr]) {
+        if (arc.covers(Math.atan2(dz, side))) widest = Math.max(widest, cr + side);
+      }
     }
     return widest;
   }

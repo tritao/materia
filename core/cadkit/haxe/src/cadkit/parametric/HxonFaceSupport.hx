@@ -19,10 +19,12 @@ class HxonFaceSupport {
     return new SelectionRecipe("face", "plane", normal, "all", normal, 1, 0.000001, name);
   }
 
-  public function new(doc:DocumentHxon, index:Int, xDirection:Vector->Vector) {
+  public function new(doc:DocumentHxon, index:Int, xDirection:(Vector) -> Vector) {
     final shape = doc.result();
     if (index < 0
-      || index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new ParametricError("Select a face again");
+      || index >= shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      throw new ParametricError("Select a face again");
+    }
     final face = shape.subshape(CadKit.ShapeKind.Face, index);
     defer face.close();
     if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new ParametricError("Select a flat face");

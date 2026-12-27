@@ -190,9 +190,10 @@ class WireOffcutPhysicsTests {
       check(Math.abs(total - volume) < 1e-16 && retainedUncertainty,
         "unresolved positive-volume material is retained exactly rather than assigned an invented separation");
       for (_ in 0...10) session.step();
-      for (entry in bodies)
+      for (entry in bodies) {
         check(session.objectPose(entry.body).z < height - 0.01,
           "both certified material aggregates are independent falling bodies");
+      }
     });
   }
 

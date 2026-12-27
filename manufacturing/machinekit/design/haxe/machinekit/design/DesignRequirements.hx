@@ -6,7 +6,7 @@ import std.wire.WireFailure;
 
 /** Copies portable data and remaps every reference when nesting an assembly. */
 class DesignRequirements {
-  public static function copy(requirement:DesignRequirement, map:String->String,
+  public static function copy(requirement:DesignRequirement, map:(String) -> String,
       ?frame:materia.assembly.AssemblyRecord.AssemblyFrame):DesignRequirement {
     var r:DesignRequirement = switch JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)) {
       case Ok(copied): copied;

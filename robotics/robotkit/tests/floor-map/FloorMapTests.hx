@@ -44,13 +44,15 @@ class FloorMapTests {
     check(rejected, "An occupied parking pose is rejected");
     check(obstacles.length == 3, "Mapping does not change its source obstacle list");
     var expanded = FloorMap.rasterize(obstacles, [start, goal, new Pose2(-3.127, 2.013)], 0.05, 1, 1, "map");
-    for (x in 0...20) for (y in 0...20) {
-      var pose = new Pose2(-0.975 + x * 0.1, -0.975 + y * 0.1);
-      var old:robotkit.navigation.GridCell2 = grid.worldToCell(pose) ?? throw new Exception("Missing original cell");
-      var added:robotkit.navigation.GridCell2 = expanded.worldToCell(pose)
-        ?? throw new Exception("Missing expanded cell");
-      check(grid.cell(old.x, old.y) == expanded.cell(added.x, added.y),
-        "Extra candidate goals do not move rasterized world obstacles");
+    for (x in 0...20) {
+      for (y in 0...20) {
+        var pose = new Pose2(-0.975 + x * 0.1, -0.975 + y * 0.1);
+        var old:robotkit.navigation.GridCell2 = grid.worldToCell(pose) ?? throw new Exception("Missing original cell");
+        var added:robotkit.navigation.GridCell2 = expanded.worldToCell(pose)
+          ?? throw new Exception("Missing expanded cell");
+        check(grid.cell(old.x, old.y) == expanded.cell(added.x, added.y),
+          "Extra candidate goals do not move rasterized world obstacles");
+      }
     }
     var table:FloorBox = {id: "table", x: 2, y: 0, z: 0.2, halfX: 0.15, halfY: 0.45, halfZ: 0.2, yaw: 0};
     var west = new Pose2(0.35, 0), east = new Pose2(3.65, 0);

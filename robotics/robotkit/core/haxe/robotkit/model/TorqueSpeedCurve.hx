@@ -12,10 +12,14 @@ class TorqueSpeedCurve {
 
   public function new(speeds:Array<Float>, torques:Array<Float>) {
     if (speeds == null || torques == null || speeds.length != torques.length
-      || speeds.length == 0) throw "A torque-speed curve needs the same, non-zero number of speeds and torques";
+      || speeds.length == 0) {
+      throw "A torque-speed curve needs the same, non-zero number of speeds and torques";
+    }
     for (index in 0...speeds.length) {
       if (!Math.isFinite(speeds[index]) || speeds[index] < 0.0 || !Math.isFinite(torques[index])
-        || torques[index] < 0.0) throw "Torque-speed curve points must be finite and non-negative";
+        || torques[index] < 0.0) {
+        throw "Torque-speed curve points must be finite and non-negative";
+      }
       if (index > 0 && !(speeds[index] > speeds[index - 1])) throw "Torque-speed curve speeds must increase";
     }
     this.speeds = speeds.copy();
@@ -33,10 +37,12 @@ class TorqueSpeedCurve {
     var last = speeds.length - 1;
     if (magnitude <= speeds[0]) return torques[0];
     if (magnitude > speeds[last] + 1e-9 * (1.0 + speeds[last])) return 0.0;
-    for (index in 1...speeds.length) if (magnitude <= speeds[index]) {
-      var span = speeds[index] - speeds[index - 1];
-      var along = (magnitude - speeds[index - 1]) / span;
-      return torques[index - 1] + along * (torques[index] - torques[index - 1]);
+    for (index in 1...speeds.length) {
+      if (magnitude <= speeds[index]) {
+        var span = speeds[index] - speeds[index - 1];
+        var along = (magnitude - speeds[index - 1]) / span;
+        return torques[index - 1] + along * (torques[index] - torques[index - 1]);
+      }
     }
     return torques[last];
   }
@@ -45,7 +51,9 @@ class TorqueSpeedCurve {
   public function minimumTorque(upToSpeed:Float):Float {
     if (!Math.isFinite(upToSpeed) || upToSpeed < 0.0) throw "Torque envelope speed must be finite and non-negative";
     var least = Math.min(torqueAt(0.0), torqueAt(upToSpeed));
-    for (index in 0...speeds.length) if (speeds[index] <= upToSpeed) least = Math.min(least, torques[index]);
+    for (index in 0...speeds.length) {
+      if (speeds[index] <= upToSpeed) least = Math.min(least, torques[index]);
+    }
     return least;
   }
 
@@ -71,7 +79,9 @@ class TorqueSpeedCurve {
 
   public static function unflatten(values:Array<Float>):TorqueSpeedCurve {
     if (values == null || values.length == 0
-      || values.length % 2 != 0) throw "A flattened torque-speed curve needs speed and torque pairs";
+      || values.length % 2 != 0) {
+      throw "A flattened torque-speed curve needs speed and torque pairs";
+    }
     return new TorqueSpeedCurve([for (index in 0...(values.length / 2).toInt()) values[2 * index]],
       [for (index in 0...(values.length / 2).toInt()) values[2 * index + 1]]);
   }

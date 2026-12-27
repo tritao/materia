@@ -58,7 +58,7 @@ class GearboxTests {
     check(beforeActuators[0].gearRatio == 10 && beforeActuators[0].gearEfficiency == 0.9,
       "The actuator derives reduction and efficiency from its member");
     var beforeAssumed = beforeActuators[0].assumed;
-    check(beforeAssumed != null && beforeAssumed.indexOf("gearbox efficiency") >= 0,
+    check(beforeAssumed != null && beforeAssumed.contains("gearbox efficiency"),
       "Assumed gearbox ratings reach the actuator");
     var stiffness = beforeActuators[0].gearStiffness;
     check(stiffness == 45000, "Authored reducer compliance reaches the compiled actuator");
@@ -108,7 +108,7 @@ class GearboxTests {
     check(afterEncoders[0].counts == beforeEncoders[0].counts * 2,
       "Motor-side feedback counts follow the edited reduction");
     var afterAssumed = afterActuators[0].assumed;
-    check(afterAssumed != null && afterAssumed.indexOf("gearbox efficiency") < 0,
+    check(afterAssumed != null && !afterAssumed.contains("gearbox efficiency"),
       "Stated gearbox ratings remove the corresponding assumption");
     var included = new MachineAssembly();
     included.include("unit", changed);

@@ -19,8 +19,9 @@ class PressBrakeDeviceChecks {
       (channel, value) -> requests.set(channel, value));
     var feedback = device.feedback();
     if (feedback.ramPositionMm != 182.25 || feedback.configuredStep != 3 || !feedback.alarm || feedback.alarmCode != 19
-      || !feedback.fingerLeft || feedback.fingerRight)
+      || !feedback.fingerLeft || feedback.fingerRight) {
       throw "Press device did not preserve measured travel and safe runtime alarm";
+    }
     device.request(new processkit.pressbrake.PressBrakeRobotRequest(true, false, false, 3, false, true));
     var stepOk = switch requests.get(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP) {
       case Analog(v): v == 3;

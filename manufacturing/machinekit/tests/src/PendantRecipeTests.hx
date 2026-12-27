@@ -8,10 +8,14 @@ class PendantRecipeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
 
   static function instanceOf(document:cadkit.parametric.Document):InstanceElement {
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var property = element.property("machinekit.occurrence");
-      if (property != null && property.value == PendantScene.RECIPE_OCCURRENCE) return cast(element,
-        cadkit.parametric.InstanceElement);
+    for (element in document.allElements()) {
+      if (element.kind == "instance") {
+        var property = element.property("machinekit.occurrence");
+        if (property != null && property.value == PendantScene.RECIPE_OCCURRENCE) {
+          return cast(element,
+            InstanceElement);
+        }
+      }
     }
     throw "The recipe has no instance for the plate";
   }
@@ -20,7 +24,7 @@ class PendantRecipeTests {
   static function extent(scene:SceneArtifactData, id:String, axis:Int):Float {
     for (part in scene.parts) {
       if (part.id != id) continue;
-      var low = 1e300, high = -1e300;
+      var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
       for (index in 0...part.vertexCount) {
         var value = part.vertices.getDouble(index * 24 + axis * 8);
         low = Math.min(low, value);

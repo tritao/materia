@@ -58,21 +58,25 @@ class EndEffectorBridgeTests {
     }
     var hull = ConvexHullVertices.enclosingFromMesh(mesh, count, 0.1);
     check(hull.vertices.length >= 12 && hull.vertices.length <= 192, "enclosing hull respects the convex vertex limit");
-    for (xi in 0...3) for (yi in 0...3) for (zi in 0...3) {
-      var x = xi - 1, y = yi - 1, z = zi - 1;
-      if (x == 0 && y == 0 && z == 0) continue;
-      var meshSupport = Math.NEGATIVE_INFINITY, hullSupport = Math.NEGATIVE_INFINITY;
-      for (index in 0...count) {
-        var at = index * 24;
-        meshSupport = Math.max(meshSupport,
-          x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
+    for (xi in 0...3) {
+      for (yi in 0...3) {
+        for (zi in 0...3) {
+          var x = xi - 1, y = yi - 1, z = zi - 1;
+          if (x == 0 && y == 0 && z == 0) continue;
+          var meshSupport = Math.NEGATIVE_INFINITY, hullSupport = Math.NEGATIVE_INFINITY;
+          for (index in 0...count) {
+            var at = index * 24;
+            meshSupport = Math.max(meshSupport,
+              x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
+          }
+          for (index in 0...(hull.vertices.length / 3).toInt()) {
+            var at = index * 3;
+            hullSupport = Math.max(hullSupport,
+              x * hull.vertices[at] + y * hull.vertices[at + 1] + z * hull.vertices[at + 2]);
+          }
+          check(hullSupport + 1e-6 >= meshSupport, "k-DOP encloses every sampled mesh support");
+        }
       }
-      for (index in 0...(hull.vertices.length / 3).toInt()) {
-        var at = index * 3;
-        hullSupport = Math.max(hullSupport,
-          x * hull.vertices[at] + y * hull.vertices[at + 1] + z * hull.vertices[at + 2]);
-      }
-      check(hullSupport + 1e-6 >= meshSupport, "k-DOP encloses every sampled mesh support");
     }
     var cylinder = Shape.cylinder(30, 60);
     var cylinderMesh = cylinder.tessellateRelative(0.1);
@@ -89,18 +93,22 @@ class EndEffectorBridgeTests {
     for (sample in 0...128) {
       var angle = sample * Math.PI * 2 / 128;
       var point = [centerX + 30 * Math.cos(angle), centerY + 30 * Math.sin(angle), sample % 2 == 0 ? minZ : maxZ];
-      for (xi in 0...3) for (yi in 0...3) for (zi in 0...3) {
-        var x = xi - 1, y = yi - 1, z = zi - 1;
-        if (x == 0 && y == 0 && z == 0) continue;
-        var length = Math.sqrt(x * x + y * y + z * z);
-        var support = Math.NEGATIVE_INFINITY;
-        for (vertex in 0...(cylinderHull.vertices.length / 3).toInt()) {
-          var at = vertex * 3;
-          support = Math.max(support,
-            (x * cylinderHull.vertices[at]
-            + y * cylinderHull.vertices[at + 1] + z * cylinderHull.vertices[at + 2]) / length);
+      for (xi in 0...3) {
+        for (yi in 0...3) {
+          for (zi in 0...3) {
+            var x = xi - 1, y = yi - 1, z = zi - 1;
+            if (x == 0 && y == 0 && z == 0) continue;
+            var length = Math.sqrt(x * x + y * y + z * z);
+            var support = Math.NEGATIVE_INFINITY;
+            for (vertex in 0...(cylinderHull.vertices.length / 3).toInt()) {
+              var at = vertex * 3;
+              support = Math.max(support,
+                (x * cylinderHull.vertices[at]
+                + y * cylinderHull.vertices[at + 1] + z * cylinderHull.vertices[at + 2]) / length);
+            }
+            if ((x * point[0] + y * point[1] + z * point[2]) / length > support + 1e-6) rimEnclosed = false;
+          }
         }
-        if ((x * point[0] + y * point[1] + z * point[2]) / length > support + 1e-6) rimEnclosed = false;
       }
     }
     cylinder.close();
@@ -137,22 +145,24 @@ class EndEffectorBridgeTests {
       var pieceBounds = ToolGeometry.bounds(ToolGeometry.convex([piece.vertices], 0));
       if (Math.abs(point[0] - pieceBounds.centre.x) < pieceBounds.halfExtents.x
         && Math.abs(point[1] - pieceBounds.centre.y) < pieceBounds.halfExtents.y
-        && Math.abs(point[2] - pieceBounds.centre.z) < pieceBounds.halfExtents.z) insidePieceBounds = true;
+        && Math.abs(point[2] - pieceBounds.centre.z) < pieceBounds.halfExtents.z) {
+        insidePieceBounds = true;
+      }
     }
     check(insideBox && !insidePieceBounds, "empty L corner is clear of every piece");
     effector.addComponent("screw", new BridgeCollisionBlock(2, 2, 2, 0));
     effector.addMate("screw-mount", "fixed", "bar", "end", "screw", "mount");
     var merged = EndEffectorCollision.pieces(effector);
-    check(merged.pieces.length == 2 && merged.merged.indexOf("screw") >= 0,
+    check(merged.pieces.length == 2 && merged.merged.contains("screw"),
       "small member merges into a neighbouring piece");
     var twoPieceBudget = EndEffectorCollision.pieces(effector, null, new EndEffectorCollisionOptions(0, 2));
-    check(twoPieceBudget.pieces.length == 2 && twoPieceBudget.merged.indexOf("screw") >= 0,
+    check(twoPieceBudget.pieces.length == 2 && twoPieceBudget.merged.contains("screw"),
       "two-piece budget merges the smallest member");
     var limited = EndEffectorCollision.pieces(effector, null, new EndEffectorCollisionOptions(0, 1));
     check(limited.pieces.length == 1 && limited.merged.length == 2, "piece limit merges without dropping members");
     effector.excludeFromCollision("screw");
     var excluded = EndEffectorCollision.pieces(effector);
-    check(excluded.excluded.indexOf("screw") >= 0 && excluded.pieces.length == 2,
+    check(excluded.excluded.contains("screw") && excluded.pieces.length == 2,
       "only explicit exclusion drops a member");
 
     var remote = new EndEffector();
@@ -168,7 +178,9 @@ class EndEffectorBridgeTests {
     for (piece in separate.pieces) {
       var box = ToolGeometry.bounds(ToolGeometry.convex([piece.vertices], 0));
       if (Math.abs(gapPoint.x - box.centre.x) <= box.halfExtents.x && Math.abs(gapPoint.y - box.centre.y)
-        <= box.halfExtents.y && Math.abs(gapPoint.z - box.centre.z) <= box.halfExtents.z) gapCovered = true;
+        <= box.halfExtents.y && Math.abs(gapPoint.z - box.centre.z) <= box.halfExtents.z) {
+        gapCovered = true;
+      }
     }
     check(!gapCovered, "gap between bar and sensor remains free");
     var budgeted = EndEffectorCollision.pieces(remote, null, new EndEffectorCollisionOptions(10, 1));
@@ -293,7 +305,7 @@ class EndEffectorBridgeTests {
       "bridge rotates centroidal inertia into RobotKit axes and kg m²");
 
     var set = EndEffectorExample.build();
-    var rebuiltSet = machinekit.robotics.EndEffectorSet.fromDescription(std.wire.JsonWire
+    var rebuiltSet = EndEffectorSet.fromDescription(std.wire.JsonWire
       .decode<machinekit.robotics.EndEffectorDescription.EndEffectorSetDescription>(set.encode()).unwrap());
     for (id in ["short", "long"]) {
       var original = EndEffectorBridge.toTool(set.configuration(id), "contact", null, id + "/contact");
@@ -391,7 +403,7 @@ class EndEffectorBridgeTests {
       50 * Math.PI * 18 * 18 * 1e-3,
       1e-9),
       "suction bridge converts cup contact and measured area to RobotKit");
-    check(effector.upstreamChain("cup", "vacuum").indexOf("generator/vacuum") >= 0,
+    check(effector.upstreamChain("cup", "vacuum").contains("generator/vacuum"),
       "suction bridge follows the actual vacuum service chain");
     var rejected = false;
     try SuctionCapacityBridge.toGrip(effector,
@@ -402,7 +414,7 @@ class EndEffectorBridgeTests {
   static function testSchmalzEndEffector():Void {
     var effector = SchmalzEndEffectorExample.build();
     check(effector.validate().length == 0
-      && effector.billOfMaterials().lines().filter(line -> line.partNumber.startsWith("10.07.09.00001-L")).length == 1,
+      && effector.billOfMaterials().lines().count(line -> line.partNumber.startsWith("10.07.09.00001-L")) == 1,
       "catalog EOAT validates with its hose and matching fitting");
     var grip = SuctionCapacityBridge.toGrip(effector, "cup", 60, 0.5, 2);
     check(approx(grip.normalCapacityN(), 69, 1e-9), "Schmalz theoretical force yields the documented area at 60 kPa");

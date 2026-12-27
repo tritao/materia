@@ -116,7 +116,9 @@ class MoonrakerTests {
 
   static function same(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...a.length) if (a.get(index) != b.get(index)) return false;
+    for (index in 0...a.length) {
+      if (a.get(index) != b.get(index)) return false;
+    }
     return true;
   }
 
@@ -207,11 +209,13 @@ class MoonrakerTests {
       "the query asks for the live position");
     var rawFields = MoonrakerStatus.subscription().array("motion_report");
     var fields:Array<String> = [];
-    if (rawFields != null) for (f in rawFields) {
-      var name = f.asText();
-      if (name != null) fields.push(name);
+    if (rawFields != null) {
+      for (f in rawFields) {
+        var name = f.asText();
+        if (name != null) fields.push(name);
+      }
     }
-    check(fields.indexOf("live_position") >= 0, "and so does the subscription");
+    check(fields.contains("live_position"), "and so does the subscription");
     var sparse =
       MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"standby"}}}}').unwrap());
     check(sparse.state == "standby" && sparse.position.join(",") == "0,0,0,0" && sparse.bed.target == 0.0,
@@ -275,10 +279,10 @@ class MoonrakerTests {
       client.poll(std.time.Clock.unixTime());
       socket.poll(std.time.Clock.unixTime());
       var current = installer;
-      if (current != null) current.poll(std.time.Clock.unixTime());
+      current?.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
-    function run(until:Void->Bool, what:String):Void {
+    function run(until:() -> Bool, what:String):Void {
       var limit = std.time.Clock.unixTime() + 3.0;
       while (!until() && std.time.Clock.unixTime() < limit && client.fault == null && socket.fault == null) turn();
       check(client.fault == null, '$what: ${client.fault}');
@@ -650,7 +654,7 @@ class MoonrakerTests {
     fake.subscriptionRefusal = "Klippy Host not connected";
     var early = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
     early.subscribe();
-    function watch(until:Void->Bool, what:String):Void {
+    function watch(until:() -> Bool, what:String):Void {
       run(() -> {
         early.poll(std.time.Clock.unixTime());
         return until();

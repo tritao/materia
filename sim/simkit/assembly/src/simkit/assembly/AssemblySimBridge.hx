@@ -188,8 +188,8 @@ class AssemblySimBridge implements std.Disposable {
         joint.setTargetPosition(jointSpec.initialValueSi, jointSpec.maxForceSi);
       }
 
-      final timestepSec = effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
-        && effectiveWorldOpts.timestep > 0.0 ? effectiveWorldOpts.timestep : 0.005;
+      final timestepSec = (effectiveWorldOpts.timestep != null && Math.isFinite(effectiveWorldOpts.timestep)
+        && effectiveWorldOpts.timestep > 0.0) ? effectiveWorldOpts.timestep : 0.005;
       return Ok(new AssemblySimBridge(model, chosenBackend, liveScene, liveWorld, nodesByBodyId, bodiesById, jointsById,
         specsByJointId, shapes, timestepSec));
     } catch (error:Exception) {
@@ -519,7 +519,9 @@ class AssemblySimBridge implements std.Disposable {
         || !Math.isFinite(p.qy) || !Math.isFinite(p.qz) || !Math.isFinite(p.qw)
         || !Math.isFinite(st.linearVelocityX) || !Math.isFinite(st.linearVelocityY)
         || !Math.isFinite(st.linearVelocityZ) || !Math.isFinite(st.angularVelocityX)
-        || !Math.isFinite(st.angularVelocityY) || !Math.isFinite(st.angularVelocityZ)) return false;
+        || !Math.isFinite(st.angularVelocityY) || !Math.isFinite(st.angularVelocityZ)) {
+        return false;
+      }
     }
     for (j in model.actuatedJoints) {
       final st = jointState(j.id);

@@ -89,7 +89,6 @@ class ConstructionSkillTests {
 
     var simulationHarness = new SimulationHarness(0.02);
 
-
     var simulation = simulationHarness.simulation;
     var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-construction-skills.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
@@ -111,7 +110,7 @@ class ConstructionSkillTests {
     var timestep = 0.02;
     var latestSnapshot:RobotSnapshot = plant.step(Int64.ofInt(tick++));
     localization.update(latestSnapshot);
-    var observe:RobotSnapshot->PerceptionSnapshot = snapshot -> {
+    var observe:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return new PerceptionSnapshot();
@@ -165,7 +164,9 @@ class ConstructionSkillTests {
     var registrationOutcome = register.registration;
     check(registrationOutcome != null && registrationOutcome.accepted, "RegisterSurface accepts the injected offset");
     if (registrationOutcome == null
-      || registrationOutcome.registered == null) throw "RegisterSurface did not produce a registered surface";
+      || registrationOutcome.registered == null) {
+      throw "RegisterSurface did not produce a registered surface";
+    }
     var registered:WorkSurface = registrationOutcome.registered;
 
     var spec:FinishSpec = {
@@ -215,9 +216,11 @@ class ConstructionSkillTests {
     }), 'Paint completes through SkillRunner (${paint.status()})');
     var paintCoverage = paint.coverage();
     check(paintCoverage != null && paintCoverage.coverageFraction() >= 0.9,
-      'Paint covers at least 90% of the wall (got ${paintCoverage == null ? -1.0 : paintCoverage.coverageFraction()})');
+      'Paint covers at least 90% of the wall (got ${paintCoverage?.coverageFraction() ?? -1.0})');
     var sprayedOn = false;
-    for (event in sprayer.history) if (event.flow > 0.0) sprayedOn = true;
+    for (event in sprayer.history) {
+      if (event.flow > 0.0) sprayedOn = true;
+    }
     check(sprayedOn, "Paint commands the simulated sprayer while the raster is process-on");
 
     // -- Sand --
@@ -245,7 +248,9 @@ class ConstructionSkillTests {
       default: false;
     }), 'Sand completes through SkillRunner (${sand.status()})');
     var sandedOn = false;
-    for (event in sander.history) if (event.contactForce > 0.0) sandedOn = true;
+    for (event in sander.history) {
+      if (event.contactForce > 0.0) sandedOn = true;
+    }
     check(sandedOn, "Sand commands a contact-force setpoint on the simulated sander");
 
     // A skill must pass its mounted tool and cell obstacles to the planner,
@@ -350,7 +355,9 @@ class ConstructionSkillTests {
 
     if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
     if (std.fs.Files.metadata(recordingPath
-      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+      + ".incomplete.status").isOk()) {
+      std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+    }
   }
 
   static function buildFixture():{

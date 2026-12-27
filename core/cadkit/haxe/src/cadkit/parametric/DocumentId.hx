@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.PersistentId;
-
 class DocumentId {
   public final value:String;
 

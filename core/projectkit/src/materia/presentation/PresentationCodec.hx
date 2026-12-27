@@ -11,7 +11,7 @@ import materia.presentation.AssemblyPresentation.PresentationSource;
 
 /** Strict boundary for both generated and authored presentation records. */
 class PresentationCodec {
-  public static inline var VERSION = 1;
+  public static inline final VERSION = 1;
   public static function encode(definition:AssemblyDefinition, value:AssemblyPresentation):String {
     validate(definition, value);
     return JsonWire.encode(value);
@@ -26,10 +26,16 @@ class PresentationCodec {
   }
   public static function resolve(definition:AssemblyDefinition, select:PartSelector):Array<String> {
     if (select == null
-      || select.occurrence == null || select.occurrence == "") throw "Presentation selector needs an occurrence";
+      || select.occurrence == null || select.occurrence == "") {
+      throw "Presentation selector needs an occurrence";
+    }
     var result = [];
-    for (part in definition.occurrences) if (part.id == select.occurrence || select.subtree
-      && part.id.startsWith(select.occurrence + "/")) result.push(part.id);
+    for (part in definition.occurrences) {
+      if (part.id == select.occurrence || (select.subtree
+        && part.id.startsWith(select.occurrence + "/"))) {
+        result.push(part.id);
+      }
+    }
     if (result.length == 0) throw 'Unknown presentation occurrence "${select.occurrence}"';
     return result;
   }
@@ -37,8 +43,10 @@ class PresentationCodec {
     if (value == null || value.trim() == "") throw "Presentation text must not be empty";
   }
   static function source(value:Null<PresentationSource>):Void {
-    if (value != null) if (value is Generated(producer)) {
-      text(producer);
+    if (value != null) {
+      if (value is Generated(producer)) {
+        text(producer);
+      }
     }
   }
   static function finite(value:Float):Void {
@@ -49,7 +57,9 @@ class PresentationCodec {
     finite(value.y);
     finite(value.z);
     if (nonzero && value.x * value.x + value.y * value.y + value.z * value.z
-      < 1e-18) throw "Presentation direction must be nonzero";
+      < 1e-18) {
+      throw "Presentation direction must be nonzero";
+    }
   }
   public static function validate(definition:AssemblyDefinition, value:AssemblyPresentation):Void {
     AssemblyDefinitionCodec.validate(definition);
@@ -141,7 +151,9 @@ class PresentationCodec {
             moved.set(id, true);
           }
           if (motion == null || motion.path == null
-            || motion.path.length < 2 || motion.evidence == null) throw "Movement needs a path and evidence";
+            || motion.path.length < 2 || motion.evidence == null) {
+            throw "Movement needs a path and evidence";
+          }
           for (point in motion.path) vector(point);
           if (motion.evidence is Checked(checker, status, fingerprint, report)) {
             text(checker);
@@ -156,20 +168,28 @@ class PresentationCodec {
             && !(switch (motion.evidence) {
             case Illustrative: true;
             default: false;
-          })) throw "Authored movement evidence must be Illustrative";
+          })) {
+            throw "Authored movement evidence must be Illustrative";
+          }
         }
         if (step.action is SetJoints(coordinates)) {
           if (coordinates == null) throw "Missing joint coordinates";
           var seen = new Map<String, Bool>();
           for (coordinate in coordinates) {
             if (!joints.exists(coordinate.joint)
-              || seen.exists(coordinate.joint)) throw "Unknown or duplicate procedure joint";
+              || seen.exists(coordinate.joint)) {
+              throw "Unknown or duplicate procedure joint";
+            }
             finite(coordinate.value);
             var joint = joints.get(coordinate.joint);
             if (joint == null
-              || joint.role != "tree" || joint.type == "fixed") throw "Procedure joint is not a tree coordinate";
-            if (joint.limits.lower != null && coordinate.value < joint.limits.lower || joint.limits.upper != null
-              && coordinate.value > joint.limits.upper) throw "Procedure coordinate exceeds joint limits";
+              || joint.role != "tree" || joint.type == "fixed") {
+              throw "Procedure joint is not a tree coordinate";
+            }
+            if ((joint.limits.lower != null && coordinate.value < joint.limits.lower) || (joint.limits.upper != null
+              && coordinate.value > joint.limits.upper)) {
+              throw "Procedure coordinate exceeds joint limits";
+            }
             seen.set(coordinate.joint, true);
           }
         }

@@ -33,14 +33,20 @@ class ClearanceMotionEnvelope {
     this.count = dofs.length;
     var n = count, m = model;
     if (lower.length != n
-      || upper.length != n || bodies.length != corners.length) throw "Invalid clearance envelope dimensions";
+      || upper.length != n || bodies.length != corners.length) {
+      throw "Invalid clearance envelope dimensions";
+    }
     for (i in 0...n) {
       if (dofs[i] < 0 || dofs[i] >= m.dofCount() || dofs.indexOf(dofs[i]) != i) throw "Invalid clearance envelope DOFs";
       if (!Math.isFinite(lower[i])
-        || !Math.isFinite(upper[i]) || lower[i] > upper[i]) throw "Invalid clearance envelope joint box";
+        || !Math.isFinite(upper[i]) || lower[i] > upper[i]) {
+        throw "Invalid clearance envelope joint box";
+      }
     }
     if (flangeFrame < 0 || flangeFrame >= m.frameCount()
-      || workFrame < -1 || workFrame >= m.frameCount()) throw "Invalid motion envelope frame";
+      || workFrame < -1 || workFrame >= m.frameCount()) {
+      throw "Invalid motion envelope frame";
+    }
     tcpOffset = Transform3.checked(tcpOffset, "Motion envelope TCP offset");
     travel = [];
     gains = [];
@@ -169,7 +175,9 @@ class ClearanceMotionEnvelope {
     var body = link, result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body];
-      if (m.jointKind[j] == JointKind.Revolute) for (i in 0...result.length) result[i] += gains[j][i];
+      if (m.jointKind[j] == JointKind.Revolute) {
+        for (i in 0...result.length) result[i] += gains[j][i];
+      }
       body = m.jointParent[j];
     }
     return result;
@@ -178,7 +186,9 @@ class ClearanceMotionEnvelope {
     var body = link, result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body];
-      if (m.jointKind[j] == JointKind.Prismatic) for (i in 0...result.length) result[i] += gains[j][i];
+      if (m.jointKind[j] == JointKind.Prismatic) {
+        for (i in 0...result.length) result[i] += gains[j][i];
+      }
       body = m.jointParent[j];
     }
     return result;
@@ -198,7 +208,9 @@ class ClearanceMotionEnvelope {
   }
   function validate(errors:Array<Float>):Void {
     if (errors.length != count) throw "Invalid clearance envelope error dimensions";
-    for (e in errors) if (!Math.isFinite(e) || e < 0) throw "Invalid clearance envelope error";
+    for (e in errors) {
+      if (!Math.isFinite(e) || e < 0) throw "Invalid clearance envelope error";
+    }
   }
   static function dot(a:Array<Float>, b:Array<Float>):Float {
     var value = 0.0;

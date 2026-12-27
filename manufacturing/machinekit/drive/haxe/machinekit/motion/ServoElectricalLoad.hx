@@ -17,7 +17,9 @@ class ServoElectricalLoad {
   public function new(actuator:AssemblyActuator, winding:ServoElectricalRating, driver:MotorDriver) {
     var rated = actuator.ratedTorque, speed = actuator.ratedSpeed, curve = actuator.torqueSpeed;
     if (rated == null
-      || speed == null || curve == null) throw "Electrical sizing needs a servo's complete torque-speed curve";
+      || speed == null || curve == null) {
+      throw "Electrical sizing needs a servo's complete torque-speed curve";
+    }
     var ratedCurrent = rated / winding.torqueConstant;
     ratedPower = (rated * speed / winding.mechanicalEfficiency
       + 3 * winding.phaseResistance * ratedCurrent * ratedCurrent) / driver.rating.efficiency;
@@ -43,10 +45,12 @@ class ServoElectricalLoad {
 
   public function check(driver:MotorDriver, voltage:machinekit.power.DcVoltage, id:String):Void {
     if (driver.current.amps() + 1e-9
-      < phaseCurrent)
+      < phaseCurrent) {
       throw 'Servo "$id" needs $phaseCurrent A phase RMS, but its driver is limited to ${driver.current.amps()} A';
+    }
     if (voltage.volts() + 1e-9
-      < minimumBusVoltage)
+      < minimumBusVoltage) {
       throw 'Servo "$id" needs at least $minimumBusVoltage V DC for its curve, but its bus supplies ${voltage.volts()} V';
+    }
   }
 }

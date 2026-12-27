@@ -38,20 +38,22 @@ class OrderProbe {
     final cad = source.project().unwrap();
     defer cad.close();
     final result = new Map<String, Array<Float>>();
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final key = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
-      final p = cad.worldPlacement(cast(element, InstanceElement)).location.plane;
-      result.set(cast(key.value, String), [
-        p.origin.x,
-        p.origin.y,
-        p.origin.z,
-        p.xDirection.x,
-        p.xDirection.y,
-        p.xDirection.z,
-        p.normal.x,
-        p.normal.y,
-        p.normal.z
-      ]);
+    for (element in cad.allElements()) {
+      if (element.kind == "instance") {
+        final key = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
+        final p = cad.worldPlacement(cast(element, InstanceElement)).location.plane;
+        result.set(cast(key.value, String), [
+          p.origin.x,
+          p.origin.y,
+          p.origin.z,
+          p.xDirection.x,
+          p.xDirection.y,
+          p.xDirection.z,
+          p.normal.x,
+          p.normal.y,
+          p.normal.z
+        ]);
+      }
     }
     return result;
   }
@@ -59,15 +61,18 @@ class OrderProbe {
   static function pick(source:RecipeDocument, id:String):CylinderPick {
     final cad = source.project().unwrap();
     defer cad.close();
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
-      final key = instance.property(RecipeDocument.occurrenceProperty);
-      if (key == null || cast(key.value, String) != id) continue;
-      final shape = instance.shape();
-      for (face in 0...shape.faces().count())
-        try return CoaxialMate.capture(id, shape, face) catch (_:Exception) {
-          // Skip non-cylindrical faces while scanning for a cylinder on this occurrence.
+    for (element in cad.allElements()) {
+      if (element.kind == "instance") {
+        final instance = cast(element, InstanceElement);
+        final key = instance.property(RecipeDocument.occurrenceProperty);
+        if (key == null || cast(key.value, String) != id) continue;
+        final shape = instance.shape();
+        for (face in 0...shape.faces().count()) {
+          try return CoaxialMate.capture(id, shape, face) catch (_:Exception) {
+            // Skip non-cylindrical faces while scanning for a cylinder on this occurrence.
+          }
         }
+      }
     }
     throw new Exception("No cylinder on #" + id);
   }

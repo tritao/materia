@@ -117,8 +117,10 @@ class LinearMountTests {
         h.frame,
         [12, 16, 20, 25, 30, 35]);
       check(screw.length > 0, "shared fastener selector finds positive grip and policy engagement");
-      if (element.component == rack) check(Math.abs(localSeat.x - 7) < 1e-9,
-        "rack head seats at actual counterbore bottom x7");
+      if (element.component == rack) {
+        check(Math.abs(localSeat.x - 7) < 1e-9,
+          "rack head seats at actual counterbore bottom x7");
+      }
       check(element.fingerprint("fixture") == element.fingerprint("fixture"), "element identity stable");
     }
     rejected(() -> {
@@ -147,7 +149,7 @@ class LinearMountTests {
     };
     switch machinekit.structural.LinearMountDatum.allowance(inputs) {
       case AwaitLayerInputs(missing):
-        check(missing.indexOf("cureDistortionMm") >= 0, "missing cure input remains pending");
+        check(missing.contains("cureDistortionMm"), "missing cure input remains pending");
       default:
         throw "Unknown layer must not resolve";
     }
@@ -196,7 +198,9 @@ class LinearMountTests {
     datum.validateMembers(assembly);
     check(datum.hostMember() == "pad", "welded host retains its separate identity");
     var expected = 0.0;
-    for (m in assembly.components()) if (m.id != "pad") expected += m.component.massProperties().mass;
+    for (m in assembly.components()) {
+      if (m.id != "pad") expected += m.component.massProperties().mass;
+    }
     check(Math.abs(datum.addedMassKg(assembly) - expected) < 1e-12, "shared bar/receiver contributes mass once");
     rejected(() -> {
       new machinekit.structural.LinearMountDatum(RetainedInsert("pad", "fixture"),

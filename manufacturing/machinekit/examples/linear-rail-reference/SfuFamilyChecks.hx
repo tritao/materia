@@ -12,7 +12,7 @@ class SfuFamilyChecks {
     checks++;
     if (!ok) throw label;
   }
-  static function rejects(fn:Void->Void, label:String):Void {
+  static function rejects(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -47,16 +47,20 @@ class SfuFamilyChecks {
       check(overlap < 0.001, "Nut/housing seats " + model + ": " + overlap);
       common.close();
       var points = nut.boltPattern(), other = housing.flangePattern();
-      for (i in 0...points.length) check(Math.abs(-points[i].y - other[i].x) + Math.abs(points[i].x - other[i].y)
-        < 1e-6,
-        "Rotated SFU/DSG bolt axes " + model);
-      for (c in housing.connectors()) if (c.name.startsWith("baseBolt")) {
-        var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0, c.frame.z), Vector.Y(), 1,
-          0.1, 9.9)),
-          hit = holder.intersect(probe);
-        check(hit.volume() < 0.001, "DSG base thread direction");
-        hit.close();
-        probe.close();
+      for (i in 0...points.length) {
+        check(Math.abs(-points[i].y - other[i].x) + Math.abs(points[i].x - other[i].y)
+          < 1e-6,
+          "Rotated SFU/DSG bolt axes " + model);
+      }
+      for (c in housing.connectors()) {
+        if (c.name.startsWith("baseBolt")) {
+          var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0, c.frame.z), Vector.Y(), 1,
+            0.1, 9.9)),
+            hit = holder.intersect(probe);
+          check(hit.volume() < 0.001, "DSG base thread direction");
+          hit.close();
+          probe.close();
+        }
       }
       for (p in other) {
         var probe = PartRecordings.evaluate(b -> b.cylinderZ(1, 0.1, 9.9, p.x, housing.spec.shaftHeight + p.y)),

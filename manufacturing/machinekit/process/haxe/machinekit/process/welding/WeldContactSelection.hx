@@ -29,16 +29,18 @@ class WeldContactSelection {
   final job:SceneContactWork;
   final geometry:WeldProbeGeometry;
   final prepare:ProbePosePlanner;
-  final positions:Void->Array<Float>;
+  final positions:() -> Array<Float>;
   final precision:ContactRegistrationPrecision;
   final contactToolPrefix:Null<String>;
   public function new(job:SceneContactWork,
       planner:ProbeMotionPlanner,
-      positions:Void->Array<Float>,
+      positions:() -> Array<Float>,
       ?contactToolOccurrence:String,
       ?contactToolMember:String) {
     if (job == null
-      || planner == null || positions == null) throw "Contact selection needs a saved CAD job and observed arm joints";
+      || planner == null || positions == null) {
+      throw "Contact selection needs a saved CAD job and observed arm joints";
+    }
     var toolPrefix:Null<String> = contactToolMember;
     if (toolPrefix != null && toolPrefix == "") throw "Contact selection needs a non-empty exact CAD tool member";
     if (toolPrefix == null && contactToolOccurrence != null) {
@@ -69,34 +71,34 @@ class WeldContactSelection {
   }
 
   function screen(estimate:Transform3, start:Array<Float>,
-      discover:Bool, lifts:Map<String, Float>):WeldProbeFace->Vector->WeldProbeRegionBounds->Bool {
-        if (discover) {
-          // Screen nearby points with one inexpensive free-roll branch. Full
-          // branch search and its motion/corridor proof belong to selected probes.
-          return (face, point, bounds) -> {
-            var lift = prepare.checkedApproachLift(estimate.transformPointVec(metres(point)),
-              estimate.rotation().rotate(direction(face.normal)),
-              bounds.normalTravel * 0.001,
-              start,
-              0.04,
-              PROBE_AIR_STANDOFF);
-            if (lift == null) return false;
-            lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
-            return true;
-          };
-        }
-        return (face, point, bounds) -> {
-          var lift = prepare.observedApproachLift(estimate.transformPointVec(metres(point)),
-            estimate.rotation().rotate(direction(face.normal)),
-            bounds.normalTravel * 0.001,
-            start,
-            0.01,
-            PROBE_AIR_STANDOFF);
-          if (lift == null) return false;
-          lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
-          return true;
-        };
-      }
+      discover:Bool, lifts:Map<String, Float>):(WeldProbeFace, Vector, WeldProbeRegionBounds) -> Bool {
+    if (discover) {
+      // Screen nearby points with one inexpensive free-roll branch. Full
+      // branch search and its motion/corridor proof belong to selected probes.
+      return (face, point, bounds) -> {
+        var lift = prepare.checkedApproachLift(estimate.transformPointVec(metres(point)),
+          estimate.rotation().rotate(direction(face.normal)),
+          bounds.normalTravel * 0.001,
+          start,
+          0.04,
+          PROBE_AIR_STANDOFF);
+        if (lift == null) return false;
+        lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
+        return true;
+      };
+    }
+    return (face, point, bounds) -> {
+      var lift = prepare.observedApproachLift(estimate.transformPointVec(metres(point)),
+        estimate.rotation().rotate(direction(face.normal)),
+        bounds.normalTravel * 0.001,
+        start,
+        0.01,
+        PROBE_AIR_STANDOFF);
+      if (lift == null) return false;
+      lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
+      return true;
+    };
+  }
 
   function bounds(envelope:ContactPoseEnvelope, estimate:Transform3):WeldProbeUncertainty {
     var regions = new Map<String, WeldProbeRegionBounds>();
@@ -138,7 +140,9 @@ class WeldContactSelection {
 
   static function sameJoints(a:Array<Float>, b:Array<Float>):Bool {
     if (a == null || b == null || a.length != b.length) return false;
-    for (i in 0...a.length) if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+    for (i in 0...a.length) {
+      if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+    }
     return true;
   }
 
@@ -154,135 +158,148 @@ class WeldContactSelection {
     var reported = new Map<String, Bool>();
     // At each resolution, try observed continuation before global discovery.
     // Geometric ranking is cheap; exact preparation proves each selected probe.
-    for (divisions in [9, 17, 33]) for (discover in [false, true]) {
-      var previous = [for (normal in normals) new Vector(normal.x, normal.y, normal.z)];
-      var screenedLifts = new Map<String, Float>();
-      var possible = count == 2 ? screen(estimate, start, discover, screenedLifts) : null;
-      var geometric = WeldProbePatterns.stages(geometry,
-        count,
-        previous,
-        provider,
-        PROBE_PATCH_CLEARANCE_MM,
-        divisions,
-        possible,
-        null,
-        toolRadiusMm);
-      // Rank by geometric observability, then prove one face at a time.
-      for (candidate in geometric) {
-        var stages:Array<WeldProbeStage> = [candidate];
-        if (count == 3) {
-          // A geometrically broad triangle can include unreachable corners.
-          // Rank a reachable triangle on this face first; the complete motion
-          // proof still decides, and retains the geometric pattern as a fallback.
-          var screened = WeldProbePatterns.stages(geometry,
-            count,
-            previous,
-            provider,
-            PROBE_PATCH_CLEARANCE_MM,
-            divisions,
-            screen(estimate, start, discover, screenedLifts),
-            candidate.face,
-            toolRadiusMm);
-          var patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
-          patterns.push(candidate);
-          stages = [];
-          // The same observable triangle can leave the arm in very different
-          // terminal postures depending on contact order. Try alternate orders
-          // before moving on to another CAD face.
-          var orders:Array<Array<Int>> = [[0, 2, 1], [1, 2, 0], [2, 1, 0]];
-          for (pattern in patterns) {
-            stages.push(pattern);
-            var points = pattern.points;
-            for (order in orders) stages.push(new WeldProbeStage(pattern.face,
-              [points[order[0]], points[order[1]], points[order[2]]],
-              pattern.approach,
-              pattern.score));
-          }
-        }
-        if (count == 1) {
-          // Prove a bounded number of screen-positive points first. A failed screen is
-          // only a ranking signal, so retain the geometric centre as a full-proof fallback.
-          var screened = WeldProbePatterns.stages(geometry,
-            count,
-            previous,
-            provider,
-            PROBE_PATCH_CLEARANCE_MM,
-            divisions,
-            screen(estimate, start, discover, screenedLifts),
-            candidate.face,
-            toolRadiusMm);
-          // The endpoint screen only ranks candidates; a checked route can still
-          // reject the closest points. Try the full finite spread (at most eight
-          // samples per face) before declaring that this plane has no reachable
-          // contact, especially after live measurements shift the pose estimate.
-          stages = [for (stage in screened) if (stage.screenPassed) stage];
-          var geometricCovered = false;
-          for (stage in stages) if (samePattern(stage, candidate)) geometricCovered = true;
-          if (!geometricCovered) stages.push(candidate);
-        }
-        for (stage in stages) {
-          try {
-            var probes:Array<ContactProbeRequest> = [];
-            var normal = direction(stage.face.normal);
-            var error = precision.contactError([for (point in stage.points) metres(point)],
-              normal,
-              normals,
-              job.measurementError);
-            var from = start;
-            for (point in stage.points) {
-              var bounds = provider.region(stage.face, point);
-              var rootPoint = estimate.transformPointVec(metres(point));
-              var rootNormal = estimate.rotation().rotate(normal);
-              var screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
-              var initialLift = screenedLift == null ? 0.0 : screenedLift;
-              var checked = discover ? prepare.prepare(rootPoint,
-                rootNormal,
-                bounds.normalTravel * 0.001,
-                from,
-                job.contactOffset,
-                PROBE_AIR_STANDOFF,
-                16,
-                initialLift) : prepare.prepareObserved(rootPoint,
-                rootNormal,
-                bounds.normalTravel * 0.001,
-                from,
-                job.contactOffset,
-                PROBE_AIR_STANDOFF,
-                16,
-                initialLift);
-              var denominator = rootNormal.dot(checked.direction);
-              if (Math.abs(denominator) < 1e-8) throw "Prepared sensing ray is tangent to its selected CAD plane";
-              var planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;
-              if (!Math.isFinite(planeTravel) || planeTravel <= 0 || planeTravel
-                > checked.distance + 1e-8) throw "Selected CAD contact plane lies outside its checked sensing corridor";
-              // A displaced surface can trigger touch before the nominal CAD plane.
-              // Prove static clearance only up to the earliest possible touch;
-              // measured sensing and its checked braking path own the remaining
-              // interval. Stop the static sweep outside the tool's contact margin;
-              // the runtime opens the named target window when that margin is reached.
-              var checkedTravel = checked.precontactDistance(planeTravel,
-                bounds.normalTravel * 0.001) - robotkit.collision.CollisionClearance.CONTACT_MARGIN;
-              if (!(checkedTravel
-                > 0)) throw "Probe approach has no static clearance interval before its named contact window";
-              var approachJoints = checked.approachJoints;
-              if (approachJoints == null) throw "Probe approach is missing joint configuration";
-              var blocked = prepare.motion.sensingCorridorViolation(approachJoints,
-                checked.direction,
-                checkedTravel);
-              if (blocked != null) throw 'Probe sensing corridor is blocked: ${blocked.a} against ${blocked.b}, '
-                + '${blocked.distance} m < ${blocked.required} m';
-              var request = checked.withPrecision(error, job.calibratedError, ContactProbeRunner.SEARCH_AGE_SECONDS);
-              if (contactToolPrefix != null) request = request.withContactWindow(contactToolPrefix, stage.face.member);
-              probes.push(request);
-              // Retreat restores this proved configuration before the next search begins.
-              from = approachJoints;
+    for (divisions in [9, 17, 33]) {
+      for (discover in [false, true]) {
+        var previous = [for (normal in normals) new Vector(normal.x, normal.y, normal.z)];
+        var screenedLifts = new Map<String, Float>();
+        var possible = count == 2 ? screen(estimate, start, discover, screenedLifts) : null;
+        var geometric = WeldProbePatterns.stages(geometry,
+          count,
+          previous,
+          provider,
+          PROBE_PATCH_CLEARANCE_MM,
+          divisions,
+          possible,
+          null,
+          toolRadiusMm);
+        // Rank by geometric observability, then prove one face at a time.
+        for (candidate in geometric) {
+          var stages:Array<WeldProbeStage> = [candidate];
+          if (count == 3) {
+            // A geometrically broad triangle can include unreachable corners.
+            // Rank a reachable triangle on this face first; the complete motion
+            // proof still decides, and retains the geometric pattern as a fallback.
+            var screened = WeldProbePatterns.stages(geometry,
+              count,
+              previous,
+              provider,
+              PROBE_PATCH_CLEARANCE_MM,
+              divisions,
+              screen(estimate, start, discover, screenedLifts),
+              candidate.face,
+              toolRadiusMm);
+            var patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
+            patterns.push(candidate);
+            stages = [];
+            // The same observable triangle can leave the arm in very different
+            // terminal postures depending on contact order. Try alternate orders
+            // before moving on to another CAD face.
+            var orders:Array<Array<Int>> = [[0, 2, 1], [1, 2, 0], [2, 1, 0]];
+            for (pattern in patterns) {
+              stages.push(pattern);
+              var points = pattern.points;
+              for (order in orders) {
+                stages.push(new WeldProbeStage(pattern.face,
+                  [points[order[0]], points[order[1]], points[order[2]]],
+                  pattern.approach,
+                  pattern.score));
+              }
             }
-            return new ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
-          } catch (error:Exception) {
-            var key = stage.face.name() + (discover ? ":global" : ":observed");
-            if (!reported.exists(key)) {
-              reported.set(key, true);
-              reasons.push('${stage.face.name()}: ${error}');
+          }
+          if (count == 1) {
+            // Prove a bounded number of screen-positive points first. A failed screen is
+            // only a ranking signal, so retain the geometric centre as a full-proof fallback.
+            var screened = WeldProbePatterns.stages(geometry,
+              count,
+              previous,
+              provider,
+              PROBE_PATCH_CLEARANCE_MM,
+              divisions,
+              screen(estimate, start, discover, screenedLifts),
+              candidate.face,
+              toolRadiusMm);
+            // The endpoint screen only ranks candidates; a checked route can still
+            // reject the closest points. Try the full finite spread (at most eight
+            // samples per face) before declaring that this plane has no reachable
+            // contact, especially after live measurements shift the pose estimate.
+            stages = [for (stage in screened) if (stage.screenPassed) stage];
+            var geometricCovered = false;
+            for (stage in stages) {
+              if (samePattern(stage, candidate)) geometricCovered = true;
+            }
+            if (!geometricCovered) stages.push(candidate);
+          }
+          for (stage in stages) {
+            try {
+              var probes:Array<ContactProbeRequest> = [];
+              var normal = direction(stage.face.normal);
+              var error = precision.contactError([for (point in stage.points) metres(point)],
+                normal,
+                normals,
+                job.measurementError);
+              var from = start;
+              for (point in stage.points) {
+                var bounds = provider.region(stage.face, point);
+                var rootPoint = estimate.transformPointVec(metres(point));
+                var rootNormal = estimate.rotation().rotate(normal);
+                var screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
+                var initialLift = screenedLift ?? 0.0;
+                var checked = discover ? prepare.prepare(rootPoint,
+                  rootNormal,
+                  bounds.normalTravel * 0.001,
+                  from,
+                  job.contactOffset,
+                  PROBE_AIR_STANDOFF,
+                  16,
+                  initialLift) : prepare.prepareObserved(rootPoint,
+                  rootNormal,
+                  bounds.normalTravel * 0.001,
+                  from,
+                  job.contactOffset,
+                  PROBE_AIR_STANDOFF,
+                  16,
+                  initialLift);
+                var denominator = rootNormal.dot(checked.direction);
+                if (Math.abs(denominator) < 1e-8) throw "Prepared sensing ray is tangent to its selected CAD plane";
+                var planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;
+                if (!Math.isFinite(planeTravel) || planeTravel <= 0 || planeTravel
+                  > checked.distance + 1e-8) {
+                  throw "Selected CAD contact plane lies outside its checked sensing corridor";
+                }
+                // A displaced surface can trigger touch before the nominal CAD plane.
+                // Prove static clearance only up to the earliest possible touch;
+                // measured sensing and its checked braking path own the remaining
+                // interval. Stop the static sweep outside the tool's contact margin;
+                // the runtime opens the named target window when that margin is reached.
+                var checkedTravel = checked.precontactDistance(planeTravel,
+                  bounds.normalTravel * 0.001) - robotkit.collision.CollisionClearance.CONTACT_MARGIN;
+                if (!(checkedTravel
+                  > 0)) {
+                  throw "Probe approach has no static clearance interval before its named contact window";
+                }
+                var approachJoints = checked.approachJoints;
+                if (approachJoints == null) throw "Probe approach is missing joint configuration";
+                var blocked = prepare.motion.sensingCorridorViolation(approachJoints,
+                  checked.direction,
+                  checkedTravel);
+                if (blocked != null) {
+                  throw 'Probe sensing corridor is blocked: ${blocked.a} against ${blocked.b}, '
+                    + '${blocked.distance} m < ${blocked.required} m';
+                }
+                var request = checked.withPrecision(error, job.calibratedError, ContactProbeRunner.SEARCH_AGE_SECONDS);
+                if (contactToolPrefix != null)
+                  request = request.withContactWindow(contactToolPrefix, stage.face.member);
+                probes.push(request);
+                // Retreat restores this proved configuration before the next search begins.
+                from = approachJoints;
+              }
+              return new ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
+            } catch (error:Exception) {
+              var key = stage.face.name() + (discover ? ":global" : ":observed");
+              if (!reported.exists(key)) {
+                reported.set(key, true);
+                reasons.push('${stage.face.name()}: ${error}');
+              }
             }
           }
         }
@@ -295,7 +312,9 @@ class WeldContactSelection {
 
   static function samePattern(a:WeldProbeStage, b:WeldProbeStage):Bool {
     if (a.face != b.face || a.points.length != b.points.length) return false;
-    for (i in 0...a.points.length) if (a.points[i].subtract(b.points[i]).length() > 1e-8) return false;
+    for (i in 0...a.points.length) {
+      if (a.points[i].subtract(b.points[i]).length() > 1e-8) return false;
+    }
     return true;
   }
 

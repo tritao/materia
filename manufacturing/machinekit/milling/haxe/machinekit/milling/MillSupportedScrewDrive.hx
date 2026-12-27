@@ -13,12 +13,12 @@ import materia.assembly.AssemblyFrames as F;
  * of the screw. Every other height follows from the support datums.
  */
 class MillSupportedScrewDrive implements MillZDrive {
-  public static inline var COUPLING_GAP:Float = 5;
+  public static inline final COUPLING_GAP:Float = 5;
   /** Length of the screw's coupling end the coupling grips. */
-  public static inline var SCREW_GRIP:Float = 30;
+  public static inline final SCREW_GRIP:Float = 30;
   /** Fixed-support bolts: counterbore floor below the support's top, assumed (catalogue-typical M10). */
-  public static inline var BOLT_COUNTERBORE:Float = 11;
-  public static inline var BOLT:String = "M10";
+  public static inline final BOLT_COUNTERBORE:Float = 11;
+  public static inline final BOLT:String = "M10";
 
   public final screwModel:String;
   public final fixed:ScrewSupportUnit;
@@ -105,7 +105,7 @@ class MillSupportedScrewDrive implements MillZDrive {
   public function floatingSupport():MachineComponent return floating;
 
   /** The chair with the fixed support and servo, the lower bearing plate with the floating support, the screw and the
-	 * coupling. Support frames keep +Z up the column, so the BK25's retaining-nut side faces the servo. */
+   * coupling. Support frames keep +Z up the column, so the BK25's retaining-nut side faces the servo. */
   public function install(axis:MillZAxis):Void {
     if (!motor.spec.brake) throw "A Z servo must hold the head with its brake";
     var l = axis.layout, f = l.frame, width = f.zRailSpacing + f.seatWidth, t = l.mountThickness;
@@ -138,16 +138,24 @@ class MillSupportedScrewDrive implements MillZDrive {
     axis.attach("floatingBearing", floating, F.translation(0, l.screwY, l.floatingZ), "floatingMount");
     // Support bolts from their counterbores into the plates in front of the pads.
     var down = [1.0, 0, 0, 0, 0, 1, 0, -1, 0];
-    for (x in [-1, 1]) for (z in [-1, 1]) axis.attach('fixedBolt$x$z',
-      SocketHeadCapScrew.metric(BOLT, boltLength(fixed, t)),
-      F.fromRotationMatrix(x * fixed.spec.pitch / 2, f.columnFront + fixed.spec.height - BOLT_COUNTERBORE,
-      origin + z * fixed.spec.longitudinalPitch / 2, down), "fixedBearing");
-    for (x in [-1, 1]) axis.attach('floatingBolt$x', SocketHeadCapScrew.metric(BOLT, boltLength(floating, t)),
-      F.fromRotationMatrix(x * floating.spec.pitch / 2, f.columnFront + floatingBoltSeatY(), l.floatingZ, down),
-      "floatingBearing");
+    for (x in [-1, 1]) {
+      for (z in [-1, 1]) {
+        axis.attach('fixedBolt$x$z',
+          SocketHeadCapScrew.metric(BOLT, boltLength(fixed, t)),
+          F.fromRotationMatrix(x * fixed.spec.pitch / 2, f.columnFront + fixed.spec.height - BOLT_COUNTERBORE,
+          origin + z * fixed.spec.longitudinalPitch / 2, down), "fixedBearing");
+      }
+    }
+    for (x in [-1, 1]) {
+      axis.attach('floatingBolt$x', SocketHeadCapScrew.metric(BOLT, boltLength(floating, t)),
+        F.fromRotationMatrix(x * floating.spec.pitch / 2, f.columnFront + floatingBoltSeatY(), l.floatingZ, down),
+        "floatingBearing");
+    }
     axis.attach("motor", motor, MillZAxis.down(0, l.screwY, l.motorFace), "fixedMount");
-    for (p in mounting.holes) axis.attach('motorBolt${p.x}-${p.y}', SocketHeadCapScrew.metric("M8", 30),
-      F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness), "fixedMount");
+    for (p in mounting.holes) {
+      axis.attach('motorBolt${p.x}-${p.y}', SocketHeadCapScrew.metric("M8", 30),
+        F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness), "fixedMount");
+    }
     axis.place("screw", l.screw, MillZAxis.down(0, l.screwY, l.screwTop));
     axis.connect("fixedBearing", "screw");
     axis.addMateOnAxis("screw-turn", "continuous", "fixedBearing", "to-screw", "screw", "attach-screw",

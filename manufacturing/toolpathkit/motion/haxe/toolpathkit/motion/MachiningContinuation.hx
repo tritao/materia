@@ -6,7 +6,7 @@ import motionkit.program.MotionProgram;
   A program that resumes machining partway along op `opIndex` of the
   original, from `startDistance` along it: some approach ops, that op's
   remainder at `resumeOp`, then the original's later ops.
-**/
+ **/
 class MachiningContinuation {
   public final program:MotionProgram;
   public final opIndex:Int;

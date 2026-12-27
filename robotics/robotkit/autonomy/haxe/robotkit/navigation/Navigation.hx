@@ -45,21 +45,23 @@ class Navigation {
    */
   var positionReached = false;
   var trajectoryElapsedSeconds:Float = 0.0;
-  var commandFilter:Null<Twist2->Twist2> = null;
+  var commandFilter:Null<(Twist2) -> Twist2> = null;
 
   public function new(base:MobileBase,
       localization:Localization,
-      ?lookaheadDistance:Float = 0.5,
-      ?cruiseSpeed:Float = 0.5,
-      ?maxAngularSpeed:Float = 1.0,
-      ?allowReverse:Bool = true,
-      ?lookaheadTime:Float = 0.0,
-      ?maxLateralAcceleration:Float = 1.0) {
+      lookaheadDistance:Float = 0.5,
+      cruiseSpeed:Float = 0.5,
+      maxAngularSpeed:Float = 1.0,
+      allowReverse:Bool = true,
+      lookaheadTime:Float = 0.0,
+      maxLateralAcceleration:Float = 1.0) {
     if (base == null || localization == null || !Math.isFinite(lookaheadDistance)
       || lookaheadDistance <= 0.0 || !Math.isFinite(cruiseSpeed) || cruiseSpeed <= 0.0
       || !Math.isFinite(maxAngularSpeed) || maxAngularSpeed <= 0.0 || !Math.isFinite(lookaheadTime)
       || lookaheadTime < 0.0 || !Math.isFinite(maxLateralAcceleration) || maxLateralAcceleration
-      <= 0.0) throw "Navigation requires mobile and localization services with positive limits";
+      <= 0.0) {
+      throw "Navigation requires mobile and localization services with positive limits";
+    }
     this.base = base;
     this.localization = localization;
     this.lookaheadDistance = lookaheadDistance;
@@ -78,25 +80,31 @@ class Navigation {
       ?goal:NavigationGoal, ?speedLimits:ReadonlyArray<PathSpeedLimit>, ?startDistance:Float):Void {
     if (path == null) throw "Navigation.follow requires a path";
     if (startDistance != null && (!Math.isFinite(startDistance) || startDistance < 0.0
-      || startDistance > path.length)) throw "Navigation start distance must be finite and lie on the path";
-    var target = goal == null ? new NavigationGoal(path.goal(), path.frameId) : goal;
+      || startDistance > path.length)) {
+      throw "Navigation start distance must be finite and lie on the path";
+    }
+    var target = goal ?? new NavigationGoal(path.goal(), path.frameId);
     if (target.frameId != path.frameId) throw "Navigation goal and path frames must match";
-    var configuredSpeedLimits:Array<PathSpeedLimit> = speedLimits == null ? [] : speedLimits.copy();
+    var configuredSpeedLimits:Array<PathSpeedLimit> = speedLimits?.copy() ?? [];
     var previousEnd = 0.0;
     for (limit in configuredSpeedLimits) {
       if (limit == null || limit.startDistanceMeters < previousEnd - 1e-9 || limit.endDistanceMeters
-        > path.length + 1e-9) throw "Navigation path speed limits must be ordered and fit within the path";
+        > path.length + 1e-9) {
+        throw "Navigation path speed limits must be ordered and fit within the path";
+      }
       previousEnd = limit.endDistanceMeters;
     }
-    var initialProgress = startDistance == null ? 0.0 : startDistance;
+    var initialProgress = startDistance ?? 0.0;
     var initialEstimate:Null<LocalizationState> = localization.state();
     if (startDistance == null && initialEstimate != null && initialEstimate.referenceFrame == path.frameId) {
       var start = path.start();
       var offsetX = initialEstimate.pose.x - start.x;
       var offsetY = initialEstimate.pose.y - start.y;
-      var distanceFromStart = Math.pow(offsetX * offsetX + offsetY * offsetY, 0.5);
-      if (distanceFromStart > lookaheadDistance) initialProgress = path.project(initialEstimate.pose,
-        0.0).distanceAlongPath;
+      var distanceFromStart = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+      if (distanceFromStart > lookaheadDistance) {
+        initialProgress = path.project(initialEstimate.pose,
+          0.0).distanceAlongPath;
+      }
     }
     currentPath = path;
     currentSpeedLimits = configuredSpeedLimits;
@@ -104,8 +112,8 @@ class Navigation {
     currentGoal = target;
     progressDistance = initialProgress;
     positionReached = false;
-    lastProjectionPose = initialEstimate == null
-      || initialEstimate.referenceFrame != path.frameId ? null : new Pose2(initialEstimate.pose.x,
+    lastProjectionPose = (initialEstimate == null
+      || initialEstimate.referenceFrame != path.frameId) ? null : new Pose2(initialEstimate.pose.x,
       initialEstimate.pose.y,
       initialEstimate.pose.yaw);
     crossTrackError = 0.0;
@@ -116,7 +124,7 @@ class Navigation {
   /** Starts tracking a time-parameterized trajectory with pose feedback. */
   public function followTrajectory(trajectory:Trajectory, ?goal:NavigationGoal):Void {
     if (trajectory == null) throw "Navigation.followTrajectory requires a trajectory";
-    var target = goal == null ? new NavigationGoal(trajectory.goal(), trajectory.frameId) : goal;
+    var target = goal ?? new NavigationGoal(trajectory.goal(), trajectory.frameId);
     if (target.frameId != trajectory.frameId) throw "Navigation goal and trajectory frames must match";
     currentPath = null;
     currentSpeedLimits = [];
@@ -146,7 +154,9 @@ class Navigation {
   public function update(durationSeconds:Float):NavigationStatus {
     if (!isFollowing()) return status;
     if (!Math.isFinite(durationSeconds)
-      || durationSeconds <= 0.0) return fail("Navigation update duration must be finite and positive");
+      || durationSeconds <= 0.0) {
+      return fail("Navigation update duration must be finite and positive");
+    }
     var state = localization.state();
     if (state == null) return fail("Navigation has no localization state");
     if (switch state.quality {
@@ -154,7 +164,9 @@ class Navigation {
         true;
       case _:
         false;
-    }) return fail("Localization quality is invalid");
+    }) {
+      return fail("Localization quality is invalid");
+    }
     var goal = currentGoal;
     if (goal == null) return fail("Navigation has no active goal");
     var trajectory = currentTrajectory;
@@ -164,11 +176,13 @@ class Navigation {
     else if (path != null) frameId = path.frameId;
     else return fail("Navigation has no active path");
     if (state.referenceFrame != frameId || state.referenceFrame
-      != goal.frameId) return fail('Navigation frame mismatch: state=${state.referenceFrame}, target=$frameId');
+      != goal.frameId) {
+      return fail('Navigation frame mismatch: state=${state.referenceFrame}, target=$frameId');
+    }
 
     var dx = goal.pose.x - state.pose.x;
     var dy = goal.pose.y - state.pose.y;
-    var goalDistance = Math.pow(dx * dx + dy * dy, 0.5);
+    var goalDistance = Math.sqrt(dx * dx + dy * dy);
     var headingError = Pose2.wrapAngle(goal.pose.yaw - state.pose.yaw);
     // Within the tolerance it keeps closing in while the goal still lies ahead in its direction of
     // travel, and latches once it is close (a quarter of the tolerance), has gone past, or has stopped:
@@ -178,7 +192,9 @@ class Navigation {
         - state.pose.x) * Math.cos(state.pose.yaw) + (goal.pose.y - state.pose.y) * Math.sin(state.pose.yaw);
       var travel = commandedLinearSpeed;
       if (goalDistance <= 0.25 * goal.positionTolerance
-        || Math.abs(travel) < 1e-3 || ahead * travel <= 0.0) positionReached = true;
+        || Math.abs(travel) < 1e-3 || ahead * travel <= 0.0) {
+        positionReached = true;
+      }
     }
     if ((goalDistance <= goal.positionTolerance
       || positionReached) && Math.abs(headingError) <= goal.headingTolerance) {
@@ -189,8 +205,9 @@ class Navigation {
     if (trajectory != null) {
       if (goalDistance <= goal.positionTolerance && trajectoryElapsedSeconds >= trajectory.durationSeconds) {
         if (!base.driveModel
-          .supportsInPlaceRotation())
+          .supportsInPlaceRotation()) {
           return fail("Drive model cannot align final heading in place; include a final approach in the path");
+        }
         var angular = headingError * 2.0;
         if (angular > maxAngularSpeed) angular = maxAngularSpeed;
         if (angular < -maxAngularSpeed) angular = -maxAngularSpeed;
@@ -201,8 +218,9 @@ class Navigation {
 
     if (positionReached) {
       if (!base.driveModel
-        .supportsInPlaceRotation())
+        .supportsInPlaceRotation()) {
         return fail("Drive model cannot align final heading in place; include a final approach in the path");
+      }
       var angular = headingError * 2.0;
       if (angular > maxAngularSpeed) angular = maxAngularSpeed;
       if (angular < -maxAngularSpeed) angular = -maxAngularSpeed;
@@ -214,16 +232,18 @@ class Navigation {
       var start = path.start();
       var startX = state.pose.x - start.x;
       var startY = state.pose.y - start.y;
-      if (Math.pow(startX * startX + startY * startY, 0.5) > lookaheadDistance) progressDistance =
-        path.project(state.pose,
-        0.0).distanceAlongPath;
+      if (Math.sqrt(startX * startX + startY * startY) > lookaheadDistance) {
+        progressDistance =
+          path.project(state.pose,
+          0.0).distanceAlongPath;
+      }
     }
     var maxProgressAdvance = 0.05;
     var previousPose = lastProjectionPose;
     if (previousPose != null) {
       var movedX = state.pose.x - previousPose.x;
       var movedY = state.pose.y - previousPose.y;
-      var observedTravel = Math.pow(movedX * movedX + movedY * movedY, 0.5);
+      var observedTravel = Math.sqrt(movedX * movedX + movedY * movedY);
       maxProgressAdvance = Math.max(maxProgressAdvance, observedTravel * 1.5 + 0.02);
     }
     var maximumProgress = Math.min(path.length, progressDistance + maxProgressAdvance);
@@ -248,8 +268,9 @@ class Navigation {
       // error that a differential base can close by turning and driving
       // forward. Reserve the overshoot rejection for the final path corridor.
       if (!allowReverse && (Math.abs(crossTrackError) <= goal.positionTolerance || !base.driveModel
-        .supportsInPlaceRotation()))
+        .supportsInPlaceRotation())) {
         return fail('Navigation passed the path end and reverse motion is disabled; pose=(${state.pose.x}, ${state.pose.y}, ${state.pose.yaw}), goalDistance=$goalDistance, localTarget=(${localTarget.x}, ${localTarget.y}), tangent=${projection.tangentYaw}, crossTrack=$crossTrackError, speed=$commandedLinearSpeed');
+      }
       if (allowReverse) direction = -1.0;
     }
     // Brake to stop at the goal itself, not at the edge of its tolerance: the base keeps rolling while
@@ -265,21 +286,20 @@ class Navigation {
     }
     var remainingDistance = atPathEnd ? goalDistance : Math.min(path.length - progressDistance, goalDistance);
     var speed = Math.min(Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed),
-      Math.pow(2.0 * base.motionLimits.maxLinearAcceleration * remainingDistance, 0.5));
+      Math.sqrt(2.0 * base.motionLimits.maxLinearAcceleration * remainingDistance));
     for (limit in currentSpeedLimits) {
       if (progressDistance >= limit.startDistanceMeters - 1e-9 && progressDistance <= limit.endDistanceMeters + 1e-9) {
         speed = Math.min(speed, limit.maximumSpeedMetersPerSecond);
       } else if (progressDistance < limit.startDistanceMeters) {
         var distanceToLimit = limit.startDistanceMeters - progressDistance;
-        var brakingSpeed = Math.pow(limit.maximumSpeedMetersPerSecond
-          * limit.maximumSpeedMetersPerSecond + 2.0 * base.motionLimits.maxLinearAcceleration * distanceToLimit,
-          0.5);
+        var brakingSpeed = Math.sqrt(limit.maximumSpeedMetersPerSecond
+          * limit.maximumSpeedMetersPerSecond + 2.0 * base.motionLimits.maxLinearAcceleration * distanceToLimit);
         speed = Math.min(speed, brakingSpeed);
       }
     }
     if (Math.abs(curvature) > 1e-9) {
       speed = Math.min(speed, maxAngularSpeed / Math.abs(curvature));
-      speed = Math.min(speed, Math.pow(maxLateralAcceleration / Math.abs(curvature), 0.5));
+      speed = Math.min(speed, Math.sqrt(maxLateralAcceleration / Math.abs(curvature)));
     }
     speed = Math.min(speed, base.pathSpeed(curvature));
     var linearSpeed = direction * speed;
@@ -299,7 +319,7 @@ class Navigation {
   }
 
   /** Installs a final command filter used by operational motion guards. */
-  public function setCommandFilter(filter:Null<Twist2->Twist2>):Void {
+  public function setCommandFilter(filter:Null<(Twist2) -> Twist2>):Void {
     commandFilter = filter;
   }
 
@@ -326,10 +346,14 @@ class Navigation {
     var localTarget = target.pose.relativeTo(state.pose);
     var distanceSquared = localTarget.x * localTarget.x + localTarget.y * localTarget.y;
     var linear = target.twist.linear + 1.5 * localTarget.x;
-    if (linear > Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = Math.min(cruiseSpeed,
-      base.motionLimits.maxLinearSpeed);
-    if (linear < -Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) linear = -Math.min(cruiseSpeed,
-      base.motionLimits.maxLinearSpeed);
+    if (linear > Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) {
+      linear = Math.min(cruiseSpeed,
+        base.motionLimits.maxLinearSpeed);
+    }
+    if (linear < -Math.min(cruiseSpeed, base.motionLimits.maxLinearSpeed)) {
+      linear = -Math.min(cruiseSpeed,
+        base.motionLimits.maxLinearSpeed);
+    }
     var angular = target.twist.angular + 2.0 * linear * localTarget.y / Math.max(distanceSquared,
       1e-6) + 2.0 * Pose2.wrapAngle(target.pose.yaw - state.pose.yaw);
     if (angular > maxAngularSpeed) angular = maxAngularSpeed;

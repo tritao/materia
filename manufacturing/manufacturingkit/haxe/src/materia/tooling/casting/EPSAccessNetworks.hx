@@ -26,7 +26,7 @@ typedef EPSAccessNetwork = {
  * path never substitutes a stock envelope for curved material.
  */
 class EPSAccessNetworks {
-  static inline var EPS = 1e-7;
+  static inline final EPS = 1e-7;
 
   /** Existing routed-foot construction, sized from the actual receiver section. */
   public static function add(p:CastingMoldPlan, network:EPSAccessNetwork):CastingMoldPlan.CastingMoldCore {
@@ -71,54 +71,67 @@ class EPSAccessNetworks {
   }
 
   /** A locating foot needs a real rectangular patch, not the bounds of an
-  * entire branched section. Grid cells are certified against exact line/arc
-  * contours; hole bounds conservatively exclude contact without changing foam.
-  */
+   * entire branched section. Grid cells are certified against exact line/arc
+   * contours; hole bounds conservatively exclude contact without changing foam.
+   */
   public static function contactRectangle(rows:Array<CastingSectionContour>,
       receiver:Box3,
       id:String,
       minimumSide:Float = 0):Box3 {
     var candidates:Array<Box3> = [];
-    for (outer in rows) if (outer.depth % 2 == 0) {
-      var bounds = G.bounds(outer.contour);
-      var domain = BoxAlgebra.intersection(receiver,
-        {x: bounds.x, y: bounds.y, z: receiver.z, width: bounds.width, depth: bounds.height, height: receiver.height});
-      if (domain == null) continue;
-      var holes = rows.filter(row -> row.depth == outer.depth + 1 && G.inside(outer.contour,
-        row.contour[0].start.x,
-        row.contour[0].start.y));
-      var xs = [domain.x, domain.x + domain.width], ys = [domain.y, domain.y + domain.depth];
-      for (row in [outer].concat(holes)) for (edge in row.contour) for (point in G.extrema(edge)) {
-        if (point.x > domain.x && point.x < domain.x + domain.width) xs.push(point.x);
-        if (point.y > domain.y && point.y < domain.y + domain.depth) ys.push(point.y);
+    for (outer in rows) {
+      if (outer.depth % 2 == 0) {
+        var bounds = G.bounds(outer.contour);
+        var domain = BoxAlgebra.intersection(receiver,
+          {x: bounds.x, y: bounds.y, z: receiver.z, width: bounds.width, depth: bounds.height,
+          height: receiver.height});
+        if (domain == null) continue;
+        var holes = rows.filter(row -> row.depth == outer.depth + 1 && G.inside(outer.contour,
+          row.contour[0].start.x,
+          row.contour[0].start.y));
+        var xs = [domain.x, domain.x + domain.width], ys = [domain.y, domain.y + domain.depth];
+        for (row in [outer].concat(holes)) {
+          for (edge in row.contour) {
+            for (point in G.extrema(edge)) {
+              if (point.x > domain.x && point.x < domain.x + domain.width) xs.push(point.x);
+              if (point.y > domain.y && point.y < domain.y + domain.depth) ys.push(point.y);
+            }
+          }
+        }
+        function unique(values:Array<Float>):Array<Float> {
+          std.Comparison.sort(values);
+          var out:Array<Float> = [];
+          for (value in values) {
+            if (out.length == 0 || value - out[out.length - 1] > EPS) out.push(value);
+          }
+          return out;
+        }
+        xs = unique(xs);
+        ys = unique(ys);
+        var cells:Array<Box3> = [];
+        for (x in 0...xs.length - 1) {
+          for (y in 0...ys.length - 1) {
+            var width = xs[x + 1] - xs[x], depth = ys[y + 1] - ys[y];
+            if (G.containsRect(outer.contour, xs[x], ys[y], width, depth)) {
+              cells.push({
+                x: xs[x],
+                y: ys[y],
+                z: receiver.z,
+                width: width,
+                depth: depth,
+                height: receiver.height
+              });
+            }
+          }
+        }
+        var exclusions = [for (hole in holes) {
+          var b = G.bounds(hole.contour);
+          {
+            x: b.x, y: b.y, z: receiver.z, width: b.width, depth: b.height, height: receiver.height
+          };
+        }];
+        candidates = candidates.concat(BoxAlgebra.coalesce(BoxAlgebra.subtract(cells, exclusions)));
       }
-      function unique(values:Array<Float>):Array<Float> {
-        std.Comparison.sort(values);
-        var out:Array<Float> = [];
-        for (value in values) if (out.length == 0 || value - out[out.length - 1] > EPS) out.push(value);
-        return out;
-      }
-      xs = unique(xs);
-      ys = unique(ys);
-      var cells:Array<Box3> = [];
-      for (x in 0...xs.length - 1) for (y in 0...ys.length - 1) {
-        var width = xs[x + 1] - xs[x], depth = ys[y + 1] - ys[y];
-        if (G.containsRect(outer.contour, xs[x], ys[y], width, depth)) cells.push({
-          x: xs[x],
-          y: ys[y],
-          z: receiver.z,
-          width: width,
-          depth: depth,
-          height: receiver.height
-        });
-      }
-      var exclusions = [for (hole in holes) {
-        var b = G.bounds(hole.contour);
-        {
-          x: b.x, y: b.y, z: receiver.z, width: b.width, depth: b.height, height: receiver.height
-        };
-      }];
-      candidates = candidates.concat(BoxAlgebra.coalesce(BoxAlgebra.subtract(cells, exclusions)));
     }
     candidates = candidates.filter(box -> box.width > minimumSide + EPS && box.depth > minimumSide + EPS);
     candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? std.Comparison.compare(b.width * b.depth,
@@ -134,10 +147,10 @@ class EPSAccessNetworks {
       excluded:Array<String>,
       ?reserved:Array<Box3>):Array<EPSAccessNetwork> {
     var ids = [for (strategy in strategies) if (strategy.strategy == SacrificialEPS
-      && excluded.indexOf(strategy.featureId) < 0) strategy.featureId];
+      && !excluded.contains(strategy.featureId)) strategy.featureId];
     // Non-box features keep their exact native allocation path. An unrelated
     // circular or stepped cut must not disable a connected box access network.
-    var selected = d.input.features.filter(feature -> ids.indexOf(feature.id) >= 0
+    var selected = d.input.features.filter(feature -> ids.contains(feature.id)
       && MoldRegions.boxes(MoldRegions.feature(d,
       feature.id)) != null);
     var seeds = selected.filter(feature -> {
@@ -155,8 +168,8 @@ class EPSAccessNetworks {
       if (bedFacing.length == 0) return false;
       var boxes = MoldRegions.boxes(MoldRegions.feature(d, feature.id));
       if (boxes == null) return false;
-      return reserved != null && boxes.filter(box -> reserved.filter(piece -> BoxAlgebra.intersection(box,
-        piece) != null).length > 0).length > 0;
+      return reserved != null && boxes.any(box -> reserved.any(piece -> BoxAlgebra.intersection(box,
+        piece) != null));
     });
     if (seeds.length == 0) return [];
     var byFeature = new Map<String, Array<Box3>>(), voids:Array<Box3> = [];
@@ -180,37 +193,47 @@ class EPSAccessNetworks {
         var boxes = byFeature.get(feature.id);
         return boxes != null && BoxAlgebra.volume(BoxAlgebra.subtract(boxes, group)) < BoxAlgebra.volume(boxes) - EPS;
       });
-      if (members.filter(feature -> seeds.indexOf(feature) >= 0).length == 0) continue;
+      if (!members.any(feature -> seeds.contains(feature))) continue;
       var portals:Array<{featureId:String, kind:CoreSupportKind, box:Box3, area:Float}> = [];
-      for (feature in members) for (opening in feature.openings) if (opening.kind == BodyFace) {
-        var source = materia.casting.CastingCavities.bodyFaceNormal(d.input.envelope, opening.target);
-        var normal = F.transformVector(d.setup.sourceToMold, source.x, source.y, source.z);
-        if (Math.abs(normal.z) < 1 - EPS) continue;
-        var boxes = byFeature.get(feature.id);
-        if (boxes == null) throw "Missing EPS portal geometry: " + feature.id;
-        for (box in boxes) {
-          var bed = normal.z < 0 && Math.abs(box.z - bedZ) < EPS;
-          var fill = normal.z > 0 && Math.abs(box.z + box.height - d.setup.fillHeightMm) < EPS;
-          if (bed || fill) portals.push({
-            featureId: feature.id,
-            kind: fill ? Bridge : RoutedSocket,
-            box: box,
-            area: box.width * box.depth
-          });
+      for (feature in members) {
+        for (opening in feature.openings) {
+          if (opening.kind == BodyFace) {
+            var source = materia.casting.CastingCavities.bodyFaceNormal(d.input.envelope, opening.target);
+            var normal = F.transformVector(d.setup.sourceToMold, source.x, source.y, source.z);
+            if (Math.abs(normal.z) < 1 - EPS) continue;
+            var boxes = byFeature.get(feature.id);
+            if (boxes == null) throw "Missing EPS portal geometry: " + feature.id;
+            for (box in boxes) {
+              var bed = normal.z < 0 && Math.abs(box.z - bedZ) < EPS;
+              var fill = normal.z > 0 && Math.abs(box.z + box.height - d.setup.fillHeightMm) < EPS;
+              if (bed || fill) {
+                portals.push({
+                  featureId: feature.id,
+                  kind: fill ? Bridge : RoutedSocket,
+                  box: box,
+                  area: box.width * box.depth
+                });
+              }
+            }
+          }
         }
       }
       if (portals.length == 0) continue;
       var region = CastingRegion.Union([for (box in group) MoldRegions.box(box)]);
       for (insert in round) {
         var bounds = materia.casting.CastingRegionBounds.box(insert.region);
-        if (bounds != null && group.filter(box -> BoxAlgebra.intersection(box, bounds) != null).length == 0) continue;
+        if (bounds != null && !group.any(box -> BoxAlgebra.intersection(box, bounds) != null)) continue;
         if (MoldRegions.overlaps(region,
-          insert.region, EPS, insert.id)) throw "Unsupported round insert in box EPS access topology: " + insert.id;
+          insert.region, EPS, insert.id)) {
+          throw "Unsupported round insert in box EPS access topology: " + insert.id;
+        }
       }
       for (feature in members) {
         var boxes = byFeature.get(feature.id);
         if (boxes == null || BoxAlgebra.volume(BoxAlgebra.subtract(boxes,
-          steel.concat(group))) > EPS) throw "EPS access network splits source feature: " + feature.id;
+          steel.concat(group))) > EPS) {
+          throw "EPS access network splits source feature: " + feature.id;
+        }
       }
       // Prefer the largest real opening, avoiding a small stem as the load path
       // when the same unit has a full pour-face opening. IDs stabilize equal areas.

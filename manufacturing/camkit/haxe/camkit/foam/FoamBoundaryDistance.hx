@@ -91,32 +91,34 @@ class FoamBoundaryDistance {
       a shared vertex twice. Callers test boundary clearance separately. */
   public static function contains(profile:FoamProfile, p:Vec3):Bool {
     var inside = false;
-    for (curve in profile.segments) switch curve {
-      case Line(a, b):
-        if ((a.y > p.y) != (b.y > p.y) && a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) > p.x) inside = !inside;
-      case Arc(c, r, start, sweep):
-        if (Math.abs(start) + Math.abs(sweep) > 1e6) throw "Foam boundary angle exceeds validation precision";
-        var y = (p.y - c.y) / r;
-        if (y > -1 && y < 1) {
-          var angle = Math.asin(y);
-          var low = Math.min(start, start + sweep);
-          var high = Math.max(start, start + sweep);
-          var turn = 2 * Math.PI;
-          for (root in [angle, Math.PI - angle]) {
-            var first = Math.ceil((low - root) / turn);
-            var last = Math.floor((high - root) / turn);
-            for (i in 0...(last - first + 1)) {
-              var at = root + (first + i) * turn;
-              var fraction = (at - start) / sweep;
-              var upward = Math.cos(at) * sweep > 0;
-              if ((upward ? fraction >= 0 && fraction < 1 : fraction > 0 && fraction <= 1)
-                && c.x + r * Math.cos(at) > p.x) {
-                inside = !inside;
+    for (curve in profile.segments) {
+      switch curve {
+        case Line(a, b):
+          if ((a.y > p.y) != (b.y > p.y) && a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) > p.x) inside = !inside;
+        case Arc(c, r, start, sweep):
+          if (Math.abs(start) + Math.abs(sweep) > 1e6) throw "Foam boundary angle exceeds validation precision";
+          var y = (p.y - c.y) / r;
+          if (y > -1 && y < 1) {
+            var angle = Math.asin(y);
+            var low = Math.min(start, start + sweep);
+            var high = Math.max(start, start + sweep);
+            var turn = 2 * Math.PI;
+            for (root in [angle, Math.PI - angle]) {
+              var first = Math.ceil((low - root) / turn);
+              var last = Math.floor((high - root) / turn);
+              for (i in 0...(last - first + 1)) {
+                var at = root + (first + i) * turn;
+                var fraction = (at - start) / sweep;
+                var upward = Math.cos(at) * sweep > 0;
+                if ((upward ? fraction >= 0 && fraction < 1 : fraction > 0 && fraction <= 1)
+                  && c.x + r * Math.cos(at) > p.x) {
+                  inside = !inside;
+                }
               }
             }
           }
-        }
-      case _: throw "Foam boundary containment needs planar lines and arcs";
+        case _: throw "Foam boundary containment needs planar lines and arcs";
+      }
     }
     return inside;
   }

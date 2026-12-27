@@ -25,7 +25,6 @@ import std.Int64;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
 
-
 class ToolpathTestSupport extends MotionKitTestSupport {
   /** Explicit synthetic drive data for these execution fixtures, never machine ratings. */
   public static function statedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
@@ -36,7 +35,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         == robotkit.model.JointType.Prismatic ? "Toolpath execution fixture: stated synthetic linear jerk 20 m/s^3"
         : "Toolpath execution fixture: stated synthetic rotary jerk 20000 rad/s^3";
       joint.limits.setJerk(cap, source);
-      if (joint.mechanicalLimits != null) joint.mechanicalLimits.setJerk(cap, source);
+      joint.mechanicalLimits?.setJerk(cap, source);
     }
     return blueprint;
   }
@@ -58,8 +57,12 @@ class ToolpathTestSupport extends MotionKitTestSupport {
 
   public static function cncProgram(cnc:MotionCncRig, source:String):MotionProgram {
     var parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
-    for (diagnostic in parsed.diagnostics) if (diagnostic.severity
-      == cnckit.CncDiagnostic.CncSeverity.Error) throw diagnostic.toString();
+    for (diagnostic in parsed.diagnostics) {
+      if (diagnostic.severity
+        == cnckit.CncDiagnostic.CncSeverity.Error) {
+        throw diagnostic.toString();
+      }
+    }
     var lowered = ToolpathMotion.lower(parsed.program, cnc.binding);
     if (lowered.program == null) throw "G-code contains no executable motion or barrier";
     return lowered.program;
@@ -71,30 +74,39 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       joints:Array<Float>,
       planId:Int64):motionkit.robot.CompiledProgram {
     var parsed = CncCompiler.compileDetailed(source, cnc.controller, cnc.start, cnc.binding.travel);
-    for (diagnostic in parsed.diagnostics) if (diagnostic.severity
-      == cnckit.CncDiagnostic.CncSeverity.Error) throw diagnostic.toString();
+    for (diagnostic in parsed.diagnostics) {
+      if (diagnostic.severity
+        == cnckit.CncDiagnostic.CncSeverity.Error) {
+        throw diagnostic.toString();
+      }
+    }
     return binding.compile(parsed.program, joints, planId);
   }
-  public function cncTrial(virtualDevice:Bool, ?linkLoss:Bool = false):Array<Float> {
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
+  public function cncTrial(virtualDevice:Bool, linkLoss:Bool = false):Array<Float> {
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 200,
+      200)),
       0.01,
       0.04);
     blueprint = deployedDrives(blueprint);
     for (channel in ["spindle.speed",
-      "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
-      ProcessEventValue.Analog(0.0)));
+      "spindle.direction"]) {
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
+        ProcessEventValue.Analog(0.0)));
+    }
     var options:Null<VirtualDeviceOptions> = null;
     var wired:Null<DeviceBinding> = null;
     if (virtualDevice) {
       options = new VirtualDeviceOptions();
       var inputs:Array<robotkit.device.DeviceInput> = [];
       for (contact in blueprint.model.switches) {
-        var drives:Array<robotkit.model.Actuator> = [];
-        for (actuator in blueprint.model.actuators) switch actuator.transmission {
-          case SimpleTransmission(shaft, _, _) if (shaft == contact.driveJoint):
-            drives.push(actuator);
-          case _:
+        var drives:Array<Actuator> = [];
+        for (actuator in blueprint.model.actuators) {
+          switch actuator.transmission {
+            case SimpleTransmission(shaft, _, _) if (shaft == contact.driveJoint):
+              drives.push(actuator);
+            case _:
+          }
         }
         if (drives.length != 1) throw "CNC switch needs one physical drive side: " + contact.id;
         inputs.push(new robotkit.device.DeviceInput(inputs.length, contact.id, drives[0].id, false));
@@ -108,7 +120,9 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime, null, options);
-    if (virtualDevice) for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
+    if (virtualDevice) {
+      for (tick in 1...21) simulationHarness.step(Int64.ofInt(tick));
+    }
     var robot = new SimulatedRobot("cnc-gantry",
       runtime,
       blueprint.model.name,
@@ -117,7 +131,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     if (virtualDevice) {
       var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime,
         wired ?? throw new Exception("Missing wired device"), 0.01);
-      var homing = new motionkit.robot.MotionSystem(robot, blueprint);
+      var homing = new MotionSystem(robot, blueprint);
       homing.configureRuntimeHoming(runtime, () -> {}, sides);
       homing.home();
       var ticks = 0;
@@ -129,12 +143,18 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       var homed = robot.snapshot().positions.toArray();
       for (axis in blueprint.axes) {
         var index = -1;
-        for (jointIndex in 0...blueprint.model.joints.length) if (blueprint.model.joints[jointIndex].id
-          == axis.id) index = jointIndex;
+        for (jointIndex in 0...blueprint.model.joints.length) {
+          if (blueprint.model.joints[jointIndex].id
+            == axis.id) {
+            index = jointIndex;
+          }
+        }
         check(index >= 0 && homed[index] >= axis.lowerLimit && homed[index] <= axis.upperLimit,
           'CNC home on ${axis.id} stays within its soft travel: ${index < 0 ? "missing axis" : homed[index]}');
       }
-    } else homeGantryFixture(blueprint, runtime, simulationHarness, robot);
+    } else {
+      homeGantryFixture(blueprint, runtime, simulationHarness, robot);
+    }
     var cnc = new MotionCncRig("work", "x", "y", "z", 0.01, null, 0.001);
     var state = runtime.snapshot();
     var binding = new ToolpathMotionBinding(cnc.binding, blueprint, state.modelRevision, state.calibrationRevision);
@@ -231,7 +251,9 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     check(holdIssued, "CNC feed hold was issued during the arc");
     near(robot.snapshot().positions.get(0), 0.02, "CNC finishes X", 2e-4);
     near(robot.snapshot().positions.get(1), 0.02, "CNC finishes Y", 2e-4);
-    if (virtualDevice) for (_ in 0...20) simulationHarness.step();
+    if (virtualDevice) {
+      for (_ in 0...20) simulationHarness.step();
+    }
     var events = motion.firedEvents();
     check(events.any(event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):

@@ -101,7 +101,7 @@ typedef TendingTrayLayout = {
  * MotionKit certifies the actual timed joint paths when it admits the generated moveVia plans.
  */
 class TendingReach {
-  static inline var MIN_JOINT_MARGIN:Float = TendingReachGeometry.MIN_JOINT_MARGIN;
+  static inline final MIN_JOINT_MARGIN:Float = TendingReachGeometry.MIN_JOINT_MARGIN;
   /**
    * Design input: the 1.3 m cobot class. The 850 mm class passed the single-gripper study's 15 poses; the
    * dual-gripper tool's handling and camera poses (separate load poses, the jaw sweep, closed-door trays) are certified on this
@@ -109,37 +109,37 @@ class TendingReach {
    */
   public static final ARM_CLASS:CobotClass = Reach1300;
   /** Design input: the cell's fixed pedestal height, used by every study since the physical-tool clearance study. */
-  public static inline var RISER_HEIGHT_MM:Float = 550.0;
+  public static inline final RISER_HEIGHT_MM:Float = 550.0;
   /**
    * Design input: free space between the folded tool and the base flange when the base is set back from the
    * doorway, assumed for hose bends and the wrist's swept corner.
    */
-  public static inline var BASE_TOOL_CLEARANCE_MM:Float = 20.0;
+  public static inline final BASE_TOOL_CLEARANCE_MM:Float = 20.0;
   /** Base stand-off behind the door opening that the stored layout certifies, in millimetres; a drift is a layout change. */
-  static inline var CERTIFIED_STAND_OFF_MM:Float = 677.0;
+  static inline final CERTIFIED_STAND_OFF_MM:Float = 677.0;
   /** The tending gripper: a size-32 parallel gripper with 60 mm fingers and 16 mm of opening travel. */
-  static inline var GRIPPER_SIZE:Int = 32;
-  static inline var FINGER_LENGTH_MM:Float = 60.0;
-  static inline var OPENING_TRAVEL_MM:Float = 16.0;
+  static inline final GRIPPER_SIZE:Int = 32;
+  static inline final FINGER_LENGTH_MM:Float = 60.0;
+  static inline final OPENING_TRAVEL_MM:Float = 16.0;
   /** Assumed replaceable pad width; the pad depth follows the stock face, less clearance at both edges. */
-  static inline var FINGER_WIDTH_MM:Float = 6.0;
+  static inline final FINGER_WIDTH_MM:Float = 6.0;
   /** The camera's distance from a tray's slot plane when it looks: the whole tray and its markers fill its view. */
-  public static inline var LOOK_DISTANCE_MM:Float = 350.0;
-  public static inline var CALIBRATION_DISTANCE_MM:Float = 430.0;
+  public static inline final LOOK_DISTANCE_MM:Float = 350.0;
+  public static inline final CALIBRATION_DISTANCE_MM:Float = 430.0;
   /** Tilt of the calibration views: enough turn about two axes for a well-conditioned hand-eye solve. */
-  static inline var LOOK_TILT:Float = TendingReachGeometry.LOOK_TILT;
+  static inline final LOOK_TILT:Float = TendingReachGeometry.LOOK_TILT;
   /** Assumed adapter plate between the tool flange and both gripper bodies. */
-  static inline var ADAPTER_THICKNESS_MM:Float = 10.0;
+  static inline final ADAPTER_THICKNESS_MM:Float = 10.0;
   // Improvements use a smaller search budget after a feasible incumbent is certified.
-  public static inline var APPROACH_SEARCH_ITERATIONS:Int = 256;
+  public static inline final APPROACH_SEARCH_ITERATIONS:Int = 256;
   /** Assumed fixture placement allowance on each side, beyond collision clearance. */
-  public static inline var TRAY_PLACEMENT_ALLOWANCE_MM:Float = 1.0;
+  public static inline final TRAY_PLACEMENT_ALLOWANCE_MM:Float = 1.0;
   /** Assumed placement allowance beyond the general collision margin for fixed sensor heads. */
-  public static inline var PRESENCE_HEAD_MOUNT_ALLOWANCE_MM:Float = 1.0;
+  public static inline final PRESENCE_HEAD_MOUNT_ALLOWANCE_MM:Float = 1.0;
   /** Assumed lateral space between each tray base and the mill opening. */
-  public static inline var TRAY_MACHINE_EDGE_GAP_MM:Float = 20.0;
+  public static inline final TRAY_MACHINE_EDGE_GAP_MM:Float = 20.0;
   /** Additional space forward of the door for the handling tool and installed tray offsets. */
-  public static inline var TRAY_HANDLING_RESERVE_MM:Float = 40.0;
+  public static inline final TRAY_HANDLING_RESERVE_MM:Float = 40.0;
 
   /** Bounded setup/fallback probe; deliberately rejects a proposal without starting IK or
    * changing any physical input. Never writes the stored certificate. */
@@ -232,23 +232,31 @@ class TendingReach {
     }
     if (result.cls != ARM_CLASS || result.riser != RISER_HEIGHT_MM
       || result.poses.length != expectedPoseCount(production) || result.jointMargin < 0.1
-      || result.wristSine < 0.2) throw 'Tending reach changed class, riser, pose coverage or margins: '
-      + '${result.cls}/${result.riser}/${result.poses.length}, joint=${result.jointMargin}, wrist=${result.wristSine}';
+      || result.wristSine < 0.2) {
+      throw 'Tending reach changed class, riser, pose coverage or margins: '
+        + '${result.cls}/${result.riser}/${result.poses.length}, joint=${result.jointMargin}, wrist=${result.wristSine}';
+    }
     var viseA = toolPose(result, At(Vise, Contact), DualArmGripperTool.TOOL_CHANNEL_A);
     var viseB = toolPose(result, At(Vise, Contact), DualArmGripperTool.TOOL_CHANNEL_B);
     var infeed = [for (tray in result.trays) if (tray.id == "infeedTray") tray][0];
     if (infeed == null || infeed.slots.length != 6
       || infeed.slots[1].frame.x - infeed.slots[0].frame.x <= BenchMill.STOCK_WIDTH || infeed.slots[3].frame.y
-      - infeed.slots[0].frame.y <= BenchMill.STOCK_DEPTH) throw "Reach tray slots overlap their stock footprints";
+      - infeed.slots[0].frame.y <= BenchMill.STOCK_DEPTH) {
+      throw "Reach tray slots overlap their stock footprints";
+    }
     var toolPoseDelta = 0.0;
     for (joint in 0...viseA.length) toolPoseDelta = Math.max(toolPoseDelta, Math.abs(viseA[joint] - viseB[joint]));
     if (toolPoseDelta < 0.01) throw "The reach study did not account for the second gripper's TCP offset";
     if (Math.abs(infeed.slots[1].frame.x - infeed.slots[0].frame.x - infeed.pitchX) > 1e-6
       || Math.abs(infeed.slots[3].frame.y - infeed.slots[0].frame.y - infeed.pitchY)
-      > 1e-6) throw 'Reach tray slots do not step by their pitch ${infeed.pitchX} x ${infeed.pitchY} mm';
+      > 1e-6) {
+      throw 'Reach tray slots do not step by their pitch ${infeed.pitchX} x ${infeed.pitchY} mm';
+    }
     var baseStandOff = cell.opening.y - result.armPlacement.y;
     if (Math.abs(baseStandOff - CERTIFIED_STAND_OFF_MM)
-      > 0.5) throw 'Tending reach moved the base stand-off to $baseStandOff mm from $CERTIFIED_STAND_OFF_MM mm';
+      > 0.5) {
+      throw 'Tending reach moved the base stand-off to $baseStandOff mm from $CERTIFIED_STAND_OFF_MM mm';
+    }
     trace('Tending reach: ${result.cls}, ${result.riser} mm riser, ${result.poses.length} poses, '
       + '${baseStandOff} mm base stand-off, '
       + '${result.jointMargin * 100}% joint margin, wrist |sin(q5)| ${result.wristSine}, '
@@ -287,9 +295,11 @@ class TendingReach {
     var result = study(inputs.cell, production, preferred, search ? null : previous, inputs, true);
     var modules = TendingReachLayout.certificateSources(result, fingerprint);
     var path = certificatePath();
-    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--certificate-output=")) {
-      path = argument.removePrefix("--certificate-output=");
-      if (path == "") throw "--certificate-output needs a file path";
+    for (argument in std.process.Environment.arguments()) {
+      if (argument.startsWith("--certificate-output=")) {
+        path = argument.removePrefix("--certificate-output=");
+        if (path == "") throw "--certificate-output needs a file path";
+      }
     }
     // The certificate's parts go beside it.
     var parent = std.fs.Path.of(path).parent(), directory = parent == null ? "" : parent.toString() + "/";
@@ -307,8 +317,9 @@ class TendingReach {
     var fingerprint = TendingReachLayout.fingerprint(production, inputs);
     var stored = TendingReachLayout.decode(TendingReachCertificate.JSON);
     if (stored.fingerprint
-      != fingerprint)
+      != fingerprint) {
       throw 'The stored tending reach layout is for other inputs; run `${TendingReachLayout.REGENERATE}`';
+    }
     var solved = TendingReachLayout.encode(study(inputs.cell,
       production,
       fresh ? null : stored.result.armPlacement,
@@ -316,8 +327,9 @@ class TendingReach {
       inputs),
       fingerprint);
     if (solved != TendingReachLayout.encode(stored.result,
-      fingerprint))
+      fingerprint)) {
       throw 'The tending reach study no longer reproduces its stored layout; run `${TendingReachLayout.REGENERATE}`';
+    }
     trace("The tending reach study reproduces its stored layout");
   }
 
@@ -325,31 +337,43 @@ class TendingReach {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/machine-tending/TendingReach.hx").isOk()) {
       var parentPath = std.fs.Path.of(root).parent();
-      var parent = parentPath == null ? "" : parentPath.toString();
+      var parent = parentPath?.toString() ?? "";
       if (parent == root
-        || parent == "") throw "Could not locate the Materia repository to store the reach layout";
+        || parent == "") {
+        throw "Could not locate the Materia repository to store the reach layout";
+      }
       root = parent;
     }
     return root + "/manufacturing/machinekit/examples/machine-tending/TendingReachCertificate.hx";
   }
 
   public static function toolPose(result:TendingReachResult, pose:TendingPose, channel:String):Array<Float> {
-    for (checked in result.poses) if (TendingPoses.same(checked.pose, pose)
-      && checked.tool == channel) return checked.position;
+    for (checked in result.poses) {
+      if (TendingPoses.same(checked.pose, pose)
+        && checked.tool == channel) {
+        return checked.position;
+      }
+    }
     throw 'Tending reach has no checked pose "${TendingPoses.name(pose)}" for "$channel"';
   }
 
   public static function toolYaw(result:TendingReachResult, pose:TendingPose, channel:String):Float {
-    for (checked in result.poses) if (TendingPoses.same(checked.pose, pose)
-      && checked.tool == channel) return checked.toolYaw;
+    for (checked in result.poses) {
+      if (TendingPoses.same(checked.pose, pose)
+        && checked.tool == channel) {
+        return checked.toolYaw;
+      }
+    }
     throw 'Tending reach has no checked orientation "${TendingPoses.name(pose)}" for "$channel"';
   }
 
   /** The certified joint path of one production route. */
   public static function transferPositions(result:TendingReachResult,
       request:TendingTransferRequest):Array<Array<Float>> {
-    for (path in result.transfers) if (TendingCyclePlan.sameRequest(path.request, request))
-      return [for (position in path.positions) position.copy()];
+    for (path in result.transfers) {
+      if (TendingCyclePlan.sameRequest(path.request, request))
+        return [for (position in path.positions) position.copy()];
+    }
     throw 'No certified tending ${request.role} transfer from ${TendingPoses.name(request.from)} to '
       + '${TendingPoses.name(request.to)} with ${request.tool}';
   }
@@ -393,12 +417,14 @@ class TendingReach {
     }
     progress("building geometry and collision states");
     TendingReachGeometry.memory("study entry");
-    if (!cell.includesWorkpiece) return study(new EnclosedBenchMill(),
-      production,
-      preferredPlacement,
-      reuse,
-      null,
-      fallback);
+    if (!cell.includesWorkpiece) {
+      return study(new EnclosedBenchMill(),
+        production,
+        preferredPlacement,
+        reuse,
+        null,
+        fallback);
+    }
     if (inputs == null) inputs = new TendingReachInputs(cell);
     if (inputs.cell != cell) throw "Reach inputs belong to another cell";
     var ctx = TendingReachSceneSetup.prepare(cell, production, inputs, preferredPlacement, progress);
@@ -410,27 +436,35 @@ class TendingReach {
 function main():Void {
   var args = std.process.Environment.arguments();
   #if (haxeon || hl)
-  for (arg in args) if (arg.startsWith("--profile-census=")) std.memory.Collector.startCensus(1048576);
+  for (arg in args) {
+    if (arg.startsWith("--profile-census=")) std.memory.Collector.startCensus(1048576);
+  }
   #end
-  if (args.indexOf("--profile-search") >= 0) {
+  if (args.contains("--profile-search")) {
     TendingReach.profileSearch();
     return;
   }
-  if (args.indexOf("--profile-setup") >= 0) {
+  if (args.contains("--profile-setup")) {
     TendingReach.profileSetup();
     return;
   }
-  if (args.indexOf("--camera-view-tests") >= 0) TendingCameraView.TendingCameraViewChecks.run();
-  else if (args.indexOf("--setup-tests") >= 0) TendingReachSetupChecks.run();
-  else if (args.indexOf("--reuse-tests") >= 0) TendingReachReuseChecks.run();
-  else if (args.indexOf("--placement-tests") >= 0) TendingReachPlacementChecks.run();
-  else if (args.indexOf("--diagnose") >= 0) {
+  if (args.contains("--camera-view-tests")) TendingCameraView.TendingCameraViewChecks.run();
+  else if (args.contains("--setup-tests")) TendingReachSetupChecks.run();
+  else if (args.contains("--reuse-tests")) TendingReachReuseChecks.run();
+  else if (args.contains("--placement-tests")) TendingReachPlacementChecks.run();
+  else if (args.contains("--diagnose")) {
     var inputs = new TendingReachInputs(null, true);
     var result = TendingReach.study(inputs.cell, TendingCyclePlan.bearingBlocks(), null, null, inputs);
     println('Diagnostic study certified ${result.poses.length} poses; certificate was not stored');
-  } else if (args.indexOf("--store") >= 0) TendingReach.store(args.indexOf("--fresh") >= 0,
-    args.indexOf("--search") >= 0);
-  else if (args.indexOf("--check") >= 0) TendingReach.check(args.indexOf("--fresh") >= 0,
-    args.indexOf("--search") >= 0);
-  else TendingReach.run();
+  } else if (args.contains("--store")) {
+    TendingReach.store(args.contains("--fresh"),
+      args.contains("--search"));
+  }
+  else if (args.contains("--check")) {
+    TendingReach.check(args.contains("--fresh"),
+      args.contains("--search"));
+  }
+  else {
+    TendingReach.run();
+  }
 }

@@ -25,24 +25,24 @@ class PrinterKlipperTests {
 
   public static function run():Void {
     assertions = 0;
-    var printer = new CoreXyPrinter();
-    var customFrontEnd = new machinekit.control.ThermistorInput(2200,
+    final printer = new CoreXyPrinter();
+    final customFrontEnd = new machinekit.control.ThermistorInput(2200,
       new machinekit.power.DcVoltage(5.0), 2, 30, 20, 4);
-    var material = new machinekit.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
+    final material = new machinekit.printing.PrintMaterialSpec("Custom feedstock / calibrated setup",
       0.00173, 180, 0.065);
-    var customPrinter = new CoreXyPrinter(customFrontEnd, material);
-    var customJob = CoreXyPrinterPreview.CoreXyPrinterJob.job(customPrinter, "G90\n");
+    final customPrinter = new CoreXyPrinter(customFrontEnd, material);
+    final customJob = CoreXyPrinterPreview.CoreXyPrinterJob.job(customPrinter, "G90\n");
     near(customJob.filamentDiameter, 0.00173, "job uses the selected feedstock diameter");
     near(customJob.minExtrusionTemperature, 180, "job uses the material's cold-extrusion threshold");
     near(customJob.meltLag, 0.065, "job uses the material/setup response lag");
     near(customJob.pressureAdvance, 0.065, "default advance follows the selected response lag");
-    var materialJob = CoreXyPrinterPreview.CoreXyPrinterJob.smallTab(customPrinter);
-    var materialController = new cnckit.CncController(Printer,
+    final materialJob = CoreXyPrinterPreview.CoreXyPrinterJob.smallTab(customPrinter);
+    final materialController = new cnckit.CncController(Printer,
       null,
       new cnckit.PrinterSettings(material.filamentDiameter));
-    var materialRead = cnckit.CncCompiler.compileDetailed(materialJob.source, materialController);
-    var materialPart = camkit.additive.TestParts.smallTab();
-    var materialSlice = camkit.additive.Slicer.slice(materialPart, new camkit.additive.SlicerSettings());
+    final materialRead = cnckit.CncCompiler.compileDetailed(materialJob.source, materialController);
+    final materialPart = camkit.additive.TestParts.smallTab();
+    final materialSlice = camkit.additive.Slicer.slice(materialPart, new camkit.additive.SlicerSettings());
     materialPart.close();
     check(Math.abs(materialRead.program.depositedVolume() / materialSlice.program.depositedVolume() - 1) < 0.001,
       "Material-aware job G-code preserves the sliced volume");
@@ -53,67 +53,67 @@ class PrinterKlipperTests {
     check(customJob.heaters[0].slot == CoreXyPrinter.HOTEND_THERMISTOR_CHANNEL
       && customJob.heaters[1].slot == CoreXyPrinter.BED_THERMISTOR_CHANNEL,
       "job slots match the circuit wiring");
-    var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
-    var job = scene.printing;
+    final scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
+    final job = scene.printing;
     if (job == null || scene.assemblyDefinition == null) throw "the printer example carries no print job";
-    var model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    final model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
-    var planning = DeviceBinding.planningModel(model, CoreXyPrinter.STEP_TICK_HZ);
-    var limits = [for (id in ["x", "y", "z"]) {
+    final planning = DeviceBinding.planningModel(model, CoreXyPrinter.STEP_TICK_HZ);
+    final limits = [for (id in ["x", "y", "z"]) {
       // The motors' full rate (the plan bounds a move by both motors' rows, `MotorSpaceConstraints`).
-      var found = planning.coupledLimits(id, new SteadyLoads(), true);
+      final found = planning.coupledLimits(id, new SteadyLoads(), true);
       {
         speed: found.requireVelocity(), acceleration: found.requireAcceleration()
       };
     }];
     // Klipper has one speed for every direction: the motors' rows give it, at the 45 degree move that turns one motor flat out.
-    var rows = MotorSpaceConstraints.of(planning, ["x", "y"]);
-    var cartesian = rows.inscribedSpeed();
+    final rows = MotorSpaceConstraints.of(planning, ["x", "y"]);
+    final cartesian = rows.inscribedSpeed();
     // And one acceleration: the motors' torques on the worst direction, from the axes' masses.
-    var masses = [for (load in robotkit.model.DriveLoads.of(planning, new SteadyLoads(), ["x", "y"])) load.mass];
-    var inscribed = rows.inscribedAcceleration(masses);
+    final masses = [for (load in robotkit.model.DriveLoads.of(planning, new SteadyLoads(), ["x", "y"])) load.mass];
+    final inscribed = rows.inscribedAcceleration(masses);
     check(inscribed > 0 && inscribed < Math.POSITIVE_INFINITY,
       'the motors give an acceleration in the worst direction: $inscribed');
     // Every direction keeps both motors inside their torque at that acceleration, and the worst one loads a motor to its limit.
     var peak = 0.0;
-    var motors = [for (i in 0...rows.rows.length) if (rows.efforts[i] != null) i];
+    final motors = [for (i in 0...rows.rows.length) if (rows.efforts[i] != null) i];
     check(motors.length == 2, 'the two belt motors have torque limits (${motors.length})');
     // W = R^-T for the square CoreXY rows: the torques that do the work of an axis force.
-    var r = [for (i in motors) rows.rows[i]];
-    var determinant = r[0][0] * r[1][1] - r[0][1] * r[1][0];
-    var inverseTransposed = [
+    final r = [for (i in motors) rows.rows[i]];
+    final determinant = r[0][0] * r[1][1] - r[0][1] * r[1][0];
+    final inverseTransposed = [
       [r[1][1] / determinant, -r[1][0] / determinant],
       [-r[0][1] / determinant, r[0][0] / determinant]
     ];
     for (degree in 0...360) {
-      var d = [Math.cos(degree * Math.PI / 180.0), Math.sin(degree * Math.PI / 180.0)];
+      final d = [Math.cos(degree * Math.PI / 180.0), Math.sin(degree * Math.PI / 180.0)];
       for (k in 0...2) {
-        var torque = inscribed
+        final torque = inscribed
           * Math.abs(inverseTransposed[k][0] * masses[0] * d[0] + inverseTransposed[k][1] * masses[1] * d[1]);
-        var effort = rows.efforts[motors[k]];
+        final effort = rows.efforts[motors[k]];
         if (effort != null) peak = Math.max(peak, torque / effort);
       }
     }
     check(peak <= 1.0 + 1e-9 && peak > 0.999,
       'at the inscribed acceleration the worst direction loads a motor to its limit: ${peak}');
     println('Printer Klipper: max_velocity ${Math.round(cartesian * 1000)} mm/s and max_accel ${Math.round(inscribed * 1000)} mm/s^2 in the worst direction (the axes alone: ${Math.round(Math.min(limits[0].acceleration, limits[1].acceleration) * 1000)})');
-    var klipper = CoreXyPrinterKlipper.printer(printer, job, limits[0], limits[1], limits[2], cartesian, inscribed);
+    final klipper = CoreXyPrinterKlipper.printer(printer, job, limits[0], limits[1], limits[2], cartesian, inscribed);
     check(klipper.maxAccel <= Math.min(limits[0].acceleration,
       limits[1].acceleration) * 1000.0 + 1e-9 && klipper.maxAccel <= inscribed * 1000.0 + 1e-9,
       'max_accel is no more than the weaker axis or the motors in the worst direction: ${klipper.maxAccel}');
-    var text = KlipperConfig.render(klipper);
-    var config = KlipperConfig.parse(text);
-    var customConfig = KlipperConfig.parse(KlipperConfig.render(CoreXyPrinterKlipper.printer(customPrinter,
+    final text = KlipperConfig.render(klipper);
+    final config = KlipperConfig.parse(text);
+    final customConfig = KlipperConfig.parse(KlipperConfig.render(CoreXyPrinterKlipper.printer(customPrinter,
       customJob,
       limits[0],
       limits[1],
       limits[2],
       cartesian,
       inscribed)));
-    var customExtruder = customConfig.get("extruder");
+    final customExtruder = customConfig.get("extruder");
     if (customExtruder == null) throw "Material config lost its extruder";
-    var materialDiameter = customExtruder.get("filament_diameter"),
+    final materialDiameter = customExtruder.get("filament_diameter"),
       materialThreshold = customExtruder.get("min_extrude_temp");
     if (materialDiameter == null || materialThreshold == null) throw "Material config lost feedstock properties";
     near(Float.parse(materialDiameter.trim()).unwrapOr(Float.NaN), 1.73,
@@ -121,31 +121,35 @@ class PrinterKlipperTests {
     near(Float.parse(materialThreshold.trim()).unwrapOr(Float.NaN), 180,
       "Klipper cold-extrusion guard comes from the selected material");
     for (name in ["extruder", "heater_bed"]) {
-      var heaterSection = customConfig.get(name);
+      final heaterSection = customConfig.get(name);
       if (heaterSection == null) throw "Custom config lost a heater";
-      var pullup = heaterSection.get("pullup_resistor");
+      final pullup = heaterSection.get("pullup_resistor");
       if (pullup == null) throw "Custom config lost its pull-up";
       near(Float.parse(pullup.trim()).unwrapOr(Float.NaN), 2200, "custom circuit survives Klipper export");
     }
 
     // The belts, the screws and the extruder's gears, in Klipper's terms.
     function section(name:String):Map<String, String> {
-      var found = config.get(name);
+      final found = config.get(name);
       if (found == null) throw 'the config has no section [$name]';
       return found;
     }
     function value(name:String, key:String):Float {
-      var raw = section(name).get(key);
+      final raw = section(name).get(key);
       return raw == null ? Float.NaN : Float.parse(raw.trim()).unwrapOr(Float.NaN);
     }
-    for (name in ["x", "y"]) near(value("stepper_" + name, "rotation_distance"),
-      40.0,
-      'a GT2 belt on a 20-tooth pulley moves 40 mm a turn ($name)',
-      1e-5);
-    for (name in ["z", "z1", "z2"]) near(value("stepper_" + name, "rotation_distance"),
-      8.0,
-      'a Tr8x2 screw of four starts lifts 8 mm a turn ($name)',
-      1e-9);
+    for (name in ["x", "y"]) {
+      near(value("stepper_" + name, "rotation_distance"),
+        40.0,
+        'a GT2 belt on a 20-tooth pulley moves 40 mm a turn ($name)',
+        1e-5);
+    }
+    for (name in ["z", "z1", "z2"]) {
+      near(value("stepper_" + name, "rotation_distance"),
+        8.0,
+        'a Tr8x2 screw of four starts lifts 8 mm a turn ($name)',
+        1e-9);
+    }
     near(value("extruder", "rotation_distance"),
       Math.PI * 7.3,
       "the hobbed gear moves pi times its diameter of filament a turn",
@@ -153,23 +157,29 @@ class PrinterKlipperTests {
     check(section("extruder").get("gear_ratio") == "54:18", "the extruder gears are a 54:18 pair");
     near(value("extruder", "nozzle_diameter"), 0.4, "the nozzle");
     near(value("extruder", "filament_diameter"), 1.75, "the filament");
-    for (name in ["x", "y", "z", "z1", "z2"]) check(section("stepper_" + name).get("microsteps") == "16",
-      'sixteen microsteps ($name)');
+    for (name in ["x", "y", "z", "z1", "z2"]) {
+      check(section("stepper_" + name).get("microsteps") == "16",
+        'sixteen microsteps ($name)');
+    }
     check(section("stepper_z").get("homing_positive_dir") == "true"
       && section("stepper_x").get("homing_positive_dir") == null,
       "the bed homes at the bottom of its travel, the belts at the low ends");
     near(value("stepper_x", "position_max"), 220.0, "the belts' travel");
     near(value("stepper_z", "position_endstop"), 220.0, "the bed's switch is at the bottom of its travel");
-    for (name in ["z1", "z2"]) check(section("stepper_" + name).get("endstop_pin") == null
-      && section("stepper_" + name).get("position_max") == null,
-      'the second and third screws turn with the first and have no switch of their own ($name)');
+    for (name in ["z1", "z2"]) {
+      check(section("stepper_" + name).get("endstop_pin") == null
+        && section("stepper_" + name).get("position_max") == null,
+        'the second and third screws turn with the first and have no switch of their own ($name)');
+    }
     check(section("stepper_z").get("endstop_pin") == "PIN_Z_ENDSTOP"
       && section("stepper_x").get("endstop_pin") == "PIN_X_ENDSTOP",
       "one switch for each axis");
     // The drivers' run current is the model's driver setting (an RMS value already), not a fraction of it.
-    for (name in ["x", "y", "z", "z1", "z2"]) near(value("tmc2209 stepper_" + name, "run_current"),
-      1.68,
-      'the drivers are set to 1.68 A RMS ($name)');
+    for (name in ["x", "y", "z", "z1", "z2"]) {
+      near(value("tmc2209 stepper_" + name, "run_current"),
+        1.68,
+        'the drivers are set to 1.68 A RMS ($name)');
+    }
     near(value("tmc2209 extruder", "run_current"), 1.0, "the extruder's driver is set to 1 A RMS");
     // The probe stands where the model put it, and trips with the nozzle a millimetre above the bed (the probe's face is
     // a millimetre above the nozzle's tip and senses two).
@@ -189,7 +199,7 @@ class PrinterKlipperTests {
       limits[0].speed / Math.sqrt(2.0),
       "a diagonal turns one motor at the rate both axes' sum asks: the axes' speed over the square root of two",
       1e-9);
-    var speed = Math.min(Math.min(limits[0].speed, limits[1].speed), cartesian) * 1000.0,
+    final speed = Math.min(Math.min(limits[0].speed, limits[1].speed), cartesian) * 1000.0,
       accel = Math.min(limits[0].acceleration,
         limits[1].acceleration) * 1000.0;
     near(value("printer", "max_velocity"), speed, "max_velocity is the motors' on the worst direction", 1e-5);
@@ -201,7 +211,7 @@ class PrinterKlipperTests {
       + 'max_velocity ${speed.roundTo(1)} mm/s, max_accel ${Math.round(accel)} mm/s^2, z ${Math.fround(limits[2].speed * 10000) / 10} mm/s ${Math.round(limits[2].acceleration * 1000)} mm/s^2');
 
     // The heaters' gains are the controller's, times 255; the extruder takes the job's pressure advance and minimum temperature.
-    var hotend = job.heaters[0], bed = job.heaters[1];
+    final hotend = job.heaters[0], bed = job.heaters[1];
     near(value("extruder", "pullup_resistor"), hotend.pullupOhm, "hotend pull-up follows the job");
     near(value("heater_bed", "pullup_resistor"), bed.pullupOhm, "bed pull-up follows the job");
     near(value("extruder", "pid_Kp"), hotend.kp * 255.0, "the hotend's proportional gain", 1e-5);
@@ -215,17 +225,15 @@ class PrinterKlipperTests {
     near(value("extruder", "max_temp"), hotend.maxTemperature, "the hotend's over-temperature limit");
 
     // The pins are placeholders, each of them in the report and each of them in the file.
-    var pins = KlipperConfig.pins(klipper);
-    var used = new Map<String, Bool>();
-    for (name in config.keys()) {
-      var keys = config.get(name);
-      for (key in keys.keys()) {
-        var word = keys.get(key);
-        var pin = word.startsWith("!") ? word.substr(1) : word;
+    final pins = KlipperConfig.pins(klipper);
+    final used = new Map<String, Bool>();
+    for (keys in config) {
+      for (word in keys) {
+        final pin = word.startsWith("!") ? word.substr(1) : word;
         if (pin.startsWith("PIN_")) used.set(pin, true);
       }
     }
-    var reported = new Map<String, Bool>();
+    final reported = new Map<String, Bool>();
     for (entry in pins) reported.set(entry.pin, true);
     var count = 0;
     for (pin in used.keys()) {
@@ -244,8 +252,8 @@ class PrinterKlipperTests {
     check(refused, "a key outside any section is refused");
 
     // The export directory: the config, the pins and the bracket as Klipper G-code.
-    var directory = "build/export";
-    var written = CoreXyPrinterExport.write(directory,
+    final directory = "build/export";
+    final written = CoreXyPrinterExport.write(directory,
       printer,
       job,
       limits[0],
@@ -254,15 +262,17 @@ class PrinterKlipperTests {
       cartesian,
       inscribed);
     check(written.length == 3, "the export writes three files");
-    for (path in written) check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,
-      'the export wrote $path');
-    var gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.BRACKET).unwrap();
-    var materialBracket = CoreXyPrinterExport.bracketProgram(customJob);
-    var defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, new cnckit.CncController(Printer));
-    var customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
+    for (path in written) {
+      check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,
+        'the export wrote $path');
+    }
+    final gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.BRACKET).unwrap();
+    final materialBracket = CoreXyPrinterExport.bracketProgram(customJob);
+    final defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, new cnckit.CncController(Printer));
+    final customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
     check(Math.abs(customBracket.program.depositedVolume() / defaultBracket.program.depositedVolume() - 1) < 0.001,
       "Bracket export uses the job material instead of a default filament");
-    check(gcode.indexOf("M83") >= 0 && gcode.indexOf("EXCLUDE_OBJECT_DEFINE") >= 0 && gcode.indexOf("M109 S210") >= 0,
+    check(gcode.contains("M83") && gcode.contains("EXCLUDE_OBJECT_DEFINE") && gcode.contains("M109 S210"),
       "the bracket is Klipper G-code: relative extrusion, excluded objects, a wait for the hotend");
     check(std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.CONFIG).unwrap() == text,
       "the written config is the rendered one");

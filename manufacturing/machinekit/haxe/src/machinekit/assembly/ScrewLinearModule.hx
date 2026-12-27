@@ -14,11 +14,11 @@ class ScrewLinearModule extends AxisBuilder {
   public final travel:AxisSpec;
   public function new(?spec:ScrewLinearModuleSpec, ?hostBase:MachineComponent, ?hostCarriage:MachineComponent) {
     super();
-    this.spec = spec == null ? new ScrewLinearModuleSpec() : spec;
+    this.spec = spec ?? new ScrewLinearModuleSpec();
     var s = this.spec;
     travel = {id: "travel", lower: -s.stroke / 2, upper: s.stroke / 2, initial: 0.0};
     group("Ground base and guides");
-    place("base", hostBase == null ? made("base") : hostBase, F.identity());
+    place("base", hostBase ?? made("base"), F.identity());
     for (side in [-1, 1]) {
       var label = side < 0 ? "Left" : "Right";
       attach("wall" + label, made("wall" + label), F.identity(), "base");
@@ -32,10 +32,15 @@ class ScrewLinearModule extends AxisBuilder {
         z: 0
       }, blockPoses, s.overtravel);
     group("Carriage");
-    attach("carriage", hostCarriage == null ? made("carriage") : hostCarriage, F.identity(), "blockLeftFront");
-    for (side in [-1, 1]) for (row in [-1, 1]) if (side != -1 || row != -1)
-      attach("block" + (side < 0 ? "Left" : "Right") + (row < 0 ? "Front" : "Rear"),
-      LinearRailBlock.metric(s.profile, LinearRailBlock.SUPPLIER), blockPose(side, row), "carriage");
+    attach("carriage", hostCarriage ?? made("carriage"), F.identity(), "blockLeftFront");
+    for (side in [-1, 1]) {
+      for (row in [-1, 1]) {
+        if (side != -1 || row != -1) {
+          attach("block" + (side < 0 ? "Left" : "Right") + (row < 0 ? "Front" : "Rear"),
+            LinearRailBlock.metric(s.profile, LinearRailBlock.SUPPLIER), blockPose(side, row), "carriage");
+        }
+      }
+    }
     attach("nutCarrier", made("nutCarrier"), F.identity(), "carriage");
     group("Screw drive");
     for (role in ["fixedPad", "floatingPad"]) attach(role, made(role), F.identity(), "base");
@@ -47,9 +52,11 @@ class ScrewLinearModule extends AxisBuilder {
     group("Sealed scale");
     var scaleFace = s.scaleHousing.fasteningFaces()[0], scaleHoles = scaleFace.holes;
     if (scaleHoles == null) throw "Missing scale housing mounting holes";
-    for (i in 0...2) attach(i == 0 ? "scaleSpacerFront" : "scaleSpacerRear", made("scaleSpacer"),
-      F.compose(F.compose(s.scalePose(), scaleFace.frame), F.translation(scaleHoles[i].x, scaleHoles[i].y, 0)),
-      "wallLeft");
+    for (i in 0...2) {
+      attach(i == 0 ? "scaleSpacerFront" : "scaleSpacerRear", made("scaleSpacer"),
+        F.compose(F.compose(s.scalePose(), scaleFace.frame), F.translation(scaleHoles[i].x, scaleHoles[i].y, 0)),
+        "wallLeft");
+    }
     attach("scaleHousing", s.scaleHousing, s.scalePose(), "scaleSpacerFront");
     attach("scaleHeadCarrier", made("scaleHeadCarrier"), F.identity(), "carriage");
     attach("scaleHead", s.scaleHead, s.scalePose(true), "scaleHeadCarrier");
@@ -57,8 +64,12 @@ class ScrewLinearModule extends AxisBuilder {
     exposePort("position-feedback", "scaleHead", "biss");
     exposePort("scale-air", "scaleHousing", "air");
     group("Stops");
-    for (role in ScrewLinearModulePart.ROLES) if (role.startsWith("stop")) attach(role, made(role),
-      F.identity(), "base");
+    for (role in ScrewLinearModulePart.ROLES) {
+      if (role.startsWith("stop")) {
+        attach(role, made(role),
+          F.identity(), "base");
+      }
+    }
     exposeConnector("mount", "base", "mount");
     exposeConnector("carriage", "carriage", "interface");
     // Deliberately no controller/drive choice in the mechanical library component.
@@ -92,11 +103,17 @@ class ScrewLinearModule extends AxisBuilder {
       var member = joint.clampedMember, face = joint.clampedFace, method:String;
       if (member == "railLeft" || member == "railRight" || member == "motor") method = "reference edge";
       else if (member == "motorMount" || member == "floatingBearing"
-        || member == "nut") method = "indicate then match-pin";
+        || member == "nut") {
+        method = "indicate then match-pin";
+      }
       else if (member == "wallLeft" || member == "wallRight"
-        || member.startsWith("stop")) method = "drawing dowels";
-      else if (member == "scaleHousing" || member == "scaleHead" || member == "carriage"
-        && face == "scale-head-carrier") method = "shim or adjust";
+        || member.startsWith("stop")) {
+        method = "drawing dowels";
+      }
+      else if (member == "scaleHousing" || member == "scaleHead" || (member == "carriage"
+        && face == "scale-head-carrier")) {
+        method = "shim or adjust";
+      }
       else if (member == "carriage" && face == "nut-carrier") method = "indicate then match-pin";
       else if (member == "carriage" && face.startsWith("block")) method = "shim or adjust";
       else throw 'Module precision joint ${joint.id} needs an alignment declaration';
@@ -187,23 +204,30 @@ class ScrewLinearModule extends AxisBuilder {
         shear: {peak: rated / 2, momentary: peak / 2}
       });
       out.push({label: "Wall " + side, between: ["wall" + side, "base"], shear: payload});
-      for (row in ["Front", "Rear"]) out.push({
-        label: "Guide block " + side + row,
-        between: ["carriage", "block" + side + row],
-        shear: {peak: rated / 2, momentary: peak / 2}
-      });
+      for (row in ["Front", "Rear"]) {
+        out.push({
+          label: "Guide block " + side + row,
+          between: ["carriage", "block" + side + row],
+          shear: {peak: rated / 2, momentary: peak / 2}
+        });
+      }
     }
     for (connection in [
       ["scaleHousing", "wallLeft"],
       ["scaleHead", "scaleHeadCarrier"],
       ["carriage", "scaleHeadCarrier"]
-    ])
-      out.push({label: "Scale " + connection[0], between: connection, shear: {peak: 20.0, momentary: 40.0}}); // ASSUMED includes 4 N scale drag and moving cable.
-    for (role in ScrewLinearModulePart.ROLES) if (role.startsWith("stop")) out.push({
-      label: "End stop " + role,
-      between: [role, "base"],
-      shear: {peak: rated, momentary: peak}
-    });
+    ]) {
+      out.push({label: "Scale " + connection[0], between: connection, shear: {peak: 20.0, momentary: 40.0}});
+    } // ASSUMED includes 4 N scale drag and moving cable.
+    for (role in ScrewLinearModulePart.ROLES) {
+      if (role.startsWith("stop")) {
+        out.push({
+          label: "End stop " + role,
+          between: [role, "base"],
+          shear: {peak: rated, momentary: peak}
+        });
+      }
+    }
     return out;
   }
   /** Worst-case setting allowance, not a supplier height-tolerance claim.

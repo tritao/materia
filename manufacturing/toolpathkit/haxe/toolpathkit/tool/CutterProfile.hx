@@ -9,7 +9,7 @@ import toolpathkit.tool.CutterZone;
   by the axis and by a flat top at the last segment's height. Heights never
   decrease along the profile, so horizontal steps (a flat bottom, a shank or
   holder shoulder) are allowed but overhangs are not. Units are metres.
-**/
+ **/
 class CutterProfile {
   public final segments:Array<CutterSegment>;
 
@@ -19,15 +19,21 @@ class CutterProfile {
     for (segment in segments) {
       var start = startOf(segment), end = endOf(segment);
       if (Math.abs(start.r - r) > 1e-12
-        || Math.abs(start.z - z) > 1e-12) throw "cutter profile segments must be continuous from the tip at (0, 0)";
+        || Math.abs(start.z - z) > 1e-12) {
+        throw "cutter profile segments must be continuous from the tip at (0, 0)";
+      }
       if (!Math.isFinite(end.r)
-        || !Math.isFinite(end.z) || end.r < 0.0) throw "cutter profile points need finite, non-negative radii";
+        || !Math.isFinite(end.z) || end.r < 0.0) {
+        throw "cutter profile points need finite, non-negative radii";
+      }
       if (end.z < start.z - 1e-12) throw "cutter profile heights must not decrease";
       if (segment is Arc(cr, cz, r0, z0, r1, z1, _)) {
         var a = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
         var b = Math.sqrt((r1 - cr) * (r1 - cr) + (z1 - cz) * (z1 - cz));
         if (!(a > 0.0) || Math.abs(a - b) > 1e-9 * Math.max(1.0,
-          a)) throw "cutter profile arc endpoints must be equidistant from its centre";
+          a)) {
+          throw "cutter profile arc endpoints must be equidistant from its centre";
+        }
       }
       r = end.r;
       z = end.z;
@@ -78,7 +84,7 @@ class CutterProfile {
   /**
     Tapered ball mill: a ball tip of `tipDiameter` blending tangentially into a
     cone of `taperAngle` (half-angle from the axis) up to `diameter`.
-  **/
+   **/
   public static function taperedBall(tipDiameter:Float,
       taperAngle:Float, diameter:Float, fluteLength:Float):CutterProfile {
     var tip = positive(tipDiameter, "tip diameter") / 2;
@@ -112,8 +118,10 @@ class CutterProfile {
       if (segment is Arc(cr, cz, r0, z0, r1, z1, _)) {
         // An arc bulges outwards past its ends when it crosses angle 0.
         var arc = arcAngles(cr, cz, r0, z0, r1, z1);
-        if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) widest = Math.max(widest,
-          cr + arc.radius);
+        if (Math.min(arc.start, arc.end) < 0.0 && Math.max(arc.start, arc.end) > 0.0) {
+          widest = Math.max(widest,
+            cr + arc.radius);
+        }
       }
     }
     return 2 * widest;
@@ -122,14 +130,16 @@ class CutterProfile {
   /** Height of the top of the cutting zone. */
   public function fluteLength():Float {
     var top = 0.0;
-    for (segment in segments) if (zoneOf(segment) == Cutting) top = endOf(segment).z;
+    for (segment in segments) {
+      if (zoneOf(segment) == Cutting) top = endOf(segment).z;
+    }
     return top;
   }
 
   /**
     The part of the tool up to `height` above its tip, closed by a flat top
     there: the tool as seen by stock whose surface is `height` above the tip.
-  **/
+   **/
   public function below(height:Float):CutterProfile {
     if (!(height > 0.0)) throw "cutter profile can only be cut above its tip";
     var kept:Array<CutterSegment> = [];
@@ -161,15 +171,17 @@ class CutterProfile {
     // Green's theorem: the axis (r = 0) and the flat top (dz = 0) add nothing
     // to the integral of r dz, leaving only the profile.
     var area = 0.0;
-    for (segment in segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        area += (r0 + r1) / 2 * (z1 - z0);
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        var arc = arcAngles(cr, cz, r0, z0, r1, z1);
-        var R = arc.radius;
-        // r = cr + R cos t, dz = R cos t dt
-        area += cr * R * (Math.sin(arc.end)
-          - Math.sin(arc.start)) + R * R * (cosSquaredIntegral(arc.end) - cosSquaredIntegral(arc.start));
+    for (segment in segments) {
+      switch segment {
+        case Line(r0, z0, r1, z1, _):
+          area += (r0 + r1) / 2 * (z1 - z0);
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          var arc = arcAngles(cr, cz, r0, z0, r1, z1);
+          var R = arc.radius;
+          // r = cr + R cos t, dz = R cos t dt
+          area += cr * R * (Math.sin(arc.end)
+            - Math.sin(arc.start)) + R * R * (cosSquaredIntegral(arc.end) - cosSquaredIntegral(arc.start));
+      }
     }
     return area;
   }
@@ -177,18 +189,20 @@ class CutterProfile {
   /** Volume of the solid tool. */
   public function volume():Float {
     var volume = 0.0;
-    for (segment in segments) switch segment {
-      case Line(r0, z0, r1, z1, _):
-        volume += Math.PI * (z1 - z0) * (r0 * r0 + r0 * r1 + r1 * r1) / 3;
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        var arc = arcAngles(cr, cz, r0, z0, r1, z1);
-        var R = arc.radius;
-        // pi * integral of (cr + R cos t)^2 R cos t dt
-        function antiderivative(t:Float):Float {
-          var s = Math.sin(t);
-          return cr * cr * s + 2 * cr * R * cosSquaredIntegral(t) + R * R * (s - s * s * s / 3);
-        }
-        volume += Math.PI * R * (antiderivative(arc.end) - antiderivative(arc.start));
+    for (segment in segments) {
+      switch segment {
+        case Line(r0, z0, r1, z1, _):
+          volume += Math.PI * (z1 - z0) * (r0 * r0 + r0 * r1 + r1 * r1) / 3;
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          var arc = arcAngles(cr, cz, r0, z0, r1, z1);
+          var R = arc.radius;
+          // pi * integral of (cr + R cos t)^2 R cos t dt
+          function antiderivative(t:Float):Float {
+            var s = Math.sin(t);
+            return cr * cr * s + 2 * cr * R * cosSquaredIntegral(t) + R * R * (s - s * s * s / 3);
+          }
+          volume += Math.PI * R * (antiderivative(arc.end) - antiderivative(arc.start));
+      }
     }
     return volume;
   }
@@ -210,13 +224,15 @@ class CutterProfile {
 
   /** Radius never shrinks going up, so the tool's silhouette narrows only towards the tip. */
   public function isRadiallyMonotonic():Bool {
-    for (segment in segments) switch segment {
-      case Line(r0, _, r1, _, _):
-        if (r1 < r0 - 1e-12) return false;
-      case Arc(cr, _, r0, _, r1, _, _):
-        if (r1 < r0 - 1e-12) return false;
-        // A minor arc whose ends both lie left of its centre bulges inwards.
-        if (r0 < cr - 1e-12 && r1 < cr - 1e-12) return false;
+    for (segment in segments) {
+      switch segment {
+        case Line(r0, _, r1, _, _):
+          if (r1 < r0 - 1e-12) return false;
+        case Arc(cr, _, r0, _, r1, _, _):
+          if (r1 < r0 - 1e-12) return false;
+          // A minor arc whose ends both lie left of its centre bulges inwards.
+          if (r0 < cr - 1e-12 && r1 < cr - 1e-12) return false;
+      }
     }
     return true;
   }
@@ -246,7 +262,7 @@ class CutterProfile {
     The profile as plain numbers, for JSON: one row per segment, `[0, zone,
     r0, z0, r1, z1]` for a line and `[1, zone, centerR, centerZ, r0, z0, r1,
     z1]` for an arc, with zone 0 cutting, 1 shank and 2 holder.
-  **/
+   **/
   public function encode():Array<Array<Float>> return [for (segment in segments) switch segment {
     case Line(r0, z0, r1, z1, zone):
       [0.0, zoneCode(zone), r0, z0, r1, z1];
@@ -262,7 +278,9 @@ class CutterProfile {
 
   static function segment(row:Array<Float>):CutterSegment {
     if (row == null || row.length < 2) throw "cutter profile row is too short";
-    for (value in row) if (!Math.isFinite(value)) throw "cutter profile row is not finite";
+    for (value in row) {
+      if (!Math.isFinite(value)) throw "cutter profile row is not finite";
+    }
     var code = row[1].toInt(), kind = row[0].toInt();
     if (code != row[1] || kind != row[0]) throw "cutter profile codes must be whole numbers";
     var zone = switch code {

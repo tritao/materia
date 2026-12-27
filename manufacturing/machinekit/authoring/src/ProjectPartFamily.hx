@@ -53,7 +53,9 @@ class ProjectPartFamily {
       for (connector in connectors) {
         final name = connector.name;
         if (name.trim() == ""
-          || frames.exists(c -> c.name == name)) return Err('Invalid or duplicate connector "$name"');
+          || frames.exists(c -> c.name == name)) {
+          return Err('Invalid or duplicate connector "$name"');
+        }
         AssemblyCodec.validateFrame(connector.frame);
         frames.push({name: name, frame: connector.frame, role: connector.role});
       }
@@ -84,10 +86,10 @@ class ProjectPartFamily {
 private class BoundPart extends ComponentType {
   public final manifest:Null<String>;
   public final source:String;
-  public final rebind:String->Result<ComponentType, String>;
+  public final rebind:(String) -> Result<ComponentType, String>;
 
-  public function new(id:String, parameters:Array<ComponentParameter>, build:ComponentValues->MachineComponent,
-      manifest:Null<String>, source:String, rebind:String->Result<ComponentType, String>) {
+  public function new(id:String, parameters:Array<ComponentParameter>, build:(ComponentValues) -> MachineComponent,
+      manifest:Null<String>, source:String, rebind:(String) -> Result<ComponentType, String>) {
     super(id, parameters, build, keepDesignation: true, materialEditable: false);
     this.manifest = manifest;
     this.source = source;

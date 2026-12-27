@@ -9,7 +9,7 @@ class ScrewRetighteningTests {
     count++;
     if (!value) throw message;
   }
-  static function rejects(run:Void->Void):Void {
+  static function rejects(run:() -> Void):Void {
     var failed = false;
     try run() catch (_:Exception) failed = true;
     check(failed, "Invalid retained engagement must be refused");
@@ -26,25 +26,25 @@ class ScrewRetighteningTests {
   static function withInput(s:TighteningInput, ?vacuum:Bool, ?start:Bool, ?strokeMm:Float,
       ?radialErrorMm:Float, ?axialErrorMm:Float,
       ?damagedLeadIn:Bool):TighteningInput return new TighteningInput(screwPresent: s.screwPresent,
-    vacuum: vacuum != null ? vacuum : s.vacuum,
-    start: start != null ? start : s.start,
+    vacuum: vacuum ?? s.vacuum,
+    start: start ?? s.start,
     angle: s.angle,
-    strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
-    radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
-    axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
+    strokeMm: strokeMm ?? s.strokeMm,
+    radialErrorMm: radialErrorMm ?? s.radialErrorMm,
+    axialErrorMm: axialErrorMm ?? s.axialErrorMm,
     axisAngle: s.axisAngle,
-    damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn);
+    damagedLeadIn: damagedLeadIn ?? s.damagedLeadIn);
   static function withSettings(s:materia.project.SceneScrewDefinition.TighteningSettings,
       ?targetTorque:Float, ?minimumAngle:Float, ?maximumAngle:Float,
       ?maximumRunDownAngle:Float):materia.project.SceneScrewDefinition.TighteningSettings return {
         runDownSpeed: s.runDownSpeed,
         finalSpeed: s.finalSpeed,
-        targetTorque: targetTorque != null ? targetTorque : s.targetTorque,
-        minimumAngle: minimumAngle != null ? minimumAngle : s.minimumAngle,
-        maximumAngle: maximumAngle != null ? maximumAngle : s.maximumAngle,
+        targetTorque: targetTorque ?? s.targetTorque,
+        minimumAngle: minimumAngle ?? s.minimumAngle,
+        maximumAngle: maximumAngle ?? s.maximumAngle,
         runDownTorqueLimit: s.runDownTorqueLimit,
         finalTorqueLimit: s.finalTorqueLimit,
-        maximumRunDownAngle: maximumRunDownAngle != null ? maximumRunDownAngle : s.maximumRunDownAngle,
+        maximumRunDownAngle: maximumRunDownAngle ?? s.maximumRunDownAngle,
         minimumStroke: s.minimumStroke,
         maximumStroke: s.maximumStroke,
         targetTorqueSource: s.targetTorqueSource
@@ -57,8 +57,8 @@ class ScrewRetighteningTests {
         maximumAxisAngle: j.maximumAxisAngle,
         springRate: j.springRate,
         prevailingTorque: j.prevailingTorque,
-        stiffnessNmPerRad: stiffnessNmPerRad != null ? stiffnessNmPerRad : j.stiffnessNmPerRad,
-        stripTorque: stripTorque != null ? stripTorque : j.stripTorque
+        stiffnessNmPerRad: stiffnessNmPerRad ?? j.stiffnessNmPerRad,
+        stripTorque: stripTorque ?? j.stripTorque
       };
   static function snug():TighteningModel {
     // Explicit test qualification: 0.1 rad of elastic rotation, not catalog data.
@@ -66,9 +66,11 @@ class ScrewRetighteningTests {
     var model = new TighteningModel(new TighteningProgram(settings), ScrewdriverProcessTests.joint());
     var slipping = withInput(input(0.2), null, null, null, 1);
     model.step(slipping);
-    for (i in 0...2000) if (model.reading.result == ScrewdriverContract.NONE) {
-      var sample = withInput(input(0.3 + i * 0.01), null, null, null, null, 0.2);
-      model.step(sample);
+    for (i in 0...2000) {
+      if (model.reading.result == ScrewdriverContract.NONE) {
+        var sample = withInput(input(0.3 + i * 0.01), null, null, null, null, 0.2);
+        model.step(sample);
+      }
     }
     return model;
   }
@@ -90,8 +92,10 @@ class ScrewRetighteningTests {
     var resting = finalPass.step(idle);
     check(resting.result == ScrewdriverContract.NONE && resting.torqueNm == 2.14 && resting.speed == 0,
       "Released preload remains intact until measured recontact and start");
-    for (i in 0...100) if (finalPass.reading.result == ScrewdriverContract.NONE) {
-      finalPass.step(input(original + i * 0.01));
+    for (i in 0...100) {
+      if (finalPass.reading.result == ScrewdriverContract.NONE) {
+        finalPass.step(input(original + i * 0.01));
+      }
     }
     check(finalPass.reading.result == ScrewdriverContract.OK && Math.abs(finalPass.reading.torqueNm - 9.9) < 1e-9
       && Math.abs(finalPass.reading.angle - original - 0.4) < 1e-9 && Math.abs(finalPass.advanceMm - 1.8) < 1e-9,
@@ -110,8 +114,10 @@ class ScrewRetighteningTests {
     var window = withSettings(ScrewdriverProcessTests.program().settings, null, 0.55);
     var outside = snug().retighten(new TighteningProgram(window), ScrewdriverProcessTests.joint());
     var from = outside.reading.angle;
-    for (i in 0...100) if (outside.reading.result == ScrewdriverContract.NONE) {
-      outside.step(input(from + i * 0.01));
+    for (i in 0...100) {
+      if (outside.reading.result == ScrewdriverContract.NONE) {
+        outside.step(input(from + i * 0.01));
+      }
     }
     check(outside.reading.result == ScrewdriverContract.ANGLE_OUT_OF_WINDOW,
       "Final checks its qualified window from original snug, not from recontact");

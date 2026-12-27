@@ -74,11 +74,13 @@ class Actuator {
     set(value) {
       var current = drive;
       if (value > 0.0) {
-        if (!(current is StepperDrive) || current.fullStepsPerRevolution != value) drive = current != null
-          && (current is StepperDrive) ? new StepperDrive(value,
-          current.rotorInertia,
-          current.holdingTorque,
-          current.curve) : StepperDrive.stepsOnly(value);
+        if (!(current is StepperDrive) || current.fullStepsPerRevolution != value) {
+          drive = (current != null
+            && (current is StepperDrive)) ? new StepperDrive(value,
+            current.rotorInertia,
+            current.holdingTorque,
+            current.curve) : StepperDrive.stepsOnly(value);
+        }
       } else if (current != null && (current is StepperDrive)) drive = null;
       return value;
     }
@@ -99,8 +101,10 @@ class Actuator {
   public function planningRate():Null<Float> {
     var current = drive, rate = maxRate;
     if (processVelocity != null || (current != null && current.cylinder() != null)) return null;
-    if (current != null && (current is ServoDrive)) rate = rate == null ? current.maxSpeed() : Math.min(rate,
-      current.maxSpeed());
+    if (current != null && (current is ServoDrive)) {
+      rate = rate == null ? current.maxSpeed() : Math.min(rate,
+        current.maxSpeed());
+    }
     var setting = microsteps, inputRate = maxStepRate;
     if (fullStepsPerRevolution > 0 && setting != null && inputRate != null) {
       var ceiling = inputRate * 2 * Math.PI / (fullStepsPerRevolution * setting);
@@ -128,9 +132,11 @@ class Actuator {
     if (input == null || setting == null || fullStepsPerRevolution <= 0) return "";
     var ceiling = input * 2 * Math.PI / (fullStepsPerRevolution * setting);
     var current = drive, motorRate = maxRate;
-    if (current != null && (current is ServoDrive)) motorRate = motorRate == null
-      ? current.maxSpeed() : Math.min(motorRate,
-      current.maxSpeed());
+    if (current != null && (current is ServoDrive)) {
+      motorRate = motorRate == null
+        ? current.maxSpeed() : Math.min(motorRate,
+        current.maxSpeed());
+    }
     return motorRate == null || ceiling <= motorRate ? "driver step input" : "";
   }
 
@@ -138,20 +144,25 @@ class Actuator {
   public function torqueCurve():TorqueSpeedCurve {
     var current = drive;
     if (current != null
-      && (!(current is StepperDrive) || current.hasTorqueData())) return current.curve;
+      && (!(current is StepperDrive) || current.hasTorqueData())) {
+      return current.curve;
+    }
     return TorqueSpeedCurve.flat(requireEffort(), requireRate());
   }
 
   public function new(id:String, maxEffort:Null<Float>, maxRate:Null<Float>, transmission:Transmission) {
     if (id == null || id.trim() == "") throw "Actuator ID must be non-empty";
     if ((maxEffort != null && (!Math.isFinite(maxEffort) || maxEffort < 0.0)) || (maxRate != null
-      && (!Math.isFinite(maxRate) || maxRate < 0.0))) throw "Actuator limits must be finite and non-negative";
+      && (!Math.isFinite(maxRate) || maxRate < 0.0))) {
+      throw "Actuator limits must be finite and non-negative";
+    }
     if (transmission == null) throw "Actuator transmission is required";
     switch transmission {
       case SimpleTransmission(jointId, ratio, offset):
         if (jointId == null || jointId.trim() == "" || !Math.isFinite(ratio) || ratio == 0.0
-          || !Math.isFinite(offset))
+          || !Math.isFinite(offset)) {
           throw "Simple transmission needs a joint ID, nonzero finite ratio and finite offset";
+        }
     }
     this.id = id;
     this.maxEffort = maxEffort;

@@ -14,10 +14,10 @@ class ProjectGeometryTool implements SketchTool {
   final faces:Null<ProjectionFaces>;
   public private(set) var hovered:Int = -1;
   public private(set) var message:String;
-  final accept:Int->SketchActionResult;
+  final accept:(Int) -> SketchActionResult;
   final hint:String;
 
-  public function new(label:String, edges:Array<Array<Vector>>, accept:Int->SketchActionResult,
+  public function new(label:String, edges:Array<Array<Vector>>, accept:(Int) -> SketchActionResult,
       ?faces:ProjectionFaces) {
     this.faces = faces;
     this.edges = edges;
@@ -26,7 +26,7 @@ class ProjectGeometryTool implements SketchTool {
     message = hint;
   }
 
-  public function pick(x:Float, y:Float, project:Vector->Null<PerspectiveScreenPoint>):Bool {
+  public function pick(x:Float, y:Float, project:(Vector) -> Null<PerspectiveScreenPoint>):Bool {
     if (faces != null) {
       final hit = faces.pick(x, y, project);
       if (hovered == hit) return false;
@@ -36,7 +36,7 @@ class ProjectGeometryTool implements SketchTool {
     }
     var best = 8.0 * 8.0;
     var hit = -1;
-    var depth = 1e30;
+    var depth = Math.POSITIVE_INFINITY;
     for (i in 0...edges.length) {
       var last:Null<PerspectiveScreenPoint> = null;
       for (point in edges[i]) {

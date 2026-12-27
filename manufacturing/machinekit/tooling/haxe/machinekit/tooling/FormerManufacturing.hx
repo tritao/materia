@@ -15,8 +15,8 @@ import materia.tooling.casting.MoldRegions;
  */
 class FormerManufacturing {
   /** A work frame is selected from the two board faces by exact accessibility,
-	 * not by sampled tool poses. Every zero-draft band is proved to be a prism.
-	 */
+   * not by sampled tool poses. Every zero-draft band is proved to be a prism.
+   */
   public static function machining(id:String,
       region:CastingRegion,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame,
@@ -29,7 +29,9 @@ class FormerManufacturing {
     var cutter = FormerConstruction.cutter(recipe.former, draftDegrees, id);
     var rough = FormerConstruction.cutter(recipe.former, 0, id);
     if (cutter == null
-      || rough == null) throw "No declared former cutter for " + id + " / " + draftDegrees + " degrees";
+      || rough == null) {
+      throw "No declared former cutter for " + id + " / " + draftDegrees + " degrees";
+    }
     var work = MoldRegions.moved(region, F.inverse(pose));
     var bands:Array<CastingSectionBand>;
     if (draftDegrees > 0) {
@@ -67,7 +69,9 @@ class FormerManufacturing {
     for (band in bands) {
       var footprint = MoldRegions.section(band.contours, F.identity(), 1);
       if (previous != null && kernel.moments(Difference(previous,
-        [footprint])).volumeMm3 > 1e-6) throw "Upper material blocks the cutter shaft at " + band.topMm + " mm";
+        [footprint])).volumeMm3 > 1e-6) {
+        throw "Upper material blocks the cutter shaft at " + band.topMm + " mm";
+      }
       previous = footprint;
     }
     return bands;
@@ -198,11 +202,13 @@ class FormerManufacturing {
           sealingRegions: [],
           build: PanelBox(sheet, panels, body)
         };
-        if (castingEnvelope != null && former.volume.profiles.length > 0) attachments(former,
-          result,
-          bodyRegion,
-          bodyBounds,
-          recipe);
+        if (castingEnvelope != null && former.volume.profiles.length > 0) {
+          attachments(former,
+            result,
+            bodyRegion,
+            bodyBounds,
+            recipe);
+        }
         boxEvidence(former, result, recipe.minimumLigament, resin);
         return result;
       } catch (error:Exception) reasons.push('$error');
@@ -256,7 +262,9 @@ class FormerManufacturing {
       var profile = former.volume.profiles[index];
       var normal = F.transformVector(F.compose(F.inverse(frame), profile.pose), 0, 0, 1);
       if (Math.abs(Math.abs(normal.z) - 1)
-        > 1e-7) throw "Former sheet attachment is transverse to withdrawal: " + former.volume.id;
+        > 1e-7) {
+        throw "Former sheet attachment is transverse to withdrawal: " + former.volume.id;
+      }
       var region:CastingRegion = Intersection([source, MoldRegions.profile(profile)]);
       profiles.push(region);
       var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
@@ -282,20 +290,22 @@ class FormerManufacturing {
     var outer = materia.tooling.panel.PanelContours.outside(member.panel);
     var body:CastingRegion = Placed({solid: Prism(outer, t), pose: member.pose});
     var cuts:Array<CastingRegion> = [];
-    for (operation in member.panel.operations) if (operation.kind != OutsideProfile) {
-      var z = operation.through
-        || operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ ? 0 : t - operation.depth;
-      cuts.push(Placed({
-        solid: Prism(operation.contour, operation.depth),
-        pose: F.compose(member.pose, F.translation(0, 0, z))
-      }));
+    for (operation in member.panel.operations) {
+      if (operation.kind != OutsideProfile) {
+        var z = (operation.through
+          || operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ) ? 0 : t - operation.depth;
+        cuts.push(Placed({
+          solid: Prism(operation.contour, operation.depth),
+          pose: F.compose(member.pose, F.translation(0, 0, z))
+        }));
+      }
     }
     return Difference(body, cuts);
   }
 
   /** Exact reconstruction includes the open air volume and only the declared
-	 * rabbet gaps as seal material. It cannot excuse an arbitrary missing board.
-	 */
+   * rabbet gaps as seal material. It cannot excuse an arbitrary missing board.
+   */
   public static function boxEvidence(former:MoldFormer,
       construction:FormerConstructionPlan,
       minimumWall:Float,
@@ -328,14 +338,18 @@ class FormerManufacturing {
       .concat([for (attachment in construction.attachments) attachment.region]));
     var boards:CastingRegion = Intersection([envelope, boardUnion]);
     var rebateCuts:Array<CastingRegion> = [];
-    for (member in selected.panels.members) for (operation in member.panel.operations) if (operation.kind
-      == materia.tooling.panel.PanelPlan.PanelOperationKind.Rebate) {
-      var z = operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ
-        ? 0 : member.panel.stock.measuredThickness - operation.depth;
-      rebateCuts.push(Placed({
-        solid: Prism(operation.contour, operation.depth),
-        pose: F.compose(member.pose, F.translation(0, 0, z))
-      }));
+    for (member in selected.panels.members) {
+      for (operation in member.panel.operations) {
+        if (operation.kind
+          == materia.tooling.panel.PanelPlan.PanelOperationKind.Rebate) {
+          var z = operation.side == materia.tooling.ToolingEnums.MachiningSide.NegativeZ
+            ? 0 : member.panel.stock.measuredThickness - operation.depth;
+          rebateCuts.push(Placed({
+            solid: Prism(operation.contour, operation.depth),
+            pose: F.compose(member.pose, F.translation(0, 0, z))
+          }));
+        }
+      }
     }
     var seals:CastingRegion = Intersection([
       envelope,
@@ -357,8 +371,10 @@ class FormerManufacturing {
         > 1 - 1e-7 && Math.abs(bounds.get_min().get_z()) < 1e-6 && Math.abs(bounds.get_max().get_z()) < 1e-6;
       if (!opening) minimum = Math.min(minimum, face.shape.distance(localAir.shape));
     }
-    if (minimum < minimumWall - 1e-7) throw "Former interior leaves only "
-      + minimum + " mm to a closed face; requires " + minimumWall + " mm";
+    if (minimum < minimumWall - 1e-7) {
+      throw "Former interior leaves only "
+        + minimum + " mm to a closed face; requires " + minimumWall + " mm";
+    }
     var rebuilt = scope.own(machinekit.structural.CastingRegionCad.part(Union([boards, interior, seals])));
     var missing = scope.own(original.subtract(rebuilt)), excess = scope.own(rebuilt.subtract(original));
     var difference = missing.volume() + excess.volume();
@@ -367,9 +383,9 @@ class FormerManufacturing {
   }
 
   /** Actual board pieces are clipped to the finished envelope, preserving its
- * sealing neck, flanges and insert clearances. The remainder must be explained
- * by the declared interior and the existing rabbet sealing gaps.
- */
+   * sealing neck, flanges and insert clearances. The remainder must be explained
+   * by the declared interior and the existing rabbet sealing gaps.
+   */
   public static function panelTargets(former:MoldFormer, construction:FormerConstructionPlan):Array<{
     id:String,
     pose:materia.assembly.AssemblyRecord.AssemblyFrame,

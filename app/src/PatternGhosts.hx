@@ -45,12 +45,16 @@ class PatternGhosts {
     for (box in boxes) {
       final path = new PathBuilder();
       var empty = true;
-      for (from in 0...8) for (bit in [1, 2, 4]) if ((from & bit) == 0) {
-        final a = point(box[from]), b = point(box[from | bit]);
-        if (a == null || b == null) continue;
-        path.moveTo(a.x, a.y);
-        path.lineTo(b.x, b.y);
-        empty = false;
+      for (from in 0...8) {
+        for (bit in [1, 2, 4]) {
+          if ((from & bit) == 0) {
+            final a = point(box[from]), b = point(box[from | bit]);
+            if (a == null || b == null) continue;
+            path.moveTo(a.x, a.y);
+            path.lineTo(b.x, b.y);
+            empty = false;
+          }
+        }
       }
       if (!empty) canvas.strokeTransient(path.build(), color, 2);
     }

@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import spatialkit.Pose2;
 
 /**
@@ -14,10 +12,12 @@ class Obstacle {
   public final radiusMeters:Float;
   public final halfLengthMeters:Float;
 
-  public function new(detection:Detection, radiusMeters:Float, ?halfLengthMeters:Float = 0.0) {
+  public function new(detection:Detection, radiusMeters:Float, halfLengthMeters:Float = 0.0) {
     if (detection == null
       || !Math.isFinite(radiusMeters) || radiusMeters <= 0.0 || !Math.isFinite(halfLengthMeters) || halfLengthMeters
-      < 0.0) throw "Obstacle requires a detection, a positive finite radius, and a nonnegative half length";
+      < 0.0) {
+      throw "Obstacle requires a detection, a positive finite radius, and a nonnegative half length";
+    }
     this.detection = detection;
     this.radiusMeters = radiusMeters;
     this.halfLengthMeters = halfLengthMeters;

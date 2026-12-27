@@ -53,8 +53,8 @@ class LinearMountNutCassette extends MachineComponent {
         if (rows == null) throw "Nut cassette needs actual element connectors";
         var coordinates = [for (entry in rows) {
           var row = entry.asObject();
-          var rx = row == null ? null : row.number("x");
-          var ry = row == null ? null : row.number("y");
+          var rx = row?.number("x");
+          var ry = row?.number("y");
           if (rx == null || ry == null) throw "Missing nut cassette coordinates";
           ComponentNumberKey.encode(rx) + "," + ComponentNumberKey.encode(ry);
         }];
@@ -79,29 +79,39 @@ class LinearMountNutCassette extends MachineComponent {
     if (!Patterns.compile("^[0-9a-f]{64}$").isMatch(sourceFingerprint))
       throw "Nut cassette needs its mounted-element source identity";
     if (!Math.isFinite(length) || !Math.isFinite(width)
-      || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
+      || length <= 0 || width < washer.outerDiameter + 4) {
+      throw "Nut cassette stock does not enclose its hardware";
+    }
     stations = [];
     var raw = JsonText.parse(v.token("stations"), "nut cassette stations").asList(),
       seen:Map<String, Bool> = [];
     if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
     for (entry in raw) {
       var row = entry.asObject();
-      var id = row == null ? null : row.string("connector");
+      var id = row?.string("connector");
       if (id == null || id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
       seen.set(id, true);
-      var x = row == null ? null : row.number("x");
-      var y = row == null ? null : row.number("y");
+      var x = row?.number("x");
+      var y = row?.number("y");
       if (x == null || y == null) throw "Missing nut cassette coordinates";
       var r = washer.outerDiameter / 2 + 0.25;
       if (!Math.isFinite(x) || !Math.isFinite(y) || Math.abs(x) + r + 2 > width / 2 || Math.abs(y) + r + (compact
-        ? 2 : 14) > length / 2) throw "Nut cassette pocket breaks its stock/end fastener allowance: " + id;
-      for (previous in stations) if (Math.sqrt(Math.pow(x - previous.x,
-        2) + Math.pow(y - previous.y, 2)) < 2 * r + 2) throw "Nut cassette pockets overlap";
+        ? 2 : 14) > length / 2) {
+        throw "Nut cassette pocket breaks its stock/end fastener allowance: " + id;
+      }
+      for (previous in stations) {
+        if (Math.sqrt(Math.pow(x - previous.x,
+          2) + Math.pow(y - previous.y, 2)) < 2 * r + 2) {
+          throw "Nut cassette pockets overlap";
+        }
+      }
       stations.push({connector: id, x: x, y: y});
     }
     if (compact && (stations.length != 2
       || Math.abs(stations[0].x) + Math.abs(stations[1].x) > 1e-9 || Math.abs(stations[0].y + stations[1].y) > 1e-9
-      || Math.abs(stations[0].y) < 18)) throw "Compact cassette requires the opposed two-bolt cleat pattern";
+      || Math.abs(stations[0].y) < 18)) {
+      throw "Compact cassette requires the opposed two-bolt cleat pattern";
+    }
     v.setToken("stations", materia.project.CanonicalJson.write(stations));
     super("LINEAR-MOUNT-NUT-CASSETTE", "Removable M6 mount nut cassette", "steel C45", false, v);
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
@@ -122,7 +132,9 @@ class LinearMountNutCassette extends MachineComponent {
     for (c in element.connectors) {
       var pose = F.compose(placement, c.frame), normal = F.transformVector(pose, 0, 1, 0);
       if (Math.abs(normal.x) + Math.abs(normal.y) > 1e-6
-        || normal.z < 1 - 1e-6) throw "Cassette requires mounted-element bolt axes normal to its top plane";
+        || normal.z < 1 - 1e-6) {
+        throw "Cassette requires mounted-element bolt axes normal to its top plane";
+      }
       rows.push({connector: c.name, x: pose.x, y: pose.y});
     }
     return new LinearMountNutCassette(new ComponentValues().setNumber("length",

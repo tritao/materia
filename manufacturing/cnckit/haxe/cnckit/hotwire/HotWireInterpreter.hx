@@ -45,7 +45,7 @@ private class WireState {
   Linear four-axis G-code. A refused line rolls back both modal state and
   operations. Feed is converted from controller distance/time to the IR's
   faster station speed; acceleration and spring checks belong to binding.
-**/
+ **/
 class HotWireInterpreter {
   public final settings:HotWireSettings;
   public private(set) var ops:Array<ToolpathOp> = [];
@@ -83,7 +83,7 @@ class HotWireInterpreter {
 
   @:noReturn function fail(block:CncBlock, message:String, ?word:CncWord):Void throw new CncDiagnostic(Error,
     "CNC_HOT_WIRE",
-    word == null ? block.span : word.span,
+    word?.span ?? block.span,
     message);
 
   function integer(block:CncBlock, word:CncWord):Int {
@@ -99,49 +99,51 @@ class HotWireInterpreter {
       if (codes.exists(name)) fail(block, 'Multiple $name codes in one block', word);
       codes.set(name, code);
     }
-    for (word in block.words) switch word.letter {
-      case "N":
-        integer(block, word);
-      case "G":
-        var code = integer(block, word);
-        switch code {
-          case 0, 1:
-            group("motion", code, word);
-          case 4:
-            group("dwell", code, word);
-          case 20, 21:
-            group("units", code, word);
-          case 90, 91:
-            group("distance", code, word);
-          case 93, 94:
-            group("feed mode", code, word);
-          case 53:
-            group("machine coordinates", code, word);
-          case 54, 55, 56, 57, 58, 59:
-            group("work coordinates", code, word);
-          case 61, 64:
-            group("path control", code, word);
-          case _:
-            fail(block, 'Unsupported hot-wire G$code', word);
-        }
-      case "M":
-        var code = integer(block, word);
-        switch code {
-          case 3, 5:
-            group("wire power", code, word);
-          case 0, 1, 2, 30:
-            group("stop", code, word);
-          case _:
-            fail(block, 'Unsupported hot-wire M$code', word);
-        }
-      case "F", "S", "P":
-        if (values.exists(word.letter)) fail(block, 'Duplicate ${word.letter} word', word);
-        values.set(word.letter, word);
-      case _:
-        var index = settings.axisIndex(word.letter);
-        if (index < 0) fail(block, 'Unsupported hot-wire axis ${word.letter}', word);
-        if (axes.exists(index)) fail(block, 'Duplicate axis or Mach3 alias ${word.letter}', word);
-        axes.set(index, word);
+    for (word in block.words) {
+      switch word.letter {
+        case "N":
+          integer(block, word);
+        case "G":
+          var code = integer(block, word);
+          switch code {
+            case 0, 1:
+              group("motion", code, word);
+            case 4:
+              group("dwell", code, word);
+            case 20, 21:
+              group("units", code, word);
+            case 90, 91:
+              group("distance", code, word);
+            case 93, 94:
+              group("feed mode", code, word);
+            case 53:
+              group("machine coordinates", code, word);
+            case 54, 55, 56, 57, 58, 59:
+              group("work coordinates", code, word);
+            case 61, 64:
+              group("path control", code, word);
+            case _:
+              fail(block, 'Unsupported hot-wire G$code', word);
+          }
+        case "M":
+          var code = integer(block, word);
+          switch code {
+            case 3, 5:
+              group("wire power", code, word);
+            case 0, 1, 2, 30:
+              group("stop", code, word);
+            case _:
+              fail(block, 'Unsupported hot-wire M$code', word);
+          }
+        case "F", "S", "P":
+          if (values.exists(word.letter)) fail(block, 'Duplicate ${word.letter} word', word);
+          values.set(word.letter, word);
+        case _:
+          var index = settings.axisIndex(word.letter);
+          if (index < 0) fail(block, 'Unsupported hot-wire axis ${word.letter}', word);
+          if (axes.exists(index)) fail(block, 'Duplicate axis or Mach3 alias ${word.letter}', word);
+          axes.set(index, word);
+      }
     }
     var unitsCode = codes.get("units");
     if (unitsCode != null) state.unit = unitsCode == 20 ? 0.0254 : 0.001;
@@ -183,8 +185,9 @@ class HotWireInterpreter {
       ops.push(Heat("wire", Power(state.on ? settings.power(state.s) : 0), false, block.span));
     if (dwell) {
       var p = values.get("P");
-      if (p == null || p.value < 0 || !Math.isFinite(p.value * settings.dwellPSeconds))
+      if (p == null || p.value < 0 || !Math.isFinite(p.value * settings.dwellPSeconds)) {
         fail(block, "G4 needs a finite nonnegative P duration");
+      }
       else {
         var seconds:Float;
         try seconds = settings.dwellSeconds(p.value) catch (error:Exception) {
@@ -196,15 +199,17 @@ class HotWireInterpreter {
     } else if (hasAxes || (motionCode != null && state.motion == 1 && state.inverse)) {
       if (state.motion < 0) fail(block, "Tower coordinates need G0 or G1");
       var next = state.q.copy(), offset = settings.workOffset(state.work);
-      for (index in axes.keys()) {
-        var word = axes.get(index);
+      for (index => entry in axes) {
+        var word = entry;
         if (word == null) continue;
         var value = word.value * state.unit;
         next[index] = state.absolute ? value + (machine ? 0 : offset[index]) : next[index] + value;
         if (!Math.isFinite(next[index])) fail(block, "Tower coordinate overflow", word);
       }
       var moved = false;
-      for (i in 0...4) if (next[i] != state.q[i]) moved = true;
+      for (i in 0...4) {
+        if (next[i] != state.q[i]) moved = true;
+      }
       var inverseF = values.get("F");
       if (state.motion == 1 && state.inverse && inverseF == null) fail(block, "G93 requires F on every feed block");
       if (state.motion == 1 && !state.inverse && !(state.feed > 0))
@@ -227,16 +232,18 @@ class HotWireInterpreter {
       state.q = next;
     }
     var stopCode = codes.get("stop");
-    if (stopCode != null) switch stopCode {
-      case 0:
-        ops.push(ProgramStop(block.span));
-      case 1:
-        ops.push(OptionalStop(block.span));
-      case _:
-        ops.push(Heat("wire", Power(0), false, block.span));
-        ops.push(End(block.span));
-        state.on = false;
-        state.ended = true;
+    if (stopCode != null) {
+      switch stopCode {
+        case 0:
+          ops.push(ProgramStop(block.span));
+        case 1:
+          ops.push(OptionalStop(block.span));
+        case _:
+          ops.push(Heat("wire", Power(0), false, block.span));
+          ops.push(End(block.span));
+          state.on = false;
+          state.ended = true;
+      }
     }
   }
 

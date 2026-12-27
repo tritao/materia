@@ -15,9 +15,13 @@ class RingGrid {
       radiusMax:Float, zMin:Float, zMax:Float, radialSpacing:Float, axialSpacing:Float) {
     if (!Math.isFinite(radiusMin) || !Math.isFinite(radiusMax)
       || radiusMin <= 0 || radiusMax <= radiusMin || !Math.isFinite(zMin) || !Math.isFinite(zMax)
-      || zMax <= zMin) throw "ring grid needs finite increasing bounds and positive inner radius";
+      || zMax <= zMin) {
+      throw "ring grid needs finite increasing bounds and positive inner radius";
+    }
     if (!Math.isFinite(radialSpacing) || !Math.isFinite(axialSpacing)
-      || radialSpacing <= 0 || axialSpacing <= 0) throw "ring spacing must be finite and positive";
+      || radialSpacing <= 0 || axialSpacing <= 0) {
+      throw "ring spacing must be finite and positive";
+    }
     var nr = Math.max(1, Math.ceil((radiusMax - radiusMin) / radialSpacing - 1e-12));
     var nz = Math.max(1, Math.ceil((zMax - zMin) / axialSpacing - 1e-12));
     if (nr * nz > 10000000 || !Math.isFinite(nr * nz)) throw "ring grid exceeds ten million circles";

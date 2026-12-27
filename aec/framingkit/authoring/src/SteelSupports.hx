@@ -35,13 +35,20 @@ class SteelSupports {
     function overlaps(x:Float, y:Float, right:Float, top:Float):Bool
       return x < w.right() && right > w.left() && y < w.top() && top > w.bottom();
     final ids:Array<String>= [];
-    for (lower in frame.building.storeys) if (lower.elevation + lower.height == level.elevation)
-      for (peer in lower.walls) if (overlaps(peer.left(), peer.bottom(), peer.right(), peer.top()))
-      ids.push("wall #" + peer.id);
-    for (beam in frame.building.beams)
+    for (lower in frame.building.storeys) {
+      if (lower.elevation + lower.height == level.elevation) {
+        for (peer in lower.walls) {
+          if (overlaps(peer.left(), peer.bottom(), peer.right(), peer.top()))
+            ids.push("wall #" + peer.id);
+        }
+      }
+    }
+    for (beam in frame.building.beams) {
       if (frame.building.storeys.exists(l -> l.id == beam.spec.level && l.elevation + l.height == level.elevation)
-        && overlaps(beam.left, beam.south, beam.left + beam.sizeX(), beam.south + beam.sizeY()))
+        && overlaps(beam.left, beam.south, beam.left + beam.sizeX(), beam.south + beam.sizeY())) {
         ids.push("beam #" + beam.spec.id);
+      }
+    }
     return ids.length == 0 ? "" : ". Check connection above " + ids.join(", ");
   }
 
@@ -63,7 +70,7 @@ class SteelSupports {
       switch BaseAnchor.suggest(frame, run, reserved) {
         case Err(reason): reviews.push(new SupportReview(w.id, reason + below(frame, run)));
         case Ok(mode):
-          final key = block == null ? fresh() : block.id;
+          final key = block?.id ?? fresh();
           if (key == null) return Err('Missing wall definition for #${w.id}');
           if (block == null) inserts.push(Insert(root, AssemblyEdit.boundaryText(w, key, "")));
           fields.push({key: key, mode: mode});
@@ -96,7 +103,9 @@ class SteelSupports {
       final level = run.storey, p = run.panel;
       if (onlyPanel != "" && onlyPanel != p.id) continue;
       if (p.ceiling != null || p.floorFoundation != 0 || p.latticePattern != ""
-        || !frame.building.storeys.exists(l -> l.elevation < level.elevation)) continue;
+        || !frame.building.storeys.exists(l -> l.elevation < level.elevation)) {
+        continue;
+      }
       final attached = frame.anchors.filter(a -> a.supportId == p.id && selected.exists(a.run.wall.id));
       final proposedFloor = floorLevel != "";
       if (proposedFloor ? level.id != floorLevel : attached.length == 0 || floors.contains(p.id)) continue;
@@ -131,12 +140,16 @@ class SteelSupports {
               case Ok(next):
                 current = next;
                 for (id in ids) seats.push(id);
-                for (a in attached) if (!supportedWalls.contains(a.run.wall.id)) supportedWalls.push(a.run.wall.id);
+                for (a in attached) {
+                  if (!supportedWalls.contains(a.run.wall.id)) supportedWalls.push(a.run.wall.id);
+                }
             }
         }
       }
-      if (problem != "") reviews.push(new SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
-        'Floor #${p.id}: $problem'));
+      if (problem != "") {
+        reviews.push(new SupportReview(proposedFloor ? p.id : attached[0].run.wall.id,
+          'Floor #${p.id}: $problem'));
+      }
     }
     return Ok(current);
   }

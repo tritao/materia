@@ -8,22 +8,24 @@ class HarnessPlanningTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(work:Void->Void):Void {
+  static function refuses(work:() -> Void):Void {
     var failed = false;
     try work() catch (_:Exception) failed = true;
     check(failed, "Invalid harness plan must refuse");
   }
   public static function main():Void {
     var product = new CabinetProduct(), plan = new CabinetHarnessPlan(product), parts:Array<CabinetExchangePart> = [];
-    for (entry in product.members) if (entry.id == "backplate" || product.modules.indexOf(entry.id) >= 0
-      || entry.id.contains("-support") && !entry.id.startsWith("plate-")) {
-      var facet = CollisionHullFacet.of(entry.component);
-      if (facet == null) throw "Harness fixture lost product CAD";
-      parts.push({
-        id: "work/" + entry.id,
-        pose: CabinetToolExchange.metric(entry.target),
-        hulls: [for (hull in facet.hulls)[for (v in hull) v * 0.001]]
-      });
+    for (entry in product.members) {
+      if (entry.id == "backplate" || product.modules.contains(entry.id)
+        || (entry.id.contains("-support") && !entry.id.startsWith("plate-"))) {
+        var facet = CollisionHullFacet.of(entry.component);
+        if (facet == null) throw "Harness fixture lost product CAD";
+        parts.push({
+          id: "work/" + entry.id,
+          pose: CabinetToolExchange.metric(entry.target),
+          hulls: [for (hull in facet.hulls) [for (v in hull) v * 0.001]]
+        });
+      }
     }
     var plate = [for (part in parts) if (part.id == "work/backplate") part][0], target = plan.target(plate.pose);
     var seen:Map<String, Bool> = [];
@@ -38,10 +40,12 @@ class HarnessPlanningTests {
       check(qualification.positionErrorM < 1e-10 && qualification.angleErrorRad < 1e-7 && qualification.seconds > 4,
         "Actual product route endpoints must mate and have a positive modeled duration");
       var hulls = plan.solids(c.id);
-      for (hull in hulls) for (i in 0...(hull.length / 3).toInt()) {
-        var point = target.transformPointVec(new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]));
-        check(Math.abs(point.x) < 0.188 && Math.abs(point.y) < 0.168 && point.z < 0.120,
-          "Installed route envelope must fit the enclosure cavity and stay below the cover");
+      for (hull in hulls) {
+        for (i in 0...(hull.length / 3).toInt()) {
+          var point = target.transformPointVec(new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2]));
+          check(Math.abs(point.x) < 0.188 && Math.abs(point.y) < 0.168 && point.z < 0.120,
+            "Installed route envelope must fit the enclosure cavity and stay below the cover");
+        }
       }
       parts.push({id: "work/" + c.harness, pose: target, hulls: hulls});
       println("Qualified harness " + c.id);

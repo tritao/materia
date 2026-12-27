@@ -10,12 +10,12 @@ import robotkit.streams.ImageDetection;
   @:id(5) public var width:Float;
   @:id(6) public var height:Float;
 
-  public function new(?label:String = "",
-      ?score:Float = 0,
-      ?x:Float = 0,
-      ?y:Float = 0,
-      ?width:Float = 0,
-      ?height:Float = 0) {
+  public function new(label:String = "",
+      score:Float = 0,
+      x:Float = 0,
+      y:Float = 0,
+      width:Float = 0,
+      height:Float = 0) {
     this.label = label;
     this.score = score;
     this.x = x;

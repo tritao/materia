@@ -5,9 +5,9 @@ import motionkit.robot.SessionState;
 
 /** Recovery readiness belongs to the active motion owner, not the process device. */
 class ProcessMotionState {
-  final ready:Void->Bool;
+  final ready:() -> Bool;
 
-  public function new(ready:Void->Bool) {
+  public function new(ready:() -> Bool) {
     if (ready == null) throw "Process motion state needs a recovery readiness provider";
     this.ready = ready;
   }

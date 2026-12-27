@@ -8,14 +8,14 @@ import spatialkit.Vec2;
     (the direction the flexspline turns, opposite to the wave generator). The free range of psi is the interval where no
     point of any tooth is inside circular-spline material; its two ends are the first drive-flank contact (`drive`) and the
     first reverse-flank contact (`reverse`), and its length is the backlash.
-    **Root finding.** Each end is the root of a minimum signed clearance against psi. Points whose clearance falls as psi grows
+ **Root finding.** Each end is the root of a minimum signed clearance against psi. Points whose clearance falls as psi grows
     form the drive set (rotation closes their gap), the others the reverse set; each set's minimum clearance is monotone in psi
     over the search window, so the root is bracketed by doubling steps from psi = 0 and then bisected: no optimiser. Points
     that a rotation cannot move towards or away from the surface (contact normal nearly radial, e.g. tip land on tip land)
     are in neither set; their overlap is reported as `radialOverlap`. Points past the root circle are `rootBottoming`.
     The search window (a clearance band, mm) starts at 5 um, follows the previous angle's result, triples on a miss and is
     capped at 0.2 mm, after which an end is `unresolved`.
-    **Periodicity.** For errors that are the same for every tooth the ring state repeats, up to relabelling the teeth and a
+ **Periodicity.** For errors that are the same for every tooth the ring state repeats, up to relabelling the teeth and a
     turn by one circular-spline pitch, every `2 pi / circularTeeth` of wave-generator angle, so that span is one full period
     and is the default. Errors tied to a tooth (`OffsetFrame.Flexspline` runout) need the span given explicitly. */
 class FixedMesh {
@@ -183,14 +183,22 @@ class FixedMesh {
       report.firstContactTip = firstTip / resolved;
     }
     var pitchRadius = input.module * zc / 2;
-    if (report.rootBottoming > 1e-6) report.interference
-      .push('kappa or cam amplitude too large for this circular spline: flexspline tips reach ${report.rootBottoming} mm past its root circle');
-    if (report.radialOverlap > 1e-6) report.interference
-      .push('tooth tips overlap by ${report.radialOverlap} mm where no rotation can clear them (kappa or cam amplitude too small for this circular spline)');
-    if (resolved > 0 && report.backlashMin * pitchRadius < -(2 * spline.deviationBound + 1e-6)) report.interference
-      .push('the free rotation range is negative: ${-report.backlashMin * pitchRadius} mm at the circular-spline pitch circle of overlap at its worst');
-    if (report.unresolved > 0) report.interference
-      .push('${report.unresolved} of $thetaSamples angles have no contact angle within the search window');
+    if (report.rootBottoming > 1e-6) {
+      report.interference
+        .push('kappa or cam amplitude too large for this circular spline: flexspline tips reach ${report.rootBottoming} mm past its root circle');
+    }
+    if (report.radialOverlap > 1e-6) {
+      report.interference
+        .push('tooth tips overlap by ${report.radialOverlap} mm where no rotation can clear them (kappa or cam amplitude too small for this circular spline)');
+    }
+    if (resolved > 0 && report.backlashMin * pitchRadius < -(2 * spline.deviationBound + 1e-6)) {
+      report.interference
+        .push('the free rotation range is negative: ${-report.backlashMin * pitchRadius} mm at the circular-spline pitch circle of overlap at its worst');
+    }
+    if (report.unresolved > 0) {
+      report.interference
+        .push('${report.unresolved} of $thetaSamples angles have no contact angle within the search window');
+    }
     return report;
   }
 
@@ -250,7 +258,7 @@ class FixedMesh {
       var delta = kin.sectionAngle(t, theta);
       out.push(new ToothContact(t, regions[where[t]], best[t], delta - Math.PI * Math.round(delta / Math.PI)));
     }
-    out.sort((a, b) -> a.tooth - b.tooth);
+    out.sort((a, b) -> std.Comparison.compare(a.tooth, b.tooth));
     return out;
   }
 }
@@ -287,7 +295,9 @@ private class PointSet {
   public function clear(spline:CircularSpline, psi:Float, offset:Float, cull:Float):Bool {
     if (x.length == 0) return true;
     if (offender < x.length
-      && FixedMesh.at(spline, x[offender], y[offender], psi, side[offender]) + offset <= 0) return false;
+      && FixedMesh.at(spline, x[offender], y[offender], psi, side[offender]) + offset <= 0) {
+      return false;
+    }
     var keep:Array<Int> = [];
     for (k in 0...x.length) {
       var c = FixedMesh.at(spline, x[k], y[k], psi, side[k]) + offset;

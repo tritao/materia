@@ -9,7 +9,9 @@ class ToolLayout {
 
   public function new(bedLength:Float, stations:Array<ToolStation>) {
     if (!Math.isFinite(bedLength)
-      || !(bedLength > 0) || stations == null) throw "Tool layout needs a positive bed length and stations";
+      || !(bedLength > 0) || stations == null) {
+      throw "Tool layout needs a positive bed length and stations";
+    }
     this.bedLength = bedLength;
     installed = stations.copy();
     for (i in 0...installed.length) {
@@ -20,7 +22,9 @@ class ToolLayout {
         var other = installed[j];
         if (station.id == other.id) throw 'Duplicate tool station "${station.id}"';
         if (station.offset < other.end
-          && other.offset < station.end) throw 'Tool stations "${station.id}" and "${other.id}" overlap';
+          && other.offset < station.end) {
+          throw 'Tool stations "${station.id}" and "${other.id}" overlap';
+        }
       }
     }
   }

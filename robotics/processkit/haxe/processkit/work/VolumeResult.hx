@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 /** Cut/fill volume in cubic meters, e.g. from `HeightMap.volumeBetween`. */
 class VolumeResult {
   public final cut:Float;

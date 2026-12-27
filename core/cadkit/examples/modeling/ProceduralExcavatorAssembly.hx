@@ -6,8 +6,7 @@ import materia.assembly.AssemblyFrames;
 
 /** A posed excavator mechanism. Coordinates are millimetres in each part's CAD frame. */
 class ProceduralExcavatorAssembly {
-  static inline var DEG:Float = Math.PI / 180;
-
+  static inline final DEG:Float = Math.PI / 180;
 
   public static function buildDefinition():AssemblyDefinition return buildModel().definition("excavator");
 
@@ -16,8 +15,10 @@ class ProceduralExcavatorAssembly {
     // The three hinges are driven; the links and cylinders on their loops are dependent. Start near the
     // authored pose to choose the same linkage branch, then let the closure solver restore pin
     // coincidence and cylinder lengths.
-    for (joint in state.dependentJoints()) state.setJoint(joint,
-      state.joint(joint) + (joint.endsWith("-slide") ? 0.1 : 0.002));
+    for (joint in state.dependentJoints()) {
+      state.setJoint(joint,
+        state.joint(joint) + (joint.endsWith("-slide") ? 0.1 : 0.002));
+    }
     var result = state.solveClosures();
     if (!result.converged) throw 'Excavator closure solve failed: ${result.message} (${result.closureIds.join(", ")})';
     return state.record();
@@ -39,7 +40,9 @@ class ProceduralExcavatorAssembly {
       "StickCylinderInner",
       "BucketCylinderOuter",
       "BucketCylinderInner"
-    ]) model.add(id(name));
+    ]) {
+      model.add(id(name));
+    }
 
     point(model, "Base", "boom", -1, 85);
     point(model, "Base", "pin", -1, 85);
@@ -235,7 +238,9 @@ class ProceduralExcavatorAssembly {
   } {
     var dx = bx - ax, dz = bz - az, length = Math.sqrt(dx * dx + dz * dz);
     if (length < 1e-9 || length > firstRadius + secondRadius
-      || length < Math.abs(firstRadius - secondRadius)) throw "Bucket linkage cannot reach its two pins";
+      || length < Math.abs(firstRadius - secondRadius)) {
+      throw "Bucket linkage cannot reach its two pins";
+    }
     var ux = dx / length, uz = dz / length;
     var along = (firstRadius * firstRadius - secondRadius * secondRadius + length * length) / (2 * length);
     var height = Math.sqrt(Math.max(0, firstRadius * firstRadius - along * along));

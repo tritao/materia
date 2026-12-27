@@ -127,7 +127,9 @@ class Simulation implements std.Disposable {
       ?linkExcludes:Array<Int>,
       ?restContactGroup:Int64):RobotRuntime {
     if (position == null || position.length != 3 || rotation == null || rotation.length
-      != 4) throw "Simulation.addRobotAtPose requires a three-component position and four-component rotation";
+      != 4) {
+      throw "Simulation.addRobotAtPose requires a three-component position and four-component rotation";
+    }
     return addRobotWithPose(blueprint,
       SimulationRobotDescBuilder.makePose(position, rotation),
       virtualDevice,
@@ -161,7 +163,9 @@ class Simulation implements std.Disposable {
     if (currentSpace != null) {
       currentSpace.requireDrives(blueprint);
       if (virtualDevice
-        != null) for (actuator in virtualDevice.actuators) currentSpace.requireInterval(actuator.holdInterval());
+        != null) {
+        for (actuator in virtualDevice.actuators) currentSpace.requireInterval(actuator.holdInterval());
+      }
       currentSpace.requireStops(blueprint);
       for (shape in blueprint.linkCollisionShapes) {
         var surface = shape.shape.surface;
@@ -204,8 +208,10 @@ class Simulation implements std.Disposable {
       SimulationRobotDescBuilder.applyCouplingLaws(owner, robots.length, blueprint);
       added;
     } catch (error:Exception) {
-      if (batched) try session.endTopologyUpdate() catch (_:Exception) {
-        // `error` is what is reported.
+      if (batched) {
+        try session.endTopologyUpdate() catch (_:Exception) {
+          // `error` is what is reported.
+        }
       }
       throw error;
     }
@@ -238,7 +244,7 @@ class Simulation implements std.Disposable {
   /** Contacts for a runtime attached to this simulation. */
   public function ownsRobot(runtime:RobotRuntime):Bool {
     ensureLive();
-    return runtime != null && robots.indexOf(runtime) >= 0;
+    return runtime != null && robots.contains(runtime);
   }
 
   /** MuJoCo provides solved contact wrenches; the deterministic backend does not model them. */
@@ -246,7 +252,7 @@ class Simulation implements std.Disposable {
 
   public function robotContacts(runtime:RobotRuntime):Array<RobotContact> {
     ensureLive();
-    if (runtime == null || robots.indexOf(runtime) < 0) throw "Runtime does not belong to this simulation";
+    if (runtime == null || !robots.contains(runtime)) throw "Runtime does not belong to this simulation";
     return SimulationAttachments.robotContacts(owner, runtime);
   }
 
@@ -263,9 +269,11 @@ class Simulation implements std.Disposable {
   }
 
   public function removeStepObserver(id:Int):Void {
-    for (index in 0...stepObservers.length) if (stepObservers[index].id == id) {
-      stepObservers.splice(index, 1);
-      return;
+    for (index in 0...stepObservers.length) {
+      if (stepObservers[index].id == id) {
+        stepObservers.splice(index, 1);
+        return;
+      }
     }
   }
 
@@ -273,7 +281,9 @@ class Simulation implements std.Disposable {
     sourceTimeNs = Int64.add(sourceTimeNs, fixedTimestepNs);
     for (entry in stepObservers.copy()) {
       var registered = false;
-      for (current in stepObservers) if (current.id == entry.id) registered = true;
+      for (current in stepObservers) {
+        if (current.id == entry.id) registered = true;
+      }
       if (registered) entry.observer.afterSimulationStep(sourceTimeNs);
     }
   }
@@ -346,7 +356,7 @@ class Simulation implements std.Disposable {
     }
     robots[robotIndex].afterNativeReset();
     var switches = switchObservers.get(robotIndex);
-    if (switches != null) switches.reset();
+    switches?.reset();
   }
 
   /** Configure a stopped cold/reset robot's physical power-up pose and unknown counter origin. */
@@ -364,7 +374,9 @@ class Simulation implements std.Disposable {
   public function setPowerUpSides(robotIndex:Int, offsets:Array<Float>, drives:Array<Int>):Void {
     ensureLive();
     if (offsets == null || drives == null
-      || drives.length == 0) throw "Side startup placement requires offsets and explicit motor followers";
+      || drives.length == 0) {
+      throw "Side startup placement requires offsets and explicit motor followers";
+    }
     compileOpenBatch();
     check(RobotKitSimKit.rk_simulation_set_power_up_sides(owner.borrow(), robotIndex, offsets, drives),
       "simulation.setPowerUpSides");
@@ -535,7 +547,9 @@ class Simulation implements std.Disposable {
       follower:nativekit.sim.SimObject):nksim_joint {
     ensureLive();
     if (follower == null
-      || follower.motion != MotionType.Dynamic) throw "Fixed object follower needs a dynamic session object";
+      || follower.motion != MotionType.Dynamic) {
+      throw "Fixed object follower needs a dynamic session object";
+    }
     var result = RobotKitSimKit.rk_simulation_create_object_fixed_follower(owner.borrow(), robotIndex,
       parentLinkIndex, session.objectBody(follower));
     check(result.status, "simulation.createObjectFixedFollower");
@@ -546,7 +560,9 @@ class Simulation implements std.Disposable {
       child:nativekit.sim.SimObject):nativekit.sim.SimFixedJoint {
     ensureLive();
     if (parent == null || child == null
-      || child.motion != MotionType.Dynamic) throw "Measured object fastening needs a parent and dynamic child";
+      || child.motion != MotionType.Dynamic) {
+      throw "Measured object fastening needs a parent and dynamic child";
+    }
     return session.createMeasuredFixedJoint(parent, child);
   }
 

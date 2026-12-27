@@ -57,11 +57,15 @@ class PickingStationPreview {
       PartRecordings.evaluate(b -> b.boxBetween(0, stock.width, 0, stock.height, 0, stock.thickness)),
       stock.materialId));
     for (placement in plan.placements) addPlacement(parts, placement, stock.thickness, stock.materialId);
-    for (region in validation.regions) if (region.retained) parts.push(AssemblyPreview.part("remnant-" + region.id,
-      'Reusable remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)} mm',
-      PartRecordings.evaluate(b -> b.boxBetween(region.xMm, region.xMm + region.widthMm,
-      region.yMm, region.yMm + region.heightMm, stock.thickness + 1, stock.thickness + 3)),
-      stock.materialId));
+    for (region in validation.regions) {
+      if (region.retained) {
+        parts.push(AssemblyPreview.part("remnant-" + region.id,
+          'Reusable remnant ${region.id} · ${fmt(region.widthMm)} × ${fmt(region.heightMm)} mm',
+          PartRecordings.evaluate(b -> b.boxBetween(region.xMm, region.xMm + region.widthMm,
+          region.yMm, region.yMm + region.heightMm, stock.thickness + 1, stock.thickness + 3)),
+          stock.materialId));
+      }
+    }
 
     var rowY = stock.height + 100, rowX = 20.0;
     for (item in requirements) {
@@ -95,7 +99,9 @@ class PickingStationPreview {
 function main():Void {
   var station = SceneArtifact.decode(PickingStationPreview.station());
   if (station.parts.length < 6
-    || station.assemblyDefinition == null) throw "Picking-station preview is missing rack, bins, or bench assembly";
+    || station.assemblyDefinition == null) {
+    throw "Picking-station preview is missing rack, bins, or bench assembly";
+  }
   var layout = SceneArtifact.decode(PickingStationPreview.layout());
   if (layout.parts.length < 5) throw "Picking-station cut layout is missing sheet parts";
   println('Generated ${station.parts.length} station definitions and ${layout.parts.length} manufacturing preview parts');

@@ -26,17 +26,19 @@ class PoseFusionLocalization implements Localization {
 
   public function new(odometry:Localization,
       frames:FrameTree2,
-      ?referenceFrame:String = "map",
-      ?bodyFrame:String = "base",
+      referenceFrame:String = "map",
+      bodyFrame:String = "base",
       ?options:PoseFusionOptions) {
     if (odometry == null || frames == null
       || referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
-      || referenceFrame == bodyFrame) throw "Pose fusion requires odometry, a frame tree, and distinct frame IDs";
+      || referenceFrame == bodyFrame) {
+      throw "Pose fusion requires odometry, a frame tree, and distinct frame IDs";
+    }
     this.odometry = odometry;
     this.frames = frames;
     this.referenceFrame = referenceFrame;
     this.bodyFrame = bodyFrame;
-    this.options = options == null ? new PoseFusionOptions() : options;
+    this.options = options ?? new PoseFusionOptions();
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
@@ -50,11 +52,15 @@ class PoseFusionLocalization implements Localization {
   /** Fuses an external pose observation after transforming both frames explicitly. */
   public function fuse(observation:LocalizationState):LocalizationState {
     if (observation == null || observation.quality
-      == LocalizationQuality.Invalid) throw "Pose fusion requires a valid external localization observation";
+      == LocalizationQuality.Invalid) {
+      throw "Pose fusion requires a valid external localization observation";
+    }
     var odom = latestOdometry;
     if (odom == null) throw "Pose fusion requires an odometry update before an external observation";
     if (odom.bodyFrame
-      != bodyFrame) throw 'Odometry body frame "${odom.bodyFrame}" does not match fusion body frame "$bodyFrame"';
+      != bodyFrame) {
+      throw 'Odometry body frame "${odom.bodyFrame}" does not match fusion body frame "$bodyFrame"';
+    }
 
     ageCorrectionCovariance(odom);
     // Receive timestamps are comparable only when they share a local clock.
@@ -65,7 +71,9 @@ class PoseFusionLocalization implements Localization {
     var previousOrder = sourceOrders.get(observation.sourceClockId);
     if (previousOrder != null && (Int64.compare(observation.sequence, previousOrder.sequence) <= 0
       || Int64.compare(observation.sourceTimestampNs,
-      previousOrder.timestampNs) < 0)) return publish(odom);
+      previousOrder.timestampNs) < 0)) {
+      return publish(odom);
+    }
 
     var referenceFromObservation = observation.referenceFrame == referenceFrame
       ? new Pose2() : frames.lookup(referenceFrame,
@@ -142,7 +150,7 @@ class PoseFusionLocalization implements Localization {
     lastAbsoluteReceivedTimestampNs = null;
     lastAbsoluteReceivedClockId = "";
     appliedStaleSeconds = 0.0;
-    for (sourceClock in sourceOrders.keys()) sourceOrders.remove(sourceClock);
+    sourceOrders.clear();
   }
 
   function ensureReferenceFromOdometry(odometryReference:String):Void {
@@ -161,13 +169,13 @@ class PoseFusionLocalization implements Localization {
   function publish(odom:LocalizationState):LocalizationState {
     ageCorrectionCovariance(odom);
     var correction:Null<Pose2> = referenceFromOdometry;
-    var pose = correction == null ? new Pose2() : correction.compose(odom.pose);
+    var pose = correction?.compose(odom.pose) ?? new Pose2();
     var quality = switch odom.quality {
       case Invalid:
         Invalid;
       case _:
-        hasAbsoluteObservation && absoluteQuality == LocalizationQuality.Good
-          && isAbsoluteFresh(odom) ? Good : (correction == null ? Invalid : Degraded);
+        (hasAbsoluteObservation && absoluteQuality == LocalizationQuality.Good
+          && isAbsoluteFresh(odom)) ? Good : (correction == null ? Invalid : Degraded);
     };
     var covariance = new PoseCovariance2(odom.covariance.xx + correctionCovariance.xx,
       odom.covariance.xy + correctionCovariance.xy,
@@ -191,7 +199,9 @@ class PoseFusionLocalization implements Localization {
   function ageCorrectionCovariance(odom:LocalizationState):Void {
     var lastReceived = lastAbsoluteReceivedTimestampNs;
     if (!hasAbsoluteObservation
-      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return;
+      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) {
+      return;
+    }
     var age = elapsedSeconds(odom.receivedTimestampNs, lastReceived);
     var staleSeconds = Math.max(0.0, age - options.absoluteTimeoutSeconds);
     var newlyStaleSeconds = Math.max(0.0, staleSeconds - appliedStaleSeconds);
@@ -210,7 +220,9 @@ class PoseFusionLocalization implements Localization {
   function isAbsoluteFresh(odom:LocalizationState):Bool {
     var lastReceived = lastAbsoluteReceivedTimestampNs;
     if (!hasAbsoluteObservation
-      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return false;
+      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) {
+      return false;
+    }
     return elapsedSeconds(odom.receivedTimestampNs, lastReceived) <= options.absoluteTimeoutSeconds;
   }
 

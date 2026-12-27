@@ -6,9 +6,9 @@ import cadkit.sketch.SketchRegion;
 import std.collections.ReadonlyArray;
 
 /**
-	the regions a sketch's curves enclose, found natively and named by the
-	entities that bound them; faces built from chosen regions; and the default of what an even-odd fill would take.
-*/
+  the regions a sketch's curves enclose, found natively and named by the
+  entities that bound them; faces built from chosen regions; and the default of what an even-odd fill would take.
+ */
 class SketchRegionsSmoke {
   public static function run():Void {
     squares();

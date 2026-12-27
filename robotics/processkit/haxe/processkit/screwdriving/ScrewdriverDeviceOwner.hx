@@ -18,9 +18,9 @@ private enum ScrewdriverRequest {
     A stop discards pending drive requests. Faults require a new owner, never replay. */
 class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements ScrewdriverAcquisitionSource implements std.Disposable {
   final device:PolledScrewdriverDevice;
-  final clock:Void->Float;
+  final clock:() -> Float;
   final period:Float;
-  final publish:Null<ScrewdriverAcquisition->Void>;
+  final publish:Null<(ScrewdriverAcquisition) -> Void>;
   final mutex = new Mutex();
   final ended = new Semaphore();
   final requests:Array<ScrewdriverRequest> = [];
@@ -34,11 +34,13 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   var failure:Null<String> = null;
 
   public function new(device:PolledScrewdriverDevice,
-      clock:Void->Float,
+      clock:() -> Float,
       period:Float = 0.005,
-      publish:Null<ScrewdriverAcquisition->Void> = null) {
+      publish:Null<(ScrewdriverAcquisition) -> Void> = null) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0
-      || period > 0.05) throw "Screwdriver owner needs a device, monotonic clock and bounded polling period";
+      || period > 0.05) {
+      throw "Screwdriver owner needs a device, monotonic clock and bounded polling period";
+    }
     this.device = device;
     this.clock = clock;
     this.period = period;
@@ -76,7 +78,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   }
   function enqueue(request:ScrewdriverRequest, active:Bool):Void {
     mutex.acquire();
-    if (closed || closing || failure != null || active && !available || requests.length >= 64) {
+    if (closed || closing || failure != null || (active && !available) || requests.length >= 64) {
       mutex.release();
       throw "Screwdriver owner cannot accept this output request";
     }
@@ -143,15 +145,17 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
           var output = device.outputs();
           while (requests.length > 0) {
             var request = requests.shift();
-            if (request != null) switch request {
-              case Program(slot):
-                output.selectProgram(slot);
-              case Start(on):
-                output.start(on);
-              case Reverse(on):
-                output.reverse(on);
-              case Vacuum(on):
-                output.vacuum(on);
+            if (request != null) {
+              switch request {
+                case Program(slot):
+                  output.selectProgram(slot);
+                case Start(on):
+                  output.start(on);
+                case Reverse(on):
+                  output.reverse(on);
+                case Vacuum(on):
+                  output.vacuum(on);
+              }
             }
           }
           device.poll(now);

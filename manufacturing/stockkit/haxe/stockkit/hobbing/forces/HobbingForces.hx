@@ -26,7 +26,7 @@ class HobbingForces implements std.Disposable {
   final stock:RingStock;
   final previous:RingStock;
   var disposed = false;
-  var lastStart = -1e300;
+  var lastStart = Math.NEGATIVE_INFINITY;
   final active:Array<HobbingForceSample> = [];
   public private(set) var maxGashTangential:Float = 0;
   public private(set) var peakActiveWindows:Int = 0;
@@ -37,14 +37,18 @@ class HobbingForces implements std.Disposable {
       pressureAngle:Float,
       edgeWidth:Float,
       ?material:KienzleMaterial) {
-    for (v in [workRadius, pressureAngle, edgeWidth]) if (!Math.isFinite(v)) throw "invalid force setup";
+    for (v in [workRadius, pressureAngle, edgeWidth]) {
+      if (!Math.isFinite(v)) throw "invalid force setup";
+    }
     if (workRadius <= 0
-      || pressureAngle < 0 || pressureAngle >= Math.PI / 2 || edgeWidth <= 0) throw "invalid force setup";
+      || pressureAngle < 0 || pressureAngle >= Math.PI / 2 || edgeWidth <= 0) {
+      throw "invalid force setup";
+    }
     this.stock = stock;
     this.workRadius = workRadius;
     this.pressureAngle = pressureAngle;
     this.edgeWidth = edgeWidth;
-    this.material = material == null ? KienzleMaterial.referenceSteel() : material;
+    this.material = material ?? KienzleMaterial.referenceSteel();
     previous = RingStock.annulus(stock.grid);
     save();
   }

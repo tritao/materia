@@ -27,10 +27,10 @@ import std.json.JsonValue;
  * Inputs are explicitly millimetres; other units require conversion before this boundary.
  */
 class ToolingCodec {
-  public static inline var FORMAT = "materia.casting-tooling";
-  public static inline var VERSION = 28;
-  public static inline var MAX_RECORDS = 512;
-  public static inline var MAX_TEXT_BYTES = 2097152;
+  public static inline final FORMAT = "materia.casting-tooling";
+  public static inline final VERSION = 28;
+  public static inline final MAX_RECORDS = 512;
+  public static inline final MAX_TEXT_BYTES = 2097152;
 
   public static function encode(document:ToolingDocument):String {
     var text = canonical({format: FORMAT, version: VERSION, document: documentRecord(copy(document))}) + "\n";
@@ -44,7 +44,9 @@ class ToolingCodec {
     if (raw == null) throw "Expected tooling object: tooling";
     object(raw, ["format", "version", "document"], "tooling");
     if (string(raw,
-      "format") != FORMAT || integer(raw, "version") != VERSION) throw "Unsupported tooling format or version";
+      "format") != FORMAT || integer(raw, "version") != VERSION) {
+      throw "Unsupported tooling format or version";
+    }
     return readDocument(requireObj(raw, "document", "tooling"));
   }
 
@@ -61,7 +63,9 @@ class ToolingCodec {
     if (raw == null) throw "Expected tooling object: tooling source";
     object(raw, ["format", "version", "input"], "tooling source");
     if (string(raw, "format") != FORMAT + "-source" || integer(raw,
-      "version") != VERSION) throw "Unsupported tooling source format or version";
+      "version") != VERSION) {
+      throw "Unsupported tooling source format or version";
+    }
     return readInput(requireObj(raw, "input", "tooling source"));
   }
 
@@ -170,8 +174,7 @@ class ToolingCodec {
     var inserts:Array<CastingToolingInsert> = [for (i in array(raw, "inserts"))
       readInsert(CastingRecordCodec.requireObject(i, "insert"))];
     var liftingRaw = CastingRecordCodec.jsonField(raw, "liftingPoints");
-    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(liftingRaw == null
-      ? JsonValue.Null : liftingRaw);
+    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(liftingRaw ?? JsonValue.Null);
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(lifting, [for (insert in inserts) {
       id: insert.id, role: insert.role, spec: {
         body: insert.body,
@@ -187,9 +190,11 @@ class ToolingCodec {
       var insert = readInsert(requireObj(row, "insert", "post-cure insert"));
       var bondRaw = CastingRecordCodec.jsonField(row, "bond");
       var bond = materia.casting.PostCureBond.PostCureBonds
-        .snapshot(JsonValue.List([bondRaw == null ? JsonValue.Null : bondRaw]))[0];
-      if (bond.insertId != insert.id || inserts.filter(other -> other.id
-        == insert.id).length > 0) throw "Post-cure insert identity conflicts with the source: " + insert.id;
+        .snapshot(JsonValue.List([bondRaw ?? JsonValue.Null]))[0];
+      if (bond.insertId != insert.id || inserts.any(other -> other.id
+        == insert.id)) {
+        throw "Post-cure insert identity conflicts with the source: " + insert.id;
+      }
       {
         insert: insert, bond: bond
       };
@@ -208,16 +213,20 @@ class ToolingCodec {
         if (i == null || owner == null || referenced.exists(owner)) throw 'Invalid insert reference on ${f.id}';
         if (canonical(f.geometry.solid) != canonical(materia.casting.CastingFeature.CastingGeometrySolid.Insert(i.body))
           || !sameFrame(f.geometry.pose,
-          i.pose)) throw 'Insert recess ${f.id} does not match insert ${i.id}';
+          i.pose)) {
+          throw 'Insert recess ${f.id} does not match insert ${i.id}';
+        }
 
         referenced.set(i.id, true);
       }
     }
-    for (i in inserts) if (!referenced.exists(i.id)) throw 'Missing recess for insert ${i.id}';
+    for (i in inserts) {
+      if (!referenced.exists(i.id)) throw 'Missing recess for insert ${i.id}';
+    }
     materia.casting.CastingCavities.derive(envelope, features);
     var interfacesRaw = CastingRecordCodec.jsonField(raw, "interfaces");
     var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(interfacesRaw == null ? JsonValue.Null : interfacesRaw);
+      .snapshot(interfacesRaw ?? JsonValue.Null);
     var datumField = CastingRecordCodec.jsonField(raw, "datumScheme");
     var datumScheme = datumField == null
       ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumField);
@@ -254,12 +263,16 @@ class ToolingCodec {
       interfaces:Array<materia.casting.InterfaceRequirement>,
       inserts:Array<CastingToolingInsert>):Void {
     var sources = context.jointSources;
-    for (body in sources.bodies) if (body.member == context.bodyMember) {
-      var owners = [for (binding in context.inserts) binding.member];
-      std.Comparison.sort(owners);
-      if (!sameFrame(body.pose, materia.assembly.AssemblyFrames.identity())
-        || canonical(owners) != canonical(body.insertMembers) || canonical(body.interfaces)
-        != canonical(interfaces)) throw "Joint context differs from source casting interfaces or ownership";
+    for (body in sources.bodies) {
+      if (body.member == context.bodyMember) {
+        var owners = [for (binding in context.inserts) binding.member];
+        std.Comparison.sort(owners);
+        if (!sameFrame(body.pose, materia.assembly.AssemblyFrames.identity())
+          || canonical(owners) != canonical(body.insertMembers) || canonical(body.interfaces)
+          != canonical(interfaces)) {
+          throw "Joint context differs from source casting interfaces or ownership";
+        }
+      }
     }
     for (source in sources.inserts) {
       var bindings = context.inserts.filter(binding -> binding.member == source.member);
@@ -273,17 +286,23 @@ class ToolingCodec {
         interfaces: input.interfaces
       };
       if (!sameFrame(source.pose, input.pose) || canonical(source.spec)
-        != canonical(expected)) throw "Joint context differs from source insert or pose: " + source.member;
+        != canonical(expected)) {
+        throw "Joint context differs from source insert or pose: " + source.member;
+      }
     }
-    for (fact in context.sources) if (fact is Precision(member, requirement, pose)) {
-      var body = sources.bodies.filter(body -> body.member == member),
-        insert = sources.inserts.filter(insert -> insert.member == member);
-      if (body.length + insert.length == 0) continue;
-      var available = body.length == 1 ? body[0].interfaces : insert[0].spec.interfaces;
-      var expected = available.filter(r -> r.id == requirement.id),
-        actualPose = body.length == 1 ? body[0].pose : insert[0].pose;
-      if (expected.length != 1 || canonical(expected[0]) != canonical(requirement) || !sameFrame(actualPose,
-        pose)) throw "Joint context differs from shared precision source: " + member + "/" + requirement.id;
+    for (fact in context.sources) {
+      if (fact is Precision(member, requirement, pose)) {
+        var body = sources.bodies.filter(body -> body.member == member),
+          insert = sources.inserts.filter(insert -> insert.member == member);
+        if (body.length + insert.length == 0) continue;
+        var available = body.length == 1 ? body[0].interfaces : insert[0].spec.interfaces;
+        var expected = available.filter(r -> r.id == requirement.id),
+          actualPose = body.length == 1 ? body[0].pose : insert[0].pose;
+        if (expected.length != 1 || canonical(expected[0]) != canonical(requirement) || !sameFrame(actualPose,
+          pose)) {
+          throw "Joint context differs from shared precision source: " + member + "/" + requirement.id;
+        }
+      }
     }
   }
 
@@ -304,16 +323,20 @@ class ToolingCodec {
       pose:AssemblyFrame,
       requirements:Array<materia.casting.InterfaceRequirement>):Void {
     var count = 0;
-    for (source in context.sources) if (source is Precision(owner, requirement, sourcePose)) {
-      if (owner != member) continue;
-      count++;
-      var expected = requirements.filter(expected -> expected.id == requirement.id);
-      if (expected.length != 1
-        || canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records(expected))
-        != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))
-        || !sameFrame(pose,
-        sourcePose)) throw "Interface context differs from source requirement or pose: " + member + "/"
-        + requirement.id;
+    for (source in context.sources) {
+      if (source is Precision(owner, requirement, sourcePose)) {
+        if (owner != member) continue;
+        count++;
+        var expected = requirements.filter(expected -> expected.id == requirement.id);
+        if (expected.length != 1
+          || canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records(expected))
+          != canonical(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))
+          || !sameFrame(pose,
+          sourcePose)) {
+          throw "Interface context differs from source requirement or pose: " + member + "/"
+            + requirement.id;
+        }
+      }
     }
     if (count != requirements.length) throw "Interface context omits source requirements: " + member;
   }
@@ -332,9 +355,11 @@ class ToolingCodec {
     // rejects clockwise, degenerate, concave and self-intersecting profiles.
     for (n in 0...profile.length) {
       var a = profile[n], b = profile[(n + 1) % profile.length];
-      for (k in 0...profile.length) if (k != n && k != (n + 1) % profile.length) {
-        var c = profile[k], cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-        if (!Math.isFinite(cross) || cross <= 0) throw "Prism profile must be strictly convex and CCW";
+      for (k in 0...profile.length) {
+        if (k != n && k != (n + 1) % profile.length) {
+          var c = profile[k], cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+          if (!Math.isFinite(cross) || cross <= 0) throw "Prism profile must be strictly convex and CCW";
+        }
       }
     }
     return {id: string(raw, "id"), profile: profile, height: positive(raw, "height"), pose: frame(raw, "pose")};
@@ -368,10 +393,12 @@ class ToolingCodec {
       "id") + ": " + '$error';
     var body = source.body;
     var matRaw = CastingRecordCodec.jsonField(raw, "material");
-    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(matRaw == null ? JsonValue.Null : matRaw);
+    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(matRaw ?? JsonValue.Null);
     if (source.origin is Fabricated(manufacturing)) {
       if (manufacturing.material.grade
-        != material.grade) throw "Insert manufacturing grade differs from source stock";
+        != material.grade) {
+        throw "Insert manufacturing grade differs from source stock";
+      }
     }
     var boreWidth = switch InsertBodies.mouth(body) {
       case Box(w, d, _):
@@ -381,7 +408,7 @@ class ToolingCodec {
     };
     var holes = source.holes;
     for (hole in holes) {
-      var diameter = hole.relief == null ? hole.diameter : hole.relief.diameter;
+      var diameter = hole.relief?.diameter ?? hole.diameter;
       if (hole.counterbore != null) diameter = Math.max(diameter, hole.counterbore.diameter);
       if (diameter >= boreWidth) throw "Insert bore consumes its seat";
     }
@@ -439,13 +466,17 @@ class ToolingCodec {
     for (value in array(p, "allowedRotations", 2)) {
       var rotation = integerValue(value, "value");
       if ((rotation != 0
-        && rotation != 90) || rotations.indexOf(rotation) >= 0) throw "Invalid or duplicate panel stock rotation";
+        && rotation != 90) || rotations.contains(rotation)) {
+        throw "Invalid or duplicate panel stock rotation";
+      }
       rotations.push(rotation);
     }
     std.Comparison.sort(rotations);
     var direction = stockDirection(string(p, "directionConstraint"));
     if (rotations.length == 0
-      || (direction == "width-aligned" && rotations.indexOf(90) >= 0)) throw "Invalid panel direction constraint";
+      || (direction == "width-aligned" && rotations.contains(90))) {
+      throw "Invalid panel direction constraint";
+    }
     return {
       materialSpec: string(p, "materialSpec"),
       nominalThickness: positive(p, "nominalThickness"),
@@ -582,7 +613,9 @@ class ToolingCodec {
       fixtureSlotToolDiameter: positive(hw, "fixtureSlotToolDiameter")
     };
     if (hardware.supportClearanceDiameter
-      <= hardware.supportScrewDiameter) throw "Hardware clearance must exceed screw diameter";
+      <= hardware.supportScrewDiameter) {
+      throw "Hardware clearance must exceed screw diameter";
+    }
     object(c,
       [
         "materialSpec",
@@ -599,21 +632,23 @@ class ToolingCodec {
     var panel = readStock(p), variation = panel.thicknessVariation;
     if (nonnegative(raw, "jointClearance") + 1e-8 < variation + nonnegative(raw,
       "jointLiningAllowance") + nonnegative(raw,
-      "jointMachiningAllowance")) throw "Joint clearance below stock variation and allowances";
+      "jointMachiningAllowance")) {
+      throw "Joint clearance below stock variation and allowances";
+    }
     if (positive(raw, "handlingLoadFactor") < 1) throw "Handling load factor must be at least one";
     var strength = nullableNumber(c, "compressionStrengthPa", true),
       strain = nullableNumber(c,
         "compressionStrainFraction",
         true);
     if ((strength == null) != (strain == null)
-      || (strain != null && strain >= 1)) throw "Compression strength requires a strain fraction between zero and one";
+      || (strain != null && strain >= 1)) {
+      throw "Compression strength requires a strain fraction between zero and one";
+    }
     var featureRulesRaw = CastingRecordCodec.jsonField(raw, "featureRules");
     var formerRaw = CastingRecordCodec.jsonField(raw, "former");
     var releaseRaw = CastingRecordCodec.jsonField(raw, "releaseSystem");
-    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(featureRulesRaw == null
-      ? JsonValue.Null : featureRulesRaw),
-      former: materia.tooling.casting.FormerConstruction.recipeSnapshot(formerRaw == null
-      ? JsonValue.Null : formerRaw), id: string(raw,
+    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(featureRulesRaw ?? JsonValue.Null),
+      former: materia.tooling.casting.FormerConstruction.recipeSnapshot(formerRaw ?? JsonValue.Null), id: string(raw,
       "id"), revision: revision(raw), panel: panel, core: {
         materialSpec: string(c, "materialSpec"),
         width: positive(c, "width"),
@@ -646,8 +681,8 @@ class ToolingCodec {
         "routerDiameter"), minimumLigament: positive(raw,
         "minimumLigament"), resinSpec: string(raw,
         "resinSpec"),
-        releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(releaseRaw == null
-        ? JsonValue.Null : releaseRaw), adhesiveSpec: string(raw,
+        releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(releaseRaw ?? JsonValue.Null),
+        adhesiveSpec: string(raw,
         "adhesiveSpec"), processEvidence: evidence(raw,
         "processEvidence"), designReview: {
           minimumCornerRadiusMm: optionalLimit("minimumCornerRadiusMm"),
@@ -689,14 +724,18 @@ class ToolingCodec {
 
   static function requireObj(raw:JsonObject, key:String, label:String):JsonObject {
     var value = CastingRecordCodec.jsonField(raw, key);
-    var obj = value == null ? null : value.asObject();
+    var obj = value?.asObject();
     if (obj == null) throw 'Expected tooling object: $label';
     return obj;
   }
 
   static function object(o:JsonObject, fields:Array<String>, label:String):Void {
-    for (entry in o) if (fields.indexOf(entry.name) < 0) throw 'Unknown $label field: ${entry.name}';
-    for (key in fields) if (!o.has(key)) throw 'Missing $label field: $key';
+    for (entry in o) {
+      if (!fields.contains(entry.name)) throw 'Unknown $label field: ${entry.name}';
+    }
+    for (key in fields) {
+      if (!o.has(key)) throw 'Missing $label field: $key';
+    }
   }
 
   static function array(o:JsonObject, key:String, limit:Int = MAX_RECORDS):Array<JsonValue> {
@@ -710,7 +749,9 @@ class ToolingCodec {
     var result = v.asText();
     if (result == null) throw 'Expected tooling text: $key';
     if (result.trim() == ""
-      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
+      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) {
+      throw 'Invalid tooling text: $key';
+    }
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
     return result;
   }
@@ -719,7 +760,9 @@ class ToolingCodec {
     var result = o.string(key);
     if (result == null) throw 'Expected tooling text: $key';
     if (result.trim() == ""
-      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
+      || result.byteLength() > 2048 || AssemblyCodec.containsNul(result)) {
+      throw 'Invalid tooling text: $key';
+    }
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
     return result;
   }
@@ -768,7 +811,7 @@ class ToolingCodec {
     var result:Array<String> = [];
     for (value in array(o, key, 64)) {
       var text = stringValue(value, "value");
-      if (result.indexOf(text) >= 0) throw 'Duplicate evidence reference: $text';
+      if (result.contains(text)) throw 'Duplicate evidence reference: $text';
       result.push(text);
     }
     std.Comparison.sort(result);
@@ -796,10 +839,12 @@ class ToolingCodec {
 
   static function checkSize(text:String):Void {
     if (text == null || text.byteLength() > MAX_TEXT_BYTES
-      || std.bytes.Bytes.ofString(text).length > MAX_TEXT_BYTES) throw "Tooling document exceeds size limit";
+      || std.bytes.Bytes.ofString(text).length > MAX_TEXT_BYTES) {
+      throw "Tooling document exceeds size limit";
+    }
   }
 
-  static function unique<T>(items:Array<T>, key:T->String, label:String):Void {
+  static function unique<T>(items:Array<T>, key:(T) -> String, label:String):Void {
     var ids = new Map<String, Bool>();
     for (item in items) {
       var id = key(item);
@@ -865,11 +910,13 @@ class ToolingCodec {
       return record(materia.casting.InsertOrigin.InsertOriginCodec.record(value));
     if (value is CastingSolid) return record(materia.casting.CastingSolid.CastingSolidCodec.record(value));
     if (value == null || (value is String) || (value is Bool) || (value is Float)
-      || (value is std.json.JsonValue)) return value;
-    if (value is std.json.JsonObject) return std.json.JsonValue.Object(value);
+      || (value is JsonValue)) {
+      return value;
+    }
+    if (value is JsonObject) return std.json.JsonValue.Object(value);
     final items = value as? Array;
     if (items != null) return [for (item in items) record(item)];
-    return std.json.JsonValue.Object(std.json.JsonObject.of([
+    return std.json.JsonValue.Object(JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))
         new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))
     ]));

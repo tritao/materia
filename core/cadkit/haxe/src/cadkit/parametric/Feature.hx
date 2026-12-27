@@ -2,13 +2,6 @@ package cadkit.parametric;
 
 import cadkit.Operation;
 import cadkit.Shape;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
-import cadkit.parametric.FeatureId;
-import cadkit.parametric.Parameter;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.TopologyReference;
-import cadkit.parametric.TopologyReferenceUpdate;
 import std.collections.ReadonlyArray;
 
 /** Base class for a document DAG node. */
@@ -48,8 +41,12 @@ class Feature implements std.Disposable {
 
   /** Active scalar slots; stable names are codec binding keys. */
   public function registerParameter(parameter:Parameter):Void {
-    for (existing in scalarParameters) if (existing.name
-      == parameter.name) throw new ParametricError("duplicate feature parameter: " + parameter.name);
+    for (existing in scalarParameters) {
+      if (existing.name
+        == parameter.name) {
+        throw new ParametricError("duplicate feature parameter: " + parameter.name);
+      }
+    }
     scalarParameters.push(parameter);
     parameter.setRegistered(true);
   }
@@ -65,7 +62,9 @@ class Feature implements std.Disposable {
   }
 
   public function parameter(name:String):Parameter {
-    for (value in scalarParameters) if (value.name == name) return value;
+    for (value in scalarParameters) {
+      if (value.name == name) return value;
+    }
     throw new ParametricError("unknown feature parameter: " + name);
   }
 
@@ -99,9 +98,9 @@ class Feature implements std.Disposable {
   }
 
   /**
-	 * Commit feature-owned staged state after preparation succeeds. Overrides must be
-	 * assignment-only publication hooks; all fallible work belongs in evaluate().
-	 */
+   * Commit feature-owned staged state after preparation succeeds. Overrides must be
+   * assignment-only publication hooks; all fallible work belongs in evaluate().
+   */
   public function commitEvaluation():Void {}
 
   /** Discard feature-owned staged state when any feature in the recompute fails. */
@@ -124,7 +123,7 @@ class Feature implements std.Disposable {
   public function onAttached():Void {}
 
   public function parameterChanged(parameter:Parameter, oldValue:Float):Void {
-    if (document != null) document.recordParameterChange(parameter, oldValue);
+    document?.recordParameterChange(parameter, oldValue);
     markDirty();
   }
 
@@ -134,7 +133,7 @@ class Feature implements std.Disposable {
 
   public function markDirty():Void {
     dirty = true;
-    if (document != null) document.invalidate(this);
+    document?.invalidate(this);
   }
 
   public function restoreActive(value:Bool):Void {
@@ -148,32 +147,34 @@ class Feature implements std.Disposable {
   }
 
   public function remapTopologyReferences():TopologyRemapReport {
-    var report = new TopologyRemapReport();
+    final report = new TopologyRemapReport();
     for (reference in topologyReferences) report.add(reference.remap(), reference.resolvedBy());
     return report;
   }
 
   /** Resolve this feature's references against staged producer results without publishing them. */
   public function prepareTopologyRemaps(staged:Map<Int, EvaluationResult>):Array<TopologyReferenceUpdate> {
-    var updates:Array<TopologyReferenceUpdate> = [];
+    final updates:Array<TopologyReferenceUpdate> = [];
     try {
       for (reference in topologyReferences) {
-        var producer = reference.remapTargetFeature();
-        var result = staged.get(producer.id.toInt());
+        final producer = reference.remapTargetFeature();
+        final result = staged.get(producer.id.toInt());
         updates.push(reference.prepareRemap(result == null ? producer.currentShape() : result.shape));
       }
       return updates;
     } catch (error:Exception) {
-      for (update in updates) try update.dispose() catch (_:Exception) {}
+      for (update in updates) {
+        try update.dispose() catch (_:Exception) {}
+      }
       throw error;
     }
   }
 
   /** Reports reference states changed while a staged evaluation was attempted. */
   public function topologyReferenceReport(previous:Array<Int>):TopologyRemapReport {
-    var report = new TopologyRemapReport();
+    final report = new TopologyRemapReport();
     for (index in 0...topologyReferences.length) {
-      var reference = topologyReferences[index];
+      final reference = topologyReferences[index];
       if (previous[index] != reference.stateGeneration()) report.add(reference.state, reference.resolvedBy());
     }
     return report;
@@ -185,7 +186,9 @@ class Feature implements std.Disposable {
 
   @:borrowed public function topologyReferenceAt(index:Int):TopologyReference {
     if (index < 0
-      || index >= topologyReferences.length) throw new ParametricError("topology reference index is out of range");
+      || index >= topologyReferences.length) {
+      throw new ParametricError("topology reference index is out of range");
+    }
     return topologyReferences[index];
   }
 
@@ -201,8 +204,8 @@ class Feature implements std.Disposable {
     onClose();
     for (reference in topologyReferences) reference.close();
     topologyReferences.truncate(0);
-    if (shape != null) shape.close();
-    if (provenance != null) provenance.close();
+    shape?.close();
+    provenance?.close();
     shape = null;
     provenance = null;
   }

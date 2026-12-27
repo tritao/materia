@@ -22,7 +22,7 @@ class WorldHost implements std.Disposable {
   final remoteRobots:Map<String, RemoteRobot> = new Map<String, RemoteRobot>();
   final perceptionSequences:Map<String, Int64> = new Map<String, Int64>();
 
-  public function new(?fixedTimestep:Float = 0.01, ?physicsSubsteps:Int = 1) {
+  public function new(fixedTimestep:Float = 0.01, physicsSubsteps:Int = 1) {
     world = new RobotWorld();
     simulation = new SimulationHarness(fixedTimestep, physicsSubsteps);
   }
@@ -41,7 +41,7 @@ class WorldHost implements std.Disposable {
   }
 
   public function addRemoteRobot(id:String,
-      ?camera:Bool = false,
+      camera:Bool = false,
       ?deployment:SerialDeployment,
       ?credentials:robotkit.auth.ClientCredentials):RemoteRobot {
     ensureOpen();
@@ -59,12 +59,14 @@ class WorldHost implements std.Disposable {
     if (remoteRobots.get(robot.id()) != robot) throw "WorldHost does not own this remote robot";
     robotkit.inference.ObjectDetectorPipeline.install();
     var pipelines:Array<robotkit.perception.PerceptionPipeline> = [];
-    for (config in configs) if (config.host == "worldd") {
-      robot.enableCamera();
-      pipelines.push(PerceptionPipelineRegistry.create(config, "worldd/" + config.id));
+    for (config in configs) {
+      if (config.host == "worldd") {
+        robot.enableCamera();
+        pipelines.push(PerceptionPipelineRegistry.create(config, "worldd/" + config.id));
+      }
     }
     var previous = perceptionHosts.get(robot.id());
-    if (previous != null) previous.dispose();
+    previous?.dispose();
     if (pipelines.length > 0) perceptionHosts.set(robot.id(), new PerceptionHost(pipelines));
     else perceptionHosts.remove(robot.id());
   }
@@ -73,9 +75,10 @@ class WorldHost implements std.Disposable {
   public function step(timestampNs:Int64):robotkit.world.WorldSnapshot {
     ensureOpen();
     simulation.step(timestampNs);
-    for (id in perceptionHosts.keys()) if (world.robot(id) != remoteRobots.get(id)) {
+    final stalePerception = [for (id in perceptionHosts.keys()) if (world.robot(id) != remoteRobots.get(id)) id];
+    for (id in stalePerception) {
       var host = perceptionHosts.get(id);
-      if (host != null) host.dispose();
+      host?.dispose();
       perceptionHosts.remove(id);
       remoteRobots.remove(id);
     }
@@ -84,13 +87,15 @@ class WorldHost implements std.Disposable {
       if (host == null) continue;
       var robot = remoteRobots.get(id);
       if (robot == null) continue;
-      for (sensor in robot.streams().latestFrames()) if (sensor.image != null) {
-        var key = id + ":" + sensor.sensorId;
-        var last = perceptionSequences.get(key);
-        // A remote camera may restart its sequence after the device reconnects.
-        if (last == null || Int64.compare(sensor.sequence, last) != 0) {
-          perceptionSequences.set(key, sensor.sequence);
-          host.submit(sensor);
+      for (sensor in robot.streams().latestFrames()) {
+        if (sensor.image != null) {
+          var key = id + ":" + sensor.sensorId;
+          var last = perceptionSequences.get(key);
+          // A remote camera may restart its sequence after the device reconnects.
+          if (last == null || Int64.compare(sensor.sequence, last) != 0) {
+            perceptionSequences.set(key, sensor.sequence);
+            host.submit(sensor);
+          }
         }
       }
       for (observation in host.poll()) {

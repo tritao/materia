@@ -10,7 +10,7 @@ class SheetNestingChecks {
     assertions++;
     if (!ok) throw label;
   }
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, label);
@@ -29,7 +29,7 @@ class SheetNestingChecks {
       ?allowedAngles:Array<Float>):SheetPartRequirement return {
         id: id,
         revision: 1,
-        partId: partId == null ? id : partId,
+        partId: partId ?? id,
         partRevision: partRevision,
         quantity: quantity,
         materialId: materialId,
@@ -94,7 +94,7 @@ class SheetNestingChecks {
         x: p.x + dx,
         y: p.y + dy,
         angle: p.angle,
-        loops: [for (loop in p.loops)[for (pt in loop) new SheetPoint(x: pt.x + dx, y: pt.y + dy)]]
+        loops: [for (loop in p.loops) [for (pt in loop) new SheetPoint(x: pt.x + dx, y: pt.y + dy)]]
       };
   static function saveLayout(result:CamNestResult, stock:SheetStockSpec, name:String):Void {
     if (outputDirectory == null) return;
@@ -365,8 +365,8 @@ class SheetNestingChecks {
       CamSheetNester.validateBatch(a, [s]);
       saveLayout(a, s, 'cabinet-${length.toInt()}');
       var projectJson = std.json.Json.parse(encodedA).unwrap().field("project");
-      var plansJson = projectJson == null ? null : projectJson.field("plans");
-      var reqsJson = projectJson == null ? null : projectJson.field("requirements");
+      var plansJson = projectJson?.field("plans");
+      var reqsJson = projectJson?.field("requirements");
       results.push(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("workY", std.json.JsonValue.Number(length)),
         new std.json.JsonField("partCount", std.json.JsonValue.Integer(std.Int64.ofInt(count + 6))),
@@ -382,8 +382,8 @@ class SheetNestingChecks {
           new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(a.stats.candidates))),
           new std.json.JsonField("decompositions", std.json.JsonValue.Integer(std.Int64.ofInt(a.stats.decompositions)))
         ]))),
-        new std.json.JsonField("plans", plansJson == null ? std.json.JsonValue.Null : plansJson),
-        new std.json.JsonField("requirements", reqsJson == null ? std.json.JsonValue.Null : reqsJson)
+        new std.json.JsonField("plans", plansJson ?? std.json.JsonValue.Null),
+        new std.json.JsonField("requirements", reqsJson ?? std.json.JsonValue.Null)
       ])));
       println('SR12 bed=$length parts=${count+6}, sheets=${a.plans.length}, utilisation=${a.utilisation}, seconds=${a.elapsedSeconds}');
     }
@@ -392,18 +392,20 @@ class SheetNestingChecks {
   public static function run(?outputPath:String):Void {
     assertions = 0;
     outputDirectory = outputPath == null ? null : {var _p = std.fs.Path.of(outputPath).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     };
     legacyFingerprint();
     basic();
     shapes();
     rotationAndSheets();
     var results = cabinet();
-    if (outputPath != null) std.fs.Files.writeText(outputPath,
-      std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("assertions", std.json.JsonValue.Integer(std.Int64.ofInt(assertions))),
-        new std.json.JsonField("cabinet", std.json.JsonValue.List(results))
-      ])), "  ") + "\n").unwrap();
+    if (outputPath != null) {
+      std.fs.Files.writeText(outputPath,
+        std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("assertions", std.json.JsonValue.Integer(std.Int64.ofInt(assertions))),
+          new std.json.JsonField("cabinet", std.json.JsonValue.List(results))
+        ])), "  ") + "\n").unwrap();
+    }
     println('Sheet nesting checks passed ($assertions assertions)');
   }
   static function main():Void {

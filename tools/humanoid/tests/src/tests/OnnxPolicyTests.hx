@@ -16,7 +16,9 @@ class OnnxPolicyTests {
   static function affineModelCarriesItsState():Void {
     var policy = OnnxPolicy.load(Files.robotkit("policy/tests/fixtures/affine_state.onnx"));
     if (policy.inputs.length != 2 || policy.input("s").offset != 3
-      || policy.output("s_out").elements != 2) throw "affine model tensors were not described";
+      || policy.output("s_out").elements != 2) {
+      throw "affine model tensors were not described";
+    }
     var state = [0.0, 0.0];
     for (step in 1...4) {
       var a = [1.0, 2.0 * step, -1.0];
@@ -92,8 +94,14 @@ class OnnxPolicyTests {
       h = nextH;
       c = nextC;
       var expected = step == 0 ? first : step == 99 ? last : null;
-      if (expected != null) for (i in 0...12) if (!near(action[i],
-        expected[i], 1e-3)) throw 'G1 action[$i] at step $step: ${action[i]} vs ${expected[i]}';
+      if (expected != null) {
+        for (i in 0...12) {
+          if (!near(action[i],
+            expected[i], 1e-3)) {
+            throw 'G1 action[$i] at step $step: ${action[i]} vs ${expected[i]}';
+          }
+        }
+      }
     }
     if (!near(h[0], 0.0761331394, 1e-3)) throw "G1 recurrent state drifted from Python";
     policy.dispose();

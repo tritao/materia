@@ -9,7 +9,7 @@ class SheetDiagnosis extends Exception {
 
   public function new(code:String, message:String, ?elements:ReadonlyArray<String>) {
     this.code = code;
-    this.elements = elements == null ? [] : elements.copy();
+    this.elements = elements?.copy() ?? [];
     super(message);
   }
 

@@ -9,10 +9,10 @@ import std.Int64;
 class KinematicSession<T> implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public final modelLayers:SimulationModelLayers;
-  var sample:Null<Int64->T>;
+  var sample:Null<(Int64) -> T>;
   var timeNs:Int64 = Int64.ofInt(0);
 
-  public function new(sample:Int64->T) {
+  public function new(sample:(Int64) -> T) {
     if (sample == null) throw "Kinematic replay needs a timed-state source";
     this.sample = sample;
     modelLayers = new SimulationModelLayers(0);

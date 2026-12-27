@@ -41,7 +41,9 @@ function fixturePartDescriptor():ComponentDescriptor {
 function childById(blueprint:Blueprint, id:String):Null<BlueprintChild> {
   return switch blueprint.body {
     case SubAssembly(children):
-      for (c in children) if (c.id == id) return c;
+      for (c in children) {
+        if (c.id == id) return c;
+      }
       null;
     default:
       null;
@@ -246,8 +248,10 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
   // Author a port-to-port mate connecting fixture.mount to stage.tool_head
   final closing = source.splitOnceLast("}");
   Expect.that(closing != null && closing.before != "");
-  if (closing != null) source = closing.before
-    + '  mate "FixtureOnHead" #m1 {\n    from = "stage.tool_head"\n    to = "fixture.mount"\n    kind = "fixed"\n  }\n}\n';
+  if (closing != null) {
+    source = closing.before
+      + '  mate "FixtureOnHead" #m1 {\n    from = "stage.tool_head"\n    to = "fixture.mount"\n    kind = "fixed"\n  }\n}\n';
+  }
 
   final before = ComponentAssembly.open(source, registry).unwrap();
   Expect.that(!before.hasErrors());

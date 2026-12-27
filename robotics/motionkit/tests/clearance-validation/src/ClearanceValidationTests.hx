@@ -28,7 +28,7 @@ import std.Int64;
  * window with its approach margin.
  */
 class ClearanceValidationTests {
-  static inline var D6 = 0.0823;
+  static inline final D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
   static var armValue:Null<Manipulator> = null;
@@ -105,7 +105,7 @@ class ClearanceValidationTests {
     return out;
   }
 
-  static function throwsWith(action:Void->Void):String {
+  static function throwsWith(action:() -> Void):String {
     try action() catch (error:Exception) return '$error';
     return "";
   }
@@ -142,11 +142,15 @@ class ClearanceValidationTests {
     // Down into the table: refused, naming the pair.
     // Lower the arm until the torch or the neck reaches the table.
     var low:Null<Array<Float>> = null;
-    for (step in 1...40) for (joint in [1, 2]) if (low == null) {
-      var delta = [for (_ in 0...6) 0.0];
-      delta[joint] = step * 0.1;
-      var q = shifted(START, delta), hit = world.violation(q);
-      if (hit != null && hit.b == "table") low = q;
+    for (step in 1...40) {
+      for (joint in [1, 2]) {
+        if (low == null) {
+          var delta = [for (_ in 0...6) 0.0];
+          delta[joint] = step * 0.1;
+          var q = shifted(START, delta), hit = world.violation(q);
+          if (hit != null && hit.b == "table") low = q;
+        }
+      }
     }
     if (low == null) throw "assertion failed: no target reaches the table";
     var target2:Array<Float> = low ?? throw new Exception("Missing second target");
@@ -165,13 +169,15 @@ class ClearanceValidationTests {
     };
     // The arm reaches out, so the base's turn moves the bead about 12 mm between the sampled check's samples.
     var reach = START, farthest = 0.0;
-    for (i in 0...16) for (k in 0...16) {
-      var q = [0.0, -1.5 + 0.1 * i, 0.1 * k, -1.5708, -1.5708, 0.0];
-      var p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
-      var r = Math.sqrt(p.x * p.x + p.y * p.y);
-      if (r > farthest) {
-        farthest = r;
-        reach = q;
+    for (i in 0...16) {
+      for (k in 0...16) {
+        var q = [0.0, -1.5 + 0.1 * i, 0.1 * k, -1.5708, -1.5708, 0.0];
+        var p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
+        var r = Math.sqrt(p.x * p.x + p.y * p.y);
+        if (r > farthest) {
+          farthest = r;
+          reach = q;
+        }
       }
     }
     var from = shifted(reach, [-0.47, 0, 0, 0, 0, 0]), to = shifted(reach, [0.53, 0, 0, 0, 0, 0]);
@@ -191,24 +197,30 @@ class ClearanceValidationTests {
     }
     motion.dispose();
     free.dispose();
-    yaws.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    yaws.sort((a, b) -> std.Comparison.compare(a, b));
     var yawAt = 0.0, gap = 0.0;
-    for (i in 1...yaws.length) if (yaws[i - 1] > -0.2 && yaws[i] < 0.3 && yaws[i] - yaws[i - 1] > gap) {
-      gap = yaws[i] - yaws[i - 1];
-      yawAt = 0.5 * (yaws[i] + yaws[i - 1]);
+    for (i in 1...yaws.length) {
+      if (yaws[i - 1] > -0.2 && yaws[i] < 0.3 && yaws[i] - yaws[i - 1] > gap) {
+        gap = yaws[i] - yaws[i - 1];
+        yawAt = 0.5 * (yaws[i] + yaws[i - 1]);
+      }
     }
     // The plate: a radial half-plane at that yaw, through the bead's sweep.
     var crossing = shifted(reach, [yawAt, 0, 0, 0, 0, 0]);
     var centre = arm.linkPoses(crossing, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
     var radius = Math.sqrt(centre.x * centre.x + centre.y * centre.y);
     var yaw = Math.atan2(centre.y, centre.x), c = Math.cos(yaw), s = Math.sin(yaw), plate:Array<Float> = [];
-    for (x in [radius - 0.05, radius + 0.05]) for (y in [-0.00025, 0.00025]) for (z in [
-      centre.z - 0.05,
-      centre.z + 0.05
-    ]) {
-      plate.push(c * x - s * y);
-      plate.push(s * x + c * y);
-      plate.push(z);
+    for (x in [radius - 0.05, radius + 0.05]) {
+      for (y in [-0.00025, 0.00025]) {
+        for (z in [
+          centre.z - 0.05,
+          centre.z + 0.05
+        ]) {
+          plate.push(c * x - s * y);
+          plate.push(s * x + c * y);
+          plate.push(z);
+        }
+      }
     }
     var fixture = new CollisionFixture(arm, from, 0.0002, 0.0002);
     fixture.mechanism(bead.name, bead.link, bead.vertices, true);

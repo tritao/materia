@@ -31,27 +31,34 @@ class MachineControlModel {
     var positions:Map<String, Float> = [];
     for (coordinate in state.jointCoordinates) positions.set(coordinate.joint, coordinate.value);
     var coupled:Map<String, String> = [];
-    if (definition.couplings != null) for (coupling in definition.couplings) coupled.set(coupling.target,
-      coupling.source);
+    if (definition.couplings != null) {
+      for (coupling in definition.couplings) {
+        coupled.set(coupling.target,
+          coupling.source);
+      }
+    }
     var result:Array<MachineControlAxis> = [];
-    for (joint in definition.joints) if (joint.role == Tree && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
-      var linear = joint.type == Prismatic;
-      var factor = linear ? Metres.of(session.assemblyUnitMetres()).toMillimetres().value : Radians.of(1.0).toDegrees()
-        .value;
-      var value = positions.get(joint.id);
-      result.push({
-        id: joint.id,
-        value: (value == null ? joint.defaultValue : value) * factor,
-        minimum: joint.limits.lower == null ? null : joint.limits.lower * factor,
-        maximum: joint.limits.upper == null ? null : joint.limits.upper * factor,
-        initial: session.initialJointCoordinate(joint.id, joint.defaultValue) * factor,
-        unit: linear ? "mm" : "deg",
-        step: linear ? 0.1 : 1.0,
-        factor: factor,
-        detents: joint.limits.detents == null ? [] : [for (d in joint.limits.detents) d * factor],
-        follows: coupled.exists(joint.id)
-          ? coupled.get(joint.id) : session.assemblyJointIsDependent(joint.id) ? "closure" : null
-      });
+    for (joint in definition.joints) {
+      if (joint.role == Tree && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
+        var linear = joint.type == Prismatic;
+        var factor = linear
+          ? Metres.of(session.assemblyUnitMetres()).toMillimetres().value : Radians.of(1.0).toDegrees()
+          .value;
+        var value = positions.get(joint.id);
+        result.push({
+          id: joint.id,
+          value: (value ?? joint.defaultValue) * factor,
+          minimum: joint.limits.lower == null ? null : joint.limits.lower * factor,
+          maximum: joint.limits.upper == null ? null : joint.limits.upper * factor,
+          initial: session.initialJointCoordinate(joint.id, joint.defaultValue) * factor,
+          unit: linear ? "mm" : "deg",
+          step: linear ? 0.1 : 1.0,
+          factor: factor,
+          detents: joint.limits.detents == null ? [] : [for (d in joint.limits.detents) d * factor],
+          follows: coupled.exists(joint.id)
+            ? coupled.get(joint.id) : session.assemblyJointIsDependent(joint.id) ? "closure" : null
+        });
+      }
     }
     return result;
   }
@@ -74,7 +81,9 @@ class MachineControlModel {
   public static function parsePosition(text:String):Float {
     var clean = text.trim();
     if (!Patterns.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
-      .isMatch(clean)) throw "Enter a numeric axis position";
+      .isMatch(clean)) {
+      throw "Enter a numeric axis position";
+    }
     var value = Float.parse(clean.trim()).unwrapOr(Math.NaN);
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     return value;
@@ -92,19 +101,27 @@ class MachineControlModel {
       free:Bool = false):Float {
     if (!editable || session.scriptOwnership != null) throw "Machine controls are currently locked";
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
-    for (axis in axes(session)) if (axis.id == id) {
-      if (axis.follows != null) throw 'Axis "$id" follows ${axis.follows}';
-      if ((axis.minimum != null && value < axis.minimum - 1e-8)
-        || (axis.maximum != null && value > axis.maximum + 1e-8)) throw 'Position is outside the travel limits for $id';
-      // Clamp only rounding error introduced by conversion at the exact stops.
-      var native = value / axis.factor;
-      var definition = session.projectAssemblyDefinition;
-      if (definition != null) for (joint in definition.joints) if (joint.id == id) {
-        if (joint.limits.lower != null) native = Math.max(native, joint.limits.lower);
-        if (joint.limits.upper != null) native = Math.min(native, joint.limits.upper);
-        if (!free) native = JointDetents.snap(joint.limits, native);
+    for (axis in axes(session)) {
+      if (axis.id == id) {
+        if (axis.follows != null) throw 'Axis "$id" follows ${axis.follows}';
+        if ((axis.minimum != null && value < axis.minimum - 1e-8)
+          || (axis.maximum != null && value > axis.maximum + 1e-8)) {
+          throw 'Position is outside the travel limits for $id';
+        }
+        // Clamp only rounding error introduced by conversion at the exact stops.
+        var native = value / axis.factor;
+        var definition = session.projectAssemblyDefinition;
+        if (definition != null) {
+          for (joint in definition.joints) {
+            if (joint.id == id) {
+              if (joint.limits.lower != null) native = Math.max(native, joint.limits.lower);
+              if (joint.limits.upper != null) native = Math.min(native, joint.limits.upper);
+              if (!free) native = JointDetents.snap(joint.limits, native);
+            }
+          }
+        }
+        return native;
       }
-      return native;
     }
     throw 'Unknown machine axis "$id"';
   }

@@ -10,7 +10,7 @@ class MirrorTool implements SketchOperationTool {
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
     var pick = editor.picker();
-    var hit = pick == null ? null : pick.pick(event.x, event.y, event.pixel);
+    var hit = pick?.pick(event.x, event.y, event.pixel);
     lastResult = hit == null || hit.kind != "entity"
       ? SketchActionResult.failure("click the line to mirror across") : SketchTransforms.mirror(editor, hit.id);
   }

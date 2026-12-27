@@ -88,9 +88,11 @@ class HousingSupplies implements SupplyMeasures {
       }
       for (room in level.spaces) house.add("room_" + room.use);
     }
-    for (fixture in new HousingFitout(plan.building).fixtures) switch fixture.role {
-      case "storage", "corner", "pantry":
-      case role: house.add("fixture_" + role.replace("-", "_"));
+    for (fixture in new HousingFitout(plan.building).fixtures) {
+      switch fixture.role {
+        case "storage", "corner", "pantry":
+        case role: house.add("fixture_" + role.replace("-", "_"));
+      }
     }
     try house.countServices(plan);
     return Ok(house);
@@ -118,30 +120,41 @@ class HousingSupplies implements SupplyMeasures {
         // The main outlets are bought like the others.
         final device = point.device == "main-outlet" ? "outlet" : point.device;
         add("device_" + device.replace("-", "_"));
-        if (["socket", "switch", "appliance", "outlet"].contains(device)) add("wall_boxes");
+        if ((switch device {
+          case "socket" | "switch" | "appliance" | "outlet": true;
+          default: false;
+        })) {
+          add("wall_boxes");
+        }
       }
     }
-    for (segment in routes.segments) if (!ServiceLayout.inSkirting(plan.building, segment)) {
-      final system = segment.system == "cold" || segment.system == "hot" ? "water" : segment.system;
-      add('run_${system}_${segment.diameter}_m', segment.length() / 1000);
+    for (segment in routes.segments) {
+      if (!ServiceLayout.inSkirting(plan.building, segment)) {
+        final system = segment.system == "cold" || segment.system == "hot" ? "water" : segment.system;
+        add('run_${system}_${segment.diameter}_m', segment.length() / 1000);
+      }
     }
-    for (segment in routes.segments) switch segment.system {
-      case "cold", "hot":
-        for (point in [segment.a, segment.b]) {
-          ends.set(point.id, (ends.get(point.id) ?? 0) + 1);
-          final outlet = segment.system + "/" + point.fixture;
-          if (point.fixture == "" || heaters.contains(point.fixture) || outlets.contains(outlet)) continue;
-          outlets.push(outlet);
-          add("water_outlets");
-        }
-      case "extract":
-        if (!extracts.contains(segment.id)) {
-          extracts.push(segment.id);
-          add("extract_runs");
-        }
-      default:
+    for (segment in routes.segments) {
+      switch segment.system {
+        case "cold", "hot":
+          for (point in [segment.a, segment.b]) {
+            ends.set(point.id, (ends.get(point.id) ?? 0) + 1);
+            final outlet = segment.system + "/" + point.fixture;
+            if (point.fixture == "" || heaters.contains(point.fixture) || outlets.contains(outlet)) continue;
+            outlets.push(outlet);
+            add("water_outlets");
+          }
+        case "extract":
+          if (!extracts.contains(segment.id)) {
+            extracts.push(segment.id);
+            add("extract_runs");
+          }
+        default:
+      }
     }
-    for (count in ends) if (count > 2) add("water_tees");
+    for (count in ends) {
+      if (count > 2) add("water_tees");
+    }
     final board = try BoardSchedule.resolve(plan);
     if (board == null) return Ok();
     add("residual_switches", board.groups.length);

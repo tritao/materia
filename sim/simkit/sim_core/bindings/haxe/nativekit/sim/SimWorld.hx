@@ -10,7 +10,7 @@ import spatialkit.Transform3;
 class SimWorld implements std.Disposable {
   final scene:Scene;
   final owner:Ownednksim_world;
-  final resources:Array<Void->Void> = [];
+  final resources:Array<() -> Void> = [];
   var pendingJointTargets:Array<nksim_joint_target> = [];
   var disposed:Bool = false;
 

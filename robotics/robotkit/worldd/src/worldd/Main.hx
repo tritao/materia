@@ -14,7 +14,7 @@ import std.Int64;
 class Main {
   public static function main():Void {
     var args = std.process.Environment.arguments();
-    if (args.indexOf("--help") >= 0) {
+    if (args.contains("--help")) {
       println("Usage: worldd [--robots=N] [--ticks=N] [--remote=HOST:PORT --deployment=FILE] [--help]");
       return;
     }
@@ -23,15 +23,19 @@ class Main {
     var remoteAddress = stringOption(args, "--remote=");
     var deploymentPath = stringOption(args, "--deployment=");
     if (robotCount < 0 || tickCount < 0 || (robotCount == 0
-      && remoteAddress == null)) throw "worldd: --robots and --ticks must be non-negative, with at least one robot";
+      && remoteAddress == null)) {
+      throw "worldd: --robots and --ticks must be non-negative, with at least one robot";
+    }
     if ((remoteAddress
-      == null) != (deploymentPath == null)) throw "worldd: --remote and --deployment must be provided together";
+      == null) != (deploymentPath == null)) {
+      throw "worldd: --remote and --deployment must be provided together";
+    }
 
     var host = new WorldHost();
     var runtime:Null<Runtime> = null;
     defer {
       host.close();
-      if (runtime != null) runtime.dispose();
+      runtime?.dispose();
     }
     for (index in 0...robotCount) host.addSimulatedRobot('sim-$index', demoModel('sim-$index'));
     if (remoteAddress != null && deploymentPath != null) {
@@ -55,7 +59,9 @@ class Main {
     }
     var snapshot:Null<WorldSnapshot> = null;
     for (tick in 0...tickCount) {
-      if (runtime != null) while (runtime.events.poll()) {}
+      if (runtime != null) {
+        while (runtime.events.poll()) {}
+      }
       snapshot = host.step(Int64.ofInt((tick + 1) * 10_000_000));
     }
     if (snapshot == null) snapshot = host.world.snapshot();
@@ -87,10 +93,12 @@ class Main {
   }
 
   static function stringOption(args:Array<String>, prefix:String):Null<String> {
-    for (arg in args) if (arg.indexOf(prefix) == 0) {
-      var value = arg.substr(prefix.length);
-      if (value.length == 0) throw 'worldd: $prefix requires a value';
-      return value;
+    for (arg in args) {
+      if (arg.indexOf(prefix) == 0) {
+        var value = arg.substr(prefix.length);
+        if (value.length == 0) throw 'worldd: $prefix requires a value';
+        return value;
+      }
     }
     return null;
   }

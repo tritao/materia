@@ -9,7 +9,9 @@ class ScaleShape {
   final vertices:Array<GizmoPoint>;
   public function new(handle:ScaleHandle, points:Array<GizmoPoint>) {
     if (handle == null || points == null || (points.length != 2 && points.length != 4)) throw "Invalid scale shape";
-    for (point in points) if (point == null) throw "Missing scale point";
+    for (point in points) {
+      if (point == null) throw "Missing scale point";
+    }
     this.handle = handle;
     label = ScaleGizmo.label(handle);
     vertices = points.copy();

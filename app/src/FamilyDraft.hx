@@ -68,15 +68,19 @@ class FamilyDraft implements std.Observable {
   public function publish():Void {
     try {
       if (owner.familyDraft() != this
-        || owner.isDirty()) throw new Exception("Save the current part before publishing.");
+        || owner.isDirty()) {
+        throw new Exception("Save the current part before publishing.");
+      }
       if (project.read(id).item.document.source != source)
         throw new Exception("The part changed on disk. Reopen it before publishing.");
       final mapping:Map<String, String> = [];
       final selectedIds:Array<String> = [];
-      for (input in inputs) if (selected(input.id)) {
-        if (mapping.exists(input.name)) throw new Exception('Duplicate input ${input.name}');
-        mapping.set(input.name, input.id);
-        selectedIds.push(input.id);
+      for (input in inputs) {
+        if (selected(input.id)) {
+          if (mapping.exists(input.name)) throw new Exception('Duplicate input ${input.name}');
+          mapping.set(input.name, input.id);
+          selectedIds.push(input.id);
+        }
       }
       final nextSource = switch PartComponent.setInterface(source, selectedIds, base) {
         case Ok(updated): updated;

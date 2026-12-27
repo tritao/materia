@@ -115,7 +115,7 @@ class InterferenceTests {
     final found = InterferenceCheck.movingGroup([bounded("a", cube), bounded("b", shifted)],
       [bounded("s", touching), bounded("t", touching), bounded("far", disjoint)]);
     check(found.complete() && found.checkedPairs == 7 && found.interfering.length == 3
-      && found.interfering.filter(pair -> pair.a == "b").length == 2
+      && found.interfering.count(pair -> pair.a == "b") == 2
       && found.interfering.exists(pair -> pair.a == "a" && pair.b == "b"), InterferenceResults.summary(found));
     check(boxed == 5 && borrowed == 4, "Group bounded or borrowed more than needed");
     check(!cube.shape.isClosed() && !touching.shape.isClosed(), "Group closed a borrowed shape");
@@ -164,7 +164,7 @@ class InterferenceTests {
       && session.scene.selectedId == RecipeScene.objectId("c1")
       && session.scene.highlightedObjects?.length == 2, "Result selection");
 
-    function stale(change:Void->Void, label:String):Void {
+    function stale(change:() -> Void, label:String):Void {
       final held = report(session);
       change();
       check(session.interferenceReport() == null && session.scene.highlightedObjects == null,
@@ -195,7 +195,7 @@ class InterferenceTests {
     final result = session.checkInterference();
     check(result.complete() && result.checkedPairs == 15, InterferenceResults.summary(result));
     // The screws thread into the motor but are only mated to the plate, so no rule covers that engagement.
-    check(result.interfering.length == 4 && result.interfering.filter(pair -> pair.a == "c1").length == 4,
+    check(result.interfering.length == 4 && result.interfering.count(pair -> pair.a == "c1") == 4,
       InterferenceResults.summary(result));
   }
 
@@ -210,8 +210,10 @@ class InterferenceTests {
     final shapes = new Map<String, Part>();
     function close():Void for (part in shapes) part.close();
     defer close();
-    for (entry in machine.components()) shapes.set(entry.id,
-      cache.posed(entry.component, poses.get(entry.id) ?? throw new Exception("Missing pose")));
+    for (entry in machine.components()) {
+      shapes.set(entry.id,
+        cache.posed(entry.component, poses.get(entry.id) ?? throw new Exception("Missing pose")));
+    }
     function shapeOf(id:String):Shape return (shapes.get(id) ?? throw new Exception("Missing part")).shape;
     final rules = PairAllowances.ofAssembly(machine);
     final result = InterferenceCheck.run([solid("motor", shapeOf("motor")), solid("screw", shapeOf("screw"))],

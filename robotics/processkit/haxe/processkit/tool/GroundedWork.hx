@@ -9,7 +9,7 @@ import spatialkit.Transform3;
  */
 class GroundedWork implements WeldWork {
   final solids:Array<ConvexSolid> = [];
-  final poses:Array<Void->Transform3> = [];
+  final poses:Array<() -> Transform3> = [];
   final additions:Array<WeldWork> = [];
 
   public function new() {}
@@ -22,7 +22,7 @@ class GroundedWork implements WeldWork {
   }
 
   /** Adds a solid whose vertices are in the frame of the body `pose` reports. */
-  public function add(solid:ConvexSolid, pose:Void->Transform3):GroundedWork {
+  public function add(solid:ConvexSolid, pose:() -> Transform3):GroundedWork {
     if (solid == null || pose == null) throw "Grounded work needs a solid and its pose";
     solids.push(solid);
     poses.push(pose);

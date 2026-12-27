@@ -23,8 +23,10 @@ class RbkAxisConnectionChecks {
       check(part.valid() && part.solidCount() == 1, "Valid tapped fabrication part " + kind);
       check(part.shape.threadedFaces().length == expected, "Distinct named tap bores on " + kind);
       check(Threads.renderData(part.shape).length == expected, "All tap annotations resolve on " + kind);
-      for (thread in part.shape.threadedFaces()) check(thread.spec.internal,
-        "Fabricated hole carries an internal thread");
+      for (thread in part.shape.threadedFaces()) {
+        check(thread.spec.internal,
+          "Fabricated hole carries an internal thread");
+      }
       part.close();
     }
     var oldPlate = new RbkAxisPart("carriage",
@@ -59,10 +61,12 @@ class RbkAxisConnectionChecks {
     }
     check(blocks == 2 && nuts == 0, "Reloaded axis has two detailed blocks and no external hex nuts");
     var blockBolts = 0;
-    for (h in axis.hardware) if (h.interfacePair == "carriage/block") {
-      blockBolts++;
-      check(h.length == 12 && h.grip == 7.5 && h.engagement == 4.5 && h.availableDepth == 5,
-        "Standard M4x12 has 4.5 mm engagement and 0.5 mm bottom clearance");
+    for (h in axis.hardware) {
+      if (h.interfacePair == "carriage/block") {
+        blockBolts++;
+        check(h.length == 12 && h.grip == 7.5 && h.engagement == 4.5 && h.availableDepth == 5,
+          "Standard M4x12 has 4.5 mm engagement and 0.5 mm bottom clearance");
+      }
     }
     check(blockBolts == 8, "Eight corrected block screws");
     println('Axis connection checks passed: $checks');

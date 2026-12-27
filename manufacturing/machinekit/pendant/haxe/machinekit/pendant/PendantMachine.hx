@@ -18,9 +18,9 @@ import materia.assembly.AssemblyDefinitionCodec;
  */
 class PendantMachine {
   /** The id the pendant is included under in a machine's assembly. */
-  public static inline var ACCESSORY:String = "pendant";
+  public static inline final ACCESSORY:String = "pendant";
   /** The most axes the pendant's selector switch can name. */
-  static inline var POSITIONS:Int = OperatorProfile.PENDANT_POSITIONS;
+  static inline final POSITIONS:Int = OperatorProfile.PENDANT_POSITIONS;
 
   public final operator:OperatorProfile;
   /** The operator profile as the scene carries it (see `OperatorProfileCodec`). */
@@ -49,10 +49,10 @@ class PendantMachine {
       ?operator:OperatorProfile,
       ?axisJoints:Map<String, String>):PendantMachine {
     var axes = operableJoints(machine);
-    var profile = operator == null ? deriveProfile(axes) : operator;
+    var profile = operator ?? deriveProfile(axes);
     var jogs:Array<DisplayBinding> = [];
     for (axis in profile.axes) {
-      var bound = axisJoints == null ? null : axisJoints.get(axis.id);
+      var bound = axisJoints?.get(axis.id);
       var found = bound != null ? [bound] : [for (a in axes) if (a.axis == axis.id) a.joint];
       if (bound != null && !axes.any(a -> a.joint == bound))
         throw 'The machine has no jog-able joint "$bound" for the axis "${axis.id}"';
@@ -70,12 +70,16 @@ class PendantMachine {
   static function operableJoints(machine:MachineAssembly):Array<{axis:String, joint:String, label:String}> {
     var definition = machine.definition();
     var followers:Map<String, Bool> = [];
-    if (definition.couplings != null) for (coupling in definition.couplings) followers.set(coupling.target, true);
+    if (definition.couplings != null) {
+      for (coupling in definition.couplings) followers.set(coupling.target, true);
+    }
     var result = [];
     for (joint in definition.joints) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
         || joint.passive == true
-        || followers.exists(joint.id)) continue;
+        || followers.exists(joint.id)) {
+        continue;
+      }
       var parts = joint.id.split("/");
       var label = parts[parts.length - 1].toUpperCase();
       var labelBytes = label.utf8Bytes();
@@ -89,7 +93,7 @@ class PendantMachine {
     }
     // The axes an operator expects first, in their usual order; any others after them, in the machine's order.
     var usual = ["x", "y", "z", "a", "b", "c"];
-    var rank = (axis:String) -> usual.indexOf(axis) >= 0 ? usual.indexOf(axis) : usual.length;
+    var rank = (axis:String) -> usual.contains(axis) ? usual.indexOf(axis) : usual.length;
     var order = [for (i in 0...result.length) i];
     order.sort((a, b) -> rank(result[a].axis) != rank(result[b].axis)
       ? rank(result[a].axis) - rank(result[b].axis) : a - b);

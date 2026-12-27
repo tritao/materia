@@ -15,14 +15,22 @@ class PostureTask implements KinematicTask {
 
   public function new(model:KinematicModel, targets:Array<Float>, weight:Float, ?dofWeights:Array<Float>) {
     if (model == null || targets == null || targets.length
-      != model.dofCount()) throw 'Posture task requires ${model == null ? 0 : model.dofCount()} target values';
+      != model.dofCount()) {
+      throw 'Posture task requires ${model?.dofCount() ?? 0} target values';
+    }
     if (!Math.isFinite(weight) || weight < 0.0) throw "Posture task weight must be finite and non-negative";
     if (dofWeights != null && dofWeights.length != targets.length) throw "Posture task needs one DOF weight per target";
-    if (dofWeights != null) for (w in dofWeights) if (!Math.isFinite(w)
-      || w < 0.0) throw "Posture task DOF weights must be finite and non-negative";
+    if (dofWeights != null) {
+      for (w in dofWeights) {
+        if (!Math.isFinite(w)
+          || w < 0.0) {
+          throw "Posture task DOF weights must be finite and non-negative";
+        }
+      }
+    }
     this.targets = targets.copy();
     this.weight = weight;
-    this.dofWeights = dofWeights == null ? [for (_ in 0...targets.length) 1.0] : dofWeights.copy();
+    this.dofWeights = dofWeights?.copy() ?? [for (_ in 0...targets.length) 1.0];
     dofCount = model.dofCount();
   }
 

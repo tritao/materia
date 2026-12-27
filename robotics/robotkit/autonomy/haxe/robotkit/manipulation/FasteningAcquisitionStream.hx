@@ -20,8 +20,12 @@ class FasteningAcquisitionStream {
   public function new(maximumAge:Float, torqueSource:FasteningTorqueSource, domain:String) {
     if (!Math.isFinite(maximumAge) || maximumAge <= 0) throw "Fastening acquisition age must be finite and positive";
     FasteningEvidence.parseTorqueSource(torqueSource);
-    if (["simulation", "physical"].indexOf(domain) < 0)
+    if ((switch domain {
+      case "simulation" | "physical": false;
+      default: true;
+    })) {
       throw "Fastening evidence needs a simulation or physical domain";
+    }
     if (domain == "physical" && torqueSource == ProcessModel)
       throw "Physical fastening acceptance cannot use simulation process-model torque";
     this.maximumAge = maximumAge;
@@ -48,16 +52,20 @@ class FasteningAcquisitionStream {
     if (!Math.isFinite(observation.timeSeconds) || observation.timeSeconds < 0)
       throw "Fastening acquisition time invalid";
     if (observation.sourceClock == null || observation.sourceClock == ""
-      || observation.sourceClock == "unspecified" || sample.receivedClock != observation.sourceClock)
+      || observation.sourceClock == "unspecified" || sample.receivedClock != observation.sourceClock) {
       throw "Fastening receipt clock differs from the acquisition clock";
+    }
     if (!Math.isFinite(sample.receivedAt) || sample.receivedAt < observation.timeSeconds
-      || sample.receivedAt - observation.timeSeconds > maximumAge) throw "Fastening feedback stale or invalid";
+      || sample.receivedAt - observation.timeSeconds > maximumAge) {
+      throw "Fastening feedback stale or invalid";
+    }
     var lastReceived = receivedAt;
     if (lastReceived != null && sample.receivedAt < lastReceived) throw "Fastening receipt time moved backwards";
     var lastAcquisition = acquisitionTime;
     if (lastAcquisition != null && (clock != observation.sourceClock || observation.timeSeconds <= lastAcquisition
-      || observation.timeSeconds - lastAcquisition > maximumAge))
+      || observation.timeSeconds - lastAcquisition > maximumAge)) {
       throw "Fastening feedback clock changed or discontinuous";
+    }
     var next:Int64;
     try {
       next = Int64.parseString(sample.sequence);

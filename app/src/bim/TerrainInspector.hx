@@ -53,9 +53,9 @@ class TerrainInspector {
   final state:ArchitectureSession;
   final plan:Plan;
   final result:Array<PropertyDescriptor>;
-  final inspect:String->Void;
+  final inspect:(String) -> Void;
 
-  function new(state:ArchitectureSession, result:Array<PropertyDescriptor>, inspect:String->Void) {
+  function new(state:ArchitectureSession, result:Array<PropertyDescriptor>, inspect:(String) -> Void) {
     this.state = state;
     this.plan = state.plan;
     this.result = result;
@@ -83,7 +83,10 @@ class TerrainInspector {
     return owns(kind) && archkit.Authoring.isEarthworkOption(name);
 
   static function isPlatformField(name:String):Bool
-    return name.startsWith("platform") || name.startsWith("wall") || ["slopeX", "slopeY"].contains(name);
+    return name.startsWith("platform") || name.startsWith("wall") || (switch name {
+      case "slopeX" | "slopeY": true;
+      default: false;
+    });
 
   /** Whether the site's current settings leave the field `name` of `block` out of the Inspector. */
   public static function hides(state:ArchitectureSession, block:Block, name:String):Bool {
@@ -101,13 +104,23 @@ class TerrainInspector {
     if ((name == "clearance" || name == "pitBatter") && !settings.excavate) return true;
     if (platform && !settings.boundedGrade) return true;
     if (settings.platformRings != ""
-      && ["platformX", "platformY", "platformWidth", "platformDepth"].contains(name)) return true;
+      && (switch name {
+        case "platformX" | "platformY" | "platformWidth" | "platformDepth": true;
+        default: false;
+      })) {
+      return true;
+    }
     final padSpec = block.kind == "platform" ? state.activePlatform() : null;
     final footprint:Null<terrainkit.GradeFootprint> = padSpec == null
       ? plan.building.earthworks?.footprint : padSpec.shape;
     final mode = padSpec == null ? settings.platformEdge : padSpec.spec.edge;
-    if (["wallBaseThickness", "wallToe", "wallHeel"].contains(name)
-      && !(padSpec == null ? settings.wallBase : padSpec.spec.base != null)) return true;
+    if ((switch name {
+      case "wallBaseThickness" | "wallToe" | "wallHeel": true;
+      default: false;
+    })
+      && !(padSpec == null ? settings.wallBase : padSpec.spec.base != null)) {
+      return true;
+    }
     if (name.startsWith("wall") && !(footprint?.uses("retained", mode) ?? (mode == "retained"))) return true;
     if (name == "platformBatter" && !(footprint?.uses("batter", mode) ?? (mode == "batter"))) return true;
     return false;
@@ -161,7 +174,7 @@ class TerrainInspector {
    * placement, or the terrain itself. `inspect` adds the authored fields of a block. False means nothing was added.
    */
   public static function append(state:ArchitectureSession, selected:String, result:Array<PropertyDescriptor>,
-      inspect:String->Void):Bool {
+      inspect:(String) -> Void):Bool {
     final inspector = new TerrainInspector(state, result, inspect);
     if (state.drainEdit != null) {
       inspector.drainagePreview();
@@ -195,9 +208,10 @@ class TerrainInspector {
     reading("preview.outlets", "Outlets", '${flow.outlets.length}', group);
     reading("preview.trapped", "Trapped catchment", area(flow.trappedM2), group);
     reading("preview.length", "Channel length", flow.channelM.roundTo(2) + " m", group);
-    if (drain.preview.binding.value.terrain[0].cutChannels)
+    if (drain.preview.binding.value.terrain[0].cutChannels) {
       reading("preview.cut", "Channel cut",
         (building.earthworks?.channelM3 ?? 0).roundTo(3) + " m³", group);
+    }
     reading("preview.count", "Warnings", '${building.drainageIssues.length}', group);
     // The value is the short answer; the description wraps, so it holds the whole sentence.
     for (i in 0...building.drainageIssues.length) {
@@ -239,10 +253,14 @@ class TerrainInspector {
     final work = plan.building.earthworks;
     if (work != null) {
       final stages = work.stages;
-      if (stages != null) reading("site.cut", "Total excavation",
-        stages.excavationM3.roundTo(3) + " m³", "Earthworks");
-      if (work.outsideM2 > 0) reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
-        "Earthworks");
+      if (stages != null) {
+        reading("site.cut", "Total excavation",
+          stages.excavationM3.roundTo(3) + " m³", "Earthworks");
+      }
+      if (work.outsideM2 > 0) {
+        reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
+          "Earthworks");
+      }
     }
   }
 
@@ -279,14 +297,17 @@ class TerrainInspector {
     if (marker != null && marker.code != "") reading("survey.code", "Point code", marker.code, "Existing terrain");
     drainage(marker != null);
     final work = plan.building.earthworks;
-    if (source.cutChannels)
+    if (source.cutChannels) {
       reading("site.channelCut", "Channel cut", (work?.channelM3 ?? 0).roundTo(3) + " m³",
         "Site drainage");
+    }
     if (work != null) earthworks(selectedPad);
     else if (source.excavate) reading("site.empty", "Excavation", "No foundations", "Earthworks");
     reading("survey.area", "Survey area", area(site.areaM2), "Existing terrain");
-    if (site.exclusions.length > 0) reading("survey.holes", "Survey holes", '${site.exclusions.length}',
-      "Existing terrain");
+    if (site.exclusions.length > 0) {
+      reading("survey.holes", "Survey holes", '${site.exclusions.length}',
+        "Existing terrain");
+    }
     reading("survey.lines", "Breaklines", '${site.breaklines.length}', "Existing terrain");
     reading("survey.count", "Survey points", '${site.points.length}', "Existing terrain");
     reading("survey.faces", "Triangles", '${site.faces.length}', "Existing terrain");
@@ -364,9 +385,10 @@ class TerrainInspector {
       final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false};
       options.options.push(new PropertyOption("-1",
         "All warnings (" + issues.length + ")"));
-      for (i in 0...issues.length)
+      for (i in 0...issues.length) {
         options.options.push(new PropertyOption("" + i,
           (i + 1) + ". " + issues[i].message));
+      }
       options.commit = (_, value, _) -> {
         if (state.plan != plan) return Rejected("Select the warning again");
         return switch value {
@@ -406,8 +428,9 @@ class TerrainInspector {
     // A list keeps showing the last choice made in it, so each row's key holds what it lists: once that has changed,
     // the row is a new one.
     final outlets:Array<String> = [];
-    for (id in plan.binding.value.terrain[0].drainOutlets.split(" "))
+    for (id in plan.binding.value.terrain[0].drainOutlets.split(" ")) {
       if (id != "" && !outlets.contains(id)) outlets.push(id);
+    }
     for (i in 0...outlets.length) {
       final id = outlets[i];
       drainagePicker("site.outlet." + id, "Outlet " + (i + 1), [
@@ -419,10 +442,14 @@ class TerrainInspector {
     final free = [for (node in flow.nodes) if (node.surveyId != "" && !node.assigned && !node.channel)
       node.surveyId => true];
     final choices = [new PropertyOption("none", "Choose point")];
-    for (point in site.points) if (free.exists(point.id))
-      choices.push(new PropertyOption("point:" + point.id, nameOf(point.id)));
-    if (choices.length > 1) drainagePicker("site.addOutlet." + outlets.join(" "), "Add outlet", choices,
-      choice -> toggleOutlet(choice.removePrefix("point:")));
+    for (point in site.points) {
+      if (free.exists(point.id))
+        choices.push(new PropertyOption("point:" + point.id, nameOf(point.id)));
+    }
+    if (choices.length > 1) {
+      drainagePicker("site.addOutlet." + outlets.join(" "), "Add outlet", choices,
+        choice -> toggleOutlet(choice.removePrefix("point:")));
+    }
 
     final channels = archkit.DrainageEdit.channels(plan);
     for (i in 0...channels.length) {
@@ -436,7 +463,7 @@ class TerrainInspector {
 
   /** A list of `choices` that shows the first one; choosing another edits the plan. */
   function drainagePicker(key:String, label:String, choices:Array<PropertyOption>,
-      escaping edit:String->Result<Plan, String>):Void {
+      escaping edit:(String) -> Result<Plan, String>):Void {
     final options = new PropertyDescriptorOptions {category = "Site drainage", recordHistory = false,
       readOnly = state.draft != state.accepted, options = choices, commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the site again");
@@ -467,8 +494,10 @@ class TerrainInspector {
     if (site == null || work == null) return;
     final source = plan.binding.value.terrain[0];
     if (source.gradeSite && source.boundedGrade) {
-      if (work.platforms.length > 0) reading("site.selectedArea", "Selected footprint",
-        area(work.areas.get(selectedPad == null ? site.id : selectedPad.id) ?? 0.0), "Grading platform");
+      if (work.platforms.length > 0) {
+        reading("site.selectedArea", "Selected footprint",
+          area(work.areas.get(selectedPad == null ? site.id : selectedPad.id) ?? 0.0), "Grading platform");
+      }
       reading("site.pad", "Total graded footprint", area(work.platformM2), "Grading platform");
     }
     final stages = work.stages;
@@ -487,8 +516,10 @@ class TerrainInspector {
     }
     final balance = work.balanceM3();
     reading("site.balance", balance >= 0 ? "Surplus" : "Deficit", volume(Math.abs(balance)), "Earthworks");
-    if (work.platformOutsideM2 > 0) reading("site.ungraded", "Platform excluded", area(work.platformOutsideM2),
-      "Earthworks");
+    if (work.platformOutsideM2 > 0) {
+      reading("site.ungraded", "Platform excluded", area(work.platformOutsideM2),
+        "Earthworks");
+    }
     if (work.wallLength > 0) {
       reading("site.run", "Length", work.wallLength.roundTo(3) + " m", "Retaining walls");
       reading("site.face", "Exposed area", area(work.wallM2), "Retaining walls");
@@ -504,7 +535,9 @@ class TerrainInspector {
       }
       reading("site.stem", "Stem volume", volume(work.wallM3), "Retaining walls");
     }
-    if (work.outsideM2 > 0) reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
-      "Earthworks");
+    if (work.outsideM2 > 0) {
+      reading("site.outside", "Outside survey", area(work.outsideM2) + " excluded",
+        "Earthworks");
+    }
   }
 }

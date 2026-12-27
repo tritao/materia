@@ -203,7 +203,7 @@ import std.Int64;
       check(clearCorridor == null && blockedCorridor != null && blockedCorridor.a == "tool" && blockedCorridor.b
         == "fixture" && Math.abs(blockedCorridor.required - CollisionClearance.CONTACT_MARGIN) < 1e-12,
         "A probe candidate proves its swept sensing corridor at the standard contact clearance");
-      var uncertainProbe = new processkit.ContactProbeRunner.ContactProbeRequest(Transform3.identity(),
+      var uncertainProbe = new ContactProbeRequest(Transform3.identity(),
         new Vec3(0, 0, 1),
         0.032,
         0.01,
@@ -415,8 +415,10 @@ import std.Int64;
     if (dropFeedback || noTouch) {
       check(!runner.completed() && runner.search.failure != null && runner.search.contact == null,
         "Missing contact or stale feedback fails without a registration point");
-      if (dropFeedback) check(robot.snapshot().positions.get(0) > -0.002,
-        "Stale feedback stops well before the material");
+      if (dropFeedback) {
+        check(robot.snapshot().positions.get(0) > -0.002,
+          "Stale feedback stops well before the material");
+      }
     } else {
       check(runner.completed() && runner.search.failure == null, 'Executed contact succeeds: ${runner.search.failure}');
       var contact:Vec3 = runner.search.contact ?? throw new Exception("Missing contact");
@@ -462,9 +464,8 @@ import std.Int64;
       0.002,
       WeldArcModel.TOUCH_TOLERANCE);
     if (precision) requested = requested.withPrecision(0.000001, 0.0, ContactProbeRunner.SEARCH_AGE_SECONDS);
-    var registrationRunner = new processkit.ContactRegistrationRunner(probe,
-      new processkit.perception
-      .ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
+    var registrationRunner = new ContactRegistrationRunner(probe,
+      new processkit.perception.ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0, 0, 0.001),
       new Vec3(),
       0.00001), (count,
@@ -549,8 +550,10 @@ import std.Int64;
     var point:Vec3 = probe.contact ?? throw new Exception("Missing contact point");
     check(point != null && Math.abs(point.z + 0.02) < 0.000006,
       "Fine probing improves the calibrated observation to within 6 micrometres");
-    if (precision) check(Math.abs(point.z + 0.02) <= 0.000001,
-      "A precision-limited native probe meets its micrometre contact budget after a shortened coarse backoff");
+    if (precision) {
+      check(Math.abs(point.z + 0.02) <= 0.000001,
+        "A precision-limited native probe meets its micrometre contact budget after a shortened coarse backoff");
+    }
     check(touchEpisodes == 2, "The executed probe withdraws and measures a fresh second contact");
     check(safe, "Arc and wire remain off throughout approach, sensing, refinement and retreat");
     check(Math.abs(robot.snapshot().positions.get(0) - 0.01) < 0.0001,
@@ -580,8 +583,10 @@ import std.Int64;
       var near = move.endJoints.copy();
       near[0] += 0.001;
       var returned = prepared.motion.retreat(request.approach, near, 0.01, move.endJoints);
-      for (joint in 0...move.endJoints.length) check(Math.abs(returned.endJoints[joint] - move.endJoints[joint]) < 1e-8,
-        "Retreat restores the original checked joint configuration after Cartesian withdrawal");
+      for (joint in 0...move.endJoints.length) {
+        check(Math.abs(returned.endJoints[joint] - move.endJoints[joint]) < 1e-8,
+          "Retreat restores the original checked joint configuration after Cartesian withdrawal");
+      }
     }
   }
   static function resetEpochs():Void {
@@ -635,9 +640,8 @@ import std.Int64;
       harness.dispose();
       return;
     }
-    var registration = new processkit.ContactRegistrationRunner(probe,
-      new processkit.perception
-      .ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
+    var registration = new ContactRegistrationRunner(probe,
+      new processkit.perception.ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0, 0, 0.001), new Vec3(), 0.00001),
       (_, _, _) -> new processkit.perception.ContactRegistrationSequence.ContactRegistrationStage(new Vec3(0, 0, 1),
       0,
@@ -693,8 +697,8 @@ import std.Int64;
     ];
     var normals = [new Vec3(0, 0, 1), new Vec3(0, 1, 0), new Vec3(1, 0, 0)];
     var selectionStarts:Array<Float> = [];
-    var sequence = new processkit.perception
-      .ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
+    var sequence =
+      new processkit.perception.ContactRegistrationSequence(new processkit.perception.ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0.1, 0.1, 0.1),
       new Vec3(0.1, 0.1, 0.1),
       0.00001), (count,
@@ -717,14 +721,17 @@ import std.Int64;
     while (registration.running() && tick < 12000) {
       harness.step(Int64.ofInt(tick++));
       robot.settlingVelocity = null;
-      if ((registration.returning && registration.acceptedFrame != null
-        || !registration.betweenStages && probe.requests == 6 && probe.completed()) && (neverSettles || injected < 3)) {
+      if (((registration.returning && registration.acceptedFrame != null)
+        || (!registration.betweenStages && probe.requests == 6 && probe.completed())) && (neverSettles || injected < 3))
+        {
         robot.settlingVelocity = 0.001;
         if (!robot.snapshot().trajectoryActive) injected++;
       }
       registration.update(0.01);
-      if (robot.settlingVelocity != null) check(!registration.completed() && registration.workFrame == null,
-        "Registration cannot publish a work frame while its final return is still physically settling");
+      if (robot.settlingVelocity != null) {
+        check(!registration.completed() && registration.workFrame == null,
+          "Registration cannot publish a work frame while its final return is still physically settling");
+      }
     }
     if (neverSettles) {
       check(registration.failure == "Contact registration return did not reach observed rest"
@@ -916,8 +923,8 @@ private class RetreatProbeSolver extends motionkit.robot.ManipulatorKinematics {
   public function new(arm:Manipulator) {
     super(arm);
   }
-  override public function solvePathWithRates(request:motionkit.kinematics.PathRequest):motionkit.kinematics
-    .PathSolution return new motionkit.kinematics.PathSolution([for (_ in request.poses) null]);
+  override public function solvePathWithRates(request:motionkit.kinematics.PathRequest):motionkit.kinematics.PathSolution return new motionkit.kinematics.PathSolution([for (_ in request.poses)
+    null]);
 }
 
 private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinematics {
@@ -954,7 +961,7 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
       planner:ProbeMotionPlanner,
       channels:processkit.WelderProcessDevice.WelderChannels,
       sensor:String,
-      makeServo:Void->ServoSession) {
+      makeServo:() -> ServoSession) {
     super(motion, planner, channels, sensor, makeServo);
   }
 
@@ -989,8 +996,7 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
     fakeCompleted = false;
     if (requests == 1) {
       motion.reset();
-      motion.run(new motionkit.program
-        .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.03]),
+      motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget([0.03]),
         new motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)]));
       fakeRunning = true;

@@ -16,25 +16,37 @@ struct OpeningSpec {
 
   public static function choices(plan:Plan, door:Bool):Array<OpeningSpec> {
     final result = [individual(door)];
-    if (door) for (spec in plan.binding.value.doorType)
-      result.push(new OpeningSpec("door", spec.header.id ?? "", spec.header.labels[0],
-      Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
-    else for (spec in plan.binding.value.windowType)
-      result.push(new OpeningSpec("window", spec.header.id ?? "", spec.header.labels[0],
-        Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
+    if (door) {
+      for (spec in plan.binding.value.doorType) {
+        result.push(new OpeningSpec("door", spec.header.id ?? "", spec.header.labels[0],
+          Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
+      }
+    }
+    else {
+      for (spec in plan.binding.value.windowType) {
+        result.push(new OpeningSpec("window", spec.header.id ?? "", spec.header.labels[0],
+          Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
+      }
+    }
     return result;
   }
 
   public static function resolve(plan:Plan, door:Bool, id:String):Result<OpeningSpec, String> {
     if (id == "") return Ok(individual(door));
     if (door) {
-      for (spec in plan.binding.value.doorType) if (spec.header.id == id)
-        return Ok(new OpeningSpec("door", id, spec.header.labels[0],
-        Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
+      for (spec in plan.binding.value.doorType) {
+        if (spec.header.id == id) {
+          return Ok(new OpeningSpec("door", id, spec.header.labels[0],
+            Math.round(spec.width.amount), Math.round(spec.height.amount), 0));
+        }
+      }
     } else {
-      for (spec in plan.binding.value.windowType) if (spec.header.id == id)
-        return Ok(new OpeningSpec("window", id, spec.header.labels[0],
-        Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
+      for (spec in plan.binding.value.windowType) {
+        if (spec.header.id == id) {
+          return Ok(new OpeningSpec("window", id, spec.header.labels[0],
+            Math.round(spec.width.amount), Math.round(spec.height.amount), Math.round(spec.sill.amount)));
+        }
+      }
     }
     return Err('Missing or incompatible type #$id. Choose another type.');
   }

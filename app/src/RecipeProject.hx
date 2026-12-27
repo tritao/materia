@@ -17,10 +17,10 @@ class RecipeProject {
   public final document:EditorDocument;
   public private(set) var current:RecipeProjection;
   final edits:ProjectEditCoordinator;
-  final validate:Null<RecipeProjection->Result<Void, String>>;
+  final validate:Null<(RecipeProjection) -> Result<Void, String>>;
   var installing = false;
 
-  public function new(id:String, initial:RecipeDocument, ?validate:RecipeProjection->Result<Void, String>,
+  public function new(id:String, initial:RecipeDocument, ?validate:(RecipeProjection) -> Result<Void, String>,
       maxHistoryBytes:Int = 0) {
     document = new EditorDocument(id, new EditHistory(0, maxHistoryBytes));
     edits = new ProjectEditCoordinator(document);
@@ -34,7 +34,9 @@ class RecipeProject {
     if (!base.canReparentPlacement(id)) return Err("Placement is constrained or expression-driven");
     if (base.placementParent(id) == parent) return Ok(false);
     if (parent != null && (base.document.byId(parent)?.kind != "linkedPart"
-      || machinekit.authoring.LinkedPartSuppression.suppressed(base, parent))) return Err("Invalid placement parent");
+      || machinekit.authoring.LinkedPartSuppression.suppressed(base, parent))) {
+      return Err("Invalid placement parent");
+    }
     final world = current.placementPose(id);
     final local = parent == null ? world : current.placementPose(parent).inverse().compose(world);
     return apply(base, base.reparentPlacement(id, parent, local));
@@ -53,8 +55,9 @@ class RecipeProject {
     try {
       final previousFiles = nextFiles == null ? null : variantFiles;
       if (!edits.apply("Edit component", () -> install(base, next, nextFiles), () -> install(next, base, previousFiles),
-        base.document.source.byteLength() + next.document.source.byteLength()))
+        base.document.source.byteLength() + next.document.source.byteLength())) {
         return Err("Project history rejected the edit");
+      }
       return Ok(true);
     } catch (error:Exception) {
       return Err('${error}');
@@ -102,19 +105,21 @@ class RecipeProjection {
     this.source = source;
     this.assembly = assembly;
     this.cad = cad;
-    for (instance in cad.allElements()) if (instance is InstanceElement) {
-      final property = instance.property(RecipeDocument.occurrenceProperty)
-        ?? throw new Exception("Missing occurrence");
-      final id = property.value.asString();
-      if (instances.exists(id)) throw new Exception("Duplicate occurrence " + id);
-      instances.set(id, instance);
+    for (instance in cad.allElements()) {
+      if (instance is InstanceElement) {
+        final property = instance.property(RecipeDocument.occurrenceProperty)
+          ?? throw new Exception("Missing occurrence");
+        final id = property.value.asString();
+        if (instances.exists(id)) throw new Exception("Duplicate occurrence " + id);
+        instances.set(id, instance);
+      }
     }
     bom = MachineKitDocuments.bom(cad);
     bom.lines(); // Validate included purchase owners before publication.
   }
 
   static function prepare(source:RecipeDocument,
-      validate:Null<RecipeProjection->Result<Void, String>>):RecipeProjection {
+      validate:Null<(RecipeProjection) -> Result<Void, String>>):RecipeProjection {
     final built = switch source.projectAssembly() {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
@@ -122,7 +127,9 @@ class RecipeProjection {
     final cad = built.cad;
     try {
       final view = new RecipeProjection(source, cad, built.assembly);
-      if (validate != null) if (validate(view) is Err(reason)) throw new Exception(reason);
+      if (validate != null) {
+        if (validate(view) is Err(reason)) throw new Exception(reason);
+      }
       return view;
     } catch (error:Exception) {
       cad.close();
@@ -166,7 +173,9 @@ class RecipeProjection {
   public function travelVector(id:String):Null<Array<Float>> {
     if (!travel.exists(id)) {
       final mate = source.coaxialMates().find(candidate -> candidate.child == id);
-      if (mate == null) travel.set(id, null);
+      if (mate == null) {
+        travel.set(id, null);
+      }
       else {
         final v = mate.travelVector(shape(mate.parent));
         travel.set(id, [v.x, v.y, v.z]);

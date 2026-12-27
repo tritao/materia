@@ -13,7 +13,7 @@ class ContactWorkTests {
     checks++;
     if (!ok) throw message;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, message);
@@ -26,7 +26,7 @@ class ContactWorkTests {
         point[1],
         0.0
       ]];
-    return [for (i in 0...4)[vertices[i], vertices[(i + 1) % 4]]];
+    return [for (i in 0...4) [vertices[i], vertices[(i + 1) % 4]]];
   }
   static function job():SceneContactWork {
     return {
@@ -77,7 +77,7 @@ class ContactWorkTests {
         wireCutting: data.wireCutting
       };
 
-  static function withWork(w:SceneContactWork, ?frame:String, ?nominal:materia.assembly.AssemblyRecord.AssemblyFrame,
+  static function withWork(w:SceneContactWork, ?frame:String, ?nominal:AssemblyFrame,
       ?translation:Array<Float>, ?rotation:Array<Float>, ?measurementError:Float, ?calibratedError:Float,
       ?contactOffset:Float, ?faces:Array<SceneContactFace>):SceneContactWork return {
         frame: frame ?? w.frame,

@@ -15,7 +15,7 @@ enum AffineCoordinates {
   maps, the forward witness states tool position as an affine function of every joint vector, including independently
   rounded follower rows, supplying the units and conditioning of a Cartesian lowering budget. Joints the position does
   not move (an extruder driven by path distance, the motor behind it) have zero columns.
-**/
+ **/
 class AffineJointMap {
   /** The joints' positions with the tool at the origin. */
   public final offsets:Array<Float>;
@@ -38,18 +38,30 @@ class AffineJointMap {
       case RuledStations: 6;
     };
     if (offsets == null || offsets.length == 0 || columns == null
-      || columns.length != count) throw 'An affine joint map needs offsets and $count coordinate columns';
-    var origin = forwardOrigin == null ? [] : forwardOrigin;
-    var rows = forwardRows == null ? [] : forwardRows;
+      || columns.length != count) {
+      throw 'An affine joint map needs offsets and $count coordinate columns';
+    }
+    var origin = forwardOrigin ?? [];
+    var rows = forwardRows ?? [];
     if (coordinates == ToolPoint && (origin.length != 3
-      || rows.length != 3)) throw "An affine joint map needs inverse and forward offsets and three coordinate rows";
-    if (coordinates == RuledStations && (origin.length != 0
-      && origin.length != 6 || rows.length != 0 && rows.length != 6))
+      || rows.length != 3)) {
+      throw "An affine joint map needs inverse and forward offsets and three coordinate rows";
+    }
+    if (coordinates == RuledStations && ((origin.length != 0
+      && origin.length != 6) || (rows.length != 0 && rows.length != 6))) {
       throw "Ruled affine forward witness must either be omitted or cover all six station coordinates";
-    for (row in columns.concat(rows)) if (row == null
-      || row.length != offsets.length) throw "An affine joint map's rows must cover every joint";
-    for (row in [offsets, origin].concat(columns).concat(rows)) for (value in row)
-      if (!Math.isFinite(value)) throw "Affine joint maps need finite coefficients";
+    }
+    for (row in columns.concat(rows)) {
+      if (row == null
+        || row.length != offsets.length) {
+        throw "An affine joint map's rows must cover every joint";
+      }
+    }
+    for (row in [offsets, origin].concat(columns).concat(rows)) {
+      for (value in row) {
+        if (!Math.isFinite(value)) throw "Affine joint maps need finite coefficients";
+      }
+    }
     this.offsets = offsets.copy();
     this.columns = [for (column in columns) column.copy()];
     this.forwardOrigin = origin.copy();
@@ -62,7 +74,9 @@ class AffineJointMap {
   /** Map coordinates, or their derivatives without position offsets. */
   public function mapCoordinates(values:Array<Float>, positions:Bool = false):Array<Float> {
     if (values == null || values.length != columns.length) throw "Affine coordinates do not match their map";
-    for (value in values) if (!Math.isFinite(value)) throw "Affine coordinates must be finite";
+    for (value in values) {
+      if (!Math.isFinite(value)) throw "Affine coordinates must be finite";
+    }
     return [for (joint in 0...offsets.length) {
       var value = positions ? offsets[joint] : 0.0;
       for (coordinate in 0...values.length) value += columns[coordinate][joint] * values[coordinate];

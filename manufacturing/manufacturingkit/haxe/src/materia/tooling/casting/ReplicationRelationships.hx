@@ -31,7 +31,7 @@ private typedef MasterReference = {
  * These are design prerequisites, never flatness traces or measured qualification.
  */
 class ReplicationRelationships {
-  static inline var DIRECTION_ROUNDOFF = 1e-10;
+  static inline final DIRECTION_ROUNDOFF = 1e-10;
   public static function ruleId(instanceId:String,
       jigId:String):String return "tooling.replication.relationship-geometry."
     + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instanceId + "/" + jigId)).toHex();
@@ -44,20 +44,26 @@ class ReplicationRelationships {
     var ids = [jig.id], references:Array<MasterReference> = [];
     for (member in relationship.members) {
       var key = R.memberKey(member),
-        masters = jig.masters.filter(master -> master.members.filter(m -> R.memberKey(m) == key).length == 1);
+        masters = jig.masters.filter(master -> master.members.count(m -> R.memberKey(m) == key) == 1);
       var sources = context.sources.filter(source -> CastingInterfaceContexts.sourceKey(source) == key);
-      if (masters.length != 1 || sources.length != 1) return result(rule,
-        ids,
-        ToolingCheckStatus.Fail,
-        "Relationship requires one master and source reference for " + key);
+      if (masters.length != 1 || sources.length != 1) {
+        return result(rule,
+          ids,
+          ToolingCheckStatus.Fail,
+          "Relationship requires one master and source reference for " + key);
+      }
       var master = masters[0], frame = F.compose(F.compose(jig.pose, master.pose), master.reference);
-      if (ids.indexOf(master.id) < 0) ids.push(master.id);
+      if (!ids.contains(master.id)) ids.push(master.id);
       var kind = switch sources[0] {
         case Axis(_, _, _):
           LineReference;
         case Precision(owner, requirement, _):
-          for (binding in context.inserts) if (binding.member == owner
-            && ids.indexOf(binding.id) < 0) ids.push(binding.id);
+          for (binding in context.inserts) {
+            if (binding.member == owner
+              && !ids.contains(binding.id)) {
+              ids.push(binding.id);
+            }
+          }
           switch requirement.geometry {
             case Plane(_):
               PlaneReference;
@@ -96,19 +102,25 @@ class ReplicationRelationships {
           ToolingCheckStatus.Unsupported,
           "In-plane geometry requires an explicit common reference-plane contract; it is not inferred from arbitrary line/axis frames.");
       case Coplanar:
-        for (reference in references) if (reference.kind != PlaneReference) return result(rule,
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Coplanarity requires plane interfaces, not a substituted axis or edge.");
-        for (i in 0...references.length) for (j in i + 1...references.length) {
-          var a = references[i],
-            b = references[j],
-            delta = subtract(b.point, a.point),
-            sine = length(cross(a.direction,
-              b.direction));
-          var ab = Math.abs(dot(delta, a.direction)) + b.radius * sine;
-          var ba = Math.abs(dot(delta, b.direction)) + a.radius * sine;
-          worst = Math.max(worst, Math.max(ab, ba));
+        for (reference in references) {
+          if (reference.kind != PlaneReference) {
+            return result(rule,
+              ids,
+              ToolingCheckStatus.Unsupported,
+              "Coplanarity requires plane interfaces, not a substituted axis or edge.");
+          }
+        }
+        for (i in 0...references.length) {
+          for (j in i + 1...references.length) {
+            var a = references[i],
+              b = references[j],
+              delta = subtract(b.point, a.point),
+              sine = length(cross(a.direction,
+                b.direction));
+            var ab = Math.abs(dot(delta, a.direction)) + b.radius * sine;
+            var ba = Math.abs(dot(delta, b.direction)) + a.radius * sine;
+            worst = Math.max(worst, Math.max(ab, ba));
+          }
         }
       case Parallel, Perpendicular:
         var span = switch relationship.tolerance {
@@ -117,18 +129,20 @@ class ReplicationRelationships {
           case Linear(_):
             throw "Angular relationship requires a declared span";
         };
-        for (i in 0...references.length) for (j in i + 1...references.length) {
-          var sine = length(cross(references[i].direction, references[j].direction));
-          var cosine = Math.abs(dot(references[i].direction, references[j].direction));
-          var mixed = references[i].kind != references[j].kind;
-          // Plane-line parallelism means a perpendicular normal and line direction.
-          var parallelDirections = (switch (relationship.kind) {
-            case Parallel: true;
-            default: false;
-          }) ? !mixed : mixed;
-          var rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
-            : span * sine / cosine) : (sine == 0 ? Math.POSITIVE_INFINITY : span * cosine / sine);
-          worst = Math.max(worst, rise);
+        for (i in 0...references.length) {
+          for (j in i + 1...references.length) {
+            var sine = length(cross(references[i].direction, references[j].direction));
+            var cosine = Math.abs(dot(references[i].direction, references[j].direction));
+            var mixed = references[i].kind != references[j].kind;
+            // Plane-line parallelism means a perpendicular normal and line direction.
+            var parallelDirections = (switch (relationship.kind) {
+              case Parallel: true;
+              default: false;
+            }) ? !mixed : mixed;
+            var rise = parallelDirections ? (cosine == 0 ? Math.POSITIVE_INFINITY
+              : span * sine / cosine) : (sine == 0 ? Math.POSITIVE_INFINITY : span * cosine / sine);
+            worst = Math.max(worst, rise);
+          }
         }
       case Distance(separation):
         var a = references[0], b = references[1], delta = subtract(b.point, a.point);
@@ -137,20 +151,26 @@ class ReplicationRelationships {
           worst = Math.max(Math.abs(Math.abs(dot(delta, a.direction)) - separation) + b.radius * sine,
             Math.abs(Math.abs(dot(delta, b.direction)) - separation) + a.radius * sine);
         } else if (a.kind == LineReference && b.kind == LineReference) {
-          if (length(cross(a.direction, b.direction)) > DIRECTION_ROUNDOFF) return result(rule,
+          if (length(cross(a.direction, b.direction)) > DIRECTION_ROUNDOFF) {
+            return result(rule,
+              ids,
+              ToolingCheckStatus.Unsupported,
+              "Nonparallel axis/edge distance needs an explicit projection or gage-plane definition.");
+          }
+          worst = Math.abs(length(cross(delta, a.direction)) - separation);
+        } else {
+          return result(rule,
             ids,
             ToolingCheckStatus.Unsupported,
-            "Nonparallel axis/edge distance needs an explicit projection or gage-plane definition.");
-          worst = Math.abs(length(cross(delta, a.direction)) - separation);
-        } else return result(rule,
-          ids,
-          ToolingCheckStatus.Unsupported,
-          "Mixed plane/axis distance needs an explicit projection or contact definition.");
+            "Mixed plane/axis distance needs an explicit projection or contact definition.");
+        }
     }
-    if (Math.isNaN(worst)) return result(rule,
-      ids,
-      ToolingCheckStatus.Unsupported,
-      "Nominal relationship bound is not numerically representable.");
+    if (Math.isNaN(worst)) {
+      return result(rule,
+        ids,
+        ToolingCheckStatus.Unsupported,
+        "Nominal relationship bound is not numerically representable.");
+    }
     return result(rule,
       ids,
       worst <= limit ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail,

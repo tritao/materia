@@ -18,7 +18,7 @@ class ReplicationJigTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
@@ -92,47 +92,47 @@ class ReplicationJigTests {
       inspectionReference: null
     }]
   };
-  static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
-    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
-  static function withJig(j:ReplicationJig, ?id:String, ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float,
+      ?z:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x,
+    y ?? f.y, z ?? f.z, f.qx, f.qy, f.qz, f.qw);
+  static function withJig(j:ReplicationJig, ?id:String, ?pose:AssemblyFrame,
       ?masters:Array<ReplicationMaster>):ReplicationJig return {
-        id: id != null ? id : j.id,
+        id: id ?? j.id,
         datumSchemeId: j.datumSchemeId,
         frameReference: j.frameReference,
-        pose: pose != null ? pose : j.pose,
-        masters: masters != null ? masters : j.masters
+        pose: pose ?? j.pose,
+        masters: masters ?? j.masters
       };
   static function withMaster(m:ReplicationMaster, ?id:String, ?kind:ReplicationMasterKind, ?body:CastingSolid,
-      ?pose:materia.assembly.AssemblyRecord.AssemblyFrame, ?reference:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?pose:AssemblyFrame, ?reference:AssemblyFrame,
       ?members:Array<InterfaceMember>, ?finish:InterfaceFinish,
       ?jacks:Array<ReplicationJack>):ReplicationMaster return {
-        id: id != null ? id : m.id,
-        kind: kind != null ? kind : m.kind,
-        body: body != null ? body : m.body,
-        pose: pose != null ? pose : m.pose,
-        reference: reference != null ? reference : m.reference,
-        members: members != null ? members : m.members,
-        finish: finish != null ? finish : m.finish,
-        jacks: jacks != null ? jacks : m.jacks,
+        id: id ?? m.id,
+        kind: kind ?? m.kind,
+        body: body ?? m.body,
+        pose: pose ?? m.pose,
+        reference: reference ?? m.reference,
+        members: members ?? m.members,
+        finish: finish ?? m.finish,
+        jacks: jacks ?? m.jacks,
         releaseSpec: m.releaseSpec,
         flatnessMm: m.flatnessMm,
         inspectionReference: m.inspectionReference
       };
   static function withJack(k:ReplicationJack, ?position:{x:Float, y:Float, z:Float},
-      ?lockReference:Null<String>, ?setLock:Bool):ReplicationJack return {
+      ?lockReference:String, ?setLock:Bool):ReplicationJack return {
         id: k.id,
-        position: position != null ? position : k.position,
+        position: position ?? k.position,
         lockReference: setLock == true ? lockReference : k.lockReference
       };
   static function withReq(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
         id: r.id,
-        geometry: geometry != null ? geometry : r.geometry,
-        route: route != null ? route : r.route,
-        allowanceMm: allowanceMm != null ? allowanceMm : r.allowanceMm,
+        geometry: geometry ?? r.geometry,
+        route: route ?? r.route,
+        allowanceMm: allowanceMm ?? r.allowanceMm,
         finishingProcessErrorMm: r.finishingProcessErrorMm,
-        permittedFinishes: permittedFinishes != null ? permittedFinishes : r.permittedFinishes,
+        permittedFinishes: permittedFinishes ?? r.permittedFinishes,
         positionToleranceMm: r.positionToleranceMm,
         datumReference: r.datumReference,
         relationshipIds: r.relationshipIds
@@ -140,9 +140,9 @@ class ReplicationJigTests {
   static function withRel(r:InterfaceRelationship, ?kind:InterfaceRelationshipKind,
       ?members:Array<InterfaceMember>, ?tolerance:RelationshipTolerance):InterfaceRelationship return {
         id: r.id,
-        kind: kind != null ? kind : r.kind,
-        members: members != null ? members : r.members,
-        tolerance: tolerance != null ? tolerance : r.tolerance,
+        kind: kind ?? r.kind,
+        members: members ?? r.members,
+        tolerance: tolerance ?? r.tolerance,
         metrology: r.metrology
       };
   static function withContext(c:CastingInterfaceContext,
@@ -150,13 +150,13 @@ class ReplicationJigTests {
       ?sources:Array<InterfaceContextSource>):CastingInterfaceContext return {
         bodyMember: c.bodyMember,
         inserts: c.inserts,
-        relationships: relationships != null ? relationships : c.relationships,
-        sources: sources != null ? sources : c.sources,
+        relationships: relationships ?? c.relationships,
+        sources: sources ?? c.sources,
         foundationJoints: c.foundationJoints,
         jointSources: c.jointSources
       };
   static function withInput(i:CastingToolingInput,
-      ?interfaceContext:Null<CastingInterfaceContext>, ?setContext:Bool,
+      ?interfaceContext:CastingInterfaceContext, ?setContext:Bool,
       ?interfaces:Array<InterfaceRequirement>,
       ?inserts:Array<materia.tooling.casting.CastingToolingInput.CastingToolingInsert>):CastingToolingInput return {
         id: i.id,
@@ -164,11 +164,11 @@ class ReplicationJigTests {
         lengthUnit: i.lengthUnit,
         datumScheme: i.datumScheme,
         interfaceContext: setContext == true ? interfaceContext : i.interfaceContext,
-        interfaces: interfaces != null ? interfaces : i.interfaces,
+        interfaces: interfaces ?? i.interfaces,
         envelope: i.envelope,
         features: i.features,
         postCureInserts: i.postCureInserts,
-        inserts: inserts != null ? inserts : i.inserts,
+        inserts: inserts ?? i.inserts,
         liftingPoints: i.liftingPoints
       };
   static function withPrecision(p:materia.tooling.casting.CastingMoldPlan.PrecisionInterface,
@@ -182,8 +182,8 @@ class ReplicationJigTests {
         evidence: p.evidence
       };
   static function status(checks:Array<materia.tooling.ToolingValidation>,
-      suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> check.rule.endsWith(suffix)
-    && check.status == value).length == 1;
+      suffix:String, value:ToolingCheckStatus):Bool return checks.count(check -> check.rule.endsWith(suffix)
+    && check.status == value) == 1;
   static function placement():Void {
     var source = input(), j = jig(), rawContext = source.interfaceContext;
     if (rawContext == null) throw "Expected source context";
@@ -347,8 +347,9 @@ class ReplicationJigTests {
       ]) {
         id: r.id, body: materia.casting.InsertSpec.InsertBody.Primitive(Box(40,
           30, 20)), holes: new Array<materia.casting.InsertHole>(),
-        interfaces: [r], anchorage: materia.casting.InsertAnchorage.Undeclared, origin: materia.casting.InsertOrigin
-          .Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material)), material: material,
+        interfaces: [r], anchorage: materia.casting.InsertAnchorage.Undeclared,
+        origin: materia.casting.InsertOrigin.Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec
+          .draft(material)), material: material,
         pose: F.identity(), role: materia.casting.InsertSpec.InsertRole.GuideSeat, label: "synthetic jig selection",
         positionTolerance: 0.01, finish: materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
       }]);
@@ -360,16 +361,16 @@ class ReplicationJigTests {
       jigReference: "common-frame", masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null,
       evidence: []
     }];
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
-      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).count(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass) == 1,
       "both inserts select their common jig frame");
     process[1] = withPrecision(process[1], "other-frame");
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
-      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).count(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending) == 1,
       "unused complete inventory cannot hide inserts selecting different frames");
     process[1] = withPrecision(process[1], null);
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
-      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).count(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending) == 1,
       "unselected jig does not establish the relationship frame");
   }
 
@@ -407,8 +408,8 @@ class ReplicationJigTests {
       ".inspection",
       ToolingCheckStatus.Pending),
       "master geometry never proves rigidity or inspection evidence");
-    check(checks.filter(c -> c.rule.startsWith("tooling.replication.relationship-frame.")
-      && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(checks.count(c -> c.rule.startsWith("tooling.replication.relationship-frame.")
+      && c.status == ToolingCheckStatus.Pass) == 1,
       "both source faces are assigned to one declared frame");
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks).ready,
       "jig prerequisite checks have valid severity/status pairs and cannot fabricate readiness");
@@ -438,8 +439,8 @@ class ReplicationJigTests {
     j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, [ComponentInterface("casting", "a")]);
     var other = withJig(jig(), "independent-frame");
     other.masters[0] = withMaster(other.masters[0], null, null, null, null, null, [ComponentInterface("casting", "b")]);
-    check(ReplicationJigs.analyze(source, [j, other], []).filter(c -> c.rule
-      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [j, other], []).count(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending) == 1,
       "two unrelated frames do not establish a shared relationship");
     j = jig();
     j.masters[0].members.push(ComponentInterface("casting", "unknown"));
@@ -470,8 +471,8 @@ class ReplicationJigTests {
     var axis = withMaster(jig().masters[0], "axis-master", ReplicationMasterKind.AxisMaster, Cylinder(10, 80),
       null, null, [MachineAxis("Z")]);
     j.masters.push(axis);
-    check(ReplicationJigs.analyze(source, [j], []).filter(c -> c.rule
-      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(ReplicationJigs.analyze(source, [j], []).count(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass) == 1,
       "axis master and replicated plane share the declared frame");
     j.masters[1] = withMaster(axis, null, ReplicationMasterKind.GroundBar);
     check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),

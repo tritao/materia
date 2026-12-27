@@ -21,16 +21,16 @@ class LevelExtrudeFeature extends Feature {
     new Parameter(this,
       "level-extrude.baseOffset",
       baseOffset,
-      -1e300,
+      Math.NEGATIVE_INFINITY,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     new Parameter(this,
       "level-extrude.topOffset",
       topOffset,
-      -1e300,
+      Math.NEGATIVE_INFINITY,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
   override public function serializationType():String return "level-extrude";

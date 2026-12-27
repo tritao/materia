@@ -44,23 +44,25 @@ class SceneTreeHoverTests {
     var frame = new LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);
     var editor:Null<app.Main.ReferenceEditorApp> = null;
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--artifact=")) {
-      var path = arg.removePrefix("--artifact=");
-      var host = new app.Main.ReferenceEditorApp(fonts,
-        "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
-        null, null, null, null, path);
-      if (!host.workspace.isOpen("hierarchy")) host.workspace.open("hierarchy", "inspector");
-      host.workspace.activate("hierarchy");
-      host.treeModel.selectKey(host.scene.items()[0].id);
-      host.invalidateView();
-      ui.dispose();
-      ui = host.ui;
-      frame = new LayoutFrame(1320, 900);
-      submit = () -> host.submit(frame);
-      editor = host;
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--artifact=")) {
+        var path = arg.removePrefix("--artifact=");
+        var host = new app.Main.ReferenceEditorApp(fonts,
+          "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
+          null, null, null, null, path);
+        if (!host.workspace.isOpen("hierarchy")) host.workspace.open("hierarchy", "inspector");
+        host.workspace.activate("hierarchy");
+        host.treeModel.selectKey(host.scene.items()[0].id);
+        host.invalidateView();
+        ui.dispose();
+        ui = host.ui;
+        frame = new LayoutFrame(1320, 900);
+        submit = () -> host.submit(frame);
+        editor = host;
+      }
     }
     var dragHost = editor;
-    if (std.process.Environment.arguments().indexOf("--drag") >= 0 && dragHost != null) {
+    if (std.process.Environment.arguments().contains("--drag") && dragHost != null) {
       submit();
       frame.deltaSeconds = 1 / 60;
       var item = dragHost.scene.object("project:machine/Xbridge");
@@ -122,7 +124,7 @@ class SceneTreeHoverTests {
       runtime.dispose();
       return 0;
     }
-    var expansionOnly = std.process.Environment.arguments().indexOf("--expand") >= 0;
+    var expansionOnly = std.process.Environment.arguments().contains("--expand");
     var host = editor;
     if (expansionOnly && host != null) host.treeModel.selectKey("scene");
     frame.deltaSeconds = expansionOnly ? 1 / 60 : 0;
@@ -135,12 +137,14 @@ class SceneTreeHoverTests {
         var target:Null<RenderNode> = null;
         root.walk(row -> {
           if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem
-            && row.semantics.label == rowLabel)
+            && row.semantics.label == rowLabel) {
             row.walk(node -> {
               if (node.semantics != null && node.semantics.role == AccessibilityRole.Button
-                && (node.semantics.label == "Expand " + rowLabel || node.semantics.label == "Collapse " + rowLabel))
+                && (node.semantics.label == "Expand " + rowLabel || node.semantics.label == "Collapse " + rowLabel)) {
                 target = node;
+              }
             });
+          }
         });
         var arrow = target;
         if (arrow == null) throw "Missing assembly disclosure";
@@ -166,7 +170,9 @@ class SceneTreeHoverTests {
     root.walk(node -> {
       if (node.semantics != null && node.semantics.role == AccessibilityRole.TreeItem
         && node.resolved != null && node.globalBounds().y >= 0
-        && node.globalBounds().y < frame.height - 40) rows.push(node);
+        && node.globalBounds().y < frame.height - 40) {
+        rows.push(node);
+      }
     });
     check(rows.length >= 8, "not enough scene rows: " + rows.length);
     var layouts = 0, layoutReused = 0, resolutions = 0, maxResolutions = 0;
@@ -185,11 +191,11 @@ class SceneTreeHoverTests {
       resolutions += metrics.styleResolutions;
       if (metrics.styleResolutions > maxResolutions) maxResolutions = metrics.styleResolutions;
     }
-    samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    samples.sort((a, b) -> std.Comparison.compare(a, b));
     var metrics = ui.frameMetrics;
     if (metrics == null) throw "missing frame metrics";
     println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts layoutReused=$layoutReused styleResolutions=$resolutions maxStylesPerFrame=$maxResolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
-    if (std.process.Environment.arguments().indexOf("--baseline") < 0) {
+    if (!std.process.Environment.arguments().contains("--baseline")) {
       check(layouts == 0, "hovering scene rows submitted native layout");
       check(layoutReused == samples.length, "hovering scene rows did not reuse native layout");
       // Each SceneTreeRow is a Component whose hover updates only the two touched rows, never the full tree.

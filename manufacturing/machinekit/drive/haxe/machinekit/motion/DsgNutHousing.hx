@@ -19,7 +19,9 @@ class DsgNutHousing extends MachineComponent {
     var s = SfuFamilyData.housing(model);
     if (!Math.isFinite(baseThreadDepth + flangeThreadDepth)
       || baseThreadDepth <= 0 || flangeThreadDepth <= 0 || baseThreadDepth > s.height
-      || flangeThreadDepth > s.length) throw "DSG needs explicit finite thread depths within the housing";
+      || flangeThreadDepth > s.length) {
+      throw "DSG needs explicit finite thread depths within the housing";
+    }
     super("DSG-" + model + "-BD" + Dimension.format(baseThreadDepth) + "-FD" + Dimension.format(flangeThreadDepth),
       "DSG SFU nut housing " + model,
       "unspecified");
@@ -32,10 +34,13 @@ class DsgNutHousing extends MachineComponent {
     addConnector("shaft", Axis, F.axial(0, s.shaftHeight, 0));
     addConnector("nutFace", Mount, F.axial(0, s.shaftHeight, 0));
     var i = 1;
-    for (x in [-s.holePitchX / 2, s.holePitchX / 2]) for (z in [s.firstHole, s.firstHole + s.holePitchZ])
-      addConnector("baseBolt" + i++,
-      Mount,
-      F.alongY(x, 0, z, 0, -1, 0));
+    for (x in [-s.holePitchX / 2, s.holePitchX / 2]) {
+      for (z in [s.firstHole, s.firstHole + s.holePitchZ]) {
+        addConnector("baseBolt" + i++,
+          Mount,
+          F.alongY(x, 0, z, 0, -1, 0));
+      }
+    }
     i = 1;
     for (p in flangePattern()) addConnector("nutBolt" + i++, Mount, F.axial(p.x, s.shaftHeight + p.y, 0));
   }

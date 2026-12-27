@@ -11,7 +11,9 @@ class Zone {
 
   public function new(id:String, name:String, frameId:String, boundary:Footprint) {
     if (id == null || id == "" || name == null || name == ""
-      || frameId == null || frameId == "" || boundary == null) throw "Zone requires an ID, frame, and boundary";
+      || frameId == null || frameId == "" || boundary == null) {
+      throw "Zone requires an ID, frame, and boundary";
+    }
     this.id = id;
     this.name = name;
     this.frameId = frameId;

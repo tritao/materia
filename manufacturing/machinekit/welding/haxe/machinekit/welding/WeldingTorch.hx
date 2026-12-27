@@ -26,24 +26,24 @@ import materia.assembly.AssemblyFrames;
  */
 class WeldingTorch extends MachineComponent {
   /** The breakaway collar, the straight handle, the neck, the nozzle and the tip's reach beyond the
-	 * nozzle, along their axes. The bend sits at the end of the handle. */
-  public static inline var MOUNT_LENGTH:Float = 45;
-  public static inline var BEND_Z:Float = 165;
-  public static inline var NECK_LENGTH:Float = 120;
-  public static inline var NOZZLE_LENGTH:Float = 55;
-  public static inline var TIP_PROTRUSION:Float = 3;
+   * nozzle, along their axes. The bend sits at the end of the handle. */
+  public static inline final MOUNT_LENGTH:Float = 45;
+  public static inline final BEND_Z:Float = 165;
+  public static inline final NECK_LENGTH:Float = 120;
+  public static inline final NOZZLE_LENGTH:Float = 55;
+  public static inline final TIP_PROTRUSION:Float = 3;
   /** Wire past the contact tip when the arc is lit. */
-  public static inline var STICKOUT:Float = 15;
-  static inline var MOUNT_RADIUS:Float = 30;
-  static inline var HANDLE_RADIUS:Float = 14;
-  static inline var NECK_RADIUS:Float = 8;
-  static inline var NOZZLE_RADIUS:Float = 10;
-  static inline var TIP_RADIUS:Float = 4;
+  public static inline final STICKOUT:Float = 15;
+  static inline final MOUNT_RADIUS:Float = 30;
+  static inline final HANDLE_RADIUS:Float = 14;
+  static inline final NECK_RADIUS:Float = 8;
+  static inline final NOZZLE_RADIUS:Float = 10;
+  static inline final TIP_RADIUS:Float = 4;
 
   /** The torch's mass, kg, and the neck's part of it. */
-  public static inline var MASS:Float = 1.6;
-  public static inline var NECK_MASS:Float = 0.45;
-  public static inline var NOZZLE_MASS:Float = 0.25;
+  public static inline final MASS:Float = 1.6;
+  public static inline final NECK_MASS:Float = 0.45;
+  public static inline final NOZZLE_MASS:Float = 0.25;
 
   /** Neck bend from the handle's axis, in degrees: 22 or 45. */
   public final bendDegrees:Float;
@@ -100,7 +100,7 @@ class WeldingTorch extends MachineComponent {
     ]), "Torch");
 
   /** The radii of the neck's parts, for `WeldingTorchNeck`. */
-  public static inline var NECK_R:Float = NECK_RADIUS;
-  public static inline var NOZZLE_R:Float = NOZZLE_RADIUS;
-  public static inline var TIP_R:Float = TIP_RADIUS;
+  public static inline final NECK_R:Float = NECK_RADIUS;
+  public static inline final NOZZLE_R:Float = NOZZLE_RADIUS;
+  public static inline final TIP_R:Float = TIP_RADIUS;
 }

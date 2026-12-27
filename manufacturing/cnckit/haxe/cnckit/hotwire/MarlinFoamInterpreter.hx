@@ -11,7 +11,7 @@ import toolpathkit.path.ToolpathOp;
 /**
   One command per line, native XY/IJ tower coordinates. Unsupported
   firmware features are diagnosed; refused lines restore all modal state.
-**/
+ **/
 class MarlinFoamInterpreter {
   public private(set) var diagnostics:Array<CncDiagnostic> = [];
   final settings:HotWireSettings;
@@ -94,90 +94,101 @@ class MarlinFoamInterpreter {
     }
     var code = command.value.toInt(), letter = command.letter;
     function only(allowed:String):Void {
-      for (key in values.keys()) if (!allowed.contains(key)) fail(block, 'Unsupported $letter$code parameter $key');
+      for (key in values.keys()) {
+        if (!allowed.contains(key)) fail(block, 'Unsupported $letter$code parameter $key');
+      }
     }
-    if (command.letter == "G") switch code {
-      case 0, 1:
-        only(settings.axisLetters().join("") + "F");
-        var f = values.get("F"), speed = feed;
-        if (f != null && (!(f.value > 0) || !Math.isFinite(f.value * unit / 60)))
-          fail(block, "Feed F must be finite and positive");
-        if (code == 0) switch firmware.rapid {
-          case SharedFeed:
+    if (command.letter == "G") {
+      switch code {
+        case 0, 1:
+          only(settings.axisLetters().join("") + "F");
+          var f = values.get("F"), speed = feed;
+          if (f != null && (!(f.value > 0) || !Math.isFinite(f.value * unit / 60)))
+            fail(block, "Feed F must be finite and positive");
+          if (code == 0) {
+            switch firmware.rapid {
+              case SharedFeed:
+                if (f != null) feed = f.value * unit / 60;
+                speed = feed;
+              case FixedFeed(fixed):
+                if (f != null) feed = f.value * unit / 60;
+                speed = fixed;
+              case SeparateFeed(_):
+                if (f != null) fast = f.value * unit / 60;
+                speed = fast;
+            }
+          } else {
             if (f != null) feed = f.value * unit / 60;
             speed = feed;
-          case FixedFeed(fixed):
-            if (f != null) feed = f.value * unit / 60;
-            speed = fixed;
-          case SeparateFeed(_):
-            if (f != null) fast = f.value * unit / 60;
-            speed = fast;
-        } else {
-          if (f != null) feed = f.value * unit / 60;
-          speed = feed;
-        }
-        var next = q.copy(), moved = false;
-        for (key in values.keys()) if (key != "F") {
-          var word = values.get(key);
-          if (word == null) continue;
-          var index = settings.axisIndex(key), value = word.value * unit;
-          next[index] = absolute ? value : q[index] + value;
-          if (!Math.isFinite(next[index])) fail(block, "Tower coordinate overflow");
-          if (next[index] != q[index]) moved = true;
-        }
-        if (moved) {
-          var geometry:PathGeometry;
-          try {
-            geometry = settings.geometry(q, next);
-            RuledGeometry.length(geometry);
-          } catch (error:Exception) {
-            fail(block, 'Invalid Marlin wire geometry: $error');
-            return;
           }
-          ops.push(Move(code == 0 ? Rapid : Cut, geometry, speed, 0, block.span));
-        }
-        q = next;
-      case 4:
-        only("PS");
-        var p = values.get("P"), s = values.get("S"), seconds = 0.0;
-        if (s != null) {
-          // Marlin S seconds converts a float to integer milliseconds.
-          try seconds = settings.marlinDwellSeconds(s.value) catch (error:Exception) {
-            fail(block, '$error');
-            return;
+          var next = q.copy(), moved = false;
+          for (key => entry in values) {
+            if (key != "F") {
+              var word = entry;
+              if (word == null) continue;
+              var index = settings.axisIndex(key), value = word.value * unit;
+              next[index] = absolute ? value : q[index] + value;
+              if (!Math.isFinite(next[index])) fail(block, "Tower coordinate overflow");
+              if (next[index] != q[index]) moved = true;
+            }
           }
-        } else if (p != null) {
-          try seconds = settings.dwellSeconds(p.value) catch (error:Exception) {
-            fail(block, '$error');
-            return;
+          if (moved) {
+            var geometry:PathGeometry;
+            try {
+              geometry = settings.geometry(q, next);
+              RuledGeometry.length(geometry);
+            } catch (error:Exception) {
+              fail(block, 'Invalid Marlin wire geometry: $error');
+              return;
+            }
+            ops.push(Move(code == 0 ? Rapid : Cut, geometry, speed, 0, block.span));
           }
-        }
-        ops.push(Dwell(seconds, block.span));
-      case 20, 21:
-        only("");
-        unit = code == 20 ? 0.0254 : 0.001;
-      case 90, 91:
-        only("");
-        absolute = code == 90;
-      case _:
-        fail(block, 'Unsupported Marlin foam G$code');
-    } else switch code {
-      case 3:
-        only("S");
-        var s = values.get("S"), value = s == null ? firmware.startupS : s.value;
-        if (value < 0 || value > settings.fullScaleS) fail(block, "S is outside the configured hot-wire output range");
-        ops.push(Heat("wire", Power(settings.power(value)), false, block.span));
-      case 5:
-        only("");
-        ops.push(Heat("wire", Power(0), false, block.span));
-      case 0, 1:
-        only("");
-        ops.push(ProgramStop(block.span));
-      case 400:
-        only("");
-        ops.push(Dwell(0, block.span));
-      case _:
-        fail(block, 'Unsupported Marlin foam M$code');
+          q = next;
+        case 4:
+          only("PS");
+          var p = values.get("P"), s = values.get("S"), seconds = 0.0;
+          if (s != null) {
+            // Marlin S seconds converts a float to integer milliseconds.
+            try seconds = settings.marlinDwellSeconds(s.value) catch (error:Exception) {
+              fail(block, '$error');
+              return;
+            }
+          } else if (p != null) {
+            try seconds = settings.dwellSeconds(p.value) catch (error:Exception) {
+              fail(block, '$error');
+              return;
+            }
+          }
+          ops.push(Dwell(seconds, block.span));
+        case 20, 21:
+          only("");
+          unit = code == 20 ? 0.0254 : 0.001;
+        case 90, 91:
+          only("");
+          absolute = code == 90;
+        case _:
+          fail(block, 'Unsupported Marlin foam G$code');
+      }
+    } else {
+      switch code {
+        case 3:
+          only("S");
+          var s = values.get("S"), value = s?.value ?? firmware.startupS;
+          if (value < 0 || value > settings.fullScaleS)
+            fail(block, "S is outside the configured hot-wire output range");
+          ops.push(Heat("wire", Power(settings.power(value)), false, block.span));
+        case 5:
+          only("");
+          ops.push(Heat("wire", Power(0), false, block.span));
+        case 0, 1:
+          only("");
+          ops.push(ProgramStop(block.span));
+        case 400:
+          only("");
+          ops.push(Dwell(0, block.span));
+        case _:
+          fail(block, 'Unsupported Marlin foam M$code');
+      }
     }
   }
 }

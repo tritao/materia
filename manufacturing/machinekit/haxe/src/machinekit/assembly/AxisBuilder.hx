@@ -57,8 +57,8 @@ typedef TwoPulleyAxis = {
   strand:Int,
   travelX:Float,
   travelY:Float,
-  mountIdler:Void->String,
-  driverForMotor:String->String
+  mountIdler:() -> String,
+  driverForMotor:(String) -> String
 };
 
 /** Shared member placement and rail travel for assemblies built from linear axes. */
@@ -114,9 +114,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * Declares seat `name` on member `parent` at `frame`, in that member's own frame: a place the design puts a part on it,
-	 * for a part that does not declare its own seats (a rail, a tube). Plates declare theirs (`SeatedPlate`).
-	 */
+   * Declares seat `name` on member `parent` at `frame`, in that member's own frame: a place the design puts a part on it,
+   * for a part that does not declare its own seats (a rail, a tube). Plates declare theirs (`SeatedPlate`).
+   */
   public function seat(parent:String, name:String, frame:AssemblyFrame):Void addMemberConnector(parent, name, frame);
 
   /** Declares seat `name` on member `parent` at `world`, a frame in assembly coordinates with every axis at zero. */
@@ -125,10 +125,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     localFrame(zeroPose(parent), world));
 
   /**
-	 * Mounts `component` as `id` by its connector `connector` on a seat of `parent` that the design puts where that connector
-	 * lies with the component at `pose`: the part sits on its real interface. The seat, `seat-<id>`, carries the mounted
-	 * member's id, so members that share one definition (a left and a right column) keep their seats apart.
-	 */
+   * Mounts `component` as `id` by its connector `connector` on a seat of `parent` that the design puts where that connector
+   * lies with the component at `pose`: the part sits on its real interface. The seat, `seat-<id>`, carries the mounted
+   * member's id, so members that share one definition (a left and a right column) keep their seats apart.
+   */
   public function mountAt(id:String,
       component:MachineComponent, connector:String, parent:String, pose:AssemblyFrame):Void {
     var seat = 'seat-$id';
@@ -151,10 +151,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * Mounts `component` as `id` on `parent`'s seat `seat` by the component's own connector `connector`: the member sits
-	 * where the seat puts it, its connector's frame on the seat's. Seats belong to the carrying part (or were declared with
-	 * `seat`), so a member is never placed first and its carrier's connector invented where it landed.
-	 */
+   * Mounts `component` as `id` on `parent`'s seat `seat` by the component's own connector `connector`: the member sits
+   * where the seat puts it, its connector's frame on the seat's. Seats belong to the carrying part (or were declared with
+   * `seat`), so a member is never placed first and its carrier's connector invented where it landed.
+   */
   public function mount(id:String, component:MachineComponent, connector:String, parent:String, seat:String):Void {
     var seatFrame = connectorFrame(parent, seat);
     if (seatFrame == null) throw '$parent has no seat "$seat" for $id';
@@ -166,11 +166,11 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * Block `id` slides on rail `rail`: at coordinate zero it sits `at` millimetres along the rail from its start, and a
-	 * growing coordinate moves it towards the rail's far end (`sense` 1) or its start (-1). Its pose, the joint's axis and
-	 * the axis's travel direction all come from the rail; the axis's overtravel is the room its block has left on the rail
-	 * at either end of travel, where the rail's end stops are.
-	 */
+   * Block `id` slides on rail `rail`: at coordinate zero it sits `at` millimetres along the rail from its start, and a
+   * growing coordinate moves it towards the rail's far end (`sense` 1) or its start (-1). Its pose, the joint's axis and
+   * the axis's travel direction all come from the rail; the axis's overtravel is the room its block has left on the rail
+   * at either end of travel, where the rail's end stops are.
+   */
   public function slideOn(spec:AxisSpec, rail:String, id:String, block:LinearRailBlock, at:Float, sense:Int = 1):Void {
     var guide = component(rail);
     var linearGuide = guide as? LinearRail ?? throw new Exception('Axis ${spec.id} must slide on a rail');
@@ -202,8 +202,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       {
         lower: spec.lower,
         upper: spec.upper,
-        velocity: (spec.motion == null ? null : spec.motion.velocity),
-        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
+        velocity: (spec.motion?.velocity),
+        acceleration: (spec.motion?.acceleration),
         effort: null,
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
@@ -215,22 +215,26 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   public function hasMember(id:String):Bool {
-    for (entry in components()) if (entry.id == id) return true;
+    for (entry in components()) {
+      if (entry.id == id) return true;
+    }
     return false;
   }
 
   public function component(id:String):MachineComponent {
-    for (entry in components()) if (entry.id == id) return entry.component;
+    for (entry in components()) {
+      if (entry.id == id) return entry.component;
+    }
     throw 'Axis assembly has no member "$id" yet';
   }
 
   /**
-	 * A rail block sliding on its rail (`parent`) along a world axis; `pose` is where it sits at
-	 * coordinate zero. The axis's overtravel is the room its block has left on the rail at either end
-	 * of travel, where the rail's end stops are. Additional block poses let a
-	 * rigid multi-block carriage use the most restrictive block at either end.
-	 * An optional overtravelLimit further restricts reserve for bearings or other hardware.
-	 */
+   * A rail block sliding on its rail (`parent`) along a world axis; `pose` is where it sits at
+   * coordinate zero. The axis's overtravel is the room its block has left on the rail at either end
+   * of travel, where the rail's end stops are. Additional block poses let a
+   * rigid multi-block carriage use the most restrictive block at either end.
+   * An optional overtravelLimit further restricts reserve for bearings or other hardware.
+   */
   public function slide(spec:AxisSpec,
       parent:String,
       id:String,
@@ -249,21 +253,25 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     var reach = guide.spec.railEndMargin + guide.spec.blockLength / 2;
     var first = alongRail(spec.lower), last = alongRail(spec.upper);
     var room = Math.min(Math.min(first, last) - reach, guide.length - reach - Math.max(first, last));
-    if (additionalBlockPoses != null) for (blockPose in additionalBlockPoses) {
-      var low = AssemblyFrames.transformPoint(railFrame,
-        blockPose.x + axis.x * spec.lower,
-        blockPose.y + axis.y * spec.lower,
-        blockPose.z + axis.z * spec.lower).z;
-      var high = AssemblyFrames.transformPoint(railFrame,
-        blockPose.x + axis.x * spec.upper,
-        blockPose.y + axis.y * spec.upper,
-        blockPose.z + axis.z * spec.upper).z;
-      room = Math.min(room, Math.min(Math.min(low, high) - reach, guide.length - reach - Math.max(low, high)));
+    if (additionalBlockPoses != null) {
+      for (blockPose in additionalBlockPoses) {
+        var low = AssemblyFrames.transformPoint(railFrame,
+          blockPose.x + axis.x * spec.lower,
+          blockPose.y + axis.y * spec.lower,
+          blockPose.z + axis.z * spec.lower).z;
+        var high = AssemblyFrames.transformPoint(railFrame,
+          blockPose.x + axis.x * spec.upper,
+          blockPose.y + axis.y * spec.upper,
+          blockPose.z + axis.z * spec.upper).z;
+        room = Math.min(room, Math.min(Math.min(low, high) - reach, guide.length - reach - Math.max(low, high)));
+      }
     }
     if (room < 0) throw 'Axis ${spec.id} runs its block off its rail by ${Dimension.format(-room)} mm';
     if (overtravelLimit != null) {
       if (!Math.isFinite(overtravelLimit)
-        || overtravelLimit < 0) throw "Axis overtravel limit must be finite and nonnegative";
+        || overtravelLimit < 0) {
+        throw "Axis overtravel limit must be finite and nonnegative";
+      }
       room = Math.min(room, overtravelLimit);
     }
     overtravel.set(spec.id, room);
@@ -284,8 +292,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       {
         lower: spec.lower,
         upper: spec.upper,
-        velocity: (spec.motion == null ? null : spec.motion.velocity),
-        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
+        velocity: (spec.motion?.velocity),
+        acceleration: (spec.motion?.acceleration),
         effort: null,
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
@@ -308,13 +316,17 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     var local = AssemblyFrames.transformVector(AssemblyFrames.inverse(pose), axis.x, axis.y, axis.z);
     if (!Math.isFinite(norm) || Math.abs(norm - 1) > 1e-8
-      || Math.abs(local.x) + Math.abs(local.y) > 1e-8) throw "Moving rail axis must be a unit vector along its rail";
+      || Math.abs(local.x) + Math.abs(local.y) > 1e-8) {
+      throw "Moving rail axis must be a unit vector along its rail";
+    }
     var inverse = AssemblyFrames.inverse(pose), reach = rail.spec.railEndMargin + rail.spec.blockLength / 2;
     var room = Math.POSITIVE_INFINITY;
-    for (block in blockPoses) for (q in [spec.lower, spec.upper]) {
-      var at = AssemblyFrames.transformPoint(inverse,
-        block.x - axis.x * q, block.y - axis.y * q, block.z - axis.z * q).z;
-      room = Math.min(room, Math.min(at - reach, rail.length - reach - at));
+    for (block in blockPoses) {
+      for (q in [spec.lower, spec.upper]) {
+        var at = AssemblyFrames.transformPoint(inverse,
+          block.x - axis.x * q, block.y - axis.y * q, block.z - axis.z * q).z;
+        room = Math.min(room, Math.min(at - reach, rail.length - reach - at));
+      }
     }
     if (room < 0) throw 'Axis ${spec.id} runs a moving rail off its fixed blocks by $room mm';
     overtravel.set(spec.id, room);
@@ -331,8 +343,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       {
         lower: spec.lower,
         upper: spec.upper,
-        velocity: (spec.motion == null ? null : spec.motion.velocity),
-        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
+        velocity: (spec.motion?.velocity),
+        acceleration: (spec.motion?.acceleration),
         effort: null,
         overtravel: room,
         rackingTolerance: null
@@ -340,10 +352,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * Connectors meeting at the child's origin with world-aligned axes, so joint axes are world
-	 * directions. Names carry the member ids, so members that share geometry can share one
-	 * definition holding all of their connectors.
-	 */
+   * Connectors meeting at the child's origin with world-aligned axes, so joint axes are world
+   * directions. Names carry the member ids, so members that share geometry can share one
+   * definition holding all of their connectors.
+   */
   public function connect(parent:String, child:String):Void {
     var childPose = zeroPose(child);
     var meeting = AssemblyFrames.translation(childPose.x, childPose.y, childPose.z);
@@ -358,12 +370,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * Motor `motor` turns lead screw `id` (at `pose`, its input end on the shaft tip, pointing
-	 * along world direction `along`) through a shaft coupling. Coupling and screw turn together on
-	 * a continuous joint `id-turn`, which coupling `id-lead` ties to `axis` by the screw's lead; the
-	 * sense follows from the thread and from the direction the axis slides (`slide` comes first).
-	 * The coupling is centred on the shaft tip and turns inside the mount's pilot bore.
-	 */
+   * Motor `motor` turns lead screw `id` (at `pose`, its input end on the shaft tip, pointing
+   * along world direction `along`) through a shaft coupling. Coupling and screw turn together on
+   * a continuous joint `id-turn`, which coupling `id-lead` ties to `axis` by the screw's lead; the
+   * sense follows from the thread and from the direction the axis slides (`slide` comes first).
+   * The coupling is centred on the shaft tip and turns inside the mount's pilot bore.
+   */
   public function driveScrew(axis:AxisSpec,
       id:String,
       motor:String,
@@ -371,16 +383,18 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       pose:AssemblyFrame,
       along:Array<Float>,
       flangedNut:Bool,
-      driverForMotor:String->String,
+      driverForMotor:(String) -> String,
       ?coupling:ShaftCoupling,
       ?reducer:MachineComponent):Void {
     var mount = AxisMotor.of(component(motor));
     var stage = mountReducer(id, motor, pose, reducer);
-    var gearing = reducer == null ? null : reducer.reducerSpec();
-    var shaft = gearing == null ? mount.shaftDiameter : gearing.bore;
+    var gearing = reducer?.reducerSpec();
+    var shaft = gearing?.bore ?? mount.shaftDiameter;
     if (coupling == null) coupling = new ShaftCoupling(shaft, screw.inputDiameter());
     if (coupling.boreA != shaft
-      || coupling.boreB != screw.inputDiameter()) throw "Screw coupling bores must fit the motor and screw shaft";
+      || coupling.boreB != screw.inputDiameter()) {
+      throw "Screw coupling bores must fit the motor and screw shaft";
+    }
     var grip = coupling.length / 2;
     var couplingId = id + "Coupling";
     addComponent(couplingId, coupling);
@@ -425,7 +439,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     if (reducer == null) return {id: null, parent: motor};
     var shaft = AxisMotor.of(component(motor)), spec = reducer.reducerSpec();
     if (spec == null
-      || Math.abs(spec.bore - shaft.shaftDiameter) > 1e-9) throw "Reducer input bore does not match axis motor shaft";
+      || Math.abs(spec.bore - shaft.shaftDiameter) > 1e-9) {
+      throw "Reducer input bore does not match axis motor shaft";
+    }
     var stageId = id + "Reducer";
     attach(stageId,
       reducer,
@@ -478,16 +494,16 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       id,
       'attach-$id',
       new AssemblyVector(about[0], about[1], about[2]),
-      defaultAngle == null ? angle : defaultAngle);
+      defaultAngle ?? angle);
   }
 
   /**
-	 * A pulley on a CoreXY belt. Its signed contribution from each leader comes from the belt's strand geometry
-	 * (`TimingBelt.strands()`) and the side of the belt it wraps (`BeltWrap.side`): the gantry strand, which the
-	 * carriage clamps, moves with `x`, and the strand between the frame pulleys moves with `y`. A pulley on the
-	 * gantry sees only the carriage moving, so follows `x` alone; a pulley on the frame follows both. `driving` is
-	 * the motor's own pulley, which carries torque; every other pulley is an idler.
-	 */
+   * A pulley on a CoreXY belt. Its signed contribution from each leader comes from the belt's strand geometry
+   * (`TimingBelt.strands()`) and the side of the belt it wraps (`BeltWrap.side`): the gantry strand, which the
+   * carriage clamps, moves with `x`, and the strand between the frame pulleys moves with `y`. A pulley on the
+   * gantry sees only the carriage moving, so follows `x` alone; a pulley on the frame follows both. `driving` is
+   * the motor's own pulley, which carries torque; every other pulley is an idler.
+   */
   public function turnCoreXyPulley(id:String,
       parent:String,
       beltId:String,
@@ -495,20 +511,24 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       wrap:BeltWrap,
       onFrame:Bool,
       driving:Bool,
-      ?initialX:Float = 0.0,
-      ?initialY:Float = 0.0):Void {
+      initialX:Float = 0.0,
+      initialY:Float = 0.0):Void {
     var strands = belt.strands();
     var signs = [coreXySign(strands[0].dx)];
     if (onFrame) signs.push(coreXySign(strands[1].dy));
     var axes = ["x", "y"], initials = [initialX, initialY];
     var motions:Array<BeltAxisMotion> = [];
-    for (index in 0...signs.length) if (signs[index] != 0) motions.push({
-      id: '$id-${axes[index]}',
-      leader: axes[index],
-      initial: initials[index],
-      rotation: wrap.side * signs[index],
-      idler: !driving
-    });
+    for (index in 0...signs.length) {
+      if (signs[index] != 0) {
+        motions.push({
+          id: '$id-${axes[index]}',
+          leader: axes[index],
+          initial: initials[index],
+          rotation: wrap.side * signs[index],
+          idler: !driving
+        });
+      }
+    }
     turnWithBelt(id, parent, [0.0, 0, 1], beltId, motions, null);
   }
 
@@ -549,11 +569,11 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * A moving motor's pinion rolls along a rack on its required physical mount. The pinion sits at `pose` with the axis at
-	 * coordinate zero (its axis along the pose's +Z, its face from z = 0 to its face width), and the rack lies on
-	 * side declared by the mount face. The rack's pose comes from `rackPlacement`, and the coupling's sense from the pinion rolling
-	 * on it as the axis slides (`slide` comes first).
-	 */
+   * A moving motor's pinion rolls along a rack on its required physical mount. The pinion sits at `pose` with the axis at
+   * coordinate zero (its axis along the pose's +Z, its face from z = 0 to its face width), and the rack lies on
+   * side declared by the mount face. The rack's pose comes from `rackPlacement`, and the coupling's sense from the pinion rolling
+   * on it as the axis slides (`slide` comes first).
+   */
   public function driveRack(axis:AxisSpec,
       id:String,
       motor:String,
@@ -562,7 +582,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
       rackMount:RackMount,
       rackId:String,
       rack:MachineComponent,
-      driverForMotor:String->String,
+      driverForMotor:(String) -> String,
       ?reducer:MachineComponent,
       ?preload:PreloadedPinionMount):Void {
     var placement = rackPlacement(axis, pinion, pose, rackMount, rack);
@@ -592,22 +612,26 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
         var actual = AssemblyFrames.compose(zeroPose(id + "Preload"), carrier.connector("pinion").frame);
         var expected = AssemblyFrames.compose(pose, AssemblyFrames.translation(0, 0, wheel.width / 2));
         if (Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z)
-          > 1e-6) throw "Preload pinion datum is not at the axial centre";
+          > 1e-6) {
+          throw "Preload pinion datum is not at the axial centre";
+        }
       } else {
-        var target = AssemblyFrames.compose(pose, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+        var target = AssemblyFrames.compose(pose, AssemblyFrames.axial(0, 0, 0));
         var location = AssemblyFrames.compose(target, AssemblyFrames.inverse(preload.connector("pinion").frame));
         attach(id + "Preload", preload, location, motor);
       }
     }
     if ((pinion is machinekit.transmission.HelicalPinion)
-      && (preload != null || (reducer is machinekit.motion.PlanetaryReducer))) setRackDriveParts(id + "-rack",
-      stage.id,
-      preload == null ? null : id + "Preload");
+      && (preload != null || (reducer is machinekit.motion.PlanetaryReducer))) {
+      setRackDriveParts(id + "-rack",
+        stage.id,
+        preload == null ? null : id + "Preload");
+    }
   }
 
   /** Mesh placement from the required physical mount's back plane. Its normal
-     * fixes the side even for mirrored motors. Reject plane/tangent disagreement
-     * and broken native contact paths before installing the drive. */
+   * fixes the side even for mirrored motors. Reject plane/tangent disagreement
+   * and broken native contact paths before installing the drive. */
   public function rackPlacement(axis:AxisSpec,
       pinion:MachineComponent,
       pose:AssemblyFrame,
@@ -626,10 +650,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * The coupling sense of a lead screw pointing along world `along` (its +Z) that drives axis `axisId`: a screw turning by
-	 * an angle against its nut moves the nut by its signed lead per turn along +Z (`LeadScrewThread.signedLead`), and
-	 * `LeadScrew.relation` gives the turn per unit of travel as alignment * 2 pi / signed lead.
-	 */
+   * The coupling sense of a lead screw pointing along world `along` (its +Z) that drives axis `axisId`: a screw turning by
+   * an angle against its nut moves the nut by its signed lead per turn along +Z (`LeadScrewThread.signedLead`), and
+   * `LeadScrew.relation` gives the turn per unit of travel as alignment * 2 pi / signed lead.
+   */
   public function screwSense(axisId:String, along:Array<Float>):Sense {
     var alignment = dot(axisDirection(axisId), along);
     if (Math.abs(Math.abs(alignment) - 1) > 1e-9) throw 'Screw of axis $axisId must run along the travel';
@@ -637,17 +661,17 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * A home switch for axis `axis` at the end `side` (-1 lower, 1 upper) of its travel: a flag on `moving` (`size` big, its
-	 * base centre at `point` with the axis at zero) presses a switch held on `fixed` as the axis comes into that end. The
-	 * switch trips a quarter of the axis's overtravel beyond its travel, where its uncertainty still fits before the end
-	 * stop; `direction` is the axis's travel direction (along a world axis) and `transverse` the switch's up. The switch is
-	 * held by a bracket (`switchBracket`): a plate on its back and, when `fixed` is not right behind it, one leg beside it to
-	 * the nearest face of `fixed` (that member's geometry box). An inductive switch senses the flag across its sensing
-	 * distance, so its flag is steel; a roller switch
-	 * trips at its roller. `seed` numbers switches that share an axis. `host` is the box (assembly coordinates, axes at
-	 * zero) of the part of `fixed` the mount is bolted to, when that is not the whole member (one tube of a welded frame).
-	 * Returns the switch's member id, `home<suffix>`.
-	 */
+   * A home switch for axis `axis` at the end `side` (-1 lower, 1 upper) of its travel: a flag on `moving` (`size` big, its
+   * base centre at `point` with the axis at zero) presses a switch held on `fixed` as the axis comes into that end. The
+   * switch trips a quarter of the axis's overtravel beyond its travel, where its uncertainty still fits before the end
+   * stop; `direction` is the axis's travel direction (along a world axis) and `transverse` the switch's up. The switch is
+   * held by a bracket (`switchBracket`): a plate on its back and, when `fixed` is not right behind it, one leg beside it to
+   * the nearest face of `fixed` (that member's geometry box). An inductive switch senses the flag across its sensing
+   * distance, so its flag is steel; a roller switch
+   * trips at its roller. `seed` numbers switches that share an axis. `host` is the box (assembly coordinates, axes at
+   * zero) of the part of `fixed` the mount is bolted to, when that is not the whole member (one tube of a welded frame).
+   * Returns the switch's member id, `home<suffix>`.
+   */
   public function addHomeSwitch(drawingNamespace:String,
       axis:AxisSpec,
       suffix:String,
@@ -766,8 +790,9 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     } else {
       var placed = zeroPose(trigger);
       if (!(component(trigger) is machinekit.component.MachinedPlate)
-        || Math.abs(placed.x - flagPose.x) + Math.abs(placed.y - flagPose.y) + Math.abs(placed.z - flagPose.z) > 1e-9)
+        || Math.abs(placed.x - flagPose.x) + Math.abs(placed.y - flagPose.y) + Math.abs(placed.z - flagPose.z) > 1e-9) {
         throw 'Switch flag $trigger is already placed elsewhere: switches sharing a flag give its same place and size';
+      }
     }
     if (hasMemberConnector(trigger, tripFace)) throw 'Axis side $suffix already has a switch at that end';
     var half = 0.0;
@@ -833,9 +858,11 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     // that end goes from the fixed end, with room for the bracket and the fold's margin.
     if (bracket.length == 0) throw 'Cable chain $id needs a bracket';
     var low = bracket[0].min.copy(), high = bracket[0].max.copy();
-    for (block in bracket) for (i in 0...3) {
-      low[i] = Math.min(low[i], block.min[i]);
-      high[i] = Math.max(high[i], block.max[i]);
+    for (block in bracket) {
+      for (i in 0...3) {
+        low[i] = Math.min(low[i], block.min[i]);
+        high[i] = Math.max(high[i], block.max[i]);
+      }
     }
     var bracketHalf = 0.0, movingAt = 0.0;
     for (i in 0...3) {
@@ -849,9 +876,10 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     var reach = chain.bendRadius() + chain.linkHeight();
     var room = axisOvertravel(axis.id);
     if (movingAt + axis.lower - room - bracketHalf < 0 || foldAt(axis.upper + room) + reach > length
-      || foldAt(axis.lower - room) - reach < 0)
+      || foldAt(axis.lower - room) - reach < 0) {
       throw 'Cable chain $id: trough must cover travel and $room mm overtravel, from '
         + '${movingAt + axis.lower - room - bracketHalf} to ${foldAt(axis.upper + room) + reach}';
+    }
     var centreZ = machinekit.motion.CableChainTrough.SHEET + chain.linkHeight() + chain.bendRadius();
     var foldSeat = AssemblyFrames.fromRotationMatrix(foldAt(axis.initial), 0, centreZ,
       [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
@@ -880,13 +908,13 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
   }
 
   /**
-	 * The blocks (assembly coordinates) of a bracket that holds a part whose box is `part`, sensing along `normal` (a world
-	 * axis), on a member whose box is `host`: a plate on the part's back (the side away from `normal`) and, unless the plate
-	 * already meets the host, one leg to the host. The leg runs straight back from the plate when the host is right behind
-	 * it; otherwise it runs beside the part (beyond its face in a sideways axis) to the host's face, so it never passes
-	 * through the part. Across the leg's other axes it overlaps the host's face by up to `contact`, a face contact rather
-	 * than an edge, while stopping at the face in its own axis, so it never enters the host.
-	 */
+   * The blocks (assembly coordinates) of a bracket that holds a part whose box is `part`, sensing along `normal` (a world
+   * axis), on a member whose box is `host`: a plate on the part's back (the side away from `normal`) and, unless the plate
+   * already meets the host, one leg to the host. The leg runs straight back from the plate when the host is right behind
+   * it; otherwise it runs beside the part (beyond its face in a sideways axis) to the host's face, so it never passes
+   * through the part. Across the leg's other axes it overlaps the host's face by up to `contact`, a face contact rather
+   * than an edge, while stopping at the face in its own axis, so it never enters the host.
+   */
   public static function switchBracket(part:{min:Array<Float>, max:Array<Float>},
       normal:Array<Float>,
       host:{min:Array<Float>, max:Array<Float>},
@@ -896,9 +924,13 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
         max:Array<Float>
       }> {
     var axis = 0;
-    for (i in 1...3) if (Math.abs(normal[i]) > Math.abs(normal[axis])) axis = i;
+    for (i in 1...3) {
+      if (Math.abs(normal[i]) > Math.abs(normal[axis])) axis = i;
+    }
     if (Math.abs(Math.abs(normal[axis]) - 1)
-      > 1e-9) throw "A switch bracket needs the switch to sense along a world axis";
+      > 1e-9) {
+      throw "A switch bracket needs the switch to sense along a world axis";
+    }
     var plate = {min: part.min.copy(), max: part.max.copy()};
     if (normal[axis] > 0) {
       plate.max[axis] = part.min[axis];
@@ -913,10 +945,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.contracts.AxisDr
     var sideways = [for (i in 0...3) if (i != axis) i];
     var behind = normal[axis] > 0 ? below(axis) : above(axis);
     // Right behind the plate (no sideways gap): a straight standoff; otherwise a leg beside the part.
-    var leg = behind && gap(sideways[0]) == 0
-      && gap(sideways[1]) == 0 ? axis : gap(sideways[1]) > gap(sideways[0]) ? sideways[1] : sideways[0];
+    var leg = (behind && gap(sideways[0]) == 0
+      && gap(sideways[1]) == 0) ? axis : gap(sideways[1]) > gap(sideways[0]) ? sideways[1] : sideways[0];
     if (gap(0) == 0 && gap(1) == 0 && gap(2) == 0) {
-      for (i in 0...3) if (above(i) || below(i)) return [plate];
+      for (i in 0...3) {
+        if (above(i) || below(i)) return [plate];
+      }
       throw "The switch's bracket would sit inside the member it is mounted on";
     }
     var block = {min: plate.min.copy(), max: plate.max.copy()};

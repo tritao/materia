@@ -52,8 +52,8 @@ class ProjectBlueprintController {
       };
     } catch (error:Exception) {
       if (!handedOff) {
-        if (next != null) next.dispose();
-        if (nextSensors != null) nextSensors.dispose();
+        next?.dispose();
+        nextSensors?.dispose();
       }
       bpSession.close();
       throw error;
@@ -160,7 +160,7 @@ class ProjectBlueprintController {
   public static function buildBlueprintRegistry(absolute:Null<String>, owner:Null<DesignProject>,
       ?assemblySource:String):Result<{
         registry:ComponentRegistry,
-        resolver:String->Result<String, String>
+        resolver:(String) -> Result<String, String>
       }, String> {
     final registry = new ComponentRegistry();
     _ = try BlueprintAssemblySession.registerBuiltinBlueprints(registry);
@@ -174,18 +174,18 @@ class ProjectBlueprintController {
   }
 
   static function blueprintAssetResolver(baseDir:Null<String>,
-      assemblyDir:Null<String>):String->Result<String, String> {
-        return asset -> {
-          if (std.fs.Path.of(asset).isAbsolute() && std.fs.Files.metadata(asset).isOk()) return Ok(asset);
-          if (baseDir != null) {
-            final candidate = std.fs.Path.of(baseDir).join(asset).toString();
-            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-          }
-          if (assemblyDir != null && assemblyDir != baseDir) {
-            final candidate = std.fs.Path.of(assemblyDir).join(asset).toString();
-            if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
-          }
-          return Err('Asset "$asset" not found');
-        };
+      assemblyDir:Null<String>):(String) -> Result<String, String> {
+    return asset -> {
+      if (std.fs.Path.of(asset).isAbsolute() && std.fs.Files.metadata(asset).isOk()) return Ok(asset);
+      if (baseDir != null) {
+        final candidate = std.fs.Path.of(baseDir).join(asset).toString();
+        if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
       }
+      if (assemblyDir != null && assemblyDir != baseDir) {
+        final candidate = std.fs.Path.of(assemblyDir).join(asset).toString();
+        if (std.fs.Files.metadata(candidate).isOk()) return Ok(candidate);
+      }
+      return Err('Asset "$asset" not found');
+    };
+  }
 }

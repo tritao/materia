@@ -16,7 +16,7 @@ import std.collections.ReadonlyArray;
 
 /** Authored Small mill protection. Mounts refer to independently defined steel/casting datums. */
 class MillFrameCovers {
-  public static inline var WALL_X:Float = 400;
+  public static inline final WALL_X:Float = 400;
 
   static function stock(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):MountStock return {
     x0: x0,
@@ -67,10 +67,12 @@ class MillFrameCovers {
           false)],
         pinned: []
       };
-      for (ySide in [-1, 1]) placer.attach('$id-beam$ySide',
-        new MillCoverOutrigger(side, ySide),
-        F.translation(side * 225, l.centreY + ySide * 62, l.saddleBottom),
-        "saddle");
+      for (ySide in [-1, 1]) {
+        placer.attach('$id-beam$ySide',
+          new MillCoverOutrigger(side, ySide),
+          F.translation(side * 225, l.centreY + ySide * 62, l.saddleBottom),
+          "saddle");
+      }
       placer.attach(wallId,
         new WayCoverMount('MILL-FRAME-X-WALL$side',
         plan.fullPlateHalf() + 4, plan.plateHigh() + 4, 14, [], [], 0, tabs),
@@ -104,7 +106,9 @@ class MillFrameCovers {
     var clamped = [for (entry in result.components()) if (entry.id.startsWith("xyStage/cover")) entry.id];
     result.deriveFasteners({clampedMembers: clamped});
     var wipers = 0;
-    for (entry in result.components()) if ((entry.component is machinekit.motion.LinearRailBlock)) wipers += 2;
+    for (entry in result.components()) {
+      if ((entry.component is machinekit.motion.LinearRailBlock)) wipers += 2;
+    }
     result.addBomItem(machinekit.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", wipers));
   }
 }

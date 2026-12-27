@@ -25,7 +25,9 @@ typedef ToolingSectionSheet = {
 class ToolingSectionDrawing {
   public static function sheet(volume:MoldVolume, frame:AssemblyFrame, levels:Array<Float>):ToolingSectionSheet {
     if (levels == null
-      || levels.length == 0 || levels.length > 64) throw "Invalid tooling drawing section count: " + volume.id;
+      || levels.length == 0 || levels.length > 64) {
+      throw "Invalid tooling drawing section count: " + volume.id;
+    }
     frame = materia.casting.CastingRecordCodec.frame(frame);
     var scope = new Scope();
     defer scope.close();
@@ -34,8 +36,8 @@ class ToolingSectionDrawing {
   }
 
   /** Reference sections along a declared removal direction. Actual extrema,
-	 * not bounding-box faces, determine the end sections.
-	 */
+   * not bounding-box faces, determine the end sections.
+   */
   public static function byDirection(volume:MoldVolume, direction:{x:Float, y:Float, z:Float}):ToolingSectionSheet {
     var frame = CastingSectionContours.normalFrame(direction, volume.id);
     var scope = new Scope();
@@ -78,8 +80,10 @@ class ToolingSectionDrawing {
       }
       for (contour in contours) {
         var layer = DrawingLayer.Process(contour.depth % 2 == 0 ? "OUTSIDE_PROFILE" : "INSIDE_PROFILE");
-        for (segment in CastingProfiles.placed(contour.contour, 0, offset - minX, -minY)) entities.push(Curve(layer,
-          PanelCad.segment(segment)));
+        for (segment in CastingProfiles.placed(contour.contour, 0, offset - minX, -minY)) {
+          entities.push(Curve(layer,
+            PanelCad.segment(segment)));
+        }
       }
       // Round annotation text only; stored planes and exact contours stay unchanged.
       var scaled = level * 1e6;

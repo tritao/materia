@@ -25,8 +25,8 @@ import std.bytes.Bytes;
  * still be live during construction, which reads its indices, UVs, and images.
  */
 class SkinnedModel {
-  static inline var ALPHA_MASK:Int = 2;
-  static inline var ALPHA_BLEND:Int = 3;
+  static inline final ALPHA_MASK:Int = 2;
+  static inline final ALPHA_BLEND:Int = 3;
 
   public final root:NodeId;
   public final primitiveNodes:Array<NodeId> = [];
@@ -58,7 +58,7 @@ class SkinnedModel {
     defer transaction.dispose();
     root = transaction.createNode();
     if (parent != null) transaction.setParent(root, parent);
-    transaction.setName(root, name != null ? name : "Animated model");
+    transaction.setName(root, name ?? "Animated model");
     transaction.setTransform(root, Transform.identity());
     for (index in 0...asset.primitives.length) {
       var primitive = asset.primitives[index];

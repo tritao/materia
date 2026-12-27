@@ -19,7 +19,7 @@ class SheetRouterNewAxesChecks {
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.isFinite(a) && Math.abs(a - b) < 1e-7,
     label + ': ' + a + ' vs ' + b);
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
@@ -35,9 +35,9 @@ class SheetRouterNewAxesChecks {
     return new Gantry(new GantrySpec(300,
       200,
       100,
-      x == null ? rack : x,
-      y == null ? rack : y,
-      z == null ? screw : z,
+      x ?? rack,
+      y ?? rack,
+      z ?? screw,
       true,
       "HGH20CA",
       23,
@@ -89,16 +89,21 @@ class SheetRouterNewAxesChecks {
         'installed reducer efficiency');
       var inertia = motor.rotorInertia;
       check(inertia != null && inertia > 0, 'motor plus reducer inertia');
-      for (coupling in couplings) if (coupling.target == motor.joint) {
-        near(Math.abs(coupling.ratio), Math.PI / 50, '100 mm/revolution rack');
-        if (coupling.source == 'y') y++;
+      for (coupling in couplings) {
+        if (coupling.target == motor.joint) {
+          near(Math.abs(coupling.ratio), Math.PI / 50, '100 mm/revolution rack');
+          if (coupling.source == 'y') y++;
+        }
       }
     }
     check(y == 2, 'both Y motors retain one linear leader for skew grouping');
-    for (joint in definition.joints) if (joint.id == 'y')
-      near(joint.limits.rackingTolerance ?? throw new Exception("Missing racking tolerance"),
-      0.5,
-      'shared Y skew bound');
+    for (joint in definition.joints) {
+      if (joint.id == 'y') {
+        near(joint.limits.rackingTolerance ?? throw new Exception("Missing racking tolerance"),
+          0.5,
+          'shared Y skew bound');
+      }
+    }
     var state = new AssemblyState(definition);
     var home = state.worldConnector('flange', 'face');
     state.setJoint('x', 300);

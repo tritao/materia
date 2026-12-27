@@ -6,7 +6,7 @@ import robotkit.execution.ProcessEventValue;
 /** One logical jaw command. It defaults open on a fault and retains its value
  * through an ordinary stop so a stopped arm keeps the part it is carrying. */
 class GripperChannels implements ToolChannels {
-  public static inline var KEEPS_ON_STOP:Bool = true;
+  public static inline final KEEPS_ON_STOP:Bool = true;
 
   public final channel:String;
 

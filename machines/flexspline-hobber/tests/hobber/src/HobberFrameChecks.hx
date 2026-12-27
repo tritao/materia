@@ -19,7 +19,7 @@ import materia.assembly.AssemblyFrames as F;
 class HobberFrameChecks {
   static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
       id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var pose = poses.get(id);
+    final pose = poses.get(id);
     if (pose == null) throw 'missing pose for $id';
     return pose;
   }
@@ -27,7 +27,7 @@ class HobberFrameChecks {
   static function integrityOptions(machine:FlexsplineHobber, sweep:Bool, gap:Float = 2.0):IntegrityOptions {
     // The column is lowered onto the carriage after the carriage's block and nut-block screws are fitted: those screws are reached before it is in place
     // (the assembly order, per fastener: the column still blocks every other screw's driver and counts for holes and heads).
-    var baseFitted:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> = [
+    final baseFitted:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> = [
       // Fit the belt after fastening the servo flange; the stationary loop covers its wrench access.
       {member: "spindle/belt", fastened: ["spindle/motor"]},
       {member: "column/", fastened: ["Xbridge"], faces: ["blockL1", "blockL2", "blockR1", "blockR2", "nut-block"]},
@@ -36,7 +36,7 @@ class HobberFrameChecks {
       {
         member: "Xskirt",
         fastened: ["Xbridge"],
-        faces: [for (pad in hobber.HobberSkeleton.reference().columnSolePads()) "column-sole-" + pad.id]
+        faces: [for (pad in HobberSkeleton.reference().columnSolePads()) "column-sole-" + pad.id]
       },
       // Indicate the housing on its carrier before mounting the carriage.
       {member: "Ymodule/carriage", fastened: ["outboard"]},
@@ -48,7 +48,7 @@ class HobberFrameChecks {
     // Assemble the fixed shield/lid joints on the bench, lower that assembly
     // onto the bed and fit its foot screws through capped tool ports, then fit
     // the carriage. The casting otherwise obstructs the lid-nut driver's axis.
-    var order = baseFitted.concat([
+    final order = baseFitted.concat([
       // XA: supports are tightened before the carriage and guard sheets go on.
       {member: "Xbridge", fastened: ["Xfixed", "Xfloating"]},
       {member: "XrearCover", fastened: ["Xfixed", "Xfloating"]},
@@ -63,21 +63,25 @@ class HobberFrameChecks {
       {member: "blockZLeftUpper", fastened: ["ZscaleArm"]}
     ]);
     // Bar clamps are torqued before the drive subassembly covers their heads.
-    for (axis in ["X", "Z"]) for (support in ["fixed", "floating"])
-      for (later in [
-        axis + "fixed",
-        axis + "floating",
-        axis + "motor",
-        axis + "motor-shaft",
-        axis + "screw",
-        axis + "coupling",
-        axis + "floatingRing"
-      ])
-      order.push({member: later, fastened: [HobberDrives.barMember(axis, support)], faces: ["insert"]});
+    for (axis in ["X", "Z"]) {
+      for (support in ["fixed", "floating"]) {
+        for (later in [
+          axis + "fixed",
+          axis + "floating",
+          axis + "motor",
+          axis + "motor-shaft",
+          axis + "screw",
+          axis + "coupling",
+          axis + "floatingRing"
+        ]) {
+          order.push({member: later, fastened: [HobberDrives.barMember(axis, support)], faces: ["insert"]});
+        }
+      }
+    }
 
     for (rule in machine.yModule.fittingOrder()) {
-      var faces = rule.faces;
-      var mapped:machinekit.assembly.AssemblyIntegrity.FastenerFitOrder = faces != null ? {
+      final faces = rule.faces;
+      final mapped:machinekit.assembly.AssemblyIntegrity.FastenerFitOrder = faces != null ? {
         member: "Ymodule/" + rule.member,
         fastened: [for (id in rule.fastened) "Ymodule/" + id],
         faces: faces.copy()
@@ -87,34 +91,49 @@ class HobberFrameChecks {
       };
       order.push(mapped);
     }
-    for (member in ["scaleHousing", "wallLeft", "wallRight"]) order.push({
-      member: "Ymodule/" + member,
-      fastened: ["Ymodule/base"],
-      faces: ["actuator-output"]
-    });
-    for (member in ["spindleSeat", "outboardCarrier"]) order.push({
-      member: member,
-      fastened: ["Ymodule/carriage"],
-      faces: ["block-1-1", "block-11", "block1-1", "block11", "nut-carrier"]
-    });
+    for (member in ["scaleHousing", "wallLeft", "wallRight"]) {
+      order.push({
+        member: "Ymodule/" + member,
+        fastened: ["Ymodule/base"],
+        faces: ["actuator-output"]
+      });
+    }
+    for (member in ["spindleSeat", "outboardCarrier"]) {
+      order.push({
+        member: member,
+        fastened: ["Ymodule/carriage"],
+        faces: ["block-1-1", "block-11", "block1-1", "block11", "nut-carrier"]
+      });
+    }
     // Bench-fit the scale bracket before the spindle seat and cartridge.
-    for (member in ["spindleSeat", "spindle/housing"]) order.push({
-      member: member,
-      fastened: ["Ymodule/carriage"],
-      faces: ["scale-head-carrier"]
-    });
+    for (member in ["spindleSeat", "spindle/housing"]) {
+      order.push({
+        member: member,
+        fastened: ["Ymodule/carriage"],
+        faces: ["scale-head-carrier"]
+      });
+    }
     order.push({member: "Ymodule/scaleHead", fastened: ["Ymodule/carriage"], faces: ["seat", "outboard-carrier"]});
-    for (cover in machine.zBellows) if (cover.id.contains("Upper")) for (member in [
-      cover.fixedMember,
-      cover.id + "FixedMount"
-    ])
-      order.push({member: member, fastened: ["railZLeft", "railZRight"]});
-    for (member in machine.zBellowsMounts) if (member.contains("Moving")) order.push({
-      member: "column/",
-      fastened: [member],
-      faces: ["saddle"]
-    });
-    var options:IntegrityOptions = sweep ? {
+    for (cover in machine.zBellows) {
+      if (cover.id.contains("Upper")) {
+        for (member in [
+          cover.fixedMember,
+          cover.id + "FixedMount"
+        ]) {
+          order.push({member: member, fastened: ["railZLeft", "railZRight"]});
+        }
+      }
+    }
+    for (member in machine.zBellowsMounts) {
+      if (member.contains("Moving")) {
+        order.push({
+          member: "column/",
+          fastened: [member],
+          faces: ["saddle"]
+        });
+      }
+    }
+    final options:IntegrityOptions = sweep ? {
       strict: true,
       processContacts: machine.processContacts(),
       runningGap: gap,
@@ -130,9 +149,11 @@ class HobberFrameChecks {
   }
 
   public static function integrity(machine:FlexsplineHobber, sweep:Bool, gap:Float = 2.0):Array<String> {
-    var report = AssemblyIntegrity.check(machine, integrityOptions(machine, sweep, gap));
-    for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support")
-      println(item.code + " " + item.message);
+    final report = AssemblyIntegrity.check(machine, integrityOptions(machine, sweep, gap));
+    for (item in report.diagnostics.items) {
+      if (item.code == "fasteners.edge-support")
+        println(item.code + " " + item.message);
+    }
     return [for (item in report.errors()) item.code + " " + item.message].concat([for (item in report.diagnostics.items)
       if (item.code == "fasteners.edge-support" && (item.message.contains("Ymodule/")
       || item.message.contains("ZdriveFloatingBar"))) item.code + " " + item.message]);
@@ -141,14 +162,15 @@ class HobberFrameChecks {
   /** Every declared service path is checked against the parts left installed.
    * Reuse main's completed strict check only for that same unchanged instance. */
   public static function service(machine:FlexsplineHobber, ?checkedIntegrity:Array<String>):Array<String> {
-    var lines = [];
-    var declared = [for (r in machine.serviceRemovals()) switch r {
+    final lines = [];
+    final declared = [for (r in machine.serviceRemovals()) switch r {
       case ServiceRemoval(id, _, _, _, _): id;
       default: "";
     }];
-    var errors = checkedIntegrity ?? [for (e in AssemblyIntegrity.service(machine).errors()) e.code + " " + e.message];
+    final errors = checkedIntegrity
+      ?? [for (e in AssemblyIntegrity.service(machine).errors()) e.code + " " + e.message];
     for (id in declared) {
-      var mine = [for (e in errors) if (e.startsWith("integrity.service." + id + " ")) e];
+      final mine = [for (e in errors) if (e.startsWith("integrity.service." + id + " ")) e];
       lines.push(mine.length == 0 ? 'service $id: clear' : 'service $id: BLOCKED ${mine.join("; ")}');
     }
     if (errors.length > 0) throw "Declared service removals are blocked: " + errors.join("; ");
@@ -159,10 +181,12 @@ class HobberFrameChecks {
   public static function yModuleSeats(machine:FlexsplineHobber):Int {
     var s = machine.yModule.spec, count = 0;
     for (id in ["wallLeft", "wallRight"]) {
-      var part = machine.yModule.component(id).geometry(), b = PosedParts.boxOf(part);
+      final part = machine.yModule.component(id).geometry(), b = PosedParts.boxOf(part);
       part.close();
       if (Math.abs(b.minX - s.baseMin) > 1e-6
-        || Math.abs(b.maxX - s.baseMax) > 1e-6) throw "Y wall does not span the body";
+        || Math.abs(b.maxX - s.baseMax) > 1e-6) {
+        throw "Y wall does not span the body";
+      }
       count++;
     }
     return count;
@@ -170,43 +194,49 @@ class HobberFrameChecks {
   /** Rigid stock/metal envelopes use the old plate's work-Y width. Cable and
    * purge-hose routing are reported separately, not mistaken for plate width. */
   public static function v2GeometryGates(machine:FlexsplineHobber):Array<String> {
-    var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+    final poses = machine.solvedPoses(), back = F.inverse(HobberSkeleton.reference().workFrame());
     var widest = "", rigidMax = 0.0, routing = "", routingMax = 0.0;
     PosedParts.scope(cache -> {
-      for (member in machine.components()) if (member.id.startsWith("Ymodule/")
-        || member.id == "outboardCarrier") {
-        var at = poses.get(member.id);
-        if (at == null) throw "Missing v2 member pose";
-        var frame = F.compose(back, at), bounds = cache.box(member.component, frame);
-        var full = bounds.maxY - bounds.minY, width = full;
-        if (full > routingMax) {
-          routingMax = full;
-          routing = member.id;
-        }
-        if ((member.component is machinekit.motion.SealedScalePart)) {
-          var scale = cast(member.component, machinekit.motion.SealedScalePart);
-          var box = scale.bodyBox();
-          if (scale.variant == machinekit.motion.SealedScalePart.HEAD) {
-            var boot = scale.bootBox();
-            for (i in [0, 2, 4]) box[i] = Math.min(box[i], boot[i]);
-            for (i in [1, 3, 5]) box[i] = Math.max(box[i], boot[i]);
-          } else if (scale.airPort != "none") {
-            if (scale.airPort == "start") box[4] -= machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
-            else box[5] += machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
+      for (member in machine.components()) {
+        if (member.id.startsWith("Ymodule/")
+          || member.id == "outboardCarrier") {
+          final at = poses.get(member.id);
+          if (at == null) throw "Missing v2 member pose";
+          final frame = F.compose(back, at), bounds = cache.box(member.component, frame);
+          var full = bounds.maxY - bounds.minY, width = full;
+          if (full > routingMax) {
+            routingMax = full;
+            routing = member.id;
           }
-          var lo = 1e9, hi = -1e9;
-          for (x in [box[0], box[1]]) for (y in [box[2], box[3]]) for (z in [box[4], box[5]]) {
-            var point = F.transformPoint(frame, x, y, z);
-            lo = Math.min(lo, point.y);
-            hi = Math.max(hi, point.y);
+          if ((member.component is machinekit.motion.SealedScalePart)) {
+            final scale = cast(member.component, machinekit.motion.SealedScalePart);
+            final box = scale.bodyBox();
+            if (scale.variant == machinekit.motion.SealedScalePart.HEAD) {
+              final boot = scale.bootBox();
+              for (i in [0, 2, 4]) box[i] = Math.min(box[i], boot[i]);
+              for (i in [1, 3, 5]) box[i] = Math.max(box[i], boot[i]);
+            } else if (scale.airPort != "none") {
+              if (scale.airPort == "start") box[4] -= machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
+              else box[5] += machinekit.motion.SealedScaleData.AIR_FITTING_LENGTH;
+            }
+            var lo = 1e9, hi = -1e9;
+            for (x in [box[0], box[1]]) {
+              for (y in [box[2], box[3]]) {
+                for (z in [box[4], box[5]]) {
+                  final point = F.transformPoint(frame, x, y, z);
+                  lo = Math.min(lo, point.y);
+                  hi = Math.max(hi, point.y);
+                }
+              }
+            }
+            width = hi - lo;
           }
-          width = hi - lo;
+          if (width > rigidMax) {
+            rigidMax = width;
+            widest = member.id;
+          }
+          if (width > 230 + 1e-6) throw 'v2 rigid Y width exceeds LM0 plate230 mm: ${member.id} $width';
         }
-        if (width > rigidMax) {
-          rigidMax = width;
-          widest = member.id;
-        }
-        if (width > 230 + 1e-6) throw 'v2 rigid Y width exceeds LM0 plate230 mm: ${member.id} $width';
       }
     });
     // The housing is fixed to Z, not to A or Y. Its conservative capsule
@@ -214,20 +244,20 @@ class HobberFrameChecks {
     // running gap for every Z, and is invariant under common X travel.
     var escaped = 0.0;
     PosedParts.scope(posed -> {
-      var placed = posed.posed(machine.swivel.housing, HobberSkeleton.reference().swivelDatum());
-      var env = hobber.HobberSkeleton.reference().envelope(0, 0, 0);
-      var outside = placed.subtract(env);
+      final placed = posed.posed(machine.swivel.housing, HobberSkeleton.reference().swivelDatum());
+      final env = HobberSkeleton.reference().envelope(0, 0, 0);
+      final outside = placed.subtract(env);
       escaped = outside.volume();
       outside.close();
       env.close();
       placed.close();
     });
     if (escaped > 0.001) throw 'Actual eRob housing escapes the Z clearance envelope: $escaped mm3';
-    var range = HobberScales.stroke(HobberSkeleton.reference(), "Z"), over = HobberSkeleton.reference().overtravel;
-    var swept = hobber.HobberSkeleton.reference().envelope(range.lower - over, range.upper + over, 0);
-    var bars = machine.components().filter(m -> m.id == "ZdriveFloatingBar");
+    final range = HobberScales.stroke(HobberSkeleton.reference(), "Z"), over = HobberSkeleton.reference().overtravel;
+    final swept = HobberSkeleton.reference().envelope(range.lower - over, range.upper + over, 0);
+    final bars = machine.components().filter(m -> m.id == "ZdriveFloatingBar");
     if (bars.length != 1) throw "Missing Z floating bar";
-    var bar = bars[0].component.geometry(), gap = bar.shape.distance(swept.shape);
+    final bar = bars[0].component.geometry(), gap = bar.shape.distance(swept.shape);
     bar.close();
     swept.close();
     if (gap < 2 - 1e-6) throw 'v2 Z bar/eRob continuous-sweep gap $gap mm is below2';
@@ -241,36 +271,44 @@ class HobberFrameChecks {
    * hardware on clamped descendants, and dowels whose two ends are inside.
    * The full machine total also includes inventory/tooling, unlike a subtree. */
   public static function v2Inventory(machine:FlexsplineHobber):Array<String> {
-    var definition = machine.definition(), hardware = machine.derivedFasteners();
+    final definition = machine.definition(), hardware = machine.derivedFasteners();
     if (hardware == null) throw "Missing v2 hardware inventory";
-    var lines =
+    final lines =
       ['v2 global inventory: ${machine.components().length} members, ${machine.billOfMaterials().lines().length} BOM lines including inventory/tooling, ${hardware.count()} screws, ${hardware.dowelCount()} pins; LM0 global BOM total unrecorded.'];
     for (root in ["Ymodule/base", "Ymodule/blockLeftFront"]) {
-      var members:Map<String, Bool>= [];
+      final members:Map<String, Bool>= [];
       members.set(root, true);
       var changed = true;
       while (changed) {
         changed = false;
-        for (joint in definition.joints) if (members.exists(joint.parent) && !members.exists(joint.child)) {
-          members.set(joint.child, true);
-          changed = true;
+        for (joint in definition.joints) {
+          if (members.exists(joint.parent) && !members.exists(joint.child)) {
+            members.set(joint.child, true);
+            changed = true;
+          }
         }
       }
       var bom = new machinekit.component.Bom(), count = 0, mass = 0.0, screws = 0, pins = 0;
-      for (member in machine.components()) if (members.exists(member.id)) {
-        count++;
-        mass += member.component.massProperties().mass;
-        bom.addComponent(member.component);
+      for (member in machine.components()) {
+        if (members.exists(member.id)) {
+          count++;
+          mass += member.component.massProperties().mass;
+          bom.addComponent(member.component);
+        }
       }
-      var componentLines = bom.lines().length;
-      for (joint in hardware.joints) if (members.exists(joint.clampedMember)) {
-        screws += joint.count;
-        bom.add(joint.item, joint.count);
-        for (extra in joint.extras) bom.add(extra.item, extra.count);
+      final componentLines = bom.lines().length;
+      for (joint in hardware.joints) {
+        if (members.exists(joint.clampedMember)) {
+          screws += joint.count;
+          bom.add(joint.item, joint.count);
+          for (extra in joint.extras) bom.add(extra.item, extra.count);
+        }
       }
-      for (joint in hardware.dowels) if (members.exists(joint.memberA) && members.exists(joint.memberB)) {
-        pins += joint.count;
-        bom.add(joint.item, joint.count);
+      for (joint in hardware.dowels) {
+        if (members.exists(joint.memberA) && members.exists(joint.memberB)) {
+          pins += joint.count;
+          bom.add(joint.item, joint.count);
+        }
       }
       lines.push('v2 inventory $root: $count members, ${mass.roundTo(6)} kg, $componentLines component BOM lines, ${bom.lines().length} BOM lines with clamped fasteners, $screws screws, $pins pins.');
     }
@@ -287,7 +325,8 @@ class HobberFrameChecks {
     var space = 20.0;
     while (space < 400) {
       try {
-        var plan = new machinekit.cover.WayCoverPlan(machinekit.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"), width,
+        final plan = new machinekit.cover.WayCoverPlan(machinekit.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"),
+          width,
           height, stroke, space, machinekit.cover.WayCoverPlan.boxCover());
         return {space: space, folds: plan.folds, half: plan.fullPlateHalf()};
       } catch (_:Exception) space += 1;
@@ -295,19 +334,13 @@ class HobberFrameChecks {
     throw "no cover space found";
   }
 
-  /**
-   * Way covers on the X and Z screws (FRAME_PLAN, "Chip protection and service"): the free length each cover would have between its end wall (behind the support, a `COVER_PLATE` plate
-   * and a gap) and its carrier on the nut block's side of the moving member, measured on the posed machine at the end stop where they are closest, and the least length a box
-   * cover of the lamella row needs for that stroke round the bare screw (opening 40 x 50). Where the free length is short, the line says by how much: the geometry change that would make
-   * the cover fit is that much more screw between the support and the nut's end stop (`HobberSkeleton`). Returns one line per cover.
-   */
   /** Park each opposite end away rather than assuming a straight driver can
    * reach through it. The derived P5 access cylinders include the driver/head
    * diameter, recess and reach. Check every installed part, including hardware. */
   public static function zBellowsTools(machine:FlexsplineHobber):Array<String> {
-    var derived = machine.derivedFasteners();
+    final derived = machine.derivedFasteners();
     if (derived == null) throw "Missing Z bellows fasteners";
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = new cadkit.modeling.AssemblyState(model.definition("z-bellows-tools")),
       members = machine.components(),
@@ -315,37 +348,44 @@ class HobberFrameChecks {
     state.setJoint("X", HobberSkeleton.reference().xRetract);
     final resolvedDerived = derived;
     PosedParts.scope(cache -> {
-      for (joint in resolvedDerived.joints) if (joint.clampedMember.startsWith("Zbellows")
-        && (joint.clampedMember.endsWith("-fixed")
-        || joint.clampedMember.endsWith("-moving"))) {
-        var q = joint.clampedMember.contains("Upper")
-          ? HobberSkeleton.reference().zTravelMin : HobberSkeleton.reference().zTravelMax;
-        state.setJoint("Z", q);
-        state.forwardKinematics();
-        var poses = machine.solvedPoses(state),
-          host = members.filter(m -> m.id == joint.receivingMember)[0],
-          pose = poses.get(host.id);
-        if (pose == null) throw "Missing bellows receiver pose";
-        var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0],
-          frame = F.compose(pose, face.frame);
-        for (volume in joint.volumes) if (volume.access) for (hole in joint.hostHoles) {
-          var tool = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
-            volume.from, volume.to, hole.x, hole.y), frame));
-          var bounds = PosedParts.boxOf(tool);
-          for (other in members) {
-            var at = poses.get(other.id);
-            if (at == null) throw "Missing tool obstruction pose";
-            if (PosedParts.apart(bounds, cache.box(other.component, at), 0)) continue;
-            var body = cache.posed(other.component, at),
-              overlap = PosedParts.commonVolume(tool, bounds, body, PosedParts.boxOf(body));
-            body.close();
-            if (overlap > 0.001) {
-              tool.close();
-              throw 'Z bellows driver ${joint.clampedMember} meets ${other.id} at Z$q: $overlap mm3';
+      for (joint in resolvedDerived.joints) {
+        if (joint.clampedMember.startsWith("Zbellows")
+          && (joint.clampedMember.endsWith("-fixed")
+          || joint.clampedMember.endsWith("-moving"))) {
+          final q = joint.clampedMember.contains("Upper")
+            ? HobberSkeleton.reference().zTravelMin : HobberSkeleton.reference().zTravelMax;
+          state.setJoint("Z", q);
+          state.forwardKinematics();
+          final poses = machine.solvedPoses(state),
+            host = members.filter(m -> m.id == joint.receivingMember)[0],
+            pose = poses.get(host.id);
+          if (pose == null) throw "Missing bellows receiver pose";
+          final face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0],
+            frame = F.compose(pose, face.frame);
+          for (volume in joint.volumes) {
+            if (volume.access) {
+              for (hole in joint.hostHoles) {
+                final tool =
+                  machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(volume.diameter / 2,
+                  volume.from, volume.to, hole.x, hole.y), frame));
+                final bounds = PosedParts.boxOf(tool);
+                for (other in members) {
+                  final at = poses.get(other.id);
+                  if (at == null) throw "Missing tool obstruction pose";
+                  if (PosedParts.apart(bounds, cache.box(other.component, at), 0)) continue;
+                  final body = cache.posed(other.component, at),
+                    overlap = PosedParts.commonVolume(tool, bounds, body, PosedParts.boxOf(body));
+                  body.close();
+                  if (overlap > 0.001) {
+                    tool.close();
+                    throw 'Z bellows driver ${joint.clampedMember} meets ${other.id} at Z$q: $overlap mm3';
+                  }
+                }
+                tool.close();
+                count++;
+              }
             }
           }
-          tool.close();
-          count++;
         }
       }
     });
@@ -354,32 +394,32 @@ class HobberFrameChecks {
   }
 
   public static function coverFit(machine:FlexsplineHobber):Array<String> {
-    var poses = machine.solvedPoses(), lines = [];
+    final poses = machine.solvedPoses(), lines = [];
     PosedParts.scope(posed -> {
       function box(id:String) {
-        var member = [for (c in machine.components()) if (c.id == id) c.component][0];
-        var p = posed.posed(member, requirePose(poses, id)), b = PosedParts.boxOf(p);
+        final member = [for (c in machine.components()) if (c.id == id) c.component][0];
+        final p = posed.posed(member, requirePose(poses, id)), b = PosedParts.boxOf(p);
         p.close();
         return b;
       }
       function row(name:String, free:Float, stroke:Float, channelHalf:Float):Void {
-        var need = leastCoverSpace(stroke, 40, 50);
-        var verdict = free >= need.space ? 'fits' : 'SHORT by ${(need.space - free).roundTo(1)} mm';
+        final need = leastCoverSpace(stroke, 40, 50);
+        final verdict = free >= need.space ? 'fits' : 'SHORT by ${(need.space - free).roundTo(1)} mm';
         lines.push('cover $name: stroke ${stroke} mm, free ${free.roundTo(1)} mm, needs ${need.space} mm (${need.folds} folds), flange half width ${need.half.roundTo(1)} of ${channelHalf} mm: $verdict');
       }
       // X: work x is world y. The nut and its block move with the carriage by the joint value from its initial one.
-      var x = machine.travel.filter(t -> t.id == "X")[0], z = machine.travel.filter(t -> t.id == "Z")[0];
-      var nut = box("Xnut"), floating = box("Xfloating"), fixedSupport = box("Xfixed");
-      var xStroke = x.upper - x.lower;
-      var nutFront = nut.minY + (x.lower - x.initial), nutBack = nut.maxY + (x.upper - x.initial);
+      final x = machine.travel.filter(t -> t.id == "X")[0], z = machine.travel.filter(t -> t.id == "Z")[0];
+      final nut = box("Xnut"), floating = box("Xfloating"), fixedSupport = box("Xfixed");
+      final xStroke = x.upper - x.lower;
+      final nutFront = nut.minY + (x.lower - x.initial), nutBack = nut.maxY + (x.upper - x.initial);
       row("X front (floating support to nut)", (nutFront - COVER_GAP - COVER_PLATE)
         - (floating.maxY + COVER_GAP + COVER_PLATE), xStroke, MineralCastBed.DRIVE_CHANNEL_WIDTH / 2);
       row("X rear (nut to fixed support)", (fixedSupport.minY - COVER_GAP - COVER_PLATE)
         - (nutBack + COVER_GAP + COVER_PLATE), xStroke, MineralCastBed.DRIVE_CHANNEL_WIDTH / 2);
       // Z: work z is world z. The nut moves with the saddle.
-      var znut = box("Znut"), zfloating = box("Zfloating"), zfixed = box("Zfixed");
-      var zStroke = z.upper - z.lower;
-      var nutLow = znut.minZ + (z.lower - z.initial), nutHigh = znut.maxZ + (z.upper - z.initial);
+      final znut = box("Znut"), zfloating = box("Zfloating"), zfixed = box("Zfixed");
+      final zStroke = z.upper - z.lower;
+      final nutLow = znut.minZ + (z.lower - z.initial), nutHigh = znut.maxZ + (z.upper - z.initial);
       row("Z bottom (floating support to nut)",
         (nutLow - COVER_GAP - COVER_PLATE) - (zfloating.maxZ + COVER_GAP + COVER_PLATE), zStroke, 60);
       row("Z top (nut to fixed support)", (zfixed.minZ - COVER_GAP - COVER_PLATE) - (nutHigh + COVER_GAP + COVER_PLATE),
@@ -401,10 +441,9 @@ class HobberFrameChecks {
 
   /** Integrity errors that do not touch an open member (see `OPEN_MEMBERS`). */
   public static function newErrors(machine:FlexsplineHobber, sweep:Bool):Array<String> {
-    var found = integrity(machine, sweep);
+    final found = integrity(machine, sweep);
     function open(error:String):Bool {
-      for (member in OPEN_MEMBERS) if (error.contains(member)) return true;
-      return false;
+      return OPEN_MEMBERS.any(member -> error.contains(member));
     }
     return [for (error in found) if (!open(error)) error];
   }
@@ -424,36 +463,37 @@ class HobberFrameChecks {
    * one line per axis; throws when the head can leave the window or the scale is not where the machine says.
    */
   public static function scales(machine:FlexsplineHobber):Array<String> {
-    var poses = machine.solvedPoses(), lines = [];
-    var back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var tool = F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame);
-    var toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
+    final poses = machine.solvedPoses(), lines = [];
+    final back = F.inverse(HobberSkeleton.reference().workFrame());
+    final tool = F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame);
+    final toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
     for (a in HobberScales.all(HobberSkeleton.reference())) {
-      var travel = machine.travel.filter(t -> t.id == a.id)[0];
-      var housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id, true));
+      final travel = machine.travel.filter(t -> t.id == a.id)[0];
+      final housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id, true));
       if (housing == null || head == null) throw 'axis ${a.id} has no scale members';
-      var origin = F.transformPoint(back, housing.x, housing.y, housing.z);
-      var worldAlong = F.transformVector(housing, 0, 0, 1),
+      final origin = F.transformPoint(back, housing.x, housing.y, housing.z);
+      final worldAlong = F.transformVector(housing, 0, 0, 1),
         along = F.transformVector(back, worldAlong.x, worldAlong.y, worldAlong.z);
-      var centre = F.transformPoint(back, head.x, head.y, head.z);
+      final centre = F.transformPoint(back, head.x, head.y, head.z);
       // From the measuring line (the housing's `axis` connector, under the reading face's groove floor), not the hole line the housing is bolted on.
-      var ax = F.compose(housing, a.housing.connector("axis").frame), mline = F.transformPoint(back, ax.x, ax.y, ax.z);
-      var d = [toolWork.x - mline.x, toolWork.y - mline.y, toolWork.z - mline.z];
-      var u = [along.x, along.y, along.z], along0 = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
-      var across = [for (i in 0...3) d[i] - along0 * u[i]];
-      var sense = jointDirection(a.id), sign = sense[0] * u[0] + sense[1] * u[1] + sense[2] * u[2];
+      final ax = F.compose(housing, a.housing.connector("axis").frame),
+        mline = F.transformPoint(back, ax.x, ax.y, ax.z);
+      final d = [toolWork.x - mline.x, toolWork.y - mline.y, toolWork.z - mline.z];
+      final u = [along.x, along.y, along.z], along0 = d[0] * u[0] + d[1] * u[1] + d[2] * u[2];
+      final across = [for (i in 0...3) d[i] - along0 * u[i]];
+      final sense = jointDirection(a.id), sign = sense[0] * u[0] + sense[1] * u[1] + sense[2] * u[2];
       // Head position along the scale: at the initial joint value, then over the stroke with the guide overtravel (5 mm each end).
-      var here = (centre.x - origin.x) * u[0] + (centre.y - origin.y) * u[1] + (centre.z - origin.z) * u[2];
-      var from = here + sign * (travel.lower - 5 - travel.initial),
+      final here = (centre.x - origin.x) * u[0] + (centre.y - origin.y) * u[1] + (centre.z - origin.z) * u[2];
+      final from = here + sign * (travel.lower - 5 - travel.initial),
         to = here + sign * (travel.upper + 5 - travel.initial);
-      var low = Math.min(from, to),
+      final low = Math.min(from, to),
         high = Math.max(from, to),
         start = a.housing.startOffset(),
         end = start + a.housing.measuringLength;
-      var names = ["x", "y", "z"],
+      final names = ["x", "y", "z"],
         parts = [for (i in 0...3) if (Math.abs(u[i]) < 0.5) '${names[i]} ${Math.abs(across[i]).roundTo(1)}'];
-      var total = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]);
-      var line =
+      final total = Math.sqrt(across[0] * across[0] + across[1] * across[1] + across[2] * across[2]);
+      final line =
         '${a.id} scale ${a.housing.designation}: Abbe offset ${parts.join(", ")} mm (${total.roundTo(1)} mm), uncompensated Abbe error ${Math.fround(total * GUIDE_ANGLE_ERROR_RAD * 1e4) / 10} um at an assumed ${GUIDE_ANGLE_ERROR_ARCSEC}" guide angular error (assumed; compensated by the tilt table, see the compensate-tilt procedures), head '
         + 'window ${low.roundTo(1)}..${high.roundTo(1)} of ${start.roundTo(1)}..${end.roundTo(1)}';
       lines.push(line);
@@ -471,61 +511,70 @@ class HobberFrameChecks {
    */
   public static function swivelLoad(machine:FlexsplineHobber,
       ?worldPoses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>):Array<String> {
-    var def = machine.definition(),
+    final def = machine.definition(),
       poses = worldPoses ?? machine.solvedPoses(),
-      back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var turning = new Map<String, Bool>();
+      back = F.inverse(HobberSkeleton.reference().workFrame());
+    final turning = new Map<String, Bool>();
     turning.set("swivel/output", true);
     var changed = true;
     while (changed) {
       changed = false;
-      for (j in def.joints) if (turning.exists(j.parent) && !turning.exists(j.child)) {
-        turning.set(j.child, true);
-        changed = true;
+      for (j in def.joints) {
+        if (turning.exists(j.parent) && !turning.exists(j.child)) {
+          turning.set(j.child, true);
+          changed = true;
+        }
       }
     }
     var mass = 0.0, mx = 0.0, my = 0.0, mz = 0.0, count = 0;
-    for (m in machine.components()) if (turning.exists(m.id)) {
-      var props = m.component.massProperties(),
-        at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
-          props.centreOfMass.z);
-      mass += props.mass;
-      mx += props.mass * at.x;
-      my += props.mass * at.y;
-      mz += props.mass * at.z;
-      count++;
+    for (m in machine.components()) {
+      if (turning.exists(m.id)) {
+        final props = m.component.massProperties(),
+          at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
+            props.centreOfMass.z);
+        mass += props.mass;
+        mx += props.mass * at.x;
+        my += props.mass * at.y;
+        mz += props.mass * at.z;
+        count++;
+      }
     }
     if (mass > 39.2 + 1e-6) throw 'v2 A rotating head $mass kg exceeds39.2 kg';
-    var outputFace = F.compose(back, requirePose(poses, "swivel/output"));
-    var com = {x: mx / mass - outputFace.x, y: my / mass - outputFace.y, z: mz / mass - outputFace.z};
-    var g = 9.80665, face = outputFace.x, overhang = -com.x / 1000;
-    var tilt = mass * g * overhang;
+    final outputFace = F.compose(back, requirePose(poses, "swivel/output"));
+    final com = {x: mx / mass - outputFace.x, y: my / mass - outputFace.y, z: mz / mass - outputFace.z};
+    final g = 9.80665, face = outputFace.x, overhang = -com.x / 1000;
+    final tilt = mass * g * overhang;
     // Gravity torque about A: the centre of mass is (dy, dz) from the axis; turned by theta its lever on the vertical force is dy cos - dz sin.
     function gravityTorque(theta:Float):Float return mass * g * (com.y * Math.cos(theta) - com.z * Math.sin(theta))
       / 1000;
     var worst = 0.0, at0 = gravityTorque(0);
     for (i in -15...16) worst = Math.max(worst, Math.abs(gravityTorque(i * Math.PI / 180)));
-    var tool = F.transformPoint(F.compose(back,
+    final tool = F.transformPoint(F.compose(back,
       F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame)), 0,
       0, 0);
-    var hobOverhang = (face - tool.x) / 1000,
+    final hobOverhang = (face - tool.x) / 1000,
       hobLever = Math.sqrt(Math.pow(tool.y - outputFace.y, 2) + Math.pow(tool.z - outputFace.z, 2)) / 1000;
-    var cutting = 100.0, cutTilt = cutting * hobOverhang, cutTorque = cutting * hobLever;
-    var demandTorque = worst + cutTorque, bearingMoment = tilt + cutTilt;
-    var row = machine.swivel.housing.ratioRow,
+    final cutting = 100.0, cutTilt = cutting * hobOverhang, cutTorque = cutting * hobLever;
+    final demandTorque = worst + cutTorque, bearingMoment = tilt + cutTilt;
+    final row = machine.swivel.housing.ratioRow,
       moment = machine.swivel.housing.momentRating(),
       holding = machine.swivel.housing.brakeHoldingTorque();
     function r(v:Float, digits:Int = 2):Float return Math.fround(v * Math.pow(10, digits)) / Math.pow(10, digits);
-    var old = new machinekit.hobbing
-      .SwivelHead(new machinekit.motion.TorqueMotor(new machinekit.component.ComponentValues().setNumber("height", 20)
+    final old =
+      new machinekit.hobbing.SwivelHead(new machinekit.motion.TorqueMotor(new machinekit.component.ComponentValues()
+      .setNumber("height", 20)
       .setNumber("ratedSpeed", Math.PI / 12).setNumber("maxSpeed", Math.PI / 6).setNumber("torqueConstant", 2)
       .setNumber("backEmfConstant", 2 / Math.sqrt(3))), null, Math.PI / 12);
     var oldMass = 0.0;
     for (m in old.components()) oldMass += m.component.massProperties().mass;
     var newMass = 0.0;
-    for (id in ["swivel/housing", "swivel/output", "Ymodule/base"]) for (m in machine.components()) if (m.id == id)
-      newMass += m.component.massProperties().mass;
-    var lines = [
+    for (id in ["swivel/housing", "swivel/output", "Ymodule/base"]) {
+      for (m in machine.components()) {
+        if (m.id == id)
+          newMass += m.component.massProperties().mass;
+      }
+    }
+    final lines = [
       'A head: ${r(mass)} kg on the output flange (${count} members), centre of mass x ${r(com.x, 1)} y ${r(com.y, 1)} z ${r(com.z, 1)} mm relative to the output face; '
         + 'overhang ${r(overhang * 1000, 1)} mm in front of the output face',
       'A head change: swivel stack was ${r(oldMass)} kg (torque motor, crossed roller, clamp, housing, platen), now actuator ${r(machine.swivel.housing.massProperties().mass + machine.swivel.output.massProperties().mass)} kg '
@@ -540,36 +589,41 @@ class HobberFrameChecks {
         : 'holding torque ${holding} N m (ASSUMED, not vendor data), ${r(holding / demandTorque, 1)}x the demand')
     ];
     if (demandTorque > row.ratedTorque) throw "A head demand exceeds the actuator's rated torque: " + lines.join("; ");
-    if (moment != null && bearingMoment > moment) throw "A head moment exceeds the output bearing rating: "
-      + lines.join("; ");
+    if (moment != null && bearingMoment > moment) {
+      throw "A head moment exceeds the output bearing rating: "
+        + lines.join("; ");
+    }
     if (holding != null && demandTorque > holding) throw "A brake cannot hold the head: " + lines.join("; ");
     return lines;
   }
 
-
   /** Worst-case radial budget; all terms are radial, not TIR or diametral. */
   public static function outboard(machine:FlexsplineHobber):Array<String> {
-    var poses = machine.solvedPoses(), arbor = machine.spindle.arbor;
-    var inv = F.inverse(requirePose(poses, "spindle/arbor"));
-    var radial = machinekit.hobbing.OutboardSupport.INDICATED_RADIAL + machinekit.hobbing.OutboardSupport.SEAT_RADIAL
+    final poses = machine.solvedPoses(), arbor = machine.spindle.arbor;
+    final inv = F.inverse(requirePose(poses, "spindle/arbor"));
+    final radial = machinekit.hobbing.OutboardSupport.INDICATED_RADIAL + machinekit.hobbing.OutboardSupport.SEAT_RADIAL
       + machinekit.hobbing.OutboardSupport.BEARING_RADIAL + machinekit.hobbing.OutboardSupport.THERMAL_RADIAL;
     for (id in ["outboard", "outboardSleeve", "outboardBearingFront", "outboardBearingRear"]) {
-      var p = F.compose(inv, requirePose(poses, id)), axis = F.transformVector(p, 0, 0, 1);
+      final p = F.compose(inv, requirePose(poses, id)), axis = F.transformVector(p, 0, 0, 1);
       if (Math.sqrt(p.x * p.x + p.y * p.y) > 1e-7
-        || Math.abs(Math.abs(axis.z) - 1) > 1e-8) throw "outboard is not on spindle axis: " + id;
+        || Math.abs(Math.abs(axis.z) - 1) > 1e-8) {
+        throw "outboard is not on spindle axis: " + id;
+      }
     }
-    var front = F.compose(inv, requirePose(poses, "outboardBearingFront")),
+    final front = F.compose(inv, requirePose(poses, "outboardBearingFront")),
       rear = F.compose(inv, requirePose(poses, "outboardBearingRear"));
     if (Math.abs(front.z - (arbor.parameterNumber("height") - arbor.parameterNumber("supportLength"))) > 1e-8
       || Math.abs(rear.z - front.z - 18) > 1e-8
       || F.transformVector(F.compose(F.inverse(requirePose(poses, "outboardBearingFront")),
       requirePose(poses, "outboardBearingRear")), 0,
-      0, 1).z > -0.999999) throw "outboard DB pair does not seat against journal shoulder";
+      0, 1).z > -0.999999) {
+      throw "outboard DB pair does not seat against journal shoulder";
+    }
     if (radial > machinekit.hobbing.OutboardSupport.RADIAL_BUDGET + 1e-12) throw "outboard coaxiality budget exceeded";
-    var thermal = machinekit.hobbing.OutboardSupport.STEEL_EXPANSION * arbor.parameterNumber("height")
+    final thermal = machinekit.hobbing.OutboardSupport.STEEL_EXPANSION * arbor.parameterNumber("height")
       * machinekit.hobbing.OutboardSupport.TEMPERATURE_RISE;
-    var floatMargin = 1 - thermal - machinekit.hobbing.OutboardSupport.ASSEMBLY_AXIAL;
-    var nutClearance = (30 - 22 / Math.cos(Math.PI / 6)) / 2;
+    final floatMargin = 1 - thermal - machinekit.hobbing.OutboardSupport.ASSEMBLY_AXIAL;
+    final nutClearance = (30 - 22 / Math.cos(Math.PI / 6)) / 2;
     if (floatMargin <= 0 || nutClearance < 2) throw "outboard thermal travel or nut access insufficient";
     return ['Outboard: SKF 7002 CDGA/P4A DB pair, 15x32x9 each, class-A 20 N unmounted preload; installed radial budget 5 um '
       + '(2 indicated + 1 seats + 1.5 bearing + 0.5 thermal, all ASSUMED requirements); thermal growth ${thermal.roundTo(4)} mm at assumed 30 K, '
@@ -579,15 +633,17 @@ class HobberFrameChecks {
   /** BT30 retention/load interface. Material allowables and drawbar force are
    * explicit assumptions, not ratings inferred from the cartridge listing. */
   public static function bt30(machine:FlexsplineHobber):Array<String> {
-    var keyBearing = 240.0 * 3 * 2 * 9.5 / 1000, keyRoot = 600.0 / Math.sqrt(3) * 3 * 5 * 9.5 / 1000;
-    var capacity = Math.min(keyBearing, keyRoot),
+    final keyBearing = 240.0 * 3 * 2 * 9.5 / 1000, keyRoot = 600.0 / Math.sqrt(3) * 3 * 5 * 9.5 / 1000;
+    final capacity = Math.min(keyBearing, keyRoot),
       designTorque = 1.6,
       jamTorque = machine.spindle.motor.rating.peakTorque;
     if (capacity / designTorque < 1.5 || capacity / jamTorque < 1.2) throw "BT30 arbor face key fails torque reserve";
     if (machine.spindle.maxSpeed() * 60 / (2 * Math.PI) > machinekit.hobbing.Bt30SpindleData.MAX_RPM)
       throw "B exceeds bought BT30 speed limit";
     if (machine.hob.parameterNumber("faceKeyWidth") < 5.2
-      || machine.hob.parameterNumber("faceKeyDepth") < 2.2) throw "hob end slot does not clear arbor key";
+      || machine.hob.parameterNumber("faceKeyDepth") < 2.2) {
+      throw "hob end slot does not clear arbor key";
+    }
     if (machine.billOfMaterials().quantity(machinekit.hobbing.Bt30SpindleData.DESIGNATION) != 1)
       throw "BT30 purchase is not unique";
     return ['BT30 arbor: face-key bearing capacity ${keyBearing.roundTo(2)} N m, root ${keyRoot.roundTo(2)} N m '
@@ -609,25 +665,25 @@ class HobberFrameChecks {
     modes:Array<{name:String, f:Float}>,
     modalMass:Float
   } {
-    var spindle = machine.spindle,
+    final spindle = machine.spindle,
       rating = spindle.motor.rating,
       poses = machine.solvedPoses(),
-      back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+      back = F.inverse(HobberSkeleton.reference().workFrame());
     function r(v:Float, digits:Int = 2):Float return Math.fround(v * Math.pow(10, digits)) / Math.pow(10, digits);
-    var lines = [];
+    final lines = [];
     // Belt pull on the cartridge pulley.
-    var rm = spindle.motorPulley.pitchDiameter / 2000,
+    final rm = spindle.motorPulley.pitchDiameter / 2000,
       rs = spindle.spindlePulley.pitchDiameter / 2000,
       c = HobSpindle.centres() / 1000;
-    var fRated = rating.ratedTorque / rm,
+    final fRated = rating.ratedTorque / rm,
       fPeak = rating.peakTorque / rm,
       t0 = HobSpindle.pretension(rating.peakTorque, spindle.motorPulley.pitchDiameter);
-    var radial = 2 * t0 * Math.cos(Math.asin((rs - rm) / c));
+    final radial = 2 * t0 * Math.cos(Math.asin((rs - rm) / c));
     lines.push('B belt: HTD5M ${spindle.motorPulley.teeth}T/${spindle.spindlePulley.teeth}T, ${r(spindle.belt.length, 1)} mm belt on ${r(c * 1000, 1)} mm centres, motor turns ${r(spindle.ratio, 3)}x the hob; tangential force ${r(fRated)} N rated / ${r(fPeak)} N motor peak, '
       + 'pretension ${r(t0)} N per strand (assumed rule), tight side ${r(t0 + fPeak / 2)} N at peak; '
       + 'free span rings at ${r(HobSpindle.spanFrequency(t0), 0)} Hz (${HobSpindle.BELT_MASS_PER_M} kg/m assumed), tension travel ${r(HobSpindle.tensioningTravel(t0, spindle.belt.length), 2)} mm; slots +-${HobSpindle.TENSION_TRAVEL} mm');
     lines.push('Purchased BT30 cartridge: ${r(radial)} N radial belt pull; require ${Math.ceil(radial * 1.5 / 50) * 50} N at the pulley. Allowable load unpublished (ASSUMED acceptance requirement); no life calculation from invented internal bearing positions/ratings.');
-    var nTop = spindle.maxSpeed() * 60 / (2 * Math.PI);
+    final nTop = spindle.maxSpeed() * 60 / (2 * Math.PI);
     // The servo group on its cradle: members without the cradle (the FE carries the cradle's own mass in its mesh), and a third of the cradle for the load lines.
     var ids = ["spindle/motor", "spindle/motorShaft", "spindle/motorPulley", "spindle/motorEncoder"],
       mass = 0.0,
@@ -642,9 +698,9 @@ class HobberFrameChecks {
         z:Float
       }> = [];
     for (m in machine.components()) {
-      var weight = ids.indexOf(m.id) >= 0 ? 1.0 : m.id == "motorCradle" ? 1.0 / 3 : 0.0;
+      final weight = ids.contains(m.id) ? 1.0 : m.id == "motorCradle" ? 1.0 / 3 : 0.0;
       if (weight == 0) continue;
-      var props = m.component.massProperties(),
+      final props = m.component.massProperties(),
         at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
           props.centreOfMass.z);
       mass += weight * props.mass;
@@ -654,12 +710,12 @@ class HobberFrameChecks {
       if (m.id == "motorCradle") cradle = props.mass;
       else servo.push({m: props.mass, x: at.x, y: at.y, z: at.z - HobberSkeleton.reference().nativeHobCentreZ});
     }
-    var sec = HobberMotorCradle.cradleSection(HobberSkeleton.reference()),
+    final sec = HobberMotorCradle.cradleSection(HobberSkeleton.reference()),
       dims = HobberMotorCradle.cradleDimensions(HobberSkeleton.reference()),
       rest = HobberMotorCradle.cradleRest(),
       faceY = HobberMotorCradle.cradleFaceY(HobberSkeleton.reference());
-    var com = {x: mx / mass, y: my / mass, z: mz / mass}, ahead = faceY - com.y, height = com.z - sec.floorTop;
-    var motor = machine.spindle.motor, face = motor.rating.bodyDiameter, bodyLength = motor.rating.bodyLength;
+    final com = {x: mx / mass, y: my / mass, z: mz / mass}, ahead = faceY - com.y, height = com.z - sec.floorTop;
+    final motor = machine.spindle.motor, face = motor.rating.bodyDiameter, bodyLength = motor.rating.bodyLength;
     // ---- Hand model of the servo group on the cradle, validated against the C3D10 FE (HobberFeResults, fem/): two coupled-pair modes.
     //  rocking  the wall bends as a cantilever (the section of `cradleSlabs` at each height: wall at full thickness, the rib at a fitted participation) from the foot's top to the upper
     //           flange bolt row, where the servo is attached; the base turns about x (floor joint, seat: FE-derived rotation stiffness); the rest block adds a vertical spring ahead of the wall.
@@ -669,17 +725,17 @@ class HobberFrameChecks {
     if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(motor.rating.designation);
     var zq = HobSpindle.motorHeight(), zTop = zq;
     for (h in flange.holes) zTop = Math.max(zTop, zq + h.y);
-    var eta = HobberFeResults.RIB_PARTICIPATION, hq = zTop - base, steps = Math.round(hq);
+    final eta = HobberFeResults.RIB_PARTICIPATION, hq = zTop - base, steps = Math.round(hq);
     function props(z:Float, withRib:Bool, axis:Int) {
       var area = 0.0, sx = 0.0, slabs = HobberMotorCradle.cradleSlabs(HobberSkeleton.reference(), z, withRib);
       for (sl in slabs) {
-        var a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0);
+        final a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0);
         area += a;
         sx += a * (axis == 0 ? 0.5 * (sl.y0 + sl.y1) : 0.5 * (sl.x0 + sl.x1));
       }
       var centroid = sx / area, inertia = 0.0;
       for (sl in slabs) {
-        var a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0),
+        final a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0),
           d = (axis == 0 ? 0.5 * (sl.y0 + sl.y1) : 0.5 * (sl.x0 + sl.x1)) - centroid;
         inertia += (axis == 0 ? (sl.x1 - sl.x0) * Math.pow(sl.y1 - sl.y0, 3) : (sl.y1 - sl.y0) * Math.pow(sl.x1 - sl.x0,
           3)) / 12 + a * d * d;
@@ -690,8 +746,8 @@ class HobberFrameChecks {
     function wallFlex(axis:Int) {
       var f11 = 0.0, f12 = 0.0, f22 = 0.0;
       for (i in 0...steps) {
-        var s = (i + 0.5) * hq / steps, z = base + s, with = props(z, true, axis), without = props(z, false, axis);
-        var a = without.area + eta * (with.area - without.area),
+        final s = (i + 0.5) * hq / steps, z = base + s, with = props(z, true, axis), without = props(z, false, axis);
+        final a = without.area + eta * (with.area - without.area),
           inertia = without.inertia + eta * (with.inertia - without.inertia),
           arm = hq - s,
           ds = hq / steps;
@@ -716,53 +772,55 @@ class HobberFrameChecks {
       ixx += m.m * ((m.y - cy) * (m.y - cy) + (m.z - cz) * (m.z - cz));
       iyy += m.m * ((m.x - cx) * (m.x - cx) + (m.z - cz) * (m.z - cz));
     }
-    var body = servo.filter(m -> m.m > 2.0)[0];
+    final body = servo.filter(m -> m.m > 2.0)[0];
     ixx += body.m / 12 * (face * face + bodyLength * bodyLength);
     iyy += body.m / 12 * (face * face + face * face);
-    var tonne = 1e-3, mt = mServo * tonne, ry = cy - faceY, rz = cz - zTop;
+    final tonne = 1e-3, mt = mServo * tonne, ry = cy - faceY, rz = cz - zTop;
     function eigen2(k:Array<Float>, m:Array<Float>):Float {
       // det(K - l M) = 0 for symmetric 2x2: a l^2 + b l + c = 0
-      var a = m[0] * m[2] - m[1] * m[1],
+      final a = m[0] * m[2] - m[1] * m[1],
         b = -(k[0] * m[2] + k[2] * m[0] - 2 * k[1] * m[1]),
         coeffC = k[0] * k[2] - k[1] * k[1];
-      var l = (-b - Math.sqrt(Math.max(0.0, b * b - 4 * a * coeffC))) / (2 * a);
+      final l = (-b - Math.sqrt(Math.max(0.0, b * b - 4 * a * coeffC))) / (2 * a);
       return Math.sqrt(Math.max(0.0, l)) / (2 * Math.PI);
     }
     function invert(f:Array<Float>):Array<Float> {
-      var d = f[0] * f[2] - f[1] * f[1];
+      final d = f[0] * f[2] - f[1] * f[1];
       return [f[2] / d, -f[1] / d, f[0] / d];
     }
-    var packSeries = 1 / (1 / HobberFeResults.REST_PACK_N_PER_MM + 1 / HobberFeResults.SEAT_UNDER_REST_N_PER_MM);
+    final packSeries = 1 / (1 / HobberFeResults.REST_PACK_N_PER_MM + 1 / HobberFeResults.SEAT_UNDER_REST_N_PER_MM);
     // rocking: u_y(cg) = v - theta rz, u_z(cg) = theta ry
-    var fr = wallFlex(0), kb = HobberFeResults.BASE_ROCKING_N_MM_PER_RAD;
-    var kRock = invert([fr[0] + hq * hq / kb, fr[1] + hq / kb, fr[2] + 1 / kb]);
-    var restArm = faceY - 0.5 * (rest.y0 + rest.y1), kRest = packSeries * restArm * restArm;
+    final fr = wallFlex(0), kb = HobberFeResults.BASE_ROCKING_N_MM_PER_RAD;
+    final kRock = invert([fr[0] + hq * hq / kb, fr[1] + hq / kb, fr[2] + 1 / kb]);
+    final restArm = faceY - 0.5 * (rest.y0 + rest.y1), kRest = packSeries * restArm * restArm;
     kRock[2] += kRest;
-    var mRock = [mt, -mt * rz, mt * (rz * rz + ry * ry) + ixx * tonne];
-    var fRock = eigen2(kRock, mRock);
+    final mRock = [mt, -mt * rz, mt * (rz * rz + ry * ry) + ixx * tonne];
+    final fRock = eigen2(kRock, mRock);
     // lateral: u_x(cg) = u + phi rz
-    var fl = wallFlex(1), kbl = HobberFeResults.BASE_ROLL_N_MM_PER_RAD;
-    var kLat = invert([fl[0] + hq * hq / kbl, fl[1] + hq / kbl, fl[2] + 1 / kbl]);
-    var restWidth = rest.x1 - rest.x0, restOffset = 0.5 * (rest.x0 + rest.x1) - HobberMotorCradle.cradleMotorX();
+    final fl = wallFlex(1), kbl = HobberFeResults.BASE_ROLL_N_MM_PER_RAD;
+    final kLat = invert([fl[0] + hq * hq / kbl, fl[1] + hq / kbl, fl[2] + 1 / kbl]);
+    final restWidth = rest.x1 - rest.x0, restOffset = 0.5 * (rest.x0 + rest.x1) - HobberMotorCradle.cradleMotorX();
     kLat[2] += packSeries * (restWidth * restWidth / 12 + restOffset * restOffset);
-    var mLat = [mt, mt * rz, mt * rz * rz + iyy * tonne];
-    var fLat = eigen2(kLat, mLat);
-    var modes = [
+    final mLat = [mt, mt * rz, mt * rz * rz + iyy * tonne];
+    final fLat = eigen2(kLat, mLat);
+    final modes = [
       {name: "rocking about x (wall, base, rest block)", f: fRock},
       {name: "lateral roll about y (wall, base, rest block width)", f: fLat}
     ];
     var first = modes[0];
-    for (m in modes) if (m.f < first.f) first = m;
+    for (m in modes) {
+      if (m.f < first.f) first = m;
+    }
     // Tooth-pass band: hobbing runs from 100 to 300 m/min (the servo's rated speed caps it, below); the cartridge itself turns up to its own limit.
-    var gashes = machine.hob.parameterCount("gashes"), diameter = machine.hob.design.outsideDiameter;
-    var nLow = 100000 / (Math.PI * diameter),
+    final gashes = machine.hob.parameterCount("gashes"), diameter = machine.hob.design.outsideDiameter;
+    final nLow = 100000 / (Math.PI * diameter),
       hobRpmTop = 3 * nLow,
       fLow = nLow * gashes / 60,
       fOp = hobRpmTop * gashes / 60,
       fHigh = nTop * gashes / 60;
-    var lo = 0.8 * fLow, opHi = 1.2 * fOp, hi = 1.2 * fHigh;
-    var feSig = HobberFeResults.CRADLE_DESIGN, signature = HobberMotorCradle.cradleSignature();
-    var fePre = Math.min(HobberFeResults.CRADLE_PRELOADED_HZ[0], HobberFeResults.CRADLE_PRELOADED_HZ[1]),
+    final lo = 0.8 * fLow, opHi = 1.2 * fOp, hi = 1.2 * fHigh;
+    final feSig = HobberFeResults.CRADLE_DESIGN, signature = HobberMotorCradle.cradleSignature();
+    final fePre = Math.min(HobberFeResults.CRADLE_PRELOADED_HZ[0], HobberFeResults.CRADLE_PRELOADED_HZ[1]),
       feUnpre = HobberFeResults.CRADLE_UNPRELOADED_HZ[0],
       feOpen = HobberFeResults.CRADLE_UNPRELOADED_HZ[1];
     lines.push('B servo group: ${r(mass)} kg (motor, shaft, pulley, encoder and a third of the ${r(cradle)} kg cradle), centre ${r(ahead, 1)} mm ahead of the flange, ${r(height, 1)} mm above the floor; '
@@ -773,8 +831,10 @@ class HobberFrameChecks {
       + 'against FE (C3D10, flange on its four bolts: ${HobberFeResults.CRADLE_PRELOADED_HZ.map(Math.round)} Hz preloaded (joint closed / open), ${HobberFeResults.CRADLE_UNPRELOADED_HZ.map(Math.round)} Hz unpreloaded (contact closed / open), '
       + '${Math.round(HobberFeResults.CRADLE_BONDED_HZ)} Hz bonded, ${HobberFeResults.CRADLE_FACE_FLANGE_PRELOADED_HZ.map(Math.round)} Hz with the whole flange coupled; ${HobberFeResults.CRADLE_NO_REST_PRELOADED_HZ.map(Math.round)} Hz without the rest block, '
       + '${HobberFeResults.CRADLE_JACK_SCREW_PRELOADED_HZ.map(Math.round)} Hz with jack screws instead of the shim pack): hand / FE preloaded (lowest) = ${r(first.f / fePre, 2)}');
-    if (signature != feSig) throw "the cradle's geometry changed since the FE reference was run (fem/run_fem.sh): FE \""
-      + feSig + "\" now \"" + signature + "\"";
+    if (signature != feSig) {
+      throw "the cradle's geometry changed since the FE reference was run (fem/run_fem.sh): FE \""
+        + feSig + "\" now \"" + signature + "\"";
+    }
     if (Math.abs(first.f / fePre - 1) > 0.25)
       throw 'the cradle hand model (${Math.round(first.f)} Hz) and the FE (${Math.round(fePre)} Hz) disagree by more than 25 %: refit HobberFeResults constants or fix the model';
     lines.push('B servo vs the tooth-pass band (hob Ø${r(diameter, 1)}, ${gashes} gashes): operating range 100..300 m/min = ${Math.round(nLow)}..${Math.round(hobRpmTop)} rpm (the servo\'s ${Math.round(rating.ratedSpeed * 60 / (2 * Math.PI))} rpm rated speed caps it) = tooth-pass ${Math.round(fLow)}..${Math.round(fOp)} Hz, '
@@ -784,16 +844,18 @@ class HobberFrameChecks {
       + 'the cartridge turns up to ${Math.round(nTop)} rpm (tooth-pass ${Math.round(fHigh)} Hz, avoid to ${Math.round(hi)} Hz): hobbing above ${Math.round(0.8 * fePre * 60 / gashes)} rpm would cross the mode');
     if (first.f <= opHi || fePre <= opHi || feUnpre <= opHi)
       throw "the servo's first mode lies within 20 % of the operating tooth-pass band: " + lines.join("; ");
-    var margin = 1.3;
+    final margin = 1.3;
     lines.push('B servo first-mode margin against the cartridge-limit band: FE ${r(fePre / hi, 2)} x the top of the avoid band (${Math.round(hi)} Hz), required ${margin} x (${Math.round(margin * hi)} Hz): '
       + (fePre >= margin * hi ? "met"
       : "NOT MET (open decision: limit hobbing to the servo's rated speed, as the speed check already does, or stiffen the seat; see FRAME_PLAN 2026-11-06)"));
     // Cradle mass and the lightening.
     lines.push('Motor cradle: ${r(cradle, 3)} kg (1.321 kg before the rest block and the floor extension; 2.036 kg with a 15 mm wall, 12 mm floor and solid rib); wall ${dims.wall}, floor ${dims.floor} (${dims.floorThin} ahead of y 195, foot ${dims.foot} under the wall), windowed rib, jack lug ${dims.lug} mm above the foot, rest block top ${r(rest.top, 1)} mm');
     // The servo's speed and torque over the hob's speed range (1:1 belt).
-    var ratio = spindle.ratio, motorRatedRpm = rating.ratedSpeed * 60 / (2 * Math.PI), motorRpmTop = hobRpmTop * ratio;
-    var cuttingBound = 100.0, efficiency = 0.97, reserve = 1.2;
-    var cuttingTorque = cuttingBound * diameter / 2000,
+    final ratio = spindle.ratio,
+      motorRatedRpm = rating.ratedSpeed * 60 / (2 * Math.PI),
+      motorRpmTop = hobRpmTop * ratio;
+    final cuttingBound = 100.0, efficiency = 0.97, reserve = 1.2;
+    final cuttingTorque = cuttingBound * diameter / 2000,
       motorTorque = cuttingTorque / ratio / efficiency,
       motorPower = motorTorque * motorRpmTop * 2 * Math.PI / 60;
     lines.push('B speed and torque over the hob range (Ø${r(diameter, 1)}, 100..300 m/min = ${Math.round(nLow)}..${Math.round(hobRpmTop)} rpm): servo ${Math.round(nLow * ratio)}..${Math.round(motorRpmTop)} rpm against ${Math.round(motorRatedRpm)} rpm rated (${r(100 * motorRpmTop / motorRatedRpm, 1)} %), '
@@ -805,11 +867,13 @@ class HobberFrameChecks {
     if (motorTorque * reserve > rating.ratedTorque || motorPower > rating.ratedTorque * rating.ratedSpeed)
       throw "the servo's rated torque or power does not cover the hob's cutting load: " + lines.join("; ");
     // The flange bolts hold the servo against the belt (slots in the wall): friction of four M6 8.8 at 60 % of proof (assumed), steel on steel.
-    var preload = 0.6 * 580 * 20.1, grip = 4 * preload * 0.12, pull = 2 * t0;
+    final preload = 0.6 * 580 * 20.1, grip = 4 * preload * 0.12, pull = 2 * t0;
     lines.push('B servo flange grip: 4 M6 8.8 at 60 % of proof (${Math.round(preload)} N each, assumed), friction 0.12 steel on steel (assumed) holds ${Math.round(grip)} N along the slots against the belt\'s net pull ${Math.round(pull)} N (2 x pretension): ${r(grip / pull, 1)} x; '
       + 'the jack screw also bears on the flange from below against that pull');
-    if (grip < 3 * pull) throw "the flange bolts' friction does not hold the belt pull with a factor of 3: "
-      + lines.join("; ");
+    if (grip < 3 * pull) {
+      throw "the flange bolts' friction does not hold the belt pull with a factor of 3: "
+        + lines.join("; ");
+    }
     return {lines: lines, modes: modes, modalMass: mass};
   }
 
@@ -820,24 +884,24 @@ class HobberFrameChecks {
    */
   public static function zSaddleModes(machine:FlexsplineHobber):Array<String> {
     function r(v:Float, d:Int = 0):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
-    var gashes = machine.hob.parameterCount("gashes"),
+    final gashes = machine.hob.parameterCount("gashes"),
       diameter = machine.hob.design.outsideDiameter,
       perMetre = 1000 / (Math.PI * diameter);
-    var nLow = 100 * perMetre, nTop = 300 * perMetre;
-    var lines =
+    final nLow = 100 * perMetre, nTop = 300 * perMetre;
+    final lines =
       ['Z saddle plate modes (FE, head rigid on the eRob seat, upper bounds; supports at the block bolts / whole block footprints): '
       + [for (i in 0...3)
       '${r(HobberFeResults.SADDLE_MODES_BOLTS_HZ[i])}..${r(HobberFeResults.SADDLE_MODES_BLOCKS_HZ[i])}'].join(", ")
       + ' Hz (head tilting about y on the plate, then two translation-yaw modes); seat tilt stiffness about y ${r(HobberFeResults.SADDLE_TILT_KNM_PER_RAD[0])}..${r(HobberFeResults.SADDLE_TILT_KNM_PER_RAD[1])} kN m/rad, '
       + 'hob tip ${HobberFeResults.SADDLE_TIP_UM_PER_100N} um per 100 N of cutting force'];
-    var hit = [];
+    final hit = [];
     for (i in 0...3) {
-      var f = HobberFeResults.SADDLE_MODES_BOLTS_HZ[i],
+      final f = HobberFeResults.SADDLE_MODES_BOLTS_HZ[i],
         n = 60 * f / gashes,
         v = n / perMetre,
         lowV = 0.8 * v,
         highV = 1.2 * v;
-      var inside = !(highV < 100 || lowV > 300);
+      final inside = !(highV < 100 || lowV > 300);
       lines.push('  mode ${i + 1} (${r(f)} Hz): tooth-pass reaches it at ${r(n)} rpm = ${r(v)} m/min (hob Ø${r(diameter, 1)}, ${gashes} gashes); window ${r(lowV)}..${r(highV)} m/min against the used range 100..300 m/min (${r(nLow)}..${r(nTop)} rpm): '
         + (inside ? "INSIDE the range" : highV < 100 ? "below the range" : "above the range"));
       if (inside) hit.push(i + 1);
@@ -851,29 +915,33 @@ class HobberFrameChecks {
 
   /** The members that move with the Z joint (the Z saddle and everything carried on it), and their mass and centre of mass in the work frame. */
   static function zMoving(machine:FlexsplineHobber):{mass:Float, x:Float, y:Float, z:Float, ids:Array<String>} {
-    var def = machine.definition(),
+    final def = machine.definition(),
       poses = machine.solvedPoses(),
-      back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var moving = new Map<String, Bool>();
+      back = F.inverse(HobberSkeleton.reference().workFrame());
+    final moving = new Map<String, Bool>();
     moving.set("blockZLeft", true);
     var changed = true;
     while (changed) {
       changed = false;
-      for (j in def.joints) if (moving.exists(j.parent) && !moving.exists(j.child)) {
-        moving.set(j.child, true);
-        changed = true;
+      for (j in def.joints) {
+        if (moving.exists(j.parent) && !moving.exists(j.child)) {
+          moving.set(j.child, true);
+          changed = true;
+        }
       }
     }
     var mass = 0.0, mx = 0.0, my = 0.0, mz = 0.0, ids = [];
-    for (m in machine.components()) if (moving.exists(m.id)) {
-      var props = m.component.massProperties(),
-        at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
-          props.centreOfMass.z);
-      mass += props.mass;
-      mx += props.mass * at.x;
-      my += props.mass * at.y;
-      mz += props.mass * at.z;
-      ids.push(m.id);
+    for (m in machine.components()) {
+      if (moving.exists(m.id)) {
+        final props = m.component.massProperties(),
+          at = F.transformPoint(F.compose(back, requirePose(poses, m.id)), props.centreOfMass.x, props.centreOfMass.y,
+            props.centreOfMass.z);
+        mass += props.mass;
+        mx += props.mass * at.x;
+        my += props.mass * at.y;
+        mz += props.mass * at.z;
+        ids.push(m.id);
+      }
     }
     return {mass: mass, x: mx / mass, y: my / mass, z: mz / mass, ids: ids};
   }
@@ -886,41 +954,45 @@ class HobberFrameChecks {
    * only). Returns the lines; throws when the sign is wrong or a block is over its rating.
    */
   public static function zOffsetMoments(machine:FlexsplineHobber):Array<String> {
-    var z = zMoving(machine),
+    final z = zMoving(machine),
       g = 9.80665,
       offset = HobberSkeleton.reference().zAxisY(),
-      result = hobber.HobberSkeleton.reference().zOffset();
+      result = HobberSkeleton.reference().zOffset();
     if (offset * (z.y - 0) <= 0)
       throw 'Z screw at y ${offset} is on the opposite side of the moving mass centre (y ${z.y})';
     FlexsplineHobberLayoutReport.measure(machine);
-    var mass = z.mass, q = 0.005 / (2 * Math.PI);
-    var nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, machinekit.motion.BallNut);
-    var motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component, machinekit.motion.ServoMotor);
-    var demand = machinekit.sizing.LinearDriveSizing.demand({
+    final mass = z.mass, q = 0.005 / (2 * Math.PI);
+    final nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, machinekit.motion.BallNut);
+    final motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component, machinekit.motion.ServoMotor);
+    final demand = machinekit.sizing.LinearDriveSizing.demand({
       massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2, strokeM: 0.2,
       cuttingForceN: 100, dragForceN: 100, gravityForceN: mass * g, rotaryDragNm: 0.1, reserve: 1.5
     }, motor.rating);
-    var peakThrust = demand.peakNm * nut.efficiency() / q, weight = mass * g;
-    var arm = Math.abs(offset - z.y) / 1000, mirrored = Math.abs(-offset - z.y) / 1000;
-    var block = cast(machine.components().filter(m -> m.id
+    final peakThrust = demand.peakNm * nut.efficiency() / q, weight = mass * g;
+    final arm = Math.abs(offset - z.y) / 1000, mirrored = Math.abs(-offset - z.y) / 1000;
+    final block = cast(machine.components().filter(m -> m.id
       == "blockZLeft")[0].component, machinekit.motion.LinearRailBlock);
     var rating:Null<machinekit.motion.LinearRailProfile.LinearRailRating> = null;
-    for (item in block.spec.ratings) if (item.yawMoment != null && rating == null) rating = item;
+    for (item in block.spec.ratings) {
+      if (item.yawMoment != null && rating == null) rating = item;
+    }
     if (rating == null) throw "Z block row " + block.spec.designation + " has no rated yaw moment";
-    var blocks = 4, staticMoment = weight * arm / blocks, dynamicMoment = peakThrust * arm / blocks;
-    var yawBase:Float = rating.yawMoment ?? 0.0,
+    final blocks = 4, staticMoment = weight * arm / blocks, dynamicMoment = peakThrust * arm / blocks;
+    final yawBase:Float = rating.yawMoment ?? 0.0,
       yawStatic:Float = yawBase,
       yawDynamic:Float = yawBase * rating.dynamicLoad / rating.staticLoad;
     function r(v:Float, d:Int = 2):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
-    var lines = [
+    final lines = [
       'Z screw offset: y ${offset} (minimum ${result.minimum} mm set by ${result.governing}; casting allows at most ${result.maximum} mm); Z moving mass ${r(mass)} kg, centre of mass y ${r(z.y, 1)}',
       'Z offset moments on ${blocks} ${block.spec.designation} blocks (${rating.source}): arm ${r(arm * 1000, 1)} mm (on the other side it would be ${r(mirrored * 1000, 1)} mm); '
         + 'static weight ${r(weight)} N: ${r(staticMoment, 3)} N m per block against yaw ${yawStatic} N m (safety factor ${r(yawStatic / Math.max(staticMoment, 1e-9), 1)}); '
         + 'peak thrust ${r(peakThrust)} N: ${r(dynamicMoment, 3)} N m per block against ${r(yawDynamic, 1)} N m (dynamic, scaled by C/C0; safety factor ${r(yawDynamic / Math.max(dynamicMoment, 1e-9), 1)}); roll about the rail axis: none (thrust and weight are along it)'
     ];
-    if (staticMoment > yawStatic || dynamicMoment > yawDynamic) throw "Z blocks exceed their yaw rating: "
-      + lines.join("; ");
+    if (staticMoment > yawStatic || dynamicMoment > yawDynamic) {
+      throw "Z blocks exceed their yaw rating: "
+        + lines.join("; ");
+    }
     return lines;
   }
 
@@ -930,21 +1002,23 @@ class HobberFrameChecks {
    * length. Internal bearing seats are part of the purchase, not an invented housing design. Returns the line; throws otherwise.
    */
   public static function spindleSeat(machine:FlexsplineHobber):Array<String> {
-    var poses = machine.solvedPoses(),
+    final poses = machine.solvedPoses(),
       housing = requirePose(poses, "spindle/housing"),
-      back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var seat = HobberSpindleSeat.spindleSeatRange(HobberSkeleton.reference()),
+      back = F.inverse(HobberSkeleton.reference().workFrame());
+    final seat = HobberSpindleSeat.spindleSeatRange(HobberSkeleton.reference()),
       toHousing = F.inverse(F.compose(back, housing));
     function zOf(y:Float):Float return F.transformPoint(toHousing, 0, y, HobberSkeleton.reference().nativeHobCentreZ).z;
-    var a = zOf(seat.y0), b = zOf(seat.y1), from = Math.min(a, b), to = Math.max(a, b);
-    var screws = [for (y in seat.clampYs) zOf(y)];
-    var lines =
+    final a = zOf(seat.y0), b = zOf(seat.y1), from = Math.min(a, b), to = Math.max(a, b);
+    final screws = [for (y in seat.clampYs) zOf(y)];
+    final lines =
       ['Spindle seat grips housing z ${from.roundTo(1)}..${to.roundTo(1)} (${(to - from).roundTo(1)} mm) of the clamping length ${SpindleHousing.CLAMP_FROM}..${SpindleHousing.CLAMP_TO} (assumed); '
       + 'BT30 cartridge; clamp screws at z ${screws.join(", ")}; rear encoder and front flange at 170..180 stay outside the clamp (axial envelope ASSUMED)'];
     if (from < SpindleHousing.CLAMP_FROM - 1e-6 || to > SpindleHousing.CLAMP_TO + 1e-6)
       throw "spindle seat leaves the housing's clamping length: " + lines.join("; ");
     if (to - from < 120) throw "spindle clamp engagement below the assumed 120 mm requirement";
-    for (z in screws) if (z < from || z > to) throw "spindle seat clamp screw outside the seat: " + lines.join("; ");
+    for (z in screws) {
+      if (z < from || z > to) throw "spindle seat clamp screw outside the seat: " + lines.join("; ");
+    }
     return lines;
   }
 
@@ -955,17 +1029,17 @@ class HobberFrameChecks {
    * material under the pocket's floor. Returns the report lines; throws with the numbers otherwise.
    */
   public static function spindleRelief(machine:FlexsplineHobber):Array<String> {
-    var relief = HobberSpindleRelief.result(HobberSkeleton.reference()), lines = [];
+    final relief = HobberSpindleRelief.result(HobberSkeleton.reference()), lines = [];
     function r(v:Float, d:Int = 2):Float return Math.fround(v * Math.pow(10, d)) / Math.pow(10, d);
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    var state = model.initialState();
-    var toMachine = hobber.HobberSkeleton.reference().workFrame(),
+    final state = model.initialState();
+    final toMachine = HobberSkeleton.reference().workFrame(),
       zero = HobberSpindleRelief.motorZeroPose(HobberSkeleton.reference(), HobSpindle.MOTOR_CLOCKING);
     function analytic(x:Float, y:Float, z:Float, a:Float) return F.compose(toMachine,
       F.compose(HobberSpindleRelief.motion(HobberSkeleton.reference(), x, y, z, a), zero));
     // (1) the chain.
-    var xl = machine.travel.filter(t -> t.id == "X")[0].lower, xu = machine.travel.filter(t -> t.id == "X")[0].upper;
+    final xl = machine.travel.filter(t -> t.id == "X")[0].lower, xu = machine.travel.filter(t -> t.id == "X")[0].upper;
     for (s in [
       {x: xl, y: 0.0, z: 0.0, a: 0.0},
       {x: xl, y: -10.0, z: -10.0, a: 15 * Math.PI / 180},
@@ -979,45 +1053,54 @@ class HobberFrameChecks {
       var actual = state.worldPose("spindle/motor"), expected = analytic(s.x, s.y, s.z, s.a), worst = 0.0;
       worst = Math.max(worst, Math.max(Math.abs(actual.x - expected.x),
         Math.max(Math.abs(actual.y - expected.y), Math.abs(actual.z - expected.z))));
-      var ma = F.toRotationMatrix(actual), me = F.toRotationMatrix(expected);
+      final ma = F.toRotationMatrix(actual), me = F.toRotationMatrix(expected);
       for (i in 0...9) worst = Math.max(worst, Math.abs(ma[i] - me[i]));
       if (worst > 1e-6)
         throw 'spindle relief pose chain differs from the machine by ${worst} at X ${s.x}, Y ${s.y}, Z ${s.z}, A ${r(s.a * 180 / Math.PI, 1)} deg';
     }
-    for (t in machine.travel) if (t.id == "X"
-      && t.lower < HobberScales.stroke(HobberSkeleton.reference(), "X").lower - 1e-9)
-      throw 'X lower limit ${t.lower} is below the design stroke ${HobberScales.stroke(HobberSkeleton.reference(), "X").lower} the relief is derived for';
+    for (t in machine.travel) {
+      if (t.id == "X"
+        && t.lower < HobberScales.stroke(HobberSkeleton.reference(), "X").lower - 1e-9) {
+        throw 'X lower limit ${t.lower} is below the design stroke ${HobberScales.stroke(HobberSkeleton.reference(), "X").lower} the relief is derived for';
+      }
+    }
     state.setJoint("X", xl);
     state.forwardKinematics();
-    var cache = new machinekit.assembly.PosedParts(), members = machine.components();
-    var castingPose = state.worldPose("bed/casting");
-    var expectedCasting = F.compose(toMachine, HobberSkeleton.reference().foundationDatum("bed"));
-    var cp = F.toRotationMatrix(castingPose), ce = F.toRotationMatrix(expectedCasting);
+    final cache = new PosedParts(), members = machine.components();
+    final castingPose = state.worldPose("bed/casting");
+    final expectedCasting = F.compose(toMachine, HobberSkeleton.reference().foundationDatum("bed"));
+    final cp = F.toRotationMatrix(castingPose), ce = F.toRotationMatrix(expectedCasting);
     var offset = Math.max(Math.abs(castingPose.x - expectedCasting.x),
       Math.max(Math.abs(castingPose.y - expectedCasting.y), Math.abs(castingPose.z - expectedCasting.z)));
     for (i in 0...9) offset = Math.max(offset, Math.abs(cp[i] - ce[i]));
     if (offset > 1e-6) throw 'the bed casting is not at the bed frame the relief assumes (off by ${offset})';
-    var casting = cache.posed(members.filter(m -> m.id == "bed/casting")[0].component, castingPose);
-    var motor = members.filter(m -> m.id == "spindle/motor")[0].component;
+    final casting = cache.posed(members.filter(m -> m.id == "bed/casting")[0].component, castingPose);
+    final motor = members.filter(m -> m.id == "spindle/motor")[0].component;
     // (2) the gap at the extremes with the overtravel.
     var ot = HobberSkeleton.reference().overtravel, worstGap = 1e9, worstAt = "";
-    var x = HobberScales.stroke(HobberSkeleton.reference(), "X"),
+    final x = HobberScales.stroke(HobberSkeleton.reference(), "X"),
       y = HobberScales.stroke(HobberSkeleton.reference(), "Y"),
       z = HobberScales.stroke(HobberSkeleton.reference(), "Z");
-    for (xv in [x.lower - ot, x.upper + ot]) for (yv in [y.lower - ot, y.upper + ot]) for (zv in [
-      z.lower - ot,
-      z.lower,
-      0.0
-    ]) for (a in [
-      -HobberSkeleton.reference().swivelRange,
-      0.0,
-      HobberSkeleton.reference().swivelRange
-    ]) {
-      var posed = cache.posed(motor, analytic(xv, yv, zv, a)), gap = posed.distance(casting);
-      posed.close();
-      if (gap < worstGap) {
-        worstGap = gap;
-        worstAt = 'X ${xv}, Y ${yv}, Z ${zv}, A ${r(a * 180 / Math.PI, 1)} deg';
+    for (xv in [x.lower - ot, x.upper + ot]) {
+      for (yv in [y.lower - ot, y.upper + ot]) {
+        for (zv in [
+          z.lower - ot,
+          z.lower,
+          0.0
+        ]) {
+          for (a in [
+            -HobberSkeleton.reference().swivelRange,
+            0.0,
+            HobberSkeleton.reference().swivelRange
+          ]) {
+            final posed = cache.posed(motor, analytic(xv, yv, zv, a)), gap = posed.distance(casting);
+            posed.close();
+            if (gap < worstGap) {
+              worstGap = gap;
+              worstAt = 'X ${xv}, Y ${yv}, Z ${zv}, A ${r(a * 180 / Math.PI, 1)} deg';
+            }
+          }
+        }
       }
     }
     if (worstGap < HobberSpindleRelief.RUNNING_GAP - 1e-6)
@@ -1030,14 +1113,14 @@ class HobberFrameChecks {
         + 'no relief in the casting; least gap to the finished casting over the extremes with overtravel ${r(worstGap, 2)} mm at ${worstAt}');
       return lines;
     }
-    var wall = HobberCastingPockets.WALL;
-    var d = HobberSkeleton.reference().foundationDimensions("bed");
+    final wall = HobberCastingPockets.WALL;
+    final d = HobberSkeleton.reference().foundationDimensions("bed");
     final resolvedRelief = relief;
-    var slabPosed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(resolvedRelief.x0,
+    final slabPosed = machinekit.component.PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(resolvedRelief.x0,
       resolvedRelief.x1, resolvedRelief.y0, resolvedRelief.y1,
       resolvedRelief.z0 - wall, resolvedRelief.z0),
       castingPose));
-    var solid = slabPosed.intersect(casting),
+    final solid = slabPosed.intersect(casting),
       missing = (relief.x1 - relief.x0) * (relief.y1 - relief.y0) * wall - solid.volume();
     solid.close();
     slabPosed.close();
@@ -1053,8 +1136,8 @@ class HobberFrameChecks {
 
   /** Procedures, drive sizing and strict integrity of the assembled machine; returns the number of checks. */
   public static function run(machine:FlexsplineHobber, sweep:Bool = false):Int {
-    var basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
-    var presentation:materia.presentation.AssemblyPresentation = {
+    final basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
+    final presentation:materia.presentation.AssemblyPresentation = {
       schemaVersion: basePresentation.schemaVersion,
       definition: basePresentation.definition,
       defaultView: basePresentation.defaultView,
@@ -1063,15 +1146,15 @@ class HobberFrameChecks {
       procedures: HobberAssemblyProcedures.build(machine)
     };
     materia.presentation.PresentationCodec.validate(machine.definition(), presentation);
-    var moduleChecks = yModuleSeats(machine);
-    var headReport = swivelLoad(machine);
+    final moduleChecks = yModuleSeats(machine);
+    final headReport = swivelLoad(machine);
     // A common translation of the entire machine cannot change head load on
     // the output face. This catches mixing posed COM with a construction datum.
-    var translated:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+    final translated:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
     for (id => pose in machine.solvedPoses()) translated.set(id, F.compose(F.translation(17, 29, 31), pose));
     if (headReport.join("\n") != swivelLoad(machine, translated).join("\n"))
       throw "head demands depend on the machine's world origin";
-    var lines = v2GeometryGates(machine).concat(HobberServiceDesignChecks.run(machine)).concat(bt30(machine))
+    final lines = v2GeometryGates(machine).concat(HobberServiceDesignChecks.run(machine)).concat(bt30(machine))
       .concat(outboard(machine)).concat(sizing(machine)).concat(scales(machine)).concat(headReport)
       .concat(zOffsetMoments(machine)).concat(spindleSeat(machine)).concat(spindleDrive(machine).lines)
       .concat(zSaddleModes(machine)).concat(spindleRelief(machine)),
@@ -1083,7 +1166,7 @@ class HobberFrameChecks {
 
   /** The machine survives encode and decode with its member recipes and collision hulls. */
   public static function roundTrip(machine:FlexsplineHobber):Void {
-    var rebuilt = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
+    final rebuilt = MachineAssembly.decode(machine.encode(), HobberComponents.registry());
     if (rebuilt.components().length != machine.components().length) throw "the machine lost members in persistence";
   }
 
@@ -1093,22 +1176,22 @@ class HobberFrameChecks {
    * torque with a 1.5 reserve, speed, inertia ratio). Returns one line per axis; throws when an axis fails.
    */
   public static function sizing(machine:FlexsplineHobber):Array<String> {
-    var report = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
+    final report = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
     for (entry in report.drives) {
-      var id = entry.axis, members = machine.components();
-      var motor = cast(members.filter(m -> m.id == HobberDrives.member(id,
+      final id = entry.axis, members = machine.components();
+      final motor = cast(members.filter(m -> m.id == HobberDrives.member(id,
         "motor"))[0].component, machinekit.motion.ServoMotor);
-      var nut = cast(members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component,
+      final nut = cast(members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component,
         machinekit.motion.BallNut);
-      var lead = 0.005, q = lead / (2 * Math.PI), mass = entry.movingMassKg;
-      var demand = machinekit.sizing.LinearDriveSizing.demand({
+      final lead = 0.005, q = lead / (2 * Math.PI), mass = entry.movingMassKg;
+      final demand = machinekit.sizing.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
         acceleration: 0.5, velocity: 0.2, strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2,
         cuttingForceN: 100, dragForceN: 100,
         gravityForceN: id == "Z" ? mass * 9.80665 : id == "Y" ? mass * 9.80665 * Math.sin(Math.PI / 12) : 0,
         rotaryDragNm: 0.1, reserve: 1.5
       }, motor.rating);
-      var line =
+      final line =
         '$id ${motor.rating.designation}: moving ${mass.roundTo(2)} kg, thrust margin ${Math.round(entry.thrustMarginN)} N, '
         + 'peak ${demand.peakNm.roundTo(3)} N m (peak rating ${motor.rating.peakTorque}), rms ${demand.rmsNm.roundTo(3)} N m '
         + '(rated ${motor.rating.ratedTorque}), inertia ratio ${demand.inertiaRatio.roundTo(2)}, failures: ${demand.failures.join("; ")}';
@@ -1116,7 +1199,7 @@ class HobberFrameChecks {
       if (demand.failures.length > 0) throw "drive sizing fails: " + line;
       if (id == "Z") {
         // The braked servo holds the axis with the power off: the brake is bound to the motor's drive and holds the screw torque of the weight.
-        var brake = machine.actuatorFor("Zdrive").brake, load = mass * 9.80665 * q;
+        final brake = machine.actuatorFor("Zdrive").brake, load = mass * 9.80665 * q;
         if (brake == null) throw "Z drive has no brake bound";
         if (brake.holdingEffort < 1.5 * load)
           throw 'Z brake holds ${brake.holdingEffort} N m against ${load.roundTo(3)} N m of weight';
@@ -1127,9 +1210,9 @@ class HobberFrameChecks {
   }
 
   public static function main():Void {
-    var args = std.process.Environment.arguments(), began = std.time.Clock.unixTime();
-    if (args.indexOf("spindlepose") >= 0) {
-      var names = [], spindles:Array<HobSpindle> = [];
+    final args = std.process.Environment.arguments(), began = std.time.Clock.unixTime();
+    if (args.contains("spindlepose")) {
+      final names = [], spindles:Array<HobSpindle> = [];
       for (k in 0...4) {
         names.push("k" + k);
         spindles.push(new HobSpindle(null, null, k));
@@ -1137,35 +1220,39 @@ class HobberFrameChecks {
       names.push("default");
       spindles.push(new HobSpindle());
       for (i in 0...names.length) {
-        var poses = spindles[i].solvedPoses();
-        var m:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, "motor");
+        final poses = spindles[i].solvedPoses();
+        final m:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, "motor");
         println(names[i] + " motor " + [m.x, m.y,
           m.z] + " rot " + F.toRotationMatrix(m).map(v -> v.roundTo(3)));
       }
-      var spin = HobberSpindleRelief.motorZeroPose(HobberSkeleton.reference(), HobSpindle.MOTOR_CLOCKING);
+      final spin = HobberSpindleRelief.motorZeroPose(HobberSkeleton.reference(), HobSpindle.MOTOR_CLOCKING);
       println("zero pose " + [spin.x, spin.y,
         spin.z] + " rot " + F.toRotationMatrix(spin).map(v -> v.roundTo(3)));
       if (args.length == 1) return;
     }
-    if (args.indexOf("clocking") >= 0) {
+    if (args.contains("clocking")) {
       for (k in 0...4) {
-        var r = HobberSpindleRelief.reliefFor(HobberSkeleton.reference(), k);
+        final r = HobberSpindleRelief.reliefFor(HobberSkeleton.reference(), k);
         println(r == null ? 'clocking $k: no relief'
           : 'clocking $k: x ${r.x0}..${r.x1} y ${r.y0}..${r.y1} floor ${r.z0} (box ${Math.round(r.volume / 1000)} cm3) faces ${r.faces.join(",")} governed by ${r.governing}');
       }
       if (args.length == 1) return;
     }
-    var machine = new FlexsplineHobber();
+    final machine = new FlexsplineHobber();
     println('machine built: ${machine.components().length} members in ${Math.round(std.time.Clock.unixTime() - began)} s (${Math.round(std.time.Clock.processCpuTime())} s CPU)');
-    if (args.indexOf("ymodule") >= 0) {
+    if (args.contains("ymodule")) {
       println("Y full-length walls: " + yModuleSeats(machine) + " checks passed");
-      for (entry in machine.components()) if (entry.id.startsWith("Ymodule/"))
-        println(entry.id + " " + entry.component.massProperties().mass + " kg");
+      for (entry in machine.components()) {
+        if (entry.id.startsWith("Ymodule/"))
+          println(entry.id + " " + entry.component.massProperties().mass + " kg");
+      }
     }
-    if (args.indexOf("memos") >= 0) for (line in machinekit.cache.Memos.report()) println(line);
-    if (args.indexOf("procedures") >= 0) {
-      var basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
-      var presentation:materia.presentation.AssemblyPresentation = {
+    if (args.contains("memos")) {
+      for (line in machinekit.cache.Memos.report()) println(line);
+    }
+    if (args.contains("procedures")) {
+      final basePresentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
+      final presentation:materia.presentation.AssemblyPresentation = {
         schemaVersion: basePresentation.schemaVersion,
         definition: basePresentation.definition,
         defaultView: basePresentation.defaultView,
@@ -1176,47 +1263,78 @@ class HobberFrameChecks {
       materia.presentation.PresentationCodec.validate(machine.definition(), presentation);
       println('procedures valid: ${[for (p in presentation.procedures) p.id].join(", ")}');
     }
-    if (args.indexOf("sizing") >= 0) for (line in sizing(machine)) println(line);
-    if (args.indexOf("scales") >= 0) for (line in scales(machine)) println(line);
-    if (args.indexOf("swivel") >= 0) for (line in swivelLoad(machine)) println(line);
-    if (args.indexOf("v2") >= 0) for (line in v2GeometryGates(machine)) println(line);
-    if (args.indexOf("v2inventory") >= 0) for (line in v2Inventory(machine)) println(line);
-    if (args.indexOf("zoffset") >= 0) for (line in zOffsetMoments(machine)) println(line);
-    if (args.indexOf("servicedesign") >= 0) for (line in HobberServiceDesignChecks.run(machine)) println(line);
-    if (args.indexOf("chipguards") >= 0) for (line in HobberChipGuardChecks.run(machine)) println(line);
-    if (args.indexOf("motorstudy") >= 0) for (line in HobberMotorStudy.run(machine)) println(line);
-    if (args.indexOf("outboard") >= 0) for (line in outboard(machine)) println(line);
-    if (args.indexOf("bt30") >= 0) for (line in bt30(machine)) println(line);
-    if (args.indexOf("spindleseat") >= 0) for (line in spindleSeat(machine)) println(line);
-    if (args.indexOf("roundtrip") >= 0) {
+    if (args.contains("sizing")) {
+      for (line in sizing(machine)) println(line);
+    }
+    if (args.contains("scales")) {
+      for (line in scales(machine)) println(line);
+    }
+    if (args.contains("swivel")) {
+      for (line in swivelLoad(machine)) println(line);
+    }
+    if (args.contains("v2")) {
+      for (line in v2GeometryGates(machine)) println(line);
+    }
+    if (args.contains("v2inventory")) {
+      for (line in v2Inventory(machine)) println(line);
+    }
+    if (args.contains("zoffset")) {
+      for (line in zOffsetMoments(machine)) println(line);
+    }
+    if (args.contains("servicedesign")) {
+      for (line in HobberServiceDesignChecks.run(machine)) println(line);
+    }
+    if (args.contains("chipguards")) {
+      for (line in HobberChipGuardChecks.run(machine)) println(line);
+    }
+    if (args.contains("motorstudy")) {
+      for (line in HobberMotorStudy.run(machine)) println(line);
+    }
+    if (args.contains("outboard")) {
+      for (line in outboard(machine)) println(line);
+    }
+    if (args.contains("bt30")) {
+      for (line in bt30(machine)) println(line);
+    }
+    if (args.contains("spindleseat")) {
+      for (line in spindleSeat(machine)) println(line);
+    }
+    if (args.contains("roundtrip")) {
       roundTrip(machine);
       println("round trip ok");
     }
-    if (args.indexOf("spindledrive") >= 0) for (line in spindleDrive(machine).lines) println(line);
-    if (args.indexOf("zsaddle") >= 0) for (line in zSaddleModes(machine)) println(line);
-    if (args.indexOf("spindlerelief") >= 0) for (line in spindleRelief(machine)) println(line);
-    if (args.indexOf("nutblocks") >= 0)
-      for (d in hobber.HobberDrives.all(HobberSkeleton.reference()).filter(axis -> axis.id != "Y")) {
-        var nut = new machinekit.motion.BallNut(),
-          b = hobber.HobberDrives.nutBlock(d, nut),
-          pose = hobber.HobberDrives.nutBlockPose(d, nut);
+    if (args.contains("spindledrive")) {
+      for (line in spindleDrive(machine).lines) println(line);
+    }
+    if (args.contains("zsaddle")) {
+      for (line in zSaddleModes(machine)) println(line);
+    }
+    if (args.contains("spindlerelief")) {
+      for (line in spindleRelief(machine)) println(line);
+    }
+    if (args.contains("nutblocks")) {
+      for (d in HobberDrives.all(HobberSkeleton.reference()).filter(axis -> axis.id != "Y")) {
+        final nut = new machinekit.motion.BallNut(),
+          b = HobberDrives.nutBlock(d, nut),
+          pose = HobberDrives.nutBlockPose(d, nut);
         function w(x:Float, y:Float, z:Float) {
-          var p = F.transformPoint(pose, x, y, z);
+          final p = F.transformPoint(pose, x, y, z);
           return [p.x.roundTo(1), p.y.roundTo(1), p.z.roundTo(1)];
         }
         println('${d.id}: block ${b.width} x ${b.thickness} x ${b.length}, centre height ${b.centreHeight}, base xs ${b.baseHoleXs()}, base depth ${b.baseDepth}');
         println('  flange holes ${[for (h in nut.mountingHoles()) [h.x.roundTo(1), h.y.roundTo(1)]]}, tap drill ${nut.mountingTapDrill()}, flange dia ${nut.flangeDiameter}, bolt circle ${nut.boltCircleDiameter}');
         println('  world: origin ${w(0, 0, 0)} x ${w(1, 0, 0)} y ${w(0, 1, 0)} z ${w(0, 0, 1)} base centre ${w(0, -b.centreHeight, b.thickness / 2)}');
       }
-    if (args.indexOf("tooling") >= 0) HobberAssemblyTooling.check(machine);
-    if (args.indexOf("bellows-travel") >= 0) {
+    }
+    if (args.contains("tooling")) HobberAssemblyTooling.check(machine);
+    if (args.contains("bellows-travel")) {
       // Expand only the validation snapshot to the declared Z overtravel.
       // The machine's operating limits and its saved design remain unchanged.
-      var record = machine.describe();
+      final record = machine.describe();
       for (i in 0...record.mechanical.joints.length) {
-        var j = record.mechanical.joints[i];
+        final j = record.mechanical.joints[i];
         if (j.id == "Z") {
-          var limits = j.limits;
+          final limits = j.limits;
           record.mechanical.joints[i] = {
             id: j.id,
             type: j.type,
@@ -1227,8 +1345,8 @@ class HobberFrameChecks {
             childConnector: j.childConnector,
             axis: j.axis,
             limits: {
-              lower: hobber.HobberSkeleton.reference().zBellowsLowerLimit(),
-              upper: hobber.HobberSkeleton.reference().zBellowsUpperLimit(),
+              lower: HobberSkeleton.reference().zBellowsLowerLimit(),
+              upper: HobberSkeleton.reference().zBellowsUpperLimit(),
               velocity: limits.velocity,
               effort: limits.effort,
               overtravel: limits.overtravel,
@@ -1249,60 +1367,74 @@ class HobberFrameChecks {
           };
         }
       }
-      var copy = MachineAssembly.fromDescription(record, HobberComponents.registry()),
+      final copy = MachineAssembly.fromDescription(record, HobberComponents.registry()),
         states:Array<Map<String, Float>>= [];
-      var x = machine.travel.filter(t -> t.id == "X")[0], y = machine.travel.filter(t -> t.id == "Y")[0];
-      for (xx in [x.lower, x.upper]) for (yy in [y.lower, y.upper]) for (zz in [
-        hobber.HobberSkeleton.reference().zBellowsLowerLimit(),
-        hobber.HobberSkeleton.reference().zBellowsUpperLimit()
-      ]) for (a in [
-        -HobberSkeleton.reference().swivelRange,
-        0.0,
-        HobberSkeleton.reference().swivelRange
-      ])
-        states.push(["X" => xx, FlexsplineHobber.Y => yy, "Z" => zz, FlexsplineHobber.A => a]);
-      var report = AssemblyIntegrity.check(copy, {
+      final x = machine.travel.filter(t -> t.id == "X")[0], y = machine.travel.filter(t -> t.id == "Y")[0];
+      for (xx in [x.lower, x.upper]) {
+        for (yy in [y.lower, y.upper]) {
+          for (zz in [
+            HobberSkeleton.reference().zBellowsLowerLimit(),
+            HobberSkeleton.reference().zBellowsUpperLimit()
+          ]) {
+            for (a in [
+              -HobberSkeleton.reference().swivelRange,
+              0.0,
+              HobberSkeleton.reference().swivelRange
+            ]) {
+              states.push(["X" => xx, FlexsplineHobber.Y => yy, "Z" => zz, FlexsplineHobber.A => a]);
+            }
+          }
+        }
+      }
+      final report = AssemblyIntegrity.check(copy, {
         sweepStates: states,
         runningGap: 2.0,
         processContacts: machine.processContacts(),
         serviceProcedures: [],
         fasteners: false
       });
-      var own = [for (e in report.errors()) if (e.message.contains("Zbellows")) e];
+      final own = [for (e in report.errors()) if (e.message.contains("Zbellows")) e];
       for (e in report.errors()) println(e.code + " " + e.message);
       println('ZB travel: ${states.length} specified poses including Z overtravel; ${own.length} Z-bellows errors; ${report.errors().length} whole-machine findings (Y fit remains an LM5 gate).');
       if (own.length > 0) throw "Z bellows travel interference";
     }
-    if (args.indexOf("bellows") >= 0) {
-      var contacts = machine.processContacts();
+    if (args.contains("bellows")) {
+      final contacts = machine.processContacts();
       for (line in zBellowsTools(machine)) println(line);
       println('Z bellows: ${machine.zBellows.length} covers; actual-solid internal overlap gate PASS at travel/overtravel limits and zero. ${contacts.length} declared process/internal pairs.');
       for (c in machine.zBellows)
         println('${c.id}: stroke ${c.plan.stroke}, compressed ${c.plan.compressed}, space ${c.plan.space}, levels ${c.plan.levels}, end height ${c.plan.shape.hostMax}; all product values ASSUMED custom RFQ.');
     }
-    if (args.indexOf("crash") >= 0) for (line in HobberCrashProtection.report(machine)) println(line);
-    if (args.indexOf("fasteners") >= 0) {
-      println(hobber.HobberCarriageStockCheck.report(hobber.HobberSkeleton.reference()));
+    if (args.contains("crash")) {
+      for (line in HobberCrashProtection.report(machine)) println(line);
+    }
+    if (args.contains("fasteners")) {
+      println(hobber.HobberCarriageStockCheck.report(HobberSkeleton.reference()));
       for (line in HobberFastenerChecks.report(machine)) println(line);
     }
     var checkedIntegrity:Null<Array<String>> = null;
-    if (args.indexOf("fastenerfit") >= 0) {
-      var report = AssemblyIntegrity.fasteners(machine, integrityOptions(machine, false));
-      for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support")
-        println(item.code + " " + item.message);
+    if (args.contains("fastenerfit")) {
+      final report = AssemblyIntegrity.fasteners(machine, integrityOptions(machine, false));
+      for (item in report.diagnostics.items) {
+        if (item.code == "fasteners.edge-support")
+          println(item.code + " " + item.message);
+      }
       for (e in report.errors()) println(e.code + " " + e.message);
       println('fastener fit: ${report.errors().length} errors');
-      for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support"
-        && (item.message.contains("Ymodule/") || item.message.contains("ZdriveFloatingBar")))
-        throw "Made Y module edge support: " + item.message;
+      for (item in report.diagnostics.items) {
+        if (item.code == "fasteners.edge-support"
+          && (item.message.contains("Ymodule/") || item.message.contains("ZdriveFloatingBar"))) {
+          throw "Made Y module edge support: " + item.message;
+        }
+      }
       report.require();
     }
-    if (args.indexOf("integrity") >= 0) {
-      var errors = integrity(machine, args.indexOf("sweep") >= 0);
+    if (args.contains("integrity")) {
+      final errors = integrity(machine, args.contains("sweep"));
       checkedIntegrity = errors;
-      var counts = new Map<String, Int>();
+      final counts = new Map<String, Int>();
       for (error in errors) {
-        var code = error.split(" ")[0];
+        final code = error.split(" ")[0];
         counts.set(code, (counts.exists(code) ? counts.get(code) : 0) + 1);
       }
       for (code => count in counts) println('$code: $count');
@@ -1311,7 +1443,11 @@ class HobberFrameChecks {
       if (errors.length > 0) std.process.Environment.exit(1);
     }
     // Service reports the declared paths without changing the machine.
-    if (args.indexOf("coverfit") >= 0) for (line in coverFit(machine)) println(line);
-    if (args.indexOf("service") >= 0) for (line in service(machine, checkedIntegrity)) println(line);
+    if (args.contains("coverfit")) {
+      for (line in coverFit(machine)) println(line);
+    }
+    if (args.contains("service")) {
+      for (line in service(machine, checkedIntegrity)) println(line);
+    }
   }
 }

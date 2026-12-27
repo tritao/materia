@@ -53,11 +53,13 @@ class FormerConstructionTests {
     var shell = MoldPanels.formerBox("former-test", 111, 110, 120, shellRecipe);
     check(shell.members.length == 5 && shell.joints.length == 6,
       "hollow former has one cap and four repairable rabbeted walls");
-    check(shell.members.filter(member -> member.panel.id.contains("bottom")).length == 0,
+    check(!shell.members.any(member -> member.panel.id.contains("bottom")),
       "withdrawal side has no closing panel");
-    for (joint in shell.joints) check(joint.closure
-      == materia.tooling.panel.PanelJoints.PanelClosure.InternalPocketScrews,
-      "former closure uses the shared removable bolt-joint record");
+    for (joint in shell.joints) {
+      check(joint.closure
+        == materia.tooling.panel.PanelJoints.PanelClosure.InternalPocketScrews,
+        "former closure uses the shared removable bolt-joint record");
+    }
     println('FormerConstructionTests: $assertions assertions passed');
   }
 }

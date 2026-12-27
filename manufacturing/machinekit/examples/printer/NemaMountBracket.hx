@@ -39,8 +39,8 @@ class NemaMountBracket extends MachineComponent {
       labels.push('Motor bolt ${k + 1}');
     }
     for (k => side in [-1, 1]) {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * face / 4, 0, wallHeight / 2),
-        cadkit.modeling.Vector.Y(), wallScrewDiameter / 2, face / 2 - plate - 1, face / 2 + 1));
+      tools.push(b.cylinderAlong(new Vector(side * face / 4, 0, wallHeight / 2),
+        Vector.Y(), wallScrewDiameter / 2, face / 2 - plate - 1, face / 2 + 1));
       labels.push('Wall screw ${k + 1}');
     }
     return b.label(b.cutAll(body, tools, labels), "Drilled bracket");

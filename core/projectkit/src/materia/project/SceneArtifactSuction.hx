@@ -29,11 +29,12 @@ class SuctionModels {
   }
 
   public static function validate(model:Null<SceneArtifactSuction>):Void {
-    var gap = model == null ? null : model.holdGapMetres;
+    var gap = model?.holdGapMetres;
     if (gap != null && (!Math.isFinite(gap) || gap < 0)) throw "Suction hold gap must be finite and not negative";
     if (model == null || !Math.isFinite(model.sealedVacuumKpa) || !Math.isFinite(model.graspThresholdKpa)
       || !Math.isFinite(model.pickupPressDepthMetres) || model.pickupPressDepthMetres < 0
-      || model.graspThresholdKpa <= 0 || model.graspThresholdKpa >= model.sealedVacuumKpa)
+      || model.graspThresholdKpa <= 0 || model.graspThresholdKpa >= model.sealedVacuumKpa) {
       throw "Suction model needs finite positive grasp pressure below its ideal sealed pressure";
+    }
   }
 }

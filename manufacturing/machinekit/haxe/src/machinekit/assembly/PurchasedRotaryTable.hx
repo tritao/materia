@@ -36,9 +36,11 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
       });
     exposeConnector("mount", "housing", "mount");
     exposeConnector("work", "platen", "top");
-    for (port in ["air", "encoderCable", "driverAc", "clampRelease", "clampReleased", "rotaryUnion"]) exposePort(port,
-      "housing",
-      port);
+    for (port in ["air", "encoderCable", "driverAc", "clampRelease", "clampReleased", "rotaryUnion"]) {
+      exposePort(port,
+        "housing",
+        port);
+    }
   }
   public function assembly():MachineAssembly return this;
   public function specification():RotaryAxisSpec return body.axis;

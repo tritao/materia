@@ -31,13 +31,17 @@ class BendRegistration {
     var depth = plane.normal.y > 1e-8 ? 0.0 : plane.normal.y < -1e-8 ? sheet.thickness() : plane.normal.z > 0
       ? sheet.thickness() : 0.0;
     var fingers = press.fingerContacts();
-    if (fingers.length < 2) throw new SheetDiagnosis("press.gauge-fingers",
-      "Registration needs at least two physical finger datums");
+    if (fingers.length < 2) {
+      throw new SheetDiagnosis("press.gauge-fingers",
+        "Registration needs at least two physical finger datums");
+    }
     var candidates:Array<Array<Vector>> = [];
     var a = plane.xDirection.x, b = plane.yDirection.x, norm = a * a + b * b;
-    if (norm < 1e-16) throw new SheetDiagnosis("press.gauge-edge-direction",
-      "The selected wall cannot span the lateral finger positions",
-      ["wall:" + gauge.wall]);
+    if (norm < 1e-16) {
+      throw new SheetDiagnosis("press.gauge-edge-direction",
+        "The selected wall cannot span the lateral finger positions",
+        ["wall:" + gauge.wall]);
+    }
     for (finger in fingers) {
       var c = finger.x - plane.origin.x + plane.normal.x * depth;
       var center = new Vec2(a * c / norm, b * c / norm);
@@ -50,30 +54,40 @@ class BendRegistration {
       var crossing = Segment.line(new Vec2(center.x - b * scale, center.y + a * scale),
         new Vec2(center.x + b * scale, center.y - a * scale));
       var intersections = OutlineGeometry.intersections(boundary, crossing);
-      if (intersections.length == 0) throw new SheetDiagnosis("press.gauge-edge-miss",
-        "Selected boundary does not reach finger " + finger.id,
-        ["wall:" + gauge.wall, finger.id]);
+      if (intersections.length == 0) {
+        throw new SheetDiagnosis("press.gauge-edge-miss",
+          "Selected boundary does not reach finger " + finger.id,
+          ["wall:" + gauge.wall, finger.id]);
+      }
       var points:Array<Vector> = [], outside:Array<String> = [];
       for (point in intersections) {
         var world = plane.toWorld(new Vector(point.x, point.y, -depth));
         var x = world.y - finger.y, r = world.z - finger.z;
         if (x >= press.backgaugeX.lower - 1e-8 && x <= press.backgaugeX.upper + 1e-8
-          && r >= press.backgaugeR.lower - 1e-8 && r <= press.backgaugeR.upper + 1e-8) points.push(world);
-        else outside.push('X=$x mm, R=$r mm');
+          && r >= press.backgaugeR.lower - 1e-8 && r <= press.backgaugeR.upper + 1e-8) {
+          points.push(world);
+        }
+        else {
+          outside.push('X=$x mm, R=$r mm');
+        }
       }
-      if (points.length == 0) throw new SheetDiagnosis("press.gauge-travel",
-        "All boundary contacts at finger " + finger.id + " exceed nominal X/R travel: " + outside.join("; ")
-        + ' (X ${press.backgaugeX.lower}..${press.backgaugeX.upper}, R ${press.backgaugeR.lower}..${press.backgaugeR.upper} mm)',
-        ["wall:" + gauge.wall, finger.id]);
+      if (points.length == 0) {
+        throw new SheetDiagnosis("press.gauge-travel",
+          "All boundary contacts at finger " + finger.id + " exceed nominal X/R travel: " + outside.join("; ")
+          + ' (X ${press.backgaugeX.lower}..${press.backgaugeX.upper}, R ${press.backgaugeR.lower}..${press.backgaugeR.upper} mm)',
+          ["wall:" + gauge.wall, finger.id]);
+      }
       points.sort(function(left:Vector, right:Vector):Int {
         return left.y < right.y ? -1 : left.y > right.y ? 1 : left.z < right.z ? -1 : left.z > right.z ? 1 : 0;
       });
       candidates.push(points);
     }
     var result = common(candidates, fingers, 0, 0, 0, []);
-    if (result == null) throw new SheetDiagnosis("press.gauge-incompatible",
-      "The selected boundary has no common X/R setting for all fingers",
-      ["wall:" + gauge.wall]);
+    if (result == null) {
+      throw new SheetDiagnosis("press.gauge-incompatible",
+        "The selected boundary has no common X/R setting for all fingers",
+        ["wall:" + gauge.wall]);
+    }
     return result;
   }
   static function common(candidates:Array<Array<Vector>>,

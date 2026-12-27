@@ -78,7 +78,9 @@ function checkPerimeter(level:Storey):Void {
     valid.replace("3m", "0.1mm"), valid.replace("3m", "space.id_a.width"),
     valid.replace("3m", "space.id_ff.width"), valid.replace("3m", "1ft"),
     valid.replace("3m", "2147483647mm x=1mm"), valid + valid, valid + valid.replace("#a", "#b")
-  ]) Expect.that(Plan.load(single(input)).isErr(), input);
+  ]) {
+    Expect.that(Plan.load(single(input)).isErr(), input);
+  }
   Expect.that(Plan.load('Building "Empty" #1 {}').isErr());
   Expect.that(Plan.load(single(valid).replace('height=3m', 'height=0m')).isErr());
 }
@@ -150,7 +152,9 @@ function checkPerimeter(level:Storey):Void {
     s.replace('partition = "e1"', 'partition = "ff"'),
     s.replace('open = true', 'open = true assembly = "e1"'),
     s.replace('wall "Entry"', 'wall "Duplicate" #f9 { owner="a1" face="south" } wall "Entry"')
-  ]) Expect.that(Plan.load(bad).isErr());
+  ]) {
+    Expect.that(Plan.load(bad).isErr());
+  }
   Expect.equal(plan.building.storeys[0].clearHeight, 3000);
 }
 
@@ -196,8 +200,12 @@ function joined(body:String):String {
   Expect.equal(walls.length, 12);
   for (w in walls) {
     if (w.neighbor != "") Expect.that(w.span() == (w.vertical ? 1799 : 1899.5));
-    for (v in walls) if (v.id != w.id) Expect.that(w.right() <= v.left() || v.right() <= w.left()
-      || w.top() <= v.bottom() || v.top() <= w.bottom());
+    for (v in walls) {
+      if (v.id != w.id) {
+        Expect.that(w.right() <= v.left() || v.right() <= w.left()
+          || w.top() <= v.bottom() || v.top() <= w.bottom());
+      }
+    }
   }
   final narrowGap =
     joined('space "A" #a { use="lab" width=2m depth=2m }
@@ -211,7 +219,7 @@ function joined(body:String):String {
   for (i in 0...2) {
     final was = p.building.storeys[i].walls;
     final now = changed.building.storeys[i].walls;
-    for (w in was) Expect.equal(now.filter(v -> v.id == w.id).length, 1);
+    for (w in was) Expect.equal(now.count(v -> v.id == w.id), 1);
     Expect.equal(now.length, was.length + (i == 0 ? 1 : 0));
   }
 }
@@ -328,7 +336,7 @@ function joined(body:String):String {
     archkit.RoomResize.moveBoundary(plan, "a", East, 1700).unwrap().binding.document.source);
   Expect.that(changed.binding.document.source.contains("width=170cm"));
   Expect.equal(changed.levels[0].spaces[3].x, 2000);
-  Expect.equal(changed.levels[0].walls.filter(w -> w.x == 1700 && w.vertical && w.neighbor != "").length, 2);
+  Expect.equal(changed.levels[0].walls.count(w -> w.x == 1700 && w.vertical && w.neighbor != ""), 2);
 }
 
 @:test function footprintConflicts():Void {
@@ -400,7 +408,7 @@ function joined(body:String):String {
   final window = archkit.Authoring.opening(door, front.id, "window", 3000, 1500, 1200, 900).unwrap();
   final upper = archkit.Authoring.storey(window, "10", true).unwrap();
   Expect.equal(upper.areaM2(), 160.0);
-  Expect.equal(upper.levels[1].walls.filter(w -> w.openings.length == 2).length, 1);
+  Expect.equal(upper.levels[1].walls.count(w -> w.openings.length == 2), 1);
   Expect.equal(archkit.Authoring.remove(upper, upper.levels[1].id).unwrap().binding.document.source,
     window.binding.document.source);
   Expect.that(archkit.Authoring.remove(upper, front.openings[0].id).isOk());
@@ -1036,11 +1044,13 @@ function checkRebuild(candidate:Plan):Void {
 
 function stacked():Plan {
   var source = 'Building "Stack" #1 {';
-  for (i in 0...3) source +=
-    ' level "Floor $i" #c$i { elevation=${i * 3}m height=3m
+  for (i in 0...3) {
+    source +=
+      ' level "Floor $i" #c$i { elevation=${i * 3}m height=3m
     space "Left" #a$i { use="office" width=4m depth=3m }
     space "Right" #b$i { use="office" x=4m width=4m depth=3m }
   }';
+  }
   return Plan.load(source + "}").unwrap();
 }
 
@@ -1269,7 +1279,9 @@ function stacked():Plan {
     source.replace("1800mm", "300mm"),
     source.replace("2000mm", "3000mm"),
     source.replace('top = "20"', 'top = "10"')
-  ]) Expect.that(Plan.load(bad).isErr());
+  ]) {
+    Expect.that(Plan.load(bad).isErr());
+  }
 }
 
 @:test function turningStairs():Void {
@@ -1307,16 +1319,18 @@ function stacked():Plan {
   });
   Expect.that(tips == 2);
   final empty = archkit.Authoring.remove(l, "c1").unwrap();
-  for (direction in ["east", "west", "north", "south"]) for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
-    final plan = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1000, 500, 16, 2000, layout).unwrap();
-    final s = plan.building.stairs[0];
-    final a = s.strips[0], b = s.strips[2];
-    Expect.that(a.steps == 7 && b.steps == 7 && a.going == b.going);
-    Expect.that(a.part.touches(s.strips[1].part) && b.part.touches(s.strips[1].part));
-    Expect.that(!a.part.overlaps(b.part) && !s.lower.overlaps(s.upper));
-    Expect.that(layout.startsWith("u") ? a.vertical == b.vertical && a.sign == -b.sign : a.vertical != b.vertical);
-    final cross = (a.vertical ? -a.sign : a.sign) * (a.vertical ? b.part.x - a.part.x : b.part.y - a.part.y);
-    Expect.that(layout.endsWith("left") ? cross > 0 : cross < 0);
+  for (direction in ["east", "west", "north", "south"]) {
+    for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
+      final plan = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1000, 500, 16, 2000, layout).unwrap();
+      final s = plan.building.stairs[0];
+      final a = s.strips[0], b = s.strips[2];
+      Expect.that(a.steps == 7 && b.steps == 7 && a.going == b.going);
+      Expect.that(a.part.touches(s.strips[1].part) && b.part.touches(s.strips[1].part));
+      Expect.that(!a.part.overlaps(b.part) && !s.lower.overlaps(s.upper));
+      Expect.that(layout.startsWith("u") ? a.vertical == b.vertical && a.sign == -b.sign : a.vertical != b.vertical);
+      final cross = (a.vertical ? -a.sign : a.sign) * (a.vertical ? b.part.x - a.part.x : b.part.y - a.part.y);
+      Expect.that(layout.endsWith("left") ? cross > 0 : cross < 0);
+    }
   }
   for (layout in ["l-left", "u-right", "invalid"])
     Expect.that(archkit.Authoring.stair(empty, 0, 4000, 2500, "east", 1000, 500, 3, 2000, layout).isErr());
@@ -1327,8 +1341,8 @@ function stacked():Plan {
   final plan = Plan.load(source).unwrap();
   final s = plan.building.stairs[0];
   Expect.that(s.count == 17 && s.strips[0].steps == 7 && s.strips[1].steps == 3 && s.strips[2].steps == 6);
-  Expect.that(s.pieces.filter(p -> p.role == "stringer" && p.strip != 1).length == 4);
-  Expect.that(s.pieces.filter(p -> p.role == "tread").length == 13);
+  Expect.that(s.pieces.count(p -> p.role == "stringer" && p.strip != 1) == 4);
+  Expect.that(s.pieces.count(p -> p.role == "tread") == 13);
   final cut = new bimkit.core.Section(plan.building, true, 3800);
   Expect.that(cut.pick(4100, 860) == "c1" && cut.pick(4100, 790) == null);
   Expect.that(cut.pick(4900, 1450) == null && cut.pick(5500, 1450) == null && cut.pick(5500, 1570) == "c1");
@@ -1338,18 +1352,22 @@ function stacked():Plan {
   Expect.that(new bimkit.core.Section(higher.building, true, 3320).pick(4100, 2020) == "c1");
   Expect.that(s.shapeKey() != higher.building.stairs[0].shapeKey());
   final more = plan.setLength("c1", "postSpacing", 450).unwrap();
-  Expect.that(more.building.stairs[0].pieces.filter(p -> p.role == "post").length
-    > s.pieces.filter(p -> p.role == "post").length);
-  for (layout in ["l-right", "l-left", "u-right", "u-left"]) for (n in [2, 3, 4]) {
-    final text = source.replace("l-right", layout).replace("winders = 3", "winders = " + n)
-      .replace("3800mm", layout.endsWith("left") ? "1200mm" : "3800mm").replace("1960mm", "1600mm");
-    final stair = Plan.load(text).unwrap().building.stairs[0];
-    final turn = stair.strips[1];
-    var area = 0.0;
-    for (p in stair.pieces) if (p.role == "winder") area += p.volume() / (p.high - p.low);
-    Expect.that(Math.round(area) == turn.part.width * turn.part.depth);
-    Expect.that(turn.steps == (layout.startsWith("u") ? 2 * n : n));
-    Expect.that(stair.strips[2].offset + stair.strips[2].steps == stair.count - 1);
+  Expect.that(more.building.stairs[0].pieces.count(p -> p.role == "post")
+    > s.pieces.count(p -> p.role == "post"));
+  for (layout in ["l-right", "l-left", "u-right", "u-left"]) {
+    for (n in [2, 3, 4]) {
+      final text = source.replace("l-right", layout).replace("winders = 3", "winders = " + n)
+        .replace("3800mm", layout.endsWith("left") ? "1200mm" : "3800mm").replace("1960mm", "1600mm");
+      final stair = Plan.load(text).unwrap().building.stairs[0];
+      final turn = stair.strips[1];
+      var area = 0.0;
+      for (p in stair.pieces) {
+        if (p.role == "winder") area += p.volume() / (p.high - p.low);
+      }
+      Expect.that(Math.round(area) == turn.part.width * turn.part.depth);
+      Expect.that(turn.steps == (layout.startsWith("u") ? 2 * n : n));
+      Expect.that(stair.strips[2].offset + stair.strips[2].steps == stair.count - 1);
+    }
   }
   for (bad in [
     source.replace("winders = 3", "winders = 1"),
@@ -1358,57 +1376,61 @@ function stacked():Plan {
     source.replace("treadThickness = 40mm", "treadThickness = 200mm"),
     source.replace("950mm", "2000mm"),
     source.replace("postSpacing = 900mm", "postSpacing = 80mm")
-  ])
+  ]) {
     Expect.that(Plan.load(bad).isErr());
+  }
 }
 
 @:test function openStairTurns():Void {
   final base = Plan.load(Embed.text("../../examples/stair-balanced.hxon")).unwrap();
   final empty = archkit.Authoring.remove(base, "c1").unwrap();
-  for (direction in ["east", "west", "north", "south"]) for (layout in ["l-left", "l-right", "u-left", "u-right"])
-    for (n in [0, 2, 3, 4]) {
-    final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout, n,
-      40).unwrap();
-    final stair = current.building.stairs[0], turn = stair.strips[1];
-    final pieces = stair.pieces.filter(p -> p.strip == 1);
-    final seats = pieces.filter(p -> p.role == "stringer");
-    // A section along each stringer should hit timber on both sides of
-    // the flight joint, half a riser below the lower tread's seat.
-    for (i in [0, 2]) {
-      final flight = stair.strips[i];
-      final edge = flight.vertical ? flight.part.x : flight.part.y;
-      final station = i == 0 ? flight.run : 0;
-      final z = (flight.offset + (i == 0 ? flight.steps : 0) - 0.5) * stair.riser - stair.spec.treadThickness;
-      for (offset in [edge + 20, edge + flight.width - 20]) {
-        final section = new bimkit.core.Section(current.building, !flight.vertical, offset);
-        for (delta in [-0.1, 0.1]) Expect.that(section.pick(flight.at(station + delta), z) == stair.spec.id);
+  for (direction in ["east", "west", "north", "south"]) {
+    for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
+      for (n in [0, 2, 3, 4]) {
+        final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout, n,
+          40).unwrap();
+        final stair = current.building.stairs[0], turn = stair.strips[1];
+        final pieces = stair.pieces.filter(p -> p.strip == 1);
+        final seats = pieces.filter(p -> p.role == "stringer");
+        // A section along each stringer should hit timber on both sides of
+        // the flight joint, half a riser below the lower tread's seat.
+        for (i in [0, 2]) {
+          final flight = stair.strips[i];
+          final edge = flight.vertical ? flight.part.x : flight.part.y;
+          final station = i == 0 ? flight.run : 0;
+          final z = (flight.offset + (i == 0 ? flight.steps : 0) - 0.5) * stair.riser - stair.spec.treadThickness;
+          for (offset in [edge + 20, edge + flight.width - 20]) {
+            final section = new bimkit.core.Section(current.building, !flight.vertical, offset);
+            for (delta in [-0.1, 0.1]) Expect.that(section.pick(flight.at(station + delta), z) == stair.spec.id);
+          }
+        }
+        Expect.that(seats.length > 0 && !pieces.exists(p -> p.role == "solid"));
+        for (piece in pieces) {
+          Expect.that(piece.volume() > 0);
+          if (piece.horizontal) Expect.that(piece.low > 0);
+          else Expect.that(!piece.path.exists(v -> v.z <= 0));
+        }
+        if (n == 0) {
+          final deck = pieces.find(p -> p.role == "landing");
+          Expect.that(deck != null && Math.abs(deck.volume() - turn.width * turn.run * 40) < 0.001);
+          final cx = turn.part.x + turn.part.width / 2, cy = turn.part.y + turn.part.depth / 2;
+          final cut = new bimkit.core.Section(current.building, true, Math.round(cy));
+          final z = (turn.offset + 1) * stair.riser;
+          Expect.that(cut.pick(cx, z - 20) == stair.spec.id && cut.pick(cx, z - 600) == null);
+        } else {
+          final treads = pieces.filter(p -> p.role == "winder");
+          Expect.that(treads.length == turn.steps);
+          for (tread in treads) {
+            Expect.that(Math.abs(tread.high - tread.low - 40) < 0.00001);
+            Expect.that(seats.count(p -> p.high == tread.low) >= 2);
+          }
+          // Per quarter the outside mitre loses a square and the inside gains it.
+          final expected = 2.0 * stair.spec.stringerWidth * (2 * turn.run - stair.spec.width) * (turn.steps / n);
+          var area = 0.0;
+          for (seat in seats) area += seat.volume() / (seat.high - seat.low);
+          Expect.that(Math.abs(area - expected) < 0.001);
+        }
       }
-    }
-    Expect.that(seats.length > 0 && !pieces.exists(p -> p.role == "solid"));
-    for (piece in pieces) {
-      Expect.that(piece.volume() > 0);
-      if (piece.horizontal) Expect.that(piece.low > 0);
-      else Expect.that(!piece.path.exists(v -> v.z <= 0));
-    }
-    if (n == 0) {
-      final deck = pieces.find(p -> p.role == "landing");
-      Expect.that(deck != null && Math.abs(deck.volume() - turn.width * turn.run * 40) < 0.001);
-      final cx = turn.part.x + turn.part.width / 2, cy = turn.part.y + turn.part.depth / 2;
-      final cut = new bimkit.core.Section(current.building, true, Math.round(cy));
-      final z = (turn.offset + 1) * stair.riser;
-      Expect.that(cut.pick(cx, z - 20) == stair.spec.id && cut.pick(cx, z - 600) == null);
-    } else {
-      final treads = pieces.filter(p -> p.role == "winder");
-      Expect.that(treads.length == turn.steps);
-      for (tread in treads) {
-        Expect.that(Math.abs(tread.high - tread.low - 40) < 0.00001);
-        Expect.that(seats.filter(p -> p.high == tread.low).length >= 2);
-      }
-      // Per quarter the outside mitre loses a square and the inside gains it.
-      final expected = 2.0 * stair.spec.stringerWidth * (2 * turn.run - stair.spec.width) * (turn.steps / n);
-      var area = 0.0;
-      for (seat in seats) area += seat.volume() / (seat.high - seat.low);
-      Expect.that(Math.abs(area - expected) < 0.001);
     }
   }
   final deep = Plan.load(Embed.text("../../examples/stair-l.hxon")
@@ -1439,17 +1461,29 @@ function stacked():Plan {
   Expect.that(plan.levels[1].slabs.exists(p -> p.part.contains(4800, 3250)));
   Expect.that(archkit.PlanDrawing.stair(plan, plan.levels[1], 4800, 3250) == null);
   final empty = archkit.Authoring.remove(plan, "c1").unwrap();
-  for (direction in ["east", "west", "north", "south"]) for (layout in ["l-left", "l-right", "u-left", "u-right"])
-    for (n in [2, 3, 4]) {
-    final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout, n).unwrap();
-    final stair = current.building.stairs[0];
-    final corner = stair.strips[1];
-    var expected = 0.0, actual = 0.0;
-    for (r in corner.regions) expected += r.width * r.depth;
-    for (piece in stair.pieces) if (piece.role == "winder") actual += piece.volume() / (piece.high - piece.low);
-    Expect.that(stair.spec.balanced && Math.abs(actual - expected) < 0.001);
-    for (a in stair.footprint) for (b in stair.footprint) if (a != b) Expect.that(!a.overlaps(b));
-    for (panel in current.levels[1].slabs) for (o in stair.openings) Expect.that(!panel.part.overlaps(o));
+  for (direction in ["east", "west", "north", "south"]) {
+    for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
+      for (n in [2, 3, 4]) {
+        final current = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 950, 500, 17, 2000, layout,
+          n).unwrap();
+        final stair = current.building.stairs[0];
+        final corner = stair.strips[1];
+        var expected = 0.0, actual = 0.0;
+        for (r in corner.regions) expected += r.width * r.depth;
+        for (piece in stair.pieces) {
+          if (piece.role == "winder") actual += piece.volume() / (piece.high - piece.low);
+        }
+        Expect.that(stair.spec.balanced && Math.abs(actual - expected) < 0.001);
+        for (a in stair.footprint) {
+          for (b in stair.footprint) {
+            if (a != b) Expect.that(!a.overlaps(b));
+          }
+        }
+        for (panel in current.levels[1].slabs) {
+          for (o in stair.openings) Expect.that(!panel.part.overlaps(o));
+        }
+      }
+    }
   }
   final flat = Plan.load(Embed.text("../../examples/stair-l.hxon").replace('layout =',
     'landingDepth = 1350mm layout =')).unwrap();
@@ -1462,50 +1496,54 @@ function stacked():Plan {
 @:test function stairHandrailJoints():Void {
   final plan = Plan.load(Embed.text("../../examples/stair-guard.hxon")).unwrap();
   final empty = archkit.Authoring.remove(plan, "c1").unwrap();
-  for (layout in ["l-left", "l-right", "u-left", "u-right"]) for (direction in ["east", "south", "west", "north"])
-    for (winders in [0, 2, 3, 4]) {
-    final back = layout.startsWith("u-");
-    final outer = layout.endsWith("left") ? "right" : "left";
-    final spec = bimkit.core.Stair.RailingSpec.preset(outer, "steel", "glass", false);
-    final stair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 18, 2000,
-      layout, winders, 0, 950, spec).unwrap().building.stairs[0];
-    final rails = stair.pieces.filter(p -> p.role == "rail");
-    final landing = (stair.strips[1].offset + 1) * stair.riser;
-    var caps = 0;
-    for (i in 1...rails.length) {
-      final a = rails[i - 1], b = rails[i];
-      // Successive top and bottom faces meet at the same elevation.
-      Expect.that(Math.abs(a.path[2].z - b.path[3].z) < 0.00001);
-      Expect.that(Math.abs(a.path[1].z - b.path[0].z) < 0.00001);
-      // The two footprints must share an entire face, not just touch at a point.
-      final ax = a.vertical ? a.low : Math.min(a.path[0].u, a.path[1].u);
-      final ay = a.vertical ? Math.min(a.path[0].u, a.path[1].u) : a.low;
-      final bx = b.vertical ? b.low : Math.min(b.path[0].u, b.path[1].u);
-      final by = b.vertical ? Math.min(b.path[0].u, b.path[1].u) : b.low;
-      final rightA = a.vertical ? a.high : Math.max(a.path[0].u, a.path[1].u);
-      final topA = a.vertical ? Math.max(a.path[0].u, a.path[1].u) : a.high;
-      final rightB = b.vertical ? b.high : Math.max(b.path[0].u, b.path[1].u);
-      final topB = b.vertical ? Math.max(b.path[0].u, b.path[1].u) : b.high;
-      final dx = Math.min(rightA, rightB) - Math.max(ax, bx);
-      final dy = Math.min(topA, topB) - Math.max(ay, by);
-      Expect.that(Math.abs(Math.min(dx, dy)) < 0.00001 && Math.abs(Math.max(dx, dy) - spec.railThickness) < 0.00001);
-      if (b.strip != 1) continue;
-      final length = Math.abs(b.path[0].u - b.path[1].u);
-      if (length == spec.railThickness) {
-        Expect.that(b.path[2].z == b.path[3].z);
-        caps++;
+  for (layout in ["l-left", "l-right", "u-left", "u-right"]) {
+    for (direction in ["east", "south", "west", "north"]) {
+      for (winders in [0, 2, 3, 4]) {
+        final back = layout.startsWith("u-");
+        final outer = layout.endsWith("left") ? "right" : "left";
+        final spec = bimkit.core.Stair.RailingSpec.preset(outer, "steel", "glass", false);
+        final stair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 18, 2000,
+          layout, winders, 0, 950, spec).unwrap().building.stairs[0];
+        final rails = stair.pieces.filter(p -> p.role == "rail");
+        final landing = (stair.strips[1].offset + 1) * stair.riser;
+        var caps = 0;
+        for (i in 1...rails.length) {
+          final a = rails[i - 1], b = rails[i];
+          // Successive top and bottom faces meet at the same elevation.
+          Expect.that(Math.abs(a.path[2].z - b.path[3].z) < 0.00001);
+          Expect.that(Math.abs(a.path[1].z - b.path[0].z) < 0.00001);
+          // The two footprints must share an entire face, not just touch at a point.
+          final ax = a.vertical ? a.low : Math.min(a.path[0].u, a.path[1].u);
+          final ay = a.vertical ? Math.min(a.path[0].u, a.path[1].u) : a.low;
+          final bx = b.vertical ? b.low : Math.min(b.path[0].u, b.path[1].u);
+          final by = b.vertical ? Math.min(b.path[0].u, b.path[1].u) : b.low;
+          final rightA = a.vertical ? a.high : Math.max(a.path[0].u, a.path[1].u);
+          final topA = a.vertical ? Math.max(a.path[0].u, a.path[1].u) : a.high;
+          final rightB = b.vertical ? b.high : Math.max(b.path[0].u, b.path[1].u);
+          final topB = b.vertical ? Math.max(b.path[0].u, b.path[1].u) : b.high;
+          final dx = Math.min(rightA, rightB) - Math.max(ax, bx);
+          final dy = Math.min(topA, topB) - Math.max(ay, by);
+          Expect.that(Math.abs(Math.min(dx, dy)) < 0.00001
+            && Math.abs(Math.max(dx, dy) - spec.railThickness) < 0.00001);
+          if (b.strip != 1) continue;
+          final length = Math.abs(b.path[0].u - b.path[1].u);
+          if (length == spec.railThickness) {
+            Expect.that(b.path[2].z == b.path[3].z);
+            caps++;
+          }
+          if (winders == 0) {
+            Expect.that(Math.abs(b.path[3].z - landing - 950) < 0.00001);
+            if (b.path[2].z > b.path[3].z)
+              Expect.that(length <= stair.strips[2].going + 0.00001 && rails[i + 1].strip == 2);
+          }
+        }
+        Expect.that(caps == (back ? 2 : 1));
+        for (piece in stair.pieces) {
+          Expect.that(piece.volume() > 0);
+          if (winders == 0 && piece.strip == 1 && piece.role == "glass")
+            Expect.that(piece.path[0].z == landing + 60 && piece.path[1].z == landing + 60);
+        }
       }
-      if (winders == 0) {
-        Expect.that(Math.abs(b.path[3].z - landing - 950) < 0.00001);
-        if (b.path[2].z > b.path[3].z)
-          Expect.that(length <= stair.strips[2].going + 0.00001 && rails[i + 1].strip == 2);
-      }
-    }
-    Expect.that(caps == (back ? 2 : 1));
-    for (piece in stair.pieces) {
-      Expect.that(piece.volume() > 0);
-      if (winders == 0 && piece.strip == 1 && piece.role == "glass")
-        Expect.that(piece.path[0].z == landing + 60 && piece.path[1].z == landing + 60);
     }
   }
   final lowGuard = plan.setLength("c1", "guardHeight", 800).unwrap().building.stairs[0];
@@ -1561,10 +1599,12 @@ function stacked():Plan {
     final panels = straight.pieces.filter(p -> p.strip == 0 && p.role == "glass");
     Expect.that(panels.length > 0 && !panels.exists(p -> p.path.exists(v -> v.z > straight.slabUnderside)));
     // A horizontal guard owns the outside corner, with no second post beside it.
-    for (p in straight.pieces) if (p.strip < 0 && p.role == "post" && p.vertical) {
-      final y = p.path[0].u;
-      Expect.that(!straight.guards.exists(g -> g.depth == t && (g.north() == y || g.y == y + t)
-        && (g.x == p.low || g.east() == p.high)));
+    for (p in straight.pieces) {
+      if (p.strip < 0 && p.role == "post" && p.vertical) {
+        final y = p.path[0].u;
+        Expect.that(!straight.guards.exists(g -> g.depth == t && (g.north() == y || g.y == y + t)
+          && (g.x == p.low || g.east() == p.high)));
+      }
     }
   }
 }
@@ -1588,36 +1628,43 @@ function stacked():Plan {
   final changed = plan.setLength("c1", "headroom", 2300).unwrap().building.stairs[0];
   Expect.that(changed.shapeKey() != stair.shapeKey() && changed.openings[0].x < stair.openings[0].x);
   final empty = archkit.Authoring.remove(plan, "c1").unwrap();
-  for (layout in ["straight", "l-left", "l-right", "u-left", "u-right"]) for (direction in [
-    "east",
-    "west",
-    "north",
-    "south"
-  ]) {
-    final rail = bimkit.core.Stair.RailingSpec.preset("left", "timber", "horizontal", true);
-    final turnedStair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 12, 2000, layout, 0, 0, 950,
-      rail).unwrap().building.stairs[0];
-    final first = turnedStair.strips[0];
-    final bars = turnedStair.pieces.filter(p -> p.strip == 0 && p.role == "rail");
-    Expect.that(bars.length == 1 && turnedStair.pieces.exists(p -> p.role == "infill"));
-    final base = first.vertical ? first.part.x : first.part.y;
-    Expect.that(bars[0].low == base + ((first.vertical ? -first.sign : first.sign) > 0 ? 460 : 0));
-    // Sample both sides of every boundary. Internal seams and the exit must remain clear.
-    for (o in turnedStair.openings) for (vertical in [false, true]) for (sign in [-1, 1]) {
-      final length = vertical ? o.depth : o.width;
-      for (i in 0...length) {
-        final x = vertical ? (sign > 0 ? o.east() + 0.5 : o.x - 0.5) : o.x + i + 0.5;
-        final y = vertical ? o.y + i + 0.5 : (sign > 0 ? o.north() + 0.5 : o.y - 0.5);
-        final exposed = !turnedStair.upper.contains(x, y) && !turnedStair.openings.exists(p -> p.contains(x, y));
-        if (exposed != turnedStair.guards.exists(g -> g.contains(x, y))) Expect.that(false);
+  for (layout in ["straight", "l-left", "l-right", "u-left", "u-right"]) {
+    for (direction in [
+      "east",
+      "west",
+      "north",
+      "south"
+    ]) {
+      final rail = bimkit.core.Stair.RailingSpec.preset("left", "timber", "horizontal", true);
+      final turnedStair = archkit.Authoring.stair(empty, 0, 4000, 2500, direction, 1120, 500, 12, 2000, layout, 0, 0,
+        950,
+        rail).unwrap().building.stairs[0];
+      final first = turnedStair.strips[0];
+      final bars = turnedStair.pieces.filter(p -> p.strip == 0 && p.role == "rail");
+      Expect.that(bars.length == 1 && turnedStair.pieces.exists(p -> p.role == "infill"));
+      final base = first.vertical ? first.part.x : first.part.y;
+      Expect.that(bars[0].low == base + ((first.vertical ? -first.sign : first.sign) > 0 ? 460 : 0));
+      // Sample both sides of every boundary. Internal seams and the exit must remain clear.
+      for (o in turnedStair.openings) {
+        for (vertical in [false, true]) {
+          for (sign in [-1, 1]) {
+            final length = vertical ? o.depth : o.width;
+            for (i in 0...length) {
+              final x = vertical ? (sign > 0 ? o.east() + 0.5 : o.x - 0.5) : o.x + i + 0.5;
+              final y = vertical ? o.y + i + 0.5 : (sign > 0 ? o.north() + 0.5 : o.y - 0.5);
+              final exposed = !turnedStair.upper.contains(x, y) && !turnedStair.openings.exists(p -> p.contains(x, y));
+              if (exposed != turnedStair.guards.exists(g -> g.contains(x, y))) Expect.that(false);
+            }
+          }
+        }
       }
     }
   }
   final right = archkit.Authoring.stairOption(plan, "c1", "railSides", Text("right")).unwrap();
   final timber = archkit.Authoring.stairOption(right, "c1", "infill", Text("balusters")).unwrap();
   final sparse = timber.setLength("c1", "infillSpacing", 220).unwrap();
-  Expect.that(timber.building.stairs[0].pieces.filter(p -> p.role == "baluster").length
-    > sparse.building.stairs[0].pieces.filter(p -> p.role == "baluster").length);
+  Expect.that(timber.building.stairs[0].pieces.count(p -> p.role == "baluster")
+    > sparse.building.stairs[0].pieces.count(p -> p.role == "baluster"));
   Expect.that(plan.setLength("c1", "infillThickness", 50).isErr());
   Expect.that(plan.setLength("c1", "guardHeight", 3200).isErr());
   Expect.that(archkit.Authoring.stairOption(plan, "c1", "railSides", Text("diagonal")).isErr());

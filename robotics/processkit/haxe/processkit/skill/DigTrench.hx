@@ -106,14 +106,18 @@ class DigTrench implements Skill {
       planRunner:ToolpathPlanRunner,
       ?designMap:HeightMap,
       ?footprint:Polygon2,
-      ?footprintTolerance:Float = -1.0) {
+      footprintTolerance:Float = -1.0) {
     if (manipulator == null || robot == null || heightMap == null
       || frameId == null || frameId == "" || lineFrom == null || lineTo == null || spec == null
-      || seed == null) throw "DigTrench requires a manipulator, robot, height map, frame id, line, spec, and seed";
+      || seed == null) {
+      throw "DigTrench requires a manipulator, robot, height map, frame id, line, spec, and seed";
+    }
     if (!Math.isFinite(width) || width <= 0.0) throw "DigTrench width must be positive and finite";
     if (!Math.isFinite(depth) || depth <= 0.0) throw "DigTrench depth must be positive and finite";
     if (!Math.isFinite(gradeTolerance)
-      || gradeTolerance < 0.0) throw "DigTrench grade tolerance must be finite and non-negative";
+      || gradeTolerance < 0.0) {
+      throw "DigTrench grade tolerance must be finite and non-negative";
+    }
     this.manipulator = manipulator;
     this.robot = robot;
     this.heightMap = heightMap;
@@ -130,7 +134,9 @@ class DigTrench implements Skill {
     this.jointIndices = [for (target in manipulator.toJointTargets(seed)) target.joint];
     if (designMap != null) HeightMap.ensureSameGrid(heightMap, designMap);
     if (!Math.isFinite(footprintTolerance)
-      || footprintTolerance < -1.0) throw "DigTrench footprint tolerance must be finite and non-negative";
+      || footprintTolerance < -1.0) {
+      throw "DigTrench footprint tolerance must be finite and non-negative";
+    }
     this.designMap = designMap;
     this.footprint = footprint;
     this.footprintTolerance = footprintTolerance < 0.0 ? heightMap.cellSize * 0.5 : footprintTolerance;
@@ -184,7 +190,7 @@ class DigTrench implements Skill {
       var x = lineFrom.x + (lineTo.x - lineFrom.x) * t;
       var y = lineFrom.y + (lineTo.y - lineFrom.y) * t;
       var current = heightMap.bilinearSample(x, y);
-      var target = designMap == null ? originalGroundZ - depth : designMap.bilinearSample(x, y);
+      var target = designMap?.bilinearSample(x, y) ?? originalGroundZ - depth;
       var remaining = current - target;
       if (remaining > worst) worst = remaining;
     }
@@ -204,7 +210,7 @@ class DigTrench implements Skill {
     }
     try {
       var currentZ = heightMap.bilinearSample(lineFrom.x, lineFrom.y);
-      var targetZ = designMap == null ? originalGroundZ - depth : designMap.bilinearSample(lineFrom.x, lineFrom.y);
+      var targetZ = designMap?.bilinearSample(lineFrom.x, lineFrom.y) ?? originalGroundZ - depth;
       var remaining = currentZ - targetZ;
       var cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
       var plan = DigCyclePlanner.planCycle(frameId,
@@ -276,9 +282,12 @@ class DigTrench implements Skill {
     var result = heightMap.copy();
     var region = footprint;
     if (region == null) throw "DigTrench has no footprint for its generated design map";
-    for (row in 0...result.rows) for (col in 0...result.columns) {
-      var point = new Vec2(result.worldX(col), result.worldY(row));
-      if (region.containsOrWithin(point, 1e-9)) result.setElevation(col, row, heightMap.elevationAt(col, row) - depth);
+    for (row in 0...result.rows) {
+      for (col in 0...result.columns) {
+        var point = new Vec2(result.worldX(col), result.worldY(row));
+        if (region.containsOrWithin(point, 1e-9))
+          result.setElevation(col, row, heightMap.elevationAt(col, row) - depth);
+      }
     }
     return result;
   }

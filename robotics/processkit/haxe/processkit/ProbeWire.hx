@@ -13,7 +13,7 @@ import spatialkit.Vec3;
 
 /** The probe's wire in the shared collision description, with dimensions for stopping bounds. */
 class ProbeWire {
-  public static inline var NAME:String = "contact sensing wire";
+  public static inline final NAME:String = "contact sensing wire";
   public final arm:Manipulator;
   public final object:Int;
   final link:LinkId;
@@ -40,22 +40,28 @@ class ProbeWire {
       airMargin:Float = WeldPathPlanner.AIR_MARGIN):ProbeWire {
     if (arm == null || scene.arm != arm || tip == null || !Math.isFinite(diameter)
       || diameter <= 0 || !Math.isFinite(stickout) || stickout <= 0 || !Math.isFinite(airMargin)
-      || airMargin <= 0) throw "Probe wire needs a matching description, CAD dimensions and its link-local tip";
+      || airMargin <= 0) {
+      throw "Probe wire needs a matching description, CAD dimensions and its link-local tip";
+    }
     var radius = diameter / 2, halfLength = stickout / 2;
     var offset = tip.compose(Transform3.from(new Vec3(0, 0, -stickout / 2), Quat.identity()));
     var name = NAME;
     scene.addGeometry(name, Mechanism(scene.owner, link), CollisionGeometry.Cylinder(radius, halfLength), offset, true);
     var index = scene.object(name);
-    for (tool in toolObjects) scene.pair(name,
-      scene.description.objects[tool].name,
-      CollisionPairRule.Allow,
-      CollisionPairStatus.Rigid);
-    for (work in workObjects) scene.pair(name,
-      scene.description.objects[work].name,
-      CollisionPairRule.Touch,
-      CollisionPairStatus.Checked,
-      airMargin,
-      0.0);
+    for (tool in toolObjects) {
+      scene.pair(name,
+        scene.description.objects[tool].name,
+        CollisionPairRule.Allow,
+        CollisionPairStatus.Rigid);
+    }
+    for (work in workObjects) {
+      scene.pair(name,
+        scene.description.objects[work].name,
+        CollisionPairRule.Touch,
+        CollisionPairStatus.Checked,
+        airMargin,
+        0.0);
+    }
     scene.description
       .note("Contact sensing wire: exact flat-ended cylinder matches the cut wire diameter and stickout, including the distal rim; no rounded-end assumption or box approximation");
     return new ProbeWire(arm, link, offset.translation(), radius, halfLength, index);

@@ -6,7 +6,7 @@ import robotkit.model.RobotModel;
 
 /** Resolve names and encoder counts from the model. Controller timing is deliberately explicit:
     the driver position loop is a ceiling, not evidence of the owner's actual scheduling frequency.
-*/
+ */
 class GearBinding {
   public static function install(binding:MachineBinding,
       model:RobotModel,
@@ -23,7 +23,7 @@ class GearBinding {
     // of the motor's feedback. The explicit controller rate schedules these measurements. Aliases of the same
     // joint encoder must agree on quantization; conflicting sensors require an explicit selection in the model.
     for (encoder in model.encoders) {
-      if (followers.indexOf(encoder.joint) >= 0) continue;
+      if (followers.contains(encoder.joint)) continue;
       var delay = encoderDelayNs.get(encoder.joint);
       if (delay == null) continue;
       if (delay < 0 || delay > 1000000000) throw 'Invalid encoder latency for ${encoder.joint}';
@@ -35,7 +35,7 @@ class GearBinding {
     }
     for (i in 0...model.joints.length) {
       var joint = model.joints[i];
-      if (followers.indexOf(joint.id) < 0) continue;
+      if (!followers.contains(joint.id)) continue;
       for (actuator in model.actuators) {
         var id = switch actuator.transmission {
           case SimpleTransmission(id, _, _):
@@ -52,11 +52,17 @@ class GearBinding {
     }
     for (follower in followers) {
       if (!binding.gearEncoders.exists(follower)) throw 'Gear follower $follower needs an installed encoder and timing';
-      for (coupling in model.couplings) if (coupling.leader == follower
-        || coupling.follower == follower) throw 'Gear follower $follower must be independent of mechanical couplings';
+      for (coupling in model.couplings) {
+        if (coupling.leader == follower
+          || coupling.follower == follower) {
+          throw 'Gear follower $follower must be independent of mechanical couplings';
+        }
+      }
     }
     if (channels.length
-      != followers.length) throw "Gear followers must be distinct, independently planned servo joints";
+      != followers.length) {
+      throw "Gear followers must be distinct, independently planned servo joints";
+    }
     return channels;
   }
 }

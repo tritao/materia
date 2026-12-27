@@ -18,7 +18,9 @@ class Channel implements FrameAssembly.RecordedProfile {
 
   public function new(height:Float, flangeWidth:Float, thickness:Float) {
     if (!(height > 0)
-      || !(flangeWidth > 0) || !(thickness > 0)) throw "Channel needs a positive height, flange width, and thickness";
+      || !(flangeWidth > 0) || !(thickness > 0)) {
+      throw "Channel needs a positive height, flange width, and thickness";
+    }
     if (!(2 * thickness < height)) throw "Channel thickness is too thick for its height";
     if (!(thickness < flangeWidth)) throw "Channel thickness must be less than the flange width";
     this.height = height;

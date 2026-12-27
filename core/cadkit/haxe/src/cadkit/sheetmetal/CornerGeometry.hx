@@ -24,15 +24,21 @@ class CornerGeometry {
       join:CornerJoin,
       gap:Float,
       overlap:Float = 0):CornerGeometry {
-    if (!Math.isFinite(thickness) || thickness <= 0) throw new SheetDiagnosis("sheet.invalid-thickness",
-      "Corner closure requires positive finite stock thickness");
+    if (!Math.isFinite(thickness) || thickness <= 0) {
+      throw new SheetDiagnosis("sheet.invalid-thickness",
+        "Corner closure requires positive finite stock thickness");
+    }
     if (!Math.isFinite(gap) || gap < 0 || !Math.isFinite(overlap)
       || overlap < 0 || (join == Gap && overlap != 0)
-      || (join != Gap && overlap == 0)) throw new SheetDiagnosis("sheet.invalid-corner-dimension",
-      "Corner gap must be nonnegative; an overlap join requires positive overlap");
+      || (join != Gap && overlap == 0)) {
+      throw new SheetDiagnosis("sheet.invalid-corner-dimension",
+        "Corner gap must be nonnegative; an overlap join requires positive overlap");
+    }
     var axis = firstPlane.normal.cross(secondPlane.normal);
-    if (axis.length() < 1e-8) throw new SheetDiagnosis("sheet.corner-planes",
-      "Corner flanges must have intersecting folded planes");
+    if (axis.length() < 1e-8) {
+      throw new SheetDiagnosis("sheet.corner-planes",
+        "Corner flanges must have intersecting folded planes");
+    }
     axis = axis.normalized();
     return new CornerGeometry(offset(firstOutline, firstEdge, firstPlane, secondPlane, axis, thickness, gap,
       join == OverlapFirst, overlap),
@@ -48,15 +54,19 @@ class CornerGeometry {
       extendsMate:Bool,
       overlap:Float):Float {
     var segment = outline.segment(edge.loop, edge.segment);
-    if (edge.loop != 0 || !segment.isLine()) throw new SheetDiagnosis("sheet.corner-boundary",
-      "Corner closure requires a straight outer boundary",
-      [outline.identity(edge.loop, edge.segment)]);
+    if (edge.loop != 0 || !segment.isLine()) {
+      throw new SheetDiagnosis("sheet.corner-boundary",
+        "Corner closure requires a straight outer boundary",
+        [outline.identity(edge.loop, edge.segment)]);
+    }
     var length = segment.length();
     var tangent = plane.xDirection.scale((segment.end.x
       - segment.start.x) / length).add(plane.yDirection.scale((segment.end.y - segment.start.y) / length));
-    if (tangent.cross(axis).length() > 1e-8) throw new SheetDiagnosis("sheet.corner-boundary",
-      "Corner boundary must run along the folded planes' intersection",
-      [outline.identity(edge.loop, edge.segment)]);
+    if (tangent.cross(axis).length() > 1e-8) {
+      throw new SheetDiagnosis("sheet.corner-boundary",
+        "Corner boundary must run along the folded planes' intersection",
+        [outline.identity(edge.loop, edge.segment)]);
+    }
     var outward = tangent.cross(plane.normal);
     var projection = outward.dot(mate.normal);
     var sign = projection > 0 ? 1.0 : -1.0;

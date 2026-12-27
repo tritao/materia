@@ -97,7 +97,9 @@ class SceneView {
       cameraDistance:Float,
       lightLines:Bool = false):SceneView {
     if (eye.length != 3 || forward.length != 3
-      || right.length != 3 || up.length != 3 || spacing <= 0.0) throw "invalid workplane grid data";
+      || right.length != 3 || up.length != 3 || spacing <= 0.0) {
+      throw "invalid workplane grid data";
+    }
     value.set_workplane_grid_enabled(1);
     for (axis in 0...3) {
       value.set_workplane_grid_eye_spacing(axis, eye[axis]);
@@ -120,8 +122,10 @@ class SceneView {
     if (colors != null && colors.length != 12) throw "invalid studio light colors";
     value.set_studio_lighting_enabled(1);
     for (index in 0...12) value.set_studio_light_directions(index, directions[index]);
-    for (index in 0...12) value.set_studio_light_colors(index,
-      colors == null ? (index % 4 == 3 ? 0.0 : 1.0) : colors[index]);
+    for (index in 0...12) {
+      value.set_studio_light_colors(index,
+        colors == null ? (index % 4 == 3 ? 0.0 : 1.0) : colors[index]);
+    }
     for (index in 0...3) {
       value.set_studio_ambient_sky(index, sky[index]);
       value.set_studio_ambient_ground(index, ground[index]);
@@ -130,13 +134,17 @@ class SceneView {
   }
 
   /** Studio environment: each light's soft-panel angular radius in radians (zero keeps a point light), how
-	 *  strongly surfaces reflect the sky/ground room [0,1], and the exposure before PBR Neutral tone mapping
-	 *  (zero shows clamped colour). Without this call studio lights are points, reflection is 0.6, no tone mapping. */
+   *  strongly surfaces reflect the sky/ground room [0,1], and the exposure before PBR Neutral tone mapping
+   *  (zero shows clamped colour). Without this call studio lights are points, reflection is 0.6, no tone mapping. */
   public function setStudioEnvironment(radii:Array<Float>, reflection:Float, exposure:Float):SceneView {
     if (radii.length != 3) throw "invalid studio light radii";
-    for (radius in radii) if (!Math.isFinite(radius) || radius < 0 || radius > 1.5) throw "invalid studio light radius";
+    for (radius in radii) {
+      if (!Math.isFinite(radius) || radius < 0 || radius > 1.5) throw "invalid studio light radius";
+    }
     if (!Math.isFinite(reflection) || reflection < 0 || reflection > 1
-      || !Math.isFinite(exposure) || exposure < 0 || exposure > 16) throw "invalid studio environment";
+      || !Math.isFinite(exposure) || exposure < 0 || exposure > 16) {
+      throw "invalid studio environment";
+    }
     value.set_studio_environment_enabled(1);
     for (index in 0...3) value.set_studio_light_radii(index, radii[index]);
     value.set_studio_light_radii(3, 0.0);
@@ -146,11 +154,15 @@ class SceneView {
   }
 
   /** CAD edge colours with a studio environment (display RGB): `onLight` on most parts, `onDark` on parts whose
-	 *  base colour has a linear luminance below `contrastLuminance`. Call after setStudioEnvironment. */
+   *  base colour has a linear luminance below `contrastLuminance`. Call after setStudioEnvironment. */
   public function setStudioEdges(onLight:Array<Float>, onDark:Array<Float>, contrastLuminance:Float):SceneView {
     if (onLight.length != 3 || onDark.length != 3) throw "invalid studio edge colours";
-    for (value in onLight.concat(onDark).concat([contrastLuminance])) if (!Math.isFinite(value)
-      || value < 0 || value > 1) throw "invalid studio edge colours";
+    for (value in onLight.concat(onDark).concat([contrastLuminance])) {
+      if (!Math.isFinite(value)
+        || value < 0 || value > 1) {
+        throw "invalid studio edge colours";
+      }
+    }
     for (index in 0...3) {
       value.set_studio_edges_on_light(index, onLight[index]);
       value.set_studio_edges_on_dark(index, onDark[index]);
@@ -164,7 +176,9 @@ class SceneView {
   public function setStudioDetail(radius:Float,
       strength:Float = 0.6, bias:Float = 0.08, roughnessFloor:Float = 0.4):SceneView {
     for (parameter in [radius,
-      strength, bias, roughnessFloor]) if (!Math.isFinite(parameter) || parameter < 0) throw "Invalid studio detail";
+      strength, bias, roughnessFloor]) {
+      if (!Math.isFinite(parameter) || parameter < 0) throw "Invalid studio detail";
+    }
     if (strength > 1 || bias > 1 || roughnessFloor > 1) throw "Invalid studio detail";
     value.set_studio_surface_detail(0, radius);
     value.set_studio_surface_detail(1, strength);
@@ -469,7 +483,7 @@ class SceneView {
 
   public function poseOverrideCount():Int {
     var packed = packedPoses;
-    return packed == null ? poseOverrides.length : packed.length;
+    return packed?.length ?? poseOverrides.length;
   }
 
   public function visibilityOverrideCount():Int return visibilityOverrides.length;

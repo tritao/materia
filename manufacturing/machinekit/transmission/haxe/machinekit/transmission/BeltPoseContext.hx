@@ -74,8 +74,12 @@ class BeltPoseContext {
 
   /** Every source starts at the same authored zero pose. */
   public function reset():Void {
-    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree
-      && joint.type != AssemblyJointType.Fixed) state.setJoint(joint.id,
-      joint.defaultValue);
+    for (joint in definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree
+        && joint.type != AssemblyJointType.Fixed) {
+        state.setJoint(joint.id,
+          joint.defaultValue);
+      }
+    }
   }
 }

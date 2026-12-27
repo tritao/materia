@@ -20,10 +20,12 @@ class CircularSegment implements PathPrimitive {
       startAngle:Float,
       sweepAngle:Float,
       plane:CircularPlane,
-      ?axialRise:Float = 0.0) {
+      axialRise:Float = 0.0) {
     if (center == null || plane == null || !Math.isFinite(radius)
       || radius <= 0.0 || !Math.isFinite(startAngle) || !Math.isFinite(sweepAngle) || Math.abs(sweepAngle) <= 1e-12
-      || !Math.isFinite(axialRise)) throw "Circular segment needs finite nonzero circle geometry";
+      || !Math.isFinite(axialRise)) {
+      throw "Circular segment needs finite nonzero circle geometry";
+    }
     this.center = center;
     this.radius = radius;
     this.startAngle = startAngle;
@@ -130,6 +132,8 @@ class CircularSegment implements PathPrimitive {
 
   function validateDistance(distance:Float):Void {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > segmentLength) throw "Circular-segment distance is outside its length";
+      || distance < 0.0 || distance > segmentLength) {
+      throw "Circular-segment distance is outside its length";
+    }
   }
 }

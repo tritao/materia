@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ParameterChange;
-
 /** Undoable group of parameter changes. */
 class ChangeSet {
   public final changes:Array<ParameterChange>;
@@ -9,6 +7,6 @@ class ChangeSet {
 
   public function new(changes:Array<ParameterChange>, ?documentChanges:Array<DocumentChange>) {
     this.changes = changes;
-    this.documentChanges = documentChanges == null ? [] : documentChanges;
+    this.documentChanges = documentChanges ?? [];
   }
 }

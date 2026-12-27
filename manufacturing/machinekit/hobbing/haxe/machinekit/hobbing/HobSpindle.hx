@@ -98,14 +98,16 @@ class HobSpindle extends MachineAssembly {
 
   public function new(?motor:ServoMotor, ?arbor:HobArbor, clocking:Int = MOTOR_CLOCKING) {
     super();
-    this.motor = motor == null ? LeadshineServo.driven(MOTOR) : motor;
-    this.arbor = arbor == null ? new HobArbor() : arbor;
+    this.motor = motor ?? LeadshineServo.driven(MOTOR);
+    this.arbor = arbor ?? new HobArbor();
     var face = this.motor.rating, c = centres(), h = motorHeight(), front = pulleyFront(face.shaftLength);
     // The motor shaft must carry its pulley and the cartridge stub reach past it.
     if (front > -ENCODER_LENGTH - 1 || front - PULLEY_WIDTH < SHAFT_REAR || face.bodyDiameter > 80
       || face.shaftDiameter > 19
       || this.arbor.parameterNumber("outside") != 16
-      || this.arbor.parameterNumber("bore") != 0) throw "spindle reference seats do not fit installed parts";
+      || this.arbor.parameterNumber("bore") != 0) {
+      throw "spindle reference seats do not fit installed parts";
+    }
     encoder = new ShaftEncoder(ENCODER_COUNTS, true, false, ENCODER_DIAMETER, ENCODER_LENGTH, ENCODER_BORE);
     motorEncoder = new ShaftEncoder(this.motor.rating.encoderCounts, true);
     spindlePulley = new TimingPulley(HTD5M, SPINDLE_TEETH, 20, PULLEY_WIDTH);
@@ -190,9 +192,12 @@ class HobSpindle extends MachineAssembly {
     // envelope that hides the real recessed corners).
     var flange = this.motor.mounting();
     if (flange == null) flange = ServoMotor.assumedMounting(this.motor.rating.designation);
-    for (hole in flange.holes) if (Math.abs(Math.sqrt(hole.x * hole.x + hole.y * hole.y) - 45) > 1e-6
-      || Math.abs(Math.abs(hole.x) - Math.abs(hole.y)) > 1e-6)
-      throw "servo flange holes do not match the cradle pattern";
+    for (hole in flange.holes) {
+      if (Math.abs(Math.sqrt(hole.x * hole.x + hole.y * hole.y) - 45) > 1e-6
+        || Math.abs(Math.abs(hole.x) - Math.abs(hole.y)) > 1e-6) {
+        throw "servo flange holes do not match the cradle pattern";
+      }
+    }
     addEncoder("hob-angle", "B", "encoder");
     exposeConnector("mount", "housing", "mount");
     exposeConnector("gaugeLine", "arbor", "gaugeLine");

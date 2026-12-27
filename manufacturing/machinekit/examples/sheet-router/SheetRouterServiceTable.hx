@@ -5,17 +5,19 @@ import machinekit.component.ComponentValues;
 
 /** Same plenum envelope; bottom service ports offset from the supporting crossmembers. */
 class SheetRouterServiceTable extends machinekit.routing.VacuumTable {
-  public static inline var portOffsetY:Float = 120;
+  public static inline final portOffsetY:Float = 120;
   static var serviceRecipe:Null<machinekit.component.ComponentType>;
   public function new(values:ComponentValues) {
     super(values);
   }
   override public function componentType():Null<machinekit.component.ComponentType> {
-    if (serviceRecipe == null) serviceRecipe = new machinekit.component.ComponentType("sheet-router-service-table",
-      machinekit.routing.VacuumTable.recipeType().parameters(),
-      v -> new SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
-      .procured(_ -> Buy(null, null, null))
-      .requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []);
+    if (serviceRecipe == null) {
+      serviceRecipe = new machinekit.component.ComponentType("sheet-router-service-table",
+        machinekit.routing.VacuumTable.recipeType().parameters(),
+        v -> new SheetRouterServiceTable(v)).numbered(_ -> "SHEET-ROUTER-SERVICE-TABLE")
+        .procured(_ -> Buy(null, null, null))
+        .requiringInputs(["width", "length", "height", "columns", "rows", "zonePortDiameter"], [], []);
+    }
     return serviceRecipe;
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

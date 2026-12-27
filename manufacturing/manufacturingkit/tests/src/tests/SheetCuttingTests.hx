@@ -1,6 +1,5 @@
 package tests;
 
-import materialkit.MaterialDef;
 import materia.sheet.SheetCutExecution;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
@@ -12,6 +11,7 @@ import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
+import materialkit.MaterialDef;
 
 class SheetCuttingTests {
   static var assertions = 0;
@@ -38,46 +38,50 @@ class SheetCuttingTests {
   }
 
   static function planningWithoutPhysicalStock():Void {
-    var record = fixture();
+    final record = fixture();
     check(record.stockPieces.length == 0 && record.executions.length == 0,
       "planning fixture has no physical inventory or execution history");
-    var inventory = new SheetInventory(record, null);
-    var nominal = inventory.preview("plan-one");
+    final inventory = new SheetInventory(record, null);
+    final nominal = inventory.preview("plan-one");
     check(nominal.valid, "nominal stock dimensions validate without a physical sheet");
     near(nominal.sourceAreaMm2, 10000, "nominal preview uses stock-spec dimensions");
-    var plan = inventory.plan("plan-one"), stock = inventory.stockSpec(plan.stockSpecId);
-    var requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
-    var csv = SheetPlanExporter.csv(plan, stock, requirements, nominal);
-    var svg = SheetPlanExporter.svg(plan, stock, requirements, nominal);
+    final plan = inventory.plan("plan-one"), stock = inventory.stockSpec(plan.stockSpecId);
+    final requirements = [for (reference in plan.requirements) inventory.requirement(reference.id)];
+    final csv = SheetPlanExporter.csv(plan, stock, requirements, nominal);
+    final svg = SheetPlanExporter.svg(plan, stock, requirements, nominal);
     check(csv.contains("picking-part") && csv.contains(",,"),
       "nominal-stock cut list exports blanks without a source-piece ID");
     check(svg.contains("Stock 100 × 100 mm") && svg.contains("Planning drawing"),
       "nominal-stock SVG uses specification dimensions and planning label");
 
     inventory.registerSheet("measured-sheet", "small-sheet", 9, 9, 1.8, "cm");
-    var measured = inventory.preview("plan-one", "measured-sheet");
+    final measured = inventory.preview("plan-one", "measured-sheet");
     check(measured.valid, "the same plan validates against measured physical dimensions");
     near(measured.sourceAreaMm2, 8100, "physical preview switches to measured sheet dimensions");
     var nominalRight:Null<materia.sheet.SheetCutRegion> = null;
     var measuredRight:Null<materia.sheet.SheetCutRegion> = null;
-    for (region in nominal.regions) if (region.id == "right") nominalRight = region;
-    for (region in measured.regions) if (region.id == "right") measuredRight = region;
+    for (region in nominal.regions) {
+      if (region.id == "right") nominalRight = region;
+    }
+    for (region in measured.regions) {
+      if (region.id == "right") measuredRight = region;
+    }
     check(nominalRight != null && measuredRight != null,
       "nominal and measured validation expose the same remnant region identity");
-    var nominalRegion:materia.sheet.SheetCutRegion = nominalRight ?? throw new Exception("Missing nominal region");
-    var measuredRegion:materia.sheet.SheetCutRegion = measuredRight ?? throw new Exception("Missing measured region");
+    final nominalRegion:materia.sheet.SheetCutRegion = nominalRight ?? throw new Exception("Missing nominal region");
+    final measuredRegion:materia.sheet.SheetCutRegion = measuredRight ?? throw new Exception("Missing measured region");
     near(nominalRegion.widthMm, 58, "nominal remnant geometry follows the stock specification");
     near(measuredRegion.widthMm, 48, "measured remnant geometry follows the physical sheet");
   }
 
   static function codecUnitsAndAreaBalance():Void {
-    var record = fixture(), roundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
+    final record = fixture(), roundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(record));
     check(roundTrip.schemaVersion == 1 && roundTrip.plans.length == 2 && roundTrip.requirements.length == 2,
       "versioned project records roundtrip");
     near(SheetPlanValidator.millimetres(1, "in"), 25.4, "inch conversion uses shared project units");
     near(SheetPlanValidator.millimetres(10, "cm"), 100, "centimetres convert to millimetres");
-    var plan = record.plans[0], stock = record.stockSpecs[0], requirement = record.requirements[0];
-    var stockWithNull = {
+    final plan = record.plans[0], stock = record.stockSpecs[0], requirement = record.requirements[0];
+    final stockWithNull = {
       id: stock.id,
       revision: stock.revision,
       materialId: stock.materialId,
@@ -112,41 +116,43 @@ class SheetCuttingTests {
         directionConstraint: requirement.directionConstraint
       }),
       "requirement fingerprint uses CanonicalJson");
-    var result = SheetPlanValidator.validate(plan, stock, [requirement]);
+    final result = SheetPlanValidator.validate(plan, stock, [requirement]);
     check(result.valid, "hand-authored plan validates after unit conversion: " + result.messages.join("; "));
     near(result.sourceAreaMm2, 10000, "source sheet area is normalized to square millimetres");
     near(result.kerfLossAreaMm2, 240, "all ordered cuts account for 2 mm kerf");
     near(result.marginWasteAreaMm2, 1900, "edge margins are recorded as discarded area");
     near(result.areaBalanceErrorMm2, 0, "parts, remnants, kerf and edge waste balance");
     var right:Null<materia.sheet.SheetCutRegion> = null;
-    for (region in result.regions) if (region.id == "right") right = region;
+    for (region in result.regions) {
+      if (region.id == "right") right = region;
+    }
     check(right != null, "selected stock tail is an explicit reusable remnant");
-    var retainedRight:materia.sheet.SheetCutRegion = right ?? throw new Exception("Missing retained right");
+    final retainedRight:materia.sheet.SheetCutRegion = right ?? throw new Exception("Missing retained right");
     check(retainedRight.retained, "selected stock tail is an explicit reusable remnant");
     near(retainedRight.widthMm, 58, "first remnant width includes kerf geometry");
     near(retainedRight.heightMm, 90, "first remnant height follows the cut tree");
-    var csv = SheetPlanExporter.csv(plan, stock, [requirement], result);
-    var svg = SheetPlanExporter.svg(plan, stock, [requirement], result);
+    final csv = SheetPlanExporter.csv(plan, stock, [requirement], result);
+    final svg = SheetPlanExporter.svg(plan, stock, [requirement], result);
     check(csv.contains("picking-part") && csv.contains("cut"),
       "cut-list export includes part and cut identities");
     check(svg.contains("30 × 20 mm") && svg.contains("not a machine toolpath"),
       "SVG labels dimensions and its planning-drawing status");
 
-    var inchRecord = fixture();
+    final inchRecord = fixture();
     inchRecord.stockSpecs[0] = withStock(inchRecord.stockSpecs[0], null, "m", 0.1, 0.1, 0.018);
     inchRecord.plans[0] = withPlan(inchRecord.plans[0], SheetPlanValidator.stockFingerprint(inchRecord.stockSpecs[0]));
-    var inchResult = SheetPlanValidator.validate(inchRecord.plans[0],
+    final inchResult = SheetPlanValidator.validate(inchRecord.plans[0],
       inchRecord.stockSpecs[0],
       [inchRecord.requirements[0]]);
     check(inchResult.valid, "stock specifications may use a different supported unit");
 
-    var customBase = fixture();
+    final customBase = fixture();
     customBase.stockSpecs[0] = withStock(customBase.stockSpecs[0], "shop-plywood");
     customBase.requirements[0] = withRequirement(customBase.requirements[0], "shop-plywood");
     customBase.plans[0] = withPlan(customBase.plans[0],
       SheetPlanValidator.stockFingerprint(customBase.stockSpecs[0]),
       SheetPlanValidator.captureRequirements([customBase.requirements[0]]));
-    var customRecord:SheetProjectRecord = {
+    final customRecord:SheetProjectRecord = {
       schemaVersion: customBase.schemaVersion,
       stockSpecs: customBase.stockSpecs,
       requirements: customBase.requirements,
@@ -160,10 +166,10 @@ class SheetCuttingTests {
         physical: {density: 650, spec: "custom shop plywood", friction: 0.45}
       }]
     };
-    var customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
-    var customMaterials:Array<MaterialDef> = customRoundTrip.customMaterials
+    final customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
+    final customMaterials:Array<MaterialDef> = customRoundTrip.customMaterials
       ?? throw new Exception("Missing custom materials");
-    var customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
+    final customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
       customRoundTrip.stockSpecs[0],
       [customRoundTrip.requirements[0]],
       null,
@@ -173,7 +179,7 @@ class SheetCuttingTests {
   }
 
   static function invalidPlansAndStaleness():Void {
-    var record = fixture();
+    final record = fixture();
     var bad = clone(record);
     bad.requirements[0] = withRequirement(bad.requirements[0], "aluminium");
     bad.plans[0] = withPlan(bad.plans[0], null, SheetPlanValidator.captureRequirements([bad.requirements[0]]));
@@ -192,8 +198,8 @@ class SheetCuttingTests {
     check(!result.valid && contains(result.messages, "outside the usable"), "parts cannot cross the stock boundary");
 
     bad = clone(record);
-    var original = bad.plans[0].placements[0];
-    var duplicate:SheetPartPlacement = {
+    final original = bad.plans[0].placements[0];
+    final duplicate:SheetPartPlacement = {
       id: "overlap-copy",
       requirementId: original.requirementId,
       x: original.x,
@@ -228,9 +234,9 @@ class SheetCuttingTests {
   }
 
   static function requirementRevisionOwnership():Void {
-    var inventory = new SheetInventory(fixture(), null);
-    var requirement = inventory.requirement("req-a");
-    var partRevision = requirement.partRevision, revision = requirement.revision;
+    final inventory = new SheetInventory(fixture(), null);
+    final requirement = inventory.requirement("req-a");
+    final partRevision = requirement.partRevision, revision = requirement.revision;
     inventory.editRequirement("req-a", item -> {
       id: item.id,
       revision: item.revision,
@@ -253,45 +259,45 @@ class SheetCuttingTests {
       shape: item.shape,
       allowedAngles: item.allowedAngles
     });
-    var edited = inventory.requirement("req-a");
+    final edited = inventory.requirement("req-a");
     check(edited.revision == revision + 1, "editing a blank requirement advances the requirement revision");
     check(edited.partRevision == partRevision,
       "editing a blank requirement preserves the referenced CAD part revision");
-    var result = inventory.preview("plan-one");
+    final result = inventory.preview("plan-one");
     check(!result.valid && contains(result.messages, "stale"),
       "requirement edits still invalidate plans based on the previous requirement revision");
   }
 
   static function inventoryAtomicityAndRemnantReuse():Void {
-    var path = "/tmp/materia-sheet-cut-" + std.process.Environment.id() + ".json";
+    final path = "/tmp/materia-sheet-cut-" + std.process.Environment.id() + ".json";
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
     try {
-      var inventory = new SheetInventory(fixture(), path);
+      final inventory = new SheetInventory(fixture(), path);
       inventory.registerSheet("sheet-a", "small-sheet");
       inventory.allocate("sheet-a", "plan-one");
-      var savedBeforePreview = SheetProjectCodec.encode(inventory.record);
-      var preview = inventory.preview("plan-one", "sheet-a");
+      final savedBeforePreview = SheetProjectCodec.encode(inventory.record);
+      final preview = inventory.preview("plan-one", "sheet-a");
       check(preview.valid && SheetProjectCodec.encode(inventory.record) == savedBeforePreview,
         "preview validates without changing inventory");
-      var unchanged = SheetProjectCodec.encode(inventory.record);
+      final unchanged = SheetProjectCodec.encode(inventory.record);
       expectThrow(() -> inventory.execute("plan-one", "sheet-a", "exec-1", false), "confirmation");
       check(SheetProjectCodec.encode(inventory.record) == unchanged, "unconfirmed cutting leaves inventory unchanged");
-      var first:SheetCutExecution = inventory.execute("plan-one", "sheet-a", "exec-1", true);
+      final first:SheetCutExecution = inventory.execute("plan-one", "sheet-a", "exec-1", true);
       check(first.blanks.length == 1 && first.remnantPieceIds.length == 2,
         "confirmed cut records one blank and two physical remnants");
       check(inventory.piece("sheet-a").state == "consumed", "source sheet is consumed on success");
       var reopened = SheetInventory.open(path);
       check(reopened.record.executions.length == 1 && reopened.piece("sheet-a").state == "consumed",
         "input and outputs persist together");
-      var replay = reopened.execute("plan-one", "sheet-a", "exec-1", true);
+      final replay = reopened.execute("plan-one", "sheet-a", "exec-1", true);
       check(replay.id == "exec-1" && reopened.record.executions.length == 1, "repeating an execution ID is idempotent");
       expectThrow(() -> reopened.execute("plan-two", "sheet-a", "exec-1", true), "already used");
 
-      var remnantId = "exec-1/remnant/right";
+      final remnantId = "exec-1/remnant/right";
       reopened.allocate(remnantId, "plan-two");
-      var secondPreview = reopened.preview("plan-two", remnantId);
+      final secondPreview = reopened.preview("plan-two", remnantId);
       check(secondPreview.valid, "recorded remnant fits a second plan");
-      var second = reopened.execute("plan-two", remnantId, "exec-2", true);
+      final second = reopened.execute("plan-two", remnantId, "exec-2", true);
       check(second.blanks.length == 1 && reopened.piece(remnantId).state == "consumed",
         "remnant can be allocated and consumed by a second plan");
       reopened = SheetInventory.open(path);
@@ -307,7 +313,7 @@ class SheetCuttingTests {
     }
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
 
-    var changed = new SheetInventory(fixture(), null);
+    final changed = new SheetInventory(fixture(), null);
     changed.registerSheet("sheet-changed", "small-sheet");
     changed.allocate("sheet-changed", "plan-one");
     changed.record.stockPieces[0] = withPiece(changed.record.stockPieces[0], 9);
@@ -316,7 +322,7 @@ class SheetCuttingTests {
     check(changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
       "a changed allocated source is rejected without creating outputs");
 
-    var moved = new SheetInventory(fixture(), null);
+    final moved = new SheetInventory(fixture(), null);
     moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
     moved.allocate("sheet-moved", "plan-one");
     moved.record.stockPieces[0] = withPiece(moved.record.stockPieces[0], null, "rack-b");
@@ -325,20 +331,20 @@ class SheetCuttingTests {
     check(moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
       "moving stock after allocation also rejects execution atomically");
 
-    var invalid = new SheetInventory(fixture(), null);
+    final invalid = new SheetInventory(fixture(), null);
     invalid.registerSheet("sheet-invalid", "small-sheet");
     invalid.allocate("sheet-invalid", "plan-one");
     invalid.plan("plan-one").placements[0] = withPlacement(invalid.plan("plan-one").placements[0], -1);
-    var before = SheetProjectCodec.encode(invalid.record);
+    final before = SheetProjectCodec.encode(invalid.record);
     expectThrow(() -> invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
     check(SheetProjectCodec.encode(invalid.record) == before,
       "failed validation leaves the complete inventory record unchanged");
   }
 
   static function undoAndCutReversal():Void {
-    var path = "/tmp/materia-sheet-undo-" + std.process.Environment.id() + ".json";
-    var inventory = new SheetInventory(fixture(), path);
-    var kerf = inventory.plan("plan-one").kerf;
+    final path = "/tmp/materia-sheet-undo-" + std.process.Environment.id() + ".json";
+    final inventory = new SheetInventory(fixture(), path);
+    final kerf = inventory.plan("plan-one").kerf;
     function saved():SheetInventory return SheetInventory.open(path);
     try {
       check(inventory.undoLabel() == null && inventory.redoLabel() == null, "a new inventory has nothing to undo");
@@ -379,14 +385,14 @@ class SheetCuttingTests {
 
       expectThrow(() -> inventory.revertLastExecution(), "No cut");
       inventory.allocate("sheet-a", "plan-one");
-      var allocated = SheetProjectCodec.encode(inventory.record);
-      var cut = inventory.execute("plan-one", "sheet-a", "cut-1", true);
+      final allocated = SheetProjectCodec.encode(inventory.record);
+      final cut = inventory.execute("plan-one", "sheet-a", "cut-1", true);
       inventory.undo();
       check(SheetProjectCodec.encode(inventory.record) == allocated, "undo takes back a recorded cut");
       inventory.redo();
 
       // Reverting works from the file alone, after the undo steps are gone.
-      var reopened = saved();
+      final reopened = saved();
       reopened.allocate(cut.remnantPieceIds[0], "plan-two");
       expectThrow(() -> reopened.revertLastExecution(), "already allocated");
       reopened.cancelAllocation(cut.remnantPieceIds[0], "plan-two");
@@ -407,7 +413,7 @@ class SheetCuttingTests {
     [record.requirements[0]]);
 
   static function fixture():SheetProjectRecord {
-    var stock:SheetStockSpec = {
+    final stock:SheetStockSpec = {
       id: "small-sheet",
       revision: 1,
       materialId: "plywood-birch",
@@ -416,7 +422,7 @@ class SheetCuttingTests {
       height: 10,
       thickness: 1.8
     };
-    var first:SheetPartRequirement = {
+    final first:SheetPartRequirement = {
       id: "req-a",
       revision: 1,
       partId: "picking-part",
@@ -436,7 +442,7 @@ class SheetCuttingTests {
       allowedRotations: [0, 90],
       directionConstraint: "free"
     };
-    var second:SheetPartRequirement = {
+    final second:SheetPartRequirement = {
       id: "req-b",
       revision: 1,
       partId: "remnant-part",
@@ -456,7 +462,7 @@ class SheetCuttingTests {
       allowedRotations: [0],
       directionConstraint: "free"
     };
-    var firstPlan:SheetCutPlan = {
+    final firstPlan:SheetCutPlan = {
       schemaVersion: 1,
       id: "plan-one",
       revision: 1,
@@ -491,7 +497,7 @@ class SheetCuttingTests {
       ],
       retainedRegionIds: ["drop-a", "right"]
     };
-    var secondPlan:SheetCutPlan = {
+    final secondPlan:SheetCutPlan = {
       schemaVersion: 1,
       id: "plan-two",
       revision: 1,
@@ -546,11 +552,11 @@ class SheetCuttingTests {
       ?thickness:Float):SheetStockSpec return {
         id: s.id,
         revision: s.revision,
-        materialId: materialId != null ? materialId : s.materialId,
-        lengthUnit: lengthUnit != null ? lengthUnit : s.lengthUnit,
-        width: width != null ? width : s.width,
-        height: height != null ? height : s.height,
-        thickness: thickness != null ? thickness : s.thickness,
+        materialId: materialId ?? s.materialId,
+        lengthUnit: lengthUnit ?? s.lengthUnit,
+        width: width ?? s.width,
+        height: height ?? s.height,
+        thickness: thickness ?? s.thickness,
         supplier: s.supplier,
         supplierCode: s.supplierCode
       };
@@ -561,18 +567,18 @@ class SheetCuttingTests {
         partId: r.partId,
         partRevision: r.partRevision,
         quantity: r.quantity,
-        materialId: materialId != null ? materialId : r.materialId,
+        materialId: materialId ?? r.materialId,
         lengthUnit: r.lengthUnit,
         thickness: r.thickness,
         thicknessToleranceMinus: r.thicknessToleranceMinus,
         thicknessTolerancePlus: r.thicknessTolerancePlus,
-        blankWidth: blankWidth != null ? blankWidth : r.blankWidth,
+        blankWidth: blankWidth ?? r.blankWidth,
         blankHeight: r.blankHeight,
         widthToleranceMinus: r.widthToleranceMinus,
         widthTolerancePlus: r.widthTolerancePlus,
         heightToleranceMinus: r.heightToleranceMinus,
         heightTolerancePlus: r.heightTolerancePlus,
-        allowedRotations: allowedRotations != null ? allowedRotations : r.allowedRotations,
+        allowedRotations: allowedRotations ?? r.allowedRotations,
         directionConstraint: r.directionConstraint,
         shape: r.shape,
         allowedAngles: r.allowedAngles
@@ -584,11 +590,11 @@ class SheetCuttingTests {
         revision: p.revision,
         stockSpecId: p.stockSpecId,
         stockSpecRevision: p.stockSpecRevision,
-        stockSpecFingerprint: stockSpecFingerprint != null ? stockSpecFingerprint : p.stockSpecFingerprint,
+        stockSpecFingerprint: stockSpecFingerprint ?? p.stockSpecFingerprint,
         lengthUnit: p.lengthUnit,
         kerf: p.kerf,
         edgeMargin: p.edgeMargin,
-        requirements: requirements != null ? requirements : p.requirements,
+        requirements: requirements ?? p.requirements,
         placements: p.placements,
         cuts: p.cuts,
         retainedRegionIds: p.retainedRegionIds,
@@ -602,11 +608,11 @@ class SheetCuttingTests {
   static function withPlacement(p:SheetPartPlacement, ?x:Float, ?rotation:Int):SheetPartPlacement return {
     id: p.id,
     requirementId: p.requirementId,
-    x: x != null ? x : p.x,
+    x: x ?? p.x,
     y: p.y,
     width: p.width,
     height: p.height,
-    rotation: rotation != null ? rotation : p.rotation,
+    rotation: rotation ?? p.rotation,
     regionId: p.regionId
   };
   static function withCutRegion(c:materia.sheet.SheetCut, regionId:String):materia.sheet.SheetCut return {
@@ -623,12 +629,12 @@ class SheetCuttingTests {
         stockSpecId: p.stockSpecId,
         materialId: p.materialId,
         lengthUnit: p.lengthUnit,
-        width: width != null ? width : p.width,
+        width: width ?? p.width,
         height: p.height,
         thickness: p.thickness,
         state: p.state,
         batch: p.batch,
-        location: location != null ? location : p.location,
+        location: location ?? p.location,
         parentPieceId: p.parentPieceId,
         sourceExecutionId: p.sourceExecutionId,
         allocationPlanId: p.allocationPlanId,
@@ -642,10 +648,12 @@ class SheetCuttingTests {
   static function near(value:Float, expected:Float, message:String):Void check(Math.abs(value - expected) < 0.00001,
     '$message (expected $expected, got $value)');
   static function contains(items:Array<String>, needle:String):Bool {
-    for (item in items) if (item.contains(needle)) return true;
+    for (item in items) {
+      if (item.contains(needle)) return true;
+    }
     return false;
   }
-  static function expectThrow(action:Void->Void, text:String):Void {
+  static function expectThrow(action:() -> Void, text:String):Void {
     var thrown = false;
     try {
       action();

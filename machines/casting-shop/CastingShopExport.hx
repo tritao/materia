@@ -19,12 +19,16 @@ class CastingShopExport {
     if (!path.contains("/build/tooling/")) throw "Generated package directory must be below build/tooling";
     if (!std.fs.Files.metadata(path).isOk()) return;
     for (name in [for (_e in FileAccess.list(path)) _e.name]) {
-      var file = path + "/" + name;
+      final file = path + "/" + name;
       if ((switch std.fs.Files.metadata(file) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) removeGenerated(file);
-      else FileAccess.delete(file);
+      })) {
+        removeGenerated(file);
+      }
+      else {
+        FileAccess.delete(file);
+      }
     }
     FileAccess.delete(path);
   }
@@ -34,9 +38,9 @@ class CastingShopExport {
 
   static function processSpec(recipe:materia.tooling.ToolingRecipe,
       id:String):materia.tooling.process.CastingProcessSpec {
-    var args = std.process.Environment.arguments(), index = args.indexOf("--process-spec");
+    final args = std.process.Environment.arguments(), index = args.indexOf("--process-spec");
     if (index < 0) {
-      var result = CastingShopRecipe.process(recipe, id);
+      final result = CastingShopRecipe.process(recipe, id);
       return {
         id: id,
         revision: result.revision,
@@ -50,14 +54,15 @@ class CastingShopExport {
       };
     }
     if (index + 1 >= args.length || args[index + 1].startsWith("--")
-      || args.lastIndexOf("--process-spec") != index) throw "Expected one --process-spec JSON path";
-    var path = args[index + 1];
-    var text = FileAccess.readText(path);
+      || args.lastIndexOf("--process-spec") != index) {
+      throw "Expected one --process-spec JSON path";
+    }
+    final path = args[index + 1];
+    final text = FileAccess.readText(path);
     if (std.bytes.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
     return materia.tooling.process.CastingProcessSpec.ProcessSpecs
       .fromRecord(cadkit.parametric.DocumentCodec.parseJsonValue(text));
   }
-
 
   public static function write(document:materia.tooling.ToolingDocument,
       options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions,
@@ -65,34 +70,36 @@ class CastingShopExport {
       stem:String,
       processId:String,
       root:String,
-      ?extraChecks:materia.tooling.casting.CastingMoldPlan->machinekit.tooling.CastingMoldCad
-    .CastingMoldReview->Void,
-      ?sourceReview:materia.tooling.casting.CastingMoldPlan->Array<ToolingValidation>):Void {
-    var recordsOnly = std.process.Environment.arguments().indexOf("--records-only") >= 0;
-    var name = stem + "-fabrication" + (recordsOnly ? "-records" : "");
-    var destination = root + "/build/tooling/" + name, dir = destination + "-stage";
+      ?extraChecks:(materia.tooling.casting.CastingMoldPlan,
+    machinekit.tooling.CastingMoldCad.CastingMoldReview) -> Void,
+      ?sourceReview:(materia.tooling.casting.CastingMoldPlan) -> Array<ToolingValidation>):Void {
+    final recordsOnly = std.process.Environment.arguments().contains("--records-only");
+    final name = stem + "-fabrication" + (recordsOnly ? "-records" : "");
+    final destination = root + "/build/tooling/" + name, dir = destination + "-stage";
     removeGenerated(dir);
     machinekit.tooling.ToolingFiles.directory(dir);
-    var p = machinekit.tooling.CastingMoldCad.plan(document, options);
-    var process = processSpec(p.document.recipe, processId);
-    var fabricationSpec = CastingShopRecipe.fabrication();
-    var processReport = materia.tooling.process.CastingProcessAnalysis.analyze(p,
+    final p = CastingMoldCad.plan(document, options);
+    final process = processSpec(p.document.recipe, processId);
+    final fabricationSpec = CastingShopRecipe.fabrication();
+    final processReport = materia.tooling.process.CastingProcessAnalysis.analyze(p,
       process,
       fabricationSpec.gravityMps2,
       fabricationSpec,
       machinekit.tooling.CastingFillAnalysis.fromPlan,
       machinekit.tooling.CastingWallReview.fromPlan);
-    var f = ToolingFabrication.plan(p, fabricationSpec, processReport);
+    final f = ToolingFabrication.plan(p, fabricationSpec, processReport);
     if (process.recipeFingerprint
-      != ToolingCodec.recipeFingerprint(p.document.recipe)) throw "Stale process recipe fingerprint";
+      != ToolingCodec.recipeFingerprint(p.document.recipe)) {
+      throw "Stale process recipe fingerprint";
+    }
     var checks:Array<ToolingValidation> = recordsOnly ? CastingMoldCad.corePanelFit(p) : [];
     var geometricReview:Null<machinekit.tooling.CastingMoldCad.CastingMoldReview> = null;
     if (!recordsOnly) {
-      var review = CastingMoldCad.review(p);
+      final review = CastingMoldCad.review(p);
       geometricReview = review;
       checks = checks.concat(review.validation.filter(record -> record.rule.startsWith("tooling.cad.core-panel-fit.")));
       if (review.fingerprint != f.sourceFingerprint) throw "Stale geometric review";
-      if (std.process.Environment.arguments().indexOf("--checks") >= 0 && extraChecks != null) extraChecks(p, review);
+      if (std.process.Environment.arguments().contains("--checks") && extraChecks != null) extraChecks(p, review);
       CastingMoldExport.write(p, dir, review);
       machinekit.tooling.MoldPlayback.write(p, review, dir);
       checks.push(ToolingLoads.check("fabrication.geometry-and-sequence",
@@ -107,60 +114,66 @@ class CastingShopExport {
         "Records-only export did not run CAD/sequence validation.",
         []));
     }
-    var panels = ToolingFabricationExport.panels(p, f), settings = CastingShopRecipe.cam(panels);
-    var formerShop = machinekit.tooling.FormerShopExport.build(p);
-    for (former in formerShop.formers) for (board in former.boards) {
-      var machining = board.machining;
-      if (machining == null) continue;
-      try {
-        for (setup in camkit.CamToolingFormers.build(machining, settings)) {
-          var file = setup.id + ".ngc";
-          var plane = settings.spoilboardPlane;
-          if (plane == null) throw "Former CAM has no declared spoilboard plane";
-          var code = CncWriter.write(setup.program,
-            new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
-            settings.travelSpace == MachineCoordinates ? settings.travel : null);
-          if (std.fs.Files.writeAtomicText(dir + "/" + file,
-            "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
-            + "(G54 uses the declared fixed work datum; spoilboard Z " + (plane
-            * 1000) + " mm; stock top Z " + ((plane + board.stock.measuredThickness * 0.001) * 1000)
-            + " mm)\n" + code) is Err(e)) {
-            throw 'Cannot write former program "$file": $e';
+    final panels = ToolingFabricationExport.panels(p, f), settings = CastingShopRecipe.cam(panels);
+    final formerShop = machinekit.tooling.FormerShopExport.build(p);
+    for (former in formerShop.formers) {
+      for (board in former.boards) {
+        final machining = board.machining;
+        if (machining == null) continue;
+        try {
+          for (setup in camkit.CamToolingFormers.build(machining, settings)) {
+            final file = setup.id + ".ngc";
+            final plane = settings.spoilboardPlane;
+            if (plane == null) throw "Former CAM has no declared spoilboard plane";
+            final code = CncWriter.write(setup.program,
+              new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
+              settings.travelSpace == MachineCoordinates ? settings.travel : null);
+            if (std.fs.Files.writeAtomicText(dir + "/" + file,
+              "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
+              + "(G54 uses the declared fixed work datum; spoilboard Z " + (plane
+              * 1000) + " mm; stock top Z " + ((plane + board.stock.measuredThickness * 0.001) * 1000)
+              + " mm)\n" + code) is Err(e)) {
+              throw 'Cannot write former program "$file": $e';
+            }
+            board.programs.push(file);
           }
-          board.programs.push(file);
+        } catch (error:Exception) {
+          final message = "Former " + board.id + " CAM rejected: " + '$error';
+          board.reasons.push(message);
+          final rule = "fabrication.former-machining." + former.id;
+          var vIdx = -1;
+          for (i in 0...formerShop.validation.length) {
+            if (formerShop.validation[i].rule == rule) {
+              vIdx = i;
+              break;
+            }
+          }
+          final validation = formerShop.validation[vIdx];
+          final ids = validation.affectedIds.copy();
+          if (!ids.contains(board.id)) ids.push(board.id);
+          formerShop.validation[vIdx] = {
+            rule: validation.rule,
+            affectedIds: ids,
+            status: Fail,
+            severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
+            message: validation.status == Fail ? validation.message + "; " + message : message,
+            evidence: validation.evidence
+          };
         }
-      } catch (error:Exception) {
-        var message = "Former " + board.id + " CAM rejected: " + '$error';
-        board.reasons.push(message);
-        var rule = "fabrication.former-machining." + former.id;
-        var vIdx = -1;
-        for (i in 0...formerShop.validation.length) if (formerShop.validation[i].rule == rule) {
-          vIdx = i;
-          break;
-        }
-        var validation = formerShop.validation[vIdx];
-        var ids = validation.affectedIds.copy();
-        if (ids.indexOf(board.id) < 0) ids.push(board.id);
-        formerShop.validation[vIdx] = {
-          rule: validation.rule,
-          affectedIds: ids,
-          status: Fail,
-          severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
-          message: validation.status == Fail ? validation.message + "; " + message : message,
-          evidence: validation.evidence
-        };
       }
     }
     for (former in formerShop.formers) {
-      var rule = "fabrication.former-machining." + former.id;
+      final rule = "fabrication.former-machining." + former.id;
       var vIdx = -1;
-      for (i in 0...formerShop.validation.length) if (formerShop.validation[i].rule == rule) {
-        vIdx = i;
-        break;
+      for (i in 0...formerShop.validation.length) {
+        if (formerShop.validation[i].rule == rule) {
+          vIdx = i;
+          break;
+        }
       }
-      var validation = formerShop.validation[vIdx];
+      final validation = formerShop.validation[vIdx];
       if (validation.status == Pending
-        && former.boards.length > 0 && former.boards.filter(board -> board.programs.length == 0).length == 0) {
+        && former.boards.length > 0 && !former.boards.any(board -> board.programs.length == 0)) {
         formerShop.validation[vIdx] = {
           rule: validation.rule,
           affectedIds: validation.affectedIds,
@@ -173,7 +186,9 @@ class CastingShopExport {
     }
     checks = checks.concat(ToolingFabricationExport.write(p, f, dir, formerShop));
     if (Math.abs(settings.blankMargin * 1000 - f.spec.blankMarginMm)
-      > 1e-7) throw "CAM margin differs from blank requirements";
+      > 1e-7) {
+      throw "CAM margin differs from blank requirements";
+    }
     data(dir,
       "cam-settings.json", {
         lengthUnit: "m",
@@ -214,31 +229,33 @@ class CastingShopExport {
         workOrigin: settings.workOrigin,
         workholdingReference: settings.workholdingReference
       });
-    var programs:Array<Any> = [];
+    final programs:Array<Any> = [];
     for (panel in panels) {
       try {
-        var setups = CamToolingPanels.build(panel, settings);
-        if (std.process.Environment.arguments().indexOf("--checks") >= 0) {
-          var actual = [for (setup in setups) for (id in setup.operationIds) id];
-          var expected = [for (operation in panel.operations) operation.id];
-          var ordered = actual.copy();
+        final setups = CamToolingPanels.build(panel, settings);
+        if (std.process.Environment.arguments().contains("--checks")) {
+          final actual = [for (setup in setups) for (id in setup.operationIds) id];
+          final expected = [for (operation in panel.operations) operation.id];
+          final ordered = actual.copy();
           std.Comparison.sort(actual);
           std.Comparison.sort(expected);
           if (ToolingCodec.canonical(actual)
-            != ToolingCodec.canonical(expected))
+            != ToolingCodec.canonical(expected)) {
             throw "Panel CAM must preserve every source operation exactly once";
-          var outside = panel.operations.filter(operation -> operation.kind == OutsideProfile);
+          }
+          final outside = panel.operations.filter(operation -> operation.kind == OutsideProfile);
           if (outside.length != 1
-            || ordered[ordered.length - 1] != outside[0].id)
+            || ordered[ordered.length - 1] != outside[0].id) {
             throw "Panel outside profile must be the final operation";
+          }
         }
-        var pending = [for (setup in setups) for (reason in setup.readinessPending) reason];
+        final pending = [for (setup in setups) for (reason in setup.readinessPending) reason];
         for (setup in setups) {
-          var programName = setup.id + ".ngc",
+          final programName = setup.id + ".ngc",
             code = CncWriter.write(setup.program,
               new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
-          if (std.process.Environment.arguments().indexOf("--checks") >= 0 && settings.singleToolPrograms) {
+          if (std.process.Environment.arguments().contains("--checks") && settings.singleToolPrograms) {
             if (!code.contains("touch off Z with this tool; no length offset") || code.contains("G43"))
               throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
@@ -308,7 +325,9 @@ class CastingShopExport {
     removeGenerated(destination);
     FileAccess.rename(dir, destination);
     var formerProgramCount = 0;
-    for (former in formerShop.formers) for (board in former.boards) formerProgramCount += board.programs.length;
+    for (former in formerShop.formers) {
+      for (board in former.boards) formerProgramCount += board.programs.length;
+    }
     println("Fabrication review package: "
       + destination + "; " + (programs.length + formerProgramCount) + " review programs (" + programs.length
       + " panel, " + formerProgramCount + " former); readiness remains separately reported in manifest.json");

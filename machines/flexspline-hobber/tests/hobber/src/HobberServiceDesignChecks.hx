@@ -11,30 +11,34 @@ import materia.assembly.AssemblyFrames as F;
  * sweep. The nut may reverse, but the existing carriage interface must stay. */
 class HobberServiceDesignChecks {
   public static function run(machine:FlexsplineHobber):Array<String> {
-    var drive = HobberDrives.x(HobberSkeleton.reference()),
+    final drive = HobberDrives.x(HobberSkeleton.reference()),
       nut = new BallNut(),
       block = HobberDrives.nutBlock(drive, nut),
       at = HobberDrives.poses(drive).get("nut");
     if (at == null) throw "Missing X nut pose";
-    var direction = F.transformVector(at, 0, 0, 1), flange = F.transformPoint(at, 0, 0, nut.bodyLength);
-    var b = hobber.HobberChipCover.nutBounds(HobberSkeleton.reference()),
+    final direction = F.transformVector(at, 0, 0, 1), flange = F.transformPoint(at, 0, 0, nut.bodyLength);
+    final b = hobber.HobberChipCover.nutBounds(HobberSkeleton.reference()),
       expected = HobberSkeleton.reference().nutBlockFront;
     if (direction.x < 0.9999
-      || Math.abs(flange.x - b.maxX) > 1e-7) throw "X nut flange is not on the motor-side block face";
+      || Math.abs(flange.x - b.maxX) > 1e-7) {
+      throw "X nut flange is not on the motor-side block face";
+    }
     if (Math.abs(b.minX - expected) > 1e-7
-      || Math.abs(b.maxX - expected - block.thickness) > 1e-7) throw "X nut reversal displaced the carriage interface";
-    var poses = machine.solvedPoses(),
-      back = F.inverse(hobber.HobberSkeleton.reference().workFrame()),
+      || Math.abs(b.maxX - expected - block.thickness) > 1e-7) {
+      throw "X nut reversal displaced the carriage interface";
+    }
+    final poses = machine.solvedPoses(),
+      back = F.inverse(HobberSkeleton.reference().workFrame()),
       members = machine.components();
-    var screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
+    final screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
     var initial = machine.travel.filter(t -> t.id == "X")[0].initial, reserve = 1e9, barrel = 1e9;
     for (x in [HobberSkeleton.reference().xMin - 5, HobberSkeleton.reference().xRetract + 5]) {
-      var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - initial, 0, 0);
-      var xScrewPose = poses.get("Xscrew"), xNutPose = poses.get("Xnut");
+      final delta = F.transformVector(HobberSkeleton.reference().workFrame(), x - initial, 0, 0);
+      final xScrewPose = poses.get("Xscrew"), xNutPose = poses.get("Xnut");
       if (xScrewPose == null || xNutPose == null) throw "Missing X drive pose";
-      var p = F.compose(F.inverse(xScrewPose),
+      final p = F.compose(F.inverse(xScrewPose),
         F.compose(F.translation(delta.x, delta.y, delta.z), xNutPose));
-      var a = F.transformPoint(p, 0, 0, 0).z,
+      final a = F.transformPoint(p, 0, 0, 0).z,
         c = F.transformPoint(p, 0, 0, nut.bodyLength).z,
         d = F.transformPoint(p, 0, 0, nut.bodyLength + nut.flangeThickness).z;
       barrel = Math.min(barrel,
@@ -43,41 +47,57 @@ class HobberServiceDesignChecks {
         Math.min(Math.min(a, d) - screw.fixedEnd, screw.totalLength - screw.floatingEnd - Math.max(a, d)));
     }
     if (reserve < 10) throw "X nut loses its 10 mm race reserve at overtravel";
-    var derivation = machine.derivedFasteners();
+    final derivation = machine.derivedFasteners();
     if (derivation == null) throw "missing joint-derived X flange fasteners";
     var cache = new PosedParts(), count = 0, reach = 0.0;
-    for (j in derivation.joints) if (j.clampedMember == "Xnut"
-      && j.receivingMember == "XnutBlock") for (v in j.volumes) if (v.access) for (h in j.worldHoles) {
-      var p = F.transformPoint(back, h.x, h.y, h.z),
-        start = p.x - v.to,
-        length = HobberSkeleton.reference().xNominal().bedRear + 5 - start;
-      var tool = machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(start, p.y, p.z),
-        Vector.X(), v.diameter / 2, 0, length)),
-        box = PosedParts.boxOf(tool);
-      for (m in members) if (["Xmotor", "Xmotor-shaft", "Xfixed", "XfloatingRing"].indexOf(m.id) < 0) {
-        var memberPose = poses.get(m.id);
-        if (memberPose == null) throw "Missing pose for " + m.id;
-        var pose = F.compose(back, memberPose), other = cache.box(m.component, pose);
-        if (PosedParts.apart(box, other, 0)) continue;
-        var part = cache.posed(m.component, pose);
-        var volume = part.intersectionVolume(tool);
-        part.close();
-        if (volume > 1e-3) throw 'X flange long driver meets ${m.id}: $volume mm3';
+    for (j in derivation.joints) {
+      if (j.clampedMember == "Xnut"
+        && j.receivingMember == "XnutBlock") {
+        for (v in j.volumes) {
+          if (v.access) {
+            for (h in j.worldHoles) {
+              final p = F.transformPoint(back, h.x, h.y, h.z),
+                start = p.x - v.to,
+                length = HobberSkeleton.reference().xNominal().bedRear + 5 - start;
+              final tool =
+                machinekit.component.PartRecordings.evaluate(doc -> doc.cylinderAlong(new Vector(start, p.y, p.z),
+                Vector.X(), v.diameter / 2, 0, length)),
+                box = PosedParts.boxOf(tool);
+              for (m in members) {
+                if ((switch m.id {
+                  case "Xmotor" | "Xmotor-shaft" | "Xfixed" | "XfloatingRing": false;
+                  default: true;
+                })) {
+                  final memberPose = poses.get(m.id);
+                  if (memberPose == null) throw "Missing pose for " + m.id;
+                  final pose = F.compose(back, memberPose), other = cache.box(m.component, pose);
+                  if (PosedParts.apart(box, other, 0)) continue;
+                  final part = cache.posed(m.component, pose);
+                  final volume = part.intersectionVolume(tool);
+                  part.close();
+                  if (volume > 1e-3) throw 'X flange long driver meets ${m.id}: $volume mm3';
+                }
+              }
+              reach = Math.max(reach, length);
+              tool.close();
+              count++;
+            }
+          }
+        }
       }
-      reach = Math.max(reach, length);
-      tool.close();
-      count++;
     }
     var moduleMass = 0.0, stroke = 0.0, endClear = 0.0;
-    for (r in machine.serviceRemovals()) switch r {
-      case ServiceRemoval("erobWithSaddle", group, _, _, _): moduleMass = HobberJointLoads.massOf(machine, group);
-      case ServiceRemoval("xScrewWithdrawal", _, steps, _, _):
-        stroke = steps[0].distance;
-        var xScrewPose = poses.get("Xscrew");
-        if (xScrewPose == null) throw "Missing Xscrew pose";
-        var bounds = cache.box(screw, F.compose(back, xScrewPose));
-        endClear = bounds.minX + stroke - HobberSkeleton.reference().xNominal().bedRear;
-      default:
+    for (r in machine.serviceRemovals()) {
+      switch r {
+        case ServiceRemoval("erobWithSaddle", group, _, _, _): moduleMass = HobberJointLoads.massOf(machine, group);
+        case ServiceRemoval("xScrewWithdrawal", _, steps, _, _):
+          stroke = steps[0].distance;
+          final xScrewPose = poses.get("Xscrew");
+          if (xScrewPose == null) throw "Missing Xscrew pose";
+          final bounds = cache.box(screw, F.compose(back, xScrewPose));
+          endClear = bounds.minX + stroke - HobberSkeleton.reference().xNominal().bedRear;
+        default:
+      }
     }
     if (endClear < HobberServiceAccess.SERVICE_CLEARANCE - 1e-7)
       throw "X screw stroke does not clear the rear of the bed";

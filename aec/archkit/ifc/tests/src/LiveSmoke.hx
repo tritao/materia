@@ -7,24 +7,26 @@ class LiveSmoke {
   }
   public static function identities(data:String):Array<String> {
     final ids:Array<String>= [];
-    for (line in data.split("\n")) for (kind in [
-      "IFCPROJECT",
-      "IFCSITE",
-      "IFCBUILDING",
-      "IFCBUILDINGSTOREY",
-      "IFCSPACE",
-      "IFCWALL",
-      "IFCSLAB",
-      "IFCDOOR",
-      "IFCWINDOW",
-      "IFCOPENINGELEMENT",
-      "IFCRELVOIDSELEMENT",
-      "IFCRELFILLSELEMENT"
-    ]) {
-      final pieces = line.split("=" + kind + "('");
-      if (pieces.length == 2) ids.push(kind + pieces[1].split("'")[0]);
+    for (line in data.split("\n")) {
+      for (kind in [
+        "IFCPROJECT",
+        "IFCSITE",
+        "IFCBUILDING",
+        "IFCBUILDINGSTOREY",
+        "IFCSPACE",
+        "IFCWALL",
+        "IFCSLAB",
+        "IFCDOOR",
+        "IFCWINDOW",
+        "IFCOPENINGELEMENT",
+        "IFCRELVOIDSELEMENT",
+        "IFCRELFILLSELEMENT"
+      ]) {
+        final pieces = line.split("=" + kind + "('");
+        if (pieces.length == 2) ids.push(kind + pieces[1].split("'")[0]);
+      }
     }
-    ids.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    ids.sort((a, b) -> std.Comparison.compare(a, b));
     return ids;
   }
   public static function run(p:Plan, live:LiveModel, before:String):Void {
@@ -71,7 +73,7 @@ class LiveSmoke {
     try live.apply(revised.building, _ -> {
       throw new Exception("Rejected projection");
     })
-      catch (error:Exception) cancelled = error.message == "Rejected projection";
+    catch (error:Exception) cancelled = error.message == "Rejected projection";
     check(cancelled && live.building == p.building && live.element("c1") == front && live.exportIfc() == before,
       "Rejected projection leaked a change");
     check(live.redo() && live.building == revised.building && live.exportIfc() == after, "Redo failed");

@@ -24,9 +24,9 @@ class PanelLayoutSvg {
       x:Float,
       y:Float,
       style:String,
-      px:Float->String,
-      py:Float->String,
-      len:Float->String):String {
+      px:(Float) -> String,
+      py:(Float) -> String,
+      len:(Float) -> String):String {
     var r = FootprintGeometry.resolve(f);
     var cx = x + r.dx, cy = y + r.dy;
     return switch r.shape {
@@ -58,11 +58,13 @@ class PanelLayoutSvg {
         out.push('<circle cx="${px(c.x + hole.x)}" cy="${py(c.y + hole.y)}" r="${len(hole.diameter / 2)}" fill="#fff" stroke="$colour"/>');
       out.push('<text x="${px(c.x)}" y="${py(c.y)}" text-anchor="middle" dominant-baseline="middle" fill="$colour">${c.id}</text>');
     }
-    if (marks != null) for (m in marks) {
-      var fill = m.filled ? "#090" : "#fff";
-      if (m.height > 0)
-        out.push('<rect x="${px(m.x - m.size / 2)}" y="${py(m.y + m.height / 2)}" width="${len(m.size)}" height="${len(m.height)}" fill="$fill" stroke="#090"/>');
-      else out.push('<circle cx="${px(m.x)}" cy="${py(m.y)}" r="${len(m.size / 2)}" fill="$fill" stroke="#090"/>');
+    if (marks != null) {
+      for (m in marks) {
+        var fill = m.filled ? "#090" : "#fff";
+        if (m.height > 0)
+          out.push('<rect x="${px(m.x - m.size / 2)}" y="${py(m.y + m.height / 2)}" width="${len(m.size)}" height="${len(m.height)}" fill="$fill" stroke="#090"/>');
+        else out.push('<circle cx="${px(m.x)}" cy="${py(m.y)}" r="${len(m.size / 2)}" fill="$fill" stroke="#090"/>');
+      }
     }
     out.push('</svg>');
     return out.join("\n") + "\n";

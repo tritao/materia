@@ -6,7 +6,7 @@ package stockkit;
   Z rays through (x_i, y_j), X rays through (y_j, z_k) and Y rays through
   (x_i, z_k). The Z grid is always present; `triDexel` adds X and Y, which
   every cut then updates too. Units are metres.
-**/
+ **/
 class StockLattice {
   public final originX:Float;
   public final originY:Float;
@@ -28,7 +28,9 @@ class StockLattice {
     if (!(spacing > 0.0) || !Math.isFinite(spacing)) throw "stock lattice spacing must be positive and finite";
     if (countX < 1 || countY < 1 || countZ < 1) throw "stock lattice needs at least one node each way";
     if (!Math.isFinite(originX)
-      || !Math.isFinite(originY) || !Math.isFinite(originZ)) throw "stock lattice origin must be finite";
+      || !Math.isFinite(originY) || !Math.isFinite(originZ)) {
+      throw "stock lattice origin must be finite";
+    }
     this.originX = originX;
     this.originY = originY;
     this.originZ = originZ;
@@ -43,7 +45,7 @@ class StockLattice {
     Nodes at the centres of `spacing` cells covering the box with one cell
     to spare on every side, so no ray lies in a face of the box and the
     stock's outside is always sampled.
-  **/
+   **/
   public static function covering(minX:Float,
       minY:Float,
       minZ:Float,

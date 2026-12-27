@@ -20,29 +20,31 @@ class WorkforceSessionProvider implements SessionProvider {
   public function id():String return ID;
 
   static function workforce(members:SessionMembers):Null<HumanWorkforce> {
-    for (member in members.membersOf(ID)) return member as? HumanWorkforce
-      ?? throw new Exception("Expected HumanWorkforce session member");
+    for (member in members.membersOf(ID)) {
+      return member as? HumanWorkforce
+        ?? throw new Exception("Expected HumanWorkforce session member");
+    }
     return null;
   }
 
   @:borrowed public static function worker(members:SessionMembers, id:String):Null<HumanWorker> {
     var workforce = workforce(members);
-    return workforce == null ? null : workforce.worker(id);
+    return workforce?.worker(id);
   }
 
   public static function signals(members:SessionMembers, id:String):Null<HumanWorkerSignals> {
     var workforce = workforce(members);
-    return workforce == null ? null : workforce.signals(id);
+    return workforce?.signals(id);
   }
 
   public static function warnings(members:SessionMembers, id:String):Array<String> {
     var workforce = workforce(members);
-    return workforce == null ? [] : workforce.warningsFor(id);
+    return workforce?.warningsFor(id) ?? [];
   }
 
   public static function workerIds(members:SessionMembers):Array<String> {
     var workforce = workforce(members);
-    return workforce == null ? [] : workforce.ids();
+    return workforce?.ids() ?? [];
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {}

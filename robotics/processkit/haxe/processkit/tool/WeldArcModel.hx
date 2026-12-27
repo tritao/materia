@@ -69,31 +69,31 @@ struct WeldArcInput {
  */
 class WeldArcModel {
   /** Wire feed speeds below this cannot strike or hold an arc, in metres per minute. */
-  public static inline var MIN_WIRE_SPEED:Float = 1.0;
+  public static inline final MIN_WIRE_SPEED:Float = 1.0;
   /** How far ahead of the wire tip the work may be for the wire to scratch-start on it, in metres. */
-  public static inline var STRIKE_REACH:Float = 0.005;
+  public static inline final STRIKE_REACH:Float = 0.005;
   /** Time from the strike conditions being met to the arc being established, in seconds. */
-  public static inline var IGNITION_DELAY:Float = 0.08;
+  public static inline final IGNITION_DELAY:Float = 0.08;
   /** How long the arc may be commanded without lighting before the supply faults, in seconds. */
-  public static inline var NO_ARC_TIMEOUT:Float = 1.0;
+  public static inline final NO_ARC_TIMEOUT:Float = 1.0;
   /** The arc's length with the wire tip on the work, in metres. */
-  public static inline var NOMINAL_ARC_LENGTH:Float = 0.003;
+  public static inline final NOMINAL_ARC_LENGTH:Float = 0.003;
   /** The longest arc that burns, in metres. */
-  public static inline var MAX_ARC_LENGTH:Float = 0.012;
+  public static inline final MAX_ARC_LENGTH:Float = 0.012;
   /** The wire tip touches the work within this distance, in metres. */
-  public static inline var TOUCH_TOLERANCE:Float = 0.0005;
+  public static inline final TOUCH_TOLERANCE:Float = 0.0005;
   /** Open-circuit sensing voltage with the arc off, in volts. */
-  public static inline var SENSE_VOLTAGE:Float = 24.0;
+  public static inline final SENSE_VOLTAGE:Float = 24.0;
   /** Rise of the arc voltage with arc length, in volts per metre (1.2 V/mm). */
-  public static inline var ARC_VOLTAGE_GRADIENT:Float = 1200.0;
-  public static inline var MIN_ARC_VOLTAGE:Float = 10.0;
+  public static inline final ARC_VOLTAGE_GRADIENT:Float = 1200.0;
+  public static inline final MIN_ARC_VOLTAGE:Float = 10.0;
   /**
    * Burn-off constants of 1.2 mm solid steel wire (the reference wire): the arc-root term in mm/s per ampere, and the
    * stickout heating term in mm/s per ampere² per millimetre of stickout. Other wires scale with their cross-section.
    */
-  static inline var BURN_ALPHA:Float = 0.27;
-  static inline var BURN_BETA:Float = 7.0e-5;
-  static inline var REFERENCE_AREA_MM2:Float = 1.1309733552923256;
+  static inline final BURN_ALPHA:Float = 0.27;
+  static inline final BURN_BETA:Float = 7.0e-5;
+  static inline final REFERENCE_AREA_MM2:Float = 1.1309733552923256;
 
   public final config:WeldArcConfig;
   /** The latest reading. */
@@ -107,7 +107,9 @@ class WeldArcModel {
   public function new(config:WeldArcConfig) {
     if (config == null || !(config.maxCurrentA > 0)
       || !(config.efficiency > 0 && config.efficiency <= 1) || !(config.wireDiameterMm > 0) || !(config.stickoutMm
-      > 0)) throw "A weld arc model needs a positive rating, wire and stickout and an efficiency in (0, 1]";
+      > 0)) {
+      throw "A weld arc model needs a positive rating, wire and stickout and an efficiency in (0, 1]";
+    }
     this.config = config;
   }
 

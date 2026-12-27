@@ -42,8 +42,9 @@ class FasteningRetentionEvidence {
   public function new(accepted:FasteningEvidence, toolId:String, minimumClearanceM:Float) {
     if (accepted == null || accepted.phase != Complete) throw "Withdrawal retention needs accepted drive-stop evidence";
     if (toolId == null || toolId.trim() == "" || toolId == "unspecified" || !Math.isFinite(minimumClearanceM)
-      || minimumClearanceM <= 0)
+      || minimumClearanceM <= 0) {
       throw "Withdrawal retention needs an identified tool and qualified positive clearance";
+    }
     this.toolId = toolId;
     this.minimumClearanceM = minimumClearanceM;
     monitor = accepted.monitor.retention();
@@ -60,8 +61,9 @@ class FasteningRetentionEvidence {
     var w = sample.withdrawal, o = acquisition.observation;
     if (w.sourceClock != o.sourceClock || !Math.isFinite(w.timeSeconds) || w.timeSeconds != o.timeSeconds
       || w.sequence != acquisition.sequence || w.fastenerId != monitor.fastenerId || w.toolId != toolId
-      || !Math.isFinite(w.clearanceM))
+      || !Math.isFinite(w.clearanceM)) {
       return monitor.refuse("Withdrawal identity, frame or measured clearance differs from the screw acquisition");
+    }
     if (!o.driveStopped) return monitor.refuse("Withdrawal retention requires continuously acknowledged zero drive");
     var result = monitor.observe(o, acquisition.receivedAt, w.socketReleased && w.clearanceM >= minimumClearanceM);
     if (result != Failed) samples.push(copy({acquisition: acquisition, withdrawal: w}));

@@ -17,10 +17,10 @@ class ScrewdrivingEquipmentTests {
     count++;
     if (!value) throw message;
   }
-  static function rejects(run:Void->Void, message:String):Void {
+  static function rejects(run:() -> Void, message:String):Void {
     var refusal = "";
     try run() catch (error:Exception) refusal = '$error';
-    check(refusal.indexOf(message) >= 0, 'Expected "$message", got "$refusal"');
+    check(refusal.contains(message), 'Expected "$message", got "$refusal"');
   }
   public static function run():Void {
     count = 0;
@@ -52,29 +52,28 @@ class ScrewdrivingEquipmentTests {
     check(Math.abs(turned.x - retracted.x) + Math.abs(turned.y - retracted.y) + Math.abs(turned.z - retracted.z) < 1e-6,
       "Spindle rotation retains the axial TCP");
     function withRobotTools(s:materia.project.SceneArtifact.SceneArtifactData,
-        tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):materia.project.SceneArtifact
-      .SceneArtifactData return {
-        sheets: s.sheets,
-        lengthUnit: s.lengthUnit,
-        metresPerUnit: s.metresPerUnit,
-        parts: s.parts,
-        assemblyDefinition: s.assemblyDefinition,
-        assemblyState: s.assemblyState,
-        presentation: s.presentation,
-        recipeDocument: s.recipeDocument,
-        recipeDiagnostics: s.recipeDiagnostics,
-        machining: s.machining,
-        mobileBase: s.mobileBase,
-        missions: s.missions,
-        robotTools: tools,
-        robotSensors: s.robotSensors,
-        machineMotion: s.machineMotion,
-        controllers: s.controllers,
-        signals: s.signals,
-        project: s.project,
-        printing: s.printing,
-        wireCutting: s.wireCutting
-      };
+        tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):SceneArtifact.SceneArtifactData return {
+          sheets: s.sheets,
+          lengthUnit: s.lengthUnit,
+          metresPerUnit: s.metresPerUnit,
+          parts: s.parts,
+          assemblyDefinition: s.assemblyDefinition,
+          assemblyState: s.assemblyState,
+          presentation: s.presentation,
+          recipeDocument: s.recipeDocument,
+          recipeDiagnostics: s.recipeDiagnostics,
+          machining: s.machining,
+          mobileBase: s.mobileBase,
+          missions: s.missions,
+          robotTools: tools,
+          robotSensors: s.robotSensors,
+          machineMotion: s.machineMotion,
+          controllers: s.controllers,
+          signals: s.signals,
+          project: s.project,
+          printing: s.printing,
+          wireCutting: s.wireCutting
+        };
     function withDef(s:materia.project.SceneArtifact.SceneArtifactData,
         def:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData return {
           sheets: s.sheets,
@@ -117,17 +116,17 @@ class ScrewdrivingEquipmentTests {
         ?directionChannel:String, ?feedJoint:String, ?strokeEncoder:String, ?maxTorque:Float, ?strokeMm:Float,
         ?springRate:Float):materia.project.SceneArtifact.SceneArtifactScrewdriver return {
           bit: bitSize != null ? {kind: d.bit.kind, size: bitSize} : d.bit,
-          bitMember: bitMember != null ? bitMember : d.bitMember,
-          directionChannel: directionChannel != null ? directionChannel : d.directionChannel,
+          bitMember: bitMember ?? d.bitMember,
+          directionChannel: directionChannel ?? d.directionChannel,
           programChannel: d.programChannel,
           vacuumChannel: d.vacuumChannel,
-          feedJoint: feedJoint != null ? feedJoint : d.feedJoint,
+          feedJoint: feedJoint ?? d.feedJoint,
           spindleJoint: d.spindleJoint,
-          strokeEncoder: strokeEncoder != null ? strokeEncoder : d.strokeEncoder,
-          maxTorque: maxTorque != null ? maxTorque : d.maxTorque,
+          strokeEncoder: strokeEncoder ?? d.strokeEncoder,
+          maxTorque: maxTorque ?? d.maxTorque,
           maxSpeed: d.maxSpeed,
-          strokeMm: strokeMm != null ? strokeMm : d.strokeMm,
-          springRate: springRate != null ? springRate : d.springRate
+          strokeMm: strokeMm ?? d.strokeMm,
+          springRate: springRate ?? d.springRate
         };
     var scene = withRobotTools(AssemblyPreview.scene(cell, "screwdriver-test"),
       RobotScene.robotTools(cell.arm.tool, "arm/tool"));
@@ -297,7 +296,7 @@ class ScrewdrivingEquipmentTests {
 private class DriverServiceSource extends machinekit.component.MachineComponent {
   public function new() {
     super("DRIVER-TEST-SOURCE", "Driver service test source", "steel", true);
-    addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({
       name: "power",
       kind: ElectricalPower,

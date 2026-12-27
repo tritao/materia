@@ -50,7 +50,7 @@ class MotionSystem {
   var homingCycle:Null<HomingProcedure> = null;
   var pairedHomingDriver:Null<HomingGroupDriver> = null;
   var pairedHomingAxes:Null<Array<Array<HomingAxis>>> = null;
-  var refreshHomeRevision:Null<Void->Void> = null;
+  var refreshHomeRevision:Null<() -> Void> = null;
   var pathPlanner:PathPlanner;
   public final fixedTimestepSeconds:Float;
   public final replacementMarginOwnerPeriods:Int;
@@ -90,15 +90,21 @@ class MotionSystem {
   public function new(robot:Robot, blueprint:MotionSystemBlueprint) {
     if (robot == null || blueprint == null) throw "Motion system needs a robot and blueprint";
     if (!robot.capabilities()
-      .execution.plans) throw "MotionSystem requires a robot with trajectory queue and execution plan support";
+      .execution.plans) {
+      throw "MotionSystem requires a robot with trajectory queue and execution plan support";
+    }
     var description = robot.description();
     if (description == null || description.joints.length
-      != blueprint.model.joints.length) throw "Robot description does not match the motion-system model";
+      != blueprint.model.joints.length) {
+      throw "Robot description does not match the motion-system model";
+    }
     if (description.joints.length > RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_JOINTS)
       throw "MotionSystem robot exceeds the execution plan joint limit";
     for (i in 0...blueprint.model.joints.length) {
       if (description.joints[i] != blueprint.model
-        .joints[i].name) throw 'Robot joint $i does not match motion-system joint "${blueprint.model.joints[i].name}"';
+        .joints[i].name) {
+        throw 'Robot joint $i does not match motion-system joint "${blueprint.model.joints[i].name}"';
+      }
     }
     this.robot = robot;
     stream = new TrajectoryStream(robot);
@@ -107,9 +113,13 @@ class MotionSystem {
     this.calibrationRevision = Int64.ofInt(blueprint.runtime.calibrationRevision);
     this.fixedTimestepSeconds = blueprint.fixedTimestepSeconds;
     if (blueprint.replacementMarginOwnerPeriods
-      < 1) throw "Smooth replacement margin must be at least one owner period";
+      < 1) {
+      throw "Smooth replacement margin must be at least one owner period";
+    }
     if (!Math.isFinite(blueprint.replacementOwnerPeriodSeconds) || blueprint.replacementOwnerPeriodSeconds
-      <= 0.0) throw "Smooth replacement owner period must be finite and positive";
+      <= 0.0) {
+      throw "Smooth replacement owner period must be finite and positive";
+    }
     this.replacementMarginOwnerPeriods = blueprint.replacementMarginOwnerPeriods;
     this.replacementOwnerPeriodSeconds = blueprint.replacementOwnerPeriodSeconds;
     this.axes = [];
@@ -117,7 +127,9 @@ class MotionSystem {
     jointPositionTolerances = jointTolerances.copy();
     var axisIds = new Map<String, Bool>();
     var hasHomes = false;
-    for (contact in blueprint.runtime.switches) if (contact.role == "home") hasHomes = true;
+    for (contact in blueprint.runtime.switches) {
+      if (contact.role == "home") hasHomes = true;
+    }
     var resolvedAxes = hasHomes ? MotionAxisCouplings.expand(blueprint.axes,
       blueprint.runtime, description.joints) : blueprint.axes;
     derivedJoints = hasHomes ? MotionAxisCouplings.derived(resolvedAxes,
@@ -150,14 +162,17 @@ class MotionSystem {
       if (homes.length > 0) {
         var physical = blueprint.runtime.joints[joint];
         if (physical.maxRate == null
-          || physical.maxAcceleration == null) throw 'Homing axis "${axis.id}" needs physical drive limits';
+          || physical.maxAcceleration == null) {
+          throw 'Homing axis "${axis.id}" needs physical drive limits';
+        }
         var ownerSeconds = blueprint.ownerPeriodSeconds();
         var leadSeconds = Int64.compare(blueprint.runtime.commitLeadNs,
           Int64.ofInt(0)) > 0 ? Int64.toFloat(blueprint.runtime.commitLeadNs) / 1e9 : 2 * ownerSeconds;
-        var response = blueprint.homingLatencySeconds
-          == null ? leadSeconds + fixedTimestepSeconds : blueprint.homingLatencySeconds;
+        var response = blueprint.homingLatencySeconds ?? leadSeconds + fixedTimestepSeconds;
         if (!Math.isFinite(response) || response < leadSeconds
-          + fixedTimestepSeconds) throw "Homing latency must include command admission and one fresh observation";
+          + fixedTimestepSeconds) {
+          throw "Homing latency must include command admission and one fresh observation";
+        }
         // The logical move also drives every coupled shaft. Its jerk must fit
         // those motor rows, including a tighter follower than the leader.
         var jerk = physical.maxJerk;
@@ -187,10 +202,16 @@ class MotionSystem {
           positionResolution));
       }
     }
-    for (contact in blueprint.runtime.switches) if (contact.role == "home") {
-      var mapped = false;
-      for (home in homingAxes) for (signal in home.switches) if (signal.id == contact.id) mapped = true;
-      if (!mapped) throw 'Home switch "${contact.id}" has no independent motion axis';
+    for (contact in blueprint.runtime.switches) {
+      if (contact.role == "home") {
+        var mapped = false;
+        for (home in homingAxes) {
+          for (signal in home.switches) {
+            if (signal.id == contact.id) mapped = true;
+          }
+        }
+        if (!mapped) throw 'Home switch "${contact.id}" has no independent motion axis';
+      }
     }
     axisPlanner = new AxisPlanner(this.axes, fixedTimestepSeconds, derivedJoints);
     pathPlanner = new PathPlanner(this.axes,
@@ -201,7 +222,9 @@ class MotionSystem {
   }
 
   public function axis(id:String):Null<MotionAxis> {
-    for (value in axes) if (value.id == id) return value;
+    for (value in axes) {
+      if (value.id == id) return value;
+    }
     return null;
   }
 
@@ -280,7 +303,9 @@ class MotionSystem {
     if (trajectoryValue == null) throw "Queued trajectory is required";
     var jointCount = robot.description().joints.length;
     if (trajectoryValue.jointCount()
-      != jointCount) throw 'Queued trajectory has ${trajectoryValue.jointCount()} joints; robot has $jointCount';
+      != jointCount) {
+      throw 'Queued trajectory has ${trajectoryValue.jointCount()} joints; robot has $jointCount';
+    }
     if (session.hasPending()) {
       session.append(MotionRequestCapture.queuedTrajectory(trajectoryValue));
       return;
@@ -355,14 +380,16 @@ class MotionSystem {
     if (activeTrajectory != null) {
       submitCommand(RobotCommand.Resume);
       nativeRefillDeferred = true;
-    } else activateNextTrajectory();
+    } else {
+      activateNextTrajectory();
+    }
   }
 
   /**
    * Aborts buffered motion. A normal abort slows to rest along the current
    * path before discarding it; an emergency stop acts immediately.
    */
-  public function abort(?mode:StopMode = StopMode.Normal):Void {
+  public function abort(mode:StopMode = StopMode.Normal):Void {
     var activeHoming = homingCycle;
     if (activeHoming != null && activeHoming.isActive()) {
       activeHoming.cancel();
@@ -422,7 +449,9 @@ class MotionSystem {
     if (session.isStopping() || (switch (session.state) {
       case Holding: true;
       default: false;
-    })) return true;
+    })) {
+      return true;
+    }
     var trajectoryValue = activeTrajectory;
     if (trajectoryValue == null) return false;
     if (syncFromRuntime().trajectoryActive) return true;
@@ -515,17 +544,20 @@ class MotionSystem {
   function storePathPlan(result:PlanningResult):Trajectory {
     lastPathValidationReport = result.report;
     lastPathPlanningDiagnostics = result.diagnostics;
-    if (result.report != null) pathJerkUnchecked.set(result.trajectory,
-      result.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status == TrajectoryCoreConstants.MK_CHECK_UNCHECKED);
+    if (result.report != null) {
+      pathJerkUnchecked.set(result.trajectory,
+        result.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+        == TrajectoryCoreConstants.MK_CHECK_UNCHECKED);
+    }
     return result.trajectory;
   }
 
   /** Bind the runtime owner and its encoder/slip reset before sensor homing. */
   public function configureRuntimeHoming(runtime:robotkit.runtime.RobotRuntime,
-      afterLatch:Void->Void,
+      afterLatch:() -> Void,
       ?sides:robotkit.runtime.HomingSideControl,
       ?pairs:Array<Array<String>>,
-      ?trajectoryCheck:Trajectory->Void):Void {
+      ?trajectoryCheck:(Trajectory) -> Void):Void {
     if (runtime == null || afterLatch == null) throw "Homing requires a runtime and latch monitor reset";
     if (isMoving()) throw "Cannot replace a homing driver during motion";
     if (homingAxes.length == 0) throw "Machine has no physical home switches";
@@ -539,7 +571,9 @@ class MotionSystem {
         for (id in pair) {
           if (used.exists(id)) throw "Homing pair axis appears more than once";
           var found:Null<HomingAxis> = null;
-          for (axis in homingAxes) if (axis.id == id) found = axis;
+          for (axis in homingAxes) {
+            if (axis.id == id) found = axis;
+          }
           if (found == null) throw 'Unknown paired homing axis "$id"';
           used.set(id, true);
           members.push(found);
@@ -549,7 +583,7 @@ class MotionSystem {
       if ([for (_ in used.keys()) true].length != homingAxes.length)
         throw "Homing pairs must cover every physical home axis";
     }
-    var scopedStop:Null<Void->Bool> = null;
+    var scopedStop:Null<() -> Bool> = null;
     final stopControl = sides as? robotkit.runtime.HomingStopControl;
     if (stopControl != null) {
       scopedStop = () -> stopControl.controlledStop();
@@ -571,9 +605,9 @@ class MotionSystem {
     homingSides = sides;
   }
 
-  public function homingStatus():String return homingCycle == null ? "Idle" : homingCycle.status();
+  public function homingStatus():String return homingCycle?.status() ?? "Idle";
 
-  public function homingAxis():Null<String> return homingCycle == null ? null : homingCycle.axisId();
+  public function homingAxis():Null<String> return homingCycle?.axisId();
 
   /** Sensor homing when authored switches exist; coordinate move for unswitched robots. */
   public function home(?options:MotionOptions):Null<Trajectory> {
@@ -604,10 +638,14 @@ class MotionSystem {
     if (!Math.isFinite(velocity) || velocity == 0.0) throw "Jog velocity must be finite and non-zero";
     if (!Math.isFinite(durationSeconds) || durationSeconds <= 0.0) throw "Jog duration must be finite and positive";
     if (axisValue.maxVelocity > 0.0 && Math.abs(velocity) > axisValue.maxVelocity
-      + 1e-12) throw 'Jog velocity $velocity exceeds axis "$axisId" maximum ${axisValue.maxVelocity}';
-    var acceleration = maxAcceleration == null ? axisValue.maxAcceleration : maxAcceleration;
+      + 1e-12) {
+      throw 'Jog velocity $velocity exceeds axis "$axisId" maximum ${axisValue.maxVelocity}';
+    }
+    var acceleration = maxAcceleration ?? axisValue.maxAcceleration;
     if (!Math.isFinite(acceleration)
-      || acceleration <= 0.0) throw 'Jog axis "$axisId" needs a positive acceleration limit';
+      || acceleration <= 0.0) {
+      throw 'Jog axis "$axisId" needs a positive acceleration limit';
+    }
 
     var continued = continueJog(axisValue, velocity, durationSeconds, acceleration);
     if (continued != null) return continued;
@@ -628,7 +666,9 @@ class MotionSystem {
       velocity:Float, durationSeconds:Float, acceleration:Float):Null<Trajectory> {
     var executing = activeTrajectory;
     if (executing == null || session.jogAxis != axisValue.id || session.isHolding()
-      || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) return null;
+      || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) {
+      return null;
+    }
     var smooth = executing;
     if (smooth != null) {
       return trySmoothReplacement(executing,
@@ -641,14 +681,16 @@ class MotionSystem {
   function retargetNativeAxes(targets:Array<AxisTarget>, options:Null<MotionOptions>):Null<Trajectory> {
     var executing = activeTrajectory;
     if (executing == null || session.isHolding()
-      || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) return null;
+      || session.isStopping() || session.hasPending() || queuedTrajectories.length > 0) {
+      return null;
+    }
     var smooth = executing;
     if (smooth == null || smooth.segments()[0].coefficients[0].length < 3) return null;
     return trySmoothReplacement(executing, null, state -> axisPlanner.planRetarget(state, targets, options).trajectory);
   }
 
   function trySmoothReplacement(executing:Trajectory,
-      jogAxis:Null<String>, planFromState:TrajectoryState->Trajectory):Null<Trajectory> {
+      jogAxis:Null<String>, planFromState:(TrajectoryState) -> Trajectory):Null<Trajectory> {
     if (executing == null) return null;
     try {
       return stream.replaceWithRetry(executing,
@@ -693,7 +735,7 @@ class MotionSystem {
    * Advances the local deterministic clock and submits one complete position
    * batch. Pass no duration to use the compiled fixed timestep.
    */
-  public function update(?dtSeconds:Float = -1.0):Bool {
+  public function update(dtSeconds:Float = -1.0):Bool {
     var dt = dtSeconds < 0.0 ? fixedTimestepSeconds : dtSeconds;
     if (!Math.isFinite(dt) || dt <= 0.0) throw "Motion-system update duration must be finite and positive";
     updateCount++;
@@ -731,11 +773,13 @@ class MotionSystem {
     if (nativeRefillDeferred) nativeRefillDeferred = false;
     // One submission an update: motion that started during this update has submitted.
     else if (filledAtUpdate != updateCount && (!stream.submitted || stream.shouldRefill(dt,
-      fixedTimestepSeconds))) fillNativeWindow();
+      fixedTimestepSeconds))) {
+      fillNativeWindow();
+    }
     return true;
   }
 
-  public function stop(?mode:StopMode = StopMode.Normal):Void {
+  public function stop(mode:StopMode = StopMode.Normal):Void {
     abort(mode);
   }
 
@@ -744,8 +788,12 @@ class MotionSystem {
     // Pre-timed/sample trajectories still belong to this machine's motion session.
     if (trajectoryValue.controlAcceleration == null) {
       var caps = [for (_ in trajectoryValue.evaluate(0.0).positions) 0.0];
-      for (axis in axes) for (index in 0...axis.jointIndices.length) caps[axis.jointIndices[index]] =
-        axis.maxAcceleration * Math.abs(axis.jointScale(index));
+      for (axis in axes) {
+        for (index in 0...axis.jointIndices.length) {
+          caps[axis.jointIndices[index]] =
+            axis.maxAcceleration * Math.abs(axis.jointScale(index));
+        }
+      }
       trajectoryValue.controlAcceleration = caps;
     }
     activeTrajectory = trajectoryValue;
@@ -786,7 +834,9 @@ class MotionSystem {
 
   function activateNextTrajectory():Void {
     if (session.isHolding()
-      || session.isStopping() || activeTrajectory != null || queuedTrajectories.length == 0) return;
+      || session.isStopping() || activeTrajectory != null || queuedTrajectories.length == 0) {
+      return;
+    }
     var next = queuedTrajectories.shift();
     if (next == null) return;
     setActive(next);
@@ -832,7 +882,6 @@ class MotionSystem {
       throw error;
     }
   }
-
 
   function syncFromRuntime():RobotSnapshot return observe(activeTrajectory == null ? robot.snapshot() : stream.sync());
 
@@ -885,10 +934,14 @@ class MotionSystem {
     durationNs:Int64,
     coefficients:Array<Array<Float>>
   }>):Bool {
-    for (segment in segments) for (coefficients in segment.coefficients) for (index in 1...coefficients.length)
-      if (Math.abs(coefficients[index]) > 1e-15) return false;
+    for (segment in segments) {
+      for (coefficients in segment.coefficients) {
+        for (index in 1...coefficients.length) {
+          if (Math.abs(coefficients[index]) > 1e-15) return false;
+        }
+      }
+    }
     return true;
   }
-
 
 }

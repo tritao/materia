@@ -13,12 +13,12 @@ typedef PlanningScrewdriverSetup = {
   slot:Int,
   program:TighteningProgram,
   joint:TighteningJoint,
-  present:Void->Bool,
-  pickup:Void->Void,
-  geometry:Void->TighteningInput,
-  engage:Void->Void,
-  advance:Float->Float->Void,
-  retain:Void->Void
+  present:() -> Bool,
+  pickup:() -> Void,
+  geometry:() -> TighteningInput,
+  engage:() -> Void,
+  advance:(Float, Float) -> Void,
+  retain:() -> Void
 };
 
 /** Same rated units as the physical tool: mm, rad/s, N m and N/mm. */
@@ -46,8 +46,9 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
 
   public function new(rated:PlanningScrewdriverCapacity) {
     if (rated == null) throw "Planning screwdriver needs its actual tool capacity";
-    for (value in [rated.strokeMm, rated.maxSpeed, rated.maxTorque, rated.springRate])
+    for (value in [rated.strokeMm, rated.maxSpeed, rated.maxTorque, rated.springRate]) {
       if (!Math.isFinite(value) || value <= 0) throw "Planning screwdriver capacity must be finite and positive";
+    }
     capacity = {
       strokeMm: rated.strokeMm,
       maxSpeed: rated.maxSpeed,
@@ -60,16 +61,18 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     if (held) throw "Planning screwdriver needs explicit recovery of its retained screw";
     if (binding == null || binding.slot <= 0 || binding.program == null || binding.joint == null
       || binding.present == null || binding.pickup == null || binding.geometry == null || binding.engage == null
-      || binding.advance == null || binding.retain == null)
+      || binding.advance == null || binding.retain == null) {
       throw "Planning screwdriver needs a qualified program, geometry and canonical attachment owner";
+    }
     var next = new TighteningModel(binding.program, binding.joint);
     var settings = binding.program.settings;
     if (settings.runDownSpeed > capacity.maxSpeed || settings.finalSpeed > capacity.maxSpeed
       || settings.finalTorqueLimit > capacity.maxTorque || settings.maximumStroke > capacity.strokeMm
-      || binding.joint.springRate != capacity.springRate)
+      || binding.joint.springRate != capacity.springRate) {
       throw "Planning program exceeds its actual tool capacity, stroke or spring rating";
+    }
     var existing = process;
-    if (existing != null) existing.cancel();
+    existing?.cancel();
     setup = {
       slot: binding.slot,
       program: binding.program,
@@ -128,13 +131,13 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       process = next;
       active = next;
     }
-    if (active != null) active.start(on);
+    active?.start(on);
   }
 
   public function reverse(on:Bool):Void {
     if (on) throw "Planning backout needs an explicit recovery primitive";
     var active = process;
-    if (active != null) active.reverse(false);
+    active?.reverse(false);
   }
 
   public function update(dt:Float):Void {

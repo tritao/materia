@@ -22,23 +22,25 @@ class Tool {
       name:String,
       flangeTTcp:Transform3,
       ?collision:Array<CollisionShape>,
-      ?mass:Float = 0.0,
+      mass:Float = 0.0,
       ?massProperties:MassProperties) {
     if (id == null || id == "") throw "Tool requires a non-empty id";
     if (flangeTTcp == null) throw "Tool requires a flange_T_tcp transform";
     if (!Math.isFinite(mass) || mass < 0.0) throw "Tool mass must be finite and non-negative";
     if (massProperties != null
-      && mass != 0.0 && Math.abs(mass - massProperties.massKg) > 1e-9) throw "Tool mass and mass properties disagree";
+      && mass != 0.0 && Math.abs(mass - massProperties.massKg) > 1e-9) {
+      throw "Tool mass and mass properties disagree";
+    }
     this.id = id;
     this.name = name;
     this.flangeTTcp = flangeTTcp;
-    this.collision = collision == null ? [] : collision;
+    this.collision = collision ?? [];
     for (shape in this.collision) {
       if (shape == null) throw "Tool collision shapes cannot contain null";
       var invalid = shape.validate();
       if (invalid != null) throw invalid;
     }
-    this.mass = massProperties == null ? mass : massProperties.massKg;
+    this.mass = massProperties?.massKg ?? mass;
     this.massProperties = massProperties == null && mass == 0.0 ? MassProperties.zero() : massProperties;
   }
 }

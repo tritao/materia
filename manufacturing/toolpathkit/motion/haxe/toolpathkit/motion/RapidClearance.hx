@@ -18,20 +18,30 @@ class RapidClearance {
       displacement:Array<Float>,
       initialTool:Int = -1):ToolpathProgram {
     if (displacement == null || displacement.length != 3) throw "Rapid clearance needs three axis displacements";
-    for (value in displacement) if (!Math.isFinite(value)
-      || value < 0) throw "Rapid clearance must be finite and non-negative";
+    for (value in displacement) {
+      if (!Math.isFinite(value)
+        || value < 0) {
+        throw "Rapid clearance must be finite and non-negative";
+      }
+    }
     for (stock in stocks) {
       if (stock.minimum.length != 3 || stock.maximum.length != 3) throw "Rapid stock needs three bounds";
-      for (axis in 0...3) if (!Math.isFinite(stock.minimum[axis]) || !Math.isFinite(stock.maximum[axis])
-        || stock.minimum[axis] > stock.maximum[axis]) throw "Rapid stock bounds must be ordered and finite";
+      for (axis in 0...3) {
+        if (!Math.isFinite(stock.minimum[axis]) || !Math.isFinite(stock.maximum[axis])
+          || stock.minimum[axis] > stock.maximum[axis]) {
+          throw "Rapid stock bounds must be ordered and finite";
+        }
+      }
     }
     if (stocks.length == 0) return program;
     // G0 has no feed. Use the slowest cutting feed in this program, including a feed first declared after the approach.
     var feed = Math.POSITIVE_INFINITY;
-    for (op in program.ops) switch op {
-      case Move(kind, _, speed, _, _), MachineMove(kind, _, speed, _, _):
-        if (kind != Rapid && kind != Link && kind != Retract && speed > 0) feed = Math.min(feed, speed);
-      case _:
+    for (op in program.ops) {
+      switch op {
+        case Move(kind, _, speed, _, _), MachineMove(kind, _, speed, _, _):
+          if (kind != Rapid && kind != Link && kind != Retract && speed > 0) feed = Math.min(feed, speed);
+        case _:
+      }
     }
     var result:Array<ToolpathOp> = [], frame = ToolpathFrame.of(program), toolNumber = initialTool;
     for (op in program.ops) {

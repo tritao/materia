@@ -23,7 +23,7 @@ enum LeadScrewHand {
 
 class LeadScrewThread {
   /** Assumed rolling efficiency for the generic ball-race family. */
-  public static inline var BALL_EFFICIENCY:Float = 0.9;
+  public static inline final BALL_EFFICIENCY:Float = 0.9;
   public final family:LeadScrewThreadFamily;
   public final screwDiameter:Float;
   public final pitch:Float;
@@ -43,11 +43,15 @@ class LeadScrewThread {
       ?raceRootDiameter:Float) {
     if (family == null) throw "Lead screw thread needs a family";
     if (!(screwDiameter > 0)
-      || !Math.isFinite(screwDiameter)) throw "Lead screw thread needs a positive screw diameter";
+      || !Math.isFinite(screwDiameter)) {
+      throw "Lead screw thread needs a positive screw diameter";
+    }
     if (!(pitch > 0) || !Math.isFinite(pitch)) throw "Lead screw thread needs a positive pitch";
     if (family == Ball
       && (raceRootDiameter == null || !Math.isFinite(raceRootDiameter) || !(raceRootDiameter > 0 && raceRootDiameter
-      < screwDiameter))) throw "Ball race needs an explicit positive root smaller than its nominal diameter";
+      < screwDiameter))) {
+      throw "Ball race needs an explicit positive root smaller than its nominal diameter";
+    }
     if (family != Ball && raceRootDiameter != null) throw "Only a ball race has a stated race root";
     if (starts < 1) throw "Lead screw thread needs at least one start";
     if (hand == null) throw "Lead screw thread needs a hand";
@@ -66,8 +70,8 @@ class LeadScrewThread {
   }
 
   /** Signed nut travel for one positive screw revolution about the screw's +Z axis.
-	 * A right-hand thread moves the nut toward -Z; a left-hand thread moves it toward +Z.
-	 */
+   * A right-hand thread moves the nut toward -Z; a left-hand thread moves it toward +Z.
+   */
   public function signedLead():Float return hand == RightHand ? -lead : lead;
 
   /** The common face-thread value retains this family's profile and positive lead. */
@@ -92,11 +96,11 @@ class LeadScrewThread {
   }
 
   /**
-	 * Share of the motor's work that reaches the nut when the screw drives it: tan λ / tan(λ + φ'),
-	 * with λ the lead angle at the pitch diameter and φ' the friction angle on the 15° flanks of a
-	 * trapezoidal or Acme thread. `friction` is the nut's sliding friction coefficient; 0.1 is
-	 * typical of a greased bronze or plastic nut on steel.
-	 */
+   * Share of the motor's work that reaches the nut when the screw drives it: tan λ / tan(λ + φ'),
+   * with λ the lead angle at the pitch diameter and φ' the friction angle on the 15° flanks of a
+   * trapezoidal or Acme thread. `friction` is the nut's sliding friction coefficient; 0.1 is
+   * typical of a greased bronze or plastic nut on steel.
+   */
   public function efficiency(friction:Float = 0.1):Float {
     if (!(friction >= 0) || !Math.isFinite(friction)) throw "Lead screw friction must be non-negative";
     if (family == Ball) return BALL_EFFICIENCY;
@@ -107,11 +111,11 @@ class LeadScrewThread {
   }
 
   /**
-	 * Diameter at the bottom of the thread, mm, which sets how the screw bends. Metric trapezoidal
-	 * (ISO 2904): the nominal diameter less the pitch and twice the crest clearance, 0.25 mm up to a
-	 * 5 mm pitch, 0.5 mm to 12 mm and 1 mm above (Tr10 x 2: 7.5 mm). Acme: the diameter less the
-	 * pitch, which is close for a 29 degree thread with its crest clearance.
-	 */
+   * Diameter at the bottom of the thread, mm, which sets how the screw bends. Metric trapezoidal
+   * (ISO 2904): the nominal diameter less the pitch and twice the crest clearance, 0.25 mm up to a
+   * 5 mm pitch, 0.5 mm to 12 mm and 1 mm above (Tr10 x 2: 7.5 mm). Acme: the diameter less the
+   * pitch, which is close for a 29 degree thread with its crest clearance.
+   */
   public function rootDiameter():Float {
     if (family == Ball) {
       var root = raceRootDiameter;
@@ -171,5 +175,5 @@ class LeadScrewThread {
     t.pitch).setInteger("starts",
     t.starts).setToken("hand",
     '${t.hand}').setNumber("raceRootDiameter",
-    t.raceRootDiameter == null ? 0 : t.raceRootDiameter);
+    t.raceRootDiameter ?? 0);
 }

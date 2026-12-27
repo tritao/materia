@@ -22,7 +22,7 @@ import haxeon.ui.widgets.text.Text;
 /** Runtime mission status in a dock panel or viewport card. */
 class MissionStatusView {
   public static function build(controller:MissionController,
-      tokens:ThemeTokens, ?showSteps:Void->Void):View {
+      tokens:ThemeTokens, ?showSteps:() -> Void):View {
     return new MissionStatusContent(controller, tokens, showSteps);
   }
 
@@ -42,13 +42,15 @@ class MissionStatusView {
     var progress = state.progress;
     var failed = progress != null && progress.phase == "failed";
     // Without a mission, the status line is the machining job's.
-    if (state.mission == null && state.machining != null) failed = CncSessionProvider.failure(controller.simulation)
-      != null;
+    if (state.mission == null && state.machining != null) {
+      failed = CncSessionProvider.failure(controller.simulation)
+        != null;
+    }
     if (failed) return tokens.danger;
     return progress != null && progress.phase == "complete" ? tokens.success : tokens.textPrimary;
   }
 
-  internal static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
+  internal static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<() -> Void>):View {
     var state = controller.snapshot();
     var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
     var machining = state.machining;
@@ -60,18 +62,24 @@ class MissionStatusView {
       null,
       statusColor(controller, state, tokens),
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (state.machiningPreview) rows.push(new Keyed("preview",
-      new Text("Kinematic preview · motor loads are not qualified.",
-      null,
-      tokens.textSecondary,
-      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (state.mission != null && machining != null && !together) rows.push(new Keyed("machining",
-      new Text(machining.label + " · " + state.machiningStatus,
-      null,
-      machiningFailed ? tokens.danger : tokens.textPrimary,
-      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (showSteps != null) rows.push(new Keyed("steps",
-      new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
+    if (state.machiningPreview) {
+      rows.push(new Keyed("preview",
+        new Text("Kinematic preview · motor loads are not qualified.",
+        null,
+        tokens.textSecondary,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    if (state.mission != null && machining != null && !together) {
+      rows.push(new Keyed("machining",
+        new Text(machining.label + " · " + state.machiningStatus,
+        null,
+        machiningFailed ? tokens.danger : tokens.textPrimary,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    if (showSteps != null) {
+      rows.push(new Keyed("steps",
+        new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
+    }
     var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
     return new Column(rows, style);
   }
@@ -80,8 +88,8 @@ class MissionStatusView {
 private class MissionStatusContent implements View {
   final controller:MissionController;
   final tokens:ThemeTokens;
-  final showSteps:Null<Void->Void>;
-  public function new(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>) {
+  final showSteps:Null<() -> Void>;
+  public function new(controller:MissionController, tokens:ThemeTokens, showSteps:Null<() -> Void>) {
     this.controller = controller;
     this.tokens = tokens;
     this.showSteps = showSteps;

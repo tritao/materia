@@ -74,7 +74,7 @@ class WeldRun {
  */
 class WeldingMission {
   /** Millimetres of air travel one radian of torch reorientation costs. */
-  public static inline var TURN_COST:Float = 60.0;
+  public static inline final TURN_COST:Float = 60.0;
 
   public final steps:Array<SceneArtifactMissionStep>;
   public final runs:Array<WeldRun>;
@@ -102,10 +102,10 @@ class WeldingMission {
   }
 
   /**
-	 * The mission for the seams `found` in `weldment`, welded with the recipes for their legs in `wire`, the weld metal carried
-	 * by the occurrence `metal`, lengths in the scene's unit (`metresPerUnit` metres to one). `home` is where the torch starts;
-	 * `access`, when given, judges every seam.
-	 */
+   * The mission for the seams `found` in `weldment`, welded with the recipes for their legs in `wire`, the weld metal carried
+   * by the occurrence `metal`, lengths in the scene's unit (`metresPerUnit` metres to one). `home` is where the torch starts;
+   * `access`, when given, judges every seam.
+   */
   public static function generate(weldment:Weldment,
       found:WeldmentSeams,
       wire:RecipeWire,
@@ -134,9 +134,11 @@ class WeldingMission {
     // A seam is weldable when it is in at least one of the two directions.
     for (seam in deposited) {
       var forward = problem(seam), backward = forward == null ? null : problem(seam.reversed());
-      if (forward != null && backward != null) diagnostics.error("weld.unweldable",
-        seam.name(),
-        'Seam ${seam.name()} cannot be welded: $forward' + (backward == forward ? "" : '; the other way: $backward'));
+      if (forward != null && backward != null) {
+        diagnostics.error("weld.unweldable",
+          seam.name(),
+          'Seam ${seam.name()} cannot be welded: $forward' + (backward == forward ? "" : '; the other way: $backward'));
+      }
     }
     if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
     // Runs, each as the ways it can be welded.
@@ -144,10 +146,14 @@ class WeldingMission {
     var left:Array<Array<Array<WeldSeam>>> = [];
     for (chain in chains) {
       var ways = [for (way in ways(chain)) if (usable(way, problem)) way];
-      if (ways.length == 0) diagnostics.error("weld.unweldable",
-        chain.seams[0].name(),
-        'The seams ${[for (seam in chain.seams) seam.name()].join(", ")} meet end to end but cannot be welded as one run in either direction from any corner');
-      else left.push(ways);
+      if (ways.length == 0) {
+        diagnostics.error("weld.unweldable",
+          chain.seams[0].name(),
+          'The seams ${[for (seam in chain.seams) seam.name()].join(", ")} meet end to end but cannot be welded as one run in either direction from any corner');
+      }
+      else {
+        left.push(ways);
+      }
     }
     if (diagnostics.hasErrors()) return new WeldingMission([], [], diagnostics, 0.0, 0.0);
     // The tour.
@@ -156,13 +162,15 @@ class WeldingMission {
     var closedLeft = [for (chain in chains) chain.closed];
     while (left.length > 0) {
       var best = -1, bestWay = -1, bestCost = Math.POSITIVE_INFINITY;
-      for (index in 0...left.length) for (way in 0...left[index].length) {
-        var entry = WeldRun.place(left[index][way][0], 0.0);
-        var cost = at == null ? 0.0 : travel(at, entry);
-        if (cost < bestCost - 1e-9) {
-          bestCost = cost;
-          best = index;
-          bestWay = way;
+      for (index in 0...left.length) {
+        for (way in 0...left[index].length) {
+          var entry = WeldRun.place(left[index][way][0], 0.0);
+          var cost = at == null ? 0.0 : travel(at, entry);
+          if (cost < bestCost - 1e-9) {
+            bestCost = cost;
+            best = index;
+            bestWay = way;
+          }
         }
       }
       var chosen = left[best][bestWay];
@@ -212,8 +220,10 @@ class WeldingMission {
   static function angle(a:Vector, b:Vector):Float return Math.atan2(a.cross(b).length(), a.dot(b));
 
   /** Whether every seam of `way` can be welded in the direction the way has it. */
-  static function usable(way:Array<WeldSeam>, problem:WeldSeam->Null<String>):Bool {
-    for (seam in way) if (problem(seam) != null) return false;
+  static function usable(way:Array<WeldSeam>, problem:(WeldSeam) -> Null<String>):Bool {
+    for (seam in way) {
+      if (problem(seam) != null) return false;
+    }
     return true;
   }
 
@@ -233,9 +243,9 @@ class WeldingMission {
   }
 
   /**
-	 * The ways of welding a chain: in either direction, and, for a closed chain, from any of its corners. Every way is the same
-	 * seams as the chain, each running on from the one before.
-	 */
+   * The ways of welding a chain: in either direction, and, for a closed chain, from any of its corners. Every way is the same
+   * seams as the chain, each running on from the one before.
+   */
   static function ways(chain:SeamChain):Array<Array<WeldSeam>> {
     var result:Array<Array<WeldSeam>> = [];
     var count = chain.seams.length;

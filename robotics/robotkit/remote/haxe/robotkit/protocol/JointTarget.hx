@@ -10,16 +10,16 @@ package robotkit.protocol;
   @:id(6) public var expiryNs:Int64;
 
   public function new(?robotId:Int64 = null,
-      ?joint:Int = 0,
-      ?mode:Int = 1,
-      ?target:Float = 0.0,
+      joint:Int = 0,
+      mode:Int = 1,
+      target:Float = 0.0,
       ?sequence:Int64 = null,
       ?expiryNs:Int64 = null) {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.joint = joint;
     this.mode = mode;
     this.target = target;
-    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
-    this.expiryNs = expiryNs == null ? std.Int64.ofInt(0) : expiryNs;
+    this.sequence = sequence ?? std.Int64.ofInt(0);
+    this.expiryNs = expiryNs ?? std.Int64.ofInt(0);
   }
 }

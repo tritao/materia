@@ -45,7 +45,7 @@ class StepNamesSmoke {
       "every face is tagged with the step's name: " + first.names);
     check(first.names.join(",") == later.names.join(","),
       "steps recorded before it leave its face names alone: " + later.names);
-    check(first.names.indexOf("frame.side-plate:" + first.top) >= 0, "the swept face exists: " + first.names);
+    check(first.names.contains("frame.side-plate:" + first.top), "the swept face exists: " + first.names);
 
     var reloaded = DocumentCodec.decode(first.saved);
     reloaded.recompute();

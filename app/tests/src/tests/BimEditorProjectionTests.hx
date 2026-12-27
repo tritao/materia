@@ -22,7 +22,9 @@ class BimEditorProjectionTests {
   }
 
   static function descriptor(descriptors:Array<PropertyDescriptor>, suffix:String):PropertyDescriptor {
-    for (value in descriptors) if (value.id.endsWith(suffix)) return value;
+    for (value in descriptors) {
+      if (value.id.endsWith(suffix)) return value;
+    }
     throw "missing property inspector descriptor " + suffix;
   }
 
@@ -102,7 +104,7 @@ class BimEditorProjectionTests {
     check(at("hxon:p0").type == "rectangle" && at("hxon:p3").type == "cad-preview" && at("hxon:p7").type == "rectangle",
       "devices and unused points are cubes, bends are not");
     check(at("hxon:p3").red == riser.red && at("hxon:p7").red != riser.red, "a point has the colour of its run");
-    check(scene.records().all(r -> !r.id.contains("segment/") || !r.collisionEnabled && !r.dynamicBody),
+    check(scene.records().all(r -> !r.id.contains("segment/") || (!r.collisionEnabled && !r.dynamicBody)),
       "routes take no part in a simulation");
 
     // They follow the wall and the ceilings, also while an edit is only previewed.

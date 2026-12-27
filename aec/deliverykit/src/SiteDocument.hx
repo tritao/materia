@@ -286,7 +286,7 @@ class SiteDocument {
   }
 
   /** Load a site HXON document from text, resolving referenced building files through `loader`. */
-  public static function loadText(source:String, loader:String->Result<String, String>,
+  public static function loadText(source:String, loader:(String) -> Result<String, String>,
       sourcePath:String = ""):Result<SiteDocument, String> {
     final schema = try contract;
     final bound = try Hxon.bind<SiteInput>(source, schema, units(), blockPath);
@@ -294,9 +294,10 @@ class SiteDocument {
     final siteId = blockId(input.header, "site");
     final siteLabel = resolveSiteLabel(input, siteId);
 
-    if (input.terrain.length != 1)
+    if (input.terrain.length != 1) {
       return Err(input.terrain.length == 0 ? 'Site #$siteId requires a terrain block'
         : 'Site #$siteId supports only one terrain block');
+    }
     final terrainInput = input.terrain[0];
     if (terrainInput.origin.length > 1) return Err("Terrain supports at most one origin block");
     if (terrainInput.parcel.length > 1) return Err("Terrain supports at most one parcel block");
@@ -522,8 +523,9 @@ class SiteDocument {
         final candidate = new ChannelProfile(w.amount, d.amount, ch.batter ?? input.channelBatter);
         if (profile != null
           && (profile.width != candidate.width || profile.depth != candidate.depth
-          || profile.batter != candidate.batter))
+          || profile.batter != candidate.batter)) {
           return Err('Channel #$id profile differs from earlier channel profile');
+        }
         profile = candidate;
       }
     }

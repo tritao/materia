@@ -27,9 +27,11 @@ class KFactorTable {
     if (!Math.isFinite(ratio) || ratio < 0)
       throw new SheetDiagnosis("sheet.invalid-radius-ratio", "R/T must be finite and nonnegative");
     if (ratio <= ratios[0]) return factors[0];
-    for (i in 1...ratios.length) if (ratio <= ratios[i]) {
-      var fraction = (ratio - ratios[i - 1]) / (ratios[i] - ratios[i - 1]);
-      return factors[i - 1] + fraction * (factors[i] - factors[i - 1]);
+    for (i in 1...ratios.length) {
+      if (ratio <= ratios[i]) {
+        var fraction = (ratio - ratios[i - 1]) / (ratios[i] - ratios[i - 1]);
+        return factors[i - 1] + fraction * (factors[i] - factors[i - 1]);
+      }
     }
     return factors[factors.length - 1];
   }

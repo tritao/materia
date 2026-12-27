@@ -18,7 +18,7 @@ private class PendingCnc {
   public final robotId:String;
   public final interfaceManaged:Bool;
   public var robot:Null<AssemblyRobot> = null;
-  public var input:Null<String->Null<motionkit.event.EventValue>> = null;
+  public var input:Null<(String) -> Null<motionkit.event.EventValue>> = null;
 
   public function new(robotId:String, interfaceManaged:Bool) {
     this.robotId = robotId;
@@ -37,21 +37,23 @@ class CncSessionProvider implements SessionProvider {
 
   /** The project's CNC program player, or null when the project has no CNC job. */
   public static function player(members:SessionMembers):Null<CncProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? CncProgramPlayer
-      ?? throw new Exception("Expected CncProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? CncProgramPlayer
+        ?? throw new Exception("Expected CncProgramPlayer session member");
+    }
     return null;
   }
 
   /** Why the project's CNC program stopped, or null while it runs or when there is none. */
   public static function failure(members:SessionMembers):Null<String> {
     var cnc = player(members);
-    return cnc == null ? null : cnc.failure;
+    return cnc?.failure;
   }
 
   /** The stock the project's CNC program is cutting, or null when it cuts none. */
   public static function stock(members:SessionMembers):Null<MachiningStock> {
     var cnc = player(members);
-    return cnc == null ? null : cnc.stock;
+    return cnc?.stock;
   }
 
   /** The player of the project's G-code job, whatever the machine: CNC, print or hot-wire. */
@@ -59,12 +61,12 @@ class CncSessionProvider implements SessionProvider {
     var cnc = player(members);
     if (cnc != null) return cnc;
     var print = PrintSessionProvider.player(members);
-    return print != null ? print : WireCutSessionProvider.player(members);
+    return print ?? WireCutSessionProvider.player(members);
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
     var document = build.get(AppSessionProviders.DOCUMENT);
-    var job = document == null ? null : document.cncJob;
+    var job = document?.cncJob;
     if (job == null || !controller.owns(job.controllerId)) return;
     var control = controller.control;
     var interfaceManaged = control != null && control.kind == "cnc" && controller.controllerCount > 1;
@@ -85,7 +87,7 @@ class CncSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {
     var pending = build.get(PENDING), document = build.get(AppSessionProviders.DOCUMENT), tools = build.tools;
     if (pending == null) return;
-    var robot = pending.robot, job = document == null ? null : document.cncJob, context = build.context;
+    var robot = pending.robot, job = document?.cncJob, context = build.context;
     if (robot == null || job == null || tools == null || context == null || document == null)
       throw "CNC job lost its controller";
     var parts = new SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
@@ -100,7 +102,7 @@ class CncSessionProvider implements SessionProvider {
       null,
       pending.interfaceManaged);
     if (pending.interfaceManaged) {
-      var cutterOccurrence = job.toolPart == null ? job.spindle : job.toolPart;
+      var cutterOccurrence = job.toolPart ?? job.spindle;
       var cutter = robot.part(document.assemblySceneId(cutterOccurrence));
       for (stock in job.stocks)
         parts.get(document.assemblySceneId(stock)).excludeContactWith(cutter.robotIndex, cutter.linkIndex);

@@ -21,7 +21,9 @@ class WireTrajectoryTests {
       cells:Int = 100000):Void {
     var report = WireTrajectoryChecks.logicalSegment(power, wire, depth, cells), failure = report.failure;
     check(report.cells > 0, "certificate performs bounded work");
-    if (code == "") check(failure == null, 'Expected certificate, got ${failure == null ? "" : failure.message}');
+    if (code == "") {
+      check(failure == null, 'Expected certificate, got ${failure?.message ?? ""}');
+    }
     else {
       check(failure != null, 'Expected $code refusal');
       if (failure != null) check(failure.code == code, 'Expected $code, got ${failure.code}: ${failure.message}');

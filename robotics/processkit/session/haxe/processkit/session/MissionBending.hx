@@ -32,8 +32,8 @@ typedef MissionBendingHost = {
   var handling:MissionHandling;
   var localization:Localization;
   var signals:MissionCellSignals;
-  var viaMove:SceneArtifactMissionStep->Skill;
-  var configurationFor:SceneArtifactMissionStep->Null<SixAxisConfiguration>;
+  var viaMove:(SceneArtifactMissionStep) -> Skill;
+  var configurationFor:(SceneArtifactMissionStep) -> Null<SixAxisConfiguration>;
 }
 
 /** Supplies press-brake bend and sheet-regrip skills backed by MachineKit's sheet-metal and stroke models. */
@@ -66,26 +66,34 @@ class MissionBending {
   public static function processChannels(mission:Null<SceneArtifactMission>,
       control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>> {
     if (mission == null || mission.controllerId != control.id
-      || [for (step in mission.steps) if (step.kind == "bend") step].length == 0) return null;
+      || [for (step in mission.steps) if (step.kind == "bend") step].length == 0) {
+      return null;
+    }
     var requests = PressBrakeChannels.requestDeclarations();
-    for (channel in requests) if (control.channels.indexOf(channel.id) < 0)
-      throw 'Bending robot cabinet "${control.id}" has no wired output "${channel.id}"';
+    for (channel in requests) {
+      if (!control.channels.contains(channel.id))
+        throw 'Bending robot cabinet "${control.id}" has no wired output "${channel.id}"';
+    }
     return requests;
   }
 
   /** Seed the robot-owned request image before the first wire sample; safety comes from the actual runtime. */
   public function initializePressMission():Void {
-    var motion = host.project.machineMotion(), configured = motion == null ? null : motion.pressBrake;
+    var motion = host.project.machineMotion(), configured = motion?.pressBrake;
     if (configured == null || configured.bending == null) return;
     var programStep = 0, active = false;
-    for (step in host.mission.steps) if (step.kind == "bend") {
-      var job = step.bend;
-      if (job == null) throw "Bending mission has no typed startup request image";
-      programStep = job.programStep;
-      active = true;
-      break;
+    for (step in host.mission.steps) {
+      if (step.kind == "bend") {
+        var job = step.bend;
+        if (job == null) throw "Bending mission has no typed startup request image";
+        programStep = job.programStep;
+        active = true;
+        break;
+      }
     }
-    for (step in host.mission.steps) if (step.kind == "regrip") active = true;
+    for (step in host.mission.steps) {
+      if (step.kind == "regrip") active = true;
+    }
     if (!active) return;
     var write = host.signals.valueWriter();
     if (write == null) throw "Bending mission has no typed startup request writer";

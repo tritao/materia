@@ -24,7 +24,7 @@ class SheetAncestorSmoke {
       for (face in parents) {
         check(face.kind() == CadKit.ShapeKind.Face, "ancestor owns a face after its source closes");
         var inherited = face.elementNames(CadKit.ShapeKind.Face);
-        check(inherited.length == 1 && names.indexOf(inherited[0]) >= 0, "ancestor retains its source's opaque name");
+        check(inherited.length == 1 && names.contains(inherited[0]), "ancestor retains its source's opaque name");
         face.close();
       }
     } catch (error:Exception) {
@@ -50,7 +50,9 @@ class SheetAncestorSmoke {
             check(faces.length == 1, "a twice-used periodic seam has one unique ancestor");
             check(faces[0].surfaceKind() == CadKit.SurfaceKind.Cylinder,
               "periodic seam belongs to the cylinder skin");
-          } else check(faces.length == 2, "cylinder cap edge joins two faces");
+          } else {
+            check(faces.length == 2, "cylinder cap edge joins two faces");
+          }
         }
       }
       check(seams == 1, "cylinder exposes one periodic seam");

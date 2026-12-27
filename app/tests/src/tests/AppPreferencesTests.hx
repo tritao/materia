@@ -71,7 +71,7 @@ class AppPreferencesTests {
     check(recent.length == AppPreferences.MAX_RECENT, "the recent list is capped");
     check(recent[0] == "/projects/scene5.json" && recent[1] == "/projects/scene11.json",
       "reopening a file moves it to the front");
-    check(recent.indexOf("/projects/scene0.json") < 0, "the oldest entries fall off");
+    check(!recent.contains("/projects/scene0.json"), "the oldest entries fall off");
     both.forgetRecent("/projects/scene5.json");
     check(new AppPreferences(file).recent[0] == "/projects/scene11.json", "a forgotten file is removed");
     check(new AppPreferences(file).antialiasing == 1, "recent files do not disturb the settings");

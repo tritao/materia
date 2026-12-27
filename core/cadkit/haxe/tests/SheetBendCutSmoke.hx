@@ -44,8 +44,10 @@ class SheetBendCutSmoke {
   static function names(shape:Shape):String {
     var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(names);
-    for (i in 0...names.length) check(names[i] != "" && (i == 0 || names[i] != names[i - 1]),
-      "trimmed faces have unique identities");
+    for (i in 0...names.length) {
+      check(names[i] != "" && (i == 0 || names[i] != names[i - 1]),
+        "trimmed faces have unique identities");
+    }
     return names.join("|");
   }
   static function partitionAndConnectivity():Void {
@@ -125,32 +127,34 @@ class SheetBendCutSmoke {
   }
 
   static function otherHems():Void {
-    for (type in [HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-      var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet;
-      var base = sourcePart.wall(WallOutline.rectangle(30, 100));
-      var radius:Null<Float> = type == HemType.Open ? null : 1.0;
-      var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), type, 10,
-        type == HemType.Open ? 1 : 0.4, side, radius);
-      var bend = hem.bends()[0];
-      var allowance = hem.bendAllowance(bend);
-      var tool = new WallOutline([Segment.arc(new Vec2(30 + allowance / 2,
-        50), 0.3, 0, 2 * Math.PI)], [], [["hole"]]);
-      var cut = SheetCutGeometry.apply(hem, base.id, tool, "return-hole");
-      var identity = "";
-      for (fraction in [0.0, 0.5, 1.0]) {
-        var state = new SheetState().set(bend.id, bend.angle * fraction);
-        var zone = cut.evaluate(state).bend(bend.id);
-        var solid = SheetSolid.build(cut, state);
-        check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "cut open/teardrop return is valid");
-        var factor = fraction
-          == 0 ? 1 : Math.abs(zone.angle) * (zone.curvedInnerRadius() + cut.thickness() / 2) / allowance;
-        near(solid.volume(1e-10),
-          (4000 + (allowance * 100 - Math.PI * 0.09) * factor) * cut.thickness(),
-          "cut open/teardrop volume");
-        var current = names(solid);
-        if (fraction == 0) identity = current;
-        else check(current == identity, "cut open/teardrop identities survive folding");
-        solid.close();
+    for (type in [HemType.Open, HemType.Teardrop]) {
+      for (side in [SheetSide.A, SheetSide.B]) {
+        var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet;
+        var base = sourcePart.wall(WallOutline.rectangle(30, 100));
+        var radius:Null<Float> = type == HemType.Open ? null : 1.0;
+        var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), type, 10,
+          type == HemType.Open ? 1 : 0.4, side, radius);
+        var bend = hem.bends()[0];
+        var allowance = hem.bendAllowance(bend);
+        var tool = new WallOutline([Segment.arc(new Vec2(30 + allowance / 2,
+          50), 0.3, 0, 2 * Math.PI)], [], [["hole"]]);
+        var cut = SheetCutGeometry.apply(hem, base.id, tool, "return-hole");
+        var identity = "";
+        for (fraction in [0.0, 0.5, 1.0]) {
+          var state = new SheetState().set(bend.id, bend.angle * fraction);
+          var zone = cut.evaluate(state).bend(bend.id);
+          var solid = SheetSolid.build(cut, state);
+          check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "cut open/teardrop return is valid");
+          var factor = fraction
+            == 0 ? 1 : Math.abs(zone.angle) * (zone.curvedInnerRadius() + cut.thickness() / 2) / allowance;
+          near(solid.volume(1e-10),
+            (4000 + (allowance * 100 - Math.PI * 0.09) * factor) * cut.thickness(),
+            "cut open/teardrop volume");
+          var current = names(solid);
+          if (fraction == 0) identity = current;
+          else check(current == identity, "cut open/teardrop identities survive folding");
+          solid.close();
+        }
       }
     }
   }
@@ -174,8 +178,12 @@ class SheetBendCutSmoke {
     for (i in 0...baseShape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = baseShape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane
-        && Vector.fromNative(face.faceNormal()).x > 0.999) selected = face;
-      else face.close();
+        && Vector.fromNative(face.faceNormal()).x > 0.999) {
+        selected = face;
+      }
+      else {
+        face.close();
+      }
     }
     if (selected == null) throw "missing flange attachment";
     var edge = SheetEdgeReference.fromFace(base.sheet(), selected);

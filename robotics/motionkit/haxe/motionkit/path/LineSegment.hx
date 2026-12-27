@@ -20,7 +20,9 @@ class LineSegment implements PathPrimitive {
 
   public function pointAt(distance:Float):PathPoint {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > segmentLength) throw "Line-segment distance is outside its length";
+      || distance < 0.0 || distance > segmentLength) {
+      throw "Line-segment distance is outside its length";
+    }
     var alpha = segmentLength <= 0.0 ? 0.0 : distance / segmentLength;
     return start.lerp(end, alpha);
   }
@@ -30,10 +32,14 @@ class LineSegment implements PathPrimitive {
    * redundant Hermite polynomial or constructing pose/derivative objects. */
   public function positionErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
     if (control == null || control.length != 3 || !Math.isFinite(from)
-      || !Math.isFinite(to) || from < 0 || to <= from || to > segmentLength) throw "Invalid line position proof";
+      || !Math.isFinite(to) || from < 0 || to <= from || to > segmentLength) {
+      throw "Invalid line position proof";
+    }
     for (row in control) {
       if (row == null || row.length != 6) throw "Line position proof needs six controls per axis";
-      for (value in row) if (!Math.isFinite(value)) throw "Line position proof needs finite controls";
+      for (value in row) {
+        if (!Math.isFinite(value)) throw "Line position proof needs finite controls";
+      }
     }
     var x = control[0], y = control[1], z = control[2];
     var dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z;
@@ -54,14 +60,18 @@ class LineSegment implements PathPrimitive {
 
   public function tangentAt(distance:Float):ReadonlyArray<Float> {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > segmentLength) throw "Line-segment distance is outside its length";
+      || distance < 0.0 || distance > segmentLength) {
+      throw "Line-segment distance is outside its length";
+    }
     if (segmentLength <= 0.0) return [0.0, 0.0, 0.0];
     return [(end.x - start.x) / segmentLength, (end.y - start.y) / segmentLength, (end.z - start.z) / segmentLength];
   }
 
   public function curvatureAt(distance:Float):Float {
     if (!Math.isFinite(distance)
-      || distance < 0.0 || distance > segmentLength) throw "Line-segment distance is outside its length";
+      || distance < 0.0 || distance > segmentLength) {
+      throw "Line-segment distance is outside its length";
+    }
     return 0.0;
   }
 }

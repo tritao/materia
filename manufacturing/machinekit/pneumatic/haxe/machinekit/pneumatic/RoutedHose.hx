@@ -26,7 +26,7 @@ typedef HoseStockRow = {
 /** One cut hose with an authored centreline in its member frame (millimetres): cut from a maker's stock
  * (`stock`) or from custom tube sizes. The solid envelope follows the route; mass follows centreline length. */
 class RoutedHose extends MachineComponent {
-  public static inline var CUSTOM = "custom";
+  public static inline final CUSTOM = "custom";
   static final table = new machinekit.cache.Once<Catalog<HoseStockRow>>();
 
   public static function catalog():Catalog<HoseStockRow> {
@@ -54,8 +54,14 @@ class RoutedHose extends MachineComponent {
   /** A cut of stock `designation` along `route`; its part number is the stock and cut length. */
   public static function stock(designation:String, route:Array<Vector>, serviceKind:PortKind = Vacuum):RoutedHose {
     var row = catalog().get(designation), length = 0.0;
-    if (route != null) for (i in 0...route.length - 1) if (route[i] != null
-      && route[i + 1] != null) length += route[i + 1].subtract(route[i]).length();
+    if (route != null) {
+      for (i in 0...route.length - 1) {
+        if (route[i] != null
+          && route[i + 1] != null) {
+          length += route[i + 1].subtract(route[i]).length();
+        }
+      }
+    }
     return new RoutedHose('${row.designation}-L${Dimension.format(length)}',
       route,
       row.outerDiameterMm,
@@ -69,7 +75,7 @@ class RoutedHose extends MachineComponent {
 
   /** The stock it is cut from, or null for a custom hose. */
   public final stockRow:Null<HoseStockRow>;
-  static inline var COLLISION_SIDES:Int = 12;
+  static inline final COLLISION_SIDES:Int = 12;
   public final route:Array<Vector>;
   public final outerDiameterMm:Float;
   public final innerDiameterMm:Float;
@@ -89,11 +95,15 @@ class RoutedHose extends MachineComponent {
     if (route == null || route.length < 2 || !Math.isFinite(outerDiameterMm) || outerDiameterMm <= 0
       || !Math.isFinite(innerDiameterMm) || innerDiameterMm <= 0 || innerDiameterMm >= outerDiameterMm
       || !Math.isFinite(massPerMetreKg) || massPerMetreKg <= 0 || (serviceKind != Vacuum && serviceKind != Pneumatic
-      && serviceKind != ScrewFeed)) throw "Routed hose needs a route, wall thickness, mass per metre and fluid service";
+      && serviceKind != ScrewFeed)) {
+      throw "Routed hose needs a route, wall thickness, mass per metre and fluid service";
+    }
     var copied:Array<Vector> = [];
     for (point in route) {
       if (point == null || !Math.isFinite(point.x)
-        || !Math.isFinite(point.y) || !Math.isFinite(point.z)) throw "Routed hose points must be finite";
+        || !Math.isFinite(point.y) || !Math.isFinite(point.z)) {
+        throw "Routed hose points must be finite";
+      }
       copied.push(new Vector(point.x, point.y, point.z));
     }
     var length = 0.0;
@@ -188,12 +198,14 @@ class RoutedHose extends MachineComponent {
       var first = start.subtract(direction.scale(radius));
       var last = end.add(direction.scale(radius));
       var hull:Array<Float> = [];
-      for (centre in [first, last]) for (side in 0...COLLISION_SIDES) {
-        var angle = 2 * Math.PI * side / COLLISION_SIDES;
-        var point = centre.add(u.scale(expanded * Math.cos(angle))).add(v.scale(expanded * Math.sin(angle)));
-        hull.push(point.x);
-        hull.push(point.y);
-        hull.push(point.z);
+      for (centre in [first, last]) {
+        for (side in 0...COLLISION_SIDES) {
+          var angle = 2 * Math.PI * side / COLLISION_SIDES;
+          var point = centre.add(u.scale(expanded * Math.cos(angle))).add(v.scale(expanded * Math.sin(angle)));
+          hull.push(point.x);
+          hull.push(point.y);
+          hull.push(point.z);
+        }
       }
       result.push(hull);
     }
@@ -233,12 +245,12 @@ class RoutedHose extends MachineComponent {
       var selected = v.token("stock"), row = selected == CUSTOM ? null : catalog().get(selected);
       return [
         machinekit.component.Procurement.ProcurementCodec.requirement("outerDiameter", "mm", null, null,
-          row == null ? v.number("outerDiameterMm") : row.outerDiameterMm),
+          row?.outerDiameterMm ?? v.number("outerDiameterMm")),
         machinekit.component.Procurement.ProcurementCodec.requirement("innerDiameter", "mm", null, null,
-          row == null ? v.number("innerDiameterMm") : row.innerDiameterMm),
+          row?.innerDiameterMm ?? v.number("innerDiameterMm")),
         machinekit.component.Procurement.ProcurementCodec.choice("service", v.token("service")),
         machinekit.component.Procurement.ProcurementCodec.choice("material",
-          row == null ? v.token("material") : row.material)
+          row?.material ?? v.token("material"))
       ];
     }));
   }
@@ -246,9 +258,9 @@ class RoutedHose extends MachineComponent {
   /** Subclasses must declare their own recipe and saved values. */
   override public function componentType():Null<ComponentType> return isExactly(RoutedHose) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setToken("stock",
-    stockRow == null ? CUSTOM : stockRow.designation).setToken("designation",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setToken("stock",
+    stockRow?.designation ?? CUSTOM).setToken("designation",
     designation).setToken("route",
     ComponentRecipeSupport.routeText(route)).setNumber("outerDiameterMm",
     outerDiameterMm).setNumber("innerDiameterMm",

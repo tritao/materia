@@ -18,9 +18,9 @@ class SketchSelection {
   public function isEmpty():Bool
     return pointList.length == 0 && entityList.length == 0 && constraintList.length == 0;
 
-  public function hasPoint(id:String):Bool return pointList.indexOf(id) >= 0;
-  public function hasEntity(id:String):Bool return entityList.indexOf(id) >= 0;
-  public function hasConstraint(id:String):Bool return constraintList.indexOf(id) >= 0;
+  public function hasPoint(id:String):Bool return pointList.contains(id);
+  public function hasEntity(id:String):Bool return entityList.contains(id);
+  public function hasConstraint(id:String):Bool return constraintList.contains(id);
 
   public function clear():Void {
     pointList = [];
@@ -51,9 +51,9 @@ class SketchSelection {
   public function keepOnly(sketch:ConstrainedSketch):Void {
     var points = [for (point in sketch.points()) point.id], entities = [for (entity in sketch.entities()) entity.id];
     var constraints = [for (constraint in sketch.constraints()) constraint.id];
-    pointList = [for (id in pointList) if (points.indexOf(id) >= 0) id];
-    entityList = [for (id in entityList) if (entities.indexOf(id) >= 0) id];
-    constraintList = [for (id in constraintList) if (constraints.indexOf(id) >= 0) id];
+    pointList = [for (id in pointList) if (points.contains(id)) id];
+    entityList = [for (id in entityList) if (entities.contains(id)) id];
+    constraintList = [for (id in constraintList) if (constraints.contains(id)) id];
   }
 
   public function describe():String
@@ -69,7 +69,7 @@ class SketchSelection {
   }
 
   private static function addTo(list:Array<String>, id:String):Void {
-    if (list.indexOf(id) < 0)
+    if (!list.contains(id))
       list.push(id);
   }
 }

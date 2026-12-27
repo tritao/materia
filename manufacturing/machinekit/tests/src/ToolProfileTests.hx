@@ -87,9 +87,13 @@ class ToolProfileTests {
     if (Math.abs(solid.volume() - 700) > 1e-6) throw "Tool prism volume";
     var box = solid.shape.bounds();
     if (Math.abs(box.get_min().get_x() - 17) > 1e-6
-      || Math.abs(box.get_max().get_x() - 117) > 1e-6) throw "Tool prism bed placement";
+      || Math.abs(box.get_max().get_x() - 117) > 1e-6) {
+      throw "Tool prism bed placement";
+    }
     if (Math.abs(box.get_min().get_y()) > 1e-6
-      || Math.abs(box.get_max().get_z() - 4) > 1e-6) throw "Tool prism section axes";
+      || Math.abs(box.get_max().get_z() - 4) > 1e-6) {
+      throw "Tool prism section axes";
+    }
     solid.close();
     var totalVolume = 0.0;
     for (piece in prism.convexGeometry()) {
@@ -109,15 +113,21 @@ class ToolProfileTests {
     ]);
     var punch = new PunchProfile("test-r1-90", Straight, 1, Math.PI / 2, 10, upper);
     if (Math.abs(punch.tangentHeight() - tangentZ) > 1e-9
-      || Math.abs(punch.tangentWidth() - tangentY) > 1e-9) throw "Punch circular contact tangents";
+      || Math.abs(punch.tangentWidth() - tangentY) > 1e-9) {
+      throw "Punch circular contact tangents";
+    }
     var noseArea = (Math.PI / 2 - 1) / 2;
     var punchSolid = solidOf(Punch(punch));
     if (CadKit.shapeValidChecked(punchSolid.shape.borrowHandle()) == 0) throw "Rounded punch is invalid";
     if (Math.abs(punchSolid.volume() - 100 * (upper.area + noseArea))
-      > 1e-5) throw "Rounded punch exact circular segment volume";
+      > 1e-5) {
+      throw "Rounded punch exact circular segment volume";
+    }
     var punchBox = punchSolid.shape.bounds();
     if (Math.abs(punchBox.get_min().get_z()) > 1e-6
-      || Math.abs(punchBox.get_max().get_z() - 10) > 1e-6) throw "Punch tip and mounting datums";
+      || Math.abs(punchBox.get_max().get_z() - 10) > 1e-6) {
+      throw "Punch tip and mounting datums";
+    }
     punchSolid.close();
     var badTangents = false;
     try {
@@ -151,14 +161,19 @@ class ToolProfileTests {
       for (error in [0.1, 0.01, 0.001]) {
         var cover = profile.collisionSection(error);
         var outline = cover.points();
-        for (point in outline) if (point.z < z) {
-          var distance = Math.sqrt(point.y * point.y + (point.z - 1) * (point.z - 1));
-          if (distance < 1 - 1e-9 || distance > 1 + error + 1e-9) throw "Contact cover exceeds its outward error bound";
+        for (point in outline) {
+          if (point.z < z) {
+            var distance = Math.sqrt(point.y * point.y + (point.z - 1) * (point.z - 1));
+            if (distance < 1 - 1e-9 || distance > 1 + error + 1e-9)
+              throw "Contact cover exceeds its outward error bound";
+          }
         }
         for (i in 1...100) {
           var theta = -Math.PI + angle / 2 + (Math.PI - angle) * i / 100;
           if (!inside(outline, new ToolProfilePoint(Math.cos(theta),
-            1 + Math.sin(theta)))) throw "Contact cover omits a point of the exact nose";
+            1 + Math.sin(theta)))) {
+            throw "Contact cover omits a point of the exact nose";
+          }
         }
         var area = 0.0;
         for (piece in cover.convexPieces()) area += new ToolProfilePolygon(piece).area;
@@ -177,14 +192,18 @@ class ToolProfileTests {
       for (piece in cover.convexPieces()) sum += new ToolProfilePolygon(piece).area;
       if (Math.abs(sum - cover.area) > 1e-7) throw "Catalogue punch convex coverage";
       if (profile.kind == Gooseneck && inside(cover.points(),
-        new ToolProfilePoint(0, 50))) throw "Gooseneck collision cover fills its relief";
+        new ToolProfilePoint(0, 50))) {
+        throw "Gooseneck collision cover fills its relief";
+      }
     }
     var sharpDie = new DieGroove(12, Math.PI / 2, 0);
     if (Math.abs(sharpDie.depth() - 6) > 1e-9) throw "Sharp V12 depth";
     var roundedDie = new DieGroove(12, Math.PI / 2, 1);
     if (Math.abs(roundedDie.tangentY() - (6 - Math.sqrt(0.5))) > 1e-9
       || Math.abs(roundedDie.tangentZ() - (Math.sqrt(0.5) - 1)) > 1e-9
-      || Math.abs(roundedDie.depth() - (7 - Math.sqrt(2))) > 1e-9) throw "Rounded die tangents and depth";
+      || Math.abs(roundedDie.depth() - (7 - Math.sqrt(2))) > 1e-9) {
+      throw "Rounded die tangents and depth";
+    }
     var consumed = false;
     try {
       new DieGroove(1, Math.PI / 2, 1);
@@ -194,12 +213,16 @@ class ToolProfileTests {
       var die = new DieProfile("test-v12", new DieGroove(12, Math.PI / 2, radius), 30, 20);
       var dieSolid = solidOf(SingleV(die));
       if (CadKit.shapeValidChecked(dieSolid.shape.borrowHandle())
-        == 0) throw "Exact die shoulders produce a valid solid";
+        == 0) {
+        throw "Exact die shoulders produce a valid solid";
+      }
       if (radius == 0 && Math.abs(dieSolid.volume() - 56400) > 1e-5) throw "Sharp die independent volume";
       if (radius > 0 && !(dieSolid.volume() > 56400)) throw "Rounded die removes less material than sharp V";
       var dieBox = dieSolid.shape.bounds();
       if (Math.abs(dieBox.get_min().get_z() + 20) > 1e-6
-        || Math.abs(dieBox.get_max().get_z()) > 1e-6) throw "Die mounting and top datums";
+        || Math.abs(dieBox.get_max().get_z()) > 1e-6) {
+        throw "Die mounting and top datums";
+      }
       var exactArea = dieSolid.volume() / 100;
       for (error in [0.1, 0.01, 0.001]) {
         var cover = die.collisionSection(error);
@@ -207,10 +230,14 @@ class ToolProfileTests {
         var sum = 0.0;
         for (piece in cover.convexPieces()) sum += new ToolProfilePolygon(piece).area;
         if (Math.abs(sum - cover.area) > 1e-7) throw "Die collision decomposition area";
-        if (radius > 0) for (i in 0...101) {
-          var theta = Math.PI / 2 + Math.PI / 4 * i / 100;
-          if (!inside(cover.points(), new ToolProfilePoint(6 + Math.cos(theta),
-            -1 + Math.sin(theta)))) throw "Die collision cover omits shoulder contact";
+        if (radius > 0) {
+          for (i in 0...101) {
+            var theta = Math.PI / 2 + Math.PI / 4 * i / 100;
+            if (!inside(cover.points(), new ToolProfilePoint(6 + Math.cos(theta),
+              -1 + Math.sin(theta)))) {
+              throw "Die collision cover omits shoulder contact";
+            }
+          }
         }
       }
       dieSolid.close();
@@ -259,7 +286,9 @@ class ToolProfileTests {
       if (Math.abs(cross) < 1e-10 && p.y >= Math.min(a.y,
         b.y) - 1e-10 && p.y <= Math.max(a.y, b.y) + 1e-10 && p.z >= Math.min(a.z,
         b.z) - 1e-10 && p.z <= Math.max(a.z,
-        b.z) + 1e-10) return true;
+        b.z) + 1e-10) {
+        return true;
+      }
       if ((a.z > p.z) != (b.z > p.z)) {
         var crossing = a.y + (p.z - a.z) * (b.y - a.y) / (b.z - a.z);
         if (p.y < crossing) contained = !contained;

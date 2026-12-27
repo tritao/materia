@@ -42,12 +42,16 @@ class SwivelTask implements KinematicTask {
       target:Float,
       tolerance:Float,
       ?reference:Vec3,
-      ?soft:Bool = false,
+      soft:Bool = false,
       ?name:String) {
-    for (body in [shoulderBody, elbowBody, wristBody]) if (model == null
-      || body < 0 || body >= model.bodyCount()) throw "Swivel task requires bodies of the model";
+    for (body in [shoulderBody, elbowBody, wristBody]) {
+      if (model == null
+        || body < 0 || body >= model.bodyCount()) {
+        throw "Swivel task requires bodies of the model";
+      }
+    }
     if (!Math.isFinite(target) || !(tolerance > 0.0)) throw "Swivel task needs a finite target and positive tolerance";
-    var r = reference == null ? new Vec3(0, 0, 1) : reference;
+    var r = reference ?? new Vec3(0, 0, 1);
     var norm = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
     if (!Math.isFinite(norm) || norm < 1e-12) throw "Swivel task reference must be non-zero";
     bodies = [shoulderBody, elbowBody, wristBody];
@@ -56,7 +60,7 @@ class SwivelTask implements KinematicTask {
     this.target = target;
     this.tolerance = tolerance;
     this.soft = soft;
-    this.name = name == null ? "swivel" : name;
+    this.name = name ?? "swivel";
   }
 
   public function label():String return name;
@@ -106,8 +110,10 @@ class SwivelTask implements KinematicTask {
         layout,
         pointJacobian);
       var gx = scratch[9 + 3 * p], gy = scratch[10 + 3 * p], gz = scratch[11 + 3 * p];
-      for (c in 0...w) jacobian[row
-        * w + c] += weight * (gx * pointJacobian[c] + gy * pointJacobian[w + c] + gz * pointJacobian[2 * w + c]);
+      for (c in 0...w) {
+        jacobian[row
+          * w + c] += weight * (gx * pointJacobian[c] + gy * pointJacobian[w + c] + gz * pointJacobian[2 * w + c]);
+      }
     }
   }
 

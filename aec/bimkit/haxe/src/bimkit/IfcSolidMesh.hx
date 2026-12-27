@@ -23,7 +23,9 @@ class IfcSolidMesh {
         byPoint.set(key, next);
         vertices.push(new Vector(x, y, z));
         remap.push(next);
-      } else remap.push(known);
+      } else {
+        remap.push(known);
+      }
     }
 
     final edges:Map<String, Int> = [];

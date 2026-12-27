@@ -9,13 +9,15 @@ class WristInterfaceChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var caught = false;
     try fn() catch (_:Exception) caught = true;
     check(caught, "Expected rejection: " + label);
   }
   static function profile(profiles:Array<WristProfile>, id:String):WristProfile {
-    for (p in profiles) if (p.id == id) return p;
+    for (p in profiles) {
+      if (p.id == id) return p;
+    }
     throw "Missing profile " + id;
   }
   static function load(power:String = "tool", signal:String = "tool"):WristUse return {
@@ -68,8 +70,10 @@ class WristInterfaceChecks {
       check(ReferenceWristInterfaces.pin(female, "tool", expectedFemale[i]) == i + 1, "Full UR female diagram fixture");
       check(ReferenceWristInterfaces.pin(fair, "io", expectedIo[i]) == i + 1, "Full FAIRINO I/O diagram fixture");
     }
-    for (i in 0...5) check(ReferenceWristInterfaces.pin(fair, "rs485", expectedSerial[i]) == i + 1,
-      "Full FAIRINO serial diagram fixture");
+    for (i in 0...5) {
+      check(ReferenceWristInterfaces.pin(fair, "rs485", expectedSerial[i]) == i + 1,
+        "Full FAIRINO serial diagram fixture");
+    }
     check(fair.ports.length == 2 && ReferenceWristInterfaces.port(fair,
       "io").contactCount == 8 && ReferenceWristInterfaces.port(fair,
       "rs485").contactCount == 5,
@@ -82,36 +86,38 @@ class WristInterfaceChecks {
       "FAIRINO serial pinout");
     reject(() -> ReferenceWristInterfaces.pin(fair, "io", "RS485-A"), "RS485 on FAIRINO I/O connector");
     reject(() -> ReferenceWristInterfaces.checkUse(male, "", load()), "implicit power rating");
-    for (p in [male, female]) for (r in p.ratings) {
-      ReferenceWristInterfaces.checkUse(p, r.id, load());
-      var over = load();
-      over.continuousA = 0.8;
-      over.peakA = 2.4;
-      over.averageWindowA = 0.96;
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, over), "two simultaneous PGC peaks");
-      var duty = load();
-      duty.peakA = 2;
-      duty.peakDurationS = 1.01;
-      duty.averageWindowA = 0.56;
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, duty), "UR peak duration");
-      var average = load();
-      average.peakA = 2;
-      average.peakDutyFraction = 0.11;
-      average.averageWindowA = 0.576;
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, average), "UR peak duty");
-      var analog = load();
-      analog.requestedSignals = ["AI2"];
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, analog), "analog/RS485 multiplexing");
-      var dual = load();
-      dual.powerMode = "dual-pin";
-      dual.requestedSignals = ["TO0"];
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, dual), "dual-pin power consumes outputs");
-      var cap = load();
-      cap.capacitanceUf = 8001;
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, cap), "capacitive load");
-      var nan = load();
-      nan.peakA = Math.NaN;
-      reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, nan), "nonfinite load");
+    for (p in [male, female]) {
+      for (r in p.ratings) {
+        ReferenceWristInterfaces.checkUse(p, r.id, load());
+        var over = load();
+        over.continuousA = 0.8;
+        over.peakA = 2.4;
+        over.averageWindowA = 0.96;
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, over), "two simultaneous PGC peaks");
+        var duty = load();
+        duty.peakA = 2;
+        duty.peakDurationS = 1.01;
+        duty.averageWindowA = 0.56;
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, duty), "UR peak duration");
+        var average = load();
+        average.peakA = 2;
+        average.peakDutyFraction = 0.11;
+        average.averageWindowA = 0.576;
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, average), "UR peak duty");
+        var analog = load();
+        analog.requestedSignals = ["AI2"];
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, analog), "analog/RS485 multiplexing");
+        var dual = load();
+        dual.powerMode = "dual-pin";
+        dual.requestedSignals = ["TO0"];
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, dual), "dual-pin power consumes outputs");
+        var cap = load();
+        cap.capacitanceUf = 8001;
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, cap), "capacitive load");
+        var nan = load();
+        nan.peakA = Math.NaN;
+        reject(() -> ReferenceWristInterfaces.checkUse(p, r.id, nan), "nonfinite load");
+      }
     }
     var mid = load();
     mid.continuousA = 0.8;
@@ -199,7 +205,9 @@ class WristInterfaceChecks {
       var state = new AssemblyState(definition);
       var moving = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
       var frames = 0;
-      for (d in definition.definitions) if (d.robotFlangeConnector != null) frames++;
+      for (d in definition.definitions) {
+        if (d.robotFlangeConnector != null) frames++;
+      }
       check(frames == 1, "Wrist interface facts must preserve the physical flange");
       // Adding electrical descriptions must not change any imported link transform.
       for (probe in robot.manifest.probes) {
@@ -213,9 +221,13 @@ class WristInterfaceChecks {
           for (k in 0...9) check(Math.abs(a[k] - b[k]) < 1e-8, "Wrist metadata changed source orientation");
         }
       }
-      for (p in robot.wristInterfaces) for (port in p.ports) reject(() -> ReferenceWristInterfaces.requireMatingFrame(p,
-        port.id),
-        "invented manufacturer socket placement");
+      for (p in robot.wristInterfaces) {
+        for (port in p.ports) {
+          reject(() -> ReferenceWristInterfaces.requireMatingFrame(p,
+            port.id),
+            "invented manufacturer socket placement");
+        }
+      }
       reject(() -> ReferenceWristInterfaces.load(robot.directory, "incorrect", robot.manifest.id),
         "changed catalog provenance");
       var bytes = SceneArtifact.encode(robot.scene);

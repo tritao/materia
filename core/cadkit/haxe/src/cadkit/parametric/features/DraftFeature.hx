@@ -30,8 +30,10 @@ class DraftFeature extends Feature {
     this.source = source;
     this.selection = selection;
     this.pull = pull.normalized();
-    new Parameter(this, "draft.offset", offset, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "draft.angle", angle, -1e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "draft.offset", offset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    new Parameter(this, "draft.angle", angle, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
   }
 
   override public function serializationType():String return "draft";

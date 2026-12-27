@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTree2;
@@ -35,7 +33,7 @@ class FrameAwarePerception implements Perception {
     if (source == null || localization == null) throw "Frame-aware perception requires a source and localization";
     this.source = source;
     this.localization = localization;
-    this.frames = frames == null ? new FrameTree2() : frames;
+    this.frames = frames ?? new FrameTree2();
     this.scanFilter = scanFilter;
     this.freeSpace = freeSpace;
   }
@@ -44,7 +42,9 @@ class FrameAwarePerception implements Perception {
     if (sensorFrames == null) throw "Perception requires sensor frames";
     var estimate:Null<LocalizationState> = localization.state();
     if (estimate == null || estimate.quality
-      == LocalizationQuality.Invalid) throw "Frame-aware perception requires a valid localization state";
+      == LocalizationQuality.Invalid) {
+      throw "Frame-aware perception requires a valid localization state";
+    }
 
     var filter = scanFilter;
     var scans = filter == null
@@ -122,7 +122,9 @@ private class FreeSpaceViews implements FreeSpaceView {
   public function new(views:Array<FreeSpaceView>) this.views = views;
 
   public function freeAt(x:Float, y:Float, radiusMeters:Float):Bool {
-    for (view in views) if (view.freeAt(x, y, radiusMeters)) return true;
+    for (view in views) {
+      if (view.freeAt(x, y, radiusMeters)) return true;
+    }
     return false;
   }
 }

@@ -18,7 +18,9 @@ class DigitalSensor extends MachineComponent {
 
   public function new(kind:String = "reed") {
     if (kind != "reed" && kind != "presence" && kind != "scanner"
-      && kind != "pressure") throw 'Unknown digital sensor kind "$kind"';
+      && kind != "pressure") {
+      throw 'Unknown digital sensor kind "$kind"';
+    }
     super('DIGITAL-SENSOR-${kind.toUpperCase()}', '$kind digital sensor', "plastic", true);
     this.kind = kind;
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));

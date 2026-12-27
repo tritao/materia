@@ -28,10 +28,12 @@ class RobotMotionTrack {
     var duration = keys[keys.length - 1].time;
     var time = loop && duration > 0 ? seconds % duration : Math.min(seconds, duration);
     if (time <= keys[0].time) return keys[0].position;
-    for (i in 1...keys.length) if (time <= keys[i].time) {
-      var left = keys[i - 1], right = keys[i];
-      var fraction = (time - left.time) / (right.time - left.time);
-      return left.position + fraction * (right.position - left.position);
+    for (i in 1...keys.length) {
+      if (time <= keys[i].time) {
+        var left = keys[i - 1], right = keys[i];
+        var fraction = (time - left.time) / (right.time - left.time);
+        return left.position + fraction * (right.position - left.position);
+      }
     }
     return keys[keys.length - 1].position;
   }
@@ -76,8 +78,10 @@ class RobotMotionTrack {
       var loop = item.bool("loop");
       var rawKeys = item.array("keys");
       if (robotId == null || robotId == "" || joint == null || joint < 0 || joint >= 64 || loop == null
-        || rawKeys == null) throw "Invalid robot motion header";
-      var identity = robotId + ":" + (jointId != null ? jointId : '$joint');
+        || rawKeys == null) {
+        throw "Invalid robot motion header";
+      }
+      var identity = robotId + ":" + (jointId ?? '$joint');
       if (seen.exists(identity)) throw 'Duplicate robot motion "$identity"';
       seen.set(identity, true);
       var keys:Array<{time:Float, position:Float}> = [];
@@ -89,13 +93,19 @@ class RobotMotionTrack {
           throw "Robot motion keys need numeric time and position";
         if (!Math.isFinite(time) || !Math.isFinite(position)
           || time < 0 || (keys.length == 0 && time != 0) || (keys.length > 0 && time <= keys[keys.length
-          - 1].time)) throw "Robot motion keys need finite positions and increasing times starting at zero";
+          - 1].time)) {
+          throw "Robot motion keys need finite positions and increasing times starting at zero";
+        }
         keys.push({time: time, position: position});
       }
       if (keys.length < 2 || keys.length > 10000
-        || keys[keys.length - 1].time <= 0) throw "Robot motion needs 2..10000 keys and positive duration";
+        || keys[keys.length - 1].time <= 0) {
+        throw "Robot motion needs 2..10000 keys and positive duration";
+      }
       if (loop && Math.abs(keys[0].position - keys[keys.length - 1].position)
-        > 1e-9) throw "Looping robot motion must end at its starting position";
+        > 1e-9) {
+        throw "Looping robot motion must end at its starting position";
+      }
       result.push(new RobotMotionTrack(robotId, joint, loop, keys, jointId));
     }
     return result;
@@ -104,7 +114,9 @@ class RobotMotionTrack {
   static function objectFields(value:JsonValue, allowed:Array<String>):JsonObject {
     var obj = value.asObject();
     if (obj == null) throw "Robot motion needs an object";
-    for (entry in obj) if (allowed.indexOf(entry.name) < 0) throw 'Unknown robot motion field "${entry.name}"';
+    for (entry in obj) {
+      if (!allowed.contains(entry.name)) throw 'Unknown robot motion field "${entry.name}"';
+    }
     return obj;
   }
 }

@@ -40,14 +40,16 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
     this.second = second;
     this.join = join;
     this.relief = relief;
-    _gap = new Parameter(this, "sheet.corner.gap", gapValue, -1e300, false, 1e300, ParameterKind.Length);
-    _overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, -1e300, false, 1e300, ParameterKind.Length);
+    _gap = new Parameter(this, "sheet.corner.gap", gapValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    _overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, Math.NEGATIVE_INFINITY, false,
+      Math.POSITIVE_INFINITY, ParameterKind.Length);
     _reliefSize = new Parameter(this,
       "sheet.corner.relief-size",
       reliefSizeValue,
-      -1e300,
+      Math.NEGATIVE_INFINITY,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
     setEvaluator(this);
   }

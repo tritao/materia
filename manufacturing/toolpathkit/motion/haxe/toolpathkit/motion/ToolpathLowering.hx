@@ -22,8 +22,6 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 
@@ -73,7 +71,7 @@ class ToolpathLowering {
     for (opIndex in 0...ops.length) {
       switch ops[opIndex] {
         case Move(_, Ruled(_, _), _, _, _):
-          var wireMove = wireMoves == null ? null : wireMoves.get(opIndex);
+          var wireMove = wireMoves?.get(opIndex);
           if (machine.wire == null || wireMove == null)
             return Err(MissingWireBinding("Ruled paths need a projected wire motion binding"));
         case MachineMove(_, _, _, _, _):
@@ -113,10 +111,10 @@ class ToolpathLowering {
     revolutionFeed = 0;
     for (opIndex in 0...ops.length) {
       var op = ops[opIndex];
-      activeWireContext = wireContexts == null ? null : wireContexts.get(opIndex);
+      activeWireContext = wireContexts?.get(opIndex);
       switch op {
         case Move(kind, Ruled(_, _), _, blend, span):
-          var wireMove = wireMoves == null ? null : wireMoves.get(opIndex);
+          var wireMove = wireMoves?.get(opIndex);
           if (machine.wire == null || wireMove == null) throw "Ruled paths need a projected wire motion binding";
           // Travel keeps its exact stops, as a mill's rapids do.
           addWire(wireMove, kind == Rapid || kind == Link || kind == Retract ? 0.0 : blend, span);
@@ -141,7 +139,9 @@ class ToolpathLowering {
               blend,
               span,
               printer.radiansPerMetre(bead));
-          } else addMove(primitive(geometry), speed, blend, span);
+          } else {
+            addMove(primitive(geometry), speed, blend, span);
+          }
         case PositionJoint(joint, position, span):
           flush();
           drainQueued();
@@ -156,7 +156,9 @@ class ToolpathLowering {
           flush();
           drainQueued();
           if (axis != machine.xAxisId
-            && axis != machine.yAxisId && axis != machine.zAxisId) throw 'Unknown revolution-feed axis $axis';
+            && axis != machine.yAxisId && axis != machine.zAxisId) {
+            throw 'Unknown revolution-feed axis $axis';
+          }
           revolutionFeed = distance;
           revolutionMaster = master;
           revolutionAxis = axis;
@@ -165,29 +167,37 @@ class ToolpathLowering {
           drainQueued();
           var index = machine.gearJointIds.indexOf(follower);
           if (index < 0
-            || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
+            || !machine.gearFollowers.contains(follower)) {
+            throw 'Unknown electronic gear follower $follower';
+          }
           var followerEncoder = machine.gearEncoders.get(follower);
           if (followerEncoder == null || followerEncoder.loopHz
-            <= 0) throw 'Electronic gear follower $follower needs installed servo/controller timing';
+            <= 0) {
+            throw 'Electronic gear follower $follower needs installed servo/controller timing';
+          }
           var loopHz = followerEncoder.loopHz;
           var resolved:Array<robotkit.execution.GearTerm> = [];
           for (term in terms) {
             var master = machine.gearJointIds.indexOf(term.master);
             var encoder = machine.gearEncoders.get(term.master);
             if (master < 0 || encoder == null || !Math.isFinite(encoder.loopHz) || encoder.loopHz
-              <= 0) throw 'Electronic gear master ${term.master} needs installed encoder and controller timing';
+              <= 0) {
+              throw 'Electronic gear master ${term.master} needs installed encoder and controller timing';
+            }
             loopHz = Math.min(loopHz, encoder.loopHz);
             resolved.push(new robotkit.execution.GearTerm(master, term.ratio, encoder.latencyNs, encoder.quantum));
           }
           if (terms.length == 1 && terms[0].master == machine.spindleJointId) gearRatios.set(follower, terms[0].ratio);
           else gearRatios.remove(follower);
-          for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) switch value {
-            case Process(command, argument):
-              add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index),
-                EventValue.Process(command, argument)),
-                span);
-            case _:
-              throw "Unexpected gear event";
+          for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) {
+            switch value {
+              case Process(command, argument):
+                add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index),
+                  EventValue.Process(command, argument)),
+                  span);
+              case _:
+                throw "Unexpected gear event";
+            }
           }
         case ReleaseGear(follower, span):
           gearRatios.remove(follower);
@@ -195,7 +205,9 @@ class ToolpathLowering {
           drainQueued();
           var index = machine.gearJointIds.indexOf(follower);
           if (index < 0
-            || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
+            || !machine.gearFollowers.contains(follower)) {
+            throw 'Unknown electronic gear follower $follower';
+          }
           add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
             span);
         case Dwell(seconds, span):
@@ -204,12 +216,12 @@ class ToolpathLowering {
           // Keep the path boundary, but MotionKit's timed dwell must be positive.
           flush();
           drainQueued();
-          if (seconds > 0) add(MotionOp.Dwell(seconds), span, wireContexts == null ? null : wireContexts.get(opIndex));
+          if (seconds > 0) add(MotionOp.Dwell(seconds), span, wireContexts?.get(opIndex));
         case Spindle(direction, rpm, span):
           if (machine.wire != null) throw "Wire programs use Heat power rather than spindle commands";
           spindleRpm = direction == Off ? 0 : rpm;
           var spindleDrive = machine.spindleDrive;
-          var speedValue = spindleDrive == null ? rpm : spindleDrive.speed(rpm);
+          var speedValue = spindleDrive?.speed(rpm) ?? rpm;
           var directionSign = switch direction {
             case Off:
               0.0;
@@ -218,8 +230,7 @@ class ToolpathLowering {
             case CounterClockwise:
               -1.0;
           };
-          var directionValue = EventValue.Analog(spindleDrive == null
-            ? directionSign : spindleDrive.direction(directionSign));
+          var directionValue = EventValue.Analog(spindleDrive?.direction(directionSign) ?? directionSign);
           if (direction != Off && !spindleOn) {
             flush();
             drainQueued();
@@ -291,7 +302,9 @@ class ToolpathLowering {
               InputPredicate.Equals(EventValue.Digital(true)),
               null),
               span);
-          } else outputEvent(machine.channels.heaterTarget(heater), value, span);
+          } else {
+            outputEvent(machine.channels.heaterTarget(heater), value, span);
+          }
         case Fan(fan, duty, span):
           if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
           outputEvent(machine.channels.fan(fan), EventValue.Analog(duty), span);
@@ -308,8 +321,8 @@ class ToolpathLowering {
     rounds the corners its tolerances allow, and stops at the others when it
     is planned, so a move that carries straight on, at another speed or
     exactly, does not stop.
-  **/
-  function addMove(geometry:PathPrimitive, speed:Float, blend:Float, span:Provenance, ?rate:Float = 0.0):Void {
+   **/
+  function addMove(geometry:PathPrimitive, speed:Float, blend:Float, span:Provenance, rate:Float = 0.0):Void {
     if (!Math.isFinite(blend) || blend < 0.0) throw "toolpath move needs a nonnegative finite tolerance";
     pending.push(geometry);
     pendingSpans.push(span);
@@ -342,8 +355,9 @@ class ToolpathLowering {
   function flushWire():Void {
     // Output changes where two moves meet, so that corner is reached exactly.
     var tolerances = [for (i in 0...pendingWire.length - 1) Math.min(wireTolerances[i], wireTolerances[i + 1])];
-    for (event in pendingEvents)
+    for (event in pendingEvents) {
       if (event.boundary > 0 && event.boundary < pendingWire.length) tolerances[event.boundary - 1] = 0.0;
+    }
     var rounded = WireCornerBlender.round(pendingWire, tolerances, machine.maxBlendTurnAngleRadians);
     for (index in rounded.stops) {
       diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", wireSpans[index],
@@ -382,9 +396,15 @@ class ToolpathLowering {
     var corners = [for (i in 0...(pending.length - 1)) Math.min(pendingTolerances[i],
       pendingTolerances[i + 1]) * CornerBlender.GEOMETRY_SHARE];
     var rounded = false;
-    for (corner in corners) if (corner > 0.0) rounded = true;
-    for (i in 0...corners.length) if (corners[i] == 0.0 && turns(pending[i],
-      pending[i + 1])) count("no blend tolerance");
+    for (corner in corners) {
+      if (corner > 0.0) rounded = true;
+    }
+    for (i in 0...corners.length) {
+      if (corners[i] == 0.0 && turns(pending[i],
+        pending[i + 1])) {
+        count("no blend tolerance");
+      }
+    }
     if (rounded) {
       var authored = new GeometricPath(pending);
       // A corner is worth rounding only if the machine can take it at a good share of the slower move's speed.
@@ -407,8 +427,8 @@ class ToolpathLowering {
       }
       var indices = blended.sourcePrimitiveIndices;
       // A blend arc is listed just before the move it leads into, under that move's index.
-      var speeds = [for (k in 0...indices.length) k + 1 < indices.length
-        && indices[k + 1] == indices[k] ? Math.min(pendingSpeeds[indices[k] - 1],
+      var speeds = [for (k in 0...indices.length)(k + 1 < indices.length
+        && indices[k + 1] == indices[k]) ? Math.min(pendingSpeeds[indices[k] - 1],
         pendingSpeeds[indices[k]]) : pendingSpeeds[indices[k]]];
       // Rounding a corner shortens the path, and a bead is laid per metre of the path the nozzle takes: the filament
       // the trimmed ends would have fed is fed by the arc that replaces them, so the corner feeds what was authored.
@@ -416,19 +436,21 @@ class ToolpathLowering {
       // between arc endpoints undercounts the material removed from an arc.
       function trimmed(source:Int,
           atEnd:Bool):Float return atEnd ? blended.endTrims[source] : blended.startTrims[source];
-      var rates = [for (k in 0...indices.length) k + 1 < indices.length
-        && indices[k + 1] == indices[k] ? (pendingRates[indices[k] - 1] * trimmed(indices[k] - 1,
+      var rates = [for (k in 0...indices.length)(k + 1 < indices.length
+        && indices[k + 1] == indices[k]) ? (pendingRates[indices[k] - 1] * trimmed(indices[k] - 1,
         true) + pendingRates[indices[k]] * trimmed(indices[k],
         false)) / Math.max(blended.path.primitives[k].length(),
         1e-12) : pendingRates[indices[k]]];
       emitPath(blended.path.primitives, spans, speeds, authored, pendingBlend, indices, rates);
-    } else emitPath(pending,
-      pendingSpans,
-      pendingSpeeds,
-      null,
-      0.0,
-      [for (index in 0...pending.length) index],
-      pendingRates);
+    } else {
+      emitPath(pending,
+        pendingSpans,
+        pendingSpeeds,
+        null,
+        0.0,
+        [for (index in 0...pending.length) index],
+        pendingRates);
+    }
     pendingWire = [];
     wireSpans = [];
     pending = [];
@@ -454,7 +476,7 @@ class ToolpathLowering {
       spans:Array<Provenance>,
       speeds:Array<Float>,
       ?authored:GeometricPath,
-      ?blend:Float = 0.0,
+      blend:Float = 0.0,
       ?sourceIndices:Array<Int>,
       ?rates:Array<Float>):Void {
     var primitives:Array<PosePrimitive> = [for (index in 0...geometry.length) new PoseGeometry(geometry[index],
@@ -477,9 +499,10 @@ class ToolpathLowering {
     // Curvature steps need an actual rest boundary when no G2 transition
     // fits (including exact G-code tangent line/arc joins).
     if (machine.blendContinuity
-      == Curvature)
+      == Curvature) {
       path.withRestBoundaries([for (index in 1...geometry.length) if (!GeometricPath.joinsC2(geometry[index - 1],
         geometry[index])) index]);
+    }
     if (authored != null) path.withAuthoredGeometry(authored, blend, blend * CornerBlender.GEOMETRY_SHARE);
     var printer = machine.printer;
     if (printer != null && rates != null) {
@@ -490,10 +513,12 @@ class ToolpathLowering {
         if (rates[i] > 0.0) intervals.push(new DriveInterval(start: at, end: at + length, rate: rates[i]));
         at += length;
       }
-      if (intervals.length > 0) path.withDrive(new DistanceDrive(printer.extruderIndex,
-        intervals,
-        path.length(),
-        printer.rampLength));
+      if (intervals.length > 0) {
+        path.withDrive(new DistanceDrive(printer.extruderIndex,
+          intervals,
+          path.length(),
+          printer.rampLength));
+      }
     }
     var index = motionOps.length, distance = 0.0;
     for (i in 0...geometry.length) {
@@ -516,12 +541,14 @@ class ToolpathLowering {
       return;
     }
     var last = motionOps.length - 1;
-    if (last >= 0) if (motionOps[last] is FollowPath(path, frame, speed, events)) {
-      var attached = events.copy();
-      attached.push(new PathEvent(path.length(), channel, value));
-      motionOps[last] = MotionOp.FollowPath(path, frame, speed, attached);
-      sourceMap.add(last, path.length(), path.length(), span);
-      return;
+    if (last >= 0) {
+      if (motionOps[last] is FollowPath(path, frame, speed, events)) {
+        var attached = events.copy();
+        attached.push(new PathEvent(path.length(), channel, value));
+        motionOps[last] = MotionOp.FollowPath(path, frame, speed, attached);
+        sourceMap.add(last, path.length(), path.length(), span);
+        return;
+      }
     }
     queuedEvents.push({boundary: 0, channel: channel, value: value, span: span, wire: activeWireContext});
   }
@@ -532,14 +559,16 @@ class ToolpathLowering {
   }
 
   function add(op:MotionOp, span:Provenance, ?wire:WireMotionContext):Void {
-    sourceMap.add(motionOps.length, 0.0, 0.0, span, wire == null ? activeWireContext : wire);
+    sourceMap.add(motionOps.length, 0.0, 0.0, span, wire ?? activeWireContext);
     motionOps.push(op);
   }
 
   function revolutionSpeed(geometry:PathGeometry):Float {
     var ratio:Null<Float> = revolutionMaster == machine.spindleJointId ? 1.0 : gearRatios.get(revolutionMaster);
     if (ratio == null
-      || spindleRpm <= 0) throw 'Revolution feed master $revolutionMaster needs an active spindle and gear relation';
+      || spindleRpm <= 0) {
+      throw 'Revolution feed master $revolutionMaster needs an active spindle and gear relation';
+    }
     var delta = switch geometry {
       case Line(a, b):
         revolutionAxis == machine.xAxisId ? b.x - a.x : revolutionAxis == machine.yAxisId ? b.y - a.y : b.z - a.z;

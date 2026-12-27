@@ -12,66 +12,86 @@ class ConvexHullVertices {
       count:Int, minimumThickness:Float, ?offset:Float):CollisionHullResult {
     if (vertices == null || count < 1
       || vertices.length < count * 24 || !Math.isFinite(minimumThickness) || minimumThickness <= 0 || (offset != null
-      && (!Math.isFinite(offset) || offset < 0))) throw "Collision mesh data or minimum thickness is invalid";
+      && (!Math.isFinite(offset) || offset < 0))) {
+      throw "Collision mesh data or minimum thickness is invalid";
+    }
     var directions:Array<Array<Float>> = [];
     var supports:Array<Float> = [];
     var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (index in 0...count) for (axis in 0...3) {
-      var value = vertices.getDouble(index * 24 + axis * 8);
-      if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
-      minimum[axis] = Math.min(minimum[axis], value);
-      maximum[axis] = Math.max(maximum[axis], value);
+    for (index in 0...count) {
+      for (axis in 0...3) {
+        var value = vertices.getDouble(index * 24 + axis * 8);
+        if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
+        minimum[axis] = Math.min(minimum[axis], value);
+        maximum[axis] = Math.max(maximum[axis], value);
+      }
     }
     var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
       2) + Math.pow(maximum[2] - minimum[2],
       2));
     var flat = false;
-    for (axis in 0...3) if (maximum[axis] - minimum[axis] < minimumThickness) flat = true;
-    for (xi in 0...3) for (yi in 0...3) for (zi in 0...3) {
-      var x = xi - 1, y = yi - 1, z = zi - 1;
-      if (x == 0 && y == 0 && z == 0) continue;
-      var length = Math.sqrt(x * x + y * y + z * z);
-      var direction = [x / length, y / length, z / length];
-      var support = Math.NEGATIVE_INFINITY;
-      for (index in 0...count) {
-        var at = index * 24;
-        support = Math.max(support,
-          direction[0] * vertices.getDouble(at)
-          + direction[1] * vertices.getDouble(at + 8) + direction[2] * vertices.getDouble(at + 16));
+    for (axis in 0...3) {
+      if (maximum[axis] - minimum[axis] < minimumThickness) flat = true;
+    }
+    for (xi in 0...3) {
+      for (yi in 0...3) {
+        for (zi in 0...3) {
+          var x = xi - 1, y = yi - 1, z = zi - 1;
+          if (x == 0 && y == 0 && z == 0) continue;
+          var length = Math.sqrt(x * x + y * y + z * z);
+          var direction = [x / length, y / length, z / length];
+          var support = Math.NEGATIVE_INFINITY;
+          for (index in 0...count) {
+            var at = index * 24;
+            support = Math.max(support,
+              direction[0] * vertices.getDouble(at)
+              + direction[1] * vertices.getDouble(at + 8) + direction[2] * vertices.getDouble(at + 16));
+          }
+          directions.push(direction);
+          // A small outward offset also gives oblique planar meshes full volume.
+          supports.push(support + (offset ?? minimumThickness * 0.5));
+        }
       }
-      directions.push(direction);
-      // A small outward offset also gives oblique planar meshes full volume.
-      supports.push(support + (offset == null ? minimumThickness * 0.5 : offset));
     }
     var result:Array<Float> = [];
     var scale = Math.max(1.0, Math.max(diagonal, minimumThickness));
-    for (i in 0...directions.length) for (j in i + 1...directions.length) for (k in j + 1...directions.length) {
-      var a = directions[i], b = directions[j], c = directions[k];
-      var bc = cross(b, c), ca = cross(c, a), ab = cross(a, b);
-      var determinant = dot(a, bc);
-      if (Math.abs(determinant) < 1e-10) continue;
-      var point = [for (axis in 0...3)(supports[i]
-        * bc[axis] + supports[j] * ca[axis] + supports[k] * ab[axis]) / determinant];
-      var inside = true;
-      for (plane in 0...directions.length) if (dot(directions[plane], point) > supports[plane] + scale * 1e-8) {
-        inside = false;
-        break;
-      }
-      if (!inside) continue;
-      var duplicate = false;
-      for (index in 0...(result.length / 3).toInt()) {
-        var at = index * 3;
-        if (Math.abs(result[at] - point[0]) <= scale * 1e-8 && Math.abs(result[at + 1] - point[1]) <= scale * 1e-8
-          && Math.abs(result[at + 2] - point[2]) <= scale * 1e-8) {
-          duplicate = true;
-          break;
+    for (i in 0...directions.length) {
+      for (j in i + 1...directions.length) {
+        for (k in j + 1...directions.length) {
+          var a = directions[i], b = directions[j], c = directions[k];
+          var bc = cross(b, c), ca = cross(c, a), ab = cross(a, b);
+          var determinant = dot(a, bc);
+          if (Math.abs(determinant) < 1e-10) continue;
+          var point = [for (axis in 0...3)(supports[i]
+            * bc[axis] + supports[j] * ca[axis] + supports[k] * ab[axis]) / determinant];
+          var inside = true;
+          for (plane in 0...directions.length) {
+            if (dot(directions[plane], point) > supports[plane] + scale * 1e-8) {
+              inside = false;
+              break;
+            }
+          }
+          if (!inside) continue;
+          var duplicate = false;
+          for (index in 0...(result.length / 3).toInt()) {
+            var at = index * 3;
+            if (Math.abs(result[at] - point[0]) <= scale * 1e-8 && Math.abs(result[at + 1] - point[1]) <= scale * 1e-8
+              && Math.abs(result[at + 2] - point[2]) <= scale * 1e-8) {
+              duplicate = true;
+              break;
+            }
+          }
+          if (!duplicate) {
+            for (axis in 0...3) result.push(point[axis]);
+          }
         }
       }
-      if (!duplicate) for (axis in 0...3) result.push(point[axis]);
     }
     if (result.length < 12
-      || result.length > MAX_VERTICES * 3) throw 'Enclosing k-DOP has ${(result.length / 3).toInt()} vertices';
+      || result.length > MAX_VERTICES * 3) {
+      throw 'Enclosing k-DOP has ${(result.length / 3).toInt()} vertices';
+    }
     return {
       vertices: result,
       warning: flat ? "Thin collision mesh was thickened" : null,
@@ -90,14 +110,18 @@ class ConvexHullVertices {
   /** Keeps a thin or degenerate part loadable with a minimum-thickness box. */
   public static function safeFromMesh(vertices:Bytes, count:Int, minimumThickness:Float):CollisionHullResult {
     if (vertices == null || count < 1 || vertices.length < count * 24 || !Math.isFinite(minimumThickness)
-      || minimumThickness <= 0) throw "Collision mesh data or minimum thickness is invalid";
+      || minimumThickness <= 0) {
+      throw "Collision mesh data or minimum thickness is invalid";
+    }
     var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (index in 0...count) for (axis in 0...3) {
-      var value = vertices.getDouble(index * 24 + axis * 8);
-      if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
-      minimum[axis] = Math.min(minimum[axis], value);
-      maximum[axis] = Math.max(maximum[axis], value);
+    for (index in 0...count) {
+      for (axis in 0...3) {
+        var value = vertices.getDouble(index * 24 + axis * 8);
+        if (!Math.isFinite(value)) throw "Convex hull mesh has a non-finite vertex";
+        minimum[axis] = Math.min(minimum[axis], value);
+        maximum[axis] = Math.max(maximum[axis], value);
+      }
     }
     var diagonal = Math.sqrt(Math.pow(maximum[0] - minimum[0], 2) + Math.pow(maximum[1] - minimum[1],
       2) + Math.pow(maximum[2] - minimum[2],
@@ -148,13 +172,17 @@ class ConvexHullVertices {
         // Fall back to a bounding box with a warning when hull sampling fails.
       }
     }
-    for (axis in 0...3) if (maximum[axis] - minimum[axis] < minimumThickness) {
-      var center = (minimum[axis] + maximum[axis]) * 0.5;
-      minimum[axis] = center - minimumThickness * 0.5;
-      maximum[axis] = center + minimumThickness * 0.5;
+    for (axis in 0...3) {
+      if (maximum[axis] - minimum[axis] < minimumThickness) {
+        var center = (minimum[axis] + maximum[axis]) * 0.5;
+        minimum[axis] = center - minimumThickness * 0.5;
+        maximum[axis] = center + minimumThickness * 0.5;
+      }
     }
     var box:Array<Float> = [];
-    for (index in 0...8) for (axis in 0...3) box.push((index & (1 << axis)) == 0 ? minimum[axis] : maximum[axis]);
+    for (index in 0...8) {
+      for (axis in 0...3) box.push((index & (1 << axis)) == 0 ? minimum[axis] : maximum[axis]);
+    }
     return {
       vertices: box,
       errorRatio: supportErrorRatio(vertices, count, box, diagonal),
@@ -189,7 +217,9 @@ class ConvexHullVertices {
 
   public static function fromMesh(vertices:Bytes, count:Int):Array<Float> {
     if (vertices == null
-      || count < 4 || vertices.length < count * 24) throw "Convex hull needs at least four 3D mesh vertices";
+      || count < 4 || vertices.length < count * 24) {
+      throw "Convex hull needs at least four 3D mesh vertices";
+    }
     var result:Array<Float> = [];
     var selected = new Map<Int, Bool>();
     for (sample in 0...MAX_VERTICES) {

@@ -6,15 +6,17 @@ class RobotAuthorizationTests {
     assertions++;
     if (!value) throw "Robot authorization contract failed";
   }
-  static function refused(call:Void->Void):Bool {
+  static function refused(call:() -> Void):Bool {
     try call() catch (_:Exception) return true;
     return false;
   }
   public static function run():Int {
     assertions = 0;
     var path = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/authorization.json";
-    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/authorization.json";
+    if (!std.fs.Files.metadata(path).isOk()) {
+      path = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/authorization.json";
+    }
     var auth = new RobotAuthorization(path);
     var observer = auth.authenticate("test-observer", "robotkit-test-observer-token-0001");
     var controller = auth.authenticate("test-controller", "robotkit-test-controller-token-0001");

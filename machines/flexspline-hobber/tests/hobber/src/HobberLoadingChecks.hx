@@ -34,7 +34,9 @@ class HobberLoadingChecks {
         throw "pressure must start at the cup open edge and cover the band plus the pressed margin";
       var protrusion = machine.mandrel.parameterNumber("height") - seat;
       if (protrusion >= cup.component.parameterNumber("height")
-        - cup.component.parameterNumber("endThickness")) throw "mandrel hits closed cup end";
+        - cup.component.parameterNumber("endThickness")) {
+        throw "mandrel hits closed cup end";
+      }
       if (HobberSkeleton.reference().frontLift - protrusion < 5) throw "front transfer fails 5 mm mandrel clearance";
       var radius = spec.tipRadius();
       var gripper = [{
@@ -45,14 +47,16 @@ class HobberLoadingChecks {
         z0: 40.0,
         z1: 80.0
       }];
-      for (side in [-1, 1]) gripper.push({
-        x0: -radius - 30,
-        x1: 15.0,
-        y0: side < 0 ? -radius - 25 : radius - 3,
-        y1: side < 0 ? -radius + 3 : radius + 25,
-        z0: 30.0,
-        z1: 55.0
-      });
+      for (side in [-1, 1]) {
+        gripper.push({
+          x0: -radius - 30,
+          x1: 15.0,
+          y0: side < 0 ? -radius - 25 : radius - 3,
+          y1: side < 0 ? -radius + 3 : radius + 25,
+          z0: 30.0,
+          z1: 55.0
+        });
+      }
       var samples = [for (x in [-HobberSkeleton.reference().frontApproach, -150.0, -75, 0]) {
         x: x, lift: HobberSkeleton.reference().frontLift
       }];
@@ -72,34 +76,40 @@ class HobberLoadingChecks {
         state.forwardKinematics();
         // A conservative occupied volume encloses BOTH transfer and seating,
         // so no gap between gripper path samples can conceal an obstruction.
-        var gripperPose = F.compose(hobber.HobberSkeleton.reference().workFrame(), F.translation(0, 0, 363));
+        var gripperPose = F.compose(HobberSkeleton.reference().workFrame(), F.translation(0, 0, 363));
         var jaws = [for (jb in sweptBounds) PartRecordings.evaluate(b -> b.placeFrame(b.boxBetween(jb.x0, jb.x1, jb.y0,
           jb.y1, jb.z0, jb.z1), gripperPose))],
           jawBoxes = [for (jaw in jaws) PosedParts.boxOf(jaw)];
-        for (m in members) if (m.id != "blank") {
-          var neighbourBox = cache.box(m.component, state.worldPose(m.id));
-          for (i in 0...jaws.length) {
-            count++;
-            if (PosedParts.apart(jawBoxes[i], neighbourBox)) continue;
-            var neighbour = cache.posed(m.component, state.worldPose(m.id)),
-              v = PosedParts.sharedVolume(jaws[i],
-                neighbour);
-            neighbour.close();
-            if (v > 0.001) {
-              for (jaw in jaws) jaw.close();
-              throw 'front gripper corridor OD${2*radius} hits ${m.id}: $v mm3';
+        for (m in members) {
+          if (m.id != "blank") {
+            var neighbourBox = cache.box(m.component, state.worldPose(m.id));
+            for (i in 0...jaws.length) {
+              count++;
+              if (PosedParts.apart(jawBoxes[i], neighbourBox)) continue;
+              var neighbour = cache.posed(m.component, state.worldPose(m.id)),
+                v = PosedParts.sharedVolume(jaws[i],
+                  neighbour);
+              neighbour.close();
+              if (v > 0.001) {
+                for (jaw in jaws) jaw.close();
+                throw 'front gripper corridor OD${2*radius} hits ${m.id}: $v mm3';
+              }
             }
           }
         }
         for (jaw in jaws) jaw.close();
         for (sample in samples) {
-          var pose = F.compose(hobber.HobberSkeleton.reference().workFrame(),
+          var pose = F.compose(HobberSkeleton.reference().workFrame(),
             F.translation(sample.x, 0, 363 + sample.lift));
-          for (m in members) if (m.id != "blank") {
-            var volume = cache.overlap(cup.component, pose, m.component, state.worldPose(m.id));
-            count++;
-            if (volume
-              > 0.001) throw 'front cup path OD${2*radius} X${sample.x} lift${sample.lift} hits ${m.id}: $volume mm3';
+          for (m in members) {
+            if (m.id != "blank") {
+              var volume = cache.overlap(cup.component, pose, m.component, state.worldPose(m.id));
+              count++;
+              if (volume
+                > 0.001) {
+                throw 'front cup path OD${2*radius} X${sample.x} lift${sample.lift} hits ${m.id}: $volume mm3';
+              }
+            }
           }
         }
       }

@@ -45,16 +45,18 @@ class TendingDoorSweepAudit {
       var from = AssemblyFrames.compose(wrist, closed.worldPose(o.id)),
         to = AssemblyFrames.compose(wrist,
           open.worldPose(o.id));
-      for (end in 0...2) for (i in 0...part.vertexCount) {
-        var f = end == 0 ? from : to,
-          p = AssemblyFrames.transformPoint(f,
-            part.vertices.getDouble(i * 24),
-            part.vertices.getDouble(i * 24 + 8),
-            part.vertices.getDouble(i * 24 + 16));
-        var index = (end * part.vertexCount + i) * 24;
-        vertices.setDouble(index, p.x);
-        vertices.setDouble(index + 8, p.y);
-        vertices.setDouble(index + 16, p.z);
+      for (end in 0...2) {
+        for (i in 0...part.vertexCount) {
+          var f = end == 0 ? from : to,
+            p = AssemblyFrames.transformPoint(f,
+              part.vertices.getDouble(i * 24),
+              part.vertices.getDouble(i * 24 + 8),
+              part.vertices.getDouble(i * 24 + 16));
+          var index = (end * part.vertexCount + i) * 24;
+          vertices.setDouble(index, p.x);
+          vertices.setDouble(index + 8, p.y);
+          vertices.setDouble(index + 16, p.z);
+        }
       }
       var id = world.add(fixed,
         Transform3.identity(),
@@ -74,7 +76,9 @@ class TendingDoorSweepAudit {
           b);
       if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) < 1e-8) continue;
       if (Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz)
-        > 1e-9) throw "Door sweep needs prismatic motion";
+        > 1e-9) {
+        throw "Door sweep needs prismatic motion";
+      }
       var pieces = hulls.get("cell:" + o.definition);
       if (pieces == null || pieces.length == 0) throw "Moving door member has no collision geometry";
       for (piece in pieces) {
@@ -91,8 +95,10 @@ class TendingDoorSweepAudit {
     }
     if (count == 0) throw "No moving door geometry found";
     var failure = world.violation(CollisionMargins.uniform(5)), message:Null<String> = null;
-    if (failure != null) message = names.get(failure.a)
-      + " / " + names.get(failure.b) + " (" + failure.distance + " mm; requires " + failure.required + " mm)";
+    if (failure != null) {
+      message = names.get(failure.a)
+        + " / " + names.get(failure.b) + " (" + failure.distance + " mm; requires " + failure.required + " mm)";
+    }
     world.dispose();
     return {
       clear: failure == null,

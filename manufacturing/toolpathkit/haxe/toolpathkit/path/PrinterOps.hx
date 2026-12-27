@@ -30,7 +30,9 @@ class PrinterOps {
 
   /** The first printing operation of `ops`, or null. */
   public static function first(ops:Array<ToolpathOp>):Null<ToolpathOp> {
-    for (op in ops) if (isPrinter(op)) return op;
+    for (op in ops) {
+      if (isPrinter(op)) return op;
+    }
     return null;
   }
 
@@ -40,10 +42,14 @@ class PrinterOps {
     switch op {
       case Deposit(area, width, height, _):
         if (!Math.isFinite(area) || !Math.isFinite(width) || !Math.isFinite(height) || area <= 0.0
-          || width <= 0.0 || height <= 0.0) fail("Deposit needs a positive finite area, width and height");
+          || width <= 0.0 || height <= 0.0) {
+          fail("Deposit needs a positive finite area, width and height");
+        }
         // The bead's section is a rounded rectangle inside its footprint.
         if (area
-          > width * height * (1.0 + 1e-9)) fail('Deposit area $area m^2 exceeds its ${width} x ${height} m footprint');
+          > width * height * (1.0 + 1e-9)) {
+          fail('Deposit area $area m^2 exceeds its ${width} x ${height} m footprint');
+        }
       case FilamentMove(length, speed, _):
         if (!Math.isFinite(length) || length == 0.0) fail("FilamentMove needs a nonzero finite length");
         if (!Math.isFinite(speed) || speed <= 0.0) fail("FilamentMove needs a positive finite speed");
@@ -68,33 +74,35 @@ class PrinterOps {
     material's minimum extrusion temperature: a `Heat` that waits for at least that, with no later `Heat` below it,
     is what makes extruding safe. The device faults a cold extrusion too; this finds it before the print starts.
     Each finding is the source of the offending operation and says what it did.
-  **/
-  public static function coldExtrusion(ops:Array<ToolpathOp>, minimumCelsius:Float, ?heater:String = "hotend"):Array<{
+   **/
+  public static function coldExtrusion(ops:Array<ToolpathOp>, minimumCelsius:Float, heater:String = "hotend"):Array<{
     provenance:Provenance,
     message:String
   }> {
     var findings:Array<{provenance:Provenance, message:String}> = [];
     var hot = false, depositing = false;
-    for (op in ops) switch op {
-      case Heat(name, celsius, wait, _) if (name == heater):
-        // Waiting for the minimum makes it hot; turning it down (or only asking, without waiting) does not keep it so.
-        if (HeatSetpoints.temperature(celsius) < minimumCelsius) hot = false;
-        else if (wait) hot = true;
-      case Deposit(_, _, _, _):
-        depositing = true;
-      case DepositOff(_):
-        depositing = false;
-      case FilamentMove(length, _, span) if (length > 0.0 && !hot):
-        findings.push({
-          provenance: span,
-          message: 'filament is pushed before $heater has been waited up to ${minimumCelsius} C'
-        });
-      case Move(Cut, _, _, _, span) if (depositing && !hot):
-        findings.push({
-          provenance: span,
-          message: 'a bead is laid before $heater has been waited up to ${minimumCelsius} C'
-        });
-      case _:
+    for (op in ops) {
+      switch op {
+        case Heat(name, celsius, wait, _) if (name == heater):
+          // Waiting for the minimum makes it hot; turning it down (or only asking, without waiting) does not keep it so.
+          if (HeatSetpoints.temperature(celsius) < minimumCelsius) hot = false;
+          else if (wait) hot = true;
+        case Deposit(_, _, _, _):
+          depositing = true;
+        case DepositOff(_):
+          depositing = false;
+        case FilamentMove(length, _, span) if (length > 0.0 && !hot):
+          findings.push({
+            provenance: span,
+            message: 'filament is pushed before $heater has been waited up to ${minimumCelsius} C'
+          });
+        case Move(Cut, _, _, _, span) if (depositing && !hot):
+          findings.push({
+            provenance: span,
+            message: 'a bead is laid before $heater has been waited up to ${minimumCelsius} C'
+          });
+        case _:
+      }
     }
     return findings;
   }

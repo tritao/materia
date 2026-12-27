@@ -1,6 +1,5 @@
 package machinekit.robotics;
 
-
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
@@ -75,12 +74,16 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
         sourceShapes.set(asset.id, shape);
         if (shape.subshapeCount(CadKit.ShapeKind.Solid)
-          != asset.solidCount) throw 'Supplier solid count changed: ${asset.id}';
+          != asset.solidCount) {
+          throw 'Supplier solid count changed: ${asset.id}';
+        }
         assetCounts.set(asset.id, asset.solidCount);
       }
       var preparedPath = vendorDirectory + "/repairs.json";
       if (!std.fs.Files.metadata(preparedPath)
-        .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
+        .isOk()) {
+        throw "Prepare native CAD first: run prepare-reference.py --repair after building";
+      }
       {
         var records =
           requireArray(JsonText.parse(FileAccess.readText(preparedPath), preparedPath),
@@ -93,21 +96,28 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
           if (original.length != 1 || original[0].sha256 != r.string("sourceSha256")
             || index < 0 || index >= original[0].solidCount || shapes.exists(key)
             || requireNumber(r, "boundsDeltaMm", "Expected boundsDeltaMm") > 0.02
-            || requireNumber(r, "volumeChangeFraction", "Expected volumeChangeFraction") > 0.001)
+            || requireNumber(r, "volumeChangeFraction", "Expected volumeChangeFraction") > 0.001) {
             throw "Unreviewed supplier CAD repair";
+          }
           var path = vendorDirectory + "/" + key + ".STEP";
           if (fileDigest(path) != r.string("sha256")) throw "Derived supplier CAD changed";
           var shape:Shape;
           if (original[0].partitionOutputSpigot) {
             if (index != original[0].partitionSolid || r.number("partitionZ") != 0
-              || r.number("partitionDifferenceSolids") != 0) throw "Missing or changed output-spigot datum partition";
+              || r.number("partitionDifferenceSolids") != 0) {
+              throw "Missing or changed output-spigot datum partition";
+            }
             var statorPath = vendorDirectory + "/" + key + "-stator.STEP";
             var rotorPath = vendorDirectory + "/" + key + "-rotor.STEP";
             if (fileDigest(statorPath) != r.string("statorSha256")
-              || fileDigest(rotorPath) != r.string("rotorSha256")) throw "Derived output-spigot partition changed";
+              || fileDigest(rotorPath) != r.string("rotorSha256")) {
+              throw "Derived output-spigot partition changed";
+            }
             shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(statorPath));
             shapes.set(asset + "-spigot", machinekit.cache.Parallel.serialized(() -> Shape.importStep(rotorPath)));
-          } else shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
+          } else {
+            shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
+          }
           shapes.set(key, shape);
           if (shape.subshapeCount(CadKit.ShapeKind.Solid) != 1) throw "Prepared CAD must contain one solid";
         }
@@ -126,27 +136,39 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
             || record.number("nearCutY") != -130
             || record.number("farCutY") != -359 || record.bool("validConnectedSolid") != true
             || record.number("transitionLengthMm") != 40
-            || record.string("method") != "preserve-ends-and-hollow-loft") throw "Unreviewed derived link";
+            || record.string("method") != "preserve-ends-and-hollow-loft") {
+            throw "Unreviewed derived link";
+          }
           var path = vendorDirectory + "/" + asset + "-shortened.STEP";
           if (fileDigest(path) != record.string("sha256")) throw "Derived link changed";
           shapes.set(asset + "-solid0", machinekit.cache.Parallel.serialized(() -> Shape.importStep(path)));
         }
       }
-      for (asset in layout.assets) if (asset.shortenMm > 0
-        && !shapes.exists(asset.id + "-solid0")) throw "Missing derived hollow link; run prepare-revised.py";
+      for (asset in layout.assets) {
+        if (asset.shortenMm > 0
+          && !shapes.exists(asset.id + "-solid0")) {
+          throw "Missing derived hollow link; run prepare-revised.py";
+        }
+      }
       // Restrict source topology once per unique solid, then share it across
       // joint instances and scene/check passes. Re-exporting otherwise valid
       // STEP solids can introduce fresh round-trip tolerance problems.
-      for (asset in layout.assets) for (index in 0...asset.solidCount) {
-        var key = asset.id + '-solid$index';
-        if (!shapes.exists(key)) {
-          var source = sourceShapes.get(asset.id);
-          if (source == null) throw 'Missing source shape for "${asset.id}"';
-          shapes.set(key, source.subshape(CadKit.ShapeKind.Solid, index));
+      for (asset in layout.assets) {
+        for (index in 0...asset.solidCount) {
+          var key = asset.id + '-solid$index';
+          if (!shapes.exists(key)) {
+            var source = sourceShapes.get(asset.id);
+            if (source == null) throw 'Missing source shape for "${asset.id}"';
+            shapes.set(key, source.subshape(CadKit.ShapeKind.Solid, index));
+          }
         }
       }
-      for (asset in layout.assets) if (asset.partitionOutputSpigot
-        && !shapes.exists(asset.id + "-spigot")) throw "Missing output spigot; rerun the corresponding CAD preparation";
+      for (asset in layout.assets) {
+        if (asset.partitionOutputSpigot
+          && !shapes.exists(asset.id + "-spigot")) {
+          throw "Missing output spigot; rerun the corresponding CAD preparation";
+        }
+      }
       for (occurrence in layout.occurrences) {
         var pose = matrixFrame(occurrence.matrix);
         var count = assetCounts.get(occurrence.asset);
@@ -157,29 +179,42 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
           if (statorIndex == null || rotorIndex == null) throw "Missing solid index for " + occurrence.id;
           addSolid(occurrence.id + "-stator", occurrence.asset, statorIndex, pose);
           addSolid(occurrence.id + "-rotor", occurrence.asset, rotorIndex, pose);
-          if (shapes.exists(occurrence.asset + "-spigot")) addSourceSolid(occurrence.id + "-outputSpigot",
-            occurrence.asset + "-spigot",
-            pose);
-          for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
-            var id = occurrence.id + '-detail$index';
-            addSolid(id, occurrence.asset, index, pose);
+          if (shapes.exists(occurrence.asset + "-spigot")) {
+            addSourceSolid(occurrence.id + "-outputSpigot",
+              occurrence.asset + "-spigot",
+              pose);
           }
-        } else for (index in 0...count) addSolid(index == 0 ? occurrence.id : occurrence.id + '-detail$index',
-          occurrence.asset,
-          index,
-          pose);
+          for (index in 0...count) {
+            if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
+              var id = occurrence.id + '-detail$index';
+              addSolid(id, occurrence.asset, index, pose);
+            }
+          }
+        } else {
+          for (index in 0...count) {
+            addSolid(index == 0 ? occurrence.id : occurrence.id + '-detail$index',
+              occurrence.asset,
+              index,
+              pose);
+          }
+        }
       }
       // Hardware attached to each module is assigned to its physical side.
       for (occurrence in layout.occurrences) {
         var count = assetCounts.get(occurrence.asset);
         if (count == null) throw "Missing asset count for " + occurrence.asset;
         if (occurrence.statorSolid != null) {
-          if (shapes.exists(occurrence.asset + "-spigot")) fixed(occurrence.id + "-rotor",
-            occurrence.id + "-outputSpigot");
+          if (shapes.exists(occurrence.asset + "-spigot")) {
+            fixed(occurrence.id + "-rotor",
+              occurrence.id + "-outputSpigot");
+          }
           var rotorDetails = occurrence.rotorDetails;
-          for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid)
-            fixed(occurrence.id + (rotorDetails != null && rotorDetails.indexOf(index) >= 0 ? "-rotor" : "-stator"),
-            occurrence.id + '-detail$index');
+          for (index in 0...count) {
+            if (index != occurrence.statorSolid && index != occurrence.rotorSolid) {
+              fixed(occurrence.id + (rotorDetails != null && rotorDetails.contains(index) ? "-rotor" : "-stator"),
+                occurrence.id + '-detail$index');
+            }
+          }
         } else {
           var occParent = occurrence.parent;
           if (occParent != null && occParent != "") fixed(occParent, occurrence.id);

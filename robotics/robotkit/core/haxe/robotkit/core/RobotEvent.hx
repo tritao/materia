@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 import robotkit.streams.ImageDetectionObservation;
 
 /** Bounded, per-robot event stream. Ordinals are local to one robot. */

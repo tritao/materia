@@ -56,7 +56,7 @@ class StairPreview {
     final cx = bounds.x + bounds.width / 2 - (left + right) * scale / 2;
     final cy = bounds.y + bounds.height / 2 - (top + bottom) * scale / 2;
     canvas.fillRoundedRect(bounds, 8, t.surfaceRaised);
-    faces.sort((a, b) -> a.depth < b.depth ? -1 : a.depth > b.depth ? 1 : 0);
+    faces.sort((a, b) -> std.Comparison.compare(a.depth, b.depth));
     for (f in faces) {
       final path = new PathBuilder();
       for (i in 0...f.points.length) {

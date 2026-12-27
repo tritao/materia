@@ -43,11 +43,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var frame = new LayoutFrame(1320.0, 900.0);
     var tree = editor.submit(frame);
     check(UiQuery.find(tree, "Fully define", AccessibilityRole.Button) == null, "no sketch panel outside sketch edit");
-    check(editor.commands.activeScopes().indexOf("sketch") < 0, "the sketch scope is off");
+    check(!editor.commands.activeScopes().contains("sketch"), "the sketch scope is off");
 
     check(editor.scene.createCadPart() && editor.scene.createSketch(), "start a sketch");
     tree = editor.submit(frame);
-    check(editor.commands.activeScopes().indexOf("sketch") >= 0, "the sketch scope is on while sketching");
+    check(editor.commands.activeScopes().contains("sketch"), "the sketch scope is on while sketching");
     check(editor.workspace.isOpen("sketch") && editor.workspace.activePanelId == "sketch",
       "the Sketch panel opens beside the inspector and is shown");
     for (label in [
@@ -62,7 +62,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "Undo",
       "Look at",
       "Slice"
-    ]) check(UiQuery.find(tree, label, AccessibilityRole.Button) != null, "the panel has " + label);
+    ]) {
+      check(UiQuery.find(tree, label, AccessibilityRole.Button) != null, "the panel has " + label);
+    }
 
     // A folded section hides its rows, and unfolds again.
     var drawHeader = UiQuery.find(tree, "- DRAW", AccessibilityRole.Button);
@@ -115,7 +117,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var sketcher:SketchEditor = Present.of(editor.scene.sketchEditor());
     var diagnostic = sketcher.diagnostic();
     check(diagnostic != null && diagnostic.status == "fully-constrained",
-      "the sketch is fully constrained: " + (diagnostic == null ? "none" : diagnostic.status));
+      "the sketch is fully constrained: " + (diagnostic?.status ?? "none"));
     tree = editor.submit(frame);
     var listed = Present.of(editor.scene.sketchDraftSnapshot()).constraints();
     check(listed.length > 0 && UiQuery.first(tree, node -> node.semantics != null
@@ -123,9 +125,12 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       && Present.of(node.semantics.label).contains(listed[0].id)) != null,
       "the constraint list shows the constraints");
     var dimension:Null<String> = null;
-    for (constraint in listed)
+    for (constraint in listed) {
       if (constraint.kind == "distance" || constraint.kind == "horizontalDistance"
-        || constraint.kind == "verticalDistance") dimension = constraint.id;
+        || constraint.kind == "verticalDistance") {
+        dimension = constraint.id;
+      }
+    }
     check(dimension != null, "Fully define dimensioned the rectangle");
     // Picking a dimension in the list shows its field; submitting a value changes the sketch.
     editor.scene.sketchSelectConstraint(Present.of(dimension));
@@ -137,8 +142,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(editor.scene.sketchCommand("dimension", dimension + "=7.5") && editor.scene.sketchMessage() == "",
       "set a dimension from text: " + editor.scene.sketchMessage());
     var changed = false;
-    for (constraint in Present.of(editor.scene.sketchDraftSnapshot()).constraints())
+    for (constraint in Present.of(editor.scene.sketchDraftSnapshot()).constraints()) {
       if (constraint.id == dimension && Math.abs(constraint.value - 7.5) < 1e-9) changed = true;
+    }
     check(changed, "the dimension took the typed value");
     check(!editor.scene.sketchCommand("dimension", dimension + "=-3") && editor.scene.sketchMessage() != "",
       "a bad value is refused with a message");
@@ -150,7 +156,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     // Leaving sketch edit pops the scope and closes the transient Sketch panel.
     editor.scene.cancelSelectedSketchEdit();
     tree = editor.submit(frame);
-    check(editor.commands.activeScopes().indexOf("sketch") < 0, "the sketch scope pops on cancel");
+    check(!editor.commands.activeScopes().contains("sketch"), "the sketch scope pops on cancel");
     check(!editor.workspace.isOpen("sketch"), "the Sketch panel closes when sketching ends");
     editor.dispose();
   }

@@ -22,8 +22,12 @@ struct RoomCourse {
     final result:Array<RoomCourse> = [];
     for (level in building.storeys) {
       function append(role:String, parts:Null<Array<PolygonPart>>):Void {
-        if (parts != null) for (part in parts) for (course in part.layers())
-          result.push(new RoomCourse(level.id, role, part, course));
+        if (parts != null) {
+          for (part in parts) {
+            for (course in part.layers())
+              result.push(new RoomCourse(level.id, role, part, course));
+          }
+        }
       }
       function room(id:String):Void {
         append("floor-finish", building.floorFinishes.get(id));

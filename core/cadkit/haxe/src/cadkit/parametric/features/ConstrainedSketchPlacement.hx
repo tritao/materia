@@ -7,10 +7,10 @@ import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
 
 /**
-	Where a constrained sketch lies: on a face of an earlier feature, found again after every recompute by its topological name
-	(`support`, with the x direction, offset and flip that orient it), or on a fixed `plane` when it has no support (a detached sketch).
-	An immutable record, so a placement change can be undone by putting the old one back.
-*/
+  Where a constrained sketch lies: on a face of an earlier feature, found again after every recompute by its topological name
+  (`support`, with the x direction, offset and flip that orient it), or on a fixed `plane` when it has no support (a detached sketch).
+  An immutable record, so a placement change can be undone by putting the old one back.
+ */
 class ConstrainedSketchPlacement {
   public final support:Null<Feature>;
   public final selection:Null<SelectionRecipe>;

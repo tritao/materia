@@ -4,9 +4,9 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
 /**
-	Soft drag (plan C5.3): a dragged point comes as close to its target as
-	the constraints allow, and every constraint still holds.
-*/
+  Soft drag (plan C5.3): a dragged point comes as close to its target as
+  the constraints allow, and every constraint still holds.
+ */
 class SketchDragSmoke {
   public static function run():Void {
     // A rectangle free to stretch upwards: its corner follows the cursor up, but stays on its vertical edge.

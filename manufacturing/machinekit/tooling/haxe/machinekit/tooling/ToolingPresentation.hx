@@ -20,8 +20,10 @@ class ToolingPresentation {
       fingerprint = PresentationGeometry.fingerprint(artifact);
     var travel = review.removal.travelMm,
       displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
-    for (direction in review.directions) displacements.set(direction.id,
-      new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
+    for (direction in review.directions) {
+      displacements.set(direction.id,
+        new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
+    }
     var rawOffsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
     var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
     function depth(id:String):Int {
@@ -30,8 +32,12 @@ class ToolingPresentation {
       if (visiting.exists(id)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(id, true);
       var value = 1;
-      for (edge in review.removal.blocking) if (edge.movingId == id) value = Math.max(value,
-        1 + depth(edge.blockerId)).toInt();
+      for (edge in review.removal.blocking) {
+        if (edge.movingId == id) {
+          value = Math.max(value,
+            1 + depth(edge.blockerId)).toInt();
+        }
+      }
       visiting.remove(id);
       depths.set(id, value);
       return value;
@@ -124,7 +130,9 @@ class ToolingPresentation {
     };
     var procedures:Array<Procedure> = [disassembly, assembly];
     if (retainedScrewVolume
-      <= review.removal.contactVolumeToleranceMm3) throw "Negative control must have a measured obstruction";
+      <= review.removal.contactVolumeToleranceMm3) {
+      throw "Negative control must have a measured obstruction";
+    }
     var plate = plan.assembly.members[1].panel.id,
       offset = offsets.filter(value -> value.select.occurrence == plate)[0];
     procedures.push({
@@ -197,7 +205,9 @@ class ToolingPresentation {
             highlight: step.highlight,
             action: step.action
           };
-        } else step;
+        } else {
+          step;
+        }
       case _:
         step;
     }];
@@ -227,9 +237,11 @@ class ToolingPresentation {
       deltas = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in directions) {
       var parts = [direction.id];
-      for (group in groups) if (group.id == direction.id) parts = group.members.copy();
+      for (group in groups) {
+        if (group.id == direction.id) parts = group.members.copy();
+      }
       // The cured body is a check solid, not an occurrence in the tooling-only export.
-      if (direction.id == "cured-casting" && groups.filter(group -> group.id == direction.id).length == 0) parts = [];
+      if (direction.id == "cured-casting" && !groups.any(group -> group.id == direction.id)) parts = [];
       resolved.set(direction.id, parts);
       for (part in parts) {
         if (deltas.exists(part)) throw "Tooling movement belongs to multiple checked groups: " + part;
@@ -244,8 +256,12 @@ class ToolingPresentation {
       if (visiting.exists(member)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(member, true);
       var value = 1;
-      for (edge in report.blocking) if (edge.movingId == member) value = Math.max(value,
-        1 + depth(edge.blockerId)).toInt();
+      for (edge in report.blocking) {
+        if (edge.movingId == member) {
+          value = Math.max(value,
+            1 + depth(edge.blockerId)).toInt();
+        }
+      }
       visiting.remove(member);
       depths.set(member, value);
       return value;
@@ -360,15 +376,21 @@ class ToolingPresentation {
     if (definition == null) throw "Assembly presentation requires a definition";
     var displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     var installed = new Map<String, Bool>();
-    for (step in plan.steps) for (id in step.memberIds) {
-      if (installed.exists(id)) throw "Duplicate planned installation: " + id;
-      installed.set(id, true);
-      displacements.set(id, step.clearance);
+    for (step in plan.steps) {
+      for (id in step.memberIds) {
+        if (installed.exists(id)) throw "Duplicate planned installation: " + id;
+        installed.set(id, true);
+        displacements.set(id, step.clearance);
+      }
     }
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     // Reserved rendering reference, not a physical tooling installation.
-    for (part in flat.occurrences) if (part.id != "finished-casting"
-      && !installed.exists(part.id)) throw "Occurrence has no planned assembly operation: " + part.id;
+    for (part in flat.occurrences) {
+      if (part.id != "finished-casting"
+        && !installed.exists(part.id)) {
+        throw "Occurrence has no planned assembly operation: " + part.id;
+      }
+    }
     var offsets = ToolingExplode.presentation(definition, "assembly-plan", displacements).explode;
     var byPart = new Map<String, ExplodeOffset>();
     for (offset in offsets) byPart.set(offset.select.occurrence, offset);
@@ -440,10 +462,14 @@ class ToolingPresentation {
         continue;
       }
       var highlights:Array<PartSelector> = [];
-      for (member in plannedStep.memberIds) if (member != "cured-casting") highlights.push({
-        occurrence: member,
-        subtree: false
-      });
+      for (member in plannedStep.memberIds) {
+        if (member != "cured-casting") {
+          highlights.push({
+            occurrence: member,
+            subtree: false
+          });
+        }
+      }
       steps.push({
         id: plannedStep.id,
         title: plannedStep.id,

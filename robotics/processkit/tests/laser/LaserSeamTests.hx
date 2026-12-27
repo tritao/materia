@@ -35,10 +35,14 @@ class LaserSeamTests {
     var identity = Transform3.identity();
     var nominal = new Vec3(0.2, 0, 0), tangent = new Vec3(0, 0, 1);
     var a = new Vec3(1, -1, 0).normalized(), b = new Vec3(1, 1, 0).normalized();
-    for (dx in [-0.002, 0.0, 0.002]) for (dy in [-0.001, 0.0, 0.001]) for (angle in [-0.04, 0.0, 0.04]) {
-      var observed = estimator.estimate(cloud(dx, dy, 0, angle), calibration, identity, nominal, tangent, a, b);
-      check(observed.correction.sub(new Vec3(dx, dy, 0)).norm() < 1e-9,
-        "Measured intersection must recover displacement and face rotation");
+    for (dx in [-0.002, 0.0, 0.002]) {
+      for (dy in [-0.001, 0.0, 0.001]) {
+        for (angle in [-0.04, 0.0, 0.04]) {
+          var observed = estimator.estimate(cloud(dx, dy, 0, angle), calibration, identity, nominal, tangent, a, b);
+          check(observed.correction.sub(new Vec3(dx, dy, 0)).norm() < 1e-9,
+            "Measured intersection must recover displacement and face rotation");
+        }
+      }
     }
     var noisy = estimator.estimate(cloud(0.002, 0.001, 0.00002), calibration, identity, nominal, tangent, a, b);
     check(noisy.correction.sub(new Vec3(0.002, 0.001, 0)).norm() < 0.00005,
@@ -53,8 +57,9 @@ class LaserSeamTests {
       for (point in cloud(-0.002, -0.003, 0, 0, 256).points)
         if (Math.abs(point.y + 0.003) < 0.0025) point
     ];
-    for (point in cloud(0.002, 0.003, 0, 0, 256).points)
+    for (point in cloud(0.002, 0.003, 0, 0, 256).points) {
       if (Math.abs(point.y - 0.003) < 0.0025) competing.push(point);
+    }
     var ambiguous = false;
     try estimator.estimate(new LaserProfile("camera", 1, 1, 1.02, "simulation", competing), calibration, identity,
       nominal, tangent, a, b) catch (error:Exception) ambiguous = '$error'.contains("Ambiguous");

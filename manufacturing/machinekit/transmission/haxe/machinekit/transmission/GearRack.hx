@@ -32,20 +32,24 @@ class GearRack extends MachineComponent {
     // Like LinearRail, mount connectors lie on the screw-entry face and
     // point out of the part. Counterbores start at x=0; receiver steel is
     // beyond x=faceWidth. Do not seat heads from the support-side face.
-    for (i in 0...spec.holeCount) addConnector('mount${i+1}',
-      Mount,
-      FrameMath.orient(0,
-      -spec.pitchHeightMm + spec.holeHeightMm,
-      spec.holeEndMm + i * spec.holePitchMm,
-      [-1.0, 0, 0],
-      [0.0, 0, 1]));
-    for (i in 0...2) addConnector('pinPilot${i+1}',
-      Mount,
-      FrameMath.orient(0,
-      -spec.pitchHeightMm + spec.holeHeightMm,
-      i == 0 ? spec.pinEndMm : spec.lengthMm - spec.pinEndMm,
-      [-1.0, 0, 0],
-      [0.0, 0, 1]));
+    for (i in 0...spec.holeCount) {
+      addConnector('mount${i+1}',
+        Mount,
+        FrameMath.orient(0,
+        -spec.pitchHeightMm + spec.holeHeightMm,
+        spec.holeEndMm + i * spec.holePitchMm,
+        [-1.0, 0, 0],
+        [0.0, 0, 1]));
+    }
+    for (i in 0...2) {
+      addConnector('pinPilot${i+1}',
+        Mount,
+        FrameMath.orient(0,
+        -spec.pitchHeightMm + spec.holeHeightMm,
+        i == 0 ? spec.pinEndMm : spec.lengthMm - spec.pinEndMm,
+        [-1.0, 0, 0],
+        [0.0, 0, 1]));
+    }
     addConnector("back", Mount, F.translation(0, -spec.pitchHeightMm, 0));
     addConnector("referenceSide", Mount, FrameMath.orient(spec.faceWidthMm, 0, 0, [-1.0, 0, 0], [0.0, 0, 1]));
     addConnector("pitch", Pitch, F.axial(spec.faceWidthMm / 2, 0, 0));
@@ -57,7 +61,7 @@ class GearRack extends MachineComponent {
       new InertiaTensor(m * (h * h + l * l) / 12, 0, 0, m * (b * b + l * l) / 12, 0, m * (b * b + h * h) / 12));
   }
   /** The maker the catalogue sections are bought from. */
-  public static inline var SUPPLIER:String = "ATLANTA";
+  public static inline final SUPPLIER:String = "ATLANTA";
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.transmission.gear-rack",
@@ -85,9 +89,9 @@ class GearRack extends MachineComponent {
   public function mountingThread():cadkit.threads.ThreadSpec return machinekit.standard.FastenerThreads.metric(6,
     1).mating();
   /** Published perfect-condition rating, not automatically admissible for an unverified pinion.
-     * ATLANTA materials; case-hardened 16MnCr5 pinion; v=1.5 m/s; Sb=fn=KHb=1;
-     * correct alignment/grease; check screws separately. Application factors still apply.
-     */
+   * ATLANTA materials; case-hardened 16MnCr5 pinion; v=1.5 m/s; Sb=fn=KHb=1;
+   * correct alignment/grease; check screws separately. Application factors still apply.
+   */
   public function publishedFeedForceN(pinionTeeth:Int):Float {
     var force = switch pinionTeeth {
       case 15:
@@ -100,7 +104,7 @@ class GearRack extends MachineComponent {
     return force * spec.sectionForceFactor;
   }
   /** Engineering relation fields (stiffness/backlash/efficiency) remain assumptions,
-     * separate from the catalogue capacity and dimensional data above. */
+   * separate from the catalogue capacity and dimensional data above. */
   public function nominalRack():HelicalRack return new HelicalRack(new ComponentValues().setNumber("normalModule",
     spec.normalModule).setInteger("teeth",
     spec.teeth).setNumber("faceWidth",
@@ -117,8 +121,10 @@ class GearRack extends MachineComponent {
       bore(spec.boreMm, through, z, 'Bolt ${i + 1}');
       bore(spec.counterboreMm, spec.counterboreDepthMm, z, 'Counterbore ${i + 1}');
     }
-    for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) bore(spec.pinPilotMm, through, z,
-      'Pin pilot ${k + 1}');
+    for (k => z in [spec.pinEndMm, spec.lengthMm - spec.pinEndMm]) {
+      bore(spec.pinPilotMm, through, z,
+        'Pin pilot ${k + 1}');
+    }
     return b.label(b.cutAll(b.label(nominalRack().recordBar(b), "Rack"), tools), "Drilled rack");
   }
 }

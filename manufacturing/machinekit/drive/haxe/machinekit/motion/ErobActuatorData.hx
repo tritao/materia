@@ -119,7 +119,9 @@ class ErobActuatorData {
   ];
 
   public static function row(ratio:Int):ErobRatioRow {
-    for (r in ratios()) if (r.ratio == ratio) return r;
+    for (r in ratios()) {
+      if (r.ratio == ratio) return r;
+    }
     throw 'eRob 110 has no $ratio:1 ratio; offered: ${[for (r in ratios()) r.ratio].join(", ")}';
   }
 
@@ -129,7 +131,9 @@ class ErobActuatorData {
   ];
 
   public static function encoderGrade(bits:Int):ErobEncoderGrade {
-    for (g in encoderGrades()) if (g.bits == bits) return g;
+    for (g in encoderGrades()) {
+      if (g.bits == bits) return g;
+    }
     throw 'eRob 110 has no $bits-bit output encoder; offered: 19, 20';
   }
 

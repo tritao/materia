@@ -32,7 +32,7 @@ class UnifiedHobberTests {
     HobbingSpindleSamplingTests.run();
     // An artifact produced by the app can be replayed without regenerating unchanged CAD. With no argument this
     // test still builds the machine from source, so both paths exercise the same typed scene and runtime.
-    var args = cliArgs == null ? [] : cliArgs;
+    var args = cliArgs ?? [];
     if (args.length == 0 && !OptionalAssets.requireVallder("UnifiedHobberTests")) return;
     if (args.length > 2 && args[2] != "cutting") throw "Expected optional scenario selection: cutting";
     var cuttingOnly = args.length > 2;
@@ -75,17 +75,19 @@ class UnifiedHobberTests {
       radiansPerSpeedUnit: spindle.radiansPerSpeedUnit
     }));
     _ = std.io.Stdio.stdout().flush();
-    if (std.process.Environment.variable("HOBBER_TRACE") == "1") for (index in [
-      hobJoint,
-      spindle.drive.joint,
-      (@:privateAccess player.indices)[5]
-    ]) {
-      var joint = robot.blueprint.joints[index];
-      println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
-        id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
-        stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
-        positionLoopHz: joint.positionLoopRate
-      }));
+    if (std.process.Environment.variable("HOBBER_TRACE") == "1") {
+      for (index in [
+        hobJoint,
+        spindle.drive.joint,
+        (@:privateAccess player.indices)[5]
+      ]) {
+        var joint = robot.blueprint.joints[index];
+        println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
+          id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
+          stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
+          positionLoopHz: joint.positionLoopRate
+        }));
+      }
     }
     var stages:Map<String, Bool> = [];
     function complete(label:String):Void {
@@ -108,12 +110,16 @@ class UnifiedHobberTests {
           _ = std.io.Stdio.stdout().flush();
         }
         var s = Present.of(guard).status();
-        if (Present.of(player).cutStarted && !Present.of(player).cutCompleted) check(s.closed && s.locked,
-          "Cutting always requires measured closed/locked feedback");
+        if (Present.of(player).cutStarted && !Present.of(player).cutCompleted) {
+          check(s.closed && s.locked,
+            "Cutting always requires measured closed/locked feedback");
+        }
         if (Present.of(player).scenarioStage == "loading"
-          || Present.of(player).scenarioStage == "unloading") check(s.open && !s.locked
-          && s.axesStandstill && s.spindleStandstill,
-          "Transfer requires measured open/unlocked and standstill");
+          || Present.of(player).scenarioStage == "unloading") {
+          check(s.open && !s.locked
+            && s.axesStandstill && s.spindleStandstill,
+            "Transfer requires measured open/unlocked and standstill");
+        }
       }
       println(label + " " + materia.project.CanonicalJson.write({
         stage: Present.of(player).scenarioStage,
@@ -152,8 +158,10 @@ class UnifiedHobberTests {
       app.HobbingScenarioControl.select(simulation, project, "loading");
       stages.clear();
       complete("Load, cut and unload");
-      for (stage in ["parking", "loading", "cutting", "unloading"]) check(stages.exists(stage),
-        "Full cycle includes " + stage);
+      for (stage in ["parking", "loading", "cutting", "unloading"]) {
+        check(stages.exists(stage),
+          "Full cycle includes " + stage);
+      }
       check(player.headRetracted && player.cutCompleted && guard.status().open,
         "Full cycle retracts and opens before unloading");
       check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
@@ -172,13 +180,15 @@ class UnifiedHobberTests {
     function visit(key:String, parent:String):Void {
       rows.push({key: key, parent: parent, label: tree.visibilityLabel(key), group: tree.isGroup(key)});
       var group = tree.groupInfo(key);
-      if (group != null) groups.push({
-        key: key,
-        label: group.label,
-        path: group.path,
-        count: group.count,
-        shown: group.shown
-      });
+      if (group != null) {
+        groups.push({
+          key: key,
+          label: group.label,
+          path: group.path,
+          count: group.count,
+          shown: group.shown
+        });
+      }
       for (i in 0...tree.childCount(key)) visit(tree.childKeyAt(key, i), key);
     }
     visit("scene", "");

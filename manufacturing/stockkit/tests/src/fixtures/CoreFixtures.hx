@@ -24,7 +24,7 @@ import toolpathkit.tool.Tool;
   helices, CamKit's ramped pocket entry) against the sampled reference, stock
   from CadKit meshes, and provenance. Oracle-backed comparisons run inside
   `OracleFixtures` and `ChainFixtures`, which already hold exact stock.
-**/
+ **/
 class CoreFixtures {
   static inline final STOCK_X = 0.04;
   static inline final STOCK_Y = 0.02;
@@ -69,8 +69,12 @@ class CoreFixtures {
         var x = a.rays(0, 0, grid.countU, grid.countV, axis), y = b.rays(0, 0, grid.countU, grid.countV, axis);
         for (k in 0...x.length) {
           if (x[k].length != y[k].length) return false;
-          for (n in 0...x[k].length) if (x[k][n].lo != y[k][n].lo
-            || x[k][n].hi != y[k][n].hi || x[k][n].hiSource != y[k][n].hiSource) return false;
+          for (n in 0...x[k].length) {
+            if (x[k][n].lo != y[k][n].lo
+              || x[k][n].hi != y[k][n].hi || x[k][n].hiSource != y[k][n].hiSource) {
+              return false;
+            }
+          }
         }
       }
       return true;
@@ -101,13 +105,15 @@ class CoreFixtures {
     for (chunk in 0...preview.meshes.length) {
       var mesh = preview.meshes[chunk];
       if (mesh == null) continue;
-      for (triangle in 0...mesh.triangleCount) if (mesh.sourceAt(triangle) >= 0) {
-        picked = preview.pick(chunk, triangle);
-        break;
+      for (triangle in 0...mesh.triangleCount) {
+        if (mesh.sourceAt(triangle) >= 0) {
+          picked = preview.pick(chunk, triangle);
+          break;
+        }
       }
       if (picked != null) break;
     }
-    Assert.check(picked != null && moves.indexOf(picked) >= 0 && picked.provenance != null,
+    Assert.check(picked != null && moves.contains(picked) && picked.provenance != null,
       "a picked cut surface names its move and source span");
     // Surfaces are coloured by their move's operation.
     var mesh = preview.meshes[changed[0]];
@@ -128,7 +134,9 @@ class CoreFixtures {
       for (k in 0...update.chunks.length) {
         var a = update.meshes[k], b = preview.meshes[update.chunks[k]];
         if (b == null || a.triangleCount != b.triangleCount || a.vertexCount != b.vertexCount
-          || a.positions.compare(b.positions) != 0 || a.colors.compare(b.colors) != 0) return false;
+          || a.positions.compare(b.positions) != 0 || a.colors.compare(b.colors) != 0) {
+          return false;
+        }
       }
       return true;
     }
@@ -302,9 +310,11 @@ class CoreFixtures {
       {name: "bull-nose", profile: CutterProfile.bullNose(2 * r, 0.001, 0.02)},
       {name: "V-bit", profile: CutterProfile.vee(2 * r, Math.PI / 2, 0.02)},
       {name: "tapered ball", profile: CutterProfile.taperedBall(0.002, 10 * Math.PI / 180, 2 * r, 0.02)}
-    ]) sampled(tool.profile,
-      [ramp],
-      '${tool.name} ramp');
+    ]) {
+      sampled(tool.profile,
+        [ramp],
+        '${tool.name} ramp');
+    }
     // A ramp whose floor rises: the tool climbs out of the stock.
     sampled(CutterProfile.ball(2 * r, 0.02),
       [Line(new Vec3(0.03, 0.012, -0.005), new Vec3(0.012, 0.008, 0.002))],
@@ -327,7 +337,7 @@ class CoreFixtures {
   /**
     CamKit's pocket at a depth its ramp fits: the entry moves in XY and Z
     together, which the OCCT oracle cannot build.
-  **/
+   **/
   static function rampedPocket():Void {
     var contour = new CamContour([
       new Vec3(0.01, 0.005, 0),
@@ -340,8 +350,10 @@ class CoreFixtures {
       12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.001, 0.01, 0.0015, 0.002).finish();
     var moves = CutMoves.fromProgram(program);
     var ramped = false;
-    for (move in moves) if (move.motion is Path(Line(start, end))) {
-      if (start.z != end.z && (start.x != end.x || start.y != end.y)) ramped = true;
+    for (move in moves) {
+      if (move.motion is Path(Line(start, end))) {
+        if (start.z != end.z && (start.x != end.x || start.y != end.y)) ramped = true;
+      }
     }
     Assert.check(ramped, "CamKit ramps into this pocket");
     CoreComparison.againstSampled(moves, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, SAMPLES, "ramped CAM pocket");
@@ -373,14 +385,16 @@ class CoreFixtures {
     var stock = stockkit.cad.CadStock.fromMesh(lattice, cylinderMesh);
     var rays = stock.rays(0, 0, grid.countU, grid.countV);
     var wrong = 0;
-    for (j in 0...grid.countV) for (i in 0...grid.countU) {
-      var d = Math.sqrt(grid.u(i) * grid.u(i) + grid.v(j) * grid.v(j));
-      var ray = rays[j * grid.countU + i];
-      // Chords of the tessellation lie at most the deflection inside the circle.
-      if (d < radius - 2e-6) {
-        if (ray.length != 1 || ray[0].lo != 0 || ray[0].hi != 0.012) wrong++;
-      } else if (d > radius) {
-        if (ray.length != 0) wrong++;
+    for (j in 0...grid.countV) {
+      for (i in 0...grid.countU) {
+        var d = Math.sqrt(grid.u(i) * grid.u(i) + grid.v(j) * grid.v(j));
+        var ray = rays[j * grid.countU + i];
+        // Chords of the tessellation lie at most the deflection inside the circle.
+        if (d < radius - 2e-6) {
+          if (ray.length != 1 || ray[0].lo != 0 || ray[0].hi != 0.012) wrong++;
+        } else if (d > radius) {
+          if (ray.length != 0) wrong++;
+        }
       }
     }
     Assert.check(wrong == 0, 'cylinder mesh rays ($wrong wrong)');
@@ -454,7 +468,7 @@ class CoreFixtures {
   /**
     Level lines, arcs and plunges along X and Y rays. Once X and Y grids exist
     these are checked exactly against the OCCT oracle too.
-  **/
+   **/
   static function horizontalLevel():Void {
     var r = 0.003;
     var moves:Array<PathGeometry> = [
@@ -468,8 +482,10 @@ class CoreFixtures {
       {name: "ball", profile: CutterProfile.ball(2 * r, 0.02)},
       {name: "bull-nose", profile: CutterProfile.bullNose(2 * r, 0.001, 0.02)},
       {name: "V-bit", profile: CutterProfile.vee(2 * r, 60 * Math.PI / 180, 0.02)}
-    ]) horizontal(tool.profile,
-      moves,
-      '${tool.name} level moves');
+    ]) {
+      horizontal(tool.profile,
+        moves,
+        '${tool.name} level moves');
+    }
   }
 }

@@ -8,15 +8,23 @@ import materialkit.ValueBasis;
 
 /** Resolve a saved source against the assembly's current members. */
 class TransmissionResolver {
-  public static function resolve(record:TransmissionRecord, member:String->MachineComponent):TransmissionRelation {
+  public static function resolve(record:TransmissionRecord, member:(String) -> MachineComponent):TransmissionRelation {
     if (record.stiffness != null
-      && (!(record.stiffness > 0) || !Math.isFinite(record.stiffness))) throw "Transmission stiffness must be positive";
+      && (!(record.stiffness > 0) || !Math.isFinite(record.stiffness))) {
+      throw "Transmission stiffness must be positive";
+    }
     if (record.backlash != null
-      && (record.backlash < 0 || !Math.isFinite(record.backlash))) throw "Transmission backlash must be non-negative";
+      && (record.backlash < 0 || !Math.isFinite(record.backlash))) {
+      throw "Transmission backlash must be non-negative";
+    }
     if (record.drag != null
-      && (record.drag < 0 || !Math.isFinite(record.drag))) throw "Transmission drag must be non-negative";
+      && (record.drag < 0 || !Math.isFinite(record.drag))) {
+      throw "Transmission drag must be non-negative";
+    }
     if (record.dampingRatio != null && (record.dampingRatio < 0
-      || !Math.isFinite(record.dampingRatio))) throw "Transmission damping ratio must be non-negative";
+      || !Math.isFinite(record.dampingRatio))) {
+      throw "Transmission damping ratio must be non-negative";
+    }
     var alignment = SenseTools.sign(record.sense);
     function gear(id:String):SpurGear {
       return member(id) as? SpurGear
@@ -30,12 +38,16 @@ class TransmissionResolver {
           ?? throw new TransmissionDesignError("Transmission needs a lead screw nut");
         var result = machinekit.motion.LeadScrew.relation(screw,
           nut, alignment);
-        if (record.near != null && record.far != null) result.followerSpeedCap = screw.criticalSpeed(record.near,
-          record.far,
-          record.unsupported);
-        if (result.followerSpeedCap != null) result.setBasis("followerSpeedCap",
-          ValueBasis.Assumed,
-          "screw critical-speed margin");
+        if (record.near != null && record.far != null) {
+          result.followerSpeedCap = screw.criticalSpeed(record.near,
+            record.far,
+            record.unsupported);
+        }
+        if (result.followerSpeedCap != null) {
+          result.setBasis("followerSpeedCap",
+            ValueBasis.Assumed,
+            "screw critical-speed margin");
+        }
         result;
       case GearMesh(driver, driven):
         GearPair.relation(gear(driver), gear(driven), alignment);
@@ -66,7 +78,9 @@ class TransmissionResolver {
           var spec = source.chainSpec();
           if (spec.pitch != wheel.pitch
             || spec.rollerDiameter != wheel.rollerDiameter || (wheel.chain != null && spec.designation != wheel.chain))
+            {
             throw new TransmissionDesignError('Transmission "${record.coupling}": chain and sprocket differ; update the chain to match the sprocket');
+          }
         }
         Sprocket.relation(wheel, alignment);
     };
@@ -90,7 +104,7 @@ class TransmissionResolver {
   }
 
   /** Keep member references with an included or extracted assembly's namespace. */
-  public static function mapSource(source:Transmission, map:String->String):Transmission return switch source {
+  public static function mapSource(source:Transmission, map:(String) -> String):Transmission return switch source {
     case LeadScrew(screw, nut):
       LeadScrew(map(screw), map(nut));
     case GearMesh(driver, driven):

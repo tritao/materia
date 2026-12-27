@@ -10,16 +10,17 @@ class HobberEnclosureControl {
   public final guard:EnclosureGuard;
   final state:AssemblyState;
   final stroke:Float;
-  final applySafety:GuardOutput->Void;
+  final applySafety:(GuardOutput) -> Void;
 
   public function new(state:AssemblyState,
       stroke:Float,
-      applySafety:GuardOutput->Void,
+      applySafety:(GuardOutput) -> Void,
       setupSpeedLimit:Float = 0.025,
       timeoutSeconds:Float = 10) {
     if (state == null || applySafety == null || !Math.isFinite(stroke) || stroke <= 2
-      * SlidingDoor.SWITCH_TOLERANCE_MM)
+      * SlidingDoor.SWITCH_TOLERANCE_MM) {
       throw "Hobber guard needs an assembly, door stroke and safety-output consumer";
+    }
     this.state = state;
     this.stroke = stroke;
     this.applySafety = applySafety;

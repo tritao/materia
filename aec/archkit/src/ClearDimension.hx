@@ -63,17 +63,21 @@ class ClearDimension {
     final horizontal = face == West || face == East;
     final positive = face == East || face == North;
     // The span may stop at an interior partition well before the room extent.
-    for (w in level.walls) if (w.vertical == horizontal && w.independent()) {
-      final surface = horizontal ? (positive ? w.left() : w.right()) : (positive ? w.bottom() : w.top());
-      if (at != surface || cross < (horizontal ? w.bottom() : w.left())
-        || cross > (horizontal ? w.top() : w.right())) continue;
-      final axis = horizontal ? w.x : w.y;
-      final beyond = axis + (positive ? 0.5 : -0.5);
-      final x = horizontal ? beyond : cross, y = horizontal ? cross : beyond;
-      final shared = level.spaces.exists(s -> s.parts.exists(p -> p.contains(x, y)))
-        || plan.enclosures(index).exists(f -> f.parts.exists(p -> x > p.west && x < p.east && y >= p.south
-        && y <= p.north));
-      return {face: face, at: at, axis: axis, wall: w.id, shared: shared, editable: true};
+    for (w in level.walls) {
+      if (w.vertical == horizontal && w.independent()) {
+        final surface = horizontal ? (positive ? w.left() : w.right()) : (positive ? w.bottom() : w.top());
+        if (at != surface || cross < (horizontal ? w.bottom() : w.left())
+          || cross > (horizontal ? w.top() : w.right())) {
+          continue;
+        }
+        final axis = horizontal ? w.x : w.y;
+        final beyond = axis + (positive ? 0.5 : -0.5);
+        final x = horizontal ? beyond : cross, y = horizontal ? cross : beyond;
+        final shared = level.spaces.exists(s -> s.parts.exists(p -> p.contains(x, y)))
+          || plan.enclosures(index).exists(f -> f.parts.exists(p -> x > p.west && x < p.east && y >= p.south
+          && y <= p.north));
+        return {face: face, at: at, axis: axis, wall: w.id, shared: shared, editable: true};
+      }
     }
     final editable = room != null && !plan.followsWalls(room.id) && room.parts.length == 1;
     return {
@@ -127,8 +131,9 @@ class ClearDimension {
     final next = try bind(candidate, index, roomId, horizontal);
     if (next.length != mm || next.low.wall != low.wall || next.high.wall != high.wall
       || next.low.at != low.at + (face == low.face ? delta : 0)
-      || next.high.at != high.at + (face == high.face ? delta : 0))
+      || next.high.at != high.at + (face == high.face ? delta : 0)) {
       return Err("The edit changes the measured faces. Move the wall directly");
+    }
     return Ok(candidate);
   }
 }

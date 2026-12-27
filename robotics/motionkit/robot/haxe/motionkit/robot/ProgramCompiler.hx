@@ -68,27 +68,27 @@ class ProgramCompiler {
     When positive, runs of a lowered path's segments are merged into one quintic each, up to this long, where the
     quintic stays inside the path's remaining approximation budget. A printer's curves lower to thousands of segments a second, which would
     fill the robot's queue and a device's link; the default of zero leaves a path as it was lowered.
-  **/
+   **/
   public var mergeSegmentsSeconds:Float = 0.0;
   /** Maximum continuous path publication duration, supplied by the owning planner. Null leaves it unbounded. */
   public var maximumPathPlanSeconds:Null<Float> = null;
   /** Transient control reserve; never retained as generating-limit provenance. */
   public var publicationClock:Null<PublishedPathClockSettings> = null;
   /** Optional pure, worker-safe budget factory for other kinematics; affine XYZ paths derive theirs from geometry. */
-  public var mergeBudgetForMotion:Null<PendingMotion->Null<MergeErrorBudget>> = null;
+  public var mergeBudgetForMotion:Null<(PendingMotion) -> Null<MergeErrorBudget>> = null;
   /** Requested merges retained as authored because no positive geometric remainder could be proved. */
   public var mergeBudgetRefusals:Int = 0;
   /**
     How many plans were built from the lowered path because their merged form broke a limit, and why the last one did. A
     plan that was not merged (merging off, a joint move) is not a refusal.
-  **/
+   **/
   public var mergeRefusals:Int = 0;
   public var lastMergeRefusal:String = "";
   /**
     The impulses each joint's motion is convolved with (see `shapeJoints`), in joint order; null shapes nothing. Their
     amplitudes are positive and add up to one, so shaping blends delayed copies of a plan's motion and cannot raise a
     velocity or an acceleration past the limits the plan was timed for.
-  **/
+   **/
   var shaping:Null<Array<ShaperImpulses>> = null;
   /** Unaligned, snapshotted families; each immutable path chooses its active support. */
   var shapingSources:Null<Array<Null<ShaperImpulses>>> = null;
@@ -109,7 +109,7 @@ class ProgramCompiler {
     Array<motionkit.event.PathEvent>) -> Array<motionkit.event.PathEvent>> = null;
 
   /** Process sections reject a time-law retry or stretch after refinement. */
-  public var requireFeasiblePath:Null<Int->Bool> = null;
+  public var requireFeasiblePath:Null<(Int) -> Bool> = null;
 
   /**
    * Changes to the cell during the program, per op (grasps, places, contact windows; COLLISION.md
@@ -154,10 +154,10 @@ class ProgramCompiler {
     this one that is not a constructor argument, so the two cannot plan differently. Every such setting is copied here
     and only here: a setting left out of one factory once planned every print on the planner thread without pressure
     advance.
-  **/
+   **/
   function copySettings(into:ProgramCompiler):Void {
     into.planningAssumptions = planningAssumptions.copy();
-    into.planCheck = planCheck == null ? null : planCheck.fork();
+    into.planCheck = planCheck?.fork();
     into.motorSpace = motorSpace;
     into.mergeSegmentsSeconds = mergeSegmentsSeconds;
     into.maximumPathPlanSeconds = maximumPathPlanSeconds;
@@ -227,7 +227,7 @@ class ProgramCompiler {
       positionTolerance,
       orientationTolerance,
       ikTolerance,
-      jointPathPlanner == null ? null : jointPathPlanner.withSolver(forked),
+      jointPathPlanner?.withSolver(forked),
       perJointMaxJump,
       jointIds,
       couplings,
@@ -248,42 +248,60 @@ class ProgramCompiler {
       jerkProvenance:Array<String>,
       startTolerances:StartTolerances,
       ?timing:PathTimingBackend,
-      ?cartesianResolution:Float = 0.01,
-      ?maxJointJump:Float = 0.5,
-      ?positionTolerance:Float = 0.005,
-      ?orientationTolerance:Float = 0.02,
+      cartesianResolution:Float = 0.01,
+      maxJointJump:Float = 0.5,
+      positionTolerance:Float = 0.005,
+      orientationTolerance:Float = 0.02,
       ?ikTolerance:IkTolerance,
       ?jointPathPlanner:JointPathPlanner,
       ?perJointMaxJump:Array<Float>,
       ?jointIds:Array<String>,
       ?couplings:Array<JointCoupling>,
-      ?controllerPeriodSeconds:Float = 0.01) {
+      controllerPeriodSeconds:Float = 0.01) {
     if (solver == null || limits == null || solver.jointCount()
-      != limits.jointCount) throw "Program compiler needs matching kinematics and validation limits";
+      != limits.jointCount) {
+      throw "Program compiler needs matching kinematics and validation limits";
+    }
     if (frameId == null || frameId.trim() == "") throw "Program compiler needs a frame ID";
     if (!Math.isFinite(controllerPeriodSeconds)
-      || controllerPeriodSeconds <= 0.0) throw "Program compiler controller period must be finite and positive";
+      || controllerPeriodSeconds <= 0.0) {
+      throw "Program compiler controller period must be finite and positive";
+    }
     this.controllerPeriodSeconds = controllerPeriodSeconds;
     var count = limits.jointCount;
     if (startTolerances == null) throw "Program compiler start tolerances are required";
     startTolerances.validate(count);
     for (vector in [maxVelocity, maxAcceleration, maxJerk]) {
       if (vector == null || vector.length != count) throw "Program compiler joint-limit counts must match";
-      for (value in vector) if (!Math.isFinite(value)
-        || value <= 0.0) throw "Program compiler joint limits must be finite and positive";
+      for (value in vector) {
+        if (!Math.isFinite(value)
+          || value <= 0.0) {
+          throw "Program compiler joint limits must be finite and positive";
+        }
+      }
     }
     for (value in [cartesianResolution,
-      maxJointJump, positionTolerance, orientationTolerance]) if (!Math.isFinite(value)
-      || value <= 0.0) throw "Program compiler resolution and tolerances must be finite and positive";
+      maxJointJump, positionTolerance, orientationTolerance]) {
+      if (!Math.isFinite(value)
+        || value <= 0.0) {
+        throw "Program compiler resolution and tolerances must be finite and positive";
+      }
+    }
     this.solver = solver;
     this.limits = limits;
     this.frameId = frameId;
     this.maxVelocity = maxVelocity.copy();
     this.maxAcceleration = maxAcceleration.copy();
     if (jerkProvenance == null
-      || jerkProvenance.length != count) throw "Program compiler needs one stated jerk source per joint";
-    for (source in jerkProvenance) if (source == null
-      || source.trim() == "") throw "Program compiler jerk sources must be nonempty";
+      || jerkProvenance.length != count) {
+      throw "Program compiler needs one stated jerk source per joint";
+    }
+    for (source in jerkProvenance) {
+      if (source == null
+        || source.trim() == "") {
+        throw "Program compiler jerk sources must be nonempty";
+      }
+    }
     this.maxJerk = maxJerk.copy();
     this.jerkProvenance = jerkProvenance.copy();
     this.startTolerances = new StartTolerances(startTolerances.position,
@@ -291,19 +309,27 @@ class ProgramCompiler {
       startTolerances.acceleration);
     var rawMap = solver.affineMap();
     var toolMap = rawMap != null && rawMap.coordinates == AffineCoordinates.ToolPoint ? rawMap : null;
-    this.timing = timing == null ? (toolMap == null ? new ToppraPathTiming() : new AffinePathTiming(1e-6,
-      toolMap)) : timing;
+    this.timing = timing ?? (toolMap == null ? new ToppraPathTiming() : new AffinePathTiming(1e-6,
+      toolMap));
     this.cartesianResolution = cartesianResolution;
     this.maxJointJump = maxJointJump;
     if (perJointMaxJump != null
-      && perJointMaxJump.length != count) throw "Program compiler joint jump limit count must match joints";
-    this.perJointMaxJump = perJointMaxJump == null ? [for (_ in 0...count) maxJointJump] : perJointMaxJump.copy();
-    for (jump in this.perJointMaxJump) if (!Math.isFinite(jump)
-      || jump <= 0.0) throw "Program compiler joint jump limits must be finite and positive";
+      && perJointMaxJump.length != count) {
+      throw "Program compiler joint jump limit count must match joints";
+    }
+    this.perJointMaxJump = perJointMaxJump?.copy() ?? [for (_ in 0...count) maxJointJump];
+    for (jump in this.perJointMaxJump) {
+      if (!Math.isFinite(jump)
+        || jump <= 0.0) {
+        throw "Program compiler joint jump limits must be finite and positive";
+      }
+    }
     var projected:Null<CouplingProjection> = null;
     if (couplings != null) {
       if (jointIds == null
-        || jointIds.length != count) throw "Program compiler couplings need joint IDs in solver order";
+        || jointIds.length != count) {
+        throw "Program compiler couplings need joint IDs in solver order";
+      }
       var terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
       for (coupling in couplings) {
         var leader = jointIds.indexOf(coupling.leader);
@@ -315,14 +341,14 @@ class ProgramCompiler {
       if (projected.isEmpty()) projected = null;
     }
     projection = projected;
-    this.jointIds = jointIds == null ? null : jointIds.copy();
+    this.jointIds = jointIds?.copy();
     var clock = limits.clockAdmission();
-    if (clock != null) clock.validateCoordinates(this.jointIds);
-    this.couplings = couplings == null ? null : couplings.copy();
+    clock?.validateCoordinates(this.jointIds);
+    this.couplings = couplings?.copy();
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
-    this.ikTolerance = ikTolerance == null ? new IkTolerance() : ikTolerance;
-    this.jointPathPlanner = jointPathPlanner != null ? jointPathPlanner : defaultJointPathPlanner(solver);
+    this.ikTolerance = ikTolerance ?? new IkTolerance();
+    this.jointPathPlanner = jointPathPlanner ?? defaultJointPathPlanner(solver);
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
@@ -336,8 +362,9 @@ class ProgramCompiler {
       // swivel coordinate. Any other group with external axes, or a six-axis
       // arm, plans its redundancy through the ladder.
       if (!adapter.manipulator.redundant()
-        && (adapter.jointCount() == 6 || adapter.manipulator.external.indexOf(true) >= 0))
+        && (adapter.jointCount() == 6 || adapter.manipulator.external.contains(true))) {
         return StructuredJointPathPlanner.forGroup(adapter.manipulator, adapter);
+      }
     }
     return null;
   }
@@ -345,9 +372,9 @@ class ProgramCompiler {
   /**
     Plans `program` from `initialQ`. With `firstOp`, ops before it are taken
     as done and the rest is planned, keeping their op indices.
-  **/
+   **/
   public function compile(program:MotionProgram,
-      initialQ:Array<Float>, firstPlanId:Int64, ?firstOp:Int = 0):CompiledProgram {
+      initialQ:Array<Float>, firstPlanId:Int64, firstOp:Int = 0):CompiledProgram {
     var blocks = new ProgramBlocks();
     var compilation = begin(program, initialQ, firstPlanId, firstOp, blocks);
     try {
@@ -364,8 +391,12 @@ class ProgramCompiler {
   public function begin(program:MotionProgram,
       initialQ:Array<Float>, firstPlanId:Int64, firstOp:Int, sink:ProgramSink):ProgramCompilation {
     if (program == null || initialQ == null
-      || initialQ.length != solver.jointCount()) throw "Program compiler needs a program and complete start position";
-    for (value in initialQ) if (!Math.isFinite(value)) throw "Non-finite program start position";
+      || initialQ.length != solver.jointCount()) {
+      throw "Program compiler needs a program and complete start position";
+    }
+    for (value in initialQ) {
+      if (!Math.isFinite(value)) throw "Non-finite program start position";
+    }
     resetClearanceScene();
     var compiler = this;
     var pin = program.configuration;
@@ -374,7 +405,7 @@ class ProgramCompiler {
       compiler = withJointPathPlanner(jointPathPlanner.withConfiguration(pin));
       compiler.configurationConstraint = new ConfigurationConstraint(solver, pin);
     }
-    if (compiler.configurationConstraint != null) compiler.configurationConstraint.require(initialQ);
+    compiler.configurationConstraint?.require(initialQ);
     return new ProgramCompilation(compiler, program, initialQ, firstPlanId, firstOp, sink);
   }
 
@@ -496,12 +527,12 @@ class ProgramCompiler {
   /** Keep the follower polynomial exact after independent Hermite lowering. */
   function projectCouplings(source:Trajectory):Trajectory {
     var couplings = projection;
-    return couplings == null ? source : couplings.trajectory(source);
+    return couplings?.trajectory(source) ?? source;
   }
 
   /** Sets every coupled joint to the sum of its terms, in dependency order. */
   function completeCoupled(q:Array<Float>):Void {
-    if (projection != null) projection.complete(q);
+    projection?.complete(q);
   }
 }
 
@@ -540,9 +571,9 @@ class PendingMotion {
   public var filtered:Bool = false;
   public var filteredShaped:Bool = false;
   public var endDistance:Null<Float> = null;
-  public var retainContext:Null<Trajectory->motionkit.trajectory.ExecutionPlanContext> = null;
-  public var accept:Null<ExecutionPlan->Void> = null;
-  public var abandon:Null<Void->Void> = null;
+  public var retainContext:Null<(Trajectory) -> motionkit.trajectory.ExecutionPlanContext> = null;
+  public var accept:Null<(ExecutionPlan) -> Void> = null;
+  public var abandon:Null<() -> Void> = null;
   public var geometryClearance:Bool = false;
   public var geometryRefined:Bool = false;
   public var geometryCurve:Null<JointPathSamples> = null;
@@ -557,7 +588,7 @@ class PendingMotion {
       distances:Null<Array<Float>>,
       ?times:Array<Float>,
       ?authoredPolyline:Array<Transform3>,
-      ?blendTolerance:Float = 0.0,
+      blendTolerance:Float = 0.0,
       ?taskSampleDistances:Array<Float>,
       ?checkDistances:Array<Float>,
       ?checkTimes:Array<Float>) {
@@ -569,12 +600,12 @@ class PendingMotion {
     startVelocity = [for (_ in startQ) 0.0];
     startAcceleration = startVelocity.copy();
     this.path = path;
-    this.distances = distances == null ? [] : distances;
-    this.times = times == null ? [] : times;
-    this.taskSampleDistances = taskSampleDistances == null ? [] : taskSampleDistances;
-    this.checkDistances = checkDistances == null ? [] : checkDistances;
-    this.checkTimes = checkTimes == null ? [] : checkTimes;
-    this.authoredPolyline = authoredPolyline == null ? null : authoredPolyline.copy();
+    this.distances = distances ?? [];
+    this.times = times ?? [];
+    this.taskSampleDistances = taskSampleDistances ?? [];
+    this.checkDistances = checkDistances ?? [];
+    this.checkTimes = checkTimes ?? [];
+    this.authoredPolyline = authoredPolyline?.copy();
     this.blendTolerance = blendTolerance;
   }
 

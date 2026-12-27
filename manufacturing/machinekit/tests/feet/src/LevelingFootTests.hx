@@ -15,10 +15,10 @@ class LevelingFootTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, message:String):Void {
+  static function rejects(fn:() -> Void, message:String):Void {
     var caught = "";
     try fn() catch (error:Exception) caught = '$error';
-    check(caught.indexOf(message) >= 0, 'Expected "$message", got "$caught"');
+    check(caught.contains(message), 'Expected "$message", got "$caught"');
   }
   static function equivalent(label:String, spec:LevelingFootSpec, expected:Part):Void {
     var part = LevelingFoot.of(spec), actual = part.geometry();
@@ -32,8 +32,10 @@ class LevelingFootTests {
     switch spec {
       case Foot(_, _, thread, _, top, mount, _, _):
         check(threads.length > 0, label + " source thread reaches CAD");
-        for (t in threads) check(t.attribute.spec.matches(thread) && !t.attribute.spec.internal,
-          label + " external thread matches source");
+        for (t in threads) {
+          check(t.attribute.spec.matches(thread) && !t.attribute.spec.internal,
+            label + " external thread matches source");
+        }
         check(part.connector("mount").frame.z == mount && part.connector("top").frame.z == top,
           label + " mounting datum distinct from stem top");
       case Screw(thread, _, _):

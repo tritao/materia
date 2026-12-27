@@ -153,10 +153,12 @@ class WorkTests {
       toolpath:processkit.path.Toolpath,
       radius:Float,
       stepSize:Float):Void {
-    for (i in 0...(toolpath.points.length - 1)) if (toolpath.points[i].processOn) {
-      var from = toolpath.points[i].work_T_tcp.translation();
-      var to = toolpath.points[i + 1].work_T_tcp.translation();
-      coverage.markSweep(new Vec2(from.x, from.y), new Vec2(to.x, to.y), radius, stepSize);
+    for (i in 0...(toolpath.points.length - 1)) {
+      if (toolpath.points[i].processOn) {
+        var from = toolpath.points[i].work_T_tcp.translation();
+        var to = toolpath.points[i + 1].work_T_tcp.translation();
+        coverage.markSweep(new Vec2(from.x, from.y), new Vec2(to.x, to.y), radius, stepSize);
+      }
     }
   }
 

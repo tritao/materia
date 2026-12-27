@@ -1,17 +1,15 @@
 package cadkit.drawing;
 
-
 import cadkit.sheetmetal.Segment;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 /** ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS. */
 class Dxf {
   public static function tryRead(source:String,
-      ?options:cadkit.drawing.DxfReader
-    .DxfReadOptions):Result<cadkit.drawing.DxfReader.DxfDocument, DxfError> return DxfReader.tryRead(source, options);
+      ?options:cadkit.drawing.DxfReader.DxfReadOptions):Result<cadkit.drawing.DxfReader.DxfDocument, DxfError> return DxfReader.tryRead(source,
+    options);
   public static function read(source:String,
-      ?options:cadkit.drawing.DxfReader.DxfReadOptions):cadkit.drawing.DxfReader
-    .DxfDocument return DxfReader.read(source,
+      ?options:cadkit.drawing.DxfReader.DxfReadOptions):cadkit.drawing.DxfReader.DxfDocument return DxfReader.read(source,
     options);
   static function pair(output:StringBuilder, code:Int, value:String):Void {
     output.append('$code');
@@ -85,21 +83,27 @@ class Dxf {
     pair(output, 0, "ENDSEC");
     pair(output, 0, "SECTION");
     pair(output, 2, "ENTITIES");
-    for (entity in drawing.entities()) switch (entity) {
-      case Curve(layer, segment):
-        curve(output, layer, segment);
-      case Label(layer, position, height, value):
-        if (!Math.isFinite(height) || height <= 0) throw "DXF text height must be positive millimetres";
-        var bytes = Bytes.ofString(value);
-        for (i in 0...bytes.length) if (bytes.get(i) < 32
-          || bytes.get(i) > 126) throw "R12 ASCII text must contain printable ASCII characters";
-        pair(output, 0, "TEXT");
-        pair(output, 8, Drawing2D.layerName(layer));
-        number(output, 10, position.x);
-        number(output, 20, position.y);
-        number(output, 30, 0);
-        number(output, 40, height);
-        pair(output, 1, value);
+    for (entity in drawing.entities()) {
+      switch (entity) {
+        case Curve(layer, segment):
+          curve(output, layer, segment);
+        case Label(layer, position, height, value):
+          if (!Math.isFinite(height) || height <= 0) throw "DXF text height must be positive millimetres";
+          var bytes = Bytes.ofString(value);
+          for (i in 0...bytes.length) {
+            if (bytes.get(i) < 32
+              || bytes.get(i) > 126) {
+              throw "R12 ASCII text must contain printable ASCII characters";
+            }
+          }
+          pair(output, 0, "TEXT");
+          pair(output, 8, Drawing2D.layerName(layer));
+          number(output, 10, position.x);
+          number(output, 20, position.y);
+          number(output, 30, 0);
+          number(output, 40, height);
+          pair(output, 1, value);
+      }
     }
     pair(output, 0, "ENDSEC");
     pair(output, 0, "EOF");

@@ -22,15 +22,21 @@ class OriginalOutfeedBranches {
     var wanted = solver.forward(q), out:Array<Array<Float>> = [];
     for (candidate in solver.sampleCandidates(wanted, 16, new IkTolerance(1e-6, 1e-6, 400, 0.005))) {
       var bounded = true;
-      for (v in candidate) if (!Math.isFinite(v) || v < -Math.PI || v > Math.PI) bounded = false;
+      for (v in candidate) {
+        if (!Math.isFinite(v) || v < -Math.PI || v > Math.PI) bounded = false;
+      }
       if (!bounded) continue;
       var actual = solver.forward(candidate);
       if (PoseMath.distance(actual,
-        wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) throw "Outfeed branch IK residual";
+        wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) {
+        throw "Outfeed branch IK residual";
+      }
       var clear = true;
-      for (world in worlds) if (world.violation(candidate) != null) {
-        clear = false;
-        break;
+      for (world in worlds) {
+        if (world.violation(candidate) != null) {
+          clear = false;
+          break;
+        }
       }
       if (clear) out.push(candidate);
     }
@@ -57,25 +63,27 @@ class OriginalOutfeedBranches {
         }
         var transfer = CellRegistration.curveReview(worlds, [start, a]);
         checks++;
-        if (transfer.clear) return {
-          clearance: a,
-          approach: b,
-          report: StudyReport.row([
-            "clearance" => a,
-            "approach" => b,
-            "clearanceCandidates" => upper.length,
-            "approachCandidates" => lower.length,
-            "checks" => checks,
-            "transfer" => transfer,
-            "descent" => descent,
-            "clearancePositionError" => PoseMath.distance(solver.forward(a), solver.forward(clearance)),
-            "clearanceAngleError" => PoseMath.angle(solver.forward(a), solver.forward(clearance)),
-            "approachPositionError" => PoseMath.distance(solver.forward(b), solver.forward(approach)),
-            "approachAngleError" => PoseMath.angle(solver.forward(b), solver.forward(approach)),
-            "scope"
-              => "Same Cartesian target frames; both segments continuously checked in all four closed-door holding states"
-          ])
-        };
+        if (transfer.clear) {
+          return {
+            clearance: a,
+            approach: b,
+            report: StudyReport.row([
+              "clearance" => a,
+              "approach" => b,
+              "clearanceCandidates" => upper.length,
+              "approachCandidates" => lower.length,
+              "checks" => checks,
+              "transfer" => transfer,
+              "descent" => descent,
+              "clearancePositionError" => PoseMath.distance(solver.forward(a), solver.forward(clearance)),
+              "clearanceAngleError" => PoseMath.angle(solver.forward(a), solver.forward(clearance)),
+              "approachPositionError" => PoseMath.distance(solver.forward(b), solver.forward(approach)),
+              "approachAngleError" => PoseMath.angle(solver.forward(b), solver.forward(approach)),
+              "scope"
+                => "Same Cartesian target frames; both segments continuously checked in all four closed-door holding states"
+            ])
+          };
+        }
         failures.push(StudyReport.row(["leg" => "transfer", "proof" => transfer]));
       }
     }

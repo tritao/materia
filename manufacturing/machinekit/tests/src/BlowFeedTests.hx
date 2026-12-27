@@ -13,7 +13,7 @@ class BlowFeedTests {
     if (!value) throw 'Blow feed: $label';
     checks++;
   }
-  static function rejects(run:Void->Void, label:String):Void {
+  static function rejects(run:() -> Void, label:String):Void {
     var failed = false;
     try run() catch (_:Exception) failed = true;
     check(failed, label);
@@ -76,7 +76,7 @@ class BlowFeedTests {
     model.request();
     model.setBlocked(true);
     model.poll(1.65);
-    check(fault(model).indexOf("blocked") >= 0 && !model.airOn, "blocked tube latches and safes air");
+    check(fault(model).contains("blocked") && !model.airOn, "blocked tube latches and safes air");
     rejects(() -> model.recover(), "blocked equipment cannot recover");
     model.setBlocked(false);
     model.recover();
@@ -85,7 +85,7 @@ class BlowFeedTests {
     model.request();
     model.setNoseJam(true);
     model.poll(1.67);
-    check(fault(model).indexOf("nosepiece") >= 0 && !model.airOn, "receiving jam has its own diagnostic");
+    check(fault(model).contains("nosepiece") && !model.airOn, "receiving jam has its own diagnostic");
     model.setNoseJam(false);
     model.recover();
     model.enable(true);
@@ -93,7 +93,7 @@ class BlowFeedTests {
     model.request();
     ready = false;
     model.poll(1.69);
-    check(fault(model).indexOf("readiness") >= 0 && !model.airOn, "readiness loss during flight stops delivery");
+    check(fault(model).contains("readiness") && !model.airOn, "readiness loss during flight stops delivery");
     ready = true;
     model.reset();
     check(model.transport.bulk() == 2 && !model.airOn, "reset restores authored stock without request");
@@ -105,7 +105,7 @@ class BlowFeedTests {
     missing.poll(0.32);
     check(!observed(missing).present, "missing physical screw never becomes receipt");
     missing.poll(1.12);
-    check(fault(missing).indexOf("missing") >= 0 && !missing.airOn, "missing receipt times out and safes air");
+    check(fault(missing).contains("missing") && !missing.airOn, "missing receipt times out and safes air");
     var io = new BlowTestIo();
     var profile = new ScrewFeederIoProfile(0, 1, 0, 1, null, null, "clock", 0.5, 2);
     var hardware = new DiscreteBlowFeed(io, profile, 2, 0.2, 2, 3, () -> true);
@@ -131,7 +131,7 @@ class BlowFeedTests {
     hardware.request();
     io.frame(6, 0.32, [true, false, true, false]);
     hardware.poll(0.32);
-    check(fault(hardware).indexOf("blocked") >= 0 && !io.outputs[2], "scripted blocked-tube input safes outputs");
+    check(fault(hardware).contains("blocked") && !io.outputs[2], "scripted blocked-tube input safes outputs");
     rejects(() -> hardware.enable(true), "faulted hardware requires an explicit new owner");
     var unknown = new DiscreteBlowFeed(new BlowTestIo(), profile, 2, 0.2, null, null, () -> true);
     check(unknown.reading() == null, "unacquired hardware has no fabricated observations");

@@ -23,8 +23,12 @@ class GearTrace {
       end:Float,
       slopeLength:Float) {
     if (x.length != y.length || x.length < 2) throw "trace requires at least two samples";
-    for (i in 0...x.length) if (!Math.isFinite(x[i])
-      || !Math.isFinite(y[i]) || (i > 0 && x[i] <= x[i - 1])) throw "trace samples must be finite and increasing";
+    for (i in 0...x.length) {
+      if (!Math.isFinite(x[i])
+        || !Math.isFinite(y[i]) || (i > 0 && x[i] <= x[i - 1])) {
+        throw "trace samples must be finite and increasing";
+      }
+    }
     this.tooth = tooth;
     this.flank = flank;
     this.x = x.copy();
@@ -32,16 +36,20 @@ class GearTrace {
     this.cutoff = cutoff;
     filtered = gaussian(x, y, cutoff);
     var sx = 0.0, sy = 0.0, n = 0;
-    for (i in 0...x.length) if (x[i] >= start - 1e-10 && x[i] <= end + 1e-10) {
-      sx += x[i];
-      sy += filtered[i];
-      n++;
+    for (i in 0...x.length) {
+      if (x[i] >= start - 1e-10 && x[i] <= end + 1e-10) {
+        sx += x[i];
+        sy += filtered[i];
+        n++;
+      }
     }
     if (n < 2) throw "insufficient points in evaluation window";
     var mx = sx / n, my = sy / n, xx = 0.0, xy = 0.0;
-    for (i in 0...x.length) if (x[i] >= start - 1e-10 && x[i] <= end + 1e-10) {
-      xx += (x[i] - mx) * (x[i] - mx);
-      xy += (x[i] - mx) * (filtered[i] - my);
+    for (i in 0...x.length) {
+      if (x[i] >= start - 1e-10 && x[i] <= end + 1e-10) {
+        xx += (x[i] - mx) * (x[i] - mx);
+        xy += (x[i] - mx) * (filtered[i] - my);
+      }
     }
     gradient = xy / xx;
     intercept = my - gradient * mx;
@@ -65,12 +73,20 @@ class GearTrace {
   }
   public static function gaussian(x:Array<Float>, y:Array<Float>, cutoff:Float):Array<Float> {
     if (x.length != y.length
-      || x.length < 2 || !Math.isFinite(cutoff) || cutoff < 0) throw "invalid Gaussian samples or cutoff";
-    for (i in 0...x.length) if (!Math.isFinite(x[i])
-      || !Math.isFinite(y[i]) || (i > 0 && x[i] <= x[i - 1])) throw "invalid Gaussian axis/data";
+      || x.length < 2 || !Math.isFinite(cutoff) || cutoff < 0) {
+      throw "invalid Gaussian samples or cutoff";
+    }
+    for (i in 0...x.length) {
+      if (!Math.isFinite(x[i])
+        || !Math.isFinite(y[i]) || (i > 0 && x[i] <= x[i - 1])) {
+        throw "invalid Gaussian axis/data";
+      }
+    }
     if (cutoff == 0) return y.copy();
     var dx = (x[x.length - 1] - x[0]) / (x.length - 1);
-    for (i in 1...x.length) if (Math.abs((x[i] - x[i - 1]) - dx) > 1e-6 * dx) throw "Gaussian needs uniform samples";
+    for (i in 1...x.length) {
+      if (Math.abs((x[i] - x[i - 1]) - dx) > 1e-6 * dx) throw "Gaussian needs uniform samples";
+    }
     // Fourier response exp(-2*pi^2*sigma^2/lambda^2) = 1/2 at lambda=cutoff.
     var sigma = cutoff * Math.sqrt(Math.log(2)) / (Math.sqrt(2) * Math.PI);
     var reach = Math.ceil(4.5 * sigma / dx);

@@ -54,7 +54,9 @@ class BrowserExampleDownload {
         var response = MateriaWebFiles.materia_example_content(id, i);
         if (response.status != 0
           || response.data.length != files[i].bytes || PreparedProjectCache.hex(Sha256.digest(response.data))
-          != files[i].sha256) throw "Downloaded example failed its integrity check";
+          != files[i].sha256) {
+          throw "Downloaded example failed its integrity check";
+        }
         received.push(response.data);
       }
       control.throwIfCancelled();

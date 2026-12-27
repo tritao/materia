@@ -12,20 +12,20 @@ typedef CellSignalInputOverride = {
 /** Carries digital and analog cabinet outputs to the other controller on the next simulation tick. */
 class CellSignals implements SessionMember {
   final wires:Array<SceneArtifactCellSignal>;
-  final readOutput:String->String->EventValue;
-  final publishInput:String->String->EventValue->Int64->Int64->Void;
-  final writeOutput:Null<String->String->EventValue->Void>;
-  final simulationTime:Void->Float;
-  final measuredInput:Null<String->String->Null<CellSignalInputOverride>>;
+  final readOutput:(String, String) -> EventValue;
+  final publishInput:(String, String, EventValue, Int64, Int64) -> Void;
+  final writeOutput:Null<(String, String, EventValue) -> Void>;
+  final simulationTime:() -> Float;
+  final measuredInput:Null<(String, String) -> Null<CellSignalInputOverride>>;
   var values = new Map<String, EventValue>();
   var sequence = 0;
 
   public function new(wires:Array<SceneArtifactCellSignal>,
-      simulationTime:Void->Float,
-      readOutput:String->String->EventValue,
-      publishInput:String->String->EventValue->Int64->Int64->Void,
-      ?writeOutput:String->String->EventValue->Void,
-      ?measuredInput:String->String->Null<CellSignalInputOverride>) {
+      simulationTime:() -> Float,
+      readOutput:(String, String) -> EventValue,
+      publishInput:(String, String, EventValue, Int64, Int64) -> Void,
+      ?writeOutput:(String, String, EventValue) -> Void,
+      ?measuredInput:(String, String) -> Null<CellSignalInputOverride>) {
     var seen = new Map<String, Bool>();
     for (wire in wires) {
       if (wire.from.controller == wire.to.controller)
@@ -44,34 +44,38 @@ class CellSignals implements SessionMember {
   public function input(controller:String, channel:String):Null<EventValue> {
     var measured = measuredInput == null ? null : measuredInput(controller, channel);
     if (measured != null) return measured.value;
-    for (wire in wires) if (wire.to.controller == controller
-      && (wire.name == channel || wire.to.port == channel)) {
-      var canonical = measuredInput == null ? null : measuredInput(controller, wire.name);
-      if (canonical != null) return canonical.value;
-      return values.get(wire.name);
+    for (wire in wires) {
+      if (wire.to.controller == controller
+        && (wire.name == channel || wire.to.port == channel)) {
+        var canonical = measuredInput == null ? null : measuredInput(controller, wire.name);
+        if (canonical != null) return canonical.value;
+        return values.get(wire.name);
+      }
     }
     return null;
   }
 
-  public function inputFor(controller:String):String->Null<EventValue> return channel -> input(controller, channel);
+  public function inputFor(controller:String):(String) -> Null<EventValue> return channel -> input(controller, channel);
 
   /** Writes a declared digital wire at its source controller's process-output boundary. */
   public function writeSignal(name:String, value:Bool):Void {
     var writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
-    for (wire in wires) if (wire.name == name) {
-      writer(wire.from.controller, wire.name, EventValue.Digital(value));
-      return;
+    for (wire in wires) {
+      if (wire.name == name) {
+        writer(wire.from.controller, wire.name, EventValue.Digital(value));
+        return;
+      }
     }
     throw 'Unknown cell signal "$name"';
   }
 
   /** Output callback scoped to one cabinet; a robot mission cannot write a CNC-owned output. */
-  public function outputFor(controller:String):String->Bool->Void return (name,
+  public function outputFor(controller:String):(String, Bool) -> Void return (name,
     value) -> writeControllerSignal(controller, name, value);
 
   /** Typed output callback for devices with measured values or numeric program selection. */
-  public function valueOutputFor(controller:String):String->EventValue->Void return (name,
+  public function valueOutputFor(controller:String):(String, EventValue) -> Void return (name,
     value) -> writeControllerValue(controller, name, value);
 
   public function writeControllerSignal(controller:String, name:String, value:Bool):Void
@@ -82,10 +86,12 @@ class CellSignals implements SessionMember {
     validateValue(name, value);
     var writer = writeOutput;
     if (writer == null) throw "This cell signal bus has no controller output writer";
-    for (wire in wires) if (wire.name == name) {
-      if (wire.from.controller != controller) throw 'Controller "$controller" does not own output "$name"';
-      writer(controller, wire.name, value);
-      return;
+    for (wire in wires) {
+      if (wire.name == name) {
+        if (wire.from.controller != controller) throw 'Controller "$controller" does not own output "$name"';
+        writer(controller, wire.name, value);
+        return;
+      }
     }
     throw 'Unknown cell signal "$name"';
   }
@@ -140,5 +146,5 @@ class CellSignals implements SessionMember {
   public function present():Void {}
 
   /** Nothing to retire: the session's own release takes what this member holds. */
-  public function dispose(?releases:Array<Void->Void>):Void {}
+  public function dispose(?releases:Array<() -> Void>):Void {}
 }

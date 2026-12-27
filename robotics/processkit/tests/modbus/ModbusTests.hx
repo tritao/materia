@@ -10,7 +10,7 @@ class ModbusTests {
     count++;
     if (!ok) throw "Modbus assertion failed";
   }
-  static function rejects(f:Void->Void):Void {
+  static function rejects(f:() -> Void):Void {
     var rejected = false;
     try f() catch (_:Exception) rejected = true;
     check(rejected);
@@ -41,7 +41,7 @@ class ModbusTests {
     rejects(() -> ModbusFrame.readHolding(65535, 2));
     rejects(() -> ModbusFrame.readHolding(0, 126));
     rejects(() -> ModbusFrame.decode(Bytes.alloc(7)));
-    rejects(() -> r.encode(1e30));
+    rejects(() -> r.encode(Math.POSITIVE_INFINITY));
     var map = new ModbusWelderMap(1,
       100,
       1,

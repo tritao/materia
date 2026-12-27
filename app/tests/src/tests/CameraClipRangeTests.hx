@@ -237,49 +237,51 @@ import nativekit.scene.SceneRenderer;
     viewportBounds();
     focusSearch();
     var camera = new PerspectiveCamera();
-    for (yaw in [0.0, 0.7, 13.241878906249955]) for (pitch in [-0.8, 0.0, 0.46328857421874864]) {
-      camera.setAngle(yaw, pitch);
-      camera.setTarget(-0.838, 0.073, 0.176, 0.05);
-      var eye = camera.eyePosition(), back = camera.viewDirection(), right = [-Math.sin(yaw), Math.cos(yaw), 0.0];
-      function box(depth:Float, side:Float, radius:Float):Array<Float> {
-        var center = [for (i in 0...3) eye[i] - back[i] * depth + right[i] * side];
-        return [
-          center[0] - radius,
-          center[1] - radius,
-          center[2] - radius,
-          center[0] + radius,
-          center[1] + radius,
-          center[2] + radius
-        ];
+    for (yaw in [0.0, 0.7, 13.241878906249955]) {
+      for (pitch in [-0.8, 0.0, 0.46328857421874864]) {
+        camera.setAngle(yaw, pitch);
+        camera.setTarget(-0.838, 0.073, 0.176, 0.05);
+        var eye = camera.eyePosition(), back = camera.viewDirection(), right = [-Math.sin(yaw), Math.cos(yaw), 0.0];
+        function box(depth:Float, side:Float, radius:Float):Array<Float> {
+          var center = [for (i in 0...3) eye[i] - back[i] * depth + right[i] * side];
+          return [
+            center[0] - radius,
+            center[1] - radius,
+            center[2] - radius,
+            center[0] + radius,
+            center[1] + radius,
+            center[2] + radius
+          ];
+        }
+        var visible = box(20, 0, 0.5), crossing = box(0, 100, 0.5), distant = box(1000, 10000, 0.5);
+        for (aspect in [0.5, 1.0, 2.0]) {
+          camera.fitClipRange([visible], precision(), aspect);
+          var near = camera.clipNear, far = camera.clipFar;
+          camera.fitClipRange([visible, crossing, distant, box(-10, 0, 0.5)], precision(), aspect);
+          check(Math.abs(camera.clipNear - near) < 1e-9 && Math.abs(camera.clipFar - far) < 1e-9,
+            "off-screen/behind-eye boxes preserve the visible depth range");
+        }
+        camera.fitClipRange([visible], precision());
+        var visibleNear = camera.clipNear;
+        camera.fitClipRange([visible, crossing], precision());
+        check(camera.clipNear < visibleNear * 0.5, "fixture straddles the eye in depth without entering the view");
+        check(stepPixels(camera, camera.distance) <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
+          "boxes straddling the eye keep the focus's depth steps sub-pixel");
+        var side = box(10, 8, 0.2);
+        camera.fitClipRange([visible, side], precision(), 1);
+        var narrowNear = camera.clipNear;
+        camera.fitClipRange([visible, side], precision(), 2);
+        check(camera.clipNear < narrowNear * 0.75, "wide aspect retains side geometry");
+        camera.fitClipRange([visible, side], precision(), 1, 90);
+        check(camera.clipNear < narrowNear * 0.75, "inspection lens FOV retains side geometry");
+        camera.fitClipRange([visible, box(10, Math.tan(25 * Math.PI / 180) * 10, 1)], precision(), 1);
+        check(camera.clipNear < narrowNear * 0.75, "boxes crossing a side plane stay included");
+        camera.fitClipRange([visible, box(0, 0, 0.5)], precision(), 1);
+        check(camera.clipNear < camera.distance * 0.01,
+          "camera inside an on-screen box retains geometry ahead of the pivot");
+        camera.fitClipRange([crossing], precision(), 1);
+        check(camera.clipNear > 0 && camera.clipFar > camera.clipNear, "fully off-screen scene keeps valid clipping");
       }
-      var visible = box(20, 0, 0.5), crossing = box(0, 100, 0.5), distant = box(1000, 10000, 0.5);
-      for (aspect in [0.5, 1.0, 2.0]) {
-        camera.fitClipRange([visible], precision(), aspect);
-        var near = camera.clipNear, far = camera.clipFar;
-        camera.fitClipRange([visible, crossing, distant, box(-10, 0, 0.5)], precision(), aspect);
-        check(Math.abs(camera.clipNear - near) < 1e-9 && Math.abs(camera.clipFar - far) < 1e-9,
-          "off-screen/behind-eye boxes preserve the visible depth range");
-      }
-      camera.fitClipRange([visible], precision());
-      var visibleNear = camera.clipNear;
-      camera.fitClipRange([visible, crossing], precision());
-      check(camera.clipNear < visibleNear * 0.5, "fixture straddles the eye in depth without entering the view");
-      check(stepPixels(camera, camera.distance) <= DepthPrecision.FOCUS_STEP_PIXELS * 1.001,
-        "boxes straddling the eye keep the focus's depth steps sub-pixel");
-      var side = box(10, 8, 0.2);
-      camera.fitClipRange([visible, side], precision(), 1);
-      var narrowNear = camera.clipNear;
-      camera.fitClipRange([visible, side], precision(), 2);
-      check(camera.clipNear < narrowNear * 0.75, "wide aspect retains side geometry");
-      camera.fitClipRange([visible, side], precision(), 1, 90);
-      check(camera.clipNear < narrowNear * 0.75, "inspection lens FOV retains side geometry");
-      camera.fitClipRange([visible, box(10, Math.tan(25 * Math.PI / 180) * 10, 1)], precision(), 1);
-      check(camera.clipNear < narrowNear * 0.75, "boxes crossing a side plane stay included");
-      camera.fitClipRange([visible, box(0, 0, 0.5)], precision(), 1);
-      check(camera.clipNear < camera.distance * 0.01,
-        "camera inside an on-screen box retains geometry ahead of the pivot");
-      camera.fitClipRange([crossing], precision(), 1);
-      check(camera.clipNear > 0 && camera.clipFar > camera.clipNear, "fully off-screen scene keeps valid clipping");
     }
     // The saved column-mold camera, its off-screen bed, and two visible former bounds.
     camera.setAngle(13.241878906249955, 0.46328857421874864);

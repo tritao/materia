@@ -22,7 +22,7 @@ class ToolFreedom {
   }
 
   public static function of(target:Transform3, policy:Null<OrientationPolicy>, tolerance:Float):ToolFreedom {
-    return switch policy == null ? OrientationPolicy.Interpolated : policy {
+    return switch policy ?? OrientationPolicy.Interpolated {
       case Fixed | Interpolated:
         new ToolFreedom(target, Full, tolerance);
       case FreeAboutTool:
@@ -48,10 +48,12 @@ class ToolFreedom {
   public function options(tolerance:IkTolerance, ?preference:Transform3):IkOptions {
     var result = new IkOptions(tolerance.position,
       orientationTolerance, tolerance.maxIterations, tolerance.damping).freedom(orientation);
-    if (preference != null) switch orientation {
-      case Full:
-      default:
-        result.preferringOrientation(new Quat(preference.qx, preference.qy, preference.qz, preference.qw));
+    if (preference != null) {
+      switch orientation {
+        case Full:
+        default:
+          result.preferringOrientation(new Quat(preference.qx, preference.qy, preference.qz, preference.qw));
+      }
     }
     return result;
   }
@@ -86,8 +88,8 @@ class ToolFreedom {
       case Axis(_, _, _):
         var z = toolAxis(actual);
         // Choose the coordinate least aligned with the tool axis.
-        var coordinate = Math.abs(z[0]) <= Math.abs(z[1])
-          && Math.abs(z[0]) <= Math.abs(z[2]) ? 0 : Math.abs(z[1]) <= Math.abs(z[2]) ? 1 : 2;
+        var coordinate = (Math.abs(z[0]) <= Math.abs(z[1])
+          && Math.abs(z[0]) <= Math.abs(z[2])) ? 0 : Math.abs(z[1]) <= Math.abs(z[2]) ? 1 : 2;
         var basis = [for (i in 0...3)(i == coordinate ? 1.0 : 0.0) - z[coordinate] * z[i]];
         var length = Math.sqrt(basis[0] * basis[0] + basis[1] * basis[1] + basis[2] * basis[2]);
         for (i in 0...3) basis[i] /= length;
@@ -131,7 +133,9 @@ class ToolFreedom {
 
   static function coneAxis(axis:motionkit.path.Direction3, halfAngle:Float):Array<Float> {
     if (axis == null || !Math.isFinite(halfAngle) || halfAngle < 0
-      || halfAngle > Math.PI) throw "Invalid orientation cone";
+      || halfAngle > Math.PI) {
+      throw "Invalid orientation cone";
+    }
     return axis.components();
   }
 }

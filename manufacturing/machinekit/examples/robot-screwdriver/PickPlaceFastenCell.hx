@@ -95,11 +95,13 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       connectPorts('handling-axis$axis', HANDLING_CONTROLLER, 'axis$axis', 'handling/driver$axis', "bus");
       connectPorts('fastening-axis$axis', FASTENING_CONTROLLER, 'axis$axis', 'arm/driver$axis', "bus");
     }
-    for (index in 0...4) connectPorts('handling-valve${index+1}',
-      HANDLING_CONTROLLER,
-      'valve${index+1}',
-      index < 2 ? "handling/tool/valveA" : "handling/tool/valveB",
-      index % 2 == 0 ? "coilA" : "coilB");
+    for (index in 0...4) {
+      connectPorts('handling-valve${index+1}',
+        HANDLING_CONTROLLER,
+        'valve${index+1}',
+        index < 2 ? "handling/tool/valveA" : "handling/tool/valveB",
+        index % 2 == 0 ? "coilA" : "coilB");
+    }
     addComponent("handlingAir", new AirSupply(), AssemblyFrames.translation(-1100, -250, 0));
     connectPorts("handling-air", "handlingAir", "air", "handling", "compressedAir");
     connectPorts(PART_READY, HANDLING_CONTROLLER, "output1", FASTENING_CONTROLLER, "input1");
@@ -125,11 +127,14 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
     var names =
       [for (entry in components()) if (entry.id.endsWith("/escapement")) entry.id.removeSuffix("/escapement")];
     std.Comparison.sort(names);
-    for (name in names) if (!wiredPresenters.exists(name)) {
-      var terminal = [for (_ in wiredPresenters) true].length + 2;
-      connectPorts(name + "-gate-control", FASTENING_CONTROLLER, 'output$terminal', name + "/escapement", "control");
-      connectPorts(name + "-presence-input", name + "/part-present", "signal", FASTENING_CONTROLLER, 'input$terminal');
-      wiredPresenters.set(name, true);
+    for (name in names) {
+      if (!wiredPresenters.exists(name)) {
+        var terminal = [for (_ in wiredPresenters) true].length + 2;
+        connectPorts(name + "-gate-control", FASTENING_CONTROLLER, 'output$terminal', name + "/escapement", "control");
+        connectPorts(name + "-presence-input", name + "/part-present", "signal", FASTENING_CONTROLLER,
+          'input$terminal');
+        wiredPresenters.set(name, true);
+      }
     }
   }
 

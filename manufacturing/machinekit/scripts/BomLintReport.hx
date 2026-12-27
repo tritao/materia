@@ -55,12 +55,12 @@ class BomLintReport {
 
   static function lintNode(node:JsonValue, path:String, counts:LintCounts):Void {
     var record = node.asObject();
-    var lines = record == null ? null : record.array("lines"),
-      children = record == null ? null : record.array("children");
+    var lines = record?.array("lines"),
+      children = record?.array("children");
     if (lines == null || children == null) throw 'Invalid engineering tree: $path';
     for (line in lines) {
-      var item = line.field("item"), fields = item == null ? null : item.asObject();
-      var number = fields == null ? null : fields.string("partNumber");
+      var item = line.field("item"), fields = item?.asObject();
+      var number = fields?.string("partNumber");
       if (fields == null || number == null) throw 'Invalid engineering tree: $path';
       var problems = PartNumberLint.problems(number);
       counts.lines++;

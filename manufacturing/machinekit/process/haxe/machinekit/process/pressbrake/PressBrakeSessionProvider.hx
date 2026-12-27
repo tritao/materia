@@ -21,8 +21,10 @@ class PressBrakeSessionProvider implements SessionProvider {
 
   /** The live session's press player, or null when the project has no press. */
   public static function player(members:SessionMembers):Null<PressBrakeControllerPlayer> {
-    for (member in members.membersOf(ID)) return member as? PressBrakeControllerPlayer
-      ?? throw new Exception("Expected PressBrakeControllerPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? PressBrakeControllerPlayer
+        ?? throw new Exception("Expected PressBrakeControllerPlayer session member");
+    }
     return null;
   }
 
@@ -55,7 +57,7 @@ class PressBrakeSessionProvider implements SessionProvider {
 
   static function config(build:SessionBuild):Null<SceneArtifactPressBrake> {
     var context = build.context;
-    var machine = context == null ? null : context.machineMotion();
-    return machine == null ? null : machine.pressBrake;
+    var machine = context?.machineMotion();
+    return machine?.pressBrake;
   }
 }

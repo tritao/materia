@@ -38,7 +38,9 @@ class VallderSupportSeats {
   }
   /** One audited datum of `model`, checked against the pinned supplier bytes. */
   public static function datum(model:String, name:String):Float {
-    for (row in datums(model, VallderSupportData.get(model).sha256)) if (row.name == name) return row.z;
+    for (row in datums(model, VallderSupportData.get(model).sha256)) {
+      if (row.name == name) return row.z;
+    }
     throw 'No $name datum for $model';
   }
 }

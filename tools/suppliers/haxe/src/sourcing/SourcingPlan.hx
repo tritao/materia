@@ -29,7 +29,9 @@ class SourcingPlan {
       || !text(offer.productUrl) || !text(offer.observedAt)
       || !Patterns.compile("^[A-Z]{3}$").isMatch(offer.currency)
       || offer.currencyMinorUnit < 0 || offer.currencyMinorUnit > 6 || (offer.unitPriceMinor != null
-      && offer.unitPriceMinor < 0) || !text(offer.taxBasis)) throw "Incomplete supplier offer";
+      && offer.unitPriceMinor < 0) || !text(offer.taxBasis)) {
+      throw "Incomplete supplier offer";
+    }
     if (offer.partNumber != item.partNumber) throw "Supplier offer does not match BOM part";
     var identity = key(item);
     if (offers.exists(offer.id)) throw 'Duplicate supplier offer "${offer.id}"';
@@ -42,7 +44,9 @@ class SourcingPlan {
   public function select(item:Item, offerId:String):Void {
     var offer = offers.get(offerId);
     if (offer == null || offer.partNumber != item.partNumber
-      || offerKeys.get(offerId) != key(item)) throw "Supplier offer does not match BOM part";
+      || offerKeys.get(offerId) != key(item)) {
+      throw "Supplier offer does not match BOM part";
+    }
     selections.set(key(item), offerId);
   }
 
@@ -78,15 +82,19 @@ class SourcingPlan {
         estimatedLinePriceMinor: cost
       });
     }
-    for (part in selections.keys()) if (!seen.exists(part)) throw 'Sourcing selection has no BOM requirement "$part"';
+    for (part in selections.keys()) {
+      if (!seen.exists(part)) throw 'Sourcing selection has no BOM requirement "$part"';
+    }
     return result;
   }
 
   public static function find(lines:Array<Line>, partNumber:String):Item {
     var found:Null<Item> = null;
-    for (line in lines) if (line.item.partNumber == partNumber) {
-      if (found != null) throw 'Ambiguous sourcing part "$partNumber"';
-      found = line.item;
+    for (line in lines) {
+      if (line.item.partNumber == partNumber) {
+        if (found != null) throw 'Ambiguous sourcing part "$partNumber"';
+        found = line.item;
+      }
     }
     if (found == null) throw 'Missing sourcing part "$partNumber"';
     return found;

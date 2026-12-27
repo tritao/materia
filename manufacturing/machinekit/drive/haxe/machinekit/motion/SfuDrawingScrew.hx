@@ -31,13 +31,15 @@ class SfuDrawingScrew extends LeadScrew {
   public final grooveStart:Float;
   public final grooveDepth:Float;
   public function new(model:String = "SFU2005", length:Float = 500, raceRootDiameter:Float = 0) {
-    if (models().indexOf(model) < 0) throw "Unknown drawing screw: " + model;
+    if (!models().contains(model)) throw "Unknown drawing screw: " + model;
     var s = SfuFamilyData.nut(model),
       ends = SfuFamilyData.ends(model),
       end = ends.fixedEnd,
       floatEnd = ends.floatingEnd;
     if (!Math.isFinite(length) || length <= end + floatEnd + s.length
-      || length > 4000) throw "SFU length must contain its standard ends and selected nut";
+      || length > 4000) {
+      throw "SFU length must contain its standard ends and selected nut";
+    }
     super(new LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
       length,
       "SFU-DRAWING-" + model + "-L" + Dimension.format(length));
@@ -76,13 +78,16 @@ class SfuDrawingScrew extends LeadScrew {
   override public function axialRigidityAt(z:Float):Float {
     if (!Math.isFinite(z) || z < 0 || z > totalLength) throw "Invalid SFU shaft station";
     var d = z < couplingLength ? couplingDiameter : z < journalStart - 2 ? journalDiameter - 1.2 : z < journalStart
-      ? journalDiameter - 2 : z < fixedEnd ? journalDiameter : z < totalLength - floatingEnd ? thread.rootDiameter() : z
-      >= grooveStart && z <= grooveStart + 1.15 ? floatingJournalDiameter - 2 * grooveDepth : floatingJournalDiameter;
+      ? journalDiameter - 2 : z < fixedEnd ? journalDiameter : z < totalLength - floatingEnd
+      ? thread.rootDiameter() : (z
+      >= grooveStart && z <= grooveStart + 1.15) ? floatingJournalDiameter - 2 * grooveDepth : floatingJournalDiameter;
     return LeadScrew.YOUNGS_MODULUS / 1e6 * Math.PI * d * d / 4;
   }
   override public function axialComplianceBetween(from:Float, to:Float):Float {
     if (!Math.isFinite(from + to) || Math.min(from,
-      to) < 0 || Math.max(from, to) > totalLength) throw "Invalid SFU compliance interval";
+      to) < 0 || Math.max(from, to) > totalLength) {
+      throw "Invalid SFU compliance interval";
+    }
     var points = [
       0.0,
       couplingLength,

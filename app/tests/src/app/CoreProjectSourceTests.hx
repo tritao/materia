@@ -95,8 +95,10 @@ class CoreProjectSourceTests {
       vertices.push((index & 2) == 0 ? -0.5 : 0.5);
       vertices.push((index & 4) == 0 ? -0.5 : 0.5);
     }
-    if (enabled) model.links[0]
-      .collisionShapes.push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
+    if (enabled) {
+      model.links[0]
+        .collisionShapes.push(new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(vertices)));
+    }
     var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
     var simulation = simulationHarness.simulation;
@@ -159,21 +161,23 @@ class CoreProjectSourceTests {
     model.addLink(new Link("part"));
     model.collisionApproximation = robotkit.model.CollisionApproximation.None;
     for (backend in [ApplicationSimulation.DETERMINISTIC,
-      ApplicationSimulation.MUJOCO]) for (enabled in [true, false]) {
-      model.links[0].collisionShapes = enabled
-        ? [new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
-      var simulationHarness = new SimulationHarness(0.01, 1, backend);
+      ApplicationSimulation.MUJOCO]) {
+      for (enabled in [true, false]) {
+        model.links[0].collisionShapes = enabled
+          ? [new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Convex(hull))] : [];
+        var simulationHarness = new SimulationHarness(0.01, 1, backend);
 
-      var simulation = simulationHarness.simulation;
-      simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
-        [0.0, 0.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0]);
-      var box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
-      for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
-      var height = simulationHarness.objectPose(box).position[2];
-      check(enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
-        'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height');
-      simulationHarness.dispose();
+        var simulation = simulationHarness.simulation;
+        simulation.addRobotAtPose(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()),
+          [0.0, 0.0, 0.0],
+          [0.0, 0.0, 0.0, 1.0]);
+        var box = simulationHarness.spawnBox([0.0, 0.0, top + 0.5], [0.05, 0.05, 0.05], true, 1.0);
+        for (index in 0...200) simulationHarness.step(Int64.ofInt(index));
+        var height = simulationHarness.objectPose(box).position[2];
+        check(enabled ? height > 0.8 : (backend == ApplicationSimulation.MUJOCO ? height < 0.25 : height < 0.0),
+          'MachineKit part collision ${enabled ? "on" : "off"} on backend $backend: $height');
+        simulationHarness.dispose();
+      }
     }
   }
 
@@ -225,11 +229,14 @@ class CoreProjectSourceTests {
     var linear = policy.rates(JointType.Prismatic, mechanical);
     if (rotary.velocity != 0.7
       || rotary.acceleration != 0.2 || rotary.jerk != 12.0 || linear.acceleration != 0.2 || linear.jerk
-      != 1.5) throw "Joint-motion policy must respect hardware caps and distinguish angular from linear rates";
+      != 1.5) {
+      throw "Joint-motion policy must respect hardware caps and distinguish angular from linear rates";
+    }
     var withoutAcceleration = new JointLimits(-1.0, 1.0, 0.7);
     if (policy.rates(JointType.Revolute, withoutAcceleration).acceleration != 3.0 || policy.rates(JointType.Prismatic,
-      withoutAcceleration).acceleration != 0.4)
+      withoutAcceleration).acceleration != 0.4) {
       throw "Unrated acceleration must use the explicit requested motion policy";
+    }
     var zeroRejected = false;
     try {
       policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
@@ -254,7 +261,7 @@ class CoreProjectSourceTests {
     var stationary = [0.0, 0.0, 0.0, 0.0];
     var shortPlan = [for (i in 0...2) new TrajectorySegment(Int64.ofInt(i * 100000000),
       Int64.ofInt(100000000),
-      [for (_ in stationary)[0.0]])];
+      [for (_ in stationary) [0.0]])];
     var defaultStops = new ExecutionPlanSubmission(Int64.ofInt(1),
       Int64.ofInt(1),
       Int64.ofInt(0),
@@ -326,9 +333,11 @@ class CoreProjectSourceTests {
     check(hasAluminium && hasSteel, "machine preview carries distinct physical materials");
     check(machineScene.physical.parts.length > 0 && machineScene.assemblyDefinition != null,
       "machine preview keeps assembly mass properties without retaining mesh streams");
-    for (part in machineScene.physical.parts) check(part.collisionErrorRatio != null
-      && part.collisionErrorRatio <= 0.02,
-      'part ${part.id} hull support error exceeds 2% of its diagonal: ${part.collisionErrorRatio}');
+    for (part in machineScene.physical.parts) {
+      check(part.collisionErrorRatio != null
+        && part.collisionErrorRatio <= 0.02,
+        'part ${part.id} hull support error exceeds 2% of its diagonal: ${part.collisionErrorRatio}');
+    }
     checkMachinePartHullCollision(Present.of(machineScene.physical.parts[0].collisionHull),
       machineScene.physical.metresPerUnit);
     var machineDefinition:AssemblyDefinition = cast(Present.of(machineScene.assemblyDefinition), AssemblyDefinition);
@@ -492,9 +501,11 @@ class CoreProjectSourceTests {
       == probeId) pose][0];
     check(onPose.position[2] > offPose.position[2] + 0.001,
       'falling box passes through disabled MachineKit part: on=${onPose.position[2]}, off=${offPose.position[2]}');
-    for (part in machineScene.objects) if (part.id != target.id) {
-      var unchanged = machineSession.scene.object(part.id);
-      check(unchanged != null && unchanged.collisionEnabled, 'disabling ${target.id} preserves ${part.id} collision');
+    for (part in machineScene.objects) {
+      if (part.id != target.id) {
+        var unchanged = machineSession.scene.object(part.id);
+        check(unchanged != null && unchanged.collisionEnabled, 'disabling ${target.id} preserves ${part.id} collision');
+      }
     }
     machineSimulation.dispose();
     machineWorld.close();
@@ -558,19 +569,21 @@ class CoreProjectSourceTests {
       session.save(output);
       var saved = std.fs.Files.readText(output).unwrap();
       var document = std.json.Json.parse(saved).unwrap().asObject();
-      var project = document == null ? null : document.object("project");
+      var project = document?.object("project");
       check(project != null && project.string("reference") != null, "saved scene keeps its project reference");
       check(!saved.contains(Present.of(base.meshSnapshot)), "saved project excludes generated mesh buffers");
-      var savedEdits = project == null ? null : project.array("overrides");
+      var savedEdits = project?.array("overrides");
       check(project != null && project.int("version") == 2 && savedEdits != null && savedEdits.length > 0,
         "project saves typed sparse edits");
-      if (savedEdits != null) for (editEntry in savedEdits) {
-        var edit = editEntry.asObject();
-        var prop = edit == null ? null : edit.string("property");
-        check(prop != "width" && prop != "height" && prop != "depth",
-          "generated bounds are never saved as overrides");
+      if (savedEdits != null) {
+        for (editEntry in savedEdits) {
+          var edit = editEntry.asObject();
+          var prop = edit?.string("property");
+          check(prop != "width" && prop != "height" && prop != "depth",
+            "generated bounds are never saved as overrides");
+        }
       }
-      var authored = document == null ? null : document.array("objects");
+      var authored = document?.array("objects");
       check(authored != null && authored.length == 1, "saved scene keeps authored objects separately");
       stage = "reopen scene";
       session.open(output);
@@ -584,8 +597,8 @@ class CoreProjectSourceTests {
       session.save(output);
       check(std.fs.Files.readText(output).unwrap() == saved, "open-save-open-save is byte identical");
       var stale = std.json.Json.parse(saved).unwrap().asObject();
-      var staleProject = stale == null ? null : stale.object("project");
-      var staleRemoved = staleProject == null ? null : staleProject.array("removed");
+      var staleProject = stale?.object("project");
+      var staleRemoved = staleProject?.array("removed");
       if (stale == null || staleProject == null || staleRemoved == null) throw "expected saved project";
       var nextRemoved = staleRemoved.copy();
       nextRemoved.push(std.json.JsonValue.Text("project:removed-in-generator"));

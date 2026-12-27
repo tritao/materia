@@ -42,16 +42,19 @@ class PendantCompilerTests {
     var path = vectorPath(name);
     if (std.process.Environment.variable("PENDANT_VECTORS") == "write") std.fs.Files.writeText(path, content).unwrap();
     else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
-      != content)
+      != content) {
       throw 'Compiled output differs from operator_link/vectors/$name.txt; run with PENDANT_VECTORS=write after reviewing:\n'
         + content;
+    }
   }
 
   public static function run():Void {
     // The generated wire class pins the same bytes as the Rust codec test.
     var s = new PendantState {sequence = 0x1234, wheel_delta = -2, position = 11, step = 2, buttons = 0x2A, flags = 1};
     var b = s.encode(), expected = [0x34, 0x12, 0xFE, 0xFF, 0x0B, 0x02, 0x2A, 0x01];
-    for (i in 0...8) if (b.get(i) != expected[i]) throw 'State byte $i is ${b.get(i)}';
+    for (i in 0...8) {
+      if (b.get(i) != expected[i]) throw 'State byte $i is ${b.get(i)}';
+    }
     var back = PendantState.decode(b);
     if (back.sequence != 0x1234 || back.wheel_delta != -2 || back.position != 11) throw "State round trip";
     s.position = 12;
@@ -76,9 +79,13 @@ class PendantCompilerTests {
     var hobber = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
     var record = PendantProfile.decode(hobber.profile);
     if (record.axes[0] != 2
-      || record.axes[4] != 1 || record.axes[5] != 0 || record.axes[6] != 255) throw "Axis indices";
+      || record.axes[4] != 1 || record.axes[5] != 0 || record.axes[6] != 255) {
+      throw "Axis indices";
+    }
     if (record.rule_count != 2 || record.rule_axis[0] != 1 || record.rule_axis[1] != 0 || record.rule_condition[0] != 0
-      || record.rule_reason[0] != 0 || record.rule_reason[1] != 0 || record.rule_axis[2] != 0) throw "Rules";
+      || record.rule_reason[0] != 0 || record.rule_reason[1] != 0 || record.rule_axis[2] != 0) {
+      throw "Rules";
+    }
     if (hobber.reasons.length != 1 || hobber.labels.length != 14) throw "Reasons and labels";
     if (record.spindle_key != 1 || record.has_spindle != 1 || record.timeout_ms != 50) throw "Spindle key and timeout";
     var plain = new OperatorProfile("plain",
@@ -106,7 +113,9 @@ class PendantCompilerTests {
     if (OperatorFrame.crc32(Bytes.ofString("123456789"), 9) != -873187034) throw "CRC check value"; // 0xCBF43926
     var parsed = OperatorFrame.decode(framed);
     if (parsed.type != OperatorFrame.STATE
-      || OperatorState.decode(parsed.payload).sequence != 7) throw "Frame round trip";
+      || OperatorState.decode(parsed.payload).sequence != 7) {
+      throw "Frame round trip";
+    }
     var damaged = Bytes.alloc(framed.length);
     damaged.blit(0, framed, 0, framed.length);
     damaged.set(8, 9);

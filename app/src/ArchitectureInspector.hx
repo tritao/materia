@@ -37,7 +37,7 @@ import std.schema.Schema;
 import std.schema.Schema.FieldRule;
 
 class ArchitectureInspector {
-  static inline var FOUNDATIONS = "Foundations";
+  static inline final FOUNDATIONS = "Foundations";
 
   /** What a drainage warning is about, short enough for a value field in a narrow Inspector. */
   internal static function drainageSummary(kind:String):String return TerrainInspector.drainageSummary(kind);
@@ -57,7 +57,7 @@ class ArchitectureInspector {
 
   /** Compact "Show in HXON" action bar for the currently selected wall, opening, room, furniture, or component. */
   public static function sourceLinkView(state:ArchitectureSession, selected:String, tokens:ThemeTokens,
-      ?openCode:Void->Void):Null<View> {
+      ?openCode:() -> Void):Null<View> {
     final loc = sourceLinkTarget(state, selected);
     if (loc == null) return null;
     final caption = loc.imported ? '${loc.describe()} · imported' : loc.describe();
@@ -101,22 +101,28 @@ class ArchitectureInspector {
     else if (state.plan.building.stairs.exists(s -> s.spec.id == id))
       state.create(archkit.Authoring.stairOption(state.plan, id, name, scalar));
     else if (state.plan.binding.document.byId(id)?.kind == "penetration"
-      && (name.endsWith("Material") || name == "depth"))
+      && (name.endsWith("Material") || name == "depth")) {
       state.create(archkit.Authoring.penetrationOption(state.plan, id, name, scalar));
+    }
     else if (state.plan.binding.document.byId(id)?.kind == "dormer" && (name == "junction" || name == "overhang"))
       state.create(archkit.Authoring.dormerJoin(state.plan, id, name, scalar));
     else if (state.plan.binding.document.byId(id)?.kind == "dormer" && name.endsWith("Material"))
       state.create(archkit.Authoring.dormerMaterial(state.plan, id, name, scalar));
     else if (state.plan.binding.document.byId(id)?.kind == "skylight"
-      && (name.endsWith("Material") || name == "frameWidth"))
+      && (name.endsWith("Material") || name == "frameWidth")) {
       state.create(archkit.Authoring.skylightOption(state.plan, id, name, scalar));
+    }
     else if (block != null && block.kind == "roof" && name == "form") {
       if (value is Enum(form)) state.create(archkit.RoofEdit.setForm(state.plan, id, form));
     } else if (block != null && block.kind == "door" && (name == "hinge" || name == "swing")) {
       // A door with the default side has no field to edit. Turning it over adds one.
       final door = state.plan.door(id);
-      if (door != null) if (value is Enum(side)) if (side != (name == "hinge" ? door.hinge : door.swing))
-        state.create(archkit.Authoring.flipDoor(state.plan, id, name == "hinge"));
+      if (door != null) {
+        if (value is Enum(side)) {
+          if (side != (name == "hinge" ? door.hinge : door.swing))
+            state.create(archkit.Authoring.flipDoor(state.plan, id, name == "hinge"));
+        }
+      }
     } else if (archkit.Authoring.isRoofTrim(name))
       state.create(archkit.Authoring.roofTrim(state.plan, id, name, scalar));
     else if (name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap")
@@ -124,16 +130,18 @@ class ArchitectureInspector {
     else if (archkit.Authoring.fasteningFields.contains(name) || archkit.Authoring.bracingFields.contains(name))
       state.create(archkit.Authoring.fastening(state.plan, id, name, scalar));
     else if (archkit.Authoring.isEarthworkOption(name) || archkit.Authoring.isRaftOption(name) || archkit.Authoring
-      .isPadOption(name) || name == "padFootings" || name == "bearing" || archkit.Authoring.isStripOption(name))
+      .isPadOption(name) || name == "padFootings" || name == "bearing" || archkit.Authoring.isStripOption(name)) {
       state.create(archkit.Authoring.foundationOption(state.plan, id, name, scalar));
+    }
     else if (name == "steelBase") state.create(archkit.Authoring.steelBase(state.plan, id, scalar));
     else if (archkit.Authoring.isFloorOption(name))
       state.create(archkit.Authoring.floorOption(state.plan, id, name, scalar));
     else if (name == "mark" || archkit.Authoring.isDoorTrim(name) || archkit.Authoring.isOpeningDetail(name)
       || name == "frameFinish" || name == "handle" || name == "openingMode"
       || (name == "hinge" && state.plan.door(id) == null) || name == "operation" || name == "openPercent"
-      || name == "frameWidth" || name == "mullions" || name == "transoms")
+      || name == "frameWidth" || name == "mullions" || name == "transoms") {
       state.create(archkit.Authoring.openingOption(state.plan, id, name, scalar));
+    }
     else if (block != null && block.field(name) == null)
       // An omitted default has no field for the session to edit, so it is added to the block.
       state.create(archkit.Authoring.setProperty(state.plan, id, name, scalar));
@@ -207,9 +215,11 @@ class ArchitectureInspector {
       final room = state.code.localRoom;
       id = room == "" ? plan.levels[state.floorIndex].id : room;
       label = room == "" ? "Level name" : "Room name";
-    } else for (level in plan.levels) {
-      final panel = level.slabs.find(p -> p.id == id);
-      if (panel != null) id = panel.space.id;
+    } else {
+      for (level in plan.levels) {
+        final panel = level.slabs.find(p -> p.id == id);
+        if (panel != null) id = panel.space.id;
+      }
     }
     return renameField(state, id, label, "Identity");
   }
@@ -250,7 +260,9 @@ class ArchitectureInspector {
       if (group == null) {
         categories.push(category);
         groups.set(category, [property]);
-      } else group.push(property);
+      } else {
+        group.push(property);
+      }
     }
     final column = state.plan.binding.document.byId(ArchitectureGeometry.sourceId(selected))?.kind == "column";
     final overview = state.currentScene().object(selected) == null;
@@ -282,9 +294,13 @@ class ArchitectureInspector {
       automaticRidge:Bool, outgoing:Bool, framedDeck:Bool, circular:Bool, opening:Bool,
       scuppers:Bool):Bool {
     if (name == "floorFinish" || name == "ceilingAssembly" || name == "ceilingHeight" || name == "skirtingAssembly"
-      || name == "skirtingHeight") return false;
+      || name == "skirtingHeight") {
+      return false;
+    }
     if (block.kind == "corner" && (name == "bearingSpans" || name == "angleLock" || name == "lengthLock"
-      || (name == "bearing" && !outgoing))) return false;
+      || (name == "bearing" && !outgoing))) {
+      return false;
+    }
     if (TerrainInspector.hides(state, block, name)) return false;
     final strip = archkit.Authoring.isStripOption(name);
     if (strip && name != "stripWidth" && name != "stripDepth") {
@@ -298,9 +314,16 @@ class ArchitectureInspector {
     if (name == "raftEdgeAssembly" && block.field(name) == null && plan.building.raft?.spec?.level != id) return false;
     if ((raftOption || strip || name == "padFootings") && id != plan.building.storeys[0].id) return false;
     if (pad && !plan.building.columns.exists(c -> c.id == id && c.base == plan.building.storeys[0].id
-      && (name == "pad" || c.pad != null))) return false;
+      && (name == "pad" || c.pad != null))) {
+      return false;
+    }
     if (circular && name == "depth") return false;
-    if (opening && ["type", "tagNumber", "tagX", "tagY"].contains(name)) return false;
+    if (opening && (switch name {
+      case "type" | "tagNumber" | "tagX" | "tagY": true;
+      default: false;
+    })) {
+      return false;
+    }
     if (block.kind == "door" && archkit.Authoring.isDoorTrim(name)) {
       final door = plan.door(id);
       if (door != null) {
@@ -310,11 +333,15 @@ class ArchitectureInspector {
       }
     }
     if (name == "steelReinforced" && !plan.building.storeys.exists(l -> l.walls.exists(w -> w.assembly
-      .wallContribution == framingkit.SteelFraming.ID && w.openings.exists(o -> o.id == id)))) return false;
+      .wallContribution == framingkit.SteelFraming.ID && w.openings.exists(o -> o.id == id)))) {
+      return false;
+    }
     final fastening = archkit.Authoring.fasteningFields.contains(name)
       || archkit.Authoring.bracingFields.contains(name);
     if ((name == "steelBase" || fastening) && !plan.building.storeys.exists(l -> l.walls.exists(w -> w.id == id
-      && w.assembly.wallContribution == framingkit.SteelFraming.ID))) return false;
+      && w.assembly.wallContribution == framingkit.SteelFraming.ID))) {
+      return false;
+    }
     if (name == "studSpacing" || name == "steelPreset" || name == "steelTrack" || name == "steelRoofHead") return false;
     if (block.kind == "layer" && (name == "material" || name == "face")) return false;
     if (name == "steelAssembly" && block.children.length > 0) return false;
@@ -323,9 +350,11 @@ class ArchitectureInspector {
       final mode = plan.door(id)?.operation;
       if (mode == "sliding" || (mode == "double" && name == "hinge")) return false;
     }
-    if (name == "setback") switch resolvedValue(plan, block.kind + ".id_" + id + ".framePosition") {
-      case Text("custom"):
-      default: return false;
+    if (name == "setback") {
+      switch resolvedValue(plan, block.kind + ".id_" + id + ".framePosition") {
+        case Text("custom"):
+        default: return false;
+      }
     }
     final windowHinge = block.kind == "window" && name == "hinge";
     if (name == "openPercent" || windowHinge || name == "openingMode") {
@@ -338,31 +367,48 @@ class ArchitectureInspector {
       if (name == "openPercent" && mode != "sliding" && mode != "casement" && mode != "tilt-and-turn") return false;
     }
     if (block.kind == "dormer" && name == "pitch"
-      && plan.building.roofs.exists(r -> r.spec.dormers.exists(d -> d.id == id && d.form == "flat"))) return false;
+      && plan.building.roofs.exists(r -> r.spec.dormers.exists(d -> d.id == id && d.form == "flat"))) {
+      return false;
+    }
     if (block.kind == "dormer" && name == "overhang"
-      && plan.building.roofs.exists(r -> r.spec.dormers.exists(d -> d.id == id && d.junction == "box"))) return false;
+      && plan.building.roofs.exists(r -> r.spec.dormers.exists(d -> d.id == id && d.junction == "box"))) {
+      return false;
+    }
     if (block.kind == "deck"
-      && (name == "guardThickness" && framedDeck || name == "postSpacing" && !framedDeck)) return false;
+      && ((name == "guardThickness" && framedDeck) || (name == "postSpacing" && !framedDeck))) {
+      return false;
+    }
     if (name == "scupperEdge" && !scuppers) return false;
     if (block.kind == "roof" && archkit.Authoring.isRoofTrim(name)) {
       final spec = plan.binding.value.roof.find(r -> r.header.id == id);
       final drainage = name == "scupperEdge" || name.startsWith("gutter") || name.startsWith("downpipe");
       if (name.startsWith("parapet") && (spec == null || spec.form != "flat" || name == "parapetOpen"
-        || (name != "parapet" && !spec.parapet))) return false;
+        || (name != "parapet" && !spec.parapet))) {
+        return false;
+      }
       if (spec != null && ((name.startsWith("fascia") && name != "fascia" && !spec.fascia)
         || (drainage && name != "gutter" && spec.gutter == "none")
         || (name == "gutterDepth" && spec.gutter != "rectangular" && !scuppers)
         || (name.startsWith("downpipe") && name != "downpipe" && spec.downpipe == "none")
-        || (name.startsWith("soffit") && name != "soffit" && spec.soffit == "none"))) return false;
+        || (name.startsWith("soffit") && name != "soffit" && spec.soffit == "none"))) {
+        return false;
+      }
     }
     final cassette = name == "cassettePattern" || name == "cassetteSpacing" || name == "ventGap";
     if (cassette && block.field("assembly") != null) return false;
     if (name == "cassetteCover" || (name == "ventGap" && block.field("cassetteCover") == null)) return false;
     final floorOption = block.kind == "level" && archkit.Authoring.isFloorOption(name);
     if (floorOption && (block.field("slabAssembly") != null || block.field("slab") != null)
-      && block.field("floorProfile") == null) return false;
+      && block.field("floorProfile") == null) {
+      return false;
+    }
     if (block.kind == "ceiling" && block.field("source") != null
-      && ["x", "y", "width", "depth"].contains(name)) return false;
+      && (switch name {
+        case "x" | "y" | "width" | "depth": true;
+        default: false;
+      })) {
+      return false;
+    }
     final field = block.field(name);
     if (block.kind == "level" && field == null && (name == "slabAssembly" || name == "slab")) return false;
     if (block.kind == "roof" && field == null && (name == "assembly" || name == "thickness")) return false;
@@ -393,8 +439,10 @@ class ArchitectureInspector {
     }
     if (deckSurface) {
       opts.push(new PropertyOption("none", "Bare slab"));
-      for (a in plan.binding.value.assembly) if (a.layer.length > 0 && a.wallContribution == "")
-        opts.push(new PropertyOption(a.header.id ?? "", a.header.labels[0]));
+      for (a in plan.binding.value.assembly) {
+        if (a.layer.length > 0 && a.wallContribution == "")
+          opts.push(new PropertyOption(a.header.id ?? "", a.header.labels[0]));
+      }
       return opts;
     }
     final choices = switch name {
@@ -413,7 +461,9 @@ class ArchitectureInspector {
     final terrainCat = TerrainInspector.category(block, name);
     if (terrainCat != null) return terrainCat;
     if (archkit.Authoring.isRaftOption(name) || name == "raftEdgeAssembly" || archkit.Authoring.isPadOption(name)
-      || name == "padFootings" || archkit.Authoring.isStripOption(name)) return FOUNDATIONS;
+      || name == "padFootings" || archkit.Authoring.isStripOption(name)) {
+      return FOUNDATIONS;
+    }
     if (name == "steelReinforced") return "Steel framing";
     if (archkit.Authoring.bracingFields.contains(name)) return "Steel bracing";
     if (archkit.Authoring.fasteningFields.contains(name)) return "Steel fastening";
@@ -429,66 +479,80 @@ class ArchitectureInspector {
       inherited:Bool):String {
     final prettyName = OpeningFields.label(name);
     final drainage = name == "scupperEdge" || name.startsWith("gutter") || name.startsWith("downpipe");
-    if (scuppers && drainage) return switch name {
-      case "gutter": "Drainage";
-      case "scupperEdge": "Scupper edge";
-      case "gutterWidth": "Opening width";
-      case "gutterDepth": "Opening height";
-      case "gutterMaterial": "Collector material";
-      case "downpipeSize": "Downpipe size";
-      case "downpipeInset": "Downpipe inset";
-      case "downpipeGap": "Downpipe wall gap";
-      case "rimInset": "Roof rim inset";
-      case "downpipeMaterial": "Downpipe material";
-      default: prettyName;
-    };
-    if (name.startsWith("parapet")) return switch name {
-      case "parapetThickness": "Parapet thickness";
-      case "parapetHeight": "Parapet height";
-      case "parapetMaterial": "Parapet material";
-      default: "Parapet";
-    };
-    if (block.kind == "deck") return switch name {
-      case "along": "Along wall";
-      case "drop": "Step down";
-      case "postSpacing": "Max post spacing";
-      case "guardThickness": "Guard thickness";
-      case "guardHeight": "Guard height";
-      case "thickness": "Slab thickness";
-      default: prettyName;
-    };
+    if (scuppers && drainage) {
+      return switch name {
+        case "gutter": "Drainage";
+        case "scupperEdge": "Scupper edge";
+        case "gutterWidth": "Opening width";
+        case "gutterDepth": "Opening height";
+        case "gutterMaterial": "Collector material";
+        case "downpipeSize": "Downpipe size";
+        case "downpipeInset": "Downpipe inset";
+        case "downpipeGap": "Downpipe wall gap";
+        case "rimInset": "Roof rim inset";
+        case "downpipeMaterial": "Downpipe material";
+        default: prettyName;
+      };
+    }
+    if (name.startsWith("parapet")) {
+      return switch name {
+        case "parapetThickness": "Parapet thickness";
+        case "parapetHeight": "Parapet height";
+        case "parapetMaterial": "Parapet material";
+        default: "Parapet";
+      };
+    }
+    if (block.kind == "deck") {
+      return switch name {
+        case "along": "Along wall";
+        case "drop": "Step down";
+        case "postSpacing": "Max post spacing";
+        case "guardThickness": "Guard thickness";
+        case "guardHeight": "Guard height";
+        case "thickness": "Slab thickness";
+        default: prettyName;
+      };
+    }
     if (TerrainInspector.owns(block.kind)) return TerrainInspector.label(plan, name);
-    if (archkit.Authoring.isRaftOption(name)) return switch name {
-      case "raftThickness": "Raft thickness";
-      case "raftProjection": "Raft projection";
-      case "raftEdgeWidth": "Raft edge width";
-      case "raftExposure": "Raft above ground";
-      default: "Raft edge drop";
-    };
+    if (archkit.Authoring.isRaftOption(name)) {
+      return switch name {
+        case "raftThickness": "Raft thickness";
+        case "raftProjection": "Raft projection";
+        case "raftEdgeWidth": "Raft edge width";
+        case "raftExposure": "Raft above ground";
+        default: "Raft edge drop";
+      };
+    }
     if (name == "padFootings") return "Automatic pads";
-    if (archkit.Authoring.isPadOption(name)) return switch name {
-      case "pad": "Footing";
-      case "padWidth": "Pad width";
-      case "padDepth": "Pad depth";
-      case "padThickness": "Pad thickness";
-      default: "Pedestal height";
-    };
-    if (archkit.Authoring.isStripOption(name)) return switch name {
-      case "stripWidth": "Strip width";
-      case "stripDepth": "Strip depth";
-      case "stripStepAxis": "Step axis";
-      case "stripStepRise": "Step rise";
-      case "stripStepRun": "Minimum run";
-      default: "Embedment";
-    };
+    if (archkit.Authoring.isPadOption(name)) {
+      return switch name {
+        case "pad": "Footing";
+        case "padWidth": "Pad width";
+        case "padDepth": "Pad depth";
+        case "padThickness": "Pad thickness";
+        default: "Pedestal height";
+      };
+    }
+    if (archkit.Authoring.isStripOption(name)) {
+      return switch name {
+        case "stripWidth": "Strip width";
+        case "stripDepth": "Strip depth";
+        case "stripStepAxis": "Step axis";
+        case "stripStepRise": "Step rise";
+        case "stripStepRun": "Minimum run";
+        default: "Embedment";
+      };
+    }
     if (name == "bearing") return "Load-bearing";
-    if (block.kind == "penetration") return switch name {
-      case "width" if (circular): "Diameter";
-      case "bodyMaterial": "Body";
-      case "flashingMaterial": "Flashing";
-      case "thickness": "Wall";
-      default: prettyName;
-    };
+    if (block.kind == "penetration") {
+      return switch name {
+        case "width" if (circular): "Diameter";
+        case "bodyMaterial": "Body";
+        case "flashingMaterial": "Flashing";
+        case "thickness": "Wall";
+        default: prettyName;
+      };
+    }
     if (shared) return prettyName + (inherited ? (field == null ? " (type)" : " (override)") : "");
     if (opening && name == "mark") return "Mark (" + plan.openingTag(id) + ")";
     if (field == null) return prettyName + (inherited ? " (type)" : " (default)");
@@ -588,10 +652,14 @@ class ArchitectureInspector {
       final fastening = archkit.Authoring.fasteningFields.contains(name)
         || archkit.Authoring.bracingFields.contains(name);
       if (fastening && block.field(name) == null) {
-        for (level in plan.levels) for (wall in level.walls) if (wall.id == id) {
-          final system = plan.binding.document.byId(wall.assembly.id);
-          if (system != null && system.field("steelPreset") != null)
-            return "assembly.id_" + wall.assembly.id + "." + name;
+        for (level in plan.levels) {
+          for (wall in level.walls) {
+            if (wall.id == id) {
+              final system = plan.binding.document.byId(wall.assembly.id);
+              if (system != null && system.field("steelPreset") != null)
+                return "assembly.id_" + wall.assembly.id + "." + name;
+            }
+          }
         }
       }
       return defaultKey;
@@ -600,8 +668,10 @@ class ArchitectureInspector {
       final shared = archkit.OpeningTypes.shared(b.kind, name);
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && archkit.Authoring.isRoofTrim(name)));
-      if (boardMaterial) if (resolved is Text(s))
-        return PropertyValue.Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
+      if (boardMaterial) {
+        if (resolved is Text(s))
+          return PropertyValue.Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
+      }
       return null;
     },
       readOnlyFor = (b, name, spec, field, _) -> {
@@ -635,8 +705,10 @@ class ArchitectureInspector {
   static function appendDoorFloor(result:Array<PropertyDescriptor>, o:bimkit.core.Opening):Void {
     if (o.kind != "door") return;
     reading(result, o.id + ".base", "Door base", o.sill + " mm above slab", "Finished floor");
-    if (o.floorStep > 0) reading(result, o.id + ".step", "Floor step", o.floorStep + " mm · check transition",
-      "Finished floor");
+    if (o.floorStep > 0) {
+      reading(result, o.id + ".step", "Floor step", o.floorStep + " mm · check transition",
+        "Finished floor");
+    }
   }
 
   static function appendSurfacePicker(state:ArchitectureSession, plan:Plan, result:Array<PropertyDescriptor>,
@@ -653,11 +725,13 @@ class ArchitectureInspector {
     final block = plan.binding.document.byId(room);
     if (block != null) {
       final thicknesses = new Map<String, Float>();
-      for (a in plan.binding.value.assembly) if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
-        && a.wallContribution == "") {
-        var thickness = 0.0;
-        for (layer in a.layer) thickness += layer.thickness.amount;
-        thicknesses.set(a.header.id ?? "", thickness);
+      for (a in plan.binding.value.assembly) {
+        if (a.layer.length > 0 && (!skirting || a.layer.length == 1)
+          && a.wallContribution == "") {
+          var thickness = 0.0;
+          for (layer in a.layer) thickness += layer.thickness.amount;
+          thicknesses.set(a.header.id ?? "", thickness);
+        }
       }
       final policy = schemaPolicy(state, plan, (_, _, _, value) -> {
         if (state.plan != plan || state.draft != state.accepted)
@@ -746,36 +820,42 @@ class ArchitectureInspector {
   static function appendRoof(state:ArchitectureSession, plan:Plan, schema:Schema, revision:Int,
       result:Array<PropertyDescriptor>, id:String, r:bimkit.core.Roof):Void {
     inspectBlock(state, plan, schema, revision, result, id, r.spec.form == "hip");
-    if (r.layers.length > 0) reading(result, id + ".total", "Total thickness", r.spec.thickness + " mm",
-      "Roof measurements");
+    if (r.layers.length > 0) {
+      reading(result, id + ".total", "Total thickness", r.spec.thickness + " mm",
+        "Roof measurements");
+    }
     final parapet = r.spec.trim?.parapet;
     reading(result, id + ".peak", "Highest point", (r.peak() + (parapet?.height ?? 0)) + " mm", "Roof measurements");
-    if (parapet != null) for (run in bimkit.core.Parapet.edges(r.surface)) {
-      final options = new PropertyDescriptorOptions {
-        category = "Parapet edges",
-        recordHistory = false,
-        readOnly = state.draft != state.accepted
-      };
-      final name = run.name, gaps = parapet.open, enabled = !gaps.contains(name);
-      options.commit = (_, value, _) -> {
-        if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the roof again");
-        final open = gaps.filter(side -> side != name);
-        switch value {
-          case Bool(on): if (!on) open.push(name);
-          default: return Rejected("Choose whether to include this edge");
-        }
-        return state.create(archkit.Authoring.roofTrim(plan, id, "parapetOpen", Text(open.join(" "))))
-          ? Applied : Rejected(state.message);
-      };
-      final length = Math.abs(run.b.x - run.a.x) + Math.abs(run.b.y - run.a.y);
-      result.push(new PropertyDescriptor("roof." + id + ".parapet." + name, name + " · " + length / 1000 + " m",
-        PropertyType.Bool, () -> PropertyValue.Bool(enabled), (_, _) -> {}, options));
+    if (parapet != null) {
+      for (run in bimkit.core.Parapet.edges(r.surface)) {
+        final options = new PropertyDescriptorOptions {
+          category = "Parapet edges",
+          recordHistory = false,
+          readOnly = state.draft != state.accepted
+        };
+        final name = run.name, gaps = parapet.open, enabled = !gaps.contains(name);
+        options.commit = (_, value, _) -> {
+          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the roof again");
+          final open = gaps.filter(side -> side != name);
+          switch value {
+            case Bool(on): if (!on) open.push(name);
+            default: return Rejected("Choose whether to include this edge");
+          }
+          return state.create(archkit.Authoring.roofTrim(plan, id, "parapetOpen", Text(open.join(" "))))
+            ? Applied : Rejected(state.message);
+        };
+        final length = Math.abs(run.b.x - run.a.x) + Math.abs(run.b.y - run.a.y);
+        result.push(new PropertyDescriptor("roof." + id + ".parapet." + name, name + " · " + length / 1000 + " m",
+          PropertyType.Bool, () -> PropertyValue.Bool(enabled), (_, _) -> {}, options));
+      }
     }
-    for (part in r.layers) appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Volume",
-      part.volume);
+    for (part in r.layers) {
+      appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Volume",
+        part.volume);
+    }
     for (part in r.trim) {
-      final group = r.owner(part) != id ? "Roof openings" : part.runs.length > 0
-        || part.label == "Downpipe" ? "Roof drainage" : "Roof edges";
+      final group = r.owner(part) != id ? "Roof openings" : (part.runs.length > 0
+        || part.label == "Downpipe") ? "Roof drainage" : "Roof edges";
       reading(result, part.id + ".volume", part.label + " volume",
         Math.fround(part.volume() / 1000) / 1000000 + " m³", group);
       if (part.runs.length > 0) {
@@ -796,39 +876,46 @@ class ArchitectureInspector {
         else reading(result, part.id + ".length", "Gutter length", length / 1000 + " m", group);
         reading(result, part.id + ".pipes", "Downpipes", '${count}', group);
       }
-      if (part.label == "Fascia") reading(result, part.id + ".height", "Fascia height", part.height + " mm",
-        "Roof edges");
+      if (part.label == "Fascia") {
+        reading(result, part.id + ".height", "Fascia height", part.height + " mm",
+          "Roof edges");
+      }
     }
-    for (length in [false, true]) for (end in r.ends) if (length || (r.spec.form == "hip" && end.gableId == null)) {
-      final options = new PropertyDescriptorOptions {
-        category = (length ? "Edge overhangs" : "Edge pitches") + " · auto to inherit",
-        recordHistory = false,
-        unit = length ? "mm" : "%"
-      };
-      final custom = length ? end.eave?.overhang : end.slope?.pitch;
-      final computed = length ? !archkit.RoofEdit.overhangEditable(plan, id, end)
-        : !archkit.RoofEdit.pitchEditable(plan, id, end);
-      options.readOnly = computed || state.draft != state.accepted;
-      options.commit = (_, value, _) -> {
-        final text = switch value {
-          case Text(s): s;
-          default: "";
-        };
-        final n = switch app.DraftInput.integer(text) {
-          case Ok(v): v;
-          case Err(_): null;
-        };
-        if (text != "auto" && (n == null || '${n}' != text || n < (length ? 0 : 1)))
-          return Rejected(length
-            ? "Enter non-negative whole millimetres or auto" : "Enter a positive whole percent or auto");
-        return state.create(length ? archkit.RoofEdit.setOverhang(state.plan, id, end, n)
-          : archkit.RoofEdit.setPitch(state.plan, id, end, n)) ? Applied : Rejected(state.message);
-      };
-      final key = "roof." + id + "." + end.owner + "." + end.face + (length ? ".overhang" : ".pitch");
-      final label = end.face + " #" + end.owner + (computed ? " (fx)" : custom == null ? " (auto)" : "");
-      final amount = custom ?? (length ? r.spec.overhang : r.spec.pitch);
-      result.push(new PropertyDescriptor(key, label, PropertyType.Text, () -> PropertyValue.Text('${amount}'),
-        (_, _) -> {}, options));
+    for (length in [false, true]) {
+      for (end in r.ends) {
+        if (length || (r.spec.form == "hip" && end.gableId == null)) {
+          final options = new PropertyDescriptorOptions {
+            category = (length ? "Edge overhangs" : "Edge pitches") + " · auto to inherit",
+            recordHistory = false,
+            unit = length ? "mm" : "%"
+          };
+          final custom = length ? end.eave?.overhang : end.slope?.pitch;
+          final computed = length ? !archkit.RoofEdit.overhangEditable(plan, id, end)
+            : !archkit.RoofEdit.pitchEditable(plan, id, end);
+          options.readOnly = computed || state.draft != state.accepted;
+          options.commit = (_, value, _) -> {
+            final text = switch value {
+              case Text(s): s;
+              default: "";
+            };
+            final n = switch app.DraftInput.integer(text) {
+              case Ok(v): v;
+              case Err(_): null;
+            };
+            if (text != "auto" && (n == null || '${n}' != text || n < (length ? 0 : 1))) {
+              return Rejected(length
+                ? "Enter non-negative whole millimetres or auto" : "Enter a positive whole percent or auto");
+            }
+            return state.create(length ? archkit.RoofEdit.setOverhang(state.plan, id, end, n)
+              : archkit.RoofEdit.setPitch(state.plan, id, end, n)) ? Applied : Rejected(state.message);
+          };
+          final key = "roof." + id + "." + end.owner + "." + end.face + (length ? ".overhang" : ".pitch");
+          final label = end.face + " #" + end.owner + (computed ? " (fx)" : custom == null ? " (auto)" : "");
+          final amount = custom ?? (length ? r.spec.overhang : r.spec.pitch);
+          result.push(new PropertyDescriptor(key, label, PropertyType.Text, () -> PropertyValue.Text('${amount}'),
+            (_, _) -> {}, options));
+        }
+      }
     }
   }
 
@@ -845,61 +932,63 @@ class ArchitectureInspector {
       for (course in floor.layers())
         appendLayerQuantity(state, plan, schema, revision, result, id, course.layer, "Panel volume", course.volume);
     }
-    for (part in polygon.parts) if (part.id == id && !part.floor) {
-      final angle = new archkit.PolygonAngle(polygon, part);
-      function toggle(isLength:Bool, on:Bool):Void {
-        final lock = new PropertyDescriptorOptions {category = part.start.label,
+    for (part in polygon.parts) {
+      if (part.id == id && !part.floor) {
+        final angle = new archkit.PolygonAngle(polygon, part);
+        function toggle(isLength:Bool, on:Bool):Void {
+          final lock = new PropertyDescriptorOptions {category = part.start.label,
+            recordHistory = false,
+            readOnly = state.draft != state.accepted,
+            commit = (_, value, _) -> {
+              if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+              return switch value {
+                case Bool(enabled): state.create(isLength ? plan.lockWallLength(part.id, enabled)
+                  : plan.lockWallAngle(part.id, enabled)) ? Applied : Rejected(state.message);
+                default: Rejected("Choose whether to lock this dimension");
+              };
+            }
+          };
+          result.push(new PropertyDescriptor((isLength ? "polygon.lengthLock." : "polygon.lock.") + id,
+            isLength ? "Lock length" : "Lock angle", PropertyType.Bool, () -> PropertyValue.Bool(on), (_, _) -> {},
+            lock));
+        }
+        final fixedLength = plan.lengthLock(part.start.id) != 0;
+        toggle(true, fixedLength);
+        final length = new PropertyDescriptorOptions {category = part.start.label,
+          unit = "mm",
+          step = 10,
           recordHistory = false,
-          readOnly = state.draft != state.accepted,
+          readOnly = fixedLength || state.draft != state.accepted,
           commit = (_, value, _) -> {
             if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
             return switch value {
-              case Bool(enabled): state.create(isLength ? plan.lockWallLength(part.id, enabled)
-                : plan.lockWallAngle(part.id, enabled)) ? Applied : Rejected(state.message);
-              default: Rejected("Choose whether to lock this dimension");
+              case Float(n): state.create(plan.setWallLength(part.id, n)) ? Applied : Rejected(state.message);
+              default: Rejected("Enter a length in millimetres");
             };
           }
         };
-        result.push(new PropertyDescriptor((isLength ? "polygon.lengthLock." : "polygon.lock.") + id,
-          isLength ? "Lock length" : "Lock angle", PropertyType.Bool, () -> PropertyValue.Bool(on), (_, _) -> {},
-          lock));
+        result.push(new PropertyDescriptor("polygon.length." + id, "Length", PropertyType.Float,
+          () -> PropertyValue.Float(Math.round(part.length())), (_, _) -> {}, length));
+        final locked = plan.angleLock(part.start.id) != 0;
+        toggle(false, locked);
+        final options = new PropertyDescriptorOptions {category = part.start.label,
+          unit = "°",
+          step = 1,
+          recordHistory = false,
+          readOnly = locked || state.draft != state.accepted,
+          commit = (_, value, _) -> {
+            if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
+            return switch value {
+              case Float(n): state.create(plan.setWallAngle(part.id, n)) ? Applied : Rejected(state.message);
+              default: Rejected("Enter an angle in degrees");
+            };
+          }
+        };
+        result.push(new PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
+          () -> PropertyValue.Float(angle.shown()), (_, _) -> {}, options));
+        inspectBlock(state, plan, schema, revision, result, part.start.id, false, true);
+        inspectBlock(state, plan, schema, revision, result, part.end.id);
       }
-      final fixedLength = plan.lengthLock(part.start.id) != 0;
-      toggle(true, fixedLength);
-      final length = new PropertyDescriptorOptions {category = part.start.label,
-        unit = "mm",
-        step = 10,
-        recordHistory = false,
-        readOnly = fixedLength || state.draft != state.accepted,
-        commit = (_, value, _) -> {
-          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
-          return switch value {
-            case Float(n): state.create(plan.setWallLength(part.id, n)) ? Applied : Rejected(state.message);
-            default: Rejected("Enter a length in millimetres");
-          };
-        }
-      };
-      result.push(new PropertyDescriptor("polygon.length." + id, "Length", PropertyType.Float,
-        () -> PropertyValue.Float(Math.round(part.length())), (_, _) -> {}, length));
-      final locked = plan.angleLock(part.start.id) != 0;
-      toggle(false, locked);
-      final options = new PropertyDescriptorOptions {category = part.start.label,
-        unit = "°",
-        step = 1,
-        recordHistory = false,
-        readOnly = locked || state.draft != state.accepted,
-        commit = (_, value, _) -> {
-          if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
-          return switch value {
-            case Float(n): state.create(plan.setWallAngle(part.id, n)) ? Applied : Rejected(state.message);
-            default: Rejected("Enter an angle in degrees");
-          };
-        }
-      };
-      result.push(new PropertyDescriptor("polygon.angle." + id, "Start angle", PropertyType.Float,
-        () -> PropertyValue.Float(angle.shown()), (_, _) -> {}, options));
-      inspectBlock(state, plan, schema, revision, result, part.start.id, false, true);
-      inspectBlock(state, plan, schema, revision, result, part.end.id);
     }
     inspectBlock(state, plan, schema, revision, result, l.id);
   }
@@ -966,8 +1055,10 @@ class ArchitectureInspector {
     final head = bimkit.core.Roof.headFor(plan.building, w);
     final parts = bimkit.core.WallLayer.ordered(w);
     if (parts.length > 0 && parts[0].layer.id != w.assembly.layers[0].id) parts.reverse();
-    for (part in parts) appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Net volume",
-      part.volume(w, l.clearHeight, head));
+    for (part in parts) {
+      appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Net volume",
+        part.volume(w, l.clearHeight, head));
+    }
   }
 
   public static function properties(state:ArchitectureSession, selected:String):Array<PropertyDescriptor> {
@@ -983,30 +1074,46 @@ class ArchitectureInspector {
     function inspect(id:String):Void inspectBlock(state, plan, schema, revision, result, id);
     state.workbenches.collectInspectorProperties(state.workbenchContext(), selected, result);
     final id = ArchitectureGeometry.sourceId(selected);
-    for (level in plan.levels) for (d in level.decks) if (d.id == id) {
-      inspect(id);
-      reading(result, id + ".area", "Deck area", areaText(d.areaM2()), "Exterior deck");
-      reading(result, id + ".elevation", "Surface elevation", d.top + " mm", "Exterior deck");
-      reading(result, id + ".length", "Guard length", d.guardLength / 1000 + " m", "Exterior deck");
-      if (d.framed()) {
-        final panes = d.parts.filter(p -> p.id.contains(":derived:guard-glass-"));
-        reading(result, id + ".posts", "Posts", "" + d.parts.filter(p -> p.id.contains(":derived:guard-post-")).length,
-          "Exterior deck");
-        if (panes.length > 0) reading(result, id + ".panes", "Glass panels", "" + panes.length, "Exterior deck");
-        else reading(result, id + ".bars", "Vertical bars",
-          "" + d.parts.filter(p -> p.id.contains(":derived:guard-bar-")).length, "Exterior deck");
+    for (level in plan.levels) {
+      for (d in level.decks) {
+        if (d.id == id) {
+          inspect(id);
+          reading(result, id + ".area", "Deck area", areaText(d.areaM2()), "Exterior deck");
+          reading(result, id + ".elevation", "Surface elevation", d.top + " mm", "Exterior deck");
+          reading(result, id + ".length", "Guard length", d.guardLength / 1000 + " m", "Exterior deck");
+          if (d.framed()) {
+            final panes = d.parts.filter(p -> p.id.contains(":derived:guard-glass-"));
+            reading(result, id + ".posts", "Posts", "" + d.parts.count(p -> p.id.contains(":derived:guard-post-")),
+              "Exterior deck");
+            if (panes.length > 0) reading(result, id + ".panes", "Glass panels", "" + panes.length, "Exterior deck");
+            else reading(result, id + ".bars", "Vertical bars",
+              "" + d.parts.count(p -> p.id.contains(":derived:guard-bar-")), "Exterior deck");
+          }
+          return result;
+        }
       }
-      return result;
     }
-    for (level in plan.building.storeys) for (panel in level.ceilings) if (panel.id == id) {
-      final spec = panel.ceiling ?? throw new Exception("Missing ceiling");
-      inspect(spec.source);
-      for (input in plan.binding.value.level) for (c in input.ceiling) if (c.header.id == spec.source) {
-        for (hole in c.ceilingVoid) if (hole.header.id != null) inspect(hole.header.id);
-        for (line in c.ceilingSupport) if (line.header.id != null) inspect(line.header.id);
+    for (level in plan.building.storeys) {
+      for (panel in level.ceilings) {
+        if (panel.id == id) {
+          final spec = panel.ceiling ?? throw new Exception("Missing ceiling");
+          inspect(spec.source);
+          for (input in plan.binding.value.level) {
+            for (c in input.ceiling) {
+              if (c.header.id == spec.source) {
+                for (hole in c.ceilingVoid) {
+                  if (hole.header.id != null) inspect(hole.header.id);
+                }
+                for (line in c.ceilingSupport) {
+                  if (line.header.id != null) inspect(line.header.id);
+                }
+              }
+            }
+          }
+          reading(result, id + ".bay", "Ceiling bay", panel.part.width + " × " + panel.part.depth + " mm");
+          return result;
+        }
       }
-      reading(result, id + ".bay", "Ceiling bay", panel.part.width + " × " + panel.part.depth + " mm");
-      return result;
     }
     if (TerrainInspector.append(state, selected, result, inspect)) return result;
     final services = state.shownServices();
@@ -1052,138 +1159,180 @@ class ArchitectureInspector {
     }
     if (plan.binding.document.byId(id)?.kind == "penetration") {
       inspect(id);
-      for (roof in plan.building.roofs) for (part in roof.trim) if (part.id == id) {
-        final body = part.sleeves[0];
-        reading(result, id + ".top", "Top of shaft", Math.round(body.base + body.height) + " mm", "Roof penetration");
-        reading(result, id + ".bore", "Clear opening",
-          body.innerWidth + (body.round ? "" : " × " + body.innerDepth) + " mm", "Roof penetration");
+      for (roof in plan.building.roofs) {
+        for (part in roof.trim) {
+          if (part.id == id) {
+            final body = part.sleeves[0];
+            reading(result, id + ".top", "Top of shaft", Math.round(body.base + body.height) + " mm",
+              "Roof penetration");
+            reading(result, id + ".bore", "Clear opening",
+              body.innerWidth + (body.round ? "" : " × " + body.innerDepth) + " mm", "Roof penetration");
+          }
+        }
       }
       return result;
     }
     if (plan.binding.document.byId(id)?.kind == "skylight" || plan.binding.document.byId(id)?.kind == "dormer") {
       inspect(id);
-      for (r in plan.building.roofs) for (d in r.spec.dormers) if (d.id == id) {
-        final cut = r.openings.find(o -> o.id == id);
-        if (cut != null) {
-          final joined = cut.outline.length > 0;
-          reading(result, id + ".join", "Roof connection", joined
-            ? (d.form == "gable" ? "Two valleys" : "Straight intersection") : "Box · rear wall",
-            "Dormer measurements");
-          final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
-            case Ok(found): found;
-            case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
-          };
-          final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
-          final span = acrossX ? cut.north() - cut.south() : cut.right() - cut.left();
-          reading(result, id + ".run", "Actual depth", Math.round(span) + " mm", "Dormer measurements");
+      for (r in plan.building.roofs) {
+        for (d in r.spec.dormers) {
+          if (d.id == id) {
+            final cut = r.openings.find(o -> o.id == id);
+            if (cut != null) {
+              final joined = cut.outline.length > 0;
+              reading(result, id + ".join", "Roof connection", joined
+                ? (d.form == "gable" ? "Two valleys" : "Straight intersection") : "Box · rear wall",
+                "Dormer measurements");
+              final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
+                case Ok(found): found;
+                case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+              };
+              final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
+              final span = acrossX ? cut.north() - cut.south() : cut.right() - cut.left();
+              reading(result, id + ".run", "Actual depth", Math.round(span) + " mm", "Dormer measurements");
+            }
+          }
         }
       }
       return result;
     }
-    for (r in plan.building.roofs) if (r.spec.id == id) {
-      appendRoof(state, plan, schema, revision, result, id, r);
-      return result;
-    }
-    for (s in plan.building.stairs) if (s.spec.id == id) {
-      inspect(id);
-      reading(result, id + ".count", "Risers", s.count + " × " + s.riser.roundTo(1) + " mm");
-      for (i in 0...s.strips.length) {
-        final f = s.strips[i];
-        if (i == 1 && s.spec.winders > 0) reading(result, id + ".turn", "Winder treads", '${f.steps}');
-        else if (i == 1) reading(result, id + ".landing", "Landing", f.width + " × " + f.run + " mm");
-        else reading(result, id + ".going" + i, i == 0 ? "Treads" : "Upper treads",
-          f.steps + " × " + f.going.roundTo(1) + " mm");
+    for (r in plan.building.roofs) {
+      if (r.spec.id == id) {
+        appendRoof(state, plan, schema, revision, result, id, r);
+        return result;
       }
-      if (s.spec.balanced && s.spec.winders > 0)
-        reading(result, id + ".walk", "Going on walking line", s.turnGoing().roundTo(1) + " mm");
-      var openingArea = 0.0;
-      for (p in s.openings) openingArea += p.width * 1.0 * p.depth;
-      reading(result, id + ".opening", "Slab opening", Math.fround(openingArea / 10000) / 100 + " m²");
-      return result;
     }
-    for (b in plan.building.beams) if (b.spec.id == id) {
-      inspect(id);
-      reading(result, id + ".span", "Clear span", b.span + " mm");
-      reading(result, id + ".bottom", "Underside elevation", b.bottom + " mm");
-      return result;
-    }
-    for (c in plan.building.columns) if (c.id == id) {
-      inspect(id);
-      final footing = plan.building.pads.find(p -> p.column.id == id);
-      if (footing != null) {
-        final r = footing.footprint;
-        reading(result, id + ".padSize", "Footprint", (r.east - r.west) + " × " + (r.north - r.south) + " mm",
-          "Pad footings");
-        reading(result, id + ".padVolume", "Net concrete", Math.fround(footing.volume() / 1e6) / 1000 + " m³",
-          "Pad footings");
+    for (s in plan.building.stairs) {
+      if (s.spec.id == id) {
+        inspect(id);
+        reading(result, id + ".count", "Risers", s.count + " × " + s.riser.roundTo(1) + " mm");
+        for (i in 0...s.strips.length) {
+          final f = s.strips[i];
+          if (i == 1 && s.spec.winders > 0) reading(result, id + ".turn", "Winder treads", '${f.steps}');
+          else if (i == 1) reading(result, id + ".landing", "Landing", f.width + " × " + f.run + " mm");
+          else reading(result, id + ".going" + i, i == 0 ? "Treads" : "Upper treads",
+            f.steps + " × " + f.going.roundTo(1) + " mm");
+        }
+        if (s.spec.balanced && s.spec.winders > 0)
+          reading(result, id + ".walk", "Going on walking line", s.turnGoing().roundTo(1) + " mm");
+        var openingArea = 0.0;
+        for (p in s.openings) openingArea += p.width * 1.0 * p.depth;
+        reading(result, id + ".opening", "Slab opening", Math.fround(openingArea / 10000) / 100 + " m²");
+        return result;
       }
-      reading(result, id + ".height", "Column height", c.height + " mm");
-      return result;
+    }
+    for (b in plan.building.beams) {
+      if (b.spec.id == id) {
+        inspect(id);
+        reading(result, id + ".span", "Clear span", b.span + " mm");
+        reading(result, id + ".bottom", "Underside elevation", b.bottom + " mm");
+        return result;
+      }
+    }
+    for (c in plan.building.columns) {
+      if (c.id == id) {
+        inspect(id);
+        final footing = plan.building.pads.find(p -> p.column.id == id);
+        if (footing != null) {
+          final r = footing.footprint;
+          reading(result, id + ".padSize", "Footprint", (r.east - r.west) + " × " + (r.north - r.south) + " mm",
+            "Pad footings");
+          reading(result, id + ".padVolume", "Net concrete", Math.fround(footing.volume() / 1e6) / 1000 + " m³",
+            "Pad footings");
+        }
+        reading(result, id + ".height", "Column height", c.height + " mm");
+        return result;
+      }
     }
     for (l in plan.building.storeys) {
-      for (polygon in l.polygons) for (part in polygon.parts) for (o in part.openings) if (o.id == id) {
-        final type = OpeningTypeInspector.append(state, o, result);
-        if (type != "") inspect(type);
-        appendDoorFloor(result, o);
-        inspect(o.id);
-        reading(result, id + ".host", "Wall", part.label);
-        reading(result, id + ".remaining", "End clearance", Math.round(part.length() - o.along - o.width) + " mm");
-        return result;
-      }
-      for (polygon in l.polygons) if (polygon.parts.exists(part -> part.id == id)) {
-        appendPolygonRoom(state, plan, schema, revision, result, l, polygon, id);
-        return result;
-      }
-      for (space in l.spaces) if (id == space.id && !l.slabs.exists(p -> p.space.id == id)) {
-        appendFinishPickers(state, plan, result, id, l);
-        inspect(id);
-        return result;
-      }
-      for (panel in l.slabs) if (id == panel.id || id == panel.space.id) {
-        appendFinishPickers(state, plan, result, panel.space.id, l);
-        for (input in plan.binding.value.level) if (input.header.id == l.id) {
-          for (hole in input.floorVoid) if (hole.header.id != null) inspect(hole.header.id);
-          for (line in input.floorSupport) if (line.header.id != null) inspect(line.header.id);
+      for (polygon in l.polygons) {
+        for (part in polygon.parts) {
+          for (o in part.openings) {
+            if (o.id == id) {
+              final type = OpeningTypeInspector.append(state, o, result);
+              if (type != "") inspect(type);
+              appendDoorFloor(result, o);
+              inspect(o.id);
+              reading(result, id + ".host", "Wall", part.label);
+              reading(result, id + ".remaining", "End clearance",
+                Math.round(part.length() - o.along - o.width) + " mm");
+              return result;
+            }
+          }
         }
-        final room = panel.space;
-        final measure = plan.roomMeasure(l, room);
-        final clear = measure.clear;
-        if (!archkit.PlanDrawing.hasEntrance(l, room)) reading(result, room.id + ".access", "Entrance", "No door");
-        reading(result, room.id + ".usable", "Usable area", areaText(measure.areaM2));
-        reading(result, room.id + ".baseline", "Centreline area", areaText(room.areaM2()));
-        reading(result, room.id + ".spans", "Clear spans", clear == null ? "No clear floor"
-          : clear.width() + " × " + clear.depth() + " mm");
-        ConstraintInspector.append(state, room.id, result);
-        final widthLock = archkit.DimensionLock.has(plan, room.id, true);
-        final depthLock = archkit.DimensionLock.has(plan, room.id, false);
-        if (widthLock || depthLock) reading(result, room.id + ".locks", "Locked",
-          widthLock && depthLock ? "Width and depth" : widthLock ? "Width" : "Depth");
-        reading(result, room.id + ".perimeter", "Inside perimeter", measure.perimeterM + " m");
-        inspect(room.id);
-        for (part in panel.space.parts) if (part.id != panel.space.id) inspect(part.id);
-        inspect(l.id);
-        if (panel.assembly != null) {
-          reading(result, panel.id + ".total", "Slab thickness", panel.thickness + " mm");
-          for (part in panel.layers)
-            appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Panel volume", part.volume);
+      }
+      for (polygon in l.polygons) {
+        if (polygon.parts.exists(part -> part.id == id)) {
+          appendPolygonRoom(state, plan, schema, revision, result, l, polygon, id);
+          return result;
         }
-        return result;
+      }
+      for (space in l.spaces) {
+        if (id == space.id && !l.slabs.exists(p -> p.space.id == id)) {
+          appendFinishPickers(state, plan, result, id, l);
+          inspect(id);
+          return result;
+        }
+      }
+      for (panel in l.slabs) {
+        if (id == panel.id || id == panel.space.id) {
+          appendFinishPickers(state, plan, result, panel.space.id, l);
+          for (input in plan.binding.value.level) {
+            if (input.header.id == l.id) {
+              for (hole in input.floorVoid) {
+                if (hole.header.id != null) inspect(hole.header.id);
+              }
+              for (line in input.floorSupport) {
+                if (line.header.id != null) inspect(line.header.id);
+              }
+            }
+          }
+          final room = panel.space;
+          final measure = plan.roomMeasure(l, room);
+          final clear = measure.clear;
+          if (!archkit.PlanDrawing.hasEntrance(l, room)) reading(result, room.id + ".access", "Entrance", "No door");
+          reading(result, room.id + ".usable", "Usable area", areaText(measure.areaM2));
+          reading(result, room.id + ".baseline", "Centreline area", areaText(room.areaM2()));
+          reading(result, room.id + ".spans", "Clear spans", clear == null ? "No clear floor"
+            : clear.width() + " × " + clear.depth() + " mm");
+          ConstraintInspector.append(state, room.id, result);
+          final widthLock = archkit.DimensionLock.has(plan, room.id, true);
+          final depthLock = archkit.DimensionLock.has(plan, room.id, false);
+          if (widthLock || depthLock) {
+            reading(result, room.id + ".locks", "Locked",
+              widthLock && depthLock ? "Width and depth" : widthLock ? "Width" : "Depth");
+          }
+          reading(result, room.id + ".perimeter", "Inside perimeter", measure.perimeterM + " m");
+          inspect(room.id);
+          for (part in panel.space.parts) {
+            if (part.id != panel.space.id) inspect(part.id);
+          }
+          inspect(l.id);
+          if (panel.assembly != null) {
+            reading(result, panel.id + ".total", "Slab thickness", panel.thickness + " mm");
+            for (part in panel.layers)
+              appendLayerQuantity(state, plan, schema, revision, result, id, part.layer, "Panel volume", part.volume);
+          }
+          return result;
+        }
       }
       for (w in l.walls) {
         if (w.id == id) {
           appendWall(state, plan, schema, revision, selected, result, l, w, id);
           return result;
         }
-        for (o in w.openings) if (o.id == id) {
-          ConstraintInspector.append(state, o.id, result);
-          ConstraintInspector.openingDriver(state, w, o, result);
-          final type = OpeningTypeInspector.append(state, o, result);
-          OpeningAlignmentInspector.append(state, l.id, w.vertical, o.id, result);
-          if (type != "") inspect(type);
-          appendDoorFloor(result, o);
-          inspect(o.id);
-          inspect(w.owner);
-          return result;
+        for (o in w.openings) {
+          if (o.id == id) {
+            ConstraintInspector.append(state, o.id, result);
+            ConstraintInspector.openingDriver(state, w, o, result);
+            final type = OpeningTypeInspector.append(state, o, result);
+            OpeningAlignmentInspector.append(state, l.id, w.vertical, o.id, result);
+            if (type != "") inspect(type);
+            appendDoorFloor(result, o);
+            inspect(o.id);
+            inspect(w.owner);
+            return result;
+          }
         }
       }
     }

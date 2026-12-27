@@ -11,15 +11,17 @@ import materia.tooling.panel.PanelJoints;
  * the cutter relief and clearance, so no resin-side gap is silently ignored. */
 class MoldPanelReceivers {
   /** Cure the actual clearance/relief around a dry-fitted datum. Its drilled
-	 * holes remain dry access passages, not compound-filled receiver volume. */
+   * holes remain dry access passages, not compound-filled receiver volume. */
   public static function datum(plan:CastingMoldPlan,
       insertId:String,
       bed:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement,
       volume:MoldVolume,
       pocketId:String):Void {
     var operations = bed.panel.operations.filter(operation -> operation.id == pocketId);
-    if (operations.length != 1 || operations[0].through || operations[0].side != materia.tooling.ToolingEnums
-      .MachiningSide.PositiveZ) throw "Datum closure needs its actual blind receiver: " + pocketId;
+    if (operations.length != 1 || operations[0].through
+      || operations[0].side != materia.tooling.ToolingEnums.MachiningSide.PositiveZ) {
+      throw "Datum closure needs its actual blind receiver: " + pocketId;
+    }
     var operation = operations[0], copied = MoldRegions.MoldVolumeRecords.copy(volume);
     var gross:MoldVolume = {
       id: copied.id,
@@ -73,7 +75,7 @@ class MoldPanelReceivers {
       };
       if (sign == 0) continue;
       var surface = sign < 0 ? t : 0.0;
-      for (insert in d.input.inserts)
+      for (insert in d.input.inserts) {
         for (end in materia.casting.InsertSpec.InsertBodyCodec.planarEndFrames(insert.body)) {
           var pose = F.compose(d.setup.sourceToMold, insert.pose);
           var face = F.compose(pose, end);
@@ -81,9 +83,13 @@ class MoldPanelReceivers {
           var depth = (local.z - surface) * sign;
           if (depth <= 1e-7) continue;
           if (normal.z * sign
-            < 1 - 1e-7) throw "Proud steel needs an aligned shell receiver: " + panel.panel.id + "/" + insert.id;
+            < 1 - 1e-7) {
+            throw "Proud steel needs an aligned shell receiver: " + panel.panel.id + "/" + insert.id;
+          }
           if (depth + r.minimumLigament
-            > t) throw "Proud steel consumes the panel's remaining ligament: " + panel.panel.id + "/" + insert.id;
+            > t) {
+            throw "Proud steel consumes the panel's remaining ligament: " + panel.panel.id + "/" + insert.id;
+          }
           // A blind proud-steel receiver cannot slide vertically past
           // its insert. Release this panel along its outward normal;
           // the exact graph then requires the bed to leave its slot first.
@@ -143,6 +149,7 @@ class MoldPanelReceivers {
             sealSpec: r.hardware.sealMaterial
           });
         }
+      }
       plan.panels.members[panelIndex] = {
         panel: PanelCodec.copy(placeLabel(panel.panel)),
         pose: panel.pose,
@@ -157,36 +164,46 @@ class MoldPanelReceivers {
     var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
     var xs = [panel.labelX, bounds.x + halfW, bounds.x + bounds.width - halfW];
     var ys = [panel.labelY, bounds.y + halfH, bounds.y + bounds.height - halfH];
-    for (op in panel.operations) if (op.kind != OutsideProfile) {
-      var b = materia.casting.CastingProfileGeometry.bounds(op.contour);
-      xs.push(b.x - halfW);
-      xs.push(b.x + b.width + halfW);
-      ys.push(b.y - halfH);
-      ys.push(b.y + b.height + halfH);
-    }
-    for (y in ys) for (x in xs) {
-      if (!materia.casting.CastingProfileGeometry.containsRect(outline,
-        x - halfW, y - halfH, 2 * halfW, 2 * halfH)) continue;
-      var clear = true;
-      for (op in panel.operations) if (op.kind != OutsideProfile) {
+    for (op in panel.operations) {
+      if (op.kind != OutsideProfile) {
         var b = materia.casting.CastingProfileGeometry.bounds(op.contour);
-        if (b.x < x + halfW && b.x + b.width > x - halfW && b.y < y + halfH && b.y + b.height > y - halfH) {
-          clear = false;
-          break;
+        xs.push(b.x - halfW);
+        xs.push(b.x + b.width + halfW);
+        ys.push(b.y - halfH);
+        ys.push(b.y + b.height + halfH);
+      }
+    }
+    for (y in ys) {
+      for (x in xs) {
+        if (!materia.casting.CastingProfileGeometry.containsRect(outline,
+          x - halfW, y - halfH, 2 * halfW, 2 * halfH)) {
+          continue;
+        }
+        var clear = true;
+        for (op in panel.operations) {
+          if (op.kind != OutsideProfile) {
+            var b = materia.casting.CastingProfileGeometry.bounds(op.contour);
+            if (b.x < x + halfW && b.x + b.width > x - halfW && b.y < y + halfH && b.y + b.height > y - halfH) {
+              clear = false;
+              break;
+            }
+          }
+        }
+        if (clear) {
+          return {
+            id: panel.id,
+            revision: panel.revision,
+            stock: panel.stock,
+            operations: panel.operations,
+            minimumLigament: panel.minimumLigament,
+            contactFace: panel.contactFace,
+            contactOpenings: panel.contactOpenings,
+            labelSide: panel.labelSide,
+            labelX: x,
+            labelY: y
+          };
         }
       }
-      if (clear) return {
-        id: panel.id,
-        revision: panel.revision,
-        stock: panel.stock,
-        operations: panel.operations,
-        minimumLigament: panel.minimumLigament,
-        contactFace: panel.contactFace,
-        contactOpenings: panel.contactOpenings,
-        labelSide: panel.labelSide,
-        labelX: x,
-        labelY: y
-      };
     }
     throw "No dry label rectangle on receiver panel: " + panel.id;
   }

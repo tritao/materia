@@ -41,8 +41,9 @@ import std.test.Expect;
     src.replace('"cross"', '"cross" steelBridgeHeight = 1200mm'),
     src.replace('endX = 3400mm\n      endY = 500mm',
       'endX = 3400mm\n      endY = 500mm\n      window "Opening" #b1 { along = 900mm width = 1200mm height = 1200mm sill = 900mm }')
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(bad).isErr(), true);
+  }
   final bridge = new ResolvedFraming(FramingPipeline.load(src.replace('"falling"', '"none"')).unwrap().building);
-  Expect.equal(bridge.walls[1].schedule.filter(e -> e.member.strap != null).length, 1);
+  Expect.equal(bridge.walls[1].schedule.count(e -> e.member.strap != null), 1);
 }

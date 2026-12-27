@@ -15,9 +15,9 @@ import std.json.JsonValue;
 
 /** Versioned persistence for the editor's isolated, possibly unfinished sketch draft. */
 class SketchDraftCodec {
-  public static inline var FORMAT:String = "cadkit.sketch-draft";
-  public static inline var VERSION:Int = 2;
-  static inline var MAX_ITEMS:Int = 10000;
+  public static inline final FORMAT:String = "cadkit.sketch-draft";
+  public static inline final VERSION:Int = 2;
+  static inline final MAX_ITEMS:Int = 10000;
 
   public static function encode(sketch:ConstrainedSketch, featureIndex:Int):String {
     if (sketch == null || featureIndex < -1) throw "invalid sketch draft state";
@@ -25,7 +25,9 @@ class SketchDraftCodec {
     var authoredEntities = sketch.entities();
     var authoredConstraints = sketch.constraints();
     if (authoredPoints.length > MAX_ITEMS || authoredEntities.length > MAX_ITEMS
-      || authoredConstraints.length > MAX_ITEMS) throw "sketch draft exceeds the persistence item limit";
+      || authoredConstraints.length > MAX_ITEMS) {
+      throw "sketch draft exceeds the persistence item limit";
+    }
     var points:Array<JsonValue> = [for (point in authoredPoints) JsonValue.Object(JsonObject.of([
       new JsonField("id", JsonValue.Text(point.id)),
       new JsonField("x", JsonValue.Number(point.x)),
@@ -100,13 +102,17 @@ class SketchDraftCodec {
 
   public static function decode(text:String):SketchDraftRecord {
     if (text == null
-      || text == "" || text.byteLength() > 10000000 || containsNul(text)) throw "invalid sketch draft data";
+      || text == "" || text.byteLength() > 10000000 || containsNul(text)) {
+      throw "invalid sketch draft data";
+    }
     var root = switch Json.parse(text) {
       case Ok(Object(parsed)): parsed;
       case _: throw "invalid sketch draft JSON";
     };
     if (stringField(root,
-      "format") != FORMAT || integerField(root, "version") != VERSION) throw "unsupported sketch draft format";
+      "format") != FORMAT || integerField(root, "version") != VERSION) {
+      throw "unsupported sketch draft format";
+    }
     var featureIndex = integerField(root, "featureIndex");
     if (featureIndex < -1) throw "invalid sketch draft feature index";
 
@@ -118,7 +124,9 @@ class SketchDraftCodec {
     var xDirection = vectorField(planeRecord, "xDirection");
     var normal = vectorField(planeRecord, "normal");
     if (xDirection.length() < 1e-10 || normal.length() < 1e-10
-      || Math.abs(xDirection.normalized().dot(normal.normalized())) > 1e-10) throw "invalid sketch workplane axes";
+      || Math.abs(xDirection.normalized().dot(normal.normalized())) > 1e-10) {
+      throw "invalid sketch workplane axes";
+    }
     var plane = new Plane(origin, xDirection, normal);
     var settings = new SolverSettings(positiveField(settingsRecord, "tolerance"),
       positiveField(settingsRecord, "rankTolerance"),
@@ -150,7 +158,7 @@ class SketchDraftCodec {
         case "spline":
           var controls:Array<String> = [for (control in arrayField(record, "controls")) {
             var textValue = control.asText();
-            textValue == null ? control.toString() : textValue;
+            textValue ?? control.toString();
           }];
           sketch.addEntity(SketchEntity.spline(id, controls, numberField(record, "degree").toInt(), construction));
         case "conic":
@@ -182,12 +190,14 @@ class SketchDraftCodec {
       var restored = reference == true ? constraint.asReference() : constraint;
       sketch.addConstraint(inactive == true ? restored.asInactive() : restored);
     }
-    if (source.field("patterns") != null) for (entry in arrayField(source, "patterns")) {
-      var record = requireObject(entry, "patterns");
-      function ids(name:String):Array<String>
-        return [for (item in arrayField(record, name)) item.asText() ?? throw "invalid pattern reference"];
-      sketch.addPattern(new cadkit.sketch.SketchPattern(stringField(record, "id"), integerField(record, "count"),
-        ids("members"), ids("links"), record.field("helpers") == null ? [] : ids("helpers")));
+    if (source.field("patterns") != null) {
+      for (entry in arrayField(source, "patterns")) {
+        var record = requireObject(entry, "patterns");
+        function ids(name:String):Array<String>
+          return [for (item in arrayField(record, name)) item.asText() ?? throw "invalid pattern reference"];
+        sketch.addPattern(new cadkit.sketch.SketchPattern(stringField(record, "id"), integerField(record, "count"),
+          ids("members"), ids("links"), record.field("helpers") == null ? [] : ids("helpers")));
+      }
     }
     return new SketchDraftRecord(featureIndex, sketch);
   }
@@ -277,12 +287,16 @@ class SketchDraftCodec {
     var result = requiredField(value, name).asList();
     if (result == null) throw "sketch draft field must be an array: " + name;
     if (result.length > MAX_ITEMS
-      || (exact != null && result.length != exact)) throw "invalid sketch draft array length: " + name;
+      || (exact != null && result.length != exact)) {
+      throw "invalid sketch draft array length: " + name;
+    }
     return result;
   }
 
   static function containsNul(value:String):Bool {
-    for (code in value.codePoints()) if (code == 0) return true;
+    for (code in value.codePoints()) {
+      if (code == 0) return true;
+    }
     return false;
   }
 }

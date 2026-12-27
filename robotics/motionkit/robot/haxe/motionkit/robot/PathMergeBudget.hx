@@ -32,12 +32,14 @@ class PathMergeBudget {
       == "1";
     var wall = profiling ? std.time.Clock.unixTime() : 0.0, cpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
     budget = calculate(solver, timing, path, curve, seconds, projection);
-    if (profiling) println("PROCESS_PATH_STAGE "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - wall)),
-        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpu))
-      ]))));
+    if (profiling) {
+      println("PROCESS_PATH_STAGE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - wall)),
+          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpu))
+        ]))));
+    }
   }
 
   public static function derive(solver:KinematicsSolver,
@@ -58,7 +60,7 @@ class PathMergeBudget {
     } else {
       if (!(primitive is RuledPathPrimitive)) return null;
       var ordinates = [for (k in 0...6) wire.wire.stationPoints([for (row in control) row[k]])];
-      bound = primitive.stationErrorBound([for (axis in 0...6)[for (ordinate in ordinates) ordinate[axis]]], from, to);
+      bound = primitive.stationErrorBound([for (axis in 0...6) [for (ordinate in ordinates) ordinate[axis]]], from, to);
     }
     return Math.isFinite(bound) && bound >= 0 ? bound : null;
   }
@@ -86,8 +88,12 @@ class PathMergeBudget {
       if (path.geometryDeviationBound == null) return null;
       used = path.geometryDeviationBound;
       allowed = path.blendTolerance;
-    } else for (primitive in path.primitives) allowed = Math.min(allowed,
-      Math.min(primitive.startWaypoint().positionTolerance, primitive.endWaypoint().positionTolerance));
+    } else {
+      for (primitive in path.primitives) {
+        allowed = Math.min(allowed,
+          Math.min(primitive.startWaypoint().positionTolerance, primitive.endWaypoint().positionTolerance));
+      }
+    }
     var wire = solver as? WireAxisKinematics, axes:Array<MotionAxis>;
     if (wire != null) axes = wire.axes;
     else if (solver is AxisKinematics) axes = [solver.x, solver.y, solver.z];
@@ -101,7 +107,7 @@ class PathMergeBudget {
       local = Math.max(0, local);
       end = Math.min(length, end);
       var control =
-        [for (axis in axes)[for (value in JointPathPolynomial.bernsteinJoint(curve,
+        [for (axis in axes) [for (value in JointPathPolynomial.bernsteinJoint(curve,
         span,
         axis.jointIndices[0]))(value - axis.jointOffset(0)) / axis.jointScale(0)]];
       var bound = interpolationBound(primitive, wire, control, local, end);
@@ -126,10 +132,12 @@ class PathMergeBudget {
     if (!Math.isFinite(remaining) || remaining <= 0) return null;
     var count = solver.jointCount(), position = [for (_ in 0...count) 0.0], owned = [for (_ in 0...count) false];
     // The box of axis errors that stays within `remaining` of the path.
-    for (axis in axes) for (slot in 0...axis.jointIndices.length) {
-      var joint = axis.jointIndices[slot];
-      position[joint] = remaining / gain * Math.abs(axis.jointScale(slot));
-      owned[joint] = true;
+    for (axis in axes) {
+      for (slot in 0...axis.jointIndices.length) {
+        var joint = axis.jointIndices[slot];
+        position[joint] = remaining / gain * Math.abs(axis.jointScale(slot));
+        owned[joint] = true;
+      }
     }
     // The distance-driven joint receives the same additional path-phase allowance,
     // expressed in its own units through the actual ramp profile (including overshoot).
@@ -138,10 +146,12 @@ class PathMergeBudget {
       position[drive.joint] = drive.maximumRate() * remaining;
       owned[drive.joint] = true;
     }
-    if (projection != null) for (follower in projection.followers) {
-      var sum = 0.0;
-      for (term in projection.termsOf(follower)) sum += Math.abs(term.ratio) * position[term.leader];
-      position[follower] = owned[follower] ? Math.min(position[follower], sum) : sum;
+    if (projection != null) {
+      for (follower in projection.followers) {
+        var sum = 0.0;
+        for (term in projection.termsOf(follower)) sum += Math.abs(term.ratio) * position[term.leader];
+        position[follower] = owned[follower] ? Math.min(position[follower], sum) : sum;
+      }
     }
     return new MergeErrorBudget(position, seconds);
   }

@@ -123,10 +123,20 @@ class BuildingChecks {
     final room = level.spaces.find(s -> s.id == id);
     if (room != null) return state.plan.roomLabel(level, room);
     final tag = state.plan.openingTag(id);
-    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id)
-      return tag == "" ? cut.label : cut.label + " " + tag;
-    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id)
-      return tag == "" ? cut.label : cut.label + " " + tag;
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        if (cut.id == id)
+          return tag == "" ? cut.label : cut.label + " " + tag;
+      }
+    }
+    for (polygon in level.polygons) {
+      for (part in polygon.parts) {
+        for (cut in part.openings) {
+          if (cut.id == id)
+            return tag == "" ? cut.label : cut.label + " " + tag;
+        }
+      }
+    }
     return "#" + id;
   }
 
@@ -140,30 +150,40 @@ class BuildingChecks {
       state.camera.locateRegion(room.x, room.y, room.x + room.width, room.y + room.depth);
       return level.slabs.find(panel -> panel.space.id == id)?.id;
     }
-    for (wall in level.walls) for (cut in wall.openings) if (cut.id == id) {
-      final centre = cut.along + cut.width / 2;
-      final x = wall.x + (wall.vertical ? 0.0 : centre), y = wall.y + (wall.vertical ? centre : 0.0);
-      final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
-      // The rooms on both sides show what is in the way and where else the opening could go.
-      final rooms = [for (adjacent in [
-        archkit.PlanDrawing.room(level, x - dx, y - dy),
-        archkit.PlanDrawing.room(level, x + dx, y + dy)
-      ]) if (adjacent != null) adjacent];
-      var left = x, right = x, bottom = y, top = y;
-      for (adjacent in rooms) {
-        left = Math.min(left, adjacent.x);
-        bottom = Math.min(bottom, adjacent.y);
-        right = Math.max(right, adjacent.x + adjacent.width);
-        top = Math.max(top, adjacent.y + adjacent.depth);
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        if (cut.id == id) {
+          final centre = cut.along + cut.width / 2;
+          final x = wall.x + (wall.vertical ? 0.0 : centre), y = wall.y + (wall.vertical ? centre : 0.0);
+          final dx = wall.vertical ? 0.5 : 0.0, dy = wall.vertical ? 0.0 : 0.5;
+          // The rooms on both sides show what is in the way and where else the opening could go.
+          final rooms = [for (adjacent in [
+            archkit.PlanDrawing.room(level, x - dx, y - dy),
+            archkit.PlanDrawing.room(level, x + dx, y + dy)
+          ]) if (adjacent != null) adjacent];
+          var left = x, right = x, bottom = y, top = y;
+          for (adjacent in rooms) {
+            left = Math.min(left, adjacent.x);
+            bottom = Math.min(bottom, adjacent.y);
+            right = Math.max(right, adjacent.x + adjacent.width);
+            top = Math.max(top, adjacent.y + adjacent.depth);
+          }
+          state.camera.locateRegion(left, bottom, right, top);
+          return id;
+        }
       }
-      state.camera.locateRegion(left, bottom, right, top);
-      return id;
     }
-    for (polygon in level.polygons) for (part in polygon.parts) for (cut in part.openings) if (cut.id == id) {
-      final dx = part.end.x - part.start.x, dy = part.end.y - part.start.y;
-      final share = (cut.along + cut.width / 2) / Math.max(1, Math.sqrt(dx * dx + dy * dy));
-      state.camera.locate(part.start.x + dx * share, part.start.y + dy * share);
-      return id;
+    for (polygon in level.polygons) {
+      for (part in polygon.parts) {
+        for (cut in part.openings) {
+          if (cut.id == id) {
+            final dx = part.end.x - part.start.x, dy = part.end.y - part.start.y;
+            final share = (cut.along + cut.width / 2) / Math.max(1, Math.sqrt(dx * dx + dy * dy));
+            state.camera.locate(part.start.x + dx * share, part.start.y + dy * share);
+            return id;
+          }
+        }
+      }
     }
     return null;
   }
@@ -193,12 +213,14 @@ class BuildingChecks {
     }
     state.simpleMode = false;
     if (state.tool != "Select") state.setTool("Select");
-    for (bench in state.workbenches.all()) if (bench is ArchitectureWorkbenchAdapter) {
-      final lgs = bench.workbench;
-      if (!(lgs is LgsWorkbench)) continue;
-      if (!lgs.active()) lgs.toggle(state, state.session.scene);
-      if (lgs.automatic) lgs.cancelLayout();
-      lgs.inspectFinding(state, state.session.scene, index);
+    for (bench in state.workbenches.all()) {
+      if (bench is ArchitectureWorkbenchAdapter) {
+        final lgs = bench.workbench;
+        if (!(lgs is LgsWorkbench)) continue;
+        if (!lgs.active()) lgs.toggle(state, state.session.scene);
+        if (lgs.automatic) lgs.cancelLayout();
+        lgs.inspectFinding(state, state.session.scene, index);
+      }
     }
   }
 
@@ -238,11 +260,13 @@ class BuildingChecks {
     final hit = state.plan.building.drainageIssues[state.drainageIssue];
     if (hit.volumes.length == 0) return;
     var west = hit.x, east = west, south = hit.y, north = south;
-    for (piece in hit.volumes) for (p in piece.poly) {
-      west = Math.min(west, p.x);
-      east = Math.max(east, p.x);
-      south = Math.min(south, p.y);
-      north = Math.max(north, p.y);
+    for (piece in hit.volumes) {
+      for (p in piece.poly) {
+        west = Math.min(west, p.x);
+        east = Math.max(east, p.x);
+        south = Math.min(south, p.y);
+        north = Math.max(north, p.y);
+      }
     }
     // Slice across the shorter dimension. Leave saved sections untouched.
     final alongX = east - west < north - south;

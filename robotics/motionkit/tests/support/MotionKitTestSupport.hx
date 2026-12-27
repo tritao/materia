@@ -42,7 +42,6 @@ import robotkit.simulation.SimulationHarness;
 import spatialkit.Transform3;
 import std.Int64;
 
-
 class MotionKitTestSupport {
   public static var assertions:Int = 0;
   public function new() {}
@@ -186,8 +185,9 @@ class MotionKitTestSupport {
   public function gantryBlueprint():MotionSystemBlueprint {
     var compiled = gantryBlueprint_;
     if (compiled == null) {
-      compiled = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-        .Gantry(new machinekit.gantry.GantrySpec(200, 60, 40)),
+      compiled =
+        MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 60,
+        40)),
         0.1,
         0.4);
       gantryBlueprint_ = compiled;
@@ -202,12 +202,12 @@ class MotionKitTestSupport {
       ?fixtureRobot:Robot,
       ?fixtureMotion:MotionSystem):Int {
     var model = blueprint.model;
-    var robot:Robot = fixtureRobot == null ? new SimulatedRobot("homing-fixture",
+    var robot:Robot = fixtureRobot ?? new SimulatedRobot("homing-fixture",
       runtime,
       model.name,
       [for (link in model.links) link.name],
-      [for (joint in model.joints) joint.name]) : fixtureRobot;
-    var homing = fixtureMotion == null ? new MotionSystem(robot, blueprint) : fixtureMotion;
+      [for (joint in model.joints) joint.name]);
+    var homing = fixtureMotion ?? new MotionSystem(robot, blueprint);
     homing.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
     var tick = 1;
     harness.step(Int64.ofInt(tick));
@@ -227,9 +227,9 @@ class MotionKitTestSupport {
    */
   public function gantryReferenceTrial(queueSupport:Bool,
       eventTick:Int,
-      event:MotionSystem->Void,
+      event:(MotionSystem) -> Void,
       resumeAfterStop:Bool,
-      ?begin:MotionSystem->Void):Array<Float> {
+      ?begin:(MotionSystem) -> Void):Array<Float> {
     var blueprint = gantryBlueprint();
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
@@ -266,9 +266,9 @@ class MotionKitTestSupport {
       check(counter >= Math.min(previousReference, position) - halfStep - 1e-9
         && counter <= Math.max(previousReference, position) + halfStep + 1e-9,
         'emitted counter follows the adjacent owner references at event $eventTick, tick $tick');
-      stillTicks = positions.length > 0
+      stillTicks = (positions.length > 0
         && Math.abs(position - positions[positions.length - 1]) < 1e-12
-        && Math.abs(counter - counters[counters.length - 1]) < 1e-12 ? stillTicks + 1 : 0;
+        && Math.abs(counter - counters[counters.length - 1]) < 1e-12) ? stillTicks + 1 : 0;
       positions.push(position);
       counters.push(counter);
       previousReference = position;
@@ -294,8 +294,10 @@ class MotionKitTestSupport {
 
   public function peakSecondDifference(positions:Array<Float>):Float {
     var peak = 0.0;
-    for (index in 2...positions.length) peak = Math.max(peak,
-      Math.abs(positions[index] - 2.0 * positions[index - 1] + positions[index - 2]) / (0.01 * 0.01));
+    for (index in 2...positions.length) {
+      peak = Math.max(peak,
+        Math.abs(positions[index] - 2.0 * positions[index - 1] + positions[index - 2]) / (0.01 * 0.01));
+    }
     return peak;
   }
 
@@ -306,18 +308,18 @@ class MotionKitTestSupport {
    */
   public function rigTrial(rig:TrialRig,
       eventTick:Int,
-      event:MotionSystem->Void,
+      event:(MotionSystem) -> Void,
       resumeAfterStop:Bool,
-      begin:MotionSystem->Void):Array<Array<Float>> {
+      begin:(MotionSystem) -> Void):Array<Array<Float>> {
     return rigTrialTrace(rig, eventTick, event, resumeAfterStop, begin).counters;
   }
 
   /** Paired commanded references and emitted counters from each owner publication. */
   public function rigTrialTrace(rig:TrialRig,
       eventTick:Int,
-      event:MotionSystem->Void,
+      event:(MotionSystem) -> Void,
       resumeAfterStop:Bool,
-      begin:MotionSystem->Void):{
+      begin:(MotionSystem) -> Void):{
         references:Array<Array<Float>>,
         counters:Array<Array<Float>>
       } {
@@ -334,8 +336,14 @@ class MotionKitTestSupport {
       var snapshot = rig.robot.snapshot();
       var current = snapshot.positions.toArray(), reference = snapshot.setpointPositions.toArray();
       var still = positions.length > 0;
-      if (still) for (joint in 0...current.length) if (Math.abs(current[joint] - positions[positions.length - 1][joint])
-        >= 1e-12 || Math.abs(reference[joint] - references[references.length - 1][joint]) >= 1e-12) still = false;
+      if (still) {
+        for (joint in 0...current.length) {
+          if (Math.abs(current[joint] - positions[positions.length - 1][joint])
+            >= 1e-12 || Math.abs(reference[joint] - references[references.length - 1][joint]) >= 1e-12) {
+            still = false;
+          }
+        }
+      }
       stillTicks = still ? stillTicks + 1 : 0;
       positions.push(current);
       references.push(reference);
@@ -356,9 +364,11 @@ class MotionKitTestSupport {
 
   public function jointPeak(positions:Array<Array<Float>>, joint:Int):Float {
     var peak = 0.0;
-    for (index in 2...positions.length) peak = Math.max(peak,
-      Math.abs(positions[index][joint]
-      - 2.0 * positions[index - 1][joint] + positions[index - 2][joint]) / (0.01 * 0.01));
+    for (index in 2...positions.length) {
+      peak = Math.max(peak,
+        Math.abs(positions[index][joint]
+        - 2.0 * positions[index - 1][joint] + positions[index - 2][joint]) / (0.01 * 0.01));
+    }
     return peak;
   }
 
@@ -437,8 +447,10 @@ class MotionKitTestSupport {
 
   public function peakChordAcceleration(value:Trajectory, joint:Int):Float {
     var peak = 0.0;
-    for (index in 0...501) peak = Math.max(peak,
-      Math.abs(value.evaluate(value.durationSeconds() * index / 500.0).accelerations[joint]));
+    for (index in 0...501) {
+      peak = Math.max(peak,
+        Math.abs(value.evaluate(value.durationSeconds() * index / 500.0).accelerations[joint]));
+    }
     return peak;
   }
 
@@ -452,7 +464,7 @@ class MotionKitTestSupport {
       '$message: $actual != $expected');
   }
 
-  public function throws(action:Void->Void, message:String):Void {
+  public function throws(action:() -> Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
@@ -465,7 +477,7 @@ class WristBranchSolver implements KinematicsSolver {
   public function fork():KinematicsSolver return this;
 
   final jump:Bool;
-  public function new(?jump:Bool = true) this.jump = jump;
+  public function new(jump:Bool = true) this.jump = jump;
   public function jointCount():Int return 6;
   public function forward(q:Array<Float>):Transform3 return new Transform3(q[0]);
   public function solvePose(target:Transform3,
@@ -480,8 +492,7 @@ class WristBranchSolver implements KinematicsSolver {
     var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
     return q == null ? [] : [q];
   }
-  public function solvePath(request:motionkit.kinematics
-    .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
+  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
   public function solveDifferential(q:Array<Float>,
       twist:Twist6,
       ?redundancyRate:Array<Float>,
@@ -514,8 +525,7 @@ class PlanarSolver implements KinematicsSolver {
     var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
     return q == null ? [] : [q];
   }
-  public function solvePath(request:motionkit.kinematics
-    .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
+  public function solvePath(request:motionkit.kinematics.PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
   public function solveDifferential(q:Array<Float>,
       twist:Twist6,
       ?redundancyRate:Array<Float>,
@@ -563,7 +573,7 @@ class SessionTransitionRobot implements Robot {
       value.trajectoryActive,
       value.trajectoryTimeNs,
       value.trajectoryDurationNs,
-      tagOverride == null ? value.trajectoryTag : tagOverride,
+      tagOverride ?? value.trajectoryTag,
       value.trajectoryTagTimeNs,
       value.sessionState,
       value.activePlanId,
@@ -588,22 +598,24 @@ class SessionTransitionRobot implements Robot {
     stops++;
   }
   public function resetSafety():Void inner.resetSafety();
-  public function setChangeListener(listener:Null<RobotId->Void>):Void inner.setChangeListener(listener);
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void inner.setChangeListener(listener);
   public function close():Void inner.close();
 
   public function planCount():Int return commandCount("plan");
   public function commandCount(kind:String):Int {
     var count = 0;
-    for (command in commands) switch command {
-      case ExecutionPlan(_):
-        if (kind == "plan") count++;
-      case Resume:
-        if (kind == "resume") count++;
-      case Hold:
-        if (kind == "hold") count++;
-      case Abort:
-        if (kind == "abort") count++;
-      case _:
+    for (command in commands) {
+      switch command {
+        case ExecutionPlan(_):
+          if (kind == "plan") count++;
+        case Resume:
+          if (kind == "resume") count++;
+        case Hold:
+          if (kind == "hold") count++;
+        case Abort:
+          if (kind == "abort") count++;
+        case _:
+      }
     }
     return count;
   }
@@ -712,7 +724,7 @@ class LaggingRobot implements Robot {
   }
   public function stop(mode:StopMode):Void inner.stop(mode);
   public function resetSafety():Void inner.resetSafety();
-  public function setChangeListener(listener:Null<RobotId->Void>):Void inner.setChangeListener(listener);
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void inner.setChangeListener(listener);
   public function close():Void inner.close();
 }
 
@@ -738,18 +750,22 @@ class FaultingArmRobot extends SimulatedRobot {
 
   public function commandCount(kind:String):Int {
     var count = 0;
-    for (command in commands) if (switch command {
-      case Hold:
-        kind == "hold";
-      case Resume:
-        kind == "resume";
-      case Abort:
-        kind == "abort";
-      case ExecutionPlan(_):
-        kind == "plan";
-      case _:
-        false;
-    }) count++;
+    for (command in commands) {
+      if (switch command {
+        case Hold:
+          kind == "hold";
+        case Resume:
+          kind == "resume";
+        case Abort:
+          kind == "abort";
+        case ExecutionPlan(_):
+          kind == "plan";
+        case _:
+          false;
+      }) {
+        count++;
+      }
+    }
     return count;
   }
 
@@ -840,7 +856,7 @@ class TrialRig {
   public function new(source:robotkit.runtime.RobotRuntime,
       blueprint:robotkit.runtime.RobotRuntimeBlueprint) super(source.endpoint,
     blueprint);
-  override public function submitPlan(plan:robotkit.execution.ExecutionPlanSubmission, sequence:Int):Void {
+  override public function submitPlan(plan:ExecutionPlanSubmission, sequence:Int):Void {
     if (plan.pathClock != null && plan.pathClock.restartFromHeld) {
       restartSequences.push(sequence);
       if (queueFull > 0) {

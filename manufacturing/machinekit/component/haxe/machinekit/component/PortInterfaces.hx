@@ -1,6 +1,5 @@
 package machinekit.component;
 
-
 /** Service-port mating rules. Thread designations with -M/-F include sex;
  * designations without a suffix match exactly. */
 class PortInterfaces {
@@ -11,7 +10,9 @@ class PortInterfaces {
     }) || (switch (second) {
       case Unspecified: true;
       default: false;
-    })) return true;
+    })) {
+      return true;
+    }
     return switch [first, second] {
       case [PushIn(_), PushIn(_)]:
         (first == second);
@@ -22,7 +23,9 @@ class PortInterfaces {
           var aBase = a.removeSuffix(aMale ? "-M" : "-F");
           var bBase = b.removeSuffix(bMale ? "-M" : "-F");
           aBase == bBase && ((aMale && bFemale) || (aFemale && bMale));
-        } else (first == second);
+        } else {
+          (first == second);
+        }
       case [Plug(_, _), Plug(_, _)]:
         (first == second);
       case [Coupling(_, _), Coupling(_, _)]:

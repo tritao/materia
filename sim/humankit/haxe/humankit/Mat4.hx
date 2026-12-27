@@ -38,32 +38,34 @@ class Mat4 {
 
   public static function multiply(a:Array<Float>, b:Array<Float>):Array<Float> {
     var result:Array<Float> = [for (_ in 0...16) 0.0];
-    for (column in 0...4)
+    for (column in 0...4) {
       for (row in 0...4) {
         var sum = 0.0;
         for (k in 0...4)
           sum += a[k * 4 + row] * b[column * 4 + k];
         result[column * 4 + row] = sum;
       }
+    }
     return result;
   }
 
   /** Inverse of a rigid transform (orthonormal rotation plus translation). */
   public static function rigidInverse(m:Array<Float>):Array<Float> {
     var result = identity();
-    for (row in 0...3)
+    for (row in 0...3) {
       for (column in 0...3)
         result[column * 4 + row] = m[row * 4 + column];
+    }
     for (row in 0...3)
       result[12 + row] = -(result[row] * m[12] + result[4 + row] * m[13] + result[8 + row] * m[14]);
     return result;
   }
 
   /**
-	 * Removes scale and shear, keeping the x axis direction and translation.
-	 * Exporters often bake unit scale (such as Mixamo's 0.01) into bones, which
-	 * rigid attachments must not inherit.
-	 */
+   * Removes scale and shear, keeping the x axis direction and translation.
+   * Exporters often bake unit scale (such as Mixamo's 0.01) into bones, which
+   * rigid attachments must not inherit.
+   */
   public static function orthonormalized(m:Array<Float>):Array<Float> {
     var x = normalize([m[0], m[1], m[2]]);
     var y = [m[4], m[5], m[6]];

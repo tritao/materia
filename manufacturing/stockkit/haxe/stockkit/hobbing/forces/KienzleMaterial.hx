@@ -9,7 +9,9 @@ class KienzleMaterial {
   public final basis:String;
   public function new(name:String, kc11:Float, mc:Float, basis:String) {
     if (name == null || name == "" || basis == null || basis == "" || !Math.isFinite(kc11)
-      || kc11 <= 0 || !Math.isFinite(mc) || mc < 0 || mc >= 1) throw "invalid Kienzle material assumptions";
+      || kc11 <= 0 || !Math.isFinite(mc) || mc < 0 || mc >= 1) {
+      throw "invalid Kienzle material assumptions";
+    }
     this.name = name;
     this.kc11 = kc11;
     this.mc = mc;

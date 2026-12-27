@@ -203,12 +203,16 @@ class ComponentLockfile {
     while (cursor < blocks.length) {
       final block = blocks[cursor++];
       for (child in block.children) blocks.push(child);
-      for (label in block.labels) if (label.trim() == "")
-        return Err('Empty label in ${block.kind} block at byte ${block.start}');
-      for (field in block.fields) switch field.expression {
-        case Text(_), Decimal(_, ""):
-        default:
-          return Err('Expected literal value for "${field.name}" in ${block.kind} block at byte ${field.start}');
+      for (label in block.labels) {
+        if (label.trim() == "")
+          return Err('Empty label in ${block.kind} block at byte ${block.start}');
+      }
+      for (field in block.fields) {
+        switch field.expression {
+          case Text(_), Decimal(_, ""):
+          default:
+            return Err('Expected literal value for "${field.name}" in ${block.kind} block at byte ${field.start}');
+        }
       }
     }
 
@@ -415,7 +419,7 @@ class ComponentLockfile {
 
       // Check PinnedAsset SHA-256 integrity.
       final assetHashes = liveAssetHashes.get(u.alias);
-      if (assetHashes != null) assetHashes.sort((a, b) -> std.Comparison.compare(a, b));
+      assetHashes?.sort((a, b) -> std.Comparison.compare(a, b));
       final authoredSha = (u.sha256 != null && u.sha256.trim() != "") ? u.sha256.trim() : null;
 
       if (lockedPkg.assetSha256 != null) {
@@ -645,8 +649,8 @@ class ComponentLockfile {
   }
 
   static function rewriteComponentVersion(assemblySource:String, componentId:String,
-      versionForAlias:String->Result<String, String>, fallbackPrevVersion:String->Null<String>,
-      ?restoreShaForAlias:String->Null<String>):Result<{
+      versionForAlias:(String) -> Result<String, String>, fallbackPrevVersion:(String) -> Null<String>,
+      ?restoreShaForAlias:(String) -> Null<String>):Result<{
         source:String,
         previousVersion:String
       }, String> {
@@ -749,7 +753,7 @@ class ComponentLockfile {
     return "unknown error";
   }
 
-  static function lockBlockPaths():DocumentBlock->String {
+  static function lockBlockPaths():(DocumentBlock) -> String {
     final cache = new Map<DocumentBlock, String>();
     return block -> {
       if (block.kind == "lockfile") {

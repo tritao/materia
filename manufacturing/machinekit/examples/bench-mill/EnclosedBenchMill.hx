@@ -25,9 +25,9 @@ typedef MillBounds = {
 /** The tending mill: the bare machine on its stand, with a preset vise and convex enclosure panels. */
 class EnclosedBenchMill extends MachineAssembly {
   /** Assumed air pressure switch setpoint: three quarters of the 600 kPa regulated supply. */
-  public static inline var AIR_PRESSURE_SETPOINT_PA:Float = 450000;
+  public static inline final AIR_PRESSURE_SETPOINT_PA:Float = 450000;
   /** Assumed switch hysteresis, so supply ripple near the setpoint does not chatter. */
-  public static inline var AIR_PRESSURE_HYSTERESIS_PA:Float = 30000;
+  public static inline final AIR_PRESSURE_HYSTERESIS_PA:Float = 30000;
   public final mill:BenchMill;
   /** Whether a seated reference workpiece is part of the machine assembly. Tended stock is free. */
   public final includesWorkpiece:Bool;
@@ -115,13 +115,15 @@ class EnclosedBenchMill extends MachineAssembly {
       AssemblyFrames.translation(centreX, front - 2, footHeight + 130),
       "stand/casting");
     standIds.push("standServicePanel");
-    for (xi in [-1, 1]) for (yi in [-1, 1]) {
-      var id = 'standFoot${xi + 1}${yi + 1}';
-      fixed(id,
-        new MillPanel(100, 100, footHeight),
-        AssemblyFrames.translation(centreX + xi * (width / 2 - 100), centreY + yi * (depth / 2 - 100), 0),
-        "stand/casting");
-      standIds.push(id);
+    for (xi in [-1, 1]) {
+      for (yi in [-1, 1]) {
+        var id = 'standFoot${xi + 1}${yi + 1}';
+        fixed(id,
+          new MillPanel(100, 100, footHeight),
+          AssemblyFrames.translation(centreX + xi * (width / 2 - 100), centreY + yi * (depth / 2 - 100), 0),
+          "stand/casting");
+        standIds.push(id);
+      }
     }
     group("Chip protection and enclosure");
     panel("enclosureLeft", panelThickness, depth, top - bottom, left - panelThickness / 2, centreY, bottom);
@@ -198,19 +200,25 @@ class EnclosedBenchMill extends MachineAssembly {
     panel("cabinetBottom", 200, 200, 2, cabinetX, cabinetY, cabinetZ, false);
     panel("cabinetTop", 200, 200, 2, cabinetX, cabinetY, cabinetZ + 300, false);
     // The cabinet has its own floor-supported welded tube legs.
-    for (x in [-1, 1]) for (y in [-1, 1]) fixed('cabinetLeg${x + 1}${y + 1}',
-      new machinekit.structural.RectTubeMember(30, 30, 2, cabinetZ),
-      AssemblyFrames.translation(cabinetX + x * 80, cabinetY + y * 80, 0),
-      "cabinetBottom");
+    for (x in [-1, 1]) {
+      for (y in [-1, 1]) {
+        fixed('cabinetLeg${x + 1}${y + 1}',
+          new machinekit.structural.RectTubeMember(30, 30, 2, cabinetZ),
+          AssemblyFrames.translation(cabinetX + x * 80, cabinetY + y * 80, 0),
+          "cabinetBottom");
+      }
+    }
     fixed("cncController",
       new machinekit.control.CncController(4, 16, 16, 4),
       AssemblyFrames.translation(cabinetX, cabinetY, cabinetZ + 10),
       "chipTray");
-    for (axis in ["X", "Y", "Z"]) connectPorts('cnc-$axis-drive',
-      "cncController",
-      'axis${axis == "X" ? 1 : axis == "Y" ? 2 : 3}',
-      'mill/motor${axis}Driver',
-      "bus");
+    for (axis in ["X", "Y", "Z"]) {
+      connectPorts('cnc-$axis-drive',
+        "cncController",
+        'axis${axis == "X" ? 1 : axis == "Y" ? 2 : 3}',
+        'mill/motor${axis}Driver',
+        "bus");
+    }
     connectPorts("cnc-spindle-drive", "cncController", "axis4", "mill/spindleMotorDriver", "bus");
     addMemberConnector("chipTray",
       "doorOpening",
@@ -313,7 +321,9 @@ class EnclosedBenchMill extends MachineAssembly {
       {sensor: "stock-present", role: RobotInterfaceRole.PartPresent},
       {sensor: "robot-zone", role: RobotInterfaceRole.RobotZone},
       {sensor: "air-pressure", role: RobotInterfaceRole.AirPressureOk}
-    ]) setSensorRole(binding.sensor, binding.role);
+    ]) {
+      setSensorRole(binding.sensor, binding.role);
+    }
     var zoneFront = enclosed.y - enclosed.halfY, zoneTop = enclosed.z + enclosed.halfZ;
     // The logical switch and its field head share an ID; each head has a real cabinet input wire.
     var viseDatum = state().worldConnector("mill/vise/body", "datum");
@@ -382,7 +392,9 @@ class EnclosedBenchMill extends MachineAssembly {
     if (id == "chipTray") {
       addComponent(id, part, pose);
       poses.set(id, pose);
-    } else fixed(id, part, pose, "chipTray");
+    } else {
+      fixed(id, part, pose, "chipTray");
+    }
     if (enclosure) panelIds.push(id);
   }
   function doorPanel(id:String, w:Float, d:Float, h:Float, x:Float, y:Float, z:Float, material:String = "steel"):Void {
@@ -441,7 +453,9 @@ class EnclosedBenchMill extends MachineAssembly {
       var seat = state.worldConnector("mill/vise/body", "seat");
       trials.push('target=$targetX seat=${seat.x}/${seat.y} axes=$result');
       if (Math.abs(seat.x - head.x) < separation - 1e-6
-        || Math.abs(seat.x - opening.x) + vise.body.width / 2 + clearance > openingWidth / 2) continue;
+        || Math.abs(seat.x - opening.x) + vise.body.width / 2 + clearance > openingWidth / 2) {
+        continue;
+      }
       var distance = Math.pow(seat.x - opening.x, 2) + Math.pow(seat.y - opening.y, 2);
       if (distance < bestDistance) {
         best = result;
@@ -449,8 +463,9 @@ class EnclosedBenchMill extends MachineAssembly {
       }
     }
     if (best
-      == null)
+      == null) {
       throw 'The table cannot load the vise beside the head through the doorway: zero=${zero.x}/${zero.y}, head=${head.x}, separation=$separation, opening=${opening.x}/$openingWidth; ${trials.join("; ")}';
+    }
     return best;
   }
 
@@ -472,23 +487,31 @@ class EnclosedBenchMill extends MachineAssembly {
       high: [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY]
     };
     for (x in [mill.specs[0].lower,
-      mill.specs[0].upper]) for (y in [mill.specs[1].lower, mill.specs[1].upper]) for (z in [
-        mill.specs[2].lower,
-        mill.specs[2].upper
-      ]) {
-      state.setJoint("x", x);
-      state.setJoint("y", y);
-      state.setJoint("z", z);
-      for (part in parts) {
-        var pose = state.worldPose(part.id);
-        for (px in [part.low[0], part.high[0]]) for (py in [part.low[1], part.high[1]]) for (pz in [
-          part.low[2],
-          part.high[2]
+      mill.specs[0].upper]) {
+      for (y in [mill.specs[1].lower, mill.specs[1].upper]) {
+        for (z in [
+          mill.specs[2].lower,
+          mill.specs[2].upper
         ]) {
-          var p = AssemblyFrames.transformPoint(pose, px, py, pz), values = [p.x, p.y, p.z];
-          for (axis in 0...3) {
-            result.low[axis] = Math.min(result.low[axis], values[axis]);
-            result.high[axis] = Math.max(result.high[axis], values[axis]);
+          state.setJoint("x", x);
+          state.setJoint("y", y);
+          state.setJoint("z", z);
+          for (part in parts) {
+            var pose = state.worldPose(part.id);
+            for (px in [part.low[0], part.high[0]]) {
+              for (py in [part.low[1], part.high[1]]) {
+                for (pz in [
+                  part.low[2],
+                  part.high[2]
+                ]) {
+                  var p = AssemblyFrames.transformPoint(pose, px, py, pz), values = [p.x, p.y, p.z];
+                  for (axis in 0...3) {
+                    result.low[axis] = Math.min(result.low[axis], values[axis]);
+                    result.high[axis] = Math.max(result.high[axis], values[axis]);
+                  }
+                }
+              }
+            }
           }
         }
       }

@@ -43,9 +43,11 @@ class FairinoDualToolAdapter extends MachineComponent {
     addConnector("robot",
       Mount,
       AssemblyFrames.alongY(0, expert ? -110 : -24, expert ? 34 : 10, 0, expert ? 0 : -1, expert ? 1 : 0));
-    for (i in 1...3) addConnector('tool$i',
-      Mount,
-      AssemblyFrames.alongY(i == 1 ? -12 : 12, expert ? 140 : 26, 10, 0, 1, 0));
+    for (i in 1...3) {
+      addConnector('tool$i',
+        Mount,
+        AssemblyFrames.alongY(i == 1 ? -12 : 12, expert ? 140 : 26, 10, 0, 1, 0));
+    }
     if (expert) addConnector("externalPower", Mount, AssemblyFrames.alongY(24, 180, 10, 0, 1, 0));
     // Unqualified keys deliberately cannot silently mate with an OEM-qualified port.
     addPort({

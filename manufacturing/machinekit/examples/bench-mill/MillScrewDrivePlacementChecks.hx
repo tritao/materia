@@ -86,7 +86,7 @@ class MillScrewDrivePlacementChecks {
         return builder;
       }
       var bare = AssemblyIntegrity.check(on(new SeatSlab(kind + "-bare")), {flangeCutouts: true});
-      if ([for (item in bare.errors()) item.code].indexOf("integrity.mount.cutout") < 0)
+      if (![for (item in bare.errors()) item.code].contains("integrity.mount.cutout"))
         throw '$kind on a bare slab must lack its seat holes, found: ' + [for (item in bare.errors()) item.code];
       var cut = AssemblyIntegrity.check(on(new SeatSlab(kind + "-cut", {
         face: face,
@@ -144,11 +144,16 @@ class MillScrewDrivePlacementChecks {
       y.yDriveScrew.totalLength);
     var tapped = holes.filter(h -> h.kind == "tapped"), dowels = holes.filter(h -> h.kind == "dowel");
     if (tapped.length != yDrive.fixed.spec.baseHoles.length + 2
-      || dowels.length != 4) throw 'Y seat holes: ${tapped.length} tapped, ${dowels.length} dowels';
+      || dowels.length != 4) {
+      throw 'Y seat holes: ${tapped.length} tapped, ${dowels.length} dowels';
+    }
     // Every tapped hole lies on the seat plane, a shaft height below the axis.
-    for (hole in tapped) if (Math.abs(hole.position.z - (y.yScrewZ - yDrive.fixed.spec.shaftHeight)) > 1e-6
-      && Math.abs(hole.position.z - (y.yScrewZ - yDrive.floating.spec.shaftHeight)) > 1e-6)
-      throw "Y seat hole off the seat plane: " + hole.position.z;
+    for (hole in tapped) {
+      if (Math.abs(hole.position.z - (y.yScrewZ - yDrive.fixed.spec.shaftHeight)) > 1e-6
+        && Math.abs(hole.position.z - (y.yScrewZ - yDrive.floating.spec.shaftHeight)) > 1e-6) {
+        throw "Y seat hole off the seat plane: " + hole.position.z;
+      }
+    }
     seats(yDrive);
     println("screw drive placement matches the mill's Y and Z drives");
   }

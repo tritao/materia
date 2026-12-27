@@ -24,17 +24,21 @@ class MillFixtureAdapter extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var w = pneumatic ? 200 : 180, up = Vector.Z(), hole = 0;
     var tools:Array<cadkit.parametric.Feature> = [], labels:Array<String> = [];
-    for (x in pneumatic ? [-85, 85] : [-70, 70]) for (y in [-80, 80]) {
-      tools.push(b.cylinderAlong(new Vector(x, y, 0), up, 3.3, -1, height + 1));
-      labels.push('bolt ${++hole}');
+    for (x in pneumatic ? [-85, 85] : [-70, 70]) {
+      for (y in [-80, 80]) {
+        tools.push(b.cylinderAlong(new Vector(x, y, 0), up, 3.3, -1, height + 1));
+        labels.push('bolt ${++hole}');
+      }
     }
     // M10 tapped holes 16 deep from the top, marked with their thread.
     var bolt = SocketHeadCapScrew.metric("M10", 25), tap = 0;
-    for (x in pneumatic ? [-64, 64] : [-41, 41]) for (y in pneumatic ? [-64, 64] : [-41, 41]) {
-      tools.push(b.thread(b.cylinderAlong(new Vector(x, y, 0), up, bolt.spec.tapDrill / 2, height - 16, height + 0.1),
-        "cyl.side", bolt.thread.mating(),
-        AxisMaximum, 16, 0.1));
-      labels.push('tap ${++tap}');
+    for (x in pneumatic ? [-64, 64] : [-41, 41]) {
+      for (y in pneumatic ? [-64, 64] : [-41, 41]) {
+        tools.push(b.thread(b.cylinderAlong(new Vector(x, y, 0), up, bolt.spec.tapDrill / 2, height - 16, height + 0.1),
+          "cyl.side", bolt.thread.mating(),
+          AxisMaximum, 16, 0.1));
+        labels.push('tap ${++tap}');
+      }
     }
     return b.label(b.cutAll(b.label(b.boxBetween(-w / 2, w / 2, -95, 95, 0, height), "Plate"), tools, labels),
       "Bolts and taps");

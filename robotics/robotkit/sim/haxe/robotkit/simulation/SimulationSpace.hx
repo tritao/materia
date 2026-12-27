@@ -16,15 +16,15 @@ import robotkit.runtime.RobotRuntimeBlueprint;
  */
 class SimulationSpace implements std.Disposable {
   /** The deterministic, dependency-free test backend. */
-  public static inline var DETERMINISTIC:Int = 0;
+  public static inline final DETERMINISTIC:Int = 0;
   /** The MuJoCo backend; must be built in. */
-  public static inline var MUJOCO:Int = 1;
+  public static inline final MUJOCO:Int = 1;
 
   public final session:SimSession;
   /** Backend selected when this space was created; sensor contracts use it to reject unsupported observations. */
   public final backend:Int;
   final scene:Scene;
-  final releaseWorld:Void->Void;
+  final releaseWorld:() -> Void;
   final configureWorld:(Int, Int) -> Void;
   var requiredSubsteps:Int;
   var integrator:Int;
@@ -33,7 +33,7 @@ class SimulationSpace implements std.Disposable {
 
   function new(scene:Scene,
       session:SimSession,
-      releaseWorld:Void->Void,
+      releaseWorld:() -> Void,
       configureWorld:(Int, Int) -> Void,
       timestep:Float,
       substeps:Int,
@@ -50,30 +50,30 @@ class SimulationSpace implements std.Disposable {
   }
 
   /**
-	 * Creates a space on the deterministic test backend or on MuJoCo. Physics
-	 * advances `physicsSubsteps` times per tick; `solver` picks the integrator,
-	 * friction cone, solver iteration limits and fidelity (unset keeps backend defaults).
-	 */
+   * Creates a space on the deterministic test backend or on MuJoCo. Physics
+   * advances `physicsSubsteps` times per tick; `solver` picks the integrator,
+   * friction cone, solver iteration limits and fidelity (unset keeps backend defaults).
+   */
   public static function create(backend:Int,
       timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
     if (backend != MUJOCO && backend != DETERMINISTIC) throw "Unknown simulation backend";
-    var noslip = solver == null ? null : solver.noslipIterations;
+    var noslip = solver?.noslipIterations;
     if (backend == MUJOCO && noslip == null) noslip = STATIC_FRICTION_ITERATIONS;
     var options:SimWorldOptions = {
       timestep: timestep,
       physicsSubsteps: physicsSubsteps,
-      fidelity: solver == null ? null : solver.fidelity,
-      integrator: solver == null ? null : solver.integrator,
-      frictionCone: solver == null ? null : solver.frictionCone,
-      solverIterations: solver == null ? null : solver.solverIterations,
-      lineSearchIterations: solver == null ? null : solver.lineSearchIterations,
-      frictionImpedanceRatio: solver == null ? null : solver.frictionImpedanceRatio,
+      fidelity: solver?.fidelity,
+      integrator: solver?.integrator,
+      frictionCone: solver?.frictionCone,
+      solverIterations: solver?.solverIterations,
+      lineSearchIterations: solver?.lineSearchIterations,
+      frictionImpedanceRatio: solver?.frictionImpedanceRatio,
       noslipIterations: noslip,
-      solverTolerance: solver == null ? null : solver.solverTolerance,
-      arenaMemoryBytes: solver == null ? null : solver.arenaMemoryBytes
+      solverTolerance: solver?.solverTolerance,
+      arenaMemoryBytes: solver?.arenaMemoryBytes
     };
     var scene = Scene.create();
-    var integrator = options.integrator == null ? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT : options.integrator;
+    var integrator = options.integrator ?? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT;
     try {
       if (backend == MUJOCO) {
         var world = MujocoSimWorld.create(scene, options);
@@ -131,7 +131,7 @@ class SimulationSpace implements std.Disposable {
    * blank swung up to 61 mrad about the jaw axis during transport and was seated 124 mrad off. With 100,
    * MuJoCo's own default solver budget, it holds and seats within 0.25 mrad.
    */
-  public static inline var STATIC_FRICTION_ITERATIONS:Int = 100;
+  public static inline final STATIC_FRICTION_ITERATIONS:Int = 100;
 
   /** Steps the world at least this finely (a spring integrated explicitly, a stiff cushion), and implicitly. */
   public function requireInterval(interval:Float):Void {
@@ -156,11 +156,15 @@ class SimulationSpace implements std.Disposable {
 
   function requireConstraintInterval(timeConstant:Float):Void {
     if (!Math.isFinite(timeConstant)
-      || timeConstant < 0) throw "Simulation constraint time constant must be finite and non-negative";
+      || timeConstant < 0) {
+      throw "Simulation constraint time constant must be finite and non-negative";
+    }
     if (timeConstant == 0 || !session.modelLayers.dynamics) return;
     var requested = 2.0 * timestep / timeConstant;
     if (!Math.isFinite(requested) || requested
-      > 2147483647.0) throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";
+      > 2147483647.0) {
+      throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";
+    }
     var substeps = Math.ceil(requested);
     if (substeps <= requiredSubsteps) return;
     requiredSubsteps = substeps;

@@ -72,7 +72,7 @@ class SheetDefinitionCodec {
   };
 
   static function outline(value:WallOutline):SheetOutlineDefinition return {
-    loops: [for (loop in value.loops())[for (edge in loop) segment(edge)]],
+    loops: [for (loop in value.loops()) [for (edge in loop) segment(edge)]],
     identities: value.identities(),
     origins: value.origins()
   };
@@ -80,7 +80,7 @@ class SheetDefinitionCodec {
   static function restoreOutline(value:SheetOutlineDefinition):WallOutline {
     if (value.loops.length == 0)
       throw new SheetDiagnosis("sheet.invalid-outline", "A saved wall region needs an outer loop");
-    var loops = [for (loop in value.loops)[for (edge in loop) restoreSegment(edge)]];
+    var loops = [for (loop in value.loops) [for (edge in loop) restoreSegment(edge)]];
     return new WallOutline(loops[0], loops.slice(1), value.identities, value.origins);
   }
 
@@ -91,9 +91,10 @@ class SheetDefinitionCodec {
     return new BendAttachment(value.identity, restoreSegment(value.span));
 
   static function location(frame:AssemblyFrame):Location {
-    for (value in [frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw])
+    for (value in [frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw]) {
       if (!Math.isFinite(value))
         throw new SheetDiagnosis("sheet.invalid-placement", "Saved sheet placement must be finite");
+    }
     var norm = frame.qx * frame.qx + frame.qy * frame.qy + frame.qz * frame.qz + frame.qw * frame.qw;
     if (Math.abs(norm - 1) > 1e-8)
       throw new SheetDiagnosis("sheet.invalid-placement", "Saved sheet rotation must be a unit quaternion");

@@ -4,7 +4,7 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Plane as Plane;
 
 /** Planar faces with a workplane, including disconnected regions and holes. */
 class Sketch extends Model {
@@ -23,7 +23,9 @@ class Sketch extends Model {
         if (face.surfaceKind() != CadKit.SurfaceKind.Plane
           || Math.abs(Math.abs(Vector.fromNative(face.faceNormal()).dot(plane.normal)) - 1) > 1e-10
           || Math.abs(Vector.fromNative(face.center()).subtract(plane.origin).dot(plane.normal))
-          > 1e-7) throw "sketch faces must lie on its workplane";
+          > 1e-7) {
+          throw "sketch faces must lie on its workplane";
+        }
       }
     } catch (error:Exception) {
       close();
@@ -100,7 +102,7 @@ class Sketch extends Model {
     Model.positive(height);
     Model.positive(radius);
     if (radius * 2 >= Math.min(width, height)) throw "rounded rectangle radius must be below half its smaller side";
-    var resolvedPlane = plane == null ? Plane.XY() : plane;
+    var resolvedPlane = plane ?? Plane.XY();
     var hx = width / 2;
     var hy = height / 2;
     var k = radius * (1 - Math.sqrt(0.5));
@@ -173,7 +175,7 @@ class Sketch extends Model {
       for (edge in edges) edge.close();
       return result;
     } catch (error:Exception) {
-      if (wire != null) wire.close();
+      wire?.close();
       for (edge in edges) edge.close();
       throw error;
     }
@@ -193,7 +195,9 @@ class Sketch extends Model {
   public function combine(other:Sketch, mode:Mode = Add):Sketch {
     if (Math.abs(Math.abs(plane.normal.dot(other.plane.normal)) - 1) > 1e-10
       || Math.abs(other.plane.origin.subtract(plane.origin).dot(plane.normal))
-      > 1e-7) throw "sketches must be coplanar";
+      > 1e-7) {
+      throw "sketches must be coplanar";
+    }
     var op = switch (mode) {
       case Add:
         shape.fuseOperation(other.shape);

@@ -23,7 +23,9 @@ final fixture = Embed.text("../../../../../manufacturing/machinekit/examples/lin
     fixture.replace('cache = true', 'cache = dangerous()'),
     fixture.replace('cache = true', 'extra = true'),
     fixture.replace('project "Screw linear module v2"', 'project')
-  ]) Expect.that(ProjectReader.parseGenerator(source).isErr());
+  ]) {
+    Expect.that(ProjectReader.parseGenerator(source).isErr());
+  }
 }
 
 @:test function noImplicitCacheOrVariants():Void {

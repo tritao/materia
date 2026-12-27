@@ -23,8 +23,8 @@ class BackplateSceneTests {
       if (job == null) throw "Prepared backplate lost a named screw job";
       check(!seen.exists(job.screw), "Fastener jobs must retain unique actual part identities");
       seen.set(job.screw, true);
-      check(flat.occurrences.filter(o -> o.id == job.screw || o.id == job.presenter || o.id == job.frame
-        || o.id == job.clamped).length == 4,
+      check(flat.occurrences.count(o -> o.id == job.screw || o.id == job.presenter || o.id == job.frame
+        || o.id == job.clamped) == 4,
         "Every fastening must reference actual screw, presenter, support and clamped module CAD");
     }
     for (id in layout.product.modules) {
@@ -33,7 +33,7 @@ class BackplateSceneTests {
       check(Math.abs(actual.x - expected.x) + Math.abs(actual.y - expected.y) + Math.abs(actual.z - expected.z) < 1e-8,
         "Only the declared controller boundary may start seated; remaining modules must stay in their kit");
       if (id != "controller") {
-        check(flat.joints.filter(j -> j.child == "work/" + id).length == 0,
+        check(!flat.joints.any(j -> j.child == "work/" + id),
           "Kitted modules must have independent roots rather than final design mates");
         var seat = state.worldConnector('kit/$id/seat-r0-c0-x-1-y-1', "seat-" + id);
         check(Math.abs(actual.x - seat.x) + Math.abs(actual.y - seat.y)

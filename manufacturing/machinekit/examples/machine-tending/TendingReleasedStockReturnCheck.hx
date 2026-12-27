@@ -62,7 +62,7 @@ class TendingReleasedStockReturnCheck {
     for (i in 0...kinematic.dofCount()) {
       var joint = identity.jointIndex(model.joints[kinematic.dofJoint[i]].id);
       var measured = sim.jointSample(0, joint).get_position();
-      if (armDofs.indexOf(i) < 0) {
+      if (!armDofs.contains(i)) {
         var projected = Math.max(kinematic.dofLower[i], Math.min(kinematic.dofUpper[i], measured));
         if (Math.abs(projected - measured) > 0.00001) throw "Process pose is outside its collision model";
         measured = projected;
@@ -99,10 +99,12 @@ class TendingReleasedStockReturnCheck {
         predicted = AssemblyFrames.compose(frame(snapshot.bodyPose(flange)), offset);
       }
       var radius = 0.0;
-      for (i in 0...(vertices.length / 3).toInt()) radius = Math.max(radius,
-        Math.sqrt(vertices[i
-        * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
-        * vertices[i * 3 + 2]));
+      for (i in 0...(vertices.length / 3).toInt()) {
+        radius = Math.max(radius,
+          Math.sqrt(vertices[i
+          * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
+          * vertices[i * 3 + 2]));
+      }
       var dx = predicted.x - actual.x, dy = predicted.y - actual.y, dz = predicted.z - actual.z;
       var dot = Math.abs(predicted.qx
         * actual.qx + predicted.qy * actual.qy + predicted.qz * actual.qz + predicted.qw * actual.qw);
@@ -134,10 +136,14 @@ class TendingReleasedStockReturnCheck {
     // This additional query checks every robot/tool/payload shape against the
     // newly observed released stock, including its unconstrained staging yaw.
     var moving = bodies.all();
-    for (i in 0...moving.length) for (j in i + 1...moving.length) description.setBodyRule(moving[i],
-      moving[j],
-      Allow,
-      Allowed);
+    for (i in 0...moving.length) {
+      for (j in i + 1...moving.length) {
+        description.setBodyRule(moving[i],
+          moving[j],
+          Allow,
+          Allowed);
+      }
+    }
     description.addFixed("observed released stock",
       released,
       Convex(stock.shape.convexVertices().copy()),
@@ -162,7 +168,9 @@ class TendingReleasedStockReturnCheck {
     for (edge in edges) {
       var a = full(edge.from), b = full(edge.to);
       if (!space.edgesClear(a.concat(b),
-        1)[0]) throw "Measured released-stock return edge is blocked or unproven: " + checked;
+        1)[0]) {
+        throw "Measured released-stock return edge is blocked or unproven: " + checked;
+      }
       checked++;
     }
     var result = {
@@ -191,7 +199,9 @@ class TendingReleasedStockReturnCheck {
     function centre(points:ReadonlyArray<Float>):Array<Float> {
       var result = [0.0, 0, 0], count = (points.length / 3).toInt();
       if (count < 4) throw "Return query control needs a solid convex hull";
-      for (i in 0...count) for (j in 0...3) result[j] += points[i * 3 + j] / count;
+      for (i in 0...count) {
+        for (j in 0...3) result[j] += points[i * 3 + j] / count;
+      }
       return result;
     }
     var piece = selected[0],
@@ -205,7 +215,7 @@ class TendingReleasedStockReturnCheck {
     var rejected = false;
     try check(scene, sim, stock, [], edges, synthetic) catch (error:Exception) {
       var message = '$error';
-      if (message.indexOf("blocked or unproven") < 0 && message.indexOf("overlap exemptions") < 0) throw error;
+      if (!message.contains("blocked or unproven") && !message.contains("overlap exemptions")) throw error;
       rejected = true;
     }
     if (!rejected) throw "Released-stock return query accepted an overlapping tool hull";

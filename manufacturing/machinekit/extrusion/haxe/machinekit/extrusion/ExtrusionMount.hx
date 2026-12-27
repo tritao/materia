@@ -59,15 +59,17 @@ class ExtrusionMount {
   public static function placement(member:ExtrusionMember,
       accessory:ExtrusionAccessory,
       spec:ExtrusionSlotMate):AssemblyFrame {
-    if (spec.end == null)
+    if (spec.end == null) {
       return AssemblyFrames.compose(frame(member, accessory, spec.face, spec.slot, spec.distance),
         AssemblyFrames.inverse(accessory.connector("mount").frame));
+    }
     if (spec.end != 0 && spec.end != 1) throw "Choose the start or finish end";
     if (accessory.kind != "cap") throw "Choose an end cap";
     var cap = new ExtrusionProfile(accessory.profile);
     if (cap.series.id != member.section.series.id || cap.width != member.section.width
-      || cap.height != member.section.height)
+      || cap.height != member.section.height) {
       throw "Choose the cap matching this profile section and series";
+    }
     if ((accessory is SupplierHardware) && member.section.spec.openFaces != 15)
       throw "Supplier cap locating tabs require an open-face profile";
     if (member.length < accessory.endPenetration()) throw "The profile is too short for the cap pegs";
@@ -122,9 +124,9 @@ class ExtrusionMount {
 
   public static function decode(text:String):ExtrusionSlotMate {
     var value = JsonText.parse(text, "extrusion slot mate").asObject();
-    var parent = value == null ? null : value.string("parent");
-    var face = value == null ? null : value.int("face");
-    var slot = value == null ? null : value.int("slot");
+    var parent = value?.string("parent");
+    var face = value?.int("face");
+    var slot = value?.int("slot");
     if (value == null || value.int("version") != 1 || parent == null || face == null || slot == null)
       throw "Invalid extrusion slot mate";
     var distance = value.number("distance");
@@ -146,6 +148,8 @@ class ExtrusionMount {
   static function validate(spec:ExtrusionSlotMate):Void {
     if (spec.end != null && spec.end != 0 && spec.end != 1) throw "Invalid profile end";
     if (spec.parent == null || spec.parent.trim() == "" || spec.face < 0 || spec.face > 3 || spec.slot < 0
-      || !Math.isFinite(spec.distance) || spec.distance < 0) throw "Invalid extrusion slot mate";
+      || !Math.isFinite(spec.distance) || spec.distance < 0) {
+      throw "Invalid extrusion slot mate";
+    }
   }
 }

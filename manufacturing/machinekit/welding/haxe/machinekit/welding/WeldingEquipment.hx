@@ -29,9 +29,9 @@ typedef WeldingEquipmentData = {
  */
 class WeldingEquipment {
   /**
-	 * The equipment of `assembly`, which has exactly one power source whose work lead reaches a work
-	 * clamp, and a wire feeder. `weldments` are the welded workpieces in the assembly's own ids.
-	 */
+   * The equipment of `assembly`, which has exactly one power source whose work lead reaches a work
+   * clamp, and a wire feeder. `weldments` are the welded workpieces in the assembly's own ids.
+   */
   public static function of(assembly:MachineAssembly, weldments:Array<Weldment>):WeldingEquipmentData {
     var supply:Null<String> = null, maxCurrent = 0.0, efficiency = 1.0;
     var feeder:Null<String> = null, wire = 0.0, wireSpeed = 0.0, deposited = 1.0;
@@ -66,9 +66,14 @@ class WeldingEquipment {
       if (chain[chain.length - 1] != returnEnd) continue;
       found = true;
       for (partner in assembly.matedMembers(clamp.id)) {
-        if (grounded.indexOf(partner) < 0) grounded.push(partner);
-        for (weldment in weldments) if (weldment.members.indexOf(partner)
-          >= 0) for (welded in weldment.members) if (grounded.indexOf(welded) < 0) grounded.push(welded);
+        if (!grounded.contains(partner)) grounded.push(partner);
+        for (weldment in weldments) {
+          if (weldment.members.contains(partner)) {
+            for (welded in weldment.members) {
+              if (!grounded.contains(welded)) grounded.push(welded);
+            }
+          }
+        }
       }
     }
     if (!found) throw 'The power source "$supply" has its work lead connected to no work clamp';

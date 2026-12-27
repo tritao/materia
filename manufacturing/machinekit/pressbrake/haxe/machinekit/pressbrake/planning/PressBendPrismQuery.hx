@@ -30,8 +30,10 @@ class PressBendPrismQuery {
       placement:Location,
       obstacle:ConvexPrism,
       ?sections:Array<WallOutline>):Null<Bool> {
-    if (record.id != zone.id) throw new SheetDiagnosis("press.bend-query",
-      "Bend record and evaluated zone must have the same identity");
+    if (record.id != zone.id) {
+      throw new SheetDiagnosis("press.bend-query",
+        "Bend record and evaluated zone must have the same identity");
+    }
     if (record.hasCuts()) return null;
     // Put the bend axis on X. Its material cap is constant along that axis, so projecting
     // the obstacle after clipping to the finite extrusion preserves existence of overlap.
@@ -39,11 +41,15 @@ class PressBendPrismQuery {
     var mapped = obstacle.placed(canonical.compose(placement.inverse()));
     var obstacleSection = PressPrismSection.of(mapped, 0, zone.width);
     if (obstacleSection == null) return false;
-    var material = sections != null ? sections : PressBendSection.of(record, zone, canonical, 0, zone.width);
-    if (material == null) throw new SheetDiagnosis("press.bend-query",
-      "Canonical bend axis did not align with the extrusion",
-      ["bend:" + record.id]);
-    for (section in material) if (this.sections.overlap(section, obstacleSection)) return true;
+    var material = sections ?? PressBendSection.of(record, zone, canonical, 0, zone.width);
+    if (material == null) {
+      throw new SheetDiagnosis("press.bend-query",
+        "Canonical bend axis did not align with the extrusion",
+        ["bend:" + record.id]);
+    }
+    for (section in material) {
+      if (this.sections.overlap(section, obstacleSection)) return true;
+    }
     return false;
   }
 }

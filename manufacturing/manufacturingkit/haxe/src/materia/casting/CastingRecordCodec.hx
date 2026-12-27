@@ -92,7 +92,9 @@ class CastingRecordCodec {
   /** Require exact field names on a `JsonObject`. */
   public static function jsonFields(obj:JsonObject, names:Array<String>):Void {
     if (obj.length != names.length) throw "Unexpected casting record fields";
-    for (name in names) if (!obj.has(name)) throw "Missing casting field: " + name;
+    for (name in names) {
+      if (!obj.has(name)) throw "Missing casting field: " + name;
+    }
   }
 
   /** Require a sorted bounded list of unique casting identifier strings. */
@@ -104,7 +106,7 @@ class CastingRecordCodec {
       var id = value.asText();
       if (id == null) throw "Invalid casting reference: " + name;
       CastingFeatureCodec.identifier(id);
-      if (values.indexOf(id) >= 0) throw "Duplicate casting reference: " + name;
+      if (values.contains(id)) throw "Duplicate casting reference: " + name;
       values.push(id);
     }
     std.Comparison.sort(values);
@@ -119,7 +121,9 @@ class CastingRecordCodec {
       if (entry.name == name) {
         fields.push(new JsonField(name, value));
         replaced = true;
-      } else fields.push(entry);
+      } else {
+        fields.push(entry);
+      }
     }
     if (!replaced) fields.push(new JsonField(name, value));
     return JsonValue.Object(JsonObject.of(fields));
@@ -134,7 +138,9 @@ class CastingRecordCodec {
     if (raw == null) throw "Expected casting frame object";
     var obj = requireObject(raw, "casting frame");
     if (obj.length != 7) throw "Unexpected casting record fields";
-    for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) if (!obj.has(name)) throw "Missing casting field: " + name;
+    for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) {
+      if (!obj.has(name)) throw "Missing casting field: " + name;
+    }
     var f:AssemblyFrame = new AssemblyFrame(jsonNumber(obj, "x"), jsonNumber(obj, "y"), jsonNumber(obj, "z"),
       jsonNumber(obj, "qx"), jsonNumber(obj, "qy"), jsonNumber(obj, "qz"), jsonNumber(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
@@ -194,13 +200,13 @@ class CastingRecordCodec {
 
   public static function field(raw:Null<Any>, name:String):Null<JsonValue> {
     var obj = asObject(raw);
-    var v = obj == null ? null : obj.field(name);
+    var v = obj?.field(name);
     return v == null || v == JsonValue.Null ? null : v;
   }
 
   public static function rawField(raw:Null<Any>, name:String):Null<JsonValue> {
     var obj = asObject(raw);
-    return obj == null ? null : obj.field(name);
+    return obj?.field(name);
   }
 
   public static function withField(raw:Null<Any>, name:String, value:Null<Any>):JsonValue {
@@ -213,7 +219,9 @@ class CastingRecordCodec {
       if (entry.name == name) {
         fields.push(new JsonField(name, encoded));
         replaced = true;
-      } else fields.push(entry);
+      } else {
+        fields.push(entry);
+      }
     }
     if (!replaced) fields.push(new JsonField(name, encoded));
     return JsonValue.Object(JsonObject.of(fields));
@@ -236,7 +244,7 @@ class CastingRecordCodec {
 
   public static function number(raw:Null<Any>, name:String):Float {
     var obj = asObject(raw);
-    var n = obj == null ? null : obj.number(name);
+    var n = obj?.number(name);
     if (n == null) throw "Invalid casting number: " + name;
     if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
     return n;
@@ -247,19 +255,19 @@ class CastingRecordCodec {
 
   public static function optionalBool(raw:Null<Any>, name:String):Null<Bool> {
     var obj = asObject(raw);
-    return obj == null ? null : obj.bool(name);
+    return obj?.bool(name);
   }
 
   public static function string(raw:Null<Any>, name:String):String {
     var obj = asObject(raw);
-    var s = obj == null ? null : obj.string(name);
+    var s = obj?.string(name);
     if (s == null) throw "Invalid casting text: " + name;
     return s;
   }
 
   public static function array(raw:Null<Any>, name:String):Array<Any> {
     var obj = asObject(raw);
-    var list = obj == null ? null : obj.array(name);
+    var list = obj?.array(name);
     if (list == null) throw "Invalid casting array: " + name;
     return [for (item in list)(item:Any)];
   }

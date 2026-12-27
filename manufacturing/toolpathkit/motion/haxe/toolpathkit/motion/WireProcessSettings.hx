@@ -13,8 +13,9 @@ class WireProcessSettings {
   public function new(wireDiameter:Float, maxKerf:Float, settlingSeconds:Float, maxDepth:Int = 24,
       maxCells:Int = 100000) {
     if (!Math.isFinite(wireDiameter) || wireDiameter <= 0 || !Math.isFinite(maxKerf) || maxKerf < wireDiameter
-      || !Math.isFinite(settlingSeconds) || settlingSeconds < 0 || maxDepth < 0 || maxDepth > 40 || maxCells < 1)
+      || !Math.isFinite(settlingSeconds) || settlingSeconds < 0 || maxDepth < 0 || maxDepth > 40 || maxCells < 1) {
       throw "Wire process needs a physical diameter, bounding kerf, output settling time and bounded budgets";
+    }
     this.wireDiameter = wireDiameter;
     this.maxKerf = maxKerf;
     this.settlingSeconds = settlingSeconds;

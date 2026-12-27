@@ -36,17 +36,23 @@ class BendToolSupportChecks {
     range(positive, tilted, 0, 0, c * (5 * (Math.sqrt(2) - 1) + 2));
     for (angle in [0.0, 1e-8, -1e-8, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI]) {
       var stock = zone(angle);
-      for (placement in [identity, tilted, Location.translation(new Vector(7, -3, 11)).compose(tilted)]) for (axis in [
-        Vector.X(),
-        Vector.Y(),
-        Vector.Z(),
-        new Vector(1, 2, 3).normalized()
-      ]) {
-        var bound = PressBendToolBounds.projectionAlong(stock, placement, axis);
-        for (i in 0...201) for (along in [0.0, 10.0]) for (depth in [0.0, 1.0, 2.0]) {
-          var value = placement.plane.toWorld(stock.point(i / 200, along, depth)).dot(axis);
-          check(value >= bound[0] - 1e-8 && value <= bound[1] + 1e-8,
-            "Exact support contains independent interior and boundary samples");
+      for (placement in [identity, tilted, Location.translation(new Vector(7, -3, 11)).compose(tilted)]) {
+        for (axis in [
+          Vector.X(),
+          Vector.Y(),
+          Vector.Z(),
+          new Vector(1, 2, 3).normalized()
+        ]) {
+          var bound = PressBendToolBounds.projectionAlong(stock, placement, axis);
+          for (i in 0...201) {
+            for (along in [0.0, 10.0]) {
+              for (depth in [0.0, 1.0, 2.0]) {
+                var value = placement.plane.toWorld(stock.point(i / 200, along, depth)).dot(axis);
+                check(value >= bound[0] - 1e-8 && value <= bound[1] + 1e-8,
+                  "Exact support contains independent interior and boundary samples");
+              }
+            }
+          }
         }
       }
     }
@@ -66,11 +72,15 @@ class BendToolSupportChecks {
       "Rounded tool penetration retains material ownership");
     // These points lie strictly inside the strip. Each small tool contains its witness;
     // the certificate must refuse clearance across both signs and oblique placements.
-    for (stock in [positive, negative]) for (placement in [identity, tilted]) for (i in 1...10) {
-      var point = placement.plane.toWorld(stock.point(i / 10, 5, 1));
-      var obstacle = tool(rect(point.y - 0.1, point.z - 0.1, 0.2, 0.2), point.x - 0.1, point.x + 0.1);
-      check(!PressBendToolSeparation.clear(stock, placement, obstacle),
-        "Interior witness forbids a false separation certificate");
+    for (stock in [positive, negative]) {
+      for (placement in [identity, tilted]) {
+        for (i in 1...10) {
+          var point = placement.plane.toWorld(stock.point(i / 10, 5, 1));
+          var obstacle = tool(rect(point.y - 0.1, point.z - 0.1, 0.2, 0.2), point.x - 0.1, point.x + 0.1);
+          check(!PressBendToolSeparation.clear(stock, placement, obstacle),
+            "Interior witness forbids a false separation certificate");
+        }
+      }
     }
     trace("Bend tool support checks passed: " + checks);
   }
@@ -89,9 +99,9 @@ class BendToolSupportChecks {
       700);
     var plainGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600, [plain]), true, 30);
     var hornGeometry = PressGeometryChecksFixture.reference(new ToolLayout(1600, [relieved]), true, 30);
-    check(BendCandidates.centers(sheet, sheet.bends()[0], plain, plainGeometry, true, false).indexOf(-25) < 0,
+    check(!BendCandidates.centers(sheet, sheet.bends()[0], plain, plainGeometry, true, false).contains(-25),
       "Unrelieved fixture has no event or midpoint at the horn transition alignment");
-    check(BendCandidates.centers(sheet, sheet.bends()[0], relieved, hornGeometry, true, false).indexOf(-25) >= 0,
+    check(BendCandidates.centers(sheet, sheet.bends()[0], relieved, hornGeometry, true, false).contains(-25),
       "Horn boundary at -75 mm aligned with the -50 mm seam end contributes center -25 mm");
   }
   static function zone(angle:Float):BendZone return new BendZone(1, Location.identity(), angle, 2 * Math.PI, 10, 2, 1);

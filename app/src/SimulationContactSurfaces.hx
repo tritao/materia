@@ -1,9 +1,9 @@
 package app;
 
 import machinekit.component.HoldingContact;
+import materia.project.SceneContactSurface;
 import materialkit.MaterialDef;
 import materialkit.MaterialLibrary;
-import materia.project.SceneContactSurface;
 import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimContactSurface;
 import robotkit.model.CollisionShape.ContactSurface;
@@ -16,8 +16,8 @@ import robotkit.model.CollisionShape.ContactSurface;
 class SimulationContactSurfaces {
   /** The dry friction coefficient of a part's material; a part without one is the neutral material. */
   public static function materialFriction(materialId:Null<String>, custom:Null<Array<MaterialDef>>):Float {
-    var friction = MaterialLibrary.resolve(materialId == null ? "neutral" : materialId, custom).physical.friction;
-    return friction != null ? friction : 0.5;
+    final friction = MaterialLibrary.resolve(materialId ?? "neutral", custom).physical.friction;
+    return friction ?? 0.5;
   }
 
   /** A machine or robot part with its material's friction and the simulator's default contact. */
@@ -25,7 +25,7 @@ class SimulationContactSurfaces {
 
   /** A part's declared contact; the material gives the friction it leaves unset. */
   public static function declared(surface:SceneContactSurface, friction:Float):ContactSurface {
-    var values = surface.friction.copy();
+    final values = surface.friction.copy();
     if (!(values[0] > 0.0)) values[0] = friction;
     return new ContactSurface(values,
       surface.frictionDimensions,
@@ -40,7 +40,9 @@ class SimulationContactSurfaces {
    */
   public static function gripperFinger(frictionCoefficient:Float, torsionalFrictionM:Float):ContactSurface {
     if (!(frictionCoefficient > 0.0) || !Math.isFinite(frictionCoefficient) || !(torsionalFrictionM > 0.0)
-      || !Math.isFinite(torsionalFrictionM)) throw "Gripper pad friction must be finite and positive";
+      || !Math.isFinite(torsionalFrictionM)) {
+      throw "Gripper pad friction must be finite and positive";
+    }
     return new ContactSurface([frictionCoefficient, torsionalFrictionM, 0.0], 4, HoldingContact.TIME_CONSTANT, 1.0);
   }
 

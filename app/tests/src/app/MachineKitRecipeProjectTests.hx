@@ -16,9 +16,11 @@ class MachineKitRecipeProjectTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   static function occurrence(document:cadkit.parametric.Document, id:String):Null<InstanceElement> {
-    for (element in document.allElements()) if (element.kind == "instance") {
-      var property = element.property("machinekit.occurrence");
-      if (property != null && property.value == id) return cast(element, InstanceElement);
+    for (element in document.allElements()) {
+      if (element.kind == "instance") {
+        var property = element.property("machinekit.occurrence");
+        if (property != null && property.value == id) return cast(element, InstanceElement);
+      }
     }
     return null;
   }
@@ -38,7 +40,9 @@ class MachineKitRecipeProjectTests {
       if (f.name == name) {
         fields.push(new JsonField(name, value));
         replaced = true;
-      } else fields.push(f);
+      } else {
+        fields.push(f);
+      }
     }
     if (!replaced) fields.push(new JsonField(name, value));
     return JsonObject.of(fields);
@@ -46,16 +50,20 @@ class MachineKitRecipeProjectTests {
 
   static function definitionIdOf(root:JsonObject, occurrenceId:String):String {
     var elements = root.array("elements");
-    if (elements != null) for (entry in elements) {
-      var element = entry.asObject();
-      if (element == null || element.string("kind") != "instance") continue;
-      var properties = element.array("properties");
-      if (properties != null) for (propEntry in properties) {
-        var property = propEntry.asObject();
-        if (property != null && property.string("name") == "machinekit.occurrence"
-          && property.string("value") == occurrenceId) {
-          var defId = element.string("definition");
-          if (defId != null) return defId;
+    if (elements != null) {
+      for (entry in elements) {
+        var element = entry.asObject();
+        if (element == null || element.string("kind") != "instance") continue;
+        var properties = element.array("properties");
+        if (properties != null) {
+          for (propEntry in properties) {
+            var property = propEntry.asObject();
+            if (property != null && property.string("name") == "machinekit.occurrence"
+              && property.string("value") == occurrenceId) {
+              var defId = element.string("definition");
+              if (defId != null) return defId;
+            }
+          }
         }
       }
     }
@@ -63,7 +71,7 @@ class MachineKitRecipeProjectTests {
   }
 
   static function updateDefinition(root:JsonObject, occurrenceId:String,
-      transform:JsonObject->JsonObject):JsonObject {
+      transform:(JsonObject) -> JsonObject):JsonObject {
     var targetId = definitionIdOf(root, occurrenceId);
     var definitions = root.array("definitions");
     if (definitions == null) throw "Missing definitions";
@@ -74,13 +82,15 @@ class MachineKitRecipeProjectTests {
       if (definition != null && definition.string("id") == targetId) {
         next.push(JsonValue.Object(transform(definition)));
         found = true;
-      } else next.push(entry);
+      } else {
+        next.push(entry);
+      }
     }
     if (!found) throw 'Definition "$targetId" not found in saved document';
     return withField(root, "definitions", JsonValue.List(next));
   }
 
-  static function updateInput(definition:JsonObject, name:String, transform:JsonObject->JsonObject):JsonObject {
+  static function updateInput(definition:JsonObject, name:String, transform:(JsonObject) -> JsonObject):JsonObject {
     var inputs = definition.array("inputs");
     if (inputs == null) throw "Missing definition inputs";
     var next:Array<JsonValue> = [];
@@ -90,7 +100,9 @@ class MachineKitRecipeProjectTests {
       if (input != null && input.string("name") == name) {
         next.push(JsonValue.Object(transform(input)));
         found = true;
-      } else next.push(entry);
+      } else {
+        next.push(entry);
+      }
     }
     if (!found) throw 'Input "$name" not found in saved definition';
     return withField(definition, "inputs", JsonValue.List(next));
@@ -106,12 +118,16 @@ class MachineKitRecipeProjectTests {
 
   static function countDiagnostic(diagnostics:Array<String>, fragment:String):Int {
     var count = 0;
-    for (diagnostic in diagnostics) if (diagnostic.contains(fragment)) count++;
+    for (diagnostic in diagnostics) {
+      if (diagnostic.contains(fragment)) count++;
+    }
     return count;
   }
 
   static function hasDiagnostic(diagnostics:ReadonlyArray<String>, fragment:String):Bool {
-    for (diagnostic in diagnostics) if (diagnostic.contains(fragment)) return true;
+    for (diagnostic in diagnostics) {
+      if (diagnostic.contains(fragment)) return true;
+    }
     return false;
   }
 
@@ -215,7 +231,7 @@ class MachineKitRecipeProjectTests {
       var kept:Array<JsonValue> = [];
       for (inputEntry in inputs) {
         var input = inputEntry.asObject();
-        var name = input == null ? null : input.string("name");
+        var name = input?.string("name");
         if (name != null && name.startsWith("tool_")) removed++;
         else kept.push(inputEntry);
       }
@@ -259,7 +275,7 @@ class MachineKitRecipeProjectTests {
         check(session.document.history.undoCount == undoable && session.document.history.redoCount == redoable,
           '$label: the editor history is on the same step');
       }
-      function expectFailure(action:Void->Void, label:String):Void {
+      function expectFailure(action:() -> Void, label:String):Void {
         std.fs.Files.delete(manifest).unwrap();
         var failure:Null<String> = null;
         try action() catch (error:Exception) failure = '$error';
@@ -403,7 +419,9 @@ class MachineKitRecipeProjectTests {
             else nextProps.push(propEntry);
           }
           dupKept.push(JsonValue.Object(withField(record, "properties", JsonValue.List(nextProps))));
-        } else dupKept.push(entry);
+        } else {
+          dupKept.push(entry);
+        }
       }
       var savedDup = withField(saved, "elements", JsonValue.List(dupKept));
       std.fs.Files.writeText(destination,

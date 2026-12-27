@@ -30,15 +30,15 @@ class LatestWinsAsyncWorker<T> {
   var pendingScheduler:Null<Scheduler> = null;
   var pendingGen:Int = 0;
   var pendingName:String = "fast-preview";
-  var pendingWork:Null<Void->T> = null;
-  var pendingOnResult:Null<T->Void> = null;
-  var pendingOnError:Null<String->Void> = null;
+  var pendingWork:Null<() -> T> = null;
+  var pendingOnResult:Null<(T) -> Void> = null;
+  var pendingOnError:Null<(String) -> Void> = null;
 
   public function new() {}
 
   /** Submit work; if a job is already running, supersedes any queued job (latest-wins). */
-  public function submit(scheduler:Null<Scheduler>, escaping work:Void->T, escaping onResult:T->Void,
-      ?onError:String->Void, name:String = "fast-preview"):Void {
+  public function submit(scheduler:Null<Scheduler>, escaping work:() -> T, escaping onResult:(T) -> Void,
+      ?onError:(String) -> Void, name:String = "fast-preview"):Void {
     generation++;
     submittedCount++;
     final jobGen = generation;
@@ -80,8 +80,8 @@ class LatestWinsAsyncWorker<T> {
     pendingOnError = null;
   }
 
-  function dispatch(scheduler:Scheduler, jobGen:Int, escaping work:Void->T, escaping onResult:T->Void,
-      onError:Null<String->Void>, name:String):Void {
+  function dispatch(scheduler:Scheduler, jobGen:Int, escaping work:() -> T, escaping onResult:(T) -> Void,
+      onError:Null<(String) -> Void>, name:String):Void {
     inFlight = true;
     executedCount++;
     _ = Future.offThread(_ -> work(), scheduler, null, name).onComplete(outcome -> {

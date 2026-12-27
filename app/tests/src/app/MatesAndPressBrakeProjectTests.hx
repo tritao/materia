@@ -48,20 +48,19 @@ import spatialkit.Vec3;
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class MatesAndPressBrakeProjectTests {
-  /** A project named at launch builds in the background: queued at once, opened by tick(). */
   /**
    * Mates authored in the editor over a generated assembly (plan C4.5b): a pin seated on a plate's top face
    * and in its bore through the project's face descriptors, undone and redone, saved and reopened, a
    * contradicting mate reported as a conflict, and a mate removed.
    */
   public static function checkMates(root:String):Void {
-    var manifest =
+    final manifest =
       std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.hxon").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var descriptors = generated.faceDescriptorsByDefinition;
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
       "the project describes its faces");
-    var session = new ProjectDocumentSession(false);
+    final session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -74,16 +73,16 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
-    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
       bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    var base = describedFace(Present.of(descriptors), "pin", "plane", -1),
+    final base = describedFace(Present.of(descriptors), "pin", "plane", -1),
       side = describedFace(Present.of(descriptors), "pin", "axis", 0);
 
-    var seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    var seated = session.assemblyMateResult;
+    final seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
+    final seated = session.assemblyMateResult;
     check(seated != null && seated.converged && seated.report.degreesOfFreedom == 3,
       'a planar mate leaves the pin three freedoms: ${session.assemblyMateStatus()}');
-    var shaft = session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
+    final shaft = session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
     check(session.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
       'the pin may only turn: ${session.assemblyMateStatus()}');
     check(session.assemblyPartStillFree("project:pin") && !session.assemblyPartStillFree("project:plate"),
@@ -97,9 +96,9 @@ class MatesAndPressBrakeProjectTests {
     expectPin(session, 30, 20, 10, "redo seats the pin again");
     checkMateDrag(session, generated.metresPerUnit, base);
 
-    var output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
+    final output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(false);
+    final reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     check(reopened.assemblyMates.mates.length == 2, "the mates survive a save and reopen");
     check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
@@ -107,8 +106,8 @@ class MatesAndPressBrakeProjectTests {
     expectPin(reopened, 30, 20, 10, "the reopened pin stands in the bore");
     std.fs.Files.delete(output).unwrap();
 
-    var lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
-    var status = session.assemblyMateStatus();
+    final lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
+    final status = session.assemblyMateStatus();
     check(status != null && status.startsWith("Mates conflict"),
       'a contradicting mate is a conflict: $status');
     expectPin(session, 30, 20, 10, "a conflicting mate leaves the placement");
@@ -127,12 +126,12 @@ class MatesAndPressBrakeProjectTests {
    * old index makes another connector, and each mate keeps its face through save, reopen and undo.
    */
   static function checkFaceRenumbering(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var top = describedFace(descriptors, "plate", "plane", 1),
+    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    final top = describedFace(descriptors, "plate", "plane", 1),
       bottom = describedFace(descriptors, "plate", "plane", -1);
-    var base = describedFace(descriptors, "pin", "plane", -1);
-    var name = "face" + top;
-    var session = new ProjectDocumentSession(false);
+    final base = describedFace(descriptors, "pin", "plane", -1);
+    final name = "face" + top;
+    final session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -146,26 +145,26 @@ class MatesAndPressBrakeProjectTests {
       descriptors);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
 
-    var renumbered = [for (id => text in descriptors) id => text];
+    final renumbered = [for (id => text in descriptors) id => text];
     renumbered.set("plate", swapFaces(Present.of(descriptors.get("plate")), top, bottom));
-    var definition = Present.of(generated.assemblyDefinition);
+    final definition = Present.of(generated.assemblyDefinition);
     final missingFace = ProjectAssemblyController.overlayDefinition(definition, session.assemblyMates,
       ["plate" => "[]"]);
     check(missingFace.problem != null && missingFace.overlay.mates.length == 1,
       "A missing face needs a diagnostic and must preserve the mate");
-    var rebuilt = missingFace.overlay.reframe(definition, renumbered);
+    final rebuilt = missingFace.overlay.reframe(definition, renumbered);
     check(connectorHeight(rebuilt, name) == 10, "the stored connector follows the top face");
-    var faces = Present.of(renumbered.get("plate"));
-    var kept = rebuilt.faceConnector("plate", bottom, faces);
+    final faces = Present.of(renumbered.get("plate"));
+    final kept = rebuilt.faceConnector("plate", bottom, faces);
     check(kept.name == name && kept.overlay == rebuilt, "the same face under its new index reuses its connector");
-    var reserved = rebuilt.faceConnector("plate", top, faces, [name + "-2"]);
+    final reserved = rebuilt.faceConnector("plate", top, faces, [name + "-2"]);
     check(reserved.name == name + "-3", "a generator connector keeps its name");
-    var picked = rebuilt.faceConnector("plate", top, faces);
+    final picked = rebuilt.faceConnector("plate", top, faces);
     check(picked.name == name + "-2" && picked.overlay.connectors.length == rebuilt.connectors.length + 1,
       'the face that took the index gets its own connector: ${picked.name}');
     check(connectorHeight(picked.overlay, name) == 10 && connectorHeight(picked.overlay, picked.name) == 0,
       "both connectors are on the faces they were picked on");
-    var again = picked.overlay.faceConnector("plate", top, faces);
+    final again = picked.overlay.faceConnector("plate", top, faces);
     check(again.name == picked.name && again.overlay == picked.overlay, "picking it again reuses the new connector");
     var refused = false;
     try rebuilt.faceConnector("plate", top, null) catch (_:Exception) refused = true;
@@ -173,24 +172,24 @@ class MatesAndPressBrakeProjectTests {
 
     // The edit itself, against the renumbered faces.
     session.assemblyFaceDescriptors = new Map();
-    var before = session.assemblyMates;
+    final before = session.assemblyMates;
     refused = false;
     try session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base)
     catch (_:Exception) refused = true;
     check(refused && session.assemblyMates == before, "a mate without descriptors is refused and changes nothing");
     session.assemblyFaceDescriptors = renumbered;
-    var second = session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base);
+    final second = session.addAssemblyFaceMate(AssemblyMateKind.Parallel, "project:plate", top, "project:pin", base);
     function expectFaces(mates:ProjectAssemblyMates, label:String):Void {
-      var mate = mates.mates.find(m -> m.id == second);
+      final mate = mates.mates.find(m -> m.id == second);
       check(mates.mates.length == 2 && mate != null && mate.firstConnector == name + "-2"
         && mates.mates[0].firstConnector == name, label + ": each mate names its own connector");
       check(connectorHeight(mates, name) == 10 && connectorHeight(mates, name + "-2") == 0,
         label + ": each connector is on its own face");
     }
     expectFaces(session.assemblyMates, "added");
-    var output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
+    final output = "/tmp/materia-pin-plate-faces-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(false);
+    final reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
     // Reopening rebuilds the project, which numbers the faces as it first did.
@@ -203,11 +202,11 @@ class MatesAndPressBrakeProjectTests {
 
   /** `descriptors` as a rebuild that exchanged the indices of two faces would write them. */
   static function swapFaces(descriptors:String, a:Int, b:Int):String {
-    var records = std.json.Json.parse(descriptors).unwrap().asList();
+    final records = std.json.Json.parse(descriptors).unwrap().asList();
     if (records == null) throw "The descriptors are not a list";
     return std.json.Json.print(std.json.JsonValue.List([for (entry in records) {
-      var record = Present.of(entry.asObject());
-      var index = record.int("index");
+      final record = Present.of(entry.asObject());
+      final index = record.int("index");
       std.json.JsonValue.Object(std.json.JsonObject.of([for (field in record) field.name == "index"
         ? new std.json.JsonField("index",
         std.json.JsonValue.Integer(std.Int64.ofInt(index == a ? b : index == b ? a : Present.of(index)))) : field]));
@@ -215,8 +214,10 @@ class MatesAndPressBrakeProjectTests {
   }
 
   static function connectorHeight(overlay:ProjectAssemblyMates, name:String):Float {
-    for (added in overlay.connectors) if (added.component == "plate" && added.connector.name == name)
-      return added.connector.frame.z.roundTo(6);
+    for (added in overlay.connectors) {
+      if (added.component == "plate" && added.connector.name == name)
+        return added.connector.frame.z.roundTo(6);
+    }
     throw 'No connector $name on the plate';
   }
 
@@ -225,8 +226,8 @@ class MatesAndPressBrakeProjectTests {
    * which keeps the mate overlay, and an undo each make a drag in progress stale.
    */
   static function checkDragLifecycle(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(false);
+    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    final session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -238,10 +239,10 @@ class MatesAndPressBrakeProjectTests {
       cadkit.parametric.DocumentCodec.encode(new cadkit.parametric.Document()),
       generated.robotMotions,
       descriptors);
-    var unit = generated.metresPerUnit;
-    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+    final unit = generated.metresPerUnit;
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
       bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    final base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
 
@@ -255,8 +256,8 @@ class MatesAndPressBrakeProjectTests {
       [35 * unit, 20 * unit, 20 * unit]));
     function pull(drag:app.SceneAssemblyDrag):Void drag.update(30 * unit, 25 * unit, 20 * unit);
     function exercise(kind:String):Void {
-      var state = recorded(), revision = session.document.revision;
-      var drag = start();
+      final state = recorded(), revision = session.document.revision;
+      final drag = start();
       pull(drag);
       check(live() != state && recorded() == state, kind + " drag did not preview");
       drag.cancel();
@@ -266,9 +267,9 @@ class MatesAndPressBrakeProjectTests {
       untouched(state, revision, kind + " unmoved drag");
 
       // A generator refresh keeps the overlay and drops the drag that started before it.
-      var stale = start();
+      final stale = start();
       pull(stale);
-      var mates = session.assemblyMates.mates.length, joints = session.assemblyMates.joints.length;
+      final mates = session.assemblyMates.mates.length, joints = session.assemblyMates.joints.length;
       ProjectPersistence.refreshRecipeScene(session);
       check(session.assemblyMates.mates.length == mates && session.assemblyMates.joints.length == joints,
         kind + " overlay was lost on refresh");
@@ -277,7 +278,7 @@ class MatesAndPressBrakeProjectTests {
       pull(stale);
       check(!stale.commit() && !stale.following(), kind + " stale drag committed");
       untouched(refreshed, revision, kind + " stale drag");
-      var cancelled = start();
+      final cancelled = start();
       pull(cancelled);
       ProjectPersistence.refreshRecipeScene(session);
       refreshed = recorded();
@@ -287,8 +288,8 @@ class MatesAndPressBrakeProjectTests {
     exercise("mate");
 
     var revision = session.document.revision;
-    var state = recorded();
-    var accepted = start();
+    final state = recorded();
+    final accepted = start();
     pull(accepted);
     check(accepted.commit() && session.document.revision != revision && recorded() != state, "the drag records once");
     check(session.document.undo() && recorded() == state, "and one undo restores it");
@@ -307,10 +308,10 @@ class MatesAndPressBrakeProjectTests {
       "Stale joint refresh replaced the assembly");
     untouched(priorState, priorRevision, "failed joint refresh");
     session.assemblyMates = validOverlay;
-    var interrupted = start();
+    final interrupted = start();
     pull(interrupted);
     check(session.document.undo(), "the conversion undoes under a drag");
-    var undone = recorded();
+    final undone = recorded();
     revision = session.document.revision;
     check(!interrupted.commit(), "a drag survived undo");
     untouched(undone, revision, "drag across undo");
@@ -322,8 +323,8 @@ class MatesAndPressBrakeProjectTests {
    * survive a save and reopen; undo brings the mates back.
    */
   static function checkMateJoint(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(false);
+    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    final session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -335,19 +336,19 @@ class MatesAndPressBrakeProjectTests {
       generated.recipeDocument,
       generated.robotMotions,
       descriptors);
-    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
       bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
-    var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    final base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    var single = session.assemblyMateJoint("project:pin");
+    final single = session.assemblyMateJoint("project:pin");
     check(single != null && single.type == null, "one planar mate is not a joint");
     session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
-    var inferred = session.assemblyMateJoint("project:pin");
+    final inferred = session.assemblyMateJoint("project:pin");
     check(inferred != null && inferred.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Revolute,
       'planar + coaxial make a revolute joint: ${inferred == null ? "none" : inferred.reason}');
-    var generationBefore = session.generation;
-    var jointId = session.convertMatesToJoint("project:pin");
-    var definition = session.projectAssemblyDefinition;
+    final generationBefore = session.generation;
+    final jointId = session.convertMatesToJoint("project:pin");
+    final definition = session.projectAssemblyDefinition;
     check(definition != null && [for (joint in definition.joints) if (joint.id == jointId
       && joint.parent == "plate" && joint.child == "pin") joint].length == 1,
       "the joint joins the plate and the pin");
@@ -358,16 +359,16 @@ class MatesAndPressBrakeProjectTests {
     check(session.setAssemblyJointCoordinate(jointId, 0.5), "the joint turns");
     expectPin(session, 30, 20, 10, "turning it keeps the pin in the bore");
 
-    var output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
+    final output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
-    var reopened = new ProjectDocumentSession(false);
+    final reopened = new ProjectDocumentSession(false);
     reopened.open(output);
     std.fs.Files.delete(output).unwrap();
-    var reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
+    final reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
     if (reopenedDefinition == null || reopenedState == null) throw "the reopened project has no assembly";
     check([for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
       "the joint survives a save and reopen");
-    var coordinate = [for (value in reopenedState.jointCoordinates) if (value.joint == jointId) value.value];
+    final coordinate = [for (value in reopenedState.jointCoordinates) if (value.joint == jointId) value.value];
     check(coordinate.length == 1 && Math.abs(coordinate[0]) < 1e-9,
       'saved joint keeps its initial coordinate rather than the travel preview: $coordinate');
     checkStaleMateJoint(reopened, jointId);
@@ -376,7 +377,7 @@ class MatesAndPressBrakeProjectTests {
     check(session.document.undo() && session.document.undo(), "the turn and the conversion undo");
     check(session.assemblyMates.mates.length == 2 && session.assemblyMates.joints.length == 0,
       "undo brings the mates back");
-    var restored = session.projectAssemblyDefinition;
+    final restored = session.projectAssemblyDefinition;
     check(restored != null && [for (joint in restored.joints) if (joint.id == jointId) joint].length == 0,
       "and removes the joint");
     expectPin(session, 30, 20, 10, "the pin is where the mates put it");
@@ -388,21 +389,21 @@ class MatesAndPressBrakeProjectTests {
    * choice, and the joint returns with all three once the component does.
    */
   static function checkStaleMateJoint(session:ProjectDocumentSession, jointId:String):Void {
-    var output = "/tmp/materia-pin-plate-stale-joint-" + std.process.Environment.id() + ".materia.json";
+    final output = "/tmp/materia-pin-plate-stale-joint-" + std.process.Environment.id() + ".materia.json";
     defer {
       if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
     }
-    var initial = 0.35;
+    final initial = 0.35;
     check(session.setAssemblyJointCoordinate(jointId, initial) && session.saveCurrentPoseAsInitial(),
       "the joint has an initial coordinate of its own");
     check(session.setAssemblyJointCoordinate(jointId, 0.8), "and a different live jog");
     session.save(output);
-    var converted = std.fs.Files.readText(output).unwrap();
+    final converted = std.fs.Files.readText(output).unwrap();
 
     // Dependent choices need a closure: a second hinge on the same connectors, which any turn satisfies. The driven
     // tree joint is not dependent by default, so the choice is saved.
-    var overlay = ProjectAssemblyMates.decode(savedProject(converted).assemblyMates);
-    var joints:Array<KinematicJoint> = [];
+    final overlay = ProjectAssemblyMates.decode(savedProject(converted).assemblyMates);
+    final joints:Array<KinematicJoint> = [];
     for (joint in overlay.joints) {
       joints.push({
         id: joint.id,
@@ -430,10 +431,10 @@ class MatesAndPressBrakeProjectTests {
         defaultValue: joint.defaultValue
       });
     }
-    var authored = new ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
+    final authored = new ProjectAssemblyMates(overlay.connectors, overlay.mates, joints).encode();
     function reopen(text:String):ProjectDocumentSession {
       std.fs.Files.writeText(output, text).unwrap();
-      var next = new ProjectDocumentSession(false);
+      final next = new ProjectDocumentSession(false);
       try next.open(output) catch (error:Exception) {
         next.dispose();
         throw error;
@@ -442,33 +443,33 @@ class MatesAndPressBrakeProjectTests {
     }
     function expectJoint(opened:ProjectDocumentSession, label:String):Void {
       check(opened.assemblyMateProblem == null, '$label: the overlay fits: ${opened.assemblyMateProblem}');
-      var definition = Present.of(opened.projectAssemblyDefinition);
+      final definition = Present.of(opened.projectAssemblyDefinition);
       check([for (joint in definition.joints) if (joint.id == jointId) joint].length == 1,
         label + ": the joint is there");
       check(CanonicalJson.encodeText(opened.assemblyMates.encode()) == CanonicalJson.encodeText(authored),
         label + ": the connectors and joints are the authored ones");
-      var value = opened.initialJointCoordinate(jointId, -1);
+      final value = opened.initialJointCoordinate(jointId, -1);
       check(Math.abs(value - initial) < 1e-9, '$label: the initial coordinate is $value, not $initial');
       check(opened.assemblyJointIsDependent(jointId), label + ": the joint is still chosen as dependent");
       expectPin(opened, 30, 20, 10, label);
     }
 
-    var healthy = reopen(withProjectFields(converted, [
+    final healthy = reopen(withProjectFields(converted, [
       new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored)),
       new std.json.JsonField("assemblyDependentJoints", std.json.JsonValue.List([std.json.JsonValue.Text(jointId)]))
     ]));
     expectJoint(healthy, "before the component is lost");
     healthy.save(output);
     healthy.dispose();
-    var valid = std.fs.Files.readText(output).unwrap(), before = savedProject(valid);
-    var state = Present.of(before.assemblyState), dependents = Present.of(before.assemblyDependentJoints);
+    final valid = std.fs.Files.readText(output).unwrap(), before = savedProject(valid);
+    final state = Present.of(before.assemblyState), dependents = Present.of(before.assemblyDependentJoints);
     check(dependents.length == 1 && dependents[0] == jointId, 'the dependent choice is saved: $dependents');
 
     // Only the pin's connectors lose their component; the generator, state and dependent choice are untouched.
-    var lost = missingComponent(ProjectAssemblyMates.decode(authored)).encode();
-    var degraded = reopen(withProjectFields(valid,
+    final lost = missingComponent(ProjectAssemblyMates.decode(authored)).encode();
+    final degraded = reopen(withProjectFields(valid,
       [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(lost))]));
-    var problem = degraded.assemblyMateProblem;
+    final problem = degraded.assemblyMateProblem;
     check(problem != null && problem.contains("lost-pin"), 'the lost component is reported: $problem');
     check(Present.of(degraded.projectAssemblyDefinition).joints.length == 0, "the unresolved joint is not installed");
     check(degraded.assemblyAuthority().match(NoAssembly) && !degraded.canMateFaces()
@@ -478,8 +479,8 @@ class MatesAndPressBrakeProjectTests {
       "the unresolved overlay is kept in the session");
     degraded.save(output);
     degraded.dispose();
-    var resaved = std.fs.Files.readText(output).unwrap(), after = savedProject(resaved);
-    var keptMates = after.assemblyMates,
+    final resaved = std.fs.Files.readText(output).unwrap(), after = savedProject(resaved);
+    final keptMates = after.assemblyMates,
       keptState = after.assemblyState,
       keptDependents = after.assemblyDependentJoints;
     check(keptMates != null && CanonicalJson.encodeText(keptMates) == CanonicalJson.encodeText(lost),
@@ -490,13 +491,13 @@ class MatesAndPressBrakeProjectTests {
       'a save keeps the unresolved dependent choice: $keptDependents');
 
     // Repair the file the degraded session wrote, not the original.
-    var repaired = reopen(withProjectFields(resaved,
+    final repaired = reopen(withProjectFields(resaved,
       [new std.json.JsonField("assemblyMates", std.json.JsonValue.Text(authored))]));
     expectJoint(repaired, "once the component is back");
     repaired.dispose();
 
     // The fallback is for an overlay that does not fit: a state that names an unknown joint is still corrupt.
-    var corrupt = state.replace('"$jointId"', '"unknown-joint"');
+    final corrupt = state.replace('"$jointId"', '"unknown-joint"');
     check(corrupt != state, "the state names the joint");
     var refused = false;
     try reopen(withProjectFields(valid,
@@ -516,17 +517,17 @@ class MatesAndPressBrakeProjectTests {
     }], overlay.mates, overlay.joints);
 
   static function savedProject(text:String):ProjectSceneRecord {
-    var record = SceneCodec.decodeProject(text);
+    final record = SceneCodec.decodeProject(text);
     if (record == null) throw "The saved scene has no project record";
     return record;
   }
 
   /** Saved scene `text` with `changes` in place of (or added to) its project record's fields. */
   static function withProjectFields(text:String, changes:Array<std.json.JsonField>):String {
-    var root = std.json.Json.parse(text).unwrap().asObject();
-    var project = root == null ? null : root.object("project");
+    final root = std.json.Json.parse(text).unwrap().asObject();
+    final project = root?.object("project");
     if (root == null || project == null) throw "The saved scene has no project record";
-    var fields = [for (field in project) if (![for (change in changes) change.name].contains(field.name)) field];
+    final fields = [for (field in project) if (![for (change in changes) change.name].contains(field.name)) field];
     for (change in changes) fields.push(change);
     return std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([for (field in root) field.name
       == "project" ? new std.json.JsonField("project",
@@ -539,8 +540,8 @@ class MatesAndPressBrakeProjectTests {
    * shows on the part's inspector, and clearing it removes the mate (undoably).
    */
   static function checkMatePick(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
-    var session = new ProjectDocumentSession(false);
+    final descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    final session = new ProjectDocumentSession(false);
     session.openGeneratedScene(generated.objects,
       manifest,
       generated.geometryBySnapshot,
@@ -553,15 +554,15 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.canMateFaces(), "a project with described faces can be mated");
-    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+    final top = describedFace(Present.of(descriptors), "plate", "plane", 1),
       side = describedFace(Present.of(descriptors), "pin", "axis", 0);
-    var base = describedFace(Present.of(descriptors),
+    final base = describedFace(Present.of(descriptors),
       "pin", "plane", -1),
       bottom = describedFace(descriptors, "plate", "plane", -1);
-    var stale = new MatePickTool(session, AssemblyMateKind.Planar);
+    final stale = new MatePickTool(session, AssemblyMateKind.Planar);
     stale.pick("project:plate", top);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
-    var beforeUndo = new MatePickTool(session, AssemblyMateKind.Planar);
+    final beforeUndo = new MatePickTool(session, AssemblyMateKind.Planar);
     beforeUndo.pick("project:plate", top);
     check(session.document.undo(), "Could not undo the intervening mate");
     for (pending in [stale, beforeUndo]) {
@@ -569,7 +570,7 @@ class MatesAndPressBrakeProjectTests {
       check(!pending.finished && pending.message.contains("Restart") && session.assemblyMates.mates.length == 0,
         "An old face pick survived a mate change and undo");
     }
-    var tool = new MatePickTool(session, AssemblyMateKind.Planar);
+    final tool = new MatePickTool(session, AssemblyMateKind.Planar);
     tool.pick("project:pin", side);
     check(tool.message.contains("cannot use"), 'a cylinder is refused for a planar mate: ${tool.message}');
     tool.pick(null, -1);
@@ -579,15 +580,15 @@ class MatesAndPressBrakeProjectTests {
     check(tool.message == "Pick a face of another part" && !tool.finished,
       'a second face on the same part is refused: ${tool.message}');
     tool.pick("project:pin", base);
-    var mateId = tool.mateId;
+    final mateId = tool.mateId;
     check(tool.finished && mateId != null && session.assemblyMates.mates.length == 1,
       'the second face adds the mate: ${tool.message}');
     check(tool.message == "Mates: 3 degrees of freedom free (pin)", 'the tool reports the result: ${tool.message}');
 
     session.scene.select("project:pin");
-    var row = [for (property in session.scene.properties()) if (property.id == "assembly-mate:" + mateId) property];
+    final row = [for (property in session.scene.properties()) if (property.id == "assembly-mate:" + mateId) property];
     check(row.length == 1, "the pin's inspector lists its mate");
-    var result = new PropertyBinding(row[0], session.scene.context()).apply(PropertyValue.Bool(false));
+    final result = new PropertyBinding(row[0], session.scene.context()).apply(PropertyValue.Bool(false));
     check(session.assemblyMates.mates.length == 0, 'clearing the mate removes it ($result)');
     check(session.document.undo() && session.assemblyMates.mates.length == 1, "and undo brings it back");
   }
@@ -600,22 +601,22 @@ class MatesAndPressBrakeProjectTests {
   static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float, pinBase:Int):Void {
     final pending = new MatePickTool(session, AssemblyMateKind.Planar);
     pending.pick("project:pin", pinBase);
-    var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
+    final definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, "the mated assembly has a state");
-    var pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
-    var grab = materia.assembly.AssemblyFrames.transformPoint(pose, 5, 0, 15);
-    var drag = session.beginAssemblyDrag("project:pin",
+    final pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
+    final grab = AssemblyFrames.transformPoint(pose, 5, 0, 15);
+    final drag = session.beginAssemblyDrag("project:pin",
       [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]);
     check(drag != null, "a mated pin can be dragged");
-    var dx = grab.x - 30, dy = grab.y - 20, turn = 0.8;
-    var target = [
+    final dx = grab.x - 30, dy = grab.y - 20, turn = 0.8;
+    final target = [
       30 + dx * Math.cos(turn) - dy * Math.sin(turn),
       20 + dx * Math.sin(turn) + dy * Math.cos(turn),
       grab.z
     ];
-    var steps = 4;
+    final steps = 4;
     for (step in 1...steps + 1) {
-      var angle = turn * step / steps;
+      final angle = turn * step / steps;
       Present.of(drag).update((30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
         (20 + dx * Math.sin(angle) + dy * Math.cos(angle)) * metresPerUnit,
         grab.z * metresPerUnit);
@@ -625,12 +626,12 @@ class MatesAndPressBrakeProjectTests {
     pending.pick("project:pin", pinBase);
     check(pending.message == "Pick a face of another part", "Moving the pin invalidated a valid first pick");
     expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
-    var turned = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
-    var moved = materia.assembly.AssemblyFrames.transformPoint(turned, 5, 0, 15);
+    final turned = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
+    final moved = AssemblyFrames.transformPoint(turned, 5, 0, 15);
     check(Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
       'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}');
     check(session.document.undo(), "the drag undoes");
-    var back = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
+    final back = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     check(Math.abs(back.qz - pose.qz) < 1e-9 && Math.abs(back.qw - pose.qw) < 1e-9, "undo turns the pin back");
     check(session.document.redo(), "and redoes");
     check(session.beginAssemblyDrag("project:plate", [0.03, 0.02, 0.01]) == null, "the grounded plate is not dragged");
@@ -638,42 +639,44 @@ class MatesAndPressBrakeProjectTests {
 
   /** The index of the described face of `feature` on `component`, for planes the one whose normal's z has `normalZ`'s sign. */
   static function describedFace(descriptors:Map<String, String>, component:String, feature:String, normalZ:Int):Int {
-    var rawRecords = std.json.Json.parse(Present.of(descriptors.get(component))).unwrap().asList();
-    if (rawRecords != null) for (entry in rawRecords) {
-      var record = entry.asObject();
-      if (record == null) continue;
-      var rawDirection = record.array("direction");
-      var direction:Array<Float> = rawDirection == null ? [] : [for (v in rawDirection) v.asNumber() ?? 0.0];
-      if (record.string("feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) {
-        var idx = record.int("index");
-        if (idx != null) return idx;
+    final rawRecords = std.json.Json.parse(Present.of(descriptors.get(component))).unwrap().asList();
+    if (rawRecords != null) {
+      for (entry in rawRecords) {
+        final record = entry.asObject();
+        if (record == null) continue;
+        final rawDirection = record.array("direction");
+        final direction:Array<Float> = rawDirection == null ? [] : [for (v in rawDirection) v.asNumber() ?? 0.0];
+        if (record.string("feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) {
+          final idx = record.int("index");
+          if (idx != null) return idx;
+        }
       }
     }
     throw 'No $feature face on $component';
   }
 
   static function expectPin(session:ProjectDocumentSession, x:Float, y:Float, z:Float, label:String):Void {
-    var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
+    final definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, label + ": the assembly has a state");
-    var pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
+    final pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
     check(Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
       '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}');
   }
 
-  /** The press preview is a mechanical assembly whose coupled ram and gauges remain editable. */
   /** Unloaded flow reference with the backend's declared finite velocity response. */
   public static function checkPressController(root:String):Void {
     PressBrakeSimulationChecks.run(root, false);
   }
 
+  /** The press preview is a mechanical assembly whose coupled ram and gauges remain editable. */
   public static function checkPressBrake(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var definition = generated.assemblyDefinition;
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";
     check(generated.objects.length == definition.occurrences.length, "press preview includes every physical member");
     for (part in generated.objects) check(part.mass > 0, 'press part ${part.id} has material-derived mass');
-    var session = new ProjectDocumentSession(false);
+    final session = new ProjectDocumentSession(false);
     {
       defer session.dispose();
       session.openGeneratedScene(generated.objects,
@@ -685,18 +688,18 @@ class MatesAndPressBrakeProjectTests {
         generated.metresPerUnit,
         generated.physical,
         generated.recipeDocument);
-      var initial = new AssemblyState(definition, session.projectAssemblyState);
-      var ramZ = initial.worldConnector("ram", "tool-mount").z;
+      final initial = new AssemblyState(definition, session.projectAssemblyState);
+      final ramZ = initial.worldConnector("ram", "tool-mount").z;
       check(session.setAssemblyJointCoordinate("Y1", 25), "press ram can move through the editor");
       check(session.setAssemblyJointCoordinate("X", 125), "press X backgauge can move through the editor");
       check(session.setAssemblyJointCoordinate("R", 20), "press R backgauge can move through the editor");
       check(session.setAssemblyJointCoordinate("depth", 30), "press depth stop can move independently");
-      var moved = new AssemblyState(definition, session.projectAssemblyState);
+      final moved = new AssemblyState(definition, session.projectAssemblyState);
       check(Math.abs(moved.worldConnector("ram", "tool-mount").z - (ramZ - 25)) < 1e-6,
         "editor ram coordinate moves its installed tool stack");
       check(Math.abs(moved.worldPose("guideLeft").z - moved.worldPose("guideRight").z) < 1e-6,
         "editor keeps the torsion-bar ram guides together");
-      var finger = moved.worldConnector("fingerLeft", "contact");
+      final finger = moved.worldConnector("fingerLeft", "contact");
       check(Math.abs(finger.y - 125) < 1e-6 && Math.abs(finger.z - 850) < 1e-6,
         "editor X/R coordinates move the physical finger contact");
     }
@@ -706,32 +709,38 @@ class MatesAndPressBrakeProjectTests {
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
   static function checkPressBrakePhysics(generated:app.GeneratedAssemblyScene, manifest:String):Void {
-    var definition = generated.assemblyDefinition, physical = generated.physical;
+    final definition = generated.assemblyDefinition, physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";
-    var initial = new AssemblyState(definition, generated.assemblyState);
-    var nominalContact = initial.worldConnector("fingerLeft", "contact");
-    var stockHeight = nominalContact.z * generated.metresPerUnit;
-    var gaugeFace = nominalContact.y * generated.metresPerUnit;
+    final initial = new AssemblyState(definition, generated.assemblyState);
+    final nominalContact = initial.worldConnector("fingerLeft", "contact");
+    final stockHeight = nominalContact.z * generated.metresPerUnit;
+    final gaugeFace = nominalContact.y * generated.metresPerUnit;
     var punchTip = Math.POSITIVE_INFINITY, dieTop = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
       if (occurrence.id.contains("-punch-")
-        && !occurrence.id.endsWith("-clamp")) punchTip = Math.min(punchTip,
-        initial.worldConnector(occurrence.id, "contact").z);
-      if (occurrence.id.contains("-die-")) dieTop = Math.max(dieTop,
-        initial.worldConnector(occurrence.id, "contact").z);
+        && !occurrence.id.endsWith("-clamp")) {
+        punchTip = Math.min(punchTip,
+          initial.worldConnector(occurrence.id, "contact").z);
+      }
+      if (occurrence.id.contains("-die-")) {
+        dieTop = Math.max(dieTop,
+          initial.worldConnector(occurrence.id, "contact").z);
+      }
     }
-    var toolGap = (punchTip - dieTop) * generated.metresPerUnit;
+    final toolGap = (punchTip - dieTop) * generated.metresPerUnit;
     check(Math.isFinite(toolGap) && toolGap > 0, "press test has installed tool contact datums");
-    var model = AssemblySimulationBridge.toRobotModel(definition, physical, generated.assemblyState).model;
-    var indices = new Map<String, Int>();
+    final model = AssemblySimulationBridge.toRobotModel(definition, physical, generated.assemblyState).model;
+    final indices = new Map<String, Int>();
     for (i in 0...model.joints.length) indices.set(model.joints[i].id, i);
-    var ram = indices.get("Y1"), follower = indices.get("Y2");
-    var left = indices.get("fingerLeft-hinge"), right = indices.get("fingerRight-hinge");
-    var gaugeX = indices.get("X"), gaugeR = indices.get("R");
+    final ram = indices.get("Y1"), follower = indices.get("Y2");
+    final left = indices.get("fingerLeft-hinge"), right = indices.get("fingerRight-hinge");
+    final gaugeX = indices.get("X"), gaugeR = indices.get("R");
     if (ram == null
-      || follower == null || left == null || right == null) throw "Press simulation lost a ram or contact hinge";
+      || follower == null || left == null || right == null) {
+      throw "Press simulation lost a ram or contact hinge";
+    }
     if (gaugeX == null || gaugeR == null) throw "Press simulation lost a backgauge axis";
-    var sheet = new SceneObjectData {
+    final sheet = new SceneObjectData {
       id = "contact-sheet",
       label = "Contact test stock",
       type = "rectangle",
@@ -750,9 +759,9 @@ class MatesAndPressBrakeProjectTests {
       visible = true
     };
     generated.objects.push(sheet);
-    var session = new ProjectDocumentSession(false);
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
+    final session = new ProjectDocumentSession(false);
+    final world = new RobotWorld();
+    final simulation = new ApplicationSimulation(world);
     defer {
       simulation.dispose();
       session.dispose();
@@ -762,10 +771,10 @@ class MatesAndPressBrakeProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors,
       session.scene, session), 'press simulation builds: ${simulation.error}');
-    var player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
+    final player = machinekit.process.program.MachineDigitalProgramSessionProvider.player(simulation);
     if (player == null) throw "Press simulation lost its timed hydraulic program";
-    var robot:AssemblyRobot = @:privateAccess player.robot;
-    var unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+    final robot:AssemblyRobot = @:privateAccess player.robot;
+    final unknown:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
       loop: false,
       events: [{timeSec: 0, channel: "absent", value: false}]
@@ -773,7 +782,7 @@ class MatesAndPressBrakeProjectTests {
     rejectDigital(() -> {
       new MachineDigitalProgramPlayer(unknown, robot);
     }, "unknown output channel");
-    var unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+    final unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
       loop: false,
       events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
@@ -783,7 +792,7 @@ class MatesAndPressBrakeProjectTests {
     }, "unsafe terminal coil output");
     robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
       ProcessEventValue.Analog(0)));
-    var analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+    final analog:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
       loop: false,
       events: [{timeSec: 0, channel: "test-analog", value: false}]
@@ -795,7 +804,7 @@ class MatesAndPressBrakeProjectTests {
     robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
       ProcessEventValue.Digital(false),
       true));
-    var held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+    final held:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 1,
       loop: false,
       events: [{timeSec: 0, channel: "test-held", value: false}]
@@ -804,55 +813,55 @@ class MatesAndPressBrakeProjectTests {
       new MachineDigitalProgramPlayer(held, robot);
     }, "output retained on stop");
     robot.blueprint.channels.pop();
-    var stock = simulation.environmentObject("contact-sheet");
+    final stock = simulation.environmentObject("contact-sheet");
     if (stock == null) throw "Press simulation lost its test stock";
     var peak = 0.0, changed = false;
     for (_ in 0...100) {
       simulation.step();
-      var observed = world.snapshot().robots()[0];
+      final observed = world.snapshot().robots()[0];
       peak = Math.max(peak, observed.positions.get(ram));
       if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
     }
-    var resting = world.snapshot().robots()[0];
+    final resting = world.snapshot().robots()[0];
     check(resting.positions.get(left) < -0.006 && resting.positions.get(right) < -0.006 && pressSignal(resting,
       "fingerLeft-contact") == 0 && pressSignal(resting,
       "fingerRight-contact") == 0,
       "both CAD gauge fingers drop under gravity and open their measured switches");
     for (advance in 0...20) {
-      var measured = world.snapshot().robots()[0];
+      final measured = world.snapshot().robots()[0];
       // Place stock against the measured carrier; the passive finger's angle is never prescribed.
-      var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
+      final tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
       simulation.stop();
-      stock.teleport(new spatialkit.Transform3(0,
+      stock.teleport(new Transform3(0,
         tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
       for (_ in 0...2) {
         simulation.step();
-        var observed = world.snapshot().robots()[0];
+        final observed = world.snapshot().robots()[0];
         peak = Math.max(peak, observed.positions.get(ram));
         if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
       }
     }
     for (_ in 0...100) {
-      var measured = world.snapshot().robots()[0];
+      final measured = world.snapshot().robots()[0];
       simulation.stop();
-      stock.teleport(new spatialkit.Transform3(0,
+      stock.teleport(new Transform3(0,
         gaugeFace + measured.positions.get(gaugeX) - 0.050,
         stockHeight + measured.positions.get(gaugeR) + 0.00075));
       simulation.step();
     }
     check(player.failure == null, 'press program remains healthy while stock settles: ${player.failure}');
-    var touching = world.snapshot().robots()[0];
-    var leftContact = pressSignal(touching, "fingerLeft-contact"),
+    final touching = world.snapshot().robots()[0];
+    final leftContact = pressSignal(touching, "fingerLeft-contact"),
       rightContact = pressSignal(touching,
         "fingerRight-contact");
-    var contactDatum = initial.worldConnector("fingerLeft", "contact");
+    final contactDatum = initial.worldConnector("fingerLeft", "contact");
     check(touching.positions.get(left) > -0.001
       && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
       'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
     simulation.stop();
-    stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
+    stock.teleport(new Transform3(0, -1, stockHeight + 0.00075));
     for (_ in 0...100) simulation.step();
-    var released = world.snapshot().robots()[0];
+    final released = world.snapshot().robots()[0];
     check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,
       "fingerLeft-contact") == 0 && pressSignal(released,
       "fingerRight-contact") == 0,
@@ -863,7 +872,7 @@ class MatesAndPressBrakeProjectTests {
     var ticks = 0;
     while (player.passes == 0 && player.failure == null && ticks++ < 1000) {
       simulation.step();
-      var observed = world.snapshot().robots()[0];
+      final observed = world.snapshot().robots()[0];
       peak = Math.max(peak, observed.positions.get(ram));
       if (pressSignal(observed, "ram-speed-change") == 1) changed = true;
       check(Math.abs(observed.positions.get(ram) - observed.positions.get(follower)) < 0.0005,
@@ -875,10 +884,10 @@ class MatesAndPressBrakeProjectTests {
       'press completes its native timed valve plan: ${player.failure}');
     check(peak > 0 && peak < toolGap && changed,
       'press crosses its speed-change switch with installed tooling still clear: peak=$peak gap=$toolGap');
-    var returned = world.snapshot().robots()[0];
+    final returned = world.snapshot().robots()[0];
     check(Math.abs(returned.positions.get(ram)) < 0.0002 && pressSignal(returned, "ram-top") == 1,
       'ram returns to its measured top switch: q=${returned.positions.get(ram)} m, switch=${pressSignal(returned, "ram-top")}');
-    var homeDeflection = Math.abs(returned.positions.get(ram));
+    final homeDeflection = Math.abs(returned.positions.get(ram));
     check(homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
       'settled ram home is within its declared cap deflection allowance: $homeDeflection m');
     println('press ram home: $homeDeflection m cap deflection');
@@ -894,7 +903,7 @@ class MatesAndPressBrakeProjectTests {
     println('press brake simulation: contacts, hydraulic stroke, home and lifecycle passed (peak=$peak m)');
   }
 
-  static function rejectDigital(action:Void->Void, label:String):Void {
+  static function rejectDigital(action:() -> Void, label:String):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, 'Machine digital program rejects $label');
@@ -904,20 +913,20 @@ class MatesAndPressBrakeProjectTests {
     if (snapshot.faultCode != 0 || snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY)
       throw 'Press runtime failed while observing "$id": fault ${snapshot.faultCode}, safety ${snapshot.safety}';
     for (index in 0...snapshot.sensors.length) {
-      var sensor = snapshot.sensors.get(index);
+      final sensor = snapshot.sensors.get(index);
       if (sensor.sensorId == id) return sensor.values.get(0);
     }
-    var observed = [for (index in 0...snapshot.sensors.length) snapshot.sensors.get(index).sensorId];
+    final observed = [for (index in 0...snapshot.sensors.length) snapshot.sensors.get(index).sensorId];
     throw 'Press simulation lost measured switch "$id"; observed ${observed.join(", ")}; fault ${snapshot.faultCode}, safety ${snapshot.safety}, positions ${snapshot.positions.toArray()}';
   }
 
   /** Actual source stock uses native wall bodies, live clearance and a stable root across reset. */
   public static function checkBendingStock(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest);
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.stock.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.sheets != null && generated.sheets.length == 1,
       "The source project retains one authored sheet graph");
-    var project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
+    final project = new ProjectDocumentSession(false), simulation = new ApplicationSimulation(new RobotWorld());
     defer {
       simulation.dispose();
       project.dispose();
@@ -926,11 +935,11 @@ class MatesAndPressBrakeProjectTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(project.sensors, project.scene, project),
       'Physical stock builds: ${simulation.error}');
-    var stock = SheetStockSessionProvider.stock(simulation, "project:blank");
+    final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
     if (stock == null) throw "The generated stock lost its physical sheet adapter";
-    var graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
-    var bend = graph.bends()[0], rootObject = stock.sheet.root;
-    var originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
+    final graph = cadkit.sheetmetal.SheetDefinitionCodec.restore(project.sheets[0].graph);
+    final bend = graph.bends()[0], rootObject = stock.sheet.root;
+    final originalWalls = stock.sheet.wallBodies(), start = stock.sheet.wallFrame(bend.wallA);
     check(originalWalls.length == graph.walls().length && stock.sheet.physicalParts().length > originalWalls.length,
       "Actual sheet walls and bend patches replace the generic one-hull stock body");
     // Developed on material A's K = 0.38 neutral axis at the tooling radius (SM13R R1).
@@ -939,49 +948,49 @@ class MatesAndPressBrakeProjectTests {
     check(Math.abs(start.translation().x + 1) < 1e-7 && Math.abs(start.translation().y + 1) < 1e-7
       && Math.abs(start.translation().z - 0.8015) < 1e-7,
       'Authored wall placement is applied once in metres: ${start.translation().x},${start.translation().y},${start.translation().z}');
-    var active = simulation.simulation;
-    var space = simulation.space;
+    final active = simulation.simulation;
+    final space = simulation.space;
     if (active == null || space == null) throw "Physical stock lost its shared native world";
-    var carriers = new Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
+    final carriers = new Map<String, processkit.session.SimulationAssemblyParts.SimulationPartCarrier>();
     carriers.set(stock.id, new SheetStockCarrier(active, stock));
-    var resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
+    final resolver = new SimulationAssemblyParts(active, [], [{id: stock.id, object: rootObject}],
       new ProjectSessionBuildContext(project), carriers);
-    var part = resolver.get(stock.id), initialPieces = part.pieces;
+    final part = resolver.get(stock.id), initialPieces = part.pieces;
     for (_ in 0...300) simulation.step();
-    var rest = stock.sheet.wallFrame(bend.wallA);
+    final rest = stock.sheet.wallFrame(bend.wallA);
     check(Math.abs(rest.translation().z - start.translation().z) < 0.0001,
       "The free sheet rests on its authored table with ordinary native contacts");
-    var visuals = project.scene.runtimeParts;
-    var visual = visuals.get(stock.id);
+    final visuals = project.scene.runtimeParts;
+    final visual = visuals.get(stock.id);
     check(visual != null && visual.count == stock.sheet.physicalParts().length,
       "The stock scene renders every actual physical patch");
-    var geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
-    var station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
-    var orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
-    var frame = Transform3.from(new Vec3(-3, -3, 2), Quat.identity());
+    final geometry = machinekit.pressbrake.planning.PressGeometry.of(new BendingPartPlan(1).press);
+    final station = geometry.station("V12"), tooling = geometry.installedTools.stations()[0].processTooling();
+    final orientation = new machinekit.pressbrake.planning.BendOrientation(true, false, 0);
+    final frame = Transform3.from(new Vec3(-3, -3, 2), Quat.identity());
     space.session.stop();
-    var carrier = space.session.createObject(nativekit.sim.MotionType.Static,
+    final carrier = space.session.createObject(nativekit.sim.MotionType.Static,
       nativekit.sim.SimShape.box(0.01, 0.01, 0.01), new Transform3(-3, -3, 0));
-    var process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
+    final process = new cadkit.sheetmetal.process.AirBending().predict(graph.material, tooling, bend.angle,
       bend.edgeA.span.length());
     stock.sheet.beginStroke(bend.id, tooling, station, orientation, frame,
       PressCarrier.ofObject(space.session, carrier));
     for (i in 0...21) {
-      var state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
-      var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station,
+      final state = graph.flat().set(bend.id, process.loadedAngle * i / 20);
+      final pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(graph, state, bend.id, tooling, station,
         orientation);
       stock.sheet.driveAtDepth(pose.depth);
       simulation.step();
     }
-    var released = stock.sheet.release();
+    final released = stock.sheet.release();
     simulation.step();
     stock.present();
     check(Math.abs(stock.sheet.measuredAngle(bend.id) - released) < Math.PI / 1800,
       "Source stock carries the measured manufactured angle after rebuilding its physical children");
     var pieces = part.pieces, difference = 0.0;
-    var commonPieces = pieces.length < initialPieces.length ? pieces.length : initialPieces.length;
+    final commonPieces = pieces.length < initialPieces.length ? pieces.length : initialPieces.length;
     for (i in 0...commonPieces) {
-      var commonCoords = pieces[i].length < initialPieces[i].length ? pieces[i].length : initialPieces[i].length;
+      final commonCoords = pieces[i].length < initialPieces[i].length ? pieces[i].length : initialPieces[i].length;
       for (j in 0...commonCoords)
         difference = Math.max(difference, Math.abs(pieces[i][j] - initialPieces[i][j]));
     }
@@ -1012,10 +1021,10 @@ class MatesAndPressBrakeProjectTests {
 
   /** Both real controller runtimes receive their own channels and safe startup image. */
   public static function checkBendingControllers(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(false), world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
+    final manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.controllers.project.hxon";
+    final generated = MateriaProjectRunner.loadProject(manifest);
+    final session = new ProjectDocumentSession(false), world = new RobotWorld();
+    final simulation = new ApplicationSimulation(world);
     defer {
       simulation.dispose();
       session.dispose();
@@ -1026,28 +1035,31 @@ class MatesAndPressBrakeProjectTests {
       'Bending controller probe builds both native runtimes: ${simulation.error}');
     check(simulation.simulatedRobotIds().length == 2 && PressBrakeSessionProvider.player(simulation) != null,
       "The press and robot run independently with the measured press controller");
-    var tools = SimulatedToolsSessionProvider.tools(simulation);
+    final tools = SimulatedToolsSessionProvider.tools(simulation);
     if (tools == null || tools.tools.length != 1) throw "The robot lost its grouped suction tool";
-    var vacuum = tools.tools[0], channel = vacuum.channel;
+    final vacuum = tools.tools[0], channel = vacuum.channel;
     if (channel == null) throw "The vacuum tool lost its wired output";
     for (_ in 0...20) simulation.step();
     check(switch vacuum.runtime.channelValue(processkit.pressbrake.PressBrakeChannels.SAFETY_READY) {
       case Digital(value): !value;
       case _: false;
     }, "Native startup keeps the robot's press safety request unarmed");
-    var description = session.robotTools;
+    final description = session.robotTools;
     if (description == null || description.length != 1 || description[0].sensor == null
-      || description[0].suction == null)
+      || description[0].suction == null) {
       throw "Bending controller source lost its pressure sensor or ideal seal assumptions";
-    var sensor = description[0].sensor;
-    var suction = description[0].suction;
+    }
+    final sensor = description[0].sensor;
+    final suction = description[0].suction;
     if (sensor == null
-      || suction == null) throw "Bending controller source lost its pressure sensor or suction model";
+      || suction == null) {
+      throw "Bending controller source lost its pressure sensor or suction model";
+    }
     check(suction.sealedVacuumKpa == 60.0 && suction.pickupPressDepthMetres == 0.0011,
       "The mounted bending tool uses its explicit installed-source ideal vacuum and grasp clearance");
     var pressure:Null<Float> = null, measured = vacuum.runtime.snapshot();
     for (index in 0...measured.sensors.length) {
-      var frame = measured.sensors.get(index);
+      final frame = measured.sensors.get(index);
       if (frame.sensorId == sensor && frame.values.length == 1) pressure = frame.values.get(0);
     }
     if (pressure == null) throw 'The robot snapshot has no vacuum frame "$sensor"';

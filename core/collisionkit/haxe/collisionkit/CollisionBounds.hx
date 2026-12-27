@@ -46,9 +46,13 @@ class CollisionBounds {
 
   public static function of(geometry:CollisionGeometry, pose:Transform3, inflation:Float = 0):CollisionBounds {
     if (geometry == null || !Math.isFinite(inflation)
-      || inflation < 0) throw "Collision bounds require geometry, pose and nonnegative inflation";
+      || inflation < 0) {
+      throw "Collision bounds require geometry, pose and nonnegative inflation";
+    }
     for (v in [pose.x, pose.y,
-      pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) if (!Math.isFinite(v)) throw "Collision bounds pose must be finite";
+      pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) {
+      if (!Math.isFinite(v)) throw "Collision bounds pose must be finite";
+    }
     var norm = pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw;
     if (Math.abs(norm - 1) > 1e-6) throw "Collision bounds rotation must be unit";
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
@@ -76,7 +80,11 @@ class CollisionBounds {
         positive(x);
         positive(y);
         positive(z);
-        for (sx in [-1, 1]) for (sy in [-1, 1]) for (sz in [-1, 1]) point(sx * x, sy * y, sz * z);
+        for (sx in [-1, 1]) {
+          for (sy in [-1, 1]) {
+            for (sz in [-1, 1]) point(sx * x, sy * y, sz * z);
+          }
+        }
         radius = Math.sqrt(x * x + y * y + z * z);
       case Sphere(r):
         positive(r);
@@ -120,7 +128,11 @@ class CollisionBounds {
           if (!Math.isFinite(h)) throw "Collision bounds height must be finite";
           max = Math.max(max, h);
         }
-        for (sx in [-1, 1]) for (sy in [-1, 1]) for (z in [min, max]) point(sx * x / 2, sy * y / 2, z);
+        for (sx in [-1, 1]) {
+          for (sy in [-1, 1]) {
+            for (z in [min, max]) point(sx * x / 2, sy * y / 2, z);
+          }
+        }
         radius = Math.sqrt(x * x / 4 + y * y / 4 + Math.max(min * min, max * max));
       case HalfSpace(_, _, _, _):
         throw "A half-space has no finite bounds";

@@ -24,7 +24,9 @@ class MillSupportTray extends MachineComponent {
     var width = v.number("width"), depth = v.number("depth"), height = v.number("height");
     var millX = v.number("millX"), millY = v.number("millY");
     if (width <= 0 || depth <= 0 || height <= 0 || Math.abs(millX) + 261 >= width / 2
-      || Math.abs(millY) + 276 >= depth / 2) throw "Tray must surround the mill support slots";
+      || Math.abs(millY) + 276 >= depth / 2) {
+      throw "Tray must surround the mill support slots";
+    }
     super("MILL-SUPPORT-TRAY",
       "Mill chip tray with support penetrations",
       v.get("material") == null ? "steel" : v.token("material"),

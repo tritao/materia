@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import spatialkit.Pose2;
@@ -16,18 +14,20 @@ class LidarFreeSpace {
   public final startAngleRadians:Float;
   public final fieldOfViewRadians:Float;
 
-  public static function fromSensor(sensor:RobotRuntimeSensorBlueprint, ?minRangeMeters:Float = 0.05):LidarFreeSpace {
+  public static function fromSensor(sensor:RobotRuntimeSensorBlueprint, minRangeMeters:Float = 0.05):LidarFreeSpace {
     if (sensor == null || sensor.kind != "lidar") throw "LiDAR free space requires a compiled LiDAR sensor";
     return new LidarFreeSpace(sensor.maxRange, minRangeMeters, sensor.startAngleRadians, sensor.fieldOfViewRadians);
   }
 
   public function new(maxRangeMeters:Float,
-      ?minRangeMeters:Float = 0.05,
-      ?startAngleRadians:Float = 0.0,
-      ?fieldOfViewRadians:Float = Math.PI * 2.0) {
+      minRangeMeters:Float = 0.05,
+      startAngleRadians:Float = 0.0,
+      fieldOfViewRadians:Float = Math.PI * 2.0) {
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0 || !Math.isFinite(minRangeMeters)
       || minRangeMeters < 0.0 || !Math.isFinite(startAngleRadians) || !Math.isFinite(fieldOfViewRadians)
-      || fieldOfViewRadians <= 0.0) throw "LiDAR free space requires a finite scan layout";
+      || fieldOfViewRadians <= 0.0) {
+      throw "LiDAR free space requires a finite scan layout";
+    }
     this.maxRangeMeters = maxRangeMeters;
     this.minRangeMeters = minRangeMeters;
     this.startAngleRadians = startAngleRadians;

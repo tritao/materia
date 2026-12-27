@@ -52,12 +52,12 @@ class ReachProfileComplete extends Exception {
 
 /** Pure pose, margin, key, tray-spacing and placement-grid helpers for `TendingReach`. */
 class TendingReachGeometry {
-  public static inline var MIN_JOINT_MARGIN:Float = 0.1;
-  public static inline var LOOK_TILT:Float = 0.20;
+  public static inline final MIN_JOINT_MARGIN:Float = 0.1;
+  public static inline final LOOK_TILT:Float = 0.20;
 
   /** Opt-in diagnostics: distinguish cumulative VM allocations, retained heap and OS RSS. */
   public static function memory(stage:String):Void {
-    if (std.process.Environment.arguments().indexOf("--profile-memory") < 0) return;
+    if (!std.process.Environment.arguments().contains("--profile-memory")) return;
     #if (haxeon || hl)
     println("Reach memory " + materia.project.CanonicalJson.write({
       stage: stage,
@@ -68,8 +68,10 @@ class TendingReachGeometry {
       sinceCollection: std.memory.Collector.allocatedBytesSinceCollection().toFloat(),
       triggerBytes: std.memory.Collector.triggerBytes().toFloat()
     }));
-    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--profile-census=")) {
-      std.memory.Collector.writeCensus(arg.removePrefix("--profile-census="));
+    for (arg in std.process.Environment.arguments()) {
+      if (arg.startsWith("--profile-census=")) {
+        std.memory.Collector.writeCensus(arg.removePrefix("--profile-census="));
+      }
     }
     #end
     _ = std.io.Stdio.stdout().flush();
@@ -107,29 +109,32 @@ class TendingReachGeometry {
         }
         var placement = AssemblyFrames.compose(grasp,
           AssemblyFrames.inverse(state.worldConnector(tool.contact.occurrence, tool.contact.connector)));
-        for (occurrence in flat.occurrences) if (tool.members.indexOf(occurrence.id) >= 0) {
-          var part = [for (part in physical.parts) if (part.id == occurrence.definition) part][0];
-          var hull = part.collisionHull;
-          if (hull == null) throw 'Tray sizing lost the hull for ${occurrence.id}';
-          var pose = AssemblyFrames.compose(placement, state.worldPose(occurrence.id));
-          var minimumZ = Math.POSITIVE_INFINITY, projected = 0.0;
-          for (vertex in 0...(hull.length / 3).toInt()) {
-            var point = AssemblyFrames.transformPoint(pose, hull[3 * vertex], hull[3 * vertex + 1],
-              hull[3 * vertex + 2]);
-            minimumZ = Math.min(minimumZ, point.z);
-            projected = Math.max(projected, Math.sqrt(point.x * point.x + point.y * point.y));
+        for (occurrence in flat.occurrences) {
+          if (tool.members.contains(occurrence.id)) {
+            var part = [for (part in physical.parts) if (part.id == occurrence.definition) part][0];
+            var hull = part.collisionHull;
+            if (hull == null) throw 'Tray sizing lost the hull for ${occurrence.id}';
+            var pose = AssemblyFrames.compose(placement, state.worldPose(occurrence.id));
+            var minimumZ = Math.POSITIVE_INFINITY, projected = 0.0;
+            for (vertex in 0...(hull.length / 3).toInt()) {
+              var point = AssemblyFrames.transformPoint(pose, hull[3 * vertex], hull[3 * vertex + 1],
+                hull[3 * vertex + 2]);
+              minimumZ = Math.min(minimumZ, point.z);
+              projected = Math.max(projected, Math.sqrt(point.x * point.x + point.y * point.y));
+            }
+            var previous = projections.get(occurrence.id);
+            projections.set(occurrence.id, {
+              radius: previous == null ? projected : Math.max(previous.radius, projected),
+              minimumZ: previous == null ? minimumZ : Math.min(previous.minimumZ, minimumZ)
+            });
           }
-          var previous = projections.get(occurrence.id);
-          projections.set(occurrence.id, {
-            radius: previous == null ? projected : Math.max(previous.radius, projected),
-            minimumZ: previous == null ? minimumZ : Math.min(previous.minimumZ, minimumZ)
-          });
         }
       }
       // The jaws translate affinely. Endpoint bounds enclose their whole
       // sweep, including a part that crosses the hardware-height plane.
-      for (projection in projections)
+      for (projection in projections) {
         if (projection.minimumZ <= hardwareTop) radius = Math.max(radius, projection.radius);
+      }
     }
     if (!Math.isFinite(radius) || radius <= 0) throw "Tray sizing has no finite handling envelope";
     var neighbourX = BenchMill.STOCK_WIDTH / 2, neighbourY = BenchMill.STOCK_DEPTH / 2;
@@ -157,10 +162,14 @@ class TendingReachGeometry {
       baseY:Float,
       nearest:Bool = false):Bool {
     if (p == null) return false;
-    for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) if (!Math.isFinite(value)) return false;
+    for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) {
+      if (!Math.isFinite(value)) return false;
+    }
     var rotation = AssemblyFrames.fromRotationMatrix(0, 0, 0, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
     if (Math.abs(p.qx - rotation.qx) >= 1e-12 || Math.abs(p.qy - rotation.qy) >= 1e-12
-      || Math.abs(p.qz - rotation.qz) >= 1e-12 || Math.abs(p.qw - rotation.qw) >= 1e-12) return false;
+      || Math.abs(p.qz - rotation.qz) >= 1e-12 || Math.abs(p.qw - rotation.qw) >= 1e-12) {
+      return false;
+    }
     var closest = -1, closestDistance = Math.POSITIVE_INFINITY;
     for (index in 0...candidates.length) {
       var c = candidates[index];
@@ -173,7 +182,9 @@ class TendingReachGeometry {
         }
       }
       if (Math.abs(p.x - d4 - c.baseXOffset) > 1e-6
-        || Math.abs(p.y - baseY - c.baseYOffset) > 1e-6 || Math.abs(p.z - c.height) > 1e-6) continue;
+        || Math.abs(p.y - baseY - c.baseYOffset) > 1e-6 || Math.abs(p.z - c.height) > 1e-6) {
+        continue;
+      }
       candidates.splice(index, 1);
       candidates.insert(0, c);
       return true;
@@ -228,7 +239,9 @@ class TendingReachGeometry {
 
   public static function samePosition(a:Array<Float>, b:Array<Float>):Bool {
     if (a.length != b.length) return false;
-    for (joint in 0...a.length) if (a[joint] != b[joint]) return false;
+    for (joint in 0...a.length) {
+      if (a[joint] != b[joint]) return false;
+    }
     return true;
   }
 
@@ -274,7 +287,9 @@ class TendingReachGeometry {
       [for (_ in distances) OrientationPolicy.Fixed]);
     try {
       var curve = new StructuredJointPathPlanner(arm).plan(path, request, true);
-      for (q in curve.q) if (!withinMargins(arm, q)) return "Cartesian insertion loses joint or wrist margin";
+      for (q in curve.q) {
+        if (!withinMargins(arm, q)) return "Cartesian insertion loses joint or wrist margin";
+      }
     } catch (error:Exception) return '$error';
     return null;
   }

@@ -26,8 +26,7 @@ class RotaryClamp extends MachineComponent implements machinekit.motion.MotorBra
       .numbered(v -> 'CLAMP-ASSUMED-${Dimension.format(v.number("holdingTorque"))}NM-${Dimension.format(v.number("bore"))}x${Dimension.format(v.number("outside"))}')
       .procured(_ -> NotSupplied).requiringInputs(["outside", "bore", "height"], ["holdingTorque"], ["releaseTime"]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Static rotary clamp",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Static rotary clamp",
     "ROTARY-CLAMP-100NM",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");

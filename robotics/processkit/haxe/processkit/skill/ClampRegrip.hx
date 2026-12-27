@@ -16,15 +16,15 @@ import spatialkit.Vec3;
 /** Release before retreating from clamped stock, then seal at the measured new grip without lifting it. */
 class ClampRegrip implements Skill {
   final runner:HandlingPlanRunner;
-  final clamped:Void->Bool;
-  final holding:Void->Bool;
-  final oldTarget:Void->Transform3;
-  final newTarget:Void->Transform3;
-  final oldAxis:Void->Vec3;
-  final newAxis:Void->Vec3;
-  final released:Void->Void;
-  final picked:Void->Void;
-  final reposition:Null<Void->Skill>;
+  final clamped:() -> Bool;
+  final holding:() -> Bool;
+  final oldTarget:() -> Transform3;
+  final newTarget:() -> Transform3;
+  final oldAxis:() -> Vec3;
+  final newAxis:() -> Vec3;
+  final released:() -> Void;
+  final picked:() -> Void;
+  final reposition:Null<() -> Skill>;
   var transfer:Null<Skill> = null;
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var releasing:Bool = true;
@@ -32,18 +32,19 @@ class ClampRegrip implements Skill {
 
   /** Targets and normals are in the arm base frame; clamp ownership must come from physical feedback. */
   public function new(runner:HandlingPlanRunner,
-      clamped:Void->Bool,
-      holding:Void->Bool,
-      oldTarget:Void->Transform3,
-      newTarget:Void->Transform3,
-      oldAxis:Void->Vec3,
-      newAxis:Void->Vec3,
-      released:Void->Void,
-      picked:Void->Void,
-      ?reposition:Void->Skill) {
+      clamped:() -> Bool,
+      holding:() -> Bool,
+      oldTarget:() -> Transform3,
+      newTarget:() -> Transform3,
+      oldAxis:() -> Vec3,
+      newAxis:() -> Vec3,
+      released:() -> Void,
+      picked:() -> Void,
+      ?reposition:() -> Skill) {
     if (runner == null || clamped == null || holding == null || oldTarget == null || newTarget == null
-      || oldAxis == null || newAxis == null || released == null || picked == null)
+      || oldAxis == null || newAxis == null || released == null || picked == null) {
       throw "Clamp regrip needs measured ownership, tool feedback and both material grips";
+    }
     this.runner = runner;
     this.clamped = clamped;
     this.holding = holding;
@@ -100,7 +101,9 @@ class ClampRegrip implements Skill {
             var child = make();
             transfer = child;
             child.start();
-          } else beginPickup();
+          } else {
+            beginPickup();
+          }
         } else {
           if (!holding()) throw "Clamp regrip pickup did not confirm its new seal";
           if (!relieving) {
@@ -131,7 +134,7 @@ class ClampRegrip implements Skill {
     if (!lifecycle.isRunning()) return;
     var moving = transfer;
     transfer = null;
-    if (moving != null) moving.cancel();
+    moving?.cancel();
     runner.abort();
     lifecycle.cancel();
   }
@@ -143,7 +146,9 @@ class ClampRegrip implements Skill {
   function fail(reason:String):Void {
     var moving = transfer;
     transfer = null;
-    if (moving != null) try moving.cancel() catch (cleanup:Exception) reason += "; cancelling transfer: " + '$cleanup';
+    if (moving != null) {
+      try moving.cancel() catch (cleanup:Exception) reason += "; cancelling transfer: " + '$cleanup';
+    }
     try runner.abort() catch (cleanup:Exception) reason += "; aborting regrip: " + '$cleanup';
     lifecycle.fail(reason);
   }

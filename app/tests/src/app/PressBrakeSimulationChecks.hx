@@ -65,7 +65,7 @@ class PressBrakeSimulationChecks {
     var gaugeFace = contact.y * generated.metresPerUnit;
     // One scripted step registers the rigid fixture 150 mm behind the tool line, clear of the punch;
     // deforming stock is the cell's own program (SM12, SM13).
-    var cellMotion = generated.machineMotion, cellPress = cellMotion == null ? null : cellMotion.pressBrake;
+    var cellMotion = generated.machineMotion, cellPress = cellMotion?.pressBrake;
     if (cellPress == null) throw "Press cell lost its press program";
     var fixturePress = new PressBrake(), fixtureGeometry = PressGeometry.of(fixturePress);
     var fixtureStation = fixturePress.toolLayout.stations()[0], fixtureInstalled = fixtureGeometry.stations()[0];
@@ -117,7 +117,7 @@ class PressBrakeSimulationChecks {
     var jerkAxes = 0;
     for (load in robotkit.model.DriveLoads.of(robot.model, null, ["press/depth", "press/X", "press/R"])) {
       check(load.motors.length == 1, "Each press positioning axis retains its own physical drive");
-      var motor = load.motors[0], servo = motor.actuator.drive == null ? null : motor.actuator.drive.servo();
+      var motor = load.motors[0], servo = motor.actuator.drive?.servo();
       if (servo == null) throw "Press positioning axis lost its servo";
       var ratio = Math.abs(motor.ratio);
       var coefficient = motor.rotorInertia * ratio + motor.share * load.mass / (ratio * motor.efficiency);
@@ -131,7 +131,7 @@ class PressBrakeSimulationChecks {
     }
     check(jerkAxes == 3, "Depth, X and R all carry a sourced jerk ceiling");
     var authoredMotion = session.machineMotion;
-    var authoredPress = authoredMotion == null ? null : authoredMotion.pressBrake;
+    var authoredPress = authoredMotion?.pressBrake;
     if (authoredPress == null) throw "Press cell lost its press program";
     var gaugeX = -1, gaugeR = -1;
     for (i in 0...robot.model.joints.length) {
@@ -194,7 +194,7 @@ class PressBrakeSimulationChecks {
     while (player.failure == null && ticks++ < 3000) {
       var before = robot.robot.snapshot();
       var measuredDepth = before.positions.get(ramIndex) * 1000 - gap;
-      var phase = player.outputs == null ? PressBrakePhase.Idle : player.outputs.phase;
+      var phase = player.outputs?.phase ?? PressBrakePhase.Idle;
       var closing = phase == PressBrakePhase.ClosingToClamp
         || phase == PressBrakePhase.Withdrawing
         || phase == PressBrakePhase.Working;
@@ -236,7 +236,9 @@ class PressBrakeSimulationChecks {
       }
       if (image.phase == PressBrakePhase.Working
         && pressSignal(before, "press/fingerLeft-contact") == 0
-        && pressSignal(before, "press/fingerRight-contact") == 0) switchesReleased = true;
+        && pressSignal(before, "press/fingerRight-contact") == 0) {
+        switchesReleased = true;
+      }
       switch robot.runtime.channelValue(PressBrakeChannels.RAM_POSITION_MM) {
         case Analog(value):
           check(Math.abs(value - image.ramPositionMm) < 1e-7, "analog ram output publishes measured millimetres");
@@ -274,12 +276,16 @@ class PressBrakeSimulationChecks {
       'approach timing agrees with hydraulic phases within 5%: measured=$approachActual reference=$approachExpected');
     check(Math.abs(workingActual / workingExpected - 1) <= 0.05,
       'working timing agrees with hydraulic speed within 5%: measured=$workingActual reference=$workingExpected');
-    if (part != null) check(activeSheet && physicalSamples > 10,
-      "Measured hydraulic working stroke must drive the physical sheet");
-    if (part != null) for (_ in 0...16) {
-      var settledDepth = robot.robot.snapshot().positions.get(ramIndex) * 1000 - gap;
-      part.driveAtDepth(settledDepth);
-      simulation.step();
+    if (part != null) {
+      check(activeSheet && physicalSamples > 10,
+        "Measured hydraulic working stroke must drive the physical sheet");
+    }
+    if (part != null) {
+      for (_ in 0...16) {
+        var settledDepth = robot.robot.snapshot().positions.get(ramIndex) * 1000 - gap;
+        part.driveAtDepth(settledDepth);
+        simulation.step();
+      }
     }
     var released:Null<Float> = null;
     var checkedReleased = false;
@@ -394,9 +400,11 @@ class PressBrakeSimulationChecks {
       && player.outputs.alarm == PressBrakeAlarm.StrokeInterlock,
       "native safety failure preserves the first PLC diagnosis");
     var code = 0, bits = PressBrakeChannels.alarmCodeBits();
-    for (index in 0...bits.length) switch robot.runtime.channelValue(bits[index]) {
-      case Digital(on): if (on) code |= 1 << index;
-      case _: throw "Press alarm code bits lost their digital type";
+    for (index in 0...bits.length) {
+      switch robot.runtime.channelValue(bits[index]) {
+        case Digital(on): if (on) code |= 1 << index;
+        case _: throw "Press alarm code bits lost their digital type";
+      }
     }
     check(code == PressBrakeChannels.alarmCode(PressBrakeAlarm.RuntimeFailure),
       "native fault forces the declared runtime-alarm wire image");

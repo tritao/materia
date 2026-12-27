@@ -1,6 +1,5 @@
 package robotkit.recording;
 
-
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotEvent;
 import robotkit.core.RobotFault;
@@ -30,9 +29,9 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
   var closed:Bool = false;
 
   public function new(path:String,
-      ?queueCapacityBytes:Int = 16 * 1024 * 1024,
-      ?retainInMemory:Bool = true,
-      ?compression:String = "lz4",
+      queueCapacityBytes:Int = 16 * 1024 * 1024,
+      retainInMemory:Bool = true,
+      compression:String = "lz4",
       ?channels:RecordingChannels) {
     if (queueCapacityBytes <= 0) throw "Recording queue byte capacity must be positive";
     var compressionValue = switch compression {
@@ -46,7 +45,7 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     var result = RobotKitRuntime.rk_recording_writer_create(path, Int64.ofInt(queueCapacityBytes), compressionValue);
     check(result.status, "open recording");
     owner = result.out_writer;
-    this.channels = channels == null ? new RecordingChannels() : channels;
+    this.channels = channels ?? new RecordingChannels();
     this.retainInMemory = retainInMemory;
     staging = new RobotRecording();
     memory = retainInMemory ? staging : null;
@@ -58,7 +57,7 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     }
   }
 
-  public function recordCommand(command:RobotCommand, ?robotId:RobotId = ""):Void {
+  public function recordCommand(command:RobotCommand, robotId:RobotId = ""):Void {
     staging.recordCommand(command, robotId);
     flushLast();
   }
@@ -127,7 +126,9 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     closed = true;
     if (result != RobotKitRuntimeConstants.RK_OK || Int64.compare(finalStatus.dropped,
       Int64.ofInt(0)) != 0 || finalStatus.error
-      != "") throw 'Recording did not finish cleanly: dropped=${Int64.toStr(finalStatus.dropped)} ${finalStatus.error}';
+      != "") {
+      throw 'Recording did not finish cleanly: dropped=${Int64.toStr(finalStatus.dropped)} ${finalStatus.error}';
+    }
   }
 
   public function dispose():Void {
@@ -140,8 +141,11 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
     var name = RecordingChannels.nameOf(entry.event);
     var channel = channels.get(name);
     if (channel == null) throw 'Unregistered recording channel $name';
-    if (!channelIds.exists(name)) registerChannel(channel);
     var channelId = channelIds.get(name);
+    if (channelId == null) {
+      registerChannel(channel);
+      channelId = channelIds.get(name);
+    }
     if (channelId == null) throw 'Recording channel $name has no native ID';
     var bytes = channel.encode(entry);
     check(RobotKitRuntime.rk_recording_writer_enqueue(owner.borrow(),

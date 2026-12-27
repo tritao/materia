@@ -2,7 +2,7 @@ class BackplateGuardTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function refuses(action:Void->Void):Void {
+  static function refuses(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "Invalid assembly stage must refuse");
@@ -92,7 +92,7 @@ class BackplateGuardTests {
       assembly.recipe.requireJob(job, book.generation);
       book.invalidate("place-controller");
       refuses(() -> assembly.recipe.requireReady("fasten-controller"));
-      check(book.generation == 1 && book.completed().indexOf("supports-power") >= 0,
+      check(book.generation == 1 && book.completed().contains("supports-power"),
         "Rework must revoke affected precedence while preserving unrelated prepared inputs");
       assembly.dispose();
       println("Backplate guards: unseated fastening, missing pose input, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");

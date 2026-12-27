@@ -196,7 +196,7 @@ class BlueprintEditorTests {
   }
 
   static function renderPanelLabels(session:BlueprintAssemblySession, targetId:String,
-      ?onRetry:Void->Void):Array<String> {
+      ?onRetry:() -> Void):Array<String> {
     final collected:Array<String> = [];
     final ui = new UiContext(null, TestPaths.hostFonts());
     final frame = new LayoutFrame(420, 1600);
@@ -212,7 +212,9 @@ class BlueprintEditorTests {
   }
 
   static function hasText(labels:Array<String>, needle:String):Bool {
-    for (entry in labels) if (entry.contains(needle)) return true;
+    for (entry in labels) {
+      if (entry.contains(needle)) return true;
+    }
     return false;
   }
 
@@ -240,7 +242,7 @@ class BlueprintEditorTests {
     check(registry.has(WindowBlueprint.ID), "registered WindowBlueprint");
     check(registry.has(XyzStageBlueprint.ID), "registered XyzStageBlueprint");
 
-    final assetResolver:String->Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
+    final assetResolver:(String) -> Result<String, String> = asset -> asset == "supplier/bearings/608-2rs.step"
       ? Ok(stepFile) : Err('Unknown asset "$asset"');
 
     final initialSource = '// Wave 4 M3 live editor assembly\nassembly "Unified Cell" {\n  length_unit = "mm"\n}\n';
@@ -866,7 +868,7 @@ assembly "Live Workcell" {
       "editor.redo restored 30mm lug in editor 3D scene", 0.0005);
   }
 
-  static function renderOverviewLabels(session:BlueprintAssemblySession, ?onRetry:Void->Void):Array<String> {
+  static function renderOverviewLabels(session:BlueprintAssemblySession, ?onRetry:() -> Void):Array<String> {
     final collected:Array<String> = [];
     final ui = new UiContext(null, TestPaths.hostFonts());
     final frame = new LayoutFrame(420, 2200);
@@ -3003,14 +3005,16 @@ assembly "Locked Drive Cell" {
       check(handles.key() != keyBeforeUnit, "display unit change invalidates overlay key()");
       final impHandles = handles.dimensionHandles(camera, vpW, vpH);
       var impWidthLabel = "";
-      for (h in impHandles) if (h.paramName == "width") impWidthLabel = h.formattedValue;
+      for (h in impHandles) {
+        if (h.paramName == "width") impWidthLabel = h.formattedValue;
+      }
       check(impWidthLabel.endsWith(" in"), 'Imperial dimension handle formats in inches (got "$impWidthLabel")');
 
       handles.dispose();
       handles = null;
       docSession.dispose();
     } catch (e:Exception) {
-      if (handles != null) handles.dispose();
+      handles?.dispose();
       docSession.dispose();
       throw e;
     }
@@ -3052,16 +3056,20 @@ assembly "Locked Drive Cell" {
         final ys = [lo.get_y(), hi.get_y()];
         final zs = [lo.get_z(), hi.get_z()];
         final p = occ.pose;
-        for (lx in xs) for (ly in ys) for (lz in zs) {
-          final wx = p.ox + p.xx * lx + p.yx * ly + p.zx * lz;
-          final wy = p.oy + p.xy * lx + p.yy * ly + p.zy * lz;
-          final wz = p.oz + p.xz * lx + p.yz * ly + p.zz * lz;
-          if (wx < expMinX) expMinX = wx;
-          if (wx > expMaxX) expMaxX = wx;
-          if (wy < expMinY) expMinY = wy;
-          if (wy > expMaxY) expMaxY = wy;
-          if (wz < expMinZ) expMinZ = wz;
-          if (wz > expMaxZ) expMaxZ = wz;
+        for (lx in xs) {
+          for (ly in ys) {
+            for (lz in zs) {
+              final wx = p.ox + p.xx * lx + p.yx * ly + p.zx * lz;
+              final wy = p.oy + p.xy * lx + p.yy * ly + p.zy * lz;
+              final wz = p.oz + p.xz * lx + p.yz * ly + p.zz * lz;
+              if (wx < expMinX) expMinX = wx;
+              if (wx > expMaxX) expMaxX = wx;
+              if (wy < expMinY) expMinY = wy;
+              if (wy > expMaxY) expMaxY = wy;
+              if (wz < expMinZ) expMinZ = wz;
+              if (wz > expMaxZ) expMaxZ = wz;
+            }
+          }
         }
       }
       check(expectedTotalVolume > 1000.0, 'expected positive total volume (got $expectedTotalVolume)');

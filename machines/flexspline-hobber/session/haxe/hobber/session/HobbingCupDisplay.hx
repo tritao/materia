@@ -27,7 +27,9 @@ class HobbingCupDisplay {
       (x, y, z) -> [x, y, z],
       256);
     var colors = geometry.stream(NksceneVertexSemantic.Color0);
-    if (colors != null) for (i in 0...colors.bytes.length) colors.bytes.set(i, 255);
+    if (colors != null) {
+      for (i in 0...colors.bytes.length) colors.bytes.set(i, 255);
+    }
     return geometry;
   }
   public static function combine(band:GeometryData,
@@ -37,7 +39,13 @@ class HobbingCupDisplay {
       positions = Bytes.alloc((a + b) * 12),
       normals = Bytes.alloc((a + b) * 12),
       colors = Bytes.alloc((a + b) * 4);
-    var lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30], at = 0;
+    var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      hi = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ],
+      at = 0;
     for (source in [band, body]) {
       var p = source.stream(NksceneVertexSemantic.Position),
         n = source.stream(NksceneVertexSemantic.Normal),
@@ -63,31 +71,39 @@ class HobbingCupDisplay {
           lo[axis] = Math.min(lo[axis], point[axis]);
           hi[axis] = Math.max(hi[axis], point[axis]);
         }
-        for (channel in 0...4) colors.set(at * 4 + channel,
-          c == null ? (channel == 3 ? 255 : 200) : c.bytes.get(i * 4 + channel));
+        for (channel in 0...4) {
+          colors.set(at * 4 + channel,
+            c == null ? (channel == 3 ? 255 : 200) : c.bytes.get(i * 4 + channel));
+        }
         at++;
       }
     }
     var corners:Array<Int> = [];
-    for (source in [band, body]) for (t in 0...source.triangleCount()) {
-      var local = [for (k in 0...3) source.indexAt(t * 3 + k)], offset = source == body ? a : 0;
-      // Omit the band/body joining cap, including whole radial cells beneath the body.
-      var buried = source == band;
-      for (i in local) {
-        var p = source.stream(NksceneVertexSemantic.Position), n = source.stream(NksceneVertexSemantic.Normal);
-        if (p == null || n == null) throw "Cup mesh streams absent";
-        var rx = LengthUnit.metresToMm(p.bytes.getFloat(i * 12) + center[0]),
-          ry = LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 4) + center[1]);
-        if (n.bytes.getFloat(i * 12 + 8) < 0.9
-          || Math.abs(LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 8) + center[2]) - bandTop)
-          > 1e-4 || Math.sqrt(rx * rx + ry * ry) > root + 1e-5) buried = false;
+    for (source in [band, body]) {
+      for (t in 0...source.triangleCount()) {
+        var local = [for (k in 0...3) source.indexAt(t * 3 + k)], offset = source == body ? a : 0;
+        // Omit the band/body joining cap, including whole radial cells beneath the body.
+        var buried = source == band;
+        for (i in local) {
+          var p = source.stream(NksceneVertexSemantic.Position), n = source.stream(NksceneVertexSemantic.Normal);
+          if (p == null || n == null) throw "Cup mesh streams absent";
+          var rx = LengthUnit.metresToMm(p.bytes.getFloat(i * 12) + center[0]),
+            ry = LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 4) + center[1]);
+          if (n.bytes.getFloat(i * 12 + 8) < 0.9
+            || Math.abs(LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 8) + center[2]) - bandTop)
+            > 1e-4 || Math.sqrt(rx * rx + ry * ry) > root + 1e-5) {
+            buried = false;
+          }
+        }
+        if (buried) continue;
+        var ids = [for (i in local) i + offset],
+          u = [for (k in 0...3) positions.getFloat(ids[1] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)],
+          v = [for (k in 0...3) positions.getFloat(ids[2] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)];
+        var cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        if (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2] > 1e-30) {
+          for (i in ids) corners.push(i);
+        }
       }
-      if (buried) continue;
-      var ids = [for (i in local) i + offset],
-        u = [for (k in 0...3) positions.getFloat(ids[1] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)],
-        v = [for (k in 0...3) positions.getFloat(ids[2] * 12 + k * 4) - positions.getFloat(ids[0] * 12 + k * 4)];
-      var cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      if (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2] > 1e-30) for (i in ids) corners.push(i);
     }
     var indices = Bytes.alloc(corners.length * 4);
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);

@@ -35,7 +35,7 @@ class ReplayRobot implements Robot implements std.Disposable {
   final eventRing = new RobotEventRing();
   final sensorStreams = new robotkit.streams.SensorStreams();
   var index:Int = 0;
-  var listener:Null<RobotId->Void> = null;
+  var listener:Null<(RobotId) -> Void> = null;
   var closed:Bool = false;
 
   public function new(id:RobotId,
@@ -46,15 +46,14 @@ class ReplayRobot implements Robot implements std.Disposable {
     if (id == null || id == "") throw "ReplayRobot requires a non-empty recorded robot ID";
     if (recording == null) throw "ReplayRobot requires a recording";
     logicalId = id;
-    this.generatedCommands = generatedCommands == null ? new RobotRecording() : generatedCommands;
+    this.generatedCommands = generatedCommands ?? new RobotRecording();
     buildTimeline(logicalId, source, recording);
-    descriptionValue = description == null ? new RobotDescription(id, id, [], []) : description;
-    capabilitiesValue = capabilities == null ? new RobotCapabilities(id,
+    descriptionValue = description ?? new RobotDescription(id, id, [], []);
+    capabilitiesValue = capabilities ?? new RobotCapabilities(id,
       source.length == 0 ? 0 : source[0].snapshot.positions.length,
-      [robotkit.core.JointTargetMode.Position],
-      robotkit.core.ExecutionCapabilities.unavailable(),
-      new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked))
-      : capabilities;
+      [JointTargetMode.Position],
+      ExecutionCapabilities.unavailable(),
+      new TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     if (source.length > 0) {
       sensorStreams.publishFrames(source[0].frames);
       for (event in source[0].events) restoreStreamEvent(event);
@@ -105,7 +104,7 @@ class ReplayRobot implements Robot implements std.Disposable {
     return true;
   }
 
-  public function setChangeListener(value:Null<RobotId->Void>):Void listener = value;
+  public function setChangeListener(value:Null<(RobotId) -> Void>):Void listener = value;
   public function close():Void {
     closed = true;
     listener = null;
@@ -141,60 +140,73 @@ class ReplayRobot implements Robot implements std.Disposable {
     var current = emptySnapshotOf(logicalId);
     var hasSnapshot = false;
     var currentFault:Null<RobotFault> = null;
-    for (entry in recording.entries) switch entry.event {
-      case RobotSnapshot(value) if (value.id == logicalId):
-        hasSnapshot = true;
-        current = RobotRecording.copyRobotSnapshot(value);
-        frames = mergeFrames(frames, value.sensors.toArray());
-        if (value.faultCode == 0) currentFault = null;
-        source.push(new ReplayObservation(current, currentFault, null, frames));
-      case Sensor(robotId, value) if (robotId == logicalId):
-        var sensors = frames.copy();
-        var replaced = false;
-        for (sensorIndex in 0...sensors.length) if (sensors[sensorIndex].sensorId == value.sensorId) {
-          sensors[sensorIndex] = value.copy();
-          replaced = true;
-          break;
-        }
-        if (!replaced) sensors.push(value.copy());
-        frames = sensors;
-        var upcoming = nextSnapshots.get(std.Int64.toStr(entry.ordinal));
-        var belongsToNext = false;
-        if (upcoming != null) for (sequence in upcoming.streamSequences) if (sequence.streamId == value.sensorId
-          && sequence.sourceClockId == value.sourceClockId && std.Int64.compare(sequence.sequence,
-          value.sequence) == 0) belongsToNext = true;
-        if (hasSnapshot
-          && !belongsToNext && source.length > 0
-          && (value.sourceClockId != current.sourceClockId || std.Int64.compare(value.sourceTimestampNs,
-          current.sourceTimestampNs) <= 0)) {
-          // Bulk delivery is independent of control observation boundaries.
-          var previous = source[source.length - 1];
-          source[source.length - 1] = new ReplayObservation(previous.snapshot, previous.fault, previous.events, frames);
-        }
-      case Fault(value) if (value.id == logicalId):
-        currentFault = new RobotFault(value.id, value.code, value.message, value.fatal);
-        current = copyWith(current, current.sensors.toArray(), value.code);
-        source.push(new ReplayObservation(current, currentFault, null, frames));
-      case World(value):
-        var selected = value.robot(logicalId);
-        if (selected != null) {
+    for (entry in recording.entries) {
+      switch entry.event {
+        case RobotSnapshot(value) if (value.id == logicalId):
           hasSnapshot = true;
-          current = RobotRecording.copyRobotSnapshot(selected);
-          frames = mergeFrames(frames, selected.sensors.toArray());
-          if (current.faultCode == 0) currentFault = null;
+          current = RobotRecording.copyRobotSnapshot(value);
+          frames = mergeFrames(frames, value.sensors.toArray());
+          if (value.faultCode == 0) currentFault = null;
           source.push(new ReplayObservation(current, currentFault, null, frames));
-        }
-      case Channel(robotId, "perception.image_detections", payload) if (robotId == logicalId):
-        var event = payload as? RobotEvent
-          ?? throw new Exception("Expected RobotEvent payload for perception.image_detections");
-        source.push(new ReplayObservation(current, currentFault, [event], frames));
-      case Command(_), WorldEvent(_), RobotSnapshot(_), Sensor(_, _), Fault(_), ProcessEvent(_), Channel(_, _, _):
+        case Sensor(robotId, value) if (robotId == logicalId):
+          var sensors = frames.copy();
+          var replaced = false;
+          for (sensorIndex in 0...sensors.length) {
+            if (sensors[sensorIndex].sensorId == value.sensorId) {
+              sensors[sensorIndex] = value.copy();
+              replaced = true;
+              break;
+            }
+          }
+          if (!replaced) sensors.push(value.copy());
+          frames = sensors;
+          var upcoming = nextSnapshots.get(std.Int64.toStr(entry.ordinal));
+          var belongsToNext = false;
+          if (upcoming != null) {
+            for (sequence in upcoming.streamSequences) {
+              if (sequence.streamId == value.sensorId
+                && sequence.sourceClockId == value.sourceClockId && std.Int64.compare(sequence.sequence,
+                value.sequence) == 0) {
+                belongsToNext = true;
+              }
+            }
+          }
+          if (hasSnapshot
+            && !belongsToNext && source.length > 0
+            && (value.sourceClockId != current.sourceClockId || std.Int64.compare(value.sourceTimestampNs,
+            current.sourceTimestampNs) <= 0)) {
+            // Bulk delivery is independent of control observation boundaries.
+            var previous = source[source.length - 1];
+            source[source.length - 1] = new ReplayObservation(previous.snapshot, previous.fault, previous.events,
+              frames);
+          }
+        case Fault(value) if (value.id == logicalId):
+          currentFault = new RobotFault(value.id, value.code, value.message, value.fatal);
+          current = copyWith(current, current.sensors.toArray(), value.code);
+          source.push(new ReplayObservation(current, currentFault, null, frames));
+        case World(value):
+          var selected = value.robot(logicalId);
+          if (selected != null) {
+            hasSnapshot = true;
+            current = RobotRecording.copyRobotSnapshot(selected);
+            frames = mergeFrames(frames, selected.sensors.toArray());
+            if (current.faultCode == 0) currentFault = null;
+            source.push(new ReplayObservation(current, currentFault, null, frames));
+          }
+        case Channel(robotId, "perception.image_detections", payload) if (robotId == logicalId):
+          var event = payload as? RobotEvent
+            ?? throw new Exception("Expected RobotEvent payload for perception.image_detections");
+          source.push(new ReplayObservation(current, currentFault, [event], frames));
+        case Command(_), WorldEvent(_), RobotSnapshot(_), Sensor(_, _), Fault(_), ProcessEvent(_), Channel(_, _, _):
+      }
     }
     if (!hasSnapshot
-      && frames.length > 0) source.push(new ReplayObservation(copyWith(current, frames, current.faultCode),
-      currentFault,
-      null,
-      frames));
+      && frames.length > 0) {
+      source.push(new ReplayObservation(copyWith(current, frames, current.faultCode),
+        currentFault,
+        null,
+        frames));
+    }
   }
 
   function emptySnapshot():RobotSnapshot return emptySnapshotOf(logicalId);
@@ -239,10 +251,12 @@ class ReplayRobot implements Robot implements std.Disposable {
     var frames = [for (frame in previous) frame.copy()];
     for (update in updates) {
       var replaced = false;
-      for (index in 0...frames.length) if (frames[index].sensorId == update.sensorId) {
-        frames[index] = update.copy();
-        replaced = true;
-        break;
+      for (index in 0...frames.length) {
+        if (frames[index].sensorId == update.sensorId) {
+          frames[index] = update.copy();
+          replaced = true;
+          break;
+        }
       }
       if (!replaced) frames.push(update.copy());
     }
@@ -255,10 +269,12 @@ class ReplayRobot implements Robot implements std.Disposable {
     for (frame in frames) {
       var value = new robotkit.streams.StreamSequence(frame.sensorId, frame.kind, frame.sequence, frame.sourceClockId);
       var replaced = false;
-      for (index in 0...sequences.length) if (sequences[index].streamId == frame.sensorId) {
-        sequences[index] = value;
-        replaced = true;
-        break;
+      for (index in 0...sequences.length) {
+        if (sequences[index].streamId == frame.sensorId) {
+          sequences[index] = value;
+          replaced = true;
+          break;
+        }
       }
       if (!replaced) sequences.push(value);
     }
@@ -279,7 +295,7 @@ private class ReplayObservation {
       ?frames:Array<SensorFrame>) {
     this.snapshot = RobotRecording.copyRobotSnapshot(snapshot);
     this.fault = fault == null ? null : new RobotFault(fault.id, fault.code, fault.message, fault.fatal);
-    this.events = events == null ? [] : events.copy();
+    this.events = events?.copy() ?? [];
     this.frames = frames == null ? snapshot.sensors.toArray() : [for (frame in frames) frame.copy()];
   }
 }

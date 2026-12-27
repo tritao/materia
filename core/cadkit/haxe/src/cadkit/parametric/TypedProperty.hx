@@ -1,6 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.Placement;
 import std.json.JsonValue;
 
 /**
@@ -42,14 +41,14 @@ abstract TypedPropertyValue(Any) from Bool from Int from Float from String from 
 
 /** Schema-independent, persistent value attached to an element or definition. */
 class TypedProperty {
-  public static inline var TypeBoolean:String = "boolean";
-  public static inline var TypeInteger:String = "integer";
-  public static inline var TypeText:String = "text";
-  public static inline var TypeToken:String = "token";
-  public static inline var TypeElementReference:String = "element-reference";
-  public static inline var TypeDefinitionReference:String = "definition-reference";
-  public static inline var TypeFeatureReference:String = "feature-reference";
-  public static inline var TypePlacement:String = "placement";
+  public static inline final TypeBoolean:String = "boolean";
+  public static inline final TypeInteger:String = "integer";
+  public static inline final TypeText:String = "text";
+  public static inline final TypeToken:String = "token";
+  public static inline final TypeElementReference:String = "element-reference";
+  public static inline final TypeDefinitionReference:String = "definition-reference";
+  public static inline final TypeFeatureReference:String = "feature-reference";
+  public static inline final TypePlacement:String = "placement";
 
   public final name:String;
   public final type:String;
@@ -64,7 +63,9 @@ class TypedProperty {
     if (name == null || name.trim() == "") throw new ParametricError("property name must not be empty");
     if (type == null || type.trim() == "") throw new ParametricError("property type must not be empty");
     if (tokenDomain != null
-      && tokenDomain.trim() == "") throw new ParametricError("property token domain must not be empty");
+      && tokenDomain.trim() == "") {
+      throw new ParametricError("property token domain must not be empty");
+    }
     this.name = name;
     this.type = type;
     this.unit = unit;
@@ -118,14 +119,18 @@ class TypedProperty {
   public function sameValue(other:Null<TypedProperty>):Bool {
     if (other == null || name != other.name
       || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain
-      || !jsonEquals(metadata == null ? JsonValue.Null : metadata,
-      other.metadata == null ? JsonValue.Null : other.metadata)) return false;
+      || !jsonEquals(metadata ?? JsonValue.Null,
+      other.metadata ?? JsonValue.Null)) {
+      return false;
+    }
     if (value is PersistentReference)
       return (other.value is PersistentReference) && value.equals(other.value);
     if (value is Placement)
       return (other.value is Placement) && placementEquals(value, other.value);
     if ((value is String) || (value is Bool) || (value is Int)
-      || (value is Float)) return value == other.value;
+      || (value is Float)) {
+      return value == other.value;
+    }
     return jsonEquals(DocumentCodec.toJsonValue(value), DocumentCodec.toJsonValue(other.value));
   }
 
@@ -149,17 +154,23 @@ class TypedProperty {
     case [Text(a), Text(b)]:
       a == b;
     case [List(a), List(b)]:
-      if (a.length != b.length) false;
+      if (a.length != b.length) {
+        false;
+      }
       else {
         var matched = true;
-        for (index in 0...a.length) if (!jsonEquals(a[index], b[index])) {
-          matched = false;
-          break;
+        for (index in 0...a.length) {
+          if (!jsonEquals(a[index], b[index])) {
+            matched = false;
+            break;
+          }
         }
         matched;
       }
     case [Object(a), Object(b)]:
-      if (a.length != b.length) false;
+      if (a.length != b.length) {
+        false;
+      }
       else {
         var matched = true;
         for (index in 0...a.length) {
@@ -188,7 +199,7 @@ class TypedProperty {
       second:cadkit.modeling.Vector):Bool return first.x == second.x && first.y == second.y && first.z == second.z;
 
   private static function validateAndNormalize(type:String,
-      value:Any, unit:Null<String>, tokenDomain:Null<String>):TypedPropertyValue {
+      value:Any, unit:Null<String>, _tokenDomain:Null<String>):TypedPropertyValue {
     return switch type {
       case TypeBoolean:
         if (!(value is Bool)) throw new ParametricError("boolean property value must be a bool");
@@ -225,7 +236,9 @@ class TypedProperty {
     var reference = value as? PersistentReference
       ?? throw new ParametricError("persistent reference property value must be a typed reference");
     if (reference.targetType
-      != expectedType) throw new ParametricError("persistent reference property has the wrong target type");
+      != expectedType) {
+      throw new ParametricError("persistent reference property has the wrong target type");
+    }
     return reference;
   }
 }

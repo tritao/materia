@@ -28,9 +28,11 @@ class CabinetRecipeExecution {
       seen.set(screw, true);
       var checks = recipe.operation('fasten-$module').checks;
       var checkIndex = -1;
-      for (i in 0...checks.length) if (checks[i].subject == screw) {
-        checkIndex = i;
-        break;
+      for (i in 0...checks.length) {
+        if (checks[i].subject == screw) {
+          checkIndex = i;
+          break;
+        }
       }
       if (checkIndex < 0) throw "Executed fastening does not belong to its product operation";
       var check = checks[checkIndex];
@@ -61,8 +63,10 @@ class CabinetRecipeExecution {
       throw "Prepared backplate needs its executed fixture attachment";
     run.complete("fixture-backplate", "planning", [{checkId: "fixture-clamped", passed: true}]);
     for (id in product.modules) {
-      for (i in 1...3) if (owner.cell.parent('work/$id-support$i') != "work/backplate")
-        throw "Prepared supports need their actual backplate owner";
+      for (i in 1...3) {
+        if (owner.cell.parent('work/$id-support$i') != "work/backplate")
+          throw "Prepared supports need their actual backplate owner";
+      }
       run.complete('supports-$id', "planning", [for (i in 1...3) {checkId: '$id-support$i-secured', passed: true}]);
     }
     placed("controller");
@@ -84,8 +88,9 @@ class CabinetRecipeExecution {
     var policy = check.planningFastening;
     if (generation != run.generation || policy.fastening != job.fastening || policy.member != productId(job.frame)
       || PlanningFasteningEvidence.programHash(policy.program) != PlanningFasteningEvidence.programHash(job.program)
-      || owner.cell.parent(job.screw) != null)
+      || owner.cell.parent(job.screw) != null) {
       throw "Planning job changed its bound program/member, generation or initial attachment";
+    }
   }
   public function placed(id:String):Void {
     var operation = id == "backplate" ? "install-backplate" : 'place-$id';
@@ -124,10 +129,14 @@ class CabinetRecipeExecution {
     var operation = run.recipe.operation('fasten-$module');
     var check = [for (c in operation.checks) if (c.subject == screw) c][0];
     if (check == null || check.planningFastening == null
-      || receipts.exists(screw)) throw "Missing or repeated planning fastening policy";
+      || receipts.exists(screw)) {
+      throw "Missing or repeated planning fastening policy";
+    }
     PlanningFasteningEvidence.validate(screw, check.planningFastening, receipt, run.generation);
     receipts.set(screw, PlanningFasteningEvidence.copy(receipt));
-    for (item in operation.checks) if (!receipts.exists(item.subject)) return;
+    for (item in operation.checks) {
+      if (!receipts.exists(item.subject)) return;
+    }
     run.complete(operation.id, "planning", [for (item in operation.checks)
       {checkId: item.id, passed: true, planningFastening: receipts.get(item.subject)}]);
   }

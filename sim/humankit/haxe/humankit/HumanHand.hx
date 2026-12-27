@@ -17,12 +17,12 @@ import haxeon.animation.rig.HumanoidRig;
  */
 class HumanHand {
   /** The fingers, in the order curls are given. */
-  public static inline var THUMB:Int = 0;
-  public static inline var INDEX:Int = 1;
-  public static inline var MIDDLE:Int = 2;
-  public static inline var RING:Int = 3;
-  public static inline var PINKY:Int = 4;
-  public static inline var FINGERS:Int = 5;
+  public static inline final THUMB:Int = 0;
+  public static inline final INDEX:Int = 1;
+  public static inline final MIDDLE:Int = 2;
+  public static inline final RING:Int = 3;
+  public static inline final PINKY:Int = 4;
+  public static inline final FINGERS:Int = 5;
 
   /** Largest turn of each segment of a finger, knuckle outward, in radians. */
   static final FINGER_ANGLES:Array<Float> = [1.35, 1.6, 1.1];
@@ -74,17 +74,19 @@ class HumanHand {
       hand.fingers.push({kind: kind, segments: curling, tip: chain[chain.length - 1], axis: [-1.0, 0.0, 0.0]});
     }
     if (hand.fingers.length == 0) return null;
-    if (pose != null && rig.mapping.name != "quaternius" && rig.mapping.name != "mixamo") hand.findCurlAxes(pose,
-      wrist);
+    if (pose != null && rig.mapping.name != "quaternius" && rig.mapping.name != "mixamo") {
+      hand.findCurlAxes(pose,
+        wrist);
+    }
     return hand;
   }
 
   /**
-	 * Finds, for each finger, the local axis its joints turn about to close it, by turning its knuckle both ways
-	 * about each axis in the rest pose and keeping the turn that moves the tip furthest toward the palm's face.
-	 * (Distance to the wrist cannot tell the way: a straight finger bent any way gets nearer.) The fingers of one
-	 * hand are probed one at a time, and the turns are taken out again.
-	 */
+   * Finds, for each finger, the local axis its joints turn about to close it, by turning its knuckle both ways
+   * about each axis in the rest pose and keeping the turn that moves the tip furthest toward the palm's face.
+   * (Distance to the wrist cannot tell the way: a straight finger bent any way gets nearer.) The fingers of one
+   * hand are probed one at a time, and the turns are taken out again.
+   */
   function findCurlAxes(pose:HumanPose, wrist:HumanBone):Void {
     var probe = 0.5, sine = Math.sin(probe * 0.5), cosine = Math.cos(probe * 0.5);
     var sideSign = wrist == HumanBone.HandL ? 1.0 : -1.0;
@@ -98,16 +100,18 @@ class HumanHand {
       instance.clearJointRotations(source);
       instance.evaluate();
       var at = tipAt(finger.tip), best = -1e9, chosen = finger.axis;
-      for (axis in 0...3) for (sign in [-1.0, 1.0]) {
-        var turn = [0.0, 0.0, 0.0, cosine];
-        turn[axis] = sign * sine;
-        instance.setJointRotations(source, [finger.segments[0].joint], [turn], [1.0]);
-        instance.evaluate();
-        var moved = tipAt(finger.tip);
-        var toward = (moved[0] - at[0]) * normal[0] + (moved[1] - at[1]) * normal[1] + (moved[2] - at[2]) * normal[2];
-        if (toward > best) {
-          best = toward;
-          chosen = [for (index in 0...3) index == axis ? sign : 0.0];
+      for (axis in 0...3) {
+        for (sign in [-1.0, 1.0]) {
+          var turn = [0.0, 0.0, 0.0, cosine];
+          turn[axis] = sign * sine;
+          instance.setJointRotations(source, [finger.segments[0].joint], [turn], [1.0]);
+          instance.evaluate();
+          var moved = tipAt(finger.tip);
+          var toward = (moved[0] - at[0]) * normal[0] + (moved[1] - at[1]) * normal[1] + (moved[2] - at[2]) * normal[2];
+          if (toward > best) {
+            best = toward;
+            chosen = [for (index in 0...3) index == axis ? sign : 0.0];
+          }
         }
       }
       finger.axis.truncate(0);
@@ -136,7 +140,9 @@ class HumanHand {
 
   /** Whether the hand has this finger. */
   public function has(kind:Int):Bool {
-    for (finger in fingers) if (finger.kind == kind) return true;
+    for (finger in fingers) {
+      if (finger.kind == kind) return true;
+    }
     return false;
   }
 
@@ -145,9 +151,11 @@ class HumanHand {
 
   /** The model-space position of a finger's last joint, or null when the hand lacks the finger. */
   public function tipPosition(kind:Int):Null<Array<Float>> {
-    for (finger in fingers) if (finger.kind == kind) {
-      var matrices = instance.readJointMatrices(), base = finger.tip * 64;
-      return [matrices.getFloat(base + 48), matrices.getFloat(base + 52), matrices.getFloat(base + 56)];
+    for (finger in fingers) {
+      if (finger.kind == kind) {
+        var matrices = instance.readJointMatrices(), base = finger.tip * 64;
+        return [matrices.getFloat(base + 48), matrices.getFloat(base + 52), matrices.getFloat(base + 56)];
+      }
     }
     return null;
   }
@@ -168,13 +176,15 @@ class HumanHand {
   public function setCurl(value:Float):Void setCurls([for (_ in 0...FINGERS) value]);
 
   /**
-	 * Curls each finger on its own: values are indexed THUMB to PINKY, each 0 open to 1 a fist. Fingers
-	 * the hand lacks are ignored.
-	 */
+   * Curls each finger on its own: values are indexed THUMB to PINKY, each 0 open to 1 a fist. Fingers
+   * the hand lacks are ignored.
+   */
   public function setCurls(values:Array<Float>):Void {
     var clamped = [for (kind in 0...FINGERS) Math.max(0.0, Math.min(1.0, values[kind]))];
     var changed = false;
-    for (kind in 0...FINGERS) if (Math.abs(clamped[kind] - curls[kind]) >= 1e-4) changed = true;
+    for (kind in 0...FINGERS) {
+      if (Math.abs(clamped[kind] - curls[kind]) >= 1e-4) changed = true;
+    }
     if (!changed) return;
     var total = 0.0, count = 0;
     for (finger in fingers) {
@@ -184,13 +194,15 @@ class HumanHand {
     }
     curl = count == 0 ? 0.0 : total / count;
     var joints:Array<Int> = [], rotations:Array<Array<Float>> = [], weights:Array<Float> = [];
-    for (finger in fingers) for (segment in finger.segments) {
-      var turn = segment.angle * clamped[finger.kind];
-      if (turn < 1e-4) continue;
-      joints.push(segment.joint);
-      var sine = Math.sin(turn * 0.5);
-      rotations.push([finger.axis[0] * sine, finger.axis[1] * sine, finger.axis[2] * sine, Math.cos(turn * 0.5)]);
-      weights.push(1.0);
+    for (finger in fingers) {
+      for (segment in finger.segments) {
+        var turn = segment.angle * clamped[finger.kind];
+        if (turn < 1e-4) continue;
+        joints.push(segment.joint);
+        var sine = Math.sin(turn * 0.5);
+        rotations.push([finger.axis[0] * sine, finger.axis[1] * sine, finger.axis[2] * sine, Math.cos(turn * 0.5)]);
+        weights.push(1.0);
+      }
     }
     // One call replaces the whole hand's turns.
     if (joints.length == 0) instance.clearJointRotations(source);

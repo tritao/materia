@@ -36,7 +36,7 @@ import std.Int64;
 class RobotWorldTestSupport {
   static var assertions = 0;
 
-  public static function runSuite(body:Void->Void):Int {
+  public static function runSuite(body:() -> Void):Int {
     var before = assertions;
     body();
     return assertions - before;
@@ -50,7 +50,7 @@ class RobotWorldTestSupport {
   public static function equal<T>(actual:Null<T>, expected:Null<T>, message:String):Void check(actual == expected,
     '$message (expected ${expected}, got ${actual})');
 
-  public static function throws(action:Void->Void, message:String):Void {
+  public static function throws(action:() -> Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
@@ -81,7 +81,9 @@ class RobotWorldTestSupport {
       if (entry.name == name) {
         fields.push(new std.json.JsonField(name, value));
         replaced = true;
-      } else fields.push(entry);
+      } else {
+        fields.push(entry);
+      }
     }
     if (!replaced) fields.push(new std.json.JsonField(name, value));
     return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
@@ -89,7 +91,9 @@ class RobotWorldTestSupport {
 
   public static function jsonRemove(object:std.json.JsonObject, name:String):std.json.JsonValue {
     var fields:Array<std.json.JsonField> = [];
-    for (entry in object) if (entry.name != name) fields.push(entry);
+    for (entry in object) {
+      if (entry.name != name) fields.push(entry);
+    }
     return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
   }
 
@@ -126,7 +130,7 @@ class RobotWorldTestSupport {
     function addJoint(id:String,
         name:String,
         type:JointType,
-        child:robotkit.model.Link,
+        child:Link,
         lower:Float,
         upper:Float,
         velocity:Float):Void {
@@ -164,17 +168,23 @@ class RobotWorldTestSupport {
    * value pool, and a snapshot is no larger than it was when sensors could report 64 values each.
    */
   public static function streamFrame(frames:Array<SensorFrame>, id:String):SensorFrame {
-    for (frame in frames) if (frame.sensorId == id) return frame;
+    for (frame in frames) {
+      if (frame.sensorId == id) return frame;
+    }
     throw 'Missing sensor stream $id';
   }
 
   public static function streamKind(frames:Array<SensorFrame>, kind:String):SensorFrame {
-    for (frame in frames) if (frame.kind == kind) return frame;
+    for (frame in frames) {
+      if (frame.kind == kind) return frame;
+    }
     throw 'Missing sensor stream kind $kind';
   }
 
   public static function hasDiagnostic(diagnostics:Array<robotkit.runtime.RobotCompileDiagnostic>, code:String):Bool {
-    for (diagnostic in diagnostics) if (diagnostic.code == code) return true;
+    for (diagnostic in diagnostics) {
+      if (diagnostic.code == code) return true;
+    }
     return false;
   }
 
@@ -198,7 +208,9 @@ class RobotWorldTestSupport {
     while (replay.advance()) {
       var next = replay.snapshot();
       if (Int64.compare(next.sourceSequence, current.sourceSequence) != 0 || Int64.compare(next.sourceTimestampNs,
-        current.sourceTimestampNs) != 0 || next.sourceClockId != current.sourceClockId) return true;
+        current.sourceTimestampNs) != 0 || next.sourceClockId != current.sourceClockId) {
+        return true;
+      }
     }
     return false;
   }
@@ -210,7 +222,7 @@ class FakeRobot implements Robot {
   public var velocities:Array<Float> = [0.0];
   public var efforts:Array<Float> = [0.0];
   public var jointNames:Array<String> = [];
-  public var listener:Null<RobotId->Void> = null;
+  public var listener:Null<(RobotId) -> Void> = null;
   public var lastCommand:Null<RobotCommand> = null;
   public var lastStop:Null<StopMode> = null;
   public var resetCount = 0;
@@ -244,7 +256,7 @@ class FakeRobot implements Robot {
   public function submit(command:RobotCommand):Void lastCommand = command;
   public function stop(mode:StopMode):Void lastStop = mode;
   public function resetSafety():Void resetCount++;
-  public function setChangeListener(value:Null<RobotId->Void>):Void listener = value;
+  public function setChangeListener(value:Null<(RobotId) -> Void>):Void listener = value;
   public function emitChange():Void if (listener != null) listener(logicalId);
   public function close():Void {
     closed = true;

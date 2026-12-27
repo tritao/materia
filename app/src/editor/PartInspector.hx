@@ -57,8 +57,9 @@ class PartInspector {
 
     // Scene nodes are in preorder. Inherit visibility through nested sketch constraints.
     final included = new Map<String, Bool>();
-    if (project.rolledBack)
+    if (project.rolledBack) {
       for (index in (project.shownIndex + 1)...project.timeline.length) included.set(project.timeline[index].id, false);
+    }
 
     final visible:Array<Block> = [];
     final nodeIds = new Map<String, String>();
@@ -73,7 +74,9 @@ class PartInspector {
       // Solver seeds are not driving dimensions.
       if (node.kind == "point" || node.kind == "circle") continue;
       if (cadkit.parametric.HxonSketch.dimensionField(node.kind) != null
-        && session.isReferenceDimension(node.id)) continue;
+        && session.isReferenceDimension(node.id)) {
+        continue;
+      }
       final block = hxon.findBlock(node.id);
       if (block == null) continue;
       final path = hxon.blockPath(block);

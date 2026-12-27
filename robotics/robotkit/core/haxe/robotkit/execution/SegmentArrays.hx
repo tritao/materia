@@ -19,7 +19,7 @@ import std.collections.ReadonlyArray;
   The spans are borrowed: they stay readable while their owner is open, so a
   submission carrying them is consumed while its plan is alive. `segments()`
   copies them into `TrajectorySegment`s for robots that need managed values.
-**/
+ **/
 class SegmentArrays {
   /** Coefficients stored per joint and segment: degree zero through five. */
   public static inline final STRIDE = 6;
@@ -43,23 +43,37 @@ class SegmentArrays {
       ?couplings:Array<CoupledJoint>) {
     var count = starts.length();
     if (count < 1 || durations.length() != count
-      || degrees.length() != count) throw "Segment arrays need equal, nonempty start, duration and degree arrays";
+      || degrees.length() != count) {
+      throw "Segment arrays need equal, nonempty start, duration and degree arrays";
+    }
     if (jointMap == null || jointMap.length < 1 || heldPositions == null || jointMap.length > heldPositions.length
-      || heldPositions.length > 64) throw "Segment arrays need a joint map onto the robot's joints";
+      || heldPositions.length > 64) {
+      throw "Segment arrays need a joint map onto the robot's joints";
+    }
     if (coefficients.length()
-      != count * jointMap.length * STRIDE) throw "Segment arrays need STRIDE coefficients per segment and source joint";
+      != count * jointMap.length * STRIDE) {
+      throw "Segment arrays need STRIDE coefficients per segment and source joint";
+    }
     var driven = [for (_ in heldPositions) false];
     for (joint in jointMap) {
       if (joint < 0 || joint >= heldPositions.length
-        || driven[joint]) throw "Segment arrays map each source joint to a distinct robot joint";
+        || driven[joint]) {
+        throw "Segment arrays map each source joint to a distinct robot joint";
+      }
       driven[joint] = true;
     }
-    for (position in heldPositions) if (!Math.isFinite(position)) throw "Segment arrays need finite held positions";
-    followed = [for (_ in heldPositions)[]];
-    if (couplings != null) for (coupling in couplings) {
-      if (coupling.follower >= heldPositions.length
-        || coupling.leader >= heldPositions.length) throw "Segment arrays couple a joint the robot does not have";
-      if (!driven[coupling.follower]) followed[coupling.follower].push(coupling);
+    for (position in heldPositions) {
+      if (!Math.isFinite(position)) throw "Segment arrays need finite held positions";
+    }
+    followed = [for (_ in heldPositions) []];
+    if (couplings != null) {
+      for (coupling in couplings) {
+        if (coupling.follower >= heldPositions.length
+          || coupling.leader >= heldPositions.length) {
+          throw "Segment arrays couple a joint the robot does not have";
+        }
+        if (!driven[coupling.follower]) followed[coupling.follower].push(coupling);
+      }
     }
     for (start in 0...followed.length) {
       // Each chain of followers must reach a driven or held joint: depth first, 1 on the path, 2 done.
@@ -89,7 +103,7 @@ class SegmentArrays {
     this.coefficients = coefficients;
     this.jointMap = jointMap.copy();
     this.heldPositions = heldPositions.copy();
-    this.couplings = couplings == null ? [] : couplings.copy();
+    this.couplings = couplings?.copy() ?? [];
   }
 
   public function count():Int return starts.length();
@@ -116,8 +130,10 @@ class SegmentArrays {
       var terms = followed[joint];
       if (terms.length == 0) return power == 0 ? heldPositions[joint] : 0.0;
       var sum = 0.0;
-      for (coupling in terms) sum += coupling.ratio * coefficient(index,
-        coupling.leader, power) + (power == 0 ? coupling.offset : 0.0);
+      for (coupling in terms) {
+        sum += coupling.ratio * coefficient(index,
+          coupling.leader, power) + (power == 0 ? coupling.offset : 0.0);
+      }
       return sum;
     }
     return coefficients.get((index * jointMap.length + source) * STRIDE + power);
@@ -127,10 +143,12 @@ class SegmentArrays {
     Source joints' `values` over every robot joint: each at its robot joint, a
     coupled joint's from its leader (with the coupling's offset when the values
     are `positions`, not their derivatives), and `rest` for every other joint.
-  **/
+   **/
   public function robotValues(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>, positions:Bool):Array<Float> {
     if (values.length != jointMap.length
-      || rest.length != heldPositions.length) throw "Segment arrays map source values onto every robot joint";
+      || rest.length != heldPositions.length) {
+      throw "Segment arrays map source values onto every robot joint";
+    }
     var result = rest.copy();
     for (source in 0...jointMap.length) result[jointMap[source]] = values[source];
     function value(joint:Int):Float {
@@ -147,10 +165,12 @@ class SegmentArrays {
     Source joints' tolerances over every robot joint: as `robotValues`, but a
     coupled joint's is its leaders' scaled by the sizes of the ratios and summed, so it
     allows the same error, and `rest` for every other joint.
-  **/
+   **/
   public function robotTolerances(values:ReadonlyArray<Float>, rest:ReadonlyArray<Float>):Array<Float> {
     if (values.length != jointMap.length
-      || rest.length != heldPositions.length) throw "Segment arrays map source tolerances onto every robot joint";
+      || rest.length != heldPositions.length) {
+      throw "Segment arrays map source tolerances onto every robot joint";
+    }
     var result = rest.copy();
     for (source in 0...jointMap.length) result[jointMap[source]] = values[source];
     function tolerance(joint:Int):Float {
@@ -170,7 +190,7 @@ class SegmentArrays {
       var degree = degrees.get(index);
       result.push(new TrajectorySegment(Int64.sub(starts.get(index), origin),
         durations.get(index),
-        [for (joint in 0...heldPositions.length)[for (power in 0...degree + 1) coefficient(index, joint, power)]]));
+        [for (joint in 0...heldPositions.length) [for (power in 0...degree + 1) coefficient(index, joint, power)]]));
     }
     return result;
   }

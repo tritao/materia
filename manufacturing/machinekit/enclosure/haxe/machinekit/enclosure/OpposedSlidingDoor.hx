@@ -13,7 +13,9 @@ class OpposedSlidingDoor extends MachineAssembly {
   public final stroke:Float;
   public function new(width:Float, height:Float, constructionId:String = "polycarbonate-6", gap:Float = 10) {
     if (!(width > 0
-      && height > 0 && gap > 0) || !Math.isFinite(width + height + gap)) throw "Invalid opposed door dimensions";
+      && height > 0 && gap > 0) || !Math.isFinite(width + height + gap)) {
+      throw "Invalid opposed door dimensions";
+    }
     super();
     stroke = width / 2 + gap;
     var railPose = F.identity(), half = width / 2 + stroke + 20;
@@ -54,16 +56,18 @@ class OpposedSlidingDoor extends MachineAssembly {
         F.identity());
       // Two fixed shoes overlap in engagement as each short leaf traverses them.
       group("Lower guides");
-      for (x in [side * (width / 2 - 30), side * (stroke + 30)]) fixed('guide$side-$x',
-        new BlockBracket("door lower guide shoe",
-        [
-          {min: [x - 8, -5, -24], max: [x + 8, 40, -20]},
-          {min: [x - 3, -3, -20], max: [x + 3, 3, -5]},
-          {min: [x - 8, 40, -50], max: [x + 8, 44, -20]}
-        ],
-        "UHMW polyethylene"),
-        "rail",
-        F.identity());
+      for (x in [side * (width / 2 - 30), side * (stroke + 30)]) {
+        fixed('guide$side-$x',
+          new BlockBracket("door lower guide shoe",
+          [
+            {min: [x - 8, -5, -24], max: [x + 8, 40, -20]},
+            {min: [x - 3, -3, -20], max: [x + 3, 3, -5]},
+            {min: [x - 8, 40, -50], max: [x + 8, 44, -20]}
+          ],
+          "UHMW polyethylene"),
+          "rail",
+          F.identity());
+      }
       group("Track");
     }
     fixed("headerCover",
@@ -134,10 +138,12 @@ class OpposedSlidingDoor extends MachineAssembly {
           id,
           F.fromRotationMatrix(x, -13.6, height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
         var spacerPositions = [-4.6, 3.0];
-        for (index in 0...spacerPositions.length) fixed(name + "Spacer" + (index + 1),
-          machinekit.standard.FlatWasher.metric("M8"),
-          id,
-          F.fromRotationMatrix(x, spacerPositions[index], height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
+        for (index in 0...spacerPositions.length) {
+          fixed(name + "Spacer" + (index + 1),
+            machinekit.standard.FlatWasher.metric("M8"),
+            id,
+            F.fromRotationMatrix(x, spacerPositions[index], height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
+        }
         var washer = machinekit.standard.FlatWasher.metric("M6");
         fixed(name + "Washer", washer, id, F.fromRotationMatrix(x, 11.6, height + 25, [1, 0, 0, 0, 0, 1, 0, -1, 0]));
         fixed(name + "Nut",

@@ -14,9 +14,13 @@ class DieProfile {
   public function new(id:String, groove:DieGroove, width:Float, height:Float) {
     if (id == null || id == "" || groove == null) throw "Die profile needs an identity and a groove";
     if (!Math.isFinite(width)
-      || !(width > groove.vWidth)) throw 'Die profile "$id" needs material outside its shoulders';
+      || !(width > groove.vWidth)) {
+      throw 'Die profile "$id" needs material outside its shoulders';
+    }
     if (!Math.isFinite(height)
-      || !(height > groove.depth())) throw 'Die profile "$id" groove reaches its mounting face';
+      || !(height > groove.depth())) {
+      throw 'Die profile "$id" groove reaches its mounting face';
+    }
     this.id = id;
     this.groove = groove;
     this.width = width;
@@ -26,7 +30,9 @@ class DieProfile {
   /** Conservative contact cover with exact straight flanks and an explicit radial error bound. */
   public function collisionSection(maximumError:Float):ToolProfilePolygon {
     if (!Math.isFinite(maximumError)
-      || !(maximumError > 0)) throw 'Die profile "$id" needs a positive collision section error';
+      || !(maximumError > 0)) {
+      throw 'Die profile "$id" needs a positive collision section error';
+    }
     var points = sectionPoints();
     var result:Array<ToolProfilePoint> = [];
     for (i in 0...points.length) {
@@ -43,8 +49,8 @@ class DieProfile {
     var points = sectionPoints(), edges:Array<Segment> = [];
     for (i in 0...points.length) {
       var next = points[(i + 1) % points.length];
-      edges.push(groove.shoulderRadius > 0
-        && (i == 3 || i == 6) ? contactArc(i).segment() : Segment.line(new Vec2(points[i].y, points[i].z),
+      edges.push((groove.shoulderRadius > 0
+        && (i == 3 || i == 6)) ? contactArc(i).segment() : Segment.line(new Vec2(points[i].y, points[i].z),
         new Vec2(next.y, next.z)));
     }
     return new WallOutline(edges);

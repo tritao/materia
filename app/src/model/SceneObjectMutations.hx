@@ -114,7 +114,7 @@ class SceneObjectMutations {
         throw error;
       }
     } catch (error:Exception) {
-      if (session != null) session.close();
+      session?.close();
       throw error;
     }
   }
@@ -134,7 +134,9 @@ class SceneObjectMutations {
       var storedCadGraph = item.cadGraph;
       var geometryIndex:Null<Int> = null;
       if (ObjectKindRegistry.require(item.type).hasGeneratedGeometry()
-        && item.meshSnapshot != null) geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
+        && item.meshSnapshot != null) {
+        geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
+      }
       if (geometryIndex == null && EditorScene.isCadKind(item.type)) {
         session = s.createCadSession(storedCadGraph, item.width, item.height, item.depth, item.type);
         if (storedCadGraph == null) storedCadGraph = session.encode();
@@ -236,14 +238,16 @@ class SceneObjectMutations {
     var before = s.records();
     var after = s.records();
     var previousWorker = item.worker;
-    var bounds:Null<Array<Float>> = previousWorker == null
-      || previousWorker.asset != worker.asset ? HumanWorkerKind.boundsFor(worker.asset) : null;
-    for (record in after) if (record.id == id) {
-      record.worker = worker;
-      if (bounds != null) {
-        record.width = bounds[3] - bounds[0];
-        record.height = bounds[4] - bounds[1];
-        record.depth = bounds[5] - bounds[2];
+    var bounds:Null<Array<Float>> = (previousWorker == null
+      || previousWorker.asset != worker.asset) ? HumanWorkerKind.boundsFor(worker.asset) : null;
+    for (record in after) {
+      if (record.id == id) {
+        record.worker = worker;
+        if (bounds != null) {
+          record.width = bounds[3] - bounds[0];
+          record.height = bounds[4] - bounds[1];
+          record.depth = bounds[5] - bounds[2];
+        }
       }
     }
     return s.document.apply(new EditOperation("Edit worker",
@@ -263,9 +267,11 @@ class SceneObjectMutations {
     var before = s.records();
     var after = s.records();
     var rotation = [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
-    for (record in after) if (record.id == id) {
-      record.rotation = rotation;
-      record.z = 0.0;
+    for (record in after) {
+      if (record.id == id) {
+        record.rotation = rotation;
+        record.z = 0.0;
+      }
     }
     return s.document.apply(new EditOperation("Rotate worker",
       () -> s.replaceObjects(after, id),
@@ -314,7 +320,8 @@ class SceneObjectMutations {
         println('materia: worker ${item.id} preview failed: $error');
       }
     }
-    for (id in s.workerVisuals.keys()) if (!active.exists(id)) {
+    final staleVisuals = [for (id in s.workerVisuals.keys()) if (!active.exists(id)) id];
+    for (id in staleVisuals) {
       var old = s.workerVisuals.get(id);
       if (old != null) {
         for (node in old.nodes()) s.bridge.unmapNode(node);
@@ -323,7 +330,8 @@ class SceneObjectMutations {
       s.workerVisuals.remove(id);
       s.failedWorkerVisualAssets.remove(id);
     }
-    for (id in s.failedWorkerVisualAssets.keys()) if (!active.exists(id)) s.failedWorkerVisualAssets.remove(id);
+    final staleFailed = [for (id in s.failedWorkerVisualAssets.keys()) if (!active.exists(id)) id];
+    for (id in staleFailed) s.failedWorkerVisualAssets.remove(id);
   }
 
   public static function importStep(s:EditorScene, path:String, ?supplierId:String):Bool {
@@ -548,10 +556,12 @@ class SceneObjectMutations {
       geometry:Map<String, GeometryData>,
       ?textures:Map<String, PrintedPatternTextures.PatternTexture>,
       selectFirst:Bool = true):Void {
-    for (key in geometry.keys()) s.generatedGeometry.set(key, geometry.get(key));
-    if (textures != null) for (key in textures.keys()) {
-      s.generatedTextures.set(key, textures.get(key));
-      s.sceneTextures.remove(key);
+    for (key => value in geometry) s.generatedGeometry.set(key, value);
+    if (textures != null) {
+      for (key => value in textures) {
+        s.generatedTextures.set(key, value);
+        s.sceneTextures.remove(key);
+      }
     }
     reconcileRecords(s, data, selectFirst);
   }
@@ -561,9 +571,11 @@ class SceneObjectMutations {
     var nextSelection = s.selectedId;
     if (nextSelection != "scene") {
       var exists = false;
-      for (record in data) if (record.id == nextSelection) {
-        exists = true;
-        break;
+      for (record in data) {
+        if (record.id == nextSelection) {
+          exists = true;
+          break;
+        }
       }
       if (!exists) nextSelection = selectFirst && data.length > 0 ? data[0].id : "scene";
     }
@@ -610,7 +622,9 @@ class SceneObjectMutations {
       if (value == null || !s.kinematicOccurrences.exists(value.id) || seen.exists(value.id)
         || !EditorScene.finiteCoordinate(value.x) || !EditorScene.finiteCoordinate(value.y)
         || !EditorScene.finiteCoordinate(value.z)
-        || value.rotation == null || value.rotation.length != 4) throw "Assembly occurrence transform is invalid";
+        || value.rotation == null || value.rotation.length != 4) {
+        throw "Assembly occurrence transform is invalid";
+      }
       var norm = 0.0;
       for (component in value.rotation) {
         if (!Math.isFinite(component)) throw "Assembly occurrence rotation must be finite";
@@ -633,15 +647,21 @@ class SceneObjectMutations {
       z:Float,
       rotation:Array<Float>
     }> = [];
-    for (update in updates) if (update.item.x != update.x
-      || update.item.y != update.y || update.item.z != update.z || !EditorScene.sameRotation(update.item.rotation,
-      update.rotation)) changed.push(update);
+    for (update in updates) {
+      if (update.item.x != update.x
+        || update.item.y != update.y || update.item.z != update.z || !EditorScene.sameRotation(update.item.rotation,
+        update.rotation)) {
+        changed.push(update);
+      }
+    }
     if (changed.length == 0) return;
     var transaction = s.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
-      for (update in changed) transaction.setTransform(update.runtime.node,
-        EditorScene.objectTransform(update.x, update.y, update.z, update.rotation));
+      for (update in changed) {
+        transaction.setTransform(update.runtime.node,
+          EditorScene.objectTransform(update.x, update.y, update.z, update.rotation));
+      }
       changes = transaction.commitWithChanges();
     } catch (error:Exception) {
       transaction.dispose();
@@ -659,8 +679,10 @@ class SceneObjectMutations {
   }
 
   public static function setPosition(s:EditorScene, id:String, axis:Int, value:Float):Void {
-    if (axis < 0 || axis > 1 || value != value
-      || value - value != 0.0 || Math.abs(value) > 1000000) throw "Position requires a finite X or Y coordinate";
+    if (axis < 0 || axis > 1 || !value.isFinite()
+      || Math.abs(value) > 1000000) {
+      throw "Position requires a finite X or Y coordinate";
+    }
     var item = s.requiredObject(id);
     setPositionXY(s, id, axis == 0 ? value : item.x, axis == 1 ? value : item.y);
   }
@@ -692,8 +714,9 @@ class SceneObjectMutations {
   public static function recordMove(s:EditorScene,
       id:String, fromX:Float, fromY:Float, toX:Float, toY:Float):Bool {
     if (!EditorScene.finiteCoordinate(fromX) || !EditorScene.finiteCoordinate(fromY)
-      || !EditorScene.finiteCoordinate(toX) || !EditorScene.finiteCoordinate(toY))
+      || !EditorScene.finiteCoordinate(toX) || !EditorScene.finiteCoordinate(toY)) {
       throw "Move requires finite planar coordinates";
+    }
     if (s.object(id) == null) throw "Unknown scene object: " + id;
     if (!s.canMoveObject(id)) return false;
     if (fromX == toX && fromY == toY) return false;
@@ -707,7 +730,9 @@ class SceneObjectMutations {
   public static function nudgeSelected(s:EditorScene, deltaX:Float, deltaY:Float):Bool {
     var item = s.object(s.selectedId);
     if (item == null || !EditorScene.finiteCoordinate(deltaX) || !EditorScene.finiteCoordinate(deltaY)
-      || (deltaX == 0.0 && deltaY == 0.0) || !s.canMoveObject(s.selectedId)) return false;
+      || (deltaX == 0.0 && deltaY == 0.0) || !s.canMoveObject(s.selectedId)) {
+      return false;
+    }
     var fromX = item.x;
     var fromY = item.y;
     var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
@@ -736,9 +761,11 @@ class SceneObjectMutations {
   }
 
   public static function setDimensions(s:EditorScene, id:String, width:Float, height:Float, ?depth:Float):Void {
-    var chosenDepth = depth == null ? s.requiredObject(id).depth : depth;
+    var chosenDepth = depth ?? s.requiredObject(id).depth;
     if (!EditorScene.validDimension(width) || !EditorScene.validDimension(height)
-      || !EditorScene.validDimension(chosenDepth)) throw "Rectangle dimensions must be finite and positive";
+      || !EditorScene.validDimension(chosenDepth)) {
+      throw "Rectangle dimensions must be finite and positive";
+    }
     var target = s.object(id);
     if (target == null) throw "Unknown scene object: " + id;
     if (EditorScene.isCadKind(target.kind)) {
@@ -765,7 +792,7 @@ class SceneObjectMutations {
         changes = transaction.commitWithChanges();
       } catch (error:Exception) {
         transaction.dispose();
-        if (geometry != null) geometry.dispose();
+        geometry?.dispose();
         throw error;
       }
       s.bridge.attach(id, runtime.node, geometry, runtime.material);
@@ -777,19 +804,25 @@ class SceneObjectMutations {
       return;
     }
     var data = s.records();
-    for (item in data) if (item.id == id) {
-      item.width = width;
-      item.height = height;
-      item.depth = chosenDepth;
+    for (item in data) {
+      if (item.id == id) {
+        item.width = width;
+        item.height = height;
+        item.depth = chosenDepth;
+      }
     }
     s.replaceObjects(data, s.selectedId);
   }
 
   public static function setCadParameter(s:EditorScene, id:String, name:String, value:Float):Void {
     if (!EditorScene.validDimension(value) && name != CadPlateModel.HOLE_X
-      && name != CadPlateModel.HOLE_Y) throw "CAD dimensions must be finite and positive";
+      && name != CadPlateModel.HOLE_Y) {
+      throw "CAD dimensions must be finite and positive";
+    }
     if ((name == CadPlateModel.HOLE_X
-      || name == CadPlateModel.HOLE_Y) && !EditorScene.finiteCoordinate(value)) throw "Hole position must be finite";
+      || name == CadPlateModel.HOLE_Y) && !EditorScene.finiteCoordinate(value)) {
+      throw "Hole position must be finite";
+    }
     var target = s.requiredObject(id);
     if (target.kind != "cad-plate") throw "Object is not a CAD plate";
     var values = s.cadPlateModel(id).parameters();
@@ -822,16 +855,18 @@ class SceneObjectMutations {
 
   public static function setColour(s:EditorScene, id:String, red:Float, green:Float, blue:Float):Void {
     if (!EditorScene.validColour(red)
-      || !EditorScene.validColour(green) || !EditorScene.validColour(blue))
+      || !EditorScene.validColour(green) || !EditorScene.validColour(blue)) {
       throw "Rectangle colour channels must be finite values from 0 to 1";
+    }
     var item = s.requiredObject(id);
     setObjectAppearance(s, item, red, green, blue, item.appearance);
   }
 
   public static function setFinish(s:EditorScene, id:String, finish:Appearance):Void {
     if (finish == null || finish.finish == null || finish.finish.trim() == ""
-      || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness))
+      || !EditorScene.validColour(finish.metallic) || !EditorScene.validColour(finish.roughness)) {
       throw "Invalid surface finish";
+    }
     var item = s.requiredObject(id);
     setObjectAppearance(s, item, item.red, item.green, item.blue, finish);
   }
@@ -846,7 +881,9 @@ class SceneObjectMutations {
       item:EditorSceneObject,
       red:Float, green:Float, blue:Float, finish:Null<Appearance>):Void {
     if (item.red == red && item.green == green && item.blue == blue
-      && EditorScene.sameFinish(item.appearance, finish)) return;
+      && EditorScene.sameFinish(item.appearance, finish)) {
+      return;
+    }
     var runtime = s.runtimeFor(item.id);
     var material:Null<Material> = null;
     var transaction = s.scene.beginTransaction();
@@ -859,7 +896,7 @@ class SceneObjectMutations {
       changes = transaction.commitWithChanges();
     } catch (error:Exception) {
       transaction.dispose();
-      if (material != null) material.dispose();
+      material?.dispose();
       throw error;
     }
     s.bridge.attach(item.id, runtime.node, runtime.geometry, material);

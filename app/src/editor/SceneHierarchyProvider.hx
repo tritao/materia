@@ -21,5 +21,5 @@ typedef SceneHierarchySnapshot = {
 
 /** Domain-specific tree grouping provider for EditorSceneTree (e.g. architecture, assemblies, future domains). */
 interface SceneHierarchyProvider {
-  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot>;
+  public function build(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot>;
 }

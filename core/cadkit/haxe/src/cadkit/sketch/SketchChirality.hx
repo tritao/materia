@@ -4,14 +4,14 @@ import std.collections.HashMap;
 import std.collections.ReadonlyArray;
 
 /**
-	Which way a sketch's shape is facing: for every pair of lines that share an end
-	point, the sign of the turn from one to the other; for every arc, the sign of its sweep's turn; for every
-	line-and-circle tangency, which side of the line the circle is on. A solve that keeps these signs kept the
-	shape's branch; one that flips a sign (and was not forced through zero) has jumped to a mirror image.
-*/
+  Which way a sketch's shape is facing: for every pair of lines that share an end
+  point, the sign of the turn from one to the other; for every arc, the sign of its sweep's turn; for every
+  line-and-circle tangency, which side of the line the circle is on. A solve that keeps these signs kept the
+  shape's branch; one that flips a sign (and was not forced through zero) has jumped to a mirror image.
+ */
 class SketchChirality {
   /** Smaller than this (of a normalized measure of 1) counts as zero: a sign that small means nothing. */
-  public static inline var SIGNIFICANT:Float = 0.05;
+  public static inline final SIGNIFICANT:Float = 0.05;
 
   /** Each measure's normalized value in [-1, 1], by a key naming it; items whose geometry is not in `coordinates` are left out. */
   public static function signature(sketch:ConstrainedSketch, coordinates:Map<String, Array<Float>>,
@@ -78,9 +78,10 @@ class SketchChirality {
       if (a == null || b == null || c == null || r == null || r <= 0)
         continue;
       var dx = b[0] - a[0], dy = b[1] - a[1], length = Math.sqrt(dx * dx + dy * dy);
-      if (length > 1e-12)
+      if (length > 1e-12) {
         result.set("tangent:" + constraint.id,
           Math.max(-1, Math.min(1, ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / length / r)));
+      }
     }
     return result;
   }
@@ -105,9 +106,10 @@ class SketchChirality {
   }
 
   private static function entityNamed(entities:ReadonlyArray<SketchEntity>, id:String):Null<SketchEntity> {
-    for (entity in entities)
+    for (entity in entities) {
       if (entity.id == id)
         return entity;
+    }
     return null;
   }
 }

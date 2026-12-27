@@ -17,13 +17,16 @@ class MachineAssemblyMassBridge {
       state:Null<AssemblyState>, needInertia:Bool):MachineAssemblyMassProperties {
     if (assembly == null) throw "Machine assembly is required";
     var mounted = assembly as? EndEffector;
-    var properties = mounted != null
-      ? mounted.massPropertiesAtMount(state) : assembly.massProperties(state);
+    var properties = mounted?.massPropertiesAtMount(state) ?? assembly.massProperties(state);
     if (properties.unaccounted.length
-      != 0) throw 'Machine assembly has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
+      != 0) {
+      throw 'Machine assembly has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';
+    }
     if (!Math.isFinite(properties.mass) || properties.mass <= 0) throw "Machine assembly requires positive mass";
     if (needInertia && properties.inertia
-      == null) throw 'Machine assembly has missing inertia: ${properties.unaccountedInertia.join(", ")}';
+      == null) {
+      throw 'Machine assembly has missing inertia: ${properties.unaccountedInertia.join(", ")}';
+    }
     if (mounted != null) {
       var centre = EndEffectorFrames.pointYToZ(properties.centreOfMass.x,
         properties.centreOfMass.y,
@@ -32,7 +35,7 @@ class MachineAssemblyMassBridge {
       return {
         mass: properties.mass,
         centreOfMass: new Vector(centre.x, centre.y, centre.z),
-        inertia: properties.inertia == null ? null : properties.inertia.rotated(half, 0, 0, half),
+        inertia: properties.inertia?.rotated(half, 0, 0, half),
         unaccounted: properties.unaccounted,
         unaccountedInertia: properties.unaccountedInertia
       };

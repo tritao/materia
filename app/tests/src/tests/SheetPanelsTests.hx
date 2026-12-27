@@ -173,7 +173,7 @@ import std.fs.Files;
     showInspector(editor);
     function number(id:String):String {
       var sheet = editing.plan.binding.value.sheet.find(s -> s.header.id == id);
-      return sheet == null ? "" : sheet.number;
+      return sheet?.number ?? "";
     }
     check(second != first && !formButton(editor, "Apply sheet changes").enabled,
       "an unchanged form has nothing to apply");
@@ -192,7 +192,11 @@ import std.fs.Files;
     sheets.number = "B8";
     var target:Null<ProjectBrowserItem> = null;
     var sections = new ArchitectureDomain().projectSections(editor.session, _ -> {}) ?? [];
-    for (section in sections) for (item in section.items) if (item.id == "sheet-" + first) target = item;
+    for (section in sections) {
+      for (item in section.items) {
+        if (item.id == "sheet-" + first) target = item;
+      }
+    }
     if (target == null) throw "No sheet in the project browser";
     target.onSelect();
     check(sheets.active == first && number(second) == "B8", "the project browser applies the form too");

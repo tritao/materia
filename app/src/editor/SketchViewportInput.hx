@@ -22,8 +22,8 @@ class SketchViewportPoint {
 /** Turning viewport events into what the sketch editor takes: sketch coordinates and key names. */
 class SketchViewportInput {
   /** Two presses this close in time (seconds) and place (pixels) make a double click. */
-  public static inline var DOUBLE_CLICK_SECONDS:Float = 0.4;
-  public static inline var DOUBLE_CLICK_PIXELS:Float = 5.0;
+  public static inline final DOUBLE_CLICK_SECONDS:Float = 0.4;
+  public static inline final DOUBLE_CLICK_PIXELS:Float = 5.0;
 
   /**
    * The sketch-plane point under a viewport point, through the sketch's own space (so its unit and the part's placement count), with the size of
@@ -36,12 +36,14 @@ class SketchViewportInput {
     var aside = hit(space, camera, localX + 1.0, localY, width, height);
     var below = hit(space, camera, localX, localY + 1.0, width, height);
     var size = 0.0;
-    if (aside != null)
+    if (aside != null) {
       size = Math.max(size,
         Math.sqrt((aside.x - here.x) * (aside.x - here.x) + (aside.y - here.y) * (aside.y - here.y)));
-    if (below != null)
+    }
+    if (below != null) {
       size = Math.max(size,
         Math.sqrt((below.x - here.x) * (below.x - here.x) + (below.y - here.y) * (below.y - here.y)));
+    }
     if (!(size > 0) || !Math.isFinite(size)) return null;
     return new SketchViewportPoint(here.x, here.y, size);
   }

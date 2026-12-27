@@ -46,9 +46,9 @@ class SeamFrame {
   public function wire():Vector return torchAxis.scale(-1);
 
   /**
-	 * The wire tip's pose for a robot: +Z along the wire (the torch connector's convention), +X along the direction of
-	 * travel as far as it is square to the wire, and Y completing the right-handed frame.
-	 */
+   * The wire tip's pose for a robot: +Z along the wire (the torch connector's convention), +X along the direction of
+   * travel as far as it is square to the wire, and Y completing the right-handed frame.
+   */
   public function toAssemblyFrame():AssemblyFrame {
     var z = wire();
     var x = tangent.subtract(z.scale(tangent.dot(z))).normalized();
@@ -86,7 +86,7 @@ class SeamFrame {
  */
 class WeldSeam {
   /** Default push angle for MIG welding, in radians. */
-  public static inline var PUSH_ANGLE:Float = 0.17453292519943295;
+  public static inline final PUSH_ANGLE:Float = 0.17453292519943295;
 
   /** `a` and `b` are ordered by member then face name, so the same pair always gives the same seam name. */
   public final a:SeamFace;
@@ -176,10 +176,10 @@ class WeldSeam {
     stop,
     normalA,
     normalB,
-    leg == null ? legSize : leg,
-    passCount == null ? passes : passCount,
-    travel == null ? travelAngle : travel,
-    work == null ? workAngle : work,
+    leg ?? legSize,
+    passCount ?? passes,
+    travel ?? travelAngle,
+    work ?? workAngle,
     piece);
 
   /** The torch frame `distance` along the seam from its start, clamped to the seam. */

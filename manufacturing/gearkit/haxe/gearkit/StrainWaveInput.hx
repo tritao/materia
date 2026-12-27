@@ -34,7 +34,7 @@ class StrainWaveInput {
       addendumFactor:Float = 1.0,
       profileShift:Float = 0,
       ?tipRelief:TipRelief) {
-    if (FORMS.indexOf(form) < 0) throw 'tooth form "$form" is not one of ${FORMS.join(", ")}';
+    if (!FORMS.contains(form)) throw 'tooth form "$form" is not one of ${FORMS.join(", ")}';
     if (!Math.isFinite(module) || module <= 0) throw "module must be finite and positive";
     if (flexTeeth < 20) throw "flexspline needs at least twenty teeth";
     if (circularTeeth - flexTeeth != 2)
@@ -42,11 +42,14 @@ class StrainWaveInput {
     if (!Math.isFinite(kappa) || kappa <= 0) throw "deflection coefficient kappa must be finite and positive";
     if (form == "involute") {
       if (pressureAngle == null || !Math.isFinite(pressureAngle) || pressureAngle <= 0
-        || pressureAngle >= Math.PI / 2) throw "involute pressure angle must be between zero and pi/2 radians";
+        || pressureAngle >= Math.PI / 2) {
+        throw "involute pressure angle must be between zero and pi/2 radians";
+      }
     } else if (pressureAngle != null) throw 'tooth form "$form" defines its own flank; pressure angle is not an input';
     if (form != "involute" && (addendumFactor != 1.0 || profileShift != 0
-      || tipRelief != null))
+      || tipRelief != null)) {
       throw 'tooth form "$form" defines its own tooth height, shift and tip; they are not inputs';
+    }
     this.name = name;
     this.form = form;
     this.module = module;

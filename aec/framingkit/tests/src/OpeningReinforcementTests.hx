@@ -32,11 +32,13 @@ import std.test.Expect;
   }
   Expect.equal(member("b1/sill-cap").component.base + 41, 900.0);
   Expect.equal(run.schedule.exists(e -> e.member.component.id == "d1/sill-cap"), false);
-  for (i in 0...run.rivets.length) if (run.rivets[i].first == "b1/header") {
-    final p = run.rivets[i];
-    if (p.dz == 0) continue;
-    run.rivets[i] = p.with(dz: -p.dz);
-    break;
+  for (i in 0...run.rivets.length) {
+    if (run.rivets[i].first == "b1/header") {
+      final p = run.rivets[i];
+      if (p.dz == 0) continue;
+      run.rivets[i] = p.with(dz: -p.dz);
+      break;
+    }
   }
   Expect.equal(new ConnectionAudit(frame).findings.exists(f -> f.code == "OPENING_MISMATCH"), true);
 }

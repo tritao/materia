@@ -131,10 +131,11 @@ struct MemberPose implements Equatable {
       return new MemberPose(web.scale(-item.depth / 2).add(axis.scale(-member.length / 2))
         .add(side.scale(-item.width / 2)), web, side);
     }
-    if (member.trackSlope == 0)
+    if (member.trackSlope == 0) {
       return placement(item.depth, section.horizontal ? item.height : item.width,
         member.length, section.horizontal, section.flipped, verticalWall,
         member.role == "joist" || member.role == "rim-track");
+    }
     final along = verticalWall ? Vec3.Y : Vec3.X;
     final cosine = 1 / member.trackFactor();
     final sine = member.trackSlope * cosine;

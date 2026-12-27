@@ -54,9 +54,9 @@ class ComponentRegistry {
   }
 
   /**
-	 * Files a registered type under a category (a heading within its package, such as "Linear guides") and a kind,
-	 * for catalogues and part pickers. MachineKit's built-ins are all classified (`ComponentClassification`).
-	 */
+   * Files a registered type under a category (a heading within its package, such as "Linear guides") and a kind,
+   * for catalogues and part pickers. MachineKit's built-ins are all classified (`ComponentClassification`).
+   */
   public function classify(id:String, category:String, kind:ComponentKind):Void {
     byId(id);
     if (category == null || category == "") throw 'Empty category for "$id"';
@@ -64,7 +64,7 @@ class ComponentRegistry {
     defer lock.release();
     categories.set(id, category);
     kinds.set(id, kind);
-    if (categoryOrder.indexOf(category) < 0) categoryOrder.push(category);
+    if (!categoryOrder.contains(category)) categoryOrder.push(category);
   }
 
   /** Every category, in the order types were first filed under it (the display order). */

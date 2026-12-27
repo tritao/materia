@@ -10,11 +10,15 @@ class ReferenceArmsProject {
     var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
     var ready = [0.0, -1, 1.3, -1.5, -1, 0];
     var index = 0;
-    for (joint in robot.manifest.joints) if (joint.type != "fixed") {
-      var value = ready[index++];
-      if (joint.limits.lower != null
-        && value < joint.limits.lower || joint.limits.upper != null && value > joint.limits.upper) value = 0.0;
-      state.setJoint(joint.id, value);
+    for (joint in robot.manifest.joints) {
+      if (joint.type != "fixed") {
+        var value = ready[index++];
+        if ((joint.limits.lower != null
+          && value < joint.limits.lower) || (joint.limits.upper != null && value > joint.limits.upper)) {
+          value = 0.0;
+        }
+        state.setJoint(joint.id, value);
+      }
     }
     scene.assemblyState = state.record();
     return scene;

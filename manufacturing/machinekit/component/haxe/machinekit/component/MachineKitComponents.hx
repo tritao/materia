@@ -13,7 +13,7 @@ class MachineKitComponents {
   @:processWide("registered builtin provider ids, under providerLock")
   static var providerIds:Null<Map<String, Bool>>;
   @:processWide("registered builtin providers, under providerLock")
-  static var providers:Null<Array<ComponentRegistry->Void>>;
+  static var providers:Null<Array<(ComponentRegistry) -> Void>>;
 
   static final shared = new machinekit.cache.Once<ComponentRegistry>();
 
@@ -32,7 +32,7 @@ class MachineKitComponents {
    * Registers an idempotent built-in recipe provider (safe to call from `__init__`).
    * Does not eagerly instantiate `shared`, preserving lazy default-registry loading.
    */
-  public static function registerBuiltinProvider(id:String, provider:ComponentRegistry->Void):Void {
+  public static function registerBuiltinProvider(id:String, provider:(ComponentRegistry) -> Void):Void {
     if (id == null || id.trim() == "") throw "Builtin component provider id must not be empty";
     if (provider == null) throw "Builtin component provider must not be null";
     var held = sharedLock();
@@ -56,10 +56,10 @@ class MachineKitComponents {
   /** A new registry holding only the built-in recipes contributed by linked packages. */
   public static function standard():ComponentRegistry {
     var registry = new ComponentRegistry();
-    var snapshot:Array<ComponentRegistry->Void>;
+    var snapshot:Array<(ComponentRegistry) -> Void>;
     var held = sharedLock();
     held.acquire();
-    snapshot = providers == null ? [] : providers.copy();
+    snapshot = providers?.copy() ?? [];
     held.release();
     for (provider in snapshot) provider(registry);
     ComponentClassification.apply(registry);

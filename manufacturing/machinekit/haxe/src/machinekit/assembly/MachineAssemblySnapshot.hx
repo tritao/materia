@@ -11,7 +11,9 @@ class MachineAssemblySnapshot {
     for (item in source.diagnostics.items) target.diagnostics.add(item.severity, item.code, item.subject, item.message);
     for (id in source.mechanical.order) {
       var member = source.mechanical.member(id);
-      if (member != null) target.mechanical.addMember(id, copyComponent(member.component), member.pose);
+      if (member != null) {
+        target.mechanical.addMember(id, copyComponent(member.component), member.pose);
+      }
       else {
         // Subassemblies are owned snapshots that nothing edits, so copies share them.
         var entry = source.mechanical.requireSubassembly(id);
@@ -24,51 +26,67 @@ class MachineAssemblySnapshot {
     }
     for (id => path in source.memberGroups) target.memberGroups.set(id, path);
     for (id in source.groupIncludes.keys()) target.groupIncludes.set(id, true);
-    for (entry in source.mechanical.memberConnectors) target.mechanical.memberConnectors.push({
-      instanceId: entry.instanceId,
-      name: entry.name,
-      frame: entry.frame
-    });
-    for (entry in source.mechanical.connectorExposures) target.mechanical.connectorExposures.push({
-      name: entry.name,
-      instanceId: entry.instanceId,
-      connectorName: entry.connectorName
-    });
+    for (entry in source.mechanical.memberConnectors) {
+      target.mechanical.memberConnectors.push({
+        instanceId: entry.instanceId,
+        name: entry.name,
+        frame: entry.frame
+      });
+    }
+    for (entry in source.mechanical.connectorExposures) {
+      target.mechanical.connectorExposures.push({
+        name: entry.name,
+        instanceId: entry.instanceId,
+        connectorName: entry.connectorName
+      });
+    }
     for (joint in source.mechanical.joints) target.mechanical.joints.push(MechanicalAssembly.copyJoint(joint, same));
-    for (coupling in source.mechanical.couplings)
+    for (coupling in source.mechanical.couplings) {
       target.mechanical.couplings.push(MechanicalAssembly.copyCoupling(coupling,
         same));
-    for (entry in source.services.connections) target.services.connections.push({
-      id: entry.id,
-      fromInstance: entry.fromInstance,
-      fromPort: entry.fromPort,
-      toInstance: entry.toInstance,
-      toPort: entry.toPort
-    });
-    for (entry in source.services.exposures) target.services.exposures.push({
-      name: entry.name,
-      instanceId: entry.instanceId,
-      portName: entry.portName
-    });
-    for (entry in source.drives.transmissions) target.drives.transmissions.push(DriveSystem.copyTransmission(entry,
-      same));
+    }
+    for (entry in source.services.connections) {
+      target.services.connections.push({
+        id: entry.id,
+        fromInstance: entry.fromInstance,
+        fromPort: entry.fromPort,
+        toInstance: entry.toInstance,
+        toPort: entry.toPort
+      });
+    }
+    for (entry in source.services.exposures) {
+      target.services.exposures.push({
+        name: entry.name,
+        instanceId: entry.instanceId,
+        portName: entry.portName
+      });
+    }
+    for (entry in source.drives.transmissions) {
+      target.drives.transmissions.push(DriveSystem.copyTransmission(entry,
+        same));
+    }
     for (entry in source.drives.beltPaths) target.drives.beltPaths.push(DriveSystem.copyBeltPath(entry, same));
     for (entry in source.drives.motors) target.drives.motors.push(DriveSystem.copyMotor(entry, same));
     for (entry in source.drives.encoders) target.drives.encoders.push(DriveSystem.copyEncoder(entry, same));
     for (entry in source.drives.cylinders) target.drives.cylinders.push(DriveSystem.copyCylinder(entry, same));
-    for (entry in source.drives.counterbalances)
+    for (entry in source.drives.counterbalances) {
       target.drives.counterbalances.push(DriveSystem.copyCounterbalance(entry,
         same));
+    }
     for (entry in source.drives.sensors) target.drives.sensors.push(DriveSystem.copySensor(entry, same));
-    for (entry in source.drives.switchSources) target.drives.switchSources.push(DriveSystem.copySwitchSource(entry,
-      same));
+    for (entry in source.drives.switchSources) {
+      target.drives.switchSources.push(DriveSystem.copySwitchSource(entry,
+        same));
+    }
     for (entry in source.drives.switches) target.drives.switches.push(DriveSystem.copySwitch(entry, same));
     for (r in source.designRequirementList) target.addDesignRequirement(r);
-    for (entry in source.inventory.items) target.inventory.items.push({
-      item: copyBomItem(entry.item),
-      quantity: entry.quantity,
-      mass: entry.mass
-    });
+    for (entry in source.inventory.items) {
+      target.inventory.items.push({
+        item: copyBomItem(entry.item),
+        quantity: entry.quantity,
+        mass: entry.mass
+      });
+    }
     target.changed();
   }
 
@@ -89,7 +107,9 @@ class MachineAssemblySnapshot {
       throw 'Conflicting purchase owner while copying "${component.designation}"';
     var collision = machinekit.component.CollisionHullFacet.of(component);
     if (collision != null && machinekit.component.CollisionHullFacet.of(result)
-      == null) result.attachFacet(new machinekit.component.CollisionHullFacet(collision.hulls));
+      == null) {
+      result.attachFacet(new machinekit.component.CollisionHullFacet(collision.hulls));
+    }
     return result;
   }
 

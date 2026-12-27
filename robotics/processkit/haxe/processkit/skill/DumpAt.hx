@@ -42,16 +42,18 @@ class DumpAt implements Skill {
       frameId:String,
       pose:Transform3,
       seed:Array<Float>,
-      ?feedRate:Float = 0.4,
-      ?maxAcceleration:Float = 0.6,
-      ?maxJointStep:Float = 3.0,
-      ?positionTolerance:Float = 2e-3,
-      ?orientationTolerance:Float = 5e-3,
-      ?ikMaxIterations:Int = 300,
-      ?ikDamping:Float = 0.03,
+      feedRate:Float = 0.4,
+      maxAcceleration:Float = 0.6,
+      maxJointStep:Float = 3.0,
+      positionTolerance:Float = 2e-3,
+      orientationTolerance:Float = 5e-3,
+      ikMaxIterations:Int = 300,
+      ikDamping:Float = 0.03,
       ?planRunner:ToolpathPlanRunner) {
     if (manipulator == null || robot == null || frameId == null || frameId == ""
-      || pose == null || seed == null) throw "DumpAt requires a manipulator, robot, frame id, pose, and seed";
+      || pose == null || seed == null) {
+      throw "DumpAt requires a manipulator, robot, frame id, pose, and seed";
+    }
     this.manipulator = manipulator;
     this.robot = robot;
     this.frameId = frameId;

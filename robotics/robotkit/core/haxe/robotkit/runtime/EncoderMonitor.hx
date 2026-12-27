@@ -101,13 +101,15 @@ class EncoderMonitor {
     this.model = model;
     for (encoder in model.encoders) {
       var index = -1;
-      for (joint in 0...model.joints.length) if (model.joints[joint].id == encoder.joint) index = joint;
+      for (joint in 0...model.joints.length) {
+        if (model.joints[joint].id == encoder.joint) index = joint;
+      }
       if (index < 0 || index >= positions.length) throw 'Encoder ${encoder.id} reads a joint the robot does not have';
       jointIndex.push(index);
       readings.push(new EncoderReading(encoder, positions[index]));
       var motor = motorOn(encoder.joint);
       motors.push(motor);
-      var given = bounds == null ? null : bounds.get(encoder.joint);
+      var given = bounds?.get(encoder.joint);
       bound.push(given != null && given > 0.0 ? given : defaultBound(encoder, motor));
       lastError.push(0.0);
       peakError.push(0.0);
@@ -119,9 +121,11 @@ class EncoderMonitor {
 
   /** The actuator that drives `joint` directly, if one does. */
   function motorOn(joint:String):Null<Actuator> {
-    for (actuator in model.actuators) switch actuator.transmission {
-      case SimpleTransmission(jointId, _, _):
-        if (jointId == joint) return actuator;
+    for (actuator in model.actuators) {
+      switch actuator.transmission {
+        case SimpleTransmission(jointId, _, _):
+          if (jointId == joint) return actuator;
+      }
     }
     return null;
   }
@@ -188,11 +192,15 @@ class EncoderMonitor {
 
   /** The path error a load-side (or any) encoder has measured so far: its latest, worst and RMS error against the command, in joint units. */
   public function pathError(encoderId:String):{last:Float, peak:Float, rms:Float} {
-    for (index in 0...readings.length) if (readings[index].encoder.id == encoderId) return {
-      last: lastError[index],
-      peak: peakError[index],
-      rms: samples[index] == 0 ? 0.0 : Math.sqrt(squares[index] / samples[index])
-    };
+    for (index in 0...readings.length) {
+      if (readings[index].encoder.id == encoderId) {
+        return {
+          last: lastError[index],
+          peak: peakError[index],
+          rms: samples[index] == 0 ? 0.0 : Math.sqrt(squares[index] / samples[index])
+        };
+      }
+    }
     throw 'Unknown encoder $encoderId';
   }
 

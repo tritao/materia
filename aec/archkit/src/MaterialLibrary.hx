@@ -47,10 +47,14 @@ class MaterialLibrary {
   static function openingLinks(input:BuildingInput):Array<String> {
     final result:Array<String> = [];
     function add(frame:String, panel:String, trim:String, casing:String = "", threshold:String = ""):Void {
-      for (value in [frame, panel, trim, casing, threshold]) if (value != "") result.push(value);
+      for (value in [frame, panel, trim, casing, threshold]) {
+        if (value != "") result.push(value);
+      }
     }
-    for (d in input.doorType) add(d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial,
-      d.thresholdMaterial);
+    for (d in input.doorType) {
+      add(d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial,
+        d.thresholdMaterial);
+    }
     for (w in input.windowType) add(w.frameMaterial, w.panelMaterial, w.trimMaterial, "", "");
     function host(doors:Array<archkit.BuildingInput.DoorInput>, windows:Array<archkit.BuildingInput.WindowInput>):Void {
       for (d in doors) add(d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial, d.thresholdMaterial);
@@ -76,21 +80,28 @@ class MaterialLibrary {
     function resolveLink(value:String, owner:String):Result<Bool, String> {
       if (value == "" || links.exists(value)) return Ok(false);
       final ref = MaterialRef.resolve(value, local.exists(value));
-      if (ref.origin == Catalog && !catalog.keys().hasNext())
+      if (ref.origin == Catalog && !catalog.keys().hasNext()) {
         for (entry in materialkit.MaterialLibrary.all()) catalog.set(entry.id, entry);
+      }
       final definition = (ref.origin == Project ? local : catalog).get(ref.id);
       if (definition == null) return Err('Unknown material #$value on $owner');
       links.set(value, {definition: definition, ref: ref});
       return Ok(true);
     }
     for (value in openingLinks(input)) _ = try resolveLink(value, "opening or opening type");
-    for (assembly in input.assembly) for (layer in assembly.layer)
-      _ = try resolveLink(layer.material, 'layer #${layer.header.id}');
+    for (assembly in input.assembly) {
+      for (layer in assembly.layer)
+        _ = try resolveLink(layer.material, 'layer #${layer.header.id}');
+    }
     for (roof in input.roof) {
-      for (p in roof.penetration) for (value in [p.bodyMaterial, p.flashingMaterial])
-        _ = try resolveLink(value, "roof penetration");
-      for (d in roof.dormer) for (value in [d.wallMaterial, d.roofMaterial, d.frameMaterial, d.glassMaterial])
-        _ = try resolveLink(value, "dormer");
+      for (p in roof.penetration) {
+        for (value in [p.bodyMaterial, p.flashingMaterial])
+          _ = try resolveLink(value, "roof penetration");
+      }
+      for (d in roof.dormer) {
+        for (value in [d.wallMaterial, d.roofMaterial, d.frameMaterial, d.glassMaterial])
+          _ = try resolveLink(value, "dormer");
+      }
       for (s in roof.skylight) {
         _ = try resolveLink(s.frameMaterial, "skylight frame");
         _ = try resolveLink(s.glassMaterial, "skylight glazing");
@@ -107,25 +118,46 @@ class MaterialLibrary {
   public static function users(plan:Plan, id:String):Int {
     final key = reference(plan, id).key();
     var count = 0;
-    for (value in openingLinks(plan.binding.value)) if (reference(plan, value).key() == key) count++;
-    for (a in plan.binding.value.assembly) for (layer in a.layer)
-      if (layer.material != "" && reference(plan, layer.material).key() == key) count++;
-    for (roof in plan.binding.value.roof) for (p in roof.penetration)
-      for (value in [p.bodyMaterial, p.flashingMaterial])
-      if (value != "" && reference(plan, value).key() == key) count++;
-    for (roof in plan.binding.value.roof) for (d in roof.dormer)
-      for (value in [d.wallMaterial, d.roofMaterial, d.frameMaterial, d.glassMaterial])
-      if (value != "" && reference(plan, value).key() == key) count++;
-    for (roof in plan.binding.value.roof) for (s in roof.skylight) for (value in [s.frameMaterial, s.glassMaterial])
-      if (value != "" && reference(plan, value).key() == key) count++;
-    for (roof in plan.binding.value.roof) for (value in [
-      roof.parapetMaterial,
-      roof.fasciaMaterial,
-      roof.soffitMaterial,
-      roof.gutterMaterial,
-      roof.downpipeMaterial
-    ])
-      if (value != "" && reference(plan, value).key() == key) count++;
+    for (value in openingLinks(plan.binding.value)) {
+      if (reference(plan, value).key() == key) count++;
+    }
+    for (a in plan.binding.value.assembly) {
+      for (layer in a.layer) {
+        if (layer.material != "" && reference(plan, layer.material).key() == key) count++;
+      }
+    }
+    for (roof in plan.binding.value.roof) {
+      for (p in roof.penetration) {
+        for (value in [p.bodyMaterial, p.flashingMaterial]) {
+          if (value != "" && reference(plan, value).key() == key) count++;
+        }
+      }
+    }
+    for (roof in plan.binding.value.roof) {
+      for (d in roof.dormer) {
+        for (value in [d.wallMaterial, d.roofMaterial, d.frameMaterial, d.glassMaterial]) {
+          if (value != "" && reference(plan, value).key() == key) count++;
+        }
+      }
+    }
+    for (roof in plan.binding.value.roof) {
+      for (s in roof.skylight) {
+        for (value in [s.frameMaterial, s.glassMaterial]) {
+          if (value != "" && reference(plan, value).key() == key) count++;
+        }
+      }
+    }
+    for (roof in plan.binding.value.roof) {
+      for (value in [
+        roof.parapetMaterial,
+        roof.fasciaMaterial,
+        roof.soffitMaterial,
+        roof.gutterMaterial,
+        roof.downpipeMaterial
+      ]) {
+        if (value != "" && reference(plan, value).key() == key) count++;
+      }
+    }
     return count;
   }
 
@@ -175,9 +207,11 @@ class MaterialLibrary {
     final block = doc.byId(layer);
     if (block == null || block.kind != "layer") return Err("Choose a layer");
     final field = block.field("material");
-    if (field != null) switch field.expression {
-      case Text(_):
-      default: return Err("Edit the material expression in HXON");
+    if (field != null) {
+      switch field.expression {
+        case Text(_):
+        default: return Err("Edit the material expression in HXON");
+      }
     }
     return switch doc.setField(block, "material", quote(id == "" ? "" : reference(plan, id).key())) {
       case Err(problem): Err(problem.message);

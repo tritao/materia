@@ -24,9 +24,11 @@ class WireCutEnvironment {
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var placement = new AssemblyState(definition, project.projectAssemblyState);
     var parents = new Map<String, String>(), moving = new Map<String, Bool>();
-    for (joint in flat.joints) if (joint.role == AssemblyJointRole.Tree) {
-      parents.set(joint.child, joint.parent);
-      if (joint.type != AssemblyJointType.Fixed) moving.set(joint.child, true);
+    for (joint in flat.joints) {
+      if (joint.role == AssemblyJointRole.Tree) {
+        parents.set(joint.child, joint.parent);
+        if (joint.type != AssemblyJointType.Fixed) moving.set(joint.child, true);
+      }
     }
     function stationary(id:String):Bool {
       var seen = new Map<String, Bool>(), next:Null<String> = id;
@@ -69,11 +71,15 @@ class WireCutEnvironment {
             b[axis] = Math.max(b[axis], value);
           }
         }
-        if (isStock) for (axis in 0...3) {
-          low[axis] = Math.min(low[axis], a[axis]);
-          high[axis] = Math.max(high[axis], b[axis]);
+        if (isStock) {
+          for (axis in 0...3) {
+            low[axis] = Math.min(low[axis], a[axis]);
+            high[axis] = Math.max(high[axis], b[axis]);
+          }
         }
-          else fixtures.push(new Fixture(occurrence.id + ":" + index, a[0], b[0], a[1], b[1], a[2], b[2]));
+        else {
+          fixtures.push(new Fixture(occurrence.id + ":" + index, a[0], b[0], a[1], b[1], a[2], b[2]));
+        }
       }
       if (isStock) found++;
     }

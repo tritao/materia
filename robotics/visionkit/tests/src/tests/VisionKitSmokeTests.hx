@@ -19,13 +19,17 @@ class VisionKitSmokeTests {
     if (centre.x < 31.9 || centre.x > 32.1 || centre.y < 23.9 || centre.y > 24.1) throw "projection failed";
     var ray = model.unproject([centre])[0];
     if (ray.x < 0.999
-      || ray.y < -0.001 || ray.y > 0.001 || ray.z < -0.001 || ray.z > 0.001) throw "unprojection failed";
+      || ray.y < -0.001 || ray.y > 0.001 || ray.z < -0.001 || ray.z > 0.001) {
+      throw "unprojection failed";
+    }
     var calibration = new CameraCalibration(model, 0.2, "2026-09-29T00:00:00Z", "chessboard 9x6", "test fixture");
     var decoded = CameraCalibration.fromJson(calibration.toJson());
     if (decoded.model.fx != model.fx || decoded.model.k3 != model.k3
       || decoded.rmsReprojectionError != calibration.rmsReprojectionError || decoded.calibrationTime
       != calibration.calibrationTime || decoded.boardDescription != calibration.boardDescription
-      || decoded.source != calibration.source) throw "calibration JSON round-trip failed";
+      || decoded.source != calibration.source) {
+      throw "calibration JSON round-trip failed";
+    }
     var rejected = false;
     try CameraCalibration.fromJson('{"version":2,"cameraModel":{}}') catch (_:Exception) rejected = true;
     if (!rejected) throw "unsupported calibration version accepted";
@@ -67,7 +71,9 @@ class VisionKitSmokeTests {
     var marker = MarkerDetector.image(MarkerDetector.ARUCO_4X4_50, 7, side);
     var padded = Bytes.alloc(size * size);
     for (i in 0...size * size) padded.set(i, 255);
-    for (y in 0...side) for (x in 0...side) padded.set((y + pad) * size + pad + x, marker.get(y * side + x));
+    for (y in 0...side) {
+      for (x in 0...side) padded.set((y + pad) * size + pad + x, marker.get(y * side + x));
+    }
     var found = detector.detect(new ImageView(size, size, size, 2, padded),
       new CameraModel(size, size, 500, 500, size / 2, size / 2),
       0.05);
@@ -97,15 +103,19 @@ class VisionKitSmokeTests {
     var solved = HandEye.solve(flanges, observations);
     var t = solved.flangeTCamera;
     if (Math.abs(t.x - camera.x) + Math.abs(t.y - camera.y) + Math.abs(t.z - camera.z) > 1e-6
-      || solved.translationSpread > 1e-6) throw 'hand-eye solve wrong: ${t.x}, ${t.y}, ${t.z}';
+      || solved.translationSpread > 1e-6) {
+      throw 'hand-eye solve wrong: ${t.x}, ${t.y}, ${t.z}';
+    }
     var fitCorners:Array<{x:Float, y:Float, z:Float}> = [],
       fitPixels:Array<{x:Float, y:Float}> = [],
       viewIndices:Array<Int> = [];
-    for (view in 0...flanges.length) for (point in objectPoints) {
-      var at = observations[view].compose(new Transform3(point.x, point.y, point.z, 0, 0, 0, 1));
-      fitCorners.push(point);
-      fitPixels.push(model.project([{x: at.x, y: at.y, z: at.z}])[0]);
-      viewIndices.push(view);
+    for (view in 0...flanges.length) {
+      for (point in objectPoints) {
+        var at = observations[view].compose(new Transform3(point.x, point.y, point.z, 0, 0, 0, 1));
+        fitCorners.push(point);
+        fitPixels.push(model.project([{x: at.x, y: at.y, z: at.z}])[0]);
+        viewIndices.push(view);
+      }
     }
     var refined = HandEye.refine(model, flanges, observations, fitCorners, fitPixels, viewIndices).flangeTCamera;
     if (Math.abs(refined.x - camera.x) + Math.abs(refined.y - camera.y) + Math.abs(refined.z - camera.z) > 1e-6)

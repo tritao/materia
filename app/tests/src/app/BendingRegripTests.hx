@@ -25,7 +25,7 @@ class BendingRegripTests {
     var bend = original.steps[2].bend, frame = original.steps[2].at;
     if (bend == null || frame == null) throw "Regrip test lost the stock grip and mounted material datum";
     var pickup = original.steps[0];
-    var target = support == null ? {occurrence: "regripTable/top", connector: "seat"} : support;
+    var target = support ?? {occurrence: "regripTable/top", connector: "seat"};
     var regrip:SceneArtifactMissionStep = {
       kind: "regrip",
       tool: pickup.tool,
@@ -94,22 +94,27 @@ class BendingRegripTests {
         if (!contact.active || contact.distance >= -1e-5) continue;
         if (contact.carriedObject != 0) {
           var carriedSheet = false;
-          for (part in stock.sheet.physicalParts())
+          for (part in stock.sheet.physicalParts()) {
             if (part.object.handle.rawValue == contact.carriedObject) carriedSheet = true;
+          }
           if (!carriedSheet) throw "Physical regrip arm carries an unexpected payload";
           continue;
         }
         var intended = false;
         if (contact.linkIndex == carrier.linkIndex
-          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object)
-          for (wall in stock.sheet.wallBodies()) if (wall.handle.rawValue == contact.otherObject) intended = true;
+          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object) {
+          for (wall in stock.sheet.wallBodies()) {
+            if (wall.handle.rawValue == contact.otherObject) intended = true;
+          }
+        }
         if (!intended) collisions++;
       }
     }
     var before = firstOffset, body = active.objectCarrier(rootObject);
     if (!mission.finished || mission.completed != 2 || before == null || body.rawValue == 0
-      || !released || !pressureDropped || SimulatedToolsSessionProvider.heldIds(simulation).indexOf(stock.id) < 0)
+      || !released || !pressureDropped || !SimulatedToolsSessionProvider.heldIds(simulation).contains(stock.id)) {
       throw "Regrip did not confirm a real release and fresh hold of the same stock";
+    }
     var after = active.bodyPose(body).inverse().compose(active.objectPose(rootObject)).translation();
     var shift = after.sub(before).norm();
     if (Math.abs(shift - 0.003) > 0.0005)

@@ -20,8 +20,8 @@ class DocumentPathLabel implements View {
   }
 
   public static function documentPath(session:app.ProjectDocumentSession):String {
-    var path = session.path == null ? session.projectReference : session.path;
-    return (path == null ? "Untitled" : path) + (session.isDirty() ? " *" : "");
+    var path = session.path ?? session.projectReference;
+    return (path ?? "Untitled") + (session.isDirty() ? " *" : "");
   }
 
   public function build(context:BuildContext):ViewRoot

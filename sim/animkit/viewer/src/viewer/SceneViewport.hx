@@ -64,12 +64,12 @@ class SceneViewport implements View implements std.Disposable {
     this.source = source;
     this.host = host;
     var base = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
-    this.style = style == null ? base : style;
+    this.style = style ?? base;
   }
 
   /** Width over height of what was last drawn. */
-  public function aspect():Float return renderedWidth <= 0
-    || renderedHeight <= 0 ? 1.0 : renderedWidth / renderedHeight;
+  public function aspect():Float return (renderedWidth <= 0
+    || renderedHeight <= 0) ? 1.0 : renderedWidth / renderedHeight;
 
   /** Points the camera at a box so it fills the view. */
   public function frame(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Void {
@@ -116,8 +116,10 @@ class SceneViewport implements View implements std.Disposable {
     if (active != null && (surface == null || renderedRevision != source.revision() || renderedCamera != camera.revision
       || width != renderedWidth || height != renderedHeight || grid != renderedGrid)) {
       var box = source.bounds();
-      if (box != null) camera.fitClipRange([box],
-        new DepthPrecision(SceneRenderer.depthBits(), height), width / height);
+      if (box != null) {
+        camera.fitClipRange([box],
+          new DepthPrecision(SceneRenderer.depthBits(), height), width / height);
+      }
       var view = new SceneView();
       view.setViewProjection(camera.viewProjection(width / height));
       view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
@@ -183,7 +185,7 @@ class SceneViewport implements View implements std.Disposable {
     }
     var next = GraphicsSurface.fromImage(image);
     image.dispose();
-    if (surface != null) surface.dispose();
+    surface?.dispose();
     surface = next;
     shownImageId = id;
   }
@@ -239,9 +241,9 @@ class SceneViewport implements View implements std.Disposable {
   }
 
   public function dispose():Void {
-    if (surface != null) surface.dispose();
+    surface?.dispose();
     surface = null;
-    if (renderer != null) renderer.dispose();
+    renderer?.dispose();
     renderer = null;
   }
 }

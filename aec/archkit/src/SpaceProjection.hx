@@ -28,21 +28,25 @@ internal class SpaceProjection {
     final old = base.levels.find(l -> l.id == id);
     if (old == null) return;
     final changed = [for (room in rooms) if (!spaces.exists(room.id)) room];
-    for (room in old.spaces) if (!spaces.exists(room.id)) changed.push(room);
+    for (room in old.spaces) {
+      if (!spaces.exists(room.id)) changed.push(room);
+    }
     for (room in rooms) {
       if (!spaces.exists(room.id)) continue;
       if (changed.exists(s -> s.x <= room.east() && s.east() >= room.x
-        && s.y <= room.north() && s.north() >= room.y)) continue;
+        && s.y <= room.north() && s.north() >= room.y)) {
+        continue;
+      }
       edges.set(room.id, []);
       walls.set(room.id, []);
     }
     for (edge in old.boundaries) {
       final kept = edges.get(edge.owner);
-      if (kept != null) kept.push(edge);
+      kept?.push(edge);
     }
     for (wall in old.walls) {
       final kept = walls.get(wall.owner);
-      if (kept != null) kept.push(wall);
+      kept?.push(wall);
     }
   }
 
@@ -63,12 +67,18 @@ internal class SpaceProjection {
     for (level in input.level) {
       final old = base.levels.find(l -> l.id == level.header.id);
       if (old == null) return null;
-      for (panel in old.slabs) if (panel.assembly != null) assemblies.set(panel.assembly.id, panel.assembly);
+      for (panel in old.slabs) {
+        if (panel.assembly != null) assemblies.set(panel.assembly.id, panel.assembly);
+      }
       for (room in old.polygons) {
         final floor = room.parts[0];
         if (floor.assembly != null) assemblies.set(floor.assembly.id, floor.assembly);
       }
-      for (deck in old.decks) for (p in deck.parts) if (p.assembly != null) assemblies.set(p.assembly.id, p.assembly);
+      for (deck in old.decks) {
+        for (p in deck.parts) {
+          if (p.assembly != null) assemblies.set(p.assembly.id, p.assembly);
+        }
+      }
       for (wall in old.walls) assemblies.set(wall.assembly.id, wall.assembly);
       var changed = false;
       for (room in old.spaces) {
@@ -82,7 +92,9 @@ internal class SpaceProjection {
       }
       if (level.component.length > 0 || level.space.exists(s -> s.door.length > 0 || s.window.length > 0
         || s.servicePoint.length > 0 || s.serviceBox.length > 0 || s.component.length > 0
-        || s.furniture.exists(f -> f.face != "" || f.after != null))) return null;
+        || s.furniture.exists(f -> f.face != "" || f.after != null))) {
+        return null;
+      }
       final items:Array<SpaceInput> = [];
       for (s in level.space) {
         final id = s.header.id;

@@ -30,7 +30,9 @@ class PanelConnections {
     final gauge = b.component.section?.thickness ?? 0;
     if (!a.flipped || b.flipped || a.panel == b.panel || gauge <= 0 || a.component.section?.thickness != gauge
       || a.component.offset != y || a.component.depth != b.component.depth
-      || Math.abs(a.component.along + a.component.width - x) > 0.001) return [];
+      || Math.abs(a.component.along + a.component.width - x) > 0.001) {
+      return [];
+    }
     final rule = run.wall.fastening ?? bimkit.core.WallFastening.defaults;
     final stations = row(left, right, rule);
     return [for (i in 0...stations.length)
@@ -53,7 +55,7 @@ class PanelConnections {
   }
 
   public static function stations(low:Float, high:Float, rule:bimkit.core.WallFastening,
-      available:Float->Bool):Array<Float> {
+      available:(Float) -> Bool):Array<Float> {
     final pitch = rule.pitch;
     final minimum = Math.max(2 * rule.edgeDistance, Math.min(100, pitch));
     if (high - low < minimum) return [];

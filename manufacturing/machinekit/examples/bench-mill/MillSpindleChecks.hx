@@ -133,31 +133,37 @@ class MillSpindleChecks {
     var carrierPose = poses.get(carrierMember.id);
     if (carrierPose == null) throw 'Missing solved pose for ${carrierMember.id}';
     var carrier = cache.posed(carrierMember.component, carrierPose);
-    for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) for (y in [
-      MillSpindleMotorLayout.FOOT_BOLT_FRONT,
-      MillSpindleMotorLayout.FOOT_BOLT_REAR
-    ]) {
-      var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3,
-        l.headBottom + l.headHeight + 13, l.headBottom + l.headHeight + 110, x, l.spindleY + y));
-      var common = carrier.intersect(tool);
-      near(common.volume(), 0, "carrier anchor has vertical Allen-key access");
-      common.close();
-      tool.close();
+    for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) {
+      for (y in [
+        MillSpindleMotorLayout.FOOT_BOLT_FRONT,
+        MillSpindleMotorLayout.FOOT_BOLT_REAR
+      ]) {
+        var tool = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(3,
+          l.headBottom + l.headHeight + 13, l.headBottom + l.headHeight + 110, x, l.spindleY + y));
+        var common = carrier.intersect(tool);
+        near(common.volume(), 0, "carrier anchor has vertical Allen-key access");
+        common.close();
+        tool.close();
+      }
     }
-    for (member in assembly.components()) if (member.id.startsWith("spindle/cylinderBolt")) {
-      var boltPose = poses.get(member.id);
-      if (boltPose == null) throw 'Missing solved pose for ${member.id}';
-      var bolt = cache.posed(member.component, boltPose);
-      check(bolt.distance(carrier) >= 3, "compact cylinder bolt clears motor carrier by at least 3 mm");
-      bolt.close();
+    for (member in assembly.components()) {
+      if (member.id.startsWith("spindle/cylinderBolt")) {
+        var boltPose = poses.get(member.id);
+        if (boltPose == null) throw 'Missing solved pose for ${member.id}';
+        var bolt = cache.posed(member.component, boltPose);
+        check(bolt.distance(carrier) >= 3, "compact cylinder bolt clears motor carrier by at least 3 mm");
+        bolt.close();
+      }
     }
     carrier.close();
     cache.close();
-    for (m in assembly.components()) if (m.id.startsWith("spindle/")) {
-      var p = m.component.geometry();
-      check(p.valid(), 'valid spindle solid ${m.id}');
-      check(p.solidCount() == (m.id == "spindle/springs" ? 16 : 1), 'connected spindle part ${m.id}');
-      p.close();
+    for (m in assembly.components()) {
+      if (m.id.startsWith("spindle/")) {
+        var p = m.component.geometry();
+        check(p.valid(), 'valid spindle solid ${m.id}');
+        check(p.solidCount() == (m.id == "spindle/springs" ? 16 : 1), 'connected spindle part ${m.id}');
+        p.close();
+      }
     }
     var probe = new MachineAssembly(), fixed = new MachineAssembly(), blocked = new MachineAssembly();
     probe.addComponent("probe",

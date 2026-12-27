@@ -11,8 +11,10 @@ class SheetBlank {
     if (order.id == null
       || order.id.trim() == "" || order.partId == null || order.partId.trim() == ""
       || order.revision < 1 || order.partRevision < 1
-      || order.quantity < 1) throw new SheetDiagnosis("sheet.blank-order",
-      "A blank needs explicit requirement/part identities, positive revisions and quantity");
+      || order.quantity < 1) {
+      throw new SheetDiagnosis("sheet.blank-order",
+        "A blank needs explicit requirement/part identities, positive revisions and quantity");
+    }
     var bounds = flat.bounds();
     var width = bounds.maxX - bounds.minX;
     var height = bounds.maxY - bounds.minY;

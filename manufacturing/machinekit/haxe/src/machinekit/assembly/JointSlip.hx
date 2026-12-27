@@ -93,16 +93,16 @@ typedef SlipPin = {id:String, diameter:Float, engagement:Float, points:Array<Sli
  * (ISO 8734 pins are hardened to at least 550 HV; the standard's minimum shear force is not entered), labelled so in the report.
  */
 class JointSlip {
-  public static inline var FRICTION:Float = 0.15;
-  public static inline var UTILISATION:Float = 0.7;
-  public static inline var PEAK_FACTOR:Float = 1.5;
-  public static inline var MOMENTARY_FACTOR:Float = 1.2;
+  public static inline final FRICTION:Float = 0.15;
+  public static inline final UTILISATION:Float = 0.7;
+  public static inline final PEAK_FACTOR:Float = 1.5;
+  public static inline final MOMENTARY_FACTOR:Float = 1.2;
   /** ASSUMED shear strength of a hardened dowel pin, MPa. */
-  public static inline var PIN_SHEAR_STRENGTH:Float = 600.0;
+  public static inline final PIN_SHEAR_STRENGTH:Float = 600.0;
   /** ASSUMED shear strength of a milled step in mild or C45 steel (0.58 of a 240 MPa yield), MPa. */
-  public static inline var KEY_SHEAR_STRENGTH:Float = 140.0;
+  public static inline final KEY_SHEAR_STRENGTH:Float = 140.0;
   /** ASSUMED bearing yield of the weaker part (6061-T6 aluminium), MPa. */
-  public static inline var BEARING_YIELD:Float = 240.0;
+  public static inline final BEARING_YIELD:Float = 240.0;
 
   /** Proof stress (or the 0.2 % yield of stainless) of a property class, MPa (ISO 898-1, up to M16; ISO 3506 for A2-70). */
   public static function proofStress(propertyClass:PropertyClass):Float return switch propertyClass {
@@ -130,16 +130,24 @@ class JointSlip {
   public static function check(load:JointLoad, screws:Array<SlipScrew>, pins:Array<SlipPin>,
       ?keys:Array<SlipKey>):Array<JointSlipResult> {
     var out:Array<JointSlipResult> = [];
-    var mu = load.friction == null ? FRICTION : load.friction,
-      utilisation = load.utilisation == null ? UTILISATION : load.utilisation;
-    var yieldMpa = load.bearingYield == null ? BEARING_YIELD : load.bearingYield;
+    var mu = load.friction ?? FRICTION,
+      utilisation = load.utilisation ?? UTILISATION;
+    var yieldMpa = load.bearingYield ?? BEARING_YIELD;
     var all:Array<SlipPoint> = [];
-    for (s in screws) for (p in s.points) all.push(p);
-    for (s in pins) for (p in s.points) all.push(p);
+    for (s in screws) {
+      for (p in s.points) all.push(p);
+    }
+    for (s in pins) {
+      for (p in s.points) all.push(p);
+    }
     if (all.length == 0) return out;
     var keyForce = 0.0;
-    if (keys != null) for (k in keys) keyForce += Math.min(yieldMpa * k.height * k.length,
-      KEY_SHEAR_STRENGTH * k.thickness * k.length);
+    if (keys != null) {
+      for (k in keys) {
+        keyForce += Math.min(yieldMpa * k.height * k.length,
+          KEY_SHEAR_STRENGTH * k.thickness * k.length);
+      }
+    }
     var cx = 0.0, cy = 0.0, cz = 0.0;
     for (p in all) {
       cx += p.x / all.length;
@@ -201,12 +209,18 @@ class JointSlip {
   public static function describe(slip:JointSlipResult):String {
     var unit = slip.kind == "torque" ? "N m" : "N";
     var text = '${slip.label}: ${slip.screws} screws';
-    if (slip.screws > 0) text +=
-      ' (preload ${Math.round(slip.preload)} N each, mu ${slip.friction}, friction ${Math.round(slip.frictionCapacity)} $unit)';
-    if (slip.pins > 0) text +=
-      ', ${slip.pins} dowels carry ${Math.round(slip.pinCapacity)} $unit (friction not counted)';
-    if (slip.keyCapacity > 0) text +=
-      ', a locating key carries ${Math.round(slip.keyCapacity)} $unit (friction not counted)';
+    if (slip.screws > 0) {
+      text +=
+        ' (preload ${Math.round(slip.preload)} N each, mu ${slip.friction}, friction ${Math.round(slip.frictionCapacity)} $unit)';
+    }
+    if (slip.pins > 0) {
+      text +=
+        ', ${slip.pins} dowels carry ${Math.round(slip.pinCapacity)} $unit (friction not counted)';
+    }
+    if (slip.keyCapacity > 0) {
+      text +=
+        ', a locating key carries ${Math.round(slip.keyCapacity)} $unit (friction not counted)';
+    }
     text +=
       '; ${slip.primary} ${Math.round(slip.capacity)} $unit against peak ${r(slip.peak)} = x${r(slip.peakFactor)}';
     var momentary:Null<Float> = slip.momentary, factor:Null<Float> = slip.momentaryFactor;

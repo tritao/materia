@@ -62,7 +62,7 @@ class RuledProfiles {
       // The union makes every segment endpoint on either face a wire span
       // boundary. Equal vertex counts alone would miss corners on one face.
       var fractions = left.fractions.concat(right.fractions);
-      fractions.sort((x, y) -> x < y ? -1 : (x > y ? 1 : 0));
+      fractions.sort((x, y) -> std.Comparison.compare(x, y));
       // Coincident fractions from independently accumulated lengths can
       // differ by roundoff. Coalesce only within 1 pm along the longer side,
       // below CamContour's minimum distinct-edge length.

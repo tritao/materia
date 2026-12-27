@@ -1,7 +1,5 @@
 package robotkit.execution;
 
-
-
 /**
  * Deployment output channel with a mandatory safe value. Faults and emergency stops always take it
  * there; a channel that `keepOnStop`, such as a gripper's or vacuum's, keeps its output through a

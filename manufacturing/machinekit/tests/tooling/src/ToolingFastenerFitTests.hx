@@ -11,10 +11,10 @@ class ToolingFastenerFitTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,
     message + ": " + actual + " vs " + expected);
@@ -80,7 +80,7 @@ class ToolingFastenerFitTests {
       F.identity()),
       "resolved source thread");
     var baseInvalid = F.identity();
-    var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseInvalid.x, baseInvalid.y,
+    var invalid:AssemblyFrame = new AssemblyFrame(baseInvalid.x, baseInvalid.y,
       baseInvalid.z, baseInvalid.qx, baseInvalid.qy, baseInvalid.qz, 0);
     rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
       "invalid-frame",

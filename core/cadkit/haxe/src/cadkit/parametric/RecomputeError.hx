@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.FeatureId;
-
 /** A feature failed while a document was being recomputed. */
 class RecomputeError extends Exception {
   public final feature:FeatureId;

@@ -25,7 +25,9 @@ class SimulationDriveControl {
     desc.set_wheel_radius(wheelRadius);
     desc.set_track_width(trackWidth);
     if (Math.abs(leftDirection) != 1
-      || Math.abs(rightDirection) != 1) throw "Simulation.setDifferentialDrive wheel directions must be 1 or -1";
+      || Math.abs(rightDirection) != 1) {
+      throw "Simulation.setDifferentialDrive wheel directions must be 1 or -1";
+    }
     desc.set_reversed_wheels((leftDirection < 0 ? RobotKitSimKitConstants.RK_DRIVE_REVERSED_LEFT
       : 0) | (rightDirection < 0 ? RobotKitSimKitConstants.RK_DRIVE_REVERSED_RIGHT : 0));
     Simulation.check(RobotKitSimKit.rk_simulation_set_differential_drive(owner.borrow(), robotIndex, desc),
@@ -54,8 +56,12 @@ class SimulationDriveControl {
       wheelRadius:Float,
       baseRadius:Float):Void {
     if (wheelJoints == null || wheelJoints.length != 3 || wheelAngles == null
-      || wheelAngles.length != 3) throw "Simulation.setOmniDrive requires three wheel joints and three wheel angles";
-    for (joint in wheelJoints) if (joint < 0) throw "Simulation.setOmniDrive requires wheel joint indices";
+      || wheelAngles.length != 3) {
+      throw "Simulation.setOmniDrive requires three wheel joints and three wheel angles";
+    }
+    for (joint in wheelJoints) {
+      if (joint < 0) throw "Simulation.setOmniDrive requires wheel joint indices";
+    }
     var desc = new rk_simulation_omni_drive_desc();
     desc.set_struct_size(rk_simulation_omni_drive_desc.byteSize());
     for (index in 0...3) {
@@ -85,9 +91,11 @@ class SimulationDriveControl {
       robotIndex:Int,
       force:Array<Float>,
       ?torque:Array<Float>):Void {
-    var moment = torque == null ? [0.0, 0.0, 0.0] : torque;
+    var moment = torque ?? [0.0, 0.0, 0.0];
     if (force == null || force.length != 3
-      || moment.length != 3) throw "Simulation.applyRobotForce requires three-component force and torque";
+      || moment.length != 3) {
+      throw "Simulation.applyRobotForce requires three-component force and torque";
+    }
     var wrench = new rk_simulation_wrench();
     wrench.set_struct_size(rk_simulation_wrench.byteSize());
     for (axis in 0...3) {

@@ -14,34 +14,34 @@ import toolpathkit.tool.Tool;
  * Every call returns fresh records, so an explicit setup override cannot mutate another casting.
  */
 class CastingShopRecipe {
-  public static inline var BOARD_THICKNESS_MM = 18;
+  public static inline final BOARD_THICKNESS_MM = 18;
   /** Mix-design top size from MIX_DESIGN.md (graded 0–5 mm; MIX_DESIGN.md decision 2026-10-28). Actual grading still needs qualification. */
-  public static inline var MAXIMUM_AGGREGATE_MM = 5;
+  public static inline final MAXIMUM_AGGREGATE_MM = 5;
   /** MIX_DESIGN.md design target; RAMPF EPUSELF brochure, EPUMENT 140/5: 5 mm / 25 mm. */
-  public static inline var MINIMUM_WALL_AGGREGATE_RATIO = 5;
+  public static inline final MINIMUM_WALL_AGGREGATE_RATIO = 5;
   /** In-house minimum clear passage/aggregate ratio. */
-  public static inline var MINIMUM_PASSAGE_AGGREGATE_RATIO = 3;
+  public static inline final MINIMUM_PASSAGE_AGGREGATE_RATIO = 3;
   /** EN 1992-1-1 8.2 aggregate term dg+5; recipe adopts this term, not the full RC spacing rule. */
-  public static inline var STEEL_AGGREGATE_MARGIN_MM = 5;
+  public static inline final STEEL_AGGREGATE_MARGIN_MM = 5;
   /** ACI 318 aggregate-related clear-spacing term, 4.0/3.0 dg. */
-  public static inline var STEEL_SPACING_AGGREGATE_RATIO = 4.0 / 3.0;
+  public static inline final STEEL_SPACING_AGGREGATE_RATIO = 4.0 / 3.0;
   public static function minimumSteelCoverMm():Float return MAXIMUM_AGGREGATE_MM + STEEL_AGGREGATE_MARGIN_MM;
   public static function minimumSteelSpacingMm():Float return Math.max(minimumSteelCoverMm(),
     MAXIMUM_AGGREGATE_MM * STEEL_SPACING_AGGREGATE_RATIO);
-  public static inline var FORMER_PROFILE_DIAMETER_MM = 6;
-  public static inline var FORMER_CORNER_MARGIN_MM = 0.2;
+  public static inline final FORMER_PROFILE_DIAMETER_MM = 6;
+  public static inline final FORMER_CORNER_MARGIN_MM = 0.2;
   public static function formerCornerRadiusMm():Float return FORMER_PROFILE_DIAMETER_MM / 2 + FORMER_CORNER_MARGIN_MM;
   public static function anchorDiametersMm():Array<Float> return [5, 6, 8, 10, 12, 14, 16];
   /** The shop's strategies; `serviceOpeningAxis` replaces the preferred withdrawal axis of service openings. */
-  public static function featureRules(?serviceOpeningAxis:materia.tooling.casting.CastingStrategies
-    .WithdrawalAxis):Array<materia.tooling.casting.CastingStrategies.CastingStrategyRule> {
+  public static function featureRules(?serviceOpeningAxis:materia.tooling
+    .casting.CastingStrategies.WithdrawalAxis):Array<materia.tooling.casting.CastingStrategies.CastingStrategyRule> {
     return [for (rule in materia.tooling.casting.CastingStrategies.standardRules()) {
       kind: rule.kind,
       opening: rule.opening,
       strategy: rule.strategy,
       priority: rule.priority,
-      preferredAxis: serviceOpeningAxis != null
-        && rule.kind == materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening
+      preferredAxis: (serviceOpeningAxis != null
+        && rule.kind == materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening)
         ? serviceOpeningAxis : rule.preferredAxis,
       useEPSAboveBoardThickness: true
     }];
@@ -201,9 +201,9 @@ class CastingShopRecipe {
   };
 
   /** Production compound and workshop equipment are unresolved inputs. */
-  public static function process(recipe:materia.tooling.ToolingRecipe,
-      id:String):materia.tooling.process
-    .CastingProcessSpec return {
+  public static function process(recipe:ToolingRecipe,
+      id:String):materia.tooling
+    .process.CastingProcessSpec return {
       id: id,
       revision: 1,
       recipeFingerprint: materia.tooling.ToolingCodec.recipeFingerprint(recipe),
@@ -225,10 +225,9 @@ class CastingShopRecipe {
         ]
       },
       compound: {
-        reference: materia.casting.CastingInput.CastingTextInput
-          .Unresolved("Production compound and datasheet"),
-        thickness: materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit
-          .Unresolved("Compound section or layer thickness limit"),
+        reference: materia.casting.CastingInput.CastingTextInput.Unresolved("Production compound and datasheet"),
+        thickness: materia.tooling
+          .process.CastingProcessSpec.CompoundThicknessLimit.Unresolved("Compound section or layer thickness limit"),
         maximumMassPerLiftKg: materia.casting.CastingInput.Unresolved("Compound maximum mass per lift")
       }
     };
@@ -236,8 +235,11 @@ class CastingShopRecipe {
   public static function cam(panels:Array<PanelPlan>):PanelCamSettings {
     if (panels.length == 0) throw "Panel machining requires panels";
     var diameters:Array<Float> = [];
-    for (p in panels) for (op in p.operations) if (diameters.indexOf(op.toolDiameter)
-      < 0) diameters.push(op.toolDiameter);
+    for (p in panels) {
+      for (op in p.operations) {
+        if (!diameters.contains(op.toolDiameter)) diameters.push(op.toolDiameter);
+      }
+    }
     diameters.sort((a, b) -> std.Comparison.compare(a, b));
     return {
       chordTolerance: 0.00002,

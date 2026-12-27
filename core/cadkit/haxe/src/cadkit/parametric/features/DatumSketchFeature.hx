@@ -20,9 +20,10 @@ class DatumSketchFeature extends Feature {
     super();
     this.profile = profile;
     this.datum = datum;
-    new Parameter(this, "datum-sketch.offset", offset, -1e300, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "datum-sketch.width", width, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "datum-sketch.height", height, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "datum-sketch.offset", offset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    new Parameter(this, "datum-sketch.width", width, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "datum-sketch.height", height, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
   override public function serializationType():String return "datum-sketch";
   override public function datumDependencies():Array<String> return [datum.elementId.value];
@@ -30,15 +31,19 @@ class DatumSketchFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var element = context.owner().resolveElement(datum);
     var plane:Plane;
-    if (element.kind == "level") plane = new Plane(new Vector(0, 0,
-      context.owner().levelElevation(datum) + offset.value),
-      Vector.X(),
-      Vector.Z());
+    if (element.kind == "level") {
+      plane = new Plane(new Vector(0, 0,
+        context.owner().levelElevation(datum) + offset.value),
+        Vector.X(),
+        Vector.Z());
+    }
     else if (element is ReferencePlaneElement) {
       plane = new Plane(element.plane.origin.add(element.plane.normal.scale(offset.value)),
         element.plane.xDirection,
         element.plane.normal);
-    } else throw new ParametricError("datum sketch requires a level or reference-plane");
+    } else {
+      throw new ParametricError("datum sketch requires a level or reference-plane");
+    }
     var sketch = profile == "rectangle" ? Sketch.rectangle(width.value,
       height.value, plane) : profile == "circle" ? Sketch.circle(width.value,
       plane) : Sketch.slot(width.value,

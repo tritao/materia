@@ -11,30 +11,32 @@ import materia.assembly.AssemblyFrames as F;
 class HobberMotorStudy {
   static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
       id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var pose = poses.get(id);
+    final pose = poses.get(id);
     if (pose == null) throw 'missing pose for $id';
     return pose;
   }
   static function r(x:Float, n:Int = 2):Float return Math.fround(x * Math.pow(10, n)) / Math.pow(10, n);
   static function gap(a:PartBox, b:PartBox):Float {
-    var x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
-    var y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
-    var z = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+    final x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+    final y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+    final z = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
     return Math.sqrt(x * x + y * y + z * z);
   }
   public static function run(machine:FlexsplineHobber):Array<String> {
-    var members = machine.components(), poses = machine.solvedPoses(), def = machine.definition();
-    var turning = new Map<String, Bool>();
+    final members = machine.components(), poses = machine.solvedPoses(), def = machine.definition();
+    final turning = new Map<String, Bool>();
     turning.set("swivel/output", true);
     var changed = true;
     while (changed) {
       changed = false;
-      for (j in def.joints) if (turning.exists(j.parent) && !turning.exists(j.child)) {
-        turning.set(j.child, true);
-        changed = true;
+      for (j in def.joints) {
+        if (turning.exists(j.parent) && !turning.exists(j.child)) {
+          turning.set(j.child, true);
+          changed = true;
+        }
       }
     }
-    var group = [
+    final group = [
       "motorCradle",
       "spindle/motor",
       "spindle/motorShaft",
@@ -45,28 +47,30 @@ class HobberMotorStudy {
     var expanded = true;
     while (expanded) {
       expanded = false;
-      for (j in def.joints) if (group.indexOf(j.parent) >= 0 && group.indexOf(j.child) < 0) {
-        group.push(j.child);
-        expanded = true;
+      for (j in def.joints) {
+        if (group.contains(j.parent) && !group.contains(j.child)) {
+          group.push(j.child);
+          expanded = true;
+        }
       }
     }
-    var dynamics = HobberFrameChecks.spindleDrive(machine);
-    var back = F.inverse(hobber.HobberSkeleton.reference().workFrame()),
+    final dynamics = HobberFrameChecks.spindleDrive(machine);
+    final back = F.inverse(HobberSkeleton.reference().workFrame()),
       face = F.compose(back, requirePose(poses, "swivel/output"));
-    var lines =
+    final lines =
       ["P3: one installed top layout; beside layouts below are geometric studies. Adapter and joint stiffness assumptions are explicit."];
-    var model = new cadkit.modeling.AssemblyModel("mm");
+    final model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     // Independent study snapshot extends linear limits by the design overtravel.
     // The installed machine definition and its operational limits stay intact.
-    var studyDefinition = model.definition("motor-layout-study");
+    final studyDefinition = model.definition("motor-layout-study");
     for (i in 0...studyDefinition.joints.length) {
-      var j = studyDefinition.joints[i];
+      final j = studyDefinition.joints[i];
       var nextLower:Null<Float> = j.limits.lower;
       var nextUpper:Null<Float> = j.limits.upper;
       var updated = false;
       if (j.id == "X") {
-        nextLower = hobber.HobberSkeleton.reference().xMin - 5;
+        nextLower = HobberSkeleton.reference().xMin - 5;
         nextUpper = 115;
         updated = true;
       }
@@ -81,7 +85,7 @@ class HobberMotorStudy {
         updated = true;
       }
       if (updated) {
-        var limits = j.limits;
+        final limits = j.limits;
         studyDefinition.joints[i] = {
           id: j.id,
           type: j.type,
@@ -114,12 +118,13 @@ class HobberMotorStudy {
         };
       }
     }
-    var state = new cadkit.modeling.AssemblyState(studyDefinition);
-    var cache = new PosedParts();
-    var zc = HobberSkeleton.reference().nativeHobCentreZ;
-    var adapter = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36, zc + 36));
-    var adapterMass = adapter.volume() * 1e-9 * 7850;
-    var targets = [
+    final state = new cadkit.modeling.AssemblyState(studyDefinition);
+    final cache = new PosedParts();
+    final zc = HobberSkeleton.reference().nativeHobCentreZ;
+    final adapter = machinekit.component.PartRecordings.evaluate(b -> b.boxBetween(-58, -48, 150, 239, zc - 36,
+      zc + 36));
+    final adapterMass = adapter.volume() * 1e-9 * 7850;
+    final targets = [
       "bed/casting",
       "column/casting",
       "Xbridge",
@@ -134,74 +139,84 @@ class HobberMotorStudy {
       "ZdriveFixedBar",
       "ZdriveFloatingBar"
     ];
-    var lower = hobber.HobberSkeleton.reference().xMin;
+    final lower = HobberSkeleton.reference().xMin;
     for (side in [0, -1, 1]) {
-      var c = side == 0 ? 1.0 : 0.0, s = side * 1.0;
-      var rotate = F.fromRotationMatrix(0, 0, 0, [c, -s, 0, s, c, 0, 0, 0, 1]);
-      var around = F.compose(requirePose(poses, "spindle/housing"),
+      final c = side == 0 ? 1.0 : 0.0, s = side * 1.0;
+      final rotate = F.fromRotationMatrix(0, 0, 0, [c, -s, 0, s, c, 0, 0, 0, 1]);
+      final around = F.compose(requirePose(poses, "spindle/housing"),
         F.compose(rotate, F.inverse(requirePose(poses, "spindle/housing"))));
       var mass = 0.0, mx = 0.0, my = 0.0, mz = 0.0;
-      for (m in members) if (turning.exists(m.id)) {
-        var p = group.indexOf(m.id) >= 0 ? F.compose(around, requirePose(poses, m.id)) : requirePose(poses, m.id);
-        var props = m.component.massProperties(),
-          at = F.transformPoint(F.compose(back, p), props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
-        mass += props.mass;
-        mx += props.mass * at.x;
-        my += props.mass * at.y;
-        mz += props.mass * at.z;
+      for (m in members) {
+        if (turning.exists(m.id)) {
+          final p = group.contains(m.id) ? F.compose(around, requirePose(poses, m.id)) : requirePose(poses, m.id);
+          final props = m.component.massProperties(),
+            at = F.transformPoint(F.compose(back, p), props.centreOfMass.x, props.centreOfMass.y, props.centreOfMass.z);
+          mass += props.mass;
+          mx += props.mass * at.x;
+          my += props.mass * at.y;
+          mz += props.mass * at.z;
+        }
       }
       // Assumed solid interface blank. Finish cuts, remounting hardware and
       // access remain unqualified; this is a nominal study mass estimate.
       if (side != 0) {
-        var centre = F.transformPoint(F.compose(back, requirePose(poses, "spindle/housing")), 0, 0, 0);
+        final centre = F.transformPoint(F.compose(back, requirePose(poses, "spindle/housing")), 0, 0, 0);
         mass += adapterMass;
         mx += adapterMass * (centre.x + (side < 0 ? 53 : -53));
         my += adapterMass * 194.5;
         mz += adapterMass * HobberSkeleton.reference().nativeHobCentreZ;
       }
       var x = mx / mass - face.x, y = my / mass - face.y, z = mz / mass - face.z, torque = 0.0;
-      for (angle in -15...16) torque = Math.max(torque,
-        mass * 9.80665 * Math.abs(y * Math.cos(angle * Math.PI / 180) - z * Math.sin(angle * Math.PI / 180)) / 1000);
-      var tool = F.transformPoint(F.compose(back, requirePose(poses, "hob")), 0, 0, 0);
-      var tilt = -mass * 9.80665 * x / 1000 + 100 * (face.x - tool.x) / 1000;
+      for (angle in -15...16) {
+        torque = Math.max(torque,
+          mass * 9.80665 * Math.abs(y * Math.cos(angle * Math.PI / 180) - z * Math.sin(angle * Math.PI / 180)) / 1000);
+      }
+      final tool = F.transformPoint(F.compose(back, requirePose(poses, "hob")), 0, 0, 0);
+      final tilt = -mass * 9.80665 * x / 1000 + 100 * (face.x - tool.x) / 1000;
       var minimum = 1e9, nearest = "", overlap = 0.0, witness = "", sampled = 0;
-      for (xx in [lower - 5, 115.0]) for (yy in [-15.0, 15.0]) for (zz in [-15.0, 195.0]) for (aa in [-15.0, 0.0, 15.0])
-        {
-        state.setJoint("X", xx);
-        state.setJoint(FlexsplineHobber.Y, yy);
-        state.setJoint("Z", zz);
-        state.setJoint(FlexsplineHobber.A, aa * Math.PI / 180);
-        state.forwardKinematics();
-        sampled++;
-        var spindlePose = state.worldPose("spindle/housing");
-        var rotation = F.compose(spindlePose, F.compose(rotate, F.inverse(spindlePose)));
-        for (id in group) {
-          var part = members.filter(m -> m.id == id)[0].component,
-            p = F.compose(rotation, state.worldPose(id)),
-            box = cache.box(part, p);
-          for (other in targets) {
-            var target = members.filter(m -> m.id == other)[0].component,
-              q = state.worldPose(other),
-              ob = cache.box(target, q);
-            if (gap(box, ob) > minimum + 1e-8) continue;
-            var a = cache.posed(part, p), b = cache.posed(target, q), d = a.distance(b);
-            if (d < minimum) {
-              minimum = d;
-              nearest = id + "/" + other;
-              witness = 'X$xx Y$yy Z$zz A$aa';
+      for (xx in [lower - 5, 115.0]) {
+        for (yy in [-15.0, 15.0]) {
+          for (zz in [-15.0, 195.0]) {
+            for (aa in [-15.0, 0.0, 15.0])
+              {
+              state.setJoint("X", xx);
+              state.setJoint(FlexsplineHobber.Y, yy);
+              state.setJoint("Z", zz);
+              state.setJoint(FlexsplineHobber.A, aa * Math.PI / 180);
+              state.forwardKinematics();
+              sampled++;
+              final spindlePose = state.worldPose("spindle/housing");
+              final rotation = F.compose(spindlePose, F.compose(rotate, F.inverse(spindlePose)));
+              for (id in group) {
+                final part = members.filter(m -> m.id == id)[0].component,
+                  p = F.compose(rotation, state.worldPose(id)),
+                  box = cache.box(part, p);
+                for (other in targets) {
+                  final target = members.filter(m -> m.id == other)[0].component,
+                    q = state.worldPose(other),
+                    ob = cache.box(target, q);
+                  if (gap(box, ob) > minimum + 1e-8) continue;
+                  final a = cache.posed(part, p), b = cache.posed(target, q), d = a.distance(b);
+                  if (d < minimum) {
+                    minimum = d;
+                    nearest = id + "/" + other;
+                    witness = 'X$xx Y$yy Z$zz A$aa';
+                  }
+                  if (d < 1e-7) {
+                    final shared = a.intersect(b);
+                    overlap = Math.max(overlap, shared.volume());
+                    shared.close();
+                  }
+                  a.close();
+                  b.close();
+                }
+              }
             }
-            if (d < 1e-7) {
-              var shared = a.intersect(b);
-              overlap = Math.max(overlap, shared.volume());
-              shared.close();
-            }
-            a.close();
-            b.close();
           }
         }
       }
-      var modes = [for (m in dynamics.modes) m.name + " " + r(m.f, 0) + " Hz"];
-      var loadedModes = [for (m in dynamics.modes) m.name + " "
+      final modes = [for (m in dynamics.modes) m.name + " " + r(m.f, 0) + " Hz"];
+      final loadedModes = [for (m in dynamics.modes) m.name + " "
         + r(m.f * Math.sqrt(dynamics.modalMass / (dynamics.modalMass + adapterMass / 3)), 0) + " Hz"];
       lines.push((side == 0 ? "Top installed" : side < 0 ? "Beside inward (+work X)" : "Beside outward (-work X)")
         + ': head ${r(mass)} kg, COM relative output face (${r(x, 1)}, ${r(y, 1)}, ${r(z, 1)}) mm; A gravity torque ${r(torque)} N m, eRob tilt incl 100 N cut ${r(tilt)} N m; '

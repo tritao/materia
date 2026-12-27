@@ -59,7 +59,9 @@ class HxonEdgePicks {
   function fields(index:Int):String {
     final shape = doc.featureByBlockId(producer)?.currentShape() ?? throw new ParametricError("Missing input solid");
     if (index < 0
-      || index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) throw new ParametricError("Select an edge again");
+      || index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) {
+      throw new ParametricError("Select an edge again");
+    }
     final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
     defer edge.close();
     return HxonEdgeSelector.fields(shape, edge);
@@ -85,7 +87,7 @@ class HxonEdgePicks {
 
   public function update(next:HxonDocument<HxonPart>, id:String):Result<String, String> {
     final removed = [for (index => key in original) if (!indices.contains(index)) key];
-    if (removed.length == 0 && indices.filter(i -> !original.exists(i)).length == 0) return Ok(next.source);
+    if (removed.length == 0 && !indices.any(i -> !original.exists(i))) return Ok(next.source);
     final owner = next.blockById(id) ?? throw new ParametricError("Missing edge feature");
     if (owner.field("edge_name") != null) {
       next = try next.removeField(id, "edge_name");
@@ -94,7 +96,9 @@ class HxonEdgePicks {
     next = try next.setField(id, "expected_count", "" + indices.length);
     final parent = next.blockById(id) ?? throw new ParametricError("Missing edge feature");
     final changes:Array<StructureEdit> = [];
-    for (child in parent.children) if (child.id != null && removed.contains(child.id)) changes.push(Delete(child));
+    for (child in parent.children) {
+      if (child.id != null && removed.contains(child.id)) changes.push(Delete(child));
+    }
     for (block in blocks()) changes.push(Insert(parent, block));
     return Ok((try next.restructure(changes)).source);
   }

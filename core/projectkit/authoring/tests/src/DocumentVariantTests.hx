@@ -79,7 +79,9 @@ function rejects(text:String, reason:String):Void switch change(text) {
     'base = "a.hxon" overlays = [1]',
     'base = "a.hxon" overlays = ["/b.hxon"]',
     'base = "a.hxon" overlays = ["a.hxon"]'
-  ]) Expect.that(sources('variant "A" { $wrong }').isErr());
+  ]) {
+    Expect.that(sources('variant "A" { $wrong }').isErr());
+  }
   final nested = 'variant "B" { base = "a.hxon" }';
   Expect.that(DocumentVariant.compose(nested, nested).isErr());
 }
@@ -121,7 +123,7 @@ variant "Z purlin roof" {
 ];
 
 /** Reads the house files, with some replaced or added. */
-function files(?changed:Map<String, String>):String->Result<String, String> return path -> {
+function files(?changed:Map<String, String>):(String) -> Result<String, String> return path -> {
   final name = path.split("/").pop() ?? "";
   final text = changed?.get(name) ?? house.get(name);
   return text == null ? Err('Missing $name') : Ok(text);
@@ -223,7 +225,7 @@ function value(source:String, id:String, field:String):String
 }
 
 /** Edit the composed text of a variant, and expect the edit in the active file only. */
-function edit(from:DocumentVariant, change:String->String):DocumentVariant {
+function edit(from:DocumentVariant, change:(String) -> String):DocumentVariant {
   final edited = change(from.source), next = from.revise(edited).unwrap();
   Expect.that(edited != from.source);
   for (i in 0...from.layers.length - 1) Expect.that(next.layers[i] == from.layers[i]);

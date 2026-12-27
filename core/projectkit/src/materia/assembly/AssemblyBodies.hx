@@ -1,6 +1,5 @@
 package materia.assembly;
 
-
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -28,7 +27,9 @@ class AssemblyBodies {
   /** Bodies in the order their first occurrence appears; only tree joints connect occurrences. */
   public static function of(definition:AssemblyDefinition):Array<AssemblyBody> {
     var incoming = new Map<String, KinematicJoint>();
-    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) incoming.set(joint.child, joint);
+    for (joint in definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree) incoming.set(joint.child, joint);
+    }
     var limit = definition.occurrences.length;
     function rootOf(id:String):String {
       var current = id;
@@ -50,8 +51,8 @@ class AssemblyBodies {
           id: root,
           occurrences: [root],
           parent: carrier == null ? null : rootOf(carrier.parent),
-          joint: carrier == null ? null : carrier.id,
-          jointType: carrier == null ? null : carrier.type
+          joint: carrier?.id,
+          jointType: carrier?.type
         };
         byRoot.set(root, body);
         bodies.push(body);
@@ -67,7 +68,9 @@ class AssemblyBodies {
    */
   public static function displayName(id:String):String {
     var parts:Array<String> = [];
-    for (segment in id.split("/")) if (segment != "") parts.push(words(segment));
+    for (segment in id.split("/")) {
+      if (segment != "") parts.push(words(segment));
+    }
     return parts.length == 0 ? id : parts.join(" › ");
   }
 

@@ -17,14 +17,18 @@ class ProjectLoadingTests {
 
   static function sameBytes(a:Bytes, b:Bytes):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a.get(i) != b.get(i)) return false;
+    for (i in 0...a.length) {
+      if (a.get(i) != b.get(i)) return false;
+    }
     return true;
   }
 
   static function hasPhase(control:ProjectLoadControl, name:String):Bool {
     var profile = Present.of(CanonicalJson.toJsonValue(control.profile()).asObject());
-    for (phase in Present.of(profile.array("phases"))) if (Present.of(phase.asObject()).string("phase") == name)
-      return true;
+    for (phase in Present.of(profile.array("phases"))) {
+      if (Present.of(phase.asObject()).string("phase") == name)
+        return true;
+    }
     return false;
   }
 
@@ -58,7 +62,7 @@ class ProjectLoadingTests {
     return bytes;
   }
 
-  /**
+  /*
    * A generator the runner starts runs from a temporary directory with no native libraries beside it. Its kernel cache must
    * still be on (the native identity comes from the library the process loaded), and say so loudly if it is not: the editor
    * once ran with the cache silently off. The generator fails when it has no native identity, and the store must hold
@@ -138,9 +142,13 @@ class ProjectLoadingTests {
         if (directory == "" || !std.fs.Files.metadata(directory).isOk() || !(switch std.fs.Files.metadata(directory) {
           case Ok(_m): _m.isDirectory();
           case Err(_): false;
-        })) continue;
-        if (cadkit == null && std.fs.Files.metadata(directory + "/libcadkit-core.so").isOk()) cadkit = directory
-          + "/libcadkit-core.so";
+        })) {
+          continue;
+        }
+        if (cadkit == null && std.fs.Files.metadata(directory + "/libcadkit-core.so").isOk()) {
+          cadkit = directory
+            + "/libcadkit-core.so";
+        }
         if (occt == null && std.fs.Files.metadata(directory + "/libTKernel.so").isOk()) occt = directory;
       }
       var occtDirectory = std.process.Environment.variable("CADKIT_OCCT_DIR");
@@ -175,7 +183,7 @@ class ProjectLoadingTests {
         "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
       var occtLibraries:String = Present.of(occt), prefix = ({var _p = std.fs.Path.of(occtLibraries).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       check(std.fs.Files.metadata(prefix + "/occt.identity").isOk(),
         "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
@@ -223,15 +231,21 @@ class ProjectLoadingTests {
       check(!hasPhase(again, "Running the project"),
         "a generator that used the kernel cache is not regenerated on the next open");
     } catch (error:Exception) {
-      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      if (previousCache != null) {
+        std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+      } else {
+        std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      }
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    if (previousCache != null) {
+      std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+    } else {
+      std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    }
     DiskStore.useProcess(null);
     remove(root);
   }
@@ -309,15 +323,21 @@ class ProjectLoadingTests {
       std.fs.Files.writeText(root + "/listed/b.txt", "bb").unwrap();
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "editing a file in a listed directory does not");
     } catch (error:Exception) {
-      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      if (previousCache != null) {
+        std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+      } else {
+        std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      }
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    if (previousCache != null) {
+      std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+    } else {
+      std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    }
     DiskStore.useProcess(null);
     remove(root);
   }
@@ -328,7 +348,6 @@ class ProjectLoadingTests {
       case Ok(_):
       case Err(error): throw 'Could not remove $root: $error';
     }
-
 
   static function modelOwnership():Void {
     var frame = materia.assembly.AssemblyFrames.identity();
@@ -388,9 +407,9 @@ class ProjectLoadingTests {
 
   public static function main():Int {
     modelOwnership();
-    if (std.process.Environment.arguments().indexOf("--ownership") >= 0) return 0;
+    if (std.process.Environment.arguments().contains("--ownership")) return 0;
     var installation = MateriaProjectRunner.installationRoot().toString();
-    if (std.process.Environment.arguments().indexOf("--gantry") >= 0) {
+    if (std.process.Environment.arguments().contains("--gantry")) {
       for (relative in [
         "gantry-picker/materia.project.hxon",
         "gantry-picker/materia.yaw.project.hxon",
@@ -499,8 +518,8 @@ class ProjectLoadingTests {
       check(CanonicalJson.write(coldScene.localCentersByDefinition)
         == CanonicalJson.write(warmScene.localCentersByDefinition),
         "prepared centers match");
-      for (key in coldScene.geometryBySnapshot.keys()) {
-        var fresh = coldScene.geometryBySnapshot.get(key), cached = warmScene.geometryBySnapshot.get(key);
+      for (key => value in coldScene.geometryBySnapshot) {
+        var fresh = value, cached = warmScene.geometryBySnapshot.get(key);
         check(cached != null && fresh != cached
           && fresh.vertexCount() == cached.vertexCount() && fresh.triangleCount() == cached.triangleCount(),
           "fresh native geometry ownership with matching mesh counts");
@@ -574,7 +593,9 @@ class ProjectLoadingTests {
       var exportedBytes = SceneArtifact.encode(standalone);
       std.fs.Files.write(exported, exportedBytes).unwrap();
       var hasNul = false;
-      for (index in 0...exportedBytes.length) if (exportedBytes.get(index) == 0) hasNul = true;
+      for (index in 0...exportedBytes.length) {
+        if (exportedBytes.get(index) == 0) hasNul = true;
+      }
       // Reading this file as text throws "HashLink String cannot contain NUL"; a document open must read bytes.
       check(hasNul, "the .mtrg fixture is binary");
       var session = new app.ProjectDocumentSession(false);
@@ -677,15 +698,21 @@ class ProjectLoadingTests {
       check(std.fs.Files.readText(counter).unwrap().byteLength() == runsBeforeEviction + 1,
         "the evicted output was generated again");
     } catch (error:Exception) {
-      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      if (previousCache != null) {
+        std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+      } else {
+        std.process.Environment.removeVariable("XDG_CACHE_HOME");
+      }
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
-    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    if (previousCache != null) {
+      std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache);
+    } else {
+      std.process.Environment.removeVariable("XDG_CACHE_HOME");
+    }
     DiskStore.useProcess(null);
     remove(root);
     kernelCacheInGeneration(installation);

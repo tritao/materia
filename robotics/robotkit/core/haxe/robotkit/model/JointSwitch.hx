@@ -39,18 +39,24 @@ class JointSwitch {
       limitOnceReferenced:Bool = false) {
     if (id == null
       || id.trim() == "" || joint == null || joint.trim() == "" || frameId == null
-      || frameId.trim() == "") throw "A joint switch needs an ID, monitored joint and physical frame";
+      || frameId.trim() == "") {
+      throw "A joint switch needs an ID, monitored joint and physical frame";
+    }
     if (role != "home" && role != "limit") throw "A joint switch is home or limit";
     if (side != -1 && side != 1) throw "A joint switch side must be -1 or 1";
     if (limitOnceReferenced && role != "home") throw "Only a home switch can also be its end's limit";
     if (!Math.isFinite(trip) || !Math.isFinite(hysteresis) || hysteresis < 0 || !Math.isFinite(repeatability)
-      || repeatability < 0) throw "Switch trip and non-negative hysteresis/repeatability must be finite";
+      || repeatability < 0) {
+      throw "Switch trip and non-negative hysteresis/repeatability must be finite";
+    }
     if (driveJoint != null && driveJoint.trim() == "") throw "Switch drive joint is empty";
-    this.homeAfter = homeAfter == null ? [] : homeAfter.copy();
+    this.homeAfter = homeAfter?.copy() ?? [];
     var seen = new Map<String, Bool>();
     for (homeId in this.homeAfter) {
       if (role != "home" || homeId == null || homeId.trim() == ""
-        || homeId == joint || seen.exists(homeId)) throw "Home dependencies must name distinct other coordinates";
+        || homeId == joint || seen.exists(homeId)) {
+        throw "Home dependencies must name distinct other coordinates";
+      }
       seen.set(homeId, true);
     }
     this.driveJoint = driveJoint;

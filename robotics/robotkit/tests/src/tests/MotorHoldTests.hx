@@ -14,7 +14,9 @@ import robotkit.model.Transmission;
 class MotorHoldTests {
   static function close(actual:Float, expected:Float, label:String):Void {
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > 1e-11 * Math.max(1.0, Math.abs(expected))) throw '$label: $actual != $expected';
+      || Math.abs(actual - expected) > 1e-11 * Math.max(1.0, Math.abs(expected))) {
+      throw '$label: $actual != $expected';
+    }
   }
 
   public static function main():Void {

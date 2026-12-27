@@ -27,8 +27,8 @@ class Bushing extends MachineComponent {
   public function new(boreDiameter:Float, ?outerDiameter:Float, ?length:Float) {
     if (!(boreDiameter > 0)) throw "Bushing needs a positive bore diameter";
     var wall = Math.max(1.5, boreDiameter * 0.15);
-    var od = outerDiameter == null ? boreDiameter + 2 * wall : outerDiameter;
-    var len = length == null ? boreDiameter * 1.5 : length;
+    var od = outerDiameter ?? boreDiameter + 2 * wall;
+    var len = length ?? boreDiameter * 1.5;
     if (!(od > boreDiameter)) throw "Bushing outer diameter must be larger than the bore";
     if (!(len > 0)) throw "Bushing needs a positive length";
     var size = '${Dimension.format(boreDiameter)}x${Dimension.format(od)}x${Dimension.format(len)}';

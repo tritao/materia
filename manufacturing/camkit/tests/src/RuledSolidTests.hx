@@ -15,7 +15,7 @@ class RuledSolidTests {
     if (!ok) throw message;
   }
 
-  static function refuses(action:Void->Void, text:String):Void {
+  static function refuses(action:() -> Void, text:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(text), 'Expected "$text" refusal, got "$message"');
@@ -66,9 +66,11 @@ class RuledSolidTests {
     result = RuledSolid.fromPart(cone, Plane.XY(), 0, 0.4);
     var arcs = 0;
     for (profile in [result.a, result.b]) {
-      for (geometry in profile.segments) switch geometry {
-        case Arc(_, _, _, _): arcs++;
-        case _: throw "Circular solid sections lost their exact arcs";
+      for (geometry in profile.segments) {
+        switch geometry {
+          case Arc(_, _, _, _): arcs++;
+          case _: throw "Circular solid sections lost their exact arcs";
+        }
       }
     }
     check(arcs >= 2, "circular sections retain exact arc geometry");

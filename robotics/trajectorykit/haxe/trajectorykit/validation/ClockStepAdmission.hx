@@ -15,7 +15,9 @@ class ClockStepAdmission {
 
   public function new(windowNs:Int64, resolutionNs:Int64, coordinates:ReadonlyArray<Null<ClockStepCoordinate>>) {
     if (Int64.compare(windowNs, Int64.ofInt(0)) <= 0 || Int64.compare(resolutionNs,
-      Int64.ofInt(0)) <= 0) throw "Clock-step jerk admission needs positive clock intervals";
+      Int64.ofInt(0)) <= 0) {
+      throw "Clock-step jerk admission needs positive clock intervals";
+    }
     var remaining = windowNs, fits = false;
     for (_ in 0...4) {
       if (Int64.compare(remaining, resolutionNs) <= 0) {
@@ -26,7 +28,9 @@ class ClockStepAdmission {
     }
     if (!fits) throw "Clock-step jerk admission must fit at most four executor ticks";
     if (coordinates == null
-      || coordinates.length == 0) throw "Clock-step admission needs its indexed coordinate claims";
+      || coordinates.length == 0) {
+      throw "Clock-step admission needs its indexed coordinate claims";
+    }
     var descriptions:Array<String> = [], ids = new Map<String, Bool>();
     for (index in 0...coordinates.length) {
       var row = coordinates[index];
@@ -52,11 +56,15 @@ class ClockStepAdmission {
   /** Check the authored mapping before a named machine consumes indexed rows. */
   public function validateCoordinates(ids:Null<Array<String>>):Void {
     if (ids == null
-      || ids.length != jointCount) throw "Clock-step admission needs the machine's indexed joint identities";
+      || ids.length != jointCount) {
+      throw "Clock-step admission needs the machine's indexed joint identities";
+    }
     for (joint in 0...jointCount) {
       var row = rows[joint];
       if (row != null
-        && row.id != ids[joint]) throw 'Clock-step coordinate ${row.id} does not match joint ${ids[joint]} at $joint';
+        && row.id != ids[joint]) {
+        throw 'Clock-step coordinate ${row.id} does not match joint ${ids[joint]} at $joint';
+      }
     }
   }
 

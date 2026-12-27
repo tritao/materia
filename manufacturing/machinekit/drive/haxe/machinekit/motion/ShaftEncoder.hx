@@ -35,7 +35,9 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
       bodyLength:Float = 22.0,
       boreDiameter:Float = 0.0) {
     if (!(countsPerRevolution > 0)
-      || !Math.isFinite(countsPerRevolution)) throw "Shaft encoder needs a positive count per revolution";
+      || !Math.isFinite(countsPerRevolution)) {
+      throw "Shaft encoder needs a positive count per revolution";
+    }
     if (!(bodyDiameter > 0) || !(bodyLength > 0)) throw "Shaft encoder needs a positive body size";
     var bore = boreDiameter > 0 ? boreDiameter : bodyDiameter * 0.16;
     if (!(bore < bodyDiameter * 0.8)) throw "Shaft encoder bore must leave a wall";
@@ -90,8 +92,8 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
 
   override public function componentType():Null<ComponentType> return isExactly(ShaftEncoder) ? recipeType() : null;
 
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setNumber("countsPerRevolution",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setNumber("countsPerRevolution",
     countsPerRevolution).setBoolean("absolute",
     absolute).setBoolean("index",
     hasIndex).setNumber("bodyDiameter",

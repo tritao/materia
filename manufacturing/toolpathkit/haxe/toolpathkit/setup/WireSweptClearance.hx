@@ -13,7 +13,7 @@ import toolpathkit.path.RuledGeometry.StationPoints;
   contained by its four-point convex hull. Arc chords inflate that hull by
   their sag bound; hull/box separating axes prove clearance. A possible
   intersection refuses clearance rather than claiming exact contact.
-**/
+ **/
 class WireSweptClearance {
   public static function clear(geometry:PathGeometry,
       frame:WireFrame,
@@ -35,19 +35,25 @@ class WireSweptClearance {
     if (Math.abs(pair.a.z - frame.stationA) > 1e-12 || Math.abs(pair.b.z - frame.stationB) > 1e-12)
       throw "Wire swept clearance stations differ from their frame";
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-    for (x in [box.minX, box.maxX]) for (y in [box.minY, box.maxY]) for (z in [box.minZ, box.maxZ]) {
-      var w = frame.local(p(x, y, z)).z;
-      low = Math.min(low, w);
-      high = Math.max(high, w);
+    for (x in [box.minX, box.maxX]) {
+      for (y in [box.minY, box.maxY]) {
+        for (z in [box.minZ, box.maxZ]) {
+          var w = frame.local(p(x, y, z)).z;
+          low = Math.min(low, w);
+          high = Math.max(high, w);
+        }
+      }
     }
     var s0 = (low - radius - tolerance - frame.stationA) / (frame.stationB - frame.stationA);
     var s1 = (high + radius + tolerance - frame.stationA) / (frame.stationB - frame.stationA);
     var amplification = Math.max(Math.abs(1 - s0) + Math.abs(s0), Math.abs(1 - s1) + Math.abs(s1)), count = 1.0;
     var curved = false;
-    for (side in [sides.a, sides.b]) if (side is Arc(_, r, _, sweep)) {
-      curved = true;
-      var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, tolerance / (2 * r * amplification)))));
-      count = Math.max(count, Math.ceil(Math.abs(sweep) / step));
+    for (side in [sides.a, sides.b]) {
+      if (side is Arc(_, r, _, sweep)) {
+        curved = true;
+        var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, tolerance / (2 * r * amplification)))));
+        count = Math.max(count, Math.ceil(Math.abs(sweep) / step));
+      }
     }
     if (!Math.isFinite(count) || count > maxPatches) throw "Wire swept clearance patch budget exhausted";
     var previous = at(0), patches = count.toInt();
@@ -59,8 +65,11 @@ class WireSweptClearance {
         frame.point(mix(next.a, next.b, s0)),
         frame.point(mix(next.a, next.b, s1))
       ];
-      for (point in points) for (value in [point.x, point.y, point.z])
-        if (!Math.isFinite(value)) throw "Wire swept clearance arithmetic overflow";
+      for (point in points) {
+        for (value in [point.x, point.y, point.z]) {
+          if (!Math.isFinite(value)) throw "Wire swept clearance arithmetic overflow";
+        }
+      }
       if (!hullClear(points, box, radius + (curved ? tolerance : 0))) return false;
       previous = next;
     }
@@ -70,14 +79,17 @@ class WireSweptClearance {
   public static function hullClear(points:Array<Vec3>, box:Fixture, margin:Float):Bool {
     if (points.length != 4 || !Math.isFinite(margin) || margin < 0)
       throw "Wire hull clearance needs four finite points, a box and nonnegative margin";
-    for (point in points)
+    for (point in points) {
       if (!Math.isFinite(point.x) || !Math.isFinite(point.y) || !Math.isFinite(point.z))
         throw "Wire hull clearance needs finite points";
+    }
     var axes = [p(1, 0, 0), p(0, 1, 0), p(0, 0, 1)], candidates = axes.copy();
-    for (i in 0...4) for (j in i + 1...4) {
-      var edge = sub(points[j], points[i]);
-      for (axis in axes) candidates.push(cross(edge, axis));
-      for (k in j + 1...4) candidates.push(cross(edge, sub(points[k], points[i])));
+    for (i in 0...4) {
+      for (j in i + 1...4) {
+        var edge = sub(points[j], points[i]);
+        for (axis in axes) candidates.push(cross(edge, axis));
+        for (k in j + 1...4) candidates.push(cross(edge, sub(points[k], points[i])));
+      }
     }
     var center = p(box.minX / 2 + box.maxX / 2, box.minY / 2 + box.maxY / 2, box.minZ / 2 + box.maxZ / 2);
     var half = p(box.maxX / 2 - box.minX / 2, box.maxY / 2 - box.minY / 2, box.maxZ / 2 - box.minZ / 2);

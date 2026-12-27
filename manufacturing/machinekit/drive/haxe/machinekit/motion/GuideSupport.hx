@@ -34,7 +34,9 @@ class GuideSupport {
 
   public function new(railSpacing:Float, blockSpacing:Float, driveX:Float, driveY:Float) {
     if (!Math.isFinite(railSpacing) || !(railSpacing > 0) || !Math.isFinite(blockSpacing)
-      || !(blockSpacing > 0)) throw "Guide support needs finite positive rail and block spacing in metres";
+      || !(blockSpacing > 0)) {
+      throw "Guide support needs finite positive rail and block spacing in metres";
+    }
     if (!Math.isFinite(driveX) || !Math.isFinite(driveY)) throw "Guide drive line must be finite";
     this.railSpacing = railSpacing;
     this.blockSpacing = blockSpacing;
@@ -44,20 +46,24 @@ class GuideSupport {
 
   public function loads(wrench:GuideSupportWrench):Array<GuideBlockLoad> {
     for (value in [wrench.fx, wrench.fy, wrench.fz,
-      wrench.mx, wrench.my, wrench.mz]) if (!Math.isFinite(value)) throw "Guide support wrench must be finite";
+      wrench.mx, wrench.my, wrench.mz]) {
+      if (!Math.isFinite(value)) throw "Guide support wrench must be finite";
+    }
     var across2 = railSpacing * railSpacing;
     var along2 = blockSpacing * blockSpacing;
     var mx = wrench.mx - driveY * wrench.fz;
     var my = wrench.my + driveX * wrench.fz;
     var result:Array<GuideBlockLoad> = [];
-    for (sx in [-1, 1]) for (sz in [-1, 1]) {
-      var x = sx * railSpacing / 2;
-      var z = sz * blockSpacing / 2;
-      var fx = wrench.fx / 4 + my * z / along2;
-      var fy = wrench.fy / 4 + wrench.mz * x / across2 - mx * z / along2;
-      var fz = 0.0;
-      result.push(new GuideBlockLoad(x:, z:, fx:, fy:, fz:,
-        magnitude: Math.sqrt(fx * fx + fy * fy + fz * fz)));
+    for (sx in [-1, 1]) {
+      for (sz in [-1, 1]) {
+        var x = sx * railSpacing / 2;
+        var z = sz * blockSpacing / 2;
+        var fx = wrench.fx / 4 + my * z / along2;
+        var fy = wrench.fy / 4 + wrench.mz * x / across2 - mx * z / along2;
+        var fz = 0.0;
+        result.push(new GuideBlockLoad(x:, z:, fx:, fy:, fz:,
+          magnitude: Math.sqrt(fx * fx + fy * fy + fz * fz)));
+      }
     }
     return result;
   }
@@ -65,7 +71,9 @@ class GuideSupport {
   /** Largest block utilization against an explicitly supplied static rating. */
   public function utilization(wrench:GuideSupportWrench, staticCapacity:Float, safetyFactor:Float):Float {
     if (!Math.isFinite(staticCapacity) || !(staticCapacity > 0) || !Math.isFinite(safetyFactor)
-      || safetyFactor < 1) throw "Guide capacity must be positive and its safety factor at least one";
+      || safetyFactor < 1) {
+      throw "Guide capacity must be positive and its safety factor at least one";
+    }
     var worst = 0.0;
     for (load in loads(wrench)) worst = Math.max(worst, load.magnitude * safetyFactor / staticCapacity);
     return worst;

@@ -58,30 +58,39 @@ class PlanTransform {
         paths.push([{x: x, y: y}, {x: x + c.width, y: y}, {x: x + c.width, y: y + c.depth}, {x: x, y: y + c.depth}]);
         owners.push(id);
       }
-      for (w in level.walls) for (o in w.openings) if (o.id == id) {
-        host = w;
-        opening = o;
-        final x = w.x + (w.vertical ? 0 : o.along), y = w.y + (w.vertical ? o.along : 0);
-        paths.push([{x: x, y: y}, {x: x + (w.vertical ? 0 : o.width), y: y + (w.vertical ? o.width : 0)}]);
-        owners.push(id);
+      for (w in level.walls) {
+        for (o in w.openings) {
+          if (o.id == id) {
+            host = w;
+            opening = o;
+            final x = w.x + (w.vertical ? 0 : o.along), y = w.y + (w.vertical ? o.along : 0);
+            paths.push([{x: x, y: y}, {x: x + (w.vertical ? 0 : o.width), y: y + (w.vertical ? o.width : 0)}]);
+            owners.push(id);
+          }
+        }
       }
     }
     outlines(level, id -> ids.contains(id), (id, path) -> {
       owners.push(id);
       paths.push(path);
     });
-    for (path in paths) for (p in path) {
-      left = Math.min(left, p.x);
-      right = Math.max(right, p.x);
-      bottom = Math.min(bottom, p.y);
-      top = Math.max(top, p.y);
+    for (path in paths) {
+      for (p in path) {
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
+        bottom = Math.min(bottom, p.y);
+        top = Math.max(top, p.y);
+      }
     }
     if (alignment != "" && ids.length > 1) align();
   }
 
   // Bounds are measured after orientation. All pieces of a room share one shift.
   function align():Void {
-    final horizontal = ["left", "centreX", "right", "gapX"].contains(alignment);
+    final horizontal = (switch alignment {
+      case "left" | "centreX" | "right" | "gapX": true;
+      default: false;
+    });
     final ranges:Map<String, {low:Float, high:Float}> = [];
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
     for (i in 0...paths.length) {
@@ -99,8 +108,8 @@ class PlanTransform {
     if (alignment == "gapX" || alignment == "gapY") {
       final order:Array<{id:String, low:Float, high:Float}> = [];
       var space = high - low;
-      for (id in ranges.keys()) {
-        final range = ranges.get(id);
+      for (id => value in ranges) {
+        final range = value;
         if (range == null) continue;
         order.push({id: id, low: range.low, high: range.high});
         space -= range.high - range.low;
@@ -128,8 +137,8 @@ class PlanTransform {
       }
       return;
     }
-    for (id in ranges.keys()) {
-      final range = ranges.get(id);
+    for (id => value in ranges) {
+      final range = value;
       if (range == null) continue;
       final delta = switch alignment {
         case "left", "bottom": low - range.low;
@@ -143,12 +152,21 @@ class PlanTransform {
   public function pathPoint(index:Int, p:PlanPoint):PlanPoint return point(p.x, p.y, owners[index]);
 
   /** Room outlines follow wall centrelines. Multipart rooms share one selection ID. */
-  internal static function outlines(level:Storey, include:String->Bool, emit:(String, Array<PlanPoint>) -> Void):Void {
-    for (s in level.spaces) if (include(s.id)) for (p in s.parts)
-      emit(s.id, [{x: p.x, y: p.y}, {x: p.east(), y: p.y}, {x: p.east(), y: p.north()}, {x: p.x, y: p.north()}]);
-    for (r in level.polygons) if (include(r.id)) emit(r.id, [for (p in r.corners) {x: p.x, y: p.y}]);
-    for (w in level.walls) if (w.independent() && include(w.id))
-      emit(w.id, [{x: w.x, y: w.y}, {x: w.endX(), y: w.endY()}]);
+  internal static function outlines(level:Storey, include:(String) -> Bool,
+      emit:(String, Array<PlanPoint>) -> Void):Void {
+    for (s in level.spaces) {
+      if (include(s.id)) {
+        for (p in s.parts)
+          emit(s.id, [{x: p.x, y: p.y}, {x: p.east(), y: p.y}, {x: p.east(), y: p.north()}, {x: p.x, y: p.north()}]);
+      }
+    }
+    for (r in level.polygons) {
+      if (include(r.id)) emit(r.id, [for (p in r.corners) {x: p.x, y: p.y}]);
+    }
+    for (w in level.walls) {
+      if (w.independent() && include(w.id))
+        emit(w.id, [{x: w.x, y: w.y}, {x: w.endX(), y: w.endY()}]);
+    }
   }
 
   /** Reflect first, then rotate counterclockwise about the bounds centre.
@@ -187,9 +205,15 @@ class PlanTransform {
 
   public static function hit(level:Storey, x:Float, y:Float, tolerance:Float):Null<String> {
     final id = PlanDrawing.element(level, x, y, tolerance);
-    for (w in level.walls) if (w.independent() && (w.id == id || w.openings.exists(o -> o.id == id))) return w.id;
-    for (r in level.polygons) if (r.id == id
-      || r.parts.exists(p -> p.id == id || p.openings.exists(o -> o.id == id))) return r.id;
+    for (w in level.walls) {
+      if (w.independent() && (w.id == id || w.openings.exists(o -> o.id == id))) return w.id;
+    }
+    for (r in level.polygons) {
+      if (r.id == id
+        || r.parts.exists(p -> p.id == id || p.openings.exists(o -> o.id == id))) {
+        return r.id;
+      }
+    }
     return PlanDrawing.room(level, x, y)?.id;
   }
 
@@ -212,13 +236,14 @@ class PlanTransform {
   function orientWall(plan:Plan, w:Wall, flipSide:Bool):Result<Void, String> {
     final reverse = reversed(w.vertical);
     if (w.cabinetRun != null || w.machining != null || w.panelBreak != null || w.backingStuds.length > 0
-      || w.studOverrides.length > 0)
+      || w.studOverrides.length > 0) {
       return Err("Cannot reorient a wall with cabinet or fabrication details");
+    }
     for (o in w.openings) {
       final door = plan.door(o.id);
       if (reverse) {
         put(o.id, "along", (w.length - o.along - o.width) + "mm");
-        final hinge = door == null ? o.hinge : door.hinge;
+        final hinge = door?.hinge ?? o.hinge;
         if (hinge == "start" || hinge == "end") put(o.id, "hinge", quote(hinge == "start" ? "end" : "start"));
       }
       if (door != null && flipSide) {
@@ -250,11 +275,15 @@ class PlanTransform {
       taken.set(next.toLowerCase(), true);
       names.set(id, next);
     }
-    for (room in level.spaces) if (ids.contains(room.id)) name(room.id, rooms.label(room));
-    for (room in level.polygons) if (ids.contains(room.id)) name(room.id, room.label);
+    for (room in level.spaces) {
+      if (ids.contains(room.id)) name(room.id, rooms.label(room));
+    }
+    for (room in level.polygons) {
+      if (ids.contains(room.id)) name(room.id, room.label);
+    }
   }
 
-  function reserve(block:Block, fresh:Void->String):Void {
+  function reserve(block:Block, fresh:() -> String):Void {
     if (block.id != null) copies.set(block.id, fresh());
     for (child in block.children) reserve(child, fresh);
   }
@@ -273,7 +302,12 @@ class PlanTransform {
     for (f in block.fields) {
       if (edits != null && edits.exists(f.name)) continue;
       if ((block.kind == "door" || block.kind == "window")
-        && ["mark", "tagNumber", "tagX", "tagY"].contains(f.name)) continue;
+        && (switch f.name {
+          case "mark" | "tagNumber" | "tagX" | "tagY": true;
+          default: false;
+        })) {
+        continue;
+      }
       if (block.kind == "space" && f.name == "number") continue;
       switch f.expression {
         case Text(_), Reference(_), Boolean(_), Nil, Decimal(_, _), Negative(Decimal(_, _)):
@@ -281,7 +315,9 @@ class PlanTransform {
       }
       text += " " + f.name + " = " + bytes.getString(f.start, f.end - f.start);
     }
-    if (edits != null) for (key in edits.keys()) text += " " + key + " = " + edits.get(key);
+    if (edits != null) {
+      for (key => value in edits) text += " " + key + " = " + value;
+    }
     for (child in block.children) text += "\n  " + (try clone(child, bytes)).replace("\n", "\n  ");
     return Ok(text + (block.children.length == 0 ? " }" : "\n}"));
   }
@@ -321,19 +357,30 @@ class PlanTransform {
       try plan.resolveBinding(try plan.binding.restructure(inserts), plan.idHighWater));
   }
 
-  function write(plan:Plan, fresh:Void->String, inserts:Array<StructureEdit>, ?source:Bytes):Result<Plan, String> {
+  function write(plan:Plan, fresh:() -> String, inserts:Array<StructureEdit>, ?source:Bytes):Result<Plan, String> {
     final doc = plan.binding.document;
     final parent = doc.byId(level.id);
     if (parent == null
-      || !plan.levels.exists(l -> l.id == level.id)) return Err("Select objects on the current storey");
+      || !plan.levels.exists(l -> l.id == level.id)) {
+      return Err("Select objects on the current storey");
+    }
     if (ids.length == 0 || paths.length == 0) return Err("Select rooms or standalone walls");
-    if (!["", "x", "y"].contains(mirror)) return Err("Unknown mirror axis");
+    if ((switch mirror {
+      case "" | "x" | "y": false;
+      default: true;
+    })) {
+      return Err("Unknown mirror axis");
+    }
     final orient = turns != 0 || mirror != "";
     final exchange = turns % 2 == 1;
     if (layoutError != "") return Err(layoutError);
     if (alignment != ""
-      && !["left", "centreX", "right", "bottom", "centreY", "top", "gapX", "gapY"].contains(alignment))
+      && (switch alignment {
+        case "left" | "centreX" | "right" | "bottom" | "centreY" | "top" | "gapX" | "gapY": false;
+        default: true;
+      })) {
       return Err("Unknown alignment");
+    }
     if (alignment != "" && ids.length < 2) return Err("Select at least two objects to align");
     if (dx == 0 && dy == 0 && !orient && !shifts.keys().hasNext())
       return Err(alignment == "" ? "Drag the selection or enter an offset" : "Selection already aligned");
@@ -347,10 +394,14 @@ class PlanTransform {
       var container = doc.roots[0];
       if (c != null) {
         position(c.id, c.x * 1.0 + dx, c.y * 1.0 + dy);
-        for (other in plan.building.columns) if (other.bottom < c.bottom + c.height
-          && c.bottom < other.bottom + other.height && Math.abs(c.x * 1.0 + dx - other.x) < (c.width + other.width) / 2
-          && Math.abs(c.y * 1.0 + dy - other.y) < (c.depth + other.depth) / 2)
-          return Err("Array overlaps a column");
+        for (other in plan.building.columns) {
+          if (other.bottom < c.bottom + c.height
+            && c.bottom < other.bottom + other.height
+            && Math.abs(c.x * 1.0 + dx - other.x) < (c.width + other.width) / 2
+            && Math.abs(c.y * 1.0 + dy - other.y) < (c.depth + other.depth) / 2) {
+            return Err("Array overlaps a column");
+          }
+        }
       } else if (hosting != null && cut != null) {
         if ((hosting.vertical ? dx : dy) != 0) return Err("Repeat openings along their wall");
         final wall = plan.wallBlock(hosting.id);
@@ -359,65 +410,79 @@ class PlanTransform {
         final along = cut.along * 1.0 + (hosting.vertical ? dy : dx);
         if (along < 0 || along + cut.width > hosting.length) return Err("Array extends beyond the wall");
         put(cut.id, "along", along + "mm");
-      } else return Err("Missing array host");
+      } else {
+        return Err("Missing array host");
+      }
       inserts.push(Insert(container, try clone(block, source ?? Bytes.ofString(doc.source))));
       return Ok(plan);
     }
     for (id in ids) {
       final block = doc.byId(id);
-      if (block == null || !parent.children.contains(block) || roots.contains(block) || ![
-        "space",
-        "polygonRoom",
-        "partition"
-      ].contains(block.kind))
+      if (block == null || !parent.children.contains(block) || roots.contains(block) || (switch block.kind {
+        case "space" | "polygonRoom" | "partition": false;
+        default: true;
+      })) {
         return Err("Select explicit rooms or standalone walls on this storey");
+      }
       roots.push(block);
       if (copy) reserve(block, fresh);
     }
-    for (s in level.spaces) if (ids.contains(s.id)) {
-      final primary = s.parts[0];
-      for (p in s.parts) {
-        final at = origin(p, s.id);
-        position(p.id, at.x, at.y);
-        if (copy || exchange) {
-          put(p.id, "width", (exchange ? p.depth : p.width) + "mm");
-          put(p.id, "depth", (exchange ? p.width : p.depth) + "mm");
+    for (s in level.spaces) {
+      if (ids.contains(s.id)) {
+        final primary = s.parts[0];
+        for (p in s.parts) {
+          final at = origin(p, s.id);
+          position(p.id, at.x, at.y);
+          if (copy || exchange) {
+            put(p.id, "width", (exchange ? p.depth : p.width) + "mm");
+            put(p.id, "depth", (exchange ? p.width : p.depth) + "mm");
+          }
         }
-      }
-      if (orient) for (item in s.furniture) {
-        final b = item.bounds;
-        final base = origin(primary), at = origin(b);
-        position(b.id, at.x - base.x, at.y - base.y);
-        if (exchange) {
-          put(b.id, "width", b.depth + "mm");
-          put(b.id, "depth", b.width + "mm");
+        if (orient) {
+          for (item in s.furniture) {
+            final b = item.bounds;
+            final base = origin(primary), at = origin(b);
+            position(b.id, at.x - base.x, at.y - base.y);
+            if (exchange) {
+              put(b.id, "width", b.depth + "mm");
+              put(b.id, "depth", b.width + "mm");
+            }
+          }
         }
       }
     }
-    for (room in level.polygons) if (ids.contains(room.id)) for (p in room.corners) {
-      final at = point(p.x, p.y, room.id);
-      position(p.id, at.x, at.y);
-      if (copy && p.bearingSpans != "") {
-        final spans:Array<String> = [];
-        for (pair in p.bearingSpans.split(",")) {
-          final parts = pair.split(":");
-          final peer = copies.get(parts[0]);
-          if (peer == null) return Err("Include adjacent rooms with bearing overrides");
-          spans.push(peer + ":" + parts[1]);
+    for (room in level.polygons) {
+      if (ids.contains(room.id)) {
+        for (p in room.corners) {
+          final at = point(p.x, p.y, room.id);
+          position(p.id, at.x, at.y);
+          if (copy && p.bearingSpans != "") {
+            final spans:Array<String> = [];
+            for (pair in p.bearingSpans.split(",")) {
+              final parts = pair.split(":");
+              final peer = copies.get(parts[0]);
+              if (peer == null) return Err("Include adjacent rooms with bearing overrides");
+              spans.push(peer + ":" + parts[1]);
+            }
+            put(p.id, "bearingSpans", quote(spans.join(",")));
+          }
         }
-        put(p.id, "bearingSpans", quote(spans.join(",")));
       }
     }
-    for (spec in plan.binding.value.level) if (spec.header.id == level.id) for (p in spec.partition) {
-      final id = try Plan.identity(p.header);
-      if (!ids.contains(id)) continue;
-      final a = point(p.startX.amount, p.startY.amount, id), b = point(p.endX.amount, p.endY.amount, id);
-      put(id, "startX", a.x + "mm");
-      put(id, "endX", b.x + "mm");
-      put(id, "startY", a.y + "mm");
-      put(id, "endY", b.y + "mm");
-      final w = level.walls.find(w -> w.id == id);
-      if (orient && w != null) try orientWall(plan, w, reversed(!w.vertical));
+    for (spec in plan.binding.value.level) {
+      if (spec.header.id == level.id) {
+        for (p in spec.partition) {
+          final id = try Plan.identity(p.header);
+          if (!ids.contains(id)) continue;
+          final a = point(p.startX.amount, p.startY.amount, id), b = point(p.endX.amount, p.endY.amount, id);
+          put(id, "startX", a.x + "mm");
+          put(id, "endX", b.x + "mm");
+          put(id, "startY", a.y + "mm");
+          put(id, "endY", b.y + "mm");
+          final w = level.walls.find(w -> w.id == id);
+          if (orient && w != null) try orientWall(plan, w, reversed(!w.vertical));
+        }
+      }
     }
     for (w in plan.binding.value.wall) {
       final neighbor = w.neighbor ?? "";
@@ -448,8 +513,12 @@ class PlanTransform {
       final resolved = level.walls.find(item -> item.id == id);
       if (resolved != null) {
         try orientWall(plan, resolved, swap);
-        if (reversed(vertical)) for (deck in w.deck) put(try Plan.identity(deck.header), "along",
-          (resolved.length - deck.along.amount - deck.width.amount) + "mm");
+        if (reversed(vertical)) {
+          for (deck in w.deck) {
+            put(try Plan.identity(deck.header), "along",
+              (resolved.length - deck.along.amount - deck.width.amount) + "mm");
+          }
+        }
       }
     }
     if (copy) {
@@ -461,12 +530,12 @@ class PlanTransform {
     // Re-evaluate driven room coordinates before accepting the rigid motion.
     final literals:Array<{field:std.document.Field, text:String}> = [];
     final missing:Array<{id:String, key:String, text:String}> = [];
-    for (id in changes.keys()) {
-      final edits = changes.get(id), block = doc.byId(id);
+    for (id => entry in changes) {
+      final edits = entry, block = doc.byId(id);
       if (block == null || edits == null) return Err('Missing #$id');
-      for (key in edits.keys()) {
+      for (key => value in edits) {
         final field = block.field(key);
-        final text = edits.get(key) ?? "";
+        final text = value ?? "";
         if (field == null) {
           if ((key != "x" && key != "y") || text != "0mm") missing.push({id: id, key: key, text: text});
           continue;
@@ -497,17 +566,20 @@ class PlanTransform {
     final result = try plan.resolveBinding(try plan.binding.rebind(next), plan.idHighWater);
     final after = result.levels.find(l -> l.id == level.id);
     if (after == null) return Err("Missing transformed level");
-    for (room in level.spaces) if (!plan.followsWalls(room.id)) {
-      final updated = after.spaces.find(s -> s.id == room.id);
-      if (updated == null) return Err("Missing transformed room");
-      final selected = ids.contains(room.id);
-      for (p in room.parts) {
-        final q = updated.parts.find(part -> part.id == p.id);
-        final at = selected ? origin(p, room.id) : {x: p.x * 1.0, y: p.y * 1.0};
-        final rotate = selected && exchange;
-        if (q == null || q.x != at.x || q.y != at.y || q.width != (rotate ? p.depth : p.width)
-          || q.depth != (rotate ? p.width : p.depth))
-          return Err("Check the placement formulas for " + room.label + " or select the linked rooms together");
+    for (room in level.spaces) {
+      if (!plan.followsWalls(room.id)) {
+        final updated = after.spaces.find(s -> s.id == room.id);
+        if (updated == null) return Err("Missing transformed room");
+        final selected = ids.contains(room.id);
+        for (p in room.parts) {
+          final q = updated.parts.find(part -> part.id == p.id);
+          final at = selected ? origin(p, room.id) : {x: p.x * 1.0, y: p.y * 1.0};
+          final rotate = selected && exchange;
+          if (q == null || q.x != at.x || q.y != at.y || q.width != (rotate ? p.depth : p.width)
+            || q.depth != (rotate ? p.width : p.depth)) {
+            return Err("Check the placement formulas for " + room.label + " or select the linked rooms together");
+          }
+        }
       }
     }
     return OpeningMarks.preserve(plan, result);

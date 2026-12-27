@@ -36,12 +36,18 @@ class ToolpathMotionBinding {
     var reached = [id], next = 0;
     while (next < reached.length) {
       var current = reached[next++];
-      for (actuator in model.actuators) switch actuator.transmission {
-        case SimpleTransmission(target, _, _):
-          if (target == current) return true;
+      for (actuator in model.actuators) {
+        switch actuator.transmission {
+          case SimpleTransmission(target, _, _):
+            if (target == current) return true;
+        }
       }
-      for (coupling in model.couplings) if (coupling.leader == current
-        && reached.indexOf(coupling.follower) < 0) reached.push(coupling.follower);
+      for (coupling in model.couplings) {
+        if (coupling.leader == current
+          && !reached.contains(coupling.follower)) {
+          reached.push(coupling.follower);
+        }
+      }
     }
     return false;
   }
@@ -49,7 +55,7 @@ class ToolpathMotionBinding {
   /**
     `heldJoints` are joints the XYZ axes do not move and this binding does not plan (a printer's extruder
     and the motor that turns it): they hold their position.
-  **/
+   **/
   public function new(machine:MachineBinding,
       blueprint:MotionSystemBlueprint,
       ?modelRevision:Int64,
@@ -95,11 +101,13 @@ class ToolpathMotionBinding {
       envelopeUpper.push(high);
     }
     var travel = machine.travel;
-    if (travel != null) for (axis in 0...3) {
-      var lower = [travel.lower.x, travel.lower.y, travel.lower.z];
-      var upper = [travel.upper.x, travel.upper.y, travel.upper.z];
-      envelopeLower[axis] = Math.max(envelopeLower[axis], lower[axis]);
-      envelopeUpper[axis] = Math.min(envelopeUpper[axis], upper[axis]);
+    if (travel != null) {
+      for (axis in 0...3) {
+        var lower = [travel.lower.x, travel.lower.y, travel.lower.z];
+        var upper = [travel.upper.x, travel.upper.y, travel.upper.z];
+        envelopeLower[axis] = Math.max(envelopeLower[axis], lower[axis]);
+        envelopeUpper[axis] = Math.min(envelopeUpper[axis], upper[axis]);
+      }
     }
     if (wire == null) {
       machine.setTravel(new TravelEnvelope(new Vec3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
@@ -108,15 +116,17 @@ class ToolpathMotionBinding {
       machine.setCornerAcceleration(Math.min(axes[0].maxAcceleration, axes[1].maxAcceleration));
     } else {
       var wireLower = wire.lower, wireUpper = wire.upper;
-      if (wireLower != null && wireUpper != null) for (i in 0...4) {
-        envelopeLower[i] = Math.max(envelopeLower[i], wireLower[i]);
-        envelopeUpper[i] = Math.min(envelopeUpper[i], wireUpper[i]);
+      if (wireLower != null && wireUpper != null) {
+        for (i in 0...4) {
+          envelopeLower[i] = Math.max(envelopeLower[i], wireLower[i]);
+          envelopeUpper[i] = Math.min(envelopeUpper[i], wireUpper[i]);
+        }
       }
       wire.setTravel(envelopeLower, envelopeUpper);
     }
     var limits = new ValidationLimits(count,
-      modelRevision == null ? Int64.ofInt(blueprint.runtime.revision) : modelRevision,
-      calibrationRevision == null ? Int64.ofInt(blueprint.runtime.calibrationRevision) : calibrationRevision);
+      modelRevision ?? Int64.ofInt(blueprint.runtime.revision),
+      calibrationRevision ?? Int64.ofInt(blueprint.runtime.calibrationRevision));
     if (blueprint.runtime.clockAdmission != null) {
       var admission = blueprint.runtime.clockAdmission;
       admission.validateCoordinates([for (joint in blueprint.model.joints) joint.id]);
@@ -129,7 +139,9 @@ class ToolpathMotionBinding {
     var jump = [for (_ in 0...count) 0.1];
     for (axis in axes) {
       if (axis.maxVelocity <= 0.0
-        || axis.maxAcceleration <= 0.0) throw 'CNC axis "${axis.id}" needs velocity and acceleration limits';
+        || axis.maxAcceleration <= 0.0) {
+        throw 'CNC axis "${axis.id}" needs velocity and acceleration limits';
+      }
       for (entry in 0...axis.jointIndices.length) {
         var joint = axis.jointIndices[entry];
         var scale = Math.abs(axis.jointScale(entry));
@@ -150,13 +162,15 @@ class ToolpathMotionBinding {
     var driveVelocity = 0.0, driveAcceleration = 0.0, driveJerk = 0.0;
     if (printer != null) {
       var extruder = -1;
-      for (joint in 0...count) if (blueprint.model.joints[joint].id == printer.extruderJoint) extruder = joint;
+      for (joint in 0...count) {
+        if (blueprint.model.joints[joint].id == printer.extruderJoint) extruder = joint;
+      }
       if (extruder < 0) throw 'Printer extruder joint "${printer.extruderJoint}" is not in the machine';
       // A planning model of the axes alone holds the drive's limits on the joint; the full machine derives them.
       var own = blueprint.model.joints[extruder].limits;
-      var drive = own.velocity != null
+      var drive = (own.velocity != null
         && own.maxAcceleration != null
-        && own.maxJerk != null ? own : blueprint.model.coupledLimits(printer.extruderJoint,
+        && own.maxJerk != null) ? own : blueprint.model.coupledLimits(printer.extruderJoint,
         new robotkit.model.SteadyLoads());
       velocity[extruder] = drive.requireVelocity();
       acceleration[extruder] = drive.requireAcceleration();
@@ -184,7 +198,7 @@ class ToolpathMotionBinding {
     for (id in machine.auxiliaryJoints) {
       var joint = [for (j in blueprint.model.joints) j.id].indexOf(id);
       if (joint < 0 || id == machine.spindleJointId || velocity[joint] > 0) continue;
-      if (heldJoints != null && heldJoints.indexOf(id) >= 0 && machine.gearFollowers.indexOf(id) < 0) continue;
+      if (heldJoints != null && heldJoints.contains(id) && !machine.gearFollowers.contains(id)) continue;
       var own = blueprint.model.coupledLimits(id, new robotkit.model.SteadyLoads());
       if (own.velocity == null || own.maxAcceleration == null) continue;
       velocity[joint] = own.requireVelocity();
@@ -206,37 +220,41 @@ class ToolpathMotionBinding {
     }], count);
     var derivedLimits = [for (_ in 0...count) false];
     var geometricJerk = [for (_ in 0...count) false];
-    for (joint in projection.followers) if (velocity[joint] <= 0.0) {
-      var terms = projection.termsOf(joint);
-      var ready = true;
-      for (term in terms) if (velocity[term.leader] <= 0.0) ready = false;
-      if (!ready) continue;
-      derivedLimits[joint] = true;
-      velocity[joint] = 0.0;
-      acceleration[joint] = 0.0;
-      jerk[joint] = 0.0;
-      jump[joint] = 0.0;
-      for (term in terms) {
-        var scale = Math.abs(term.ratio);
-        velocity[joint] += scale * velocity[term.leader];
-        acceleration[joint] += scale * acceleration[term.leader];
-        jump[joint] += scale * jump[term.leader];
+    for (joint in projection.followers) {
+      if (velocity[joint] <= 0.0) {
+        var terms = projection.termsOf(joint);
+        var ready = true;
+        for (term in terms) {
+          if (velocity[term.leader] <= 0.0) ready = false;
+        }
+        if (!ready) continue;
+        derivedLimits[joint] = true;
+        velocity[joint] = 0.0;
+        acceleration[joint] = 0.0;
+        jerk[joint] = 0.0;
+        jump[joint] = 0.0;
+        for (term in terms) {
+          var scale = Math.abs(term.ratio);
+          velocity[joint] += scale * velocity[term.leader];
+          acceleration[joint] += scale * acceleration[term.leader];
+          jump[joint] += scale * jump[term.leader];
+        }
+        var physical = blueprint.model.coupledLimits(ids[joint], null, true);
+        // A sum of axis requests is not a drive jerk rating, especially for CoreXY.
+        if (physical.maxJerk != null || reachesDrive(blueprint.model, ids[joint])) {
+          jerk[joint] = statedJerk(physical, ids[joint]);
+          sources[joint] = physical.jerkSource;
+        } else {
+          // Passive idlers have no independent drive ceiling. This finite
+          // certificate bound follows the exact authored coupling identity.
+          geometricJerk[joint] = true;
+          for (term in terms) jerk[joint] += Math.abs(term.ratio) * jerk[term.leader];
+          sources[joint] =
+            'Passive joint "${ids[joint]}": derivative of the exact coupling identity, bounded by stated leader jerks';
+        }
+        var own = physical.velocity;
+        if (own != null && own > 0.0) velocity[joint] = Math.min(velocity[joint], own);
       }
-      var physical = blueprint.model.coupledLimits(ids[joint], null, true);
-      // A sum of axis requests is not a drive jerk rating, especially for CoreXY.
-      if (physical.maxJerk != null || reachesDrive(blueprint.model, ids[joint])) {
-        jerk[joint] = statedJerk(physical, ids[joint]);
-        sources[joint] = physical.jerkSource;
-      } else {
-        // Passive idlers have no independent drive ceiling. This finite
-        // certificate bound follows the exact authored coupling identity.
-        geometricJerk[joint] = true;
-        for (term in terms) jerk[joint] += Math.abs(term.ratio) * jerk[term.leader];
-        sources[joint] =
-          'Passive joint "${ids[joint]}": derivative of the exact coupling identity, bounded by stated leader jerks';
-      }
-      var own = physical.velocity;
-      if (own != null && own > 0.0) velocity[joint] = Math.min(velocity[joint], own);
     }
     // Timing reserves belong to the unadvanced path. Certify the executed trajectory against the drive's actual
     // capacity, including followers after the advance has been projected onto them.
@@ -249,7 +267,9 @@ class ToolpathMotionBinding {
       for (joint in projection.followers) {
         var terms = projection.termsOf(joint);
         var advanced = false;
-        for (term in terms) if (affected[term.leader]) advanced = true;
+        for (term in terms) {
+          if (affected[term.leader]) advanced = true;
+        }
         if (!advanced) continue;
         affected[joint] = true;
         // A follower already bound to an axis keeps that axis's explicit limits.
@@ -271,8 +291,9 @@ class ToolpathMotionBinding {
     for (joint in 0...count) {
       if (velocity[joint] <= 0.0 || acceleration[joint] <= 0.0) {
         if (blueprint.model.joints[joint].type != robotkit.model.JointType.Fixed
-          && (heldJoints == null || heldJoints.indexOf(blueprint.model.joints[joint].id)
-          < 0)) throw 'CNC joint $joint is not bound to a machine axis';
+          && (heldJoints == null || !heldJoints.contains(blueprint.model.joints[joint].id))) {
+          throw 'CNC joint $joint is not bound to a machine axis';
+        }
         // Assembly root and mounting joints remain stationary, but native
         // trajectory validation still needs finite positive limit arrays.
         velocity[joint] = 1.0;
@@ -285,14 +306,16 @@ class ToolpathMotionBinding {
       }
       var bounds = blueprint.model.joints[joint].limits;
       var lower = bounds.lower, upper = bounds.upper, bounded = lower < upper;
-      if (wire != null) for (i in 0...axes.length) {
-        var slot = axes[i].jointIndices.indexOf(joint);
-        if (slot < 0) continue;
-        var a = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeLower[i];
-        var b = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeUpper[i];
-        lower = bounded ? Math.max(lower, Math.min(a, b)) : Math.min(a, b);
-        upper = bounded ? Math.min(upper, Math.max(a, b)) : Math.max(a, b);
-        bounded = true;
+      if (wire != null) {
+        for (i in 0...axes.length) {
+          var slot = axes[i].jointIndices.indexOf(joint);
+          if (slot < 0) continue;
+          var a = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeLower[i];
+          var b = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeUpper[i];
+          lower = bounded ? Math.max(lower, Math.min(a, b)) : Math.min(a, b);
+          upper = bounded ? Math.min(upper, Math.max(a, b)) : Math.max(a, b);
+          bounded = true;
+        }
       }
       if (bounded) limits.position(joint, lower, upper);
       limits.velocity(joint, certifiedVelocity[joint]);
@@ -368,25 +391,30 @@ class ToolpathMotionBinding {
         var index = parseLeadingInt(split.after);
         if (index != null) {
           var source = lowered.sourceMap.provenanceAt(index, 0);
-          if (source != null)
+          if (source != null) {
             throw new WireProcessError("WIRE_PLANNING", source,
               "Planning failed in the motion group beginning here: " + message);
+          }
         }
       }
       throw error;
     }
     var wire = machine.wire;
-    if (wire != null) try {
-      var process = wire.process;
-      var wireSolver = solver as? WireAxisKinematics
-        ?? throw new Exception("Wire motion binding requires WireAxisKinematics");
-      WireTrajectoryChecks.validate(compiled, wireSolver, wire, lowered.sourceMap,
-        process == null ? 24 : process.maxDepth, process == null ? 100000 : process.maxCells);
-      if (process != null) WireCompiledClearance.validate(compiled, wireSolver, wire, lowered.sourceMap,
-        initialJoints);
-    } catch (error:Exception) {
-      compiled.dispose();
-      throw error;
+    if (wire != null) {
+      try {
+        var process = wire.process;
+        var wireSolver = solver as? WireAxisKinematics
+          ?? throw new Exception("Wire motion binding requires WireAxisKinematics");
+        WireTrajectoryChecks.validate(compiled, wireSolver, wire, lowered.sourceMap,
+          process?.maxDepth ?? 24, process?.maxCells ?? 100000);
+        if (process != null) {
+          WireCompiledClearance.validate(compiled, wireSolver, wire, lowered.sourceMap,
+            initialJoints);
+        }
+      } catch (error:Exception) {
+        compiled.dispose();
+        throw error;
+      }
     }
     return {program: loweredProgram, sourceMap: lowered.sourceMap, compiled: compiled};
   }

@@ -15,7 +15,7 @@ import toolpathkit.tool.Tool;
 
 /** Generated plate pocket with a central raised boss. */
 class CamIslandPocketFixture {
-  public static function run(check:Bool->String->Void):Void {
+  public static function run(check:(Bool, String) -> Void):Void {
     var outer = rectangle(0, 0, 40, 30);
     var boss = rectangle(15, 11, 25, 19);
     var sketch = Sketch.face(outer, [boss]);
@@ -24,8 +24,10 @@ class CamIslandPocketFixture {
     var program = new CamJob(0.005,
       10000).pocketFace(face, tool, -0.002, 0.005, 0.001, 0.001, "mm", 0.00005, 0.001).finish();
     var hasFaceRef = false;
-    for (op in program.ops) if (op is Move(_, _, _, _, provenance)) {
-      if (provenance.featureRef == 'face:${face.index}' && provenance.operationId != null) hasFaceRef = true;
+    for (op in program.ops) {
+      if (op is Move(_, _, _, _, provenance)) {
+        if (provenance.featureRef == 'face:${face.index}' && provenance.operationId != null) hasFaceRef = true;
+      }
     }
     check(hasFaceRef, "face pocket preserves CAD face reference");
     var machine = new CamTestRig();
@@ -33,95 +35,109 @@ class CamIslandPocketFixture {
     var lowered = CamTestLowering.lower(program, machine);
     check(lowered.program != null && lowered.diagnostics.length == 0, "island pocket lowers through MotionKit");
     var hasPocketSpan = false;
-    for (entry in lowered.sourceMap.entries) if (entry.provenance.line == 1) hasPocketSpan = true;
+    for (entry in lowered.sourceMap.entries) {
+      if (entry.provenance.line == 1) hasPocketSpan = true;
+    }
     check(hasPocketSpan, "island pocket keeps its operation source span");
 
     var left = -1, right = -1, bossFinishing = 0;
     var ramps = 0, plunges = 0;
-    for (index in 0...program.ops.length) switch program.ops[index] {
-      case Move(kind, Line(a, b), speed, _, _) if ((kind == Plunge || kind == Ramp) && b.z < a.z - 1e-9):
-        var xy = Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
-        if (xy > 1e-9) {
-          ramps++;
-          check(Math.abs(speed - 0.005) < 1e-10 && (a.z - b.z) / xy <= 0.1 + 1e-9 && outsideBoss(a) && outsideBoss(b),
-            "island pocket ramps within the allowed clearing region");
-        } else {
-          plunges++;
-          check(Math.abs(speed - 0.001) < 1e-10, "island pocket vertical entry uses configured plunge feed");
-        }
-      case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z + 0.002) < 1e-9
-        && Math.abs(b.z + 0.002) < 1e-9 && Math.abs(a.y - 0.015) < 1e-9 && Math.abs(b.y - 0.015) < 1e-9):
-        if (a.x < 0.015 && b.x < 0.015) left = index;
-        if (a.x > 0.025 && b.x > 0.025) right = index;
-      case Move(Cut, Arc(center, _, _, _), _, _, _) if (Math.abs(center.z + 0.002) < 1e-9
-        && center.x >= 0.015 && center.x <= 0.025 && center.y >= 0.011 && center.y <= 0.019):
-        bossFinishing++;
-      case _:
+    for (index in 0...program.ops.length) {
+      switch program.ops[index] {
+        case Move(kind, Line(a, b), speed, _, _) if ((kind == Plunge || kind == Ramp) && b.z < a.z - 1e-9):
+          var xy = Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
+          if (xy > 1e-9) {
+            ramps++;
+            check(Math.abs(speed - 0.005) < 1e-10 && (a.z - b.z) / xy <= 0.1 + 1e-9 && outsideBoss(a) && outsideBoss(b),
+              "island pocket ramps within the allowed clearing region");
+          } else {
+            plunges++;
+            check(Math.abs(speed - 0.001) < 1e-10, "island pocket vertical entry uses configured plunge feed");
+          }
+        case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z + 0.002) < 1e-9
+          && Math.abs(b.z + 0.002) < 1e-9 && Math.abs(a.y - 0.015) < 1e-9 && Math.abs(b.y - 0.015) < 1e-9):
+          if (a.x < 0.015 && b.x < 0.015) left = index;
+          if (a.x > 0.025 && b.x > 0.025) right = index;
+        case Move(Cut, Arc(center, _, _, _), _, _, _) if (Math.abs(center.z + 0.002) < 1e-9
+          && center.x >= 0.015 && center.x <= 0.025 && center.y >= 0.011 && center.y <= 0.019):
+          bossFinishing++;
+        case _:
+      }
     }
     check(left >= 0 && right > left, "boss splits the middle clearing row into two passes");
     check(bossFinishing == 4, "island boundary gets four rounded outside finishing corners");
     check(ramps > 0 && plunges > 0, "island pocket uses ramps where possible and slow plunges in short spans");
     var retracted = false;
-    for (index in (left + 1)...right) switch program.ops[index] {
-      case Move(Retract, Line(a, b), _, _, _) if (a.z < 0 && b.z >= 0.005 - 1e-9):
-        retracted = true;
-      case _:
+    for (index in (left + 1)...right) {
+      switch program.ops[index] {
+        case Move(Retract, Line(a, b), _, _, _) if (a.z < 0 && b.z >= 0.005 - 1e-9):
+          retracted = true;
+        case _:
+      }
     }
     check(retracted, "tool retracts before crossing the raised boss");
     simulate(program, tool, check);
     neutralContours(tool, machine, check);
 
     var cutterRadius = tool.diameter * 0.5;
-    for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
-      var start = GeometryTools.pointAt(geometry, 0);
-      var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-      if (Math.abs(start.z - end.z) > 1e-9) continue;
-      for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-        var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
-        check(outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
-          "island pocket keeps the full cutter outside the boss");
-      }
-    }
-    for (ix in 0...40) for (iy in 0...30) {
-      var point = new Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, -0.002);
-      if (!outsideBoss(point)) continue;
-      var best = Math.POSITIVE_INFINITY;
-      for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
+    for (op in program.ops) {
+      if (op is Move(Cut, geometry, _, _, _)) {
         var start = GeometryTools.pointAt(geometry, 0);
         var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-        if (Math.abs(start.z + 0.002) > 1e-9 || Math.abs(end.z + 0.002) > 1e-9) continue;
-        switch geometry {
-          case Line(a, b):
-            best = Math.min(best, segmentDistance(point, a, b));
-          case Arc(_, _, _, _):
-            for (sample in 0...65) {
-              var position = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
-              best = Math.min(best, point.distanceTo(position));
-            }
-          case _:
+        if (Math.abs(start.z - end.z) > 1e-9) continue;
+        for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
+          check(outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
+            "island pocket keeps the full cutter outside the boss");
         }
       }
-      check(best <= cutterRadius + 0.00001, 'island pocket covers the plate grid point ${point.x},${point.y}: $best');
+    }
+    for (ix in 0...40) {
+      for (iy in 0...30) {
+        var point = new Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, -0.002);
+        if (!outsideBoss(point)) continue;
+        var best = Math.POSITIVE_INFINITY;
+        for (op in program.ops) {
+          if (op is Move(Cut, geometry, _, _, _)) {
+            var start = GeometryTools.pointAt(geometry, 0);
+            var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+            if (Math.abs(start.z + 0.002) > 1e-9 || Math.abs(end.z + 0.002) > 1e-9) continue;
+            switch geometry {
+              case Line(a, b):
+                best = Math.min(best, segmentDistance(point, a, b));
+              case Arc(_, _, _, _):
+                for (sample in 0...65) {
+                  var position = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
+                  best = Math.min(best, point.distanceTo(position));
+                }
+              case _:
+            }
+          }
+        }
+        check(best <= cutterRadius + 0.00001, 'island pocket covers the plate grid point ${point.x},${point.y}: $best');
+      }
     }
 
     var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
       "island pocket G-code recompiles with the same operation count");
-    for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
-      case [Move(Cut, a, feedA, _, _), Move(Cut, b, feedB, _, _)]:
-        check(Math.abs(feedA - feedB) < 1e-8, "island pocket G-code preserves ramp and plunge feeds");
-        for (fraction in [0.0, 0.5, 1.0]) {
-          var original = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
-          var reparsed = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
-          check(original.distanceTo(reparsed) < 1e-8, "island pocket G-code preserves geometry");
-        }
-      case [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
-        for (fraction in [0.0, 0.5, 1.0]) {
-          var original = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
-          var reparsed = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
-          check(original.distanceTo(reparsed) < 1e-8, "island pocket G-code preserves geometry");
-        }
-      case _:
+    for (index in 0...program.ops.length) {
+      switch [program.ops[index], imported.program.ops[index]] {
+        case [Move(Cut, a, feedA, _, _), Move(Cut, b, feedB, _, _)]:
+          check(Math.abs(feedA - feedB) < 1e-8, "island pocket G-code preserves ramp and plunge feeds");
+          for (fraction in [0.0, 0.5, 1.0]) {
+            var original = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
+            var reparsed = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
+            check(original.distanceTo(reparsed) < 1e-8, "island pocket G-code preserves geometry");
+          }
+        case [Move(_, a, _, _, _), Move(_, b, _, _, _)]:
+          for (fraction in [0.0, 0.5, 1.0]) {
+            var original = GeometryTools.pointAt(a, GeometryTools.length(a) * fraction);
+            var reparsed = GeometryTools.pointAt(b, GeometryTools.length(b) * fraction);
+            check(original.distanceTo(reparsed) < 1e-8, "island pocket G-code preserves geometry");
+          }
+        case _:
+      }
     }
     var secondBoss = rectangle(5, 5, 9, 9);
     var twoBossSketch = Sketch.face(outer, [boss, secondBoss]);
@@ -129,16 +145,18 @@ class CamIslandPocketFixture {
     var twoBossProgram = new CamJob(0.005, 10000).pocketFace(twoBossFace, tool, -0.001, 0.005, 0.001).finish();
     check(CamTestLowering.lower(twoBossProgram, machine).diagnostics.length == 0,
       "face pocket supports two separate islands");
-    for (op in twoBossProgram.ops) if (op is Move(Cut, geometry, _, _, _)) {
-      var a = GeometryTools.pointAt(geometry, 0);
-      var b = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-      if (Math.abs(a.z - b.z) > 1e-9) continue;
-      for (fraction in [0.0, 0.5, 1.0]) {
-        var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
-        var x = Math.max(0.005, Math.min(0.009, point.x));
-        var y = Math.max(0.005, Math.min(0.009, point.y));
-        check(Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
-          "second island retains cutter-radius clearance");
+    for (op in twoBossProgram.ops) {
+      if (op is Move(Cut, geometry, _, _, _)) {
+        var a = GeometryTools.pointAt(geometry, 0);
+        var b = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+        if (Math.abs(a.z - b.z) > 1e-9) continue;
+        for (fraction in [0.0, 0.5, 1.0]) {
+          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
+          var x = Math.max(0.005, Math.min(0.009, point.x));
+          var y = Math.max(0.005, Math.min(0.009, point.y));
+          check(Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
+            "second island retains cutter-radius clearance");
+        }
       }
     }
     twoBossFace.close();
@@ -174,7 +192,7 @@ class CamIslandPocketFixture {
     ])]));
   }
 
-  static function neutralContours(tool:Tool, machine:CamTestRig, check:Bool->String->Void):Void {
+  static function neutralContours(tool:Tool, machine:CamTestRig, check:(Bool, String) -> Void):Void {
     var outer = CamCastingContours.fromProfile(CastingProfiles.rectangle(0, 0, 40, 30), 0.00005);
     var island = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8), 0.00005);
     var before = verticesJson([outer.vertices, island.vertices]);
@@ -188,9 +206,11 @@ class CamIslandPocketFixture {
       0.001,
       "neutral-pocket").finish();
     var source = true, moves = 0;
-    for (operation in program.ops) if (operation is Move(_, _, _, _, span)) {
-      moves++;
-      source = source && span.featureRef == "neutral-pocket" && span.operationId != null;
+    for (operation in program.ops) {
+      if (operation is Move(_, _, _, _, span)) {
+        moves++;
+        source = source && span.featureRef == "neutral-pocket" && span.operationId != null;
+      }
     }
     check(moves > 0 && source, "neutral island clearing retains its source identity on every move");
     check(verticesJson([outer.vertices, island.vertices]) == before,
@@ -199,10 +219,12 @@ class CamIslandPocketFixture {
     check(lowered.program != null && lowered.diagnostics.length == 0,
       "neutral contour clearing lowers through the existing motion pipeline");
     var exactArcs = 0;
-    for (operation in program.ops) if (operation is Move(Cut, Arc(_, radius, _, _), _, _, _)) {
-      exactArcs++;
-      check(Math.abs(radius - tool.diameter / 2) < 1e-10,
-        "neutral island finishing retains the exact compensated corner radius");
+    for (operation in program.ops) {
+      if (operation is Move(Cut, Arc(_, radius, _, _), _, _, _)) {
+        exactArcs++;
+        check(Math.abs(radius - tool.diameter / 2) < 1e-10,
+          "neutral island finishing retains the exact compensated corner radius");
+      }
     }
     check(exactArcs == 8, "both depth levels retain four exact island-corner arcs with arc fitting disabled");
     simulate(program, tool, (ok, message) -> check(ok, "neutral contours: " + message));
@@ -266,10 +288,10 @@ class CamIslandPocketFixture {
     Cuts the program from a plate with StockKit and compares it with the
     finished part: nothing gouged, no rapid through stock, no shank contact,
     and leftover only in the pocket's four inside corners.
-  **/
+   **/
   static function simulate(program:toolpathkit.path.ToolpathProgram,
       tool:Tool,
-      check:Bool->String->Void,
+      check:(Bool, String) -> Void,
       roundBoss:Bool = false):Void {
     var solids:Array<Part> = [];
     defer {
@@ -289,7 +311,9 @@ class CamIslandPocketFixture {
       boss = cylinder.translated(new Vector(0.02, 0.015, -0.003));
       solids.push(cylinder);
       solids.push(boss);
-    } else boss = box(0.01, 0.008, 0.005, 0.015, 0.011, -0.003);
+    } else {
+      boss = box(0.01, 0.008, 0.005, 0.015, 0.011, -0.003);
+    }
     var pocket = box(0.04, 0.03, 0.003, 0, 0, -0.002).subtract(boss);
     var part = blank.subtract(pocket);
     var mesh = part.shape.tessellate(1e-6, 0.1);
@@ -303,8 +327,10 @@ class CamIslandPocketFixture {
     check(report.rapidContacts().length == 0, "island pocket never rapids through stock");
     check(report.collisions().length == 0, "island pocket keeps the shank out of the stock");
     // Walls gouged sideways show only on the X and Y grids.
-    for (along in stock.compareAll(target)) check(along.deepestGouge() < 1e-9,
-      'island pocket does not gouge its part along ${along.grid.axis} (deepest ${along.deepestGouge()})');
+    for (along in stock.compareAll(target)) {
+      check(along.deepestGouge() < 1e-9,
+        'island pocket does not gouge its part along ${along.grid.axis} (deepest ${along.deepestGouge()})');
+    }
     var comparison = stock.compare(target);
     check(comparison.thickestLeftover() <= 0.002 + 1e-12, "island pocket leaves nothing thicker than its depth");
     // A round cutter leaves a fillet of its radius in each inside corner of

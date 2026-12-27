@@ -18,7 +18,9 @@ class HttpResponse {
 
   public function header(name:String):Null<String> {
     var wanted = name.toLowerCase();
-    for (key in headers.keys()) if (key.toLowerCase() == wanted) return headers.get(key);
+    for (key => value in headers) {
+      if (key.toLowerCase() == wanted) return value;
+    }
     return null;
   }
 

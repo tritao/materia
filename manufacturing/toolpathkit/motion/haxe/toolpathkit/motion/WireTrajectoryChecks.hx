@@ -38,7 +38,9 @@ class WireTrajectoryChecks {
     for (row in power) {
       if (row == null || row.length < 1 || row.length > 6)
         throw "Wire certificate supports polynomials through degree five";
-      for (value in row) if (!Math.isFinite(value)) throw "Wire polynomial coefficients must be finite";
+      for (value in row) {
+        if (!Math.isFinite(value)) throw "Wire polynomial coefficients must be finite";
+      }
       rows.push([for (i in 0...6) i < row.length ? row[i] : 0.0]);
     }
     var wires = installedWires(binding), cells = 0;
@@ -48,7 +50,7 @@ class WireTrajectoryChecks {
       var cell = stack.pop();
       if (cell == null) break;
       cells++;
-      if (cells > maxCells)
+      if (cells > maxCells) {
         return {
           cells: cells,
           failure: {
@@ -57,41 +59,54 @@ class WireTrajectoryChecks {
             fraction: (cell.from + cell.to) / 2
           }
         };
+      }
       var control = cell.control, scale = 1.0;
-      for (row in control) for (value in row) {
-        if (!Math.isFinite(value))
-          return {
-            cells: cells,
-            failure: {
-              code: "WIRE_CERTIFICATE_NUMERIC",
-              message: "Nonfinite Bernstein control value",
-              fraction: cell.from
-            }
-          };
-        scale = Math.max(scale, Math.abs(value));
+      for (row in control) {
+        for (value in row) {
+          if (!Math.isFinite(value)) {
+            return {
+              cells: cells,
+              failure: {
+                code: "WIRE_CERTIFICATE_NUMERIC",
+                message: "Nonfinite Bernstein control value",
+                fraction: cell.from
+              }
+            };
+          }
+          scale = Math.max(scale, Math.abs(value));
+        }
       }
       var roundoff = 256 * EPS * scale, reason:Null<String> = null, code = "WIRE_TRAVEL";
       for (end in [0, 5]) {
         var q = [for (row in control) row[end]], fraction = end == 0 ? cell.from : cell.to;
-        if (boundLower != null && boundUpper != null) for (i in 0...4)
-          if (q[i] < boundLower[i] - roundoff || q[i] > boundUpper[i] + roundoff)
-          return {
-            cells: cells,
-            failure: {
-              code: "WIRE_TRAVEL",
-              message: 'Tower ${binding.axisIds[i]} is outside installed travel',
-              fraction: fraction
+        if (boundLower != null && boundUpper != null) {
+          for (i in 0...4) {
+            if (q[i] < boundLower[i] - roundoff || q[i] > boundUpper[i] + roundoff) {
+              return {
+                cells: cells,
+                failure: {
+                  code: "WIRE_TRAVEL",
+                  message: 'Tower ${binding.axisIds[i]} is outside installed travel',
+                  fraction: fraction
+                }
+              };
             }
-          };
+          }
+        }
         for (wire in wires) {
           var problem = wire.springProblem(q);
           if (problem != null)
             return {cells: cells, failure: {code: "WIRE_SPRING", message: problem, fraction: fraction}};
         }
       }
-      if (boundLower != null && boundUpper != null) for (i in 0...4) for (value in control[i])
-        if (value < boundLower[i] - roundoff || value > boundUpper[i] + roundoff)
-        reason = 'Cannot bound tower ${binding.axisIds[i]} inside installed travel';
+      if (boundLower != null && boundUpper != null) {
+        for (i in 0...4) {
+          for (value in control[i]) {
+            if (value < boundLower[i] - roundoff || value > boundUpper[i] + roundoff)
+              reason = 'Cannot bound tower ${binding.axisIds[i]} inside installed travel';
+          }
+        }
+      }
       for (wire in wires) {
         var minX = Math.POSITIVE_INFINITY, maxX = Math.NEGATIVE_INFINITY;
         var minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
@@ -111,7 +126,7 @@ class WireTrajectoryChecks {
         var minimum = wire.wireLength * wire.wireLength;
         var maximum = Math.pow(wire.wireLength + wire.springStroke, 2);
         var epsilon = 256 * EPS * Math.max(Math.max(scale * scale, upper), maximum);
-        if (!Math.isFinite(lower) || !Math.isFinite(upper) || !Math.isFinite(epsilon))
+        if (!Math.isFinite(lower) || !Math.isFinite(upper) || !Math.isFinite(epsilon)) {
           return {
             cells: cells,
             failure: {
@@ -120,13 +135,14 @@ class WireTrajectoryChecks {
               fraction: cell.from
             }
           };
+        }
         if (lower < minimum - epsilon || upper > maximum + epsilon) {
           code = "WIRE_SPRING";
           reason = 'Cannot certify spring ${wire.springId} inside its slack/stroke limits';
         }
       }
       if (reason == null) continue;
-      if (cell.depth >= maxDepth)
+      if (cell.depth >= maxDepth) {
         return {
           cells: cells,
           failure: {
@@ -135,6 +151,7 @@ class WireTrajectoryChecks {
             fraction: (cell.from + cell.to) / 2
           }
         };
+      }
       var split = JointPathPolynomial.split(control), middle = (cell.from + cell.to) / 2;
       stack.push({control: split[1], depth: cell.depth + 1, from: middle, to: cell.to});
       stack.push({control: split[0], depth: cell.depth + 1, from: cell.from, to: middle});
@@ -145,30 +162,34 @@ class WireTrajectoryChecks {
   public static function validate(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding,
       sources:ToolpathSourceMap, maxDepth:Int = 24, maxCells:Int = 100000):Int {
     if (compiled == null || solver == null || binding == null || sources == null || maxDepth < 0 || maxDepth > 40
-      || maxCells < 1)
+      || maxCells < 1) {
       throw "Compiled wire check needs its model, source map and bounded budgets";
+    }
     var cells = 0;
-    for (block in compiled.blocks) for (index in 0...block.plans.length) {
-      var plan = block.plans[index], op = block.opIndices[index];
-      for (segment in plan.segments()) {
-        var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
-        var start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
-        var power = normalizedPower(segment.coefficients, seconds, solver);
-        var result = logicalSegment(power, binding, maxDepth, cells < maxCells ? maxCells - cells : 1);
-        cells += result.cells;
-        var failure = result.failure;
-        if (cells > maxCells && failure == null)
-          failure = {
-            code: "WIRE_CERTIFICATE_BUDGET",
-            message: "Compiled wire certificate cell budget exhausted",
-            fraction: 0.0
-          };
-        if (failure != null) {
-          var time = start + seconds * failure.fraction;
-          var distance = distanceAt(block.pathTimes[index], block.pathDistances[index], time);
-          var source = sources.provenanceAt(op, distance);
-          if (source == null) source = new Provenance(0, 0, 0);
-          throw new WireProcessError(failure.code, source, failure.message, time);
+    for (block in compiled.blocks) {
+      for (index in 0...block.plans.length) {
+        var plan = block.plans[index], op = block.opIndices[index];
+        for (segment in plan.segments()) {
+          var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
+          var start = Int64.toFloat(segment.timeFromStartNs) * 1e-9;
+          var power = normalizedPower(segment.coefficients, seconds, solver);
+          var result = logicalSegment(power, binding, maxDepth, cells < maxCells ? maxCells - cells : 1);
+          cells += result.cells;
+          var failure = result.failure;
+          if (cells > maxCells && failure == null) {
+            failure = {
+              code: "WIRE_CERTIFICATE_BUDGET",
+              message: "Compiled wire certificate cell budget exhausted",
+              fraction: 0.0
+            };
+          }
+          if (failure != null) {
+            var time = start + seconds * failure.fraction;
+            var distance = distanceAt(block.pathTimes[index], block.pathDistances[index], time);
+            var source = sources.provenanceAt(op, distance);
+            if (source == null) source = new Provenance(0, 0, 0);
+            throw new WireProcessError(failure.code, source, failure.message, time);
+          }
         }
       }
     }
@@ -191,9 +212,11 @@ class WireTrajectoryChecks {
   static function distanceAt(times:Array<Float>, distances:Array<Float>, time:Float):Float {
     if (times.length == 0 || times.length != distances.length) return 0;
     if (time <= times[0]) return distances[0];
-    for (i in 1...times.length) if (time <= times[i]) {
-      var dt = times[i] - times[i - 1], f = dt > 0 ? (time - times[i - 1]) / dt : 0;
-      return distances[i - 1] + f * (distances[i] - distances[i - 1]);
+    for (i in 1...times.length) {
+      if (time <= times[i]) {
+        var dt = times[i] - times[i - 1], f = dt > 0 ? (time - times[i - 1]) / dt : 0;
+        return distances[i - 1] + f * (distances[i] - distances[i - 1]);
+      }
     }
     return distances[distances.length - 1];
   }

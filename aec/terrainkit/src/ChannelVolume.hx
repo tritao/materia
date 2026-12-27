@@ -112,7 +112,9 @@ class ChannelVolume {
     if (hits.length != 2) return [];
     final p = hits[0], q = hits[1];
     if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) < 1e-6
-      || Math.max(high.value(p) - low.value(p), high.value(q) - low.value(q)) < 1e-6) return [];
+      || Math.max(high.value(p) - low.value(p), high.value(q) - low.value(q)) < 1e-6) {
+      return [];
+    }
     return [
       new Vertex(p.x, p.y, low.value(p)),
       new Vertex(q.x, q.y, low.value(q)),

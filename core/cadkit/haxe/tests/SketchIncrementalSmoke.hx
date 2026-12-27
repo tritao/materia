@@ -5,10 +5,10 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	A solve seeded from a previous solution reuses the parts nothing changed
-	and re-solves the rest; the result must equal a cold solve of the same
-	sketch.
-*/
+  A solve seeded from a previous solution reuses the parts nothing changed
+  and re-solves the rest; the result must equal a cold solve of the same
+  sketch.
+ */
 class SketchIncrementalSmoke {
   public static function run():Void {
     var sketch = new ConstrainedSketch();
@@ -93,9 +93,11 @@ class SketchIncrementalSmoke {
   }
 
   static function setValue(sketch:ConstrainedSketch, id:String, value:Float):Void {
-    for (c in sketch.constraints()) if (c.id == id) {
-      sketch.replaceConstraint(SketchConstraint.raw(c.id, c.kind, c.first, c.second, c.third, value));
-      return;
+    for (c in sketch.constraints()) {
+      if (c.id == id) {
+        sketch.replaceConstraint(SketchConstraint.raw(c.id, c.kind, c.first, c.second, c.third, value));
+        return;
+      }
     }
     throw "unknown constraint " + id;
   }

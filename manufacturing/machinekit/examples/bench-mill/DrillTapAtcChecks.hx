@@ -18,7 +18,7 @@ class DrillTapAtcChecks {
     if (!ok) throw label;
   }
 
-  static inline var SWING_SAMPLES:Int = 12;
+  static inline final SWING_SAMPLES:Int = 12;
 
   /** Head members that move with Z: the spindle package and the Z axis's translating members. */
   static function head(id:String):Bool
@@ -33,16 +33,18 @@ class DrillTapAtcChecks {
       second:Array<String>):Array<String> {
     var rows:Map<String, MachineComponent> = [for (row in a.components()) row.id => row.component],
       out:Array<String> = [];
-    for (p in first) for (q in second) {
-      var cp = rows.get(p), cq = rows.get(q);
-      if (cp == null || cq == null) throw 'Missing component for $p/$q';
-      var pa = state.worldPose(p), qa = state.worldPose(q);
-      if (PosedParts.apart(cache.box(cp, pa), cache.box(cq, qa), 0)) continue;
-      var x = cache.posed(cp, pa), y = cache.posed(cq, qa), hit = x.intersect(y), v = hit.volume();
-      hit.close();
-      x.close();
-      y.close();
-      if (v > 1e-3) out.push('$p/$q ($v mm³)');
+    for (p in first) {
+      for (q in second) {
+        var cp = rows.get(p), cq = rows.get(q);
+        if (cp == null || cq == null) throw 'Missing component for $p/$q';
+        var pa = state.worldPose(p), qa = state.worldPose(q);
+        if (PosedParts.apart(cache.box(cp, pa), cache.box(cq, qa), 0)) continue;
+        var x = cache.posed(cp, pa), y = cache.posed(cq, qa), hit = x.intersect(y), v = hit.volume();
+        hit.close();
+        x.close();
+        y.close();
+        if (v > 1e-3) out.push('$p/$q ($v mm³)');
+      }
     }
     return out;
   }

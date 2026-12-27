@@ -16,12 +16,14 @@ class SwitchDriveBinding {
 
   public static function resolve(blueprint:RobotRuntimeBlueprint, contact:JointSwitch):SwitchDriveBinding {
     if (blueprint == null
-      || blueprint.identity == null || contact == null) throw "Switch drive binding requires identity";
+      || blueprint.identity == null || contact == null) {
+      throw "Switch drive binding requires identity";
+    }
     var leader = -1, drive = -1;
     for (i in 0...blueprint.jointCount) {
       var id = blueprint.identity.jointId(i);
       if (id == contact.joint) leader = i;
-      if (id == (contact.driveJoint == null ? contact.joint : contact.driveJoint)) drive = i;
+      if (id == (contact.driveJoint ?? contact.joint)) drive = i;
     }
     if (leader < 0 || drive < 0) throw "Switch drive binding references an unknown joint";
     var current = drive, ratio = 1.0, offset = 0.0;
@@ -30,9 +32,11 @@ class SwitchDriveBinding {
       if (visited.exists(current)) throw "Switch drive coupling is cyclic";
       visited.set(current, true);
       var selected:Null<RobotRuntimeJointCouplingBlueprint> = null;
-      for (term in blueprint.couplings) if (term.follower == current) {
-        if (selected != null) throw "A switch side needs a single-input motor coupling";
-        selected = term;
+      for (term in blueprint.couplings) {
+        if (term.follower == current) {
+          if (selected != null) throw "A switch side needs a single-input motor coupling";
+          selected = term;
+        }
       }
       if (selected == null) throw "Switch motor does not follow its monitored axis";
       offset += ratio * selected.offset;

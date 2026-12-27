@@ -46,12 +46,14 @@ class RoomNumbering {
         var proposal = "";
         if (number == "") {
           final block = plan.binding.document.byId(room.id);
-          final field = block == null ? null : block.field("number");
+          final field = block?.field("number");
           final editable = field == null || switch field.expression {
             case Text(_): true;
             default: false;
           };
-          if (block == null || !editable) issues.push("Missing number (edit in HXON)");
+          if (block == null || !editable) {
+            issues.push("Missing number (edit in HXON)");
+          }
           else {
             issues.push("Missing number");
             do {
@@ -87,11 +89,13 @@ class RoomNumbering {
     }
     final result = try plan.reload(doc.source);
     // A reference can change another room's number without changing its source.
-    for (level in base.levels) for (room in level.spaces) {
-      final item = checks.get(room.id);
-      final expected = item != null && item.proposal != "" ? item.proposal : base.roomNumber(room.id);
-      if (result.roomNumber(room.id) != expected)
-        return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXON.");
+    for (level in base.levels) {
+      for (room in level.spaces) {
+        final item = checks.get(room.id);
+        final expected = item != null && item.proposal != "" ? item.proposal : base.roomNumber(room.id);
+        if (result.roomNumber(room.id) != expected)
+          return Err("Numbering would change a dependent number on #" + room.id + ". Review the expression in HXON.");
+      }
     }
     return Ok(result);
   }

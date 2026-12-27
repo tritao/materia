@@ -39,11 +39,13 @@ class Column {
     final first = levels.find(l -> l.id == base);
     final last = levels.find(l -> l.id == top);
     if (first == null || last == null || last.elevation < first.elevation || bottom != first.elevation
-      || height <= 0 || bottom * 1.0 + height != last.elevation * 1.0 + last.clearHeight)
+      || height <= 0 || bottom * 1.0 + height != last.elevation * 1.0 + last.clearHeight) {
       return Err('Invalid storey span for column #$id');
+    }
     if (width <= 0 || depth <= 0 || left() < -2147483648.0 || south() < -2147483648.0
-      || left() + width > 2147483647.0 || south() + depth > 2147483647.0)
+      || left() + width > 2147483647.0 || south() + depth > 2147483647.0) {
       return Err('Invalid section for column #$id');
+    }
     return Ok();
   }
 }

@@ -13,9 +13,9 @@ import materia.project.SceneArtifact.SceneArtifactPrinting;
  * and the demo print (a bracket for a NEMA 17) sliced for it as Klipper G-code, written together in one directory.
  */
 class CoreXyPrinterExport {
-  public static inline var CONFIG:String = "printer.cfg";
-  public static inline var PINS:String = "pins.txt";
-  public static inline var BRACKET:String = "nema17-mount-bracket.gcode";
+  public static inline final CONFIG:String = "printer.cfg";
+  public static inline final PINS:String = "pins.txt";
+  public static inline final BRACKET:String = "nema17-mount-bracket.gcode";
 
   /** The demo bracket sliced with the default settings, as Klipper G-code. */
   public static function bracketProgram(?job:SceneArtifactPrinting):String {
@@ -23,8 +23,7 @@ class CoreXyPrinterExport {
     var part = bracket.geometry();
     var sliced = Slicer.slice(part, new SlicerSettings(), null, "bracket");
     part.close();
-    var diameter = job
-      == null ? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter : job.filamentDiameter;
+    var diameter = job?.filamentDiameter ?? machinekit.printing.PrintMaterialSpec.assumedPla175().filamentDiameter;
     return PrinterWriter.write(sliced.program,
       new CncController(Printer, null, new cnckit.PrinterSettings(diameter)),
       Klipper);

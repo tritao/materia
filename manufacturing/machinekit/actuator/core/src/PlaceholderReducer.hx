@@ -14,20 +14,28 @@ class PlaceholderReducer implements ReducerGenerator {
       && c.envelope.lengthMm.value > 0 && c.massKg.value >= 0 && c.inertiaInputKgM2.value >= 0
       && c.torsionalStiffnessNmPerRad.value > 0 && c.backlashArcmin.value >= 0
       && c.ratedTorqueNm.value > 0 && c.peakTorqueNm.value >= c.ratedTorqueNm.value
-      && c.shockTorqueNm.value >= c.peakTorqueNm.value)) throw "invalid reducer";
+      && c.shockTorqueNm.value >= c.peakTorqueNm.value)) {
+      throw "invalid reducer";
+    }
   }
   public function propose(space:ReducerSpace, load:ReducerLoad, opts:Null<std.json.JsonValue>):ReducerProposal {
     var c = candidate, reasons:Array<String> = [];
     if (opts != null) reasons.push("placeholder has no options");
     if (c.envelope.outerDiameterMm.value > space.outerDiameterMm || c.envelope.lengthMm.value > space.lengthMm
-      || c.envelope.boreMm.value < space.boreMm) reasons.push("reducer envelope");
+      || c.envelope.boreMm.value < space.boreMm) {
+      reasons.push("reducer envelope");
+    }
     if (c.ratio.value < space.targetRatioMin || c.ratio.value > space.targetRatioMax) reasons.push("reducer ratio");
     if (space.inputSpeedMaxRpm <= 0
-      || !Math.isFinite(space.inputSpeedMaxRpm)) reasons.push("input speed must be finite and positive");
+      || !Math.isFinite(space.inputSpeedMaxRpm)) {
+      reasons.push("input speed must be finite and positive");
+    }
     else if (c.maxInputSpeedRpm == null) reasons.push("reducer input speed rating unknown");
     else if (space.inputSpeedMaxRpm > c.maxInputSpeedRpm.value) reasons.push("reducer input speed");
     if (c.ratedTorqueNm.value < load.ratedTorqueNm || c.peakTorqueNm.value < load.peakTorqueNm
-      || c.shockTorqueNm.value < load.shockTorqueNm) reasons.push("reducer load");
+      || c.shockTorqueNm.value < load.shockTorqueNm) {
+      reasons.push("reducer load");
+    }
     return {candidates: reasons.length == 0 ? [c] : [], reasons: reasons};
   }
 }

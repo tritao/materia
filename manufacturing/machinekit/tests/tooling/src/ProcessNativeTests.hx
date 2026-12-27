@@ -40,7 +40,9 @@ class ProcessNativeTests {
       [1, 3, 5, 9]);
     var owned:Array<Part> = [];
     defer {
-      for (part in owned) if (!part.shape.isClosed()) part.close();
+      for (part in owned) {
+        if (!part.shape.isClosed()) part.close();
+      }
     }
     for (b in cells) owned.push(ToolingBlock.placedBox(b));
     var source = Part.fuseAll(owned);
@@ -80,10 +82,14 @@ class ProcessNativeTests {
     var sections = OrthogonalSections.analyze("fixture", "source", cells, []);
     for (axis in [SectionAxis.X, SectionAxis.Y, SectionAxis.Z]) {
       var pieces:Array<Part> = [];
-      for (span in sections.spans) if (span.axis == axis) for (strip in span.strips) {
-        var part = ToolingBlock.placedBox(strip);
-        owned.push(part);
-        pieces.push(part);
+      for (span in sections.spans) {
+        if (span.axis == axis) {
+          for (strip in span.strips) {
+            var part = ToolingBlock.placedBox(strip);
+            owned.push(part);
+            pieces.push(part);
+          }
+        }
       }
       var rebuilt = Part.fuseAll(pieces);
       owned.push(rebuilt);
@@ -124,7 +130,9 @@ class ProcessNativeTests {
       {diameterToleranceMm: 0.01, maximumCells: 50000});
     var owned:Array<Part> = [];
     defer {
-      for (part in owned) if (!part.shape.isClosed()) part.close();
+      for (part in owned) {
+        if (!part.shape.isClosed()) part.close();
+      }
     }
     var blocks:Array<Part> = [];
     for (box in boxes) {

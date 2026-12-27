@@ -48,14 +48,16 @@ class Costmap2 {
 
   public function new(grid:OccupancyGrid2,
       footprintRadiusMeters:Float,
-      ?unknownIsBlocked:Bool = true,
-      ?inflationCostDistanceMeters:Float = 0.5,
-      ?inflationCostWeight:Float = 2.0,
-      ?obstacleMemorySeconds:Float = 0.0) {
+      unknownIsBlocked:Bool = true,
+      inflationCostDistanceMeters:Float = 0.5,
+      inflationCostWeight:Float = 2.0,
+      obstacleMemorySeconds:Float = 0.0) {
     if (grid == null || !Math.isFinite(footprintRadiusMeters)
       || footprintRadiusMeters < 0.0 || !Math.isFinite(inflationCostDistanceMeters) || inflationCostDistanceMeters < 0.0
       || !Math.isFinite(inflationCostWeight) || inflationCostWeight < 0.0 || !Math.isFinite(obstacleMemorySeconds)
-      || obstacleMemorySeconds < 0.0) throw "Costmap2 requires a grid and finite nonnegative inflation settings";
+      || obstacleMemorySeconds < 0.0) {
+      throw "Costmap2 requires a grid and finite nonnegative inflation settings";
+    }
     this.grid = grid;
     this.footprintRadiusMeters = footprintRadiusMeters;
     this.unknownIsBlocked = unknownIsBlocked;
@@ -77,15 +79,17 @@ class Costmap2 {
     lethalValues = [for (_ in 0...count) false];
     costs = [for (_ in 0...count) 0.0];
     var halfCellDiagonal = grid.resolutionMeters * Math.sqrt(2.0) * 0.5;
-    for (y in 0...grid.height) for (x in 0...grid.width) {
-      var value = grid.cell(x, y);
-      if (value == OccupancyCell.Occupied || (unknownIsBlocked && value == OccupancyCell.Unknown)) {
-        rasterizeObstacle((x + 0.5) * grid.resolutionMeters,
-          (y + 0.5) * grid.resolutionMeters,
-          (x + 0.5) * grid.resolutionMeters,
-          (y + 0.5) * grid.resolutionMeters,
-          halfCellDiagonal,
-          false);
+    for (y in 0...grid.height) {
+      for (x in 0...grid.width) {
+        var value = grid.cell(x, y);
+        if (value == OccupancyCell.Occupied || (unknownIsBlocked && value == OccupancyCell.Unknown)) {
+          rasterizeObstacle((x + 0.5) * grid.resolutionMeters,
+            (y + 0.5) * grid.resolutionMeters,
+            (x + 0.5) * grid.resolutionMeters,
+            (y + 0.5) * grid.resolutionMeters,
+            halfCellDiagonal,
+            false);
+        }
       }
     }
     staticBlocked = blockedValues;
@@ -138,9 +142,11 @@ class Costmap2 {
    * it stood; one seen again (overlapping its disk) is replaced by the new sighting. Time is the sum of
    * the elapsed durations, so it follows the caller's (simulation) clock.
    */
-  public function senseObstacles(seen:ReadonlyArray<Obstacle>, ?view:FreeSpaceView, ?elapsedSeconds:Float = 0.0):Void {
+  public function senseObstacles(seen:ReadonlyArray<Obstacle>, ?view:FreeSpaceView, elapsedSeconds:Float = 0.0):Void {
     if (!Math.isFinite(elapsedSeconds)
-      || elapsedSeconds < 0.0) throw "Costmap2 elapsed time must be finite and nonnegative";
+      || elapsedSeconds < 0.0) {
+      throw "Costmap2 elapsed time must be finite and nonnegative";
+    }
     clockSeconds += elapsedSeconds;
     if (obstacleMemorySeconds <= 0.0) {
       setDynamicObstacles(seen);
@@ -150,9 +156,11 @@ class Costmap2 {
     for (old in remembered) {
       if (clockSeconds - old.seenAt > obstacleMemorySeconds) continue;
       var resighted = false;
-      for (obstacle in seen) if (obstacle.gapTo(old.obstacle) < obstacle.radiusMeters + old.obstacle.radiusMeters) {
-        resighted = true;
-        break;
+      for (obstacle in seen) {
+        if (obstacle.gapTo(old.obstacle) < obstacle.radiusMeters + old.obstacle.radiusMeters) {
+          resighted = true;
+          break;
+        }
       }
       if (resighted) continue;
       if (view != null && seenThrough(old.obstacle, view)) continue;
@@ -164,7 +172,9 @@ class Costmap2 {
 
   /** True when `view` sees free space past every part of the obstacle's capsule. */
   static function seenThrough(obstacle:Obstacle, view:FreeSpaceView):Bool {
-    for (at in obstacle.disks(obstacle.radiusMeters)) if (!view.freeAt(at.x, at.y, obstacle.radiusMeters)) return false;
+    for (at in obstacle.disks(obstacle.radiusMeters)) {
+      if (!view.freeAt(at.x, at.y, obstacle.radiusMeters)) return false;
+    }
     return true;
   }
 
@@ -183,7 +193,9 @@ class Costmap2 {
       var a = next[index], b = dynamicObstacles[index];
       if (a.radiusMeters != b.radiusMeters
         || a.halfLengthMeters != b.halfLengthMeters || a.detection.pose.x != b.detection.pose.x
-        || a.detection.pose.y != b.detection.pose.y || a.detection.pose.yaw != b.detection.pose.yaw) return false;
+        || a.detection.pose.y != b.detection.pose.y || a.detection.pose.yaw != b.detection.pose.yaw) {
+        return false;
+      }
     }
     return true;
   }
@@ -227,33 +239,35 @@ class Costmap2 {
     if (maxY >= grid.height) maxY = grid.height - 1;
     var sx = bx - ax, sy = by - ay;
     var lengthSquared = sx * sx + sy * sy;
-    for (y in minY...maxY + 1) for (x in minX...maxX + 1) {
-      var centerX = (x + 0.5) * resolution;
-      var centerY = (y + 0.5) * resolution;
-      var t = lengthSquared <= 1e-18 ? 0.0 : Math.max(0.0,
-        Math.min(1.0, ((centerX - ax) * sx + (centerY - ay) * sy) / lengthSquared));
-      var dx = centerX - (ax + t * sx);
-      var dy = centerY - (ay + t * sy);
-      var distance = Math.sqrt(dx * dx + dy * dy);
-      var index = y * grid.width + x;
-      var changed = false;
-      if (distance <= hardRadius) {
-        blockedValues[index] = true;
-        if (distance <= lethalRadius) lethalValues[index] = true;
-        changed = true;
-      } else if (inflationCostDistanceMeters > 0.0) {
-        var clearance = distance - hardRadius;
-        if (clearance < inflationCostDistanceMeters) {
-          var cost = inflationCostWeight * (1.0 - clearance / inflationCostDistanceMeters);
-          if (cost > costs[index]) {
-            costs[index] = cost;
-            changed = true;
+    for (y in minY...maxY + 1) {
+      for (x in minX...maxX + 1) {
+        var centerX = (x + 0.5) * resolution;
+        var centerY = (y + 0.5) * resolution;
+        var t = lengthSquared <= 1e-18 ? 0.0 : Math.max(0.0,
+          Math.min(1.0, ((centerX - ax) * sx + (centerY - ay) * sy) / lengthSquared));
+        var dx = centerX - (ax + t * sx);
+        var dy = centerY - (ay + t * sy);
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        var index = y * grid.width + x;
+        var changed = false;
+        if (distance <= hardRadius) {
+          blockedValues[index] = true;
+          if (distance <= lethalRadius) lethalValues[index] = true;
+          changed = true;
+        } else if (inflationCostDistanceMeters > 0.0) {
+          var clearance = distance - hardRadius;
+          if (clearance < inflationCostDistanceMeters) {
+            var cost = inflationCostWeight * (1.0 - clearance / inflationCostDistanceMeters);
+            if (cost > costs[index]) {
+              costs[index] = cost;
+              changed = true;
+            }
           }
         }
-      }
-      if (changed && dynamicLayer && !touchedFlags[index]) {
-        touchedFlags[index] = true;
-        touchedCells.push(index);
+        if (changed && dynamicLayer && !touchedFlags[index]) {
+          touchedFlags[index] = true;
+          touchedCells.push(index);
+        }
       }
     }
   }

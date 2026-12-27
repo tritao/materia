@@ -20,6 +20,6 @@ class ContactPair {
     this.shapeA = shapeA;
     this.linkB = linkB;
     this.shapeB = shapeB;
-    this.surface = surface == null ? new ContactSurface() : surface;
+    this.surface = surface ?? new ContactSurface();
   }
 }

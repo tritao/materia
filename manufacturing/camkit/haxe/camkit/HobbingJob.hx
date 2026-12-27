@@ -37,8 +37,10 @@ class HobbingJob {
     if (spec == null || hob == null) throw "Hobbing needs a gear and hob";
     if (spec.internal) throw "HobbingJob supports external spur gears";
     if (Math.abs(spec.module - hob.rack.module) > 1e-12 || Math.abs(spec.form.pressureAngle() - hob.rack.pressureAngle)
-      > 1e-12) throw "Hob and target gear need matching normal module and pressure angle";
-    this.settings = settings == null ? new HobbingSettings() : settings.copy();
+      > 1e-12) {
+      throw "Hob and target gear need matching normal module and pressure angle";
+    }
+    this.settings = settings?.copy() ?? new HobbingSettings();
     var s = this.settings;
     for (v in [
       usableHobLength,
@@ -49,13 +51,23 @@ class HobbingJob {
       s.rapidFeed,
       s.infeed,
       s.signalTimeout
-    ]) if (!Math.isFinite(v) || v <= 0) throw "Hobbing lengths, feeds, speed and timeout must be positive and finite";
+    ]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Hobbing lengths, feeds, speed and timeout must be positive and finite";
+    }
     if (!Math.isFinite(s.crown)
-      || s.crown < 0 || !Math.isFinite(s.faceBottom)) throw "Invalid hobbing crown or face datum";
+      || s.crown < 0 || !Math.isFinite(s.faceBottom)) {
+      throw "Invalid hobbing crown or face datum";
+    }
     for (id in [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint, s.readySignal,
-      s.stoppedSignal]) if (id == null || id == "") throw "Hobbing needs named axes and measured signals";
+      s.stoppedSignal]) {
+      if (id == null || id == "") throw "Hobbing needs named axes and measured signals";
+    }
     var ids = [s.xAxis, s.yAxis, s.zAxis, s.tiltJoint, s.hobJoint, s.tableJoint];
-    for (i in 0...ids.length) for (j in 0...i) if (ids[i] == ids[j]) throw "Hobbing axes must be distinct";
+    for (i in 0...ids.length) {
+      for (j in 0...i) {
+        if (ids[i] == ids[j]) throw "Hobbing axes must be distinct";
+      }
+    }
     this.spec = spec;
     this.hob = hob;
     this.usableHobLength = usableHobLength;
@@ -63,7 +75,7 @@ class HobbingJob {
     rpm = LengthUnit.metresToMm(s.cuttingSpeed) / (Math.PI * hob.outsideDiameter);
     tableRpm = rpm * hob.starts / spec.teeth;
     axialFeed = s.feedPerRevolution * tableRpm / 60;
-    var blank = s.blankOuterRadius == null ? spec.tipRadius() : s.blankOuterRadius;
+    var blank = s.blankOuterRadius ?? spec.tipRadius();
     if (!Math.isFinite(blank) || blank < spec.tipRadius()) throw "Blank outer radius must cover the target gear";
     var finish = spec.pitchRadius() + hob.pitchDiameter / 2 + spec.profileShift * spec.module;
     fullDepth = blank + hob.outsideDiameter / 2 - finish;
@@ -74,7 +86,9 @@ class HobbingJob {
     var previous = 0.0;
     for (depth in depths) {
       if (!Math.isFinite(depth)
-        || depth <= previous || depth > fullDepth + 1e-9) throw "Radial pass depths must increase to full tooth depth";
+        || depth <= previous || depth > fullDepth + 1e-9) {
+        throw "Radial pass depths must increase to full tooth depth";
+      }
       previous = depth;
     }
     if (Math.abs(depths[depths.length - 1] - fullDepth) > 1e-9) throw "Last hobbing pass must reach full tooth depth";
@@ -88,8 +102,9 @@ class HobbingJob {
       var distance = blank + hob.outsideDiameter / 2 - depths[i];
       var engagement = new HobbingEngagement(blank, hob.outsideDiameter / 2, distance, -hob.leadAngle);
       if (Math.abs(shift) + engagement.axialHalfSpan > usableHobLength / 2
-        - 1e-8)
+        - 1e-8) {
         throw 'Hob too short for shift $shift mm on pass ${i+1}: needs half-length ${Math.abs(shift)+engagement.axialHalfSpan} mm';
+      }
       var bottom = s.faceBottom - engagement.overrun - s.clearance, top = faceTop + engagement.overrun + s.clearance;
       var start = s.climb ? bottom : top, end = s.climb ? top : bottom;
       var turns = (top - bottom) / s.feedPerRevolution, seconds = turns / tableRpm * 60;
@@ -106,9 +121,11 @@ class HobbingJob {
     }
     cuttingSeconds = time;
     for (v in [rpm, tableRpm, axialFeed,
-      safeX, cuttingSeconds]) if (!Math.isFinite(v) || v <= 0) throw "Hobbing derived speed/time exceeds finite range";
+      safeX, cuttingSeconds]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Hobbing derived speed/time exceeds finite range";
+    }
     program = emit();
-    if (limits != null) limits.check(this);
+    limits?.check(this);
   }
   /** Programmed centre-thickness crown (mm), clamped to zero outside the blank face. */
   public function crownAt(z:Float):Float {

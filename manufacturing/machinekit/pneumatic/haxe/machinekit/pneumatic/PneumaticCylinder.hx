@@ -34,9 +34,13 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     var rods = family == "ISO6432" ? [4, 4, 6, 6, 8, 10] : [12, 16, 20, 20, 25, 25, 32];
     if (bores == null) throw 'Unknown cylinder family "$family"';
     var index = -1;
-    for (i in 0...bores.length) if (bores[i] == bore) index = i;
+    for (i in 0...bores.length) {
+      if (bores[i] == bore) index = i;
+    }
     if (index < 0 || !(stroke > 0) || !(ratedSpeed > 0)
-      || !Math.isFinite(stroke + ratedSpeed)) throw "Cylinder needs a catalogue bore, finite positive stroke and speed";
+      || !Math.isFinite(stroke + ratedSpeed)) {
+      throw "Cylinder needs a catalogue bore, finite positive stroke and speed";
+    }
     super('$family-${bore}x$stroke', "Reference double-acting pneumatic cylinder", "aluminium 6061", true);
     this.family = family;
     this.bore = bore;
@@ -50,10 +54,10 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
-    addConnector("portA", Face, materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, capLength, 1, 0, 0));
+    addConnector("portA", Face, AssemblyFrames.alongY(bodyWidth / 2, 0, capLength, 1, 0, 0));
     addConnector("portB",
       Face,
-      materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, bodyLength - capLength, 1, 0, 0));
+      AssemblyFrames.alongY(bodyWidth / 2, 0, bodyLength - capLength, 1, 0, 0));
     addPort({name: "A", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true, connector: "portA"});
     addPort({name: "B", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true, connector: "portB"});
   }

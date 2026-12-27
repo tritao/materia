@@ -32,22 +32,22 @@ import std.json.JsonValue;
 class SceneContactRegistration {
   static function fail():Void throw "Scene artifact contact registration is invalid";
   static function object(value:Null<JsonValue>):JsonObject {
-    var result = value == null ? null : value.asObject();
+    var result = value?.asObject();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function array(value:Null<JsonValue>):Array<JsonValue> {
-    var result = value == null ? null : value.asList();
+    var result = value?.asList();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function number(value:Null<JsonValue>):Float {
-    var result = value == null ? null : value.asNumber();
+    var result = value?.asNumber();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
   static function text(value:Null<JsonValue>):String {
-    var result = value == null ? null : value.asText();
+    var result = value?.asText();
     if (result == null) throw "Scene artifact contact registration is invalid";
     return result;
   }
@@ -72,7 +72,7 @@ class SceneContactRegistration {
         target: target == true,
         normal: vector(face.field("normal")),
         centre: vector(face.field("centre")),
-        chords: [for (edge in array(face.field("chords")))[for (point in array(edge)) vector(point)]]
+        chords: [for (edge in array(face.field("chords"))) [for (point in array(edge)) vector(point)]]
       };
     }];
     return {
@@ -88,27 +88,37 @@ class SceneContactRegistration {
   }
   static function finiteVector(value:Array<Float>):Bool {
     if (value == null || value.length != 3) return false;
-    for (item in value) if (!Math.isFinite(item)) return false;
+    for (item in value) {
+      if (!Math.isFinite(item)) return false;
+    }
     return true;
   }
   static function square(value:Array<Float>):Float return value[0] * value[0] + value[1] * value[1] + value[2]
     * value[2];
   public static function validate(work:SceneContactWork, occurrences:Array<String>):Void {
-    if (work == null || occurrences == null || occurrences.indexOf(work.frame) < 0 || work.nominal == null
+    if (work == null || occurrences == null || !occurrences.contains(work.frame) || work.nominal == null
       || !finiteVector(work.translation) || !finiteVector(work.rotation) || !Math.isFinite(work.measurementError)
       || !(work.measurementError > 0) || !Math.isFinite(work.calibratedError) || work.calibratedError < 0
       || work.calibratedError >= work.measurementError || !Math.isFinite(work.contactOffset) || work.contactOffset < 0
-      || work.contactOffset > 0.002 || work.faces == null || work.faces.length < 3 || work.faces.length > 256) fail();
-    for (i in 0...3) if (work.translation[i] < 0 || work.rotation[i] < 0 || work.rotation[i] >= Math.PI / 2) fail();
+      || work.contactOffset > 0.002 || work.faces == null || work.faces.length < 3 || work.faces.length > 256) {
+      fail();
+    }
+    for (i in 0...3) {
+      if (work.translation[i] < 0 || work.rotation[i] < 0 || work.rotation[i] >= Math.PI / 2) fail();
+    }
     var pose = work.nominal;
-    for (value in [pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) if (!Math.isFinite(value)) fail();
+    for (value in [pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) {
+      if (!Math.isFinite(value)) fail();
+    }
     if (Math.abs(pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw - 1) > 1e-8) fail();
     var seen:Map<String, Bool> = new Map();
     var normals:Array<Array<Float>> = [];
     for (face in work.faces) {
-      if (face == null || occurrences.indexOf(face.member) < 0 || face.face == null || face.face == ""
+      if (face == null || !occurrences.contains(face.member) || face.face == null || face.face == ""
         || !finiteVector(face.normal) || Math.abs(square(face.normal) - 1) > 1e-8 || !finiteVector(face.centre)
-        || face.chords == null || face.chords.length < 3 || face.chords.length > 512) fail();
+        || face.chords == null || face.chords.length < 3 || face.chords.length > 512) {
+        fail();
+      }
       var key = face.member + ":" + face.face;
       if (seen.exists(key)) fail();
       seen.set(key, true);
@@ -138,11 +148,15 @@ class SceneContactRegistration {
       }
     }
     var independent = false;
-    for (i in 0...normals.length) for (j in i + 1...normals.length) for (k in j + 1...normals.length) {
-      var a = normals[i], b = normals[j], c = normals[k];
-      var determinant = (a[1]
-        * b[2] - a[2] * b[1]) * c[0] + (a[2] * b[0] - a[0] * b[2]) * c[1] + (a[0] * b[1] - a[1] * b[0]) * c[2];
-      if (Math.abs(determinant) > 1e-3) independent = true;
+    for (i in 0...normals.length) {
+      for (j in i + 1...normals.length) {
+        for (k in j + 1...normals.length) {
+          var a = normals[i], b = normals[j], c = normals[k];
+          var determinant = (a[1]
+            * b[2] - a[2] * b[1]) * c[0] + (a[2] * b[0] - a[0] * b[2]) * c[1] + (a[0] * b[1] - a[1] * b[0]) * c[2];
+          if (Math.abs(determinant) > 1e-3) independent = true;
+        }
+      }
     }
     if (!independent) fail();
   }

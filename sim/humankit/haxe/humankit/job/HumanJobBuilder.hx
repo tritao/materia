@@ -32,9 +32,13 @@ class HumanJobBuilder {
           var via = step.via;
           if (id != null) {
             var destination = box(targets, id);
-            if (via == null || via.length == 0) job.add(WalkTo.deferred(() -> stopAt(destination, body),
-              1.0).avoiding(obstacles));
-            else job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)).avoiding(obstacles));
+            if (via == null || via.length == 0) {
+              job.add(WalkTo.deferred(() -> stopAt(destination, body),
+                1.0).avoiding(obstacles));
+            }
+            else {
+              job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)).avoiding(obstacles));
+            }
           } else {
             if (point == null) throw "walkTo target needs object or point";
             if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0).avoiding(obstacles));
@@ -107,7 +111,9 @@ class HumanJobBuilder {
             var targetPoint = target.point;
             if (targetPoint == null) throw "press target needs object or point";
             point = targetPoint;
-          } else point = anchor(box(targets, id), target.anchor, body);
+          } else {
+            point = anchor(box(targets, id), target.anchor, body);
+          }
           var hands = limbs(step.hand ?? "right");
           if (id != null && target.anchor == "front") {
             var button = box(targets, id);
@@ -173,11 +179,13 @@ class HumanJobBuilder {
       var dx = root[12] - box.center[0], dy = root[13] - box.center[1];
       var c = Math.cos(box.yaw), s = Math.sin(box.yaw);
       var lx = c * dx + s * dy, ly = -s * dx + c * dy;
-      if (Math.abs(lx / box.halfExtents[0]) >= Math.abs(ly / box.halfExtents[1])) return [
-        box.center[0] + c * box.halfExtents[0] * (lx >= 0 ? 1 : -1),
-        box.center[1] + s * box.halfExtents[0] * (lx >= 0 ? 1 : -1),
-        box.center[2]
-      ];
+      if (Math.abs(lx / box.halfExtents[0]) >= Math.abs(ly / box.halfExtents[1])) {
+        return [
+          box.center[0] + c * box.halfExtents[0] * (lx >= 0 ? 1 : -1),
+          box.center[1] + s * box.halfExtents[0] * (lx >= 0 ? 1 : -1),
+          box.center[2]
+        ];
+      }
       return [
         box.center[0] - s * box.halfExtents[1] * (ly >= 0 ? 1 : -1),
         box.center[1] + c * box.halfExtents[1] * (ly >= 0 ? 1 : -1),

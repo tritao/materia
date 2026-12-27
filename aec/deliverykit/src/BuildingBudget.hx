@@ -85,7 +85,9 @@ struct BuildingBudgetRates {
       doorInternalSupplyPerUnit, doorExternalSupplyPerUnit, doorIndustrialSupplyPerM2,
       doorLabourPerUnit, doorIndustrialLabourPerUnit, vatPercent
     ];
-    for (v in nonNeg) if (!v.isFinite() || v < 0) return false;
+    for (v in nonNeg) {
+      if (!v.isFinite() || v < 0) return false;
+    }
     return vatPercent <= 100.0 && steelWastePercent <= 200.0 && concreteWastePercent <= 200.0
       && floorFinishWastePercent <= 200.0 && roofPanelWastePercent <= 200.0 && wallCladdingWastePercent <= 200.0;
   }
@@ -277,10 +279,10 @@ class BuildingBudget {
   public static function isResidential(building:Building):Bool return HousingMeasures.isResidential(building);
 
   /** Team-assembled total inc. VAT (from rate sheet when applicable, otherwise generalized grand total). */
-  public function teamTotalIncVat():Float return rateSheet != null ? rateSheet.get("self_house") : grandTotalIncVat;
+  public function teamTotalIncVat():Float return rateSheet?.get("self_house") ?? grandTotalIncVat;
 
   /** Hired-crew total inc. VAT (from rate sheet when applicable, otherwise generalized grand total). */
-  public function hiredTotalIncVat():Float return rateSheet != null ? rateSheet.get("hired_house") : grandTotalIncVat;
+  public function hiredTotalIncVat():Float return rateSheet?.get("hired_house") ?? grandTotalIncVat;
 
   /** Reprice this building's unified takeoff against an explicit rate-sheet catalogue. */
   public function priceWith(prices:HousingPrices):HousingCost return new HousingCost(measures, prices);
@@ -529,12 +531,17 @@ class BuildingBudget {
     if (strip != null && strip.volume() > 1e-6)
       parts.push({id: "concrete-strip", label: "Strip foundations concrete", volumeM3: strip.volume() / 1e9});
     var padsVol = 0.0;
-    for (pad in building.pads) for (p in pad.parts) padsVol += p.volume() / 1e9;
+    for (pad in building.pads) {
+      for (p in pad.parts) padsVol += p.volume() / 1e9;
+    }
     if (padsVol > 1e-6)
       parts.push({id: "concrete-pads", label: "Column pad footings concrete", volumeM3: padsVol});
     var slabsVol = 0.0;
-    for (level in building.storeys) for (s in level.slabs)
-      if (s.floorProfile == "") slabsVol += s.volume() / 1e9;
+    for (level in building.storeys) {
+      for (s in level.slabs) {
+        if (s.floorProfile == "") slabsVol += s.volume() / 1e9;
+      }
+    }
     if (slabsVol > 1e-6)
       parts.push({id: "concrete-slabs", label: "Concrete floor slabs", volumeM3: slabsVol});
     return parts;
@@ -573,8 +580,10 @@ class BuildingBudget {
     final coverAsm = roof.spec.cassetteCover;
     if (coverAsm != null && coverAsm.layers.length > 0) {
       final topId = coverAsm.layers[coverAsm.layers.length - 1].id;
-      for (part in roof.trim) if (part.covering && part.layer.id == topId)
-        cover += part.panels.area * roof.spec.slopeFactor() / 1e6;
+      for (part in roof.trim) {
+        if (part.covering && part.layer.id == topId)
+          cover += part.panels.area * roof.spec.slopeFactor() / 1e6;
+      }
     }
     return cover;
   }
@@ -654,14 +663,16 @@ class BuildingBudget {
       date:DateTime):Result<Null<CatalogOfferMatch>, String> {
     final opLower = g.operation.toLowerCase();
     final sizeToken = '${g.widthMm}';
-    for (cat in catalog.input.category) for (product in cat.product) {
-      if (product.unit != "unit" && product.unit != "un") continue;
-      final nameLower = product.name().toLowerCase();
-      if (!nameLower.contains("window")) continue;
-      final opMatch = nameLower.contains(opLower) || nameLower.contains(opLower.replace("-", " "));
-      if (!opMatch || !nameLower.contains(sizeToken)) continue;
-      final match = try SupplyBudget.bestCatalogOffer(catalog, product, g.count * 1.0, date, false, false);
-      if (match != null) return Ok(match);
+    for (cat in catalog.input.category) {
+      for (product in cat.product) {
+        if (product.unit != "unit" && product.unit != "un") continue;
+        final nameLower = product.name().toLowerCase();
+        if (!nameLower.contains("window")) continue;
+        final opMatch = nameLower.contains(opLower) || nameLower.contains(opLower.replace("-", " "));
+        if (!opMatch || !nameLower.contains(sizeToken)) continue;
+        final match = try SupplyBudget.bestCatalogOffer(catalog, product, g.count * 1.0, date, false, false);
+        if (match != null) return Ok(match);
+      }
     }
     return Ok(null);
   }

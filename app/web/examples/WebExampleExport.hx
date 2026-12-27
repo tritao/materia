@@ -51,8 +51,8 @@ class WebExampleExport {
     var published:Array<JsonValue> = [];
     var skipped = 0;
     for (entry in ExampleCatalog.entries) {
-      if (only != null && only.indexOf(entry.id) < 0) continue;
-      if (skipMissingOptional && !hasVallder && VALLDER_EXAMPLES.indexOf(entry.id) >= 0) {
+      if (only != null && !only.contains(entry.id)) continue;
+      if (skipMissingOptional && !hasVallder && VALLDER_EXAMPLES.contains(entry.id)) {
         println('Skipping browser example "${entry.id}": optional asset ${SupplierLibraries.vallder()} not installed');
         skipped++;
         continue;
@@ -85,11 +85,13 @@ class WebExampleExport {
           var content = FileAccess.read(path);
           files.push(fileJson(asset(content, source, ".materia")));
           var root = JsonText.parse(content.toString(), path).asObject();
-          var objects = root == null ? null : root.array("objects");
+          var objects = root?.array("objects");
           var assets = new Map<String, Bool>();
-          if (objects != null) for (object in objects) {
-            // Character data is nested under the human component in saved documents.
-            collectAssets(object, assets);
+          if (objects != null) {
+            for (object in objects) {
+              // Character data is nested under the human component in saved documents.
+              collectAssets(object, assets);
+            }
           }
           for (assetPath in assets.keys())
             files.push(fileJson(asset(FileAccess.read(assetPath), "/" + assetPath, ".glb")));

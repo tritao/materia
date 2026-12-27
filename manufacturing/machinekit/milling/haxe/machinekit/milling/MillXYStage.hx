@@ -32,15 +32,19 @@ class MillXYStage extends MillGuidedXYStage {
       new MillYNutMount(new ComponentValues().setBoolean("reinforced", true).setBoolean("serviceAccess", true)),
       nutMountPose,
       "saddle");
-    for (p in MillYNutMount.anchors()) attach('nutBracketYBolt${p.x}-${p.y}',
-      SocketHeadCapScrew.metric("M6", MillYNutMount.ANCHOR_LENGTH),
-      F.compose(nutMountPose, F.translation(p.x, p.y, MillYNutMount.ANCHOR_SEAT)),
-      "nutBracketY");
+    for (p in MillYNutMount.anchors()) {
+      attach('nutBracketYBolt${p.x}-${p.y}',
+        SocketHeadCapScrew.metric("M6", MillYNutMount.ANCHOR_LENGTH),
+        F.compose(nutMountPose, F.translation(p.x, p.y, MillYNutMount.ANCHOR_SEAT)),
+        "nutBracketY");
+    }
     var nutBolt = 0;
-    for (p in l.nut.boltPattern()) attach('nutYBolt${nutBolt++}',
-      SocketHeadCapScrew.metric(l.nut.mountScrew, MillYNutMount.FLANGE_BOLT_LENGTH),
-      F.compose(nutMountPose, F.fromRotationMatrix(p.x, p.y, -l.nut.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
-      "nutBracketY");
+    for (p in l.nut.boltPattern()) {
+      attach('nutYBolt${nutBolt++}',
+        SocketHeadCapScrew.metric(l.nut.mountScrew, MillYNutMount.FLANGE_BOLT_LENGTH),
+        F.compose(nutMountPose, F.fromRotationMatrix(p.x, p.y, -l.nut.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
+        "nutBracketY");
+    }
     attach("nutY",
       l.nut,
       F.compose(y, F.translation(0, 0, l.yScrewStart - yFace - l.nut.bodyLength - l.nut.flangeThickness)),
@@ -65,31 +69,44 @@ class MillXYStage extends MillGuidedXYStage {
       }
     }
     // Nominal bearing bolts: 43 mm housing + 12 mm pedestal engagement.
-    for (a in ["X", "Y"]) if (a != "Y" || !l.supplierY) for (end in ["fixed", "floating"]) for (side in [-1, 1]) {
-      group(a + " axis/Drive");
-      var bearing = zeroPose('${end}Bearing$a');
-      var centre = F.transformPoint(bearing, side * 23, 18, 0);
-      attach('bearingBolt$a$end$side',
-        SocketHeadCapScrew.metric("M5", 55),
-        F.translation(centre.x, centre.y, centre.z),
-        '${end}Bearing$a');
+    for (a in ["X", "Y"]) {
+      if (a != "Y" || !l.supplierY) {
+        for (end in ["fixed", "floating"]) {
+          for (side in [-1, 1]) {
+            group(a + " axis/Drive");
+            var bearing = zeroPose('${end}Bearing$a');
+            var centre = F.transformPoint(bearing, side * 23, 18, 0);
+            attach('bearingBolt$a$end$side',
+              SocketHeadCapScrew.metric("M5", 55),
+              F.translation(centre.x, centre.y, centre.z),
+              '${end}Bearing$a');
+          }
+        }
+      }
     }
     group("X axis/Drive");
-    for (side in [-1, 1]) for (height in [10, 70]) attach('motorPlateBoltX$side$height',
-      SocketHeadCapScrew.metric("M6", 25),
-      machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE - 12,
-      l.centreY + side * 32, l.saddleBottom + height, [0, 0, 1], [-1, 0, 0]),
-      "motorMountX");
+    for (side in [-1, 1]) {
+      for (height in [10, 70]) {
+        attach('motorPlateBoltX$side$height',
+          SocketHeadCapScrew.metric("M6", 25),
+          machinekit.assembly.AxisBuilder.orient(MillXYStageLayout.X_MOTOR_FACE - 12,
+          l.centreY + side * 32, l.saddleBottom + height, [0, 0, 1], [-1, 0, 0]),
+          "motorMountX");
+      }
+    }
     group("Y axis/Protection");
     attach("motorCoverY",
       new MillDriveHatch(new ComponentValues().setNumber("lowerZ", l.yHatchLowerZ).setNumber("upperZ", l.yHatchUpperZ)),
       F.translation(0, l.yServiceRear + 2, 0),
       "fixedPedestalY");
-    for (side in [-1, 1]) for (row in [{name: "Lower", z: l.yHatchLowerZ}, {name: "Upper", z: l.yHatchUpperZ}])
-      attach('rearCoverBoltY$side${row.name}',
-      SocketHeadCapScrew.metric("M4", 10),
-      machinekit.assembly.AxisBuilder.orient(side * 75, l.yServiceRear + 4, row.z, [0, 0, 1], [0, 1, 0]),
-      "motorCoverY");
+    for (side in [-1, 1]) {
+      for (row in [{name: "Lower", z: l.yHatchLowerZ}, {name: "Upper", z: l.yHatchUpperZ}]) {
+        attach('rearCoverBoltY$side${row.name}',
+          SocketHeadCapScrew.metric("M4", 10),
+          machinekit.assembly.AxisBuilder.orient(side * 75, l.yServiceRear + 4, row.z, [0, 0, 1], [0, 1, 0]),
+          "motorCoverY");
+      }
+    }
     group("X axis/Protection");
     attach("motorCoverX",
       new MillMotorCover(new ComponentValues().setNumber("width", 90).setNumber("depth", 38).setNumber("height", 142)),
@@ -118,7 +135,7 @@ class MillXYStage extends MillGuidedXYStage {
     var shaft = (l.supplierY ? l.yMotor.rating : l.motor.rating).shaftLength;
     var withdrawal = l.yServiceRear - l.yMotorFace + shaft + l.clearance;
     var movers = ["motorY"];
-    if (ids.indexOf("motorShaftY") >= 0) movers.push("motorShaftY");
+    if (ids.contains("motorShaftY")) movers.push("motorShaftY");
     addDesignRequirement(ServiceRemoval("yMotorWithdrawal", movers,
       [{direction: [0.0, 1.0, 0.0], distance: withdrawal}],
       ["motorCoverY"].concat(named("motorYBolt")), []));
@@ -132,19 +149,21 @@ class MillXYStage extends MillGuidedXYStage {
       [{direction: [-1.0, 0.0, 0.0], distance: l.xScrew.totalLength + l.clearance}],
       ["motorCoverX", "beltX", "fixedBearingX", "floatingBearingX"], []));
     // Y screw: the motor end is off the screw (motor, its shaft and mount, the coupling), the front bearing and the nut's bracket with it.
-    if (l.supplierY) addDesignRequirement(ServiceRemoval("yScrewWithdrawal", ["screwY", "nutY"],
-      [{direction: [0.0, -1.0, 0.0], distance: l.yScrewStart - l.frame.front + l.clearance}],
-      [
-        "motorY",
-        "motorShaftY",
-        "motorCoverY",
-        "motorMountY",
-        "couplingY",
-        "floatingBearingY",
-        "floatingRingY",
-        "nutBracketY"
-      ]
-      .concat(named("motorYBolt")).concat(named("nutYBolt")), []));
+    if (l.supplierY) {
+      addDesignRequirement(ServiceRemoval("yScrewWithdrawal", ["screwY", "nutY"],
+        [{direction: [0.0, -1.0, 0.0], distance: l.yScrewStart - l.frame.front + l.clearance}],
+        [
+          "motorY",
+          "motorShaftY",
+          "motorCoverY",
+          "motorMountY",
+          "couplingY",
+          "floatingBearingY",
+          "floatingRingY",
+          "nutBracketY"
+        ]
+        .concat(named("motorYBolt")).concat(named("nutYBolt")), []));
+    }
   }
 
   static function requireGuides(layout:MillXYStageLayout):MillGuidedXYStage.MillGuidedXYLayout {
@@ -197,27 +216,37 @@ class MillXYStage extends MillGuidedXYStage {
       support.supportInFootFrame());
     attach("floatingBearingY", support, floatingPose, "floatingPedestalY");
     attach("floatingRingY", d.ring, F.compose(floatingPose, F.translation(0, 0, d.ringSeatZ)), "floatingBearingY");
-    for (floating in [false, true]) for (x in [-42.0, 42]) attach('seatYAnchor${floating}$x',
-      SocketHeadCapScrew.metric("M6", 25),
-      F.translation(x, (floating ? l.yFloatingY : l.yFixedY) + (floating ? 0 : -10), l.yMountPlane + 15),
-      floating ? "floatingPedestalY" : "fixedPedestalY");
+    for (floating in [false, true]) {
+      for (x in [-42.0, 42]) {
+        attach('seatYAnchor${floating}$x',
+          SocketHeadCapScrew.metric("M6", 25),
+          F.translation(x, (floating ? l.yFloatingY : l.yFixedY) + (floating ? 0 : -10), l.yMountPlane + 15),
+          floating ? "floatingPedestalY" : "fixedPedestalY");
+      }
+    }
     var i = 0;
-    for (hole in mount.spec.baseHoles) attach('mountYBolt${++i}',
-      SocketHeadCapScrew.metric("M6", 35),
-      F.translation(hole.x, l.yMotorFace - hole.z, l.yScrewZ + (d.fixedBoltSeat - mount.spec.shaftHeight)),
-      "motorMountY");
-    for (x in [-d.floatingBoltX, d.floatingBoltX]) attach('bearingBoltYfloating$x',
-      SocketHeadCapScrew.metric("M6", 40),
-      F.translation(x, l.yFloatingY, l.yScrewZ + (d.floatingBoltSeat - support.spec.shaftHeight)),
-      "floatingBearingY");
+    for (hole in mount.spec.baseHoles) {
+      attach('mountYBolt${++i}',
+        SocketHeadCapScrew.metric("M6", 35),
+        F.translation(hole.x, l.yMotorFace - hole.z, l.yScrewZ + (d.fixedBoltSeat - mount.spec.shaftHeight)),
+        "motorMountY");
+    }
+    for (x in [-d.floatingBoltX, d.floatingBoltX]) {
+      attach('bearingBoltYfloating$x',
+        SocketHeadCapScrew.metric("M6", 40),
+        F.translation(x, l.yFloatingY, l.yScrewZ + (d.floatingBoltSeat - support.spec.shaftHeight)),
+        "floatingBearingY");
+    }
     i = 0;
     var mounting = l.yMotor.mounting();
     if (mounting == null) throw "Y motor has no mounting flange";
-    for (hole in mounting.holes) attach('motorYBolt${++i}',
-      SocketHeadCapScrew.metric("M5", 12),
-      F.compose(motorPose,
-      F.fromRotationMatrix(hole.x, hole.y, -mounting.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
-      "motorMountY");
+    for (hole in mounting.holes) {
+      attach('motorYBolt${++i}',
+        SocketHeadCapScrew.metric("M5", 12),
+        F.compose(motorPose,
+        F.fromRotationMatrix(hole.x, hole.y, -mounting.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
+        "motorMountY");
+    }
   }
 
   /** Return the X motor into the saddle instead of widening the entire base for a direct-drive motor. */
@@ -352,7 +381,7 @@ class MillXYStage extends MillGuidedXYStage {
         fixed));
       var pose = F.compose(axis, F.compose(F.translation(0, -shaftHeight, station), pedestalRotation));
       if (parent == null && fixed) place('fixedPedestal$a', part, pose);
-      else attach('${end}Pedestal$a', part, pose, parent == null ? 'fixedPedestal$a' : parent);
+      else attach('${end}Pedestal$a', part, pose, parent ?? 'fixedPedestal$a');
       attach('${end}Bearing$a', bearing, F.compose(axis, F.translation(0, 0, station)), '${end}Pedestal$a');
     }
     var mountRotation = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);

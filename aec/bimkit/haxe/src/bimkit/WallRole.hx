@@ -23,8 +23,8 @@ class WallRole {
     this.uncutOutput = uncutOutput;
     // A straight wall's body is a block from its own origin (length, thickness, height).
     var block = uncutOutput as? BlockFeature;
-    this.body = block != null
-      && block.align.join(",") == [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",") ? block : null;
+    this.body = (block != null
+      && block.align.join(",") == [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) ? block : null;
     final joined = uncutOutput as? BooleanFeature;
     if (joined != null && joined.operation == Fuse) {
       this.levelBody = joined.first as? LevelBoxFeature;
@@ -34,7 +34,9 @@ class WallRole {
       this.extension = null;
     }
     if (profile == null && body == null
-      && levelBody == null) throw new BimError("straight wall requires a corner block or level-box feature");
+      && levelBody == null) {
+      throw new BimError("straight wall requires a corner block or level-box feature");
+    }
   }
 
   public var length:Float {

@@ -191,9 +191,11 @@ function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
 
   final closing = source.splitOnceLast("}");
   Expect.that(closing != null);
-  if (closing != null) source = closing.before
-    + '  mate "PlateToStage" #m1 { from = "stage.tool_head" to = "plate.motor" }\n'
-    + '  mate "BoltToPlate" #m2 { from = "plate.bolt1" to = "bolt.head" }\n}\n';
+  if (closing != null) {
+    source = closing.before
+      + '  mate "PlateToStage" #m1 { from = "stage.tool_head" to = "plate.motor" }\n'
+      + '  mate "BoltToPlate" #m2 { from = "plate.bolt1" to = "bolt.head" }\n}\n';
+  }
 
   final eval = ComponentAssembly.open(source, registry).unwrap();
   Expect.that(!eval.hasErrors());

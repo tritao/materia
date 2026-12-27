@@ -19,30 +19,35 @@ class StepperJerkAssumptions {
     if (axes.length == 0 || !(volts > 0)
       || !Math.isFinite(volts) || !(voltageFraction > 0 && voltageFraction <= 1) || !Math.isFinite(metresPerUnit)
       || metresPerUnit <= 0 || provenance == null || provenance.trim()
-      == "") throw "Stepper jerk commissioning assumptions need axes, voltage/headroom, units and provenance";
+      == "") {
+      throw "Stepper jerk commissioning assumptions need axes, voltage/headroom, units and provenance";
+    }
     var loads = DriveLoads.of(model, null, axes);
     if (loads.length != axes.length) throw "Stepper jerk assumptions need every stated physical axis load";
     var demand = new Map<String, Float>(), slew = new Map<String, Float>(), source = new Map<String, String>();
-    for (load in loads) for (motor in load.motors) {
-      var id = motor.actuator.id;
-      demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
-      if (slew.exists(id)) continue;
-      var stepper = motorByActuator.get(id);
-      if (stepper == null) throw 'Stepper jerk assumptions do not describe drive "$id"';
-      var rating = stepper.rating();
-      if (rating == null) throw 'Stepper drive "$id" has no electrical assumption data';
-      // Allocate the explicitly stated fraction of the bus to incremental phase-current slew: dI/dt=V/L.
-      // The remaining voltage is reserved for resistance, back EMF and regulation.
-      // Availability of that headroom is an unmeasured commissioning assumption.
-      var torqueConstant = rating.holdingTorque / rating.ratedCurrent;
-      var rate = voltageFraction * volts / rating.phaseInductance * torqueConstant;
-      slew.set(id, rate);
-      source.set(id,
-        'OM-D2 ' + provenance + ': ' + rating.designation + ', Kt=holding torque/rated phase current '
-        + torqueConstant + ' Nm/A, typical unverified L ' + rating.phaseInductance + ' H; incremental voltage fraction '
-        + voltageFraction + ' of ' + volts + ' V available for incremental current slew, torque slew '
-        + rate + ' Nm/s; resistance/back-EMF headroom unmeasured; CAD mass/inertia and DriveLoads equal-share model; '
-        + 'constant load/friction within each phase; replace with commissioned drive/load measurements');
+    for (load in loads) {
+      for (motor in load.motors) {
+        var id = motor.actuator.id;
+        demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
+        if (slew.exists(id)) continue;
+        var stepper = motorByActuator.get(id);
+        if (stepper == null) throw 'Stepper jerk assumptions do not describe drive "$id"';
+        var rating = stepper.rating();
+        if (rating == null) throw 'Stepper drive "$id" has no electrical assumption data';
+        // Allocate the explicitly stated fraction of the bus to incremental phase-current slew: dI/dt=V/L.
+        // The remaining voltage is reserved for resistance, back EMF and regulation.
+        // Availability of that headroom is an unmeasured commissioning assumption.
+        var torqueConstant = rating.holdingTorque / rating.ratedCurrent;
+        var rate = voltageFraction * volts / rating.phaseInductance * torqueConstant;
+        slew.set(id, rate);
+        source.set(id,
+          'OM-D2 ' + provenance + ': ' + rating.designation + ', Kt=holding torque/rated phase current '
+          + torqueConstant + ' Nm/A, typical unverified L ' + rating.phaseInductance
+          + ' H; incremental voltage fraction '
+          + voltageFraction + ' of ' + volts + ' V available for incremental current slew, torque slew '
+          + rate + ' Nm/s; resistance/back-EMF headroom unmeasured; CAD mass/inertia and DriveLoads equal-share model; '
+          + 'constant load/friction within each phase; replace with commissioned drive/load measurements');
+      }
     }
     var axisJ = new Map<String, Float>(), axisSource = new Map<String, String>();
     for (load in loads) {
@@ -69,21 +74,25 @@ class StepperJerkAssumptions {
     // Preserve the simultaneous axis box above. Its projected shaft bound is
     // a co-limit of that stated torque allocation, not an independent rating.
     var shafts = new Map<String, Float>(), shaftSource = new Map<String, String>();
-    for (load in loads) for (motor in load.motors) {
-      var id = '${motor.joint}';
-      var ratio = switch motor.actuator.transmission {
-        case SimpleTransmission(_, r, _):
-          Math.abs(r);
-      };
-      var contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
-      shafts.set(id, (shafts.exists(id) ? value(shafts, id) : 0.0) + contribution);
-      shaftSource.set(id, (shaftSource.exists(id) ? shaftSource.get(id) + "; " : "") + axisSource.get(load.axis));
+    for (load in loads) {
+      for (motor in load.motors) {
+        var id = '${motor.joint}';
+        var ratio = switch motor.actuator.transmission {
+          case SimpleTransmission(_, r, _):
+            Math.abs(r);
+        };
+        var contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
+        shafts.set(id, (shafts.exists(id) ? value(shafts, id) : 0.0) + contribution);
+        shaftSource.set(id, (shaftSource.exists(id) ? shaftSource.get(id) + "; " : "") + axisSource.get(load.axis));
+      }
     }
-    for (id in shafts.keys()) state(definition,
-      id,
-      value(shafts, id),
-      'Projected shaft co-limit, valid together with the authored axis jerk box; ' + shaftSource.get(id),
-      metresPerUnit);
+    for (id in shafts.keys()) {
+      state(definition,
+        id,
+        value(shafts, id),
+        'Projected shaft co-limit, valid together with the authored axis jerk box; ' + shaftSource.get(id),
+        metresPerUnit);
+    }
   }
 
   static function value(values:Map<String, Float>, id:String):Float {

@@ -40,7 +40,7 @@ class TendingElectricAccessPlanner {
       hullCache:Map<String, Array<Array<Float>>>,
       exact:Null<TendingExactCad>,
       world:NativeCollisionWorld,
-      fixturePoses:AccessStation->Void):Void {
+      fixturePoses:(AccessStation) -> Void):Void {
     var sourceBytes = std.fs.Files.read(proposalFile).unwrap(),
       savedJson = cadkit.parametric.DocumentCodec.parseJsonObject(sourceBytes.toString()),
       saved = new TendingRecordReader(savedJson, "Saved access report"),
@@ -49,7 +49,7 @@ class TendingElectricAccessPlanner {
       toolSha256: TendingElectricAccessSupport.digest(toolBytes),
       fixtureSha256: TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)),
       armSha256: TendingElectricAccessSupport.digest(SceneArtifact.encode(armScene)),
-      placementSeedSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(TendingReachCertificate.JSON)).toHex()
+      placementSeedSha256: std.crypto.Sha256.digest(Bytes.ofString(TendingReachCertificate.JSON)).toHex()
     };
     if (savedProvenance.toolSha256 != currentProvenance.toolSha256)
       throw 'Saved access geometry is stale (toolSha256): regenerate before planning';
@@ -59,13 +59,15 @@ class TendingElectricAccessPlanner {
       jawStrokes:Array<{station:String, side:String, jawStroke:TendingJawStroke}> = [],
       rows = TendingElectricReports.accessRows(saved);
     // The report's rows as written, where a clearance-first plan replaces the samples it moved.
-    var savedRows = savedJson.array("results"), proposals = savedRows == null ? [] : savedRows.copy();
+    var savedRows = savedJson.array("results"), proposals = savedRows?.copy() ?? [];
     var transportWorlds:Map<String, TendingElectricPlanner> = [];
     var transportRoutes:Map<String, Array<Array<Array<Float>>>> = [];
     for (rowIndex in 0...rows.length) {
       var raw = rows[rowIndex];
       if (raw.profile != profile
-        || raw.ikStatus != "sampled route solved and clear" || sides.indexOf(raw.side) < 0) continue;
+        || raw.ikStatus != "sampled route solved and clear" || !sides.contains(raw.side)) {
+        continue;
+      }
       var rawQ = raw.routeQ;
       if (rawQ == null) throw "Saved approach has no joint samples";
       var row = {
@@ -76,8 +78,12 @@ class TendingElectricAccessPlanner {
         wrist: raw.wrist
       };
       if (row.routeQ.length < 2
-        || row.routeQ.length != row.path.length) throw "Saved approach has inconsistent samples";
-      for (q in row.routeQ) if (q.length != 6) throw "Saved approach needs six arm coordinates";
+        || row.routeQ.length != row.path.length) {
+        throw "Saved approach has inconsistent samples";
+      }
+      for (q in row.routeQ) {
+        if (q.length != 6) throw "Saved approach needs six arm coordinates";
+      }
       var matching = [for (value in stations) if (value.id == row.station) value];
       if (matching.length == 0) continue;
       var station = matching[0];
@@ -146,7 +152,9 @@ class TendingElectricAccessPlanner {
           cost = Math.abs(row.routeQ[0][j] - layout.parkPose[j]);
         for (offset in [-2 * Math.PI, 2 * Math.PI]) {
           var valid = true;
-          for (q in row.routeQ) if (q[j] + offset < limits.lower || q[j] + offset > limits.upper) valid = false;
+          for (q in row.routeQ) {
+            if (q[j] + offset < limits.lower || q[j] + offset > limits.upper) valid = false;
+          }
           var distance = Math.abs(row.routeQ[0][j] + offset - layout.parkPose[j]);
           if (valid && distance < cost - 0.000000001) {
             cost = distance;
@@ -189,7 +197,7 @@ class TendingElectricAccessPlanner {
         row.side,
         row.wrist,
         converted.model.links[carrier.link].id);
-      if (std.process.Environment.arguments().indexOf("--audit-process") >= 0) {
+      if (std.process.Environment.arguments().contains("--audit-process")) {
         for (j in 0...6) armState.setJoint("j" + (j + 1), row.routeQ[row.routeQ.length - 1][j]);
         var jaw = TendingJawStrokeAudit.run(tool,
           ts,
@@ -256,13 +264,15 @@ class TendingElectricAccessPlanner {
         // The authored final straight approach is a process phase. Do not
         // switch to an air policy halfway through a segment entering that phase.
         var local = i > insertionStart;
-        for (state in (local ? workingStates : states)) if (!state.edge(row.routeQ[i - 1], row.routeQ[i])) {
-          failedEdge = i - 1;
-          failedOpening = work.jawOpeningMm;
-          reason = state.lastEdgeReason;
-          if (reason == null) reason = state.invalid(row.routeQ[i]);
-          if (reason == null) reason = "continuous edge could not be proven clear";
-          break;
+        for (state in (local ? workingStates : states)) {
+          if (!state.edge(row.routeQ[i - 1], row.routeQ[i])) {
+            failedEdge = i - 1;
+            failedOpening = work.jawOpeningMm;
+            reason = state.lastEdgeReason;
+            if (reason == null) reason = state.invalid(row.routeQ[i]);
+            if (reason == null) reason = "continuous edge could not be proven clear";
+            break;
+          }
         }
         if (failedEdge >= 0) break;
       }
@@ -297,18 +307,24 @@ class TendingElectricAccessPlanner {
         transportRoutes.set(key, savedRoutes);
       }
       for (route in savedRoutes) transferProposals.push(route.concat([row.routeQ[0].copy()]));
-      for (pose in layout.poses) if (pose.name == "outside staging" || pose.name.endsWith("-clearance")) {
-        var q = pose.position.copy();
-        for (j in [0, 5]) for (offset in [-2 * Math.PI, 2 * Math.PI]) {
-          var limits = manipulator.group.limitsOf(j), value = q[j] + offset;
-          if (value >= limits.lower && value <= limits.upper
-            && Math.abs(value - layout.parkPose[j]) < Math.abs(q[j] - layout.parkPose[j])) q[j] = value;
+      for (pose in layout.poses) {
+        if (pose.name == "outside staging" || pose.name.endsWith("-clearance")) {
+          var q = pose.position.copy();
+          for (j in [0, 5]) {
+            for (offset in [-2 * Math.PI, 2 * Math.PI]) {
+              var limits = manipulator.group.limitsOf(j), value = q[j] + offset;
+              if (value >= limits.lower && value <= limits.upper
+                && Math.abs(value - layout.parkPose[j]) < Math.abs(q[j] - layout.parkPose[j])) {
+                q[j] = value;
+              }
+            }
+          }
+          transferProposals.push([layout.parkPose.copy(), q, row.routeQ[0].copy()]);
         }
-        transferProposals.push([layout.parkPose.copy(), q, row.routeQ[0].copy()]);
       }
-      var transfer:TendingTransferPlan = (failedEdge < 0
+      var transfer:TendingTransferPlan = ((failedEdge < 0
         || guarded)
-        && std.process.Environment.arguments().indexOf("--approaches-only") < 0 ? transport.plan(layout.parkPose,
+        && !std.process.Environment.arguments().contains("--approaches-only")) ? transport.plan(layout.parkPose,
         row.routeQ[0],
         transport,
         transferProposals) : {
@@ -327,11 +343,15 @@ class TendingElectricAccessPlanner {
       if (transfer.found && waypoints != null) {
         savedRoutes.push(waypoints);
         otherStateClear = true;
-        for (i in 1...waypoints.length) if (!states[states.length - 1].edge(waypoints[i - 1],
-          waypoints[i])) otherStateClear = false;
+        for (i in 1...waypoints.length) {
+          if (!states[states.length - 1].edge(waypoints[i - 1],
+            waypoints[i])) {
+            otherStateClear = false;
+          }
+        }
       }
       var smoke:Null<TendingTransferPlan> = null;
-      if (planned.length == 0 && std.process.Environment.arguments().indexOf("--planner-smoke") >= 0) {
+      if (planned.length == 0 && std.process.Environment.arguments().contains("--planner-smoke")) {
         var nearby = layout.parkPose.copy();
         nearby[0] += 0.02;
         smoke = states[0].plan(layout.parkPose, nearby, states[states.length - 1]);
@@ -339,7 +359,7 @@ class TendingElectricAccessPlanner {
         TendingElectricAccessSupport.progress("Parking-motion positive control passed in the declared approach state");
       }
       var withdrawal:Null<TendingWithdrawalPlan> = null, locatingReview:Null<TendingContactSearchPolicy> = null;
-      if (std.process.Environment.arguments().indexOf("--check-withdrawal") >= 0) {
+      if (std.process.Environment.arguments().contains("--check-withdrawal")) {
         var releasedWrist = row.wrist;
         if (clearanceOffset != null) {
           var seat = fs.worldConnector("mill/mill/vise/body", "seat"),
@@ -404,11 +424,19 @@ class TendingElectricAccessPlanner {
             prefix,
             work,
             "mill/mill/vise/endStop");
-          for (i in 1...locatingQ.length) if (!search.edge(locatingQ[i - 1],
-            locatingQ[i])) throw "Locating command corridor has a non-stop collision: "
-            + search.invalid(locatingQ[i]);
-          for (i in 1...locatingQ.length) if (!local.edge(locatingQ[i],
-            locatingQ[i - 1])) throw "Locating return corridor is blocked: " + local.invalid(locatingQ[i]);
+          for (i in 1...locatingQ.length) {
+            if (!search.edge(locatingQ[i - 1],
+              locatingQ[i])) {
+              throw "Locating command corridor has a non-stop collision: "
+                + search.invalid(locatingQ[i]);
+            }
+          }
+          for (i in 1...locatingQ.length) {
+            if (!local.edge(locatingQ[i],
+              locatingQ[i - 1])) {
+              throw "Locating return corridor is blocked: " + local.invalid(locatingQ[i]);
+            }
+          }
           search.close();
           locatingReview = {
             commandCorridorClear: true,
@@ -436,9 +464,11 @@ class TendingElectricAccessPlanner {
           if (!space.edge(row.routeQ[i], row.routeQ[i - 1])) {
             var failure = space.lastEdgeReason;
             if (failure == null) failure = space.invalid(row.routeQ[i - 1]);
-            if (failure != null && failure.startsWith("intended stock/fixture contact")) guardedEdges.push(i);
+            if (failure != null && failure.startsWith("intended stock/fixture contact")) {
+              guardedEdges.push(i);
+            }
             else {
-              exitFailure = failure == null ? "continuous withdrawal edge could not be proven clear" : failure;
+              exitFailure = failure ?? "continuous withdrawal edge could not be proven clear";
               exitFailed = i;
               break;
             }
@@ -508,14 +538,14 @@ class TendingElectricAccessPlanner {
     }
     if (clearanceFirst) {
       proposalFile = directory + "/clearance-proposal.json";
-      sourceBytes = std.bytes.Bytes.ofString(std.json.Json.print(Object(TendingElectricReports.withFields(savedJson, [
+      sourceBytes = Bytes.ofString(std.json.Json.print(Object(TendingElectricReports.withFields(savedJson, [
         new JsonField("results", List(proposals)),
         new JsonField("placementStrategy", Text("clearance-first with bounded end-stop locating"))
       ])),
         "  "));
       std.fs.Files.write(proposalFile, sourceBytes).unwrap();
     }
-    if (std.process.Environment.arguments().indexOf("--audit-process") >= 0) {
+    if (std.process.Environment.arguments().contains("--audit-process")) {
       var door = TendingDoorSweepAudit.run(fs,
         armState,
         layout.armPlacement,
@@ -535,14 +565,14 @@ class TendingElectricAccessPlanner {
         }),
         "  ")).unwrap();
       TendingElectricAccessSupport.progress('Door full sweep at park: ${door.clear}; ${door.failure}');
-      if (exact != null) exact.close();
+      exact?.close();
       world.dispose();
       return;
     }
     for (space in transportWorlds) space.close();
     if (planned.length == 0) throw "No current solved routes available for automatic planning";
     std.fs.Files.writeText(directory
-      + (std.process.Environment.arguments().indexOf("--approaches-only") >= 0
+      + (std.process.Environment.arguments().contains("--approaches-only")
       ? "/approach-report.json" : "/planner-report.json"),
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         planner: "RRT-Connect",

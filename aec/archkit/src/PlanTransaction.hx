@@ -55,13 +55,19 @@ internal class PlanTransaction {
         corner(x, north, -sign);
       }
       function collect(plan:Plan, sign:Int):Void {
-        for (room in plan.levels[i].spaces) for (p in room.parts) add(p.x, p.y, p.east(), p.north(), sign);
-        for (face in plan.enclosures(i)) for (p in face.parts) add(p.west, p.south, p.east, p.north, sign);
+        for (room in plan.levels[i].spaces) {
+          for (p in room.parts) add(p.x, p.y, p.east(), p.north(), sign);
+        }
+        for (face in plan.enclosures(i)) {
+          for (p in face.parts) add(p.west, p.south, p.east, p.north, sign);
+        }
       }
       if (proposed.levels[i].id != solved.levels[i].id) return false;
       collect(proposed, 1);
       collect(solved, -1);
-      for (amount in delta) if (amount != 0) return false;
+      for (amount in delta) {
+        if (amount != 0) return false;
+      }
     }
     return true;
   }
@@ -75,20 +81,22 @@ internal class PlanTransaction {
     var changed = true;
     while (changed) {
       changed = false;
-      for (level in base.binding.value.level) for (lock in level.lock) {
-        if (lock.target != "") continue;
-        final id = try Plan.identity(level.header);
-        final key = try Plan.identity(lock.header);
-        final dim = try DimensionLock.measure(current, id, lock);
-        if (dim.length == lock.length.amount) continue;
-        if (adjusted.exists(key)) return Err(DimensionLock.message(lock) + ". Conflicting dimensions");
-        final previous = try DimensionLock.measure(base, id, lock);
-        current = switch dim.compensate(previous, lock.length.amount, propose) {
-          case Ok(next): next;
-          case Err(reason): return Err(DimensionLock.message(lock) + ". " + reason);
-        };
-        adjusted.set(key, true);
-        changed = true;
+      for (level in base.binding.value.level) {
+        for (lock in level.lock) {
+          if (lock.target != "") continue;
+          final id = try Plan.identity(level.header);
+          final key = try Plan.identity(lock.header);
+          final dim = try DimensionLock.measure(current, id, lock);
+          if (dim.length == lock.length.amount) continue;
+          if (adjusted.exists(key)) return Err(DimensionLock.message(lock) + ". Conflicting dimensions");
+          final previous = try DimensionLock.measure(base, id, lock);
+          current = switch dim.compensate(previous, lock.length.amount, propose) {
+            case Ok(next): next;
+            case Err(reason): return Err(DimensionLock.message(lock) + ". " + reason);
+          };
+          adjusted.set(key, true);
+          changed = true;
+        }
       }
     }
     if (current != aligned && !sameOutline(aligned, current))

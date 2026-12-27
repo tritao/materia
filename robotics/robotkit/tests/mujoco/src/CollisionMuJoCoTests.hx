@@ -63,9 +63,9 @@ class CollisionMuJoCoTests {
     var near = harness.spawnBox([1.12, 0.2, 0], [0.02, 0.02, 0.02], true, 1.0);
     harness.step();
     var contacts = harness.simulation.robotContacts(runtime);
-    check(contacts.filter(c -> c.active && c.otherObject == physical.handle.rawValue).length > 0,
+    check(contacts.any(c -> c.active && c.otherObject == physical.handle.rawValue),
       "MuJoCo collides with the posed convex shape using its environment contact filter");
-    check(contacts.filter(c -> c.active && c.otherObject == near.handle.rawValue).length == 0,
+    check(!contacts.any(c -> c.active && c.otherObject == near.handle.rawValue),
       "MuJoCo receives the convex geometry without query inflation");
     harness.dispose();
     world.dispose();
@@ -148,7 +148,9 @@ class CollisionMuJoCoTests {
       harness.step();
       var found = [for (c in simulation.robotContacts(runtime)) if (c.active && c.distance <= 0) {
         var box = -1;
-        for (i in 0...objects.length) if (objects[i].handle.rawValue == c.otherObject) box = i;
+        for (i in 0...objects.length) {
+          if (objects[i].handle.rawValue == c.otherObject) box = i;
+        }
         {
           link: c.linkIndex, otherLink: c.otherKind == RobotLink ? c.otherLink : -1, box: box, distance: c.distance
         };
@@ -162,14 +164,14 @@ class CollisionMuJoCoTests {
     // excludes MuJoCo reports the contact, as coal does.
     var folded = [0.0, 3.0];
     function baseFore(found:Array<{link:Int, otherLink:Int, box:Int,
-      distance:Float}>):Int return found.filter(c -> (c.link == 0 && c.otherLink == 2)
-      || (c.link == 2 && c.otherLink == 0)).length;
+      distance:Float}>):Int return found.count(c -> (c.link == 0 && c.otherLink == 2)
+      || (c.link == 2 && c.otherLink == 0));
     check(baseFore(contactsAt(folded, false)) == 0, "SimKit's own rule excludes the base and the forearm");
     check(baseFore(contactsAt(folded, true)) > 0, "with the description's excludes MuJoCo reports their contact");
     robot.bodies.place(build, robot.bodies.state(folded));
     var baseBody = build.bodies[robot.linkBody("base")], foreBody = build.bodies[robot.linkBody("fore")];
-    check(world.colliding(0.0).filter(p -> (p.bodyA == baseBody
-      && p.bodyB == foreBody) || (p.bodyA == foreBody && p.bodyB == baseBody)).length > 0,
+    check(world.colliding(0.0).any(p -> (p.bodyA == baseBody
+      && p.bodyB == foreBody) || (p.bodyA == foreBody && p.bodyB == baseBody)),
       "and coal reports it too");
 
     // Sampled configurations: every MuJoCo contact is a collision in the coal world.

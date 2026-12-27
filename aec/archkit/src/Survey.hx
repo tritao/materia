@@ -25,8 +25,10 @@ class Survey {
     }
     final frame = new SurveyFrame(site.originE.amount, site.originN.amount, site.datum.amount, site.gridAngle);
     final points:Array<SurveyPoint> = [];
-    for (p in site.surveyPoint) points.push(new SurveyPoint(try Plan.identity(p.header), p.header.labels[0],
-      p.easting.amount, p.northing.amount, p.elevation.amount));
+    for (p in site.surveyPoint) {
+      points.push(new SurveyPoint(try Plan.identity(p.header), p.header.labels[0],
+        p.easting.amount, p.northing.amount, p.elevation.amount));
+    }
     return Ok(try Terrain.create(try Plan.identity(site.header), frame, points, site.interval.amount, site.faces,
       site.siteBoundary, site.breaklines,
       try parcel(site.parcel), new SurveyFrame(site.buildingX.amount, site.buildingY.amount, 0, site.buildingAngle),
@@ -67,8 +69,9 @@ class Survey {
   internal static function mm(raw:String, line:Int, scale:Float):Result<Float, String> {
     final value = (try decimal(raw, line)) * scale;
     if (!value.isFinite() || Math.abs(value) > 1e11
-      || (scale != 304.8 && Math.abs(value - Math.fround(value)) > 0.0001))
+      || (scale != 304.8 && Math.abs(value - Math.fround(value)) > 0.0001)) {
       return Err('Use decimal coordinates to millimetre precision on line $line');
+    }
     return Ok(Math.fround(value));
   }
 
@@ -86,9 +89,11 @@ class Survey {
       final block = doc.byId(id);
       if (block == null) return Err("Missing terrain");
       final field = block.field(name);
-      if (field != null) switch field.expression {
-        case Decimal(_, _), Negative(Decimal(_, _)):
-        default: return Err("Edit the placement formula in Code");
+      if (field != null) {
+        switch field.expression {
+          case Decimal(_, _), Negative(Decimal(_, _)):
+          default: return Err("Edit the placement formula in Code");
+        }
       }
       return switch doc.setField(block, name, '${value}' + (rotation ? "" : "mm")) {
         case Ok(next): doc = next;
@@ -107,12 +112,14 @@ class Survey {
   static function parcel(text:String):Result<Null<terrainkit.Parcel>, String> {
     if (text.trim() == "") return Ok(null);
     final points:Array<Vertex> = [], distances:Array<Float> = [];
-    for (token in text.trim().split(" ")) if (token != "") {
-      final values = token.split(",");
-      if (values.length < 2 || values.length > 3) return Err("Use x,y or x,y,setback in local millimetres");
-      final i = points.length + 1;
-      points.push(new Vertex(try mm(values[0], i, 1), try mm(values[1], i, 1), 0));
-      distances.push(values.length == 3 ? try mm(values[2], i, 1) : 0.0);
+    for (token in text.trim().split(" ")) {
+      if (token != "") {
+        final values = token.split(",");
+        if (values.length < 2 || values.length > 3) return Err("Use x,y or x,y,setback in local millimetres");
+        final i = points.length + 1;
+        points.push(new Vertex(try mm(values[0], i, 1), try mm(values[1], i, 1), 0));
+        distances.push(values.length == 3 ? try mm(values[2], i, 1) : 0.0);
+      }
     }
     return Ok(try terrainkit.Parcel.create(points, distances));
   }
@@ -137,9 +144,11 @@ class Survey {
     final block = plan.binding.document.byId(site.id);
     if (block == null || edge < -1 || edge >= points.length) return Err("Select a property edge");
     final field = block.field("parcel");
-    if (field != null) switch field.expression {
-      case Text(_):
-      default: return Err("Edit the parcel expression in Code");
+    if (field != null) {
+      switch field.expression {
+        case Text(_):
+        default: return Err("Edit the parcel expression in Code");
+      }
     }
     final old = site.parcel;
     final tokens:Array<String> = [];
@@ -148,11 +157,13 @@ class Survey {
       final a = points[i], b = points[(i + 1) % points.length];
       var d = 0.0;
       if (i == edge) d = distance;
-      else if (old != null) for (j in 0...old.boundary.edges.length) {
-        final e = old.boundary.edges[j];
-        if ((same(a, e.a) && same(b, e.b)) || (same(a, e.b) && same(b, e.a))) {
-          d = old.setbacks[j];
-          break;
+      else if (old != null) {
+        for (j in 0...old.boundary.edges.length) {
+          final e = old.boundary.edges[j];
+          if ((same(a, e.a) && same(b, e.b)) || (same(a, e.b) && same(b, e.a))) {
+            d = old.setbacks[j];
+            break;
+          }
         }
       }
       final pose = site.placement;
@@ -170,13 +181,15 @@ class Survey {
     final rings:Array<Array<Vertex>> = [];
     for (part in text.split(";")) {
       final ring:Array<Vertex> = [];
-      for (pair in part.trim().split(" ")) if (pair != "") {
-        final token = pair.split(":");
-        if (token.length > 2 || (token.length == 2 && token[1] == "")) return Err("Invalid platform edge treatment");
-        modes.push(token.length == 2 ? token[1] : "");
-        final xy = token[0].split(",");
-        if (xy.length != 2) return Err("Use local x,y pairs in millimetres for platformRings");
-        ring.push(new Vertex(try mm(xy[0], rings.length + 1, 1), try mm(xy[1], rings.length + 1, 1), 0));
+      for (pair in part.trim().split(" ")) {
+        if (pair != "") {
+          final token = pair.split(":");
+          if (token.length > 2 || (token.length == 2 && token[1] == "")) return Err("Invalid platform edge treatment");
+          modes.push(token.length == 2 ? token[1] : "");
+          final xy = token[0].split(",");
+          if (xy.length != 2) return Err("Use local x,y pairs in millimetres for platformRings");
+          ring.push(new Vertex(try mm(xy[0], rings.length + 1, 1), try mm(xy[1], rings.length + 1, 1), 0));
+        }
       }
       rings.push(ring);
     }
@@ -214,7 +227,7 @@ class Survey {
     final site = plan.building.terrain;
     if (site == null) return Err("Select a terrain");
     final shape = try outline(plan, platformId);
-    final rings = shape == null ? [] : shape.rings.copy();
+    final rings = shape?.rings?.copy() ?? [];
     if (index < 0 || index > rings.length) return Err("Select a platform or exclusion");
     if (points.length == 0) {
       if (index >= rings.length) return Err("Select a ring to remove");
@@ -247,9 +260,16 @@ class Survey {
     if (site == null) return Err("Select a terrain");
     final shape = try outline(plan, platformId);
     if (shape == null || index < 0 || index >= shape.edges.length) return Err("Select a polygon edge");
-    if (!["", "vertical", "batter", "retained"].contains(mode)) return Err("Invalid platform edge treatment");
-    for (i in 0...shape.edges.length) if (i == index || (wholeRing && shape.owners[i] == shape.owners[index]))
-      shape.treatments[i] = mode;
+    if ((switch mode {
+      case "" | "vertical" | "batter" | "retained": false;
+      default: true;
+    })) {
+      return Err("Invalid platform edge treatment");
+    }
+    for (i in 0...shape.edges.length) {
+      if (i == index || (wholeRing && shape.owners[i] == shape.owners[index]))
+        shape.treatments[i] = mode;
+    }
     return writeRings(plan, platformId == "" ? site.id : platformId, shape);
   }
 
@@ -290,7 +310,9 @@ class Survey {
       final col = map[i];
       if (col < 0 && (i == 0 || i == 4)) continue;
       if (col < 0 || col >= data.columns.length
-        || map.indexOf(col) != i) return Err("Choose distinct columns for each field");
+        || map.indexOf(col) != i) {
+        return Err("Choose distinct columns for each field");
+      }
     }
     return Ok(scale);
   }
@@ -308,9 +330,11 @@ class Survey {
     final old = plan.building.terrain;
     final rows:Array<SurveyPoint> = [];
     final existing:Map<String, SurveyPoint> = [];
-    if (old != null) for (p in old.points) {
-      if (existing.exists(p.label)) return Err("Use unique survey point names before reimporting");
-      existing.set(p.label, p);
+    if (old != null) {
+      for (p in old.points) {
+        if (existing.exists(p.label)) return Err("Use unique survey point names before reimporting");
+        existing.set(p.label, p);
+      }
     }
     final labels:Map<String, Bool> = [];
     var e0 = Math.POSITIVE_INFINITY, n0 = e0, z0 = e0, e1 = -e0, n1 = -e0, z1 = -e0;
@@ -319,7 +343,9 @@ class Survey {
     final refs:Map<String, String> = [];
     var added = 0, changed = 0;
     final prior:Map<String, String> = [];
-    if (old != null) for (p in plan.binding.value.terrain[0].surveyPoint) prior.set(p.header.labels[0], p.code);
+    if (old != null) {
+      for (p in plan.binding.value.terrain[0].surveyPoint) prior.set(p.header.labels[0], p.code);
+    }
     for (i in 0...data.rows.length) {
       final fields = data.rows[i], line = data.lines[i];
       final label = map[0] < 0 ? "P" + (i + 1) : fields[map[0]];
@@ -343,10 +369,12 @@ class Survey {
       n1 = Math.max(n1, n);
       z1 = Math.max(z1, z);
       final previous = existing.get(label);
-      final id = previous == null ? fresh() : previous.id;
+      final id = previous?.id ?? fresh();
       if (previous == null) added++;
       else if (previous.easting != e || previous.northing != n || previous.elevation != z
-        || prior.get(label) != codes.get(label)) changed++;
+        || prior.get(label) != codes.get(label)) {
+        changed++;
+      }
       refs.set(label, id);
       rows.push(new SurveyPoint(id, label, e, n, z));
     }
@@ -386,7 +414,9 @@ class Survey {
       for (check in source.benchmark) {
         final label = check.header.labels[0];
         final p = rows.find(row -> row.label == label);
-        if (p == null) data.warnings.push("Benchmark " + label + " is missing");
+        if (p == null) {
+          data.warnings.push("Benchmark " + label + " is missing");
+        }
         else {
           final dx = p.easting - check.easting.amount, dy = p.northing - check.northing.amount;
           final dz = p.elevation - check.elevation.amount;
@@ -407,8 +437,10 @@ class Survey {
         if (block == null) return Err("Missing survey source");
         edits.push(Delete(block));
         final file = data.drawing?.file ?? data.file;
-        if (!linked) data.warnings.push("Replacing this survey will remove the " + (land == null ? "DXF" : "LandXML")
-          + " mapping");
+        if (!linked) {
+          data.warnings.push("Replacing this survey will remove the " + (land == null ? "DXF" : "LandXML")
+            + " mapping");
+        }
         else if (previous.labels[0] != file) data.warnings.push("Replacing " + previous.labels[0] + " with " + file);
         if (land != null && data.surface != null && land.units != data.units)
           data.warnings.push("Source units changed from " + land.units + " to " + data.units);
@@ -416,11 +448,17 @@ class Survey {
           data.warnings.push("Switching from " + land.surface + " to " + data.surface.name);
       }
       if (linked && previous == null) edits.push(Insert(parent, data.declaration(fresh())));
-      for (p in rows) if (!existing.exists(p.label))
-        edits.push(Insert(parent, point(p.id, p.label, p.easting, p.northing, p.elevation, codes.get(p.label) ?? "")));
-      for (p in old.points) if (!labels.exists(p.label)) {
-        final block = plan.binding.document.byId(p.id);
-        if (block != null) edits.push(Delete(block));
+      for (p in rows) {
+        if (!existing.exists(p.label)) {
+          edits.push(Insert(parent,
+            point(p.id, p.label, p.easting, p.northing, p.elevation, codes.get(p.label) ?? "")));
+        }
+      }
+      for (p in old.points) {
+        if (!labels.exists(p.label)) {
+          final block = plan.binding.document.byId(p.id);
+          if (block != null) edits.push(Delete(block));
+        }
       }
       var updated = try plan.binding.restructure(edits);
       if (linked && previous != null) {
@@ -429,16 +467,18 @@ class Survey {
         updated = try updated.restructure([Insert(terrain, data.declaration(try Plan.identity(previous)))]);
       }
       final current:Array<{field:std.document.Field, value:std.expression.Value}> = [];
-      for (p in rows) if (existing.exists(p.label)) {
-        final block = updated.document.byId(p.id);
-        if (block == null) return Err("Missing survey point");
-        for (name in ["easting", "northing", "elevation"]) {
-          final field = block.field(name);
-          if (field == null) return Err("Missing survey coordinate");
-          current.push({
-            field: field,
-            value: Number(name == "easting" ? p.easting : name == "northing" ? p.northing : p.elevation, "length")
-          });
+      for (p in rows) {
+        if (existing.exists(p.label)) {
+          final block = updated.document.byId(p.id);
+          if (block == null) return Err("Missing survey point");
+          for (name in ["easting", "northing", "elevation"]) {
+            final field = block.field(name);
+            if (field == null) return Err("Missing survey coordinate");
+            current.push({
+              field: field,
+              value: Number(name == "easting" ? p.easting : name == "northing" ? p.northing : p.elevation, "length")
+            });
+          }
         }
       }
       final edited = try updated.edit(current);
@@ -447,9 +487,11 @@ class Survey {
         final block = doc.byId(id);
         if (block == null) return Err("Missing survey block");
         final field = block.field(name);
-        if (field != null) switch field.expression {
-          case Text(_):
-          default: return Err("Edit the survey formula in Code");
+        if (field != null) {
+          switch field.expression {
+            case Text(_):
+            default: return Err("Edit the survey formula in Code");
+          }
         }
         switch doc.setField(block, name, Json.print(Text(value))) {
           case Ok(next): doc = next;
@@ -459,14 +501,20 @@ class Survey {
       }
       final replaceBoundary = (dxf?.mappedBoundary ?? land?.mappedBoundary ?? false);
       final replaceLines = (dxf?.mappedBreaklines ?? land?.mappedBreaklines ?? false);
-      if ((boundary != "" || replaceBoundary) && boundary != source.siteBoundary) _ = try set(old.id, "siteBoundary",
-        boundary);
+      if ((boundary != "" || replaceBoundary) && boundary != source.siteBoundary) {
+        _ = try set(old.id, "siteBoundary",
+          boundary);
+      }
       if ((breaks != "" || replaceLines) && breaks != source.breaklines) _ = try set(old.id, "breaklines", breaks);
-      if ((land != null || exclusions != "") && source.surveyExclusions != exclusions) _ = try set(old.id,
-        "surveyExclusions", exclusions);
+      if ((land != null || exclusions != "") && source.surveyExclusions != exclusions) {
+        _ = try set(old.id,
+          "surveyExclusions", exclusions);
+      }
       if (source.faces != faces) _ = try set(old.id, "faces", faces);
-      for (p in rows) if (existing.exists(p.label) && prior.get(p.label) != codes.get(p.label))
-        _ = try set(p.id, "code", codes.get(p.label) ?? "");
+      for (p in rows) {
+        if (existing.exists(p.label) && prior.get(p.label) != codes.get(p.label))
+          _ = try set(p.id, "code", codes.get(p.label) ?? "");
+      }
       return doc == edited.document ? plan.resolveBinding(edited) : plan.reload(doc.source);
     }
     final b = PlanDrawing.bounds(plan.levels, plan.building.columns);
@@ -476,7 +524,9 @@ class Survey {
     if (data.axis != "") {
       final direction = rows.find(p -> p.label == data.axis);
       if (control == null || direction == null
-        || direction.id == control.id) return Err("Pick a second control point for local X");
+        || direction.id == control.id) {
+        return Err("Pick a second control point for local X");
+      }
       degrees = Math.atan2(direction.northing - control.northing, direction.easting - control.easting) * 180 / Math.PI;
     }
     final frame = control != null ? new SurveyFrame(control.easting, control.northing, control.elevation, degrees)
@@ -507,9 +557,11 @@ class Survey {
     if (block == null || index < (exclusion ? 0 : -1) || index > lines.length) return Err("Select a survey path");
     final name = exclusion ? "surveyExclusions" : index == -1 ? "siteBoundary" : "breaklines";
     final old = block.field(name);
-    if (old != null) switch old.expression {
-      case Text(_):
-      default: return Err("Edit the path expression in Code");
+    if (old != null) {
+      switch old.expression {
+        case Text(_):
+        default: return Err("Edit the path expression in Code");
+      }
     }
     var value = ids.join(" ");
     if (index >= 0) {

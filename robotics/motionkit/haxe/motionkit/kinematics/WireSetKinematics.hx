@@ -14,15 +14,20 @@ class WireSetKinematics implements RuledKinematics {
 
   public function new(wires:Array<WireKinematics>, baseIndex:Int = 0) {
     if (wires == null || wires.length == 0 || baseIndex < 0
-      || baseIndex >= wires.length) throw "Wire set needs installed wires and a valid base index";
+      || baseIndex >= wires.length) {
+      throw "Wire set needs installed wires and a valid base index";
+    }
     this.wires = wires.copy();
-    for (wire in wires) if (wire == null) throw "Wire set contains missing geometry";
+    for (wire in wires) {
+      if (wire == null) throw "Wire set contains missing geometry";
+    }
     base = wires[baseIndex];
     var names = new Map<String, Bool>();
     for (wire in wires) {
       if (wire.left.plane != base.left.plane || wire.right.plane != base.right.plane
-        || wire.stationA != base.stationA || wire.stationB != base.stationB)
+        || wire.stationA != base.stationA || wire.stationB != base.stationB) {
         throw "Installed wire set must share tower and material station planes";
+      }
       if (names.exists(wire.springId)) throw "Installed wires need distinct spring identifiers";
       names.set(wire.springId, true);
     }

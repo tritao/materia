@@ -47,13 +47,13 @@ class RobotClient implements std.Disposable {
   public var capabilities:Null<RobotCapabilities> = null;
   public var latestState:Null<RobotStateMsg> = null;
   public var lastFault:Null<Fault> = null;
-  public var stateListener:Null<RobotStateMsg->Void> = null;
-  public var faultListener:Null<Fault->Void> = null;
-  public var sensorListener:Null<SensorFrameMsg->Void> = null;
-  public var cameraListener:Null<CameraFrameData->Void> = null;
-  public var imageDetectionListener:Null<ImageDetectionObservationMsg->Void> = null;
+  public var stateListener:Null<(RobotStateMsg) -> Void> = null;
+  public var faultListener:Null<(Fault) -> Void> = null;
+  public var sensorListener:Null<(SensorFrameMsg) -> Void> = null;
+  public var cameraListener:Null<(CameraFrameData) -> Void> = null;
+  public var imageDetectionListener:Null<(ImageDetectionObservationMsg) -> Void> = null;
   public var subscribeObservations:Bool = false;
-  public var statusListener:Null<Void->Void> = null;
+  public var statusListener:Null<() -> Void> = null;
   /** Add camera before connect when full images are needed. */
   public var subscribeCamera:Null<Bool> = null;
   public var sensorMaxRateHz:Float = 0.0;
@@ -75,8 +75,8 @@ class RobotClient implements std.Disposable {
   var failure:Null<String> = null;
   var closed:Bool = false;
 
-  public function new(?clientName:String = "materia",
-      ?requestedRole:String = "controller",
+  public function new(clientName:String = "materia",
+      requestedRole:String = "controller",
       ?credentials:robotkit.auth.ClientCredentials) {
     this.credentials = credentials;
     this.clientName = clientName;
@@ -118,7 +118,7 @@ class RobotClient implements std.Disposable {
       transport = connectedTransport.borrow();
       subscription = runtime.events.listen(onEvent);
     } catch (error:Exception) {
-      if (connection != null) connection.close();
+      connection?.close();
       nativeRuntime = null;
       eventPump = null;
       owned = null;
@@ -161,7 +161,7 @@ class RobotClient implements std.Disposable {
       transport = connectedTransport.borrow();
       subscription = events.listen(onEvent);
     } catch (error:Exception) {
-      if (connection != null) connection.close();
+      connection?.close();
       eventPump = null;
       owned = null;
       transport = null;
@@ -203,13 +203,15 @@ class RobotClient implements std.Disposable {
 
   public function hasControlLease():Bool return isReady() && welcome != null && welcome.controlGranted;
 
-  /** Sends one joint target through the batch command protocol. */
+  /* Sends one joint target through the batch command protocol. */
   /** Requires the authenticated deployment grant; the host must have no active controller. */
   public function requestDeployment(name:String):Void {
     if (!isReady()) throw "RobotKit client is not ready";
     var current = welcome;
     if (current == null
-      || current.permissions.indexOf("deployment") < 0) throw "RobotKit identity cannot change deployment";
+      || !current.permissions.contains("deployment")) {
+      throw "RobotKit identity cannot change deployment";
+    }
     if (name == null || name == "") throw "Deployment name is required";
     raiseFailure();
     send(new RobotFrame(RobotMessageType.DeploymentChange,
@@ -239,28 +241,36 @@ class RobotClient implements std.Disposable {
     ensureReady();
     // Monotonic clocks on different hosts have no shared epoch.
     if (expiryNs != null && Int64.compare(expiryNs,
-      Int64.ofInt(0)) != 0) throw "Remote absolute deadlines require clock synchronization";
+      Int64.ofInt(0)) != 0) {
+      throw "Remote absolute deadlines require clock synchronization";
+    }
     var batch = robotkit.core.JointTarget.copyBatch(targets);
-    for (target in batch) if (target.mode
-      == robotkit.core.JointTargetMode.Servo) throw "Servo joint targets are not carried by the robotd protocol yet";
+    for (target in batch) {
+      if (target.mode
+        == robotkit.core.JointTargetMode.Servo) {
+        throw "Servo joint targets are not carried by the robotd protocol yet";
+      }
+    }
     var sequence = nextCommandSequence();
     var wireTargets:Array<JointTargetValue> = [];
-    for (target in batch) wireTargets.push(new JointTargetValue(target.joint, switch target.mode {
-      case robotkit.core.JointTargetMode.Position:
-        1;
-      case robotkit.core.JointTargetMode.Velocity:
-        2;
-      case robotkit.core.JointTargetMode.Effort:
-        3;
-      case robotkit.core.JointTargetMode.Servo:
-        throw "unreachable";
-    }, target.target));
-    var value = new JointTargets(robotId(), wireTargets, sequence, expiryNs == null ? Int64.ofInt(0) : expiryNs);
+    for (target in batch) {
+      wireTargets.push(new JointTargetValue(target.joint, switch target.mode {
+        case robotkit.core.JointTargetMode.Position:
+          1;
+        case robotkit.core.JointTargetMode.Velocity:
+          2;
+        case robotkit.core.JointTargetMode.Effort:
+          3;
+        case robotkit.core.JointTargetMode.Servo:
+          throw "unreachable";
+      }, target.target));
+    }
+    var value = new JointTargets(robotId(), wireTargets, sequence, expiryNs ?? Int64.ofInt(0));
     send(RobotProtocol.jointTargets(value, sessionId, sequence, NativeKit.nk_time_now_ns()));
     return sequence;
   }
 
-  public function stop(?reason:String = "client stop", ?emergency:Bool = false):Int64 {
+  public function stop(reason:String = "client stop", emergency:Bool = false):Int64 {
     if (emergency) {
       // Emergency stop must always be transmissible on any authenticated session, even without
       // a control lease or after a fatal fault frame has been received.
@@ -304,7 +314,7 @@ class RobotClient implements std.Disposable {
   }
 
   /** Acknowledges the current safety stop and asks robotd to reset it. */
-  public function resetSafety(?reason:String = "application acknowledged safety stop"):Int64 {
+  public function resetSafety(reason:String = "application acknowledged safety stop"):Int64 {
     ensureReady();
     var sequence = nextCommandSequence();
     send(RobotProtocol.safetyReset(new SafetyReset(robotId(),
@@ -320,15 +330,15 @@ class RobotClient implements std.Disposable {
     if (statusChanged != null) statusChanged();
     var currentSubscription = subscription;
     subscription = null;
-    if (currentSubscription != null) currentSubscription.dispose();
+    currentSubscription?.dispose();
     var currentOwned = owned;
     owned = null;
     transport = null;
-    if (currentOwned != null) currentOwned.close();
+    currentOwned?.close();
     var runtime = nativeRuntime;
     nativeRuntime = null;
     eventPump = null;
-    if (runtime != null) runtime.dispose();
+    runtime?.dispose();
   }
 
   public function dispose():Void {
@@ -346,8 +356,10 @@ class RobotClient implements std.Disposable {
           var requested = [new StreamSubscription("essential")];
           if (subscribeSensors) requested.push(new StreamSubscription("sensor", sensorMaxRateHz));
           if (subscribeCamera == true
-            || (subscribeCamera == null && cameraListener != null)) requested.push(new StreamSubscription("camera",
-            cameraMaxRateHz));
+            || (subscribeCamera == null && cameraListener != null)) {
+            requested.push(new StreamSubscription("camera",
+              cameraMaxRateHz));
+          }
           if (subscribeObservations) requested.push(new StreamSubscription("observation"));
           var authenticated = requireCredentials();
           send(RobotProtocol.hello(new Hello(RobotFrame.VERSION,
@@ -383,7 +395,9 @@ class RobotClient implements std.Disposable {
     if (!connected || closed || currentWelcome == null || !currentWelcome.controlGranted
       || Int64.compare(leaseRenewalIntervalNs,
       Int64.ofInt(0)) <= 0 || Int64.compare(nextLeaseRenewalNs,
-      Int64.ofInt(0)) <= 0) return;
+      Int64.ofInt(0)) <= 0) {
+      return;
+    }
     var now = NativeKit.nk_time_now_ns();
     if (Int64.compare(now, nextLeaseRenewalNs) < 0) return;
     send(RobotProtocol.controlHeartbeat(new ControlHeartbeat(currentWelcome.robotId, currentWelcome.leaseId),

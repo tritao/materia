@@ -29,8 +29,7 @@ class ThreadSpec {
       internal:Bool = false,
       toleranceClass:Null<String> = null,
       profile:ThreadProfile = Metric) {
-    var tolerance = toleranceClass
-      == null ? (profile == Metric ? (internal ? "6H" : "6g") : "nominal") : toleranceClass;
+    var tolerance = toleranceClass ?? (profile == Metric ? (internal ? "6H" : "6g") : "nominal");
     ThreadSpecDataValues.validate({
       designation: designation,
       majorDiameter: majorDiameter,
@@ -74,7 +73,9 @@ class ThreadSpec {
   /** Basic ISO metric external-thread minor diameter; tolerance allowances are not represented. */
   public function externalMinorDiameter():Float {
     if (internal
-      || profile != Metric) throw "External minor diameter is defined here only for ISO metric external threads";
+      || profile != Metric) {
+      throw "External minor diameter is defined here only for ISO metric external threads";
+    }
     return majorDiameter - METRIC_EXTERNAL_MINOR_DIAMETER_RATIO * pitch;
   }
 

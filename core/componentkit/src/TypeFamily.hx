@@ -18,9 +18,10 @@ struct TypeFamily {
     final spec = schema.rule(definition), item = schema.rule(instance);
     if (spec == null || item == null || !links(item.fields.get(field)?.type ?? ""))
       return Err('Invalid family $definition for $instance.$field');
-    for (name => property in spec.fields)
+    for (name => property in spec.fields) {
       if (name == field || item.fields.get(name)?.type != property.type)
         return Err('Incompatible property $definition.$name on $instance');
+    }
     return Ok();
   }
 
@@ -65,7 +66,7 @@ struct TypeFamily {
     default: false;
   };
 
-  public static function encode(value:Value, unit:String->Null<String>):Result<String, String> {
+  public static function encode(value:Value, unit:(String) -> Null<String>):Result<String, String> {
     return switch value {
       case Text(s): Ok(Json.print(Text(s)));
       case Nil: Ok("null");
@@ -92,7 +93,7 @@ struct TypeFamily {
 
   /** Null removes an override. The caller must bind and validate the candidate. */
   public function set(schema:Schema, doc:Document, id:String, name:String, value:Null<Value>,
-      unit:String->Null<String>):Result<Document, String> {
+      unit:(String) -> Null<String>):Result<Document, String> {
     final block = doc.byId(id);
     if (block == null || (block.kind != definition && block.kind != instance) || !contains(schema, name))
       return Err('Unknown $definition property $name');
@@ -109,7 +110,7 @@ struct TypeFamily {
   /** First assignment adopts literals. Switching keeps overrides. Detaching
       snapshots only inherited values from the original evaluated document. */
   public function assign(schema:Schema, doc:Document, id:String, type:String,
-      resolved:String->Result<String, String>):Result<Document, String> {
+      resolved:(String) -> Result<String, String>):Result<Document, String> {
     final block = doc.byId(id);
     if (block == null) return Err('Missing instance #$id');
     final previous = try reference(block);

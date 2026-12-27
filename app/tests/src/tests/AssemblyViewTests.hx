@@ -37,9 +37,10 @@ class AssemblyViewTests {
       sameFrame(PlacementFrames.toAssemblyFrame(view.placementPose(id)), state.worldPose(id), id);
       if (entry.part == null) {
         final instance = view.occurrenceInstance(entry.path);
-        for (name in instance.connectorNames())
+        for (name in instance.connectorNames()) {
           sameFrame(PlacementFrames.toAssemblyFrame(instance.connector(name)), state.worldConnector(id, name),
             id + "/" + name);
+        }
       }
       check(view.occurrenceInstance(entry.path).shape().volume() == view.volume(id), "Instance lookup of #" + id);
     }
@@ -204,8 +205,10 @@ class AssemblyViewTests {
     check(definition.occurrences.length == 6 && definition.joints.length == 5
       && published.state().rootPoses.length == 0, "Lost machine joints");
     for (component in definition.definitions) check(component.connectors.length > 0, "Lost machine connectors");
-    for (entry in published.occurrences()) check(entry.part == null && entry.directed.length == 0,
-      "Recipe occurrence marked as linked or directed");
+    for (entry in published.occurrences()) {
+      check(entry.part == null && entry.directed.length == 0,
+        "Recipe occurrence marked as linked or directed");
+    }
   }
 
   static function mixed(lug:String, motor:String):Void {
@@ -226,7 +229,7 @@ class AssemblyViewTests {
     final published = project.current.assembly ?? throw new Exception("Missing view");
     final definition = published.definition();
     check(definition.occurrences.length == 4 && definition.joints.length == 1
-      && definition.definitions.filter(entry -> entry.id == "linked:b1").length == 1, "Wrong mixed definition");
+      && definition.definitions.count(entry -> entry.id == "linked:b1") == 1, "Wrong mixed definition");
     final graph = published.relations;
     check(graph.dependsOn("f2")[0].id == "a8" && graph.usedBy("c2")[0].id == "a9"
       && graph.downstream("c2").join(",") == "f1,f2" && graph.downstream("c1").join(",") == "c2,f1,f2",
@@ -251,9 +254,12 @@ class AssemblyViewTests {
     check(other.all.map(rule -> rule.id).join(",") == graph.all.map(rule -> rule.id).join(",")
       && other.downstream("c1").join(",") == "c2,f1,f2" && purchases(swapped.current) == purchases(project.current),
       "Relations or BOM depended on declaration order");
-    for (id in ids(project.current)) for (axis in 0...3)
-      check(Math.abs(swapped.current.placementOrigin(id)[axis] - project.current.placementOrigin(id)[axis]) < 1e-6,
-      "Reordering moved " + id);
+    for (id in ids(project.current)) {
+      for (axis in 0...3) {
+        check(Math.abs(swapped.current.placementOrigin(id)[axis] - project.current.placementOrigin(id)[axis]) < 1e-6,
+          "Reordering moved " + id);
+      }
+    }
     final seated = published.occurrence("f1").directed, stacked = published.occurrence("f2").directed;
     check(seated.length == 1 && seated[0].parent == "c2" && seated[0].relation == "a9" && stacked.length == 1
       && stacked[0].parent == "f1" && !stacked[0].orientation && stacked[0].axes.join("") == "z",
@@ -360,7 +366,9 @@ class AssemblyViewTests {
       "c3" => "Mate #e2 needs suppressed part #c3",
       "c4" => "Pattern #f9 needs suppressed seed #c4",
       "c5" => "Mate #e2 needs suppressed part #c5"
-    ]) refused(LinkedPartSuppression.set(source, id, true), reason);
+    ]) {
+      refused(LinkedPartSuppression.set(source, id, true), reason);
+    }
     final issues:Array<componentkit.ComponentDiagnostic> = [];
     final text = source.document.source.replace('#c4 { document = "b1" }', '#c4 { document = "b1" suppressed = true }');
     check(RecipeDocument.load(source.binding, text, issues).isErr() && issues.length == 1
@@ -500,7 +508,9 @@ class AssemblyViewTests {
       "c8" => "placement.id_d8 was deleted",
       "c10" => "Placement #d10 chooses its member by expression",
       "c11" => "#d10 needs #c11 as its member"
-    ]) refused(removed(source, id, ["b1" => lug]), reason);
+    ]) {
+      refused(removed(source, id, ["b1" => lug]), reason);
+    }
     for (id in ["c99", "d8", "e1", "f9", "f9/1", "#c9", ""])
       refused(removed(source, id, ["b1" => lug]), "Unknown linked part #" + id);
     check(removed(source, "b1", ["b1" => lug]).isOk(), "Mistook a document comparison for a part reference");

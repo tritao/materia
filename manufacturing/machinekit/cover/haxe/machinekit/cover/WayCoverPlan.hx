@@ -48,11 +48,11 @@ class WayCoverPlan {
   public final levels:Int;
   public final shape:CoverShape;
   /** The clearance an open cover's walls keep above the surface they stand on, mm. */
-  public static inline var FLOOR_GAP:Float = 1.5;
+  public static inline final FLOOR_GAP:Float = 1.5;
   /** Axial clearance between a skin's end and the flange plate it faces, mm. */
-  public static inline var AXIAL_GAP:Float = 1.2;
+  public static inline final AXIAL_GAP:Float = 1.2;
   /** Length of the slide lip with which a loose skin rides on the next smaller one, mm. */
-  public static inline var LIP:Float = 6;
+  public static inline final LIP:Float = 6;
 
   /**
    * `space` is the length between the two mounting planes at the end stop where they are closest; `stroke` is how far they
@@ -73,9 +73,11 @@ class WayCoverPlan {
 
   public function new(row:WayCoverRow, width:Float, height:Float, stroke:Float, space:Float, ?shape:CoverShape) {
     if (!(width > 0) || !(height > 0) || !(stroke > 0) || !(space > 0) || !Math.isFinite(width + height + stroke
-      + space)) throw "A way cover needs a positive opening, stroke and space";
+      + space)) {
+      throw "A way cover needs a positive opening, stroke and space";
+    }
     this.row = row;
-    this.shape = shape == null ? ring() : shape;
+    this.shape = shape ?? ring();
     this.width = width;
     this.height = height;
     this.stroke = stroke;

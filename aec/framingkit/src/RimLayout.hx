@@ -52,49 +52,65 @@ class RimLayout {
     }
     for (lower in frame.walls) {
       final w = lower.wall;
-      if (selected != null && !selected.exists(w.id) || w.vertical != p.turned || w.bearing == "no" || w.steelRoofHead
-        || lower.storey.elevation + lower.storey.clearHeight != z) continue;
+      if ((selected != null && !selected.exists(w.id)) || w.vertical != p.turned || w.bearing == "no" || w.steelRoofHead
+        || lower.storey.elevation + lower.storey.clearHeight != z) {
+        continue;
+      }
       final origin = w.vertical ? w.bottom() : w.left();
       final offset = w.vertical ? w.x - cross : cross - w.y;
       var start = Math.POSITIVE_INFINITY, end = Math.NEGATIVE_INFINITY;
-      for (e in lower.schedule) if (e.member.role == "top-track") {
-        final m = e.member;
-        if (Math.abs(offset - m.component.offset) > m.component.depth / 2 - 12
-          || Math.abs(lower.storey.elevation + m.centerZ() + m.component.height / 2 - z) > 0.001) continue;
-        start = Math.min(start, origin + m.component.along);
-        end = Math.max(end, origin + m.component.along + m.length);
+      for (e in lower.schedule) {
+        if (e.member.role == "top-track") {
+          final m = e.member;
+          if (Math.abs(offset - m.component.offset) > m.component.depth / 2 - 12
+            || Math.abs(lower.storey.elevation + m.centerZ() + m.component.height / 2 - z) > 0.001) {
+            continue;
+          }
+          start = Math.min(start, origin + m.component.along);
+          end = Math.max(end, origin + m.component.along + m.length);
+        }
       }
       if (end <= start) continue;
       // A returning track stops at the steel face of the corner host.
       // Its steel closes the run to the junction, but cannot take this row's holes.
-      for (node in lower.junctions) if (node.kind == Corner) {
-        final joint = w.vertical ? node.y : node.x;
-        for (peer in node.contacts) if (peer.wall.vertical != w.vertical
-          && peer.wall.assembly.wallContribution == SteelFraming.ID && !peer.wall.steelRoofHead) {
-          final half = SteelFraming.track(peer.wall).web / 2;
-          if (Math.abs(start - joint - half) < 0.001) start = joint;
-          if (Math.abs(end - joint + half) < 0.001) end = joint;
+      for (node in lower.junctions) {
+        if (node.kind == Corner) {
+          final joint = w.vertical ? node.y : node.x;
+          for (peer in node.contacts) {
+            if (peer.wall.vertical != w.vertical
+              && peer.wall.assembly.wallContribution == SteelFraming.ID && !peer.wall.steelRoofHead) {
+              final half = SteelFraming.track(peer.wall).web / 2;
+              if (Math.abs(start - joint - half) < 0.001) start = joint;
+              if (Math.abs(end - joint + half) < 0.001) end = joint;
+            }
+          }
         }
       }
       add(w.id, start, end, lower);
     }
-    if (selected == null) for (b in frame.building.beams) {
-      final side = p.turned ? b.left : b.south;
-      if (b.vertical != p.turned || b.bottom + b.spec.depth != z || b.spec.depth < BaseAnchor.drillDepth + 20
-        || cross < side + 60 || cross > side + b.spec.width - 60) continue;
-      final a = p.turned ? b.south : b.left;
-      var lo = a, hi = a + b.span;
-      // Adjacent beams finish at opposite faces of a shared column.
-      // Only a flush head directly under the rim completes that contact.
-      for (c in frame.building.columns) if ((c.id == b.spec.start || c.id == b.spec.end) && c.bottom + c.height == z) {
-        final left = p.turned ? c.left() : c.south();
-        if (cross < left || cross > left + (p.turned ? c.width : c.depth)) continue;
-        final center = p.turned ? c.y : c.x;
-        lo = Math.min(lo, center);
-        hi = Math.max(hi, center);
+    if (selected == null) {
+      for (b in frame.building.beams) {
+        final side = p.turned ? b.left : b.south;
+        if (b.vertical != p.turned || b.bottom + b.spec.depth != z || b.spec.depth < BaseAnchor.drillDepth + 20
+          || cross < side + 60 || cross > side + b.spec.width - 60) {
+          continue;
+        }
+        final a = p.turned ? b.south : b.left;
+        var lo = a, hi = a + b.span;
+        // Adjacent beams finish at opposite faces of a shared column.
+        // Only a flush head directly under the rim completes that contact.
+        for (c in frame.building.columns) {
+          if ((c.id == b.spec.start || c.id == b.spec.end) && c.bottom + c.height == z) {
+            final left = p.turned ? c.left() : c.south();
+            if (cross < left || cross > left + (p.turned ? c.width : c.depth)) continue;
+            final center = p.turned ? c.y : c.x;
+            lo = Math.min(lo, center);
+            hi = Math.max(hi, center);
+          }
+        }
+        if (Math.max(local(a), local(a + b.span)) > 0 && Math.min(local(a), local(a + b.span)) < length)
+          add(b.spec.id, lo, hi, null);
       }
-      if (Math.max(local(a), local(a + b.span)) > 0 && Math.min(local(a), local(a + b.span)) < length)
-        add(b.spec.id, lo, hi, null);
     }
     list.sort((a, b) -> a.lo != b.lo ? std.Comparison.compare(a.lo, b.lo) : std.Comparison.compare(a.target, b.target));
     return list;
@@ -104,8 +120,10 @@ class RimLayout {
     var end = 0.0;
     for (s in list) {
       if (s.lo > end + 0.001) return gap(rim, end, s.lo);
-      if (s.lo < end - 0.001) return new RimIssue(s.lo, Math.min(end, s.hi),
-        'Ambiguous supports at $rim rim near ${s.lo} mm');
+      if (s.lo < end - 0.001) {
+        return new RimIssue(s.lo, Math.min(end, s.hi),
+          'Ambiguous supports at $rim rim near ${s.lo} mm');
+      }
       end = s.hi;
     }
     return end < length - 0.001 ? gap(rim, end, length) : null;
@@ -118,7 +136,7 @@ class RimLayout {
       specs:Array<FrameFixing>):Array<RimContact> {
     final p = run.panel, rim = specs[0].rim;
     final list = supports(frame, run, rim).filter(s -> specs.exists(f -> f.target == s.target
-      && (f.mode == s.mode || f.mode == "dowelledBeam" && s.mode == "concreteBeam")));
+      && (f.mode == s.mode || (f.mode == "dowelledBeam" && s.mode == "concreteBeam"))));
     if (list.length != specs.length) throw new Exception('Invalid or duplicate support on #${p.id} $rim rim');
     return switch assess(frame, run, rim, list) {
       case Ok(row): row;
@@ -179,8 +197,10 @@ class RimLayout {
         }
         groups.push(i);
       }
-      if (contacts.length == first) return Err(new RimIssue(s.lo, s.hi, 'No clear contact at $rim rim on #${s.target}',
-        true));
+      if (contacts.length == first) {
+        return Err(new RimIssue(s.lo, s.hi, 'No clear contact at $rim rim on #${s.target}',
+          true));
+      }
     }
     return distribute(contacts, groups, length, rim);
   }
@@ -193,8 +213,10 @@ class RimLayout {
     for (i in 0...n + 1) {
       final a = i == 0 ? 0.0 : points[i - 1].u;
       final b = i == n ? length : points[i].u;
-      if (b - a > pitch) return Err(new RimIssue(a, b,
-        'No clear contact at $rim rim: $a to $b mm exceeds $pitch mm pitch', true));
+      if (b - a > pitch) {
+        return Err(new RimIssue(a, b,
+          'No clear contact at $rim rim: $a to $b mm exceeds $pitch mm pitch', true));
+      }
     }
     final minimum = FrameBearing.stations(length).max(last + 1);
     return solve(points, groups, length, rim, minimum);
@@ -221,12 +243,16 @@ class RimLayout {
           cursor++;
         }
         while (head < queue.length
-          && (points[queue[head]].u < u - pitch || groups[queue[head]] < groups[i] - 1)) head++;
+          && (points[queue[head]].u < u - pitch || groups[queue[head]] < groups[i] - 1)) {
+          head++;
+        }
         final parent = head < queue.length ? queue[head] : -1;
         prev.push(parent);
         next.push(parent < 0 ? inf : costs[parent] + Math.abs(u - ideal));
         if (parent >= 0 && row + 1 >= minimum && groups[i] == last && length - u <= pitch
-          && (best < 0 || next[i] < next[best])) best = i;
+          && (best < 0 || next[i] < next[best])) {
+          best = i;
+        }
       }
       if (queue.length == 0) break;
       parents.push(prev);

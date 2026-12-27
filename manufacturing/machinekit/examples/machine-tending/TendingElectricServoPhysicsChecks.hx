@@ -54,7 +54,9 @@ class TendingElectricServoPhysicsChecks {
     for (_ in 0...650) harness.step();
     var measured = harness.simulation.jointSample(0, 0).get_position();
     if (Math.abs(measured - 0.2) > 0.00001 || runtime.snapshot().safety
-      != RobotKitRuntimeConstants.RK_SAFETY_READY) throw "Analytic gravity-compensated trajectory did not settle";
+      != RobotKitRuntimeConstants.RK_SAFETY_READY) {
+      throw "Analytic gravity-compensated trajectory did not settle";
+    }
     harness.reset();
     harness.simulation.setJointPositions(0, [0.1]);
     runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 3);
@@ -79,7 +81,9 @@ class TendingElectricServoPhysicsChecks {
       4);
     for (_ in 0...250) harness.step();
     if (harness.simulation.jointSample(0,
-      0).get_position() > 0.095) throw "Simulation reset retained a stale gravity bias";
+      0).get_position() > 0.095) {
+      throw "Simulation reset retained a stale gravity bias";
+    }
     harness.reset();
     harness.simulation.setJointPositions(0, [0.1]);
     runtime.submitTargets([robotkit.core.JointTarget.servo(0, 0.1, 0, 1000, 63.245553, 9.81)], 5);
@@ -108,13 +112,17 @@ class TendingElectricServoPhysicsChecks {
     for (_ in 0...400) harness.step();
     var stopped = harness.simulation.jointSample(0, 0);
     if (stopped.get_position() >= 0.19 || stopped.get_position() < beforeHold - 0.00001
-      || Math.abs(stopped.get_velocity()) > 0.0001) throw "Analytic motion did not hold before its goal";
+      || Math.abs(stopped.get_velocity()) > 0.0001) {
+      throw "Analytic motion did not hold before its goal";
+    }
     // Contact search must discard its unused tail, not resume it on release.
     runtime.submitAbort(8);
     for (_ in 0...20) harness.step();
     var cleared = runtime.snapshot();
     if (cleared.trajectoryActive || cleared.trajectoryQueueDepth != 0 || cleared.safety
-      != RobotKitRuntimeConstants.RK_SAFETY_READY) throw "Aborted contact search retained its future trajectory";
+      != RobotKitRuntimeConstants.RK_SAFETY_READY) {
+      throw "Aborted contact search retained its future trajectory";
+    }
     var anchor = cleared.setpoint.get(0), move = 0.01;
     runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(9),
       Int64.ofInt(blueprint.revision),
@@ -137,7 +145,9 @@ class TendingElectricServoPhysicsChecks {
       9);
     for (_ in 0...250) harness.step();
     if (Math.abs(harness.simulation.jointSample(0, 0).get_position() - anchor - move)
-      > 0.00001) throw "Withdrawal plan after contact-stop cancellation did not execute";
+      > 0.00001) {
+      throw "Withdrawal plan after contact-stop cancellation did not execute";
+    }
     var result = {
       passed: true,
       contactStopDiscardsTailAndAcceptsNewPlan: true,

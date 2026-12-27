@@ -21,8 +21,8 @@ import materia.assembly.AssemblyFrames;
  * z=0, rail top at y=0, mounting face at blockHeight - railHeight.
  */
 class LinearRailBlock extends MachineComponent {
-  public static inline var NOMINAL = "nominal";
-  public static inline var SUPPLIER = "supplier";
+  public static inline final NOMINAL = "nominal";
+  public static inline final SUPPLIER = "supplier";
 
   public final spec:LinearRailProfileSpec;
   /** `NOMINAL` or `SUPPLIER`. */
@@ -37,20 +37,25 @@ class LinearRailBlock extends MachineComponent {
     true);
 
   public static function hasSupplierCad(spec:LinearRailProfileSpec):Bool return HgReferenceData.blocks()
-    .indexOf(spec.designation) >= 0;
+    .contains(spec.designation);
 
   function new(spec:LinearRailProfileSpec, drawing:String, codeOnly:Bool = false) {
     if (spec.ratings.length == 0) throw 'Linear rail profile "${spec.designation}" needs a published load rating';
-    for (rating in spec.ratings) if (!(rating.staticLoad > 0)
-      || !(rating.dynamicLoad > 0) || !Math.isFinite(rating.staticLoad) || !Math.isFinite(rating.dynamicLoad))
-      throw 'Linear rail profile "${spec.designation}" has an invalid ${rating.source} rating';
+    for (rating in spec.ratings) {
+      if (!(rating.staticLoad > 0)
+        || !(rating.dynamicLoad > 0) || !Math.isFinite(rating.staticLoad) || !Math.isFinite(rating.dynamicLoad)) {
+        throw 'Linear rail profile "${spec.designation}" has an invalid ${rating.source} rating';
+      }
+    }
     if (!(spec.blockWidth > 0) || !(spec.blockHeight > 0)
       || !(spec.blockLength > 0) || !(spec.blockHoleSpacingAlong > 0) || spec.blockHoleSpacingAlong > spec.blockLength
       || !(spec.blockHoleSpacingAcross > 0) || spec.blockHoleSpacingAcross > spec.blockWidth || spec.blockHeight
-      <= spec.railHeight) throw 'Linear rail profile "${spec.designation}" has invalid block dimensions';
+      <= spec.railHeight) {
+      throw 'Linear rail profile "${spec.designation}" has invalid block dimensions';
+    }
     if (drawing != NOMINAL && drawing != SUPPLIER) throw 'Unknown carriage drawing "$drawing"';
     if (drawing == SUPPLIER && !hasSupplierCad(spec)) throw 'No pinned supplier CAD for carriage ${spec.designation}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("RAIL-BLOCK",
+    super(codeOnly ? MachineComponent.customDesignation("RAIL-BLOCK",
       spec) : '${spec.family}-${spec.designation}',
       '${spec.family} ${spec.designation} carriage block',
       "steel",
@@ -58,22 +63,27 @@ class LinearRailBlock extends MachineComponent {
     this.spec = spec;
     this.drawing = drawing;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    if (spec.ratings[0].source != null && spec.ratings[0].source.trim() != "")
+    if (spec.ratings[0].source != null && spec.ratings[0].source.trim() != "") {
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
+    }
     addConnector("rail", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face a carriage bolts to: +Y (a connector's axis) up out of the block, +Z along the rail.
     var top = spec.blockHeight - spec.railHeight;
     addConnector("top", Mount, AssemblyFrames.translation(0, top, 0));
     var index = 1;
-    for (x in [-spec.blockHoleSpacingAcross / 2, spec.blockHoleSpacingAcross / 2]) for (z in [
-      -spec.blockHoleSpacingAlong / 2,
-      spec.blockHoleSpacingAlong / 2
-    ]) addConnector('mount${index++}',
-      Mount,
-      AssemblyFrames.alongY(x, top, z, 0, 1, 0));
+    for (x in [-spec.blockHoleSpacingAcross / 2, spec.blockHoleSpacingAcross / 2]) {
+      for (z in [
+        -spec.blockHoleSpacingAlong / 2,
+        spec.blockHoleSpacingAlong / 2
+      ]) {
+        addConnector('mount${index++}',
+          Mount,
+          AssemblyFrames.alongY(x, top, z, 0, 1, 0));
+      }
+    }
     // Datasheet mass, centred on the outline above the rail top.
     var kg = spec.blockMassKg, w = spec.blockWidth, l = spec.blockLength;
     declareMass(kg,
@@ -93,10 +103,10 @@ class LinearRailBlock extends MachineComponent {
   public function mountThreadDepth():Null<Float> return spec.blockMountThreadDepth;
 
   /**
-	 * The carriage's top, the face a machine bolts to: the catalogue blocks are tapped from the top only, so the screws come
-	 * from the carriage side through clearance holes. A receiving face with the four holes already tapped, `mountThreadDepth`
-	 * deep (none where the table gives only the thread).
-	 */
+   * The carriage's top, the face a machine bolts to: the catalogue blocks are tapped from the top only, so the screws come
+   * from the carriage side through clearance holes. A receiving face with the four holes already tapped, `mountThreadDepth`
+   * deep (none where the table gives only the thread).
+   */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     var depth = spec.blockMountThreadDepth;
     if (depth == null) return [];
@@ -121,9 +131,11 @@ class LinearRailBlock extends MachineComponent {
   /** The nominal drawing, or the pinned HIWIN model; each envelope is its drawing's bounding box. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    if (drawing == NOMINAL) return detail == Envelope ? ProfileRailShapes.envelope(b, spec.blockWidth, 0,
-      spec.blockHeight - spec.railHeight,
-      -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
+    if (drawing == NOMINAL) {
+      return detail == Envelope ? ProfileRailShapes.envelope(b, spec.blockWidth, 0,
+        spec.blockHeight - spec.railHeight,
+        -spec.blockLength / 2, spec.blockLength / 2, "base", "top") : ProfileRailShapes.block(b, spec);
+    }
     var lo = HgReferenceData.low(spec.designation), hi = HgReferenceData.high(spec.designation);
     if (detail == Envelope) return b.label(b.boxBetween(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]), "Envelope");
     return b.label(b.pinnedAsset("hg", HgReferenceData.hash(spec.designation)), "HIWIN " + spec.designation);
@@ -144,9 +156,11 @@ class LinearRailBlock extends MachineComponent {
       [max.get_x(), hi[0]],
       [max.get_y(), hi[1]],
       [max.get_z(), hi[2]]
-    ]) if (Math.abs(pair[0] - pair[1]) > 0.02) {
-      shape.close();
-      throw 'Pinned $model CAD frame differs from its reviewed interface';
+    ]) {
+      if (Math.abs(pair[0] - pair[1]) > 0.02) {
+        shape.close();
+        throw 'Pinned $model CAD frame differs from its reviewed interface';
+      }
     }
     return shape;
   }

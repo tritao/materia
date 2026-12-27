@@ -13,10 +13,12 @@ class SheetMetalSmoke {
   static function near(actual:Float, expected:Float, label:String, tolerance:Float = 1e-9):Void {
     assertions++;
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > tolerance) throw label + ": expected " + expected + ", got " + actual;
+      || Math.abs(actual - expected) > tolerance) {
+      throw label + ": expected " + expected + ", got " + actual;
+    }
   }
 
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     assertions++;
     try {
       action();

@@ -29,7 +29,7 @@ class MachineProgramPlayer implements SessionMember {
   static inline final LIMIT_SHARE = 0.95;
 
   final session:SimSession;
-  final cellInput:Null<String->Null<EventValue>>;
+  final cellInput:Null<(String) -> Null<EventValue>>;
   final authored:SceneArtifactAxisProgram;
   final compiler:ProgramCompiler;
   final indices:Array<Int>;
@@ -47,12 +47,12 @@ class MachineProgramPlayer implements SessionMember {
       robot:AssemblyRobot,
       session:SimSession,
       virtualDevice:Bool = false,
-      ?cellInput:String->Null<EventValue>) {
+      ?cellInput:(String) -> Null<EventValue>) {
     this.authored = authored;
     this.robot = robot;
     this.session = session;
     this.cellInput = cellInput;
-    tolerance = authored.positionTolerance == null ? 1e-5 : authored.positionTolerance;
+    tolerance = authored.positionTolerance ?? 1e-5;
     // Two deterministic time-sync replies establish the board's host clock mapping.
     synchronizationDelay = virtualDevice ? 0.15 : 0.0;
     readyAt = session.simulationTime() + synchronizationDelay;
@@ -69,7 +69,9 @@ class MachineProgramPlayer implements SessionMember {
       indices.push(found[0]);
       var joint = robot.model.joints[found[0]], bound = joint.limits;
       if ([for (coupling in robot.model.couplings) if (coupling.follower
-        == joint.id) coupling].length > 0) throw "Machine programs must plan independent axes";
+        == joint.id) coupling].length > 0) {
+        throw "Machine programs must plan independent axes";
+      }
       velocities.push(bound.requireVelocity() * LIMIT_SHARE);
       accelerations.push(bound.requireAcceleration() * LIMIT_SHARE);
       jerks.push(bound.requireJerk() * LIMIT_SHARE);
@@ -125,12 +127,14 @@ class MachineProgramPlayer implements SessionMember {
       if (authored.loop) {
         started = false;
         motion = newMotion();
-      } else finished = true;
+      } else {
+        finished = true;
+      }
     }
   }
 
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
+  public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 
   public function beforeReset():Void {
     if (motion.running) motion.abort();

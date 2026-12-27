@@ -15,9 +15,11 @@ class ScrewdriverHousing extends MachineComponent {
   public function new(name:String, length:Float, radius:Float, powered:Bool = false, ?maxTorque:Float, ?maxSpeed:Float,
       ?strokeMm:Float, ?springRate:Float, ?purchaseNumber:String) {
     if (!Math.isFinite(length) || length <= 0
-      || !Math.isFinite(radius) || radius <= 0) throw "Screwdriver body needs finite positive dimensions";
-    var number = purchaseNumber == null
-      ? MachineComponent.customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
+      || !Math.isFinite(radius) || radius <= 0) {
+      throw "Screwdriver body needs finite positive dimensions";
+    }
+    var number = purchaseNumber
+      ?? MachineComponent.customDesignation(powered ? "SCREWDRIVER-DRIVE" : "SCREWDRIVER-SLIDE",
       {
         length: length,
         radius: radius,
@@ -25,21 +27,29 @@ class ScrewdriverHousing extends MachineComponent {
         maxSpeed: maxSpeed,
         stroke: strokeMm,
         springRate: springRate
-      }) : purchaseNumber;
+      });
     super(number, name, "aluminium 6061", true);
     var terms = [
       machinekit.component.Procurement.ProcurementCodec.choice("kind", powered ? "powered screwdriver" : "feed slide"),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length),
       machinekit.component.Procurement.ProcurementCodec.requirement("radius", "mm", null, null, radius)
     ];
-    if (maxTorque != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("maxTorque", "N m",
-      maxTorque));
-    if (maxSpeed != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("maxSpeed", "rad/s",
-      maxSpeed));
-    if (strokeMm != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("stroke", "mm", null,
-      null, strokeMm));
-    if (springRate != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("springRate",
-      "N/mm", springRate));
+    if (maxTorque != null) {
+      terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("maxTorque", "N m",
+        maxTorque));
+    }
+    if (maxSpeed != null) {
+      terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("maxSpeed", "rad/s",
+        maxSpeed));
+    }
+    if (strokeMm != null) {
+      terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("stroke", "mm", null,
+        null, strokeMm));
+    }
+    if (springRate != null) {
+      terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("springRate",
+        "N/mm", springRate));
+    }
     this.length = length;
     this.radius = radius;
     this.powered = powered;
@@ -47,13 +57,15 @@ class ScrewdriverHousing extends MachineComponent {
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
-    if (powered) addPort({
-      name: "power",
-      kind: ElectricalPower,
-      role: Consumer,
-      iface: ScrewdrivingInterfaces.tool(),
-      required: true
-    });
+    if (powered) {
+      addPort({
+        name: "power",
+        kind: ElectricalPower,
+        role: Consumer,
+        iface: ScrewdrivingInterfaces.tool(),
+        required: true
+      });
+    }
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewdrivingInterfaces.tool(), required: true});
     addPort({name: "bitControl", kind: Signal, role: Supply, iface: ScrewdrivingInterfaces.tool(), required: false});
     addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: ScrewdrivingInterfaces.vacuum(), required: true});

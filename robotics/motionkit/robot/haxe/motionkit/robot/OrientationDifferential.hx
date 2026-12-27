@@ -14,8 +14,12 @@ class OrientationDifferential {
       y:SplineSample,
       roll:SplineSample):OrientationMotion {
     if (centre == null || omega == null || alpha == null || omega.length != 3 || alpha.length != 3 || x == null
-      || y == null || roll == null) throw "Orientation derivatives require a centre, angular rates and spline states";
-    for (v in omega.concat(alpha)) if (!Math.isFinite(v)) throw "Angular rates must be finite";
+      || y == null || roll == null) {
+      throw "Orientation derivatives require a centre, angular rates and spline states";
+    }
+    for (v in omega.concat(alpha)) {
+      if (!Math.isFinite(v)) throw "Angular rates must be finite";
+    }
     var q = [centre.x, centre.y, centre.z, centre.w],
       w = [omega[0], omega[1], omega[2], 0.0],
       a = [
@@ -48,8 +52,12 @@ class OrientationDifferential {
   public static function cone(orientation:Quat,
       omega:ReadonlyArray<Float>, alpha:ReadonlyArray<Float>, axis:Array<Float>):OrientationMotion {
     if (orientation == null || omega == null || alpha == null || omega.length != 3 || alpha.length != 3
-      || axis == null || axis.length != 3) throw "Cone centre needs an orientation, angular rates and axis";
-    for (v in omega.concat(alpha).concat(axis)) if (!Math.isFinite(v)) throw "Cone centre data must be finite";
+      || axis == null || axis.length != 3) {
+      throw "Cone centre needs an orientation, angular rates and axis";
+    }
+    for (v in omega.concat(alpha).concat(axis)) {
+      if (!Math.isFinite(v)) throw "Cone centre data must be finite";
+    }
     var norm = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
     if (norm < 1e-12) throw "Cone centre axis must be nonzero";
     var wanted = [for (v in axis) new ScalarJet(v / norm)];
@@ -79,8 +87,10 @@ class OrientationDifferential {
     var value = [for (c in result) c.value], first = [for (c in result) c.first], second = [for (c in result) c.second];
     var conjugate = [-value[0], -value[1], -value[2], value[3]];
     var velocity = product(first, conjugate), acceleration = product(second, conjugate);
-    for (v in value.concat(first).concat(second)) if (!Math.isFinite(v))
-      throw "Orientation derivatives are unrepresentable";
+    for (v in value.concat(first).concat(second)) {
+      if (!Math.isFinite(v))
+        throw "Orientation derivatives are unrepresentable";
+    }
     return new OrientationMotion(new Quat(value[0], value[1], value[2], value[3]),
       [for (i in 0...3) 2 * velocity[i]],
       [for (i in 0...3) 2 * acceleration[i]]);
@@ -119,7 +129,9 @@ private class ScalarJet {
   }
   public static function of(s:SplineSample):ScalarJet {
     if (!Math.isFinite(s.value)
-      || !Math.isFinite(s.first) || !Math.isFinite(s.second)) throw "Spline states must be finite";
+      || !Math.isFinite(s.first) || !Math.isFinite(s.second)) {
+      throw "Spline states must be finite";
+    }
     return new ScalarJet(s.value, s.first, s.second);
   }
   public function add(b:ScalarJet):ScalarJet return new ScalarJet(value + b.value, first + b.first, second + b.second);

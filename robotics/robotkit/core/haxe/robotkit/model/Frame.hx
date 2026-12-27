@@ -11,7 +11,7 @@ class Frame {
   public var rotation:Array<Float> = [0.0, 0.0, 0.0, 1.0];
 
   public function new(name:String, link:Link, ?id:FrameId) {
-    this.id = id == null ? name : id;
+    this.id = id ?? name;
     this.name = name;
     this.link = link;
   }

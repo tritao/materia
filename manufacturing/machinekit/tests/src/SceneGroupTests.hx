@@ -105,7 +105,7 @@ class SceneGroupTests {
     };
     var sets = AssemblySets.derive(definition);
     var moving = sets.filter(s -> s.id == "moves:X")[0].members;
-    expect(moving.length == 2 && moving.indexOf("fixed") >= 0 && moving.indexOf("unit/nut") >= 0,
+    expect(moving.length == 2 && moving.contains("fixed") && moving.contains("unit/nut"),
       "moves-with follows fixed descendants only");
     expect(sets.filter(s -> s.id == "kind:Fasteners")[0].members.length == 3, "fasteners from BOM identity");
     expect(sets.filter(s -> s.id == "kind:Dowels")[0].members.join(",") == "unit/pin", "dowels from BOM identity");
@@ -120,13 +120,13 @@ class SceneGroupTests {
     categories.addComponent("ballNut", new machinekit.motion.BallNut());
     categories.addComponent("rotor", new machinekit.hobbing.HobSpindlePart());
     var byKind = categories.sets();
-    expect(byKind.filter(s -> s.id == "kind:Purchased")[0].members.indexOf("rotor") >= 0,
+    expect(byKind.filter(s -> s.id == "kind:Purchased")[0].members.contains("rotor"),
       "bundled physical subparts inherit their explicit purchase ownership");
-    expect(byKind.filter(s -> s.id == "kind:Fasteners").length == 0,
+    expect(!byKind.any(s -> s.id == "kind:Fasteners"),
       "ball nuts and nut brackets are motion parts, not fastening hardware");
     expect(byKind.filter(s -> s.id == "kind:Covers and wipers")[0].members.join(",") == "shield",
       "covers from recipe metadata");
-    expect(byKind.filter(s -> s.id == "kind:Made")[0].members.indexOf("shield") >= 0, "made from procurement intent");
+    expect(byKind.filter(s -> s.id == "kind:Made")[0].members.contains("shield"), "made from procurement intent");
     expect(byKind.filter(s -> s.id == "kind:Castings and inserts")[0].members.join(",") == "insert",
       "castings and inserts from recipe metadata");
     expect(byKind.filter(s -> s.id == "kind:Electrical")[0].members.join(",") == "motor",

@@ -5,8 +5,8 @@ import materia.project.FileAccess;
 
 private class BomExample {
   public final name:String;
-  public final create:Void->MachineAssembly;
-  public function new(name:String, create:Void->MachineAssembly) {
+  public final create:() -> MachineAssembly;
+  public function new(name:String, create:() -> MachineAssembly) {
     this.name = name;
     this.create = create;
   }
@@ -76,12 +76,16 @@ class BomExport {
     return [for (example in allBlueprintExamples()) example.name];
 
   public static function blueprintAssemblyPath(name:String):Null<String> {
-    for (example in blueprintExamples()) if (example.name == name) return example.assemblyPath;
+    for (example in blueprintExamples()) {
+      if (example.name == name) return example.assemblyPath;
+    }
     return null;
   }
 
   public static function build(name:String):MachineAssembly {
-    for (example in examples()) if (example.name == name) return example.create();
+    for (example in examples()) {
+      if (example.name == name) return example.create();
+    }
     throw 'Unknown example machine "$name"';
   }
 

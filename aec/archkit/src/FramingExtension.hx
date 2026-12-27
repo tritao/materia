@@ -63,7 +63,7 @@ class FramingDefaults {
   static inline final EAVE_BEARING_CLEARANCE = 25.0;
 
   public static function isLatticePattern(name:String, ?framing:FramingExtension):Bool
-    return framing != null ? framing.isLatticePattern(name) : LATTICE_PATTERNS.contains(name);
+    return framing?.isLatticePattern(name) ?? LATTICE_PATTERNS.contains(name);
 
   public static function floorProfile(name:String, ?framing:FramingExtension):Null<FloorProfileSpec> {
     if (framing != null) return framing.floorProfile(name);
@@ -75,11 +75,11 @@ class FramingDefaults {
   }
 
   public static function floorBaseMinDepth(?framing:FramingExtension):Float
-    return framing != null ? framing.floorBaseMinDepth() : FLOOR_BASE_MIN_DEPTH;
+    return framing?.floorBaseMinDepth() ?? FLOOR_BASE_MIN_DEPTH;
 
   public static function floorAnchorClearance(?framing:FramingExtension):Float
-    return framing != null ? framing.floorAnchorClearance() : FLOOR_ANCHOR_CLEARANCE;
+    return framing?.floorAnchorClearance() ?? FLOOR_ANCHOR_CLEARANCE;
 
   public static function eaveBearingClearance(?framing:FramingExtension):Float
-    return framing != null ? framing.eaveBearingClearance() : EAVE_BEARING_CLEARANCE;
+    return framing?.eaveBearingClearance() ?? EAVE_BEARING_CLEARANCE;
 }

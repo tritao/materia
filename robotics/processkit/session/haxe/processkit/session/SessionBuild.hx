@@ -41,7 +41,7 @@ class SessionBuild {
   /** Run the welders and nutrunners as virtual devices. */
   public final virtualWelder:Bool;
   public final virtualNutrunner:Bool;
-  public final welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>;
+  public final welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>;
   /** The cell's wired signals, when it has any. */
   public final signals:Null<CellSignals>;
   /** The assembly robot programs without a controller run on, once the controllers are built. */
@@ -75,7 +75,7 @@ class SessionBuild {
       signals:Null<CellSignals>,
       virtualWelder:Bool,
       virtualNutrunner:Bool,
-      welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>) {
+      welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>) {
     this.context = context;
     this.world = world;
     this.simulation = simulation;
@@ -108,14 +108,20 @@ class SessionBuild {
 
   /** Claims that `kind` runs on `owner` (a robot id, or `SessionClaims.CELL`); throws the conflict with an earlier claim. */
   public function claim(owner:String, kind:SessionClaimKind):Void {
-    for (held in claims) if (held.owner == owner
-      && SessionClaims.conflicts(owner, held.kind, kind)) throw new SessionClaimConflict(owner, held.kind, kind);
+    for (held in claims) {
+      if (held.owner == owner
+        && SessionClaims.conflicts(owner, held.kind, kind)) {
+        throw new SessionClaimConflict(owner, held.kind, kind);
+      }
+    }
     claims.push({owner: owner, kind: kind});
   }
 
   /** Whether `kind` was claimed on `owner`. */
   public function claimed(owner:String, kind:SessionClaimKind):Bool {
-    for (held in claims) if (held.owner == owner && held.kind == kind) return true;
+    for (held in claims) {
+      if (held.owner == owner && held.kind == kind) return true;
+    }
     return false;
   }
 
@@ -148,7 +154,7 @@ class SessionBuild {
 
   /** Records an assembly robot (controller-owned or independent mounted tool runtime). */
   public function addAssemblyRobot(robot:AssemblyRobot):Void {
-    if (allAssemblyRobots.indexOf(robot) < 0) allAssemblyRobots.push(robot);
+    if (!allAssemblyRobots.contains(robot)) allAssemblyRobots.push(robot);
   }
 
   /** Every built assembly robot in simulation order, including independent mounted tool runtimes. */

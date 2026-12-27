@@ -21,7 +21,9 @@ function facetSignature(facet:BlueprintFacet):String {
 function featureById(blueprint:Blueprint, id:String):Null<BlueprintFeature> {
   return switch blueprint.body {
     case FeatureGraph(features):
-      for (f in features) if (f.id == id) return f;
+      for (f in features) {
+        if (f.id == id) return f;
+      }
       null;
     default: null;
   };

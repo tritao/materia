@@ -28,7 +28,7 @@ class FoamLeadRoute {
       throw "Foam leads need stock and a horizontal wire frame";
     }
     var block = new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
-    var offsets = setup.wireSet == null ? [p(0, 0, 0)] : setup.wireSet.offsets;
+    var offsets = setup.wireSet?.offsets ?? [p(0, 0, 0)];
     var safeBase = stock.safeZ;
     for (offset in offsets) safeBase = Math.max(safeBase, stock.safeZ - frame.vector(offset).z);
     var h = p(frame.direction.y, -frame.direction.x, 0);

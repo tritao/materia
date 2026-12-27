@@ -4,12 +4,12 @@ import cadkit.parametric.ParameterKind;
 import cadkit.sketch.ConstrainedSketch;
 
 /**
-	Two-corner rectangle: click two corners, or press at one and release at the other. A corner that snaps to a point
-	uses it. It draws four lines with the sides held horizontal and vertical, and leaves the size to dimensions. Escape
-	drops a rectangle in progress; with none, back to select.
-*/
+  Two-corner rectangle: click two corners, or press at one and release at the other. A corner that snaps to a point
+  uses it. It draws four lines with the sides held horizontal and vertical, and leaves the size to dimensions. Escape
+  drops a rectangle in progress; with none, back to select.
+ */
 class RectangleTool implements SketchHudTool {
-  private static inline var DRAG_PIXELS:Float = 3.0;
+  private static inline final DRAG_PIXELS:Float = 3.0;
 
   private var corner:Null<SketchSnap> = null;
   private var pressedAtCorner:Bool = false;
@@ -44,8 +44,9 @@ class RectangleTool implements SketchHudTool {
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {
     current = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     if (pressedAtCorner && Math.sqrt((event.x - pressX) * (event.x - pressX) + (event.y - pressY) * (event.y - pressY))
-      >= DRAG_PIXELS * event.pixel)
+      >= DRAG_PIXELS * event.pixel) {
       moved = true;
+    }
   }
 
   /** The far corner for a cursor snap, with locked width and height applied (the cursor still picks the side). */

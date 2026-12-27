@@ -56,11 +56,15 @@ class CncRobotInterfaceBridge {
 
   static function bind(robot:AssemblyRobot,
       job:CncJob,
-      cellInput:Null<String->Null<EventValue>>):CncRobotInterfaceBridge {
+      cellInput:Null<(String) -> Null<EventValue>>):CncRobotInterfaceBridge {
     if (job.controllerId == null
-      || cellInput == null) throw "A robot-tended CNC job needs controller ownership and cell signals";
+      || cellInput == null) {
+      throw "A robot-tended CNC job needs controller ownership and cell signals";
+    }
     function hasSensor(id:String):Bool {
-      for (candidate in robot.blueprint.sensors) if (candidate.id == id) return true;
+      for (candidate in robot.blueprint.sensors) {
+        if (candidate.id == id) return true;
+      }
       return false;
     }
     function sensor(role:RobotInterfaceRole):robotkit.model.Sensor {
@@ -78,7 +82,9 @@ class CncRobotInterfaceBridge {
     var door = CncProgramCompilerSupport.pneumaticDriveFor(robot, observed(DoorOpen));
     var vise = CncProgramCompilerSupport.pneumaticDriveFor(robot, observed(ViseClamped));
     if (observed(DoorClosed) != observed(DoorOpen)
-      || observed(ViseOpen) != observed(ViseClamped)) throw "Each drive's two switches must observe its one joint";
+      || observed(ViseOpen) != observed(ViseClamped)) {
+      throw "Each drive's two switches must observe its one joint";
+    }
     var doorB = door.channelB, viseB = vise.channelB;
     if (doorB == null || viseB == null) throw "The door and vise need double-solenoid cylinder outputs";
     return new CncRobotInterfaceBridge(RobotInterfaceChannels.alarmCodeChannel(job.channelScope),
@@ -96,19 +102,21 @@ class CncRobotInterfaceBridge {
   }
 
   function update(robot:AssemblyRobot,
-      cellInput:Null<String->Null<EventValue>>,
+      cellInput:Null<(String) -> Null<EventValue>>,
       fixedTimestep:Float,
       simulationTime:Float,
       spindleStopped:Bool,
       axesAtLoad:Bool,
       passFinished:Bool,
       motionRunning:Bool,
-      holdMotion:Void->Void):Void {
+      holdMotion:() -> Void):Void {
     var state = robot.robot.snapshot();
     // A safety stop clears native outputs independently of this cabinet's
     // cached logic image. Republish the current image once reset is ready.
     if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY
-      && lastSafety != state.safety) lastOutputs = null;
+      && lastSafety != state.safety) {
+      lastOutputs = null;
+    }
     lastSafety = state.safety;
     var sensors = state.sensors;
     function readSensor(id:String):Bool {
@@ -155,7 +163,7 @@ class CncRobotInterfaceBridge {
       writeDigital(robot.runtime, RobotInterfaceChannels.CYCLE_COMPLETE, outputs.cycleComplete);
       writeDigital(robot.runtime, RobotInterfaceChannels.ALARM, outputs.alarm != RobotInterfaceAlarm.None);
       var alarmCode:Int = outputs.alarm;
-      var previousAlarmCode:Int = lastOutputs == null ? -1 : lastOutputs.alarm;
+      var previousAlarmCode:Int = lastOutputs?.alarm ?? -1;
       for (index in 0...INTERFACE_ALARM_CODE_BITS.length) {
         var mask = 1 << index;
         if (previousAlarmCode < 0 || (previousAlarmCode & mask) != (alarmCode & mask))
@@ -196,7 +204,7 @@ class CncRobotInterfaceBridge {
     if (!unchanged) runtime.writeDigitalOutput(channel, value);
   }
 
-  static function cellDigital(cellInput:Null<String->Null<EventValue>>, channel:String):Bool {
+  static function cellDigital(cellInput:Null<(String) -> Null<EventValue>>, channel:String):Bool {
     if (cellInput == null) return false;
     return switch cellInput(channel) {
       case Digital(value):
@@ -213,7 +221,9 @@ class CncRobotInterfaceBridge {
       for (index in 0...sensors.length) {
         var frame = sensors.get(index);
         if (frame.sensorId == id && frame.values.length > 0
-          && Int64.compare(frame.sequence, Int64.ofInt(0)) > 0) return frame.values.get(0) == (expected ? 1.0 : 0.0);
+          && Int64.compare(frame.sequence, Int64.ofInt(0)) > 0) {
+          return frame.values.get(0) == (expected ? 1.0 : 0.0);
+        }
       }
       return false;
     }

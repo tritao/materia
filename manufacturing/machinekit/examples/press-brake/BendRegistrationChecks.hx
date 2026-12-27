@@ -23,7 +23,7 @@ class BendRegistrationChecks {
     if (!Math.isFinite(actual) || Math.abs(actual - expected) > 1e-8) throw label + ": " + actual + " != " + expected;
   }
 
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     try {
       action();
     } catch (failure:SheetDiagnosis) {
@@ -119,9 +119,14 @@ class BendRegistrationChecks {
       new cadkit.sheetmetal.process.AirBending());
     var wall = hat.sheet.wall(3), plane = setup.stroke()[0].wall(3).plane;
     var rear = Math.NEGATIVE_INFINITY;
-    for (loop in wall.outline.loops()) for (curve in loop) for (point in curve.extrema())
-      for (z in [0.0, -hat.sheet.thickness()])
-      rear = Math.max(rear, plane.toWorld(new cadkit.modeling.Vector(point.x, point.y, z)).y);
+    for (loop in wall.outline.loops()) {
+      for (curve in loop) {
+        for (point in curve.extrema()) {
+          for (z in [0.0, -hat.sheet.thickness()])
+            rear = Math.max(rear, plane.toWorld(new cadkit.modeling.Vector(point.x, point.y, z)).y);
+        }
+      }
+    }
     for (point in setup.registration.contacts()) near(point.y, rear, "Formed lip registers its rear exposed face");
     var query = new machinekit.pressbrake.planning.PressStrokeCollision(installed,
       new machinekit.pressbrake.planning.CoalPrismQuery());
@@ -143,11 +148,13 @@ class BendRegistrationChecks {
     var route = PressGaugeRoute.registration(0, 0, step, record.gaugeClearanceRmm);
     var x = 0.0, r = 0.0, samples:Array<Map<String, Float>> = [];
     for (point in route) {
-      for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) samples.push([
-        "X" => x + (point.x - x) * fraction,
-        "R" => r + (point.r - r) * fraction,
-        "depth" => setup.ramTravel
-      ]);
+      for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+        samples.push([
+          "X" => x + (point.x - x) * fraction,
+          "R" => r + (point.r - r) * fraction,
+          "depth" => setup.ramTravel
+        ]);
+      }
       x = point.x;
       r = point.r;
     }

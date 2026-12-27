@@ -27,7 +27,11 @@ class ConfigurationConstraint {
   public function accepts(q:Array<Float>):Bool {
     for (candidate in candidates(backend.forward(q), q)) {
       var same = candidate.length == q.length;
-      if (same) for (joint in 0...q.length) if (Math.abs(candidate[joint] - q[joint]) > 1e-6) same = false;
+      if (same) {
+        for (joint in 0...q.length) {
+          if (Math.abs(candidate[joint] - q[joint]) > 1e-6) same = false;
+        }
+      }
       if (same) return true;
     }
     return false;

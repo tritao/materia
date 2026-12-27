@@ -19,25 +19,24 @@ typedef BoltRecess = {diameter:Float, depth:Float}
 /** Uniform drawn adjustment slots, centred on each listed hole; axis is in the face frame. */
 typedef BoltSlot = {width:Float, halfTravel:Float, axis:String}
 
-
 enum BoltedRole {
   /**
-	 * This side is clamped: the fastener passes through a clearance hole of `clearance` mm. `grip` is the material from the
-	 * bearing seat (the back face, or the recess floor) to the mating plane. `size` is the fastener the hole was made for
-	 * (a catalogue rail names its screw), or null when any fastener that fits is acceptable.
-	 */
+   * This side is clamped: the fastener passes through a clearance hole of `clearance` mm. `grip` is the material from the
+   * bearing seat (the back face, or the recess floor) to the mating plane. `size` is the fastener the hole was made for
+   * (a catalogue rail names its screw), or null when any fastener that fits is acceptable.
+   */
   Clamped(size:Null<String>, clearance:Float, grip:Float, recess:Null<BoltRecess>);
   /**
-	 * This side holds the thread. `size` is the thread already cut (null: the host is drilled and tapped to suit the joint).
-	 * `depth` is the deepest thread the material takes (the thread already cut, or the most a seat can be tapped) and
-	 * `thickness` the material behind the mating plane; `through` means the thread leaves the far face (the screw tip may
-	 * stand flush with it) rather than ending blind.
-	 */
+   * This side holds the thread. `size` is the thread already cut (null: the host is drilled and tapped to suit the joint).
+   * `depth` is the deepest thread the material takes (the thread already cut, or the most a seat can be tapped) and
+   * `thickness` the material behind the mating plane; `through` means the thread leaves the far face (the screw tip may
+   * stand flush with it) rather than ending blind.
+   */
   Receiving(size:Null<String>, depth:Float, thickness:Float, through:Bool, material:ThreadMaterial);
   /**
-	 * This side is a plate with clearance holes of `clearance` mm, `thickness` thick, listing its holes: the fastener passes
-	 * through it and a nut with a washer clamps it on the far side (the screw is a bolt). `size` as for `Clamped`.
-	 */
+   * This side is a plate with clearance holes of `clearance` mm, `thickness` thick, listing its holes: the fastener passes
+   * through it and a nut with a washer clamps it on the far side (the screw is a bolt). `size` as for `Clamped`.
+   */
   Through(size:Null<String>, clearance:Float, thickness:Float);
 }
 
@@ -61,27 +60,27 @@ class BoltedFace {
   /** The material behind the plane at (x, y) of a face drilled to suit, where a bore or pocket makes it thinner than `thickness`. */
   public final thicknessAt:Null<(Float, Float) -> Float>;
   /**
-	 * Whether the part's own geometry already draws this face's holes (a catalogue rail with its counterbores, a datasheet
-	 * flange). A clamped face that does not (`drawn` false) has its clearance holes, and its counterbore where it declares a
-	 * recess, cut by the derivation; a receiving face drilled to suit is always cut.
-	 */
+   * Whether the part's own geometry already draws this face's holes (a catalogue rail with its counterbores, a datasheet
+   * flange). A clamped face that does not (`drawn` false) has its clearance holes, and its counterbore where it declares a
+   * recess, cut by the derivation; a receiving face drilled to suit is always cut.
+   */
   public final drawn:Bool;
   /** Whether a clamped face wants a plain washer under the head (a soft or thin bearing surface); a nut always has one. */
   public final washer:Bool;
   /**
-	 * Names a set of faces of one part that are alternatives (a nut flange bolts on by either of its faces): the part is
-	 * fastened if one of them meets a receiving face, and only when none does is it unmatched.
-	 */
+   * Names a set of faces of one part that are alternatives (a nut flange bolts on by either of its faces): the part is
+   * fastened if one of them meets a receiving face, and only when none does is it unmatched.
+   */
   public final alternative:Null<String>;
   /**
-	 * A tapped face whose thread depth is the maker's own, rated on its drawing (a catalogue actuator's flange): the least engagement is
-	 * one diameter, the steel rule, whatever the material, and the derivation reports a warning where the material's rule asks for more.
-	 */
+   * A tapped face whose thread depth is the maker's own, rated on its drawing (a catalogue actuator's flange): the least engagement is
+   * one diameter, the steel rule, whatever the material, and the derivation reports a warning where the material's rule asks for more.
+   */
   public final rated:Bool;
   /**
-	 * A clamped face whose counterbore is shallower than an ISO 4762 head (a maker's Ø15 x 5.75 spot face for an M8): the screw is the low-head cap screw (DIN 7984,
-	 * `SocketHeadCapScrew.lowHead`), which the derivation uses in place of the ISO 4762 one.
-	 */
+   * A clamped face whose counterbore is shallower than an ISO 4762 head (a maker's Ø15 x 5.75 spot face for an M8): the screw is the low-head cap screw (DIN 7984,
+   * `SocketHeadCapScrew.lowHead`), which the derivation uses in place of the ISO 4762 one.
+   */
   public final lowHead:Bool;
   public final slot:Null<BoltSlot>;
 
@@ -109,9 +108,13 @@ class BoltedFace {
           throw 'Clamped face "$id" needs its holes, or a footprint to be drilled to suit';
         if (holes != null && holes.length == 0) throw 'Clamped face "$id" lists no holes';
         if (!(clearance > 0) || !(grip > 0)
-          || !Math.isFinite(clearance + grip)) throw 'Clamped face "$id" needs a positive clearance hole and grip';
+          || !Math.isFinite(clearance + grip)) {
+          throw 'Clamped face "$id" needs a positive clearance hole and grip';
+        }
         if (recess != null
-          && (!(recess.diameter > clearance) || !(recess.depth > 0))) throw 'Clamped face "$id" has an invalid recess';
+          && (!(recess.diameter > clearance) || !(recess.depth > 0))) {
+          throw 'Clamped face "$id" has an invalid recess';
+        }
       case Through(_, clearance, thickness):
         if (holes == null || holes.length == 0) throw 'Through face "$id" needs its holes';
         if (!(clearance > 0) || !(thickness > 0) || !Math.isFinite(clearance + thickness))
@@ -120,20 +123,28 @@ class BoltedFace {
         if (!(depth > 0) || !(thickness >= depth) || !Math.isFinite(depth + thickness))
           throw 'Receiving face "$id" needs a positive thread depth within its thickness';
         if (holes == null
-          && (!(width > 0) || !(height > 0))) throw 'Receiving face "$id" drilled to suit needs a footprint';
+          && (!(width > 0) || !(height > 0))) {
+          throw 'Receiving face "$id" drilled to suit needs a footprint';
+        }
         if (holes != null && holes.length == 0) throw 'Receiving face "$id" lists no holes';
         if (holes != null && size == null) throw 'Receiving face "$id" with tapped holes needs their thread size';
     }
-    if (holes != null) for (hole in holes) if (!Math.isFinite(hole.x)
-      || !Math.isFinite(hole.y)) throw 'Face "$id" has a non-finite hole';
+    if (holes != null) {
+      for (hole in holes) {
+        if (!Math.isFinite(hole.x)
+          || !Math.isFinite(hole.y)) {
+          throw 'Face "$id" has a non-finite hole';
+        }
+      }
+    }
   }
 
   /**
-	 * A clamped face whose holes are not listed: the part is drilled to suit whatever it is bolted to. It lies over a footprint
-	 * (`width` by `height`, centred on the origin) and meets every receiving face with tapped holes inside it, a carriage
-	 * seat that takes several rail blocks; each pairing takes the receiving face's hole pattern (see `paired`). Its holes are
-	 * never drawn: the derivation cuts them, with the recess where there is one.
-	 */
+   * A clamped face whose holes are not listed: the part is drilled to suit whatever it is bolted to. It lies over a footprint
+   * (`width` by `height`, centred on the origin) and meets every receiving face with tapped holes inside it, a carriage
+   * seat that takes several rail blocks; each pairing takes the receiving face's hole pattern (see `paired`). Its holes are
+   * never drawn: the derivation cuts them, with the recess where there is one.
+   */
   public static function clampedToSuit(id:String, frame:AssemblyFrame, width:Float, height:Float, clearance:Float,
       grip:Float, ?size:String,
       ?recess:BoltRecess, washer:Bool = false):BoltedFace return new BoltedFace(id, frame,
@@ -157,7 +168,9 @@ class BoltedFace {
   /** Drawn slots retain the edge requirement over their entire adjustment interval. */
   public function withSlots(slotWidth:Float, halfTravel:Float, axis:String):BoltedFace {
     if (!drawn || !(slotWidth > 0) || !(halfTravel > 0) || !Math.isFinite(slotWidth + halfTravel)
-      || (axis != "x" && axis != "y")) throw "Invalid drawn bolted-face slots";
+      || (axis != "x" && axis != "y")) {
+      throw "Invalid drawn bolted-face slots";
+    }
     return new BoltedFace(id, frame, role, holes, width, height, thicknessAt, drawn, washer, alternative,
       rated, lowHead, {width: slotWidth, halfTravel: halfTravel, axis: axis});
   }
@@ -196,9 +209,9 @@ class BoltedFace {
   };
 
   /**
-	 * A face frame at `origin` with +Z along `into` (into the part's material) and +X along `across`; Y follows as Z cross X.
-	 * `into` and `across` must be perpendicular.
-	 */
+   * A face frame at `origin` with +Z along `into` (into the part's material) and +X along `across`; Y follows as Z cross X.
+   * `into` and `across` must be perpendicular.
+   */
   public static function frameOf(origin:{x:Float, y:Float, z:Float}, into:{x:Float, y:Float, z:Float},
       across:{x:Float, y:Float, z:Float}):AssemblyFrame {
     var z = unit(into), x = unit(across);
@@ -254,9 +267,9 @@ class PinnedFace {
   public final fit:String;
 
   /** Diameters of engagement each part gives a dowel, at least. */
-  public static inline var ENGAGEMENT_DIAMETERS:Float = 1.0;
+  public static inline final ENGAGEMENT_DIAMETERS:Float = 1.0;
   /** Air relief left at the bottom of a blind dowel hole, mm. */
-  public static inline var RELIEF:Float = 1.0;
+  public static inline final RELIEF:Float = 1.0;
 
   public function new(id:String, frame:AssemblyFrame, holes:Array<PinHole>, diameter:Float, depth:Float,
       through:Bool = false,
@@ -264,9 +277,15 @@ class PinnedFace {
     if (id == null || id.trim() == "") throw "A pinned face needs an id";
     if (holes == null || holes.length == 0) throw 'Pinned face "$id" lists no holes';
     if (!(diameter > 0) || !(depth > 0)
-      || !Math.isFinite(diameter + depth)) throw 'Pinned face "$id" needs a positive diameter and depth';
-    for (hole in holes) if (!Math.isFinite(hole.x)
-      || !Math.isFinite(hole.y)) throw 'Pinned face "$id" has a non-finite hole';
+      || !Math.isFinite(diameter + depth)) {
+      throw 'Pinned face "$id" needs a positive diameter and depth';
+    }
+    for (hole in holes) {
+      if (!Math.isFinite(hole.x)
+        || !Math.isFinite(hole.y)) {
+        throw 'Pinned face "$id" has a non-finite hole';
+      }
+    }
     this.id = id;
     this.frame = frame;
     this.holes = holes;

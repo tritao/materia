@@ -5,11 +5,11 @@ import std.bytes.BytesBuffer;
 import std.encoding.Base64;
 /** One WebSocket message: text (opcode 1), binary (2), close (8), ping (9) or pong (10); fragments are already joined. */
 class WebSocketMessage {
-  public static inline var TEXT:Int = 1;
-  public static inline var BINARY:Int = 2;
-  public static inline var CLOSE:Int = 8;
-  public static inline var PING:Int = 9;
-  public static inline var PONG:Int = 10;
+  public static inline final TEXT:Int = 1;
+  public static inline final BINARY:Int = 2;
+  public static inline final CLOSE:Int = 8;
+  public static inline final PING:Int = 9;
+  public static inline final PONG:Int = 10;
 
   public final opcode:Int;
   public final payload:Bytes;
@@ -27,9 +27,9 @@ class WebSocketMessage {
  * written (masked, as a client must, or not, as a server does) and a reader that joins fragments and unmasks.
  */
 class WebSocketFrames {
-  static inline var GUID:String = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+  static inline final GUID:String = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
   /** Largest message accepted, bytes. */
-  public static inline var MAX_MESSAGE:Int = 16 * 1024 * 1024;
+  public static inline final MAX_MESSAGE:Int = 16 * 1024 * 1024;
 
   /** A fresh `Sec-WebSocket-Key`: sixteen random bytes in base64. */
   public static function newKey():String {
@@ -61,7 +61,9 @@ class WebSocketFrames {
       if (mask.length != 4) throw "A WebSocket mask is four bytes";
       out.add(mask);
       for (index in 0...payload.length) out.addByte(payload.get(index) ^ mask.get(index & 3));
-    } else out.add(payload);
+    } else {
+      out.add(payload);
+    }
     return out.getBytes();
   }
 
@@ -106,7 +108,9 @@ class WebSocketReader {
         at = 4;
       } else if (length == 127) {
         if (buffer.length < 10) return null;
-        for (index in 2...6) if (buffer.get(index) != 0) throw "WebSocket frame is too large";
+        for (index in 2...6) {
+          if (buffer.get(index) != 0) throw "WebSocket frame is too large";
+        }
         if ((buffer.get(6) & 0x80) != 0) throw "WebSocket frame is too large";
         length = (buffer.get(6) << 24) | (buffer.get(7) << 16) | (buffer.get(8) << 8) | buffer.get(9);
         at = 10;
@@ -116,8 +120,10 @@ class WebSocketReader {
       if (masked) at += 4;
       if (buffer.length < at + length) return null;
       var payload = Bytes.alloc(length);
-      for (index in 0...length) payload.set(index,
-        masked ? buffer.get(at + index) ^ buffer.get(maskAt + (index & 3)) : buffer.get(at + index));
+      for (index in 0...length) {
+        payload.set(index,
+          masked ? buffer.get(at + index) ^ buffer.get(maskAt + (index & 3)) : buffer.get(at + index));
+      }
       var rest = Bytes.alloc(buffer.length - at - length);
       rest.blit(0, buffer, at + length, rest.length);
       buffer = rest;

@@ -1,9 +1,9 @@
 package cadkit.sketch.edit;
 
 /**
-	The default sketch keys, as data so a keymap editor, the command palette and the
-	tests all read the same table. Tools are given a key first (a line in progress uses A and L), then these.
-*/
+  The default sketch keys, as data so a keymap editor, the command palette and the
+  tests all read the same table. Tools are given a key first (a line in progress uses A and L), then these.
+ */
 class SketchKeymap {
   /** Key, then what it does. */
   public static function bindings():Array<Array<String>> {
@@ -42,9 +42,10 @@ class SketchKeymap {
   /** The action for a key name, or null. */
   public static function actionFor(key:String):Null<String> {
     var lower = key.codePointCount() == 1 ? key.toLowerCase() : key;
-    for (binding in bindings())
+    for (binding in bindings()) {
       if (binding[0] == lower)
         return binding[1];
+    }
     return null;
   }
 

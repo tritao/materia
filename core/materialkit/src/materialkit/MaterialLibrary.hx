@@ -561,7 +561,9 @@ class MaterialLibrary {
   }
 
   public static function get(id:String):Null<MaterialDef> {
-    for (item in all()) if (item.id == id) return item;
+    for (item in all()) {
+      if (item.id == id) return item;
+    }
     return null;
   }
 
@@ -573,14 +575,18 @@ class MaterialLibrary {
 
   /** A project's own material, or else a built-in one. */
   public static function resolve(id:String, custom:Null<Array<MaterialDef>>):MaterialDef {
-    if (custom != null) for (item in custom) if (item.id == id) return item;
+    if (custom != null) {
+      for (item in custom) {
+        if (item.id == id) return item;
+      }
+    }
     return require(id);
   }
 
   /** Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials. */
   public static function frictionOf(item:MaterialDef):Float {
     var value = item.physical.friction;
-    return value != null ? value : 0.5;
+    return value ?? 0.5;
   }
 
   /** Whether the material is declared electrically insulating; unspecified materials count as conducting. */
@@ -588,7 +594,9 @@ class MaterialLibrary {
 
   public static function specs():Array<String> {
     var result:Array<String> = [];
-    for (item in all()) if (result.indexOf(item.physical.spec) < 0) result.push(item.physical.spec);
+    for (item in all()) {
+      if (!result.contains(item.physical.spec)) result.push(item.physical.spec);
+    }
     return result;
   }
 
@@ -602,14 +610,24 @@ class MaterialLibrary {
         || !Math.isFinite(item.physical.density) || item.physical.density <= 0 || item.physical.spec == null
         || item.physical.spec.trim() == "" || !Math.isFinite(item.visual.metallic)
         || item.visual.metallic < 0 || item.visual.metallic > 1 || !Math.isFinite(item.visual.roughness)
-        || item.visual.roughness < 0 || item.visual.roughness > 1) throw "Invalid custom material";
-      for (channel in item.visual.baseColor) if (!Math.isFinite(channel)
-        || channel < 0 || channel > 1) throw "Invalid custom material color";
+        || item.visual.roughness < 0 || item.visual.roughness > 1) {
+        throw "Invalid custom material";
+      }
+      for (channel in item.visual.baseColor) {
+        if (!Math.isFinite(channel)
+          || channel < 0 || channel > 1) {
+          throw "Invalid custom material color";
+        }
+      }
       var emissive = item.visual.emissive;
       if (emissive != null) {
         if (emissive.length != 3) throw "Invalid custom material emissive color";
-        for (channel in emissive) if (!Math.isFinite(channel)
-          || channel < 0 || channel > 1) throw "Invalid custom material emissive color";
+        for (channel in emissive) {
+          if (!Math.isFinite(channel)
+            || channel < 0 || channel > 1) {
+            throw "Invalid custom material emissive color";
+          }
+        }
       }
       var alpha = item.visual.alpha;
       if (alpha != null && (!Math.isFinite(alpha) || alpha < 0 || alpha > 1)) throw "Invalid custom material alpha";
@@ -638,9 +656,10 @@ class MaterialLibrary {
     var sheet = item.sheet;
     if (sheet == null) return;
     if (!Math.isFinite(sheet.defaultRadiusRatio) || !Math.isFinite(sheet.minRadiusRatio)
-      || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio)
+      || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio) {
       throw new materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-material-radius",
         "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
+    }
     if (sheet.kFactorTable == null)
       throw new materialkit.sheetmetal.SheetDiagnosis("sheet.invalid-k-table", "A sheet needs a K-factor table");
     new materialkit.sheetmetal.KFactorTable([for (row in sheet.kFactorTable) row.ratio],
@@ -649,7 +668,9 @@ class MaterialLibrary {
 
   public static function fromSpec(spec:Null<String>):String {
     if (spec == null) return "painted";
-    for (item in all()) if (item.physical.spec == spec) return item.id;
+    for (item in all()) {
+      if (item.physical.spec == spec) return item.id;
+    }
     throw 'Unknown material specification "$spec"';
   }
 }

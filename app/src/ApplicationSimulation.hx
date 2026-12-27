@@ -93,8 +93,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
    * contacts. Keep their solver workspace explicit and bounded.
    */
   static inline final WIRE_SOLVER_WORKSPACE_BYTES = 256 * 1024 * 1024;
-  public static inline var DETERMINISTIC:Int = 0;
-  public static inline var MUJOCO:Int = 1;
+  public static inline final DETERMINISTIC:Int = 0;
+  public static inline final MUJOCO:Int = 1;
   static inline final SIGNALS_ID = "signals";
   static inline final TOOL_RUNTIMES_ID = "tool-runtimes";
   public final world:RobotWorld;
@@ -102,10 +102,10 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   public var virtualWelder:Bool = false;
   public var virtualNutrunner:Bool = false;
   var virtualDevicePrepared:Bool = false;
-  public var welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>
+  public var welderSupplyFactory:Null<(processkit.simulation.SimulatedWelder) -> processkit.simulation.SimulationWelderSupply>
     = null;
   /** The host provides a live GPU renderer; each simulation epoch owns its scene executor. */
-  public var laserRendererFactory:Null<Void->nativekit.scene.SceneRenderer> = null;
+  public var laserRendererFactory:Null<() -> nativekit.scene.SceneRenderer> = null;
   public private(set) var appliedRevision:Int = 0;
   public private(set) var appliedDocumentRevision:Int = -1;
   public private(set) var appliedEnvironmentRevision:Int = -1;
@@ -152,7 +152,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   var playbackActive = false;
   var retirementFrame:Null<ApplicationPresentationSnapshot>;
   var playbackStop = false;
-  var playbackCommands:Array<Void->Void> = [];
+  var playbackCommands:Array<() -> Void> = [];
   var playbackFailure:Null<String>;
   var playbackFrame:Null<ApplicationPresentationSnapshot>;
   var presentedPlaybackRevision = -1;
@@ -162,14 +162,14 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   /** Wall-clock stamp of the previous pump, or negative when pacing restarts. */
   var pumpStamp:Float = -1.0;
   /** Most ticks one pump runs; a slower owner loses simulation time instead of bursting. */
-  static inline var MAX_TICKS_PER_PUMP:Int = 5;
+  static inline final MAX_TICKS_PER_PUMP:Int = 5;
   var presentAssemblyPhysics:Bool = false;
   var presentationEpoch:Int = 0;
   final participants:Array<SessionParticipant> = [];
   var participantRevision:Int = 0;
   var appliedParticipantRevision:Int = -1;
 
-  public function new(world:RobotWorld, ?backend:Int = DETERMINISTIC) {
+  public function new(world:RobotWorld, backend:Int = DETERMINISTIC) {
     this.world = world;
     this.backend = DETERMINISTIC;
     setBackend(backend);
@@ -210,8 +210,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
       || session.cncJob != null || session.sheets.length > 0 || session.robotMotions.length > 0
       || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
-      || machine.hobbing != null)))
+      || machine.hobbing != null))) {
       return "it cannot replay coordinated, sheet or non-print programs";
+    }
     if (hasMovingClosure(definition)) return "it cannot solve assembly closures";
     var joint = undrivenJoint(session);
     if (joint == null) return null;
@@ -232,10 +233,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var couplings = definition.couplings ?? [], changed = true;
     while (changed) {
       changed = false;
-      for (coupling in couplings) if (!driven.exists(coupling.target)
-        && couplings.filter(other -> other.target == coupling.target && !driven.exists(other.source)).length == 0) {
-        driven.set(coupling.target, true);
-        changed = true;
+      for (coupling in couplings) {
+        if (!driven.exists(coupling.target)
+          && !couplings.any(other -> other.target == coupling.target && !driven.exists(other.source))) {
+          driven.set(coupling.target, true);
+          changed = true;
+        }
       }
     }
     var undriven = definition.joints.filter(joint -> joint.role == Tree && joint.type != Fixed
@@ -243,7 +246,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (undriven.length == 0) return null;
     // A part simulated as a free object is not on the machine, and neither is its joint.
     var free = AssemblyRobotBuilder.freeOccurrences(session.scene, definition);
-    for (joint in undriven) if (!free.exists(joint.child) && !free.exists(joint.parent)) return joint;
+    for (joint in undriven) {
+      if (!free.exists(joint.child) && !free.exists(joint.parent)) return joint;
+    }
     return null;
   }
 
@@ -251,10 +256,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   static function hasMovingClosure(definition:materia.assembly.AssemblyDefinition):Bool {
     var closures = definition.joints.filter(joint -> joint.role == Closure);
     if (closures.length == 0) return false;
-    if (closures.filter(joint -> joint.type != Fixed).length > 0) return true;
+    if (closures.any(joint -> joint.type != Fixed)) return true;
     var fixedTo = new Map<String, String>();
-    for (joint in definition.joints) if (joint.role == Tree && joint.type == Fixed)
-      fixedTo.set(joint.child, joint.parent);
+    for (joint in definition.joints) {
+      if (joint.role == Tree && joint.type == Fixed)
+        fixedTo.set(joint.child, joint.parent);
+    }
     function body(part:String):String {
       var root = part, parent = fixedTo.get(root);
       while (parent != null) {
@@ -263,7 +270,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       }
       return root;
     }
-    for (joint in closures) if (body(joint.parent) != body(joint.child)) return true;
+    for (joint in closures) {
+      if (body(joint.parent) != body(joint.child)) return true;
+    }
     return false;
   }
 
@@ -280,7 +289,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** Adds a participant to every session built from the next rebuild on. */
   public function addParticipant(participant:SessionParticipant):Void {
-    if (participants.indexOf(participant) >= 0) return;
+    if (participants.contains(participant)) return;
     participants.push(participant);
     participantRevision++;
     refreshMembers();
@@ -306,13 +315,19 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** Tells every member that follows the realtime run whether it runs. */
   function setMembersRunning(on:Bool):Void {
-    for (member in members) if ((member is SessionRunState)) member.setRunning(on);
+    for (member in members) {
+      if ((member is SessionRunState)) member.setRunning(on);
+    }
   }
 
   /** Whether a member must run on this owner's thread rather than in background playback. */
   function membersNeedOwnerThread():Bool {
-    for (member in members) if ((member is SessionOwnerThread)
-      && member.needsOwnerThread()) return true;
+    for (member in members) {
+      if ((member is SessionOwnerThread)
+        && member.needsOwnerThread()) {
+        return true;
+      }
+    }
     return false;
   }
 
@@ -320,8 +335,10 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** The cell's wired controller signals in the live session, or null when it has none. */
   public function signalBus():Null<CellSignals> {
-    for (member in membersOf(SIGNALS_ID)) return member as? CellSignals
-      ?? throw new Exception("Expected CellSignals session member");
+    for (member in membersOf(SIGNALS_ID)) {
+      return member as? CellSignals
+        ?? throw new Exception("Expected CellSignals session member");
+    }
     return null;
   }
 
@@ -330,8 +347,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     entry.member];
 
   /** Retires the members of the kinds in `orders`, kind by kind in that order. */
-  static function retire(retired:Array<SessionEntry>, orders:Array<Int>, ?releases:Array<Void->Void>):Void {
-    for (order in orders) for (entry in retired) if (entry.order == order) entry.member.dispose(releases);
+  static function retire(retired:Array<SessionEntry>, orders:Array<Int>, ?releases:Array<() -> Void>):Void {
+    for (order in orders) {
+      for (entry in retired) {
+        if (entry.order == order) entry.member.dispose(releases);
+      }
+    }
   }
 
   /** Builds the complete candidate before changing any live world adapter. */
@@ -386,29 +407,36 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         control.throwIfCancelled();
         control.phase("Building controllers");
       }
-      var models = preparedModels == null ? configuration.robotModels() : preparedModels;
+      var models = preparedModels ?? configuration.robotModels();
       var hasWorkers = false;
-      for (record in scene.records()) if (record.type == "human-worker") {
-        hasWorkers = true;
-        break;
+      for (record in scene.records()) {
+        if (record.type == "human-worker") {
+          hasWorkers = true;
+          break;
+        }
       }
-      var assembly = session == null ? null : session.projectAssemblyDefinition;
-      var missions = session == null ? null : session.missions;
+      var assembly = session?.projectAssemblyDefinition;
+      var missions = session?.missions;
       if (assembly != null && session != null && missions != null
-        && [for (program in missions) if (program.toolChanger != null) program].length > 0)
+        && [for (program in missions) if (program.toolChanger != null) program].length > 0) {
         candidateToolRuntimes = new AssemblyToolRuntimes(assembly, session.projectAssemblyState, missions);
+      }
       var buildContext = session == null ? null : new ProjectSessionBuildContext(session);
-      var restContactGroup = std.Int64.ofInt(1); // This session contains one generated assembly.
+      var restContactGroup = Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0
-        && assembly == null && participants.length == 0 && !hasWorkers) throw "Nothing to simulate";
+        && assembly == null && participants.length == 0 && !hasWorkers) {
+        throw "Nothing to simulate";
+      }
       for (configured in models) {
         var id = configured.id;
         var existing = world.robot(id);
-        if (existing != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
+        if (existing != null && !simulatedIds.contains(id)) throw 'Robot "$id" is remote and read-only';
       }
-      for (provider in providers) if ((provider is SessionTimestep)) {
-        var rate = provider.timestep(buildContext);
-        if (rate != null) timestep = rate;
+      for (provider in providers) {
+        if ((provider is SessionTimestep)) {
+          var rate = provider.timestep(buildContext);
+          if (rate != null) timestep = rate;
+        }
       }
       // Compound wire-cut surfaces can legitimately generate thousands of
       // contacts on curved/twisted offcuts; the dual no-slip pass allocates an
@@ -423,7 +451,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
-        var measuredChangerInput:Null<String->String->Null<processkit.session.CellSignals.CellSignalInputOverride>> =
+        var measuredChangerInput:Null<(String,
+          String) -> Null<processkit.session.CellSignals.CellSignalInputOverride>> =
           null;
         if (candidateToolRuntimes != null) {
           final changer:AssemblyToolRuntimes = candidateToolRuntimes;
@@ -503,7 +532,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       createdSpace.session.beginTopologyUpdate();
       openTopology = createdSpace.session;
       for (index in 0...models.length) {
-        if (control != null) control.throwIfCancelled();
+        control?.throwIfCancelled();
         var editable = models[index];
         var blueprint = RobotRuntimeCompiler.compile(editable.model, editable.profile, appliedRevision + 1);
         var runtime = candidate.addRobotAtPose(blueprint, editable.position, editable.rotation);
@@ -526,7 +555,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         for (sessionControl in controls) {
           var id = AssemblyRobot.idFor(assembly,
             sessionControl == null || session.controllers.length == 1 ? null : sessionControl.id);
-          if (world.robot(id) != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
+          if (world.robot(id) != null && !simulatedIds.contains(id)) throw 'Robot "$id" is remote and read-only';
           var robotIndex = candidateRobots.length;
           var controller = new SessionController(sessionControl, id, robotIndex, session.controllers.length);
           for (provider in providers) provider.channels(build, controller);
@@ -534,7 +563,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           var built = AssemblyRobotBuilder.add(candidate,
             scene,
             session,
-            candidateToolRuntimes == null ? assembly : candidateToolRuntimes.partition.armDefinition,
+            candidateToolRuntimes?.partition?.armDefinition ?? assembly,
             backend == MUJOCO,
             appliedRevision + 1,
             robotIndex,
@@ -544,7 +573,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
             restContactGroup,
             virtualNutrunner,
             null,
-            candidateToolRuntimes == null ? null : candidateToolRuntimes.partition.armState);
+            candidateToolRuntimes?.partition?.armState);
           candidateRobots.push(built.robot);
           var holding = ServoGravityFeedforward.of(candidate, robotIndex, built.runtime, built.model, built.blueprint);
           if (holding != null) build.add("gravity", holding, SessionOrder.GRAVITY);
@@ -566,14 +595,16 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           var machine = session.machineMotion;
           if (machine != null) {
             var jointIds = [for (joint in built.model.joints) joint.id];
-            var ownedBelts = [for (belt in machine.belts) if (jointIds.indexOf(belt.driverJoint) >= 0) belt];
+            var ownedBelts = [for (belt in machine.belts) if (jointIds.contains(belt.driverJoint)) belt];
             if (ownedBelts.length > 0) candidateBelts.push(new BeltVisuals(session, built, candidate, ownedBelts));
             if (machine.cableChains != null) {
-              var ownedChains = [for (chain in machine.cableChains) if (jointIds.indexOf(chain.axisJoint) >= 0) chain];
-              if (ownedChains.length > 0) candidateChains.push(new CableChainVisuals(session,
-                built,
-                candidate,
-                ownedChains));
+              var ownedChains = [for (chain in machine.cableChains) if (jointIds.contains(chain.axisJoint)) chain];
+              if (ownedChains.length > 0) {
+                candidateChains.push(new CableChainVisuals(session,
+                  built,
+                  candidate,
+                  ownedChains));
+              }
             }
           }
         }
@@ -598,8 +629,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
               virtualNutrunner,
               entry.source);
             if (world.robot(built.robot.id()) != null
-              && simulatedIds.indexOf(built.robot.id()) < 0)
+              && !simulatedIds.contains(built.robot.id())) {
               throw 'Robot "${built.robot.id()}" is remote and read-only';
+            }
             entry.robot = built;
             entry.robotIndex = robotIndex;
             toolRobots.set(entry.tool.channel, {robot: built, index: robotIndex});
@@ -623,88 +655,100 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         control.phase("Building environment");
       }
       environmentRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      var customMaterials = session == null ? null : session.customMaterials;
+      var customMaterials = session?.customMaterials;
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       var pendingSheets:Array<{record:materia.project.SceneArtifactSheet, object:SceneObjectData}> = [];
-      for (object in environmentRecords) if ((object.collisionEnabled
-        || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
-        if (control != null) control.throwIfCancelled();
-        var authoredSheets = session == null ? [] : [for (stock in session.sheets)
-          if (object.id == session.assemblySceneId(stock.occurrence)) stock];
-        if (authoredSheets.length > 0) {
-          if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
-          // Sheet stock builds its bodies in its own topology batches, after this one closes.
-          pendingSheets.push({record: authoredSheets[0], object: object});
-          continue;
-        }
-        var centerX = object.x, centerY = object.y, centerZ = object.z;
-        var halfX = object.width / 2.0, halfY = object.height / 2.0, halfZ = object.depth / 2.0;
-        var shape = SimShape.box(halfX, halfY, halfZ);
-        var inertial:Null<nativekit.sim.SimInertialProperties> = null;
-        if (scene.isCadPart(object.id)) {
-          var bounds = scene.cadSession(object.id).collisionBounds;
-          if (bounds == null) throw "CAD collision bounds are unavailable for: " + object.id;
-          var offset = rotateOffset(bounds.center.x, bounds.center.y, bounds.center.z, object.rotation);
-          centerX += offset[0];
-          centerY += offset[1];
-          centerZ += offset[2];
-          halfX = bounds.halfExtents.x;
-          halfY = bounds.halfExtents.y;
-          halfZ = bounds.halfExtents.z;
-          var hull:Null<Array<Float>> = null;
-          var definition = session == null ? null : session.projectAssemblyDefinition;
-          var physical = session == null ? null : session.projectPhysical;
-          if (session != null
-            && definition != null && physical != null) for (occurrence in definition.occurrences) if (object.id
-            == session.assemblySceneId(occurrence.id)) for (part in physical.parts) if (part.id
-            == occurrence.definition) {
-            var vertices = part.collisionHull;
-            if (vertices == null) throw "Environment part has no physical collision hull: " + object.id;
-            var centre = session.assemblyPreviewCenter(occurrence.definition);
-            if (centre == null) throw "Environment part has no preview centre: " + object.id;
-            hull = [for (i in 0...vertices.length)(vertices[i] - centre[i % 3]) * physical.metresPerUnit];
+      for (object in environmentRecords) {
+        if ((object.collisionEnabled
+          || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
+          control?.throwIfCancelled();
+          var authoredSheets = session == null ? [] : [for (stock in session.sheets)
+            if (object.id == session.assemblySceneId(stock.occurrence)) stock];
+          if (authoredSheets.length > 0) {
+            if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
+            // Sheet stock builds its bodies in its own topology batches, after this one closes.
+            pendingSheets.push({record: authoredSheets[0], object: object});
+            continue;
           }
-          if (hull == null) {
-            var derived = scene.cadSession(object.id).collisionHull();
-            hull = derived.vertices;
-            if (derived.warning != null) candidateWarnings.push(object.id + ": " + derived.warning);
+          var centerX = object.x, centerY = object.y, centerZ = object.z;
+          var halfX = object.width / 2.0, halfY = object.height / 2.0, halfZ = object.depth / 2.0;
+          var shape = SimShape.box(halfX, halfY, halfZ);
+          var inertial:Null<nativekit.sim.SimInertialProperties> = null;
+          if (scene.isCadPart(object.id)) {
+            var bounds = scene.cadSession(object.id).collisionBounds;
+            if (bounds == null) throw "CAD collision bounds are unavailable for: " + object.id;
+            var offset = rotateOffset(bounds.center.x, bounds.center.y, bounds.center.z, object.rotation);
+            centerX += offset[0];
+            centerY += offset[1];
+            centerZ += offset[2];
+            halfX = bounds.halfExtents.x;
+            halfY = bounds.halfExtents.y;
+            halfZ = bounds.halfExtents.z;
+            var hull:Null<Array<Float>> = null;
+            var definition = session?.projectAssemblyDefinition;
+            var physical = session?.projectPhysical;
+            if (session != null
+              && definition != null && physical != null) {
+              for (occurrence in definition.occurrences) {
+                if (object.id
+                  == session.assemblySceneId(occurrence.id)) {
+                  for (part in physical.parts) {
+                    if (part.id
+                      == occurrence.definition) {
+                      var vertices = part.collisionHull;
+                      if (vertices == null) throw "Environment part has no physical collision hull: " + object.id;
+                      var centre = session.assemblyPreviewCenter(occurrence.definition);
+                      if (centre == null) throw "Environment part has no preview centre: " + object.id;
+                      hull = [for (i in 0...vertices.length)(vertices[i] - centre[i % 3]) * physical.metresPerUnit];
+                    }
+                  }
+                }
+              }
+            }
+            if (hull == null) {
+              var derived = scene.cadSession(object.id).collisionHull();
+              hull = derived.vertices;
+              if (derived.warning != null) candidateWarnings.push(object.id + ": " + derived.warning);
+            }
+            shape = SimShape.convex(hull);
           }
-          shape = SimShape.convex(hull);
+          // Generated previews are already centred and have no editable CAD
+          // session. Their authored pieces are still component facts.
+          var authored = projectEnvironmentShape(session, object.id);
+          if (authored != null) shape = authored;
+          // A free project part turns with its own CAD inertia, not a solver's nominal one.
+          if (object.dynamicBody) inertial = projectInertial(session, object.id, object.mass);
+          var rotation = object.rotation ?? [0.0, 0.0, 0.0, 1.0];
+          // A machining stock has ordinary layer collisions disabled so it can enter the cutter. It stays a real
+          // free body that rests on fixtures and contacts its vise; cutter contact is excluded for the CNC link below.
+          var friction = SimulationContactSurfaces.materialFriction(object.materialId, customMaterials);
+          var surface = !object.dynamicBody ? SimulationContactSurfaces.environmentPart(friction)
+            : SimulationContactSurfaces.workpiece(friction,
+            object.collisionEnabled ? SimContactFilter.Layers : SimContactFilter.PairsAndEnvironment);
+          var created = createdSpace.session.createObject(object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
+            shape,
+            new Transform3(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
+            object.dynamicBody ? object.mass : 0.0,
+            (!object.dynamicBody && session != null && assembly != null && [for (part in assembly.occurrences)
+            if (object.id == session.assemblySceneId(part.id)) part].length == 1) ? restContactGroup : null,
+            surface,
+            inertial);
+          candidateObjects.push({id: object.id, object: created});
+          if (!object.dynamicBody) {
+            heldBoxes.push({
+              id: object.id,
+              x: centerX,
+              y: centerY,
+              z: centerZ,
+              halfX: halfX,
+              halfY: halfY,
+              halfZ: halfZ,
+              yaw: Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+                1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))
+            });
+          }
         }
-        // Generated previews are already centred and have no editable CAD
-        // session. Their authored pieces are still component facts.
-        var authored = projectEnvironmentShape(session, object.id);
-        if (authored != null) shape = authored;
-        // A free project part turns with its own CAD inertia, not a solver's nominal one.
-        if (object.dynamicBody) inertial = projectInertial(session, object.id, object.mass);
-        var rotation = object.rotation == null ? [0.0, 0.0, 0.0, 1.0] : object.rotation;
-        // A machining stock has ordinary layer collisions disabled so it can enter the cutter. It stays a real
-        // free body that rests on fixtures and contacts its vise; cutter contact is excluded for the CNC link below.
-        var friction = SimulationContactSurfaces.materialFriction(object.materialId, customMaterials);
-        var surface = !object.dynamicBody ? SimulationContactSurfaces.environmentPart(friction)
-          : SimulationContactSurfaces.workpiece(friction,
-          object.collisionEnabled ? SimContactFilter.Layers : SimContactFilter.PairsAndEnvironment);
-        var created = createdSpace.session.createObject(object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
-          shape,
-          new Transform3(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
-          object.dynamicBody ? object.mass : 0.0,
-          !object.dynamicBody && session != null && assembly != null && [for (part in assembly.occurrences)
-          if (object.id == session.assemblySceneId(part.id)) part].length == 1 ? restContactGroup : null,
-          surface,
-          inertial);
-        candidateObjects.push({id: object.id, object: created});
-        if (!object.dynamicBody) heldBoxes.push({
-          id: object.id,
-          x: centerX,
-          y: centerY,
-          z: centerZ,
-          halfX: halfX,
-          halfY: halfY,
-          halfZ: halfZ,
-          yaw: Math.atan2(2 * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
-            1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]))
-        });
       }
       // Sheet stock and mounted tools read the compiled bodies and edit the topology in batches of their own, so they
       // need this one closed.
@@ -730,8 +774,10 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           build.assemblyRobots(),
           supports,
           occurrence -> {
-            for (part in flat.occurrences) if (part.id == occurrence)
-              return previewSession.assemblyPreviewCenter(part.definition);
+            for (part in flat.occurrences) {
+              if (part.id == occurrence)
+                return previewSession.assemblyPreviewCenter(part.definition);
+            }
             return null;
           },
             () -> createdSpace.session.simulationTime());
@@ -753,16 +799,26 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       var freeObjects = [for (entry in candidateObjects) entry.object];
       for (index in 0...candidateBlueprints.length) {
         var hasPresenceInput = false;
-        for (sensor in candidateBlueprints[index].externalSensorLayout()) if (sensor.kind
-          == "presence_input") hasPresenceInput = true;
-        if (hasPresenceInput) candidate.addStepObserver(new SimulatedPresenceInputAdapter(candidate,
-          candidateRuntimes[index],
-          candidateBlueprints[index],
-          index,
-          freeObjects));
+        for (sensor in candidateBlueprints[index].externalSensorLayout()) {
+          if (sensor.kind
+            == "presence_input") {
+            hasPresenceInput = true;
+          }
+        }
+        if (hasPresenceInput) {
+          candidate.addStepObserver(new SimulatedPresenceInputAdapter(candidate,
+            candidateRuntimes[index],
+            candidateBlueprints[index],
+            index,
+            freeObjects));
+        }
         var hasZone = false;
-        for (sensor in candidateBlueprints[index].externalSensorLayout()) if (sensor.kind
-          == "zone_input") hasZone = true;
+        for (sensor in candidateBlueprints[index].externalSensorLayout()) {
+          if (sensor.kind
+            == "zone_input") {
+            hasZone = true;
+          }
+        }
         // A machine's robot zone watches every other robot's simulated links and the parts they carry.
         if (hasZone) {
           var zone = new SimulatedRobotZoneAdapter(candidate, candidateRuntimes[index],
@@ -779,14 +835,18 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       if (session != null) {
         var built = new SimulatedCameras(this, scene, candidate, candidateRuntimes, candidateBlueprints,
           session.robotSensors);
-        if (built.empty()) built.dispose();
+        if (built.empty()) {
+          built.dispose();
+        }
         else {
           candidateCameras = built;
           candidate.addStepObserver(built);
         }
       }
       var supplied = false;
-      for (blueprint in candidateBlueprints) if (blueprint.cylinderDrives.length > 0) supplied = true;
+      for (blueprint in candidateBlueprints) {
+        if (blueprint.cylinderDrives.length > 0) supplied = true;
+      }
       if (supplied) {
         var supplies = new SimulatedFluidSupplies(candidate, createdSpace.session, [
           for (index in 0...candidateBlueprints.length) {
@@ -806,7 +866,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       for (warning in build.warnings) candidateWarnings.push(warning);
 
       var previousSimulation = simulation;
-      if (control != null) control.throwIfCancelled();
+      control?.throwIfCancelled();
       var previousSpace = space;
       // Finish the old mission's planning before retiring its native worlds.
       var previousEntries = entries;
@@ -848,12 +908,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       entries = build.members();
       var previousZones = zoneMonitors;
       zoneMonitors = candidateZones;
-      if (cameras != null) cameras.dispose();
+      cameras?.dispose();
       cameras = candidateCameras;
       var cellCameras = cameras;
       for (member in membersOf(MissionSessionProvider.ID)) {
         var program = member as? MissionPlayer ?? throw new Exception("Expected MissionPlayer session member");
-        program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
+        program.perception.trigger = cellCameras?.trigger;
       }
       fluidSupplies = candidateSupplies;
       toolRuntimes = candidateToolRuntimes;
@@ -882,7 +942,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       try closeTopology() catch (_:Exception) {
         // `failure` is what is reported.
       }
-      if (!sheetsRegistered) for (stock in candidateSheets) stock.dispose();
+      if (!sheetsRegistered) {
+        for (stock in candidateSheets) stock.dispose();
+      }
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateCameras != null && candidateCameras != cameras) candidateCameras.dispose();
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
@@ -894,8 +956,14 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   /** Custom participants, character visuals, and GPU laser profilers retain their owner-thread lifecycle. */
   public function supportsBackgroundBuild(scene:EditorScene, ?session:ProjectDocumentSession):Bool {
     if (participants.length > 0) return false;
-    for (record in scene.records()) if (record.type == "human-worker") return false;
-    if (session != null) for (sensor in session.robotSensors) if (sensor.kind == "laser") return false;
+    for (record in scene.records()) {
+      if (record.type == "human-worker") return false;
+    }
+    if (session != null) {
+      for (sensor in session.robotSensors) {
+        if (sensor.kind == "laser") return false;
+      }
+    }
     return true;
   }
 
@@ -927,14 +995,20 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** Called on the UI thread after preparation has finished; transport keeps this object's identity. */
   public function installPrepared(prepared:ApplicationSimulation, scene:EditorScene):Void {
-    for (id in prepared.simulatedIds) if (world.robot(id) != null
-      && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
+    for (id in prepared.simulatedIds) {
+      if (world.robot(id) != null
+        && !simulatedIds.contains(id)) {
+        throw 'Robot "$id" is remote and read-only';
+      }
+    }
     var readySpace = prepared.space;
     if (readySpace == null) throw "Prepared simulation has no native world";
     readySpace.session.stop(); // Return the prepared native world to this thread.
     var robots = prepared.detachedPreparedRobots;
     if (robots == null
-      || robots.length != prepared.simulatedIds.length) throw "Prepared robots were not released by their builder";
+      || robots.length != prepared.simulatedIds.length) {
+      throw "Prepared robots were not released by their builder";
+    }
     clear();
     for (robot in robots) world.attach(robot);
     fidelity = prepared.fidelity;
@@ -947,7 +1021,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     simulatedObjects = prepared.simulatedObjects;
     zoneMonitors = prepared.zoneMonitors;
     cameras = prepared.cameras;
-    if (cameras != null) cameras.install(this, scene);
+    cameras?.install(this, scene);
     prepared.cameras = null;
     fluidSupplies = prepared.fluidSupplies;
     prepared.fluidSupplies = null;
@@ -991,8 +1065,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       // Never ended: the world goes with everything in it, so its model is not compiled again without its robots.
       if (!released.session.isUpdatingTopology()) released.session.beginTopologyUpdate();
     }
-    if (robots != null) robots.dispose();
-    if (released != null) released.dispose();
+    robots?.dispose();
+    released?.dispose();
   }
 
   /**
@@ -1002,14 +1076,20 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
    */
   static function projectInertial(session:Null<ProjectDocumentSession>,
       id:String, mass:Float):Null<nativekit.sim.SimInertialProperties> {
-    var definition = session == null ? null : session.projectAssemblyDefinition;
-    var physical = session == null ? null : session.projectPhysical;
+    var definition = session?.projectAssemblyDefinition;
+    var physical = session?.projectPhysical;
     if (session == null || definition == null || physical == null) return null;
-    for (occurrence in definition.occurrences) if (id
-      == session.assemblySceneId(occurrence.id)) for (part in physical.parts) if (part.id == occurrence.definition) {
-      var centre = session.assemblyPreviewCenter(occurrence.definition);
-      if (centre == null) throw "Dynamic project part has no preview centre: " + id;
-      return cadInertial(part, centre, physical.metresPerUnit, mass);
+    for (occurrence in definition.occurrences) {
+      if (id
+        == session.assemblySceneId(occurrence.id)) {
+        for (part in physical.parts) {
+          if (part.id == occurrence.definition) {
+            var centre = session.assemblyPreviewCenter(occurrence.definition);
+            if (centre == null) throw "Dynamic project part has no preview centre: " + id;
+            return cadInertial(part, centre, physical.metresPerUnit, mass);
+          }
+        }
+      }
     }
     return null;
   }
@@ -1022,7 +1102,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var center = [for (axis in 0...3)(part.centerOfMass[axis] - centre[axis]) * metresPerUnit];
     var resolved = part.physicalInertiaKgM2, resolvedMass = part.physicalMassKg;
     var tensor:Array<Float>;
-    if (resolved != null && resolvedMass != null) tensor = [for (value in resolved) value * mass / resolvedMass];
+    if (resolved != null && resolvedMass != null) {
+      tensor = [for (value in resolved) value * mass / resolvedMass];
+    }
     else {
       var baseMass = part.volume * part.density * Math.pow(metresPerUnit, 3);
       var factor = part.density * Math.pow(metresPerUnit, 5) * mass / baseMass;
@@ -1064,7 +1146,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   function stepSession(session:SimSession, timestamp:Null<Int64>, paced:Bool):Void {
     try {
       if (paced) session.stepPaced();
-      else session.step(timestamp == null ? Int64.ofInt(0) : timestamp);
+      else session.step(timestamp ?? Int64.ofInt(0));
     } catch (failure:Exception) {
       var robots = simulation;
       if (robots != null) {
@@ -1090,21 +1172,27 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     setMembersRunning(true);
     #if !wasm
     if (backgroundPacing && !playbackActive && !membersNeedOwnerThread()
-      && participants.length == 0) startPlayback();
+      && participants.length == 0) {
+      startPlayback();
+    }
     #end
   }
   public function stop():Void {
     stopPlayback();
     var active = space;
-    if (active != null) active.session.stop();
+    active?.session?.stop();
     running = false;
     pumpStamp = -1.0;
     setMembersRunning(false);
-    for (member in members) if ((member is SessionStopSafety)) member.makeSafe();
+    for (member in members) {
+      if ((member is SessionStopSafety)) member.makeSafe();
+    }
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false;
-    for (member in members) if ((member is SessionPhysicsPresentation))
-      member.presentPhysics(false);
+    for (member in members) {
+      if ((member is SessionPhysicsPresentation))
+        member.presentPhysics(false);
+    }
   }
   public function reset():Bool {
     var active = space;
@@ -1123,7 +1211,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     for (member in members) member.reset();
     for (visual in beltVisuals) visual.reset();
     for (visual in cableChainVisuals) visual.reset();
-    if (cameras != null) cameras.reset();
+    cameras?.reset();
     presentMembers();
     presentationEpoch++;
     return true;
@@ -1131,7 +1219,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   public function isRunning():Bool return running;
 
   /** Operator changes execute between ticks on their playback owner. */
-  public function control(action:Void->Void):Void {
+  public function control(action:() -> Void):Void {
     if (!playbackActive) {
       action();
       return;
@@ -1152,7 +1240,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   /** Emergency stop one simulated robot by its world ID. */
   public function emergencyStopRobot(id:robotkit.core.RobotId):Bool {
-    var robot = simulation == null || simulatedIds.indexOf(id) < 0 ? null : world.robot(id);
+    var robot = simulation == null || !simulatedIds.contains(id) ? null : world.robot(id);
     if (robot == null) return false;
     robot.stop(robotkit.core.StopMode.Emergency);
     for (member in membersOf(MissionSessionProvider.ID)) {
@@ -1173,7 +1261,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   }
 
   /** The occurrence ids of the cell's simulated air and oil supplies. */
-  public function fluidSupplyIds():Array<String> return fluidSupplies == null ? [] : fluidSupplies.supplies();
+  public function fluidSupplyIds():Array<String> return fluidSupplies?.supplies() ?? [];
 
   /**
    * Sets a simulated supply's gauge pressure, Pa (zero for a lost supply): every cylinder it feeds loses force in
@@ -1194,7 +1282,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var robot = ownedRobots[index];
     var safety = robot.snapshot().safety;
     if (safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
-      || safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) robot.resetSafety();
+      || safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
+      robot.resetSafety();
+    }
     return true;
   }
 
@@ -1212,7 +1302,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (resume) {
       stopPlayback();
       var active = space;
-      if (active != null) active.session.stop();
+      active?.session?.stop();
     }
     var failedId = failed[0].failedRobot();
     if (failedId == null || !resetRobotSafety(failedId)) return false;
@@ -1220,7 +1310,6 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (resume) start();
     return retried;
   }
-
 
   public function beltDisplayUpdates():Int {
     var count = 0;
@@ -1234,7 +1323,6 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   }
   /** The drive of the project's wheeled assembly, for twist commands; null when it has none. */
   public function mobileBase():Null<robotkit.autonomy.mobile.MobileBase> return mobile;
-
 
   /**
    * Runs the realtime simulation from the owner's loop: the ticks that the
@@ -1276,7 +1364,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var elapsed = pumpStamp < 0.0 ? 0.0 : Math.max(0.0, now - pumpStamp);
     pumpStamp = now;
     advanceMembers(elapsed);
-    var due = active.session.dueTicks(std.Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
+    var due = active.session.dueTicks(Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
     runOwnerTicks(due, present);
   }
 
@@ -1323,7 +1411,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           for (command in commands) command();
           if (stop) break;
           pumpOwner(false);
-          var revision = std.Int64.toInt(active.session.stepIndex());
+          var revision = Int64.toInt(active.session.stepIndex());
           if (revision != previous) {
             var frame = captureOwnerSnapshot();
             playbackMutex.acquire();
@@ -1350,7 +1438,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     playbackStop = true;
     playbackMutex.release();
     var done = playbackDone;
-    if (done != null) done.acquire();
+    done?.acquire();
     playbackDone = null;
     playbackActive = false;
     playbackFrame = null;
@@ -1360,18 +1448,26 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
 
   function feedMembers():Void {
     var devices:Null<SessionVirtualDevices> = null;
-    for (member in members) if (devices == null
-      && (member is SessionVirtualDevices)) devices = member;
+    for (member in members) {
+      if (devices == null
+        && (member is SessionVirtualDevices)) {
+        devices = member;
+      }
+    }
     var activeSimulation = simulation;
     if (virtualWelder && !virtualDevicePrepared && activeSimulation != null && devices != null
-      && devices.welderRobot() >= 0) virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.welderRobot());
+      && devices.welderRobot() >= 0) {
+      virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.welderRobot());
+    }
     if (virtualNutrunner && !virtualDevicePrepared && activeSimulation != null && devices != null
       && devices.nutrunnerRobot() >= 0) {
       virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.nutrunnerRobot());
     }
     for (member in members) {
       if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared
-        && (member is SessionVirtualDeviceWait)) continue;
+        && (member is SessionVirtualDeviceWait)) {
+        continue;
+      }
       // The editor's realtime run plans a program's first plan beside the simulation; a deterministic step waits for it.
       if ((member is SessionPlanAhead)) member.setPlanAhead(running);
       member.feed();
@@ -1401,10 +1497,12 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   /** The live session, for people and other participants that join it. */
   @:borrowed public function activeSession():Null<SimSession> {
     var active = space;
-    return active == null ? null : active.session;
+    return active?.session;
   }
   public function environmentObject(id:String):Null<SimObject> {
-    for (item in simulatedObjects) if (item.id == id) return item.object;
+    for (item in simulatedObjects) {
+      if (item.id == id) return item.object;
+    }
     return null;
   }
   public function simulatedRobotIds():ReadonlyArray<String> return simulatedIds;
@@ -1426,15 +1524,15 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     // Preview snapshots may publish the last buffered material slabs. Match
     // their geometry/mass before capturing any of the bodies they split.
     if (active != null && wire != null) wire.prepareMaterialPreview();
-    var frame = active == null ? null : active.session.capture();
+    var frame = active?.session?.capture();
     var physics = frame == null || robotsInSession == null ? null : robotsInSession.presentFrame(frame);
     try {
       for (visual in beltVisuals) visual.present(physics);
       for (visual in cableChainVisuals) visual.present(physics);
       if (wire != null && physics != null && frame != null) wire.preparePresentation(physics, frame);
     } catch (error:Exception) {
-      if (physics != null) physics.dispose();
-      if (frame != null) frame.dispose();
+      physics?.dispose();
+      frame?.dispose();
       throw error;
     }
     var robotSensorFrames:Array<Null<Array<SensorFrame>>> = [];
@@ -1453,8 +1551,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       }
       if (!playbackActive) world.pump();
     } catch (error:Exception) {
-      if (physics != null) physics.dispose();
-      if (frame != null) frame.dispose();
+      physics?.dispose();
+      frame?.dispose();
       throw error;
     }
     var robots:Array<SimulationRobotVisual> = [];
@@ -1466,7 +1564,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         position: [0.0, 0.0, 0.0],
         rotation: [0.0, 0.0,
           0.0, 1.0],
-        sensors: sensorFrames == null ? [] : sensorFrames,
+        sensors: sensorFrames ?? [],
         links: [for (linkId in simulatedLinks[index]) {
           id: linkId, position: [0.0, 0.0, 0.0], rotation: [
             0.0,
@@ -1477,28 +1575,32 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
         }]
       });
     }
-    if (physics != null) for (pose in physics.poses) switch pose.kind {
-      case SimulationPresentationSnapshot.ROBOT_BASE:
-        if (pose.robotIndex < robots.length) {
-          var current = robots[pose.robotIndex];
-          robots[pose.robotIndex] = {
-            id: current.id,
-            position: pose.position,
-            rotation: pose.rotation,
-            sensors: current.sensors,
-            links: current.links
-          };
+    if (physics != null) {
+      for (pose in physics.poses) {
+        switch pose.kind {
+          case SimulationPresentationSnapshot.ROBOT_BASE:
+            if (pose.robotIndex < robots.length) {
+              var current = robots[pose.robotIndex];
+              robots[pose.robotIndex] = {
+                id: current.id,
+                position: pose.position,
+                rotation: pose.rotation,
+                sensors: current.sensors,
+                links: current.links
+              };
+            }
+          case SimulationPresentationSnapshot.ROBOT_LINK:
+            if (pose.robotIndex < robots.length && pose.linkIndex < robots[pose.robotIndex].links.length) {
+              var link = robots[pose.robotIndex].links[pose.linkIndex];
+              robots[pose.robotIndex].links[pose.linkIndex] = {
+                id: link.id,
+                position: pose.position,
+                rotation: pose.rotation
+              };
+            }
+          default:
         }
-      case SimulationPresentationSnapshot.ROBOT_LINK:
-        if (pose.robotIndex < robots.length && pose.linkIndex < robots[pose.robotIndex].links.length) {
-          var link = robots[pose.robotIndex].links[pose.linkIndex];
-          robots[pose.robotIndex].links[pose.linkIndex] = {
-            id: link.id,
-            position: pose.position,
-            rotation: pose.rotation
-          };
-        }
-      default:
+      }
     }
     var orderedEnvironment:Array<SimulationPoseVisual> = [];
     var sheetStocks = SheetStockSessionProvider.stocks(this);
@@ -1518,16 +1620,18 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
       }
       frame.dispose();
     }
-    if (presentAssemblyPhysics) for (part in assemblyParts) {
-      // The fixed geometry-centred frame is already expressed on the body's link.
-      var link = robots[part.robotIndex].links[part.linkIndex];
-      var pose = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
-      orderedEnvironment.push({id: part.id, position: pose.position, rotation: pose.rotation});
+    if (presentAssemblyPhysics) {
+      for (part in assemblyParts) {
+        // The fixed geometry-centred frame is already expressed on the body's link.
+        var link = robots[part.robotIndex].links[part.linkIndex];
+        var pose = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
+        orderedEnvironment.push({id: part.id, position: pose.position, rotation: pose.rotation});
+      }
     }
     var sheets:Array<SheetStockPresentation>;
     try sheets = [for (stock in sheetStocks) stock.capturePresentation()]
     catch (error:Exception) {
-      if (physics != null) physics.dispose();
+      physics?.dispose();
       throw error;
     }
     return new ApplicationPresentationSnapshot(physics,
@@ -1595,7 +1699,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var physical = project.projectPhysical, center = project.assemblyPreviewCenter(occurrence.definition);
     if (physical == null || center == null) throw "Environment body has no CAD collision frame: " + id;
     var source = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id, component, null);
-    var pieces = [for (vertices in source)[for (i in 0...vertices.length)(vertices[i]
+    var pieces = [for (vertices in source) [for (i in 0...vertices.length)(vertices[i]
       - center[i % 3]) * physical.metresPerUnit]];
     return pieces.length == 1 ? SimShape.convex(pieces[0]) : SimShape.compoundConvex(pieces);
   }
@@ -1609,7 +1713,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   public function quiesceForStop():Void {
     stopPlayback();
     var active = space;
-    if (active != null) active.session.stop();
+    active?.session?.stop();
   }
 
   /** A failed retirement must not leave presentation frozen or native ownership on its worker. */
@@ -1621,9 +1725,9 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
   /** Scene/world changes stay on their owner; blocking releases can be deferred to a worker. */
   public function clear():Void clearWithReleases(null);
 
-  public function clearWithReleases(releases:Null<Array<Void->Void>>):Void {
+  public function clearWithReleases(releases:Null<Array<() -> Void>>):Void {
     final targetReleases = releases;
-    function release(action:Void->Void):Void {
+    function release(action:() -> Void):Void {
       var target = targetReleases;
       if (target == null) action();
       else target.push(action);
@@ -1637,7 +1741,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     cableChainVisuals = [];
     retire(entries, SessionOrder.CLEAR_AFTER, releases);
     entries = [];
-    if (visualsScene != null) visualsScene.setWorkerVisualsVisible(true);
+    visualsScene?.setWorkerVisualsVisible(true);
     visualsScene = null;
     mobile = null;
     refreshMembers();
@@ -1647,11 +1751,13 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     if (detachedPreparedRobots != null) {
       for (robot in detachedPreparedRobots) release(() -> robot.close());
       detachedPreparedRobots = null;
-    } else for (id in simulatedIds) {
-      var robot = world.detach(id);
-      if (robot != null) {
-        final detachedRobot = robot;
-        release(() -> detachedRobot.close());
+    } else {
+      for (id in simulatedIds) {
+        var robot = world.detach(id);
+        if (robot != null) {
+          final detachedRobot = robot;
+          release(() -> detachedRobot.close());
+        }
       }
     }
     ownedRobots = [];
@@ -1668,7 +1774,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     retirementFrame = null;
     for (zone in zoneMonitors) zone.dispose();
     zoneMonitors = [];
-    if (cameras != null) cameras.dispose();
+    cameras?.dispose();
     cameras = null;
     fluidSupplies = null;
     toolRuntimes = null;

@@ -44,8 +44,9 @@ class CornerDrillFeature extends Feature {
     super();
     this.source = source;
     this.note = note;
-    this._radius = new Parameter(this, "drill.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
-    this._depth = new Parameter(this, "drill.depth", depth, 0.0, false, 1e300, ParameterKind.Length);
+    this._radius = new Parameter(this, "drill.radius", radius, 0.0, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    this._depth = new Parameter(this, "drill.depth", depth, 0.0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
   }
 
   override public function serializationType():String return "test-corner-drill";
@@ -159,7 +160,9 @@ class FeatureRegistrySmoke {
       "sheet-corner",
       "sheet-cut",
       "sheet-holes"
-    ]) check(FeatureTypeRegistry.isRegistered(type), '$type is registered');
+    ]) {
+      check(FeatureTypeRegistry.isRegistered(type), '$type is registered');
+    }
     throws(() -> FeatureTypeRegistry.register(new SheetNameCodec()), "already registered: sheet-base",
       "a sheet-metal name");
 
@@ -174,7 +177,7 @@ class FeatureRegistrySmoke {
     check(Math.abs(volume - expectedVolume(20, 20, 10, 4)) < 1e-6, 'drilled volume $volume');
 
     var rows = TimelineModel.of(document);
-    check(rows.filter(row -> row.label == "Corner drill").length == 1, "the history row uses the codec's label");
+    check(rows.count(row -> row.label == "Corner drill") == 1, "the history row uses the codec's label");
 
     var text = DocumentCodec.encode(document);
     check(text.contains('"type":"test-corner-drill"'), "saved under its type");

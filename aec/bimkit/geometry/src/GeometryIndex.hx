@@ -13,10 +13,12 @@ class GeometryIndex {
     if (raft != null) keys.set(raft.id, raft.key());
     final strip = snapshot.foundation;
     if (strip != null) keys.set(strip.id, strip.key());
-    for (s in snapshot.stairs) for (group in s.groups) {
-      final key = "stair:" + s.shapeKey() + group;
-      prototypes.set(s.spec.id + group, key);
-      keys.set(s.spec.id + group, '$key:${s.spec.x}:${s.spec.y}:${s.bottom}');
+    for (s in snapshot.stairs) {
+      for (group in s.groups) {
+        final key = "stair:" + s.shapeKey() + group;
+        prototypes.set(s.spec.id + group, key);
+        keys.set(s.spec.id + group, '$key:${s.spec.x}:${s.spec.y}:${s.bottom}');
+      }
     }
     for (r in snapshot.roofs) {
       for (part in r.trim) keys.set(part.id, part.key());
@@ -52,9 +54,10 @@ class GeometryIndex {
         final head = bimkit.core.Roof.headFor(snapshot, w);
         final depths = [for (part in bimkit.core.WallLayer.ordered(w)) part.layer.thickness].join("/");
         final attachment = (head?.key ?? "") + ":" + depths;
-        if (w.openings.length == 0)
+        if (w.openings.length == 0) {
           prototypes.set(w.id,
             'wall:${w.vertical}:${w.assembly.thickness}:${w.span()}:${level.clearHeight}:$attachment');
+        }
         final placement = '${w.left()}:${w.bottom()}:$z:${w.vertical}:${w.assembly.thickness}:${w.exteriorPositive}';
         final parts = ['wall:$placement:${w.span()}:${level.clearHeight}:$attachment'];
         for (o in w.openings) {

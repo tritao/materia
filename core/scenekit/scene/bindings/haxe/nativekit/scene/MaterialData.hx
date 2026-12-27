@@ -60,28 +60,28 @@ class MaterialData {
   }
 
   public function setBaseColorTexture(texture:Null<Texture>, sampler:Null<Sampler> = null):MaterialData {
-    value.set_base_color_texture(texture == null ? new nkscene_texture_id() : texture.id());
-    value.set_sampler(sampler == null ? new nkscene_sampler_id() : sampler.id());
+    value.set_base_color_texture(texture?.id() ?? new nkscene_texture_id());
+    value.set_sampler(sampler?.id() ?? new nkscene_sampler_id());
     return this;
   }
 
   public function setMetallicRoughnessTexture(texture:Null<Texture>):MaterialData {
-    value.set_metallic_roughness_texture(texture == null ? new nkscene_texture_id() : texture.id());
+    value.set_metallic_roughness_texture(texture?.id() ?? new nkscene_texture_id());
     return this;
   }
 
   public function setNormalTexture(texture:Null<Texture>):MaterialData {
-    value.set_normal_texture(texture == null ? new nkscene_texture_id() : texture.id());
+    value.set_normal_texture(texture?.id() ?? new nkscene_texture_id());
     return this;
   }
 
   public function setEmissiveTexture(texture:Null<Texture>):MaterialData {
-    value.set_emissive_texture(texture == null ? new nkscene_texture_id() : texture.id());
+    value.set_emissive_texture(texture?.id() ?? new nkscene_texture_id());
     return this;
   }
 
   public function setOcclusionTexture(texture:Null<Texture>):MaterialData {
-    value.set_occlusion_texture(texture == null ? new nkscene_texture_id() : texture.id());
+    value.set_occlusion_texture(texture?.id() ?? new nkscene_texture_id());
     return this;
   }
 

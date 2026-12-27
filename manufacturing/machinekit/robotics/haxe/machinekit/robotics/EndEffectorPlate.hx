@@ -30,8 +30,8 @@ import machinekit.standard.SocketHeadCapScrew;
  * connectors point +X toward the flange's locating pin.
  */
 class EndEffectorPlate extends MachineComponent {
-  static inline var MIN_WEB:Float = 1.0;
-  static inline var MIN_FLOOR:Float = 2.0;
+  static inline final MIN_WEB:Float = 1.0;
+  static inline final MIN_FLOOR:Float = 2.0;
 
   public final flange:RobotFlange;
   public final diameter:Float;
@@ -45,14 +45,16 @@ class EndEffectorPlate extends MachineComponent {
       ?toolBoltCircleDiameter:Float,
       toolBoltCount:Int = 4,
       toolMountScrew:String = "M5") {
-    var actualThickness:Float = thickness == null ? flange.thickness : thickness;
+    var actualThickness:Float = thickness ?? flange.thickness;
     if (!(actualThickness > flange.pilotRecessDepth()
-      + MIN_FLOOR)) throw "End effector plate must be thicker than the flange's pilot boss recess plus a 2 mm floor";
+      + MIN_FLOOR)) {
+      throw "End effector plate must be thicker than the flange's pilot boss recess plus a 2 mm floor";
+    }
     if (toolBoltCount < 3) throw "End effector plate needs at least 3 tool bolts";
     var toolScrew = SocketHeadCapScrew.metric(toolMountScrew, 10);
     var flangeScrew = flange.mountScrewPart(10);
-    var actualBoltCircle:Float = toolBoltCircleDiameter == null ? flange.boltCircleDiameter
-      + flangeScrew.spec.headDiameter + toolScrew.spec.headDiameter + 2 * MIN_WEB : toolBoltCircleDiameter;
+    var actualBoltCircle:Float = toolBoltCircleDiameter ?? flange.boltCircleDiameter
+      + flangeScrew.spec.headDiameter + toolScrew.spec.headDiameter + 2 * MIN_WEB;
     if (!(actualBoltCircle > 0)) throw "End effector plate needs a positive tool bolt circle";
     checkToolPattern(flange,
       actualBoltCircle,
@@ -76,9 +78,11 @@ class EndEffectorPlate extends MachineComponent {
     addConnector("robot", Mount, flange.pinAlignedFrame(0));
     addConnector("tool", Mount, flange.pinAlignedFrame(this.thickness));
     var i = 1;
-    for (point in toolBoltPattern()) addConnector('toolBolt${i++}',
-      Mount,
-      AssemblyFrames.axial(point.x, point.y, this.thickness));
+    for (point in toolBoltPattern()) {
+      addConnector('toolBolt${i++}',
+        Mount,
+        AssemblyFrames.axial(point.x, point.y, this.thickness));
+    }
   }
 
   /** Tool-side bolt centres, counter-clockwise from angle 0. */
@@ -108,8 +112,8 @@ class EndEffectorPlate extends MachineComponent {
   }
 
   /** Throws unless every tool hole clears the pilot recess, the flange's bolt and pin holes (as
-	 * `RobotFlange.mountingCutout` cuts them with its default clearances), and its neighbours.
-	 */
+   * `RobotFlange.mountingCutout` cuts them with its default clearances), and its neighbours.
+   */
   static function checkToolPattern(flange:RobotFlange,
       boltCircle:Float, count:Int, toolHole:Float, flangeHole:Float):Void {
     var pilotClearance = 0.2;
@@ -120,14 +124,24 @@ class EndEffectorPlate extends MachineComponent {
     function distance(a:{x:Float,
       y:Float}, b:{x:Float, y:Float}):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
     if (!(boltCircle / 2 - toolHole / 2
-      >= recessRadius + MIN_WEB)) throw "End effector tool bolt circle must clear the flange's pilot recess";
+      >= recessRadius + MIN_WEB)) {
+      throw "End effector tool bolt circle must clear the flange's pilot recess";
+    }
     if (!(distance(toolPoints[0],
-      toolPoints[1]) >= toolHole + MIN_WEB)) throw "End effector tool bolts are too close together";
+      toolPoints[1]) >= toolHole + MIN_WEB)) {
+      throw "End effector tool bolts are too close together";
+    }
     for (point in toolPoints) {
       if (!(distance(point, pin)
-        >= (toolHole + pinHole) / 2 + MIN_WEB)) throw "End effector tool bolt circle must clear the flange's pin hole";
-      for (bolt in flange.boltPattern()) if (!(distance(point, bolt) >= (toolHole
-        + flangeHole) / 2 + MIN_WEB)) throw "End effector tool bolt circle must clear the flange's bolt holes";
+        >= (toolHole + pinHole) / 2 + MIN_WEB)) {
+        throw "End effector tool bolt circle must clear the flange's pin hole";
+      }
+      for (bolt in flange.boltPattern()) {
+        if (!(distance(point, bolt) >= (toolHole
+          + flangeHole) / 2 + MIN_WEB)) {
+          throw "End effector tool bolt circle must clear the flange's bolt holes";
+        }
+      }
     }
   }
 

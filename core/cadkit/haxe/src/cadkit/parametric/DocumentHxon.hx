@@ -188,9 +188,9 @@ class DocumentHxon implements std.Disposable {
 
   // Include generated tools when testing the inputs of an authored operation.
   static function uses(entry:FeatureEntry, input:Feature):Bool {
-    return entry.outputFeature.dependencyFeatures().indexOf(input) >= 0
+    return entry.outputFeature.dependencyFeatures().contains(input)
       || (entry.editableFeature != entry.outputFeature
-      && entry.editableFeature.dependencyFeatures().indexOf(input) >= 0);
+      && entry.editableFeature.dependencyFeatures().contains(input));
   }
 
   /** Stage a literal activation edit. The caller publishes only after successful regeneration. */
@@ -202,12 +202,16 @@ class DocumentHxon implements std.Disposable {
     if (field != null && !field.expression.match(Boolean(_))) return Err("Edit the active expression in HXON");
     final feature = entry.outputFeature;
     if (feature.active) {
-      for (other in entriesByPath)
+      for (other in entriesByPath) {
         if (other.outputFeature.active && uses(other, feature)) return Err(other.label + " depends on " + entry.label);
+      }
     } else {
-      for (other in entriesByPath)
+      for (other in entriesByPath) {
         if (!other.outputFeature.active
-          && uses(entry, other.outputFeature)) return Err("Restore " + other.label + " first");
+          && uses(entry, other.outputFeature)) {
+          return Err("Restore " + other.label + " first");
+        }
+      }
     }
     return Ok((try hxon.setField(id, "active", feature.active ? "false" : "true")).source);
   }
@@ -229,8 +233,10 @@ class DocumentHxon implements std.Disposable {
       if (uses(other, entry.outputFeature) || (node != null && containsRelated(node, fields)))
         consumers.push(step.label);
     }
-    if (consumers.length > 0) return Err("Delete " + consumers.join(", ") + " first • "
-      + (consumers.length == 1 ? "it depends on " : "they depend on ") + entry.label);
+    if (consumers.length > 0) {
+      return Err("Delete " + consumers.join(", ") + " first • "
+        + (consumers.length == 1 ? "it depends on " : "they depend on ") + entry.label);
+    }
     var staged = hxon;
     final root = binding.document.roots[0];
     final body = root.children.find(child -> child.kind == "body" && child.children.contains(block));
@@ -254,7 +260,7 @@ class DocumentHxon implements std.Disposable {
     final source = DocumentHxonCompiler.baseSolid(removed.outputFeature);
     final base = source == null ? null : solids.find(entry -> entry.outputFeature == source);
     final key = owner.id ?? hxon.blockPath(owner);
-    final declared = body != null ? body.output : part.output;
+    final declared = body?.output ?? part.output;
     if (declared == null) {
       final last = solids.length - 1;
       if (base == null || last < 1 || solids[last].path != removed.path || solids[last - 1].path == base.path)
@@ -306,10 +312,12 @@ class DocumentHxon implements std.Disposable {
     for (key in model.evaluatedKeys().concat(model.reusedKeys())) {
       final owner = binding.owner(key);
       if (owner != null && related.exists(owner.start)) pending.push(key);
-      if (consumers) for (ref in model.dependencies(key)) {
-        final items = reverse.get(ref) ?? [];
-        items.push(key);
-        reverse.set(ref, items);
+      if (consumers) {
+        for (ref in model.dependencies(key)) {
+          final items = reverse.get(ref) ?? [];
+          items.push(key);
+          reverse.set(ref, items);
+        }
       }
     }
     final seen = new Map<String, Bool>();
@@ -354,7 +362,9 @@ class DocumentHxon implements std.Disposable {
 
   static function containsRelated(node:Block, fields:Map<Int, Bool>):Bool {
     if (fields.exists(node.start)) return true;
-    for (child in node.children) if (containsRelated(child, fields)) return true;
+    for (child in node.children) {
+      if (containsRelated(child, fields)) return true;
+    }
     return false;
   }
 
@@ -388,16 +398,21 @@ class DocumentHxon implements std.Disposable {
           final node = blockById(steps[i].id);
           if (other == null || node == null) reason = "Assign persistent feature IDs first";
           else if (moving.bodyName != other.bodyName) reason = "Keep features within their body";
-          else if ((node.start - previous) * direction <= 0) reason = "Source and evaluation order differ";
+          else if ((node.start - previous) * direction <= 0) {
+            reason = "Source and evaluation order differ";
+          }
           else {
             final before = later ? moving : other;
             final after = later ? other : moving;
-            if (uses(after, before.outputFeature) || containsRelated(node, fields)) reason = after.label
-              + " depends on " + before.label;
+            if (uses(after, before.outputFeature) || containsRelated(node, fields)) {
+              reason = after.label
+                + " depends on " + before.label;
+            }
             else if (uses(before, after.outputFeature)) reason = before.label + " depends on " + after.label;
             else if (moving.solid && other.solid && ((part.output == null && (index == lastSolid || i == lastSolid))
-              || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid))))
+              || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid)))) {
               reason = "Set an explicit output before changing the final solid";
+            }
             previous = node.start;
           }
         }
@@ -438,10 +453,10 @@ class DocumentHxon implements std.Disposable {
     return Ok((try moveSource(first, index + 1)).source);
   }
 
-  /** A suppressed finishing operation exposes its base solid, never its tool or sketch. */
+  /* A suppressed finishing operation exposes its base solid, never its tool or sketch. */
   /** Parse a `.part.hxon` source string and compile it to a live `cadkit.parametric.Document`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context,
-      ?onFailure:String->Void):Result<DocumentHxon, String> {
+      ?onFailure:(String) -> Void):Result<DocumentHxon, String> {
     final resolvedContext = context ?? Units.metricMm();
     final doc = schema == null
       ? try DocumentHxonSchema.open(source, resolvedContext)
@@ -468,7 +483,7 @@ class DocumentHxon implements std.Disposable {
   static function repairSupport(hxon:HxonDocument<HxonPart>, producer:String):Result<DocumentHxon, String>
     return buildFresh(hxon, null, producer);
 
-  static function buildFresh(hxon:HxonDocument<HxonPart>, ?onFailure:String->Void,
+  static function buildFresh(hxon:HxonDocument<HxonPart>, ?onFailure:(String) -> Void,
       ?producer:String):Result<DocumentHxon, String> {
     final compiled = try DocumentHxonCompiler.compile(hxon.binding, onFailure, producer);
     final dirtyIds:Array<String> = [];
@@ -488,7 +503,7 @@ class DocumentHxon implements std.Disposable {
   /** Look up the compiled CadKit output `Feature` for an HXON feature block `#id`. */
   @:borrowed public function featureByBlockId(id:String):Null<Feature> {
     final entry = entriesByBlockId.get(id);
-    return entry == null ? null : entry.outputFeature;
+    return entry?.outputFeature;
   }
 
   /** The editable drilling tool, including cuts whose displayed feature is a boolean. */
@@ -500,7 +515,7 @@ class DocumentHxon implements std.Disposable {
   /** Look up the enclosing `body` label for an HXON feature block `#id`, or `null` if top-level. */
   public function bodyOfBlockId(id:String):Null<String> {
     final entry = entriesByBlockId.get(id);
-    return entry == null ? null : entry.bodyName;
+    return entry?.bodyName;
   }
 
   /** Look up the compiled CadKit `Element` created for an HXON `body` block `#id`. */

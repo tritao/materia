@@ -12,31 +12,31 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 typedef ServiceBox = {min:Array<Float>, max:Array<Float>};
 
 /**
-	DT8 services for the drill-tap configuration (DRILL_TAP_PLAN.md DT8): way covers, central lubrication, the chip
-	budget, and the control cabinet with its safety chain and the MT-D2 robot signal set.
+  DT8 services for the drill-tap configuration (DRILL_TAP_PLAN.md DT8): way covers, central lubrication, the chip
+  budget, and the control cabinet with its safety chain and the MT-D2 robot signal set.
 
-	- Way covers are sized from the built machine: the guarded rails and the moving saddle, table and Z carriage are
-	  posed at every travel end, and each cover must span what its gap does there.
-	- Lubrication points are the machine's rail blocks and ball nuts.
-	- Chips come from the process plan's removal per housing.
-	- Cabinet I/O is the assembly's drives and switches plus the devices DT8 adds (door, presence, scanner, MQL, lube,
-	  auger, air) and the MT-D2 signals, with a quarter spare.
-	Rates and bulk factors are assumed until suppliers are chosen; each is labelled where it is set.
-**/
+  - Way covers are sized from the built machine: the guarded rails and the moving saddle, table and Z carriage are
+    posed at every travel end, and each cover must span what its gap does there.
+  - Lubrication points are the machine's rail blocks and ball nuts.
+  - Chips come from the process plan's removal per housing.
+  - Cabinet I/O is the assembly's drives and switches plus the devices DT8 adds (door, presence, scanner, MQL, lube,
+    auger, air) and the MT-D2 signals, with a quarter spare.
+  Rates and bulk factors are assumed until suppliers are chosen; each is labelled where it is set.
+ **/
 class DrillTapServices {
   /** Cover width beyond the rails' outer edges, each side, mm. */
-  static inline var COVER_MARGIN:Float = 30;
+  static inline final COVER_MARGIN:Float = 30;
   /** Lubricant per point per cycle, cm³, and cycles per hour (metered piston distributors, assumed). */
-  static inline var LUBE_SHOT:Float = 0.1;
-  static inline var LUBE_CYCLES_PER_HOUR:Float = 2;
+  static inline final LUBE_SHOT:Float = 0.1;
+  static inline final LUBE_CYCLES_PER_HOUR:Float = 2;
   /** Loose aluminium chips take this many times the solid volume (assumed for short 6061 chips). */
-  static inline var CHIP_BULK:Float = 15;
+  static inline final CHIP_BULK:Float = 15;
   /** Tipping chip skips, litres (catalogue sizes); the auger fills one, emptied once a shift. */
   static final SKIPS:Array<Float> = [150, 300, 600, 900, 1200];
   /** Spare I/O kept in the cabinet. */
-  static inline var SPARE:Float = 0.25;
+  static inline final SPARE:Float = 0.25;
   /** Two 8-hour shifts. */
-  static inline var SHIFT_MINUTES:Float = 8 * 60;
+  static inline final SHIFT_MINUTES:Float = 8 * 60;
 
   static var assertions = 0;
 
@@ -57,16 +57,22 @@ class DrillTapServices {
     var found = false;
     for (row in assembly.components()) {
       var match = false;
-      for (p in prefixes) if (row.id.startsWith(p)) match = true;
+      for (p in prefixes) {
+        if (row.id.startsWith(p)) match = true;
+      }
       if (!match) continue;
       found = true;
       var part = row.component.geometry(), local = PosedParts.boxOf(part), pose:AssemblyFrame = state.worldPose(row.id);
       part.close();
-      for (x in [local.minX, local.maxX]) for (y in [local.minY, local.maxY]) for (z in [local.minZ, local.maxZ]) {
-        var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
-        for (k in 0...3) {
-          lo[k] = Math.min(lo[k], v[k]);
-          hi[k] = Math.max(hi[k], v[k]);
+      for (x in [local.minX, local.maxX]) {
+        for (y in [local.minY, local.maxY]) {
+          for (z in [local.minZ, local.maxZ]) {
+            var p = F.transformPoint(pose, x, y, z), v = [p.x, p.y, p.z];
+            for (k in 0...3) {
+              lo[k] = Math.min(lo[k], v[k]);
+              hi[k] = Math.max(hi[k], v[k]);
+            }
+          }
         }
       }
     }
@@ -108,18 +114,22 @@ class DrillTapServices {
       range[0] = Math.min(range[0], v);
       range[1] = Math.max(range[1], v);
     }
-    for (x in [-xEnd, xEnd]) for (y in [-yEnd, yEnd]) for (z in [-stroke, 0.0]) {
-      at(x, y, z);
-      var saddle = boxOf(assembly, state, ["xyStage/saddle"]), table = boxOf(assembly, state, ["xyStage/table"]);
-      var carriage = boxOf(assembly, state, ["zAxis/carriage"]);
-      grow(front, saddle.min[1] - yRails.min[1]);
-      grow(rear, column.min[1] - saddle.max[1]);
-      grow(above, column.max[2] - carriage.max[2]);
-      grow(below, carriage.min[2] - column.min[2]);
-      // The saddle top the table leaves open at either end, within the X rails.
-      xExposed = Math.max(xExposed, Math.max(table.min[0] - xRails.min[0], xRails.max[0] - table.max[0]));
-      tableUnder = Math.min(tableUnder, table.min[2] - saddle.max[2]);
-      overBase = Math.min(overBase, table.min[2] - yRails.min[2]);
+    for (x in [-xEnd, xEnd]) {
+      for (y in [-yEnd, yEnd]) {
+        for (z in [-stroke, 0.0]) {
+          at(x, y, z);
+          var saddle = boxOf(assembly, state, ["xyStage/saddle"]), table = boxOf(assembly, state, ["xyStage/table"]);
+          var carriage = boxOf(assembly, state, ["zAxis/carriage"]);
+          grow(front, saddle.min[1] - yRails.min[1]);
+          grow(rear, column.min[1] - saddle.max[1]);
+          grow(above, column.max[2] - carriage.max[2]);
+          grow(below, carriage.min[2] - column.min[2]);
+          // The saddle top the table leaves open at either end, within the X rails.
+          xExposed = Math.max(xExposed, Math.max(table.min[0] - xRails.min[0], xRails.max[0] - table.max[0]));
+          tableUnder = Math.min(tableUnder, table.min[2] - saddle.max[2]);
+          overBase = Math.min(overBase, table.min[2] - yRails.min[2]);
+        }
+      }
     }
     var yWidth = yRails.max[0] - yRails.min[0] + 2 * COVER_MARGIN,
       zWidth = zRails.max[0] - zRails.min[0] + 2 * COVER_MARGIN;
@@ -137,8 +147,10 @@ class DrillTapServices {
       if (steel != null) {
         check(steel.covers(gap.range[0]) && steel.covers(gap.range[1]), '${gap.id} steel cover spans its gap');
         // Steel covers on the Y base pass under the table's overhang.
-        if (gap.id.startsWith("y-")) check(steel.stackHeight() < overBase,
-          '${gap.id} nests under the table: $overBase mm');
+        if (gap.id.startsWith("y-")) {
+          check(steel.stackHeight() < overBase,
+            '${gap.id} nests under the table: $overBase mm');
+        }
         println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
           + '${round(steel.sectionLength)} mm (${round(steel.compressed())}-${round(steel.extended())}), ${round(steel.width)} wide, '
           + 'nest ${round(steel.stackHeight())} high');
@@ -191,7 +203,9 @@ class DrillTapServices {
       partsPerShift = Math.floor(SHIFT_MINUTES / plan.minutes);
     var perShift = perPart * partsPerShift, peak = plan.roughingCm3PerMin / 1000 * CHIP_BULK;
     var skip = Math.POSITIVE_INFINITY;
-    for (size in SKIPS) if (size >= perShift && size < skip) skip = size;
+    for (size in SKIPS) {
+      if (size >= perShift && size < skip) skip = size;
+    }
     check(Math.isFinite(skip), 'a catalogue skip holds a shift of chips: ${perShift} L');
     println('Chips: ${round(perPart, 2)} L loose per housing, ${round(perShift)} L in a shift of $partsPerShift; '
       + 'the auger carries ${round(peak, 1)} L/min at the roughing peak into a ${skip} L skip, emptied each shift');
@@ -207,7 +221,7 @@ class DrillTapServices {
       valves += sub.machine.cylinders.length;
     }
     var waiting = [for (row in assembly.components()) if (row.component.motorDrive() != null
-      && recorded.indexOf(row.id) < 0) row.id];
+      && !recorded.contains(row.id)) row.id];
     check(waiting.join(",") == "spindle/motor", 'every axis servo has its drive record: waiting $waiting');
     var drives = recorded.length + waiting.length;
     // The machine's digital sensors (the chuck's clamped and released reeds) and physical limit switches.

@@ -179,8 +179,10 @@ class MobileLayerTests {
         "holonomic drive maps body lateral velocity to each wheel's tangent");
     }
     var spinTargets = new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(0.0, 2.0));
-    for (target in spinTargets) check(Math.abs(target.target - 0.3 * 2.0 / 0.05) < 1e-9,
-      "holonomic in-place rotation drives every wheel at the same tangential rate");
+    for (target in spinTargets) {
+      check(Math.abs(target.target - 0.3 * 2.0 / 0.05) < 1e-9,
+        "holonomic in-place rotation drives every wheel at the same tangential rate");
+    }
     check(new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).supportsInPlaceRotation(),
       "holonomic drive supports in-place rotation");
     throws(() -> new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 1], 0.05, 0.3),

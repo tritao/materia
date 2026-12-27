@@ -8,9 +8,11 @@ import spatialkit.Transform3;
 class RobotLinkBounds {
   public static function shapes(model:RobotModel):Array<{link:Int, shape:Int, offset:Array<Float>, radius:Float}> {
     var result = [];
-    for (link in 0...model.links.length) for (shape in 0...model.links[link].collisionShapes.length) {
-      var collision = model.links[link].collisionShapes[shape];
-      result.push({link: link, shape: shape, offset: collision.position.copy(), radius: radius(collision)});
+    for (link in 0...model.links.length) {
+      for (shape in 0...model.links[link].collisionShapes.length) {
+        var collision = model.links[link].collisionShapes[shape];
+        result.push({link: link, shape: shape, offset: collision.position.copy(), radius: radius(collision)});
+      }
     }
     return result;
   }

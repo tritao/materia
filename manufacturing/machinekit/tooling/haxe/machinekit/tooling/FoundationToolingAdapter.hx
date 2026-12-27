@@ -22,7 +22,9 @@ class FoundationToolingAdapter {
     }
     if (ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(expected))
       != ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(foundation.body
-      .embeddedAnchors()))) throw "Foundation embedded anchor occupancy differs from source inserts";
+      .embeddedAnchors()))) {
+      throw "Foundation embedded anchor occupancy differs from source inserts";
+    }
     return ToolingCodec.copyInput({
       id: id,
       revision: revision,
@@ -66,9 +68,9 @@ class FoundationToolingAdapter {
   }
 
   /** Source-bound level-1 casting checks enter the same design Diagnostics.
-	 * Capture context independently from the owning assembly, not the document.
-	 * Standalone foundations can omit it.
-	 */
+   * Capture context independently from the owning assembly, not the document.
+   * Standalone foundations can omit it.
+   */
   public static function castingReview(foundation:MineralFoundation,
       document:materia.tooling.ToolingDocument,
       ?context:materia.casting.CastingInterfaceContext):{
@@ -86,20 +88,21 @@ class FoundationToolingAdapter {
     var review = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
     var validation = review.validation.concat(InsertAnchorReview.review(input));
     if (foundation.body.collisionHullQualification.status
-      == Unsupported)
+      == Unsupported) {
       validation.push(materia.tooling.process.FillAnalysis.check("casting.collision-hull.unsupported." + input.id,
         [input.id],
         materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
         foundation.body.collisionHullQualification.describe(),
         []));
+    }
     return {
       metrics: review.metrics,
       diagnostics: ToolingDiagnostics.fromValidation(validation),
       validation: validation,
       proposals: review.proposals,
-      failures: validation.filter(v -> v.status == "fail").length,
-      pending: validation.filter(v -> v.status == "pending").length,
-      unsupported: validation.filter(v -> v.status == "unsupported").length
+      failures: validation.count(v -> v.status == "fail"),
+      pending: validation.count(v -> v.status == "pending"),
+      unsupported: validation.count(v -> v.status == "unsupported")
     };
   }
 }

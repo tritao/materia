@@ -38,8 +38,7 @@ class AngularContactBearing extends MachineComponent {
           v.number("momentStiffness"))
       ]));
   }
-  public static function catalog():machinekit.catalog
-    .Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Angular-contact precision bearing",
+  public static function catalog():machinekit.catalog.Catalog<ComponentValues> return EngineeringMetadata.assumedCatalog("Angular-contact precision bearing",
     "AC-BEARING-25-62-17",
     parameters(),
     "machines/flexspline-hobber/docs/PLAN.md (assumed reference design)");
@@ -54,7 +53,9 @@ class AngularContactBearing extends MachineComponent {
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v, [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}]));
     if (parameterNumber("contactAngle") <= 0 || parameterNumber("contactAngle") >= Math.PI / 2
-      || parameterNumber("momentStiffness") <= 0) throw "invalid bearing ratings";
+      || parameterNumber("momentStiffness") <= 0) {
+      throw "invalid bearing ratings";
+    }
   }
   override public function componentType():Null<ComponentType> return recipeType();
   public var radialRunout:Float {

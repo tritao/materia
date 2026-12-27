@@ -29,7 +29,7 @@ class BlueprintLockfileController {
   /** Conventional sibling lockfile path (`materia.lock.hxon`) beside an assembly or project file. */
   public static function siblingLockfilePath(filePath:String):String {
     final parent = Path.of(filePath).parent();
-    return parent == null ? "materia.lock.hxon" : parent.join("materia.lock.hxon").toString();
+    return parent?.join("materia.lock.hxon")?.toString() ?? "materia.lock.hxon";
   }
 
   /**

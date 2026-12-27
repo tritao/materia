@@ -10,7 +10,7 @@ import std.Int64;
  */
 class PneumaticGripperController {
   /** Coil pulse that shifts the latched spool. */
-  public static inline var VALVE_PULSE_NS:Int = 40_000_000;
+  public static inline final VALVE_PULSE_NS:Int = 40_000_000;
 
   public final runtime:RobotRuntime;
   public final commandChannel:String;

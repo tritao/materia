@@ -132,9 +132,10 @@ class QuantityState implements std.Observable {
     final cuts = openings;
     if (active != "" && (item == null || item.header.labels[0] != savedTitle || item.type != mode
       || (OpeningSchedule.supports(mode) ? !OpeningSchedule.fromDefinition(item).same(savedOpenings)
-      : roomMode ? !sameRooms(RoomSchedule.query(item)) : !same(Schedules.query(item), saved))))
+      : roomMode ? !sameRooms(RoomSchedule.query(item)) : !same(Schedules.query(item), saved)))) {
       choose(plan, active);
-    else if (OpeningSchedule.supports(mode)) applyOpenings(cuts == null ? savedOpenings : cuts.query);
+    }
+    else if (OpeningSchedule.supports(mode)) applyOpenings(cuts?.query ?? savedOpenings);
     else if (roomMode) applyRooms(roomQuery);
     else apply(query);
   }
@@ -150,7 +151,9 @@ class QuantityState implements std.Observable {
     reviewing = false;
     final result = new OpeningSchedule(plan, next);
     openings = result;
-    for (row in result.lines) if (row.id == openingId) return;
+    for (row in result.lines) {
+      if (row.id == openingId) return;
+    }
     openingId = "";
   }
 
@@ -165,7 +168,9 @@ class QuantityState implements std.Observable {
     rooms = result;
     checks = new archkit.RoomNumbering(plan, next);
     reviewing = false;
-    for (row in result.lines) if (row.id == roomId) return;
+    for (row in result.lines) {
+      if (row.id == roomId) return;
+    }
     selectRoom("");
   }
 
@@ -188,10 +193,18 @@ class QuantityState implements std.Observable {
     final ids:Array<String> = [];
     final plan = current;
     if (plan == null || roomId == "") return ids;
-    for (level in plan.levels) for (panel in level.slabs)
-      if (panel.space.id == roomId) ids.push("hxon:" + panel.id);
-    if (ids.length == 0) for (level in plan.levels) for (wall in level.walls)
-      if (wall.owner == roomId || wall.neighbor == roomId) ids.push("hxon:" + wall.id);
+    for (level in plan.levels) {
+      for (panel in level.slabs) {
+        if (panel.space.id == roomId) ids.push("hxon:" + panel.id);
+      }
+    }
+    if (ids.length == 0) {
+      for (level in plan.levels) {
+        for (wall in level.walls) {
+          if (wall.owner == roomId || wall.neighbor == roomId) ids.push("hxon:" + wall.id);
+        }
+      }
+    }
     return ids;
   }
 
@@ -223,7 +236,11 @@ class QuantityState implements std.Observable {
     summary = result;
     final key = selected?.key;
     selected = null;
-    if (key != null) for (row in result.rows) if (row.key == key) selected = row;
+    if (key != null) {
+      for (row in result.rows) {
+        if (row.key == key) selected = row;
+      }
+    }
   }
 
   public function toggle(row:QuantityRow):Void selected = selected?.key == row.key ? null : row;

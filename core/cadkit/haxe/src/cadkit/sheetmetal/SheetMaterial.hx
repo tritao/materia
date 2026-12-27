@@ -23,7 +23,7 @@ class SheetMaterial {
   final mechanicalData:Null<SheetMechanical>;
   public var mechanical:Null<MaterialMechanical> {
     get {
-      var data = mechanicalData;
+      final data = mechanicalData;
       return data == null ? null : {uts: data.uts, yield: data.yield, youngs: data.youngs};
     }
   }
@@ -35,18 +35,24 @@ class SheetMaterial {
   /** Copy library defaults into authored stock; rolling direction belongs to the part's root frame. */
   public static function fromDefinition(definition:MaterialDef, thickness:Float, ?grainAngle:Float):SheetMaterial {
     MaterialLibrary.validateSheetProperties(definition);
-    var defaults = definition.sheet;
-    if (defaults == null) throw new SheetDiagnosis("sheet.not-sheet-material",
-      "Material has no sheet development defaults",
-      [definition.id]);
-    if (defaults.grain && grainAngle == null) throw new SheetDiagnosis("sheet.no-grain-direction",
-      "Choose the rolling direction in the root wall frame",
-      [definition.id]);
-    if (!defaults.grain && grainAngle != null) throw new SheetDiagnosis("sheet.material-has-no-grain",
-      "Material has no rolling-direction constraint",
-      [definition.id]);
-    var properties = definition.mechanical;
-    var mechanical:Null<MaterialMechanical> = properties == null ? null : {
+    final defaults = definition.sheet;
+    if (defaults == null) {
+      throw new SheetDiagnosis("sheet.not-sheet-material",
+        "Material has no sheet development defaults",
+        [definition.id]);
+    }
+    if (defaults.grain && grainAngle == null) {
+      throw new SheetDiagnosis("sheet.no-grain-direction",
+        "Choose the rolling direction in the root wall frame",
+        [definition.id]);
+    }
+    if (!defaults.grain && grainAngle != null) {
+      throw new SheetDiagnosis("sheet.material-has-no-grain",
+        "Material has no rolling-direction constraint",
+        [definition.id]);
+    }
+    final properties = definition.mechanical;
+    final mechanical:Null<MaterialMechanical> = properties == null ? null : {
       uts: properties.uts,
       yield: properties.yield,
       youngs: properties.youngs
@@ -71,8 +77,10 @@ class SheetMaterial {
       ?minRadiusRatio:Float,
       ?grainAngle:Float) {
     BendDimensions.validate(thickness, 0, 0);
-    if (id == null || id == "") throw new SheetDiagnosis("sheet.invalid-material",
-      "A material needs an identity");
+    if (id == null || id == "") {
+      throw new SheetDiagnosis("sheet.invalid-material",
+        "A material needs an identity");
+    }
     mechanicalData = mechanical == null ? null : new SheetMechanical(mechanical.uts, mechanical.yield,
       mechanical.youngs);
     this.id = id;
@@ -81,21 +89,25 @@ class SheetMaterial {
     this.process = process;
     if ((defaultRadiusRatio != null && (!Math.isFinite(defaultRadiusRatio) || defaultRadiusRatio < 0))
       || (minRadiusRatio != null && (!Math.isFinite(minRadiusRatio) || minRadiusRatio < 0)) || (defaultRadiusRatio
-      != null && minRadiusRatio != null && defaultRadiusRatio < minRadiusRatio))
+      != null && minRadiusRatio != null && defaultRadiusRatio < minRadiusRatio)) {
       throw new SheetDiagnosis("sheet.invalid-material-radius",
         "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
+    }
     this.defaultRadiusRatio = defaultRadiusRatio;
     this.minRadiusRatio = minRadiusRatio;
-    if (grainAngle == null) this.grainAngle = null;
+    if (grainAngle == null) {
+      this.grainAngle = null;
+    }
     else {
-      if (!Math.isFinite(grainAngle)) throw new SheetDiagnosis("sheet.invalid-grain",
-        "Grain angle must be finite radians",
-        [id]);
-      var angle = grainAngle % Math.PI;
+      if (!Math.isFinite(grainAngle)) {
+        throw new SheetDiagnosis("sheet.invalid-grain",
+          "Grain angle must be finite radians",
+          [id]);
+      }
+      final angle = grainAngle % Math.PI;
       this.grainAngle = angle < 0 ? angle + Math.PI : angle;
     }
   }
-  /** Strength data is plain wire data; return a copy so callers cannot alter authored stock. */
   /** The same stock bent by `process` (null: radii authored again). */
   public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
     return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,
@@ -108,7 +120,7 @@ class SheetMaterial {
   }
   /** Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`. */
   public function neutralOffset(radius:Float):Float {
-    var table = kFactors;
+    final table = kFactors;
     if (table == null) throw new SheetDiagnosis("sheet.no-k-table", "Choose a K table before developing a sheet", [id]);
     return table.at(radius / thickness) * thickness;
   }
@@ -118,11 +130,13 @@ class SheetMaterial {
   }
   /** Inner radius for a new bend of signed `angle`: the process's for an air bend, else the authored ratio. */
   public function defaultRadius(angle:Float):Float {
-    var setup = process;
+    final setup = process;
     if (setup != null && processRadiusApplies(angle)) return setup.innerRadius(this, angle);
-    if (defaultRadiusRatio == null) throw new SheetDiagnosis("sheet.no-default-radius",
-      "Material has no default bend radius; choose a radius explicitly",
-      [id]);
+    if (defaultRadiusRatio == null) {
+      throw new SheetDiagnosis("sheet.no-default-radius",
+        "Material has no default bend radius; choose a radius explicitly",
+        [id]);
+    }
     return thickness * defaultRadiusRatio;
   }
 }

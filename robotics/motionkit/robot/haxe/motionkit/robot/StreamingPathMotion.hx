@@ -83,7 +83,7 @@ class StreamingPathMotion implements std.Disposable {
     this.affine = affine;
     this.mergeBudget = mergeBudget;
     this.retimingBudget = retimingBudget;
-    this.referencePolyline = referencePolyline == null ? null : referencePolyline.copy();
+    this.referencePolyline = referencePolyline?.copy();
     this.blendTolerance = blendTolerance;
     this.authored = authored.copy();
     assigned = [for (_ in authored) false];
@@ -133,19 +133,25 @@ class StreamingPathMotion implements std.Disposable {
           // Final source readiness owns the authored endpoint event even if
           // integer-clock integration lands a few ULPs before that endpoint.
           // The unchanged native inverse law handles final rest quantization.
-          for (i in 0...authored.length) if (!assigned[i]
-            && (sourceFinished || authored[i].distance <= preview.endDistance)) {
-            var event = authored[i];
-            var tick = Int64.add(end, Trajectory.nanoseconds(timed.distanceToTime(event.distance)));
-            tick = Int64.sub(tick, Trajectory.nanoseconds(event.leadSeconds));
-            if (Int64.compare(tick, Int64.ofInt(0)) < 0) tick = Int64.ofInt(0);
-            tick = Int64.add(tick, Trajectory.nanoseconds(buffer.lagSeconds));
-            if (Int64.compare(tick, buffer.publishedThrough()) < 0) throw "Streaming event arrived after publication";
-            events.push(new TimedEvent(tick, event.channel, event.value, event.holdPolicy));
-            assigned[i] = true;
-            eventClocks[i] = tick;
+          for (i in 0...authored.length) {
+            if (!assigned[i]
+              && (sourceFinished || authored[i].distance <= preview.endDistance)) {
+              var event = authored[i];
+              var tick = Int64.add(end, Trajectory.nanoseconds(timed.distanceToTime(event.distance)));
+              tick = Int64.sub(tick, Trajectory.nanoseconds(event.leadSeconds));
+              if (Int64.compare(tick, Int64.ofInt(0)) < 0) tick = Int64.ofInt(0);
+              tick = Int64.add(tick, Trajectory.nanoseconds(buffer.lagSeconds));
+              if (Int64.compare(tick, buffer.publishedThrough()) < 0) throw "Streaming event arrived after publication";
+              events.push(new TimedEvent(tick, event.channel, event.value, event.holdPolicy));
+              assigned[i] = true;
+              eventClocks[i] = tick;
+            }
           }
-          if (sourceFinished) for (done in assigned) if (!done) throw "Streaming event lies beyond the timed path";
+          if (sourceFinished) {
+            for (done in assigned) {
+              if (!done) throw "Streaming event lies beyond the timed path";
+            }
+          }
           mark("stream_laws_events");
           buffer.append(timed.trajectory, sourceFinished);
           mark("stream_buffer_append");
@@ -173,7 +179,7 @@ class StreamingPathMotion implements std.Disposable {
     for (i in 0...prepared.distances.length * 2 - 1) {
       var at = i >> 1;
       var distance = i % 2 == 0 ? prepared.distances[at] : (prepared.distances[at] + prepared.distances[at + 1]) * 0.5;
-      if (distance < laws.firstDistance() || distance > laws.lastDistance() && !sourceFinished) continue;
+      if (distance < laws.firstDistance() || (distance > laws.lastDistance() && !sourceFinished)) continue;
       var time = laws.distanceToTime(distance) + lag;
       if (time >= begin && time <= finish) {
         distances.push(distance);
@@ -197,12 +203,16 @@ class StreamingPathMotion implements std.Disposable {
       times.push(duration);
     }
     var selected:Array<TimedEvent> = [];
-    for (event in events) if (Int64.compare(event.timeNs, candidate.startNs) >= 0 && (Int64.compare(event.timeNs,
-      candidate.endNs) < 0 || candidate.finalChunk && Int64.compare(event.timeNs,
-      candidate.endNs) == 0)) selected.push(new TimedEvent(Int64.sub(event.timeNs, candidate.startNs),
-      event.channel,
-      event.value,
-      event.holdPolicy));
+    for (event in events) {
+      if (Int64.compare(event.timeNs, candidate.startNs) >= 0 && (Int64.compare(event.timeNs,
+        candidate.endNs) < 0 || (candidate.finalChunk && Int64.compare(event.timeNs,
+        candidate.endNs) == 0))) {
+        selected.push(new TimedEvent(Int64.sub(event.timeNs, candidate.startNs),
+          event.channel,
+          event.value,
+          event.holdPolicy));
+      }
+    }
     var state = candidate.trajectory.evaluate(duration);
     var pending = new PendingMotion(index,
       startQ,
@@ -289,7 +299,7 @@ class StreamingPathMotion implements std.Disposable {
     disposed = true;
     timing.dispose();
     buffer.dispose();
-    if (chunk != null) chunk.dispose();
+    chunk?.dispose();
     chunk = null;
     laws.dispose();
   }

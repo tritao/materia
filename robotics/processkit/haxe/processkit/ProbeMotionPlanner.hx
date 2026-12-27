@@ -29,7 +29,6 @@ class CheckedProbeMove {
   }
 }
 
-
 /** Contact probing's approach/refinement/retreat checks, without weld deposition semantics. */
 class ProbeMotionPlanner {
   static inline final CORRIDOR_STEP = 0.001;
@@ -45,8 +44,10 @@ class ProbeMotionPlanner {
 
   public function new(arm:Manipulator, compiler:ProgramCompiler, ?clearance:ClearanceWorld, ?wire:ProbeWire) {
     if (arm == null
-      || compiler == null || compiler.solver.jointCount() != arm.group.count() || wire != null && (wire.arm != arm
-      || clearance == null)) throw "Probe motion planning needs matching arm kinematics and compiler";
+      || compiler == null || compiler.solver.jointCount() != arm.group.count() || (wire != null && (wire.arm != arm
+      || clearance == null))) {
+      throw "Probe motion planning needs matching arm kinematics and compiler";
+    }
     this.arm = arm;
     this.compiler = compiler;
     this.clearance = clearance;
@@ -69,11 +70,11 @@ class ProbeMotionPlanner {
   }
 
   public function violation(q:Array<Float>, contact:Bool = false):Null<ClearanceViolation> {
-    return clearance == null ? null : clearance.violation(q, contact);
+    return clearance?.violation(q, contact);
   }
 
   function sweep(from:Array<Float>, to:Array<Float>, contact:Bool):Null<ClearanceViolation> {
-    return clearance == null ? null : clearance.sweep(from, to, contact, jointStep);
+    return clearance?.sweep(from, to, contact, jointStep);
   }
 
   /** Check actual time-law samples and their short swept edges, not just the requested endpoints. */
@@ -82,14 +83,18 @@ class ProbeMotionPlanner {
     defer compiled.dispose();
     var last = start.copy();
     if (violation(last, contact) != null) throw "Probe motion starts in collision";
-    for (block in compiled.blocks) for (trajectory in block.plans) {
-      var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
-      for (sample in 0...samples + 1) {
-        var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
-        var hit = sweep(last, q, contact);
-        if (hit
-          != null) throw 'Probe motion collision: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
-        last = q.copy();
+    for (block in compiled.blocks) {
+      for (trajectory in block.plans) {
+        var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
+        for (sample in 0...samples + 1) {
+          var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
+          var hit = sweep(last, q, contact);
+          if (hit
+            != null) {
+            throw 'Probe motion collision: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
+          }
+          last = q.copy();
+        }
       }
     }
     return last;
@@ -97,7 +102,9 @@ class ProbeMotionPlanner {
 
   function edge(from:Array<Float>, to:Array<Float>):Bool {
     var moving = false;
-    for (joint in 0...from.length) if (Math.abs(from[joint] - to[joint]) > 1e-12) moving = true;
+    for (joint in 0...from.length) {
+      if (Math.abs(from[joint] - to[joint]) > 1e-12) moving = true;
+    }
     if (!moving) return violation(from) == null;
     if (sweep(from, to, false) != null) return false;
     try {
@@ -112,22 +119,30 @@ class ProbeMotionPlanner {
   function boundedConfiguration(q:Array<Float>, label:String):Array<Float> {
     if (q == null) throw '$label joint configuration is missing';
     if (q.length
-      != arm.group.count()) throw '$label joint configuration has ${q.length} values; expected ${arm.group.count()}';
+      != arm.group.count()) {
+      throw '$label joint configuration has ${q.length} values; expected ${arm.group.count()}';
+    }
     var result = q.copy();
     for (joint in 0...result.length) {
       var limits = arm.group.limitsOf(joint);
       var name = arm.robot.joints[arm.jointIndices()[joint]].id;
       if (!Math.isFinite(limits.lower) || !Math.isFinite(limits.upper) || !(limits.upper
-        > limits.lower)) throw '$label joint $name has no finite route bounds [${limits.lower}, ${limits.upper}]';
+        > limits.lower)) {
+        throw '$label joint $name has no finite route bounds [${limits.lower}, ${limits.upper}]';
+      }
       if (!Math.isFinite(result[joint])) throw '$label joint $name=${result[joint]} is not finite';
       var roundoff = 1e-12 * Math.max(1.0, Math.max(Math.abs(limits.lower), Math.abs(limits.upper)));
       if (result[joint] < limits.lower) {
         if (limits.lower - result[joint]
-          > roundoff) throw '$label joint $name=${result[joint]} is outside [${limits.lower}, ${limits.upper}]';
+          > roundoff) {
+          throw '$label joint $name=${result[joint]} is outside [${limits.lower}, ${limits.upper}]';
+        }
         result[joint] = limits.lower;
       } else if (result[joint] > limits.upper) {
         if (result[joint] - limits.upper
-          > roundoff) throw '$label joint $name=${result[joint]} is outside [${limits.lower}, ${limits.upper}]';
+          > roundoff) {
+          throw '$label joint $name=${result[joint]} is outside [${limits.lower}, ${limits.upper}]';
+        }
         result[joint] = limits.upper;
       }
     }
@@ -184,7 +199,9 @@ class ProbeMotionPlanner {
 
   public function observedApproachJoints(goal:Array<Float>, start:Array<Float>):CheckedProbeMove {
     if (goal == null || start == null || goal.length != arm.group.count()
-      || start.length != goal.length) throw "Observed probe joint approach needs matching configurations";
+      || start.length != goal.length) {
+      throw "Observed probe joint approach needs matching configurations";
+    }
     var boundedStart:Array<Float>;
     try boundedStart = boundedConfiguration(start, "start") catch (error:Exception) throw 'Probe approach $error';
     var bounded = boundedGoal(goal);
@@ -193,8 +210,9 @@ class ProbeMotionPlanner {
       Blend.ExactStop)]);
     var hit = sweep(boundedStart, bounded, false);
     if (hit
-      != null)
+      != null) {
       throw 'Probe approach has no checked observed IK configuration: ${hit.a} against ${hit.b}, clearance ${hit.distance} m (required ${hit.required} m)';
+    }
     try return new CheckedProbeMove(program, inspect(program, boundedStart,
       false)) catch (error:Exception)
       throw 'Probe approach has no checked observed IK configuration: ${error}';
@@ -224,8 +242,9 @@ class ProbeMotionPlanner {
   public function tryApproachJoints(goal:Array<Float>, start:Array<Float>,
       proposals:Int = 1024):Result<CheckedProbeMove, ProbeMotionError> {
     if (goal == null || start == null || goal.length != arm.group.count() || start.length != goal.length
-      || proposals < 1)
+      || proposals < 1) {
       return Err(InvalidInput("Probe joint approach needs matching configurations and a positive search budget"));
+    }
     try {
       return Ok(approachCandidates([goal.copy()], start, proposals));
     } catch (error:Exception) {
@@ -246,16 +265,18 @@ class ProbeMotionPlanner {
     try boundedStart = boundedConfiguration(start, "start") catch (error:Exception) throw 'Probe approach $error';
     var initialHit = violation(boundedStart);
     if (initialHit
-      != null)
+      != null) {
       throw 'Probe approach start is blocked: ${initialHit.a} against ${initialHit.b}, clearance ${initialHit.distance} m (required ${initialHit.required} m)';
+    }
     var reasons:Array<String> = [];
     for (goal in goals) {
       try {
         var bounded = boundedGoal(goal);
         var goalHit = violation(bounded);
         if (goalHit
-          != null)
+          != null) {
           throw 'Probe approach goal is blocked: ${goalHit.a} against ${goalHit.b}, clearance ${goalHit.distance} m (required ${goalHit.required} m)';
+        }
         // Most touch probes have a clear exact-stop joint path. Prove that path
         // once before searching detours, and keep the full corridor/clearance
         // inspection as the acceptance check.
@@ -270,15 +291,17 @@ class ProbeMotionPlanner {
         var skipDirectEdge = directFailed;
         function sameConfiguration(a:Array<Float>, b:Array<Float>):Bool {
           if (a.length != b.length) return false;
-          for (index in 0...a.length) if (Math.abs(a[index] - b[index]) > 1e-12) return false;
+          for (index in 0...a.length) {
+            if (Math.abs(a[index] - b[index]) > 1e-12) return false;
+          }
           return true;
         }
         var route = JointRoute.plan(directStart,
           directGoal,
           lower,
           upper,
-          (from, to) -> skipDirectEdge && sameConfiguration(from,
-          directStart) && sameConfiguration(to, directGoal) ? false : edge(from,
+          (from, to) -> (skipDirectEdge && sameConfiguration(from,
+          directStart) && sameConfiguration(to, directGoal)) ? false : edge(from,
           to),
           proposals);
         var ops:Array<MotionOp> = [for (i in 1...route.length) MotionOp.MoveJ(MoveTarget.JointTarget(route[i]),
@@ -297,7 +320,9 @@ class ProbeMotionPlanner {
   public function corridorReachable(start:Array<Float>, direction:Vec3, distance:Float):Bool {
     if (start == null || start.length != arm.group.count()
       || direction == null || Math.abs(direction.norm() - 1) > 1e-8 || !Math.isFinite(distance)
-      || !(distance > 0)) throw "Probe corridor needs observed joints, a unit direction and finite distance";
+      || !(distance > 0)) {
+      throw "Probe corridor needs observed joints, a unit direction and finite distance";
+    }
     return continuationCorridor(start, direction, distance) != null;
   }
 
@@ -306,7 +331,9 @@ class ProbeMotionPlanner {
       direction:Vec3, distance:Float):Null<ClearanceViolation> {
     if (start == null || start.length != arm.group.count()
       || direction == null || Math.abs(direction.norm() - 1) > 1e-8 || !Math.isFinite(distance)
-      || !(distance > 0)) throw "Probe sensing clearance needs observed joints, a unit direction and finite travel";
+      || !(distance > 0)) {
+      throw "Probe sensing clearance needs observed joints, a unit direction and finite travel";
+    }
     var samples = continuationCorridor(start, direction, distance);
     if (samples == null) throw "Probe sensing clearance leaves the executed IK branch";
     var previous = samples[0];
@@ -364,9 +391,11 @@ class ProbeMotionPlanner {
       var next = closest(Transform3.from(at, from.rotation()), q);
       if (next != null) {
         var candidate = next;
-        for (joint in 0...q.length) if (Math.abs(candidate[joint] - q[joint]) > compiler.perJointMaxJump[joint]) {
-          next = null;
-          break;
+        for (joint in 0...q.length) {
+          if (Math.abs(candidate[joint] - q[joint]) > compiler.perJointMaxJump[joint]) {
+            next = null;
+            break;
+          }
         }
       }
       if (next == null) {
@@ -392,7 +421,9 @@ class ProbeMotionPlanner {
     if (start == null || start.length != arm.group.count() || direction == null || Math.abs(direction.norm() - 1) > 1e-8
       || !Math.isFinite(distance) || !(distance > 0) || !Math.isFinite(requested)
       || !(requested > 0) || !Math.isFinite(contactOffset) || contactOffset < 0 || !Math.isFinite(reactionSeconds)
-      || reactionSeconds < 0) throw "Probe speed needs a bounded ray, requested speed, calibration and deadline";
+      || reactionSeconds < 0) {
+      throw "Probe speed needs a bounded ray, requested speed, calibration and deadline";
+    }
     if (contactOffset == 0) {
       if (wire != null) throw "Wire sensing needs a positive calibrated stopping stand-off";
       return requested;
@@ -408,8 +439,8 @@ class ProbeMotionPlanner {
     var origins = [for (i in 0
       ...indices.length) poses[i].transformPointVec(Vec3.fromArray(arm.robot.joints[indices[i]].childFramePosition))];
     var last = origins.length - 1;
-    var distal = wire == null ? arm.tcpPose(zero).translation().sub(origins[last]).norm() : wire.extentFrom(zero,
-      origins[last]);
+    var distal = wire?.extentFrom(zero,
+      origins[last]) ?? arm.tcpPose(zero).translation().sub(origins[last]).norm();
     var levers = [for (_ in indices) 0.0];
     for (i in 0...indices.length) {
       var joint = indices.length - 1 - i;
@@ -418,14 +449,17 @@ class ProbeMotionPlanner {
       if (arm.robot.joints[indices[joint]].type == JointType.Prismatic && joint > 0) {
         var travel = arm.group.limitsOf(joint);
         if (!Math.isFinite(travel.lower) || !Math.isFinite(travel.upper)
-          || !(travel.lower < travel.upper)) throw "Probe stopping reserve needs bounded distal prismatic travel";
+          || !(travel.lower < travel.upper)) {
+          throw "Probe stopping reserve needs bounded distal prismatic travel";
+        }
         distal += Math.max(Math.abs(travel.lower), Math.abs(travel.upper));
       }
     }
     var samples = continuationCorridor(start, direction, distance);
     if (samples
-      == null)
+      == null) {
       throw 'Probe speed corridor leaves the executed IK branch at ${MIN_CORRIDOR_STEP * 1000} mm minimum continuation step';
+    }
     var speed = requested;
     for (q in samples) {
       var rates = compiler.solver.solveDifferential(q, new Twist6(direction.x, direction.y, direction.z, 0, 0, 0));
@@ -460,12 +494,16 @@ class ProbeMotionPlanner {
       velocity:Array<Float>, keepaliveSeconds:Float):Null<ClearanceViolation> {
     if (start == null || velocity == null
       || start.length != arm.group.count() || velocity.length != start.length || !Math.isFinite(keepaliveSeconds)
-      || keepaliveSeconds < 0) throw "Probe stopping check needs joint observations and a finite nonnegative keepalive";
+      || keepaliveSeconds < 0) {
+      throw "Probe stopping check needs joint observations and a finite nonnegative keepalive";
+    }
     var accelerations:Array<Float> = [];
     var horizon = keepaliveSeconds;
     for (joint in 0...start.length) {
       if (!Math.isFinite(start[joint])
-        || !Math.isFinite(velocity[joint])) throw "Probe stopping observations must be finite";
+        || !Math.isFinite(velocity[joint])) {
+        throw "Probe stopping observations must be finite";
+      }
       var acceleration = compiler.maxAcceleration[joint];
       var bound = arm.group.limitsOf(joint).maxAcceleration;
       if (bound != null && Math.isFinite(bound) && bound > 0) acceleration = Math.min(acceleration, bound);
@@ -492,12 +530,14 @@ class ProbeMotionPlanner {
         var end = start[joint] + v * (hold + braking) - direction * 0.5 * acceleration * braking * braking;
         var limits = arm.group.limitsOf(joint);
         var roundoff = 1e-12 * Math.max(1.0, Math.max(Math.abs(limits.lower), Math.abs(limits.upper)));
-        if (limits.lower < limits.upper && (end < limits.lower - roundoff || end > limits.upper + roundoff)) return {
-          a: arm.robot.joints[arm.jointIndices()[joint]].id,
-          b: "joint travel bound",
-          distance: Math.min(end - limits.lower, limits.upper - end),
-          required: 0.0
-        };
+        if (limits.lower < limits.upper && (end < limits.lower - roundoff || end > limits.upper + roundoff)) {
+          return {
+            a: arm.robot.joints[arm.jointIndices()[joint]].id,
+            b: "joint travel bound",
+            distance: Math.min(end - limits.lower, limits.upper - end),
+            required: 0.0
+          };
+        }
         q.push(end);
       }
       var hit = violation(q, true);
@@ -520,7 +560,9 @@ class ProbeMotionPlanner {
 
   public function retreat(target:Transform3, start:Array<Float>, speed:Float, goal:Array<Float>):CheckedProbeMove {
     if (target == null
-      || goal == null || goal.length != arm.group.count()) throw "Probe retreat needs its checked air goal";
+      || goal == null || goal.length != arm.group.count()) {
+      throw "Probe retreat needs its checked air goal";
+    }
     var withdrawn:CheckedProbeMove;
     try {
       withdrawn = line(Transform3.from(target.translation(), arm.tcpPose(start).rotation()), start, speed, true);
@@ -535,15 +577,18 @@ class ProbeMotionPlanner {
         var checked = new CheckedProbeMove(program, inspect(program, start, true));
         var hit = violation(checked.endJoints);
         if (hit
-          != null)
+          != null) {
           throw 'Probe joint retreat ends blocked: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
+        }
         return checked;
       } catch (jointError:Exception) {
         throw 'Probe retreat cannot compile its axial withdrawal (${axialError}) or checked joint return (${jointError})';
       }
     }
     var correction = false;
-    for (joint in 0...goal.length) if (Math.abs(withdrawn.endJoints[joint] - goal[joint]) > 1e-8) correction = true;
+    for (joint in 0...goal.length) {
+      if (Math.abs(withdrawn.endJoints[joint] - goal[joint]) > 1e-8) correction = true;
+    }
     var checked = withdrawn;
     if (correction) {
       var program = new MotionProgram(withdrawn.program.ops.concat([MotionOp.MoveJ(MoveTarget.JointTarget(goal.copy()),
@@ -553,8 +598,9 @@ class ProbeMotionPlanner {
     }
     var hit = violation(checked.endJoints);
     if (hit
-      != null)
+      != null) {
       throw 'Probe retreat cannot restore air clearance: ${hit.a} against ${hit.b}, clearance ${hit.distance} m (required ${hit.required} m)';
+    }
     return checked;
   }
 

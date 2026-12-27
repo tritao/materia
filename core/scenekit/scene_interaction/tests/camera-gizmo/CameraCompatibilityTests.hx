@@ -53,9 +53,11 @@ class CameraCompatibilityTests {
         600);
     var layout = new TranslationGizmo(snapshot, new Vec3(initial.x, initial.y, initial.z));
     var start:Null<GizmoPoint> = null;
-    for (shape in layout.shapes()) if (shape.handle == AxisX) {
-      var points = shape.points();
-      start = new GizmoPoint((points[0].x + points[1].x) * 0.5, (points[0].y + points[1].y) * 0.5, points[0].depth);
+    for (shape in layout.shapes()) {
+      if (shape.handle == AxisX) {
+        var points = shape.points();
+        start = new GizmoPoint((points[0].x + points[1].x) * 0.5, (points[0].y + points[1].y) * 0.5, points[0].depth);
+      }
     }
     if (start == null) throw "Expected consumer X handle";
     var drag = layout.begin(AxisX, start.x, start.y), token = host.beginPositionPreview("c102", 0);
@@ -89,10 +91,12 @@ class CameraCompatibilityTests {
       8,
       basis);
     var localStart:Null<GizmoPoint> = null;
-    for (shape in localLayout.shapes()) if (shape.handle == AxisX) {
-      var points = shape.points();
-      localStart = new GizmoPoint((points[0].x + points[1].x) * 0.5,
-        (points[0].y + points[1].y) * 0.5, points[0].depth);
+    for (shape in localLayout.shapes()) {
+      if (shape.handle == AxisX) {
+        var points = shape.points();
+        localStart = new GizmoPoint((points[0].x + points[1].x) * 0.5,
+          (points[0].y + points[1].y) * 0.5, points[0].depth);
+      }
     }
     if (localStart == null) throw "Missing local X handle";
     var localDrag = localLayout.begin(AxisX,

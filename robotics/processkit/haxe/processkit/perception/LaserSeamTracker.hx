@@ -17,8 +17,9 @@ class LaserProfileCapture {
   public function new(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3, workFrame:String,
       poseTime:Float, poseClock:String) {
     if (profile == null || calibration == null || captureToWork == null || workFrame == null || workFrame == ""
-      || !Math.isFinite(poseTime) || Math.abs(poseTime - profile.captureTime) > 1e-9 || poseClock != profile.clock)
+      || !Math.isFinite(poseTime) || Math.abs(poseTime - profile.captureTime) > 1e-9 || poseClock != profile.clock) {
       throw "Laser capture requires its synchronized capture-time pose";
+    }
     this.profile = profile;
     this.calibration = calibration;
     this.captureToWork = captureToWork;
@@ -42,20 +43,23 @@ class LaserSeamTracker {
   public function new(sensorFrame:String, workFrame:String, clock:String, maxAgeSeconds:Float,
       ?estimator:LaserSeamEstimator) {
     if (sensorFrame == null || sensorFrame == "" || workFrame == null || workFrame == ""
-      || clock == null || clock == "" || !Math.isFinite(maxAgeSeconds) || maxAgeSeconds <= 0)
+      || clock == null || clock == "" || !Math.isFinite(maxAgeSeconds) || maxAgeSeconds <= 0) {
       throw "Laser tracking needs explicit frames, source clock and freshness limit";
+    }
     this.sensorFrame = sensorFrame;
     this.workFrame = workFrame;
     this.clock = clock;
     this.maxAgeSeconds = maxAgeSeconds;
-    this.estimator = estimator == null ? new LaserSeamEstimator() : estimator;
+    this.estimator = estimator ?? new LaserSeamEstimator();
   }
 
   /** Out-of-order packets are ignored; malformed context and undelivered observations fail. */
   public function receive(capture:LaserProfileCapture, now:Float):Bool {
     checkTime(now);
     if (capture == null || capture.profile.frame != sensorFrame || capture.workFrame != workFrame
-      || capture.profile.clock != clock) throw "Laser tracking observation frame or clock differs";
+      || capture.profile.clock != clock) {
+      throw "Laser tracking observation frame or clock differs";
+    }
     var profile = capture.profile;
     if (profile.deliveryTime > now + 1e-9) throw "Laser observation has not been delivered on the source clock";
     if (profile.sequence <= sequence || profile.captureTime <= captureTime) return false;

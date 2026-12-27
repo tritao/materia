@@ -32,20 +32,22 @@ class WireCutSessionProvider implements SessionProvider {
 
   /** The project's wire-cutting program player, or null when the project has no wire job. */
   public static function player(members:SessionMembers):Null<WireCutProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? WireCutProgramPlayer
-      ?? throw new Exception("Expected WireCutProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? WireCutProgramPlayer
+        ?? throw new Exception("Expected WireCutProgramPlayer session member");
+    }
     return null;
   }
 
   /** Why the project's wire-cutting job stopped, or null while it runs or when there is none. */
   public static function failure(members:SessionMembers):Null<String> {
     var wire = player(members);
-    return wire == null ? null : wire.failure;
+    return wire?.failure;
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
     var document = build.get(AppSessionProviders.DOCUMENT);
-    var job = document == null ? null : document.wireJob;
+    var job = document?.wireJob;
     if (job == null || !controller.owns(job.specification.program.controllerId)) return;
     build.claim(controller.robotId, SessionClaimKind.WireCutting);
     build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);

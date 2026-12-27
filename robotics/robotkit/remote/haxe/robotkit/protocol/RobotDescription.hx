@@ -7,12 +7,12 @@ package robotkit.protocol;
   @:id(4) public var joints:Array<String>;
 
   public function new(?robotId:Int64 = null,
-      ?name:String = "",
+      name:String = "",
       ?links:Array<String> = null,
       ?joints:Array<String> = null) {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.name = name;
-    this.links = links == null ? [] : links;
-    this.joints = joints == null ? [] : joints;
+    this.links = links ?? [];
+    this.joints = joints ?? [];
   }
 }

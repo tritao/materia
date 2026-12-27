@@ -73,10 +73,12 @@ class ParallelKey extends MachineComponent {
     if (spec == null || !Math.isFinite(spec.minShaft)
       || !Math.isFinite(spec.maxShaft) || !(spec.minShaft > 0) || !(spec.maxShaft >= spec.minShaft) || !(spec.width > 0)
       || !(spec.height > 0) || !(spec.shaftDepth > 0) || !(spec.hubDepth > 0) || !(spec.shaftDepth <= spec.height)
-      || !(spec.hubDepth <= spec.height)) throw "Parallel key specification has inconsistent DIN 6885 dimensions";
+      || !(spec.hubDepth <= spec.height)) {
+      throw "Parallel key specification has inconsistent DIN 6885 dimensions";
+    }
     var size = '${Dimension.format(spec.width)}x${Dimension.format(spec.height)}';
     var designation = 'DIN6885-B-${size}x${Dimension.format(length)}';
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("PARALLEL-KEY", {
+    super(codeOnly ? MachineComponent.customDesignation("PARALLEL-KEY", {
       spec: spec,
       length: length
     }) : designation,
@@ -86,7 +88,7 @@ class ParallelKey extends MachineComponent {
     this.spec = spec;
     this.length = length;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 6885-1")));
     addConnector("seat", Face, AssemblyFrames.axial(0, 0, length / 2));
@@ -95,8 +97,7 @@ class ParallelKey extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /** Dimensioned from the standard and datasheets cited above. */
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
 
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
     return b.label(b.boxBetween(-spec.width / 2, spec.width / 2, 0, spec.height, 0, length), "Key");

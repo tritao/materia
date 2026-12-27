@@ -13,23 +13,25 @@ class HousingBoards {
       ["batch,product,material,thickness_mm,group_id,sheet,sheet_width_mm,sheet_length_mm,mark,x_mm,y_mm,width_mm,height_mm,net_m2"];
     for (batch in ["wall", "pooled"]) {
       final groups:Map<String, Array<WallBoardBlank>> = [];
-      for (run in frame.walls) for (p in run.sheathing) {
-        final product = switch p.source?.id {
-          case "cb2", "cb6": "sheathing";
-          case "ca1", "ca2", "ca4", "cb1": "lining";
-          case "cb3", "cb4", "cb5", "ca3": continue;
-          default:
-            final mat = p.material.toLowerCase();
-            final isBoard = mat.contains("gypsum") || mat.contains("plaster") || mat.contains("board");
-            if (!isBoard || p.face == "cavity") continue;
-            p.face == "interior" || p.face == "opening" ? "lining" : "sheathing";
+      for (run in frame.walls) {
+        for (p in run.sheathing) {
+          final product = switch p.source?.id {
+            case "cb2", "cb6": "sheathing";
+            case "ca1", "ca2", "ca4", "cb1": "lining";
+            case "cb3", "cb4", "cb5", "ca3": continue;
+            default:
+              final mat = p.material.toLowerCase();
+              final isBoard = mat.contains("gypsum") || mat.contains("plaster") || mat.contains("board");
+              if (!isBoard || p.face == "cavity") continue;
+              p.face == "interior" || p.face == "opening" ? "lining" : "sheathing";
+          }
+          final wall = run.storey.id + "/" + run.wall.id;
+          final key = product + ',"' + p.material.replace('"',
+            '""') + '",' + p.thickness + "," + (batch == "wall" ? wall : "all");
+          if (!groups.exists(key)) groups.set(key, []);
+          final blanks = groups.get(key) ?? throw new Exception("Missing stock group");
+          blanks.push(WallBoardBlank.fromPiece(wall + "/" + p.component.id, p));
         }
-        final wall = run.storey.id + "/" + run.wall.id;
-        final key = product + ',"' + p.material.replace('"',
-          '""') + '",' + p.thickness + "," + (batch == "wall" ? wall : "all");
-        if (!groups.exists(key)) groups.set(key, []);
-        final blanks = groups.get(key) ?? throw new Exception("Missing stock group");
-        blanks.push(WallBoardBlank.fromPiece(wall + "/" + p.component.id, p));
       }
       final keys = [for (key in groups.keys()) key];
       keys.sort((a, b) -> std.Comparison.compare(a, b));

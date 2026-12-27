@@ -41,11 +41,14 @@ class HolesFeature extends Feature {
 
   public static function validate(hole:HoleSpec):Void {
     if (!(hole.diameter > 0)
-      || !(hole.depth > 0)) throw new ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
+      || !(hole.depth > 0)) {
+      throw new ParametricError('hole ${hole.name ?? "?"} needs a positive diameter and depth');
+    }
     var recess = hole.recess;
     if (recess != null && (hole.through != true || !(recess.diameter > hole.diameter) || !(recess.depth > 0)
-      || recess.depth >= hole.depth))
+      || recess.depth >= hole.depth)) {
       throw new ParametricError('hole ${hole.name ?? "?"}: a recess needs a through hole and a wider, shallower counterbore');
+    }
   }
 
   override public function serializationType():String return "holes";
@@ -60,13 +63,15 @@ class HolesFeature extends Feature {
     var exit = hole.through == true ? hole.depth + LEAD : hole.depth;
     var result:Array<HoleCut> = [{name: hole.name, diameter: hole.diameter, from: -LEAD, to: exit, recess: false}];
     var recess = hole.recess;
-    if (recess != null) result.push({
-      name: recess.name,
-      diameter: recess.diameter,
-      from: hole.depth - recess.depth,
-      to: exit,
-      recess: true
-    });
+    if (recess != null) {
+      result.push({
+        name: recess.name,
+        diameter: recess.diameter,
+        from: hole.depth - recess.depth,
+        to: exit,
+        recess: true
+      });
+    }
     return result;
   }
 
@@ -74,7 +79,9 @@ class HolesFeature extends Feature {
   public static function tools(holes:Array<HoleSpec>):Array<Part> {
     var result:Array<Part> = [], names = cutNames(holes), k = 0;
     try {
-      for (hole in holes) for (cut in cuts(hole)) result.push(tool(hole.frame, hole.x, hole.y, cut, names[k++]));
+      for (hole in holes) {
+        for (cut in cuts(hole)) result.push(tool(hole.frame, hole.x, hole.y, cut, names[k++]));
+      }
     } catch (error:Exception) {
       for (part in result) part.close();
       throw error;
@@ -85,7 +92,7 @@ class HolesFeature extends Feature {
   /** The name each of `holes`' cuts is given, in `tools`' order: its own, or `cut<k>` numbered over the unnamed ones. */
   static function cutNames(holes:Array<HoleSpec>):Array<String> {
     var index = 0;
-    return [for (hole in holes) for (cut in cuts(hole)) cut.name != null ? cut.name : 'cut${++index}'];
+    return [for (hole in holes) for (cut in cuts(hole)) cut.name ?? 'cut${++index}'];
   }
 
   /** The internal thread a tapped hole is marked with; null for any other kind. */
@@ -135,9 +142,10 @@ class HolesFeature extends Feature {
         var needed = thread.engagement;
         if (needed != null) {
           var kept = cadkit.threads.Threads.boundLength(shape, face);
-          if (kept + 1e-6 < needed)
+          if (kept + 1e-6 < needed) {
             throw new ParametricError('tapped hole $name keeps ${kept.roundTo(1)} mm of ${spec.designation} thread; its screw needs '
               + '${needed.roundTo(1)} mm');
+          }
         }
       }
       return EvaluationResult.fromShape(shape);

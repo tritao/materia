@@ -23,8 +23,9 @@ struct Plane implements Hashable {
     var along = b.subtract(a), across = c.subtract(a);
     var normal = along.cross(across);
     if (along.length() < 1e-12
-      || normal.length() < 1e-9 * Math.max(1, along.length() * across.length()))
+      || normal.length() < 1e-9 * Math.max(1, along.length() * across.length())) {
       throw "a plane needs three points that are not in a line";
+    }
     return new Plane(a, along, normal);
   }
 
@@ -38,7 +39,9 @@ struct Plane implements Hashable {
     if (seed == null) {
       var axes = [Vector.X(), Vector.Y(), Vector.Z()];
       var best = axes[0];
-      for (axis in axes) if (Math.abs(axis.dot(normal)) < Math.abs(best.dot(normal))) best = axis;
+      for (axis in axes) {
+        if (Math.abs(axis.dot(normal)) < Math.abs(best.dot(normal))) best = axis;
+      }
       seed = best;
     }
     var inPlane = seed.subtract(normal.scale(seed.dot(normal)));

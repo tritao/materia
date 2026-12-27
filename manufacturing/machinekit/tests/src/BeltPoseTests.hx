@@ -71,7 +71,9 @@ class BeltPoseTests {
     var before = JsonWire.encode(mechanical);
     check(mechanical.couplings != null && mechanical.couplings.length > 0, "the plotter has couplings to drop");
     var bounded = 0;
-    for (joint in mechanical.joints) if (joint.limits.lower != null || joint.limits.upper != null) bounded++;
+    for (joint in mechanical.joints) {
+      if (joint.limits.lower != null || joint.limits.upper != null) bounded++;
+    }
     check(bounded > 0, "the plotter has bounded joints to unbound");
     var expected = reference(mechanical);
     var actual = new BeltPoseContext(mechanical);
@@ -80,9 +82,11 @@ class BeltPoseTests {
     check(JsonWire.encode(actual.state.definition) == JsonWire.encode(expected.state.definition),
       "the state's own definition equals the full copy's");
     check(JsonWire.encode(mechanical) == before, "building the context leaves the source definition untouched");
-    for (joint in actual.definition.joints) check(joint.limits.lower == null && joint.limits.upper == null
-      && joint.stop == null,
-      "joint " + joint.id + " is unbounded");
+    for (joint in actual.definition.joints) {
+      check(joint.limits.lower == null && joint.limits.upper == null
+        && joint.stop == null,
+        "joint " + joint.id + " is unbounded");
+    }
     actual.reset();
     expected.state.setJoint("x", 0);
     check(JsonWire.encode(mechanical) == before, "resetting the context leaves the source definition untouched");

@@ -12,10 +12,12 @@ class ProcessBendRule {
   final process:BendProcess;
 
   public function new(tooling:ProcessTooling, ?calibration:CalibrationTable, ?lot:String) {
-    if (lot != null && lot == "") throw new SheetDiagnosis("sheet.invalid-calibration-key",
-      "A process lot must be explicit or omitted");
+    if (lot != null && lot == "") {
+      throw new SheetDiagnosis("sheet.invalid-calibration-key",
+        "A process lot must be explicit or omitted");
+    }
     this.tooling = tooling;
-    this.calibration = calibration == null ? new CalibrationTable([]) : calibration;
+    this.calibration = calibration ?? new CalibrationTable([]);
     this.lot = lot;
     process = new AirBending(this.calibration);
   }

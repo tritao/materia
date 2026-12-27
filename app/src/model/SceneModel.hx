@@ -21,16 +21,18 @@ class SceneModel {
   public var objects:Array<EditorSceneObject> = [];
   public var nextObjectId:Int = 1;
   /** Called with the ID of each object `createDefault` adds, so a host can bring it into view. */
-  public var onCreated:Null<String->Void> = null;
+  public var onCreated:Null<(String) -> Void> = null;
 
   /** The least space left between a new object and the ones already there, in metres. */
-  static inline var PLACEMENT_GAP:Float = 0.05;
+  static inline final PLACEMENT_GAP:Float = 0.05;
 
   public function new() {}
 
   public function validateLabel(label:String):Void {
     if (label.trim() == ""
-      || SceneCodec.containsNul(label)) throw "Name cannot be empty or contain NUL";
+      || SceneCodec.containsNul(label)) {
+      throw "Name cannot be empty or contain NUL";
+    }
   }
 
   public function rename(item:EditorSceneObject, label:String):Void item.label = label;
@@ -68,7 +70,9 @@ class SceneModel {
       for (box in boxes) {
         var item = box.item;
         if (Math.abs(item.x - x) >= half[0] + box.half[0] || Math.abs(item.y - record.y) >= half[1] + box.half[1]
-          || Math.abs(item.z - record.z) >= half[2] + box.half[2]) continue;
+          || Math.abs(item.z - record.z) >= half[2] + box.half[2]) {
+          continue;
+        }
         x = Math.fceil((item.x + box.half[0] + half[0] + PLACEMENT_GAP) * 100.0) / 100.0;
         moved = true;
       }
@@ -93,7 +97,9 @@ class SceneModel {
     if (!owner.canCreate() || owner.object(owner.selectedId) == null) return false;
     var data = records();
     var source:Null<SceneObjectData> = null;
-    for (item in data) if (item.id == owner.selectedId) source = item;
+    for (item in data) {
+      if (item.id == owner.selectedId) source = item;
+    }
     if (source == null) return false;
     var id = allocateId(owner);
     var cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
@@ -153,13 +159,15 @@ class SceneModel {
     }
     for (index in 0...after.length) {
       var next = after[index];
-      if (!existingIds.exists(next.id)) changes.push({
-        id: next.id,
-        before: null,
-        after: next,
-        beforeIndex: -1,
-        afterIndex: index
-      });
+      if (!existingIds.exists(next.id)) {
+        changes.push({
+          id: next.id,
+          before: null,
+          after: next,
+          beforeIndex: -1,
+          afterIndex: index
+        });
+      }
     }
     var previousSelection = owner.selectedId;
     var initialAfter:Null<Array<SceneObjectData>> = after;
@@ -187,7 +195,9 @@ class SceneModel {
       previous.set(item.id, item);
       if (item.kind == "human-worker") hasWorker = true;
     }
-    for (record in data) if (record.type == "human-worker") hasWorker = true;
+    for (record in data) {
+      if (record.type == "human-worker") hasWorker = true;
+    }
     for (record in data) {
       nextIds.set(record.id, true);
       var old = previous.get(record.id);
@@ -200,13 +210,17 @@ class SceneModel {
         if (old.kind != record.type
           || old.x != record.x || old.y != record.y || old.z != record.z || !EditorScene.sameRotation(old.rotation,
           record.rotation) || !sameWorkerData(old.worker,
-          record.worker)) return true;
+          record.worker)) {
+          return true;
+        }
         continue;
       }
       if (!record.collisionEnabled) {
         if (hasWorker && (old.x != record.x || old.y != record.y || old.z != record.z || old.width != record.width
           || old.height != record.height || old.depth != record.depth || !EditorScene.sameRotation(old.rotation,
-          record.rotation))) return true;
+          record.rotation))) {
+          return true;
+        }
         continue;
       }
       if (old.kind != record.type || old.x != record.x || old.y != record.y || old.z != record.z || old.width
@@ -214,16 +228,22 @@ class SceneModel {
         || !EditorScene.sameRotation(old.rotation,
         record.rotation) || old.cadGraph != record.cadGraph || old.meshSnapshot != record.meshSnapshot
         || old.dynamicBody
-        != record.dynamicBody || old.mass != record.mass || old.materialId != record.materialId) return true;
+        != record.dynamicBody || old.mass != record.mass || old.materialId != record.materialId) {
+        return true;
+      }
     }
-    for (item in objects) if ((item.collisionEnabled || hasWorker) && !nextIds.exists(item.id)) return true;
+    for (item in objects) {
+      if ((item.collisionEnabled || hasWorker) && !nextIds.exists(item.id)) return true;
+    }
     return false;
   }
 
   static function sameWorkerData(a:Null<app.WorkerObjectData>, b:Null<app.WorkerObjectData>):Bool {
     if (a == null || b == null) return a == null && b == null;
     if (a.asset != b.asset || a.job != b.job || a.zones.length != b.zones.length) return false;
-    for (index in 0...a.zones.length) if (a.zones[index] != b.zones[index]) return false;
+    for (index in 0...a.zones.length) {
+      if (a.zones[index] != b.zones[index]) return false;
+    }
     return true;
   }
 
@@ -330,7 +350,9 @@ class SceneModel {
   }
 
   static function findRecordIndex(data:Array<SceneObjectData>, id:String):Int {
-    for (index in 0...data.length) if (data[index].id == id) return index;
+    for (index in 0...data.length) {
+      if (data[index].id == id) return index;
+    }
     return -1;
   }
 
@@ -382,7 +404,9 @@ class SceneModel {
 
   static function estimatedMaskBytes(masks:Null<Array<String>>):Int {
     var bytes = 0;
-    if (masks != null) for (key in masks) bytes += 16 + estimatedStringBytes(key);
+    if (masks != null) {
+      for (key in masks) bytes += 16 + estimatedStringBytes(key);
+    }
     return bytes;
   }
 

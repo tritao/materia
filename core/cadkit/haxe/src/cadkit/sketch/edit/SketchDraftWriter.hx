@@ -6,10 +6,10 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 
 /**
-	What a tool uses inside one edit to add geometry to the draft: ids are made as needed (`p7`, `line3`, `horizontal2`),
-	a snap becomes the point it names or a new point with the constraint that goes with it, and constraints are added in
-	one call each. It holds no state beyond the draft it writes to.
-*/
+  What a tool uses inside one edit to add geometry to the draft: ids are made as needed (`p7`, `line3`, `horizontal2`),
+  a snap becomes the point it names or a new point with the constraint that goes with it, and constraints are added in
+  one call each. It holds no state beyond the draft it writes to.
+ */
 class SketchDraftWriter {
   public final draft:ConstrainedSketch;
 
@@ -37,9 +37,9 @@ class SketchDraftWriter {
   }
 
   /**
-		The point a snap stands for: the existing point it snapped to, or a new one at its position, held on the
-		line's midpoint or on the curve it snapped to.
-	*/
+    The point a snap stands for: the existing point it snapped to, or a new one at its position, held on the
+    line's midpoint or on the curve it snapped to.
+   */
   public function snapped(snap:SketchSnap):String {
     if (snap.pointId != null)
       return snap.pointId;

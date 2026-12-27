@@ -11,7 +11,9 @@ class Pick extends Task {
   public function new(id:String, rackId:String, slotId:String, payload:Payload) {
     super(id, TaskKind.Pick);
     if (rackId == null || rackId == ""
-      || slotId == null || slotId == "" || payload == null) throw "Pick requires a rack, slot, and payload";
+      || slotId == null || slotId == "" || payload == null) {
+      throw "Pick requires a rack, slot, and payload";
+    }
     this.rackId = rackId;
     this.slotId = slotId;
     this.payload = payload;

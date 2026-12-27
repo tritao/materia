@@ -26,8 +26,10 @@ class HobberLayoutProjectTests {
     if (recipe == null) throw "the hobber project has no recipe document";
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
-      if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) return cast(element,
-        InstanceElement);
+      if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) {
+        return cast(element,
+          InstanceElement);
+      }
     }
     throw 'no recipe instance on $OCCURRENCE';
   }

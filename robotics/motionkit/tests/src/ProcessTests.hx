@@ -52,7 +52,6 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-
 class ProcessTests extends MotionKitTestSupport {
   public function new() {
     super();
@@ -80,10 +79,11 @@ class ProcessTests extends MotionKitTestSupport {
     near(rotated.length(), 0.1 * Math.PI, "rotation metric", 1e-9);
     var points = [false, true, false, true, false, true, false];
     var toolpoints:Array<ToolpathPoint> = [];
-    for (i in 0...points.length)
+    for (i in 0...points.length) {
       toolpoints.push(new ToolpathPoint(Transform3.from(new Vec3(i * 0.1, 0, 0), Quat.identity()),
         0.2,
         points[i]));
+    }
     var converted = ToolpathPosePath.convert(new Toolpath("work", toolpoints), "sprayer.flow");
     check(converted.events.length == 6, "three process spans have six events");
     near(converted.events[0].distance, 0.1, "first process transition", 1e-9);
@@ -159,7 +159,7 @@ class ProcessTests extends MotionKitTestSupport {
     }, "the motor drives its physical shaft joint");
     near(blueprint.model.couplings[0].ratio, expectedRatio, "the resolved assembly supplies the screw ratio");
     check(expectedRatio < 0.0, "right-hand screw rotates negative to move the carriage along +Z");
-    check(blueprint.model.actuators[0].assumed.indexOf("rotor inertia") >= 0,
+    check(blueprint.model.actuators[0].assumed.contains("rotor inertia"),
       "physical axis compilation retains its motor assumption labels");
     near(blueprint.axes[0].jointScales[0], 1.0, "transmission-derived single-joint mapping keeps the old scale");
     near(blueprint.axes[0].jointOffsets[0], 0.0, "transmission-derived single-joint mapping keeps the old offset");
@@ -248,8 +248,10 @@ class ProcessTests extends MotionKitTestSupport {
     var forward = planned(machine.jog("x", 0.02, 1.0));
     near(forward.evaluate(0.0).velocities[0], 0.0, "jog starts at rest");
     near(forward.evaluate(forward.durationSeconds()).velocities[0], 0.0, "jog ends at rest");
-    for (sample in trajectoryStates(forward)) check(Math.abs(sample.accelerations[0]) <= 0.4 + 1e-9,
-      "jog respects its acceleration limit");
+    for (sample in trajectoryStates(forward)) {
+      check(Math.abs(sample.accelerations[0]) <= 0.4 + 1e-9,
+        "jog respects its acceleration limit");
+    }
     near(forward.evaluate(forward.durationSeconds()).positions[0],
       0.02, "jog plans the requested logical displacement");
     runMotion(machine, simulationHarness);
@@ -301,9 +303,11 @@ class ProcessTests extends MotionKitTestSupport {
     var flatJacobian = gantrySnapshot.bodyJacobian(carriage);
     for (axis in 0...3) {
       var column = gantry.dofIndex(["x", "y", "z"][axis]);
-      for (row in 0...6) near(flatJacobian[row * gantry.dofCount() + column],
-        row == axis ? (axis == 2 ? -1.0 : 1.0) : 0.0,
-        "physical gantry moves X/Y horizontally and Z downward");
+      for (row in 0...6) {
+        near(flatJacobian[row * gantry.dofCount() + column],
+          row == axis ? (axis == 2 ? -1.0 : 1.0) : 0.0,
+          "physical gantry moves X/Y horizontally and Z downward");
+      }
     }
 
     var simulationHarness = new SimulationHarness(0.01);
@@ -369,8 +373,12 @@ class ProcessTests extends MotionKitTestSupport {
     var axisSolver = new AxisKinematics(blueprint);
     var ids = [for (joint in blueprint.model.joints) joint.id];
     var scales = [for (_ in ids) 0.0];
-    for (axis in blueprint.axes) for (slot in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[slot])] =
-      Math.abs(axis.jointScales[slot]);
+    for (axis in blueprint.axes) {
+      for (slot in 0...axis.jointIds.length) {
+        scales[ids.indexOf(axis.jointIds[slot])] =
+          Math.abs(axis.jointScales[slot]);
+      }
+    }
     var velocity = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
     var acceleration = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
     var jerk = [for (scale in scales) 10.0 * scale];
@@ -428,10 +436,12 @@ class ProcessTests extends MotionKitTestSupport {
     var programPlan = programPlans[programPlans.length - 1];
     var programEnd = programPlan.evaluate(programPlan.durationSeconds).positions;
     var movePathEnd = cornerMove.evaluate(cornerMove.durationSeconds()).positions;
-    for (joint in 0...3) near(programEnd[joint],
-      movePathEnd[joint],
-      'gantry ProgramCompiler matches movePath joint $joint',
-      1e-5);
+    for (joint in 0...3) {
+      near(programEnd[joint],
+        movePathEnd[joint],
+        'gantry ProgramCompiler matches movePath joint $joint',
+        1e-5);
+    }
     compiled.dispose();
     runMotion(machine, simulationHarness);
     var cornerEnd = robot.snapshot();
@@ -473,8 +483,12 @@ class ProcessTests extends MotionKitTestSupport {
       [for (joint in blueprint.model.joints) joint.name]);
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     var carriage = -1;
-    for (index in 0...blueprint.model.links.length) if (blueprint.model.links[index].id
-      == "x/carriage") carriage = index;
+    for (index in 0...blueprint.model.links.length) {
+      if (blueprint.model.links[index].id
+        == "x/carriage") {
+        carriage = index;
+      }
+    }
     if (carriage < 0) throw "compiled axis has no physical carriage";
     var before = simulation.linkPose(0, carriage);
     machine.moveAxes([new AxisTarget("x", 0.02)], new MotionOptions(0.01, 0.04));

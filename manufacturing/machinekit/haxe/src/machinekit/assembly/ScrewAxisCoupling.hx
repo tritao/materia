@@ -13,7 +13,9 @@ class ScrewAxisCoupling extends ShaftCoupling {
   public function new(motorShaftLength:Float = 20.6) {
     super(6.35, 10, 25, 40, [{z: 6.0, angle: Math.PI / 2}, {z: 34.0, angle: Math.PI / 2}]);
     if (!Math.isFinite(motorShaftLength)
-      || motorShaftLength < 20 || motorShaftLength > 27) throw "Unsupported motor shaft engagement";
+      || motorShaftLength < 20 || motorShaftLength > 27) {
+      throw "Unsupported motor shaft engagement";
+    }
     this.motorShaftLength = motorShaftLength;
     addConnector("motorEnd", Axis, AssemblyFrames.axial(0, 0, motorShaftLength - 12));
     addConnector("screwEnd", Axis, AssemblyFrames.axial(0, 0, 28.5));

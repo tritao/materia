@@ -58,13 +58,17 @@ class CncStockController {
       assemblyParts:SimulationAssemblyParts,
       interfaceManaged:Bool):Void {
     if (job.stocks == null || job.stockSources == null || job.stockSources.length
-      != job.stocks.length) throw "CNC job stock occurrences and generated stock geometry do not match";
+      != job.stocks.length) {
+      throw "CNC job stock occurrences and generated stock geometry do not match";
+    }
     for (source in job.stockSources) {
-      if (job.stocks.indexOf(source.occurrence) < 0 || sources.exists(source.occurrence))
+      if (!job.stocks.contains(source.occurrence) || sources.exists(source.occurrence))
         throw 'CNC stock geometry has an unexpected occurrence "${source.occurrence}"';
       var part = assemblyParts.get("project:" + source.occurrence);
       if (interfaceManaged
-        && !part.freeObject) throw 'Robot-tended CNC stock "${source.occurrence}" must be a free dynamic part';
+        && !part.freeObject) {
+        throw 'Robot-tended CNC stock "${source.occurrence}" must be a free dynamic part';
+      }
       sources.set(source.occurrence, {part: part, source: source});
     }
   }
@@ -76,12 +80,18 @@ class CncStockController {
       machineRobotIndex:Int,
       presenceSensorId:String):String {
     var sensor:Null<robotkit.runtime.RobotRuntimeSensorBlueprint> = null;
-    for (candidate in robot.blueprint.sensors) if (candidate.id == presenceSensorId) sensor = candidate;
+    for (candidate in robot.blueprint.sensors) {
+      if (candidate.id == presenceSensorId) sensor = candidate;
+    }
     if (sensor == null || sensor.kind != "presence_input"
-      || sensor.link < 0) throw 'CNC part-presence input "$presenceSensorId" has no live sensor mount';
+      || sensor.link < 0) {
+      throw 'CNC part-presence input "$presenceSensorId" has no live sensor mount';
+    }
     var range = sensor.maxRange;
     if (!Math.isFinite(range)
-      || range <= 0.0) throw 'CNC part-presence input "$presenceSensorId" has no positive sensing range';
+      || range <= 0.0) {
+      throw 'CNC part-presence input "$presenceSensorId" has no positive sensing range';
+    }
     var mount = AssemblyRobot.compose(simulation.linkPose(machineRobotIndex, sensor.link),
       new AssemblyFrame(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2), sensor.rotation.get(0),
       sensor.rotation.get(1), sensor.rotation.get(2), sensor.rotation.get(3)));
@@ -101,8 +111,9 @@ class CncStockController {
       if (candidate == null) throw 'CNC stock "$occurrence" has no simulated body';
       if (candidate.part.overlapsVolume(volume, halfExtents)) {
         if (selected
-          != null)
+          != null) {
           throw 'More than one CNC blank overlaps the vise part-presence volume: "$selected" and "$occurrence"';
+        }
         selected = occurrence;
       }
     }
@@ -115,10 +126,12 @@ class CncStockController {
       occurrence:String):Null<{positions:Array<Float>, indices:Array<Int>}> {
     if (job.targets == null) return job.target;
     var positions:Array<Float> = [], indices:Array<Int> = [];
-    for (target in job.targets) if (target.stock == occurrence) {
-      var base = (positions.length / 3).toInt();
-      for (value in target.positions) positions.push(value);
-      for (index in target.indices) indices.push(base + index);
+    for (target in job.targets) {
+      if (target.stock == occurrence) {
+        var base = (positions.length / 3).toInt();
+        for (value in target.positions) positions.push(value);
+        for (index in target.indices) indices.push(base + index);
+      }
     }
     return indices.length == 0 ? null : {positions: positions, indices: indices};
   }
@@ -135,7 +148,7 @@ class CncStockController {
     var cut = new MachiningStock(source.minimum,
       source.maximum,
       source.center,
-      job.stockSpacing == null ? STOCK_SPACING : job.stockSpacing,
+      job.stockSpacing ?? STOCK_SPACING,
       selected.part,
       spindlePart,
       targetForStock(job, occurrence),
@@ -163,13 +176,17 @@ class CncStockController {
     // Restart approaches are authored MoveL feeds, with no original G-code
     // provenance. Preserve that cutting mode while feeding back into the cut.
     var kind = hasContinuation && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
-    var now = kind == null ? MoveKind.Rapid : kind;
-    var nowProvenance = provenance == null ? new Provenance(0, 0, 0) : provenance;
+    var now = kind ?? MoveKind.Rapid;
+    var nowProvenance = provenance ?? new Provenance(0, 0, 0);
     if ((commandedKind == MoveKind.Rapid || commandedKind == MoveKind.Link || commandedKind == MoveKind.Retract)
-      && now != MoveKind.Rapid && now != MoveKind.Link && now != MoveKind.Retract) cutting.follow(now,
-      at.op,
-      nowProvenance);
-    else cutting.follow(commandedKind, commandedOp, commandedProvenance);
+      && now != MoveKind.Rapid && now != MoveKind.Link && now != MoveKind.Retract) {
+      cutting.follow(now,
+        at.op,
+        nowProvenance);
+    }
+    else {
+      cutting.follow(commandedKind, commandedOp, commandedProvenance);
+    }
     commandedKind = now;
     commandedOp = at.op;
     commandedProvenance = nowProvenance;
@@ -215,7 +232,9 @@ class CncStockController {
     var chunks = cut.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
     if (cut.hasChanged() && (simulationTime - shownAt >= STOCK_REFRESH || simulationTime < shownAt)
-      && cut.refreshPreview()) shownAt = simulationTime;
+      && cut.refreshPreview()) {
+      shownAt = simulationTime;
+    }
     meshingSeconds += std.time.Clock.unixTime() - clock;
   }
 
@@ -234,7 +253,7 @@ class CncStockController {
 
   function dispose(project:SessionBuildContext,
       stockOccurrences:Array<String>,
-      releases:Null<Array<Void->Void>>):Void {
+      releases:Null<Array<() -> Void>>):Void {
     for (cut in allStocks) {
       if (releases == null) cut.dispose();
       else releases.push(() -> cut.dispose());

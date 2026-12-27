@@ -52,9 +52,11 @@ class ProjectUiExtension implements std.Disposable {
     final declaration = app.ProjectVariants.parse(readText(absolute)).uiExtension;
     if (declaration == null) return null;
     if (declaration.kind != "haxeon-command"
-      || declaration.protocol != "materia.project-ui.v1") throw "Unsupported project UI extension";
+      || declaration.protocol != "materia.project-ui.v1") {
+      throw "Unsupported project UI extension";
+    }
     var projectRoot = absolute.parent();
-    var manifest = requiredPath(projectRoot == null ? std.fs.Path.of("/") : projectRoot,
+    var manifest = requiredPath(projectRoot ?? std.fs.Path.of("/"),
       declaration.manifest);
     var command = declaration.command;
     #if wasm
@@ -118,40 +120,48 @@ class ProjectUiExtension implements std.Disposable {
   }
 
   /** The project's panel; `heading` makes its title in the style of the editor's own sections. */
-  public function panel(onAction:String->Void, heading:String->View):View {
+  public function panel(onAction:(String) -> Void, heading:(String) -> View):View {
     var currentResponse = response;
-    var panel = currentResponse == null ? null : currentResponse.object("panel");
-    var title = panel == null ? null : panel.string("title");
-    var rows:Array<Keyed> = [new Keyed("heading", heading(title == null ? "" : title))];
+    var panel = currentResponse?.object("panel");
+    var title = panel?.string("title");
+    var rows:Array<Keyed> = [new Keyed("heading", heading(title ?? ""))];
     var buttons:Array<Keyed> = [];
-    var declarations = panel == null ? null : panel.array("actions");
-    if (declarations != null) for (item in declarations) {
-      var entry = item.asObject();
-      if (entry == null) continue;
-      var id = entry.string("id");
-      if (id == null) continue;
-      var label = entry.string("label");
-      var button = new Button(label == null ? "" : label, null, () -> onAction(id), entry.bool("enabled") == true);
-      buttons.push(new Keyed(id, button));
+    var declarations = panel?.array("actions");
+    if (declarations != null) {
+      for (item in declarations) {
+        var entry = item.asObject();
+        if (entry == null) continue;
+        var id = entry.string("id");
+        if (id == null) continue;
+        var label = entry.string("label");
+        var button = new Button(label ?? "", null, () -> onAction(id), entry.bool("enabled") == true);
+        buttons.push(new Keyed(id, button));
+      }
     }
-    var lines = panel == null ? null : panel.array("rows");
-    var actionAfter:Null<Int> = panel == null ? null : panel.int("actionAfter");
-    if (lines != null) for (index in 0...lines.length) {
-      if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed("actions",
-        new Row(buttons, ReferenceEditorApp.actionRowStyle())));
-      var line = lines[index].asObject();
-      var text = line == null ? null : line.string("text");
-      rows.push(new Keyed("line-" + index, new Text(text == null ? "" : text)));
+    var lines = panel?.array("rows");
+    var actionAfter:Null<Int> = panel?.int("actionAfter");
+    if (lines != null) {
+      for (index in 0...lines.length) {
+        if (buttons.length > 0 && actionAfter == index) {
+          rows.push(new Keyed("actions",
+            new Row(buttons, ReferenceEditorApp.actionRowStyle())));
+        }
+        var line = lines[index].asObject();
+        var text = line?.string("text");
+        rows.push(new Keyed("line-" + index, new Text(text ?? "")));
+      }
     }
     if (buttons.length > 0 && (lines == null
-      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed("actions",
-      new Row(buttons, ReferenceEditorApp.actionRowStyle())));
+      || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) {
+      rows.push(new Keyed("actions",
+        new Row(buttons, ReferenceEditorApp.actionRowStyle())));
+    }
     return new Column(rows);
   }
 
   public function colours():Array<ProjectUiColour> {
     var currentResponse = response;
-    var list = currentResponse == null ? null : currentResponse.array("colours");
+    var list = currentResponse?.array("colours");
     if (list == null) return [];
     var result:Array<ProjectUiColour> = [];
     for (item in list) {
@@ -166,7 +176,7 @@ class ProjectUiExtension implements std.Disposable {
 
   public function requestedSelection():Null<String> {
     var currentResponse = response;
-    return currentResponse == null ? null : currentResponse.string("selectScene");
+    return currentResponse?.string("selectScene");
   }
 
   public function dispose():Void {
@@ -195,7 +205,9 @@ class ProjectUiExtension implements std.Disposable {
       case Err(_): throw "Project UI extension did not write a response";
     };
     if (value == null || value.string("protocol") != "materia.project-ui.v1"
-      || value.object("panel") == null) throw "Project UI extension returned an invalid response";
+      || value.object("panel") == null) {
+      throw "Project UI extension returned an invalid response";
+    }
     response = value;
     #end
   }

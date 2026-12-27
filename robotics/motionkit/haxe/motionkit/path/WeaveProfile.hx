@@ -14,11 +14,13 @@ class WeaveProfile {
       amplitude:Float,
       cyclesPerMetre:Float,
       nominalSpeed:Float,
-      ?edgeDwellSeconds:Float = 0.0) {
+      edgeDwellSeconds:Float = 0.0) {
     if (pattern == null
       || !Math.isFinite(amplitude) || amplitude < 0.0 || !Math.isFinite(cyclesPerMetre) || cyclesPerMetre <= 0.0
       || !Math.isFinite(nominalSpeed) || nominalSpeed <= 0.0 || !Math.isFinite(edgeDwellSeconds) || edgeDwellSeconds
-      < 0.0) throw "Weave requires finite amplitude, positive frequency/feed and nonnegative edge dwell";
+      < 0.0) {
+      throw "Weave requires finite amplitude, positive frequency/feed and nonnegative edge dwell";
+    }
     this.pattern = pattern;
     this.amplitude = amplitude;
     period = 1.0 / cyclesPerMetre;
@@ -33,7 +35,7 @@ class WeaveProfile {
       amplitude:Float,
       cyclesPerSecond:Float,
       nominalSpeed:Float,
-      ?edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
+      edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
     amplitude,
     cyclesPerSecond / nominalSpeed,
     nominalSpeed,
@@ -43,7 +45,7 @@ class WeaveProfile {
       amplitude:Float,
       cyclesPerMillimetre:Float,
       nominalSpeed:Float,
-      ?edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
+      edgeDwellSeconds:Float = 0.0):WeaveProfile return new WeaveProfile(pattern,
     amplitude,
     cyclesPerMillimetre * 1000.0,
     nominalSpeed,
@@ -57,7 +59,9 @@ class WeaveProfile {
       for (local in [0.0, rise, rise + hold, rise + hold + fall]) {
         var at = cycle * period + local;
         if (at > from + 1e-12
-          && at < to - 1e-12 && (result.length == 0 || at > result[result.length - 1] + 1e-12)) result.push(at);
+          && at < to - 1e-12 && (result.length == 0 || at > result[result.length - 1] + 1e-12)) {
+          result.push(at);
+        }
       }
       cycle++;
     }
@@ -65,19 +69,25 @@ class WeaveProfile {
   }
 
   /** At a join choose the derivative arriving from the left or leaving to the right. */
-  public function at(distance:Float, ?arriving:Bool = false):WeaveSample {
+  public function at(distance:Float, arriving:Bool = false):WeaveSample {
     if (!Math.isFinite(distance) || distance < 0.0) throw "Weave progress must be finite and nonnegative";
     var local = distance - Math.floor(distance / period) * period;
-    for (join in [0.0, rise, rise + hold, rise + hold + fall, period]) if (Math.abs(local - join) < 1e-12) local = join;
+    for (join in [0.0, rise, rise + hold, rise + hold + fall, period]) {
+      if (Math.abs(local - join) < 1e-12) local = join;
+    }
     if (arriving && local < 1e-12 && distance > 0.0) local = period;
     if (local < rise || (arriving && local <= rise)) return moving(local / rise, rise, true);
-    if (local < rise + hold || (arriving && local <= rise + hold && hold > 0.0)) return new WeaveSample(amplitude,
-      0.0,
-      0.0);
+    if (local < rise + hold || (arriving && local <= rise + hold && hold > 0.0)) {
+      return new WeaveSample(amplitude,
+        0.0,
+        0.0);
+    }
     if (local < rise + hold + fall
-      || (arriving && local <= rise + hold + fall)) return moving((local - rise - hold) / fall,
-      fall,
-      false);
+      || (arriving && local <= rise + hold + fall)) {
+      return moving((local - rise - hold) / fall,
+        fall,
+        false);
+    }
     return new WeaveSample(-amplitude, 0.0, 0.0);
   }
 

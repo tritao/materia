@@ -7,11 +7,11 @@ import machinekit.motion.*;
  * Dimensions and motor patterns are design assumptions, not released vendor drawings.
  */
 class MillXYStageLayout {
-  public static inline var X_MOTOR_FACE:Float = -216;
-  public static inline var X_BELT_PLANE:Float = -234;
-  public static inline var SADDLE_HEIGHT:Float = 80;
-  public static inline var RISER_HEIGHT:Float = 48;
-  public static inline var TABLE_HEIGHT:Float = 40;
+  public static inline final X_MOTOR_FACE:Float = -216;
+  public static inline final X_BELT_PLANE:Float = -234;
+  public static inline final SADDLE_HEIGHT:Float = 80;
+  public static inline final RISER_HEIGHT:Float = 48;
+  public static inline final TABLE_HEIGHT:Float = 40;
   public final frame:MillFrameLayout;
   /** HZMotion-supported Y drive; null when Y uses the same BK12 set as X. */
   public final yDrive:Null<SupportedScrewDrive>;
@@ -87,18 +87,22 @@ class MillXYStageLayout {
     saddleDepth = frame.yTravel.saddleDepth;
     this.yDrive = yDrive;
     supplierY = yDrive != null;
-    yMotor = yDrive == null ? motor : yDrive.motor;
-    yFixedDepth = yDrive == null ? fixed.length : yDrive.fixed.spec.length;
-    yFloatingDepth = yDrive == null ? floating.length : yDrive.floating.spec.length;
+    yMotor = yDrive?.motor ?? motor;
+    yFixedDepth = yDrive?.fixed?.spec?.length ?? fixed.length;
+    yFloatingDepth = yDrive?.floating?.spec?.length ?? floating.length;
     this.centreY = centreY;
     this.profile = profile;
     if (guideBlock != null
-      && guideBlock.spec.designation != profile) throw "Guide block must match the selected rail profile";
-    block = guideBlock == null ? LinearRailBlock.metric(profile) : guideBlock;
+      && guideBlock.spec.designation != profile) {
+      throw "Guide block must match the selected rail profile";
+    }
+    block = guideBlock ?? LinearRailBlock.metric(profile);
     xBlockSpan = (block.spec.blockLength + 4) / 2;
     yBlockSpan = (block.spec.blockLength + 40) / 2;
     if (saddleDepth < 2
-      * yBlockSpan + block.spec.blockLength + clearance) throw "Y saddle is too short to support both carriage blocks";
+      * yBlockSpan + block.spec.blockLength + clearance) {
+      throw "Y saddle is too short to support both carriage blocks";
+    }
     saddleBottom = frame.railPlane + block.spec.blockHeight;
     xRailPlane = saddleBottom + SADDLE_HEIGHT;
     tableBottom = xRailPlane + block.spec.blockHeight + RISER_HEIGHT;
@@ -129,8 +133,9 @@ class MillXYStageLayout {
     yScrew = new BallScrew(yScrewStart - frame.yRailStart);
     yDriveScrew = yDrive == null ? yScrew : new HzMotionDrawingScrew(yScrew.totalLength, yDrive.endProfile);
     if (centreY + yHalfTravel + tableDepth / 2 + clearance > frame.columnFront - block.spec
-      .railHeight)
+      .railHeight) {
       throw "Y travel/table depth exceeds spindle reach: increase column-to-spindle clearance before increasing Y stroke";
+    }
     var xReach = xBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
     var yReach = yBlockSpan + block.spec.blockLength / 2 + block.spec.railEndMargin;
     var yRailRoom = Math.min(centreY - yHalfTravel - yReach - frame.yRailStart,
@@ -146,13 +151,17 @@ class MillXYStageLayout {
       -xHalfTravel - nut.bodyLength - nut.flangeThickness - (xFixedX + fixed.length / 2) - clearance);
     if (frame.baseWidth / 2 < 245 + clearance || yMountPlane < frame.insertThickness + frame.wall || yMotorFace
       + yMotor.rating.bodyLength + clearance > yServiceRear || yBayWidth / 2 + frame.wall > frame.columnWidth
-      / 2 - 1.5 * frame.wall) throw "Rear Y drive bay leaves insufficient column support, floor or service space";
+      / 2 - 1.5 * frame.wall) {
+      throw "Rear Y drive bay leaves insufficient column support, floor or service space";
+    }
     if (yOvertravel + 1e-6 < frame.yTravel.overtravel) throw "Y layout cannot retain the configured overtravel reserve";
     if (xOvertravel <= 0 || yOvertravel <= 0 || frame.yRailSpacing / 2 - frame.seatWidth / 2
       < yChannelWidth / 2 + clearance || xRailSpacing / 2 - block.spec.blockWidth / 2 < 42 + clearance
       || centreY + yHalfTravel + tableDepth / 2 + clearance > frame.columnFront - block.spec.railHeight || yFloatingY
       - yFloatingDepth / 2 < frame.front || xScrewZ + 33 + clearance > tableBottom || block.spec.blockHeight
-      + RISER_HEIGHT < 76) throw "XY stage cannot fit its guides, rear direct drive and full table envelope";
+      + RISER_HEIGHT < 76) {
+      throw "XY stage cannot fit its guides, rear direct drive and full table envelope";
+    }
     var flangeLow = centreY - yHalfTravel - saddleDepth / 2;
     var flangeHigh = centreY + yHalfTravel - saddleDepth / 2;
     checkRace(yScrew, yScrewStart - flangeHigh - nut.bodyLength - nut.flangeThickness, yScrewStart - flangeLow);
@@ -186,6 +195,8 @@ class MillXYStageLayout {
 
   function checkRace(screw:BallScrew, nutStart:Float, nutEnd:Float):Void {
     if (nutStart < BallScrew.INPUT_JOURNAL_LENGTH + clearance
-      || nutEnd > screw.totalLength - BallScrew.JOURNAL_LENGTH - clearance) throw "XY nut reaches a screw journal";
+      || nutEnd > screw.totalLength - BallScrew.JOURNAL_LENGTH - clearance) {
+      throw "XY nut reaches a screw journal";
+    }
   }
 }

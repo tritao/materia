@@ -14,7 +14,7 @@ import std.wire.MessagePackFrame;
 
 class SensorkitCameraSpikeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
-  static function reject(call:Void->Void):Void {
+  static function reject(call:() -> Void):Void {
     var failed = false;
     try call() catch (_:Exception) failed = true;
     check(failed, "invalid sensorkit camera frame was accepted");
@@ -77,10 +77,12 @@ class SensorkitCameraSpikeTests {
     }
     var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
     var widePixels = Bytes.alloc(640 * 480 * 4);
-    for (y in 0...480) for (x in 0...640) {
-      var source = (((y * 16 / 480).toInt() * 16) + (x * 16 / 640).toInt()) * 4;
-      var target = (y * 640 + x) * 4;
-      for (channel in 0...4) widePixels.set(target + channel, sourcePixels.get(source + channel));
+    for (y in 0...480) {
+      for (x in 0...640) {
+        var source = (((y * 16 / 480).toInt() * 16) + (x * 16 / 640).toInt()) * 4;
+        var target = (y * 640 + x) * 4;
+        for (channel in 0...4) widePixels.set(target + channel, sourcePixels.get(source + channel));
+      }
     }
     packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap());
     packed.width = Int64.ofInt(640);

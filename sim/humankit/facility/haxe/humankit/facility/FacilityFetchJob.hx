@@ -43,7 +43,9 @@ class FacilityFetchJob {
     if (part == null) part = targets.slotItemBox(rackId, slotId);
     if (placePoint == null) {
       if (stationSurface == null || part
-        == null) throw "Delivery needs a world place point, or a station surface and a part size to rest the part on";
+        == null) {
+        throw "Delivery needs a world place point, or a station surface and a part size to rest the part on";
+      }
       placePoint = [
         stationSurface.center[0],
         stationSurface.center[1],

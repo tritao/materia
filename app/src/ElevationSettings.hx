@@ -22,8 +22,8 @@ class ElevationSettings implements Observable {
   }
 
   public function open(view:Null<NamedElevation>):Void {
-    active = view == null ? null : view.id;
-    name = view == null ? "" : view.name;
+    active = view?.id;
+    name = view?.name ?? "";
     if (view != null) orient(view.side);
     error = "";
   }

@@ -33,10 +33,10 @@ import machinekit.component.MachineComponent;
 class Sprocket extends MachineComponent {
   /** It spins about its own +Z, along which it is built. */
   override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
-    return materia.assembly.AssemblyFrames.identity();
+    return AssemblyFrames.identity();
   /** Assumed chain efficiency and bearing drag; chain stretch and chordal variation are not modelled. */
-  public static inline var DEFAULT_EFFICIENCY:Float = 0.97;
-  public static inline var DEFAULT_DRAG:Float = 0.005;
+  public static inline final DEFAULT_EFFICIENCY:Float = 0.97;
+  public static inline final DEFAULT_DRAG:Float = 0.005;
 
   /** Resolve the coupling from these parts. */
   public static function relation(sprocket:Sprocket, alignment:Float):TransmissionRelation {
@@ -91,13 +91,15 @@ class Sprocket extends MachineComponent {
     if (chain != null) {
       var spec = chainCatalog().get(chain);
       if (pitch != spec.pitch || rollerDiameter
-        != spec.rollerDiameter) throw "Sprocket chain pitch and roller diameter must match its catalog entry";
+        != spec.rollerDiameter) {
+        throw "Sprocket chain pitch and roller diameter must match its catalog entry";
+      }
     }
     if (!(pitch > 0)) throw "Sprocket needs a positive chain pitch";
     if (teeth < 8) throw "Sprocket needs at least 8 teeth";
     if (!(boreDiameter > 0)) throw "Sprocket needs a positive bore diameter";
     if (!(thickness > 0)) throw "Sprocket needs a positive thickness";
-    var roller = rollerDiameter == null ? 0.625 * pitch : rollerDiameter;
+    var roller = rollerDiameter ?? 0.625 * pitch;
     if (!(roller > 0) || !(roller < pitch)) throw "Sprocket roller diameter must be positive and less than the pitch";
     var pitchDia = pitch / Math.sin(Math.PI / teeth);
     var outsideDia = pitch * (0.6 + Math.cos(Math.PI / teeth) / Math.sin(Math.PI / teeth));
@@ -105,7 +107,9 @@ class Sprocket extends MachineComponent {
     var rootRadius = rootDia / 2;
     var maxBore = 2 * rootRadius * Math.cos(0.325 * 2 * Math.PI / teeth);
     if (!(maxBore
-      > boreDiameter)) throw "Sprocket bore must clear the tooth-root land; use more teeth or a smaller bore";
+      > boreDiameter)) {
+      throw "Sprocket bore must clear the tooth-root land; use more teeth or a smaller bore";
+    }
     var pitchText = Dimension.format(pitch);
     super(chain == null ? 'GENERIC-SPROCKET-P$pitchText-${teeth}T' : 'SPROCKET-${chain}-${teeth}T',
       chain == null ? 'Generic sprocket, $pitchText mm pitch, ${teeth} teeth' : '$chain sprocket, ${teeth} teeth',
@@ -197,12 +201,14 @@ class Sprocket extends MachineComponent {
     ? genericRecipeType() : chainRecipeType();
 
   override public function values():ComponentValues {
-    if (chain == null) return new ComponentValues().setNumber("pitch",
-      this.pitch).setInteger("teeth", this.teeth).setNumber("boreDiameter",
-      this.boreDiameter).setNumber("thickness",
-      this.thickness).setNumber("rollerDiameter",
-      this.rollerDiameter).setToken("material",
-      materialSpec());
+    if (chain == null) {
+      return new ComponentValues().setNumber("pitch",
+        this.pitch).setInteger("teeth", this.teeth).setNumber("boreDiameter",
+        this.boreDiameter).setNumber("thickness",
+        this.thickness).setNumber("rollerDiameter",
+        this.rollerDiameter).setToken("material",
+        materialSpec());
+    }
     return new ComponentValues().setInteger("teeth", this.teeth).setNumber("boreDiameter",
       this.boreDiameter).setNumber("thickness",
       this.thickness).setToken("chain",

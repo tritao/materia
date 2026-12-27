@@ -27,7 +27,7 @@ class WireProcessTests {
   static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
 
   static function setup(?stock:SetupStock, ?origin:Vec3):Setup return new Setup("1",
-    origin == null ? p(0, 0, 0) : origin, stock == null ? new SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3) : stock,
+    origin ?? p(0, 0, 0), stock ?? new SetupStock(0, 0.2, -0.2, 0.2, 0.2, 0, 0.3),
     new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.2, 0.2));
 
   static function machine():MachineBinding {
@@ -44,8 +44,8 @@ class WireProcessTests {
 
   static function inspect(ops:Array<ToolpathOp>, ?placed:Setup,
       ?binding:MachineBinding):Map<Int, WireMotionContext>
-    return WireProcessChecks.inspect(new ToolpathProgram(ops, new ToolLibrary(), [placed == null ? setup() : placed]),
-      binding == null ? machine() : binding);
+    return WireProcessChecks.inspect(new ToolpathProgram(ops, new ToolLibrary(), [placed ?? setup()]),
+      binding ?? machine());
 
   static function ready(contexts:Map<Int, WireMotionContext>, index:Int):Bool {
     var context = contexts.get(index);

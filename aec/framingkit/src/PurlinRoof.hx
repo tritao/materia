@@ -85,8 +85,8 @@ class PurlinRoof {
     final eaves = [for (w in outside) if (w.vertical != alongX) w.vertical ? w.x : w.y];
     final gables = [for (w in outside) if (w.vertical == alongX) w.vertical ? w.x : w.y];
     if (eaves.length == 0 || gables.length == 0) fail("walls must close the storey under the roof");
-    eaves.sort((a, b) -> a - b);
-    gables.sort((a, b) -> a - b);
+    eaves.sort((a, b) -> std.Comparison.compare(a, b));
+    gables.sort((a, b) -> std.Comparison.compare(a, b));
     final south = eaves[0], north = eaves[eaves.length - 1];
     final west = gables[0], east = gables[gables.length - 1];
     final first = (south - roof.start()) / faces[0].normal.z;
@@ -95,7 +95,9 @@ class PurlinRoof {
     final plate = storey.elevation * 1.0 + storey.clearHeight;
     for (g in spec.girders) beams.push(beam(g));
     for (g in beams) girder(g, plate);
-    for (face in faces) for (i in 0...rows.length) line(face, i, west, east, plate);
+    for (face in faces) {
+      for (i in 0...rows.length) line(face, i, west, east, plate);
+    }
     carriers(south, north, west, east, plate);
   }
 
@@ -119,7 +121,9 @@ class PurlinRoof {
     for (end in [g.start + 50, g.end - 50]) {
       final p = vertex(g.at, end, 0);
       if (!storey.walls.exists(w -> w.assembly.wallContribution == SteelFraming.ID && p.x >= w.left()
-        && p.x <= w.right() && p.y >= w.bottom() && p.y <= w.top())) fail('beam #${g.id} must end on two steel walls');
+        && p.x <= w.right() && p.y >= w.bottom() && p.y <= w.top())) {
+        fail('beam #${g.id} must end on two steel walls');
+      }
     }
     parts.push(new RoofSteelPart(g.id, g.label, "girder", steel, vertex(g.at, g.start, plate), sideways(),
       vertex(0, 1, 0), g.end - g.start));
@@ -132,24 +136,33 @@ class PurlinRoof {
     final key = '${face.id}/$row';
     final cuts:Array<{at:Float, clear:Float}> = [];
     final supports = [west, east];
-    for (g in beams) if (across > g.start && across < g.end) {
-      if (row == 0) cuts.push({at: g.at, clear: find(RoofSection.girders, g.profile).width / 2 + PACKER});
-      else {
-        supports.push(g.at);
-        post(face, row, g.id, g.at, across, g.start, g.end, plate + find(RoofSection.girders, g.profile).depth, base.z);
+    for (g in beams) {
+      if (across > g.start && across < g.end) {
+        if (row == 0) {
+          cuts.push({at: g.at, clear: find(RoofSection.girders, g.profile).width / 2 + PACKER});
+        }
+        else {
+          supports.push(g.at);
+          post(face, row, g.id, g.at, across, g.start, g.end, plate + find(RoofSection.girders, g.profile).depth,
+            base.z);
+        }
       }
     }
-    if (row > 0) for (id in spec.walls) {
-      final w = support(id, true);
-      final low = alongX ? w.bottom() : w.left(), high = alongX ? w.top() : w.right();
-      if (across < low || across > high) continue;
-      final at = alongX ? w.x : w.y;
-      supports.push(at);
-      post(face, row, id, at, across, low, high, plate, base.z);
+    if (row > 0) {
+      for (id in spec.walls) {
+        final w = support(id, true);
+        final low = alongX ? w.bottom() : w.left(), high = alongX ? w.top() : w.right();
+        if (across < low || across > high) continue;
+        final at = alongX ? w.x : w.y;
+        supports.push(at);
+        post(face, row, id, at, across, low, high, plate, base.z);
+      }
     }
     supports.sort((a, b) -> std.Comparison.compare(a, b));
     // The eave line lies on its wall. Other lines span between supports.
-    if (row > 0) for (i in 1...supports.length) bay = Math.max(bay, supports[i] - supports[i - 1]);
+    if (row > 0) {
+      for (i in 1...supports.length) bay = Math.max(bay, supports[i] - supports[i - 1]);
+    }
     if (bay > section.reach) fail('a ${Math.round(bay)} mm bay exceeds ${section.profile}. Add a wall or beam');
     // An eave line stops either side of a beam end, which fills the depth under the panel.
     final gaps = [for (c in cuts) {at: (c.at - origin) * sign, clear: c.clear}];
@@ -218,9 +231,12 @@ class PurlinRoof {
     final out = new StringBuilder();
     out.append("roof,part,role,profile,length_mm,kg,x_mm,y_mm,z_mm\n");
     function n(v:Float):String return '${v.roundTo(2)}';
-    for (steel in roofs) for (p in steel.parts)
-      out.append('${steel.roof.spec.id},${SteelFraming.quote(p.id)},${p.role},${p.section.profile},${n(p.length)},'
-      + '${n(p.kg())},${n(p.origin.x)},${n(p.origin.y)},${n(p.origin.z)}\n');
+    for (steel in roofs) {
+      for (p in steel.parts) {
+        out.append('${steel.roof.spec.id},${SteelFraming.quote(p.id)},${p.role},${p.section.profile},${n(p.length)},'
+          + '${n(p.kg())},${n(p.origin.x)},${n(p.origin.y)},${n(p.origin.z)}\n');
+      }
+    }
     return out.toString();
   }
 }

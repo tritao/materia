@@ -178,8 +178,10 @@ class ErobActuatorTests {
     var export = new cadkit.modeling.AssemblyModel();
     a.addTo(export, "");
     var encoders = export.definition().encoders;
-    if (encoders == null || encoders.length != 1) throw "eRob: encoder recorded on the joint: "
-      + (encoders == null ? "null" : '${encoders.length}');
+    if (encoders == null || encoders.length != 1) {
+      throw "eRob: encoder recorded on the joint: "
+        + (encoders == null ? "null" : '${encoders.length}');
+    }
     check(encoders[0].joint == "A" && encoders[0].kind == "absolute", "absolute output encoder on A");
     near(encoders[0].counts, 1048576, "20-bit output encoder");
     var precisionErrors = PrecisionErrors.of(a.housing);

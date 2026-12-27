@@ -33,8 +33,10 @@ import std.test.Expect;
     final w = Float.parse(f[11]).unwrapOr(Math.NaN), h = Float.parse(f[12]).unwrapOr(Math.NaN);
     Expect.that(x >= 0 && y >= 0 && x + w <= 1200.000001 && y + h <= Float.parse(f[7]).unwrapOr(Math.NaN) + 1e-6);
     final cuts = sheets.get(key) ?? [];
-    for (c in cuts) Expect.that(x >= c[2] + 2.99999 || y >= c[3] + 2.99999 || c[0] >= x + w + 2.99999
-      || c[1] >= y + h + 2.99999);
+    for (c in cuts) {
+      Expect.that(x >= c[2] + 2.99999 || y >= c[3] + 2.99999 || c[0] >= x + w + 2.99999
+        || c[1] >= y + h + 2.99999);
+    }
     cuts.push([x, y, x + w, y + h]);
     sheets.set(key, cuts);
   }
@@ -95,8 +97,10 @@ import std.test.Expect;
     final stockLen = Float.parse(f[7]).unwrapOr(Math.NaN);
     Expect.that(x >= 0 && y >= 0 && x + w <= 1200.000001 && y + h <= stockLen + 1e-6);
     final cuts = sheets.get(key) ?? [];
-    for (c in cuts) Expect.that(x >= c[2] + 2.99999 || y >= c[3] + 2.99999 || c[0] >= x + w + 2.99999
-      || c[1] >= y + h + 2.99999);
+    for (c in cuts) {
+      Expect.that(x >= c[2] + 2.99999 || y >= c[3] + 2.99999 || c[0] >= x + w + 2.99999
+        || c[1] >= y + h + 2.99999);
+    }
     cuts.push([x, y, x + w, y + h]);
     sheets.set(key, cuts);
   }

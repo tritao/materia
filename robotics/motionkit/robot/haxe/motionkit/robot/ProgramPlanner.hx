@@ -30,7 +30,7 @@ private enum PlannedStep {
   native library's static destructors under them, which crashes the worker (a use after destruction of the
   library's handle tables, seen as a segmentation fault or double free when a program exited just after a weld
   that gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.
-**/
+ **/
 class ProgramPlanner implements std.Disposable {
   /** Planners whose worker has not yet stopped, under `registry`. */
   @:processWide("the planners shutdown must stop before the process exits, under registry")
@@ -76,18 +76,28 @@ class ProgramPlanner implements std.Disposable {
       lookaheadSeconds:Float,
       ?compiled:CompiledProgram) {
     if (!Math.isFinite(lookaheadSeconds)
-      || lookaheadSeconds <= 0.0) throw "Planning lookahead must be finite and positive";
+      || lookaheadSeconds <= 0.0) {
+      throw "Planning lookahead must be finite and positive";
+    }
     this.lookaheadSeconds = lookaheadSeconds;
     nextPlanId = firstPlanId;
     if (compiled != null) {
-      for (block in compiled.blocks) if (!block.complete || block.plans.length != block.opIndices.length
-        || block.plans.length != block.pathLengths.length || block.plans.length != block.pathDistances.length
-        || block.plans.length != block.pathTimes.length) throw "Compiled blocks must have complete aligned metadata";
+      for (block in compiled.blocks) {
+        if (!block.complete || block.plans.length != block.opIndices.length
+          || block.plans.length != block.pathLengths.length || block.plans.length != block.pathDistances.length
+          || block.plans.length != block.pathTimes.length) {
+          throw "Compiled blocks must have complete aligned metadata";
+        }
+      }
       var expected = firstPlanId;
-      for (block in compiled.blocks) for (plan in block.plans) {
-        if (plan == null || Int64.compare(plan.planId,
-          expected) < 0) throw "Compiled plan ids must be increasing and unused";
-        expected = Int64.add(plan.planId, Int64.ofInt(1));
+      for (block in compiled.blocks) {
+        for (plan in block.plans) {
+          if (plan == null || Int64.compare(plan.planId,
+            expected) < 0) {
+            throw "Compiled plan ids must be increasing and unused";
+          }
+          expected = Int64.add(plan.planId, Int64.ofInt(1));
+        }
       }
       var owned = compiled.takeBlocks();
       try {
@@ -104,7 +114,9 @@ class ProgramPlanner implements std.Disposable {
         fixedPlans = true;
         stopped = true;
       } catch (error:Exception) {
-        for (block in owned) for (plan in block.plans) plan.dispose();
+        for (block in owned) {
+          for (plan in block.plans) plan.dispose();
+        }
         throw error;
       }
       return;
@@ -113,7 +125,9 @@ class ProgramPlanner implements std.Disposable {
     // The worker plans on kinematics of its own: the caller keeps evaluating the arm meanwhile.
     var workerCompiler = compiler.forWorker();
     if (workerCompiler.maximumPathPlanSeconds == null || workerCompiler.maximumPathPlanSeconds
-      > lookaheadSeconds) workerCompiler.maximumPathPlanSeconds = lookaheadSeconds;
+      > lookaheadSeconds) {
+      workerCompiler.maximumPathPlanSeconds = lookaheadSeconds;
+    }
     var sink = new WorkerSink(this);
     var compilation:ProgramPlanningWork;
     var preparedAt = std.time.Clock.unixTime();
@@ -217,8 +231,6 @@ class ProgramPlanner implements std.Disposable {
     condition.release();
   }
 
-
-
   /** Stops the worker and disposes every plan, delivered or not. Returns at once. */
   public function dispose():Void {
     condition.acquire();
@@ -288,7 +300,7 @@ class ProgramPlanner implements std.Disposable {
   function advanceCompilation(compilation:ProgramPlanningWork):Bool {
     var compiler = compilation.workerCompiler();
     var numeric = compiler.solver as? ManipulatorKinematics;
-    var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
+    var before = numeric?.manipulator?.numericSolveCount() ?? 0;
     var began = std.time.Clock.unixTime();
     var more = compilation.step();
     var elapsed = std.time.Clock.unixTime() - began;

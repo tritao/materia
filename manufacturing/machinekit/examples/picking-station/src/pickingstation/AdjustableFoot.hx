@@ -14,7 +14,9 @@ class AdjustableFoot extends MachineComponent {
 
   public function new(diameter:Float = 35, height:Float = 25) {
     if (!Math.isFinite(diameter) || !Math.isFinite(height)
-      || diameter <= 0 || height <= 0) throw "Adjustable foot dimensions must be finite and positive";
+      || diameter <= 0 || height <= 0) {
+      throw "Adjustable foot dimensions must be finite and positive";
+    }
     this.diameter = diameter;
     this.height = height;
     super('ADJUSTABLE-FOOT-${fmt(diameter)}', 'Simplified adjustable machine foot', "steel");

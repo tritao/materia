@@ -97,7 +97,9 @@ private typedef InputProbe = {
   static function beginActionCensus(name:String):Void {
     if (name != actionCensusFilter) return;
     if (actionCensusOutput == null
-      || actionCensusOutput.length == 0) throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+      || actionCensusOutput.length == 0) {
+      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    }
     drainCensusWorkspaces();
     actionCensusSeen++;
     if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
@@ -125,7 +127,9 @@ private typedef InputProbe = {
   static function beginCncProgressCensus():Void {
     if (actionCensusFilter != "cnc-progress" || actionCensusCaptured || actionCensusSeen == 0) return;
     if (actionCensusOutput == null
-      || actionCensusOutput.length == 0) throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+      || actionCensusOutput.length == 0) {
+      throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
+    }
     drainCensusWorkspaces();
     Collector.resetCensus();
     Collector.startCensus(1);
@@ -163,15 +167,16 @@ private typedef InputProbe = {
     }
     try {
       if (std.process.Environment.arguments().length < 2 || std.process.Environment.arguments().length
-        > 4)
+        > 4) {
         throw "Usage: headless-profile OUTPUT_DIR CYCLES [tab-inspector|inspector-edits|selection-stress|tab-matrix] [HEAP_DUMP_PATH]";
+      }
       var output = std.process.Environment.arguments()[0];
       var cycles = (switch Int.parse(std.process.Environment.arguments()[1].trim()) {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
       if (cycles == null || cycles < 1) throw "CYCLES must be positive";
-      var scenario = std.process.Environment.arguments().length >= 3
+      var scenario = (std.process.Environment.arguments().length >= 3
         && (std.process.Environment.arguments()[2] == "tab-inspector"
         || std.process.Environment.arguments()[2] == "inspector-edits"
         || std.process.Environment.arguments()[2] == "selection-stress"
@@ -181,14 +186,16 @@ private typedef InputProbe = {
         || std.process.Environment.arguments()[2]
         == "dock-drag" || std.process.Environment.arguments()[2] == "inspector-flows"
         || std.process.Environment.arguments()[2] == "panel-flows" || std.process.Environment.arguments()[2]
-        == "component-panels" || std.process.Environment.arguments()[2] == "undo-patch-order")
+        == "component-panels" || std.process.Environment.arguments()[2] == "undo-patch-order"))
         ? std.process.Environment.arguments()[2] : "tab-inspector";
       if (std.process.Environment.arguments().length == 4 && scenario == "tab-inspector"
-        && std.process.Environment.arguments()[2] != "tab-inspector") throw "Unknown headless scenario: "
-        + std.process.Environment.arguments()[2];
+        && std.process.Environment.arguments()[2] != "tab-inspector") {
+        throw "Unknown headless scenario: "
+          + std.process.Environment.arguments()[2];
+      }
       var heapDumpPath = std.process.Environment.arguments().length == 4
-        ? std.process.Environment.arguments()[3] : std.process.Environment.arguments().length == 3
-        && std.process.Environment.arguments()[2] != scenario ? std.process.Environment.arguments()[2] : null;
+        ? std.process.Environment.arguments()[3] : (std.process.Environment.arguments().length == 3
+        && std.process.Environment.arguments()[2] != scenario) ? std.process.Environment.arguments()[2] : null;
       if (!std.fs.Files.metadata(output).isOk()) materia.project.FileAccess.createDirectory(output);
       run(output, cycles, scenario, heapDumpPath);
       return 0;
@@ -246,17 +253,21 @@ private typedef InputProbe = {
       } else if (scenario == "tab-matrix") {
         var groups = [["hierarchy", "sensors"], ["console", "telemetry"]];
         for (cycle in 0...cycles) {
-          for (group in groups) for (from in group) for (to in group) {
-            if (from == to) continue;
-            if (editor.workspace.activePanelId != from) {
-              click(editor, Target.tab(editor, from));
-              submit(editor, frame, frames, "setup:" + from, cycle);
+          for (group in groups) {
+            for (from in group) {
+              for (to in group) {
+                if (from == to) continue;
+                if (editor.workspace.activePanelId != from) {
+                  click(editor, Target.tab(editor, from));
+                  submit(editor, frame, frames, "setup:" + from, cycle);
+                }
+                var input = measuredClick(editor, Target.tab(editor, to), from + "->" + to);
+                if (editor.workspace.activePanelId != to) throw "Tab did not activate: " + to;
+                var name = from + "->" + to;
+                submit(editor, frame, frames, name, cycle, input);
+                action(actions, name, cycle);
+              }
             }
-            var input = measuredClick(editor, Target.tab(editor, to), from + "->" + to);
-            if (editor.workspace.activePanelId != to) throw "Tab did not activate: " + to;
-            var name = from + "->" + to;
-            submit(editor, frame, frames, name, cycle, input);
-            action(actions, name, cycle);
           }
           if ((cycle + 1) % 20 == 0) retained.push(retainedCounts(editor, cycle + 1));
           // The first cycle builds cold caches; the census reports the steady state that follows.
@@ -297,7 +308,7 @@ private typedef InputProbe = {
       std.fs.Files.writeText(output + "/frame-timeline.jsonl", frames.join("\n") + "\n").unwrap();
       std.fs.Files.writeText(output + "/actions.jsonl", actions.join("\n") + "\n").unwrap();
       std.fs.Files.writeText(output + "/retained.jsonl", retained.join("\n") + "\n").unwrap();
-      if (renderHost != null) renderHost.save(output + "/render-timeline.jsonl");
+      renderHost?.save(output + "/render-timeline.jsonl");
       std.fs.Files.writeText(output + "/app-state.json", editor.diagnosticState().toString()).unwrap();
       std.fs.Files.writeText(output + "/frame-gc.json",
         Json.print(DocumentCodec.toJsonValue({
@@ -325,13 +336,13 @@ private typedef InputProbe = {
       unregisterCensusEditor(editor);
       editor.dispose();
       fonts.dispose();
-      if (renderHost != null) renderHost.dispose();
+      renderHost?.dispose();
       throw error;
     }
     unregisterCensusEditor(editor);
     editor.dispose();
     fonts.dispose();
-    if (renderHost != null) renderHost.dispose();
+    renderHost?.dispose();
   }
 
   /**
@@ -372,19 +383,25 @@ private typedef InputProbe = {
   /** Whether any text in the submitted UI contains `text`. */
   static function showsText(editor:ReferenceEditorApp, text:String):Bool {
     var root = editor.ui.root, found = false;
-    if (root != null) root.walk(node -> {
-      if (node.text != "" && node.text.indexOf(text) >= 0) found = true;
-    });
+    if (root != null) {
+      root.walk(node -> {
+        if (node.text != "" && node.text.contains(text)) found = true;
+      });
+    }
     return found;
   }
 
   /** The first text in the submitted UI that starts with `prefix`, or null. */
   static function textStarting(editor:ReferenceEditorApp, prefix:String):Null<String> {
     var root = editor.ui.root, found:Null<String> = null;
-    if (root != null) root.walk(node -> {
-      if (found == null && node.text != ""
-        && node.text.startsWith(prefix)) found = node.text;
-    });
+    if (root != null) {
+      root.walk(node -> {
+        if (found == null && node.text != ""
+          && node.text.startsWith(prefix)) {
+          found = node.text;
+        }
+      });
+    }
     return found;
   }
 
@@ -452,9 +469,11 @@ private typedef InputProbe = {
     function cameraText(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null;
       var root = editor.ui.root;
-      if (root != null) root.walk(node -> {
-        if (node.text == value) found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          if (node.text == value) found = node;
+        });
+      }
       return found;
     }
     var originalPresentation = editor.session.presentation;
@@ -536,7 +555,9 @@ private typedef InputProbe = {
         var before = root == null ? null : presentationDisclosure.find(root);
         var imageId = viewport.paintNodeId;
         if (root == null || before == null
-          || imageId == null) throw "Inspection camera test targets are missing";
+          || imageId == null) {
+          throw "Inspection camera test targets are missing";
+        }
         var imageBefore = root.find(imageId);
         if (imageBefore == null) throw "Inspection camera image is missing";
         viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.01 - cycle * 0.001,
@@ -544,11 +565,12 @@ private typedef InputProbe = {
         submit(cameraEditor, frame, frames, "camera-live-paint", cycle);
         root = cameraEditor.ui.root;
         if (cameraEditor.ui.verifyRetentionEvery == 0 && (root == null || root.find(imageId) != imageBefore
-          || presentationDisclosure.find(root) != before))
+          || presentationDisclosure.find(root) != before)) {
           throw "Live camera paint replaced its image or rebuilt its controls: cycle=" + cycle
             + " image=" + (root != null && root.find(imageId) == imageBefore)
             + " controls="
             + (root != null && presentationDisclosure.find(root) == before);
+        }
         click(cameraEditor, Target.button(["Picture in picture", "Dock"]));
         submit(cameraEditor, frame, frames, "camera-overlay", cycle);
         if (!cameraEditor.inspectionCamera.overlay || cameraEditor.workspace.isOpen("inspection-camera"))
@@ -556,13 +578,14 @@ private typedef InputProbe = {
         click(cameraEditor, Target.button(["Picture in picture", "Dock"]));
         submit(cameraEditor, frame, frames, "camera-redocked", cycle);
         if (cameraEditor.inspectionCamera.overlay
-          || cameraEditor.workspace.activePanelId != "inspection-camera")
+          || cameraEditor.workspace.activePanelId != "inspection-camera") {
           throw "Inspection camera did not return to its dock";
+        }
         submit(cameraEditor, frame, frames, "camera-redock-settled", cycle);
         var beforeHidden = cameraEditor.ui.root;
         var beforeHiddenId = viewport.paintNodeId;
-        var beforeHiddenImage = beforeHidden == null
-          || beforeHiddenId == null ? null : beforeHidden.find(beforeHiddenId);
+        var beforeHiddenImage = (beforeHidden == null
+          || beforeHiddenId == null) ? null : beforeHidden.find(beforeHiddenId);
         showPanel(cameraEditor, frame, frames, "sensors");
         showPanel(cameraEditor, frame, frames, "inspection-camera");
         var paintRoot = cameraEditor.ui.root;
@@ -577,8 +600,9 @@ private typedef InputProbe = {
         submit(cameraEditor, frame, frames, "camera-remounted-paint", cycle);
         paintRoot = cameraEditor.ui.root;
         if (cameraEditor.ui.verifyRetentionEvery == 0
-          && (paintRoot == null || paintRoot.find(paintId) != mounted))
+          && (paintRoot == null || paintRoot.find(paintId) != mounted)) {
           throw "Remounted inspection image was replaced on live paint";
+        }
         showPanel(cameraEditor, frame, frames, "sensors");
         viewport.setCollisions([new app.SceneCollision.SceneCollisionPair("box", "tower", -0.02 - cycle * 0.001,
           [0, 0, 0], [0, 0, 0], true)]);
@@ -605,7 +629,9 @@ private typedef InputProbe = {
       showPanel(editor, frame, frames, "start");
       var browser = editor.startExamples;
       if (!showsText(editor, "EXAMPLES")
-        || !showsText(editor, "Collaborative robots")) throw "The Start page does not list the examples";
+        || !showsText(editor, "Collaborative robots")) {
+        throw "The Start page does not list the examples";
+      }
       // One input changes per frame, so a missing observation shows as a stale page.
       browser.search("zzz no such example");
       editor.invalidateView();
@@ -686,11 +712,15 @@ private typedef InputProbe = {
       var second = editor.scene.selectedId;
       submit(editor, frame, frames, "undo-second-mounted", cycle);
       if (first == second
-        || editor.scene.object(second) == null) throw "Undo ordering fixture did not mount a new object";
+        || editor.scene.object(second) == null) {
+        throw "Undo ordering fixture did not mount a new object";
+      }
       println("UNDO_PATCH_ORDER mounted=" + second);
       if (!editor.commands.execute("editor.undo")) throw "Undo ordering fixture could not undo creation";
       if (editor.scene.object(second) != null
-        || editor.scene.selectedId == second) throw "Undo ordering fixture kept the removed object selected";
+        || editor.scene.selectedId == second) {
+        throw "Undo ordering fixture kept the removed object selected";
+      }
       submit(editor, frame, frames, "undo-patch-order", cycle);
       action(actions, "undo-patch-order", cycle);
       println("PASS: undo-patch-order removed=" + second);
@@ -774,14 +804,17 @@ private typedef InputProbe = {
       action(actions, "property-invalid", cycle);
       var invalidMetrics = editor.ui.frameMetrics;
       if (invalidMetrics == null || invalidMetrics.nodeCount
-        <= validPositionNodes) throw "Inspector validation error did not reach the submitted tree";
+        <= validPositionNodes) {
+        throw "Inspector validation error did not reach the submitted tree";
+      }
     }
     var box = editor.scene.object("box");
     var boxVisibleToggles = ((cycles + 1) / 2).toInt();
     var expectedVisible = boxVisibleToggles % 2 == 0 ? initialVisible : !initialVisible;
     if (box == null || box.x == initialX
-      || box.visible != expectedVisible)
+      || box.visible != expectedVisible) {
       throw "Inspector property edit scenario did not apply the expected values";
+    }
   }
 
   /**
@@ -805,9 +838,9 @@ private typedef InputProbe = {
     var order:Array<String> = [];
     // MATERIA_INTERACTION_ONLY=hover-enter,hover-other limits the run to those actions (for the allocation census); the other actions are skipped entirely.
     final only = std.process.Environment.variable("MATERIA_INTERACTION_ONLY");
-    var measure = (name:String, input:Void->Void) -> {
+    var measure = (name:String, input:() -> Void) -> {
       var filter = only;
-      if (filter != null && filter.length > 0 && filter.split(",").indexOf(name) < 0) return;
+      if (filter != null && filter.length > 0 && !filter.split(",").contains(name)) return;
       beginActionCensus(name);
       var before = Collector.allocatedBytes().toFloat();
       input();
@@ -840,7 +873,9 @@ private typedef InputProbe = {
       measure("scroll-inspector", () -> editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
       // A scroll must still move the content: it is applied by layout feedback, not by rebuilding.
       if (cycle == 0 && (only == null || only.length == 0) && targetCenter(editor,
-        nameKey).y == beforeY) throw "Scrolling the inspector did not move its content";
+        nameKey).y == beforeY) {
+        throw "Scrolling the inspector did not move its content";
+      }
       measure("idle", () -> {});
       action(actions, "interaction", cycle);
     }
@@ -873,7 +908,7 @@ private typedef InputProbe = {
       var series = results.get(name);
       if (series == null) continue;
       var values = series.slice((cycles / 4).toInt());
-      values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      values.sort((a, b) -> std.Comparison.compare(a, b));
       lines.push({
         action: name,
         medianBytes: values[(values.length / 2).toInt()],
@@ -891,10 +926,10 @@ private typedef InputProbe = {
       case DockNode.Panel(id):
         return id == panelId ? [id] : null;
       case DockNode.Tabs(ids, _):
-        return ids.indexOf(panelId) >= 0 ? ids : null;
+        return ids.contains(panelId) ? ids : null;
       case DockNode.Split(_, _, first, second):
         var found = tabGroupOf(first, panelId);
-        return found != null ? found : tabGroupOf(second, panelId);
+        return found ?? tabGroupOf(second, panelId);
       case DockNode.Empty:
         return null;
     }
@@ -914,7 +949,9 @@ private typedef InputProbe = {
     submit(editor, frame, frames, "warm:settle");
     var before = tabGroupOf(editor.workspace.root, "console");
     if (before == null
-      || before.indexOf("hierarchy") >= 0) throw "Drag scenario expects console and hierarchy in different panes";
+      || before.contains("hierarchy")) {
+      throw "Drag scenario expects console and hierarchy in different panes";
+    }
     var source = targetCenter(editor, Target.tab(editor, "console"));
     var target = targetCenter(editor, Target.tab(editor, "hierarchy"));
     editor.ui.pointerDown(source.x, source.y, 0);
@@ -928,8 +965,8 @@ private typedef InputProbe = {
     submit(editor, frame, frames, "drag:up");
     submit(editor, frame, frames, "drag:settle");
     var after = tabGroupOf(editor.workspace.root, "console");
-    if (after == null || after.indexOf("hierarchy")
-      < 0) throw "Dragging a tab onto another pane's strip did not dock it there: " + '$after';
+    if (after == null || !after.contains("hierarchy"))
+      throw "Dragging a tab onto another pane's strip did not dock it there: " + '$after';
     action(actions, "dock-drag", 0);
     println("dock-drag: console docked with " + after.join(","));
   }
@@ -938,12 +975,11 @@ private typedef InputProbe = {
     var root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     var node = target.find(root);
-    var resolved = node == null ? null : node.resolved;
+    var resolved = node?.resolved;
     if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
     var bounds = resolved.clippedViewportBounds();
     return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
   }
-
 
   static function runSelectionStressScenario(editor:ReferenceEditorApp,
       frame:LayoutFrame,
@@ -1006,7 +1042,9 @@ private typedef InputProbe = {
     var sceneLoadSeconds = std.time.Clock.unixTime() - started;
     var sceneLoadPhaseSummary = candidate.loadProfileSummary();
     if (candidate.objects.length
-      != records.length) throw 'Loaded ${candidate.objects.length} scene objects from ${records.length} records';
+      != records.length) {
+      throw 'Loaded ${candidate.objects.length} scene objects from ${records.length} records';
+    }
     action(actions, "load-10k-scene", 0);
 
     started = std.time.Clock.unixTime();
@@ -1015,9 +1053,13 @@ private typedef InputProbe = {
     action(actions, "single-object-nudge", 0);
 
     started = std.time.Clock.unixTime();
-    for (cycle in 0...cycles) for (index in 0...500) candidate.setPositionXY("stress-" + index,
-      (index % 100) * 0.15 + cycle * 0.001,
-      (index / 100).toInt() * 0.15);
+    for (cycle in 0...cycles) {
+      for (index in 0...500) {
+        candidate.setPositionXY("stress-" + index,
+          (index % 100) * 0.15 + cycle * 0.001,
+          (index / 100).toInt() * 0.15);
+      }
+    }
     var movingSeconds = std.time.Clock.unixTime() - started;
     action(actions, "move-500-objects", 0);
 
@@ -1034,9 +1076,13 @@ private typedef InputProbe = {
       previousX = nextX;
     }
     if (candidate.document.history.undoCount
-      < 1000) throw 'Expected 1,000 distinct moves, found ${candidate.document.history.undoCount}';
+      < 1000) {
+      throw 'Expected 1,000 distinct moves, found ${candidate.document.history.undoCount}';
+    }
     started = std.time.Clock.unixTime();
-    for (_ in 0...1000) if (!candidate.document.undo()) throw "Undo history ended during stress scenario";
+    for (_ in 0...1000) {
+      if (!candidate.document.undo()) throw "Undo history ended during stress scenario";
+    }
     var undo1000Seconds = std.time.Clock.unixTime() - started;
 
     // Repeated add/remove edits expose the retained payload cost of structural history.
@@ -1050,10 +1096,16 @@ private typedef InputProbe = {
     var structuralAllocatedBytes = Collector.allocatedBytes().toFloat() - structuralAllocatedBefore;
     var structuralHistoryOperations = candidate.document.history.undoCount;
     if (structuralHistoryOperations
-      != 40) throw 'Expected 40 structural history entries, found $structuralHistoryOperations';
-    for (_ in 0...40) if (!candidate.document.undo()) throw "Structural history ended before undo";
+      != 40) {
+      throw 'Expected 40 structural history entries, found $structuralHistoryOperations';
+    }
+    for (_ in 0...40) {
+      if (!candidate.document.undo()) throw "Structural history ended before undo";
+    }
     if (candidate.objects.length != 10000) throw "Structural history undo did not restore the 10,000-object scene";
-    for (_ in 0...40) if (!candidate.document.redo()) throw "Structural history ended before redo";
+    for (_ in 0...40) {
+      if (!candidate.document.redo()) throw "Structural history ended before redo";
+    }
     if (candidate.objects.length != 10000) throw "Structural history redo did not restore the 10,000-object scene";
     var structuralHistoryEstimatedBytes = candidate.document.history.estimatedRetainedBytes;
     action(actions, "structural-history-40-edits", 0);
@@ -1136,7 +1188,9 @@ private typedef InputProbe = {
       editor.sensors.model.addJoint(joint);
     }
     if (!editor.simulation.rebuild(editor.sensors,
-      editor.scene)) throw "500-link simulation profile could not build: " + editor.simulation.error;
+      editor.scene)) {
+      throw "500-link simulation profile could not build: " + editor.simulation.error;
+    }
     for (cycle in 0...cycles) {
       editor.simulation.step();
       editor.simulation.capturePresentationSnapshot();
@@ -1146,18 +1200,25 @@ private typedef InputProbe = {
     editor.simulation.stop();
 
     var projectHistory = editor.session.document.history;
-    for (_ in 0...1100) editor.session.document.apply(new EditOperation("History operation limit", () -> {},
-      () -> {}));
+    for (_ in 0...1100) {
+      editor.session.document.apply(new EditOperation("History operation limit", () -> {},
+        () -> {}));
+    }
     var budgetedOperationCount = projectHistory.undoCount;
-    for (_ in 0...3) editor.session.document.apply(new EditOperation("History byte limit", () -> {},
-      () -> {}, null, null, null, (ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4).toInt()));
+    for (_ in 0...3) {
+      editor.session.document.apply(new EditOperation("History byte limit", () -> {},
+        () -> {}, null, null, null, (ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4).toInt()));
+    }
     var budgetedEstimatedBytes = projectHistory.estimatedRetainedBytes;
     if (budgetedOperationCount != ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount
       > ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount != 1 || budgetedEstimatedBytes
-      > ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES)
+      > ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES) {
       throw "Project edit history exceeded its configured budget";
+    }
     if (!projectHistory.undo() || !projectHistory.redo() || projectHistory.estimatedRetainedBytes
-      != budgetedEstimatedBytes) throw "Project history budget accounting changed across undo/redo";
+      != budgetedEstimatedBytes) {
+      throw "Project history budget accounting changed across undo/redo";
+    }
     action(actions, "project-history-budget", 0);
     std.fs.Files.writeText(output + "/architecture-summary.json",
       Json.print(DocumentCodec.toJsonValue({
@@ -1190,7 +1251,7 @@ private typedef InputProbe = {
   }
 
   static function medianDuration(samples:Array<Float>):Float {
-    samples.sort((lhs, rhs) -> lhs < rhs ? -1 : (lhs > rhs ? 1 : 0));
+    samples.sort((lhs, rhs) -> std.Comparison.compare(lhs, rhs));
     return samples[(samples.length / 2).toInt()];
   }
 
@@ -1228,7 +1289,7 @@ private typedef InputProbe = {
     var started = std.time.Clock.unixTime();
     frameGc.beginFrame();
     editor.submit(frame);
-    if (renderHost != null) renderHost.render(editor.ui, frame);
+    renderHost?.render(editor.ui, frame);
     frameGc.endFrame();
     lastFrameAllocatedAt = Collector.allocatedBytes().toFloat();
     endActionCensus(actionName);
@@ -1266,8 +1327,8 @@ private typedef InputProbe = {
       frame: metrics.frameNumber,
       action: actionName,
       cycle: cycle,
-      inputSeconds: input == null ? null : input.seconds,
-      inputPhases: input == null ? null : input.phases,
+      inputSeconds: input?.seconds,
+      inputPhases: input?.phases,
       allocatedBytes: allocatedBytes,
       gcCollections: gcCollections,
       gcMarkMicros: gcMarkMicros,
@@ -1294,7 +1355,7 @@ private typedef InputProbe = {
       styleChangedNodes: metrics.styleChangedNodes,
       subtrees: subtrees
     })));
-    if (renderHost != null) renderHost.record(actionName, cycle, started, elapsed, metrics);
+    renderHost?.record(actionName, cycle, started, elapsed, metrics);
     // The interaction is over; a real host would now be idle.
     if (input != null) {
       var idleStarted = std.time.Clock.unixTime();
@@ -1332,7 +1393,7 @@ private typedef InputProbe = {
     var root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     var node = target.find(root);
-    var resolved = node == null ? null : node.resolved;
+    var resolved = node?.resolved;
     if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
     var lookupDone = std.time.Clock.unixTime();
     var bounds = resolved.clippedViewportBounds();
@@ -1395,12 +1456,12 @@ class Target {
   /** What failure messages call it. */
   public final name:String;
 
-  final match:RenderNode->Bool;
+  final match:(RenderNode) -> Bool;
 
   /** Text in the panel the control belongs to, where several panels show the same control. */
   final landmark:Null<String>;
 
-  function new(name:String, match:RenderNode->Bool, ?landmark:String) {
+  function new(name:String, match:(RenderNode) -> Bool, ?landmark:String) {
     this.name = name;
     this.match = match;
     this.landmark = landmark;
@@ -1412,7 +1473,7 @@ class Target {
   }
 
   function findBeside(root:RenderNode, text:String):Null<RenderNode> {
-    var anchor = UiQuery.first(root, node -> node.text.indexOf(text) >= 0);
+    var anchor = UiQuery.first(root, node -> node.text.contains(text));
     return anchor == null ? null : UiQuery.nearest(anchor, match);
   }
 
@@ -1426,7 +1487,7 @@ class Target {
     var title = descriptor.title;
     return new Target(title + " tab", node -> {
       var semantics = node.semantics;
-      var label = semantics == null ? null : semantics.label;
+      var label = semantics?.label;
       return semantics != null && semantics.role == AccessibilityRole.Tab && label != null
         && (label == title || label.startsWith(title + ", "));
     });
@@ -1440,8 +1501,8 @@ class Target {
   public static function button(labels:Array<String>):Target
     return new Target(labels.join(" / "), node -> {
       var semantics = node.semantics;
-      var label = semantics == null ? null : semantics.label;
+      var label = semantics?.label;
       return semantics != null && semantics.role == AccessibilityRole.Button && label != null
-        && labels.indexOf(label) >= 0;
+        && labels.contains(label);
     });
 }

@@ -54,7 +54,7 @@ class WorldCoreAndRecordingTests {
 
   static function testPolynomialExecutionPlan():Void {
     var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(100000000), [[0.0, 1.0], [0.0, -1.0]]);
-    var plan = new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(7),
+    var plan = new ExecutionPlanSubmission(Int64.ofInt(7),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -110,7 +110,7 @@ class WorldCoreAndRecordingTests {
         throw "Expected recorded controlled-clock plan";
     }
     var gapRejected = false;
-    try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
+    try new ExecutionPlanSubmission(Int64.ofInt(8),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -121,7 +121,7 @@ class WorldCoreAndRecordingTests {
     catch (_:Exception) gapRejected = true;
     check(gapRejected, "execution plan rejects a one-nanosecond segment gap");
     var eventRejected = false;
-    try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
+    try new ExecutionPlanSubmission(Int64.ofInt(8),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -542,8 +542,10 @@ class WorldCoreAndRecordingTests {
 
     var loaded = McapRecordingReader.load(path);
     var v5Path = std.fs.Files.workingDirectory().toString() + "/robotics/robotkit/tests/fixtures/recording-v5.mcap";
-    if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = std.fs.Files.workingDirectory().toString()
-      + "/fixtures/recording-v5.mcap";
+    if (!std.fs.Files.metadata(v5Path).isOk()) {
+      v5Path = std.fs.Files.workingDirectory().toString()
+        + "/fixtures/recording-v5.mcap";
+    }
     var v5Error = "";
     try McapRecordingReader.load(v5Path) catch (error:Exception) v5Error = '$error';
     check(v5Error.contains("schema version is not 9"), "Haxe reader rejects a pre-v7 MCAP file");
@@ -579,8 +581,10 @@ class WorldCoreAndRecordingTests {
         check(false, "MCAP preserves command batch variant");
     }
     var recordedFrames:Array<SensorFrame> = [];
-    for (event in loaded.events) if (event is Sensor(_, frame)) {
-      recordedFrames.push(frame);
+    for (event in loaded.events) {
+      if (event is Sensor(_, frame)) {
+        recordedFrames.push(frame);
+      }
     }
     equal(loaded.snapshots[0].sourceTimestampNs, first.sourceTimestampNs, "MCAP preserves exact 64-bit timestamps");
     equal(loaded.snapshots[0].sourceSequence, first.sourceSequence, "MCAP preserves exact 64-bit sequences");
@@ -593,9 +597,11 @@ class WorldCoreAndRecordingTests {
       && recordedCamera.encoding == "rgb8" && recordedCamera.bytes().get(0) == 1 && recordedCamera.bytes().get(5) == 6,
       "MCAP preserves camera dimensions, encoding, and pixels");
     equal(loaded.worlds[0].robotIds().length, 2, "MCAP preserves multiple robots");
-    for (index in 0...loaded.entries.length) equal(loaded.entries[index].ordinal,
-      Int64.ofInt(index),
-      "MCAP uses arrival ordinals");
+    for (index in 0...loaded.entries.length) {
+      equal(loaded.entries[index].ordinal,
+        Int64.ofInt(index),
+        "MCAP uses arrival ordinals");
+    }
     var replay = new ReplayRobot("robot-a", loaded);
     var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25));
     equal(behavior.update(replay), 1, "reloaded observations use unchanged behavior APIs");
@@ -667,18 +673,20 @@ class WorldCoreAndRecordingTests {
     var longPath = '/tmp/robotkit-${std.process.Environment.id()}-long.mcap';
     var writer = new McapRobotRecording(longPath, 16 * 1024 * 1024, false);
     equal(writer.memory, null, "file-only recording disables in-memory retention");
-    for (index in 0...1000) writer.recordSnapshot(new RobotSnapshot("long",
-      Int64.ofInt(index),
-      Int64.ofInt(index),
-      [index],
-      [],
-      [],
-      1,
-      0,
-      Int64.ofInt(index),
-      [],
-      "long.clock",
-      "host"));
+    for (index in 0...1000) {
+      writer.recordSnapshot(new RobotSnapshot("long",
+        Int64.ofInt(index),
+        Int64.ofInt(index),
+        [index],
+        [],
+        [],
+        1,
+        0,
+        Int64.ofInt(index),
+        [],
+        "long.clock",
+        "host"));
+    }
     writer.close();
     var terminal = McapRecordingReader.status(longPath);
     check(terminal != null, "terminal recording status survives close");

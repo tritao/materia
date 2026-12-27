@@ -16,8 +16,8 @@ struct BoardCorner {
  * markers from `dictionary` (`MarkerDetector` dictionary codes). Metres.
  */
 class BoardSpec {
-  public static inline var CHESSBOARD:Int = 1;
-  public static inline var CHARUCO:Int = 2;
+  public static inline final CHESSBOARD:Int = 1;
+  public static inline final CHARUCO:Int = 2;
 
   public final kind:Int;
   public final columns:Int;
@@ -28,7 +28,9 @@ class BoardSpec {
 
   public function new(kind:Int, columns:Int, rows:Int, squareSize:Float, markerSize:Float = 0, dictionary:Int = 1) {
     if ((kind != CHESSBOARD && kind != CHARUCO) || columns < 3 || rows < 3 || !(squareSize > 0)
-      || (kind == CHARUCO && !(markerSize > 0 && markerSize < squareSize))) throw "Invalid calibration board";
+      || (kind == CHARUCO && !(markerSize > 0 && markerSize < squareSize))) {
+      throw "Invalid calibration board";
+    }
     this.kind = kind;
     this.columns = columns;
     this.rows = rows;

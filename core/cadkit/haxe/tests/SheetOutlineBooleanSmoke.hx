@@ -43,7 +43,9 @@ class SheetOutlineBooleanSmoke {
     var round = OutlineBoolean.subtract(source, circle, "round");
     near(round.area(), 200 - 2 * Math.PI, "half-circle notch has exact sector area");
     var arcCount = 0;
-    for (segment in round.loops()[0]) if (!segment.isLine()) arcCount++;
+    for (segment in round.loops()[0]) {
+      if (!segment.isLine()) arcCount++;
+    }
     check(arcCount > 0, "round notch retains arcs rather than sampled chords");
     var disjoint = OutlineBoolean.subtract(source, box(30, 30, 5, 5), "outside");
     near(disjoint.area(), 200, "disjoint cut leaves source intact");

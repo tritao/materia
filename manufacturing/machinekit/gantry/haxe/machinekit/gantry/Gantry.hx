@@ -11,8 +11,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Three translational axes assembled from real guides, drives and a standard robot tool flange. */
 @:allow(machinekit.gantry) class Gantry extends AxisBuilder {
-  static inline var MOTOR_PLATE_THICKNESS:Float = 6;
-  static inline var DRIVE_CLEARANCE:Float = 3;
+  static inline final MOTOR_PLATE_THICKNESS:Float = 6;
+  static inline final DRIVE_CLEARANCE:Float = 3;
   public final spec:GantrySpec;
   public final drawingNamespace:String;
   public final axes:Array<AxisSpec>;
@@ -46,8 +46,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
       case CA:
         new CaHead();
     };
-    var headDepth = head == null ? 0.0 : head.flangeZero.z;
-    var headRadius = head == null ? 0.0 : head.radialEnvelopeMm;
+    var headDepth = head?.flangeZero?.z ?? 0.0;
+    var headRadius = head?.radialEnvelopeMm ?? 0.0;
     axes = [
       {id: "x", lower: 0.0, upper: spec.travelX, initial: 0.0},
       {id: "y", lower: 0.0, upper: spec.travelY, initial: 0.0, rackingTolerance: spec.dualY ? spec.racking : null},
@@ -57,7 +57,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
     var guide = LinearRailBlock.metric(spec.railProfile).spec;
     var guideY = spec.railProfileY == spec.railProfile ? guide : LinearRailBlock.metric(spec.railProfileY).spec;
     if (spec.yBlockSpacing > 0
-      && spec.yBlockSpacing < guideY.blockLength + 3) throw "Y guide blocks need physical separation";
+      && spec.yBlockSpacing < guideY.blockLength + 3) {
+      throw "Y guide blocks need physical separation";
+    }
     railMargin = Math.max(Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)),
       guide.railEndMargin + guide.blockLength / 2 + 20),
       guideY.railEndMargin + guideY.blockLength / 2 + spec.yBlockSpacing / 2 + 20);
@@ -67,16 +69,22 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   function drawing(role:String):String return drawingNamespace + "-" + role.toUpperCase();
 
   public function cableChainEnd(axis:String, position:Float):AssemblyFrame {
-    for (binding in cableChainBindings) if (binding.axis == axis) {
-      var chain = binding.chain;
-      return AssemblyFrames.compose(binding.pose, chain.movingFrame(position + binding.positionOffset));
+    for (binding in cableChainBindings) {
+      if (binding.axis == axis) {
+        var chain = binding.chain;
+        return AssemblyFrames.compose(binding.pose, chain.movingFrame(position + binding.positionOffset));
+      }
     }
     throw "No cable chain for axis " + axis;
   }
 
   public function cableChainGeometry(axis:String, position:Float):cadkit.modeling.Part {
-    for (binding in cableChainBindings) if (binding.axis
-      == axis) return binding.chain.geometryAt(position + binding.positionOffset);
+    for (binding in cableChainBindings) {
+      if (binding.axis
+        == axis) {
+        return binding.chain.geometryAt(position + binding.positionOffset);
+      }
+    }
     throw "No cable chain for axis " + axis;
   }
 

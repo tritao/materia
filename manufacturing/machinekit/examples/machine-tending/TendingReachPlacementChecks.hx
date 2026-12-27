@@ -16,7 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
     for (i in 0...3) require(candidates[i + 1] == original[i], "fallback candidate order is preserved");
     require(original[3].baseYOffset == -150 && saved.y == -1023, "candidate and saved frame values are unchanged");
     var baseNonfinite = AssemblyFrames.compose(saved, AssemblyFrames.identity());
-    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(Math.NaN, baseNonfinite.y,
+    var nonfinite:AssemblyFrame = new AssemblyFrame(Math.NaN, baseNonfinite.y,
       baseNonfinite.z, baseNonfinite.qx, baseNonfinite.qy, baseNonfinite.qz, baseNonfinite.qw);
     for (invalid in [
       AssemblyFrames.translation(174.15, -1023, 550),
@@ -30,7 +30,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
     }
     var nearby = original.copy();
     var baseShifted = AssemblyFrames.compose(saved, AssemblyFrames.identity());
-    var shifted:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseShifted.x, baseShifted.y - 5,
+    var shifted:AssemblyFrame = new AssemblyFrame(baseShifted.x, baseShifted.y - 5,
       baseShifted.z, baseShifted.qx, baseShifted.qy, baseShifted.qz, baseShifted.qw);
     require(TendingReach.prioritizePlacement(nearby, shifted, 174.15, -873, true),
       "changed design grid keeps a nearby placement hint");

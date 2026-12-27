@@ -40,20 +40,21 @@ class MotionGuard {
 
   public function new(navigation:Navigation,
       ?footprint:Footprint,
-      ?reactionTimeSeconds:Float = 0.2,
+      reactionTimeSeconds:Float = 0.2,
       ?decelerationMetersPerSecondSquared:Float,
-      ?marginMeters:Float = 0.1,
-      ?slowdownDistanceMeters:Float = 0.5,
+      marginMeters:Float = 0.1,
+      slowdownDistanceMeters:Float = 0.5,
       ?costmap:Costmap2) {
     if (navigation == null) throw "MotionGuard requires Navigation";
-    var selectedFootprint = footprint == null ? navigation.base.footprint : footprint;
+    var selectedFootprint = footprint ?? navigation.base.footprint;
     if (selectedFootprint == null) throw "MotionGuard requires a robot footprint";
-    var chosenDeceleration = decelerationMetersPerSecondSquared
-      == null ? navigation.base.motionLimits.maxLinearAcceleration : decelerationMetersPerSecondSquared;
+    var chosenDeceleration = decelerationMetersPerSecondSquared ?? navigation.base.motionLimits.maxLinearAcceleration;
     if (!Math.isFinite(reactionTimeSeconds) || reactionTimeSeconds < 0.0
       || !Math.isFinite(chosenDeceleration) || chosenDeceleration <= 0.0 || !Math.isFinite(marginMeters)
       || marginMeters < 0.0 || !Math.isFinite(slowdownDistanceMeters) || slowdownDistanceMeters
-      < 0.0) throw "MotionGuard requires finite nonnegative margins and positive braking limits";
+      < 0.0) {
+      throw "MotionGuard requires finite nonnegative margins and positive braking limits";
+    }
     this.navigation = navigation;
     this.footprint = selectedFootprint;
     this.reactionTimeSeconds = reactionTimeSeconds;
@@ -100,8 +101,8 @@ class MotionGuard {
   }
 
   /** What the guard judges: the costmap's dynamic layer, which remembers, when it has one; else the latest observation. */
-  function obstacleSet(latest:PerceptionSnapshot):ReadonlyArray<Obstacle> return costmap == null
-    ? latest.obstacles() : costmap.dynamicLayer();
+  function obstacleSet(latest:PerceptionSnapshot):ReadonlyArray<Obstacle> return costmap?.dynamicLayer()
+    ?? latest.obstacles();
 
   function filterCommand(desired:Twist2):Twist2 return evaluate(desired);
 
@@ -111,7 +112,9 @@ class MotionGuard {
     if (currentObservations == null) return block("Perception observation is unavailable");
     var localization:Null<LocalizationState> = navigation.localization.state();
     if (localization == null
-      || localization.quality == LocalizationQuality.Invalid) return block("Localization is unavailable or invalid");
+      || localization.quality == LocalizationQuality.Invalid) {
+      return block("Localization is unavailable or invalid");
+    }
 
     var current = navigation.base.currentCommand();
     var direction = desired.linear < -1e-9 || (Math.abs(desired.linear) <= 1e-9 && current.linear < -1e-9) ? -1.0 : 1.0;
@@ -174,7 +177,9 @@ class MotionGuard {
     }
     if (turning) {
       if (nearestClearance
-        <= marginMeters) return block('Obstacle ${nearest.detection.id} is inside the turning margin');
+        <= marginMeters) {
+        return block('Obstacle ${nearest.detection.id} is inside the turning margin');
+      }
       state = Clear;
       return desired;
     }

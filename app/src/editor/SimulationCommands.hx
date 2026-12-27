@@ -42,7 +42,7 @@ class SimulationCommands {
     function available():Bool return host.canSimulate();
     function previewPlaying():Bool return host.kinematicPreview?.cursor?.playing == true;
     // Applies the pending configuration, or builds the first one, before a transport action.
-    function ensureBuilt(after:Void->Void):Void {
+    function ensureBuilt(after:() -> Void):Void {
       if (simulation.isActive() && !simulation.pending(host.session.sensors, host.scene)) after();
       else host.prepareSimulation(after);
     }
@@ -74,7 +74,7 @@ class SimulationCommands {
       else if (preview != null) preview.resume();
       else play();
     }
-    function transport(action:Void->Void):Void->Void return () -> {
+    function transport(action:() -> Void):() -> Void return () -> {
       action();
 
       host.invalidateView();

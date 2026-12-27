@@ -59,9 +59,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   public function new(size:Float, ?profile:TSlotProfileSpec, ?sectionVariant:StructuralProfile) {
     if (!(size > 0) || !Math.isFinite(size)) throw "T-slot extrusion needs a positive size";
     this.sectionVariant = sectionVariant;
-    sectionVariantId = sectionVariant == null ? null : sectionVariant.profileDesignation();
-    systemId = profile == null ? null : profile.systemId;
-    cellPitch = profile == null ? null : profile.gridPitch;
+    sectionVariantId = sectionVariant?.profileDesignation();
+    systemId = profile?.systemId;
+    cellPitch = profile?.gridPitch;
     faceSlots = profile != null && profile.slots != null ? [for (slots in profile.slots) slots.copy()] : [
       [0],
       [0],
@@ -77,7 +77,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     if (profile != null) {
       if (!(profile.width > 0) || !(profile.height > 0) || !(profile.slotWidth > 0) || !(profile.slotDepth > 0)
         || !(profile.throatDepth > 0) || !(profile.tWidth > profile.slotWidth) || !(profile.headDepth > 0)
-        || !(profile.boreDiameter > 0)) throw 'Invalid T-slot profile "${profile.designation}"';
+        || !(profile.boreDiameter > 0)) {
+        throw 'Invalid T-slot profile "${profile.designation}"';
+      }
       this.size = profile.width;
       height = profile.height;
       slotWidth = profile.slotWidth;
@@ -108,22 +110,32 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     if (faceSlots.length != 4) throw "T-slot layout requires four face lists";
     for (face in 0...4) {
       var span = face % 2 == 0 ? height : this.size;
-      for (offset in faceSlots[face]) if (!Math.isFinite(offset)
-        || Math.abs(offset) + tWidth / 2 >= span / 2) throw "Slot does not fit on the profile face";
+      for (offset in faceSlots[face]) {
+        if (!Math.isFinite(offset)
+          || Math.abs(offset) + tWidth / 2 >= span / 2) {
+          throw "Slot does not fit on the profile face";
+        }
+      }
     }
-    for (p in borePositions) if (!Math.isFinite(p.x) || !Math.isFinite(p.y) || Math.abs(p.x) + boreDiameter / 2
-      >= this.size / 2 || Math.abs(p.y) + boreDiameter / 2 >= height / 2) throw "Bore does not fit inside the profile";
+    for (p in borePositions) {
+      if (!Math.isFinite(p.x) || !Math.isFinite(p.y) || Math.abs(p.x) + boreDiameter / 2
+        >= this.size / 2 || Math.abs(p.y) + boreDiameter / 2 >= height / 2) {
+        throw "Bore does not fit inside the profile";
+      }
+    }
     if (sectionVariant != null) {
       var bounds = sectionVariant.sectionBounds();
       if (Math.abs(bounds.minX + this.size / 2) > 0.02
         || Math.abs(bounds.maxX - this.size / 2) > 0.02 || Math.abs(bounds.minY + height / 2) > 0.02
-        || Math.abs(bounds.maxY - height / 2) > 0.02) throw "Section variant bounds differ from the profile family";
+        || Math.abs(bounds.maxY - height / 2) > 0.02) {
+        throw "Section variant bounds differ from the profile family";
+      }
     }
   }
 
   /** Supplier-neutral slot-8 layout candidates. Preview slot/bore dimensions are approximate;
-	 * use a measured section variant when internal shape matters. Existing catalog rows are unchanged.
-	 */
+   * use a measured section variant when internal shape matters. Existing catalog rows are unchanged.
+   */
   public static function forSystem(system:String,
       width:Float, height:Float, ?section:StructuralProfile):TSlotExtrusion {
     var pitch = switch system {
@@ -161,7 +173,9 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   static function centres(span:Float, pitch:Float):Array<Float> {
     var count = Math.round(span / pitch);
     if (!Math.isFinite(span) || span <= 0 || count < 1 || count > 128 || Math.abs(span - count * pitch)
-      > 1e-8) throw "Profile dimension must be a positive multiple of the system pitch";
+      > 1e-8) {
+      throw "Profile dimension must be a positive multiple of the system pitch";
+    }
     return [for (i in 0...count) -span / 2 + pitch / 2 + i * pitch];
   }
 
@@ -314,10 +328,12 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
       labels.push('Bore ${k + 1}');
     }
     var start = new cadkit.modeling.Plane(new Vector(0, 0, -0.1), Vector.X(), Vector.Z());
-    for (face in 0...4) for (k => offset in faceSlots[face]) {
-      // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
-      tools.push(b.extrude(b.polygon(slotPoints(face, offset), start), length + 0.2));
-      labels.push('Slot $face.${k + 1}');
+    for (face in 0...4) {
+      for (k => offset in faceSlots[face]) {
+        // Slot k of face f (faces rotate from +X): `slot2.1` is the second slot of the +Y face.
+        tools.push(b.extrude(b.polygon(slotPoints(face, offset), start), length + 0.2));
+        labels.push('Slot $face.${k + 1}');
+      }
     }
     return tools.length == 0 ? body : b.label(b.cutAll(body, tools, labels), "Slotted extrusion");
   }
@@ -332,7 +348,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
   public function nominalGeometry(length:Float):Part return PartRecordings.evaluate(b -> recordNominal(b, length));
 
   /** Depth actually removed by geometry(), including its corner-web allowance. Hardware fit
-	 * must use this value rather than the nominal catalog slotDepth. Faces rotate from +X. */
+   * must use this value rather than the nominal catalog slotDepth. Faces rotate from +X. */
   public function modeledSlotDepth(face:Int = 0):Float {
     if (face < 0 || face > 3) throw "Slot face must be between zero and three";
     if (sectionVariant != null) throw "Drawing section slot depth requires measured interface data";

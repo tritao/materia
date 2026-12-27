@@ -22,13 +22,15 @@ class Drawing2D {
   /** Geometry and explicitly sized annotation extents, with no native query. */
   public function bounds():SheetBounds {
     var result = new SheetBounds();
-    for (entity in entityData) switch (entity) {
-      case Curve(_, segment):
-        for (point in segment.extrema()) result.include(new Vector(point.x, point.y));
-      case Label(_, position, height, value):
-        if (!Math.isFinite(height) || height <= 0) throw "Drawing text height must be positive millimetres";
-        result.include(new Vector(position.x, position.y - height * 0.25));
-        result.include(new Vector(position.x + textWidth(height, value), position.y + height));
+    for (entity in entityData) {
+      switch (entity) {
+        case Curve(_, segment):
+          for (point in segment.extrema()) result.include(new Vector(point.x, point.y));
+        case Label(_, position, height, value):
+          if (!Math.isFinite(height) || height <= 0) throw "Drawing text height must be positive millimetres";
+          result.include(new Vector(position.x, position.y - height * 0.25));
+          result.include(new Vector(position.x + textWidth(height, value), position.y + height));
+      }
     }
     return result;
   }
@@ -56,15 +58,21 @@ class Drawing2D {
         for (i in 0...bytes.length) {
           final c = bytes.get(i);
           if (!((c >= "A".code && c <= "Z".code) || (c >= "a".code && c <= "z".code)
-            || (c >= "0".code && c <= "9".code) || c == "_".code || c == "-".code))
+            || (c >= "0".code && c <= "9".code) || c == "_".code || c == "-".code)) {
             throw "Invalid drawing process layer";
+          }
         }
         final first = bytes.get(0);
         if (!((first >= "A".code && first <= "Z".code) || (first >= "a".code && first <= "z".code)
-          || first == "_".code))
+          || first == "_".code)) {
           throw "Invalid drawing process layer NCName";
-        if (["OUTLINE", "ETCH",
-          "TEXT", "BEND_UP", "BEND_DOWN"].indexOf(name.toUpperCase()) >= 0) throw "Reserved drawing process layer";
+        }
+        if ((switch name.toUpperCase() {
+          case "OUTLINE" | "ETCH" | "TEXT" | "BEND_UP" | "BEND_DOWN": true;
+          default: false;
+        })) {
+          throw "Reserved drawing process layer";
+        }
         name;
     };
   }
@@ -85,9 +93,13 @@ class Drawing2D {
       };
       var name = layerName(layer);
       var folded = name.toUpperCase();
-      for (existing in names) if (existing.toUpperCase() == folded
-        && existing != name) throw "Case-insensitive drawing layer collision";
-      if (names.indexOf(name) < 0) {
+      for (existing in names) {
+        if (existing.toUpperCase() == folded
+          && existing != name) {
+          throw "Case-insensitive drawing layer collision";
+        }
+      }
+      if (!names.contains(name)) {
         names.push(name);
         result.push(layer);
       }
@@ -97,16 +109,24 @@ class Drawing2D {
 
   public static function of(flat:FlatPattern):Drawing2D {
     var entities:Array<DrawingEntity> = [];
-    for (region in flat.regions()) for (loop in region.loops()) for (segment in loop) entities.push(Curve(Outline,
-      segment));
+    for (region in flat.regions()) {
+      for (loop in region.loops()) {
+        for (segment in loop) {
+          entities.push(Curve(Outline,
+            segment));
+        }
+      }
+    }
     for (bend in flat.bends()) {
       var layer = bend.up() ? DrawingLayer.BendUp : DrawingLayer.BendDown;
       for (line in bend.lines()) entities.push(Curve(layer, line));
       var lines = bend.lines();
-      if (lines.length > 0) entities.push(Label(Text,
-        lines[0].point(0.5),
-        2.5,
-        "B" + bend.id + " " + (bend.up() ? "UP" : "DOWN") + " " + Math.abs(bend.angle) * 180 / Math.PI + " deg"));
+      if (lines.length > 0) {
+        entities.push(Label(Text,
+          lines[0].point(0.5),
+          2.5,
+          "B" + bend.id + " " + (bend.up() ? "UP" : "DOWN") + " " + Math.abs(bend.angle) * 180 / Math.PI + " deg"));
+      }
     }
     if (flat.material.grainAngle != null) {
       var bounds = flat.bounds();

@@ -52,7 +52,7 @@ class SheetRouterAxesTests {
     }
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--legacy") >= 0) {
+    if (std.process.Environment.arguments().contains("--legacy")) {
       GantryChecks.run();
       CncRouterPreview.CncRouterChecks.run();
       println("SR2 existing gantry and router checks passed");

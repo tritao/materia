@@ -15,8 +15,7 @@ import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 class ToolingVolume extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
-  @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling
-    .ToolingSectionReview) final volume:MoldVolume;
+  @:allow(machinekit.tooling.CastingMoldExport) @:allow(machinekit.tooling.ToolingSectionReview) final volume:MoldVolume;
 
   static function parameters():Array<machinekit.component.ComponentParameter> return [
     P.text("stockMaterial", "coated particleboard"),
@@ -40,7 +39,7 @@ class ToolingVolume extends MachineComponent {
   }
 
   public static function fromVolume(v:MoldVolume, ?materialSpec:String):ToolingVolume {
-    var material = materialSpec == null ? switch v.material {
+    var material = materialSpec ?? switch v.material {
       case EPSStock:
         "EPS tooling";
       case SteelStock:
@@ -51,16 +50,15 @@ class ToolingVolume extends MachineComponent {
         throw "Closure material must come from the recipe";
       default:
         throw "Unknown tooling volume material";
-    }
-      : materialSpec;
+    };
     return new ToolingVolume(new ComponentValues().setToken("volume",
       ToolingCodec.canonical(MoldVolumeRecords.record(v))).setToken("stockMaterial",
       material));
   }
 
   /** Realize finished foam, never the rectangular cutting blank. Placement is
-	 * the record's stockToMold frame, supplied by the assembly caller.
-	 */
+   * the record's stockToMold frame, supplied by the assembly caller.
+   */
   public static function fromCoreCutting(id:String,
       cutting:materia.tooling.casting.CoreSupport.CoreCutting):ToolingVolume return fromVolume({
         id: id,

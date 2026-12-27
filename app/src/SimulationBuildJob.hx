@@ -43,7 +43,7 @@ class SimulationBuildJob {
         var failure = initialFailure;
         if (failure != null) throw failure;
         if (!target.rebuild(configuration, scene, session, false, self.control, models)) {
-          throw target.error != null ? target.error : "Simulation rebuild failed";
+          throw target.error ?? "Simulation rebuild failed";
         }
         self.control.throwIfCancelled();
         target.detachPreparedRobots();

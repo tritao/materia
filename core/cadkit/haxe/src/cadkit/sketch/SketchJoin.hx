@@ -1,11 +1,11 @@
 package cadkit.sketch;
 
 /**
-	Continuity where two curves meet: G1, the tangents agree, and G2, the curvature vectors agree as well. Both are written
-	in one natural form with `SketchGrad` over the points that decide the end of each curve, so the residuals and their Jacobian rows come from the same code.
-	A curve's end is described by its tangent t (pointing from the joint into the curve) and its curvature vector k (from the curve towards the centre of its
-	osculating circle, length 1/radius), neither of which depends on which way the curve is parameterised.
-*/
+  Continuity where two curves meet: G1, the tangents agree, and G2, the curvature vectors agree as well. Both are written
+  in one natural form with `SketchGrad` over the points that decide the end of each curve, so the residuals and their Jacobian rows come from the same code.
+  A curve's end is described by its tangent t (pointing from the joint into the curve) and its curvature vector k (from the curve towards the centre of its
+  osculating circle, length 1/radius), neither of which depends on which way the curve is parameterised.
+ */
 class SketchJoin {
   /** The points that decide how a curve leaves `joint`: a line's two ends, an arc's three, the control points near a spline's end. */
   public static function involved(entity:SketchEntity, joint:String):Array<String> {
@@ -39,15 +39,16 @@ class SketchJoin {
   }
 
   /**
-		The residuals of a join of `a` at `jointA` with `b` at `jointB` (the points where they meet): one row for G1 (the sine of the angle between the tangents),
-		two for G2 (that, and the curvature vectors' difference along the normal). `coordinates` gives a point's position; the variables of the gradients are the
-		x and y of each id in `ids` (which this fills, in order).
-	*/
+    The residuals of a join of `a` at `jointA` with `b` at `jointB` (the points where they meet): one row for G1 (the sine of the angle between the tangents),
+    two for G2 (that, and the curvature vectors' difference along the normal). `coordinates` gives a point's position; the variables of the gradients are the
+    x and y of each id in `ids` (which this fills, in order).
+   */
   public static function rows(kind:String, a:SketchEntity, b:SketchEntity, jointA:String, jointB:String,
-      coordinates:String->Array<Float>, ids:Array<String>):Array<SketchGrad> {
-    for (id in involved(a, jointA).concat(involved(b, jointB)))
-      if (ids.indexOf(id) < 0)
+      coordinates:(String) -> Array<Float>, ids:Array<String>):Array<SketchGrad> {
+    for (id in involved(a, jointA).concat(involved(b, jointB))) {
+      if (!ids.contains(id))
         ids.push(id);
+    }
     var n = ids.length * 2;
     var variables = new Map<String, Array<SketchGrad>>();
     for (index in 0...ids.length) {
@@ -68,7 +69,8 @@ class SketchJoin {
   }
 
   /** The tangent (from the joint into the curve) and curvature vector of a curve at one of its ends, as [tx, ty, kx, ky], from a solved position. */
-  public static function endState(entity:SketchEntity, joint:String, coordinates:String->Array<Float>):Array<Float> {
+  public static function endState(entity:SketchEntity, joint:String,
+      coordinates:(String) -> Array<Float>):Array<Float> {
     var ids = involved(entity, joint);
     var n = ids.length * 2;
     var variables = new Map<String, Array<SketchGrad>>();

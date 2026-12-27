@@ -44,9 +44,11 @@ class LinearMountCleat extends MachineComponent {
       "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
     for (y in [-18.0, 18.0]) addConnector('base-' + y, Mount, F.axial(BOLT_X, y, BASE - 8 + 1.6));
-    for (y in [-14.0, 14.0]) addConnector('web-' + y,
-      Mount,
-      AxisBuilder.orient(webBoltSeat(), y, height - 10, [0.0, 1, 0], [1.0, 0, 0]));
+    for (y in [-14.0, 14.0]) {
+      addConnector('web-' + y,
+        Mount,
+        AxisBuilder.orient(webBoltSeat(), y, height - 10, [0.0, 1, 0], [1.0, 0, 0]));
+    }
     addConnector("base", Mount, F.axial(BASE_WIDTH / 2, bodyShift, 0));
     addConnector("receiver", Mount, AxisBuilder.orient(0, 0, height - 10, [0.0, 1, 0], [-1.0, 0, 0]));
   }
@@ -110,7 +112,7 @@ class LinearMountCleat extends MachineComponent {
   }
 
   /** Design-envelope engineering screen, N/mm/MPa. No fatigue or final J7
-     * reaction qualification. Minimum installed preload must be verified. */
+   * reaction qualification. Minimum installed preload must be verified. */
   public function connection(tangentialN:Float, radialN:Float, axialN:Float):{
     bearingMPa:Float,
     netMPa:Float,
@@ -130,7 +132,9 @@ class LinearMountCleat extends MachineComponent {
     webThreadStrippingCapacityN:Float,
     pass:Bool
   } {
-    for (v in [tangentialN, radialN, axialN]) if (!Math.isFinite(v) || v < 0) throw "Invalid cleat load envelope";
+    for (v in [tangentialN, radialN, axialN]) {
+      if (!Math.isFinite(v) || v < 0) throw "Invalid cleat load envelope";
+    }
     var force = Math.sqrt(tangentialN * tangentialN + axialN * axialN);
     // Conservative net-section bound: debit both washer recesses and
     // both key corridors together, even though the longer toe moves the

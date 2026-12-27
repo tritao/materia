@@ -158,21 +158,21 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var presentationCameraView:Null<String>;
   internal var readOnly = false;
   internal var inspectionZoom:Float = 1;
-  public var onInspectionZoom:Null<Float->Void> = null;
+  public var onInspectionZoom:Null<(Float) -> Void> = null;
   /** Section edits go through the document owner so a general plane can survive save/reopen. */
-  public var onSectionEdit:Null<Array<SectionPlane>->Void> = null;
+  public var onSectionEdit:Null<(Array<SectionPlane>) -> Void> = null;
 
   internal var offsetOriginal:Null<PresentationController>;
   var offsetSelectionRevision:Int = -1;
   internal var offsetDraft:Null<ExplodeOffset>;
-  var offsetSaved:Null<ExplodeOffset->Void>;
+  var offsetSaved:Null<(ExplodeOffset) -> Void>;
   var offsetAxis:Array<Float> = [];
   internal var offsetDragAxis:Array<Float> = [];
   internal var offsetDragDistance = 0.0;
   internal var offsetHandleLength = 0.0;
 
   /** Drag an occurrence along its existing parent-frame direction; new offsets start along parent Z. */
-  public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset->Void):Bool {
+  public function beginPresentationOffsetEdit(id:Null<String>, save:(ExplodeOffset) -> Void):Bool {
     cancelPresentationOffsetEdit();
     var controller = presentation;
     if (!editingEnabled() || controller == null || id == null || !ViewportPresentation.isAssemblyObject(id))
@@ -289,7 +289,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       readOnly:Bool = false):Void {
     // Ordinary editor refreshes rebind the same generated record while the preview owns a temporary controller.
     if (offsetOriginal != null
-      && offsetOriginal.matchesSource(record, definition) && !readOnly) return;
+      && offsetOriginal.matchesSource(record, definition) && !readOnly) {
+      return;
+    }
     if (offsetOriginal != null) cancelPresentationOffsetEdit();
     this.readOnly = readOnly;
     var current = presentation;
@@ -297,7 +299,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (current != null && current.matchesSource(record, definition)) return;
     var next = record == null || definition == null ? null : new PresentationController(definition, record);
     if (next != null && current != null && definition != null
-      && current.matchesDefinition(definition)) next.retainCursor(current);
+      && current.matchesDefinition(definition)) {
+      next.retainCursor(current);
+    }
     presentation = next;
     presentationCenters = centers;
     presentationScale = scale;
@@ -339,7 +343,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     host.requestFrame();
   }
   public var presentationGeometryFingerprint:String = "";
-  public var solvePresentationJoints:Null<Map<String, Float>->Map<String, AssemblyFrame>> = null;
+  public var solvePresentationJoints:Null<(Map<String, Float>) -> Map<String, AssemblyFrame>> = null;
   public function selectPresentationProcedure(id:Null<String>):Void {
     if (presentation == null || simulationActive) return;
     presentation.selectProcedure(id);
@@ -424,7 +428,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var key = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive
       + ":" + presentationGeometryFingerprint;
     if (presentationResult != null && key == presentationInputKey && controller == presentationInputController
-      && cursor == presentationInputCursor && animating == presentationInputAnimating) return;
+      && cursor == presentationInputCursor && animating == presentationInputAnimating) {
+      return;
+    }
     var flat = AssemblyDefinitionFlattener.flattenView(controller.definition);
     var solved = ViewportPresentation.solvedFrames(scene, flat, presentationCenters, presentationScale,
       simulationActive ? simulationPoseById : null);
@@ -437,9 +443,13 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var nextPoses = ViewportPresentation.scenePoses(scene, flat, result, presentationCenters, presentationScale);
     var nextPoseById:Map<String, SimulationPoseVisual> = [];
     for (pose in nextPoses) nextPoseById.set(pose.id, pose);
-    if (simulationActive) for (live in simulationPoses) if (!nextPoseById.exists(live.id)) {
-      nextPoseById.set(live.id, live);
-      nextPoses.push(live);
+    if (simulationActive) {
+      for (live in simulationPoses) {
+        if (!nextPoseById.exists(live.id)) {
+          nextPoseById.set(live.id, live);
+          nextPoses.push(live);
+        }
+      }
     }
     presentationPoses = nextPoses;
     presentationPoseById = nextPoseById;
@@ -481,8 +491,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
     // Step transport changes geometry, not camera intent. Reframe only on an explicit
     // view change/reset; framing moving or disappearing parts causes camera jumps.
     var reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
-    if (!reframe) if (frame.camera is Frame(_, _, _, _)) {
-      return;
+    if (!reframe) {
+      if (frame.camera is Frame(_, _, _, _)) {
+        return;
+      }
     }
     var controller = presentation;
     if (controller == null) return;
@@ -556,7 +568,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   internal var matePick:Null<MatePickTool> = null;
   internal var matePickRevision:Int = 0;
   internal var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
-  internal var extrusionPickCancelled:Null<Void->Void> = null;
+  internal var extrusionPickCancelled:Null<() -> Void> = null;
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   internal var sketchGesture:Bool = false;
   @:unobservable internal var lastPartClick:Null<{
@@ -631,7 +643,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     this.host = host;
     overlays = new ViewportOverlays(scene, camera);
     sketchOverlay = new ViewportSketchOverlay(scene, camera, host);
-    this.style = style == null ? defaultStyle() : style;
+    this.style = style ?? defaultStyle();
   }
 
   public function lightingPresetId():Int return lightingPreset;
@@ -736,8 +748,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     node.onPaint((canvas, bounds) -> {
       paint(canvas, bounds);
       if (!gpuExhausted && activeMatePick() == null && editingEnabled() && offsetOriginal == null
-        && parameters != null)
+        && parameters != null) {
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
+      }
       if (!gpuExhausted && !simulationActive)
         overlayLayers.paint(canvas, fonts, camera, bounds.width, bounds.height);
       if (!gpuExhausted && !readOnly && !simulationActive)
@@ -835,9 +848,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (drag != null) overlays.paintAssemblyDrag(canvas, drag, geometry.width, geometry.height);
     paintPresentationOffset(canvas, geometry.width, geometry.height);
     final segments = scene.partEdgeSegments;
-    if (segments != null && segments.length > 0)
+    if (segments != null && segments.length > 0) {
       overlays.paintPartEdges(canvas, scene.requiredObject(scene.selectedId), segments, geometry.width,
         geometry.height);
+    }
     sketchOverlay.paint(canvas, geometry.width, geometry.height, gridVisible, sketchPointerX, sketchPointerY);
     final sheetOverlay = simulationActive ? null : SceneCadFeatures.activeSheetFlatOverlay(scene);
     if (sheetOverlay != null)
@@ -866,7 +880,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     }
     var next = GraphicsSurface.fromImage(image);
     image.dispose();
-    if (surface != null) surface.dispose();
+    surface?.dispose();
     surface = next;
     shownImageId = id;
   }
@@ -977,15 +991,17 @@ class EditorPerspectiveViewport implements View implements Observable implements
   function sectionView(view:SceneView):SceneView {
     applyPresentation(view);
     var frame = presentationResult;
-    if (frame != null) for (plane in frame.sections) {
-      var n = plane.normal, p = plane.point;
-      view.addClipPlane(n.x, n.y, n.z, -presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
+    if (frame != null) {
+      for (plane in frame.sections) {
+        var n = plane.normal, p = plane.point;
+        view.addClipPlane(n.x, n.y, n.z, -presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
+      }
     }
     applyClipPlane(view);
     return view;
   }
 
-  static inline var CAMERA_TRANSITION_SECONDS = 0.35;
+  static inline final CAMERA_TRANSITION_SECONDS = 0.35;
 
   /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
   public function advanceCamera():Bool {
@@ -996,7 +1012,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   }
 
   /** A view closer than this to a sheet's normal (the cosine of 20 degrees) hardly shows its thin side faces. */
-  static inline var FACING_SHEET = 0.94;
+  static inline final FACING_SHEET = 0.94;
 
   /**
    * Drawing a sheet's outline leaves the view looking straight at it, which hides the side faces a flange starts from.
@@ -1015,7 +1031,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     pendingSheetBase = null;
     final item = scene.object(scene.selectedId);
     if (item == null || presentation != null || simulationActive || scene.hasActiveSketchEdit()
-      || scene.selectedSheetFeature() != base) return false;
+      || scene.selectedSheetFeature() != base) {
+      return false;
+    }
     final normal = SceneCadFeatures.sheetBaseNormal(scene, base);
     final backward = camera.viewDirection();
     if (Math.abs(backward[0] * normal.x + backward[1] * normal.y + backward[2] * normal.z) < FACING_SHEET) return false;
@@ -1094,7 +1112,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
 
   function applyClipPlane(view:SceneView):Void {
     final clip = activeClipPlane();
-    if (clip != null) clip.apply(view);
+    clip?.apply(view);
   }
 
   public function isOrthographic():Bool return camera.orthographic;
@@ -1136,7 +1154,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       retainedRenderView = view;
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();
-    } else view.setViewProjection(projection);
+    } else {
+      view.setViewProjection(projection);
+    }
     configureView(view);
     return view;
   }
@@ -1290,8 +1310,14 @@ class EditorPerspectiveViewport implements View implements Observable implements
     simulationPoseById.clear();
     simulationTransforms.clear();
     simulationTransformCount = 0;
-    if (active) for (pose in simulationPoses) if (!simulationPoseById.exists(pose.id)) simulationPoseById.set(pose.id,
-      pose);
+    if (active) {
+      for (pose in simulationPoses) {
+        if (!simulationPoseById.exists(pose.id)) {
+          simulationPoseById.set(pose.id,
+            pose);
+        }
+      }
+    }
     robotVisuals = robots == null ? [] : robots.copy();
     annotationRobots = ViewportRobotAnnotations.measured(robotVisuals);
   }
@@ -1340,7 +1366,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
   public function beginMatePick(tool:MatePickTool):Void ViewportInputController.beginMatePick(this, tool);
 
-  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:Void->Void):Void
+  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:() -> Void):Void
     ViewportInputController.beginExtrusionPick(this, pick, cancelled);
 
   public function cancelExtrusionPick():Void ViewportInputController.cancelExtrusionPick(this);
@@ -1353,7 +1379,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     ? "Pick a profile mounting surface (Esc cancels)" : activeMatePick()?.message;
 
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
-  public function assemblyDragMessage():Null<String> return assemblyDrag == null ? null : assemblyDrag.message();
+  public function assemblyDragMessage():Null<String> return assemblyDrag?.message();
 
   public function commitDrag():Null<PerspectivePointer> return ViewportInputController.commitDrag(this);
 
@@ -1406,7 +1432,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
         if (index == clipBoundsScratch.length) clipBoundsScratch.push([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
         var pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
         var position = pose == null ? [item.x, item.y, item.z] : pose.position;
-        var rotation = pose == null ? (item.rotation == null ? [0.0, 0.0, 0.0, 1.0] : item.rotation) : pose.rotation;
+        var rotation = pose == null ? (item.rotation ?? [0.0, 0.0, 0.0, 1.0]) : pose.rotation;
         var bounds = clipBoundsScratch[index];
         ViewportFraming.poseBounds(item, position, rotation, bounds);
         clipBounds.push(bounds);
@@ -1466,7 +1492,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       var controller = presentation;
       if (controller == null) throw "The viewport state records a presentation, but none is open";
       if (!controller.restoreCursor(new PresentationCursor(recorded.view, recorded.explode, recorded.procedure,
-        recorded.step, recorded.progress))) throw 'The open presentation has no view ${recorded.view} at that step';
+        recorded.step, recorded.progress))) {
+        throw 'The open presentation has no view ${recorded.view} at that step';
+      }
       presentationCameraDirty = true;
       presentationTarget = null;
       clearHover();
@@ -1550,7 +1578,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
       // The capture brought the render plan up to this snapshot, so the next live frame must not apply its changes again.
       var changes = scene.takeRenderChanges();
-      if (changes != null) changes.dispose();
+      changes?.dispose();
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
@@ -1576,9 +1604,10 @@ class EditorPerspectiveViewport implements View implements Observable implements
     // would then cull that part behind the previous, farther near plane.
     var view = prepareFocusView(camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6));
     var hit = scene.surfaceHitRayWithView(view, eye[0], eye[1], eye[2], -back[0], -back[1], -back[2]);
-    if (hit != null)
+    if (hit != null) {
       focusDepth = Math.max(0.0,
         -((hit[0] - eye[0]) * back[0] + (hit[1] - eye[1]) * back[1] + (hit[2] - eye[2]) * back[2]));
+    }
     return focusDepth;
   }
 
@@ -1608,7 +1637,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
       var pose = presentation == null ? simulationPoseById.get(item.id) : presentationPoseById.get(item.id);
       if (pose != null) {
         if (simulationTransformCount
-          == simulationTransformScratch.length) simulationTransformScratch.push(Transform.identity());
+          == simulationTransformScratch.length) {
+          simulationTransformScratch.push(Transform.identity());
+        }
         var transform = ViewportFraming.poseTransform(pose.position,
           pose.rotation,
           simulationTransformScratch[simulationTransformCount++]);
@@ -1617,7 +1648,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       }
     }
     return ViewportFraming.poseTransform([item.x, item.y, item.z],
-      item.rotation == null ? [0, 0, 0, 1] : item.rotation);
+      item.rotation ?? [0, 0, 0, 1]);
   }
 
   public function dispose():Void {
@@ -1625,7 +1656,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     if (renderedMoving) host.overlapFrames = false;
     sketchOverlay.dispose();
     orientationCube.dispose();
-    if (parameters != null) parameters.dispose();
+    parameters?.dispose();
     parameters = null;
     clipBounds.truncate(0);
     clipBoundsRevision = "";
@@ -1637,14 +1668,14 @@ class EditorPerspectiveViewport implements View implements Observable implements
     paintNode = null;
     submittedPaintKey = null;
     ViewportInputController.clearFlyKeys(this);
-    if (surface != null) surface.dispose();
+    surface?.dispose();
     surface = null;
     shownImageId = 0;
     awaitingImage = false;
     gpuExhausted = false;
-    if (budgetMessage != null) budgetMessage.dispose();
+    budgetMessage?.dispose();
     budgetMessage = null;
-    if (renderer != null) renderer.dispose();
+    renderer?.dispose();
     renderer = null;
   }
 

@@ -87,9 +87,11 @@ class SceneViewPolicy {
     isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;
-      for (existing in isolatedSources) if (existing == source) {
-        found = true;
-        break;
+      for (existing in isolatedSources) {
+        if (existing == source) {
+          found = true;
+          break;
+        }
       }
       if (!found) isolatedSources.push(source);
     }
@@ -131,10 +133,14 @@ class SceneViewPolicy {
   public function apply(view:SceneView):SceneView {
     view.applyVisibilityFilter(visibility);
     for (index in 0...materialNodes.length) view.setMaterial(materialNodes[index], materialValues[index]);
-    for (index in 0...sourceVisibilitySources.length) view.setSourceVisibility(sourceVisibilitySources[index],
-      sourceVisibilityValues[index]);
-    for (index in 0...sourceMaterialSources.length) view.setSourceMaterial(sourceMaterialSources[index],
-      sourceMaterialValues[index]);
+    for (index in 0...sourceVisibilitySources.length) {
+      view.setSourceVisibility(sourceVisibilitySources[index],
+        sourceVisibilityValues[index]);
+    }
+    for (index in 0...sourceMaterialSources.length) {
+      view.setSourceMaterial(sourceMaterialSources[index],
+        sourceMaterialValues[index]);
+    }
     for (source in isolatedSources) view.setIsolatedSource(source, true);
     return view;
   }

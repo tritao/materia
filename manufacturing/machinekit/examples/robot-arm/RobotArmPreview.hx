@@ -9,12 +9,12 @@ import std.bytes.Bytes;
 
 /** Materia project entrypoint for the six-axis robot arm. */
 class RobotArmPreview {
-  public static inline var ASSEMBLY_ID:String = "robot-arm";
+  public static inline final ASSEMBLY_ID:String = "robot-arm";
 
   /**
-	 * Geometry, joints and initial pose of the arm in its cell, its suction tool, and its work: carry
-	 * the workpiece from one pad to the other and back, on repeat.
-	 */
+   * Geometry, joints and initial pose of the arm in its cell, its suction tool, and its work: carry
+   * the workpiece from one pad to the other and back, on repeat.
+   */
   public static function arm():Bytes {
     var robot = new RobotArm();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
@@ -91,14 +91,24 @@ class RobotArmChecks {
     var scene = SceneArtifact.decode(RobotArmPreview.arm());
     var definition = scene.assemblyDefinition;
     if (scene.robotTools == null || scene.robotTools.length != 1
-      || scene.robotTools[0].sensor == null) throw "Robot arm should carry one suction tool with a vacuum sensor";
+      || scene.robotTools[0].sensor == null) {
+      throw "Robot arm should carry one suction tool with a vacuum sensor";
+    }
     if (scene.missions == null
-      || scene.missions[0].steps.length != 4) throw "Robot arm should carry the workpiece to the other pad and back";
+      || scene.missions[0].steps.length != 4) {
+      throw "Robot arm should carry the workpiece to the other pad and back";
+    }
     var robot = new RobotArm();
     if (definition == null || definition.occurrences.length
-      != robot.components().length) throw "Robot arm preview has the wrong number of occurrences";
-    for (part in scene.parts) if (part.volume == null
-      || part.volume <= 0 || part.inertia == null) throw 'Robot arm part "${part.id}" has no mass properties';
+      != robot.components().length) {
+      throw "Robot arm preview has the wrong number of occurrences";
+    }
+    for (part in scene.parts) {
+      if (part.volume == null
+        || part.volume <= 0 || part.inertia == null) {
+        throw 'Robot arm part "${part.id}" has no mass properties';
+      }
+    }
     var revolutes = [for (joint in definition.joints) if ('${joint.type}' == "revolute") joint.id];
     if (revolutes.join(",") != "j1,j2,j3,j4,j5,j6") throw "Robot arm should have joints j1 to j6";
 
@@ -109,13 +119,17 @@ class RobotArmChecks {
     for (spec in robot.specs) {
       var drive = [for (actuator in actuators) if (actuator.joint == spec.id) actuator];
       if (drive.length != 1
-        || drive[0].drive != "servo") throw 'Robot arm joint ${spec.id} should have one servo drive';
+        || drive[0].drive != "servo") {
+        throw 'Robot arm joint ${spec.id} should have one servo drive';
+      }
       var peakValue = drive[0].peakTorque,
         topValue = drive[0].maxSpeed,
         ratioValue = drive[0].gearRatio,
         efficiencyValue = drive[0].gearEfficiency;
       if (peakValue == null || topValue == null
-        || ratioValue == null || efficiencyValue == null) throw 'Robot arm joint ${spec.id} has an incomplete drive';
+        || ratioValue == null || efficiencyValue == null) {
+        throw 'Robot arm joint ${spec.id} has an incomplete drive';
+      }
       var peak:Float = peakValue, top:Float = topValue, ratio:Float = ratioValue, efficiency:Float = efficiencyValue;
       near(ratio, spec.gearbox.ratio, '${spec.id} gearbox ratio');
       near(efficiency, RobotArm.GEARBOX_EFFICIENCY, '${spec.id} gearbox efficiency');
@@ -130,7 +144,9 @@ class RobotArmChecks {
       var edge = [for (joint in definition.joints) if (joint.id == spec.id) joint][0];
       var edgeSpeed = edge.limits.velocity, edgeEffort = edge.limits.effort;
       if (edgeSpeed != null
-        || edgeEffort != null) throw 'Joint ${spec.id} should derive its drive limits at compilation';
+        || edgeEffort != null) {
+        throw 'Joint ${spec.id} should derive its drive limits at compilation';
+      }
     }
     near(robot.specs[0].gearbox.jointSpeed(ServoMotor.model(robot.specs[0].servo).rating.maxSpeed),
       2.094,

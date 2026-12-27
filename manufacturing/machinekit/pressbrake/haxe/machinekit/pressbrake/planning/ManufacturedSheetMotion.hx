@@ -36,9 +36,11 @@ class ManufacturedSheetMotion {
     this.tooling = tooling;
     this.station = station;
     this.orientation = orientation;
-    if (copiedSheet.isRipped(bend)) throw new SheetDiagnosis("sheet.ripped-stroke",
-      "A ripped bend cannot carry a manufacturing stroke",
-      ["bend:" + bend]);
+    if (copiedSheet.isRipped(bend)) {
+      throw new SheetDiagnosis("sheet.ripped-stroke",
+        "A ripped bend cannot carry a manufacturing stroke",
+        ["bend:" + bend]);
+    }
     var angle = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle) - 1e-8;
     if (copiedSheet.bend(bend).angle < 0) angle = -angle;
     limitAngle = angle;

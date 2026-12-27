@@ -88,7 +88,7 @@ typedef BlueprintIntegrityOptions = {
   /** Explicit occurrence pairs allowed to share volume (e.g. process contacts, threaded interfaces). */
   @:optional var allowedInterfaces:Array<BlueprintPairAllowance>;
   /** Optional asset resolver passed to `BlueprintCompiler.compileWithRegistry` for `PinnedAsset` blueprints. */
-  @:optional var assetResolver:String->Result<String, String>;
+  @:optional var assetResolver:(String) -> Result<String, String>;
   /** Maximum recursion depth for `SubAssembly` blueprints (default 16). */
   @:optional var maxDepth:Int;
   /** Optional content-hash cache reused across checks and editor sessions (borrowed, never closed). */
@@ -195,7 +195,7 @@ class BlueprintIntegrity {
    */
   public static function check(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
-    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    final opts = options ?? ({}:BlueprintIntegrityOptions);
     final diagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
@@ -215,7 +215,7 @@ class BlueprintIntegrity {
   public static function checkCompiled(assembly:EvaluatedAssembly,
       compiledByOccurrence:Map<String, CompiledBlueprint>,
       ?options:BlueprintIntegrityOptions):BlueprintIntegrityReport {
-    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    final opts = options ?? ({}:BlueprintIntegrityOptions);
     return runChecks(assembly, compiledByOccurrence, opts, new BlueprintIntegrityDiagnostics(),
       new Map<String, Bool>());
   }
@@ -227,11 +227,11 @@ class BlueprintIntegrity {
    * (skipping fixed-mate contact complaints on moving joints), and deterministically frees EVERY OCCT handle.
    */
   public static function checkSweep(assembly:EvaluatedAssembly, registry:ComponentRegistry,
-      ?samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
+      samplesPerJoint:Int = 3, ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
     final count = samplesPerJoint ?? 3;
     if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
 
-    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    final opts = options ?? ({}:BlueprintIntegrityOptions);
     final sweepDiagnostics = new BlueprintIntegrityDiagnostics();
     final cache = opts.cache ?? new CompiledBlueprintCache();
     final ownsCache = opts.cache == null;
@@ -249,11 +249,11 @@ class BlueprintIntegrity {
    * shape created during sampling is deterministically closed before returning.
    */
   public static function checkSweepCompiled(assembly:EvaluatedAssembly, registry:ComponentRegistry,
-      compiledByOccurrence:Map<String, CompiledBlueprint>, ?samplesPerJoint:Int = 3,
+      compiledByOccurrence:Map<String, CompiledBlueprint>, samplesPerJoint:Int = 3,
       ?options:BlueprintIntegrityOptions):Result<BlueprintSweepReport, String> {
     final count = samplesPerJoint ?? 3;
     if (count < 1) return Err('samplesPerJoint must be >= 1 (got $count)');
-    final opts = options == null ? ({}:BlueprintIntegrityOptions) : options;
+    final opts = options ?? ({}:BlueprintIntegrityOptions);
     return runSweep(assembly, registry, compiledByOccurrence, count, opts, new BlueprintIntegrityDiagnostics(),
       new Map<String, Bool>());
   }

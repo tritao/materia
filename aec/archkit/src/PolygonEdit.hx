@@ -66,9 +66,12 @@ internal class PolygonEdit {
 
   public static function move(plan:Plan, rooms:Array<PolygonRoom>, id:String, axis:String, mm:Float,
       y:Float = 0):Result<Plan, String> {
-    for (v in [mm, y]) if (!v.isFinite() || v < -2147483648.0 || v > 2147483647.0
-      || Math.abs(v - Math.round(v)) > 0.000001)
-      return Err('Corner #$id must stay on the whole-millimetre grid');
+    for (v in [mm, y]) {
+      if (!v.isFinite() || v < -2147483648.0 || v > 2147483647.0
+        || Math.abs(v - Math.round(v)) > 0.000001) {
+        return Err('Corner #$id must stay on the whole-millimetre grid');
+      }
+    }
     return solve(plan, rooms, id, axis, mm, null, y);
   }
 
@@ -104,14 +107,16 @@ internal class PolygonEdit {
         addRun(runs, {a: ring[i], b: next});
         final key = room.corners[i].id, degrees = plan.angleLock(key);
         final length = plan.lengthLock(key);
-        if (degrees != 0 || length != 0) locks.push({
-          id: key,
-          length: length,
-          prev: ring[(i + ring.length - 1) % ring.length],
-          pivot: ring[i],
-          end: next,
-          radians: sign * degrees * Math.PI / 180
-        });
+        if (degrees != 0 || length != 0) {
+          locks.push({
+            id: key,
+            length: length,
+            prev: ring[(i + ring.length - 1) % ring.length],
+            pivot: ring[i],
+            end: next,
+            radians: sign * degrees * Math.PI / 180
+          });
+        }
       }
     }
     if (selected == null) return Err('Unknown corner #$id');
@@ -130,27 +135,31 @@ internal class PolygonEdit {
     } else if (axis == "x") target.x = mm;
     else target.y = mm;
     final links:Array<Link> = [];
-    for (e in runs) for (v in vertices) if (inside(e, v)) {
-      var t = fraction(e, v);
-      if (v == target && angle != null) {
-        host = e;
-        continue;
+    for (e in runs) {
+      for (v in vertices) {
+        if (inside(e, v)) {
+          var t = fraction(e, v);
+          if (v == target && angle != null) {
+            host = e;
+            continue;
+          }
+          if (v == target && axis == "drag") {
+            final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
+            final link = new Link(e, v, t);
+            try slide(link, ((mm - e.a.x) * dx + (dragY - e.a.y) * dy) / (dx * dx + dy * dy),
+              'Keep junction #$id between the wall endpoints');
+            links.push(link);
+            continue;
+          }
+          if (v == target) {
+            final a = axis == "x" ? e.a.x : e.a.y, b = axis == "x" ? e.b.x : e.b.y;
+            if (a == b && mm != a) return Err('Keep junction #$id on its wall or edit the wall endpoints');
+            if (a != b) t = (mm - a) / (b - a);
+            if (t <= 0 || t >= 1) return Err('Keep junction #$id between the wall endpoints');
+          }
+          links.push(new Link(e, v, t));
+        }
       }
-      if (v == target && axis == "drag") {
-        final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
-        final link = new Link(e, v, t);
-        try slide(link, ((mm - e.a.x) * dx + (dragY - e.a.y) * dy) / (dx * dx + dy * dy),
-          'Keep junction #$id between the wall endpoints');
-        links.push(link);
-        continue;
-      }
-      if (v == target) {
-        final a = axis == "x" ? e.a.x : e.a.y, b = axis == "x" ? e.b.x : e.b.y;
-        if (a == b && mm != a) return Err('Keep junction #$id on its wall or edit the wall endpoints');
-        if (a != b) t = (mm - a) / (b - a);
-        if (t <= 0 || t >= 1) return Err('Keep junction #$id between the wall endpoints');
-      }
-      links.push(new Link(e, v, t));
     }
     // A branch can itself carry another junction. Revisit downstream
     // positions until stable, with a bound for cyclic or competing hosts.
@@ -170,15 +179,17 @@ internal class PolygonEdit {
     if (angle != null) try position(angle, mm, axis == "length", plan.lengthLock(angle.wall.start.id), host, vertices);
     if (locks.length > 0) try follow(locks, links, target, axis);
     final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
-    for (v in vertices) for (name in ["x", "y"]) {
-      final value = name == "x" ? v.x : v.y;
-      if (Math.abs(value - (name == "x" ? v.p.x : v.p.y)) < 0.000001) continue;
-      if (Math.abs(value - Math.round(value)) > 0.000001)
-        return Err('Junction #${v.p.id} must stay on the whole-millimetre grid');
-      for (key in v.ids) {
-        final field = plan.binding.document.byId(key)?.field(name);
-        if (field == null) return Err('Missing corner #$key.$name');
-        edits.push({field: field, value: Number(Math.round(value), "length")});
+    for (v in vertices) {
+      for (name in ["x", "y"]) {
+        final value = name == "x" ? v.x : v.y;
+        if (Math.abs(value - (name == "x" ? v.p.x : v.p.y)) < 0.000001) continue;
+        if (Math.abs(value - Math.round(value)) > 0.000001)
+          return Err('Junction #${v.p.id} must stay on the whole-millimetre grid');
+        for (key in v.ids) {
+          final field = plan.binding.document.byId(key)?.field(name);
+          if (field == null) return Err('Missing corner #$key.$name');
+          edits.push({field: field, value: Number(Math.round(value), "length")});
+        }
       }
     }
     return plan.edited(try plan.binding.edit(edits));
@@ -212,8 +223,12 @@ internal class PolygonEdit {
     if (gap < -0.000001) return Err("The requested length cannot reach the adjoining wall");
     final offset = Math.sqrt(Math.max(0, gap) / squared);
     var chosen = -1.0;
-    for (t in [foot - offset, foot + offset]) if (t > 0 && t < 1
-      && (chosen < 0 || Math.abs(t - old) < Math.abs(chosen - old))) chosen = t;
+    for (t in [foot - offset, foot + offset]) {
+      if (t > 0 && t < 1
+        && (chosen < 0 || Math.abs(t - old) < Math.abs(chosen - old))) {
+        chosen = t;
+      }
+    }
     if (chosen < 0) return Err("The requested length puts the junction beyond its host");
     return Ok(chosen);
   }
@@ -229,13 +244,15 @@ internal class PolygonEdit {
         final x = dx * length / radius, y = dy * length / radius;
         // The closest rounded pair can fall outside the locked length's rounding band.
         var best = 9.0;
-        for (i in -2...3) for (j in -2...3) {
-          final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
-          final d = (u - x) * (u - x) + (v - y) * (v - y);
-          if (d >= best || Math.round(Math.sqrt(u * u + v * v)) != length) continue;
-          best = d;
-          b.x = a.x + u;
-          b.y = a.y + v;
+        for (i in -2...3) {
+          for (j in -2...3) {
+            final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
+            final d = (u - x) * (u - x) + (v - y) * (v - y);
+            if (d >= best || Math.round(Math.sqrt(u * u + v * v)) != length) continue;
+            best = d;
+            b.x = a.x + u;
+            b.y = a.y + v;
+          }
         }
         if (best == 9) return Err(conflict);
         return Ok();
@@ -355,35 +372,41 @@ internal class PolygonEdit {
     // Search a 5 mm neighbourhood for the nearest endpoint that also puts
     // every attached corner on the grid. Never move a branch off its host.
     var best = 25.000001, mx = 0.0, my = 0.0;
-    for (i in -5...6) for (j in -5...6) {
-      final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
-      final d = (u - x) * (u - x) + (v - y) * (v - y);
-      if (d >= best || Math.abs(u) > 2147483647 || Math.abs(v) > 2147483647) continue;
-      final dx = u - a.x, dy = v - a.y;
-      if ((resize || locked > 0)
-        && Math.round(Math.sqrt(dx * dx + dy * dy)) != Math.round(resize ? value : locked)) continue;
-      if (Math.abs(Math.atan2(ux * dy - uy * dx, ux * dx + uy * dy)) >= Math.PI / 3600) continue;
-      if (host != null) {
-        final t = projection(host, u, v);
-        if (!(t > 0 && t < 1)) continue;
-      }
-      var valid = true;
-      for (point in vertices) {
-        final weight = point.x;
-        final ox = weight * (u - b.x), oy = weight * (v - b.y);
-        if (Math.abs(ox - Math.round(ox)) > 0.000001 || Math.abs(oy - Math.round(oy)) > 0.000001) {
-          valid = false;
-          break;
+    for (i in -5...6) {
+      for (j in -5...6) {
+        final u = Math.round(x) + 1.0 * i, v = Math.round(y) + 1.0 * j;
+        final d = (u - x) * (u - x) + (v - y) * (v - y);
+        if (d >= best || Math.abs(u) > 2147483647 || Math.abs(v) > 2147483647) continue;
+        final dx = u - a.x, dy = v - a.y;
+        if ((resize || locked > 0)
+          && Math.round(Math.sqrt(dx * dx + dy * dy)) != Math.round(resize ? value : locked)) {
+          continue;
+        }
+        if (Math.abs(Math.atan2(ux * dy - uy * dx, ux * dx + uy * dy)) >= Math.PI / 3600) continue;
+        if (host != null) {
+          final t = projection(host, u, v);
+          if (!(t > 0 && t < 1)) continue;
+        }
+        var valid = true;
+        for (point in vertices) {
+          final weight = point.x;
+          final ox = weight * (u - b.x), oy = weight * (v - b.y);
+          if (Math.abs(ox - Math.round(ox)) > 0.000001 || Math.abs(oy - Math.round(oy)) > 0.000001) {
+            valid = false;
+            break;
+          }
+        }
+        if (valid) {
+          best = d;
+          mx = u - b.x;
+          my = v - b.y;
         }
       }
-      if (valid) {
-        best = d;
-        mx = u - b.x;
-        my = v - b.y;
-      }
     }
-    if (best > 25) return Err(resize ? "No whole-millimetre endpoint keeps this length and its junctions"
-      : "No whole-millimetre endpoint keeps this angle and its junctions");
+    if (best > 25) {
+      return Err(resize ? "No whole-millimetre endpoint keeps this length and its junctions"
+        : "No whole-millimetre endpoint keeps this angle and its junctions");
+    }
     for (point in vertices) {
       final weight = point.x;
       point.x = point.p.x + weight * mx;

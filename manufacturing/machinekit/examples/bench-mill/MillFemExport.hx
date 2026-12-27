@@ -34,13 +34,13 @@ typedef MillFemProvenance = {
 
 /** Posed geometry and physical datums only: no mesh, contacts or structural solution. */
 class MillFemExport {
-  public static inline var DIRECTORY = "manufacturing/machinekit/examples/bench-mill";
+  public static inline final DIRECTORY = "manufacturing/machinekit/examples/bench-mill";
 
   public static function root():String {
     var path = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (!std.fs.Files.metadata(path + "/manufacturing/machinekit/examples/bench-mill").isOk()) {
       var parent = ({var _p = std.fs.Path.of(path).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == path || parent.length == 0) throw "Run the FEM exporter inside the materia repository";
       path = parent;
@@ -104,12 +104,10 @@ class MillFemExport {
     return result;
   }
 
-  static function exportSolid(id:String):Bool return id.startsWith("frame/") || [
-    "xyStage/saddle",
-    "xyStage/table",
-    "zAxis/head",
-    "zAxis/carriage"
-  ].indexOf(id) >= 0;
+  static function exportSolid(id:String):Bool return id.startsWith("frame/") || (switch id {
+    case "xyStage/saddle" | "xyStage/table" | "zAxis/head" | "zAxis/carriage": true;
+    default: false;
+  });
 
   public static function coordinate(text:String):Float {
     if (!std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap().isMatch(text))
@@ -128,7 +126,7 @@ class MillFemExport {
   static function ensure(path:String):Void {
     if (std.fs.Files.metadata(path).isOk()) return;
     ensure(({var _p = std.fs.Path.of(path).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     }));
     std.fs.Files.createDirectory(path).unwrap();
   }
@@ -147,7 +145,7 @@ class MillFemExport {
       var start = line.indexOf("/");
       if (start < 0) continue;
       var path = line.substr(start);
-      if ((path.indexOf(".so") >= 0 || path.indexOf(".hdll") >= 0) && paths.indexOf(path) < 0) paths.push(path);
+      if ((path.contains(".so") || path.contains(".hdll")) && !paths.contains(path)) paths.push(path);
     }
     var runtime = folder + "/provenance/runtime.json", file = folder + "/provenance/source-build.json";
     std.fs.Files.writeText(runtime, materia.project.CanonicalJson.write(paths)).unwrap();
@@ -156,7 +154,6 @@ class MillFemExport {
     if (!result.succeeded()) throw 'Cannot capture source/build provenance: ${result.stdoutText()}';
     return cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(file).unwrap());
   }
-
 
   public static function write(assembly:MachineAssembly,
       frame:BenchMillFrame,
@@ -169,7 +166,7 @@ class MillFemExport {
       } {
     var zLayout = frame.zAxis;
     if (zLayout == null) throw "FEM export requires a Z axis layout";
-    var referencePath = conceptPath == null ? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json" : conceptPath;
+    var referencePath = conceptPath ?? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json";
     var referenceText = std.fs.Files.readText(referencePath).unwrap();
     var repository = root();
     ensure(folder);
@@ -193,40 +190,44 @@ class MillFemExport {
       }> = [];
     PosedParts.scope(cache -> {
       for (foundation in [{id: "base",
-        value: frame.base}, {id: "column", value: frame.column}]) for (insert in foundation.value.insertLocations()) {
-        var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
-        var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
-        var poseA = poses.get(casting), poseB = poses.get(steel);
-        if (poseA == null || poseB == null) throw 'Missing FEM pose for $casting or $steel';
-        var overlap = cache.overlap(a.component, poseA, b.component, poseB);
-        if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
-        interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
-          kind: "cast-in",
-          first: casting,
-          second: steel,
-          overlapMm3: overlap,
-          connection: "unassigned",
-          datumMm: F.record(state.worldConnector(steel, "top"))
-        }));
+        value: frame.base}, {id: "column", value: frame.column}]) {
+        for (insert in foundation.value.insertLocations()) {
+          var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
+          var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
+          var poseA = poses.get(casting), poseB = poses.get(steel);
+          if (poseA == null || poseB == null) throw 'Missing FEM pose for $casting or $steel';
+          var overlap = cache.overlap(a.component, poseA, b.component, poseB);
+          if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
+          interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
+            kind: "cast-in",
+            first: casting,
+            second: steel,
+            overlapMm3: overlap,
+            connection: "unassigned",
+            datumMm: F.record(state.worldConnector(steel, "top"))
+          }));
+        }
       }
     });
-    for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
-      var corner = side + end, base = 'frame/base/column$corner', column = 'frame/column/foot$corner';
-      interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
-        kind: "column-clamp",
-        first: base,
-        second: column,
-        connection: "unassigned",
-        datumMm: F.record(state.worldConnector(base, "top"))
-      }));
-      var foot = 'frame/levelingFoot$corner';
-      supports.push({
-        id: corner,
-        member: foot,
-        floorMm: F.record(state.worldConnector(foot, "floor")),
-        seatMm: F.record(state.worldConnector('frame/base/foot$corner', "top")),
-        restraint: "unassigned"
-      });
+    for (side in ["Left", "Right"]) {
+      for (end in ["Front", "Rear"]) {
+        var corner = side + end, base = 'frame/base/column$corner', column = 'frame/column/foot$corner';
+        interfaces.push(cadkit.parametric.DocumentCodec.toJsonValue({
+          kind: "column-clamp",
+          first: base,
+          second: column,
+          connection: "unassigned",
+          datumMm: F.record(state.worldConnector(base, "top"))
+        }));
+        var foot = 'frame/levelingFoot$corner';
+        supports.push({
+          id: corner,
+          member: foot,
+          floorMm: F.record(state.worldConnector(foot, "floor")),
+          seatMm: F.record(state.worldConnector('frame/base/foot$corner', "top")),
+          restraint: "unassigned"
+        });
+      }
     }
     var guides:Array<{
       axis:String,
@@ -243,19 +244,21 @@ class MillFemExport {
         axis: "z",
         ids: ["zAxis/blockLeftLower", "zAxis/blockLeftUpper", "zAxis/blockRightLower", "zAxis/blockRightUpper"]
       }
-    ]) for (id in group.ids) {
-      var block = cast(members.filter(m -> m.id == id)[0].component, machinekit.motion.LinearRailBlock);
-      guides.push({
-        axis: group.axis,
-        member: id,
-        topMm: F.record(state.worldConnector(id, "top")),
-        stiffness: "unassigned",
-        railWidthMm: block.spec.railWidth,
-        blockLengthMm: block.spec.blockLength
-      });
+    ]) {
+      for (id in group.ids) {
+        var block = cast(members.filter(m -> m.id == id)[0].component, machinekit.motion.LinearRailBlock);
+        guides.push({
+          axis: group.axis,
+          member: id,
+          topMm: F.record(state.worldConnector(id, "top")),
+          stiffness: "unassigned",
+          railWidthMm: block.spec.railWidth,
+          blockLengthMm: block.spec.blockLength
+        });
+      }
     }
     materials.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var identity:MillFemProvenance = capturedProvenance != null ? capturedProvenance : {
+    var identity:MillFemProvenance = capturedProvenance ?? {
       revision: command(repository, ["rev-parse", "HEAD"]).trim(),
       trackedDiffSha256: Sha256.digest(std.bytes.Bytes.ofString(command(repository,
         ["diff", "--binary", "HEAD", "--", "manufacturing/machinekit", "core/cadkit", "core/projectkit", "haxeon"])))
@@ -327,7 +330,7 @@ class MillFemExport {
   }
 
   /** Isolated-column comparison shares the posed-body FEM exporter and solver path.
-	 * The foundation joint is deliberately outside this clamped-sole study. */
+   * The foundation joint is deliberately outside this clamped-sole study. */
   static function columnTorsionPacket():Void {
     var frame = build().frame, layout = frame.layout;
     var folder = root() + "/" + DIRECTORY + "/build/fem/column-torsion";
@@ -368,8 +371,8 @@ class MillFemExport {
   }
 
   /** Two explicit source radii; geometry and hole positions use the normal frame
-	 * factory and posed-body exporter. Only this study includes the sole pads so
-	 * clamp preload follows their actual source load path into the clamped sole. */
+   * factory and posed-body exporter. Only this study includes the sole pads so
+   * clamp preload follows their actual source load path into the clamped sole. */
   static function columnFootPackets():Void {
     for (radius in [3.2, new MillCastingDetails().columnFootCornerRadiusMm]) {
       var details = new MillCastingDetails();
@@ -388,7 +391,7 @@ class MillFemExport {
       var exported = machinekit.structural.fem.AssemblyFemExport.bodies(frame.column,
         state,
         folder,
-        id -> id == "casting" || padIds.indexOf(id) >= 0);
+        id -> id == "casting" || padIds.contains(id));
       var source = exported.parts.filter(part -> part.id == "casting")[0];
       var clamps:Array<{
         memberId:String,
@@ -420,7 +423,7 @@ class MillFemExport {
         pads: exported.parts.filter(part -> {
           var id:Null<String> = part.id;
           if (id == null) throw "Missing FEM part id";
-          padIds.indexOf(id) >= 0;
+          padIds.contains(id);
         }),
           sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
           radiusMm: radius,
@@ -442,11 +445,11 @@ class MillFemExport {
   }
 
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--column-foot-corners") >= 0) {
+    if (std.process.Environment.arguments().contains("--column-foot-corners")) {
       columnFootPackets();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--column-torsion") >= 0) {
+    if (std.process.Environment.arguments().contains("--column-torsion")) {
       columnTorsionPacket();
       return;
     }
@@ -487,13 +490,19 @@ class MillFemExport {
       MillFramePreview.writeReport(mill.assembly, mill.frame, folder, false);
       var entries:Array<{id:String, x:Float, y:Float,
         z:Float}> = [{id: "center", x: 0.0, y: 0.0, z: zLayout.lower / 2}];
-      for (px in [-125.0, 125.0]) for (py in [-80.0, 80.0]) for (pz in [zLayout.lower, 0.0]) entries.push({
-        id: "x" + (px
-          < 0 ? "minus" : "plus") + "_y" + (py < 0 ? "minus" : "plus") + "_z" + (pz < 0 ? "lower" : "upper"),
-        x: px,
-        y: py,
-        z: pz
-      });
+      for (px in [-125.0, 125.0]) {
+        for (py in [-80.0, 80.0]) {
+          for (pz in [zLayout.lower, 0.0]) {
+            entries.push({
+              id: "x" + (px
+                < 0 ? "minus" : "plus") + "_y" + (py < 0 ? "minus" : "plus") + "_z" + (pz < 0 ? "lower" : "upper"),
+              x: px,
+              y: py,
+              z: pz
+            });
+          }
+        }
+      }
       for (entry in entries) {
         var target = folder + "/" + entry.id;
         write(mill.assembly,
@@ -523,8 +532,9 @@ class MillFemExport {
       result = write(mill.assembly, mill.frame, pose, folder, result.provenance, conceptPath);
       var after = std.fs.Files.readText(folder + "/manifest.json").unwrap();
       if (before
-        != after)
+        != after) {
         throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
+      }
       std.fs.Files.writeText(repeatPath,
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           passed: true,

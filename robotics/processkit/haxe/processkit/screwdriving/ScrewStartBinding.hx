@@ -30,13 +30,15 @@ class ScrewStartBinding {
       start:ScrewStartObservation,
       first:FasteningAcquisition):FasteningPolicy {
     if (nominal == null || start == null || first == null || first.observation == null
-      || !Math.isFinite(maximumEntryOffsetM) || maximumEntryOffsetM <= 0)
+      || !Math.isFinite(maximumEntryOffsetM) || maximumEntryOffsetM <= 0) {
       throw "Physical start binding needs its nominal policy, qualified lead-in and first acquisition";
+    }
     var observation = first.observation;
     if (start.fastenerId != observation.fastenerId || start.sourceClock != observation.sourceClock
       || start.timeSeconds != observation.timeSeconds || start.sequence != first.sequence
-      || observation.advanceM != 0 || observation.angleRad != 0)
+      || observation.advanceM != 0 || observation.angleRad != 0) {
       throw "Physical start binding differs from its first screw acquisition";
+    }
     var axis = vector(start.axisMember);
     var entry = vector(start.entryHeadMember);
     var seat = vector(start.seatHeadMember);
@@ -67,7 +69,9 @@ class ScrewStartBinding {
 
   static function vector(value:Array<Float>):Vec3 {
     if (value == null || value.length != 3) throw "Physical start binding needs three-component member-frame positions";
-    for (v in value) if (!Math.isFinite(v)) throw "Physical start geometry must be finite";
+    for (v in value) {
+      if (!Math.isFinite(v)) throw "Physical start geometry must be finite";
+    }
     return Vec3.fromArray(value);
   }
 }

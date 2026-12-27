@@ -38,12 +38,14 @@ class HobberElectricalPanel extends HobberMadePart {
     var base = b.label(b.boxBetween(-230, 230, -150, 50, 0, 20), "Floor base");
     // Two welded triangular webs tie the upright to its floor base.
     var parts:Array<cadkit.parametric.Feature> = [upright, base];
-    for (x in [-190.0, 190.0]) parts.push(b.label(b.extrude(b.polygon([
-      new Vector(0, 20, 0),
-      new Vector(-130, 20, 0),
-      new Vector(0, 200, 0)
-    ],
-      new Plane(new Vector(x, 0, 0), new Vector(0, 1, 0), new Vector(1, 0, 0))), 6, null, false, true), "Web"));
+    for (x in [-190.0, 190.0]) {
+      parts.push(b.label(b.extrude(b.polygon([
+        new Vector(0, 20, 0),
+        new Vector(-130, 20, 0),
+        new Vector(0, 200, 0)
+      ],
+        new Plane(new Vector(x, 0, 0), new Vector(0, 1, 0), new Vector(1, 0, 0))), 6, null, false, true), "Web"));
+    }
     return b.label(b.unionAll(parts), "Welded panel");
   }
 }

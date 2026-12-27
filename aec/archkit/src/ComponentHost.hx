@@ -130,7 +130,7 @@ class ComponentHost {
         final dz = c.height != null ? (try Plan.mm(c.height, id)) : (try Plan.mm(c.z, id));
         if (spaceId != null && levelId != null) {
           final storey = findStorey(building, levelId);
-          final room = storey == null ? null : storey.spaces.find(s -> s.id == spaceId);
+          final room = storey?.spaces?.find(s -> s.id == spaceId);
           if (storey == null || room == null) return Err('Unknown space #$spaceId for component #$id');
           final primary = room.parts[0];
           wx = primary.x * 1.0 + dx;
@@ -198,7 +198,9 @@ class ComponentHost {
   };
 
   static function acceptsHost(descriptor:ComponentDescriptor, name:String):Bool {
-    for (spec in descriptor.hostInputs) if (spec.name == name) return true;
+    for (spec in descriptor.hostInputs) {
+      if (spec.name == name) return true;
+    }
     return false;
   }
 
@@ -207,13 +209,17 @@ class ComponentHost {
     if (acceptsHost(descriptor, "wallDepth")) host.set("wallDepth", Number(wallDepth, "length"));
     if (acceptsHost(descriptor, "wallFace")) host.set("wallFace", Text(wallFace));
     if (acceptsHost(descriptor, "wallOpeningWidth")) host.set("wallOpeningWidth", Number(wallSpan, "length"));
-    if (acceptsHost(descriptor, "wallOpeningHeight")) host.set("wallOpeningHeight",
-      Number(clearHeight * 1.0, "length"));
+    if (acceptsHost(descriptor, "wallOpeningHeight")) {
+      host.set("wallOpeningHeight",
+        Number(clearHeight * 1.0, "length"));
+    }
   }
 
   static function populateStoreyHost(descriptor:ComponentDescriptor, host:Map<String, Value>, clearHeight:Int):Void {
-    if (acceptsHost(descriptor, "wallOpeningHeight")) host.set("wallOpeningHeight",
-      Number(clearHeight * 1.0, "length"));
+    if (acceptsHost(descriptor, "wallOpeningHeight")) {
+      host.set("wallOpeningHeight",
+        Number(clearHeight * 1.0, "length"));
+    }
   }
 
   static function jsonToValue(json:JsonValue):Result<Value, String> {

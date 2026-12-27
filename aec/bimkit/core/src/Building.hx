@@ -36,19 +36,31 @@ class Building {
 
   public function polygonParts(level:Storey):Array<PolygonRoom.PolygonPart> {
     final parts = [for (room in level.polygons) for (part in room.parts) part];
-    for (deck in level.decks) for (part in deck.parts) parts.push(part);
-    if (raft != null && raft.spec.level == level.id) for (part in raftEdge) parts.push(part);
+    for (deck in level.decks) {
+      for (part in deck.parts) parts.push(part);
+    }
+    if (raft != null && raft.spec.level == level.id) {
+      for (part in raftEdge) parts.push(part);
+    }
     if (wallFinishes.keys().hasNext() || floorFinishes.keys().hasNext() || roomCeilings.keys().hasNext()
       || skirtings.keys().hasNext()) {
       function append(id:String):Void {
         final finish = floorFinishes.get(id);
-        if (finish != null) for (part in finish) parts.push(part);
+        if (finish != null) {
+          for (part in finish) parts.push(part);
+        }
         final lining = wallFinishes.get(id);
-        if (lining != null) for (part in lining.parts) parts.push(part);
+        if (lining != null) {
+          for (part in lining.parts) parts.push(part);
+        }
         final trim = skirtings.get(id);
-        if (trim != null) for (part in trim) parts.push(part);
+        if (trim != null) {
+          for (part in trim) parts.push(part);
+        }
         final ceiling = roomCeilings.get(id);
-        if (ceiling != null) for (part in ceiling) parts.push(part);
+        if (ceiling != null) {
+          for (part in ceiling) parts.push(part);
+        }
       }
       for (room in level.polygons) append(room.id);
       for (room in level.spaces) append(room.id);
@@ -112,15 +124,19 @@ class Building {
     }
     for (level in storeys) {
       try register(level.id);
-      for (polygon in level.polygons) for (part in polygon.parts) {
-        try register(part.id);
-        if (part.assembly != null) {
-          try registerAssembly(part.assembly);
-          if (!part.floor
-            || part.height != part.assembly.thickness) return Err('Inconsistent polygon slab #${part.id}');
+      for (polygon in level.polygons) {
+        for (part in polygon.parts) {
+          try register(part.id);
+          if (part.assembly != null) {
+            try registerAssembly(part.assembly);
+            if (!part.floor
+              || part.height != part.assembly.thickness) {
+              return Err('Inconsistent polygon slab #${part.id}');
+            }
+          }
+          for (o in part.openings) try register(o.id);
+          try part.validate();
         }
-        for (o in part.openings) try register(o.id);
-        try part.validate();
       }
       if (level.clearHeight <= 0 || level.clearHeight > level.height) return Err('Invalid clearance #${level.id}');
       final spaces = new Map<String, Space>();
@@ -132,13 +148,16 @@ class Building {
       }
       for (edge in level.boundaries) {
         if (edge.levelId != level.id || !spaces.exists(edge.owner)
-          || (edge.neighbor != null && !spaces.exists(edge.neighbor)))
+          || (edge.neighbor != null && !spaces.exists(edge.neighbor))) {
           return Err('Invalid boundary on #${level.id}');
+        }
       }
       for (panel in level.ceilings) try register(panel.id);
       for (deck in level.decks) {
         try register(deck.id);
-        for (part in deck.parts) if (part.assembly != null) try registerAssembly(part.assembly);
+        for (part in deck.parts) {
+          if (part.assembly != null) try registerAssembly(part.assembly);
+        }
       }
       for (panel in level.slabs) {
         try register(panel.id);
@@ -157,7 +176,12 @@ class Building {
       }
       for (wall in level.walls) {
         try register(wall.id);
-        if (!["auto", "yes", "no"].contains(wall.bearing)) return Err('Invalid bearing setting on #${wall.id}');
+        if ((switch wall.bearing {
+          case "auto" | "yes" | "no": false;
+          default: true;
+        })) {
+          return Err('Invalid bearing setting on #${wall.id}');
+        }
         final panelBreak = wall.panelBreak;
         if (panelBreak != null) try register(panelBreak.id);
         for (stud in wall.backingStuds) try register(stud.id);
@@ -169,14 +193,16 @@ class Building {
           for (run in machining.studRuns) {
             try register(run.id);
             if (run.start < 0 || run.finish < run.start || run.finish > wall.length || run.elevation < 0
-              || run.elevation > level.clearHeight)
+              || run.elevation > level.clearHeight) {
               return Err('Stud service run #${run.id} lies outside wall #${wall.id}');
+            }
           }
           for (run in machining.trackRuns) {
             try register(run.id);
             if (run.along < 0 || run.along > wall.length || run.bottom < 0 || run.top < run.bottom
-              || run.top > level.clearHeight)
+              || run.top > level.clearHeight) {
               return Err('Track service run #${run.id} lies outside wall #${wall.id}');
+            }
           }
           for (chamfer in machining.chamfers) {
             try register(chamfer.id);
@@ -187,8 +213,9 @@ class Building {
         final run = wall.cabinetRun;
         if (run != null) try register(run.id);
         if (!wall.independent()
-          && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor))))
+          && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor)))) {
           return Err('Unknown space on wall #${wall.id}');
+        }
         if (wall.length <= 0 || !wall.span().isFinite() || wall.span() <= 0) return Err('Invalid wall #${wall.id}');
         try registerAssembly(wall.assembly);
         for (i in 0...wall.openings.length) {
@@ -201,10 +228,14 @@ class Building {
           if (a.trim != null && a.trim.cased()) {
             final overhang = a.trim.overhang(a);
             if (a.along - overhang < wall.startTrim || a.along + a.width + overhang > wall.length - wall.endTrim
-              || a.sill + 1.0 * a.height + overhang > level.clearHeight) return Err('Casing outside wall #${a.id}');
+              || a.sill + 1.0 * a.height + overhang > level.clearHeight) {
+              return Err('Casing outside wall #${a.id}');
+            }
           }
           if (a.shadeProjection > 0
-            && (wall.neighbor != "" || wall.independent())) return Err('Shade requires an exterior wall #${a.id}');
+            && (wall.neighbor != "" || wall.independent())) {
+            return Err('Shade requires an exterior wall #${a.id}');
+          }
           final detailError = a.detailProblem(wall.assembly.thickness);
           if (detailError != null) return Err('$detailError #${a.id}');
           if (!a.fits(wall, level.clearHeight)) return Err('Opening #${a.id} outside wall');
@@ -224,13 +255,15 @@ class Building {
     }
     final beams:Array<Beam> = [];
     final pairs = new Map<String, Bool>();
-    if (spans != null) for (s in spans) {
-      try register(s.id);
-      final beam = try Beam.resolve(s, storeys, supports);
-      final pair = s.level + ":" + (s.start < s.end ? s.start + ":" + s.end : s.end + ":" + s.start);
-      if (pairs.exists(pair)) return Err('Duplicate beam between #${s.start} and #${s.end}');
-      pairs.set(pair, true);
-      beams.push(beam);
+    if (spans != null) {
+      for (s in spans) {
+        try register(s.id);
+        final beam = try Beam.resolve(s, storeys, supports);
+        final pair = s.level + ":" + (s.start < s.end ? s.start + ":" + s.end : s.end + ":" + s.start);
+        if (pairs.exists(pair)) return Err('Duplicate beam between #${s.start} and #${s.end}');
+        pairs.set(pair, true);
+        beams.push(beam);
+      }
     }
     // Resolve against the finished grade before cutting trenches. Switching
     // excavation display stages must not feed back into the footing depths.
@@ -243,32 +276,42 @@ class Building {
     final channelCut = flow?.cut;
     final drainage = drains != null && drains.visible ? flow : null;
     final roofs:Array<Roof> = [];
-    if (covers != null) for (s in covers) {
-      try register(s.id);
-      final assembly = s.assembly;
-      if (assembly != null) {
-        try registerAssembly(assembly);
-        if (assembly.thickness != s.thickness) return Err('Roof #${s.id} thickness must match its assembly');
+    if (covers != null) {
+      for (s in covers) {
+        try register(s.id);
+        final assembly = s.assembly;
+        if (assembly != null) {
+          try registerAssembly(assembly);
+          if (assembly.thickness != s.thickness) return Err('Roof #${s.id} thickness must match its assembly');
+        }
+        if (roofs.exists(r -> r.spec.level == s.level)) return Err('Level #${s.level} already has a roof');
+        roofs.push(try Roof.resolve(s, storeys, columns, surface, drainage, mat?.exposure ?? 0));
       }
-      if (roofs.exists(r -> r.spec.level == s.level)) return Err('Level #${s.level} already has a roof');
-      roofs.push(try Roof.resolve(s, storeys, columns, surface, drainage, mat?.exposure ?? 0));
     }
     final stairs:Array<Stair> = [];
     final levels = storeys.copy();
-    if (flights != null) for (spec in flights) {
-      try register(spec.id);
-      final stair = try Stair.resolve(spec, storeys, columns, beams, stairs);
-      stairs.push(stair);
-      for (i in 0...levels.length) if (levels[i].id == spec.top) {
-        final cut = stair.cut(levels[i]);
-        for (panel in cut.slabs) if (!levels[i].slabs.exists(p -> p.id == panel.id)) try register(panel.id);
-        levels[i] = cut;
+    if (flights != null) {
+      for (spec in flights) {
+        try register(spec.id);
+        final stair = try Stair.resolve(spec, storeys, columns, beams, stairs);
+        stairs.push(stair);
+        for (i in 0...levels.length) {
+          if (levels[i].id == spec.top) {
+            final cut = stair.cut(levels[i]);
+            for (panel in cut.slabs) {
+              if (!levels[i].slabs.exists(p -> p.id == panel.id)) try register(panel.id);
+            }
+            levels[i] = cut;
+          }
+        }
       }
     }
     for (i in 0...levels.length) {
       final level = levels[i];
       if (!level.walls.exists(w -> w.openings.exists(o -> o.slabPocket() > 0))
-        && !level.slabs.exists(p -> p.pockets.length > 0)) continue;
+        && !level.slabs.exists(p -> p.pockets.length > 0)) {
+        continue;
+      }
       final panels:Array<Slab> = [];
       for (panel in level.slabs) panels.push(try panel.withThresholds(level.walls));
       levels[i] = new Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
@@ -298,9 +341,11 @@ class Building {
           pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, z));
         }
         if (foundation != null && foundation.profiles.length > 0) trench = try foundation.trench(levels[0], w);
-        if (foundation != null) for (r in foundation.boxes) {
-          pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, r.bottom));
-          concrete(r);
+        if (foundation != null) {
+          for (r in foundation.boxes) {
+            pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, r.bottom));
+            concrete(r);
+          }
         }
         for (pad in pads) {
           pit(pad.footprint, pad.bottom);
@@ -308,14 +353,17 @@ class Building {
         }
         if (raft != null) {
           if (raft.polygon != null) trench = try raft.polygon.trench(raft.spec, raft.top, w);
-          for (box in raft.parts) if (raft.polygon == null || box.top < raft.top) concrete(box);
+          for (box in raft.parts) {
+            if (raft.polygon == null || box.top < raft.top) concrete(box);
+          }
           for (r in raft.footprint) pit(r, raft.top - raft.spec.thickness);
           for (r in raft.edges) pit(r, raft.bottom);
         }
       }
-      if (grade != null || pits.length > 0 || trench != null || channelCut != null)
+      if (grade != null || pits.length > 0 || trench != null || channelCut != null) {
         work = try terrainkit.Earthworks.staged(terrain, pits, grade, grading, platforms, solids, earthworkStage,
           trench, channelCut);
+      }
     }
     return Ok(new Building(id, label, levels, columns, beams, roofs, stairs, foundation, pads, raft, terrain, work,
       drainage));

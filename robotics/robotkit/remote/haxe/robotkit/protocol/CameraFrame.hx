@@ -19,35 +19,35 @@ package robotkit.protocol;
   @:id(16) public var receivedClockId:String;
 
   public function new(?robotId:Int64 = null,
-      ?sensorId:String = "",
-      ?kind:String = "camera",
-      ?frameId:String = "",
+      sensorId:String = "",
+      kind:String = "camera",
+      frameId:String = "",
       ?sequence:Int64 = null,
       ?sourceTimestampNs:Int64 = null,
       ?receivedTimestampNs:Int64 = null,
-      ?width:Int = 0,
-      ?height:Int = 0,
-      ?format:PixelFormat = PixelFormat.RGB8,
+      width:Int = 0,
+      height:Int = 0,
+      format:PixelFormat = PixelFormat.RGB8,
       ?pixels:BufferRef = null,
-      ?linkId:String = "",
+      linkId:String = "",
       ?mountPosition:Array<Float>,
       ?mountRotation:Array<Float>,
-      ?sourceClockId:String = "unspecified",
-      ?receivedClockId:String = "robotkit.monotonic") {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+      sourceClockId:String = "unspecified",
+      receivedClockId:String = "robotkit.monotonic") {
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.sensorId = sensorId;
     this.kind = kind;
     this.frameId = frameId;
-    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
-    this.sourceTimestampNs = sourceTimestampNs == null ? std.Int64.ofInt(0) : sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? std.Int64.ofInt(0) : receivedTimestampNs;
+    this.sequence = sequence ?? std.Int64.ofInt(0);
+    this.sourceTimestampNs = sourceTimestampNs ?? std.Int64.ofInt(0);
+    this.receivedTimestampNs = receivedTimestampNs ?? std.Int64.ofInt(0);
     this.width = width;
     this.height = height;
     this.format = format;
-    this.pixels = pixels == null ? new BufferRef() : pixels;
+    this.pixels = pixels ?? new BufferRef();
     this.linkId = linkId;
-    this.mountPosition = mountPosition == null ? [0.0, 0.0, 0.0] : mountPosition.copy();
-    this.mountRotation = mountRotation == null ? [0.0, 0.0, 0.0, 1.0] : mountRotation.copy();
+    this.mountPosition = mountPosition?.copy() ?? [0.0, 0.0, 0.0];
+    this.mountRotation = mountRotation?.copy() ?? [0.0, 0.0, 0.0, 1.0];
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
   }

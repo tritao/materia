@@ -83,14 +83,18 @@ class ViewportDepth {
   /** Coverage and step-size statistics over pixels showing geometry. */
   public function summary(limitPixels:Float):ViewportDepthSummary {
     var steps:Array<Float> = [], nearest = Math.POSITIVE_INFINITY, farthest = 0.0, over = 0;
-    for (y in 0...height) for (x in 0...width) if (covered(x, y)) {
-      var depth = viewDepth(x, y), step = stepPixels(x, y);
-      nearest = Math.min(nearest, depth);
-      farthest = Math.max(farthest, depth);
-      steps.push(step);
-      if (step > limitPixels) over++;
+    for (y in 0...height) {
+      for (x in 0...width) {
+        if (covered(x, y)) {
+          var depth = viewDepth(x, y), step = stepPixels(x, y);
+          nearest = Math.min(nearest, depth);
+          farthest = Math.max(farthest, depth);
+          steps.push(step);
+          if (step > limitPixels) over++;
+        }
+      }
     }
-    steps.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    steps.sort((a, b) -> std.Comparison.compare(a, b));
     function percentile(p:Float):Float return steps.length == 0
       ? 0.0 : steps[Math.min(steps.length - 1, p * steps.length).toInt()];
     var focus = focusDepth > 0.0 ? depthStepAt(focusDepth) / pixelSizeAt(focusDepth) : 0.0;

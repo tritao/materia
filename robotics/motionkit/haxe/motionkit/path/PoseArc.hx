@@ -21,7 +21,9 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
 
   public function new(start:PoseWaypoint, via:PoseWaypoint, end:PoseWaypoint, policy:OrientationPolicy, feed:Float) {
     if (start == null
-      || via == null || end == null || policy == null || !Math.isFinite(feed) || feed <= 0.0) throw "Invalid pose arc";
+      || via == null || end == null || policy == null || !Math.isFinite(feed) || feed <= 0.0) {
+      throw "Invalid pose arc";
+    }
     this.start = start;
     this.via = via;
     this.end = end;

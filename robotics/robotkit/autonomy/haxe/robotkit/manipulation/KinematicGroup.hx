@@ -124,20 +124,20 @@ class KinematicGroup {
       ?flangeTTcp:Transform3,
       ?swivel:ArmSwivel,
       ?externalAxes:Array<JointId>,
-      ?externalWeight:Float = 0.3,
+      externalWeight:Float = 0.3,
       ?compiled:KinematicModel,
       ?profile:robotkit.profile.RobotProfile) {
     if (robot == null) throw "A kinematic group requires a robot model";
-    this.profile = profile == null ? new robotkit.profile.RobotProfile() : profile;
+    this.profile = profile ?? new robotkit.profile.RobotProfile();
     if (!(externalWeight >= 0.0) || !Math.isFinite(externalWeight)) throw "External axis weight must be non-negative";
     var flange = frameOf(robot, flangeFrame);
     this.robot = robot;
-    this.model = compiled == null ? RobotKinematics.compile(robot) : compiled;
+    this.model = compiled ?? RobotKinematics.compile(robot);
     this.rootLink = rootLink;
     this.flangeLink = flange.link.id;
     this.flangeFrame = flangeFrame;
     this.workFrame = workFrame;
-    this.flangeTTcp = flangeTTcp == null ? Transform3.identity() : flangeTTcp;
+    this.flangeTTcp = flangeTTcp ?? Transform3.identity();
     this.externalWeight = externalWeight;
     rootBody = model.bodyIndex(rootLink);
     if (rootBody < 0) throw 'Kinematic group root link "$rootLink" is not part of the model';
@@ -147,11 +147,13 @@ class KinematicGroup {
 
     dofs = [];
     external = [];
-    var named = externalAxes == null ? ExternalAxes.derive(robot, rootLink, flangeFrame) : externalAxes;
-    for (joint in path) appendDof(model, dofs, external, joint, named.indexOf(joint.id) >= 0);
+    var named = externalAxes ?? ExternalAxes.derive(robot, rootLink, flangeFrame);
+    for (joint in path) appendDof(model, dofs, external, joint, named.contains(joint.id));
     for (id in named) {
       var found = false;
-      for (joint in path) if (joint.id == id) found = true;
+      for (joint in path) {
+        if (joint.id == id) found = true;
+      }
       if (!found) throw 'External axis "$id" is not on the path to the flange';
     }
     if (workFrame != null) {
@@ -170,10 +172,12 @@ class KinematicGroup {
     group = new JointGroup([for (joint in drivers) joint.id], [for (joint in drivers) joint.limits]);
     jointModelIndices = [for (joint in drivers) robot.joints.indexOf(joint)];
     damping = [for (_ in 0...model.dofCount()) 0.0];
-    for (i in 0...dofs.length) if (external[i]) damping[dofs[i]] = externalWeight;
+    for (i in 0...dofs.length) {
+      if (external[i]) damping[dofs[i]] = externalWeight;
+    }
 
     var arm = [for (i in 0...drivers.length) if (!external[i]) drivers[i]];
-    this.swivel = swivel != null ? swivel : arm.length == 7 ? ArmSwivel.throughJoints(arm[1], arm[3], arm[5]) : null;
+    this.swivel = swivel ?? (arm.length == 7 ? ArmSwivel.throughJoints(arm[1], arm[3], arm[5]) : null);
     if (this.swivel != null) {
       var definition:ArmSwivel = this.swivel;
       for (link in [definition.shoulderLink, definition.elbowLink, definition.wristLink]) {
@@ -181,10 +185,11 @@ class KinematicGroup {
         if (body < 0) throw 'Arm swivel link "$link" is not part of the model';
         swivelBodies.push(body);
       }
-      for (point in [definition.shoulder, definition.elbow, definition.wrist])
+      for (point in [definition.shoulder, definition.elbow, definition.wrist]) {
         swivelPoints.push(new Vec3(point.x,
           point.y,
           point.z));
+      }
       // The reference is given in the root link's frame, which the arm does not move.
       var initial = new KinematicSnapshot(model);
       initial.evaluate(new KinematicState(model));
@@ -208,7 +213,9 @@ class KinematicGroup {
   /** True when an arm has more DOFs than a tool pose fixes and a swivel names the extra one. */
   public function redundant():Bool {
     var arm = 0;
-    for (value in external) if (!value) arm++;
+    for (value in external) {
+      if (!value) arm++;
+    }
     return swivel != null && arm > 6;
   }
 
@@ -224,7 +231,7 @@ class KinematicGroup {
 
   /** Each thread's working data for the groups it evaluated most recently, the latest first. */
   static final threadData = new ThreadLocal<Array<KinematicGroupData>>();
-  static inline var THREAD_CACHED_GROUPS = 8;
+  static inline final THREAD_CACHED_GROUPS = 8;
 
   /**
    * This thread's working data for the group: what every query uses unless given its own. Kept for
@@ -281,8 +288,12 @@ class KinematicGroup {
     var body = model.bodyIndex(link);
     if (body < 0) throw 'Link "$link" is not part of the model';
     for (joint in model.bodyChain[body]) {
-      for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) if (model.jointTermScale[term] != 0.0
-        && dofs.indexOf(model.jointTermDof[term]) >= 0) return true;
+      for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) {
+        if (model.jointTermScale[term] != 0.0
+          && dofs.contains(model.jointTermDof[term])) {
+          return true;
+        }
+      }
     }
     return false;
   }
@@ -301,7 +312,7 @@ class KinematicGroup {
   public function jacobian(q:Array<Float>, ?data:KinematicGroupData):Array<Array<Float>> {
     var flat = pointJacobian(q, Vec3.zero(), data);
     var n = dofs.length;
-    return [for (row in 0...6)[for (column in 0...n) flat[row * n + column]]];
+    return [for (row in 0...6) [for (column in 0...n) flat[row * n + column]]];
   }
 
   /**
@@ -324,13 +335,15 @@ class KinematicGroup {
       for (i in 0...6 * n) flat[i] -= moving[i];
     }
     var inverse = new Transform3(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
-    for (block in 0...2) for (c in 0...n) {
-      var v = inverse.transformVector(flat[(3 * block) * n + c],
-        flat[(3 * block + 1) * n + c],
-        flat[(3 * block + 2) * n + c]);
-      flat[(3 * block) * n + c] = v.x;
-      flat[(3 * block + 1) * n + c] = v.y;
-      flat[(3 * block + 2) * n + c] = v.z;
+    for (block in 0...2) {
+      for (c in 0...n) {
+        var v = inverse.transformVector(flat[(3 * block) * n + c],
+          flat[(3 * block + 1) * n + c],
+          flat[(3 * block + 2) * n + c]);
+        flat[(3 * block) * n + c] = v.x;
+        flat[(3 * block + 1) * n + c] = v.y;
+        flat[(3 * block + 2) * n + c] = v.z;
+      }
     }
     return flat;
   }
@@ -366,14 +379,16 @@ class KinematicGroup {
     var residual = [0.0], row = [for (_ in 0...width) 0.0];
     try probe.evaluate(d.state, d.snapshot, layout, residual, row, 0) catch (_:Exception) return null;
     var gradient = [for (i in 0...dofs.length) row[i]];
-    for (value in gradient) if (!Math.isFinite(value)) return null;
+    for (value in gradient) {
+      if (!Math.isFinite(value)) return null;
+    }
     return gradient;
   }
 
   /** Diagnostic count for this thread (or explicit context), without sharing mutable counters between planners. */
   public function numericSolveCount(?data:KinematicGroupData):Int return dataFor(data).numericSolves;
 
-  /**
+  /*
    * Inverse kinematics: joint values that put the tool centre point (or the
    * flange, `options.atFlange`) at `target`, in the reference frame, or with
    * `options.rootPose` in the world while the base moves too. Within the
@@ -387,9 +402,9 @@ class KinematicGroup {
   public function trySolveIK(target:Transform3, seed:Array<Float>, ?options:IkOptions,
       ?data:KinematicGroupData):Result<IKResult, IkError> {
     if (target == null) return Err(InvalidInput("Inverse kinematics requires a target"));
-    var o = options == null ? new IkOptions() : options;
+    var o = options ?? new IkOptions();
     var n = dofs.length;
-    var start = seed == null ? [for (_ in 0...n) 0.0] : seed;
+    var start = seed ?? [for (_ in 0...n) 0.0];
     if (start.length != n) return Err(InvalidInput('Kinematic group requires $n values, got ${start.length}'));
     if (o.swivel != null && swivel == null) return Err(InvalidInput("Solving at a swivel angle needs an arm swivel"));
     if (o.swivel != null && !Math.isFinite(o.swivel)) return Err(InvalidInput("Swivel angle must be finite"));
@@ -435,9 +450,11 @@ class KinematicGroup {
       if (posture.length != n) return Err(InvalidInput('Preferred posture needs $n values'));
       // The arm is drawn towards its posture; the external axes take up the rest.
       var targets = [for (_ in 0...model.dofCount()) 0.0], weights = [for (_ in 0...model.dofCount()) 0.0];
-      for (i in 0...n) if (!external[i]) {
-        targets[dofs[i]] = posture[i];
-        weights[dofs[i]] = 1.0;
+      for (i in 0...n) {
+        if (!external[i]) {
+          targets[dofs[i]] = posture[i];
+          weights[dofs[i]] = 1.0;
+        }
       }
       problem.add(new PostureTask(model, targets, o.postureWeight, weights));
       method = IkMethod.Prioritized;
@@ -464,7 +481,7 @@ class KinematicGroup {
       case Err(InvalidInput(message)): throw message;
       case Err(SolverFailure(message)):
         _ = std.io.Stdio.stderr().writeText('KinematicGroup.solve: IK solver threw: $message\n');
-        var fallback = seed == null ? [for (_ in 0...dofs.length) 0.0] : seed.copy();
+        var fallback = seed?.copy() ?? [for (_ in 0...dofs.length) 0.0];
         new IKResult(false, fallback, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, 0,
           KinematicStatus.NumericalFailure);
     };
@@ -477,11 +494,13 @@ class KinematicGroup {
    */
   public function problem():KinematicProblem return limitedProblem();
 
-  /** A model state holding `q` on the group's DOFs (the rest at their defaults). */
+  /* A model state holding `q` on the group's DOFs (the rest at their defaults). */
   /** Merge selected coordinates into a complete held state, or the model defaults. */
   public function stateOf(q:Array<Float>, ?held:Array<Float>):KinematicState {
     if (q == null || q.length
-      != dofs.length) throw 'Kinematic group requires ${dofs.length} joint values, got ${q == null ? 0 : q.length}';
+      != dofs.length) {
+      throw 'Kinematic group requires ${dofs.length} joint values, got ${q?.length ?? 0}';
+    }
     var result = new KinematicState(model, held);
     for (i in 0...dofs.length) result.q[dofs[i]] = q[i];
     return result;
@@ -497,7 +516,7 @@ class KinematicGroup {
   /** Position targets for every group DOF's driving joint, indexed by its compiled RobotModel position. */
   public function toJointTargets(q:Array<Float>):Array<JointTarget> {
     if (q == null || q.length != jointModelIndices.length)
-      throw 'Kinematic group requires ${jointModelIndices.length} joint values, got ${q == null ? 0 : q.length}';
+      throw 'Kinematic group requires ${jointModelIndices.length} joint values, got ${q?.length ?? 0}';
     return [for (i in 0...q.length) JointTarget.position(jointModelIndices[i], q[i])];
   }
 
@@ -571,14 +590,16 @@ class KinematicGroup {
    */
   function toolTask(target:Transform3, o:IkOptions, d:KinematicGroupData):FrameTask {
     var offset = o.atFlange ? null : flangeTTcp;
-    if (workFrame == null) return FrameTask.atFrame(model,
-      flangeFrameIndex,
-      referencePose(d).compose(target),
-      o.positionTolerance,
-      o.orientationTolerance,
-      offset,
-      o.positionAxes,
-      o.orientation);
+    if (workFrame == null) {
+      return FrameTask.atFrame(model,
+        flangeFrameIndex,
+        referencePose(d).compose(target),
+        o.positionTolerance,
+        o.orientationTolerance,
+        offset,
+        o.positionAxes,
+        o.orientation);
+    }
     return FrameTask.atFrame(model,
       flangeFrameIndex,
       target,
@@ -592,9 +613,9 @@ class KinematicGroup {
   }
 
   function orientationPreferenceTask(target:Transform3,
-      o:IkOptions, d:KinematicGroupData, ?world:Bool = false):FrameTask {
+      o:IkOptions, d:KinematicGroupData, world:Bool = false):FrameTask {
     var pref = o.orientationPreference;
-    var preferred = Transform3.from(target.translation(), pref == null ? target.rotation() : pref);
+    var preferred = Transform3.from(target.translation(), pref ?? target.rotation());
     var soft = o.copy().freedom(kinematicskit.FrameOrientation.Full, 0);
     var task = world ? FrameTask.atFrame(model,
       flangeFrameIndex,
@@ -611,7 +632,9 @@ class KinematicGroup {
   }
 
   function hasExternal():Bool {
-    for (value in external) if (value) return true;
+    for (value in external) {
+      if (value) return true;
+    }
     return false;
   }
 
@@ -665,7 +688,9 @@ class KinematicGroup {
   /** `q` evaluated in `data` (this thread's by default), which it returns. */
   function evaluate(q:Array<Float>, data:Null<KinematicGroupData>):KinematicGroupData {
     if (q == null || q.length
-      != dofs.length) throw 'Kinematic group requires ${dofs.length} joint values, got ${q == null ? 0 : q.length}';
+      != dofs.length) {
+      throw 'Kinematic group requires ${dofs.length} joint values, got ${q?.length ?? 0}';
+    }
     var d = dataFor(data);
     for (i in 0...dofs.length) d.state.q[dofs[i]] = q[i];
     d.snapshot.evaluate(d.state);
@@ -680,9 +705,11 @@ class KinematicGroup {
     while (current != baseLink) {
       if (guard++ > robot.links.length) throw "Kinematic group walk did not terminate; check the model topology";
       var incoming:Null<Joint> = null;
-      for (joint in robot.joints) if (joint != null && joint.child != null && joint.child.id == current) {
-        incoming = joint;
-        break;
+      for (joint in robot.joints) {
+        if (joint != null && joint.child != null && joint.child.id == current) {
+          incoming = joint;
+          break;
+        }
       }
       if (incoming == null) throw 'No path from link "$baseLink" to link "$current"';
       joints.push(incoming);
@@ -693,13 +720,19 @@ class KinematicGroup {
   }
 
   static function frameOf(robot:RobotModel, id:FrameId):Frame {
-    for (candidate in robot.frames) if (candidate != null
-      && candidate.id == id && candidate.link != null) return candidate;
+    for (candidate in robot.frames) {
+      if (candidate != null
+        && candidate.id == id && candidate.link != null) {
+        return candidate;
+      }
+    }
     throw 'Frame "$id" is not part of the model';
   }
 
   static function findJoint(robot:RobotModel, id:JointId):Joint {
-    for (joint in robot.joints) if (joint != null && joint.id == id) return joint;
+    for (joint in robot.joints) {
+      if (joint != null && joint.id == id) return joint;
+    }
     throw 'Joint "$id" is not part of the model';
   }
 }

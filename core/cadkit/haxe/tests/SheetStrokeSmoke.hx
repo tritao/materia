@@ -19,7 +19,7 @@ class SheetStrokeSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-8, label);
   }
-  static function diagnosis(code:String, action:Void->Void):Void {
+  static function diagnosis(code:String, action:() -> Void):Void {
     checks++;
     try {
       action();
@@ -81,9 +81,11 @@ class SheetStrokeSmoke {
         near(zone.allowance, length, "stroke conserves neutral length");
         near(zone.angle, process.loadedAngle * fraction, "stroke evaluates its measured angle");
         near(evaluation.bend(second.id).angle, second.angle, "other bend keeps its design angle");
-        if (fraction == 1) near(zone.curvedInnerRadius(),
-          process.loadedRadius,
-          "loaded inner radius agrees with process");
+        if (fraction == 1) {
+          near(zone.curvedInnerRadius(),
+            process.loadedRadius,
+            "loaded inner radius agrees with process");
+        }
       }
       var otherOverbend = new SheetState().set(bend.id, 0).set(second.id, second.angle * 1.01);
       var actual = otherOverbend.copy().set(bend.id, process.loadedAngle);

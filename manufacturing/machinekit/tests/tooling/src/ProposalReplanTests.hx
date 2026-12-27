@@ -20,7 +20,7 @@ import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
 /** Explicit source authoring accepts a review location; no automatic insert edit. */
 class ProposalReplanTests {
   static var assertions = 0;
-  static inline var INSERT_HEIGHT = 20.0;
+  static inline final INSERT_HEIGHT = 20.0;
 
   static function check(value:Bool, message:String):Void {
     assertions++;
@@ -106,7 +106,7 @@ class ProposalReplanTests {
     var initial = document(foundation([]), 1), before = ToolingCodec.canonical(initial);
     var first = CastingMoldCad.plan(initial, options(initial));
     check(first.handling.requiresFlip, "the fixture genuinely requires source lifting connections");
-    check(first.changeRequests.filter(row -> row.kind == DesignChangeKind.LiftingPoints).length == 1,
+    check(first.changeRequests.count(row -> row.kind == DesignChangeKind.LiftingPoints) == 1,
       "the unmodified casting has a lifting design request");
     var candidates = CastabilityAnalysis.sourceReview(initial).proposals.filter(row -> row.action
       == CastabilityAction.DeclareLiftingPoint);
@@ -145,21 +145,22 @@ class ProposalReplanTests {
     check(ToolingCodec.inputFingerprint(accepted.input) != ToolingCodec.inputFingerprint(initial.input),
       "new lifting geometry changes the source fingerprint");
     var revised = CastingMoldCad.plan(accepted, options(accepted));
-    check(revised.changeRequests.filter(row -> row.kind == DesignChangeKind.LiftingPoints).length == 0,
+    check(!revised.changeRequests.any(row -> row.kind == DesignChangeKind.LiftingPoints),
       "accepting the actual proposed lifting locations clears the request on replan");
-    check(revised.fixtures.length == 4 && revised.fixtures.filter(row -> row.fixings.length > 0).length == 4,
+    check(revised.fixtures.length == 4 && revised.fixtures.count(row -> row.fixings.length > 0) == 4,
       "all proposed source threads have actual mold fixing plans");
-    check(revised.validation.filter(row -> row.rule == "tooling.handling.flip" && row.status == Status.Pending).length
+    check(revised.validation.count(row -> row.rule == "tooling.handling.flip" && row.status == Status.Pending)
       == 1,
       "source acceptance never qualifies equipment capacity or the flip procedure");
     var review = CastingMoldCad.review(revised);
     check(review.symmetricDifferenceMm3 < 1e-5, "the revised mold reconstructs the source casting");
-    for (name in ["coverage", "assembly-graph", "demolding-graph"])
-      check(review.validation.filter(row -> row.rule == "tooling.cad." + name && row.status == Status.Pass).length == 1,
+    for (name in ["coverage", "assembly-graph", "demolding-graph"]) {
+      check(review.validation.count(row -> row.rule == "tooling.cad." + name && row.status == Status.Pass) == 1,
         "the accepted source revision passes complete " + name);
+    }
     var removed = document(foundation(placements.slice(0, 3)), accepted.input.revision + 1);
     var missing = CastingMoldCad.plan(removed, options(removed));
-    check(missing.changeRequests.filter(row -> row.kind == DesignChangeKind.LiftingPoints).length == 1,
+    check(missing.changeRequests.count(row -> row.kind == DesignChangeKind.LiftingPoints) == 1,
       "removing an accepted lifting connection restores the design request");
     check(ToolingCodec.canonical(initial) == before,
       "review and explicit acceptance leave the original revision intact");

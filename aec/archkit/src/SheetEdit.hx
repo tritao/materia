@@ -135,10 +135,14 @@ class SheetEdit {
   }
 
   public static function pinnedDimensions(plan:Plan, id:String, enabled:Bool):Result<Plan, String> {
-    for (sheet in plan.binding.value.sheet) for (v in sheet.viewport) if (v.header.id == id) {
-      if (!plan.levels.exists(l -> l.id == v.view)) return Err("Select a floor plan viewport");
-      if (v.pinnedDimensions == enabled) return Ok(plan);
-      return Authoring.option(plan, id, "pinnedDimensions", Boolean(enabled));
+    for (sheet in plan.binding.value.sheet) {
+      for (v in sheet.viewport) {
+        if (v.header.id == id) {
+          if (!plan.levels.exists(l -> l.id == v.view)) return Err("Select a floor plan viewport");
+          if (v.pinnedDimensions == enabled) return Ok(plan);
+          return Authoring.option(plan, id, "pinnedDimensions", Boolean(enabled));
+        }
+      }
     }
     return Err("Select a viewport");
   }

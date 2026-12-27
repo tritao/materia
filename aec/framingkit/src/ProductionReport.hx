@@ -23,13 +23,16 @@ class ProductionReport {
       out.append('| Continuous feed by section | ${rounded(plan.channelKg+plan.coilLossKg)} | ${rounded(plan.coilLossKg)} |\n\n');
       out.append('Pooling reduces fixed-bar input by ${rounded(plan.isolatedKg-plan.orderedKg)} kg. '
         + 'The pooled plan contains ${rounded(plan.trimKg)} kg of cut and trim loss and ${rounded(plan.tailKg)} kg of offcuts before any reuse.\n\n');
-    } else out.append('**Incomplete bar plan.** ${plan.stockHolds} members exceed usable stock. Totals for partial plans are excluded.\n\n');
+    }
+    else {
+      out.append('**Incomplete bar plan.** ${plan.stockHolds} members exceed usable stock. Totals for partial plans are excluded.\n\n');
+    }
     out.append('## Production batches\n\n| Batch | Stock | Families | Parts | Net kg | Channel feed m | Bars by length (mm × count) | Offcuts kg | Stock holds |\n'
       + '|---|---|---:|---:|---:|---:|---|---:|---:|\n');
     for (i in 0...plan.batches.length) {
       final b = plan.batches[i];
       final bars = [for (length in limits.lengths()) if (b.bars.exists(bar -> bar.length == length))
-        '$length × ${b.bars.filter(bar -> bar.length==length).length}'];
+        '$length × ${b.bars.count(bar -> bar.length==length)}'];
       out.append('| B${i+1} | ${b.profile} | ${b.families.length} | ${b.pieces.length} | ${rounded(b.netKg)} | ');
       if (b.sheet) out.append('sheet | — | — | — |\n');
       else out.append('${rounded(b.feedMm/1000)} | ${bars.join(", ")} | ${rounded(b.remnantKg)} | ${b.oversize.length} |\n');
@@ -45,7 +48,7 @@ class ProductionReport {
     final decks = [6000.0, 9000.0, 11000.0, 12000.0];
     if (!decks.contains(limits.deck)) decks.push(limits.deck);
     decks.sort((a, b) -> std.Comparison.compare(a, b));
-    for (length in decks) out.append('| $length | ${spans.filter(s -> s>length).length} |\n');
+    for (length in decks) out.append('| $length | ${spans.count(s -> s>length)} |\n');
     out.append('\nPlanning only. Check tooling, bundle dimensions, packing weight, axle loading, restraint, delivery access and unloading separately. No members have been split.\n');
     return out.toString();
   }

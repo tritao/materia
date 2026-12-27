@@ -19,7 +19,7 @@ class AxisKinematics implements KinematicsSolver {
   /**
     The joints no axis owns that follow other joints (a CoreXY motor's pulley follows both axes): each is the sum
     of its couplings' terms, placed after the joints it follows.
-  **/
+   **/
   final derived:CouplingProjection;
   /** Every coupling between joints of the model, by index, for `solvePose`'s check that followers keep their ratio. */
   final couplingLeaders:Array<Int> = [];
@@ -28,35 +28,41 @@ class AxisKinematics implements KinematicsSolver {
   final couplingOffsets:Array<Float> = [];
 
   public function new(blueprint:MotionSystemBlueprint,
-      ?xAxisId:String = "x",
-      ?yAxisId:String = "y",
-      ?zAxisId:String = "z") {
+      xAxisId:String = "x",
+      yAxisId:String = "y",
+      zAxisId:String = "z") {
     if (blueprint == null) throw "Axis kinematics needs a motion-system blueprint";
     this.blueprint = blueprint;
     var names = [for (joint in blueprint.model.joints) joint.name];
     var axes = [for (entry in blueprint.axes) new MotionAxis(entry, names)];
     function required(id:String):MotionAxis {
-      for (axis in axes) if (axis.id == id) return axis;
+      for (axis in axes) {
+        if (axis.id == id) return axis;
+      }
       throw 'Axis kinematics requires logical axis "$id"';
     }
     x = required(xAxisId);
     y = required(yAxisId);
     z = required(zAxisId);
     var used = new Map<Int, Bool>();
-    for (axis in [x, y, z]) for (joint in axis.jointIndices) {
-      if (used.exists(joint)) throw 'Axis kinematics maps joint $joint to more than one coordinate';
-      used.set(joint, true);
+    for (axis in [x, y, z]) {
+      for (joint in axis.jointIndices) {
+        if (used.exists(joint)) throw 'Axis kinematics maps joint $joint to more than one coordinate';
+        used.set(joint, true);
+      }
     }
     var ids = [for (joint in blueprint.model.joints) joint.id];
     var terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
     for (coupling in blueprint.model.couplings) {
       var leader = ids.indexOf(coupling.leader), follower = ids.indexOf(coupling.follower);
-      if (leader >= 0 && follower >= 0 && !used.exists(follower)) terms.push({
-        leader: leader,
-        follower: follower,
-        ratio: coupling.ratio,
-        offset: coupling.offset
-      });
+      if (leader >= 0 && follower >= 0 && !used.exists(follower)) {
+        terms.push({
+          leader: leader,
+          follower: follower,
+          ratio: coupling.ratio,
+          offset: coupling.offset
+        });
+      }
     }
     // Each derived joint after the derived joints it follows, so one pass completes them all (a cycle throws).
     derived = CouplingProjection.of(terms, ids.length);
@@ -83,13 +89,13 @@ class AxisKinematics implements KinematicsSolver {
     The joints are exactly affine in the logical axes: each axis scales and offsets its joints and the followers sum
     their terms. Read the declared scales directly, without subtracting translated
     positions. A joint no axis owns and nothing drives (an extruder) stays zero.
-  **/
+   **/
   public function affineMap():Null<AffineJointMap> {
     if (affine != null) return affine;
     var count = jointCount();
     function placed(position:Array<Float>):Array<Float> {
       var joints = [for (_ in 0...count) 0.0];
-      for (index in 0...3)[x, y, z][index].writeLogicalPosition(joints, position[index]);
+      for (index in 0...3) [x, y, z][index].writeLogicalPosition(joints, position[index]);
       completeDerived(joints, true);
       return joints;
     }
@@ -121,20 +127,26 @@ class AxisKinematics implements KinematicsSolver {
     requireJoints(seed);
     if (ToolFreedom.orientationError(new Transform3(0, 0, 0),
       target,
-      freedom == null ? OrientationPolicy.Interpolated : freedom) > tolerance.orientation) return null;
+      freedom ?? OrientationPolicy.Interpolated) > tolerance.orientation) {
+      return null;
+    }
     var logical = [target.x, target.y, target.z];
     var axes = [x, y, z];
     var result = seed.copy();
     for (index in 0...3) {
       var axis = axes[index];
       if (logical[index] < axis.lowerLimit - tolerance.position
-        || logical[index] > axis.upperLimit + tolerance.position) return null;
+        || logical[index] > axis.upperLimit + tolerance.position) {
+        return null;
+      }
       axis.writeLogicalPosition(result, logical[index]);
     }
     for (index in 0...result.length) {
       var bounds = blueprint.model.joints[index].limits;
       if (bounds.lower < bounds.upper && (result[index] < bounds.lower - tolerance.position
-        || result[index] > bounds.upper + tolerance.position)) return null;
+        || result[index] > bounds.upper + tolerance.position)) {
+        return null;
+      }
     }
     completeDerived(result, true);
     // A follower is the sum of its couplings' terms.
@@ -145,8 +157,12 @@ class AxisKinematics implements KinematicsSolver {
       sums[follower] += couplingRatios[coupling] * result[couplingLeaders[coupling]] + couplingOffsets[coupling];
       summed[follower] = true;
     }
-    for (index in 0...result.length) if (summed[index]
-      && Math.abs(result[index] - sums[index]) > tolerance.position) return null;
+    for (index in 0...result.length) {
+      if (summed[index]
+        && Math.abs(result[index] - sums[index]) > tolerance.position) {
+        return null;
+      }
+    }
     return result;
   }
 
@@ -198,7 +214,7 @@ class AxisKinematics implements KinematicsSolver {
     return result;
   }
 
-  /**
+  /*
     Sets every joint no axis owns that follows others to the sum of its terms: positions with the terms' offsets, rates
     (`positions` false) without. They are held in dependency order, so one pass puts each after what it follows. A driven joint (an extruder) is set
     first, and its followers (the motor behind its gears) come out here.
@@ -212,6 +228,8 @@ class AxisKinematics implements KinematicsSolver {
 
   function requireJoints(q:Array<Float>):Void {
     if (q == null || q.length != jointCount()) throw 'Axis kinematics needs ${jointCount()} joint positions';
-    for (value in q) if (!Math.isFinite(value)) throw "Axis joints must be finite";
+    for (value in q) {
+      if (!Math.isFinite(value)) throw "Axis joints must be finite";
+    }
   }
 }

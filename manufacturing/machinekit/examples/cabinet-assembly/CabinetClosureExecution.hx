@@ -3,8 +3,8 @@ import CabinetPanelTransfer.CabinetPanelPickup;
 import CabinetProcessProgram.CabinetProcessSample;
 
 typedef CabinetClosureInputs = {
-  poses:CabinetPoseInput, harness:String->CabinetHarnessObservation,
-  sample:String->Float->Int->CabinetProcessSample, pickup:String->CabinetPanelPickup
+  poses:CabinetPoseInput, harness:(String) -> CabinetHarnessObservation,
+  sample:(String, Float, Int) -> CabinetProcessSample, pickup:(String) -> CabinetPanelPickup
 };
 
 /** Continuous planning coordinator. The prepared controller/support boundary is
@@ -15,19 +15,24 @@ class CabinetClosureExecution {
   public final processes:CabinetProcessExecution;
   public final panels:CabinetPanelTransfer;
   final poses:CabinetPoseInput;
-  final sample:String->Float->Int->CabinetProcessSample;
-  final pickup:String->CabinetPanelPickup;
-  final harness:String->CabinetHarnessObservation;
+  final sample:(String, Float, Int) -> CabinetProcessSample;
+  final pickup:(String) -> CabinetPanelPickup;
+  final harness:(String) -> CabinetHarnessObservation;
   public function new(assembly:CabinetBackplateAssembly, program:CabinetProcessProgram, inputs:CabinetClosureInputs) {
     if (assembly == null || inputs == null || inputs.poses == null || inputs.sample == null || inputs.pickup == null
-      || inputs.harness == null)
+      || inputs.harness == null) {
       throw "Closure needs explicit pose and process input sources";
-    for (member in assembly.layout.product.members) if (!assembly.owner.hasPart("work/" + member.id))
-      throw "Continuous closure needs every product occurrence";
+    }
+    for (member in assembly.layout.product.members) {
+      if (!assembly.owner.hasPart("work/" + member.id))
+        throw "Continuous closure needs every product occurrence";
+    }
     var missions = assembly.owner.assets.scene.missions;
     if (missions == null || missions.length == 0
-      || missions[0].steps.length != 20) throw "Continuous closure needs every bound product fastening";
-    if (assembly.owner.assets.available.indexOf("lifter") < 0) throw "Continuous closure needs its actual panel lifter";
+      || missions[0].steps.length != 20) {
+      throw "Continuous closure needs every bound product fastening";
+    }
+    if (!assembly.owner.assets.available.contains("lifter")) throw "Continuous closure needs its actual panel lifter";
     this.assembly = assembly;
     poses = inputs.poses;
     sample = inputs.sample;
@@ -36,7 +41,7 @@ class CabinetClosureExecution {
     processes = new CabinetProcessExecution(assembly, program);
     panels = new CabinetPanelTransfer(assembly.owner, assembly.layout.product, poses);
   }
-  function pending(operation:String):Bool return assembly.recipe.run.completed().indexOf(operation) < 0;
+  function pending(operation:String):Bool return !assembly.recipe.run.completed().contains(operation);
   function process(operation:String):Void {
     if (!pending(operation)) return;
     assembly.recipe.requireReady(operation);

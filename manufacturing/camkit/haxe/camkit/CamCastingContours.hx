@@ -31,7 +31,9 @@ class CamCastingContours {
     for (s in profile) {
       var a = map(s.start), b = map(s.end);
       var centerPt = s.center;
-      if (centerPt == null) exact.push(cadkit.sheetmetal.Segment.line(a, b));
+      if (centerPt == null) {
+        exact.push(cadkit.sheetmetal.Segment.line(a, b));
+      }
       else {
         var center = map(centerPt);
         exact.push(cadkit.sheetmetal.Segment.arc(center,

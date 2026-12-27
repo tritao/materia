@@ -82,7 +82,7 @@ function auto(text:String):SteelLayout {
     for (i in 1...row.length) Expect.equal(row[i - 1].y - row[i].y <= 600, true);
     final audit = new ConnectionAudit(snapshot);
     Expect.equal(audit.errors, 0);
-    Expect.equal(audit.findings.filter(f -> f.code == "BEAM_SUPPORT").length, 3);
+    Expect.equal(audit.findings.count(f -> f.code == "BEAM_SUPPORT"), 3);
   }
   Expect.equal(FramingPipeline.load(text.replace("y = 2000mm\n    width = 300mm\n    depth = 300mm",
     "y = 2000mm\n    width = 300mm\n    depth = 600mm")).isErr(), true);

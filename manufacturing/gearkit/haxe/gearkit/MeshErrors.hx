@@ -14,7 +14,7 @@ class MeshErrors {
     if (!Math.isFinite(camAmplitude) || !Math.isFinite(toothRotation)) throw "mesh errors must be finite";
     this.camAmplitude = camAmplitude;
     this.toothRotation = toothRotation;
-    this.offsets = offsets == null ? [] : offsets;
+    this.offsets = offsets ?? [];
   }
 
   public static function none():MeshErrors return new MeshErrors();

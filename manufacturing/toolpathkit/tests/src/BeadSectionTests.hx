@@ -22,16 +22,19 @@ class BeadSectionTests {
   }
   public static function run():Int {
     assertions = 0;
-    for (height in [0.0001, 0.0002, 0.0005]) for (ratio in [1.0, 1.5, 3.0]) {
-      var width = ratio * height, area = BeadSection.area(width, height);
-      near(area, integrate(width, height), 3e-6, "Rounded bead area differs from its silhouette");
-      near(BeadSection.width(area, height), width, 2e-15, "Area-to-width inverse changed geometry");
-      near(height * BeadSection.spacing(width, height), area, 2e-15, "Neighbouring beads do not conserve layer volume");
-      for (diameter in [0.00175, 0.00285]) {
-        var filament = BeadSection.filamentArea(diameter);
-        near(filament, integrate(diameter, diameter), 3e-6, "Filament section differs from a circular silhouette");
-        var pathLength = 0.123, filamentLength = area * pathLength / filament;
-        near(filament * filamentLength, area * pathLength, 2e-15, "Filament-to-bead conversion loses volume");
+    for (height in [0.0001, 0.0002, 0.0005]) {
+      for (ratio in [1.0, 1.5, 3.0]) {
+        var width = ratio * height, area = BeadSection.area(width, height);
+        near(area, integrate(width, height), 3e-6, "Rounded bead area differs from its silhouette");
+        near(BeadSection.width(area, height), width, 2e-15, "Area-to-width inverse changed geometry");
+        near(height * BeadSection.spacing(width, height), area, 2e-15,
+          "Neighbouring beads do not conserve layer volume");
+        for (diameter in [0.00175, 0.00285]) {
+          var filament = BeadSection.filamentArea(diameter);
+          near(filament, integrate(diameter, diameter), 3e-6, "Filament section differs from a circular silhouette");
+          var pathLength = 0.123, filamentLength = area * pathLength / filament;
+          near(filament * filamentLength, area * pathLength, 2e-15, "Filament-to-bead conversion loses volume");
+        }
       }
     }
     for (area in [1e-10, 1e-9, 1e-8]) {

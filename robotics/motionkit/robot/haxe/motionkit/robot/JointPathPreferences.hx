@@ -23,11 +23,13 @@ class JointPathPreferences {
   final clearedUpper:Null<Array<Float>>;
 
   public function new(source:ManipulatorKinematics) {
-    posture = source.preferredPosture == null ? null : source.preferredPosture.copy();
+    posture = source.preferredPosture?.copy();
     external = source.manipulator.external.copy();
     if (posture != null) {
       if (posture.length != source.jointCount()) throw "Preferred posture must match compiled joints";
-      for (value in posture) if (!Math.isFinite(value)) throw "Preferred posture must be finite";
+      for (value in posture) {
+        if (!Math.isFinite(value)) throw "Preferred posture must be finite";
+      }
     }
     var pose = source.preferredOrientation;
     orientation = pose == null ? null : new Transform3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
@@ -74,15 +76,21 @@ class JointPathPreferences {
 
   function postureCost(q:Array<Float>):Float {
     var value = 0.0;
-    if (posture != null) for (joint in 0...q.length) if (!external[joint]) {
-      var delta = q[joint] - posture[joint];
-      value += delta * delta;
+    if (posture != null) {
+      for (joint in 0...q.length) {
+        if (!external[joint]) {
+          var delta = q[joint] - posture[joint];
+          value += delta * delta;
+        }
+      }
     }
     var lower = clearedLower, upper = clearedUpper;
-    if (lower != null && upper != null) for (joint in 0...q.length) {
-      var below = Math.max(0.0, lower[joint] - q[joint]),
-        above = Math.max(0.0, q[joint] - upper[joint]);
-      value += CLEARANCE * (below * below + above * above);
+    if (lower != null && upper != null) {
+      for (joint in 0...q.length) {
+        var below = Math.max(0.0, lower[joint] - q[joint]),
+          above = Math.max(0.0, q[joint] - upper[joint]);
+        value += CLEARANCE * (below * below + above * above);
+      }
     }
     return value;
   }
@@ -103,11 +111,11 @@ class JointPathPreferences {
    * caller costs still use every physical joint vector independently. */
   public function forProblem(group:KinematicGroup, problem:CandidateProblem):(Int,
     motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float {
-      var distances = problem.request.distances;
-      var share = [for (i in 0...distances.length) sampleWeight(distances, i)];
-      var perSample = perSampleCost(group, problem);
-      return (sample, candidate) -> share[sample] * perSample(sample, candidate);
-    }
+    var distances = problem.request.distances;
+    var share = [for (i in 0...distances.length) sampleWeight(distances, i)];
+    var perSample = perSampleCost(group, problem);
+    return (sample, candidate) -> share[sample] * perSample(sample, candidate);
+  }
 
   /** A sample's preference weight: it stands for half the path to each neighbour. */
   public static function sampleWeight(distances:Array<Float>, sample:Int):Float {
@@ -118,22 +126,24 @@ class JointPathPreferences {
 
   function perSampleCost(group:KinematicGroup, problem:CandidateProblem):(Int,
     motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float {
-      var analytic = problem.family == "EAIK"
-        || problem.family == "XYZ" || problem.family == "XYZ+C" || problem.family == "XYZ+C+A";
-      var cells = 1.0 * problem.rollCount * problem.tiltCount * problem.azimuthCount;
-      if (!analytic || cells > 2147483647.0) return (sample, candidate) -> cost(group,
+    var analytic = problem.family == "EAIK"
+      || problem.family == "XYZ" || problem.family == "XYZ+C" || problem.family == "XYZ+C+A";
+    var cells = 1.0 * problem.rollCount * problem.tiltCount * problem.azimuthCount;
+    if (!analytic || cells > 2147483647.0) {
+      return (sample, candidate) -> cost(group,
         problem.request.poses[sample],
         candidate.q);
-      var cache = [for (_ in problem.samples) new Map<Int, Float>()];
-      return (sample, candidate) -> {
-        var key = candidate.roll
-          + problem.rollCount * (candidate.azimuth + problem.azimuthCount * candidate.tilt);
-        var angle = cache[sample].get(key);
-        if (angle == null) {
-          angle = orientationCost(group, problem.request.poses[sample], candidate.q);
-          cache[sample].set(key, angle);
-        }
-        return postureCost(candidate.q) + angle;
-      };
     }
+    var cache = [for (_ in problem.samples) new Map<Int, Float>()];
+    return (sample, candidate) -> {
+      var key = candidate.roll
+        + problem.rollCount * (candidate.azimuth + problem.azimuthCount * candidate.tilt);
+      var angle = cache[sample].get(key);
+      if (angle == null) {
+        angle = orientationCost(group, problem.request.poses[sample], candidate.q);
+        cache[sample].set(key, angle);
+      }
+      return postureCost(candidate.q) + angle;
+    };
+  }
 }

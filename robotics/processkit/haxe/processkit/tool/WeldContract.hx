@@ -5,21 +5,25 @@ import robotkit.execution.ProcessEventValue;
 
 /** Device-neutral welding units, feedback layout and safe output declarations. */
 class WeldContract {
-  public static inline var SENSOR_KIND:String = "tool_weld";
-  public static inline var ARC:Int = 0;
-  public static inline var CURRENT:Int = 1;
-  public static inline var VOLTAGE:Int = 2;
-  public static inline var TOUCH:Int = 3;
-  public static inline var FAULT:Int = 4;
-  public static inline var POWER:Int = 5;
-  public static inline var SENSOR_COUNT:Int = 6;
+  public static inline final SENSOR_KIND:String = "tool_weld";
+  public static inline final ARC:Int = 0;
+  public static inline final CURRENT:Int = 1;
+  public static inline final VOLTAGE:Int = 2;
+  public static inline final TOUCH:Int = 3;
+  public static inline final FAULT:Int = 4;
+  public static inline final POWER:Int = 5;
+  public static inline final SENSOR_COUNT:Int = 6;
 
   /** Wire speed is m/min, voltage is V; an optional job is a nonnegative integer encoded as an analog value. */
   public static function declarations(arc:String,
       wireSpeed:String, voltage:String, job:Null<String> = null):Array<ProcessChannelDeclaration> {
     var names = [arc, wireSpeed, voltage];
     if (job != null) names.push(job);
-    for (i in 0...names.length) for (j in 0...i) if (names[i] == names[j]) throw "Welder channels must be distinct";
+    for (i in 0...names.length) {
+      for (j in 0...i) {
+        if (names[i] == names[j]) throw "Welder channels must be distinct";
+      }
+    }
     var result = [
       new ProcessChannelDeclaration(arc, ProcessEventValue.Digital(false), WeldChannelPolicy.ARC_KEEPS_ON_STOP),
       new ProcessChannelDeclaration(wireSpeed,

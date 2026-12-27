@@ -53,19 +53,29 @@ class MillFemReference {
     var z = frame.zAxis;
     if (xy == null || z == null) throw "FEM reference capture requires XY and Z axis layouts";
     var poses = [{x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: z.lower / 2}];
-    for (x in [-xy.xHalfTravel, xy.xHalfTravel]) for (y in [-xy.yHalfTravel, xy.yHalfTravel]) for (height in [
-      z.lower,
-      0.0
-    ]) poses.push({
-      x: x,
-      y: y,
-      z: height
-    });
+    for (x in [-xy.xHalfTravel, xy.xHalfTravel]) {
+      for (y in [-xy.yHalfTravel, xy.yHalfTravel]) {
+        for (height in [
+          z.lower,
+          0.0
+        ]) {
+          poses.push({
+            x: x,
+            y: y,
+            z: height
+          });
+        }
+      }
+    }
     if (extraPose != null) {
       var requested:{x:Float, y:Float, z:Float} = extraPose;
       var duplicate = false;
-      for (pose in poses) if (Math.abs(pose.x - requested.x) < 1e-6
-        && Math.abs(pose.y - requested.y) < 1e-6 && Math.abs(pose.z - requested.z) < 1e-6) duplicate = true;
+      for (pose in poses) {
+        if (Math.abs(pose.x - requested.x) < 1e-6
+          && Math.abs(pose.y - requested.y) < 1e-6 && Math.abs(pose.z - requested.z) < 1e-6) {
+          duplicate = true;
+        }
+      }
       if (!duplicate) poses.push(requested);
     }
     var members = assembly.components();

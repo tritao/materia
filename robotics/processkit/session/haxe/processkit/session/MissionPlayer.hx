@@ -110,27 +110,27 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
 
   /** Map cells, in metres: fine enough that a wall a tenth of a metre thick covers whole cells. */
-  public static inline var RESOLUTION:Float = robotkit.navigation.FloorMap.DEFAULT_RESOLUTION;
+  public static inline final RESOLUTION:Float = robotkit.navigation.FloorMap.DEFAULT_RESOLUTION;
   /** Room left round the obstacles' extent so the robot's own place is always on the map. */
-  public static inline var MARGIN:Float = robotkit.navigation.FloorMap.DEFAULT_MARGIN;
+  public static inline final MARGIN:Float = robotkit.navigation.FloorMap.DEFAULT_MARGIN;
   /** Boxes this far above the floor or higher pass over the robot. */
-  public static inline var CLEARANCE:Float = robotkit.navigation.FloorMap.DEFAULT_CLEARANCE;
-  public static inline var FRAME:String = "map";
+  public static inline final CLEARANCE:Float = robotkit.navigation.FloorMap.DEFAULT_CLEARANCE;
+  public static inline final FRAME:String = "map";
   /** How close a `goTo` stands to its pose, in metres and radians. */
-  public static inline var POSITION_TOLERANCE:Float = 0.05;
-  public static inline var HEADING_TOLERANCE:Float = 0.05;
+  public static inline final POSITION_TOLERANCE:Float = 0.05;
+  public static inline final HEADING_TOLERANCE:Float = 0.05;
   /** Assumed acceleration only for arm joints whose drive model supplies no cap, rad/s². */
-  public static inline var ARM_ACCELERATION:Float = 2.0;
+  public static inline final ARM_ACCELERATION:Float = 2.0;
   /** A lidar return this close (m) to a mapped cell belongs to the map: it is the room, not an obstacle. */
-  public static inline var MAP_TOLERANCE:Float = 0.1;
+  public static inline final MAP_TOLERANCE:Float = 0.1;
   /** Radius (m) of the disk a lidar return stands for: a scan samples the face of what it sees. */
-  public static inline var SCAN_RADIUS:Float = 0.08;
+  public static inline final SCAN_RADIUS:Float = 0.08;
   /** The guard's reaction time (s), the clearance (m) it stops at, and the further distance (m) over which it slows. */
-  public static inline var GUARD_REACTION:Float = 0.2;
-  public static inline var GUARD_MARGIN:Float = 0.1;
-  public static inline var GUARD_SLOWDOWN:Float = 0.5;
+  public static inline final GUARD_REACTION:Float = 0.2;
+  public static inline final GUARD_MARGIN:Float = 0.1;
+  public static inline final GUARD_SLOWDOWN:Float = 0.5;
   /** An obstacle the lidar has lost sight of stays on the map this long (s), unless a scan sees through its place. */
-  public static inline var MEMORY_SECONDS:Float = 20.0;
+  public static inline final MEMORY_SECONDS:Float = 20.0;
 
   public final mission:SceneArtifactMission;
   /** The navigation map, when the mission drives. */
@@ -245,8 +245,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       project:SessionBuildContext,
       cellRobots:Array<AssemblyRobot>,
       services:MissionCellServices,
-      ?cellInput:String->Null<EventValue>,
-      ?cellOutput:String->Bool->Void,
+      ?cellInput:(String) -> Null<EventValue>,
+      ?cellOutput:(String, Bool) -> Void,
       ?jointMotionPolicy:JointMotionPolicy,
       weldAcceleration:Float = ARM_ACCELERATION,
       ?energyPower:MissionPower,
@@ -254,15 +254,17 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       ?screwFeeders:Array<SimulatedScrewFeeder>,
       ?blowFeeds:Array<SimulatedBlowFeed>,
       ?partCarriers:Map<String, SimulationAssemblyParts.SimulationPartCarrier>,
-      ?cellValueOutput:String->EventValue->Void,
+      ?cellValueOutput:(String, EventValue) -> Void,
       ?bendingAdapter:MissionBending.MissionBendingAdapter) {
     if (!Math.isFinite(weldAcceleration)
-      || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION) throw "Invalid welding planning acceleration";
+      || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION) {
+      throw "Invalid welding planning acceleration";
+    }
     if (mission.steps.length == 0) throw "A mission needs steps";
     this.mission = mission;
     this.robot = robot;
     var allRobots = cellRobots.copy();
-    if (allRobots.indexOf(robot) < 0) allRobots.push(robot);
+    if (!allRobots.contains(robot)) allRobots.push(robot);
     this.timestep = timestep;
     signals = new MissionCellSignals(robot, cellInput, cellOutput, cellValueOutput);
     this.obstacles = standing(obstacles);
@@ -273,7 +275,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var driverArm = MissionFastening.missionArm(mission, ownTools, robot);
     assemblyParts = new SimulationAssemblyParts(simulation, allRobots, objects, project, partCarriers);
     var physical = project.physical();
-    var metres = physical == null ? 1.0 : physical.metresPerUnit;
+    var metres = physical?.metresPerUnit ?? 1.0;
     var definition = project.assemblyDefinition();
     var assembly = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
     placement = project.placement();
@@ -320,7 +322,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     jointMotions = new MissionJointMotions(robot,
       signals,
       collision,
-      jointMotionPolicy == null ? JointMotionPolicy.mission() : jointMotionPolicy,
+      jointMotionPolicy ?? JointMotionPolicy.mission(),
       assembly,
       placement,
       metres);
@@ -374,9 +376,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         collision.scene);
     }
     fastening = new MissionFastening(driverArm,
-      screwdrivers == null ? [] : screwdrivers.copy(),
-      screwFeeders == null ? [] : screwFeeders.copy(),
-      blowFeeds == null ? [] : blowFeeds.copy(),
+      screwdrivers?.copy() ?? [],
+      screwFeeders?.copy() ?? [],
+      blowFeeds?.copy() ?? [],
       mission,
       robot,
       project,
@@ -442,8 +444,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    */
   public function clearanceViolation(contact:Bool):Null<ClearanceViolation> {
     if (stepIndex >= 0 && stepIndex < mission.steps.length && mission.steps[stepIndex].kind == "findWork"
-      && registration.clearance != null) return registration.violation(contact);
-    return welding == null ? null : welding.clearanceViolation(contact);
+      && registration.clearance != null) {
+      return registration.violation(contact);
+    }
+    return welding?.clearanceViolation(contact);
   }
 
   /** The arm that works the tool: its tool frame is the tool's contact connector, on the link that carries it. */
@@ -532,7 +536,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var last = status;
     if (last.completed != completed || last.progress.stepIndex != stepIndex || last.progress.failure != failure
       || last.progress.phase != progressPhase() || last.startupAxis != startupAxis()
-      || last.startupPhase != startupPhase()) status = captureStatus();
+      || last.startupPhase != startupPhase()) {
+      status = captureStatus();
+    }
   }
 
   function captureStatus():MissionStatus return new MissionStatus(progress(), completed, startupAxis(),
@@ -564,7 +570,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (startup.started) homingSeconds += timestep;
         if (!startup.advance()) return;
         handling.refreshRunners();
-        if (welding != null) welding.refresh();
+        welding?.refresh();
       } catch (error:Exception) {
         failMission('Mission homing: $error', RobotCellAlarm.MotionFailure);
         return;
@@ -576,7 +582,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var dropped = handling.dropped(snapshot, releasing);
     if (dropped != null) {
       var held = handling.heldParts.get(dropped);
-      failMission('Grasp sensor for "$dropped" opened while carrying ${held == null ? "a part" : held.occurrence}',
+      failMission('Grasp sensor for "$dropped" opened while carrying ${held?.occurrence ?? "a part"}',
         RobotCellAlarm.PartDropped);
       return;
     }
@@ -588,7 +594,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       return;
     }
     if (trips != null && !isRunning(runner.status())
-      && trips.begin(mission, stepIndex, message -> failure = message)) return;
+      && trips.begin(mission, stepIndex, message -> failure = message)) {
+      return;
+    }
     switch runner.status() {
       case Running:
       case _:
@@ -617,7 +625,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   };
 
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
+  public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 
   /** Supplies the rendered laser profiler host to the mission's welding torch. */
   public function setLaserHost(host:Null<MissionLaserHost>):Void if (welding != null) welding.laserHost = host;
@@ -631,11 +639,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public function beforeReset():Void {
     runner.cancel();
     var trips = energy;
-    if (trips != null) trips.cancel();
+    trips?.cancel();
     signals.deenergize();
     startup.abort();
     jointMotions.clear();
-    if (welding != null) welding.releaseTracked();
+    welding?.releaseTracked();
   }
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
@@ -662,13 +670,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     finished = false;
     handling.reset();
     var trips = energy;
-    if (trips != null) trips.reset();
+    trips?.reset();
     drive.reset();
     sensed = drive.sensed;
     startup.configure();
     homingSeconds = 0.0;
     bending.reset();
-    if (welding != null) welding.reset();
+    welding?.reset();
     publishStatus();
   }
 
@@ -684,10 +692,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   /** The last weld planned: how long it took, and how the torch comes in. */
-  public function planReport():String return welding == null ? "" : welding.planReport();
+  public function planReport():String return welding?.planReport() ?? "";
 
   /** How many times the arc was lost and the weld restarted, in the weld running or last run. */
-  public function weldRestarts():Int return welding == null ? 0 : welding.restarts();
+  public function weldRestarts():Int return welding?.restarts() ?? 0;
 
   /**
    * Shows the latest tick's status to the views, on the UI thread. Controller pulses are timed in feed(), never here.
@@ -722,11 +730,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // a stopped mission.
     var activeSkill = runner.activeSkill();
     runner.cancel();
-    interruptedScrewSkill = code == RobotCellAlarm.EmergencyStop
+    interruptedScrewSkill = (code == RobotCellAlarm.EmergencyStop
       && mission.steps[stepIndex].kind == "screw" && activeSkill is robotkit.skill.ResumableSkill
-      && activeSkill.canResume() ? activeSkill : null;
+      && activeSkill.canResume()) ? activeSkill : null;
     signals.deenergize();
-    if (welding != null) welding.releaseLaser();
+    welding?.releaseLaser();
   }
 
   function alarmForFailure(step:SceneArtifactMissionStep):RobotCellAlarm {
@@ -756,7 +764,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var step = mission.steps[failedStepIndex];
     var resume = failedStepIndex;
     if (step.kind == "waitFor"
-      && step.waitFor != null && step.waitFor.retryStep != null) resume = step.waitFor.retryStep;
+      && step.waitFor != null && step.waitFor.retryStep != null) {
+      resume = step.waitFor.retryStep;
+    }
     if (resume < 0 || resume > failedStepIndex) return false;
     // The safety-reset command is asynchronous. Writing an energised controller
     // output in this call can race the runtime while it still reports the stop.
@@ -818,7 +828,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         interruptedScrewSkill = null;
         if (continuation != null && continuation.canResume()) {
           if (!isRunning(runner.start(continuation))) settle();
-        } else jointMotions.clear();
+        } else {
+          jointMotions.clear();
+        }
         return;
       }
     }
@@ -839,15 +851,17 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       fastening.record(mission.steps[stepIndex]);
       var completedStep = mission.steps[stepIndex];
       if (completedStep.kind == "weld" && welding != null) welding.releaseLaser();
-      if (completedStep.kind == "screw" && completedStep.screw != null) switch completedStep.screw {
-        case Required(job):
-          if (!fastening.accepted()) {
-            failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts',
-              RobotCellAlarm.FasteningFailure);
-            return;
-          }
-        case _:
-          {}
+      if (completedStep.kind == "screw" && completedStep.screw != null) {
+        switch completedStep.screw {
+          case Required(job):
+            if (!fastening.accepted()) {
+              failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts',
+                RobotCellAlarm.FasteningFailure);
+              return;
+            }
+          case _:
+            {}
+        }
       }
       if (completedStep.kind == "pick" || completedStep.kind == "place") handling.finished(completedStep);
       // Different motion runners own their last commanded coordinates. A joint
@@ -860,7 +874,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       }
       completed++;
       if (stepIndex + 1 < mission.steps.length
-        || mission.loop == true) stepIndex = (stepIndex + 1) % mission.steps.length;
+        || mission.loop == true) {
+        stepIndex = (stepIndex + 1) % mission.steps.length;
+      }
       else {
         finished = true;
         signals.deenergize();
@@ -897,7 +913,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "stow":
         return torch().stow();
       case "goTo":
-        if (welding != null) welding.leaveStation();
+        welding?.leaveStation();
         registration.clear();
         var activeNavigator = drive.navigator;
         if (activeNavigator == null) throw "GoTo mission step has no navigator";
@@ -971,12 +987,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public function navigating():String return drive.navigator == null ? "idle" : '${drive.navigator.status}';
 
   /** How many times the navigator has replanned the current goal. */
-  public function replans():Int return drive.navigator == null ? 0 : drive.navigator.replanCount;
+  public function replans():Int return drive.navigator?.replanCount ?? 0;
 
   /** The current energy-transfer phase, for the mission view and bounded execution diagnostics. */
   public function energyTransferPhase():String {
     var trips = energy;
-    return trips == null ? "idle" : trips.phase();
+    return trips?.phase() ?? "idle";
   }
 
   /**
@@ -992,16 +1008,22 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (Math.isFinite(planar) && planar > 0.0) position = Math.min(position, planar * 0.5);
       }
       if (contact.rotation.length >= 3
-        && Math.isFinite(contact.rotation[2]) && contact.rotation[2] > 0.0) heading = Math.min(heading,
-        contact.rotation[2] * 0.5);
+        && Math.isFinite(contact.rotation[2]) && contact.rotation[2] > 0.0) {
+        heading = Math.min(heading,
+          contact.rotation[2] * 0.5);
+      }
     }
     return [position, heading];
   }
 
   /** Explicit tool rotations need accurate seating, including on thin stock. */
   function orientedHandlingTool(channel:String):Bool {
-    for (step in mission.steps) if ((step.toolRotation != null || step.kind == "regrip") && (step.tool == null
-      || step.tool == channel)) return true;
+    for (step in mission.steps) {
+      if ((step.toolRotation != null || step.kind == "regrip") && (step.tool == null
+        || step.tool == channel)) {
+        return true;
+      }
+    }
     return false;
   }
 

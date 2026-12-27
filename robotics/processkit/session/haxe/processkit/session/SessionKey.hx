@@ -7,9 +7,9 @@ package processkit.session;
 class SessionKey<T> {
   public final name:String;
   final pack:(escaping value:T) -> Any;
-  final unpack:Any->Null<T>;
+  final unpack:(Any) -> Null<T>;
 
-  public function new(name:String, escaping unpack:Any->Null<T>, escaping ?pack:(escaping value:T) -> Any) {
+  public function new(name:String, escaping unpack:(Any) -> Null<T>, escaping ?pack:(escaping value:T) -> Any) {
     this.name = name;
     this.unpack = unpack;
     this.pack = pack ?? (value -> value);

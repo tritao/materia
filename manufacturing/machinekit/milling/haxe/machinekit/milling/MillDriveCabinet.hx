@@ -14,15 +14,15 @@ import materia.assembly.AssemblyFrames as F;
 typedef MillAmplifier = {id:String, designation:String, current:PhaseRmsCurrent};
 
 /**
-	A mill's drive cabinet: the `ControlCabinet` body ("body", its open front +Y), a rectifier ("supply") feeding a DC bus
-	from the mains, and one amplifier per servo, all on the DIN rows in order from the bottom left. The supply's mains port
-	is exposed as "mains"; the machine records each servo against its amplifier (`MachineAssembly.addMotor`).
+  A mill's drive cabinet: the `ControlCabinet` body ("body", its open front +Y), a rectifier ("supply") feeding a DC bus
+  from the mains, and one amplifier per servo, all on the DIN rows in order from the bottom left. The supply's mains port
+  is exposed as "mains"; the machine records each servo against its amplifier (`MachineAssembly.addMotor`).
 
-	The rectifier stands for the amplifiers' own input stages as one bus, the convention the drive model checks against.
-**/
+  The rectifier stands for the amplifiers' own input stages as one bus, the convention the drive model checks against.
+ **/
 class MillDriveCabinet extends MachineAssembly {
   /** Clearance between units on a DIN row, mm. */
-  public static inline var GAP:Float = 10;
+  public static inline final GAP:Float = 10;
 
   public final cabinet:ControlCabinet;
 

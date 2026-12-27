@@ -11,12 +11,12 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolverSettings;
 
 /**
-	The document codec is the only sketch codec, so a sketch survives a
-	save and a load exactly when nothing is lost there: every point, entity and constraint field, the
-	plane, the units and the solver settings. Later stages add fields to the sketch; this test keeps
-	them honest by comparing a full dump, not a solve result. It runs without evaluating the document, so
-	it also holds for sketches that do not solve.
-*/
+  The document codec is the only sketch codec, so a sketch survives a
+  save and a load exactly when nothing is lost there: every point, entity and constraint field, the
+  plane, the units and the solver settings. Later stages add fields to the sketch; this test keeps
+  them honest by comparing a full dump, not a solve result. It runs without evaluating the document, so
+  it also holds for sketches that do not solve.
+ */
 class SketchCodecSmoke {
   public static function run():Void {
     var failures:Array<String> = [];
@@ -42,7 +42,7 @@ class SketchCodecSmoke {
     document.close();
   }
 
-  static function fixtures():Array<{name:String, build:Void->ConstrainedSketch}> {
+  static function fixtures():Array<{name:String, build:() -> ConstrainedSketch}> {
     return [{name: "every-kind", build: () -> everyKind(false)},
       {name: "inches-on-offset-plane", build: () -> everyKind(true)},
       {name: "pattern", build: () -> {
@@ -72,8 +72,9 @@ class SketchCodecSmoke {
       "o" => [4.0, 3.0],
       "p" => [7.5, 3.5],
       "q" => [2.0, 1.0]
-    ])
+    ]) {
       sketch.addPoint(new SketchPoint(id, xy[0] * scale, xy[1] * scale));
+    }
     sketch.addEntity(SketchEntity.line("ab", "a", "b")).addEntity(SketchEntity.line("bc", "b",
       "c")).addEntity(SketchEntity.line("cd", "c", "d"))
       .addEntity(SketchEntity.line("da", "d", "a", true)).addEntity(SketchEntity.circle("ring", "o", 1.25 * scale))

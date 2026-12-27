@@ -16,7 +16,9 @@ class ToothOutline {
     var result = spec.evaluation;
     if (result == null) return new GearEvaluationRange(lo, hi, 0, spec.faceWidth);
     if (result.radiusMin < lo || result.radiusMax > hi || result.axialMax
-      > spec.faceWidth) throw "evaluation window must lie on the unrounded flank and within the face";
+      > spec.faceWidth) {
+      throw "evaluation window must lie on the unrounded flank and within the face";
+    }
     return result;
   }
 

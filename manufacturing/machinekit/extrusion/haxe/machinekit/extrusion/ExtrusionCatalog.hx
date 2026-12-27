@@ -66,7 +66,7 @@ class ExtrusionCatalog {
     return profiles.get(() -> {
       var entries:Array<ExtrusionProfileSpec> = [];
       for (id in seriesIds()) {
-        for (size in [[1, 1], [1, 2], [1, 3], [1, 4], [2, 2], [2, 4]])
+        for (size in [[1, 1], [1, 2], [1, 3], [1, 4], [2, 2], [2, 4]]) {
           entries.push({
             designation: '$id-${size[0]}x${size[1]}',
             series: id,
@@ -74,13 +74,16 @@ class ExtrusionCatalog {
             rows: size[1],
             openFaces: 15
           });
-        for (mask in [7, 3, 1, 0]) entries.push({
-          designation: '$id-1x1-open$mask',
-          series: id,
-          columns: 1,
-          rows: 1,
-          openFaces: mask
-        });
+        }
+        for (mask in [7, 3, 1, 0]) {
+          entries.push({
+            designation: '$id-1x1-open$mask',
+            series: id,
+            columns: 1,
+            rows: 1,
+            openFaces: mask
+          });
+        }
       }
       for (id in SupplierSectionData.ids()) {
         var row = SupplierSectionData.info(id);

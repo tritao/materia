@@ -32,9 +32,15 @@ class TendingGuardedAction {
       ?speedLimitMmPerSecond:Float,
       requireContactAtArrival:Bool = true) {
     if (expected.length == 0 || !Math.isFinite(maxTravelMm) || maxTravelMm <= 0 || !Math.isFinite(timeoutSeconds)
-      || timeoutSeconds <= 0) throw "Guarded action needs contact identities and finite bounds";
-    for (v in [forceLimitN, speedLimitMmPerSecond]) if (v != null
-      && (!Math.isFinite(v) || v <= 0)) throw "Qualified force/speed limits must be positive";
+      || timeoutSeconds <= 0) {
+      throw "Guarded action needs contact identities and finite bounds";
+    }
+    for (v in [forceLimitN, speedLimitMmPerSecond]) {
+      if (v != null
+        && (!Math.isFinite(v) || v <= 0)) {
+        throw "Qualified force/speed limits must be positive";
+      }
+    }
     this.expected = expected.copy();
     this.maxTravelMm = maxTravelMm;
     this.timeoutSeconds = timeoutSeconds;
@@ -54,16 +60,24 @@ class TendingGuardedAction {
     if (stopped || complete) return;
     elapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || !Math.isFinite(travelMm)
-      || travelMm < 0 || !Math.isFinite(penetrationMm) || penetrationMm < 0) stop("invalid feedback");
+      || travelMm < 0 || !Math.isFinite(penetrationMm) || penetrationMm < 0) {
+      stop("invalid feedback");
+    }
     else if (elapsed > timeoutSeconds) stop("timeout");
     else if (travelMm > maxTravelMm + 1e-6) stop("approved travel exceeded");
     else if (penetrationMm > 0.001) stop("penetration exceeds numerical contact tolerance");
     else if (forceLimitN != null && (forceN == null
-      || !Math.isFinite(forceN) || Math.abs(forceN) > forceLimitN)) stop("force limit or feedback failure");
+      || !Math.isFinite(forceN) || Math.abs(forceN) > forceLimitN)) {
+      stop("force limit or feedback failure");
+    }
     else if (speedLimitMmPerSecond != null && (speedMmPerSecond == null || !Math.isFinite(speedMmPerSecond)
-      || Math.abs(speedMmPerSecond) > speedLimitMmPerSecond)) stop("speed limit or feedback failure");
+      || Math.abs(speedMmPerSecond) > speedLimitMmPerSecond)) {
+      stop("speed limit or feedback failure");
+    }
     else {
-      for (contact in contacts) if (expected.indexOf(contact) < 0) stop("unexpected contact: " + contact);
+      for (contact in contacts) {
+        if (!expected.contains(contact)) stop("unexpected contact: " + contact);
+      }
       if (!stopped && arrived) {
         if (separating ? contacts.length == 0 : !requireContactAtArrival || contacts.length > 0) complete = true;
         else stop(separating ? "contact did not separate" : "expected contact missing");
@@ -92,7 +106,9 @@ class TendingGuardedAction {
     var good = new TendingGuardedAction(["stock/seat"], 10, 5);
     good.observe(0.01, 10, ["stock/seat"], 0, true, false);
     if (!good.complete
-      || good.hasForceAndSpeedLimits()) throw "Model contact completion or hardware qualification is wrong";
+      || good.hasForceAndSpeedLimits()) {
+      throw "Model contact completion or hardware qualification is wrong";
+    }
     var separated = new TendingGuardedAction(["stock/seat"], 10, 5);
     separated.observe(0.01, 10, [], 0, true, true);
     if (!separated.complete) throw "Guarded separation did not complete";

@@ -25,7 +25,7 @@ class FoamVariableCompensationTests {
   static function rectangle(scale:Float, z:Float):FoamProfile
     return polygon([p(0, 0, z), p(0.1 * scale, 0, z), p(0.1 * scale, 0.08 * scale, z), p(0, 0.08 * scale, z)]);
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -80,7 +80,9 @@ class FoamVariableCompensationTests {
           "closed tip boundary retains its independent kerf targets");
       }
       var wide = false;
-      for (chord in result.trace.chords) if (chord.start.kerfB > chord.start.kerfA + 1e-6) wide = true;
+      for (chord in result.trace.chords) {
+        if (chord.start.kerfB > chord.start.kerfA + 1e-6) wide = true;
+      }
       check(wide, "emitted compensation consumes slow-face kerf law");
     }
     var vertices = [

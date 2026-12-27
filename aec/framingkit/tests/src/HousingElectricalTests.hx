@@ -26,10 +26,12 @@ function clashes(text:String):Array<String>
 @:test function cablesOnlyJoinInsideDeviceBoxes():Void {
   final cables = CableRun.all(HouseFiles.load("housing-t2.hxon"), []);
   Expect.that(cables.length >= 15);
-  for (c in cables) switch c.from.device {
-    case "board": Expect.equal(c.system, "electrical");
-    case "cabinet": Expect.equal(c.system, "telecom");
-    default: Expect.equal(c.from.circuit, c.device.circuit);
+  for (c in cables) {
+    switch c.from.device {
+      case "board": Expect.equal(c.system, "electrical");
+      case "cabinet": Expect.equal(c.system, "telecom");
+      default: Expect.equal(c.from.circuit, c.device.circuit);
+    }
   }
 }
 
@@ -116,6 +118,6 @@ function clashes(text:String):Array<String>
   final plan = HouseFiles.load("housing-t2.hxon"), routes = ServiceLayout.routes(plan).unwrap();
   final units = routes.points.filter(p -> p.device == "outdoor-unit");
   Expect.equal(units.length, 1);
-  Expect.equal(routes.segments.filter(s -> s.system == "condensate" && s.b.z < 0).length, 1);
+  Expect.equal(routes.segments.count(s -> s.system == "condensate" && s.b.z < 0), 1);
   rejects('device = "outdoor-unit"', 'device = "outdoor-unit" circuit = "04"', "must end a refrigerant run");
 }

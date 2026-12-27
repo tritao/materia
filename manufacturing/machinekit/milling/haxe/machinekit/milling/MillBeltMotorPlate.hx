@@ -39,7 +39,9 @@ class MillBeltMotorPlate extends MachineComponent {
     through((m.pilotDiameter + 0.2) / 2, -7, -6 + m.pilotHeight + 0.2, 0, 40, "pilot");
     for (k => p in m.holes) through(m.holeDiameter / 2, -7, 7, p.x, 40 + p.y, 'motor bolt ${k + 1}');
     var anchor = 0;
-    for (x in [-32.0, 32.0]) for (z in [10.0, 70.0]) through(3.3, -7, 7, x, z, 'anchor ${++anchor}');
+    for (x in [-32.0, 32.0]) {
+      for (z in [10.0, 70.0]) through(3.3, -7, 7, x, z, 'anchor ${++anchor}');
+    }
     return b.label(b.cutAll(b.label(b.boxBetween(-43, 43, -6, 6, 0, 80), "Plate"), tools, labels), "Bores and bolts");
   }
 }

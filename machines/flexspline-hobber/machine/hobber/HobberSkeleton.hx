@@ -305,7 +305,6 @@ class HobberSkeleton {
 
   public final columnRailCentre:Float;
 
-
   /** Keep four ground rectangles on resin-backed corner lands; the front pair
    * clear the same source recess that clears the actuator. Dimensions are
    * derived from the casting, rail centres, M8 edge/pitch, the resin cover to
@@ -324,33 +323,34 @@ class HobberSkeleton {
     var length = Math.ceil((2 * (edge + anchorLand) + pitch) / 10) * 10;
     var centreX = zSeatFaceNativeX + zSpineFrontColumnY;
     var out:Array<ColumnSolePad> = [];
-    for (front in [true, false]) for (side in [-1, 1]) {
-      var inner = front ? Math.ceil((columnRecessOuter(side) + MineralCastBed.SOURCE_STEEL_COVER_MM) / 5) * 5
-        : 2 * columnRailCentre - outer;
-      var cx = centreX + (front ? -1 : 1) * (depth - length) / 2;
-      var y0 = side < 0 ? -outer : inner;
-      var y1 = side < 0 ? -inner : outer;
-      // Rear right row lies between the scale rib and the outboard
-      // source anchor. Keep its underside driver corridor outside the rib.
-      var rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
-      var boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
-      if (inner >= outer || boltY < y0 + screw.diameter || boltY > y1 - screw.diameter)
-        throw "Column corner land cannot carry its derived bolt pattern";
-      out.push({
-        id: "sole" + (front ? "Front" : "Rear") + (side < 0 ? "Left" : "Right"),
-        side: side,
-        front: front,
-        x0: cx - length / 2,
-        x1: cx + length / 2,
-        y0: y0,
-        y1: y1,
-        boltXs: [cx - pitch / 2, cx + pitch / 2],
-        boltY: boltY
-      });
+    for (front in [true, false]) {
+      for (side in [-1, 1]) {
+        var inner = front ? Math.ceil((columnRecessOuter(side) + MineralCastBed.SOURCE_STEEL_COVER_MM) / 5) * 5
+          : 2 * columnRailCentre - outer;
+        var cx = centreX + (front ? -1 : 1) * (depth - length) / 2;
+        var y0 = side < 0 ? -outer : inner;
+        var y1 = side < 0 ? -inner : outer;
+        // Rear right row lies between the scale rib and the outboard
+        // source anchor. Keep its underside driver corridor outside the rib.
+        var rearRight = Math.fceil((outer - 2 * edge + HobberScales.RUNNING_CLEARANCE) * 2) / 2;
+        var boltY = side < 0 ? -150.0 : front ? 175.0 : rearRight;
+        if (inner >= outer || boltY < y0 + screw.diameter || boltY > y1 - screw.diameter)
+          throw "Column corner land cannot carry its derived bolt pattern";
+        out.push({
+          id: "sole" + (front ? "Front" : "Rear") + (side < 0 ? "Left" : "Right"),
+          side: side,
+          front: front,
+          x0: cx - length / 2,
+          x1: cx + length / 2,
+          y0: y0,
+          y1: y1,
+          boltXs: [cx - pitch / 2, cx + pitch / 2],
+          boltY: boltY
+        });
+      }
     }
     return out;
   }
-
 
   function columnRecessOuter(side:Int):Float {
     var driveSide = zAxisY() < 0 ? -1 : 1;
@@ -360,7 +360,6 @@ class HobberSkeleton {
     return side == driveSide ? Math.max(driveOuter,
       MineralCastColumn.COLUMN_HEAD_WIDTH / 2) : MineralCastColumn.COLUMN_HEAD_WIDTH / 2;
   }
-
 
   function faces(names:Array<String>):Array<CastingOpening> return [for (name in names) C.face(name)];
 
@@ -375,9 +374,10 @@ class HobberSkeleton {
       holes:String,
       scope:String = "bed"):InsertLocation {
     var stock = CastInsert.boxValues(w, d, h);
-    if (scope == "column" && role == ColumnMount)
+    if (scope == "column" && role == ColumnMount) {
       stock = CastInsert.manufacturedValues(materia.casting.InsertMaterial.C45Ground).setToken("body",
         stock.token("body"));
+    }
     return {
       id: id,
       purpose: role,
@@ -391,8 +391,8 @@ class HobberSkeleton {
   }
 
   /** Source-declared M6 fixture drilling, using the same C45/8.8 hole policy
-	 * as service threads. Offset only when a source service bore owns the centre.
-	 * Tooling consumes these records; it does not create the steel thread. */
+   * as service threads. Offset only when a source service bore owns the centre.
+   * Tooling consumes these records; it does not create the steel thread. */
   public function fixtureHoles(thickness:Float, ?existing:String, offsetX:Float = 0):String {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
       .coarse(MineralCastBed.FIXTURE_THREAD_MM).mating());
@@ -415,24 +415,26 @@ class HobberSkeleton {
     return InsertHoles.fromNeutral(holes);
   }
 
-
   public function enclosureSeats():Array<InsertLocation> {
     var out:Array<InsertLocation> = [];
-    for (x in [-1, 1]) for (y in [-1, 1]) out.push(boxInsert('enclosureSeat${x+1}${y+1}',
-      EnclosureMount,
-      "enclosure frame dry-side mounting pad",
-      80,
-      80,
-      20,
-      F.fromRotationMatrix(x * (xNominal().bedLength / 2 - 100),
-      y * 380,
-      720,
-      [1.0, 0, 0, 0, 0, y, 0, -y, 0]),
-      [y < 0 ? "body.y-min" : "body.y-max"],
-      fixtureHoles(20)));
+    for (x in [-1, 1]) {
+      for (y in [-1, 1]) {
+        out.push(boxInsert('enclosureSeat${x+1}${y+1}',
+          EnclosureMount,
+          "enclosure frame dry-side mounting pad",
+          80,
+          80,
+          20,
+          F.fromRotationMatrix(x * (xNominal().bedLength / 2 - 100),
+          y * 380,
+          720,
+          [1.0, 0, 0, 0, 0, y, 0, -y, 0]),
+          [y < 0 ? "body.y-min" : "body.y-max"],
+          fixtureHoles(20)));
+      }
+    }
     return out;
   }
-
 
   public function trayLedges(depth:Float = machinekit.enclosure.TraySeat.DEPTH):Array<CastingFeature> {
     var d = foundationDimensions("bed"), w = d[0], l = d[1], a = machinekit.enclosure.TraySeat.WIDTH;
@@ -492,7 +494,6 @@ class HobberSkeleton {
     ];
   }
 
-
   public function traySocket():CastInsert return machinekit.structural.FixingSockets.pfeiferStudy({
     outsideDiameter: MineralCastBed.TRAY_SOCKET_OUTSIDE_DIAMETER,
     reliefDiameter: MineralCastBed.TRAY_SOCKET_RELIEF_DIAMETER,
@@ -502,7 +503,6 @@ class HobberSkeleton {
     tailBlend: MineralCastBed.TRAY_SOCKET_TAIL_BLEND
   },
     MineralCastBed.TRAY_SOCKET_POSITION_TOLERANCE);
-
 
   public function trayClampSeats():Array<InsertLocation> {
     var out:Array<InsertLocation> = [], d = foundationDimensions("bed");
@@ -514,13 +514,20 @@ class HobberSkeleton {
       pose: F.translation(x, y, d[2] - machinekit.structural.FixingSockets.LENGTH),
       clampHeight: height
     });
-    for (side in [-1, 1]) for (x in [-1, 0, 1]) add(x * (d[0] / 2 - 100),
-      side * (d[1] / 2 - MineralCastBed.TRAY_SOCKET_EDGE_INSET));
-    for (side in [-1, 1]) for (sign in [-1, 1]) add(side * (d[0] / 2 - MineralCastBed.TRAY_SOCKET_END_INSET),
-      sign * (HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TrayClamp.WIDTH / 2 + 70));
+    for (side in [-1, 1]) {
+      for (x in [-1, 0, 1]) {
+        add(x * (d[0] / 2 - 100),
+          side * (d[1] / 2 - MineralCastBed.TRAY_SOCKET_EDGE_INSET));
+      }
+    }
+    for (side in [-1, 1]) {
+      for (sign in [-1, 1]) {
+        add(side * (d[0] / 2 - MineralCastBed.TRAY_SOCKET_END_INSET),
+          sign * (HobberChipCover.OUTER_HALF_WIDTH + machinekit.enclosure.TrayClamp.WIDTH / 2 + 70));
+      }
+    }
     return out;
   }
-
 
   public function feet():Array<{x:Float, y:Float}> return [for (i in 0...3) {
     x: (i < 2 ? -1 : 1) * (xNominal().bedLength / 2 - 120), y: i == 0 ? -330.0 : i == 1 ? 330.0 : 0.0
@@ -636,7 +643,7 @@ class HobberSkeleton {
         0,
         MineralCastBed.CABLE_DUCT_CENTRE_Y,
         MineralCastBed.CABLE_DUCT_FLOOR);
-      var cable:materia.casting.CastingFeature = {
+      var cable:CastingFeature = {
         id: rawCable.id,
         kind: rawCable.kind,
         geometry: rawCable.geometry,
@@ -685,12 +692,10 @@ class HobberSkeleton {
       C.encode(cores));
   }
 
-
   public function foundationPlacements(kind:String):Array<CastInsertPlacement> return [for (row in foundationInserts(kind))
     {
       id: row.id, purpose: row.purpose, part: row.part, pose: row.pose, openings: row.openings
     }];
-
 
   public function foundationInserts(kind:String):Array<InsertLocation> {
     foundationDimensions(kind);
@@ -732,18 +737,20 @@ class HobberSkeleton {
         fixtureHoles(MineralCastBed.TABLE_INSERT_THICKNESS,
         InsertHoles.through(MineralCastBed.TABLE_INSERT_BORE, MineralCastBed.TABLE_INSERT_THICKNESS),
         (MineralCastBed.TABLE_INSERT_WIDTH + MineralCastBed.TABLE_INSERT_BORE) / 4));
-      for (side in [-1, 1]) out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
-        GuideSeat,
-        "preloaded column guide seat",
-        MineralCastBed.BED_RAIL_SEAT_WIDTH,
-        layout.railLength,
-        MineralCastBed.BED_RAIL_INSERT_THICKNESS,
-        F.fromRotationMatrix(layout.railStart + layout.railLength / 2 - centre,
-        side * bedRailCentre,
-        MineralCastBed.RAIL_SEAT_HEIGHT,
-        [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
-        ["body.z-max"],
-        none));
+      for (side in [-1, 1]) {
+        out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
+          GuideSeat,
+          "preloaded column guide seat",
+          MineralCastBed.BED_RAIL_SEAT_WIDTH,
+          layout.railLength,
+          MineralCastBed.BED_RAIL_INSERT_THICKNESS,
+          F.fromRotationMatrix(layout.railStart + layout.railLength / 2 - centre,
+          side * bedRailCentre,
+          MineralCastBed.RAIL_SEAT_HEIGHT,
+          [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
+          ["body.z-max"],
+          none));
+      }
       out.push(boxInsert("driveSeat",
         DriveMount,
         "central X screw channel seat",
@@ -756,46 +763,52 @@ class HobberSkeleton {
         [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
         [],
         fixtureHoles(20)));
-      for (side in [-1, 1]) add(side < 0 ? "liftLeft" : "liftRight",
-        LiftingMount,
-        "lifting point",
-        30,
-        30,
-        30,
-        -150 - centre,
-        side * MineralCastBed.LIFT_CENTRE_Y,
-        MineralCastBed.LIFT_SEAT_HEIGHT,
-        ["body.z-max"],
-        none);
+      for (side in [-1, 1]) {
+        add(side < 0 ? "liftLeft" : "liftRight",
+          LiftingMount,
+          "lifting point",
+          30,
+          30,
+          30,
+          -150 - centre,
+          side * MineralCastBed.LIFT_CENTRE_Y,
+          MineralCastBed.LIFT_SEAT_HEIGHT,
+          ["body.z-max"],
+          none);
+      }
     } else {
-      for (pad in columnSolePads()) out.push(boxInsert(pad.id, ColumnMount,
-        "column corner sole " + pad.id, pad.y1 - pad.y0, pad.x1 - pad.x0,
-        MineralCastColumn.COLUMN_SOLE_THICKNESS,
-        F.fromRotationMatrix((pad.y0 + pad.y1) / 2,
-        zSeatFaceNativeX + zSpineFrontColumnY - (pad.x0 + pad.x1) / 2,
-        MineralCastColumn.COLUMN_SOLE_THICKNESS / 2, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
-        ["body.z-min"], fixtureHoles(MineralCastColumn.COLUMN_SOLE_THICKNESS), "column"));
-      for (side in [-1, 1]) out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
-        GuideSeat,
-        "Z rail seat",
-        MineralCastColumn.RAIL_SEAT_WIDTH,
-        MineralCastColumn.RAIL_SEAT_LENGTH,
-        MineralCastColumn.RAIL_INSERT_THICKNESS,
-        F.fromRotationMatrix(side * columnRailCentre, MineralCastColumn.RAIL_NATIVE_Y,
-        MineralCastColumn.RAIL_CENTRE_Z, [
-          1.0,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -1,
-          0
-        ]),
-        ["body.y-max"],
-        none,
-        "column"));
+      for (pad in columnSolePads()) {
+        out.push(boxInsert(pad.id, ColumnMount,
+          "column corner sole " + pad.id, pad.y1 - pad.y0, pad.x1 - pad.x0,
+          MineralCastColumn.COLUMN_SOLE_THICKNESS,
+          F.fromRotationMatrix((pad.y0 + pad.y1) / 2,
+          zSeatFaceNativeX + zSpineFrontColumnY - (pad.x0 + pad.x1) / 2,
+          MineralCastColumn.COLUMN_SOLE_THICKNESS / 2, [1.0, 0, 0, 0, -1, 0, 0, 0, -1]),
+          ["body.z-min"], fixtureHoles(MineralCastColumn.COLUMN_SOLE_THICKNESS), "column"));
+      }
+      for (side in [-1, 1]) {
+        out.push(boxInsert(side < 0 ? "railLeft" : "railRight",
+          GuideSeat,
+          "Z rail seat",
+          MineralCastColumn.RAIL_SEAT_WIDTH,
+          MineralCastColumn.RAIL_SEAT_LENGTH,
+          MineralCastColumn.RAIL_INSERT_THICKNESS,
+          F.fromRotationMatrix(side * columnRailCentre, MineralCastColumn.RAIL_NATIVE_Y,
+          MineralCastColumn.RAIL_CENTRE_Z, [
+            1.0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            -1,
+            0
+          ]),
+          ["body.y-max"],
+          none,
+          "column"));
+      }
       out.push(boxInsert("driveSeat",
         DriveMount,
         "Z drive back seat",
@@ -806,17 +819,19 @@ class HobberSkeleton {
         [],
         fixtureHoles(20),
         "column"));
-      for (side in [-1, 1]) add(side < 0 ? "liftLeft" : "liftRight",
-        LiftingMount,
-        "lifting point",
-        25,
-        25,
-        20,
-        side * 160,
-        -40,
-        490,
-        ["body.z-max"],
-        none);
+      for (side in [-1, 1]) {
+        add(side < 0 ? "liftLeft" : "liftRight",
+          LiftingMount,
+          "lifting point",
+          25,
+          25,
+          20,
+          side * 160,
+          -40,
+          490,
+          ["body.z-max"],
+          none);
+      }
     }
     return out;
   }
@@ -946,13 +961,12 @@ class HobberSkeleton {
 
   // A short plain plate carries the refitted spindle seat and existing outboard arm.
   final yModuleSpecCache = new machinekit.cache.Once<machinekit.motion.ScrewLinearModuleSpec>();
-  public function moduleSpec():machinekit.motion
-    .ScrewLinearModuleSpec return yModuleSpecCache.get(() -> new machinekit.motion.ScrewLinearModuleSpec("HGH15CA",
+  public function moduleSpec():machinekit.motion.ScrewLinearModuleSpec return yModuleSpecCache.get(() -> new machinekit.motion.ScrewLinearModuleSpec("HGH15CA",
     30, 140, 64, 5, 140, 290));
 
   public function moduleLift():Float return 145;
 
-  public function modulePose():materia.assembly.AssemblyRecord.AssemblyFrame {
+  public function modulePose():AssemblyFrame {
     var s = moduleSpec(), back = HobberSpindleSeat.headFaceX() + s.carriageThickness + s.carriageBottom();
     return materia.assembly.AssemblyFrames.fromRotationMatrix(back, s.carriageCentre + 60,
       nativeHobCentreZ + moduleLift(), [
@@ -968,7 +982,7 @@ class HobberSkeleton {
       ]);
   }
 
-  public function headInModule():materia.assembly.AssemblyRecord.AssemblyFrame return materia.assembly.AssemblyFrames
+  public function headInModule():AssemblyFrame return materia.assembly.AssemblyFrames
     .compose(materia.assembly.AssemblyFrames.inverse(modulePose()),
     materia.assembly.AssemblyFrames.translation(0, 0, nativeHobCentreZ));
 
@@ -983,14 +997,14 @@ class HobberSkeleton {
 
   /** Conservative floor above either X rail through Y/Z overtravel and A.
    * This removes free lower corners, never changes an operating limit. */
-  public function headClearance():cadkit.modeling.Part {
+  public function headClearance():Part {
     var a = swivelRange, c = railClearance(), sn = Math.sin(a), cs = Math.cos(a);
     return PartRecordings.evaluate(b -> b.placeFrame(b.extrude(b.polygon([
-      new cadkit.modeling.Vector(-1000, (c + 1000 * sn) / cs),
-      new cadkit.modeling.Vector(0, c / cs),
-      new cadkit.modeling.Vector(1000, (c + 1000 * sn) / cs),
-      new cadkit.modeling.Vector(1000, 1000),
-      new cadkit.modeling.Vector(-1000, 1000)
+      new Vector(-1000, (c + 1000 * sn) / cs),
+      new Vector(0, c / cs),
+      new Vector(1000, (c + 1000 * sn) / cs),
+      new Vector(1000, 1000),
+      new Vector(-1000, 1000)
     ], cadkit.modeling.Plane.XY().offset(-1000)), 2000),
       materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [
         0.0,
@@ -1005,7 +1019,6 @@ class HobberSkeleton {
       ])));
   }
 
-
   /** Output flange face, x. */
   public final swivelNativeX:Float;
 
@@ -1015,23 +1028,19 @@ class HobberSkeleton {
   /** Rotation that takes the actuator's CAD +Z to the work frame's -x (the old swivel head used the same). */
   public final swivelRotation:Array<Float>;
 
-
   /** Rotation of the spindle cartridge and the hob's line in the work frame (the arbor, outboard support and hob use the same). */
   public final spindleRotation:Array<Float>;
 
   /** Where the cartridge's housing datum stands across the machine (work y), at X = 0 and the swivel's middle position. */
   public final spindleNativeY:Float;
 
-
   /** The spindle cartridge's housing frame in the work frame at X = 0, Y = 0, Z = 0 and the swivel's middle position. */
   public function spindleDatum():AssemblyFrame return F.fromRotationMatrix(0, spindleNativeY, nativeHobCentreZ,
     spindleRotation);
 
-
   /** The actuator's CAD frame in the work frame. */
   public function swivelDatum():AssemblyFrame return F.fromRotationMatrix(swivelNativeX, 0, nativeHobCentreZ,
     swivelRotation);
-
 
   public function outboardDatum():AssemblyFrame return F.fromRotationMatrix(0, -85, 0, spindleRotation);
 
@@ -1053,22 +1062,17 @@ class HobberSkeleton {
   /** What a surface point's closed-form distance to the envelope may be off by (tolerance and rounding), mm. */
   final zPointMargin:Float;
 
-
   final zOffsetCache = new machinekit.cache.Once<ZOffsetResult>();
-
 
   public function zAxisY():Float return zOffset().y;
 
-
   public function zOffset():ZOffsetResult return zOffsetCache.get(() -> deriveZOffset());
-
 
   /** Width of the drive seat insert at the derived offset: the widest the casting allows, up to `zMaxInsertWidth`. */
   public function zDriveInsertWidth():Float {
     var r = zOffset();
     return Math.min(zMaxInsertWidth, 2 * (MineralCastColumn.COLUMN_HEAD_WIDTH / 2 - Math.abs(r.y)));
   }
-
 
   /** The housing envelope (body, rear boss, connectors) swept over the Z joint range `lo`..`hi`, grown by `grow`, in the work frame. */
   public function envelope(lo:Float, hi:Float, grow:Float):Part {
@@ -1085,7 +1089,6 @@ class HobberSkeleton {
     });
   }
 
-
   /**
    * The distance from a point to `envelope(lo, hi, grow)`, in closed form: each segment is the set within its radius, across
    * y and z, of the line z = nativeHobCentreZ + lo .. nativeHobCentreZ + hi at y = 0, over its x span (a cylinder along x when lo = hi), so the
@@ -1100,7 +1103,6 @@ class HobberSkeleton {
     }
     return best;
   }
-
 
   /** The swivel head's moving envelope as segments along work x: a radius over an x span, swept from z lo to hi. */
   public function envelopeSegments(grow:Float):Array<{x0:Float, x1:Float, r:Float}> {
@@ -1122,7 +1124,6 @@ class HobberSkeleton {
     return envelope(s.lower, s.upper, zRunningGap);
   }
 
-
   function deriveZOffset():ZOffsetResult {
     var s = HobberScales.stroke(this, "Z");
     var drive = HobberDrives.zAt(this, 0.0);
@@ -1141,8 +1142,12 @@ class HobberSkeleton {
       blockPart = posed.posed(block, HobberDrives.nutBlockPose(drive, nut));
     var tools:Array<Part> = [];
     var holes = HobberDrives.seatHoles(drive, "floating"), reach = 0.0;
-    for (support in ["fixed", "floating"]) for (h in HobberDrives.seatHoles(drive, support)) reach = Math.max(reach,
-      Math.abs(h.position[1]) + h.diameter / 2);
+    for (support in ["fixed", "floating"]) {
+      for (h in HobberDrives.seatHoles(drive, support)) {
+        reach = Math.max(reach,
+          Math.abs(h.position[1]) + h.diameter / 2);
+      }
+    }
     for (h in holes) {
       var up = Math.abs(h.direction[2]) < 0.9 ? [0.0, 0, 1] : [1.0, 0, 0];
       tools.push(PartRecordings.evaluate(b -> b.placeFrame(b.cylinderZ(h.diameter / 2, -1, h.depth),
@@ -1187,8 +1192,10 @@ class HobberSkeleton {
         points[index] = nodes;
       }
       var best = Math.POSITIVE_INFINITY, shift = zScrewSide * a;
-      for (i in 0...(nodes.length / 3).toInt()) best = Math.min(best,
-        envelopeDistance(o.lo, o.hi, 0, nodes[3 * i], nodes[3 * i + 1] + shift, nodes[3 * i + 2]));
+      for (i in 0...(nodes.length / 3).toInt()) {
+        best = Math.min(best,
+          envelopeDistance(o.lo, o.hi, 0, nodes[3 * i], nodes[3 * i + 1] + shift, nodes[3 * i + 2]));
+      }
       return best + zPointMargin;
     }
     // Boxes bound each part, so their separation bounds the distance from below. A step an obstacle's boxes clear by a
@@ -1267,16 +1274,19 @@ class HobberSkeleton {
     swept.close();
     here.close();
     grown.close();
-    if (found == null) throw "Z screw offset: no |y| up to 130 mm keeps " + zRunningGap
-      + " mm from the A axis housing";
+    if (found == null) {
+      throw "Z screw offset: no |y| up to 130 mm keeps " + zRunningGap
+        + " mm from the A axis housing";
+    }
     var y = zScrewSide * found;
     // The step is 1 mm and the scan runs in steps of 1 mm, so `found` is already rounded up.
-    if (found > maximum + 1e-9)
+    if (found > maximum + 1e-9) {
       throw "Z screw offset: the housing needs |y| >= " + found + " mm (" + governing(below) + " at "
         + (found - 1) + " mm), the drive seat's casting cover allows at most "
         + maximum + " mm (seat holes reach " + reach + " mm from the screw line, cover "
         + MineralCastBed.SOURCE_STEEL_COVER_MM + " mm, head half-width "
         + MineralCastColumn.COLUMN_HEAD_WIDTH / 2 + " mm)";
+    }
     return {
       y: y,
       minimum: found,
@@ -1320,7 +1330,6 @@ class HobberSkeleton {
       };
     }];
   }
-
 
   public function railFingerprint(placed:HobberPlacedRail):String {
     var rail = placed.rail;
@@ -1378,14 +1387,16 @@ class HobberSkeleton {
     var p = zBellowsPlan(), half = p.fullPlateHalf(), offset = zBellowsSurfaceX() - HobberZSaddle.SWIVEL_PLATE_BACK;
     var leg = 24.0;
     var stock:Array<MountStock>= [{x0: -half, x1: half, y0: offset - 4, y1: offset, z0: 0.0, z1: 8.0}];
-    for (side in [-1, 1]) stock.push({
-      x0: side < 0 ? -half : p.width / 2,
-      x1: side < 0 ? -p.width / 2 : half,
-      y0: offset - 4,
-      y1: offset,
-      z0: -leg,
-      z1: 0.0
-    });
+    for (side in [-1, 1]) {
+      stock.push({
+        x0: side < 0 ? -half : p.width / 2,
+        x1: side < 0 ? -p.width / 2 : half,
+        y0: offset - 4,
+        y1: offset,
+        z0: -leg,
+        z1: 0.0
+      });
+    }
     var cuts:Array<WayCoverMount.MountCut>= [{x0: -p.width / 2, x1: p.width / 2, y0: -1.0,
       y1: p.shape.hostMax + 1}];
     zBellowsTrimEnds(cuts, half, p.shape.hostMax);
@@ -1480,21 +1491,23 @@ class HobberSkeleton {
     var mount = zBellowsMovingMount(),
       face = mount.fasteningFaces().filter(f -> f.id == "saddle")[0],
       out = [];
-    for (side in [-1, 1]) for (upper in [false, true]) {
-      var at = F.compose(zBellowsPose(side, upper, false), face.frame);
-      at = F.compose(F.translation(0, 0, -nativeHobCentreZ), at);
-      out.push(BoltedFace.drilledToSuit("bellows-" + side + "-" + upper,
-        F.compose(at, F.fromRotationMatrix(0, 0, 0, [
-          1.0,
-          0,
-          0,
-          0,
-          -1,
-          0,
-          0,
-          0,
-          -1
-        ])), 2 * mount.halfWidth, 24, 12, 13, BoltedFace.ThreadMaterial.Steel, "M4"));
+    for (side in [-1, 1]) {
+      for (upper in [false, true]) {
+        var at = F.compose(zBellowsPose(side, upper, false), face.frame);
+        at = F.compose(F.translation(0, 0, -nativeHobCentreZ), at);
+        out.push(BoltedFace.drilledToSuit("bellows-" + side + "-" + upper,
+          F.compose(at, F.fromRotationMatrix(0, 0, 0, [
+            1.0,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            -1
+          ])), 2 * mount.halfWidth, 24, 12, 13, BoltedFace.ThreadMaterial.Steel, "M4"));
+      }
     }
     return out;
   }

@@ -115,13 +115,15 @@ class FrameAssembly {
       ?startCut:FrameEndCut,
       ?endCut:FrameEndCut):Void {
     if (name == null || name == "") throw "Frame member needs a name";
-    for (existing in members) if (existing.name == name) throw 'Duplicate frame member "$name"';
+    for (existing in members) {
+      if (existing.name == name) throw 'Duplicate frame member "$name"';
+    }
     if (!points.exists(start)) throw 'Unknown frame point "$start"';
     if (!points.exists(end)) throw 'Unknown frame point "$end"';
     if (start == end) throw 'Member "$name" needs distinct endpoints';
     if (reference != null && !(reference.length() > 1e-9)) throw 'Member "$name" reference has zero length';
-    var resolvedStartCut = startCut == null ? Square : startCut;
-    var resolvedEndCut = endCut == null ? Square : endCut;
+    var resolvedStartCut = startCut ?? Square;
+    var resolvedEndCut = endCut ?? Square;
     validateCut(resolvedStartCut);
     validateCut(resolvedEndCut);
     members.push({
@@ -148,8 +150,8 @@ class FrameAssembly {
       var a:Vector = requirePoint(m.start);
       var b:Vector = requirePoint(m.end);
       var direction:Vector = b.subtract(a).normalized();
-      var ref:Vector = m.reference == null ? (Math.abs(direction.z) < 0.9 ? new Vector(0,
-        0, 1) : new Vector(0, 1, 0)) : m.reference;
+      var ref:Vector = m.reference ?? (Math.abs(direction.z) < 0.9 ? new Vector(0,
+        0, 1) : new Vector(0, 1, 0));
       result.push({
         name: m.name,
         start: new Vector(a.x, a.y, a.z),
@@ -167,7 +169,7 @@ class FrameAssembly {
     return requirePoint(m.end).subtract(requirePoint(m.start)).length();
   }
 
-  /** Stock length between the mitre long points; square and coped ends remain node-to-node. */
+  /* Stock length between the mitre long points; square and coped ends remain node-to-node. */
   /** Exact end-cut inputs for a member's manufacturing revision. */
   public function cutRevisionKey(name:String):String {
     var member = find(name);
@@ -190,8 +192,7 @@ class FrameAssembly {
     var len = axis.length();
     if (!(len > 1e-9)) throw 'Member "${m.name}" has coincident endpoints';
     var direction = axis.scale(1 / len);
-    var reference = m.reference
-      != null ? m.reference : (Math.abs(direction.dot(Vector.Z())) < 0.9 ? Vector.Z() : Vector.Y());
+    var reference = m.reference ?? (Math.abs(direction.dot(Vector.Z())) < 0.9 ? Vector.Z() : Vector.Y());
     // Local X = reference x direction makes local Y = direction x X the reference's
     // component perpendicular to the member.
     var sideways = reference.cross(direction);
@@ -223,14 +224,16 @@ class FrameAssembly {
       body.close();
       body = placed;
       tracked.push(body);
-      for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {
-        var c = cope(m, atStart, at.section);
-        var raw = Part.cylinderSpan(c.radius, -c.length / 2, c.length / 2);
-        tracked.push(raw);
-        var tool = raw.placed(new Location(new Plane(c.node, c.xDirection, c.axis)));
-        tracked.push(tool);
-        body = Solids.cut(body, [tool]);
-        tracked.push(body);
+      for (atStart in [true, false]) {
+        if (isCope(atStart ? m.startCut : m.endCut)) {
+          var c = cope(m, atStart, at.section);
+          var raw = Part.cylinderSpan(c.radius, -c.length / 2, c.length / 2);
+          tracked.push(raw);
+          var tool = raw.placed(new Location(new Plane(c.node, c.xDirection, c.axis)));
+          tracked.push(tool);
+          body = Solids.cut(body, [tool]);
+          tracked.push(body);
+        }
       }
       return body;
     });
@@ -241,17 +244,21 @@ class FrameAssembly {
     var m = find(name), at = placement(m);
     var profile = m.profile as? RecordedProfile ?? throw 'Member "$name" has a profile a recording cannot extrude';
     var body = profile.record(b, at.length + at.startExtension + at.endExtension);
-    for (atStart in [true, false]) if ((atStart ? m.startCut : m.endCut) is Mitre(setback)) {
-      var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
-      body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
-        atStart ? "Start mitre" : "End mitre");
+    for (atStart in [true, false]) {
+      if ((atStart ? m.startCut : m.endCut) is Mitre(setback)) {
+        var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
+        body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
+          atStart ? "Start mitre" : "End mitre");
+      }
     }
     body = b.placeIn(body, at.plane);
-    for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {
-      var c = cope(m, atStart, at.section);
-      body = b.label(b.cutAll(body, [b.cylinderAlong(c.node, c.axis, c.radius, -c.length / 2, c.length / 2)],
-        [atStart ? "Start cope" : "End cope"]),
-        atStart ? "Start coped" : "End coped");
+    for (atStart in [true, false]) {
+      if (isCope(atStart ? m.startCut : m.endCut)) {
+        var c = cope(m, atStart, at.section);
+        body = b.label(b.cutAll(body, [b.cylinderAlong(c.node, c.axis, c.radius, -c.length / 2, c.length / 2)],
+          [atStart ? "Start cope" : "End cope"]),
+          atStart ? "Start coped" : "End coped");
+      }
     }
     return body;
   }
@@ -300,7 +307,9 @@ class FrameAssembly {
   }
 
   function find(name:String):FrameMember {
-    for (m in members) if (m.name == name) return m;
+    for (m in members) {
+      if (m.name == name) return m;
+    }
     throw 'Unknown frame member "$name"';
   }
 
@@ -384,17 +393,21 @@ class FrameAssembly {
   } {
     var node = atStart ? member.start : member.end;
     var mating:Null<FrameMember> = null;
-    for (candidate in members) if (candidate.name != member.name
-      && (candidate.start == node || candidate.end == node)) {
-      mating = candidate;
-      break;
+    for (candidate in members) {
+      if (candidate.name != member.name
+        && (candidate.start == node || candidate.end == node)) {
+        mating = candidate;
+        break;
+      }
     }
     if (mating == null) throw 'Member "${member.name}" cope at "$node" needs a mating member';
     var mateDirection = requirePoint(mating.end).subtract(requirePoint(mating.start)).normalized();
     var memberDirection = requirePoint(member.end).subtract(requirePoint(member.start)).normalized();
     var xDirection = memberDirection.cross(mateDirection);
     if (!(xDirection.length()
-      > 1e-8)) throw 'Member "${member.name}" cope at "$node" needs a non-parallel mating member';
+      > 1e-8)) {
+      throw 'Member "${member.name}" cope at "$node" needs a non-parallel mating member';
+    }
     xDirection = xDirection.normalized();
     var setback = switch (atStart ? member.startCut : member.endCut) {
       case Cope(radius):

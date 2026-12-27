@@ -16,9 +16,15 @@ class PendantReasonText {
     if (index < 0 || index > 7) throw "PendantReasonText.index violates its constraint";
     var textEnd = 0;
     while (textEnd < text.length && text[textEnd] != 0) textEnd++;
-    for (i in 0...text.length) if (i < textEnd ? (text[i] < 32
-      || text[i] > 126) : text[i] != 0) throw "PendantReasonText.text violates its constraint";
-    for (v in reserved) if (v != 0) throw "PendantReasonText.reserved violates its constraint";
+    for (i in 0...text.length) {
+      if (i < textEnd ? (text[i] < 32
+        || text[i] > 126) : text[i] != 0) {
+        throw "PendantReasonText.text violates its constraint";
+      }
+    }
+    for (v in reserved) {
+      if (v != 0) throw "PendantReasonText.reserved violates its constraint";
+    }
   }
 
   public function encode():Bytes {

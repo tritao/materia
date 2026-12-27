@@ -89,7 +89,7 @@ class HobberPurchasedTableChecks {
       check(restored.components().length == assembly.components().length,
         "rotary form persists its mechanical occurrences");
       var def = assembly.definition();
-      check(def.joints.filter(j -> j.id == "C").length == 1, "rotary form has one C joint");
+      check(def.joints.count(j -> j.id == "C") == 1, "rotary form has one C joint");
       check(assembly.components().filter(m -> m.id == spec.drivePart)[0].component.motorDrive() != null,
         "rotary form drive resolves");
       check(((assembly.components().filter(m -> m.id == spec.encoderPart)[0].component) is EncoderPart),
@@ -130,16 +130,18 @@ class HobberPurchasedTableChecks {
         cylinder.close();
         cache.close();
       }
-      for (member in m.components()) if (member.id.startsWith("table/") || member.id == "bed/casting"
-        || member.id == "bed/tablePlate" || member.id == "mandrel") {
-        var memberPose = poses.get(member.id);
-        if (memberPose == null) throw "Missing pose for " + member.id;
-        var shape = cache.posed(member.component,
-          memberPose),
-          v = machinekit.assembly.PosedParts.sharedVolume(shape,
-            cylinder);
-        shape.close();
-        check(v < 0.001, '40 mm union access blocked by ${member.id}');
+      for (member in m.components()) {
+        if (member.id.startsWith("table/") || member.id == "bed/casting"
+          || member.id == "bed/tablePlate" || member.id == "mandrel") {
+          var memberPose = poses.get(member.id);
+          if (memberPose == null) throw "Missing pose for " + member.id;
+          var shape = cache.posed(member.component,
+            memberPose),
+            v = machinekit.assembly.PosedParts.sharedVolume(shape,
+              cylinder);
+          shape.close();
+          check(v < 0.001, '40 mm union access blocked by ${member.id}');
+        }
       }
     }
     var ring = new RingCompliance(m.spec.rootRadius() - 0.3,

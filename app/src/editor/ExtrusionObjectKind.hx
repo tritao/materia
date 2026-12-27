@@ -11,7 +11,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
 /** Authored library parts retain their recipe and use scene-level history. */
 class ExtrusionObjectKind implements ObjectKindProvider {
-  public static inline var KIND = "cad-extrusion-library";
+  public static inline final KIND = "cad-extrusion-library";
 
   public function new() {}
   public function id():String return KIND;
@@ -112,7 +112,7 @@ class ExtrusionObjectKind implements ObjectKindProvider {
         var position = new PropertyDescriptorOptions {category = "Extrusion", unit = "mm", recordHistory = false};
         result.push(new PropertyDescriptor(prefix + "slot-distance", "Distance from start", PropertyType.Float, () -> {
           var current = scene.extrusionPlacement.mate(id);
-          return PropertyValue.Float(current == null ? 0 : current.distance);
+          return PropertyValue.Float(current?.distance ?? 0);
         }, (_, value) -> switch value {
           case PropertyValue.Float(v): scene.setExtrusionSlotDistance(id, v);
           default: throw "Slot position requires a number";

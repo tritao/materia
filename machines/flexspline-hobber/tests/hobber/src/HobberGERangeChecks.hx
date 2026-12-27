@@ -35,10 +35,14 @@ class HobberGERangeChecks {
         state.forwardKinematics();
         var q = state.worldPose("hob");
         if (Math.abs(q.x - p.x) > 1e-8
-          || Math.abs(q.y - p.y - 1) > 1e-8 || Math.abs(q.z - p.z) > 1e-8) throw "X must move along machine +Y";
+          || Math.abs(q.y - p.y - 1) > 1e-8 || Math.abs(q.z - p.z) > 1e-8) {
+          throw "X must move along machine +Y";
+        }
         var axis = F.transformVector(q, 0, 0, 1);
         if (Math.abs(axis.x - 1) + Math.abs(axis.y) + Math.abs(axis.z)
-          > 1e-8) throw "untilted hob axis must be machine +X";
+          > 1e-8) {
+          throw "untilted hob axis must be machine +X";
+        }
         count += 2;
         state.setJoint("X", machine.travel[0].upper);
         state.setJoint("Z", 0);

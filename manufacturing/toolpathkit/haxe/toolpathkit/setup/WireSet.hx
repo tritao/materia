@@ -6,7 +6,7 @@ import std.collections.ReadonlyArray;
 /**
   Installed wires as fixed translations of the commanded base wire, in
   wire-frame metres. The first entry is the base (zero offset).
-**/
+ **/
 class WireSet {
   final values:Array<Vec3>;
   public var count:Int {
@@ -25,7 +25,9 @@ class WireSet {
         throw "Wire set offsets must be finite and transverse to the wire";
       if (i == 0 && Math.sqrt(point.x * point.x + point.y * point.y) > 1e-12)
         throw "Wire set starts with its zero-offset base";
-      for (j in 0...i) if (point.distanceTo(values[j]) <= 1e-12) throw "Wire set offsets must be distinct";
+      for (j in 0...i) {
+        if (point.distanceTo(values[j]) <= 1e-12) throw "Wire set offsets must be distinct";
+      }
     }
   }
 

@@ -2,7 +2,7 @@ package app;
 
 /** Scene ids of a project's generated occurrences: the occurrence id in the `project:` namespace. */
 class ProjectSceneId {
-  public static inline var PREFIX:String = "project:";
+  public static inline final PREFIX:String = "project:";
 
   /** The scene id of a project occurrence. */
   public static function of(occurrence:String):String return PREFIX + occurrence;

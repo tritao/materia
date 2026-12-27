@@ -44,7 +44,7 @@ class AssemblyLoopSmoke {
     throws(() -> fourBar.solveClosures(["coupler", "coupler"]), "dependent coordinates must be distinct");
   }
 
-  public static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x,
+  public static function frame(x:Float, y:Float, z:Float, angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x,
     y, z, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
 
   public static function bar(id:String, length:Float):AssemblyComponentDefinition return {
@@ -62,7 +62,7 @@ class AssemblyLoopSmoke {
       value:Float,
       ?lower:Float,
       ?upper:Float,
-      ?alongX:Bool = false):KinematicJoint return {
+      alongX:Bool = false):KinematicJoint return {
         id: id,
         type: type,
         role: role,
@@ -287,7 +287,7 @@ class AssemblyLoopSmoke {
     if (!value) throw label;
   }
 
-  static function throws(action:Void->Void, label:String):Void {
+  static function throws(action:() -> Void, label:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     if (!threw) throw label;

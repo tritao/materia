@@ -28,16 +28,18 @@ typedef PanelBoxKit = {
 /** Shared removable five-panel shell; no feature classification or machine dimensions. */
 class MoldPanels {
   /** Outward-facing removable former shell. Unlike the mold walls, its cap
-	 * and four sides stay within the authored exterior. The withdrawal end is
-	 * open. Two cap rebates and four corner rebates locate the sides; closure
-	 * uses pocket screws with heads and access inside the dry cavity.
-	 * Board/grip qualification remains a physical shop input.
-	 */
+   * and four sides stay within the authored exterior. The withdrawal end is
+   * open. Two cap rebates and four corner rebates locate the sides; closure
+   * uses pocket screws with heads and access inside the dry cavity.
+   * Board/grip qualification remains a physical shop input.
+   */
   public static function formerBox(id:String,
       width:Float, depth:Float, height:Float, r:ToolingRecipe):PanelAssemblyRecord {
     var t = r.panel.measuredThickness, c = r.jointClearance;
     if (width <= 2 * (t + c) + r.minimumLigament || depth <= 2 * (t + c) + r.minimumLigament
-      || height <= 2 * t) throw "Former panel box has insufficient internal room: " + id;
+      || height <= 2 * t) {
+      throw "Former panel box has insufficient internal room: " + id;
+    }
     var result:PanelAssemblyRecord = {id: id, members: [], joints: []};
     function add(name:String, w:Float, h:Float, pose:AssemblyFrame):Void {
       var base = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
@@ -148,8 +150,8 @@ class MoldPanels {
     function wall(id:String, width:Float, pose:AssemblyFrame, sx:Float, sy:Float, sw:Float, sh:Float):Void {
       var basePanel = PanelJoints.blank(id,
         width,
-        b.height + (raised == RaisedWalls.NorthSouth && (id == "south"
-        || id == "north") || raised == RaisedWalls.EastWest && (id == "east" || id == "west") ? 2 * seat : seat),
+        b.height + (((raised == RaisedWalls.NorthSouth && (id == "south"
+        || id == "north")) || (raised == RaisedWalls.EastWest && (id == "east" || id == "west"))) ? 2 * seat : seat),
         r.panel,
         r.routerDiameter,
         r.minimumLigament);

@@ -54,7 +54,9 @@ import tests.HeadlessEditorProfile.Target;
       return found;
     }
     function unit(id:String):String {
-      for (axis in MachineControlModel.axes(editor.session)) if (axis.id == id) return axis.unit;
+      for (axis in MachineControlModel.axes(editor.session)) {
+        if (axis.id == id) return axis.unit;
+      }
       throw "Missing machine axis " + id;
     }
     function positionField():RenderNode
@@ -65,19 +67,25 @@ import tests.HeadlessEditorProfile.Target;
       return target(Target.button(["Save current pose as initial"]));
     function angle():RenderNode {
       var found:Null<RenderNode> = null, root = editor.ui.root;
-      if (root != null) root.walk(node -> {
-        if (node.semantics != null && node.semantics.label == "Spindle rotation scrubber") found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          if (node.semantics != null && node.semantics.label == "Spindle rotation scrubber") found = node;
+        });
+      }
       if (found == null) throw "Missing machine scrubber";
       return found;
     }
     function position(id:String):Float {
-      for (axis in MachineControlModel.axes(editor.session)) if (axis.id == id) return axis.value;
+      for (axis in MachineControlModel.axes(editor.session)) {
+        if (axis.id == id) return axis.value;
+      }
       throw "Missing machine axis " + id;
     }
     function near(actual:Float, expected:Float, message:String):Void {
-      if (!Math.isFinite(actual) || Math.abs(actual - expected) > 0.01) throw message + ": " + actual + " != "
-        + expected;
+      if (!Math.isFinite(actual) || Math.abs(actual - expected) > 0.01) {
+        throw message + ": " + actual + " != "
+          + expected;
+      }
     }
     function fieldValue():Float {
       var value = positionField().accessibleValue();
@@ -86,8 +94,10 @@ import tests.HeadlessEditorProfile.Target;
     }
     function enter(value:String, cycle:Int):Void {
       var field = positionField();
-      if (!editor.ui.accessibilityAction(field.id.value, haxeon.ui.semantics.AccessibilityRequest
-        .AccessibilityRequestAction.SetValue, value, 0, 0, 0)) throw "Machine field rejected SetValue";
+      if (!editor.ui.accessibilityAction(field.id.value,
+        haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, value, 0, 0, 0)) {
+        throw "Machine field rejected SetValue";
+      }
       step("machine-draft", cycle);
       editor.ui.focusWidget(positionField().id);
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);

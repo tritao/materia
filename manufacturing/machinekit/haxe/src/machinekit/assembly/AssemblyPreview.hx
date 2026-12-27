@@ -26,27 +26,34 @@ class AssemblyPreview {
     Makes `occurrences` visual only in `data`'s simulation: their definitions carry no collision pieces (empty authored
     hulls, which the app reads as visual-only). A definition shared with an occurrence outside the list is refused, so
     nothing else loses its collision silently.
-  **/
+   **/
   public static function visualOnly(data:SceneArtifactData, occurrences:Array<String>):Void {
-    var definition = data.assemblyDefinition;
+    final definition = data.assemblyDefinition;
     if (definition == null) throw "Scene has no assembly to mark visual-only parts in";
     var listed = [for (id in occurrences) id => true], marked = new Map<String, Bool>(), found = 0;
-    for (occurrence in definition.occurrences) if (listed.exists(occurrence.id)) {
-      marked.set(occurrence.definition, true);
-      found++;
+    for (occurrence in definition.occurrences) {
+      if (listed.exists(occurrence.id)) {
+        marked.set(occurrence.definition, true);
+        found++;
+      }
     }
     if (found != occurrences.length) throw "Visual-only parts name occurrences the scene does not have";
-    for (occurrence in definition.occurrences) if (marked.exists(occurrence.definition)
-      && !listed.exists(occurrence.id))
-      throw 'Visual-only definition "${occurrence.definition}" is shared with collidable "${occurrence.id}"';
+    for (occurrence in definition.occurrences) {
+      if (marked.exists(occurrence.definition)
+        && !listed.exists(occurrence.id)) {
+        throw 'Visual-only definition "${occurrence.definition}" is shared with collidable "${occurrence.id}"';
+      }
+    }
     for (i in 0...definition.definitions.length) {
-      var component = definition.definitions[i];
-      if (marked.exists(component.id)) definition.definitions[i] = {
-        id: component.id,
-        connectors: component.connectors,
-        robotFlangeConnector: component.robotFlangeConnector,
-        collisionHulls: []
-      };
+      final component = definition.definitions[i];
+      if (marked.exists(component.id)) {
+        definition.definitions[i] = {
+          id: component.id,
+          connectors: component.connectors,
+          robotFlangeConnector: component.robotFlangeConnector,
+          collisionHulls: []
+        };
+      }
     }
   }
 
@@ -60,34 +67,36 @@ class AssemblyPreview {
   public static function scene(assembly:MachineAssembly,
       assemblyId:String,
       maxGeometricFaces:Int = 0,
-      ?massOf:machinekit.component.MachineComponent->MassProperties,
+      ?massOf:(machinekit.component.MachineComponent) -> MassProperties,
       inspectionGeometry:Bool = true,
-      ?detailFor:String->ComponentDetail):SceneArtifactData {
+      ?detailFor:(String) -> ComponentDetail):SceneArtifactData {
     if (maxGeometricFaces < 0) throw "Preview geometric-face limit must be nonnegative";
     assembly.validate();
-    var model = new AssemblyModel("mm");
+    final model = new AssemblyModel("mm");
     assembly.addTo(model, "");
-    var parts:Array<SceneArtifactPart> = [];
-    var baseMotion = movingBelts(assembly);
-    var contacts:Array<materia.project.SceneArtifact.SceneArtifactHullContact> = [];
+    final parts:Array<SceneArtifactPart> = [];
+    final baseMotion = movingBelts(assembly);
+    final contacts:Array<materia.project.SceneArtifact.SceneArtifactHullContact> = [];
     for (entry in assembly.components()) {
-      var surface = entry.component.simulationContact();
+      final surface = entry.component.simulationContact();
       if (surface != null) contacts.push({occurrence: entry.id, surface: surface});
     }
-    var patterns:Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern> = [];
-    for (entry in assembly.components()) for (pattern in entry.component.printedPatterns()) {
-      var frame = pattern.frame;
-      patterns.push({
-        occurrence: entry.id,
-        position: [frame.x, frame.y, frame.z],
-        rotation: [frame.qx, frame.qy, frame.qz, frame.qw],
-        widthMm: pattern.widthMm,
-        heightMm: pattern.heightMm,
-        marker: pattern.marker,
-        board: pattern.board
-      });
+    final patterns:Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern> = [];
+    for (entry in assembly.components()) {
+      for (pattern in entry.component.printedPatterns()) {
+        final frame = pattern.frame;
+        patterns.push({
+          occurrence: entry.id,
+          position: [frame.x, frame.y, frame.z],
+          rotation: [frame.qx, frame.qy, frame.qz, frame.qw],
+          widthMm: pattern.widthMm,
+          heightMm: pattern.heightMm,
+          marker: pattern.marker,
+          board: pattern.board
+        });
+      }
     }
-    var machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: baseMotion.belts,
       program: baseMotion.program,
       virtualDevice: baseMotion.virtualDevice,
@@ -99,30 +108,30 @@ class AssemblyPreview {
       cableChains: baseMotion.cableChains,
       printedPatterns: patterns.length > 0 ? patterns : null
     };
-    var definitionByOccurrence = new Map<String, String>();
-    var definition = model.definition(assemblyId);
-    var definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];
-    var definitionByDesignation = new Map<String, Array<String>>();
-    var histories:Array<materia.project.SceneArtifact.SceneArtifactHistory> = [];
-    var steps:Array<materia.project.SceneSourceMap.SceneSourceFeature> = [];
-    var historyOf = new Map<String, machinekit.component.PartRecordings.RecordedHistory>();
+    final definitionByOccurrence = new Map<String, String>();
+    final definition = model.definition(assemblyId);
+    final definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];
+    final definitionByDesignation = new Map<String, Array<String>>();
+    final histories:Array<materia.project.SceneArtifact.SceneArtifactHistory> = [];
+    final steps:Array<materia.project.SceneSourceMap.SceneSourceFeature> = [];
+    final historyOf = new Map<String, machinekit.component.PartRecordings.RecordedHistory>();
     for (entry in assembly.components()) {
       if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") #end) == "1")
         {
         println("Assembly preview mass: " + entry.id);
         _ = std.io.Stdio.stdout().flush();
       }
-      var detail = detailFor == null ? ComponentDetail.Preview : detailFor(entry.id);
+      final detail = detailFor == null ? ComponentDetail.Preview : detailFor(entry.id);
       var prepared:Null<{part:Part, mass:MassProperties}> = null;
       defer {
-        if (prepared != null) prepared.part.close();
+        prepared?.part?.close();
       }
       if (!inspectionGeometry && massOf == null) prepared = entry.component.geometryWithMass(detail);
-      var collision = machinekit.component.CollisionHullFacet.of(entry.component);
-      var mass = massOf != null ? massOf(entry.component)
+      final collision = machinekit.component.CollisionHullFacet.of(entry.component);
+      final mass = massOf != null ? massOf(entry.component)
         : (prepared == null ? entry.component.massProperties(detail) : prepared.mass);
-      var inertia = mass.inertia;
-      var inertiaKey:Null<Array<Float>> = inertia == null ? null : [
+      final inertia = mass.inertia;
+      final inertiaKey:Null<Array<Float>> = inertia == null ? null : [
         inertia.xx,
         inertia.xy,
         inertia.xz,
@@ -130,7 +139,7 @@ class AssemblyPreview {
         inertia.yz,
         inertia.zz
       ];
-      var declared = switch mass.source {
+      final declared = switch mass.source {
         case Declared:
           true;
         case EffectiveDensity(_):
@@ -140,28 +149,36 @@ class AssemblyPreview {
         case Computed(_):
           false;
       };
-      var massKey = materia.project.CanonicalJson.write({
+      final massKey = materia.project.CanonicalJson.write({
         mass: mass.mass,
         centre: [mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z],
         inertia: inertiaKey,
         declared: declared
       });
-      var designationKey = entry.component.designation + "|" + entry.component.materialId + "|" + '$detail' + "|"
+      final designationKey = entry.component.designation + "|" + entry.component.materialId + "|" + '$detail' + "|"
         + massKey + (collision == null ? "" : materia.project.CanonicalJson.write(collision.hulls));
       var candidates = definitionByDesignation.get(designationKey);
-      var component = definitions.get(entry.id);
+      final component = definitions.get(entry.id);
       if (component == null) throw 'Preview has no definition for "${entry.id}"';
       var definitionId:Null<String> = null;
-      if (candidates != null) for (candidate in candidates) {
-        var owner = definitions.get(candidate);
-        if (owner == null) throw 'Preview lost shared definition "$candidate"';
-        var compatible = true;
-        for (connector in component.connectors) for (existing in owner.connectors) if (connector.name == existing.name
-          && !sameFrame(connector.frame,
-          existing.frame)) compatible = false;
-        if (compatible) {
-          definitionId = candidate;
-          break;
+      if (candidates != null) {
+        for (candidate in candidates) {
+          final owner = definitions.get(candidate);
+          if (owner == null) throw 'Preview lost shared definition "$candidate"';
+          var compatible = true;
+          for (connector in component.connectors) {
+            for (existing in owner.connectors) {
+              if (connector.name == existing.name
+                && !sameFrame(connector.frame,
+                existing.frame)) {
+                compatible = false;
+              }
+            }
+          }
+          if (compatible) {
+            definitionId = candidate;
+            break;
+          }
         }
       }
       if (definitionId == null) {
@@ -176,10 +193,10 @@ class AssemblyPreview {
           println("Assembly preview mesh: " + entry.id);
           _ = std.io.Stdio.stdout().flush();
         }
-        var proxyHulls = !inspectionGeometry && collision != null ? collision.hulls : null;
+        final proxyHulls = !inspectionGeometry && collision != null ? collision.hulls : null;
         var rendered:SceneArtifactPart;
         if (prepared != null) {
-          var renderPart = prepared.part;
+          final renderPart = prepared.part;
           prepared = null; // part() consumes this owned build, including on failure.
           rendered = part(definitionId,
             entry.component.designation,
@@ -202,16 +219,16 @@ class AssemblyPreview {
         }
         final belt = entry.component as? machinekit.transmission.TimingBelt;
         if (belt != null) {
-          var moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
+          final moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
           rendered = displayBelt(rendered,
             belt,
             moving.length == 0 ? belt.wraps()[0].side : moving[0].wraps[moving[0].driverWrap].side);
         }
-        var display = machinekit.component.ComponentDisplayMesh.of(entry.component);
+        final display = machinekit.component.ComponentDisplayMesh.of(entry.component);
         if (display != null) rendered = displayMesh(rendered, display.build());
         parts.push(rendered);
-        var history = inspectionGeometry
-          && detail == ComponentDetail.Preview ? entry.component.recordedHistory() : null;
+        final history = (inspectionGeometry
+          && detail == ComponentDetail.Preview) ? entry.component.recordedHistory() : null;
         if (history != null) {
           histories.push({occurrence: entry.id, document: history.document});
           // A display mesh is not divided into the solid's faces, so its steps have none to point at.
@@ -223,35 +240,44 @@ class AssemblyPreview {
       }
       definitionByOccurrence.set(entry.id, definitionId);
       // The history is saved once per definition; every occurrence of it lists the steps, with the faces each made.
-      var shared = historyOf.get(definitionId);
-      if (shared != null) for (step in shared.steps)
-        steps.push({
-          id: entry.id + "#" + step.id,
-          label: step.label,
-          occurrence: entry.id,
-          faces: step.faces,
-          whole: false
-        });
+      final shared = historyOf.get(definitionId);
+      if (shared != null) {
+        for (step in shared.steps) {
+          steps.push({
+            id: entry.id + "#" + step.id,
+            label: step.label,
+            occurrence: entry.id,
+            faces: step.faces,
+            whole: false
+          });
+        }
+      }
       // Accumulate connector names while choosing candidates: a later occurrence must also agree with
       // connectors contributed by an earlier sharer, not just those of the original component.
-      var owner = definitions.get(definitionId);
+      final owner = definitions.get(definitionId);
       if (owner != null && owner
-        != component) for (connector in component.connectors) if (owner.connectors.filter(existing -> existing.name
-        == connector.name).length == 0) owner.connectors.push(connector);
+        != component) {
+        for (connector in component.connectors) {
+          if (!owner.connectors.any(existing -> existing.name
+            == connector.name)) {
+            owner.connectors.push(connector);
+          }
+        }
+      }
     }
-    var state = model.initialState(assemblyId).record();
+    final state = model.initialState(assemblyId).record();
     preserveOwnership(definition, assembly.definition());
     shareDefinitions(definition, definitionByOccurrence);
-    var cell = ControllerWiring.of(assembly, definition);
-    var result:SceneArtifactData = {
+    final cell = ControllerWiring.of(assembly, definition);
+    final result:SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: LengthUnit.metresPerUnit("mm"),
       parts: parts,
       assemblyDefinition: definition,
       assemblyState: state,
       machineMotion: machineMotion,
-      controllers: cell == null ? null : cell.controllers,
-      signals: cell == null ? null : cell.signals,
+      controllers: cell?.controllers,
+      signals: cell?.signals,
       project: histories.length == 0 ? null : {
         dynamicParts: [],
         motions: [],
@@ -291,15 +317,15 @@ class AssemblyPreview {
 
   static function displayBelt(part:SceneArtifactPart, belt:machinekit.transmission.TimingBelt,
       side:Int):SceneArtifactPart {
-    var mesh = machinekit.transmission.TimingBeltMesh.build(belt, 0.0, side);
+    final mesh = machinekit.transmission.TimingBeltMesh.build(belt, 0.0, side);
     return displayMesh(part, mesh);
   }
 
   static function displayMesh(part:SceneArtifactPart,
       mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):SceneArtifactPart {
-    var vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8),
+    final vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8),
       normals = std.bytes.Bytes.alloc(mesh.normals.length * 8);
-    var indices = std.bytes.Bytes.alloc(mesh.indices.length * 4);
+    final indices = std.bytes.Bytes.alloc(mesh.indices.length * 4);
     for (i in 0...mesh.positions.length) vertices.setDouble(i * 8, mesh.positions[i]);
     for (i in 0...mesh.normals.length) normals.setDouble(i * 8, mesh.normals[i]);
     for (i in 0...mesh.indices.length) indices.setInt32(i * 4, mesh.indices[i]);
@@ -335,17 +361,23 @@ class AssemblyPreview {
   }
 
   static function movingBelts(assembly:MachineAssembly):materia.project.SceneArtifact.SceneArtifactMachineMotion {
-    var flat = assembly.derived();
-    var belts:Array<materia.project.SceneArtifact.SceneArtifactBeltVisual> = [];
+    final flat = assembly.derived();
+    final belts:Array<materia.project.SceneArtifact.SceneArtifactBeltVisual> = [];
     for (path in flat.beltPaths) {
       if (!flat.hasMember(path.belt)) continue;
       final belt = flat.member(path.belt) as? machinekit.transmission.TimingBelt;
       if (belt == null) continue;
       var wraps = belt.wraps(), driver = -1, driverJoint = "";
-      for (i in 0...path.wraps.length) for (motor in flat.motors) for (joint in flat.definition.joints) if (joint.id
-        == motor.joint && joint.child == path.wraps[i].instanceId) {
-        driver = i;
-        driverJoint = motor.joint;
+      for (i in 0...path.wraps.length) {
+        for (motor in flat.motors) {
+          for (joint in flat.definition.joints) {
+            if (joint.id
+              == motor.joint && joint.child == path.wraps[i].instanceId) {
+              driver = i;
+              driverJoint = motor.joint;
+            }
+          }
+        }
       }
       if (driver < 0) continue;
       belts.push({
@@ -366,12 +398,12 @@ class AssemblyPreview {
         }]
       });
     }
-    var chains:Array<materia.project.SceneArtifact.SceneArtifactCableChainVisual> = [];
+    final chains:Array<materia.project.SceneArtifact.SceneArtifactCableChainVisual> = [];
     for (entry in assembly.components()) {
       final routed = entry.component as? machinekit.motion.RoutedCableChain;
       if (routed == null) continue;
-      var chain = routed.chain;
-      var parent = entry.id.splitOnceLast("/")?.before, prefix = parent == null ? "" : parent + "/";
+      final chain = routed.chain;
+      final parent = entry.id.splitOnceLast("/")?.before, prefix = parent == null ? "" : parent + "/";
       chains.push({
         occurrence: entry.id,
         fixed: {occurrence: prefix + routed.fixedHost, connector: routed.endConnector},
@@ -391,93 +423,105 @@ class AssemblyPreview {
   public static function preserveOwnership(definition:AssemblyDefinition, source:AssemblyDefinition):Void {
     for (i in 0...definition.occurrences.length) {
       var occurrence = definition.occurrences[i];
-      for (original in source.occurrences) if (original.id == occurrence.id) {
-        occurrence = {
-          id: occurrence.id,
-          definition: occurrence.definition,
-          initialPose: occurrence.initialPose,
-          assembly: occurrence.assembly,
-          grounded: occurrence.grounded,
-          includePath: original.includePath,
-          visible: occurrence.visible,
-          groupPath: original.groupPath,
-          selectionKinds: original.selectionKinds == null ? occurrence.selectionKinds : original.selectionKinds.copy(),
-          includeFolder: occurrence.includeFolder
-        };
-        definition.occurrences[i] = occurrence;
-        for (entry in source.definitions) if (entry.id == original.definition)
-          for (j in 0...definition.definitions.length) {
-          var target = definition.definitions[j];
-          if (target.id == occurrence.definition) {
-            definition.definitions[j] = {
-              id: target.id,
-              connectors: target.connectors,
-              robotFlangeConnector: entry.robotFlangeConnector,
-              collisionHulls: entry.collisionHulls == null
-                ? target.collisionHulls
-                : [for (hull in entry.collisionHulls) hull.copy()]
-            };
+      for (original in source.occurrences) {
+        if (original.id == occurrence.id) {
+          occurrence = {
+            id: occurrence.id,
+            definition: occurrence.definition,
+            initialPose: occurrence.initialPose,
+            assembly: occurrence.assembly,
+            grounded: occurrence.grounded,
+            includePath: original.includePath,
+            visible: occurrence.visible,
+            groupPath: original.groupPath,
+            selectionKinds: original.selectionKinds == null
+              ? occurrence.selectionKinds : original.selectionKinds.copy(),
+            includeFolder: occurrence.includeFolder
+          };
+          definition.occurrences[i] = occurrence;
+          for (entry in source.definitions) {
+            if (entry.id == original.definition) {
+              for (j in 0...definition.definitions.length) {
+                final target = definition.definitions[j];
+                if (target.id == occurrence.definition) {
+                  definition.definitions[j] = {
+                    id: target.id,
+                    connectors: target.connectors,
+                    robotFlangeConnector: entry.robotFlangeConnector,
+                    collisionHulls: entry.collisionHulls == null
+                      ? target.collisionHulls
+                      : [for (hull in entry.collisionHulls) hull.copy()]
+                  };
+                }
+              }
+            }
           }
         }
       }
     }
     for (i in 0...definition.joints.length) {
       var joint = definition.joints[i];
-      for (original in source.joints) if (original.id == joint.id) {
-        joint = {
-          id: joint.id,
-          type: joint.type,
-          role: joint.role,
-          parent: joint.parent,
-          parentConnector: joint.parentConnector,
-          child: joint.child,
-          childConnector: joint.childConnector,
-          axis: joint.axis,
-          limits: joint.limits,
-          defaultValue: joint.defaultValue,
-          closureTolerance: joint.closureTolerance,
-          driven: joint.driven,
-          includePath: original.includePath,
-          passive: joint.passive,
-          stop: joint.stop,
-          biasForce: joint.biasForce
-        };
-        definition.joints[i] = joint;
+      for (original in source.joints) {
+        if (original.id == joint.id) {
+          joint = {
+            id: joint.id,
+            type: joint.type,
+            role: joint.role,
+            parent: joint.parent,
+            parentConnector: joint.parentConnector,
+            child: joint.child,
+            childConnector: joint.childConnector,
+            axis: joint.axis,
+            limits: joint.limits,
+            defaultValue: joint.defaultValue,
+            closureTolerance: joint.closureTolerance,
+            driven: joint.driven,
+            includePath: original.includePath,
+            passive: joint.passive,
+            stop: joint.stop,
+            biasForce: joint.biasForce
+          };
+          definition.joints[i] = joint;
+        }
       }
     }
   }
 
   /**
-	 * Points every occurrence at its shared definition (`definitionByOccurrence`; an occurrence missing
-	 * from it keeps its own) and drops the definitions nothing points at any more. A kept definition
-	 * takes the connectors of every occurrence that shares it; two occurrences may name the same
-	 * connector only with the same frame, since the scene holds one frame per name.
-	 */
+   * Points every occurrence at its shared definition (`definitionByOccurrence`; an occurrence missing
+   * from it keeps its own) and drops the definitions nothing points at any more. A kept definition
+   * takes the connectors of every occurrence that shares it; two occurrences may name the same
+   * connector only with the same frame, since the scene holds one frame per name.
+   */
   public static function shareDefinitions(definition:AssemblyDefinition,
       definitionByOccurrence:Map<String, String>):Void {
     function sharedId(id:String):String {
-      var shared = definitionByOccurrence.get(id);
-      return shared == null ? id : shared;
+      final shared = definitionByOccurrence.get(id);
+      return shared ?? id;
     }
-    var kept = new Map<String, AssemblyComponentDefinition>();
-    for (component in definition.definitions) if (sharedId(component.id) == component.id) kept.set(component.id,
-      component);
+    final kept = new Map<String, AssemblyComponentDefinition>();
     for (component in definition.definitions) {
-      var owner = kept.get(sharedId(component.id));
+      if (sharedId(component.id) == component.id) {
+        kept.set(component.id,
+          component);
+      }
+    }
+    for (component in definition.definitions) {
+      final owner = kept.get(sharedId(component.id));
       if (owner == null) throw 'Shared definition "${sharedId(component.id)}" is not in the assembly';
       if (owner == component) continue;
       for (connector in component.connectors) {
-        var existing = [for (candidate in owner.connectors) if (candidate.name == connector.name) candidate];
+        final existing = [for (candidate in owner.connectors) if (candidate.name == connector.name) candidate];
         if (existing.length == 0) owner.connectors.push(connector);
         else if (!sameFrame(existing[0].frame, connector.frame))
           throw 'Occurrences sharing "${owner.id}" give connector "${connector.name}" different frames';
       }
     }
-    var keptList = [for (component in definition.definitions) if (kept.exists(component.id)) component];
+    final keptList = [for (component in definition.definitions) if (kept.exists(component.id)) component];
     definition.definitions.truncate(0);
     for (component in keptList) definition.definitions.push(component);
     for (i in 0...definition.occurrences.length) {
-      var occurrence = definition.occurrences[i];
+      final occurrence = definition.occurrences[i];
       definition.occurrences[i] = {
         id: occurrence.id,
         definition: sharedId(occurrence.id),
@@ -494,12 +538,12 @@ class AssemblyPreview {
   }
 
   /**
-	 * One scene part: tessellated mesh, material colour and mass properties. Closes `part`. The mesh
-	 * `maxGeometricFaces` bounds automatic face-mate descriptors (0 keeps all); explicit
-     * assembly connectors and the complete mesh remain available. The mesh
-	 * deviates from the solid by a small fraction of its size, or by at most `deflection` (in the part's
-	 * units) when given, for a mesh that is measured against rather than only looked at.
-	 */
+   * One scene part: tessellated mesh, material colour and mass properties. Closes `part`. The mesh
+   * `maxGeometricFaces` bounds automatic face-mate descriptors (0 keeps all); explicit
+   * assembly connectors and the complete mesh remain available. The mesh
+   * deviates from the solid by a small fraction of its size, or by at most `deflection` (in the part's
+   * units) when given, for a mesh that is measured against rather than only looked at.
+   */
   public static function part(id:String,
       name:String,
       part:Part,
@@ -515,7 +559,7 @@ class AssemblyPreview {
       _ = std.io.Stdio.stderr().writeText('AssemblyPreview: skipping part cache for "$id": ${error.message}\n');
     }
     var built = false;
-    var result = parts.get(key, () -> {
+    final result = parts.get(key, () -> {
       built = true;
       // Stored under a fixed id and name: they belong to the caller, not to the geometry.
       return buildPart("part",
@@ -544,20 +588,19 @@ class AssemblyPreview {
       maxFaces:Int,
       inspectionGeometry:Bool,
       proxyHulls:Null<Array<Array<Float>>>):String {
-    var digest = std.crypto.Sha256.digest(part.shape.toBytes());
-    var hex = new StringBuilder();
+    final digest = std.crypto.Sha256.digest(part.shape.toBytes());
+    final hex = new StringBuilder();
     for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2).toUpperCase());
-    var massText = massKey(mass);
-    var proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
+    final massText = massKey(mass);
+    final proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
     return hex.toString() + "|" + materialId + "|" + (deflection
       == null ? "relative" : ComponentNumberKey.encode(deflection)) + "|" + massText + "|" + maxFaces
       + (inspectionGeometry ? "" : "|plan") + proxyText;
   }
 
-
   static function massKey(mass:Null<MassProperties>):String {
     if (mass == null) return "none";
-    var inertia = mass.inertia == null ? "none" : [for (v in [
+    final inertia = mass.inertia == null ? "none" : [for (v in [
       mass.inertia.xx,
       mass.inertia.xy,
       mass.inertia.xz,
@@ -591,12 +634,12 @@ class AssemblyPreview {
       detail:ComponentDetail = Preview,
       inspectionGeometry:Bool = true,
       ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
-    var geometry = component.geometryCacheKey(detail);
-    var proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
-    var key:Null<String> = geometry.startsWith("instance|")
+    final geometry = component.geometryCacheKey(detail);
+    final proxyText = proxyHulls == null ? "" : "|proxy:" + materia.project.CanonicalJson.digest(proxyHulls);
+    final key:Null<String> = geometry.startsWith("instance|")
       ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces
       + (inspectionGeometry ? "" : "|plan") + proxyText;
-    var result = componentParts.get(key,
+    final result = componentParts.get(key,
       () -> part("part",
       "part",
       component.geometry(detail),
@@ -660,8 +703,8 @@ class AssemblyPreview {
       maxGeometricFaces:Int,
       inspectionGeometry:Bool = true,
       ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
-    var material = MaterialLibrary.require(materialId);
-    var color = material.visual.baseColor;
+    final material = MaterialLibrary.require(materialId);
+    final color = material.visual.baseColor;
     defer part.close();
     var physical:cadkit.PhysicalProperties;
     if (!inspectionGeometry && massProperties != null && massProperties.inertia != null
@@ -669,8 +712,8 @@ class AssemblyPreview {
         case Computed(_): true;
         case _: false;
       }) {
-      var density = material.physical.density * 1e-9;
-      var inertia = massProperties.inertia;
+      final density = material.physical.density * 1e-9;
+      final inertia = massProperties.inertia;
       physical = new cadkit.PhysicalProperties(massProperties.mass / density,
         0,
         massProperties.centreOfMass,
@@ -679,26 +722,28 @@ class AssemblyPreview {
       physical = part.massProperties();
     }
     // Semantic thread packets refer to actual tessellated face ranges.
-    var threads = Threads.renderData(part.shape);
-    var proxy = proxyHulls == null || (threads != null && threads.length > 0) ? null : boundsMesh(proxyHulls);
+    final threads = Threads.renderData(part.shape);
+    final proxy = proxyHulls == null || (threads != null && threads.length > 0) ? null : boundsMesh(proxyHulls);
     var mesh:Null<cadkit.Mesh> = null;
     var surface:{vertices:std.bytes.Bytes, normals:std.bytes.Bytes, indices:std.bytes.Bytes};
-    if (proxy != null) surface = proxy;
+    if (proxy != null) {
+      surface = proxy;
+    }
     else {
-      var tessellated = deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection);
+      final tessellated = deflection == null ? part.shape.tessellateRelative() : part.shape.tessellate(deflection);
       mesh = tessellated;
       surface = {vertices: tessellated.vertices, normals: tessellated.normals, indices: tessellated.indices};
     }
-    var mass = massProperties == null ? physical.volume * 1e-9 * material.physical.density : massProperties.mass;
-    var centre = massProperties == null ? physical.centerOfMass : massProperties.centreOfMass;
+    final mass = massProperties == null ? physical.volume * 1e-9 * material.physical.density : massProperties.mass;
+    final centre = massProperties == null ? physical.centerOfMass : massProperties.centreOfMass;
     // A declared mass without its own tensor uses the CAD shape's distribution, scaled to
     // that mass. Explicit component inertia is already in kg mm².
-    var tensor = massProperties == null
-      || massProperties.inertia == null
+    final tensor = (massProperties == null
+      || massProperties.inertia == null)
       ? physical.inertia.scaled(mass / physical.volume * Math.pow(LengthUnit.metresPerUnit("mm"),
       2)) : massProperties.inertia.scaled(Math.pow(LengthUnit.metresPerUnit("mm"),
       2));
-    var result:SceneArtifactPart = {id: id,
+    final result:SceneArtifactPart = {id: id,
       name: name,
       closed: part.shape.hasSolidBoundary(),
       red: color[0],
@@ -748,10 +793,10 @@ class AssemblyPreview {
         vertices: surface.vertices,
         normals: surface.normals,
         indices: surface.indices,
-        edgeSegments: mesh == null ? null : mesh.edgeSegments,
-        edgeIds: mesh == null ? null : mesh.edgeIds,
-        faceDescriptors: !inspectionGeometry ? null : (maxGeometricFaces > 0
-        && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces ? null
+        edgeSegments: mesh?.edgeSegments,
+        edgeIds: mesh?.edgeIds,
+        faceDescriptors: !inspectionGeometry ? null : ((maxGeometricFaces > 0
+        && part.shape.subshapeCount(CadKit.ShapeKind.Face) > maxGeometricFaces) ? null
         : cadkit.parametric.GeometricConnectors.describeFaces(part.shape)),
         threads: threads,
         details: proxy != null ? new Array<materia.project.SurfaceDetailRenderData>()
@@ -771,25 +816,31 @@ class AssemblyPreview {
     normals:std.bytes.Bytes,
     indices:std.bytes.Bytes
   } {
-    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (hull in hulls) for (i in 0...hull.length) {
-      var value = hull[i], axis = i % 3;
-      if (!Math.isFinite(value)) throw "Planning mesh needs finite authored solids";
-      low[axis] = Math.min(low[axis], value);
-      high[axis] = Math.max(high[axis], value);
+    final low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    final high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    for (hull in hulls) {
+      for (i in 0...hull.length) {
+        final value = hull[i], axis = i % 3;
+        if (!Math.isFinite(value)) throw "Planning mesh needs finite authored solids";
+        low[axis] = Math.min(low[axis], value);
+        high[axis] = Math.max(high[axis], value);
+      }
     }
-    for (i in 0...3) if (!Math.isFinite(low[i]) || high[i] <= low[i])
-      throw "Planning mesh needs nonempty volumetric bounds";
-    var vertices = std.bytes.Bytes.alloc(8 * 24),
+    for (i in 0...3) {
+      if (!Math.isFinite(low[i]) || high[i] <= low[i])
+        throw "Planning mesh needs nonempty volumetric bounds";
+    }
+    final vertices = std.bytes.Bytes.alloc(8 * 24),
       normals = std.bytes.Bytes.alloc(8 * 24),
       indices = std.bytes.Bytes.alloc(36 * 4);
-    for (i in 0...8) for (axis in 0...3) {
-      var upper = (i & (1 << axis)) != 0;
-      vertices.setDouble((i * 3 + axis) * 8, upper ? high[axis] : low[axis]);
-      normals.setDouble((i * 3 + axis) * 8, (upper ? 1 : -1) / Math.sqrt(3));
+    for (i in 0...8) {
+      for (axis in 0...3) {
+        final upper = (i & (1 << axis)) != 0;
+        vertices.setDouble((i * 3 + axis) * 8, upper ? high[axis] : low[axis]);
+        normals.setDouble((i * 3 + axis) * 8, (upper ? 1 : -1) / Math.sqrt(3));
+      }
     }
-    var faces = [
+    final faces = [
       0, 2, 3, 0, 3, 1,
       4, 5, 7, 4, 7, 6,
       0, 1, 5, 0, 5, 4,
@@ -803,7 +854,7 @@ class AssemblyPreview {
 
   static function sameFrame(a:materia.assembly.AssemblyRecord.AssemblyFrame,
       b:materia.assembly.AssemblyRecord.AssemblyFrame):Bool {
-    var tolerance = 1e-9;
+    final tolerance = 1e-9;
     return Math.abs(a.x - b.x) <= tolerance
       && Math.abs(a.y - b.y) <= tolerance && Math.abs(a.z - b.z) <= tolerance && Math.abs(a.qx - b.qx) <= tolerance
       && Math.abs(a.qy - b.qy) <= tolerance && Math.abs(a.qz - b.qz) <= tolerance && Math.abs(a.qw - b.qw) <= tolerance;

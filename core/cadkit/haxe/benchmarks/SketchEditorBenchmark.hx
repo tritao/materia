@@ -7,9 +7,9 @@ import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchPointerEvent;
 
 /**
-	What a sketch costs the user while editing: the work done per pointer move and per click as the sketch grows. Prints one line
-	per operation and size (milliseconds per call). Run with `scripts/benchmark-sketch-editor`.
-*/
+  What a sketch costs the user while editing: the work done per pointer move and per click as the sketch grows. Prints one line
+  per operation and size (milliseconds per call). Run with `scripts/benchmark-sketch-editor`.
+ */
 class SketchEditorBenchmark {
   static function grid(rectangles:Int):ConstrainedSketch {
     var s = new SketchBuilder();
@@ -22,7 +22,7 @@ class SketchEditorBenchmark {
     return s.sketch();
   }
 
-  static function time(label:String, size:Int, repeats:Int, work:Int->Void):Void {
+  static function time(label:String, size:Int, repeats:Int, work:(Int) -> Void):Void {
     var started = std.time.Clock.unixTime();
     for (index in 0...repeats)
       work(index);

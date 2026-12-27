@@ -18,15 +18,15 @@ class ProjectDocumentTests {
   public static function run():Void {
     testCurrentSceneFixture();
     testProjectEditCoordinator();
-    var session = new ProjectDocumentSession();
+    final session = new ProjectDocumentSession();
     check(session.scene.document == session.document && session.sensors.document == session.document,
       "scene and sensors share the project history instance");
     check(session.scene.nudgeSelected(0.1, 0.0), "project scene move applies");
-    var sensor = session.sensors.add("imu");
+    final sensor = session.sensors.add("imu");
     check(sensor != null, "project sensor change applies");
     check(session.scene.createMountingPlate(), "project CAD feature object applies");
-    var cadId = session.scene.selectedId;
-    var before = session.scene.cadParameters(cadId).holeDiameter;
+    final cadId = session.scene.selectedId;
+    final before = session.scene.cadParameters(cadId).holeDiameter;
     session.scene.setCadParameter(cadId, CadPlateModel.HOLE_DIAMETER, before * 1.25);
     check(session.document.history.undoCount == 4,
       "scene, sensor, CAD creation and CAD parameter edits share one ordered history");
@@ -47,7 +47,7 @@ class ProjectDocumentTests {
     check(session.scene.createMountingPlate(), "savepoint CAD edit applies");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
-    var path = "build/project-document-" + std.random.Random.fromEntropy().int(100000000) + ".materia.json";
+    final path = "build/project-document-" + std.random.Random.fromEntropy().int(100000000) + ".materia.json";
     session.save(path);
     check(!session.isDirty(), "one project save marks all owned state clean");
     check(session.document.undo(), "project history remains undoable after save");
@@ -68,35 +68,35 @@ class ProjectDocumentTests {
   }
 
   static function testCurrentSceneFixture():Void {
-    var fixturePath = TestPaths.of("app/tests/fixtures/scene-current.json");
-    var objects = SceneCodec.decode(std.fs.Files.readText(fixturePath).unwrap());
+    final fixturePath = TestPaths.of("app/tests/fixtures/scene-current.json");
+    final objects = SceneCodec.decode(std.fs.Files.readText(fixturePath).unwrap());
     check(objects.length == 1 && objects[0].appearance != null, "scene fixture has current appearance data");
-    var scene = new EditorScene(objects);
+    final scene = new EditorScene(objects);
     defer scene.dispose();
-    var encoded = SceneCodec.encode(scene);
-    var root = std.json.Json.parse(encoded).unwrap().asObject();
+    final encoded = SceneCodec.encode(scene);
+    final root = std.json.Json.parse(encoded).unwrap().asObject();
     check(root != null && root.int("version") == SceneCodec.VERSION && SceneCodec.decode(encoded).length == 1,
       "scene fixture re-encodes in current format");
     check(encoded.contains('"materialId"') && encoded.contains('"visualOverrides"')
       && !encoded.contains('"red"') && !encoded.contains('"appearance"'),
       "saved scene uses material references and sparse visual values");
-    var custom:materialkit.MaterialDef = {
+    final custom:materialkit.MaterialDef = {
       id: "user-copper",
       name: "Copper",
       visual: {baseColor: [0.7, 0.35, 0.2], metallic: 0.9, roughness: 0.3},
       physical: {density: 8960, spec: "C110", friction: 0.35}
     };
-    var withCustom = SceneCodec.encode(scene, null, null, null, null, [custom]);
+    final withCustom = SceneCodec.encode(scene, null, null, null, null, [custom]);
     check(SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(withCustom)).length == 1,
       "project material library preserves custom materials");
   }
 
   static function testProjectEditCoordinator():Void {
-    var document = new EditorDocument("compound-test");
-    var coordinator = new app.ProjectEditCoordinator(document);
+    final document = new EditorDocument("compound-test");
+    final coordinator = new app.ProjectEditCoordinator(document);
     var value = 0;
     var failFirstUndo = false;
-    var steps = [new EditOperation("add one", () -> {
+    final steps = [new EditOperation("add one", () -> {
       value += 1;
     }, () -> {
       if (failFirstUndo) throw "injected undo failure";

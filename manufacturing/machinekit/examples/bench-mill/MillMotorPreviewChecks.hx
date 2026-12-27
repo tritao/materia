@@ -40,33 +40,43 @@ class MillMotorPreviewChecks {
     MachineKitRecipes.reconcileDocument(fresh, saved, messages);
     var rebuilt = MachineKitRecipes.component(freshInstance);
     if (rebuilt.values().token("motor")
-      != "ELM2M-2000LB130F-H") throw "Motor recipe reconciliation failed: " + materia.project.CanonicalJson.write({
+      != "ELM2M-2000LB130F-H") {
+      throw "Motor recipe reconciliation failed: " + materia.project.CanonicalJson.write({
         values: rebuilt.values().token("motor"),
         messages: messages
       });
+    }
     MachineKitRecipes.forget(fresh);
     fresh.close();
     println("Drive recipe reconciliation passed before rendering");
     if (std.process.Environment.variable("MILL_MOTOR_RECIPE_ONLY") == "1") return;
     var bytes = MillMotorStudy.preview(saved), scene = SceneArtifact.decode(bytes);
     var found = false;
-    for (part in scene.parts) if (part.name == "ELM2M-2000LB130F-H") found = true;
-    if (!found) throw "Saved motor selection did not rebuild the visible model: "
-      + materia.project.CanonicalJson
-      .write([for (p in scene.parts) if (p.id.indexOf("motor") >= 0 || p.name.indexOf("ELM") >= 0) {
-        id: p.id, name: p.name
-      }]);
+    for (part in scene.parts) {
+      if (part.name == "ELM2M-2000LB130F-H") found = true;
+    }
+    if (!found) {
+      throw "Saved motor selection did not rebuild the visible model: "
+        + materia.project.CanonicalJson
+        .write([for (p in scene.parts) if (p.id.contains("motor") || p.name.contains("ELM")) {
+          id: p.id, name: p.name
+        }]);
+    }
     var assemblyDefinition = scene.assemblyDefinition, recipeDocument = scene.recipeDocument;
     if (assemblyDefinition == null || recipeDocument == null || scene.recipeDiagnostics == null
-      || scene.recipeDiagnostics.length == 0) throw "Editable preview lost its recipe or engineering findings";
+      || scene.recipeDiagnostics.length == 0) {
+      throw "Editable preview lost its recipe or engineering findings";
+    }
     var state = new AssemblyState(assemblyDefinition);
     state.setJoint("spindle/rotor-turn", 3.2);
     state.forwardKinematics();
     if (Math.abs(state.joint("spindle/motor-turn") - 1) > 1e-8) throw "Preview lost edited pulley ratio";
     var reopened = DocumentCodec.decode(recipeDocument, false, false), retained = false;
-    for (element in reopened.allElements()) if (element.kind == "instance") {
-      var editable = cast(element, InstanceElement), part = MachineKitRecipes.component(editable);
-      if (part.values().token("motor") == "ELM2M-2000LB130F-H") retained = true;
+    for (element in reopened.allElements()) {
+      if (element.kind == "instance") {
+        var editable = cast(element, InstanceElement), part = MachineKitRecipes.component(editable);
+        if (part.values().token("motor") == "ELM2M-2000LB130F-H") retained = true;
+      }
     }
     MachineKitRecipes.forget(reopened);
     reopened.close();

@@ -29,13 +29,13 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
 
   public static function create(robot:Robot,
       manipulator:KinematicGroup,
-      eventSource:Void-> {events:Array<FiredProcessEvent>, overflow:Bool},
+      eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool},
       feed:Float,
       planning:PlanningLimits,
       maxJointJump:Float,
       ?modelRevision:Int64,
       ?calibrationRevision:Int64,
-      ?cartesianResolution:Float = 0.01):SurfacePlanRunner {
+      cartesianResolution:Float = 0.01):SurfacePlanRunner {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation(modelRevision, calibrationRevision);
@@ -65,7 +65,9 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
 
   public function new(motion:ManipulatorMotion, manipulator:KinematicGroup, channel:String, feed:Float) {
     if (motion == null || manipulator == null || channel == null || channel == ""
-      || !Math.isFinite(feed) || feed <= 0.0) throw "SurfacePlanRunner needs motion, manipulator, channel and feed";
+      || !Math.isFinite(feed) || feed <= 0.0) {
+      throw "SurfacePlanRunner needs motion, manipulator, channel and feed";
+    }
     this.motion = motion;
     this.manipulator = manipulator;
     this.channel = channel;
@@ -78,15 +80,19 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
 
   public function programForPatch(patch:WorkPatch, base_T_work:Transform3, seed:Array<Float>):MotionProgram {
     if (patch == null
-      || patch.toolpath.points.length < 2) throw "Surface patch needs a path and base transform";
+      || patch.toolpath.points.length < 2) {
+      throw "Surface patch needs a path and base transform";
+    }
     var points:Array<ToolpathPoint> = [];
-    for (point in patch.toolpath.points) points.push(new ToolpathPoint(base_T_work.compose(point.work_T_tcp),
-      point.feedRate,
-      point.processOn,
-      null,
-      null,
-      0.005,
-      0.02));
+    for (point in patch.toolpath.points) {
+      points.push(new ToolpathPoint(base_T_work.compose(point.work_T_tcp),
+        point.feedRate,
+        point.processOn,
+        null,
+        null,
+        0.005,
+        0.02));
+    }
     var path = ToolpathPosePath.convert(new Toolpath("arm-base", points), channel);
     var events = [for (event in path.events) new PathEvent(event.distance,
       event.channel,

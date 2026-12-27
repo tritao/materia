@@ -37,11 +37,15 @@ class GuideSupportTests {
     if (!(support.utilization(cases[1], 100, 2) > 1)) throw "Guide support must report an overloaded bearing";
     var wider = new GuideSupport(0.28, 0.1308, support.driveX, support.driveY);
     if (!(wider.utilization(cases[1], 1000,
-      2) < support.utilization(cases[1], 1000, 2))) throw "Wider support must reduce the moment-induced bearing load";
+      2) < support.utilization(cases[1], 1000, 2))) {
+      throw "Wider support must reduce the moment-induced bearing load";
+    }
     var axial:GuideSupportWrench = new GuideSupportWrench(fx: 0, fy: 0, fz: 1000, mx: 0, my: 0, mz: 0);
     var centred = new GuideSupport(0.14, 0.0654, 0, 0);
     near(centred.utilization(axial, 1000, 2), 0, "centred drive carries the axial load");
     if (!(support.utilization(axial,
-      1000, 2) > 0)) throw "An offset drive must transfer its reaction moment to the guides";
+      1000, 2) > 0)) {
+      throw "An offset drive must transfer its reaction moment to the guides";
+    }
   }
 }

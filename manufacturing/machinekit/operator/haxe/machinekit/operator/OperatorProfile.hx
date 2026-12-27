@@ -68,7 +68,9 @@ class OperatorProfile {
   }
 
   public function axis(id:String):OperatorAxis {
-    for (a in axes) if (a.id == id) return a;
+    for (a in axes) {
+      if (a.id == id) return a;
+    }
     throw 'Unknown axis $id';
   }
 
@@ -97,6 +99,10 @@ class OperatorProfile {
 
   static function requireUnique<T>(values:Array<T>, what:String):Void {
     if (values == null || values.length == 0) throw 'A profile needs at least one $what';
-    for (i in 0...values.length) for (j in i + 1...values.length) if (values[i] == values[j]) throw 'Duplicate $what';
+    for (i in 0...values.length) {
+      for (j in i + 1...values.length) {
+        if (values[i] == values[j]) throw 'Duplicate $what';
+      }
+    }
   }
 }

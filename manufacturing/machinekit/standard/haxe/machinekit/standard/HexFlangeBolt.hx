@@ -24,14 +24,14 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class HexFlangeBolt extends MachineComponent implements ScrewFastener {
   /** ISO 4162 Figure 1 note 2: incomplete thread u < 2P. Exclude that
-	 * upper runout from the full-thread interval used by the hole policy. */
-  public static inline var THREAD_RUNOUT_PITCHES = 2.0;
-  public static inline var DIMENSION_SOURCE =
+   * upper runout from the full-thread interval used by the hole policy. */
+  public static inline final THREAD_RUNOUT_PITCHES = 2.0;
+  public static inline final DIMENSION_SOURCE =
     "https://www.victoryfasteners.com/hexagon-head/hexagon-head-flange-bolt-iso-4162/";
   /** BIS IS 15582:2005, identical adoption of ISO 4162:1990, Table 1:
-	 * c_min, da(Type F)_max, dw_min, b and the M14/M16 rows. The manufacturer's
-	 * current ISO 4162 table confirms the M5..M12 head/flange dimensions. */
-  public static inline var STANDARD_SOURCE = "https://law.resource.org/pub/in/bis/S01/is.15582.2005.pdf";
+   * c_min, da(Type F)_max, dw_min, b and the M14/M16 rows. The manufacturer's
+   * current ISO 4162 table confirms the M5..M12 head/flange dimensions. */
+  public static inline final STANDARD_SOURCE = "https://law.resource.org/pub/in/bis/S01/is.15582.2005.pdf";
   static final table = new machinekit.cache.Once<Catalog<HexFlangeBoltSpec>>();
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final spec:HexFlangeBoltSpec;
@@ -92,9 +92,13 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
 
   function new(spec:HexFlangeBoltSpec, length:Float, propertyClass:PropertyClass) {
     if (!Math.isFinite(length) || length <= THREAD_RUNOUT_PITCHES * spec.pitch
-      || length > 125) throw "ISO 4162 component currently requires a positive length up to 125 mm";
+      || length > 125) {
+      throw "ISO 4162 component currently requires a positive length up to 125 mm";
+    }
     if (propertyClass != Steel88
-      && propertyClass != Steel109) throw "ISO 4162 component requires property class 8.8 or 10.9";
+      && propertyClass != Steel109) {
+      throw "ISO 4162 component requires property class 8.8 or 10.9";
+    }
     super("ISO4162-F-FULL-HEAD-" + spec.size + "x" + Dimension.format(length) + "-"
       + PropertyClasses.token(propertyClass),
       "Full-form hex flange bolt " + spec.size + "x" + Dimension.format(length),
@@ -104,7 +108,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     this.length = length;
     this.propertyClass = propertyClass;
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4162")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
@@ -117,8 +121,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     ]));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component
-    .GeometryFidelity.Datasheet;
+  override public function geometryFidelity():machinekit.component.GeometryFidelity return machinekit.component.GeometryFidelity.Datasheet;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var shank = b.label(b.cylinderZ(spec.diameter / 2, -length, 0), "Shank");
     var hex = b.extrude(b.polygon(Polygon.regular(6, spec.acrossFlats), Plane.XY().offset(spec.flangeThickness)),
@@ -130,7 +133,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
       b.label(hex, "Hex head")
     ]), "Bolt");
   }
-  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
+  public function bearingFrame():AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
     0, 0);
   public function headClearanceRadius():Float return spec.flangeDiameter / 2;
   public function headBearingRadius():Float return spec.bearingOuterDiameter / 2;
@@ -142,7 +145,7 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     spec.threadLength) - THREAD_RUNOUT_PITCHES * spec.pitch;
   public function tightening():FastenerTightening.TighteningTableRow return FastenerTightening.forThread(thread,
     propertyClass);
-  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0,
+  public function driveFrame():AssemblyFrame return new AssemblyFrame(0, 0,
     spec.headHeight, 1, 0, 0, 0);
   override public function setMaterial(material:String):Void {
     if (material != PropertyClasses.material(propertyClass)) throw "Flange bolt material follows its property class";

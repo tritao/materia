@@ -34,7 +34,7 @@ class RecipeContractTests {
 
   public static function run():Void {
     check(new UnregisteredCup().componentType() == null, "Unregistered cup subclass must remain code-only");
-    var hoseBom = new Bom();
+    final hoseBom = new Bom();
     hoseBom.addComponent(new RoutedHose("STOCK-L100", [new Vector(), new Vector(0, 0, 100)], 4, 2, 0.011));
     hoseBom.addComponent(new RoutedHose("STOCK-L100",
       [new Vector(), new Vector(50, 0, 0), new Vector(50, 50, 0)],
@@ -43,7 +43,7 @@ class RecipeContractTests {
       0.011));
     check(hoseBom.lines().length == 1 && hoseBom.lines()[0].quantity == 2,
       "Equal-length hose routes must share one BOM line");
-    var cupBom = new Bom();
+    final cupBom = new Bom();
     cupBom.addComponent(new SuctionCup(40, 18));
     cupBom.addComponent(new SuctionCup(40, 18, null, null, PushIn(4)));
     check(cupBom.lines().length == 2, "Different cup fittings must have different BOM identities");
@@ -52,7 +52,7 @@ class RecipeContractTests {
     checkRebuild(new VacuumGenerator(80, PushIn(4), Thread("G1/4")));
     checkRebuild(VacuumGenerator.model("10.02.01.00563"));
     // Only MachineKit's own recipes (plus extracted leaf domains): applications may register unclassified ones into the default registry.
-    var builtIn = MachineKitComponents.standard();
+    final builtIn = MachineKitComponents.standard();
     machinekit.control.ControlComponents.register(builtIn);
     machinekit.cover.CoverComponents.register(builtIn);
     machinekit.enclosure.EnclosureComponents.register(builtIn);
@@ -88,16 +88,18 @@ class RecipeContractTests {
     machinekit.structural.StructuralComponents.registerDefault();
     machinekit.tooling.ToolingComponents.registerDefault();
     machinekit.vision.VisionComponents.registerDefault();
-    for (type in builtIn.all()) check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
-      '${type.id}: built-in recipe has no catalogue category (ComponentClassification)');
+    for (type in builtIn.all()) {
+      check(builtIn.category(type.id) != null && builtIn.kind(type.id) != null,
+        '${type.id}: built-in recipe has no catalogue category (ComponentClassification)');
+    }
     // The preview is drawn inside the clearance envelope collision and layout checks use (COMPONENT_GEOMETRY_PLAN G2).
     for (type in builtIn.all()) {
       var component:MachineComponent;
       try component = type.create(fixtureValues(type)) catch (_:Exception) continue;
       if (!component.hasGeometry()) continue;
       if (!hasCad(type, component)) continue;
-      var preview = component.geometry(Preview), envelope = component.geometry(Envelope);
-      var inner = preview.shape.bounds(), outer = envelope.shape.bounds();
+      final preview = component.geometry(Preview), envelope = component.geometry(Envelope);
+      final inner = preview.shape.bounds(), outer = envelope.shape.bounds();
       // A threaded part's envelope is its thread root, so its crests may enter a mating thread; a thread is
       // never deeper than its pitch (metric about 0.61 P, trapezoidal about 0.5 P plus clearance).
       var tolerance = 1e-3;
@@ -113,26 +115,28 @@ class RecipeContractTests {
     for (type in MachineKitComponents.defaultRegistry().all()) {
       // A recipe with a required input and no fixture naming one has no part to check here.
       if (!type.hasDefaultPart() && !hasFixture(type)) continue;
-      for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
-        for (designation in index.designations()) {
-          var selection = type.create(fixtureValues(type).setToken(parameter.name, designation));
-          check(selection.values().token(parameter.name) == designation,
-            '${type.id}: ${parameter.name} lost catalog entry $designation');
-          check(type.create(selection.values()).values().token(parameter.name) == designation,
-            '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild');
+      for (parameter in type.parameters()) {
+        if (parameter.type is CatalogDesignation(index)) {
+          for (designation in index.designations()) {
+            final selection = type.create(fixtureValues(type).setToken(parameter.name, designation));
+            check(selection.values().token(parameter.name) == designation,
+              '${type.id}: ${parameter.name} lost catalog entry $designation');
+            check(type.create(selection.values()).values().token(parameter.name) == designation,
+              '${type.id}: ${parameter.name} changed catalog entry $designation on rebuild');
+          }
         }
       }
-      var seenValues:Map<String, Bool> = [];
-      var partNumbers:Map<String, String> = [];
+      final seenValues:Map<String, Bool> = [];
+      final partNumbers:Map<String, String> = [];
       for (values in cases(type)) {
         var component:MachineComponent;
         try component =
           type.create(values) catch (error:Exception) throw '${type.id} cannot build ${type.key(values)}: $error';
-        var key = type.key(component.values());
+        final key = type.key(component.values());
         if (seenValues.exists(key)) continue;
         seenValues.set(key, true);
 
-        var rebuilt = type.create(component.values());
+        final rebuilt = type.create(component.values());
         check(type.key(rebuilt.values()) == key, '${type.id}: values changed after rebuild');
         check(rebuilt.designation == component.designation,
           '${type.id}: designation changed after rebuild (${component.designation} -> ${rebuilt.designation})');
@@ -142,8 +146,8 @@ class RecipeContractTests {
         check(Same.ports(component.ports(), rebuilt.ports()), '${type.id}: ports changed after rebuild');
         check(Same.strings(facetWords(component), facetWords(rebuilt)), '${type.id}: facets changed after rebuild');
 
-        var partNumber = component.bom.partNumber;
-        var prior = partNumbers.get(partNumber);
+        final partNumber = component.bom.partNumber;
+        final prior = partNumbers.get(partNumber);
         if (prior != null && prior != key) throw '${type.id}: part number "$partNumber" aliases different values';
         partNumbers.set(partNumber, key);
 
@@ -153,23 +157,29 @@ class RecipeContractTests {
         if (component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier)
           checkValid(component.geometry(Preview), '${type.id} $key Preview');
         else checkSolid(component.geometry(Preview), '${type.id} $key Preview');
-        for (tool in component.toolSpecs()) checkValid(component.tool(tool.name, tool.defaults()),
-          '${type.id} $key tool "${tool.name}"');
+        for (tool in component.toolSpecs()) {
+          checkValid(component.tool(tool.name, tool.defaults()),
+            '${type.id} $key tool "${tool.name}"');
+        }
       }
 
-      var baseline = type.create(fixtureValues(type));
+      final baseline = type.create(fixtureValues(type));
       var materialOptions:ReadonlyArray<String> = type.materialEditable ? MaterialLibrary.specs() : [];
-      for (parameter in type.parameters()) if (parameter.name == "material") materialOptions = switch parameter.type {
-        case Choice(options):
-          options;
-        default:
-          materialOptions;
-      };
+      for (parameter in type.parameters()) {
+        if (parameter.name == "material") {
+          materialOptions = switch parameter.type {
+            case Choice(options):
+              options;
+            default:
+              materialOptions;
+          };
+        }
+      }
       for (material in materialOptions) {
         if (material == baseline.materialSpec()) continue;
-        var variant = type.create(baseline.values().copy().setToken("material", material));
+        final variant = type.create(baseline.values().copy().setToken("material", material));
         check(variant.materialSpec() == material, '${type.id}: material input was ignored');
-        var rebuilt = type.create(variant.values());
+        final rebuilt = type.create(variant.values());
         check(rebuilt.materialSpec() == material && sameBom(variant.bom, rebuilt.bom),
           '${type.id}: material changed after rebuild');
         check(variant.bom.partNumber != baseline.bom.partNumber,
@@ -195,9 +205,9 @@ class RecipeContractTests {
   }
 
   static function checkRebuild(component:MachineComponent):Void {
-    var type:machinekit.component.ComponentType = component.type ?? throw new Exception("Missing type");
+    final type:ComponentType = component.type ?? throw new Exception("Missing type");
     check(type != null, '${component.designation}: recipe is missing');
-    var rebuilt = type.create(component.values());
+    final rebuilt = type.create(component.values());
     check(component.designation == rebuilt.designation, '${component.designation}: custom designation changed');
     check(Same.connectors(component.connectors(), rebuilt.connectors()),
       '${component.designation}: custom connectors changed');
@@ -206,26 +216,29 @@ class RecipeContractTests {
       '${component.designation}: custom facets changed');
   }
 
-  static function facetWords(component:machinekit.component
-    .MachineComponent):Array<String> return [for (facet in component.facets()) facet.describe()];
+  static function facetWords(component:MachineComponent):Array<String> return [for (facet in component.facets())
+    facet.describe()];
 
-  static function hasFixture(type:machinekit.component
-    .ComponentType):Bool return ComponentRecipeFixtures.hasFixture(type);
+  static function hasFixture(type:ComponentType):Bool return ComponentRecipeFixtures.hasFixture(type);
 
-  static function fixtureValues(type:machinekit.component.ComponentType):ComponentValues
+  static function fixtureValues(type:ComponentType):ComponentValues
     return ComponentRecipeFixtures.hasFixture(type) ? ComponentRecipeFixtures.values(type) : type.defaults();
 
-  static function cases(type:machinekit.component.ComponentType):Array<ComponentValues> {
-    var result = [fixtureValues(type)];
-    for (parameter in type.parameters()) switch parameter.type {
-      case CatalogDesignation(index):
-        for (designation in index.designations()) result.push(fixtureValues(type).setToken(parameter.name,
-          designation));
-      case Choice(options) if (parameter.name == "servo"):
-        // Servo selections are complete catalog configurations. Other choices can
-        // depend on companion values, such as a thread's interface name and size.
-        for (option in options) result.push(fixtureValues(type).setToken(parameter.name, option));
-      default:
+  static function cases(type:ComponentType):Array<ComponentValues> {
+    final result = [fixtureValues(type)];
+    for (parameter in type.parameters()) {
+      switch parameter.type {
+        case CatalogDesignation(index):
+          for (designation in index.designations()) {
+            result.push(fixtureValues(type).setToken(parameter.name,
+              designation));
+          }
+        case Choice(options) if (parameter.name == "servo"):
+          // Servo selections are complete catalog configurations. Other choices can
+          // depend on companion values, such as a thread's interface name and size.
+          for (option in options) result.push(fixtureValues(type).setToken(parameter.name, option));
+        default:
+      }
     }
     return result;
   }

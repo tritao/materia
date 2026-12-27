@@ -92,7 +92,9 @@ class ServoBlueprint {
   ];
 
   public static function frame(series:String):Null<ServoFrameCatalogRow> {
-    for (row in FRAMES) if (row.series == series) return row;
+    for (row in FRAMES) {
+      if (row.series == series) return row;
+    }
     return null;
   }
 

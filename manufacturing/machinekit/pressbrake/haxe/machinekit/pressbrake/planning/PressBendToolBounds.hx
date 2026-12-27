@@ -12,10 +12,16 @@ class PressBendToolBounds {
       var stock = projection(zone, placement, axis);
       var low = axis == 0 ? tool.start : Math.POSITIVE_INFINITY;
       var high = axis == 0 ? tool.end : Math.NEGATIVE_INFINITY;
-      if (axis != 0) for (loop in tool.section.loops()) for (segment in loop) for (point in segment.extrema()) {
-        var value = axis == 1 ? point.x : point.y;
-        low = Math.min(low, value);
-        high = Math.max(high, value);
+      if (axis != 0) {
+        for (loop in tool.section.loops()) {
+          for (segment in loop) {
+            for (point in segment.extrema()) {
+              var value = axis == 1 ? point.x : point.y;
+              low = Math.min(low, value);
+              high = Math.max(high, value);
+            }
+          }
+        }
       }
       if (stock[1] <= low + 1e-8 || high <= stock[0] + 1e-8) return true;
     }
@@ -41,10 +47,14 @@ class PressBendToolBounds {
       }
     }
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-    for (fraction in fractions) for (along in [0.0, zone.width]) for (depth in [0.0, zone.thickness]) {
-      var value = placement.plane.toWorld(zone.point(fraction, along, depth)).dot(axis);
-      low = Math.min(low, value);
-      high = Math.max(high, value);
+    for (fraction in fractions) {
+      for (along in [0.0, zone.width]) {
+        for (depth in [0.0, zone.thickness]) {
+          var value = placement.plane.toWorld(zone.point(fraction, along, depth)).dot(axis);
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
+      }
     }
     return [low, high];
   }

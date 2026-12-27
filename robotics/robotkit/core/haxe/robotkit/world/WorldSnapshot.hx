@@ -21,36 +21,38 @@ class WorldSnapshot {
     this.sequence = sequence;
     this.topologyRevision = topologyRevision;
     this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     robotMap = new Map<RobotId, RobotSnapshot>();
-    for (id in source.keys()) {
-      var value = source.get(id);
-      if (value != null) robotMap.set(id,
-        new RobotSnapshot(value.id,
-        value.sourceSequence,
-        value.sourceTimestampNs,
-        value.positions.toArray(),
-        value.velocities.toArray(),
-        value.efforts.toArray(),
-        value.mode,
-        value.faultCode,
-        value.receivedTimestampNs,
-        value.sensors.toArray(),
-        value.sourceClockId,
-        value.receivedClockId,
-        value.safety,
-        value.trajectoryQueueDepth,
-        value.trajectoryActive,
-        value.trajectoryTimeNs,
-        value.trajectoryDurationNs,
-        value.trajectoryTag,
-        value.trajectoryTagTimeNs,
-        value.sessionState,
-        value.activePlanId,
-        value.committedUntilNs,
-        value.queueEndTimeNs,
-        value.setpointPositions.toArray(),
-        value.streamSequences));
+    for (id => entry in source) {
+      var value = entry;
+      if (value != null) {
+        robotMap.set(id,
+          new RobotSnapshot(value.id,
+          value.sourceSequence,
+          value.sourceTimestampNs,
+          value.positions.toArray(),
+          value.velocities.toArray(),
+          value.efforts.toArray(),
+          value.mode,
+          value.faultCode,
+          value.receivedTimestampNs,
+          value.sensors.toArray(),
+          value.sourceClockId,
+          value.receivedClockId,
+          value.safety,
+          value.trajectoryQueueDepth,
+          value.trajectoryActive,
+          value.trajectoryTimeNs,
+          value.trajectoryDurationNs,
+          value.trajectoryTag,
+          value.trajectoryTagTimeNs,
+          value.sessionState,
+          value.activePlanId,
+          value.committedUntilNs,
+          value.queueEndTimeNs,
+          value.setpointPositions.toArray(),
+          value.streamSequences));
+      }
     }
   }
 

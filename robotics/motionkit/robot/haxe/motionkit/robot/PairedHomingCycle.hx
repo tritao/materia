@@ -63,8 +63,9 @@ class PairedHomingCycle implements HomingProcedure {
           throw "Paired homing requires distinct contacts and physical coordinates";
         contacts.set(contact.id, true);
         coordinates.set(contact.joint, true);
-        for (dependency in axis.switches[0].homeAfter)
+        for (dependency in axis.switches[0].homeAfter) {
           if (!completed.exists(dependency)) throw "Paired homing prerequisites must belong to earlier groups";
+        }
       }
       if (group[0].timestep != group[1].timestep || group[0].switches[0].side != group[1].switches[0].side)
         throw "Paired homing requires a common owner timestep and home direction";
@@ -111,7 +112,9 @@ class PairedHomingCycle implements HomingProcedure {
   }
 
   function signal(axis:HomingAxis, o:HomingObservation):HomingSwitchObservation {
-    for (s in o.switches) if (s.id == axis.switches[0].id) return s;
+    for (s in o.switches) {
+      if (s.id == axis.switches[0].id) return s;
+    }
     throw "Paired homing is missing its home signal";
   }
 
@@ -126,8 +129,9 @@ class PairedHomingCycle implements HomingProcedure {
         || (previous != null && Int64.compare(o.timestampNs, previous) <= 0)
         || s.clockId != o.clockId || Int64.compare(s.timestampNs, o.timestampNs) > 0
         || Int64.toFloat(Int64.sub(o.timestampNs, s.timestampNs)) > axis.timestep * 1e9 * (1 + 1e-9)
-        || (sequence != null && Int64.compare(s.sequence, sequence) <= 0))
+        || (sequence != null && Int64.compare(s.sequence, sequence) <= 0)) {
         throw "Paired homing requires fresh compatible position and switch observations";
+      }
       var observedCount = s.closingEdges;
       if (count != null && (observedCount == null || observedCount < count))
         throw "Paired homing edge counter reset";
@@ -141,8 +145,12 @@ class PairedHomingCycle implements HomingProcedure {
   }
 
   function atRest(observations:Array<HomingObservation>):Bool {
-    for (i in 0...2) if (!observations[i].calibrationReady
-      || Math.abs(observations[i].velocity) > groups[index][i].latchSpeed * 0.01) return false;
+    for (i in 0...2) {
+      if (!observations[i].calibrationReady
+        || Math.abs(observations[i].velocity) > groups[index][i].latchSpeed * 0.01) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -152,10 +160,14 @@ class PairedHomingCycle implements HomingProcedure {
     captures = [null, null];
     releases = [null, null];
     capabilities = [for (i in 0...2) signal(groups[index][i], o[i]).capturesEdges];
-    for (i in 0...2) if (!capabilities[i] && groups[index][i].switches[0].repeatability == 0)
-      throw "Zero-repeatability paired homing requires captured edges";
+    for (i in 0...2) {
+      if (!capabilities[i] && groups[index][i].switches[0].repeatability == 0)
+        throw "Zero-repeatability paired homing requires captured edges";
+    }
     var pressed = false;
-    for (i in 0...2) if (signal(groups[index][i], o[i]).active) pressed = true;
+    for (i in 0...2) {
+      if (signal(groups[index][i], o[i]).active) pressed = true;
+    }
     if (pressed) backoff(o) else seek(o, false);
   }
 
@@ -206,9 +218,9 @@ class PairedHomingCycle implements HomingProcedure {
       var axis = groups[index][i], s = signal(axis, o[i]);
       if (captures[i] != null) continue;
       var baselineVal = baselines[i];
-      var baseline = baselineVal == null ? -1 : baselineVal;
+      var baseline = baselineVal ?? -1;
       var countVal = s.closingEdges;
-      var count = countVal == null ? -1 : countVal;
+      var count = countVal ?? -1;
       var fresh = s.capturesEdges && baseline >= 0 && count > baseline;
       if (!s.active && !fresh) continue;
       var edgePos = s.edgePosition;
@@ -230,16 +242,21 @@ class PairedHomingCycle implements HomingProcedure {
         var axis = groups[index][i];
         if (signal(axis, o[i]).capturesEdges != capabilities[i]) throw "Paired homing capture capability changed";
         if (elapsed > axis.maximumTravel / axis.latchSpeed + 10 * axis.seekSpeed / axis.acceleration
-          || Math.abs(o[i].position - origins[i]) > axis.maximumTravel)
+          || Math.abs(o[i].position - origins[i]) > axis.maximumTravel) {
           throw "Paired homing exceeded its bounded search";
+        }
         if (!o[i].calibrationReady || Math.abs(o[i].velocity) > axis.latchSpeed * 0.01
-          || Math.abs(o[i].setpointPosition - origins[i]) > axis.positionTolerance) moved = true;
+          || Math.abs(o[i].setpointPosition - origins[i]) > axis.positionTolerance) {
+          moved = true;
+        }
       }
       var rest = atRest(o);
       switch phase {
         case Seek:
           var pressed = false;
-          for (i in 0...2) if (signal(groups[index][i], o[i]).active) pressed = true;
+          for (i in 0...2) {
+            if (signal(groups[index][i], o[i]).active) pressed = true;
+          }
           if (pressed) {
             enter(StopAfterSeek, o);
             stop();
@@ -254,11 +271,15 @@ class PairedHomingCycle implements HomingProcedure {
             else if (releases[i] == null) releases[i] = o[i].position;
             var release = releases[i];
             if (release == null || axis.switches[0].side * (release - o[i].position)
-              < axis.releaseDistance - axis.positionTolerance) clear = false;
+              < axis.releaseDistance - axis.positionTolerance) {
+              clear = false;
+            }
           }
           if (moved && rest) {
-            for (i in 0...2) if (Math.abs(o[i].setpointPosition - targets[i]) > groups[index][i].positionTolerance)
-              throw "Paired backoff stopped before its held target";
+            for (i in 0...2) {
+              if (Math.abs(o[i].setpointPosition - targets[i]) > groups[index][i].positionTolerance)
+                throw "Paired backoff stopped before its held target";
+            }
             if (clear) seek(o, true) else backoff(o);
           }
         case Approach:
@@ -297,8 +318,10 @@ class PairedHomingCycle implements HomingProcedure {
           }
         case Return:
           if (rest && (moved || elapsed > groups[index][0].timestep * 3)) {
-            for (i in 0...2) if (Math.abs(o[i].setpointPosition - targets[i]) > groups[index][i].positionTolerance)
-              throw "Paired home return stopped before its held target";
+            for (i in 0...2) {
+              if (Math.abs(o[i].setpointPosition - targets[i]) > groups[index][i].positionTolerance)
+                throw "Paired home return stopped before its held target";
+            }
             index++;
             if (index == groups.length) phase = Complete else beginGroup();
           }

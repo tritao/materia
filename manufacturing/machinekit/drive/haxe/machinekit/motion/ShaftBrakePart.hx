@@ -28,10 +28,14 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public function new(bore:Float, role:String, sector:Int = 0) {
-    if (!(bore > 0) || !Math.isFinite(bore) || ["hub",
-      "disc", "front", "shell", "back"].indexOf(role) < 0 || sector < 0 || sector >= sectorCount(bore,
+    if (!(bore > 0) || !Math.isFinite(bore) || (switch role {
+      case "hub" | "disc" | "front" | "shell" | "back": false;
+      default: true;
+    }) || sector < 0 || sector >= sectorCount(bore,
       role) || ((role == "hub"
-      || role == "disc") && sector != 0)) throw "Shaft brake needs a positive bore and a valid part role/sector";
+      || role == "disc") && sector != 0)) {
+      throw "Shaft brake needs a positive bore and a valid part role/sector";
+    }
     super('SHAFT-BRAKE-4NM-$bore-$role-$sector', role == "hub" ? "Assumed spring-applied shaft brake"
       : "Assumed spring-applied shaft brake " + role, "steel");
     this.bore = bore;

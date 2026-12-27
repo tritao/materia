@@ -16,12 +16,12 @@ import std.collections.ReadonlyArray;
 /**
   An edit that stopped because it made a reference ambiguous (a face it split, an element it repeated), kept so the
   user can say which element the reference means and apply the edit with that choice (plans/TOPOLOGICAL_NAMING.md, TN7).
-*/
+ */
 class PendingReferenceChoice {
   public final id:String;
   public final label:String;
-  public final redo:CadDocumentSession->Void;
-  public final undo:CadDocumentSession->Void;
+  public final redo:(CadDocumentSession) -> Void;
+  public final undo:(CadDocumentSession) -> Void;
   public final featureId:Int;
   public final referenceIndex:Int;
   public final before:TopologyFingerprint;
@@ -30,8 +30,8 @@ class PendingReferenceChoice {
 
   public function new(id:String,
       label:String,
-      redo:CadDocumentSession->Void,
-      undo:CadDocumentSession->Void,
+      redo:(CadDocumentSession) -> Void,
+      undo:(CadDocumentSession) -> Void,
       featureId:Int,
       referenceIndex:Int,
       before:TopologyFingerprint,
@@ -61,26 +61,34 @@ class SceneReferenceRepair {
       var candidates = [for (candidate in reference.candidates()) candidateText(scene, scene.selectedId, candidate)];
       var message:Null<String> = null;
       var broken = true;
-      if (reference.state == ReferenceState.Ambiguous) message = candidates.length
-        > 0 ? '$what now matches ${candidates.length} elements (it was split or repeated). Choose the one it means.'
-        : '$what is ambiguous. Select a replacement.';
+      if (reference.state == ReferenceState.Ambiguous) {
+        message = candidates.length
+          > 0 ? '$what now matches ${candidates.length} elements (it was split or repeated). Choose the one it means.'
+          : '$what is ambiguous. Select a replacement.';
+      }
       else if (reference.state
-        == ReferenceState.Unresolved) message = '$what is no longer in the model. Select a replacement.';
+        == ReferenceState.Unresolved) {
+        message = '$what is no longer in the model. Select a replacement.';
+      }
       else if (reference.state
-        == ReferenceState.Deleted) message = '$what was made by a feature that is gone. Select a replacement.';
+        == ReferenceState.Deleted) {
+        message = '$what was made by a feature that is gone. Select a replacement.';
+      }
       else if (reference.isResolved()
         && reference.resolvedBy() == cadkit.parametric.TopologyResolution.ResolutionMethod.Geometry) {
         message = '$what was found again by its shape only. Check it is still the one you meant.';
         broken = false;
       }
-      if (message != null) issues.push({
-        index: index,
-        message: message,
-        candidates: candidates,
-        broken: broken,
-        kind: reference.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
-        pickable: broken && pickedReplacement(scene, index) != null
-      });
+      if (message != null) {
+        issues.push({
+          index: index,
+          message: message,
+          candidates: candidates,
+          broken: broken,
+          kind: reference.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
+          pickable: broken && pickedReplacement(scene, index) != null
+        });
+      }
     }
     return issues;
   }
@@ -96,7 +104,9 @@ class SceneReferenceRepair {
   public static function repairSelectedReference(scene:EditorScene, referenceIndex:Int, candidateIndex:Int):Bool {
     var feature = scene.selectedCadFeature(scene.selectedId);
     if (feature == null || scene.activeSketchEdit != null
-      || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) return false;
+      || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) {
+      return false;
+    }
     var candidates = feature.topologyReferenceAt(referenceIndex).candidates();
     if (candidateIndex < 0 || candidateIndex >= candidates.length) return false;
     return applyReferenceRepair(scene, referenceIndex, candidates[candidateIndex]);
@@ -111,7 +121,7 @@ class SceneReferenceRepair {
     The picked face or edge as a replacement for reference `referenceIndex`, named as its producer names it: the pick
     is on the part's output, the reference may point into an earlier feature. Null when the pick is the wrong kind or
     is not on the producer.
-  */
+   */
   static function pickedReplacement(scene:EditorScene, referenceIndex:Int):Null<TopologyFingerprint> {
     var feature = scene.activeSketchEdit != null ? null : scene.selectedCadFeature(scene.selectedId);
     if (feature == null || referenceIndex < 0 || referenceIndex >= feature.topologyReferenceCount()) return null;
@@ -120,7 +130,7 @@ class SceneReferenceRepair {
     if (reference.kind == CadKit.ShapeKind.Face) picked = scene.selectedCadFaceFingerprint;
     else if (reference.kind == CadKit.ShapeKind.Edge && scene.selectedCadEdgeIndex >= 0) {
       var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-      var shape = output == null ? null : output.currentShape();
+      var shape = output?.currentShape();
       if (shape != null && scene.selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = shape.subshape(CadKit.ShapeKind.Edge, scene.selectedCadEdgeIndex);
         picked = TopologyFingerprint.capture(edge);
@@ -149,7 +159,9 @@ class SceneReferenceRepair {
     function referenceIn(owner:CadDocumentSession):TopologyReference {
       var current = owner.document.featureById(featureId);
       if (current == null
-        || referenceIndex >= current.topologyReferenceCount()) throw "the repaired feature is no longer available";
+        || referenceIndex >= current.topologyReferenceCount()) {
+        throw "the repaired feature is no longer available";
+      }
       return current.topologyReferenceAt(referenceIndex);
     }
     return scene.applyCadEdit(id, "Repair reference", owner -> {
@@ -189,16 +201,20 @@ class SceneReferenceRepair {
     var item = scene.object(scene.selectedId);
     if (item == null || !EditorScene.isCadKind(item.kind)) return null;
     var output = scene.requireCadSession(scene.selectedId).document.outputFeatureOrNull();
-    var shape = output == null ? null : output.currentShape();
+    var shape = output?.currentShape();
     if (shape == null) return null;
     if (scene.selectedCadEdgeIndex >= 0
-      && scene.selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) return elementLabel(scene,
-      scene.selectedId,
-      shape.elementName(CadKit.ShapeKind.Edge, scene.selectedCadEdgeIndex));
+      && scene.selectedCadEdgeIndex < shape.subshapeCount(CadKit.ShapeKind.Edge)) {
+      return elementLabel(scene,
+        scene.selectedId,
+        shape.elementName(CadKit.ShapeKind.Edge, scene.selectedCadEdgeIndex));
+    }
     if (scene.selectedCadFaceIndex >= 0
-      && scene.selectedCadFaceIndex < shape.subshapeCount(CadKit.ShapeKind.Face)) return elementLabel(scene,
-      scene.selectedId,
-      shape.elementName(CadKit.ShapeKind.Face, scene.selectedCadFaceIndex));
+      && scene.selectedCadFaceIndex < shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      return elementLabel(scene,
+        scene.selectedId,
+        shape.elementName(CadKit.ShapeKind.Face, scene.selectedCadFaceIndex));
+    }
     return null;
   }
 
@@ -222,12 +238,16 @@ class SceneReferenceRepair {
   public static function canRepairSelectedSketchSupportFace(scene:EditorScene):Bool {
     var face = scene.selectedCadFace;
     if (scene.activeSketchEdit != null
-      || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) return false;
+      || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) {
+      return false;
+    }
     var sketch = scene.selectedCadFeature(scene.selectedId) as? ConstrainedSketchFeature;
     if (sketch == null) return false;
     var reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null || (reference.state != ReferenceState.Deleted
-      && reference.state != ReferenceState.Ambiguous && reference.state != ReferenceState.Unresolved)) return false;
+      && reference.state != ReferenceState.Ambiguous && reference.state != ReferenceState.Unresolved)) {
+      return false;
+    }
     var fingerprint = scene.selectedCadFaceFingerprint;
     if (fingerprint == null) return false;
     var replacement:Null<Shape> = null;
@@ -238,7 +258,7 @@ class SceneReferenceRepair {
     } catch (_:Exception) {
       // The picked face does not resolve, so it cannot replace the support.
     }
-    if (replacement != null) replacement.close();
+    replacement?.close();
     return resolved;
   }
 
@@ -272,38 +292,44 @@ class SceneReferenceRepair {
   }
 
   public static function offeringChoice(scene:EditorScene, id:String,
-      label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):CadDocumentSession->Void {
-        return (owner:CadDocumentSession) -> {
-          var brokenBefore = owner.document.brokenReferences();
-          try {
-            redo(owner);
-          } catch (error:Exception) {
-            for (reference in owner.document.brokenReferences()) {
-              if (reference.state != ReferenceState.Ambiguous
-                || reference.candidates().length == 0 || brokenBefore.indexOf(reference) >= 0) continue;
-              var feature = reference.feature;
-              var index = -1;
-              for (candidate in 0...feature.topologyReferenceCount()) if (feature.topologyReferenceAt(candidate)
-                == reference) index = candidate;
-              var what = referenceLabel(feature, reference, index);
-              var lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
-              what.slice(what.startIndex(), next).toLowerCase() + what.slice(next);
-              };
-              scene.pendingChoice = new PendingReferenceChoice(id,
-                label,
-                redo,
-                undo,
-                feature.id.toInt(),
-                index,
-                reference.fingerprintData(),
-                reference.candidates(),
-                '$label makes $lowerWhat match ${reference.candidates().length} elements. Choose the one it means.');
-              break;
-            }
-            throw error;
+      label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):(CadDocumentSession) -> Void {
+    return (owner:CadDocumentSession) -> {
+      var brokenBefore = owner.document.brokenReferences();
+      try {
+        redo(owner);
+      } catch (error:Exception) {
+        for (reference in owner.document.brokenReferences()) {
+          if (reference.state != ReferenceState.Ambiguous
+            || reference.candidates().length == 0 || brokenBefore.contains(reference)) {
+            continue;
           }
-        };
+          var feature = reference.feature;
+          var index = -1;
+          for (candidate in 0...feature.topologyReferenceCount()) {
+            if (feature.topologyReferenceAt(candidate)
+              == reference) {
+              index = candidate;
+            }
+          }
+          var what = referenceLabel(feature, reference, index);
+          var lowerWhat = what == "" ? "" : {final next = what.indexAfter(what.startIndex());
+          what.slice(what.startIndex(), next).toLowerCase() + what.slice(next);
+          };
+          scene.pendingChoice = new PendingReferenceChoice(id,
+            label,
+            redo,
+            undo,
+            feature.id.toInt(),
+            index,
+            reference.fingerprintData(),
+            reference.candidates(),
+            '$label makes $lowerWhat match ${reference.candidates().length} elements. Choose the one it means.');
+          break;
+        }
+        throw error;
       }
+    };
+  }
 
   public static function pendingReferenceChoice(scene:EditorScene):Null<{message:String, candidates:Array<String>}> {
     var choice = scene.pendingChoice;
@@ -323,8 +349,9 @@ class SceneReferenceRepair {
     function referenceIn(owner:CadDocumentSession):TopologyReference {
       var feature = owner.document.featureById(activeChoice.featureId);
       if (feature == null || activeChoice.referenceIndex < 0
-        || activeChoice.referenceIndex >= feature.topologyReferenceCount())
+        || activeChoice.referenceIndex >= feature.topologyReferenceCount()) {
         throw "the edited feature is no longer available";
+      }
       return feature.topologyReferenceAt(activeChoice.referenceIndex);
     }
     // Clear what the failed attempt left behind, then apply the edit, retargeting the reference where it is ambiguous.

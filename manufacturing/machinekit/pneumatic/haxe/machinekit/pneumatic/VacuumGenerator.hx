@@ -34,7 +34,7 @@ typedef VacuumGeneratorRow = {
  * rating of 85 % becomes 85 kPa against a conservative 100 kPa ambient) or a custom generator.
  */
 class VacuumGenerator extends MachineComponent {
-  public static inline var CUSTOM = "custom";
+  public static inline final CUSTOM = "custom";
   static final table = new machinekit.cache.Once<Catalog<VacuumGeneratorRow>>();
 
   public static function catalog():Catalog<VacuumGeneratorRow> {
@@ -88,16 +88,19 @@ class VacuumGenerator extends MachineComponent {
       ?vacuumInterface:PortInterface,
       ?row:VacuumGeneratorRow) {
     if (ratedVacuumKpa != null && (!Math.isFinite(ratedVacuumKpa) || ratedVacuumKpa <= 0
-      || ratedVacuumKpa > 101.325)) throw "Vacuum generator rating must be between 0 and 101.325 kPa";
+      || ratedVacuumKpa > 101.325)) {
+      throw "Vacuum generator rating must be between 0 and 101.325 kPa";
+    }
     var ratingId = ratedVacuumKpa == null ? "" : '-V${Dimension.format(ratedVacuumKpa)}';
-    super(row == null ? 'VACUUM-GENERATOR$ratingId' : row.designation,
+    super(row?.designation ?? 'VACUUM-GENERATOR$ratingId',
       row == null ? "Generic pneumatic vacuum generator" : '${row.maker} ${row.label} ejector',
       "aluminium 6061",
       row == null);
-    if (isExactly(VacuumGenerator))
+    if (isExactly(VacuumGenerator)) {
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
+    }
     this.row = row;
     this.ratedVacuumKpa = ratedVacuumKpa;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -105,14 +108,14 @@ class VacuumGenerator extends MachineComponent {
       name: "air",
       kind: Pneumatic,
       role: Consumer,
-      iface: airInterface == null ? PushIn(6) : airInterface,
+      iface: airInterface ?? PushIn(6),
       required: true
     });
     addPort({
       name: "vacuum",
       kind: Vacuum,
       role: Supply,
-      iface: vacuumInterface == null ? PushIn(6) : vacuumInterface,
+      iface: vacuumInterface ?? PushIn(6),
       required: false
     });
     addConversion("air", "vacuum");
@@ -158,8 +161,10 @@ class VacuumGenerator extends MachineComponent {
       terms = terms.concat(machinekit.component.Procurement.ProcurementCodec.port("vacuum",
         ComponentRecipeSupport.interfaceFrom(v, "vacuumInterface")));
       var rating = v.optionalNumber("ratedVacuumKpa");
-      if (rating != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedVacuum", "kPa",
-        rating));
+      if (rating != null) {
+        terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("ratedVacuum", "kPa",
+          rating));
+      }
       return terms;
     }));
   }
@@ -172,7 +177,7 @@ class VacuumGenerator extends MachineComponent {
       ratedVacuumKpa
       == null ? machinekit.component.ComponentValue.Unset
       : machinekit.component.ComponentValue.Number(ratedVacuumKpa)).setToken("model",
-      row == null ? CUSTOM : row.designation);
+      row?.designation ?? CUSTOM);
     ComponentRecipeSupport.interfaceValues(values, "airInterface", port("air").iface);
     ComponentRecipeSupport.interfaceValues(values, "vacuumInterface", port("vacuum").iface);
     return values.setToken("material", materialSpec());

@@ -23,7 +23,7 @@ class CutMoveTests {
   /**
     A framed move turned about Z cuts what the same move written turned cuts; a plunge turned onto +X drills the
     stock's side; an indexed program's moves take the frame of each index.
-  **/
+   **/
   static function framed():Void {
     var lattice = new stockkit.StockLattice(-0.0101, -0.0102, -0.0103, 0.0002, 100, 100, 100);
     var mill = new Tool(1, 0.05, 0.006);
@@ -39,10 +39,12 @@ class CutMoveTests {
       .removedVolume();
     Assert.check(a > 0, "the turned slot cuts");
     Assert.near(a, b, "a move turned about Z cuts what it cuts written turned", 1e-15);
-    for (i in [20, 50, 77]) for (j in [30, 51, 64]) {
-      var x = turned.ray(i, j), y = written.ray(i, j);
-      Assert.check(x.length == y.length, "turned and written rays have the same intervals");
-      for (k in 0...x.length) Assert.near(x[k].lo, y[k].lo, "turned and written rays agree", 1e-12);
+    for (i in [20, 50, 77]) {
+      for (j in [30, 51, 64]) {
+        var x = turned.ray(i, j), y = written.ray(i, j);
+        Assert.check(x.length == y.length, "turned and written rays have the same intervals");
+        for (k in 0...x.length) Assert.near(x[k].lo, y[k].lo, "turned and written rays agree", 1e-12);
+      }
     }
     turned.dispose();
     written.dispose();
@@ -92,7 +94,7 @@ class CutMoveTests {
   /**
     A bead of filament is a stadium swept along the nozzle's path, laid on stock that starts empty: its volume, the
     union of overlapping beads, a second layer standing on the first, and the move that made each surface.
-  **/
+   **/
   static function additive():Void {
     var lattice = new stockkit.StockLattice(-0.001043, -0.001037, -0.000553, 0.0001, 140, 80, 40);
     var stock = stockkit.Stock.empty(lattice);
@@ -213,7 +215,7 @@ class CutMoveTests {
     try new Tool(6, 0.0, 0.0).profile() catch (_:Exception) rejected = true;
     Assert.check(rejected, "a tool with no size has nothing to simulate");
 
-    var library = new toolpathkit.tool.ToolLibrary();
+    var library = new ToolLibrary();
     library.set(tool);
     Assert.check(library.tool(4).cutter == ball, "tool library keeps the shape");
   }
@@ -234,12 +236,14 @@ class CutMoveTests {
     Assert.check(program.tools.tool(3) == large, "CAM programs keep the tools they use");
     // CAM retracts before each tool change; the first retract has no tool loaded.
     var motions = 0, loaded = false;
-    for (op in program.ops) switch op {
-      case ToolChange(_, _):
-        loaded = true;
-      case Move(_, _, _, _, _):
-        if (loaded) motions++;
-      case _:
+    for (op in program.ops) {
+      switch op {
+        case ToolChange(_, _):
+          loaded = true;
+        case Move(_, _, _, _, _):
+          if (loaded) motions++;
+        case _:
+      }
     }
     var moves = CutMoves.fromProgram(program);
     Assert.check(moves.length == motions, "every CAM motion with a tool loaded becomes a cut move");

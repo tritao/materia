@@ -2,7 +2,6 @@ package robotkit.runtime;
 
 import spatialkit.Vec3;
 
-
 /** One contact involving a robot link in one captured simulation tick.
  * otherRobot and otherLink are meaningful for RobotLink contacts. */
 typedef RobotContact = {

@@ -53,8 +53,8 @@ class KinematicModelBuilder {
       ?axis:Vec3,
       ?lower:Float,
       ?upper:Float,
-      ?defaultValue:Float = 0.0,
-      ?continuous:Bool = false):Int {
+      defaultValue:Float = 0.0,
+      continuous:Bool = false):Int {
     requireId(id, "Kinematic joint");
     if (jointIndexById.exists(id)) throw 'Kinematic joint "$id" is declared more than once';
     requireBody(parent);
@@ -74,8 +74,8 @@ class KinematicModelBuilder {
         az /= norm;
       }
     }
-    var lo = lower == null ? Math.NEGATIVE_INFINITY : lower;
-    var hi = upper == null ? Math.POSITIVE_INFINITY : upper;
+    var lo = lower ?? Math.NEGATIVE_INFINITY;
+    var hi = upper ?? Math.POSITIVE_INFINITY;
     if (Math.isNaN(lo) || Math.isNaN(hi) || lo > hi) throw 'Kinematic joint "$id" has invalid limits';
     if (!Math.isFinite(defaultValue)) throw 'Kinematic joint "$id" default value must be finite';
     jointIndexById.set(id, joints.length);
@@ -105,7 +105,7 @@ class KinematicModelBuilder {
       ?lower:Angle,
       ?upper:Angle,
       ?defaultValue:Angle,
-      ?continuous:Bool = false):Int {
+      continuous:Bool = false):Int {
     return addJoint(id,
       JointKind.Revolute,
       parent,
@@ -113,9 +113,9 @@ class KinematicModelBuilder {
       parentTJoint,
       jointTChild,
       axis,
-      lower != null ? lower.toRad() : null,
-      upper != null ? upper.toRad() : null,
-      defaultValue != null ? defaultValue.toRad() : 0.0,
+      lower?.toRad(),
+      upper?.toRad(),
+      defaultValue?.toRad() ?? 0.0,
       continuous);
   }
 
@@ -136,9 +136,9 @@ class KinematicModelBuilder {
       parentTJoint,
       jointTChild,
       axis,
-      lower != null ? lower.toM() : null,
-      upper != null ? upper.toM() : null,
-      defaultValue != null ? defaultValue.toM() : 0.0,
+      lower?.toM(),
+      upper?.toM(),
+      defaultValue?.toM() ?? 0.0,
       false);
   }
 
@@ -173,7 +173,7 @@ class KinematicModelBuilder {
   /** Index of a frame added so far; -1 when absent. */
   public function frameIndex(id:String):Int {
     var index = frameIndexById.get(id);
-    return index == null ? -1 : index;
+    return index ?? -1;
   }
 
   /**
@@ -193,7 +193,9 @@ class KinematicModelBuilder {
     requireId(id, "Kinematic closure");
     if (closureIndexById.exists(id)) throw 'Kinematic closure "$id" is declared more than once';
     if (frameA < 0 || frameA >= frames.length
-      || frameB < 0 || frameB >= frames.length) throw 'Kinematic closure "$id" references an unknown frame';
+      || frameB < 0 || frameB >= frames.length) {
+      throw 'Kinematic closure "$id" references an unknown frame';
+    }
     var ax = 0.0, ay = 0.0, az = 1.0;
     if (axis != null) {
       var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
@@ -202,10 +204,14 @@ class KinematicModelBuilder {
       ay = axis.y / norm;
       az = axis.z / norm;
     } else if (kind != ClosureKind.Fixed
-      && kind != ClosureKind.Spherical && kind != ClosureKind.Distance) throw 'Kinematic closure "$id" needs an axis';
+      && kind != ClosureKind.Spherical && kind != ClosureKind.Distance) {
+      throw 'Kinematic closure "$id" needs an axis';
+    }
     if (!Math.isFinite(value)) throw 'Kinematic closure "$id" value must be finite';
     if (tolerance != null && (!Math.isFinite(tolerance)
-      || tolerance <= 0.0)) throw 'Kinematic closure "$id" tolerance must be finite and positive';
+      || tolerance <= 0.0)) {
+      throw 'Kinematic closure "$id" tolerance must be finite and positive';
+    }
     closureIndexById.set(id, closures.length);
     closures.push(new ClosureSpec(id, kind, frameA, frameB, ax, ay, az, tolerance, value));
     return closures.length - 1;
@@ -222,7 +228,7 @@ class KinematicModelBuilder {
       frameA,
       frameB,
       null,
-      tolerance != null ? tolerance.toM() : null,
+      tolerance?.toM(),
       distance.toM());
   }
 
@@ -238,7 +244,7 @@ class KinematicModelBuilder {
       frameA,
       frameB,
       axis,
-      tolerance != null ? tolerance.toM() : null,
+      tolerance?.toM(),
       angle.toRad());
   }
 
@@ -250,29 +256,34 @@ class KinematicModelBuilder {
     var parentJoint = [for (_ in 0...bodyCount) -1];
     for (index in 0...jointCount) {
       var joint = joints[index];
-      if (parentJoint[joint.child] >= 0) throw 'Kinematic body "${bodyIds[joint.child]}" has two parent joints '
-        + '("${joints[parentJoint[joint.child]].id}" and "${joint.id}"); make one of them a closure';
+      if (parentJoint[joint.child] >= 0) {
+        throw 'Kinematic body "${bodyIds[joint.child]}" has two parent joints '
+          + '("${joints[parentJoint[joint.child]].id}" and "${joint.id}"); make one of them a closure';
+      }
       parentJoint[joint.child] = index;
     }
     var jointOrder:Array<Int> = [];
     var bodyOrder:Array<Int> = [];
-    var children:Array<Array<Int>> = [for (_ in 0...bodyCount)[]];
+    var children:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
     for (index in 0...jointCount) children[joints[index].parent].push(index);
-    for (body in 0...bodyCount) if (parentJoint[body] < 0) {
-      var stack = [body];
-      while (stack.length > 0) {
-        var current = stack.shift();
-        if (current == null) continue;
-        bodyOrder.push(current);
-        for (joint in children[current]) {
-          jointOrder.push(joint);
-          stack.push(joints[joint].child);
+    for (body in 0...bodyCount) {
+      if (parentJoint[body] < 0) {
+        var stack = [body];
+        while (stack.length > 0) {
+          var current = stack.shift();
+          if (current == null) continue;
+          bodyOrder.push(current);
+          for (joint in children[current]) {
+            jointOrder.push(joint);
+            stack.push(joints[joint].child);
+          }
         }
       }
     }
     if (bodyOrder.length != bodyCount) {
-      for (body in 0...bodyCount) if (bodyOrder.indexOf(body)
-        < 0) throw 'Kinematic tree contains a cycle through body "${bodyIds[body]}"';
+      for (body in 0...bodyCount) {
+        if (!bodyOrder.contains(body)) throw 'Kinematic tree contains a cycle through body "${bodyIds[body]}"';
+      }
     }
 
     // Couplings: a coupled joint is the sum of its couplings' terms. Resolve each to the DOFs that
@@ -282,7 +293,9 @@ class KinematicModelBuilder {
       var target = jointIndexById.get(coupling.target);
       var source = jointIndexById.get(coupling.source);
       if (target == null || source
-        == null) throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" references an unknown joint';
+        == null) {
+        throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" references an unknown joint';
+      }
       if (target == source) throw 'Kinematic joint "${coupling.target}" cannot drive itself';
       if (joints[target].kind == JointKind.Fixed || joints[source].kind == JointKind.Fixed)
         throw 'Kinematic coupling "${coupling.target}" <- "${coupling.source}" needs two movable joints';
@@ -291,8 +304,12 @@ class KinematicModelBuilder {
         terms = [];
         couplingsOf.set(target, terms);
       }
-      for (term in terms) if (term.source
-        == coupling.source) throw 'Kinematic joint "${coupling.target}" is coupled to "${coupling.source}" twice';
+      for (term in terms) {
+        if (term.source
+          == coupling.source) {
+          throw 'Kinematic joint "${coupling.target}" is coupled to "${coupling.source}" twice';
+        }
+      }
       terms.push(coupling);
     }
 
@@ -311,67 +328,73 @@ class KinematicModelBuilder {
     // Values are computed in `valueOrder`: every source before its targets.
     var valueOrder:Array<Int> = [];
     var resolved = [for (_ in 0...jointCount) false];
-    for (index in 0...jointCount) if (jointDof[index] >= 0 || joints[index].kind == JointKind.Fixed) {
-      resolved[index] = true;
-      valueOrder.push(index);
+    for (index in 0...jointCount) {
+      if (jointDof[index] >= 0 || joints[index].kind == JointKind.Fixed) {
+        resolved[index] = true;
+        valueOrder.push(index);
+      }
     }
     // Each joint as an affine map of the DOF values: its terms (a DOF and its scale) and constant.
     var termDofs:Array<Array<Int>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [jointDof[index]] : []];
     var termScales:Array<Array<Float>> = [for (index in 0...jointCount) jointDof[index] >= 0 ? [1.0] : []];
     var constants = [for (_ in 0...jointCount) 0.0];
     var visiting = [for (_ in 0...jointCount) false];
-    for (index in 0...jointCount) if (!resolved[index]) {
-      // Depth first: a joint resolves after every source it sums.
-      var stack = [index], next = [0];
-      visiting[index] = true;
-      while (stack.length > 0) {
-        var current = stack[stack.length - 1];
-        var terms = couplingsOf.get(current);
-        if (terms == null) throw 'Kinematic joint "${joints[current].id}" has no coupling';
-        var cursor = next[next.length - 1];
-        if (cursor < terms.length) {
-          next[next.length - 1] = cursor + 1;
-          var source = sourceIndex(terms[cursor]);
-          if (resolved[source]) continue;
-          if (visiting[source]) throw 'Kinematic couplings form a cycle through joint "${joints[source].id}"';
-          visiting[source] = true;
-          stack.push(source);
-          next.push(0);
-          continue;
-        }
-        var dofs:Array<Int> = [], scales:Array<Float> = [], constant = 0.0;
-        for (term in terms) {
-          var source = sourceIndex(term);
-          for (k in 0...termDofs[source].length) {
-            var at = dofs.indexOf(termDofs[source][k]);
-            if (at < 0) {
-              dofs.push(termDofs[source][k]);
-              scales.push(termScales[source][k] * term.ratio);
-            } else scales[at] += termScales[source][k] * term.ratio;
+    for (index in 0...jointCount) {
+      if (!resolved[index]) {
+        // Depth first: a joint resolves after every source it sums.
+        var stack = [index], next = [0];
+        visiting[index] = true;
+        while (stack.length > 0) {
+          var current = stack[stack.length - 1];
+          var terms = couplingsOf.get(current);
+          if (terms == null) throw 'Kinematic joint "${joints[current].id}" has no coupling';
+          var cursor = next[next.length - 1];
+          if (cursor < terms.length) {
+            next[next.length - 1] = cursor + 1;
+            var source = sourceIndex(terms[cursor]);
+            if (resolved[source]) continue;
+            if (visiting[source]) throw 'Kinematic couplings form a cycle through joint "${joints[source].id}"';
+            visiting[source] = true;
+            stack.push(source);
+            next.push(0);
+            continue;
           }
-          constant += constants[source] * term.ratio + term.offset;
+          var dofs:Array<Int> = [], scales:Array<Float> = [], constant = 0.0;
+          for (term in terms) {
+            var source = sourceIndex(term);
+            for (k in 0...termDofs[source].length) {
+              var at = dofs.indexOf(termDofs[source][k]);
+              if (at < 0) {
+                dofs.push(termDofs[source][k]);
+                scales.push(termScales[source][k] * term.ratio);
+              } else {
+                scales[at] += termScales[source][k] * term.ratio;
+              }
+            }
+            constant += constants[source] * term.ratio + term.offset;
+          }
+          termDofs[current] = dofs;
+          termScales[current] = scales;
+          constants[current] = constant;
+          // One term from a single-DOF joint keeps the chained form (source, ratio, offset).
+          if (terms.length == 1 && termDofs[sourceIndex(terms[0])].length == 1
+            && jointSource[sourceIndex(terms[0])] != KinematicModel.COMBINED) {
+            jointSource[current] = sourceIndex(terms[0]);
+            jointRatio[current] = terms[0].ratio;
+            jointOffset[current] = terms[0].offset;
+            jointDof[current] = dofs[0];
+            jointScale[current] = scales[0];
+          } else {
+            jointSource[current] = KinematicModel.COMBINED;
+            jointDof[current] = dofs.length > 0 ? dofs[0] : -1;
+            jointScale[current] = dofs.length > 0 ? scales[0] : 0.0;
+          }
+          resolved[current] = true;
+          visiting[current] = false;
+          valueOrder.push(current);
+          stack.pop();
+          next.pop();
         }
-        termDofs[current] = dofs;
-        termScales[current] = scales;
-        constants[current] = constant;
-        // One term from a single-DOF joint keeps the chained form (source, ratio, offset).
-        if (terms.length == 1 && termDofs[sourceIndex(terms[0])].length == 1
-          && jointSource[sourceIndex(terms[0])] != KinematicModel.COMBINED) {
-          jointSource[current] = sourceIndex(terms[0]);
-          jointRatio[current] = terms[0].ratio;
-          jointOffset[current] = terms[0].offset;
-          jointDof[current] = dofs[0];
-          jointScale[current] = scales[0];
-        } else {
-          jointSource[current] = KinematicModel.COMBINED;
-          jointDof[current] = dofs.length > 0 ? dofs[0] : -1;
-          jointScale[current] = dofs.length > 0 ? scales[0] : 0.0;
-        }
-        resolved[current] = true;
-        visiting[current] = false;
-        valueOrder.push(current);
-        stack.pop();
-        next.pop();
       }
     }
 
@@ -380,24 +403,27 @@ class KinematicModelBuilder {
     var dofCount = dofJoint.length;
     var dofLower = [for (dof in 0...dofCount) joints[dofJoint[dof]].lower];
     var dofUpper = [for (dof in 0...dofCount) joints[dofJoint[dof]].upper];
-    for (index in 0...jointCount) if (jointSource[index] >= 0) {
-      var dof = jointDof[index];
-      var a = termScales[index][0], b = constants[index];
-      var lo = (joints[index].lower - b) / a, hi = (joints[index].upper - b) / a;
-      if (a < 0.0) {
-        var swap = lo;
-        lo = hi;
-        hi = swap;
+    for (index in 0...jointCount) {
+      if (jointSource[index] >= 0) {
+        var dof = jointDof[index];
+        var a = termScales[index][0], b = constants[index];
+        var lo = (joints[index].lower - b) / a, hi = (joints[index].upper - b) / a;
+        if (a < 0.0) {
+          var swap = lo;
+          lo = hi;
+          hi = swap;
+        }
+        if (!Math.isNaN(lo) && lo > dofLower[dof]) dofLower[dof] = lo;
+        if (!Math.isNaN(hi) && hi < dofUpper[dof]) dofUpper[dof] = hi;
+        if (dofLower[dof]
+          > dofUpper[dof]) {
+          throw 'Coupled joint "${joints[index].id}" leaves joint "${joints[dofJoint[dof]].id}" no valid range';
+        }
       }
-      if (!Math.isNaN(lo) && lo > dofLower[dof]) dofLower[dof] = lo;
-      if (!Math.isNaN(hi) && hi < dofUpper[dof]) dofUpper[dof] = hi;
-      if (dofLower[dof]
-        > dofUpper[dof])
-        throw 'Coupled joint "${joints[index].id}" leaves joint "${joints[dofJoint[dof]].id}" no valid range';
     }
 
     // Movable joints on the path from each body's root, for Jacobians.
-    var bodyChain:Array<Array<Int>> = [for (_ in 0...bodyCount)[]];
+    var bodyChain:Array<Array<Int>> = [for (_ in 0...bodyCount) []];
     for (body in bodyOrder) {
       var joint = parentJoint[body];
       if (joint < 0) continue;
@@ -415,7 +441,7 @@ class KinematicModelBuilder {
     var rootPoses:Array<Transform3> = [];
     for (body in 0...bodyCount) {
       var pose = bodyRootPoses[body];
-      rootPoses.push(pose == null ? Transform3.identity() : pose);
+      rootPoses.push(pose ?? Transform3.identity());
     }
 
     var parts = new KinematicModelParts {

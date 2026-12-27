@@ -20,12 +20,14 @@ class WallTools implements std.Observable {
   }
 
   public function hint():String {
-    if (source == null) return switch mode {
-      case "Offset": "Pick a wall to offset";
-      case "Extend": "Pick a standalone wall to extend";
-      case "Join": "Click the part of the first standalone wall to keep";
-      default: "Click the part of a standalone wall to trim away";
-    };
+    if (source == null) {
+      return switch mode {
+        case "Offset": "Pick a wall to offset";
+        case "Extend": "Pick a standalone wall to extend";
+        case "Join": "Click the part of the first standalone wall to keep";
+        default: "Click the part of a standalone wall to trim away";
+      };
+    }
     final draft = preview;
     if (draft != null) return draft.problem == "" ? draft.caption : draft.problem;
     return switch mode {

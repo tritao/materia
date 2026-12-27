@@ -41,7 +41,9 @@ class CabinetToolSet implements ArmTool {
   final available:Array<String>;
   public function new(selected:String, ?available:Array<String>) {
     if (selected != "gripper" && selected != "driver" && selected != "master" && selected != "terminals"
-      && selected != "lifter") throw "Unknown cabinet changer tool";
+      && selected != "lifter") {
+      throw "Unknown cabinet changer tool";
+    }
     this.selected = selected;
     this.available = available == null
       ? (selected == "lifter" ? cabinetTools() : selected == "terminals" ? backplateTools() : [
@@ -91,7 +93,7 @@ class CabinetToolSet implements ArmTool {
       mapping.push({robot: "coupled/" + service.name, tool: service.name});
     }
     result.changer("coupling", "master", "tool", mapping);
-    for (id in available == null ? ["gripper", "driver"] : available) result.addTool(id, tool(flange, id));
+    for (id in available ?? ["gripper", "driver"]) result.addTool(id, tool(flange, id));
     return result;
   }
   public static function backplateTools():Array<String> return ["gripper", "terminals", "driver"];

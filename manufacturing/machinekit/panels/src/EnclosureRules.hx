@@ -61,20 +61,26 @@ class EnclosureRules {
       case DryDust:
         if (!needs.extractionProvided) issue("enclosure", "process", "dust-extraction", "Provide dust extraction");
       case HeatedChamber:
-        if (!needs.chamberControlProvided) issue("enclosure",
-          "process",
-          "chamber-control",
-          "Provide chamber temperature control");
+        if (!needs.chamberControlProvided) {
+          issue("enclosure",
+            "process",
+            "chamber-control",
+            "Provide chamber temperature control");
+        }
       case Press:
-        if (!needs.boundaryGuardProvided) issue("enclosure",
-          "process",
-          "boundary-guard",
-          "Provide guarded access at the open boundary");
+        if (!needs.boundaryGuardProvided) {
+          issue("enclosure",
+            "process",
+            "boundary-guard",
+            "Provide guarded access at the open boundary");
+        }
     }
     var ids = new Map<String, Bool>();
     for (use in panels) {
       if (use.panelId == null || use.panelId.trim() == ""
-        || ids.exists(use.panelId)) throw "Enclosure panel IDs must be nonempty and unique";
+        || ids.exists(use.panelId)) {
+        throw "Enclosure panel IDs must be nonempty and unique";
+      }
       ids.set(use.panelId, true);
       use.construction.validate();
       var panel = use.construction, q = panel.qualifications;
@@ -86,48 +92,64 @@ class EnclosureRules {
         if (layer.materialId == "polycarbonate") polycarbonate = true;
       }
       // Only a sourced heat limit is acceptance evidence. An assumed value remains planning data.
-      if (q.heatLimitC == null || q.heatLimitC.basis == materialkit.ValueBasis.Assumed) issue(use.panelId,
-        "all",
-        "heat-qualification",
-        "Supply a sourced construction heat limit");
-      else if (q.heatLimitC.value < needs.maximumTemperatureC) issue(use.panelId,
-        "all",
-        "heat-limit",
-        "Construction heat limit is below the process maximum");
+      if (q.heatLimitC == null || q.heatLimitC.basis == materialkit.ValueBasis.Assumed) {
+        issue(use.panelId,
+          "all",
+          "heat-qualification",
+          "Supply a sourced construction heat limit");
+      }
+      else if (q.heatLimitC.value < needs.maximumTemperatureC) {
+        issue(use.panelId,
+          "all",
+          "heat-limit",
+          "Construction heat limit is below the process maximum");
+      }
       if ((needs.oilMist || needs.process == HeatedChamber)
-        && (q.fireClass == null || q.fireRecord == null)) issue(use.panelId,
-        "all",
-        "fire-qualification",
-        "Supply an applicable construction fire classification");
+        && (q.fireClass == null || q.fireRecord == null)) {
+        issue(use.panelId,
+          "all",
+          "fire-qualification",
+          "Supply an applicable construction fire classification");
+      }
       for (zone in use.zones) {
         var name = '$zone';
-        if (acm && (zone == WetChip || zone == Chute)) issue(use.panelId,
-          name,
-          "acm-zone",
-          "ACM construction is restricted to cladding, qualified splash or thermal zones");
+        if (acm && (zone == WetChip || zone == Chute)) {
+          issue(use.panelId,
+            name,
+            "acm-zone",
+            "ACM construction is restricted to cladding, qualified splash or thermal zones");
+        }
         switch zone {
           case WetChip | Splash | Chute:
-            if (q.coolantRecord == null) issue(use.panelId,
-              name,
-              "coolant-qualification",
-              "Supply a record for the actual coolant and construction");
+            if (q.coolantRecord == null) {
+              issue(use.panelId,
+                name,
+                "coolant-qualification",
+                "Supply a record for the actual coolant and construction");
+            }
             if (!use.seamsSealed) issue(use.panelId, name, "sealed-seams", "Wet seams need sealing and drip control");
-            if (acm && !use.edgesSealed) issue(use.panelId,
-              name,
-              "sealed-acm-edges",
-              "Seal ACM edges and fastener penetrations");
+            if (acm && !use.edgesSealed) {
+              issue(use.panelId,
+                name,
+                "sealed-acm-edges",
+                "Seal ACM edges and fastener penetrations");
+            }
             if (acm && !facing) issue(use.panelId, name, "acm-facing", "Paint alone does not qualify ACM for splash");
           case Impact:
-            if (q.impactRecord == null) issue(use.panelId,
-              name,
-              "impact-qualification",
-              "Supply a construction rating/test covering demand, thickness, joints and mounting");
+            if (q.impactRecord == null) {
+              issue(use.panelId,
+                name,
+                "impact-qualification",
+                "Supply a construction rating/test covering demand, thickness, joints and mounting");
+            }
           case Window:
             if (!polycarbonate) issue(use.panelId, name, "window-material", "Viewing windows require polycarbonate");
-            if (q.impactRecord == null) issue(use.panelId,
-              name,
-              "window-qualification",
-              "Polycarbonate alone does not qualify a viewing assembly");
+            if (q.impactRecord == null) {
+              issue(use.panelId,
+                name,
+                "window-qualification",
+                "Polycarbonate alone does not qualify a viewing assembly");
+            }
           case Cladding | Thermal:
         }
       }

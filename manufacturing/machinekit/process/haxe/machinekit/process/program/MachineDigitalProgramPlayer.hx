@@ -30,7 +30,9 @@ class MachineDigitalProgramPlayer implements SessionMember {
     this.robot = robot;
     duration = nanoseconds(authored.durationSec);
     if (Int64.compare(duration, Int64.ofInt(0)) <= 0 || authored.events == null
-      || authored.events.length == 0) throw "Machine digital program needs a positive duration and output events";
+      || authored.events.length == 0) {
+      throw "Machine digital program needs a positive duration and output events";
+    }
     events = [];
     var last = new Map<String, Bool>();
     var channelTimes = new Map<String, Int64>();
@@ -38,10 +40,14 @@ class MachineDigitalProgramPlayer implements SessionMember {
     for (event in authored.events) {
       var time = nanoseconds(event.timeSec);
       if (Int64.compare(time, previous) < 0 || Int64.compare(time,
-        duration) >= 0) throw "Machine output events must be ordered before the program end";
+        duration) >= 0) {
+        throw "Machine output events must be ordered before the program end";
+      }
       var lastTime = channelTimes.get(event.channel);
       if (lastTime != null && Int64.compare(lastTime,
-        time) == 0) throw 'Machine output "${event.channel}" is assigned twice at one runtime time';
+        time) == 0) {
+        throw 'Machine output "${event.channel}" is assigned twice at one runtime time';
+      }
       channelTimes.set(event.channel, time);
       var declarations = [for (channel in robot.blueprint.channels) if (channel.id == event.channel) channel];
       if (declarations.length != 1) throw 'Machine output channel "${event.channel}" is missing';
@@ -55,9 +61,11 @@ class MachineDigitalProgramPlayer implements SessionMember {
       last.set(event.channel, event.value);
       previous = time;
     }
-    for (channel in robot.blueprint.channels) if (last.exists(channel.id)) {
-      if (channel.safeValue is Digital(value)) {
-        if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
+    for (channel in robot.blueprint.channels) {
+      if (last.exists(channel.id)) {
+        if (channel.safeValue is Digital(value)) {
+          if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
+        }
       }
     }
   }
@@ -65,7 +73,9 @@ class MachineDigitalProgramPlayer implements SessionMember {
   static function nanoseconds(seconds:Float):Int64 {
     var value = seconds * 1e9;
     if (!Math.isFinite(value)
-      || value < 0 || value > 9007199254740991.0) throw "Machine output time cannot be represented in nanoseconds";
+      || value < 0 || value > 9007199254740991.0) {
+      throw "Machine output time cannot be represented in nanoseconds";
+    }
     // Conversion truncates positive values; keep rounding in Float to avoid a 32-bit intermediate.
     return Int64.fromFloat(value + 0.5);
   }
@@ -81,7 +91,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
     if (!started) {
       var anchor = [for (joint in 0...snapshot.setpoint.length) snapshot.setpoint.get(joint)];
       var zero = [for (_ in anchor) 0.0];
-      var segment = new TrajectorySegment(Int64.ofInt(0), duration, [for (position in anchor)[position]]);
+      var segment = new TrajectorySegment(Int64.ofInt(0), duration, [for (position in anchor) [position]]);
       try {
         var plan = new ExecutionPlanSubmission(planId,
           snapshot.modelRevision,
@@ -112,23 +122,26 @@ class MachineDigitalProgramPlayer implements SessionMember {
       fail("Machine output event history overflowed");
       return;
     }
-    for (event in applied.events) if (Int64.compare(event.planId, planId) == 0) {
-      if (fired >= events.length) {
-        fail("Machine output runtime reported an unexpected event");
-        return;
+    for (event in applied.events) {
+      if (Int64.compare(event.planId, planId) == 0) {
+        if (fired >= events.length) {
+          fail("Machine output runtime reported an unexpected event");
+          return;
+        }
+        var expected = events[fired];
+        var agrees = switch [expected.value, event.value] {
+          case [Digital(a), Digital(b)]:
+            a == b;
+          case _:
+            false;
+        };
+        if (event.channel != expected.channel || Int64.compare(event.scheduledTimeNs, expected.timeNs) != 0 || !agrees)
+          {
+          fail('Machine output event $fired disagrees with its submitted plan');
+          return;
+        }
+        fired++;
       }
-      var expected = events[fired];
-      var agrees = switch [expected.value, event.value] {
-        case [Digital(a), Digital(b)]:
-          a == b;
-        case _:
-          false;
-      };
-      if (event.channel != expected.channel || Int64.compare(event.scheduledTimeNs, expected.timeNs) != 0 || !agrees) {
-        fail('Machine output event $fired disagrees with its submitted plan');
-        return;
-      }
-      fired++;
     }
     var complete = !snapshot.trajectoryActive
       && snapshot.trajectoryQueueDepth == 0 && snapshot.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE;
@@ -148,7 +161,9 @@ class MachineDigitalProgramPlayer implements SessionMember {
         started = false;
         fired = 0;
         planId = Int64.add(planId, Int64.ofInt(1));
-      } else finished = true;
+      } else {
+        finished = true;
+      }
     }
   }
 
@@ -158,7 +173,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
   }
 
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
+  public function dispose(?releases:Array<() -> Void>):Void beforeReset();
 
   public function beforeReset():Void {
     if (started && !finished) robot.robot.stop(StopMode.Emergency);

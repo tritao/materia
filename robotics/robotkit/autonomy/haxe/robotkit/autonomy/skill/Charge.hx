@@ -27,12 +27,14 @@ class Charge implements Skill {
       target:DockingTarget,
       power:Power,
       targetChargeFraction:Float,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
-      ?minimumConfidence:Float = 0.5,
-      ?blockedTimeoutSeconds:Float = 10.0) {
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
+      minimumConfidence:Float = 0.5,
+      blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || target == null || power == null || observePerception == null
       || !Math.isFinite(targetChargeFraction) || targetChargeFraction <= 0.0 || targetChargeFraction
-      > 1.0) throw "Charge requires navigation, docking target, power, and a valid charge fraction";
+      > 1.0) {
+      throw "Charge requires navigation, docking target, power, and a valid charge fraction";
+    }
     dock = new Dock(navigator,
       target,
       observePerception,
@@ -79,7 +81,9 @@ class Charge implements Skill {
     if (stage == WaitingForCharge && lifecycle.isRunning()) {
       var battery = power.batteryState();
       if (battery != null
-        && battery.chargeFraction >= targetChargeFraction) lifecycle.succeed("target battery charge reached");
+        && battery.chargeFraction >= targetChargeFraction) {
+        lifecycle.succeed("target battery charge reached");
+      }
     }
     return lifecycle.status();
   }

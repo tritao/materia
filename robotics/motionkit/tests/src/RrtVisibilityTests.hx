@@ -10,8 +10,8 @@ private class WallGapSpace implements PlannerSpace {
   public function dimension():Int return 2;
   public function lower():Array<Float> return [-1.0, -1.0];
   public function upper():Array<Float> return [1.0, 1.0];
-  public function invalid(q:Array<Float>):Null<String> return Math.abs(q[0]) <= 0.05
-    && Math.abs(q[1]) >= 0.15 ? "wall" : null;
+  public function invalid(q:Array<Float>):Null<String> return (Math.abs(q[0]) <= 0.05
+    && Math.abs(q[1]) >= 0.15) ? "wall" : null;
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     var result:Array<Bool> = [];
     for (edge in 0...count) {
@@ -68,8 +68,10 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     near(refined[refined.length - 1][1], 0.5, "refinement preserves the goal heading coordinate", 0);
     near(path[1][0], -0.1, "refinement does not mutate its caller's certificate", 0);
     near(path[1][1], 0.05, "refinement does not mutate its caller's configuration", 0);
-    for (index in 1...refined.length) check(space.edgesClear(refined[index - 1].concat(refined[index]), 1)[0],
-      "the exact wall intersection remains clear on every refined edge");
+    for (index in 1...refined.length) {
+      check(space.edgesClear(refined[index - 1].concat(refined[index]), 1)[0],
+        "the exact wall intersection remains clear on every refined edge");
+    }
     var unrefined = timing.refine(space, path, 0);
     check(unrefined != null && timing.duration(unrefined) == original, "zero passes retain the original route time");
     var refused = false;
@@ -127,19 +129,27 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       if (path == null) throw 'Visibility fixture has no path: ${plan.failure}';
       check(path[0].join(",") == start.join(",") && path[path.length - 1].join(",") == goal.join(","),
         "simplification preserves commanded endpoints");
-      for (i in 1...path.length) check(space.edgesClear(path[i - 1].concat(path[i]), 1)[0],
-        "retained edge clears the wall");
-      for (i in 0...path.length - 2) for (j in i + 2...path.length) check(!space.edgesClear(path[i].concat(path[j]),
-        1)[0],
-        "no unnecessary intermediate stop remains");
+      for (i in 1...path.length) {
+        check(space.edgesClear(path[i - 1].concat(path[i]), 1)[0],
+          "retained edge clears the wall");
+      }
+      for (i in 0...path.length - 2) {
+        for (j in i + 2...path.length) {
+          check(!space.edgesClear(path[i].concat(path[j]),
+            1)[0],
+            "no unnecessary intermediate stop remains");
+        }
+      }
       var rawPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 0};
       var raw = rawPlanner.plan(start, goal);
       var boundedPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 1};
       var bounded = boundedPlanner.plan(start, goal), boundedPath = bounded.waypoints;
       if (boundedPath == null) throw "Bounded simplification lost its valid path";
       check(bounded.edgeChecks - raw.edgeChecks <= 1, "visibility work respects its collision-check budget");
-      for (i in 1...boundedPath.length) check(space.edgesClear(boundedPath[i - 1].concat(boundedPath[i]), 1)[0],
-        "budget exhaustion preserves certified edges");
+      for (i in 1...boundedPath.length) {
+        check(space.edgesClear(boundedPath[i - 1].concat(boundedPath[i]), 1)[0],
+          "budget exhaustion preserves certified edges");
+      }
     }
   }
 

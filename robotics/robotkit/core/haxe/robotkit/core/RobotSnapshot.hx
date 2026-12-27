@@ -1,7 +1,5 @@
 package robotkit.core;
 
-
-
 import std.Int64;
 import std.collections.ReadonlyArray;
 /** Transport-independent immutable observation of one logical robot. */
@@ -58,16 +56,16 @@ class RobotSnapshot {
       faultCode:Int,
       ?receivedTimestampNs:Int64,
       ?sensors:Array<SensorFrame>,
-      ?sourceClockId:String = "unspecified",
-      ?receivedClockId:String = "robotkit.monotonic",
-      ?safety:Int = 0,
-      ?trajectoryQueueDepth:Int = 0,
-      ?trajectoryActive:Bool = false,
+      sourceClockId:String = "unspecified",
+      receivedClockId:String = "robotkit.monotonic",
+      safety:Int = 0,
+      trajectoryQueueDepth:Int = 0,
+      trajectoryActive:Bool = false,
       ?trajectoryTimeNs:Int64,
       ?trajectoryDurationNs:Int64,
       ?trajectoryTag:Int64,
       ?trajectoryTagTimeNs:Int64,
-      ?sessionState:Int = 0,
+      sessionState:Int = 0,
       ?activePlanId:Int64,
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
@@ -80,34 +78,34 @@ class RobotSnapshot {
     this.id = id;
     this.sourceSequence = sourceSequence;
     this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.positions = positionsOwned != null ? positionsOwned : new ImmutableFloatArray(positions);
-    this.velocities = velocitiesOwned != null ? velocitiesOwned : new ImmutableFloatArray(velocities);
-    this.efforts = effortsOwned != null ? effortsOwned : new ImmutableFloatArray(efforts);
-    var frames = sensors == null ? [] : sensors;
+    this.positions = positionsOwned ?? new ImmutableFloatArray(positions);
+    this.velocities = velocitiesOwned ?? new ImmutableFloatArray(velocities);
+    this.efforts = effortsOwned ?? new ImmutableFloatArray(efforts);
+    var frames = sensors ?? [];
     this.sensors = new ImmutableSensorArray([for (frame in frames)
       if (robotkit.streams.SensorStreamSample.smallControlFrame(frame)) frame]);
-    sequences = streamSequences == null ? [for (frame in frames) new robotkit.streams.StreamSequence(frame.sensorId,
+    sequences = streamSequences?.copy() ?? [for (frame in frames) new robotkit.streams.StreamSequence(frame.sensorId,
       frame.kind,
       frame.sequence,
-      frame.sourceClockId)] : streamSequences.copy();
+      frame.sourceClockId)];
     this.mode = mode;
     this.faultCode = faultCode;
     this.safety = safety;
-    this.trajectoryQueueDepth = trajectoryQueueDepth == null ? 0 : trajectoryQueueDepth;
+    this.trajectoryQueueDepth = trajectoryQueueDepth ?? 0;
     this.trajectoryActive = trajectoryActive == true;
-    this.trajectoryTimeNs = trajectoryTimeNs == null ? Int64.ofInt(0) : trajectoryTimeNs;
-    this.trajectoryDurationNs = trajectoryDurationNs == null ? Int64.ofInt(0) : trajectoryDurationNs;
-    this.trajectoryTag = trajectoryTag == null ? Int64.ofInt(0) : trajectoryTag;
-    this.trajectoryTagTimeNs = trajectoryTagTimeNs == null ? Int64.ofInt(0) : trajectoryTagTimeNs;
+    this.trajectoryTimeNs = trajectoryTimeNs ?? Int64.ofInt(0);
+    this.trajectoryDurationNs = trajectoryDurationNs ?? Int64.ofInt(0);
+    this.trajectoryTag = trajectoryTag ?? Int64.ofInt(0);
+    this.trajectoryTagTimeNs = trajectoryTagTimeNs ?? Int64.ofInt(0);
     this.sessionState = sessionState;
-    this.activePlanId = activePlanId == null ? Int64.ofInt(0) : activePlanId;
-    this.committedUntilNs = committedUntilNs == null ? Int64.ofInt(0) : committedUntilNs;
-    this.queueEndTimeNs = queueEndTimeNs == null ? Int64.ofInt(0) : queueEndTimeNs;
-    this.setpointPositions = setpointOwned != null ? setpointOwned
-      : new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
+    this.activePlanId = activePlanId ?? Int64.ofInt(0);
+    this.committedUntilNs = committedUntilNs ?? Int64.ofInt(0);
+    this.queueEndTimeNs = queueEndTimeNs ?? Int64.ofInt(0);
+    this.setpointPositions = setpointOwned
+      ?? new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
   }
 
 }

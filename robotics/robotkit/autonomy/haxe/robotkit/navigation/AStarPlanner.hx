@@ -64,7 +64,9 @@ class AStarPlanner implements Planner {
         var diagonal = direction[0] != 0 && direction[1] != 0;
         if (diagonal && (!enterable(currentX + direction[0], currentY, escaping) || !enterable(currentX,
           currentY + direction[1],
-          escaping))) continue;
+          escaping))) {
+          continue;
+        }
         var nextIndex = nextY * costmap.grid.width + nextX;
         if (closed[nextIndex]) continue;
         var step = costmap.grid.resolutionMeters * (diagonal ? SQRT_TWO : 1.0);

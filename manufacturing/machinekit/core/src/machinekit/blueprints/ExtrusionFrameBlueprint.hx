@@ -68,7 +68,9 @@ class ExtrusionFrameBlueprint {
   ];
 
   public static function seriesRow(series:String):Null<ExtrusionSeriesRow> {
-    for (row in SERIES) if (row.series == series) return row;
+    for (row in SERIES) {
+      if (row.series == series) return row;
+    }
     return null;
   }
 

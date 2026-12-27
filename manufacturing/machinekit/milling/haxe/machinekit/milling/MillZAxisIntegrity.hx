@@ -15,11 +15,15 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MillZAxisIntegrity {
   public static function check(axis:MillZAxis, frame:MillFrame, overtravel:Float = 0):Diagnostics {
     if (axis == null || frame == null
-      || axis.layout.frame != frame.layout) throw "Z clearance audit needs matching frame and axis datums";
+      || axis.layout.frame != frame.layout) {
+      throw "Z clearance audit needs matching frame and axis datums";
+    }
     var owned:Array<Part> = [];
     var result:Diagnostics;
     if (!Math.isFinite(overtravel)
-      || overtravel < 0 || overtravel > axis.layout.overtravel) throw "Z audit overtravel exceeds the guide reserve";
+      || overtravel < 0 || overtravel > axis.layout.overtravel) {
+      throw "Z audit overtravel exceeds the guide reserve";
+    }
     {
       defer close(owned);
       result = run(axis, frame, owned, overtravel);
@@ -60,26 +64,32 @@ class MillZAxisIntegrity {
         l.headCentre + l.nut.bodyLength / 2 - l.nut.overallLength + lower),
       headSweep(axis, owned, margin)
     ];
-    for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) swept.push(box(owned,
-      l.block.spec.blockWidth,
-      l.block.spec.blockHeight - l.block.spec.railHeight,
-      l.block.spec.blockLength + travel,
-      side * f.zRailSpacing / 2,
-      (l.carriageBack + f.columnFront - l.block.spec.railHeight) / 2,
-      l.headCentre + span - l.block.spec.blockLength / 2 + lower));
-    for (member in axis.components()) if (member.id.startsWith("headBolt")) {
-      var pose = poses.get(member.id);
-      if (pose == null) throw 'Missing solved pose for "${member.id}"';
-      var part = cache.posed(member.component, pose);
-      owned.push(part);
-      var b = PosedParts.boxOf(part);
-      swept.push(box(owned,
-        b.maxX - b.minX,
-        b.maxY - b.minY,
-        b.maxZ - b.minZ + travel,
-        (b.minX + b.maxX) / 2,
-        (b.minY + b.maxY) / 2,
-        b.minZ + lower));
+    for (side in [-1, 1]) {
+      for (span in [-l.blockSpan, l.blockSpan]) {
+        swept.push(box(owned,
+          l.block.spec.blockWidth,
+          l.block.spec.blockHeight - l.block.spec.railHeight,
+          l.block.spec.blockLength + travel,
+          side * f.zRailSpacing / 2,
+          (l.carriageBack + f.columnFront - l.block.spec.railHeight) / 2,
+          l.headCentre + span - l.block.spec.blockLength / 2 + lower));
+      }
+    }
+    for (member in axis.components()) {
+      if (member.id.startsWith("headBolt")) {
+        var pose = poses.get(member.id);
+        if (pose == null) throw 'Missing solved pose for "${member.id}"';
+        var part = cache.posed(member.component, pose);
+        owned.push(part);
+        var b = PosedParts.boxOf(part);
+        swept.push(box(owned,
+          b.maxX - b.minX,
+          b.maxY - b.minY,
+          b.maxZ - b.minZ + travel,
+          (b.minX + b.maxX) / 2,
+          (b.minY + b.maxY) / 2,
+          b.minZ + lower));
+      }
     }
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
     for (member in frame.components()) {
@@ -89,9 +99,11 @@ class MillZAxisIntegrity {
       owned.push(fixed);
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to ${member.id}');
       if (member.id == "column/casting"
-        && swept[1].distance(fixed) < l.clearance - 1e-6) out.error("mill-z.channel-clearance",
-        member.id,
-        "Central nut shelf does not retain its specified casting clearance over full travel");
+        && swept[1].distance(fixed) < l.clearance - 1e-6) {
+        out.error("mill-z.channel-clearance",
+          member.id,
+          "Central nut shelf does not retain its specified casting clearance over full travel");
+      }
       fixed.close();
     }
     var barrels = [for (m in axis.components()) if (m.id.startsWith("counterbalanceBarrel")) m.id];
@@ -129,7 +141,9 @@ class MillZAxisIntegrity {
       pose.z + low.get_z() + l.lower - margin);
   }
   static function close(owned:Array<Part>):Void {
-    for (part in owned) if (!part.shape.isClosed()) part.close();
+    for (part in owned) {
+      if (!part.shape.isClosed()) part.close();
+    }
   }
 
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
@@ -138,8 +152,10 @@ class MillZAxisIntegrity {
       defer common.close();
       volume = common.volume();
     }
-    if (volume > 1e-5) out.error("mill-z.full-stroke-collision",
-      subject,
-      'Swept envelope intersects $subject ($volume mm3)');
+    if (volume > 1e-5) {
+      out.error("mill-z.full-stroke-collision",
+        subject,
+        'Swept envelope intersects $subject ($volume mm3)');
+    }
   }
 }

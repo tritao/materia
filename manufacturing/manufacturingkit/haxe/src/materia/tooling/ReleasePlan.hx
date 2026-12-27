@@ -88,8 +88,8 @@ class ReleasePlans {
     for (face in sorted) {
       ToolingIds.validate(face.id);
       ToolingIds.validate(face.partId);
-      if (parts.indexOf(face.partId) < 0) parts.push(face.partId);
-      if (isBonding(face.substrate) && steel.indexOf(face.partId) < 0) steel.push(face.partId);
+      if (!parts.contains(face.partId)) parts.push(face.partId);
+      if (isBonding(face.substrate) && !steel.contains(face.partId)) steel.push(face.partId);
     }
     std.Comparison.sort(parts);
     std.Comparison.sort(steel);
@@ -113,7 +113,7 @@ class ReleasePlans {
       var owned = sorted.filter(face -> face.partId == partId);
       if (isBonding(owned[0].substrate)) continue;
       var seal = [for (face in owned) if (face.needsSealing) face.id];
-      var wet = [for (face in owned) if (coated.indexOf(face.id) >= 0) face.id];
+      var wet = [for (face in owned) if (coated.contains(face.id)) face.id];
       var eps = [for (face in owned) if (face.substrate == EPSCovering && face.wettedAreaMm2 > 0) face.id];
       if (seal.length > 0) {
         for (coat in 1...system.sealer.coats + 1) {
@@ -160,9 +160,11 @@ class ReleasePlans {
       eps:Array<String> = [];
     var all:Array<String> = [], bad:Array<String> = [];
     for (face in plan.faces) {
-      if (all.indexOf(face.id) >= 0
+      if (all.contains(face.id)
         || !Math.isFinite(face.areaMm2) || face.areaMm2 <= 0 || !Math.isFinite(face.wettedAreaMm2)
-        || face.wettedAreaMm2 < 0 || face.wettedAreaMm2 > face.areaMm2 + 1e-6) bad.push(face.id);
+        || face.wettedAreaMm2 < 0 || face.wettedAreaMm2 > face.areaMm2 + 1e-6) {
+        bad.push(face.id);
+      }
       all.push(face.id);
       if (isBonding(face.substrate)) expectedProtected.push(face.id);
       else if (face.wettedAreaMm2 > 0) expectedCoated.push(face.id);
@@ -170,45 +172,63 @@ class ReleasePlans {
     }
     function agrees(actual:Array<String>, expected:Array<String>):Bool {
       if (actual.length != expected.length) return false;
-      for (id in expected) if (actual.filter(value -> value == id).length != 1) return false;
+      for (id in expected) {
+        if (actual.count(value -> value == id) != 1) return false;
+      }
       return true;
     }
     function coatsMatch(action:ReleaseAction, count:Int):Bool {
       var counts = new Map<String, Int>();
-      for (step in plan.steps) if (step.action == action) {
-        if (step.coat < 1 || step.coat > count) return false;
-        for (id in step.faceIds) {
-          var owned = plan.faces.filter(face -> face.id == id);
-          if (expectedCoated.indexOf(id) < 0 || owned.length != 1 || owned[0].partId != step.partId) return false;
-          var key = id + "/" + step.coat, value = counts.get(key);
-          if (value == null) value = 0;
-          counts.set(key, value + 1);
+      for (step in plan.steps) {
+        if (step.action == action) {
+          if (step.coat < 1 || step.coat > count) return false;
+          for (id in step.faceIds) {
+            var owned = plan.faces.filter(face -> face.id == id);
+            if (!expectedCoated.contains(id) || owned.length != 1 || owned[0].partId != step.partId) return false;
+            var key = id + "/" + step.coat, value = counts.get(key);
+            if (value == null) value = 0;
+            counts.set(key, value + 1);
+          }
         }
       }
-      for (id in expectedCoated) for (coat in 1...count + 1) if (counts.get(id + "/" + coat) != 1) return false;
+      for (id in expectedCoated) {
+        for (coat in 1...count + 1) {
+          if (counts.get(id + "/" + coat) != 1) return false;
+        }
+      }
       return true;
     }
-    var pvaCoats = plan.system.pva == null ? 0 : plan.system.pva.coats;
+    var pvaCoats = plan.system.pva?.coats ?? 0;
     var coverage = bad.length == 0 && agrees(plan.coatedFaceIds, expectedCoated) && coatsMatch(ApplyAgent,
       plan.system.agent.coats) && coatsMatch(ApplyPVA,
       pvaCoats);
     var badCoating = [for (step in plan.steps) if (step.action == Seal || step.action == ApplyAgent
-      || step.action == ApplyPVA) for (id in step.faceIds) if (expectedProtected.indexOf(id) >= 0) id];
+      || step.action == ApplyPVA) for (id in step.faceIds) if (expectedProtected.contains(id)) id];
     var bonding = agrees(plan.mustNotCoatFaceIds, expectedProtected)
-      && badCoating.length == 0 && plan.coatedFaceIds.filter(id -> expectedProtected.indexOf(id) >= 0).length == 0;
+      && badCoating.length == 0 && !plan.coatedFaceIds.any(id -> expectedProtected.contains(id));
     var steel:Array<String> = [];
-    for (face in plan.faces) if (isBonding(face.substrate) && steel.indexOf(face.partId) < 0) steel.push(face.partId);
+    for (face in plan.faces) {
+      if (isBonding(face.substrate) && !steel.contains(face.partId)) steel.push(face.partId);
+    }
     var firstCoat = plan.steps.length;
-    for (index in 0...plan.steps.length) if (plan.steps[index].action == ApplyAgent) {
-      firstCoat = index;
-      break;
+    for (index in 0...plan.steps.length) {
+      if (plan.steps[index].action == ApplyAgent) {
+        firstCoat = index;
+        break;
+      }
     }
     var assembly = agrees(plan.prepareBeforePartIds, steel);
-    for (face in plan.faces) if (isBonding(face.substrate) && face.adjacentCoatedFaceIds.length > 0) {
-      var masked = false;
-      for (index in 0...firstCoat) if (plan.steps[index].action == MaskBondingFaces
-        && plan.steps[index].faceIds.indexOf(face.id) >= 0) masked = true;
-      if (!masked) assembly = false;
+    for (face in plan.faces) {
+      if (isBonding(face.substrate) && face.adjacentCoatedFaceIds.length > 0) {
+        var masked = false;
+        for (index in 0...firstCoat) {
+          if (plan.steps[index].action == MaskBondingFaces
+            && plan.steps[index].faceIds.contains(face.id)) {
+            masked = true;
+          }
+        }
+        if (!masked) assembly = false;
+      }
     }
     var result = [
       ToolingLoads.check("fabrication.release.coverage",
@@ -233,20 +253,22 @@ class ReleasePlans {
       if (!Math.isFinite(plan.coveringThicknessMm) || plan.coveringThicknessMm <= 0) {
         safety = Fail;
         message = "EPS covering needs a positive declared thickness already included in the core geometry.";
-      } else switch plan.system.epsSafety {
-        case DeclaredSafe:
-          message = "Declared EPS-safe release system; the physical chemical coupon remains independently required.";
-        case Unsafe:
-          safety = Fail;
-          message = "EPS-unsafe release agent would be applied to the listed EPS-contact faces.";
-        case Unresolved(reason):
-          safety = Pending;
-          message = reason + "; blocks release on the listed EPS-contact faces.";
+      } else {
+        switch plan.system.epsSafety {
+          case DeclaredSafe:
+            message = "Declared EPS-safe release system; the physical chemical coupon remains independently required.";
+          case Unsafe:
+            safety = Fail;
+            message = "EPS-unsafe release agent would be applied to the listed EPS-contact faces.";
+          case Unresolved(reason):
+            safety = Pending;
+            message = reason + "; blocks release on the listed EPS-contact faces.";
+        }
       }
     }
     result.push(ToolingLoads.check("fabrication.release.eps-safety", eps.length > 0 ? eps : ids, safety, message, []));
     for (input in ReleaseSystems.missing(plan.system,
-      plan.faces.filter(face -> face.needsSealing).length > 0,
+      plan.faces.any(face -> face.needsSealing),
       eps.length > 0,
       expectedCoated.length > 0)) {
       var reasonHash = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex();

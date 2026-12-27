@@ -81,29 +81,33 @@ class SteelLayout {
       return Ok(check == null ? result : result.resolve(check));
     }
     final systems = SteelTemplates.list(plan);
-    for (id in [rules.exterior, rules.interior, rules.bearing])
+    for (id in [rules.exterior, rules.interior, rules.bearing]) {
       if (id != "" && !systems.exists(s -> s.id == id)) return Err('Missing framing system #$id');
+    }
     if (rules.level != "" && !plan.levels.exists(l -> l.id == rules.level)) return Err("Choose a current storey");
     final changes = new Map<String, String>();
     final supports = new SteelSupports();
     var skipped = 0;
-    for (level in plan.levels) if (rules.level == "" || level.id == rules.level) {
-      for (w in level.walls) {
-        final id = rules.system(w);
-        if (id == ""
-          || (!rules.includeFramed && w.assembly.wallContribution == SteelFraming.ID)) {
-          skipped++;
-          continue;
+    for (level in plan.levels) {
+      if (rules.level == "" || level.id == rules.level) {
+        for (w in level.walls) {
+          final id = rules.system(w);
+          if (id == ""
+            || (!rules.includeFramed && w.assembly.wallContribution == SteelFraming.ID)) {
+            skipped++;
+            continue;
+          }
+          if (rules.autoBase) supports.selected.set(w.id, id);
+          if (w.assembly.id == id) skipped++;
+          else changes.set(w.id, id);
         }
-        if (rules.autoBase) supports.selected.set(w.id, id);
-        if (w.assembly.id == id) skipped++;
-        else changes.set(w.id, id);
       }
     }
     final remap = changes.iterator().hasNext();
     if (alternative == null && !remap && !supports.selected.iterator().hasNext() && rules.floorProfile == ""
-      && rules.roofPattern == "")
+      && rules.roofPattern == "") {
       return Err("No walls would change. Check scope, systems and existing framing.");
+    }
     final framed = remap ? (try SteelTemplates.assign(plan, changes, false)) : plan;
     try {
       final deck = if (rules.floorProfile != "") try SteelFloorLayout.stage(framed, rules, supports, alternative)
@@ -112,14 +116,20 @@ class SteelLayout {
       final supported = rules.autoBase ? (try supports.stage(deck)) : deck;
       final candidate = rules.roofPattern == "" ? supported : (try SteelRoofLayout.stage(supported, rules, supports));
       final affected = supports.supportedWalls.concat([for (id in supports.proposed.keys()) id]);
-      for (id in affected) if (!changes.exists(id)) {
-        changes.set(id, supports.selected.get(id) ?? throw new Exception("Missing system"));
-        skipped--;
+      for (id in affected) {
+        if (!changes.exists(id)) {
+          changes.set(id, supports.selected.get(id) ?? throw new Exception("Missing system"));
+          skipped--;
+        }
       }
       if (!changes.iterator().hasNext() && supports.floors.length == 0 && supports.roofs.length == 0
-        && supports.reviews.length == 0) return Err("No framing changes in scope. Check storey and available hosts.");
+        && supports.reviews.length == 0) {
+        return Err("No framing changes in scope. Check storey and available hosts.");
+      }
       final result = new SteelLayout(plan, candidate, rules, changes, skipped, supports);
-      for (id in changes.keys()) if (!result.walls.contains(id)) return Err('Missing generated framing for #$id');
+      for (id in changes.keys()) {
+        if (!result.walls.contains(id)) return Err('Missing generated framing for #$id');
+      }
       return Ok(check == null ? result : result.resolve(check));
     } catch (e:Exception) return Err(e.message);
   }
@@ -135,8 +145,10 @@ class SteelLayout {
     this.supports = supports;
     bearings = frame.bearings.filter(b -> supports.seats.contains(b.spec.id));
     anchors = frame.anchors.filter(a -> supports.proposed.exists(a.run.wall.id));
-    for (id in supports.proposed.keys()) if (!anchors.exists(a -> a.run.wall.id == id))
-      throw new Exception('Missing base attachments on #$id');
+    for (id in supports.proposed.keys()) {
+      if (!anchors.exists(a -> a.run.wall.id == id))
+        throw new Exception('Missing base attachments on #$id');
+    }
     audit = new ConnectionAudit(frame);
     var count = 0;
     function include(schedule:Array<framingkit.FramingMachining.MemberSchedule>):Void {
@@ -146,14 +158,20 @@ class SteelLayout {
         cuts.set(m.profile, (cuts.get(m.profile) ?? 0.0) + m.length);
       }
     }
-    for (run in frame.walls) if (changed.exists(run.wall.id)) {
-      walls.push(run.wall.id);
-      include(run.schedule);
-      for (piece in run.sheathing)
-        finishes.set(piece.material, (finishes.get(piece.material) ?? 0.0) + piece.area());
+    for (run in frame.walls) {
+      if (changed.exists(run.wall.id)) {
+        walls.push(run.wall.id);
+        include(run.schedule);
+        for (piece in run.sheathing)
+          finishes.set(piece.material, (finishes.get(piece.material) ?? 0.0) + piece.area());
+      }
     }
-    for (run in frame.floors) if (supports.floors.contains(run.panel.id)) include(run.schedule);
-    for (unit in frame.cassettes) if (supports.roofs.contains(unit.roof.spec.id)) include(unit.schedule);
+    for (run in frame.floors) {
+      if (supports.floors.contains(run.panel.id)) include(run.schedule);
+    }
+    for (unit in frame.cassettes) {
+      if (supports.roofs.contains(unit.roof.spec.id)) include(unit.schedule);
+    }
     members = count;
   }
 
@@ -172,7 +190,11 @@ class SteelLayout {
 
   function improve(check:JunctionCheck):Null<SteelLayout> {
     final parts:Array<JunctionPart>= [];
-    for (hit in clashes) for (part in [hit.a, hit.b]) if (changed.exists(part.host)) parts.push(part);
+    for (hit in clashes) {
+      for (part in [hit.a, hit.b]) {
+        if (changed.exists(part.host)) parts.push(part);
+      }
+    }
     final tried:Map<String, Bool>= [];
     function trial(edit:Result<Plan, String>, note:String):Null<SteelLayout> {
       final plan = switch edit {
@@ -185,17 +207,25 @@ class SteelLayout {
         return null;
       };
       if (next.audit.errors > audit.errors || next.audit.reviews > audit.reviews
-        || next.audit.verifiedPins < audit.verifiedPins) return null;
-      for (id in supports.roofs) if (SteelRoofLayout.check(id, next.frame, next.audit) != null) return null;
+        || next.audit.verifiedPins < audit.verifiedPins) {
+        return null;
+      }
+      for (id in supports.roofs) {
+        if (SteelRoofLayout.check(id, next.frame, next.audit) != null) return null;
+      }
       for (run in frame.walls) {
         final updated = next.frame.walls.find(r -> r.wall.id == run.wall.id);
         if (updated == null) return null;
         final pins = [for (p in updated.rivets) p.id => true];
-        for (pin in run.rivets) if (!pins.exists(pin.id)) return null;
+        for (pin in run.rivets) {
+          if (!pins.exists(pin.id)) return null;
+        }
       }
       next.clashes = check(next.frame, changed);
       if (next.clashes.length >= clashes.length
-        || next.clashes.exists(hit -> !clashes.exists(old -> old.key() == hit.key()))) return null;
+        || next.clashes.exists(hit -> !clashes.exists(old -> old.key() == hit.key()))) {
+        return null;
+      }
       next.adjustments = adjustments.concat([note]);
       return next;
     }
@@ -253,34 +283,54 @@ class SteelLayout {
     final run = frame.floors.find(f -> f.panel.id == issue.panel && f.storey.id == issue.level);
     if (run == null || !rules.autoBase) return Err("Preview the deck with automatic anchors enabled.");
     final p = run.panel;
-    if (!["x", "y"].contains(axis) || spacing > p.joistSpacing || spacing < 1
-      || axis == (p.turned ? "x" : "y")
-      && spacing == p.joistSpacing) return Err("Choose a different direction or closer spacing.");
+    if ((switch axis {
+      case "x" | "y": false;
+      default: true;
+    }) || spacing > p.joistSpacing || spacing < 1
+      || (axis == (p.turned ? "x" : "y")
+      && spacing == p.joistSpacing)) {
+      return Err("Choose a different direction or closer spacing.");
+    }
     if (rules.floorProfile != ""
-      && !supports.floors.contains(p.id)) return Err("Existing floor retained by the current rules.");
+      && !supports.floors.contains(p.id)) {
+      return Err("Existing floor retained by the current rules.");
+    }
     final option = rules.with(level: issue.level, floorProfile: p.floorProfile, joistAxis: axis, joistSpacing: spacing,
       replaceFloors: true);
     final next = try build(base, rules, check, option);
     if (!next.supports.floors.contains(p.id))
       return Err("Cannot replace this floor. Check authored connections and formulas.");
-    for (f in next.frame.floors) if (f.storey.id == issue.level && f.panel.ceiling == null) {
-      for (rim in ["start", "end"])
-        if (!next.frame.bearings.exists(a -> a.spec.frame == f.panel.id && a.spec.rim == rim)) {
-          final reason = next.supports.reviews.find(r -> r.diagnostic?.panel == f.panel.id);
-          return Err(reason?.reason ?? "Both rims must be connected on every bay.");
+    for (f in next.frame.floors) {
+      if (f.storey.id == issue.level && f.panel.ceiling == null) {
+        for (rim in ["start", "end"]) {
+          if (!next.frame.bearings.exists(a -> a.spec.frame == f.panel.id && a.spec.rim == rim)) {
+            final reason = next.supports.reviews.find(r -> r.diagnostic?.panel == f.panel.id);
+            return Err(reason?.reason ?? "Both rims must be connected on every bay.");
+          }
         }
+      }
     }
     if (next.clashes.length > 0 || next.audit.errors > 0 || next.audit.reviews > audit.reviews)
       return Err("Alternative introduces a clash, connection error or additional audit reviews.");
-    for (id in supports.roofs) if (!next.supports.roofs.contains(id))
-      return Err("Alternative loses a roof connection.");
-    for (id in supports.floors) if (!next.supports.floors.contains(id)) return Err("Alternative loses a floor bay.");
-    for (a in frame.anchors) if (!next.frame.anchors.exists(b -> b.run.wall.id == a.run.wall.id && b.track == a.track))
-      return Err("Alternative loses a wall attachment.");
-    for (wallRun in frame.walls) for (entry in wallRun.schedule) {
-      final key = wallRun.wall.id + "/" + entry.member.component.id;
-      if (audit.steps(key).length > 0
-        && next.audit.steps(key).length == 0) return Err('Alternative loses the foundation route for $key.');
+    for (id in supports.roofs) {
+      if (!next.supports.roofs.contains(id))
+        return Err("Alternative loses a roof connection.");
+    }
+    for (id in supports.floors) {
+      if (!next.supports.floors.contains(id)) return Err("Alternative loses a floor bay.");
+    }
+    for (a in frame.anchors) {
+      if (!next.frame.anchors.exists(b -> b.run.wall.id == a.run.wall.id && b.track == a.track))
+        return Err("Alternative loses a wall attachment.");
+    }
+    for (wallRun in frame.walls) {
+      for (entry in wallRun.schedule) {
+        final key = wallRun.wall.id + "/" + entry.member.component.id;
+        if (audit.steps(key).length > 0
+          && next.audit.steps(key).length == 0) {
+          return Err('Alternative loses the foundation route for $key.');
+        }
+      }
     }
     return Ok(next);
   }
@@ -288,7 +338,9 @@ class SteelLayout {
   public function accept(current:Plan, selection:SteelRules):Result<Plan, String> {
     if (current != base || !selection.same(rules)) return Err("The plan or framing rules changed. Preview again.");
     if (walls.length == 0 && supports.seats.length == 0 && supports.floors.length == 0
-      && supports.roofs.length == 0) return Err("No framing changes to apply.");
+      && supports.roofs.length == 0) {
+      return Err("No framing changes to apply.");
+    }
     if (clashes.length > 0) return Err("Resolve the wall junction clashes before applying the layout.");
     if (audit.errors > 0) return Err("Resolve the connection errors before applying the layout.");
     return Ok(candidate);

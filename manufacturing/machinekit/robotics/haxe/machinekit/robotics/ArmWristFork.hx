@@ -22,7 +22,9 @@ class ArmWristFork extends MachineComponent {
 
   public function new(length:Float, span:Float, wall:Float = 8, depth:Float = 24) {
     for (value in [length,
-      span, wall, depth]) if (!Math.isFinite(value) || value <= 0) throw "Wrist fork needs finite positive dimensions";
+      span, wall, depth]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Wrist fork needs finite positive dimensions";
+    }
     if (length <= 2 * wall || span <= 2 * wall || depth <= wall) throw "Wrist fork needs space around its joint module";
     super('ARM-WRIST-FORK-${Dimension.format(length)}x${Dimension.format(span)}-W${Dimension.format(wall)}-D${Dimension.format(depth)}',
       "Spherical wrist clevis, assumed dimensions",

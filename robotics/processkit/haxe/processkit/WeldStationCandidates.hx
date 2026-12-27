@@ -59,22 +59,30 @@ class WeldStationCandidates {
       radialSteps:Int = 3,
       headings:Int = 12):Array<WeldStationCandidate> {
     if (points == null || points.length == 0 || map_T_work == null || chassis_T_arm
-      == null) throw "Station candidates require seam endpoints, work placement and the mounted arm offset";
+      == null) {
+      throw "Station candidates require seam endpoints, work placement and the mounted arm offset";
+    }
     if (!Math.isFinite(minimumStandoff)
       || !Math.isFinite(maximumStandoff) || minimumStandoff <= 0 || maximumStandoff < minimumStandoff || radialSteps < 1
-      || headings < 4) throw "Station candidates require positive standoffs, ordered bounds and a finite sampling grid";
+      || headings < 4) {
+      throw "Station candidates require positive standoffs, ordered bounds and a finite sampling grid";
+    }
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
     for (point in points) {
       if (point == null || !Math.isFinite(point.x)
-        || !Math.isFinite(point.y) || !Math.isFinite(point.z)) throw "Station candidate seam endpoints must be finite";
+        || !Math.isFinite(point.y) || !Math.isFinite(point.z)) {
+        throw "Station candidate seam endpoints must be finite";
+      }
       minX = Math.min(minX, point.x);
       minY = Math.min(minY, point.y);
       maxX = Math.max(maxX, point.x);
       maxY = Math.max(maxY, point.y);
     }
     if (!Math.isFinite(chassis_T_arm.x) || !Math.isFinite(chassis_T_arm.y)
-      || !Math.isFinite(chassis_T_arm.z)) throw "Station candidate arm offset must be finite";
+      || !Math.isFinite(chassis_T_arm.z)) {
+      throw "Station candidate arm offset must be finite";
+    }
     var x = minX / 2 + maxX / 2, y = minY / 2 + maxY / 2;
     var result:Array<WeldStationCandidate> = [];
     for (heading in 0...headings) {

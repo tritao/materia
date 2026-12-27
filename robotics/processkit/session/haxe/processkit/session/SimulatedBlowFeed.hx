@@ -41,7 +41,9 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
       definition.airPulse, runtime.sourceClockId, ready, present, (identity) -> {
         var job = selected;
         if (job == null
-          || identity != job.screw) throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
+          || identity != job.screw) {
+          throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
+        }
         var receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
         var live = Transform3.from(Vec3.fromArray(receiver.position),
           new Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3]));
@@ -52,14 +54,16 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
       });
   }
   public function select(job:SceneScrew):ScrewFeederDevice {
-    if (definition.inventory.indexOf(job.screw) < 0) throw 'Blow-feed "${definition.id}" does not own "${job.screw}"';
+    if (!definition.inventory.contains(job.screw)) throw 'Blow-feed "${definition.id}" does not own "${job.screw}"';
     selected = job;
     return this;
   }
   function ready():Bool {
     var state = runtime.snapshot();
     if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
-      || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP || driver.carried() != null) return false;
+      || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP || driver.carried() != null) {
+      return false;
+    }
     return driver.receivingReady(definition.receivingAngularSpeed, definition.receivingFeedSpeed);
   }
   function present():Bool {
@@ -68,7 +72,9 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
       var sensor = state.sensors.get(i);
       if (sensor.sensorId == definition.receiptSensor) {
         if (sensor.kind != "presence_input"
-          || sensor.values.length != 1) throw 'Blow-feed "${definition.id}" receipt acquisition is invalid';
+          || sensor.values.length != 1) {
+          throw 'Blow-feed "${definition.id}" receipt acquisition is invalid';
+        }
         return sensor.values.get(0) >= 0.5;
       }
     }
@@ -78,7 +84,9 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
   public function request():Void {
     var job = selected;
     if (job == null || model.transport.nextIdentity()
-      != job.screw) throw 'Blow-feed "${definition.id}" buffered identity disagrees with the fastening';
+      != job.screw) {
+      throw 'Blow-feed "${definition.id}" buffered identity disagrees with the fastening';
+    }
     model.request();
   }
   public function reading():Null<ScrewFeederReading> return model.reading();
@@ -93,18 +101,23 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     var job = selected;
     if (job == null || job.screw != identity
       || job.recovery == null || model.transport.delivered != identity || driver.carried() != null
-      || present())
+      || present()) {
       throw 'Blow-feed "${definition.id}" cannot confirm rejected screw "$identity" before measured release clear of the nosepiece';
+    }
     model.confirmConsumed(identity);
   }
   public function poll(time:Float):Void model.poll(time);
   public function afterSimulationStep(timestamp:Int64):Void {
     var state = runtime.snapshot();
     if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
-      || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) safe();
+      || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) {
+      safe();
+    }
     var id = model.transport.delivered, job = selected;
     if (id != null && job != null && driver.carried() == null && !present()
-      && parts.get("project:" + job.frame).carries(parts.get("project:" + id).freeBody())) model.confirmConsumed(id);
+      && parts.get("project:" + job.frame).carries(parts.get("project:" + id).freeBody())) {
+      model.confirmConsumed(id);
+    }
     model.poll(Int64.toFloat(timestamp) * 1e-9);
   }
 }

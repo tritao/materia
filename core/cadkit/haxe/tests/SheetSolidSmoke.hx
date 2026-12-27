@@ -145,10 +145,14 @@ class SheetSolidSmoke {
           var distance = origin.subtract(zone.axis()).cross(zone.frame.plane.yDirection).length();
           if (distance < 1e-6 && Math.abs(Math.abs(direction.dot(zone.frame.plane.yDirection)) - 1) < 1e-6
             && (Math.abs(axis.get_radius() - radius) < 1e-6
-            || Math.abs(axis.get_radius() - radius - sheet.thickness()) < 1e-6)) matches++;
+            || Math.abs(axis.get_radius() - radius - sheet.thickness()) < 1e-6)) {
+            matches++;
+          }
         }
         check(matches == 1, "cylindrical face axis and radius match one evaluated bend");
-      } else check(face.surfaceKind() == CadKit.SurfaceKind.Plane, "other faces are planar");
+      } else {
+        check(face.surfaceKind() == CadKit.SurfaceKind.Plane, "other faces are planar");
+      }
       face.close();
     }
     near(cylinders, 2 * sheet.bends().length, "two cylindrical skins per bend");

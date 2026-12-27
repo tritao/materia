@@ -17,15 +17,17 @@ typedef TendingRuntimeCheckReport = {
 class TendingElectricRuntimeChecks {
   public static function run(profiles:Array<TendingRuntimeProfile>):TendingRuntimeCheckReport {
     var passed = 0, edgesChecked = 0;
-    for (profile in profiles) for (direction in ["incoming", "outgoing"]) {
-      var edges = TendingElectricRuntimeProfile.executable(direction == "incoming" ? profile.incoming
-        : profile.outgoing);
-      var driver = new ElectricContractDriver(edges);
-      var runner = new TendingElectricEdgeExecutor(edges, driver);
-      for (_ in 0...edges.length + 1) runner.tick(0.01);
-      if (!runner.complete || runner.stopped || driver.stops != 0) throw "Electric feedback contract failed";
-      edgesChecked += edges.length;
-      passed++;
+    for (profile in profiles) {
+      for (direction in ["incoming", "outgoing"]) {
+        var edges = TendingElectricRuntimeProfile.executable(direction == "incoming" ? profile.incoming
+          : profile.outgoing);
+        var driver = new ElectricContractDriver(edges);
+        var runner = new TendingElectricEdgeExecutor(edges, driver);
+        for (_ in 0...edges.length + 1) runner.tick(0.01);
+        if (!runner.complete || runner.stopped || driver.stops != 0) throw "Electric feedback contract failed";
+        edgesChecked += edges.length;
+        passed++;
+      }
     }
     var start = [0.0, 0, 0, 0, 0, 0], end = [0.1, 0, 0, 0, 0, 0];
     var policy:TendingContactPolicy = {
@@ -79,7 +81,9 @@ class TendingElectricRuntimeChecks {
     var positioned = new TendingElectricEdgeExecutor(placing, unloadedSupport);
     positioned.tick(0.01);
     if (!positioned.complete || positioned.stopped
-      || unloadedSupport.stops != 0) throw "Placement position incorrectly requires support load before release";
+      || unloadedSupport.stops != 0) {
+      throw "Placement position incorrectly requires support load before release";
+    }
     var grouped:Array<TendingElectricEdge> = [
       {kind: "guardedJointEdge", from: start, to: end, contactPolicy: policy, separating: true},
       {kind: "guardedJointEdge", from: end, to: start, contactPolicy: policy, separating: true}
@@ -89,7 +93,9 @@ class TendingElectricRuntimeChecks {
     cumulative.tick(0.01);
     cumulative.tick(0.01);
     if (!cumulative.stopped
-      || cumulative.complete || cumulativeDriver.stops != 1) throw "Guarded travel budget reset between edges";
+      || cumulative.complete || cumulativeDriver.stops != 1) {
+      throw "Guarded travel budget reset between edges";
+    }
     return {
       passed: true,
       roundTrips: passed / 2,

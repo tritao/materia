@@ -4,13 +4,13 @@ import cadkit.solve.EnvelopeCholesky;
 import cadkit.solve.SparseRow;
 
 /**
-	Levenberg-Marquardt over one part, in lengths divided by the sketch's
-	scale: JᵀJ + λI is accumulated in the part's envelope and factored by
-	Cholesky there. Owns the solve's reusable buffers.
-*/
+  Levenberg-Marquardt over one part, in lengths divided by the sketch's
+  scale: JᵀJ + λI is accumulated in the part's envelope and factored by
+  Cholesky there. Owns the solve's reusable buffers.
+ */
 class SketchPartSolver {
   /** A part seeded from a previous solution starts at this damping (Gauss-Newton). */
-  static inline var WARM_DAMPING:Float = 1e-9;
+  static inline final WARM_DAMPING:Float = 1e-9;
 
   final layout:SketchLayout;
   final equations:SketchEquations;
@@ -38,13 +38,13 @@ class SketchPartSolver {
     return equations.rows(x, part.constraints, rowCount, writer, shapeOnly);
 
   /**
-		Levenberg-Marquardt from `start` (the part's shape constraints only when
-		`shapeOnly`), then up to three Gauss-Newton polish steps while each
-		halves the residual: converging only to the tolerance leaves a visible
-		length error. With `warm` (seeded from a previous solution) it starts as
-		Gauss-Newton: the authored damping would swamp the soft modes of a long
-		chain; a rejected step still raises the damping.
-	*/
+    Levenberg-Marquardt from `start` (the part's shape constraints only when
+    `shapeOnly`), then up to three Gauss-Newton polish steps while each
+    halves the residual: converging only to the tolerance leaves a visible
+    length error. With `warm` (seeded from a previous solution) it starts as
+    Gauss-Newton: the authored damping would swamp the soft modes of a long
+    chain; a rejected step still raises the damping.
+   */
   public function solve(start:Array<Float>, part:SketchPart, shapeOnly:Bool,
       warm:Bool, reuseBuffers:Bool = false):{
         x:Array<Float>,
@@ -93,7 +93,9 @@ class SketchPartSolver {
         currentNorm = trialNorm;
         damping = Math.max(1e-12, damping * 0.3);
       }
-        else damping = Math.min(1e12, damping * 10);
+      else {
+        damping = Math.min(1e12, damping * 10);
+      }
     }
     var polish = 0;
     while (currentNorm <= tolerance && currentNorm > tolerance * 1e-3 && polish < 3) {
@@ -125,17 +127,17 @@ class SketchPartSolver {
   }
 
   /**
-		Pulls the part towards drag `targets` (sketch-wide variables and the values the user drags them to) while its
-		constraints hold, for a soft drag (plan C5.3). Each iteration takes a tangent step and projects it back:
-		- the step is Gauss-Newton on the constraint rows plus a light target row `weight · (x − target)` per dragged
-		  variable, so it keeps the linearized constraints and moves along them towards the targets;
-		- along it, the placement is solved back onto the constraints at fractions 1 and ½, and at the minimum of the
-		  parabola through those and the start, and the nearest to the targets is kept.
-		The line search matters: on a curved constraint with the target out of reach (a fixed length dragged beyond
-		its circle) the tangent step overshoots by the ratio of the distances, which damping alone corrects only
-		linearly. A penalty without projection would crawl, as the curvature outweighs a light pull.
-		Returns a placement on the constraints, as near the targets as they allow.
-	*/
+    Pulls the part towards drag `targets` (sketch-wide variables and the values the user drags them to) while its
+    constraints hold, for a soft drag (plan C5.3). Each iteration takes a tangent step and projects it back:
+    - the step is Gauss-Newton on the constraint rows plus a light target row `weight · (x − target)` per dragged
+      variable, so it keeps the linearized constraints and moves along them towards the targets;
+    - along it, the placement is solved back onto the constraints at fractions 1 and ½, and at the minimum of the
+      parabola through those and the start, and the nearest to the targets is kept.
+    The line search matters: on a curved constraint with the target out of reach (a fixed length dragged beyond
+    its circle) the tangent step overshoots by the ratio of the distances, which damping alone corrects only
+    linearly. A penalty without projection would crawl, as the curvature outweighs a light pull.
+    Returns a placement on the constraints, as near the targets as they allow.
+   */
   public function pull(start:Array<Float>, part:SketchPart, targets:Array<{variable:Int, value:Float}>,
       weight:Float):Array<Float> {
     partition.order(part);
@@ -165,8 +167,9 @@ class SketchPartSolver {
       var consider = (candidate:Null<{x:Array<Float>, set:SketchResidualSet, distance:Float}>) -> {
         var currentBest = best;
         if (candidate != null && candidate.distance < currentDistance
-          && (currentBest == null || candidate.distance < currentBest.distance))
+          && (currentBest == null || candidate.distance < currentBest.distance)) {
           best = candidate;
+        }
       };
       var whole = along(1), half = along(0.5);
       consider(whole);
@@ -217,7 +220,9 @@ class SketchPartSolver {
     // envelope[row][column - first[row]] for first[row] <= column <= row, in RCM order; kept per part, zeroed here.
     if (part.envelope.length != k) part.envelope = EnvelopeCholesky.zero(part.first);
     var envelope = part.envelope;
-    for (line in envelope) for (i in 0...line.length) line[i] = 0;
+    for (line in envelope) {
+      for (i in 0...line.length) line[i] = 0;
+    }
     var gradient = gradientBuf;
     gradient.truncate(0);
     gradient.resize(k, 0.0);
@@ -236,7 +241,9 @@ class SketchPartSolver {
         if (at < 0) {
           positions.push(position);
           values.push(source.value[e]);
-        } else values[at] += source.value[e];
+        } else {
+          values[at] += source.value[e];
+        }
       }
       for (a in 0...positions.length) {
         var pa = positions[a], va = values[a];
@@ -249,7 +256,7 @@ class SketchPartSolver {
       }
     }
     // Drag target rows touch one variable each: they add to the diagonal and the gradient only.
-    if (targets != null)
+    if (targets != null) {
       for (target in targets) {
         if (partition.partOf(target.variable) != part.id) continue;
         var position = part.position[partition.localIndex(target.variable)];
@@ -257,6 +264,7 @@ class SketchPartSolver {
         gradient[position] += weight * residual;
         envelope[position][position - part.first[position]] += weight * weight;
       }
+    }
     for (row in 0...k)
       envelope[row][row - part.first[row]] += damping;
     if (!EnvelopeCholesky.factor(envelope, part.first)) return null;
@@ -271,7 +279,9 @@ class SketchPartSolver {
       trialOut.reserve(x.length);
       for (i in 0...x.length) trialOut.push(x[i]);
       trial = trialOut;
-    } else trial = x.copy();
+    } else {
+      trial = x.copy();
+    }
     for (i in 0...k)
       trial[part.variables[i]] += y[part.position[i]] * layout.variableScale(part.variables[i]);
     return trial;

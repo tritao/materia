@@ -70,7 +70,7 @@ class ComponentValues {
 
   public function copy():ComponentValues {
     var result = new ComponentValues();
-    for (name in entries.keys()) result.set(name, entries.get(name));
+    for (name => value in entries) result.set(name, value);
     return result;
   }
 

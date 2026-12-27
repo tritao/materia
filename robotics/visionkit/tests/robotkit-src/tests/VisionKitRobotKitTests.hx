@@ -33,13 +33,15 @@ class VisionKitRobotKitTests {
     for (i in 0...pixels.length) pixels.set(i, 255);
     // OpenCV 4.14's DICT_4X4_50 marker 7, including its one-cell black border.
     var rows = ["000000", "011000", "001000", "011110", "000100", "000000"];
-    for (y in 0...120) for (x in 0...120) {
-      var row = rows[(y / 20).toInt()];
-      if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
-        var offset = ((180 + y) * width + 260 + x) * 3;
-        pixels.set(offset, 0);
-        pixels.set(offset + 1, 0);
-        pixels.set(offset + 2, 0);
+    for (y in 0...120) {
+      for (x in 0...120) {
+        var row = rows[(y / 20).toInt()];
+        if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
+          var offset = ((180 + y) * width + 260 + x) * 3;
+          pixels.set(offset, 0);
+          pixels.set(offset + 1, 0);
+          pixels.set(offset + 2, 0);
+        }
       }
     }
     var model = new CameraModel(width, height, 500, 500, 320, 240);
@@ -60,21 +62,27 @@ class VisionKitRobotKitTests {
     var detector = new VisionKitFiducialDetector(calibration, MarkerDetector.ARUCO_4X4_50, 0.24);
     var markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
-      || markers[0].pose3 == null) throw "VisionKit RobotKit adapter did not recover marker 7";
+      || markers[0].pose3 == null) {
+      throw "VisionKit RobotKit adapter did not recover marker 7";
+    }
     var pose:Transform3 = markers[0].pose3 ?? throw new Exception("Missing pose");
     if (pose.x < 0.9 || pose.x > 1.1) throw "Marker metric pose is wrong";
     var perception = new FiducialPerception("cam", [new FiducialTargetConfig(7, "pallet", 1.0, 0.8, 0.15)], 0.2);
     var snapshot = perception.observeCameraFrames([frame], detector);
     if (snapshot.pallets().length != 1 || snapshot.detections().length != 1
-      || snapshot.detections()[0].frameId != "cam-frame") throw "FiducialPerception did not consume VisionKit marker";
+      || snapshot.detections()[0].frameId != "cam-frame") {
+      throw "FiducialPerception did not consume VisionKit marker";
+    }
     detector.dispose();
-    for (y in 0...120) for (x in 0...120) {
-      var row = rows[(y / 20).toInt()];
-      if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
-        var offset = ((180 + y) * width + 80 + x) * 3;
-        pixels.set(offset, 0);
-        pixels.set(offset + 1, 0);
-        pixels.set(offset + 2, 0);
+    for (y in 0...120) {
+      for (x in 0...120) {
+        var row = rows[(y / 20).toInt()];
+        if (row.utf8Bytes().get((x / 20).toInt()) == "0".code) {
+          var offset = ((180 + y) * width + 80 + x) * 3;
+          pixels.set(offset, 0);
+          pixels.set(offset + 1, 0);
+          pixels.set(offset + 2, 0);
+        }
       }
     }
     var direct = new MarkerDetector(MarkerDetector.ARUCO_4X4_50);
@@ -137,7 +145,9 @@ class VisionKitRobotKitTests {
     var lifter = new ImageDetectionLifter(camera, "rgb", source, "depth");
     var value = lifter.observe([rgb, depth]).detections()[0];
     if (Math.abs(value.pose.x - 2) > 1e-5 || Math.abs(value.pose.y + 0.25) > 1e-5
-      || value.frameId != "cam" || value.sourceClockId != "source") throw "Depth lifting position or metadata is wrong";
+      || value.frameId != "cam" || value.sourceClockId != "source") {
+      throw "Depth lifting position or metadata is wrong";
+    }
     var stale = new SensorFrame("depth",
       "camera",
       "cam",
@@ -197,10 +207,14 @@ class VisionKitRobotKitTests {
     var ground = new ImageDetectionLifter(camera, "rgb", _ -> groundObservation, null, "body", mount);
     var floor = ground.observe([rgb]).detections()[0];
     if (Math.abs(floor.pose.x - 1) > 1e-5
-      || Math.abs(floor.pose.y) > 1e-5 || floor.frameId != "body") throw "Ground lifting position is wrong";
+      || Math.abs(floor.pose.y) > 1e-5 || floor.frameId != "body") {
+      throw "Ground lifting position is wrong";
+    }
     var unchanged = ObjectDetectorPipeline.undistortBoxes(camera, [box])[0];
     if (Math.abs(unchanged.x - box.x) > 1e-5
-      || Math.abs(unchanged.y - box.y) > 1e-5) throw "Pinhole box undistortion changed pixel coordinates";
+      || Math.abs(unchanged.y - box.y) > 1e-5) {
+      throw "Pinhole box undistortion changed pixel coordinates";
+    }
   }
 
   static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
@@ -210,7 +224,9 @@ class VisionKitRobotKitTests {
       if (entry.name == name) {
         out.push(new JsonField(name, value));
         replaced = true;
-      } else out.push(entry);
+      } else {
+        out.push(entry);
+      }
     }
     if (!replaced) out.push(new JsonField(name, value));
     return JsonObject.of(out);
@@ -226,7 +242,7 @@ class VisionKitRobotKitTests {
     if (deployment == null) throw "deployment.json must be a JSON object";
     var bytes = Bytes.ofString(calibrationJson());
     std.fs.Files.write(directory + "/camera.json", bytes).unwrap();
-    var validHash = Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex();
+    var validHash = Sha256.digest(Bytes.ofString(bytes.toString())).toHex();
     var row = JsonObject.of([
       new JsonField("sensorId", Text("sensor/cam")),
       new JsonField("calibration", Text("camera.json")),
@@ -238,14 +254,16 @@ class VisionKitRobotKitTests {
     writeDeployment(deployment, row);
     var parsed = new SerialDeployment(path);
     if (!parsed.cameras.exists("sensor/cam")
-      || parsed.cameras.get("sensor/cam").model.width != 640) throw "Camera deployment was not loaded";
+      || parsed.cameras.get("sensor/cam").model.width != 640) {
+      throw "Camera deployment was not loaded";
+    }
     writeDeployment(deployment,
       withField(row, "sha256", Text("0000000000000000000000000000000000000000000000000000000000000000")));
     expectInvalid(path);
     var invalidBytes = Bytes.ofString("{}");
     std.fs.Files.write(directory + "/camera.json", invalidBytes).unwrap();
     writeDeployment(deployment,
-      withField(row, "sha256", Text(Sha256.digest(std.bytes.Bytes.ofString(invalidBytes.toString())).toHex())));
+      withField(row, "sha256", Text(Sha256.digest(Bytes.ofString(invalidBytes.toString())).toHex())));
     expectInvalid(path);
     std.fs.Files.write(directory + "/camera.json", bytes).unwrap();
     writeDeployment(deployment, withField(row, "sensorId", Text("missing")));

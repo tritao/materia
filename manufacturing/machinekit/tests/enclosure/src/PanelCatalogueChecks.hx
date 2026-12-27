@@ -8,14 +8,14 @@ class PanelCatalogueChecks {
     checks++;
     if (!value) throw message;
   }
-  static function rejected(build:Void->Void, fragment:String):Void {
+  static function rejected(build:() -> Void, fragment:String):Void {
     var message = "";
     try build() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected rejection containing "$fragment", got "$message"');
   }
   public static function main():Void {
     EnclosureRuleChecks.run();
-    var seen = new Map<String, Bool>();
+    final seen = new Map<String, Bool>();
     for (panel in PanelCatalogue.all()) {
       panel.validate();
       check(!seen.exists(panel.id), "Duplicate construction");
@@ -24,10 +24,10 @@ class PanelCatalogueChecks {
       check(panel.qualifications.impactRecord == null && panel.qualifications.coolantRecord == null
         && panel.qualifications.heatLimitC == null && panel.qualifications.fireClass == null,
         "Unqualified catalogue entry gained a protective rating");
-      var bom = panel.bomProperties();
+      final bom = panel.bomProperties();
       check(bom.constructionId == panel.id && bom.layers.length == panel.layers.length, "BOM lost construction layers");
     }
-    var composite = PanelCatalogue.require("stainless-faced-acm");
+    final composite = PanelCatalogue.require("stainless-faced-acm");
     check(Math.abs(composite.thicknessMm() - 4.7) < 1e-9, "Composite thickness omitted adhesive/facing");
     check(Math.abs(composite.arealMassKgM2() - (7.2 + 0.24 + 3.95)) < 1e-9,
       "Composite mass must include core, adhesive and facing in kg/m2");

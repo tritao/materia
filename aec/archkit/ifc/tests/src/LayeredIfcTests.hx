@@ -96,7 +96,7 @@ function rivetCount(plan:Plan):Int {
   Expect.equal(countIfc(data, "IFCMATERIAL"), 4);
   Expect.equal(countIfc(data, "IFCRELVOIDSELEMENT"), 4);
   Expect.equal(countIfc(data, "IFCRELFILLSELEMENT"), 4);
-  Expect.equal(data.split("\n").filter(line -> line.contains("=IFCWALL(") && line.endsWith(",$,$,.STANDARD.);")).length,
+  Expect.equal(data.split("\n").count(line -> line.contains("=IFCWALL(") && line.endsWith(",$,$,.STANDARD.);")),
     2);
   Expect.equal(data.contains("IFCLENGTHMEASURE(0.0125)"), true);
 
@@ -141,7 +141,7 @@ function rivetCount(plan:Plan):Int {
     Expect.equal(countIfc(data, "IFCMEMBER"), schedule.length);
     final meshes = distinctMemberFaceSets(data);
     final rivets = rivetCount(data == original ? before : resized);
-    Expect.equal(meshes > 0 && meshes < schedule.filter(e -> e.operations.length > 0).length, true);
+    Expect.equal(meshes > 0 && meshes < schedule.count(e -> e.operations.length > 0), true);
     Expect.equal(countIfc(data, "IFCMECHANICALFASTENER"), rivets);
     Expect.equal(countIfc(data, "IFCQUANTITYVOLUME"), schedule.length + rivets);
     for (mark in ["B1-JL", "B1-H", "TT"])

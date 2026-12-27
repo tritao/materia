@@ -39,9 +39,10 @@ function latticeSource():String return Embed.text("../../examples/lattice.hxon")
         c.offset + c.depth / 2,
         m.centerZ() + m.extentZ() / 2
       ];
-      for (k in 0...6)
+      for (k in 0...6) {
         Expect.equal(Math.abs(actual[k] - (expected[k].asNumber() ?? throw new Exception("Expected number"))) < 0.00001,
           true);
+      }
       Expect.equal(m.flipped, src.bool("flipped") ?? throw new Exception("Missing flipped"));
       Expect.equal(m.profile, src.string("profile") ?? throw new Exception("Missing profile"));
       Expect.equal(Math.abs(m.length - (src.number("length") ?? throw new Exception("Missing length"))) < 0.00001,
@@ -102,6 +103,7 @@ function latticeSource():String return Embed.text("../../examples/lattice.hxon")
     latticeSource().replace("300mm", "60mm"),
     latticeSource().replace("braceSpacing = 600mm", "braceSpacing = 0mm"),
     latticeSource().replace("joistSpacing = 600mm", "joistSpacing = 80mm")
-  ])
+  ]) {
     Expect.equal(FramingPipeline.load(source).isErr(), true);
+  }
 }

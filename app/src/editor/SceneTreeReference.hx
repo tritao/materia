@@ -44,7 +44,7 @@ class SceneTreeReference {
   }
 
   /** Read-only actions remain available while playback or document edits block mutation. */
-  public static function copyItems(reference:SceneTreeReference, copy:String->Void):Array<MenuItem> return [
+  public static function copyItems(reference:SceneTreeReference, copy:(String) -> Void):Array<MenuItem> return [
     new MenuItem("copy-reference", "Copy reference", () -> copy(reference.text())),
     new MenuItem("copy-name", "Copy name", () -> copy(reference.name))
   ];

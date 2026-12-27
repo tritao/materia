@@ -25,15 +25,15 @@ typedef MissionViewState = {
 class MissionController implements Observable {
   internal final session:ProjectDocumentSession;
   internal final simulation:ApplicationSimulation;
-  final inspect:String->Void;
-  final changed:Void->Void;
+  final inspect:(String) -> Void;
+  final changed:() -> Void;
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
 
   public function new(session:ProjectDocumentSession,
       simulation:ApplicationSimulation,
-      changed:Void->Void,
-      inspect:String->Void) {
+      changed:() -> Void,
+      inspect:(String) -> Void) {
     this.session = session;
     this.simulation = simulation;
     this.changed = changed;
@@ -46,7 +46,11 @@ class MissionController implements Observable {
     var authored = session.missions;
     if (authored == null || authored.length == 0) return "";
     final followed = program;
-    if (followed != null) for (work in authored) if ((work.controllerId ?? "") == followed) return followed;
+    if (followed != null) {
+      for (work in authored) {
+        if ((work.controllerId ?? "") == followed) return followed;
+      }
+    }
     return authored[0].controllerId ?? "";
   }
 
@@ -61,7 +65,11 @@ class MissionController implements Observable {
     var player = currentPlayer();
     if (player != null) return player.mission;
     var authored = session.missions, chosen = selectedProgram();
-    if (authored != null) for (work in authored) if ((work.controllerId ?? "") == chosen) return work;
+    if (authored != null) {
+      for (work in authored) {
+        if ((work.controllerId ?? "") == chosen) return work;
+      }
+    }
     return null;
   }
 
@@ -71,7 +79,7 @@ class MissionController implements Observable {
    */
   public function status():Null<MissionStatus> {
     var player = currentPlayer();
-    return player == null ? null : player.presentation.status;
+    return player?.presentation?.status;
   }
 
   public function activeStep():Int {
@@ -81,8 +89,8 @@ class MissionController implements Observable {
     return progress.phase == "startup" || progress.phase == "complete" ? -1 : progress.stepIndex;
   }
 
-  public function hasWork():Bool return currentMission() != null || session.cncJob != null
-    && session.cncJob.mission != null;
+  public function hasWork():Bool return currentMission() != null || (session.cncJob != null
+    && session.cncJob.mission != null);
 
   /** Request a frame for view-local choices without changing execution. */
   public function requestRefresh():Void changed();
@@ -90,17 +98,19 @@ class MissionController implements Observable {
   public function snapshot():MissionViewState {
     // The one implicit controller of a scene without modelled controllers is "".
     var programs:Array<String> = session.missions
-      == null ? [] : [for (work in session.missions) work.controllerId == null ? "" : work.controllerId];
+      == null ? [] : [for (work in session.missions) work.controllerId ?? ""];
     var chosen = selectedProgram();
     var current = status();
-    var progress:Null<MissionProgress> = current == null ? null : current.progress;
-    var status = current == null ? "Ready · Play to start" : current.detail;
+    var progress:Null<MissionProgress> = current?.progress;
+    var status = current?.detail ?? "Ready · Play to start";
     if (progress != null && !simulation.isRunning()
-      && progress.phase != "complete" && progress.phase != "failed") status = "Paused · " + status;
+      && progress.phase != "complete" && progress.phase != "failed") {
+      status = "Paused · " + status;
+    }
     var mission = currentMission();
-    if (mission != null && mission.loop == true) status += " · Loop " + (progress == null ? 1 : progress.loop);
+    if (mission != null && mission.loop == true) status += " · Loop " + (progress?.loop ?? 1);
     var cncJob = session.cncJob;
-    var machining = cncJob == null ? null : cncJob.mission;
+    var machining = cncJob?.mission;
     var machiningStatus = "";
     if (machining != null) {
       var cnc = CncSessionProvider.player(simulation);
@@ -127,7 +137,9 @@ class MissionController implements Observable {
   /** Follow the program of robot controller `id`. */
   public function selectProgram(id:String):Void {
     if (session.missions == null || [for (work in session.missions) if (work.controllerId
-      == id) work].length != 1) throw 'No program runs on controller "$id"';
+      == id) work].length != 1) {
+      throw 'No program runs on controller "$id"';
+    }
     program = id;
     changed();
   }

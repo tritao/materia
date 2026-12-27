@@ -2,13 +2,13 @@ package materia.project;
 
 /** The kinds of cosmetic surface detail a face can carry (see `cadkit.threads.SurfaceDetail`). */
 class SurfaceDetailKinds {
-  public static inline var KNURL:Int = 1;
-  public static inline var GRADUATION:Int = 2;
+  public static inline final KNURL:Int = 1;
+  public static inline final GRADUATION:Int = 2;
   /** A live picture on a planar face: the frame's z is the face normal, and `width` by `height` the picture. */
-  public static inline var DISPLAY:Int = 3;
+  public static inline final DISPLAY:Int = 3;
 }
 
-/**
+/*
  * Derived display data for a cosmetic detail (knurling, a graduated scale) on a surface of revolution, for renderers
  * without a B-rep. The frame has its origin on the axis at the start of the interval, its normal along the axis and its
  * x direction at the reference angle; lengths are in the part's unit, `depth` in millimetres.
@@ -63,29 +63,49 @@ class SurfaceDetailRenderDataValues {
       || detail.faceName.byteLength() > 4096 || detail.faceIndex < 0 || !Math.isFinite(detail.length)
       || detail.length <= 0
       || !Math.isFinite(detail.radius) || detail.radius < 0 || !(detail.surface > 0) || !Math.isFinite(detail.radiusEnd)
-      || detail.radiusEnd < 0) throw "Surface detail needs a face name, index, positive length and radius";
+      || detail.radiusEnd < 0) {
+      throw "Surface detail needs a face name, index, positive length and radius";
+    }
     if (detail.kind != SurfaceDetailKinds.KNURL && detail.kind != SurfaceDetailKinds.GRADUATION
-      && detail.kind != SurfaceDetailKinds.DISPLAY) throw 'Surface detail ${detail.faceName} has an unknown kind';
+      && detail.kind != SurfaceDetailKinds.DISPLAY) {
+      throw 'Surface detail ${detail.faceName} has an unknown kind';
+    }
     if (detail.kind == SurfaceDetailKinds.DISPLAY
       && !(detail.width > 0 && detail.height > 0 && Math.isFinite(detail.width)
-      && Math.isFinite(detail.height))) throw 'Display ${detail.faceName} needs a positive size';
+      && Math.isFinite(detail.height))) {
+      throw 'Display ${detail.faceName} needs a positive size';
+    }
     if (detail.kind == SurfaceDetailKinds.DISPLAY && (detail.source == null
-      || detail.source == "" || detail.source.byteLength() > 256)) throw 'Display ${detail.faceName} needs a source';
+      || detail.source == "" || detail.source.byteLength() > 256)) {
+      throw 'Display ${detail.faceName} needs a source';
+    }
     if (detail.channel == null
-      || detail.channel.byteLength() > 256) throw 'Surface detail ${detail.faceName} has an invalid channel';
+      || detail.channel.byteLength() > 256) {
+      throw 'Surface detail ${detail.faceName} has an invalid channel';
+    }
     if (detail.bindings == null) throw 'Surface detail ${detail.faceName} has no bindings list';
-    for (binding in detail.bindings) if (binding.signal == null || binding.signal == "" || binding.joint == null
-      || binding.joint == "") throw 'Display ${detail.faceName} has a binding without a signal or a joint';
+    for (binding in detail.bindings) {
+      if (binding.signal == null || binding.signal == "" || binding.joint == null
+        || binding.joint == "") {
+        throw 'Display ${detail.faceName} has a binding without a signal or a joint';
+      }
+    }
     if (detail.count < 2
       || detail.count > 4096 || !Math.isFinite(detail.depth) || detail.depth < 0 || detail.numberedEvery < 0
-      || detail.numberedEvery > detail.count) throw 'Surface detail ${detail.faceName} has invalid numbers';
+      || detail.numberedEvery > detail.count) {
+      throw 'Surface detail ${detail.faceName} has invalid numbers';
+    }
     for (vector in [detail.origin, detail.xDirection, detail.direction]) {
       if (vector == null || vector.length != 3) throw 'Surface detail ${detail.faceName} has an invalid frame';
-      for (value in vector) if (!Math.isFinite(value)) throw 'Surface detail ${detail.faceName} frame is non-finite';
+      for (value in vector) {
+        if (!Math.isFinite(value)) throw 'Surface detail ${detail.faceName} frame is non-finite';
+      }
     }
     var x = detail.xDirection, z = detail.direction;
     if (Math.abs(x[0] * x[0] + x[1] * x[1] + x[2] * x[2] - 1) > 1e-6
       || Math.abs(z[0] * z[0] + z[1] * z[1] + z[2] * z[2] - 1) > 1e-6 || Math.abs(x[0] * z[0]
-      + x[1] * z[1] + x[2] * z[2]) > 1e-6) throw 'Surface detail ${detail.faceName} frame axes are not orthonormal';
+      + x[1] * z[1] + x[2] * z[2]) > 1e-6) {
+      throw 'Surface detail ${detail.faceName} frame axes are not orthonormal';
+    }
   }
 }

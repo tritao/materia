@@ -28,7 +28,9 @@ struct ObjectSnap {
       final d = (x - u) * (x - u) + (y - v) * (y - v);
       final previous = hit;
       if (d > best || (d == best && (priority > rank
-        || (priority == rank && previous != null && (u > previous.x || (u == previous.x && v >= previous.y)))))) return;
+        || (priority == rank && previous != null && (u > previous.x || (u == previous.x && v >= previous.y)))))) {
+        return;
+      }
       best = d;
       rank = priority;
       hit = new ObjectSnap(u, v, label);

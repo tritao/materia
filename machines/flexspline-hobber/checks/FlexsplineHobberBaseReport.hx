@@ -32,7 +32,7 @@ class FlexsplineHobberBaseReport {
     while (!std.fs.Files.metadata(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot find typed foundation baseline";
       root = parent;
@@ -40,7 +40,9 @@ class FlexsplineHobberBaseReport {
     var raw = R.parseJsonObject(FileAccess.readText(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));
     if (raw.string("format") != "machinekit.foundation-baseline"
-      || raw.int("version") != 3) throw "Unsupported foundation baseline format/version";
+      || raw.int("version") != 3) {
+      throw "Unsupported foundation baseline format/version";
+    }
     var oldMoving = R.jsonNumber(raw, "movingXKg"),
       oldColumn = R.jsonNumber(R.requireFieldObject(raw, "column", "foundation baseline"), "massKg"),
       oldInserts = R.jsonNumber(raw, "columnInsertMassKg");
@@ -64,7 +66,9 @@ class FlexsplineHobberBaseReport {
     var nativeVolume = nativeBody.volume();
     nativeBody.close();
     if (cells != null && Math.abs(BoxAlgebra.volume(cells) - nativeVolume)
-      > nativeVolume * 1e-9) throw "Casting collision/beam cells disagree with exact CAD volume";
+      > nativeVolume * 1e-9) {
+      throw "Casting collision/beam cells disagree with exact CAD volume";
+    }
     var span = HobberSkeleton.reference().xNominal().footSpan, half = span / 2;
     var oldI = BoxAlgebra.minimumIy(oldCells, -430, 430), e = 35000.0;
     var newI:Null<Float> = cells == null ? null : BoxAlgebra.minimumIy(cells, -half, half);
@@ -83,9 +87,11 @@ class FlexsplineHobberBaseReport {
       var changed = true;
       while (changed) {
         changed = false;
-        for (j in def.joints) if (result.exists(j.parent) && !result.exists(j.child)) {
-          result.set(j.child, true);
-          changed = true;
+        for (j in def.joints) {
+          if (result.exists(j.parent) && !result.exists(j.child)) {
+            result.set(j.child, true);
+            changed = true;
+          }
         }
       }
       return result;
@@ -97,17 +103,19 @@ class FlexsplineHobberBaseReport {
       if (zs.exists(m.id)) movingZ += mass;
     }
     var moving = 0.0;
-    for (m in machine.components()) if (ids.exists(m.id)) moving += m.component.massProperties().mass;
+    for (m in machine.components()) {
+      if (ids.exists(m.id)) moving += m.component.massProperties().mass;
+    }
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
-    var state = model.initialState(), canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
+    var state = model.initialState(), canonical = F.inverse(HobberSkeleton.reference().workFrame());
     var samples:Array<FoundationBeamSample> = [],
-      oldLo = [1e30, 1e30],
-      oldHi = [-1e30, -1e30],
-      newLo = [1e30, 1e30],
+      oldLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      oldHi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY],
+      newLo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
       newHi = [
-        -1e30,
-        -1e30
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
       ],
       worstFoot = 0.0;
     for (i in 0...21) {
@@ -177,8 +185,9 @@ class FlexsplineHobberBaseReport {
     var allocation = gearkit.Iso1328.tolerance(machine.spec, "Falpha", 6) * 0.2;
     if (body.massProperties().mass / moving < 5) throw "Base-to-X moving mass ratio below 5:1";
     if (newRange != null
-      && 2 * newRange > allocation)
+      && 2 * newRange > allocation) {
       throw "Base needs resizing: assumed 0.5x E deflection exceeds profile allocation";
+    }
     var work = machine.workOrigin.z;
     if (work < 950 || work > 1100) throw "Work height outside target";
     if (worstFoot > 15000) throw "Levelling foot exceeds assumed 15 kN design target";

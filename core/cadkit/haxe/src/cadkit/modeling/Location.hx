@@ -4,7 +4,7 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Plane as Plane;
 
 /** Rigid placement. compose(child) applies child first, then this placement. */
 class Location {

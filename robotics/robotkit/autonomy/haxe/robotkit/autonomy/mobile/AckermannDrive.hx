@@ -18,10 +18,14 @@ class AckermannDrive implements DriveModel {
       wheelRadius:Float,
       maxSteeringAngle:Float) {
     if (steeringJoint < 0 || driveWheelJoint < 0 || steeringJoint
-      == driveWheelJoint) throw "Ackermann drive requires distinct non-negative steering and drive joints";
+      == driveWheelJoint) {
+      throw "Ackermann drive requires distinct non-negative steering and drive joints";
+    }
     if (!Math.isFinite(wheelBase) || wheelBase <= 0.0 || !Math.isFinite(wheelRadius)
       || wheelRadius <= 0.0 || !Math.isFinite(maxSteeringAngle) || maxSteeringAngle <= 0.0
-      || maxSteeringAngle >= Math.PI * 0.5) throw "Ackermann dimensions and steering angle must be finite and positive";
+      || maxSteeringAngle >= Math.PI * 0.5) {
+      throw "Ackermann dimensions and steering angle must be finite and positive";
+    }
     this.steeringJoint = steeringJoint;
     this.driveWheelJoint = driveWheelJoint;
     this.wheelBase = wheelBase;
@@ -51,17 +55,18 @@ class AckermannDrive implements DriveModel {
     if (twist == null) throw "Ackermann drive requires a twist";
     if (Math.abs(twist.lateral) > 1e-9) throw "Ackermann drive cannot execute a lateral command";
     var limited = constrain(twist);
-    if (Math.abs(limited.linear) < 1e-9 && Math.abs(limited.angular) < 1e-9) return [
-      JointTarget.position(steeringJoint, 0.0),
-      JointTarget.velocity(driveWheelJoint, 0.0)
-    ];
+    if (Math.abs(limited.linear) < 1e-9 && Math.abs(limited.angular) < 1e-9) {
+      return [
+        JointTarget.position(steeringJoint, 0.0),
+        JointTarget.velocity(driveWheelJoint, 0.0)
+      ];
+    }
     var curvatureRatio = wheelBase * limited.angular / limited.linear;
     var steering = PlanarMath.atan(curvatureRatio);
     if (steering > maxSteeringAngle) steering = maxSteeringAngle;
     if (steering < -maxSteeringAngle) steering = -maxSteeringAngle;
     var wheelLinearSpeed =
-      Math.pow(limited.linear * limited.linear + (limited.angular * wheelBase) * (limited.angular * wheelBase),
-      0.5);
+      Math.sqrt(limited.linear * limited.linear + (limited.angular * wheelBase) * (limited.angular * wheelBase));
     var direction = limited.linear < 0.0 ? -1.0 : 1.0;
     return [
       JointTarget.position(steeringJoint, steering),

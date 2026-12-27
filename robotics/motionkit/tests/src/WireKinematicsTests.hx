@@ -14,7 +14,7 @@ class WireKinematicsTests {
   /** The foam cutter's geometry in metres: towers 1.55 m apart, stations on a 1 m block's faces. */
   static function solver(?wireLength:Float):WireKinematics
     return new WireKinematics({plane: -0.775, x0: -1.0, z0: 0.46}, {plane: 0.775, x0: -1.0, z0: 0.46}, -0.5, 0.5,
-      wireLength == null ? 1.545 : wireLength, 0.06, "springSlot0");
+      wireLength ?? 1.545, 0.06, "springSlot0");
 
   public static function run():Void {
     WireSetKinematicsTests.run();

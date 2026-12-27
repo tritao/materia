@@ -34,30 +34,37 @@ class TendingElectricZone implements std.Disposable {
     zone = world.addBody(0);
     world.setBodyStatic(zone, true);
     world.setBodyPose(zone, pose(frame));
-    for (i in 0...(boxes.length / 6).toInt()) world.add(zone,
-      new Transform3(boxes[i * 6] * 0.001, boxes[i * 6 + 1] * 0.001, boxes[i * 6 + 2] * 0.001, 0, 0, 0, 1),
-      Box(boxes[i * 6 + 3] * 0.001, boxes[i * 6 + 4] * 0.001, boxes[i * 6 + 5] * 0.001));
+    for (i in 0...(boxes.length / 6).toInt()) {
+      world.add(zone,
+        new Transform3(boxes[i * 6] * 0.001, boxes[i * 6 + 1] * 0.001, boxes[i * 6 + 2] * 0.001, 0, 0, 0, 1),
+        Box(boxes[i * 6 + 3] * 0.001, boxes[i * 6 + 4] * 0.001, boxes[i * 6 + 5] * 0.001));
+    }
     var bodies:Array<Int> = [];
     for (shape in scene.blueprint.linkCollisionShapes) {
-      if (!links.exists(shape.link)) {
-        var body = world.addBody(1);
+      var existingBody = links.get(shape.link);
+      var body:Int;
+      if (existingBody == null) {
+        body = world.addBody(1);
         links.set(shape.link, body);
         bodies.push(body);
+      } else {
+        body = existingBody;
       }
-      var body:Int = links.get(shape.link),
-        object = world.add(body,
-          Transform3.identity(),
-          Convex(shape.shape.convexVertices()));
+      var object = world.add(body,
+        Transform3.identity(),
+        Convex(shape.shape.convexVertices()));
       world.setInflation(object, shape.shape.inflation);
     }
-    for (slot in objects.keys()) {
-      var object:SimObject = objects.get(slot), body = world.addBody(1);
+    for (slot => value in objects) {
+      var object:SimObject = value, body = world.addBody(1);
       bodies.push(body);
       world.add(body, Transform3.identity(), Convex(object.shape.convexVertices().copy()));
       stock.set(slot, {object: object, body: body});
       world.setBodyRule(zone, body, Allow, Allowed);
     }
-    for (i in 0...bodies.length) for (j in i + 1...bodies.length) world.setBodyRule(bodies[i], bodies[j], Allow, Rigid);
+    for (i in 0...bodies.length) {
+      for (j in i + 1...bodies.length) world.setBodyRule(bodies[i], bodies[j], Allow, Rigid);
+    }
   }
   static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x * 0.001,
     f.y * 0.001,
@@ -67,9 +74,9 @@ class TendingElectricZone implements std.Disposable {
     f.qz,
     f.qw);
   public function clear(held:Array<Int>):Bool {
-    for (link in links.keys()) {
+    for (link => value in links) {
       var p = simulation.linkPose(0, link);
-      world.setBodyPose(links.get(link) ?? throw new Exception('Missing link $link'),
+      world.setBodyPose(value ?? throw new Exception('Missing link $link'),
         new Transform3(p.position[0],
         p.position[1],
         p.position[2],
@@ -78,10 +85,10 @@ class TendingElectricZone implements std.Disposable {
         p.rotation[2],
         p.rotation[3]));
     }
-    for (slot in stock.keys()) {
-      var value:{object:SimObject, body:Int} = stock.get(slot), p = simulation.objectPose(value.object);
+    for (slot => entry in stock) {
+      var value:{object:SimObject, body:Int} = entry, p = simulation.objectPose(value.object);
       world.setBodyPose(value.body, new Transform3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
-      world.setBodyRule(zone, value.body, held.indexOf(value.object.handle.rawValue) >= 0 ? Check : Allow, Allowed);
+      world.setBodyRule(zone, value.body, held.contains(value.object.handle.rawValue) ? Check : Allow, Allowed);
     }
     return world.violation(new CollisionMargins(2, 0.001)) == null;
   }

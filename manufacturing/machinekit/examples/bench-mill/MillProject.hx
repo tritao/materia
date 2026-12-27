@@ -78,9 +78,9 @@ class MillProject {
       xy.tableTop).scene("mill-small",
       ["250 x 160 x 250 mm mechanical mill with shared bearing-block mission."]);
     var data = SceneArtifact.decode(bytes);
-    var baseProject:materia.project.SceneArtifact.SceneArtifactProject = data.project == null ? {
+    var baseProject:materia.project.SceneArtifact.SceneArtifactProject = data.project ?? {
       dynamicParts: [], motions: []
-    } : data.project;
+    };
     var updatedData:SceneArtifact.SceneArtifactData = {
       sheets: data.sheets,
       lengthUnit: data.lengthUnit,
@@ -135,8 +135,8 @@ class MillProject {
   }
 
   /** The mill views' scene: AssemblyPreview's, so identical parts share one definition and its hulls.
-  * Imported bearing mass substitutes are for display only, not sizing.
-  */
+   * Imported bearing mass substitutes are for display only, not sizing.
+   */
   public static function scene(assembly:MachineAssembly, id:String, diagnostics:Array<String>):Bytes {
     var data = AssemblyPreview.scene(assembly, id, 0, displayMass);
     var updatedData:SceneArtifact.SceneArtifactData = {
@@ -193,14 +193,20 @@ class MillProject {
       "spindle/cylinder",
       "spindle/motor",
       "spindle/belt"
-    ]) if (decoded.parts.filter(p -> p.id == id).length != 1) throw "Unified small scene is missing " + id;
+    ]) {
+      if (decoded.parts.count(p -> p.id == id) != 1) throw "Unified small scene is missing " + id;
+    }
     var exported = decoded.assemblyDefinition;
     if (exported == null) throw "Unified small scene is missing its assembly";
     var owned = 0;
-    for (occurrence in assembly.definition().occurrences) if (occurrence.includePath != null) {
-      owned++;
-      if (exported.occurrences.filter(o -> o.id == occurrence.id && o.includePath == occurrence.includePath).length
-        != 1) throw "Unified small scene lost assembly ownership for " + occurrence.id;
+    for (occurrence in assembly.definition().occurrences) {
+      if (occurrence.includePath != null) {
+        owned++;
+        if (exported.occurrences.count(o -> o.id == occurrence.id && o.includePath == occurrence.includePath)
+          != 1) {
+          throw "Unified small scene lost assembly ownership for " + occurrence.id;
+        }
+      }
     }
     if (owned == 0) throw "Unified small scene ownership check needs authored subassemblies";
     std.fs.Files.write(dir + "/small.mtrg", bytes).unwrap();

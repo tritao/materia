@@ -7,7 +7,7 @@ class FoundationJointTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
@@ -42,14 +42,14 @@ class FoundationJointTests {
       ?gapToleranceMm:Float, ?jacks:Array<FoundationJointJack>, ?cureBeforeTorque:Bool):FoundationJoint return {
         id: j.id,
         lowerBody: j.lowerBody,
-        upperBody: upperBody != null ? upperBody : j.upperBody,
-        route: route != null ? route : j.route,
-        gapMm: gapMm != null ? gapMm : j.gapMm,
-        gapToleranceMm: gapToleranceMm != null ? gapToleranceMm : j.gapToleranceMm,
+        upperBody: upperBody ?? j.upperBody,
+        route: route ?? j.route,
+        gapMm: gapMm ?? j.gapMm,
+        gapToleranceMm: gapToleranceMm ?? j.gapToleranceMm,
         seats: j.seats,
-        jacks: jacks != null ? jacks : j.jacks,
+        jacks: jacks ?? j.jacks,
         anchors: j.anchors,
-        cureBeforeTorque: cureBeforeTorque != null ? cureBeforeTorque : j.cureBeforeTorque
+        cureBeforeTorque: cureBeforeTorque ?? j.cureBeforeTorque
       };
   static function withSeatLower(seat:FoundationJointSeat, lower:FoundationJointReference):FoundationJointSeat return {
     id: seat.id,
@@ -58,10 +58,10 @@ class FoundationJointTests {
   };
   static function withJack(jack:FoundationJointJack, ?id:String, ?screw:String,
       ?receiver:FoundationJointReference):FoundationJointJack return {
-        id: id != null ? id : jack.id,
-        screw: screw != null ? screw : jack.screw,
+        id: id ?? jack.id,
+        screw: screw ?? jack.screw,
         bearing: jack.bearing,
-        receiver: receiver != null ? receiver : jack.receiver
+        receiver: receiver ?? jack.receiver
       };
   static function withAnchorThrough(anchor:FoundationJointAnchor,
       through:Array<FoundationJointReference>):FoundationJointAnchor return {

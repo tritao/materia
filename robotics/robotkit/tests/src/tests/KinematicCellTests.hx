@@ -23,7 +23,7 @@ class KinematicCellTests {
     if (!ok) throw message;
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var refused = false;
     try action() catch (_:Exception) refused = true;
     check(refused, message);

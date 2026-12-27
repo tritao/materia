@@ -37,30 +37,34 @@ internal class WallIdentity {
     var oppositePart = edge.neighbor;
     var before = "start";
     var after = "end";
-    for (room in spaces) for (s in room.parts) {
-      final covers = vertical ? s.y <= start && s.north() > start : s.x <= start && s.east() > start;
-      if (covers && room.id == edge.owner) {
-        final owns = switch edge.face {
-          case East: s.east() == edge.x1;
-          case West: s.x == edge.x1;
-          case North: s.north() == edge.y1;
-          case South: s.y == edge.y1;
+    for (room in spaces) {
+      for (s in room.parts) {
+        final covers = vertical ? s.y <= start && s.north() > start : s.x <= start && s.east() > start;
+        if (covers && room.id == edge.owner) {
+          final owns = switch edge.face {
+            case East: s.east() == edge.x1;
+            case West: s.x == edge.x1;
+            case North: s.north() == edge.y1;
+            case South: s.y == edge.y1;
+          };
+          if (owns) ownerPart = s.id;
+        }
+        final adjacent = switch edge.face {
+          case East: s.x == edge.x1;
+          case West: s.east() == edge.x1;
+          case North: s.y == edge.y1;
+          case South: s.north() == edge.y1;
         };
-        if (owns) ownerPart = s.id;
+        if (!adjacent) continue;
+        if (covers && room.id == edge.neighbor) oppositePart = s.id;
+        if (vertical ? s.north() == edge.y1 : s.east() == edge.x1) before = s.id;
+        if (vertical ? s.y == edge.y2 : s.x == edge.x2) after = s.id;
       }
-      final adjacent = switch edge.face {
-        case East: s.x == edge.x1;
-        case West: s.east() == edge.x1;
-        case North: s.y == edge.y1;
-        case South: s.north() == edge.y1;
-      };
-      if (!adjacent) continue;
-      if (covers && room.id == edge.neighbor) oppositePart = s.id;
-      if (vertical ? s.north() == edge.y1 : s.east() == edge.x1) before = s.id;
-      if (vertical ? s.y == edge.y2 : s.x == edge.x2) after = s.id;
     }
-    if (edge.neighbor != null) return ownerPart == edge.owner && oppositePart == edge.neighbor
-      ? "shared" : 'shared-$ownerPart-$oppositePart';
+    if (edge.neighbor != null) {
+      return ownerPart == edge.owner && oppositePart == edge.neighbor
+        ? "shared" : 'shared-$ownerPart-$oppositePart';
+    }
     return ownerPart == edge.owner ? '$before-$after' : 'part-$ownerPart-$before-$after';
   }
 }

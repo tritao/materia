@@ -14,7 +14,7 @@ class LaunchPaths {
   /** The directory the user started the program from. */
   public static function invokedFrom():String {
     var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable(variable) #end);
-    return value != null && value != "" ? value : std.fs.Files.workingDirectory().toString();
+    return value != null && value != "" ? value : Files.workingDirectory().toString();
   }
 
   /** Lexically normalizes `path`, collapsing `.` and `..` segments without touching the filesystem. */
@@ -27,7 +27,9 @@ class LaunchPaths {
       if (part == "..") {
         if (stack.length > 0 && stack[stack.length - 1] != "..") stack.pop();
         else if (!absolute) stack.push("..");
-      } else stack.push(part);
+      } else {
+        stack.push(part);
+      }
     }
     var joined = stack.join("/");
     return absolute ? "/" + joined : (joined == "" ? "." : joined);

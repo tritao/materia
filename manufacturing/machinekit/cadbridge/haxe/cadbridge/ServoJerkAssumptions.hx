@@ -17,34 +17,39 @@ class ServoJerkAssumptions {
       provenance:String):Void {
     if (axes.length == 0 || !(torqueLagFraction > 0
       && torqueLagFraction <= 1) || !Math.isFinite(torqueLagFraction) || !Math.isFinite(metresPerUnit)
-      || metresPerUnit <= 0 || provenance == null || provenance.trim() == "")
+      || metresPerUnit <= 0 || provenance == null || provenance.trim() == "") {
       throw "Servo jerk commissioning assumptions need axes, a stated torque-lag allocation, units and provenance";
+    }
     var loads = DriveLoads.of(model, null, axes);
     if (loads.length != axes.length) throw "Servo jerk assumptions need every stated physical axis load";
     var demand = new Map<String, Float>(), slew = new Map<String, Float>(), source = new Map<String, String>();
-    for (load in loads) for (motor in load.motors) {
-      var id = motor.actuator.id;
-      demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
-      if (slew.exists(id)) continue;
-      var driver = driverByActuator.get(id);
-      var loop = driver == null ? null : driver.rating.currentLoop;
-      if (driver == null || loop == null)
-        throw 'Servo drive "$id" needs a stated current-loop bandwidth and source';
-      var drive = motor.actuator.drive;
-      var servo = drive == null ? null : drive.servo();
-      var loopSource = loop.source;
-      if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loopSource == null
-        || loopSource.trim() == "") throw 'Servo drive "$id" has invalid torque-slew assumption data';
-      // A first-order current loop tracking a torque ramp lags by rate/(2 pi f).
-      // Allocate an explicitly stated fraction of rated torque to that lag.
-      var rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;
-      slew.set(id, rate);
-      source.set(id,
-        'OM-D2 ' + provenance + ': ' + driver.rating.designation
-        + ', ' + loop.source + '; first-order current loop ' + loop.bandwidthHz + ' Hz, allowed torque lag fraction '
-        + torqueLagFraction + ' of rated ' + servo.ratedTorque + ' Nm, torque slew '
-        + rate + ' Nm/s; CAD mass/inertia, screw ratios/efficiencies and DriveLoads equal-share model; '
-        + 'constant load/friction within each phase; replace with commissioned drive/load measurements');
+    for (load in loads) {
+      for (motor in load.motors) {
+        var id = motor.actuator.id;
+        demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
+        if (slew.exists(id)) continue;
+        var driver = driverByActuator.get(id);
+        var loop = driver?.rating?.currentLoop;
+        if (driver == null || loop == null)
+          throw 'Servo drive "$id" needs a stated current-loop bandwidth and source';
+        var drive = motor.actuator.drive;
+        var servo = drive?.servo();
+        var loopSource = loop.source;
+        if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loopSource == null
+          || loopSource.trim() == "") {
+          throw 'Servo drive "$id" has invalid torque-slew assumption data';
+        }
+        // A first-order current loop tracking a torque ramp lags by rate/(2 pi f).
+        // Allocate an explicitly stated fraction of rated torque to that lag.
+        var rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;
+        slew.set(id, rate);
+        source.set(id,
+          'OM-D2 ' + provenance + ': ' + driver.rating.designation
+          + ', ' + loop.source + '; first-order current loop ' + loop.bandwidthHz + ' Hz, allowed torque lag fraction '
+          + torqueLagFraction + ' of rated ' + servo.ratedTorque + ' Nm, torque slew '
+          + rate + ' Nm/s; CAD mass/inertia, screw ratios/efficiencies and DriveLoads equal-share model; '
+          + 'constant load/friction within each phase; replace with commissioned drive/load measurements');
+      }
     }
     var axisJ = new Map<String, Float>(), axisSource = new Map<String, String>();
     for (load in loads) {
@@ -71,21 +76,25 @@ class ServoJerkAssumptions {
     // Preserve the simultaneous axis box above. Its projected shaft bound is
     // a co-limit of that stated torque allocation, not an independent rating.
     var shafts = new Map<String, Float>(), shaftSource = new Map<String, String>();
-    for (load in loads) for (motor in load.motors) {
-      var id = '${motor.joint}';
-      var ratio = switch motor.actuator.transmission {
-        case SimpleTransmission(_, r, _):
-          Math.abs(r);
-      };
-      var contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
-      shafts.set(id, (shafts.exists(id) ? value(shafts, id) : 0.0) + contribution);
-      shaftSource.set(id, (shaftSource.exists(id) ? shaftSource.get(id) + "; " : "") + axisSource.get(load.axis));
+    for (load in loads) {
+      for (motor in load.motors) {
+        var id = '${motor.joint}';
+        var ratio = switch motor.actuator.transmission {
+          case SimpleTransmission(_, r, _):
+            Math.abs(r);
+        };
+        var contribution = Math.abs(motor.ratio) / ratio * value(axisJ, load.axis);
+        shafts.set(id, (shafts.exists(id) ? value(shafts, id) : 0.0) + contribution);
+        shaftSource.set(id, (shaftSource.exists(id) ? shaftSource.get(id) + "; " : "") + axisSource.get(load.axis));
+      }
     }
-    for (id in shafts.keys()) state(definition,
-      id,
-      value(shafts, id),
-      'Projected shaft co-limit, valid together with the authored axis jerk box; ' + shaftSource.get(id),
-      metresPerUnit);
+    for (id in shafts.keys()) {
+      state(definition,
+        id,
+        value(shafts, id),
+        'Projected shaft co-limit, valid together with the authored axis jerk box; ' + shaftSource.get(id),
+        metresPerUnit);
+    }
   }
 
   static function value(values:Map<String, Float>, id:String):Float {

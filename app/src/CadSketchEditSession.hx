@@ -24,9 +24,13 @@ class CadSketchEditSession {
 
   public function new(owner:CadDocumentSession, ?feature:ConstrainedSketchFeature, ?initialSketch:ConstrainedSketch) {
     if (owner == null || (feature == null
-      && initialSketch == null)) throw "CAD sketch edit sessions require an owner and a feature or draft";
+      && initialSketch == null)) {
+      throw "CAD sketch edit sessions require an owner and a feature or draft";
+    }
     if (feature != null
-      && feature.document != owner.document) throw "constrained sketch feature belongs to a different CAD session";
+      && feature.document != owner.document) {
+      throw "constrained sketch feature belongs to a different CAD session";
+    }
     this.owner = owner;
     this.feature = feature;
     isNew = feature == null;
@@ -37,7 +41,7 @@ class CadSketchEditSession {
   }
 
   /** Solve an isolated edit while leaving the published document untouched. */
-  public function edit(change:ConstrainedSketch->Void):Bool {
+  public function edit(change:(ConstrainedSketch) -> Void):Bool {
     return draft.edit(change);
   }
 

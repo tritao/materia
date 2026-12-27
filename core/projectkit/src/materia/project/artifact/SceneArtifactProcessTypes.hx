@@ -20,10 +20,10 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPowerUpSi
  * version 20). Lengths are metres, whatever the scene's unit.
  *
  * The machine's `axes` are three prismatic joints whose positions are machine X, Y and Z, and machine
-	 * coordinates name where the spindle's gauge line is: the origin of the `spindle` occurrence, whose
-	 * +Z runs up the spindle axis. `workOffset` is G54 in machine coordinates. Each tool in `tools` hangs
+ * coordinates name where the spindle's gauge line is: the origin of the `spindle` occurrence, whose
+ * +Z runs up the spindle axis. `workOffset` is G54 in machine coordinates. Each tool in `tools` hangs
  * `length` below the gauge line and has the shape `profile` (a toolpath cutter profile's `encode`),
-	 * so the program's G43 H numbers are the tool numbers. `stocks` are the occurrences the tool may cut and
+ * so the program's G43 H numbers are the tool numbers. `stocks` are the occurrences the tool may cut and
  * `sacrificial` those it may run into without harm, such as a spoilboard under through holes.
  * `toolPart` is the occurrence that shows the tool in the spindle, whose shape changes with the tool,
  * and `loadedTool` the number of the tool in the spindle when the job starts.
@@ -96,8 +96,7 @@ import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPowerUpSi
   @:id(3) var profile:Array<Array<Float>>;
 }
 
-
-/**
+/*
  * A print job the generator made for its own printer. Lengths are metres, whatever the scene's unit.
  *
  * `source` is the program as the printer's G-code (Klipper flavour: relative extrusion, `M104`/`M109`/`M140`/`M190`,

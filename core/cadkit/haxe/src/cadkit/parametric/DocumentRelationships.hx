@@ -1,14 +1,9 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.Relationship;
 import cadkit.parametric.RelationshipChanges.RelationshipCreateChange;
 import cadkit.parametric.RelationshipChanges.RelationshipEndpointsChange;
 import cadkit.parametric.RelationshipChanges.RelationshipPropertyChange;
 import cadkit.parametric.RelationshipChanges.RelationshipRemoveChange;
-import cadkit.parametric.RelationshipId;
 
 /** Relationship CRUD, endpoint updates, and relationship property helpers for `Document`. */
 class DocumentRelationships {
@@ -54,7 +49,9 @@ class DocumentRelationships {
 
   public static function restoreRelationshipInsertion(doc:Document, relationship:Relationship, index:Int):Void {
     if (relationship == null || relationship.document != doc
-      || doc.relationships.exists(relationship.id.value)) throw new ParametricError("cannot restore relationship");
+      || doc.relationships.exists(relationship.id.value)) {
+      throw new ParametricError("cannot restore relationship");
+    }
     validateRelationshipEndpoint(doc, relationship.source);
     validateRelationshipEndpoint(doc, relationship.target);
     var insertion = index < 0 ? 0 : (index > doc.relationships.length ? doc.relationships.length : index);
@@ -98,13 +95,17 @@ class DocumentRelationships {
 
   static function validateOwnedRelationship(doc:Document, relationship:Relationship):Void {
     if (relationship == null || relationship.document != doc || doc.relationships.get(relationship.id.value)
-      != relationship) throw new ParametricError("relationship belongs to another document or has been removed");
+      != relationship) {
+      throw new ParametricError("relationship belongs to another document or has been removed");
+    }
   }
 
   public static function validateRelationshipEndpoint(doc:Document, reference:ElementReference):Void {
     if (reference == null) throw new ParametricError("relationship endpoint must not be null");
     if (reference.documentId.value == doc.id.value && doc.elements.get(reference.elementId.value)
-      == null) throw new ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
+      == null) {
+      throw new ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
+    }
   }
 
   public static function setRelationshipProperty(doc:Document, target:Relationship, property:TypedProperty):Void {

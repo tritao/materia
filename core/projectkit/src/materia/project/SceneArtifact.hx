@@ -96,13 +96,13 @@ enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline var VERSION:Int = 53;
-  public static inline var MAX_BYTES:Int = 150000000;
+  public static inline final VERSION:Int = 53;
+  public static inline final MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
    * is 3.6 MB): room for about 17 000 occurrences, well inside the whole artifact's limit.
    */
-  public static inline var MAX_ASSEMBLY_BYTES:Int = 32000000;
+  public static inline final MAX_ASSEMBLY_BYTES:Int = 32000000;
 
   public static function encode(data:SceneArtifactData):Bytes
     return SceneArtifactCodec.encode(data);
@@ -149,11 +149,11 @@ class SceneArtifact {
       hasScrews:Bool,
       maximumApproachMeters:Float,
       data:SceneArtifactData,
-      fail:String->Void):Void
+      fail:(String) -> Void):Void
     SceneArtifactMissionValidator.validateScrewEntrySearch(search, hasScrews, maximumApproachMeters, data, fail);
 
   static function validateScrewEngagement(engagement:Null<SceneArtifactScrewEngagement>,
       hasScrews:Bool,
-      fail:String->Void):Void
+      fail:(String) -> Void):Void
     SceneArtifactMissionValidator.validateScrewEngagement(engagement, hasScrews, fail);
 }

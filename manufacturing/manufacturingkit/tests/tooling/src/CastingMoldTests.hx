@@ -63,22 +63,22 @@ class CastingMoldTests {
     if (!ok) throw label;
   }
 
-  static function rejects(fn:Void->Void, label:String):Void {
+  static function rejects(fn:() -> Void, label:String):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
 
-  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float):AssemblyFrame return new AssemblyFrame(x
-    == null ? f.x : x, y == null ? f.y : y, z == null ? f.z : z, f.qx, f.qy, f.qz, f.qw);
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float,
+      ?z:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z, f.qx, f.qy, f.qz, f.qw);
 
   static function withDocument(d:ToolingDocument,
       ?input:CastingToolingInput,
       ?setup:CastingSetup,
       ?recipe:ToolingRecipe):ToolingDocument return {
-        input: input == null ? d.input : input,
-        setup: setup == null ? d.setup : setup,
-        recipe: recipe == null ? d.recipe : recipe
+        input: input ?? d.input,
+        setup: setup ?? d.setup,
+        recipe: recipe ?? d.recipe
       };
 
   static function withInput(d:ToolingDocument,
@@ -94,10 +94,10 @@ class CastingMoldTests {
       interfaceContext: input.interfaceContext,
       interfaces: input.interfaces,
       envelope: input.envelope,
-      features: features == null ? input.features : features,
+      features: features ?? input.features,
       postCureInserts: input.postCureInserts,
-      inserts: inserts == null ? input.inserts : inserts,
-      liftingPoints: liftingPoints == null ? input.liftingPoints : liftingPoints
+      inserts: inserts ?? input.inserts,
+      liftingPoints: liftingPoints ?? input.liftingPoints
     });
   }
 
@@ -108,8 +108,8 @@ class CastingMoldTests {
     return withDocument(d, null, {
       id: setup.id,
       revision: setup.revision,
-      sourceFingerprint: sourceFingerprint == null ? setup.sourceFingerprint : sourceFingerprint,
-      sourceToMold: sourceToMold == null ? setup.sourceToMold : sourceToMold,
+      sourceFingerprint: sourceFingerprint ?? setup.sourceFingerprint,
+      sourceToMold: sourceToMold ?? setup.sourceToMold,
       fillHeightMm: setup.fillHeightMm,
       freeboardMm: setup.freeboardMm
     });
@@ -126,7 +126,7 @@ class CastingMoldTests {
     return withDocument(d, null, null, {
       former: r.former,
       featureRules: r.featureRules,
-      designReview: designReview == null ? r.designReview : designReview,
+      designReview: designReview ?? r.designReview,
       id: r.id,
       revision: r.revision,
       panel: r.panel,
@@ -134,7 +134,7 @@ class CastingMoldTests {
       jointClearance: r.jointClearance,
       jointLiningAllowance: r.jointLiningAllowance,
       jointMachiningAllowance: r.jointMachiningAllowance,
-      hardware: hardware == null ? r.hardware : hardware,
+      hardware: hardware ?? r.hardware,
       coreWireAxis: r.coreWireAxis,
       adhesiveLineThickness: r.adhesiveLineThickness,
       mixDensityKgM3: r.mixDensityKgM3,
@@ -142,7 +142,7 @@ class CastingMoldTests {
       handlingLoadFactor: r.handlingLoadFactor,
       linerThickness: r.linerThickness,
       routerDiameter: r.routerDiameter,
-      minimumLigament: minimumLigament == null ? r.minimumLigament : minimumLigament,
+      minimumLigament: minimumLigament ?? r.minimumLigament,
       resinSpec: r.resinSpec,
       releaseSystem: r.releaseSystem,
       adhesiveSpec: r.adhesiveSpec,
@@ -158,7 +158,7 @@ class CastingMoldTests {
         plugMaterial: h.plugMaterial,
         sealMargin: h.sealMargin,
         sealMaterial: h.sealMaterial,
-        minimumBridgeWidth: minimumBridgeWidth == null ? h.minimumBridgeWidth : minimumBridgeWidth,
+        minimumBridgeWidth: minimumBridgeWidth ?? h.minimumBridgeWidth,
         locatingPinDiameter: h.locatingPinDiameter,
         supportScrewDiameter: h.supportScrewDiameter,
         supportClearanceDiameter: h.supportClearanceDiameter,
@@ -171,7 +171,7 @@ class CastingMoldTests {
         formerFlangeMargin: h.formerFlangeMargin,
         fixturePinDiameter: h.fixturePinDiameter,
         fixturePinEmbed: h.fixturePinEmbed,
-        fixturePinSpacing: fixturePinSpacing == null ? h.fixturePinSpacing : fixturePinSpacing,
+        fixturePinSpacing: fixturePinSpacing ?? h.fixturePinSpacing,
         fixtureSlotToolDiameter: h.fixtureSlotToolDiameter
       };
 
@@ -191,12 +191,12 @@ class CastingMoldTests {
       ?openings:Array<CastingOpening>,
       ?draft:CastingDraft,
       ?cornerRadius:Float):CastingFeature return {
-        id: id == null ? f.id : id,
-        kind: kind == null ? f.kind : kind,
-        geometry: geometry == null ? f.geometry : geometry,
-        openings: openings == null ? f.openings : openings,
-        draft: draft == null ? f.draft : draft,
-        cornerRadius: cornerRadius == null ? f.cornerRadius : cornerRadius,
+        id: id ?? f.id,
+        kind: kind ?? f.kind,
+        geometry: geometry ?? f.geometry,
+        openings: openings ?? f.openings,
+        draft: draft ?? f.draft,
+        cornerRadius: cornerRadius ?? f.cornerRadius,
         owner: f.owner,
         adjustable: f.adjustable
       };
@@ -210,18 +210,18 @@ class CastingMoldTests {
       ?pose:AssemblyFrame,
       ?role:InsertRole,
       ?finish:InsertFinish):CastingToolingInsert return {
-        id: id == null ? ins.id : id,
-        body: body == null ? ins.body : body,
-        holes: holes == null ? ins.holes : holes,
-        origin: origin == null ? ins.origin : origin,
+        id: id ?? ins.id,
+        body: body ?? ins.body,
+        holes: holes ?? ins.holes,
+        origin: origin ?? ins.origin,
         anchorage: ins.anchorage,
-        interfaces: interfaces == null ? ins.interfaces : interfaces,
+        interfaces: interfaces ?? ins.interfaces,
         material: ins.material,
-        pose: pose == null ? ins.pose : pose,
-        role: role == null ? ins.role : role,
+        pose: pose ?? ins.pose,
+        role: role ?? ins.role,
         label: ins.label,
         positionTolerance: ins.positionTolerance,
-        finish: finish == null ? ins.finish : finish
+        finish: finish ?? ins.finish
       };
 
   static function withHoleLimits(l:InsertHoleLimits,
@@ -240,24 +240,24 @@ class CastingMoldTests {
       ?diameter:Float,
       ?depth:Float,
       ?extent:HoleExtent,
-      ?thread:Null<InsertThread>,
-      ?tapDrill:Null<Float>,
-      ?threadDepth:Null<Float>,
+      ?thread:InsertThread,
+      ?tapDrill:Float,
+      ?threadDepth:Float,
       ?clearanceDiameter:Float,
-      ?counterbore:Null<InsertCounterbore>,
+      ?counterbore:InsertCounterbore,
       ?limits:InsertHoleLimits):InsertHole return {
-        id: id == null ? h.id : id,
-        frame: frame == null ? h.frame : frame,
-        diameter: diameter == null ? h.diameter : diameter,
-        depth: depth == null ? h.depth : depth,
-        extent: extent == null ? h.extent : extent,
-        thread: thread == null ? h.thread : thread,
-        tapDrill: tapDrill == null ? h.tapDrill : tapDrill,
-        threadDepth: threadDepth == null ? h.threadDepth : threadDepth,
-        clearanceDiameter: clearanceDiameter == null ? h.clearanceDiameter : clearanceDiameter,
-        counterbore: counterbore == null ? h.counterbore : counterbore,
+        id: id ?? h.id,
+        frame: frame ?? h.frame,
+        diameter: diameter ?? h.diameter,
+        depth: depth ?? h.depth,
+        extent: extent ?? h.extent,
+        thread: thread ?? h.thread,
+        tapDrill: tapDrill ?? h.tapDrill,
+        threadDepth: threadDepth ?? h.threadDepth,
+        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
+        counterbore: counterbore ?? h.counterbore,
         relief: h.relief,
-        limits: limits == null ? h.limits : limits
+        limits: limits ?? h.limits
       };
 
   static function withManufacturing(m:InsertManufacturing,
@@ -265,8 +265,8 @@ class CastingMoldTests {
       ?mountingRequirements:Array<InsertMountHoleRequirement>):InsertManufacturing return {
         material: m.material,
         blank: m.blank,
-        holeRoutes: holeRoutes == null ? m.holeRoutes : holeRoutes,
-        mountingRequirements: mountingRequirements == null ? m.mountingRequirements : mountingRequirements,
+        holeRoutes: holeRoutes ?? m.holeRoutes,
+        mountingRequirements: mountingRequirements ?? m.mountingRequirements,
         inspections: m.inspections,
         processReference: m.processReference
       };
@@ -280,8 +280,8 @@ class CastingMoldTests {
         connectorId: r.connectorId,
         connectorFrame: r.connectorFrame,
         clearanceReference: r.clearanceReference,
-        permittedRoutes: permittedRoutes == null ? r.permittedRoutes : permittedRoutes,
-        budget: budget == null ? r.budget : budget
+        permittedRoutes: permittedRoutes ?? r.permittedRoutes,
+        budget: budget ?? r.budget
       };
 
   static function withBudget(b:HoleClearanceBudget, machiningErrorMm:CastingInput):HoleClearanceBudget return {
@@ -314,14 +314,13 @@ class CastingMoldTests {
       ?replicationJigs:Array<ReplicationJig>,
       ?serviceOrientation:AssemblyFrame,
       ?liftingEvidence:Array<LiftingQualification>):CastingMoldOptions return {
-        foundationJointProcesses: foundationJointProcesses == null
-          ? o.foundationJointProcesses : foundationJointProcesses,
-        replicationJigs: replicationJigs == null ? o.replicationJigs : replicationJigs,
+        foundationJointProcesses: foundationJointProcesses ?? o.foundationJointProcesses,
+        replicationJigs: replicationJigs ?? o.replicationJigs,
         precision: o.precision,
         compaction: o.compaction,
-        serviceOrientation: serviceOrientation == null ? o.serviceOrientation : serviceOrientation,
+        serviceOrientation: serviceOrientation ?? o.serviceOrientation,
         overlapRule: o.overlapRule,
-        liftingEvidence: liftingEvidence == null ? o.liftingEvidence : liftingEvidence
+        liftingEvidence: liftingEvidence ?? o.liftingEvidence
       };
 
   static function withLiftingCapacity(q:LiftingQualification, capacityKg:Float):LiftingQualification return {
@@ -356,10 +355,10 @@ class CastingMoldTests {
         fixtures: p.fixtures,
         features: p.features,
         openings: p.openings,
-        hardware: hardware == null ? p.hardware : hardware,
+        hardware: hardware ?? p.hardware,
         changeRequests: p.changeRequests,
-        validation: validation == null ? p.validation : validation,
-        fabrication: fabrication == null ? p.fabrication : fabrication
+        validation: validation ?? p.validation,
+        fabrication: fabrication ?? p.fabrication
       };
 
   static function withVolume(v:MoldVolume,
@@ -367,8 +366,8 @@ class CastingMoldTests {
       ?regions:Array<CastingRegion>):MoldVolume return {
         id: v.id,
         material: v.material,
-        pieces: pieces == null ? v.pieces : pieces,
-        regions: regions == null ? v.regions : regions,
+        pieces: pieces ?? v.pieces,
+        regions: regions ?? v.regions,
         profiles: v.profiles,
         cuts: v.cuts
       };
@@ -491,10 +490,12 @@ class CastingMoldTests {
     for (draft in [true, false]) {
       var d = ToolingTests.fixture();
       var featureIndex = -1;
-      for (i in 0...d.input.features.length) if (d.input.features[i].kind
-        != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
-        featureIndex = i;
-        break;
+      for (i in 0...d.input.features.length) {
+        if (d.input.features[i].kind
+          != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess) {
+          featureIndex = i;
+          break;
+        }
       }
       var feature = d.input.features[featureIndex];
       d.input.features[featureIndex] = draft
@@ -507,13 +508,13 @@ class CastingMoldTests {
       var assessment = CastingMoldPlanner.assess(d, options(d));
       check(assessment.plan == null && !assessment.fabrication.ready && assessment.changeRequests.length == 1,
         "draft/radius capability gap produces an explicit unrealized assessment and source request");
-      check(assessment.changeRequests[0].sourceIds.indexOf(feature.id) >= 0
-        && assessment.validation.filter(v -> v.status
-        == "unsupported" && v.affectedIds.indexOf(feature.id) >= 0).length == 1,
+      check(assessment.changeRequests[0].sourceIds.contains(feature.id)
+        && assessment.validation.count(v -> v.status
+        == "unsupported" && v.affectedIds.contains(feature.id)) == 1,
         "unrealized request and Unsupported name the actual source feature");
       var levelOne = materia.tooling.process.CastabilityAnalysis.sourceReview(d);
-      check(levelOne.validation.filter(v -> v.status == "unsupported"
-        && v.affectedIds.indexOf(feature.id) >= 0).length == 1,
+      check(levelOne.validation.count(v -> v.status == "unsupported"
+        && v.affectedIds.contains(feature.id)) == 1,
         "plan-free castability accepts the intent and reports its geometry capability gap");
     }
 
@@ -575,8 +576,8 @@ class CastingMoldTests {
     d = withRefreshedFingerprint(d);
     var p = CastingMoldPlanner.plan(d, options(d));
     var rule = materia.tooling.casting.InsertManufacturingPlan.mountingRule(insert.id, hole.id);
-    check(p.changeRequests.filter(request -> request.kind == DesignChangeKind.MountingHoleRoute
-      && request.sourceIds.indexOf(insert.id) >= 0 && request.blockingChecks.indexOf(rule) >= 0).length == 1,
+    check(p.changeRequests.count(request -> request.kind == DesignChangeKind.MountingHoleRoute
+      && request.sourceIds.contains(insert.id) && request.blockingChecks.contains(rule)) == 1,
       "forbidden mounting routes produce a source request referencing the real failed manufacturing rule");
     manufacturing.mountingRequirements[0] = withMountRequirement(manufacturing.mountingRequirements[0],
       [InsertHoleRoute.TransferAfterCasting]);
@@ -588,7 +589,7 @@ class CastingMoldTests {
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(d);
     var resolved = CastingMoldPlanner.plan(d, options(d));
-    check(resolved.changeRequests.filter(request -> request.kind == DesignChangeKind.MountingHoleRoute).length == 0,
+    check(!resolved.changeRequests.any(request -> request.kind == DesignChangeKind.MountingHoleRoute),
       "source permission and closed transfer budget clear the mounting-route request on replan");
     hole = withHole(hole, null, null, null, 17.5, Blind, null, null, 15.5);
     insert.holes[0] = hole;
@@ -639,13 +640,13 @@ class CastingMoldTests {
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(withInput(d, null, null, [{id: "lift", insertId: insert.id, holeId: hole.id}]));
     var p = CastingMoldPlanner.plan(d, options(d));
-    check(p.changeRequests.filter(change -> change.kind == LiftingPoints).length == 0,
+    check(!p.changeRequests.any(change -> change.kind == LiftingPoints),
       "source lifting inserts clear the source design request independently of equipment");
-    check(p.validation.filter(check -> check.rule == "tooling.handling.flip" && check.status == "pending").length == 1,
+    check(p.validation.count(check -> check.rule == "tooling.handling.flip" && check.status == "pending") == 1,
       "source declarations do not qualify rigging, capacity or the flip procedure");
     var levelOne = materia.tooling.process.CastabilityAnalysis.sourceReview(d);
-    check(levelOne.validation.filter(row -> row.rule == "process.level1.lifting-points"
-      && row.status == "pass" && row.affectedIds.length == 1 && row.affectedIds[0] == d.input.id).length == 1,
+    check(levelOne.validation.count(row -> row.rule == "process.level1.lifting-points"
+      && row.status == "pass" && row.affectedIds.length == 1 && row.affectedIds[0] == d.input.id) == 1,
       "the source-only lifting rule passes with the actual declared source ID");
     var twin = ToolingCodec.copy(d), plate = twin.input.inserts[0];
     var first = withHole(plate.holes[0], null, withFrame(plate.holes[0].frame, -10));
@@ -700,7 +701,7 @@ class CastingMoldTests {
     insert = withInsert(insert, null, null, null, Fabricated(manufacturing));
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(d);
-    check(CastingMoldPlanner.plan(d, options(d)).changeRequests.filter(change -> change.kind == LiftingPoints).length
+    check(CastingMoldPlanner.plan(d, options(d)).changeRequests.count(change -> change.kind == LiftingPoints)
       == 1,
       "a future post-cast thread cannot clear the initial lifting request");
     manufacturing = withManufacturing(manufacturing, [{
@@ -711,11 +712,11 @@ class CastingMoldTests {
     d.input.inserts[0] = insert;
     d = withRefreshedFingerprint(withInput(d, null, null, []));
     var missing = CastingMoldPlanner.plan(d, options(d));
-    check(missing.changeRequests.filter(change -> change.kind == LiftingPoints
-      && change.blockingChecks.indexOf("tooling.handling.lifting-points") >= 0).length == 1,
+    check(missing.changeRequests.count(change -> change.kind == LiftingPoints
+      && change.blockingChecks.contains("tooling.handling.lifting-points")) == 1,
       "removing the source lifting declaration restores its design request");
     d = withRecipe(d, null, null, withLimits(d.recipe.designReview, 0));
-    check(CastingMoldPlanner.plan(d, options(d)).changeRequests.filter(change -> change.kind == LiftingPoints).length
+    check(CastingMoldPlanner.plan(d, options(d)).changeRequests.count(change -> change.kind == LiftingPoints)
       == 1,
       "a zero count limit cannot stand in for declared lifting connections or a qualified cradle");
   }
@@ -758,18 +759,20 @@ class CastingMoldTests {
     check(seals.length == 1 && seals[0].volume.profiles[0].operationId == socket.id,
       "straddling datum's exact receiver clearance and corner relief have a traced cured closure");
     var top = bed.pose.z + bed.panel.stock.measuredThickness, below = 0;
-    for (piece in MoldFixtures.datum(fixture).pieces) if (piece.z < top - 1e-7) {
-      below++;
-      var contactTolerance = 1e-6;
-      check(materia.casting.CastingProfileGeometry.containsRect(socket.contour,
-        piece.x - bed.pose.x + contactTolerance,
-        piece.y - bed.pose.y + contactTolerance,
-        piece.width - 2 * contactTolerance,
-        piece.depth - 2 * contactTolerance),
-        "datum interior fits its bed socket; boundary contact is permitted");
+    for (piece in MoldFixtures.datum(fixture).pieces) {
+      if (piece.z < top - 1e-7) {
+        below++;
+        var contactTolerance = 1e-6;
+        check(materia.casting.CastingProfileGeometry.containsRect(socket.contour,
+          piece.x - bed.pose.x + contactTolerance,
+          piece.y - bed.pose.y + contactTolerance,
+          piece.width - 2 * contactTolerance,
+          piece.depth - 2 * contactTolerance),
+          "datum interior fits its bed socket; boundary contact is permitted");
+      }
     }
     check(below > 0
-      && MoldFixtures.datum(fixture).pieces.filter(piece -> piece.z + piece.height > top + 1e-7).length > 0,
+      && MoldFixtures.datum(fixture).pieces.any(piece -> piece.z + piece.height > top + 1e-7),
       "raised datum fixture actually straddles the bed surface");
   }
 
@@ -832,7 +835,7 @@ class CastingMoldTests {
       "An offset source thread gets a supported fixing chase instead of an unused mask");
     check(fixture.boreMasks.length == 1 && fixture.boreMasks[0].sourceHoleId == bore.id,
       "The central unthreaded bore retains its own separate mask");
-    check(p.validation.filter(check -> check.rule == "tooling.fixture.clearance." + insert.id).length == 0,
+    check(!p.validation.any(check -> check.rule == "tooling.fixture.clearance." + insert.id),
       "Post geometry clears the actual off-centre source fixing");
   }
 
@@ -887,13 +890,15 @@ class CastingMoldTests {
     var recessed = withInsert(d.input.inserts[0], null, null, null, null, null,
       withFrame(d.input.inserts[0].pose, null, null, 76));
     d.input.inserts[0] = recessed;
-    for (i in 0...d.input.features.length) if (d.input.features[i].owner == recessed.id) {
-      var rf = d.input.features[i];
-      d.input.features[i] = withFeature(rf, null, null, {solid: rf.geometry.solid, pose: recessed.pose}, [
-        materia.casting.CastingPatterns.face("body.x-max"),
-        materia.casting.CastingPatterns.feature("seat-access")
-      ]);
-      break;
+    for (i in 0...d.input.features.length) {
+      if (d.input.features[i].owner == recessed.id) {
+        var rf = d.input.features[i];
+        d.input.features[i] = withFeature(rf, null, null, {solid: rf.geometry.solid, pose: recessed.pose}, [
+          materia.casting.CastingPatterns.face("body.x-max"),
+          materia.casting.CastingPatterns.feature("seat-access")
+        ]);
+        break;
+      }
     }
     d.input.features.push(materia.casting.CastingPatterns.box("seat-access",
       InterfaceRecess,
@@ -1021,15 +1026,18 @@ class CastingMoldTests {
     check(fixtureLocation.unsupportedReasons.length == 0 && fixtureLocation.report.rank == 3,
       "flat insert support locates three DOFs, independently of datum-to-bed pins");
     var freeCoordinates:Array<String> = [];
-    for (motion in fixtureLocation.report.freeMotions) for (coordinate in motion.affectedCoordinates)
-      if (freeCoordinates.indexOf(coordinate) < 0) freeCoordinates.push(coordinate);
+    for (motion in fixtureLocation.report.freeMotions) {
+      for (coordinate in motion.affectedCoordinates) {
+        if (!freeCoordinates.contains(coordinate)) freeCoordinates.push(coordinate);
+      }
+    }
     std.Comparison.sort(freeCoordinates);
     check(freeCoordinates.join(",") == "rotation-z,translation-x,translation-y",
       "real insert fixture exposes its two lateral translations and yaw");
     check(fixtureLocation.report.preloadIds.length == 2 && fixtureLocation.report.redundantLocations.length == 0,
       "both source-thread screws clamp without becoming lateral locators");
-    check(fixed.validation.filter(v -> v.rule == "tooling.fixture.location." + fixed.fixtures[0].insertId
-      && v.status == Pending && v.message.contains("translation-x")).length == 1,
+    check(fixed.validation.count(v -> v.rule == "tooling.fixture.location." + fixed.fixtures[0].insertId
+      && v.status == Pending && v.message.contains("translation-x")) == 1,
       "under-constrained real fixture blocks readiness with named free directions");
     fixed.fixtures[0] = withFixtureLocationRank(fixed.fixtures[0], 6);
     rejects(() -> CastingMoldPlanner.validate(fixed), "forged six-DOF fixture report is rejected");
@@ -1037,7 +1045,7 @@ class CastingMoldTests {
     var reordered = ToolingCodec.copy(sourceThreads).input.inserts[0];
     reordered.holes.reverse();
     var datum = fixed.fixtures[0],
-      reversedCuts = materia.tooling.casting.MoldRegions.MoldVolumeRecords.copy(MoldFixtures.datum(datum));
+      reversedCuts = MoldVolumeRecords.copy(MoldFixtures.datum(datum));
     reversedCuts.cuts.reverse();
     reversedCuts.pieces.reverse();
     var permuted = materia.tooling.casting.DatumFixtureLocation.plan(reordered,
@@ -1046,12 +1054,15 @@ class CastingMoldTests {
     check(ToolingCodec.canonical(permuted) == ToolingCodec.canonical(fixtureLocation),
       "fixture contact report is independent of source hole and support order");
     var clearContacts = true;
-    for (contact in fixtureLocation.contacts) if (contact.role == materia.casting.FixtureConstraints
-      .FixtureConstraintRole.Location) for (hole in sourceThreads.input.inserts[0].holes) {
-      var entry = F.compose(F.compose(sourceThreads.setup.sourceToMold, sourceThreads.input.inserts[0].pose),
-        hole.frame);
-      var dx = contact.point.x - entry.x, dy = contact.point.y - entry.y;
-      if (dx * dx + dy * dy <= 9) clearContacts = false;
+    for (contact in fixtureLocation.contacts) {
+      if (contact.role == materia.casting.FixtureConstraints.FixtureConstraintRole.Location) {
+        for (hole in sourceThreads.input.inserts[0].holes) {
+          var entry = F.compose(F.compose(sourceThreads.setup.sourceToMold, sourceThreads.input.inserts[0].pose),
+            hole.frame);
+          var dx = contact.point.x - entry.x, dy = contact.point.y - entry.y;
+          if (dx * dx + dy * dy <= 9) clearContacts = false;
+        }
+      }
     }
     check(clearContacts, "support witnesses lie outside every source thread footprint");
     var missingSupport = withVolume(MoldVolumeRecords.copy(MoldFixtures.datum(datum)), []);
@@ -1067,19 +1078,21 @@ class CastingMoldTests {
       "only the non-fixing hole receives a bore mask");
     var unusedMask = fixed.fixtures[0].boreMasks[0];
     check(unusedMask.plugLength == sourceThreads.recipe.hardware.plugDepth
-      && unusedMask.farEndId != null && fixed.hardware.filter(h -> h.id == unusedMask.farEndId).length == 1,
+      && unusedMask.farEndId != null && fixed.hardware.count(h -> h.id == unusedMask.farEndId) == 1,
       "unused through-thread has separate entry and resin-side threaded plugs");
     var needsCap = ToolingCodec.copy(sourceThreads);
-    for (i in 0...needsCap.input.inserts[0].holes.length) if (needsCap.input.inserts[0].holes[i].id == "unused") {
-      needsCap.input.inserts[0].holes[i] = withHole(needsCap.input.inserts[0].holes[i],
-        null, null, null, null, null, null, null, null, null, {diameter: 8, depth: 2});
-      break;
+    for (i in 0...needsCap.input.inserts[0].holes.length) {
+      if (needsCap.input.inserts[0].holes[i].id == "unused") {
+        needsCap.input.inserts[0].holes[i] = withHole(needsCap.input.inserts[0].holes[i],
+          null, null, null, null, null, null, null, null, null, {diameter: 8, depth: 2});
+        break;
+      }
     }
     needsCap = withRefreshedFingerprint(needsCap);
     var capPlan = CastingMoldPlanner.plan(needsCap, options(needsCap));
-    check(capPlan.validation.filter(v -> v.rule
+    check(capPlan.validation.count(v -> v.rule
       == "tooling.fixture.hole-protection." + needsCap.input.inserts[0].id + ".unused" && v.status
-      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1 && !capPlan.fabrication.ready,
+      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported) == 1 && !capPlan.fabrication.ready,
       "threaded counterbore needs an explicit sealing cap, never a smooth-pin fallback");
     var protectedHardware = fixed.hardware;
     fixed = withPlan(fixed, protectedHardware.filter(h -> h.id != unusedMask.farEndId));
@@ -1096,22 +1109,25 @@ class CastingMoldTests {
     }
     var targetOpId = fixed.fixtures[0].fixings[0].operationId;
     var targetOpeningIndex = -1;
-    for (i in 0...fixed.openings.length)
+    for (i in 0...fixed.openings.length) {
       if (fixed.openings[i].operationId == targetOpId && fixed.openings[i].protection != null) {
         targetOpeningIndex = i;
         break;
       }
+    }
     var savedOpening = fixed.openings[targetOpeningIndex];
     fixed.openings[targetOpeningIndex] = withOpeningPlug(savedOpening, null);
     rejects(() -> CastingMoldPlanner.validate(fixed), "missing resin-side protection rejected");
     fixed.openings[targetOpeningIndex] = savedOpening;
-    for (i in 0...fixed.hardware.length) if (fixed.hardware[i].id == fixed.fixtures[0].fixings[0].hardwareId) {
-      fixed.hardware[i] = withSupportHardwareLength(fixed.hardware[i], fixed.hardware[i].length + 1);
-      break;
+    for (i in 0...fixed.hardware.length) {
+      if (fixed.hardware[i].id == fixed.fixtures[0].fixings[0].hardwareId) {
+        fixed.hardware[i] = withSupportHardwareLength(fixed.hardware[i], fixed.hardware[i].length + 1);
+        break;
+      }
     }
     rejects(() -> CastingMoldPlanner.validate(fixed), "altered fixing stack rejected");
     check(p.fixtures[0].fixings.length == 0
-      && p.changeRequests.filter(r -> r.kind == "insert-fixture-hole").length == 1,
+      && p.changeRequests.count(r -> r.kind == "insert-fixture-hole") == 1,
       "an insert without a usable steel thread blocks its fixture with a source change request");
     var handlingOptions = withOptions(options(d), null, null,
       materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [
@@ -1232,13 +1248,17 @@ class CastingMoldTests {
     var cuts = [for (f in d.input.features) CastingMoldPlanner.featureBox(d, f)],
       negative = MoldCores.boxes(p.cores[0].cavity,
         p.cores[0].id);
-    for (f in p.formers) for (b in f.volume.pieces) negative.push(b);
-    for (fixture in p.fixtures) if (fixture.support is OnDatum(supportDatum, _, _)) {
-      for (piece in supportDatum.pieces) negative.push(piece);
+    for (f in p.formers) {
+      for (b in f.volume.pieces) negative.push(b);
+    }
+    for (fixture in p.fixtures) {
+      if (fixture.support is OnDatum(supportDatum, _, _)) {
+        for (piece in supportDatum.pieces) negative.push(piece);
+      }
     }
     for (i in d.input.inserts) {
       var dimensions = InsertBodies.box(i.body, i.id);
-      negative.push(materia.tooling.casting.CastingMoldPlanner.box(dimensions.width,
+      negative.push(CastingMoldPlanner.box(dimensions.width,
         dimensions.depth,
         dimensions.height,
         materia.assembly.AssemblyFrames.compose(d.setup.sourceToMold, i.pose)));
@@ -1248,9 +1268,9 @@ class CastingMoldTests {
       + BoxAlgebra.volume(BoxAlgebra.subtract(reconstructed,
       source)) < 1e-5,
       "orthogonal source/reconstruction symmetric difference");
-    check(p.changeRequests.filter(c -> c.kind == "lifting-points").length == 1,
+    check(p.changeRequests.count(c -> c.kind == "lifting-points") == 1,
       "unqualified flip requests lifting points");
-    check(p.changeRequests.filter(c -> c.id == "allowance-" + d.input.inserts[0].id).length == 1,
+    check(p.changeRequests.count(c -> c.id == "allowance-" + d.input.inserts[0].id) == 1,
       "replication requires source allowance decision");
     p.features.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "missing feature rejected");
@@ -1262,7 +1282,7 @@ class CastingMoldTests {
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
     var raw = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
     rejects(() -> MoldOptions.read(raw), "handling follows source orientation");
-    var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
+    var volume:MoldVolume = {
       id: "test-former",
       material: FormerStock,
       cuts: [],
@@ -1313,25 +1333,27 @@ class CastingMoldTests {
     unsupported = ToolingTestRules.first(unsupported,
       materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported, null);
     var unsupportedPlan = CastingMoldPlanner.plan(unsupported, options(unsupported));
-    check(unsupportedPlan.features.filter(f -> f.kind == UnsupportedFeature).length == 1
+    check(unsupportedPlan.features.count(f -> f.kind == UnsupportedFeature) == 1
       && !unsupportedPlan.fabrication.ready,
       "unsupported strategy records a blocking decision without a fake solid");
-    check(unsupportedPlan.validation.filter(v -> v.status == "unsupported").length == 1,
+    check(unsupportedPlan.validation.count(v -> v.status == "unsupported") == 1,
       "unsupported strategy has a typed validation");
     var rigid = ToolingCodec.copy(d);
     rigid = ToolingTestRules.first(rigid,
       materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer, {x: 0, y: 0, z: 1});
     var rigidPlan = CastingMoldPlanner.plan(rigid, options(rigid));
-    check(rigidPlan.changeRequests.filter(v -> v.kind == ReleaseAlternative).length > 0,
+    check(rigidPlan.changeRequests.any(v -> v.kind == ReleaseAlternative),
       "zero draft emits a physical-release request");
     var overlap = ToolingCodec.copy(d);
     overlap.input.inserts[0] = withInsert(overlap.input.inserts[0],
       null, null, null, null, null, withFrame(overlap.input.inserts[0].pose, 30, null, 40));
-    for (i in 0...overlap.input.features.length) if (overlap.input.features[i].kind == "insert-recess") {
-      var ovFeature = overlap.input.features[i];
-      overlap.input.features[i] = withFeature(ovFeature, null, null,
-        {solid: ovFeature.geometry.solid, pose: withFrame(ovFeature.geometry.pose, 30, null, 40)}, []);
-      break;
+    for (i in 0...overlap.input.features.length) {
+      if (overlap.input.features[i].kind == "insert-recess") {
+        var ovFeature = overlap.input.features[i];
+        overlap.input.features[i] = withFeature(ovFeature, null, null,
+          {solid: ovFeature.geometry.solid, pose: withFrame(ovFeature.geometry.pose, 30, null, 40)}, []);
+        break;
+      }
     }
     overlap = withRefreshedFingerprint(overlap);
     rejects(() -> CastingMoldPlanner.plan(overlap, options(overlap)),
@@ -1343,15 +1365,20 @@ class CastingMoldTests {
     var rotatedPlan = CastingMoldPlanner.plan(rotated, options(rotated));
     var rotatedNegative:Array<materia.casting.Box3> = [];
     for (c in rotatedPlan.cores) rotatedNegative = rotatedNegative.concat(MoldCores.boxes(c.cavity, c.id));
-    for (f in rotatedPlan.formers) for (pieceBox in f.volume.pieces) rotatedNegative.push(pieceBox);
-    for (fixture in rotatedPlan.fixtures) if (fixture.support is OnDatum(supportDatum, _, _)) {
-      for (piece in supportDatum.pieces) rotatedNegative.push(piece);
+    for (f in rotatedPlan.formers) {
+      for (pieceBox in f.volume.pieces) rotatedNegative.push(pieceBox);
     }
-    for (i in rotated.input.inserts)
-      rotatedNegative.push(materia.tooling.casting.CastingMoldPlanner.box(InsertBodies.box(i.body, i.id).width,
+    for (fixture in rotatedPlan.fixtures) {
+      if (fixture.support is OnDatum(supportDatum, _, _)) {
+        for (piece in supportDatum.pieces) rotatedNegative.push(piece);
+      }
+    }
+    for (i in rotated.input.inserts) {
+      rotatedNegative.push(CastingMoldPlanner.box(InsertBodies.box(i.body, i.id).width,
         InsertBodies.box(i.body, i.id).depth,
         InsertBodies.box(i.body, i.id).height,
         materia.assembly.AssemblyFrames.compose(rotated.setup.sourceToMold, i.pose)));
+    }
     var rotatedSource = BoxAlgebra.subtract([rotatedPlan.envelope],
       [for (f in rotated.input.features) CastingMoldPlanner.featureBox(rotated, f)]),
       rotatedRebuilt = BoxAlgebra.subtract([rotatedPlan.cavity],
@@ -1367,9 +1394,12 @@ class CastingMoldTests {
     check(!CastingMoldPlanner.plan(d, service).handling.requiresFlip, "service orientation derives flip requirement");
     var physical = CastingMoldPlanner.plan(d, options(d));
     check(physical.handling.castingMassKg > 0, "casting handling includes density-weighted resin and bored-steel mass");
-    for (change in physical.changeRequests) for (rule in change.blockingChecks)
-      check(physical.validation.filter(v -> v.rule == rule).length == 1,
-      "every change request references a real validation rule");
+    for (change in physical.changeRequests) {
+      for (rule in change.blockingChecks) {
+        check(physical.validation.count(v -> v.rule == rule) == 1,
+          "every change request references a real validation rule");
+      }
+    }
     var handling = physical.handling;
     var qualified = withOptions(options(d), null, null, null, [{
       method: ExternalCradle,
@@ -1381,10 +1411,10 @@ class CastingMoldTests {
       attachmentIds: ["body"],
       verificationReference: "verified-handling-record"
     }]);
-    check(CastingMoldPlanner.plan(d, qualified).changeRequests.filter(c -> c.kind == LiftingPoints).length == 0,
+    check(!CastingMoldPlanner.plan(d, qualified).changeRequests.any(c -> c.kind == LiftingPoints),
       "typed capacity/CoM/cradle qualification can resolve handling request");
     qualified.liftingEvidence[0] = withLiftingCapacity(qualified.liftingEvidence[0], 1);
-    check(CastingMoldPlanner.plan(d, qualified).changeRequests.filter(c -> c.kind == LiftingPoints).length == 1,
+    check(CastingMoldPlanner.plan(d, qualified).changeRequests.count(c -> c.kind == LiftingPoints) == 1,
       "insufficient typed lifting capacity stays blocking");
     var joint:FoundationJointProcess = {
       jointId: "duplicate",
@@ -1406,7 +1436,7 @@ class CastingMoldTests {
     machiningSource = withRefreshedFingerprint(machiningSource);
     var machining = options(machiningSource);
     check(CastingMoldPlanner.plan(machiningSource,
-      machining).changeRequests.filter(c -> c.id == "allowance-" + d.input.inserts[0].id).length == 1,
+      machining).changeRequests.count(c -> c.id == "allowance-" + d.input.inserts[0].id) == 1,
       "source machining requires an allowance decision");
     var oldPrecisionBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(machining));
     var oldPrecisionRows = materia.casting.CastingRecordCodec.array(oldPrecisionBase, "precision");
@@ -1420,8 +1450,8 @@ class CastingMoldTests {
     stockInsert.holes[0] = withHole(stockHole, null, withFrame(stockHole.frame, null, null, 19), null, 19);
     stockInsert = withInsert(stockInsert, null, null, null, null, [{
       id: "finished-top",
-      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry
-        .Plane(materia.assembly.AssemblyFrames.translation(0,
+      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(materia.assembly.AssemblyFrames
+        .translation(0,
         0,
         19)),
       route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
@@ -1437,16 +1467,16 @@ class CastingMoldTests {
     var stockOptions = options(stockSource);
     var stockPlan = CastingMoldPlanner.plan(stockSource, stockOptions);
     var stockRule = "tooling.precision.allowance." + stockInsert.id;
-    check(stockPlan.validation.filter(v -> v.rule == stockRule && v.status == Pass).length == 1
-      && stockPlan.changeRequests.filter(c -> c.id == "allowance-" + stockInsert.id).length == 0,
+    check(stockPlan.validation.count(v -> v.rule == stockRule && v.status == Pass) == 1
+      && !stockPlan.changeRequests.any(c -> c.id == "allowance-" + stockInsert.id),
       "source finishing layer clears the allowance request");
     stockInsert.interfaces[0] = withInterfaceAllowance(stockInsert.interfaces[0], 2);
     stockInsert.holes[0] = withHole(stockInsert.holes[0],
       null, withFrame(stockInsert.holes[0].frame, null, null, 20), null, 20);
     stockSource = withRefreshedFingerprint(stockSource);
     var badStock = CastingMoldPlanner.plan(stockSource, stockOptions);
-    check(badStock.validation.filter(v -> v.rule == stockRule && v.status == Fail).length == 1
-      && badStock.changeRequests.filter(c -> c.id == "allowance-" + stockInsert.id).length == 1,
+    check(badStock.validation.count(v -> v.rule == stockRule && v.status == Fail) == 1
+      && badStock.changeRequests.count(c -> c.id == "allowance-" + stockInsert.id) == 1,
       "allowance request returns when modeled stock no longer matches");
     var stockOrigin:InsertOrigin = switch stockSource.input.inserts[0].origin {
       case Fabricated(manufacturing):
@@ -1460,20 +1490,20 @@ class CastingMoldTests {
     stockSource.input.inserts[0] = withInsert(stockSource.input.inserts[0], null, null, null, stockOrigin);
     stockSource = withRefreshedFingerprint(stockSource);
     var manufacturingReview = CastingMoldPlanner.assess(stockSource, stockOptions);
-    check(manufacturingReview.plan != null && manufacturingReview.validation.filter(v -> v.rule
+    check(manufacturingReview.plan != null && manufacturingReview.validation.count(v -> v.rule
       == "fabrication.insert.hole-geometry." + stockSource.input.inserts[0].id
-      && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
+      && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass) == 1,
       "resolved post-cast holes preserve nominal mold review with distinct pre-cast geometry");
-    check(manufacturingReview.changeRequests.filter(request -> request.blockingChecks
-      .indexOf("fabrication.insert.hole-geometry." + stockSource.input.inserts[0].id) >= 0).length == 0,
+    check(!manufacturingReview.changeRequests.any(request -> request.blockingChecks
+      .contains("fabrication.insert.hole-geometry." + stockSource.input.inserts[0].id)),
       "manufacturing work is not turned into a casting geometry change request");
     var finishing = ToolingCodec.copy(d);
     finishing.input.inserts[0] = withInsert(finishing.input.inserts[0],
       null, null, null, null, null, null, null, InsertFinish.ReplicatedAfterCasting);
     finishing = withRefreshedFingerprint(finishing);
     var sourceReplication = CastingMoldPlanner.plan(finishing, options(finishing));
-    check(sourceReplication.validation.filter(check -> check.rule
-      == "tooling.precision.replication." + finishing.input.inserts[0].id && check.status == Pending).length == 1,
+    check(sourceReplication.validation.count(check -> check.rule
+      == "tooling.precision.replication." + finishing.input.inserts[0].id && check.status == Pending) == 1,
       "source replication requires its master and release without an options route");
     var invalidEvidence = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "liftingEvidence",
       ["nonempty string is not qualification"]);
@@ -1510,9 +1540,11 @@ class CastingMoldTests {
     TestInsertHoles.beforeCasting(insert);
     d.input.inserts[0] = insert;
     var recessIndex = -1;
-    for (i in 0...d.input.features.length) if (d.input.features[i].owner == insert.id) {
-      recessIndex = i;
-      break;
+    for (i in 0...d.input.features.length) {
+      if (d.input.features[i].owner == insert.id) {
+        recessIndex = i;
+        break;
+      }
     }
     var recess = withFeature(d.input.features[recessIndex],
       null,
@@ -1538,7 +1570,7 @@ class CastingMoldTests {
     d.input.features.push(gap);
     var reserved = materia.tooling.casting.InterfaceQualification.finishingStock(d.input, insert);
     check(reserved.status == Pass, "explicit source gap clears the nominal allowance decision");
-    var obstruction = withInsert(materia.tooling.ToolingCodec.copy(document).input.inserts[0],
+    var obstruction = withInsert(ToolingCodec.copy(document).input.inserts[0],
       "gap-obstruction",
       materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(2, 2, 1)),
       [],

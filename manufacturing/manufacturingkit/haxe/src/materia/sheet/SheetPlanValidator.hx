@@ -18,8 +18,8 @@ private struct Rect {
  * sourceArea × 1e-9) for area balance.
  */
 class SheetPlanValidator {
-  public static inline var VERSION:Int = 1;
-  public static inline var COORDINATE_TOLERANCE_MM:Float = 0.0000001;
+  public static inline final VERSION:Int = 1;
+  public static inline final COORDINATE_TOLERANCE_MM:Float = 0.0000001;
 
   public static function millimetres(value:Float,
       unit:String):Float return value * (LengthUnit.metresPerUnit(unit) * 1000.0);
@@ -76,12 +76,14 @@ class SheetPlanValidator {
       requirements:Array<SheetPartRequirement>,
       ?source:StockPiece,
       ?customMaterials:Array<MaterialDef>):SheetPlanValidation {
-    if (plan != null && plan.schemaVersion == 2) return SheetFreeLayout.validate(plan,
-      stock,
-      requirements,
-      source,
-      customMaterials);
-    var messages:Array<String> = [], regions:Array<SheetCutRegion> = [], cutLines:Array<SheetCutLine> = [];
+    if (plan != null && plan.schemaVersion == 2) {
+      return SheetFreeLayout.validate(plan,
+        stock,
+        requirements,
+        source,
+        customMaterials);
+    }
+    final messages:Array<String> = [], regions:Array<SheetCutRegion> = [], cutLines:Array<SheetCutLine> = [];
     var kerfLossAreaMm2 = 0.0,
       marginWasteAreaMm2 = 0.0,
       discardedAreaMm2 = 0.0,
@@ -105,74 +107,96 @@ class SheetPlanValidator {
     if (plan == null) return makeResult(["Cut plan is missing"]);
     if (stock == null) return makeResult(["Referenced sheet stock specification is missing"]);
     if (plan.schemaVersion != VERSION
-      || !validText(plan.id) || plan.revision < 1) messages.push("Cut plan has an invalid version, ID, or revision");
+      || !validText(plan.id) || plan.revision < 1) {
+      messages.push("Cut plan has an invalid version, ID, or revision");
+    }
     if (!validText(stock.id) || stock.revision < 1 || !validMaterial(stock.materialId,
-      customMaterials)) messages.push("Sheet stock specification has an invalid identity or material");
+      customMaterials)) {
+      messages.push("Sheet stock specification has an invalid identity or material");
+    }
     var planScale = 1.0, stockScale = 1.0;
     try planScale = LengthUnit.metresPerUnit(plan.lengthUnit)
       * 1000 catch (_:Exception) messages.push('Unsupported cut-plan length unit "${plan.lengthUnit}"');
     try stockScale = LengthUnit.metresPerUnit(stock.lengthUnit)
       * 1000 catch (_:Exception) messages.push('Unsupported stock length unit "${stock.lengthUnit}"');
     if (!positiveFinite(stock.width) || !positiveFinite(stock.height)
-      || !positiveFinite(stock.thickness)) messages.push("Stock dimensions and thickness must be positive and finite");
+      || !positiveFinite(stock.thickness)) {
+      messages.push("Stock dimensions and thickness must be positive and finite");
+    }
     if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
-      != stockFingerprint(stock)) messages.push("Cut plan is stale: its sheet stock specification changed");
+      != stockFingerprint(stock)) {
+      messages.push("Cut plan is stale: its sheet stock specification changed");
+    }
     if (plan.requirements == null || plan.placements == null
-      || plan.cuts == null || plan.retainedRegionIds == null || requirements == null) return makeResult([
+      || plan.cuts == null || plan.retainedRegionIds == null || requirements == null) {
+      return makeResult([
         "Cut plan is missing requirements, placements, cuts, or remnant selections"
       ]);
+    }
     if (!positiveOrZeroFinite(plan.kerf)
-      || !positiveOrZeroFinite(plan.edgeMargin)) messages.push("Kerf and edge margin must be finite and non-negative");
+      || !positiveOrZeroFinite(plan.edgeMargin)) {
+      messages.push("Kerf and edge margin must be finite and non-negative");
+    }
 
-    var requirementsById:Map<String, SheetPartRequirement> = new Map();
+    final requirementsById:Map<String, SheetPartRequirement> = new Map();
     for (requirement in requirements) {
       if (!validRequirement(requirement, messages, customMaterials)) continue;
       if (requirementsById.exists(requirement.id)) messages.push('Duplicate requirement "${requirement.id}"');
       else requirementsById.set(requirement.id, requirement);
     }
-    var refsSeen:Map<String, Bool> = new Map();
+    final refsSeen:Map<String, Bool> = new Map();
     if (plan.requirements.length
-      != requirements.length) messages.push("Cut plan requirement references do not match the current requirements");
+      != requirements.length) {
+      messages.push("Cut plan requirement references do not match the current requirements");
+    }
     for (reference in plan.requirements) {
       if (reference == null || !validText(reference.id) || refsSeen.exists(reference.id)) {
         messages.push("Cut plan has a missing or duplicate requirement reference");
         continue;
       }
       refsSeen.set(reference.id, true);
-      var requirement = requirementsById.get(reference.id);
+      final requirement = requirementsById.get(reference.id);
       if (requirement == null || reference.revision != requirement.revision
-        || reference.fingerprint != requirementFingerprint(requirement))
+        || reference.fingerprint != requirementFingerprint(requirement)) {
         messages.push('Cut plan is stale: requirement "${reference.id}" changed');
+      }
     }
-    for (requirement in requirements) if (!refsSeen.exists(requirement.id))
-      messages.push('Cut plan does not reference requirement "${requirement.id}"');
+    for (requirement in requirements) {
+      if (!refsSeen.exists(requirement.id))
+        messages.push('Cut plan does not reference requirement "${requirement.id}"');
+    }
 
     var widthMm = stock.width * stockScale, heightMm = stock.height * stockScale;
     var thicknessMm = stock.thickness * stockScale;
     if (source != null) {
       if (source.stockSpecId != stock.id || source.materialId
-        != stock.materialId) messages.push("Physical sheet does not match the cut plan stock specification");
+        != stock.materialId) {
+        messages.push("Physical sheet does not match the cut plan stock specification");
+      }
       try {
-        var sourceScale = LengthUnit.metresPerUnit(source.lengthUnit) * 1000;
+        final sourceScale = LengthUnit.metresPerUnit(source.lengthUnit) * 1000;
         if (!positiveFinite(source.width) || !positiveFinite(source.height)
-          || !positiveFinite(source.thickness)) messages.push("Physical sheet has invalid measured dimensions");
+          || !positiveFinite(source.thickness)) {
+          messages.push("Physical sheet has invalid measured dimensions");
+        }
         widthMm = source.width * sourceScale;
         heightMm = source.height * sourceScale;
         thicknessMm = source.thickness * sourceScale;
       } catch (_:Exception) messages.push("Physical sheet has an unsupported length unit");
     }
     sourceAreaMm2 = widthMm * heightMm;
-    var kerfMm = plan.kerf * planScale, marginMm = plan.edgeMargin * planScale;
+    final kerfMm = plan.kerf * planScale, marginMm = plan.edgeMargin * planScale;
     if (!positiveFinite(widthMm) || !positiveFinite(heightMm) || marginMm * 2 >= widthMm || marginMm * 2 >= heightMm) {
       messages.push("Edge margins leave no usable sheet area");
       return makeResult(messages);
     }
-    var root:Rect = new Rect(x: marginMm, y: marginMm, width: widthMm - 2 * marginMm, height: heightMm - 2 * marginMm);
+    final root:Rect = new Rect(x: marginMm, y: marginMm, width: widthMm - 2 * marginMm,
+      height: heightMm - 2 * marginMm);
     marginWasteAreaMm2 = sourceAreaMm2 - root.width * root.height;
 
-    var active:Map<String, Rect> = new Map();
-    var allRegionIds:Map<String, Bool> = new Map();
-    var cutIds:Map<String, Bool> = new Map();
+    final active:Map<String, Rect> = new Map();
+    final allRegionIds:Map<String, Bool> = new Map();
+    final cutIds:Map<String, Bool> = new Map();
     active.set("stock", root);
     allRegionIds.set("stock", true);
     for (cut in plan.cuts) {
@@ -187,7 +211,7 @@ class SheetPlanValidator {
         continue;
       }
       cutIds.set(cut.id, true);
-      var parent = active.get(cut.regionId);
+      final parent = active.get(cut.regionId);
       if (parent == null) {
         messages.push('Cut "${cut.id}" refers to a region that is not available at that step');
         continue;
@@ -197,8 +221,8 @@ class SheetPlanValidator {
         messages.push('Cut "${cut.id}" reuses a region identity');
         continue;
       }
-      var split = cut.position * planScale;
-      var extent = cut.axis == "vertical" ? parent.width : parent.height;
+      final split = cut.position * planScale;
+      final extent = cut.axis == "vertical" ? parent.width : parent.height;
       if (split <= 0 || split + kerfMm >= extent - COORDINATE_TOLERANCE_MM) {
         messages.push('Cut "${cut.id}" and its kerf do not fit inside region "${cut.regionId}"');
         continue;
@@ -239,8 +263,8 @@ class SheetPlanValidator {
       kerfLossAreaMm2 += kerfMm * cutLength;
     }
 
-    var placementIds:Map<String, Bool> = new Map(), regionPlacements:Map<String, SheetPartPlacement> = new Map();
-    var rectangles:Array<{placement:SheetPartPlacement, rect:Rect}> = [];
+    final placementIds:Map<String, Bool> = new Map(), regionPlacements:Map<String, SheetPartPlacement> = new Map();
+    final rectangles:Array<{placement:SheetPartPlacement, rect:Rect}> = [];
     for (placement in plan.placements) {
       if (placement == null || !validText(placement.id)
         || placementIds.exists(placement.id) || !positiveFinite(placement.width) || !positiveFinite(placement.height)
@@ -249,7 +273,7 @@ class SheetPlanValidator {
         continue;
       }
       placementIds.set(placement.id, true);
-      var requirement = requirementsById.get(placement.requirementId);
+      final requirement = requirementsById.get(placement.requirementId);
       if (requirement == null) {
         messages.push('Placement "${placement.id}" refers to an unknown requirement');
         continue;
@@ -258,70 +282,80 @@ class SheetPlanValidator {
         messages.push('Placement "${placement.id}" rotation must be 0 or 90 degrees');
         continue;
       }
-      if (requirement.allowedRotations.indexOf(placement.rotation) < 0
-        || (requirement.directionConstraint == "width-aligned" && placement.rotation != 0))
+      if (!requirement.allowedRotations.contains(placement.rotation)
+        || (requirement.directionConstraint == "width-aligned" && placement.rotation != 0)) {
         messages.push('Placement "${placement.id}" uses a rotation that requirement "${requirement.id}" does not allow');
+      }
       var reqScale = 1.0;
       try reqScale = LengthUnit.metresPerUnit(requirement.lengthUnit) * 1000 catch (_:Exception) reqScale = 0;
       if (reqScale == 0) continue;
       if (requirement.materialId
-        != stock.materialId) messages.push('Requirement "${requirement.id}" material does not match the sheet');
-      var nominalThickness = requirement.thickness * reqScale;
-      var minThickness = nominalThickness - requirement.thicknessToleranceMinus * reqScale;
-      var maxThickness = nominalThickness + requirement.thicknessTolerancePlus * reqScale;
+        != stock.materialId) {
+        messages.push('Requirement "${requirement.id}" material does not match the sheet');
+      }
+      final nominalThickness = requirement.thickness * reqScale;
+      final minThickness = nominalThickness - requirement.thicknessToleranceMinus * reqScale;
+      final maxThickness = nominalThickness + requirement.thicknessTolerancePlus * reqScale;
       if (thicknessMm < minThickness - COORDINATE_TOLERANCE_MM
-        || thicknessMm > maxThickness + COORDINATE_TOLERANCE_MM)
+        || thicknessMm > maxThickness + COORDINATE_TOLERANCE_MM) {
         messages.push('Requirement "${requirement.id}" thickness is incompatible with the sheet');
-      var expectedWidth = (placement.rotation == 0 ? requirement.blankWidth : requirement.blankHeight) * reqScale;
-      var expectedHeight = (placement.rotation == 0 ? requirement.blankHeight : requirement.blankWidth) * reqScale;
-      var minWidth = (placement.rotation == 0 ? requirement.blankWidth - requirement.widthToleranceMinus
+      }
+      final expectedWidth = (placement.rotation == 0 ? requirement.blankWidth : requirement.blankHeight) * reqScale;
+      final expectedHeight = (placement.rotation == 0 ? requirement.blankHeight : requirement.blankWidth) * reqScale;
+      final minWidth = (placement.rotation == 0 ? requirement.blankWidth - requirement.widthToleranceMinus
         : requirement.blankHeight - requirement.heightToleranceMinus) * reqScale;
-      var maxWidth = (placement.rotation == 0 ? requirement.blankWidth + requirement.widthTolerancePlus
+      final maxWidth = (placement.rotation == 0 ? requirement.blankWidth + requirement.widthTolerancePlus
         : requirement.blankHeight + requirement.heightTolerancePlus) * reqScale;
-      var minHeight = (placement.rotation == 0 ? requirement.blankHeight - requirement.heightToleranceMinus
+      final minHeight = (placement.rotation == 0 ? requirement.blankHeight - requirement.heightToleranceMinus
         : requirement.blankWidth - requirement.widthToleranceMinus) * reqScale;
-      var maxHeight = (placement.rotation == 0 ? requirement.blankHeight + requirement.heightTolerancePlus
+      final maxHeight = (placement.rotation == 0 ? requirement.blankHeight + requirement.heightTolerancePlus
         : requirement.blankWidth + requirement.widthTolerancePlus) * reqScale;
-      var placedWidth = placement.width * planScale, placedHeight = placement.height * planScale;
+      final placedWidth = placement.width * planScale, placedHeight = placement.height * planScale;
       if (placedWidth < minWidth - COORDINATE_TOLERANCE_MM
         || placedWidth > maxWidth + COORDINATE_TOLERANCE_MM || placedHeight < minHeight - COORDINATE_TOLERANCE_MM
-        || placedHeight > maxHeight + COORDINATE_TOLERANCE_MM)
+        || placedHeight > maxHeight + COORDINATE_TOLERANCE_MM) {
         messages.push('Placement "${placement.id}" dimensions are outside requirement "${requirement.id}" tolerances');
+      }
       // Keep expected values referenced here so NaN requirements cannot silently validate.
       if (!positiveFinite(expectedWidth) || !positiveFinite(expectedHeight))
         messages.push('Requirement "${requirement.id}" blank dimensions are invalid');
-      var rect:Rect = new Rect(x: placement.x * planScale,
+      final rect:Rect = new Rect(x: placement.x * planScale,
         y: placement.y * planScale, width: placedWidth, height: placedHeight);
       if (rect.x < root.x - COORDINATE_TOLERANCE_MM || rect.y < root.y - COORDINATE_TOLERANCE_MM || rect.x + rect.width
         > root.x + root.width + COORDINATE_TOLERANCE_MM || rect.y + rect.height > root.y + root.height
-        + COORDINATE_TOLERANCE_MM) messages.push('Placement "${placement.id}" is outside the usable sheet boundaries');
+        + COORDINATE_TOLERANCE_MM) {
+        messages.push('Placement "${placement.id}" is outside the usable sheet boundaries');
+      }
       if (regionPlacements.exists(placement.regionId))
         messages.push('More than one placement uses cut region "${placement.regionId}"');
       else regionPlacements.set(placement.regionId, placement);
       rectangles.push({placement: placement, rect: rect});
       partAreaMm2 += rect.width * rect.height;
     }
-    for (i in 0...rectangles.length) for (j in (i + 1)...rectangles.length) {
-      var a = rectangles[i], b = rectangles[j];
-      if (overlaps(a.rect, b.rect)) messages.push('Placements "${a.placement.id}" and "${b.placement.id}" overlap');
+    for (i in 0...rectangles.length) {
+      for (j in (i + 1)...rectangles.length) {
+        final a = rectangles[i], b = rectangles[j];
+        if (overlaps(a.rect, b.rect)) messages.push('Placements "${a.placement.id}" and "${b.placement.id}" overlap');
+      }
     }
 
-    var retainedIds:Map<String, Bool> = new Map();
+    final retainedIds:Map<String, Bool> = new Map();
     for (id in plan.retainedRegionIds) {
       if (!validText(id) || retainedIds.exists(id)) messages.push("Cut plan has a missing or duplicate remnant region");
       else retainedIds.set(id, true);
       if (!active.exists(id)) messages.push('Retained region "$id" is not a leaf after the ordered cuts');
     }
     var unretainedArea = 0.0;
-    for (id in active.keys()) {
-      var rect = active.get(id), placement = regionPlacements.get(id), retained = retainedIds.exists(id);
+    for (id => rect in active) {
+      final placement = regionPlacements.get(id), retained = retainedIds.exists(id);
       if (placement != null) {
         if (retained) messages.push('Placed part region "$id" cannot also be marked as a remnant');
         if (Math.abs(rect.x - placement.x * planScale) > COORDINATE_TOLERANCE_MM
           || Math.abs(rect.y - placement.y * planScale) > COORDINATE_TOLERANCE_MM
           || Math.abs(rect.width - placement.width * planScale) > COORDINATE_TOLERANCE_MM
-          || Math.abs(rect.height - placement.height * planScale) > COORDINATE_TOLERANCE_MM)
+          || Math.abs(rect.height - placement.height * planScale) > COORDINATE_TOLERANCE_MM) {
           messages.push('Placement "${placement.id}" does not exactly fill cut region "$id"');
+        }
       } else if (retained) retainedAreaMm2 += rect.width * rect.height;
       else unretainedArea += rect.width * rect.height;
       regions.push({
@@ -331,27 +365,35 @@ class SheetPlanValidator {
         widthMm: rect.width,
         heightMm: rect.height,
         retained: retained,
-        placementId: placement == null ? null : placement.id
+        placementId: placement?.id
       });
     }
-    for (placement in plan.placements) if (placement != null && !active.exists(placement.regionId))
-      messages.push('Placement "${placement.id}" does not refer to a final cut region');
-    var actualCounts:Map<String, Int> = new Map();
-    for (placement in plan.placements) if (placement != null && validText(placement.requirementId)) {
-      var count = actualCounts.get(placement.requirementId);
-      actualCounts.set(placement.requirementId, count == null ? 1 : count + 1);
+    for (placement in plan.placements) {
+      if (placement != null && !active.exists(placement.regionId))
+        messages.push('Placement "${placement.id}" does not refer to a final cut region');
     }
-    for (requirement in requirements) if (requirement != null) {
-      var actual = actualCounts.get(requirement.id);
-      if (actual != requirement.quantity)
-        messages.push('Requirement "${requirement.id}" needs ${requirement.quantity} placements; found ${actual == null ? 0 : actual}');
+    final actualCounts:Map<String, Int> = new Map();
+    for (placement in plan.placements) {
+      if (placement != null && validText(placement.requirementId)) {
+        final count = actualCounts.get(placement.requirementId);
+        actualCounts.set(placement.requirementId, count == null ? 1 : count + 1);
+      }
+    }
+    for (requirement in requirements) {
+      if (requirement != null) {
+        final actual = actualCounts.get(requirement.id);
+        if (actual != requirement.quantity)
+          messages.push('Requirement "${requirement.id}" needs ${requirement.quantity} placements; found ${actual ?? 0}');
+      }
     }
     discardedAreaMm2 = marginWasteAreaMm2 + unretainedArea;
     areaBalanceErrorMm2 = sourceAreaMm2
       - (partAreaMm2 + retainedAreaMm2 + kerfLossAreaMm2 + discardedAreaMm2);
-    var areaTolerance = Math.max(0.000001, sourceAreaMm2 * 0.000000001);
+    final areaTolerance = Math.max(0.000001, sourceAreaMm2 * 0.000000001);
     if (Math.abs(areaBalanceErrorMm2)
-      > areaTolerance) messages.push('Cut plan area balance is outside tolerance (${areaBalanceErrorMm2} mm²)');
+      > areaTolerance) {
+      messages.push('Cut plan area balance is outside tolerance (${areaBalanceErrorMm2} mm²)');
+    }
     return makeResult(messages);
   }
 
@@ -370,9 +412,11 @@ class SheetPlanValidator {
       messages.push('Requirement "${item.id}" uses an unsupported length unit');
       return false;
     }
-    for (value in [item.thickness, item.blankWidth, item.blankHeight]) if (!positiveFinite(value)) {
-      messages.push('Requirement "${item.id}" dimensions must be positive and finite');
-      return false;
+    for (value in [item.thickness, item.blankWidth, item.blankHeight]) {
+      if (!positiveFinite(value)) {
+        messages.push('Requirement "${item.id}" dimensions must be positive and finite');
+        return false;
+      }
     }
     for (value in [
       item.thicknessToleranceMinus,
@@ -381,25 +425,30 @@ class SheetPlanValidator {
       item.widthTolerancePlus,
       item.heightToleranceMinus,
       item.heightTolerancePlus
-    ]) if (!positiveOrZeroFinite(value)) {
-      messages.push('Requirement "${item.id}" tolerances must be finite and non-negative');
-      return false;
+    ]) {
+      if (!positiveOrZeroFinite(value)) {
+        messages.push('Requirement "${item.id}" tolerances must be finite and non-negative');
+        return false;
+      }
     }
     if (item.thicknessToleranceMinus >= item.thickness
       || item.widthToleranceMinus >= item.blankWidth || item.heightToleranceMinus >= item.blankHeight) {
       messages.push('Requirement "${item.id}" lower tolerances consume a nominal dimension');
       return false;
     }
-    for (rotation in item.allowedRotations) if (rotation != 0 && rotation != 90) {
-      messages.push('Requirement "${item.id}" has an unsupported rotation');
-      return false;
+    for (rotation in item.allowedRotations) {
+      if (rotation != 0 && rotation != 90) {
+        messages.push('Requirement "${item.id}" has an unsupported rotation');
+        return false;
+      }
     }
-    if (item.allowedRotations.indexOf(0) < 0 && item.allowedRotations.indexOf(90) < 0) {
+    if (!item.allowedRotations.contains(0) && !item.allowedRotations.contains(90)) {
       messages.push('Requirement "${item.id}" has no supported rotation');
       return false;
     }
-    if (item.directionConstraint == "width-aligned" && item.allowedRotations.indexOf(0)
-      < 0) messages.push('Requirement "${item.id}" width direction conflicts with its allowed rotations');
+    if (item.directionConstraint == "width-aligned" && !item.allowedRotations.contains(0)) {
+      messages.push('Requirement "${item.id}" width direction conflicts with its allowed rotations');
+    }
     return true;
   }
 
@@ -410,7 +459,11 @@ class SheetPlanValidator {
     } catch (_:Exception) {
       // Not in built-in library; fall through to check customMaterials.
     }
-    if (customMaterials != null) for (item in customMaterials) if (item.id == id) return true;
+    if (customMaterials != null) {
+      for (item in customMaterials) {
+        if (item.id == id) return true;
+      }
+    }
     return false;
   }
 

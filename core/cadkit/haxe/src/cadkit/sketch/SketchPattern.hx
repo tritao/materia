@@ -7,7 +7,7 @@ import std.collections.ReadonlyArray;
   order, starting with the seed. Links are the constraint IDs for each subsequent
   instance, point transforms first and radius equalities last. Geometry, spacing
   and rotation stay authoritative in the sketch and its solver constraints.
-*/
+ */
 class SketchPattern {
   public final id:String;
   public final count:Int;
@@ -34,7 +34,7 @@ class SketchPattern {
     this.count = count;
     this.memberIds = members.copy();
     this.linkIds = links.copy();
-    this.helperIds = helpers == null ? [] : helpers.copy();
+    this.helperIds = helpers?.copy() ?? [];
   }
 
   public function width():Int return (memberIds.length / count).toInt();

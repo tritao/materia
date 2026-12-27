@@ -2,7 +2,7 @@ import std.test.Shards;
 
 /** Sharded MachineKit core, catalog, mounting, casting, and tooling tests (`--shard I/N`, `--only A,B*`, `--list`). */
 class MachineKitCoreTests {
-  static function checkExit(name:String, action:Void->Int):Void {
+  static function checkExit(name:String, action:() -> Int):Void {
     var code = action();
     if (code != 0) throw '$name failed with exit code $code';
   }

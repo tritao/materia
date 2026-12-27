@@ -30,24 +30,24 @@ class FoundationToolingTests {
 
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) <= 1e-5, '$label: $a vs $b');
 
-  static function rejectsCavity(fn:Void->Void, expected:String):Void {
+  static function rejectsCavity(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
+    check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
 
   static function curvedCastingCavities():Void {
     function withFeature(base:materia.casting.CastingFeature,
         ?solid:materia.casting.CastingFeature.CastingGeometrySolid,
-        ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+        ?pose:AssemblyFrame,
         ?openings:Array<materia.casting.CastingFeature.CastingOpening>):materia.casting.CastingFeature return {
           id: base.id,
           kind: base.kind,
           geometry: {
-            solid: solid == null ? base.geometry.solid : solid,
-            pose: pose == null ? base.geometry.pose : pose
+            solid: solid ?? base.geometry.solid,
+            pose: pose ?? base.geometry.pose
           },
-          openings: openings == null ? base.openings : openings,
+          openings: openings ?? base.openings,
           draft: base.draft,
           cornerRadius: base.cornerRadius,
           owner: base.owner,
@@ -65,8 +65,8 @@ class FoundationToolingTests {
       materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8, 40)));
     var values = new ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 100);
     var companions:Array<materia.casting.CastingFeature> = [];
-    function source():machinekit.structural.MineralCasting return new machinekit.structural
-      .MineralCasting(values.copy().setToken("features",
+    function source():machinekit.structural.MineralCasting return new machinekit.structural.MineralCasting(values.copy()
+      .setToken("features",
       CastingPatterns.encode(companions.concat([feature]))));
     var casting = source(), shape = casting.geometry();
     {
@@ -129,8 +129,8 @@ class FoundationToolingTests {
 
   static function roundFoundation():Void {
     var insert = new CastInsert(new ComponentValues().setToken("role", InsertRole.ThreadedAnchor).setToken("body",
-      materia.casting.InsertSpec
-      .InsertBodyCodec.encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(8,
+      materia.casting.InsertSpec.InsertBodyCodec
+      .encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(8,
       40)))));
     var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
       80).setNumber("height", 100),
@@ -218,8 +218,8 @@ class FoundationToolingTests {
       }]);
     var input = FoundationToolingAdapter.snapshot(foundation, "socket-source", 1);
     var qualification = materia.tooling.casting.InsertQualifications.check(input.inserts);
-    check(materia.tooling.ToolingCodec.canonical(input.inserts[0].origin)
-      == materia.tooling.ToolingCodec.canonical(spec.origin),
+    check(ToolingCodec.canonical(input.inserts[0].origin)
+      == ToolingCodec.canonical(spec.origin),
       "adapter preserves catalogue geometry provenance exactly");
     var geometryChecks = qualification.filter(record -> record.rule == "tooling.insert.geometry.socket");
     check(geometryChecks.length == 1
@@ -244,7 +244,7 @@ class FoundationToolingTests {
       setup: {
         id: bs.id,
         revision: bs.revision,
-        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(input),
+        sourceFingerprint: ToolingCodec.inputFingerprint(input),
         sourceToMold: sourceToMold,
         fillHeightMm: bs.fillHeightMm,
         freeboardMm: bs.freeboardMm
@@ -317,7 +317,7 @@ class FoundationToolingTests {
       });
     check(plate.sites.length == 1 && plate.sites[0].screwLength == 30 && plate.masks.length == 0,
       "shared plate uses the catalogue source hole and no mask on its fixing screw");
-    check(plate.validation.filter(row -> row.rule == "tooling.insert.geometry.socket").length == 1,
+    check(plate.validation.count(row -> row.rule == "tooling.insert.geometry.socket") == 1,
       "shared plate retains nominal supplier exterior qualification");
     var carrier = machinekit.tooling.InsertFixtureCad.assembly(plate, true);
     check(carrier.validate().length == 0, "shared insert carrier has a complete assembly reference frame");
@@ -327,7 +327,7 @@ class FoundationToolingTests {
       "shared carrier source and hardware recipes roundtrip");
     var fixtureReview = machinekit.tooling.InsertFixtureCad.check(plate);
     check(fixtureReview.removal.removalOrder.length == carrier.components().length - 2
-      && fixtureReview.releaseBeforeTranslation.indexOf(plate.sites[0].id) >= 0,
+      && fixtureReview.releaseBeforeTranslation.contains(plate.sites[0].id),
       "shared carrier checks its complete tooling graph against stationary socket and casting after thread release");
     var detached = machinekit.tooling.ToolingSourceCasting.fromInput(input).geometry();
     {
@@ -499,7 +499,7 @@ class FoundationToolingTests {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var bt = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      var bt = ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       var thicker:materia.tooling.panel.PanelStockSpec = {
         materialSpec: bt.materialSpec,
         nominalThickness: 25,
@@ -618,7 +618,7 @@ class FoundationToolingTests {
       near(excess.volume(), 0, '$label no excess material');
     }
     check(input.inserts.length == foundation.insertLocations().length, '$label insert count');
-    check(input.features.filter(f -> f.kind == "insert-recess").length == input.inserts.length,
+    check(input.features.count(f -> f.kind == "insert-recess") == input.inserts.length,
       '$label insert recesses classified separately');
     return input;
   }
@@ -649,7 +649,7 @@ class FoundationToolingTests {
     FoundationJointDesignTests.run();
     InsertAnchorTests.run();
     ProposalReplanTests.run();
-    if (std.process.Environment.arguments().indexOf("socket-carrier") >= 0) {
+    if (std.process.Environment.arguments().contains("socket-carrier")) {
       sourcedSocket();
       println('SocketCarrierChecks: $assertions assertions passed');
       return;
@@ -789,7 +789,7 @@ class FoundationToolingTests {
       check(hobber.inserts.filter(i -> i.id == "tablePlate")[0].role
         == materia.casting.InsertSpec.InsertRole.TableMount,
         "hobber table plate role explicit");
-      check(hobber.inserts.filter(i -> i.id == "columnPlate").length == 0,
+      check(!hobber.inserts.any(i -> i.id == "columnPlate"),
         "moving-column hobber has no static bed column plate");
       for (id in ["railLeft", "railRight"]) {
         var seats = hobber.inserts.filter(i -> i.id == id);
@@ -799,14 +799,13 @@ class FoundationToolingTests {
       var skeleton = hobber.HobberSkeleton.reference();
       var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
       var pads = [for (pad in skeleton.columnSolePads()) pad.id];
-      var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
+      var sole = column.inserts.filter(i -> pads.contains(i.id));
       check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
-      check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
+      check(!sole.any(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount),
         "hobber carriage sole pads are column mounts");
     }
     var missingRole = false;
-    try new CastInsert() catch (error:Exception) missingRole = '$error'.indexOf("Missing component parameter")
-      >= 0;
+    try new CastInsert() catch (error:Exception) missingRole = '$error'.contains("Missing component parameter");
     check(missingRole, "CastInsert requires an explicit role with no guide-seat fallback");
     var requiredSchema = CastInsert.parameters().filter(v -> v.name == "role")[0];
     check((switch (requiredSchema.defaultValue) {

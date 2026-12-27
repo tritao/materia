@@ -27,7 +27,7 @@ class RobotRecording implements RobotRecordingSink {
 
   public function new() {}
 
-  public function recordCommand(command:RobotCommand, ?robotId:RobotId = ""):Void {
+  public function recordCommand(command:RobotCommand, robotId:RobotId = ""):Void {
     switch command {
       case JointTargets(targets, expiryNs):
         var copy = RobotCommand.JointTargets(JointTarget.copyBatch(targets), expiryNs);

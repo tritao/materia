@@ -17,8 +17,12 @@ class PendantOutput {
     if (!(lease == 0 || lease == 1 || lease == 2)) throw "PendantOutput.lease violates its constraint";
     var textEnd = 0;
     while (textEnd < text.length && text[textEnd] != 0) textEnd++;
-    for (i in 0...text.length) if (i < textEnd ? (text[i] < 32
-      || text[i] > 126) : text[i] != 0) throw "PendantOutput.text violates its constraint";
+    for (i in 0...text.length) {
+      if (i < textEnd ? (text[i] < 32
+        || text[i] > 126) : text[i] != 0) {
+        throw "PendantOutput.text violates its constraint";
+      }
+    }
     if (reserved != 0) throw "PendantOutput.reserved violates its constraint";
   }
 

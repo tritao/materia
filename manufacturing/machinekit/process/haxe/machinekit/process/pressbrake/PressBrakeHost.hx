@@ -23,7 +23,7 @@ import std.wire.WireFailure;
 class PressBrakeHost {
   final authored:SceneArtifactPressBrake;
   final machine:PressBrakeMachine;
-  final requests:String->Null<EventValue>;
+  final requests:(String) -> Null<EventValue>;
   var logic:PressBrakeInterface;
   var request = new PressBrakeRobotRequest();
   var selected:Int = 0;
@@ -42,7 +42,7 @@ class PressBrakeHost {
 
   public function new(authored:SceneArtifactPressBrake,
       machine:PressBrakeMachine,
-      requests:String->Null<EventValue>) {
+      requests:(String) -> Null<EventValue>) {
     if (authored == null || machine == null || requests == null)
       throw "A hosted press controller needs its program, machine and wired request inputs";
     if (authored.fingerSwitches.length != 2) throw "A hosted press controller needs both finger switches";
@@ -56,8 +56,9 @@ class PressBrakeHost {
     var limits = this.authored.extraction;
     if (limits != null) {
       if (limits.stationarySeconds < 2 * machine.timestep() || !Math.isFinite(machine.ramReturnSpeedMmPerSecond())
-        || limits.stationarySpeedMmPerSecond >= machine.ramReturnSpeedMmPerSecond())
+        || limits.stationarySpeedMmPerSecond >= machine.ramReturnSpeedMmPerSecond()) {
         throw "Extraction standstill needs at least two controller scans and a speed below return travel";
+      }
       standstill = new PressRamStandstill(limits.stationarySpeedMmPerSecond,
         limits.stationarySeconds,
         this.authored.positionToleranceMm);
@@ -204,10 +205,10 @@ class PressBrakeHost {
     // Quasi-static unloading: measured lift plus low net closing actuator load. This is the
     // simulation's declared unloading model, not inferred chamber pressure.
     var releaseOrigin = releaseFromMm;
-    var unloaded = !wasClosing || releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm
+    var unloaded = !wasClosing || (releaseOrigin != null && travelMm <= releaseOrigin - authored.releaseTravelMm
       && Math.max(0, machine.closingForceN()) <= authored.releaseClosingForceN && prior != null
       && (prior.phase == Decompressing || prior.phase == AwaitingExtraction || prior.phase == Opening
-      || prior.phase == Idle || prior.phase == Positioning);
+      || prior.phase == Idle || prior.phase == Positioning));
     var activeStandstill = standstill;
     var stationary = activeStandstill != null && activeStandstill.update(machine.sampleSequence(),
       machine.simulationTime(),
@@ -245,7 +246,7 @@ class PressBrakeHost {
     // Stop fluid displacement at measured home. Continuing return flow can compress the
     // compliant end stop beyond the switch window; acknowledgement still uses the switch.
     machine.setValves(result.command == CloseToClamp || result.command == CloseToDepth,
-      result.command == Decompress || result.command == Open && travelMm > 0);
+      result.command == Decompress || (result.command == Open && travelMm > 0));
   }
 
   function publish(image:PressBrakeOutputs):Void {
@@ -259,9 +260,13 @@ class PressBrakeHost {
       PressBrakeChannels.AT_BOTTOM => image.atBottom,
       PressBrakeChannels.DECOMPRESSED => image.decompressed,
       PressBrakeChannels.ALARM => image.alarm != None
-    ]) machine.writeOutput(channel, Digital(on));
-    if (authored.extraction != null) machine.writeOutput(PressBrakeChannels.EXTRACTION_READY,
-      Digital(image.extractionReady));
+    ]) {
+      machine.writeOutput(channel, Digital(on));
+    }
+    if (authored.extraction != null) {
+      machine.writeOutput(PressBrakeChannels.EXTRACTION_READY,
+        Digital(image.extractionReady));
+    }
     writeAlarmCode(image.alarm);
     machine.writeOutput(PressBrakeChannels.RAM_POSITION_MM, Analog(image.ramPositionMm));
     machine.writeOutput(PressBrakeChannels.CONFIGURED_STEP, Analog(configured));
@@ -323,7 +328,7 @@ class PressBrakeHost {
     outputs = null;
     failure = null;
     var activeStandstill = standstill;
-    if (activeStandstill != null) activeStandstill.reset();
+    activeStandstill?.reset();
     readyAt = machine.simulationTime() + machine.timestep();
   }
 }

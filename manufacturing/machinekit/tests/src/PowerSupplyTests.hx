@@ -48,7 +48,7 @@ class PowerSupplyTests {
     if (actuators == null || actuators.length != 1) throw "A powered fixture needs one actuator";
     return actuators[0].maxRate;
   }
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, message);
@@ -132,7 +132,7 @@ class PowerSupplyTests {
       new machinekit.robotics.ArmJoint(80, 80, null, machinekit.motion.ServoMotor.model("GENERIC-SERVO-50W")));
     servo.addComponent("driver", new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)));
     servo.addComponent("servo-supply",
-      new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(310),
+      new PowerSupply(new machinekit.power.DcVoltage(310),
       new machinekit.power.DcCurrent(5),
       1,
       120,

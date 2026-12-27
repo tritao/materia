@@ -11,14 +11,14 @@ import spatialkit.Transform3;
  * curve does not imply a straight TCP approach or contact-physics qualification.
  */
 class JointScrewdrivingMotion implements ScrewdrivingMotion {
-  final read:Void->Array<Float>;
-  final write:Array<Float>->Float->Void;
-  final solve:Transform3->Array<Float>;
-  final qualify:Array<Float>->Array<Float>->Bool->Void;
+  final read:() -> Array<Float>;
+  final write:(Array<Float>, Float) -> Void;
+  final solve:(Transform3) -> Array<Float>;
+  final qualify:(Array<Float>, Array<Float>, Bool) -> Void;
   final speeds:Array<Float>;
   final contactScale:Float;
   final accelerations:Null<Array<Float>>;
-  final route:Null<Array<Float>->Array<Float>->Bool->Array<Array<Float>>>;
+  final route:Null<(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>>;
   var pending:Array<Array<Float>> = [];
   var contact = false;
   var origin:Null<Array<Float>>;
@@ -28,23 +28,28 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
   var elapsed = 0.0;
   var fault:Null<String>;
 
-  public function new(read:Void->Array<Float>,
-      write:Array<Float>->Float->Void,
-      solve:Transform3->Array<Float>,
-      qualify:Array<Float>->Array<Float>->Bool->Void,
+  public function new(read:() -> Array<Float>,
+      write:(Array<Float>, Float) -> Void,
+      solve:(Transform3) -> Array<Float>,
+      qualify:(Array<Float>, Array<Float>, Bool) -> Void,
       speeds:Array<Float>,
       contactScale:Float = 0.1,
       ?accelerations:Array<Float>,
-      ?route:Array<Float>->Array<Float>->Bool->Array<Array<Float>>) {
+      ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>) {
     if (read == null || write == null || solve == null || qualify == null || speeds == null || speeds.length == 0
-      || !Math.isFinite(contactScale) || contactScale <= 0 || contactScale > 1)
+      || !Math.isFinite(contactScale) || contactScale <= 0 || contactScale > 1) {
       throw "Joint planning motion needs a state owner, IK, edge certifier and bounded speeds";
-    for (speed in speeds) if (!Math.isFinite(speed) || speed <= 0)
-      throw "Joint playback speeds must be positive and finite";
+    }
+    for (speed in speeds) {
+      if (!Math.isFinite(speed) || speed <= 0)
+        throw "Joint playback speeds must be positive and finite";
+    }
     if (accelerations != null) {
       if (accelerations.length != speeds.length) throw "Joint acceleration count must match the arm";
-      for (value in accelerations) if (!Math.isFinite(value) || value <= 0)
-        throw "Joint accelerations must be positive and finite";
+      for (value in accelerations) {
+        if (!Math.isFinite(value) || value <= 0)
+          throw "Joint accelerations must be positive and finite";
+      }
     }
     this.read = read;
     this.write = write;
@@ -53,7 +58,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     this.route = route;
     this.speeds = speeds.copy();
     this.contactScale = contactScale;
-    this.accelerations = accelerations == null ? null : accelerations.copy();
+    this.accelerations = accelerations?.copy();
     expected = coordinates(read());
   }
 
@@ -66,13 +71,17 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     var proposed = router == null ? [start, end] : router(start.copy(), end.copy(), contact);
     if (proposed == null || proposed.length < 2) throw "Joint route needs both endpoints";
     var path = [for (point in proposed) coordinates(point)];
-    for (i in 0...speeds.length) if (path[0][i] != start[i] || path[path.length - 1][i] != end[i])
-      throw "Joint route changed its requested endpoints";
+    for (i in 0...speeds.length) {
+      if (path[0][i] != start[i] || path[path.length - 1][i] != end[i])
+        throw "Joint route changed its requested endpoints";
+    }
     // Qualify every edge before playing any prefix. Defensive copies prevent
     // callbacks or a route owner from rewriting the accepted interpolation.
     for (i in 1...path.length) qualify(path[i - 1].copy(), path[i].copy(), contact);
     var actual = coordinates(read());
-    for (i in 0...actual.length) if (actual[i] != start[i]) throw "Joint state changed during route qualification";
+    for (i in 0...actual.length) {
+      if (actual[i] != start[i]) throw "Joint state changed during route qualification";
+    }
     this.contact = contact;
     pending = path.slice(2);
     beginEdge(start, path[1]);
@@ -84,7 +93,9 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     for (i in 0...speeds.length) {
       var distance = Math.abs(end[i] - start[i]);
       var rate = speeds[i] * (contact ? contactScale : 1);
-      if (accels == null) duration = Math.max(duration, distance / rate);
+      if (accels == null) {
+        duration = Math.max(duration, distance / rate);
+      }
       else {
         // Quintic time law: peak s'=15/8 and peak |s''|=10/sqrt(3).
         duration = Math.max(duration,
@@ -106,8 +117,10 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     if (end == null || start == null || fault != null) return;
     try {
       var actual = coordinates(read());
-      for (i in 0...actual.length) if (Math.abs(actual[i] - expected[i]) > 1e-9)
-        throw "Joint playback state changed outside its certified edge";
+      for (i in 0...actual.length) {
+        if (Math.abs(actual[i] - expected[i]) > 1e-9)
+          throw "Joint playback state changed outside its certified edge";
+      }
       elapsed = finish ? duration : Math.min(duration, elapsed + dt);
       var fraction = duration == 0 ? 1.0 : elapsed / duration;
       var progress = accelerations == null ? fraction : fraction * fraction * fraction * (10
@@ -116,8 +129,10 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
         ? end.copy() : [for (i in 0...speeds.length) start[i] + (end[i] - start[i]) * progress];
       write(sample.copy(), dt);
       actual = coordinates(read());
-      for (i in 0...actual.length) if (Math.abs(actual[i] - sample[i]) > 1e-9)
-        throw "Joint pose owner did not commit the certified sample";
+      for (i in 0...actual.length) {
+        if (Math.abs(actual[i] - sample[i]) > 1e-9)
+          throw "Joint pose owner did not commit the certified sample";
+      }
       expected = sample;
       if (fraction == 1) completeEdge(sample);
     } catch (error:Exception) {
@@ -143,12 +158,16 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
     // Coincident endpoints require no movement and invent no dwell time.
     try {
       var actual = coordinates(read());
-      for (i in 0...actual.length) if (Math.abs(actual[i] - expected[i]) > 1e-9)
-        throw "Joint playback state changed outside its certified edge";
+      for (i in 0...actual.length) {
+        if (Math.abs(actual[i] - expected[i]) > 1e-9)
+          throw "Joint playback state changed outside its certified edge";
+      }
       qualify(actual.copy(), actual.copy(), contact);
       var checked = coordinates(read());
-      for (i in 0...checked.length) if (Math.abs(checked[i] - expected[i]) > 1e-9)
-        throw "Joint state changed during zero-length edge qualification";
+      for (i in 0...checked.length) {
+        if (Math.abs(checked[i] - expected[i]) > 1e-9)
+          throw "Joint state changed during zero-length edge qualification";
+      }
       completeEdge(expected.copy());
     } catch (error:Exception) {
       fault = '$error';
@@ -197,7 +216,9 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
 
   function coordinates(q:Array<Float>):Array<Float> {
     if (q == null || q.length != speeds.length) throw "Joint motion coordinate count differs from the qualified arm";
-    for (v in q) if (!Math.isFinite(v)) throw "Joint motion coordinates must be finite";
+    for (v in q) {
+      if (!Math.isFinite(v)) throw "Joint motion coordinates must be finite";
+    }
     return q.copy();
   }
 }

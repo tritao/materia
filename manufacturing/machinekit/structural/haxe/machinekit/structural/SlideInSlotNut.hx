@@ -30,7 +30,9 @@ class SlideInSlotNut extends MachineComponent {
   public function new(width:Float, length:Float, height:Float, ridgeWidth:Float, ridgeHeight:Float, size:String) {
     if (!Math.isFinite(width + length + height + ridgeWidth + ridgeHeight)
       || width <= 0 || length <= 0 || height <= 0 || ridgeWidth <= 0
-      || ridgeWidth >= width || ridgeHeight <= 0 || ridgeHeight >= height) throw "Invalid stepped slot nut dimensions";
+      || ridgeWidth >= width || ridgeHeight <= 0 || ridgeHeight >= height) {
+      throw "Invalid stepped slot nut dimensions";
+    }
     var screw = SocketHeadCapScrew.metric(size, 10);
     if (screw.diameter >= width || screw.diameter >= length) throw "Thread exceeds nut body";
     super('SLIDE-NUT-$size-${width}x${length}x${height}-R${ridgeWidth}x${ridgeHeight}',
@@ -82,9 +84,10 @@ class SlideInSlotNut extends MachineComponent {
       .numbered(v -> 'SLIDE-${v.token("size")}-${Dimension.format(v.number("width"))}x${Dimension.format(v.number("length"))}x${Dimension.format(v.number("height"))}-R${Dimension.format(v.number("ridgeWidth"))}x${Dimension.format(v.number("ridgeHeight"))}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var terms = [machinekit.component.Procurement.ProcurementCodec.choice("thread", v.token("size"))];
-        for (name in ["width", "length", "height", "ridgeWidth", "ridgeHeight"])
+        for (name in ["width", "length", "height", "ridgeWidth", "ridgeHeight"]) {
           terms.push(machinekit.component.Procurement.ProcurementCodec.requirement(name, "mm", null, null,
             v.number(name)));
+        }
         return terms;
       }));
   }

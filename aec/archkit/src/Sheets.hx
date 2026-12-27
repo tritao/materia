@@ -13,8 +13,8 @@ import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */
 class Sheets {
-  public static inline var registerView = "drawingRegister";
-  public static inline var roofPlanView = "roofPlan";
+  public static inline final registerView = "drawingRegister";
+  public static inline final roofPlanView = "roofPlan";
 
   public static function isTable(plan:Plan, view:String):Bool
     return view == registerView || Schedules.find(plan, view) != null;
@@ -29,7 +29,7 @@ class Sheets {
         sheet.header.labels[0],
         sheet.status,
         revision == null ? "" : revision.header.labels[0],
-        revision == null ? "" : revision.date
+        revision?.date ?? ""
       ]);
     }
     final tables = try drawingkit.Table.layout(title, ["Sheet", "Drawing title", "Status", "Rev", "Date"], rows);
@@ -44,8 +44,9 @@ class Sheets {
       final number = sheet.number.trim();
       if (number == "" || numbers.exists(number)) return Err('Missing or duplicate sheet number "$number"');
       numbers.set(number, true);
-      for (text in [sheet.drawnBy, sheet.checkedBy, sheet.status])
+      for (text in [sheet.drawnBy, sheet.checkedBy, sheet.status]) {
         if (text.contains("\n") || text.contains("\r")) return Err("Use one line per title block field");
+      }
       final codes = new Map<String, Bool>();
       var previous = "";
       for (entry in sheet.revision) {
@@ -82,7 +83,9 @@ class Sheets {
         if (!plan.levels.exists(l -> l.id == v.view) && NamedSection.find(plan, v.view) == null
           && !plan.building.serviceFrames.exists(f -> f.id == v.view)
           && !plan.building.serviceBoxes.exists(b -> b.id == v.view && b.spaces > 0)
-          && NamedElevation.find(plan, v.view) == null) return Err('Viewport #$id references missing view #${v.view}');
+          && NamedElevation.find(plan, v.view) == null) {
+          return Err('Viewport #$id references missing view #${v.view}');
+        }
       }
     }
     return Ok(plan);
@@ -146,10 +149,12 @@ class Sheets {
         continue;
       }
       final level = plan.levels.find(l -> l.id == v.view);
-      if (level != null) page.views.push(floor(plan, level, v));
+      if (level != null) {
+        page.views.push(floor(plan, level, v));
+      }
       else {
         final ext = framing ?? plan.framing;
-        final workshop = ext == null ? null : ext.serviceFrameViewport(plan, v);
+        final workshop = ext?.serviceFrameViewport(plan, v);
         if (workshop != null) {
           page.views.push(workshop);
           continue;
@@ -180,8 +185,8 @@ class Sheets {
     final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom,
       right, top, captionInset: widthSpan == null ? null : planInset);
     final y = view.py(bottom) + 6;
-    final start = widthSpan == null ? left : widthSpan.left;
-    final finish = widthSpan == null ? right : widthSpan.right;
+    final start = widthSpan?.left ?? left;
+    final finish = widthSpan?.right ?? right;
     final a = view.px(start), b = view.px(finish);
     if (v.services == "" && b - a > 20) {
       SheetDimensions.dimension(view, format, false, [start, finish], 0, y, true, true);
@@ -191,12 +196,18 @@ class Sheets {
 
   static function vertical(drawing:Orthographic, v:ViewportInput, format:DimensionFormat):Viewport {
     final view = frame(v, format, drawing.left, drawing.bottom, drawing.right, drawing.top);
-    for (s in drawing.ground) view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
-      "#548044", 0.5));
-    for (s in drawing.proposed) view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
-      "#b45b24", 0.6));
-    if (drawing.faces.length == 0 && drawing.ground.length == 0) view.label(view.width / 2, view.height / 2,
-      "Empty cut", 3, view.width);
+    for (s in drawing.ground) {
+      view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
+        "#548044", 0.5));
+    }
+    for (s in drawing.proposed) {
+      view.marks.push(Line(view.px(s.u), view.py(s.z), view.px(s.endU), view.py(s.endZ),
+        "#b45b24", 0.6));
+    }
+    if (drawing.faces.length == 0 && drawing.ground.length == 0) {
+      view.label(view.width / 2, view.height / 2,
+        "Empty cut", 3, view.width);
+    }
     for (f in drawing.faces) {
       final ink = switch f.kind {
         case WallBody: "#f4f1ea";
@@ -230,17 +241,21 @@ class Sheets {
     final raft = plan.building.raft;
     final mat = raft != null && raft.spec.level == level.id ? raft.footprint : [];
     final polygonMat = raft != null && raft.spec.level == level.id ? raft.polygon : null;
-    if (polygonMat != null) for (edge in polygonMat.deck.edges) {
-      minX = Math.min(minX, edge.a.x);
-      maxX = Math.max(maxX, edge.a.x);
-      minY = Math.min(minY, edge.a.y);
-      maxY = Math.max(maxY, edge.a.y);
+    if (polygonMat != null) {
+      for (edge in polygonMat.deck.edges) {
+        minX = Math.min(minX, edge.a.x);
+        maxX = Math.max(maxX, edge.a.x);
+        minY = Math.min(minY, edge.a.y);
+        maxY = Math.max(maxY, edge.a.y);
+      }
     }
-    for (path in profiles) for (p in path) {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
+    for (path in profiles) {
+      for (p in path) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      }
     }
     for (p in strips.concat(pads).concat(mat)) {
       minX = Math.min(minX, p.west);
@@ -257,11 +272,13 @@ class Sheets {
     }
     final routes = v.services == ""
       ? [] : ServiceLayout.segments(plan).filter(r -> r.a.level == level.id && r.visible(v.services));
-    for (r in routes) for (p in [r.a, r.b]) {
-      minX = Math.min(minX, p.x - 100);
-      maxX = Math.max(maxX, p.x + 100);
-      minY = Math.min(minY, p.y - 100);
-      maxY = Math.max(maxY, p.y + 100);
+    for (r in routes) {
+      for (p in [r.a, r.b]) {
+        minX = Math.min(minX, p.x - 100);
+        maxX = Math.max(maxX, p.x + 100);
+        minY = Math.min(minY, p.y - 100);
+        maxY = Math.max(maxY, p.y + 100);
+      }
     }
     final pins = new SheetWallDimensions(plan, level, v.scale, v.pinnedDimensions);
     minX = Math.min(minX, pins.west);
@@ -306,16 +323,20 @@ class Sheets {
       // A leaf may swing beyond the facade. Enlarge the paper envelope, while
       // keeping the dimension endpoints on the actual building.
       var west = minX, south = minY, east = maxX, north = maxY;
-      for (w in level.walls) for (cut in w.openings) if (cut.kind == "door") {
-        final side = PlanDrawing.symbol(w, cut, plan).side;
-        if (w.vertical) {
-          final x = w.x + side * 1.0 * cut.width;
-          west = Math.min(west, x);
-          east = Math.max(east, x);
-        } else {
-          final y = w.y - side * 1.0 * cut.width;
-          south = Math.min(south, y);
-          north = Math.max(north, y);
+      for (w in level.walls) {
+        for (cut in w.openings) {
+          if (cut.kind == "door") {
+            final side = PlanDrawing.symbol(w, cut, plan).side;
+            if (w.vertical) {
+              final x = w.x + side * 1.0 * cut.width;
+              west = Math.min(west, x);
+              east = Math.max(east, x);
+            } else {
+              final y = w.y - side * 1.0 * cut.width;
+              south = Math.min(south, y);
+              north = Math.max(north, y);
+            }
+          }
         }
       }
       // A tag that someone placed by hand does not push the dimensions out.
@@ -350,10 +371,14 @@ class Sheets {
     final bar = PlanScale.fit(1.0 / v.scale, inset - 17);
     final cx = (13 + inset) / 2;
     view.label(cx, mid - 1.6, bar.label(), 2.5, inset - 14);
-    for (i in 0...4) view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
-      i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
-    if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
-      view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#749768", 0.16));
+    for (i in 0...4) {
+      view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
+        i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
+    }
+    if (site != null && level.id == plan.levels[0].id) {
+      for (s in site.contours)
+        view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#749768", 0.16));
+    }
     if (site != null && level.id == plan.levels[0].id) {
       final vertices = site.vertices;
       function surveyLine(indices:Array<Int>, closed:Bool):Void {
@@ -369,47 +394,61 @@ class Sheets {
       for (line in site.breaklines) surveyLine(line, false);
     }
     final work = plan.building.earthworks;
-    if (work != null && level.id == plan.levels[0].id) for (s in work.edges)
-      view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#b45b24", 0.3));
-    if (work != null && level.id == plan.levels[0].id) for (s in work.wallLines)
-      view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#384453", 0.7));
+    if (work != null && level.id == plan.levels[0].id) {
+      for (s in work.edges)
+        view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#b45b24", 0.3));
+    }
+    if (work != null && level.id == plan.levels[0].id) {
+      for (s in work.wallLines)
+        view.marks.push(Line(view.px(s.a.x), view.py(s.a.y), view.px(s.b.x), view.py(s.b.y), "#384453", 0.7));
+    }
     for (p in mat) view.rect(p.west, p.south, p.east, p.north, "#dbe1e6", 0);
     for (floor in [true, false]) {
       if (!floor && polygonMat != null) {
         for (ring in polygonMat.deck.rings)
           view.marks.push(Polygon([for (p in ring) {x: view.px(p.x), y: view.py(p.y)}], "#dbe1e6", 0));
-        if (polygonMat.rim != null) for (ring in polygonMat.rim.rings)
-          view.marks.push(Polygon([for (p in ring) {x: view.px(p.x), y: view.py(p.y)}], "#c6cfd8", 0));
+        if (polygonMat.rim != null) {
+          for (ring in polygonMat.rim.rings)
+            view.marks.push(Polygon([for (p in ring) {x: view.px(p.x), y: view.py(p.y)}], "#c6cfd8", 0));
+        }
       }
-      if (!floor) for (path in profiles)
-        view.marks.push(Polygon([for (p in path) {x: view.px(p.x), y: view.py(p.y)}], "#c6cfd8", 0));
+      if (!floor) {
+        for (path in profiles)
+          view.marks.push(Polygon([for (p in path) {x: view.px(p.x), y: view.py(p.y)}], "#c6cfd8", 0));
+      }
       for (polygon in level.polygons) {
-        for (part in polygon.parts) if (part.floor == floor) view.marks.push(Polygon([for (p in part.path) {
-          x: view.px(p.x),
-          y: view.py(p.y)
-        }],
-          part.floor ? "#f4f7f6" : Sheet.dark, 0));
-        if (floor) continue;
-        for (part in polygon.parts) for (o in part.openings) {
-          function xy(u:Float, sv:Float):{x:Float, y:Float} {
-            final p = part.point(o.along + u, sv);
-            return {x: view.px(p.x), y: view.py(p.y)};
+        for (part in polygon.parts) {
+          if (part.floor == floor) {
+            view.marks.push(Polygon([for (p in part.path) {
+              x: view.px(p.x),
+              y: view.py(p.y)
+            }],
+              part.floor ? "#f4f7f6" : Sheet.dark, 0));
           }
-          function rect(l:Float, r:Float, a:Float, b:Float, color:String):Void
-            view.marks.push(Polygon([xy(l, a), xy(r, a), xy(r, b), xy(l, b)], color, 0.1));
-          final t = part.depth / 2, d = o.depthIn(part.depth) / 2, c = o.frameCentre(part.depth);
-          rect(0, o.width, -t, t, "#ffffff");
-          if (o.kind == "window") rect(0, o.width, c - d, c + d, "#a7dae3");
-          for (u in o.uprights()) rect(u, u + o.frame(), c - d, c + d, Sheet.dark);
-          final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
-          for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
-            final hinge = o.hingeOffset(dir), radius = o.swingRadius();
-            var prev = xy(hinge, c);
-            for (i in 0...17) {
-              final angle = i * Math.PI / 32;
-              final next = xy(hinge + dir * radius * Math.sin(angle), c + side * radius * Math.cos(angle));
-              view.marks.push(Line(prev.x, prev.y, next.x, next.y, Sheet.dark, i == 0 ? 0.35 : 0.12));
-              prev = next;
+        }
+        if (floor) continue;
+        for (part in polygon.parts) {
+          for (o in part.openings) {
+            function xy(u:Float, sv:Float):{x:Float, y:Float} {
+              final p = part.point(o.along + u, sv);
+              return {x: view.px(p.x), y: view.py(p.y)};
+            }
+            function rect(l:Float, r:Float, a:Float, b:Float, color:String):Void
+              view.marks.push(Polygon([xy(l, a), xy(r, a), xy(r, b), xy(l, b)], color, 0.1));
+            final t = part.depth / 2, d = o.depthIn(part.depth) / 2, c = o.frameCentre(part.depth);
+            rect(0, o.width, -t, t, "#ffffff");
+            if (o.kind == "window") rect(0, o.width, c - d, c + d, "#a7dae3");
+            for (u in o.uprights()) rect(u, u + o.frame(), c - d, c + d, Sheet.dark);
+            final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
+            for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
+              final hinge = o.hingeOffset(dir), radius = o.swingRadius();
+              var prev = xy(hinge, c);
+              for (i in 0...17) {
+                final angle = i * Math.PI / 32;
+                final next = xy(hinge + dir * radius * Math.sin(angle), c + side * radius * Math.cos(angle));
+                view.marks.push(Line(prev.x, prev.y, next.x, next.y, Sheet.dark, i == 0 ? 0.35 : 0.12));
+                prev = next;
+              }
             }
           }
         }
@@ -418,13 +457,19 @@ class Sheets {
         view.label(x, y + 2, Numbers.fixed(polygon.usableM2, 1) + " m²", 2.7, 40, Sheet.accent);
       }
     }
-    for (deck in level.decks) for (p in deck.planParts()) {
-      final guard = p.id.contains(":derived:guard-");
-      view.rect(p.path[0].x, p.path[0].y, p.path[2].x, p.path[2].y, guard ? "#53677a" : "#e4ecec", guard ? 0 : 0.15);
+    for (deck in level.decks) {
+      for (p in deck.planParts()) {
+        final guard = p.id.contains(":derived:guard-");
+        view.rect(p.path[0].x, p.path[0].y, p.path[2].x, p.path[2].y, guard ? "#53677a" : "#e4ecec", guard ? 0 : 0.15);
+      }
     }
-    for (s in level.spaces) for (p in s.parts) view.rect(p.x, p.y, p.east(), p.north(), "#f4f7f6", 0);
-    if (raft != null && raft.spec.level == level.id) for (p in raft.edges)
-      view.rect(p.west, p.south, p.east, p.north, "#c6cfd8", 0);
+    for (s in level.spaces) {
+      for (p in s.parts) view.rect(p.x, p.y, p.east(), p.north(), "#f4f7f6", 0);
+    }
+    if (raft != null && raft.spec.level == level.id) {
+      for (p in raft.edges)
+        view.rect(p.west, p.south, p.east, p.north, "#c6cfd8", 0);
+    }
     final boxes = NoteBox.layout(notes, view.px, view.py, textSize, 2.4);
     for (s in level.spaces) {
       final p = s.labelPart;
@@ -475,11 +520,16 @@ class Sheets {
     }
     for (p in pads) view.rect(p.west, p.south, p.east, p.north, "#bbc6d0", 0.15);
     for (p in strips) view.rect(p.west, p.south, p.east, p.north, "#c6cfd8", 0);
-    if (foundation != null && foundation.spec.level == level.id) for (r in foundation.risers)
-      view.marks.push(Line(view.px(r.west), view.py(r.south), view.px(r.east), view.py(r.north), "#465970", 0.3));
-    if (level.walls.length == 0) for (edge in level.boundaries)
-      view.marks.push(Line(view.px(edge.x1), view.py(edge.y1), view.px(edge.x2), view.py(edge.y2),
-      Sheet.dark, edge.neighbor == null ? 0.45 : 0.2));
+    if (foundation != null && foundation.spec.level == level.id) {
+      for (r in foundation.risers)
+        view.marks.push(Line(view.px(r.west), view.py(r.south), view.px(r.east), view.py(r.north), "#465970", 0.3));
+    }
+    if (level.walls.length == 0) {
+      for (edge in level.boundaries) {
+        view.marks.push(Line(view.px(edge.x1), view.py(edge.y1), view.px(edge.x2), view.py(edge.y2),
+          Sheet.dark, edge.neighbor == null ? 0.45 : 0.2));
+      }
+    }
     for (w in level.walls) {
       view.rect(w.left(), w.bottom(), w.right(), w.top(), Sheet.dark, 0);
       for (o in w.openings) {
@@ -490,33 +540,47 @@ class Sheets {
         final crossCentre = w.vertical ? w.x - frameMid : w.y + frameMid;
         if (w.vertical) view.rect(w.left(), start, w.right(), start + o.width, ink, 0.1);
         else view.rect(start, w.bottom(), start + o.width, w.top(), ink, 0.1);
-        if (o.trim != null) o.trim.plan(o, w.assembly.thickness, (u, t, b, d, strip) -> {
-          final fill = strip ? "#e4e6e9" : Sheet.dark;
-          if (w.vertical) view.rect(w.x - t - d, start + u, w.x - t, start + u + b, fill, 0.1);
-          else view.rect(start + u, w.y + t, start + u + b, w.y + t + d, fill, 0.1);
-        });
+        if (o.trim != null) {
+          o.trim.plan(o, w.assembly.thickness, (u, t, b, d, strip) -> {
+            final fill = strip ? "#e4e6e9" : Sheet.dark;
+            if (w.vertical) view.rect(w.x - t - d, start + u, w.x - t, start + u + b, fill, 0.1);
+            else view.rect(start + u, w.y + t, start + u + b, w.y + t + d, fill, 0.1);
+          });
+        }
         if (o.kind == "window" && !o.sliding() && !o.hinged()) {
-          if (w.vertical) view.rect(crossCentre - depth / 2, start, crossCentre + depth / 2, start + o.width, "#a7dae3",
-            0.1);
-          else view.rect(start, crossCentre - depth / 2, start + o.width, crossCentre + depth / 2, "#a7dae3", 0.1);
+          if (w.vertical) {
+            view.rect(crossCentre - depth / 2, start, crossCentre + depth / 2, start + o.width, "#a7dae3",
+              0.1);
+          }
+          else {
+            view.rect(start, crossCentre - depth / 2, start + o.width, crossCentre + depth / 2, "#a7dae3", 0.1);
+          }
         }
         for (u in o.uprights()) {
           final p = start + u;
           if (w.vertical) view.rect(crossCentre - depth / 2, p, crossCentre + depth / 2, p + o.frame(), Sheet.dark, 0);
           else view.rect(p, crossCentre - depth / 2, p + o.frame(), crossCentre + depth / 2, Sheet.dark, 0);
         }
-        if (o.hinged()) o.sashLine(depth, (x, y, u, t) -> {
-          view.marks.push(Line(view.px(w.vertical ? crossCentre - y : start + x),
-            view.py(w.vertical ? start + x : crossCentre + y),
-            view.px(w.vertical ? crossCentre - t : start + u), view.py(w.vertical ? start + u : crossCentre + t),
-            Sheet.dark, 0.35));
-        });
-        if (o.sliding()) for (i in 0...2) {
-          final p = start + o.trackStart(i), q = p + o.clearWidth() / 2;
-          final cross = crossCentre + (i == 0 ? -0.25 : 0.25) * (w.vertical ? -1 : 1) * depth;
-          if (w.vertical) view.marks.push(Line(view.px(cross), view.py(p), view.px(cross), view.py(q), Sheet.dark,
-            0.35));
-          else view.marks.push(Line(view.px(p), view.py(cross), view.px(q), view.py(cross), Sheet.dark, 0.35));
+        if (o.hinged()) {
+          o.sashLine(depth, (x, y, u, t) -> {
+            view.marks.push(Line(view.px(w.vertical ? crossCentre - y : start + x),
+              view.py(w.vertical ? start + x : crossCentre + y),
+              view.px(w.vertical ? crossCentre - t : start + u), view.py(w.vertical ? start + u : crossCentre + t),
+              Sheet.dark, 0.35));
+          });
+        }
+        if (o.sliding()) {
+          for (i in 0...2) {
+            final p = start + o.trackStart(i), q = p + o.clearWidth() / 2;
+            final cross = crossCentre + (i == 0 ? -0.25 : 0.25) * (w.vertical ? -1 : 1) * depth;
+            if (w.vertical) {
+              view.marks.push(Line(view.px(cross), view.py(p), view.px(cross), view.py(q), Sheet.dark,
+                0.35));
+            }
+            else {
+              view.marks.push(Line(view.px(p), view.py(cross), view.px(q), view.py(cross), Sheet.dark, 0.35));
+            }
+          }
         }
         final symbol = PlanDrawing.symbol(w, o, plan);
         for (dir in o.swings(symbol.direction)) {
@@ -537,26 +601,35 @@ class Sheets {
         }
       }
     }
-    for (s in plan.building.stairs) if (s.visible(level.id))
-      StairDrawing.lines(s, level.id == s.spec.top, (x, y, u, sv, heavy) -> {
-        view.marks.push(Line(view.px(x), view.py(y), view.px(u), view.py(sv), Sheet.dark, heavy ? 0.35 : 0.13));
-      });
-    for (b in plan.building.beams) if (b.spec.level == level.id)
-      view.rect(b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(), "#7193a3");
-    for (c in plan.building.columns) if (c.crosses(level))
-      view.rect(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, "#c89262");
-    if (v.services == "") for (cut in NamedSection.list(plan)) {
-      if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
-      final at = cut.alongX ? view.py(cut.offset) : view.px(cut.offset);
-      final end = cut.alongX ? view.px(right) : view.py(bottom);
-      var pos = cut.alongX ? view.px(left) : view.py(top);
-      while (pos < end) {
-        final next = Math.min(end, pos + 3);
-        view.marks.push(cut.alongX ? Line(pos, at, next, at, Sheet.accent, 0.18)
-          : Line(at, pos, at, next, Sheet.accent, 0.18));
-        pos += 5;
+    for (s in plan.building.stairs) {
+      if (s.visible(level.id)) {
+        StairDrawing.lines(s, level.id == s.spec.top, (x, y, u, sv, heavy) -> {
+          view.marks.push(Line(view.px(x), view.py(y), view.px(u), view.py(sv), Sheet.dark, heavy ? 0.35 : 0.13));
+        });
       }
-      view.label(cut.alongX ? end + 3 : at, cut.alongX ? at : end + 2, cut.name, 3, 5, Sheet.accent);
+    }
+    for (b in plan.building.beams) {
+      if (b.spec.level == level.id)
+        view.rect(b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(), "#7193a3");
+    }
+    for (c in plan.building.columns) {
+      if (c.crosses(level))
+        view.rect(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, "#c89262");
+    }
+    if (v.services == "") {
+      for (cut in NamedSection.list(plan)) {
+        if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
+        final at = cut.alongX ? view.py(cut.offset) : view.px(cut.offset);
+        final end = cut.alongX ? view.px(right) : view.py(bottom);
+        var pos = cut.alongX ? view.px(left) : view.py(top);
+        while (pos < end) {
+          final next = Math.min(end, pos + 3);
+          view.marks.push(cut.alongX ? Line(pos, at, next, at, Sheet.accent, 0.18)
+            : Line(at, pos, at, next, Sheet.accent, 0.18));
+          pos += 5;
+        }
+        view.label(cut.alongX ? end + 3 : at, cut.alongX ? at : end + 2, cut.name, 3, 5, Sheet.accent);
+      }
     }
     for (tag in OpeningTag.layout(plan, level, view.px(0), view.py(0), 1.0 / v.scale, 2.0, true)) {
       final x = Math.max(tag.width / 2, Math.min(view.width - tag.width / 2, tag.x));
@@ -584,13 +657,26 @@ class Sheets {
       view.marks.push(Box(x - w / 2, y - 2.4, w, 4.8, "#ffffff", 0));
       view.marks.push(Label(x, y, note.text, textSize, Sheet.dark));
     }
-    if (v.services != "") for (f in plan.building.serviceFrames) if (f.level == level.id)
-      view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);
-    for (b in plan.building.serviceBoxes) if (b.level == level.id
-      && (v.services == "all" || v.services == (b.spaces > 0 ? "electrical" : "telecom")))
-      view.rect(b.x, b.y, b.x + b.width, b.y + b.depth, "#ffffff", 0.3);
-    if (["electrical", "telecom", "all"].contains(v.services)) for (h in CeilingHatch.of(plan))
-      if (h.level == level.id) view.rect(h.x, h.y, h.x + h.width, h.y + h.depth, "#fff3c4", 0.35);
+    if (v.services != "") {
+      for (f in plan.building.serviceFrames) {
+        if (f.level == level.id)
+          view.rect(f.x, f.y, f.x + f.width, f.y + f.depth, "#cfdde4", 0.25);
+      }
+    }
+    for (b in plan.building.serviceBoxes) {
+      if (b.level == level.id
+        && (v.services == "all" || v.services == (b.spaces > 0 ? "electrical" : "telecom"))) {
+        view.rect(b.x, b.y, b.x + b.width, b.y + b.depth, "#ffffff", 0.3);
+      }
+    }
+    if ((switch v.services {
+      case "electrical" | "telecom" | "all": true;
+      default: false;
+    })) {
+      for (h in CeilingHatch.of(plan)) {
+        if (h.level == level.id) view.rect(h.x, h.y, h.x + h.width, h.y + h.depth, "#fff3c4", 0.35);
+      }
+    }
     for (r in routes) {
       final x = view.px(r.a.x), y = view.py(r.a.y), u = view.px(r.b.x), t = view.py(r.b.y);
       if (x != u || y != t) view.marks.push(Line(x, y, u, t, r.ink(), 0.55));
@@ -598,23 +684,36 @@ class Sheets {
     }
     final tags:Array<DeviceTag> = [];
     final drawn:Map<String, Bool> = [];
-    for (r in routes) for (p in [r.a, r.b]) if (p.device != "" && !drawn.exists(p.id)) {
-      drawn.set(p.id, true);
-      final color = switch p.device {
-        case "light", "switch": "#965100";
-        case "cabinet", "outlet", "main-outlet", "street-entry", "roof-entry": r.ink();
-        default: "#46207a";
-      };
-      tags.push(DeviceTag.place(tags, view.px(p.x), view.py(p.y), ElectricalLayout.tag(p), color));
+    for (r in routes) {
+      for (p in [r.a, r.b]) {
+        if (p.device != "" && !drawn.exists(p.id)) {
+          drawn.set(p.id, true);
+          final color = switch p.device {
+            case "light", "switch": "#965100";
+            case "cabinet", "outlet", "main-outlet", "street-entry", "roof-entry": r.ink();
+            default: "#46207a";
+          };
+          tags.push(DeviceTag.place(tags, view.px(p.x), view.py(p.y), ElectricalLayout.tag(p), color));
+        }
+      }
     }
     // Leaders go under every box so none crosses a tag that is already placed.
-    for (tag in tags) if (tag.y != tag.anchorY)
-      view.marks.push(Line(tag.x, tag.anchorY, tag.x, tag.y, tag.color, 0.2));
-    if (["electrical", "telecom", "all"].contains(v.services)) for (h in CeilingHatch.of(plan)) if (h.level == level.id)
-      {
-      final x = view.px(h.x + h.width / 2), y = view.py(h.y + h.depth / 2);
-      view.marks.push(Box(x - 3, y - 1.8, 6, 3.6, "#fff3c4", 0));
-      view.label(x, y, h.label, 2.6, 6, "#7a4b00");
+    for (tag in tags) {
+      if (tag.y != tag.anchorY)
+        view.marks.push(Line(tag.x, tag.anchorY, tag.x, tag.y, tag.color, 0.2));
+    }
+    if ((switch v.services {
+      case "electrical" | "telecom" | "all": true;
+      default: false;
+    })) {
+      for (h in CeilingHatch.of(plan)) {
+        if (h.level == level.id)
+          {
+          final x = view.px(h.x + h.width / 2), y = view.py(h.y + h.depth / 2);
+          view.marks.push(Box(x - 3, y - 1.8, 6, 3.6, "#fff3c4", 0));
+          view.label(x, y, h.label, 2.6, 6, "#7a4b00");
+        }
+      }
     }
     for (tag in tags) {
       view.marks.push(Box(tag.x - DeviceTag.width / 2, tag.y - DeviceTag.height / 2, DeviceTag.width,
@@ -648,15 +747,21 @@ class Sheets {
     final bar = PlanScale.fit(1.0 / v.scale, inset - 17);
     final cx = (13 + inset) / 2;
     view.label(cx, mid - 1.6, bar.label(), 2.5, inset - 14);
-    for (i in 0...4) view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
-      i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
+    for (i in 0...4) {
+      view.marks.push(Box(cx - bar.span / 2 + i * bar.span / 4, mid + 0.9, bar.span / 4, 1.6,
+        i % 2 == 0 ? Sheet.dark : "#ffffff", 0.15));
+    }
 
     // Faint wall lines of host storeys show overhangs relative to supporting walls.
     final hostIds:Map<String, Bool> = [];
     for (roof in plan.building.roofs) hostIds.set(roof.spec.level, true);
-    for (level in plan.levels) if (hostIds.exists(level.id)) {
-      for (w in level.walls) if (w.neighbor == "")
-        view.rect(w.left(), w.bottom(), w.right(), w.top(), "#d6dde3", 0);
+    for (level in plan.levels) {
+      if (hostIds.exists(level.id)) {
+        for (w in level.walls) {
+          if (w.neighbor == "")
+            view.rect(w.left(), w.bottom(), w.right(), w.top(), "#d6dde3", 0);
+        }
+      }
     }
 
     for (roof in plan.building.roofs) {
@@ -675,16 +780,18 @@ class Sheets {
         };
         view.marks.push(Line(view.px(a.x), view.py(a.y), view.px(b.x), view.py(b.y), style.ink, style.pen));
       }
-      for (trim in roof.trim) for (run in trim.runs) {
-        final x1 = run.horizontal ? run.start : run.centre;
-        final y1 = run.horizontal ? run.centre : run.start;
-        final x2 = run.horizontal ? run.end : run.centre;
-        final y2 = run.horizontal ? run.centre : run.end;
-        view.marks.push(Line(view.px(x1), view.py(y1), view.px(x2), view.py(y2), "#4b7699", 0.3));
+      for (trim in roof.trim) {
+        for (run in trim.runs) {
+          final x1 = run.horizontal ? run.start : run.centre;
+          final y1 = run.horizontal ? run.centre : run.start;
+          final x2 = run.horizontal ? run.end : run.centre;
+          final y2 = run.horizontal ? run.centre : run.end;
+          view.marks.push(Line(view.px(x1), view.py(y1), view.px(x2), view.py(y2), "#4b7699", 0.3));
+        }
       }
       for (dormer in roof.spec.dormers) {
         final cut = roof.openings.find(o -> o.id == dormer.id);
-        final poly = cut != null ? cut.polygon() : [
+        final poly = cut?.polygon() ?? [
           {x: dormer.x - dormer.width / 2.0, y: dormer.y - dormer.depth / 2.0, z: 0.0},
           {x: dormer.x + dormer.width / 2.0, y: dormer.y - dormer.depth / 2.0, z: 0.0},
           {x: dormer.x + dormer.width / 2.0, y: dormer.y + dormer.depth / 2.0, z: 0.0},

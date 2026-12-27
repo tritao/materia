@@ -27,23 +27,23 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class NutBlock extends MachineComponent {
   /** Material kept beyond the flange rim at the top, and between a flange hole and the bar edge, mm. */
-  public static inline var EDGE:Float = 6;
+  public static inline final EDGE:Float = 6;
   /** Thread and depth of the carriage holes in the base end. */
-  public static inline var BASE_THREAD:String = "M6";
-  public static inline var BASE_DEPTH:Float = 12;
+  public static inline final BASE_THREAD:String = "M6";
+  public static inline final BASE_DEPTH:Float = 12;
   /** Least thickness, mm: the pilot engagement, and the base holes' edge distance. */
-  public static inline var MIN_THICKNESS:Float = 16;
+  public static inline final MIN_THICKNESS:Float = 16;
   /** Web kept between a flange hole and a base hole, mm. */
-  static inline var WEB:Float = 1;
+  static inline final WEB:Float = 1;
   /**
-	 * The dowels of a pinned block (`pinned`): two Ø6 H7 on the base end, 10 mm either side of the screw axis, `PIN_DEPTH` deep in the block (one diameter
-	 * of engagement plus the 1 mm relief of a blind hole). They carry the thrust the screws' friction cannot (a crash), so the block is located against it.
-	 */
-  public static inline var PIN_DIAMETER:Float = 6;
-  public static inline var PIN_OFFSET:Float = 10;
-  public static inline var PIN_DEPTH:Float = 7;
+   * The dowels of a pinned block (`pinned`): two Ø6 H7 on the base end, 10 mm either side of the screw axis, `PIN_DEPTH` deep in the block (one diameter
+   * of engagement plus the 1 mm relief of a blind hole). They carry the thrust the screws' friction cannot (a crash), so the block is located against it.
+   */
+  public static inline final PIN_DIAMETER:Float = 6;
+  public static inline final PIN_OFFSET:Float = 10;
+  public static inline final PIN_DEPTH:Float = 7;
   /** Distance from the block's side to the base holes' centres, mm, unless a machine asks for another (`baseEdge`). */
-  public static inline var BASE_EDGE:Float = 10;
+  public static inline final BASE_EDGE:Float = 10;
 
   public final nut:LeadScrewNut;
   public final centreHeight:Float;
@@ -51,9 +51,9 @@ class NutBlock extends MachineComponent {
   public final thickness:Float;
   public final length:Float;
   /**
-	 * Distance from the block's side to each base hole's centre: the holes stand `width - 2 * baseEdge` apart. A machine that must keep both
-	 * clear of something beside the block (the Y nut block's bolts between the saddle and the swivel plate) draws them closer together.
-	 */
+   * Distance from the block's side to each base hole's centre: the holes stand `width - 2 * baseEdge` apart. A machine that must keep both
+   * clear of something beside the block (the Y nut block's bolts between the saddle and the swivel plate) draws them closer together.
+   */
   public final baseEdge:Float;
   /** Depth of the base holes' thread, mm (`BASE_DEPTH` unless a machine shortens it to clear the flange bolts). */
   public final baseDepth:Float;
@@ -74,9 +74,10 @@ class NutBlock extends MachineComponent {
     if (centreHeight < nut.flangeDiameter / 2 + 1)
       throw "Nut block: the screw centre height leaves the flange rim no clearance from the carriage";
     var long = centreHeight + nut.flangeDiameter / 2 + EDGE;
-    if (baseEdge < 1.5 * base.diameter - 1e-9 || width != null && wide - 2 * baseEdge < 2.5 * base.diameter - 1e-9
-      || wide - 2 * baseEdge < 0)
+    if (baseEdge < 1.5 * base.diameter - 1e-9 || (width != null && wide - 2 * baseEdge < 2.5 * base.diameter - 1e-9)
+      || wide - 2 * baseEdge < 0) {
       throw "Nut block: the base holes need 1.5 diameters to the side and 2.5 between them";
+    }
     var row = GroundStock.bar(wide, thick);
     if (wide < nut.flangeDiameter + 2 * EDGE - 1e-9) throw "Nut block is too narrow for the nut flange";
     if (thick < MIN_THICKNESS - 1e-9) throw "Nut block is too thin for the nut pilot and the base holes";
@@ -107,28 +108,32 @@ class NutBlock extends MachineComponent {
     ]);
     addFacet(route);
     addFacet(route.intent());
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // The flange holes must leave room for the base holes.
     var tap = nut.mountingTapDrill() / 2;
-    for (hole in nut.mountingHoles()) for (x in baseHoleXs()) {
-      var rect = {
-        x0: x - base.tapDrill / 2,
-        x1: x + base.tapDrill / 2,
-        y0: -centreHeight,
-        y1: -centreHeight + baseDepth
-      };
-      var nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1)),
-        nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
-      var gap = Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY));
-      if (gap < tap + WEB)
-        throw "Nut block: the screw centre height leaves no room between the flange bolts and the base holes";
+    for (hole in nut.mountingHoles()) {
+      for (x in baseHoleXs()) {
+        var rect = {
+          x0: x - base.tapDrill / 2,
+          x1: x + base.tapDrill / 2,
+          y0: -centreHeight,
+          y1: -centreHeight + baseDepth
+        };
+        var nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1)),
+          nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
+        var gap = Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY));
+        if (gap < tap + WEB)
+          throw "Nut block: the screw centre height leaves no room between the flange bolts and the base holes";
+      }
     }
     if (pinned) {
       // The dowels sit between the base screws and clear of the flange bolts and the barrel's bore.
       for (x in pinXs()) {
-        for (sx in baseHoleXs()) if (Math.abs(sx - x) < PIN_DIAMETER / 2 + base.diameter / 2 + 2 * WEB)
-          throw "Nut block: the base dowels need room between the base screws";
+        for (sx in baseHoleXs()) {
+          if (Math.abs(sx - x) < PIN_DIAMETER / 2 + base.diameter / 2 + 2 * WEB)
+            throw "Nut block: the base dowels need room between the base screws";
+        }
         var rect = {
           x0: x - PIN_DIAMETER / 2,
           x1: x + PIN_DIAMETER / 2,
@@ -139,8 +144,9 @@ class NutBlock extends MachineComponent {
           var nearestX = Math.max(rect.x0, Math.min(hole.x, rect.x1)),
             nearestY = Math.max(rect.y0, Math.min(hole.y, rect.y1));
           if (Math.sqrt((hole.x - nearestX) * (hole.x - nearestX) + (hole.y - nearestY) * (hole.y - nearestY))
-            < tap + WEB)
+            < tap + WEB) {
             throw "Nut block: the screw centre height leaves no room between the flange bolts and the base dowels";
+          }
         }
         var nx = Math.max(rect.x0, Math.min(0.0, rect.x1)), ny = Math.max(rect.y0, Math.min(0.0, rect.y1));
         if (Math.sqrt(nx * nx + ny * ny) < nut.bodyDiameter / 2 + 0.2 + WEB)
@@ -151,7 +157,9 @@ class NutBlock extends MachineComponent {
   }
 
   static function findWidth(least:Float):Float {
-    for (candidate in GroundStock.barWidths()) if (candidate >= least - 1e-9) return candidate;
+    for (candidate in GroundStock.barWidths()) {
+      if (candidate >= least - 1e-9) return candidate;
+    }
     throw 'No ground flat bar ${Dimension.format(least)} mm wide or more';
   }
 
@@ -176,16 +184,21 @@ class NutBlock extends MachineComponent {
       position: [0, 0, 0], direction: [0, 0, 1]
     }];
     var n = 0;
-    for (h in nut.mountingHoles()) out.push({
-      id: "F" + (++n), kind: "tapped", thread: nut.mountScrew, diameter: flange.tapDrill, nominal: flange.diameter,
-      fit: null,
-      depth: thickness, position: [h.x, h.y, 0], direction: [0, 0, 1]
-    });
+    for (h in nut.mountingHoles()) {
+      out.push({
+        id: "F" + (++n), kind: "tapped", thread: nut.mountScrew, diameter: flange.tapDrill, nominal: flange.diameter,
+        fit: null,
+        depth: thickness, position: [h.x, h.y, 0], direction: [0, 0, 1]
+      });
+    }
     n = 0;
-    for (x in baseHoleXs()) out.push({
-      id: "T" + (++n), kind: "tapped", thread: BASE_THREAD, diameter: base.tapDrill, nominal: base.diameter, fit: null,
-      depth: baseDepth, position: [x, -centreHeight, thickness / 2], direction: [0, 1, 0]
-    });
+    for (x in baseHoleXs()) {
+      out.push({
+        id: "T" + (++n), kind: "tapped", thread: BASE_THREAD, diameter: base.tapDrill, nominal: base.diameter,
+        fit: null,
+        depth: baseDepth, position: [x, -centreHeight, thickness / 2], direction: [0, 1, 0]
+      });
+    }
     return out.concat(derivedRouteHoles());
   }
 

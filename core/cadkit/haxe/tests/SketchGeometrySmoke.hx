@@ -9,10 +9,10 @@ import cadkit.sketch.SketchPoint;
 import std.collections.ReadonlyArray;
 
 /**
-	the native sketch geometry as Haxe sees it. The geometry
-	itself is tested from C (`tests/sketch_smoke.cpp`); this checks the upload from a solved sketch (ids,
-	solved positions, arc direction) and the reading of the answers.
-*/
+  the native sketch geometry as Haxe sees it. The geometry
+  itself is tested from C (`tests/sketch_smoke.cpp`); this checks the upload from a solved sketch (ids,
+  solved positions, arc direction) and the reading of the answers.
+ */
 class SketchGeometrySmoke {
   public static function run():Void {
     var sketch = new ConstrainedSketch();
@@ -43,19 +43,21 @@ class SketchGeometrySmoke {
     // The centre is fixed at (5.2, 4.9), so the lines cross at (5, 5) and the ring (radius 3, solved) around (5.2, 4.9) meets each twice.
     var hits = geometry.intersections();
     var byPair = [for (hit in hits) hit.first + "/" + hit.second];
-    expect(byPair.filter(pair -> pair == "ab/cd").length == 1, "ab/cd meet once: " + byPair.join(" "));
-    expect(byPair.filter(pair -> pair == "ab/ring").length == 2, "ab/ring meet twice: " + byPair.join(" "));
-    expect(byPair.filter(pair -> pair == "cd/ring").length == 2, "cd/ring meet twice: " + byPair.join(" "));
+    expect(byPair.count(pair -> pair == "ab/cd") == 1, "ab/cd meet once: " + byPair.join(" "));
+    expect(byPair.count(pair -> pair == "ab/ring") == 2, "ab/ring meet twice: " + byPair.join(" "));
+    expect(byPair.count(pair -> pair == "cd/ring") == 2, "cd/ring meet twice: " + byPair.join(" "));
     expect(hits.length == 5, "five meetings, got " + hits.length);
     var crossing = find(hits, "ab", "cd");
     near(crossing.x, 5, "crossing x");
     near(crossing.y, 5, "crossing y");
     near(crossing.firstT, 0.5, "crossing t on ab");
     expect(!crossing.overlap, "a crossing is not an overlap");
-    for (hit in hits)
-      if (hit.second == "ring")
+    for (hit in hits) {
+      if (hit.second == "ring") {
         near(Math.sqrt((hit.x - 5.2) * (hit.x - 5.2) + (hit.y - 4.9) * (hit.y - 4.9)), 3,
           "ring hit is on the solved ring");
+      }
+    }
     expect(geometry.intersections().length == 5, "asking again gives the same answer");
 
     // Nearest: the ring's top (its radius solved to 3, not the authored 3.5), the arc's bottom, nothing far away.
@@ -96,9 +98,10 @@ class SketchGeometrySmoke {
   }
 
   static function find(hits:ReadonlyArray<SketchIntersection>, first:String, second:String):SketchIntersection {
-    for (hit in hits)
+    for (hit in hits) {
       if (hit.first == first && hit.second == second)
         return hit;
+    }
     throw 'no meeting of $first and $second';
   }
 

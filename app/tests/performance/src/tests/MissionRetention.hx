@@ -78,24 +78,31 @@ import tests.HeadlessEditorProfile.Target;
     }
     function text(value:String):Null<RenderNode> {
       var root = editor.ui.root, found:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> {
-        if (node.text == value) found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          if (node.text == value) found = node;
+        });
+      }
       return found;
     }
     function select(index:Int):Void {
       var root = editor.ui.root, found:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> {
-        var semantics = node.semantics;
-        if (semantics != null && semantics.role == AccessibilityRole.CollectionItem
-          && semantics.positionInSet == index + 1)
-          found = node;
-      });
+      if (root != null) {
+        root.walk(node -> {
+          var semantics = node.semantics;
+          if (semantics != null && semantics.role == AccessibilityRole.CollectionItem
+            && semantics.positionInSet == index + 1) {
+            found = node;
+          }
+        });
+      }
       var row = found;
       if (row == null) throw "Mission row is not visible: " + index;
       var bounds = row.globalBounds(), x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
       var hit = false;
-      for (node in editor.ui.events.hitTestPath(x, y)) if (node == row) hit = true;
+      for (node in editor.ui.events.hitTestPath(x, y)) {
+        if (node == row) hit = true;
+      }
       if (!hit) throw "Mission row hit-test is wrong";
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
@@ -103,7 +110,7 @@ import tests.HeadlessEditorProfile.Target;
     defer editor.dispose();
     // A new caller-provided card updates optional actions even when execution state has not changed.
     var called = 0, tokens = editor.appearance.theme.tokens;
-    function card(?action:Void->Void):Void editor.ui
+    function card(?action:() -> Void):Void editor.ui
       .submit(app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
     card();
     card(() -> called = 1);
@@ -124,7 +131,7 @@ import tests.HeadlessEditorProfile.Target;
       step("mission-authored", cycle);
       var before = text("MISSION");
       step("mission-unchanged", cycle);
-      if (before == null || editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before)
+      if (before == null || (editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before))
         throw "Unchanged mission panel rebuilt";
       HeadlessEditorProfile.click(editor, Target.button(["beta"]));
       step("mission-program", cycle);
@@ -147,18 +154,22 @@ import tests.HeadlessEditorProfile.Target;
         editor.simulation.step();
         step("mission-progress", cycle);
       }
-      if (player.failure != null || player.stepIndex < 14) throw "Mission fixture failed to advance: "
-        + player.failure;
+      if (player.failure != null || player.stepIndex < 14) {
+        throw "Mission fixture failed to advance: "
+          + player.failure;
+      }
       if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
       var root = editor.ui.root, row:Null<RenderNode> = null;
-      if (root != null) root.walk(node -> {
-        var resolved = node.resolved;
-        if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
-          && resolved != null) {
-          var clipped = resolved.clippedViewportBounds();
-          if (clipped.width > 0 && clipped.height > 4) row = node;
-        }
-      });
+      if (root != null) {
+        root.walk(node -> {
+          var resolved = node.resolved;
+          if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
+            && resolved != null) {
+            var clipped = resolved.clippedViewportBounds();
+            if (clipped.width > 0 && clipped.height > 4) row = node;
+          }
+        });
+      }
       var scrollRow = row;
       if (scrollRow == null) throw "Mission has no visible scroll row";
       var resolved = scrollRow.resolved;
@@ -170,7 +181,9 @@ import tests.HeadlessEditorProfile.Target;
       HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
       step("mission-follow", cycle);
       if (text("Follow current step") != null
-        || !editor.missionPanel.following) throw "Mission did not resume following";
+        || !editor.missionPanel.following) {
+        throw "Mission did not resume following";
+      }
       while (!player.finished && player.failure == null && ticks++ < 300) {
         editor.simulation.step();
         step("mission-progress", cycle);

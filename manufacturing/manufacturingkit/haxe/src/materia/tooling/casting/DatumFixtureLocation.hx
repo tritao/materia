@@ -47,8 +47,8 @@ private typedef ContactBasis = {
  * they do not approximate a drilled solid or infer a press fit from a clearance screw.
  */
 class DatumFixtureLocation {
-  static inline var EPS = 1e-7;
-  static inline var RANK_TOLERANCE = 1e-9;
+  static inline final EPS = 1e-7;
+  static inline final RANK_TOLERANCE = 1e-9;
 
   public static function plan(source:CastingToolingInsert,
       sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
@@ -64,9 +64,9 @@ class DatumFixtureLocation {
   }
 
   /** Contact witnesses stay inside a rectangle proved in the finished panel
-	 * outline. Cut bounds exclude any witness that a real operation might remove.
-	 * The support bounding prism is only a witness-search domain, not panel CAD.
-	 */
+   * outline. Cut bounds exclude any witness that a real operation might remove.
+   * The support bounding prism is only a witness-search domain, not panel CAD.
+   */
   public static function onPanel(source:CastingToolingInsert,
       sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
       face:materia.assembly.AssemblyRecord.AssemblyFrame,
@@ -80,16 +80,20 @@ class DatumFixtureLocation {
     var footprint = footprintBounds(basis.footprint);
     if (footprint != null) {
       var xs:Array<Float> = [], ys:Array<Float> = [];
-      for (x in [footprint.x, footprint.x + footprint.width]) for (y in [footprint.y, footprint.y + footprint.depth]) {
-        var world = F.transformPoint(basis.frame, x, y, basis.planeZ);
-        var local = F.transformPoint(inverse, world.x, world.y, world.z);
-        xs.push(local.x);
-        ys.push(local.y);
+      for (x in [footprint.x, footprint.x + footprint.width]) {
+        for (y in [footprint.y, footprint.y + footprint.depth]) {
+          var world = F.transformPoint(basis.frame, x, y, basis.planeZ);
+          var local = F.transformPoint(inverse, world.x, world.y, world.z);
+          xs.push(local.x);
+          ys.push(local.y);
+        }
       }
       std.Comparison.sort(xs);
       std.Comparison.sort(ys);
       if (!materia.casting.CastingProfileGeometry.containsRect(outline, xs[0], ys[0],
-        xs[3] - xs[0], ys[3] - ys[0])) throw "Insert contact footprint is outside its receiver panel: " + source.id;
+        xs[3] - xs[0], ys[3] - ys[0])) {
+        throw "Insert contact footprint is outside its receiver panel: " + source.id;
+      }
     }
     var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
     var piece = materia.tooling.casting.CastingMoldPlanner.box(bounds.width,
@@ -97,11 +101,13 @@ class DatumFixtureLocation {
       thickness,
       F.compose(panel.pose, F.translation(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0)));
     var cuts:Array<MoldVolumeCut> = [];
-    for (operation in panel.panel.operations) if (operation.kind
-      != materia.tooling.panel.PanelPlan.PanelOperationKind.OutsideProfile) {
-      var z = operation.side
-        == materia.tooling.ToolingEnums.MachiningSide.PositiveZ ? thickness - operation.depth : 0.0;
-      cuts.push({operation: operation, pose: F.compose(panel.pose, F.translation(0, 0, z))});
+    for (operation in panel.panel.operations) {
+      if (operation.kind
+        != materia.tooling.panel.PanelPlan.PanelOperationKind.OutsideProfile) {
+        var z = operation.side
+          == materia.tooling.ToolingEnums.MachiningSide.PositiveZ ? thickness - operation.depth : 0.0;
+        cuts.push({operation: operation, pose: F.compose(panel.pose, F.translation(0, 0, z))});
+      }
     }
     return contactPlan(source, sourceToMold, face, panel.panel.id, [piece], cuts, false, fixings);
   }
@@ -159,10 +165,10 @@ class DatumFixtureLocation {
   };
 
   /** Certify a finite rectangle in the disk analytically, including thin annuli.
-	 * The closest point has positive radial margin m. Moving inward by at most
-	 * sqrt(2)*m/(4sqrt(2)), then to a rectangle corner by the same bound, leaves
-	 * at least m/2 of margin. No bounding-square corner becomes a steel contact.
-	 */
+   * The closest point has positive radial margin m. Moving inward by at most
+   * sqrt(2)*m/(4sqrt(2)), then to a rectangle corner by the same bound, leaves
+   * at least m/2 of margin. No bounding-square corner becomes a steel contact.
+   */
   static function certifiedPatch(footprint:ContactFootprint, patch:Box3):Null<Box3> {
     switch footprint {
       case ContactFootprint.Rectangle(_):
@@ -216,7 +222,7 @@ class DatumFixtureLocation {
       for (hole in InsertFixturePlanner.holes(source)) {
         var entry = F.compose(localPose, hole.frame), axis = F.transformVector(entry, 0, 0, 1);
         var end = F.transformPoint(entry, 0, 0, hole.depth);
-        var diameter = hole.thread == null ? hole.diameter : hole.thread.majorDiameter;
+        var diameter = hole.thread?.majorDiameter ?? hole.diameter;
         if (hole.counterbore != null) diameter = Math.max(diameter, hole.counterbore.diameter);
         if (hole.relief != null) diameter = Math.max(diameter, hole.relief.diameter);
         var radius = diameter / 2;
@@ -224,7 +230,8 @@ class DatumFixtureLocation {
         var ry = radius * Math.sqrt(Math.max(0, 1 - axis.y * axis.y));
         var rz = radius * Math.sqrt(Math.max(0, 1 - axis.z * axis.z));
         if (plane >= Math.min(entry.z,
-          end.z) - rz - EPS && plane <= Math.max(entry.z, end.z) + rz + EPS) excluded.push({
+          end.z) - rz - EPS && plane <= Math.max(entry.z, end.z) + rz + EPS) {
+          excluded.push({
             x: Math.min(entry.x, end.x) - rx - EPS,
             y: Math.min(entry.y, end.y) - ry - EPS,
             z: 0,
@@ -232,31 +239,40 @@ class DatumFixtureLocation {
             depth: Math.abs(entry.y - end.y) + 2 * (ry + EPS),
             height: 1
           });
+        }
       }
       for (cut in cuts) {
         var b = materia.casting.CastingProfileGeometry.bounds(cut.operation.contour);
         var xs:Array<Float> = [], ys:Array<Float> = [], zs:Array<Float> = [];
-        for (x in [b.x, b.x + b.width]) for (y in [b.y, b.y + b.height]) for (z in [0.0, cut.operation.depth]) {
-          var point = F.transformPoint(F.compose(inverse, cut.pose), x, y, z);
-          xs.push(point.x);
-          ys.push(point.y);
-          zs.push(point.z);
+        for (x in [b.x, b.x + b.width]) {
+          for (y in [b.y, b.y + b.height]) {
+            for (z in [0.0, cut.operation.depth]) {
+              var point = F.transformPoint(F.compose(inverse, cut.pose), x, y, z);
+              xs.push(point.x);
+              ys.push(point.y);
+              zs.push(point.z);
+            }
+          }
         }
         std.Comparison.sort(xs);
         std.Comparison.sort(ys);
         std.Comparison.sort(zs);
-        if (plane >= zs[0] - EPS && plane <= zs[7] + EPS) excluded.push({
-          x: xs[0] - EPS,
-          y: ys[0] - EPS,
-          z: 0,
-          width: xs[7] - xs[0] + 2 * EPS,
-          depth: ys[7] - ys[0] + 2 * EPS,
-          height: 1
-        });
+        if (plane >= zs[0] - EPS && plane <= zs[7] + EPS) {
+          excluded.push({
+            x: xs[0] - EPS,
+            y: ys[0] - EPS,
+            z: 0,
+            width: xs[7] - xs[0] + 2 * EPS,
+            depth: ys[7] - ys[0] + 2 * EPS,
+            height: 1
+          });
+        }
       }
-      for (boxes in [patches, excluded]) boxes.sort((a,
-        b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
-        materia.tooling.ToolingCodec.canonical(b)));
+      for (boxes in [patches, excluded]) {
+        boxes.sort((a,
+          b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
+          materia.tooling.ToolingCodec.canonical(b)));
+      }
       var certified:Array<Box3> = [];
       for (candidate in BoxAlgebra.subtract(patches, excluded)) {
         var patch = certifiedPatch(basis.footprint, candidate);
@@ -269,20 +285,24 @@ class DatumFixtureLocation {
           materia.tooling.ToolingCodec.canonical(b));
       });
       if (patches.length
-        == 0) reasons.push("No finite contact patch certified outside the source holes and datum cuts");
+        == 0) {
+        reasons.push("No finite contact patch certified outside the source holes and datum cuts");
+      }
       else {
         var patch = patches[0];
         // Three non-collinear interior witnesses span the continuous plane's row space.
-        for (index in 0...3) contacts.push({
-          id: materia.tooling.ToolingIds.derive("contact-", source.id, "-" + index),
-          sourceId: datumId,
-          role: Location,
-          point: F.transformPoint(basis.frame,
-            patch.x + patch.width * (index == 1 ? 0.75 : 0.25),
-            patch.y + patch.depth * (index == 2 ? 0.75 : 0.25),
-            plane),
-          normal: F.transformVector(basis.frame, 0, 0, 1)
-        });
+        for (index in 0...3) {
+          contacts.push({
+            id: materia.tooling.ToolingIds.derive("contact-", source.id, "-" + index),
+            sourceId: datumId,
+            role: Location,
+            point: F.transformPoint(basis.frame,
+              patch.x + patch.width * (index == 1 ? 0.75 : 0.25),
+              patch.y + patch.depth * (index == 2 ? 0.75 : 0.25),
+              plane),
+            normal: F.transformVector(basis.frame, 0, 0, 1)
+          });
+        }
       }
     }
     for (fixing in fixings) {
@@ -307,17 +327,22 @@ class DatumFixtureLocation {
 
   public static function validation(insertId:String, location:DatumLocationPlan):ToolingValidation {
     var rule = "tooling.fixture.location." + insertId;
-    if (location.unsupportedReasons.length > 0) return {
-      rule: rule,
-      affectedIds: [insertId],
-      status: materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
-      severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
-      message: location.unsupportedReasons.join("; "),
-      evidence: []
-    };
+    if (location.unsupportedReasons.length > 0) {
+      return {
+        rule: rule,
+        affectedIds: [insertId],
+        status: materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
+        severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
+        message: location.unsupportedReasons.join("; "),
+        evidence: []
+      };
+    }
     var directions:Array<String> = [];
-    for (motion in location.report.freeMotions) for (coordinate in motion.affectedCoordinates)
-      if (directions.indexOf(coordinate) < 0) directions.push(coordinate);
+    for (motion in location.report.freeMotions) {
+      for (coordinate in motion.affectedCoordinates) {
+        if (!directions.contains(coordinate)) directions.push(coordinate);
+      }
+    }
     return ToolingReadiness.pending(rule,
       [insertId],
       "Insert location rank " + location.report.rank + "/6; free directions: " + directions.join(", ")

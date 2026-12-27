@@ -25,9 +25,11 @@ class SceneRuntimeGeometry {
       depth:Float):StockSimulationSession {
     var existing = owner.stockSimulations.get(id);
     if (existing != null
-      && existing.width == width && existing.height == height && existing.depth == depth) return existing;
+      && existing.width == width && existing.height == height && existing.depth == depth) {
+      return existing;
+    }
     var created = new StockSimulationSession(width, height, depth);
-    if (existing != null) existing.dispose();
+    existing?.dispose();
     owner.stockSimulations.set(id, created);
     return created;
   }
@@ -93,15 +95,17 @@ class SceneRuntimeGeometry {
       changes = transaction.commitWithChanges();
     } catch (error:Exception) {
       transaction.dispose();
-      if (geometry != null) geometry.dispose();
+      geometry?.dispose();
       throw error;
     }
     if (!owner.runtimeOriginalGeometry.exists(id)) owner.runtimeOriginalGeometry.set(id, runtime.geometry);
     owner.bridge.attach(id, runtime.node, geometry, runtime.material);
     owner.ownedRuntimeGeometry.set(id, geometry);
-    if (updated == null) owner.publishRuntimeNodes([runtime.node], changes);
+    if (updated == null) {
+      owner.publishRuntimeNodes([runtime.node], changes);
+    }
     else {
-      if (changes != null) changes.dispose();
+      changes?.dispose();
       updated.push(runtime.node);
     }
   }
@@ -114,16 +118,18 @@ class SceneRuntimeGeometry {
     var transaction = owner.scene.beginTransaction();
     var changes:Null<ChangeSet> = null;
     try {
-      if (parts != null) for (node in parts.nodes) transaction.destroyNode(node);
+      if (parts != null) {
+        for (node in parts.nodes) transaction.destroyNode(node);
+      }
       if (original != null) transaction.setGeometry(runtime.node, original);
       changes = transaction.commitWithChanges();
     } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
-    if (parts != null) parts.release(owner.bridge);
+    parts?.release(owner.bridge);
     if (original != null) owner.bridge.attach(id, runtime.node, original, runtime.material);
-    if (owned != null) owned.dispose();
+    owned?.dispose();
     owner.ownedRuntimeGeometry.remove(id);
     owner.runtimeOriginalGeometry.remove(id);
     owner.runtimeParts.remove(id);
@@ -178,7 +184,7 @@ class SceneRuntimeGeometry {
       releaseRuntimeParts(owner, id);
       existing = null;
     }
-    var parts = existing == null ? new RuntimeGeometryParts(count) : existing;
+    var parts = existing ?? new RuntimeGeometryParts(count);
     if (existing == null) {
       // The parts show the object, so its own geometry is hidden behind an empty one.
       setRuntimeGeometry(owner, id, new GeometryData());
@@ -188,9 +194,9 @@ class SceneRuntimeGeometry {
     var created:Array<{index:Int, node:NodeId, geometry:Geometry}> = [];
     var transaction:Null<Transaction> = null;
     try {
-      for (index in changed.keys()) {
+      for (index => value in changed) {
         if (index < 0 || index >= count) throw 'Runtime geometry part $index of $count';
-        var data = changed.get(index);
+        var data = value;
         if (data == null) continue;
         var existingNode = parts.nodes.get(index);
         var existingGeometry = parts.geometries.get(index);
@@ -199,7 +205,7 @@ class SceneRuntimeGeometry {
           updated.push(existingNode);
           continue;
         }
-        var open = transaction == null ? owner.scene.beginTransaction() : transaction;
+        var open = transaction ?? owner.scene.beginTransaction();
         transaction = open;
         var geometry = owner.scene.createGeometry();
         created.push({index: index, node: open.createNode(), geometry: geometry});
@@ -211,11 +217,11 @@ class SceneRuntimeGeometry {
         open.setMaterial(node, runtime.material);
       }
     } catch (error:Exception) {
-      if (transaction != null) transaction.dispose();
+      transaction?.dispose();
       for (part in created) part.geometry.dispose();
       throw error;
     }
-    var changes:Null<ChangeSet> = transaction == null ? null : transaction.commitWithChanges();
+    var changes:Null<ChangeSet> = transaction?.commitWithChanges();
     for (part in created) {
       parts.nodes.set(part.index, part.node);
       parts.geometries.set(part.index, part.geometry);
@@ -236,13 +242,17 @@ class SceneRuntimeGeometry {
     for (id => transforms in changed) {
       var parts = owner.runtimeParts.get(id);
       for (index => transform in transforms) {
-        var node = parts == null ? null : parts.nodes.get(index);
+        var node = parts?.nodes?.get(index);
         if (parts == null || node == null) throw 'Runtime geometry part absent: $id/$index';
         var values = [for (i in 0...16) transform.element(i)], previous = parts.transforms.get(index);
         var same = previous != null;
-        if (previous != null) for (i in 0...16) if (values[i] != previous[i]) {
-          same = false;
-          break;
+        if (previous != null) {
+          for (i in 0...16) {
+            if (values[i] != previous[i]) {
+              same = false;
+              break;
+            }
+          }
         }
         if (same) continue;
         updates.push(new TransformUpdate(node, transform));
@@ -282,7 +292,7 @@ class SceneRuntimeGeometry {
       var item = owner.object(id);
       if (item == null || item.kind != StockSimulationSession.KIND) {
         var session = owner.stockSimulations.get(id);
-        if (session != null) session.dispose();
+        session?.dispose();
         owner.stockSimulations.remove(id);
       }
     }

@@ -20,30 +20,34 @@ class BucketSweep {
       edgeHeight:Float,
       ?design:HeightMap,
       ?footprint:Polygon2,
-      ?footprintTolerance:Float = 0.0):BucketSweepResult {
+      footprintTolerance:Float = 0.0):BucketSweepResult {
     if (map == null) throw "Bucket sweep requires a height map";
     if (from == null || to == null) throw "Bucket sweep requires from/to endpoints";
     if (!Math.isFinite(halfWidth) || halfWidth <= 0.0) throw "Bucket sweep half-width must be positive and finite";
     if (!Math.isFinite(edgeHeight)) throw "Bucket sweep edge height must be finite";
     if (!Math.isFinite(footprintTolerance)
-      || footprintTolerance < 0.0) throw "Bucket sweep footprint tolerance must be finite and non-negative";
+      || footprintTolerance < 0.0) {
+      throw "Bucket sweep footprint tolerance must be finite and non-negative";
+    }
     if (design != null) HeightMap.ensureSameGrid(map, design);
 
     var before = map.copy();
     var lowered = 0;
-    for (row in 0...map.rows) for (col in 0...map.columns) {
-      var x = map.worldX(col), y = map.worldY(row);
-      if (pointSegmentDistance(x, y, from.x, from.y, to.x, to.y) > halfWidth) continue;
-      if (footprint != null && !footprint.containsOrWithin(new Vec2(x, y), footprintTolerance)) continue;
-      var current = map.elevationAt(col, row);
-      var target = edgeHeight;
-      if (design != null) {
-        var designElevation = design.elevationAt(col, row);
-        if (target < designElevation) target = designElevation;
+    for (row in 0...map.rows) {
+      for (col in 0...map.columns) {
+        var x = map.worldX(col), y = map.worldY(row);
+        if (pointSegmentDistance(x, y, from.x, from.y, to.x, to.y) > halfWidth) continue;
+        if (footprint != null && !footprint.containsOrWithin(new Vec2(x, y), footprintTolerance)) continue;
+        var current = map.elevationAt(col, row);
+        var target = edgeHeight;
+        if (design != null) {
+          var designElevation = design.elevationAt(col, row);
+          if (target < designElevation) target = designElevation;
+        }
+        if (current <= target) continue;
+        map.setElevation(col, row, target);
+        lowered++;
       }
-      if (current <= target) continue;
-      map.setElevation(col, row, target);
-      lowered++;
     }
     var integrated = HeightMap.volumeBetween(before, map);
     return new BucketSweepResult(integrated.cut, lowered);

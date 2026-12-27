@@ -51,7 +51,7 @@ class PrintingStock implements std.Disposable {
   final meshes:StockMeshes;
   final filamentArea:Float;
   /** The feature a G-code line is printed as, as the program labels it. */
-  final featureOfLine:Int->Null<PrintFeature>;
+  final featureOfLine:(Int) -> Null<PrintFeature>;
   final tools = new Map<String, Tool>();
   var nextTool = 1;
   var last:Null<Vec3> = null;
@@ -72,16 +72,16 @@ class PrintingStock implements std.Disposable {
   public private(set) var beads:Int = 0;
 
   /**
-	 * `minimum` and `maximum` bound what can be laid in the part's frame and `center` is the part's preview centre,
-	 * in metres. `spacing` is the stock's ray spacing; `filamentDiameter` is the filament's, in metres.
-	 */
+   * `minimum` and `maximum` bound what can be laid in the part's frame and `center` is the part's preview centre,
+   * in metres. `spacing` is the stock's ray spacing; `filamentDiameter` is the filament's, in metres.
+   */
   public function new(minimum:Array<Float>,
       maximum:Array<Float>,
       center:Array<Float>,
       spacing:Float,
       filamentDiameter:Float,
       meltLag:Float,
-      featureOfLine:Int->Null<PrintFeature>) {
+      featureOfLine:(Int) -> Null<PrintFeature>) {
     this.filamentArea = toolpathkit.path.BeadSection.filamentArea(filamentDiameter);
     this.meltLag = meltLag;
     this.featureOfLine = featureOfLine;
@@ -117,11 +117,11 @@ class PrintingStock implements std.Disposable {
   }
 
   /**
-	 * The bead of section `area` and height `height`: a flat-sided rectangle of that height as wide as holds the area,
-	 * or, when the area is too small for that height (under `MIN_ASPECT` times its square), a square of that area,
-	 * widened by `MIN_ASPECT`. Returns its width and height. Beads laid side by side at the pitch the slicer keeps
-	 * (area / height) tile a solid layer with no gaps; a bead squashed into the layer is what the nozzle lays.
-	 */
+   * The bead of section `area` and height `height`: a flat-sided rectangle of that height as wide as holds the area,
+   * or, when the area is too small for that height (under `MIN_ASPECT` times its square), a square of that area,
+   * widened by `MIN_ASPECT`. Returns its width and height. Beads laid side by side at the pitch the slicer keeps
+   * (area / height) tile a solid layer with no gaps; a bead squashed into the layer is what the nozzle lays.
+   */
   public static function section(area:Float, height:Float):{width:Float, height:Float} {
     if (area >= height * height * MIN_ASPECT) return {width: area / height, height: height};
     var side = Math.sqrt(area);
@@ -141,15 +141,15 @@ class PrintingStock implements std.Disposable {
   }
 
   /**
-	 * Lays the bead from where the tip was at the last call to `tip` (machine coordinates, metres, the tip's height
-	 * above the build surface), given the filament the extruder has fed in all so far, in metres, and the layer's
-	 * height. `opIndex` and `provenance` describe the program move under way, for colouring and picking.
-	 *
-	 * The extruder is a stepper: over one tick it feeds a few steps, and a bead sized from them alone would swell and
-	 * thin by a quarter. The section is therefore the filament's volume per distance smoothed over `SMOOTHING` of
-	 * travel, and what has been fed and not yet laid waits, so the volume laid is what was fed. Filament pushed while
-	 * the tip stands still (a prime) piles up there as a blob when the tip moves off.
-	 */
+   * Lays the bead from where the tip was at the last call to `tip` (machine coordinates, metres, the tip's height
+   * above the build surface), given the filament the extruder has fed in all so far, in metres, and the layer's
+   * height. `opIndex` and `provenance` describe the program move under way, for colouring and picking.
+   *
+   * The extruder is a stepper: over one tick it feeds a few steps, and a bead sized from them alone would swell and
+   * thin by a quarter. The section is therefore the filament's volume per distance smoothed over `SMOOTHING` of
+   * travel, and what has been fed and not yet laid waits, so the volume laid is what was fed. Filament pushed while
+   * the tip stands still (a prime) piles up there as a blob when the tip moves off.
+   */
   public function follow(tip:Vec3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void {
     if (Math.isNaN(lastFed)) lastFed = fed;
     var pushed = fed - lastFed;

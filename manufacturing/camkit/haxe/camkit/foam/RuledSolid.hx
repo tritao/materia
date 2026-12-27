@@ -87,7 +87,7 @@ class RuledSolid {
       if (best == null || report.deviationBound < best.deviationBound) best = report;
       if (report.deviationBound <= tolerance) return new RuledSolid(a, tip, paired, report, attempts);
     }
-    if (best != null) best.requireRuled();
+    best?.requireRuled();
     throw 'No valid ruled profile correspondence ($attempts candidates): $invalid';
   }
 

@@ -15,7 +15,7 @@ import std.units.Length;
  */
 class KinematicModel {
   /** `jointSource` of a joint that sums several DOF terms. */
-  public static inline var COMBINED = -2;
+  public static inline final COMBINED = -2;
 
   public final bodyIds:Array<String>;
   /** Incoming tree joint per body, or -1 for a root. */
@@ -244,6 +244,6 @@ class KinematicModel {
   static function indexIn(map:Map<String, Int>, id:String):Int {
     if (id == null) return -1;
     var index = map.get(id);
-    return index == null ? -1 : index;
+    return index ?? -1;
   }
 }

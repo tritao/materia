@@ -299,7 +299,7 @@ class Mk2OverlayIntegrityTests {
     Expect.that(!overlapReport.isOk());
     Expect.that(overlapReport.overlaps.length >= 1);
     final overlapCodes = [for (e in overlapReport.errors()) e.code];
-    Expect.that(overlapCodes.indexOf("integrity.overlap") >= 0);
+    Expect.that(overlapCodes.contains("integrity.overlap"));
     var foundLugServo = false;
     for (ov in overlapReport.overlaps) {
       if ((ov.a == "lug" && ov.b == "servo") || (ov.a == "servo" && ov.b == "lug")) {
@@ -322,8 +322,8 @@ class Mk2OverlayIntegrityTests {
     final floatingReport = BlueprintIntegrity.check(floatingEval, registry);
     Expect.that(!floatingReport.isOk());
     final floatCodes = [for (e in floatingReport.errors()) e.code];
-    Expect.that(floatCodes.indexOf("integrity.support.gap") >= 0);
-    Expect.that(floatCodes.indexOf("integrity.support.ground") >= 0);
+    Expect.that(floatCodes.contains("integrity.support.gap"));
+    Expect.that(floatCodes.contains("integrity.support.ground"));
     Expect.equal(floatingReport.mateContacts.length, 1);
     Expect.that(!floatingReport.mateContacts[0].touching);
     Expect.that(Math.abs(floatingReport.mateContacts[0].distance - Math.sqrt(109.0)) < 0.05);
@@ -428,7 +428,9 @@ class Mk2OverlayIntegrityTests {
     // Verify BOM rollup across both sub-assembly instances (4 bolts * 2 = 8).
     final bom = clearEval.billOfMaterials();
     var boltQty = 0.0;
-    for (line in bom) if (line.partNumber == "MK-BOLT-M5-KIT") boltQty = line.quantity;
+    for (line in bom) {
+      if (line.partNumber == "MK-BOLT-M5-KIT") boltQty = line.quantity;
+    }
     Expect.equal(boltQty, 8.0);
 
     // Physical integrity check passes with zero overlaps.
@@ -443,7 +445,7 @@ class Mk2OverlayIntegrityTests {
     Expect.that(!overlapReport.isOk());
     Expect.that(overlapReport.overlaps.length >= 1);
     final codes = [for (e in overlapReport.errors()) e.code];
-    Expect.that(codes.indexOf("integrity.overlap") >= 0);
+    Expect.that(codes.contains("integrity.overlap"));
 
     // Zero OCCT handle leaks!
     final afterCounts = CadKit.resourceCountsGetChecked();
@@ -537,7 +539,7 @@ class Mk2OverlayIntegrityTests {
     Expect.equal(blockedSweep.collisionSamples.length, 1);
     Expect.that(Math.abs(blockedSweep.collisionSamples[0].value - 80.0) < 1e-6);
     final sweepCodes = [for (e in blockedSweep.errors()) e.code];
-    Expect.that(sweepCodes.indexOf("integrity.sweep.overlap") >= 0);
+    Expect.that(sweepCodes.contains("integrity.sweep.overlap"));
 
     // 3. Revolute sweep: arm clear at 0deg, collides with obstacle at (0, 60, 20) when swung to 90deg!
     final revSource =
@@ -570,7 +572,7 @@ class Mk2OverlayIntegrityTests {
     Expect.equal(revSweep.jointsSwept, 1);
     Expect.that(revSweep.collisionSamples.length >= 1);
     final revCodes = [for (e in revSweep.errors()) e.code];
-    Expect.that(revCodes.indexOf("integrity.sweep.overlap") >= 0);
+    Expect.that(revCodes.contains("integrity.sweep.overlap"));
 
     // 4. Deterministic OCCT cleanup: ZERO handle leaks across all passing and failing sweep checks!
     final afterCounts = CadKit.resourceCountsGetChecked();

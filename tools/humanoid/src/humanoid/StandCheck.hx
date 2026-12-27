@@ -69,7 +69,9 @@ class StandCheck {
       var upZ = 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]);
       worstTilt = Math.max(worstTilt, Math.acos(Math.max(-1.0, Math.min(1.0, upZ))));
       if ((tick + 1) % Math.round(1.0 / period)
-        == 0) println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
+        == 0) {
+        println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
+      }
     }
     var finalHeight = simulation.robotPose(0).position[2];
     harness.dispose();

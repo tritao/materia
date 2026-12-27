@@ -1,8 +1,6 @@
 package machinekit.component;
 
-import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
-import machinekit.component.MachineComponent;
 import materia.project.JsonText;
 
 /** One block of a `BlockBracket`: its corners in the bracket's own frame, millimetres. */
@@ -21,9 +19,15 @@ class BlockBracket extends MachineComponent {
     if (blocks == null || blocks.length == 0) throw 'Bracket "$name" needs a block';
     for (block in blocks) {
       if (block.min == null || block.max == null
-        || block.min.length != 3 || block.max.length != 3) throw "Bracket needs three dimensional corners";
-      for (i in 0...3) if (!Math.isFinite(block.min[i] + block.max[i])
-        || !(block.max[i] - block.min[i] > 0)) throw 'Bracket "$name" has an empty or nonfinite block';
+        || block.min.length != 3 || block.max.length != 3) {
+        throw "Bracket needs three dimensional corners";
+      }
+      for (i in 0...3) {
+        if (!Math.isFinite(block.min[i] + block.max[i])
+          || !(block.max[i] - block.min[i] > 0)) {
+          throw 'Bracket "$name" has an empty or nonfinite block';
+        }
+      }
     }
     super(numberFor(name, blocks), name, material, true);
     this.label = name;
@@ -34,7 +38,7 @@ class BlockBracket extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.blocks.sort((a, b) -> std.Comparison.compare(blockKey(a), blockKey(b)));
     // Preserve the space inside an L-shaped support in simulation and planning.
-    addFacet(CollisionHullFacet.fromBoxes([for (block in this.blocks)[
+    addFacet(CollisionHullFacet.fromBoxes([for (block in this.blocks) [
       block.min[0],
       block.min[1],
       block.min[2],
@@ -60,8 +64,8 @@ class BlockBracket extends MachineComponent {
     if (raw == null) throw "Expected bracket blocks array";
     return [for (entry in raw) {
       var item = entry.asObject();
-      var low = item == null ? null : item.array("min");
-      var high = item == null ? null : item.array("max");
+      var low = item?.array("min");
+      var high = item?.array("max");
       if (low == null || high == null) throw "Bracket block requires min and max arrays";
       {
         min: [for (v in low) v.asNumber() ?? Float.NaN],
@@ -81,8 +85,8 @@ class BlockBracket extends MachineComponent {
       .procured(_ -> Make("CNC machining")));
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
-  override public function values():machinekit.component.ComponentValues return new machinekit.component
-    .ComponentValues().setToken("label",
+  override public function values():machinekit.component.ComponentValues return new machinekit.component.ComponentValues()
+    .setToken("label",
     label).setToken("blocks",
     materia.project.CanonicalJson.write(blocks)).setToken("material",
     materialSpec());

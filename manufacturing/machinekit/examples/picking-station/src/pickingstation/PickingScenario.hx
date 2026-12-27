@@ -1,6 +1,5 @@
 package pickingstation;
 
-import pickingstation.PickingStation;
 import pickingstation.StorageRack.StoragePosition;
 
 enum PickingScenarioStatus {
@@ -52,7 +51,7 @@ class PickingScenario {
   final pickedByLine:Map<String, Int> = new Map();
 
   public function new(?station:PickingStation) {
-    this.station = station == null ? new PickingStation() : station;
+    this.station = station ?? new PickingStation();
     for (position in this.station.storagePositions()) positions.set(position.id, position);
     var skuIndex = 0;
     var skuNames = ["BEARING-608", "SCREW-M5", "WASHER-M5", "NUT-M5", "SPACER-10"];
@@ -125,8 +124,8 @@ class PickingScenario {
   }
 
   public function reset():PickingActionResult {
-    for (positionId in initialQuantities.keys()) {
-      var initial = initialQuantities.get(positionId);
+    for (positionId => value in initialQuantities) {
+      var initial = value;
       if (initial == null) throw 'Missing initial quantity for "$positionId"';
       contentsAt(positionId).availableQuantity = initial;
     }
@@ -156,8 +155,8 @@ class PickingScenario {
     return stateSignature();
   }
 
-  public function currentLine():Null<PickingOrderLine> return status == Idle
-    || status == Complete || currentLineIndex >= orderLines.length ? null : orderLines[currentLineIndex];
+  public function currentLine():Null<PickingOrderLine> return (status == Idle
+    || status == Complete || currentLineIndex >= orderLines.length) ? null : orderLines[currentLineIndex];
 
   public function currentAvailableQuantity():Int {
     var line = currentLine();
@@ -180,23 +179,23 @@ class PickingScenario {
     return contentsAt(positionId).sku;
   }
 
-  public function highlightedPositionId():Null<String> return status == Running
-    || status == Shortage ? current().sourcePositionId : null;
+  public function highlightedPositionId():Null<String> return (status == Running
+    || status == Shortage) ? current().sourcePositionId : null;
 
   public function illuminatedIndicatorId():Null<String> {
     var source = highlightedPositionId();
     if (source == null) return null;
     var position = positions.get(source);
-    return position == null ? null : position.indicatorId;
+    return position?.indicatorId;
   }
 
   public function state():PickingScenarioState {
     var line = currentLine();
     return {
       status: status,
-      currentSku: line == null ? null : line.sku,
-      requestedQuantity: line == null ? 0 : line.requestedQuantity,
-      sourcePositionId: line == null ? null : line.sourcePositionId,
+      currentSku: line?.sku,
+      requestedQuantity: line?.requestedQuantity ?? 0,
+      sourcePositionId: line?.sourcePositionId,
       selectedPositionId: selectedPositionId,
       highlightedPositionId: highlightedPositionId(),
       illuminatedIndicatorId: illuminatedIndicatorId(),
@@ -210,8 +209,10 @@ class PickingScenario {
     var quantities:Array<String> = [];
     for (position in station.storagePositions()) quantities.push(position.id + "=" + quantityAt(position.id));
     var picked:Array<String> = [];
-    for (line in orderLines) picked.push(line.id + "=" + (pickedByLine.exists(line.id)
-      ? pickedByLine.get(line.id) : 0));
+    for (line in orderLines) {
+      picked.push(line.id + "=" + (pickedByLine.exists(line.id)
+        ? pickedByLine.get(line.id) : 0));
+    }
     return '$status' + "|line=" + currentLineIndex + "|" + quantities.join(",") + "|" + picked.join(",");
   }
 
@@ -244,7 +245,9 @@ class PickingScenario {
 
   public function totalPickedQuantity():Int {
     var result = 0;
-    for (line in orderLines) if (pickedByLine.exists(line.id)) result += pickedByLine.get(line.id);
+    for (line in orderLines) {
+      if (pickedByLine.exists(line.id)) result += pickedByLine.get(line.id);
+    }
     return result;
   }
 }
@@ -258,7 +261,9 @@ class PickingOrderLine {
 
   public function new(orderId:String, id:String, sourcePositionId:String, sku:String, requestedQuantity:Int) {
     if (orderId == null || id == null || sourcePositionId == null || sku == null
-      || requestedQuantity <= 0) throw "Picking order lines need identity, source, SKU, and positive quantity";
+      || requestedQuantity <= 0) {
+      throw "Picking order lines need identity, source, SKU, and positive quantity";
+    }
     this.orderId = orderId;
     this.id = id;
     this.sourcePositionId = sourcePositionId;

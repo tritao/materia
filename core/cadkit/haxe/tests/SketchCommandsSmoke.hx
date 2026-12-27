@@ -13,10 +13,10 @@ import cadkit.sketch.edit.SketchToolHarness;
 import cadkit.sketch.edit.SlotTool;
 
 /**
-	constraints applied to the selection, the Dimension tool and what a dimension
-	does when it would over-constrain, and the slot and polygon tools, whose results are checked by the area of the
-	profile they make.
-*/
+  constraints applied to the selection, the Dimension tool and what a dimension
+  does when it would over-constrain, and the slot and polygon tools, whose results are checked by the area of the
+  profile they make.
+ */
 class SketchCommandsSmoke {
   public static function run():Void {
     constraints();

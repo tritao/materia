@@ -10,7 +10,7 @@ class Path {
   public final frameId:String;
   public final length:Float;
 
-  public function new(waypoints:Array<Pose2>, ?frameId:String = "map") {
+  public function new(waypoints:Array<Pose2>, frameId:String = "map") {
     if (waypoints == null || waypoints.length < 2) throw "A path requires at least two poses";
     if (frameId == null || frameId == "") throw "A path requires a frame ID";
     this.frameId = frameId;
@@ -25,7 +25,7 @@ class Path {
         var previous = waypoints[index - 1];
         var dx = point.x - previous.x;
         var dy = point.y - previous.y;
-        total += Math.pow(dx * dx + dy * dy, 0.5);
+        total += Math.sqrt(dx * dx + dy * dy);
         distances.push(total);
       }
     }
@@ -79,10 +79,12 @@ class Path {
    */
   public function project(pose:Pose2, minimumDistance:Float, ?maximumDistance:Float):PathProjection {
     if (pose == null || !Math.isFinite(minimumDistance) || (maximumDistance != null
-      && !Math.isFinite(maximumDistance))) throw "Path projection requires a pose and finite progress";
+      && !Math.isFinite(maximumDistance))) {
+      throw "Path projection requires a pose and finite progress";
+    }
     var minimum = minimumDistance < 0.0 ? 0.0 : minimumDistance;
     if (minimum > length) minimum = length;
-    var maximum = maximumDistance == null ? length : maximumDistance;
+    var maximum = maximumDistance ?? length;
     if (maximum < 0.0) maximum = 0.0;
     if (maximum > length) maximum = length;
     if (maximum < minimum) throw "Path projection maximum progress must not precede its minimum";
@@ -128,7 +130,7 @@ class Path {
       bestPose,
       bestTangent,
       bestCrossTrack,
-      Math.pow(bestDistance, 0.5));
+      Math.sqrt(bestDistance));
   }
 
   /** Compatibility helper returning only the projected arc length. */

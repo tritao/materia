@@ -14,11 +14,11 @@ import std.bytes.Bytes;
 
 /** One prepared backplate, one loose module and a real pneumatic parallel gripper. */
 class CabinetPlacementCell extends MachineAssembly {
-  public static inline var ID = "cabinet-controller-placement";
-  public static inline var TABLE_Z = 240.0;
+  public static inline final ID = "cabinet-controller-placement";
+  public static inline final TABLE_Z = 240.0;
   /** Reference study settings, pending real module load specifications. */
-  public static inline var GRIPPER_PRESSURE_PA = 60000.0;
-  public static inline var MAX_PAIR_LOAD_N = 60.0;
+  public static inline final GRIPPER_PRESSURE_PA = 60000.0;
+  public static inline final MAX_PAIR_LOAD_N = 60.0;
   public final product = new CabinetProduct();
   public final arm:CobotArm;
   public final tray:PartTray;
@@ -41,13 +41,15 @@ class CabinetPlacementCell extends MachineAssembly {
     product.plate.target("controller-miss", -85, 65, 13);
     product.plate.target("controller-coarse", -88.5, 65, 13);
     product.plate.target("controller-outside", -84, 65, 13);
-    if (supportsInstalled) for (i in 1...3) {
-      var entry = product.member('controller-support$i');
-      addComponent(entry.id, entry.component);
-      addMate(entry.id + "-seat", "fixed", "backplate", entry.connector, entry.id, "mount");
+    if (supportsInstalled) {
+      for (i in 1...3) {
+        var entry = product.member('controller-support$i');
+        addComponent(entry.id, entry.component);
+        addMate(entry.id + "-seat", "fixed", "backplate", entry.connector, entry.id, "mount");
+      }
     }
     include("tray", tray, AssemblyFrames.translation(300, -500, TABLE_Z));
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(300 + dx, -500 + dy,
+    var pose:AssemblyFrame = new AssemblyFrame(300 + dx, -500 + dy,
       TABLE_Z + PartTray.SEAT_Z, 0, 0, Math.sin(yaw / 2), Math.cos(yaw / 2));
     addComponent("controller", product.member("controller").component, pose);
   }

@@ -69,7 +69,9 @@ class ScrewdrivingAccess implements ScrewAccess {
     var carrier = model.bodyIndex(identified[0].child);
     if (carrier < 0) throw "Access lost its spindle carrier body";
     carrierGroup = bodyGroups[carrier];
-    for (id in moving) if (model.bodyIndex(id) < 0) throw 'Access model has no CAD member "$id"';
+    for (id in moving) {
+      if (model.bodyIndex(id) < 0) throw 'Access model has no CAD member "$id"';
+    }
     for (pair in kinematicskit.KinematicBodyPairs.of(model)) {
       allowed.set('${pair.a}:${pair.b}', true);
       allowed.set('${pair.b}:${pair.a}', true);
@@ -186,80 +188,97 @@ class ScrewdrivingAccess implements ScrewAccess {
     var current = [for (joint in joints) state.joint(joint)];
     var distances = [0.0], approach = job.approach / metres;
     for (i in 1...Math.ceil(approach / 10) + 1) distances.push(Math.min(i * 10.0, approach));
-    for (target in targets) for (out in distances) {
-      var socket = world(target.member, target.frame), direction = AssemblyFrames.transformVector(socket, 0, 0, 1);
-      socket = AssemblyFrames.translated(socket, -direction.x * out, -direction.y * out, -direction.z * out);
-      state.setJoint(feed, out == 0 ? target.feed : 0);
-      if ((cell.tool is machinekit.screwdriving.BlowFeedTool)) {
-        // External tube follows a reserved dress-pack route; this bound includes a complete bend loop and end-to-end travel.
-        var outlet = state.worldConnector("blowMeter",
-          "outlet"),
-          dx = socket.x - outlet.x,
-          dy = socket.y - outlet.y,
-          dz = socket.z - outlet.z;
-        var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * Math.PI * tool.minimumBendRadius > tool.externalTubeLength)
-          return "Blow-feed dress-pack tube length cannot cover the qualified approach and reserved bend";
-      }
-      var label = '${target.label} at $out mm out', found = false;
-      var collision:Null<String> = null;
-      var seeds = [current, cell.readyPose()];
-      for (shoulder in [0.4, 0.8, 1.2]) for (elbow in [0.17, 0.67, 1.17]) seeds.push([
-        0.0,
-        shoulder,
-        elbow,
-        0.0,
-        Math.PI / 2 - shoulder + elbow,
-        0.0
-      ]);
-      for (seed in seeds) if (!found) {
-        // The bit end is flush with the socket floor at pickup. Solve that authored contact accurately
-        // enough that positional IK residual cannot become a spurious CAD intersection volume.
-        var q = machinekit.robot.ToolAxisReach.solveFrame(state,
-          joints,
-          limits,
-          socket,
-          seed,
-          tcpMember,
-          tcpConnector,
-          1e-6);
-        if (q == null) continue;
-        for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
-        // The active screw is staged, not simultaneously seated in its CAD
-        // display pose. Other heads remain a conservative installed-state check.
-        var obstacles = [for (id in fixed) if (id != job.screw && (!target.held || id != target.template)) id];
-        try {
-          parts.checkClear(cell,
-            state,
-            "Screwdriving access",
-            moving,
-            obstacles,
-            (a, b, volume) -> '$label: $a hits $b ($volume mm³)');
-          for (tool in moving) if (tool.startsWith("arm/tool/")) for (arm in moving) if (!arm.startsWith("arm/tool/")) {
-            var a = state.model.kinematics.model.bodyIndex(tool), b = state.model.kinematics.model.bodyIndex(arm);
-            if (allowed.exists('$a:$b')) continue;
-            var volume = parts.volume(cell, state, "Screwdriving access", tool, arm);
-            if (volume > 1e-3) throw '$label: $tool hits $arm ($volume mm³)';
+    for (target in targets) {
+      for (out in distances) {
+        var socket = world(target.member, target.frame), direction = AssemblyFrames.transformVector(socket, 0, 0, 1);
+        socket = AssemblyFrames.translated(socket, -direction.x * out, -direction.y * out, -direction.z * out);
+        state.setJoint(feed, out == 0 ? target.feed : 0);
+        if ((cell.tool is machinekit.screwdriving.BlowFeedTool)) {
+          // External tube follows a reserved dress-pack route; this bound includes a complete bend loop and end-to-end travel.
+          var outlet = state.worldConnector("blowMeter",
+            "outlet"),
+            dx = socket.x - outlet.x,
+            dy = socket.y - outlet.y,
+            dz = socket.z - outlet.z;
+          var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
+          if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * Math.PI * tool.minimumBendRadius > tool.externalTubeLength)
+            return "Blow-feed dress-pack tube length cannot cover the qualified approach and reserved bend";
+        }
+        var label = '${target.label} at $out mm out', found = false;
+        var collision:Null<String> = null;
+        var seeds = [current, cell.readyPose()];
+        for (shoulder in [0.4, 0.8, 1.2]) {
+          for (elbow in [0.17, 0.67, 1.17]) {
+            seeds.push([
+              0.0,
+              shoulder,
+              elbow,
+              0.0,
+              Math.PI / 2 - shoulder + elbow,
+              0.0
+            ]);
           }
-          if (target.held) {
-            var payload = parts.posed(source[0],
-              AssemblyFrames.compose(socket, AssemblyFrames.inverse(screw.driveFrame())));
-            defer payload.close();
-            var box = PosedParts.boxOf(payload);
-            var others = obstacles.concat([for (id in moving)
-              if (bodyGroups[state.model.kinematics.model.bodyIndex(id)] != carrierGroup) id]);
-            for (id in others) if (!target.threaded || id != job.frame) {
-              var obstacle = parts.member(cell, state, "Screwdriving access", id);
-              var volume = PosedParts.commonVolume(payload, box, obstacle, PosedParts.boxOf(obstacle));
-              obstacle.close();
-              if (volume > 1e-3) throw '$label: held ${job.screw} hits $id ($volume mm³)';
-            }
+        }
+        for (seed in seeds) {
+          if (!found) {
+            // The bit end is flush with the socket floor at pickup. Solve that authored contact accurately
+            // enough that positional IK residual cannot become a spurious CAD intersection volume.
+            var q = machinekit.robot.ToolAxisReach.solveFrame(state,
+              joints,
+              limits,
+              socket,
+              seed,
+              tcpMember,
+              tcpConnector,
+              1e-6);
+            if (q == null) continue;
+            for (i in 0...joints.length) state.setJoint(joints[i], q[i]);
+            // The active screw is staged, not simultaneously seated in its CAD
+            // display pose. Other heads remain a conservative installed-state check.
+            var obstacles = [for (id in fixed) if (id != job.screw && (!target.held || id != target.template)) id];
+            try {
+              parts.checkClear(cell,
+                state,
+                "Screwdriving access",
+                moving,
+                obstacles,
+                (a, b, volume) -> '$label: $a hits $b ($volume mm³)');
+              for (tool in moving) {
+                if (tool.startsWith("arm/tool/")) {
+                  for (arm in moving) {
+                    if (!arm.startsWith("arm/tool/")) {
+                      var a = state.model.kinematics.model.bodyIndex(tool),
+                        b = state.model.kinematics.model.bodyIndex(arm);
+                      if (allowed.exists('$a:$b')) continue;
+                      var volume = parts.volume(cell, state, "Screwdriving access", tool, arm);
+                      if (volume > 1e-3) throw '$label: $tool hits $arm ($volume mm³)';
+                    }
+                  }
+                }
+              }
+              if (target.held) {
+                var payload = parts.posed(source[0],
+                  AssemblyFrames.compose(socket, AssemblyFrames.inverse(screw.driveFrame())));
+                defer payload.close();
+                var box = PosedParts.boxOf(payload);
+                var others = obstacles.concat([for (id in moving)
+                  if (bodyGroups[state.model.kinematics.model.bodyIndex(id)] != carrierGroup) id]);
+                for (id in others) {
+                  if (!target.threaded || id != job.frame) {
+                    var obstacle = parts.member(cell, state, "Screwdriving access", id);
+                    var volume = PosedParts.commonVolume(payload, box, obstacle, PosedParts.boxOf(obstacle));
+                    obstacle.close();
+                    if (volume > 1e-3) throw '$label: held ${job.screw} hits $id ($volume mm³)';
+                  }
+                }
+              }
+              current = q;
+              found = true;
+            } catch (error:Exception) if (collision == null) collision = '$error';
           }
-          current = q;
-          found = true;
-        } catch (error:Exception) if (collision == null) collision = '$error';
+        }
+        if (!found) return collision ?? '$label: full socket orientation is unreachable';
       }
-      if (!found) return collision == null ? '$label: full socket orientation is unreachable' : collision;
     }
     return null;
   }

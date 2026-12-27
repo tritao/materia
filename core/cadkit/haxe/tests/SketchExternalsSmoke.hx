@@ -17,10 +17,10 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	model geometry linked into a sketch. A projected edge follows the model when it is
-	resized, its points can be used by the sketch's own geometry and constraints, it survives a save, an undo and a break of its
-	link, and when the model element cannot be found it stays where it was and says so.
-*/
+  model geometry linked into a sketch. A projected edge follows the model when it is
+  resized, its points can be used by the sketch's own geometry and constraints, it survives a save, an undo and a break of its
+  link, and when the model element cannot be found it stays where it was and says so.
+ */
 class SketchExternalsSmoke {
   public static function run():Void {
     projection();
@@ -167,7 +167,7 @@ class SketchExternalsSmoke {
     document.recompute();
     near(document.result().area(), heron(6, 5, 6), "and back again", 1e-6);
     // The dependency is real: the sketch comes after the box.
-    expect(feature.dependencyFeatures().indexOf(setup.box) >= 0, "the sketch depends on the box");
+    expect(feature.dependencyFeatures().contains(setup.box), "the sketch depends on the box");
     document.close();
   }
 
@@ -200,7 +200,7 @@ class SketchExternalsSmoke {
     var solved = solvedOf(feature);
     near(solved.radius("x0"), 3, "the projected circle has the cylinder's radius");
     expect(feature.lastDiagnostic != null && feature.lastDiagnostic.status == "fully-constrained",
-      "and holds still: " + (feature.lastDiagnostic == null ? "" : feature.lastDiagnostic.status));
+      "and holds still: " + (feature.lastDiagnostic?.status ?? ""));
     radius.set(4.5);
     document.recompute();
     near(solvedOf(feature).radius("x0"), 4.5, "it follows a change of radius");
@@ -268,13 +268,21 @@ class SketchExternalsSmoke {
         at++;
       }
       var tStart = ti;
-      for (_ in 0...60) if (!tStart.equals(text.startIndex())) tStart = text.indexBefore(tStart);
+      for (_ in 0...60) {
+        if (!tStart.equals(text.startIndex())) tStart = text.indexBefore(tStart);
+      }
       var tEnd = tStart;
-      for (_ in 0...140) if (!tEnd.equals(text.endIndex())) tEnd = text.indexAfter(tEnd);
+      for (_ in 0...140) {
+        if (!tEnd.equals(text.endIndex())) tEnd = text.indexAfter(tEnd);
+      }
       var sStart = si;
-      for (_ in 0...60) if (!sStart.equals(second.startIndex())) sStart = second.indexBefore(sStart);
+      for (_ in 0...60) {
+        if (!sStart.equals(second.startIndex())) sStart = second.indexBefore(sStart);
+      }
       var sEnd = sStart;
-      for (_ in 0...140) if (!sEnd.equals(second.endIndex())) sEnd = second.indexAfter(sEnd);
+      for (_ in 0...140) {
+        if (!sEnd.equals(second.endIndex())) sEnd = second.indexAfter(sEnd);
+      }
       diff = "; first difference at " + at + ": " + text.slice(tStart, tEnd) + " <> " + second.slice(sStart, sEnd);
     }
     expect(second == text, "saving what was loaded changes nothing" + diff);
@@ -323,7 +331,7 @@ class SketchExternalsSmoke {
     width.set(12);
     document.recompute();
     near(document.result().area(), heron(12, 7, 7), "follows that sketch's dimension", 1e-6);
-    expect(second.dependencyFeatures().indexOf(first) >= 0, "and depends on it");
+    expect(second.dependencyFeatures().contains(first), "and depends on it");
     document.close();
   }
 
@@ -384,7 +392,7 @@ class SketchExternalsSmoke {
     feature.breakExternalLink("x0");
     expect(feature.externals().length == 0, "no external left");
     var kept = [for (constraint in feature.sketch().constraints()) constraint.id];
-    expect(kept.indexOf("x0.a.fixed") >= 0 && kept.indexOf("x0.b.fixed") >= 0 && kept.indexOf("ext.x0.a.fixed") < 0,
+    expect(kept.contains("x0.a.fixed") && kept.contains("x0.b.fixed") && !kept.contains("ext.x0.a.fixed"),
       "its constraints are now visible: " + kept.join(","));
     document.recompute();
     setup.width.set(9);

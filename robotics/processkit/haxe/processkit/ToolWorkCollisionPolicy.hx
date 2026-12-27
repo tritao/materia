@@ -17,12 +17,17 @@ class ToolWorkCollisionPolicy {
     scene.description.setGroupMargins(CollisionMarginClass.Installed, CollisionMarginClass.Installed, sceneMargin);
     scene.description.setGroupMargins(CollisionMarginClass.Tool, CollisionMarginClass.Installed, sceneMargin);
     scene.description.setGroupMargins(CollisionMarginClass.Tool, CollisionMarginClass.Tool, sceneMargin);
-    for (tool in scene.toolObjects()) for (target in work) if (tool != target)
-      scene.pair(scene.description.objects[tool].name,
-      scene.description.objects[target].name,
-      rule,
-      reason,
-      workAirMargin,
-      contactMargin);
+    for (tool in scene.toolObjects()) {
+      for (target in work) {
+        if (tool != target) {
+          scene.pair(scene.description.objects[tool].name,
+            scene.description.objects[target].name,
+            rule,
+            reason,
+            workAirMargin,
+            contactMargin);
+        }
+      }
+    }
   }
 }

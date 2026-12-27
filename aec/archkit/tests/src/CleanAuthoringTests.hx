@@ -81,7 +81,7 @@ function kitResolver(extra:Map<String, String>):ImportResolver {
 
   // Window inherits workshop fitting and installationGap from kit defaults window.
   final southWall = plan.levels[0].walls.find(w -> w.openings.exists(o -> o.id == "w1"));
-  final southWin = southWall == null ? null : southWall.openings.find(o -> o.id == "w1");
+  final southWin = southWall?.openings?.find(o -> o.id == "w1");
   Expect.that(southWin != null && southWin.workshop && southWin.installationGap == 10);
 
   // Editing one room's ceilingHeight writes only to that room and preserves defaults on siblings.

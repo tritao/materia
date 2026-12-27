@@ -14,10 +14,16 @@ class PressCollisionBody {
   final solids:Array<ConvexPrism>;
   public function new(owner:PressCollisionOwner, pieces:ReadonlyArray<ConvexPrism>, error:Float) {
     if (owner == null || pieces == null || !Math.isFinite(error)
-      || error < 0) throw new SheetDiagnosis("press.collision-body",
-      "Collision ownership, pieces and finite nonnegative error are required");
-    for (piece in pieces) if (piece == null) throw new SheetDiagnosis("press.collision-body",
-      "Collision body has a null material piece");
+      || error < 0) {
+      throw new SheetDiagnosis("press.collision-body",
+        "Collision ownership, pieces and finite nonnegative error are required");
+    }
+    for (piece in pieces) {
+      if (piece == null) {
+        throw new SheetDiagnosis("press.collision-body",
+          "Collision body has a null material piece");
+      }
+    }
     this.owner = owner;
     this.error = error;
     solids = pieces.copy();
@@ -39,13 +45,15 @@ class PressCollisionBody {
       Math.NEGATIVE_INFINITY,
       Math.NEGATIVE_INFINITY
     ];
-    for (piece in pieces()) for (point in piece.vertices()) {
-      b[0] = Math.min(b[0], point.x);
-      b[1] = Math.min(b[1], point.y);
-      b[2] = Math.min(b[2], point.z);
-      b[3] = Math.max(b[3], point.x);
-      b[4] = Math.max(b[4], point.y);
-      b[5] = Math.max(b[5], point.z);
+    for (piece in pieces()) {
+      for (point in piece.vertices()) {
+        b[0] = Math.min(b[0], point.x);
+        b[1] = Math.min(b[1], point.y);
+        b[2] = Math.min(b[2], point.z);
+        b[3] = Math.max(b[3], point.x);
+        b[4] = Math.max(b[4], point.y);
+        b[5] = Math.max(b[5], point.z);
+      }
     }
     for (axis in 0...3) {
       b[axis] -= error;
@@ -59,7 +67,9 @@ class PressCollisionBody {
 
   /** A positive gap on any axis between two material bounds certifies clearance. */
   public static function apart(a:Array<Float>, b:Array<Float>):Bool {
-    for (axis in 0...3) if (b[axis] - a[axis + 3] > 0 || a[axis] - b[axis + 3] > 0) return true;
+    for (axis in 0...3) {
+      if (b[axis] - a[axis + 3] > 0 || a[axis] - b[axis + 3] > 0) return true;
+    }
     return false;
   }
 }

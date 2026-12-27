@@ -42,7 +42,7 @@ class RobotInterfaceTests {
 
   static function timesOut(request:RobotInterfaceInput,
       expected:RobotInterfaceAlarm,
-      requestedCoil:RobotInterfaceOutputs->Bool,
+      requestedCoil:(RobotInterfaceOutputs) -> Bool,
       message:String):Void {
     var fsm = new RobotInterface(0.03);
     var output = fsm.update(request, 0.01);

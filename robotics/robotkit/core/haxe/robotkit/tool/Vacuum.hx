@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /** Vacuum pickup controls and observed holding state. */
 interface Vacuum {
   function enable(timestampNs:Int64):Void;

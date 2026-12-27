@@ -89,7 +89,9 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
   public function run(toolpath:Toolpath, seed:Array<Float>):Void {
     if (toolpath == null || toolpath.points.length < 2) throw "Toolpath plan needs at least two points";
     if (toolpath.frameId
-      != motion.compiler.frameId) throw 'Toolpath frame ${toolpath.frameId} does not match ${motion.compiler.frameId}';
+      != motion.compiler.frameId) {
+      throw 'Toolpath frame ${toolpath.frameId} does not match ${motion.compiler.frameId}';
+    }
     if (seed == null || seed.length != manipulator.group.count()) throw "Toolpath plan needs one seed value per joint";
     var previous = seed.copy();
     var previousPose = manipulator.tcpPose(seed);

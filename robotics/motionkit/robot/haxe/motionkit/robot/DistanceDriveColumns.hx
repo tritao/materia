@@ -27,15 +27,21 @@ class DistanceDriveColumns {
 
   public function new(drive:DistanceDrive, start:Array<Float>, projection:Null<CouplingProjection>) {
     if (drive == null || start == null || drive.joint >= start.length
-      || !Math.isFinite(start[drive.joint])) throw "Distance drive needs a joint in the current configuration";
+      || !Math.isFinite(start[drive.joint])) {
+      throw "Distance drive needs a joint in the current configuration";
+    }
     this.drive = drive;
     this.origin = start[drive.joint];
     this.projection = projection;
     affected = [for (_ in start) false];
     affected[drive.joint] = true;
-    if (projection != null) for (follower in projection.followers) {
-      if (follower == drive.joint) throw "A distance drive cannot also be a coupling follower";
-      for (term in projection.termsOf(follower)) if (affected[term.leader]) affected[follower] = true;
+    if (projection != null) {
+      for (follower in projection.followers) {
+        if (follower == drive.joint) throw "A distance drive cannot also be a coupling follower";
+        for (term in projection.termsOf(follower)) {
+          if (affected[term.leader]) affected[follower] = true;
+        }
+      }
     }
   }
 
@@ -59,15 +65,19 @@ class DistanceDriveColumns {
   function write(values:Array<Float>, value:Float, positions:Bool):Void {
     if (values.length != affected.length) throw "Distance drive joint counts do not match";
     values[drive.joint] = value;
-    if (projection != null) projection.complete(values, positions);
-    for (item in values) if (!Math.isFinite(item)) throw "Distance drive produced a non-finite joint value";
+    projection?.complete(values, positions);
+    for (item in values) {
+      if (!Math.isFinite(item)) throw "Distance drive produced a non-finite joint value";
+    }
   }
 
   /** Consumes a caller-owned curve. No proof for its old columns survives, including a failed update. */
   public function applyOwned(curve:JointPathSamples):Void {
     if (curve.jointCount != affected.length
       || curve.start() != 0 || Math.abs(curve.end() - drive.pathLength) > 1e-9 * Math.max(1.0,
-      drive.pathLength)) throw "Distance drive curve must span its complete section";
+      drive.pathLength)) {
+      throw "Distance drive curve must span its complete section";
+    }
     curve.clearanceProof = null;
     for (sample in 0...curve.s.length) {
       var distance = curve.s[sample];

@@ -56,24 +56,27 @@ class DrawingExtrusionProfile implements StructuralProfile {
     return value;
   }
   static function array(raw:Null<JsonValue>):Array<JsonValue> {
-    var items = raw == null ? null : raw.asList();
+    var items = raw?.asList();
     if (items == null) throw "Drawing section requires arrays";
     return items;
   }
   static function validatedSection(raw:JsonValue):DrawingSection {
     if (raw == Null) throw "Missing drawing section";
     var obj = raw.asObject();
-    var id = obj == null ? null : obj.string("section_id");
+    var id = obj?.string("section_id");
     if (id == null || id.byteLength() > 12
-      || machinekit.component.PartNumberLint.problems(id).length != 0)
+      || machinekit.component.PartNumberLint.problems(id).length != 0) {
       throw "Drawing section requires a lint-valid section_id of at most 12 characters";
+    }
     if (obj == null) throw "Missing drawing section";
     var dims = array(obj.field("dimensions_mm"));
     if (dims.length != 2 || number(dims[0]) <= 0 || number(dims[1]) <= 0) throw "Invalid drawing section dimensions";
     var dimensions:Array<Float> = [number(dims[0]), number(dims[1])];
     var rawLoops = array(obj.field("loops")), rawCircles = array(obj.field("circles"));
     if (rawLoops.length == 0
-      || rawLoops.length > 1024 || rawCircles.length > 1024) throw "Invalid drawing section contour count";
+      || rawLoops.length > 1024 || rawCircles.length > 1024) {
+      throw "Invalid drawing section contour count";
+    }
     var loops:Array<Array<Array<Float>>> = [], circles:Array<DrawingSectionCircle> = [];
     var count = 0;
     for (rawLoop in rawLoops) {
@@ -85,7 +88,9 @@ class DrawingExtrusionProfile implements StructuralProfile {
         if (v.length != 3) throw "Drawing vertices require x, y and bulge";
         var x = number(v[0]), y = number(v[1]), bulge = number(v[2]);
         if (Math.abs(x) > dimensions[0] / 2 + 0.02
-          || Math.abs(y) > dimensions[1] / 2 + 0.02) throw "Drawing vertex exceeds section bounds";
+          || Math.abs(y) > dimensions[1] / 2 + 0.02) {
+          throw "Drawing vertex exceeds section bounds";
+        }
         loop.push([x, y, bulge]);
       }
       for (i in 0...loop.length) {
@@ -101,7 +106,9 @@ class DrawingExtrusionProfile implements StructuralProfile {
       if (cx == null || cy == null || cr == null) throw "Invalid drawing section circle";
       var x = number(cx), y = number(cy), radius = number(cr);
       if (radius <= 0 || Math.abs(x) + radius > dimensions[0] / 2 + 0.02
-        || Math.abs(y) + radius > dimensions[1] / 2 + 0.02) throw "Invalid drawing section circle";
+        || Math.abs(y) + radius > dimensions[1] / 2 + 0.02) {
+        throw "Invalid drawing section circle";
+      }
       circles.push({x: x, y: y, radius: radius});
     }
     var areaField = obj.field("area_mm2");
@@ -149,8 +156,10 @@ class DrawingExtrusionProfile implements StructuralProfile {
     var wires:Array<Curve> = [];
     try {
       for (k => vertices in loops) wires.push(loop(vertices, k));
-      for (k => circle in circles) wires.push(Curve.named(Curve.circle(circle.radius,
-        new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
+      for (k => circle in circles) {
+        wires.push(Curve.named(Curve.circle(circle.radius,
+          new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
+      }
       var face = Sketch.face(wires[0], wires.slice(1));
       var part:Part;
       {

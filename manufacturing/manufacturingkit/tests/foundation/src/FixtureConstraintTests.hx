@@ -9,7 +9,7 @@ class FixtureConstraintTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
     check(error.contains(expected), 'Expected "$expected", got "$error"');
@@ -18,7 +18,7 @@ class FixtureConstraintTests {
       ?role:FixtureConstraintRole):FixtureConstraint return {
         id: id,
         sourceId: id + "-source",
-        role: role != null ? role : Location,
+        role: role ?? Location,
         point: {x: x, y: y, z: 0},
         normal: {x: nx, y: ny, z: nz}
       };
@@ -30,8 +30,7 @@ class FixtureConstraintTests {
     contact("pin-y", 0, 0, 0, 1, 0),
     contact("slot-y", 100, 0, 0, 1, 0)
   ];
-  static function analyze(rows:Array<FixtureConstraint>):materia.casting.FixtureConstraints
-    .FixtureConstraintReport return FixtureConstraints.analyze(rows,
+  static function analyze(rows:Array<FixtureConstraint>):FixtureConstraints.FixtureConstraintReport return FixtureConstraints.analyze(rows,
     {x: 0, y: 0, z: 0},
     100,
     1e-9);
@@ -76,8 +75,10 @@ class FixtureConstraintTests {
     check(dependency.constraintIds.join(",") == "pad-a,pad-b,pad-c,pad-d",
       "all and only four coplanar pads participate");
     var expected = [1.0, -1, -1, 1];
-    for (i in 0...expected.length) check(Math.abs(dependency.coefficients[i] - expected[i]) < 1e-12,
-      "reported pad dependency coefficient");
+    for (i in 0...expected.length) {
+      check(Math.abs(dependency.coefficients[i] - expected[i]) < 1e-12,
+        "reported pad dependency coefficient");
+    }
     check(dependency.affectedCoordinates.length == 3 && dependency.affectedCoordinates[0] == Tz
       && dependency.affectedCoordinates[1] == Rx && dependency.affectedCoordinates[2] == Ry,
       "redundant primary support reports its three affected directions");

@@ -9,7 +9,6 @@ import archkit.RoomResize;
 import archkit.WallEdit;
 import bimkit.core.Boundary.Face;
 
-
 /** One displayed measurement. Drawing and picking use the same screen endpoints. */
 class PlanDimension {
   public final base:Plan;
@@ -65,8 +64,10 @@ class PlanDimension {
     return position == null || placement != null ? "" : archkit.OpeningPosition.lockAt(base, target, kind == "end");
 
   public function locked():Bool {
-    if (polygon != null) return kind == "wallAngle" ? base.angleLock(polygon.wall.start.id) != 0
-      : base.lengthLock(polygon.wall.start.id) != 0;
+    if (polygon != null) {
+      return kind == "wallAngle" ? base.angleLock(polygon.wall.start.id) != 0
+        : base.lengthLock(polygon.wall.start.id) != 0;
+    }
     if (kind == "gap") {
       final link = archkit.OpeningAlignment.find(base, target);
       return link != null && archkit.OpeningAlignment.isGap(link, gapDriver);
@@ -98,24 +99,29 @@ class PlanDimension {
     final result:Array<PlanDimension> = [];
     if (!selected.startsWith("hxon:")) return result;
     final scale = frame.view.scale;
-    for (room in frame.level.polygons) for (wall in room.parts) if (!wall.floor && selected == "hxon:" + wall.id) {
-      final angle = new archkit.PolygonAngle(room, wall);
-      if (wall.length() * scale > 125) {
-        final inset = wall.depth * scale / 2 + 16 + Math.abs(wall.uy()) * 32;
-        final p = wall.point(wall.length() / 2, (angle.sweep < 0 ? inset : -inset) / scale);
-        result.push(new PlanDimension(plan, index, null, true, Math.round(wall.length()), "wallLength", wall.id,
-          frame.x(p.x), frame.y(p.y), false, selected, polygon: angle));
+    for (room in frame.level.polygons) {
+      for (wall in room.parts) {
+        if (!wall.floor && selected == "hxon:" + wall.id) {
+          final angle = new archkit.PolygonAngle(room, wall);
+          if (wall.length() * scale > 125) {
+            final inset = wall.depth * scale / 2 + 16 + Math.abs(wall.uy()) * 32;
+            final p = wall.point(wall.length() / 2, (angle.sweep < 0 ? inset : -inset) / scale);
+            result.push(new PlanDimension(plan, index, null, true, Math.round(wall.length()), "wallLength", wall.id,
+              frame.x(p.x), frame.y(p.y), false, selected, polygon: angle));
+          }
+          final radius = Math.min(34.0, angle.reach * scale * 0.32);
+          if (radius >= 15 && radius >= wall.depth * scale * 0.75) {
+            final mid = angle.reference + angle.sweep / 2;
+            final x = frame.x(wall.start.x) + (radius + 24) * Math.cos(mid);
+            final y = frame.y(wall.start.y) - (radius + 24) * Math.sin(mid);
+            if (!result.exists(d -> Math.abs(d.x - x) < (d.labelWidth() + 62) / 2 && Math.abs(d.y - y) < 23)) {
+              result.push(new PlanDimension(plan, index, null, true, angle.shown(), "wallAngle", wall.id, x, y, false,
+                selected, polygon: angle));
+            }
+          }
+          break;
+        }
       }
-      final radius = Math.min(34.0, angle.reach * scale * 0.32);
-      if (radius >= 15 && radius >= wall.depth * scale * 0.75) {
-        final mid = angle.reference + angle.sweep / 2;
-        final x = frame.x(wall.start.x) + (radius + 24) * Math.cos(mid);
-        final y = frame.y(wall.start.y) - (radius + 24) * Math.sin(mid);
-        if (!result.exists(d -> Math.abs(d.x - x) < (d.labelWidth() + 62) / 2 && Math.abs(d.y - y) < 23))
-          result.push(new PlanDimension(plan, index, null, true, angle.shown(), "wallAngle", wall.id, x, y, false,
-            selected, polygon: angle));
-      }
-      break;
     }
     return result;
   }
@@ -135,17 +141,20 @@ class PlanDimension {
       final extent = horizontal ? frame.height : frame.width;
       var margin = Math.max(1, wall.assembly.thickness * scale / 2) + 22;
       // Use the same clearance for painting and picking editable dimensions.
-      if (showTags && wall.openings.length > 0)
+      if (showTags && wall.openings.length > 0) {
         for (tag in archkit.OpeningTag.layout(plan, frame.level, frame.x(0), frame.y(0), scale)) {
           if (tag.leader || !wall.openings.exists(cut -> cut.id == tag.id)) continue;
           final edge = horizontal ? Math.abs(tag.y - y) + tag.height / 2 : Math.abs(tag.x - x) + tag.width / 2;
           margin = Math.max(margin, edge + 15);
         }
+      }
       var positive = cross > extent / 2 ? cross + margin < extent - 10 : cross - margin < 10;
-      for (cut in wall.openings) if (cut.kind == "door" && (item == null || cut.id == id)) {
-        final free = PlanDrawing.symbol(wall, cut, plan).side < 0;
-        if (free ? cross + margin < extent - 10 : cross - margin > 10) positive = free;
-        break;
+      for (cut in wall.openings) {
+        if (cut.kind == "door" && (item == null || cut.id == id)) {
+          final free = PlanDrawing.symbol(wall, cut, plan).side < 0;
+          if (free ? cross + margin < extent - 10 : cross - margin > 10) positive = free;
+          break;
+        }
       }
       function add(at:Int, size:Int, kind:String, target:String, opposite:Bool, ?position:archkit.OpeningPosition,
           driver:String = ""):Void {
@@ -157,7 +166,7 @@ class PlanDimension {
           position, null, driver));
       }
       final cuts = item == null ? wall.openings.copy() : [item];
-      cuts.sort((a, b) -> a.along - b.along);
+      cuts.sort((a, b) -> std.Comparison.compare(a.along, b.along));
       var start = 0;
       for (i in 0...cuts.length) {
         final cut = cuts[i];
@@ -237,8 +246,10 @@ class PlanDimension {
         && (room == null
         || (horizontal ? w.y < room.north() && w.endY() > room.y : w.x < room.east() && w.endX() > room.x)));
       var next:Plan;
-      if (wall != null && (room == null || plan.followsWalls(room.id))) next = try WallEdit.move(plan, wall.id,
-        (at).toInt());
+      if (wall != null && (room == null || plan.followsWalls(room.id))) {
+        next = try WallEdit.move(plan, wall.id,
+          (at).toInt());
+      }
       else {
         final owner = room ?? level.spaces.find(s -> RoomResize.coordinate(s, side) == axis);
         if (owner == null || plan.followsWalls(owner.id)) return Err("Select a wall to resize this extent");
@@ -264,11 +275,15 @@ class PlanDimension {
         if (!next.levels[index].walls.exists(w -> w.id == target && w.length == mm)) return Err("Wall span changed");
         return Ok(next);
       }
-      for (cut in wall.openings) if (cut.id == target) {
-        if (kind == "opening") return finish ? plan.setLength(target, "width", mm)
-          : archkit.Authoring.resizeOpeningStart(plan, cut, length - mm);
-        final offset = cut.along + (kind == "end" ? length - mm : mm - length);
-        return plan.setLength(target, "along", offset);
+      for (cut in wall.openings) {
+        if (cut.id == target) {
+          if (kind == "opening") {
+            return finish ? plan.setLength(target, "width", mm)
+              : archkit.Authoring.resizeOpeningStart(plan, cut, length - mm);
+          }
+          final offset = cut.along + (kind == "end" ? length - mm : mm - length);
+          return plan.setLength(target, "along", offset);
+        }
       }
     }
     return Err("Missing dimension");

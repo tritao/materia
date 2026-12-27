@@ -25,7 +25,7 @@ class ErobActuator extends MachineAssembly {
       ?overrides:ComponentValues, ?range:Float, ?acceleration:Float) {
     super();
     jointId = joint;
-    var values = overrides == null ? new ComponentValues() : overrides.copy();
+    var values = overrides?.copy() ?? new ComponentValues();
     values.setToken("ratio", '$ratio').setToken("encoderBits", '$encoderBits').setBoolean("brake",
       brake);
     housing = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.HOUSING));
@@ -62,6 +62,7 @@ class ErobActuator extends MachineAssembly {
   }
 
   /** The actuator record for this joint at `volts` on the bus. */
-  public function actuator(id:String, volts:Float = D.BUS_VOLTS):materia.assembly.AssemblyDefinition
-    .AssemblyActuator return housing.actuator(id, jointId, volts, 1.0);
+  public function actuator(id:String,
+      volts:Float = D.BUS_VOLTS):materia.assembly.AssemblyDefinition.AssemblyActuator return housing.actuator(id,
+    jointId, volts, 1.0);
 }

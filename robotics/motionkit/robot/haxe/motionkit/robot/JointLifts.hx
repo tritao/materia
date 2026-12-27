@@ -10,7 +10,9 @@ class JointLifts {
   final count:Int;
   public function new(group:KinematicGroup, periodic:Array<Bool>) {
     if (group == null || periodic == null
-      || periodic.length != group.group.count()) throw "Joint lifts require one periodic flag per group joint";
+      || periodic.length != group.group.count()) {
+      throw "Joint lifts require one periodic flag per group joint";
+    }
     count = group.group.count();
     request = new mk_joint_lift_request();
     request.set_struct_size(mk_joint_lift_request.byteSize());

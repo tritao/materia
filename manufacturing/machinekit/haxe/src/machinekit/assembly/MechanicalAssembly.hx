@@ -25,28 +25,32 @@ typedef LevelMember = {
  */
 class MechanicalAssembly {
   /**
-		Grounds each component occurrence that no tree joint carries. A placed member stays where its assembly puts it
-		(the simulation bolts it to the world), so the editor's mates never move it; without the flag the mate solver
-		grounds only the first root and floats every other placed member.
-	*/
+    Grounds each component occurrence that no tree joint carries. A placed member stays where its assembly puts it
+    (the simulation bolts it to the world), so the editor's mates never move it; without the flag the mate solver
+    grounds only the first root and floats every other placed member.
+   */
   public static function groundPlaced(occurrences:Array<AssemblyComponentOccurrence>,
       joints:Array<KinematicJoint>):Void {
-    var carried = new Map<String, Bool>();
-    for (joint in joints) if (joint.role == AssemblyJointRole.Tree) carried.set(joint.child, true);
+    final carried = new Map<String, Bool>();
+    for (joint in joints) {
+      if (joint.role == AssemblyJointRole.Tree) carried.set(joint.child, true);
+    }
     for (i in 0...occurrences.length) {
-      var occurrence = occurrences[i];
-      if (occurrence.assembly == null && !carried.exists(occurrence.id)) occurrences[i] = {
-        id: occurrence.id,
-        definition: occurrence.definition,
-        initialPose: occurrence.initialPose,
-        assembly: occurrence.assembly,
-        grounded: true,
-        includePath: occurrence.includePath,
-        visible: occurrence.visible,
-        groupPath: occurrence.groupPath,
-        selectionKinds: occurrence.selectionKinds,
-        includeFolder: occurrence.includeFolder
-      };
+      final occurrence = occurrences[i];
+      if (occurrence.assembly == null && !carried.exists(occurrence.id)) {
+        occurrences[i] = {
+          id: occurrence.id,
+          definition: occurrence.definition,
+          initialPose: occurrence.initialPose,
+          assembly: occurrence.assembly,
+          grounded: true,
+          includePath: occurrence.includePath,
+          visible: occurrence.visible,
+          groupPath: occurrence.groupPath,
+          selectionKinds: occurrence.selectionKinds,
+          includeFolder: occurrence.includeFolder
+        };
+      }
     }
   }
 
@@ -65,7 +69,7 @@ class MechanicalAssembly {
 
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame):Void {
     requireFreeName(id);
-    var member = {id: id, component: component, pose: pose};
+    final member = {id: id, component: component, pose: pose};
     members.push(member);
     memberById.set(id, member);
     order.push(id);
@@ -86,50 +90,60 @@ class MechanicalAssembly {
   public function member(id:String):Null<LevelMember> return memberById.get(id);
 
   public function replaceMember(id:String, component:MachineComponent):Void {
-    var existing = memberById.get(id);
+    final existing = memberById.get(id);
     if (existing == null) throw 'Cannot replace unknown local member "$id"';
-    var updated:LevelMember = {id: existing.id, component: component, pose: existing.pose};
+    final updated:LevelMember = {id: existing.id, component: component, pose: existing.pose};
     memberById.set(id, updated);
-    for (i in 0...members.length) if (members[i].id == id) {
-      members[i] = updated;
-      return;
+    for (i in 0...members.length) {
+      if (members[i].id == id) {
+        members[i] = updated;
+        return;
+      }
     }
   }
 
   public function subassembly(id:String):Null<MachineSubassembly> return subassemblyById.get(id);
 
   public function requireSubassembly(id:String):MachineSubassembly {
-    var entry = subassemblyById.get(id);
+    final entry = subassemblyById.get(id);
     if (entry == null) throw 'Missing included assembly "$id"';
     return entry;
   }
 
   public function coupling(id:String):Null<AssemblyJointCoupling> {
-    for (entry in couplings) if (entry.id == id) return entry;
+    for (entry in couplings) {
+      if (entry.id == id) return entry;
+    }
     return null;
   }
 
   /** Mate-tree faults: two parents, cycles, and couplings between missing joints. */
   public static function checkStructure(flat:FlatAssembly, result:Diagnostics):Void {
-    var parents:Map<String, String> = [];
-    var joints:Map<String, Bool> = [];
+    final parents:Map<String, String> = [];
+    final joints:Map<String, Bool> = [];
     for (joint in flat.definition.joints) {
       if (joint.role == AssemblyJointRole.Tree) {
-        if (parents.exists(joint.child)) result.error("assembly.multiple-parents",
-          joint.child,
-          'Assembly member "${joint.child}" has two parent joints');
-        else parents.set(joint.child, joint.parent);
+        if (parents.exists(joint.child)) {
+          result.error("assembly.multiple-parents",
+            joint.child,
+            'Assembly member "${joint.child}" has two parent joints');
+        }
+        else {
+          parents.set(joint.child, joint.parent);
+        }
       }
       joints.set(joint.id, true);
     }
-    var cycles:Map<String, Bool> = [];
+    final cycles:Map<String, Bool> = [];
     for (member in flat.members) {
-      var seen:Map<String, Bool> = [];
+      final seen:Map<String, Bool> = [];
       var current = member.id;
       while (parents.exists(current)) {
         if (seen.exists(current)) {
-          if (!cycles.exists(current)) result.error("assembly.mate-cycle",
-            current, 'Assembly mate cycle at "$current"');
+          if (!cycles.exists(current)) {
+            result.error("assembly.mate-cycle",
+              current, 'Assembly mate cycle at "$current"');
+          }
           cycles.set(current, true);
           break;
         }
@@ -138,10 +152,16 @@ class MechanicalAssembly {
       }
     }
     if (flat.definition.couplings
-      != null) for (coupling in flat.definition.couplings) if (!joints.exists(coupling.source)
-      || !joints.exists(coupling.target)) result.error("assembly.missing-coupling-joint",
-      coupling.id,
-      'Assembly coupling "${coupling.id}" refers to a missing joint');
+      != null) {
+      for (coupling in flat.definition.couplings) {
+        if (!joints.exists(coupling.source)
+          || !joints.exists(coupling.target)) {
+          result.error("assembly.missing-coupling-joint",
+            coupling.id,
+            'Assembly coupling "${coupling.id}" refers to a missing joint');
+        }
+      }
+    }
     var cyclic = false;
     for (_ in cycles) cyclic = true;
     if (!cyclic) checkSpinAxes(flat, result);
@@ -154,58 +174,65 @@ class MechanicalAssembly {
     screw, revolute too (a limited arm swing carries a pulley about the arm's pivot, not its own). Worked in that joint's
     child frame from connector frames alone: at zero the child's connector meets the parent's, so the joint's axis and
     origin are the child connector's.
-  **/
+   **/
   static function checkSpinAxes(flat:FlatAssembly, result:Diagnostics):Void {
-    var byChild:Map<String, KinematicJoint> = [];
-    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree) byChild.set(joint.child, joint);
+    final byChild:Map<String, KinematicJoint> = [];
+    for (joint in flat.definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree) byChild.set(joint.child, joint);
+    }
     function connector(member:String, name:String):Null<AssemblyFrame> {
-      for (c in flat.requireDefinition(member).connectors) if (c.name == name) return c.frame;
+      for (c in flat.requireDefinition(member).connectors) {
+        if (c.name == name) return c.frame;
+      }
       return null;
     }
     for (member in flat.members) {
-      var spin = member.component.spinAxis();
+      final spin = member.component.spinAxis();
       if (spin == null) continue;
-      var screw = (member.component is machinekit.motion.LeadScrew);
+      final screw = (member.component is machinekit.motion.LeadScrew);
       // The spin axis's frame in the frame of each member above it, up to the joint that moves it.
       var spinIn:AssemblyFrame = spin, current = member.id, spinning:Null<KinematicJoint> = null;
       for (_ in 0...flat.definition.joints.length) {
-        var joint = byChild.get(current);
+        final joint = byChild.get(current);
         if (joint == null) break;
         if (joint.type != AssemblyJointType.Fixed) {
           spinning = joint;
           break;
         }
-        var up = connector(joint.parent, joint.parentConnector), down = connector(current, joint.childConnector);
+        final up = connector(joint.parent, joint.parentConnector), down = connector(current, joint.childConnector);
         if (up == null || down == null) break;
         spinIn = AssemblyFrames.compose(AssemblyFrames.compose(up, AssemblyFrames.inverse(down)), spinIn);
         current = joint.parent;
       }
-      var joint = spinning;
+      final joint = spinning;
       if (joint == null || !(joint.type == AssemblyJointType.Continuous || (screw
-        && joint.type == AssemblyJointType.Revolute))) continue;
-      var seat = connector(joint.child, joint.childConnector);
+        && joint.type == AssemblyJointType.Revolute))) {
+        continue;
+      }
+      final seat = connector(joint.child, joint.childConnector);
       if (seat == null) continue;
       // Joint axis and origin, and the part's spin axis and origin, all in the joint child's frame.
-      var axis = AssemblyFrames.transformVector(seat, joint.axis.x, joint.axis.y, joint.axis.z);
-      var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+      final axis = AssemblyFrames.transformVector(seat, joint.axis.x, joint.axis.y, joint.axis.z);
+      final length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
       if (!(length > 0)) continue;
-      var ax = axis.x / length, ay = axis.y / length, az = axis.z / length;
-      var along = AssemblyFrames.transformVector(spinIn, 0, 0, 1),
+      final ax = axis.x / length, ay = axis.y / length, az = axis.z / length;
+      final along = AssemblyFrames.transformVector(spinIn, 0, 0, 1),
         origin = AssemblyFrames.transformPoint(spinIn, 0, 0,
           0);
-      var cx = ay * along.z - az * along.y, cy = az * along.x - ax * along.z, cz = ax * along.y - ay * along.x;
-      var tilt = Math.asin(Math.min(1, Math.sqrt(cx * cx + cy * cy + cz * cz))) * 180 / Math.PI;
-      var dx = origin.x - seat.x, dy = origin.y - seat.y, dz = origin.z - seat.z, t = dx * ax + dy * ay + dz * az;
-      var off = Math.sqrt(Math.pow(dx - t * ax, 2) + Math.pow(dy - t * ay, 2) + Math.pow(dz - t * az, 2));
-      if (tilt > 1e-4 || off > 1e-3)
+      final cx = ay * along.z - az * along.y, cy = az * along.x - ax * along.z, cz = ax * along.y - ay * along.x;
+      final tilt = Math.asin(Math.min(1, Math.sqrt(cx * cx + cy * cy + cz * cz))) * 180 / Math.PI;
+      final dx = origin.x - seat.x, dy = origin.y - seat.y, dz = origin.z - seat.z, t = dx * ax + dy * ay + dz * az;
+      final off = Math.sqrt(Math.pow(dx - t * ax, 2) + Math.pow(dy - t * ay, 2) + Math.pow(dz - t * az, 2));
+      if (tilt > 1e-4 || off > 1e-3) {
         result.error("assembly.spin-axis", member.id, '"${member.id}" turns on joint "${joint.id}" about a line '
           + '${tilt.roundTo(3)}° off its own axis and ${off.roundTo(3)} mm from it');
+      }
     }
   }
 
-  public static function copyJoint(joint:KinematicJoint, map:String->String):KinematicJoint {
-    var jerk = joint.limits.jerk;
-    var limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
+  public static function copyJoint(joint:KinematicJoint, map:(String) -> String):KinematicJoint {
+    final jerk = joint.limits.jerk;
+    final limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
       lower: joint.limits.lower,
       upper: joint.limits.upper,
       velocity: joint.limits.velocity,
@@ -242,7 +269,7 @@ class MechanicalAssembly {
     };
   }
 
-  public static function copyCoupling(coupling:AssemblyJointCoupling, map:String->String):AssemblyJointCoupling {
+  public static function copyCoupling(coupling:AssemblyJointCoupling, map:(String) -> String):AssemblyJointCoupling {
     return {
       id: map(coupling.id),
       source: map(coupling.source),

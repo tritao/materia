@@ -153,7 +153,9 @@ class BendFollowRuntimeChecks {
       PressBrakeChannels.FINGER_LEFT,
       PressBrakeChannels.FINGER_RIGHT,
       PressBrakeChannels.ALARM
-    ]) input.set(id, Digital(false));
+    ]) {
+      input.set(id, Digital(false));
+    }
     for (bit in PressBrakeChannels.alarmCodeBits()) input.set(bit, Digital(false));
     input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
     input.set(PressBrakeChannels.CONFIGURED_STEP, Analog(1));
@@ -188,7 +190,9 @@ class BendFollowRuntimeChecks {
       PressBrakeChannels.AT_TOP,
       PressBrakeChannels.DECOMPRESSED,
       PressBrakeChannels.FINGER_LEFT
-    ]) input.set(id, Digital(true));
+    ]) {
+      input.set(id, Digital(true));
+    }
     input.set(PressBrakeChannels.FINGER_RIGHT, Digital(true));
     step();
     step();
@@ -223,8 +227,10 @@ class BendFollowRuntimeChecks {
       if (digital(PressBrakeChannels.REQUEST_STROKE)) {
         if (current.trajectoryActive || current.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE)
           throw "A press stroke must wait for the queued creep to be discarded";
-        for (index in arm.jointIndices()) if (Math.abs(current.velocities.get(index)) > 0.0001)
-          throw "A press stroke must wait for measured robot rest";
+        for (index in arm.jointIndices()) {
+          if (Math.abs(current.velocities.get(index)) > 0.0001)
+            throw "A press stroke must wait for measured robot rest";
+        }
         stopped = true;
         break;
       }
@@ -278,14 +284,17 @@ class BendFollowRuntimeChecks {
     if (withdrawn.translation().sub(withdrawalStart.translation().add(new Vec3(0, 0, 0.001))).norm() > 0.0001)
       throw "Bend runner finished before the measured stock withdrawal reached its target";
     if (digital(PressBrakeChannels.REQUEST_OPEN) || !digital(PressBrakeChannels.HOLDING)
-      || !digital(PressBrakeChannels.SAFETY_READY) || runner.maximumDeviationMetres >= 0.001)
+      || !digital(PressBrakeChannels.SAFETY_READY) || runner.maximumDeviationMetres >= 0.001) {
       throw "Bend runner lost its held stock, safe image or submillimetre follow at completion";
+    }
     for (id in [
       PressBrakeChannels.READY,
       PressBrakeChannels.BACKGAUGE_IN_POSITION,
       PressBrakeChannels.AT_TOP,
       PressBrakeChannels.DECOMPRESSED
-    ]) input.set(id, Digital(true));
+    ]) {
+      input.set(id, Digital(true));
+    }
     input.set(PressBrakeChannels.FINGER_LEFT, Digital(false));
     input.set(PressBrakeChannels.FINGER_RIGHT, Digital(false));
     var missingContact = new BendRunner(robot, arm, device, 2, new ReachableFollowTarget(arm, q),
@@ -299,13 +308,14 @@ class BendFollowRuntimeChecks {
       harness.step(Int64.ofInt(++clock[0]));
     }
     switch missingContact.status() {
-      case Failed(reason): if (reason.indexOf("creep bound") < 0)
+      case Failed(reason): if (!reason.contains("creep bound"))
         throw 'Missing contact failed for the wrong reason: $reason';
       case _: throw "Missing finger contacts must fail at the explicit creep bound";
     }
     if (digital(PressBrakeChannels.REQUEST_STROKE) || digital(PressBrakeChannels.SAFETY_READY)
-      || !digital(PressBrakeChannels.HOLDING))
+      || !digital(PressBrakeChannels.HOLDING)) {
       throw "Registration failure must request a press hold while retaining the tool hold";
+    }
     println("Bend runner wire fixture and native streamed follow passed");
   }
 }

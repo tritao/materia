@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-
 import MotionKitNative;
 import TrajectoryCore;
 import motionkit.path.OrientationPolicy;
@@ -46,15 +45,19 @@ class SerialCandidateSampler {
     var planningSeed = ExternalAxisGrid.normalizeSeed(group, seed);
     var liftLimits = limits;
     if (maxJump != null || jointBounds != null) {
-      if (maxJump != null && maxJump.length != planningSeed.length || jointBounds != null
+      if ((maxJump != null && maxJump.length != planningSeed.length) || (jointBounds != null
         && (jointBounds.lower == null || jointBounds.upper == null || jointBounds.lower.length != planningSeed.length
-        || jointBounds.upper.length != planningSeed.length)) throw "Serial jump bounds must match complete joints";
+        || jointBounds.upper.length != planningSeed.length))) {
+        throw "Serial jump bounds must match complete joints";
+      }
       liftLimits = new mk_joint_lift_request();
       liftLimits.set_struct_size(mk_joint_lift_request.byteSize());
       liftLimits.set_joint_count(planningSeed.length);
       for (j in 0...planningSeed.length) {
         if (maxJump != null
-          && (!Math.isFinite(maxJump[j]) || maxJump[j] <= 0)) throw "Serial jump bounds must be finite and positive";
+          && (!Math.isFinite(maxJump[j]) || maxJump[j] <= 0)) {
+          throw "Serial jump bounds must be finite and positive";
+        }
         var bound = group.group.limitsOf(j);
         var lower = bound.lower, upper = bound.upper;
         if (maxJump != null) {
@@ -63,7 +66,9 @@ class SerialCandidateSampler {
         }
         if (jointBounds != null) {
           if (!Math.isFinite(jointBounds.lower[j]) || !Math.isFinite(jointBounds.upper[j]) || jointBounds.lower[j]
-            > jointBounds.upper[j]) throw "Serial joint bounds must be finite ordered intervals";
+            > jointBounds.upper[j]) {
+            throw "Serial joint bounds must be finite ordered intervals";
+          }
           lower = Math.max(lower, jointBounds.lower[j]);
           upper = Math.min(upper, jointBounds.upper[j]);
         }
@@ -97,7 +102,9 @@ class SerialCandidateSampler {
       pose,
       planningSeed);
     if (result.status
-      != TrajectoryCoreConstants.MK_OK) throw 'Native EAIK candidate generation failed: ${result.status}';
+      != TrajectoryCoreConstants.MK_OK) {
+      throw 'Native EAIK candidate generation failed: ${result.status}';
+    }
     return labelled(NativeCandidateBatch.decode(result.out_batch,
       result.out_count,
       planningSeed.length,

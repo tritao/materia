@@ -57,10 +57,12 @@ class HzMotionAxis extends MachineAssembly {
       {lower: 0, upper: 200, velocity: null, effort: null});
     addCoupling("screw-lead", "travel", "screw-turn", 2 * Math.PI / screw.thread.signedLead());
     var i = 0;
-    for (p in motor.boltPattern()) attach('motorBolt${++i}',
-      SocketHeadCapScrew.metric("M5", 12),
-      F.fromRotationMatrix(p.x, 25 + p.y, -motor.spec.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      "mount");
+    for (p in motor.boltPattern()) {
+      attach('motorBolt${++i}',
+        SocketHeadCapScrew.metric("M5", 12),
+        F.fromRotationMatrix(p.x, 25 + p.y, -motor.spec.flangeThickness, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        "mount");
+    }
   }
   function attach(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     var parentPose = solvedPoses().get(parent);

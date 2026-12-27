@@ -36,10 +36,14 @@ class TendingElectricCollisionAudit {
     for (i in 0...t.vertexCount * 3) vertices.push(t.vertices.getDouble(i * 8));
     for (i in 0...t.indexCount) indices.push(t.indices.getInt32(i * 4));
     var points:Array<Float> = [];
-    for (x in [-5.0, 5.0]) for (y in [-5.0, 5.0]) for (z in [0.0, 10.0]) {
-      points.push(x);
-      points.push(y);
-      points.push(z);
+    for (x in [-5.0, 5.0]) {
+      for (y in [-5.0, 5.0]) {
+        for (z in [0.0, 10.0]) {
+          points.push(x);
+          points.push(y);
+          points.push(z);
+        }
+      }
     }
     var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
     var ao = world.add(a, Transform3.identity(), Mesh(vertices, indices)),
@@ -61,7 +65,9 @@ class TendingElectricCollisionAudit {
       other.close();
       var expected = Math.max(0, dx - 10), expectedVolume = Math.max(0, 10 - dx) * 100;
       if (Math.abs(cad - expected) > 0.001
-        || Math.abs(volume - expectedVolume) > 0.001) throw "CAD calibration disagrees with analytic boxes";
+        || Math.abs(volume - expectedVolume) > 0.001) {
+        throw "CAD calibration disagrees with analytic boxes";
+      }
       if (dx >= 10 && Math.abs(distance - expected) > 0.002) throw "Mesh/convex distance calibration failed";
       if (dx < 10 && distance > 0.002) throw "Mesh/convex query missed intersecting surfaces";
       if (Math.abs(solidDistance - (dx - 10)) > 0.002) throw "Solid convex signed-distance calibration failed";
@@ -93,7 +99,7 @@ class TendingElectricCollisionAudit {
       for (hit in row.hits) {
         var tool = hit.first.startsWith("tool/") ? hit.first : hit.second;
         var arm = hit.first.startsWith("arm/") ? hit.first : hit.second;
-        if (tool.indexOf("electrical-cable") < 0 || !arm.startsWith("arm/link")) continue;
+        if (!tool.contains("electrical-cable") || !arm.startsWith("arm/link")) continue;
         solved = row;
         toolName = tool;
         armName = arm;
@@ -173,7 +179,9 @@ class TendingElectricCollisionAudit {
     var cable = place(cableLocal, AssemblyFrames.compose(wrist, ts.worldPose(toolName.substr(5))));
     cableLocal.close();
     var linkPart:Null<Part> = null;
-    for (entry in source.components()) if (entry.id == armName.substr(4)) linkPart = entry.component.geometry();
+    for (entry in source.components()) {
+      if (entry.id == armName.substr(4)) linkPart = entry.component.geometry();
+    }
     if (linkPart == null) throw "Reported arm part has no CAD geometry";
     var part:Part = linkPart;
     if (!part.valid() || part.solidCount() != 1) throw "Arm CAD audit needs one valid solid";

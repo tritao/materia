@@ -37,15 +37,23 @@ class RoomResize {
     return PlanTransaction.move(plan, RoomEdge(id, face, target, true));
 
   public static function shared(level:Storey, id:String, face:Face):Bool {
-    for (edge in level.boundaries) if (edge.neighbor != null
-      && ((edge.owner == id && edge.face == face) || (edge.neighbor == id && opposite(edge.face) == face))) return true;
+    for (edge in level.boundaries) {
+      if (edge.neighbor != null
+        && ((edge.owner == id && edge.face == face) || (edge.neighbor == id && opposite(edge.face) == face))) {
+        return true;
+      }
+    }
     return false;
   }
 
   internal static function edit(plan:Plan, id:String, face:Face, target:Int, preserve:Bool,
       localOnly:Bool = false):Result<Plan, String> {
-    for (level in plan.levels) for (room in level.spaces) if (room.id == id)
-      return resize(plan, level, room, face, target, preserve, localOnly);
+    for (level in plan.levels) {
+      for (room in level.spaces) {
+        if (room.id == id)
+          return resize(plan, level, room, face, target, preserve, localOnly);
+      }
+    }
     return Err('Unknown space #$id');
   }
 
@@ -107,7 +115,7 @@ class RoomResize {
       }
     }
     if (offsets.length == 0) return Ok(plan);
-    offsets.sort((a, b) -> a - b);
+    offsets.sort((a, b) -> std.Comparison.compare(a, b));
     final bytes = Bytes.ofString(plan.binding.document.source);
     final out = new StringBuilder();
     var start = 0;
@@ -126,11 +134,16 @@ class RoomResize {
     if (preserve && !shared(level, room.id, face)) return Err("Select a shared boundary");
     if (target == coordinate(room, face)) return Ok(plan);
     final faces = connected(level, room, face);
-    for (s in level.spaces) if (faces.exists(s.id) && s.parts.length > 1)
-      return Err("Edit the footprint parts in the inspector");
-    if (preserve) for (edge in level.boundaries)
-      if (edge.neighbor == null && faces.get(edge.owner) == edge.face)
-      return Err('Moving #${edge.owner} would shift an exposed wall');
+    for (s in level.spaces) {
+      if (faces.exists(s.id) && s.parts.length > 1)
+        return Err("Edit the footprint parts in the inspector");
+    }
+    if (preserve) {
+      for (edge in level.boundaries) {
+        if (edge.neighbor == null && faces.get(edge.owner) == edge.face)
+          return Err('Moving #${edge.owner} would shift an exposed wall');
+      }
+    }
     final horizontal = face == West || face == East;
     final origin = horizontal ? "x" : "y";
     final size = horizontal ? "width" : "depth";
@@ -170,28 +183,33 @@ class RoomResize {
       if (field != null) _ = try set(field, span);
     }
     final candidate = try base.editSpaces(changes);
-    for (storey in candidate.levels) if (storey.id == level.id) {
-      for (s in storey.spaces) {
-        final side = faces.get(s.id);
-        if (side == null) continue;
-        if (coordinate(s, side) != target) return Err('Formula constrains #${s.id} $side');
-        final original = level.spaces.find(item -> item.id == s.id);
-        if ((preserve || s.id == room.id) && original != null
-          && coordinate(s, opposite(side)) != coordinate(original, opposite(side)))
-          return Err('Formula moves the opposite edge of #${s.id}');
-      }
-      // A cross-axis expression can separate two rooms even when their edge coordinates agree.
-      for (edge in level.boundaries) {
-        if (edge.neighbor == null || faces.get(edge.owner) != edge.face) continue;
-        final contact = storey.boundaries.find(b -> b.owner == edge.owner && b.neighbor == edge.neighbor
-          && b.face == edge.face);
-        if (contact == null) return Err('Lost contact between #${edge.owner} and #${edge.neighbor}');
+    for (storey in candidate.levels) {
+      if (storey.id == level.id) {
+        for (s in storey.spaces) {
+          final side = faces.get(s.id);
+          if (side == null) continue;
+          if (coordinate(s, side) != target) return Err('Formula constrains #${s.id} $side');
+          final original = level.spaces.find(item -> item.id == s.id);
+          if ((preserve || s.id == room.id) && original != null
+            && coordinate(s, opposite(side)) != coordinate(original, opposite(side))) {
+            return Err('Formula moves the opposite edge of #${s.id}');
+          }
+        }
+        // A cross-axis expression can separate two rooms even when their edge coordinates agree.
+        for (edge in level.boundaries) {
+          if (edge.neighbor == null || faces.get(edge.owner) != edge.face) continue;
+          final contact = storey.boundaries.find(b -> b.owner == edge.owner && b.neighbor == edge.neighbor
+            && b.face == edge.face);
+          if (contact == null) return Err('Lost contact between #${edge.owner} and #${edge.neighbor}');
+        }
       }
     }
-    if (preserve) for (before in plan.levels) {
-      final after = candidate.levels.find(l -> l.id == before.id);
-      if (after == null || !Topology.sameFootprint(before.boundaries, after.boundaries))
-        return Err('Move changes the footprint of ${before.label}');
+    if (preserve) {
+      for (before in plan.levels) {
+        final after = candidate.levels.find(l -> l.id == before.id);
+        if (after == null || !Topology.sameFootprint(before.boundaries, after.boundaries))
+          return Err('Move changes the footprint of ${before.label}');
+      }
     }
     return Ok(candidate);
   }

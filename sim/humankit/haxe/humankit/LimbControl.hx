@@ -39,7 +39,7 @@ class LimbControl {
     this.space = space;
     this.target = target.copy();
     this.weight = Math.max(0.0, Math.min(1.0, weight));
-    this.pole = pole == null ? null : pole.copy();
+    this.pole = pole?.copy();
   }
 
   /** Takes up the carry pose, easing in from `from`, the wrist's position now, when there is one. */
@@ -48,7 +48,7 @@ class LimbControl {
     mode = Carry;
     weight = 0.0;
     pole = null;
-    carryFrom = from == null ? null : from.copy();
+    carryFrom = from?.copy();
     carrySettled = from == null ? 1.0 : 0.0;
   }
 
@@ -75,9 +75,9 @@ class LimbControl {
   }
 
   /**
-	 * Brings the character's IK for this limb in line with what it is asked to do; returns whether the
-	 * pose changed.
-	 */
+   * Brings the character's IK for this limb in line with what it is asked to do; returns whether the
+   * pose changed.
+   */
   public function apply(body:HumanBody):Bool {
     var character = body.character;
     var wanted = mode == Free && isArm() && hang > 0.0 ? LimbMode.Hang : mode;

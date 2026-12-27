@@ -23,15 +23,21 @@ class HttpRequest {
   /** Header names are case-insensitive: `header("content-type")`. */
   public function header(name:String):Null<String> {
     var wanted = name.toLowerCase();
-    for (key in headers.keys()) if (key.toLowerCase() == wanted) return headers.get(key);
+    for (key => value in headers) {
+      if (key.toLowerCase() == wanted) return value;
+    }
     return null;
   }
 
   public function encode(host:String):Bytes {
     var out = new BytesBuffer();
     out.addString('$method $target HTTP/1.1\r\nHost: $host\r\n');
-    for (key in headers.keys()) if (key.toLowerCase() != "content-length"
-      && key.toLowerCase() != "host") out.addString('$key: ${headers.get(key)}\r\n');
+    for (key => value in headers) {
+      if (key.toLowerCase() != "content-length"
+        && key.toLowerCase() != "host") {
+        out.addString('$key: ${value}\r\n');
+      }
+    }
     if (body.length > 0 || method == "POST" || method == "PUT") out.addString('Content-Length: ${body.length}\r\n');
     out.addString("\r\n");
     out.add(body);
@@ -55,7 +61,9 @@ class FakeHttpResponse {
 
   public function header(name:String):Null<String> {
     var wanted = name.toLowerCase();
-    for (key in headers.keys()) if (key.toLowerCase() == wanted) return headers.get(key);
+    for (key => value in headers) {
+      if (key.toLowerCase() == wanted) return value;
+    }
     return null;
   }
 
@@ -75,8 +83,8 @@ class FakeHttpResponse {
  */
 class HttpFrameStream {
   /** Largest header block and body accepted, in bytes. */
-  public static inline var MAX_HEADERS:Int = 16384;
-  public static inline var MAX_BODY:Int = 64 * 1024 * 1024;
+  public static inline final MAX_HEADERS:Int = 16384;
+  public static inline final MAX_BODY:Int = 64 * 1024 * 1024;
 
   var buffer:Bytes = Bytes.alloc(0);
 
@@ -103,8 +111,12 @@ class HttpFrameStream {
   /** The header block's end (the index after the blank line), or -1 while it is incomplete. */
   function headerEnd():Int {
     var limit = Math.min(buffer.length, MAX_HEADERS + 4).toInt();
-    for (i in 3...limit) if (buffer.get(i - 3) == 13
-      && buffer.get(i - 2) == 10 && buffer.get(i - 1) == 13 && buffer.get(i) == 10) return i + 1;
+    for (i in 3...limit) {
+      if (buffer.get(i - 3) == 13
+        && buffer.get(i - 2) == 10 && buffer.get(i - 1) == 13 && buffer.get(i) == 10) {
+        return i + 1;
+      }
+    }
     if (buffer.length > MAX_HEADERS) throw "HTTP header block is too large";
     return -1;
   }
@@ -124,19 +136,23 @@ class HttpFrameStream {
   /** The body's length: Content-Length, or none. */
   function bodyLength(headers:Map<String, String>):Int {
     var length = 0;
-    for (key in headers.keys()) {
+    for (key => entry in headers) {
       var name = key.toLowerCase();
-      var value = headers.get(key);
+      var value = entry;
       if (value == null) continue;
       if (name == "transfer-encoding"
-        && value.toLowerCase().contains("chunked")) throw "HTTP chunked transfer coding is not supported";
+        && value.toLowerCase().contains("chunked")) {
+        throw "HTTP chunked transfer coding is not supported";
+      }
       if (name == "content-length") {
         var parsed = (switch Int.parse(value.trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
         if (parsed == null
-          || parsed < 0 || parsed > MAX_BODY) throw 'HTTP Content-Length "$value" is invalid';
+          || parsed < 0 || parsed > MAX_BODY) {
+          throw 'HTTP Content-Length "$value" is invalid';
+        }
         length = parsed;
       }
     }

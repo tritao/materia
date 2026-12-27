@@ -32,12 +32,12 @@ import robotkit.core.RobotStatus;
 
 /** The editor's bars: file, mode and transport controls above the workspace, and the status bar below it. */
 class EditorChrome {
-  public static inline var FILE_BAR_HEIGHT:Float = 38.0;
-  static inline var CONTEXT_BAR_HEIGHT:Float = 40.0;
+  public static inline final FILE_BAR_HEIGHT:Float = 38.0;
+  static inline final CONTEXT_BAR_HEIGHT:Float = 40.0;
   /** File tier, one-pixel divider, and mode/transport tier. */
-  public static inline var TOOLBAR_HEIGHT:Float = 75.0;
-  public static inline var STATUS_HEIGHT:Float = 28.0;
-  static inline var STATUS_COPIED_SECONDS:Float = 1.5;
+  public static inline final TOOLBAR_HEIGHT:Float = 75.0;
+  public static inline final STATUS_HEIGHT:Float = 28.0;
+  static inline final STATUS_COPIED_SECONDS:Float = 1.5;
 
   /** Two tiers: file and document actions above, mode and simulation controls below. */
   public static function topBar(app:ReferenceEditorApp, context:BuildContext):View {
@@ -71,7 +71,7 @@ class EditorChrome {
     return style;
   }
 
-  public static function fileBar(app:ReferenceEditorApp, context:BuildContext, compact:Bool):View {
+  public static function fileBar(app:ReferenceEditorApp, _context:BuildContext, compact:Bool):View {
     var minimal = app.toolbarDensity == Minimal;
     var titleStyle = new LayoutStyle();
     titleStyle.width = LayoutAxis.fixed(compact ? 72.0 : 84.0);
@@ -113,9 +113,13 @@ class EditorChrome {
         text = (app.viewportWidth >= 700 ? shortenLabel(loading.title,
           app.viewportWidth >= 1000 ? 30 : 20) + " · " : "") + shortenLabel(loading.phase,
           app.viewportWidth >= 1000 ? 40 : app.viewportWidth >= 700 ? 24 : 20) + " · " + loading.elapsedSeconds + " s";
-      } else if (failure != null) text = shortenLabel(failure,
-        Math.max(16, Math.min(100, (app.viewportWidth - 250) / 7)).toInt());
-      else text = "";
+      } else if (failure != null) {
+        text = shortenLabel(failure,
+          Math.max(16, Math.min(100, (app.viewportWidth - 250) / 7)).toInt());
+      }
+      else {
+        text = "";
+      }
       items.push(new Keyed("status",
         new Text(text,
         null,
@@ -170,12 +174,15 @@ class EditorChrome {
     };
     var buttons:Array<Keyed> = [];
     final building = app.session.architecture != null;
-    for (candidate in EditorMode.all()) if (!building || candidate == EditorMode.Design)
-      buttons.push(new Keyed(candidate.id,
-      toolbarTool(app, "editor.mode." + candidate.id,
-      candidate.label,
-      candidate.icon,
-      compact)));
+    for (candidate in EditorMode.all()) {
+      if (!building || candidate == EditorMode.Design) {
+        buttons.push(new Keyed(candidate.id,
+          toolbarTool(app, "editor.mode." + candidate.id,
+          candidate.label,
+          candidate.icon,
+          compact)));
+      }
+    }
     return new Row(buttons, style);
   }
 
@@ -311,7 +318,7 @@ class EditorChrome {
   }
 
   /** Current simulation state as a chip that cannot be mistaken for a button label. */
-  static function simulationStateChip(app:ReferenceEditorApp, context:BuildContext):View {
+  static function simulationStateChip(app:ReferenceEditorApp, _context:BuildContext):View {
     var tokens = app.appearance.theme.tokens;
     var active = app.simulation.isActive();
     var mission = app.missionController.status();
@@ -343,11 +350,11 @@ class EditorChrome {
       ? mission.label : app.simulation.isRunning() ? "Running" : app.simulation.isActive()
       ? "Paused" : "Design";
     if (app.simulation.isActive()) text += " · " + app.simulation.fidelityLabel();
-    return app.simulation.isActive()
-      && app.simulation.pending(app.sensors, app.scene) ? text + " · rebuild pending" : text;
+    return (app.simulation.isActive()
+      && app.simulation.pending(app.sensors, app.scene)) ? text + " · rebuild pending" : text;
   }
 
-  public static function statusBar(app:ReferenceEditorApp, context:BuildContext):View {
+  public static function statusBar(app:ReferenceEditorApp, _context:BuildContext):View {
     var style = new LayoutStyle {
       width = LayoutAxis.grow(),
       height = LayoutAxis.fixed(STATUS_HEIGHT),
@@ -406,11 +413,13 @@ class EditorChrome {
         trouble ? app.appearance.theme.tokens.danger : app.appearance.theme.tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))));
     }
-    if (wide) items.push(new Keyed("grid",
-      new Text(statusGridLabel(app),
-      null,
-      app.appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
+    if (wide) {
+      items.push(new Keyed("grid",
+        new Text(statusGridLabel(app),
+        null,
+        app.appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))));
+    }
     items.push(new Keyed("runtime",
       new Text(right, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
     return new Row(items, style);
@@ -419,7 +428,9 @@ class EditorChrome {
   /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */
   static function statusSelectionCopyText(app:ReferenceEditorApp):Null<String> {
     if (app.projectLoadingStatus() != null || app.projectLoadingFailure() != null || app.lastFailure != null
-      || app.simulation.error != null) return null;
+      || app.simulation.error != null) {
+      return null;
+    }
     if (app.scene.object(app.scene.selectedId) == null) return null;
     var key = app.treeModel.selectionKey();
     if (key == null) return null;
@@ -441,7 +452,9 @@ class EditorChrome {
     var mission = app.missionController.status();
     if (mission != null
       && app.simulation.isActive()
-      && (app.simulation.isRunning() || mission.progress.failure != null)) left = mission.detail;
+      && (app.simulation.isRunning() || mission.progress.failure != null)) {
+      left = mission.detail;
+    }
     var staleCount = app.session.staleEdits().length;
     if (staleCount > 0) left = staleCount + " stale project edit" + (staleCount == 1 ? "" : "s");
     return left;
@@ -450,8 +463,10 @@ class EditorChrome {
   /** The grid and snapping that drawing uses: the 2D plan's for a building, otherwise the 3D view's. */
   static function statusGridLabel(app:ReferenceEditorApp):String {
     final building = app.session.architecture;
-    if (building != null) return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
-      + (building.camera.snap ? "On" : "Off");
+    if (building != null) {
+      return "Plan grid " + (building.camera.grid ? "On" : "Off") + " · Snap "
+        + (building.camera.snap ? "On" : "Off");
+    }
     return "Grid " + app.gridSpacingLabel() + " m · Snap " + (app.gridSnapEnabled ? "On" : "Off");
   }
 

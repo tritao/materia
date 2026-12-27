@@ -34,7 +34,9 @@ class SelectionModel implements Observable {
     if (id != "scene" && scene.object(id) == null) return false;
     if (id == selectedId && selectedFeatureKey == null) return false;
     if (scene.activeSketchEdit != null
-      && (id != scene.activeSketchObjectId || selectedFeatureKey != null)) scene.cancelSelectedSketchEdit();
+      && (id != scene.activeSketchObjectId || selectedFeatureKey != null)) {
+      scene.cancelSelectedSketchEdit();
+    }
     scene.clearSelectedCadFace();
     selectedId = id;
     selectedFeatureKey = null;
@@ -49,7 +51,9 @@ class SelectionModel implements Observable {
     var id = pair.before, item = scene.object(id);
     if (item == null || !EditorScene.isCadKind(item.kind)) return false;
     if (scene.activeSketchEdit != null
-      && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) scene.cancelSelectedSketchEdit();
+      && (id != scene.activeSketchObjectId || key != selectedFeatureKey)) {
+      scene.cancelSelectedSketchEdit();
+    }
     if (selectedId == id && selectedFeatureKey == key) return false;
     scene.clearSelectedCadFace();
     selectedId = id;

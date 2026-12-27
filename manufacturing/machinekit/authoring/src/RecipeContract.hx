@@ -27,14 +27,14 @@ class RecipeContract {
   public final validation:AssemblyValidation;
   internal final partSources:Map<String, String>;
   /** Set for contracts built from the registry, which may gain registered recipes during an edit. */
-  internal var resolveRecipe:Null<String->Null<ComponentType>>;
+  internal var resolveRecipe:Null<(String) -> Null<ComponentType>>;
   var extended:Null<RecipeContract>;
   final recipes:Map<String, ComponentType> = [];
   var linkable = false;
   final families:Map<String, RecipeFamily> = [];
 
   function new(schema:Schema, mixed:Bool, validation:Null<AssemblyValidation>, ?parts:Map<String, String>) {
-    partSources = parts == null ? [] : parts.copy();
+    partSources = parts?.copy() ?? [];
     this.validation = validation ?? new AssemblyValidation();
     this.schema = schema;
     this.mixed = mixed;
@@ -79,7 +79,7 @@ class RecipeContract {
   }
 
   function extend(alias:String, recipe:ComponentType,
-      resolve:String->Null<ComponentType>):Result<RecipeContract, String> {
+      resolve:(String) -> Null<ComponentType>):Result<RecipeContract, String> {
     final next = recipes.copy();
     next.set(alias, recipe);
     final result = try compileAssembly(next, validation, linkable ? partSources : null);
@@ -300,7 +300,7 @@ class RecipeContract {
     }');
     final contextual = schema.withDefaults((block, key) -> {
       final family = specs.get(block.kind);
-      return family == null ? null : family.inherited(schema, block, key, (kind, id) -> [kind, "id_" + id]);
+      return family?.inherited(schema, block, key, (kind, id) -> [kind, "id_" + id]);
     });
     final result = new RecipeContract(contextual, mixed, validation, parts);
     for (name in names) {

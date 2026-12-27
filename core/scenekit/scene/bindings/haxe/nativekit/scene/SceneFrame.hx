@@ -37,7 +37,7 @@ class SceneFrame implements std.Disposable {
   /** Releases the change set and snapshot in dependency-safe order. */
   public function dispose():Void {
     if (disposed) return;
-    if (changesValue != null) changesValue.dispose();
+    changesValue?.dispose();
     snapshotValue.dispose();
     disposed = true;
   }

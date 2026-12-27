@@ -9,14 +9,14 @@ class SketchConstraint {
   public final third:Null<String>;
   public final value:Float;
   /**
-		A reference (measured) dimension: a distance, radius or angle that is not solved for, only measured after
-		the solve (`SolvedSketch.measured`); `value` is then ignored. It never over-constrains a sketch.
-	*/
+    A reference (measured) dimension: a distance, radius or angle that is not solved for, only measured after
+    the solve (`SolvedSketch.measured`); `value` is then ignored. It never over-constrains a sketch.
+   */
   public final reference:Bool;
   /**
-		Switched off: kept, shown and renamed like any constraint, but left out of the solve, the diagnosis and
-		the profile until it is switched on again. A dimension keeps its parameter while inactive.
-	*/
+    Switched off: kept, shown and renamed like any constraint, but left out of the solve, the diagnosis and
+    the profile until it is switched on again. A dimension keeps its parameter while inactive.
+   */
   public final inactive:Bool;
 
   private function new(id:String, kind:String, first:String, second:Null<String>, third:Null<String>, value:Float,

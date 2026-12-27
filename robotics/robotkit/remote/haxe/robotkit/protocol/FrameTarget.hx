@@ -8,14 +8,14 @@ package robotkit.protocol;
   @:id(5) public var expiryNs:Int64;
 
   public function new(?robotId:Int64 = null,
-      ?frame:String = "",
+      frame:String = "",
       ?position:Array<Float> = null,
       ?rotation:Array<Float> = null,
       ?expiryNs:Int64 = null) {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
+    this.robotId = robotId ?? std.Int64.ofInt(0);
     this.frame = frame;
-    this.position = position == null ? [] : position;
-    this.rotation = rotation == null ? [] : rotation;
-    this.expiryNs = expiryNs == null ? std.Int64.ofInt(0) : expiryNs;
+    this.position = position ?? [];
+    this.rotation = rotation ?? [];
+    this.expiryNs = expiryNs ?? std.Int64.ofInt(0);
   }
 }

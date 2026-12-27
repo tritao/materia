@@ -90,7 +90,7 @@ function rows(text:String, rule:String):Array<RuleResult>
 @:test function longRoomNeedsWindowsAtBothEnds():Void {
   final source = loadT2Source();
   final beforeWin = source.splitOnce('      window "East" #w_liv_e');
-  final afterWin = beforeWin == null ? null : beforeWin.after.splitOnce("      }\n");
+  final afterWin = beforeWin?.after?.splitOnce("      }\n");
   Expect.that(beforeWin != null && beforeWin.before != "" && afterWin != null);
   final dark = (beforeWin?.before ?? "") + (afterWin?.after ?? "");
   Expect.equal(rows(dark, "Forma do compartimento").filter(r -> r.subject == "Living + kitchen")[0].status, Review);

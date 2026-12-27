@@ -48,12 +48,16 @@ class ProcessSpecs {
   }
   static function wallRatio(value:Float):Float {
     if (value == null
-      || !Math.isFinite(value) || value < 1 || value > 1e6) throw "Invalid minimum wall/aggregate ratio";
+      || !Math.isFinite(value) || value < 1 || value > 1e6) {
+      throw "Invalid minimum wall/aggregate ratio";
+    }
     return value;
   }
   static function optional(value:Null<Float>, minimum:Float, maximum:Float):Null<Float> {
     if (value != null
-      && (!Math.isFinite(value) || value < minimum || value > maximum)) throw "Invalid casting process number";
+      && (!Math.isFinite(value) || value < minimum || value > maximum)) {
+      throw "Invalid casting process number";
+    }
     return value;
   }
   public static function thicknessRecord(value:CompoundThicknessLimit):std.json.JsonValue return switch value {
@@ -67,13 +71,12 @@ class ProcessSpecs {
   public static function copy(input:CastingProcessSpec):CastingProcessSpec {
     materia.tooling.ToolingIds.validate(input.id);
     if (input.revision < 1 || input.revision > 100000000
-      || !Patterns.compile("^[a-f0-9]{64}$").isMatch(input.recipeFingerprint))
+      || !Patterns.compile("^[a-f0-9]{64}$").isMatch(input.recipeFingerprint)) {
       throw "Invalid process recipe fingerprint/revision";
+    }
     var compound = input.compound;
-    var reference = materia.casting
-      .CastingInput.CastingInputs.text(materia.casting.CastingInput.CastingInputs.textRecord(compound.reference));
-    var mass = materia.casting.CastingInput
-      .CastingInputs.number(materia.casting.CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
+    var reference = CastingInput.CastingInputs.text(CastingInput.CastingInputs.textRecord(compound.reference));
+    var mass = CastingInput.CastingInputs.number(CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
     if (mass is Known(value)) {
       positive(value);
     }
@@ -93,7 +96,9 @@ class ProcessSpecs {
     if (evidence.length > 512) throw "Casting process array exceeds limit";
     for (value in evidence) {
       if (value == null || value.trim() == "" || value.byteLength() > 2048
-        || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid casting process evidence";
+        || materia.assembly.AssemblyCodec.containsNul(value)) {
+        throw "Invalid casting process evidence";
+      }
     }
     return {
       id: input.id,
@@ -190,10 +195,10 @@ class ProcessSpecs {
         evidence: evidence
       },
       compound: {
-        reference: materia.casting.CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw),
+        reference: materia.casting.CastingInput.CastingInputs.text(refRaw ?? std.json.JsonValue.Null),
         thickness: thickness,
         maximumMassPerLiftKg: materia.casting.CastingInput.CastingInputs
-          .number(massRaw == null ? std.json.JsonValue.Null : massRaw)
+          .number(massRaw ?? std.json.JsonValue.Null)
       }
     };
 

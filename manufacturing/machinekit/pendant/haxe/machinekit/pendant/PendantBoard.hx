@@ -32,10 +32,16 @@ class PendantBoard extends PanelSolid {
     for (c in face.controls) {
       if ((c.part is EmergencyStop)) continue;
       var device = c.part as? HmiPart;
-      var bodies = device == null ? null : device.bodies();
+      var bodies = device?.bodies();
       for (port in c.part.ports()) {
         var body:Null<String> = null;
-        if (bodies != null) for (spec in bodies) for (p in spec.ports) if (p.name == port.name) body = spec.id;
+        if (bodies != null) {
+          for (spec in bodies) {
+            for (p in spec.ports) {
+              if (p.name == port.name) body = spec.id;
+            }
+          }
+        }
         var role:PortRole = port.role == Supply ? Consumer : Supply;
         result.push({
           control: c.id,
@@ -61,7 +67,9 @@ class PendantBoard extends PanelSolid {
   public static function wire(assembly:MachineAssembly, face:PanelLayout, groups:Array<PanelGroup>, board:String):Void {
     for (link in links(face)) {
       var path = link.control;
-      for (g in groups) if (g.members.indexOf(link.control) >= 0) path = g.id + "/" + link.control;
+      for (g in groups) {
+        if (g.members.contains(link.control)) path = g.id + "/" + link.control;
+      }
       if (link.body != null) path += "/" + link.body;
       assembly.connectPorts(link.board.name, path, link.port.name, board, link.board.name);
     }

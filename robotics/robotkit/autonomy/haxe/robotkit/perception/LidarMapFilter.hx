@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 import robotkit.core.SensorFrame;
 import robotkit.navigation.OccupancyGrid2;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
@@ -34,12 +32,14 @@ class LidarMapFilter implements ScanFilter {
   public function new(grid:OccupancyGrid2,
       toleranceMeters:Float,
       maxRangeMeters:Float,
-      ?startAngleRadians:Float = 0.0,
-      ?fieldOfViewRadians:Float = Math.PI * 2.0) {
+      startAngleRadians:Float = 0.0,
+      fieldOfViewRadians:Float = Math.PI * 2.0) {
     if (grid == null || !Math.isFinite(toleranceMeters)
       || toleranceMeters < 0.0 || !Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0
       || !Math.isFinite(startAngleRadians) || !Math.isFinite(fieldOfViewRadians) || fieldOfViewRadians
-      <= 0.0) throw "LiDAR map filter requires a grid, a nonnegative tolerance, and a finite scan layout";
+      <= 0.0) {
+      throw "LiDAR map filter requires a grid, a nonnegative tolerance, and a finite scan layout";
+    }
     this.grid = grid;
     this.toleranceMeters = toleranceMeters;
     this.maxRangeMeters = maxRangeMeters;

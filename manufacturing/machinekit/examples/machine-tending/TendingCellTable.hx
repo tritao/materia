@@ -49,13 +49,15 @@ class TendingCellTable extends MachineAssembly {
 
   public function collisionPieces():Array<{id:String, frame:AssemblyFrame, vertices:Array<Float>}> {
     var result = [];
-    for (i in 0...tables.length) for (piece in tables[i].collisionPieces()) {
-      var bank = i == 0 ? -1 : 1;
-      result.push({
-        id: (bank < 0 ? "left-table/" : "right-table/") + piece.id,
-        frame: AssemblyFrames.compose(AssemblyFrames.translation(bank * bankOffsetX, 0, 0), piece.frame),
-        vertices: piece.vertices
-      });
+    for (i in 0...tables.length) {
+      for (piece in tables[i].collisionPieces()) {
+        var bank = i == 0 ? -1 : 1;
+        result.push({
+          id: (bank < 0 ? "left-table/" : "right-table/") + piece.id,
+          frame: AssemblyFrames.compose(AssemblyFrames.translation(bank * bankOffsetX, 0, 0), piece.frame),
+          vertices: piece.vertices
+        });
+      }
     }
     return result;
   }

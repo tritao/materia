@@ -21,7 +21,9 @@ class PendantCompiler {
       stepUnits:Array<Int>, timeoutMs:Int, hostTimeoutMs:Int):CompiledPendant {
     if (p == null) throw "A profile is required";
     if (stepUnits == null || stepUnits.length != 3) throw "Three step sizes are required";
-    for (u in stepUnits) if (u <= 0) throw "Step sizes must be positive";
+    for (u in stepUnits) {
+      if (u <= 0) throw "Step sizes must be positive";
+    }
     if (timeoutMs < 1 || timeoutMs > 1000) throw "Timeout must be 1 to 1000 ms";
     if (hostTimeoutMs < 1 || hostTimeoutMs > 5000) throw "Host timeout must be 1 to 5000 ms";
     if (p.axes.length >= UNUSED) throw "Too many axes for a pendant profile";
@@ -29,7 +31,9 @@ class PendantCompiler {
 
     var record = new PendantProfile();
     var indexOf = function(id:String):Int {
-      for (i in 0...p.axes.length) if (p.axes[i].id == id) return i;
+      for (i in 0...p.axes.length) {
+        if (p.axes[i].id == id) return i;
+      }
       throw 'Unknown axis $id';
     };
     for (i in 0...OperatorProfile.PENDANT_POSITIONS) {
@@ -52,7 +56,9 @@ class PendantCompiler {
     }
     record.has_spindle = p.hasSpindle ? 1 : 0;
     record.spindle_key = UNUSED;
-    for (i in 0...p.keys.length) if (p.keys[i].action == SpindleJog) record.spindle_key = i;
+    for (i in 0...p.keys.length) {
+      if (p.keys[i].action == SpindleJog) record.spindle_key = i;
+    }
     for (i in 0...3) record.step_units[i] = stepUnits[i];
     record.timeout_ms = timeoutMs;
     record.host_timeout_ms = hostTimeoutMs;

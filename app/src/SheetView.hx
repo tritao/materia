@@ -73,9 +73,11 @@ class SheetView implements View {
     final layers = [new StackChild("canvas", new SheetCanvas(editor, id), 0.0, 0.0, 0, LayoutAxis.grow(),
       LayoutAxis.grow())];
     final sheet = editor.plan.binding.value.sheet.find(s -> s.header.id == id);
-    if (sheet != null && sheet.viewport.length == 0) layers.push(new StackChild("empty",
-      ViewportOverlayCard.cornerLayer("empty-sheet", prompt(context.theme.tokens), LayoutAlignmentX.Center,
-      LayoutDistribution.Center), 0.0, 0.0, 1, LayoutAxis.grow(), LayoutAxis.grow()));
+    if (sheet != null && sheet.viewport.length == 0) {
+      layers.push(new StackChild("empty",
+        ViewportOverlayCard.cornerLayer("empty-sheet", prompt(context.theme.tokens), LayoutAlignmentX.Center,
+        LayoutDistribution.Center), 0.0, 0.0, 1, LayoutAxis.grow(), LayoutAxis.grow()));
+    }
     return new Stack(layers).build(context);
   }
 

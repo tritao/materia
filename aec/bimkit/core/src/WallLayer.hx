@@ -34,6 +34,6 @@ struct WallLayer {
     var area = w.span() * height;
     for (o in w.openings) area -= o.cutArea();
     final start = low(w);
-    return area * layer.thickness + (head == null ? 0.0 : head.bandVolume(w.vertical, start, start + layer.thickness));
+    return area * layer.thickness + (head?.bandVolume(w.vertical, start, start + layer.thickness) ?? 0.0);
   }
 }

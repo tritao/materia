@@ -30,7 +30,6 @@ import machinekit.standard.BearingFit.BearingShaftFit;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.structural.FrameAssembly;
-import machinekit.structural.RectTube;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -67,12 +66,13 @@ class Carriage extends MachineComponent {
     this.guideSpacing = guideSpacing;
     this.guideSeatDiameter = guideSeatDiameter;
     this.guideSeatFit = guideSeatFit;
-    this.railMountY = railMountY == null ? 0 : railMountY;
+    this.railMountY = railMountY ?? 0;
     this.hasRailMount = railMountY != null;
     this.nut = nut;
-    if (isExactly(Carriage))
+    if (isExactly(Carriage)) {
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    }
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
     addConnector("nutMount", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("guideA", Axis, AssemblyFrames.axial(-guideSpacing, 0, length / 2));
@@ -117,7 +117,7 @@ class Carriage extends MachineComponent {
         ComponentRecipeSupport.flag("hasRailMount", false),
         ComponentRecipeSupport.scalar("railMountY", 0),
         ComponentRecipeSupport.count("nutBoltCount", 4)
-      ].concat(machinekit.motion.LeadScrewThread.recipeParameters()),
+      ].concat(LeadScrewThread.recipeParameters()),
       fromRecipe,
       true).numbered(v -> fromRecipe(v).designation).procured(_ -> Make("CNC machining")));
   }
@@ -128,7 +128,7 @@ class Carriage extends MachineComponent {
       v.number("length"),
       v.number("guideSpacing"),
       v.number("guideSeatDiameter"),
-      new machinekit.motion.LeadScrewNut(machinekit.motion.LeadScrewThread.fromValues(v), v.integer("nutBoltCount")),
+      new LeadScrewNut(LeadScrewThread.fromValues(v), v.integer("nutBoltCount")),
       machinekit.standard.BearingFit.housingFromToken(v.token("guideSeatFit")),
       v.boolean("hasRailMount") ? v.number("railMountY") : null);
   }
@@ -137,7 +137,7 @@ class Carriage extends MachineComponent {
   override public function componentType():Null<ComponentType> return isExactly(Carriage) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
-    var values = machinekit.motion.LeadScrewThread.toValues(nut.thread);
+    var values = LeadScrewThread.toValues(nut.thread);
     values.setNumber("boreDiameter", boreDiameter).setNumber("width", width).setNumber("length",
       length).setNumber("guideSpacing",
       guideSpacing).setNumber("guideSeatDiameter",
@@ -184,9 +184,9 @@ class Carriage extends MachineComponent {
  */
 class LinearAxis extends MachineAssembly {
   /** Axial gap between the coupling's end and flange bearing A's housing. */
-  public static inline var COUPLING_GAP:Float = 2;
+  public static inline final COUPLING_GAP:Float = 2;
   /** Gap between the rail and the widest part around the screw. */
-  public static inline var RAIL_GAP:Float = 5;
+  public static inline final RAIL_GAP:Float = 5;
 
   public final motor:NemaStepper;
   public final coupling:ShaftCoupling;
@@ -222,10 +222,10 @@ class LinearAxis extends MachineAssembly {
   public final travelMax:Float;
 
   /** `bearingDesignation` defaults to the first catalog deep groove bearing whose bore equals
-	 * `screwDiameter` (6000 for 10 mm); a given bearing must match the screw diameter. `margin` is
-	 * the clearance between the carriage at either travel limit and the adjacent flange bearing.
-	 * The default screw is right-hand Tr10 × 2, single-start. Other diameters require `thread`.
-	 */
+   * `screwDiameter` (6000 for 10 mm); a given bearing must match the screw diameter. `margin` is
+   * the clearance between the carriage at either travel limit and the adjacent flange bearing.
+   * The default screw is right-hand Tr10 × 2, single-start. Other diameters require `thread`.
+   */
   public function new(motorFrame:Int = 23,
       screwDiameter:Float = 10,
       stroke:Float = 200,
@@ -243,15 +243,21 @@ class LinearAxis extends MachineAssembly {
     bearing = bearingDesignation
       == null ? matchingBearing(screwDiameter) : DeepGrooveBearing.metric(bearingDesignation);
     if (!(Math.abs(bearing.bore - screwDiameter)
-      < 1e-9)) throw 'Bearing "${bearing.spec.designation}" bore does not match the screw diameter';
+      < 1e-9)) {
+      throw 'Bearing "${bearing.spec.designation}" bore does not match the screw diameter';
+    }
     flangeBearingA = new FlangeBearingAssembly(bearing);
     flangeBearingB = new FlangeBearingAssembly(bearing);
     coupling = new ShaftCoupling(motor.variant.shaftDiameter, screwDiameter);
     if (thread == null
-      && screwDiameter != 10) throw "Linear axis needs an explicit thread for a nondefault screw diameter";
-    var threadSpec = thread == null ? new LeadScrewThread(MetricTrapezoidal, 10, 2) : thread;
+      && screwDiameter != 10) {
+      throw "Linear axis needs an explicit thread for a nondefault screw diameter";
+    }
+    var threadSpec = thread ?? new LeadScrewThread(MetricTrapezoidal, 10, 2);
     if (Math.abs(threadSpec.screwDiameter - screwDiameter)
-      > 1e-9) throw "Linear axis thread diameter must match the screw diameter";
+      > 1e-9) {
+      throw "Linear axis thread diameter must match the screw diameter";
+    }
     nut = new LeadScrewNut(threadSpec);
     var profileSpec = railProfile == null ? null : LinearRailSystem.catalog().get(railProfile);
     var guideBearingSpec = LinearBearing.metric("LM8UU");
@@ -272,7 +278,9 @@ class LinearAxis extends MachineAssembly {
       guideSeatFit,
       profileSpec == null ? null : -(carriageWidth / 2 + profileSpec.blockHeight));
     if (!(margin > Math.max(flangeBearingA.screw.spec.headHeight, nut.bodyLength
-      + nut.flangeThickness))) throw "Linear axis end margin must clear the flange housing screw heads and lead nut";
+      + nut.flangeThickness))) {
+      throw "Linear axis end margin must clear the flange housing screw heads and lead nut";
+    }
     var depth = flangeBearingA.housing.depth;
     bearingAPosition = coupling.length / 2 + COUPLING_GAP + depth / 2;
     travelMin = bearingAPosition + depth / 2 + margin + carriage.length / 2;
@@ -322,7 +330,7 @@ class LinearAxis extends MachineAssembly {
   }
 
   /** Construct an axis whose carriage is supported by a catalog-backed profile rail. The
-	 * ordinary constructor keeps the LM8UU round-rod guide for compatibility. */
+   * ordinary constructor keeps the LM8UU round-rod guide for compatibility. */
   public static function forRailProfile(designation:String,
       motorFrame:Int = 23,
       screwDiameter:Float = 10,
@@ -338,8 +346,12 @@ class LinearAxis extends MachineAssembly {
     designation);
 
   static function matchingBearing(bore:Float):DeepGrooveBearing {
-    for (designation in DeepGrooveBearing.catalog().designations()) if (Math.abs(DeepGrooveBearing.catalog()
-      .get(designation).bore - bore) < 1e-9) return DeepGrooveBearing.metric(designation);
+    for (designation in DeepGrooveBearing.catalog().designations()) {
+      if (Math.abs(DeepGrooveBearing.catalog()
+        .get(designation).bore - bore) < 1e-9) {
+        return DeepGrooveBearing.metric(designation);
+      }
+    }
     throw 'No catalog deep groove bearing has a ${Dimension.format(bore)} mm bore to match the screw';
   }
 
@@ -473,6 +485,6 @@ class LinearAxis extends MachineAssembly {
   public function bom():Bom return billOfMaterials();
 
   /** Instance id to component, for geometry generation by a preview or exporter. Excludes the
-	 * frame rail, which is generated through `frame.geometry("rail")` instead.
-	 */
+   * frame rail, which is generated through `frame.geometry("rail")` instead.
+   */
 }

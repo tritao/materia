@@ -10,8 +10,8 @@ class ConstrainedSketchRegionsChange implements DocumentChange {
 
   public function new(feature:ConstrainedSketchFeature, before:Null<Array<String>>, after:Null<Array<String>>) {
     this.feature = feature;
-    this.before = before == null ? null : before.copy();
-    this.after = after == null ? null : after.copy();
+    this.before = before?.copy();
+    this.after = after?.copy();
   }
 
   public function undo():Void

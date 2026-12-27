@@ -14,7 +14,9 @@ class OpenProtocolResult {
   public final fingerprint:String;
   public function new(frame:OpenProtocolFrame) {
     if (frame.mid != 61
-      || frame.bytes.length != 232) throw "Open Protocol requires a complete revision-1 tightening result";
+      || frame.bytes.length != 232) {
+      throw "Open Protocol requires a complete revision-1 tightening result";
+    }
     var bytes = frame.bytes;
     // Every field tag must occur at its published byte offset.
     var offsets = [
@@ -42,8 +44,12 @@ class OpenProtocolResult {
       216,
       219
     ];
-    for (i in 0...offsets.length) if (OpenProtocolFrame.number(bytes,
-      offsets[i], 2) != i + 1) throw 'Open Protocol result field ${i + 1} has the wrong tag';
+    for (i in 0...offsets.length) {
+      if (OpenProtocolFrame.number(bytes,
+        offsets[i], 2) != i + 1) {
+        throw 'Open Protocol result field ${i + 1} has the wrong tag';
+      }
+    }
     for (field in [
       [22, 4],
       [28, 2],
@@ -63,7 +69,9 @@ class OpenProtocolResult {
     for (offset in [176, 197]) {
       if (bytes.get(offset + 4) != "-".code || bytes.get(offset + 7) != "-".code || bytes.get(offset + 10) != ":".code
         || bytes.get(offset + 13) != ":".code
-        || bytes.get(offset + 16) != ":".code) throw "Open Protocol result timestamp has invalid separators";
+        || bytes.get(offset + 16) != ":".code) {
+        throw "Open Protocol result timestamp has invalid separators";
+      }
       for (field in [[0, 4], [5, 2], [8, 2], [11, 2], [14, 2], [17, 2]]) {
         OpenProtocolFrame.number(bytes, offset + field[0], field[1]);
       }
@@ -73,7 +81,9 @@ class OpenProtocolResult {
     torqueStatus = OpenProtocolFrame.number(bytes, 110, 1).toInt();
     angleStatus = OpenProtocolFrame.number(bytes, 113, 1).toInt();
     if (program < 1
-      || status > 1 || torqueStatus > 2 || angleStatus > 2) throw "Open Protocol result has invalid status or program";
+      || status > 1 || torqueStatus > 2 || angleStatus > 2) {
+      throw "Open Protocol result has invalid status or program";
+    }
     ok = status == 1;
     torqueNm = OpenProtocolFrame.number(bytes, 140, 6) / 100;
     angleRad = OpenProtocolFrame.number(bytes, 169, 5) * Math.PI / 180;

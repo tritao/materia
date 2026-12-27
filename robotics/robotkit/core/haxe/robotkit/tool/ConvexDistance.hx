@@ -21,7 +21,7 @@ private struct Nearest {
  * bound of the distance: the caller asking whether bodies keep a margin need not know more.
  */
 class ConvexDistance {
-  public static inline var ITERATIONS:Int = 48;
+  public static inline final ITERATIONS:Int = 48;
 
   /** `a` and `b` are corners as x, y, z triples in one frame. */
   public static function between(a:Array<Float>, b:Array<Float>, enough:Float):Float {
@@ -60,7 +60,9 @@ class ConvexDistance {
         if (separated > enough) return separated;
       }
       if (vv - vw <= 1e-10 * vv) return Math.sqrt(vv);
-      for (point in simplex) if (point[0] == wx && point[1] == wy && point[2] == wz) return Math.sqrt(vv);
+      for (point in simplex) {
+        if (point[0] == wx && point[1] == wy && point[2] == wz) return Math.sqrt(vv);
+      }
       simplex.push([wx, wy, wz]);
       var near = nearest(simplex);
       if (near.inside) return 0.0;

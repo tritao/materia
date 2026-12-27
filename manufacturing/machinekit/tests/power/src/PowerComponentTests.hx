@@ -18,7 +18,7 @@ class PowerComponentTests {
     if (!value) throw detail;
     checks++;
   }
-  static function rejects(action:Void->Void, detail:String):Void {
+  static function rejects(action:() -> Void, detail:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, detail);
@@ -56,7 +56,7 @@ class PowerComponentTests {
     var input = cell.upstream("source", "mains");
     check(!input.external && input.port.instanceId == "battery", "The ultimate energy source is the battery");
     var path = cell.upstreamChain("source", "mains");
-    check(path.indexOf("inverter/mains") >= 0 && path.indexOf("inverter/dc") >= 0,
+    check(path.contains("inverter/mains") && path.contains("inverter/dc"),
       "Energy tracing traverses the inverter conversion");
     rejects(() -> {
       new BatteryPack(48, -1, 1000, 600, 300, 230);

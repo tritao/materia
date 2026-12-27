@@ -55,13 +55,15 @@ class RoofMoistureReview {
       final trim = roof.spec.trim;
       final closed = trim != null && trim.rim.length > 0 && roof.spec.ventGap == 0;
       final seen:Map<String, Bool> = [];
-      for (parts in plan.building.roomCeilings) for (part in parts) {
-        final ceiling = part.assembly;
-        if (ceiling == null || seen.exists(ceiling.id)) continue;
-        seen.set(ceiling.id, true);
-        // Two still-air films bound the loft on each side of the ceiling and panel.
-        final below = 2 * film + try HeatResistance.layers(ceiling.layers);
-        result.push(new LoftSection(roof, ceiling, below, film + resistance + HeatResistance.OUTSIDE, closed));
+      for (parts in plan.building.roomCeilings) {
+        for (part in parts) {
+          final ceiling = part.assembly;
+          if (ceiling == null || seen.exists(ceiling.id)) continue;
+          seen.set(ceiling.id, true);
+          // Two still-air films bound the loft on each side of the ceiling and panel.
+          final below = 2 * film + try HeatResistance.layers(ceiling.layers);
+          result.push(new LoftSection(roof, ceiling, below, film + resistance + HeatResistance.OUTSIDE, closed));
+        }
       }
     }
     return Ok(result);
@@ -71,13 +73,15 @@ class RoofMoistureReview {
     final out = new StringBuilder();
     out.append("roof,ceiling,climate,outside_c,loft_c,panel_underside_c,room_pa,underside_rh_pct,limit_pct,"
       + "u_w_m2k,rim,status\n");
-    for (section in try sections(plan)) for (c in CLIMATES) {
-      final flux = (INSIDE - c.outside) / (section.below + section.above);
-      final loft = INSIDE - flux * section.below, face = loft - flux * HeatResistance.INSIDE;
-      final vapour = room(c.outside), rh = 100 * vapour / saturation(face);
-      out.append('${section.roof.spec.id},${section.ceiling.id},${c.name},${show(c.outside)},${show(loft)},'
-        + '${show(face)},${show(vapour)},${show(rh)},${show(c.limit)},${show(section.transmittance())},'
-        + '${section.closed ? "closed" : "open"},${section.closed && rh <= c.limit ? "OK" : "REVIEW"}\n');
+    for (section in try sections(plan)) {
+      for (c in CLIMATES) {
+        final flux = (INSIDE - c.outside) / (section.below + section.above);
+        final loft = INSIDE - flux * section.below, face = loft - flux * HeatResistance.INSIDE;
+        final vapour = room(c.outside), rh = 100 * vapour / saturation(face);
+        out.append('${section.roof.spec.id},${section.ceiling.id},${c.name},${show(c.outside)},${show(loft)},'
+          + '${show(face)},${show(vapour)},${show(rh)},${show(c.limit)},${show(section.transmittance())},'
+          + '${section.closed ? "closed" : "open"},${section.closed && rh <= c.limit ? "OK" : "REVIEW"}\n');
+      }
     }
     return Ok(out.toString());
   }

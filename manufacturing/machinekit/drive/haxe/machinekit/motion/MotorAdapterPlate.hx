@@ -26,7 +26,7 @@ class MotorAdapterPlate extends MachineComponent {
   public final thread:String;
 
   public function new(model:String = "KK86-80EP-adapter") {
-    if (models().indexOf(model) < 0) throw 'Unknown motor adapter plate $model';
+    if (!models().contains(model)) throw 'Unknown motor adapter plate $model';
     var s = HzMotionCatalog.get(model);
     super('HZMOTION-$model', 'HZMotion $model motor adapter plate', "aluminium 6061");
     this.model = model;
@@ -39,8 +39,12 @@ class MotorAdapterPlate extends MachineComponent {
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("body", Mount, AssemblyFrames.axial(0, 0, s.length));
     var half = pcd / (2 * Math.sqrt(2)), index = 1;
-    for (x in [-half, half]) for (y in [-half, half]) addConnector('motorBolt${index++}', Face,
-      AssemblyFrames.axial(x, y, 0));
+    for (x in [-half, half]) {
+      for (y in [-half, half]) {
+        addConnector('motorBolt${index++}', Face,
+          AssemblyFrames.axial(x, y, 0));
+      }
+    }
   }
 
   /** Whether `flange` fits the plate's motor face nominally; empty when it does. */
@@ -65,8 +69,10 @@ class MotorAdapterPlate extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  /** Undimensioned recess depth is a visual approximation from the drawing. */
-  /** The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step. */
+  /**
+   * Undimensioned recess depth is a visual approximation from the drawing.
+   * The square plate with its spigot; the preview bores it, recesses the motor's pilot and taps the four bolts as one holes step.
+   */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body = b.label(b.unionAll([

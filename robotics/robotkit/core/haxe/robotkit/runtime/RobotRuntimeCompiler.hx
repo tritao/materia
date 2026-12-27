@@ -21,15 +21,19 @@ class RobotRuntimeCompiler {
    */
   public static function compile(robot:RobotModel,
       profile:RobotProfile,
-      ?revision:Int = 1,
-      ?calibrationRevision:Int = 0):RobotRuntimeBlueprint {
+      revision:Int = 1,
+      calibrationRevision:Int = 0):RobotRuntimeBlueprint {
     var diagnostics = validate(robot, profile, revision, calibrationRevision);
-    if (diagnostics.length > 0) throw new RobotCompileException(robot == null ? "<null>" : robot.name, diagnostics);
+    if (diagnostics.length > 0) throw new RobotCompileException(robot?.name ?? "<null>", diagnostics);
     // A robot whose authored sensors are all external still gets the native
     // runtime's default sensor slots, ahead of its authored ones.
     var authoredNativeSensors = false;
-    for (sensor in robot.sensors) if (!RobotRuntimeSensorBlueprint.isExternalKind(sensor.kind)) authoredNativeSensors =
-      true;
+    for (sensor in robot.sensors) {
+      if (!RobotRuntimeSensorBlueprint.isExternalKind(sensor.kind)) {
+        authoredNativeSensors =
+          true;
+      }
+    }
     var sensorIdentityIds = [for (sensor in robot.sensors) sensor.id];
     if (!authoredNativeSensors) sensorIdentityIds = ["joint_encoders", "imu", "lidar"].concat(sensorIdentityIds);
     var result = new RobotRuntimeBlueprint(revision,
@@ -48,7 +52,7 @@ class RobotRuntimeCompiler {
       calibrationRevision);
     for (actuator in robot.actuators) {
       var drive = actuator.drive;
-      var cylinder = drive == null ? null : drive.cylinder();
+      var cylinder = drive?.cylinder();
       if (cylinder != null) {
         // Pneumatic outputs survive an ordinary stop; hydraulic valves close centre.
         // Emergency stops and faults de-energize every coil.
@@ -62,18 +66,20 @@ class RobotRuntimeCompiler {
       }
     }
 
-    for (contact in robot.switches) result.switches.push(new robotkit.model.JointSwitch(contact.id,
-      contact.joint,
-      contact.frameId,
-      contact.role,
-      contact.side,
-      contact.trip,
-      contact.hysteresis,
-      contact.repeatability,
-      contact.seed,
-      contact.driveJoint,
-      contact.homeAfter,
-      contact.limitOnceReferenced));
+    for (contact in robot.switches) {
+      result.switches.push(new robotkit.model.JointSwitch(contact.id,
+        contact.joint,
+        contact.frameId,
+        contact.role,
+        contact.side,
+        contact.trip,
+        contact.hysteresis,
+        contact.repeatability,
+        contact.seed,
+        contact.driveJoint,
+        contact.homeAfter,
+        contact.limitOnceReferenced));
+    }
     result.floatingBase = robot.floatingBase;
     result.collisionApproximation = switch (robot.collisionApproximation) {
       case CollisionApproximation.None:
@@ -123,51 +129,56 @@ class RobotRuntimeCompiler {
           overtravel = joint.limits.overtravel,
           passive = joint.passive
         };
-      for (actuator in robot.actuators) switch actuator.transmission {
-        case SimpleTransmission(jointId, ratio, _) if (jointId == joint.id):
-          var drive = actuator.drive;
-          var cylinder = drive == null ? null : drive.cylinder();
-          if (cylinder != null) {
-            result.cylinderDrives.push(new RobotRuntimeCylinderDriveBlueprint(index, cylinder));
-          }
-          if (actuator.processVelocity != null) {
-            var process = actuator.processVelocity;
-            result.velocityDrives.push(new RobotRuntimeVelocityDriveBlueprint(index,
-              process.speedChannel,
-              process.directionChannel,
-              process.radiansPerSpeedUnit,
-              requiredProcessLimit(actuator.maxEffort, actuator.id, "effort") * Math.abs(ratio) * actuator.efficiency,
-              requiredProcessLimit(actuator.maxRate, actuator.id, "rate") / Math.abs(ratio)));
-          }
-        case _:
+      for (actuator in robot.actuators) {
+        switch actuator.transmission {
+          case SimpleTransmission(jointId, ratio, _) if (jointId == joint.id):
+            var drive = actuator.drive;
+            var cylinder = drive?.cylinder();
+            if (cylinder != null) {
+              result.cylinderDrives.push(new RobotRuntimeCylinderDriveBlueprint(index, cylinder));
+            }
+            if (actuator.processVelocity != null) {
+              var process = actuator.processVelocity;
+              result.velocityDrives.push(new RobotRuntimeVelocityDriveBlueprint(index,
+                process.speedChannel,
+                process.directionChannel,
+                process.radiansPerSpeedUnit,
+                requiredProcessLimit(actuator.maxEffort, actuator.id, "effort") * Math.abs(ratio) * actuator.efficiency,
+                requiredProcessLimit(actuator.maxRate, actuator.id, "rate") / Math.abs(ratio)));
+            }
+          case _:
+        }
       }
       // Every modelled motor holds its shaft (`MotorHold`). An open-loop stepper reports its commanded rotor steps;
       // physical lag and sag remain in the links and switches, not in the controller's motor counters (RF13b).
-      for (actuator in robot.actuators) switch actuator.transmission {
-        case SimpleTransmission(jointId, ratio, offset) if (jointId == joint.id):
-          if (actuator.fullStepsPerRevolution > 0.0 && actuator.processVelocity == null
-            && actuator.encoder == "") {
-            var microsteps = actuator.microsteps;
-            if (microsteps == null || microsteps <= 0) throw 'Stepper "${actuator.id}" needs its driver microsteps';
-            var scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);
-            if (compiled.stepperStepsPerUnit != 0.0
-              && (compiled.stepperStepsPerUnit != ratio * scale || compiled.stepperOffset != offset * scale))
-              throw 'Independent stepper counters need separate shaft joints: "${joint.id}"';
-            compiled.stepperStepsPerUnit = ratio * scale;
-            compiled.stepperOffset = offset * scale;
-          }
-          var hold = robotkit.model.MotorHold.of(robot, actuator);
-          if (hold != null) {
-            var previousStiffness = compiled.servoStiffness;
-            compiled.servoStiffness += hold.stiffness;
-            compiled.servoGravityCompensation = (previousStiffness * compiled.servoGravityCompensation
-              + hold.stiffness * hold.gravityCompensation) / compiled.servoStiffness;
-            compiled.servoDamping += hold.damping;
-            compiled.positionLoopRate = Math.max(compiled.positionLoopRate, actuator.positionLoopRate);
-            compiled.compliantLoad = compiled.compliantLoad || hold.compliantLoad;
-            compiled.reflectedInertia += hold.inertia;
-          }
-        case _:
+      for (actuator in robot.actuators) {
+        switch actuator.transmission {
+          case SimpleTransmission(jointId, ratio, offset) if (jointId == joint.id):
+            if (actuator.fullStepsPerRevolution > 0.0 && actuator.processVelocity == null
+              && actuator.encoder == "") {
+              var microsteps = actuator.microsteps;
+              if (microsteps == null || microsteps <= 0) throw 'Stepper "${actuator.id}" needs its driver microsteps';
+              var scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);
+              if (compiled.stepperStepsPerUnit != 0.0
+                && (compiled.stepperStepsPerUnit != ratio * scale || compiled.stepperOffset != offset * scale)) {
+                throw 'Independent stepper counters need separate shaft joints: "${joint.id}"';
+              }
+              compiled.stepperStepsPerUnit = ratio * scale;
+              compiled.stepperOffset = offset * scale;
+            }
+            var hold = robotkit.model.MotorHold.of(robot, actuator);
+            if (hold != null) {
+              var previousStiffness = compiled.servoStiffness;
+              compiled.servoStiffness += hold.stiffness;
+              compiled.servoGravityCompensation = (previousStiffness * compiled.servoGravityCompensation
+                + hold.stiffness * hold.gravityCompensation) / compiled.servoStiffness;
+              compiled.servoDamping += hold.damping;
+              compiled.positionLoopRate = Math.max(compiled.positionLoopRate, actuator.positionLoopRate);
+              compiled.compliantLoad = compiled.compliantLoad || hold.compliantLoad;
+              compiled.reflectedInertia += hold.inertia;
+            }
+          case _:
+        }
       }
       compiled.armature = joint.armature;
       compiled.damping = joint.damping;
@@ -189,7 +200,9 @@ class RobotRuntimeCompiler {
       // Validation guarantees both links exist.
       var firstAValue = firstShape.get(pair.linkA), firstBValue = firstShape.get(pair.linkB);
       if (firstAValue == null
-        || firstBValue == null) throw 'Contact pair "${pair.linkA}/${pair.linkB}" references an unknown link';
+        || firstBValue == null) {
+        throw 'Contact pair "${pair.linkA}/${pair.linkB}" references an unknown link';
+      }
       var firstA = firstAValue, firstB = firstBValue;
       result.contactPairs.push(new RobotRuntimeContactPair(firstA + pair.shapeA, firstB + pair.shapeB, pair.surface));
     }
@@ -204,39 +217,56 @@ class RobotRuntimeCompiler {
         dampingRatio = coupling.dampingRatio
       };
       if (coupling.stiffnessLaw
-        != null) compiledCoupling.stiffnessLaw =
-        [for (spring in coupling.stiffnessLaw.springs) {compliance: spring.compliance * coupling.ratio * coupling.ratio,
-        coordinates: [for (coordinate in spring.coordinates) {
-          var joint = -1;
-          for (index in 0...robot.joints.length) if (robot.joints[index].id == coordinate.joint) joint = index;
-          if (joint < 0) throw 'Unknown stiffness joint "${coordinate.joint}"';
-          {
-            joint: joint, coefficient: coordinate.coefficient * coupling.ratio * coupling.ratio
-          };
-        }]}];
+        != null) {
+        compiledCoupling.stiffnessLaw =
+          [for (spring in coupling.stiffnessLaw.springs)
+          {compliance: spring.compliance * coupling.ratio * coupling.ratio,
+          coordinates: [for (coordinate in spring.coordinates) {
+            var joint = -1;
+            for (index in 0...robot.joints.length) {
+              if (robot.joints[index].id == coordinate.joint) joint = index;
+            }
+            if (joint < 0) throw 'Unknown stiffness joint "${coordinate.joint}"';
+            {
+              joint: joint, coefficient: coordinate.coefficient * coupling.ratio * coupling.ratio
+            };
+          }]}];
+      }
       result.couplings.push(compiledCoupling);
     }
     var children = [for (joint in robot.joints) joint.child];
     var root = robot.links[0];
-    for (link in robot.links) if (children.indexOf(link) < 0) {
-      root = link;
-      break;
+    for (link in robot.links) {
+      if (!children.contains(link)) {
+        root = link;
+        break;
+      }
     }
-    if (!authoredNativeSensors) for (sensor in RobotRuntimeSensorBlueprint.defaults(robot.links.indexOf(root),
-      root.id)) result.sensors.push(sensor);
+    if (!authoredNativeSensors) {
+      for (sensor in RobotRuntimeSensorBlueprint.defaults(robot.links.indexOf(root),
+        root.id)) {
+        result.sensors.push(sensor);
+      }
+    }
     for (sensor in robot.sensors) {
       var frame = sensor.frame;
-      var link = frame == null ? root : frame.link;
+      var link = frame?.link ?? root;
       var sensorJoint = -1;
-      if (sensor.joint != null) for (jointIndex in 0...robot.joints.length) if (robot.joints[jointIndex].id
-        == sensor.joint) sensorJoint = jointIndex;
+      if (sensor.joint != null) {
+        for (jointIndex in 0...robot.joints.length) {
+          if (robot.joints[jointIndex].id
+            == sensor.joint) {
+            sensorJoint = jointIndex;
+          }
+        }
+      }
       result.sensors.push(new RobotRuntimeSensorBlueprint(sensor.id,
         sensor.kind,
-        frame == null ? link.id : frame.id,
+        frame?.id ?? link.id,
         link.id,
         robot.links.indexOf(link),
-        frame == null ? [0.0, 0.0, 0.0] : frame.position,
-        frame == null ? [0.0, 0.0, 0.0, 1.0] : frame.rotation,
+        frame?.position ?? [0.0, 0.0, 0.0],
+        frame?.rotation ?? [0.0, 0.0, 0.0, 1.0],
         sensor.updateRate,
         sensor.rayCount,
         sensor.maxRange,
@@ -254,7 +284,9 @@ class RobotRuntimeCompiler {
     }
     for (brake in robot.brakes) {
       var jointIndex = -1;
-      for (i in 0...robot.joints.length) if (robot.joints[i].id == brake.joint) jointIndex = i;
+      for (i in 0...robot.joints.length) {
+        if (robot.joints[i].id == brake.joint) jointIndex = i;
+      }
       ensureDigitalChannel(result, brake.releaseChannel, true);
       result.brakes.push(new RobotRuntimeBrakeBlueprint(jointIndex,
         brake.releaseChannel,
@@ -271,18 +303,24 @@ class RobotRuntimeCompiler {
 
   static function requiredProcessLimit(value:Null<Float>, actuatorId:String, label:String):Float {
     if (value == null || !(value > 0.0)
-      || !Math.isFinite(value)) throw 'Process actuator "$actuatorId" needs a positive finite $label limit';
+      || !Math.isFinite(value)) {
+      throw 'Process actuator "$actuatorId" needs a positive finite $label limit';
+    }
     return value;
   }
 
   static function ensureDigitalChannel(blueprint:RobotRuntimeBlueprint, id:String, keepOnStop:Bool):Void {
-    for (channel in blueprint.channels) if (channel.id == id) {
-      if (!(switch (channel.safeValue) {
-        case robotkit.execution.ProcessEventValue.Digital(false): true;
-        default: false;
-      })) throw 'Cylinder valve channel "$id" must be digital and safe when de-energized';
-      if (channel.keepOnStop != keepOnStop) throw 'Cylinder valve channel "$id" has the wrong normal-stop policy';
-      return;
+    for (channel in blueprint.channels) {
+      if (channel.id == id) {
+        if (!(switch (channel.safeValue) {
+          case robotkit.execution.ProcessEventValue.Digital(false): true;
+          default: false;
+        })) {
+          throw 'Cylinder valve channel "$id" must be digital and safe when de-energized';
+        }
+        if (channel.keepOnStop != keepOnStop) throw 'Cylinder valve channel "$id" has the wrong normal-stop policy';
+        return;
+      }
     }
     blueprint.channels.push(new ProcessChannelDeclaration(id,
       robotkit.execution.ProcessEventValue.Digital(false),
@@ -290,12 +328,16 @@ class RobotRuntimeCompiler {
   }
 
   static function ensureAnalogChannel(blueprint:RobotRuntimeBlueprint, id:String):Void {
-    for (channel in blueprint.channels) if (channel.id == id) {
-      if (!(switch (channel.safeValue) {
-        case ProcessEventValue.Analog(0.0): true;
-        default: false;
-      })) throw 'Process velocity channel "$id" must be analog and safe at zero';
-      return;
+    for (channel in blueprint.channels) {
+      if (channel.id == id) {
+        if (!(switch (channel.safeValue) {
+          case ProcessEventValue.Analog(0.0): true;
+          default: false;
+        })) {
+          throw 'Process velocity channel "$id" must be analog and safe at zero';
+        }
+        return;
+      }
     }
     blueprint.channels.push(new ProcessChannelDeclaration(id, ProcessEventValue.Analog(0.0), false));
   }
@@ -303,8 +345,8 @@ class RobotRuntimeCompiler {
   /** Returns all semantic diagnostics without attempting native lowering. */
   public static function validate(robot:RobotModel,
       profile:RobotProfile,
-      ?revision:Int = 1,
-      ?calibrationRevision:Int = 0):Array<RobotCompileDiagnostic> {
+      revision:Int = 1,
+      calibrationRevision:Int = 0):Array<RobotCompileDiagnostic> {
     return RobotRuntimeValidator.validate(robot, profile, revision, calibrationRevision);
   }
 

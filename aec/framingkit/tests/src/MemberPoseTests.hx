@@ -67,10 +67,12 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   // Panelized T2 splits the gable walls and produces 8 raking top tracks.
   final panelFrame = new ResolvedFraming(HouseFiles.load("housing-t2-panels.hxon").building);
   var panelRaking = 0;
-  for (run in panelFrame.walls) for (entry in run.schedule) {
-    final world = MemberPose.forWallMember(run.wall, run.storey, entry.member);
-    assertOrthonormalRightHanded(world);
-    if (entry.member.trackSlope != 0) panelRaking++;
+  for (run in panelFrame.walls) {
+    for (entry in run.schedule) {
+      final world = MemberPose.forWallMember(run.wall, run.storey, entry.member);
+      assertOrthonormalRightHanded(world);
+      if (entry.member.trackSlope != 0) panelRaking++;
+    }
   }
   Expect.equal(panelRaking, 8);
 
@@ -92,9 +94,11 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   final strapFrame =
     new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
   var straps = 0;
-  for (run in strapFrame.walls) for (entry in run.schedule) {
-    assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
-    if (entry.member.strap != null) straps++;
+  for (run in strapFrame.walls) {
+    for (entry in run.schedule) {
+      assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
+      if (entry.member.strap != null) straps++;
+    }
   }
   Expect.that(straps > 0);
 
@@ -102,9 +106,11 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   final blockFrame =
     new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
   var clips = 0;
-  for (run in blockFrame.walls) for (entry in run.schedule) {
-    assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
-    if (entry.member.role == "block-clip") clips++;
+  for (run in blockFrame.walls) {
+    for (entry in run.schedule) {
+      assertOrthonormalRightHanded(MemberPose.forWallMember(run.wall, run.storey, entry.member));
+      if (entry.member.role == "block-clip") clips++;
+    }
   }
   Expect.that(clips > 0);
 
@@ -112,10 +118,12 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   final skylightFrame =
     new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
   var headers = 0, braces = 0;
-  for (unit in skylightFrame.cassettes) for (entry in unit.schedule) {
-    assertOrthonormalRightHanded(MemberPose.forCassetteMember(unit, entry.member));
-    if (entry.member.role == "opening-header") headers++;
-    if (entry.member.braceRise != 0) braces++;
+  for (unit in skylightFrame.cassettes) {
+    for (entry in unit.schedule) {
+      assertOrthonormalRightHanded(MemberPose.forCassetteMember(unit, entry.member));
+      if (entry.member.role == "opening-header") headers++;
+      if (entry.member.braceRise != 0) braces++;
+    }
   }
   Expect.that(headers > 0);
   Expect.that(braces > 0);
@@ -124,11 +132,13 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
   final floorFrame =
     new ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
   Expect.that(floorFrame.floors.length > 0);
-  for (floor in floorFrame.floors) for (entry in floor.schedule) {
-    final pose = MemberPose.forFloorMember(floor, entry.member);
-    assertOrthonormalRightHanded(pose);
-    final placed = MemberPose.horizontalPlace(floor.panel, MemberPose.forMember(entry.member, false));
-    assertOrthonormalRightHanded(placed);
+  for (floor in floorFrame.floors) {
+    for (entry in floor.schedule) {
+      final pose = MemberPose.forFloorMember(floor, entry.member);
+      assertOrthonormalRightHanded(pose);
+      final placed = MemberPose.horizontalPlace(floor.panel, MemberPose.forMember(entry.member, false));
+      assertOrthonormalRightHanded(placed);
+    }
   }
 
   // Z-purlin roof steel

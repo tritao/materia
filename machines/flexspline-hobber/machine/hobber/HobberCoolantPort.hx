@@ -7,8 +7,8 @@ import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
-/** GE-coolant; owns its stock, interfaces and manufacturing route. */
 /**
+ * GE-coolant; owns its stock, interfaces and manufacturing route.
  * The coolant nozzle block on the Y carriage: a small block with a bore through it to the nozzle. Recorded in its own frame,
  * its mounting face where the bore comes out (`frameFor`): +Z into the block along the bore. Its sizes are its own design
  * choices, so they are its recipe inputs.

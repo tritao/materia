@@ -12,9 +12,10 @@ class ShopRecipeTests {
         for (entry in expectedObj) {
           var key = entry.name;
           var actualValue = materia.casting.CastingRecordCodec.rawField(actual, key);
-          if (ToolingCodec.canonical(actualValue) != ToolingCodec.canonical(entry.value))
+          if (ToolingCodec.canonical(actualValue) != ToolingCodec.canonical(entry.value)) {
             throw "Shop extraction changed " + label + "." + key + ": "
               + ToolingCodec.canonical(actualValue) + " expected " + ToolingCodec.canonical(entry.value);
+          }
         }
       }
       throw "Shop extraction changed "
@@ -23,8 +24,8 @@ class ShopRecipeTests {
   }
   public static function run(?referencePath:String):Void {
     assertions = 0;
-    var path = referencePath != null ? referencePath
-      : machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/shop-recipe-reference.json");
+    var path = referencePath
+      ?? machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/shop-recipe-reference.json");
     var reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
@@ -36,19 +37,21 @@ class ShopRecipeTests {
       if (rules == null) throw name + " recipe missing featureRules";
       var updatedRules = [for (rule in recipe.featureRules) {
         var next = rule;
-        for (source in rules) if (rule.kind == materia.casting.CastingRecordCodec.string(source, "kind")
-          && rule.opening == materia.casting.CastingRecordCodec.string(source, "opening")) {
-          var preferredAxis = source.asObject()?.string("preferredAxis");
-          if (preferredAxis == null) throw name + " feature rule missing preferredAxis";
-          next = {
-            kind: rule.kind,
-            opening: rule.opening,
-            strategy: rule.strategy,
-            priority: source.asObject()?.int("priority")
-              ?? throw name + " feature rule missing priority",
-            preferredAxis: cast(preferredAxis, materia.tooling.casting.CastingStrategies.WithdrawalAxis),
-            useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
-          };
+        for (source in rules) {
+          if (rule.kind == materia.casting.CastingRecordCodec.string(source, "kind")
+            && rule.opening == materia.casting.CastingRecordCodec.string(source, "opening")) {
+            var preferredAxis = source.asObject()?.string("preferredAxis");
+            if (preferredAxis == null) throw name + " feature rule missing preferredAxis";
+            next = {
+              kind: rule.kind,
+              opening: rule.opening,
+              strategy: rule.strategy,
+              priority: source.asObject()?.int("priority")
+                ?? throw name + " feature rule missing priority",
+              preferredAxis: cast(preferredAxis, materia.tooling.casting.CastingStrategies.WithdrawalAxis),
+              useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+            };
+          }
         }
         next;
       }];
@@ -119,11 +122,15 @@ class ShopRecipeTests {
     }];
     var settings = CastingShopRecipe.cam(panels);
     var settingsObj = materia.casting.CastingRecordCodec.asObject(settings);
-    if (expectedCam != null) for (entry in expectedCam) {
-      var key = entry.name;
-      if (key == "lengthUnit"
-        || key == "speedUnit" || key == "studyOnly" || key == "tools" || key == "travel") continue;
-      same(settingsObj == null ? null : settingsObj.field(key), entry.value, "CAM " + key);
+    if (expectedCam != null) {
+      for (entry in expectedCam) {
+        var key = entry.name;
+        if (key == "lengthUnit"
+          || key == "speedUnit" || key == "studyOnly" || key == "tools" || key == "travel") {
+          continue;
+        }
+        same(settingsObj?.field(key), entry.value, "CAM " + key);
+      }
     }
     same([for (tool in settings.tools) {
       number: tool.number, diameter: tool.diameter,

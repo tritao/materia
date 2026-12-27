@@ -21,12 +21,14 @@ struct RoofOpening {
 
   public function polygon():Array<RoofVertex> {
     if (outline.length > 0) return outline;
-    if (round) return [for (i in 0...64) {
-      final a = i * Math.PI / 32;
-      {
-        x: x + width / 2 * Math.cos(a), y: y + width / 2 * Math.sin(a), z: 0.0
-      };
-    }];
+    if (round) {
+      return [for (i in 0...64) {
+        final a = i * Math.PI / 32;
+        {
+          x: x + width / 2 * Math.cos(a), y: y + width / 2 * Math.sin(a), z: 0.0
+        };
+      }];
+    }
     final l = x - width / 2, h = x + width / 2, b = y - depth / 2, n = y + depth / 2;
     return [{x: l, y: b, z: 0.0}, {x: h, y: b, z: 0.0}, {x: h, y: n, z: 0.0}, {x: l, y: n, z: 0.0}];
   }
@@ -91,9 +93,12 @@ struct RoofOpening {
 
   public function validate(surface:RoofSurface):Result<Void, String> {
     final points = envelope();
-    for (edge in surface.edges) if (edge.kind != Seam
-      && crosses(points, surface.vertices[edge.a], surface.vertices[edge.b]))
-      return Err('Keep opening #$id and its trim on one roof slope, clear of folds and edges');
+    for (edge in surface.edges) {
+      if (edge.kind != Seam
+        && crosses(points, surface.vertices[edge.a], surface.vertices[edge.b])) {
+        return Err('Keep opening #$id and its trim on one roof slope, clear of folds and edges');
+      }
+    }
     return Ok();
   }
 

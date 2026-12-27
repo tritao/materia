@@ -73,7 +73,9 @@ class VentilatedEnclosure {
       new SketchPoint("vent.br", 2, -10),
       new SketchPoint("vent.tr", 2, 10),
       new SketchPoint("vent.tl", -2, 10)
-    ]) sketch.addPoint(point);
+    ]) {
+      sketch.addPoint(point);
+    }
     sketch.addEntity(SketchEntity.line("vent.bottom", "vent.bl", "vent.br")).addEntity(SketchEntity.line("vent.right",
       "vent.br",
       "vent.tr")).addEntity(SketchEntity.line("vent.top",
@@ -81,14 +83,18 @@ class VentilatedEnclosure {
       "vent.tl")).addEntity(SketchEntity.line("vent.left",
       "vent.tl",
       "vent.bl"));
-    for (index in 0...4) sketch.addConstraint(SketchConstraint.fixed("vent.fixed" + index,
-      ["vent.bl", "vent.br", "vent.tr", "vent.tl"][index]));
+    for (index in 0...4) {
+      sketch.addConstraint(SketchConstraint.fixed("vent.fixed" + index,
+        ["vent.bl", "vent.br", "vent.tr", "vent.tl"][index]));
+    }
     return sketch;
   }
 
   public function resize(width:Float, count:Int, spacing:Float):Void {
     if (width <= 0 || count < 1 || spacing <= 4 || (count - 1) * spacing + 4
-      >= width) throw new ParametricError("vent slots must be separated and remain inside the enclosure");
+      >= width) {
+      throw new ParametricError("vent slots must be separated and remain inside the enclosure");
+    }
     var transaction = document.beginTransaction();
     try {
       document.parameter("enclosure.width").set(width);

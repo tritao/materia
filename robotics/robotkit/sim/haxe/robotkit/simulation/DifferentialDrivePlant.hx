@@ -39,7 +39,9 @@ class DifferentialDrivePlant {
 
   public function new(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2) {
     if (harness == null || robotIndex < 0
-      || base == null) throw "Differential-drive plant requires a simulation, robot index, and mobile base";
+      || base == null) {
+      throw "Differential-drive plant requires a simulation, robot index, and mobile base";
+    }
     var odometry = base.driveModel.createOdometry();
     if (odometry == null) throw "Differential-drive plant requires a differential drive model";
     this.harness = harness;

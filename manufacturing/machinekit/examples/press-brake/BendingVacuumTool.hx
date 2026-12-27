@@ -45,21 +45,21 @@ class BendingVacuumTool implements ArmTool {
     return Transform3.from(new Vec3(0, 0, HOLD_GAP_METRES),
       Quat.fromAxisAngle(new Vec3(1, 0, 0), -Math.PI / 2));
 
-  public static inline var CUP_DIAMETER:Float = 8;
-  public static inline var CUP_HEIGHT:Float = 8;
-  public static inline var PITCH_X:Float = 10;
-  public static inline var PITCH_Y:Float = 10;
-  public static inline var BAR_HEIGHT:Float = 5;
-  public static inline var SUPPORT_THICKNESS:Float = 5;
+  public static inline final CUP_DIAMETER:Float = 8;
+  public static inline final CUP_HEIGHT:Float = 8;
+  public static inline final PITCH_X:Float = 10;
+  public static inline final PITCH_Y:Float = 10;
+  public static inline final BAR_HEIGHT:Float = 5;
+  public static inline final SUPPORT_THICKNESS:Float = 5;
 
   /** The sheet's assumed distance from the cups while held: the plans clear the stock by it, and the simulation holds it there. */
-  public static inline var HOLD_GAP_METRES:Float = 0.001;
+  public static inline final HOLD_GAP_METRES:Float = 0.001;
 
   /** Explicit simulation allowance for support settling and endpoint error, not a cup compression rating. */
-  public static inline var PICKUP_CONTACT_ALLOWANCE_METRES:Float = 0.0001;
+  public static inline final PICKUP_CONTACT_ALLOWANCE_METRES:Float = 0.0001;
 
   /** Assumed offset keeps the flange toward the free wall edge, away from the tool line. */
-  public static inline var FLANGE_OFFSET:Float = 200;
+  public static inline final FLANGE_OFFSET:Float = 200;
 
   public final flangeOffset:Float;
 
@@ -116,12 +116,14 @@ class BendingVacuumTool implements ArmTool {
     tool.connectPorts("valve-pressure", "valve", "vacuumOut", "pressureSensor", "vacuumIn");
     tool.connectPorts("pressure-manifold", "pressureSensor", "vacuumOut", "manifold", "input");
     var index = 0;
-    for (x in [-PITCH_X / 2, PITCH_X / 2]) for (y in [-PITCH_Y / 2, PITCH_Y / 2]) {
-      var id = "cup" + (++index), seat = id + "Seat";
-      tool.addComponent(id, new SuctionCup(CUP_DIAMETER, CUP_HEIGHT));
-      tool.addMemberConnector("bar", seat, AssemblyFrames.axial(x, y, BAR_HEIGHT));
-      tool.addMate(id + "-mount", "fixed", "bar", seat, id, "mount");
-      tool.connectPorts(id + "-vacuum", "manifold", "out" + index, id, "vacuum");
+    for (x in [-PITCH_X / 2, PITCH_X / 2]) {
+      for (y in [-PITCH_Y / 2, PITCH_Y / 2]) {
+        var id = "cup" + (++index), seat = id + "Seat";
+        tool.addComponent(id, new SuctionCup(CUP_DIAMETER, CUP_HEIGHT));
+        tool.addMemberConnector("bar", seat, AssemblyFrames.axial(x, y, BAR_HEIGHT));
+        tool.addMate(id + "-mount", "fixed", "bar", seat, id, "mount");
+        tool.connectPorts(id + "-vacuum", "manifold", "out" + index, id, "vacuum");
+      }
     }
     tool.exposePort("compressedAir", "ejector", "air");
     tool.exposePort("vacuumControl", "valve", "control");

@@ -22,7 +22,7 @@ private enum PickStage {
 /** Plans to a pallet approach, positions forks, and waits for secured-load confirmation. */
 class PickPallet implements Skill {
   public final navigator:Navigator;
-  public final observePerception:RobotSnapshot->PerceptionSnapshot;
+  public final observePerception:(RobotSnapshot) -> PerceptionSnapshot;
   public final forks:Forks;
   public final pallet:Pallet;
   public final payload:Payload;
@@ -40,7 +40,7 @@ class PickPallet implements Skill {
   var approach:Null<GoTo> = null;
 
   public function new(navigator:Navigator,
-      observePerception:RobotSnapshot->PerceptionSnapshot,
+      observePerception:(RobotSnapshot) -> PerceptionSnapshot,
       forks:Forks,
       pallet:Pallet,
       payload:Payload,
@@ -48,13 +48,15 @@ class PickPallet implements Skill {
       liftHeightMeters:Float,
       ?tiltRadians:Float,
       ?spreadMeters:Float,
-      ?positionTolerance:Float = 0.08,
-      ?headingTolerance:Float = 0.08,
-      ?blockedTimeoutSeconds:Float = 10.0) {
+      positionTolerance:Float = 0.08,
+      headingTolerance:Float = 0.08,
+      blockedTimeoutSeconds:Float = 10.0) {
     if (navigator == null || observePerception == null || forks == null || pallet == null || payload == null
       || approachPose == null || !Math.isFinite(liftHeightMeters) || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0.0 || !Math.isFinite(headingTolerance) || headingTolerance
-      <= 0.0) throw "PickPallet requires navigation, perception, forks, pallet, payload, and valid approach settings";
+      <= 0.0) {
+      throw "PickPallet requires navigation, perception, forks, pallet, payload, and valid approach settings";
+    }
     this.navigator = navigator;
     this.observePerception = observePerception;
     this.forks = forks;
@@ -76,7 +78,9 @@ class PickPallet implements Skill {
     if (estimate == null) return lifecycle.fail("PickPallet has no localization state");
     if (pallet.detection.confidence < 0.5) return lifecycle.fail("Pallet detection confidence is too low");
     if (estimate.referenceFrame
-      != pallet.detection.frameId) return lifecycle.fail("Pallet and localization frames differ");
+      != pallet.detection.frameId) {
+      return lifecycle.fail("Pallet and localization frames differ");
+    }
     var violation = forks.config.loadLimits.violation(payload, liftHeightMeters);
     if (violation != null) return lifecycle.fail(violation);
     var value = new GoTo(navigator,
@@ -107,7 +111,7 @@ class PickPallet implements Skill {
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
-    if (value != null) value.cancel();
+    value?.cancel();
     try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
     lifecycle.cancel();
   }

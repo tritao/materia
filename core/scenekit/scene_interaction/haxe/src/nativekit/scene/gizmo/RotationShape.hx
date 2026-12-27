@@ -14,7 +14,7 @@ class RotationShape {
   }
   public function points():ReadonlyArray<GizmoPoint> return vertices;
   public function distance(x:Float, y:Float):Float {
-    var best = 1e300;
+    var best = Math.POSITIVE_INFINITY;
     for (i in 1...vertices.length) {
       var a = vertices[i - 1], b = vertices[i], dx = b.x - a.x, dy = b.y - a.y;
       var length = dx * dx + dy * dy;

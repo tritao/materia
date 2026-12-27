@@ -27,7 +27,9 @@ class SheetRouterAtcTiming {
     if (distanceMm < 2 * jerk * tj * tj * tj) {
       tj = Math.pow(distanceMm / (2 * jerk), 1.0 / 3);
       ta = 0;
-    } else ta = (Math.sqrt(tj * tj + 4 * distanceMm / acceleration) - 3 * tj) / 2;
+    } else {
+      ta = (Math.sqrt(tj * tj + 4 * distanceMm / acceleration) - 3 * tj) / 2;
+    }
     return 4 * tj + 2 * ta;
   }
   public function new(start:Array<Float>,
@@ -41,14 +43,22 @@ class SheetRouterAtcTiming {
     for (i in 0...3) length = Math.max(length, Math.abs(target[i] - start[i]));
     pathLengthMm = length;
     var speed = feedMmPerS;
-    for (i in 0...3) if (Math.abs(target[i] - start[i]) > 1e-9) speed = Math.min(speed,
-      (i == 2 ? 10000 / 60 : 40000 / 60) * length / Math.abs(target[i] - start[i]));
+    for (i in 0...3) {
+      if (Math.abs(target[i] - start[i]) > 1e-9) {
+        speed = Math.min(speed,
+          (i == 2 ? 10000 / 60 : 40000 / 60) * length / Math.abs(target[i] - start[i]));
+      }
+    }
     pathSpeedMmPerS = speed;
-    if (initialSpeedMmPerS == 0) estimatedS = estimate(length, speed);
+    if (initialSpeedMmPerS == 0) {
+      estimatedS = estimate(length, speed);
+    }
     else {
       var stoppingDistance = initialSpeedMmPerS * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
       if (Math.abs(length - stoppingDistance)
-        > 1e-7) throw "Only the minimum-distance probe stop accepts nonzero initial speed";
+        > 1e-7) {
+        throw "Only the minimum-distance probe stop accepts nonzero initial speed";
+      }
       estimatedS = 2 * Math.sqrt(initialSpeedMmPerS / JERK_MM_PER_S3);
     }
     if (length < 1e-9) {
@@ -73,17 +83,23 @@ class SheetRouterAtcTiming {
       var duration = Math.NaN;
       for (line in output.split("\n")) {
         line = line.trim();
-        if (line.startsWith("# duration ")) duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
+        if (line.startsWith("# duration ")) {
+          duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
+        }
         else {
           var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
           if (values.length < 5 || !Math.isFinite(values[0])) continue;
           if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
-            || Math.abs(values[4]) > JERK_MM_PER_S3 / 1000 + 1e-5) throw "ATC native planner exceeds configured limits";
+            || Math.abs(values[4]) > JERK_MM_PER_S3 / 1000 + 1e-5) {
+            throw "ATC native planner exceeds configured limits";
+          }
           rows.push(values);
         }
       }
       if (!Math.isFinite(duration) || rows.length < 2
-        || Math.abs(duration - estimatedS) > 1e-6) throw 'ATC estimate/native timing mismatch: $estimatedS / $duration';
+        || Math.abs(duration - estimatedS) > 1e-6) {
+        throw 'ATC estimate/native timing mismatch: $estimatedS / $duration';
+      }
       durationS = duration;
     }
   }

@@ -18,23 +18,34 @@ class WallDimensions {
       if (low < cross && high >= cross) negative = true;
       if (low <= cross && high > cross) positive = true;
     }
-    for (space in plan.levels[index].spaces) for (part in space.parts)
-      inspect(part.x, part.y, part.east(), part.north());
-    for (face in plan.enclosures(index)) for (part in face.parts)
-      inspect(part.west, part.south, part.east, part.north);
+    for (space in plan.levels[index].spaces) {
+      for (part in space.parts)
+        inspect(part.x, part.y, part.east(), part.north());
+    }
+    for (face in plan.enclosures(index)) {
+      for (part in face.parts)
+        inspect(part.west, part.south, part.east, part.north);
+    }
     return negative == positive ? 0 : negative ? 1 : -1;
   }
 
   public static function targets(plan:Plan, levelId:String):Array<String> {
     final ids:Array<String> = [];
-    for (level in plan.binding.value.level) if (level.header.id == levelId)
-      for (item in level.dimension) if (!ids.contains(item.target)) ids.push(item.target);
+    for (level in plan.binding.value.level) {
+      if (level.header.id == levelId) {
+        for (item in level.dimension) {
+          if (!ids.contains(item.target)) ids.push(item.target);
+        }
+      }
+    }
     return ids;
   }
 
   public static function find(plan:Plan, levelId:String, id:String):Null<archkit.BuildingInput.DimensionInput> {
-    for (level in plan.binding.value.level) if (level.header.id == levelId)
-      return level.dimension.find(item -> item.target == id);
+    for (level in plan.binding.value.level) {
+      if (level.header.id == levelId)
+        return level.dimension.find(item -> item.target == id);
+    }
     return null;
   }
 
@@ -57,11 +68,16 @@ class WallDimensions {
       final key = Authoring.allocator(plan)();
       edits.push(Insert(parent, 'dimension "wall" #$key { target = ${Json.print(Text(id))} }'));
     } else {
-      for (input in plan.binding.value.level) if (input.header.id == levelId)
-        for (item in input.dimension) if (item.target == id) {
-        final block = plan.binding.document.byId(try Plan.identity(item.header));
-        if (block == null) return Err("Missing dimension");
-        edits.push(Delete(block));
+      for (input in plan.binding.value.level) {
+        if (input.header.id == levelId) {
+          for (item in input.dimension) {
+            if (item.target == id) {
+              final block = plan.binding.document.byId(try Plan.identity(item.header));
+              if (block == null) return Err("Missing dimension");
+              edits.push(Delete(block));
+            }
+          }
+        }
       }
     }
     return plan.resolveBinding(try plan.binding.restructure(edits), plan.idHighWater);

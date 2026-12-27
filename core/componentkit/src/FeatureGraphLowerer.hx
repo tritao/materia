@@ -255,7 +255,7 @@ class FeatureGraphLowerer {
       }
     }
 
-    var resolveDatumPlaneRef:String->Null<LoweredPlane3D> = _ -> null;
+    var resolveDatumPlaneRef:(String) -> Null<LoweredPlane3D> = _ -> null;
     resolveDatumPlaneRef = function(key:String):Null<LoweredPlane3D> {
       final existing = datumPlanes.get(key);
       if (existing != null) return existing;
@@ -319,7 +319,7 @@ class FeatureGraphLowerer {
       if (node.field("datum_plane") != null) {
         if (dpRef == null) return null;
         final dp = resolveDatumPlaneRef(dpRef);
-        return dp == null ? null : dp.translateOrigin(x, y, z);
+        return dp?.translateOrigin(x, y, z);
       }
       return resolveSketchPlane(resolveText(eval, '$prefix.plane', "XY"), x, y, z);
     }
@@ -1694,7 +1694,7 @@ class FeatureGraphLowerer {
   }
 
   static function resolveDatumPlaneBlock(eval:Evaluator, node:Block, prefix:String,
-      datumPlaneByRef:String->Null<LoweredPlane3D>):Null<LoweredPlane3D> {
+      datumPlaneByRef:(String) -> Null<LoweredPlane3D>):Null<LoweredPlane3D> {
     final mode = resolveText(eval, '$prefix.mode', "offset");
     final flipped = resolveBool(eval, '$prefix.flipped', false);
     var result:LoweredPlane3D;
@@ -1803,7 +1803,9 @@ class FeatureGraphLowerer {
         final h = resolveNum(eval, '$prefix.height', 1.0);
         final r = resolveNum(eval, '$prefix.radius', 0.0);
         if (w == null || !Math.isFinite(w) || !Math.isFinite(h) || !Math.isFinite(r) || w <= 0.0 || h <= 0.0
-          || r <= 0.0 || r * 2.0 >= Math.min(w, h)) return null;
+          || r <= 0.0 || r * 2.0 >= Math.min(w, h)) {
+          return null;
+        }
         return {
           plane: plane,
           shapeKind: "rounded_rect",
@@ -1849,7 +1851,7 @@ class FeatureGraphLowerer {
     }
   }
 
-  static function lowerProfileBlock(eval:Evaluator, node:Block, prefix:String,
+  static function lowerProfileBlock(eval:Evaluator, node:Block, _prefix:String,
       prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredProfile2D> {
     final outer:Array<LoweredPoint2D> = [];
     for (ch in node.children) {
@@ -1995,7 +1997,7 @@ class FeatureGraphLowerer {
   }
 
   /** Lower an unconstrained `constrained` sketch with `open_path = true` (lines + optional arcs) to 3D waypoints. */
-  static function lowerUnconstrainedOpenPathSketch(eval:Evaluator, node:Block, prefix:String,
+  static function lowerUnconstrainedOpenPathSketch(eval:Evaluator, node:Block, _prefix:String,
       prefixOf:Map<Block, String>, plane:LoweredPlane3D):Null<LoweredPath3D> {
     if (node.field("support") != null) return null;
 
@@ -2127,7 +2129,9 @@ class FeatureGraphLowerer {
     }
 
     if (usedCount != segs.length || outPts.length < 2
-      || outPts.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) return null;
+      || outPts.length > FeatureGraphOpCode.MAX_SWEEP_PATH_POINTS) {
+      return null;
+    }
     return {points: outPts, closed: false};
   }
 

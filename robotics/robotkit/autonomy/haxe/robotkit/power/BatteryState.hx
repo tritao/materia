@@ -1,6 +1,5 @@
 package robotkit.power;
 
-
 /** Immutable battery observation with charge fraction and clock provenance. */
 class BatteryState {
   public final batteryId:String;
@@ -30,7 +29,9 @@ class BatteryState {
       || voltageVolts < 0.0 || !Math.isFinite(currentAmps) || !Math.isFinite(temperatureCelsius)
       || sourceClockId == null || sourceClockId == "" || receivedClockId == null
       || receivedClockId == "" || (remainingEnergyWattHours != null && (!Math.isFinite(remainingEnergyWattHours)
-      || remainingEnergyWattHours < 0.0))) throw "Battery state values are invalid";
+      || remainingEnergyWattHours < 0.0))) {
+      throw "Battery state values are invalid";
+    }
     this.batteryId = batteryId;
     this.chargeFraction = chargeFraction;
     this.voltageVolts = voltageVolts;

@@ -1,4 +1,3 @@
-import materia.project.FileAccess;
 import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -9,6 +8,7 @@ import machinekit.tooling.SocketFixtureCad;
 import machinekit.tooling.SweptRemoval;
 import machinekit.tooling.ToolingSourceCasting;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingValidation.ToolingReadiness;
@@ -25,21 +25,21 @@ class HobberSocketFixture {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(action:Void->Void, expected:String):Void {
+  static function rejects(action:() -> Void, expected:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(expected), 'Expected "$expected", got "$message"');
   }
   static function threadPair(plan:InsertPlatePlan, a:String, b:String):Bool {
-    return plan.sites.filter(site -> a == site.id
-      && b == "insert-" + site.insertId || b == site.id && a == "insert-" + site.insertId).length == 1;
+    return plan.sites.count(site -> (a == site.id
+      && b == "insert-" + site.insertId) || (b == site.id && a == "insert-" + site.insertId)) == 1;
   }
 
   public static function main():Void {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/HobberSocketFixture.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Cannot find socket coupon source";
       root = parent;
@@ -50,13 +50,15 @@ class HobberSocketFixture {
       document = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
     check(plan.sites.length == 2 && plan.masks.length == 0,
       "Both coupon sockets use their source fixing threads without masks");
-    check(plan.penetrations.filter(pen -> pen.kind == InsertSealed
-      && pen.sourceHoleId != null && pen.sealingFace != null).length == plan.sites.length,
+    check(plan.penetrations.count(pen -> pen.kind == InsertSealed
+      && pen.sourceHoleId != null && pen.sealingFace != null) == plan.sites.length,
       "Every insert-sealed carrier penetration traces to its source hole and sealing face");
-    for (length in [20.0, 50.0]) rejects(() -> InsertFixturePlanner.plate(document,
-      HobberSocketFixtureSetup.options(document, [length])),
-      "No stock fixture screw satisfies");
-    check(plan.validation.filter(row -> row.rule == "tooling.fixture.accuracy.socket-fixture").length == 1,
+    for (length in [20.0, 50.0]) {
+      rejects(() -> InsertFixturePlanner.plate(document,
+        HobberSocketFixtureSetup.options(document, [length])),
+        "No stock fixture screw satisfies");
+    }
+    check(plan.validation.count(row -> row.rule == "tooling.fixture.accuracy.socket-fixture") == 1,
       "Fixture accuracy remains an explicit pending check");
     var validation = plan.validation.concat([
       ToolingReadiness.pending("tooling.fixture.wall-closure",
@@ -68,10 +70,11 @@ class HobberSocketFixture {
     ]);
     check(!ToolingReadiness.evaluate(validation).ready, "Geometry success cannot qualify this physical process");
     PanelAssemblyPlan.validate(plan.assembly);
-    for (member in plan.assembly.members)
+    for (member in plan.assembly.members) {
       check(PanelCodec.encode(PanelCodec.decode(PanelCodec.encode(member.panel)))
         == PanelCodec.encode(member.panel),
         "Panel record roundtrip");
+    }
     var assembly = SocketFixtureCad.assembly(plan, true),
       parts = assembly.components(),
       poses = assembly.solvedPoses();
@@ -83,7 +86,7 @@ class HobberSocketFixture {
     var problems = assembly.validate();
     check(problems.length == 0, "Fixture assembly validates: " + problems.join("; "));
     var releaseChecks = machinekit.tooling.ToolingReleaseExport.writeAssembly(document, assembly, out);
-    check(releaseChecks.filter(row -> row.status == "fail").length == 0,
+    check(!releaseChecks.any(row -> row.status == "fail"),
       "Socket mold release derives complete coverage without coating its steel sockets");
     validation = validation.concat(releaseChecks);
     check(MachineAssembly.decode(assembly.encode(), machinekit.tooling.ToolingComponents.registry())
@@ -101,22 +104,24 @@ class HobberSocketFixture {
         castShape.close();
         cache.close();
       }
-      for (i in 0...parts.length) for (j in i + 1...parts.length) {
-        var a = parts[i], b = parts[j];
-        if (threadPair(plan, a.id, b.id)) continue; // Declared thread engagement, released before translation.
-        var poseA = requirePose(a.id), poseB = requirePose(b.id);
-        if (PosedParts.apart(cache.box(a.component, poseA), cache.box(b.component, poseB), 0)) continue;
-        exactPairs++;
-        var first = cache.posed(a.component, poseA),
-          second = cache.posed(b.component, poseB);
-        first.shape.setThreadedFaces([]);
-        second.shape.setThreadedFaces([]);
-        defer {
-          first.close();
-          second.close();
+      for (i in 0...parts.length) {
+        for (j in i + 1...parts.length) {
+          var a = parts[i], b = parts[j];
+          if (threadPair(plan, a.id, b.id)) continue; // Declared thread engagement, released before translation.
+          var poseA = requirePose(a.id), poseB = requirePose(b.id);
+          if (PosedParts.apart(cache.box(a.component, poseA), cache.box(b.component, poseB), 0)) continue;
+          exactPairs++;
+          var first = cache.posed(a.component, poseA),
+            second = cache.posed(b.component, poseB);
+          first.shape.setThreadedFaces([]);
+          second.shape.setThreadedFaces([]);
+          defer {
+            first.close();
+            second.close();
+          }
+          check(SweptRemoval.intersectionVolume(first,
+            second) < 0.001, 'Initial overlap ${a.id}/${b.id}');
         }
-        check(SweptRemoval.intersectionVolume(first,
-          second) < 0.001, 'Initial overlap ${a.id}/${b.id}');
       }
       var excludedVolume = 0.0;
       for (site in plan.sites) {
@@ -177,20 +182,23 @@ class HobberSocketFixture {
             defer held.close();
             heldVolume += SweptRemoval.intersectionVolume(sweep, held);
           }
-          check(removal.releaseBeforeTranslation.indexOf(site.id) >= 0,
+          check(removal.releaseBeforeTranslation.contains(site.id),
             "Source fixing screw must be released before withdrawal");
         }
       }
       retainedScrewVolume = heldVolume;
       check(heldVolume > 1, "Negative control: retained positioning screw heads block plate withdrawal");
-      for (id in ["south-wall", "north-wall", "west-wall", "east-wall"])
-        check(removal.removal.removalOrder.indexOf(id) >= 0,
+      for (id in ["south-wall", "north-wall", "west-wall", "east-wall"]) {
+        check(removal.removal.removalOrder.contains(id),
           "Wall withdrawal belongs to the exact graph");
+      }
     }
     var reusable = new Bom(), permanent = new Bom();
     for (row in parts) {
-      if (plan.document.input.inserts.filter(insert -> row.id
-        == "insert-" + insert.id).length == 1) permanent.addComponent(row.component);
+      if (plan.document.input.inserts.count(insert -> row.id
+        == "insert-" + insert.id) == 1) {
+        permanent.addComponent(row.component);
+      }
       else if (row.id != "cured-casting") reusable.addComponent(row.component);
     }
     var mix = ToolingSourceCasting.fromInput(plan.document.input).massProperties().mass;
@@ -227,16 +235,18 @@ class HobberSocketFixture {
     var views = SocketFixtureCad.presentation(plan, assemblyDefinition);
     var scene = withPresentation(baseScene, views, baseScene.recipeDiagnostics);
     // CAD face winding must agree with its outward normals before the renderer culls back faces.
-    for (part in scene.parts) for (triangle in 0...(part.indexCount / 3).toInt()) {
-      var ids = [for (corner in 0...3) part.indices.getInt32((triangle * 3 + corner) * 4)];
-      var a = [for (axis in 0...3) part.vertices.getDouble(ids[0] * 24 + axis * 8)];
-      var b = [for (axis in 0...3) part.vertices.getDouble(ids[1] * 24 + axis * 8) - a[axis]];
-      var c = [for (axis in 0...3) part.vertices.getDouble(ids[2] * 24 + axis * 8) - a[axis]];
-      var normal = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
-      for (id in ids) {
-        var agreement = 0.0;
-        for (axis in 0...3) agreement += normal[axis] * part.normals.getDouble(id * 24 + axis * 8);
-        if (agreement < -1e-12) throw "CAD triangle winding disagrees with its normal: " + part.id;
+    for (part in scene.parts) {
+      for (triangle in 0...(part.indexCount / 3).toInt()) {
+        var ids = [for (corner in 0...3) part.indices.getInt32((triangle * 3 + corner) * 4)];
+        var a = [for (axis in 0...3) part.vertices.getDouble(ids[0] * 24 + axis * 8)];
+        var b = [for (axis in 0...3) part.vertices.getDouble(ids[1] * 24 + axis * 8) - a[axis]];
+        var c = [for (axis in 0...3) part.vertices.getDouble(ids[2] * 24 + axis * 8) - a[axis]];
+        var normal = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
+        for (id in ids) {
+          var agreement = 0.0;
+          for (axis in 0...3) agreement += normal[axis] * part.normals.getDouble(id * 24 + axis * 8);
+          if (agreement < -1e-12) throw "CAD triangle winding disagrees with its normal: " + part.id;
+        }
       }
     }
     check(true, "Fixture triangle winding agrees with outward shading normals");
@@ -265,9 +275,13 @@ class HobberSocketFixture {
       else if (member.id == "north-wall") dy = 100;
       else if (member.id == "west-wall") dx = -100;
       else if (member.id == "east-wall") dx = 100;
-      else if (plan.document.input.inserts.filter(i -> member.id == materia.tooling.ToolingIds.derive("insert-",
-        i.id)).length == 1) dz = 60;
-      else dz = -70;
+      else if (plan.document.input.inserts.count(i -> member.id == materia.tooling.ToolingIds.derive("insert-",
+        i.id)) == 1) {
+        dz = 60;
+      }
+      else {
+        dz = -70;
+      }
       check(Math.abs(actual.x - source.x - dx) < 1e-8
         && Math.abs(actual.y - source.y - dy) < 1e-8 && Math.abs(actual.z - source.z - dz) < 1e-8,
         "Slider endpoint preserves the former review displacement: " + member.id);

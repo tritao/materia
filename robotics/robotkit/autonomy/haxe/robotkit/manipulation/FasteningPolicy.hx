@@ -63,12 +63,15 @@ class FasteningPolicy {
       c.restAngularSpeedRadps,
       c.restAxialSpeedMps,
       c.reverseToleranceRad
-    ]) if (!Math.isFinite(v) || v <= 0) throw "Fastening limits must be finite and positive";
+    ]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Fastening limits must be finite and positive";
+    }
     if (c.minimumClampN >= c.maximumClampN || c.depthToleranceM >= c.advanceM || c.leadToleranceM >= c.advanceM
       || c.maximumRundownTorqueNm >= c.targetTorqueNm - c.torqueToleranceNm
       || c.targetTorqueNm + c.torqueToleranceNm >= c.maximumTorqueNm || 2 * c.stableSeconds >= c.timeoutSeconds
-      || c.maximumSampleAgeSeconds >= c.stableSeconds || c.restAngularSpeedRadps >= c.driveSpeedRadps)
+      || c.maximumSampleAgeSeconds >= c.stableSeconds || c.restAngularSpeedRadps >= c.driveSpeedRadps) {
       throw "Fastening needs distinct rundown, tightening, overload, depth and settling limits";
+    }
     pitchM = c.pitchM;
     advanceM = c.advanceM;
     depthToleranceM = c.depthToleranceM;

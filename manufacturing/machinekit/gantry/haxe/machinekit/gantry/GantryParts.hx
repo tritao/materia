@@ -88,7 +88,9 @@ class GantryStiffenedPlate extends MachinedPlate {
       width,
       depth,
       height);
-    for (v in [ribDepth, ribWidth, ribWall]) if (!Math.isFinite(v) || v <= 0) throw "Invalid Z stiffener dimensions";
+    for (v in [ribDepth, ribWidth, ribWall]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Invalid Z stiffener dimensions";
+    }
     if (2 * ribWall >= Math.min(ribDepth, ribWidth) || 2 * ribWidth >= width) throw "Z stiffener walls consume section";
     this.ribDepth = ribDepth;
     this.ribWidth = ribWidth;
@@ -108,7 +110,7 @@ class GantryStiffenedPlate extends MachinedPlate {
     ].join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var parts:Array<cadkit.parametric.Feature> =
+    var parts:Array<Feature> =
       [b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Plate")],
       hollows:Array<Feature> = [];
     for (sign in [-1, 1]) {
@@ -132,7 +134,9 @@ class GantryIdlerPin extends MachineComponent {
   public final length:Float;
   public function new(drawing:String, diameter:Float, length:Float) {
     if (!Math.isFinite(diameter)
-      || !Math.isFinite(length) || diameter <= 0 || length <= 0) throw "Idler pin dimensions must be positive";
+      || !Math.isFinite(length) || diameter <= 0 || length <= 0) {
+      throw "Idler pin dimensions must be positive";
+    }
     super("GANTRY-IDLER-PIN-D" + Dimension.format(diameter) + "-L" + Dimension.format(length),
       "Gantry idler pin",
       "steel",
@@ -164,7 +168,9 @@ class GantryBeltClamp extends MachineComponent {
   public final bandThickness:Float;
   public function new(drawing:String, beltWidth:Float, bandThickness:Float) {
     for (value in [beltWidth,
-      bandThickness]) if (!Math.isFinite(value) || value <= 0) throw "Belt clamp dimensions must be positive";
+      bandThickness]) {
+      if (!Math.isFinite(value) || value <= 0) throw "Belt clamp dimensions must be positive";
+    }
     super("GANTRY-BELT-CLAMP-W" + Dimension.format(beltWidth) + "-T" + Dimension.format(bandThickness),
       "Gantry belt clamp",
       "aluminium 6061",
@@ -200,7 +206,7 @@ class GantryBeltClamp extends MachineComponent {
 class GantryNutMount extends MachineComponent {
   public final nut:LeadScrewNut;
   public final size:Float;
-  public static inline var THICKNESS:Float = 6;
+  public static inline final THICKNESS:Float = 6;
   public function new(drawing:String, nut:LeadScrewNut) {
     super(drawing, "Gantry screw nut mounting plate", "aluminium 6061", true);
     this.nut = nut;
@@ -259,19 +265,25 @@ class GantryBoredBracket extends MachinedPlate {
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes(this.sections));
     for (section in this.sections) {
       if (section.length != 6) throw "Bracket section needs six bounds";
-      for (value in section) if (!Math.isFinite(value)) throw "Bracket bounds must be finite";
-      for (axis in 0...3) if (section[axis + 3] <= section[axis]) throw "Bracket section must have positive volume";
+      for (value in section) {
+        if (!Math.isFinite(value)) throw "Bracket bounds must be finite";
+      }
+      for (axis in 0...3) {
+        if (section[axis + 3] <= section[axis]) throw "Bracket section must have positive volume";
+      }
     }
   }
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();
     if (parent == null) return null;
     var inputs = [parent, GantryPlate.frameKey(boreFace), GantryPlate.number(clearanceDiameter)];
-    for (section in sections) for (value in section) inputs.push(GantryPlate.number(value));
+    for (section in sections) {
+      for (value in section) inputs.push(GantryPlate.number(value));
+    }
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    var blocks:Array<cadkit.parametric.Feature> = [for (k => section in sections) b.label(b.boxBetween(section[0],
+    var blocks:Array<Feature> = [for (k => section in sections) b.label(b.boxBetween(section[0],
       section[3], section[1], section[4], section[2], section[5]),
       'Section ${k + 1}')];
     var body = blocks.length == 1 ? blocks[0] : b.label(b.unionAll(blocks), "Sections");
@@ -296,10 +308,11 @@ class GantryMotorSupport extends GantryBoredBracket {
       shaftFace:AssemblyFrame,
       ?sections:Array<Array<Float>>,
       ?clearanceDiameter:Float) {
-    var bore = clearanceDiameter
-      == null ? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5 : clearanceDiameter;
+    var bore = clearanceDiameter ?? machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5;
     if (!Math.isFinite(bore) || bore
-      < machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5) throw "Motor support clearance must cover its shaft";
+      < machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5) {
+      throw "Motor support clearance must cover its shaft";
+    }
     super(drawing, name, width, depth, height, shaftFace, bore, sections);
     mountedMotor = motor;
     this.shaftFace = shaftFace;
@@ -342,7 +355,9 @@ class GantrySwitchTrigger extends MachineComponent {
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (value in [width, depth, height,
-      bridgeWidth, bridgeDepth]) if (value <= 0 || !Math.isFinite(value)) throw "Invalid stepped switch trigger";
+      bridgeWidth, bridgeDepth]) {
+      if (value <= 0 || !Math.isFinite(value)) throw "Invalid stepped switch trigger";
+    }
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;

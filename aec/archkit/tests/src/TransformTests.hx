@@ -31,7 +31,7 @@ function layout():Plan {
   final copied = new PlanTransform(level, ids, 0, 4000, true, "y").apply(plan).unwrap();
   final again = Plan.load(copied.binding.document.source).unwrap();
   Expect.equal(again.levels[0].spaces.length, 4);
-  Expect.equal(again.levels[0].walls.filter(w -> w.openings.length > 0).length, 2);
+  Expect.equal(again.levels[0].walls.count(w -> w.openings.length > 0), 2);
   Expect.that(again.levels[0].walls.exists(w -> w.face == "north" && w.openings.length == 1
     && w.openings[0].id != "d1"));
   Expect.that(new PlanTransform(level, ids, 100, 0, true, "").apply(plan).isErr());
@@ -245,7 +245,7 @@ function layout():Plan {
   final repeated = new PlanTransform(level, ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
   final result = Plan.load(repeated.binding.document.source).unwrap().levels[0];
   Expect.equal(result.spaces.length, 6);
-  Expect.equal(result.walls.filter(w -> w.openings.length > 0).length, 3);
+  Expect.equal(result.walls.count(w -> w.openings.length > 0), 3);
   Expect.that(result.spaces.exists(s -> s.y == 10000 && s.x == 4000));
   Expect.that(new PlanTransform(level, ids, 0, 1000, true, "", 0, "", 3, plan).apply(plan).isErr());
   Expect.equal(level.spaces.length, 2);
@@ -278,7 +278,7 @@ function layout():Plan {
     final a = corners[i], b = corners[(i + 1) % corners.length];
     plan = archkit.Authoring.wall(plan, upper, a.x, a.y, b.x, b.y, "e1").unwrap();
   }
-  Expect.equal(plan.levels[1].walls.filter(w -> w.independent()).length, 4);
+  Expect.equal(plan.levels[1].walls.count(w -> w.independent()), 4);
   Expect.equal(plan.levels[1].spaces.length, 0);
   final named = archkit.Authoring.promote(plan, upper, 3000, 2500, "Studio").unwrap();
   Expect.equal(named.levels[1].spaces.length, 1);

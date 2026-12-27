@@ -31,8 +31,9 @@ typedef PlanningFasteningReceipt = {
 class PlanningFasteningEvidence {
   public static function validatePolicy(policy:PlanningFasteningPolicy):Void {
     if (policy == null || !named(policy.fastening) || !named(policy.member)
-      || !Math.isFinite(policy.maximumSeconds) || policy.maximumSeconds <= 0)
+      || !Math.isFinite(policy.maximumSeconds) || policy.maximumSeconds <= 0) {
       throw "Planning fastening needs an identified connection/member and bounded duration";
+    }
     SceneScrewDefinition.validateProgram(policy.program);
   }
 
@@ -49,17 +50,20 @@ class PlanningFasteningEvidence {
     validatePolicy(policy);
     if (receipt == null || receipt.result == null || receipt.fastener != fastener
       || receipt.result.fastening != policy.fastening || receipt.programSha256 != programHash(policy.program)
-      || receipt.generation != generation || receipt.attachedTo != policy.member || receipt.socketReleased != true)
+      || receipt.generation != generation || receipt.attachedTo != policy.member || receipt.socketReleased != true) {
       throw "Planning fastening result, program, generation or released attachment does not match its recipe";
+    }
     var result = receipt.result, p = policy.program;
-    for (v in [result.torqueNm, result.angle, receipt.startedAt, receipt.finishedAt])
+    for (v in [result.torqueNm, result.angle, receipt.startedAt, receipt.finishedAt]) {
       if (!Math.isFinite(v)) throw "Planning fastening result and times must be finite";
+    }
     if (receipt.startedAt < 0 || receipt.finishedAt <= receipt.startedAt
       || receipt.finishedAt - receipt.startedAt > policy.maximumSeconds
       || result.outcome != ScrewdriverContract.OK || result.angle < p.minimumAngle
       || result.angle > p.maximumRunDownAngle + p.maximumAngle
-      || Math.abs(result.torqueNm - p.targetTorque) > 1e-9 * Math.max(1, p.targetTorque))
+      || Math.abs(result.torqueNm - p.targetTorque) > 1e-9 * Math.max(1, p.targetTorque)) {
       throw "Planning fastening process refused its outcome, torque/angle or duration";
+    }
     // Angle is the shared runner's unwrapped cycle angle. The bound above is
     // total rundown + final travel; final-angle acceptance belongs to the
     // fingerprinted program's shared process model, not a second model here.

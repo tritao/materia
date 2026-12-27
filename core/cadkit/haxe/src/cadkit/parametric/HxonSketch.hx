@@ -75,21 +75,25 @@ class HxonSketch {
       add(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise, a.construction));
     for (c in data.circle)
       add(SketchEntity.circle(id(c.header), c.center, toModel(c.radius.value, units), c.construction));
-    for (e in data.ellipse)
+    for (e in data.ellipse) {
       add(SketchEntity.ellipse(id(e.header), e.center, e.major_end, toModel(e.minor_radius.value, units),
         e.construction));
-    for (ea in data.ellipseArc)
+    }
+    for (ea in data.ellipseArc) {
       add(SketchEntity.ellipseArc(id(ea.header), ea.center, ea.major_end, toModel(ea.minor_radius.value, units),
         ea.start, ea.end, ea.clockwise, ea.construction));
+    }
     for (sp in data.spline)
       add(SketchEntity.spline(id(sp.header), sp.controls.copy(), sp.degree, sp.construction));
     for (cn in data.conic)
       add(SketchEntity.conic(id(cn.header), cn.start, cn.apex, cn.end, cn.rho, cn.construction));
-    if (ordered && owner != null) for (child in owner.children) {
-      final key = child.id;
-      if (key == null) continue;
-      final curve = curves.get(key);
-      if (curve != null) sketch.addEntity(curve);
+    if (ordered && owner != null) {
+      for (child in owner.children) {
+        final key = child.id;
+        if (key == null) continue;
+        final curve = curves.get(key);
+        if (curve != null) sketch.addEntity(curve);
+      }
     }
 
     for (c in data.midpoint) sketch.addConstraint(SketchConstraint.midpoint(id(c.header), c.point, c.line));
@@ -97,29 +101,38 @@ class HxonSketch {
     for (c in data.fixed) sketch.addConstraint(SketchConstraint.fixed(id(c.header), c.point));
     for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
-    for (c in data.distance)
+    for (c in data.distance) {
       sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.radius)
+    }
+    for (c in data.radius) {
       sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.horizontalDistance)
+    }
+    for (c in data.horizontalDistance) {
       sketch.addConstraint(SketchConstraint.horizontalDistance(id(c.header), c.start, c.end,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.verticalDistance)
+    }
+    for (c in data.verticalDistance) {
       sketch.addConstraint(SketchConstraint.verticalDistance(id(c.header), c.start, c.end,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.lineDistance)
+    }
+    for (c in data.lineDistance) {
       sketch.addConstraint(SketchConstraint.lineDistance(id(c.header), c.point, c.line,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.diameter)
+    }
+    for (c in data.diameter) {
       sketch.addConstraint(SketchConstraint.diameter(id(c.header), c.entity,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.arcLength)
+    }
+    for (c in data.arcLength) {
       sketch.addConstraint(SketchConstraint.arcLength(id(c.header), c.entity,
         toModel(c.length.value, units)).asReference(c.reference));
-    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second,
-      c.angle.value).asReference(c.reference));
+    }
+    for (c in data.angle) {
+      sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second,
+        c.angle.value).asReference(c.reference));
+    }
     for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
     for (c in data.concentric) sketch.addConstraint(SketchConstraint.concentric(id(c.header), c.first, c.second));
     for (c in data.translated)

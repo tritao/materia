@@ -43,9 +43,12 @@ class PackedCableChainMeshTests {
       near(path[path.length - 1].z, end.z, "moving centreline height follows source connector");
       var frame = F.fromRotationMatrix(100, 200, 300, [0, 0, 1, 1, 0, 0, 0, 1, 0]);
       mesh.update(chain, position, 0.001, [0.1, 0.2, 0.3], frame);
-      for (i in 0...mesh.vertexCount) for (axis in 0...3)
-        check(Math.isFinite(mesh.positions.getFloat(i * 12 + axis * 4)),
-        "transformed mesh finite");
+      for (i in 0...mesh.vertexCount) {
+        for (axis in 0...3) {
+          check(Math.isFinite(mesh.positions.getFloat(i * 12 + axis * 4)),
+            "transformed mesh finite");
+        }
+      }
     }
     var routed = new machinekit.gantry.GantryCableChain(chain, "host", "carrier", "y");
     var registry = machinekit.component.MachineKitComponents.standard();

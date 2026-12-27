@@ -98,9 +98,10 @@ struct RoutedRun {
   public function toServiceSegments():Array<ServiceSegment> {
     final result:Array<ServiceSegment> = [];
     final dia = Math.round(diameterMm);
-    for (i in 1...points.length)
+    for (i in 1...points.length) {
       result.push(new ServiceSegment(id, label, system, dia, i, points[i - 1].toServicePoint(),
         points[i].toServicePoint()));
+    }
     return result;
   }
 }
@@ -135,20 +136,28 @@ struct RoutedMep {
 
   public function toServiceSegments():Array<ServiceSegment> {
     final result:Array<ServiceSegment> = [];
-    for (r in runs) for (s in r.toServiceSegments()) result.push(s);
+    for (r in runs) {
+      for (s in r.toServiceSegments()) result.push(s);
+    }
     return result;
   }
 
   public function toServiceRoutes():ServiceRoutes {
     final seen:Map<String, Bool> = [];
     final pts:Array<ServicePoint> = [];
-    for (ep in endpoints) if (!seen.exists(ep.id)) {
-      seen.set(ep.id, true);
-      pts.push(ep.toServicePoint());
+    for (ep in endpoints) {
+      if (!seen.exists(ep.id)) {
+        seen.set(ep.id, true);
+        pts.push(ep.toServicePoint());
+      }
     }
-    for (r in runs) for (p in r.points) if (!seen.exists(p.id)) {
-      seen.set(p.id, true);
-      pts.push(p.toServicePoint());
+    for (r in runs) {
+      for (p in r.points) {
+        if (!seen.exists(p.id)) {
+          seen.set(p.id, true);
+          pts.push(p.toServicePoint());
+        }
+      }
     }
     return new ServiceRoutes(pts, toServiceSegments());
   }
@@ -159,7 +168,9 @@ struct RoutedMep {
   public function toHxon(?plan:Plan):String {
     final sb = new StringBuilder();
     final elevByLevel:Map<String, Int> = [];
-    if (plan != null) for (l in plan.levels) elevByLevel.set(l.id, l.elevation);
+    if (plan != null) {
+      for (l in plan.levels) elevByLevel.set(l.id, l.elevation);
+    }
     final emitted:Map<String, Bool> = [];
     function writePoint(p:RoutedPoint):Void {
       if (emitted.exists(p.id)) return;
@@ -177,7 +188,9 @@ struct RoutedMep {
       sb.append('  }\n');
     }
     for (ep in endpoints) writePoint(ep);
-    for (r in runs) for (p in r.points) writePoint(p);
+    for (r in runs) {
+      for (p in r.points) writePoint(p);
+    }
     for (r in runs) {
       final ids = [for (p in r.points) '"${escapeText(p.id)}"'].join(", ");
       sb.append('  serviceRun "${escapeText(r.label)}" #${r.id} {\n');
@@ -300,24 +313,30 @@ class MepRouter {
     for (box in Box.openings(plan.building)) pushBox(box, "opening");
     for (box in Box.roofing(plan.building)) pushBox(box, "roof");
     final purlinRoles:Map<String, String> = [];
-    for (roof in framing.purlins) for (part in roof.parts) purlinRoles.set(part.id, part.role);
+    for (roof in framing.purlins) {
+      for (part in roof.parts) purlinRoles.set(part.id, part.role);
+    }
     for (box in OrientedBox.steel(framing)) {
       final role = purlinRoles.get(box.id) ?? "steel";
       pushBox(box, role);
     }
     for (box in OrientedBox.anchors(framing)) pushBox(box, "anchor");
-    for (made in framing.serviceFrames) for (part in made.parts) {
-      final b = ServiceFrameSteel.box(part);
-      pushBox(Box.aligned(part.id, b.low, b.size), "service-frame");
+    for (made in framing.serviceFrames) {
+      for (part in made.parts) {
+        final b = ServiceFrameSteel.box(part);
+        pushBox(Box.aligned(part.id, b.low, b.size), "service-frame");
+      }
     }
-    for (beam in plan.building.beams)
+    for (beam in plan.building.beams) {
       pushBox(Box.aligned(beam.spec.id, [beam.left, beam.south, beam.bottom],
         [beam.sizeX(), beam.sizeY(), beam.spec.depth]), "beam");
+    }
     for (col in plan.building.columns)
       pushBox(Box.aligned(col.id, [col.left(), col.south(), col.bottom], [col.width, col.depth, col.height]), "column");
-    for (hatch in try CeilingHatch.resolve(plan))
+    for (hatch in try CeilingHatch.resolve(plan)) {
       pushBox(Box.aligned(hatch.id, [hatch.x, hatch.y, hatch.z], [hatch.width, hatch.depth, CeilingHatch.headroom]),
         "hatch");
+    }
     for (sb in plan.building.serviceBoxes)
       pushBox(Box.aligned(sb.id, [sb.x, sb.y, sb.z], [sb.width, sb.depth, sb.height]), "service-box");
     return Ok(result);
@@ -423,28 +442,30 @@ class MepRouter {
 
   function resolveOnWall(ep:MepEndpoint, label:String, wallId:String, alongMm:Float, heightMm:Float, side:Int,
       offsetMm:Float, spaceId:Null<String>):Result<ResolvedEndpoint, String> {
-    for (storey in plan.levels) for (w in storey.walls) {
-      if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
-      if (alongMm < 0 || alongMm > w.length)
-        return Err('Endpoint #${ep.id} along=${alongMm}mm is outside wall #$wallId (length ${w.length}mm)');
-      final defaultSide = MepRoutingGeometry.wallDefaultSide(w);
-      var chosenSide = side == 0 ? defaultSide : (side > 0 ? 1 : -1);
-      if (spaceId != null && spaceId != "") {
-        final candidates = [1, -1].filter(s -> {
-          final probe = MepRoutingGeometry.wallAt(w, alongMm, s, 5.0);
-          return MepRoutingGeometry.roomAt(storey, probe.x, probe.y) == spaceId;
-        });
-        if (candidates.length != 1)
-          return Err('Wall #$wallId has no face toward space #$spaceId at endpoint #${ep.id}');
-        chosenSide = candidates[0];
+    for (storey in plan.levels) {
+      for (w in storey.walls) {
+        if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
+        if (alongMm < 0 || alongMm > w.length)
+          return Err('Endpoint #${ep.id} along=${alongMm}mm is outside wall #$wallId (length ${w.length}mm)');
+        final defaultSide = MepRoutingGeometry.wallDefaultSide(w);
+        var chosenSide = side == 0 ? defaultSide : (side > 0 ? 1 : -1);
+        if (spaceId != null && spaceId != "") {
+          final candidates = [1, -1].filter(s -> {
+            final probe = MepRoutingGeometry.wallAt(w, alongMm, s, 5.0);
+            return MepRoutingGeometry.roomAt(storey, probe.x, probe.y) == spaceId;
+          });
+          if (candidates.length != 1)
+            return Err('Wall #$wallId has no face toward space #$spaceId at endpoint #${ep.id}');
+          chosenSide = candidates[0];
+        }
+        final q = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, offsetMm);
+        final front = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, 5.0);
+        final detectedRoom = spaceId != null && spaceId != "" ? spaceId
+          : MepRoutingGeometry.roomAt(storey, front.x, front.y);
+        final z = storey.elevation + heightMm;
+        final pt = new RoutedPoint(ep.id, label, storey.id, q.x, q.y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+        return Ok(new ResolvedEndpoint(ep, pt, storey, w, chosenSide, alongMm, offsetMm, detectedRoom));
       }
-      final q = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, offsetMm);
-      final front = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, 5.0);
-      final detectedRoom = spaceId != null && spaceId != "" ? spaceId
-        : MepRoutingGeometry.roomAt(storey, front.x, front.y);
-      final z = storey.elevation + heightMm;
-      final pt = new RoutedPoint(ep.id, label, storey.id, q.x, q.y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-      return Ok(new ResolvedEndpoint(ep, pt, storey, w, chosenSide, alongMm, offsetMm, detectedRoom));
     }
     return Err('Unknown wall #$wallId for endpoint #${ep.id}');
   }
@@ -452,21 +473,25 @@ class MepRouter {
   function resolveInSpace(ep:MepEndpoint, label:String, spaceId:String, xMm:Float, yMm:Float, zMm:Float,
       fromCeiling:Bool):Result<ResolvedEndpoint, String> {
     for (storey in plan.levels) {
-      for (room in storey.spaces) if (room.id == spaceId) {
-        final x = room.parts[0].x + xMm, y = room.parts[0].y + yMm;
-        final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
-        final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-        return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+      for (room in storey.spaces) {
+        if (room.id == spaceId) {
+          final x = room.parts[0].x + xMm, y = room.parts[0].y + yMm;
+          final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
+          final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+          return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+        }
       }
-      for (room in storey.polygons) if (room.id == spaceId) {
-        final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.x));
-        final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.y));
-        final x = west + xMm, y = south + yMm;
-        if (!PolygonRoom.contains(room.outer, x, y))
-          return Err('Endpoint #${ep.id} is outside polygon space #$spaceId');
-        final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
-        final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
-        return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+      for (room in storey.polygons) {
+        if (room.id == spaceId) {
+          final west = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.x));
+          final south = room.corners.fold(Math.POSITIVE_INFINITY, (low, c) -> Math.min(low, c.y));
+          final x = west + xMm, y = south + yMm;
+          if (!PolygonRoom.contains(room.outer, x, y))
+            return Err('Endpoint #${ep.id} is outside polygon space #$spaceId');
+          final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
+          final pt = new RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
+          return Ok(new ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
+        }
       }
     }
     return Err('Unknown space #$spaceId for endpoint #${ep.id}');

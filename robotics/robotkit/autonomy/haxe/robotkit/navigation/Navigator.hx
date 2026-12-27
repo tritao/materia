@@ -33,15 +33,21 @@ class Navigator {
   public function new(navigation:Navigation,
       planner:Planner,
       costmap:Costmap2,
-      ?replanRetryIntervalSeconds:Float = 0.5,
+      replanRetryIntervalSeconds:Float = 0.5,
       ?motionGuard:MotionGuard) {
     if (navigation == null
       || planner == null || costmap == null || !Math.isFinite(replanRetryIntervalSeconds) || replanRetryIntervalSeconds
-      <= 0.0) throw "Navigator requires navigation, planner, costmap, and a positive retry interval";
+      <= 0.0) {
+      throw "Navigator requires navigation, planner, costmap, and a positive retry interval";
+    }
     if (motionGuard != null
-      && motionGuard.navigation != navigation) throw "Navigator MotionGuard must filter its Navigation instance";
+      && motionGuard.navigation != navigation) {
+      throw "Navigator MotionGuard must filter its Navigation instance";
+    }
     if (motionGuard != null && motionGuard.costmap != null
-      && motionGuard.costmap != costmap) throw "Navigator MotionGuard must judge the costmap the Navigator plans on";
+      && motionGuard.costmap != costmap) {
+      throw "Navigator MotionGuard must judge the costmap the Navigator plans on";
+    }
     this.navigation = navigation;
     this.planner = planner;
     this.costmap = costmap;
@@ -70,13 +76,17 @@ class Navigator {
    */
   public function update(perception:PerceptionSnapshot, durationSeconds:Float):NavigatorStatus {
     if (perception == null || !Math.isFinite(durationSeconds)
-      || durationSeconds <= 0.0) throw "Navigator update requires a perception snapshot and positive finite duration";
+      || durationSeconds <= 0.0) {
+      throw "Navigator update requires a perception snapshot and positive finite duration";
+    }
     if (switch status {
       case Idle, Succeeded, Cancelled, Failed(_):
         true;
       case _:
         false;
-    }) return status;
+    }) {
+      return status;
+    }
 
     try {
       costmap.senseObstacles(perception.obstacles(), perception.freeSpace(), durationSeconds);
@@ -84,7 +94,7 @@ class Navigator {
       block('$error');
       return status;
     }
-    if (motionGuard != null) motionGuard.updatePerception(perception);
+    motionGuard?.updatePerception(perception);
 
     switch status {
       case Navigating:
@@ -124,7 +134,9 @@ class Navigator {
     try {
       var state:Null<LocalizationState> = navigation.localization.state();
       if (state == null
-        || state.quality == LocalizationQuality.Invalid) throw "Navigator has no valid localization state";
+        || state.quality == LocalizationQuality.Invalid) {
+        throw "Navigator has no valid localization state";
+      }
       if (state.referenceFrame != activeGoal.frameId)
         throw 'Navigator localization frame ${state.referenceFrame} does not match goal frame ${activeGoal.frameId}';
       var planned = planner.plan(state.pose, activeGoal.pose);
@@ -165,7 +177,9 @@ class Navigator {
   function remainingRouteIsClear(path:Path):Bool {
     var estimate:Null<LocalizationState> = navigation.localization.state();
     if (estimate == null || estimate.quality == LocalizationQuality.Invalid
-      || estimate.referenceFrame != costmap.grid.frameId) return false;
+      || estimate.referenceFrame != costmap.grid.frameId) {
+      return false;
+    }
     var startDistance = Math.max(0.0, Math.min(path.length, navigation.progressDistance));
     var remaining = path.length - startDistance;
     var sampleSpacing = costmap.grid.resolutionMeters * 0.5;
@@ -212,6 +226,8 @@ class Navigator {
         true;
       case _:
         false;
-    }) navigation.cancel();
+    }) {
+      navigation.cancel();
+    }
   }
 }

@@ -25,14 +25,18 @@ import materia.project.SceneArtifact;
     {
       defer session.dispose();
       var perPart = new Map<String, Int>();
-      for (feature in map.features) perPart.set(feature.occurrence,
-        (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
-      for (occurrence in perPart.keys()) {
+      for (feature in map.features) {
+        perPart.set(feature.occurrence,
+          (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
+      }
+      for (occurrence => value in perPart) {
         var rows = 0, key = "project:" + occurrence;
-        for (index in 0...tree.childCount(key)) if (tree.childKeyAt(key, index).startsWith("source:"))
-          rows++;
-        check(rows == perPart.get(occurrence),
-          occurrence + ": " + rows + " step rows for " + perPart.get(occurrence) + " steps");
+        for (index in 0...tree.childCount(key)) {
+          if (tree.childKeyAt(key, index).startsWith("source:"))
+            rows++;
+        }
+        check(rows == value,
+          occurrence + ": " + rows + " step rows for " + value + " steps");
       }
       var lit = 0;
       for (feature in map.features) {
@@ -43,7 +47,9 @@ import materia.project.SceneArtifact;
         check(active == feature.faces.length,
           feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");
         var shown = new Map<Int, Bool>();
-        for (entry in scene.presentation.sourceFaces.entries) if (entry.face >= 0) shown.set(entry.face, true);
+        for (entry in scene.presentation.sourceFaces.entries) {
+          if (entry.face >= 0) shown.set(entry.face, true);
+        }
         for (face in feature.faces) check(shown.exists(face), feature.label + ": face " + face + " is not highlighted");
         lit += active;
       }

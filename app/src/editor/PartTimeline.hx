@@ -28,7 +28,7 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 class PartTimeline {
-  public static function build(part:HxonPartProject, enabled:Bool, changed:Void->Void):View {
+  public static function build(part:HxonPartProject, enabled:Bool, changed:() -> Void):View {
     final steps = part.timeline;
     final at = part.shownIndex;
     final last = steps.length - 1;
@@ -92,9 +92,9 @@ private class FeatureStrip implements Stateful<StripDrag> {
   public static final Kind = new StyleType("part-feature-strip");
   final part:HxonPartProject;
   final enabled:Bool;
-  final changed:Void->Void;
+  final changed:() -> Void;
 
-  public function new(part:HxonPartProject, enabled:Bool, changed:Void->Void) {
+  public function new(part:HxonPartProject, enabled:Bool, changed:() -> Void) {
     this.part = part;
     this.enabled = enabled;
     this.changed = changed;
@@ -124,7 +124,9 @@ private class FeatureStrip implements Stateful<StripDrag> {
     row.childGap = 4;
     final bounds = new Map<Int, ResolvedLayoutItem>();
     function hit(event:UiEvent):Int {
-      for (index => box in bounds) if (box.hitTest(event.globalX, event.globalY)) return index;
+      for (index => box in bounds) {
+        if (box.hitTest(event.globalX, event.globalY)) return index;
+      }
       return -1;
     }
     function select(index:Int):Void {

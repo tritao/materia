@@ -48,8 +48,12 @@ class WeldedFrame extends MachineComponent {
     if (revisionInputs == null || revisionInputs.length == 0 || generatorVersion < 1)
       throw "Welded frame needs its design inputs and generator version";
     if (members.length == 0) throw 'Welded frame "$name" needs members';
-    for (weld in welds) for (id in [weld.a,
-      weld.b]) if (members.indexOf(id) < 0) throw 'Weld of "$name" names "$id", which is not a member';
+    for (weld in welds) {
+      for (id in [weld.a,
+        weld.b]) {
+        if (!members.contains(id)) throw 'Weld of "$name" names "$id", which is not a member';
+      }
+    }
     super('WELDED-FRAME-${name.toUpperCase().split(" ").join("-")}', 'Welded frame: $name', material, true);
     this.frame = frame;
     this.members = members.copy();
@@ -68,7 +72,7 @@ class WeldedFrame extends MachineComponent {
 
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */
   public function memberBounds(name:String):{min:Array<Float>, max:Array<Float>} {
-    if (members.indexOf(name) < 0) throw 'Welded frame has no member "$name"';
+    if (!members.contains(name)) throw 'Welded frame has no member "$name"';
     var part = frame.geometry(name);
     var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     part.close();

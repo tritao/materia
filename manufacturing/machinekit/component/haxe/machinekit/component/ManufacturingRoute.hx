@@ -97,8 +97,8 @@ typedef RouteHole = {
  * `MAX_EXTENT` mm) and asks tight tolerances only of its listed functional faces.
  */
 class ManufacturingRoute implements ComponentFacet {
-  public static inline var MAX_SETUPS:Int = 2;
-  public static inline var MAX_EXTENT:Float = 600;
+  public static inline final MAX_SETUPS:Int = 2;
+  public static inline final MAX_EXTENT:Float = 600;
   /** Tolerance classes of a milled or turned part, loosest first. */
   public static function toleranceClasses():Array<String> return ["general", "fine", "tight"];
 
@@ -113,11 +113,13 @@ class ManufacturingRoute implements ComponentFacet {
   function new(kind:RouteKind, setups:Int, toleranceClass:String, stock:Null<GroundStockRow>,
       machined:Array<MachinedFace>, ?sheet:SheetForm, ?bar:BarBlank) {
     if (setups < 0) throw "A route has a non-negative number of setups";
-    if (toleranceClasses().indexOf(toleranceClass) < 0) throw 'Unknown tolerance class "$toleranceClass"';
+    if (!toleranceClasses().contains(toleranceClass)) throw 'Unknown tolerance class "$toleranceClass"';
     for (face in machined) {
       if (face.name == null || face.name == "") throw "A machined face needs a name";
       if (!(face.tolerance > 0)
-        || !Math.isFinite(face.tolerance)) throw 'Machined face "${face.name}" needs a positive tolerance';
+        || !Math.isFinite(face.tolerance)) {
+        throw 'Machined face "${face.name}" needs a positive tolerance';
+      }
     }
     this.kind = kind;
     this.setups = setups;
@@ -125,8 +127,9 @@ class ManufacturingRoute implements ComponentFacet {
     this.stock = stock;
     this.sheet = sheet;
     if (bar != null && (!(bar.width > 0) || !(bar.thickness > 0) || !(bar.length > 0)
-      || !Math.isFinite(bar.width + bar.thickness + bar.length) || bar.source.trim() == ""))
+      || !Math.isFinite(bar.width + bar.thickness + bar.length) || bar.source.trim() == "")) {
       throw "Bar blank requires positive dimensions and provenance";
+    }
     this.bar = bar;
     faces = [for (face in machined) {name: face.name, tolerance: face.tolerance, roughnessRa: face.roughnessRa}];
   }
@@ -134,7 +137,7 @@ class ManufacturingRoute implements ComponentFacet {
   /** Cut from ground stock `row`; `machined` lists the faces that are drilled, tapped or finished after cutting. */
   public static function groundStock(row:GroundStockRow, ?machined:Array<MachinedFace>):ManufacturingRoute {
     if (row == null) throw "A ground stock route needs its stock row";
-    var list = machined == null ? [] : machined;
+    var list = machined ?? [];
     return new ManufacturingRoute(GroundStock, list.length == 0 ? 0 : 1, "general", row, list);
   }
 
@@ -153,7 +156,9 @@ class ManufacturingRoute implements ComponentFacet {
   /** Formed from one blank, with the specified finished inside bend radius. */
   public static function foldedSheet(thickness:Float, bends:Int, insideRadius:Float):ManufacturingRoute {
     if (!(thickness > 0) || !Math.isFinite(thickness) || bends < 1 || !(insideRadius > 0)
-      || !Math.isFinite(insideRadius)) throw "Invalid formed-sheet route";
+      || !Math.isFinite(insideRadius)) {
+      throw "Invalid formed-sheet route";
+    }
     return new ManufacturingRoute(FoldedSheet, 0, "general", null, [], {
       thickness: thickness,
       bends: bends,
@@ -162,16 +167,18 @@ class ManufacturingRoute implements ComponentFacet {
   }
 
   /**
-	 * Milled in `setups` setups. `extent` is the longest side of the finished part, mm. A tight class needs at least one
-	 * listed face to be tight about; listing a face is how a drawing says which ones.
-	 */
+   * Milled in `setups` setups. `extent` is the longest side of the finished part, mm. A tight class needs at least one
+   * listed face to be tight about; listing a face is how a drawing says which ones.
+   */
   public static function milled(setups:Int, toleranceClass:String, machined:Array<MachinedFace>,
       extent:Float):ManufacturingRoute {
     if (setups < 1 || setups > MAX_SETUPS) throw 'A milled part takes 1 to $MAX_SETUPS setups, not $setups';
     if (!(extent > 0) || extent > MAX_EXTENT)
       throw 'A milled part is at most ${Dimension.format(MAX_EXTENT)} mm long, not ${Dimension.format(extent)}';
     if (toleranceClass != "general"
-      && machined.length == 0) throw "A milled part with a fine or tight class lists the faces it applies to";
+      && machined.length == 0) {
+      throw "A milled part with a fine or tight class lists the faces it applies to";
+    }
     return new ManufacturingRoute(Milled, setups, toleranceClass, null, machined);
   }
 
@@ -245,8 +252,8 @@ class ManufacturingRoute implements ComponentFacet {
   }
 
   /** The procurement intent of a part made by this route: `Make(process)` with `requirements()`. */
-  public function intent():machinekit.component.ProcurementIntent return new machinekit.component
-    .ProcurementIntent(Make(process()), requirements());
+  public function intent():machinekit.component.ProcurementIntent return new machinekit.component.ProcurementIntent(Make(process()),
+    requirements());
 
   /** Who the part goes to. */
   public function supplier():String return switch kind {
@@ -271,16 +278,20 @@ class ManufacturingRoute implements ComponentFacet {
 
   public function describe():String {
     var text = "route: " + process() + " (" + supplier() + ")";
-    if (faces.length > 0) text += "; machined: "
-      + [for (face in faces) face.name + " ±" + Dimension.format(face.tolerance)].join(", ");
+    if (faces.length > 0) {
+      text += "; machined: "
+        + [for (face in faces) face.name + " ±" + Dimension.format(face.tolerance)].join(", ");
+    }
     return text;
   }
 
   public static function of(component:MachineComponent):Null<ManufacturingRoute> {
     var result:Null<ManufacturingRoute> = null;
-    for (facet in component.facets()) if ((facet is ManufacturingRoute)) {
-      if (result != null) throw 'Duplicate manufacturing route on "${component.designation}"';
-      result = facet;
+    for (facet in component.facets()) {
+      if ((facet is ManufacturingRoute)) {
+        if (result != null) throw 'Duplicate manufacturing route on "${component.designation}"';
+        result = facet;
+      }
     }
     return result;
   }

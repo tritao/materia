@@ -72,10 +72,12 @@ class EndEffector extends MachineAssembly {
 
   function readEndEffector(saved:EndEffectorRecord):Void {
     if (saved.mount != null) mount(saved.mount.instanceId, saved.mount.connectorName);
-    for (frame in saved.frames) workingFrame(frame.name,
-      frame.instanceId,
-      frame.connectorName,
-      frame.name == saved.primaryFrame);
+    for (frame in saved.frames) {
+      workingFrame(frame.name,
+        frame.instanceId,
+        frame.connectorName,
+        frame.name == saved.primaryFrame);
+    }
     for (id in saved.collisionExclusions) excludeFromCollision(id);
   }
 
@@ -84,11 +86,13 @@ class EndEffector extends MachineAssembly {
     var result = new EndEffector();
     copyInto(result);
     if (mountRef != null) result.mountRef = {instanceId: mountRef.instanceId, connectorName: mountRef.connectorName};
-    for (frame in frames) result.frames.push({
-      name: frame.name,
-      instanceId: frame.instanceId,
-      connectorName: frame.connectorName
-    });
+    for (frame in frames) {
+      result.frames.push({
+        name: frame.name,
+        instanceId: frame.instanceId,
+        connectorName: frame.connectorName
+      });
+    }
     result.primaryFrame = primaryFrame;
     for (id in collisionExclusions.keys()) result.collisionExclusions.set(id, true);
     return result;
@@ -102,7 +106,9 @@ class EndEffector extends MachineAssembly {
 
   public function workingFrame(name:String, instanceId:String, connector:String, primary:Bool = false):Void {
     if (name == null || name == "") throw "Working frame needs a name";
-    for (frame in frames) if (frame.name == name) throw 'Duplicate working frame "$name"';
+    for (frame in frames) {
+      if (frame.name == name) throw 'Duplicate working frame "$name"';
+    }
     if (primary && primaryFrame != null) throw "End effector already has a primary working frame";
     frames.push({name: name, instanceId: instanceId, connectorName: connector});
     if (primary) primaryFrame = name;
@@ -113,7 +119,9 @@ class EndEffector extends MachineAssembly {
   /** Explicitly omit a member from generated collision geometry. */
   public function excludeFromCollision(instanceId:String):Void {
     var found = false;
-    for (member in components()) if (member.id == instanceId) found = true;
+    for (member in components()) {
+      if (member.id == instanceId) found = true;
+    }
     if (!found) throw 'Unknown end effector member "$instanceId"';
     collisionExclusions.set(instanceId, true);
   }
@@ -127,25 +135,35 @@ class EndEffector extends MachineAssembly {
   }
 
   public function workingFrameReference(name:String):{instanceId:String, connectorName:String} {
-    for (frame in frames) if (frame.name == name) return {
-      instanceId: frame.instanceId,
-      connectorName: frame.connectorName
-    };
+    for (frame in frames) {
+      if (frame.name == name) {
+        return {
+          instanceId: frame.instanceId,
+          connectorName: frame.connectorName
+        };
+      }
+    }
     throw 'Unknown working frame "$name"';
   }
 
   override public function check():Diagnostics {
     var result = super.check();
-    if (mountRef == null) result.error("eoat.missing-mount", "mount", "End effector needs a mount");
+    if (mountRef == null) {
+      result.error("eoat.missing-mount", "mount", "End effector needs a mount");
+    }
     else {
       var mount = mountRef;
-      if (!hasMemberConnector(mount.instanceId, mount.connectorName)) result.error("eoat.invalid-mount",
-        mount.instanceId + "/" + mount.connectorName,
-        'Unknown connector "${mount.instanceId}/${mount.connectorName}"');
+      if (!hasMemberConnector(mount.instanceId, mount.connectorName)) {
+        result.error("eoat.invalid-mount",
+          mount.instanceId + "/" + mount.connectorName,
+          'Unknown connector "${mount.instanceId}/${mount.connectorName}"');
+      }
       var parents = mateParents();
-      if (parents.exists(mount.instanceId)) result.error("eoat.nonroot-mount",
-        mount.instanceId,
-        "End effector mount must be on a root member");
+      if (parents.exists(mount.instanceId)) {
+        result.error("eoat.nonroot-mount",
+          mount.instanceId,
+          "End effector mount must be on a root member");
+      }
       for (member in components()) {
         var current = member.id;
         var seen:Map<String, Bool> = [];
@@ -153,15 +171,20 @@ class EndEffector extends MachineAssembly {
           seen.set(current, true);
           current = parents.get(current);
         }
-        if (!seen.exists(current) && current != mount.instanceId) result.error("eoat.detached-member",
-          member.id,
-          'End effector member "${member.id}" is not attached to the mount root');
+        if (!seen.exists(current) && current != mount.instanceId) {
+          result.error("eoat.detached-member",
+            member.id,
+            'End effector member "${member.id}" is not attached to the mount root');
+        }
       }
     }
-    for (frame in frames) if (!hasMemberConnector(frame.instanceId, frame.connectorName))
-      result.error("eoat.invalid-frame",
-      frame.name,
-      'Unknown connector "${frame.instanceId}/${frame.connectorName}"');
+    for (frame in frames) {
+      if (!hasMemberConnector(frame.instanceId, frame.connectorName)) {
+        result.error("eoat.invalid-frame",
+          frame.name,
+          'Unknown connector "${frame.instanceId}/${frame.connectorName}"');
+      }
+    }
     return result;
   }
 
@@ -175,9 +198,11 @@ class EndEffector extends MachineAssembly {
   public function mountTFrame(name:String, ?state:AssemblyState, ?solved:EndEffectorSolvedContext):ConnectorFrame {
     if (mountRef == null) throw "End effector needs a mount";
     var frame:Null<WorkingFrame> = null;
-    for (entry in frames) if (entry.name == name) frame = entry;
+    for (entry in frames) {
+      if (entry.name == name) frame = entry;
+    }
     if (frame == null) throw 'Unknown working frame "$name"';
-    var context = solved == null ? solve(state) : solved;
+    var context = solved ?? solve(state);
     var pose = context.poses.get(frame.instanceId);
     if (pose == null) throw 'Missing solved pose for "${frame.instanceId}"';
     var frameWorld = AssemblyFrames.compose(pose, memberConnectorFrame(frame.instanceId, frame.connectorName));
@@ -188,7 +213,7 @@ class EndEffector extends MachineAssembly {
   public function massPropertiesAtMount(?state:AssemblyState,
       ?solved:EndEffectorSolvedContext):MachineAssemblyMassProperties {
     if (mountRef == null) throw "End effector needs a mount";
-    var context = solved == null ? solve(state) : solved;
+    var context = solved ?? solve(state);
     var properties = massPropertiesFromPoses(context.poses);
     var inverse = AssemblyFrames.inverse(context.mountWorld);
     var centre = AssemblyFrames.transformPoint(inverse,
@@ -198,7 +223,7 @@ class EndEffector extends MachineAssembly {
     return {
       mass: properties.mass,
       centreOfMass: new Vector(centre.x, centre.y, centre.z),
-      inertia: properties.inertia == null ? null : properties.inertia.rotated(inverse.qx,
+      inertia: properties.inertia?.rotated(inverse.qx,
         inverse.qy,
         inverse.qz,
         inverse.qw),

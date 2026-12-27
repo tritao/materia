@@ -24,7 +24,6 @@ typedef MillZAxisOptions = {
   ?axisMotion:machinekit.assembly.AxisBuilder.AxisMotion;
 }
 
-
 /** Mechanical Z datums, mm. Positive Z raises the head; zero is its top stop.
  * The drive's supplier interfaces are pinned; adapter dimensions and loads remain design assumptions.
  */
@@ -91,7 +90,9 @@ class MillZAxisLayout {
       ?options:MillZAxisOptions) {
     if (options == null) options = {};
     if (frame == null) throw "Z axis needs frame datums";
-    for (v in [headBottom, headHeight, spindleY, lower]) if (!Math.isFinite(v)) throw "Z datums must be finite";
+    for (v in [headBottom, headHeight, spindleY, lower]) {
+      if (!Math.isFinite(v)) throw "Z datums must be finite";
+    }
     if (headHeight <= 0 || lower >= 0) throw "Z needs positive head height and negative lower stop";
     this.crossDriveZ = crossDriveZ;
     this.frame = frame;
@@ -108,14 +109,18 @@ class MillZAxisLayout {
     motor = drive.servo();
     coupling = drive.shaftCoupling();
     if (guideBlock != null
-      && guideBlock.spec.designation != profile) throw "Guide block must match the selected rail profile";
-    block = guideBlock == null ? LinearRailBlock.metric(profile) : guideBlock;
+      && guideBlock.spec.designation != profile) {
+      throw "Guide block must match the selected rail profile";
+    }
+    block = guideBlock ?? LinearRailBlock.metric(profile);
     blockSpan = options.blockSpan ?? (block.spec.blockLength + 80) / 2;
     carriageThickness = options.carriageThickness ?? 20;
     headBoltLength = options.headBoltLength ?? 16;
     rail = options.rail ?? LinearRail.metric(profile, frame.zRailLength);
     if (rail.spec.railWidth != block.spec.railWidth || rail.spec.railHeight != block.spec.railHeight || rail.length
-      != frame.zRailLength) throw "Z guide rail and carriage must share their running section and frame length";
+      != frame.zRailLength) {
+      throw "Z guide rail and carriage must share their running section and frame length";
+    }
     carriageWidth = options.carriageWidth ?? frame.zRailSpacing + block.spec.blockWidth + 20;
     carriageHeight = options.carriageHeight ?? Math.max(headHeight + 30, 2 * blockSpan + block.spec.blockLength + 20);
     carriageBack = frame.columnFront - block.spec.blockHeight;
@@ -131,14 +136,18 @@ class MillZAxisLayout {
       headBack - spindleY + spindle.diameter() / 2 + 10).setNumber("spindleReach",
       headBack - spindleY);
     var headOverrides = options.head;
-    if (headOverrides != null) for (name in headOverrides.names()) {
-      var val = headOverrides.get(name);
-      if (val != null) headValues.set(name, val);
+    if (headOverrides != null) {
+      for (name in headOverrides.names()) {
+        var val = headOverrides.get(name);
+        if (val != null) headValues.set(name, val);
+      }
     }
     var resolvedHead = new MillZHead(headValues);
     if (resolvedHead.parameterNumber("height") != headHeight || resolvedHead.parameterNumber("spindleReach")
       != headBack - spindleY || resolvedHead.parameterNumber("rearWidth")
-      > carriageWidth) throw "Z head geometry must retain the layout mounting and spindle datums";
+      > carriageWidth) {
+      throw "Z head geometry must retain the layout mounting and spindle datums";
+    }
     var engagement = headBoltLength - (resolvedHead.parameterNumber("rearPlate") - MillZHead.COUNTERBORE_DEPTH);
     if (engagement < 9 || engagement > 12) throw "Z head bolts need 9 to 12 mm engagement in the carriage taps";
     // The bearing feet point forward. Their mounting plane coincides with
@@ -156,9 +165,13 @@ class MillZAxisLayout {
     screwTop = motorFace - drive.screwTopDrop();
     screw = drive.screw(screwTop - floatingZ + drive.floatingBearingRise());
     if (screw.thread.screwDiameter != nut.thread.screwDiameter
-      || screw.thread.lead != nut.thread.lead) throw "Z nut must match the screw race";
+      || screw.thread.lead != nut.thread.lead) {
+      throw "Z nut must match the screw race";
+    }
     if (crossDriveZ != null && (!Math.isFinite(crossDriveZ) || floatingZ - drive.floatingBearingRise()
-      <= crossDriveZ + 12 + clearance)) throw "Z screw end enters the crossing Y shaft clearance";
+      <= crossDriveZ + 12 + clearance)) {
+      throw "Z screw end enters the crossing Y shaft clearance";
+    }
     var couplingLength = coupling.length;
     var railLow = frame.columnMountPlane + frame.zRailStart + block.spec.railEndMargin;
     var railHigh = upperBottom - block.spec.railEndMargin;
@@ -167,16 +180,22 @@ class MillZAxisLayout {
       options.overtravelLimit ?? Math.POSITIVE_INFINITY);
     axisMotion = options.axisMotion;
     for (v in [blockSpan, carriageWidth, carriageHeight, carriageThickness,
-      headBoltLength, overtravel]) if (!Math.isFinite(v) || v <= 0) throw "Z dimensions must be finite and positive";
+      headBoltLength, overtravel]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Z dimensions must be finite and positive";
+    }
     if (carriageWidth <= frame.zRailSpacing + block.spec.blockWidth || carriageHeight
-      <= 2 * blockSpan + block.spec.blockLength) throw "Z carriage cannot support the complete guide footprint";
+      <= 2 * blockSpan + block.spec.blockLength) {
+      throw "Z carriage cannot support the complete guide footprint";
+    }
     if (frame.zRailSpacing - frame.seatWidth <= channelWidth + 2 * clearance || frame.columnWidth < carriageWidth
       || lowerHeight < 20 || frame.columnHeight - frame.zRailStart - frame.zRailLength < 20
       || upperHeight < 20 || couplingLength / 2 < motor.rating.shaftDiameter * 0.75
       || overtravel <= 0 || headCentre + carriageHeight / 2 + clearance >= upperBottom
       || headCentre + lower - carriageHeight / 2 <= frame.columnMountPlane + lowerHeight + clearance
       || headBack - spindleY <= spindle.diameter() / 2 + 20 || channelBack + frame.wall >= frame.columnCentreY
-      + frame.columnDepth / 2) throw "Z layout cannot fit its carriage, central drive and supported end mounts";
+      + frame.columnDepth / 2) {
+      throw "Z layout cannot fit its carriage, central drive and supported end mounts";
+    }
     // Counterbalance: rods on lugs at the carriage's top front corners, barrels just above the carriage's top stop,
     // footed on the drive's fixed mount; the stroke covers the whole Z stroke.
     var cb = options.counterbalance;
@@ -206,6 +225,8 @@ class MillZAxisLayout {
     var nutTop = headCentre + raceReserve + nut.bodyLength / 2;
     var nutBottom = headCentre + lower - raceReserve + nut.bodyLength / 2 - nut.overallLength;
     if (screwTop - nutTop < drive.raceStart() + clearance || screwTop - nutBottom
-      > screw.totalLength - drive.raceEndReserve() - clearance) throw "Z travel reaches a ball screw journal";
+      > screw.totalLength - drive.raceEndReserve() - clearance) {
+      throw "Z travel reaches a ball screw journal";
+    }
   }
 }

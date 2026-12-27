@@ -15,16 +15,20 @@ typedef CabinetProxyPrimitive = {
 class CabinetCollisionProxies {
   static function corners(low:Array<Float>, high:Array<Float>, padding:Float):Array<Float> {
     if (!Math.isFinite(padding) || padding < 0) throw "Proxy padding must be finite and nonnegative";
-    for (i in 0...3) if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || low[i] > high[i])
-      throw "Planning proxy needs finite ordered bounds";
+    for (i in 0...3) {
+      if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || low[i] > high[i])
+        throw "Planning proxy needs finite ordered bounds";
+    }
     var result:Array<Float> = [];
-    for (x in [low[0] - padding, high[0] + padding])
-      for (y in [low[1] - padding, high[1] + padding])
+    for (x in [low[0] - padding, high[0] + padding]) {
+      for (y in [low[1] - padding, high[1] + padding]) {
         for (z in [low[2] - padding, high[2] + padding]) {
           result.push(x);
           result.push(y);
           result.push(z);
         }
+      }
+    }
     return result;
   }
   public static function box(pieces:Array<Array<Float>>, padding:Float = 0):Array<Float> {
@@ -33,7 +37,9 @@ class CabinetCollisionProxies {
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (piece in pieces) {
       if (piece == null || piece.length < 12
-        || piece.length % 3 != 0) throw "Planning source hull needs complete vertices";
+        || piece.length % 3 != 0) {
+        throw "Planning source hull needs complete vertices";
+      }
       for (i in 0...piece.length) {
         var value = piece[i], axis = i % 3;
         if (!Math.isFinite(value)) throw "Planning source hull is not finite";
@@ -45,7 +51,9 @@ class CabinetCollisionProxies {
   }
   public static function meshBox(vertices:Bytes, count:Int, padding:Float):Array<Float> {
     if (vertices == null || count < 4
-      || vertices.length < count * 24) throw "Planning proxy needs a complete source mesh";
+      || vertices.length < count * 24) {
+      throw "Planning proxy needs a complete source mesh";
+    }
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (i in 0...count * 3) {
@@ -59,7 +67,7 @@ class CabinetCollisionProxies {
   /** One enclosing convex per named member; authored compounds are retained
    * only for members whose actual clearance requires refinement. */
   public static function snapshot(source:cadbridge.CellCollisionSnapshot, precise:Map<String, Bool>,
-      ?resolve:String->Null<Array<Array<Float>>>):cadbridge.CellCollisionSnapshot {
+      ?resolve:(String) -> Null<Array<Array<Float>>>):cadbridge.CellCollisionSnapshot {
     var groups:Map<String, Array<cadbridge.CellCollisionSnapshot.CellHullObservation>> = [];
     var order:Array<String> = [];
     function collect(h:cadbridge.CellCollisionSnapshot.CellHullObservation):Void {
@@ -81,9 +89,11 @@ class CabinetCollisionProxies {
       var p = part.frame, s = part.metresPerUnit;
       var at = source.root.inverse().compose(Transform3.from(new Vec3(p.x * s, p.y * s, p.z * s),
         new Quat(p.qx, p.qy, p.qz, p.qw)));
-      for (i in 0...pieces.length) collect(cadbridge.CellCollisionSnapshot.observation(part.member + "/source/" + i,
-        part.owner == null ? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture : part.owner,
-        [for (v in pieces[i]) v * s], at, false, part.member));
+      for (i in 0...pieces.length) {
+        collect(cadbridge.CellCollisionSnapshot.observation(part.member + "/source/" + i,
+          part.owner ?? robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
+          [for (v in pieces[i]) v * s], at, false, part.member));
+      }
     }
     var result:Array<cadbridge.CellCollisionSnapshot.CellHullObservation> = [];
     for (member in order) {
@@ -91,11 +101,15 @@ class CabinetCollisionProxies {
       if (list == null || list.length == 0) continue;
       var first:cadbridge.CellCollisionSnapshot.CellHullObservation = list[0];
       var analytic = false;
-      for (h in list) if (h.geometry != null) analytic = true;
+      for (h in list) {
+        if (h.geometry != null) analytic = true;
+      }
       var refined = precise.exists(member) && resolve != null && !analytic ? resolve(member) : null;
       if (refined != null) {
-        for (i in 0...refined.length) result.push(cadbridge.CellCollisionSnapshot.observation(member + "/precise/" + i,
-          first.owner, refined[i], first.pose, first.tool, member));
+        for (i in 0...refined.length) {
+          result.push(cadbridge.CellCollisionSnapshot.observation(member + "/precise/" + i,
+            first.owner, refined[i], first.pose, first.tool, member));
+        }
       } else if (analytic || precise.exists(member) || list.length == 1 || (member).startsWith("dock/")) {
         for (h in list) result.push(h);
       } else {

@@ -106,18 +106,28 @@ class FormerConstruction {
       };
       materia.casting.CastingFeatureCodec.identifier(tool.id);
       if (ids.exists(tool.id) || tool.tipDiameterMm <= 0 || tool.taperDegrees < 0 || tool.taperDegrees >= 90
-        || tool.fluteLengthMm <= 0 || tool.stickOutMm < tool.fluteLengthMm) throw "Invalid former cutter: " + tool.id;
-      if (cutters.filter(existing -> Math.abs(existing.taperDegrees - tool.taperDegrees)
-        < 1e-7).length > 0) throw "Ambiguous former cutter for draft " + tool.taperDegrees;
+        || tool.fluteLengthMm <= 0 || tool.stickOutMm < tool.fluteLengthMm) {
+        throw "Invalid former cutter: " + tool.id;
+      }
+      if (cutters.any(existing -> Math.abs(existing.taperDegrees - tool.taperDegrees)
+        < 1e-7)) {
+        throw "Ambiguous former cutter for draft " + tool.taperDegrees;
+      }
       ids.set(tool.id, true);
       cutters.push(tool);
     }
     if (stocks.length == 0
-      || stocks.length > 16 || cutters.length == 0 || cutters.length > 32) throw "Invalid former stock/cutter count";
+      || stocks.length > 16 || cutters.length == 0 || cutters.length > 32) {
+      throw "Invalid former stock/cutter count";
+    }
     stocks.sort((a, b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
       materia.tooling.ToolingCodec.canonical(b)));
-    for (index in 1...stocks.length) if (materia.tooling.ToolingCodec.canonical(stocks[index - 1])
-      == materia.tooling.ToolingCodec.canonical(stocks[index])) throw "Duplicate former stock";
+    for (index in 1...stocks.length) {
+      if (materia.tooling.ToolingCodec.canonical(stocks[index - 1])
+        == materia.tooling.ToolingCodec.canonical(stocks[index])) {
+        throw "Duplicate former stock";
+      }
+    }
     cutters.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var allowance = materia.casting.CastingRecordCodec.jsonNumber(obj, "finishingStockMm");
     var tolerance = materia.casting.CastingRecordCodec.jsonNumber(obj, "toleranceMm");
@@ -134,7 +144,9 @@ class FormerConstruction {
     };
     if (screw.diameterMm <= 0 || screw.lengthMm <= screw.diameterMm
       || screw.jigAngleDegrees <= 0 || screw.jigAngleDegrees >= 45 || screw.edgeDistanceMm < 2 * screw.diameterMm
-      || screw.maximumPitchMm < 2 * screw.edgeDistanceMm) throw "Invalid former pocket screw/jig choice";
+      || screw.maximumPitchMm < 2 * screw.edgeDistanceMm) {
+      throw "Invalid former pocket screw/jig choice";
+    }
     return {stocks: stocks, cutters: cutters, finishingStockMm: allowance, toleranceMm: tolerance, pocketScrew: screw};
   }
 
@@ -152,14 +164,14 @@ class FormerConstruction {
   };
 
   /** Smallest sufficient declared sheet, independent of declaration order.
-	 * Returning null selects the panel-box construction, never a laminated block.
-	 */
+   * Returning null selects the panel-box construction, never a laminated block.
+   */
   public static function solidStock(stocks:Array<PanelStockSpec>,
       heightMm:Float, widthMm:Float, depthMm:Float):Null<PanelStockSpec> {
     if (!Math.isFinite(heightMm) || heightMm <= 0) throw "Invalid former height";
     var suitable = stocks.filter(stock -> stock.measuredThickness >= heightMm - 1e-7
-      && ((stock.allowedRotations.indexOf(0) >= 0 && widthMm <= stock.width && depthMm <= stock.height)
-      || (stock.allowedRotations.indexOf(90) >= 0 && depthMm <= stock.width && widthMm <= stock.height)));
+      && ((stock.allowedRotations.contains(0) && widthMm <= stock.width && depthMm <= stock.height)
+      || (stock.allowedRotations.contains(90) && depthMm <= stock.width && widthMm <= stock.height)));
     suitable.sort((a, b) -> a.measuredThickness == b.measuredThickness
       ? std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
       materia.tooling.ToolingCodec.canonical(b)) : std.Comparison.compare(a.measuredThickness,
@@ -167,7 +179,7 @@ class FormerConstruction {
     return suitable.length == 0 ? null : suitable[0];
   }
 
-  public static function cutter(recipe:FormerRecipe, draftDegrees:Float, id:String):Null<FormerCutter> {
+  public static function cutter(recipe:FormerRecipe, draftDegrees:Float, _id:String):Null<FormerCutter> {
     var matching = recipe.cutters.filter(tool -> Math.abs(tool.taperDegrees - draftDegrees) < 1e-7);
     return matching.length == 0 ? null : matching[0];
   }

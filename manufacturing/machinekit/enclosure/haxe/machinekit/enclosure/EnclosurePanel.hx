@@ -22,8 +22,10 @@ class EnclosurePanel extends MachineComponent {
 
   public function new(width:Float, height:Float, constructionId:String = "fr-acm-4") {
     if (!(width > 0)
-      || !(height > 0) || !Math.isFinite(width + height)) throw "Enclosure panel needs finite positive dimensions";
-    var panel = PanelCatalogue.require(constructionId);
+      || !(height > 0) || !Math.isFinite(width + height)) {
+      throw "Enclosure panel needs finite positive dimensions";
+    }
+    final panel = PanelCatalogue.require(constructionId);
     super(numberFor(new ComponentValues().setToken("construction", constructionId)
       .setNumber("width", width).setNumber("height", height)),
       "Enclosure infill panel",
@@ -33,7 +35,7 @@ class EnclosurePanel extends MachineComponent {
     construction = panel;
     var thickness = panel.thicknessMm(), cursor = -thickness / 2, moment = 0.0;
     for (layer in panel.layers) {
-      var mass = MaterialLibrary.require(layer.materialId).physical.density * layer.thicknessMm / 1000;
+      final mass = MaterialLibrary.require(layer.materialId).physical.density * layer.thicknessMm / 1000;
       moment += mass * (cursor + layer.thicknessMm / 2);
       cursor += layer.thicknessMm;
     }
@@ -57,12 +59,12 @@ class EnclosurePanel extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var t = construction.thicknessMm() / 2;
+    final t = construction.thicknessMm() / 2;
     return b.label(b.boxBetween(-width / 2, width / 2, -t, t, 0, height), "Panel");
   }
 
   override function get_bom():BomItem {
-    var item = super.get_bom();
+    final item = super.get_bom();
     return {
       partNumber: item.partNumber,
       description: item.description,
@@ -103,15 +105,17 @@ class EnclosurePanel extends MachineComponent {
       false).numbered(numberFor).procured(_ -> Make("panel cutting")));
   }
   public static function numberFor(v:ComponentValues):String {
-    var width = v.number("width");
-    var height = v.number("height");
-    var formattedWidth = Dimension.format(width);
-    var formattedHeight = Dimension.format(height);
-    var readable = 'P-${v.token("construction").toUpperCase()}-${formattedWidth}x${formattedHeight}';
+    final width = v.number("width");
+    final height = v.number("height");
+    final formattedWidth = Dimension.format(width);
+    final formattedHeight = Dimension.format(height);
+    final readable = 'P-${v.token("construction").toUpperCase()}-${formattedWidth}x${formattedHeight}';
     if (readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH
       && Float.parse(formattedWidth.trim()).unwrapOr(Float.NaN) == width
-      && Float.parse(formattedHeight.trim()).unwrapOr(Float.NaN) == height) return readable;
-    var key = v.token("construction") + ":" + machinekit.component.ComponentNumberKey.encode(width)
+      && Float.parse(formattedHeight.trim()).unwrapOr(Float.NaN) == height) {
+      return readable;
+    }
+    final key = v.token("construction") + ":" + machinekit.component.ComponentNumberKey.encode(width)
       + ":" + machinekit.component.ComponentNumberKey.encode(height);
     return machinekit.component.PartNumbers.geometry("P", v.token("construction"), key);
   }

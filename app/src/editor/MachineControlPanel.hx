@@ -57,7 +57,7 @@ class MachineControlPanel implements Observable {
   public function commitGesture():Void finishGesture(true);
   public function cancelGesture():Void finishGesture(false);
   function finishGesture(commit:Bool):Void {
-    var current = edit, owner = editOwner, captured = pointer;
+    final current = edit, owner = editOwner, captured = pointer;
     edit = null;
     editAxis = null;
     editOwner = null;
@@ -78,21 +78,21 @@ class MachineControlPanel implements Observable {
   }
 
   public static function rotaryTitle(id:String):String {
-    var path = id.split("/"), leaf = path.pop();
+    final path = id.split("/"), leaf = path.pop();
     if (leaf == null) return "Rotation";
     var stem = leaf == "rotor-turn" && path.length > 0 ? path[path.length - 1] : leaf.replace("-turn", "");
     stem = stem.replace("-", " ").replace("_", " ");
-    var title = capitalize(stem) + " rotation";
-    var scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
+    final title = capitalize(stem) + " rotation";
+    final scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
     return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
   }
 
   /** A linear joint's name, scoped as `rotaryTitle` scopes one: "gantry/x-slide" is "gantry · X slide". */
   static function linearTitle(id:String):String {
-    var path = id.split("/"), leaf = path.pop();
+    final path = id.split("/"), leaf = path.pop();
     if (leaf == null || leaf == "") return id;
-    var name = leaf.replace("-", " ").replace("_", " ");
-    var title = capitalize(name);
+    final name = leaf.replace("-", " ").replace("_", " ");
+    final title = capitalize(name);
     return path.length == 0 ? title : path.join(" / ") + " · " + title;
   }
 
@@ -105,7 +105,7 @@ class MachineControlPanel implements Observable {
   /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
   static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
     if (viewport.presentation == null) throw "Section view needs an open assembly";
-    var before = viewport.camera.state();
+    final before = viewport.camera.state();
     viewport.onSectionEdit = planes -> showSection(viewport, planes, before);
     viewport.inspectObject(id);
   }
@@ -119,16 +119,16 @@ class MachineControlPanel implements Observable {
       ?camera:Array<Float>):Void {
     // Ends an offset edit's preview and drops the evaluated frame, so the next one takes the new section.
     viewport.cancelPresentationOffsetEdit();
-    var controller = viewport.presentation;
-    if (controller != null) controller.showInspection(planes, camera);
+    final controller = viewport.presentation;
+    controller?.showInspection(planes, camera);
     viewport.preparePresentationFrame();
   }
 
   /** Returns to the view and camera from before the inspection. */
   static function closeSection(viewport:EditorPerspectiveViewport):Void {
     viewport.cancelPresentationOffsetEdit();
-    var controller = viewport.presentation;
-    var camera = controller == null ? null : controller.closeInspection();
+    final controller = viewport.presentation;
+    final camera = controller?.closeInspection();
     if (camera != null) viewport.camera.restore(camera);
     viewport.preparePresentationFrame();
   }
@@ -162,7 +162,7 @@ class MachineControlPanel implements Observable {
    * robots are only read while `shown`, and keep their last readouts while a stop is releasing them.
    */
   public function updateLive(app:ReferenceEditorApp, shown:Bool):Void {
-    var simulation = app.simulation, running = simulation.activeSession();
+    final simulation = app.simulation, running = simulation.activeSession();
     if (running == null) {
       liveSession = null;
       if (live.keys().hasNext()) live = [];
@@ -176,15 +176,17 @@ class MachineControlPanel implements Observable {
     if (!shown || app.simulationStop != null) return;
     var next:Map<String, String> = [], changed = false;
     for (axis in MachineControlModel.axes(app.session)) {
-      var travel = simulatedTravel(simulation, axis.id), placement = livePlacements.get(axis.id);
+      final travel = simulatedTravel(simulation, axis.id), placement = livePlacements.get(axis.id);
       if (travel == null || placement == null) continue;
-      var value = placement + (axis.unit == "mm" ? Metres.of(travel).toMillimetres().value
+      final value = placement + (axis.unit == "mm" ? Metres.of(travel).toMillimetres().value
         : Radians.of(travel).toDegrees().value);
-      var text = liveText(axis, value);
+      final text = liveText(axis, value);
       next.set(axis.id, text);
       if (live.get(axis.id) != text) changed = true;
     }
-    for (id in live.keys()) if (!next.exists(id)) changed = true;
+    for (id in live.keys()) {
+      if (!next.exists(id)) changed = true;
+    }
     if (changed) live = next;
   }
 
@@ -193,11 +195,11 @@ class MachineControlPanel implements Observable {
     for (id in simulation.simulatedRobotIds()) {
       // Robots set up in the scene can have joints of the same name; the machine's axes are the assembly's.
       if (!id.startsWith("assembly:")) continue;
-      var robot = simulation.world.robot(id);
+      final robot = simulation.world.robot(id);
       if (robot == null) continue;
-      var index = robot.description().joints.indexOf(joint);
+      final index = robot.description().joints.indexOf(joint);
       if (index < 0) continue;
-      var positions = robot.snapshot().positions;
+      final positions = robot.snapshot().positions;
       if (index < positions.length) return positions.get(index);
     }
     return null;
@@ -213,7 +215,7 @@ class MachineControlPanel implements Observable {
   /** An axis's live readout. It alone is built again as the simulation steps, not the whole panel. */
   function liveReadout(app:ReferenceEditorApp, id:String):View
     return new ReadScope("live-" + id, _ -> {
-      var tokens = app.appearance.theme.tokens, reading = live.get(id);
+      final tokens = app.appearance.theme.tokens, reading = live.get(id);
       return new Text(reading == null ? "Live · not simulated" : "Live · " + reading, null,
         reading == null ? tokens.textSecondary : tokens.accent);
     });
@@ -226,19 +228,19 @@ class MachineControlPanel implements Observable {
 
   function appendCupAndSectionControls(app:ReferenceEditorApp, viewport:Null<EditorPerspectiveViewport>,
       tokens:haxeon.ui.theme.ThemeTokens, rows:Array<Keyed>):Void {
-    var cup = hobber.session.HobbingSessionProvider.player(app.simulation);
-    var machineMotion = app.session.machineMotion;
-    var cupId = machineMotion == null || machineMotion.hobbing == null ? null : machineMotion.hobbing.stock;
+    final cup = hobber.session.HobbingSessionProvider.player(app.simulation);
+    final machineMotion = app.session.machineMotion;
+    final cupId = machineMotion == null || machineMotion.hobbing == null ? null : machineMotion.hobbing.stock;
     if (cup != null && cup.handling != null && (cup.scenario == null || cup.scenario == "loading")) {
-      var safe = !cup.cutStarted || cup.completed;
+      final safe = !cup.cutStarted || cup.completed;
       rows.push(new Keyed("cup-status", new Text(cup.handling.inspection == "sequence"
         ? cup.handling.phase : "Inspection: " + cup.handling.inspection)));
       rows.push(new Keyed("cup-note",
         new Text("Guided loading; sleeve expansion illustrative. Reset → Play replays.")));
-      var views:Array<Keyed> = [];
+      final views:Array<Keyed> = [];
       for (mode in ["blank", "clamped", "finished"]) {
-        var name = mode;
-        var button = new Button(capitalize(name), null, () -> {
+        final name = mode;
+        final button = new Button(capitalize(name), null, () -> {
           app.simulation.stop();
           cup.inspectCup(name);
           if (viewport != null && viewport.sectionActive()) {
@@ -254,7 +256,7 @@ class MachineControlPanel implements Observable {
       rows.push(new Keyed("cup-views", new Row(views, ReferenceEditorApp.actionRowStyle())));
       rows.push(new Keyed("cup-views-hint",
         captionText("Showing a stage or its section pauses the simulation.", tokens)));
-      var resume = new Button("Continue sequence", null, () -> {
+      final resume = new Button("Continue sequence", null, () -> {
         cup.inspectCup("sequence");
         if (viewport != null && viewport.sectionActive()) {
           closeSection(viewport);
@@ -263,7 +265,7 @@ class MachineControlPanel implements Observable {
         app.simulation.start();
         app.invalidateView();
       }, !cup.completed && cup.scenario == null);
-      var section = new Button("Clamped section", null, () -> {
+      final section = new Button("Clamped section", null, () -> {
         app.simulation.stop();
         cup.inspectCup("clamped");
         if (viewport != null && cupId != null) inspectSection(viewport, app.session.assemblySceneId(cupId));
@@ -289,7 +291,7 @@ class MachineControlPanel implements Observable {
 
   function buildAxisCard(app:ReferenceEditorApp, axis:MachineControlAxis, viewport:Null<EditorPerspectiveViewport>,
       active:Bool, editable:Bool, carriesSelection:Bool, tokens:haxeon.ui.theme.ThemeTokens):Keyed {
-    var id = axis.id;
+    final id = axis.id;
     function set(value:Float):Void {
       try {
         cancelGesture();
@@ -304,7 +306,7 @@ class MachineControlPanel implements Observable {
       }
     }
     function preview(value:Float):Void {
-      var current = edit;
+      final current = edit;
       if (current == null || editAxis != id) {
         set(value);
         return;
@@ -335,10 +337,12 @@ class MachineControlPanel implements Observable {
       }
     }
     function accepted():Float {
-      for (current in MachineControlModel.axes(app.session)) if (current.id == id) return current.value;
+      for (current in MachineControlModel.axes(app.session)) {
+        if (current.id == id) return current.value;
+      }
       return axis.value;
     }
-    var finish = (commit:Bool) -> finishGesture(commit);
+    final finish = (commit:Bool) -> finishGesture(commit);
     function hold(event:haxeon.ui.core.UiEvent):Void {
       if (edit != null) return;
       begin(event);
@@ -347,28 +351,28 @@ class MachineControlPanel implements Observable {
     }
     function release():Void if (keyHeld) finishGesture(true);
 
-    var rotary = axis.unit == "deg", wrapped = MachineControlModel.wrapsAngle(axis);
-    var position = number(wrapped ? MachineControlModel.wrapDegrees(axis.value.roundTo(3))
+    final rotary = axis.unit == "deg", wrapped = MachineControlModel.wrapsAngle(axis);
+    final position = number(wrapped ? MachineControlModel.wrapDegrees(axis.value.roundTo(3))
       : axis.value);
-    var title = axisTitle(axis);
-    var minimum = axis.minimum, maximum = axis.maximum;
-    var unit = rotary ? "°" : " " + axis.unit;
-    var keys = "\nArrow keys step; Shift+arrows step finely; Page Up and Page Down step far."
+    final title = axisTitle(axis);
+    final minimum = axis.minimum, maximum = axis.maximum;
+    final unit = rotary ? "°" : " " + axis.unit;
+    final keys = "\nArrow keys step; Shift+arrows step finely; Page Up and Page Down step far."
       + (minimum != null && maximum != null ? "\nHome and End go to the limits." : "");
-    var controls:Array<Keyed> = [new Keyed("label",
+    final controls:Array<Keyed> = [new Keyed("label",
       explained(new Text((rotary ? title : title + (active ? " · design " : " · ") + number(axis.value) + " "
       + axis.unit) + (carriesSelection ? " · selected part" : "")), id + keys))];
     if (active) controls.push(new Keyed("live", liveReadout(app, id)));
-    var range = wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
+    final range = wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
       ? "Range " + number(minimum) + unit + " to " + number(maximum) + unit
       : minimum != null ? "Minimum " + number(minimum) + unit + ", no maximum"
       : maximum != null ? "Maximum " + number(maximum) + unit + ", no minimum" : "No travel limits";
 
     if (rotary) {
-      var clicks = freeAxes.exists(id) ? [] : axis.detents;
-      var dial = new MachineAngleControl(title + " dial", axis.value, true, preview, begin, finish, minimum, maximum,
+      final clicks = freeAxes.exists(id) ? [] : axis.detents;
+      final dial = new MachineAngleControl(title + " dial", axis.value, true, preview, begin, finish, minimum, maximum,
         accepted, clicks);
-      var scrub = new MachineAngleControl(title + " scrubber", axis.value, false, preview, begin, finish, minimum,
+      final scrub = new MachineAngleControl(title + " scrubber", axis.value, false, preview, begin, finish, minimum,
         maximum, accepted, clicks);
       dial.enabled = editable;
       scrub.enabled = editable;
@@ -377,14 +381,14 @@ class MachineControlPanel implements Observable {
       dial.release = release;
       scrub.hold = hold;
       scrub.release = release;
-      var strip = new Column([
+      final strip = new Column([
         new Keyed("scrub", scrub),
         new Keyed("hint", captionText("Drag to turn · Shift for fine", tokens))
       ], new LayoutStyle {
         width = LayoutAxis.grow(120),
         childGap = 3
       });
-      var dialColumn = new Column([
+      final dialColumn = new Column([
         new Keyed("dial", dial),
         new Keyed("readout", new Text((active ? "Design " : "") + position + "°", null,
           active ? tokens.textSecondary : tokens.textPrimary, TextStyleOverride.text(Length.px(12))))
@@ -392,7 +396,7 @@ class MachineControlPanel implements Observable {
         childGap = 2,
         childAlignX = LayoutAlignmentX.Center
       });
-      var angleStyle = ReferenceEditorApp.actionRowStyle();
+      final angleStyle = ReferenceEditorApp.actionRowStyle();
       angleStyle.childGap = 12;
       angleStyle.childAlignY = LayoutAlignmentY.Center;
       controls.push(new Keyed("angle", new Row([new Keyed("dial", dialColumn), new Keyed("strip", strip)],
@@ -407,7 +411,7 @@ class MachineControlPanel implements Observable {
     appendAxisValueAndButtons(app, axis, id, title, rotary, position, unit, range, viewport, editable, tokens, set,
       controls);
 
-    var axisStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
+    final axisStyle = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
     if (carriesSelection) {
       axisStyle.background = tokens.selection;
       axisStyle.radius = CornerRadii.all(tokens.radiusMedium);
@@ -418,16 +422,18 @@ class MachineControlPanel implements Observable {
   function appendAxisDetents(app:ReferenceEditorApp, axis:MachineControlAxis, id:String, editable:Bool,
       controls:Array<Keyed>):Void {
     var count = axis.detents.length, at = -1;
-    for (i in 0...count) if (axis.detents[i] <= axis.value + 1e-3) at = i;
-    var onDetent = at >= 0 && Math.abs(axis.detents[at] - axis.value) < 1e-3;
-    var place = onDetent ? "Position " + (at + 1) + " of " + count
+    for (i in 0...count) {
+      if (axis.detents[i] <= axis.value + 1e-3) at = i;
+    }
+    final onDetent = at >= 0 && Math.abs(axis.detents[at] - axis.value) < 1e-3;
+    final place = onDetent ? "Position " + (at + 1) + " of " + count
       : at < 0 ? "Before position 1" : at == count - 1 ? "Past position " + count
       : "Between positions " + (at + 1) + " and " + (at + 2);
-    var free = freeAxes.exists(id);
+    final free = freeAxes.exists(id);
     controls.push(new Keyed("detents",
       new Text(onDetent ? place : place + " · " + (free ? "turning freely" : "clicks to a position"))));
     controls.push(new Keyed("free", new Checkbox("Turn freely", free, on -> {
-      var next = freeAxes.copy();
+      final next = freeAxes.copy();
       if (on) next.set(id, true);
       else next.remove(id);
       freeAxes = next;
@@ -437,7 +443,7 @@ class MachineControlPanel implements Observable {
 
   function appendAxisValueAndButtons(app:ReferenceEditorApp, axis:MachineControlAxis, id:String, title:String,
       rotary:Bool, position:String, unit:String, range:String, viewport:Null<EditorPerspectiveViewport>, editable:Bool,
-      tokens:haxeon.ui.theme.ThemeTokens, set:Float->Void, controls:Array<Keyed>):Void {
+      tokens:haxeon.ui.theme.ThemeTokens, set:(Float) -> Void, controls:Array<Keyed>):Void {
     function applyPosition():Void {
       if (!editable) return;
       try {
@@ -448,18 +454,18 @@ class MachineControlPanel implements Observable {
         app.invalidateView();
       }
     }
-    var field = new TextField(drafts.get(id) ?? position, value -> {
-      var next = drafts.copy();
+    final field = new TextField(drafts.get(id) ?? position, value -> {
+      final next = drafts.copy();
       next.set(id, value);
       drafts = next;
     }, style: new LayoutStyle {width = LayoutAxis.grow()},
       label: title + (rotary ? " (deg)" : " target (" + axis.unit + ")"), enabled: editable,
       classes: [haxeon.ui.properties.PropertyEditor.InputClass], onSubmit: _ -> applyPosition(),
       trailing: new Text(rotary ? "°" : axis.unit, null, tokens.textSecondary));
-    var draft = drafts.get(id);
-    var pending = draft != null && differsFrom(draft, position);
-    var apply = new Button("Apply", null, applyPosition, editable && pending, accessibilityLabel: "Apply " + title);
-    var valueStyle = new LayoutStyle {
+    final draft = drafts.get(id);
+    final pending = draft != null && differsFrom(draft, position);
+    final apply = new Button("Apply", null, applyPosition, editable && pending, accessibilityLabel: "Apply " + title);
+    final valueStyle = new LayoutStyle {
       width = LayoutAxis.grow(),
       childGap = 8,
       childAlignY = LayoutAlignmentY.Center
@@ -467,20 +473,24 @@ class MachineControlPanel implements Observable {
     controls.push(new Keyed("value", new Row([new Keyed("field", field), new Keyed("apply", apply)], valueStyle)));
     controls.push(new Keyed("range", captionText(range, tokens)));
 
-    var buttons:Array<Keyed> = [];
+    final buttons:Array<Keyed> = [];
     function button(key:String, label:String, value:Float, goes:String):Void {
-      var b = new Button(label, null, () -> set(value), editable, accessibilityLabel: label + " " + title);
+      final b = new Button(label, null, () -> set(value), editable, accessibilityLabel: label + " " + title);
       buttons.push(new Keyed(key, explained(b, goes + " " + number(value) + unit)));
     }
     if (viewport != null) {
-      var inspect = new Button("Inspect", null, () -> {
+      final inspect = new Button("Inspect", null, () -> {
         try {
-          var assembly = app.session.projectAssemblyDefinition;
-          if (assembly != null) for (joint in assembly.joints) if (joint.id == id) {
-            inspectSection(viewport, app.session.assemblySceneId(joint.child));
-            error = null;
-            app.invalidateView();
-            break;
+          final assembly = app.session.projectAssemblyDefinition;
+          if (assembly != null) {
+            for (joint in assembly.joints) {
+              if (joint.id == id) {
+                inspectSection(viewport, app.session.assemblySceneId(joint.child));
+                error = null;
+                app.invalidateView();
+                break;
+              }
+            }
           }
         } catch (failure:Exception) {
           error = '$failure';
@@ -492,7 +502,9 @@ class MachineControlPanel implements Observable {
     if (axis.minimum != null) button("min", "Min", axis.minimum, "Go to the lower limit,");
     button("initial", "Reset", axis.initial, "Return to the initial position,");
     if (axis.initial != 0 && (axis.minimum == null || axis.minimum <= 0)
-      && (axis.maximum == null || axis.maximum >= 0)) button("zero", "Zero", 0, "Go to");
+      && (axis.maximum == null || axis.maximum >= 0)) {
+      button("zero", "Zero", 0, "Go to");
+    }
     if (axis.maximum != null) button("max", "Max", axis.maximum, "Go to the upper limit,");
     controls.push(new Keyed("buttons", new Row(buttons, ReferenceEditorApp.actionRowStyle())));
   }
@@ -501,14 +513,14 @@ class MachineControlPanel implements Observable {
     _ = app.session.projectAssemblyDefinition;
     _ = app.session.liveAssemblyState;
     _ = app.session.machineMotion;
-    var axes = MachineControlModel.axes(app.session);
-    var active = app.simulation.isActive();
-    var owned = app.session.scriptOwnership != null;
-    var editable = !active && !owned && !app.documents.blocked();
-    var tokens = app.appearance.theme.tokens;
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
-    var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MACHINE CONTROL"))];
-    var guardPanel = active
+    final axes = MachineControlModel.axes(app.session);
+    final active = app.simulation.isActive();
+    final owned = app.session.scriptOwnership != null;
+    final editable = !active && !owned && !app.documents.blocked();
+    final tokens = app.appearance.theme.tokens;
+    final style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = new Insets(12, 12, 12, 12)};
+    final rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("MACHINE CONTROL"))];
+    final guardPanel = active
       ? EnclosureGuardPanel.build(app.simulation, context) : EnclosureGuardPanel.preview(app.session, editable, (id,
       value) -> {
         try {
@@ -523,11 +535,13 @@ class MachineControlPanel implements Observable {
         }
       });
     if (guardPanel != null) rows.push(new Keyed("enclosure-guard", guardPanel));
-    var viewport = app.perspectiveViewport;
+    final viewport = app.perspectiveViewport;
     appendCupAndSectionControls(app, viewport, tokens, rows);
-    if (axes.length == 0) rows.push(new Keyed("empty",
-      new Text("Open a machine assembly with movable joints to test its travel.", null, tokens.textSecondary,
-      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (axes.length == 0) {
+      rows.push(new Keyed("empty",
+        new Text("Open a machine assembly with movable joints to test its travel.", null, tokens.textSecondary,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
     else {
       if (active) rows.push(new Keyed("lock", HierarchyPanel.simulationLockHint(app, context)));
       rows.push(new Keyed("hint", captionText(editable
@@ -535,10 +549,12 @@ class MachineControlPanel implements Observable {
         : active ? "These are the design positions. The simulated machine in the viewport moves on its own."
         : owned ? "The project's script controls this machine, so its axes cannot be moved here."
         : "Axes are locked until the open dialog or file operation finishes.", tokens)));
-      if (active) rows.push(new Keyed("live-hint",
-        captionText("Live is where each simulated axis is now. Stop returns to the design positions.", tokens)));
+      if (active) {
+        rows.push(new Keyed("live-hint",
+          captionText("Live is where each simulated axis is now. Stop returns to the design positions.", tokens)));
+      }
       if (editable) {
-        var savePose = new Button("Save as initial", null, () -> {
+        final savePose = new Button("Save as initial", null, () -> {
           try {
             commitGesture();
             app.session.saveCurrentPoseAsInitial();
@@ -554,15 +570,20 @@ class MachineControlPanel implements Observable {
         rows.push(new Keyed("save-initial-hint", captionText("Changes where Reset returns every axis.", tokens)));
       }
       var selectedJoint:Null<String> = null;
-      var definition = app.session.projectAssemblyDefinition, selectedPart = app.scene.selectedId;
-      if (definition != null) for (joint in definition.joints)
-        if (app.session.assemblySceneId(joint.child) == selectedPart)
-        selectedJoint = joint.id;
-      var linked:Array<{id:String, text:String}> = [];
+      final definition = app.session.projectAssemblyDefinition, selectedPart = app.scene.selectedId;
+      if (definition != null) {
+        for (joint in definition.joints) {
+          if (app.session.assemblySceneId(joint.child) == selectedPart)
+            selectedJoint = joint.id;
+        }
+      }
+      final linked:Array<{id:String, text:String}> = [];
       for (axis in axes) {
         if (axis.follows != null) {
           var source = axis.follows;
-          for (other in axes) if (other.id == axis.follows) source = axisTitle(other);
+          for (other in axes) {
+            if (other.id == axis.follows) source = axisTitle(other);
+          }
           linked.push({
             id: axis.id,
             text: axisTitle(axis) + (axis.follows == "closure" ? " closes a linkage" : " follows " + source)
@@ -579,16 +600,16 @@ class MachineControlPanel implements Observable {
         }
       }
     }
-    var sections:Array<Keyed> = [];
-    var problem = error;
+    final sections:Array<Keyed> = [];
+    final problem = error;
     if (problem != null) {
-      var errorStyle = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(12, 8, 12, 8)};
+      final errorStyle = new LayoutStyle {width = LayoutAxis.grow(), padding = new Insets(12, 8, 12, 8)};
       sections.push(new Keyed("error",
         new Text(problem, errorStyle, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
     sections.push(new Keyed("axes",
       new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), ScrollAxis.Vertical, scroll)));
-    var fill = ReferenceEditorApp.fillStyle();
+    final fill = ReferenceEditorApp.fillStyle();
     fill.background = tokens.surface;
     return new Column(sections, fill);
   }

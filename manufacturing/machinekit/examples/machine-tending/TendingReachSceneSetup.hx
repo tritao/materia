@@ -93,7 +93,7 @@ class TendingReachSceneSetup {
       production:TendingCyclePlan,
       inputs:TendingReachInputs,
       preferredPlacement:Null<AssemblyFrame>,
-      progress:String->Void):TendingStudyContext {
+      progress:(String) -> Void):TendingStudyContext {
     var transferRequests = production.transferRequests();
     // The inventory route that brings each tool to a tray slot's approach.
     function trayEntry(pose:TendingPose, tool:String):Null<TendingTransferRequest> {
@@ -101,9 +101,12 @@ class TendingReachSceneSetup {
         case At(site, Approach) if (TendingPoses.tray(site)): site;
         case _: return null;
       };
-      for (needed in transferRequests)
+      for (needed in transferRequests) {
         if (needed.role == Inventory && needed.tool == tool
-          && TendingPoses.sameOptionalSite(needed.site, site)) return needed;
+          && TendingPoses.sameOptionalSite(needed.site, site)) {
+          return needed;
+        }
+      }
       return null;
     }
     var firstRow = production.rowOf(production.firstSlot), firstColumn = production.columnOf(production.firstSlot);
@@ -143,7 +146,9 @@ class TendingReachSceneSetup {
     var stockFaces = GeometricConnectors.planarFaces(GeometricConnectors.describeFaces(stockShape.shape));
     stockShape.close();
     var stockHull:Null<Array<Float>> = null;
-    for (part in millPhysical.parts) if (part.id == "mill/stock") stockHull = part.collisionHull;
+    for (part in millPhysical.parts) {
+      if (part.id == "mill/stock") stockHull = part.collisionHull;
+    }
     if (stockHull == null) throw "Reach study needs the stock's physical collision hull";
     var grasp = Grasp.find([
       for (face in stockFaces) new GraspPlane(origin: new Vec3(face.origin.x, face.origin.y, face.origin.z),
@@ -216,13 +221,16 @@ class TendingReachSceneSetup {
       grasp.approachAxis.z);
     var environment:Array<ReachEnvironmentHull> = [];
     var closedDoorIds:Array<String> = [], openDoorIds:Array<String> = [];
-    for (occurrence in flat.occurrences) if (occurrence.id != "mill/stock") {
-      var sourceParts = [for (part in millPhysical.parts) if (part.id == occurrence.definition) part];
-      if (sourceParts.length != 1 || sourceParts[0].collisionHull == null) throw "Reach environment lost its CAD part";
-      environment.push(TendingReachCollision.environmentPart(occurrence.id,
-        sourceParts[0].collisionHull,
-        state.worldPose(occurrence.id),
-        millPhysical.metresPerUnit));
+    for (occurrence in flat.occurrences) {
+      if (occurrence.id != "mill/stock") {
+        var sourceParts = [for (part in millPhysical.parts) if (part.id == occurrence.definition) part];
+        if (sourceParts.length != 1 || sourceParts[0].collisionHull == null)
+          throw "Reach environment lost its CAD part";
+        environment.push(TendingReachCollision.environmentPart(occurrence.id,
+          sourceParts[0].collisionHull,
+          state.worldPose(occurrence.id),
+          millPhysical.metresPerUnit));
+      }
     }
     var doorSweeps:Array<ReachEnvironmentHull> = [];
     // Trays are used with the door closed; enclosure transit uses the open
@@ -286,11 +294,13 @@ class TendingReachSceneSetup {
     var tableWidth = trayWidth + 40;
     var tableDepth = trayDepth + 40;
     var edgeGap = TendingReach.TRAY_MACHINE_EDGE_GAP_MM;
-    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-gap-mm=")) {
-      if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
-        throw "--tray-gap-mm is only available for a read-only --diagnose run";
-      edgeGap = Float.parse(argument.removePrefix("--tray-gap-mm=").trim()).unwrapOr(Float.NaN);
-      if (!Math.isFinite(edgeGap) || edgeGap < 0) throw "--tray-gap-mm needs a finite non-negative distance";
+    for (argument in std.process.Environment.arguments()) {
+      if (argument.startsWith("--tray-gap-mm=")) {
+        if (!std.process.Environment.arguments().contains("--diagnose"))
+          throw "--tray-gap-mm is only available for a read-only --diagnose run";
+        edgeGap = Float.parse(argument.removePrefix("--tray-gap-mm=").trim()).unwrapOr(Float.NaN);
+        if (!Math.isFinite(edgeGap) || edgeGap < 0) throw "--tray-gap-mm needs a finite non-negative distance";
+      }
     }
     var trayOffset = cell.openingWidth / 2 + trayWidth / 2 + edgeGap;
     var trayX = cell.opening.x;
@@ -341,12 +351,16 @@ class TendingReachSceneSetup {
     }
     // Check the complete initial loose-stock layout when choosing a station roll.
     // Later moving and outfeed blanks are checked at their live poses by each mission plan.
-    for (tray in trayLayouts) if (tray.id == "infeedTray") for (slot in tray.slots) {
-      environment.push(TendingReachCollision.environmentPart('${tray.id}/blank-${slot.row}-${slot.column}',
-        stockHull,
-        slot.frame,
-        millPhysical.metresPerUnit,
-        true));
+    for (tray in trayLayouts) {
+      if (tray.id == "infeedTray") {
+        for (slot in tray.slots) {
+          environment.push(TendingReachCollision.environmentPart('${tray.id}/blank-${slot.row}-${slot.column}',
+            stockHull,
+            slot.frame,
+            millPhysical.metresPerUnit,
+            true));
+        }
+      }
     }
     var fixtureBack = Math.NEGATIVE_INFINITY, fixtureLow = Math.POSITIVE_INFINITY, fixtureHigh = Math.NEGATIVE_INFINITY;
     for (index in fixtureStart...environment.length) {
@@ -367,17 +381,23 @@ class TendingReachSceneSetup {
         high = Math.max(high, vertices[3 * point + 2]);
       }
       if (low <= fixtureHigh + CollisionClearance.MARGIN
-        && high >= fixtureLow - CollisionClearance.MARGIN) doorFront = Math.min(doorFront, front);
+        && high >= fixtureLow - CollisionClearance.MARGIN) {
+        doorFront = Math.min(doorFront, front);
+      }
     }
     if (!Math.isFinite(doorFront + fixtureBack + fixtureLow
-      + fixtureHigh)) throw "Tray placement needs finite fixture and overlapping door sweep bounds";
+      + fixtureHigh)) {
+      throw "Tray placement needs finite fixture and overlapping door sweep bounds";
+    }
     var frontReserve = TendingReach.TRAY_HANDLING_RESERVE_MM;
-    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-front-reserve-mm=")) {
-      if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
-        throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
-      frontReserve = Float.parse(argument.removePrefix("--tray-front-reserve-mm=").trim()).unwrapOr(Float.NaN);
-      if (!Math.isFinite(frontReserve) || frontReserve < 0)
-        throw "--tray-front-reserve-mm needs a finite non-negative distance";
+    for (argument in std.process.Environment.arguments()) {
+      if (argument.startsWith("--tray-front-reserve-mm=")) {
+        if (!std.process.Environment.arguments().contains("--diagnose"))
+          throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
+        frontReserve = Float.parse(argument.removePrefix("--tray-front-reserve-mm=").trim()).unwrapOr(Float.NaN);
+        if (!Math.isFinite(frontReserve) || frontReserve < 0)
+          throw "--tray-front-reserve-mm needs a finite non-negative distance";
+      }
     }
     var trayY = (doorFront - fixtureBack - CollisionClearance.MARGIN) * 1000 - TendingReach.TRAY_PLACEMENT_ALLOWANCE_MM
       - frontReserve;
@@ -415,7 +435,9 @@ class TendingReachSceneSetup {
     // this cell-specific park explicit avoids occupying the spindle's travel lane.
     parkPose[0] = Math.PI;
     if (graspWorld.x - toolWidth / 2 < cell.opening.x - cell.openingWidth / 2 || graspWorld.x + toolWidth / 2
-      > cell.opening.x + cell.openingWidth / 2) throw "Reference gripper does not fit the actual doorway";
+      > cell.opening.x + cell.openingWidth / 2) {
+      throw "Reference gripper does not fit the actual doorway";
+    }
     var scene = armScene;
     var sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Reach arm scene has no assembly definition";
@@ -428,10 +450,17 @@ class TendingReachSceneSetup {
     var toolDefinition:Null<String> = null, tcpConnector:Null<AssemblyFrame> = null;
     var toolAssembly = AssemblyDefinitionFlattener.flatten(sceneDefinition);
     var loadedHulls = TendingReachCollision.sweepGripperClosure(converted, scene, gripper, tools);
-    for (occurrence in toolAssembly.occurrences) if (occurrence.id == toolOccurrence)
-      toolDefinition = occurrence.definition;
-    for (component in toolAssembly.definitions) if (component.id == toolDefinition)
-      for (connector in component.connectors) if (connector.name == "tcp") tcpConnector = connector.frame;
+    for (occurrence in toolAssembly.occurrences) {
+      if (occurrence.id == toolOccurrence)
+        toolDefinition = occurrence.definition;
+    }
+    for (component in toolAssembly.definitions) {
+      if (component.id == toolDefinition) {
+        for (connector in component.connectors) {
+          if (connector.name == "tcp") tcpConnector = connector.frame;
+        }
+      }
+    }
     if (tcpConnector == null) throw "Physical reach tool has no TCP connector";
     var frame = converted.model.addFrame(new Frame("reach-tcp", converted.model.links[carrier.link]));
     var tcpLocal:AssemblyFrame = new AssemblyFrame(tcpConnector.x * scene.metresPerUnit,
@@ -499,17 +528,20 @@ class TendingReachSceneSetup {
     var payloadFloorZ = graspWorld.z + payloadFloorOffset;
     var floorClearance = CollisionClearance.MARGIN * 1000;
     var portalFloorZ = cell.opening.z + floorClearance - payloadFloorOffset;
-    if (portalFloorZ >= portalTopZ) throw 'The carried stock and wrist package do not fit the doorway height '
-      + '(lower=$portalFloorZ, upper=$portalTopZ)';
+    if (portalFloorZ >= portalTopZ) {
+      throw 'The carried stock and wrist package do not fit the doorway height '
+        + '(lower=$portalFloorZ, upper=$portalTopZ)';
+    }
     // Balance the physical stock clearance below the TCP and wrist-package
     // clearance above it. This gives the articulated links room at both the
     // sill and header while the arm crosses the opening plane.
     var doorwayZ = Math.min(stagingZ, (portalFloorZ + portalTopZ) / 2);
     if (stagingZ + payloadFloorOffset < cell.opening.z + floorClearance
-      || doorwayZ + payloadFloorOffset < cell.opening.z + floorClearance)
+      || doorwayZ + payloadFloorOffset < cell.opening.z + floorClearance) {
       throw 'The wrist, gripper and carried blank do not fit through the doorway '
         + '(opening=${cell.opening.z}, stockBottom=$payloadFloorZ, staging=$stagingZ, '
         + 'portal=$doorwayZ, floorClearance=$floorClearance, portalTop=$portalTopZ)';
+    }
     var firstTrayTargets:Array<{pose:TendingPose, point:Array<Float>}> = [];
     var remainingTrayTargets:Array<{pose:TendingPose, point:Array<Float>}> = [];
     // Cross at the door centre, then move sideways to the off-centre vise inside.
@@ -526,9 +558,10 @@ class TendingReachSceneSetup {
       loadWorld.z + viseNormal.z * approach
     ];
     var viseTransitZ = Math.max(insideDoor[2], Math.max(viseApproach[2], loadApproach[2]));
-    if (viseTransitZ > portalTopZ)
+    if (viseTransitZ > portalTopZ) {
       throw 'The vise transfer plane at $viseTransitZ mm does not fit under the enclosure header, which leaves $portalTopZ mm '
         + 'for the TCP below a $wristPackage mm wrist package';
+    }
     function doorToVise(t:Float):Array<Float> return [
       insideDoor[0] + (viseApproach[0] - insideDoor[0]) * t,
       insideDoor[1] + (viseApproach[1] - insideDoor[1]) * t,
@@ -536,31 +569,33 @@ class TendingReachSceneSetup {
     ];
     var viseTransfer = doorToVise(0.5);
     var viseTransferInner = doorToVise(0.75);
-    for (tray in trayLayouts) for (slot in tray.slots) {
-      var site = tray.id == "infeedTray" ? Infeed(slot.row, slot.column) : Outfeed(slot.row, slot.column);
-      var graspedSlot = AssemblyFrames.compose(slot.frame, graspLocal);
-      var normal = AssemblyFrames.transformVector(slot.frame,
-        grasp.approachAxis.x,
-        grasp.approachAxis.y,
-        grasp.approachAxis.z);
-      var targets = TendingPoses.same(At(site, Contact), firstContact) ? firstTrayTargets : remainingTrayTargets;
-      targets.push({
-        pose: At(site, Clearance),
-        point: [
-          graspedSlot.x + normal.x * trayClearanceMm,
-          graspedSlot.y + normal.y * trayClearanceMm,
-          graspedSlot.z + normal.z * trayClearanceMm
-        ]
-      });
-      targets.push({
-        pose: At(site, Approach),
-        point: [
-          graspedSlot.x + normal.x * approach,
-          graspedSlot.y + normal.y * approach,
-          graspedSlot.z + normal.z * approach
-        ]
-      });
-      targets.push({pose: At(site, Contact), point: [graspedSlot.x, graspedSlot.y, graspedSlot.z]});
+    for (tray in trayLayouts) {
+      for (slot in tray.slots) {
+        var site = tray.id == "infeedTray" ? Infeed(slot.row, slot.column) : Outfeed(slot.row, slot.column);
+        var graspedSlot = AssemblyFrames.compose(slot.frame, graspLocal);
+        var normal = AssemblyFrames.transformVector(slot.frame,
+          grasp.approachAxis.x,
+          grasp.approachAxis.y,
+          grasp.approachAxis.z);
+        var targets = TendingPoses.same(At(site, Contact), firstContact) ? firstTrayTargets : remainingTrayTargets;
+        targets.push({
+          pose: At(site, Clearance),
+          point: [
+            graspedSlot.x + normal.x * trayClearanceMm,
+            graspedSlot.y + normal.y * trayClearanceMm,
+            graspedSlot.z + normal.z * trayClearanceMm
+          ]
+        });
+        targets.push({
+          pose: At(site, Approach),
+          point: [
+            graspedSlot.x + normal.x * approach,
+            graspedSlot.y + normal.y * approach,
+            graspedSlot.z + normal.z * approach
+          ]
+        });
+        targets.push({pose: At(site, Contact), point: [graspedSlot.x, graspedSlot.y, graspedSlot.z]});
+      }
     }
     // The shared door and vise solutions follow the first real mission route
     // so IK chooses their branch from the infeed grasp, not from the vise.
@@ -589,12 +624,14 @@ class TendingReachSceneSetup {
     var requests:Array<TendingReachRequest> = [];
     for (tool in [DualArmGripperTool.TOOL_CHANNEL_A, DualArmGripperTool.TOOL_CHANNEL_B]) {
       var offset = tool == DualArmGripperTool.TOOL_CHANNEL_A ? Transform3.identity() : bInA;
-      for (entry in baseTargets) requests.push({
-        pose: entry.pose,
-        tool: tool,
-        point: entry.point,
-        toolOffset: offset
-      });
+      for (entry in baseTargets) {
+        requests.push({
+          pose: entry.pose,
+          tool: tool,
+          point: entry.point,
+          toolOffset: offset
+        });
+      }
     }
     // The wrist camera looks along the tools' approach axis from beside them. A look aims the camera's optical
     // centre at a tray's slot plane from LOOK_DISTANCE_MM, whichever gripper works there next. Tilted calibration
@@ -614,7 +651,7 @@ class TendingReachSceneSetup {
       var views = lookTray == InfeedTray ? TendingPoses.CALIBRATION_VIEWS + 1 : 1;
       for (index in 0...views) {
         var tilt = TendingReachGeometry.lookTilt(index);
-        for (tool in [DualArmGripperTool.TOOL_CHANNEL_A, DualArmGripperTool.TOOL_CHANNEL_B])
+        for (tool in [DualArmGripperTool.TOOL_CHANNEL_A, DualArmGripperTool.TOOL_CHANNEL_B]) {
           requests.push({
             pose: Look(lookTray, index),
             tool: tool,
@@ -627,6 +664,7 @@ class TendingReachSceneSetup {
               corners: corners
             }
           });
+        }
       }
     }
     var cameraModel = machinekit.vision.DepthCamera.model();
@@ -676,41 +714,50 @@ class TendingReachSceneSetup {
     // MotionKit certifies each generated polynomial separately when it admits the mission route.
     var height = TendingReach.RISER_HEIGHT_MM;
     var candidates:Array<ReachPlacementCandidate> = [];
-    for (baseXOffset in lateralOffsets) for (baseYOffset in [
-      0.0,
-      -toolDepth / 2,
-      toolDepth / 2,
-      -toolDepth,
-      -2 * toolDepth
-    ]) candidates.push({
-      height: height,
-      baseXOffset: baseXOffset,
-      baseYOffset: baseYOffset
-    });
+    for (baseXOffset in lateralOffsets) {
+      for (baseYOffset in [
+        0.0,
+        -toolDepth / 2,
+        toolDepth / 2,
+        -toolDepth,
+        -2 * toolDepth
+      ]) {
+        candidates.push({
+          height: height,
+          baseXOffset: baseXOffset,
+          baseYOffset: baseYOffset
+        });
+      }
+    }
     if (TendingReachGeometry.prioritizePlacement(candidates,
       preferredPlacement,
       source.reference.d[3],
       classBaseY,
-      true))
+      true)) {
       progress("trying the design candidate nearest the previous placement first; recertifying all poses and paths");
+    }
     var placementLimit = candidates.length;
-    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--max-placements=")) {
-      var limit = (switch Int.parse(argument.removePrefix("--max-placements=").trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      if (limit == null || limit < 1) throw "--max-placements needs a positive count";
-      placementLimit = Math.min(placementLimit, limit).toInt();
+    for (argument in std.process.Environment.arguments()) {
+      if (argument.startsWith("--max-placements=")) {
+        var limit = (switch Int.parse(argument.removePrefix("--max-placements=").trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        if (limit == null || limit < 1) throw "--max-placements needs a positive count";
+        placementLimit = Math.min(placementLimit, limit).toInt();
+      }
     }
     var searchCandidates = candidates.slice(0, placementLimit);
-    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--placement-index=")) {
-      var index = (switch Int.parse(argument.removePrefix("--placement-index=").trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      if (index == null || index < 1 || index > candidates.length)
-        throw "--placement-index is outside the design grid";
-      searchCandidates = [candidates[index - 1]];
+    for (argument in std.process.Environment.arguments()) {
+      if (argument.startsWith("--placement-index=")) {
+        var index = (switch Int.parse(argument.removePrefix("--placement-index=").trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        if (index == null || index < 1 || index > candidates.length)
+          throw "--placement-index is outside the design grid";
+        searchCandidates = [candidates[index - 1]];
+      }
     }
     placementLimit = searchCandidates.length;
     return {

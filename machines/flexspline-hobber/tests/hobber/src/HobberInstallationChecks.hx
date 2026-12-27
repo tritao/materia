@@ -42,7 +42,7 @@ class HobberInstallationChecks {
     check(parts.length == 1, "one hob geometry definition");
     var tool = parts[0];
     check(tool.indexCount > 10000, "scene contains detailed teeth rather than the blank");
-    var maxRadius = 0.0, minZ = 1e30, maxZ = -1e30;
+    var maxRadius = 0.0, minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
     for (i in 0...tool.vertexCount) {
       var x = tool.vertices.getDouble(i * 24),
         y = tool.vertices.getDouble(i * 24 + 8),
@@ -70,8 +70,10 @@ class HobberInstallationChecks {
       scope: "exported reference setup and detailed mesh enclosed by audited conservative cylinder"
     };
     var output = std.process.Environment.variable("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) std.fs.Files.writeText(output + "/scene.json",
-      materia.project.CanonicalJson.write(report)).unwrap();
+    if (output != null) {
+      std.fs.Files.writeText(output + "/scene.json",
+        materia.project.CanonicalJson.write(report)).unwrap();
+    }
     println("HOBBER_INSTALLED_SCENE_PASS " + materia.project.CanonicalJson.write(report));
   }
   public static function run():Void {
@@ -140,20 +142,24 @@ class HobberInstallationChecks {
         near(axis.y, expected[3 + i], "CAM/setup rotation Y");
         near(axis.z, expected[6 + i], "CAM/setup rotation Z");
       }
-      var touches = 0, minR = 1e30, minZ = 1e30, maxZ = -1e30;
+      var touches = 0, minR = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
       var turns = Math.ceil(hob.parameterNumber("height") / (2 * hob.design.lead)) + 2;
-      for (g in 0...hob.design.gashes) for (turn in -turns...turns + 1) for (p in hob.design.rakeFaceRegion(g,
-        0, turn)) {
-        if (Math.abs(p.z) > hob.parameterNumber("height") / 2) continue;
-        var q = F.transformPoint(actual, p.x, p.y, p.z), r = Math.sqrt(q.x * q.x + q.y * q.y);
-        if (q.z >= 0 && q.z <= machine.spec.faceWidth) {
-          minR = Math.min(minR, r);
-        }
-        if (r >= machine.spec.rootRadius()
-          && r <= machine.spec.tipRadius() && q.z >= 0 && q.z <= machine.spec.faceWidth) {
-          touches++;
-          minZ = Math.min(minZ, q.z);
-          maxZ = Math.max(maxZ, q.z);
+      for (g in 0...hob.design.gashes) {
+        for (turn in -turns...turns + 1) {
+          for (p in hob.design.rakeFaceRegion(g,
+            0, turn)) {
+            if (Math.abs(p.z) > hob.parameterNumber("height") / 2) continue;
+            var q = F.transformPoint(actual, p.x, p.y, p.z), r = Math.sqrt(q.x * q.x + q.y * q.y);
+            if (q.z >= 0 && q.z <= machine.spec.faceWidth) {
+              minR = Math.min(minR, r);
+            }
+            if (r >= machine.spec.rootRadius()
+              && r <= machine.spec.tipRadius() && q.z >= 0 && q.z <= machine.spec.faceWidth) {
+              touches++;
+              minZ = Math.min(minZ, q.z);
+              maxZ = Math.max(maxZ, q.z);
+            }
+          }
         }
       }
       check(touches > 0 && minR < machine.spec.tipRadius(),
@@ -164,31 +170,39 @@ class HobberInstallationChecks {
         machine.travel[0].lower,
         (machine.travel[0].lower + machine.travel[0].upper) / 2,
         machine.travel[0].upper
-      ]) for (y in [
-        -10.0,
-        0,
-        10
-      ]) for (z in [
-        -10.0,
-        90,
-        190
-      ]) for (a in [
-        -Math.PI / 12,
-        0.0,
-        Math.PI / 12
-      ]) for (b in [
-        0.0,
-        0.73,
-        Math.PI
       ]) {
-        state.setJoint("X", x);
-        state.setJoint(FlexsplineHobber.Y, y);
-        state.setJoint("Z", z);
-        state.setJoint(FlexsplineHobber.A, a);
-        state.setJoint(FlexsplineHobber.B, b);
-        state.forwardKinematics();
-        mounts();
-        poses++;
+        for (y in [
+          -10.0,
+          0,
+          10
+        ]) {
+          for (z in [
+            -10.0,
+            90,
+            190
+          ]) {
+            for (a in [
+              -Math.PI / 12,
+              0.0,
+              Math.PI / 12
+            ]) {
+              for (b in [
+                0.0,
+                0.73,
+                Math.PI
+              ]) {
+                state.setJoint("X", x);
+                state.setJoint(FlexsplineHobber.Y, y);
+                state.setJoint("Z", z);
+                state.setJoint(FlexsplineHobber.A, a);
+                state.setJoint(FlexsplineHobber.B, b);
+                state.forwardKinematics();
+                mounts();
+                poses++;
+              }
+            }
+          }
+        }
       }
       rows.push(materia.project.CanonicalJson.toJsonValue({
         reference: reference,
@@ -214,8 +228,10 @@ class HobberInstallationChecks {
       configurations: rows
     };
     var output = std.process.Environment.variable("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) std.fs.Files.writeText(output + "/installation.json",
-      materia.project.CanonicalJson.write(report)).unwrap();
+    if (output != null) {
+      std.fs.Files.writeText(output + "/installation.json",
+        materia.project.CanonicalJson.write(report)).unwrap();
+    }
     println("HOBBER_INSTALLATION_PASS " + materia.project.CanonicalJson.write(report));
   }
 }

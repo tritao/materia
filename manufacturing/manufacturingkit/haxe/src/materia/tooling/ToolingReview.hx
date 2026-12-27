@@ -43,7 +43,8 @@ class ToolingReview {
       }
     ];
     if (d.recipe.core.compressionStrengthPa == null || d.recipe.core.densityKgM3 == null
-      || d.recipe.core.maximumTemperatureC == null || d.recipe.core.evidence.length == 0) result.push({
+      || d.recipe.core.maximumTemperatureC == null || d.recipe.core.evidence.length == 0) {
+      result.push({
         ruleId: "tooling.core-stock",
         subjectId: d.recipe.core.materialSpec,
         severity: Warning,
@@ -51,22 +52,29 @@ class ToolingReview {
         message: "EPS supplier properties or evidence are incomplete",
         evidence: d.recipe.core.evidence.copy()
       });
-    for (f in materia.tooling.casting.CastingStrategies.resolve(d)) if (f.strategy == Unsupported) result.push({
-      ruleId: "tooling.core-strategy",
-      subjectId: f.featureId,
-      severity: Error,
-      status: Unsupported,
-      message: "No supported tooling strategy has been selected for this feature",
-      evidence: []
-    });
-    for (check in materia.tooling.casting.InsertQualifications.check(d.input.inserts)) result.push({
-      ruleId: check.rule,
-      subjectId: check.affectedIds[0],
-      status: check.status,
-      severity: check.severity,
-      message: check.message,
-      evidence: check.evidence.copy()
-    });
+    }
+    for (f in materia.tooling.casting.CastingStrategies.resolve(d)) {
+      if (f.strategy == Unsupported) {
+        result.push({
+          ruleId: "tooling.core-strategy",
+          subjectId: f.featureId,
+          severity: Error,
+          status: Unsupported,
+          message: "No supported tooling strategy has been selected for this feature",
+          evidence: []
+        });
+      }
+    }
+    for (check in materia.tooling.casting.InsertQualifications.check(d.input.inserts)) {
+      result.push({
+        ruleId: check.rule,
+        subjectId: check.affectedIds[0],
+        status: check.status,
+        severity: check.severity,
+        message: check.message,
+        evidence: check.evidence.copy()
+      });
+    }
     return result;
   }
 }

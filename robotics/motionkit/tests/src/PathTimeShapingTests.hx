@@ -7,12 +7,14 @@ import std.Int64;
 class PathTimeShapingTests extends MotionKitTestSupport {
   function exercise():Void {
     var zv = InputShaper.named("zv", 25, 0.01), zvd = InputShaper.named("zvd", 25, 0.01);
-    for (scale in [0.85, 1.0, 1.15]) for (damping in [0.005, 0.01, 0.03]) {
-      var first = zv.impulses.residual(25 * scale, damping);
-      near(zvd.impulses.residual(25 * scale, damping),
-        first * first,
-        "ZVD is the convolution of two ZV impulse sequences",
-        1e-12);
+    for (scale in [0.85, 1.0, 1.15]) {
+      for (damping in [0.005, 0.01, 0.03]) {
+        var first = zv.impulses.residual(25 * scale, damping);
+        near(zvd.impulses.residual(25 * scale, damping),
+          first * first,
+          "ZVD is the convolution of two ZV impulse sequences",
+          1e-12);
+      }
     }
     near(zvd.impulses.residual(25, 0.01), 0, "ZVD cancels its nominal mode", 1e-12);
     var stages:Array<PathTimeStage> = [], position = 0.0, velocity = 0.0, acceleration = 0.0;
@@ -43,10 +45,12 @@ class PathTimeShapingTests extends MotionKitTestSupport {
     throws(() -> source.shaped(impulses, 1), "path shaping retains an explicit stage budget");
     source.dispose();
     var actual = shaped.timesToDistances(times);
-    for (i in 0...times.length) near(actual[i],
-      expected[i],
-      "owned scalar shaping survives release of its source",
-      1e-12);
+    for (i in 0...times.length) {
+      near(actual[i],
+        expected[i],
+        "owned scalar shaping survives release of its source",
+        1e-12);
+    }
     shaped.dispose();
     throws(() -> shaped.shaped(impulses, 128), "released laws cannot be shaped");
     var moving = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0), Int64.ofInt(1000000000), 0, 1, 0, 0, 0, 0)]);

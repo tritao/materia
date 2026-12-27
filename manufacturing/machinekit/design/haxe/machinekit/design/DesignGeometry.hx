@@ -35,7 +35,9 @@ class DesignGeometry {
     });
   }
   static function finite(values:Array<Float>):Void {
-    for (v in values) if (!Math.isFinite(v)) throw "Non-finite design envelope";
+    for (v in values) {
+      if (!Math.isFinite(v)) throw "Non-finite design envelope";
+    }
   }
   public static function validateFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
     finite([f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw]);

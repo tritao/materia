@@ -14,11 +14,11 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
   public final kind:String;
   public final picks:Null<cadkit.parametric.HxonEdgePicks>;
   final field:String;
-  final create:Null<Float->Result<String, String>>;
+  final create:Null<(Float) -> Result<String, String>>;
   public private(set) var reversed:Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public function new(session:HxonDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>,
+  public function new(session:HxonDocumentSession, id:String, kind:String, ?create:(Float) -> Result<String, String>,
       ?edges:cadkit.parametric.HxonEdgePicks) {
     this.kind = kind;
     this.id = id;
@@ -74,6 +74,6 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
     var next = doc.hxon;
     if (input.canonical != originalAmount) next = try next.editField(id, field, Units.lengthMm(input.canonical));
     if (reverse != originalDirection) next = try next.setField(id, "reversed", reverse ? "true" : "false");
-    return picks == null ? Ok(next.source) : picks.update(next, id);
+    return picks?.update(next, id) ?? Ok(next.source);
   }
 }

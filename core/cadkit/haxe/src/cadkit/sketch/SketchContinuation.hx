@@ -1,25 +1,25 @@
 package cadkit.sketch;
 
 /**
-	Solving a dimension edit by walking to it. A solve seeded from the last solution
-	can stall, or land on a mirror image, when the dimensions moved a long way at once. Here every driving dimension
-	is moved from the value it has on the seed to its own value in steps, each solved from the one before, so the
-	sketch follows the same branch a drag would. The step halves where a step fails and grows back where they succeed.
-*/
+  Solving a dimension edit by walking to it. A solve seeded from the last solution
+  can stall, or land on a mirror image, when the dimensions moved a long way at once. Here every driving dimension
+  is moved from the value it has on the seed to its own value in steps, each solved from the one before, so the
+  sketch follows the same branch a drag would. The step halves where a step fails and grows back where they succeed.
+ */
 class SketchContinuation {
   /** The most solves a walk may spend, so a sketch that is truly in conflict does not cost much more than failing. */
-  static inline var MAX_SOLVES:Int = 48;
-  static inline var MIN_STEP:Float = 1.0 / 128.0;
+  static inline final MAX_SOLVES:Int = 48;
+  static inline final MIN_STEP:Float = 1.0 / 128.0;
 
   /** Whether some driving dimension of `sketch` has a value different from the one it has on `seed`: whether a walk has anywhere to go. */
   public static function moved(sketch:ConstrainedSketch, seed:SolvedSketch):Bool
     return start(sketch, seed) != null;
 
   /**
-		The solution of `sketch`, reached from `seed`, or null when there is nothing to walk (no driving dimension
-		differs from the seed's) or no step size reaches the end.
-	*/
-  public static function solve(sketch:ConstrainedSketch, seed:SolvedSketch, cancellationCheck:Null<Void->Bool>,
+    The solution of `sketch`, reached from `seed`, or null when there is nothing to walk (no driving dimension
+    differs from the seed's) or no step size reaches the end.
+   */
+  public static function solve(sketch:ConstrainedSketch, seed:SolvedSketch, cancellationCheck:Null<() -> Bool>,
       diagnose:Bool):Null<SolvedSketch> {
     var plan = start(sketch, seed);
     if (plan == null)

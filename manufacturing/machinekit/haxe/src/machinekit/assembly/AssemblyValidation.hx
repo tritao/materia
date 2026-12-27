@@ -2,7 +2,7 @@ package machinekit.assembly;
 
 /** Rules inspect the same candidate without modifying it. Subjects are member or
     joint IDs, or the empty string for a finding about the entire assembly. */
-typedef AssemblyRule = MachineAssembly->Diagnostics;
+typedef AssemblyRule = (MachineAssembly) -> Diagnostics;
 
 /** A fixed set of checks for one host. No process-wide registration. */
 class AssemblyValidation {
@@ -10,7 +10,9 @@ class AssemblyValidation {
 
   public function new(?additional:Array<AssemblyRule>) {
     rules = [MotorMountChecks.check];
-    if (additional != null) for (rule in additional) rules.push(rule);
+    if (additional != null) {
+      for (rule in additional) rules.push(rule);
+    }
   }
 
   public function check(assembly:MachineAssembly):Diagnostics {

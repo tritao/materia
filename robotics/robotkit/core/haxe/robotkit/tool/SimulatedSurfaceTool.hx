@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-
 /** In-memory `SurfaceTool` that records every commanded state change with its timestamp. */
 class SimulatedSurfaceTool implements SurfaceTool {
   public final history:Array<SurfaceToolEvent> = [];
@@ -24,7 +23,9 @@ class SimulatedSurfaceTool implements SurfaceTool {
 
   public function setStandoff(standoffMeters:Float, timestampNs:Int64):Void {
     if (!Math.isFinite(standoffMeters)
-      || standoffMeters < 0.0) throw "Surface tool standoff must be finite and non-negative";
+      || standoffMeters < 0.0) {
+      throw "Surface tool standoff must be finite and non-negative";
+    }
     standoffState = standoffMeters;
     record(timestampNs);
   }

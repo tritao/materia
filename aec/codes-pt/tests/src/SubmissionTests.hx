@@ -61,7 +61,7 @@ function submission(text:String, details:String):Submission
 
 function state(pack:Submission, folder:String, name:String):String {
   final piece = pack.pieces().unwrap().find(p -> p.specialty.folder == folder && p.name.startsWith(name));
-  return piece == null ? "" : piece.state;
+  return piece?.state ?? "";
 }
 
 @:test function detailsRejectMistakes():Void {

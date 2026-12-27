@@ -31,7 +31,7 @@ class PanelCoupon {
     var used:Array<Float> = [];
     for (i in 0...clearances.length) {
       var c = clearances[i];
-      if (!Math.isFinite(c) || c < 0 || used.indexOf(c) >= 0) throw "Invalid or duplicate coupon clearance";
+      if (!Math.isFinite(c) || c < 0 || used.contains(c)) throw "Invalid or duplicate coupon clearance";
       used.push(c);
       fixedOps.push(PanelJoints.operation('fit-$i',
         InsideProfile,

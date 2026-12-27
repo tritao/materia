@@ -3,10 +3,10 @@ package cadkit.sketch;
 import cadkit.solve.SparseRow;
 
 /**
-	Where `SketchEquations` writes Jacobian rows: reusable row storage, the
-	first row of the constraint being written, and that constraint's scale.
-	Owned by one solve; callers consume the rows before writing again.
-*/
+  Where `SketchEquations` writes Jacobian rows: reusable row storage, the
+  first row of the constraint being written, and that constraint's scale.
+  Owned by one solve; callers consume the rows before writing again.
+ */
 class SketchRowWriter {
   public private(set) var rows:Array<SparseRow> = [];
   public private(set) var rowCount:Int = 0;

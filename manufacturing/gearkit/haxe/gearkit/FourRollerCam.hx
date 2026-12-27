@@ -18,7 +18,7 @@ class FourRollerCam extends ShapedCam {
   /** [lobe radius, side radius, lobe centre, side centre, join angle] for semi-axes a = n + w0, b = n - w0. */
   static function geometry(neutralRadius:Float, w0:Float, lobe:Null<Float>):Array<Float> {
     var a = neutralRadius + w0, b = neutralRadius - w0;
-    var r1 = lobe == null ? 0.5 * b : lobe;
+    var r1 = lobe ?? 0.5 * b;
     if (!Math.isFinite(neutralRadius) || neutralRadius <= w0) throw "neutral radius must exceed the cam amplitude";
     if (!Math.isFinite(r1) || r1 <= 0 || r1 >= b) throw "lobe radius must be positive and below the minor semi-axis";
     // Internally tangent circles: |C1 - C2| = R2 - R1 with C1 = (a - R1, 0), C2 = (0, b - R2).

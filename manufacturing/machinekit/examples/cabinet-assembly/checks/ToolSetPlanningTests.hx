@@ -46,17 +46,19 @@ class ToolSetPlanningTests {
         assemblyState: state.record(),
         robotTools: tools
       };
-      var robot = new CabinetPlanningRobot(scene), targets:Array<materia.assembly.AssemblyRecord.AssemblyFrame> = [];
+      var robot = new CabinetPlanningRobot(scene), targets:Array<AssemblyFrame> = [];
       if (selected == "driver") {
         var screw = machinekit.standard.SocketHeadCapScrew.metric("M3", 12);
-        for (i in 1...3) targets.push(AssemblyFrames.compose(origin,
-          AssemblyFrames.compose(placed.worldPose('controller-screw$i'), screw.driveFrame())));
+        for (i in 1...3) {
+          targets.push(AssemblyFrames.compose(origin,
+            AssemblyFrames.compose(placed.worldPose('controller-screw$i'), screw.driveFrame())));
+        }
         var old = new CabinetPlanningRobot();
         check(distance(robot.toolMountTtcp, old.toolMountTtcp) > 20,
           "Changer reach checks must include the added stack length");
       } else {
         var targetBase = AssemblyFrames.compose(origin, placed.worldConnector("controller", "grasp"));
-        var target:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(targetBase.x, targetBase.y,
+        var target:AssemblyFrame = new AssemblyFrame(targetBase.x, targetBase.y,
           targetBase.z, 1, 0, 0, 0);
         targets.push(target);
       }
@@ -89,10 +91,10 @@ class ToolSetPlanningTests {
     println("Cabinet actual changer mounts and gripper/driver full-frame reach passed.");
   }
   static function main():Void run();
-  static function distance(a:materia.assembly.AssemblyRecord.AssemblyFrame,
-      b:materia.assembly.AssemblyRecord.AssemblyFrame):Float
+  static function distance(a:AssemblyFrame,
+      b:AssemblyFrame):Float
     return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2) + Math.pow(a.z - b.z, 2));
-  static function angle(a:materia.assembly.AssemblyRecord.AssemblyFrame,
-      b:materia.assembly.AssemblyRecord.AssemblyFrame):Float
+  static function angle(a:AssemblyFrame,
+      b:AssemblyFrame):Float
     return new Quat(a.qx, a.qy, a.qz, a.qw).angularDistance(new Quat(b.qx, b.qy, b.qz, b.qw));
 }

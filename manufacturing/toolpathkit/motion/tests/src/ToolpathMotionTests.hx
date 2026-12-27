@@ -25,7 +25,7 @@ class ToolpathMotionTests {
   /**
     A printer's travels run at their feed and round their corners; moves of different speeds join in one rounded path
     whose corner arc goes at the slower of the two; the corners it still stops at are counted by reason.
-  **/
+   **/
   static function printerLowering(origin:Provenance):Void {
     function line(from:Array<Float>,
         to:Array<Float>, kind:MoveKind, speed:Float, tolerance:Float):ToolpathOp return ToolpathOp.Move(kind,
@@ -37,8 +37,10 @@ class ToolpathMotionTests {
       var found:Array<motionkit.path.PosePrimitive> = [];
       var lowered = result.program;
       if (lowered == null) throw "nothing lowered";
-      for (op in lowered.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
-        for (primitive in path.primitives) found.push(primitive);
+      for (op in lowered.ops) {
+        if (op is MotionOp.FollowPath(path, _, _, _)) {
+          for (primitive in path.primitives) found.push(primitive);
+        }
       }
       return found;
     }
@@ -53,7 +55,9 @@ class ToolpathMotionTests {
     var pieces = primitives(rounded);
     if (pieces.length != 3) throw 'a corner between moves of two speeds is rounded, got ${pieces.length} pieces';
     if (Math.abs(pieces[0].speedLimit() - 0.04) > 1e-12
-      || Math.abs(pieces[2].speedLimit() - 0.15) > 1e-12) throw "each move keeps its own speed";
+      || Math.abs(pieces[2].speedLimit() - 0.15) > 1e-12) {
+      throw "each move keeps its own speed";
+    }
     if (Math.abs(pieces[1].speedLimit() - 0.04) > 1e-12) throw "the corner arc goes at the slower of the two moves";
     for (_ in rounded.stops) throw "a rounded corner is not a stop";
     // Without the flag a travel is a rapid: the machine's rapid speed, and an exact stop.
@@ -65,7 +69,9 @@ class ToolpathMotionTests {
     var millPieces = primitives(mill);
     if (millPieces.length != 2
       || Math.abs(millPieces[1].speedLimit() - 0.25) > 1e-12 || mill.stops.get("no blend tolerance")
-      != 1) throw "a rapid keeps the machine's rapid speed and stops at its corner";
+      != 1) {
+      throw "a rapid keeps the machine's rapid speed and stops at its corner";
+    }
     // A turn of 160 degrees is above the blend limit; a zero tolerance blends nothing.
     var turn = 160.0 * Math.PI / 180.0;
     var sharp = ToolpathMotion.lower(pathProgram([
@@ -75,15 +81,16 @@ class ToolpathMotionTests {
     ]),
       printer);
     if (sharp.stops.get("turn angle exceeds blend limit") != 1 || sharp.stops.get("no blend tolerance")
-      != 1)
+      != 1) {
       throw 'stops are counted by reason without the angle in it, got ${[for (reason in sharp.stops.keys()) reason + " " + sharp.stops.get(reason)]}';
+    }
   }
 
   /**
     A printer binding lowers the printing operations: beads drive the extruder along their path (what is laid is what
     is fed, a corner included), the melt rate caps a bead's speed, a retraction is an extruder-only move, a heater
     that is waited for is a barrier, and a heater or fan that is not is an event on the path.
-  **/
+   **/
   static function extruderLowering(origin:Provenance):Void {
     var machine = new MachineBinding("work", "x", "y", "z", 0.25, new toolpathkit.motion.ToolpathChannels(""));
     machine.setRapidsAtFeed(true);
@@ -113,36 +120,48 @@ class ToolpathMotionTests {
     if (motion == null) throw "a print lowers to a program";
     var kinds:Array<String> = [];
     var drive:Null<motionkit.path.DistanceDrive> = null, capped = 0.0, eventChannels:Array<String> = [];
-    for (op in motion.ops) switch op {
-      case SetOutput(channel, _):
-        kinds.push("set " + channel);
-      case WaitInput(channel, _, _):
-        kinds.push("wait " + channel);
-      case MoveJ(JointOffset(joint, delta), options, _):
-        kinds.push("offset");
-        if (joint != 3 || Math.abs(delta - (-0.001 / 0.00365)) > 1e-9 || Math.abs(options.maxVelocity - 0.03 / 0.00365)
-          > 1e-9) throw "a retraction turns the extruder by the filament over the gear radius, at the speed asked";
-      case FollowPath(path, _, _, events):
-        kinds.push("path");
-        drive = path.drive;
-        for (primitive in path.primitives) if (primitive.speedLimit() < 0.14) capped = primitive.speedLimit();
-        for (event in events) eventChannels.push(event.channel);
-      case _:
+    for (op in motion.ops) {
+      switch op {
+        case SetOutput(channel, _):
+          kinds.push("set " + channel);
+        case WaitInput(channel, _, _):
+          kinds.push("wait " + channel);
+        case MoveJ(JointOffset(joint, delta), options, _):
+          kinds.push("offset");
+          if (joint != 3 || Math.abs(delta - (-0.001 / 0.00365)) > 1e-9
+            || Math.abs(options.maxVelocity - 0.03 / 0.00365)
+            > 1e-9) {
+            throw "a retraction turns the extruder by the filament over the gear radius, at the speed asked";
+          }
+        case FollowPath(path, _, _, events):
+          kinds.push("path");
+          drive = path.drive;
+          for (primitive in path.primitives) {
+            if (primitive.speedLimit() < 0.14) capped = primitive.speedLimit();
+          }
+          for (event in events) eventChannels.push(event.channel);
+        case _:
+      }
     }
     if (kinds.join(",") != "set heater.bed.target,wait heater.bed.at_temperature,path,offset" && kinds.join(",")
-      != "set heater.bed.target,wait heater.bed.at_temperature,path,set heater.hotend.target,offset")
+      != "set heater.bed.target,wait heater.bed.at_temperature,path,set heater.hotend.target,offset") {
       throw 'the print lowers to a barrier for the bed, a path and a retraction, got ${kinds.join(",")}';
+    }
     if (drive == null || drive.joint != 3) throw "the beads drive the extruder joint";
     // 0.04 m of bead; the 90 degree corner is rounded and the arc feeds what the trimmed ends would have.
     var expected = 0.04 * area / printer.filamentArea() / 0.00365;
     if (Math.abs(drive.total() - expected)
-      > 1e-9 * expected) throw 'the extruder is fed what the beads lay: ${drive.total()} against $expected';
+      > 1e-9 * expected) {
+      throw 'the extruder is fed what the beads lay: ${drive.total()} against $expected';
+    }
     if (Math.abs(capped - 1.0e-8 / area)
-      > 1e-12) throw 'the melt rate caps a bead at ${1.0e-8 / area} m/s, got $capped';
+      > 1e-12) {
+      throw 'the melt rate caps a bead at ${1.0e-8 / area} m/s, got $capped';
+    }
     // Each is required: the fan is an event on the path, and the hotend's target is one too or is set before it.
-    if (eventChannels.indexOf("fan.part") < 0) throw 'a fan is an event on the path, got $eventChannels';
-    if (eventChannels.indexOf("heater.hotend.target") < 0 && kinds.indexOf("set heater.hotend.target")
-      < 0) throw 'a heater not waited for is set, not waited for, got ${kinds.join(",")} and $eventChannels';
+    if (!eventChannels.contains("fan.part")) throw 'a fan is an event on the path, got $eventChannels';
+    if (!eventChannels.contains("heater.hotend.target") && !kinds.contains("set heater.hotend.target"))
+      throw 'a heater not waited for is set, not waited for, got ${kinds.join(",")} and $eventChannels';
     // Without a printer binding the printing operations are refused.
     var refused = false;
     try ToolpathMotion.lower(pathProgram([
@@ -214,11 +233,15 @@ class ToolpathMotionTests {
       machine);
     if (result.program == null || result.diagnostics.length != 0) throw "lowering failed";
     var pathIndex = -1;
-    for (index in 0...result.program.ops.length) if (result.program.ops[index] is MotionOp.FollowPath(_, _, _, _)) {
-      pathIndex = index;
+    for (index in 0...result.program.ops.length) {
+      if (result.program.ops[index] is MotionOp.FollowPath(_, _, _, _)) {
+        pathIndex = index;
+      }
     }
     if (pathIndex < 0 || result.sourceMap.provenanceAt(pathIndex,
-      0.005) != origin || result.sourceMap.entriesFor(origin).length < 3) throw "path provenance lost";
+      0.005) != origin || result.sourceMap.entriesFor(origin).length < 3) {
+      throw "path provenance lost";
+    }
     machine.setTravel(new TravelEnvelope(new Vec3(-0.01, -0.01, -0.01), new Vec3(0.005, 0.01, 0.01)));
     var rejected = false;
     try ToolpathMotion.lower(pathProgram([ToolpathOp.Move(Cut,
@@ -259,13 +282,17 @@ class ToolpathMotionTests {
       var lowered = ToolpathMotion.lower(placed, machine);
       var motion:motionkit.program.MotionProgram = lowered.program ?? throw new Exception("Missing motion");
       if (motion == null) throw "probed setup produced no motion";
-      for (op in motion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
-        return path.poseAt(path.length()).x;
+      for (op in motion.ops) {
+        if (op is MotionOp.FollowPath(path, _, _, _)) {
+          return path.poseAt(path.length()).x;
+        }
       }
       throw "probed setup produced no path";
     }
     if (Math.abs(endX(new Vec3(0.003, 0, 0)) - endX(new Vec3(0,
-      0, 0)) - 0.003) > 1e-9) throw "probed origin must move the lowered path by the probe difference";
+      0, 0)) - 0.003) > 1e-9) {
+      throw "probed origin must move the lowered path by the probe difference";
+    }
     var robotBinding = PathMergeBudgetChecks.fixture();
     var blueprint = robotBinding.blueprint;
     PathMergeBudgetChecks.run(robotBinding);
@@ -303,14 +330,18 @@ class ToolpathMotionTests {
       case MotionOp.FollowPath(path, _, feed, _):
         var speeds = [for (primitive in path.primitives) primitive.speedLimit()];
         if (speeds.join(",") != "0.08,0.002,0.01"
-          || feed != 0.08) throw 'each move keeps its own speed, got $speeds under $feed';
+          || feed != 0.08) {
+          throw 'each move keeps its own speed, got $speeds under $feed';
+        }
       case _:
         throw "entry path missing";
     }
     var entryStart = [for (_ in blueprint.model.joints) 0.0];
     var zAxis = blueprint.axes[2];
-    for (slot in 0...zAxis.jointIds.length) entryStart[[for (joint in blueprint.model.joints) joint.id]
-      .indexOf(zAxis.jointIds[slot])] = zAxis.jointScales[slot] * 0.012;
+    for (slot in 0...zAxis.jointIds.length) {
+      entryStart[[for (joint in blueprint.model.joints) joint.id]
+        .indexOf(zAxis.jointIds[slot])] = zAxis.jointScales[slot] * 0.012;
+    }
     var entryPlans = robotBinding.compile(pathProgram(entryOps), entryStart, Int64.ofInt(1));
     var planCount = 0;
     for (block in entryPlans.blocks) planCount += block.plans.length;
@@ -328,7 +359,9 @@ class ToolpathMotionTests {
     var first = corners.path.primitives[1];
     var second = corners.path.primitives[3];
     if (Math.abs(first.curvatureAt(first.length() * 0.5)) <= Math.abs(second.curvatureAt(second.length()
-      * 0.5))) throw "smaller corner tolerance must create a tighter G2 blend";
+      * 0.5))) {
+      throw "smaller corner tolerance must create a tighter G2 blend";
+    }
     for (tolerance in [0.0, 0.0001]) {
       var tangentResult = ToolpathMotion.lower(pathProgram([
         ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.05, 0, 0)), 0.01, tolerance, origin),
@@ -345,7 +378,9 @@ class ToolpathMotionTests {
         case FollowPath(path, _, _, _):
           var expectedSections = tolerance == 0.0 ? 2 : 1;
           if (motionkit.robot.ProgramCompiler.timingSections(path).length
-            != expectedSections) throw "A tangent curvature step must stop unless a G2 transition fits";
+            != expectedSections) {
+            throw "A tangent curvature step must stop unless a G2 transition fits";
+          }
         case _:
           throw "Tangent contour did not lower to a path";
       }
@@ -362,7 +397,9 @@ class ToolpathMotionTests {
     switch eventProgram.ops[0] {
       case MotionOp.FollowPath(_, _, _, events):
         if (events.length != 2 || events[0].channel != "coolant.mist"
-          || events[0].distance <= 0.0) throw "coolant must be a position-tied path event";
+          || events[0].distance <= 0.0) {
+          throw "coolant must be a position-tied path event";
+        }
       case _:
         throw "blended path missing";
     }

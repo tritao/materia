@@ -31,9 +31,13 @@ class ToolChangeTransaction {
 
   public function new(selection:ToolRuntimeSelection, runtimes:Array<ToolRuntime>, maximumObservationAgeNs:Int64) {
     if (selection == null || runtimes == null
-      || runtimes.length < 2) throw "Tool change needs one selection and at least two changer runtimes";
+      || runtimes.length < 2) {
+      throw "Tool change needs one selection and at least two changer runtimes";
+    }
     if (maximumObservationAgeNs == null || Int64.compare(maximumObservationAgeNs,
-      Int64.ofInt(0)) <= 0) throw "Tool change needs a positive commissioned lock-observation age limit";
+      Int64.ofInt(0)) <= 0) {
+      throw "Tool change needs a positive commissioned lock-observation age limit";
+    }
     this.selection = selection;
     this.maximumObservationAgeNs = maximumObservationAgeNs;
     var shared:Null<ChangerLock> = null;
@@ -42,7 +46,9 @@ class ToolChangeTransaction {
       var runtimeLock = candidate.changerLock;
       var runtimeId = candidate.changerToolId;
       if (runtimeLock == null || runtimeId == null
-        || runtimeId == "") throw "Tool change runtimes need a physical changer lock and tool identity";
+        || runtimeId == "") {
+        throw "Tool change runtimes need a physical changer lock and tool identity";
+      }
       if (shared == null) shared = runtimeLock;
       else if (shared != runtimeLock) throw "Tool change runtimes must share one physical changer lock";
       if (tools.exists(runtimeId)) throw 'Tool change repeats physical identity "$runtimeId"';
@@ -53,37 +59,49 @@ class ToolChangeTransaction {
   }
 
   /**
-	 * Start after the arm has reached the outgoing tool's dock and its process
-	 * lease has ended. The selected runtime is safed before unlock is requested.
-	 */
-  public function begin(targetToolId:String, timestampNs:Int64, ?sourceClockId:String = "robotkit.monotonic"):Void {
+   * Start after the arm has reached the outgoing tool's dock and its process
+   * lease has ended. The selected runtime is safed before unlock is requested.
+   */
+  public function begin(targetToolId:String, timestampNs:Int64, sourceClockId:String = "robotkit.monotonic"):Void {
     if (phase != Idle
-      && phase != Complete) throw 'Tool change from "$outgoingToolId" to "$incomingToolId" is already in progress';
+      && phase != Complete) {
+      throw 'Tool change from "$outgoingToolId" to "$incomingToolId" is already in progress';
+    }
     if (targetToolId == null
-      || targetToolId == "") throw "Tool change needs a non-empty incoming physical tool identity";
+      || targetToolId == "") {
+      throw "Tool change needs a non-empty incoming physical tool identity";
+    }
     if (sourceClockId == null || sourceClockId == "") throw "Tool change needs a source clock identity";
     // A completed exchange may be followed by a new clock domain.
     previousObservationNs = null;
     previousEventNs = null;
     validateEventTime(timestampNs);
     if (selection.activeProcessOwner()
-      != null) throw 'Tool change cannot interrupt process "${selection.activeProcessOwner()}"';
+      != null) {
+      throw 'Tool change cannot interrupt process "${selection.activeProcessOwner()}"';
+    }
     var selected = selection.active();
     if (selected == null) throw "Tool change needs a currently selected changer tool";
     var selectedToolId = selected.changerToolId;
     if (selectedToolId == null) throw "Tool change needs a currently selected changer tool";
     if (tools.get(selectedToolId)
-      != selected) throw 'Selected physical tool "$selectedToolId" is not managed by this changer transaction';
+      != selected) {
+      throw 'Selected physical tool "$selectedToolId" is not managed by this changer transaction';
+    }
     var incoming = tools.get(targetToolId);
     if (incoming == null) throw 'Tool change requested unknown physical tool "$targetToolId"';
     if (incoming == selected) throw 'Tool change already has physical tool "$targetToolId" selected';
     if (selected.changerLock != lock
-      || incoming.changerLock != lock) throw "Tool change lost the shared physical changer lock";
+      || incoming.changerLock != lock) {
+      throw "Tool change lost the shared physical changer lock";
+    }
     var observed = observationAt(timestampNs, sourceClockId);
     previousEventNs = timestampNs;
     if (!observed.locked
-      || observed.toolId != selectedToolId) throw 'Tool change expected locked tool "$selectedToolId"; feedback is '
-      + '${observed.locked ? "locked" : "unlocked"} with identity "${observed.toolId}"';
+      || observed.toolId != selectedToolId) {
+      throw 'Tool change expected locked tool "$selectedToolId"; feedback is '
+        + '${observed.locked ? "locked" : "unlocked"} with identity "${observed.toolId}"';
+    }
     var unsafe = selected.unsafeChannels();
     if (unsafe.length != 0) throw 'Tool change cannot begin with unsafe outgoing channels: ${unsafe.join(", ")}';
 
@@ -100,8 +118,9 @@ class ToolChangeTransaction {
     require(UnlockRequested, "unlock request");
     var observed = currentObservation(timestampNs);
     if (observed.toolId
-      != outgoingToolId)
+      != outgoingToolId) {
       throw 'Tool change cannot unlock with measured tool "${observed.toolId}"; expected "$outgoingToolId"';
+    }
     if (observed.locked) lock.unlock(timestampNs);
   }
 
@@ -110,7 +129,9 @@ class ToolChangeTransaction {
     require(UnlockRequested, "unlocked confirmation");
     var observed = currentObservation(timestampNs);
     if (observed.locked || observed.toolId
-      != outgoingToolId) throw 'Tool change expected unlocked outgoing tool "$outgoingToolId" before detachment';
+      != outgoingToolId) {
+      throw 'Tool change expected unlocked outgoing tool "$outgoingToolId" before detachment';
+    }
     phase = OutgoingUnlocked;
   }
 
@@ -119,7 +140,9 @@ class ToolChangeTransaction {
     require(OutgoingUnlocked, "detachment confirmation");
     var observed = currentObservation(timestampNs);
     if (observed.locked || observed.toolId
-      != null) throw 'Tool change expected an empty unlocked changer after removing "$outgoingToolId"';
+      != null) {
+      throw 'Tool change expected an empty unlocked changer after removing "$outgoingToolId"';
+    }
     phase = OutgoingDetached;
   }
 
@@ -130,7 +153,9 @@ class ToolChangeTransaction {
     if (target == null) throw "Tool change lost its incoming physical identity";
     var observed = currentObservation(timestampNs);
     if (observed.locked
-      || observed.toolId != target) throw 'Tool change expected unlocked incoming tool "$target" before locking';
+      || observed.toolId != target) {
+      throw 'Tool change expected unlocked incoming tool "$target" before locking';
+    }
     phase = LockRequested;
     requestLock(timestampNs);
   }
@@ -142,7 +167,9 @@ class ToolChangeTransaction {
     if (target == null) throw "Tool change lost its incoming physical identity";
     var observed = currentObservation(timestampNs);
     if (observed.toolId
-      != target) throw 'Tool change cannot lock measured tool "${observed.toolId}"; expected "$target"';
+      != target) {
+      throw 'Tool change cannot lock measured tool "${observed.toolId}"; expected "$target"';
+    }
     if (!observed.locked) lock.lock(timestampNs);
   }
 
@@ -152,7 +179,9 @@ class ToolChangeTransaction {
     var observed = currentObservation(timestampNs);
     var target = incomingToolId;
     if (target == null || !observed.locked || observed.toolId
-      != target) throw 'Tool change expected locked incoming tool "$target" before runtime selection';
+      != target) {
+      throw 'Tool change expected locked incoming tool "$target" before runtime selection';
+    }
     var runtime = tools.get(target);
     if (runtime == null) throw 'Tool change lost runtime for physical tool "$target"';
     var selectedClock = clockId;
@@ -174,7 +203,9 @@ class ToolChangeTransaction {
     if (Int64.compare(timestampNs, Int64.ofInt(0)) < 0) throw "Tool change event time must be non-negative";
     var previous = previousEventNs;
     if (previous != null && Int64.compare(timestampNs,
-      previous) < 0) throw "Tool change event time moved backwards";
+      previous) < 0) {
+      throw "Tool change event time moved backwards";
+    }
   }
 
   function observationAt(timestampNs:Int64, expectedClock:String):ChangerLockObservation {
@@ -182,20 +213,31 @@ class ToolChangeTransaction {
     var observed = lock.observation();
     if (observed == null) throw "Changer returned no lock/tool observation";
     if (observed.sourceClockId == null
-      || observed.sourceClockId == "") throw "Changer feedback has no source clock identity";
+      || observed.sourceClockId == "") {
+      throw "Changer feedback has no source clock identity";
+    }
     if (observed.sourceClockId
-      != expectedClock)
+      != expectedClock) {
       throw 'Changer feedback clock "${observed.sourceClockId}" does not match tool-change clock "$expectedClock"';
+    }
     if (observed.toolId != null && observed.toolId == "") throw "Changer feedback has an empty tool identity";
     if (Int64.compare(observed.sourceTimestampNs,
-      Int64.ofInt(0)) < 0) throw "Changer feedback time must be non-negative";
+      Int64.ofInt(0)) < 0) {
+      throw "Changer feedback time must be non-negative";
+    }
     if (Int64.compare(observed.sourceTimestampNs,
-      timestampNs) > 0) throw "Changer feedback is newer than the tool-change event";
+      timestampNs) > 0) {
+      throw "Changer feedback is newer than the tool-change event";
+    }
     if (Int64.compare(Int64.sub(timestampNs,
-      observed.sourceTimestampNs), maximumObservationAgeNs) > 0) throw "Changer lock/tool identity feedback is stale";
+      observed.sourceTimestampNs), maximumObservationAgeNs) > 0) {
+      throw "Changer lock/tool identity feedback is stale";
+    }
     var previous = previousObservationNs;
     if (previous != null && Int64.compare(observed.sourceTimestampNs,
-      previous) < 0) throw "Changer feedback time moved backwards during tool change";
+      previous) < 0) {
+      throw "Changer feedback time moved backwards during tool change";
+    }
     previousObservationNs = observed.sourceTimestampNs;
     return observed;
   }

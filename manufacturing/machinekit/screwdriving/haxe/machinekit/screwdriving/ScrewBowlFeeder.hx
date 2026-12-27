@@ -23,8 +23,9 @@ class ScrewBowlFeeder extends MachineAssembly {
       || !Math.isFinite(clearance) || clearance <= 0 || clearance >= (screw.spec.headDiameter - screw.diameter) / 2
       || !Math.isFinite(bowlDiameter) || bowlDiameter < 4 * screw.spec.headDiameter || !Math.isFinite(bowlHeight)
       || bowlHeight <= screw.length + screw.spec.headHeight || !Math.isFinite(trackLength) || trackLength <= screw.spec
-      .headDiameter)
+      .headDiameter) {
       throw "Bowl tooling needs a compatible cap-screw recipe, head-supported track and positive envelope";
+    }
     super();
     this.screw = screw;
     this.bowlDiameter = bowlDiameter;
@@ -38,10 +39,12 @@ class ScrewBowlFeeder extends MachineAssembly {
     var qx = Math.sin(tilt / 2), qw = Math.cos(tilt / 2);
     var centerY = bowlDiameter / 2 + trackLength / 2;
     var centerZ = headSeat - drop / 2;
-    for (side in [-1, 1]) addComponent(side < 0 ? "trackLeft" : "trackRight",
-      new FeederSolid("Head-supported guide rail", railWidth, distance, 8),
-      new AssemblyFrame(side * (trackGap + railWidth) / 2, centerY + 8 * Math.sin(tilt), centerZ - 8 * Math.cos(tilt),
-      qx, 0, 0, qw));
+    for (side in [-1, 1]) {
+      addComponent(side < 0 ? "trackLeft" : "trackRight",
+        new FeederSolid("Head-supported guide rail", railWidth, distance, 8),
+        new AssemblyFrame(side * (trackGap + railWidth) / 2, centerY + 8 * Math.sin(tilt), centerZ - 8 * Math.cos(tilt),
+        qx, 0, 0, qw));
+    }
     addComponent("cover",
       new FeederSolid("Single-layer track guide", trackGap + 2 * railWidth, distance, 3),
       new AssemblyFrame(0, centerY - guideHeight * Math.sin(tilt), centerZ + guideHeight * Math.cos(tilt), qx, 0, 0,

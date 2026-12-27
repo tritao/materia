@@ -67,11 +67,13 @@ class ScenePresentation {
       pendingRenderChanges = null;
       changes.dispose();
       renderNeedsRefresh = true;
-    } else pendingRenderChanges = changes;
+    } else {
+      pendingRenderChanges = changes;
+    }
   }
 
   public function requireRenderRefresh():Void {
-    if (pendingRenderChanges != null) pendingRenderChanges.dispose();
+    pendingRenderChanges?.dispose();
     pendingRenderChanges = null;
     renderNeedsRefresh = true;
   }
@@ -82,7 +84,7 @@ class ScenePresentation {
       renderNeedsRefresh = false;
       return null;
     }
-    var changes = pendingRenderChanges;
+    final changes = pendingRenderChanges;
     pendingRenderChanges = null;
     return changes;
   }
@@ -100,46 +102,53 @@ class ScenePresentation {
       owner.failIfInjected("publish.snapshot");
       next = owner.scene.snapshot();
       owner.failIfInjected("publish.spatial-index");
-      if (!spatial.updateNodes(next, updatedNodes == null ? [] : updatedNodes)) {
+      if (!spatial.updateNodes(next, updatedNodes ?? [])) {
         nextSpatial = SpatialIndex.create(next);
         spatialFullRebuildCount = spatialFullRebuildCount + 1;
       }
     } catch (error:Exception) {
-      if (nextSpatial != null) try nextSpatial.dispose() catch (cleanupError:Exception) {
-        _ = std.io.Stdio.stderr()
-          .writeText('ScenePresentation: failed to dispose spatial index: ${cleanupError.message}\n');
+      if (nextSpatial != null) {
+        try nextSpatial.dispose() catch (cleanupError:Exception) {
+          _ = std.io.Stdio.stderr()
+            .writeText('ScenePresentation: failed to dispose spatial index: ${cleanupError.message}\n');
+        }
       }
-      if (next != null) try next.dispose() catch (cleanupError:Exception) {
-        _ = std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose snapshot: ${cleanupError.message}\n');
+      if (next != null) {
+        try next.dispose() catch (cleanupError:Exception) {
+          _ =
+            std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose snapshot: ${cleanupError.message}\n');
+        }
       }
       _ = std.io.Stdio.stderr().writeText('ScenePresentation: rebuild deferred after failure: ${error.message}\n');
       presentationStale = true;
       return;
     }
-    var previousSnapshot = snapshot;
-    var previousSpatial = spatial;
+    final previousSnapshot = snapshot;
+    final previousSpatial = spatial;
     snapshot = next;
     if (nextSpatial != null) spatial = nextSpatial;
     presentationStale = false;
-    if (nextSpatial != null) try previousSpatial.dispose() catch (_:Exception) {}
+    if (nextSpatial != null) {
+      try previousSpatial.dispose() catch (_:Exception) {}
+    }
     try previousSnapshot.dispose() catch (_:Exception) {}
   }
 
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
   public function ensureFaceHover(owner:EditorScene, id:String, faceIndex:Int):Void {
-    var item = owner.object(id);
+    final item = owner.object(id);
     if (item == null || !EditorScene.isFaceHoverKind(item.kind) || faceIndex < 0) return;
     if (faceHoverIndexes.get(id) == faceIndex && faceHoverNodes.exists(id)) return;
 
-    var geometryData = faceHoverGeometry(owner, id, item, faceIndex);
+    final geometryData = faceHoverGeometry(owner, id, item, faceIndex);
     if (geometryData == null) return;
     var geometry = faceHoverGeometries.get(id);
     if (geometry == null) {
       geometry = owner.scene.createGeometry();
       owner.scene.setGeometryData(geometry, geometryData);
-      var transaction = owner.scene.beginTransaction();
+      final transaction = owner.scene.beginTransaction();
       defer transaction.dispose();
-      var node = transaction.createNode();
+      final node = transaction.createNode();
       transaction.setName(node, "Hover face " + (faceIndex + 1));
       transaction.setVisibility(node, false);
       transaction.setParent(node, owner.runtimeFor(id).node);
@@ -159,17 +168,19 @@ class ScenePresentation {
   /** Common face-hover geometry boundary for live CAD and serialized preview objects. */
   function faceHoverGeometry(owner:EditorScene, id:String, item:EditorSceneObject, faceIndex:Int):Null<GeometryData> {
     if (EditorScene.isCadKind(item.kind)) {
-      var session = owner.cadSessions.get(id);
+      final session = owner.cadSessions.get(id);
       if (session == null) return null;
-      var output = session.document.outputFeatureOrNull();
-      var currentShape = output == null ? null : output.currentShape();
+      final output = session.document.outputFeatureOrNull();
+      final currentShape = output?.currentShape();
       if (currentShape == null) return null;
-      var face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
+      final face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
       defer face.close();
       return session.model.geometryFor(face, true);
     }
     if (item.kind == "cad-preview"
-      && item.meshSnapshot != null) return owner.previewGeometry(item.meshSnapshot).subelementGeometry(faceIndex);
+      && item.meshSnapshot != null) {
+      return owner.previewGeometry(item.meshSnapshot).subelementGeometry(faceIndex);
+    }
     return null;
   }
 
@@ -184,7 +195,7 @@ class ScenePresentation {
       viewProjection:Transform,
       ?poses:Array<SimulationPoseVisual>,
       ?hoveredId:String,
-      ?hoveredFaceIndex:Int = -1,
+      hoveredFaceIndex:Int = -1,
       ?collisions:Array<app.SceneCollision.SceneCollisionPair>,
       cosmeticThreads:Bool = true):SceneView {
     view.setViewProjection(viewProjection);
@@ -192,9 +203,9 @@ class ScenePresentation {
     final diagnosticHighlights = owner.diagnosticHighlights;
     if (diagnosticHighlights != null) {
       for (id => kind in diagnosticHighlights) {
-        var runtime = bridge.runtime(id);
+        final runtime = bridge.runtime(id);
         if (runtime != null) {
-          var highlight = kind == "clash" ? collidingMaterial : nearMaterial;
+          final highlight = kind == "clash" ? collidingMaterial : nearMaterial;
           view.setDiagnosticTint(runtime.node, highlight);
           for (node in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(node, highlight);
         }
@@ -203,7 +214,7 @@ class ScenePresentation {
     if (collisions != null) {
       // Red for objects in a colliding pair, amber for objects only near; the selection and the hovered
       // object keep their own highlight.
-      var colliding = new Map<String, Bool>();
+      final colliding = new Map<String, Bool>();
       for (pair in collisions) {
         if (pair.colliding()) {
           colliding.set(pair.a, true);
@@ -213,49 +224,53 @@ class ScenePresentation {
           if (!colliding.exists(pair.b)) colliding.set(pair.b, false);
         }
       }
-      for (id in colliding.keys()) {
-        var runtime = bridge.runtime(id);
+      for (id => isColliding in colliding) {
+        final runtime = bridge.runtime(id);
         if (runtime != null) {
-          var highlight = colliding.get(id) == true ? collidingMaterial : nearMaterial;
+          final highlight = isColliding ? collidingMaterial : nearMaterial;
           view.setDiagnosticTint(runtime.node, highlight);
           for (node in owner.runtimeNodesForSource(id)) view.setDiagnosticTint(node, highlight);
         }
       }
     }
-    var selectedObjects = owner.selectionObjects;
-    var selectedIds = selectedObjects == null ? [owner.selectedId] : selectedObjects();
-    var selection = new SelectionSet();
-    var selectedKeys:Map<String, Bool> = [];
+    final selectedObjects = owner.selectionObjects;
+    final selectedIds = selectedObjects == null ? [owner.selectedId] : selectedObjects();
+    final selection = new SelectionSet();
+    final selectedKeys:Map<String, Bool> = [];
     for (id in selectedIds) selectedKeys.set(id, true);
     final emphasized = owner.highlightedObjects;
-    if (emphasized != null) for (id in emphasized) selectedKeys.set(id, true);
+    if (emphasized != null) {
+      for (id in emphasized) selectedKeys.set(id, true);
+    }
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
       if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
-      var workerVisual = owner.workerVisuals.get(selected.id);
-      var selectedMaterial = selectionMaterial;
+      final workerVisual = owner.workerVisuals.get(selected.id);
+      final selectedMaterial = selectionMaterial;
       if (workerVisual == null) {
         selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);
         for (node in owner.runtimeNodesForSource(selected.id)) selection.add(node, selectedMaterial);
-      } else for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
+      } else {
+        for (node in workerVisual.character.model.primitiveNodes) selection.add(node, selectedMaterial);
+      }
     }
     for (node in sourceFaces.texturedNodes(owner, cosmeticThreads)) selection.add(node, selectionMaterial);
     view.applySelection(selection, selectionMaterial);
     sourceFaces.apply(owner, view, cosmeticThreads);
-    var highlightMaterial = hoverMaterial;
+    final highlightMaterial = hoverMaterial;
     // A hidden object shows no hover: its face overlay is forced visible in this view, so it would float where the object was.
     if (hoveredId != null && !owner.isVisible(hoveredId)) {
       hoveredId = null;
       hoveredFaceIndex = -1;
     }
-    var faceHoverNode = hoveredId == null
-      || hoveredFaceIndex == null || hoveredFaceIndex < 0 ? null : faceHoverNodes.get(hoveredId);
+    final faceHoverNode = (hoveredId == null
+      || hoveredFaceIndex == null || hoveredFaceIndex < 0) ? null : faceHoverNodes.get(hoveredId);
     var faceHoverShown = faceHoverNode != null && hoveredId != null
       && faceHoverIndexes.get(hoveredId) == hoveredFaceIndex;
     // A face drawn with a texture (a thread, a knurl, a scale) is highlighted through its own overlay, so the pattern stays on it;
     // a plain highlight face drawn over it would hide the texture.
-    var detailed:Null<NodeId> = hoveredId == null
-      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads ? null : threads.faceNode(hoveredId,
+    final detailed:Null<NodeId> = (hoveredId == null
+      || hoveredFaceIndex == null || hoveredFaceIndex < 0 || !cosmeticThreads) ? null : threads.faceNode(hoveredId,
       hoveredFaceIndex);
     if (detailed != null) {
       faceHoverShown = false;
@@ -265,9 +280,9 @@ class ScenePresentation {
       view.setVisibility(faceHoverNode, true);
       view.applyHover(faceHoverNode, highlightMaterial);
     } else {
-      var hovered = hoveredId == null ? null : owner.object(hoveredId);
+      final hovered = hoveredId == null ? null : owner.object(hoveredId);
       // A worker's own node is an invisible pick proxy; highlight the character it stands for.
-      var hoveredWorker = hovered == null ? null : owner.workerVisuals.get(hovered.id);
+      final hoveredWorker = hovered == null ? null : owner.workerVisuals.get(hovered.id);
       if (hoveredWorker != null) view.applyHoverNodes(hoveredWorker.character.model.primitiveNodes, highlightMaterial);
       else if (hovered == null) view.applyHover(null, highlightMaterial);
       else view.applyHoverNodes([owner.runtimeFor(hovered.id).node].concat(owner.runtimeNodesForSource(hovered.id)),
@@ -275,11 +290,11 @@ class ScenePresentation {
     }
     threads.show(owner, view, cosmeticThreads);
     if (poses != null) {
-      var poseNodes:Array<NodeId> = [];
-      var poseTransforms:Array<Transform> = [];
+      final poseNodes:Array<NodeId> = [];
+      final poseTransforms:Array<Transform> = [];
       var poseIndex = 0;
       for (pose in poses) {
-        var runtime = bridge.runtime(pose.id);
+        final runtime = bridge.runtime(pose.id);
         if (runtime != null) {
           poseNodes.push(runtime.node);
           if (poseIndex == poseTransformScratch.length) {
@@ -287,9 +302,13 @@ class ScenePresentation {
             poseValuesScratch.push([Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN, Math.NaN]);
           }
           var previous = poseValuesScratch[poseIndex], changed = previous.length == 0;
-          for (axis in 0...3) if (previous[axis] != pose.position[axis]) changed = true;
-          for (axis in 0...4) if (previous[axis + 3] != pose.rotation[axis]) changed = true;
-          var transform = poseTransformScratch[poseIndex++];
+          for (axis in 0...3) {
+            if (previous[axis] != pose.position[axis]) changed = true;
+          }
+          for (axis in 0...4) {
+            if (previous[axis + 3] != pose.rotation[axis]) changed = true;
+          }
+          final transform = poseTransformScratch[poseIndex++];
           if (changed) {
             EditorScene.poseTransform(pose.position, pose.rotation, transform);
             for (axis in 0...3) previous[axis] = pose.position[axis];
@@ -299,15 +318,17 @@ class ScenePresentation {
           // Native view overrides are per-node, so cached child meshes need the
           // live parent pose composed with their local display transform too.
           for (node in owner.runtimePartNodes(pose.id)) {
-            var child = owner.renderSnapshot().findNode(node);
+            final child = owner.renderSnapshot().findNode(node);
             if (child != null) {
               poseNodes.push(node);
               poseTransforms.push(transform.multiplied(child.localTransform()));
             }
           }
-          for (entry in sourceFaces.entries) if (entry.id == pose.id) {
-            poseNodes.push(entry.node);
-            poseTransforms.push(transform);
+          for (entry in sourceFaces.entries) {
+            if (entry.id == pose.id) {
+              poseNodes.push(entry.node);
+              poseTransforms.push(transform);
+            }
           }
           for (node in threads.nodesFor(pose.id)) {
             poseNodes.push(node);
@@ -331,10 +352,10 @@ class ScenePresentation {
    * selection, hover or collision highlights.
    */
   public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView {
-    var poseNodes:Array<NodeId> = [];
-    var poseTransforms:Array<Transform> = [];
+    final poseNodes:Array<NodeId> = [];
+    final poseTransforms:Array<Transform> = [];
     for (pose in poses) {
-      var runtime = bridge.runtime(pose.id);
+      final runtime = bridge.runtime(pose.id);
       if (runtime == null) continue;
       poseNodes.push(runtime.node);
       poseTransforms.push(EditorScene.poseTransform(pose.position, pose.rotation));
@@ -345,11 +366,11 @@ class ScenePresentation {
 
   public static function materialFor(red:Float,
       green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
-    var finish = appearance == null ? Appearances.neutral() : appearance;
-    var result = MaterialData.opaque(red, green, blue).setMetallic(finish.metallic).setRoughness(finish.roughness);
-    var material = materialkit.MaterialLibrary.get(finish.finish);
+    final finish = appearance ?? Appearances.neutral();
+    final result = MaterialData.opaque(red, green, blue).setMetallic(finish.metallic).setRoughness(finish.roughness);
+    final material = materialkit.MaterialLibrary.get(finish.finish);
     if (material != null && material.visual.alpha != null) {
-      var alpha:Float = material.visual.alpha;
+      final alpha:Float = material.visual.alpha;
       result.setOpacity(alpha).setOpaque(alpha >= 1.0);
     }
     if (kind == "human-worker") result.setOpacity(0.0).setOpaque(false);

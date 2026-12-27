@@ -107,7 +107,7 @@ class HxonDocumentSessionTests {
       final step2Part = session.partDocument;
       check(step2Part != null && step2Part.lastEditWasIncremental && step2Part.lastRecomputedFeatureCount == 3,
         "drag step 2 recomputes ONLY 3 dirty features incrementally");
-      final preview22Volume = step2Part == null ? 0.0 : step2Part.result().volume();
+      final preview22Volume = step2Part?.result()?.volume() ?? 0.0;
       check(preview22Volume > initialVolume + 1000.0, "drag preview updates live OCCT solid volume");
       final previewRow = session.inspectorRow("0106", "value");
       check(previewRow != null && previewRow.displayValue == "22mm",
@@ -315,7 +315,7 @@ class HxonDocumentSessionTests {
       check(noMateAsm != null && (noMateAsm.definition.mates == null || noMateAsm.definition.mates.length == 0),
         "deleteBlock removes unreferenced mate Sensor Seat cleanly");
       final finalSource = session.source;
-      final finalDef = noMateAsm == null ? initialDef : noMateAsm.definition;
+      final finalDef = noMateAsm?.definition ?? initialDef;
 
       // 5. Undo all 5 edits -> verify exact AssemblyDefinition + AssemblyStateRecord parity -> Redo all 5
       check(session.undoCount == 5, 'expected 5 undo entries, got ${session.undoCount}');
@@ -642,7 +642,7 @@ part "Mini Block" #c001 {
     session.save();
 
     // Writes that would lose a file below, or that this file cannot state, are refused.
-    function refused(action:Void->Void):String {
+    function refused(action:() -> Void):String {
       try action() catch (failure:Exception) return failure.message;
       return "";
     }

@@ -43,8 +43,8 @@ class FoamCutSettings {
     }
     this.kerfField = kerfField;
     this.warmupSeconds = warmupSeconds;
-    this.kerfA = kerfA == null ? wireDiameter : kerfA;
-    this.kerfB = kerfB == null ? this.kerfA : kerfB;
+    this.kerfA = kerfA ?? wireDiameter;
+    this.kerfB = kerfB ?? this.kerfA;
     for (kerf in [this.kerfA, this.kerfB]) {
       if (!Math.isFinite(kerf) || kerf < 0 || (kerf > 0 && kerf < wireDiameter)) {
         throw "A thermal kerf must cover the physical wire, or be explicitly zero for nominal geometry";
@@ -62,7 +62,7 @@ class FoamCutSettings {
 
   public function radius():Float {
     var field = kerfField;
-    return Math.max(wireDiameter, field == null ? Math.max(kerfA, kerfB) : field.material.maxKerf) / 2;
+    return Math.max(wireDiameter, field?.material?.maxKerf ?? Math.max(kerfA, kerfB)) / 2;
   }
 
   /** Horizontal, parallel-wire slicing has no tilt or along-wire speed. */

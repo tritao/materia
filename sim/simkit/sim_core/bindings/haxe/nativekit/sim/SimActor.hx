@@ -20,10 +20,10 @@ class SimActor implements std.Disposable {
   }
 
   /**
-     * Every part's pose at simulation time `time`. Ticks interpolate between
-     * keyframes and hold the last one; a keyframe at or before an existing
-     * one replaces it and every later one.
-     */
+   * Every part's pose at simulation time `time`. Ticks interpolate between
+   * keyframes and hold the last one; a keyframe at or before an existing
+   * one replaces it and every later one.
+   */
   public function pushKeyframe(time:Float, poses:Array<Transform3>):Void {
     if (poses.length != partCount) throw "Actor keyframe needs one pose per part";
     // Keyframes are pushed every tick; the native values are reused rather than allocated per part each time.

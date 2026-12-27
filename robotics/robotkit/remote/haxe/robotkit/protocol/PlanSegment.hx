@@ -10,13 +10,13 @@ package robotkit.protocol;
 
   public function new(?timeFromStartNs:Int64,
       ?durationNs:Int64,
-      ?jointCount:Int = 0,
-      ?degree:Int = 0,
+      jointCount:Int = 0,
+      degree:Int = 0,
       ?coefficients:Array<Float>) {
-    this.timeFromStartNs = timeFromStartNs == null ? std.Int64.ofInt(0) : timeFromStartNs;
-    this.durationNs = durationNs == null ? std.Int64.ofInt(0) : durationNs;
+    this.timeFromStartNs = timeFromStartNs ?? std.Int64.ofInt(0);
+    this.durationNs = durationNs ?? std.Int64.ofInt(0);
     this.jointCount = jointCount;
     this.degree = degree;
-    this.coefficients = coefficients == null ? [] : coefficients;
+    this.coefficients = coefficients ?? [];
   }
 }

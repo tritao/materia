@@ -28,19 +28,27 @@ class RuntimeEndpointTests {
     runtime.stop();
     var observation = runtime.snapshot();
     if (runtime.sourceClockId
-      != endpoint.sourceClockId()) throw "RobotRuntime did not expose its endpoint's current source-clock identity";
+      != endpoint.sourceClockId()) {
+      throw "RobotRuntime did not expose its endpoint's current source-clock identity";
+    }
     if (endpoint.starts != 1
       || endpoint.submits != 1 || endpoint.observations != 1 || endpoint.stops != 1 || observation.q.length
-      != 1) throw "RobotRuntime did not use its supplied endpoint for start, submit, observe and stop";
+      != 1) {
+      throw "RobotRuntime did not use its supplied endpoint for start, submit, observe and stop";
+    }
     if (endpoint.sequence != 7
-      || runtime.contacts().length != 0) throw "Endpoint changed command identity or fabricated contacts";
+      || runtime.contacts().length != 0) {
+      throw "Endpoint changed command identity or fabricated contacts";
+    }
     // stop joins the owner thread. Its final publication can be newer than
     // the snapshot taken while running; compare subsequent reads to that image.
     var stoppedObservation = runtime.snapshot();
     var sensorPolls = 0;
     runtime.installSensorPoller(_ -> sensorPolls++);
     if (runtime.status() != robotkit.core.RobotStatus.Ready
-      || sensorPolls != 0) throw "Status should read the endpoint without polling device sensors";
+      || sensorPolls != 0) {
+      throw "Status should read the endpoint without polling device sensors";
+    }
     endpoint.forceEndpointFault = true;
     if (runtime.status() != robotkit.core.RobotStatus.Fault) throw "Status lost endpoint faults";
     endpoint.forceEndpointFault = false;
@@ -50,15 +58,20 @@ class RuntimeEndpointTests {
     if (runtime.status() != robotkit.core.RobotStatus.Ready) throw "Status retained a stale fault";
     var physical = runtime.physicalPositions();
     if (physical.length != stoppedObservation.q.length
-      || physical[0] != stoppedObservation.q.get(0)) throw "Physical position read changed endpoint coordinates";
+      || physical[0] != stoppedObservation.q.get(0)) {
+      throw "Physical position read changed endpoint coordinates";
+    }
     physical[0] = 12345.0;
     if (runtime.physicalPositions()[0] == 12345.0
-      || sensorPolls != 0) throw "Physical position reads must own their arrays and avoid device sensor polling";
+      || sensorPolls != 0) {
+      throw "Physical position reads must own their arrays and avoid device sensor polling";
+    }
     var tracking = runtime.physicalTrackingObservation();
     if (tracking.positions[0] != stoppedObservation.q.get(0)
       || tracking.setpointPositions[0] != stoppedObservation.setpoint.get(0)
-      || tracking.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls != 0)
+      || tracking.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls != 0) {
       throw "Physical tracking must preserve paired coordinates and source time without polling sensors";
+    }
     tracking.positions[0] = 12345.0;
     tracking.setpointPositions[0] = 12345.0;
     var trackingAgain = runtime.physicalTrackingObservation();
@@ -67,7 +80,9 @@ class RuntimeEndpointTests {
     var joints = runtime.jointObservation();
     if (joints.positions.length != stoppedObservation.q.length || joints.positions[0] != stoppedObservation.q.get(0)
       || joints.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls
-      != 0) throw "Joint observations must preserve counter coordinates and source time without polling sensors";
+      != 0) {
+      throw "Joint observations must preserve counter coordinates and source time without polling sensors";
+    }
     joints.positions[0] = 12345.0;
     if (runtime.jointObservation().positions[0] == 12345.0) throw "Joint observations must own their coordinates";
     var authoredPosition = [1.0, 2.0, 3.0];
@@ -106,25 +121,34 @@ class RuntimeEndpointTests {
     var exposedMount = firstFrame.mountPosition.toArray();
     exposedMount[0] = 999.0;
     if (firstFrame.mountPosition != secondFrame.mountPosition || firstFrame.mountRotation
-      != secondFrame.mountRotation) throw "Sensor frames should share immutable authored mount storage";
+      != secondFrame.mountRotation) {
+      throw "Sensor frames should share immutable authored mount storage";
+    }
     if (firstFrame.mountPosition.get(0) != 1.0
       || secondFrame.mountPosition.get(0) != 1.0 || firstFrame.values.get(0) != 0.25 || secondFrame.values.get(0)
-      != 0.5) throw "Shared mounts and per-frame values must remain isolated from mutable inputs and exports";
+      != 0.5) {
+      throw "Shared mounts and per-frame values must remain isolated from mutable inputs and exports";
+    }
     if (firstFrame.sequence == secondFrame.sequence || firstFrame.sourceTimestampNs
-      == secondFrame.sourceTimestampNs) throw "Sensor frames must retain independent observation identity";
+      == secondFrame.sourceTimestampNs) {
+      throw "Sensor frames must retain independent observation identity";
+    }
     var capabilities = runtime.capabilities("test/endpoint");
     if (!capabilities.accepts(robotkit.core.JointTargetMode.Servo)
       || capabilities.jointCount != 1 || !capabilities.execution.plans
       || capabilities.execution.maximumPolynomialDegree != 5 || capabilities.execution.maximumJoints != 64
-      || !capabilities.timing.deadlines) throw "Endpoint capabilities lost modes or bounded execution contracts";
+      || !capabilities.timing.deadlines) {
+      throw "Endpoint capabilities lost modes or bounded execution contracts";
+    }
     var encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, std.Int64.ofInt(42));
     var wire:robotkit.protocol.RobotCapabilities =
       std.wire.MessagePack.decode<robotkit.protocol.RobotCapabilities>(std.wire.MessagePack.encode(encoded)).unwrap();
     var decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
     if (decoded.execution.maximumSegments != 4096 || !decoded.execution.holdResume
       || !decoded.execution.timedEvents || !decoded.execution.replacementBoundaries
-      || !decoded.accepts(robotkit.core.JointTargetMode.Servo))
+      || !decoded.accepts(robotkit.core.JointTargetMode.Servo)) {
       throw "Remote capability round trip lost limits or contracts";
+    }
     encoded.controlModes.push("unknown");
     var invalidModeRejected = false;
     try robotkit.protocol.CapabilityCodec.decode(encoded, "test/remote") catch (_:Exception) invalidModeRejected = true;

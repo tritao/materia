@@ -137,7 +137,6 @@ class WallFinishingScenarioTests {
 
     var simulationHarness = new SimulationHarness(physicsTimestep, physicsSubsteps, backend);
 
-
     var simulation = simulationHarness.simulation;
     var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-wall-finishing-backend$backend.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
@@ -339,8 +338,12 @@ class WallFinishingScenarioTests {
         var toppraProgram = toppraCompiler.compile(program, initial, Int64.ofInt(100000));
         var simpleProgram = simpleCompiler.compile(program, initial, Int64.ofInt(200000));
         var toppraSeconds = 0.0, simpleSeconds = 0.0;
-        for (block in toppraProgram.blocks) for (planned in block.plans) toppraSeconds += planned.durationSeconds;
-        for (block in simpleProgram.blocks) for (planned in block.plans) simpleSeconds += planned.durationSeconds;
+        for (block in toppraProgram.blocks) {
+          for (planned in block.plans) toppraSeconds += planned.durationSeconds;
+        }
+        for (block in simpleProgram.blocks) {
+          for (planned in block.plans) simpleSeconds += planned.durationSeconds;
+        }
         toppraProgram.dispose();
         simpleProgram.dispose();
         // The 1 ms task-space check can require a denser Cartesian path;
@@ -362,7 +365,9 @@ class WallFinishingScenarioTests {
           [for (index in planRunner.motion.jointIndices) robot.snapshot().setpointPositions.get(index)];
         var compiled = planRunner.motion.compiler.compile(benchmarkProgram, benchmarkInitial, Int64.ofInt(300000));
         var cycle = 0.0;
-        for (block in compiled.blocks) for (planned in block.plans) cycle += planned.durationSeconds;
+        for (block in compiled.blocks) {
+          for (planned in block.plans) cycle += planned.durationSeconds;
+        }
         println("PROCESS_PATH_RUN " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
           new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
@@ -468,15 +473,17 @@ class WallFinishingScenarioTests {
       + 'registrationTranslation=${registration.translationCorrection} '
       + 'registrationRotation=${registration.rotationCorrectionRadians}';
     if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK")
-      == "1") println("PROCESS_PATH_QUALITY "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
-        new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
-        new std.json.JsonField("coverage", std.json.JsonValue.Number(coverageFraction)),
-        new std.json.JsonField("exclusionCoverage", std.json.JsonValue.Number(exclusionCoverageFraction)),
-        new std.json.JsonField("trackingMaxMetres", std.json.JsonValue.Number(maxPositionTrackingError)),
-        new std.json.JsonField("trackingRmsMetres", std.json.JsonValue.Number(rms))
-      ]))));
+      == "1") {
+      println("PROCESS_PATH_QUALITY "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
+          new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
+          new std.json.JsonField("coverage", std.json.JsonValue.Number(coverageFraction)),
+          new std.json.JsonField("exclusionCoverage", std.json.JsonValue.Number(exclusionCoverageFraction)),
+          new std.json.JsonField("trackingMaxMetres", std.json.JsonValue.Number(maxPositionTrackingError)),
+          new std.json.JsonField("trackingRmsMetres", std.json.JsonValue.Number(rms))
+        ]))));
+    }
     if (backend == 0) {
       lastDefaultBackendReport = report;
       println('M9 default-backend scenario: $report');
@@ -517,12 +524,18 @@ class WallFinishingScenarioTests {
       switch [recording.commands[index], replay.generatedCommands.commands[index]] {
         case [JointTargets(sourceTargets, _), JointTargets(replayTargets, _)]:
           if (sourceTargets.length != replayTargets.length) commandsMatch = false;
-          else for (targetIndex in 0...sourceTargets.length) if (sourceTargets[targetIndex].joint
-            != replayTargets[targetIndex].joint || Math.abs(sourceTargets[targetIndex].target
-            - replayTargets[targetIndex].target) > 1e-9) commandsMatch = false;
+          else for (targetIndex in 0...sourceTargets.length) {
+            if (sourceTargets[targetIndex].joint
+              != replayTargets[targetIndex].joint || Math.abs(sourceTargets[targetIndex].target
+              - replayTargets[targetIndex].target) > 1e-9) {
+              commandsMatch = false;
+            }
+          }
         case [ExecutionPlan(source), ExecutionPlan(replayed)]:
           if (Int64.compare(source.planId, replayed.planId) != 0 || source.segments.length != replayed.segments.length
-            || source.events.length != replayed.events.length) commandsMatch = false;
+            || source.events.length != replayed.events.length) {
+            commandsMatch = false;
+          }
         case [Hold, Hold] | [Resume, Resume] | [Abort, Abort]:
           // Payloadless commands carry no extra fields to compare.
           {}
@@ -537,14 +550,16 @@ class WallFinishingScenarioTests {
     simulationHarness.dispose();
     if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
     if (std.fs.Files.metadata(recordingPath
-      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+      + ".incomplete.status").isOk()) {
+      std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+    }
   }
 
   // Link order fixed by buildWallFinishingRobotModel's addLink calls:
   // base(0), wheel0(1), wheel1(2), wheel2(3), shoulder_link(4),
   // upper_arm_link(5), forearm_link(6), wrist_1_link(7), wrist_2_link(8),
   // wrist_3_link(9).
-  static inline var WRIST3_LINK_INDEX:Int = 9;
+  static inline final WRIST3_LINK_INDEX:Int = 9;
 
   /**
    * Omni base (three wheels at 120-degree intervals) + UR5-style 6R arm

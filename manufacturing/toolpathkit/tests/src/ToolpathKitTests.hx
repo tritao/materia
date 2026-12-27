@@ -41,11 +41,15 @@ class ToolpathKitTests {
     var half = PathGeometry.Arc(new Vec3(0, 0, 0), 2, Math.PI / 4, Math.PI);
     var furthest = [for (distance in GeometryTools.extremeDistances(half)) GeometryTools.pointAt(half, distance)];
     if (furthest.length != 4 || !furthest.any(point -> Math.abs(point.y - 2) < 1e-9)
-      || !furthest.any(point -> Math.abs(point.x + 2) < 1e-9)) throw "an arc is extreme where it crosses an axis";
+      || !furthest.any(point -> Math.abs(point.x + 2) < 1e-9)) {
+      throw "an arc is extreme where it crosses an axis";
+    }
     if (new Provenance(2, 3, 1).kind != ProvenanceKind.GCode) throw "G-code provenance";
     if (Provenance.cam(4).operationIndex != 4 || Provenance.cam(4).kind != ProvenanceKind.Cam) throw "CAM provenance";
     if (Provenance.cam(4, "face:2").operationId != "cam:4" || Provenance.cam(4,
-      "face:2").featureRef != "face:2") throw "CAM feature reference";
+      "face:2").featureRef != "face:2") {
+      throw "CAM feature reference";
+    }
     var move = ToolpathOp.Move(MoveKind.Cut, line, 0.01, 0.0001, Provenance.cam(4));
     switch move {
       case Move(Cut, _, feed, tolerance, _):
@@ -70,7 +74,9 @@ class ToolpathKitTests {
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]));
     if (violations.length != 1
-      || violations[0].axis != 1 || violations[0].provenance.operationIndex != 5) throw "arc extreme travel violation";
+      || violations[0].axis != 1 || violations[0].provenance.operationIndex != 5) {
+      throw "arc extreme travel violation";
+    }
     var library = new ToolLibrary();
     var first = new Setup("1", new Vec3(0, 0, 0));
     var rejected = false;
@@ -92,7 +98,9 @@ class ToolpathKitTests {
       [new Setup("1", new Vec3(0.1, 0, 0))]);
     var placedViolations = new TravelEnvelope(new Vec3(-0.05, -1, -1), new Vec3(0.05, 1, 1)).check(placed);
     if (placedViolations.length != 1 || placedViolations[0].axis != 0 || placedViolations[0].provenance.operationIndex
-      != 7) throw "travel check must place work geometry and preserve provenance";
+      != 7) {
+      throw "travel check must place work geometry and preserve provenance";
+    }
     // Travel is checked at the controlled point: G43 lifts it by the active length.
     var measured = new ToolLibrary();
     measured.set(new Tool(3, 0.04, 0.006));
@@ -108,11 +116,15 @@ class ToolpathKitTests {
       measured,
       [new Setup("1", new Vec3(0, 0, 0))]);
     if (new TravelEnvelope(new Vec3(-1, -1,
-      0), new Vec3(1, 1, 1)).check(lifted).length != 0) throw "travel check must lift G43 moves to the gauge line";
+      0), new Vec3(1, 1, 1)).check(lifted).length != 0) {
+      throw "travel check must lift G43 moves to the gauge line";
+    }
     var frame = ToolpathFrame.of(lifted);
     for (op in lifted.ops) frame.advance(op);
     if (frame.toMachine()[2] != 0.04
-      || frame.tipShift() != 0.0 || frame.toolNumber != 3) throw "frame tracks the tool and its G43 length";
+      || frame.tipShift() != 0.0 || frame.toolNumber != 3) {
+      throw "frame tracks the tool and its G43 length";
+    }
     // A wrong H length moves the real tip, and stock validation sees it.
     var shortH = new ToolpathProgram([
       ToolpathOp.ToolChange(3, Provenance.cam(9)),
@@ -149,8 +161,8 @@ class ToolpathKitTests {
     if (!rejected) throw "cutter profile codec rejects unknown zones";
     // Arc fitting: a polygonized circle becomes one arc, a hexagon stays lines,
     // and an S-curve becomes two arcs turning opposite ways.
-    function polygon(sides:Int, radius:Float, ?centerX:Float = 0.0,
-        ?from:Float = 0.0, ?sweep:Float = 6.283185307179586):Array<Vec3> return [for (k in 0...(sides + 1))
+    function polygon(sides:Int, radius:Float, centerX:Float = 0.0,
+        from:Float = 0.0, sweep:Float = 6.283185307179586):Array<Vec3> return [for (k in 0...(sides + 1))
       new Vec3(centerX + radius * Math.cos(from + sweep * k / sides),
       radius * Math.sin(from + sweep * k / sides),
       -0.002)];
@@ -167,7 +179,9 @@ class ToolpathKitTests {
         if (Math.abs(radius - 0.005) > 1e-12
           || Math.abs(Math.abs(sweep) - 2 * Math.PI) > 1e-9 || center.distanceTo(new Vec3(0,
           0,
-          -0.002)) > 1e-12) throw "a polygonized circle fits its own circle";
+          -0.002)) > 1e-12) {
+          throw "a polygonized circle fits its own circle";
+        }
       case _:
         throw 'a polygonized circle becomes one arc, got $circle';
     }

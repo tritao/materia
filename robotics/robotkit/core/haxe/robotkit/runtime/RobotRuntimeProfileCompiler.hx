@@ -14,7 +14,9 @@ import spatialkit.Vec3;
 class RobotRuntimeProfileCompiler {
   static function compileConfiguration(robot:RobotModel, profile:RobotProfile):RobotRuntimeConfiguration {
     function jointIndex(id:String):Int {
-      for (index in 0...robot.joints.length) if (robot.joints[index].id == id) return index;
+      for (index in 0...robot.joints.length) {
+        if (robot.joints[index].id == id) return index;
+      }
       throw 'Validated robot configuration references missing joint "$id"';
     }
     var mobileConfig:Null<RobotRuntimeMobileConfiguration> = null;
@@ -85,7 +87,9 @@ class RobotRuntimeProfileCompiler {
     var link = joint.parent;
     for (_ in 0...robot.joints.length) {
       var above:Null<Joint> = null;
-      for (candidate in robot.joints) if (candidate != null && candidate.child == link) above = candidate;
+      for (candidate in robot.joints) {
+        if (candidate != null && candidate.child == link) above = candidate;
+      }
       if (above == null) break;
       rotation = Quat.fromArray(above.parentFrameRotation)
         .multiply(Quat.fromArray(above.childFrameRotation).conjugate()).multiply(rotation);

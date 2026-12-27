@@ -114,7 +114,7 @@ class SocketFixtureCad {
         else if (id == "north-wall") new AssemblyVector(0, 100, 0)
         else if (id == "west-wall") new AssemblyVector(-100, 0, 0)
         else if (id == "east-wall") new AssemblyVector(100, 0, 0)
-        else if (insertIds.filter(insert -> insert == id).length == 1) new AssemblyVector(0, 0, 60)
+        else if (insertIds.count(insert -> insert == id) == 1) new AssemblyVector(0, 0, 60)
         else new AssemblyVector(0, 0, -70));
     }
     var updated:AssemblyPresentation = {
@@ -159,16 +159,18 @@ class SocketFixtureCad {
       }
     ];
     assembly.group("Walls");
-    for (wall in walls) add(assembly,
-      root,
-      wall.id,
-      ToolingPanel.fromPlan(PanelJoints.blank(wall.id,
-      wall.width,
-      wall.height,
-      stock,
-      plan.document.recipe.routerDiameter,
-      plan.document.recipe.minimumLigament)),
-      wall.pose);
+    for (wall in walls) {
+      add(assembly,
+        root,
+        wall.id,
+        ToolingPanel.fromPlan(PanelJoints.blank(wall.id,
+        wall.width,
+        wall.height,
+        stock,
+        plan.document.recipe.routerDiameter,
+        plan.document.recipe.minimumLigament)),
+        wall.pose);
+    }
     return assembly;
   }
 }

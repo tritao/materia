@@ -52,12 +52,16 @@ class KinematicCubeAcceptanceTests {
         std.time.Clock.sleep(0.001);
       }
       if (preview.needsFrame()) throw "Kinematic cube contour publication did not complete";
-      for (parts in project.scene.runtimeParts) for (_ in parts.geometries) chunks++;
+      for (parts in project.scene.runtimeParts) {
+        for (_ in parts.geometries) chunks++;
+      }
       if (chunks == 0) throw "Kinematic cube has no published material chunks";
-      for (mesh in stock.meshes.chunkMeshes) if (mesh != null) {
-        vertices += mesh.vertexCount;
-        stockMeshBytes += mesh.positions.length + mesh.normals.length + mesh.colors.length + mesh.indices.length
-          + mesh.triangleSources.length;
+      for (mesh in stock.meshes.chunkMeshes) {
+        if (mesh != null) {
+          vertices += mesh.vertexCount;
+          stockMeshBytes += mesh.positions.length + mesh.normals.length + mesh.colors.length + mesh.indices.length
+            + mesh.triangleSources.length;
+        }
       }
     } else {
       var mesh = stock.geometry();

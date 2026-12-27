@@ -40,9 +40,11 @@ class ContourRemoval {
       for (p in endpoints(edge)) {
         final neighbors = incident.get(p);
         if (neighbors == null || neighbors.length != 2) return Err('Open or branched contour at #$p');
-        for (other in neighbors) if (!removed.exists(other)) {
-          removed.set(other, true);
-          plan.edges.push(other);
+        for (other in neighbors) {
+          if (!removed.exists(other)) {
+            removed.set(other, true);
+            plan.edges.push(other);
+          }
         }
       }
     }
@@ -56,9 +58,11 @@ class ContourRemoval {
       for (p in edge.pointIds())(deleting ? candidates : used).set(p, true);
     }
     if (!remaining) return Err("Keep at least one profile in the sketch");
-    for (point in sketch.points()) if (candidates.exists(point.id) && !used.exists(point.id)) {
-      plan.points.push(point.id);
-      removed.set(point.id, true);
+    for (point in sketch.points()) {
+      if (candidates.exists(point.id) && !used.exists(point.id)) {
+        plan.points.push(point.id);
+        removed.set(point.id, true);
+      }
     }
     for (c in sketch.constraints()) {
       if (c.third != null && removed.exists(c.third)) return Err('Shared constraint #${c.id} prevents deletion');

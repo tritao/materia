@@ -177,7 +177,9 @@ class BlueprintBomBridge {
   static function ingestBlueprintRec(account:QuantityAccount, bp:Blueprint, nodePath:String, opts:BlueprintBomOptions,
       depth:Int, stack:Array<String>):Result<Void, String> {
     final supplyFacets:Array<BlueprintFacet> = [];
-    for (facet in bp.facets) if (isSupplyFacet(facet.kind)) supplyFacets.push(facet);
+    for (facet in bp.facets) {
+      if (isSupplyFacet(facet.kind)) supplyFacets.push(facet);
+    }
 
     final isSubAssembly = switch bp.body {
       case SubAssembly(_): true;
@@ -253,9 +255,11 @@ class BlueprintBomBridge {
     final size = facetText(facet, "nominalSize");
     if (cat != null && size != null) {
       final op = facetText(facet, "operation");
-      final opKey = op != null ? op.replace("-", "_") : "";
+      final opKey = op?.replace("-", "_") ?? "";
       opKey != "" ? '${cat}_${opKey}_${size}' : '${cat}_${size}';
-    } else null;
+    } else {
+      null;
+    }
     };
     final partNumber = firstText(facet, ["partNumber", "sku", "product", "productId", "code", "value"])
       ?? synthesizedKey;
@@ -317,7 +321,9 @@ class BlueprintBomBridge {
     if (componentId.trim() != "") candidates.push(componentId.trim());
 
     if (opts.excluded != null) {
-      for (key in candidates) if (opts.excluded.contains(key)) return SupplyStatus.NotSupplied;
+      for (key in candidates) {
+        if (opts.excluded.contains(key)) return SupplyStatus.NotSupplied;
+      }
     }
     if (opts.includedOwners != null) {
       for (key in candidates) {
@@ -343,10 +349,12 @@ class BlueprintBomBridge {
   }
 
   static function matchSupplyPlan(plan:SupplyPlan, candidates:Array<String>):Null<String> {
-    for (part in plan.parts) for (entry in part.items) {
-      final productId = entry.supply.product.id();
-      for (key in candidates) {
-        if (entry.item.per == key || entry.item.product == key || productId == key) return productId;
+    for (part in plan.parts) {
+      for (entry in part.items) {
+        final productId = entry.supply.product.id();
+        for (key in candidates) {
+          if (entry.item.per == key || entry.item.product == key || productId == key) return productId;
+        }
       }
     }
     return matchCatalog(plan.catalog, candidates);
@@ -357,9 +365,11 @@ class BlueprintBomBridge {
       final prod = catalog.product(key);
       if (prod != null) return prod.id();
     }
-    for (part in catalog.input.part) for (item in part.item) {
-      for (key in candidates) {
-        if (item.per == key || item.product == key) return item.product;
+    for (part in catalog.input.part) {
+      for (item in part.item) {
+        for (key in candidates) {
+          if (item.per == key || item.product == key) return item.product;
+        }
       }
     }
     return null;

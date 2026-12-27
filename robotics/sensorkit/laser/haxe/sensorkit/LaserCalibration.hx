@@ -21,7 +21,9 @@ class LaserCalibration {
     if (width < 2 || height < 2 || width > (536870911 / height).toInt() || !Math.isFinite(fovY) || fovY <= 0
       || fovY >= Math.PI || !Math.isFinite(nearMeters) || nearMeters <= 0 || !Math.isFinite(farMeters)
       || farMeters <= nearMeters || !Math.isFinite(offsetMeters) || !Math.isFinite(maxSurfaceStepMeters)
-      || maxSurfaceStepMeters <= 0) throw "Invalid laser calibration";
+      || maxSurfaceStepMeters <= 0) {
+      throw "Invalid laser calibration";
+    }
     var normalLength = dot(normal, normal), axisLength = dot(axis, axis);
     if (Math.abs(normalLength - 1) > 1e-6 || Math.abs(axisLength - 1) > 1e-6 || Math.abs(dot(normal, axis)) > 1e-6)
       throw "Laser sheet normal and transverse axis must be orthonormal";

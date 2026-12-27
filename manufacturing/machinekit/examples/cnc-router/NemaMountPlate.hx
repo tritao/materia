@@ -45,9 +45,15 @@ class NemaMountPlate extends MachineComponent {
     this.holeDiameter = screw.spec.clearanceMedium;
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     if (!(recessDepth > 0) || !(recessDepth < height)
-      || !(counterboreDepth < height)) throw "Motor plate features must stay inside the plate";
-    for (point in motor.boltPattern()) if (Math.abs(point.x) + counterboreDiameter / 2 > width / 2 || Math.abs(point.y)
-      + counterboreDiameter / 2 > depth / 2) throw "Motor plate is too small for the motor's bolt pattern";
+      || !(counterboreDepth < height)) {
+      throw "Motor plate features must stay inside the plate";
+    }
+    for (point in motor.boltPattern()) {
+      if (Math.abs(point.x) + counterboreDiameter / 2 > width / 2 || Math.abs(point.y)
+        + counterboreDiameter / 2 > depth / 2) {
+        throw "Motor plate is too small for the motor's bolt pattern";
+      }
+    }
   }
 
   override public function hasGeometry():Bool return true;

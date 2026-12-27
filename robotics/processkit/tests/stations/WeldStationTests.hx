@@ -32,16 +32,18 @@ class WeldStationTests {
         "d",
         "f"
       ];
-      return names.indexOf(seam) >= 0 ? null : "torch is out of reach";
+      return names.contains(seam) ? null : "torch is out of reach";
     }
     var plan = WeldStationPlanner.plan(seams, candidates, new Pose2(), access, distance);
     check(plan.stations.length == 2, "Exact cover beats greedy's three stations");
     check(plan.stations[0].id == "right" && plan.stations[1].id == "left", "Route uses the cheaper direction");
     check(plan.travelCost == 2, "Route includes travel from the initial pose");
     var assigned:Array<String> = [];
-    for (group in plan.seams) for (name in group) assigned.push(name);
+    for (group in plan.seams) {
+      for (name in group) assigned.push(name);
+    }
     check(assigned.length == seams.length, "Every seam assigned once");
-    for (name in seams) check(assigned.indexOf(name) >= 0, 'Required seam $name survives planning');
+    for (name in seams) check(assigned.contains(name), 'Required seam $name survives planning');
     var overlapping = WeldStationPlanner.plan(["a", "b", "c"], candidates, new Pose2(), access, distance);
     check(overlapping.stations.length == 1 && overlapping.stations[0].id == "greedy",
       "Station count takes priority over travel cost");
@@ -55,11 +57,13 @@ class WeldStationTests {
       "A blocked directed transition forces the feasible reverse order");
     function shared(station:WeldStationCandidate, seam:String):Null<String> {
       if (station.id == "greedy") return "arm clearance violation";
-      return (station.id == "left" ? ["a", "b", "c"] : ["b", "c", "d"]).indexOf(seam) >= 0 ? null : "out of reach";
+      return (station.id == "left" ? ["a", "b", "c"] : ["b", "c", "d"]).contains(seam) ? null : "out of reach";
     }
     var overlap = WeldStationPlanner.plan(["a", "b", "c", "d"], candidates, new Pose2(), shared, distance);
     var deposited:Array<String> = [];
-    for (group in overlap.seams) for (name in group) deposited.push(name);
+    for (group in overlap.seams) {
+      for (name in group) deposited.push(name);
+    }
     check(deposited.length == 4 && overlap.stations.length == 2, "Overlapping coverage does not duplicate welds");
     var calls = new Map<String, Int>();
     function counted(from:Pose2, to:Pose2):Null<Float> {
@@ -81,9 +85,12 @@ class WeldStationTests {
     var proven = WeldStationPlanner.verified(["a", "b", "c"], candidates, new Pose2(), access, prove, distance);
     check(proven.stations.length == 2, "Provisional one-station coverage is rejected after its swept entry fails");
     for (count in fullCalls) check(count == 1, "Full coverage checks are cached across selection retries");
-    for (index in 0...proven.stations.length) for (name in proven.seams[index])
-      check(fullCalls.exists(proven.stations[index].id + ":" + name),
-      "Every assigned seam has a full-motion proof");
+    for (index in 0...proven.stations.length) {
+      for (name in proven.seams[index]) {
+        check(fullCalls.exists(proven.stations[index].id + ":" + name),
+          "Every assigned seam has a full-motion proof");
+      }
+    }
     var sequenceChecks = 0;
     var scheduled = WeldStationPlanner.verified(["a", "b"], [
       new WeldStationCandidate("bad-sequence", new Pose2(1, 0)),

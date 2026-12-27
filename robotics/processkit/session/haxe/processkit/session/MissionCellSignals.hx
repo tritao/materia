@@ -13,15 +13,15 @@ import motionkit.event.EventValue;
  */
 class MissionCellSignals {
   final robot:AssemblyRobot;
-  final wiredInput:Null<String->Null<EventValue>>;
-  final output:Null<String->Bool->Void>;
-  final valueOutput:Null<String->EventValue->Void>;
+  final wiredInput:Null<(String) -> Null<EventValue>>;
+  final output:Null<(String, Bool) -> Void>;
+  final valueOutput:Null<(String, EventValue) -> Void>;
   var energized = new Map<String, Bool>();
 
   public function new(robot:AssemblyRobot,
-      ?wiredInput:String->Null<EventValue>,
-      ?output:String->Bool->Void,
-      ?valueOutput:String->EventValue->Void) {
+      ?wiredInput:(String) -> Null<EventValue>,
+      ?output:(String, Bool) -> Void,
+      ?valueOutput:(String, EventValue) -> Void) {
     this.robot = robot;
     this.wiredInput = wiredInput;
     this.output = output;
@@ -29,7 +29,7 @@ class MissionCellSignals {
   }
 
   /** Typed cell-output writer when the cell has a wired signal bus. */
-  public function valueWriter():Null<String->EventValue->Void> return valueOutput;
+  public function valueWriter():Null<(String, EventValue) -> Void> return valueOutput;
 
   /** Whether this robot has a wired cell-input bus. */
   public function hasWiredInput():Bool return wiredInput != null;
@@ -63,8 +63,12 @@ class MissionCellSignals {
   /** Switches off every output the mission energized. */
   public function deenergize():Void {
     var writer = output;
-    if (writer != null) for (name in energized.keys()) try writer(name, false) catch (_:Exception) {
-      // Best-effort de-energize for each output so remaining outputs still turn off.
+    if (writer != null) {
+      for (name in energized.keys()) {
+        try writer(name, false) catch (_:Exception) {
+          // Best-effort de-energize for each output so remaining outputs still turn off.
+        }
+      }
     }
     energized = new Map<String, Bool>();
   }
@@ -83,9 +87,11 @@ class MissionCellSignals {
     if (!machineAlarmed()) return null;
     var code = 0, valid = true;
     var bits = RobotInterfaceChannels.alarmCodeBits();
-    for (index in 0...bits.length) switch wired(bits[index]) {
-      case Digital(on): if (on) code |= 1 << index;
-      case _: valid = false;
+    for (index in 0...bits.length) {
+      switch wired(bits[index]) {
+        case Digital(on): if (on) code |= 1 << index;
+        case _: valid = false;
+      }
     }
     if (!valid || !RobotInterfaceAlarms.known(code))
       return {alarm: RobotCellAlarm.CncAlarm, name: "with an invalid code"};

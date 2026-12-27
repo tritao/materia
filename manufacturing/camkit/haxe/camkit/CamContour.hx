@@ -21,8 +21,8 @@ class CamContour {
   /**
     `validated` skips the self-intersection check, which costs the square of the vertex count: for
     contours that come from a valid B-rep face, where a boundary cannot cross itself.
-  **/
-  public function new(vertices:Array<Vec3>, ?validated:Bool = false) {
+   **/
+  public function new(vertices:Array<Vec3>, validated:Bool = false) {
     if (vertices == null) throw "CAM contour needs vertices";
     var values = vertices.copy();
     if (values.length > 1 && values[0].distanceTo(values[values.length - 1]) < 1e-9) values.pop();
@@ -32,7 +32,9 @@ class CamContour {
       var point = values[i], next = values[(i + 1) % values.length];
       if (point == null
         || !Math.isFinite(point.x) || !Math.isFinite(point.y) || !Math.isFinite(point.z) || Math.abs(point.z - z) > 1e-8
-        || point.distanceTo(next) < 1e-10) throw "CAM contour needs finite, planar, distinct vertices";
+        || point.distanceTo(next) < 1e-10) {
+        throw "CAM contour needs finite, planar, distinct vertices";
+      }
     }
     var area = 0.0;
     for (i in 0...values.length) {
@@ -41,10 +43,16 @@ class CamContour {
     }
     signedArea = area * 0.5;
     if (Math.abs(signedArea) < 1e-14) throw "CAM contour has zero area";
-    if (!validated) for (i in 0...values.length) for (j in (i + 2)...values.length) {
-      if ((j + 1) % values.length == i) continue;
-      if (intersects(values[i], values[(i + 1) % values.length],
-        values[j], values[(j + 1) % values.length])) throw "CAM contour self-intersects";
+    if (!validated) {
+      for (i in 0...values.length) {
+        for (j in (i + 2)...values.length) {
+          if ((j + 1) % values.length == i) continue;
+          if (intersects(values[i], values[(i + 1) % values.length],
+            values[j], values[(j + 1) % values.length])) {
+            throw "CAM contour self-intersects";
+          }
+        }
+      }
     }
     this.vertices = values;
   }
@@ -95,9 +103,11 @@ class CamContour {
 
   /** CAD edge positions are sampled adaptively to the requested chord tolerance. */
   public static function fromEdges(edges:Array<Edge>,
-      ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):CamContour {
+      unit:String = "mm", chordToleranceMetres:Float = 0.00005):CamContour {
     if (edges == null || edges.length == 0 || !Math.isFinite(chordToleranceMetres)
-      || chordToleranceMetres <= 0.0) throw "CAM needs edges and a positive chord tolerance";
+      || chordToleranceMetres <= 0.0) {
+      throw "CAM needs edges and a positive chord tolerance";
+    }
     var scale = unitScale(unit), segments:Array<Array<Vec3>> = [];
     for (edge in edges) {
       if (edge == null) throw "CAM edge must not be null";
@@ -116,7 +126,9 @@ class CamContour {
             if (depth >= 12) throw "CAD edge needs more samples than CAM chord budget";
             subdivide(a, (a + b) * 0.5, start, midpoint, depth + 1);
             subdivide((a + b) * 0.5, b, midpoint, end, depth + 1);
-          } else sampled.push(end);
+          } else {
+            sampled.push(end);
+          }
         }
         var start = sample(0.0), end = sample(1.0);
         sampled.push(start);
@@ -127,7 +139,7 @@ class CamContour {
     return connect(segments);
   }
 
-  public static function fromFace(face:Face, ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):CamContour {
+  public static function fromFace(face:Face, unit:String = "mm", chordToleranceMetres:Float = 0.00005):CamContour {
     var boundaries = fromFaceBoundaries(face, unit, chordToleranceMetres);
     if (boundaries.length != 1) throw "CAD face has multiple boundaries; select an outer or hole contour";
     return boundaries[0];
@@ -135,7 +147,7 @@ class CamContour {
 
   /** Returns the outer face contour first, followed by its inner boundaries. */
   public static function fromFaceBoundaries(face:Face,
-      ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):Array<CamContour> {
+      unit:String = "mm", chordToleranceMetres:Float = 0.00005):Array<CamContour> {
     if (face == null) throw "CAM needs a face";
     var shape = face.cloneShape(), result:Array<CamContour> = [];
     defer shape.close();
@@ -146,9 +158,10 @@ class CamContour {
         for (edge in edges) edge.close();
         wire.close();
       }
-      for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge))
+      for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge)) {
         edges.push(new Edge(wire.subshape(CadKit.ShapeKind.Edge,
           edgeIndex)));
+      }
       result.push(fromEdges(edges, unit, chordToleranceMetres));
     }
     if (result.length == 0) throw "CAD face has no boundaries";
@@ -187,12 +200,18 @@ class CamContour {
     }
     var result = new CamContour(shifted);
     if (distance > 0.0 && (Math.abs(result.signedArea) >= Math.abs(signedArea)
-      || result.signedArea * signedArea <= 0.0)) throw "CAM inset exhausted the pocket";
-    if (distance > 0.0) for (point in shifted) for (i in 0...vertices.length) {
-      var a = vertices[i], b = vertices[(i + 1) % vertices.length];
-      var dx = b.x - a.x, dy = b.y - a.y;
-      var inward = orientation * cross(dx, dy, point.x - a.x, point.y - a.y) / Math.sqrt(dx * dx + dy * dy);
-      if (inward < distance - 1e-9) throw "CAM inset exhausted the pocket";
+      || result.signedArea * signedArea <= 0.0)) {
+      throw "CAM inset exhausted the pocket";
+    }
+    if (distance > 0.0) {
+      for (point in shifted) {
+        for (i in 0...vertices.length) {
+          var a = vertices[i], b = vertices[(i + 1) % vertices.length];
+          var dx = b.x - a.x, dy = b.y - a.y;
+          var inward = orientation * cross(dx, dy, point.x - a.x, point.y - a.y) / Math.sqrt(dx * dx + dy * dy);
+          if (inward < distance - 1e-9) throw "CAM inset exhausted the pocket";
+        }
+      }
     }
     return result;
   }

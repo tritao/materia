@@ -23,7 +23,7 @@ import std.test.Expect;
       }
       if (m.component.label == "Opening header #d1") headers++;
     }
-    pins += run.rivets.filter(pin -> pin.secondHost != "").length;
+    pins += run.rivets.count(pin -> pin.secondHost != "");
   }
   Expect.equal(area, 4200 * 3600 - 1800 * 1200);
   Expect.equal(headers, 2);
@@ -43,12 +43,16 @@ import std.test.Expect;
   final source = Embed.text("../../examples/ceiling-opening.hxon");
   final frame = new ResolvedFraming(FramingPipeline.load(source).unwrap().building);
   var rims = 0, sides = 0;
-  for (run in frame.floors) if (run.panel.id != "c2") {
-    final p = run.panel.part;
-    Expect.equal(p.east() <= 2400 || p.x >= 2400, true);
-    for (pin in run.rivets) if (pin.secondHost != "") {
-      if (pin.dx == 1) sides++;
-      if (pin.dy == 1) rims++;
+  for (run in frame.floors) {
+    if (run.panel.id != "c2") {
+      final p = run.panel.part;
+      Expect.equal(p.east() <= 2400 || p.x >= 2400, true);
+      for (pin in run.rivets) {
+        if (pin.secondHost != "") {
+          if (pin.dx == 1) sides++;
+          if (pin.dy == 1) rims++;
+        }
+      }
     }
   }
   Expect.equal(rims > 0 && sides > 0, true);

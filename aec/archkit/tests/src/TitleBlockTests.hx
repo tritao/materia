@@ -60,10 +60,12 @@ import std.test.Expect;
   final issue = SheetEdit.revise(small, id, "R1", "2026-03-07", text).unwrap();
   final page = Sheets.compose(issue, id).unwrap();
   final lines:Array<String> = [];
-  for (m in page.marks) if (m is Label(_, _, value, size, _)) {
-    if (text.contains(value)) {
-      Expect.that(size >= 2.5);
-      lines.push(value);
+  for (m in page.marks) {
+    if (m is Label(_, _, value, size, _)) {
+      if (text.contains(value)) {
+        Expect.that(size >= 2.5);
+        lines.push(value);
+      }
     }
   }
   Expect.equal(lines.length, 2);

@@ -43,8 +43,12 @@ class MachineAssemblySensors {
     if (limitOnceReferenced && role != "home")
       throw 'Switch "$id" can be a limit once referenced only as a home';
     if (assembly.drives.switches
-      != null) for (previous in assembly.drives.switches) if (previous.id == id)
-      throw 'Duplicate assembly switch "$id"';
+      != null) {
+      for (previous in assembly.drives.switches) {
+        if (previous.id == id)
+          throw 'Duplicate assembly switch "$id"';
+      }
+    }
     contact = DriveSystem.resolveSwitch(assembly.flat(), contact, new AssemblyState(assembly.flat().definition));
     assembly.drives.switches.push(contact);
     assembly.changed();
@@ -57,7 +61,9 @@ class MachineAssemblySensors {
     var found = false, seen = new Map<String, Bool>();
     for (id in prerequisites) {
       if (id == joint || seen.exists(id) || [for (contact in homes) if (contact.joint
-        == id) contact].length == 0) throw "Home prerequisites must name distinct other switched coordinates";
+        == id) contact].length == 0) {
+        throw "Home prerequisites must name distinct other switched coordinates";
+      }
       seen.set(id, true);
     }
     for (i in 0...assembly.drives.switches.length) {
@@ -94,7 +100,9 @@ class MachineAssemblySensors {
       window:AssemblyJointLimits,
       hysteresis:Float = 0):Void {
     if (window == null
-      || window.lower == null || window.upper == null) throw 'Switch "$id" needs a closed coordinate window';
+      || window.lower == null || window.upper == null) {
+      throw 'Switch "$id" needs a closed coordinate window';
+    }
     addSensorRecord(assembly, {
       id: id,
       kind: "joint_switch",
@@ -127,7 +135,9 @@ class MachineAssemblySensors {
       tolerance:Float = 0.02,
       hysteresis:Float = 0.01):Void {
     if (!(tolerance > 0 && tolerance < 1) || !(hysteresis >= 0 && hysteresis < 1) || !Math.isFinite(tolerance
-      + hysteresis)) throw 'At-speed sensor "$id" needs fractional tolerance and hysteresis';
+      + hysteresis)) {
+      throw 'At-speed sensor "$id" needs fractional tolerance and hysteresis';
+    }
     addSensorRecord(assembly, {id: id, kind: "at_speed", joint: joint, windowLower: tolerance, hysteresis: hysteresis});
   }
 
@@ -171,7 +181,9 @@ class MachineAssemblySensors {
       boxes:Array<RobotZoneBox>):Void {
     var target = presenceConnector(assembly, connector);
     var flat:Array<Float> = [];
-    for (box in boxes) for (value in [box.x, box.y, box.z, box.halfX, box.halfY, box.halfZ]) flat.push(value);
+    for (box in boxes) {
+      for (value in [box.x, box.y, box.z, box.halfX, box.halfY, box.halfZ]) flat.push(value);
+    }
     addSensorRecord(assembly, {
       id: id,
       kind: "robot_zone",
@@ -183,7 +195,7 @@ class MachineAssemblySensors {
 
   public static function presenceConnector(assembly:MachineAssembly, name:String):MachineAssemblyConnector {
     if (name == null) throw "Presence sensor needs an exposed or member connector";
-    if (assembly.connectorNames().indexOf(name) >= 0) return assembly.connector(name);
+    if (assembly.connectorNames().contains(name)) return assembly.connector(name);
     var split = name.splitOnceLast("/");
     if (split == null || split.before == "" || split.after == "")
       throw 'Presence sensor connector "$name" must name occurrence/connector';

@@ -15,13 +15,14 @@ class BlueprintDomain implements EditorDomain {
   public function new() {}
   public function isActive(session:ProjectDocumentSession):Bool return session.blueprintAssembly != null;
   public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
-      getSession:Void->ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
+      getSession:() -> ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
   public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
       designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
     if (!isActive(session) || !hasViewport || !designMode) return;
     if (floatingHierarchy && workspace.isOpen("hierarchy")) workspace.close("hierarchy");
-    for (panel in ["bim", "sensors", "console", "telemetry"])
+    for (panel in ["bim", "sensors", "console", "telemetry"]) {
       if (workspace.isOpen(panel)) workspace.close(panel);
+    }
   }
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
     final bp = session.blueprintAssembly;
@@ -39,7 +40,7 @@ class BlueprintDomain implements EditorDomain {
     return '${assembly.name} · $total components$unresolvedNote';
   }
   public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
-      requestFrame:Void->Void):Void {}
+      requestFrame:() -> Void):Void {}
   public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
       viewport:EditorPerspectiveViewport):Void {
     if (!isActive(session)) return;
@@ -56,14 +57,14 @@ class BlueprintDomain implements EditorDomain {
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
   public function projectSections(session:ProjectDocumentSession,
-      openPanel:String->Void):Null<Array<ProjectBrowserSection>> return null;
+      openPanel:(String) -> Void):Null<Array<ProjectBrowserSection>> return null;
 }
 
 private class BlueprintHierarchy implements SceneHierarchyProvider {
   final session:BlueprintAssemblySession;
   public function new(session:BlueprintAssemblySession) this.session = session;
 
-  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+  public function build(objectIds:Array<String>, labelOf:(String) -> String):Null<SceneHierarchySnapshot> {
     final assembly = session.assembly;
     if (assembly == null) return null;
     final rootKey = "blueprint-assembly";

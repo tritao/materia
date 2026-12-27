@@ -45,8 +45,8 @@ class MachinedProfile {
           Vector.Y(), 2 * m.component.depth));
         continue;
       }
-      final center = m.role == "block-clip"
-        || m.role == "opening-header" ? new Vector(b.x, op.station - m.length / 2, b.z)
+      final center = (m.role == "block-clip"
+        || m.role == "opening-header") ? new Vector(b.x, op.station - m.length / 2, b.z)
         : m.role == "stud" ? new Vector(b.x, b.y, op.station - m.length / 2)
         : m.role == "joist" ? new Vector(b.y, op.station - m.length / 2, b.z)
         : new Vector(op.station - m.length / 2, b.y, b.z);
@@ -200,8 +200,10 @@ class MachinedProfile {
           for (x in [0.0, web - pocket])
             tools.push(Part.cylinderAlong(radius, new Vector(x, y, lift), new Vector(1, 0, 0), pocket));
           final seat = op.bore?.seat ?? 0;
-          if (seat != 0) tools.push(Part.cylinderAlong(op.bore?.seatRadius ?? framingkit.ConnectionPattern.headRadius,
-            new Vector(seat > 0 ? web - seat : 0, y, lift), Vector.X(), Math.abs(seat)));
+          if (seat != 0) {
+            tools.push(Part.cylinderAlong(op.bore?.seatRadius ?? framingkit.ConnectionPattern.headRadius,
+              new Vector(seat > 0 ? web - seat : 0, y, lift), Vector.X(), Math.abs(seat)));
+          }
         case LipNotch:
           final step = op.step ?? 0;
           for (left in [true, false]) {

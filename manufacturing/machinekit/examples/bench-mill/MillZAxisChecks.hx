@@ -23,7 +23,7 @@ class MillZAxisChecks {
     if (value == null) throw 'Missing pose $id';
     return value;
   }
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, label);
@@ -83,19 +83,25 @@ class MillZAxisChecks {
     near(pose(poses, "motor").y, l.screwY, "coaxial motor");
     check(l.motor.designation == "ELM2H-0750LA80E", "Z installs the braked Leadshine catalog motor");
     var mountCache = new PosedParts();
-    for (member in axis.components()) if (member.id == "motorMount" || member.id.startsWith("motorBolt")
-      || member.id.startsWith("motorNut")) {
-      near(mountCache.overlap(l.motor, pose(poses, "motor"), member.component, pose(poses, member.id)),
-        0,
-        "Catalog Z pilot, flange and fasteners clear: " + member.id);
+    for (member in axis.components()) {
+      if (member.id == "motorMount" || member.id.startsWith("motorBolt")
+        || member.id.startsWith("motorNut")) {
+        near(mountCache.overlap(l.motor, pose(poses, "motor"), member.component, pose(poses, member.id)),
+          0,
+          "Catalog Z pilot, flange and fasteners clear: " + member.id);
+      }
     }
-    for (member in axis.components()) if (member.id == "coupling" || member.id == "screw"
-      || member.id.startsWith("brake-")) near(mountCache.overlap(member.component,
-      pose(poses, member.id),
-      l.fixed,
-      pose(poses, "motorMount")),
-      0,
-      "Z drive internals clear purchased housing: " + member.id);
+    for (member in axis.components()) {
+      if (member.id == "coupling" || member.id == "screw"
+        || member.id.startsWith("brake-")) {
+        near(mountCache.overlap(member.component,
+          pose(poses, member.id),
+          l.fixed,
+          pose(poses, "motorMount")),
+          0,
+          "Z drive internals clear purchased housing: " + member.id);
+      }
+    }
     near(mountCache.overlap(l.screw, pose(poses, "screw"), l.floating, pose(poses, "floatingBearing")),
       0,
       "BF15 bearing and installed retaining ring clear machined shaft");
@@ -106,16 +112,18 @@ class MillZAxisChecks {
     var posed = new PosedParts();
     defer posed.close();
     var headWorld = posed.posed(axis.head, pose(poses, "head"));
-    for (member in axis.components()) if (member.id.startsWith("headBolt")) {
-      var boltPose = pose(poses, member.id), bolt = posed.posed(member.component, boltPose);
-      noOverlap(headWorld, bolt, "head bolt clears flange bore and counterbore");
-      bolt.close();
-      var access =
-        machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(boltPose.x,
-        0, boltPose.z), cadkit.modeling.Vector.Y(), 5.5, l.headBack - axis.head.parameterNumber("reach") - 20,
-        l.headBack - 12));
-      noOverlap(headWorld, access, "outboard head bolts admit a straight tool approach");
-      access.close();
+    for (member in axis.components()) {
+      if (member.id.startsWith("headBolt")) {
+        var boltPose = pose(poses, member.id), bolt = posed.posed(member.component, boltPose);
+        noOverlap(headWorld, bolt, "head bolt clears flange bore and counterbore");
+        bolt.close();
+        var access =
+          machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(boltPose.x,
+          0, boltPose.z), cadkit.modeling.Vector.Y(), 5.5, l.headBack - axis.head.parameterNumber("reach") - 20,
+          l.headBack - 12));
+        noOverlap(headWorld, access, "outboard head bolts admit a straight tool approach");
+        access.close();
+      }
     }
     headWorld.close();
     for (member in axis.components()) {
@@ -175,7 +183,7 @@ class MillZAxisChecks {
     check(!fullAudit.hasErrors(), "continuous CAD full-stroke audit");
     var blocked = MillZAxisIntegrity.check(axis, BenchMillFrame.create(f));
     check(blocked.hasErrors(), "audit rejects a column without the central channel");
-    check(blocked.items.filter(item -> item.code == "mill-z.full-stroke-collision").length > 0,
+    check(blocked.items.any(item -> item.code == "mill-z.full-stroke-collision"),
       "negative control detects an actual swept-volume collision");
     for (id in ["motorMount", "floatingBearing"]) {
       var foot = F.compose(pose(poses, id), axis.component(id).connector("base").frame);

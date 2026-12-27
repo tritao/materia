@@ -24,9 +24,9 @@ class PressBrakeChecks {
 
   public static function run():Void {
     var args = Environment.arguments();
-    if (args.indexOf("--integrity") >= 0 || args.indexOf("--integrity-rest") >= 0) {
+    if (args.contains("--integrity") || args.contains("--integrity-rest")) {
       var report = machinekit.assembly.AssemblyIntegrity.check(new PressBrake(),
-        args.indexOf("--integrity-rest") >= 0 ? {floorZ: 0, sweepStates: []} : {floorZ: 0});
+        args.contains("--integrity-rest") ? {floorZ: 0, sweepStates: []} : {floorZ: 0});
       for (error in report.errors()) trace('${error.code}: ${error.message}');
       report.require();
       trace('Press integrity passed (${report.statesChecked} states)');
@@ -119,8 +119,10 @@ class PressBrakeChecks {
       near(geometry.backgaugeX.upper, reference.backgaugeX.upper, "Derived X travel");
       near(geometry.backgaugeR.upper, reference.backgaugeR.upper, "Derived R travel");
       checkEnvelope(geometry.ramEnvelope, reference.ramEnvelope, "Derived ram bounds");
-      for (i in 0...geometry.fingers().length) checkEnvelope(geometry.fingers()[i], reference.fingers()[i],
-        "Derived finger bounds");
+      for (i in 0...geometry.fingers().length) {
+        checkEnvelope(geometry.fingers()[i], reference.fingers()[i],
+          "Derived finger bounds");
+      }
       for (i in 0...geometry.fingerContacts().length) {
         var actual = geometry.fingerContacts()[i], expected = reference.fingerContacts()[i];
         if (actual.id != expected.id) throw "Derived finger contact identity";
@@ -176,15 +178,19 @@ class PressBrakeChecks {
         }
       }
       var hydraulicCount = 0, installedForce = 0.0;
-      if (definition.actuators != null) for (actuator in definition.actuators) {
-        var drive = actuator.cylinder;
-        if (drive != null) if (drive.control is Hydraulic(_, _, _, changePoint)) {
-          hydraulicCount++;
-          installedForce += actuator.maxEffort;
-          near(drive.pressurePa, press.supplyPressurePa, "Installed hydraulic pressure");
-          near(changePoint, press.phaseSpeeds.changePoint, "Installed change travel");
-          if (drive.channelA != "ramValve/coilA" || drive.channelB != "ramValve/coilB" || drive.extendSign != 1)
-            throw "Press cylinder lost its common directional valve or downward guide alignment";
+      if (definition.actuators != null) {
+        for (actuator in definition.actuators) {
+          var drive = actuator.cylinder;
+          if (drive != null) {
+            if (drive.control is Hydraulic(_, _, _, changePoint)) {
+              hydraulicCount++;
+              installedForce += actuator.maxEffort;
+              near(drive.pressurePa, press.supplyPressurePa, "Installed hydraulic pressure");
+              near(changePoint, press.phaseSpeeds.changePoint, "Installed change travel");
+              if (drive.channelA != "ramValve/coilA" || drive.channelB != "ramValve/coilB" || drive.extendSign != 1)
+                throw "Press cylinder lost its common directional valve or downward guide alignment";
+            }
+          }
         }
       }
       if (hydraulicCount != 2) throw "Press needs both installed hydraulic cylinder drives";
@@ -214,8 +220,12 @@ class PressBrakeChecks {
     press.addTo(model, "");
     var definition = model.definition("service"),
       states = machinekit.assembly.AssemblyIntegrity.sweepStates(definition);
-    if (press.withR) for (x in [0.25, 0.5, 0.75]) for (r in [0.25, 0.5, 0.75, 1.0])
-      states.push(["X" => press.gaugeTravel * x, "R" => press.gaugeRTravel * r]);
+    if (press.withR) {
+      for (x in [0.25, 0.5, 0.75]) {
+        for (r in [0.25, 0.5, 0.75, 1.0])
+          states.push(["X" => press.gaugeTravel * x, "R" => press.gaugeRTravel * r]);
+      }
+    }
     return states;
   }
 
@@ -253,27 +263,36 @@ class PressBrakeChecks {
         rear = Math.max(rear, Math.max(segment.start.x, segment.end.x));
       }
       if (rear + reach >= geometry.throatY) throw "Demo swing envelope reaches the rear throat plane";
-      for (station in geometry.stations())
+      for (station in geometry.stations()) {
         if (station.dieTopHeight + reach >= geometry.ramEnvelope.minZ - geometry.ramTravel.upper)
           throw "Demo swing envelope reaches the ram beam within its stroke";
+      }
       if (rear + reach > geometry.backgaugeX.upper - geometry.backgaugeX.lower)
         throw "Demo rearward envelope exceeds the backgauge range";
     }
   }
 
   static function branchReach(sheet:Sheet, wall:Int):Float {
-    for (bend in sheet.bends()) if (bend.wallB == wall) {
-      var outline = sheet.wall(wall).outline;
-      if (outline.loops().length != 1 || outline.loops()[0].length != 4 || bend.edgeB.span.start.x != 0
-        || bend.edgeB.span.end.x != 0) throw "Demo frame bound needs rectangular descendants hinged at x=0";
-      for (segment in outline.loops()[0]) if (!segment.isLine()) throw "Demo frame bound needs straight child edges";
-      for (incoming in sheet.bends()) if (incoming.wallB == bend.wallA) {
-        var a = incoming.edgeB.span, b = bend.edgeA.span;
-        var cross = (a.end.x - a.start.x) * (b.end.y - b.start.y) - (a.end.y - a.start.y) * (b.end.x - b.start.x);
-        if (Math.abs(cross) > 1e-9 * a.length() * b.length()) throw "Demo frame bound needs parallel nested hinges";
+    for (bend in sheet.bends()) {
+      if (bend.wallB == wall) {
+        var outline = sheet.wall(wall).outline;
+        if (outline.loops().length != 1 || outline.loops()[0].length != 4 || bend.edgeB.span.start.x != 0
+          || bend.edgeB.span.end.x != 0) {
+          throw "Demo frame bound needs rectangular descendants hinged at x=0";
+        }
+        for (segment in outline.loops()[0]) {
+          if (!segment.isLine()) throw "Demo frame bound needs straight child edges";
+        }
+        for (incoming in sheet.bends()) {
+          if (incoming.wallB == bend.wallA) {
+            var a = incoming.edgeB.span, b = bend.edgeA.span;
+            var cross = (a.end.x - a.start.x) * (b.end.y - b.start.y) - (a.end.y - a.start.y) * (b.end.x - b.start.x);
+            if (Math.abs(cross) > 1e-9 * a.length() * b.length()) throw "Demo frame bound needs parallel nested hinges";
+          }
+        }
+        return branchReach(sheet, bend.wallA) + outline.segment(0, 0).length() + sheet.bendAllowance(bend)
+          + Math.abs(bend.angle) * sheet.thickness();
       }
-      return branchReach(sheet, bend.wallA) + outline.segment(0, 0).length() + sheet.bendAllowance(bend)
-        + Math.abs(bend.angle) * sheet.thickness();
     }
     return 0;
   }

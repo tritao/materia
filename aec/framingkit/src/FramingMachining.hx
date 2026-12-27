@@ -41,7 +41,9 @@ struct MemberSchedule {
 class FramingMachining {
   static function addUnique(entry:MemberSchedule, operation:MachiningOperation):Void {
     if (!entry.operations.exists(op -> op.kind == operation.kind && op.reversed == operation.reversed
-      && Math.abs(op.station - operation.station) <= 0.000001)) entry.operations.push(operation);
+      && Math.abs(op.station - operation.station) <= 0.000001)) {
+      entry.operations.push(operation);
+    }
   }
 
   public static function applyAuthored(schedule:Array<MemberSchedule>, wall:bimkit.core.Wall,
@@ -57,8 +59,9 @@ class FramingMachining {
         final low = piece.flipped ? along - flange : along;
         for (run in studRuns) {
           if (run.elevation >= piece.elevation && run.elevation <= piece.elevation + piece.length
-            && run.start <= low + flange && run.finish >= low)
+            && run.start <= low + flange && run.finish >= low) {
             addUnique(entry, new MachiningOperation(ServiceHole, run.elevation - piece.elevation, diameter: 120));
+          }
         }
       } else {
         for (run in trackRuns) {
@@ -66,8 +69,9 @@ class FramingMachining {
           final base = piece.trackBottomAt(x);
           final factor = piece.trackFactor();
           if (run.along >= along && run.along <= along + piece.component.width
-            && run.bottom <= base + flange * factor && run.top >= base)
+            && run.bottom <= base + flange * factor && run.top >= base) {
             addUnique(entry, new MachiningOperation(ServiceHole, (run.along - along) * factor, diameter: 120));
+          }
         }
       }
     }
@@ -81,8 +85,10 @@ class FramingMachining {
       if (entry.member.length < length * (rule.start && rule.end ? 2 : 1))
         throw new Exception('Chamfer #${rule.id} does not fit "${rule.member}"');
       if (rule.start) addUnique(entry, new MachiningOperation(Chamfer, 0, length:));
-      if (rule.end) addUnique(entry, new MachiningOperation(Chamfer, entry.member.length - length,
-        length:, reversed: true));
+      if (rule.end) {
+        addUnique(entry, new MachiningOperation(Chamfer, entry.member.length - length,
+          length:, reversed: true));
+      }
     }
   }
 
@@ -98,9 +104,9 @@ class FramingMachining {
       final track = entry.member;
       final trackX = track.component.along;
       final nested = track.component.section?.lip == 0;
-      final paired = track.role == "header-seat" || track.role == "header"
-        && schedule.exists(e -> e.member.component.id == track.component.id + "-seat");
-      if (track.role == "header" && !paired || track.role == "sill") {
+      final paired = track.role == "header-seat" || (track.role == "header"
+        && schedule.exists(e -> e.member.component.id == track.component.id + "-seat"));
+      if ((track.role == "header" && !paired) || track.role == "sill") {
         entry.operations.push(new MachiningOperation(WebNotch, 0, length: notchLength));
         entry.operations.push(new MachiningOperation(WebNotch, track.length - flange, length: notchLength));
       }
@@ -110,12 +116,14 @@ class FramingMachining {
         final studX = stud.component.along;
         final studZ = stud.elevation;
         // A king touches the cut end, but its flanges do not lap the opening track.
-        if ((paired || track.role == "sill"
-          && schedule.exists(e -> e.member.component.id == track.component.id + "-cap"))
-          && (studX < trackX || studX + flange > trackX + track.length)) continue;
+        if ((paired || (track.role == "sill"
+          && schedule.exists(e -> e.member.component.id == track.component.id + "-cap")))
+          && (studX < trackX || studX + flange > trackX + track.length)) {
+          continue;
+        }
         // Match the source workbench's contact envelope around the placement datum.
-        final lowX = stud.flipped && track.trackSlope == 0 && !paired
-          && !stud.component.id.endsWith("/jack-end") ? studX - flange : studX;
+        final lowX = (stud.flipped && track.trackSlope == 0 && !paired
+          && !stud.component.id.endsWith("/jack-end")) ? studX - flange : studX;
         final trackZ = track.trackBottomAt(studX);
         final trackEnd = trackX + track.component.width;
         final overlaps = track.trackSlope == 0 ? lowX + flange >= trackX && lowX <= trackEnd
@@ -131,12 +139,16 @@ class FramingMachining {
         final height = rake == 0 ? contact + flange / 2 : track.flangeZ(punch) - studZ;
         // Cover the full width of the plumb stud, including the low corner of its cut head.
         final swage = studStation + Math.min(0, rake * flange);
-        if (!nested) entry.operations.push(new MachiningOperation(LipNotch, trackStation - rake * flange,
-          length: notchLength * track.trackFactor(), step: 3));
+        if (!nested) {
+          entry.operations.push(new MachiningOperation(LipNotch, trackStation - rake * flange,
+            length: notchLength * track.trackFactor(), step: 3));
+        }
         entry.operations.push(new MachiningOperation(FlangeDimple, punch, diameter: 5.1, mate: stud.component.id));
-        if (!nested) studEntry.operations.push(new MachiningOperation(Swage, swage,
-          length: rake == 0 ? notchLength : stud.length - swage,
-          step: thickness * 3, lead: 2));
+        if (!nested) {
+          studEntry.operations.push(new MachiningOperation(Swage, swage,
+            length: rake == 0 ? notchLength : stud.length - swage,
+            step: thickness * 3, lead: 2));
+        }
         studEntry.operations.push(new MachiningOperation(FlangeDimple, height, diameter: 5.1,
           mate: track.component.id));
       }

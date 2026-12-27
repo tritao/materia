@@ -26,7 +26,9 @@ class SheetRouterAtcAssembly {
     interfaces.push({a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"});
     for (t in tools) {
       if (t.number == 1 && (t.diameterMm > 12 || t.nominalGaugeTipMm
-        > machine.routerSpec.longestTool)) throw "T1 exceeds the original router reference envelope";
+        > machine.routerSpec.longestTool)) {
+        throw "T1 exceeds the original router reference envelope";
+      }
       var root = t.number == 1 ? "holder" : 'atcHolder${t.number}';
       roots.set(t.number, root);
       var cutter = t.number == 1 ? "longestTool" : 'atcTool${t.number}';
@@ -54,10 +56,14 @@ class SheetRouterAtcAssembly {
     definition = materia.assembly.AssemblyDefinitionCodec
       .decode(materia.assembly.AssemblyDefinitionCodec.encode(machine.definition()));
     var rootNames = [for (id in roots) id];
-    definition.joints = [for (j in definition.joints) if (rootNames.indexOf(j.child) < 0) j];
+    definition.joints = [for (j in definition.joints) if (!rootNames.contains(j.child)) j];
     if (definition.mates
-      != null) definition.mates = [for (m in definition.mates) if (rootNames.indexOf(m.second) < 0) m];
-    for (o in definition.occurrences) if (rootNames.indexOf(o.id) >= 0) o.grounded = false;
+      != null) {
+      definition.mates = [for (m in definition.mates) if (!rootNames.contains(m.second)) m];
+    }
+    for (o in definition.occurrences) {
+      if (rootNames.contains(o.id)) o.grounded = false;
+    }
   }
   public function pocket(number:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     var fork = machine.component('fork$number'),
@@ -85,7 +91,9 @@ class SheetRouterAtcAssembly {
     if (Math.min(x.maxX, y.maxX) - Math.max(x.minX, y.minX) <= 1e-7 || Math.min(x.maxY, y.maxY) - Math.max(x.minY,
       y.minY) <= 1e-7 || Math.min(x.maxZ,
       y.maxZ) - Math.max(x.minZ,
-      y.minZ) <= 1e-7) return;
+      y.minZ) <= 1e-7) {
+      return;
+    }
     var placedA = specialParts.posed(compA, poseA), placedB = specialParts.posed(compB, poseB);
     var common = placedA.intersect(placedB), volume = common.volume();
     common.close();
@@ -94,8 +102,8 @@ class SheetRouterAtcAssembly {
     if (volume > 0.001) throw 'Unseated ATC contact $a/$b: $volume mm3';
   }
   /** Re-check every blanket interface under its actual seating conditions;
-     * the generic gantry checker remains opaque and needs no core changes.
-     */
+   * the generic gantry checker remains opaque and needs no core changes.
+   */
   public function verifySpecial(state:AssemblyState, atc:SheetRouterAtc):Void {
     var spindle = state.worldConnector("spindle", "gauge"), setter = state.worldConnector("setter", "trigger");
     for (t in tools) {

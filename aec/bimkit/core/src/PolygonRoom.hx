@@ -74,19 +74,30 @@ struct PolygonPart {
       if (o.width <= 0 || o.height <= 0 || o.sill < o.sillThickness || o.along < extra
         || o.along + 1.0 * o.width + extra > length()
         || o.sill + 1.0 * o.height + Math.max(casing, Math.max(o.lintelHeight, o.shadeHeight())) > height
-        || o.openPercent < 0 || o.openPercent > 100 || !["start", "end"].contains(o.hinge)
-        || !["turn", "tilt"].contains(o.openingMode))
+        || o.openPercent < 0 || o.openPercent > 100 || (switch o.hinge {
+          case "start" | "end": false;
+          default: true;
+        })
+          || (switch o.openingMode {
+        case "turn" | "tilt": false;
+        default: true;
+      })) {
         return Err('Opening #${o.id} outside wall #$id');
-      for (u in [o.along - extra + 0.0001, o.along + o.width + extra - 0.0001]) for (side in [-1, 1]) {
-        final q = point(u, side * (depth / 2 - 0.00001));
-        if (!PolygonRoom.contains(path, q.x, q.y)) return Err('Opening #${o.id} crosses a mitre');
+      }
+      for (u in [o.along - extra + 0.0001, o.along + o.width + extra - 0.0001]) {
+        for (side in [-1, 1]) {
+          final q = point(u, side * (depth / 2 - 0.00001));
+          if (!PolygonRoom.contains(path, q.x, q.y)) return Err('Opening #${o.id} crosses a mitre');
+        }
       }
       for (p in path) {
         final u = along(p.x, p.y);
         if (u > o.along - extra + 0.0001 && u < o.along + o.width + extra - 0.0001)
           return Err('Opening #${o.id} crosses a mitre');
       }
-      for (j in 0...i) if (o.overlaps(openings[j])) return Err('Overlapping opening #${o.id}');
+      for (j in 0...i) {
+        if (o.overlaps(openings[j])) return Err('Overlapping opening #${o.id}');
+      }
     }
     return Ok();
   }
@@ -112,7 +123,7 @@ class PolygonRoom {
   public final perimeterM:Float;
   public final center:Corner;
 
-  static inline var epsilon = 0.0001;
+  static inline final epsilon = 0.0001;
 
   static function cross(a:Corner, b:Corner, c:Corner):Float
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -126,7 +137,9 @@ class PolygonRoom {
   internal static function intersects(a:Corner, b:Corner, c:Corner, d:Corner):Bool {
     if (Math.max(a.x, b.x) + epsilon < Math.min(c.x, d.x) || Math.max(c.x, d.x) + epsilon < Math.min(a.x, b.x)
       || Math.max(a.y, b.y) + epsilon < Math.min(c.y, d.y)
-      || Math.max(c.y, d.y) + epsilon < Math.min(a.y, b.y)) return false;
+      || Math.max(c.y, d.y) + epsilon < Math.min(a.y, b.y)) {
+      return false;
+    }
     return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0;
   }
 
@@ -237,12 +250,19 @@ class PolygonRoom {
     final n = path.length;
     if (n < 3 || n > 512) return Err("Supply 3 to 512 polygon corners");
     if (!thickness.isFinite() || thickness <= 0 || slab <= 0
-      || height <= 0) return Err("Polygon walls and slab need positive dimensions");
+      || height <= 0) {
+      return Err("Polygon walls and slab need positive dimensions");
+    }
     final ux:Array<Float> = [], uy:Array<Float> = [];
     var perimeter = 0.0;
     for (i in 0...n) {
       final a = path[i], b = path[(i + 1) % n];
-      if (!["auto", "yes", "no"].contains(a.bearing)) return Err('Invalid bearing setting on #${a.id}');
+      if ((switch a.bearing {
+        case "auto" | "yes" | "no": false;
+        default: true;
+      })) {
+        return Err('Invalid bearing setting on #${a.id}');
+      }
       final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
       if (!length.isFinite() || length < 1) return Err('Check polygon edge #${a.id}');
       ux.push(x / length);
@@ -267,8 +287,9 @@ class PolygonRoom {
       for (i in 0...n) {
         final a = ring[i], b = ring[(i + 1) % n];
         if ((b.x - a.x) * ux[i] + (b.y - a.y) * uy[i] < epsilon || Math.abs(a.x) > 2147483646
-          || Math.abs(a.y) > 2147483646)
+          || Math.abs(a.y) > 2147483646) {
           return Err('Invalid offset at #${a.id}');
+        }
       }
     }
     return Ok(new PolygonRoom(id, label, path, inner, outer, perimeter, z, height, slab, thickness, assembly));

@@ -30,8 +30,12 @@ class HgFamilyChecks {
       shortRail.holePositions.truncate(0);
       var pitch = shortRail.spec.railHolePitch,
         first = referenceLength / 2 - Math.floor(referenceLength / 2 / pitch) * pitch;
-      for (i in 0...(referenceLength / pitch).toInt() + 1) if (first + i * pitch
-        < referenceLength) shortRail.holePositions.push(first + i * pitch);
+      for (i in 0...(referenceLength / pitch).toInt() + 1) {
+        if (first + i * pitch
+          < referenceLength) {
+          shortRail.holePositions.push(first + i * pitch);
+        }
+      }
       var generated = shortRail.geometry(), translated = reference.translated(new Vector(0, 0, -lo[2]));
       reference.close();
       var missing = translated.subtract(generated),
@@ -68,21 +72,23 @@ class HgFamilyChecks {
         check(overlap < 0.01, "Matching running section " + name + ": " + overlap);
         common.close();
         posed.close();
-        for (c in block.connectors()) if (c.name.startsWith("mount")) {
-          var top = block.spec.blockHeight - block.spec.railHeight;
-          // Probe the centre of each tapped hole, with positive material control alongside it.
-          var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
-            c.frame.z), Vector.Y(), 0.8, top - 2, top + 1)),
-            hit = body.intersect(bore);
-          check(hit.volume() < 0.001, "Mount axis " + name + " " + c.name);
-          hit.close();
-          bore.close();
-          var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x
-            + (c.frame.x > 0 ? -8 : 8), 0, c.frame.z), Vector.Y(), 1, top - 2, top - 0.5)),
-            solid = body.intersect(wall);
-          check(solid.volume() > 0.1, "Mount material control " + name);
-          solid.close();
-          wall.close();
+        for (c in block.connectors()) {
+          if (c.name.startsWith("mount")) {
+            var top = block.spec.blockHeight - block.spec.railHeight;
+            // Probe the centre of each tapped hole, with positive material control alongside it.
+            var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x, 0,
+              c.frame.z), Vector.Y(), 0.8, top - 2, top + 1)),
+              hit = body.intersect(bore);
+            check(hit.volume() < 0.001, "Mount axis " + name + " " + c.name);
+            hit.close();
+            bore.close();
+            var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderAlong(new Vector(c.frame.x
+              + (c.frame.x > 0 ? -8 : 8), 0, c.frame.z), Vector.Y(), 1, top - 2, top - 0.5)),
+              solid = body.intersect(wall);
+            check(solid.volume() > 0.1, "Mount material control " + name);
+            solid.close();
+            wall.close();
+          }
         }
         check(prefix != "HGW" || block.mountThreadDepth() == null, "Unknown HGW thread depth");
         assembly.addComponent(name, block, F.translation((size - 15) * 15, 0, position));

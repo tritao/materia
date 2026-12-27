@@ -33,7 +33,9 @@ class CameraModel {
     if (width <= 0
       || height <= 0 || !Math.isFinite(fx) || !Math.isFinite(fy) || !Math.isFinite(cx) || !Math.isFinite(cy)
       || !Math.isFinite(k1) || !Math.isFinite(k2) || !Math.isFinite(p1) || !Math.isFinite(p2) || !Math.isFinite(k3)
-      || fx <= 0 || fy <= 0 || (distortionModel != 0 && distortionModel != 1)) throw "Invalid camera model";
+      || fx <= 0 || fy <= 0 || (distortionModel != 0 && distortionModel != 1)) {
+      throw "Invalid camera model";
+    }
     this.width = width;
     this.height = height;
     this.fx = fx;
@@ -121,7 +123,9 @@ class CameraModel {
       pixels:Array<{x:Float, y:Float}>,
       ippeSquare:Bool = false):PoseEstimate {
     if (objectPoints == null || pixels == null
-      || objectPoints.length != pixels.length || objectPoints.length < 4) throw "PnP requires matching points";
+      || objectPoints.length != pixels.length || objectPoints.length < 4) {
+      throw "PnP requires matching points";
+    }
     var objects:Array<vk_point3> = [];
     var images:Array<vk_pixel> = [];
     for (p in objectPoints) {

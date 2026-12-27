@@ -73,7 +73,7 @@ class MemoTests {
     check(nullable.get("none", () -> null) == null && nullable.contains("none"), "a null value is kept");
     values.clear();
     check(values.stats().size == 0 && values.stats().hits == 0, "clear empties the memo and its counters");
-    check(Memos.report().filter(line -> line.startsWith("test-values:")).length == 1,
+    check(Memos.report().count(line -> line.startsWith("test-values:")) == 1,
       "memos join the registry");
   }
 
@@ -102,23 +102,25 @@ class MemoTests {
     // Many threads, overlapping keys: every caller sees the value its key names, and Once builds exactly once.
     var lock = new Mutex(), onceBuilds = 0;
     var tasks:Array<() -> Int> = [];
-    for (t in 0...8) tasks.push(() -> {
-      var sum = 0;
-      for (i in 0...4000) {
-        var key = (i * 7 + t) % 97;
-        var value = counted.get('$key', () -> key * key);
-        if (value != key * key) throw "wrong value for " + key;
-        sum += value;
-        var shared = once.get(() -> {
-          lock.acquire();
-          onceBuilds++;
-          lock.release();
-          return [1, 2, 3];
-        });
-        if (shared.length != 3) throw "once value";
-      }
-      return sum;
-    });
+    for (t in 0...8) {
+      tasks.push(() -> {
+        var sum = 0;
+        for (i in 0...4000) {
+          var key = (i * 7 + t) % 97;
+          var value = counted.get('$key', () -> key * key);
+          if (value != key * key) throw "wrong value for " + key;
+          sum += value;
+          var shared = once.get(() -> {
+            lock.acquire();
+            onceBuilds++;
+            lock.release();
+            return [1, 2, 3];
+          });
+          if (shared.length != 3) throw "once value";
+        }
+        return sum;
+      });
+    }
     var sums = Parallel.all(tasks);
     var expected = [for (t in 0...8) {
       var sum = 0;
@@ -163,10 +165,10 @@ class MemoTests {
     check(message == "second" && ran[0] && ran[1] && ran[2],
       "the first error in task order, after all tasks: " + message);
     // A speculative search finds the same index as the serial scan.
-    var odd:Int->Null<String> = index -> index >= 13 && index % 2 == 1 ? "at " + index : null;
+    var odd:(Int) -> Null<String> = index -> index >= 13 && index % 2 == 1 ? "at " + index : null;
     var found = Parallel.first(20, odd);
     check(found != null && found.index == 13 && found.value == "at 13", "first finds the earliest index");
-    var none:Int->Null<String> = _ -> null;
+    var none:(Int) -> Null<String> = _ -> null;
     check(Parallel.first(5, none) == null, "first finds nothing when nothing does");
     // A step started inside a worker runs serially there.
     var nested = Parallel.all([for (t in 0...4)() -> Parallel.all([for (i in 0...3)() -> t * 10 + i]).join(",")]);

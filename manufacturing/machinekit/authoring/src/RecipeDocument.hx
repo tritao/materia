@@ -40,7 +40,7 @@ class RecipeDocument {
 
   // Keep the original error strings for callers that do not collect diagnostics.
   static function report(issues:Null<Array<ComponentDiagnostic>>, issue:ComponentDiagnostic):String {
-    if (issues != null) issues.push(issue);
+    issues?.push(issue);
     return issue.message;
   }
 
@@ -75,18 +75,20 @@ class RecipeDocument {
       ?registry:ComponentRegistry, ?manifest:String):Result<RecipeDocument, String> {
     if (doc.roots.length != 1) return Err("Expected one recipe project root");
     final root = doc.roots[0];
-    var resolve:String->Null<ComponentType> = MachineKitRecipes.typeOrNull;
+    var resolve:(String) -> Null<ComponentType> = MachineKitRecipes.typeOrNull;
     if (registry != null) {
       final approved:Map<String, ComponentType> = [for (type in registry.all()) type.id => type];
-      if (manifest != null && root.kind == "assembly") for (block in root.children) {
-        final id = ProjectReader.projectPartId(block);
-        if (id == null) continue;
-        final name = block.labels[1];
-        final type = approved.get(name);
-        if (type == null) return Err("Unknown assembly recipe " + name);
-        final source = parts?.get(id);
-        if (source == null) return Err("Missing project part #" + id);
-        approved.set(name, try ProjectPartFamily.refresh(type, manifest, source));
+      if (manifest != null && root.kind == "assembly") {
+        for (block in root.children) {
+          final id = ProjectReader.projectPartId(block);
+          if (id == null) continue;
+          final name = block.labels[1];
+          final type = approved.get(name);
+          if (type == null) return Err("Unknown assembly recipe " + name);
+          final source = parts?.get(id);
+          if (source == null) return Err("Missing project part #" + id);
+          approved.set(name, try ProjectPartFamily.refresh(type, manifest, source));
+        }
       }
       resolve = id -> approved.get(id);
     }
@@ -98,19 +100,23 @@ class RecipeDocument {
       binding = try RecipeContract.compile(recipe);
     } else if (root.kind == "assembly") {
       final recipes = new Map<String, ComponentType>();
-      for (block in root.children) if (block.kind == "recipe") {
-        if (block.labels.length != 2) return Err("Expected a recipe alias and generator ID");
-        final alias = block.labels[0];
-        if (recipes.exists(alias)) return Err("Duplicate recipe " + alias);
-        final recipe = resolve(block.labels[1]);
-        if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
-        recipes.set(alias, recipe);
+      for (block in root.children) {
+        if (block.kind == "recipe") {
+          if (block.labels.length != 2) return Err("Expected a recipe alias and generator ID");
+          final alias = block.labels[0];
+          if (recipes.exists(alias)) return Err("Duplicate recipe " + alias);
+          final recipe = resolve(block.labels[1]);
+          if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
+          recipes.set(alias, recipe);
+        }
       }
       final linked = root.children.exists(isLink);
       if (linked && parts == null) return Err("Open the project manifest to resolve linked parts");
       binding = try RecipeContract.compileAssembly(recipes, null, linked ? parts : null);
       binding.resolveRecipe = resolve;
-    } else return Err("Unknown recipe root " + root.kind);
+    } else {
+      return Err("Unknown recipe root " + root.kind);
+    }
     return validate(binding, doc, null);
   }
 
@@ -129,10 +135,12 @@ class RecipeDocument {
   }
 
   internal function placement(id:String):Null<Block> {
-    for (block in document.roots[0].children) if (block.kind == "placement") {
-      switch resolveField(model, block, "member") {
-        case Text(member) if (member == id): return block;
-        default:
+    for (block in document.roots[0].children) {
+      if (block.kind == "placement") {
+        switch resolveField(model, block, "member") {
+          case Text(member) if (member == id): return block;
+          default:
+        }
       }
     }
     return null;
@@ -143,18 +151,28 @@ class RecipeDocument {
 
   public function constrainCylinders(parent:CylinderPick, child:CylinderPick):Result<RecipeDocument, String> {
     if (parent.member == child.member || document.byId(parent.member) == null
-      || document.byId(child.member)?.kind != "linkedPart")
+      || document.byId(child.member)?.kind != "linkedPart") {
       return Err("Choose a different linked part to move");
-    if (!["x", "y", "z"].contains(parent.axis)) return Err("Invalid travel axis");
+    }
+    if ((switch parent.axis {
+      case "x" | "y" | "z": false;
+      default: true;
+    })) {
+      return Err("Invalid travel axis");
+    }
     var next = document;
     final placementId = placement(child.member)?.id;
-    for (axis in ["x", "y", "z"]) if (axis != parent.axis) {
-      if (placementValue(child.member, axis) == null)
-        return Err('The $axis axis of #${child.member} is already driven');
-      final field = placementId == null ? null : next.byId(placementId)?.field(axis);
-      if (field != null) switch next.removeField(field) {
-        case Ok(doc): next = doc;
-        case Err(problem): return Err(problem.describe(next.source));
+    for (axis in ["x", "y", "z"]) {
+      if (axis != parent.axis) {
+        if (placementValue(child.member, axis) == null)
+          return Err('The $axis axis of #${child.member} is already driven');
+        final field = placementId == null ? null : next.byId(placementId)?.field(axis);
+        if (field != null) {
+          switch next.removeField(field) {
+            case Ok(doc): next = doc;
+            case Err(problem): return Err(problem.describe(next.source));
+          }
+        }
       }
     }
     var index = 1;
@@ -228,9 +246,11 @@ class RecipeDocument {
     if (key == "offset" && mate.offset == null) {
       if (!editableOffset(mate)) return Err("Travel is already driven by a mate or expression.");
       final coordinate = placement(mate.child)?.field(mate.axis);
-      if (coordinate != null) switch next.removeField(coordinate) {
-        case Ok(doc): next = doc;
-        case Err(problem): return Err(problem.describe(next.source));
+      if (coordinate != null) {
+        switch next.removeField(coordinate) {
+          case Ok(doc): next = doc;
+          case Err(problem): return Err(problem.describe(next.source));
+        }
       }
     }
     final block = next.byId(mate.id) ?? throw new Exception("Missing concentric mate");
@@ -238,7 +258,9 @@ class RecipeDocument {
       final field = block.field(key);
       if (field == null) return Ok(this);
       next.removeField(field);
-    } else next.setField(block, key, value + (key == "offset" ? "mm" : "deg"));
+    } else {
+      next.setField(block, key, value + (key == "offset" ? "mm" : "deg"));
+    }
     return switch change {
       case Ok(doc): validate(binding, doc);
       case Err(problem): Err(problem.describe(next.source));
@@ -254,7 +276,9 @@ class RecipeDocument {
     };
     final plane = pose.location.plane;
     final origin = [plane.origin.x, plane.origin.y, plane.origin.z];
-    for (i => axis in ["x", "y", "z"]) if (mate.drives(axis)) free = try free.setPlacement(mate.child, axis, origin[i]);
+    for (i => axis in ["x", "y", "z"]) {
+      if (mate.drives(axis)) free = try free.setPlacement(mate.child, axis, origin[i]);
+    }
     return free.withOrientation(mate.child, plane);
   }
 
@@ -294,7 +318,9 @@ class RecipeDocument {
   public function canReparentPlacement(id:String):Bool {
     if (document.byId(id)?.kind != "linkedPart" || LinkedPartSuppression.suppressed(this, id)
       || worldPatternSeeds.contains(id) || mates.exists(m -> m.child == id || m.parent == id)
-      || coaxial.exists(m -> m.child == id || m.parent == id)) return false;
+      || coaxial.exists(m -> m.child == id || m.parent == id)) {
+      return false;
+    }
     final block = placement(id);
     if (block == null) return true;
     for (key in ["member", "parent"]) {
@@ -327,7 +353,9 @@ class RecipeDocument {
       final field = block().field("parent");
       if (field == null) return Err("Missing placement parent");
       next = try accept(next.removeField(field));
-    } else next = try accept(next.setField(block(), "parent", Json.print(Text(parent))));
+    } else {
+      next = try accept(next.setField(block(), "parent", Json.print(Text(parent))));
+    }
     final plane = pose.location.plane;
     final values = [plane.origin.x, plane.origin.y, plane.origin.z].concat(orientationAngles(plane));
     for (i => axis in LinkedAssemblyEdit.AXES) {
@@ -467,12 +495,18 @@ class RecipeDocument {
         '"$side"';
       case SetAxis(axis, previous):
         if (axis == mate.axis) return Ok(this);
-        if (!["x", "y", "z"].contains(axis) || !Math.isFinite(previous) || placementValue(mate.child, axis) == null)
+        if ((switch axis {
+          case "x" | "y" | "z": false;
+          default: true;
+        }) || !Math.isFinite(previous) || placementValue(mate.child, axis) == null) {
           return Err('The $axis axis is already driven. Choose a free axis.');
+        }
         final field = placement(mate.child)?.field(axis);
-        if (field != null) switch document.removeField(field) {
-          case Ok(doc): next = doc;
-          case Err(problem): return Err(problem.describe(document.source));
+        if (field != null) {
+          switch document.removeField(field) {
+            case Ok(doc): next = doc;
+            case Err(problem): return Err(problem.describe(document.source));
+          }
         }
         '"$axis"';
     };
@@ -489,13 +523,20 @@ class RecipeDocument {
 
   public function constrainFace(child:String, parent:String, axis:String, sign:Int,
       gap:Float):Result<RecipeDocument, String> {
-    if (placementValue(child, axis) == null || !["x", "y", "z"].contains(axis) || document.byId(parent) == null
-      || (sign != 1 && sign != -1) || !Math.isFinite(gap) || gap < 0) return Err("Invalid face alignment");
+    if (placementValue(child, axis) == null || (switch axis {
+      case "x" | "y" | "z": false;
+      default: true;
+    }) || document.byId(parent) == null
+      || (sign != 1 && sign != -1) || !Math.isFinite(gap) || gap < 0) {
+      return Err("Invalid face alignment");
+    }
     var next = document;
     final field = placement(child)?.field(axis);
-    if (field != null) switch document.removeField(field) {
-      case Err(problem): return Err(problem.describe(document.source));
-      case Ok(value): next = value;
+    if (field != null) {
+      switch document.removeField(field) {
+        case Err(problem): return Err(problem.describe(document.source));
+        case Ok(value): next = value;
+      }
     }
     var index = 1;
     while (next.byId("f" + index) != null) index++;
@@ -532,9 +573,18 @@ class RecipeDocument {
 
   /** The directed mate supplying this coordinate, independent of joint and expression ownership. */
   internal function placementDriver(id:String, axis:String):Null<String> {
-    final rotation = ["yaw", "pitch", "roll"].contains(axis);
-    if (!rotation) for (mate in mates) if (mate.child == id && mate.axis == axis) return mate.id;
-    for (line in coaxial) if (line.child == id && (rotation ? line.twist != null : line.drives(axis))) return line.id;
+    final rotation = (switch axis {
+      case "yaw" | "pitch" | "roll": true;
+      default: false;
+    });
+    if (!rotation) {
+      for (mate in mates) {
+        if (mate.child == id && mate.axis == axis) return mate.id;
+      }
+    }
+    for (line in coaxial) {
+      if (line.child == id && (rotation ? line.twist != null : line.drives(axis))) return line.id;
+    }
     return null;
   }
 
@@ -567,7 +617,10 @@ class RecipeDocument {
 
   internal function writePlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
     final block = placement(id);
-    final text = value + (["x", "y", "z"].contains(axis) ? "mm" : "deg");
+    final text = value + ((switch axis {
+      case "x" | "y" | "z": true;
+      default: false;
+    }) ? "mm" : "deg");
     final change = if (block != null) document.setField(block, axis, text) else {
       var index = 1;
       while (document.byId("d" + index) != null) index++;
@@ -594,14 +647,17 @@ class RecipeDocument {
     final ctx = units();
     // Check literal type links before schema defaults follow them. Otherwise a
     // missing type can surface as a failure on an unrelated dependent formula.
-    if (doc.roots.length == 1) for (block in doc.roots[0].children) {
-      final entry = binding.family(block.kind);
-      if (entry == null || block.kind != entry.contract.family.instance) continue;
-      final id = block.id ?? "";
-      final parent = try capture(issues, "recipe.type", id, entry.contract.family.reference(block));
-      if (doc.byId(parent)?.kind != entry.contract.family.definition)
-        return Err(report(issues,
-          new ComponentDiagnostic("recipe.type", id, 'Invalid type #$parent on #$id', Error, block.start)));
+    if (doc.roots.length == 1) {
+      for (block in doc.roots[0].children) {
+        final entry = binding.family(block.kind);
+        if (entry == null || block.kind != entry.contract.family.instance) continue;
+        final id = block.id ?? "";
+        final parent = try capture(issues, "recipe.type", id, entry.contract.family.reference(block));
+        if (doc.byId(parent)?.kind != entry.contract.family.definition) {
+          return Err(report(issues,
+            new ComponentDiagnostic("recipe.type", id, 'Invalid type #$parent on #$id', Error, block.start)));
+        }
+      }
     }
     final model = try capture(issues, "document.schema", "", binding.schema.validate(doc, ctx, ComponentContract.path));
     _ = try checkBindings(binding, doc, model, issues);
@@ -650,14 +706,16 @@ class RecipeDocument {
     final declared = new Map<String, Bool>();
     if (binding.mixed) {
       _ = try version(root, 1);
-      for (block in root.children) if (block.kind == "recipe") {
-        final alias = block.labels[0];
-        final entry = binding.family(alias);
-        if (entry == null || !binding.isMember(alias) || entry.recipe.id != block.labels[1])
-          return reject(block, "recipe.identity", "Unknown or mismatched recipe " + alias);
-        if (declared.exists(alias)) return reject(block, "recipe.duplicate", "Duplicate recipe " + alias);
-        _ = try version(block, entry.recipe.generatorVersion);
-        declared.set(alias, true);
+      for (block in root.children) {
+        if (block.kind == "recipe") {
+          final alias = block.labels[0];
+          final entry = binding.family(alias);
+          if (entry == null || !binding.isMember(alias) || entry.recipe.id != block.labels[1])
+            return reject(block, "recipe.identity", "Unknown or mismatched recipe " + alias);
+          if (declared.exists(alias)) return reject(block, "recipe.duplicate", "Duplicate recipe " + alias);
+          _ = try version(block, entry.recipe.generatorVersion);
+          declared.set(alias, true);
+        }
       }
     } else {
       if (root.labels[0] != binding.recipe.id) return reject(root, "recipe.identity", "Wrong component recipe");
@@ -671,8 +729,10 @@ class RecipeDocument {
       final entry = binding.family(block.kind);
       if (entry == null) continue;
       final family = entry.contract.family;
-      if (!declared.exists(family.instance)) return reject(block, "recipe.missing",
-        "Missing recipe " + family.instance);
+      if (!declared.exists(family.instance)) {
+        return reject(block, "recipe.missing",
+          "Missing recipe " + family.instance);
+      }
     }
     return Ok();
   }
@@ -731,9 +791,11 @@ class RecipeDocument {
       final entry = binding.family(block.kind);
       if (entry == null || block.kind != entry.contract.family.instance) continue;
       final prefix = ComponentContract.path(block) + ".";
-      for (spec in entry.contract.parameters) if (depends(prefix + spec.key)) {
-        result.push(block.id ?? throw new Exception("Missing member ID"));
-        break;
+      for (spec in entry.contract.parameters) {
+        if (depends(prefix + spec.key)) {
+          result.push(block.id ?? throw new Exception("Missing member ID"));
+          break;
+        }
       }
     }
     return result;
@@ -788,8 +850,9 @@ class RecipeDocument {
 
   function hasAssembly():Bool {
     if (binding.mixed) return true;
-    for (block in document.roots[0].children)
+    for (block in document.roots[0].children) {
       if (block.kind == "placement" || block.kind == "fixedMate") return true;
+    }
     return false;
   }
 
@@ -824,7 +887,9 @@ class RecipeDocument {
         final assembly = takeAssembly();
         RecipeAssembly.write(cad, assembly);
         if (publish && document.roots[0].kind == "assembly") view = assembly.publish(this, cad);
-      } else projectParts(cad);
+      } else {
+        projectParts(cad);
+      }
       cad.clearHistory();
       return Ok({cad: cad, assembly: view});
     } catch (failure:RecipeFailure) {
@@ -839,20 +904,22 @@ class RecipeDocument {
   function projectParts(cad:cadkit.parametric.Document):Void {
     final type = binding.recipe;
     final definitions = new Map<String, cadkit.parametric.Definition>();
-    for (block in document.roots[0].children) if (binding.isMember(block.kind)) {
-      final id = block.id ?? throw new Exception("Missing occurrence ID");
-      final resolved = switch values(id) {
-        case Ok(found): found;
-        case Err(error): throw new Exception('Values of #$id: $error');
-      };
-      final key = type.key(resolved);
-      var definition = definitions.get(key);
-      if (definition == null) {
-        definition = MachineKitDocuments.define(cad, type, resolved);
-        definitions.set(key, definition);
+    for (block in document.roots[0].children) {
+      if (binding.isMember(block.kind)) {
+        final id = block.id ?? throw new Exception("Missing occurrence ID");
+        final resolved = switch values(id) {
+          case Ok(found): found;
+          case Err(error): throw new Exception('Values of #$id: $error');
+        };
+        final key = type.key(resolved);
+        var definition = definitions.get(key);
+        if (definition == null) {
+          definition = MachineKitDocuments.define(cad, type, resolved);
+          definitions.set(key, definition);
+        }
+        final instance = cad.createInstance(block.labels[0], definition);
+        instance.setProperty(cadkit.parametric.TypedProperty.text(occurrenceProperty, id));
       }
-      final instance = cad.createInstance(block.labels[0], definition);
-      instance.setProperty(cadkit.parametric.TypedProperty.text(occurrenceProperty, id));
     }
   }
 }

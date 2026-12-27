@@ -31,15 +31,15 @@ class TopologyReferenceUpdate implements std.Disposable {
     this.state = state;
     this.fallbackAmbiguous = fallbackAmbiguous;
     this.skipped = skipped;
-    this.method = method == null ? ResolutionMethod.NotFound : method;
-    this.candidates = candidates == null ? [] : candidates;
+    this.method = method ?? ResolutionMethod.NotFound;
+    this.candidates = candidates ?? [];
     published = false;
   }
 
   /** Release a prepared shape if publication did not consume it. */
   public function dispose():Void {
     if (published) return;
-    if (current != null) current.close();
+    current?.close();
     published = true;
   }
 

@@ -5,11 +5,11 @@ import cadkit.modeling.Vector;
 import spatialkit.LengthUnit;
 
 /**
-	Where a sketch is in the scene: sketch coordinates, in the sketch's unit,
-	to the part's millimetres through the sketch plane, then to world metres through the part's placement
-	(a rotation quaternion and a translation). Drawing, picking, snapping and the grid all go through this
-	one object, so none of them can disagree about units or about where the part is.
-*/
+  Where a sketch is in the scene: sketch coordinates, in the sketch's unit,
+  to the part's millimetres through the sketch plane, then to world metres through the part's placement
+  (a rotation quaternion and a translation). Drawing, picking, snapping and the grid all go through this
+  one object, so none of them can disagree about units or about where the part is.
+ */
 class SketchSpace {
   public final plane:Plane;
   /** Millimetres per sketch unit. */
@@ -24,7 +24,7 @@ class SketchSpace {
       throw "unsupported sketch length unit: " + units;
     this.plane = plane;
     this.millimetresPerUnit = factor;
-    this.translation = translation == null ? new Vector() : translation;
+    this.translation = translation ?? new Vector();
     this.rotation = rotation == null ? [0.0, 0.0, 0.0, 1.0] : normalize(rotation);
   }
 

@@ -13,11 +13,11 @@ import cadkit.sketch.SolvedSketch;
 import std.collections.ReadonlyArray;
 
 /**
-	The editing state of one sketch draft, with no window or renderer in it: the
-	draft and its solution, the selection, the active tool, and an undo history of its own. Applying the draft to
-	the document stays one undoable step there; undo here only walks the draft's own edits. Events go in
-	(`pointerDown`, `keyDown`, …), edits and a preview come out.
-*/
+  The editing state of one sketch draft, with no window or renderer in it: the
+  draft and its solution, the selection, the active tool, and an undo history of its own. Applying the draft to
+  the document stays one undoable step there; undo here only walks the draft's own edits. Events go in
+  (`pointerDown`, `keyDown`, …), edits and a preview come out.
+ */
 class SketchEditor implements std.Disposable {
   public final selection:SketchSelection = new SketchSelection();
   /** What the last copy took (see `SketchTransforms.copy`); a paste puts it down again. */
@@ -66,9 +66,9 @@ class SketchEditor implements std.Disposable {
     return current().copy();
 
   /**
-		The draft itself, for reading without a copy (tools do this on every pointer move). It is a snapshot of the draft as it is
-		now and never changes: after an edit, `peek()` returns a new one. Do not change what it returns.
-	*/
+    The draft itself, for reading without a copy (tools do this on every pointer move). It is a snapshot of the draft as it is
+    now and never changes: after an edit, `peek()` returns a new one. Do not change what it returns.
+   */
   public function peek():ConstrainedSketch
     return current();
 
@@ -80,7 +80,7 @@ class SketchEditor implements std.Disposable {
 
   /** The latest solution that solved (the draft may be in conflict after an edit: this is then the one before). */
   public function solution():Null<SolvedSketch>
-    return session.solution != null ? session.solution : session.lastValidSolution;
+    return session.solution ?? session.lastValidSolution;
 
   /** After an edit that does not solve: where the solve stopped, the healthy parts solved and the failing one named. */
   public function partialSolution():Null<SolvedSketch>
@@ -88,16 +88,16 @@ class SketchEditor implements std.Disposable {
 
   /** What is wrong with the draft for a feature that needs closed profiles (see `SketchCheck`); empty when nothing is, or the draft does not solve. */
   public function check():Array<SketchIssue> {
-    var solved = solution();
+    final solved = solution();
     return solved == null ? [] : SketchCheck.run(current(), solved);
   }
 
   /** Applies a gap's fix (its two ends made one point) as one undoable edit. */
   public function closeGap(issue:SketchIssue):SketchActionResult {
-    var fix = issue.fix;
+    final fix = issue.fix;
     if (fix == null)
       return SketchActionResult.failure("that problem has no fix");
-    var constraint:SketchConstraint = fix;
+    final constraint:SketchConstraint = fix;
     return apply("Close gap", function(draft:ConstrainedSketch):Void draft.addConstraint(constraint));
   }
 
@@ -105,13 +105,13 @@ class SketchEditor implements std.Disposable {
     return session.diagnostic;
 
   /**
-		Applies one undoable edit to the draft and solves it. A malformed edit throws and changes nothing; a draft
-		that no longer solves keeps the edit (so it can be repaired) and returns false. Edits with the same `key` in a
-		row make one undo step.
-	*/
-  public function edit(label:String, change:ConstrainedSketch->Void, ?key:String, reseed:Bool = false):Bool {
-    var before = current();
-    var solved = session.edit(change, reseed || solveFromAuthored);
+    Applies one undoable edit to the draft and solves it. A malformed edit throws and changes nothing; a draft
+    that no longer solves keeps the edit (so it can be repaired) and returns false. Edits with the same `key` in a
+    row make one undo step.
+   */
+  public function edit(label:String, change:(ConstrainedSketch) -> Void, ?key:String, reseed:Bool = false):Bool {
+    final before = current();
+    final solved = session.edit(change, reseed || solveFromAuthored);
     cachedSketch = null;
     record(label, before, key);
     redoStack = [];
@@ -120,11 +120,11 @@ class SketchEditor implements std.Disposable {
   }
 
   /**
-		An undoable edit that is refused if it leaves the draft unsolvable: it is then taken back and the result says
-		which constraints disagree. An edit that leaves constraints redundant is kept, with a warning naming them.
-		`reseed`: solve from the draft's own coordinates rather than the last solution (for edits that move points).
-	*/
-  public function apply(label:String, change:ConstrainedSketch->Void, reseed:Bool = false):SketchActionResult {
+    An undoable edit that is refused if it leaves the draft unsolvable: it is then taken back and the result says
+    which constraints disagree. An edit that leaves constraints redundant is kept, with a warning naming them.
+    `reseed`: solve from the draft's own coordinates rather than the last solution (for edits that move points).
+   */
+  public function apply(label:String, change:(ConstrainedSketch) -> Void, reseed:Bool = false):SketchActionResult {
     var solved:Bool;
     try {
       solved = edit(label, change, null, reseed);
@@ -132,19 +132,19 @@ class SketchEditor implements std.Disposable {
       return SketchActionResult.failure(problem.message);
     }
     if (!solved) {
-      var ids = session.diagnostic == null ? [] : session.diagnostic.constraintIds;
+      final ids = session.diagnostic == null ? [] : session.diagnostic.constraintIds;
       undo();
       return SketchActionResult.failure("that conflicts with "
         + (ids.length == 0 ? "the existing constraints" : ids.join(", ")));
     }
-    var diagnostic = session.diagnostic;
+    final diagnostic = session.diagnostic;
     if (diagnostic != null && diagnostic.status == "redundant")
       return SketchActionResult.success("redundant with " + diagnostic.constraintIds.join(", "));
     return SketchActionResult.success();
   }
 
   private function record(label:String, before:ConstrainedSketch, key:Null<String>):Void {
-    var top = undoStack.length == 0 ? null : undoStack[undoStack.length - 1];
+    final top = undoStack.length == 0 ? null : undoStack[undoStack.length - 1];
     if (key != null && top != null && top.key == key)
       return;
     undoStack.push(new SketchHistoryEntry(label, before, key));
@@ -155,7 +155,7 @@ class SketchEditor implements std.Disposable {
   public function undoLabel():Null<String> return undoStack.length == 0 ? null : undoStack[undoStack.length - 1].label;
 
   public function undo():Bool {
-    var entry = undoStack.pop();
+    final entry = undoStack.pop();
     if (entry == null)
       return false;
     redoStack.push(new SketchHistoryEntry(entry.label, current(), null));
@@ -166,7 +166,7 @@ class SketchEditor implements std.Disposable {
   }
 
   public function redo():Bool {
-    var entry = redoStack.pop();
+    final entry = redoStack.pop();
     if (entry == null)
       return false;
     undoStack.push(new SketchHistoryEntry(entry.label, current(), null));
@@ -178,15 +178,15 @@ class SketchEditor implements std.Disposable {
 
   /** `count` ids starting with `prefix` that nothing in the draft uses (p3, p4, …). */
   public function freshIds(prefix:String, count:Int):Array<String> {
-    var taken = new Map<String, Bool>();
-    var draft = current();
+    final taken = new Map<String, Bool>();
+    final draft = current();
     for (point in draft.viewPoints()) taken.set(point.id, true);
     for (entity in draft.viewEntities()) taken.set(entity.id, true);
     for (constraint in draft.viewConstraints()) taken.set(constraint.id, true);
-    var result:Array<String> = [];
+    final result:Array<String> = [];
     var number = 0;
     while (result.length < count) {
-      var id = prefix + number++;
+      final id = prefix + number++;
       if (!taken.exists(id))
         result.push(id);
     }
@@ -194,17 +194,17 @@ class SketchEditor implements std.Disposable {
   }
 
   /**
-		Deletes the selected constraints, entities and points, with what depends on them: an entity that uses a deleted
-		point, and every constraint that names a deleted entity or point. A point that no entity or constraint uses
-		any more, and that a deleted entity used, goes too.
-	*/
+    Deletes the selected constraints, entities and points, with what depends on them: an entity that uses a deleted
+    point, and every constraint that names a deleted entity or point. A point that no entity or constraint uses
+    any more, and that a deleted entity used, goes too.
+   */
   public function deleteSelected():Bool return deleteSelection().ok;
 
   /** `deleteSelected`, saying why when it deletes nothing. */
   public function deleteSelection():SketchActionResult {
     if (selection.isEmpty())
       return SketchActionResult.failure("Select geometry or a constraint to delete");
-    var points = selection.points(), entities = selection.entities(), constraints = selection.constraints();
+    final points = selection.points(), entities = selection.entities(), constraints = selection.constraints();
     final pose = solveFromAuthored ? session.solution : null;
     try {
       edit("Delete", draft -> {
@@ -222,52 +222,63 @@ class SketchEditor implements std.Disposable {
   /** Authored coordinates may predate a dimension edit. Without this, deleting that dimension would move its geometry. */
   private static function holdPose(draft:ConstrainedSketch, pose:SolvedSketch):Void {
     for (point in draft.points()) {
-      var x = pose.x(point.id), y = pose.y(point.id);
+      final x = pose.x(point.id), y = pose.y(point.id);
       if (Math.abs(x - point.x) > 1e-9 || Math.abs(y - point.y) > 1e-9)
         draft.replacePoint(new SketchPoint(point.id, x, y));
     }
-    for (entity in draft.entities())
+    for (entity in draft.entities()) {
       if (entity.kind == "circle" && Math.abs(pose.radius(entity.id) - entity.radius) > 1e-9)
         draft.replaceEntity(entity.withRadius(pose.radius(entity.id)));
+    }
   }
 
   private static function deleteItems(draft:ConstrainedSketch, points:ReadonlyArray<String>,
       entities:ReadonlyArray<String>,
       constraints:ReadonlyArray<String>):Void {
-    var doomedEntities = entities.copy();
-    for (entity in draft.entities())
-      if (doomedEntities.indexOf(entity.id) < 0)
-        for (id in entity.pointIds())
-          if (points.indexOf(id) >= 0 && doomedEntities.indexOf(entity.id) < 0)
+    final doomedEntities = entities.copy();
+    for (entity in draft.entities()) {
+      if (!doomedEntities.contains(entity.id)) {
+        for (id in entity.pointIds()) {
+          if (points.contains(id) && !doomedEntities.contains(entity.id))
             doomedEntities.push(entity.id);
-    var candidates = points.copy();
-    for (entity in draft.entities())
-      if (doomedEntities.indexOf(entity.id) >= 0)
-        for (id in entity.pointIds())
-          if (candidates.indexOf(id) < 0)
+        }
+      }
+    }
+    final candidates = points.copy();
+    for (entity in draft.entities()) {
+      if (doomedEntities.contains(entity.id)) {
+        for (id in entity.pointIds()) {
+          if (!candidates.contains(id))
             candidates.push(id);
+        }
+      }
+    }
     for (constraint in draft.constraints()) {
-      var doomed = constraints.indexOf(constraint.id) >= 0;
-      for (id in [constraint.first, constraint.second, constraint.third])
-        if (id != null && (doomedEntities.indexOf(id) >= 0 || points.indexOf(id) >= 0))
+      var doomed = constraints.contains(constraint.id);
+      for (id in [constraint.first, constraint.second, constraint.third]) {
+        if (id != null && (doomedEntities.contains(id) || points.contains(id)))
           doomed = true;
+      }
       if (doomed)
         draft.removeConstraint(constraint.id);
     }
     for (id in doomedEntities)
       draft.removeEntity(id);
-    for (id in candidates)
+    for (id in candidates) {
       if (!used(draft, id))
         draft.removePoint(id);
+    }
   }
 
   private static function used(draft:ConstrainedSketch, pointId:String):Bool {
-    for (entity in draft.entities())
+    for (entity in draft.entities()) {
       if (entity.hasPoint(pointId))
         return true;
-    for (constraint in draft.constraints())
+    }
+    for (constraint in draft.constraints()) {
       if (constraint.first == pointId || constraint.second == pointId || constraint.third == pointId)
         return true;
+    }
     return false;
   }
 
@@ -286,7 +297,7 @@ class SketchEditor implements std.Disposable {
 
   /** Ends a drag; the points stay where they were pulled, as one undo step. */
   public function endDrag():Void {
-    var start = dragStart;
+    final start = dragStart;
     dragStart = null;
     if (start == null)
       return;
@@ -307,7 +318,7 @@ class SketchEditor implements std.Disposable {
 
   /** A picker over the current solution, or null when the draft has none. */
   public function picker():Null<SketchPicker> {
-    var solved = solution();
+    final solved = solution();
     if (solved == null)
       return null;
     var geometry = cachedGeometry;
@@ -321,16 +332,15 @@ class SketchEditor implements std.Disposable {
   }
 
   private function dropGeometry():Void {
-    if (cachedGeometry != null)
-      cachedGeometry.close();
+    cachedGeometry?.close();
     cachedGeometry = null;
     cachedFor = null;
   }
 
   /**
-		Where a tool's point lands for the pointer at (x, y): see `SketchInference`. `exclude` names points that must not be
-		snapped to (the ones the tool is drawing); `ctrl` turns snapping off for this call.
-	*/
+    Where a tool's point lands for the pointer at (x, y): see `SketchInference`. `exclude` names points that must not be
+    snapped to (the ones the tool is drawing); `ctrl` turns snapping off for this call.
+   */
   public function snap(x:Float, y:Float, pixel:Float, ?exclude:Array<String>, ctrl:Bool = false):SketchSnap
     return SketchInference.snap(current(), solution(), picker(), x, y, pixel, gridStep, exclude, snapping && !ctrl);
 
@@ -362,17 +372,18 @@ class SketchEditor implements std.Disposable {
   /** Starts typing over a dimension's value (a double click on its label); false when `id` is not a dimension of the draft. */
   public function beginDimensionEdit(id:String):Bool {
     var found:Null<SketchConstraint> = null;
-    for (constraint in current().viewConstraints())
+    for (constraint in current().viewConstraints()) {
       if (constraint.id == id)
         found = constraint;
+    }
     final matched = found;
     if (matched == null || matched.reference || !SketchConstraint.isDimension(matched.kind))
       return false;
-    var constraint:SketchConstraint = matched;
+    final constraint:SketchConstraint = matched;
     editingDimension = id;
     dimensionError = "";
-    var value = constraint.value;
-    var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
+    final value = constraint.value;
+    final shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
     dimensionText = '${shown.roundTo(3)}';
     dimensionFresh = true;
     return true;
@@ -396,7 +407,7 @@ class SketchEditor implements std.Disposable {
         endDimensionEdit();
         return true;
       }
-      var result = SketchDimensions.setValue(this, dimId, dimensionText, hud.resolve);
+      final result = SketchDimensions.setValue(this, dimId, dimensionText, hud.resolve);
       if (result.ok)
         endDimensionEdit();
       else
@@ -433,9 +444,9 @@ class SketchEditor implements std.Disposable {
       return dimensionKey(key);
     // While a gesture shows heads-up fields, numbers type into the focused one.
     if (isNumberKey(key) || key == "Backspace") {
-      var shown = hud.fields();
+      final shown = hud.fields();
       if (shown.length > 0) {
-        var typed = shown[hud.focus()].typed;
+        final typed = shown[hud.focus()].typed;
         final next = key == "Backspace"
           ? (typed == "" ? "" : typed.slice(typed.startIndex(), typed.indexBefore(typed.endIndex()))) : typed + key;
         hud.type(next);
@@ -451,7 +462,7 @@ class SketchEditor implements std.Disposable {
       return hud.enter().ok || true;
     if (activeTool.key(this, key))
       return true;
-    var action = SketchKeymap.actionFor(key);
+    final action = SketchKeymap.actionFor(key);
     if (action == null)
       return false;
     switch action {
@@ -460,7 +471,7 @@ class SketchEditor implements std.Disposable {
       case "undo": return undo();
       case "redo": return redo();
       case "copy":
-        var clip = SketchTransforms.copy(this);
+        final clip = SketchTransforms.copy(this);
         if (clip == null || clip.points.length == 0)
           return false;
         clipboard = clip;
@@ -475,7 +486,7 @@ class SketchEditor implements std.Disposable {
         pastes++;
         return true;
       default:
-        var tool = SketchKeymap.toolFor(action);
+        final tool = SketchKeymap.toolFor(action);
         if (tool == null)
           return false;
         setTool(tool);
@@ -485,34 +496,37 @@ class SketchEditor implements std.Disposable {
 
   /** Makes the selected entities construction geometry, or ordinary again when they all are already. */
   public function toggleConstruction():Bool {
-    var ids = selection.entities();
+    final ids = selection.entities();
     if (ids.length == 0)
       return false;
-    var current = session.snapshot();
-    for (p in current.patterns())
+    final current = session.snapshot();
+    for (p in current.patterns()) {
       if (p.helpers.length == 3 && ids.contains(p.helpers[0])) return false;
+    }
     var allConstruction = true;
-    for (entity in current.entities())
-      if (ids.indexOf(entity.id) >= 0 && !entity.construction)
+    for (entity in current.entities()) {
+      if (ids.contains(entity.id) && !entity.construction)
         allConstruction = false;
+    }
     edit("Construction", function(draft:ConstrainedSketch):Void {
-      for (entity in draft.entities())
-        if (ids.indexOf(entity.id) >= 0)
+      for (entity in draft.entities()) {
+        if (ids.contains(entity.id))
           draft.replaceEntity(entity.asConstruction(!allConstruction));
+      }
     });
     return true;
   }
 
   public function preview():SketchPreview {
-    var result = activeTool.preview();
+    final result = activeTool.preview();
     if (activeTool is PatternTool) result.pattern = activeTool.placements(this);
     return result;
   }
 
   /**
-		Escape, one step at a time (it never leaves the sketch): first the gesture in progress, then the tool (back to
-		select), then the selection. False when there was nothing left to step back from.
-	*/
+    Escape, one step at a time (it never leaves the sketch): first the gesture in progress, then the tool (back to
+    select), then the selection. False when there was nothing left to step back from.
+   */
   public function cancel():Bool {
     if (editingDimension != null) {
       endDimensionEdit();

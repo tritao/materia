@@ -122,7 +122,9 @@ class DeviceBinding {
     for (position in 0...layout.channels.length) {
       var channel = layout.channels[position];
       if (channel.index
-        != position) throw 'Device layout channel ${channel.index} is out of order: expected channel $position';
+        != position) {
+        throw 'Device layout channel ${channel.index} is out of order: expected channel $position';
+      }
       var name = channel.actuator;
       if (name == null) throw 'Device layout channel $position names no actuator; a joint-only channel cannot be wired';
       if (wired.exists(name))
@@ -130,19 +132,26 @@ class DeviceBinding {
       wired.set(name, position);
       var actuator = find(robot, name);
       if (actuator
-        == null) throw 'Device layout channel $position names actuator "$name", which the model does not have';
+        == null) {
+        throw 'Device layout channel $position names actuator "$name", which the model does not have';
+      }
       if (actuator.fullStepsPerRevolution
-        <= 0.0)
+        <= 0.0) {
         throw 'Actuator "$name" on channel $position is not a stepper: the model gives it no full steps per revolution';
+      }
       var mapping = DeviceTransmission.of(robot, actuator);
       if (!mapping.singleLeader
-        && channel.skewBound > 0) throw "RKD6 cannot guard skew on a multiple-input transmission";
+        && channel.skewBound > 0) {
+        throw "RKD6 cannot guard skew on a multiple-input transmission";
+      }
       var jointIndex = mapping.jointIndex;
       var ratio = mapping.ratio;
       var offset = mapping.offset;
       var setting = actuator.microsteps, driverRate = actuator.maxStepRate;
       if (setting == null
-        || driverRate == null) throw 'Stepper actuator "$name" requires microsteps and a driver step-rate ceiling';
+        || driverRate == null) {
+        throw 'Stepper actuator "$name" requires microsteps and a driver step-rate ceiling';
+      }
       var stepsPerUnit = StepTicks.wire(actuator.fullStepsPerRevolution * setting / (2.0 * Math.PI));
       var pulseRate:Float = Math.min(stepTickHz, driverRate);
       var ceiling = pulseRate / stepsPerUnit;
@@ -155,12 +164,16 @@ class DeviceBinding {
       var feedbackJoint = -1, feedbackRatio = 0.0, feedbackOffset = 0.0;
       switch actuator.transmission {
         case SimpleTransmission(shaft, directRatio, directOffset):
-          for (index in 0...robot.joints.length) if (robot.joints[index].id == shaft) feedbackJoint = index;
+          for (index in 0...robot.joints.length) {
+            if (robot.joints[index].id == shaft) feedbackJoint = index;
+          }
           feedbackRatio = directRatio * channel.direction;
           feedbackOffset = directOffset;
       }
       if (feedbackJoint < 0 || !Math.isFinite(feedbackRatio) || feedbackRatio == 0
-        || !Math.isFinite(feedbackOffset)) throw "Device actuator has no valid physical feedback mapping";
+        || !Math.isFinite(feedbackOffset)) {
+        throw "Device actuator has no valid physical feedback mapping";
+      }
       // The stepper holds its shaft as a stepper does (`MotorHold`: its torque-angle stiffness through the transmission),
       // whether the load is a belt's spring or rigid. A stepper known only by its steps has no hold: the simulation keeps
       // its generic position law for the joint.
@@ -188,20 +201,30 @@ class DeviceBinding {
       var capped = find(tightened, name);
       if (capped != null) {
         if ((stepTickHz < driverRate)
-          && (motorRate == null || rate < motorRate)) capped.speedLimiter = "controller tick";
+          && (motorRate == null || rate < motorRate)) {
+          capped.speedLimiter = "controller tick";
+        }
         // Plan at the rate the device's whole ticks reach rather than letting the motor lag a faster
         // continuous-rate trajectory and keep moving after its nominal stop.
         capped.maxRate = Math.min(rate, StepTicks.rate(ticks, stepsPerUnit, stepTickHz));
       }
     }
-    for (actuator in robot.actuators) if (actuator.fullStepsPerRevolution > 0.0
-      && !wired.exists(actuator.id)) throw 'Stepper actuator "${actuator.id}" has no channel in the device layout';
+    for (actuator in robot.actuators) {
+      if (actuator.fullStepsPerRevolution > 0.0
+        && !wired.exists(actuator.id)) {
+        throw 'Stepper actuator "${actuator.id}" has no channel in the device layout';
+      }
+    }
     // RKD6 skew comparison normalizes pulse counts by ratio, but carries no
     // coordinate zeros. Equal zeros cancel; distinct zeros need a wire extension.
-    for (first in 0...bound.length) for (second in first + 1...bound.length) {
-      var a = bound[first], b = bound[second];
-      if (a.jointIndex == b.jointIndex && (a.skewBound > 0 || b.skewBound > 0)
-        && Math.abs(a.offset - b.offset) > 1e-12) throw "RKD6 skew groups require equal leader-coordinate offsets";
+    for (first in 0...bound.length) {
+      for (second in first + 1...bound.length) {
+        var a = bound[first], b = bound[second];
+        if (a.jointIndex == b.jointIndex && (a.skewBound > 0 || b.skewBound > 0)
+          && Math.abs(a.offset - b.offset) > 1e-12) {
+          throw "RKD6 skew groups require equal leader-coordinate offsets";
+        }
+      }
     }
     return {model: tightened, channels: bound, wired: wired};
   }
@@ -214,7 +237,9 @@ class DeviceBinding {
     if (layout.inputs.length > 64) throw "Device layout supports at most 64 inputs";
     for (input in layout.inputs) {
       if (input.index != inputs.length
-        || seen.exists(input.switchId)) throw "Device input indices or switch IDs are duplicated";
+        || seen.exists(input.switchId)) {
+        throw "Device input indices or switch IDs are duplicated";
+      }
       seen.set(input.switchId, true);
       var matching = [for (contact in robot.switches) if (contact.id == input.switchId) contact];
       if (matching.length != 1) throw "Device input must name one model switch";
@@ -223,7 +248,9 @@ class DeviceBinding {
       var channel = bound[actuatorChannel];
       var contact = matching[0];
       if (robot.joints[channel.jointIndex].id
-        != contact.joint) throw "Device input actuator does not drive its switch axis";
+        != contact.joint) {
+        throw "Device input actuator does not drive its switch axis";
+      }
       var actuator = find(robot, input.actuator);
       if (actuator == null) throw "Device input actuator is missing";
       var shaft = switch actuator.transmission {
@@ -231,11 +258,17 @@ class DeviceBinding {
           joint;
       };
       if (contact.driveJoint != null
-        && shaft != contact.driveJoint) throw "Device input actuator does not match its physical switch side";
+        && shaft != contact.driveJoint) {
+        throw "Device input actuator does not match its physical switch side";
+      }
       inputs.push(new BoundInput(input, actuatorChannel));
     }
-    for (contact in robot.switches) if (!seen.exists(contact.id)) throw "Model switch has no deployment input: "
-      + contact.id;
+    for (contact in robot.switches) {
+      if (!seen.exists(contact.id)) {
+        throw "Model switch has no deployment input: "
+          + contact.id;
+      }
+    }
     tightened.materializeLimits();
     return new DeviceBinding(bound, tightened, stepTickHz, inputs);
   }
@@ -250,7 +283,9 @@ class DeviceBinding {
       var channel = channels[input.actuatorChannel];
       var raw = channel.ratio * (contact.trip - channel.offset) * channel.stepsPerUnit;
       if (!Math.isFinite(raw)
-        || Math.abs(raw) > 9007199254740991.0) throw "Virtual switch step threshold exceeds exact integer precision";
+        || Math.abs(raw) > 9007199254740991.0) {
+        throw "Virtual switch step threshold exceeds exact integer precision";
+      }
       var above = contact.side * channel.ratio > 0;
       var quantized = above ? Math.fceil(raw) : Math.ffloor(raw);
       result.push(new robotkit.runtime.VirtualInputOptions(contact.id,
@@ -279,7 +314,9 @@ class DeviceBinding {
     channel.holdInertia)];
 
   static function find(robot:RobotModel, id:String):Null<Actuator> {
-    for (actuator in robot.actuators) if (actuator.id == id) return actuator;
+    for (actuator in robot.actuators) {
+      if (actuator.id == id) return actuator;
+    }
     return null;
   }
 }

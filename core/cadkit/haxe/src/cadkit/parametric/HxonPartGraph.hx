@@ -23,7 +23,7 @@ class HxonPartGraph {
     return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
 
   public static function featureIndex<T>(root:Array<T>, bodies:Array<HxonPartBody>,
-      children:HxonPartBody->Array<T>, header:T->BlockHeader):Map<String, T> {
+      children:(HxonPartBody) -> Array<T>, header:(T) -> BlockHeader):Map<String, T> {
     final result = new Map<String, T>();
     function add(items:Array<T>):Void {
       for (item in items) result.set(headerPath(header(item)), item);
@@ -75,7 +75,7 @@ class HxonPartGraph {
    */
   public static function resolveDatumPlane(data:HxonPartDatumPlane, mmPerUnit:Float,
       datumPlaneByRef:(String, String) -> Null<Plane>,
-      ?supportResolver:HxonPartDatumPlane->Null<Plane>):Null<Plane> {
+      ?supportResolver:(HxonPartDatumPlane) -> Null<Plane>):Null<Plane> {
     final owner = 'datumPlane "${labelOf(data.header)}"';
     var result:Plane;
     if (data.mode == "threePoint") {

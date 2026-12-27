@@ -4,7 +4,7 @@ package cnckit.hotwire;
   FOAMCUTTER_XYUV, no extruder, nonrotating I/J named by the wire letters,
   INCH_MODE_SUPPORT, ordinary static spindle output, and pause support.
   Initial feed and startup S must match the firmware configuration.
-**/
+ **/
 class MarlinFoamSettings {
   public final initialFeed:Float;
   public final startupS:Float;

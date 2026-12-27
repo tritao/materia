@@ -162,7 +162,7 @@ class AutomationTests {
         [new RackSlot("S1", new RackSlotPose(0, 0, 1.0), [0.05, 0.04, 0.03])],
         new Surface(0.4, 0.3, 0.9));
       var shelfSlot = shelf.slot("S1"), plainSlot = storedRack.slot("A1");
-      var shelfItem = shelfSlot == null ? null : shelfSlot.itemHalfExtents;
+      var shelfItem = shelfSlot?.itemHalfExtents;
       check(shelf.surface != null && shelfItem != null
         && shelfItem[1] == 0.04 && storedRack.surface == null && plainSlot != null && plainSlot.itemHalfExtents == null,
         "a rack keeps its surface, and its slots keep the size of what they hold, through its defensive copy");
@@ -439,7 +439,7 @@ class AutomationTests {
   static function equal<T>(actual:Null<T>, expected:Null<T>, message:String):Void check(actual == expected,
     '$message (expected ${expected}, got ${actual})');
 
-  static function throws(action:Void->Void, message:String):Void {
+  static function throws(action:() -> Void, message:String):Void {
     var didThrow = false;
     try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
@@ -541,8 +541,8 @@ class AutomationTests {
           false;
       }
         && traffic.owner("main-lane") == trafficRobot.id()
-        && traffic.waitingForLane("main-lane").indexOf(liveRobot.id())
-        >= 0, "mission waits for an occupied route before starting its transport skill");
+        && traffic.waitingForLane("main-lane").contains(liveRobot.id()),
+        "mission waits for an occupied route before starting its transport skill");
       traffic.releaseRoute(route, trafficRobot.id());
       var acquiredStatus = executor.update(0.01);
       check(switch acquiredStatus {
@@ -572,7 +572,9 @@ class AutomationTests {
             true;
           case _:
             false;
-        }) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+        }) {
+          simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+        }
         ticks++;
       }
       check(switch executionStatus {
@@ -598,7 +600,7 @@ class AutomationTests {
       var cancelledFactory = new MobileTransportSkillFactory(model, profile);
       var cancelledExecutor = new MissionExecutor(fleet, cancelledAssignment, facility, cancelledFactory, traffic);
       cancelledExecutor.start();
-      check(traffic.waitingForLane("main-lane").indexOf(liveRobot.id()) >= 0,
+      check(traffic.waitingForLane("main-lane").contains(liveRobot.id()),
         "queued transport records its robot in the route waiter list");
       cancelledExecutor.cancel();
       check(traffic.waitingForLane("main-lane").length == 0
@@ -692,7 +694,9 @@ class AutomationTests {
                   var replayTarget = replayTargets[targetIndex];
                   if (sourceTarget.joint != replayTarget.joint
                     || '${sourceTarget.mode}' != '${replayTarget.mode}'
-                    || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) commandsMatch = false;
+                    || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
+                    commandsMatch = false;
+                  }
                 }
               case _:
                 commandsMatch = false;
@@ -716,10 +720,12 @@ class AutomationTests {
       cleanupRecording(recordingPath);
       closed = true;
     } catch (error:Exception) {
-      if (replayWorld != null) replayWorld.close();
+      replayWorld?.close();
       world.close();
       if (!closed) simulationHarness.dispose();
-      if (writer != null) try cast(writer, McapRobotRecording).close() catch (_:Exception) {}
+      if (writer != null) {
+        try cast(writer, McapRobotRecording).close() catch (_:Exception) {}
+      }
       cleanupRecording(recordingPath);
       throw error;
     }
@@ -738,7 +744,7 @@ private class AutomationFakeRobot implements Robot {
   final descriptionValue:RobotDescription;
   final capabilitiesValue:RobotCapabilities;
   final snapshotValue:RobotSnapshot;
-  var changeListener:Null<RobotId->Void> = null;
+  var changeListener:Null<(RobotId) -> Void> = null;
 
   public function new(id:RobotId, model:RobotModel) {
     logicalId = id;
@@ -774,7 +780,7 @@ private class AutomationFakeRobot implements Robot {
   public function submit(command:RobotCommand):Void {}
   public function stop(mode:StopMode):Void {}
   public function resetSafety():Void {}
-  public function setChangeListener(listener:Null<RobotId->Void>):Void changeListener = listener;
+  public function setChangeListener(listener:Null<(RobotId) -> Void>):Void changeListener = listener;
   public function close():Void changeListener = null;
 }
 
@@ -784,7 +790,7 @@ private class ScriptedTaskSkillFactory implements TaskSkillFactory {
   final rejectCreation:Bool;
   final finishOnUpdate:Bool;
 
-  public function new(?rejectCreation:Bool = false, ?finishOnUpdate:Bool = true) {
+  public function new(rejectCreation:Bool = false, finishOnUpdate:Bool = true) {
     this.rejectCreation = rejectCreation;
     this.finishOnUpdate = finishOnUpdate;
   }
@@ -809,7 +815,9 @@ private class ScriptedTaskSkill implements Skill {
         true;
       case _:
         false;
-    }) currentStatus = Succeeded;
+    }) {
+      currentStatus = Succeeded;
+    }
     return currentStatus;
   }
   public function cancel():Void {
@@ -818,7 +826,9 @@ private class ScriptedTaskSkill implements Skill {
         true;
       case _:
         false;
-    }) currentStatus = Cancelled;
+    }) {
+      currentStatus = Cancelled;
+    }
   }
   public function status():SkillStatus return currentStatus;
   public function result():Null<SkillResult> return null;

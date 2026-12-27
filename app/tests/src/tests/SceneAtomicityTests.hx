@@ -8,7 +8,7 @@ class SceneAtomicityTests {
     if (!value) throw message;
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
     check(rejected, message);
@@ -72,7 +72,7 @@ class SceneAtomicityTests {
     scene.dispose();
   }
 
-  static function existingObjectFailure(point:String, edit:EditorScene->Void):Void {
+  static function existingObjectFailure(point:String, edit:(EditorScene) -> Void):Void {
     var scene = new EditorScene();
     var before = scene.object("box");
     if (before == null) throw "atomicity fixture is missing box";
@@ -124,7 +124,9 @@ class SceneAtomicityTests {
       "transaction.before-commit",
       "publish.snapshot",
       "publish.spatial-index"
-    ]) creationFailure(point);
+    ]) {
+      creationFailure(point);
+    }
     cadPreparationFailure();
 
     existingObjectFailure("prepare.existing-geometry", scene -> scene.setDimensions("box", 2.0, 1.2));

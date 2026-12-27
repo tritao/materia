@@ -141,9 +141,10 @@ class ArchKitPanel {
         session.dismissExternalChangeNotice();
       }, true, ButtonVariant.Secondary))], PlanToolbars.contextBarStyle(tokens))));
     }
-    if (state.draftError != "" && session.path != null)
+    if (state.draftError != "" && session.path != null) {
       rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
         () -> state.saveLastValid()))], PlanToolbars.contextBarStyle(tokens))));
+    }
     rows.push(new Keyed("code", new HxonCodePanel(session, state)));
     return codeKeys(session, state).modify(new Column(rows, growStyle()));
   }
@@ -209,7 +210,7 @@ class ArchKitPanel {
     ], style);
   }
 
-  static function displayToggle(key:String, label:String, buttonKey:String, shown:Bool, onToggle:Void->Void,
+  static function displayToggle(key:String, label:String, buttonKey:String, shown:Bool, onToggle:() -> Void,
       tokens:ThemeTokens):Keyed {
     final value = shown ? "Shown" : "Hidden";
     return displayRow(key, label, buttonKey, new Button(value, null, onToggle, null, ButtonVariant.Secondary,
@@ -273,8 +274,10 @@ class ArchKitPanel {
 
     if (state.plan.levels.length > 1) {
       final references = [new SelectOption<String>("off", "Off", "")];
-      for (l in state.plan.levels) if (l.id != level.id)
-        references.push(new SelectOption<String>("ref-" + l.id, l.label, l.id));
+      for (l in state.plan.levels) {
+        if (l.id != level.id)
+          references.push(new SelectOption<String>("ref-" + l.id, l.label, l.id));
+      }
       rows.push(displayRow("underlay", "Underlay", "underlay-select",
         new Select<String>(references, state.referenceId, id -> state.setReference(id),
         PlanToolbars.selectStyle(118.0), accessibilityLabel: "Reference level"), tokens));
@@ -359,9 +362,10 @@ class ArchKitPanel {
       new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state),
         accessibilityLabel: view.active == null ? "Save elevation" : "Update elevation"))
     ];
-    if (view.active != null)
+    if (view.active != null) {
       library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state),
         accessibilityLabel: "Delete elevation")));
+    }
     return new Column([
       new Keyed("toolbar", new Row(topControls, PlanToolbars.drawingBarStyle(tokens))),
       new Keyed("divider", PlanToolbars.dividerH(tokens)),
@@ -432,9 +436,10 @@ class ArchKitPanel {
         floors, "Section name", placeholder: "Section name")));
       library.push(new Keyed("saveSection", new Button(cut.active == null ? "Save" : "Update", null,
         () -> cut.save(state), accessibilityLabel: cut.active == null ? "Save section" : "Update section")));
-      if (cut.active != null)
+      if (cut.active != null) {
         library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state),
           accessibilityLabel: "Delete section")));
+      }
       PlanToolbars.terrainKey(state, library, tokens, true);
     }
     return library;
@@ -495,8 +500,10 @@ class ArchKitPanel {
       new Keyed("divider", PlanToolbars.dividerH(tokens))
     ];
     final planRibbonTabs = PlanToolbars.planRibbon(state);
-    if (!state.simpleMode) for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files)))
-      planRibbonTabs.push(tab);
+    if (!state.simpleMode) {
+      for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files)))
+        planRibbonTabs.push(tab);
+    }
     rows.push(new Keyed("plan-ribbon-tabs", PlanToolbars.planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
       rows.push(new Keyed("plan-ribbon-div", PlanToolbars.dividerH(tokens)));
@@ -537,18 +544,22 @@ class ArchKitPanel {
     if (maybeState == null) return noBuilding();
     final state:ArchitectureSession = maybeState;
     final tokens = themeTokens ?? Theme.light().tokens;
-    if (state.tool == "Quantities") return new Column([
-      new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens)),
-      new Keyed("quantities", new SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
-        LayoutAxis.grow()))
-    ], growStyle());
-    if (state.tool == "Delivery") return new Column([
-      new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
-      new Keyed("divider", PlanToolbars.dividerH(tokens)),
-      new Keyed("delivery", new SizedBox(app.editor.AecDeliveryPanel.build(state.delivery, state, tokens,
-        session.path), LayoutAxis.grow(), LayoutAxis.grow()))
-    ], growStyle());
+    if (state.tool == "Quantities") {
+      return new Column([
+        new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
+        new Keyed("divider", PlanToolbars.dividerH(tokens)),
+        new Keyed("quantities", new SizedBox(state.quantities.build(state, session.scene, files), LayoutAxis.grow(),
+          LayoutAxis.grow()))
+      ], growStyle());
+    }
+    if (state.tool == "Delivery") {
+      return new Column([
+        new Keyed("toolbar", new Row([viewSwitcher(state)], PlanToolbars.drawingBarStyle(tokens))),
+        new Keyed("divider", PlanToolbars.dividerH(tokens)),
+        new Keyed("delivery", new SizedBox(app.editor.AecDeliveryPanel.build(state.delivery, state, tokens,
+          session.path), LayoutAxis.grow(), LayoutAxis.grow()))
+      ], growStyle());
+    }
     final review = state.surveyReview;
     if (review != null && state.tool == "Terrain") return SurveyReviewPanel.build(state, review, tokens, growStyle());
     final level = state.plan.levels[state.floorIndex];
@@ -579,7 +590,7 @@ class ArchKitPanel {
   }
 
   static function inspectorHeader(state:ArchitectureSession, scene:EditorScene, title:String,
-      workbenches:Array<app.workbench.Workbench>, openCode:Null<Void->Void>, tokens:ThemeTokens):Keyed {
+      workbenches:Array<app.workbench.Workbench>, openCode:Null<() -> Void>, tokens:ThemeTokens):Keyed {
     final headerItems:Array<Keyed> = [
       new Keyed("title", new SizedBox(new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
@@ -589,20 +600,22 @@ class ArchKitPanel {
       new Keyed("types", PlanToolbars.toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
-    if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "")
+    if (scene.selectedId.startsWith("hxon:") || state.code.localRoom != "") {
       headerItems.push(new Keyed("delete",
         PlanToolbars.toolbarButton("", IconName.Trash, "Delete selected element", () -> {
           if (state.tool != "Select") state.setTool("Select");
           state.deleteSelected();
         })));
+    }
     for (bench in workbenches) {
       final about = bench.descriptor();
       headerItems.push(new Keyed("workbench-" + about.id, PlanToolbars.toolbarButton(about.title, null,
         about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
     }
-    if (openCode != null && !state.simpleMode)
+    if (openCode != null && !state.simpleMode) {
       headerItems.push(new Keyed("code",
         PlanToolbars.toolbarButton("", IconName.Terminal, "Open HXON code", openCode)));
+    }
     return new Keyed("header", new Row(headerItems, PlanToolbars.drawingBarStyle(tokens)));
   }
 
@@ -625,7 +638,7 @@ class ArchKitPanel {
     ], kpiStyle));
   }
 
-  public static function build(session:ProjectDocumentSession, source:Bool, ?openCode:Void->Void,
+  public static function build(session:ProjectDocumentSession, source:Bool, ?openCode:() -> Void,
       ?files:SceneFileDialogs, ?themeTokens:ThemeTokens):View {
     final maybeState = session.architecture;
     if (maybeState == null) return noBuilding();
@@ -668,9 +681,10 @@ class ArchKitPanel {
         state.message != "" ? tokens.danger : tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
     }
-    if (state.draftError != "" && state.status != "")
+    if (state.draftError != "" && state.status != "") {
       bodyRows.push(new Keyed("action-status", new Text(state.status, null, tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
+    }
 
     final level = state.plan.levels[state.floorIndex];
     if (selected == null && (level.spaces.length > 0 || level.polygons.length > 0))

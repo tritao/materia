@@ -41,13 +41,15 @@ class WeldmentSeams {
 
   /** The seam with that name, or null. */
   public function named(name:String):Null<WeldSeam> {
-    for (seam in seams) if (seam.name() == name) return seam;
+    for (seam in seams) {
+      if (seam.name() == name) return seam;
+    }
     return null;
   }
 
   /** The seams between two members, whichever order they were declared in. */
-  public function between(a:String, b:String):Array<WeldSeam> return [for (seam in seams) if (seam.a.member == a
-    && seam.b.member == b || seam.a.member == b && seam.b.member == a) seam];
+  public function between(a:String, b:String):Array<WeldSeam> return [for (seam in seams) if ((seam.a.member == a
+    && seam.b.member == b) || (seam.a.member == b && seam.b.member == a)) seam];
 }
 
 /**
@@ -68,7 +70,7 @@ class Weldment {
   public final joints:Array<WeldJoint> = [];
 
   public function new(reference:String, members:Array<String>) {
-    if (members.indexOf(reference) < 0) throw 'Weldment reference "$reference" is not one of its members';
+    if (!members.contains(reference)) throw 'Weldment reference "$reference" is not one of its members';
     this.reference = reference;
     this.members = members.copy();
   }
@@ -80,7 +82,9 @@ class Weldment {
       passes:Int = 1,
       travelAngle:Float = WeldSeam.PUSH_ANGLE,
       workAngle:Float = 0):Weldment {
-    for (id in [a, b]) if (members.indexOf(id) < 0) throw 'Weldment joint names "$id", which is not a member';
+    for (id in [a, b]) {
+      if (!members.contains(id)) throw 'Weldment joint names "$id", which is not a member';
+    }
     if (a == b) throw "A weld joint joins two different members";
     joints.push({a: a, b: b, legSize: legSize, passes: passes, travelAngle: travelAngle, workAngle: workAngle});
     return this;
@@ -89,20 +93,22 @@ class Weldment {
   /** The same weldment for an assembly that includes the workpiece under `prefix`, such as `work/`. */
   public function prefixed(prefix:String):Weldment {
     var result = new Weldment(prefix + reference, [for (id in members) prefix + id]);
-    for (joint in joints) result.join(prefix + joint.a,
-      prefix + joint.b,
-      joint.legSize,
-      joint.passes,
-      joint.travelAngle,
-      joint.workAngle);
+    for (joint in joints) {
+      result.join(prefix + joint.a,
+        prefix + joint.b,
+        joint.legSize,
+        joint.passes,
+        joint.travelAngle,
+        joint.workAngle);
+    }
     return result;
   }
 
   /**
-	 * Finds the seams of every declared joint in the members' parts (by occurrence id, in the world), expressed in the
-	 * frame of `workpiece`, the reference member's pose, when given. The parts are borrowed. A joint whose members do
-	 * not touch gives an error naming them and the gap between their bounds.
-	 */
+   * Finds the seams of every declared joint in the members' parts (by occurrence id, in the world), expressed in the
+   * frame of `workpiece`, the reference member's pose, when given. The parts are borrowed. A joint whose members do
+   * not touch gives an error naming them and the gap between their bounds.
+   */
   public function find(parts:Map<String, Part>, ?workpiece:AssemblyFrame):WeldmentSeams {
     var seams:Array<WeldSeam> = [];
     var diagnostics = new Diagnostics();
@@ -136,19 +142,21 @@ class Weldment {
   }
 
   /**
-	 * Finds the seams in an assembly that contains the members, from their geometry at `poses` (`assembly.solvedPoses()`,
-	 * or the state a robot is simulated in). They come out in the workpiece's frame, so they stay put when the
-	 * workpiece is moved as a whole.
-	 */
+   * Finds the seams in an assembly that contains the members, from their geometry at `poses` (`assembly.solvedPoses()`,
+   * or the state a robot is simulated in). They come out in the workpiece's frame, so they stay put when the
+   * workpiece is moved as a whole.
+   */
   public function findIn(assembly:MachineAssembly, poses:Map<String, AssemblyFrame>):WeldmentSeams {
     var parts:Map<String, Part> = new Map();
     defer {
       for (part in parts) part.close();
     }
-    for (entry in assembly.components()) if (members.indexOf(entry.id) >= 0) {
-      var pose = poses.get(entry.id);
-      if (pose == null) throw 'No pose for weldment member "${entry.id}"';
-      parts.set(entry.id, posed(entry.component.geometry(ComponentDetail.Preview), pose));
+    for (entry in assembly.components()) {
+      if (members.contains(entry.id)) {
+        var pose = poses.get(entry.id);
+        if (pose == null) throw 'No pose for weldment member "${entry.id}"';
+        parts.set(entry.id, posed(entry.component.geometry(ComponentDetail.Preview), pose));
+      }
     }
     var reference = poses.get(this.reference);
     if (reference == null) throw 'No pose for weldment reference "${this.reference}"';
@@ -179,8 +187,10 @@ class Weldment {
   /** The welded joints of `frame` as a `Weldment` of its members, its first member the reference. */
   public static function ofStructuralFrame(frame:machinekit.structural.StructuralFrame):Weldment {
     var result = new Weldment(frame.members[0], frame.members);
-    for (joint in frame.joints) if (joint.joining is Welded(legSize)) {
-      result.join(joint.a, joint.b, legSize);
+    for (joint in frame.joints) {
+      if (joint.joining is Welded(legSize)) {
+        result.join(joint.a, joint.b, legSize);
+      }
     }
     return result;
   }

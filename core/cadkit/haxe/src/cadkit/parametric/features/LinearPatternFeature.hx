@@ -43,18 +43,22 @@ class LinearPatternFeature extends Feature {
     this.secondDirection = secondDirection == null ? null : normalizedDirection(secondDirection,
       "linear pattern second direction");
     if (this.secondDirection == null && secondCountValue
-      != 1) throw new ParametricError("linear pattern needs a second direction when its second count exceeds one");
+      != 1) {
+      throw new ParametricError("linear pattern needs a second direction when its second count exceeds one");
+    }
     if (this.secondDirection != null && Math.abs(this.direction.dot(this.secondDirection))
-      > 1 - 1e-10) throw new ParametricError("linear pattern directions must not be parallel");
+      > 1 - 1e-10) {
+      throw new ParametricError("linear pattern directions must not be parallel");
+    }
     new Parameter(this, "linear.count", countValue, 0, true, 10000, ParameterKind.Count);
-    new Parameter(this, "linear.spacing", spacingValue, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "linear.spacing", spacingValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     new Parameter(this, "linear.secondCount", secondCountValue, 0, true, 10000, ParameterKind.Count);
     new Parameter(this,
       "linear.secondSpacing",
       secondSpacingValue,
       0,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
   }
 
@@ -74,7 +78,7 @@ class LinearPatternFeature extends Feature {
     var copies:Array<Shape> = [];
     var firstCount = count.value.toInt();
     var otherCount = secondCount.value.toInt();
-    var otherDirection:Vector = secondDirection == null ? new Vector() : secondDirection;
+    var otherDirection:Vector = secondDirection ?? new Vector();
     defer {
       for (copy in copies) copy.close();
     }

@@ -58,11 +58,11 @@ class FoamJob {
     this.heater = heater;
     this.stock = stock;
     this.frame = frame;
-    offsets = setup.wireSet == null ? [new Vec3(0, 0, 0)] : setup.wireSet.offsets;
+    offsets = setup.wireSet?.offsets ?? [new Vec3(0, 0, 0)];
     if (protectedParts != null && protectedParts.length != offsets.length) {
       throw "Protected parts need one list per installed wire";
     }
-    this.protectedParts = protectedParts == null ? [for (_ in offsets)[]] : [
+    this.protectedParts = protectedParts == null ? [for (_ in offsets) []] : [
       for (parts in protectedParts) parts.copy()
     ];
     block = new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom, stock.top);
@@ -231,9 +231,9 @@ class FoamJob {
     new RuledCurves(a, b, syncPoints, settings.maxSegments);
     var left = a.sample(settings.tolerance / 8, settings.maxSegments);
     var right = b.sample(settings.tolerance / 8, settings.maxSegments);
-    var sync = syncPoints == null ? (a.segments.length == b.segments.length ? [
+    var sync = syncPoints ?? (a.segments.length == b.segments.length ? [
       for (i in 0...a.segments.length) new ProfileSync(i, i)
-    ] : [new ProfileSync(0, 0)]) : syncPoints;
+    ] : [new ProfileSync(0, 0)]);
     var paired = new RuledProfiles(left.contour, right.contour, [
       for (point in sync) new ProfileSync(left.knots[point.a], right.knots[point.b])
     ]);

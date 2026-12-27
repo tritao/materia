@@ -58,7 +58,8 @@ class DrawingCamera implements Observable {
 
   public function fit():Void {
     target = null;
-    dx = dy = 0;
+    dx = 0;
+    dy = 0;
     zoom = 1;
   }
 

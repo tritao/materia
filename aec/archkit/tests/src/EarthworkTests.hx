@@ -233,8 +233,9 @@ function dig(source:String):Plan {
     square + "10,10 200,10 50,20",
     square + "101,101 102,101 102,102",
     square + "1,1 90,1 1,90; 2,2 5,2 2,5"
-  ])
+  ]) {
     Expect.that(Survey.footprint(text).isErr());
+  }
 }
 
 @:test function exclusionSection():Void {
@@ -618,20 +619,22 @@ function exposedArea(work:Earthworks):Float {
     return new terrainkit.Grading(true, 3000, 1500, 4000, 4000, 0, 0, "retained", 1, 200, 0, null,
       new terrainkit.Grading.WallBaseSpec(depth, toe, heel));
   final g = spec(250, 300, 500);
-  for (grade in [1000, -1000]) for (stage in ["finished", "excavation"]) {
-    final work = Earthworks.staged(site, [], grade, g, [], [], stage).unwrap();
-    final outer = grade > 0 ? 4.8 : 5.2, inner = grade > 0 ? 2.8 : 3.2;
-    final area = outer * outer - inner * inner;
-    final below = grade > 0 ? -250 : -1250;
-    closeVolume(work.wallBaseM3, area * 0.25);
-    closeVolume(work.wallM3, 3.2);
-    closeVolume(work.excavationAreaM2, area);
-    final highSide = grade > 0 ? 16 - inner * inner : outer * outer - 16;
-    closeVolume(work.wallBaseCutM3, area * 0.25 + highSide);
-    final stages = work.stages ?? throw new Exception("Missing base excavation");
-    closeVolume(stages.foundationM3, area * 0.25);
-    closeVolume(stages.backfillM3, highSide);
-    Expect.that(work.wallSection(true, 2500).exists(s -> s.a.z == below && s.b.z == below));
+  for (grade in [1000, -1000]) {
+    for (stage in ["finished", "excavation"]) {
+      final work = Earthworks.staged(site, [], grade, g, [], [], stage).unwrap();
+      final outer = grade > 0 ? 4.8 : 5.2, inner = grade > 0 ? 2.8 : 3.2;
+      final area = outer * outer - inner * inner;
+      final below = grade > 0 ? -250 : -1250;
+      closeVolume(work.wallBaseM3, area * 0.25);
+      closeVolume(work.wallM3, 3.2);
+      closeVolume(work.excavationAreaM2, area);
+      final highSide = grade > 0 ? 16 - inner * inner : outer * outer - 16;
+      closeVolume(work.wallBaseCutM3, area * 0.25 + highSide);
+      final stages = work.stages ?? throw new Exception("Missing base excavation");
+      closeVolume(stages.foundationM3, area * 0.25);
+      closeVolume(stages.backfillM3, highSide);
+      Expect.that(work.wallSection(true, 2500).exists(s -> s.a.z == below && s.b.z == below));
+    }
   }
   // A deeper pit under one metre of base already removes the toe and heel.
   final pit = new Excavation(2600, 2500, 3600, 3500, -500);

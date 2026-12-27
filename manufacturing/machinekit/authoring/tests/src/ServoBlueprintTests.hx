@@ -296,9 +296,11 @@ function servoUnits():Context {
   Expect.that(compactFlange != null && compactFlange.metadata.get("pcd")?.match(Number(46.0, "length")) == true);
   final compactShaft = compact.port("shaft");
   Expect.that(compactShaft != null);
-  if (compactShaft != null) switch compactShaft.anchor {
-    case DatumFrame(pose): Expect.equal(pose.oz, 25.0);
-    default: Expect.that(false);
+  if (compactShaft != null) {
+    switch compactShaft.anchor {
+      case DatumFrame(pose): Expect.equal(pose.oz, 25.0);
+      default: Expect.that(false);
+    }
   }
   final compactPurchasing = compact.facet("machinekit.purchasing");
   Expect.that(compactPurchasing != null

@@ -11,13 +11,15 @@ class LeadshineServos {
     var result = new MachineAssembly();
     result.group("Servo samples");
     var names = ["0050MA40", "0100MA40", "0200MA60", "0400MA60", "0750MA80", "1000MA80"];
-    for (brake in [false, true]) for (i in 0...names.length) {
-      var motor = LeadshineServo.model('ELM1H-${names[i]}${brake ? "E" : "F"}');
-      var id = 'motor${i}${brake ? "E" : "F"}';
-      var pose = AssemblyFrames.translation(i * 120, brake ? 150 : 0, 0);
-      result.addComponent(id, motor, pose);
-      result.addComponent(id + "-shaft", motor.shaft(), pose);
-      result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");
+    for (brake in [false, true]) {
+      for (i in 0...names.length) {
+        var motor = LeadshineServo.model('ELM1H-${names[i]}${brake ? "E" : "F"}');
+        var id = 'motor${i}${brake ? "E" : "F"}';
+        var pose = AssemblyFrames.translation(i * 120, brake ? 150 : 0, 0);
+        result.addComponent(id, motor, pose);
+        result.addComponent(id + "-shaft", motor.shaft(), pose);
+        result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");
+      }
     }
     var largeNames = [
       "ELM2L-1500LA100FT-H",
@@ -28,14 +30,16 @@ class LeadshineServos {
       "ELM2M-5500LD180FT-H",
       "ELM2M-7500LD180FT-H"
     ];
-    for (brake in [false, true]) for (i in 0...largeNames.length) {
-      var name = largeNames[i];
-      if (brake) name = name.replace("FT-H", "ET-H").replace("F-H", "E-H");
-      var motor = LeadshineServo.model(name), id = 'large${i}${brake ? "E" : "F"}';
-      var pose = AssemblyFrames.translation(i * 250, brake ? 780 : 480, 0);
-      result.addComponent(id, motor, pose);
-      result.addComponent(id + "-shaft", motor.shaft(), pose);
-      result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");
+    for (brake in [false, true]) {
+      for (i in 0...largeNames.length) {
+        var name = largeNames[i];
+        if (brake) name = name.replace("FT-H", "ET-H").replace("F-H", "E-H");
+        var motor = LeadshineServo.model(name), id = 'large${i}${brake ? "E" : "F"}';
+        var pose = AssemblyFrames.translation(i * 250, brake ? 780 : 480, 0);
+        result.addComponent(id, motor, pose);
+        result.addComponent(id + "-shaft", motor.shaft(), pose);
+        result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");
+      }
     }
     return result;
   }
@@ -44,7 +48,9 @@ class LeadshineServos {
   public static function main():Void {
     var scene = SceneArtifact.decode(preview());
     if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length
-      != 52) throw "Leadshine gallery is missing motor or shaft occurrences";
+      != 52) {
+      throw "Leadshine gallery is missing motor or shaft occurrences";
+    }
     var directory = std.process.Environment.variable("LEADSHINE_STEP_DIR");
     if (directory != null) {
       if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();

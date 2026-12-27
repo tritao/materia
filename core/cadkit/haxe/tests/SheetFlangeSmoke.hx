@@ -106,9 +106,11 @@ class SheetFlangeSmoke {
     near(a.maxX - a.minX, b.maxX - b.minX, "document reference width");
     near(a.maxY - a.minY, b.maxY - b.minY, "document reference length");
     near(a.maxZ - a.minZ, b.maxZ - b.minZ, "document reference height");
-    for (wall in actual.walls()) near(wall.outline.area(),
-      reference.wall(wall.id).outline.area(),
-      "document reference wall area");
+    for (wall in actual.walls()) {
+      near(wall.outline.area(),
+        reference.wall(wall.id).outline.area(),
+        "document reference wall area");
+    }
     for (bend in actual.bends()) {
       near(bend.angle, reference.bend(bend.id).angle, "document bend angle");
       near(bend.radius, reference.bend(bend.id).radius, "document bend radius");
@@ -128,7 +130,9 @@ class SheetFlangeSmoke {
       if (part == 4) {
         var loop = references[4].wall(1).outline.loops()[0];
         sketch = profile([for (segment in loop) segment.start]);
-      } else sketch = rectangle(60, part == 0 ? 100 : 120);
+      } else {
+        sketch = rectangle(60, part == 0 ? 100 : 120);
+      }
       var source = document.add(new ConstrainedSketchFeature(sketch));
       var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
       document.recompute();
@@ -146,15 +150,21 @@ class SheetFlangeSmoke {
           FlangePosition.BendOutside);
       } else {
         var first = flange(document, base, [pick(base, 1, "sketch:e1"), pick(base, 1, "sketch:e3")], 40, Math.PI / 2);
-        if (part == 3) output = flange(document,
-          first,
-          [pick(first, 2, "flange:tip"), pick(first, 3, "flange:tip")],
-          20,
-          -Math.PI / 2);
-        else output = first;
+        if (part == 3) {
+          output = flange(document,
+            first,
+            [pick(first, 2, "flange:tip"), pick(first, 3, "flange:tip")],
+            20,
+            -Math.PI / 2);
+        }
+        else {
+          output = first;
+        }
       }
       // Grouped hat construction allocates both sides before the lips; reference construction interleaves them.
-      if (part != 3) compare(output.sheet(), references[part]);
+      if (part != 3) {
+        compare(output.sheet(), references[part]);
+      }
       else {
         var a = output.sheet().evaluate(output.sheet().folded()).bounds();
         var b = references[part].evaluate(references[part].folded()).bounds();
@@ -337,14 +347,16 @@ private class SheetVariableTopologySource extends SheetFeature implements SheetG
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = new Sheet(SheetDemoParts.materialA());
     var root = graph.addWall(rootWall, WallOutline.rectangle(60, 100));
-    if (extra.value == 1) graph = SheetFlange.add(graph,
-      root.id,
-      new WallEdge(3),
-      extraWall,
-      extraBend,
-      40,
-      Math.PI / 2,
-      1);
+    if (extra.value == 1) {
+      graph = SheetFlange.add(graph,
+        root.id,
+        new WallEdge(3),
+        extraWall,
+        extraBend,
+        40,
+        Math.PI / 2,
+        1);
+    }
     return graph;
   }
 }

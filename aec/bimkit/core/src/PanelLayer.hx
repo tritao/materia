@@ -9,9 +9,11 @@ struct PanelLayer {
   public static function resolve(assembly:Null<Assembly>, area:Float):Array<PanelLayer> {
     final parts:Array<PanelLayer> = [];
     var offset = 0.0;
-    if (assembly != null) for (layer in assembly.layers) {
-      parts.push(new PanelLayer(layer, offset, area * layer.thickness));
-      offset += layer.thickness;
+    if (assembly != null) {
+      for (layer in assembly.layers) {
+        parts.push(new PanelLayer(layer, offset, area * layer.thickness));
+        offset += layer.thickness;
+      }
     }
     return parts;
   }

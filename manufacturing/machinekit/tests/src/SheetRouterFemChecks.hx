@@ -28,8 +28,8 @@ class SheetRouterFemChecks {
     check(frame.analysisMembers()[0].start.x == 0, "analysis data does not mutate frame coordinates");
     var text = "FILE_NAME('2026-10-20T12:34:56');\nDATA;\nPRODUCT('Product 7','Product 7','');\n";
     var normalized = AssemblyFemExport.stepText(text, "a'b/c");
-    check(normalized.indexOf("1970-01-01T00:00:00") >= 0, "STEP timestamps normalize");
-    check(normalized.indexOf("a''b/c") >= 0, "STEP product label quotes escape");
+    check(normalized.contains("1970-01-01T00:00:00"), "STEP timestamps normalize");
+    check(normalized.contains("a''b/c"), "STEP product label quotes escape");
     check(AssemblyFemExport.stepText(normalized, "a'b/c") == normalized, "STEP normalization is idempotent");
     var rejected = false;
     try AssemblyFemExport.stepText("no data", "part") catch (_:Exception) rejected = true;
@@ -38,27 +38,27 @@ class SheetRouterFemChecks {
     println("Sheet router SR5: " + assertions + " exporter/centreline assertions passed");
   }
   public static function main():Void {
-    if (std.process.Environment.arguments().indexOf("--export-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--export-only")) {
       SheetRouterFemExport.main();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--baseline") >= 0) {
+    if (std.process.Environment.arguments().contains("--baseline")) {
       SheetRouterAxesTests.main();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--layout") >= 0) {
+    if (std.process.Environment.arguments().contains("--layout")) {
       SheetRouterGuideChecks.main();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--name") >= 0) {
+    if (std.process.Environment.arguments().contains("--name")) {
       MillFemExport.main();
       return;
     }
-    if (std.process.Environment.arguments().indexOf("--y-loads") >= 0) {
+    if (std.process.Environment.arguments().contains("--y-loads")) {
       SheetRouterFemYLoads.main();
       return;
     }
     checks();
-    if (std.process.Environment.arguments().indexOf("--checks-only") < 0) SheetRouterFemExport.main();
+    if (!std.process.Environment.arguments().contains("--checks-only")) SheetRouterFemExport.main();
   }
 }

@@ -74,7 +74,7 @@ class InsertAnchorPatternSolver {
     if (stock == null) throw "Back-face anchor rule requires rectangular steel";
     var choices:Array<InsertAnchorStockChoice> = [], failures:Array<String> = [];
     for (size in InsertAnchorHardware.availableSizes()) {
-      if (rule.allowedNominalDiametersMm.indexOf(HexFlangeBolt.catalog().get(size).diameter) < 0) continue;
+      if (!rule.allowedNominalDiametersMm.contains(HexFlangeBolt.catalog().get(size).diameter)) continue;
       var nominal = HexFlangeBolt.catalog().get(size), hole:materia.casting.InsertHole;
       try hole = InsertAnchorHardware.holeForStock(size, stock.height, source.insertMaterial().grade)
       catch (error:Exception) {
@@ -109,7 +109,7 @@ class InsertAnchorPatternSolver {
         anchorWindow(body, bodyKey, pose, stock, choices, rule);
     };
     defer {
-      if (window != null) window.region.close();
+      window?.region?.close();
     }
     return selectPattern(source, spec, rule, context, stock, choices, failures, liftingShareN, window);
   }
@@ -139,8 +139,10 @@ class InsertAnchorPatternSolver {
           var key = item.size + ":" + point.xMm + ":" + point.yMm + ":" + item.lengthMm;
           if (!tested.exists(key)) {
             var screwKey = item.size + ":" + item.lengthMm;
-            if (!screws.exists(screwKey)) screws.set(screwKey,
-              InsertAnchorHardware.screwRecord(HexFlangeBolt.metric(item.size, item.lengthMm, Steel88)));
+            if (!screws.exists(screwKey)) {
+              screws.set(screwKey,
+                InsertAnchorHardware.screwRecord(HexFlangeBolt.metric(item.size, item.lengthMm, Steel88)));
+            }
             var accepted = switch context {
               case FootprintOnly:
                 true;
@@ -167,8 +169,9 @@ class InsertAnchorPatternSolver {
     var result = InsertAnchorHardware.backPattern(source,
       InsertHoles.threadSpec(candidate.thread), candidate.rules, selected);
     if (!confirmed(result, context, candidate.rules.minimumCoverMm, candidate.rules
-      .minimumEmbedmentMm, window))
+      .minimumEmbedmentMm, window)) {
       throw new InsertAnchorScreenDefect("Analytic anchor screen disagrees with native confirmation; candidate must not fall back");
+    }
     InsertAnchorHardware.components(result.insertSpec());
     return result;
   }
@@ -216,9 +219,11 @@ class InsertAnchorPatternSolver {
     if (context is Casting(_, pose, bodyKey)) {
       var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
         + materia.project.CanonicalJson.write(window.max);
-      if (bodyKey != null) key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
-        + source.geometryCacheKey() + "|" + cover
-        + "|" + minimumEmbedment + "|" + region;
+      if (bodyKey != null) {
+        key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
+          + source.geometryCacheKey() + "|" + cover
+          + "|" + minimumEmbedment + "|" + region;
+      }
     }
     return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
   }
@@ -254,8 +259,8 @@ class InsertAnchorPatternSolver {
             shape.shape.setThreadedFaces([]);
             hardware.push(shape);
           }
-          var bulk = window != null && insideWindow(window, spec, anchors, pose, hardware, cover,
-            minimumEmbedment) ? window.region : body;
+          var bulk = (window != null && insideWindow(window, spec, anchors, pose, hardware, cover,
+            minimumEmbedment)) ? window.region : body;
           for (anchor in anchors) {
             var hole = spec.holes.filter(value -> value.id == anchor.holeId)[0];
             var bearing = F.compose(pose, C.bearingFrame(hole, anchor));
@@ -272,21 +277,23 @@ class InsertAnchorPatternSolver {
             accepted = false;
           }
           var bounds = exposed.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-          if (accepted) for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-            var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
-            {
-              defer face.close();
-              var other = face.bounds(), a = other.get_min(), b = other.get_max();
-              var dx = Math.max(0, Math.max(lo.get_x() - b.get_x(), a.get_x() - hi.get_x()));
-              var dy = Math.max(0, Math.max(lo.get_y() - b.get_y(), a.get_y() - hi.get_y()));
-              var dz = Math.max(0, Math.max(lo.get_z() - b.get_z(), a.get_z() - hi.get_z()));
-              // Enclosing bounds supply a conservative distance lower bound;
-              // only near faces need the actual surface-distance solve.
-              if (dx * dx + dy * dy + dz * dz < cover * cover && exposed.shape.distance(face) + 1e-7 < cover) {
-                accepted = false;
+          if (accepted) {
+            for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
+              var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
+              {
+                defer face.close();
+                var other = face.bounds(), a = other.get_min(), b = other.get_max();
+                var dx = Math.max(0, Math.max(lo.get_x() - b.get_x(), a.get_x() - hi.get_x()));
+                var dy = Math.max(0, Math.max(lo.get_y() - b.get_y(), a.get_y() - hi.get_y()));
+                var dz = Math.max(0, Math.max(lo.get_z() - b.get_z(), a.get_z() - hi.get_z()));
+                // Enclosing bounds supply a conservative distance lower bound;
+                // only near faces need the actual surface-distance solve.
+                if (dx * dx + dy * dy + dz * dz < cover * cover && exposed.shape.distance(face) + 1e-7 < cover) {
+                  accepted = false;
+                }
               }
+              if (!accepted) break;
             }
-            if (!accepted) break;
           }
         } catch (error:Exception) {
           for (part in owned) part.close();
@@ -319,9 +326,13 @@ class InsertAnchorPatternSolver {
     var back = F.inverse(pose);
     for (part in hardware) {
       var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-      for (x in [lo.get_x(), hi.get_x()]) for (y in [lo.get_y(), hi.get_y()]) for (z in [lo.get_z(), hi.get_z()]) {
-        var corner = F.transformPoint(back, x, y, z);
-        if (!inside(corner.x, corner.y, corner.z, cover)) return false;
+      for (x in [lo.get_x(), hi.get_x()]) {
+        for (y in [lo.get_y(), hi.get_y()]) {
+          for (z in [lo.get_z(), hi.get_z()]) {
+            var corner = F.transformPoint(back, x, y, z);
+            if (!inside(corner.x, corner.y, corner.z, cover)) return false;
+          }
+        }
       }
     }
     return true;

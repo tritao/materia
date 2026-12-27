@@ -34,7 +34,9 @@ class ScrewdriverIoProfile {
       maximumAge:Float) {
     if (programBits == null || programBits.length < 1 || programBits.length > 16 || programs == null
       || programs.length == 0 || clockId == null || clockId.trim() == "" || !Math.isFinite(maximumAge)
-      || maximumAge <= 0) throw "Screwdriver I/O needs commissioned program bits, slots, clock and feedback age";
+      || maximumAge <= 0) {
+      throw "Screwdriver I/O needs commissioned program bits, slots, clock and feedback age";
+    }
     var outputs = programBits.copy();
     outputs.push(start);
     outputs.push(reverse);
@@ -44,9 +46,15 @@ class ScrewdriverIoProfile {
     var copied:Array<ScrewdriverIoProgram> = [];
     for (program in programs) {
       if (program == null || program.slot <= 0 || program.code < 0 || program.code
-        >= (1 << programBits.length)) throw "Screwdriver I/O program code does not fit its commissioned bits";
-      for (prior in copied) if (prior.slot == program.slot
-        || prior.code == program.code) throw "Screwdriver I/O needs distinct slots and program codes";
+        >= (1 << programBits.length)) {
+        throw "Screwdriver I/O program code does not fit its commissioned bits";
+      }
+      for (prior in copied) {
+        if (prior.slot == program.slot
+          || prior.code == program.code) {
+          throw "Screwdriver I/O needs distinct slots and program codes";
+        }
+      }
       copied.push({slot: program.slot, code: program.code});
     }
     this.programBits = programBits.copy();
@@ -64,11 +72,15 @@ class ScrewdriverIoProfile {
   static function distinct(pins:Array<Int>, kind:String):Void {
     for (i in 0...pins.length) {
       if (pins[i] < 0 || pins[i] > 65535) throw 'Screwdriver I/O $kind pin is outside 0..65535';
-      for (j in 0...i) if (pins[i] == pins[j]) throw 'Screwdriver I/O $kind pins must be distinct';
+      for (j in 0...i) {
+        if (pins[i] == pins[j]) throw 'Screwdriver I/O $kind pins must be distinct';
+      }
     }
   }
   public function code(slot:Int):Int {
-    for (program in programs) if (program.slot == slot) return program.code;
+    for (program in programs) {
+      if (program.slot == slot) return program.code;
+    }
     throw 'Screwdriver I/O has no commissioned program slot $slot';
   }
   public function copy():ScrewdriverIoProfile return new ScrewdriverIoProfile(programBits,

@@ -9,7 +9,9 @@ class WristCableQualification {
     var first = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
     var path = root + "/" + first.sourceStep, bytes = std.fs.Files.read(path).unwrap();
     if (ReferenceWristInterfaces.digest(bytes)
-      != first.sourceStepSha256) throw "Changed STEP; socket face IDs need review";
+      != first.sourceStepSha256) {
+      throw "Changed STEP; socket face IDs need review";
+    }
     var source = Shape.importStep(path);
     if (source.subshapeCount(CadKit.ShapeKind.Solid) != 37) throw "Changed supplier solid inventory";
     var solid = source.subshape(CadKit.ShapeKind.Solid, first.solidIndex);
@@ -18,13 +20,17 @@ class WristCableQualification {
     for (id in ["rs485", "io"]) {
       var binding = ReferenceWristInterfaces.requireObservedGeometry(profile, id);
       if (binding.solidIndex != first.solidIndex
-        || binding.sourceStepSha256 != first.sourceStepSha256) throw "Mixed socket source revisions";
+        || binding.sourceStepSha256 != first.sourceStepSha256) {
+        throw "Mixed socket source revisions";
+      }
       var port = ReferenceWristInterfaces.port(profile, id);
       var face = solid.subshape(CadKit.ShapeKind.Face, binding.insertFaceIndex);
       if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw "Socket insert face is no longer planar";
       var centre = vector(face.center()), normal = vector(face.faceNormal()), expected = binding.insertFrameStepMm;
       if (Math.abs(centre[0] - expected.x) > 0.00001 || Math.abs(centre[1] - expected.y) > 0.00001
-        || Math.abs(centre[2] - expected.z) > 0.00001) throw "Socket insert observation moved";
+        || Math.abs(centre[2] - expected.z) > 0.00001) {
+        throw "Socket insert observation moved";
+      }
       var radii:Array<Float> = [];
       // Each contact wall is split into two half-cylinder faces in this hash-pinned STEP.
       for (i in 0...port.contactCount) {
@@ -43,9 +49,13 @@ class WristCableQualification {
       var expectedArea = Math.PI * 4 * 4;
       for (radius in radii) expectedArea -= Math.PI * radius * radius;
       var area = face.faceArea(), error = Math.abs(area - expectedArea), outerArcs = 0;
-      for (radius in boundaryRadii) if (Math.abs(radius - 4) < 1e-6) outerArcs++;
+      for (radius in boundaryRadii) {
+        if (Math.abs(radius - 4) < 1e-6) outerArcs++;
+      }
       if (nonCircular != 0
-        || outerArcs != 2 || error > 0.00001) throw "Insert boundary changed; re-inspect possible key geometry";
+        || outerArcs != 2 || error > 0.00001) {
+        throw "Insert boundary changed; re-inspect possible key geometry";
+      }
       observations.push(StudyReport.row([
         "port" => id,
         "insertFace" => binding.insertFaceIndex,

@@ -43,11 +43,11 @@ import nativekit.sim.SimSession;
  * releasing.
  */
 class CharacterPreview implements SessionParticipant {
-  static inline var PATH_RADIUS:Float = 2.5;
+  static inline final PATH_RADIUS:Float = 2.5;
   /** Walking speed in body heights per second, a relaxed human pace. */
-  static inline var WALK_HEIGHTS_PER_SECOND:Float = 0.75;
+  static inline final WALK_HEIGHTS_PER_SECOND:Float = 0.75;
   /** Where a held prop is gripped, as a fraction of its length from its origin. */
-  static inline var GRIP_FRACTION:Float = 0.4;
+  static inline final GRIP_FRACTION:Float = 0.4;
 
   final path:String;
   final clipName:Null<String>;
@@ -82,10 +82,12 @@ class CharacterPreview implements SessionParticipant {
   /** Simulation time of the keyframe the character was last fed. */
   var simulationTime:Float = 0.0;
 
-  /** Loads the character, and optionally a prop for its right hand. */
-  /** A null route walks the default circle round the origin. reachTarget, if
-	 * given, needs an open (non-looping) route: the character reaches its
-	 * right hand for it once the walk arrives. */
+  /**
+   * Loads the character, and optionally a prop for its right hand.
+   * A null route walks the default circle round the origin. reachTarget, if
+   * given, needs an open (non-looping) route: the character reaches its
+   * right hand for it once the walk arrives.
+   */
   public function new(path:String,
       ?clipName:String,
       ?propPath:String,
@@ -96,13 +98,15 @@ class CharacterPreview implements SessionParticipant {
     this.path = path;
     this.display = display;
     loopRoute = route == null;
-    this.route = route != null ? route : [for (index in 0...48) {
+    this.route = route ?? [for (index in 0...48) {
       var turn = index * Math.PI * 2.0 / 48;
       [PATH_RADIUS * Math.cos(turn), PATH_RADIUS * Math.sin(turn)];
     }];
     if (this.route.length < 2) throw "A character route needs at least two points";
     if (reachTarget != null
-      && loopRoute) throw "A character reach needs an open route (--character-route or --character-facility-route)";
+      && loopRoute) {
+      throw "A character reach needs an open route (--character-route or --character-facility-route)";
+    }
     this.reachTarget = reachTarget;
     this.reachClip = reachClip;
     this.clipName = clipName;
@@ -129,9 +133,13 @@ class CharacterPreview implements SessionParticipant {
     proxy = measuredProxy;
     prop = propPath == null ? null : AnimationAsset.load(propPath);
     if (prop != null
-      && rig == null) println('materia: --character-hold needs a humanoid character; ignoring $propPath');
+      && rig == null) {
+      println('materia: --character-hold needs a humanoid character; ignoring $propPath');
+    }
     if (reachTarget != null
-      && rig == null) println("materia: --character-reach needs a humanoid character; ignoring it");
+      && rig == null) {
+      println("materia: --character-reach needs a humanoid character; ignoring it");
+    }
   }
 
   /** A humanoid's body joins a new, stopped session where the character stands. */
@@ -144,7 +152,7 @@ class CharacterPreview implements SessionParticipant {
       actor = null;
       return;
     }
-    actor = new HumanActor(joined, body, character != null ? character.pose : rest, rootMatrix());
+    actor = new HumanActor(joined, body, character?.pose ?? rest, rootMatrix());
   }
 
   public function leave():Void {
@@ -160,14 +168,14 @@ class CharacterPreview implements SessionParticipant {
     angle = 0.0;
     simulationTime = 0.0;
     var walking = walker;
-    if (walking != null) walking.restart(0.0, 0.0, 0.0);
+    walking?.restart(0.0, 0.0, 0.0);
     startWalk();
   }
 
   /**
-	 * Runs before each tick of the session: moves the character on by that tick
-	 * and gives its actor the keyframe for the tick about to complete.
-	 */
+   * Runs before each tick of the session: moves the character on by that tick
+   * and gives its actor the keyframe for the tick about to complete.
+   */
   public function feed():Void {
     var active = session, character = human;
     if (active == null || character == null) return;
@@ -175,7 +183,7 @@ class CharacterPreview implements SessionParticipant {
     simulationTime = active.simulationTime() + step;
     animate(step);
     var body = actor;
-    if (body != null) body.pushPose(simulationTime, character.pose, rootMatrix());
+    body?.pushPose(simulationTime, character.pose, rootMatrix());
   }
 
   /** Shows the character where the session has put it, once per frame. */
@@ -185,10 +193,10 @@ class CharacterPreview implements SessionParticipant {
   }
 
   /**
-	 * Keeps the preview attached to the editor's scene, and walks it by the
-	 * wall clock while no session is active. A session drives it through feed()
-	 * and present() instead, so it stands still while the simulation is paused.
-	 */
+   * Keeps the preview attached to the editor's scene, and walks it by the
+   * wall clock while no session is active. A session drives it through feed()
+   * and present() instead, so it stands still while the simulation is paused.
+   */
   public function advance(scene:EditorScene):Void {
     if (owner != scene) attach(scene);
     if (session != null) return;
@@ -208,7 +216,9 @@ class CharacterPreview implements SessionParticipant {
         var task = reachTask;
         if (task != null) task.advance(elapsed);
         else walking.advance(elapsed);
-      } else character.advance(elapsed);
+      } else {
+        character.advance(elapsed);
+      }
       character.publish();
     } else {
       var presented = model;
@@ -286,9 +296,11 @@ class CharacterPreview implements SessionParticipant {
     }
     var character = human;
     if (character != null && (clipName == null || clipName.toLowerCase().contains("walk"))) {
-      walker = new HumanWalker(character, clipName != null ? clipName : "walk");
+      walker = new HumanWalker(character, clipName ?? "walk");
       startWalk();
-    } else startClip();
+    } else {
+      startClip();
+    }
     var transaction = sceneKit.beginTransaction();
     defer transaction.dispose();
     transaction.setTransform(root, matrixTransform(rootMatrix()));
@@ -299,15 +311,17 @@ class CharacterPreview implements SessionParticipant {
   function startWalk():Void {
     var created = walker;
     if (created == null) return;
-    if (reachTarget != null) reachTask = new HumanReachTask(created,
-      route,
-      walkSpeed,
-      HumanLimb.ArmR,
-      reachTarget,
-      0.4,
-      0.6,
-      null,
-      reachClip);
+    if (reachTarget != null) {
+      reachTask = new HumanReachTask(created,
+        route,
+        walkSpeed,
+        HumanLimb.ArmR,
+        reachTarget,
+        0.4,
+        0.6,
+        null,
+        reachClip);
+    }
     else {
       reachTask = null;
       created.follow(route, walkSpeed, loopRoute);
@@ -326,7 +340,7 @@ class CharacterPreview implements SessionParticipant {
     var activePlayer = player;
     var activeInstance = instance;
     if (activePlayer == null || activeInstance == null) return;
-    var name = clipName != null ? clipName : "walk";
+    var name = clipName ?? "walk";
     if (!activePlayer.playNamed(name, 0.0) && asset.clipNames.length > 0) {
       if (clipName != null) println('materia: $path has no clip "$clipName"; playing "${asset.clipNames[0]}"');
       activePlayer.play(0, 0.0);
@@ -370,7 +384,7 @@ class CharacterPreview implements SessionParticipant {
   function releaseInstances():Void {
     var character = human;
     if (character != null) character.dispose();
-    else if (instance != null) instance.dispose();
+    else instance?.dispose();
     human = null;
     instance = null;
     model = null;
@@ -379,9 +393,9 @@ class CharacterPreview implements SessionParticipant {
     reachTask = null;
   }
 
-  public function dispose(?releases:Array<Void->Void>):Void {
+  public function dispose(?releases:Array<() -> Void>):Void {
     releaseInstances();
-    if (prop != null) prop.dispose();
+    prop?.dispose();
     asset.dispose();
   }
 }

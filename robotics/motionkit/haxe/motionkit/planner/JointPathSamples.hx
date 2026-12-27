@@ -10,7 +10,7 @@ class JointPathSamples {
   /**
     d²q/ds² arriving at each sample: the same as `qDoublePrime` unless the
     path's curvature jumps there, as where a line meets an arc.
-  **/
+   **/
   public final qDoublePrimeBefore:Array<Array<Float>>;
   /** Authored decomposition; null means only numeric path samples are known. */
   public final pieces:Array<Null<PathPieceMetadata>>;
@@ -26,20 +26,26 @@ class JointPathSamples {
     if (qDoublePrimeBefore == null) qDoublePrimeBefore = qDoublePrime;
     if (s == null || q == null || qPrime == null || qDoublePrime == null
       || s.length < 2 || q.length != s.length || qPrime.length != s.length || qDoublePrime.length != s.length
-      || qDoublePrimeBefore.length != s.length) throw "Joint path needs at least two matching samples";
+      || qDoublePrimeBefore.length != s.length) {
+      throw "Joint path needs at least two matching samples";
+    }
     if (q[0] == null || q[0].length == 0) throw "Joint path needs at least one joint";
     jointCount = q[0].length;
     var previous = 0.0;
     for (sample in 0...s.length) {
       if (!Math.isFinite(s[sample])
-        || (sample > 0 && s[sample] <= previous)) throw "Joint path positions must be finite and strictly increasing";
+        || (sample > 0 && s[sample] <= previous)) {
+        throw "Joint path positions must be finite and strictly increasing";
+      }
       previous = s[sample];
       for (values in [q[sample], qPrime[sample], qDoublePrime[sample], qDoublePrimeBefore[sample]]) {
         if (values == null || values.length != jointCount) throw "Joint path sample joint counts must match";
-        for (value in values) if (!Math.isFinite(value)) throw "Joint path values must be finite";
+        for (value in values) {
+          if (!Math.isFinite(value)) throw "Joint path values must be finite";
+        }
       }
     }
-    var metadata:Array<Null<PathPieceMetadata>> = pieces == null ? [for (_ in 1...s.length) null] : pieces.copy();
+    var metadata:Array<Null<PathPieceMetadata>> = pieces?.copy() ?? [for (_ in 1...s.length) null];
     if (metadata.length != s.length - 1) throw "Joint path pieces must cover every span";
     this.pieces = metadata;
     this.s = s.copy();
@@ -57,10 +63,16 @@ class JointPathSamples {
       Endpoint positions alone cannot exclude a loop between samples. */
   public function constantJoints():Array<Bool> {
     var result = [for (_ in 0...jointCount) true];
-    for (sample in 0...s.length) for (joint in 0...jointCount) if (result[joint]) {
-      if (q[sample][joint] != q[0][joint]
-        || qPrime[sample][joint] != 0.0 || sample + 1 < s.length && qDoublePrime[sample][joint] != 0.0
-        || sample > 0 && qDoublePrimeBefore[sample][joint] != 0.0) result[joint] = false;
+    for (sample in 0...s.length) {
+      for (joint in 0...jointCount) {
+        if (result[joint]) {
+          if (q[sample][joint] != q[0][joint]
+            || qPrime[sample][joint] != 0.0 || (sample + 1 < s.length && qDoublePrime[sample][joint] != 0.0)
+            || (sample > 0 && qDoublePrimeBefore[sample][joint] != 0.0)) {
+            result[joint] = false;
+          }
+        }
+      }
     }
     return result;
   }
@@ -68,7 +80,9 @@ class JointPathSamples {
   /** Linear q(s) interpolation used by the reference degree-1 lowering. */
   public function positionAt(distance:Float):Array<Float> {
     if (!Math.isFinite(distance)
-      || distance < start() || distance > end()) throw "Joint-path position is outside the sampled range";
+      || distance < start() || distance > end()) {
+      throw "Joint-path position is outside the sampled range";
+    }
     var span = s.length - 2;
     for (index in 0...(s.length - 1)) {
       if (distance <= s[index + 1]) {

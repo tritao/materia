@@ -39,24 +39,24 @@ class FasteningEvidenceTests {
 
   static function acquisition(i:Int, ?clockId:String, ?acquiredAt:Float, ?sequence:Int64,
       ?values:Array<Float>):ScrewdriverAcquisition return {
-        sequence: sequence == null ? Int64.ofInt(i + 1) : sequence,
-        acquiredAt: acquiredAt == null ? i * 0.005 : acquiredAt,
-        clockId: clockId == null ? "test" : clockId,
-        values: values == null ? [0, 0, 0, 1000, 0, 0, 0] : values // Deliberately unrelated feed stroke.
+        sequence: sequence ?? Int64.ofInt(i + 1),
+        acquiredAt: acquiredAt ?? i * 0.005,
+        clockId: clockId ?? "test",
+        values: values ?? [0, 0, 0, 1000, 0, 0, 0] // Deliberately unrelated feed stroke.
       };
 
   static function joint(i:Int, ?clockId:String, ?acquiredAt:Float, ?fastenerId:String,
       ?advanceM:Float, ?axialSpeedMps:Float, ?clampForceN:Float,
       ?driveStopped:Bool, clearAdvance:Bool = false, clearClamp:Bool = false,
       clearStop:Bool = false):ScrewJointAcquisition return {
-        acquiredAt: acquiredAt == null ? i * 0.005 : acquiredAt,
-        clockId: clockId == null ? "test" : clockId,
-        fastenerId: fastenerId == null ? "screw" : fastenerId,
+        acquiredAt: acquiredAt ?? i * 0.005,
+        clockId: clockId ?? "test",
+        fastenerId: fastenerId ?? "screw",
         present: true,
-        advanceM: clearAdvance ? null : (advanceM == null ? 0.0 : advanceM),
-        axialSpeedMps: axialSpeedMps == null ? 0.0 : axialSpeedMps,
-        clampForceN: clearClamp ? null : (clampForceN == null ? 0.0 : clampForceN),
-        driveStopped: clearStop ? null : (driveStopped == null ? false : driveStopped)
+        advanceM: clearAdvance ? null : (advanceM ?? 0.0),
+        axialSpeedMps: axialSpeedMps ?? 0.0,
+        clampForceN: clearClamp ? null : (clampForceN ?? 0.0),
+        driveStopped: clearStop ? null : (driveStopped ?? false)
       };
 
   public static function run():Void {

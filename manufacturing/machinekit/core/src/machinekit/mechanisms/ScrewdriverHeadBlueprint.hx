@@ -73,7 +73,9 @@ class ScrewdriverHeadBlueprint {
   public static function screwSizes():Array<String> return [for (s in SCREW_SPECS) s.size];
 
   public static function screwSpec(size:String):Null<ScrewSizeSpec> {
-    for (s in SCREW_SPECS) if (s.size == size) return s;
+    for (s in SCREW_SPECS) {
+      if (s.size == size) return s;
+    }
     return null;
   }
 

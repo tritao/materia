@@ -21,7 +21,7 @@ import toolpathkit.tool.Tool;
   cut in order; a Wire motion uses its own radius and ignores the tool profile
   and bands. Every cut move is kept in `history` and its index there is
   the source recorded on the surfaces it made.
-**/
+ **/
 class Stock implements std.Disposable {
   /** Source of surfaces no move has touched. */
   public static inline final ORIGINAL = -1;
@@ -72,7 +72,7 @@ class Stock implements std.Disposable {
     Stock from a closed triangle mesh with outward, counter-clockwise faces:
     `positions` holds xyz triples and `indices` vertex triples. A ray through
     a shared edge or vertex is counted exactly once.
-  **/
+   **/
   public static function fromTriangles(lattice:StockLattice, positions:Array<Float>, indices:Array<Int>):Stock {
     var created = StockKitNative.sk_stock_create_mesh(nativeLattice(lattice), positions, indices);
     check(created.status, "stock.fromTriangles");
@@ -82,7 +82,7 @@ class Stock implements std.Disposable {
   /**
     Threads the core cuts with: 0 (the default) means one per hardware
     thread. The result is bit-identical for any count.
-  **/
+   **/
   public function setThreads(threads:Int):Void {
     alive();
     if (threads < 0) throw "stock thread count cannot be negative";
@@ -93,7 +93,7 @@ class Stock implements std.Disposable {
     Removes each move's cutting sweep in order and measures the stock its
     shank and holder overlap afterwards. A wire uses its own radius and has
     no shank or holder contact.
-  **/
+   **/
   public function cut(moves:Array<CutMove>):CutReport {
     alive();
     var outcomes:Array<MoveOutcome> = [];
@@ -127,7 +127,7 @@ class Stock implements std.Disposable {
     stock if need be. The surfaces a move makes face out of what it swept and record its index in `history` as
     their source. Returns the volume each move added (cubic metres, measured on the Z grid). A bead of filament is
     such a move: the tool is the bead's cross-section revolved about the nozzle's axis.
-  **/
+   **/
   public function add(moves:Array<CutMove>):Array<Float> {
     alive();
     var volumes:Array<Float> = [];
@@ -151,7 +151,7 @@ class Stock implements std.Disposable {
   /**
     Bounded rectangular enclosure of remaining Z-column material. Every
     axial gap retains at least half its width; transverse holes stay empty.
-  **/
+   **/
   public function materialBoxes(axialExpansion:Float = 0,
       maxBoxes:Int = 1024, maxWork:Int = 10000000):StockMaterialBoxes {
     alive();
@@ -173,7 +173,7 @@ class Stock implements std.Disposable {
     Bounded 8-vertex vertical convex prism enclosure of remaining Z-column
     material. Flat patches produce exact axis-aligned boxes; sloped surfaces
     coalesce into tilted planar prisms while preserving all holes and gaps.
-  **/
+   **/
   public function materialPrisms(axialExpansion:Float = 0,
       maxPrisms:Int = 1024, maxWork:Int = 10000000):StockMaterialPrisms {
     alive();
@@ -199,7 +199,7 @@ class Stock implements std.Disposable {
   /**
     Read-only inertial properties of actual represented material. Density is
     positive mass per cubic stock unit; enclosing hulls never supply mass.
-  **/
+   **/
   public function massProperties(density:Float):StockMassProperties {
     alive();
     if (!Math.isFinite(density) || density <= 0) throw "Stock mass needs positive finite density";
@@ -215,7 +215,7 @@ class Stock implements std.Disposable {
   /**
     Connected material intervals on a tri-dexel lattice. A sub-spacing gap
     blocks connectivity. Features missed by perpendicular rays may split.
-  **/
+   **/
   public function components():Array<StockPiece> {
     alive();
     var result = StockKitNative.sk_stock_components(owner.borrow());
@@ -233,7 +233,7 @@ class Stock implements std.Disposable {
     Unproved links stay separate; a zero-volume group still has no certified
     physical mass. Read-only, snapshot-aware, bounded; unsupported after
     milling/additive edits. IDs expire whenever stock changes.
-  **/
+   **/
   public function componentGroups(maxWork:Int = 10000000):Array<Array<Int>> {
     alive();
     if (maxWork < 0) throw "stock grouping needs a nonnegative work budget";
@@ -258,7 +258,7 @@ class Stock implements std.Disposable {
     Certify a closed axis-aligned path inside retained material. False is
     inconclusive, not a certificate of empty space. Shares componentGroups'
     source/history, discard masks, numerical margins and budget rules.
-  **/
+   **/
   public function certifiesMaterialSegment(axis:StockAxis,
       point:Vec3, end:Float, maxWork:Int = 10000000):Bool {
     alive();
@@ -278,7 +278,7 @@ class Stock implements std.Disposable {
     Removes other pieces. Choose an interior fixture anchor at least one
     spacing clear of faces; ambiguous and empty anchors are refused.
     Returns discarded volume. History and surface provenance are preserved.
-  **/
+   **/
   public function retainPoint(point:Vec3):Float {
     alive();
     var result = StockKitNative.sk_stock_retain_point(owner.borrow(), point.x, point.y, point.z);
@@ -289,7 +289,7 @@ class Stock implements std.Disposable {
   /**
     Keep a queried piece. Restore a snapshot before each call to export
     separate offcut meshes; IDs last only while stock is unchanged.
-  **/
+   **/
   public function retainComponent(id:Int):Float {
     alive();
     var result = StockKitNative.sk_stock_retain_component(owner.borrow(), id);
@@ -302,10 +302,12 @@ class Stock implements std.Disposable {
     This selects intervals; a separate proof is needed to call the union one
     physical piece. Duplicates are allowed; an empty list clears all material.
     IDs must come from this stock before any mutation. Returns discarded Z volume.
-  **/
+   **/
   public function retainComponents(ids:Array<Int>):Float {
     alive();
-    for (id in ids) if (id < 0) throw "stock component IDs must be nonnegative";
+    for (id in ids) {
+      if (id < 0) throw "stock component IDs must be nonnegative";
+    }
     var result = StockKitNative.sk_stock_retain_components(owner.borrow(), ids);
     check(result.status, "stock.retainComponents");
     return result.out_removed;
@@ -315,7 +317,7 @@ class Stock implements std.Disposable {
     Compares this stock with `target` ray by ray along `axis` (Z by default);
     `target` must use the same lattice, for example
     `CadStock.fromMesh(stock.lattice, part.shape.tessellate(...))` (stockkit-cad).
-  **/
+   **/
   public function compare(target:Stock, ?axis:StockAxis):StockComparison {
     alive();
     target.alive();
@@ -349,8 +351,8 @@ class Stock implements std.Disposable {
         largestLeftover.push(bytes.getDouble(offset + 16));
         largestGouge.push(bytes.getDouble(offset + 24));
         var source = bytes.getInt32(offset + 32);
-        gougeSource.push(source == StockKitNativeConstants.SK_SOURCE_NONE
-          || source == StockKitNativeConstants.SK_SOURCE_STOCK ? -1 : source);
+        gougeSource.push((source == StockKitNativeConstants.SK_SOURCE_NONE
+          || source == StockKitNativeConstants.SK_SOURCE_STOCK) ? -1 : source);
       }
       j0 += nj;
     }
@@ -361,7 +363,7 @@ class Stock implements std.Disposable {
     The stock compared with `target` along every grid of its lattice, X, Y
     then Z (only Z unless tri-dexel). Walls gouged sideways show on the X
     and Y grids; each grid estimates the same volumes on its own.
-  **/
+   **/
   public function compareAll(target:Stock):Array<StockComparison> return [for (axis in [
     StockAxis.X,
     StockAxis.Y,
@@ -373,7 +375,7 @@ class Stock implements std.Disposable {
     Captures the stock and, unless `withHistory` is false, its history; see
     `StockSnapshot`. The history costs a copy as long as it, so leave it out
     where the moves are not needed, as for colouring by deviation.
-  **/
+   **/
   public function snapshot(?withHistory:Bool = true):StockSnapshot {
     alive();
     var created = StockKitNative.sk_stock_snapshot(owner.borrow());
@@ -410,7 +412,7 @@ class Stock implements std.Disposable {
     `rayColors`); `bottoms` closes the columns. Colours come from `rayColors`
     (one 0xRRGGBBAA per ray of the Z grid) if given, else from `palette`
     indexed by source with `original` for untouched stock.
-  **/
+   **/
   public function mesh(tileX:Int,
       tileY:Int,
       tilesWide:Int,
@@ -435,7 +437,7 @@ class Stock implements std.Disposable {
     `ByDeviation` colours each surface by the gouge or leftover its own ray
     finds there against the target, so walls cut too deep show as well as
     floors. Without `coloring` the mesh is white.
-  **/
+   **/
   public function contour(tileX:Int,
       tileY:Int,
       tilesWide:Int,
@@ -452,7 +454,7 @@ class Stock implements std.Disposable {
           tileY,
           tilesWide,
           tilesHigh,
-          palette != null ? palette : [for (move in history) color(move)],
+          palette ?? [for (move in history) color(move)],
           original,
           null);
       case ByDeviation(target, _, _, _, _):
@@ -466,7 +468,7 @@ class Stock implements std.Disposable {
     sides of a sub-cell kerf. The unsplit stock can have equal node signs
     across that gap. Uses a private snapshot clone; leaves this stock and
     its preview revisions unchanged. Meshes own their streams.
-  **/
+   **/
   public function contourComponents(?coloring:StockColoring):Array<{piece:StockPiece, mesh:StockMesh}> {
     alive();
     var pieces = components();
@@ -509,11 +511,15 @@ class Stock implements std.Disposable {
         gouge),
         "mesh.colorByDeviation");
     }
-    if (rayColors != null) check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
-      rayColors),
-      "mesh.colorByRay");
-    else if (palette != null) check(StockKitNative.sk_mesh_color_by_source(handle, palette, original, original),
-      "mesh.colorBySource");
+    if (rayColors != null) {
+      check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
+        rayColors),
+        "mesh.colorByRay");
+    }
+    else if (palette != null) {
+      check(StockKitNative.sk_mesh_color_by_source(handle, palette, original, original),
+        "mesh.colorBySource");
+    }
     var info = StockKitNative.sk_mesh_get_info(handle);
     check(info.status, "mesh.info");
     var positions = StockKitNative.sk_mesh_copy_positions(handle);
@@ -521,8 +527,10 @@ class Stock implements std.Disposable {
     var indices = StockKitNative.sk_mesh_copy_indices(handle);
     var colors = StockKitNative.sk_mesh_copy_colors(handle);
     var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
-    for (status in [positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
-      "mesh.copy");
+    for (status in [positions.status, normals.status, indices.status, colors.status, sources.status]) {
+      check(status,
+        "mesh.copy");
+    }
     var result = new StockMesh(info.out_info.get_vertex_count(),
       info.out_info.get_triangle_count(),
       positions.output,
@@ -538,14 +546,15 @@ class Stock implements std.Disposable {
     intervals. Read-only; uses the dominant grid's square-column model and
     reports its transverse resolution in gridMargin. Optional pending wire
     cuts are subtracted for this query only; stock and history stay unchanged.
-  **/
+   **/
   public function segmentExposure(a:Vec3,
       b:Vec3, radius:Float = 0, maxWork:Int = 100000, ?pending:Array<CutMove>):StockExposure {
     alive();
     if (!Math.isFinite(radius) || radius < 0 || maxWork < 1)
       throw "Stock exposure needs a finite segment, nonnegative radius and positive work budget";
-    for (value in [a.x, a.y, a.z, b.x, b.y, b.z])
+    for (value in [a.x, a.y, a.z, b.x, b.y, b.z]) {
       if (!Math.isFinite(value)) throw "Stock exposure endpoints must be finite";
+    }
     var length = a.distanceTo(b);
     if (!Math.isFinite(length) || length <= 0) throw "Stock exposure needs a finite nonzero segment";
     var moves:Array<sk_move> = [];
@@ -605,7 +614,9 @@ class Stock implements std.Disposable {
     alive();
     var along = gridAlong(axis);
     if (i0 < 0 || j0 < 0 || ni < 0
-      || nj < 0 || i0 + ni > along.countU || j0 + nj > along.countV) throw "stock ray block is outside the grid";
+      || nj < 0 || i0 + ni > along.countU || j0 + nj > along.countV) {
+      throw "stock ray block is outside the grid";
+    }
     var read = StockKitNative.sk_stock_read_rays(owner.borrow(), nativeAxis(along.axis), i0, j0, ni, nj, ni * nj);
     check(read.status, "stock.readRays");
     var result:Array<Array<StockInterval>> = [];
@@ -645,7 +656,7 @@ class Stock implements std.Disposable {
     The material one move of `tool` would sweep along the ray through (u, v)
     on `axis` (see `StockAxis`), for checking the core against references.
     Uses the tool's cutting zone, as `cut` does.
-  **/
+   **/
   public static function sweep(tool:Tool,
       geometry:PathGeometry, axis:StockAxis, u:Float, v:Float):Array<StockInterval> {
     return sweepMotion(tool, Path(geometry), axis, u, v);
@@ -664,7 +675,9 @@ class Stock implements std.Disposable {
   }
 
   function toolFor(tool:Tool):NativeTool {
-    for (known in tools) if (known.tool == tool) return known;
+    for (known in tools) {
+      if (known.tool == tool) return known;
+    }
     var created = new NativeTool(tool);
     tools.push(created);
     return created;
@@ -764,7 +777,7 @@ class Stock implements std.Disposable {
   }
 
   static function arc(native:sk_move,
-      center:spatialkit.Vec3,
+      center:Vec3,
       radius:Float,
       startAngle:Float,
       sweepAngle:Float,

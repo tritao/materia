@@ -92,8 +92,9 @@ internal class ComponentAssemblyEdits {
       final existing = existingUses.get(alias);
       if (existing != null) {
         if (existing.componentId != descriptor.id
-          || (existing.version != null && existing.version != "" && existing.version != pinVersion))
+          || (existing.version != null && existing.version != "" && existing.version != pinVersion)) {
           return Err('Alias "$alias" is already bound to "${existing.componentId}"');
+        }
       } else {
         needUse = true;
       }
@@ -182,8 +183,9 @@ internal class ComponentAssemblyEdits {
     final cleanAlias = alias.trim();
     if (cleanAlias == "") return Err("Component alias must not be empty");
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)
-      || !Math.isFinite(yaw) || !Math.isFinite(pitch) || !Math.isFinite(roll))
+      || !Math.isFinite(yaw) || !Math.isFinite(pitch) || !Math.isFinite(roll)) {
       return Err("Component pose coordinates must be finite numbers");
+    }
 
     final doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
@@ -300,8 +302,9 @@ internal class ComponentAssemblyEdits {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z))
       return Err("Component position must be finite numbers");
     if ((yaw != null && !Math.isFinite(yaw)) || (pitch != null && !Math.isFinite(pitch))
-      || (roll != null && !Math.isFinite(roll)))
+      || (roll != null && !Math.isFinite(roll))) {
       return Err("Component rotation must be finite numbers");
+    }
 
     var doc = try Document.parse(source).mapErr(e -> e.describe(source));
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
@@ -518,8 +521,9 @@ internal class ComponentAssemblyEdits {
     final cleanKind = kind.trim();
     if (cleanKind == "") return Err("Mate kind must not be empty");
     if ((min != null && !Math.isFinite(min)) || (max != null && !Math.isFinite(max))
-      || (value != null && !Math.isFinite(value)) || (home != null && !Math.isFinite(home)))
+      || (value != null && !Math.isFinite(value)) || (home != null && !Math.isFinite(home))) {
       return Err("Mate kinematic bounds and coordinates must be finite numbers");
+    }
     var normAlign:Null<String> = null;
     if (align != null && align.trim() != "") {
       final candidate = align.trim().toLowerCase();
@@ -638,7 +642,9 @@ internal class ComponentAssemblyEdits {
     final toRef = try formatPortRef(toInstance, toPort, "to");
     final parsedLength:Null<Float> = if (length != null && length.trim() != "") {
       try parseLengthMm(length);
-    } else null;
+    } else {
+      null;
+    }
     final displayLabel = (label != null && label.trim() != "") ? label.trim() : id;
     return addConnection(source, displayLabel, kind, fromRef, toRef, spec, parsedLength, id);
   }
@@ -924,7 +930,7 @@ internal class ComponentAssemblyEdits {
    * parent-qualified paths (`component.id_c1.set.shaft`, `variant.id_v1.set.power`, `param.span`) for every
    * block in that snapshot without collisions.
    */
-  internal static function blockPaths():Block->String {
+  internal static function blockPaths():(Block) -> String {
     final cache = new Map<Block, String>();
     return block -> {
       if (block.kind == "assembly") {
@@ -1017,9 +1023,11 @@ internal class ComponentAssemblyEdits {
       case Items(items): items.all(isLiteral);
       case Record(fields):
         var ok = true;
-        for (v in fields) if (!isLiteral(v)) {
-          ok = false;
-          break;
+        for (v in fields) {
+          if (!isLiteral(v)) {
+            ok = false;
+            break;
+          }
         }
         ok;
       default: false;

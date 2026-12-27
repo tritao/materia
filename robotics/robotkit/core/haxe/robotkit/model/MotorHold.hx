@@ -69,8 +69,9 @@ class MotorHold {
     if (derived && (drive == null || drive.servo() == null || actuator.processVelocity != null
       || !(actuator.servoBandwidthHz > 0.0) || !Math.isFinite(actuator.servoBandwidthHz)
       || !(actuator.servoDampingRatio > 0.0) || !Math.isFinite(actuator.servoDampingRatio)
-      || actuator.servoStiffness != 0.0 || actuator.servoDamping != 0.0))
+      || actuator.servoStiffness != 0.0 || actuator.servoDamping != 0.0)) {
       throw "Servo bandwidth tuning needs a positive finite bandwidth and damping ratio, without authored gains";
+    }
     if (actuator.processVelocity != null || drive == null) return null;
     var shaft:String, ratio:Float;
     switch actuator.transmission {
@@ -84,13 +85,16 @@ class MotorHold {
     if (stepper != null && !stepper.hasTorqueData()) return null;
     if (stepper == null && servo == null) return null;
     if (servo != null && !derived && (!(actuator.servoStiffness > 0.0)
-      || !(actuator.servoDamping > 0.0))) return null;
+      || !(actuator.servoDamping > 0.0))) {
+      return null;
+    }
     var compliant = robot.followsSpring(shaft);
     var inertia = carried(robot, actuator, drive.rotorInertia, joint[0], ratio, compliant);
     var tuningInertia = derived ? carried(robot, actuator, drive.rotorInertia, joint[0], ratio, false) : inertia;
     if (derived && (!(inertia > 0.0) || !Math.isFinite(inertia) || !(tuningInertia > 0.0)
-      || !Math.isFinite(tuningInertia)))
+      || !Math.isFinite(tuningInertia))) {
       throw "Servo bandwidth tuning requires positive finite shaft and reflected load inertia";
+    }
     if (stepper != null) {
       var stiffness = series(stepper.holdingTorque * stepper.fullStepsPerRevolution * 0.25 * ratio * ratio,
         actuator.transmissionStiffness);
@@ -125,9 +129,14 @@ class MotorHold {
       actuator:Actuator, rotor:Float, shaft:Joint, ratio:Float, compliant:Bool):Float {
     var own = Math.max(robot.turningInertia(shaft), rotor * ratio * ratio);
     if (compliant) return own;
-    for (load in DriveLoads.of(robot)) for (motor in load.motors) if (motor.actuator.id == actuator.id)
-      return load.axis == shaft.id ? load.mass : (motor.rotorInertia + motor.share * load.mass
-      / (motor.ratio * motor.ratio)) * ratio * ratio;
+    for (load in DriveLoads.of(robot)) {
+      for (motor in load.motors) {
+        if (motor.actuator.id == actuator.id) {
+          return load.axis == shaft.id ? load.mass : (motor.rotorInertia + motor.share * load.mass
+            / (motor.ratio * motor.ratio)) * ratio * ratio;
+        }
+      }
+    }
     return own;
   }
 }

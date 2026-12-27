@@ -46,11 +46,11 @@ class FaceBlock extends MachineComponent {
 
 /** A part that only states its dowel faces, with a body (z from `low`, `thickness` thick) that cuts their reamed holes. */
 class PinBlock extends MachineComponent {
-  final faces:Array<machinekit.component.BoltedFace.PinnedFace>;
+  final faces:Array<PinnedFace>;
   final thickness:Float;
   final low:Float;
 
-  public function new(name:String, faces:Array<machinekit.component.BoltedFace.PinnedFace>, thickness:Float,
+  public function new(name:String, faces:Array<PinnedFace>, thickness:Float,
       low:Float) {
     super("TEST-PIN-BLOCK-" + name, "Pin block " + name, "steel", true);
     this.faces = faces;
@@ -58,7 +58,7 @@ class PinBlock extends MachineComponent {
     this.low = low;
   }
 
-  override public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> return faces;
+  override public function pinnedFaces():Array<PinnedFace> return faces;
   override public function machinable():Bool return true;
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
@@ -98,7 +98,8 @@ class JointFastenerTests {
   static var origin:Vec = {x: 0.0, y: 0.0, z: 0.0};
 
   /** A host top face at z = `top` looking down into the host. */
-  static function hostFace(face:Float->BoltedFace, top:Float = 10):FaceBlock return new FaceBlock("HOST", [face(top)]);
+  static function hostFace(face:(Float) -> BoltedFace, top:Float = 10):FaceBlock return new FaceBlock("HOST",
+    [face(top)]);
 
   static function frameAtTop(top:Float):materia.assembly.AssemblyRecord.AssemblyFrame return BoltedFace.frameOf({
     x: 0,
@@ -132,7 +133,7 @@ class JointFastenerTests {
 
   static function expect(builder:AxisBuilder, code:String, label:String):Void {
     var result = JointFasteners.derive(builder);
-    check(result.codes().indexOf(code) >= 0,
+    check(result.codes().contains(code),
       '$label should report $code, found ${result.codes()}: ${[for (i in result.diagnostics.items) i.message].join("; ")}');
   }
 
@@ -213,14 +214,14 @@ class JointFastenerTests {
     builder.place("uninstalled", new FaceBlock("UNINSTALLED", [cover(square(50), "M5")]),
       AssemblyFrames.translation(300, 0, 0));
     var all = JointFasteners.derive(builder);
-    check(all.codes().indexOf("fasteners.unmatched") >= 0,
+    check(all.codes().contains("fasteners.unmatched"),
       "default derivation still rejects an unmatched clamped member");
     var selected = JointFasteners.derive(builder, {clampedMembers: ["cover"]});
     selected.require();
     check(selected.joints.length == 1 && selected.count() == 4, "selected clamped members still find unselected hosts");
-    check(JointFasteners.derive(builder, {clampedMembers: ["missing"]}).codes().indexOf("fasteners.selection") >= 0,
+    check(JointFasteners.derive(builder, {clampedMembers: ["missing"]}).codes().contains("fasteners.selection"),
       "unknown selected clamped members are errors");
-    check(JointFasteners.derive(builder, {clampedMembers: ["uninstalled"]}).codes().indexOf("fasteners.unmatched") >= 0,
+    check(JointFasteners.derive(builder, {clampedMembers: ["uninstalled"]}).codes().contains("fasteners.unmatched"),
       "selected unmatched faces remain errors");
     var holes:Array<BoltHole> = [{x: -20.0, y: 0.0}, {x: 20.0, y: 0.0}];
     var pins = pinned(holes, holes);
@@ -230,10 +231,9 @@ class JointFastenerTests {
     var scopedPins = JointFasteners.derive(pins, {clampedMembers: ["cover"]});
     scopedPins.require();
     check(scopedPins.dowelCount() == 2, "scoped pins pair with unselected hosts");
-    check(JointFasteners.derive(pins).codes().indexOf("fasteners.pin-unmatched") >= 0,
+    check(JointFasteners.derive(pins).codes().contains("fasteners.pin-unmatched"),
       "default derivation still checks every pin face");
-    check(JointFasteners.derive(pins, {clampedMembers: ["uninstalled"]}).codes().indexOf("fasteners.pin-unmatched")
-      >= 0,
+    check(JointFasteners.derive(pins, {clampedMembers: ["uninstalled"]}).codes().contains("fasteners.pin-unmatched"),
       "selected unmatched pins remain errors");
   }
 
@@ -354,11 +354,11 @@ class JointFastenerTests {
     sound.require();
     check(sound.slips.length == 1 && sound.slips[0].passes && Math.abs(sound.slips[0].capacity - 5776) < 20,
       'the declared load is checked: ${sound.slips[0].capacity}');
-    check(loaded(4000, null, ["host", "cover"]).codes().indexOf("fasteners.slip") >= 0,
+    check(loaded(4000, null, ["host", "cover"]).codes().contains("fasteners.slip"),
       "a peak load of 4000 N on 5776 N of friction (x1.44) is a finding");
-    check(loaded(3000, 5000, ["host", "cover"]).codes().indexOf("fasteners.slip") >= 0,
+    check(loaded(3000, 5000, ["host", "cover"]).codes().contains("fasteners.slip"),
       "a momentary 5000 N on 5776 N (x1.16) is a finding");
-    check(loaded(1000, null, ["host", "nowhere"]).codes().indexOf("fasteners.slip") >= 0,
+    check(loaded(1000, null, ["host", "nowhere"]).codes().contains("fasteners.slip"),
       "a load between members that share no joint is a finding");
   }
 
@@ -427,7 +427,9 @@ class JointFastenerTests {
           'a derived hole face is named strongly and uniquely: $name');
         seen.set(name, true);
         if (name.contains(JointFasteners.cutName(joint.id, 1, pair.role) + ":")
-          || name.contains(JointFasteners.cutName(joint.id, 2, pair.role) + ":")) found++;
+          || name.contains(JointFasteners.cutName(joint.id, 2, pair.role) + ":")) {
+          found++;
+        }
       }
       check(found >= 2, 'the ${pair.role} holes of ${joint.id} are named by hole: $found faces of ${names.length}');
     }
@@ -495,15 +497,15 @@ class JointFastenerTests {
     var cuts = good.machining.get("cover");
     check(cuts != null && cuts.length == 8, "the seat is cut by the derivation");
     // A hole close to the footprint's edge, and a footprint with no block under it.
-    check(JointFasteners.derive(two(seat(200, 34), [tappedAt(0), tappedAt(70)])).codes().indexOf("fasteners.edge") >= 0,
+    check(JointFasteners.derive(two(seat(200, 34), [tappedAt(0), tappedAt(70)])).codes().contains("fasteners.edge"),
       "a hole 2 mm from the footprint's edge");
-    check(JointFasteners.derive(two(seat(200, 60), [])).codes().indexOf("fasteners.unmatched") >= 0,
+    check(JointFasteners.derive(two(seat(200, 60), [])).codes().contains("fasteners.unmatched"),
       "a footprint with no block under it");
     var both = new AxisBuilder();
     both.place("cover", new FaceBlock("COVER", [seat(60, 60)], 6, 0), AssemblyFrames.translation(0, 0, 10));
     both.place("host", new FaceBlock("HOST", [BoltedFace.drilledToSuit("top", frameAtTop(10), 60, 60, 8, 8, CastIron)],
       8, 2), AssemblyFrames.translation(0, 0, 0));
-    check(JointFasteners.derive(both).codes().indexOf("fasteners.suit") >= 0,
+    check(JointFasteners.derive(both).codes().contains("fasteners.suit"),
       "two footprints: neither knows the pattern");
   }
 
@@ -531,12 +533,12 @@ class JointFastenerTests {
     }
     check(codes(fitting(0)).length == 0, "bolted down with its holes cut, a clear cover fits: " + codes(fitting(0)));
     // The M5 head stands 5 mm proud of a 6 mm cover (z 6..11): a lid 8 mm above the cover (z 8) sits on it.
-    check(codes(fitting(0, false, 8)).indexOf("fasteners.head-clearance") >= 0,
+    check(codes(fitting(0, false, 8)).contains("fasteners.head-clearance"),
       "a lid on the heads is reported: " + codes(fitting(0, false, 8)));
     // A lid 40 mm up clears the head and the 25 mm driver reach (to z 36), and one fixed at 30 mm blocks the driver only.
     check(codes(fitting(0, false, 40)).length == 0, "a lid clear of head and driver: " + codes(fitting(0, false, 40)));
-    check(codes(fitting(0, false, 30)).indexOf("fasteners.access") >= 0
-      && codes(fitting(0, false, 30)).indexOf("fasteners.head-clearance") < 0,
+    check(codes(fitting(0, false, 30)).contains("fasteners.access")
+      && !codes(fitting(0, false, 30)).contains("fasteners.head-clearance"),
       "a lid in the driver's way is an access finding: " + codes(fitting(0, false, 30)));
     // The same lid, not held with the cover (it could be moved away), is not in the way.
     check(codes(fitting(0, false, 30, false)).length == 0,
@@ -550,16 +552,16 @@ class JointFastenerTests {
       }]));
     check(codes(fitting(0, false, 30), [{member: "lid", fastened: ["host"]}]).length == 0,
       "the rule names either member of the joint");
-    check(codes(fitting(0, false, 30), [{member: "lid", fastened: ["elsewhere"]}]).indexOf("fasteners.access") >= 0,
+    check(codes(fitting(0, false, 30), [{member: "lid", fastened: ["elsewhere"]}]).contains("fasteners.access"),
       "an order that does not name the joint's members changes nothing");
-    check(codes(fitting(0, false, 8), [{member: "lid", fastened: ["cover"]}]).indexOf("fasteners.head-clearance") >= 0,
+    check(codes(fitting(0, false, 8), [{member: "lid", fastened: ["cover"]}]).contains("fasteners.head-clearance"),
       "an installed lid still stands on the heads");
-    check(codes(fitting(0), [{member: "cover", fastened: ["cover"]}]).indexOf("fasteners.order") >= 0,
+    check(codes(fitting(0), [{member: "cover", fastened: ["cover"]}]).contains("fasteners.order"),
       "a part cannot be installed after its own joint");
-    check(codes(fitting(0, false, 30), [{member: "li", fastened: ["cover"]}]).indexOf("fasteners.access") >= 0,
+    check(codes(fitting(0, false, 30), [{member: "li", fastened: ["cover"]}]).contains("fasteners.access"),
       "a member name is exact");
     // A cover whose holes are declared drawn but are not: the shank meets its material.
-    check(codes(fitting(0, false, null, true, true)).indexOf("fasteners.hole") >= 0,
+    check(codes(fitting(0, false, null, true, true)).contains("fasteners.hole"),
       "undrawn holes in a cover are reported: " + codes(fitting(0, false, null, true, true)));
   }
 
@@ -645,13 +647,17 @@ class JointFastenerTests {
     var derivation = machine.derivedFasteners();
     if (derivation == null) throw "Joint fasteners: the bench mill derives its fasteners";
     var railHoles = 0;
-    for (entry in machine.components()) if ((entry.component is LinearRail)) {
-      var rail = cast(entry.component, LinearRail);
-      railHoles += rail.holePositions.length;
+    for (entry in machine.components()) {
+      if ((entry.component is LinearRail)) {
+        var rail = cast(entry.component, LinearRail);
+        railHoles += rail.holePositions.length;
+      }
     }
     // Every carriage block is bolted by its four top threads from the casting it carries, with the same M4 x 16.
     var blocks = 0;
-    for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRailBlock)) blocks++;
+    for (entry in machine.components()) {
+      if ((entry.component is machinekit.motion.LinearRailBlock)) blocks++;
+    }
     check(blocks == 12, "the mill has twelve carriage blocks, got " + blocks);
     var count = new Map<String, Int>();
     for (line in derivation.lines()) count.set(line.item.partNumber, line.quantity);
@@ -660,7 +666,7 @@ class JointFastenerTests {
     check(count.get("ISO4762-M5x12") == 24 && count.get("ISO4762-M6x12") == 4 && count.get("ISO4762-M5x10") == 56,
       'motor and cover flange screws: ${[for (k in count.keys()) k + "=" + count.get(k)]}');
     var total = 0;
-    for (key in count.keys()) total += count.get(key);
+    for (value in count) total += value;
     // The three ball nuts (six flange bolts each) are bolted through their adapter plates with a washer and a nut.
     check(count.get("ISO4762-M5x30") == 18 && count.get("ISO7089-M5") == 90 && count.get("ISO4032-M5") == 18,
       'nut flange bolts: ${[for (k in count.keys()) k + "=" + count.get(k)]}');
@@ -669,8 +675,10 @@ class JointFastenerTests {
     for (joint in feet) footScrews += joint.count;
     // Every screw support is bolted down by its feet: the Y and X supports to their stands and bridges, the Z supports to the steel bosses cast into the column.
     check(feet.length == 6 && footScrews == 18, 'six supports are bolted: ${feet.length} joints, $footScrews screws');
-    for (joint in feet) check(joint.drilledToSuit && joint.size == "M5"
-      && joint.engagement >= joint.minEngagement - 1e-9, 'support joint ${joint.id}: ${joint.size} x${joint.length}');
+    for (joint in feet) {
+      check(joint.drilledToSuit && joint.size == "M5"
+        && joint.engagement >= joint.minEngagement - 1e-9, 'support joint ${joint.id}: ${joint.size} x${joint.length}');
+    }
     // The six covers add twelve flange joints: 72 screws and 72 head washers, measured before making them standard.
     var flangeJoints =
       [for (joint in derivation.joints) if (joint.clampedMember.startsWith("cover")) joint];
@@ -692,10 +700,12 @@ class JointFastenerTests {
     var blockJoints = [for (joint in derivation.joints) if (joint.clampedFace == "blockLeft"
       || joint.clampedFace == "blockRight") joint];
     check(blockJoints.length == blocks, "one joint per block, got " + blockJoints.length);
-    for (joint in blockJoints) check(joint.length == 16 && joint.grip == 12
-      && joint.engagement >= joint.minEngagement - 1e-9
-      && joint.count == 4 && !joint.drilledToSuit,
-      'block joint ${joint.id}: x${joint.length}, grip ${joint.grip}, engagement ${joint.engagement}');
+    for (joint in blockJoints) {
+      check(joint.length == 16 && joint.grip == 12
+        && joint.engagement >= joint.minEngagement - 1e-9
+        && joint.count == 4 && !joint.drilledToSuit,
+        'block joint ${joint.id}: x${joint.length}, grip ${joint.grip}, engagement ${joint.engagement}');
+    }
     check(rails.length == 6, "six rails are bolted to cast pads, got " + rails.length);
     // The derived fasteners fit the mill's solids: holes cut, heads and drivers clear.
     var started = std.time.Clock.unixTime();
@@ -716,7 +726,7 @@ class JointFastenerTests {
       'the mill holes, heads and driver corridors fit: ${[for (item in otherFitErrors) item.message].join("; ")}');
     // The steel bosses cast into the column fill the pockets cut for them: no volume shared with the casting, and the support's foot on the boss.
     var poses = machine.solvedPoses(), posed = new machinekit.assembly.PosedParts();
-    var parts = new Map<String, machinekit.component.MachineComponent>();
+    var parts = new Map<String, MachineComponent>();
     for (entry in machine.components()) parts.set(entry.id, entry.component);
     for (end in 0...2) {
       var boss = 'screwZStand$end';
@@ -736,32 +746,39 @@ class JointFastenerTests {
     var cut = 0;
     for (entry in machine.components()) {
       var cuts = entry.component.machinedCuts();
-      if (cuts.length > 0) check((entry.component is machinekit.milling.MillCasting)
-        || entry.id.startsWith("screwXNearBridge") || entry.id.startsWith("screwXFarBridge")
-        || entry.id.startsWith("screwYStand") || entry.id.startsWith("screwZStand")
-        || (entry.component is machinekit.cover.WayCoverMount) || (entry.component is machinekit.cover.WayCoverSection),
-        entry.id + " is machined but is not a casting, support stand or cover part");
+      if (cuts.length > 0) {
+        check((entry.component is machinekit.milling.MillCasting)
+          || entry.id.startsWith("screwXNearBridge") || entry.id.startsWith("screwXFarBridge")
+          || entry.id.startsWith("screwYStand") || entry.id.startsWith("screwZStand")
+          || (entry.component is machinekit.cover.WayCoverMount)
+          || (entry.component is machinekit.cover.WayCoverSection),
+          entry.id + " is machined but is not a casting, support stand or cover part");
+      }
       for (hole in cuts) cut += hole.recess == null ? 1 : 2;
     }
     // Each block screw cuts its clearance hole and its counterbored pocket into the casting it is bolted through.
     check(cut
       == railHoles + 2 * 4 * blocks + footScrews + 2 * flangeScrews + 2 * mountScrews + 2 * derivation.dowelCount(),
       'every rail hole is tapped, every block screw has a hole and pocket, every cover flange/mount screw and dowel cuts both faces: $cut cuts');
-    for (joint in rails) check(joint.length == 16 && joint.engagement >= joint.minEngagement - 1e-9,
-      'rail joint ${joint.id}: x${joint.length} engages ${joint.engagement} of ${joint.minEngagement}');
+    for (joint in rails) {
+      check(joint.length == 16 && joint.engagement >= joint.minEngagement - 1e-9,
+        'rail joint ${joint.id}: x${joint.length} engages ${joint.engagement} of ${joint.minEngagement}');
+    }
 
     // Recipe-backed hosts and purchased flanges keep their actual machining when an enclosing assembly takes a snapshot.
     var nested = new MachineAssembly();
-    nested.include("mill", machine, materia.assembly.AssemblyFrames.translation(73, -21, 41));
+    nested.include("mill", machine, AssemblyFrames.translation(73, -21, 41));
     for (saved in [{assembly: machine.snapshot(), prefix: ""}, {assembly: nested, prefix: "mill/"}]) {
-      var copyParts = new Map<String, machinekit.component.MachineComponent>();
+      var copyParts = new Map<String, MachineComponent>();
       for (entry in saved.assembly.components()) copyParts.set(entry.id, entry.component);
-      for (entry in machine.components()) if (entry.component.componentType() != null
-        && entry.component.machinedCuts().length > 0) {
-        var copiedEntry = copyParts.get(saved.prefix + entry.id);
-        if (copiedEntry == null) throw 'missing copied entry ${saved.prefix + entry.id}';
-        check(copiedEntry.machinedCuts().length == entry.component.machinedCuts().length,
-          saved.prefix + entry.id + " preserves its derived hole table");
+      for (entry in machine.components()) {
+        if (entry.component.componentType() != null
+          && entry.component.machinedCuts().length > 0) {
+          var copiedEntry = copyParts.get(saved.prefix + entry.id);
+          if (copiedEntry == null) throw 'missing copied entry ${saved.prefix + entry.id}';
+          check(copiedEntry.machinedCuts().length == entry.component.machinedCuts().length,
+            saved.prefix + entry.id + " preserves its derived hole table");
+        }
       }
       for (id in ["base", "head", "coverYFront-fixed"]) {
         var original = parts.get(id);

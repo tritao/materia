@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import cadkit.parametric.ParametricError;
-
 /** Process-independent opaque identifiers used by persisted document records. */
 class PersistentId {
   static final sequence = new std.thread.AtomicInt();

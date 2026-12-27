@@ -32,7 +32,9 @@ class Sfu20SeatAudit {
       for (e in expected) {
         var solid = s.subshape(CadKit.ShapeKind.Solid, e.index), b = solid.bounds();
         if (Math.abs(b.get_min().get_z() - e.lo) > 1e-6
-          || Math.abs(b.get_max().get_z() - e.hi) > 1e-6) throw "Support seating changed: " + model;
+          || Math.abs(b.get_max().get_z() - e.hi) > 1e-6) {
+          throw "Support seating changed: " + model;
+        }
         solid.close();
       }
       var source = component.sourceOf("Vallder");

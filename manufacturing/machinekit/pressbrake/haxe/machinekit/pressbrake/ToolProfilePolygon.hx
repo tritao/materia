@@ -6,7 +6,7 @@ import std.collections.ReadonlyArray;
 class ToolProfilePolygon {
   final outline:Array<ToolProfilePoint>;
   public final area:Float;
-  static inline var tolerance:Float = 1e-9;
+  static inline final tolerance:Float = 1e-9;
 
   public function new(points:Array<ToolProfilePoint>) {
     if (points == null || points.length < 3) throw "Tool profile needs at least three points";
@@ -16,14 +16,20 @@ class ToolProfilePolygon {
       var a = outline[i], b = outline[(i + 1) % outline.length];
       if (a == null || b == null) throw "Tool profile has a null point";
       if (Math.abs(a.y - b.y) <= tolerance
-        && Math.abs(a.z - b.z) <= tolerance) throw "Tool profile has a zero-length edge";
+        && Math.abs(a.z - b.z) <= tolerance) {
+        throw "Tool profile has a zero-length edge";
+      }
       twiceArea += a.y * b.z - b.y * a.z;
     }
     if (Math.abs(twiceArea) <= tolerance) throw "Tool profile has zero area";
-    for (i in 0...outline.length) for (j in i + 1...outline.length) {
-      if (j == i + 1 || (i == 0 && j == outline.length - 1)) continue;
-      if (intersects(outline[i], outline[(i + 1) % outline.length],
-        outline[j], outline[(j + 1) % outline.length])) throw "Tool profile has intersecting edges";
+    for (i in 0...outline.length) {
+      for (j in i + 1...outline.length) {
+        if (j == i + 1 || (i == 0 && j == outline.length - 1)) continue;
+        if (intersects(outline[i], outline[(i + 1) % outline.length],
+          outline[j], outline[(j + 1) % outline.length])) {
+          throw "Tool profile has intersecting edges";
+        }
+      }
     }
     if (twiceArea < 0) outline.reverse();
     area = Math.abs(twiceArea) / 2;
@@ -45,7 +51,9 @@ class ToolProfilePolygon {
         for (p in remaining) {
           if (p == a || p == b || p == c) continue;
           if (cross(a,
-            b, p) >= -tolerance && cross(b, c, p) >= -tolerance && cross(c, a, p) >= -tolerance) occupied = true;
+            b, p) >= -tolerance && cross(b, c, p) >= -tolerance && cross(c, a, p) >= -tolerance) {
+            occupied = true;
+          }
         }
         if (occupied) continue;
         result.push([a, b, c]);
@@ -56,7 +64,9 @@ class ToolProfilePolygon {
       if (!found) throw "Tool profile cannot be decomposed into convex pieces";
     }
     if (cross(remaining[0],
-      remaining[1], remaining[2]) <= tolerance) throw "Tool profile decomposition has a degenerate final piece";
+      remaining[1], remaining[2]) <= tolerance) {
+      throw "Tool profile decomposition has a degenerate final piece";
+    }
     result.push(remaining);
     return result;
   }
@@ -74,8 +84,8 @@ class ToolProfilePolygon {
 
   static function intersects(a:ToolProfilePoint, b:ToolProfilePoint, c:ToolProfilePoint, d:ToolProfilePoint):Bool {
     var abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
-    return ((abC > tolerance && abD < -tolerance || abC < -tolerance
-      && abD > tolerance) && (cdA > tolerance && cdB < -tolerance || cdA < -tolerance && cdB > tolerance))
+    return (((abC > tolerance && abD < -tolerance) || (abC < -tolerance
+      && abD > tolerance)) && ((cdA > tolerance && cdB < -tolerance) || (cdA < -tolerance && cdB > tolerance)))
       || onSegment(a,
       b,
       c) || onSegment(a,

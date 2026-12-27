@@ -75,7 +75,9 @@ struct ProductSupply {
   /** Current prices win over old ones, then the lowest delivered total wins. */
   public function best(local:Bool):Null<DeliveredOffer> {
     var found:Null<DeliveredOffer> = null;
-    for (entry in offers) if (entry.usable() && entry.supplier.local() == local && entry.beats(found)) found = entry;
+    for (entry in offers) {
+      if (entry.usable() && entry.supplier.local() == local && entry.beats(found)) found = entry;
+    }
     return found;
   }
 
@@ -88,7 +90,9 @@ struct ProductSupply {
   /** The lowest price that still lacks delivery or duty, for a product without a complete one. */
   function partial():Null<DeliveredOffer> {
     var found:Null<DeliveredOffer> = null;
-    for (entry in offers) if (entry.offer.suitable && (found == null || entry.total() < found.total())) found = entry;
+    for (entry in offers) {
+      if (entry.offer.suitable && (found == null || entry.total() < found.total())) found = entry;
+    }
     return found;
   }
 
@@ -150,9 +154,11 @@ class SupplyPlan {
       return value == null ? Err('"${item.name()}" uses the unknown measure ${item.per}') : Ok(value * item.amount);
     }
     // A product used in several parts is bought once, so whole packs follow the sum.
-    for (part in catalog.input.part) for (item in part.item) {
-      used.push(item.per);
-      plan.needs.set(item.product, (plan.needs.get(item.product) ?? 0) + try quantity(item));
+    for (part in catalog.input.part) {
+      for (item in part.item) {
+        used.push(item.per);
+        plan.needs.set(item.product, (plan.needs.get(item.product) ?? 0) + try quantity(item));
+      }
     }
     for (part in catalog.input.part) {
       final items:Array<ItemSupply> = [];
@@ -170,11 +176,13 @@ class SupplyPlan {
       }
       if (items.length > 0) plan.parts.push(new PartSupply(part, items));
     }
-    if (measures != null) for (key in measures.counted()) {
-      final count = measures.find(key) ?? 0;
-      if (count > 0 && !used.contains(key)) {
-        plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
-        plan.uncoveredItems.push({key: key, count: count});
+    if (measures != null) {
+      for (key in measures.counted()) {
+        final count = measures.find(key) ?? 0;
+        if (count > 0 && !used.contains(key)) {
+          plan.uncovered.push('${Numbers.fixed(count, 0)} × $key');
+          plan.uncoveredItems.push({key: key, count: count});
+        }
       }
     }
     return Ok(plan);
@@ -214,11 +222,13 @@ class SupplyPlan {
   /** Builds a reconciled quantity account for this supply plan, flagging uncovered design items as `Unresolved`. */
   public function accounting(revision:String = "", option:String = "default"):Result<QuantityAccount, String> {
     final account = new QuantityAccount(revision, option);
-    for (row in parts) for (entry in row.items) {
-      final product = entry.supply.product;
-      final basis = entry.item.per == "fixed" && product.unit == "lot" ? QuantityBasis.Lot : QuantityBasis.Ordered;
-      try account.add(new AccountedItem('${row.part.name()}/${entry.item.name()}', product.name(),
-        new MeasuredQuantity(entry.need, product.unit, basis), SupplyStatus.Supplied(product.id())));
+    for (row in parts) {
+      for (entry in row.items) {
+        final product = entry.supply.product;
+        final basis = entry.item.per == "fixed" && product.unit == "lot" ? QuantityBasis.Lot : QuantityBasis.Ordered;
+        try account.add(new AccountedItem('${row.part.name()}/${entry.item.name()}', product.name(),
+          new MeasuredQuantity(entry.need, product.unit, basis), SupplyStatus.Supplied(product.id())));
+      }
     }
     for (missing in uncoveredItems) {
       final unit = missing.key.endsWith("_m") ? "m"
@@ -250,18 +260,20 @@ class SupplyPlan {
   /** One line for each product bought in sheets. A product in several parts is ordered once. */
   function sheetRows():Array<String> {
     final result:Array<String> = [], seen:Array<String> = [];
-    for (row in parts) for (entry in row.items) {
-      final best = entry.supply.chosen(), id = entry.item.product;
-      if (best == null || seen.contains(id)) continue;
-      final offer = best.offer, width = offer.width, length = offer.length;
-      if (width == null || length == null) continue;
-      seen.push(id);
-      final tall = [for (other in parts) for (item in other.items) if (item.item.product == id
-        && item.cover > length.amount) item];
-      final check =
-        tall.map(item -> '${cell(item.item.name())}: needs a joint to cover ${Numbers.fixed(item.cover, 0)} mm');
-      result.push('| ${cell(entry.supply.product.name())} | ${Numbers.fixed(width.amount, 0)} × '
-        + '${Numbers.fixed(length.amount, 0)} mm | ${best.packs * offer.sheets()} | ${check.join("; ")} |');
+    for (row in parts) {
+      for (entry in row.items) {
+        final best = entry.supply.chosen(), id = entry.item.product;
+        if (best == null || seen.contains(id)) continue;
+        final offer = best.offer, width = offer.width, length = offer.length;
+        if (width == null || length == null) continue;
+        seen.push(id);
+        final tall = [for (other in parts) for (item in other.items) if (item.item.product == id
+          && item.cover > length.amount) item];
+        final check =
+          tall.map(item -> '${cell(item.item.name())}: needs a joint to cover ${Numbers.fixed(item.cover, 0)} mm');
+        result.push('| ${cell(entry.supply.product.name())} | ${Numbers.fixed(width.amount, 0)} × '
+          + '${Numbers.fixed(length.amount, 0)} mm | ${best.packs * offer.sheets()} | ${check.join("; ")} |');
+      }
     }
     return result;
   }

@@ -30,7 +30,9 @@ class ModbusTcpTests {
         runtime.events.wait(0.001);
       }
       if (!fake.arc || welder.reading().currentA != 240
-        || welder.reading().voltageV != 24) throw 'Modbus welder feedback failed: ${welder.faultMessage}';
+        || welder.reading().voltageV != 24) {
+        throw 'Modbus welder feedback failed: ${welder.faultMessage}';
+      }
       welder.safe();
       deadline = std.time.Clock.unixTime() + 3.0;
       while ((fake.arc || !client.idle()) && std.time.Clock.unixTime() < deadline) {
@@ -60,7 +62,9 @@ class ModbusTcpTests {
         runtime.events.wait(0.001);
       }
       if (welder.reading().fault != processkit.tool.WeldFault.ArcLost
-        || fake.arc) throw "Modbus supply fault did not safe the process interface";
+        || fake.arc) {
+        throw "Modbus supply fault did not safe the process interface";
+      }
       fake.supplyFault = false;
       deadline = std.time.Clock.unixTime() + 3.0;
       while (welder.reading().fault != 0 && std.time.Clock.unixTime() < deadline) {

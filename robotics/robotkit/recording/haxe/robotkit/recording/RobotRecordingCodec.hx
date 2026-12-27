@@ -46,7 +46,7 @@ class RobotRecordingCodec {
       case JointTargets(targets, expiryNs):
         result.kind = 1;
         result.targets = [for (target in targets) jointTarget(target)];
-        result.expiryNs = expiryNs == null ? Int64.ofInt(0) : expiryNs;
+        result.expiryNs = expiryNs ?? Int64.ofInt(0);
       case ExecutionPlan(plan):
         result.kind = 3;
         result.plan = planMsg(plan);
@@ -172,7 +172,7 @@ class RobotRecordingCodec {
       null,
       msg.controlAcceleration,
       robotkit.execution.ExecutionPlanPurpose.Program,
-      msg.pathClock == null ? null : msg.pathClock.toWorld());
+      msg.pathClock?.toWorld());
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
     var msg = new RecordingTimedEventMsg {timeNs = value.timeNs, channel = value.channel,
@@ -256,7 +256,9 @@ class RobotRecordingCodec {
   public static function readSensor(msg:RecordingSensorMsg):SensorFrame {
     finiteArray(msg.values, "sensor values");
     if (msg.mountPosition == null || msg.mountPosition.length != 3 || msg.mountRotation == null
-      || msg.mountRotation.length != 4) throw "Recorded sensor mount dimensions are invalid";
+      || msg.mountRotation.length != 4) {
+      throw "Recorded sensor mount dimensions are invalid";
+    }
     finiteArray(msg.mountPosition, "sensor mount position");
     finiteArray(msg.mountRotation, "sensor mount rotation");
     var norm = 0.0;
@@ -345,7 +347,9 @@ class RobotRecordingCodec {
 
   static function finiteArray(values:Array<Float>, label:String):Void {
     if (values == null) throw 'Recorded $label is missing';
-    for (value in values) if (!Math.isFinite(value)) throw 'Recorded $label is not finite';
+    for (value in values) {
+      if (!Math.isFinite(value)) throw 'Recorded $label is not finite';
+    }
   }
 
   public static function fault(value:RobotFault):RecordingFaultMsg {

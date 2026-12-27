@@ -17,9 +17,9 @@ typedef TighteningTableRow = {
 
 /** Guidance tables with their stated friction; absent sizes and fine pitches are never interpolated. */
 class FastenerTightening {
-  public static inline var STEEL_SOURCE =
+  public static inline final STEEL_SOURCE =
     "https://optimas.com/technical-resources/pre-load-and-tightening-torques-of-metric-thread-steel-fasteners/";
-  public static inline var STAINLESS_SOURCE =
+  public static inline final STAINLESS_SOURCE =
     "https://international.optimas.com/technical-resources/stainless-steel-fasteners-pre-load-and-tightening-torques/";
   static final table = new machinekit.cache.Once<Catalog<TighteningTableRow>>();
 
@@ -68,10 +68,14 @@ class FastenerTightening {
     // The size row is admissible only for the exact catalog coarse pitch.
     var sizes = SocketHeadCapScrew.catalog();
     if (thread.profile != Metric || thread.starts != 1 || thread.hand != RightHand
-      || !sizes.exists(thread.designation)) throw 'No published tightening row for ${thread.designation}';
+      || !sizes.exists(thread.designation)) {
+      throw 'No published tightening row for ${thread.designation}';
+    }
     var size = sizes.get(thread.designation);
     if (size.diameter != thread.majorDiameter || size.pitch
-      != thread.pitch) throw 'No published tightening row for ${thread.designation} at pitch ${thread.pitch}';
+      != thread.pitch) {
+      throw 'No published tightening row for ${thread.designation} at pitch ${thread.pitch}';
+    }
     return catalog().get(thread.designation + "/" + PropertyClasses.token(propertyClass));
   }
 

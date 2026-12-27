@@ -26,13 +26,15 @@ class CncKitTests {
     if (!ok) throw message;
   }
   static function near(actual:Float, expected:Float, message:String,
-      ?tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
+      tolerance:Float = 1e-9):Void check(Math.abs(actual - expected) <= tolerance,
     '$message: expected $expected, got $actual');
   /** Every lowered path primitive, in program order: moves between barriers share one path. */
   static function primitives(program:MotionProgram):Array<PosePrimitive> {
     var result:Array<PosePrimitive> = [];
-    for (op in program.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
-      for (primitive in path.primitives) result.push(primitive);
+    for (op in program.ops) {
+      if (op is MotionOp.FollowPath(path, _, _, _)) {
+        for (primitive in path.primitives) result.push(primitive);
+      }
     }
     return result;
   }
@@ -43,8 +45,12 @@ class CncKitTests {
     check(error.contains(expected), 'expected "$expected" in "$error"');
   }
   static function hasError(result:CncTestCompileResult, line:Int, fragment:String):Bool {
-    for (diagnostic in result.diagnostics) if (diagnostic.severity == Error
-      && diagnostic.span.line == line && diagnostic.message.contains(fragment)) return true;
+    for (diagnostic in result.diagnostics) {
+      if (diagnostic.severity == Error
+        && diagnostic.span.line == line && diagnostic.message.contains(fragment)) {
+        return true;
+      }
+    }
     return false;
   }
 
@@ -56,13 +62,15 @@ class CncKitTests {
     var compiled = cnckit.CncCompiler.compileDetailed(source, controller);
     check(compiled.diagnostics.length == 0, "A indexes compile without diagnostics");
     var angles:Array<Float> = [];
-    for (op in compiled.program.ops) if (op is ToolpathOp.PositionJoint("fourthAxis/A", position, _)) {
-      angles.push(position);
+    for (op in compiled.program.ops) {
+      if (op is ToolpathOp.PositionJoint("fourthAxis/A", position, _)) {
+        angles.push(position);
+      }
     }
     check(angles.length == 2, "two A indexes become two joint positions");
     near(angles[0], Math.PI / 2, "G90 A90 is a quarter turn");
     near(angles[1], Math.PI / 4, "G91 A-45 is relative to the last index");
-    var written = cnckit.CncWriter.write(compiled.program, controller);
+    var written = CncWriter.write(compiled.program, controller);
     check(written.contains("G0 A90") && written.contains("G0 A45"),
       "A indexes write back as absolute G0 A words");
     var again = cnckit.CncCompiler.compileDetailed(written, controller);
@@ -72,9 +80,10 @@ class CncKitTests {
       {source: "G0 A90\nM2", controller: new cnckit.CncController(), why: "without a rotary axis"},
       {source: "G0 X10 A90\nM2", controller: controller, why: "with X in the block"},
       {source: "G0 X0 Y0 Z5\nG81 X0 Y0 Z-1 R1 F100\nA90\nM2", controller: controller, why: "inside a drilling cycle"}
-    ])
+    ]) {
       check(cnckit.CncCompiler.compileDetailed(bad.source, bad.controller).diagnostics.length > 0,
         'A is refused ${bad.why}');
+    }
     var interp = new cnckit.interp.CncInterpreter(new cnckit.CncController(), new Vec3(0, 0, 0));
     var okBlocks = cnckit.parse.CncLexer.parse("G21 G90 G0 X10\nM2").blocks;
     switch interp.tryInterpret(okBlocks) {
@@ -137,12 +146,16 @@ class CncKitTests {
     near(switchedWork.x, 0.01, "G55 move stays in work coordinates");
     var switchedMotion = new CncTestCompiler(switchingMachine).compile("G21 G90 G54 G0 X10\nG55 G0 X10\nM2");
     var switchedMachineX = 0.0;
-    for (op in switchedMotion.ops) if (op is MotionOp.FollowPath(path, _, _, _)) {
-      switchedMachineX = path.poseAt(path.length()).x;
+    for (op in switchedMotion.ops) {
+      if (op is MotionOp.FollowPath(path, _, _, _)) {
+        switchedMachineX = path.poseAt(path.length()).x;
+      }
     }
     near(switchedMachineX, 0.21, "G55 adapter applies its setup offset");
     var arcs = 0;
-    for (primitive in primitives(program)) if (primitive.length() > 0.025) arcs++;
+    for (primitive in primitives(program)) {
+      if (primitive.length() > 0.025) arcs++;
+    }
     check(arcs >= 1, "pocket includes an arc path");
 
     var incremental = new CncTestCompiler(machine).compile("G20 G91\nG0 X1\nF60 G1 Y1\nG3 X-1 Y-1 I-1 J0\nM2");
@@ -400,7 +413,7 @@ class CncKitTests {
     near(xyEnd.x, 0.005, "G17 helix preview X");
     near(xyEnd.y, 0.005, "G17 helix preview Y");
     near(xyEnd.z, 0.01, "G17 helix preview Z");
-    var xyProgram:motionkit.program.MotionProgram = xyHelix.program ?? throw new Exception("Missing xy program");
+    var xyProgram:MotionProgram = xyHelix.program ?? throw new Exception("Missing xy program");
     var xyPath = switch xyProgram.ops[0] {
       case MotionOp.FollowPath(path, _, _, _):
         path;
@@ -468,15 +481,17 @@ class CncKitTests {
       + "G98 G82 X30 Z-4 R2 P0.2\nG80\nG83 X40 Z-4 R2 Q2\n" + "G80\nG73 X50 Z-4 R2 Q2\nG80\nM2");
     check(cycles.diagnostics.length == 0, "four drilling cycles compile");
     var feeds = 0, retracts = 0, dwells = 0, cycleLine = 0;
-    for (op in cycles.ops) switch op {
-      case ToolpathOp.Move(Plunge, _, _, _, span):
-        feeds++;
-        if (span.line == 2) cycleLine++;
-      case ToolpathOp.Move(Retract, _, _, _, _):
-        retracts++;
-      case ToolpathOp.Dwell(_, _):
-        dwells++;
-      case _:
+    for (op in cycles.ops) {
+      switch op {
+        case ToolpathOp.Move(Plunge, _, _, _, span):
+          feeds++;
+          if (span.line == 2) cycleLine++;
+        case ToolpathOp.Move(Retract, _, _, _, _):
+          retracts++;
+        case ToolpathOp.Dwell(_, _):
+          dwells++;
+        case _:
+      }
     }
     check(feeds == 9 && dwells == 1, "G81/G82/G83/G73 expand into feeds and dwell");
     check(retracts >= 4, "drilling cycles mark upward retracts");
@@ -487,8 +502,10 @@ class CncKitTests {
     var activeCycleG53 = new CncTestCompiler(machine).compileDetailed("G21 G90 F600 G81 X0 Y0 Z-1 R2\nG53 X0\nG80\nM2");
     check(hasError(activeCycleG53, 2, "G53 requires G80"), "G53 in an active cycle reports its own line");
     var secondLineOps = 0;
-    for (op in activeCycleG53.ops) if (op is ToolpathOp.Move(_, _, _, _, span)) {
-      if (span.line == 2) secondLineOps++;
+    for (op in activeCycleG53.ops) {
+      if (op is ToolpathOp.Move(_, _, _, _, span)) {
+        if (span.line == 2) secondLineOps++;
+      }
     }
     check(secondLineOps == 0, "rejected G53 does not drill another hole");
     rejects(fixtureMachine, "G80 G0 X1\nM2", "multiple motion G codes");
@@ -687,30 +704,32 @@ class CncKitTests {
     var back = machine.compileDetailed(gcode);
     check(back.diagnostics.length == 0, 'hand-built toolpath recompiles: ${back.diagnostics}');
     check(back.program.ops.length == authored.length, "hand-built round trip keeps operation count");
-    for (index in 0...authored.length) switch [authored[index], back.program.ops[index]] {
-      case [ToolpathOp.SetSetup(a, _), ToolpathOp.SetSetup(b, _)]:
-        check(a == b, 'setup $index');
-      case [ToolpathOp.Move(_, a, feedA, toleranceA, _), ToolpathOp.Move(_, b, feedB, toleranceB, _)]:
-        var lengthA = GeometryTools.length(a), lengthB = GeometryTools.length(b);
-        near(lengthA, lengthB, 'path length $index', 1e-8);
-        var endA = GeometryTools.pointAt(a, lengthA);
-        var endB = GeometryTools.pointAt(b, lengthB);
-        near(endA.x, endB.x, 'path X $index', 1e-8);
-        near(endA.y, endB.y, 'path Y $index', 1e-8);
-        near(endA.z, endB.z, 'path Z $index', 1e-8);
-        near(feedA, feedB, 'path feed $index', 1e-8);
-        near(toleranceA, toleranceB, 'path tolerance $index', 1e-9);
-      case [ToolpathOp.ToolChange(a, _), ToolpathOp.ToolChange(b, _)]:
-        check(a == b, 'tool $index');
-      case [ToolpathOp.Spindle(a, rpmA, _), ToolpathOp.Spindle(b, rpmB, _)]:
-        check(a == b, 'spindle direction $index');
-        near(rpmA, rpmB, 'spindle speed $index');
-      case [ToolpathOp.Coolant(mistA, floodA, _), ToolpathOp.Coolant(mistB, floodB, _)]:
-        check(mistA == mistB && floodA == floodB, 'coolant $index');
-      case [ToolpathOp.End(_), ToolpathOp.End(_)]:
-        check(true, "end");
-      case _:
-        check(false, 'operation $index round trip');
+    for (index in 0...authored.length) {
+      switch [authored[index], back.program.ops[index]] {
+        case [ToolpathOp.SetSetup(a, _), ToolpathOp.SetSetup(b, _)]:
+          check(a == b, 'setup $index');
+        case [ToolpathOp.Move(_, a, feedA, toleranceA, _), ToolpathOp.Move(_, b, feedB, toleranceB, _)]:
+          var lengthA = GeometryTools.length(a), lengthB = GeometryTools.length(b);
+          near(lengthA, lengthB, 'path length $index', 1e-8);
+          var endA = GeometryTools.pointAt(a, lengthA);
+          var endB = GeometryTools.pointAt(b, lengthB);
+          near(endA.x, endB.x, 'path X $index', 1e-8);
+          near(endA.y, endB.y, 'path Y $index', 1e-8);
+          near(endA.z, endB.z, 'path Z $index', 1e-8);
+          near(feedA, feedB, 'path feed $index', 1e-8);
+          near(toleranceA, toleranceB, 'path tolerance $index', 1e-9);
+        case [ToolpathOp.ToolChange(a, _), ToolpathOp.ToolChange(b, _)]:
+          check(a == b, 'tool $index');
+        case [ToolpathOp.Spindle(a, rpmA, _), ToolpathOp.Spindle(b, rpmB, _)]:
+          check(a == b, 'spindle direction $index');
+          near(rpmA, rpmB, 'spindle speed $index');
+        case [ToolpathOp.Coolant(mistA, floodA, _), ToolpathOp.Coolant(mistB, floodB, _)]:
+          check(mistA == mistB && floodA == floodB, 'coolant $index');
+        case [ToolpathOp.End(_), ToolpathOp.End(_)]:
+          check(true, "end");
+        case _:
+          check(false, 'operation $index round trip');
+      }
     }
     // Programmed points survive G43: the writer emits them unchanged and the
     // compiler removes the length again, while the machine still sees it.
@@ -718,8 +737,10 @@ class CncKitTests {
     var measured = machine.compileDetailed("G21 G90 G54 T2 M6 G43 H2\nG0 X5 Y5 Z10\nF300 G1 Z-2\nG49 G0 Z60\nM2");
     check(measured.diagnostics.length == 0, 'G43 program compiles: ${measured.diagnostics}');
     var programmedZ:Array<Float> = [];
-    for (op in measured.program.ops) if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
-      programmedZ.push(end.z);
+    for (op in measured.program.ops) {
+      if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
+        programmedZ.push(end.z);
+      }
     }
     check(programmedZ.length == 3, "G43 program keeps three moves");
     near(programmedZ[0], 0.01, "G43 moves hold the programmed tip Z", 1e-12);
@@ -730,8 +751,10 @@ class CncKitTests {
       'writer emits programmed Z under G43: $rewritten');
     var reread = machine.compileDetailed(rewritten);
     var rereadZ:Array<Float> = [];
-    for (op in reread.program.ops) if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
-      rereadZ.push(end.z);
+    for (op in reread.program.ops) {
+      if (op is ToolpathOp.Move(_, Line(_, end), _, _, _)) {
+        rereadZ.push(end.z);
+      }
     }
     check(rereadZ.length == 3, "G43 round trip keeps three moves");
     for (index in 0...3) near(rereadZ[index], programmedZ[index], 'G43 round trip Z $index', 1e-12);
@@ -778,7 +801,7 @@ class CncKitTests {
   static function fixture(name:String, machine:CncTestRig):Void {
     var result = new CncTestCompiler(machine).compileDetailed(std.fs.Files.readText('fixtures/$name').unwrap());
     check(result.diagnostics.length == 0, '$name diagnostics: ${result.diagnostics}');
-    var program:motionkit.program.MotionProgram = result.program ?? throw new Exception("Missing program");
+    var program:MotionProgram = result.program ?? throw new Exception("Missing program");
     var motions = 0, length = 0.0;
     var low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
     for (op in result.ops) {

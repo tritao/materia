@@ -21,15 +21,17 @@ class MountingFace {
   public final height:Float;
   /** The face frame in the part's frame: origin on the flange face, +Z into the host. */
   public final pose:AssemblyFrame;
-  final clearance:Float->Array<HoleSpec>;
+  final clearance:(Float) -> Array<HoleSpec>;
   /** The holes for a host that threads the flange's bolts (pilot and tap-drill holes), where the flange takes that. */
-  final tapped:Null<Float->Array<HoleSpec>>;
+  final tapped:Null<(Float) -> Array<HoleSpec>>;
 
-  public function new(width:Float, height:Float, clearance:Float->Array<HoleSpec>, ?pose:AssemblyFrame,
-      ?tapped:Float->Array<HoleSpec>) {
+  public function new(width:Float, height:Float, clearance:(Float) -> Array<HoleSpec>, ?pose:AssemblyFrame,
+      ?tapped:(Float) -> Array<HoleSpec>) {
     this.tapped = tapped;
     if (!(width > 0) || !(height > 0) || !Math.isFinite(width)
-      || !Math.isFinite(height)) throw "A mounting face needs a positive finite footprint";
+      || !Math.isFinite(height)) {
+      throw "A mounting face needs a positive finite footprint";
+    }
     this.width = width;
     this.height = height;
     this.clearance = clearance;
@@ -46,10 +48,10 @@ class MountingFace {
   public function acceptsTapped():Bool return tapped != null;
 
   /**
-	 * The holes the host must be cut with: the tapped host's tap-drill holes when the flange takes them (clearance holes in the
-	 * flange, bolts threading into the host), otherwise the clearance holes. A host cut for through bolts has holes at least
-	 * the tap drill wide, so it passes too.
-	 */
+   * The holes the host must be cut with: the tapped host's tap-drill holes when the flange takes them (clearance holes in the
+   * flange, bolts threading into the host), otherwise the clearance holes. A host cut for through bolts has holes at least
+   * the tap drill wide, so it passes too.
+   */
   public function hostHoles(depth:Float):Array<HoleSpec> {
     var make = tapped;
     return make == null ? clearance(depth) : make(depth);
@@ -82,10 +84,10 @@ class MountingFace {
   }
 
   /**
-	 * The seat of a part that stands on a flat base on tapped holes: `holes` are bolt axes in the part's x and z on the base
-	 * plane y = `planeY` (the part's +Y is up from the base); the seat is cut `depth` deep downward (-Y) with the tap-drill hole
-	 * of each bolt. The footprint is the holes' box with a margin, centred on them.
-	 */
+   * The seat of a part that stands on a flat base on tapped holes: `holes` are bolt axes in the part's x and z on the base
+   * plane y = `planeY` (the part's +Y is up from the base); the seat is cut `depth` deep downward (-Y) with the tap-drill hole
+   * of each bolt. The footprint is the holes' box with a margin, centred on them.
+   */
   public static function tappedFoot(holes:Array<{x:Float, z:Float, diameter:Float}>, planeY:Float):Null<MountingFace> {
     if (holes.length == 0) return null;
     var minX = Math.POSITIVE_INFINITY,

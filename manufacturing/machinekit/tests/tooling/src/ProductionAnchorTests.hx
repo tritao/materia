@@ -30,13 +30,16 @@ class ProductionAnchorTests {
     var plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame));
     var interference = machinekit.tooling.InsertAnchorReview.reviewMold(plan);
     check(interference.length > 0, "production mold checks every derived anchor");
-    for (finding in interference) check(finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
-      finding.rule + ": " + finding.message);
+    for (finding in interference) {
+      check(finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
+        finding.rule + ": " + finding.message);
+    }
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-6, "production mold reconstructs the exact anchored source resin");
-    for (hardware in machinekit.tooling.CastingMoldCad.anchorComponents(plan))
-      check(review.assemblyGroups.filter(group -> group.members.indexOf(hardware.id) >= 0).length == 1,
+    for (hardware in machinekit.tooling.CastingMoldCad.anchorComponents(plan)) {
+      check(review.assemblyGroups.count(group -> group.members.contains(hardware.id)) == 1,
         "real anchor hardware belongs to exactly one checked insertion group: " + hardware.id);
+    }
     println("Production anchored mold: "
       + interference.length + " source anchors, exact reconstruction and complete swept graphs passed");
   }
@@ -64,7 +67,7 @@ class ProductionAnchorTests {
       if (feature.owner == row.id) continue;
       var other = machinekit.structural.CastingCavityCad.part(cavity), common:Null<cadkit.modeling.Part> = null;
       defer {
-        if (common != null) common.close();
+        common?.close();
         other.close();
       }
       common = placed.intersect(other);
@@ -94,7 +97,7 @@ class ProductionAnchorTests {
       "footprint derivation is deterministic");
     check(switch first.insertSpec().anchorage {
       case Bolted(_, anchors):
-        anchors.length >= 2 && anchors.filter(anchor -> anchor.screw.thread.majorDiameter < 5).length == 0;
+        anchors.length >= 2 && !anchors.any(anchor -> anchor.screw.thread.majorDiameter < 5);
       default:
         false;
     }, "unloaded steel receives a policy-compliant ISO 4162 anchor pair");
@@ -115,7 +118,7 @@ class ProductionAnchorTests {
     check(admitted >= materia.casting.InsertAnchorage.InsertAnchorageCodec.demandN(selected.rules),
       "the source M12 assembly preload is covered by the declared anchor steel-side admission");
     check(selected.anchors.length == 4
-      && selected.anchors.filter(anchor -> anchor.screw.thread.majorDiameter == 8).length == 4,
+      && selected.anchors.count(anchor -> anchor.screw.thread.majorDiameter == 8) == 4,
       "demand and policy footprint choose four M8 anchors instead of the unloaded M5 pair");
     var unloaded = new CastInsert(CastInsert.boxValues(50, 60, 30).setToken("role",
       materia.casting.InsertSpec.InsertRole.GenericMount));
@@ -132,7 +135,7 @@ class ProductionAnchorTests {
       rule,
       FootprintOnly,
       0) catch (e:Exception) error = '$e';
-    check(error.indexOf("Insert too-small:") >= 0, "unsatisfiable insert fails with its source ID");
+    check(error.contains("Insert too-small:"), "unsatisfiable insert fails with its source ID");
     var hatchThread =
       machinekit.structural.InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating());
     var smallHatch = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(20, 20, 10),
@@ -141,7 +144,7 @@ class ProductionAnchorTests {
     error = "";
     try InsertAnchorGeometry.derive("small-hatch",
       smallHatch, rule, FootprintOnly, 0) catch (e:Exception) error = '$e';
-    check(error.indexOf("Insert small-hatch:") >= 0 && error.indexOf("thicker stock") >= 0,
+    check(error.contains("Insert small-hatch:") && error.contains("thicker stock"),
       "the old hatch stock cannot silently receive an undersized thread or a one-anchor fallback");
     var hatch = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(30, 20, 12),
       machinekit.structural.InsertHoles.tappedBlind(hatchThread, 12)).setToken("role",
@@ -149,7 +152,7 @@ class ProductionAnchorTests {
     error = "";
     try InsertAnchorGeometry.derive("thin-wall-hatch",
       hatch, rule, FootprintOnly, 0) catch (e:Exception) error = '$e';
-    check(error.indexOf("Insert thin-wall-hatch:") >= 0,
+    check(error.contains("Insert thin-wall-hatch:"),
       "nonintersecting taps still fail when the service-hole material wall is missing");
     var largerHatch = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(44, 20, 12),
       machinekit.structural.InsertHoles.tappedBlind(hatchThread, 12)).setToken("role",
@@ -157,7 +160,7 @@ class ProductionAnchorTests {
     var hatchPattern = InsertAnchorGeometry.derive("hatch-control", largerHatch, rule, FootprintOnly, 0);
     check(switch hatchPattern.insertSpec().anchorage {
       case Bolted(r, a):
-        a.length == 2 && a.filter(anchor -> anchor.screw.thread.majorDiameter == 5).length == 2
+        a.length == 2 && a.count(anchor -> anchor.screw.thread.majorDiameter == 5) == 2
           && materia.casting.InsertAnchorage.InsertAnchorageCodec.demandN(r) == 6030;
       default:
         false;
@@ -165,8 +168,9 @@ class ProductionAnchorTests {
     var longHoles:Array<materia.casting.InsertHole> = [];
     for (y in [-442.5, -295.0]) {
       var baseHole =
-        machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
-        .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(5).mating()),
+        machinekit.structural.InsertHoles
+        .records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
+        .metricThread(machinekit.standard.FastenerThreads.coarse(5).mating()),
         20))[0];
       var bf = baseHole.frame;
       var hole:materia.casting.InsertHole = {
@@ -195,7 +199,7 @@ class ProductionAnchorTests {
       default:
         throw "Missing long-seat pattern";
     };
-    var stations = [for (hole in longPattern.holes) if (anchorIds.indexOf(hole.id) >= 0) hole.frame.y];
+    var stations = [for (hole in longPattern.holes) if (anchorIds.contains(hole.id)) hole.frame.y];
     std.Comparison.sort(stations);
     var largest = Math.max(stations[0] + 450, 450 - stations[stations.length - 1]);
     for (index in 1...stations.length) largest = Math.max(largest, stations[index] - stations[index - 1]);
@@ -203,8 +207,9 @@ class ProductionAnchorTests {
       "removing back-anchor sites beside service holes preserves the declared maximum station interval");
     for (width in [70.0, 71.0]) {
       var holes =
-        machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
-        .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
+        machinekit.structural.InsertHoles
+        .records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
+        .metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
         30));
       var h0 = holes[0], hf = h0.frame;
       holes[0] = {
@@ -236,10 +241,10 @@ class ProductionAnchorTests {
             0;
         };
       } catch (e:Exception) error = '$e';
-      check(width == 70 ? error.indexOf("Insert compact-lifting:") >= 0 : error == "" && count == 4,
+      check(width == 70 ? error.contains("Insert compact-lifting:") : error == "" && count == 4,
         "the compact source blank retains full service-hole walls and admits demand at 71 mm, rejecting 70 mm");
     }
-    if (std.process.Environment.arguments().indexOf("--patterns-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--patterns-only")) {
       println('ProductionAnchorTests: $assertions footprint assertions passed');
       return;
     }
@@ -270,13 +275,15 @@ class ProductionAnchorTests {
             var ids = [for (anchor in anchors) anchor.holeId];
             println("ANCHORS " + (foundation == frame.base
               ? "base/" : "column/") + row.id + " " + anchors.length + "x" + anchors[0].screw.thread.designation);
-            spec.holes.filter(h -> ids.indexOf(h.id) < 0);
+            spec.holes.filter(h -> !ids.contains(h.id));
           default:
             spec.holes;
         };
         if (row.part.parameterToken("role") == materia.casting.InsertSpec.InsertRole.LiftingMount
-          || row.part.parameterToken("role") == materia.casting.InsertSpec.InsertRole.HatchMount) neighbours(foundation,
-          row);
+          || row.part.parameterToken("role") == materia.casting.InsertSpec.InsertRole.HatchMount) {
+          neighbours(foundation,
+            row);
+        }
         if (row.part.parameterToken("role") == materia.casting.InsertSpec.InsertRole.LiftingMount) {
           check(Math.abs(sourceHoles[0].frame.x) + Math.abs(sourceHoles[0].frame.y) < 1e-8,
             "approved lifting correction centres the service thread in one shared blank: " + row.id);
@@ -309,13 +316,13 @@ class ProductionAnchorTests {
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
       for (finding in machinekit.tooling.InsertAnchorReview.review(input)) {
         println(finding.rule + " " + finding.status + " " + finding.message);
-        check(finding.rule.indexOf(".capacity.")
-          >= 0 ? finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
+        check(finding.rule.contains(".capacity.")
+          ? finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
           : finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
           "production anchor geometry/material input: " + finding.rule);
       }
     }
-    if (std.process.Environment.arguments().indexOf("--check-mold") >= 0) {
+    if (std.process.Environment.arguments().contains("--check-mold")) {
       checkMold(frame, foundations[0]);
     }
     println('ProductionAnchorTests: $assertions assertions passed');

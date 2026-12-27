@@ -26,26 +26,28 @@ class BendingSupportPlacement {
     this.sheet = sheet;
     var poses = cell.solvedPoses();
     for (support in cell.regripSupports().concat(cell.outfeedSupports())) {
-      var split = support.occurrence.splitOnceLast("/"), prefix = (split == null ? "" : split.before) + "/";
+      var split = support.occurrence.splitOnceLast("/"), prefix = (split?.before ?? "") + "/";
       var boxes:Array<SupportBox> = [], top:Null<SupportBox> = null;
-      for (member in cell.components()) if (member.id.startsWith(prefix) && member.component.hasGeometry()) {
-        var part = member.component.geometry(), bounds = part.shape.bounds();
-        var low = bounds.get_min(), high = bounds.get_max(), pose = poses.get(member.id);
-        if (pose == null) {
+      for (member in cell.components()) {
+        if (member.id.startsWith(prefix) && member.component.hasGeometry()) {
+          var part = member.component.geometry(), bounds = part.shape.bounds();
+          var low = bounds.get_min(), high = bounds.get_max(), pose = poses.get(member.id);
+          if (pose == null) {
+            part.close();
+            throw "Support has no solved physical placement";
+          }
+          if (Math.abs(pose.qx) + Math.abs(pose.qy) + Math.abs(pose.qz) > 1e-8) {
+            part.close();
+            throw "Stock support search requires level, axis-aligned support assemblies";
+          }
+          var box = {
+            low: [low.get_x() + pose.x, low.get_y() + pose.y, low.get_z() + pose.z],
+            high: [high.get_x() + pose.x, high.get_y() + pose.y, high.get_z() + pose.z]
+          };
           part.close();
-          throw "Support has no solved physical placement";
+          boxes.push(box);
+          if (member.id == support.occurrence) top = box;
         }
-        if (Math.abs(pose.qx) + Math.abs(pose.qy) + Math.abs(pose.qz) > 1e-8) {
-          part.close();
-          throw "Stock support search requires level, axis-aligned support assemblies";
-        }
-        var box = {
-          low: [low.get_x() + pose.x, low.get_y() + pose.y, low.get_z() + pose.z],
-          high: [high.get_x() + pose.x, high.get_y() + pose.y, high.get_z() + pose.z]
-        };
-        part.close();
-        boxes.push(box);
-        if (member.id == support.occurrence) top = box;
       }
       if (top == null) throw "Stock placement needs a physical support top";
       supports.set(support.occurrence, {top: top, boxes: boxes});
@@ -98,9 +100,11 @@ class BendingSupportPlacement {
         // Reject obstructed endpoint configurations before compiling either Cartesian path.
         BendingHandlingReach.solveFixed(arm, reference, target, cell.baseFromPress, [], fixedStock, fixtures, true,
           candidate.support.occurrence);
-        if (name != "outfeed") BendingHandlingReach.solveFixed(arm, reference,
-          baseFromCell.compose(root).compose(nextLocal), cell.baseFromPress, [], fixedStock, fixtures, true,
-          candidate.support.occurrence);
+        if (name != "outfeed") {
+          BendingHandlingReach.solveFixed(arm, reference,
+            baseFromCell.compose(root).compose(nextLocal), cell.baseFromPress, [], fixedStock, fixtures, true,
+            candidate.support.occurrence);
+        }
         above = BendingHandlingReach.solve(arm, reference,
           Transform3.from(target.translation().add(vertical.scale(BendingMission.APPROACH_METRES)), target.rotation()),
           cell.baseFromPress, fixtures, sheet, heldLocal, evaluation, true);
@@ -139,11 +143,13 @@ class BendingSupportPlacement {
       }
       var top = cell.solvedPoses().get(candidate.support.occurrence);
       if (top == null) throw "Support placement lost its solved support pose";
-      var record:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(candidate.origin.x,
+      var record:AssemblyFrame = new AssemblyFrame(candidate.origin.x,
         candidate.origin.y, candidate.origin.z, candidate.rotation.x, candidate.rotation.y, candidate.rotation.z,
         candidate.rotation.w);
-      if (authorSeat) cell.addMemberConnector(candidate.support.occurrence, name,
-        AssemblyFrames.compose(AssemblyFrames.inverse(top), record));
+      if (authorSeat) {
+        cell.addMemberConnector(candidate.support.occurrence, name,
+          AssemblyFrames.compose(AssemblyFrames.inverse(top), record));
+      }
       return {
         seat: {occurrence: candidate.support.occurrence, connector: name},
         heldTool: target,
@@ -175,73 +181,90 @@ class BendingSupportPlacement {
     var original = [for (body in PressCollisionGeometry.placed(sheet, evaluation, new Location(Plane.XY()),
       BendingCell.SHEET_ERROR_MM)) for (piece in body.pieces()) piece];
     var result:Array<SupportCandidate> = [];
-    for (wall in sheet.walls()) for (face in [true, false]) for (yaw in 0...4) {
-      var frame = transform(evaluation.wall(wall.id).compose(new SheetGrip(wall.id, new Vec2(0, 0), face)
-        .localFrame(sheet)));
-      var rotation = Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw * Math.PI / 2).multiply(frame.rotation().conjugate());
-      var allowed = true, upward = false;
-      for (grip in [held, next]) {
-        var normal = rotation.multiply(transform(evaluation.wall(grip.wall).compose(grip.localFrame(sheet)))
-          .rotation()).rotate(new Vec3(0, 0, 1));
-        if (normal.z < -1e-7) allowed = false;
-        if (normal.z > 1e-7) upward = true;
-      }
-      // A change between opposed horizontal grips needs a fixture clamp.
-      // A final release keeps the same grip and needs no new pickup access.
-      var changesGrip = !BendTimeModel.sameGrip(held, next);
-      if (!allowed || changesGrip && !upward) continue;
-      var pieces = [for (piece in original)[for (v in piece.vertices()) {
-        var p = rotation.rotate(new Vec3(v.x, v.y, v.z));
-        new Vector(p.x, p.y, p.z);
-      }]];
-      var com = rotation.rotate(new Vec3(centre.x, centre.y, centre.z));
-      var wallPoints = [for (piece in original) if (piece.id.startsWith("wall:" + wall.id + ":"))
-        for (v in piece.vertices()) rotation.rotate(new Vec3(v.x, v.y, v.z))];
-      var level = Math.POSITIVE_INFINITY;
-      for (v in wallPoints) level = Math.min(level, v.z);
-      for (support in options) {
-        var geometry = supports.get(support.occurrence);
-        if (geometry == null) throw "Support geometry was not compiled";
-        var top:SupportBox = geometry.top;
-        // Centring every part over the column misses accessible positions along a
-        // support rail. Search the surface interior; every offset must still pass
-        // the same material interference and centre-of-mass support checks.
-        var offsets = [[0.0, 0.0]];
-        for (fraction in [-0.25, 0.25, -0.4, 0.4]) {
-          offsets.push([0.0, fraction]);
-          offsets.push([fraction, 0.0]);
-        }
-        for (x in [-0.25, 0.25, -0.4, 0.4]) for (y in [-0.25, 0.25, -0.4, 0.4]) offsets.push([x, y]);
-        for (offset in offsets) {
-          var origin = new Vec3((top.low[0] + top.high[0]) / 2 - com.x + offset[0] * (top.high[0] - top.low[0]),
-            (top.low[1] + top.high[1]) / 2 - com.y + offset[1] * (top.high[1] - top.low[1]), top.high[2] - level);
-          var contacts:Array<Vec2> = [], collision = false;
-          for (vertices in pieces) {
-            var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-            var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-            for (v in vertices) {
-              var p = [v.x + origin.x, v.y + origin.y, v.z + origin.z];
-              for (i in 0...3) {
-                low[i] = Math.min(low[i], p[i]);
-                high[i] = Math.max(high[i], p[i]);
-              }
+    for (wall in sheet.walls()) {
+      for (face in [true, false]) {
+        for (yaw in 0...4) {
+          var frame = transform(evaluation.wall(wall.id).compose(new SheetGrip(wall.id, new Vec2(0, 0), face)
+            .localFrame(sheet)));
+          var rotation = Quat.fromAxisAngle(new Vec3(0, 0, 1),
+            yaw * Math.PI / 2).multiply(frame.rotation().conjugate());
+          var allowed = true, upward = false;
+          for (grip in [held, next]) {
+            var normal = rotation.multiply(transform(evaluation.wall(grip.wall).compose(grip.localFrame(sheet)))
+              .rotation()).rotate(new Vec3(0, 0, 1));
+            if (normal.z < -1e-7) allowed = false;
+            if (normal.z > 1e-7) upward = true;
+          }
+          // A change between opposed horizontal grips needs a fixture clamp.
+          // A final release keeps the same grip and needs no new pickup access.
+          var changesGrip = !BendTimeModel.sameGrip(held, next);
+          if (!allowed || (changesGrip && !upward)) continue;
+          var pieces = [for (piece in original) [for (v in piece.vertices()) {
+            var p = rotation.rotate(new Vec3(v.x, v.y, v.z));
+            new Vector(p.x, p.y, p.z);
+          }]];
+          var com = rotation.rotate(new Vec3(centre.x, centre.y, centre.z));
+          var wallPoints = [for (piece in original) if (piece.id.startsWith("wall:" + wall.id + ":"))
+            for (v in piece.vertices()) rotation.rotate(new Vec3(v.x, v.y, v.z))];
+          var level = Math.POSITIVE_INFINITY;
+          for (v in wallPoints) level = Math.min(level, v.z);
+          for (support in options) {
+            var geometry = supports.get(support.occurrence);
+            if (geometry == null) throw "Support geometry was not compiled";
+            var top:SupportBox = geometry.top;
+            // Centring every part over the column misses accessible positions along a
+            // support rail. Search the surface interior; every offset must still pass
+            // the same material interference and centre-of-mass support checks.
+            var offsets = [[0.0, 0.0]];
+            for (fraction in [-0.25, 0.25, -0.4, 0.4]) {
+              offsets.push([0.0, fraction]);
+              offsets.push([fraction, 0.0]);
             }
-            // Conservative material-box rejection includes the rail column, feet and table legs.
-            for (box in geometry.boxes) if (low[0] < box.high[0] - BendingCell.SHEET_ERROR_MM
-              && high[0] > box.low[0] + BendingCell.SHEET_ERROR_MM && low[1] < box.high[1] - BendingCell.SHEET_ERROR_MM
-              && high[1] > box.low[1] + BendingCell.SHEET_ERROR_MM && low[2] < box.high[2] - BendingCell.SHEET_ERROR_MM
-              && high[2] > box.low[2] + BendingCell.SHEET_ERROR_MM) collision = true;
-            var facePoints = [for (v in vertices)
-              if (Math.abs(v.z - level) <= BendingCell.SHEET_ERROR_MM) new Vec2(v.x + origin.x, v.y + origin.y)];
-            if (low[2] >= top.high[2] - BendingCell.SHEET_ERROR_MM && facePoints.length >= 3) {
-              var polygon = hull(facePoints);
-              for (axis in 0...2) for (side in 0...2) polygon = clip(polygon, axis,
-                side == 0 ? top.low[axis] : top.high[axis], side == 0);
-              for (p in polygon) contacts.push(p);
+            for (x in [-0.25, 0.25, -0.4, 0.4]) {
+              for (y in [-0.25, 0.25, -0.4, 0.4]) offsets.push([x, y]);
+            }
+            for (offset in offsets) {
+              var origin = new Vec3((top.low[0] + top.high[0]) / 2 - com.x + offset[0] * (top.high[0] - top.low[0]),
+                (top.low[1] + top.high[1]) / 2 - com.y + offset[1] * (top.high[1] - top.low[1]), top.high[2] - level);
+              var contacts:Array<Vec2> = [], collision = false;
+              for (vertices in pieces) {
+                var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+                var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+                for (v in vertices) {
+                  var p = [v.x + origin.x, v.y + origin.y, v.z + origin.z];
+                  for (i in 0...3) {
+                    low[i] = Math.min(low[i], p[i]);
+                    high[i] = Math.max(high[i], p[i]);
+                  }
+                }
+                // Conservative material-box rejection includes the rail column, feet and table legs.
+                for (box in geometry.boxes) {
+                  if (low[0] < box.high[0] - BendingCell.SHEET_ERROR_MM
+                    && high[0] > box.low[0] + BendingCell.SHEET_ERROR_MM
+                    && low[1] < box.high[1] - BendingCell.SHEET_ERROR_MM
+                    && high[1] > box.low[1] + BendingCell.SHEET_ERROR_MM
+                    && low[2] < box.high[2] - BendingCell.SHEET_ERROR_MM
+                    && high[2] > box.low[2] + BendingCell.SHEET_ERROR_MM) {
+                    collision = true;
+                  }
+                }
+                var facePoints = [for (v in vertices)
+                  if (Math.abs(v.z - level) <= BendingCell.SHEET_ERROR_MM) new Vec2(v.x + origin.x, v.y + origin.y)];
+                if (low[2] >= top.high[2] - BendingCell.SHEET_ERROR_MM && facePoints.length >= 3) {
+                  var polygon = hull(facePoints);
+                  for (axis in 0...2) {
+                    for (side in 0...2) {
+                      polygon = clip(polygon, axis,
+                        side == 0 ? top.low[axis] : top.high[axis], side == 0);
+                    }
+                  }
+                  for (p in polygon) contacts.push(p);
+                }
+              }
+              if (!collision && supported(contacts, new Vec2(com.x + origin.x, com.y + origin.y)))
+                result.push({support: support, origin: origin, rotation: rotation});
             }
           }
-          if (!collision && supported(contacts, new Vec2(com.x + origin.x, com.y + origin.y)))
-            result.push({support: support, origin: origin, rotation: rotation});
         }
       }
     }
@@ -266,9 +289,12 @@ class BendingSupportPlacement {
   static function hull(points:Array<Vec2>):Array<Vec2> {
     points.sort((a, b) -> a.x < b.x ? -1 : a.x > b.x ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
     var unique:Array<Vec2> = [];
-    for (p in points) if (unique.length == 0
-      || Math.abs(p.x - unique[unique.length - 1].x) + Math.abs(p.y - unique[unique.length - 1].y) > 1e-7)
-      unique.push(p);
+    for (p in points) {
+      if (unique.length == 0
+        || Math.abs(p.x - unique[unique.length - 1].x) + Math.abs(p.y - unique[unique.length - 1].y) > 1e-7) {
+        unique.push(p);
+      }
+    }
     if (unique.length < 3) return unique;
     function cross(a:Vec2, b:Vec2, c:Vec2):Float return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     var lower:Array<Vec2> = [], upper:Array<Vec2> = [];
@@ -290,7 +316,9 @@ class BendingSupportPlacement {
     var hull = hull(points);
     function cross(a:Vec2, b:Vec2, c:Vec2):Float return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (hull.length < 3) return false;
-    for (i in 0...hull.length) if (cross(hull[i], hull[(i + 1) % hull.length], centre) <= 1e-6) return false;
+    for (i in 0...hull.length) {
+      if (cross(hull[i], hull[(i + 1) % hull.length], centre) <= 1e-6) return false;
+    }
     return true;
   }
 

@@ -49,13 +49,19 @@ class BendSequenceFailureChecks {
           trace(failure.completed().join(",") + ": " + failure.diagnosis.toString());
           var completed = failure.completed();
           if (completed.length == 1 && failure.diagnosis.code
-            == "press.collision") for (element in failure.diagnosis.elements) if (element.startsWith("punch:")) {
-            if (completed[0] == 1) firstOrder = true;
-            if (completed[0] == 2) secondOrder = true;
+            == "press.collision") {
+            for (element in failure.diagnosis.elements) {
+              if (element.startsWith("punch:")) {
+                if (completed[0] == 1) firstOrder = true;
+                if (completed[0] == 2) secondOrder = true;
+              }
+            }
           }
         }
         if (!firstOrder
-          || !secondOrder) throw "Exhausted channel search must retain the proved punch collision in both orders";
+          || !secondOrder) {
+          throw "Exhausted channel search must retain the proved punch collision in both orders";
+        }
       case Planned(_):
         throw "Narrow channel must refuse every order that hits the straight punch";
       case SearchLimit(_, reason):

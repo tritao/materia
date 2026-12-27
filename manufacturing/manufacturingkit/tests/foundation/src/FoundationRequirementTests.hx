@@ -20,7 +20,7 @@ class FoundationRequirementTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var error = "";
     try fn() catch (e:Exception) error = '$e';
     check(error.contains(expected), 'Expected "$expected", got "$error"');
@@ -36,14 +36,14 @@ class FoundationRequirementTests {
       ?positionToleranceMm:Float,
       ?relationshipIds:Array<String>):InterfaceRequirement return {
         id: r.id,
-        geometry: geometry == null ? r.geometry : geometry,
-        route: route == null ? r.route : route,
-        allowanceMm: allowanceMm == null ? r.allowanceMm : allowanceMm,
-        finishingProcessErrorMm: finishingProcessErrorMm == null ? r.finishingProcessErrorMm : finishingProcessErrorMm,
-        permittedFinishes: permittedFinishes == null ? r.permittedFinishes : permittedFinishes,
-        positionToleranceMm: positionToleranceMm == null ? r.positionToleranceMm : positionToleranceMm,
+        geometry: geometry ?? r.geometry,
+        route: route ?? r.route,
+        allowanceMm: allowanceMm ?? r.allowanceMm,
+        finishingProcessErrorMm: finishingProcessErrorMm ?? r.finishingProcessErrorMm,
+        permittedFinishes: permittedFinishes ?? r.permittedFinishes,
+        positionToleranceMm: positionToleranceMm ?? r.positionToleranceMm,
         datumReference: r.datumReference,
-        relationshipIds: relationshipIds == null ? r.relationshipIds : relationshipIds
+        relationshipIds: relationshipIds ?? r.relationshipIds
       };
   static function withMetrology(m:InterfaceMetrology, uncertaintyMm:CastingInput):InterfaceMetrology return {
     method: m.method,
@@ -56,9 +56,9 @@ class FoundationRequirementTests {
       ?tolerance:RelationshipTolerance,
       ?uncertaintyMm:CastingInput):InterfaceRelationship return {
         id: rel.id,
-        kind: kind == null ? rel.kind : kind,
-        members: members == null ? rel.members : members,
-        tolerance: tolerance == null ? rel.tolerance : tolerance,
+        kind: kind ?? rel.kind,
+        members: members ?? rel.members,
+        tolerance: tolerance ?? rel.tolerance,
         metrology: uncertaintyMm == null ? rel.metrology : withMetrology(rel.metrology, uncertaintyMm)
       };
   static function requirement():InterfaceRequirement return {
@@ -168,12 +168,12 @@ class FoundationRequirementTests {
     check(InterfaceRelationships.snapshot(std.json.JsonValue.List(axisRecords)).length == 1,
       "machine axis participates without a fabricated insert reference");
     var scoped = InterfaceRelationships.remapMembers(rel, id -> "frame/" + id);
-    check(scoped.id == rel.id && scoped.members.filter(member -> switch member {
+    check(scoped.id == rel.id && scoped.members.count(member -> switch member {
       case MachineAxis(id):
         id == "frame/C";
       default:
         false;
-    }).length == 1, "nesting remaps physical axis paths while preserving the source relationship definition");
+    }) == 1, "nesting remaps physical axis paths while preserving the source relationship definition");
     var badPath = relationship();
     badPath.members[0] = ComponentInterface("../left", "rail-plane");
     rejects(() -> InterfaceRelationships.copy([badPath]), "Invalid casting reference path");

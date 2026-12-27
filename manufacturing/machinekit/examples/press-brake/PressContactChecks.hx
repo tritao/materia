@@ -142,10 +142,12 @@ class PressContactChecks {
         new Vec2(-1, 0),
         new Vec2(-1, -epsilon),
         new Vec2(-1 + epsilon, epsilon)
-      ]) for (edge in clipped.loops()[0]) {
-        var dx = edge.end.x - edge.start.x, dy = edge.end.y - edge.start.y;
-        check((dx * (point.y - edge.start.y) - dy * (point.x - edge.start.x)) / edge.length() >= -1e-12,
-          "Short-bevel cleanup conservatively contains every clipped corner");
+      ]) {
+        for (edge in clipped.loops()[0]) {
+          var dx = edge.end.x - edge.start.x, dy = edge.end.y - edge.start.y;
+          check((dx * (point.y - edge.start.y) - dy * (point.x - edge.start.x)) / edge.length() >= -1e-12,
+            "Short-bevel cleanup conservatively contains every clipped corner");
+        }
       }
     }
 
@@ -171,9 +173,12 @@ class PressContactChecks {
         var travel = physical.ramTravel(pose.depth);
         var bodies = PressCollisionGeometry.sheet(sheet, pose),
           tools = PressCollisionGeometry.toolContacts(geometry, travel);
-        for (body in bodies) for (tool in tools)
-          check(contactQuery.overlap(sheet, pose, body, tool) == false,
-          "Both bend signs clear physical tool material through the entire loaded stroke");
+        for (body in bodies) {
+          for (tool in tools) {
+            check(contactQuery.overlap(sheet, pose, body, tool) == false,
+              "Both bend signs clear physical tool material through the entire loaded stroke");
+          }
+        }
         var cap = PressBendSection.of(bend, pose.evaluation.bend(bend.id), pose.placement, -100, 100);
         if (cap == null || cap.length != 1) throw "Missing full-width bend cap";
         var zone = pose.evaluation.bend(bend.id), expected = zone.allowance * zone.thickness;
@@ -222,14 +227,21 @@ class PressContactChecks {
       if (endpoint == null) throw "Missing loaded endpoint";
       var loaded = endpoint, travel = physical.ramTravel(loaded.depth);
       var bodies = PressCollisionGeometry.sheet(sheet, loaded), penetrated = false;
-      for (body in bodies) for (tool in PressCollisionGeometry.toolContacts(geometry, travel + 0.2))
-        if (contactQuery.overlap(sheet, loaded, body, tool) == true) penetrated = true;
+      for (body in bodies) {
+        for (tool in PressCollisionGeometry.toolContacts(geometry, travel + 0.2)) {
+          if (contactQuery.overlap(sheet, loaded, body, tool) == true) penetrated = true;
+        }
+      }
       check(penetrated, "Overclosed punch is a real material collision, not excused as intended contact");
       var highDie = false;
-      for (body in bodies) for (tool in PressCollisionGeometry.toolContacts(geometry, travel)) if (tool.owner is Die(_,
-        _)) {
-        var raised = new PressToolContact(tool.owner, [for (prism in tool.prisms()) prism.placed(0, 0, 0.2)]);
-        if (contactQuery.overlap(sheet, loaded, body, raised) == true) highDie = true;
+      for (body in bodies) {
+        for (tool in PressCollisionGeometry.toolContacts(geometry, travel)) {
+          if (tool.owner is Die(_,
+            _)) {
+            var raised = new PressToolContact(tool.owner, [for (prism in tool.prisms()) prism.placed(0, 0, 0.2)]);
+            if (contactQuery.overlap(sheet, loaded, body, raised) == true) highDie = true;
+          }
+        }
       }
       check(highDie, "Raised die intersects actual stock and is diagnosed as material overlap");
       var allowance = sheet.bendAllowance(bend);
@@ -245,11 +257,13 @@ class PressContactChecks {
       var wideProbe = new PressToolContact(Punch("probe", 0), [
         new ToolContactPrism(rect(materialPoint.y - 0.001, materialPoint.z - 0.001, 0.002, 0.002), -100, 100)
       ]);
-      for (body in cutBodies) if (body.owner is SheetBend(_)) {
-        check(contactQuery.overlap(sheet, loaded, body, holeProbe) == false,
-          "Exact bend projection preserves a developed hole inside the tool interval");
-        check(contactQuery.overlap(sheet, loaded, body, wideProbe) == true,
-          "Material outside the cut along a wider tool interval participates");
+      for (body in cutBodies) {
+        if (body.owner is SheetBend(_)) {
+          check(contactQuery.overlap(sheet, loaded, body, holeProbe) == false,
+            "Exact bend projection preserves a developed hole inside the tool interval");
+          check(contactQuery.overlap(sheet, loaded, body, wideProbe) == true,
+            "Material outside the cut along a wider tool interval participates");
+        }
       }
     }
     trace("Press contact checks passed (" + checks + " assertions)");

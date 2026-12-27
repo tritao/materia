@@ -34,14 +34,16 @@ class PostCureBonds {
       if (seen.exists(id)) throw "Duplicate post-cure insert: " + id;
       seen.set(id, true);
       var receiver = CastingRecordCodec.jsonField(row, "receiver");
-      var hole = InsertHoleCodec.snapshot(JsonValue.List([receiver == null ? JsonValue.Null : receiver]))[0];
+      var hole = InsertHoleCodec.snapshot(JsonValue.List([receiver ?? JsonValue.Null]))[0];
       if (hole.thread != null || hole.extent != Blind
-        || hole.counterbore != null || hole.relief != null) throw "Bonded receiver must be a plain blind bore: " + id;
+        || hole.counterbore != null || hole.relief != null) {
+        throw "Bonded receiver must be a plain blind bore: " + id;
+      }
       var adhesive = CastingRecordCodec.jsonField(row, "adhesive");
       result.push({
         insertId: id,
         receiver: hole,
-        adhesive: CastingInput.CastingInputs.text(adhesive == null ? JsonValue.Null : adhesive)
+        adhesive: CastingInput.CastingInputs.text(adhesive ?? JsonValue.Null)
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));

@@ -34,7 +34,9 @@ class TrackWelderCollisionFixture {
     var mission = missions == null || missions.length == 0 ? null : missions[0];
     var tools = artifact.robotTools;
     if (definition == null || mission == null || tools == null
-      || tools.length != 1) throw "Track-welder corpus needs its CAD definition, weld mission and physical tool";
+      || tools.length != 1) {
+      throw "Track-welder corpus needs its CAD definition, weld mission and physical tool";
+    }
     var weld = mission.steps[0].weld;
     if (weld == null) throw "Track-welder corpus lost its typed CAD weld faces";
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(artifact);
@@ -68,8 +70,11 @@ class TrackWelderCollisionFixture {
       tool.members);
     var scene = captured.describe(arm, reference, 0.005);
     var members:Array<String> = [];
-    for (segment in weld.path) for (face in segment.faces) if (members.indexOf(face.member)
-      < 0) members.push(face.member);
+    for (segment in weld.path) {
+      for (face in segment.faces) {
+        if (!members.contains(face.member)) members.push(face.member);
+      }
+    }
     processkit.WeldCollisionPolicy.apply(scene,
       scene.memberObjects(members),
       processkit.WeldPathPlanner.AIR_MARGIN,
@@ -80,16 +85,24 @@ class TrackWelderCollisionFixture {
       var first = scene.memberObjects([fixture.first]), second = scene.memberObjects([fixture.second]);
       if (first.length == 0 || second.length == 0) throw "Track-welder corpus lost a physical interface member";
       var pairs:Array<collisionkit.CollisionPair> = [];
-      for (a in first) for (b in second) pairs.push(new collisionkit.CollisionPair(build.objects[a],
-        build.objects[b],
-        build.bodies[scene.description.objects[a].body],
-        build.bodies[scene.description.objects[b].body]));
+      for (a in first) {
+        for (b in second) {
+          pairs.push(new collisionkit.CollisionPair(build.objects[a],
+            build.objects[b],
+            build.bodies[scene.description.objects[a].body],
+            build.bodies[scene.description.objects[b].body]));
+        }
+      }
       var nearest = Math.POSITIVE_INFINITY;
       for (distance in build.world.pairDistances(pairs)) nearest = Math.min(nearest, distance.distance);
       check(Math.abs(nearest - fixture.distance) < 1e-7,
         "the real track welder retains its 9 mm mechanical interface geometry");
-      for (a in first) for (b in second) check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
-        "the real installed interface retains the welding policy's 3 mm margin");
+      for (a in first) {
+        for (b in second) {
+          check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
+            "the real installed interface retains the welding policy's 3 mm margin");
+        }
+      }
       println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
     }
     var clearance = scene.clearance(() -> new NativeCollisionWorld());

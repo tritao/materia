@@ -20,7 +20,9 @@ class MillYTravel {
 
   public function new(stroke:Float = 160, tableEdgeMargin:Float = 25, saddleDepth:Float = 200, overtravel:Float = 2) {
     for (v in [stroke, tableEdgeMargin, saddleDepth,
-      overtravel]) if (!Math.isFinite(v) || v <= 0) throw "Y travel dimensions must be finite and positive";
+      overtravel]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Y travel dimensions must be finite and positive";
+    }
     this.stroke = stroke;
     this.tableEdgeMargin = tableEdgeMargin;
     this.saddleDepth = saddleDepth;
@@ -30,8 +32,8 @@ class MillYTravel {
   }
 
   /** Covers both the reference BF12 and selected HZMotion BF12 drive.
-	 * Round outwards to 10 mm, retaining the requested overrun at both ends.
-	 */
+   * Round outwards to 10 mm, retaining the requested overrun at both ends.
+   */
   public function railStart(centreY:Float, block:LinearRailBlock):Float {
     var reach = block.spec.blockLength + 20 + block.spec.railEndMargin;
     var guide = centreY - halfTravel - reach - overtravel;

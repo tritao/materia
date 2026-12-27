@@ -103,12 +103,12 @@ class ComponentCatalogTests {
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
     var angleKey = machinekit.component.ComponentNumberKey.encode(3);
-    check(angleType.key(new ComponentValues()).indexOf('angle:${angleKey.length}:$angleKey') >= 0,
+    check(angleType.key(new ComponentValues()).contains('angle:${angleKey.length}:$angleKey'),
       "angle keys are exact 64-bit values: " + angleType.key(new ComponentValues()));
     var scalarType = new ComponentType("test.scalar",
       [new ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
-    check(scalarType.key(new ComponentValues()).indexOf('scalar:${angleKey.length}:$angleKey') >= 0,
+    check(scalarType.key(new ComponentValues()).contains('scalar:${angleKey.length}:$angleKey'),
       "scalar keys are exact 64-bit values: " + scalarType.key(new ComponentValues()));
     var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     var steelScrew = screwRecipe.create(new ComponentValues().setToken("propertyClass", "8.8"));
@@ -298,16 +298,20 @@ class ComponentCatalogTests {
     var tools = new Document();
     var screwType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     var screw = tools.createInstance("Screw", MachineKitDocuments.define(tools, screwType));
-    for (name in ["clearanceHole", "tapHole", "counterboreHole"]) check(tools.definitionOutput(screw, name).volume()
-      > 0,
-      "screw tool output " + name);
+    for (name in ["clearanceHole", "tapHole", "counterboreHole"]) {
+      check(tools.definitionOutput(screw, name).volume()
+        > 0,
+        "screw tool output " + name);
+    }
     var mediumClearance = tools.definitionOutput(screw, "clearanceHole").volume();
     screw.setTypedOverride("tool_clearanceHole_fit", "Coarse");
     check(tools.definitionOutput(screw, "clearanceHole").volume() != mediumClearance,
       "screw clearance fit override changes tool geometry");
     var screwComponent = SocketHeadCapScrew.metric("M5", 2);
     var counterbore:Null<machinekit.component.ToolSpec> = null;
-    for (tool in screwComponent.toolSpecs()) if (tool.name == "counterboreHole") counterbore = tool;
+    for (tool in screwComponent.toolSpecs()) {
+      if (tool.name == "counterboreHole") counterbore = tool;
+    }
     check(counterbore != null && counterbore.defaults().number("depth") > screwComponent.spec.counterboreDepth,
       "counterbore default depth covers the screw head");
     var nutType = MachineKitComponents.defaultRegistry().byId("machinekit.standard.hex-nut");
@@ -323,13 +327,13 @@ class ComponentCatalogTests {
     check(tools.definitionOutput(motor, "mountingCutout").volume() > 0, "motor cutout output");
     var flangeType = MachineKitComponents.defaultRegistry().byId("machinekit.robotics.robot-flange");
     var flange = tools.createInstance("Flange", MachineKitDocuments.define(tools, flangeType));
-    check(flange.connectorNames().indexOf("bolt4") >= 0 && flange.connectorNames().indexOf("bolt5") < 0,
+    check(flange.connectorNames().contains("bolt4") && !flange.connectorNames().contains("bolt5"),
       "flange starts with four bolt connectors");
     flange.setTypedOverride("boltCount", 6);
-    check(flange.connectorNames().indexOf("bolt5") >= 0 && flange.connectorNames().indexOf("bolt6") >= 0,
+    check(flange.connectorNames().contains("bolt5") && flange.connectorNames().contains("bolt6"),
       "flange grows its connector set");
     flange.setTypedOverride("boltCount", 3);
-    check(flange.connectorNames().indexOf("bolt3") >= 0 && flange.connectorNames().indexOf("bolt4") < 0,
+    check(flange.connectorNames().contains("bolt3") && !flange.connectorNames().contains("bolt4"),
       "flange shrinks its connector set");
     var railType = MachineKitComponents.defaultRegistry().byId("machinekit.motion.linear-rail");
     var rail = tools.createInstance("Rail", MachineKitDocuments.define(tools, railType));
@@ -349,8 +353,12 @@ class ComponentCatalogTests {
     var baseline = SceneArtifact.decode(MotorShaftBearingsPreview.preview(saved));
     check(baseline.parts.length == 8, "document preview retains shared part geometry");
     var changed:Null<cadkit.parametric.InstanceElement> = null;
-    for (element in editable.allElements()) if (element.name == "bearingB") changed = cast(element,
-      cadkit.parametric.InstanceElement);
+    for (element in editable.allElements()) {
+      if (element.name == "bearingB") {
+        changed = cast(element,
+          cadkit.parametric.InstanceElement);
+      }
+    }
     if (changed == null) throw "document preview exposes bearing instance";
     changed.setTypedOverride("designation", "6000");
     var edited = SceneArtifact.decode(MotorShaftBearingsPreview.preview(DocumentCodec.encode(editable)));
@@ -400,8 +408,12 @@ class ComponentCatalogTests {
     for (designation in catalog.designations()) {
       var metadata = catalog.metadata(designation);
       check(metadata.source != null && metadata.source.length > 0, 'catalog metadata source missing for $designation');
-      if (metadata.sources != null) for (source in metadata.sources) check(source != null && source.length > 0,
-        'catalog metadata supplementary source missing for $designation');
+      if (metadata.sources != null) {
+        for (source in metadata.sources) {
+          check(source != null && source.length > 0,
+            'catalog metadata supplementary source missing for $designation');
+        }
+      }
     }
   }
 
@@ -414,12 +426,12 @@ class ComponentCatalogTests {
     if (document == null) throw "stepper has no recording";
     for (id in 0...document.featureCount() + 64) {
       var feature = document.featureById(id);
-      if (feature != null && feature.label == "Shaft") shaftTag = cadkit.parametric.Document.tagOf(feature);
+      if (feature != null && feature.label == "Shaft") shaftTag = Document.tagOf(feature);
     }
     document.close();
     check(shaftTag != null, "the stepper records a Shaft step");
     var shaftFace = '$shaftTag:cyl.side';
-    check(faces.indexOf(shaftFace) >= 0 && faces.filter(name -> name == shaftFace).length == 1,
+    check(faces.contains(shaftFace) && faces.count(name -> name == shaftFace) == 1,
       "stepper faces are named by the steps that made them: " + faces.join(", "));
     var shaft = faces.indexOf(shaftFace);
     var connector = cadkit.parametric.GeometricConnectors.capture("shaft", short.shape, CadKit.ShapeKind.Face, shaft);

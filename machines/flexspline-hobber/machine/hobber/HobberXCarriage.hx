@@ -113,13 +113,17 @@ class HobberXCarriage extends HobberMadePart {
     var body = b.label(b.cutAll(plate, [window], ["front window"]), "Front window");
     // The carriage's own interfaces, in its frame: the four guide-block lands under it and the column's sole pads on top.
     var seat = skeleton.xCarriageSeat();
-    for (side in [-1, 1]) for (row in [skeleton.xBlockFront, skeleton.xBlockRear])
-      b.datum(blockId(side, row),
-      new Plane(new Vector(row - seat.x, side * skeleton.bedRailCentre, 0), Vector.X(), Vector.Z()));
-    for (pad in skeleton.columnSolePads())
+    for (side in [-1, 1]) {
+      for (row in [skeleton.xBlockFront, skeleton.xBlockRear]) {
+        b.datum(blockId(side, row),
+          new Plane(new Vector(row - seat.x, side * skeleton.bedRailCentre, 0), Vector.X(), Vector.Z()));
+      }
+    }
+    for (pad in skeleton.columnSolePads()) {
       b.datum("column-sole-" + pad.id, new Plane(new Vector((pad.x0 + pad.x1) / 2 - seat.x, (pad.y0 + pad.y1) / 2,
         skeleton.xCarriageThickness),
         Vector.X(), new Vector(0, 0, -1)));
+    }
     // Where the other parts mate with it: the nut block, the chip covers, the Z bellows and the ribs.
     var toOwn = fromDatum();
     for (face in matingFaces()) HobberRecording.datum(b, "face:" + face.id, F.compose(toOwn, face.frame));
@@ -184,9 +188,12 @@ class HobberXCarriage extends HobberMadePart {
   override public function fasteningFaces():Array<BoltedFace> {
     var own:Array<BoltedFace> = [];
     var block = machinekit.motion.LinearRailBlock.metric("HGH25CA", machinekit.motion.LinearRailBlock.SUPPLIER);
-    for (side in [-1, 1]) for (row in [skeleton.xBlockFront, skeleton.xBlockRear])
-      own.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 20,
-      X_BLOCK_SOLE));
+    for (side in [-1, 1]) {
+      for (row in [skeleton.xBlockFront, skeleton.xBlockRear]) {
+        own.push(HobberPartGeometry.blockFaceAt(blockId(side, row), recordedDatum(blockId(side, row)), block, 20,
+          X_BLOCK_SOLE));
+      }
+    }
     for (pad in skeleton.columnSolePads()) own.push(columnSoleFaceAt(pad, recordedDatum("column-sole-" + pad.id)));
     return own.concat([for (face in matingFaces()) face.at(recordedDatum("face:" + face.id))]);
   }

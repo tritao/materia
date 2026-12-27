@@ -13,10 +13,10 @@ class FeatureGeometryTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
-    check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
+    check(message.contains(expected), "Expected " + expected + ", got " + message);
   }
   static function port(profile:Array<materia.casting.CastingProfile.CastingSegment>):CastingFeature {
     var base = P.box("profile-port", ServiceOpening, [P.face("body.z-min"), P.face("body.z-max")], 40, 30, 30);
@@ -70,8 +70,8 @@ class FeatureGeometryTests {
     geometry = new machinekit.tooling.CastingFillGeometry("round-section", horizontal);
     horizontal.close();
     heights = geometry.criticalHeights();
-    check(heights.filter(height -> Math.abs(height + 5) < 1e-6).length == 1
-      && heights.filter(height -> Math.abs(height - 5) < 1e-6).length == 1,
+    check(heights.count(height -> Math.abs(height + 5) < 1e-6) == 1
+      && heights.count(height -> Math.abs(height - 5) < 1e-6) == 1,
       "critical levels include circle extrema between the seam vertices");
     var half = geometry.below(0);
     check(Math.abs(half.volume() - 250 * Math.PI) < 1e-6,

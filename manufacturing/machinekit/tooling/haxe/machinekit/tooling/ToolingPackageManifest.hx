@@ -1,6 +1,5 @@
 package machinekit.tooling;
 
-
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingTextInput;
 import materia.casting.InsertOrigin.InsertGeometryBasis;
@@ -21,7 +20,6 @@ typedef MissingToolingInput = {
   var checks:Array<String>;
   var artifacts:Array<String>;
 }
-
 
 /** Deterministic inventory of a freshly generated directory, excluding this manifest itself. */
 class ToolingPackageManifest {
@@ -51,7 +49,9 @@ class ToolingPackageManifest {
         if ((switch std.fs.Files.metadata(dir + "/" + path) {
           case Ok(_m): _m.isDirectory();
           case Err(_): false;
-        })) visit(path);
+        })) {
+          visit(path);
+        }
         else {
           if (path.endsWith(".step")) reproducibleStep(dir + "/" + path);
           var bytes = FileAccess.read(dir + "/" + path);
@@ -64,7 +64,9 @@ class ToolingPackageManifest {
       var existing = byRule.get(check.rule);
       if (existing != null) {
         if (ToolingCodec.canonical(existing)
-          != ToolingCodec.canonical(check)) throw "Conflicting fabrication validation: " + check.rule;
+          != ToolingCodec.canonical(check)) {
+          throw "Conflicting fabrication validation: " + check.rule;
+        }
         continue;
       }
       byRule.set(check.rule, check);
@@ -119,9 +121,8 @@ class ToolingPackageManifest {
     FileAccess.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n");
   }
 
-
   /** Presentation only: collect typed unresolved values and their existing Pending
-	 * dependencies. This does not rerun checks or change their status/readiness. */
+   * dependencies. This does not rerun checks or change their status/readiness. */
   public static function missingInputs(plan:CastingMoldPlan,
       f:FabricationPlan,
       checks:Array<ToolingValidation>,
@@ -131,10 +132,10 @@ class ToolingPackageManifest {
       var blocked = checks.filter(check -> {
         var ownerId = owner, ruleSuffix = suffix;
         return check.status == Pending
-          && (ownerId == null || check.affectedIds.indexOf(ownerId) >= 0)
+          && (ownerId == null || check.affectedIds.contains(ownerId))
           && (ruleSuffix == null || check.rule.endsWith(ruleSuffix))
-          && prefixes.filter(prefix -> check.rule == prefix
-          || (prefix.endsWith(".") && check.rule.startsWith(prefix))).length > 0;
+          && prefixes.any(prefix -> check.rule == prefix
+          || (prefix.endsWith(".") && check.rule.startsWith(prefix)));
       });
       if (blocked.length == 0) return;
       var group = groups.get(reason);
@@ -142,8 +143,12 @@ class ToolingPackageManifest {
         group = {reason: reason, checks: [], artifacts: []};
         groups.set(reason, group);
       }
-      for (check in blocked) if (group.checks.indexOf(check.rule) < 0) group.checks.push(check.rule);
-      for (artifact in artifacts) if (group.artifacts.indexOf(artifact) < 0) group.artifacts.push(artifact);
+      for (check in blocked) {
+        if (!group.checks.contains(check.rule)) group.checks.push(check.rule);
+      }
+      for (artifact in artifacts) {
+        if (!group.artifacts.contains(artifact)) group.artifacts.push(artifact);
+      }
     }
     function number(value:CastingInput, prefixes:Array<String>, artifacts:Array<String>, ?owner:String):Void {
       if (value is Unresolved(reason)) {
@@ -157,15 +162,19 @@ class ToolingPackageManifest {
     }
     var insertFiles = ["insert-manufacturing", "insert-", "fixture-", "datum-", "fabrication-validation.json"];
     var input = plan.document.input;
-    for (requirement in input.interfaces) number(requirement.finishingProcessErrorMm,
-      ["tooling.fixture.budget." + input.id + "." + requirement.id],
-      insertFiles,
-      input.id);
-    for (insert in input.inserts) {
-      for (requirement in insert.interfaces) number(requirement.finishingProcessErrorMm,
-        ["tooling.fixture.budget." + insert.id + "." + requirement.id],
+    for (requirement in input.interfaces) {
+      number(requirement.finishingProcessErrorMm,
+        ["tooling.fixture.budget." + input.id + "." + requirement.id],
         insertFiles,
-        insert.id);
+        input.id);
+    }
+    for (insert in input.inserts) {
+      for (requirement in insert.interfaces) {
+        number(requirement.finishingProcessErrorMm,
+          ["tooling.fixture.budget." + insert.id + "." + requirement.id],
+          insertFiles,
+          insert.id);
+      }
       switch insert.origin {
         case Fabricated(manufacturing):
           text(manufacturing.processReference, ["fabrication.insert.plan."], insertFiles, insert.id);
@@ -188,24 +197,29 @@ class ToolingPackageManifest {
               b.machiningErrorMm,
               b.pitchAccumulationMm,
               b.requiredMarginMm
-            ]) number(value,
-              rules,
-              insertFiles,
-              insert.id);
+            ]) {
+              number(value,
+                rules,
+                insertFiles,
+                insert.id);
+            }
           }
         case Catalogue(product):
-          if (product.geometryBasis == NominalStudy)
+          if (product.geometryBasis == NominalStudy) {
             add("Verified catalogue insert geometry: " + product.manufacturer + " " + product.reference,
               ["tooling.insert."],
               insertFiles,
               insert.id);
+          }
       }
       if (insert.anchorage is Bolted(_, anchors)) {
-        for (anchor in anchors) if (anchor.locking is RetainingCompound(reference)) {
-          text(reference,
-            ["tooling.insert.anchorage." + insert.id + "." + anchor.id + ".locking"],
-            ["insert-anchorage", "fabrication-validation.json"],
-            insert.id);
+        for (anchor in anchors) {
+          if (anchor.locking is RetainingCompound(reference)) {
+            text(reference,
+              ["tooling.insert.anchorage." + insert.id + "." + anchor.id + ".locking"],
+              ["insert-anchorage", "fabrication-validation.json"],
+              insert.id);
+          }
         }
       }
     }
@@ -219,16 +233,20 @@ class ToolingPackageManifest {
         number(metrology.uncertaintyMm, rule, ["replication-", "interface-", "fabrication-validation.json"]);
       }
     }
-    if (f.spec.mixBearingStressMPa == null) add("Cured mix bearing strength",
-      ["tooling.insert.anchorage."],
-      ["insert-anchorage", "fabrication-validation.json"],
-      null,
-      ".capacity.bearing");
-    if (f.spec.mixTensileStrengthMPa == null) add("Cured mix tensile strength",
-      ["tooling.insert.anchorage."],
-      ["insert-anchorage", "fabrication-validation.json"],
-      null,
-      ".capacity.cone");
+    if (f.spec.mixBearingStressMPa == null) {
+      add("Cured mix bearing strength",
+        ["tooling.insert.anchorage."],
+        ["insert-anchorage", "fabrication-validation.json"],
+        null,
+        ".capacity.bearing");
+    }
+    if (f.spec.mixTensileStrengthMPa == null) {
+      add("Cured mix tensile strength",
+        ["tooling.insert.anchorage."],
+        ["insert-anchorage", "fabrication-validation.json"],
+        null,
+        ".capacity.cone");
+    }
     if (process != null) {
       var compoundRules = ["process.compound."];
       var processFiles = ["pour-", "process-", "castability-", "fabrication-validation.json"];
@@ -237,15 +255,21 @@ class ToolingPackageManifest {
       if (process.compound.thickness is Unresolved(reason)) {
         add(reason, compoundRules, processFiles);
       }
-      if (process.mixComposition == null) add("Mix ingredients and weight fractions",
-        ["process.pour.mix-quantities"],
-        processFiles);
-      if (process.mixer == null) add("Mixer capacity, mixing/transfer times and working time",
-        ["process.pour.batch-schedule"],
-        processFiles);
-      if (process.maximumAirEscapeWidthMm == null) add("Permitted air-escape width",
-        ["process.fill.air-escape-width"],
-        ["fill-", "fabrication-validation.json"]);
+      if (process.mixComposition == null) {
+        add("Mix ingredients and weight fractions",
+          ["process.pour.mix-quantities"],
+          processFiles);
+      }
+      if (process.mixer == null) {
+        add("Mixer capacity, mixing/transfer times and working time",
+          ["process.pour.batch-schedule"],
+          processFiles);
+      }
+      if (process.maximumAirEscapeWidthMm == null) {
+        add("Permitted air-escape width",
+          ["process.fill.air-escape-width"],
+          ["fill-", "fabrication-validation.json"]);
+      }
     }
     // Existing physical-evidence checks have named dependencies, not guessed
     // values or reflected nullable field names. Source changes stay separate.
@@ -282,9 +306,11 @@ class ToolingPackageManifest {
     add("Datum accuracy, fixing, hole protection and post-cure removal evidence",
       ["tooling.fixture.attachment.", "insert-fixtures"],
       insertFiles);
-    for (unit in plan.coreUnits) add("EPS breakup and extraction trial",
-      ["process.castability.release." + unit.featureId],
-      ["core-", "castability-", "fabrication-validation.json"]);
+    for (unit in plan.coreUnits) {
+      add("EPS breakup and extraction trial",
+        ["process.castability.release." + unit.featureId],
+        ["core-", "castability-", "fabrication-validation.json"]);
+    }
     add("Handling equipment, measured mass/CoM and flip procedure",
       ["tooling.handling.flip"],
       ["handling", "fabrication-validation.json"]);
@@ -305,7 +331,7 @@ class ToolingPackageManifest {
   }
 
   /** A display selector names the exact shared rule segments. Instance records
-	 * stay in the detailed report rather than being repeated in the opening list. */
+   * stay in the detailed report rather than being repeated in the opening list. */
   static function selectors(ids:Array<String>):Array<String> {
     var families:Map<String, Array<String>> = [];
     for (id in ids) {
@@ -326,9 +352,13 @@ class ToolingPackageManifest {
       }
       var rows = [for (id in family) id.split(".")], first = rows[0], head = 0, tail = 0;
       while (head < first.length
-        && rows.filter(row -> row.length <= head || row[head] != first[head]).length == 0) head++;
-      while (tail < first.length - head && rows.filter(row -> row.length <= head + tail
-        || row[row.length - tail - 1] != first[first.length - tail - 1]).length == 0) tail++;
+        && !rows.any(row -> row.length <= head || row[head] != first[head])) {
+        head++;
+      }
+      while (tail < first.length - head && !rows.any(row -> row.length <= head + tail
+        || row[row.length - tail - 1] != first[first.length - tail - 1])) {
+        tail++;
+      }
       var parts = first.slice(0, head);
       parts.push("*");
       if (tail > 0) parts = parts.concat(first.slice(first.length - tail));
@@ -348,8 +378,8 @@ class ToolingPackageManifest {
     for (input in missing) {
       output.append("- **" + markdown(input.reason) + "**\n");
       output.append("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
-      var artifacts = files.filter(file -> input.artifacts.filter(prefix -> file.startsWith(prefix)
-        || file.endsWith(prefix)).length > 0);
+      var artifacts = files.filter(file -> input.artifacts.any(prefix -> file.startsWith(prefix)
+        || file.endsWith(prefix)));
       std.Comparison.sort(artifacts);
       var links = artifacts.length <= 4 ? [for (file in artifacts) "[" + file + "](" + file + ")"].join(", ")
         : artifacts.length + " files in [the inventory](manifest.json), selected by "
@@ -361,11 +391,15 @@ class ToolingPackageManifest {
     var readiness = ToolingReadiness.evaluate(checks);
     output.append("## Recorded kit status\n\n");
     output.append("Fabrication ready: **" + (readiness.ready ? "yes"
-      : "no") + "**. " + checks.filter(row -> row.status == Pass).length + " Pass / " + checks.filter(row -> row.status
-      == Pending).length + " Pending / " + checks.filter(row -> row.status
-      == Unsupported).length + " Unsupported / " + checks.filter(row -> row.status == Fail).length + " Fail.\n\n");
-    for (check in checks) if (check.status
-      == Fail) output.append("- **Fail** `" + check.rule + "`: " + markdown(check.message) + "\n");
+      : "no") + "**. " + checks.count(row -> row.status == Pass) + " Pass / " + checks.count(row -> row.status
+      == Pending) + " Pending / " + checks.count(row -> row.status
+      == Unsupported) + " Unsupported / " + checks.count(row -> row.status == Fail) + " Fail.\n\n");
+    for (check in checks) {
+      if (check.status
+        == Fail) {
+        output.append("- **Fail** `" + check.rule + "`: " + markdown(check.message) + "\n");
+      }
+    }
     output.append("\nSource actions and other unresolved checks remain in [the detailed report](fabrication-validation.json). They are not replaced by the input summary.\n\n");
     for (status in [Pending, Unsupported]) {
       var ids = [for (check in checks) if (check.status == status && !covered.exists(check.rule)) check.rule];
@@ -400,7 +434,7 @@ class ToolingPackageManifest {
       var row = materia.casting.CastingRecordCodec.requireObject(rowValue, "tooling validation");
       materia.casting.CastingRecordCodec.jsonFields(row,
         ["rule", "affectedIds", "status", "severity", "message", "evidence"]);
-      var status:materia.tooling.ToolingDiagnostic.ToolingCheckStatus =
+      var status:ToolingCheckStatus =
         switch materia.casting.CastingRecordCodec.jsonString(row,
         "status") {
           case "pass":
@@ -457,8 +491,12 @@ class ToolingPackageManifest {
       "replacementGroups"
     ];
     if (manifestObj == null) throw "Unsupported tooling manifest";
-    for (entry in manifestObj) if (keys.indexOf(entry.name) < 0) throw "Unknown tooling manifest field";
-    for (key in keys) if (!manifestObj.has(key)) throw "Missing tooling manifest field";
+    for (entry in manifestObj) {
+      if (!keys.contains(entry.name)) throw "Unknown tooling manifest field";
+    }
+    for (key in keys) {
+      if (!manifestObj.has(key)) throw "Missing tooling manifest field";
+    }
     if (manifestObj.string("format") != "materia.tooling-manifest" || manifestObj.int("version") != 16)
       throw "Unsupported tooling manifest";
     var files = manifestObj.array("files");
@@ -468,19 +506,27 @@ class ToolingPackageManifest {
     var validationCount = 0;
     for (entry in files) {
       var file = entry.asObject();
-      var name = file == null ? null : file.string("path");
+      var name = file?.string("path");
       if (file == null || name == null) throw "Invalid tooling manifest path/order";
       if (name == "" || name.contains("\\") || name == "manifest.json"
         || std.Comparison.compare(previous,
-        name) >= 0) throw "Invalid tooling manifest path/order";
-      for (part in name.split("/")) if (part == ""
-        || part == "." || part == "..") throw "Invalid tooling manifest path";
+        name) >= 0) {
+        throw "Invalid tooling manifest path/order";
+      }
+      for (part in name.split("/")) {
+        if (part == ""
+          || part == "." || part == "..") {
+          throw "Invalid tooling manifest path";
+        }
+      }
       previous = name;
       var path = dir + "/" + name;
       if (!std.fs.Files.metadata(path).isOk() || (switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
-      })) throw "Missing tooling artifact: " + name;
+      })) {
+        throw "Missing tooling artifact: " + name;
+      }
       var bytes = FileAccess.read(path);
       if (bytes.length != file.int("bytes") || digest(bytes) != file.string("sha256"))
         throw "Tooling artifact hash differs: " + name;

@@ -144,7 +144,9 @@ class MillAxisSizing {
   };
 
   static function member(a:MachineAssembly, id:String):MachineComponent {
-    for (m in a.components()) if (m.id == id) return m.component;
+    for (m in a.components()) {
+      if (m.id == id) return m.component;
+    }
     throw 'Missing sizing member $id';
   }
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {
@@ -160,7 +162,9 @@ class MillAxisSizing {
   /** Mass of every member that moves with `root` through the mate tree. */
   public static function movingMass(a:MachineAssembly, root:String):Float {
     var parents = a.mateParents(), mass = 0.0;
-    for (m in a.components()) if (descends(m.id, root, parents)) mass += m.component.massProperties().mass;
+    for (m in a.components()) {
+      if (descends(m.id, root, parents)) mass += m.component.massProperties().mass;
+    }
     return mass;
   }
   static function cycle(stroke:Float, ?duty:AxisDuty):Array<DutyPhase> {
@@ -179,13 +183,15 @@ class MillAxisSizing {
         acceleration: a,
         cuttingN: leg.force
       });
-      if (cruise > 0) phases.push({
-        name: leg.name + " cruise",
-        seconds: cruise,
-        speedMmPerSecond: v,
-        acceleration: 0,
-        cuttingN: leg.force
-      });
+      if (cruise > 0) {
+        phases.push({
+          name: leg.name + " cruise",
+          seconds: cruise,
+          speedMmPerSecond: v,
+          acceleration: 0,
+          cuttingN: leg.force
+        });
+      }
       phases.push({
         name: leg.name + " decelerate",
         seconds: ramp,
@@ -198,8 +204,8 @@ class MillAxisSizing {
     return phases;
   }
   /** q is metres of travel per motor radian; rotary inertia is already referred
-  * to the motor. Efficiency penalizes load inertia, not the motor's own rotor.
-  */
+   * to the motor. Efficiency penalizes load inertia, not the motor's own rotor.
+   */
   public static function demand(mass:Float,
       q:Float,
       efficiency:Float,
@@ -212,7 +218,9 @@ class MillAxisSizing {
     if (duty == null) duty = STUDY;
     if (!(mass > 0) || !(q > 0) || !(efficiency > 0
       && efficiency <= 1) || !(rotor > 0) || rotary < 0 || !Math.isFinite(mass + q + rotary + rotor + gravity + drag)
-      || gravity < 0 || drag < 0 || !(stroke > 0)) throw "Invalid axis sizing input";
+      || gravity < 0 || drag < 0 || !(stroke > 0)) {
+      throw "Invalid axis sizing input";
+    }
     var peak = 0.0, squares = 0.0, time = 0.0, rpm = 0.0, phases:Array<PhaseDemand> = [];
     for (p in cycle(stroke, duty)) {
       var speed = p.speedMmPerSecond / 1000 / q, alpha = p.acceleration / q;
@@ -249,18 +257,24 @@ class MillAxisSizing {
     var vertical = demand(100, q, 0.9, 0, 0.0001, 100 * G, 0, 50);
     near(vertical.phases[vertical.phases.length - 1].torqueUpperBoundNm, 100 * G * q / 0.9, "powered gravity dwell");
     var shortCycle = cycle(1), distance = 0.0;
-    for (p in shortCycle) if (p.name.contains("rapid return")) distance += p.speedMmPerSecond * p.seconds
-      * (p.acceleration > 0 ? 0.5 : 1);
+    for (p in shortCycle) {
+      if (p.name.contains("rapid return")) {
+        distance += p.speedMmPerSecond * p.seconds
+          * (p.acceleration > 0 ? 0.5 : 1);
+      }
+    }
     near(distance, 1, "short triangular return covers commanded distance");
     if (d.rmsNm > d.peakNm) throw "RMS cannot exceed peak";
     println("Axis sizing analytical checks passed");
   }
   static function axisReport(a:MachineAssembly, data:AxisData):AxisSizingReport {
     var parents = a.mateParents(), mass = 0.0, masses:Array<{member:String, kg:Float}> = [];
-    for (m in a.components()) if (descends(m.id, data.root, parents)) {
-      var p = m.component.massProperties();
-      mass += p.mass;
-      masses.push({member: m.id, kg: p.mass});
+    for (m in a.components()) {
+      if (descends(m.id, data.root, parents)) {
+        var p = m.component.massProperties();
+        mass += p.mass;
+        masses.push({member: m.id, kg: p.mass});
+      }
     }
     if (masses.length == 0) throw 'No moving members for ${data.axis}';
     var motor = cast(member(a, data.motor), ServoMotor), screw = cast(member(a, data.screw), LeadScrew);
@@ -274,7 +288,7 @@ class MillAxisSizing {
         1);
       ratio = Math.abs(transmission.ratio);
       beltEfficiency = transmission.efficiency;
-      beltDrag = transmission.drag == null ? 0 : transmission.drag;
+      beltDrag = transmission.drag ?? 0;
     }
     var rotary = 0.0, inertias:Array<{member:String, ownAxisKgM2:Float, referredToMotorKgM2:Float}> = [];
     for (id in data.rotating) {
@@ -288,7 +302,7 @@ class MillAxisSizing {
     }
     var loaded = mass + (data.vertical ? 0 : PAYLOAD_KG), q = ratio / (1000 * Math.abs(relation.ratio));
     var efficiency = relation.efficiency * beltEfficiency,
-      drag = (relation.drag == null ? 0 : relation.drag) * ratio / beltEfficiency + beltDrag;
+      drag = (relation.drag ?? 0) * ratio / beltEfficiency + beltDrag;
     var gravity = data.vertical ? loaded * G : 0;
     var d = demand(loaded, q, efficiency, rotary, motor.rating.rotorInertia, gravity, drag, data.stroke);
     var sustainedCut = (gravity + GUIDE_DRAG_N + CUTTING_N) * q / efficiency + drag;
@@ -367,7 +381,7 @@ class MillAxisSizing {
   }
   public static function main():Void {
     checks();
-    if (std.process.Environment.arguments().indexOf("--checks-only") >= 0) return;
+    if (std.process.Environment.arguments().contains("--checks-only")) return;
     var c = MillMotorStudy.context(), z = c.frame.zAxis, xy = c.frame.xyAxis;
     if (z == null || xy == null) throw "Missing frame axis layouts";
     var axes:Array<AxisData> = [
@@ -429,7 +443,9 @@ class MillAxisSizing {
         m = drive.motor();
       var variantZ = axisReport(a, axes[2]);
       if (variantZ.cadMovingMassKg
-        <= baseReports[2].cadMovingMassKg) throw "Larger spindle arrangement should increase Z mass";
+        <= baseReports[2].cadMovingMassKg) {
+        throw "Larger spindle arrangement should increase Z mass";
+      }
       variants.push({
         spindleMotor: p.name,
         zAxis: variantZ,

@@ -88,16 +88,29 @@ struct Opening {
 
   /** Checks shared by unused specifications and placed openings. */
   public function frameProblem():Null<String> {
-    if (!["aluminium", "white", "black", "timber"].contains(frameFinish)) return "Unknown frame finish";
-    if (!["centre", "exterior", "interior", "custom"].contains(framePosition)) return "Unknown frame position";
+    if ((switch frameFinish {
+      case "aluminium" | "white" | "black" | "timber": false;
+      default: true;
+    })) {
+      return "Unknown frame finish";
+    }
+    if ((switch framePosition {
+      case "centre" | "exterior" | "interior" | "custom": false;
+      default: true;
+    })) {
+      return "Unknown frame position";
+    }
     if (shadeProjection < 0 || panelThickness < 0) return "Shade projection and panel thickness must be nonnegative";
     if (shadeProjection > 0 && trim != null && trim.exterior != "none") return "Shade conflicts with exterior casing";
     if (panelThickness > 0 && frameDepth > 0
-      && panelThickness > panelLimit(frameDepth)) return "Panel exceeds frame or sash depth";
+      && panelThickness > panelLimit(frameDepth)) {
+      return "Panel exceeds frame or sash depth";
+    }
     if (frameDepth < 0 || setback < 0) return "Frame depth and setback must be nonnegative";
     if (mullions < 0 || mullions > 6 || transoms < 0 || transoms > 6
-      || (kind == "door" && (mullions != 0 || transoms != 0)))
+      || (kind == "door" && (mullions != 0 || transoms != 0))) {
       return "Only windows support mullions and transoms (0 to 6)";
+    }
     if (frameWidth < 0 || width <= widthBars() * frame() || height <= heightBars() * frame())
       return "Invalid frame width or no clear opening left";
     return null;
@@ -105,9 +118,15 @@ struct Opening {
 
   public function specificationProblem():Null<String> {
     if (operation != "" && !sliding()
-      && (kind == "door" ? operation != "single" && operation != "double" : operation != "fixed" && !hinged()))
+      && (kind == "door" ? operation != "single" && operation != "double" : operation != "fixed" && !hinged())) {
       return 'Unknown $kind operation';
-    if (!["auto", "lever", "pull", "none"].contains(handle)) return "Invalid handle";
+    }
+    if ((switch handle {
+      case "auto" | "lever" | "pull" | "none": false;
+      default: true;
+    })) {
+      return "Invalid handle";
+    }
     if (hinged() && (sashWidth() <= (mullions + 2) * frame() / 2 || sashHeight() <= (transoms + 2) * frame() / 2))
       return "Window sash has no clear glazing";
     if (trim != null) {
@@ -116,7 +135,9 @@ struct Opening {
       if (error != null) return error;
     }
     if (lintelHeight < 0 || lintelBearing < 0 || sillThickness < 0 || sillProjection < 0
-      || (kind == "door" && (sillThickness != 0 || sillProjection != 0))) return "Invalid sill or lintel dimensions";
+      || (kind == "door" && (sillThickness != 0 || sillProjection != 0))) {
+      return "Invalid sill or lintel dimensions";
+    }
     return frameProblem();
   }
 
@@ -181,8 +202,8 @@ struct Opening {
 
   /** Left edges of both jambs and any intermediate uprights in plan. */
   public function uprights():Array<Float>
-    return sliding()
-      || hinged() ? [0.0, width - frame()] : [for (i in 0...(mullions + 2))(width - frame()) * i / (mullions + 1)];
+    return (sliding()
+      || hinged()) ? [0.0, width - frame()] : [for (i in 0...(mullions + 2))(width - frame()) * i / (mullions + 1)];
 
   function panelLimit(depth:Float):Float return sliding() ? depth / 3 : hinged() ? sashDepth(depth) : depth;
   public function panelDepth(depth:Float):Float
@@ -198,7 +219,9 @@ struct Opening {
     if (trim != null) return '$base:$width:$height:${frame()}:$hinge:${handleStyle()}:${trim.key()}';
     if (hinged()) return '$base:$width:$height:${frame()}:$depth:$inside:$hinge:${tilting()}';
     if (kind == "door"
-      && handleStyle() != "none") return '$base:$width:$height:${frame()}:$depth:$hinge:${handleStyle()}';
+      && handleStyle() != "none") {
+      return '$base:$width:$height:${frame()}:$depth:$hinge:${handleStyle()}';
+    }
     return lintelHeight > 0 || sillThickness > 0 ? '$base:$width:$height' : base;
   }
 
@@ -216,11 +239,13 @@ struct Opening {
     for (node in nodes) {
       final position = w.vertical ? node.y - w.y : node.x - w.x;
       if (position <= 0 || position >= w.length) continue;
-      for (c in node.contacts) if (c.wall.vertical != w.vertical) {
-        final finish = c.wall.faceDepth(w.vertical);
-        final start = c.wall.faceDepth(!w.vertical);
-        if (along - bearing() < position + finish && along + width + bearing() > position - start)
-          return true;
+      for (c in node.contacts) {
+        if (c.wall.vertical != w.vertical) {
+          final finish = c.wall.faceDepth(w.vertical);
+          final start = c.wall.faceDepth(!w.vertical);
+          if (along - bearing() < position + finish && along + width + bearing() > position - start)
+            return true;
+        }
       }
     }
     return false;
@@ -234,23 +259,33 @@ struct Opening {
   public function overlaps(other:Opening):Bool {
     if (along < other.along + other.width && other.along < along + width
       && sill - cutBelow() < other.sill + other.height + other.shadeHeight()
-      && other.sill - other.cutBelow() < sill + height + shadeHeight()) return true;
+      && other.sill - other.cutBelow() < sill + height + shadeHeight()) {
+      return true;
+    }
     // Face boards can cover a neighbouring opening, but can pass over a lintel.
-    if (trim?.cased() == true || other.trim?.cased() == true) for (side in [-1, 1]) {
-      final a = casingAt(side), b = other.casingAt(side);
-      if (along - a < other.along + other.width + b && other.along - b < along + width + a
-        && sill - cutBelow() < other.sill + other.height + b
-        && other.sill - other.cutBelow() < sill + height + a) return true;
+    if (trim?.cased() == true || other.trim?.cased() == true) {
+      for (side in [-1, 1]) {
+        final a = casingAt(side), b = other.casingAt(side);
+        if (along - a < other.along + other.width + b && other.along - b < along + width + a
+          && sill - cutBelow() < other.sill + other.height + b
+          && other.sill - other.cutBelow() < sill + height + a) {
+          return true;
+        }
+      }
     }
     // Test the rough opening and the wider lintel separately to allow adjacent jambs.
-    for (a in 0...(lintelHeight > 0 ? 2 : 1)) for (b in 0...(other.lintelHeight > 0 ? 2 : 1)) {
-      final x = a == 0 ? 0 : bearing(), y = b == 0 ? 0 : other.bearing();
-      final low = a == 0 ? sill - cutBelow() : sill + height;
-      final high = sill + height + (a == 0 ? 0 : lintelHeight);
-      final bottom = b == 0 ? other.sill - other.cutBelow() : other.sill + other.height;
-      final top = other.sill + other.height + (b == 0 ? 0 : other.lintelHeight);
-      if (along - x < other.along + other.width + y && other.along - y < along + width + x
-        && low < top && bottom < high) return true;
+    for (a in 0...(lintelHeight > 0 ? 2 : 1)) {
+      for (b in 0...(other.lintelHeight > 0 ? 2 : 1)) {
+        final x = a == 0 ? 0 : bearing(), y = b == 0 ? 0 : other.bearing();
+        final low = a == 0 ? sill - cutBelow() : sill + height;
+        final high = sill + height + (a == 0 ? 0 : lintelHeight);
+        final bottom = b == 0 ? other.sill - other.cutBelow() : other.sill + other.height;
+        final top = other.sill + other.height + (b == 0 ? 0 : other.lintelHeight);
+        if (along - x < other.along + other.width + y && other.along - y < along + width + x
+          && low < top && bottom < high) {
+          return true;
+        }
+      }
     }
     return false;
   }

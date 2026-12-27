@@ -18,11 +18,11 @@ class CutMoves {
     `turn` gives for that joint and position: the moves after it, placed as
     above, are coordinates in that frame of the workpiece, as an indexed
     rotary axis presents them. Before any such position they are not turned.
-  **/
+   **/
   public static function fromProgram(program:ToolpathProgram,
       ?workOrigin:Vec3,
       ?turn:(joint:String, position:Float) -> CutFrame):Array<CutMove> {
-    var stockOrigin = workOrigin == null ? new Vec3(0, 0, 0) : workOrigin;
+    var stockOrigin = workOrigin ?? new Vec3(0, 0, 0);
     var frame = ToolpathFrame.of(program);
     var moves:Array<CutMove> = [];
     var ops = program.ops;
@@ -32,7 +32,7 @@ class CutMoves {
       frame.advance(op);
       switch op {
         case Move(_, Ruled(_, _), _, _, provenance), MachineMove(_, Ruled(_, _), _, _, provenance):
-          throw 'stock operation ${provenance.operationId == null ? '${provenance.line}' : provenance.operationId}: ruled paths need wire-frame projection and swept slabs';
+          throw 'stock operation ${provenance.operationId ?? '${provenance.line}'}: ruled paths need wire-frame projection and swept slabs';
         case PositionJoint(joint, position, _):
           if (turn != null) turned = turn(joint, position);
         case Move(kind, geometry, _, _, provenance):

@@ -35,16 +35,17 @@ class LevelBoxFeature extends Feature {
     super();
     this.base = base;
     this.top = top;
-    new Parameter(this, "level-box.width", width, 0, false, 1e300, ParameterKind.Length);
-    new Parameter(this, "level-box.depth", depth, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "level-box.width", width, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
+    new Parameter(this, "level-box.depth", depth, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     new Parameter(this,
       "level-box.baseOffset",
       baseOffset,
-      -1e300,
+      Math.NEGATIVE_INFINITY,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    new Parameter(this, "level-box.topOffset", topOffset, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "level-box.topOffset", topOffset, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
   }
 
   override public function serializationType():String return "level-box";

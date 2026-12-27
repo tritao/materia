@@ -40,10 +40,12 @@ class HobSpindlePart extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function fastensByForm():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
-    if (values().token("role") == "pullStud") return b.label(b.unionAll([
-      b.label(b.cylinderZ(6, -60, -33.4), "Stud"),
-      b.label(b.cylinderZ(7, -64, -60), "Head")
-    ]), "Pull stud");
+    if (values().token("role") == "pullStud") {
+      return b.label(b.unionAll([
+        b.label(b.cylinderZ(6, -60, -33.4), "Stud"),
+        b.label(b.cylinderZ(7, -64, -60), "Head")
+      ]), "Pull stud");
+    }
     var g = Bt30SpindleData.GAUGE_Z, rear = Bt30SpindleData.STUB_REAR;
     // Bought spindle drive dogs: width/radial envelope fit MAS holder slots;
     // axial projection is assumed until the cartridge drawing is received.

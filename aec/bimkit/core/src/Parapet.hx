@@ -49,10 +49,12 @@ struct Parapet {
     final t = layer.thickness;
     if (t <= 0 || height <= 0 || z + height > 2147483647.0) return Err("Invalid parapet dimensions");
     final all = edges(surface);
-    for (name in open) if (!all.exists(e -> e.name == name)) return Err('Unknown parapet edge "$name"');
+    for (name in open) {
+      if (!all.exists(e -> e.name == name)) return Err('Unknown parapet edge "$name"');
+    }
     final active = all.filter(e -> !open.contains(e.name));
     if (active.length == 0) return Err("Disable the parapet to leave all edges open");
-    final roof = new RoofPanels([for (face in surface.faces)[for (i in face) surface.vertices[i]]]);
+    final roof = new RoofPanels([for (face in surface.faces) [for (i in face) surface.vertices[i]]]);
     final faces:Array<Array<RoofVertex>> = [];
     final footprints:Array<Array<RoofVertex>> = [];
     final notched:Array<RoofTrim.RoofPrism> = [];
@@ -75,12 +77,17 @@ struct Parapet {
       final right = Math.max(face[0].x, face[2].x), north = Math.max(face[0].y, face[2].y);
       if (roof.band(true, x, right).band(false, y, north).area < (last - first) * t - 0.001)
         return Err("Parapet extends beyond the roof");
-      for (f in footprints) if (Math.min(f[0].x, f[2].x) < right && Math.max(f[0].x, f[2].x) > x
-        && Math.min(f[0].y, f[2].y) < north && Math.max(f[0].y, f[2].y) > y)
-        return Err("Parapets overlap on a narrow roof");
+      for (f in footprints) {
+        if (Math.min(f[0].x, f[2].x) < right && Math.max(f[0].x, f[2].x) > x
+          && Math.min(f[0].y, f[2].y) < north && Math.max(f[0].y, f[2].y) > y) {
+          return Err("Parapets overlap on a narrow roof");
+        }
+      }
       footprints.push(face);
       final strip = new RoofOpening(id, 0, 0, 0, 0, face);
-      for (cut in openings) if (strip.overlaps(cut)) return Err('Parapet meets roof opening #${cut.id}');
+      for (cut in openings) {
+        if (strip.overlaps(cut)) return Err('Parapet meets roof opening #${cut.id}');
+      }
       final run = runs.find(r -> r.edge == edge.name);
       final at = run?.outlet;
       if (at == null || drainage == null) {

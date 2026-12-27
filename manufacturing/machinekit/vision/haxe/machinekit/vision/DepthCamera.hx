@@ -16,9 +16,9 @@ import materia.project.SceneArtifact.SceneArtifactCameraModel;
  * Design values are assumed, not measured: 640 x 480 at f = 400 px (77 by 62 degrees), 0.07 to 0.5 m.
  */
 class DepthCamera extends MachineComponent {
-  public static inline var HOUSING_MM:Float = 42;
-  public static inline var DEPTH_MM:Float = 23;
-  public static inline var MASS_KG:Float = 0.06;
+  public static inline final HOUSING_MM:Float = 42;
+  public static inline final DEPTH_MM:Float = 23;
+  public static inline final MASS_KG:Float = 0.06;
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   /** Assumed pinhole model and noise: depth error grows with the square of range, as stereo matching's does. */

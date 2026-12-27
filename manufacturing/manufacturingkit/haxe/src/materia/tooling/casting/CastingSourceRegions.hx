@@ -17,34 +17,38 @@ typedef CastingBoxRegions = {
 
 /** One source-to-analysis projection. Unsupported geometry has no box substitute. */
 class CastingSourceRegions {
-  static inline var RULE = "casting.source.box-geometry";
+  static inline final RULE = "casting.source.box-geometry";
 
   public static function derive(document:ToolingDocument):CastingBoxRegions {
     var d = materia.tooling.ToolingCodec.copy(document);
     var checks = CastingBoxSupport.check(d.input, RULE);
     var fingerprint = materia.tooling.ToolingCodec.documentFingerprint(d);
-    if (checks.filter(check -> check.status
-      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return {
+    if (checks.any(check -> check.status
+      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported)) {
+      return {
         sourceId: d.input.id,
         documentFingerprint: fingerprint,
         regions: null,
         validation: checks
       };
+    }
     for (axis in [
       F.transformVector(d.setup.sourceToMold, 1, 0, 0),
       F.transformVector(d.setup.sourceToMold, 0, 1, 0),
       F.transformVector(d.setup.sourceToMold, 0, 0, 1)
-    ]) if (materia.casting.CastingBounds.axis(axis) == null) {
-      return {
-        sourceId: d.input.id,
-        documentFingerprint: fingerprint,
-        regions: null,
-        validation: [FillAnalysis.check(RULE + "." + d.input.id,
-          [d.input.id],
-          Unsupported,
-          "Unsupported non-axial setup for box analysis: " + d.input.id,
-          [])]
-      };
+    ]) {
+      if (materia.casting.CastingBounds.axis(axis) == null) {
+        return {
+          sourceId: d.input.id,
+          documentFingerprint: fingerprint,
+          regions: null,
+          validation: [FillAnalysis.check(RULE + "." + d.input.id,
+            [d.input.id],
+            Unsupported,
+            "Unsupported non-axial setup for box analysis: " + d.input.id,
+            [])]
+        };
+      }
     }
 
     function placed(box:MoldBox):MoldBox {
@@ -61,10 +65,14 @@ class CastingSourceRegions {
     var boundaries:Array<FillBoundary> = [];
     for (box in CastingCavities.boxes(envelope)) body.push(placed(box));
     for (cavity in CastingCavities.derive(d.input.envelope,
-      d.input.features)) for (box in CastingCavities.boxes(cavity)) boundaries.push({
-        id: cavity.featureId,
-        box: placed(box)
-      });
+      d.input.features)) {
+      for (box in CastingCavities.boxes(cavity)) {
+        boundaries.push({
+          id: cavity.featureId,
+          box: placed(box)
+        });
+      }
+    }
     return {
       sourceId: d.input.id,
       documentFingerprint: fingerprint,

@@ -27,11 +27,13 @@ struct CableRun {
   static function host(panels:Array<ShopPanel>, device:ServicePoint):Null<ShopPanel> {
     var best:Null<ShopPanel> = null;
     var near = reach;
-    for (p in panels) if (p.run.storey.id == device.level) {
-      final d = p.distance(device.x, device.y);
-      if (d < near) {
-        near = d;
-        best = p;
+    for (p in panels) {
+      if (p.run.storey.id == device.level) {
+        final d = p.distance(device.x, device.y);
+        if (d < near) {
+          near = d;
+          best = p;
+        }
       }
     }
     return best;

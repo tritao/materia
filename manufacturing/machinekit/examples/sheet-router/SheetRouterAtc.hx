@@ -113,12 +113,12 @@ class SheetRouterAtc {
   final queue:Array<RouterAtcAction> = [];
   var previousTime:Float = -1;
   var measurementStartS:Float = 0;
-  final checkpoint:Null<String->Void>;
-  public static inline var minimumAirPa:Float = 600000;
-  public static inline var maximumObservationAgeS:Float = 0.1;
-  public static inline var taperClearanceMm:Float = 55;
+  final checkpoint:Null<(String) -> Void>;
+  public static inline final minimumAirPa:Float = 600000;
+  public static inline final maximumObservationAgeS:Float = 0.1;
+  public static inline final taperClearanceMm:Float = 55;
 
-  public function new(machine:SheetRouter, tools:Array<RouterTool>, loaded:Int = 1, ?checkpoint:String->Void) {
+  public function new(machine:SheetRouter, tools:Array<RouterTool>, loaded:Int = 1, ?checkpoint:(String) -> Void) {
     this.machine = machine;
     this.tools = tools;
     this.loaded = loaded;
@@ -130,18 +130,23 @@ class SheetRouterAtc {
         || t.cutterId == null || t.cutterId.length == 0 || t.number <= 0 || numbers.exists(t.number) || t.pocket < 1
         || t.pocket > pocketOwner.length || pocketOwner[t.pocket - 1] != 0 || !Math.isFinite(t.nominalGaugeTipMm)
         || t.nominalGaugeTipMm <= 0 || t.nominalGaugeTipMm > machine.routerSpec.longestTool
-        || !Math.isFinite(t.diameterMm) || t.diameterMm <= 0) throw "Invalid or duplicate router tool-table entry";
+        || !Math.isFinite(t.diameterMm) || t.diameterMm <= 0) {
+        throw "Invalid or duplicate router tool-table entry";
+      }
       var measured = t.measuredGaugeTipMm;
       if (measured != null
-        && (!Math.isFinite(measured) || Math.abs(measured - t.nominalGaugeTipMm) > 0.5))
+        && (!Math.isFinite(measured) || Math.abs(measured - t.nominalGaugeTipMm) > 0.5)) {
         throw "Invalid measured tool length";
+      }
       numbers.set(t.number, true);
       pocketOwner[t.pocket - 1] = t.number;
     }
     if (loaded != 0) pocketOwner[tool(loaded).pocket - 1] = 0;
   }
   public function tool(number:Int):RouterTool {
-    for (t in tools) if (t.number == number) return t;
+    for (t in tools) {
+      if (t.number == number) return t;
+    }
     throw 'Unknown router tool T$number';
   }
   public function pocketGauge(number:Int):Array<Float> {
@@ -159,7 +164,9 @@ class SheetRouterAtc {
   function checked(q:Array<Float>):Array<Float> {
     if (q.length != 3
       || !Math.isFinite(q[0]) || !Math.isFinite(q[1]) || !Math.isFinite(q[2]) || q[0] < 0 || q[0] > 1600 || q[1] < 0
-      || q[1] > machine.routerSpec.workY + 300 || q[2] < 0 || q[2] > 200) throw 'ATC pose outside axis limits: ' + q;
+      || q[1] > machine.routerSpec.workY + 300 || q[2] < 0 || q[2] > 200) {
+      throw 'ATC pose outside axis limits: ' + q;
+    }
     return q;
   }
   function fail(name:String):Void {
@@ -288,9 +295,11 @@ class SheetRouterAtc {
       fail("occupied_return_pocket");
       return;
     }
-    for (i in 0...pocketOwner.length) if (s.pocketOccupied[i] != (pocketOwner[i] != 0)) {
-      fail("inventory_mismatch");
-      return;
+    for (i in 0...pocketOwner.length) {
+      if (s.pocketOccupied[i] != (pocketOwner[i] != 0)) {
+        fail("inventory_mismatch");
+        return;
+      }
     }
     if (loaded != 0 && (!s.clamped || !s.toolPresent)) {
       fail("outgoing_tool_unconfirmed");
@@ -445,7 +454,9 @@ class SheetRouterAtc {
             s.axesAtTarget && s.motionSerial == measurementMotionSerial;
           case _:
             var parts = name.split(":");
-            if (parts.length != 2) false;
+            if (parts.length != 2) {
+              false;
+            }
             else {
               var pocket = (switch Int.parse(parts[1].trim()) {
                 case Ok(v): v;
@@ -491,9 +502,9 @@ class SheetRouterAtc {
     if (done) advance(now, s);
   }
   /** Only an active, freshly requested sequence may command cover/shoe motion.
-     * The host always applies release/spindle OFF and motionAbort on a fault,
-     * but must not project default actuator targets from a loaded checkpoint.
-     */
+   * The host always applies release/spindle OFF and motionAbort on a fault,
+   * but must not project default actuator targets from a loaded checkpoint.
+   */
   public function actuatorCommandsEnabled():Bool return action != null && fault == null && !recoveryRequired;
   /** WaitInput acknowledgement stays false through every unconfirmed stage. */
   public function acknowledge(channel:String, request:Int, now:Float, s:RouterAtcSignals):Bool {
@@ -503,13 +514,15 @@ class SheetRouterAtc {
       fail("completion_feedback_lost");
       return false;
     }
-    for (i in 0...pocketOwner.length) if (s.pocketOccupied[i] != (pocketOwner[i] != 0)) {
-      fail("inventory_mismatch");
-      return false;
+    for (i in 0...pocketOwner.length) {
+      if (s.pocketOccupied[i] != (pocketOwner[i] != 0)) {
+        fail("inventory_mismatch");
+        return false;
+      }
     }
     return true;
   }
-  public function stateJson():String return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+  public function stateJson():String return Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
     version: 1,
     loaded: loaded,
     pocketOwner: pocketOwner,
@@ -521,17 +534,19 @@ class SheetRouterAtc {
   }),
     "  ");
   /** Probe only 1 mm past the coarse nominal trigger. Tools must be preset
-     * within ±0.5 mm; even the longest allowed tool retains 1 mm setter stroke.
-     */
+   * within ±0.5 mm; even the longest allowed tool retains 1 mm setter stroke.
+   */
   public function probeTarget(number:Int):Array<Float> {
     var p = F.compose(machine.zeroPose("setter"), machine.component("setter").connector("trigger").frame);
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + tool(number).nominalGaugeTipMm - 1)));
   }
-  public static function fromJson(machine:SheetRouter, json:String, checkpoint:String->Void):SheetRouterAtc {
+  public static function fromJson(machine:SheetRouter, json:String, checkpoint:(String) -> Void):SheetRouterAtc {
     var saved = savedState(json), owners = saved.pocketOwner;
     var result = new SheetRouterAtc(machine, savedTools(saved), saved.loaded, checkpoint);
     if (owners.length != result.pocketOwner.length) throw "Tool-state pocket count mismatch";
-    for (i in 0...owners.length) if (owners[i] != result.pocketOwner[i]) throw "Tool-state ownership mismatch";
+    for (i in 0...owners.length) {
+      if (owners[i] != result.pocketOwner[i]) throw "Tool-state ownership mismatch";
+    }
     result.recoveryRequired = saved.recoveryRequired;
     if (result.recoveryRequired) result.fail("recovery_required");
     result.requestSerial = saved.requestSerial ?? 0;

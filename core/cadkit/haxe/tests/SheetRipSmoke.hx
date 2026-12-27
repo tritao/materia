@@ -89,8 +89,10 @@ class SheetRipSmoke {
     check(!source.sheet().isRipped(4), "rip leaves its source graph intact");
     var graph = rip.sheet();
     var flat = graph.evaluate(graph.flat());
-    for (wall in graph.walls()) check(Math.abs(flat.wall(wall.id).plane.origin.z) < 1e-9,
-      "ripped closure unfolds into one plane");
+    for (wall in graph.walls()) {
+      check(Math.abs(flat.wall(wall.id).plane.origin.z) < 1e-9,
+        "ripped closure unfolds into one plane");
+    }
     check(flat.bend(4).allowance == graph.bendAllowance(graph.bend(4)), "rip retains the closing bend strip");
     var solid = SheetSolid.build(graph, graph.flat());
     check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "ripped flat material is valid");

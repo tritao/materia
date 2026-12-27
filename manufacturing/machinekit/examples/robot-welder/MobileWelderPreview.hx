@@ -9,7 +9,7 @@ import std.bytes.Bytes;
 
 /** Mobile welding scene. Station planning supplies its mission in P2. */
 class MobileWelderPreview {
-  public static inline var ASSEMBLY_ID:String = "mobile-welder";
+  public static inline final ASSEMBLY_ID:String = "mobile-welder";
   public static function cell():Bytes return SceneArtifact.encode(design(new MobileWelderCell()));
 
   public static function plannedCell(tracking:Bool = false):Bytes {

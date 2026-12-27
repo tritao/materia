@@ -32,7 +32,9 @@ class PrintMotionDefinition {
     var lowered = ToolpathMotion.lower(compiled.program, configured.machine);
     var loweredProgram = lowered.program;
     if (loweredProgram
-      == null) throw 'The print program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
+      == null) {
+      throw 'The print program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
+    }
     return {program: loweredProgram, sourceMap: lowered.sourceMap, toolpath: compiled.program};
   }
 }

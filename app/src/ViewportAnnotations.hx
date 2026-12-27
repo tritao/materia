@@ -40,7 +40,7 @@ class ViewportAnnotations {
     return enabled && (sensors || readings || links || (robotId != null && sensorId != null));
 
   public function collisionVisible(a:String, b:String, selectedObjects:Array<String>):Bool
-    return enabled && (collisions || selectedObjects.indexOf(a) >= 0 || selectedObjects.indexOf(b) >= 0);
+    return enabled && (collisions || selectedObjects.contains(a) || selectedObjects.contains(b));
 
   public function key():String
     return '$enabled:$sensors:$readings:$links:$throughGeometry:$robotId:$sensorId:$collisions';

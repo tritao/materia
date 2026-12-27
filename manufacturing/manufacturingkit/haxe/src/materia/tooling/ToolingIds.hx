@@ -17,8 +17,10 @@ class ToolingIds {
     validate(source);
     var result = prefix + source + suffix;
     var bytes = result.utf8Bytes();
-    if (bytes.length > 128) result = result.slice(result.startIndex(),
-      bytes.textIndex(63)) + "-" + Sha256.digest(std.bytes.Bytes.ofString(result)).toHex();
+    if (bytes.length > 128) {
+      result = result.slice(result.startIndex(),
+        bytes.textIndex(63)) + "-" + Sha256.digest(std.bytes.Bytes.ofString(result)).toHex();
+    }
     validate(result);
     return result;
   }

@@ -90,16 +90,17 @@ struct Quat implements Hashable {
     if (trace > 0.0) {
       var s = Math.sqrt(trace + 1.0) * 2.0;
       return new Quat((r21 - r12) / s, (r02 - r20) / s, (r10 - r01) / s, 0.25 * s).normalized();
-    } else if (r00 > r11 && r00 > r22) {
+    }
+    if (r00 > r11 && r00 > r22) {
       var s = Math.sqrt(1.0 + r00 - r11 - r22) * 2.0;
       return new Quat(0.25 * s, (r01 + r10) / s, (r02 + r20) / s, (r21 - r12) / s).normalized();
-    } else if (r11 > r22) {
+    }
+    if (r11 > r22) {
       var s = Math.sqrt(1.0 + r11 - r00 - r22) * 2.0;
       return new Quat((r01 + r10) / s, 0.25 * s, (r12 + r21) / s, (r02 - r20) / s).normalized();
-    } else {
-      var s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
-      return new Quat((r02 + r20) / s, (r12 + r21) / s, 0.25 * s, (r10 - r01) / s).normalized();
     }
+    var s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
+    return new Quat((r02 + r20) / s, (r12 + r21) / s, 0.25 * s, (r10 - r01) / s).normalized();
   }
 
   public function isFinite():Bool return Math.isFinite(x) && Math.isFinite(y) && Math.isFinite(z) && Math.isFinite(w);

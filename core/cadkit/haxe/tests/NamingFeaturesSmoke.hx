@@ -30,9 +30,9 @@ import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.parametric.features.WireFeature;
 
 /**
-	Every built-in solid feature names every face of its output strongly and uniquely (plans/TOPOLOGICAL_NAMING.md,
-	TN4.5): a weak or repeated name could only be found again by geometry, so references to it would not survive edits.
-*/
+  Every built-in solid feature names every face of its output strongly and uniquely (plans/TOPOLOGICAL_NAMING.md,
+  TN4.5): a weak or repeated name could only be found again by geometry, so references to it would not survive edits.
+ */
 class NamingFeaturesSmoke {
   public static function run():Void {
     var failures:Array<String> = [];
@@ -97,15 +97,21 @@ class NamingFeaturesSmoke {
         b,
         model == "fuse" ? BooleanOperation.Fuse : model == "cut" ? BooleanOperation.Cut : BooleanOperation.Common));
     }
-    if (model == "extrude rectangle") return d.add(ExtrudeFeature.along(d.add(new SketchFeature("rectangle", 20, 10)),
-      5,
-      Vector.Z()));
-    if (model == "extrude circle") return d.add(ExtrudeFeature.along(d.add(new SketchFeature("circle", 4)),
-      5,
-      Vector.Z()));
-    if (model == "extrude slot") return d.add(ExtrudeFeature.along(d.add(new SketchFeature("slot", 20, 6)),
-      5,
-      Vector.Z()));
+    if (model == "extrude rectangle") {
+      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("rectangle", 20, 10)),
+        5,
+        Vector.Z()));
+    }
+    if (model == "extrude circle") {
+      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("circle", 4)),
+        5,
+        Vector.Z()));
+    }
+    if (model == "extrude slot") {
+      return d.add(ExtrudeFeature.along(d.add(new SketchFeature("slot", 20, 6)),
+        5,
+        Vector.Z()));
+    }
     if (model == "revolve") {
       var plane = new Plane(new Vector(15, 0, 0), Vector.X(), new Vector(0, -1, 0));
       return d.add(new RevolveFeature(d.add(new SketchFeature("rectangle", 10, 20, plane)), 0, 0, 0, 0, 0, 1, Math.PI));
@@ -147,37 +153,46 @@ class NamingFeaturesSmoke {
         1,
         8,
         2));
-      if (model == "counterbore pattern") tool = d.add(new LinearPatternFeature(tool,
-        2,
-        16,
-        Vector.X(),
-        2,
-        16,
-        Vector.Y()));
+      if (model == "counterbore pattern") {
+        tool = d.add(new LinearPatternFeature(tool,
+          2,
+          16,
+          Vector.X(),
+          2,
+          16,
+          Vector.Y()));
+      }
       return d.add(new BooleanFeature(target, tool, BooleanOperation.Cut));
     }
     var plate = d.add(BlockFeature.corner(80, 80, 10));
     var boss = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(3, 5)), 40, 40, 10));
-    if (model == "linear pattern") return d.add(new BooleanFeature(plate,
-      d.add(new LinearPatternFeature(boss, 3, 15, Vector.X())),
-      BooleanOperation.Fuse));
-    if (model == "polar pattern") return d.add(new PolarPatternFeature(d.add(CylinderAlongFeature.upZ(2, 5)),
-      4,
-      20,
-      2 * Math.PI,
-      new Vector(),
-      Vector.Z(),
-      Vector.X()));
-    if (model == "grid") return d.add(new BooleanFeature(plate,
-      d.add(new GridFeature(boss, 2, 2, 15, 15)),
-      BooleanOperation.Fuse));
+    if (model == "linear pattern") {
+      return d.add(new BooleanFeature(plate,
+        d.add(new LinearPatternFeature(boss, 3, 15, Vector.X())),
+        BooleanOperation.Fuse));
+    }
+    if (model == "polar pattern") {
+      return d.add(new PolarPatternFeature(d.add(CylinderAlongFeature.upZ(2, 5)),
+        4,
+        20,
+        2 * Math.PI,
+        new Vector(),
+        Vector.Z(),
+        Vector.X()));
+    }
+    if (model == "grid") {
+      return d.add(new BooleanFeature(plate,
+        d.add(new GridFeature(boss, 2, 2, 15, 15)),
+        BooleanOperation.Fuse));
+    }
     var offCenter = d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), 5, 0, 0));
     if (model == "mirror both") return d.add(new MirrorFeature(offCenter, new Vector(), Vector.X(), "both"));
-    if (model == "mirror fuse")
+    if (model == "mirror fuse") {
       return d.add(new MirrorFeature(d.add(PlaceFeature.offset(d.add(BlockFeature.corner(10, 10, 10)), -2, 0, 0)),
         new Vector(),
         Vector.X(),
         "fuse"));
+    }
     if (model == "rotation") return d.add(new RotationFeature(offCenter, new Vector(), Vector.Z(), Math.PI / 2));
     var first = d.add(CylinderAlongFeature.upZ(2, 5));
     var second = d.add(PlaceFeature.offset(d.add(CylinderAlongFeature.upZ(2, 5)), 10, 0, 0));
@@ -196,9 +211,11 @@ class NamingFeaturesSmoke {
       sketch.addPoint(new cadkit.sketch.SketchPoint("p" + index, corners[index][0], corners[index][1]));
       sketch.addConstraint(cadkit.sketch.SketchConstraint.fixed("fixed" + index, "p" + index));
     }
-    for (index in 0...4) sketch.addEntity(cadkit.sketch.SketchEntity.line("edge" + index,
-      "p" + index,
-      "p" + ((index + 1) % 4)));
+    for (index in 0...4) {
+      sketch.addEntity(cadkit.sketch.SketchEntity.line("edge" + index,
+        "p" + index,
+        "p" + ((index + 1) % 4)));
+    }
     return sketch;
   }
 }

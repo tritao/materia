@@ -16,26 +16,36 @@ class ConvexPrism {
   public function new(id:String, polygon:Array<Vector>, extrusion:Vector) {
     if (id == null
       || id == "" || polygon == null || polygon.length < 3
-      || extrusion == null) throw new SheetDiagnosis("press.convex-prism",
-      "A prism needs an identity, polygon and extrusion");
+      || extrusion == null) {
+      throw new SheetDiagnosis("press.convex-prism",
+        "A prism needs an identity, polygon and extrusion");
+    }
     this.id = id;
     this.extrusion = extrusion;
     base = polygon.copy();
-    for (point in base) if (point == null) failFor(id, "Polygon has a null vertex");
+    for (point in base) {
+      if (point == null) failFor(id, "Polygon has a null vertex");
+    }
     var origin = base[0], area = new Vector();
-    for (i in 0...base.length) area = area.add(base[i].subtract(origin).cross(base[(i
-      + 1) % base.length].subtract(origin)));
+    for (i in 0...base.length) {
+      area = area.add(base[i].subtract(origin).cross(base[(i
+        + 1) % base.length].subtract(origin)));
+    }
     if (area.length() <= 1e-8) failFor(id, "Polygon has zero area");
     normal = area.normalized();
     if (Math.abs(extrusion.dot(normal)) <= 1e-8) failFor(id, "Extrusion has no thickness perpendicular to the polygon");
-    for (point in base) if (Math.abs(point.subtract(origin).dot(normal)) > 1e-8) failFor(id, "Polygon is not planar");
+    for (point in base) {
+      if (Math.abs(point.subtract(origin).dot(normal)) > 1e-8) failFor(id, "Polygon is not planar");
+    }
     corners = base.copy();
     for (point in base) corners.push(point.add(extrusion));
     for (i in 0...base.length) {
       var edge = base[(i + 1) % base.length].subtract(base[i]);
       if (edge.length() <= 1e-8) fail("Polygon has a zero-length edge");
       var inward = normal.cross(edge).normalized();
-      for (point in base) if (point.subtract(base[i]).dot(inward) < -1e-8) fail("Polygon is not convex");
+      for (point in base) {
+        if (point.subtract(base[i]).dot(inward) < -1e-8) fail("Polygon is not convex");
+      }
     }
   }
   static function failFor(id:String, reason:String):Void throw new SheetDiagnosis("press.convex-prism", reason, [id]);
@@ -62,16 +72,22 @@ class ConvexPrism {
         if ((da >= 0) != (db >= 0)) clipped.push(a.add(b.subtract(a).scale(da / (da - db))));
       }
       polygon = [];
-      for (point in clipped) if (polygon.length == 0
-        || point.subtract(polygon[polygon.length - 1]).length() > 1e-8) polygon.push(point);
+      for (point in clipped) {
+        if (polygon.length == 0
+          || point.subtract(polygon[polygon.length - 1]).length() > 1e-8) {
+          polygon.push(point);
+        }
+      }
       if (polygon.length > 1 && polygon[0].subtract(polygon[polygon.length - 1]).length() <= 1e-8) {
         polygon.pop();
       }
       if (polygon.length < 3) return null;
     }
     var area = new Vector(), origin = polygon[0];
-    for (i in 0...polygon.length) area = area.add(polygon[i].subtract(origin).cross(polygon[(i
-      + 1) % polygon.length].subtract(origin)));
+    for (i in 0...polygon.length) {
+      area = area.add(polygon[i].subtract(origin).cross(polygon[(i
+        + 1) % polygon.length].subtract(origin)));
+    }
     if (area.length() <= 1e-8) return null;
     var capShift = extrusion.scale(distance / thickness);
     return new ConvexPrism(id,

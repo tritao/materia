@@ -44,10 +44,11 @@ class HobberBSpindle extends HobberUnit {
     var supportPose = F.compose(layout.alignedAt(0, centre, heights.hobCentreZ), layout.outboardDatum());
     fixedPart("outboard", new OutboardSupport(), supportPose, "outboardCarrier",
       F.alongY(-(-100), centre + 30, heights.hobCentreZ, 0, 1, 0));
-    for (role in ["sleeve", "gland", "cap"])
+    for (role in ["sleeve", "gland", "cap"]) {
       fixedPart("outboard" + (role == "sleeve" ? "Sleeve" : role == "gland" ? "Gland" : "Cap"),
         new OutboardBearingPart(new ComponentValues().setToken("role", role)),
-        supportPose, role == "cap" ? "outboard" : role == "gland" ? "outboardSleeve" : "outboard");
+        supportPose, role == "gland" ? "outboardSleeve" : "outboard");
+    }
     for (rear in [false, true]) {
       var id = rear ? "outboardBearingRear" : "outboardBearingFront";
       var pose = F.compose(supportPose,
@@ -79,6 +80,5 @@ class HobberBSpindle extends HobberUnit {
     "outboardBearingFront",
     "outboardBearingRear"
   ];
-
 
 }

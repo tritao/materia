@@ -9,10 +9,10 @@ import cadkit.sketch.SketchRegion;
 import std.collections.ReadonlyArray;
 
 /**
-	a feature that takes chosen regions of a sketch, so curves may overlap. The choice is an
-	undoable document change, survives a save, follows dimension edits by region name, and says clearly when a region it names
-	has gone.
-*/
+  a feature that takes chosen regions of a sketch, so curves may overlap. The choice is an
+  undoable document change, survives a save, follows dimension edits by region name, and says clearly when a region it names
+  has gone.
+ */
 class SketchRegionSelectionSmoke {
   static final LENS:Float = 2 * 25 * Math.acos(0.6) - 3 * Math.sqrt(100 - 36);
 
@@ -40,9 +40,10 @@ class SketchRegionSelectionSmoke {
 
   static function names(regions:ReadonlyArray<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
     var result:Array<String> = [];
-    for (region in regions)
+    for (region in regions) {
       if ((!filledOnly || region.filled()) && (!lensOnly || !region.filled()))
         result.push(region.name);
+    }
     return result;
   }
 

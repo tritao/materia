@@ -48,10 +48,12 @@ struct PlanOpening {
       frame.x(wall.x) + (wall.vertical ? offset : 0), frame.y(wall.y) + (wall.vertical ? 0 : offset),
       offset > 0, "", null, p, spec);
     final scale = frame.view.scale;
-    for (item in [first, first.oppositeOffset(scale)]) if (item.hit(x, y, scale)) {
-      final entry = new DimensionEdit(item, scale);
-      entry.refresh();
-      return entry;
+    for (item in [first, first.oppositeOffset(scale)]) {
+      if (item.hit(x, y, scale)) {
+        final entry = new DimensionEdit(item, scale);
+        entry.refresh();
+        return entry;
+      }
     }
     return null;
   }
@@ -66,10 +68,12 @@ struct PlanOpening {
     final spec = choice ?? archkit.OpeningSpec.individual(door);
     final width = spec.width;
     if (count < 1) return new PlanOpening(host, 0, host.length, "Enter a positive whole quantity", null, []);
-    if (count > 1) return switch archkit.OpeningArray.preview(level, host, spec, count) {
-      case Ok(offsets): new PlanOpening(host, offsets[0], width, "", null, offsets);
-      case Err(reason): new PlanOpening(host, 0, host.length, reason, null, []);
-    };
+    if (count > 1) {
+      return switch archkit.OpeningArray.preview(level, host, spec, count) {
+        case Ok(offsets): new PlanOpening(host, offsets[0], width, "", null, offsets);
+        case Err(reason): new PlanOpening(host, 0, host.length, reason, null, []);
+      };
+    }
     final start = host.vertical ? host.y : host.x;
     final raw = (host.vertical ? y : x) - width / 2;
     final mark = snap ? PlanSnaps.opening(level, host, width, null, frame.reference, null, frame.guides)
@@ -86,16 +90,22 @@ struct PlanOpening {
   }
 
   public static function selected(level:bimkit.core.Storey, id:String, drag:Null<FloorPlanEdit>):Null<PlanOpening> {
-    if (drag != null) switch drag.feature {
-      case Aperture(wall, cut, finish):
-        final delta = drag.target * 1.0 - drag.origin;
-        final along = cut.along + (finish == true ? 0.0 : delta);
-        final width = cut.width + (finish == null ? 0.0 : finish ? delta : -delta);
-        return new PlanOpening(wall, along, width, drag.problem, drag.snap, []);
-      default: return null;
+    if (drag != null) {
+      switch drag.feature {
+        case Aperture(wall, cut, finish):
+          final delta = drag.target * 1.0 - drag.origin;
+          final along = cut.along + (finish == true ? 0.0 : delta);
+          final width = cut.width + (finish == null ? 0.0 : finish ? delta : -delta);
+          return new PlanOpening(wall, along, width, drag.problem, drag.snap, []);
+        default: return null;
+      }
     }
-    for (wall in level.walls) for (cut in wall.openings) if (id == "hxon:" + cut.id)
-      return new PlanOpening(wall, cut.along, cut.width, "", null, []);
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        if (id == "hxon:" + cut.id)
+          return new PlanOpening(wall, cut.along, cut.width, "", null, []);
+      }
+    }
     return null;
   }
 }

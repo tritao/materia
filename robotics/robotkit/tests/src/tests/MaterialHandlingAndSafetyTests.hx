@@ -523,7 +523,9 @@ class MaterialHandlingAndSafetyTests {
           true;
         case _:
           false;
-      }) hasHeightRestriction = true;
+      }) {
+        hasHeightRestriction = true;
+      }
     }
     check(raisedLimits.maxAngularSpeed < loadedLimits.maxAngularSpeed && hasHeightRestriction,
       "Raised forks further reduce turning speed and report the height restriction");
@@ -609,14 +611,14 @@ class MaterialHandlingAndSafetyTests {
     var scene = groundTruth.observe(latestSnapshot.sensors.toArray());
     check(scene.dockingTargets().length == 2 && scene.pallets().length == 1,
       "simulated scene supplies pallet and charger detections");
-    var observeNavigation:RobotSnapshot->PerceptionSnapshot = snapshot -> {
+    var observeNavigation:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return groundTruth.observe(snapshot.sensors.toArray());
     };
 
-    var observationHook:RobotSnapshot->Void = _ -> {};
-    var controlHook:Void->Void = () -> {};
+    var observationHook:(RobotSnapshot) -> Void = _ -> {};
+    var controlHook:() -> Void = () -> {};
     function runSkill(skill:Skill):SkillStatus {
       var status = runner.start(skill);
       var steps = 0;
@@ -658,7 +660,9 @@ class MaterialHandlingAndSafetyTests {
       0.1);
     observationHook = _ -> {
       if (runner.activeSkill() == pick && forks.loadState.payload == payload && !forks.loadState.secured
-        && forks.state().lift.position >= 0.49) forks.setLoadState(LoadState.carried(payload));
+        && forks.state().lift.position >= 0.49) {
+        forks.setLoadState(LoadState.carried(payload));
+      }
     };
     var pickStatus = runSkill(pick);
     observationHook = _ -> {};
@@ -711,7 +715,9 @@ class MaterialHandlingAndSafetyTests {
       0.1);
     observationHook = _ -> {
       if (runner.activeSkill() == place
-        && forks.loadState.secured && forks.state().lift.position <= 0.01) forks.setLoadState(LoadState.empty());
+        && forks.loadState.secured && forks.state().lift.position <= 0.01) {
+        forks.setLoadState(LoadState.empty());
+      }
     };
     var placeStatus = runSkill(place);
     check((switch (placeStatus) {
@@ -806,7 +812,7 @@ class MaterialHandlingAndSafetyTests {
     var liveGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var liveCostmap = new Costmap2(liveGrid, liveFootprint.radius);
     var liveNavigator = new Navigator(navigation, new AStarPlanner(liveCostmap), liveCostmap);
-    var observeLive:RobotSnapshot->PerceptionSnapshot = snapshot -> {
+    var observeLive:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       localization.update(snapshot);
       return new PerceptionSnapshot();
     };
@@ -843,7 +849,9 @@ class MaterialHandlingAndSafetyTests {
           true;
         case _:
           false;
-      }) simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+      }) {
+        simulationHarness.step(Int64.ofInt((ticks + 1) * 10000000));
+      }
       ticks++;
     }
     check(switch liveStatus {
@@ -856,7 +864,7 @@ class MaterialHandlingAndSafetyTests {
       "SkillRunner completes FollowPath and retains its terminal result");
     var liveSnapshot = simulatedRobot.snapshot();
     var liveEstimate = localization.state();
-    var liveEstimateValue:robotkit.localization.LocalizationState = liveEstimate
+    var liveEstimateValue:LocalizationState = liveEstimate
       ?? throw new Exception("Missing live estimate");
     var cancelPose = new Pose2(liveEstimateValue.pose.x + 1.0, liveEstimateValue.pose.y, liveEstimateValue.pose.yaw);
     var cancelPath = new Path([liveEstimateValue.pose, cancelPose], "odom");
@@ -878,7 +886,7 @@ class MaterialHandlingAndSafetyTests {
       case NavigatorStatus.Succeeded: true;
       default: false;
     });
-    function runLive(initial:SkillStatus, update:RobotSnapshot->SkillStatus, until:Void->Bool):SkillStatus {
+    function runLive(initial:SkillStatus, update:(RobotSnapshot) -> SkillStatus, until:() -> Bool):SkillStatus {
       var status = initial;
       var count = 0;
       while ((switch (status) {
@@ -889,13 +897,15 @@ class MaterialHandlingAndSafetyTests {
         if ((switch (status) {
           case SkillStatus.Running: true;
           default: false;
-        }) && !until()) simulationHarness.step(nextLiveTimestamp());
+        }) && !until()) {
+          simulationHarness.step(nextLiveTimestamp());
+        }
         count++;
       }
       return status;
     }
     function livePose():Pose2 {
-      var estimate:robotkit.localization.LocalizationState = localization.state()
+      var estimate:LocalizationState = localization.state()
         ?? throw new Exception("Missing estimate");
       return estimate.pose;
     }
@@ -969,7 +979,7 @@ class MaterialHandlingAndSafetyTests {
       && pick.result() != null, "PickPallet completes only after secured-load confirmation");
 
     var travelStart = localization.state();
-    var travelStartValue:robotkit.localization.LocalizationState = travelStart
+    var travelStartValue:LocalizationState = travelStart
       ?? throw new Exception("Missing travel start");
     var travelPose = new Pose2(travelStartValue.pose.x + 0.12, travelStartValue.pose.y, travelStartValue.pose.yaw);
     var travelPath = new Path([travelStartValue.pose, travelPose], "odom");
@@ -991,7 +1001,9 @@ class MaterialHandlingAndSafetyTests {
           true;
         case _:
           false;
-      }) simulationHarness.step(nextLiveTimestamp());
+      }) {
+        simulationHarness.step(nextLiveTimestamp());
+      }
       travelTicks++;
     }
     check(switch travelStatus {
@@ -1124,8 +1136,10 @@ class MaterialHandlingAndSafetyTests {
     while ((switch (goalReplayStatus) {
       case SkillStatus.Running: true;
       default: false;
-    }) && goalReplay.advance()) goalReplayStatus = goalReplayRunner.update(goalReplay.snapshot(),
-      0.01);
+    }) && goalReplay.advance()) {
+      goalReplayStatus = goalReplayRunner.update(goalReplay.snapshot(),
+        0.01);
+    }
     check((switch (goalReplayStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -1142,7 +1156,7 @@ class MaterialHandlingAndSafetyTests {
     var replayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var replayCostmap = new Costmap2(replayGrid, replayFootprint.radius);
     var replayNavigator = new Navigator(replayNavigation, new AStarPlanner(replayCostmap), replayCostmap);
-    var observeReplay:RobotSnapshot->PerceptionSnapshot = snapshot -> {
+    var observeReplay:(RobotSnapshot) -> PerceptionSnapshot = snapshot -> {
       replayLocalization.update(snapshot);
       return new PerceptionSnapshot();
     };
@@ -1156,7 +1170,9 @@ class MaterialHandlingAndSafetyTests {
       case _:
         false;
     }
-      && replay.advance()) replayStatus = replaySkillRunner.update(replay.snapshot(), 0.01);
+      && replay.advance()) {
+      replayStatus = replaySkillRunner.update(replay.snapshot(), 0.01);
+    }
     check(switch replayStatus {
       case Succeeded:
         true;
@@ -1170,21 +1186,25 @@ class MaterialHandlingAndSafetyTests {
       default: false;
     });
     // Mirrors runLive: one update per distinct recorded observation.
-    function runReplay(initial:SkillStatus, update:RobotSnapshot->SkillStatus, until:Void->Bool):SkillStatus {
+    function runReplay(initial:SkillStatus, update:(RobotSnapshot) -> SkillStatus, until:() -> Bool):SkillStatus {
       var status = initial;
       if ((switch (status) {
         case SkillStatus.Running: true;
         default: false;
-      }) && !until()) status = update(replay.snapshot());
+      }) && !until()) {
+        status = update(replay.snapshot());
+      }
       while ((switch (status) {
         case SkillStatus.Running: true;
         default: false;
       })
-        && !until() && advanceReplaySample(replay)) status = update(replay.snapshot());
+        && !until() && advanceReplaySample(replay)) {
+        status = update(replay.snapshot());
+      }
       return status;
     }
     function replayPose():Pose2 {
-      var estimate:robotkit.localization.LocalizationState = replayLocalization.state()
+      var estimate:LocalizationState = replayLocalization.state()
         ?? throw new Exception("Missing estimate");
       return estimate.pose;
     }
@@ -1259,7 +1279,7 @@ class MaterialHandlingAndSafetyTests {
     }, "PickPallet confirms the same load during replay");
 
     var replayTravelStart = replayLocalization.state();
-    var replayTravelStartValue:robotkit.localization.LocalizationState = replayTravelStart
+    var replayTravelStartValue:LocalizationState = replayTravelStart
       ?? throw new Exception("Missing replay travel start");
     var replayTravelPose = new Pose2(travelPose.x, travelPose.y, travelPose.yaw);
     var replayTravelPath = new Path([replayTravelStartValue.pose, replayTravelPose], "odom");
@@ -1376,8 +1396,10 @@ class MaterialHandlingAndSafetyTests {
     }, "Charge completes deterministically against ReplayRobot");
     var generated = replay.generatedCommands.commands;
     var generatedForkBatches = 0;
-    for (command in generated) if (command is JointTargets(targets, _)) {
-      if (targets.length == 3 && targets[0].joint == 2) generatedForkBatches++;
+    for (command in generated) {
+      if (command is JointTargets(targets, _)) {
+        if (targets.length == 3 && targets[0].joint == 2) generatedForkBatches++;
+      }
     }
     check(generated.length >= 3 && generatedForkBatches == 2,
       "ReplayRobot captures pick and place fork commands without altering source history");
@@ -1392,13 +1414,15 @@ class MaterialHandlingAndSafetyTests {
               if (sourceTargets.length != replayTargets.length) {
                 forkliftCommandsMatch = false;
                 if (firstMismatch < 0) firstMismatch = commandIndex;
-              } else for (targetIndex in 0...sourceTargets.length) {
-                var sourceTarget = sourceTargets[targetIndex];
-                var replayTarget = replayTargets[targetIndex];
-                if (sourceTarget.joint != replayTarget.joint || '${sourceTarget.mode}'
-                  != '${replayTarget.mode}' || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
-                  forkliftCommandsMatch = false;
-                  if (firstMismatch < 0) firstMismatch = commandIndex;
+              } else {
+                for (targetIndex in 0...sourceTargets.length) {
+                  var sourceTarget = sourceTargets[targetIndex];
+                  var replayTarget = replayTargets[targetIndex];
+                  if (sourceTarget.joint != replayTarget.joint || '${sourceTarget.mode}'
+                    != '${replayTarget.mode}' || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
+                    forkliftCommandsMatch = false;
+                    if (firstMismatch < 0) firstMismatch = commandIndex;
+                  }
                 }
               }
             case _:
@@ -1410,8 +1434,10 @@ class MaterialHandlingAndSafetyTests {
           if (firstMismatch < 0) firstMismatch = commandIndex;
       }
     }
-    if (firstMismatch < 0 && generated.length != recording.commands.length) firstMismatch = generated.length
-      < recording.commands.length ? generated.length : recording.commands.length;
+    if (firstMismatch < 0 && generated.length != recording.commands.length) {
+      firstMismatch = generated.length
+        < recording.commands.length ? generated.length : recording.commands.length;
+    }
     if (!forkliftCommandsMatch) {
       println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
       var start = firstMismatch > 2 ? firstMismatch - 2 : 0;
@@ -1429,6 +1455,8 @@ class MaterialHandlingAndSafetyTests {
     simulationHarness.dispose();
     if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
     if (std.fs.Files.metadata(recordingPath
-      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+      + ".incomplete.status").isOk()) {
+      std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
+    }
   }
 }

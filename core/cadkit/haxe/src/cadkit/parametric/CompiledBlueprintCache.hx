@@ -139,7 +139,7 @@ class CompiledBlueprintCache implements std.Disposable {
    * `KitchenCabinetBlueprint`, MEP/sanitary fixtures, mechanical assemblies, and `SubAssembly`
    * blueprints when `registry` is supplied).
    */
-  public function getOrCompile(blueprint:Blueprint, ?assetResolver:String->Result<String, String>,
+  public function getOrCompile(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>,
       ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CachedBlueprint, String> {
     if (closed) return Err("CompiledBlueprintCache is closed");
     final hash = BlueprintHash.digest(blueprint);
@@ -204,21 +204,21 @@ class CompiledBlueprintCache implements std.Disposable {
   }
 
   /** Compile (or hit cache) and return an independently owned `Shape` clone (`Shape.cloneShape`). */
-  public function cloneShape(blueprint:Blueprint, ?assetResolver:String->Result<String, String>,
+  public function cloneShape(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>,
       ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Shape, String> {
     final cached = try getOrCompile(blueprint, assetResolver, registry, maxDepth);
     return Ok(cached.cloneShape());
   }
 
   /** Compile (or hit cache) and return an independently owned `Part` clone. */
-  public function clonePart(blueprint:Blueprint, ?assetResolver:String->Result<String, String>,
+  public function clonePart(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>,
       ?registry:ComponentRegistry, maxDepth:Int = 16):Result<Part, String> {
     final cached = try getOrCompile(blueprint, assetResolver, registry, maxDepth);
     return Ok(cached.clonePart());
   }
 
   /** Compile (or hit cache) and return an independently owned `CompiledBlueprint` clone. */
-  public function compileOwned(blueprint:Blueprint, ?assetResolver:String->Result<String, String>,
+  public function compileOwned(blueprint:Blueprint, ?assetResolver:(String) -> Result<String, String>,
       ?registry:ComponentRegistry, maxDepth:Int = 16):Result<CompiledBlueprint, String> {
     final cached = try getOrCompile(blueprint, assetResolver, registry, maxDepth);
     return Ok(cached.cloneCompiled());
@@ -307,7 +307,8 @@ class CompiledBlueprintCache implements std.Disposable {
   }
 
   function touch(entry:CacheEntry):Void {
-    entry.accessSeq = ++accessCounter;
+    accessCounter++;
+    entry.accessSeq = accessCounter;
   }
 
   function evictOverflow():Int {

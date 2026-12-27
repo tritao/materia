@@ -20,7 +20,7 @@ class ToolServicePreview {
   static function assert(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function reject(fn:Void->Void, label:String):Void {
+  static function reject(fn:() -> Void, label:String):Void {
     var caught = false;
     try fn() catch (_:Exception) caught = true;
     assert(caught, 'Expected rejection: $label');
@@ -53,28 +53,32 @@ class ToolServicePreview {
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     for (o in definition.occurrences) {
       if (!o.id.startsWith("toolService")
-        && o.id != "link6" && o.id != "toolFlange" && o.id != "joint6" && o.id != "wristRotor6") continue;
-      for (p in scene.parts) if (p.id == o.definition) {
-        var socket = o.id == "toolServiceSocket";
-        parts.push({
-          id: o.id,
-          name: o.id,
-          red: socket ? 0.18 : p.red,
-          green: socket ? 0.4 : p.green,
-          blue: socket ? 0.65 : p.blue,
-          physicalMassKg: 0,
-          physicalMassDeclared: true,
-          vertexCount: p.vertexCount,
-          indexCount: p.indexCount,
-          vertices: p.vertices,
-          normals: p.normals,
-          indices: p.indices,
-          edgeSegments: p.edgeSegments,
-          edgeIds: p.edgeIds,
-          faceRanges: p.faceRanges
-        });
-        model.add(o.id, AssemblyFrames.compose(anchor, state.worldPose(o.id)));
-        model.ground(o.id);
+        && o.id != "link6" && o.id != "toolFlange" && o.id != "joint6" && o.id != "wristRotor6") {
+        continue;
+      }
+      for (p in scene.parts) {
+        if (p.id == o.definition) {
+          var socket = o.id == "toolServiceSocket";
+          parts.push({
+            id: o.id,
+            name: o.id,
+            red: socket ? 0.18 : p.red,
+            green: socket ? 0.4 : p.green,
+            blue: socket ? 0.65 : p.blue,
+            physicalMassKg: 0,
+            physicalMassDeclared: true,
+            vertexCount: p.vertexCount,
+            indexCount: p.indexCount,
+            vertices: p.vertices,
+            normals: p.normals,
+            indices: p.indices,
+            edgeSegments: p.edgeSegments,
+            edgeIds: p.edgeIds,
+            faceRanges: p.faceRanges
+          });
+          model.add(o.id, AssemblyFrames.compose(anchor, state.worldPose(o.id)));
+          model.ground(o.id);
+        }
       }
     }
     var rawD = model.definition("wrist-service-static-reference");
@@ -113,10 +117,12 @@ class ToolServicePreview {
     while (true) {
       var candidate = current + "/manufacturing/machinekit/examples/tool-service";
       if (std.fs.Files.metadata(candidate + "/haxeon.toml").isOk()) return candidate + "/build";
-      if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.toml").isOk()) return current
-        + "/build";
+      if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.toml").isOk()) {
+        return current
+          + "/build";
+      }
       var parent = ({var _p = std.fs.Path.of(current).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == current || parent == "") throw "Cannot find tool-service example directory";
       current = parent;
@@ -241,30 +247,42 @@ class ToolServicePreview {
         circuit.connectPorts(id + "-data", "junction", 'signal$channel', id, "signal");
       }
       circuit.validate();
-      for (id in ["gripper-a", "gripper-b"]) for (port in ["power", "signal"]) assert(circuit.upstreamChain(id,
-        port).length >= 5,
-        'Disconnected tool service $id/$port');
+      for (id in ["gripper-a", "gripper-b"]) {
+        for (port in ["power", "signal"]) {
+          assert(circuit.upstreamChain(id,
+            port).length >= 5,
+            'Disconnected tool service $id/$port');
+        }
+      }
       var upstream = circuit.upstreamChain("junction", "powerIn");
       assert(upstream.length >= 3, "Junction power does not trace to arm boundary");
       var model = new AssemblyModel("mm");
       arm.addTo(model, "");
       var state = model.initialState("service-check");
       var all:Array<{id:String, part:Part}> = [], mass = 0.0;
-      for (entry in arm.components()) if (entry.id.startsWith("toolService")) {
-        var local = entry.component.geometry();
-        assert(local.valid() && local.solidCount() == 1, 'Invalid service CAD ${entry.id}');
-        var world = posed(local, state.worldPose(entry.id));
-        local.close();
-        all.push({id: entry.id, part: world});
-        mass += entry.component.massProperties().mass;
+      for (entry in arm.components()) {
+        if (entry.id.startsWith("toolService")) {
+          var local = entry.component.geometry();
+          assert(local.valid() && local.solidCount() == 1, 'Invalid service CAD ${entry.id}');
+          var world = posed(local, state.worldPose(entry.id));
+          local.close();
+          all.push({id: entry.id, part: world});
+          mass += entry.component.massProperties().mass;
+        }
       }
-      for (i in 0...all.length) for (k in i + 1...all.length) noOverlap(all[i].part,
-        all[k].part,
-        all[i].id + " / " + all[k].id);
-      var minGap = 1e30;
+      for (i in 0...all.length) {
+        for (k in i + 1...all.length) {
+          noOverlap(all[i].part,
+            all[k].part,
+            all[i].id + " / " + all[k].id);
+        }
+      }
+      var minGap = Math.POSITIVE_INFINITY;
       for (id in ["link6", "toolFlange", "joint6", "wristRotor6"]) {
         var component:Null<MachineComponent> = null;
-        for (entry in arm.components()) if (entry.id == id) component = entry.component;
+        for (entry in arm.components()) {
+          if (entry.id == id) component = entry.component;
+        }
         if (component == null) throw 'Missing adjacent robot member $id';
         var local = component.geometry(), world = posed(local, state.worldPose(id));
         local.close();

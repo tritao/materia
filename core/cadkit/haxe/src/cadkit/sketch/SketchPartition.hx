@@ -4,11 +4,11 @@ import cadkit.solve.EnvelopeCholesky;
 import cadkit.solve.SparseRow;
 
 /**
-	A sketch's parts: constraints grouped by what they reference (points, line
-	ends, centres, radii), not by Jacobian entries, which can be zero by
-	accident. Variables no constraint references belong to no part: they are
-	free. Keeps each variable's part and local index.
-*/
+  A sketch's parts: constraints grouped by what they reference (points, line
+  ends, centres, radii), not by Jacobian entries, which can be zero by
+  accident. Variables no constraint references belong to no part: they are
+  free. Keeps each variable's part and local index.
+ */
 class SketchPartition {
   public final parts:Array<SketchPart> = [];
   /** The variables each constraint references (a superset of any pose's nonzeros). */
@@ -20,9 +20,10 @@ class SketchPartition {
     var count = layout.variableCount;
     var parent = [for (i in 0...count) i];
     references = [for (c in layout.constraintList) referencedVariables(layout, c)];
-    for (list in references)
+    for (list in references) {
       for (k in 1...list.length)
         union(parent, list[0], list[k]);
+    }
     var slot = [for (_ in 0...count) -1];
     for (index in 0...layout.constraintList.length) {
       if (references[index].length == 0) continue;
@@ -48,18 +49,21 @@ class SketchPartition {
   public inline function localIndex(variable:Int):Int return variableLocal[variable];
 
   /**
-		Reverse Cuthill-McKee over the part's variable graph (two variables are
-		adjacent when one constraint references both), then the envelope of its
-		normal matrix in that order. Chains and grids keep a narrow band.
-	*/
+    Reverse Cuthill-McKee over the part's variable graph (two variables are
+    adjacent when one constraint references both), then the envelope of its
+    normal matrix in that order. Chains and grids keep a narrow band.
+   */
   public function order(part:SketchPart):Void {
     if (part.ordered) return;
     var k = part.variables.length;
-    var neighbours:Array<Array<Int>> = [for (_ in 0...k)[]];
+    var neighbours:Array<Array<Int>> = [for (_ in 0...k) []];
     for (index in part.constraints) {
       var list = [for (v in references[index]) variableLocal[v]];
-      for (a in list) for (b in list)
-        if (a != b && neighbours[a].indexOf(b) < 0) neighbours[a].push(b);
+      for (a in list) {
+        for (b in list) {
+          if (a != b && !neighbours[a].contains(b)) neighbours[a].push(b);
+        }
+      }
     }
     var ordering = EnvelopeCholesky.order(neighbours);
     part.position = ordering.position;
@@ -92,7 +96,9 @@ class SketchPartition {
       if (at < 0) {
         outIndex.push(local);
         outValue.push(row.value[e]);
-      } else outValue[at] += row.value[e];
+      } else {
+        outValue[at] += row.value[e];
+      }
     }
   }
 

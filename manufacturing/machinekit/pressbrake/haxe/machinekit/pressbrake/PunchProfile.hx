@@ -27,7 +27,9 @@ class PunchProfile {
     if (kind == null || upperSection == null) throw 'Punch profile "$id" needs a kind and an upper section';
     if (!Math.isFinite(tipRadius) || !(tipRadius > 0)) throw 'Punch profile "$id" needs a positive tip radius';
     if (!Math.isFinite(includedAngle) || !(includedAngle > 0
-      && includedAngle < Math.PI)) throw 'Punch profile "$id" needs an included angle between zero and pi';
+      && includedAngle < Math.PI)) {
+      throw 'Punch profile "$id" needs an included angle between zero and pi';
+    }
     if (!Math.isFinite(height) || !(height > tipRadius)) throw 'Punch profile "$id" needs a height above its tip';
     this.id = id;
     this.kind = kind;
@@ -41,18 +43,24 @@ class PunchProfile {
     var minimum = height;
     for (point in upperSection.points()) {
       if (point.z < th - 1e-9
-        || point.z > height + 1e-9) throw 'Punch profile "$id" upper section exceeds its contact or height datum';
+        || point.z > height + 1e-9) {
+        throw 'Punch profile "$id" upper section exceeds its contact or height datum';
+      }
       maximum = Math.max(maximum, point.z);
       minimum = Math.min(minimum, point.z);
     }
     if (Math.abs(maximum - height) > 1e-9 || Math.abs(minimum - th)
-      > 1e-9) throw 'Punch profile "$id" upper section must reach the tangent and mounting datums';
+      > 1e-9) {
+      throw 'Punch profile "$id" upper section must reach the tangent and mounting datums';
+    }
     var points = upperSection.points();
     var edge = -1;
     for (i in 0...points.length) {
       var a = points[i], b = points[(i + 1) % points.length];
       if (Math.abs(a.z - th) <= 1e-9 && Math.abs(b.z - th) <= 1e-9
-        && Math.abs(a.y + tw) <= 1e-9 && Math.abs(b.y - tw) <= 1e-9) edge = i;
+        && Math.abs(a.y + tw) <= 1e-9 && Math.abs(b.y - tw) <= 1e-9) {
+        edge = i;
+      }
     }
     if (edge < 0) throw 'Punch profile "$id" needs a chord between its two contact tangents';
     contactEdge = edge;
@@ -61,19 +69,25 @@ class PunchProfile {
     var slope = Math.tan(includedAngle / 2);
     if (!(before.z > th) || !(after.z > th) || Math.abs(before.y + tw + slope
       * (before.z - th)) > 1e-8 || Math.abs(after.y - tw - slope * (after.z - th))
-      > 1e-8) throw 'Punch profile "$id" sides must meet its rounded tip tangentially';
+      > 1e-8) {
+      throw 'Punch profile "$id" sides must meet its rounded tip tangentially';
+    }
   }
 
   /** Tangent-line cover of the contact arc. Its outward error is at most `maximumError` mm. */
   public function collisionSection(maximumError:Float):ToolProfilePolygon {
     if (!Math.isFinite(maximumError)
-      || !(maximumError > 0)) throw 'Punch profile "$id" needs a positive collision section error';
+      || !(maximumError > 0)) {
+      throw 'Punch profile "$id" needs a positive collision section error';
+    }
     var arc = contactArc();
     var result:Array<ToolProfilePoint> = [];
     var points = upperSection.points();
     for (i in 0...points.length) {
       result.push(points[i]);
-      if (i == contactEdge) for (point in arc.tangentVertices(maximumError)) result.push(point);
+      if (i == contactEdge) {
+        for (point in arc.tangentVertices(maximumError)) result.push(point);
+      }
     }
     return new ToolProfilePolygon(result);
   }

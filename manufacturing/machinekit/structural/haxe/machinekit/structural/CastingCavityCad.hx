@@ -20,8 +20,8 @@ import materia.casting.CastingPrism;
  */
 class CastingCavityCad {
   /** Numerical contact thresholds in mm²/mm³, not fabrication allowances. */
-  static inline var CONTACT_AREA = 1e-8;
-  static inline var CONTACT_VOLUME = 1e-8;
+  static inline final CONTACT_AREA = 1e-8;
+  static inline final CONTACT_VOLUME = 1e-8;
 
   /** Exact physical drilling tool, shared by source and installed views. */
   public static function receiver(hole:materia.casting.InsertHole):Part {
@@ -58,10 +58,10 @@ class CastingCavityCad {
   }
 
   /**
-	 * Realized and validated exact cavities, by their inputs: the body, the feature and the features its openings name.
-	 * A casting's solid, mass and sizing passes rebuild the same non-box cavities (a socket's lofted tail, its opening
-	 * checks) for every insert layout tried, and the result depends on nothing else.
-	 */
+   * Realized and validated exact cavities, by their inputs: the body, the feature and the features its openings name.
+   * A casting's solid, mass and sizing passes rebuild the same non-box cavities (a socket's lofted tail, its opening
+   * checks) for every insert layout tried, and the result depends on nothing else.
+   */
   static final exact = machinekit.cache.Memos.parts("casting-exact-cavities", 256);
 
   /** Names the solid `part(cavity)` builds: its prisms, or the body, feature and opening targets of its exact region. */
@@ -142,6 +142,8 @@ class CastingCavityCad {
       for (other in throughFeatures) remaining = scope.own(new Model(remaining.shape.cut(other.shape)));
       if (remaining.shape.area() > CONTACT_AREA) throw "Undeclared casting breakout: " + feature.id + " " + face.id;
     }
-    for (id in declared.keys()) if (!reached.exists(id)) throw "Unreached declared opening: " + feature.id + " " + id;
+    for (id in declared.keys()) {
+      if (!reached.exists(id)) throw "Unreached declared opening: " + feature.id + " " + id;
+    }
   }
 }

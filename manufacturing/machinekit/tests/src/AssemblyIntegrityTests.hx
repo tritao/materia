@@ -40,9 +40,11 @@ class AssemblyIntegrityTests {
 
   static function expectOnly(report:IntegrityReport, wanted:Array<String>, label:String):Void {
     var found = codes(report);
-    for (code in wanted) check(found.indexOf(code) >= 0, '$label should report $code, found $found');
-    for (code in found) check(wanted.indexOf(code) >= 0,
-      '$label should not report $code: ${[for (item in report.errors()) item.message].join("; ")}');
+    for (code in wanted) check(found.contains(code), '$label should report $code, found $found');
+    for (code in found) {
+      check(wanted.contains(code),
+        '$label should not report $code: ${[for (item in report.errors()) item.message].join("; ")}');
+    }
   }
 
   /** A plate on a plate, `lift` mm above (negative: sunk into) the lower one's top. */
@@ -97,12 +99,12 @@ class AssemblyIntegrityTests {
     }
     expectClean(AssemblyIntegrity.check(layered(80, 1, true), {floorZ: 0, minContactArea: 625}),
       "a declared physical layer supports both faces of a fixed mate");
-    check(codes(AssemblyIntegrity.check(layered(80, 0.5, true), {floorZ: 0})).indexOf("integrity.support.gap") >= 0,
+    check(codes(AssemblyIntegrity.check(layered(80, 0.5, true), {floorZ: 0})).contains("integrity.support.gap"),
       "a layer missing its upper contact cannot bridge a mate gap");
-    check(codes(AssemblyIntegrity.check(layered(80, 1, false), {floorZ: 0})).indexOf("integrity.support.gap") >= 0,
+    check(codes(AssemblyIntegrity.check(layered(80, 1, false), {floorZ: 0})).contains("integrity.support.gap"),
       "an undeclared intervening body cannot conceal a mate gap");
     check(codes(AssemblyIntegrity.check(layered(10, 1, true),
-      {floorZ: 0, minContactArea: 625})).indexOf("integrity.contact.area") >= 0,
+      {floorZ: 0, minContactArea: 625})).contains("integrity.contact.area"),
       "a declared layer must supply the required contact area on both sides");
   }
 
@@ -237,11 +239,11 @@ class AssemblyIntegrityTests {
       AssemblyFrames.translation(0, 0, 0));
     expectClean(AssemblyIntegrity.check(motorOn(cut), strict), "a servo on a plate cut for it");
     var shaftOnly = AssemblyIntegrity.check(motorOn(new ShaftHolePlate()), strict);
-    check(codes(shaftOnly).indexOf("integrity.mount.cutout") >= 0,
+    check(codes(shaftOnly).contains("integrity.mount.cutout"),
       'a plate with a shaft hole only must lack the cut-out, found ${codes(shaftOnly)}');
     var plain =
       AssemblyIntegrity.check(motorOn(new GantryPlate("TEST-STRICT-UNCUT", "Strict uncut plate", 100, 100, 8)), strict);
-    check(codes(plain).indexOf("integrity.mount.cutout") >= 0,
+    check(codes(plain).contains("integrity.mount.cutout"),
       'an uncut plate must lack the cut-out, found ${codes(plain)}');
   }
 
@@ -293,10 +295,12 @@ class AssemblyIntegrityTests {
         LinearRailBlock.metric("MGN12C"),
         AxisBuilder.orient(50, 0, 0, up, along),
         {x: 1.0, y: 0.0, z: 0.0});
-      if (withStop) builder.attach("stop",
-        new GantryPlate("TEST-INTEGRITY-STOP", "Integrity stop", 20, 30, 20),
-        AssemblyFrames.translation(170, 0, 0),
-        "rail");
+      if (withStop) {
+        builder.attach("stop",
+          new GantryPlate("TEST-INTEGRITY-STOP", "Integrity stop", 20, 30, 20),
+          AssemblyFrames.translation(170, 0, 0),
+          "rail");
+      }
       return builder;
     }
     expectClean(AssemblyIntegrity.check(slider(false)), "a block on a rail");
@@ -330,8 +334,7 @@ class AssemblyIntegrityTests {
     var model = new AssemblyModel("mm");
     builder.addTo(model, "");
     var state = new AssemblyState(model.definition("seated"));
-    function describe(pose:materia.assembly.AssemblyRecord
-      .AssemblyFrame):String return '(${pose.x}, ${pose.y}, ${pose.z} | ${pose.qx}, ${pose.qy}, ${pose.qz}, ${pose.qw})';
+    function describe(pose:materia.assembly.AssemblyRecord.AssemblyFrame):String return '(${pose.x}, ${pose.y}, ${pose.z} | ${pose.qx}, ${pose.qy}, ${pose.qz}, ${pose.qw})';
     for (x in [0.0, 200.0]) {
       state.setJoint("x", x);
       state.forwardKinematics();
@@ -346,11 +349,11 @@ class AssemblyIntegrityTests {
   }
 
   /**
-	 * A carriage on a rail whose motor's pinion rolls on a fixed rack. `driveRack` derives the rack's place and the
-	 * coupling's sense: rolling on the rack's pitch line, a pinion turning positively about +Y (its shaft's direction)
-	 * carries its centre along +X, by one pitch radius per radian. The same drive with the sense reversed by hand must be
-	 * found by the drive check.
-	 */
+   * A carriage on a rail whose motor's pinion rolls on a fixed rack. `driveRack` derives the rack's place and the
+   * coupling's sense: rolling on the rack's pitch line, a pinion turning positively about +Y (its shaft's direction)
+   * carries its centre along +X, by one pitch radius per radian. The same drive with the sense reversed by hand must be
+   * found by the drive check.
+   */
   static function racks():Void {
     function axis(reversed:Bool):AxisBuilder {
       var builder = new AxisBuilder();
@@ -382,7 +385,7 @@ class AssemblyIntegrityTests {
       };
       var fixtureTop = 10 - pinion.pitchDiameter / 2 - 1.25 * rack.moduleSize - rack.barHeight;
       builder.place("rackFixture",
-        new machinekit.gantry.GantryParts.GantryPlate("TEST-RACK-FIXTURE",
+        new GantryPlate("TEST-RACK-FIXTURE",
         "anchored rack test fixture",
         rack.length + 2 * Math.PI * rack.moduleSize,
         8,
@@ -392,7 +395,9 @@ class AssemblyIntegrityTests {
         AxisBuilder.orient(0, 0, 10, up, along),
         "rackFixture",
         [{first: "$rack", second: "rackFixture"}]);
-      if (!reversed) builder.driveRack(spec, "pinion", "motor", pinion, pose, rackMount, "rack", rack, driver);
+      if (!reversed) {
+        builder.driveRack(spec, "pinion", "motor", pinion, pose, rackMount, "rack", rack, driver);
+      }
       else {
         var placement = builder.rackPlacement(spec, pinion, pose, rackMount, rack);
         builder.attach("rack", rack, placement.pose, "rackFixture");
@@ -440,13 +445,13 @@ class AssemblyIntegrityTests {
       [for (item in AssemblyIntegrity.check(derived).errors()) if (item.code.startsWith("integrity.drive")) item];
     check(drives.length == 0, 'the derived rack drive rolls, found: ${[for (item in drives) item.message].join("; ")}');
     var reversed = [for (item in AssemblyIntegrity.check(axis(true)).errors()) item.code];
-    check(reversed.indexOf("integrity.drive.slip") >= 0, 'a hand-reversed rack sense is a slip, found $reversed');
+    check(reversed.contains("integrity.drive.slip"), 'a hand-reversed rack sense is a slip, found $reversed');
   }
 
   /**
-	 * A nut on a slide and a right-hand screw beside it. `screwSense` derives the coupling's sense from the thread and the
-	 * slide's direction; the same drive with the sense reversed by hand must be found by the drive check.
-	 */
+   * A nut on a slide and a right-hand screw beside it. `screwSense` derives the coupling's sense from the thread and the
+   * slide's direction; the same drive with the sense reversed by hand must be found by the drive check.
+   */
   static function screws():Void {
     function axis(reversed:Bool):AxisBuilder {
       var builder = new AxisBuilder();
@@ -486,7 +491,7 @@ class AssemblyIntegrityTests {
     check(derived.length == 0,
       'the derived screw sense follows the thread, found: ${[for (item in derived) item.message].join("; ")}');
     var reversed = [for (item in AssemblyIntegrity.check(axis(true)).errors()) item.code];
-    check(reversed.indexOf("integrity.drive.slip") >= 0, 'a hand-reversed screw sense is a slip, found $reversed');
+    check(reversed.contains("integrity.drive.slip"), 'a hand-reversed screw sense is a slip, found $reversed');
   }
 
   /**
@@ -496,7 +501,7 @@ class AssemblyIntegrityTests {
    */
   static function screwAxes():Void {
     var thread = new LeadScrewThread(MetricTrapezoidal, 8, 2, 4);
-    function found(part:machinekit.component.MachineComponent, type:String, axis:AssemblyVector,
+    function found(part:MachineComponent, type:String, axis:AssemblyVector,
         offset:Float):Int {
       var a = new machinekit.assembly.MachineAssembly();
       a.addComponent("frame", LinearRail.metric("MGN12C", 200));

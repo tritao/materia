@@ -6,7 +6,7 @@ package robotkit.protocol;
   @:id(2) public var leaseId:Int64;
 
   public function new(?robotId:Int64 = null, ?leaseId:Int64 = null) {
-    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
-    this.leaseId = leaseId == null ? std.Int64.ofInt(0) : leaseId;
+    this.robotId = robotId ?? std.Int64.ofInt(0);
+    this.leaseId = leaseId ?? std.Int64.ofInt(0);
   }
 }

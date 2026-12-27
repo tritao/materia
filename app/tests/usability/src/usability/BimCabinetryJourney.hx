@@ -14,24 +14,24 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
  */
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ReferenceEditorApp)
 class BimCabinetryJourney {
-  static inline var KITCHEN = "aec/cabinetrykit/examples/kitchen.hxon";
-  static inline var PROPERTIES = "HXON properties";
+  static inline final KITCHEN = "aec/cabinetrykit/examples/kitchen.hxon";
+  static inline final PROPERTIES = "HXON properties";
 
-  static inline var WALL = "Base cabinet host";
-  static inline var RUN = "Kitchen base run";
-  static inline var COUNT = "Count";
-  static inline var ALONG = "Along (mm)";
-  static inline var SIDE = "Side";
+  static inline final WALL = "Base cabinet host";
+  static inline final RUN = "Kitchen base run";
+  static inline final COUNT = "Count";
+  static inline final ALONG = "Along (mm)";
+  static inline final SIDE = "Side";
   /** How the scene names the panels of the run's cabinets; the cabinet's number and the panel follow. */
-  static inline var PANELS = "hxon:a1:derived:c1/cabinet/";
+  static inline final PANELS = "hxon:a1:derived:c1/cabinet/";
   /** A cabinet's two sides, bottom, top, back and plinth rail. */
-  static inline var PANELS_EACH = 6;
-  static inline var LEFT_SIDE = "Left side";
+  static inline final PANELS_EACH = 6;
+  static inline final LEFT_SIDE = "Left side";
 
-  static inline var WALL_TOOL = "Click to draw walls";
-  static inline var CABINETS_TOOL = "Click a standalone wall to place base cabinets";
-  static inline var TOOL_COUNT = "Number of cabinets to place";
-  static inline var TOOL_SIDE = "Side of the wall for cabinets";
+  static inline final WALL_TOOL = "Click to draw walls";
+  static inline final CABINETS_TOOL = "Click a standalone wall to place base cabinets";
+  static inline final TOOL_COUNT = "Number of cabinets to place";
+  static inline final TOOL_SIDE = "Side of the wall for cabinets";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -304,9 +304,11 @@ class BimCabinetryJourney {
   }
 
   function cabinetRun():CabinetRun {
-    for (level in bim.building().plan.levels) for (wall in level.walls) {
-      final run = wall.cabinetRun;
-      if (run != null) return run;
+    for (level in bim.building().plan.levels) {
+      for (wall in level.walls) {
+        final run = wall.cabinetRun;
+        if (run != null) return run;
+      }
     }
     throw "The kitchen has no cabinets";
   }

@@ -12,14 +12,14 @@ import materia.assembly.AssemblyDefinition.AssemblyActuator;
  * bore for the drawbar. No supplier is named yet; DT11 sources one. Shaft down, mounting face at Z=0.
  */
 class MillSpindleServo extends ServoMotor {
-  public static inline var POWER:Float = 3700;
-  public static inline var BASE_RPM:Float = 1500;
-  public static inline var MAX_RPM:Float = 12000;
-  public static inline var FRAME:Float = 180;
-  public static inline var FLANGE:Float = 16;
+  public static inline final POWER:Float = 3700;
+  public static inline final BASE_RPM:Float = 1500;
+  public static inline final MAX_RPM:Float = 12000;
+  public static inline final FRAME:Float = 180;
+  public static inline final FLANGE:Float = 16;
   /** Through bore for the drawbar. */
-  public static inline var BORE:Float = 14;
-  public static inline var HOLE_PITCH:Float = 141.4;
+  public static inline final BORE:Float = 14;
+  public static inline final HOLE_PITCH:Float = 141.4;
 
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
@@ -101,7 +101,9 @@ class MillSpindleServo extends ServoMotor {
   /** Body, flange, pilot and (optionally) shaft swept along the motor axis: what withdrawal and the Z stroke clear. */
   override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
     if (!Math.isFinite(minOffset) || !Math.isFinite(maxOffset)
-      || minOffset > maxOffset) throw "Invalid motor axial envelope";
+      || minOffset > maxOffset) {
+      throw "Invalid motor axial envelope";
+    }
     return PartRecordings.evaluate(b -> b.unionAll(members(b, minOffset, maxOffset, includeShaft)));
   }
 
@@ -122,8 +124,10 @@ class MillSpindleServo extends ServoMotor {
       b.label(b.boxBetween(-face, face, -face, face, -FLANGE + minOffset, maxOffset), "Flange"),
       b.label(b.cylinderZ(114.3 / 2, minOffset, 4 + maxOffset), "Pilot")
     ];
-    if (includeShaft) parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
-      rating.shaftLength + maxOffset), "Shaft"));
+    if (includeShaft) {
+      parts.push(b.label(b.cylinderZ(rating.shaftDiameter / 2, minOffset,
+        rating.shaftLength + maxOffset), "Shaft"));
+    }
     return parts;
   }
 }

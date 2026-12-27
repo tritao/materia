@@ -44,7 +44,7 @@ class ExtrusionPlacement {
 
   public function mate(id:String):Null<ExtrusionSlotMate> {
     var authored = model(id);
-    return authored == null ? null : authored.slotMate();
+    return authored?.slotMate();
   }
 
   public function isMounted(id:String):Bool return mate(id) != null;
@@ -54,13 +54,13 @@ class ExtrusionPlacement {
 
   function mateParent(id:String):Null<String> {
     var value = mate(id);
-    return value == null ? null : value.parent;
+    return value?.parent;
   }
 
   public function objectPose(id:String):AssemblyFrame {
     var item = scene.object(id);
     if (item == null) throw "Mounting parent is missing";
-    var q = item.rotation == null ? [0.0, 0.0, 0.0, 1.0] : item.rotation;
+    var q = item.rotation ?? [0.0, 0.0, 0.0, 1.0];
     return new AssemblyFrame(Metres.of(item.x).toMillimetres().value, Metres.of(item.y).toMillimetres().value,
       Metres.of(item.z).toMillimetres().value, q[0], q[1], q[2], q[3]);
   }
@@ -104,7 +104,9 @@ class ExtrusionPlacement {
       Math.abs(p.y + profile.height / 2)
     ];
     var face = 0;
-    for (i in 1...4) if (distances[i] < distances[face]) face = i;
+    for (i in 1...4) {
+      if (distances[i] < distances[face]) face = i;
+    }
     // End-face hits do not define a side slot.
     if (Math.min(Math.abs(p.z), Math.abs(p.z - parent.member.length)) < distances[face] - 1e-5)
       throw "Pick a side face or slot, rather than the cut end";
@@ -163,8 +165,9 @@ class ExtrusionPlacement {
       var poseY = Millimetres.of(pose.y).toMetres().value;
       var poseZ = Millimetres.of(pose.z).toMetres().value;
       if (Math.abs(item.x - poseX) > 1e-10 || Math.abs(item.y - poseY) > 1e-10
-        || Math.abs(item.z - poseZ) > 1e-10 || !EditorScene.sameRotation(item.rotation, q))
+        || Math.abs(item.z - poseZ) > 1e-10 || !EditorScene.sameRotation(item.rotation, q)) {
         updates.push({id: item.id, pose: pose});
+      }
     }
     if (updates.length == 0) return false;
     var transaction = scene.scene.beginTransaction();

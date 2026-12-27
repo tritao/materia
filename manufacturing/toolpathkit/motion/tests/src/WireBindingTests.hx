@@ -124,9 +124,11 @@ class WireBindingTests {
         ToolpathOp.Heat("wire", HeatSetpoint.Power(25.0), false, Provenance.cam(0)),
         ToolpathOp.Dwell(0.15, Provenance.cam(1))
       ];
-      for (i in 0...facets) ops.push(ToolpathOp.Move(MoveKind.Cut,
-        lineMove(0.4 * i / facets, height(i), 0.4 * (i + 1) / facets, height(i + 1)), 0.02, tolerance,
-        Provenance.cam(2 + i)));
+      for (i in 0...facets) {
+        ops.push(ToolpathOp.Move(MoveKind.Cut,
+          lineMove(0.4 * i / facets, height(i), 0.4 * (i + 1) / facets, height(i + 1)), 0.02, tolerance,
+          Provenance.cam(2 + i)));
+      }
       ops.push(ToolpathOp.Heat("wire", HeatSetpoint.Power(0.0), false, Provenance.cam(2 + facets)));
       var machine = wireMachine(wireKinematics()), binding = new ToolpathMotionBinding(machine, blueprint);
       var wire = machine.wire;
@@ -144,9 +146,11 @@ class WireBindingTests {
       }
       std.Comparison.sort(kerfs);
       var seconds = 0.0, segments = 0;
-      for (block in detailed.compiled.blocks) for (plan in block.plans) {
-        seconds += plan.durationSeconds;
-        segments += plan.segments().length;
+      for (block in detailed.compiled.blocks) {
+        for (plan in block.plans) {
+          seconds += plan.durationSeconds;
+          segments += plan.segments().length;
+        }
       }
       return {widest: widest, steady: kerfs[kerfs.length >> 1], seconds: seconds,
         segments: segments};

@@ -58,9 +58,11 @@ class WallBoardLayout {
   public static function stack(parts:Array<WallBoardBlank>, maxLength:Float):Array<WallBoardBlank> {
     if (!maxLength.isFinite() || maxLength <= 0) return parts;
     var needsSplit = false;
-    for (p in parts) if (p.height.isFinite() && p.height > maxLength + 1e-6) {
-      needsSplit = true;
-      break;
+    for (p in parts) {
+      if (p.height.isFinite() && p.height > maxLength + 1e-6) {
+        needsSplit = true;
+        break;
+      }
     }
     if (!needsSplit) return parts;
     final result:Array<WallBoardBlank> = [];
@@ -94,9 +96,11 @@ class WallBoardLayout {
       gap:Float):Result<WallBoardLayout, String> {
     if (!short.isFinite() || short <= 0 || short > length) return Err("Invalid short sheet length");
     var tall = false;
-    for (p in parts) if (p.height.isFinite() && p.height > length + 1e-6) {
-      tall = true;
-      break;
+    for (p in parts) {
+      if (p.height.isFinite() && p.height > length + 1e-6) {
+        tall = true;
+        break;
+      }
     }
     final variants = tall && short < length - 1e-6 ? [stack(parts, length), stack(parts, short)]
       : [stack(parts, length)];
@@ -128,8 +132,9 @@ class WallBoardLayout {
       : a.height != b.height ? std.Comparison.compare(b.height, a.height) : std.Comparison.compare(a.mark, b.mark));
     for (p in ordered) {
       if (!p.width.isFinite() || !p.height.isFinite() || p.width <= 0 || p.height <= 0
-        || p.width > width + 1e-6 || p.height > length + 1e-6)
+        || p.width > width + 1e-6 || p.height > length + 1e-6) {
         return Err("Check sheet size for " + p.mark + " " + p.width + " x " + p.height);
+      }
       var best = -1;
       for (i in 0...slots.length) {
         final s = slots[i];
@@ -145,10 +150,14 @@ class WallBoardLayout {
       layout.cuts.push(new BoardPlacement(p, s.sheet, s.x, s.y));
       layout.used[s.sheet] = Math.max(layout.used[s.sheet], s.y + p.height);
       final dx = p.width + gap, dy = p.height + gap;
-      if (s.height > dy) slots.push(new BoardSlot(s.sheet, s.x, s.y + dy, order < 3 ? s.width : p.width,
-        s.height - dy));
-      if (s.width > dx) slots.push(new BoardSlot(s.sheet, s.x + dx, s.y, s.width - dx,
-        order < 3 ? p.height : s.height));
+      if (s.height > dy) {
+        slots.push(new BoardSlot(s.sheet, s.x, s.y + dy, order < 3 ? s.width : p.width,
+          s.height - dy));
+      }
+      if (s.width > dx) {
+        slots.push(new BoardSlot(s.sheet, s.x + dx, s.y, s.width - dx,
+          order < 3 ? p.height : s.height));
+      }
     }
     return Ok(layout);
   }

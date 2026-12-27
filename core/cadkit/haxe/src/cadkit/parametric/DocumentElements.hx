@@ -3,23 +3,12 @@ package cadkit.parametric;
 import cadkit.modeling.Plane;
 import cadkit.parametric.DatumChanges.LevelElevationChange;
 import cadkit.parametric.DatumChanges.ReferencePlaneChange;
-import cadkit.parametric.Definition;
 import cadkit.parametric.DefinitionChanges.DefinitionPropertyChange;
-import cadkit.parametric.Element;
 import cadkit.parametric.ElementChanges.ElementCreateChange;
 import cadkit.parametric.ElementChanges.ElementNameChange;
 import cadkit.parametric.ElementChanges.ElementOutputChange;
 import cadkit.parametric.ElementChanges.ElementPropertyChange;
 import cadkit.parametric.ElementChanges.ElementRemoveChange;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementKind;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.Feature;
-import cadkit.parametric.LevelElement;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.Placement;
-import cadkit.parametric.PlacementChange;
-import cadkit.parametric.ReferencePlaneElement;
 
 /** Element, datum, placement hierarchy, property, and reference validation helpers for `Document`. */
 class DocumentElements {
@@ -47,8 +36,10 @@ class DocumentElements {
     doc.ensureOpen();
     validateElementName(name);
     validateElementOutput(doc, output);
-    if (doc.issuedElementIds.exists(id.value)) throw new ParametricError("duplicate or previously issued element ID: "
-      + id.value);
+    if (doc.issuedElementIds.exists(id.value)) {
+      throw new ParametricError("duplicate or previously issued element ID: "
+        + id.value);
+    }
     var result = new Element(doc, id, name, "geometry", output);
     doc.elements.push(id.value, result);
     doc.issuedElementIds.set(id.value, true);
@@ -160,8 +151,10 @@ class DocumentElements {
       preserveWorld:Bool):Void {
     validateOwnedElement(doc, element);
     if (element.placementDerived) throw new ParametricError("element placement is derived: " + element.id.value);
-    if (!isPlaceable(element)) throw new ParametricError("element kind does not support placement parents: "
-      + element.kind);
+    if (!isPlaceable(element)) {
+      throw new ParametricError("element kind does not support placement parents: "
+        + element.kind);
+    }
     validatePlacementParent(doc, element, parent);
     var oldParent = element.placementParent;
     var oldLocal = element.localPlacement;
@@ -202,14 +195,14 @@ class DocumentElements {
   public static function duplicateElement(doc:Document, source:Element, ?name:String):Element {
     validateOwnedElement(doc, source);
     if (source.kind == ElementKind.Object) {
-      var result = createObject(doc, name == null ? source.name + " copy" : name);
+      var result = createObject(doc, name ?? source.name + " copy");
       result.restorePlacement(source.localPlacement, null);
       for (property in source.properties()) result.restoreProperty(property.name, property);
       return result;
     }
     final output = source.output;
     if (output == null) throw new ParametricError("datum duplication requires its typed API");
-    return createElement(doc, name == null ? source.name + " copy" : name, output);
+    return createElement(doc, name ?? source.name + " copy", output);
   }
 
   public static function removeElement(doc:Document, id:ElementId):Void {
@@ -242,7 +235,9 @@ class DocumentElements {
   public static function resolveElement(doc:Document, reference:ElementReference, ?expectedKind:String):Element {
     var state = reference.state(doc, expectedKind);
     if (state
-      != "resolved") throw new ParametricError("element reference is " + state + ": " + reference.elementId.value);
+      != "resolved") {
+      throw new ParametricError("element reference is " + state + ": " + reference.elementId.value);
+    }
     return doc.element(reference.elementId);
   }
 
@@ -263,8 +258,10 @@ class DocumentElements {
 
   public static function restoreElementInsertion(doc:Document, element:Element, index:Int):Void {
     if (element.document != doc
-      || doc.elements.exists(element.id.value)) throw new ParametricError("cannot restore element: "
-      + element.id.value);
+      || doc.elements.exists(element.id.value)) {
+      throw new ParametricError("cannot restore element: "
+        + element.id.value);
+    }
     var insertion = index < 0 ? 0 : (index > doc.elements.length ? doc.elements.length : index);
     doc.elements.insert(element.id.value, insertion, element);
     doc.datumChanged(element);
@@ -341,12 +338,16 @@ class DocumentElements {
   public static function validateProperty(property:TypedProperty):Void {
     if (property == null) throw new ParametricError("property must not be null");
     if (property.name == null
-      || property.name.trim() == "") throw new ParametricError("property name must not be empty");
+      || property.name.trim() == "") {
+      throw new ParametricError("property name must not be empty");
+    }
   }
 
   public static function validateOwnedDefinition(doc:Document, definition:Definition):Void {
     if (definition == null || definition.document != doc || doc.definitions.get(definition.id.value)
-      != definition) throw new ParametricError("definition belongs to another document or has been removed");
+      != definition) {
+      throw new ParametricError("definition belongs to another document or has been removed");
+    }
   }
 
   public static function validatePropertyReferences(doc:Document, property:TypedProperty):Void {
@@ -356,30 +357,40 @@ class DocumentElements {
     switch reference.targetType {
       case PersistentReference.ElementTarget:
         if (doc.elements.get(reference.targetId)
-          == null) throw new ParametricError("property references a missing element: " + reference.targetId);
+          == null) {
+          throw new ParametricError("property references a missing element: " + reference.targetId);
+        }
       case PersistentReference.DefinitionTarget:
         if (doc.definitions.get(reference.targetId)
-          == null) throw new ParametricError("property references a missing definition: " + reference.targetId);
+          == null) {
+          throw new ParametricError("property references a missing definition: " + reference.targetId);
+        }
       case PersistentReference.FeatureTarget:
         var featureId = (switch Int.parse(reference.targetId.trim()) {
           case Ok(v): v;
           case Err(_): null;
         });
         if (featureId == null || doc.byId.get(featureId)
-          == null) throw new ParametricError("property references a missing feature: " + reference.targetId);
+          == null) {
+          throw new ParametricError("property references a missing feature: " + reference.targetId);
+        }
       default:
         throw new ParametricError("unsupported property reference target: " + reference.targetType);
     }
   }
 
   public static function validatePersistentReferences(doc:Document):Void {
-    for (element in doc.elements) for (property in element.properties()) {
-      validateProperty(property);
-      validatePropertyReferences(doc, property);
+    for (element in doc.elements) {
+      for (property in element.properties()) {
+        validateProperty(property);
+        validatePropertyReferences(doc, property);
+      }
     }
-    for (definition in doc.definitions) for (property in definition.properties()) {
-      validateProperty(property);
-      validatePropertyReferences(doc, property);
+    for (definition in doc.definitions) {
+      for (property in definition.properties()) {
+        validateProperty(property);
+        validatePropertyReferences(doc, property);
+      }
     }
     for (relationship in doc.relationships) {
       DocumentRelationships.validateRelationshipEndpoint(doc, relationship.source);
@@ -396,37 +407,63 @@ class DocumentElements {
       if (element == target) continue;
       if (element.placementParent != null
         && element.placementParent.documentId.value == doc.id.value
-        && element.placementParent.elementId.value == target.id.value)
+        && element.placementParent.elementId.value == target.id.value) {
         throw new ParametricError("element is still referenced as a placement parent: " + target.id.value);
-      for (property in element.properties()) if (propertyReferencesElement(doc, property,
-        target.id.value)) throw new ParametricError("element is still referenced by property "
-        + property.name + ": " + target.id.value);
+      }
+      for (property in element.properties()) {
+        if (propertyReferencesElement(doc, property,
+          target.id.value)) {
+          throw new ParametricError("element is still referenced by property "
+            + property.name + ": " + target.id.value);
+        }
+      }
       final level = element as? LevelElement;
       if (level != null) {
         if (level.relativeTo != null
           && level.relativeTo.documentId.value == doc.id.value && level.relativeTo.elementId.value
-          == target.id.value) throw new ParametricError("element is still referenced by a level: " + target.id.value);
+          == target.id.value) {
+          throw new ParametricError("element is still referenced by a level: " + target.id.value);
+        }
       }
     }
-    for (definition in doc.definitions) for (property in definition.properties()) if (propertyReferencesElement(doc,
-      property,
-      target.id.value)) throw new ParametricError("element is still referenced by definition property "
-      + property.name + ": " + target.id.value);
+    for (definition in doc.definitions) {
+      for (property in definition.properties()) {
+        if (propertyReferencesElement(doc,
+          property,
+          target.id.value)) {
+          throw new ParametricError("element is still referenced by definition property "
+            + property.name + ": " + target.id.value);
+        }
+      }
+    }
     for (relationship in doc.relationships) {
       if (relationship.source.documentId.value == doc.id.value
-        && relationship.source.elementId.value == target.id.value)
+        && relationship.source.elementId.value == target.id.value) {
         throw new ParametricError("element is still the source of relationship " + relationship.id.value);
+      }
       if (relationship.target.documentId.value == doc.id.value
-        && relationship.target.elementId.value == target.id.value)
+        && relationship.target.elementId.value == target.id.value) {
         throw new ParametricError("element is still the target of relationship " + relationship.id.value);
-      for (property in relationship.properties()) if (propertyReferencesElement(doc, property,
-        target.id.value)) throw new ParametricError("element is still referenced by relationship property "
-        + property.name + ": " + target.id.value);
+      }
+      for (property in relationship.properties()) {
+        if (propertyReferencesElement(doc, property,
+          target.id.value)) {
+          throw new ParametricError("element is still referenced by relationship property "
+            + property.name + ": " + target.id.value);
+        }
+      }
     }
-    for (feature in doc.features) if (feature.active) for (reference in feature.elementReferences())
-      if (reference.documentId.value == doc.id.value && reference.elementId.value
-      == target.id.value) throw new ParametricError("element is still referenced by feature "
-      + feature.id.toInt() + ": " + target.id.value);
+    for (feature in doc.features) {
+      if (feature.active) {
+        for (reference in feature.elementReferences()) {
+          if (reference.documentId.value == doc.id.value && reference.elementId.value
+            == target.id.value) {
+            throw new ParametricError("element is still referenced by feature "
+              + feature.id.toInt() + ": " + target.id.value);
+          }
+        }
+      }
+    }
   }
 
   static function propertyReferencesElement(doc:Document, property:TypedProperty, elementId:String):Bool {
@@ -438,7 +475,9 @@ class DocumentElements {
 
   public static function validateOwnedElement(doc:Document, element:Element):Void {
     if (element == null || element.document != doc || doc.elements.get(element.id.value)
-      != element) throw new ParametricError("element belongs to another document or has been removed");
+      != element) {
+      throw new ParametricError("element belongs to another document or has been removed");
+    }
   }
 
   static function validateElementName(name:String):Void {
@@ -447,6 +486,8 @@ class DocumentElements {
 
   static function validateElementOutput(doc:Document, output:Feature):Void {
     if (output == null || output.document != doc || doc.featureById(output.id.toInt())
-      != output) throw new ParametricError("element output belongs to another document");
+      != output) {
+      throw new ParametricError("element output belongs to another document");
+    }
   }
 }

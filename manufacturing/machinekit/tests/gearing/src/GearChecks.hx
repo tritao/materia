@@ -51,11 +51,13 @@ class GearChecks {
       new TimedEvent(Int64.ofInt(0), "hob.speed", Analog(rpm)),
       new TimedEvent(Int64.ofInt(0), "hob.direction", Analog(1))
     ];
-    for (value in GearEvents.engage(1, [new GearTerm(0, ratio, 1000000, 2 * Math.PI / 8388608)], 4000)) switch value {
-      case Process(command, argument):
-        result.push(new TimedEvent(Int64.ofInt(0), GearEvents.channel(1), Process(command, argument)));
-      case _:
-        throw "bad event";
+    for (value in GearEvents.engage(1, [new GearTerm(0, ratio, 1000000, 2 * Math.PI / 8388608)], 4000)) {
+      switch value {
+        case Process(command, argument):
+          result.push(new TimedEvent(Int64.ofInt(0), GearEvents.channel(1), Process(command, argument)));
+        case _:
+          throw "bad event";
+      }
     }
     return result;
   }
@@ -75,7 +77,7 @@ class GearChecks {
     var loadedChecker = new PlanCheck(m, ["table/C"], options);
     options.resistingEfforts.set("table/C", 0);
     var loaded = loadedChecker.checkSegments(still, 0, 0, events(1 / 200));
-    check(loaded.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
+    check(loaded.diagnostics.any(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque),
       "explicit cutting reaction overloads geared C; checker owns copied effort map");
     check(new PlanCheck(m, ["table/C"], options).checkSegments(still, 0, 0, events(1 / 200)).diagnostics.length == 0,
       "zero reaction retains existing geared behavior");
@@ -100,11 +102,11 @@ class GearChecks {
       coefficients: [[0.0, 1.0]]
     }]);
     var sum = checker.checkSegments(additive, 3, 0, events(1 / 100));
-    check(sum.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
+    check(sum.diagnostics.count(d -> d.kind == PlanDiagnosticKind.GearSpeed) == 1,
       "combined additive and geared speed is checked");
     options.processAccelerations.set("spindle/B", 1000000);
     var torque = new PlanCheck(m, ["table/C"], options).checkSegments(still, 4, 0, events(1 / 200));
-    check(torque.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque).length > 0,
+    check(torque.diagnostics.any(d -> d.kind == PlanDiagnosticKind.ServoPeakTorque),
       "geared master acceleration contributes to table torque");
     var released = checker.checkSegments(still,
       5,
@@ -116,7 +118,7 @@ class GearChecks {
     for (event in events(1 / 20)) shortEvents.push(new TimedEvent(Int64.ofInt(123450001), event.channel, event.value));
     shortEvents.push(new TimedEvent(Int64.ofInt(123450002), GearEvents.channel(1), Process("gear.release", 0)));
     var brief = checker.checkSegments(still, 6, 0, shortEvents);
-    check(brief.diagnostics.filter(d -> d.kind == PlanDiagnosticKind.GearSpeed).length == 1,
+    check(brief.diagnostics.count(d -> d.kind == PlanDiagnosticKind.GearSpeed) == 1,
       "gear event boundaries are checked between grid samples");
     var ordinary = model();
     ordinary.actuators[1].processVelocity = null;

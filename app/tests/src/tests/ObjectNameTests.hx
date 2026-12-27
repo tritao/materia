@@ -5,8 +5,7 @@ import app.ProjectDocumentSession;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 
 /** Generated names and explicit document overrides have one visible value. */
-@:access(app.ProjectDocumentSession) @:access(app.EditorSceneTree) @:access(app.Main
-  .ReferenceEditorApp) class ObjectNameTests {
+@:access(app.ProjectDocumentSession) @:access(app.EditorSceneTree) @:access(app.Main.ReferenceEditorApp) class ObjectNameTests {
   static var assertions = 0;
   static function check(value:Bool, message:String):Void {
     assertions++;
@@ -115,7 +114,9 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       };
       var shared = new app.ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
-        for (record in shared.objects) if (record.id == "project:" + role) return record.label;
+        for (record in shared.objects) {
+          if (record.id == "project:" + role) return record.label;
+        }
         throw "Missing role fixture " + role;
       }
       check(roleLabel("left/bolt") == "Bolt (1)" && roleLabel("right/bolt") == "Bolt (2)",

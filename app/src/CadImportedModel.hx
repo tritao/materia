@@ -32,7 +32,7 @@ class CadImportedModel implements CadSessionModel {
 
   public static function decode(graph:String):CadImportedModel return new CadImportedModel(DocumentCodec.decode(graph));
 
-  static inline var PRODUCT = "supplier.motedis.product";
+  static inline final PRODUCT = "supplier.motedis.product";
 
   public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
     var element = document.createObject("Supplier product identity");
@@ -47,7 +47,7 @@ class CadImportedModel implements CadSessionModel {
         var payload = JsonText.parse(property.value.asString(), "the supplier identity snapshot").asObject();
         if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
         var product = payload.object("product");
-        var sku = product == null ? null : product.string("sku");
+        var sku = product?.string("sku");
         if (product == null || sku == null || product.string("id") != "motedis:" + sku)
           throw "Invalid supplier identity snapshot";
         return machinekit.catalog.MotedisProductCodec

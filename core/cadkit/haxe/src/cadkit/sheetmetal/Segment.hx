@@ -21,18 +21,24 @@ class Segment {
     this.sweep = sweep;
   }
   public static function line(start:Vec2, end:Vec2):Segment {
-    if (!start.isFinite() || !end.isFinite()) throw new SheetDiagnosis("sheet.invalid-outline",
-      "Outline coordinates must be finite");
-    if (start.distanceTo(end) <= 1e-9) throw new SheetDiagnosis("sheet.invalid-outline",
-      "A line must have positive length");
+    if (!start.isFinite() || !end.isFinite()) {
+      throw new SheetDiagnosis("sheet.invalid-outline",
+        "Outline coordinates must be finite");
+    }
+    if (start.distanceTo(end) <= 1e-9) {
+      throw new SheetDiagnosis("sheet.invalid-outline",
+        "A line must have positive length");
+    }
     return new Segment(start, end, null, 0, 0, 0);
   }
   public static function arc(center:Vec2, radius:Float, startAngle:Float, sweep:Float):Segment {
     if (!center.isFinite()) throw new SheetDiagnosis("sheet.invalid-outline", "Outline coordinates must be finite");
     if (!Math.isFinite(radius) || radius <= 0 || !Math.isFinite(startAngle)
       || !Math.isFinite(sweep) || Math.abs(sweep) <= 1e-12
-      || Math.abs(sweep) > 2 * Math.PI) throw new SheetDiagnosis("sheet.invalid-outline",
-      "An arc needs a positive radius and a finite sweep up to one turn");
+      || Math.abs(sweep) > 2 * Math.PI) {
+      throw new SheetDiagnosis("sheet.invalid-outline",
+        "An arc needs a positive radius and a finite sweep up to one turn");
+    }
     return new Segment(new Vec2(center.x + radius * Math.cos(startAngle), center.y + radius * Math.sin(startAngle)),
       new Vec2(center.x + radius * Math.cos(startAngle + sweep), center.y + radius * Math.sin(startAngle + sweep)),
       center,
@@ -58,10 +64,14 @@ class Segment {
     return (c.x * (end.y - start.y) - c.y * (end.x - start.x) + radius * radius * sweep) / 2;
   }
   public function point(fraction:Float):Vec2 {
-    if (!Math.isFinite(fraction) || fraction < 0 || fraction > 1) throw new SheetDiagnosis("sheet.invalid-outline",
-      "Segment fraction must lie in [0, 1]");
-    if (center == null) return new Vec2(start.x + (end.x - start.x) * fraction,
-      start.y + (end.y - start.y) * fraction);
+    if (!Math.isFinite(fraction) || fraction < 0 || fraction > 1) {
+      throw new SheetDiagnosis("sheet.invalid-outline",
+        "Segment fraction must lie in [0, 1]");
+    }
+    if (center == null) {
+      return new Vec2(start.x + (end.x - start.x) * fraction,
+        start.y + (end.y - start.y) * fraction);
+    }
     var c = arcCenter();
     var a = startAngle + sweep * fraction;
     return new Vec2(c.x + radius * Math.cos(a), c.y + radius * Math.sin(a));
@@ -87,8 +97,10 @@ class Segment {
       for (i in 0...4) {
         var angle = i * Math.PI / 2;
         var distance = sweep > 0 ? positiveAngle(angle - startAngle) : positiveAngle(startAngle - angle);
-        if (distance <= Math.abs(sweep) + 1e-12) result.push(new Vec2(c.x + radius * Math.cos(angle),
-          c.y + radius * Math.sin(angle)));
+        if (distance <= Math.abs(sweep) + 1e-12) {
+          result.push(new Vec2(c.x + radius * Math.cos(angle),
+            c.y + radius * Math.sin(angle)));
+        }
       }
     }
     return result;

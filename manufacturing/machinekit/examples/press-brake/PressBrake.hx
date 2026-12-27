@@ -44,8 +44,10 @@ class PressBlock extends MachineComponent {
   public final height:Float;
 
   public function new(drawing:String, name:String, width:Float, depth:Float, height:Float) {
-    for (value in [width, depth, height]) if (!Math.isFinite(value) || value <= 0)
-      throw "Invalid press block dimensions";
+    for (value in [width, depth, height]) {
+      if (!Math.isFinite(value) || value <= 0)
+        throw "Invalid press block dimensions";
+    }
     super('$name-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}', name, "steel",
       true);
     this.width = width;
@@ -91,14 +93,18 @@ class PressGaugeCarriage extends PressBlock {
     box("lift-drive-web", 20, 20, 10, 390, -20, -10);
     box("lift-drive-tray", 90, 10, 10, 445, -25, -10);
     box("lift-drive-post", 60, 20, 387.5, 450, -20, 0);
-    for (end in 0...2) box(end == 0 ? "lift-near-pad" : "lift-far-pad", 60, 5, end == 0 ? 25 : 20, 450, -7.5,
-      end == 0 ? 2.5 : 367.5);
+    for (end in 0...2) {
+      box(end == 0 ? "lift-near-pad" : "lift-far-pad", 60, 5, end == 0 ? 25 : 20, 450, -7.5,
+        end == 0 ? 2.5 : 367.5);
+    }
     for (side in [-1, 1]) box(side < 0 ? "left-upright" : "right-upright", 40, 40, 210, side * 200, 20, 60);
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([for (box in boxes) box.bounds]));
     addConnector("liftMotorPlate", Mount, atFrame(450, -20, -5));
-    for (end in 0...2) addConnector(end == 0 ? "liftNearSupport" : "liftFarSupport", Mount,
-      AssemblyFrames.compose(atFrame(450, 20, end == 0 ? 15 : 377.5),
-      ScrewSupportUnit.bk12().connector("mount").frame));
+    for (end in 0...2) {
+      addConnector(end == 0 ? "liftNearSupport" : "liftFarSupport", Mount,
+        AssemblyFrames.compose(atFrame(450, 20, end == 0 ? 15 : 377.5),
+        ScrewSupportUnit.bk12().connector("mount").frame));
+    }
     var railRotation = machinekit.assembly.AxisBuilder.orient(0, 0, 0, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
     var liftRotation:AssemblyFrame = new AssemblyFrame(0, 0, 0, 0, 0, 1, 0);
     for (side in [-1, 1]) {
@@ -170,11 +176,13 @@ private class PressBallScrew extends BallScrew {
     var jOut = ScrewSupportUnit.bf12().boreDiameter / 2;
     var input = inputJournalLength, output = totalLength - outputJournalLength, end = totalLength;
     var race = thread.screwDiameter / 2;
-    if (detail == Envelope) return threadedRace(b, machinekit.motion.LeadScrew.turnedSections([
-      {r: jIn, z1: input, name: "input-journal"},
-      {r: race, z1: output, name: "race"},
-      {r: jOut, z1: end, name: "output-journal"}
-    ]).turned(b), detail);
+    if (detail == Envelope) {
+      return threadedRace(b, machinekit.motion.LeadScrew.turnedSections([
+        {r: jIn, z1: input, name: "input-journal"},
+        {r: race, z1: output, name: "race"},
+        {r: jOut, z1: end, name: "output-journal"}
+      ]).turned(b), detail);
+    }
     var section = new cadkit.parametric.recording.Outline(0, 0).line(jIn - 0.6, 0).line(jIn, 0.6).to("input-journal",
       jIn, input - 1.2).line(jIn - 0.3, input - 0.8).line(jIn - 0.3, input).line(race, input).to("race", race,
       output).line(jOut - 0.3, output).line(jOut - 0.3, output + 0.8).line(jOut, output + 1.2).to("output-journal",
@@ -247,7 +255,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     return new CylinderPhaseSpeeds(STROKE_MM, 80, 8, 70, OPEN_TOOL_GAP_MM - 1.5 - 10);
 
   /** Assumed hard-cap deflection allowance at maximum no-load flow speed, in millimetres. */
-  public static inline var RAM_STOP_DEFLECTION_MM:Float = 0.05;
+  public static inline final RAM_STOP_DEFLECTION_MM:Float = 0.05;
 
   /** Impact energy per unit mass gives stop stiffness per mass v²/d², hence tau = d/v. */
   public function ramStopResponse():materia.assembly.AssemblyJointStop
@@ -303,23 +311,26 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     super();
     this.withR = withR;
     if (!Math.isFinite(fingerHalfSpacing) || fingerHalfSpacing <= GaugeFinger.WIDTH_MM / 2
-      || fingerHalfSpacing > (gaugeWidth - GaugeFinger.WIDTH_MM) / 2)
+      || fingerHalfSpacing > (gaugeWidth - GaugeFinger.WIDTH_MM) / 2) {
       throw "Manual finger spacing must separate both fingers and keep them on the backgauge carrier";
+    }
     this.fingerHalfSpacing = fingerHalfSpacing;
     cylinder = new HydraulicCylinder(160, 100, STROKE_MM);
-    phaseSpeeds = phases == null ? referencePhaseSpeeds() : phases;
+    phaseSpeeds = phases ?? referencePhaseSpeeds();
     if (Math.abs(phaseSpeeds.stroke - STROKE_MM) > 1e-6) throw "Press flow setup must match the ram stroke";
     supplyPressurePa = capacityN / (2 * cylinder.pistonArea());
     var punch = ToolingCatalogue.straight(), die = ToolingCatalogue.dies()[1];
     var punchRow = new ToolRow([new ToolSegment(Punch(punch), 100), new ToolSegment(Punch(punch), 50)], [0]);
     var dieRow = new ToolRow([new ToolSegment(SingleV(die), 200)], []);
-    toolLayout = layout == null ? new ToolLayout(bedLength,
-      [new ToolStation("V12", punchRow, dieRow, (bedLength - 200) / 2)]) : layout;
+    toolLayout = layout ?? new ToolLayout(bedLength,
+      [new ToolStation("V12", punchRow, dieRow, (bedLength - 200) / 2)]);
     if (toolLayout.bedLength != bedLength || toolLayout.stations().length == 0)
       throw "Reference press needs installed tooling on its 1600 mm bed";
     var minimumDie = Math.POSITIVE_INFINITY;
-    for (station in toolLayout.stations()) minimumDie = Math.min(minimumDie,
-      machinekit.pressbrake.ToolProfiles.height(station.dies.profile));
+    for (station in toolLayout.stations()) {
+      minimumDie = Math.min(minimumDie,
+        machinekit.pressbrake.ToolProfiles.height(station.dies.profile));
+    }
     // Additional physical downward rail travel registers a formed lip below the die-top datum.
     if (!Math.isFinite(gaugeDownTravel) || gaugeDownTravel < 0 || gaugeDownTravel > minimumDie)
       throw "Downward gauge travel must keep the finger contact at or above the bed";
@@ -499,9 +510,11 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     }
     mounted(gaugeParent, lift, "blockLeft", "gaugeRBlockLeft", "top");
     mounted("gaugeRBlockRight", LinearRailBlock.metric("MGN12C"), "top", gaugeParent, "blockRight");
-    if (withR) servoScrew("R", gaugeParent, "gaugeR", new PressBallScrew(400), at(450, 270, 650),
-      new AssemblyVector(0, 0, 1),
-      new AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-100W", 3);
+    if (withR) {
+      servoScrew("R", gaugeParent, "gaugeR", new PressBallScrew(400), at(450, 270, 650),
+        new AssemblyVector(0, 0, 1),
+        new AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-100W", 3);
+    }
     for (side in [-1, 1]) {
       var id = side < 0 ? "fingerLeft" : "fingerRight";
       place(id, new GaugeFinger(), at(side * fingerHalfSpacing, 0, gaugeBaseHeight));

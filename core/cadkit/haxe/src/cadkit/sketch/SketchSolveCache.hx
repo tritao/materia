@@ -3,10 +3,10 @@ package cadkit.sketch;
 import std.bytes.Bytes;
 
 /**
-	How a part is recognised across solves (see `CachedPart`, `PartStructure`):
-	its structure as a compact 128-bit digest string, and the numbers its
-	solution depends on, compared exactly rather than through strings.
-*/
+  How a part is recognised across solves (see `CachedPart`, `PartStructure`):
+  its structure as a compact 128-bit digest string, and the numbers its
+  solution depends on, compared exactly rather than through strings.
+ */
 class SketchSolveCache {
   static inline final FNV_OFFSET_1:Int64 = 0xcbf29ce484222325;
   static inline final FNV_PRIME_1:Int64 = 0x100000001b3;
@@ -49,7 +49,9 @@ class SketchSolveCache {
       mixString(state, e.kind);
       mixString(state, e.first);
       var second = e.second;
-      if (second == null) mixByte(state, 0);
+      if (second == null) {
+        mixByte(state, 0);
+      }
       else {
         mixByte(state, 1);
         mixString(state, second);
@@ -116,7 +118,9 @@ class SketchSolveCache {
 
   public static function sameValues(a:Array<Float>, b:Array<Float>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i] != b[i]) return false;
+    for (i in 0...a.length) {
+      if (a[i] != b[i]) return false;
+    }
     return true;
   }
 }

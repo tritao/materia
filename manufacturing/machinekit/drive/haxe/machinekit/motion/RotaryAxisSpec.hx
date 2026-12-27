@@ -24,8 +24,12 @@ class RotaryAxisSpec {
     this.drivePart = drivePart;
     this.encoderPart = encoderPart;
     this.errorPart = errorPart;
-    for (row in all()) if (!Math.isFinite(row.value)
-      || row.value < 0 || row.reason.trim() == "") throw 'invalid rotary value ${row.name}';
+    for (row in all()) {
+      if (!Math.isFinite(row.value)
+        || row.value < 0 || row.reason.trim() == "") {
+        throw 'invalid rotary value ${row.name}';
+      }
+    }
   }
   public function number(name:String):Float return data.number(name);
   public function basis(name:String):ValueBasis return switch data.token(name + "Basis") {

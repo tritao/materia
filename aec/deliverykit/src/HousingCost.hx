@@ -29,8 +29,11 @@ class HousingPrices {
   static function number(value:String, id:String):Result<Float, String> {
     final parts = value.split(".");
     if (parts.length > 2 || parts.contains("")) return Err("Invalid price or factor at " + id);
-    for (s in parts) for (c in s.codePoints())
-      if (c < "0".code || c > "9".code) return Err("Expected nonnegative decimal at " + id);
+    for (s in parts) {
+      for (c in s.codePoints()) {
+        if (c < "0".code || c > "9".code) return Err("Expected nonnegative decimal at " + id);
+      }
+    }
     final n = Float.parse(value).unwrapOr(Math.NaN);
     if (!n.isFinite() || n > 1e9) return Err("Value out of range at " + id);
     return Ok(n);
@@ -50,13 +53,17 @@ class HousingPrices {
       if (line.trim() == "") continue;
       final f = line.split("\t"), id = f[0], spec = expected.get(id);
       if (spec == null || f.length != 8 || f[7].trim() == "") return Err("Invalid or duplicate price row " + id);
-      for (i in 0...5) if (f[i] != spec[i]) return Err("Changed price identity or unit at " + id);
+      for (i in 0...5) {
+        if (f[i] != spec[i]) return Err("Changed price identity or unit at " + id);
+      }
       expected.remove(id);
       final factor = try number(f[5], id), rate = try number(f[6], id);
       if (f[1] == "input") {
         if (factor != 1) return Err("Assumptions require factor 1");
         prices.assumptions.set(id, rate);
-      } else prices.rows.push(new PriceLine(id, f[1], f[2], f[3], f[4], factor, rate, f[7]));
+      } else {
+        prices.rows.push(new PriceLine(id, f[1], f[2], f[3], f[4], factor, rate, f[7]));
+      }
     }
     for (id in expected.keys()) return Err("Missing price " + id);
     return Ok(prices);
@@ -101,7 +108,9 @@ class HousingCost {
     for (line in prices.rows) totals.set(line.group, money(get(line.group) + line.amount(measures)));
     function packageCost(ids:Array<String>):Float {
       var total = 0.0;
-      for (line in prices.rows) if (ids.contains(line.id)) total += line.amount(measures);
+      for (line in prices.rows) {
+        if (ids.contains(line.id)) total += line.amount(measures);
+      }
       return money(total);
     }
     totals.set("roof_package", packageCost([
@@ -154,7 +163,9 @@ class HousingCost {
     final text = SupplyBudget.csvField;
     function q(n:Float):String return '${SupplyBudget.round6(n)}';
     final keys = base.keys.copy();
-    for (key in measures.keys) if (!keys.contains(key)) keys.push(key);
+    for (key in measures.keys) {
+      if (!keys.contains(key)) keys.push(key);
+    }
     for (key in keys) {
       final a = base.get(key), b = measures.get(key);
       rows.push('measure,$key,,,,$key,${q(a)},${q(b)},${q(b-a)},,,,,');

@@ -26,26 +26,26 @@ import std.wire.MessagePack;
 /** Encoding, decoding, and content digesting for `SceneArtifact` v53 (`@:wire MessagePack` metadata + raw streams). */
 @:allow(materia.project)
 class SceneArtifactCodec {
-  public static inline var MAX_VERTICES:Int = 2000000;
-  public static inline var MAX_TRIANGLES:Int = 4000000;
-  public static inline var MAX_FACE_RANGES:Int = 100000;
+  public static inline final MAX_VERTICES:Int = 2000000;
+  public static inline final MAX_TRIANGLES:Int = 4000000;
+  public static inline final MAX_FACE_RANGES:Int = 100000;
 
-  static inline var MAX_PRESENTATION_BYTES:Int = 2000000;
-  static inline var MAX_RECIPE_BYTES:Int = 2000000;
-  static inline var MAX_DIAGNOSTICS_BYTES:Int = 2000000;
-  static inline var MAX_MACHINING_BYTES:Int = 8000000;
-  static inline var MAX_MOBILE_BYTES:Int = 100000;
-  static inline var MAX_MISSION_BYTES:Int = 1000000;
-  static inline var MAX_TOOLS_BYTES:Int = 100000;
-  static inline var MAX_SENSORS_BYTES:Int = 100000;
-  static inline var MAX_MOTION_BYTES:Int = 1000000;
-  static inline var MAX_CELL_BYTES:Int = 100000;
-  static inline var MAX_PROJECT_BYTES:Int = 2000000;
-  static inline var MAX_SHEETS_BYTES:Int = 2000000;
-  static inline var MAX_PRINTING_HEADER_BYTES:Int = 1000000;
-  static inline var MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
-  static inline var MAX_WIRE_CUTTING_BYTES:Int = 8000000;
-  static inline var MAX_OPAQUE_BYTES:Int = 16000000;
+  static inline final MAX_PRESENTATION_BYTES:Int = 2000000;
+  static inline final MAX_RECIPE_BYTES:Int = 2000000;
+  static inline final MAX_DIAGNOSTICS_BYTES:Int = 2000000;
+  static inline final MAX_MACHINING_BYTES:Int = 8000000;
+  static inline final MAX_MOBILE_BYTES:Int = 100000;
+  static inline final MAX_MISSION_BYTES:Int = 1000000;
+  static inline final MAX_TOOLS_BYTES:Int = 100000;
+  static inline final MAX_SENSORS_BYTES:Int = 100000;
+  static inline final MAX_MOTION_BYTES:Int = 1000000;
+  static inline final MAX_CELL_BYTES:Int = 100000;
+  static inline final MAX_PROJECT_BYTES:Int = 2000000;
+  static inline final MAX_SHEETS_BYTES:Int = 2000000;
+  static inline final MAX_PRINTING_HEADER_BYTES:Int = 1000000;
+  static inline final MAX_PRINTING_SOURCE_BYTES:Int = 40000000;
+  static inline final MAX_WIRE_CUTTING_BYTES:Int = 8000000;
+  static inline final MAX_OPAQUE_BYTES:Int = 16000000;
 
   public static function encode(data:SceneArtifactData):Bytes return write(data, false);
 
@@ -91,9 +91,9 @@ class SceneArtifactCodec {
       return bytes;
     }
 
-    var unit = data.lengthUnit == null ? LengthUnit.fromScale(data.metresPerUnit) : data.lengthUnit;
-    var unitText = Bytes.ofString(unit);
-    var names:Array<{
+    final unit = data.lengthUnit ?? LengthUnit.fromScale(data.metresPerUnit);
+    final unitText = Bytes.ofString(unit);
+    final names:Array<{
       id:Bytes,
       name:Bytes,
       finish:Bytes,
@@ -111,74 +111,75 @@ class SceneArtifactCodec {
       details:Bytes
     }> = [];
 
-    var assemblyDef = data.assemblyDefinition;
-    var assemblyDefinition = requireSize(assemblyDef == null
+    final assemblyDef = data.assemblyDefinition;
+    final assemblyDefinition = requireSize(assemblyDef == null
       ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encode(assemblyDef)),
       SceneArtifact.MAX_ASSEMBLY_BYTES,
       "Scene artifact assembly metadata is too large");
-    var assemblyState = requireSize(data.assemblyState == null || assemblyDef == null
+    final assemblyState = requireSize(data.assemblyState == null || assemblyDef == null
       ? Bytes.alloc(0)
       : text(AssemblyDefinitionCodec.encodeState(assemblyDef, data.assemblyState)),
       SceneArtifact.MAX_ASSEMBLY_BYTES,
       "Scene artifact assembly metadata is too large");
-    var presentation = requireSize(data.presentation == null || assemblyDef == null
+    final presentation = requireSize(data.presentation == null || assemblyDef == null
       ? Bytes.alloc(0)
       : text(PresentationCodec.encode(assemblyDef, data.presentation)),
       MAX_PRESENTATION_BYTES,
       "Scene artifact presentation is too large");
-    var recipeDocument = requireSize(data.recipeDocument == null ? Bytes.alloc(0) : text(data.recipeDocument),
+    final recipeDocument = requireSize(data.recipeDocument == null ? Bytes.alloc(0) : text(data.recipeDocument),
       MAX_RECIPE_BYTES,
       "Scene artifact recipe document is too large");
-    var recipeDiagnostics = requireSize(data.recipeDiagnostics == null
+    final recipeDiagnostics = requireSize(data.recipeDiagnostics == null
       ? Bytes.alloc(0) : MessagePack.encode(data.recipeDiagnostics),
       MAX_DIAGNOSTICS_BYTES,
       "Scene artifact recipe diagnostics are too large");
-    var machining = requireSize(data.machining == null ? Bytes.alloc(0) : MessagePack.encode(data.machining),
+    final machining = requireSize(data.machining == null ? Bytes.alloc(0) : MessagePack.encode(data.machining),
       MAX_MACHINING_BYTES,
       "Scene artifact machining job is too large");
-    var mobileBase = requireSize(data.mobileBase == null ? Bytes.alloc(0) : MessagePack.encode(data.mobileBase),
+    final mobileBase = requireSize(data.mobileBase == null ? Bytes.alloc(0) : MessagePack.encode(data.mobileBase),
       MAX_MOBILE_BYTES,
       "Scene artifact mobile base is too large");
-    var missions = requireSize(data.missions == null ? Bytes.alloc(0) : MessagePack.encode(data.missions),
+    final missions = requireSize(data.missions == null ? Bytes.alloc(0) : MessagePack.encode(data.missions),
       MAX_MISSION_BYTES,
       "Scene artifact mission is too large");
-    var robotTools = requireSize(data.robotTools == null ? Bytes.alloc(0) : MessagePack.encode(data.robotTools),
+    final robotTools = requireSize(data.robotTools == null ? Bytes.alloc(0) : MessagePack.encode(data.robotTools),
       MAX_TOOLS_BYTES,
       "Scene artifact robot tools are too large");
-    var robotSensors = requireSize(data.robotSensors == null ? Bytes.alloc(0) : MessagePack.encode(data.robotSensors),
+    final robotSensors = requireSize(data.robotSensors == null ? Bytes.alloc(0) : MessagePack.encode(data.robotSensors),
       MAX_SENSORS_BYTES,
       "Scene artifact robot sensors are too large");
-    var machineMotion = requireSize(data.machineMotion == null
+    final machineMotion = requireSize(data.machineMotion == null
       ? Bytes.alloc(0) : MessagePack.encode(data.machineMotion),
       MAX_MOTION_BYTES,
       "Scene artifact machine motion is too large");
-    var controllers = requireSize(data.controllers == null ? Bytes.alloc(0) : MessagePack.encode(data.controllers),
+    final controllers = requireSize(data.controllers == null ? Bytes.alloc(0) : MessagePack.encode(data.controllers),
       MAX_CELL_BYTES,
       "Scene artifact cell wiring is too large");
-    var signals = requireSize(data.signals == null ? Bytes.alloc(0) : MessagePack.encode(data.signals),
+    final signals = requireSize(data.signals == null ? Bytes.alloc(0) : MessagePack.encode(data.signals),
       MAX_CELL_BYTES,
       "Scene artifact cell wiring is too large");
-    var projectValue = data.project;
-    var project = requireSize(projectValue == null
+    final projectValue = data.project;
+    final project = requireSize(projectValue == null
       ? Bytes.alloc(0)
       : MessagePack.encode(canonical ? canonicalizeProject(projectValue) : projectValue),
       MAX_PROJECT_BYTES,
       "Scene artifact project settings are too large");
-    var sheets = requireSize(data.sheets == null ? Bytes.alloc(0) : MessagePack.encode(data.sheets),
+    final sheets = requireSize(data.sheets == null ? Bytes.alloc(0) : MessagePack.encode(data.sheets),
       MAX_SHEETS_BYTES,
       "Scene artifact sheet stock is too large");
-    var printing = data.printing;
-    var printingHeader = requireSize(printing == null ? Bytes.alloc(0) : MessagePack.encode(printingHeaderOf(printing)),
+    final printing = data.printing;
+    final printingHeader = requireSize(printing == null
+      ? Bytes.alloc(0) : MessagePack.encode(printingHeaderOf(printing)),
       MAX_PRINTING_HEADER_BYTES,
       "Scene artifact print job header is too large");
-    var printingSource = requireSize(printing == null ? Bytes.alloc(0) : Bytes.ofString(printing.source),
+    final printingSource = requireSize(printing == null ? Bytes.alloc(0) : Bytes.ofString(printing.source),
       MAX_PRINTING_SOURCE_BYTES,
       "Scene artifact print job is too large");
-    var wireCutting = requireSize(data.wireCutting == null ? Bytes.alloc(0) : MessagePack.encode(data.wireCutting),
+    final wireCutting = requireSize(data.wireCutting == null ? Bytes.alloc(0) : MessagePack.encode(data.wireCutting),
       MAX_WIRE_CUTTING_BYTES,
       "Scene artifact wire-cutting job is too large");
 
-    var sections:Array<Bytes> = [
+    final sections:Array<Bytes> = [
       assemblyDefinition,
       assemblyState,
       presentation,
@@ -203,40 +204,36 @@ class SceneArtifactCodec {
 
     for (part in data.parts) {
       SceneArtifactValidator.validatePart(part, true);
-      var id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
+      final id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
       if (id.length == 0 || id.length > 4096 || name.length == 0 || name.length > 4096)
         throw "Scene artifact has an invalid part ID or name";
-      var finish = Bytes.ofString(part.appearance == null ? "neutral" : part.appearance.finish);
-      var idValue = part.materialId == null ? "neutral" : part.materialId;
-      var materialId = Bytes.ofString(idValue);
-      var spec = part.materialSpec == null ? MaterialLibrary.require(idValue).physical.spec : part.materialSpec;
-      var materialSpec = Bytes.ofString(spec);
-      var density = part.materialDensity == null
-        ? MaterialLibrary.require(idValue).physical.density
-        : part.materialDensity;
-      var meshProperties = MeshMassProperties.compute(part.vertices, part.indices);
-      var volume = part.volume == null ? meshProperties.volume : part.volume;
-      var partMass = part.physicalMassKg;
-      var physicalMass = partMass == null
-        ? volume * density * Math.pow(data.metresPerUnit, 3)
-        : partMass;
-      var physicalInertia = part.physicalInertiaKgM2 == null
+      final finish = Bytes.ofString(part.appearance == null ? "neutral" : part.appearance.finish);
+      final idValue = part.materialId ?? "neutral";
+      final materialId = Bytes.ofString(idValue);
+      final spec = part.materialSpec ?? MaterialLibrary.require(idValue).physical.spec;
+      final materialSpec = Bytes.ofString(spec);
+      final density = part.materialDensity ?? MaterialLibrary.require(idValue).physical.density;
+      final meshProperties = MeshMassProperties.compute(part.vertices, part.indices);
+      final volume = part.volume ?? meshProperties.volume;
+      final partMass = part.physicalMassKg;
+      final physicalMass = partMass ?? volume * density * Math.pow(data.metresPerUnit, 3);
+      final physicalInertia = part.physicalInertiaKgM2 == null
         ? [
-          for (value in (part.inertia == null ? meshProperties.inertia : part.inertia))
+          for (value in (part.inertia ?? meshProperties.inertia))
             value * density * Math.pow(data.metresPerUnit, 5)
             * (physicalMass / (volume * density * Math.pow(data.metresPerUnit, 3)))
         ]
         : part.physicalInertiaKgM2.copy();
-      var faceDescriptors = part.faceDescriptors;
-      var faces = requireSize(faceDescriptors == null ? Bytes.alloc(0) : text(faceDescriptors),
+      final faceDescriptors = part.faceDescriptors;
+      final faces = requireSize(faceDescriptors == null ? Bytes.alloc(0) : text(faceDescriptors),
         MAX_OPAQUE_BYTES,
         'Scene artifact part "${part.id}" face descriptors are too large');
-      var threads = requireSize(part.threads == null
-        || part.threads.length == 0 ? Bytes.alloc(0) : MessagePack.encode(part.threads),
+      final threads = requireSize((part.threads == null
+        || part.threads.length == 0) ? Bytes.alloc(0) : MessagePack.encode(part.threads),
         MAX_OPAQUE_BYTES,
         'Scene artifact part "${part.id}" threads are too large');
-      var details = requireSize(part.details == null
-        || part.details.length == 0 ? Bytes.alloc(0) : MessagePack.encode(part.details),
+      final details = requireSize((part.details == null
+        || part.details.length == 0) ? Bytes.alloc(0) : MessagePack.encode(part.details),
         MAX_OPAQUE_BYTES,
         'Scene artifact part "${part.id}" surface details are too large');
       names.push({
@@ -250,11 +247,11 @@ class SceneArtifactCodec {
         threads: threads,
         details: details,
         volume: volume,
-        center: part.centerOfMass == null ? meshProperties.centerOfMass : part.centerOfMass,
-        inertia: part.inertia == null ? meshProperties.inertia : part.inertia,
+        center: part.centerOfMass ?? meshProperties.centerOfMass,
+        inertia: part.inertia ?? meshProperties.inertia,
         physicalMass: physicalMass,
-        physicalMassDeclared: part.physicalMassDeclared == null ? part.physicalMassKg
-          != null : part.physicalMassDeclared,
+        physicalMassDeclared: part.physicalMassDeclared ?? part.physicalMassKg
+          != null,
         physicalInertia: physicalInertia
       });
       length += 250 + finish.length + materialId.length + materialSpec.length + id.length + name.length
@@ -273,7 +270,7 @@ class SceneArtifactCodec {
     offset = putChunk(result, offset, unitText);
     offset = putInt(result, offset, data.parts.length);
     for (index in 0...data.parts.length) {
-      var part = data.parts[index], info = names[index];
+      final part = data.parts[index], info = names[index];
       offset = putChunk(result, offset, info.id);
       offset = putChunk(result, offset, info.name);
       for (color in [part.red, part.green, part.blue]) {
@@ -281,7 +278,7 @@ class SceneArtifactCodec {
         offset += 4;
       }
       offset = putChunk(result, offset, info.finish);
-      var appearance = part.appearance == null ? Appearances.neutral() : part.appearance;
+      final appearance = part.appearance ?? Appearances.neutral();
       result.setFloat(offset, appearance.metallic);
       offset += 4;
       result.setFloat(offset, appearance.roughness);
@@ -356,7 +353,7 @@ class SceneArtifactCodec {
   };
 
   static function canonicalizeProject(project:SceneArtifactProject):SceneArtifactProject {
-    var histories = project.histories;
+    final histories = project.histories;
     if (histories == null) return project;
     return {
       sources: project.sources,
@@ -381,63 +378,69 @@ class SceneArtifactCodec {
     return decodeProjectJson(CanonicalJson.toJsonValue(raw));
 
   static function decodeProjectJson(raw:JsonValue):SceneArtifactProject {
-    var obj = raw.asObject();
+    final obj = raw.asObject();
     if (obj == null) throw "Invalid artifact project settings";
     var variant:Null<String> = null;
-    var variantValue = obj.field("variant");
+    final variantValue = obj.field("variant");
     if (variantValue != null && variantValue != JsonValue.Null) {
       variant = variantValue.asText();
       if (variant == null || variant.trim() == "" || variant.byteLength() > 500)
         throw "Invalid artifact project variant";
       final variantBytes = variant.utf8Bytes();
-      for (i in 0...variantBytes.length) if (variantBytes.get(i) == 0) throw "Invalid artifact project variant";
+      for (i in 0...variantBytes.length) {
+        if (variantBytes.get(i) == 0) throw "Invalid artifact project variant";
+      }
     }
-    var parts = obj.array("dynamicParts"), motions = obj.array("motions");
+    final parts = obj.array("dynamicParts"), motions = obj.array("motions");
     if (parts == null || motions == null) throw "Invalid artifact project settings";
-    var dynamicParts:Array<String> = [];
+    final dynamicParts:Array<String> = [];
     for (idValue in parts) {
-      var id = idValue.asText();
+      final id = idValue.asText();
       if (id == null) throw "Invalid project dynamic part";
       dynamicParts.push(id);
     }
-    var tracks:Array<SceneArtifactProjectMotion> = [];
+    final tracks:Array<SceneArtifactProjectMotion> = [];
     for (motionValue in motions) {
-      var motion = motionValue.asObject();
+      final motion = motionValue.asObject();
       if (motion == null) throw "Invalid project motion";
-      var joint = motion.string("joint"), loop = motion.bool("loop"), rawKeys = motion.array("keys");
+      final joint = motion.string("joint"), loop = motion.bool("loop"), rawKeys = motion.array("keys");
       if (joint == null || loop == null || rawKeys == null) throw "Invalid project motion";
-      var keys:Array<SceneArtifactMotionKey> = [];
+      final keys:Array<SceneArtifactMotionKey> = [];
       for (keyValue in rawKeys) {
-        var key = keyValue.asObject();
+        final key = keyValue.asObject();
         if (key == null) throw "Invalid project motion key";
-        var time = key.number("time"), position = key.number("position");
+        final time = key.number("time"), position = key.number("position");
         if (time == null || position == null) throw "Invalid project motion key";
         keys.push({time: time, position: position});
       }
       tracks.push({joint: joint, loop: loop, keys: keys});
     }
-    for (field in ["initialView", "inspectionCameras", "hiddenPrefixes"]) if (obj.has(field))
-      throw 'Removed project presentation field "$field"; use AssemblyPresentation';
-    var sourcesValue = obj.field("sources");
-    var sources:Null<SceneSourceMap> = sourcesValue == null || sourcesValue == JsonValue.Null
+    for (field in ["initialView", "inspectionCameras", "hiddenPrefixes"]) {
+      if (obj.has(field))
+        throw 'Removed project presentation field "$field"; use AssemblyPresentation';
+    }
+    final sourcesValue = obj.field("sources");
+    final sources:Null<SceneSourceMap> = sourcesValue == null || sourcesValue == JsonValue.Null
       ? null
       : SceneSourceMap.SceneSourceMaps.decodeJson(sourcesValue);
-    var navValue = obj.field("navigation");
-    var navigation:Null<Array<SceneSourceMap.SceneNavigation>> = navValue == null || navValue == JsonValue.Null
+    final navValue = obj.field("navigation");
+    final navigation:Null<Array<SceneSourceMap.SceneNavigation>> = navValue == null || navValue == JsonValue.Null
       ? null
       : SceneSourceMap.SceneSourceMaps.decodeNavigationJson(navValue);
     var histories:Null<Array<SceneArtifactHistory>> = null;
-    var historiesValue = obj.field("histories");
+    final historiesValue = obj.field("histories");
     if (historiesValue != null && historiesValue != JsonValue.Null) {
-      var rawHistories = historiesValue.asList();
+      final rawHistories = historiesValue.asList();
       if (rawHistories == null || rawHistories.length > 256) throw "Invalid project histories";
       histories = [];
       for (entryValue in rawHistories) {
-        var entry = entryValue.asObject();
+        final entry = entryValue.asObject();
         if (entry == null) throw "Invalid project history";
-        var occurrence = entry.string("occurrence"), document = entry.string("document");
+        final occurrence = entry.string("occurrence"), document = entry.string("document");
         if (occurrence == null || document == null || occurrence == "" || document == ""
-          || document.byteLength() > 1000000) throw "Invalid project history";
+          || document.byteLength() > 1000000) {
+          throw "Invalid project history";
+        }
         histories.push({occurrence: occurrence, document: document});
       }
     }
@@ -485,81 +488,84 @@ private class SceneArtifactReader {
       if (source.get(offset++) != expected) return Err(InvalidHeader("Scene artifact has an invalid signature"));
     }
     if (!has(4)) return Err(InvalidHeader("Scene artifact has an invalid buffer length"));
-    var version = readIntUnchecked();
+    final version = readIntUnchecked();
     if (version != SceneArtifact.VERSION) return Err(UnsupportedVersion(version, SceneArtifact.VERSION));
     if (!has(8)) return Err(InvalidHeader("Scene artifact has an invalid buffer length"));
-    var metresPerUnit = readDoubleUnchecked();
-    var lengthUnit = readText()?;
+    final metresPerUnit = readDoubleUnchecked();
+    final lengthUnit = readText()?;
     if (!has(4)) return Err(InvalidHeader("Scene artifact has an invalid buffer length"));
-    var count = readIntUnchecked();
+    final count = readIntUnchecked();
     if (!Math.isFinite(metresPerUnit) || metresPerUnit <= 0.0 || count <= 0 || count > 1000)
       return Err(InvalidHeader("Scene artifact has invalid units or part count"));
 
-    var ids = new Map<String, Bool>(), parts:Array<SceneArtifactPart> = [];
+    final ids = new Map<String, Bool>(), parts:Array<SceneArtifactPart> = [];
     for (_ in 0...count) {
-      var id = readText()?;
-      var name = readText()?;
+      final id = readText()?;
+      final name = readText()?;
       if (ids.exists(id)) return Err(MalformedData('Scene artifact has duplicate part ID "$id"'));
       ids.set(id, true);
       if (!has(12)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      var red = readFloatUnchecked(), green = readFloatUnchecked(), blue = readFloatUnchecked();
-      var finish = readText()?;
+      final red = readFloatUnchecked(), green = readFloatUnchecked(), blue = readFloatUnchecked();
+      final finish = readText()?;
       if (!has(8)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      var appearance:Appearance = {finish: finish, metallic: readFloatUnchecked(), roughness: readFloatUnchecked()};
-      var materialId = readText()?;
+      final appearance:Appearance = {finish: finish, metallic: readFloatUnchecked(), roughness: readFloatUnchecked()};
+      final materialId = readText()?;
       if (!has(8)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      var density = readDoubleUnchecked();
-      var materialSpec = readText()?;
+      final density = readDoubleUnchecked();
+      final materialSpec = readText()?;
       if (!has(8 + 24 + 72 + 8 + 1 + 72 + 1 + 16))
         return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      var volume = readDoubleUnchecked();
-      var center = [for (_ in 0...3) readDoubleUnchecked()];
-      var inertia = [for (_ in 0...9) readDoubleUnchecked()];
-      var physicalMassKg = readDoubleUnchecked();
-      var physicalMassDeclared = source.get(offset++);
+      final volume = readDoubleUnchecked();
+      final center = [for (_ in 0...3) readDoubleUnchecked()];
+      final inertia = [for (_ in 0...9) readDoubleUnchecked()];
+      final physicalMassKg = readDoubleUnchecked();
+      final physicalMassDeclared = source.get(offset++);
       if (physicalMassDeclared != 0 && physicalMassDeclared != 1)
         return Err(MalformedData('Scene artifact part "$id" has invalid physical mass provenance'));
-      var physicalInertiaKgM2 = [for (_ in 0...9) readDoubleUnchecked()];
-      var closed = source.get(offset++);
+      final physicalInertiaKgM2 = [for (_ in 0...9) readDoubleUnchecked()];
+      final closed = source.get(offset++);
       if (closed != 0 && closed != 1) return Err(MalformedData("Invalid closed mesh declaration"));
-      var vertexCount = readIntUnchecked(), indexCount = readIntUnchecked(), rangeCount = readIntUnchecked();
-      var edgeByteCount = readIntUnchecked();
+      final vertexCount = readIntUnchecked(), indexCount = readIntUnchecked(), rangeCount = readIntUnchecked();
+      final edgeByteCount = readIntUnchecked();
       if (vertexCount <= 0 || vertexCount > SceneArtifactCodec.MAX_VERTICES || indexCount <= 0
         || indexCount % 3 != 0 || indexCount / 3 > SceneArtifactCodec.MAX_TRIANGLES
         || rangeCount < 0 || rangeCount > SceneArtifactCodec.MAX_FACE_RANGES
-        || edgeByteCount < 0 || edgeByteCount % 48 != 0 || edgeByteCount > SceneArtifact.MAX_BYTES)
+        || edgeByteCount < 0 || edgeByteCount % 48 != 0 || edgeByteCount > SceneArtifact.MAX_BYTES) {
         return Err(MalformedData('Scene artifact part "$id" has invalid mesh counts'));
-      var vertices = readStream(vertexCount * 24)?;
-      var normals = readStream(vertexCount * 24)?;
-      var indices = readStream(indexCount * 4)?;
-      var edgeSegments = readStream(edgeByteCount)?;
-      var edgeIds = readStream((edgeByteCount / 48).toInt() * 4)?;
+      }
+      final vertices = readStream(vertexCount * 24)?;
+      final normals = readStream(vertexCount * 24)?;
+      final indices = readStream(indexCount * 4)?;
+      final edgeSegments = readStream(edgeByteCount)?;
+      final edgeIds = readStream((edgeByteCount / 48).toInt() * 4)?;
       if (!has(rangeCount * 12)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-      var faceRanges:Array<SceneArtifactFaceRange> = [];
-      for (_ in 0...rangeCount) faceRanges.push({
-        faceIndex: readIntUnchecked(),
-        firstIndex: readIntUnchecked(),
-        indexCount: readIntUnchecked()
-      });
-      var faceDescriptors = switch readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" face descriptors') {
+      final faceRanges:Array<SceneArtifactFaceRange> = [];
+      for (_ in 0...rangeCount) {
+        faceRanges.push({
+          faceIndex: readIntUnchecked(),
+          firstIndex: readIntUnchecked(),
+          indexCount: readIntUnchecked()
+        });
+      }
+      final faceDescriptors = switch readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" face descriptors') {
         case Ok(b): b.length == 0 ? "" : b.getString(0, b.length);
         case Err(e): return Err(e);
       };
-      var threadBytes = readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" threads')?;
-      var threads:Array<ThreadRenderData> = threadBytes.length == 0
+      final threadBytes = readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" threads')?;
+      final threads:Array<ThreadRenderData> = threadBytes.length == 0
         ? []
         : switch MessagePack.decode<Array<ThreadRenderData>>(threadBytes) {
           case Ok(value): value;
           case Err(error): return Err(CorruptWire('part "$id" threads', error));
         };
-      var detailBytes = readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" surface details')?;
-      var details:Array<SurfaceDetailRenderData> = detailBytes.length == 0
+      final detailBytes = readChunk(SceneArtifactCodec.MAX_OPAQUE_BYTES, 'part "$id" surface details')?;
+      final details:Array<SurfaceDetailRenderData> = detailBytes.length == 0
         ? []
         : switch MessagePack.decode<Array<SurfaceDetailRenderData>>(detailBytes) {
           case Ok(value): value;
           case Err(error): return Err(CorruptWire('part "$id" surface details', error));
         };
-      var part:SceneArtifactPart = {
+      final part:SceneArtifactPart = {
         closed: closed == 1,
         threads: threads,
         details: details,
@@ -598,14 +604,14 @@ private class SceneArtifactReader {
 
     var assemblyDefinition:Null<AssemblyDefinition> = null;
     var assemblyState:Null<AssemblyStateRecord> = null;
-    var defBytes = readChunk(SceneArtifact.MAX_ASSEMBLY_BYTES, "assembly definition")?;
+    final defBytes = readChunk(SceneArtifact.MAX_ASSEMBLY_BYTES, "assembly definition")?;
     if (defBytes.length > 0) {
       switch AssemblyDefinitionCodec.tryDecode(defBytes.getString(0, defBytes.length)) {
         case Ok(value): assemblyDefinition = value;
         case Err(error): return Err(MalformedData(AssemblyDefinitionErrors.format(error)));
       }
     }
-    var stateBytes = readChunk(SceneArtifact.MAX_ASSEMBLY_BYTES, "assembly state")?;
+    final stateBytes = readChunk(SceneArtifact.MAX_ASSEMBLY_BYTES, "assembly state")?;
     if (stateBytes.length > 0) {
       if (assemblyDefinition == null) return Err(MalformedData("Scene artifact assembly state has no definition"));
       switch AssemblyDefinitionCodec.tryDecodeState(assemblyDefinition,
@@ -615,7 +621,7 @@ private class SceneArtifactReader {
       }
     }
     var presentation:Null<AssemblyPresentation> = null;
-    var presBytes = readChunk(SceneArtifactCodec.MAX_PRESENTATION_BYTES, "presentation")?;
+    final presBytes = readChunk(SceneArtifactCodec.MAX_PRESENTATION_BYTES, "presentation")?;
     if (presBytes.length > 0) {
       if (assemblyDefinition == null) return Err(MalformedData("Scene artifact presentation has no definition"));
       try {
@@ -624,105 +630,105 @@ private class SceneArtifactReader {
         return Err(MalformedData(error.message));
       }
     }
-    var recipeDocBytes = readChunk(SceneArtifactCodec.MAX_RECIPE_BYTES, "recipe document")?;
-    var recipeDocument:Null<String> = recipeDocBytes.length == 0 ? null : recipeDocBytes.getString(0,
+    final recipeDocBytes = readChunk(SceneArtifactCodec.MAX_RECIPE_BYTES, "recipe document")?;
+    final recipeDocument:Null<String> = recipeDocBytes.length == 0 ? null : recipeDocBytes.getString(0,
       recipeDocBytes.length);
 
-    var diagBytes = readChunk(SceneArtifactCodec.MAX_DIAGNOSTICS_BYTES, "recipe diagnostics")?;
-    var recipeDiagnostics:Null<Array<String>> = diagBytes.length == 0
+    final diagBytes = readChunk(SceneArtifactCodec.MAX_DIAGNOSTICS_BYTES, "recipe diagnostics")?;
+    final recipeDiagnostics:Null<Array<String>> = diagBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<String>>(diagBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("recipe diagnostics", error));
       };
 
-    var machiningBytes = readChunk(SceneArtifactCodec.MAX_MACHINING_BYTES, "machining job")?;
-    var machining:Null<SceneArtifactMachining> = machiningBytes.length == 0
+    final machiningBytes = readChunk(SceneArtifactCodec.MAX_MACHINING_BYTES, "machining job")?;
+    final machining:Null<SceneArtifactMachining> = machiningBytes.length == 0
       ? null
       : switch MessagePack.decode<SceneArtifactMachining>(machiningBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("machining job", error));
       };
 
-    var mobileBytes = readChunk(SceneArtifactCodec.MAX_MOBILE_BYTES, "mobile base")?;
-    var mobileBase:Null<SceneArtifactMobileBase> = mobileBytes.length == 0
+    final mobileBytes = readChunk(SceneArtifactCodec.MAX_MOBILE_BYTES, "mobile base")?;
+    final mobileBase:Null<SceneArtifactMobileBase> = mobileBytes.length == 0
       ? null
       : switch MessagePack.decode<SceneArtifactMobileBase>(mobileBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("mobile base", error));
       };
 
-    var missionBytes = readChunk(SceneArtifactCodec.MAX_MISSION_BYTES, "missions")?;
-    var missions:Null<Array<SceneArtifactMission>> = missionBytes.length == 0
+    final missionBytes = readChunk(SceneArtifactCodec.MAX_MISSION_BYTES, "missions")?;
+    final missions:Null<Array<SceneArtifactMission>> = missionBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactMission>>(missionBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("missions", error));
       };
 
-    var toolBytes = readChunk(SceneArtifactCodec.MAX_TOOLS_BYTES, "robot tools")?;
-    var robotTools:Null<Array<SceneArtifactRobotTool>> = toolBytes.length == 0
+    final toolBytes = readChunk(SceneArtifactCodec.MAX_TOOLS_BYTES, "robot tools")?;
+    final robotTools:Null<Array<SceneArtifactRobotTool>> = toolBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactRobotTool>>(toolBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("robot tools", error));
       };
 
-    var sensorBytes = readChunk(SceneArtifactCodec.MAX_SENSORS_BYTES, "robot sensors")?;
-    var robotSensors:Null<Array<SceneArtifactRobotSensor>> = sensorBytes.length == 0
+    final sensorBytes = readChunk(SceneArtifactCodec.MAX_SENSORS_BYTES, "robot sensors")?;
+    final robotSensors:Null<Array<SceneArtifactRobotSensor>> = sensorBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactRobotSensor>>(sensorBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("robot sensors", error));
       };
 
-    var motionBytes = readChunk(SceneArtifactCodec.MAX_MOTION_BYTES, "machine motion")?;
-    var machineMotion:Null<SceneArtifactMachineMotion> = motionBytes.length == 0
+    final motionBytes = readChunk(SceneArtifactCodec.MAX_MOTION_BYTES, "machine motion")?;
+    final machineMotion:Null<SceneArtifactMachineMotion> = motionBytes.length == 0
       ? null
       : switch MessagePack.decode<SceneArtifactMachineMotion>(motionBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("machine motion", error));
       };
 
-    var ctrlBytes = readChunk(SceneArtifactCodec.MAX_CELL_BYTES, "controllers")?;
-    var controllers:Null<Array<SceneArtifactCellController>> = ctrlBytes.length == 0
+    final ctrlBytes = readChunk(SceneArtifactCodec.MAX_CELL_BYTES, "controllers")?;
+    final controllers:Null<Array<SceneArtifactCellController>> = ctrlBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactCellController>>(ctrlBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("controllers", error));
       };
 
-    var sigBytes = readChunk(SceneArtifactCodec.MAX_CELL_BYTES, "signals")?;
-    var signals:Null<Array<SceneArtifactCellSignal>> = sigBytes.length == 0
+    final sigBytes = readChunk(SceneArtifactCodec.MAX_CELL_BYTES, "signals")?;
+    final signals:Null<Array<SceneArtifactCellSignal>> = sigBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactCellSignal>>(sigBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("signals", error));
       };
 
-    var projBytes = readChunk(SceneArtifactCodec.MAX_PROJECT_BYTES, "project settings")?;
-    var project:Null<SceneArtifactProject> = projBytes.length == 0
+    final projBytes = readChunk(SceneArtifactCodec.MAX_PROJECT_BYTES, "project settings")?;
+    final project:Null<SceneArtifactProject> = projBytes.length == 0
       ? null
       : switch MessagePack.decode<SceneArtifactProject>(projBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("project settings", error));
       };
 
-    var sheetBytes = readChunk(SceneArtifactCodec.MAX_SHEETS_BYTES, "sheet stock")?;
-    var sheets:Null<Array<SceneArtifactSheet>> = sheetBytes.length == 0
+    final sheetBytes = readChunk(SceneArtifactCodec.MAX_SHEETS_BYTES, "sheet stock")?;
+    final sheets:Null<Array<SceneArtifactSheet>> = sheetBytes.length == 0
       ? null
       : switch MessagePack.decode<Array<SceneArtifactSheet>>(sheetBytes) {
         case Ok(value): value;
         case Err(error): return Err(CorruptWire("sheet stock", error));
       };
 
-    var printHeaderBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_HEADER_BYTES, "print job header")?;
-    var printSourceBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_SOURCE_BYTES, "print job")?;
+    final printHeaderBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_HEADER_BYTES, "print job header")?;
+    final printSourceBytes = readChunk(SceneArtifactCodec.MAX_PRINTING_SOURCE_BYTES, "print job")?;
     var printing:Null<SceneArtifactPrinting> = null;
     if (printHeaderBytes.length == 0) {
       if (printSourceBytes.length > 0) return Err(MalformedData("Scene artifact print job source has no header"));
     } else {
-      var header:SceneArtifactPrintingHeader =
+      final header:SceneArtifactPrintingHeader =
         switch MessagePack.decode<SceneArtifactPrintingHeader>(printHeaderBytes) {
           case Ok(value): value;
           case Err(error): return Err(CorruptWire("print job header", error));
@@ -746,8 +752,8 @@ private class SceneArtifactReader {
       };
     }
 
-    var wireBytes = readChunk(SceneArtifactCodec.MAX_WIRE_CUTTING_BYTES, "wire-cutting job")?;
-    var wireCutting:Null<SceneWireCutting> = wireBytes.length == 0
+    final wireBytes = readChunk(SceneArtifactCodec.MAX_WIRE_CUTTING_BYTES, "wire-cutting job")?;
+    final wireCutting:Null<SceneWireCutting> = wireBytes.length == 0
       ? null
       : switch MessagePack.decode<SceneWireCutting>(wireBytes) {
         case Ok(value): value;
@@ -755,7 +761,7 @@ private class SceneArtifactReader {
       };
 
     if (offset != source.length) return Err(MalformedData("Scene artifact contains trailing data"));
-    var result:SceneArtifactData = {
+    final result:SceneArtifactData = {
       metresPerUnit: metresPerUnit,
       lengthUnit: lengthUnit,
       parts: parts,
@@ -789,7 +795,7 @@ private class SceneArtifactReader {
 
   function readChunk(limit:Int, section:String):Result<Bytes, SceneArtifactError> {
     if (!has(4)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-    var length = readIntUnchecked();
+    final length = readIntUnchecked();
     if (length < 0 || length > limit) return Err(SizeLimitExceeded(section, limit));
     if (length == 0) return Ok(Bytes.alloc(0));
     return readBytes(length);
@@ -797,29 +803,29 @@ private class SceneArtifactReader {
 
   function readText():Result<String, SceneArtifactError> {
     if (!has(4)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-    var length = readIntUnchecked();
+    final length = readIntUnchecked();
     if (length <= 0 || length > 4096) return Err(MalformedData("Scene artifact has an invalid part ID or name"));
     if (!has(length)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-    var value = source.getString(offset, length);
+    final value = source.getString(offset, length);
     offset += length;
     if (value.trim() == "") return Err(MalformedData("Scene artifact has an empty part ID or name"));
     return Ok(value);
   }
 
   function readIntUnchecked():Int {
-    var value = source.getInt32(offset);
+    final value = source.getInt32(offset);
     offset += 4;
     return value;
   }
 
   function readDoubleUnchecked():Float {
-    var value = source.getDouble(offset);
+    final value = source.getDouble(offset);
     offset += 8;
     return value;
   }
 
   function readFloatUnchecked():Float {
-    var value = source.getFloat(offset);
+    final value = source.getFloat(offset);
     offset += 4;
     return value;
   }
@@ -827,14 +833,14 @@ private class SceneArtifactReader {
   function readStream(length:Int):Result<Bytes, SceneArtifactError> {
     if (!borrowStreams) return readBytes(length);
     if (!has(length)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-    var value = Bytes.view(source, offset, length);
+    final value = Bytes.view(source, offset, length);
     offset += length;
     return Ok(value);
   }
 
   function readBytes(length:Int):Result<Bytes, SceneArtifactError> {
     if (!has(length)) return Err(MalformedData("Scene artifact has an invalid buffer length"));
-    var result = Bytes.alloc(length);
+    final result = Bytes.alloc(length);
     result.blit(0, source, offset, length);
     offset += length;
     return Ok(result);

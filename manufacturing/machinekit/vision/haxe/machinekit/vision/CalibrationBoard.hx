@@ -31,8 +31,9 @@ class CalibrationBoard extends MachineComponent {
       dictionary:Int = 1,
       thicknessMm:Float = 3) {
     if (columns < 3 || rows < 3 || !(squareMm > 0) || !(markerMm > 0 && markerMm < squareMm) || dictionary < 1
-      || dictionary > 3 || !(thicknessMm > 0))
+      || dictionary > 3 || !(thicknessMm > 0)) {
       throw "Calibration board needs 3 or more squares a side and markers smaller than its squares";
+    }
     super('CHARUCO-${columns}x$rows-${squareMm}MM', "ChArUco calibration board", "aluminium 6061");
     this.columns = columns;
     this.rows = rows;

@@ -32,7 +32,7 @@ class GravityEstimator {
    * by which |f| may differ, and `stillRate` the angular rate (rad/s) at which
    * the body counts as moving, before the pull fades out entirely.
    */
-  public function new(?gain:Float = 2.0, ?trust:Float = 0.1, ?stillRate:Float = 0.1, ?gravity:Float = 9.81) {
+  public function new(gain:Float = 2.0, trust:Float = 0.1, stillRate:Float = 0.1, gravity:Float = 9.81) {
     this.gain = gain;
     this.trust = trust;
     this.stillRate = stillRate;

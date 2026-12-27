@@ -23,15 +23,19 @@ typedef ThreadFit = {
 class RackMountInterfaces {
   static final checked:Map<String, Bool> = [];
   /** These exact bounded/deforming interfaces are verified by RadialPinionTests;
-  * they are not generic clearance exemptions for an entire moving body. */
+   * they are not generic clearance exemptions for an entire moving body. */
   public static function boundedMotionFit(machine:AxisBuilder, a:String, b:String):Null<String> {
-    function pair(x:String, y:String):Bool return a == x && b == y || a == y && b == x;
+    function pair(x:String, y:String):Bool return (a == x && b == y) || (a == y && b == x);
     for (suffix in ["X", "YLeft", "YRight"]) {
       var p = "pinion" + suffix;
       if (pair(p + "Preload", p + "UpperStop") || pair(p + "Preload",
-        p + "LowerStop")) return "monotone hard-stop contact; native stroke bounds";
+        p + "LowerStop")) {
+        return "monotone hard-stop contact; native stroke bounds";
+      }
       if (pair(p + "Preload", p + "PivotThrustFront") || pair(p + "Preload",
-        p + "PivotThrustRear")) return "coaxial planar thrust fit; native bounds and selected axial endplay";
+        p + "PivotThrustRear")) {
+        return "coaxial planar thrust fit; native bounds and selected axial endplay";
+      }
       if (pair(p + "PivotBush", p + "PivotThrustFront") || pair(p + "PivotBush", p + "PivotThrustRear")) {
         var bush = cast(machine.component(p + "PivotBush"), machinekit.standard.Bushing);
         var thrustId = a == p + "PivotBush" ? b : a;
@@ -39,17 +43,25 @@ class RackMountInterfaces {
         var relative = F.compose(F.inverse(machine.zeroPose(p + "PivotBush")), machine.zeroPose(thrustId));
         var axis = F.transformVector(relative, 0, 0, 1);
         if (Math.abs(relative.x) + Math.abs(relative.y) + Math.abs(axis.x) + Math.abs(axis.y) + Math.abs(axis.z - 1)
-          > 1e-6) throw "Thrust shim is not coaxial with its pivot bush";
+          > 1e-6) {
+          throw "Thrust shim is not coaxial with its pivot bush";
+        }
         var gap = relative.z < 0 ? -relative.z - thrust.length : relative.z - bush.length;
         if (gap < 0.005 || gap > 0.02) throw "Pivot bush/thrust axial clearance outside selected fit";
         return "rotation-invariant coaxial annular faces; positive selected axial clearance";
       }
       if (pair(p + "PivotBush",
-        p + "PivotPin")) return "coaxial circular journal; native stroke bounds and positive diametral clearance";
+        p + "PivotPin")) {
+        return "coaxial circular journal; native stroke bounds and positive diametral clearance";
+      }
       if (pair(p + "SpringCup",
-        p + "SpringPack")) return "deforming pack; monotone loaded-height bounds including cup tilt";
+        p + "SpringPack")) {
+        return "deforming pack; monotone loaded-height bounds including cup tilt";
+      }
       if (pair(p + "SpringCup",
-        p + "SpringAdjuster")) return "guide/bore fit; analytic whole-stroke eccentricity bound plus native bounds";
+        p + "SpringAdjuster")) {
+        return "guide/bore fit; analytic whole-stroke eccentricity bound plus native bounds";
+      }
     }
     if (!sameFitAssembly(machine, a, b)) return null;
     var reducerId:String, shaftId:String;
@@ -61,7 +73,9 @@ class RackMountInterfaces {
       && (machine.component(a) is machinekit.motion.SteppedShaft)) {
       reducerId = b;
       shaftId = a;
-    } else return null;
+    } else {
+      return null;
+    }
     var reducer = cast(machine.component(reducerId), machinekit.motion.PlanetaryReducer),
       shaft = cast(machine.component(shaftId), machinekit.motion.SteppedShaft);
     var relative = F.compose(F.inverse(machine.zeroPose(reducerId)),
@@ -79,19 +93,21 @@ class RackMountInterfaces {
       if (Math.min(Math.max(z, end), reducer.n("length")) >= Math.max(Math.min(z, end), 0) - 1e-6) {
         overlap = true;
         if (section.diameter
-          > reducer.n("bore") + 1e-6) throw "Rotary shaft shoulder does not fit the declared reducer bore";
+          > reducer.n("bore") + 1e-6) {
+          throw "Rotary shaft shoulder does not fit the declared reducer bore";
+        }
       }
       z = end;
     }
     return overlap ? "coaxial circular shaft/reducer seating; all seated or overlapping diameters checked" : null;
   }
   /** These groups select their own fit tolerances; they never exempt solid
-  * intersections. Independent groups retain the 1.5 mm installation envelope. */
-  public static function sameFitAssembly(machine:AxisBuilder, a:String, b:String):Bool {
+   * intersections. Independent groups retain the 1.5 mm installation envelope. */
+  public static function sameFitAssembly(_machine:AxisBuilder, a:String, b:String):Bool {
     var section = std.regex.Regex.compile("^(rackMount(?:X|YLeft|YRight)Section[0-9]+)").unwrap();
     var firstMatch = section.find(a), secondMatch = section.find(b);
-    var first:Null<String> = firstMatch == null ? null : firstMatch.group(1);
-    var second:Null<String> = secondMatch == null ? null : secondMatch.group(1);
+    var first:Null<String> = firstMatch?.group(1);
+    var second:Null<String> = secondMatch?.group(1);
     if (first != null && first == second) return true;
     for (suffix in ["X", "YLeft", "YRight"]) {
       var prefix = "pinion" + suffix;
@@ -99,7 +115,9 @@ class RackMountInterfaces {
       var inB = b.startsWith(prefix) || b == "motor" + suffix;
       if (inA && inB) return true;
       if ((a == "rack" + suffix && b.startsWith("rackMount" + suffix + "Section"))
-        || (b == "rack" + suffix && a.startsWith("rackMount" + suffix + "Section"))) return true;
+        || (b == "rack" + suffix && a.startsWith("rackMount" + suffix + "Section"))) {
+        return true;
+      }
     }
     return false;
   }
@@ -112,11 +130,15 @@ class RackMountInterfaces {
     else if ((host is LinearMountReplication)) holes = InsertHoles.records(host.values().token("holes"));
     else return false;
     var relative = F.compose(F.inverse(machine.zeroPose(hostId)), machine.zeroPose(screwId));
-    for (h in holes) if (h.thread == null && h.diameter >= bolt.diameter + 0.2) {
-      var p = F.compose(F.inverse(h.frame), relative), axis = F.transformVector(p, 0, 0, 1);
-      if (Math.abs(p.x) + Math.abs(p.y) > 1e-6
-        || Math.abs(axis.x) + Math.abs(axis.y) > 1e-6 || Math.abs(axis.z + 1) > 1e-6) continue;
-      if (Math.min(p.z + bolt.length, h.depth) > Math.max(p.z, 0) + 1e-6) return true;
+    for (h in holes) {
+      if (h.thread == null && h.diameter >= bolt.diameter + 0.2) {
+        var p = F.compose(F.inverse(h.frame), relative), axis = F.transformVector(p, 0, 0, 1);
+        if (Math.abs(p.x) + Math.abs(p.y) > 1e-6
+          || Math.abs(axis.x) + Math.abs(axis.y) > 1e-6 || Math.abs(axis.z + 1) > 1e-6) {
+          continue;
+        }
+        if (Math.min(p.z + bolt.length, h.depth) > Math.max(p.z, 0) + 1e-6) return true;
+      }
     }
     return false;
   }
@@ -169,26 +191,36 @@ class RackMountInterfaces {
       pitch = s.thread.pitch;
       length = s.length;
       threadLength = length;
-    } else return null;
+    } else {
+      return null;
+    }
     var relative = F.compose(F.inverse(machine.zeroPose(hostId)), machine.zeroPose(screwId));
     for (h in holes) {
       var thread = h.thread;
       if (thread == null
-        || Math.abs(thread.majorDiameter - diameter) >= 1e-9 || Math.abs(thread.pitch - pitch) >= 1e-9) continue;
+        || Math.abs(thread.majorDiameter - diameter) >= 1e-9 || Math.abs(thread.pitch - pitch) >= 1e-9) {
+        continue;
+      }
       var p = F.compose(F.inverse(h.frame), relative), axis = F.transformVector(p, 0, 0, 1);
       if (Math.abs(p.x) + Math.abs(p.y) > 1e-6
-        || Math.abs(axis.x) + Math.abs(axis.y) > 1e-6 || Math.abs(axis.z + 1) > 1e-6) continue;
+        || Math.abs(axis.x) + Math.abs(axis.y) > 1e-6 || Math.abs(axis.z + 1) > 1e-6) {
+        continue;
+      }
       var counterbore = h.counterbore;
       var tip = p.z + length,
         plainEnd = tip - threadLength,
-        threadStart = counterbore == null ? 0.0 : counterbore.depth;
+        threadStart = counterbore?.depth ?? 0.0;
       var fullEnd:Float = h.threadDepth ?? throw new Exception("Missing thread depth"),
         rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(h);
       var engagement = Math.min(tip, fullEnd) - Math.max(plainEnd, Math.max(0, threadStart));
       if (engagement + 1e-6 < rules.minEngagement
-        || plainEnd > threadStart + 1e-6) throw 'Insufficient thread engagement / plain shank: $hostId / $screwId';
+        || plainEnd > threadStart + 1e-6) {
+        throw 'Insufficient thread engagement / plain shank: $hostId / $screwId';
+      }
       if (h.extent == Blind && tip
-        > fullEnd - rules.minTipGap + 1e-6) throw 'Insufficient free usable thread beyond tip: $hostId / $screwId';
+        > fullEnd - rules.minTipGap + 1e-6) {
+        throw 'Insufficient free usable thread beyond tip: $hostId / $screwId';
+      }
       return {
         host: hostId,
         screw: screwId,

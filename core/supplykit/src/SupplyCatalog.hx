@@ -248,12 +248,14 @@ class SupplyCatalog {
         return Err('Supplier "$name" needs a two-letter country code');
       suppliers.set(id, supplier);
     }
-    for (category in input.category) for (product in category.product) {
-      final id = product.header.id, name = product.name();
-      if (id == null) return Err('Product "$name" needs an ID');
-      if (product.unit.trim() == "") return Err('Product "$name" needs a unit');
-      products.set(id, product);
-      for (offer in product.offer) _ = try checkOffer(offer, product.unit, currencies);
+    for (category in input.category) {
+      for (product in category.product) {
+        final id = product.header.id, name = product.name();
+        if (id == null) return Err('Product "$name" needs an ID');
+        if (product.unit.trim() == "") return Err('Product "$name" needs a unit');
+        products.set(id, product);
+        for (offer in product.offer) _ = try checkOffer(offer, product.unit, currencies);
+      }
     }
     final costs:Array<String> = [];
     for (part in input.part) _ = try checkPart(part, costs);
@@ -263,7 +265,9 @@ class SupplyCatalog {
   function checkPart(part:SupplyPartInput, costs:Array<String>):Result<Void, String> {
     final name = part.name();
     if (part.item.length == 0) return Err('Part "$name" has no items');
-    for (n in [part.labour, part.sundries]) if (!n.isFinite() || n < 0) return Err('Part "$name" has an invalid split');
+    for (n in [part.labour, part.sundries]) {
+      if (!n.isFinite() || n < 0) return Err('Part "$name" has an invalid split');
+    }
     if (part.cost == "") {
       if (part.labour + part.sundries > 0) return Err('Part "$name" splits a cost line it does not name');
     } else {
@@ -274,8 +278,10 @@ class SupplyCatalog {
     for (item in part.item) {
       _ = try positive(item.amount, '"${item.name()}"');
       final unit = products.get(item.product)?.unit;
-      for (id in item.alternatives) if (id == item.product || products.get(id)?.unit != unit)
-        return Err('Alternative $id for "${item.name()}" must be another product sold per $unit');
+      for (id in item.alternatives) {
+        if (id == item.product || products.get(id)?.unit != unit)
+          return Err('Alternative $id for "${item.name()}" must be another product sold per $unit');
+      }
     }
     return Ok();
   }

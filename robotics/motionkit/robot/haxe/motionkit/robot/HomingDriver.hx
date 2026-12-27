@@ -33,14 +33,20 @@ class HomingSwitchObservation {
       closingEdges:Null<Int> = null,
       capturesEdges:Bool = false) {
     if (id == null || id == "" || (edgePosition != null
-      && !Math.isFinite(edgePosition))) throw "Home signal requires an ID and finite edge coordinate";
+      && !Math.isFinite(edgePosition))) {
+      throw "Home signal requires an ID and finite edge coordinate";
+    }
     if (sequence == null || timestampNs == null || Int64.compare(sequence, Int64.ofInt(0)) <= 0
       || Int64.compare(timestampNs,
       Int64.ofInt(0)) < 0 || clockId == null || clockId == ""
       || (closingEdges != null && closingEdges < 0) || (edgePosition != null && (closingEdges == null
-      || closingEdges == 0))) throw "Home signal requires source freshness and captured-edge identity";
+      || closingEdges == 0))) {
+      throw "Home signal requires source freshness and captured-edge identity";
+    }
     if (capturesEdges ? closingEdges == null : edgePosition != null
-      || closingEdges != null) throw "Switch capture payload disagrees with its capability";
+      || closingEdges != null) {
+      throw "Switch capture payload disagrees with its capability";
+    }
     this.capturesEdges = capturesEdges;
     this.id = id;
     this.active = active;
@@ -74,17 +80,20 @@ class HomingObservation {
       calibrationReady:Bool = true,
       ?setpointPosition:Float) {
     if (!Math.isFinite(position) || !Math.isFinite(velocity) || switches == null
-      || (setpointPosition != null && !Math.isFinite(setpointPosition)))
+      || (setpointPosition != null && !Math.isFinite(setpointPosition))) {
       throw "Homing observation requires finite position/velocity and switch readings";
+    }
     if (timestampNs == null || Int64.compare(timestampNs,
-      Int64.ofInt(0)) < 0 || clockId == null || clockId == "") throw "Homing position requires a source clock";
+      Int64.ofInt(0)) < 0 || clockId == null || clockId == "") {
+      throw "Homing position requires a source clock";
+    }
     var ids = new Map<String, Bool>();
     for (signal in switches) {
       if (signal == null || ids.exists(signal.id)) throw "Homing switch observations must be distinct";
       ids.set(signal.id, true);
     }
     this.position = position;
-    this.setpointPosition = setpointPosition == null ? position : setpointPosition;
+    this.setpointPosition = setpointPosition ?? position;
     this.velocity = velocity;
     this.switches = switches.copy();
     this.timestampNs = timestampNs;

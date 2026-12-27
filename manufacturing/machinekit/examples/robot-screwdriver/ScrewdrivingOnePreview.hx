@@ -43,7 +43,7 @@ class ScrewdrivingOnePreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    materia.project.SceneArtifact.assignToolControllers(scene);
+    SceneArtifact.assignToolControllers(scene);
     // These values qualify this simulation example, not the published torque table.
     var job = ScrewdrivingScene.fromFastening(cell.work,
       found[0],
@@ -97,18 +97,22 @@ class ScrewdrivingOnePreview {
     scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
     flat = scene.assemblyDefinition ?? throw new Exception("Drive-one scene lost its assembly");
     var updatedOccurrences = [for (item in flat.occurrences) {
-      if (item.id == job.screw)({
-        id: item.id,
-        definition: item.definition,
-        initialPose: pickupBody,
-        assembly: item.assembly,
-        grounded: item.grounded,
-        includePath: item.includePath,
-        visible: item.visible,
-        groupPath: item.groupPath,
-        selectionKinds: item.selectionKinds,
-        includeFolder: item.includeFolder
-      }) else item;
+      if (item.id == job.screw) {
+        ({
+          id: item.id,
+          definition: item.definition,
+          initialPose: pickupBody,
+          assembly: item.assembly,
+          grounded: item.grounded,
+          includePath: item.includePath,
+          visible: item.visible,
+          groupPath: item.groupPath,
+          selectionKinds: item.selectionKinds,
+          includeFolder: item.includeFolder
+        });
+      } else {
+        item;
+      }
     }];
     var mates = flat.mates;
     flat = {
@@ -132,13 +136,17 @@ class ScrewdrivingOnePreview {
     if (previous == null) throw "Drive-one scene lost its starting state";
     var execution = new AssemblyState(flat);
     for (coordinate in previous.jointCoordinates) execution.setJoint(coordinate.joint, coordinate.value);
-    for (root in previous.rootPoses) if (root.occurrence != job.screw) execution.setRootPose(root.occurrence,
-      root.pose);
+    for (root in previous.rootPoses) {
+      if (root.occurrence != job.screw) {
+        execution.setRootPose(root.occurrence,
+          root.pose);
+      }
+    }
     var controllerId:Null<String> = null;
     var controllers = scene.controllers;
     if (controllers != null && controllers.length > 0) {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
-        && controller.joints.indexOf("arm/j1") >= 0) controller];
+        && controller.joints.contains("arm/j1")) controller];
       if (owners.length != 1) throw "Drive-one cell needs its declared arm controller";
       controllerId = owners[0].id;
     }
@@ -184,7 +192,9 @@ class ScrewdrivingOnePreview {
 
     var restored = SceneArtifact.decode(ScrewdrivingOnePreview.one());
     if (restored.missions == null
-      || restored.missions[0].steps[0].screw == null) throw "Drive-one scene lost its fastening";
+      || restored.missions[0].steps[0].screw == null) {
+      throw "Drive-one scene lost its fastening";
+    }
     trace("Screwdriving one-screw CAD mission passed");
   }
 }

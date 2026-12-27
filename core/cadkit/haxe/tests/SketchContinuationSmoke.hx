@@ -7,9 +7,9 @@ import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	a dimension edit that moves far is solved by walking to it, a solve
-	that fails still reports what it got as far as, and a shape's facing is a thing that can be compared.
-*/
+  a dimension edit that moves far is solved by walking to it, a solve
+  that fails still reports what it got as far as, and a shape's facing is a thing that can be compared.
+ */
 class SketchContinuationSmoke {
   public static function run():Void {
     jumpsAreWalked();
@@ -96,7 +96,7 @@ class SketchContinuationSmoke {
     expect(partial.failedPoints.join(",") == "p2,p3" || partial.failedPoints.join(",") == "p3,p2",
       "the failing part is named: " + partial.failedPoints.join(","));
     expect(partial.failedEntities.join(",") == "line5", "and its line: " + partial.failedEntities.join(","));
-    expect(failure.diagnostic.constraintIds.indexOf("contradiction") >= 0, "the diagnosis still names the constraint");
+    expect(failure.diagnostic.constraintIds.contains("contradiction"), "the diagnosis still names the constraint");
 
     // A session keeps the last good solution and offers the partial one beside it.
     var good = new ConstrainedSketch();

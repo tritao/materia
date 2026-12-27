@@ -40,7 +40,7 @@ private class SeenFinding {
  * Arguments after `--`: journey names to run only those, and `--strict`.
  */
 class UsabilitySuite {
-  static final journeys:Array<{name:String, run:UsabilitySuite->Void}> = [
+  static final journeys:Array<{name:String, run:(UsabilitySuite) -> Void}> = [
     {name: "startPageDiscovery", run: suite -> suite.startPageDiscovery()},
     {name: "basicSceneEditing", run: suite -> suite.basicSceneEditing()},
     {name: "hierarchySearchAndVisibility", run: suite -> suite.hierarchySearchAndVisibility()},
@@ -83,9 +83,9 @@ class UsabilitySuite {
   ];
 
   /** The accessible name of the open command palette. */
-  static inline var PALETTE = "Command palette";
+  static inline final PALETTE = "Command palette";
   /** The accessible name of the Delete button in PART TOOLS, which tells it from the scene's Delete. */
-  static inline var DELETE_FEATURE = "Delete feature";
+  static inline final DELETE_FEATURE = "Delete feature";
   /** The sketch tools over the 3D view, in order. */
   static final SKETCH_TOOLS = ["Select", "Line", "Rectangle", "Circle", "Arc", "Trim", "Dimension"];
   /**
@@ -94,7 +94,7 @@ class UsabilitySuite {
    */
   static final SKETCH_PANEL_REPEATS = [for (name in SKETCH_TOOLS.concat(["Undo", "Redo"])) 'button "$name"'];
   /** Where the example parts are, from the repository root. */
-  static inline var PARTS = "core/cadkit/examples/";
+  static inline final PARTS = "core/cadkit/examples/";
   /** The window sizes the part, BIM, telemetry, settings and visibility screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
@@ -102,16 +102,17 @@ class UsabilitySuite {
   static final MACHINE_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0], [960.0, 720.0], [900.0, 720.0]];
 
   /** The building the Code, Materials and extrusion lock steps work on, always as a copy. */
-  static inline var BUILDING = "aec/archkit/examples/apartment.hxon";
+  static inline final BUILDING = "aec/archkit/examples/apartment.hxon";
   /** The cutting plan of the picking station example, always read from a copy beside a temporary project. */
-  static inline var CUTTING_PLAN = "manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json";
+  static inline final CUTTING_PLAN =
+    "manufacturing/machinekit/examples/picking-station/materia.project.hxon.sheet.json";
 
   /** The accessible names of the plan's Room tool and of the button between the simple tools and all of them. */
-  static inline var ROOM_TOOL = "Drag to draw a room · Esc returns to Select";
-  static inline var TOOL_SET = "Toggle simple BIM toolbar";
+  static inline final ROOM_TOOL = "Drag to draw a room · Esc returns to Select";
+  static inline final TOOL_SET = "Toggle simple BIM toolbar";
   /** How the plan's warnings button is named; the number of warnings follows. */
-  static inline var CHECKS = "Building checks: ";
-  static inline var STATUS_BAR_HEIGHT = 28.0;
+  static inline final CHECKS = "Building checks: ";
+  static inline final STATUS_BAR_HEIGHT = 28.0;
 
   final fonts:FontCollection;
   final events:EventPump;
@@ -134,7 +135,9 @@ class UsabilitySuite {
     var wanted:Array<String> = [], strict = false;
     for (argument in std.process.Environment.arguments()) {
       if (argument == "--strict") strict = true;
-      else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) wanted.push(argument);
+      else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
+        wanted.push(argument);
+      }
       else {
         println('Unknown argument "$argument"; journeys: ' + [for (journey in journeys) journey.name].join(", "));
         return 2;
@@ -159,14 +162,14 @@ class UsabilitySuite {
   function run(wanted:Array<String>):Int {
     var failures = attempt("auditRules", auditRules) ? 0 : 1;
     for (entry in journeys) {
-      if (wanted.length > 0 && wanted.indexOf(entry.name) < 0) continue;
+      if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
       if (!attempt(entry.name, () -> entry.run(this))) failures++;
     }
     return failures;
   }
 
   /** Runs one journey, so that one failing leaves the others to run. */
-  function attempt(name:String, body:Void->Void):Bool {
+  function attempt(name:String, body:() -> Void):Bool {
     journey = name;
     var started = PlatformClock.now(), passed = true;
     try body() catch (error:Exception) {
@@ -182,7 +185,7 @@ class UsabilitySuite {
   function closeEditor():Void {
     var editor = open;
     open = null;
-    if (editor != null) editor.dispose();
+    editor?.dispose();
   }
 
   // Journeys
@@ -718,13 +721,14 @@ class UsabilitySuite {
     check(editor.labels(AccessibilityRole.Dialog).length == 0, "a new building asks nothing, not even where to save");
     check(editor.visible("2D floor plan", AccessibilityRole.Image), "a new building opens on its plan");
     var status = statusBar(editor);
-    check(status.indexOf("Building") >= 0, 'the status bar says "Building", got ' + status.join(" | "));
+    check(status.contains("Building"), 'the status bar says "Building", got ' + status.join(" | "));
     for (text in status) check(!text.contains("MuJoCo"), 'a building has no physics backend, got "$text"');
 
     check(editor.isOn(ROOM_TOOL, AccessibilityRole.Button), "a new building starts with the Room tool");
-    for (name in ["Living", "Bedroom", "Kitchen", "Bath", "Hall"])
+    for (name in ["Living", "Bedroom", "Kitchen", "Bath", "Hall"]) {
       check(editor.visible(startingWith(editor, name + " preset: "), AccessibilityRole.Button),
         'the Room tool offers the "$name" preset');
+    }
     checkSimpleTools(editor, true, " in a new building");
 
     check(editor.find("Automatic pads") == null, "Foundations start closed");
@@ -876,7 +880,7 @@ class UsabilitySuite {
   }
 
   /** An editor showing a copy of the part `example`, with a workspace of its own. */
-  function launchPart(example:String, ?change:String->String):UiDriver {
+  function launchPart(example:String, ?change:(String) -> String):UiDriver {
     var workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
     var editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change);
@@ -980,14 +984,16 @@ class UsabilitySuite {
 
   /** Which of `names` the visible button goes by at this window size. */
   static function named(editor:UiDriver, names:Array<String>, at:String):String {
-    for (name in names) if (editor.visible(name, AccessibilityRole.Button)) return name;
+    for (name in names) {
+      if (editor.visible(name, AccessibilityRole.Button)) return name;
+    }
     throw "No visible button is named " + names.join(" or ") + at;
   }
 
   static function accessibleName(editor:UiDriver, row:String):String {
     var semantics = editor.requireRow(row).semantics;
-    var label = semantics == null ? null : semantics.label;
-    return label == null ? "" : label;
+    var label = semantics?.label;
+    return label ?? "";
   }
 
   /**
@@ -1010,8 +1016,9 @@ class UsabilitySuite {
 
   /** What the Inspector says of a sketch with something in it; null when the sketch is empty or none is open. */
   static function sketchStatus(editor:UiDriver):Null<String> {
-    for (label in editor.labels(AccessibilityRole.Text))
+    for (label in editor.labels(AccessibilityRole.Text)) {
       if (label.contains("degrees of freedom")) return label;
+    }
     return null;
   }
 
@@ -1074,7 +1081,7 @@ class UsabilitySuite {
     if (editor == null) return;
     audits++;
     for (finding in UiAudit.inspect(editor.tree(), editor.frame, fonts).findings) {
-      if (repeats != null && finding.rule == DuplicateLabel && repeats.indexOf(finding.subject) >= 0) continue;
+      if (repeats != null && finding.rule == DuplicateLabel && repeats.contains(finding.subject)) continue;
       var key = finding.key();
       var seen = findings.get(key);
       if (seen == null) {

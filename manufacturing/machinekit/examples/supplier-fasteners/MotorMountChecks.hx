@@ -16,7 +16,7 @@ class MotorMountChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function rejected(fn:Void->Void):Bool {
+  static function rejected(fn:() -> Void):Bool {
     try fn() catch (_:Exception) return true;
     return false;
   }
@@ -118,7 +118,7 @@ class MotorMountChecks {
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved).unwrap();
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.bom.json",
         std.json.Json.print(DocumentCodec.toJsonValue(assembly.billOfMaterials().lines()), "  ")).unwrap();
-      if (std.process.Environment.arguments().indexOf("--supplier-cad") >= 0)
+      if (std.process.Environment.arguments().contains("--supplier-cad"))
         supplierCad(root + "/build/suppliers/vallder/");
     }
     trace("Motor mount geometry, assembly and editable document checks passed");
@@ -132,23 +132,27 @@ class MotorMountChecks {
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var library = new SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
       MachineKitComponents.defaultRegistry());
-    for (binding in bindings) if (binding.string("geometry_kind") == "supplier_cad") {
-      var assets = SupplierJson.rows(binding, "cad"), sku = SupplierJson.text(binding, "sku");
-      check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
-      var part = library.create("vallder", sku);
-      var shape = part.geometry();
-      check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
-      shape.close();
-      assembly.addComponent("rbk-" + sku, part, AssemblyFrames.translation(count * 180, 0, 0));
-      check(part.connector("motor") != null && part.connector("base") != null,
-        "Supplier recipe has named mounting frames");
-      var productId = SupplierJson.int(binding, "supplier_product_id"), variant:Null<JsonObject> = null;
-      for (v in variants) if (v.int("supplier_product_id") == productId) variant = v;
-      if (variant == null) throw "Bound RBK offer uses an exact catalogue variant";
-      plan.add(SupplierJson.offer(variant, "vallder:" + sku, part.bom.partNumber, "vallder", sku,
-        SupplierJson.priceMinor(variant)),
-        SourcingPlan.find(SourcingDocuments.procurement(assembly), part.bom.partNumber));
-      count++;
+    for (binding in bindings) {
+      if (binding.string("geometry_kind") == "supplier_cad") {
+        var assets = SupplierJson.rows(binding, "cad"), sku = SupplierJson.text(binding, "sku");
+        check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
+        var part = library.create("vallder", sku);
+        var shape = part.geometry();
+        check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
+        shape.close();
+        assembly.addComponent("rbk-" + sku, part, AssemblyFrames.translation(count * 180, 0, 0));
+        check(part.connector("motor") != null && part.connector("base") != null,
+          "Supplier recipe has named mounting frames");
+        var productId = SupplierJson.int(binding, "supplier_product_id"), variant:Null<JsonObject> = null;
+        for (v in variants) {
+          if (v.int("supplier_product_id") == productId) variant = v;
+        }
+        if (variant == null) throw "Bound RBK offer uses an exact catalogue variant";
+        plan.add(SupplierJson.offer(variant, "vallder:" + sku, part.bom.partNumber, "vallder", sku,
+          SupplierJson.priceMinor(variant)),
+          SourcingPlan.find(SourcingDocuments.procurement(assembly), part.bom.partNumber));
+        count++;
+      }
     }
     check(count == 4, "Four RBK variant bindings checked");
     var lines = plan.lines(SourcingDocuments.procurement(assembly));

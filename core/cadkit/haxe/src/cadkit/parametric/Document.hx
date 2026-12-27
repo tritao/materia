@@ -4,31 +4,9 @@ import std.Observable;
 
 import cadkit.Shape;
 import cadkit.modeling.Plane;
-import cadkit.parametric.ChangeSet;
-import cadkit.parametric.Definition;
-import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
-import cadkit.parametric.DefinitionOutput;
-import cadkit.parametric.DocumentId;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.EvaluationCancelled;
-import cadkit.parametric.Feature;
-import cadkit.parametric.FeatureActiveChange;
-import cadkit.parametric.FeatureId;
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.LevelElement;
-import cadkit.parametric.OutputSelectionChange;
-import cadkit.parametric.ParameterKind;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.Placement;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
-import cadkit.parametric.ReferencePlaneElement;
-import cadkit.parametric.Relationship;
-import cadkit.parametric.RelationshipId;
-import cadkit.parametric.Transaction;
 import spatialkit.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.json.JsonValue;
@@ -79,21 +57,21 @@ import std.json.JsonValue;
   private var activeTransaction:Null<Transaction>;
   private final undoStack:Array<ChangeSet>;
   private final redoStack:Array<ChangeSet>;
-  private final beforeHooks:Array<{id:Int, callback:Void->Void}>;
-  private final afterHooks:Array<{id:Int, callback:Void->Void}>;
-  private final closeHooks:Array<Void->Void>;
+  private final beforeHooks:Array<{id:Int, callback:() -> Void}>;
+  private final afterHooks:Array<{id:Int, callback:() -> Void}>;
+  private final closeHooks:Array<() -> Void>;
   private var nextHookId:Int;
 
   public private(set) var lastRemapReport:TopologyRemapReport;
 
   /** Legacy single callback, retained as a compatibility adapter. Prefer hook registration. */
-  public var beforeRecompute:Null<Void->Void>;
+  public var beforeRecompute:Null<() -> Void>;
 
   /** Legacy single callback, retained as a compatibility adapter. Prefer hook registration. */
-  public var afterRecompute:Null<Void->Void>;
+  public var afterRecompute:Null<() -> Void>;
 
   /** Checked between feature evaluations and by cooperative sketch solving. */
-  public var evaluationCancellationCheck:Null<Void->Bool>;
+  public var evaluationCancellationCheck:Null<() -> Bool>;
 
   /** Group name given to features added while it is set; authoring metadata for history views. */
   public var currentGroup:String = "";
@@ -108,7 +86,7 @@ import std.json.JsonValue;
   public private(set) var rollbackIndex:Int = -1;
 
   public function new(?id:DocumentId, implicitOutputEnabled:Bool = true, lengthUnit:String = "mm") {
-    this.id = id == null ? new DocumentId() : id;
+    this.id = id ?? new DocumentId();
     this.lengthUnit = lengthUnit;
     this.metresPerUnit = LengthUnit.metresPerUnit(lengthUnit);
     this.implicitOutputEnabled = implicitOutputEnabled;
@@ -162,12 +140,16 @@ import std.json.JsonValue;
       evaluator:DefinitionEvaluator,
       ?connectors:DefinitionConnectorEvaluator):Void {
     if (recipe == null
-      || recipe.trim() == "") throw new ParametricError("definition recipe name must not be empty");
+      || recipe.trim() == "") {
+      throw new ParametricError("definition recipe name must not be empty");
+    }
     if (evaluator == null) throw new ParametricError("definition evaluator must not be null");
     var existing = localEvaluators.get(recipe);
     if (existing == null) {
-      for (definition in allDefinitions()) if (definition.recipe == recipe)
-        throw new ParametricError("bind evaluator before defining recipe: " + recipe);
+      for (definition in allDefinitions()) {
+        if (definition.recipe == recipe)
+          throw new ParametricError("bind evaluator before defining recipe: " + recipe);
+      }
       localEvaluators.set(recipe, {evaluator: evaluator, connectors: connectors});
     } else if (existing.evaluator != evaluator || existing.connectors != connectors)
       throw new ParametricError("definition evaluator is already bound in this document: " + recipe);
@@ -176,7 +158,7 @@ import std.json.JsonValue;
   /** The evaluator bound to `recipe` in this document, or null; registered evaluators are not returned. */
   public function boundEvaluator(recipe:String):Null<DefinitionEvaluator> {
     var bound = localEvaluators.get(recipe);
-    return bound == null ? null : bound.evaluator;
+    return bound?.evaluator;
   }
 
   /** Snapshot a feature document as a reusable, input-bound, named-output definition. */
@@ -211,8 +193,10 @@ import std.json.JsonValue;
   /** Retire an unused definition and preserve its order on undo. */
   public function removeUnusedDefinition(target:Definition):Bool {
     DocumentElements.validateOwnedDefinition(this, target);
-    for (instance in elements) if (instance is InstanceElement) {
-      if (instance.definitionId.value == target.id.value) return false;
+    for (instance in elements) {
+      if (instance is InstanceElement) {
+        if (instance.definitionId.value == target.id.value) return false;
+      }
     }
     final index = definitions.indexOf(target);
     restoreDefinitionRemoval(target);
@@ -509,9 +493,13 @@ import std.json.JsonValue;
 
     for (dependency in feature.dependencyFeatures()) {
       if (dependency.ownerToken != token || dependency.id.toInt() == 0
-        || !byId.exists(dependency.id.toInt())) throw new ParametricError("feature dependency is not in this document");
+        || !byId.exists(dependency.id.toInt())) {
+        throw new ParametricError("feature dependency is not in this document");
+      }
       if (dependency.id.toInt() == feature.id.toInt()
-        && feature.id.toInt() != 0) throw new ParametricError("feature cannot depend on itself");
+        && feature.id.toInt() != 0) {
+        throw new ParametricError("feature cannot depend on itself");
+      }
     }
 
     var featureId = new FeatureId(nextId);
@@ -526,13 +514,17 @@ import std.json.JsonValue;
   /** Retain a new graph node for identity, but deactivate it if its transaction is undone. */
   public function trackFeatureCreation(feature:Feature):Void {
     if (activeTransaction == null || feature.document
-      != this) throw new ParametricError("tracked feature creation requires an active document transaction");
+      != this) {
+      throw new ParametricError("tracked feature creation requires an active document transaction");
+    }
     recordDocumentChange(new FeatureActiveChange(feature, false, true));
   }
 
   public function setFeatureActive(feature:Feature, value:Bool):Void {
     if (activeTransaction == null || feature.document
-      != this) throw new ParametricError("feature activation requires an active document transaction");
+      != this) {
+      throw new ParametricError("feature activation requires an active document transaction");
+    }
     if (feature.active == value) return;
     var before = feature.active;
     feature.restoreActive(value);
@@ -545,7 +537,7 @@ import std.json.JsonValue;
   public function runtimeIdentity():Int return token;
 
   /** Register cleanup for runtime state owned by another layer. */
-  public function onClose(callback:Void->Void):Void {
+  public function onClose(callback:() -> Void):Void {
     ensureOpen();
     if (callback == null) throw new ParametricError("document close callback must not be null");
     closeHooks.push(callback);
@@ -573,7 +565,9 @@ import std.json.JsonValue;
 
   public function parameter(name:String):NamedParameter {
     ensureOpen();
-    for (value in dimensions) if (value.name == name) return value;
+    for (value in dimensions) {
+      if (value.name == name) return value;
+    }
     throw new ParametricError("unknown named parameter: " + name);
   }
 
@@ -585,7 +579,9 @@ import std.json.JsonValue;
   public function setOutput(feature:Feature):Void {
     ensureOpen();
     if (feature.document != this
-      || featureById(feature.id.toInt()) != feature) throw new ParametricError("output belongs to another document");
+      || featureById(feature.id.toInt()) != feature) {
+      throw new ParametricError("output belongs to another document");
+    }
     selectedOutput = feature;
   }
 
@@ -598,7 +594,9 @@ import std.json.JsonValue;
 
   public function setOutputTracked(feature:Null<Feature>):Void {
     if (activeTransaction
-      == null) throw new ParametricError("tracked output selection requires an active document transaction");
+      == null) {
+      throw new ParametricError("tracked output selection requires an active document transaction");
+    }
     var before = selectedOutput;
     if (feature == null) selectedOutput = null;
     else setOutput(feature);
@@ -635,7 +633,7 @@ import std.json.JsonValue;
   /** The shape of `displayedFeature`; it must have been evaluated. */
   @:borrowed public function displayedShape():Shape {
     var feature = displayedFeature();
-    var shape = feature == null ? null : feature.currentShape();
+    var shape = feature?.currentShape();
     if (shape == null) throw new ParametricError("displayed feature has not been evaluated");
     return shape;
   }
@@ -687,7 +685,7 @@ import std.json.JsonValue;
   @:borrowed public function featureById(featureId:Int):Null<Feature> return byId.get(featureId);
 
   /** Register a validation or observer that runs before staged recompute work. */
-  public function addBeforeRecomputeHook(callback:Void->Void):Int {
+  public function addBeforeRecomputeHook(callback:() -> Void):Int {
     ensureOpen();
     if (callback == null) throw new ParametricError("before-recompute hook must not be null");
     var hookId = nextHookId++;
@@ -696,7 +694,7 @@ import std.json.JsonValue;
   }
 
   /** Register an observer that runs after recompute publication succeeds. */
-  public function addAfterRecomputeHook(callback:Void->Void):Int {
+  public function addAfterRecomputeHook(callback:() -> Void):Int {
     ensureOpen();
     if (callback == null) throw new ParametricError("after-recompute hook must not be null");
     var hookId = nextHookId++;
@@ -788,7 +786,7 @@ import std.json.JsonValue;
     if (closed) return;
     for (callback in closeHooks) callback();
     closeHooks.truncate(0);
-    if (activeTransaction != null) activeTransaction.cancel();
+    activeTransaction?.cancel();
     for (feature in features) feature.close();
     features.truncate(0);
     byId = new Map<Int, Feature>();
@@ -868,7 +866,7 @@ import std.json.JsonValue;
    * Finish staging before reading derived geometry or recomputing. On failure,
    * drain pending roots before handing control back to the transaction owner.
    */
-  public function batchInvalidations(stage:Void->Void):Void {
+  public function batchInvalidations(stage:() -> Void):Void {
     if (activeTransaction == null || stagedInvalidations != null)
       throw new ParametricError("invalidation batching requires a single active transaction");
     final pending:Array<DependencyNode> = [];

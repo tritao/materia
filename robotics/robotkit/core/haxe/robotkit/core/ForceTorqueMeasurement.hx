@@ -61,25 +61,32 @@ class ForceTorqueMeasurement {
       || frame.sourceClockId == "" || frame.sourceClockId == "unspecified" || Int64.compare(nowNs,
       Int64.ofInt(0)) < 0 || robotClockId == null || robotClockId == "" || robotClockId == "unspecified"
       || Int64.compare(maximumAgeNs,
-      Int64.ofInt(0)) <= 0) throw "Force/torque sample has the wrong sensor, frame, units contract, clock or age bound";
+      Int64.ofInt(0)) <= 0) {
+      throw "Force/torque sample has the wrong sensor, frame, units contract, clock or age bound";
+    }
 
     var mapped:Null<MappedTimestamp> = frame.sourceClockId == robotClockId
       ? new MappedTimestamp(frame.sourceTimestampNs,
-      Int64.ofInt(0)) : mappings == null ? null : mappings.map(frame.sourceTimestampNs,
+      Int64.ofInt(0)) : mappings?.map(frame.sourceTimestampNs,
       frame.sourceClockId,
       robotClockId);
     if (mapped
-      == null) throw 'Force/torque sensor "${frame.sensorId}" has no valid mapping to robot clock "$robotClockId"';
+      == null) {
+      throw 'Force/torque sensor "${frame.sensorId}" has no valid mapping to robot clock "$robotClockId"';
+    }
     var earliest = ClockMapping.checkedSubtract(mapped.valueNs, mapped.errorBoundNs);
     var latest = ClockMapping.checkedAdd(mapped.valueNs, mapped.errorBoundNs);
     var age = earliest == null ? null : ClockMapping.checkedSubtract(nowNs, earliest);
     if (earliest == null || latest == null || age == null || Int64.compare(latest, nowNs) > 0 || Int64.compare(age,
-      maximumAgeNs) > 0)
+      maximumAgeNs) > 0) {
       throw 'Force/torque sensor "${frame.sensorId}" is stale or future-dated outside its clock uncertainty';
+    }
 
     var values = [for (index in 0...6) frame.values.get(index)];
-    for (value in values) if (!Math.isFinite(value))
-      throw 'Force/torque sensor "${frame.sensorId}" contains a non-finite SI value';
+    for (value in values) {
+      if (!Math.isFinite(value))
+        throw 'Force/torque sensor "${frame.sensorId}" contains a non-finite SI value';
+    }
     return new ForceTorqueMeasurement(frame.sensorId,
       frame.frameId,
       frame.sequence,

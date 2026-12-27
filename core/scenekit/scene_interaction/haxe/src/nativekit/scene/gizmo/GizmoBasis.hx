@@ -11,7 +11,9 @@ class GizmoBasis {
     if (!x.isFinite() || !y.isFinite() || !z.isFinite()
       || Math.abs(x.dot(x) - 1) > 0.000001 || Math.abs(y.dot(y) - 1) > 0.000001 || Math.abs(z.dot(z) - 1) > 0.000001
       || Math.abs(x.dot(y)) > 0.000001 || Math.abs(x.dot(z)) > 0.000001 || Math.abs(y.dot(z)) > 0.000001
-      || x.cross(y).dot(z) < 0.999999) throw "Expected right-handed orthonormal gizmo basis";
+      || x.cross(y).dot(z) < 0.999999) {
+      throw "Expected right-handed orthonormal gizmo basis";
+    }
     this.x = x;
     this.y = y;
     this.z = z;
@@ -20,7 +22,9 @@ class GizmoBasis {
   /** Rotation only, from a finite nonzero quaternion. Normalize without inheriting object/parent scale. */
   public static function fromQuaternion(qx:Float, qy:Float, qz:Float, qw:Float):GizmoBasis {
     if (!Math.isFinite(qx)
-      || !Math.isFinite(qy) || !Math.isFinite(qz) || !Math.isFinite(qw)) throw "Invalid gizmo quaternion";
+      || !Math.isFinite(qy) || !Math.isFinite(qz) || !Math.isFinite(qw)) {
+      throw "Invalid gizmo quaternion";
+    }
     var largest = Math.max(Math.max(Math.abs(qx), Math.abs(qy)), Math.max(Math.abs(qz), Math.abs(qw)));
     if (largest == 0) throw "Invalid gizmo quaternion";
     qx /= largest;

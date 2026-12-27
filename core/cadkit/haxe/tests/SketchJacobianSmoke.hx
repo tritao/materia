@@ -158,9 +158,9 @@ class SketchJacobianSmoke {
   }
 
   /**
-		Points whose nearest point on a spline is an end of it (beyond the start, beyond the end) or close to one, and lines that never run parallel to the curve
-		so their contact is the nearest approach: the cases where the nearest point is not a stationary one. The random poses of `checkSketch` rarely reach them.
-	*/
+    Points whose nearest point on a spline is an end of it (beyond the start, beyond the end) or close to one, and lines that never run parallel to the curve
+    so their contact is the nearest approach: the cases where the nearest point is not a stationary one. The random poses of `checkSketch` rarely reach them.
+   */
   static function splineEnds():ConstrainedSketch {
     var sketch = new ConstrainedSketch();
     var coordinates = [
@@ -306,7 +306,7 @@ class SketchJacobianSmoke {
   static function scaled(source:ConstrainedSketch, factor:Float):ConstrainedSketch {
     var result = new ConstrainedSketch(source.plane, source.units, source.settings);
     for (point in source.points()) result.addPoint(new SketchPoint(point.id, point.x * factor, point.y * factor));
-    for (entity in source.entities())
+    for (entity in source.entities()) {
       result.addEntity(switch entity.kind {
         case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius * factor);
         case "ellipse": SketchEntity.ellipse(entity.id, entity.first,
@@ -319,9 +319,11 @@ class SketchJacobianSmoke {
           entity.clockwise);
         default: entity;
       });
-    for (constraint in source.constraints())
+    }
+    for (constraint in source.constraints()) {
       result.addConstraint(SketchConstraint.isLengthDimension(constraint.kind)
         ? constraint.withValue(constraint.value * factor) : constraint);
+    }
     return result;
   }
 

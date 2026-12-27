@@ -60,12 +60,14 @@ class MachineConfigurator {
     final items:Array<JsonValue> = [];
     for (entry in entries) {
       final session = sessions.get(entry.id);
-      final source = session != null ? session.assemblySource : entry.assemblySource;
+      final source = session?.assemblySource ?? entry.assemblySource;
       final evalRes = ComponentAssembly.open(source, registry);
       switch evalRes {
         case Ok(evaluated):
           var jointCount = 0;
-          for (mate in evaluated.mates) if (mate.isKinematic()) jointCount++;
+          for (mate in evaluated.mates) {
+            if (mate.isKinematic()) jointCount++;
+          }
           var hasSub = entry.subAssemblies.length > 0;
           if (!hasSub) {
             for (occ in evaluated.resolved) {

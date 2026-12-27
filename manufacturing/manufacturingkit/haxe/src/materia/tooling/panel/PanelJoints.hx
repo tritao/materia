@@ -164,7 +164,9 @@ class PanelJoints {
 
   public static function tabSlot(s:TabJointSpec, roundedTips:Bool = false):PanelJointPair {
     if (s.tabs == null || s.tabs.length < 1
-      || s.tabs.length > 16 || !Math.isFinite(s.clearance) || s.clearance < 0) throw "Invalid tab joint";
+      || s.tabs.length > 16 || !Math.isFinite(s.clearance) || s.clearance < 0) {
+      throw "Invalid tab joint";
+    }
     var fixed = blank(materia.tooling.ToolingIds.derive("", s.id, "-bed"),
       s.fixedWidth,
       s.fixedHeight,
@@ -172,8 +174,8 @@ class PanelJoints {
       s.routerDiameter,
       s.minimumLigament);
     var t = s.fixedStock.measuredThickness, mt = s.movingStock.measuredThickness;
-    var lining = s.liningAllowance == null ? 0.0 : s.liningAllowance;
-    var machining = s.machiningAllowance == null ? 0.0 : s.machiningAllowance;
+    var lining = s.liningAllowance ?? 0.0;
+    var machining = s.machiningAllowance ?? 0.0;
     validateClearance(s.clearance, s.movingStock.thicknessVariation, lining, machining);
     var movingBase = blank(materia.tooling.ToolingIds.derive("", s.id, "-wall"),
       s.movingWidth,
@@ -188,7 +190,9 @@ class PanelJoints {
       var tab = tabs[i], left = tab.center - tab.width / 2, right = tab.center + tab.width / 2;
       if (!Math.isFinite(tab.center) || !Math.isFinite(tab.width) || tab.width < s.routerDiameter + s.minimumLigament
         || left - last < s.minimumLigament + s.routerDiameter || s.movingWidth - right
-        < s.minimumLigament + s.routerDiameter) throw "Tab leaves insufficient root or edge ligament";
+        < s.minimumLigament + s.routerDiameter) {
+        throw "Tab leaves insufficient root or edge ligament";
+      }
       points.push({x: left, y: t});
       points.push({x: left, y: 0});
       points.push({x: right, y: 0});
@@ -331,17 +335,20 @@ class PanelJoints {
       ?layout:PinBoltLayout):PanelJointPair {
     if (!Math.isFinite(clearance)
       || clearance < 0 || !Math.isFinite(secondaryTravel) || secondaryTravel <= 0 || !Math.isFinite(pinDiameter)
-      || pinDiameter <= 0 || !Math.isFinite(boltHole) || boltHole <= 0) throw "Invalid pin/bolt fit";
-    var l = layout == null ? {
+      || pinDiameter <= 0 || !Math.isFinite(boltHole) || boltHole <= 0) {
+      throw "Invalid pin/bolt fit";
+    }
+    var l = layout ?? {
       width: 180.0, height: 110.0, primary: {x: 40.0, y: 35.0}, secondary: {x: 140.0, y: 35.0}, bolt: {
         x: 90.0,
         y: 65.0
       }
-    }
-      : layout;
+    };
     var dx = l.secondary.x - l.primary.x, dy = l.secondary.y - l.primary.y;
     if (!Math.isFinite(dx)
-      || !Math.isFinite(dy) || Math.sqrt(dx * dx + dy * dy) < 1e-7) throw "Pin centers must be distinct";
+      || !Math.isFinite(dy) || Math.sqrt(dx * dx + dy * dy) < 1e-7) {
+      throw "Pin centers must be distinct";
+    }
     var angle = Math.atan2(dy, dx);
     var fixed = blank(materia.tooling.ToolingIds.derive("",
       id, "-lower"), l.width, l.height, stock, router, ligament),
@@ -405,7 +412,9 @@ class PanelJoints {
 
   public static function validateClearance(clearance:Float, variation:Float, lining:Float, machining:Float):Void {
     for (value in [clearance,
-      variation, lining, machining]) if (!Math.isFinite(value) || value < 0) throw "Invalid joint allowance";
+      variation, lining, machining]) {
+      if (!Math.isFinite(value) || value < 0) throw "Invalid joint allowance";
+    }
     if (clearance + 1e-8 < variation + lining + machining) throw "Joint clearance below stock variation and allowances";
   }
 

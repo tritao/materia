@@ -8,18 +8,18 @@ import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolvedSketch;
 
 /**
-	Fully Define: adds constraints until nothing in the sketch can move, without moving anything. It is
-	deterministic: the same sketch and options give the same constraints. Each step tries candidates in a fixed order, keeps the first that
-	removes freedom without conflict or redundancy, and stops when the sketch has no freedom left or nothing more can be added. Relations that
-	already hold come first, then radii and lengths, then the distances that place each free point.
-*/
+  Fully Define: adds constraints until nothing in the sketch can move, without moving anything. It is
+  deterministic: the same sketch and options give the same constraints. Each step tries candidates in a fixed order, keeps the first that
+  removes freedom without conflict or redundancy, and stops when the sketch has no freedom left or nothing more can be added. Relations that
+  already hold come first, then radii and lengths, then the distances that place each free point.
+ */
 class SketchFullyDefine {
   /** Safety bound on how many constraints one run adds beyond the sketch's own variable count. */
-  static inline var MAX_STEPS:Int = 100000;
+  static inline final MAX_STEPS:Int = 100000;
 
   /** Runs Fully Define as one undoable edit; the result's message says how it ended. */
   public static function run(editor:SketchEditor, ?options:FullyDefineOptions):SketchActionResult {
-    var settings = options == null ? new FullyDefineOptions() : options;
+    var settings = options ?? new FullyDefineOptions();
     var seed = editor.solution();
     if (seed == null)
       return SketchActionResult.failure("the sketch has no solution to complete");
@@ -37,8 +37,8 @@ class SketchFullyDefine {
       var dof = current.diagnostic.degreesOfFreedom;
       var step:Null<Step> = null;
       if (!datumSet && current.freePoints.length > 0) {
-        var datum = settings.datum != null
-          && current.freePoints.indexOf(settings.datum) >= 0 ? settings.datum : current.freePoints[0];
+        var datum = (settings.datum != null
+          && current.freePoints.contains(settings.datum)) ? settings.datum : current.freePoints[0];
         if (datum != null)
           step = tryOne(work, current, SketchConstraint.fixed(name(work, added, "fixed"), datum), dof);
         datumSet = true;
@@ -52,9 +52,10 @@ class SketchFullyDefine {
       added.push(step.constraint);
     }
     var remaining = current.diagnostic.degreesOfFreedom;
-    if (added.length == 0)
+    if (added.length == 0) {
       return SketchActionResult.failure(remaining == 0 ? "the sketch is already fully defined"
         : "no constraint could be added (" + remaining + " degrees of freedom remain)");
+    }
     var result = editor.apply("Fully define", function(draft:ConstrainedSketch):Void {
       for (constraint in added)
         draft.addConstraint(constraint);
@@ -65,13 +66,14 @@ class SketchFullyDefine {
   }
 
   private static function hasFixed(sketch:ConstrainedSketch):Bool {
-    for (constraint in sketch.viewConstraints())
+    for (constraint in sketch.viewConstraints()) {
       if (constraint.kind == "fixed" && !constraint.inactive)
         return true;
+    }
     return false;
   }
 
-  private static function name(work:ConstrainedSketch, added:Array<SketchConstraint>, kind:String):String {
+  private static function name(work:ConstrainedSketch, _added:Array<SketchConstraint>, kind:String):String {
     var taken = new Map<String, Bool>();
     for (point in work.viewPoints()) taken.set(point.id, true);
     for (entity in work.viewEntities()) taken.set(entity.id, true);
@@ -142,7 +144,7 @@ private class Candidates {
     this.solved = solved;
     this.added = added;
     this.settings = settings;
-    var low = [1e300, 1e300], high = [-1e300, -1e300];
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY], high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (point in work.viewPoints()) {
       var at = solved.viewPoint(point.id);
       low = [Math.min(low[0], at[0]), Math.min(low[1], at[1])];
@@ -182,7 +184,7 @@ private class Candidates {
   }
 
   function freeEntities():Array<SketchEntity>
-    return [for (entity in work.viewEntities()) if (solved.freeEntities.indexOf(entity.id) >= 0) entity];
+    return [for (entity in work.viewEntities()) if (solved.freeEntities.contains(entity.id)) entity];
 
   function vector(line:SketchEntity):Array<Float> {
     var a = solved.viewPoint(line.first), b = solved.viewPoint(line.second ?? throw "line missing end point");
@@ -226,10 +228,13 @@ private class Candidates {
     for (entity in freeEntities()) {
       if (entity.kind == "line")
         continue;
-      for (other in round)
+      for (other in round) {
         if (other.id != entity.id
           && Math.abs(solved.radius(entity.id) - solved.radius(other.id)) < HOLDS_TOLERANCE * solved.radius(entity.id))
+          {
           queue.push(SketchConstraint.equal(id("equal"), entity.id, other.id));
+        }
+      }
     }
     for (pointId in solved.freePoints) {
       var at = solved.viewPoint(pointId);
@@ -279,19 +284,21 @@ private class Candidates {
   /** The point a free point is dimensioned from: the datum (baseline), or the nearest point that is already defined (chain). */
   function reference(pointId:String):Null<String> {
     var fixed:Null<String> = null;
-    for (constraint in work.viewConstraints())
+    for (constraint in work.viewConstraints()) {
       if (fixed == null && constraint.kind == "fixed" && !constraint.inactive)
         fixed = constraint.first;
-    for (constraint in added)
+    }
+    for (constraint in added) {
       if (fixed == null && constraint.kind == "fixed")
         fixed = constraint.first;
+    }
     if (settings.scheme == "baseline")
       return fixed == pointId ? null : fixed;
     var at = solved.viewPoint(pointId);
     var best:Null<String> = null;
-    var bestDistance = 1e300;
+    var bestDistance = Math.POSITIVE_INFINITY;
     for (point in work.viewPoints()) {
-      if (point.id == pointId || solved.freePoints.indexOf(point.id) >= 0)
+      if (point.id == pointId || solved.freePoints.contains(point.id))
         continue;
       var there = solved.viewPoint(point.id);
       var distance = Math.sqrt((there[0] - at[0]) * (there[0] - at[0]) + (there[1] - at[1]) * (there[1] - at[1]));
@@ -300,10 +307,10 @@ private class Candidates {
         best = point.id;
       }
     }
-    return best != null ? best : (fixed == pointId ? null : fixed);
+    return best ?? (fixed == pointId ? null : fixed);
   }
 
-  static inline var HOLDS_TOLERANCE:Float = 1e-6;
+  static inline final HOLDS_TOLERANCE:Float = 1e-6;
 
   /** The value to nine decimals. */
   static function round(value:Float):Float

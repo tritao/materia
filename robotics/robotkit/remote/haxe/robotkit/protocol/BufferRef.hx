@@ -6,7 +6,7 @@ package robotkit.protocol;
   @:id(2) public var offset:Int;
   @:id(3) public var length:Int;
 
-  public function new(?attachment:Int = 0, ?offset:Int = 0, ?length:Int = 0) {
+  public function new(attachment:Int = 0, offset:Int = 0, length:Int = 0) {
     this.attachment = attachment;
     this.offset = offset;
     this.length = length;

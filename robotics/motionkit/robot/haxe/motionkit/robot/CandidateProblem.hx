@@ -63,42 +63,44 @@ class CandidateProblem {
       // start's first pose is solved fully, so the anchors are continuous
       // from the first sample: lattices only align across samples whose
       // anchors move less than a joint jump.
-      if (i > 0 || !pinned) for (_ in 0...(i == 0 ? 100 : 20)) {
-        var actual = group.tcpPose(q), p = actual.translation(), r = actual.rotation();
-        var error = goal.multiply(r.conjugate()), sign = error.w < 0 ? -1.0 : 1.0;
-        var length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
-        var factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
-        var residual = [
-          target.x - p.x,
-          target.y - p.y,
-          target.z - p.z,
-          factor * error.x,
-          factor * error.y,
-          factor * error.z
-        ];
-        var rows = ToolFreedom.twistRows(actual, request.freedoms[i]);
-        var jacobian = group.tcpJacobian(q), reduced:Array<Float> = [], task:Array<Float> = [];
-        for (row in rows) {
-          var value = 0.0;
-          for (a in 0...6) value += row[a] * residual[a];
-          task.push(value);
-          for (j in 0...n) {
-            var c = 0.0;
-            for (a in 0...6) c += row[a] * jacobian[a * n + j];
-            reduced.push(c * scale[j]);
+      if (i > 0 || !pinned) {
+        for (_ in 0...(i == 0 ? 100 : 20)) {
+          var actual = group.tcpPose(q), p = actual.translation(), r = actual.rotation();
+          var error = goal.multiply(r.conjugate()), sign = error.w < 0 ? -1.0 : 1.0;
+          var length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
+          var factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
+          var residual = [
+            target.x - p.x,
+            target.y - p.y,
+            target.z - p.z,
+            factor * error.x,
+            factor * error.y,
+            factor * error.z
+          ];
+          var rows = ToolFreedom.twistRows(actual, request.freedoms[i]);
+          var jacobian = group.tcpJacobian(q), reduced:Array<Float> = [], task:Array<Float> = [];
+          for (row in rows) {
+            var value = 0.0;
+            for (a in 0...6) value += row[a] * residual[a];
+            task.push(value);
+            for (j in 0...n) {
+              var c = 0.0;
+              for (a in 0...6) c += row[a] * jacobian[a * n + j];
+              reduced.push(c * scale[j]);
+            }
           }
+          var step = kinematicskit.LinearAlgebra.dampedRowStep(reduced, rows.length, n, columns, task, 1e-3);
+          if (step == null) break;
+          var moved = 0.0;
+          for (j in 0...n) {
+            var delta = Math.max(-request.maxJump[j], Math.min(request.maxJump[j], step[j] * scale[j]));
+            var limits = group.group.limitsOf(j);
+            q[j] += delta;
+            if (limits.lower < limits.upper) q[j] = Math.max(limits.lower, Math.min(limits.upper, q[j]));
+            moved = Math.max(moved, Math.abs(delta));
+          }
+          if (moved < 1e-9) break;
         }
-        var step = kinematicskit.LinearAlgebra.dampedRowStep(reduced, rows.length, n, columns, task, 1e-3);
-        if (step == null) break;
-        var moved = 0.0;
-        for (j in 0...n) {
-          var delta = Math.max(-request.maxJump[j], Math.min(request.maxJump[j], step[j] * scale[j]));
-          var limits = group.group.limitsOf(j);
-          q[j] += delta;
-          if (limits.lower < limits.upper) q[j] = Math.max(limits.lower, Math.min(limits.upper, q[j]));
-          moved = Math.max(moved, Math.abs(delta));
-        }
-        if (moved < 1e-9) break;
       }
       result.push(q.copy());
     }
@@ -126,28 +128,32 @@ class CandidateProblem {
       seed:Array<Float>,
       jump:Array<Float>):Array<ExternalAxisRange> {
     var result = ranges.copy();
-    for (joint in 0...group.group.count()) if (group.external[joint]) {
-      var named = false;
-      for (range in ranges) if (range.joint == joint) named = true;
-      if (named) continue;
-      var limits = group.group.limitsOf(joint), lower = limits.lower, upper = limits.upper;
-      if (!(lower < upper) || !Math.isFinite(lower) || !Math.isFinite(upper)) {
-        var type = group.robot.joints[group.jointIndices()[joint]].type;
-        if (type != robotkit.model.JointType.Revolute && type != robotkit.model.JointType.Continuous)
-          throw 'External axis $joint has no finite planning range to search';
-        lower = seed[joint] - Math.PI;
-        upper = seed[joint] + Math.PI;
+    for (joint in 0...group.group.count()) {
+      if (group.external[joint]) {
+        var named = false;
+        for (range in ranges) {
+          if (range.joint == joint) named = true;
+        }
+        if (named) continue;
+        var limits = group.group.limitsOf(joint), lower = limits.lower, upper = limits.upper;
+        if (!(lower < upper) || !Math.isFinite(lower) || !Math.isFinite(upper)) {
+          var type = group.robot.joints[group.jointIndices()[joint]].type;
+          if (type != robotkit.model.JointType.Revolute && type != robotkit.model.JointType.Continuous)
+            throw 'External axis $joint has no finite planning range to search';
+          lower = seed[joint] - Math.PI;
+          upper = seed[joint] + Math.PI;
+        }
+        // Anchor the grid at the seed, half a jump apart; the first sample's
+        // seed is the start, so a pinned start is a lattice point. The limits
+        // bound it.
+        var step = jump[joint] * 0.5, from = seed[joint];
+        var below = Math.floor((from - lower) / step + 1e-9),
+          above = Math.floor((upper - from) / step + 1e-9);
+        if (below < 0) below = 0;
+        if (above < 0) above = 0;
+        result.push(below + above == 0 ? new ExternalAxisRange(joint, from, from, 1) : new ExternalAxisRange(joint,
+          from - below * step, from + above * step, below + above + 1));
       }
-      // Anchor the grid at the seed, half a jump apart; the first sample's
-      // seed is the start, so a pinned start is a lattice point. The limits
-      // bound it.
-      var step = jump[joint] * 0.5, from = seed[joint];
-      var below = Math.floor((from - lower) / step + 1e-9),
-        above = Math.floor((upper - from) / step + 1e-9);
-      if (below < 0) below = 0;
-      if (above < 0) above = 0;
-      result.push(below + above == 0 ? new ExternalAxisRange(joint, from, from, 1) : new ExternalAxisRange(joint,
-        from - below * step, from + above * step, below + above + 1));
     }
     return result;
   }
@@ -159,15 +165,21 @@ class CandidateProblem {
       var previous = samples[index - 1].candidates;
       if (previous.length == 0) continue;
       var lower = previous[0].q.copy(), upper = lower.copy();
-      for (candidate in previous) for (joint in 0...lower.length) {
-        lower[joint] = Math.min(lower[joint], candidate.q[joint]);
-        upper[joint] = Math.max(upper[joint], candidate.q[joint]);
+      for (candidate in previous) {
+        for (joint in 0...lower.length) {
+          lower[joint] = Math.min(lower[joint], candidate.q[joint]);
+          upper[joint] = Math.max(upper[joint], candidate.q[joint]);
+        }
       }
       var layer = samples[index].candidates, retained = 0;
       for (candidate in layer) {
         var legal = true;
-        for (joint in 0...lower.length) if (candidate.q[joint] < lower[joint] - request.maxJump[joint] - 1e-12
-          || candidate.q[joint] > upper[joint] + request.maxJump[joint] + 1e-12) legal = false;
+        for (joint in 0...lower.length) {
+          if (candidate.q[joint] < lower[joint] - request.maxJump[joint] - 1e-12
+            || candidate.q[joint] > upper[joint] + request.maxJump[joint] + 1e-12) {
+            legal = false;
+          }
+        }
         if (legal) layer[retained++] = candidate;
       }
       layer.truncate(retained);
@@ -182,11 +194,13 @@ class CandidateProblem {
       ?options:CandidateSamplingOptions,
       boundedConstruction:Bool = false,
       ?weights:Array<Float>,
-      ?spinPreference:Transform3->Null<Transform3>) {
+      ?spinPreference:(Transform3) -> Null<Transform3>) {
     if (group == null || request == null || request.startQ.length
-      != group.group.count()) throw "Candidate problem requires a group and complete path request";
+      != group.group.count()) {
+      throw "Candidate problem requires a group and complete path request";
+    }
     var planningStart = ExternalAxisGrid.normalizeSeed(group, request.startQ);
-    var settings = options == null ? new CandidateSamplingOptions() : options;
+    var settings = options ?? new CandidateSamplingOptions();
     this.request = request;
     this.pinnedStart = settings.pinStart;
     this.configuration = settings.configuration;
@@ -196,38 +210,46 @@ class CandidateProblem {
     for (i in 0...request.distances.length) {
       if (!Math.isFinite(request.distances[i])
         || request.distances[i] < 0 || (i > 0 && request.distances[i] <= request.distances[i - 1])
-        || request.poses[i] == null) throw "Candidate path samples require increasing finite distances and poses";
+        || request.poses[i] == null) {
+        throw "Candidate path samples require increasing finite distances and poses";
+      }
     }
-    for (i in 0...request.startQ.length) if (!Math.isFinite(request.startQ[i])
-      || !Math.isFinite(request.maxJump[i]) || request.maxJump[i] <= 0 || !Math.isFinite(request.velocity[i])
-      || request.velocity[i] <= 0) throw "Candidate path requires finite joints and positive jump/speed limits";
+    for (i in 0...request.startQ.length) {
+      if (!Math.isFinite(request.startQ[i])
+        || !Math.isFinite(request.maxJump[i]) || request.maxJump[i] <= 0 || !Math.isFinite(request.velocity[i])
+        || request.velocity[i] <= 0) {
+        throw "Candidate path requires finite joints and positive jump/speed limits";
+      }
+    }
     var backend = BranchIk.of(group, request.tolerance);
     family = backend.family();
     externalJoints = (backend is CartesianAnalyticIk)
       ? [] : [for (i in 0...group.group.count()) if (group.external[i]) i];
     var fallback = backend as? NumericBranchIk;
-    diagnostic = fallback == null ? null : fallback.diagnostic;
+    diagnostic = fallback?.diagnostic;
     var cart:Null<CartesianCandidateSampler> = (backend is CartesianAnalyticIk)
       ? new CartesianCandidateSampler(group) : null;
-    var serial:Null<SerialCandidateSampler> = cart == null
-      && fallback == null ? new SerialCandidateSampler(group) : null;
+    var serial:Null<SerialCandidateSampler> = (cart == null
+      && fallback == null) ? new SerialCandidateSampler(group) : null;
     var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
       == "1",
       began = profile ? std.time.Clock.unixTime() : 0.0,
       lastReport = began;
     var queriesBefore = profile ? group.numericSolveCount() : 0, totalCandidates = 0;
-    if (profile) println("PROCESS_PATH_BUILD_START "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("family", std.json.JsonValue.Text(family)),
-        new std.json.JsonField("diagnostic",
-          diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(diagnostic)),
-        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(request.poses.length))),
-        new std.json.JsonField("externalAxes", std.json.JsonValue.Integer(std.Int64.ofInt(externalJoints.length))),
-        new std.json.JsonField("pinnedStart", std.json.JsonValue.Bool(pinnedStart)),
-        new std.json.JsonField("configuration",
-          settings.configuration == null
-          ? std.json.JsonValue.Null : std.json.JsonValue.Text(settings.configuration.label()))
-      ]))));
+    if (profile) {
+      println("PROCESS_PATH_BUILD_START "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("family", std.json.JsonValue.Text(family)),
+          new std.json.JsonField("diagnostic",
+            diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(diagnostic)),
+          new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(request.poses.length))),
+          new std.json.JsonField("externalAxes", std.json.JsonValue.Integer(std.Int64.ofInt(externalJoints.length))),
+          new std.json.JsonField("pinnedStart", std.json.JsonValue.Bool(pinnedStart)),
+          new std.json.JsonField("configuration",
+            settings.configuration == null
+            ? std.json.JsonValue.Null : std.json.JsonValue.Text(settings.configuration.label()))
+        ]))));
+    }
     samples = [];
     externalCells = [];
     var radius = [for (_ in externalJoints) 1],
@@ -292,7 +314,9 @@ class CandidateProblem {
         if (PoseMath.distance(samplingTarget, target) > request.tolerance.position
           || ToolFreedom.orientationError(samplingTarget,
           target,
-          freedom) > request.tolerance.orientation) throw "Pinned start does not satisfy the first task sample";
+          freedom) > request.tolerance.orientation) {
+          throw "Pinned start does not satisfy the first task sample";
+        }
         // The start's exact spin must not depend on a discretized cone/roll grid.
         samplingFreedom = OrientationPolicy.Fixed;
       }
@@ -307,14 +331,16 @@ class CandidateProblem {
           settings.azimuthCount);
       } else if (serial != null) {
         var bounds:Null<{lower:Array<Float>, upper:Array<Float>}> = null;
-        var pinnedJump = index == 0
-          && settings.pinStart && boundedConstruction ? [for (_ in planningStart) 1e-7] : null;
+        var pinnedJump = (index == 0
+          && settings.pinStart && boundedConstruction) ? [for (_ in planningStart) 1e-7] : null;
         if (boundedConstruction && index > 0 && samples[index - 1].candidates.length > 0) {
           var previous = samples[index - 1].candidates;
           var lower = previous[0].q.copy(), upper = lower.copy();
-          for (candidate in previous) for (j in 0...lower.length) {
-            lower[j] = Math.min(lower[j], candidate.q[j]);
-            upper[j] = Math.max(upper[j], candidate.q[j]);
+          for (candidate in previous) {
+            for (j in 0...lower.length) {
+              lower[j] = Math.min(lower[j], candidate.q[j]);
+              upper[j] = Math.max(upper[j], candidate.q[j]);
+            }
           }
           for (j in 0...lower.length) {
             lower[j] -= request.maxJump[j] + 1e-12;
@@ -342,19 +368,24 @@ class CandidateProblem {
           settings.tiltRings,
           settings.azimuthCount);
         for (cell in ExternalAxisGrid.sample(group,
-          planningStart, ranges)) for (orientation in orientations)
-          for (branch in fallback.branchesFromNeighbours(orientation.pose,
-          neighbours,
-          cell.q,
-          OrientationPolicy.Fixed)) candidates.push(new LatticeCandidate(branch.q,
-          [for (_ in branch.q) 0],
-          cell.coordinates,
-          orientation.roll,
-          orientation.tilt,
-          orientation.azimuth,
-          branch.branch,
-          0,
-          false));
+          planningStart, ranges)) {
+          for (orientation in orientations) {
+            for (branch in fallback.branchesFromNeighbours(orientation.pose,
+              neighbours,
+              cell.q,
+              OrientationPolicy.Fixed)) {
+              candidates.push(new LatticeCandidate(branch.q,
+                [for (_ in branch.q) 0],
+                cell.coordinates,
+                orientation.roll,
+                orientation.tilt,
+                orientation.azimuth,
+                branch.branch,
+                0,
+                false));
+            }
+          }
+        }
       } else {
         throw "Candidate problem has no backend sampler";
       }
@@ -383,18 +414,24 @@ class CandidateProblem {
         }
         for (candidate in candidates) {
           var same = true;
-          for (joint in 0...planningStart.length) if (Math.abs(candidate.q[joint] - planningStart[joint])
-            > 1e-7) same = false;
-          if (same && selected.length == 0) selected.push(new LatticeCandidate(planningStart.copy(),
-            candidate.wraps.copy(),
-            candidate.external.copy(),
-            initialCell == null ? candidate.roll : initialCell.roll,
-            initialCell == null ? candidate.tilt : initialCell.tilt,
-            initialCell == null ? candidate.azimuth : initialCell.azimuth,
-            candidate.branch,
-            candidate.singular,
-            candidate.singularityKnown,
-            candidate.configuration));
+          for (joint in 0...planningStart.length) {
+            if (Math.abs(candidate.q[joint] - planningStart[joint])
+              > 1e-7) {
+              same = false;
+            }
+          }
+          if (same && selected.length == 0) {
+            selected.push(new LatticeCandidate(planningStart.copy(),
+              candidate.wraps.copy(),
+              candidate.external.copy(),
+              initialCell?.roll ?? candidate.roll,
+              initialCell?.tilt ?? candidate.tilt,
+              initialCell?.azimuth ?? candidate.azimuth,
+              candidate.branch,
+              candidate.singular,
+              candidate.singularityKnown,
+              candidate.configuration));
+          }
         }
         candidates = selected;
       }
@@ -423,7 +460,9 @@ class CandidateProblem {
         if (neighbours.length == 0) neighbours = [planningStart.copy()];
       }
     }
-    for (e in 0...radius.length) if (radius[e] > maxPoints[e] - 1) radius[e] = Math.max(1, maxPoints[e] - 1).toInt();
+    for (e in 0...radius.length) {
+      if (radius[e] > maxPoints[e] - 1) radius[e] = Math.max(1, maxPoints[e] - 1).toInt();
+    }
     externalRadius = radius;
     var budget = 0.0, indices = group.jointIndices();
     for (i in 0...indices.length) {
@@ -440,9 +479,10 @@ class CandidateProblem {
     var azimuths = 1;
     if (azimuthCount > 1 && Math.isFinite(firstRing) && firstRing > 0) {
       if (wideCone) azimuths = azimuthCount;
-      else for (d in 1...(azimuthCount / 2).toInt() + 1)
+      else for (d in 1...(azimuthCount / 2).toInt() + 1) {
         if (2 * Math.asin(Math.min(1, Math.sin(firstRing) * Math.sin(Math.PI * d / azimuthCount))) <= budget + 1e-12)
           azimuths = d;
+      }
     }
     azimuthRadius = azimuths;
   }
@@ -476,7 +516,7 @@ class CandidateSamplingOptions {
     this.tiltRings = tiltRings;
     this.azimuthCount = azimuthCount;
     this.pinStart = pinStart;
-    this.externalRanges = externalRanges == null ? [] : externalRanges.copy();
+    this.externalRanges = externalRanges?.copy() ?? [];
     this.externalRule = externalRule;
     this.configuration = configuration;
     this.searchExternals = searchExternals;
@@ -534,9 +574,12 @@ class ExternalSpacing {
     this.points = points;
   }
   public static function of(joint:Int, ranges:Array<ExternalAxisRange>, seed:Array<Float>):ExternalSpacing {
-    for (range in ranges) if (range.joint == joint)
-      return new ExternalSpacing(range.lower,
-      range.points > 1 ? (range.upper - range.lower) / (range.points - 1) : 0.0, range.points);
+    for (range in ranges) {
+      if (range.joint == joint) {
+        return new ExternalSpacing(range.lower,
+          range.points > 1 ? (range.upper - range.lower) / (range.points - 1) : 0.0, range.points);
+      }
+    }
     return new ExternalSpacing(seed[joint], 0.0, 1);
   }
   /** Index distance that can hold a jump from `previous` to this grid. Pairs
@@ -545,8 +588,8 @@ class ExternalSpacing {
   public function radiusFrom(previous:ExternalSpacing, jump:Float):Int {
     var step = points > 1 && previous.points > 1 ? Math.min(cell, previous.cell) : points > 1 ? cell : previous.cell;
     if (!(step > 0)) return 1;
-    var spread = points > 1
-      && previous.points > 1 ? Math.abs(cell - previous.cell) * (Math.max(points, previous.points) - 1) : 0.0;
+    var spread = (points > 1
+      && previous.points > 1) ? Math.abs(cell - previous.cell) * (Math.max(points, previous.points) - 1) : 0.0;
     return Math.max(1, Math.floor((jump + Math.abs(lower - previous.lower) + spread) / step + 1e-9)).toInt();
   }
 }

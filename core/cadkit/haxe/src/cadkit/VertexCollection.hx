@@ -1,7 +1,5 @@
 package cadkit;
 
-import cadkit.VertexQuery;
-
 /** Lazy indexed vertices; no native vertex handles are allocated until at(). */
 class VertexCollection {
   private final owner:Shape;
@@ -18,7 +16,7 @@ class VertexCollection {
     return new Vertex(owner.subshape(CadKit.ShapeKind.Vertex, index));
   }
 
-  public function first(predicate:Vertex->Bool):Null<Vertex> {
+  public function first(predicate:(Vertex) -> Bool):Null<Vertex> {
     for (index in 0...count()) {
       var value = at(index), found = false;
       defer {

@@ -56,7 +56,9 @@ class TimedMotionHistory implements std.Disposable {
   public function copyRange(beginNs:Int64, finishNs:Int64):Trajectory {
     live();
     if (Int64.compare(beginNs, originNs) < 0 || Int64.compare(finishNs,
-      endNs) > 0 || Int64.compare(beginNs, finishNs) >= 0) throw "Requested raw history range is not retained";
+      endNs) > 0 || Int64.compare(beginNs, finishNs) >= 0) {
+      throw "Requested raw history range is not retained";
+    }
     return raw.sliceTicks(Int64.sub(beginNs, originNs), Int64.sub(finishNs, originNs));
   }
   public function filters():MotionFilterSettings {

@@ -15,7 +15,7 @@ import toolpathkit.tool.ToolLibrary;
 
 /** Generated plate and clamp keep-out, independent of external example files. */
 class CamSetupFixture {
-  public static function run(check:Bool->String->Void):Void {
+  public static function run(check:(Bool, String) -> Void):Void {
     var contour = new CamContour([
       new Vec3(0.0, 0.0, 0.0),
       new Vec3(0.04, 0.0, 0.0),

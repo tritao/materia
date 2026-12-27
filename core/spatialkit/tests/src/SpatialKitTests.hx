@@ -22,7 +22,7 @@ class SpatialKitTests {
     if (Math.abs(actual - expected) > eps) throw '$message: expected $expected, got $actual';
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);

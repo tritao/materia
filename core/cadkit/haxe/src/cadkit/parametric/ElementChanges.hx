@@ -1,9 +1,6 @@
 package cadkit.parametric;
 
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentChange;
-import cadkit.parametric.Element;
-import cadkit.parametric.Feature;
 import cadkit.parametric.TypedProperty;
 
 class ElementCreateChange implements DocumentChange {

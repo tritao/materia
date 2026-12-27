@@ -45,7 +45,7 @@ typedef ViewportPresentationState = {
 }
 
 class ViewportStates {
-  public static inline var FORMAT = "materia.viewport-state";
+  public static inline final FORMAT = "materia.viewport-state";
 
   /** Readable JSON with named fields, so a copied state can be read and tweaked by hand. */
   public static function encode(state:ViewportState):String {
@@ -133,7 +133,7 @@ class ViewportStates {
       };
 
   static function number(value:Null<JsonValue>, name:String):Float {
-    var result = value == null ? null : value.asNumber();
+    var result = value?.asNumber();
     if (result == null) throw 'Viewport state $name must be a number';
     if (!Math.isFinite(result)) throw 'Viewport state $name must be finite';
     return result;

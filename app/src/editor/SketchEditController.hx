@@ -34,8 +34,8 @@ import std.collections.ReadonlyArray;
 /** Shared sketch interaction. The document owner supplies placement and publishes accepted edits. */
 class SketchEditController implements Observable {
   var draft:Null<SketchDraft>;
-  var locate:Null<Void->SketchSpace>;
-  final refresh:Void->Void;
+  var locate:Null<() -> SketchSpace>;
+  final refresh:() -> Void;
   public private(set) var sketchDraftRevision:Int = 0;
 
   /** What the last sketch command said (an error, or a warning on success); empty when it said nothing. */
@@ -62,12 +62,12 @@ class SketchEditController implements Observable {
   /** How far the user has dragged each dimension's label from where it is laid out, in sketch units (a view setting: not part of the document). */
   final labelOffsets:Map<String, Array<Float>> = new Map();
 
-  public function new(refresh:Void->Void) {
+  public function new(refresh:() -> Void) {
     this.refresh = refresh;
   }
 
   /** Resolve placement on demand so the overlay follows the owning object's current transform. */
-  public function open(next:SketchDraft, locate:Void->SketchSpace):Void {
+  public function open(next:SketchDraft, locate:() -> SketchSpace):Void {
     if (draft != null || !next.active) throw new Exception("Expected a fresh sketch draft");
     this.locate = locate;
     draft = next;
@@ -91,7 +91,7 @@ class SketchEditController implements Observable {
     sketchDraftRevision++;
   }
 
-  public function edit(change:ConstrainedSketch->Void):Void {
+  public function edit(change:(ConstrainedSketch) -> Void):Void {
     final current = draft ?? throw new Exception("Sketch draft is no longer active");
     current.edit(change);
     changed();
@@ -139,11 +139,15 @@ class SketchEditController implements Observable {
   /** Add a fully constrained rectangle in the current sketch plane. */
   public function addRectangleBetween(startX:Float, startY:Float, endX:Float, endY:Float):Bool {
     if (draft == null || !Math.isFinite(startX) || !Math.isFinite(startY) || !Math.isFinite(endX)
-      || !Math.isFinite(endY)) return false;
+      || !Math.isFinite(endY)) {
+      return false;
+    }
     var minX = Math.min(startX, endX), maxX = Math.max(startX, endX);
     var minY = Math.min(startY, endY), maxY = Math.max(startY, endY);
     if (maxX - minX < 0.000001 || maxY - minY < 0.000001 || Math.max(Math.max(Math.abs(minX), Math.abs(maxX)),
-      Math.max(Math.abs(minY), Math.abs(maxY))) > 1000000.0) return false;
+      Math.max(Math.abs(minY), Math.abs(maxY))) > 1000000.0) {
+      return false;
+    }
     var sketch = draft.sketch.snapshot();
     var prefixIndex = 1;
     var prefix = "rect" + prefixIndex;
@@ -174,9 +178,15 @@ class SketchEditController implements Observable {
 
   function sketchHasPrefix(sketch:ConstrainedSketch, prefix:String):Bool {
     var start = prefix + ".";
-    for (point in sketch.points()) if (point.id.startsWith(start)) return true;
-    for (entity in sketch.entities()) if (entity.id.startsWith(start)) return true;
-    for (constraint in sketch.constraints()) if (constraint.id.startsWith(start)) return true;
+    for (point in sketch.points()) {
+      if (point.id.startsWith(start)) return true;
+    }
+    for (entity in sketch.entities()) {
+      if (entity.id.startsWith(start)) return true;
+    }
+    for (constraint in sketch.constraints()) {
+      if (constraint.id.startsWith(start)) return true;
+    }
     return false;
   }
 
@@ -201,13 +211,13 @@ class SketchEditController implements Observable {
 
   /** The headless editor over the active draft (tools, selection, undo), or null outside sketch edit. */
   @:borrowed public function editor():Null<SketchEditor> {
-    return draft == null ? null : draft.editor;
+    return draft?.editor;
   }
 
   /** The name of the active sketch tool ("select", "line", ...), or null outside sketch edit. */
   public function toolName():Null<String> {
     var current = editor();
-    return current == null ? null : current.tool().name();
+    return current?.tool()?.name();
   }
 
   public function projectionTool():Null<ProjectGeometryTool> {
@@ -271,8 +281,8 @@ class SketchEditController implements Observable {
       // A move changes what the viewport draws (the rubber band and the snap marker follow the cursor), not the draft: it must not
       // rebuild the overlay's geometry or the inspector, which a drag of the camera over a sketch would otherwise do on every event.
       var picker = current.picker();
-      var hit = picker == null ? null : picker.pick(x, y, pixel);
-      var next = hit == null ? null : hit.id;
+      var hit = picker?.pick(x, y, pixel);
+      var next = hit?.id;
       var hoverChanged = next != hoverId;
       if (hoverChanged) {
         hoverId = next;
@@ -330,7 +340,9 @@ class SketchEditController implements Observable {
         return true;
       }
       if (name != "Escape" && name != "Enter" && name != "Tab" && name != "Backspace"
-        && !SketchEditor.isNumberKey(name)) return false;
+        && !SketchEditor.isNumberKey(name)) {
+        return false;
+      }
     }
     var used = current.keyDown(name);
     if (used) toolMessage(current);
@@ -352,28 +364,28 @@ class SketchEditController implements Observable {
     // Typing changes the editor in place. Subscribe views to the controller revision.
     var _ = sketchDraftRevision;
     var current = editor();
-    return current == null ? null : current.editingDimension;
+    return current?.editingDimension;
   }
 
   public function dimensionText():String {
     var current = editor();
-    return current == null ? "" : current.dimensionText;
+    return current?.dimensionText ?? "";
   }
 
   public function dimensionError():String {
     var current = editor();
-    return current == null ? "" : current.dimensionError;
+    return current?.dimensionError ?? "";
   }
 
   /** The heads-up fields of the gesture in progress (what the tool is measuring), with typed text and focus; empty when none. */
   public function hudFields():Array<HudField> {
     var current = editor();
-    return current == null ? [] : current.hud.fields();
+    return current?.hud?.fields() ?? [];
   }
 
   public function hudFocus():Int {
     var current = editor();
-    return current == null ? 0 : current.hud.focus();
+    return current?.hud?.focus() ?? 0;
   }
 
   public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void {
@@ -436,15 +448,19 @@ class SketchEditController implements Observable {
         var hit = current.peek().viewConstraints().find(c -> c.id == argument);
         if (hit != null) {
           current.selection.selectConstraint(hit.id);
-          for (ref in [hit.first, hit.second, hit.third]) if (ref != null) {
-            if (current.peek().viewEntities().find(e -> e.id == ref) != null) current.selection.addEntity(ref);
-            else current.selection.addPoint(ref);
+          for (ref in [hit.first, hit.second, hit.third]) {
+            if (ref != null) {
+              if (current.peek().viewEntities().find(e -> e.id == ref) != null) current.selection.addEntity(ref);
+              else current.selection.addPoint(ref);
+            }
           }
           SketchActionResult.success();
         } else if (current.peek().viewEntities().find(e -> e.id == argument) != null) {
           current.selection.selectEntity(argument);
           SketchActionResult.success();
-        } else SketchActionResult.failure("Missing pattern dependency");
+        } else {
+          SketchActionResult.failure("Missing pattern dependency");
+        }
       case "pattern-select": SketchPatternActions.select(current, argument);
       case "pattern-delete": SketchPatternActions.deletePattern(current, argument);
       case "pattern-dissolve": SketchPatternActions.dissolve(current, argument);
@@ -455,9 +471,9 @@ class SketchEditController implements Observable {
         else SketchArrays.setStep(current, argument, pattern.first(current.peek()).value, points[0]);
       case "pattern-count", "pattern-angle":
         final pair = argument.splitOnce("=");
-        final id = pair == null ? "" : pair.before;
+        final id = pair?.before ?? "";
         final count = name == "pattern-count";
-        final input = DimensionInput.parse(pair == null ? argument : pair.after,
+        final input = DimensionInput.parse(pair?.after ?? argument,
           count ? ParameterKind.Count : ParameterKind.Angle,
           current.peek().units);
         if (pair == null || pair.before == "" || !input.ok)
@@ -524,7 +540,7 @@ class SketchEditController implements Observable {
     return (preview.pattern?.signature ?? "") + "|" + preview.lines.join(",") + "|" + preview.circles.join(",") + "|"
       + preview.arcs.join(",") + "|"
       + preview.ellipses.join(",") + "|" + preview.guides.join(",") + "|"
-      + (preview.box == null ? "" : preview.box.join(",")) + "|"
+      + (preview.box?.join(",") ?? "") + "|"
       + (snap == null ? "" : snap.x + "," + snap.y + "," + snap.kind) + "|" + preview.hint;
   }
 
@@ -536,9 +552,13 @@ class SketchEditController implements Observable {
     var current = editor(), solved = solution(), sketch = snapshot();
     if (current == null || solved == null || sketch == null) return [];
     if (overlayRevision == sketchDraftRevision
-      && Math.abs(overlayDeflection - deflection) <= 1e-12 * Math.max(1.0, deflection)) return overlayCurves;
+      && Math.abs(overlayDeflection - deflection) <= 1e-12 * Math.max(1.0, deflection)) {
+      return overlayCurves;
+    }
     var related = new Map<String, Bool>();
-    for (p in SketchPatternActions.related(current)) for (id in p.members) related.set(id, true);
+    for (p in SketchPatternActions.related(current)) {
+      for (id in p.members) related.set(id, true);
+    }
     var curves:Array<SketchOverlayCurve> = [];
     var native = SketchGeometry.build(sketch, solved);
     {
@@ -547,7 +567,7 @@ class SketchEditController implements Observable {
       var index = 0;
       for (entity in sketch.entities()) {
         curves.push(new SketchOverlayCurve(entity.id, lines[index], entity.construction,
-          solved.freeEntities.indexOf(entity.id) >= 0, current.selection.hasEntity(entity.id),
+          solved.freeEntities.contains(entity.id), current.selection.hasEntity(entity.id),
           hoverId == entity.id || related.exists(entity.id)));
         index++;
       }
@@ -567,7 +587,7 @@ class SketchEditController implements Observable {
 
   public function labelOffset(id:String):Array<Float> {
     var found = labelOffsets.get(id);
-    return found == null ? [0.0, 0.0] : found.copy();
+    return found?.copy() ?? [0.0, 0.0];
   }
 
   public function setLabelOffset(id:String, x:Float, y:Float):Void {
@@ -588,7 +608,7 @@ class SketchEditController implements Observable {
 
   public function selectedConstraints():ReadonlyArray<String> {
     var current = editor();
-    return current == null ? [] : current.selection.constraints();
+    return current?.selection?.constraints() ?? [];
   }
 
   /** The grid spacing for snapping, in sketch units, from the viewport's grid (metres in the scene) and the sketch's own unit; 0 turns grid snapping off. */
@@ -601,7 +621,7 @@ class SketchEditController implements Observable {
   public function plane():Null<Plane> return space()?.plane;
 
   public function snapshot():Null<ConstrainedSketch> {
-    return draft == null ? null : draft.sketch.snapshot();
+    return draft?.sketch?.snapshot();
   }
 
   public function solution():Null<SolvedSketch> {

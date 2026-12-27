@@ -554,9 +554,11 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
 
   final closing = source.splitOnceLast("}");
   Expect.that(closing != null);
-  if (closing != null) source = closing.before
-    + '  mate "StageOnFrame" #m1 {\n    from = "frame.top_center"\n    to = "x_stage.base_mount"\n    kind = "fixed"\n  }\n'
-    + '  mate "SpindleOnCarriage" #m2 {\n    from = "x_stage.carriage"\n    to = "spindle.mount"\n    kind = "fixed"\n  }\n}\n';
+  if (closing != null) {
+    source = closing.before
+      + '  mate "StageOnFrame" #m1 {\n    from = "frame.top_center"\n    to = "x_stage.base_mount"\n    kind = "fixed"\n  }\n'
+      + '  mate "SpindleOnCarriage" #m2 {\n    from = "x_stage.carriage"\n    to = "spindle.mount"\n    kind = "fixed"\n  }\n}\n';
+  }
 
   final evaluated = ComponentAssembly.open(source, registry).unwrap();
   Expect.that(!evaluated.hasErrors());

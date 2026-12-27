@@ -8,9 +8,13 @@ class HobbingEngagement {
   public final axialHalfSpan:Float;
   public function new(blankRadius:Float, hobRadius:Float, centreDistance:Float, tilt:Float) {
     for (v in [blankRadius,
-      hobRadius, centreDistance, tilt]) if (!Math.isFinite(v)) throw "Engagement geometry must be finite";
+      hobRadius, centreDistance, tilt]) {
+      if (!Math.isFinite(v)) throw "Engagement geometry must be finite";
+    }
     if (blankRadius <= 0 || hobRadius <= 0
-      || centreDistance <= 0 || Math.abs(tilt) >= Math.PI / 2) throw "Invalid hobbing engagement cylinders";
+      || centreDistance <= 0 || Math.abs(tilt) >= Math.PI / 2) {
+      throw "Invalid hobbing engagement cylinders";
+    }
     var lo = Math.max(-hobRadius, centreDistance - blankRadius), hi = Math.min(hobRadius, centreDistance + blankRadius);
     if (lo >= hi) throw "Hob does not engage the blank";
     var cosine = Math.cos(tilt), tangent = Math.abs(Math.tan(tilt));
@@ -27,7 +31,7 @@ class HobbingEngagement {
       blankRadius * blankRadius - (centreDistance - w) * (centreDistance - w))) / cosine + Math.sqrt(Math.max(0,
       hobRadius * hobRadius - w * w)) * tangent);
   }
-  static function maximum(lo:Float, hi:Float, f:Float->Float):Float {
+  static function maximum(lo:Float, hi:Float, f:(Float) -> Float):Float {
     // Both square-root terms are concave on this common domain; ternary search has one maximum.
     var a = lo, b = hi;
     for (_ in 0...100) {

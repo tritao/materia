@@ -18,7 +18,9 @@ class MobileWeldStationChecks {
       }
     }
     var expected = cell.weldment().findIn(cell, cell.solvedPoses()).require();
-    for (seam in expected) if (!names.exists(seam.name())) throw 'Mobile mission omits ${seam.name()}';
+    for (seam in expected) {
+      if (!names.exists(seam.name())) throw 'Mobile mission omits ${seam.name()}';
+    }
     if (stations == 0 || steps[0].kind != "goTo") throw "Mobile weld mission never parks";
     var sceneWithMissions:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,

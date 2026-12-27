@@ -128,7 +128,7 @@ function memberKey(role:String, profile:String, length:Float, along:Float, eleva
     }
     Expect.equal(expected.keys().hasNext(), false);
     final csv = SteelFraming.machiningSchedule(plan.building);
-    final blanks = schedule.filter(row -> row.operations.length == 0).length;
+    final blanks = schedule.count(row -> row.operations.length == 0);
     Expect.equal(csv.trim().split("\n").length, 1 + operations + blanks);
     Expect.equal(csv.contains('"10","a1","b1/header",C90S41,header,1282,${windowAlong - 41},2100,false,WEB_NOTCH,1241,'),
       true);
@@ -187,7 +187,9 @@ function checkAuthoredPreset(source:String, capture:String, profile:String):Void
           if (field.name == "CHAMFER") {
             final pair = station.asList() ?? throw new Exception("Expected chamfer pair");
             expected.push('${field.name}|${micronKey(pair[0].asNumber() ?? throw new Exception("Expected number"))}|${pair[1].asBool() ?? throw new Exception("Expected bool")}');
-          } else expected.push('${field.name}|${micronKey(station.asNumber() ?? throw new Exception("Expected number"))}|false');
+          } else {
+            expected.push('${field.name}|${micronKey(station.asNumber() ?? throw new Exception("Expected number"))}|false');
+          }
         }
       }
       expected.sort((a, b) -> std.Comparison.compare(a, b));

@@ -21,86 +21,99 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  */
 class ServiceChecks {
   /** Distance between the sampled poses of a removal, mm. */
-  public static inline var STEP:Float = 2.0;
+  public static inline final STEP:Float = 2.0;
   /**
    * The most clearance a removal path keeps from the members that were farther away when it starts, mm: a part is slid out of a fit (a cartridge out of
    * its clamp, a belt off its pulleys), so the running gap of the machine in operation does not apply: the path may touch what it passes, but not enter it.
    * Raise it to hold removal paths to a clearance (at most the check's running gap).
    */
-  public static inline var MAX_GAP:Float = 0.0;
+  public static inline final MAX_GAP:Float = 0.0;
   /** Least fall of a channel floor toward its drain, mm per mm. */
-  public static inline var MIN_FALL:Float = 0.01;
+  public static inline final MIN_FALL:Float = 0.01;
 
-  public static function run(assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts,
+  public static function run(_assembly:MachineAssembly, flat:FlatAssembly, state:AssemblyState, posed:PosedParts,
       diagnostics:Diagnostics, overlapLimit:Float, runningGap:Null<Float>, rest:Map<String, Float>,
-      ?allowed:String->String->Float,
+      ?allowed:(String, String) -> Float,
       ?procedures:Array<String>):Void {
     if (procedures != null) {
-      var known = new Map<String, Bool>();
-      for (requirement in flat.designRequirements) if (requirement is ServiceRemoval(id, _, _, _, _)) {
-        known.set(id, true);
+      final known = new Map<String, Bool>();
+      for (requirement in flat.designRequirements) {
+        if (requirement is ServiceRemoval(id, _, _, _, _)) {
+          known.set(id, true);
+        }
       }
-      for (id in procedures) if (!known.exists(id)) diagnostics.error("integrity.service.selection", id,
-        'Unknown service removal "$id"');
+      for (id in procedures) {
+        if (!known.exists(id)) {
+          diagnostics.error("integrity.service.selection", id,
+            'Unknown service removal "$id"');
+        }
+      }
     }
-    for (requirement in flat.designRequirements) switch requirement {
-      case ServiceRemoval(id, members, steps, prerequisites,
-        pose) if (procedures == null || procedures.indexOf(id) >= 0):
-        try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps, prerequisites,
-          pose, allowed) catch (error:Exception)
-          diagnostics.error("integrity.service." + id, id,
-          'Service removal "$id" could not be checked: ' + '$error');
-      case GuardedChannel(id, channel, covers, drain):
-        try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Exception)
-          diagnostics.error("integrity.drain." + id, id,
-          'Guarded channel "$id" could not be checked: ' + '$error');
-      case _:
+    for (requirement in flat.designRequirements) {
+      switch requirement {
+        case ServiceRemoval(id, members, steps, prerequisites,
+          pose) if (procedures == null || procedures.contains(id)):
+          try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps,
+            prerequisites,
+            pose, allowed) catch (error:Exception)
+            diagnostics.error("integrity.service." + id, id,
+            'Service removal "$id" could not be checked: ' + '$error');
+        case GuardedChannel(id, channel, covers, drain):
+          try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Exception)
+            diagnostics.error("integrity.drain." + id, id,
+            'Guarded channel "$id" could not be checked: ' + '$error');
+        case _:
+      }
     }
   }
 
   static function removal(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
       overlapLimit:Float,
       runningGap:Null<Float>, rest:Map<String, Float>, id:String, members:Array<String>, steps:Array<ServiceStep>,
-      prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:String->String->Float):Void {
-    var code = "integrity.service." + id;
+      prerequisites:Array<String>, pose:Array<{joint:String, value:Float}>, ?allowed:(String, String) -> Float):Void {
+    final code = "integrity.service." + id;
     if (members.length == 0 || steps.length == 0) throw "a removal needs members and at least one step";
-    var known = new Map<String, Bool>();
+    final known = new Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);
-    for (name in members.concat(prerequisites)) if (!known.exists(name)) throw 'unknown member "$name"';
-    for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
+    for (name in members.concat(prerequisites)) {
+      if (!known.exists(name)) throw 'unknown member "$name"';
+    }
+    for (jointId => value in rest) state.setJoint(jointId, value);
     for (j in pose) state.setJoint(j.joint, j.value);
     state.forwardKinematics();
     // Members that are off: the prerequisites and every screw that holds a removed or prerequisite member.
-    var away = new Map<String, Bool>();
+    final away = new Map<String, Bool>();
     for (name in prerequisites) away.set(name, true);
-    var moving = new Map<String, Bool>();
+    final moving = new Map<String, Bool>();
     for (name in members) moving.set(name, true);
-    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree
-      && joint.type == AssemblyJointType.Fixed) {
-      var parentScrew = (flat.member(joint.parent) is machinekit.standard.ScrewFastener);
-      var childScrew = (flat.member(joint.child) is machinekit.standard.ScrewFastener);
-      if (childScrew && (away.exists(joint.parent) || moving.exists(joint.parent))) away.set(joint.child, true);
-      if (parentScrew && (away.exists(joint.child) || moving.exists(joint.child))) away.set(joint.parent, true);
+    for (joint in flat.definition.joints) {
+      if (joint.role == AssemblyJointRole.Tree
+        && joint.type == AssemblyJointType.Fixed) {
+        final parentScrew = (flat.member(joint.parent) is machinekit.standard.ScrewFastener);
+        final childScrew = (flat.member(joint.child) is machinekit.standard.ScrewFastener);
+        if (childScrew && (away.exists(joint.parent) || moving.exists(joint.parent))) away.set(joint.child, true);
+        if (parentScrew && (away.exists(joint.child) || moving.exists(joint.child))) away.set(joint.parent, true);
+      }
     }
     for (name in members) away.remove(name);
     // Screws that hold a removed member to a member that stays are unscrewed: they were marked above via the removed member.
-    var movers:Array<{id:String, part:Part, unnamed:cadkit.Shape, box:PartBox, base:AssemblyFrame}> = [];
-    var obstacles:Array<{id:String, part:Part, box:PartBox}> = [];
-    var owned:Array<Part> = [];
-    var ownedShapes:Array<cadkit.Shape> = [];
+    final movers:Array<{id:String, part:Part, unnamed:cadkit.Shape, box:PartBox, base:AssemblyFrame}> = [];
+    final obstacles:Array<{id:String, part:Part, box:PartBox}> = [];
+    final owned:Array<Part> = [];
+    final ownedShapes:Array<cadkit.Shape> = [];
     try {
       // Pre-compute step unit vectors and cumulative swept bounds so we only pose obstacles
       // that can possibly come near any mover along the entire removal path.
-      var stepMeta:Array<{unit:Array<Float>, distance:Float, count:Int, origin:Array<Float>, end:Array<Float>}> = [];
+      final stepMeta:Array<{unit:Array<Float>, distance:Float, count:Int, origin:Array<Float>, end:Array<Float>}> = [];
       var curOff = [0.0, 0.0, 0.0];
-      var minOff = [0.0, 0.0, 0.0], maxOff = [0.0, 0.0, 0.0];
+      final minOff = [0.0, 0.0, 0.0], maxOff = [0.0, 0.0, 0.0];
       for (step in steps) {
-        var length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1]
+        final length = Math.sqrt(step.direction[0] * step.direction[0] + step.direction[1] * step.direction[1]
           + step.direction[2] * step.direction[2]);
         if (!(length > 1e-9) || !(step.distance > 0)) throw "a step needs a direction and a positive distance";
-        var unit = [for (c in step.direction) c / length];
-        var origin = curOff.copy();
-        var end = [
+        final unit = [for (c in step.direction) c / length];
+        final origin = curOff.copy();
+        final end = [
           origin[0] + unit[0] * step.distance,
           origin[1] + unit[1] * step.distance,
           origin[2] + unit[2] * step.distance
@@ -118,51 +131,57 @@ class ServiceChecks {
         });
         curOff = end;
       }
-      var gap = runningGap == null ? 0.0 : Math.min(runningGap, MAX_GAP);
-      var pathMargin = Math.max(gap, 0.0) + PosedParts.APART_MARGIN;
+      final gap = runningGap == null ? 0.0 : Math.min(runningGap, MAX_GAP);
+      final pathMargin = Math.max(gap, 0.0) + PosedParts.APART_MARGIN;
       for (member in flat.members) {
         if (!moving.exists(member.id)) continue;
-        var world = state.worldPose(member.id);
-        var part = posed.posed(member.component, world);
+        final world = state.worldPose(member.id);
+        final part = posed.posed(member.component, world);
         owned.push(part);
-        var stripped = part.shape.cloneShape();
+        final stripped = part.shape.cloneShape();
         stripped.setThreadedFaces([]);
-        var unnamed = stripped.withoutNames();
+        final unnamed = stripped.withoutNames();
         stripped.close();
         unnamed.key = null;
         ownedShapes.push(unnamed);
         movers.push({id: member.id, part: part, unnamed: unnamed, box: PosedParts.boxOf(part), base: world});
       }
-      var moverFullSwept = [for (mover in movers) new PartBox(mover.box.minX + minOff[0], mover.box.minY + minOff[1],
+      final moverFullSwept = [for (mover in movers) new PartBox(mover.box.minX + minOff[0], mover.box.minY + minOff[1],
         mover.box.minZ + minOff[2],
         mover.box.maxX + maxOff[0], mover.box.maxY + maxOff[1], mover.box.maxZ + maxOff[2])];
       for (member in flat.members) {
         if (away.exists(member.id) || moving.exists(member.id)) continue;
-        var world = state.worldPose(member.id);
-        var approxBox = posed.box(member.component, world);
+        final world = state.worldPose(member.id);
+        final approxBox = posed.box(member.component, world);
         var relevant = false;
-        for (swept in moverFullSwept) if (!PosedParts.apart(swept, approxBox, pathMargin)) {
-          relevant = true;
-          break;
+        for (swept in moverFullSwept) {
+          if (!PosedParts.apart(swept, approxBox, pathMargin)) {
+            relevant = true;
+            break;
+          }
         }
         if (!relevant) continue;
-        var part = posed.posed(member.component, world);
+        final part = posed.posed(member.component, world);
         owned.push(part);
         obstacles.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
       }
       // Contacts at the start: those pairs are not held to the running gap.
-      var touching = new Map<String, Bool>();
-      if (gap > 0) for (mover in movers) for (other in obstacles) {
-        if (PosedParts.apart(mover.box, other.box, gap)) continue;
-        if (mover.part.distance(other.part) < gap) touching.set(mover.id + "|" + other.id, true);
+      final touching = new Map<String, Bool>();
+      if (gap > 0) {
+        for (mover in movers) {
+          for (other in obstacles) {
+            if (PosedParts.apart(mover.box, other.box, gap)) continue;
+            if (mover.part.distance(other.part) < gap) touching.set(mover.id + "|" + other.id, true);
+          }
+        }
       }
-      var blocked = new Map<String, Bool>();
+      final blocked = new Map<String, Bool>();
       var travelled = 0.0;
       for (sm in stepMeta) {
-        var stepMargin = Math.max(gap, 0.0) + 1e-3;
-        var moverObstacles:Array<Array<Int>> = [];
+        final stepMargin = Math.max(gap, 0.0) + 1e-3;
+        final moverObstacles:Array<Array<Int>> = [];
         for (mover in movers) {
-          var swept = new PartBox(mover.box.minX + Math.min(sm.origin[0], sm.end[0]),
+          final swept = new PartBox(mover.box.minX + Math.min(sm.origin[0], sm.end[0]),
             mover.box.minY + Math.min(sm.origin[1], sm.end[1]),
             mover.box.minZ + Math.min(sm.origin[2], sm.end[2]),
             mover.box.maxX + Math.max(sm.origin[0], sm.end[0]),
@@ -172,40 +191,40 @@ class ServiceChecks {
             if (!PosedParts.apart(swept, obstacles[oIdx].box, stepMargin)) oIdx]);
         }
         // Build all candidate (shifted, obstacle) pairs for this step and evaluate volumes in one parallel batch.
-        var batchShapes:Array<cadkit.Shape> = [for (o in obstacles) o.part.shape];
-        var stepOwned:Array<Part> = [];
-        var checks:Array<{
+        final batchShapes:Array<cadkit.Shape> = [for (o in obstacles) o.part.shape];
+        final stepOwned:Array<Part> = [];
+        final checks:Array<{
           k:Int, d:Float, now:Array<Float>, moverId:String, otherId:String,
           otherIdx:Int, shiftedIdx:Int, margin:Float
         }> = [];
-        var pairIndices:Array<Int> = [];
+        final pairIndices:Array<Int> = [];
         {
           defer for (sp in stepOwned) sp.close();
           for (k in 1...sm.count + 1) {
-            var d = Math.min(sm.distance, k * STEP);
-            var now = [sm.origin[0] + sm.unit[0] * d, sm.origin[1] + sm.unit[1] * d, sm.origin[2] + sm.unit[2] * d];
+            final d = Math.min(sm.distance, k * STEP);
+            final now = [sm.origin[0] + sm.unit[0] * d, sm.origin[1] + sm.unit[1] * d, sm.origin[2] + sm.unit[2] * d];
             for (mIdx => mover in movers) {
-              var candidates = moverObstacles[mIdx];
+              final candidates = moverObstacles[mIdx];
               if (candidates.length == 0) continue;
-              var box = new PartBox(mover.box.minX + now[0], mover.box.minY + now[1], mover.box.minZ + now[2],
+              final box = new PartBox(mover.box.minX + now[0], mover.box.minY + now[1], mover.box.minZ + now[2],
                 mover.box.maxX + now[0], mover.box.maxY + now[1], mover.box.maxZ + now[2]);
               var shiftedIdx = -1;
               for (oIdx in candidates) {
-                var other = obstacles[oIdx];
-                var key = mover.id + "|" + other.id;
+                final other = obstacles[oIdx];
+                final key = mover.id + "|" + other.id;
                 if (blocked.exists(key)) continue;
-                var margin = touching.exists(key) ? 0.0 : gap;
+                final margin = touching.exists(key) ? 0.0 : gap;
                 if (PosedParts.apart(box, other.box, Math.max(margin, 0.0))) continue;
                 if (margin <= 0.0) {
-                  var ox = Math.min(box.maxX, other.box.maxX) - Math.max(box.minX, other.box.minX);
-                  var oy = Math.min(box.maxY, other.box.maxY) - Math.max(box.minY, other.box.minY);
-                  var oz = Math.min(box.maxZ, other.box.maxZ) - Math.max(box.minZ, other.box.minZ);
+                  final ox = Math.min(box.maxX, other.box.maxX) - Math.max(box.minX, other.box.minX);
+                  final oy = Math.min(box.maxY, other.box.maxY) - Math.max(box.minY, other.box.minY);
+                  final oz = Math.min(box.maxZ, other.box.maxZ) - Math.max(box.minZ, other.box.minZ);
                   if (ox <= 1e-8 || oy <= 1e-8 || oz <= 1e-8) continue;
                 }
                 if (shiftedIdx < 0) {
-                  var s = mover.unnamed.translate(new cadkit.modeling.Vector(now[0], now[1], now[2]).native());
+                  final s = mover.unnamed.translate(new cadkit.modeling.Vector(now[0], now[1], now[2]).native());
                   s.key = null;
-                  var sp = new Part(s);
+                  final sp = new Part(s);
                   stepOwned.push(sp);
                   shiftedIdx = batchShapes.length;
                   batchShapes.push(sp.shape);
@@ -219,12 +238,12 @@ class ServiceChecks {
               }
             }
           }
-          var vols = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
+          final vols = cadkit.Shape.commonVolumeBatch(batchShapes, pairIndices);
           for (cIdx => c in checks) {
-            var key = c.moverId + "|" + c.otherId;
+            final key = c.moverId + "|" + c.otherId;
             if (blocked.exists(key)) continue;
-            var shared = vols[cIdx];
-            var limit = allowed == null ? overlapLimit : allowed(c.moverId, c.otherId);
+            final shared = vols[cIdx];
+            final limit = allowed == null ? overlapLimit : allowed(c.moverId, c.otherId);
             var close = shared > limit;
             var measured = 0.0;
             if (!close && c.margin > 0) {
@@ -247,54 +266,64 @@ class ServiceChecks {
     } catch (error:Exception) {
       for (shape in ownedShapes) shape.close();
       for (part in owned) part.close();
-      for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
+      for (jointId => value in rest) state.setJoint(jointId, value);
       throw error;
     }
     for (shape in ownedShapes) shape.close();
     for (part in owned) part.close();
-    for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
+    for (jointId => value in rest) state.setJoint(jointId, value);
     state.forwardKinematics();
   }
 
   static function channelDrain(flat:FlatAssembly, state:AssemblyState, posed:PosedParts, diagnostics:Diagnostics,
       id:String,
       channel:String, covers:Array<String>, drain:Array<ChannelDrain>):Void {
-    var code = "integrity.drain." + id;
-    var known = new Map<String, Bool>();
+    final code = "integrity.drain." + id;
+    final known = new Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);
     if (!known.exists(channel)) throw 'unknown channel member "$channel"';
-    for (cover in covers) if (!known.exists(cover)) throw 'unknown cover member "$cover"';
+    for (cover in covers) {
+      if (!known.exists(cover)) throw 'unknown cover member "$cover"';
+    }
     if (drain.length == 0) {
       diagnostics.error(code, channel,
         'Channel $channel is guarded by ${covers.join(", ")} but declares no drain path to a chip/coolant drain');
       return;
     }
     for (path in drain) {
-      var dx = path.low[0] - path.high[0],
+      final dx = path.low[0] - path.high[0],
         dy = path.low[1] - path.high[1],
         run = Math.sqrt(dx * dx + dy * dy),
         fall = path.high[2] - path.low[2];
-      if (!(fall > 0) || (run > 1e-9 && fall / run < MIN_FALL - 1e-12)) diagnostics.error(code, channel,
-        'The floor of $channel falls ${round(fall)} mm over ${round(run)} mm (${round(run > 0 ? 100 * fall / run : 0)} %): at least ${round(100 * MIN_FALL)} % is needed to carry chips and coolant to the drain');
+      if (!(fall > 0) || (run > 1e-9 && fall / run < MIN_FALL - 1e-12)) {
+        diagnostics.error(code, channel,
+          'The floor of $channel falls ${round(fall)} mm over ${round(run)} mm (${round(run > 0 ? 100 * fall / run : 0)} %): at least ${round(100 * MIN_FALL)} % is needed to carry chips and coolant to the drain');
+      }
       if (!known.exists(path.drain)) throw 'unknown drain member "${path.drain}"';
       if (!(path.diameter > 0)
-        || !(path.outletZ < path.low[2])) throw "the drain needs a diameter and an outlet below the floor";
-      var drainPart = posed.posed(flat.member(path.drain), state.worldPose(path.drain));
-      var box = PosedParts.boxOf(drainPart);
-      var radius = path.diameter / 2;
-      var bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius - 0.1, path.outletZ,
+        || !(path.outletZ < path.low[2])) {
+        throw "the drain needs a diameter and an outlet below the floor";
+      }
+      final drainPart = posed.posed(flat.member(path.drain), state.worldPose(path.drain));
+      final box = PosedParts.boxOf(drainPart);
+      final radius = path.diameter / 2;
+      final bore = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius - 0.1, path.outletZ,
         path.low[2] - 0.2, path.low[0], path.low[1]));
-      var wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 4, path.outletZ + 1,
+      final wall = machinekit.component.PartRecordings.evaluate(b -> b.cylinderZ(radius + 4, path.outletZ + 1,
         path.low[2] - 3, path.low[0], path.low[1]));
-      var clear = PosedParts.commonVolume(bore, PosedParts.boxOf(bore), drainPart, box);
-      var around = PosedParts.commonVolume(wall, PosedParts.boxOf(wall), drainPart, box);
+      final clear = PosedParts.commonVolume(bore, PosedParts.boxOf(bore), drainPart, box);
+      final around = PosedParts.commonVolume(wall, PosedParts.boxOf(wall), drainPart, box);
       bore.close();
       wall.close();
       drainPart.close();
-      if (clear > overlapLimitForBore()) diagnostics.error(code, path.drain,
-        'The drain bore (diameter ${round(path.diameter)} mm from z ${round(path.low[2])} down to ${round(path.outletZ)}) is blocked: ${round(clear)} mm3 of ${path.drain} stands in it');
-      else if (!(around > 1.0)) diagnostics.error(code, path.drain,
-        'No drain bore exists at (${round(path.low[0])}, ${round(path.low[1])}): ${path.drain} has no material around that axis, so there is no hole through it');
+      if (clear > overlapLimitForBore()) {
+        diagnostics.error(code, path.drain,
+          'The drain bore (diameter ${round(path.diameter)} mm from z ${round(path.low[2])} down to ${round(path.outletZ)}) is blocked: ${round(clear)} mm3 of ${path.drain} stands in it');
+      }
+      else if (!(around > 1.0)) {
+        diagnostics.error(code, path.drain,
+          'No drain bore exists at (${round(path.low[0])}, ${round(path.low[1])}): ${path.drain} has no material around that axis, so there is no hole through it');
+      }
     }
   }
 

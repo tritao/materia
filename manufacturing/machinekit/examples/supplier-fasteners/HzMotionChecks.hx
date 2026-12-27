@@ -48,7 +48,9 @@ class HzMotionChecks {
           var rejected = false;
           try mount.massProperties() catch (_:Exception) rejected = true;
           check(rejected, "Unknown supplier mass must not become an engineering estimate");
-        } else near(mount.massProperties().mass, s.massKg ?? 0, "Published purchased assembly mass");
+        } else {
+          near(mount.massProperties().mass, s.massKg ?? 0, "Published purchased assembly mass");
+        }
       } else if (kind == "support") {
         var support = cast(component, ScrewSupportUnit);
         // The row's interface is HZMotion's drawing: same bore, shaft height and bolt pattern.
@@ -74,12 +76,14 @@ class HzMotionChecks {
       near(bounds.get_min().get_y(), -s.shaftHeight, "Supplier base plane");
       near(bounds.get_min().get_z(), -s.length / 2, "Supplier front plane");
       near(bounds.get_max().get_z(), s.length / 2, "Supplier support length");
-      for (c in support.connectors()) if (c.name.startsWith("mount") && c.name != "mount") {
-        var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(c.frame.x,
-          -s.shaftHeight - 1, c.frame.z), cadkit.modeling.Vector.Y(), support.footHoles()[0].diameter / 2 - 0.1, 0,
-          s.height + 2));
-        near(overlap(p, probe), 0, "Supplier base hole matches connector");
-        probe.close();
+      for (c in support.connectors()) {
+        if (c.name.startsWith("mount") && c.name != "mount") {
+          var probe = PartRecordings.evaluate(b -> b.cylinderAlong(new cadkit.modeling.Vector(c.frame.x,
+            -s.shaftHeight - 1, c.frame.z), cadkit.modeling.Vector.Y(), support.footHoles()[0].diameter / 2 - 0.1, 0,
+            s.height + 2));
+          near(overlap(p, probe), 0, "Supplier base hole matches connector");
+          probe.close();
+        }
       }
       var bore = PartRecordings.evaluate(b -> b.cylinderZ(s.bore / 2 - 0.1, -3.5, 3.5));
       near(overlap(p, bore), 0, "Supplier shaft passage matches connector");
@@ -144,7 +148,7 @@ class HzMotionChecks {
     check(zFindings.length == 2, "Z locating dimensions match but pilot depth and M5 joint remain unqualified");
     var motor = LeadshineServo.model("ELM2H-0400LA60F");
     var findings = MotorMount.of("M60D-BK12-C").findings(motor.mounting());
-    check(findings.length == 1 && findings[0].indexOf("thread depth") >= 0,
+    check(findings.length == 1 && findings[0].contains("thread depth"),
       "400 W nominal mounting dimensions match; thread depth remains unknown");
     check(MotorMount.of("M80E-BK15-C").findings(motor.mounting()).length > 1, "Wrong frame is rejected");
     rows.push({

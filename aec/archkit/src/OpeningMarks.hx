@@ -20,55 +20,71 @@ class OpeningMarks {
 
   public function new(building:Building, input:BuildingInput) {
     function read(doors:Array<DoorInput>, windows:Array<WindowInput>):Void {
-      for (d in doors) data.set(d.header.id ?? "", {
-        mark: d.mark.trim(),
-        number: d.tagNumber,
-        x: d.tagX.amount,
-        y: d.tagY.amount
-      });
-      for (w in windows) data.set(w.header.id ?? "", {
-        mark: w.mark.trim(),
-        number: w.tagNumber,
-        x: w.tagX.amount,
-        y: w.tagY.amount
-      });
+      for (d in doors) {
+        data.set(d.header.id ?? "", {
+          mark: d.mark.trim(),
+          number: d.tagNumber,
+          x: d.tagX.amount,
+          y: d.tagY.amount
+        });
+      }
+      for (w in windows) {
+        data.set(w.header.id ?? "", {
+          mark: w.mark.trim(),
+          number: w.tagNumber,
+          x: w.tagX.amount,
+          y: w.tagY.amount
+        });
+      }
     }
-    for (l in input.level) for (r in l.polygonRoom) for (c in r.corner) read(c.door, c.window);
+    for (l in input.level) {
+      for (r in l.polygonRoom) {
+        for (c in r.corner) read(c.door, c.window);
+      }
+    }
     for (w in input.wall) read(w.door, w.window);
     for (l in input.level) {
       for (w in l.partition) read(w.door, w.window);
       for (s in l.space) read(s.door, s.window);
     }
     final used = new Map<String, String>();
-    for (l in building.storeys) for (wall in l.openingHosts()) for (o in wall.openings) {
-      final a = data.get(o.id);
-      if (a == null) continue;
-      if (a.number < 0 || a.mark.codePointCount() > 16 || a.mark.contains("\n") || a.mark.contains("\r")
-        || !Math.isFinite(a.x) || !Math.isFinite(a.y) || Math.abs(a.x) > 10000000 || Math.abs(a.y) > 10000000) {
-        problem = 'Invalid opening mark or position on #${o.id}';
-        return;
+    for (l in building.storeys) {
+      for (wall in l.openingHosts()) {
+        for (o in wall.openings) {
+          final a = data.get(o.id);
+          if (a == null) continue;
+          if (a.number < 0 || a.mark.codePointCount() > 16 || a.mark.contains("\n") || a.mark.contains("\r")
+            || !Math.isFinite(a.x) || !Math.isFinite(a.y) || Math.abs(a.x) > 10000000 || Math.abs(a.y) > 10000000) {
+            problem = 'Invalid opening mark or position on #${o.id}';
+            return;
+          }
+          if (a.mark == "" && a.number == 0) continue;
+          final text = a.mark != "" ? a.mark : label(o.kind == "door" ? "D" : "W", a.number);
+          final key = text.toUpperCase();
+          if (used.exists(key)) {
+            problem = 'Duplicate opening mark "$text" on #${used.get(key)} and #${o.id}';
+            return;
+          }
+          used.set(key, o.id);
+          labels.set(o.id, text);
+          if (a.mark == "") numbers.set(o.id, a.number);
+        }
       }
-      if (a.mark == "" && a.number == 0) continue;
-      final text = a.mark != "" ? a.mark : label(o.kind == "door" ? "D" : "W", a.number);
-      final key = text.toUpperCase();
-      if (used.exists(key)) {
-        problem = 'Duplicate opening mark "$text" on #${used.get(key)} and #${o.id}';
-        return;
-      }
-      used.set(key, o.id);
-      labels.set(o.id, text);
-      if (a.mark == "") numbers.set(o.id, a.number);
     }
     final next = ["D" => 1, "W" => 1];
-    for (l in building.storeys) for (wall in l.openingHosts()) for (o in wall.openings) {
-      if (labels.exists(o.id)) continue;
-      final prefix = o.kind == "door" ? "D" : "W";
-      var n = next.get(prefix) ?? 1;
-      while (used.exists(label(prefix, n))) n++;
-      next.set(prefix, n + 1);
-      labels.set(o.id, label(prefix, n));
-      numbers.set(o.id, n);
-      used.set(label(prefix, n), o.id);
+    for (l in building.storeys) {
+      for (wall in l.openingHosts()) {
+        for (o in wall.openings) {
+          if (labels.exists(o.id)) continue;
+          final prefix = o.kind == "door" ? "D" : "W";
+          var n = next.get(prefix) ?? 1;
+          while (used.exists(label(prefix, n))) n++;
+          next.set(prefix, n + 1);
+          labels.set(o.id, label(prefix, n));
+          numbers.set(o.id, n);
+          used.set(label(prefix, n), o.id);
+        }
+      }
     }
   }
 
@@ -97,7 +113,7 @@ class OpeningMarks {
         patches.push({start: field.start, end: field.end, text: c.value});
       }
     }
-    patches.sort((a, b) -> a.start - b.start);
+    patches.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     final bytes = Bytes.ofString(doc.source);
     final out = new StringBuilder();
     var pos = 0;
@@ -114,8 +130,10 @@ class OpeningMarks {
     final a = plan.marks.data.get(id);
     if (a == null) return Err("Select an opening");
     final key = value.trim().toUpperCase();
-    for (other in plan.marks.labels.keys()) if (other != id && plan.openingTag(other).toUpperCase() == key)
-      return Err('Duplicate opening mark "$key" on #$other');
+    for (other in plan.marks.labels.keys()) {
+      if (other != id && plan.openingTag(other).toUpperCase() == key)
+        return Err('Duplicate opening mark "$key" on #$other');
+    }
     final changes:Array<Change> = [{id: id, name: "mark", value: std.json.Json.print(Text(value.trim()))}];
     // A previous automatic number may already belong to another instance.
     if (a.number != 0) changes.push({id: id, name: "tagNumber", value: "0"});
@@ -130,9 +148,15 @@ class OpeningMarks {
   public static function preserve(base:Plan, plan:Plan):Result<Plan, String> {
     final old = base.marks, now = plan.marks;
     var changed = false;
-    for (id in old.labels.keys()) if (!now.labels.exists(id)) changed = true;
-    for (id in now.labels.keys()) if (!old.labels.exists(id)
-      || old.data.get(id)?.mark != now.data.get(id)?.mark) changed = true;
+    for (id in old.labels.keys()) {
+      if (!now.labels.exists(id)) changed = true;
+    }
+    for (id in now.labels.keys()) {
+      if (!old.labels.exists(id)
+        || old.data.get(id)?.mark != now.data.get(id)?.mark) {
+        changed = true;
+      }
+    }
     if (!changed) return Ok(plan);
     return assign(plan, base, "");
   }
@@ -145,25 +169,35 @@ class OpeningMarks {
   static function assign(plan:Plan, base:Plan, level:String):Result<Plan, String> {
     final used = new Map<String, Bool>();
     final changes:Array<Change> = [];
-    for (l in plan.levels) for (w in l.openingHosts()) for (o in w.openings) {
-      final a = plan.marks.data.get(o.id);
-      if (a == null) continue;
-      if (a.mark != "" || (level == "" && a.number != 0)) used.set(plan.openingTag(o.id).toUpperCase(), true);
+    for (l in plan.levels) {
+      for (w in l.openingHosts()) {
+        for (o in w.openings) {
+          final a = plan.marks.data.get(o.id);
+          if (a == null) continue;
+          if (a.mark != "" || (level == "" && a.number != 0)) used.set(plan.openingTag(o.id).toUpperCase(), true);
+        }
+      }
     }
     final next = ["D" => 1, "W" => 1];
     // Reserve surviving marks first, then allocate gaps to new occurrences.
-    for (pass in 0...2) for (l in plan.levels) for (w in l.openingHosts()) for (o in w.openings) {
-      final a = plan.marks.data.get(o.id);
-      if (a == null || a.mark != "" || (level == "" && a.number != 0)) continue;
-      final prefix = o.kind == "door" ? "D" : "W";
-      final previous = base.marks.numbers.get(o.id) ?? 0;
-      final keep = l.id != level && previous > 0;
-      if (keep != (pass == 0)) continue;
-      var n = keep ? previous : (next.get(prefix) ?? 1);
-      while (used.exists(label(prefix, n))) n++;
-      used.set(label(prefix, n), true);
-      if (!keep) next.set(prefix, n + 1);
-      if (a.number != n) changes.push({id: o.id, name: "tagNumber", value: '${n}'});
+    for (pass in 0...2) {
+      for (l in plan.levels) {
+        for (w in l.openingHosts()) {
+          for (o in w.openings) {
+            final a = plan.marks.data.get(o.id);
+            if (a == null || a.mark != "" || (level == "" && a.number != 0)) continue;
+            final prefix = o.kind == "door" ? "D" : "W";
+            final previous = base.marks.numbers.get(o.id) ?? 0;
+            final keep = l.id != level && previous > 0;
+            if (keep != (pass == 0)) continue;
+            var n = keep ? previous : (next.get(prefix) ?? 1);
+            while (used.exists(label(prefix, n))) n++;
+            used.set(label(prefix, n), true);
+            if (!keep) next.set(prefix, n + 1);
+            if (a.number != n) changes.push({id: o.id, name: "tagNumber", value: '${n}'});
+          }
+        }
+      }
     }
     return write(plan, changes);
   }

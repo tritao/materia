@@ -21,12 +21,12 @@ import materia.assembly.AssemblyFrames;
  * on x=0, spans y=-railHeight..0, and runs along +Z.
  */
 class LinearRail extends MachineComponent {
-  public static inline var NOMINAL = "nominal";
-  public static inline var MEASURED = "measured";
+  public static inline final NOMINAL = "nominal";
+  public static inline final MEASURED = "measured";
 
   /** Runs along +Z with its top (+Y) up, whatever its cut length. */
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
-    .ComponentView.lengthAlongZ();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component.ComponentView
+    .lengthAlongZ();
 
   public final spec:LinearRailProfileSpec;
   public final length:Float;
@@ -35,12 +35,12 @@ class LinearRail extends MachineComponent {
   public final drawing:String;
 
   /**
-	 * The rail for carriage `profile`, drawn `measured` where the pinned CAD has its section and `nominal` otherwise,
-	 * unless `drawing` says which.
-	 */
+   * The rail for carriage `profile`, drawn `measured` where the pinned CAD has its section and `nominal` otherwise,
+   * unless `drawing` says which.
+   */
   public static function metric(profile:String, length:Float, ?drawing:String):LinearRail {
     var spec = LinearRailSystem.catalog().get(profile);
-    return new LinearRail(spec, length, drawing == null ? (hasMeasuredSection(spec) ? MEASURED : NOMINAL) : drawing);
+    return new LinearRail(spec, length, drawing ?? (hasMeasuredSection(spec) ? MEASURED : NOMINAL));
   }
 
   public static function custom(spec:LinearRailProfileSpec, length:Float):LinearRail return new LinearRail(spec,
@@ -49,16 +49,18 @@ class LinearRail extends MachineComponent {
     true);
 
   public static function hasMeasuredSection(spec:LinearRailProfileSpec):Bool return HgReferenceData.rails()
-    .indexOf(spec.rail) >= 0;
+    .contains(spec.rail);
 
   function new(spec:LinearRailProfileSpec, length:Float, drawing:String, codeOnly:Bool = false) {
     if (!(length > 2 * spec.railEndMargin)) throw 'Linear rail length must exceed twice the end margin';
     if (!(spec.railWidth > 0) || !(spec.railHeight > 0) || !(spec.railHolePitch > 0)
-      || !(spec.railEndMargin > 0)) throw 'Linear rail profile "${spec.designation}" has invalid rail dimensions';
+      || !(spec.railEndMargin > 0)) {
+      throw 'Linear rail profile "${spec.designation}" has invalid rail dimensions';
+    }
     if (drawing != NOMINAL && drawing != MEASURED) throw 'Unknown linear rail drawing "$drawing"';
     if (drawing == MEASURED && !hasMeasuredSection(spec)) throw 'No measured section for rail ${spec.rail}';
     var lengthText = Dimension.format(length);
-    super(codeOnly ? machinekit.component.MachineComponent.customDesignation("LINEAR-RAIL",
+    super(codeOnly ? MachineComponent.customDesignation("LINEAR-RAIL",
       {spec: spec, length: length}) : '${spec.family}-${spec.rail}-L$lengthText',
       '${spec.family} ${spec.rail} profile rail, $lengthText mm long',
       "steel",
@@ -69,23 +71,30 @@ class LinearRail extends MachineComponent {
     holePositions = [];
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings.length > 0 && spec.ratings[0].source != null
-      && spec.ratings[0].source.trim() != "")
+      && spec.ratings[0].source.trim() != "") {
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
+    }
     var position = spec.railEndMargin;
     while (position <= length - spec.railEndMargin + 1e-9) {
       holePositions.push(position);
       position += spec.railHolePitch;
     }
-    for (z in holePositions) if (z < spec.railBore.counterbore / 2
-      || z > length - spec.railBore.counterbore / 2) throw 'Rail ${spec.rail} counterbore crosses its cut end';
+    for (z in holePositions) {
+      if (z < spec.railBore.counterbore / 2
+        || z > length - spec.railBore.counterbore / 2) {
+        throw 'Rail ${spec.rail} counterbore crosses its cut end';
+      }
+    }
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face the rail is bolted down by, at its start: +Y (a connector's axis) up into the rail, +Z along it.
     addConnector("base", Mount, AssemblyFrames.translation(0, -spec.railHeight, 0));
-    for (i in 0...holePositions.length) addConnector('mount${i + 1}',
-      Mount,
-      AssemblyFrames.alongY(0, 0, holePositions[i], 0, 1, 0));
+    for (i in 0...holePositions.length) {
+      addConnector('mount${i + 1}',
+        Mount,
+        AssemblyFrames.alongY(0, 0, holePositions[i], 0, 1, 0));
+    }
     // Datasheet mass per metre, centred on the section's bounding box.
     var kg = spec.railMassKgPerMetre * length / 1000, w = spec.railWidth, h = spec.railHeight;
     declareMass(kg,
@@ -115,9 +124,9 @@ class LinearRail extends MachineComponent {
     .length) connector('mount${index+1}')];
 
   /**
-	 * The bottom face the rail is bolted down by: the counterbored holes along it, for the catalogue screw. The screw bears
-	 * on the counterbore floor, so the grip is the rail's height less the counterbore depth.
-	 */
+   * The bottom face the rail is bolted down by: the counterbored holes along it, for the catalogue screw. The screw bears
+   * on the counterbore floor, so the grip is the rail's height less the counterbore depth.
+   */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     var mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null) throw "Invalid rail mounting screw";
@@ -140,7 +149,9 @@ class LinearRail extends MachineComponent {
   public function mountingThread():cadkit.threads.ThreadSpec {
     var mounting = spec.railMountScrew;
     if (mounting == null || mounting.size == null || !Math.isFinite(mounting.length)
-      || mounting.length <= 0) throw "Invalid rail mounting screw";
+      || mounting.length <= 0) {
+      throw "Invalid rail mounting screw";
+    }
     var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(mounting.size);
     return machinekit.standard.FastenerThreads.metric(screw.diameter, screw.pitch).mating();
   }
@@ -150,8 +161,10 @@ class LinearRail extends MachineComponent {
   /** The envelope is the plain section; each drawing is drilled with the counterbored mounting holes. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    if (detail == Envelope) return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0,
-      length, "base", "top");
+    if (detail == Envelope) {
+      return ProfileRailShapes.envelope(b, spec.railWidth, -spec.railHeight, spec.railHeight, 0,
+        length, "base", "top");
+    }
     if (drawing == NOMINAL) return ProfileRailShapes.rail(b, spec, length, holePositions);
     return b.label(b.holes(measuredRail(b, spec.rail, length), ProfileRailShapes.railHoles(spec, holePositions)),
       "Mounting holes");

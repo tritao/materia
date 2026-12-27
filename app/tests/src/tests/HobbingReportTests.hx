@@ -1,6 +1,5 @@
 package tests;
 
-
 import std.text.StringBuilder;
 import app.editor.HobbingGearReport;
 import app.editor.HobbingReportData;
@@ -21,17 +20,19 @@ import haxeon.ui.host.*;
   public static function fixture():HobbingReportData {
     var data = new HobbingReportData(), spec = new GearSpec(1, 40, 10, new Involute(20 * Math.PI / 180));
     var measured = new GearMeasurement(spec, new GearInspection(spec, spec.pitchRadius()));
-    for (tooth in 0...2) for (flank in 0...2) {
-      var x = [for (i in 0...40) i / 4.0], y = [for (i in 0...40) 5 + flank * 2 + Math.sin(i / 6.0) + tooth];
-      measured.profiles.push(new GearTrace(tooth, flank, x, y, 0, 0, 9.75, 9.75));
-      measured.helices.push(new GearTrace(tooth,
-        flank,
-        x,
-        [for (i in 0...40) 12 + flank * 9 - i / 2.0 + Math.cos(i / 3.0)],
-        0,
-        0,
-        9.75,
-        9.75));
+    for (tooth in 0...2) {
+      for (flank in 0...2) {
+        var x = [for (i in 0...40) i / 4.0], y = [for (i in 0...40) 5 + flank * 2 + Math.sin(i / 6.0) + tooth];
+        measured.profiles.push(new GearTrace(tooth, flank, x, y, 0, 0, 9.75, 9.75));
+        measured.helices.push(new GearTrace(tooth,
+          flank,
+          x,
+          [for (i in 0...40) 12 + flank * 9 - i / 2.0 + Math.cos(i / 3.0)],
+          0,
+          0,
+          9.75,
+          9.75));
+      }
     }
     measured.warnings.push("Profile source spacing does not resolve filter cutoff");
     measured.warnings.push("Face endpoints not sampled; end excess material unchecked");
@@ -79,7 +80,7 @@ import haxeon.ui.host.*;
     var out:Array<RenderNode> = [];
     root.walk(node -> {
       var semantics = node.semantics;
-      var label = semantics == null ? null : semantics.label;
+      var label = semantics?.label;
       if (label != null && label.endsWith("filtered deviations")) out.push(node);
     });
     return out;
@@ -93,16 +94,16 @@ import haxeon.ui.host.*;
   }
 
   public static function main():Int {
-    if (std.process.Environment.arguments().indexOf("--preview") >= 0) {
+    if (std.process.Environment.arguments().contains("--preview")) {
       var options = new UiHostOptions {
         title = "Hobbing report preview",
-        width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507,
+        width = std.process.Environment.arguments().contains("--wide") ? 1050 : 507,
         height = 900
       };
       options.diagnostics.capture =
-        new haxeon.ui.host.UiHostOptions.Capture(std.process.Environment.arguments().indexOf("--wide")
-        >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",
-        std.process.Environment.arguments().indexOf("--interactive") >= 0
+        new haxeon.ui.host.UiHostOptions.Capture(std.process.Environment.arguments().contains("--wide")
+        ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",
+        std.process.Environment.arguments().contains("--interactive")
         ? haxeon.ui.host.UiHostOptions.CaptureTrigger.After(6.0) : null);
       UiHost.run(host -> new ReportPreview(host.fonts, fixture()), options);
       return 0;
@@ -181,8 +182,10 @@ import haxeon.ui.host.*;
     plots = charts(root);
     check(plots[1].globalBounds().y > plots[0].globalBounds().y, "resizing back stacks charts");
     root.walk(node -> {
-      if (node.hasPaintHandler()) check(node.globalBounds().x + node.globalBounds().width <= 320,
-        "chart fits narrow pane");
+      if (node.hasPaintHandler()) {
+        check(node.globalBounds().x + node.globalBounds().width <= 320,
+          "chart fits narrow pane");
+      }
     });
     var headingY = find(root, "Collapse Raw samples");
     if (headingY == null) headingY = find(root, "Expand Raw samples");
@@ -219,7 +222,7 @@ private class ReportPreview implements UiApplication implements UiDiagnosticsPro
   public function new(fonts:FontCollection, data:HobbingReportData) {
     ui = new UiContext(null,
       fonts,
-      std.process.Environment.arguments().indexOf("--dark") >= 0
+      std.process.Environment.arguments().contains("--dark")
       ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light());
     this.data = data;
   }

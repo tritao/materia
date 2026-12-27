@@ -74,7 +74,9 @@ class TendingElectricAccessSupport {
       z:Float):AssemblyFrame return AssemblyFrames.compose(AssemblyFrames.translation(x, y, z), f);
 
   public static function find(scene:SceneArtifactData, id:String):SceneArtifactPart {
-    for (p in scene.parts) if (p.id == id) return p;
+    for (p in scene.parts) {
+      if (p.id == id) return p;
+    }
     throw 'Missing scene mesh $id';
   }
 
@@ -103,7 +105,9 @@ class TendingElectricAccessSupport {
       nb = b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw;
     if (!(Math.abs(na - 1) < 0.000001
       && Math.abs(nb - 1) < 0.000001 && Math.sqrt(dx * dx + dy * dy + dz * dz) <= 0.06 && 2 * Math.acos(Math.min(1,
-      dot)) <= 0.0003)) throw 'Saved approach needs new IK: $label';
+      dot)) <= 0.0003)) {
+      throw 'Saved approach needs new IK: $label';
+    }
   }
 
   public static function progress(s:String):Void {
@@ -161,12 +165,14 @@ class TendingElectricAccessSupport {
       for (o in state.definition.occurrences) {
         if ((prefix == "arm/" && !mechanical(o.id)) || (prefix == "cell/" && o.id == hidden)) continue;
         var id = prefix + o.id, red = false;
-        for (hit in hits) if (hit.first == id || hit.second == id) red = true;
+        for (hit in hits) {
+          if (hit.first == id || hit.second == id) red = true;
+        }
         var p = find(scene, o.definition);
         parts.push(copyPart(p, id, id, red));
         var activeWork = work;
-        var placed = prefix == "tool/" && activeWork != null
-          && activeWork.stockFixed() && o.id == activeWork.side + "-blank-60" ? activeWork.stockPose(state)
+        var placed = (prefix == "tool/" && activeWork != null
+          && activeWork.stockFixed() && o.id == activeWork.side + "-blank-60") ? activeWork.stockPose(state)
           : AssemblyFrames.compose(root, state.worldPose(o.id));
         model.add(id, placed);
         model.ground(id);
@@ -216,7 +222,9 @@ class TendingElectricAccessSupport {
     blank.close();
     for (id in ["a-blank-60", "b-blank-60"]) {
       var rendered = DhGripperPreview.render(id, "Top-entry 60 x 60 x 20 blank", placed, [0.55, 0.67, 0.78]);
-      for (i in 0...tool.parts.length) if (tool.parts[i].id == id) tool.parts[i] = rendered;
+      for (i in 0...tool.parts.length) {
+        if (tool.parts[i].id == id) tool.parts[i] = rendered;
+      }
     }
     placed.close();
   }
@@ -244,7 +252,12 @@ class TendingElectricAccessSupport {
     if (!station.vise) return path(start, wrist);
     // Fit the complete open-jaw tool and service envelope through the actual
     // aperture, then sample its crossing and transfer to the vise approach.
-    var low = [1e30, 1e30, 1e30], high = [-1e30, -1e30, -1e30];
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
+      high = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ];
     var relative = shift(wrist, -station.pose.x, -station.pose.y, -station.pose.z);
     for (o in ts.definition.occurrences) {
       var p = find(tool, o.definition), pose = AssemblyFrames.compose(relative, ts.worldPose(o.id));
@@ -290,7 +303,9 @@ class TendingElectricAccessSupport {
     var points = [outside, inside, lateral, clearTable, stage, lift, over, start, wrist], out:Array<AssemblyFrame> = [];
     for (i in 0...points.length - 1) {
       var segment = path(points[i], points[i + 1]);
-      for (j in 0...segment.length) if (i == 0 || j > 0) out.push(segment[j]);
+      for (j in 0...segment.length) {
+        if (i == 0 || j > 0) out.push(segment[j]);
+      }
     }
     return out;
   }

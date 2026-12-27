@@ -12,8 +12,9 @@ class ProcessVelocityDrive {
   public function new(speedChannel:String, directionChannel:String, radiansPerSpeedUnit:Float) {
     if (speedChannel == null || speedChannel == "" || directionChannel == null
       || directionChannel == "" || speedChannel == directionChannel || !(radiansPerSpeedUnit > 0.0)
-      || !Math.isFinite(radiansPerSpeedUnit))
+      || !Math.isFinite(radiansPerSpeedUnit)) {
       throw "Process velocity drive needs two analog channels and a positive finite speed scale";
+    }
     this.speedChannel = speedChannel;
     this.directionChannel = directionChannel;
     this.radiansPerSpeedUnit = radiansPerSpeedUnit;

@@ -9,8 +9,10 @@ class PressStrokeCollision {
   final material:PressMaterialQuery;
   final contact:PressContactQuery;
   public function new(press:PressGeometry, prisms:SheetCollisionQuery) {
-    if (press == null) throw new SheetDiagnosis("press.stroke-collision",
-      "Stroke collision needs installed press geometry");
+    if (press == null) {
+      throw new SheetDiagnosis("press.stroke-collision",
+        "Stroke collision needs installed press geometry");
+    }
     this.press = press;
     material = new PressMaterialQuery(prisms);
     contact = new PressContactQuery();
@@ -18,9 +20,11 @@ class PressStrokeCollision {
   public function query(sheet:Sheet,
       setup:BendSetupResult, ?gauge:BackgaugeStroke, maximumError:Float = 0.01):PressStrokeCollisionResult {
     var station = press.station(setup.station), stroke = setup.stroke();
-    if (stroke.length < 2) throw new SheetDiagnosis("press.stroke-collision",
-      "Stroke collision needs both stroke endpoints");
-    var motion = gauge == null ? new BackgaugeStroke(setup.registration, 0) : gauge;
+    if (stroke.length < 2) {
+      throw new SheetDiagnosis("press.stroke-collision",
+        "Stroke collision needs both stroke endpoints");
+    }
+    var motion = gauge ?? new BackgaugeStroke(setup.registration, 0);
     motion.validate(setup.registration);
     var unresolved:PressStrokeCollisionResult = Clear;
     for (sample in 0...stroke.length) {
@@ -33,28 +37,38 @@ class PressStrokeCollision {
       // The first pose holds flat stock at first punch contact while X withdraws. Later
       // bend samples use the withdrawn position; no finger or carrier is exempted.
       var gaugePositions = sample == 0 ? motion.withdrawal() : [motion.strokeX];
-      for (x in gaugePositions) for (body in PressCollisionGeometry.machineMembers(press,
-        travel, x, motion.r, station.ramTravel(stroke[stroke.length - 1].depth))) machine.push(body);
+      for (x in gaugePositions) {
+        for (body in PressCollisionGeometry.machineMembers(press,
+          travel, x, motion.r, station.ramTravel(stroke[stroke.length - 1].depth))) {
+          machine.push(body);
+        }
+      }
       for (body in bodies) {
         for (i in 0...tools.length) {
           var tool = tools[i], overlap = contact.overlap(sheet, pose, body, tool);
           if (overlap == null) {
             if (toolBodies.length == 0) toolBodies = PressCollisionGeometry.tools(press, travel, maximumError);
-            if (toolBodies.length != tools.length) throw new SheetDiagnosis("press.stroke-collision",
-              "Exact and approximate installed tool rows disagree");
+            if (toolBodies.length != tools.length) {
+              throw new SheetDiagnosis("press.stroke-collision",
+                "Exact and approximate installed tool rows disagree");
+            }
             overlap = material.overlap(sheet, pose, body, toolBodies[i]);
           }
           if (overlap == true) return Collision(body.owner, tool.owner, sample, angle);
-          if (overlap == null) if (unresolved.match(Clear)) {
-            unresolved = Unresolved(body.owner, tool.owner, sample, angle);
+          if (overlap == null) {
+            if (unresolved.match(Clear)) {
+              unresolved = Unresolved(body.owner, tool.owner, sample, angle);
+            }
           }
         }
         for (obstacle in machine) {
           if (PressCollisionBody.apart(body.materialBounds(), obstacle.materialBounds())) continue;
           var overlap = material.overlap(sheet, pose, body, obstacle);
           if (overlap == true) return Collision(body.owner, obstacle.owner, sample, angle);
-          if (overlap == null) if (unresolved.match(Clear)) {
-            unresolved = Unresolved(body.owner, obstacle.owner, sample, angle);
+          if (overlap == null) {
+            if (unresolved.match(Clear)) {
+              unresolved = Unresolved(body.owner, obstacle.owner, sample, angle);
+            }
           }
         }
       }

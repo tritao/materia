@@ -87,8 +87,10 @@ class HB4BoundaryProbe {
     var hob = new HobDesign(ConjugateRack.of(p), 1, 32, 12), motion = new IdealHobbingJob(spec, hob, 3000, 1.1, 0, 4);
     var grid = new RingGrid(input.radialLow, input.radialHigh, input.zLow, input.zHigh, 1, 1);
     if (grid.radialCount != 1 || grid.axialCount != 1
-      || grid.radius(0) != input.radius || grid.z(0) != input.z) throw "boundary probe circle moved";
-    var passes = [for (pass in motion.schedule(original)) if (input.passes.indexOf(pass.pass) >= 0) pass];
+      || grid.radius(0) != input.radius || grid.z(0) != input.z) {
+      throw "boundary probe circle moved";
+    }
+    var passes = [for (pass in motion.schedule(original)) if (input.passes.contains(pass.pass)) pass];
     if (passes.length != input.passes.length) throw "boundary probe pass ids unavailable";
     var stock = RingStock.annulus(grid), sweep = new HobbingSweep(hob, -28, 28, 0.00005), initial = stock.snapshot();
     stock.setThreads(4);
@@ -104,9 +106,11 @@ class HB4BoundaryProbe {
       for (pass in passes) poses += sweep.cutPass(stock, motion.axesAt, pass, step, 0.001);
       var interval:Null<RingInterval> = null;
       for (candidate in stock.circle(0,
-        0)) if (candidate.lo <= input.targetAngle && candidate.hi >= input.targetAngle) {
-        interval = candidate;
-        break;
+        0)) {
+        if (candidate.lo <= input.targetAngle && candidate.hi >= input.targetAngle) {
+          interval = candidate;
+          break;
+        }
       }
       if (interval == null) throw "target tooth interval missing";
       // Require exact endpoints and source provenance at both completed full-stroke levels.
@@ -114,7 +118,9 @@ class HB4BoundaryProbe {
         var expected = input.expected[level];
         if (interval.lo != expected.lo
           || interval.hi != expected.hi || interval.loPass != expected.loPass || interval.hiPass
-          != expected.hiPass) throw 'localized window does not reproduce full stroke at level $level';
+          != expected.hiPass) {
+          throw 'localized window does not reproduce full stroke at level $level';
+        }
       }
       var row = Object(JsonObject.of([
         new JsonField("level", Integer(Int64.ofInt(level))),

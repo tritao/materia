@@ -11,8 +11,8 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import hobber.HobberScales.HobberScaleAxis;
 
-/** GE-X-scale-seat; owns its stock, interfaces and manufacturing route. */
 /**
+ * GE-X-scale-seat; owns its stock, interfaces and manufacturing route.
  * The ground bar a sealed linear scale's housing is bolted to (X or Z). Recorded in its own frame (`frameFor`): the centre of
  * the bar's housing-side face, +Z into the bar, +X along the scale. The housing sits off-centre across the bar, at the
  * `housing` datum. Its four tapped housing holes are a recorded step; its hole table and its bolted face read the same holes.
@@ -33,12 +33,27 @@ class HobberScaleSeat extends HobberMadePart {
 
   /** The bar's corners' bounds in `frame` (lows, then highs). */
   static function barBounds(axis:HobberScaleAxis, frame:AssemblyFrame):{lo:Array<Float>, hi:Array<Float>} {
-    var toFrame = F.inverse(frame), box = barBox(axis), lo = [1e300, 1e300, 1e300], hi = [-1e300, -1e300, -1e300];
-    for (x in [box[0], box[3]]) for (y in [box[1], box[4]]) for (z in [box[2], box[5]]) {
-      var p = F.transformPoint(toFrame, x, y, z), v = [p.x, p.y, p.z];
-      for (i in 0...3) {
-        lo[i] = Math.min(lo[i], v[i]);
-        hi[i] = Math.max(hi[i], v[i]);
+    var toFrame = F.inverse(frame),
+      box = barBox(axis),
+      lo = [
+        Math.POSITIVE_INFINITY,
+        Math.POSITIVE_INFINITY,
+        Math.POSITIVE_INFINITY
+      ],
+      hi = [
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY,
+        Math.NEGATIVE_INFINITY
+      ];
+    for (x in [box[0], box[3]]) {
+      for (y in [box[1], box[4]]) {
+        for (z in [box[2], box[5]]) {
+          var p = F.transformPoint(toFrame, x, y, z), v = [p.x, p.y, p.z];
+          for (i in 0...3) {
+            lo[i] = Math.min(lo[i], v[i]);
+            hi[i] = Math.max(hi[i], v[i]);
+          }
+        }
       }
     }
     return {lo: lo, hi: hi};

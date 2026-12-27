@@ -88,7 +88,7 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     final roof = selected();
     if (roof == null) return;
     surface.beginPaint();
-    final display = active == null ? roof : active.preview.building.roofs.find(r -> r.spec.id == roof.spec.id);
+    final display = active?.preview?.building?.roofs?.find(r -> r.spec.id == roof.spec.id) ?? roof;
     if (display == null) return;
     final handles = grips(roof, camera, width, height, display);
     final dark = Color.rgba(0.10, 0.19, 0.31, 1);
@@ -101,8 +101,8 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
     for (g in handles) {
       final current = active != null && active.end.owner == g.end.owner && active.end.face == g.end.face
         && active.overhang == g.overhang;
-      final ink = active != null
-        && current ? (active.valid ? Color.rgba(0.06, 0.34, 0.8, 1) : Color.rgba(0.72, 0.12, 0.1, 1))
+      final ink = (active != null
+        && current) ? (active.valid ? Color.rgba(0.06, 0.34, 0.8, 1) : Color.rgba(0.72, 0.12, 0.1, 1))
         : dark;
       canvas.fillRoundedRect(new Rect(g.x - 39, g.y - 12, 78, 24), 6, ink);
       final amount = active != null && current ? active.value : value(roof, g);
@@ -117,10 +117,12 @@ class RoofParameterHandles implements ViewportParameters implements std.Disposab
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
     final roof = selected();
     if (roof == null) return false;
-    for (g in grips(roof, camera, width, height, roof)) if (Math.abs(x - g.x) <= 39 && Math.abs(y - g.y) <= 12) {
-      final initial = value(roof, g);
-      drag = new RoofDrag(state.plan, roof.spec.id, g.end, initial, g.overhang);
-      return true;
+    for (g in grips(roof, camera, width, height, roof)) {
+      if (Math.abs(x - g.x) <= 39 && Math.abs(y - g.y) <= 12) {
+        final initial = value(roof, g);
+        drag = new RoofDrag(state.plan, roof.spec.id, g.end, initial, g.overhang);
+        return true;
+      }
     }
     return false;
   }

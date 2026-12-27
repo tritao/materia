@@ -11,7 +11,7 @@ import robotkit.model.Link;
 
 /** Example used by Materia and the headless scripted-setup runner. */
 class TwoRobotSetupScript implements SetupScript {
-  public static inline var REFERENCE = "materia.examples.two-robot";
+  public static inline final REFERENCE = "materia.examples.two-robot";
   public function new() {}
   public function reference():String return REFERENCE;
   public function version():Int return 1;

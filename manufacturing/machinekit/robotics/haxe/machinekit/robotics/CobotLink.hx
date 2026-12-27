@@ -62,7 +62,9 @@ class CobotLink extends MachineComponent {
       // Stay on the outside of the next stator plane before rising
       // alongside it; a diagonal would cut through the housing rim.
       route = [start, new Vector(end.x, end.y, start.z), end];
-    } else route = [start, end];
+    } else {
+      route = [start, end];
+    }
     addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));

@@ -68,12 +68,18 @@ class GantryPickerChecks {
     var scene = SceneArtifact.decode(GantryPickerPreview.picker());
     var definition = scene.assemblyDefinition;
     if (definition == null || scene.missions == null
-      || scene.missions[0].steps.length != 12) throw "Gantry picker needs six pick/place pairs";
+      || scene.missions[0].steps.length != 12) {
+      throw "Gantry picker needs six pick/place pairs";
+    }
     if (scene.robotTools == null || scene.robotTools.length != 1
-      || scene.robotTools[0].sensor == null) throw "Gantry picker needs a sensed suction tool";
+      || scene.robotTools[0].sensor == null) {
+      throw "Gantry picker needs a sensed suction tool";
+    }
     var axes = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
-    if (axes.length != 3 || axes.indexOf("x") < 0 || axes.indexOf("y") < 0
-      || axes.indexOf("z") < 0) throw "Gantry picker needs three physical translational leaders";
+    if (axes.length != 3 || !axes.contains("x") || !axes.contains("y")
+      || !axes.contains("z")) {
+      throw "Gantry picker needs three physical translational leaders";
+    }
     var rejected = false;
     var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
       sheets: scene.sheets,
@@ -114,11 +120,15 @@ class GantryPickerChecks {
     var yawMissions = yawScene.missions;
     if (yawMissions == null
       || yawMissions[0].steps[1].yaw != Math.PI / 2 || yawMissions[0].steps[3].yaw
-      != -Math.PI / 2) throw "The C-head picker must retain its requested pallet headings";
+      != -Math.PI / 2) {
+      throw "The C-head picker must retain its requested pallet headings";
+    }
     var yawMission:materia.project.SceneArtifact.SceneArtifactMission = yawMissions[0];
     var yawDefinition = yawScene.assemblyDefinition;
     if (yawDefinition == null || [for (joint in yawDefinition.joints) if (joint.id
-      == "head/c") joint].length != 1) throw "The yaw picker needs an included C head";
+      == "head/c") joint].length != 1) {
+      throw "The yaw picker needs an included C head";
+    }
     var yawSteps = yawMission.steps.copy();
     var firstStep = yawSteps[0];
     yawSteps[0] = {

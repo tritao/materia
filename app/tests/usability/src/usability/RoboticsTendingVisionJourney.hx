@@ -25,14 +25,14 @@ import materia.project.SceneArtifact;
 @:access(usability.UsabilitySuite) @:access(usability.UiDriver) @:access(app.ProjectDocumentSession)
 class RoboticsTendingVisionJourney {
   static final WINDOWS = [[1600.0, 1000.0], [1024.0, 768.0], [900.0, 720.0]];
-  static inline var SENSOR_EXAMPLE = "Open Two robots with sensors";
+  static inline final SENSOR_EXAMPLE = "Open Two robots with sensors";
   /** WCAG AA for text of the panels' size. */
-  static inline var LEAST_CONTRAST = 4.5;
-  static inline var CLOSE_CAMERA = "Close inspection camera";
-  static inline var CAMERA_VIEW = "Inspection camera view";
-  static inline var RESET_CAMERA = "Reset of inspection camera";
-  static inline var CAMERA_PICTURE = "Inspection camera GPU view";
-  static inline var FOLLOW = "Follow current step";
+  static inline final LEAST_CONTRAST = 4.5;
+  static inline final CLOSE_CAMERA = "Close inspection camera";
+  static inline final CAMERA_VIEW = "Inspection camera view";
+  static inline final RESET_CAMERA = "Reset of inspection camera";
+  static inline final CAMERA_PICTURE = "Inspection camera GPU view";
+  static inline final FOLLOW = "Follow current step";
 
   final suite:UsabilitySuite;
   final editor:UiDriver;
@@ -43,14 +43,14 @@ class RoboticsTendingVisionJourney {
   }
 
   public static function run(suite:UsabilitySuite):Void {
-    var sensors = new RoboticsTendingVisionJourney(suite,
+    final sensors = new RoboticsTendingVisionJourney(suite,
       suite.launch(UiHostContext.detached(suite.fonts, suite.events)));
     sensors.openSensorExample();
     sensors.changeSensorRate();
     sensors.readSensors();
     suite.closeEditor();
 
-    var cell = new RoboticsTendingVisionJourney(suite, openCell(suite, true));
+    final cell = new RoboticsTendingVisionJourney(suite, openCell(suite, true));
     cell.readTendedMachine();
     cell.readMission();
     cell.followWaitingMission();
@@ -60,7 +60,7 @@ class RoboticsTendingVisionJourney {
 
   /** The mission's steps finish one after another, the last one fails, and both ways on are taken. */
   public static function runMission(suite:UsabilitySuite):Void {
-    var cell = new RoboticsTendingVisionJourney(suite, openCell(suite, false));
+    final cell = new RoboticsTendingVisionJourney(suite, openCell(suite, false));
     cell.editor.click("Show steps", AccessibilityRole.Button);
     cell.followMission();
     cell.recoverMission();
@@ -114,23 +114,23 @@ class RoboticsTendingVisionJourney {
   }
 
   function checkRate(expected:String, message:String):Void {
-    var shown = editor.fieldValue("Update rate (Hz)");
+    final shown = editor.fieldValue("Update rate (Hz)");
     check(shown == expected, '$message: expected $expected, got $shown');
   }
 
   // Mission
 
   static function openCell(suite:UsabilitySuite, waitsFirst:Bool):UiDriver {
-    var folder = suite.newFolder(), path = folder + "/cell.mtrg";
+    final folder = suite.newFolder(), path = folder + "/cell.mtrg";
     CobotCellFixture.write(path, waitsFirst);
-    var editor = suite.launchDocument(folder, path);
+    final editor = suite.launchDocument(folder, path);
     editor.waitFor("the cell to open", _ -> editor.visible("Show steps", AccessibilityRole.Button));
     return editor;
   }
 
   /** With a machining job beside the robot's mission, the scene card says once that both are ready. */
   function readTendedMachine():Void {
-    var session = editor.app.session, ready = "Ready · Play to start";
+    final session = editor.app.session, ready = "Ready · Play to start";
     session.cncJob = {
       mission: {id: "block", label: "Machine block"},
       source: "",
@@ -145,7 +145,7 @@ class RoboticsTendingVisionJourney {
     };
     editor.app.invalidateView();
     _ = editor.settle();
-    var said = editor.labels(AccessibilityRole.Text).filter(text -> text.contains(ready));
+    final said = editor.labels(AccessibilityRole.Text).filter(text -> text.contains(ready));
     check(said.length == 1 && said[0] == "Machine block · " + ready,
       "the card says once that the cell is ready, not: " + said.join(" | "));
     session.cncJob = null;
@@ -290,8 +290,10 @@ class RoboticsTendingVisionJourney {
 
   /** A short dock scrolls to Reset. The wheel turns over the buttons, as over the picture it zooms. */
   function resetCamera(reset:String):Void {
-    if (!editor.visible(reset, AccessibilityRole.Button)) editor.scroll("Picture in picture", 2000.0,
-      AccessibilityRole.Button);
+    if (!editor.visible(reset, AccessibilityRole.Button)) {
+      editor.scroll("Picture in picture", 2000.0,
+        AccessibilityRole.Button);
+    }
     editor.click(reset, AccessibilityRole.Button);
     if (!editor.visible("Zoom +", AccessibilityRole.Button)) editor.scroll(reset, -2000.0, AccessibilityRole.Button);
     check(editor.visible("100%", AccessibilityRole.Text), "Reset brings the zoom back");
@@ -313,8 +315,8 @@ class RoboticsTendingVisionJourney {
   function has(fragment:String):Bool {
     var found = false;
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
-      var label = semantics == null ? null : semantics.label;
+      final semantics = node.semantics;
+      final label = semantics?.label;
       if (label != null && label.contains(fragment)) found = true;
     });
     return found;
@@ -323,9 +325,9 @@ class RoboticsTendingVisionJourney {
   function stepRow(index:Int):RenderNode {
     var found:Null<RenderNode> = null, start = 'Step ${index + 1}: ';
     editor.tree().walk(node -> {
-      var semantics = node.semantics;
+      final semantics = node.semantics;
       if (semantics == null || semantics.role != AccessibilityRole.CollectionItem) return;
-      var label = semantics.label;
+      final label = semantics.label;
       if (label != null && label.startsWith(start)) found = node;
     });
     if (found == null) throw 'The mission lists no step ${index + 1}';
@@ -336,7 +338,7 @@ class RoboticsTendingVisionJourney {
   function stepLabel(index:Int):String {
     var row = stepRow(index), said = "";
     row.walk(node -> {
-      var label = node.semantics?.label;
+      final label = node.semantics?.label;
       if (node != row && label != null) said += label;
     });
     return said;
@@ -346,7 +348,9 @@ class RoboticsTendingVisionJourney {
 
   /** The step the list marks as current, or -1. */
   function currentStep():Int {
-    for (index in 0...CobotCellFixture.STEPS) if (stepLabel(index).endsWith("Current")) return index;
+    for (index in 0...CobotCellFixture.STEPS) {
+      if (stepLabel(index).endsWith("Current")) return index;
+    }
     return -1;
   }
 
@@ -364,11 +368,13 @@ class RoboticsTendingVisionJourney {
     var measured = 0;
     editor.tree().walk(node -> {
       if (node.visualKind != LayoutVisualKind.Text || node.text == "" || !editor.onScreen(node)
-        || !UiDriver.isEnabled(node) || UiDriver.insideButton(node)) return;
-      var behind = backgroundOf(node);
+        || !UiDriver.isEnabled(node) || UiDriver.insideButton(node)) {
+        return;
+      }
+      final behind = backgroundOf(node);
       if (behind == null) return;
       measured++;
-      var contrast = contrastOf(node.textColor, behind);
+      final contrast = contrastOf(node.textColor, behind);
       suite.observe(contrast >= LEAST_CONTRAST,
         '"${node.text}" has a contrast of ${contrast.roundTo(1)} in $at');
     });
@@ -379,7 +385,7 @@ class RoboticsTendingVisionJourney {
   static function backgroundOf(node:RenderNode):Null<Color> {
     var current:Null<RenderNode> = node;
     while (current != null) {
-      var fill = current.style.background;
+      final fill = current.style.background;
       if (fill.alpha >= 1.0) return fill;
       if (fill.alpha > 0.0) return null;
       current = current.parent;
@@ -388,7 +394,7 @@ class RoboticsTendingVisionJourney {
   }
 
   static function contrastOf(text:Color, behind:Color):Float {
-    var a = luminance(text), b = luminance(behind);
+    final a = luminance(text), b = luminance(behind);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
 
@@ -406,35 +412,35 @@ class RoboticsTendingVisionJourney {
  * prebuilt artifact a project's generator would leave, so that opening it needs no compile.
  */
 private class CobotCellFixture {
-  public static inline var STEPS = 4;
+  public static inline final STEPS = 4;
   /** Longer than the journey runs. */
-  static inline var LONG_WAIT_SECONDS = 3600.0;
-  static inline var SHORT_WAIT_SECONDS = 0.5;
-  static inline var ROBOT = "robotController";
+  static inline final LONG_WAIT_SECONDS = 3600.0;
+  static inline final SHORT_WAIT_SECONDS = 0.5;
+  static inline final ROBOT = "robotController";
   /** What the feeder never tells the robot. */
-  static inline var PART_PRESENT = "partPresent";
+  static inline final PART_PRESENT = "partPresent";
 
   public static function write(path:String, waitsFirst:Bool):Void {
-    var arm = new CobotArm(CobotClass.Reach500);
-    var ready = arm.ready();
-    var machine = new MachineAssembly();
+    final arm = new CobotArm(CobotClass.Reach500);
+    final ready = arm.ready();
+    final machine = new MachineAssembly();
     machine.group("Robot");
     machine.include("arm", arm);
-    var scene = AssemblyPreview.scene(machine, "usability-cobot-cell");
-    var steps:Array<SceneArtifactMissionStep> = [for (offset in [0.3, -0.3, 0.0]) {
+    final scene = AssemblyPreview.scene(machine, "usability-cobot-cell");
+    final steps:Array<SceneArtifactMissionStep> = [for (offset in [0.3, -0.3, 0.0]) {
       kind: "moveJoints",
       at: {occurrence: "arm/toolFlange", connector: "face"},
       joints: [for (index in 0...6) {joint: 'arm/j${index + 1}', position: ready[index] + offset}]
     }];
-    var wait:SceneArtifactMissionStep = {
+    final wait:SceneArtifactMissionStep = {
       kind: "waitFor",
       waitFor: {name: PART_PRESENT, value: true, timeout: waitsFirst ? LONG_WAIT_SECONDS : SHORT_WAIT_SECONDS}
     };
     if (waitsFirst) steps.unshift(wait);
     else steps.push(wait);
-    var definition = scene.assemblyDefinition;
+    final definition = scene.assemblyDefinition;
     if (definition == null) throw "The cobot cell has no assembly";
-    var controllers:Array<SceneArtifactCellController> = [
+    final controllers:Array<SceneArtifactCellController> = [
       {
         id: ROBOT,
         kind: CabinetKind.Robot,
@@ -445,13 +451,13 @@ private class CobotCellFixture {
       },
       {id: "feeder", kind: CabinetKind.Robot, joints: [], sensors: [], channels: [PART_PRESENT], analogChannels: []}
     ];
-    var signals:Array<SceneArtifactCellSignal> = [{
+    final signals:Array<SceneArtifactCellSignal> = [{
       name: PART_PRESENT,
       from: {controller: "feeder", port: PART_PRESENT},
       to: {controller: ROBOT, port: PART_PRESENT},
       analog: false
     }];
-    var cell:SceneArtifactData = {
+    final cell:SceneArtifactData = {
       lengthUnit: scene.lengthUnit,
       metresPerUnit: scene.metresPerUnit,
       parts: scene.parts,

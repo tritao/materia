@@ -34,7 +34,9 @@ class AssemblyConvergenceTests {
   static function same(a:AssemblyFrame, b:AssemblyFrame):Bool {
     if (Math.abs(a.x - b.x) > 1e-4 || Math.abs(a.y - b.y) > 1e-4 || Math.abs(a.z - b.z) > 1e-4) return false;
     final first = AssemblyFrames.toRotationMatrix(a), second = AssemblyFrames.toRotationMatrix(b);
-    for (i in 0...9) if (Math.abs(first[i] - second[i]) > 1e-5) return false;
+    for (i in 0...9) {
+      if (Math.abs(first[i] - second[i]) > 1e-5) return false;
+    }
     return true;
   }
 
@@ -56,15 +58,21 @@ class AssemblyConvergenceTests {
     final definition = (project.current.assembly ?? throw new Exception("Missing view")).definition();
     definition.definitions[0].connectors.push({name: "first", frame: parent});
     definition.definitions[0].connectors.push({name: "second", frame: child});
-    for (occurrence in definition.occurrences) if (occurrence.id == "c2" && ground) occurrence.grounded = true;
+    for (occurrence in definition.occurrences) {
+      if (occurrence.id == "c2" && ground) occurrence.grounded = true;
+    }
     definition.mates = [{
       id: "m1", kind: kind, first: "c2", firstConnector: "first", second: "c1", secondConnector: "second",
       axis: new AssemblyVector(0, 0, 1), value: value
     }];
     final result = AssemblyMateSolver.solve(definition);
     function solved(id:String):AssemblyFrame {
-      for (root in result.rootPoses) if (root.occurrence == id) return root.pose;
-      for (occurrence in definition.occurrences) if (occurrence.id == id) return occurrence.initialPose;
+      for (root in result.rootPoses) {
+        if (root.occurrence == id) return root.pose;
+      }
+      for (occurrence in definition.occurrences) {
+        if (occurrence.id == id) return occurrence.initialPose;
+      }
       throw new Exception("Missing occurrence " + id);
     }
     return {result: result, parent: solved("c2"), child: solved("c1")};
@@ -217,9 +225,11 @@ class AssemblyConvergenceTests {
       defer project.close();
       final definition = (project.current.assembly ?? throw new Exception("Missing view")).definition();
       final poses = CompiledAssembly.solveDefaultPoses(definition);
-      for (occurrence in definition.occurrences) check(same(poses.get(occurrence.id) ?? throw new Exception("No pose"),
-        PlacementFrames.toAssemblyFrame(project.current.placementPose(occurrence.id))),
-        "Fixed joint pose of #" + occurrence.id);
+      for (occurrence in definition.occurrences) {
+        check(same(poses.get(occurrence.id) ?? throw new Exception("No pose"),
+          PlacementFrames.toAssemblyFrame(project.current.placementPose(occurrence.id))),
+          "Fixed joint pose of #" + occurrence.id);
+      }
     }
   }
 

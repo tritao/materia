@@ -37,8 +37,10 @@ class PlacedPrimitivesSmoke {
       var plate = builder.boxBetween(60, 386, negHalf, half, 897, 917);
       var window = builder.boxBetween(55, 140, -150, 150, 896, 918);
       var holes:Array<Feature> = [];
-      for (x in [200.0, 300.0]) for (y in [-200.0, 200.0])
-        holes.push(builder.cylinderAlong(new Vector(x, y, 0), Vector.Z(), 4.5, 896, 918));
+      for (x in [200.0, 300.0]) {
+        for (y in [-200.0, 200.0])
+          holes.push(builder.cylinderAlong(new Vector(x, y, 0), Vector.Z(), 4.5, 896, 918));
+      }
       var tools:Array<Feature> = [window];
       for (hole in holes) tools.push(hole);
       var cut = builder.cutAll(plate, tools, ["front window", "h1", "h2", "h3", "h4"]);

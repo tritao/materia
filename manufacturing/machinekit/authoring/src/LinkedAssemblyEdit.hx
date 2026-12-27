@@ -84,9 +84,13 @@ class LinkedAssemblyEdit {
         return Err('Placement #${placement.id} chooses its member by expression. Edit it in HXON first.');
       changes.push(Delete(placement));
     }
-    for (other in source.document.roots[0].children) if (other != placement) {
-      for (key in memberFields(other.kind)) if (names(source, other, key, id))
-        return Err('#${other.id} needs #$id as its $key. Remove or change #${other.id} first.');
+    for (other in source.document.roots[0].children) {
+      if (other != placement) {
+        for (key in memberFields(other.kind)) {
+          if (names(source, other, key, id))
+            return Err('#${other.id} needs #$id as its $key. Remove or change #${other.id} first.');
+        }
+      }
     }
     // This refuses paths and `#id` values that name either block, even in a branch no formula takes.
     return switch source.document.restructure(changes, ComponentContract.path) {

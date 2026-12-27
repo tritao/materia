@@ -68,8 +68,8 @@ class HumanSimTests {
     var samples = 0, seenStart = false, leftStart = false;
     worker.onTick = (_, signals) -> {
       samples++;
-      if (signals.zones.indexOf("start") >= 0) seenStart = true;
-      if (seenStart && signals.zones.indexOf("start") < 0) leftStart = true;
+      if (signals.zones.contains("start")) seenStart = true;
+      if (seenStart && !signals.zones.contains("start")) leftStart = true;
     };
     // An 8 cm part on a pedestal whose top is at 1.06 m, and a table of the
     // same height 1 m further on. The palm grasps just above the part's top;
@@ -114,8 +114,9 @@ class HumanSimTests {
       if (!sawHold && Math.sqrt(Math.pow(currentPose.x - partStart[0],
         2) + Math.pow(currentPose.y - partStart[1], 2) + Math.pow(currentPose.z - partStart[2],
         2))
-        > 0.01)
+        > 0.01) {
         throw 'The reach disturbed the part before the grip at tick $tick: ${currentPose.x}, ${currentPose.y}, ${currentPose.z}';
+      }
       if (carrier != noCarrier) sawHold = true;
       if (sawHold && carrier != noCarrier && beforeRelease != null) {
         var moving = Math.sqrt(Math.pow(currentPose.x - beforeRelease.x, 2) + Math.pow(currentPose.y - beforeRelease.y,
@@ -156,8 +157,9 @@ class HumanSimTests {
     }
     if (!sawHold
       || !sawRelease || samples == 0 || !seenStart || !leftStart || worker.currentJobFailure() != null
-      || !worker.currentJobDone())
+      || !worker.currentJobDone()) {
       throw 'Worker did not complete job or zone transitions: ${worker.currentJobFailure()} samples=$samples start=$seenStart left=$leftStart';
+    }
     if (finalPose == null) throw "Placed part produced no final pose";
     var horizontal = Math.sqrt(Math.pow(finalPose.x - placePoint[0], 2) + Math.pow(finalPose.y - placePoint[1], 2));
     var vertical = Math.abs(finalPose.z - placePoint[2]);
@@ -165,8 +167,9 @@ class HumanSimTests {
     var tilt = 2 * Math.asin(Math.min(1.0, Math.sqrt(finalPose.qx * finalPose.qx + finalPose.qy * finalPose.qy)));
     if (tilt > 0.035) throw 'Placed part rests tilted by $tilt rad';
     if (horizontal > 0.02 || vertical > 0.01 || speed
-      > 0.001)
+      > 0.001) {
       throw 'Placed part missed target: horizontal=$horizontal vertical=$vertical speed=$speed pose=${finalPose.x}, ${finalPose.y}, ${finalPose.z}';
+    }
     println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
     var now = session.simulationTime();
     robot.pushKeyframe(now, [new Transform3(3.0, 0.0, 1.5)]);
@@ -243,11 +246,15 @@ class HumanSimTests {
           var lateral = Math.abs(-sinYaw * dx + cosYaw * dy);
           if (lateral < 0.04) throw 'Right palm sank into the carried part: lateral=$lateral at tick $tick';
         }
-      } else settledHoldTicks = 0;
+      } else {
+        settledHoldTicks = 0;
+      }
       if (worker.currentJobDone()) break;
     }
     if (part.motion != MotionType.Dynamic || !sawTwoHandHold || !sawRelease || !worker.currentJobDone()
-      || worker.currentJobFailure() != null) throw 'Both-hands job failed: ${worker.currentJobFailure()}';
+      || worker.currentJobFailure() != null) {
+      throw 'Both-hands job failed: ${worker.currentJobFailure()}';
+    }
     for (_ in 0...240) {
       worker.advance();
       session.step();
@@ -265,18 +272,24 @@ class HumanSimTests {
       2)) / session.fixedTimestep();
     var tilt = 2 * Math.asin(Math.min(1.0, Math.sqrt(pose.qx * pose.qx + pose.qy * pose.qy)));
     if (Math.abs(pose.x - 1.9) > 0.02 || Math.abs(pose.y) > 0.02
-      || Math.abs(pose.z - 1.10) > 0.01) throw 'Both-hands part missed table: ${pose.x}, ${pose.y}, ${pose.z}';
+      || Math.abs(pose.z - 1.10) > 0.01) {
+      throw 'Both-hands part missed table: ${pose.x}, ${pose.y}, ${pose.z}';
+    }
     if (tilt > 0.035 || restSpeed > 0.001) throw 'Both-hands part did not settle flat: tilt=$tilt speed=$restSpeed';
     objects.set("wide-part", table);
     worker.runSpec(spec, targets, objects);
     var nonDynamicFailure = worker.currentJobFailure();
     if (nonDynamicFailure == null
-      || !nonDynamicFailure.contains("dynamic")) throw "A non-dynamic job object did not fail";
+      || !nonDynamicFailure.contains("dynamic")) {
+      throw "A non-dynamic job object did not fail";
+    }
     var missing = HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"gone"}]}');
     worker.runSpec(missing, targets, objects);
     var missingFailure = worker.currentJobFailure();
     if (missingFailure == null
-      || !missingFailure.contains("gone")) throw "An unresolved job object did not fail";
+      || !missingFailure.contains("gone")) {
+      throw "An unresolved job object did not fail";
+    }
     var loop =
       HumanJobSpec.parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
     worker.runSpec(loop, targets, objects);
@@ -310,7 +323,9 @@ class HumanSimTests {
       session.step();
     }
     if (worker.currentJobFailure() != firstFailure
-      || !worker.currentJobDone()) throw "Loop restarted after its first failure";
+      || !worker.currentJobDone()) {
+      throw "Loop restarted after its first failure";
+    }
     worker.dispose();
     session.dispose();
     world.dispose();
@@ -368,8 +383,8 @@ class HumanSimTests {
     session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new Transform3(0, 0, -0.05));
     var job = FacilityJobs.fetch(facility, "rack", "part").deliver("table", [2.55, -0.2, 1.15]);
     var actions = job.orderedActions();
-    worker.bindPick(cast(actions[1], humankit.action.Pick), part, [0.9, -0.2, 1.15]);
-    worker.bindPlace(cast(actions[4], humankit.action.Place), part, [0.9, -0.2, 1.15]);
+    worker.bindPick(cast(actions[1], Pick), part, [0.9, -0.2, 1.15]);
+    worker.bindPlace(cast(actions[4], Place), part, [0.9, -0.2, 1.15]);
     worker.run(job);
     var noCarrier = session.objectCarrier(part), sawHold = false, sawRelease = false;
     var releaseDistance = Math.POSITIVE_INFINITY;
@@ -389,7 +404,9 @@ class HumanSimTests {
     }
     if (part.motion != MotionType.Dynamic
       || !sawHold || !sawRelease || releaseDistance >= 1.0 || !worker.currentJobDone() || worker.currentJobFailure()
-      != null) throw 'Facility delivery did not release after 0.65 m retreat: ${worker.currentJobFailure()}';
+      != null) {
+      throw 'Facility delivery did not release after 0.65 m retreat: ${worker.currentJobFailure()}';
+    }
     var root = worker.body.rootTransform();
     var retreat = Math.sqrt(Math.pow(root[12] - 2.55, 2) + Math.pow(root[13] + 0.2, 2));
     if (Math.abs(retreat - 0.65) > 0.08) throw 'Facility retreat was not 0.65 m: $retreat';
@@ -438,9 +455,13 @@ class HumanSimTests {
     var pushed = frame.objectPose(freeBox);
     frame.dispose();
     if (!released || fallen.z
-      >= releaseHeight - 0.2) throw 'Mid-walk release did not fall: released=$released $releaseHeight to ${fallen.z}';
+      >= releaseHeight - 0.2) {
+      throw 'Mid-walk release did not fall: released=$released $releaseHeight to ${fallen.z}';
+    }
     if (Math.abs(pushed.x - 0.5) < 0.02
-      && Math.abs(pushed.y) < 0.02) throw 'HumanActor did not push the free box: ${pushed.x}, ${pushed.y}';
+      && Math.abs(pushed.y) < 0.02) {
+      throw 'HumanActor did not push the free box: ${pushed.x}, ${pushed.y}';
+    }
     worker.dispose();
     session.dispose();
     world.dispose();

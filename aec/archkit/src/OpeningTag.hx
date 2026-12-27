@@ -45,16 +45,22 @@ struct OpeningTag {
         break;
       }
     }
-    for (w in level.walls) for (o in w.openings) {
-      final symbol = PlanDrawing.symbol(w, o, plan);
-      place(o, left + (symbol.x + (w.vertical ? 0 : o.width / 2)) * scale,
-        top - (symbol.y + (w.vertical ? o.width / 2 : 0)) * scale,
-        w.vertical ? -symbol.side : 0, w.vertical ? 0 : -symbol.side, w.assembly.thickness);
+    for (w in level.walls) {
+      for (o in w.openings) {
+        final symbol = PlanDrawing.symbol(w, o, plan);
+        place(o, left + (symbol.x + (w.vertical ? 0 : o.width / 2)) * scale,
+          top - (symbol.y + (w.vertical ? o.width / 2 : 0)) * scale,
+          w.vertical ? -symbol.side : 0, w.vertical ? 0 : -symbol.side, w.assembly.thickness);
+      }
     }
-    for (room in level.polygons) for (part in room.parts) for (o in part.openings) {
-      final mid = part.point(o.along + o.width / 2, 0);
-      final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
-      place(o, left + mid.x * scale, top - mid.y * scale, -side * part.uy(), -side * part.ux(), part.depth);
+    for (room in level.polygons) {
+      for (part in room.parts) {
+        for (o in part.openings) {
+          final mid = part.point(o.along + o.width / 2, 0);
+          final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
+          place(o, left + mid.x * scale, top - mid.y * scale, -side * part.uy(), -side * part.ux(), part.depth);
+        }
+      }
     }
     return tags;
   }

@@ -3,7 +3,6 @@ package robotkit.manipulation;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
-
 /** A planar face from the part's local CAD frame. */
 struct GraspPlane {
   public final origin:Vec3;
@@ -28,10 +27,10 @@ class Grasp {
     return Quat.fromAxisAngle(approach, radians).multiply(orientation);
 
   /**
-	 * Pick the opposing face pair nearest `nominalWidthMm`, with the approach direction perpendicular to
-	 * the pinch axis. The part's collision hull supplies actual extents and fingertip contact at the
-	 * far-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused.
-	 */
+   * Pick the opposing face pair nearest `nominalWidthMm`, with the approach direction perpendicular to
+   * the pinch axis. The part's collision hull supplies actual extents and fingertip contact at the
+   * far-side support plane after insertion; a grasp that does not fit the jaw range or finger length is refused.
+   */
   public static function find(faces:Array<GraspPlane>,
       hull:Array<Vec3>,
       approach:Vec3,
@@ -43,82 +42,93 @@ class Grasp {
     if (faces == null || hull == null
       || hull.length < 4 || approach == null || !(minimumWidthMm > 0) || !(minimumWidthMm <= nominalWidthMm)
       || !(nominalWidthMm <= maximumWidthMm) || !(fingerLengthMm > 0) || !Math.isFinite(minimumWidthMm + nominalWidthMm
-      + maximumWidthMm + fingerLengthMm)) throw "Grasp search needs planar faces, a hull, and valid gripper limits";
+      + maximumWidthMm + fingerLengthMm)) {
+      throw "Grasp search needs planar faces, a hull, and valid gripper limits";
+    }
     var normal = approach.normalized();
-    var preferred = preferredWidthAxis == null ? null : preferredWidthAxis.normalized();
+    var preferred = preferredWidthAxis?.normalized();
     var selected:Null<GraspFrame> = null;
     var selectedScore = Math.POSITIVE_INFINITY;
     var selectedAlignment = -1.0;
-    for (first in 0...faces.length) for (second in first + 1...faces.length) {
-      var a = faces[first], b = faces[second];
-      if (a == null
-        || b == null || a.origin == null || b.origin == null || a.normal == null || b.normal == null) continue;
-      var firstNormal:Vec3, secondNormal:Vec3;
-      try {
-        firstNormal = a.normal.normalized();
-        secondNormal = b.normal.normalized();
-      } catch (_:Exception) continue;
-      if (firstNormal.dot(secondNormal) > -0.999 || Math.abs(firstNormal.dot(normal)) > 0.05) continue;
-      var axis = canonical(firstNormal);
-      var depth = normal.cross(axis).normalized();
-      var minWidth = Math.POSITIVE_INFINITY, maxWidth = Math.NEGATIVE_INFINITY;
-      var minDepth = Math.POSITIVE_INFINITY, maxDepth = Math.NEGATIVE_INFINITY;
-      var minApproach = Math.POSITIVE_INFINITY, maxApproach = Math.NEGATIVE_INFINITY;
-      var validHull = true;
-      for (point in hull) {
-        if (point == null) {
-          validHull = false;
-          break;
+    for (first in 0...faces.length) {
+      for (second in first + 1...faces.length) {
+        var a = faces[first], b = faces[second];
+        if (a == null
+          || b == null || a.origin == null || b.origin == null || a.normal == null || b.normal == null) {
+          continue;
         }
-        var width = point.dot(axis), depthValue = point.dot(depth), height = point.dot(normal);
-        minWidth = Math.min(minWidth, width);
-        maxWidth = Math.max(maxWidth, width);
-        minDepth = Math.min(minDepth, depthValue);
-        maxDepth = Math.max(maxDepth, depthValue);
-        minApproach = Math.min(minApproach, height);
-        maxApproach = Math.max(maxApproach, height);
+        var firstNormal:Vec3, secondNormal:Vec3;
+        try {
+          firstNormal = a.normal.normalized();
+          secondNormal = b.normal.normalized();
+        } catch (_:Exception) continue;
+        if (firstNormal.dot(secondNormal) > -0.999 || Math.abs(firstNormal.dot(normal)) > 0.05) continue;
+        var axis = canonical(firstNormal);
+        var depth = normal.cross(axis).normalized();
+        var minWidth = Math.POSITIVE_INFINITY, maxWidth = Math.NEGATIVE_INFINITY;
+        var minDepth = Math.POSITIVE_INFINITY, maxDepth = Math.NEGATIVE_INFINITY;
+        var minApproach = Math.POSITIVE_INFINITY, maxApproach = Math.NEGATIVE_INFINITY;
+        var validHull = true;
+        for (point in hull) {
+          if (point == null) {
+            validHull = false;
+            break;
+          }
+          var width = point.dot(axis), depthValue = point.dot(depth), height = point.dot(normal);
+          minWidth = Math.min(minWidth, width);
+          maxWidth = Math.max(maxWidth, width);
+          minDepth = Math.min(minDepth, depthValue);
+          maxDepth = Math.max(maxDepth, depthValue);
+          minApproach = Math.min(minApproach, height);
+          maxApproach = Math.max(maxApproach, height);
+        }
+        if (!validHull) continue;
+        // The selected planar faces must be the hull's opposing support faces;
+        // an internal coplanar feature must not masquerade as a jaw contact.
+        var firstPlane = a.origin.dot(axis), secondPlane = b.origin.dot(axis);
+        var planeToleranceMm = 0.05;
+        var supportsWidth = (Math.abs(firstPlane - minWidth) <= planeToleranceMm
+          && Math.abs(secondPlane - maxWidth) <= planeToleranceMm) || (Math.abs(secondPlane - minWidth)
+          <= planeToleranceMm && Math.abs(firstPlane - maxWidth) <= planeToleranceMm);
+        if (!supportsWidth) continue;
+        var widthMm = maxWidth - minWidth, fingerReach = maxApproach - minApproach;
+        if (widthMm < minimumWidthMm - 1e-6
+          || widthMm > maximumWidthMm + 1e-6 || fingerReach > fingerLengthMm + 1e-6) {
+          continue;
+        }
+        var score = Math.abs(widthMm - nominalWidthMm);
+        var alignment = preferred == null ? 0.0 : Math.abs(axis.dot(preferred));
+        if (score > selectedScore + 1e-6
+          || (Math.abs(score - selectedScore) <= 1e-6 && alignment <= selectedAlignment)) {
+          continue;
+        }
+        var contact = axis.scale((minWidth
+          + maxWidth) / 2).add(depth.scale((minDepth + maxDepth) / 2)).add(normal.scale(minApproach));
+        // The TCP sits at the finger tips. Local +Z runs from the flange through
+        // the fingers into the part, opposite the outward approach direction.
+        var toolZ = normal.negate();
+        var toolY = toolZ.cross(axis).normalized();
+        // Quat stores columns. Preserve the tool's X, Y and Z basis as columns.
+        var rotation = Quat.fromColumnMajorMatrix([
+          axis.x,
+          axis.y,
+          axis.z,
+          toolY.x,
+          toolY.y,
+          toolY.z,
+          toolZ.x,
+          toolZ.y,
+          toolZ.z
+        ]);
+        selected = new GraspFrame(contact:, widthAxis: axis, approachAxis: normal, widthMm:, toolRotation: rotation);
+        selectedScore = score;
+        selectedAlignment = alignment;
       }
-      if (!validHull) continue;
-      // The selected planar faces must be the hull's opposing support faces;
-      // an internal coplanar feature must not masquerade as a jaw contact.
-      var firstPlane = a.origin.dot(axis), secondPlane = b.origin.dot(axis);
-      var planeToleranceMm = 0.05;
-      var supportsWidth = (Math.abs(firstPlane - minWidth) <= planeToleranceMm
-        && Math.abs(secondPlane - maxWidth) <= planeToleranceMm) || (Math.abs(secondPlane - minWidth)
-        <= planeToleranceMm && Math.abs(firstPlane - maxWidth) <= planeToleranceMm);
-      if (!supportsWidth) continue;
-      var widthMm = maxWidth - minWidth, fingerReach = maxApproach - minApproach;
-      if (widthMm < minimumWidthMm - 1e-6
-        || widthMm > maximumWidthMm + 1e-6 || fingerReach > fingerLengthMm + 1e-6) continue;
-      var score = Math.abs(widthMm - nominalWidthMm);
-      var alignment = preferred == null ? 0.0 : Math.abs(axis.dot(preferred));
-      if (score > selectedScore + 1e-6
-        || (Math.abs(score - selectedScore) <= 1e-6 && alignment <= selectedAlignment)) continue;
-      var contact = axis.scale((minWidth
-        + maxWidth) / 2).add(depth.scale((minDepth + maxDepth) / 2)).add(normal.scale(minApproach));
-      // The TCP sits at the finger tips. Local +Z runs from the flange through
-      // the fingers into the part, opposite the outward approach direction.
-      var toolZ = normal.negate();
-      var toolY = toolZ.cross(axis).normalized();
-      // Quat stores columns. Preserve the tool's X, Y and Z basis as columns.
-      var rotation = Quat.fromColumnMajorMatrix([
-        axis.x,
-        axis.y,
-        axis.z,
-        toolY.x,
-        toolY.y,
-        toolY.z,
-        toolZ.x,
-        toolZ.y,
-        toolZ.z
-      ]);
-      selected = new GraspFrame(contact:, widthAxis: axis, approachAxis: normal, widthMm:, toolRotation: rotation);
-      selectedScore = score;
-      selectedAlignment = alignment;
     }
     if (selected
-      == null)
+      == null) {
       throw 'No opposing planar grasp fits ${minimumWidthMm}–${maximumWidthMm} mm jaws and ${fingerLengthMm} mm fingers';
+    }
     return selected;
   }
 

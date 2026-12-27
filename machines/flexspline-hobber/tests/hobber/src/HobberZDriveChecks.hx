@@ -16,7 +16,7 @@ class HobberZDriveChecks {
     var state = model.initialState();
     state.forwardKinematics();
     var members = m.components(),
-      work = F.inverse(hobber.HobberSkeleton.reference().workFrame()),
+      work = F.inverse(HobberSkeleton.reference().workFrame()),
       cache = new PosedParts();
     function pose(id:String):materia.assembly.AssemblyRecord.AssemblyFrame return F.compose(work, state.worldPose(id));
     var a = pose("railZLeft"),
@@ -51,7 +51,7 @@ class HobberZDriveChecks {
     check(body.solidCount() == 1, "column remains monolithic");
     body.close();
     var coupling = cache.posed(members.filter(p -> p.id == "Zcoupling")[0].component, state.worldPose("Zcoupling"));
-    var couplingClearance = 1e30;
+    var couplingClearance = Math.POSITIVE_INFINITY;
     for (id in ["ZdriveFixedBar", "ZdriveFloatingBar"]) {
       var bracket = cache.posed(members.filter(p -> p.id == id)[0].component, state.worldPose(id));
       couplingClearance = Math.min(couplingClearance, coupling.distance(bracket));
@@ -59,7 +59,7 @@ class HobberZDriveChecks {
     }
     coupling.close();
     check(couplingClearance >= 2, "coupling clears the drive pads by at least 2 mm");
-    var minimumRaceMargin = 1e30, minimumMovingGap = 1e30;
+    var minimumRaceMargin = Math.POSITIVE_INFINITY, minimumMovingGap = Math.POSITIVE_INFINITY;
     {
       defer cache.close();
       for (z in [-15.0, -10, 0, 190, 195]) {

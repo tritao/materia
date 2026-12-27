@@ -24,7 +24,9 @@ class TSlotTableHardware {
       footThread:String,
       footEngagement:Float) {
     for (v in [bracketThickness, nutWidth, nutLength, nutThickness,
-      footEngagement]) if (!Math.isFinite(v) || v <= 0) throw "Table hardware dimensions must be finite and positive";
+      footEngagement]) {
+      if (!Math.isFinite(v) || v <= 0) throw "Table hardware dimensions must be finite and positive";
+    }
     SocketHeadCapScrew.catalog().get(boltSize);
     SocketHeadCapScrew.catalog().get(footThread);
     this.boltSize = boltSize;
@@ -57,14 +59,20 @@ class TSlotTableHardware {
   public function bracketScrewLength(profile:TSlotExtrusion):Float {
     var minimum = bracketThickness + nutDepth(profile) + nutThickness;
     var maximum = bracketThickness + profile.modeledSlotDepth() - TIP_CLEARANCE;
-    for (length in screwLengths()) if (length >= minimum - 1e-8 && length <= maximum + 1e-8) return length;
+    for (length in screwLengths()) {
+      if (length >= minimum - 1e-8 && length <= maximum + 1e-8) return length;
+    }
     throw "No standard screw length spans bracket and slot nut without bottoming";
   }
 
   public function topScrewLength(profile:TSlotExtrusion, thickness:Float):Float {
     var best = 0.0;
-    for (length in screwLengths()) if (length <= thickness + profile.modeledSlotDepth()
-      - TIP_CLEARANCE - screwSpec().headHeight && length >= profile.modeledSlotDepth() + 2) best = length;
+    for (length in screwLengths()) {
+      if (length <= thickness + profile.modeledSlotDepth()
+        - TIP_CLEARANCE - screwSpec().headHeight && length >= profile.modeledSlotDepth() + 2) {
+        best = length;
+      }
+    }
     if (best == 0) throw "Top is too thin for a recessed screw and remaining plate material";
     return best;
   }
@@ -77,7 +85,9 @@ class TSlotTableHardware {
       || nutDepth(profile) + nutThickness > profile.modeledSlotDepth() - TIP_CLEARANCE + 1e-8
       || footEngagement < 1.5 * footSpec().diameter || nutLength >= s || nutLength <= screw.diameter + 2
       || s / 2 - accessRadius <= t || accessRadius * 2 >= s * 0.7 || footSpec().tapDrill
-      >= s - 2 * profile.modeledSlotDepth()) throw "Table hardware does not fit the profile, bracket or driver access";
+      >= s - 2 * profile.modeledSlotDepth()) {
+      throw "Table hardware does not fit the profile, bracket or driver access";
+    }
     bracketScrewLength(profile);
   }
 

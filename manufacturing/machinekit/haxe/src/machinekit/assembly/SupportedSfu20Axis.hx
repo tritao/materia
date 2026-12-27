@@ -74,74 +74,100 @@ class SupportedSfu20Axis extends MachineAssembly {
       addConstraint("guide" + side, "prismatic", "rail" + side, "axis", "block" + side, "rail");
     }
     addCoupling("lead", "travel", "screwTurn", 2 * Math.PI / screw.thread.signedLead());
-    for (z in [-7.5, 7.5]) for (x in [-27.0, 27]) bolt('bk-$x-$z',
-      "M6",
-      45,
-      "base",
-      F.alongY(x, 31.5, l.fixedCentreZ() + z, 0, 1, 0),
-      "base",
-      31.5,
-      14);
-    for (x in [-27.0, 27]) bolt('bf-$x',
-      "M6",
-      45,
-      "base",
-      F.alongY(x, 31.5, l.floatingCentreZ(), 0, 1, 0),
-      "base",
-      31.5,
-      14);
+    for (z in [-7.5, 7.5]) {
+      for (x in [-27.0, 27]) {
+        bolt('bk-$x-$z',
+          "M6",
+          45,
+          "base",
+          F.alongY(x, 31.5, l.fixedCentreZ() + z, 0, 1, 0),
+          "base",
+          31.5,
+          14);
+      }
+    }
+    for (x in [-27.0, 27]) {
+      bolt('bf-$x',
+        "M6",
+        45,
+        "base",
+        F.alongY(x, 31.5, l.floatingCentreZ(), 0, 1, 0),
+        "base",
+        31.5,
+        14);
+    }
     for (x in [-38.0, 38]) bolt('motorFoot-$x', "M6", 20, "base", F.alongY(x, 8, 30, 0, 1, 0), "base", 8, 14);
-    for (side in [-1, 1]) for (z in [150.0, 140 + l.railLength - 10]) bolt('riser-$side-$z',
-      "M6",
-      25,
-      "base",
-      F.alongY(side * (l.railSpacing / 2 + 16), 13.5, z, 0, 1, 0),
-      "base",
-      13.5,
-      14);
+    for (side in [-1, 1]) {
+      for (z in [150.0, 140 + l.railLength - 10]) {
+        bolt('riser-$side-$z',
+          "M6",
+          25,
+          "base",
+          F.alongY(side * (l.railSpacing / 2 + 16), 13.5, z, 0, 1, 0),
+          "base",
+          13.5,
+          14);
+      }
+    }
     for (side in ["Left", "Right"]) {
       var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
-      for (z in rail.holePositions) bolt('rail-$side-$z',
-        "M5",
-        20,
-        "base",
-        F.alongY(x, 29, 140 + z, 0, 1, 0),
-        "riser" + side,
-        9,
-        12);
-      for (dx in [-16.0, 16]) for (z in [-18.0, 18]) bolt('block-$side-$dx-$z',
-        "M5",
-        12,
-        "carriage",
-        F.alongY(x + dx, 6, z, 0, 1, 0),
-        "block" + side,
-        6,
-        6);
+      for (z in rail.holePositions) {
+        bolt('rail-$side-$z',
+          "M5",
+          20,
+          "base",
+          F.alongY(x, 29, 140 + z, 0, 1, 0),
+          "riser" + side,
+          9,
+          12);
+      }
+      for (dx in [-16.0, 16]) {
+        for (z in [-18.0, 18]) {
+          bolt('block-$side-$dx-$z',
+            "M5",
+            12,
+            "carriage",
+            F.alongY(x + dx, 6, z, 0, 1, 0),
+            "block" + side,
+            6,
+            6);
+        }
+      }
     }
-    for (x in [-24.0, 24]) for (z in [-12.0, 12]) bolt('housing-$x-$z',
-      "M6",
-      25,
-      "carriage",
-      F.alongY(x, 14, z, 0, 1, 0),
-      "housing",
-      14,
-      12);
-    for (p in housing.flangePattern()) bolt('nut-${hardware.length}',
-      "M6",
-      20,
-      "carriage",
-      F.alongY(-p.x, -22 - p.y, -30, 0, 0, -1),
-      "housing",
-      10,
-      10);
-    for (x in [-23.57, 23.57]) for (y in [-23.57, 23.57]) bolt('motor-$x-$y',
-      "M4",
-      10,
-      "base",
-      F.alongY(x, 28 + y, -5, 0, 0, -1),
-      "motorBracket",
-      5,
-      6);
+    for (x in [-24.0, 24]) {
+      for (z in [-12.0, 12]) {
+        bolt('housing-$x-$z',
+          "M6",
+          25,
+          "carriage",
+          F.alongY(x, 14, z, 0, 1, 0),
+          "housing",
+          14,
+          12);
+      }
+    }
+    for (p in housing.flangePattern()) {
+      bolt('nut-${hardware.length}',
+        "M6",
+        20,
+        "carriage",
+        F.alongY(-p.x, -22 - p.y, -30, 0, 0, -1),
+        "housing",
+        10,
+        10);
+    }
+    for (x in [-23.57, 23.57]) {
+      for (y in [-23.57, 23.57]) {
+        bolt('motor-$x-$y',
+          "M4",
+          10,
+          "base",
+          F.alongY(x, 28 + y, -5, 0, 0, -1),
+          "motorBracket",
+          5,
+          6);
+      }
+    }
     // Radial screws deliberately contact shaft envelopes; only their shaft-contact pairs are exempted.
     attach("clampMotor", SocketHeadCapScrew.metric("M4", 10), "coupling", fastenerPose(F.alongY(0, 12.5, 6, 0, 1, 0)));
     attach("clampScrew", SocketHeadCapScrew.metric("M4", 8), "coupling", fastenerPose(F.alongY(0, 12.5, 34, 0, 1, 0)));
@@ -179,8 +205,8 @@ class SupportedSfu20Axis extends MachineAssembly {
     state.setJoint("travel", value);
   }
   /** Every component pair, including hardware, except explicitly listed threaded/contact pairs.
-  * Samples include eight shaft phases to expose rotating clamp-head clearance.
-  */
+   * Samples include eight shaft phases to expose rotating clamp-head clearance.
+   */
   public function installationClearances():Array<{travel:Float, a:String, b:String, intersectionMm3:Float}> {
     var parts = components(),
       state = new AssemblyState(definition()),
@@ -206,23 +232,27 @@ class SupportedSfu20Axis extends MachineAssembly {
       layout.travel
     ];
     defer cache.close();
-    for (travel in stops) if (travel >= 0 && travel <= layout.travel) {
-      setTravel(state, travel);
-      var poses = solvedPoses(state);
-      for (i in 0...parts.length) for (j in i + 1...parts.length) {
-        var a = parts[i], b = parts[j];
-        if (threadedPairs.indexOf(pair(a.id, b.id)) >= 0) continue;
-        var pa = poses.get(a.id), pb = poses.get(b.id);
-        if (pa == null || pb == null) throw "Missing SFU20 pose";
-        var relative = F.compose(F.inverse(pa),
-          pb),
-          key = pair(a.id, b.id) + ":" + rounded(relative),
-          volume = memo.get(key);
-        if (volume == null) {
-          volume = cache.overlap(a.component, pa, b.component, pb);
-          memo.set(key, volume);
+    for (travel in stops) {
+      if (travel >= 0 && travel <= layout.travel) {
+        setTravel(state, travel);
+        var poses = solvedPoses(state);
+        for (i in 0...parts.length) {
+          for (j in i + 1...parts.length) {
+            var a = parts[i], b = parts[j];
+            if (threadedPairs.contains(pair(a.id, b.id))) continue;
+            var pa = poses.get(a.id), pb = poses.get(b.id);
+            if (pa == null || pb == null) throw "Missing SFU20 pose";
+            var relative = F.compose(F.inverse(pa),
+              pb),
+              key = pair(a.id, b.id) + ":" + rounded(relative),
+              volume = memo.get(key);
+            if (volume == null) {
+              volume = cache.overlap(a.component, pa, b.component, pb);
+              memo.set(key, volume);
+            }
+            rows.push({travel: travel, a: a.id, b: b.id, intersectionMm3: volume});
+          }
         }
-        rows.push({travel: travel, a: a.id, b: b.id, intersectionMm3: volume});
       }
     }
     return rows;

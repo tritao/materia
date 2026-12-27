@@ -13,7 +13,9 @@ class InterfaceLayer implements ComponentFacet {
   }
   public function describe():String return 'physical interface layer, $thickness mm; both contact faces require verification';
   public static function of(component:MachineComponent):Null<InterfaceLayer> {
-    for (facet in component.facets()) if (facet is InterfaceLayer) return facet;
+    for (facet in component.facets()) {
+      if (facet is InterfaceLayer) return facet;
+    }
     return null;
   }
 }

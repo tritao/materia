@@ -105,7 +105,9 @@ class CanonicalJson {
         out.append("]");
       case Object(fields):
         var kept:Array<JsonField> = [];
-        for (entry in fields) if (nulls || !absentJson(entry.value)) kept.push(entry);
+        for (entry in fields) {
+          if (nulls || !absentJson(entry.value)) kept.push(entry);
+        }
         kept.sort((a, b) -> compareKeys(a.name, b.name));
         out.append("{");
         for (index in 0...kept.length) {

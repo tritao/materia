@@ -8,7 +8,7 @@ class PlanarRegionSmoke {
   }
 
   static function near(actual:Float, expected:Float, message:String,
-      ?tolerance:Float = 1e-6):Void check(Math.abs(actual - expected) < tolerance,
+      tolerance:Float = 1e-6):Void check(Math.abs(actual - expected) < tolerance,
     '$message: $actual against $expected');
 
   static function main():Int {
@@ -40,10 +40,12 @@ class PlanarRegionSmoke {
     near(outer.z, 0.0, "sections are brought down to z = 0", 1e-9);
     near(outer.length(), 80.0, "the square's perimeter", 1e-9);
     // Each loop closes up.
-    for (loop in loops) for (index in 0...loop.segments.length) {
-      var segment = loop.segments[index], next = loop.segments[(index + 1) % loop.segments.length];
-      near(segment.x1, next.x0, "loops close in x", 1e-7);
-      near(segment.y1, next.y0, "loops close in y", 1e-7);
+    for (loop in loops) {
+      for (index in 0...loop.segments.length) {
+        var segment = loop.segments[index], next = loop.segments[(index + 1) % loop.segments.length];
+        near(segment.x1, next.x0, "loops close in x", 1e-7);
+        near(segment.y1, next.y0, "loops close in y", 1e-7);
+      }
     }
 
     // Shrinking: perimeters are offsets of the section, and the hole's loop grows exactly.

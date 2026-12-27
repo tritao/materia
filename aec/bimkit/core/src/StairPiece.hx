@@ -47,7 +47,9 @@ class StairPiece {
           final left = s.spec.layout.endsWith("left");
           if (s.spec.railing.includes(!left)) cornerRail(out, s, f);
           if (s.spec.railing.includes(left)) innerRail(out, s, f);
-        } else flightRails(out, s, f, i);
+        } else {
+          flightRails(out, s, f, i);
+        }
       }
     }
     for (g in s.guards) guard(out, s, g);
@@ -69,8 +71,10 @@ class StairPiece {
       final z = (f.offset + i + 1) * s.riser - thickness;
       path.push({u: a, z: z});
       path.push({u: b, z: z});
-      if (side > 0) out.push(new StairPiece("tread", index, f.vertical,
-        [{u: a, z: z}, {u: b, z: z}, {u: b, z: z + thickness}, {u: a, z: z + thickness}], base, base + f.width));
+      if (side > 0) {
+        out.push(new StairPiece("tread", index, f.vertical,
+          [{u: a, z: z}, {u: b, z: z}, {u: b, z: z + thickness}, {u: a, z: z + thickness}], base, base + f.width));
+      }
     }
     if (side == 0) {
       path.push({u: f.at(f.run), z: 0.0});
@@ -113,7 +117,7 @@ class StairPiece {
   }
 
   /** Intersect a tread with one half-plane in local plan coordinates. */
-  static function clipPlan(poly:Array<ProfilePoint>, distance:ProfilePoint->Float):Array<ProfilePoint> {
+  static function clipPlan(poly:Array<ProfilePoint>, distance:(ProfilePoint) -> Float):Array<ProfilePoint> {
     final clipped:Array<ProfilePoint> = [];
     if (poly.length == 0) return clipped;
     var a = poly[poly.length - 1];
@@ -173,7 +177,9 @@ class StairPiece {
           inner.push(point(x, y));
           if (i == 0) outer.push(point(0, 0));
           else if (i == n) outer.push(point(f.run, f.run));
-          else if (2 * i == n) outer.push(point(f.run, 0));
+          else if (2 * i == n) {
+            outer.push(point(f.run, 0));
+          }
           else {
             final angle = (i * going - lead) / radius;
             final dx = lead + radius * Math.sin(angle) - x;
@@ -236,39 +242,46 @@ class StairPiece {
     final interval = Math.floor(s.spec.postSpacing / f.going).max(1);
     final t = s.spec.railing.railThickness;
     function top(d:Float):Float return (f.offset + 1 + d / f.going) * s.riser + s.spec.railHeight;
-    for (left in [true, false]) if (s.spec.railing.includes(left)) {
-      final positive = left == ((f.vertical ? -f.sign : f.sign) > 0);
-      final cross = base + (positive ? f.width - t : 0);
-      final guards = adjacentGuards(s, f.vertical, cross);
-      band(out, "rail", index, f.vertical, f.at(0), f.at(f.run), cross, top(0) - t, top(f.run) - t, top(0), top(f.run),
-        t);
-      // If the handrail is higher than the floor guard, continue the terminal
-      // post above its cap. Only bridge a full post footprint on the slab side.
-      if (index == s.strips.length - 1 && s.spec.railHeight > s.spec.railing.guardHeight) {
-        final u = f.at(f.run - t), v = f.at(f.run);
-        final outside = cross + (positive ? t : -t);
-        if (s.guards.exists(g -> g.contains(f.vertical ? outside : Math.min(u, v),
-          f.vertical ? Math.min(u, v) : outside)
-          && g.contains(f.vertical ? outside + t : Math.max(u, v), f.vertical ? Math.max(u, v) : outside + t))) {
-          final z = s.rise + s.spec.railing.guardHeight;
-          band(out, "post", -1, f.vertical, u, v, outside, z, z, top(f.run), top(f.run), t);
+    for (left in [true, false]) {
+      if (s.spec.railing.includes(left)) {
+        final positive = left == ((f.vertical ? -f.sign : f.sign) > 0);
+        final cross = base + (positive ? f.width - t : 0);
+        final guards = adjacentGuards(s, f.vertical, cross);
+        band(out, "rail", index, f.vertical, f.at(0), f.at(f.run), cross, top(0) - t, top(f.run) - t, top(0),
+          top(f.run),
+          t);
+        // If the handrail is higher than the floor guard, continue the terminal
+        // post above its cap. Only bridge a full post footprint on the slab side.
+        if (index == s.strips.length - 1 && s.spec.railHeight > s.spec.railing.guardHeight) {
+          final u = f.at(f.run - t), v = f.at(f.run);
+          final outside = cross + (positive ? t : -t);
+          if (s.guards.exists(g -> g.contains(f.vertical ? outside : Math.min(u, v),
+            f.vertical ? Math.min(u, v) : outside)
+            && g.contains(f.vertical ? outside + t : Math.max(u, v), f.vertical ? Math.max(u, v) : outside + t))) {
+            final z = s.rise + s.spec.railing.guardHeight;
+            band(out, "post", -1, f.vertical, u, v, outside, z, z, top(f.run), top(f.run), t);
+          }
         }
-      }
-      for (j in 0...f.steps) if (j % interval == 0 || j == f.steps - 1) {
-        final a = (j + 0.5) * f.going - t / 2, b = a + t;
-        // The sloped rail meets the side of the guard posts above floor level.
-        // Keep the supports below the rim so clear bays still respect post spacing.
-        final lo = Math.min(f.at(a), f.at(b)), hi = Math.max(f.at(a), f.at(b));
-        final shared = top(b) - t > s.slabUnderside && top(b) <= s.rise + s.spec.railing.guardHeight
-          && guards.exists(g -> g.a <= lo && hi <= g.b);
-        final foot = (f.offset + j + 1) * s.riser;
-        if (shared && foot >= s.slabUnderside) continue;
-        final u = f.at(a), v = f.at(b);
-        if (shared) {
-          final path = clipHeight([{u: u, z: foot}, {u: v, z: foot}, {u: v, z: top(b) - t}, {u: u, z: top(a) - t}],
-            s.slabUnderside, true);
-          out.push(new StairPiece("post", index, f.vertical, path, cross, cross + t));
-        } else band(out, "post", index, f.vertical, u, v, cross, foot, foot, top(a) - t, top(b) - t, t);
+        for (j in 0...f.steps) {
+          if (j % interval == 0 || j == f.steps - 1) {
+            final a = (j + 0.5) * f.going - t / 2, b = a + t;
+            // The sloped rail meets the side of the guard posts above floor level.
+            // Keep the supports below the rim so clear bays still respect post spacing.
+            final lo = Math.min(f.at(a), f.at(b)), hi = Math.max(f.at(a), f.at(b));
+            final shared = top(b) - t > s.slabUnderside && top(b) <= s.rise + s.spec.railing.guardHeight
+              && guards.exists(g -> g.a <= lo && hi <= g.b);
+            final foot = (f.offset + j + 1) * s.riser;
+            if (shared && foot >= s.slabUnderside) continue;
+            final u = f.at(a), v = f.at(b);
+            if (shared) {
+              final path = clipHeight([{u: u, z: foot}, {u: v, z: foot}, {u: v, z: top(b) - t}, {u: u, z: top(a) - t}],
+                s.slabUnderside, true);
+              out.push(new StairPiece("post", index, f.vertical, path, cross, cross + t));
+            } else {
+              band(out, "post", index, f.vertical, u, v, cross, foot, foot, top(a) - t, top(b) - t, t);
+            }
+          }
+        }
       }
     }
   }
@@ -290,8 +303,10 @@ class StairPiece {
     final cross = Math.min(f.at(inset), f.at(inset + t));
     final end = back ? f.width - w + t : f.width;
     band(out, "post", 1, !f.vertical, across(s, f, w - t), across(s, f, w), cross, z - t, z - t, high, high, t);
-    if (end > w) band(out, "rail", 1, !f.vertical, across(s, f, w), across(s, f, end), cross, high - t, high - t, high,
-      high, t);
+    if (end > w) {
+      band(out, "rail", 1, !f.vertical, across(s, f, w), across(s, f, end), cross, high - t, high - t, high,
+        high, t);
+    }
   }
 
   /** The outside path runs from the first flight to the last. Each bend owns
@@ -342,7 +357,9 @@ class StairPiece {
       } else if (back) {
         post(f.width * 0.375 - t, foot + (n - 1) * s.riser);
         post(f.width * 0.625 - t, foot + n * s.riser);
-      } else post(f.width * 0.75 - t, foot + (n - 1) * s.riser);
+      } else {
+        post(f.width * 0.75 - t, foot + (n - 1) * s.riser);
+      }
     }
     run(f.vertical, f.at(0), f.at(side), lane(0), start, first);
     bend(0, first, 0);
@@ -403,7 +420,7 @@ class StairPiece {
       : rail.strip == 1 && !landing ? Math.max(60.0, 2 * s.riser) : 60.0;
     final depth = height - r.railThickness - clearance;
     final guards = rail.strip < 0 ? [] : adjacentGuards(s, rail.vertical, rail.low);
-    guards.sort((p, q) -> p.a < q.a ? -1 : p.a > q.a ? 1 : 0);
+    guards.sort((p, q) -> std.Comparison.compare(p.a, q.a));
     if (depth <= 2 * t) return;
     function top(u:Float):Float return a.z + (u - a.u) * (b.z - a.z) / (b.u - a.u);
     function bar(role:String, x:Float, y:Float, drop:Float, h:Float):Void {
@@ -429,11 +446,13 @@ class StairPiece {
         }
       }
       var cursor = x;
-      if (Math.max(top(x), top(y)) - drop > s.slabUnderside) for (g in guards) {
-        if (g.b <= cursor || g.a >= y) continue;
-        segment(cursor, g.a, false);
-        segment(Math.max(cursor, g.a), Math.min(y, g.b), true);
-        cursor = Math.min(y, g.b);
+      if (Math.max(top(x), top(y)) - drop > s.slabUnderside) {
+        for (g in guards) {
+          if (g.b <= cursor || g.a >= y) continue;
+          segment(cursor, g.a, false);
+          segment(Math.max(cursor, g.a), Math.min(y, g.b), true);
+          cursor = Math.min(y, g.b);
+        }
       }
       segment(cursor, y, false);
     }

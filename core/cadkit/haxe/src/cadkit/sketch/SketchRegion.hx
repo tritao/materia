@@ -1,10 +1,10 @@
 package cadkit.sketch;
 
 /**
-	A bounded area the sketch's curves enclose: its boundary as pieces of entities, its
-	area, and a name that stays the same while the sketch keeps the same shape of regions (see `SketchRegionNames`).
-	Construction entities enclose nothing.
-*/
+  A bounded area the sketch's curves enclose: its boundary as pieces of entities, its
+  area, and a name that stays the same while the sketch keeps the same shape of regions (see `SketchRegionNames`).
+  Construction entities enclose nothing.
+ */
 class SketchRegion {
   /** `r.` and the entities of the outer boundary, then the holes' after `|`; stable under dimension edits. */
   public var name:String;

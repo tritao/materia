@@ -21,9 +21,9 @@ class ToolingBlock extends MachineComponent {
     material));
 
   public static function placedBox(b:materia.tooling.casting.CastingMoldPlan.MoldBox):Part {
-    var local = fromBox(b, "unspecified").geometry();
+    final local = fromBox(b, "unspecified").geometry();
     defer local.close();
-    var world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
+    final world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
     return world;
   }
 
@@ -43,8 +43,10 @@ class ToolingBlock extends MachineComponent {
   }
 
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input);
-    for (k in ["width", "depth", "height"]) if (v.number(k) <= 0) throw "Block dimensions must be positive";
+    final v = P.resolve(parameters(), input);
+    for (k in ["width", "depth", "height"]) {
+      if (v.number(k) <= 0) throw "Block dimensions must be positive";
+    }
     super("TOOLING-BLOCK",
       "Tooling stock block",
       v.get("material") == null ? "unspecified" : v.token("material"),

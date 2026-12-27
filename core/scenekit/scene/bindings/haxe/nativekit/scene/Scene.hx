@@ -6,7 +6,7 @@ import nativekit.scene.Image as SceneImage;
 /** Owns one mutable NativeKit scene and its explicitly created resources. */
 class Scene implements std.Disposable {
   final owner:Ownednkscene_scene;
-  final resources:Array<Void->Void> = [];
+  final resources:Array<() -> Void> = [];
   var disposed:Bool = false;
 
   private function new(owner:Ownednkscene_scene) {
@@ -163,13 +163,13 @@ class Scene implements std.Disposable {
 
   @:allow(nativekit.scene.Geometry,
     nativekit.scene.Material, nativekit.scene.Image, nativekit.scene.Texture, nativekit.scene.Sampler,
-    nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:Void->Void):Void {
+    nativekit.scene.Camera, nativekit.scene.Light) function registerResource(release:() -> Void):Void {
     ensureLive();
     resources.push(release);
   }
 
-  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene
-    .Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int, operation:String):Void {
+  @:allow(nativekit.scene.Camera) @:allow(nativekit.scene.Image) @:allow(nativekit.scene.Light) @:allow(nativekit.scene.Sampler) @:allow(nativekit.scene.Texture) static function check(status:Int,
+      operation:String):Void {
     if (status != NativeKitSceneConstants.NKS_OK) throw '$operation failed with NativeKit scene status $status';
   }
 }

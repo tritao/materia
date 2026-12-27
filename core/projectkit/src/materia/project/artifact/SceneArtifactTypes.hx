@@ -55,10 +55,10 @@ typedef SceneArtifactPart = {
   @:optional var edgeIds:Bytes;
   var faceRanges:Array<SceneArtifactFaceRange>;
   /**
-		What each B-rep face offers an assembly mate, from the producer's geometry kernel (CadKit's
-		`GeometricConnectors.describeFaces`): opaque here, indexed like `faceRanges.faceIndex`. Lets an editor
-		without the B-rep author mates on faces.
-	*/
+    What each B-rep face offers an assembly mate, from the producer's geometry kernel (CadKit's
+    `GeometricConnectors.describeFaces`): opaque here, indexed like `faceRanges.faceIndex`. Lets an editor
+    without the B-rep author mates on faces.
+   */
   @:optional var faceDescriptors:String;
   /** Named semantic intervals derived beside this exact tessellation. */
   @:optional var threads:Array<ThreadRenderData>;
@@ -85,11 +85,11 @@ typedef SceneArtifactData = {
   @:optional var machining:SceneArtifactMachining;
   /** The assembly is a wheeled robot that drives on the floor; see SceneArtifactMobileBase. */
   @:optional var mobileBase:SceneArtifactMobileBase;
-  /** Work the assembly's robot does on its own; see SceneArtifactMission. */
   /**
-	 * One program per robot controller, each naming its controller. Programs coordinate only through the cell's
-	 * wired signals, as the robot controllers of a real cell do.
-	 */
+   * Work the assembly's robot does on its own; see SceneArtifactMission.
+   * One program per robot controller, each naming its controller. Programs coordinate only through the cell's
+   * wired signals, as the robot controllers of a real cell do.
+   */
   @:optional var missions:Array<SceneArtifactMission>;
   /** The tools the assembly's robot works with; see SceneArtifactRobotTool. */
   @:optional var robotTools:Array<SceneArtifactRobotTool>;
@@ -141,7 +141,7 @@ typedef SceneArtifactData = {
 }
 
 @:wire typedef SceneArtifactProject = {
-  @:id(1) @:optional var sources:materia.project.SceneSourceMap;
+  @:id(1) @:optional var sources:SceneSourceMap;
   @:id(2) @:optional var histories:Array<SceneArtifactHistory>;
   @:id(3) @:optional var navigation:Array<materia.project.SceneSourceMap.SceneNavigation>;
   /** Source configuration selected by the generated project. */

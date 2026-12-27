@@ -1,6 +1,5 @@
 package cadkit.parametric.recording;
 
-
 import materia.project.Patterns;
 import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
@@ -104,13 +103,17 @@ class DocumentBuilder implements std.Disposable {
    */
   public function typedParameter(name:String, value:Float, kind:String, unit:String):NamedParameter {
     check();
-    var validatedKind = cadkit.parametric.ParameterKind.validate(kind);
+    var validatedKind = ParameterKind.validate(kind);
     var canonical = cadkit.parametric.UnitConversion.toCanonical(value, validatedKind,
       cadkit.parametric.UnitConversion.validateUnit(validatedKind,
       unit));
-    for (existing in document.namedParameters()) if (existing.name == name && existing.expression == null
-      && existing.role == cadkit.parametric.ParameterRole.Editable && existing.kind == validatedKind
-      && Math.abs(existing.value - canonical) <= 1e-12 * Math.max(1, Math.abs(canonical))) return existing;
+    for (existing in document.namedParameters()) {
+      if (existing.name == name && existing.expression == null
+        && existing.role == cadkit.parametric.ParameterRole.Editable && existing.kind == validatedKind
+        && Math.abs(existing.value - canonical) <= 1e-12 * Math.max(1, Math.abs(canonical))) {
+        return existing;
+      }
+    }
     return document.defineTypedParameter(name, value, kind, unit);
   }
 
@@ -220,7 +223,9 @@ class DocumentBuilder implements std.Disposable {
         if (gap && result.length > 0) result.append("-");
         result.appendChar(c);
         gap = false;
-      } else gap = true;
+      } else {
+        gap = true;
+      }
     }
     return result.toString();
   }
@@ -277,7 +282,7 @@ class DocumentBuilder implements std.Disposable {
     return document.add(new SheetCutFeature(source, profile, wall, side));
   }
 
-  /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
+  /* Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
   public function sheetHoles(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature {
     check();
@@ -304,7 +309,7 @@ class DocumentBuilder implements std.Disposable {
       second,
       join,
       gap.number(),
-      overlap == null ? 0 : overlap.number(),
+      overlap?.number() ?? 0,
       relief,
       reliefSize.number()));
     bind(gap, feature, "sheet.corner.gap");
@@ -347,7 +352,7 @@ class DocumentBuilder implements std.Disposable {
       edges,
       length.number(),
       angle.number(),
-      radius == null ? null : radius.number(),
+      radius?.number(),
       lengthSpec,
       position,
       offset,
@@ -410,7 +415,7 @@ class DocumentBuilder implements std.Disposable {
    */
   public function profile(edges:Array<ProfileEdge>, ?plane:Plane, ?dimensions:Array<ProfileDimension>):ProfileFeature {
     check();
-    return document.add(new ProfileFeature(edges, plane == null ? Plane.XY() : plane, dimensions));
+    return document.add(new ProfileFeature(edges, plane ?? Plane.XY(), dimensions));
   }
 
   /**
@@ -442,10 +447,12 @@ class DocumentBuilder implements std.Disposable {
       dimensions:Map<String, NamedParameter>):ConstrainedSketchFeature {
     check();
     var feature = document.add(new ConstrainedSketchFeature(sketch));
-    for (constraintId in dimensions.keys()) {
-      var dimension = dimensions.get(constraintId);
+    for (constraintId => value in dimensions) {
+      var dimension = value;
       if (dimension == null
-        || dimension.document != document) throw new ParametricError("named parameter belongs to another builder");
+        || dimension.document != document) {
+        throw new ParametricError("named parameter belongs to another builder");
+      }
       dimension.bind(feature.dimension(constraintId));
     }
     return feature;
@@ -460,10 +467,12 @@ class DocumentBuilder implements std.Disposable {
       flip:Bool = false):ConstrainedSketchFeature {
     check();
     var feature = document.add(new ConstrainedSketchFeature(sketch, support, selection, xDirection, offset, flip));
-    for (constraintId in dimensions.keys()) {
-      var dimension = dimensions.get(constraintId);
+    for (constraintId => value in dimensions) {
+      var dimension = value;
       if (dimension == null
-        || dimension.document != document) throw new ParametricError("named parameter belongs to another builder");
+        || dimension.document != document) {
+        throw new ParametricError("named parameter belongs to another builder");
+      }
       dimension.bind(feature.dimension(constraintId));
     }
     return feature;
@@ -505,13 +514,15 @@ class DocumentBuilder implements std.Disposable {
       ?secondDirection:Vector):LinearPatternFeature {
     check();
     if ((secondCount == null) != (secondSpacing == null) || (secondCount == null) != (secondDirection
-      == null)) throw new ParametricError("linear pattern second axis needs count, spacing, and direction");
+      == null)) {
+      throw new ParametricError("linear pattern second axis needs count, spacing, and direction");
+    }
     var feature = document.add(new LinearPatternFeature(source,
       count.number(),
       spacing.number(),
       direction,
-      secondCount == null ? 1 : secondCount.number(),
-      secondSpacing == null ? 1 : secondSpacing.number(),
+      secondCount?.number() ?? 1,
+      secondSpacing?.number() ?? 1,
       secondDirection));
     bind(count, feature, "linear.count");
     bind(spacing, feature, "linear.spacing");
@@ -540,7 +551,7 @@ class DocumentBuilder implements std.Disposable {
       axisDirection,
       radialDirection,
       orientInstances,
-      startAngle == null ? 0 : startAngle.number()));
+      startAngle?.number() ?? 0));
     bind(count, feature, "polar.count");
     bind(radius, feature, "polar.radius");
     bind(angularSpan, feature, "polar.angularSpan");
@@ -790,7 +801,7 @@ class DocumentBuilder implements std.Disposable {
   /** A closed polygon face through `points` (the plane's own x/y), on `plane` (XY by default): a profile to revolve or extrude. */
   public function polygon(points:Array<Vector>, ?plane:Plane):PolygonFeature {
     check();
-    return document.add(new PolygonFeature(points, plane == null ? Plane.XY() : plane));
+    return document.add(new PolygonFeature(points, plane ?? Plane.XY()));
   }
 
   /**
@@ -873,10 +884,6 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /**
-   * `target` less every tool in one step (one native multi-tool cut, so tools may overlap each other). `labels` name the tools
-   * that have no label of their own; they are this step's sub-steps in the history.
-   */
-  /**
    * `target` with every tool cut away in one step. `labels`, when given, title the tools in the history (one per tool); faces
    * are named from the tools' own features either way, so label only cuts a person looks for.
    */
@@ -884,9 +891,11 @@ class DocumentBuilder implements std.Disposable {
     check();
     if (labels != null) {
       if (labels.length != tools.length) throw new ParametricError("cutAll needs one label per tool");
-      for (i in 0...tools.length) if (tools[i].label == "") {
-        tools[i].label = labels[i];
-        nameAfterLabel(tools[i]);
+      for (i in 0...tools.length) {
+        if (tools[i].label == "") {
+          tools[i].label = labels[i];
+          nameAfterLabel(tools[i]);
+        }
       }
     }
     return document.add(new CutAllFeature(target, tools));
@@ -945,7 +954,7 @@ class DocumentBuilder implements std.Disposable {
     return feature;
   }
 
-  /** `source` moved rigidly into `frame` (relative to `datum` when given), all values fixed. */
+  /* `source` moved rigidly into `frame` (relative to `datum` when given), all values fixed. */
   /** `source` moved by an assembly frame: its origin, and its rotation as the x direction and normal it carries the axes to. */
   public function placeFrame(source:Feature, frame:materia.assembly.AssemblyRecord.AssemblyFrame):PlaceFeature {
     var x = materia.assembly.AssemblyFrames.transformVector(frame, 1, 0, 0),
@@ -1051,7 +1060,7 @@ class DocumentBuilder implements std.Disposable {
   public function digest():String {
     check();
     document.outputFeature();
-    return materia.project.CanonicalJson.digest(cadkit.parametric.DocumentCodec.record(document));
+    return materia.project.CanonicalJson.digest(DocumentCodec.record(document));
   }
 
   /** Recompute and transfer ownership to the caller. */
@@ -1079,7 +1088,7 @@ class DocumentBuilder implements std.Disposable {
     close();
   }
 
-  public static function build(callback:DocumentBuilder->Void):Document {
+  public static function build(callback:(DocumentBuilder) -> Void):Document {
     var builder = new DocumentBuilder();
     try {
       callback(builder);

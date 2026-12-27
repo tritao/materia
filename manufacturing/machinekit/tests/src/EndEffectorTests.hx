@@ -13,7 +13,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 private class EndEffectorTestPart extends MachineComponent {
   public function new(name:String, mass:Float, ?mountFrame:AssemblyFrame) {
     super(name, name, "steel", true);
-    addConnector("mount", Mount, mountFrame == null ? AssemblyFrames.identity() : mountFrame);
+    addConnector("mount", Mount, mountFrame ?? AssemblyFrames.identity());
     addConnector("tip", Mount, AssemblyFrames.translation(0, 20, 0));
     declareMass(mass, new Vector(0, 0, 0), new InertiaTensor(1, 0, 0, 2, 0, 3));
   }
@@ -29,7 +29,7 @@ class EndEffectorTests {
 
   static function fails(action:() -> Void, fragment:String):Void {
     try action() catch (e:Exception) {
-      if ('$e'.indexOf(fragment) < 0) throw 'Expected "$fragment", got $e';
+      if (!'$e'.contains(fragment)) throw 'Expected "$fragment", got $e';
       return;
     }
     throw 'Expected failure containing "$fragment"';
@@ -82,12 +82,16 @@ class EndEffectorTests {
     broken.workingFrame("bad", "absent", "tip");
     var findings = broken.check().items;
     if (findings.length != 2 || findings[0].code != "eoat.missing-mount" || findings[1].code != "eoat.invalid-frame"
-      || findings[1].subject != "bad") throw "End effector diagnostics must collect mount and frame faults";
+      || findings[1].subject != "bad") {
+      throw "End effector diagnostics must collect mount and frame faults";
+    }
     broken.diagnostics.error("transmission.parts", "plate", "A source part cannot rebuild");
     var copiedBroken = new EndEffector();
     broken.copyInto(copiedBroken);
     if (copiedBroken.diagnostics.items.length != 1 || copiedBroken.diagnostics.items[0].code
-      != "transmission.parts") throw "End effector copies must retain diagnostic findings";
+      != "transmission.parts") {
+      throw "End effector copies must retain diagnostic findings";
+    }
 
     var missing = new EndEffector();
     missing.addComponent("plate", new EndEffectorTestPart("PLATE", 1));

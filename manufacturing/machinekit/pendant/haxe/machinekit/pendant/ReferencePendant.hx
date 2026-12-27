@@ -19,8 +19,8 @@ class ReferencePendant {
 
   /** The reference layout, or the same controls on a case of another size; `leftHanded` mirrors it. */
   public static function layout(?size:PendantSize, leftHanded:Bool = false, ?machine:PendantMachine):PanelLayout {
-    var owner = machine == null ? PendantMachine.reference() : machine;
-    var dimensions = size == null ? ReferencePendant.size() : size;
+    var owner = machine ?? PendantMachine.reference();
+    var dimensions = size ?? ReferencePendant.size();
     // The pendant is held in the left hand, with the enabling switch on the left wall and the Start, Hold and Stop keys under the
     // thumb; the free right hand turns the selectors and the wheel, so they sit on the right and the E-stop at the top left, where
     // the holding hand can reach it. A left-handed pendant is the same layout turned left to right.
@@ -52,7 +52,9 @@ class ReferencePendant {
 
   /** The joint of `joint` on the part `part`, as the assembly names it: its group, the part, then the joint. */
   public static function jointId(part:String, joint:String, prefix:String = ""):String {
-    for (group in groups()) if (group.members.indexOf(part) >= 0) return prefix + group.id + "/" + part + "/" + joint;
+    for (group in groups()) {
+      if (group.members.contains(part)) return prefix + group.id + "/" + part + "/" + joint;
+    }
     return prefix + part + "/" + joint;
   }
 
@@ -63,7 +65,7 @@ class ReferencePendant {
 
   /** Which joint feeds each signal of the display's driver, and which joint each of the machine's axes moves. */
   public static function displayBindings(?machine:PendantMachine):Array<DisplayBinding> {
-    var prefix = machine == null ? "" : machine.prefix;
+    var prefix = machine?.prefix ?? "";
     var bindings = [
       new DisplayBinding(PendantDisplaySignals.AXIS, jointId("axis", "position", prefix)),
       new DisplayBinding(PendantDisplaySignals.STEP, jointId("step", "position", prefix)),
@@ -72,7 +74,9 @@ class ReferencePendant {
       new DisplayBinding(PendantDisplaySignals.ESTOP, jointId("estop", "press", prefix))
     ];
     for (key in PendantDisplaySignals.keys()) bindings.push(new DisplayBinding(key, jointId(key, "press", prefix)));
-    if (machine != null) for (jog in machine.jogs) bindings.push(jog);
+    if (machine != null) {
+      for (jog in machine.jogs) bindings.push(jog);
+    }
     return bindings;
   }
 

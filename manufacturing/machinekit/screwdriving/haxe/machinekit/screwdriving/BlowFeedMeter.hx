@@ -8,7 +8,9 @@ import materia.assembly.AssemblyFrames;
 class BlowFeedMeter extends MachineComponent {
   public function new(tubeOuterDiameter:Float) {
     if (!Math.isFinite(tubeOuterDiameter)
-      || tubeOuterDiameter <= 0) throw "Meter needs the actual delivery tube diameter";
+      || tubeOuterDiameter <= 0) {
+      throw "Meter needs the actual delivery tube diameter";
+    }
     super("CUSTOM-BLOW-FEED-METER", "Screw escapement and air valve", "steel", true);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("inlet", Mount, AssemblyFrames.translation(0, 0, 0));

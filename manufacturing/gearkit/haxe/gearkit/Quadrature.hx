@@ -36,7 +36,7 @@ class Quadrature {
   }
 
   /** Integral of f over [a, b] on one panel (exact for polynomials up to degree 31). */
-  public static function panel(f:Float->Float, a:Float, b:Float):Float {
+  public static function panel(f:(Float) -> Float, a:Float, b:Float):Float {
     var rule = gaussLegendre(), nodes = rule.nodes, weights = rule.weights;
     var mid = (a + b) / 2, half = (b - a) / 2, sum = 0.0;
     for (i in 0...ORDER) sum += weights[i] * f(mid + half * nodes[i]);
@@ -44,13 +44,15 @@ class Quadrature {
   }
 
   /** Integral over [a, b], split at the given interior breakpoints and at panels no longer than `maxPanel`. */
-  public static function integrate(f:Float->Float, a:Float, b:Float, breaks:ReadonlyArray<Float>,
+  public static function integrate(f:(Float) -> Float, a:Float, b:Float, breaks:ReadonlyArray<Float>,
       maxPanel:Float):Float {
     if (b == a) return 0;
     if (b < a) return -integrate(f, b, a, breaks, maxPanel);
     var cuts = [a];
-    for (x in breaks) if (x > a && x < b) cuts.push(x);
-    cuts.sort((p, q) -> p < q ? -1 : p > q ? 1 : 0);
+    for (x in breaks) {
+      if (x > a && x < b) cuts.push(x);
+    }
+    cuts.sort((p, q) -> std.Comparison.compare(p, q));
     cuts.push(b);
     var sum = 0.0;
     for (i in 0...cuts.length - 1) {

@@ -35,10 +35,16 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
       depth:Float = 30,
       regenerativePower:Float = 0) {
     if (outlets < 1 || outlets > 64) throw "A power supply needs from 1 to 64 output ports";
-    for (value in [voltage.volts(), current.amps(), width, height, depth]) if (!(value > 0)
-      || !Math.isFinite(value)) throw "A power supply needs finite positive ratings and dimensions";
+    for (value in [voltage.volts(), current.amps(), width, height, depth]) {
+      if (!(value > 0)
+        || !Math.isFinite(value)) {
+        throw "A power supply needs finite positive ratings and dimensions";
+      }
+    }
     if (!(regenerativePower >= 0)
-      || !Math.isFinite(regenerativePower)) throw "Regenerative capacity must be finite and nonnegative";
+      || !Math.isFinite(regenerativePower)) {
+      throw "Regenerative capacity must be finite and nonnegative";
+    }
     super(numberFor(voltage.volts(), current.amps(), width, height, depth, outlets, regenerativePower),
       'DC supply, ${Dimension.format(voltage.volts())} V, ${Dimension.format(current.amps())} A',
       "aluminium 6061");
@@ -52,13 +58,15 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
-    for (index in 1...outlets + 1) addPort({
-      name: 'power$index',
-      kind: ElectricalPower,
-      role: Supply,
-      iface: Unspecified,
-      required: false
-    });
+    for (index in 1...outlets + 1) {
+      addPort({
+        name: 'power$index',
+        kind: ElectricalPower,
+        role: Supply,
+        iface: Unspecified,
+        required: false
+      });
+    }
   }
 
   override public function electricalSource():Null<ElectricalSource> return this;
@@ -132,6 +140,6 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
       });
   }
 
-  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.contracts
-    .DeviceHousing.panelView();
+  override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.contracts.DeviceHousing
+    .panelView();
 }

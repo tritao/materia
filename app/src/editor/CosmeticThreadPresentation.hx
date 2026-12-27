@@ -94,7 +94,9 @@ class CosmeticThreadPresentation {
     var ids = [for (id in groups.keys()) id];
     for (id in ids) remove(owner, id);
     // Only an overlay whose node could not be created is still here.
-    for (shared in overlays) for (overlay in shared) overlay.geometry.dispose();
+    for (shared in overlays) {
+      for (overlay in shared) overlay.geometry.dispose();
+    }
     overlays.clear();
     if (sampler != null) {
       sampler.dispose();
@@ -113,7 +115,9 @@ class CosmeticThreadPresentation {
         var session = owner.cadSessions.get(item.id);
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview"
-        && item.meshSnapshot != null) source = owner.previewGeometry(item.meshSnapshot);
+        && item.meshSnapshot != null) {
+        source = owner.previewGeometry(item.meshSnapshot);
+      }
       final cad = source as? CadGeometryData;
       if (cad == null) continue;
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
@@ -232,7 +236,7 @@ class CosmeticThreadPresentation {
    * highlight keeps drawing.
    */
   function displayNode(owner:EditorScene,
-      id:String, kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
+      id:String, _kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
     var bindings:Map<String, String> = [];
     for (binding in detail.source.bindings) bindings.set(binding.signal, binding.joint);
     var driver = detail.source.source, face = detail.source.faceName;
@@ -321,7 +325,11 @@ class CosmeticThreadPresentation {
   }
 
   public function hasLiveDisplays():Bool {
-    for (group in groups) for (entry in group.nodes) if (entry.live != null) return true;
+    for (group in groups) {
+      for (entry in group.nodes) {
+        if (entry.live != null) return true;
+      }
+    }
     return false;
   }
 
@@ -336,25 +344,27 @@ class CosmeticThreadPresentation {
    */
   public function advance(owner:EditorScene, nowMs:Int, controls:LiveControls):Bool {
     var changed = false;
-    for (group in groups) for (entry in group.nodes) {
-      var live = entry.live;
-      if (live == null) continue;
-      var next:Null<ImageData> = null;
-      try {
-        var rgba = live.source.advance(nowMs, controls);
-        for (jog in live.source.takeJogs()) jogs.push(jog);
-        if (rgba != null) next = picture(live.source, rgba);
-      } catch (error:Exception) {
-        notice('advance:${live.label}',
-          'the live display ${live.label} failed and keeps its last picture: ${error.message}');
-        continue;
+    for (group in groups) {
+      for (entry in group.nodes) {
+        var live = entry.live;
+        if (live == null) continue;
+        var next:Null<ImageData> = null;
+        try {
+          var rgba = live.source.advance(nowMs, controls);
+          for (jog in live.source.takeJogs()) jogs.push(jog);
+          if (rgba != null) next = picture(live.source, rgba);
+        } catch (error:Exception) {
+          notice('advance:${live.label}',
+            'the live display ${live.label} failed and keeps its last picture: ${error.message}');
+          continue;
+        }
+        if (next == null) continue;
+        // The picture is the image's new content. Publishing the node is how the editor tells the renderer a scene resource changed: it
+        // refreshes the presentation snapshot the viewport draws from and marks the scene visually changed.
+        owner.scene.setImageData(live.image, next);
+        owner.publishRuntimeNodes([entry.node]);
+        changed = true;
       }
-      if (next == null) continue;
-      // The picture is the image's new content. Publishing the node is how the editor tells the renderer a scene resource changed: it
-      // refreshes the presentation snapshot the viewport draws from and marks the scene visually changed.
-      owner.scene.setImageData(live.image, next);
-      owner.publishRuntimeNodes([entry.node]);
-      changed = true;
     }
     return changed;
   }
@@ -363,7 +373,9 @@ class CosmeticThreadPresentation {
   public function faceNode(id:String, faceIndex:Int):Null<NodeId> {
     var group = groups.get(id);
     if (group == null) return null;
-    for (entry in group.nodes) if (entry.faceIndex == faceIndex) return entry.node;
+    for (entry in group.nodes) {
+      if (entry.faceIndex == faceIndex) return entry.node;
+    }
     return null;
   }
 
@@ -390,7 +402,7 @@ class CosmeticThreadPresentation {
   /** The shared geometry of one overlay of `source`, built for its first user; null when the overlay has no triangles. */
   function acquireOverlay(owner:EditorScene, source:GeometryData, key:String, build:() -> GeometryData):Null<Geometry> {
     var shared = overlays.get(source);
-    var overlay = shared == null ? null : shared.get(key);
+    var overlay = shared?.get(key);
     if (overlay == null) {
       var data = build();
       if (data.triangleCount() == 0) return null;
@@ -413,7 +425,7 @@ class CosmeticThreadPresentation {
   /** Gives back one use of a shared overlay; the last user, whose node is already gone, disposes its geometry. */
   function releaseOverlay(source:GeometryData, key:String):Void {
     var shared = overlays.get(source);
-    var overlay = shared == null ? null : shared.get(key);
+    var overlay = shared?.get(key);
     if (shared == null || overlay == null) return;
     overlay.references--;
     if (overlay.references > 0) return;

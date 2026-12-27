@@ -9,8 +9,8 @@ import cadkit.sketch.SketchSession;
 
 /** Repeatable timing probe for sketch solve, document evaluation, and viewport tessellation. */
 class SketchEditBenchmark {
-  static inline var WARMUP:Int = 5;
-  static inline var SAMPLES:Int = 25;
+  static inline final WARMUP:Int = 5;
+  static inline final SAMPLES:Int = 25;
 
   static function setDimension(sketch:ConstrainedSketch, id:String, value:Float):Void {
     for (constraint in sketch.constraints()) {
@@ -28,7 +28,7 @@ class SketchEditBenchmark {
   }
 
   static function summarize(label:String, values:Array<Float>):Void {
-    values.sort((first, second) -> first < second ? -1 : first > second ? 1 : 0);
+    values.sort((first, second) -> std.Comparison.compare(first, second));
     var p50 = values[((values.length - 1) * 0.50).toInt()];
     var p95 = values[((values.length - 1) * 0.95).toInt()];
     println(label + "_ms p50="
@@ -46,7 +46,9 @@ class SketchEditBenchmark {
       var width = 80 + (index % 7) * 0.25;
       var started = std.time.Clock.unixTime();
       if (!session.edit(draft -> setDimension(draft,
-        "body.width", width))) throw "benchmark sketch edit did not converge";
+        "body.width", width))) {
+        throw "benchmark sketch edit did not converge";
+      }
       var elapsed = std.time.Clock.unixTime() - started;
       if (index >= WARMUP) solveTimes.push(elapsed);
     }
@@ -87,7 +89,9 @@ class SketchEditBenchmark {
     }
     if (!cancelled) throw "solver did not stop at the cancellation probe";
     var variableCount = authored.points().length * 2;
-    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") variableCount++;
+    for (entity in authored.entities()) {
+      if (entity.kind == "circle" || entity.kind == "arc") variableCount++;
+    }
     println("fixture=ConstrainedSlottedBracket points=" + authored.points().length
       + " entities=" + authored.entities().length + " constraints=" + authored.constraints().length
       + " variables=" + variableCount + " samples=" + SAMPLES + " warmup=" + WARMUP + " iterations=" + (solved == null
@@ -106,12 +110,12 @@ class SketchEditBenchmark {
   }
 
   /**
-		Solve cost against sketch size: rectangles of 4 points each, either
-		independent (each with its own fixed corner: many parts) or chained
-		(each shares a corner with the last: one part). Cold is a solve from
-		the authored pose; edit changes one width and re-solves from the
-		previous solution.
-	*/
+    Solve cost against sketch size: rectangles of 4 points each, either
+    independent (each with its own fixed corner: many parts) or chained
+    (each shares a corner with the last: one part). Cold is a solve from
+    the authored pose; edit changes one width and re-solves from the
+    previous solution.
+   */
   static function scaling():Void {
     var cases:Array<{points:Int, chained:Bool, redundant:Bool}> = [];
     for (points in [48, 200, 1000]) {
@@ -150,7 +154,7 @@ class SketchEditBenchmark {
         previous = sketch.solve(previous);
         drag.push(std.time.Clock.unixTime() - started);
       }
-      drag.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      drag.sort((a, b) -> std.Comparison.compare(a, b));
       // The same drag without diagnosis, as an editor would run it before the solve on release.
       var quick:Array<Float> = [];
       for (step in 0...20) {
@@ -159,7 +163,7 @@ class SketchEditBenchmark {
         previous = sketch.solve(previous, null, false);
         quick.push(std.time.Clock.unixTime() - started);
       }
-      quick.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+      quick.sort((a, b) -> std.Comparison.compare(a, b));
       println("scaling " + (chained ? "chained" : "independent") + (entry.redundant
         ? "-redundant" : "") + " points=" + points + " cold_ms=" + milliseconds(cold) + " edit_ms=" + milliseconds(edit)
         + " drag_p50_ms=" + milliseconds(drag[10]) + " drag_undiagnosed_p50_ms=" + milliseconds(quick[10])

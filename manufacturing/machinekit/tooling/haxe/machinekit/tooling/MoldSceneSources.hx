@@ -33,7 +33,7 @@ class MoldSceneSources {
             }
             if (area > 1e-8) indices.push(index);
           } catch (error:Exception) {
-            if (common != null) common.close();
+            common?.close();
             face.close();
             throw error;
           }
@@ -41,7 +41,7 @@ class MoldSceneSources {
           face.close();
         }
       } catch (error:Exception) {
-        if (world != null) world.close();
+        world?.close();
         local.close();
         throw error;
       }
@@ -72,22 +72,26 @@ class MoldSceneSources {
         ids = [];
         links.set(id, ids);
       }
-      for (source in sources) if (ids.indexOf(source) < 0) ids.push(source);
+      for (source in sources) {
+        if (!ids.contains(source)) ids.push(source);
+      }
     }
     function insertSources(id:String):Array<String> {
       return [id].concat([for (feature in plan.document.input.features) if (feature.owner == id) feature.id]);
     }
     assign(CastingMoldView.REFERENCE_ID, "Casting", [plan.document.input.id]);
     for (panel in plan.panels.members) assign(panel.panel.id, "Mold shell", [plan.document.input.id]);
-    for (former in plan.formers) assign(former.volume.id,
-      "Formers/" + former.featureIds.join(" + "), former.featureIds);
+    for (former in plan.formers) {
+      assign(former.volume.id,
+        "Formers/" + former.featureIds.join(" + "), former.featureIds);
+    }
     var supportPanels = [for (panel in plan.supportPanels) panel.panel.id => true];
     for (core in plan.cores) {
-      var units = plan.coreUnits.filter(unit -> unit.coreIds.indexOf(core.id) >= 0);
+      var units = plan.coreUnits.filter(unit -> unit.coreIds.contains(core.id));
       var sources:Array<String> = [], parents:Array<String> = [];
       for (unit in units) {
-        if (parents.indexOf(unit.featureId) < 0) parents.push(unit.featureId);
-        if (sources.indexOf(unit.featureId) < 0) sources.push(unit.featureId);
+        if (!parents.contains(unit.featureId)) parents.push(unit.featureId);
+        if (!sources.contains(unit.featureId)) sources.push(unit.featureId);
       }
       if (sources.length == 0) sources.push(core.featureId);
       if (parents.length == 0) parents.push(core.featureId);
@@ -95,7 +99,9 @@ class MoldSceneSources {
       std.Comparison.sort(parents);
       var path = "EPS cores/" + parents.join(" + ");
       for (id in MoldCores.assemblyMembers(core)) assign(id, path, sources);
-      for (id in core.support.panelIds) if (supportPanels.exists(id)) assign(id, path, sources);
+      for (id in core.support.panelIds) {
+        if (supportPanels.exists(id)) assign(id, path, sources);
+      }
       for (id in core.support.bondedPanelIds) assign(id, path, sources);
       for (hardware in core.support.hardware) assign(hardware.id, path, sources);
     }
@@ -119,9 +125,11 @@ class MoldSceneSources {
         assign(location.secondaryId, path, source);
       }
     }
-    for (anchor in CastingMoldCad.anchorComponents(plan)) assign(anchor.id,
-      "Inserts/" + anchor.insertId,
-      insertSources(anchor.insertId));
+    for (anchor in CastingMoldCad.anchorComponents(plan)) {
+      assign(anchor.id,
+        "Inserts/" + anchor.insertId,
+        insertSources(anchor.insertId));
+    }
     for (seal in plan.seals) assign(seal.volume.id, "Inserts/" + seal.insertId, insertSources(seal.insertId));
     var members:Array<SceneSourceMember> = [];
     for (oi in 0...definition.occurrences.length) {

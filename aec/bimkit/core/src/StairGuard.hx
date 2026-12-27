@@ -5,11 +5,15 @@ class StairGuard {
   public static function edges(holes:Array<FootprintPart>, exit:FootprintPart, t:Int):Array<FootprintPart> {
     final xs = [exit.x, exit.east()], ys = [exit.y, exit.north()];
     for (p in holes) {
-      for (v in [p.x - t, p.x, p.east(), p.east() + t]) if (!xs.contains(v)) xs.push(v);
-      for (v in [p.y - t, p.y, p.north(), p.north() + t]) if (!ys.contains(v)) ys.push(v);
+      for (v in [p.x - t, p.x, p.east(), p.east() + t]) {
+        if (!xs.contains(v)) xs.push(v);
+      }
+      for (v in [p.y - t, p.y, p.north(), p.north() + t]) {
+        if (!ys.contains(v)) ys.push(v);
+      }
     }
-    xs.sort((a, b) -> a - b);
-    ys.sort((a, b) -> a - b);
+    xs.sort((a, b) -> std.Comparison.compare(a, b));
+    ys.sort((a, b) -> std.Comparison.compare(a, b));
     final runs:Array<FootprintPart> = [];
     for (j in 1...ys.length) {
       final y = ys[j - 1], h = ys[j] - y;
@@ -24,7 +28,7 @@ class StairGuard {
           final left = xs[start], width = (rim ? xs[i] : x) - left;
           final last = runs.find(p -> p.north() == y && p.x == left && p.width == width);
           if (last != null) runs.remove(last);
-          final bottom = last == null ? y : last.y;
+          final bottom = last?.y ?? y;
           runs.push(new FootprintPart(exit.id, left, bottom, width, ys[j] - bottom));
           start = -1;
         }

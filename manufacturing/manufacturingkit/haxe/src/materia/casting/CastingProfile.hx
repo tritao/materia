@@ -40,8 +40,8 @@ class CastingProfileCodec {
       var end = CastingRecordCodec.jsonField(row, "end");
       result.push({
         kind: CastingCurveKinds.read(CastingRecordCodec.jsonString(row, "kind")),
-        start: point(start == null ? JsonValue.Null : start),
-        end: point(end == null ? JsonValue.Null : end),
+        start: point(start ?? JsonValue.Null),
+        end: point(end ?? JsonValue.Null),
         center: c == null ? null : point(c),
         sweep: CastingRecordCodec.jsonNumber(row, "sweep")
       });

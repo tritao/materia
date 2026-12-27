@@ -53,7 +53,9 @@ class Forks {
     var joints = robot.description().joints;
     if (expected.jointIndex < 0 || expected.jointIndex >= joints.length
       || joints[expected.jointIndex] != expected.jointName || joints.indexOf(expected.jointName) != expected.jointIndex)
+      {
       throw 'Robot description does not match authored joint "${expected.jointName}" at index ${expected.jointIndex}';
+    }
   }
 
   public function new(robot:Robot, config:ForkConfig) {
@@ -97,7 +99,7 @@ class Forks {
     if (spread != null && spreadAxis != null) spreadAxis.validate(spread);
 
     var current = state();
-    var resultingLift = lift == null ? current.lift.position : lift;
+    var resultingLift = lift ?? current.lift.position;
     var violation = config.loadLimits.violation(loadState.payload, resultingLift);
     if (violation != null) throw violation;
 
@@ -111,8 +113,10 @@ class Forks {
     if (capabilities.jointCount > 0) {
       if (!capabilities.accepts(robotkit.core.JointTargetMode.Position))
         throw "Robot does not support fork position targets";
-      for (target in targets) if (target.joint >= capabilities.jointCount)
-        throw 'Fork target joint ${target.joint} exceeds robot joint count ${capabilities.jointCount}';
+      for (target in targets) {
+        if (target.joint >= capabilities.jointCount)
+          throw 'Fork target joint ${target.joint} exceeds robot joint count ${capabilities.jointCount}';
+      }
     }
     robot.submit(RobotCommand.JointTargets(JointTarget.copyBatch(targets), null));
   }
@@ -129,7 +133,9 @@ class Forks {
 
   static function readAxis(snapshot:robotkit.core.RobotSnapshot, config:ForkAxisConfig, index:Int):ForkAxisState {
     if (snapshot.positions.length <= index || snapshot.velocities.length <= index
-      || snapshot.efforts.length <= index) throw 'Robot snapshot does not contain fork joint "${config.jointName}"';
+      || snapshot.efforts.length <= index) {
+      throw 'Robot snapshot does not contain fork joint "${config.jointName}"';
+    }
     return new ForkAxisState(snapshot.positions.get(index),
       snapshot.velocities.get(index), snapshot.efforts.get(index));
   }

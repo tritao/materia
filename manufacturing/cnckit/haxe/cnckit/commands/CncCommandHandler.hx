@@ -54,7 +54,7 @@ class CncCommandHandler implements CncCommandService {
   public function setTool(tool:CncTool):Result<CncMachine, CncCommandError> {
     final tools = [for (other in machine.tools) if (other.number != tool.number) other];
     tools.push(tool);
-    tools.sort((a, b) -> a.number - b.number);
+    tools.sort((a, b) -> std.Comparison.compare(a.number, b.number));
     return change(machine with {tools: tools});
   }
 
@@ -106,8 +106,10 @@ class CncCommandHandler implements CncCommandService {
 
   public function readGcode():Result<GcodeSource, CncCommandError> {
     final shown = try current(), undefined = summarize(shown.program, machine).undefinedTools;
-    if (undefined.length > 0) return Err(CncCommandError("undefined_tools",
-      'The machine has no tool ${undefined.join(", ")}, which the program changes to'));
+    if (undefined.length > 0) {
+      return Err(CncCommandError("undefined_tools",
+        'The machine has no tool ${undefined.join(", ")}, which the program changes to'));
+    }
     return Ok(GcodeSource(try attempt("export_failed", () -> CncWriter.write(shown.program, shown.controller))));
   }
 
@@ -123,7 +125,7 @@ class CncCommandHandler implements CncCommandService {
   }
 
   /** The kits' classes throw at what they cannot take. */
-  static function attempt<T>(code:String, call:Void->T):Result<T, CncCommandError> {
+  static function attempt<T>(code:String, call:() -> T):Result<T, CncCommandError> {
     try return Ok(call()) catch (error:Exception) return Err(CncCommandError(code, error.message));
   }
 
@@ -152,9 +154,10 @@ class CncCommandHandler implements CncCommandService {
   static function controllerOf(machine:CncMachine):Result<CncController, CncCommandError> {
     final controller = new CncController();
     for (tool in machine.tools) controller.toolLibrary.set(try attempt("invalid_tool", () -> shaped(tool)));
-    for (place in machine.workOffsets)
+    for (place in machine.workOffsets) {
       controller.setWorkOffset(gCode(place.offset), metres(place.origin.x), metres(place.origin.y),
         metres(place.origin.z));
+    }
     final home = position(machine.home);
     for (code in [28, 30]) controller.setHomePosition(code, home.x, home.y, home.z);
     return Ok(controller);
@@ -190,7 +193,9 @@ class CncCommandHandler implements CncCommandService {
     function measure(kind:MoveKind, geometry:PathGeometry, feed:Float):Void {
       moves++;
       final length = GeometryTools.length(geometry);
-      if (isRapid(kind)) rapidLength += length;
+      if (isRapid(kind)) {
+        rapidLength += length;
+      }
       else {
         feedLength += length;
         seconds += length / feed;
@@ -204,13 +209,15 @@ class CncCommandHandler implements CncCommandService {
           final origin = frame.setup.workOrigin, offset = workOffset(frame.setup.id);
           if (!offsets.contains(offset)) offsets.push(offset);
           // A move starts where another went, or at home.
-          for (distance in GeometryTools.extremeDistances(geometry)) if (distance > 0) {
-            final point = GeometryTools.pointAt(geometry, distance);
-            for (axis => value in [point.x + origin.x, point.y + origin.y, point.z + origin.z]) {
-              low[axis] = measured ? Math.min(low[axis], value) : value;
-              high[axis] = measured ? Math.max(high[axis], value) : value;
+          for (distance in GeometryTools.extremeDistances(geometry)) {
+            if (distance > 0) {
+              final point = GeometryTools.pointAt(geometry, distance);
+              for (axis => value in [point.x + origin.x, point.y + origin.y, point.z + origin.z]) {
+                low[axis] = measured ? Math.min(low[axis], value) : value;
+                high[axis] = measured ? Math.max(high[axis], value) : value;
+              }
+              measured = true;
             }
-            measured = true;
           }
         case MachineMove(kind, geometry, feed, _, _): measure(kind, geometry, feed);
         case ToolChange(number, _): if (!tools.contains(number)) tools.push(number);
@@ -218,7 +225,7 @@ class CncCommandHandler implements CncCommandService {
         case _:
       }
     }
-    tools.sort((a, b) -> a - b);
+    tools.sort((a, b) -> std.Comparison.compare(a, b));
     return CncProgramSummary(program.ops.length, moves, tools,
       tools.filter(number -> !machine.tools.any(tool -> tool.number == number)), offsets, millimetres(feedLength),
       millimetres(rapidLength), seconds, !measured ? null : CncBounds(point(new Vec3(low[0], low[1], low[2])),

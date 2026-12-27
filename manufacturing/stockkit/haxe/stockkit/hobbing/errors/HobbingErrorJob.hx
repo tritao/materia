@@ -15,7 +15,7 @@ class HobbingErrorJob {
   public final sources:Array<HobbingErrorSource>;
   final spec:GearSpec;
   final hob:HobDesign;
-  final at:Float->HobbingAxes;
+  final at:(Float) -> HobbingAxes;
   final passes:Array<GashPass>;
   final wall:Float;
   final radialStep:Float;
@@ -31,7 +31,7 @@ class HobbingErrorJob {
   final stockGrid:Null<RingGrid>;
   public function new(spec:GearSpec,
       hob:HobDesign,
-      at:Float->HobbingAxes,
+      at:(Float) -> HobbingAxes,
       passes:Array<GashPass>,
       sources:Array<HobbingErrorSource>,
       wall:Float,
@@ -56,9 +56,11 @@ class HobbingErrorJob {
     this.at = at;
     this.passes = passes.copy();
     this.sources = sources.copy();
-    this.motionKnots = motionKnots == null ? null : motionKnots.copy();
+    this.motionKnots = motionKnots?.copy();
     if (this.motionKnots != null) {
-      for (t in this.motionKnots) if (!Math.isFinite(t)) throw "motion knots must be finite";
+      for (t in this.motionKnots) {
+        if (!Math.isFinite(t)) throw "motion knots must be finite";
+      }
       // Large measured traces must not use the SDK's insertion-sort lowering.
       var a = this.motionKnots, b = a.copy(), width = 1, n = a.length;
       while (width < n) {
@@ -92,7 +94,7 @@ class HobbingErrorJob {
     this.inspection = inspection;
     var ids:Array<String> = [];
     for (source in sources) {
-      if (ids.indexOf(source.id) >= 0) throw "duplicate hobbing error source";
+      if (ids.contains(source.id)) throw "duplicate hobbing error source";
       ids.push(source.id);
     }
   }
@@ -100,12 +102,14 @@ class HobbingErrorJob {
     var selected:Array<HobbingErrorSource> = [];
     var seen:Array<String> = [];
     for (id in enabled) {
-      if (seen.indexOf(id) >= 0) throw "duplicate enabled error";
+      if (seen.contains(id)) throw "duplicate enabled error";
       seen.push(id);
       var found = false;
-      for (source in sources) if (source.id == id) {
-        selected.push(source);
-        found = true;
+      for (source in sources) {
+        if (source.id == id) {
+          selected.push(source);
+          found = true;
+        }
       }
       if (!found) throw 'unknown hobbing error $id';
     }
@@ -133,7 +137,7 @@ class HobbingErrorJob {
       blank = RingStock.annulus(stockGrid);
     }
     var cross = inspectionCross && inspection != null ? InspectionRingStock.create(blank.grid, inspection) : null;
-    var stocks = cross == null ? [blank] : cross.stocks;
+    var stocks = cross?.stocks ?? [blank];
     if (cross != null) blank.dispose();
     var rings:GearRings = blank;
     if (cross != null) rings = cross;
@@ -197,7 +201,7 @@ class HobbingErrorJob {
         }
       }
 
-      if (cross != null) cross.assertOverlap();
+      cross?.assertOverlap();
       var measured = GearMeasurement.fromRings(rings, spec, inspection);
       println("HOBBING_ERROR_RESULT " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("sources", std.json.JsonValue.List([for (s in enabled) std.json.JsonValue.Text(s)])),
@@ -218,7 +222,7 @@ class HobbingErrorJob {
       for (stock in stocks) stock.dispose();
       return measured;
     } catch (e:Exception) {
-      if (sweep != null) sweep.dispose();
+      sweep?.dispose();
       for (stock in stocks) stock.dispose();
       throw 'hobbing error run [${enabled.length==0?"baseline":enabled.join(",")}] failed: ${e}';
     }

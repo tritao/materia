@@ -42,8 +42,10 @@ class PlacementSnap {
     final center = camera.projectWithMatrix(matrix, item.x, item.y, item.z, width, height);
     if (!faceOnly && center != null) {
       final dx = center.x - x, dy = center.y - y;
-      if (dx * dx + dy * dy <= 81) return new PlacementSnap(hit.id, -1, "Centre", [item.x, item.y, item.z], center.x,
-        center.y);
+      if (dx * dx + dy * dy <= 81) {
+        return new PlacementSnap(hit.id, -1, "Centre", [item.x, item.y, item.z], center.x,
+          center.y);
+      }
     }
     final at = camera.projectWithMatrix(matrix, hit.x, hit.y, hit.z, width, height);
     if (at == null) return null;

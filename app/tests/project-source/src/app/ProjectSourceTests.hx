@@ -10,7 +10,7 @@ import nativekit.sim.SimulationRequirement;
 /** Save and reopen a generated project without persisting its mesh buffers. */
 class ProjectSourceTests {
   public static function main():Int {
-    if (std.process.Environment.arguments().indexOf("--project-command-fixture") >= 0)
+    if (std.process.Environment.arguments().contains("--project-command-fixture"))
       return ProjectCommandTests.child();
     var code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
@@ -25,7 +25,7 @@ class ProjectSourceTests {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/core/cadkit/examples/modeling/materia.project.hxon").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;

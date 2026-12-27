@@ -70,41 +70,45 @@ class PickPlaceFastenPreview {
     var definition = scene.assemblyDefinition;
     var missions = scene.missions;
     if (definition == null || missions == null
-      || missions.length != 1) throw "Assembly cycle lost its fastening program or CAD definition";
+      || missions.length != 1) {
+      throw "Assembly cycle lost its fastening program or CAD definition";
+    }
     var state = new AssemblyState(definition, scene.assemblyState);
     var fastening = missions[0];
     var steps = fastening.steps;
     for (i in 0...steps.length) {
       var step = steps[i];
-      if (step.screw != null) switch step.screw {
-        case Single(job):
-          steps[i] = {
-            kind: step.kind,
-            configuration: step.configuration,
-            pose: step.pose,
-            at: step.at,
-            yaw: step.yaw,
-            toolYaw: step.toolYaw,
-            grasp: step.grasp,
-            weld: step.weld,
-            screw: materia.project.SceneScrewInvocation.ScrewInvocation.Required(job),
-            joints: step.joints,
-            contactWork: step.contactWork,
-            signal: step.signal,
-            waitFor: step.waitFor,
-            poses: step.poses,
-            timeoutSeconds: step.timeoutSeconds,
-            approachDistance: step.approachDistance,
-            tool: step.tool,
-            targetToolId: step.targetToolId,
-            look: step.look,
-            toolRotation: step.toolRotation,
-            approachAxis: step.approachAxis,
-            bend: step.bend,
-            regrip: step.regrip
-          };
-        case _:
-          throw "Assembly cycle expects independently qualified single-pass fastenings";
+      if (step.screw != null) {
+        switch step.screw {
+          case Single(job):
+            steps[i] = {
+              kind: step.kind,
+              configuration: step.configuration,
+              pose: step.pose,
+              at: step.at,
+              yaw: step.yaw,
+              toolYaw: step.toolYaw,
+              grasp: step.grasp,
+              weld: step.weld,
+              screw: materia.project.SceneScrewInvocation.ScrewInvocation.Required(job),
+              joints: step.joints,
+              contactWork: step.contactWork,
+              signal: step.signal,
+              waitFor: step.waitFor,
+              poses: step.poses,
+              timeoutSeconds: step.timeoutSeconds,
+              approachDistance: step.approachDistance,
+              tool: step.tool,
+              targetToolId: step.targetToolId,
+              look: step.look,
+              toolRotation: step.toolRotation,
+              approachAxis: step.approachAxis,
+              bend: step.bend,
+              regrip: step.regrip
+            };
+          case _:
+            throw "Assembly cycle expects independently qualified single-pass fastenings";
+        }
       }
     }
     var screwPark = [for (i in 1...7) {
@@ -154,7 +158,7 @@ class PickPlaceFastenPreview {
       "work/plate" => state.worldConnector("plateTray/seat-r0-c0-x-1-y-1", "seat")
     ];
     var updatedOccurrences = [for (occurrence in definition.occurrences) {
-      if (freed.indexOf(occurrence.id) >= 0) {
+      if (freed.contains(occurrence.id)) {
         var pose = poses.get(occurrence.id);
         if (pose == null) throw 'Missing initial pose for "${occurrence.id}"';
         {
@@ -169,7 +173,9 @@ class PickPlaceFastenPreview {
           selectionKinds: occurrence.selectionKinds,
           includeFolder: occurrence.includeFolder
         };
-      } else occurrence;
+      } else {
+        occurrence;
+      }
     }];
     definition = {
       schemaVersion: definition.schemaVersion,
@@ -177,13 +183,13 @@ class PickPlaceFastenPreview {
       lengthUnit: definition.lengthUnit,
       definitions: definition.definitions,
       occurrences: updatedOccurrences,
-      joints: [for (joint in definition.joints) if (freed.indexOf(joint.parent) < 0
-        && freed.indexOf(joint.child) < 0) joint],
+      joints: [for (joint in definition.joints) if (!freed.contains(joint.parent)
+        && !freed.contains(joint.child)) joint],
       couplings: definition.couplings,
       assemblies: definition.assemblies,
       exposedConnectors: definition.exposedConnectors,
-      mates: definition.mates == null ? null : [for (mate in definition.mates) if (freed.indexOf(mate.first) < 0
-        && freed.indexOf(mate.second) < 0) mate],
+      mates: definition.mates == null ? null : [for (mate in definition.mates) if (!freed.contains(mate.first)
+        && !freed.contains(mate.second)) mate],
       actuators: definition.actuators,
       encoders: definition.encoders,
       elasticNetworks: definition.elasticNetworks,
@@ -196,7 +202,7 @@ class PickPlaceFastenPreview {
         schemaVersion: previous.schemaVersion,
         definition: definition.id,
         jointCoordinates: previous.jointCoordinates,
-        rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
+        rootPoses: [for (root in previous.rootPoses) if (!freed.contains(root.occurrence)) root]
       });
     scene = {
       sheets: scene.sheets,
@@ -229,17 +235,26 @@ class PickPlaceFastenPreview {
 
     var scene = SceneArtifact.decode(PickPlaceFastenPreview.cell());
     if (scene.controllers == null || scene.controllers.length != 2 || scene.robotTools == null
-      || scene.robotTools.length != 3) throw "Assembly cell needs its two controllers and three fixed tools";
-    for (tool in scene.robotTools) if (tool.controller
-      != (tool.kind == "screwdriver"
-      ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell.HANDLING_CONTROLLER))
-      throw "Every assembly-cell tool must belong to its physical arm's controller";
+      || scene.robotTools.length != 3) {
+      throw "Assembly cell needs its two controllers and three fixed tools";
+    }
+    for (tool in scene.robotTools) {
+      if (tool.controller
+        != (tool.kind == "screwdriver"
+        ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell.HANDLING_CONTROLLER)) {
+        throw "Every assembly-cell tool must belong to its physical arm's controller";
+      }
+    }
     if (scene.signals == null
-      || scene.signals.length != 2) throw "Assembly cell needs its part-ready and fastened controller handshakes";
+      || scene.signals.length != 2) {
+      throw "Assembly cell needs its part-ready and fastened controller handshakes";
+    }
     trace("Pick, place and fasten CAD cell passed");
     var cycle = SceneArtifact.decode(PickPlaceFastenPreview.housingOnly());
     if (cycle.missions == null
-      || cycle.missions.length != 2) throw "Assembly cycle needs one program per robot controller";
+      || cycle.missions.length != 2) {
+      throw "Assembly cycle needs one program per robot controller";
+    }
     trace("Pick, place and fasten controller programs passed");
   }
 }

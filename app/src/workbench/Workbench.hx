@@ -95,13 +95,13 @@ interface WorkbenchHost {
   public function canSimulate():Bool;
 
   /** Runs an edit that may fail on its CAD document. A failure is reported after `label`, and the edit dropped. */
-  public function runSceneEdit(label:String, action:Void->Bool):Void;
+  public function runSceneEdit(label:String, action:() -> Bool):Void;
 
   /** Brings the editor up to date after a change to the document itself. */
   public function documentChanged():Void;
 
   /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
-  public function prepareSimulation(?after:Void->Void):Void;
+  public function prepareSimulation(?after:() -> Void):Void;
 
   public function enterSimulationMode():Void;
 

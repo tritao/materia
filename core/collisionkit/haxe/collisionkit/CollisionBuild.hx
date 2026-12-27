@@ -43,7 +43,7 @@ class CollisionBuild {
       ?contacts:Array<Int>,
       ?releasedPolicy:CollisionDescription):Void {
     if (body < 0 || body >= bodies.length) throw "Attachment needs a described body";
-    var namedContacts = contacts == null ? [] : contacts;
+    var namedContacts = contacts ?? [];
     // Validate and author policy before mutating the physical world.
     if (releasedPolicy == null) description.setHeldContacts(body, namedContacts);
     else description.restoreBodyPolicy(body, releasedPolicy);
@@ -64,22 +64,32 @@ class CollisionBuild {
         shape.source,
         shape.member,
         shape.tool));
-      for (other in 0...description.objects.length) if (description.objects[other].body
-        != body) description.applyObjectMargins(world,
-        objects,
-        i,
-        other);
+      for (other in 0...description.objects.length) {
+        if (description.objects[other].body
+          != body) {
+          description.applyObjectMargins(world,
+            objects,
+            i,
+            other);
+        }
+      }
     }
     var previous = description.bodies[body];
     description.replaceBody(body, new DescribedBody(previous.name, previous.group, fixed, target));
     world.setBodyPose(bodies[body], target);
     world.setBodyStatic(bodies[body], fixed);
-    for (other in 0...bodies.length) if (other != body) restoreBodyRule(body, other);
-    for (rule in description.objectRules) if (description.objects[rule.a].body == body
-      || description.objects[rule.b].body == body) world.setObjectRule(objects[rule.a],
-      objects[rule.b],
-      rule.rule,
-      rule.reason);
+    for (other in 0...bodies.length) {
+      if (other != body) restoreBodyRule(body, other);
+    }
+    for (rule in description.objectRules) {
+      if (description.objects[rule.a].body == body
+        || description.objects[rule.b].body == body) {
+        world.setObjectRule(objects[rule.a],
+          objects[rule.b],
+          rule.rule,
+          rule.reason);
+      }
+    }
   }
 
   /** Restore an authored rule after a temporary process window. */
@@ -87,16 +97,18 @@ class CollisionBuild {
     var rule = description.bodyRule(first, second);
     world.setBodyRule(bodies[first],
       bodies[second],
-      rule == null ? CollisionPairRule.Default : rule.rule,
-      rule == null ? CollisionPairStatus.Checked : rule.reason);
+      rule?.rule ?? CollisionPairRule.Default,
+      rule?.reason ?? CollisionPairStatus.Checked);
   }
 
   /** A temporary contact window overrides object rules as well as body rules. */
   public function openContactWindow(first:Int, second:Int, ?margin:Float):Void {
-    if (margin == null) world.setBodyRule(bodies[first],
-      bodies[second],
-      CollisionPairRule.Allow,
-      CollisionPairStatus.ProcessContact);
+    if (margin == null) {
+      world.setBodyRule(bodies[first],
+        bodies[second],
+        CollisionPairRule.Allow,
+        CollisionPairStatus.ProcessContact);
+    }
     openObjectWindow(objectsOfBody(first), objectsOfBody(second), margin);
   }
 
@@ -108,24 +120,36 @@ class CollisionBuild {
 
   /** A window between two sets of described objects: contact allowed (no margin) or the margin between them. */
   public function openObjectWindow(first:Array<Int>, second:Array<Int>, ?margin:Float):Void {
-    for (a in first) for (b in second) if (a != b) {
-      if (margin == null) world.setObjectRule(objects[a],
-        objects[b],
-        CollisionPairRule.Allow,
-        CollisionPairStatus.ProcessContact);
-      else world.setObjectMargins(objects[a], objects[b], margin, margin);
+    for (a in first) {
+      for (b in second) {
+        if (a != b) {
+          if (margin == null) {
+            world.setObjectRule(objects[a],
+              objects[b],
+              CollisionPairRule.Allow,
+              CollisionPairStatus.ProcessContact);
+          }
+          else {
+            world.setObjectMargins(objects[a], objects[b], margin, margin);
+          }
+        }
+      }
     }
   }
 
   /** Restore the described rules and margins between two sets of objects. */
   public function closeObjectWindow(first:Array<Int>, second:Array<Int>):Void {
-    for (a in first) for (b in second) if (a != b) {
-      var rule = description.objectRule(a, b);
-      world.setObjectRule(objects[a],
-        objects[b],
-        rule == null ? CollisionPairRule.Default : rule.rule,
-        rule == null ? CollisionPairStatus.Checked : rule.reason);
-      description.applyObjectMargins(world, objects, a, b);
+    for (a in first) {
+      for (b in second) {
+        if (a != b) {
+          var rule = description.objectRule(a, b);
+          world.setObjectRule(objects[a],
+            objects[b],
+            rule?.rule ?? CollisionPairRule.Default,
+            rule?.reason ?? CollisionPairStatus.Checked);
+          description.applyObjectMargins(world, objects, a, b);
+        }
+      }
     }
   }
 

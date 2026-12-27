@@ -36,13 +36,15 @@ class WireVisuals implements std.Disposable {
   public function new(editor:EditorScene, names:Array<String>, diameters:Array<Float>,
       ambient:Float, nominal:Float) {
     if (names.length == 0 || names.length != diameters.length || names.length > 64
-      || !Math.isFinite(ambient) || !Math.isFinite(nominal) || nominal <= ambient)
+      || !Math.isFinite(ambient) || !Math.isFinite(nominal) || nominal <= ambient) {
       throw "Wire display needs installed wires and a finite temperature scale";
+    }
     var seen = new Map<String, Bool>();
     for (i in 0...names.length) {
       if (names[i] == null || names[i] == "" || seen.exists(names[i])
-        || !Math.isFinite(diameters[i]) || diameters[i] <= 0)
+        || !Math.isFinite(diameters[i]) || diameters[i] <= 0) {
         throw "Wire display needs unique names and positive diameters";
+      }
       seen.set(names[i], true);
     }
     this.editor = editor;
@@ -64,12 +66,14 @@ class WireVisuals implements std.Disposable {
     if (samples.length != names.length || plant.wires.length != names.length)
       throw "Wire display lost an installed wire";
     var nextTemps = [for (i in 0...names.length) plant.temperature(i)];
-    var missing = plant.brokenWires(), nextBroken = [for (name in names) missing.indexOf(name) >= 0];
+    var missing = plant.brokenWires(), nextBroken = [for (name in names) missing.contains(name)];
     var changed = previous.length != samples.length;
     for (i in 0...samples.length) {
       if (plant.wires[i].name != names[i] || samples[i].length != 6)
         throw "Wire display and plant order disagree";
-      for (value in samples[i]) if (!Math.isFinite(value)) throw "Wire display has a nonfinite physical guide";
+      for (value in samples[i]) {
+        if (!Math.isFinite(value)) throw "Wire display has a nonfinite physical guide";
+      }
       if (previous.length == samples.length) {
         changed = changed || temperatures[i] != nextTemps[i] || broken[i] != nextBroken[i];
         for (axis in 0...6) changed = changed || previous[i][axis] != samples[i][axis];
@@ -182,7 +186,9 @@ class WireVisuals implements std.Disposable {
   public static function tube(points:Array<Float>, diameter:Float):GeometryData {
     if (points.length != 6 || !Math.isFinite(diameter) || diameter <= 0)
       throw "Wire tube needs two guides and a diameter";
-    for (value in points) if (!Math.isFinite(value)) throw "Wire tube guides must be finite";
+    for (value in points) {
+      if (!Math.isFinite(value)) throw "Wire tube guides must be finite";
+    }
     var d = [for (i in 0...3) points[i + 3] - points[i]], length = norm(d);
     if (!(length > 0) || !Math.isFinite(length)) throw "Wire tube needs distinct physical guides";
     d = [for (value in d) value / length];
@@ -197,13 +203,15 @@ class WireVisuals implements std.Disposable {
       return vertices.length - 1;
     }
     var ring:Array<Array<Float>> = [
-      for (i in 0...count)[
+      for (i in 0...count) [
         for (axis in 0...3)
           u[axis] * Math.cos(2 * Math.PI * i / count) + v[axis] * Math.sin(2 * Math.PI * i / count)
       ]
     ];
-    for (side in [-1, 1]) for (n in ring)
-      vertex([for (axis in 0...3) side * d[axis] * length / 2 + radius * n[axis]], n);
+    for (side in [-1, 1]) {
+      for (n in ring)
+        vertex([for (axis in 0...3) side * d[axis] * length / 2 + radius * n[axis]], n);
+    }
     for (i in 0...count) {
       var j = (i + 1) % count;
       indices = indices.concat([i, j, count + i, j, count + j, count + i]);
@@ -220,9 +228,11 @@ class WireVisuals implements std.Disposable {
     var packed = Bytes.alloc(vertices.length * 12);
     var normalBytes = Bytes.alloc(vertices.length * 12);
     var indexBytes = Bytes.alloc(indices.length * 4);
-    for (i in 0...vertices.length) for (axis in 0...3) {
-      packed.setFloat(i * 12 + axis * 4, vertices[i][axis]);
-      normalBytes.setFloat(i * 12 + axis * 4, normals[i][axis]);
+    for (i in 0...vertices.length) {
+      for (axis in 0...3) {
+        packed.setFloat(i * 12 + axis * 4, vertices[i][axis]);
+        normalBytes.setFloat(i * 12 + axis * 4, normals[i][axis]);
+      }
     }
     for (i in 0...indices.length) indexBytes.setInt32(i * 4, indices[i]);
     var geometry = new GeometryData();
@@ -231,10 +241,12 @@ class WireVisuals implements std.Disposable {
     geometry.setIndexBuffer(indexBytes, indices.length);
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (i in 0...vertices.length) for (axis in 0...3) {
-      var value = packed.getFloat(i * 12 + axis * 4);
-      low[axis] = Math.min(low[axis], value);
-      high[axis] = Math.max(high[axis], value);
+    for (i in 0...vertices.length) {
+      for (axis in 0...3) {
+        var value = packed.getFloat(i * 12 + axis * 4);
+        low[axis] = Math.min(low[axis], value);
+        high[axis] = Math.max(high[axis], value);
+      }
     }
     geometry.setBounds(low[0], low[1], low[2], high[0], high[1], high[2]);
     return geometry;

@@ -77,15 +77,15 @@ typedef MillAxisDrive = {
  * current motor parts decide room, speed and acceleration every time the machine is compiled.
  */
 class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.CoverMembers {
-  public static inline var RAIL:String = "HGH15CA";
-  public static inline var STOCK_WIDTH:Float = 60;
-  public static inline var STOCK_DEPTH:Float = 60;
-  public static inline var STOCK_HEIGHT:Float = 20;
+  public static inline final RAIL:String = "HGH15CA";
+  public static inline final STOCK_WIDTH:Float = 60;
+  public static inline final STOCK_DEPTH:Float = 60;
+  public static inline final STOCK_HEIGHT:Float = 20;
   /** The blank's material specification. */
   public static inline final STOCK_MATERIAL = "aluminium 6061";
-  public static inline var STEP_TICK_HZ:Int = 40000;
+  public static inline final STEP_TICK_HZ:Int = 40000;
   /** Assumed assembly gap between carriage blocks, in mm. */
-  public static inline var BLOCK_GAP:Float = 4;
+  public static inline final BLOCK_GAP:Float = 4;
   public final vise:Null<machinekit.milling.PneumaticVise>;
   public final base:MillBase;
   public final column:MillColumn;
@@ -243,13 +243,15 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
           AssemblyFrames.translation(tableX, saddleY, tableTop),
           "table");
         // Both clamps hold the back corners, clear of the bearing seat and fastening recesses.
-        for (side in [-1, 1]) attach(side < 0 ? "clampLeft" : "clampRight",
-          new ToeClamp(STOCK_HEIGHT),
-          AssemblyFrames.fromRotationMatrix(tableX + side * (STOCK_WIDTH / 2 - 8),
-          saddleY + STOCK_DEPTH / 2,
-          tableTop,
-          [0.0, -1, 0, 1.0, 0, 0, 0.0, 0, 1]),
-          "table");
+        for (side in [-1, 1]) {
+          attach(side < 0 ? "clampLeft" : "clampRight",
+            new ToeClamp(STOCK_HEIGHT),
+            AssemblyFrames.fromRotationMatrix(tableX + side * (STOCK_WIDTH / 2 - 8),
+            saddleY + STOCK_DEPTH / 2,
+            tableTop,
+            [0.0, -1, 0, 1.0, 0, 0, 0.0, 0, 1]),
+            "table");
+        }
       }
     } else {
       // Mount off centre only as far as needed to bring the entire vise beside
@@ -259,17 +261,21 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
         / 2 + installedVise.body.width / 2 + robotkit.collision.CollisionClearance.MARGIN * 1000;
       var fixtureOffset = Math.max(0.0, loadingRadius - halfTravel);
       if (fixtureOffset + STOCK_WIDTH / 2 > halfTravel || fixtureOffset + installedVise.body.width / 2
-        > table.width / 2) throw "The vise cannot load beside the head while retaining full blank travel";
+        > table.width / 2) {
+        throw "The vise cannot load beside the head while retaining full blank travel";
+      }
       var visePose = AssemblyFrames.translation(tableX + fixtureOffset, saddleY, tableTop);
       include("vise", installedVise, visePose);
       zeroPoses.set("vise/body", visePose);
       connect("table", "vise/body");
       addMate("vise-mount", "fixed", "table", "to-vise/body", "vise/body", "attach-vise/body");
-      if (includeWorkpiece) attach("stock",
-        new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
-        null, true),
-        AssemblyFrames.compose(zeroPose("vise/body"), installedVise.seat),
-        "vise/body");
+      if (includeWorkpiece) {
+        attach("stock",
+          new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
+          null, true),
+          AssemblyFrames.compose(zeroPose("vise/body"), installedVise.seat),
+          "vise/body");
+      }
     }
 
     exposeConnector("gaugeLine", "spindle", "gaugeLine");
@@ -388,23 +394,22 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       });
   }
 
-
   /** How far the Y screw's rear bearing moves back into the column's bay to leave the rear cover its stack, mm. */
-  public static inline var Y_SCREW_EXTENSION:Float = 12.5;
+  public static inline final Y_SCREW_EXTENSION:Float = 12.5;
   /**
    * How much shorter the Z screw is to clear the Y rear cover, mm. Its lower 180 mm lay below the head's travel and carried nothing but the
    * floating bearing, which stood at the corner of the base where the Y rear cover's stack goes, and its cover wall would have stood at the
    * table's height.
    */
-  public static inline var Z_SCREW_SHORTENING:Float = machinekit.milling.MillCasting.COVER_Z_SHORTENING;
+  public static inline final Z_SCREW_SHORTENING:Float = MillCasting.COVER_Z_SHORTENING;
   /** Clearance a cover's opening keeps round what it protects, mm. */
-  public static inline var COVER_CLEARANCE:Float = 3;
+  public static inline final COVER_CLEARANCE:Float = 3;
   /** How far a cover end wall or carrier stands out beyond the flange plate it holds, so the screws keep their edge distance, mm. */
-  public static inline var COVER_MARGIN:Float = 4;
+  public static inline final COVER_MARGIN:Float = 4;
   /** Thickness of the cover end walls and carriers, mm. */
-  public static inline var COVER_PLATE:Float = 14;
+  public static inline final COVER_PLATE:Float = 14;
   /** The cover row the mill buys (every end has less than 100 mm to fold into). */
-  public static inline var COVER_ROW:String = "BELLOWS-LAMELLA-8x8";
+  public static inline final COVER_ROW:String = "BELLOWS-LAMELLA-8x8";
 
   /** The installed way cover `id`. */
   public function coverOf(id:String):WayCover {
@@ -420,13 +425,13 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   /** A rail is unbolted with its cover off; a cover's own host remains present for its fastener checks. */
   public function coverInstallationOrder():Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> {
     var members = coverMembers();
-    var ground = [for (entry in components()) if (members.indexOf(entry.id) < 0) entry.id];
+    var ground = [for (entry in components()) if (!members.contains(entry.id)) entry.id];
     var derived = derivedFasteners();
     if (derived == null) throw "The mill derived no fasteners";
     return [for (id in members) {
       var hosts = [for (joint in derived.joints) if (joint.clampedMember == id) joint.receivingMember];
       {
-        member: id, fastened: [for (other in ground) if (hosts.indexOf(other) < 0) other]
+        member: id, fastened: [for (other in ground) if (!hosts.contains(other)) other]
       };
     }];
   }
@@ -626,7 +631,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   }
 
   /** The x of a boss's back face, mm: it is let 15 mm into the 20 mm wall and its face stands 1 mm proud. */
-  static inline var Z_BOSS_BACK:Float = 75;
+  static inline final Z_BOSS_BACK:Float = 75;
 
   /** A stand's footprint under a support: the foot's hole pattern with room for the screws' edge distance (`JointFasteners.EDGE_DIAMETERS`). */
   static function standWidth(unit:ScrewSupportUnit):Float return Math.max(unit.width, unit.spec.pitch + 2 * 8);
@@ -751,7 +756,9 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     var couplingLength = brake == null ? null : 2 * (motor.rating.shaftLength - brakeEnd - 1);
     var coupling = new ShaftCoupling(motor.rating.shaftDiameter, BallScrew.JOURNAL_DIAMETER, null, couplingLength);
     if (coupling.length / 2 < Math.max(coupling.boreA,
-      coupling.boreB) * 0.75) throw "Shaft brake leaves insufficient coupling engagement";
+      coupling.boreB) * 0.75) {
+      throw "Shaft brake leaves insufficient coupling engagement";
+    }
     axisDrives.push({spec: spec, screw: screw, motor: motor, coupling: coupling, brake: brake});
     var shaftLength = motor.rating.shaftLength;
     // The shaft seats through side A to the sleeve midpoint; side B seats on the screw.
@@ -780,12 +787,16 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
         motorPose.z + along[2] * plateThickness,
         up,
         along);
-      for (role in ["front", "shell", "back"]) for (sector in 0...ShaftBrakePart.sectorCount(brake.bore, role)) {
-        var part = role == "shell" && sector == 0 ? brake : new ShaftBrakePart(brake.bore, role, sector);
-        attach(motorId + 'Brake-$role-$sector', part, brakePose, parent);
+      for (role in ["front", "shell", "back"]) {
+        for (sector in 0...ShaftBrakePart.sectorCount(brake.bore, role)) {
+          var part = role == "shell" && sector == 0 ? brake : new ShaftBrakePart(brake.bore, role, sector);
+          attach(motorId + 'Brake-$role-$sector', part, brakePose, parent);
+        }
       }
       for (role in ["hub",
-        "disc"]) attach(motorId + 'Brake-$role', new ShaftBrakePart(brake.bore, role), brakePose, id);
+        "disc"]) {
+        attach(motorId + 'Brake-$role', new ShaftBrakePart(brake.bore, role), brakePose, id);
+      }
     }
     var faceDistance = nut.bodyLength / 2 + nut.flangeThickness;
     attach(id + "NutBracket",
@@ -863,8 +874,9 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
         var boss = column.bosses[end];
         if (Math.abs(footX - (column.width / 2 + 1)) > 1e-6
           || Math.abs(start[2] - offset - (columnPose.z + boss.z)) > 1e-6
-          || Math.abs(start[1] - (columnPose.y + boss.y)) > 1e-6)
+          || Math.abs(start[1] - (columnPose.y + boss.y)) > 1e-6) {
           throw "The column's Z support bosses are not under the supports' feet";
+        }
         attach(id + 'Stand$end',
           new MillDriveBox(end == 0 ? "MILL-Z-BOSS-FIXED" : "MILL-Z-BOSS-FLOATING", boss.width, boss.length,
           footX - boss.back, true),
@@ -976,32 +988,38 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     addTo(model, "");
     var state = new cadkit.modeling.AssemblyState(model.definition("mill-fixtures"));
     for (spec in specs) state.setJoint(spec.id, 0);
-    for (entry in components()) if (entry.id == "clampLeft" || entry.id == "clampRight"
-      || entry.id == "vise/fixedJaw" || entry.id == "vise/movingJaw" || entry.id == "vise/endStop") {
-      var part = entry.component.geometry();
-      var bounds = part.shape.bounds(), minimum = bounds.get_min(), maximum = bounds.get_max();
-      var pose = AssemblyFrames.compose(inverse, state.worldPose(entry.id));
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (x in [minimum.get_x(), maximum.get_x()]) for (y in [minimum.get_y(), maximum.get_y()]) for (z in [
-        minimum.get_z(),
-        maximum.get_z()
-      ]) {
-        var point = AssemblyFrames.transformPoint(pose, x, y, z);
-        var values = [point.x, point.y, point.z];
-        for (axis in 0...3) {
-          low[axis] = Math.min(low[axis], values[axis]);
-          high[axis] = Math.max(high[axis], values[axis]);
+    for (entry in components()) {
+      if (entry.id == "clampLeft" || entry.id == "clampRight"
+        || entry.id == "vise/fixedJaw" || entry.id == "vise/movingJaw" || entry.id == "vise/endStop") {
+        var part = entry.component.geometry();
+        var bounds = part.shape.bounds(), minimum = bounds.get_min(), maximum = bounds.get_max();
+        var pose = AssemblyFrames.compose(inverse, state.worldPose(entry.id));
+        var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+        var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+        for (x in [minimum.get_x(), maximum.get_x()]) {
+          for (y in [minimum.get_y(), maximum.get_y()]) {
+            for (z in [
+              minimum.get_z(),
+              maximum.get_z()
+            ]) {
+              var point = AssemblyFrames.transformPoint(pose, x, y, z);
+              var values = [point.x, point.y, point.z];
+              for (axis in 0...3) {
+                low[axis] = Math.min(low[axis], values[axis]);
+                high[axis] = Math.max(high[axis], values[axis]);
+              }
+            }
+          }
         }
+        part.close();
+        result.push(new Fixture(entry.id,
+          low[0] / 1000,
+          high[0] / 1000,
+          low[1] / 1000,
+          high[1] / 1000,
+          low[2] / 1000,
+          high[2] / 1000));
       }
-      part.close();
-      result.push(new Fixture(entry.id,
-        low[0] / 1000,
-        high[0] / 1000,
-        low[1] / 1000,
-        high[1] / 1000,
-        low[2] / 1000,
-        high[2] / 1000));
     }
     return result;
   }
@@ -1092,15 +1110,17 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   }
 
   function component(id:String):MachineComponent {
-    for (entry in components()) if (entry.id == id) return entry.component;
+    for (entry in components()) {
+      if (entry.id == id) return entry.component;
+    }
     throw 'Bench mill has no member "$id" yet';
   }
 
   /**
-	 * Connectors meeting at the child's origin with world-aligned axes, so joint axes are world
-	 * directions. Names carry the member ids, so members that share geometry can share one
-	 * definition holding all of their connectors.
-	 */
+   * Connectors meeting at the child's origin with world-aligned axes, so joint axes are world
+   * directions. Names carry the member ids, so members that share geometry can share one
+   * definition holding all of their connectors.
+   */
   function connect(parent:String, child:String):Void {
     var childPose = zeroPose(child);
     var meeting = AssemblyFrames.translation(childPose.x, childPose.y, childPose.z);
@@ -1168,9 +1188,9 @@ class MillDriveBox extends MachineComponent {
   /** Whether a screw support stands on the top face (drilled and tapped to suit its foot). */
   final footed:Bool;
   /** A plate this thin is tapped through. */
-  static inline var TAPPED_THROUGH:Float = 12;
+  static inline final TAPPED_THROUGH:Float = 12;
   /** The deepest thread tapped in a stand, mm. */
-  static inline var TAP_DEPTH:Float = 20;
+  static inline final TAP_DEPTH:Float = 20;
   public function new(drawing:String, width:Float, depth:Float, height:Float, footed:Bool = false) {
     super('MILL-BRACKET-$width-$depth-$height' + (footed ? "-footed" : ""), "Mill drive support bracket", "steel",
       true);
@@ -1180,7 +1200,7 @@ class MillDriveBox extends MachineComponent {
     this.footed = footed;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -1192,9 +1212,9 @@ class MillDriveBox extends MachineComponent {
     footed ? "footed" : "plain"
   ].concat(drawingNumber == "MILL-X-BRIDGE-FAR" ? ["cover-mount-pad-1"] : []).join("|"), 1);
   /** The top face a screw support's foot is bolted to: drilled and tapped to suit the support, the whole top face. */
-  override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var faces = footed ? [machinekit.component.BoltedFace.drilledToSuit("foot",
-      machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: height}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
+  override public function fasteningFaces():Array<BoltedFace> {
+    var faces = footed ? [BoltedFace.drilledToSuit("foot",
+      BoltedFace.frameOf({x: 0, y: 0, z: height}, {x: 0, y: 0, z: -1}, {x: 1, y: 0, z: 0}),
       width,
       depth,
       Math.min(height, TAP_DEPTH),
@@ -1202,10 +1222,14 @@ class MillDriveBox extends MachineComponent {
       machinekit.component.BoltedFace.ThreadMaterial.Steel,
       null,
       height <= TAPPED_THROUGH)] : [];
-    if (drawingNumber == "MILL-X-BRIDGE-FAR") for (side in [-1, 1])
-      faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeftMount" : "coverRightMount",
-      BoltedFace.frameOf({x: width / 2 - 13, y: side * depth / 2, z: 2}, {x: 0, y: -side, z: 0}, {x: 1, y: 0, z: 0}),
-      26, 16, 12, depth, machinekit.component.BoltedFace.ThreadMaterial.Steel));
+    if (drawingNumber == "MILL-X-BRIDGE-FAR") {
+      for (side in [-1, 1]) {
+        faces.push(BoltedFace.drilledToSuit(side < 0 ? "coverLeftMount" : "coverRightMount",
+          BoltedFace.frameOf({x: width / 2 - 13, y: side * depth / 2, z: 2}, {x: 0, y: -side, z: 0},
+          {x: 1, y: 0, z: 0}),
+          26, 16, 12, depth, machinekit.component.BoltedFace.ThreadMaterial.Steel));
+      }
+    }
     return faces;
   }
   override public function pinnedFaces():Array<PinnedFace> {
@@ -1224,11 +1248,13 @@ class MillDriveBox extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var body:cadkit.parametric.Feature = b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height),
       "Bracket");
-    if (drawingNumber == "MILL-X-BRIDGE-FAR") body = b.label(b.unionAll([
-      body,
-      b.label(b.boxBetween(width / 2 - 28, width / 2, -depth / 2, depth / 2,
-        -6, 1), "Cover mount pad")
-    ]), "Bracket and pad");
+    if (drawingNumber == "MILL-X-BRIDGE-FAR") {
+      body = b.label(b.unionAll([
+        body,
+        b.label(b.boxBetween(width / 2 - 28, width / 2, -depth / 2, depth / 2,
+          -6, 1), "Cover mount pad")
+      ]), "Bracket and pad");
+    }
     return body;
   }
 }
@@ -1255,7 +1281,7 @@ class MillMotorPlate extends MachineComponent {
     this.flange = flange;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
@@ -1268,17 +1294,19 @@ class MillMotorPlate extends MachineComponent {
     ];
     if (flange != null) {
       inputs.push(machinekit.component.ComponentNumberKey.encode(flange.holeDiameter));
-      for (hole in flange.holes) inputs.push(machinekit.component.ComponentNumberKey.encode(hole.x) + ","
-        + machinekit.component.ComponentNumberKey.encode(hole.y));
+      for (hole in flange.holes) {
+        inputs.push(machinekit.component.ComponentNumberKey.encode(hole.x) + ","
+          + machinekit.component.ComponentNumberKey.encode(hole.y));
+      }
     }
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   /** The tapped face the motor flange bolts to: its holes are the flange's, tapped through the plate. */
-  override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
+  override public function fasteningFaces():Array<BoltedFace> {
     if (flange == null) return [];
     var size = tapSize();
-    return [machinekit.component.BoltedFace.tapped("motor",
-      machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
+    return [BoltedFace.tapped("motor",
+      BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
       flange.holes.copy(),
       size,
       thickness,
@@ -1293,10 +1321,12 @@ class MillMotorPlate extends MachineComponent {
       thickness + 1)];
     var labels = ["through bore"];
     if (flange == null) {
-      for (x in [-1, 1]) for (y in [-1, 1]) {
-        tools.push(b.cylinderAlong(new Vector(x * (width / 2 - 10), y * (width / 2 - 10), 0), Vector.Z(), 3.3, -1,
-          thickness + 1));
-        labels.push('corner hole ${x < 0 ? "left" : "right"} ${y < 0 ? "front" : "back"}');
+      for (x in [-1, 1]) {
+        for (y in [-1, 1]) {
+          tools.push(b.cylinderAlong(new Vector(x * (width / 2 - 10), y * (width / 2 - 10), 0), Vector.Z(), 3.3, -1,
+            thickness + 1));
+          labels.push('corner hole ${x < 0 ? "left" : "right"} ${y < 0 ? "front" : "back"}');
+        }
       }
       return b.label(b.cutAll(plate, tools, labels), "Bore and corner holes");
     }
@@ -1340,7 +1370,7 @@ private class MillNutBracket extends MachineComponent {
     this.mountRise = mountRise;
     declareDrawingNumber("MILL-NUT-BRACKET-" + axis.toUpperCase());
     addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -1351,12 +1381,11 @@ private class MillNutBracket extends MachineComponent {
     machinekit.motion.LeadScrewNut.recipeType().key(nut.values())
   ].join("|"), 1);
   /**
-	 * The plate the nut flange's back face seats on: clearance holes for the flange bolts, which pass through it and are held by
-	 * a washer and nut on the far side.
-	 */
-  override public function fasteningFaces():Array<machinekit.component.BoltedFace> return [machinekit.component
-    .BoltedFace.through("nut",
-    machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
+   * The plate the nut flange's back face seats on: clearance holes for the flange bolts, which pass through it and are held by
+   * a washer and nut on the far side.
+   */
+  override public function fasteningFaces():Array<BoltedFace> return [BoltedFace.through("nut",
+    BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
     [for (p in nut.boltPattern()) {x: p.x, y: p.y}],
     5.5,
     8,
@@ -1369,23 +1398,30 @@ private class MillNutBracket extends MachineComponent {
     var radius = nut.flangeDiameter / 2 + (axis == "y" ? 11 : 1);
     var parts:Array<cadkit.parametric.Feature> = [b.label(b.cylinderZ(radius, 0, 8), "Flange seat")];
     if (axis == "z") parts.push(b.label(box(10, 10, 8, -radius + 6, -radius + 4, 0), "Head seat"));
-    if (axis == "x") for (side in [-1, 1])
-      parts.push(b.label(box(16, mountRise, 8, side * (radius + 4), mountRise / 2, 0),
-      side < 0 ? "Table seat front" : "Table seat back"));
+    if (axis == "x") {
+      for (side in [-1, 1]) {
+        parts.push(b.label(box(16, mountRise, 8, side * (radius + 4), mountRise / 2, 0),
+          side < 0 ? "Table seat front" : "Table seat back"));
+      }
+    }
     var tools:Array<cadkit.parametric.Feature> = [b.cylinderZ(nut.screwDiameter / 2 + 1, -1, 9)],
       labels = ["Screw bore"];
     for (k => point in nut.boltPattern()) {
       tools.push(b.cylinderZ(2.75, -1, 9, point.x, point.y));
       labels.push('Nut bolt ${k + 1}');
     }
-    if (axis == "y") for (k => side in [-1, 1]) {
-      tools.push(b.cylinderZ(3.3, -1, 9, side * (radius - 5), 0));
-      labels.push('Mount bolt ${k + 1}');
+    if (axis == "y") {
+      for (k => side in [-1, 1]) {
+        tools.push(b.cylinderZ(3.3, -1, 9, side * (radius - 5), 0));
+        labels.push('Mount bolt ${k + 1}');
+      }
     }
-    if (axis == "x") for (k => side in [-1, 1]) {
-      tools.push(b.cylinderAlong(new cadkit.modeling.Vector(side * (radius + 4), 0, 4), cadkit.modeling.Vector.Y(), 3.3,
-        -1, mountRise + 1));
-      labels.push('Table bolt ${k + 1}');
+    if (axis == "x") {
+      for (k => side in [-1, 1]) {
+        tools.push(b.cylinderAlong(new Vector(side * (radius + 4), 0, 4), Vector.Y(), 3.3,
+          -1, mountRise + 1));
+        labels.push('Table bolt ${k + 1}');
+      }
     }
     return b.label(b.cutAll(b.label(b.unionAll(parts), "Bracket"), tools, labels), "Drilled bracket");
   }

@@ -18,7 +18,7 @@ class WeldScenePlan {
       new Quat(torch.rotation[0], torch.rotation[1], torch.rotation[2], torch.rotation[3])));
     var process = pass.process;
     // The open side of a corner is the bisector of its two faces' outward normals.
-    function open(segment:materia.project.SceneArtifact.SceneArtifactWeldSegment):Vec3 {
+    function open(segment:SceneArtifactWeldSegment):Vec3 {
       var a = segment.normals[0], b = segment.normals[1];
       return frame.rotation().rotate(new Vec3(a[0] + b[0], a[1] + b[1], a[2] + b[2]).normalized());
     }
@@ -58,7 +58,7 @@ class WeldScenePlan {
       };
     };
     var normals =
-      [for (segment in weld.path)[for (normal in segment.normals) frame.transformVectorVec(new Vec3(normal[0],
+      [for (segment in weld.path) [for (normal in segment.normals) frame.transformVectorVec(new Vec3(normal[0],
       normal[1],
       normal[2]))]];
     var base = [for (index in 0...weld.path.length) {

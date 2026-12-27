@@ -27,9 +27,10 @@ class WireProcessChecks {
       frame.advance(op);
       switch op {
         case Heat(name, Power(value), wait, source):
-          if (process == null && value > 0)
+          if (process == null && value > 0) {
             throw new WireProcessError("WIRE_PROCESS_MISSING", source,
               "Powered cutting needs an explicit wire process envelope");
+          }
           var heater = machine.heaters.get(name);
           if (heater == null) throw new WireProcessError("WIRE_HEATER", source, "Wire supply has no heater binding");
           try heater.command(Power(value)) catch (error:Exception)
@@ -71,9 +72,10 @@ class WireProcessChecks {
           checkLine(geometry, world, binding, source);
           var stock = frame.setup.stock;
           if (process == null) {
-            if (stock != null)
+            if (stock != null) {
               throw new WireProcessError("WIRE_PROCESS_MISSING", source,
                 "Stock cutting needs an explicit wire process envelope");
+            }
             continue;
           }
           var context = phase(frame.setup, kind, source, watts, remaining, epoch, index);
@@ -82,15 +84,18 @@ class WireProcessChecks {
             var shifted = GeometryOffset.translate(geometry, [wire.x, wire.y, 0.0]);
             try {
               var clear = WireSweptClearance.clear(shifted, world, block, process.maxKerf / 2, 1e-6, process.maxCells);
-              if (!clear && context.rapid())
+              if (!clear && context.rapid()) {
                 throw new WireProcessError("WIRE_RAPID_STOCK", source,
                   "Rapid wire sweep cannot be certified clear of stock");
+              }
               if (!clear && watts <= 0)
                 throw new WireProcessError("WIRE_HEAT_OFF", source, "Cut inside stock needs wire power");
-              for (fixture in fixtures)
-                if (!WireSweptClearance.clear(shifted, world, fixture, process.maxKerf / 2, 1e-6, process.maxCells))
+              for (fixture in fixtures) {
+                if (!WireSweptClearance.clear(shifted, world, fixture, process.maxKerf / 2, 1e-6, process.maxCells)) {
                   throw new WireProcessError("WIRE_FIXTURE", source,
                     'Wire sweep cannot be certified clear of fixture "${fixture.name}"');
+                }
+              }
             } catch (error:Exception) {
               if ((error is WireProcessError)) throw error;
               throw new WireProcessError("WIRE_CLEARANCE_BUDGET", source, '$error');
@@ -106,9 +111,10 @@ class WireProcessChecks {
   static function phase(setup:Setup, kind:MoveKind, source:Provenance, watts:Float, remaining:Float, epoch:Int,
       index:Int, dwell:Bool = false, outputOnly:Bool = false):WireMotionContext {
     var stock = setup.stock;
-    if (stock == null)
+    if (stock == null) {
       throw new WireProcessError("WIRE_STOCK_MISSING", source,
         "Process preflight needs stock placement in every setup");
+    }
     var block = translated(new Fixture("stock", stock.minX, stock.maxX, stock.minY, stock.maxY, stock.bottom,
       stock.top), setup.workOrigin);
     var fixtures = [for (fixture in stock.fixtures) translated(fixture, setup.workOrigin)];
@@ -133,13 +139,18 @@ class WireProcessChecks {
       var pair = frame.pointsAt(geometry, distance);
       var points = [pair.a.x, pair.a.y, pair.a.z, pair.b.x, pair.b.y, pair.b.z];
       var q = map.mapCoordinates(points, true), actual = binding.kinematics.stationPoints(q);
-      for (i in 0...6)
-        if (Math.abs(actual[i] - points[i]) > 1e-9)
+      for (i in 0...6) {
+        if (Math.abs(actual[i] - points[i]) > 1e-9) {
           throw new WireProcessError("WIRE_GEOMETRY", source,
             "Material station planes differ from installed kinematics");
-      if (boundLower != null && boundUpper != null) for (i in 0...4)
-        if (q[i] < boundLower[i] - 1e-12 || q[i] > boundUpper[i] + 1e-12)
-        throw new WireProcessError("WIRE_TRAVEL", source, 'Tower ${binding.axisIds[i]} joint limit exceeded');
+        }
+      }
+      if (boundLower != null && boundUpper != null) {
+        for (i in 0...4) {
+          if (q[i] < boundLower[i] - 1e-12 || q[i] > boundUpper[i] + 1e-12)
+            throw new WireProcessError("WIRE_TRAVEL", source, 'Tower ${binding.axisIds[i]} joint limit exceeded');
+        }
+      }
       values.push(q);
     }
     var problem = binding.kinematics.linearSpanProblem(values[0], values[1]);

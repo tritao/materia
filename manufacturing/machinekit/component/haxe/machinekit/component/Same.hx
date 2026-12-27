@@ -12,7 +12,9 @@ import std.collections.ReadonlyArray;
 class Same {
   public static function strings(a:Array<String>, b:Array<String>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i] != b[i]) return false;
+    for (i in 0...a.length) {
+      if (a[i] != b[i]) return false;
+    }
     return true;
   }
 
@@ -21,22 +23,34 @@ class Same {
 
   public static function connectors(a:ReadonlyArray<Connector>, b:ReadonlyArray<Connector>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i].name != b[i].name || a[i].role != b[i].role
-      || !frame(a[i].frame, b[i].frame)) return false;
+    for (i in 0...a.length) {
+      if (a[i].name != b[i].name || a[i].role != b[i].role
+        || !frame(a[i].frame, b[i].frame)) {
+        return false;
+      }
+    }
     return true;
   }
 
   public static function ports(a:ReadonlyArray<ComponentPort>, b:ReadonlyArray<ComponentPort>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i].name != b[i].name || a[i].kind != b[i].kind || a[i].role != b[i].role
-      || a[i].iface != b[i].iface || a[i].required != b[i].required || a[i].connector != b[i].connector) return false;
+    for (i in 0...a.length) {
+      if (a[i].name != b[i].name || a[i].kind != b[i].kind || a[i].role != b[i].role
+        || a[i].iface != b[i].iface || a[i].required != b[i].required || a[i].connector != b[i].connector) {
+        return false;
+      }
+    }
     return true;
   }
 
   public static function diagnostics(a:Array<Diagnostic>, b:Array<Diagnostic>):Bool {
     if (a.length != b.length) return false;
-    for (i in 0...a.length) if (a[i].severity != b[i].severity || a[i].code != b[i].code || a[i].subject != b[i].subject
-      || a[i].message != b[i].message) return false;
+    for (i in 0...a.length) {
+      if (a[i].severity != b[i].severity || a[i].code != b[i].code || a[i].subject != b[i].subject
+        || a[i].message != b[i].message) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -48,7 +62,9 @@ class Same {
       if (x.partNumber != y.partNumber || x.description != y.description || x.quantity != y.quantity
         || x.material != y.material || x.familyId != y.familyId || x.manufacturingVariant != y.manufacturingVariant
         || x.manufacturingProcess != y.manufacturingProcess || x.typeId != y.typeId || x.valuesKey != y.valuesKey
-        || x.fingerprint != y.fingerprint || x.maturity != y.maturity) return false;
+        || x.fingerprint != y.fingerprint || x.maturity != y.maturity) {
+        return false;
+      }
     }
     return true;
   }

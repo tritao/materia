@@ -12,7 +12,7 @@ class BeltDisplayTests {
     while (!std.fs.Files.metadata(root
       + "/manufacturing/machinekit/examples/gantry-picker/materia.project.hxon").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Could not locate Materia repository";
       root = parent;
@@ -51,10 +51,14 @@ class BeltDisplayTests {
       var old = retained.environment[index], current = advanced.environment[index];
       check(old.id == current.id && old.position != current.position && old.rotation != current.rotation,
         "each published part pose owns its arrays");
-      for (axis in 0...3) check(old.position[axis] == retainedPositions[index][axis],
-        "advancing simulation preserves retained snapshot positions");
-      for (axis in 0...4) check(old.rotation[axis] == retainedRotations[index][axis],
-        "advancing simulation preserves retained snapshot rotations");
+      for (axis in 0...3) {
+        check(old.position[axis] == retainedPositions[index][axis],
+          "advancing simulation preserves retained snapshot positions");
+      }
+      for (axis in 0...4) {
+        check(old.rotation[axis] == retainedRotations[index][axis],
+          "advancing simulation preserves retained snapshot rotations");
+      }
     }
     var settled = simulation.beltDisplayUpdates();
     var partial = false;

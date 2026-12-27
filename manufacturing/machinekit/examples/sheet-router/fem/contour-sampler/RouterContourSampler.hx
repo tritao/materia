@@ -35,7 +35,9 @@ private class PublicationReserveAblation extends motionkit.robot.PublishedPathCl
   public function new(mode:String, width:Int, restart:Float) {
     super(0.001, width, 0.001, restart);
     if (mode != "none"
-      && mode != "filter" && mode != "restart" && mode != "full") throw "Unknown publication-reserve ablation";
+      && mode != "filter" && mode != "restart" && mode != "full") {
+      throw "Unknown publication-reserve ablation";
+    }
     this.mode = mode;
   }
   override public function planningDerivativeBounds():{first:Float, second:Float} {
@@ -111,12 +113,14 @@ class RouterContourSampler {
     return result;
   }
   static function peakRssKiB():Int {
-    for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (line.startsWith("VmHWM:")) {
-      var value = (switch Int.parse(line.substr(6).split("kB")[0].trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-      if (value != null && value > 0) return value;
+    for (line in Files.readText("/proc/self/status").unwrap().split("\n")) {
+      if (line.startsWith("VmHWM:")) {
+        var value = (switch Int.parse(line.substr(6).split("kB")[0].trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
+        if (value != null && value > 0) return value;
+      }
     }
     throw "Linux compilation peak RSS is unavailable";
   }
@@ -130,10 +134,10 @@ class RouterContourSampler {
     if (control != null && control != std.json.JsonValue.Null)
       throw "Controlled router histories require the published executor producer";
     var shapeVal = raw.field("shaping");
-    var shape = shapeVal == null ? null : shapeVal.asObject();
+    var shape = shapeVal?.asObject();
     if (shape == null) throw "Explicit shaping configuration required";
     var admissionVal = raw.field("clockAdmission");
-    var admission = admissionVal == null ? null : admissionVal.asObject();
+    var admission = admissionVal?.asObject();
     if (admission == null) throw "Explicit clock admission allocation required";
     var config:SamplerConfig = {
       clockAdmission: {
@@ -156,15 +160,23 @@ class RouterContourSampler {
     if (config.entry != "none" && config.entry != "rapid-x") throw "Unknown contour entry";
     if (config.backend != "affine" && config.backend != "toppra") throw "Unknown contour timing backend";
     if (config.shaping.kind != "none"
-      && config.shaping.kind != "zv" && config.shaping.kind != "zvd") throw "Unknown distance shaping policy";
+      && config.shaping.kind != "zv" && config.shaping.kind != "zvd") {
+      throw "Unknown distance shaping policy";
+    }
     if (config.shaping.kind == "none" && (config.shaping.frequencyHz != 0
-      || config.shaping.dampingRatio != 0)) throw "Unshaped policy must have zero shaping frequency/damping";
+      || config.shaping.dampingRatio != 0)) {
+      throw "Unshaped policy must have zero shaping frequency/damping";
+    }
     if (config.shaping.kind != "none" && config.backend != "affine") throw "Distance shaping requires affine timing";
     if (!Math.isFinite(config.dt) || config.dt <= 0 || config.dt > 0.001) throw "Use a positive timestep at most 1 ms";
     if (config.jerkSource == null
-      || config.jerkSource.trim().length == 0) throw "Explicit jerk provenance required";
+      || config.jerkSource.trim().length == 0) {
+      throw "Explicit jerk provenance required";
+    }
     if (config.clockAdmission.accelerationStepMPerS2 <= 0 || config.clockAdmission.source.trim().length
-      == 0) throw "Positive clock acceleration allocation and provenance required";
+      == 0) {
+      throw "Positive clock acceleration allocation and provenance required";
+    }
     var jerks = [config.jerkX, config.jerkY, config.jerkZ];
     var ablation = std.process.Environment.variable("MOTIONKIT_ROUTER_RESERVE_ABLATION");
     var reserveSettings:Null<PublicationReserveAblation> = null;
@@ -186,8 +198,12 @@ class RouterContourSampler {
         restartText == null ? 1.0 : Float.parse(restartText.trim()).unwrapOr(Float.NaN));
       publicationSeconds = windowText == null ? 1.0 : Float.parse(windowText.trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(publicationSeconds) || publicationSeconds <= 0) throw "Invalid diagnostic publication window";
-      for (value in driveJerks) if (!Math.isFinite(value)
-        || value <= 0) throw "Explicit positive physical drive jerk required";
+      for (value in driveJerks) {
+        if (!Math.isFinite(value)
+          || value <= 0) {
+          throw "Explicit positive physical drive jerk required";
+        }
+      }
     }
     var model = new RobotModel("unmeasured-router-cartesian-timing-fixture");
     var links = [for (i in 0...4) model.addLink(new Link('link-$i'))];
@@ -223,8 +239,8 @@ class RouterContourSampler {
     limits.continuity(1, executorContinuity.velocityStepMPerS);
     if (config.backend == "affine") {
       limits.continuity(2, 1e-8);
-      limits.admitClockSteps(new trajectorykit.validation.ClockStepAdmission(std.Int64.ofInt(4),
-        std.Int64.ofInt(1),
+      limits.admitClockSteps(new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4),
+        Int64.ofInt(1),
         [for (id in ["x", "y", "z"]) id == "z" ? null : new trajectorykit.validation.ClockStepCoordinate(id,
         "m",
         config.clockAdmission.accelerationStepMPerS2,
@@ -234,9 +250,11 @@ class RouterContourSampler {
     }
     var solver = new AxisKinematics(MotionSystemBlueprint.fromRobotModel(model, axes));
     var backend:Null<PathTimingBackend> = config.backend == "toppra" ? new ToppraPathTiming() : null;
-    if (config.shaping.kind != "none") backend = new AffinePathTiming(1e-6,
-      solver.affineMap(),
-      InputShaper.named(config.shaping.kind, config.shaping.frequencyHz, config.shaping.dampingRatio).impulses);
+    if (config.shaping.kind != "none") {
+      backend = new AffinePathTiming(1e-6,
+        solver.affineMap(),
+        InputShaper.named(config.shaping.kind, config.shaping.frequencyHz, config.shaping.dampingRatio).impulses);
+    }
     var compiler = new ProgramCompiler(solver,
       limits,
       "work",
@@ -272,22 +290,31 @@ class RouterContourSampler {
     var planningPeakRss = peakRssKiB();
     var plans:Array<ExecutionPlan> = [];
     var ends:Array<Float> = [], duration = 0.0, segments = 0;
-    for (block in compiled.blocks) for (plan in block.plans) {
-      plans.push(plan);
-      duration += plan.durationSeconds;
-      ends.push(duration);
-      segments += plan.segmentDurations().length();
-      for (index in [TrajectoryCoreConstants.MK_CHECK_VELOCITY,
-        TrajectoryCoreConstants.MK_CHECK_ACCELERATION]) if (plan.report.checks[index].status
-        != TrajectoryCoreConstants.MK_CHECK_PASSED)
-        throw 'Contour certificate $index missing: ${plan.report.checks[index].status}';
-      var continuity = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_CONTINUITY].status;
-      // The aggregate report remains unchecked when TOPP-RA's C2 is unclaimed;
-      // requested C0/C1 failures still reject ExecutionPlan.create above.
-      if (continuity == TrajectoryCoreConstants.MK_CHECK_FAILED || config.backend == "affine"
-        && continuity != TrajectoryCoreConstants.MK_CHECK_PASSED) throw "Contour continuity certificate missing";
-      if (config.backend == "affine" && plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
-        != TrajectoryCoreConstants.MK_CHECK_PASSED) throw "Contour jerk certificate missing";
+    for (block in compiled.blocks) {
+      for (plan in block.plans) {
+        plans.push(plan);
+        duration += plan.durationSeconds;
+        ends.push(duration);
+        segments += plan.segmentDurations().length();
+        for (index in [TrajectoryCoreConstants.MK_CHECK_VELOCITY,
+          TrajectoryCoreConstants.MK_CHECK_ACCELERATION]) {
+          if (plan.report.checks[index].status
+            != TrajectoryCoreConstants.MK_CHECK_PASSED) {
+            throw 'Contour certificate $index missing: ${plan.report.checks[index].status}';
+          }
+        }
+        var continuity = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_CONTINUITY].status;
+        // The aggregate report remains unchecked when TOPP-RA's C2 is unclaimed;
+        // requested C0/C1 failures still reject ExecutionPlan.create above.
+        if (continuity == TrajectoryCoreConstants.MK_CHECK_FAILED || (config.backend == "affine"
+          && continuity != TrajectoryCoreConstants.MK_CHECK_PASSED)) {
+          throw "Contour continuity certificate missing";
+        }
+        if (config.backend == "affine" && plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+          != TrajectoryCoreConstants.MK_CHECK_PASSED) {
+          throw "Contour jerk certificate missing";
+        }
+      }
     }
     if (plans.length == 0) throw "Contour compiler emitted no plans";
     var output = new StringBuilder();

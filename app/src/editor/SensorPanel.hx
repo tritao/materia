@@ -38,14 +38,14 @@ import std.Int64;
 /** Sensor dock panel and its script-owned controls. */
 class SensorPanel {
   static function actionRowStyle():LayoutStyle {
-    var rowStyle = ReferenceEditorApp.actionRowStyle();
+    final rowStyle = ReferenceEditorApp.actionRowStyle();
     rowStyle.childGap = 6.0;
     rowStyle.rowGap = 6.0;
     return rowStyle;
   }
 
   static function actionColumnStyle():LayoutStyle {
-    var columnStyle = ReferenceEditorApp.actionColumnStyle();
+    final columnStyle = ReferenceEditorApp.actionColumnStyle();
     columnStyle.childGap = 8.0;
     return columnStyle;
   }
@@ -56,85 +56,97 @@ class SensorPanel {
 
   // A section heading needs air above it to read as the start of a new group.
   static function spacedHeading(app:ReferenceEditorApp, label:String):View {
-    var headingStyle = new LayoutStyle {padding = new Insets(0.0, 12.0, 0.0, 0.0)};
+    final headingStyle = new LayoutStyle {padding = new Insets(0.0, 12.0, 0.0, 0.0)};
     return app.sectionHeading(label, headingStyle);
   }
 
   static function buildRobotRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
       ownership:Null<ScriptOwnership>, machineIds:Array<String>):Array<Keyed> {
-    var sensors = app.sensors;
-    var robotRows:Array<Keyed> = [];
-    var worldIds = app.world.robotIds().copy();
-    var configuredIds = sensors.configuredRobotIds();
-    for (id in configuredIds.concat(machineIds)) if (worldIds.indexOf(id) < 0) worldIds.push(id);
+    final sensors = app.sensors;
+    final robotRows:Array<Keyed> = [];
+    final worldIds = app.world.robotIds().copy();
+    final configuredIds = sensors.configuredRobotIds();
+    for (id in configuredIds.concat(machineIds)) {
+      if (!worldIds.contains(id)) worldIds.push(id);
+    }
     std.Comparison.sort(worldIds);
     for (id in worldIds) {
-      var configured = configuredIds.indexOf(id) >= 0;
-      if (!configured && machineIds.indexOf(id) >= 0) {
+      final configured = configuredIds.contains(id);
+      if (!configured && machineIds.contains(id)) {
         robotRows.push(new Keyed("robot:" + id, new Text(id + " · defined in the project")));
         continue;
       }
-      var robotButton = new Button(id, null, () -> {
+      final robotButton = new Button(id, null, () -> {
         sensors.showRobot(id);
         app.invalidateView();
       }, configured, null, configured && id == sensors.robotId);
       robotRows.push(new Keyed("robot:" + id, robotButton));
     }
     if (robotRows.length == 0) robotRows.push(new Keyed("robot-id", new Text("Robot: " + sensors.robotId)));
-    if (assembly == null) robotRows.push(new Keyed("add-robot",
-      new Button("Add robot", null, () -> {
-        sensors.addRobotConfiguration(worldIds);
-        app.invalidateView();
-      }, ownership == null, null, null, null, IconName.Plus, accessibilityLabel: "Add robot configuration")));
+    if (assembly == null) {
+      robotRows.push(new Keyed("add-robot",
+        new Button("Add robot", null, () -> {
+          sensors.addRobotConfiguration(worldIds);
+          app.invalidateView();
+        }, ownership == null, null, null, null, IconName.Plus, accessibilityLabel: "Add robot configuration")));
+    }
     return robotRows;
   }
 
   static function buildDeviceRows(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
       machineNote:String):Array<Keyed> {
-    var sensors = app.sensors;
-    var tokens = app.appearance.theme.tokens;
-    var rows:Array<Keyed> = [];
-    if (assembly != null) rows.push(new Keyed("machine-sensors", new Text(machineNote, null,
-      tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
+    final sensors = app.sensors;
+    final tokens = app.appearance.theme.tokens;
+    final rows:Array<Keyed> = [];
+    if (assembly != null) {
+      rows.push(new Keyed("machine-sensors", new Text(machineNote, null,
+        tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
+    }
     // A reading changes with every presented frame, so each has a text of its own and the panel is not built again.
-    function live(key:String, read:Void->String):Keyed {
+    function live(key:String, read:() -> String):Keyed {
       return new Keyed("live:" + key, new LiveText("live", () -> read(), null, tokens.textSecondary,
         TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
         TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
-    var simulating = app.simulation.isActive();
-    if (assembly != null) for (declared in app.session.robotSensors) {
-      rows.push(new Keyed("declared:" + declared.id,
-        new Text(declared.id + " · " + declared.kind + " · defined in the project")));
-      if (simulating) rows.push(live("declared:" + declared.id,
-        () -> declaredReading(app, declared.id, declared.kind)));
+    final simulating = app.simulation.isActive();
+    if (assembly != null) {
+      for (declared in app.session.robotSensors) {
+        rows.push(new Keyed("declared:" + declared.id,
+          new Text(declared.id + " · " + declared.kind + " · defined in the project")));
+        if (simulating) {
+          rows.push(live("declared:" + declared.id,
+            () -> declaredReading(app, declared.id, declared.kind)));
+        }
+      }
     }
     for (index in 0...sensors.model.sensors.length) {
-      var sensor = sensors.model.sensors[index];
+      final sensor = sensors.model.sensors[index];
       // A narrow dock has no room for the kind as well, and only cameras are mount only.
-      var mountOnly = SensorConfiguration.isMountOnly(sensor);
-      var fullLabel = sensor.name + " · " + sensor.kind + (mountOnly ? " (mount only)" : "");
-      var button = new Button(mountOnly ? sensor.name + " · mount" : fullLabel, null, () -> {
+      final mountOnly = SensorConfiguration.isMountOnly(sensor);
+      final fullLabel = sensor.name + " · " + sensor.kind + (mountOnly ? " (mount only)" : "");
+      final button = new Button(mountOnly ? sensor.name + " · mount" : fullLabel, null, () -> {
         sensors.select(index);
         app.invalidateView();
       }, null, null, index == sensors.selectedIndex, accessibilityLabel: fullLabel);
       rows.push(new Keyed("sensor:" + sensor.id, button));
-      var robotId = sensors.robotId;
-      if (simulating && !SensorConfiguration.isMountOnly(sensor)) rows.push(live(robotId + "/" + sensor.id,
-        () -> SensorReadings.latest(app.currentFramePresentation(), robotId, sensor.id, sensor.maxRange)));
+      final robotId = sensors.robotId;
+      if (simulating && !SensorConfiguration.isMountOnly(sensor)) {
+        rows.push(live(robotId + "/" + sensor.id,
+          () -> SensorReadings.latest(app.currentFramePresentation(), robotId, sensor.id, sensor.maxRange)));
+      }
     }
     return rows;
   }
 
   static function buildDeviceActions(app:ReferenceEditorApp, assembly:Null<materia.assembly.AssemblyDefinition>,
       ownership:Null<ScriptOwnership>, editableSensors:Bool, machineNote:String):View {
-    var sensors = app.sensors;
-    var canAdd = ownership == null && assembly == null && editableSensors;
+    final sensors = app.sensors;
+    final canAdd = ownership == null && assembly == null && editableSensors;
     function addHelp(help:String):String return assembly != null ? machineNote
       : ownership != null ? "Sensors of this scene are defined by its script"
       : !editableSensors ? "Remote robot configuration is read-only" : help;
     function addButton(key:String, label:String, kind:String, help:String):Keyed {
-      var btn = new Button(label, null, () -> sensors.add(kind), canAdd, null, null, null, IconName.Plus);
+      final btn = new Button(label, null, () -> sensors.add(kind), canAdd, null, null, null, IconName.Plus);
       return new Keyed(key, new Tooltip(btn, new Text(addHelp(help)), placement: TooltipPlacement.Below));
     }
     return new Row([
@@ -149,7 +161,7 @@ class SensorPanel {
 
   static function buildRuntimeActions(app:ReferenceEditorApp, context:BuildContext, ownership:Null<ScriptOwnership>,
       outdated:Bool):View {
-    var commands = app.commands;
+    final commands = app.commands;
     // The command owns each action's enabled state, so nothing here can be pressed that the toolbar refuses.
     function commandAction(commandId:String, label:String, explanation:String,
         variant:ButtonVariant = ButtonVariant.Secondary):View {
@@ -158,19 +170,21 @@ class SensorPanel {
     }
     // The toolbar has these actions too, so here their accessible names say which panel's they are.
     function repeatedAction(commandId:String, label:String, explanation:String):View {
-      var enabled = context.commandFlags(commands, commandId) & 1 != 0;
+      final enabled = context.commandFlags(commands, commandId) & 1 != 0;
       return new Tooltip(new Button(label, null, () -> _ = commands.execute(commandId), enabled,
         accessibilityLabel: "Sensors: " + label), new Text(explanation), placement: TooltipPlacement.Below);
     }
-    var applied = app.simulation.appliedRevision != 0;
-    var apply = new Keyed("apply", commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
+    final applied = app.simulation.appliedRevision != 0;
+    final apply = new Keyed("apply", commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
       applied ? "Rebuild the simulation with the current configuration"
       : "Build the simulation with the current configuration",
       outdated ? ButtonVariant.Primary : ButtonVariant.Secondary));
-    var runtimeRows:Array<Keyed> = [];
+    final runtimeRows:Array<Keyed> = [];
     // The toolbar has Undo, Redo and the transport for every document; only a scripted setup, which is run and
     // overridden from this panel, repeats them here.
-    if (ownership == null) runtimeRows.push(new Keyed("configuration", new Row([apply], actionRowStyle())));
+    if (ownership == null) {
+      runtimeRows.push(new Keyed("configuration", new Row([apply], actionRowStyle())));
+    }
     else {
       runtimeRows.push(new Keyed("configuration", new Row([
         new Keyed("undo",
@@ -192,13 +206,13 @@ class SensorPanel {
           "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
       ], actionRowStyle())));
     }
-    var runtimeGroup = new RootModifier();
+    final runtimeGroup = new RootModifier();
     runtimeGroup.semantics = new Semantics(AccessibilityRole.Group, "Sensors simulation controls");
     return runtimeGroup.modify(new Column(runtimeRows, actionColumnStyle()));
   }
 
   static function buildBackendActions(app:ReferenceEditorApp, ownership:Null<ScriptOwnership>):View {
-    var simulation = app.simulation;
+    final simulation = app.simulation;
     function setBackend(target:Int):Void {
       if (ownership == null) simulation.setBackend(target);
       else try {
@@ -217,11 +231,11 @@ class SensorPanel {
 
   static function insertScriptOwnershipControls(app:ReferenceEditorApp, ownership:ScriptOwnership,
       content:Array<Keyed>):Void {
-    var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
+    final overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
     content.insert(4, new Keyed("script-actions",
       new Column([new Keyed("source", new Row([new Keyed("reload", new Button("Reload script", null, () -> {
         try {
-          var result = app.session.reloadScript();
+          final result = app.session.reloadScript();
           app.simulation.setBackend(result.backend);
           app.simulation.setTimestep(result.timestep);
           app.documentChanged();
@@ -249,10 +263,10 @@ class SensorPanel {
 
   static function appendSelectedSensor(app:ReferenceEditorApp, selected:robotkit.model.Sensor,
       ownership:Null<ScriptOwnership>, editableSensors:Bool, content:Array<Keyed>):Void {
-    var sensors = app.sensors;
+    final sensors = app.sensors;
     if (ownership != null) {
-      var sensorTarget = sensors.robotId + "/" + selected.id;
-      var sensorProperties = [
+      final sensorTarget = sensors.robotId + "/" + selected.id;
+      final sensorProperties = [
         "updateRate",
         "noiseStddev",
         "noiseSeed",
@@ -285,14 +299,16 @@ class SensorPanel {
         if (ownership.revertSensorRate(sensors.robotId, selected.id))
           app.refreshScriptMaterialization("Sensor rate reverted to script value");
       }, ownership.overridesEnabled))], actionRowStyle())));
-      if (!ownership.overridesEnabled) content.push(new Keyed("rate-locked",
-        new Text("Enable overrides above to change the script's values.", null,
-        app.appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (!ownership.overridesEnabled) {
+        content.push(new Keyed("rate-locked",
+          new Text("Enable overrides above to change the script's values.", null,
+          app.appearance.theme.tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      }
       content.push(new Keyed("sensor-revert", new Button("Revert selected sensor", null, () -> {
         if (ownership.revertTarget(sensorTarget)) app.refreshScriptMaterialization("Sensor overrides reverted");
       }, ownership.overridesEnabled)));
     }
-    var editable = ownership == null && editableSensors;
+    final editable = ownership == null && editableSensors;
     var properties = app.sensorProperties;
     if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
       properties = sensors.properties();
@@ -301,8 +317,8 @@ class SensorPanel {
       app.sensorInspectorModel = sensors.model;
     }
     // A narrow dock has no room for a name beside its value, such as the list of sensors that share a mount.
-    var inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
-    var inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
+    final inspectorStyle = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
+    final inspector = new PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
       enabled: editable, labelWidth: 100.0, stackedRows: app.viewportWidth < 1180.0, scrollable: false);
     // Each sensor has its own mount, so edited controls reset when the selection changes.
     content.push(new Keyed("properties:" + selected.id, inspector));
@@ -310,22 +326,22 @@ class SensorPanel {
 
   /** Retained by the observable document, sensor, simulation, session, and world fields it reads. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    var simulation = app.simulation;
-    var session = app.session;
-    var sensors = app.sensors;
-    var ownership = session.scriptOwnership;
-    var pending = simulation.pending(sensors, app.scene);
-    var backend = simulation.userBackendName();
-    var editableSensors = sensors.isEditable();
+    final simulation = app.simulation;
+    final session = app.session;
+    final sensors = app.sensors;
+    final ownership = session.scriptOwnership;
+    final pending = simulation.pending(sensors, app.scene);
+    final backend = simulation.userBackendName();
+    final editableSensors = sensors.isEditable();
     // A generated machine has its robots and sensors from its project; sensors added here would be on another robot.
-    var assembly = session.projectAssemblyDefinition;
-    var machineNote = "Sensors of this machine are defined in its project";
-    var machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
-    var style = ReferenceEditorApp.fillStyle();
+    final assembly = session.projectAssemblyDefinition;
+    final machineNote = "Sensors of this machine are defined in its project";
+    final machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
+    final style = ReferenceEditorApp.fillStyle();
     style.background = app.appearance.theme.tokens.surface;
-    var outdated = pending && simulation.isActive();
+    final outdated = pending && simulation.isActive();
 
-    var content:Array<Keyed> = [
+    final content:Array<Keyed> = [
       new Keyed("heading", app.sectionHeading("SENSORS")),
       new Keyed("apply-state", new Text(outdated ? "Pending changes · rebuild required"
         : simulation.isActive() ? "Configuration applied" : "No active simulation · Play builds one", null,
@@ -346,9 +362,11 @@ class SensorPanel {
       new Keyed("list", new Column(buildDeviceRows(app, assembly, machineNote), listStyle()))
     ];
     if (ownership != null) insertScriptOwnershipControls(app, ownership, content);
-    if (!editableSensors) content.push(new Keyed("read-only",
-      new Text("Remote robot configuration is read-only")));
-    var selected = sensors.selected();
+    if (!editableSensors) {
+      content.push(new Keyed("read-only",
+        new Text("Remote robot configuration is read-only")));
+    }
+    final selected = sensors.selected();
     if (selected != null) appendSelectedSensor(app, selected, ownership, editableSensors, content);
     content.push(new Keyed("fidelity-heading", spacedHeading(app, "PREVIEW FIDELITY")));
     content.push(new Keyed("fidelity", FidelityPanel.build(app)));
@@ -365,7 +383,7 @@ class SensorPanel {
       return problemLines(app, deviceProblems(app));
     })));
     if (problems.length > 0) content.insert(1, new Keyed("problems", problemLines(app, problems)));
-    var contentStyle = new LayoutStyle {
+    final contentStyle = new LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       // Around the content and not on the scroll view, which would leave as much of the panel's end out of reach.
@@ -376,7 +394,7 @@ class SensorPanel {
   }
 
   static function problemLines(app:ReferenceEditorApp, lines:Array<String>):View {
-    var style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
+    final style = new LayoutStyle {width = LayoutAxis.grow(), childGap = 4.0};
     return new Column([
       for (index in 0...lines.length) new Keyed("problem:" + index, new Text(lines[index], null,
         app.appearance.theme.tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter)))
@@ -387,7 +405,7 @@ class SensorPanel {
   static function diagnosticText(sensors:SensorConfiguration,
       diagnostic:robotkit.runtime.RobotCompileDiagnostic):String {
     for (index in 0...sensors.model.sensors.length) {
-      var path = "sensors[" + index + "]";
+      final path = "sensors[" + index + "]";
       if (diagnostic.path == path || diagnostic.path.startsWith(path + "."))
         return sensors.model.sensors[index].name + ": " + diagnostic.message;
     }
@@ -397,22 +415,22 @@ class SensorPanel {
   /** What stopped the running simulation's lasers and cameras. */
   static function deviceProblems(app:ReferenceEditorApp):Array<String> {
     if (!app.simulation.isActive()) return [];
-    var lasers = LaserProfileSessionProvider.host(app.simulation);
-    var cameras = app.simulation.simulatedCameras();
-    var laserFailure = lasers == null ? null : lasers.failure;
+    final lasers = LaserProfileSessionProvider.host(app.simulation);
+    final cameras = app.simulation.simulatedCameras();
+    final laserFailure = lasers?.failure;
     return (laserFailure == null ? [] : ["Laser sensors stopped: " + laserFailure])
       .concat(cameras == null ? [] : cameras.problems());
   }
 
   /** The latest from a sensor the project declares: its laser or camera host's state, or its robot's stream. */
   static function declaredReading(app:ReferenceEditorApp, id:String, kind:String):String {
-    var frame = app.currentFramePresentation();
+    final frame = app.currentFramePresentation();
     if (kind == "laser") {
-      var lasers = LaserProfileSessionProvider.host(app.simulation);
+      final lasers = LaserProfileSessionProvider.host(app.simulation);
       return lasers == null ? "Not simulated" : lasers.status(id);
     }
     if (kind == "camera") {
-      var cameras = app.simulation.simulatedCameras();
+      final cameras = app.simulation.simulatedCameras();
       return cameras == null ? "Not simulated" : cameras.status(id);
     }
     return SensorReadings.latest(frame, null, id);
@@ -421,7 +439,7 @@ class SensorPanel {
   /** The robots a simulation builds from the project's own machine, one for each of its controllers. */
   static function assemblyRobotIds(session:app.ProjectDocumentSession,
       assembly:materia.assembly.AssemblyDefinition):Array<String> {
-    var controllers = session.controllers;
+    final controllers = session.controllers;
     return controllers.length <= 1 ? [AssemblyRobot.idFor(assembly, null)] : [
       for (control in controllers) AssemblyRobot.idFor(assembly, control.id)
     ];
@@ -438,19 +456,26 @@ private class SensorReadings {
    */
   public static function latest(presentation:Null<ApplicationPresentationSnapshot>, robotId:Null<String>, id:String,
       ?maxRange:Float):String {
-    if (presentation != null) for (robot in presentation.robots) if (robotId == null || robot.id == robotId)
-      for (frame in robot.sensors) if (frame.sensorId == id) {
-      var age = presentation.simulationTime - Int64.toFloat(frame.sourceTimestampNs) * 1e-9;
-      // The presented pose can be a little older than the newest reading.
-      return describe(frame, maxRange) + (age < -0.1 ? "" : " · " + rounded(Math.max(0.0, age)) + " s ago");
+    if (presentation != null) {
+      for (robot in presentation.robots) {
+        if (robotId == null || robot.id == robotId) {
+          for (frame in robot.sensors) {
+            if (frame.sensorId == id) {
+              final age = presentation.simulationTime - Int64.toFloat(frame.sourceTimestampNs) * 1e-9;
+              // The presented pose can be a little older than the newest reading.
+              return describe(frame, maxRange) + (age < -0.1 ? "" : " · " + rounded(Math.max(0.0, age)) + " s ago");
+            }
+          }
+        }
+      }
     }
     return "No reading yet";
   }
 
   static function describe(frame:SensorFrame, maxRange:Null<Float>):String {
-    var image = frame.image;
+    final image = frame.image;
     if (image != null) return 'Image ${image.width} × ${image.height} px';
-    var values = frame.values.toArray();
+    final values = frame.values.toArray();
     if (values.length == 0) return "No values";
     return switch frame.kind {
       case "lidar":
@@ -471,7 +496,7 @@ private class SensorReadings {
   }
 
   static function list(values:Array<Float>):String {
-    var shown = [for (value in values.slice(0, SHOWN_VALUES)) rounded(value)].join(", ");
+    final shown = [for (value in values.slice(0, SHOWN_VALUES)) rounded(value)].join(", ");
     return values.length > SHOWN_VALUES ? shown + " and " + (values.length - SHOWN_VALUES) + " more" : shown;
   }
 

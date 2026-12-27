@@ -44,26 +44,30 @@ class AuthoringScale {
     final mounts = (count / 6).toInt();
     final ids = new Map<String, Bool>();
     var instances = 0;
-    for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance = cast(element, InstanceElement);
-      final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
-      final id = cast(tag.value, String);
-      if (ids.exists(id)) throw new Exception("Duplicate occurrence " + id);
-      ids.set(id, true);
-      instances++;
-      if (id.startsWith("c") && id.endsWith("1")) {
-        final expected = local && id == "c01" ? "17HS08-1004S" : "17HS19-1684S1";
-        if (instance.resolvedToken("model") != expected) throw new Exception("Stale motor " + id);
-      }
-      if (id.endsWith("2") && instance.resolved("thickness") != thickness) throw new Exception("Stale plate " + id);
-      if (!id.startsWith("c") || (!id.endsWith("1") && !id.endsWith("2"))) {
-        if (instance.resolved("length") != thickness + 4) throw new Exception("Stale screw " + id);
-        if (id.startsWith("c") && Math.abs(instance.connector("tip").location.plane.origin.z + 4) > 1e-6)
-          throw new Exception("Screw lost engagement " + id);
+    for (element in cad.allElements()) {
+      if (element.kind == "instance") {
+        final instance = cast(element, InstanceElement);
+        final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
+        final id = cast(tag.value, String);
+        if (ids.exists(id)) throw new Exception("Duplicate occurrence " + id);
+        ids.set(id, true);
+        instances++;
+        if (id.startsWith("c") && id.endsWith("1")) {
+          final expected = local && id == "c01" ? "17HS08-1004S" : "17HS19-1684S1";
+          if (instance.resolvedToken("model") != expected) throw new Exception("Stale motor " + id);
+        }
+        if (id.endsWith("2") && instance.resolved("thickness") != thickness) throw new Exception("Stale plate " + id);
+        if (!id.startsWith("c") || (!id.endsWith("1") && !id.endsWith("2"))) {
+          if (instance.resolved("length") != thickness + 4) throw new Exception("Stale screw " + id);
+          if (id.startsWith("c") && Math.abs(instance.connector("tip").location.plane.origin.z + 4) > 1e-6)
+            throw new Exception("Screw lost engagement " + id);
+        }
       }
     }
     if (instances != count
-      || cad.allRelationships().length != mounts * 5) throw new Exception("Incorrect assembly counts");
+      || cad.allRelationships().length != mounts * 5) {
+      throw new Exception("Incorrect assembly counts");
+    }
     final lines = MachineKitDocuments.bom(cad).lines();
     final quantities = [for (line in lines) line.quantity];
     quantities.sort((a, b) -> std.Comparison.compare(a, b));

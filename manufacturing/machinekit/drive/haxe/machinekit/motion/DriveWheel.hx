@@ -25,15 +25,19 @@ class DriveWheel extends MachineComponent {
   }
 
   /** Depth of the dish in the outer face, and the tread ring it leaves round it. */
-  static inline var DISH_DEPTH:Float = 3;
-  static inline var TREAD_RING:Float = 12;
+  static inline final DISH_DEPTH:Float = 3;
+  static inline final TREAD_RING:Float = 12;
 
   public function new(diameter:Float, width:Float, boreDiameter:Float, hubDiameter:Float, hubLength:Float) {
     for (value in [diameter, width,
-      boreDiameter, hubDiameter, hubLength]) if (!Math.isFinite(value)) throw "Drive wheel dimensions must be finite";
+      boreDiameter, hubDiameter, hubLength]) {
+      if (!Math.isFinite(value)) throw "Drive wheel dimensions must be finite";
+    }
     if (!(boreDiameter > 0) || !(hubDiameter > boreDiameter + 4)
       || !(diameter / 2 - TREAD_RING > hubDiameter / 2 + 2) || !(width > DISH_DEPTH + 2) || !(hubLength
-      >= 0)) throw "Drive wheel needs a bore inside its hub, the hub inside its tread, and a positive width";
+      >= 0)) {
+      throw "Drive wheel needs a bore inside its hub, the hub inside its tread, and a positive width";
+    }
     var text = 'D${Dimension.format(diameter)}-W${Dimension.format(width)}-B${Dimension.format(boreDiameter)}';
     super('DRIVE-WHEEL-$text-H${Dimension.format(hubDiameter)}x${Dimension.format(hubLength)}',
       'Drive wheel, ${Dimension.format(diameter)} x ${Dimension.format(width)} mm, ${Dimension.format(boreDiameter)} mm bore',
@@ -92,8 +96,10 @@ class DriveWheel extends MachineComponent {
     var section = new cadkit.parametric.recording.Outline(inner, 0);
     if (hubLength > 0) section.line(hub, 0).line(hub, hubLength);
     section.line(r, hubLength).to("tread", r, outer);
-    if (detail != Envelope) section.line(r - TREAD_RING, outer).line(r - TREAD_RING, outer - DISH_DEPTH).line(hub,
-      outer - DISH_DEPTH).line(hub, outer);
+    if (detail != Envelope) {
+      section.line(r - TREAD_RING, outer).line(r - TREAD_RING, outer - DISH_DEPTH).line(hub,
+        outer - DISH_DEPTH).line(hub, outer);
+    }
     section.line(inner, outer);
     return b.label((detail == Envelope ? section.close() : section.close("bore")).turned(b), "Wheel");
   }

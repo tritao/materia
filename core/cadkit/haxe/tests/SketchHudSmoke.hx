@@ -12,10 +12,10 @@ import cadkit.sketch.edit.SketchToolHarness;
 import cadkit.sketch.edit.SlotTool;
 
 /**
-	the numbers beside the cursor. Tab locks what was typed and moves on, a
-	locked number holds while the cursor moves, Enter finishes the gesture with them, and each locked number becomes a
-	dimension in the sketch.
-*/
+  the numbers beside the cursor. Tab locks what was typed and moves on, a
+  locked number holds while the cursor moves, Enter finishes the gesture with them, and each locked number becomes a
+  dimension in the sketch.
+ */
 class SketchHudSmoke {
   public static function run():Void {
     lines();
@@ -39,9 +39,10 @@ class SketchHudSmoke {
   }
 
   static function field(editor:SketchEditor, name:String):HudField {
-    for (candidate in editor.hud.fields())
+    for (candidate in editor.hud.fields()) {
       if (candidate.name == name)
         return candidate;
+    }
     throw "SketchHudSmoke: no field " + name + " among " + [for (f in editor.hud.fields()) f.name].join(",");
   }
 
@@ -74,7 +75,7 @@ class SketchHudSmoke {
     editor.hud.type("30");
     expect(editor.keyDown("Enter"), "Enter finishes the line");
     var sketch = editor.sketch();
-    expect(sketch.entities().length == 2 && sketch.entities().filter(e -> e.construction).length == 1,
+    expect(sketch.entities().length == 2 && sketch.entities().count(e -> e.construction) == 1,
       "the line and the construction horizontal it is measured from");
     expect(count(editor, "distance") == 1 && count(editor, "angle") == 1 && count(editor, "horizontal") == 1,
       "the locked numbers are dimensions");

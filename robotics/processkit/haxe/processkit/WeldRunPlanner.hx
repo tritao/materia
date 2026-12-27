@@ -21,7 +21,9 @@ class WeldRunPlanner {
       check:(Int, Int, Array<Float>) -> Array<Float>):Array<CheckedWeldRun> {
     if (segments < 1 || start == null || start.length == 0 || check == null)
       throw "Weld run partition requires segments, an initial posture and a checker";
-    for (value in start) if (!Math.isFinite(value)) throw "Invalid weld run initial posture";
+    for (value in start) {
+      if (!Math.isFinite(value)) throw "Invalid weld run initial posture";
+    }
     return new WeldRunSearch(segments, start.length, check).solve(start);
   }
 }
@@ -55,7 +57,9 @@ private class WeldRunSearch {
       try {
         end = check(from, to, start.copy());
         if (end == null || end.length != joints) throw "Checker returned an incompatible joint posture";
-        for (value in end) if (!Math.isFinite(value)) throw "Checker returned a nonfinite joint posture";
+        for (value in end) {
+          if (!Math.isFinite(value)) throw "Checker returned a nonfinite joint posture";
+        }
         end = end.copy();
       } catch (error:Exception) {
         if (reasons.length < 8) reasons.push('segments $from..$to: ${error}');

@@ -22,31 +22,47 @@ class MillLiftingPattern {
       "[]"), existing),
       mass = machinekit.structural.FoundationSizing.asCastMass(foundation);
     if (mass.mass <= 0 || !Math.isFinite(mass.mass)
-      || mass.unaccounted.length > 0) throw "Lifting layout needs the source foundation mass and centre of mass";
+      || mass.unaccounted.length > 0) {
+      throw "Lifting layout needs the source foundation mass and centre of mass";
+    }
     var servicePolicy = machinekit.design.ThreadedHolePolicy.resolve(details.liftingThread.thread, C45Bright);
     var minimumWidth = Math.ceil(details.liftingThread.thread.majorDiameter + 2 * servicePolicy.minWall);
     var footprints = [for (width in minimumWidth...Math.floor(details.liftingPlateWidthMm) + 1) {
       width: (width: Float), depth: details.liftingPlateDepthMm
     }];
     if (footprints.length == 0) throw "Lifting stock cannot retain the policy thread wall";
-    for (footprint in footprints) if (!Math.isFinite(footprint.width + footprint.depth)
-      || footprint.width <= 0 || footprint.depth <= 0) throw "Invalid source lifting plate footprint";
+    for (footprint in footprints) {
+      if (!Math.isFinite(footprint.width + footprint.depth)
+        || footprint.width <= 0 || footprint.depth <= 0) {
+        throw "Invalid source lifting plate footprint";
+      }
+    }
     footprints.sort((a, b) -> {
       var area = std.Comparison.compare(a.width * a.depth, b.width * b.depth);
       return area != 0 ? area : std.Comparison.compare(a.width, b.width);
     });
     var share = mass.mass * rule.gravityMps2 / Math.min(rule.liftingLoadPaths, 4);
     if (details.liftingLandStepMm <= 0
-      || details.liftingMaximumLandMm < details.liftingLandStepMm) throw "Invalid lifting land search rule";
+      || details.liftingMaximumLandMm < details.liftingLandStepMm) {
+      throw "Invalid lifting land search rule";
+    }
     var seeds:Array<{x:Float, y:Float, turn:Int}> = [];
     var count = Math.floor(details.liftingMaximumLandMm / details.liftingLandStepMm);
-    for (ix in 1...count + 1) for (iy in 1...count + 1) for (turn in [0,
-      1]) if (ix * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()
-      && iy * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()) seeds.push({
-        x: ix * details.liftingLandStepMm,
-        y: iy * details.liftingLandStepMm,
-        turn: turn
-      });
+    for (ix in 1...count + 1) {
+      for (iy in 1...count + 1) {
+        for (turn in [0,
+          1]) {
+          if (ix * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()
+            && iy * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()) {
+            seeds.push({
+              x: ix * details.liftingLandStepMm,
+              y: iy * details.liftingLandStepMm,
+              turn: turn
+            });
+          }
+        }
+      }
+    }
     seeds.sort((a, b) -> {
       var sum = std.Comparison.compare(a.x + a.y, b.x + b.y);
       if (sum != 0) return sum;
@@ -82,85 +98,91 @@ class MillLiftingPattern {
     var neighbours:Null<machinekit.structural.SourceSteel> = null;
     try {
       neighbours = new machinekit.structural.SourceSteel(fixed);
-      for (sx in [-1, 1]) for (sy in [-1, 1]) {
-        var id = "lift" + (sx < 0 ? "Left" : "Right") + (sy < 0 ? "Front" : "Rear");
-        var failures:Array<String> = [], chosen:Null<CastInsertPlacement> = null;
-        for (footprint in footprints) {
-          for (seed in seeds) {
-            try {
-              var candidate = placement(id,
-                body,
-                details,
-                footprint.width,
-                footprint.depth,
-                sx,
-                sy,
-                share,
-                seed,
-                topFace,
-                scope);
-              InsertAnchorGeometry.checkSourceClearance(candidate,
-                neighbours,
-                resin,
-                [body.number("width"), body.number("depth"), body.number("height")],
-                CastingShopRecipe.minimumSteelSpacingMm());
-              // Use the source contract to reject a new side breakout as
-              // well as volume outside the resin. Only the top is open.
-              new MineralFoundation(body.copy().setToken("postCureBonds",
-                "[]"), existing.concat([candidate])).body.finishedCavities();
-              var placed = machinekit.structural.CastingRegionCad.part(Placed({
-                solid: Insert(candidate.part.insertSpec().body),
-                pose: candidate.pose
-              }));
-              var outside:Null<cadkit.modeling.Part> = null;
-              var missing = 0.0;
+      for (sx in [-1, 1]) {
+        for (sy in [-1, 1]) {
+          var id = "lift" + (sx < 0 ? "Left" : "Right") + (sy < 0 ? "Front" : "Rear");
+          var failures:Array<String> = [], chosen:Null<CastInsertPlacement> = null;
+          for (footprint in footprints) {
+            for (seed in seeds) {
               try {
-                outside = placed.subtract(resin);
-                missing = outside.volume();
-              } catch (error:Exception) {
-                if (outside != null) outside.close();
+                var candidate = placement(id,
+                  body,
+                  details,
+                  footprint.width,
+                  footprint.depth,
+                  sx,
+                  sy,
+                  share,
+                  seed,
+                  topFace,
+                  scope);
+                InsertAnchorGeometry.checkSourceClearance(candidate,
+                  neighbours,
+                  resin,
+                  [body.number("width"), body.number("depth"), body.number("height")],
+                  CastingShopRecipe.minimumSteelSpacingMm());
+                // Use the source contract to reject a new side breakout as
+                // well as volume outside the resin. Only the top is open.
+                new MineralFoundation(body.copy().setToken("postCureBonds",
+                  "[]"), existing.concat([candidate])).body.finishedCavities();
+                var placed = machinekit.structural.CastingRegionCad.part(Placed({
+                  solid: Insert(candidate.part.insertSpec().body),
+                  pose: candidate.pose
+                }));
+                var outside:Null<cadkit.modeling.Part> = null;
+                var missing = 0.0;
+                try {
+                  outside = placed.subtract(resin);
+                  missing = outside.volume();
+                } catch (error:Exception) {
+                  outside?.close();
+                  placed.close();
+                  throw error;
+                }
+                outside.close();
                 placed.close();
-                throw error;
+                if (missing
+                  > 1e-6) {
+                  throw "blank intersects an existing cavity or leaves the casting: " + missing + " mm3";
+                }
+                var steel = new machinekit.assembly.MachineAssembly();
+                steel.group("Lifting hardware");
+                steel.addComponent(id, candidate.part, F.identity());
+                var checked = machinekit.structural.AssemblyDesignChecks.check(steel);
+                if (checked.hasErrors()) throw checked.items.map(item -> item.message).join("; ");
+                var anchored = InsertAnchorGeometry.derive(id,
+                  candidate.part,
+                  rule,
+                  Casting(resin, candidate.pose, resinKey),
+                  share);
+                neighbours.add({
+                  id: candidate.id,
+                  purpose: candidate.purpose,
+                  part: anchored,
+                  pose: candidate.pose,
+                  openings: candidate.openings
+                });
+                chosen = candidate;
+                break;
+              } catch (error:Exception) {
+                if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+                failures.push(footprint.width
+                  + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + '$error');
               }
-              outside.close();
-              placed.close();
-              if (missing
-                > 1e-6) throw "blank intersects an existing cavity or leaves the casting: " + missing + " mm3";
-              var steel = new machinekit.assembly.MachineAssembly();
-              steel.group("Lifting hardware");
-              steel.addComponent(id, candidate.part, F.identity());
-              var checked = machinekit.structural.AssemblyDesignChecks.check(steel);
-              if (checked.hasErrors()) throw checked.items.map(item -> item.message).join("; ");
-              var anchored = InsertAnchorGeometry.derive(id,
-                candidate.part,
-                rule,
-                Casting(resin, candidate.pose, resinKey),
-                share);
-              neighbours.add({
-                id: candidate.id,
-                purpose: candidate.purpose,
-                part: anchored,
-                pose: candidate.pose,
-                openings: candidate.openings
-              });
-              chosen = candidate;
-              break;
-            } catch (error:Exception) {
-              if ((error is machinekit.structural.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-              failures.push(footprint.width
-                + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + '$error');
             }
+            if (chosen != null) break;
           }
-          if (chosen != null) break;
+          if (chosen == null) throw "No source lifting footprint fits " + id + ": " + failures.join("; ");
+          var com = mass.centreOfMass;
+          if (Math.abs(com.x) >= Math.abs(chosen.pose.x) || Math.abs(com.y)
+            >= Math.abs(chosen.pose.y)) {
+            throw "Source lifting footprint cannot enclose the foundation centre of mass";
+          }
+          result.push(chosen);
         }
-        if (chosen == null) throw "No source lifting footprint fits " + id + ": " + failures.join("; ");
-        var com = mass.centreOfMass;
-        if (Math.abs(com.x) >= Math.abs(chosen.pose.x) || Math.abs(com.y)
-          >= Math.abs(chosen.pose.y)) throw "Source lifting footprint cannot enclose the foundation centre of mass";
-        result.push(chosen);
       }
     } catch (error:Exception) {
-      if (neighbours != null) neighbours.close();
+      neighbours?.close();
       resin.close();
       throw error;
     }
@@ -176,7 +198,7 @@ class MillLiftingPattern {
       depth:Float,
       sx:Int,
       sy:Int,
-      share:Float,
+      _share:Float,
       seed:{x:Float, y:Float, turn:Int},
       topFace:{width:Float, depth:Float},
       scope:String = "MILL"):CastInsertPlacement {
@@ -200,7 +222,9 @@ class MillLiftingPattern {
     }];
     var wall = details.liftingThread.thread.majorDiameter / 2 + holes[0].limits.minWall;
     if (Math.abs(holes[0].frame.x) + wall > width / 2 + 1e-7 || Math.abs(holes[0].frame.y) + wall
-      > depth / 2 + 1e-7) throw "Lifting source blank cannot retain the service thread's policy wall";
+      > depth / 2 + 1e-7) {
+      throw "Lifting source blank cannot retain the service thread's policy wall";
+    }
     var part = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, depth, height),
       InsertHoles.fromNeutral(holes)).setToken("role",
       materia.casting.InsertSpec.InsertRole.LiftingMount).setToken("label",

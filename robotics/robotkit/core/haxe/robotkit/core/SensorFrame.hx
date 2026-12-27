@@ -30,11 +30,11 @@ class SensorFrame {
       sourceTimestampNs:Int64,
       values:ReadonlyArray<Float>,
       ?receivedTimestampNs:Int64,
-      ?linkId:String = "",
+      linkId:String = "",
       ?mountPosition:Array<Float>,
       ?mountRotation:Array<Float>,
-      ?sourceClockId:String = "unspecified",
-      ?receivedClockId:String = "robotkit.monotonic",
+      sourceClockId:String = "unspecified",
+      receivedClockId:String = "robotkit.monotonic",
       ?image:CameraImage,
       ?sharedMount:SensorMount,
       ?valuesOwned:ImmutableFloatArray,
@@ -45,16 +45,16 @@ class SensorFrame {
     this.frameId = frameId;
     this.sequence = sequence;
     this.sourceTimestampNs = sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs ?? Int64.ofInt(0);
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.values = valuesOwned != null ? valuesOwned : ImmutableFloatArray.copyOf(values);
+    this.values = valuesOwned ?? ImmutableFloatArray.copyOf(values);
     this.linkId = linkId;
-    this.mountPosition = mountPositionOwned != null ? mountPositionOwned
-      : (sharedMount == null ? (mountPosition == null ? DEFAULT_MOUNT_POSITION : new ImmutableFloatArray(mountPosition))
+    this.mountPosition = mountPositionOwned ?? (sharedMount == null
+      ? (mountPosition == null ? DEFAULT_MOUNT_POSITION : new ImmutableFloatArray(mountPosition))
       : sharedMount.position);
-    this.mountRotation = mountRotationOwned != null ? mountRotationOwned
-      : (sharedMount == null ? (mountRotation == null ? DEFAULT_MOUNT_ROTATION : new ImmutableFloatArray(mountRotation))
+    this.mountRotation = mountRotationOwned ?? (sharedMount == null
+      ? (mountRotation == null ? DEFAULT_MOUNT_ROTATION : new ImmutableFloatArray(mountRotation))
       : sharedMount.rotation);
     this.image = image;
   }

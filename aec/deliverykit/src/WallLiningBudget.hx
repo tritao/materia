@@ -97,7 +97,9 @@ class WallLiningConfig {
     final direct = materialRates.get(material);
     if (direct != null) return direct;
     final lower = material.toLowerCase();
-    for (key => value in materialRates) if (key.toLowerCase() == lower) return value;
+    for (key => value in materialRates) {
+      if (key.toLowerCase() == lower) return value;
+    }
     return rates;
   }
 }
@@ -272,8 +274,10 @@ class WallLiningBudget {
       ?date:DateTime):Result<WallLiningBudget, String> {
     final cfg = config ?? new WallLiningConfig();
     if (!cfg.rates.valid()) return Err("WallLiningConfig labour rates must be finite and nonnegative");
-    for (mat => r in cfg.materialRates) if (!r.valid())
-      return Err('Invalid labour rates for material "$mat"');
+    for (mat => r in cfg.materialRates) {
+      if (!r.valid())
+        return Err('Invalid labour rates for material "$mat"');
+    }
     if (!cfg.cutWastePercent.isFinite() || cfg.cutWastePercent < 0 || cfg.cutWastePercent > 200)
       return Err("WallLiningConfig.cutWastePercent must be between 0 and 200");
     if (!cfg.labourVatPercent.isFinite() || cfg.labourVatPercent < 0 || cfg.labourVatPercent > 100)
@@ -282,8 +286,10 @@ class WallLiningBudget {
       return Err("WallLiningConfig.extraLossAllowancePercent must be nonnegative");
     if (cfg.defaultBoard != null && !cfg.defaultBoard.valid())
       return Err("WallLiningConfig.defaultBoard has invalid dimensions or pricing");
-    for (mat => b in cfg.materialBoards) if (!b.valid())
-      return Err('WallLiningConfig board offer for "$mat" has invalid dimensions or pricing');
+    for (mat => b in cfg.materialBoards) {
+      if (!b.valid())
+        return Err('WallLiningConfig board offer for "$mat" has invalid dimensions or pricing');
+    }
 
     final today = date ?? DateTime.now();
     final building = plan.building;
@@ -588,17 +594,19 @@ class WallLiningBudget {
       fallbackAny:Bool):Null<ProductInput> {
     final lower = material.toLowerCase();
     var firstBoard:Null<ProductInput> = null;
-    for (category in catalog.input.category) for (product in category.product) {
-      if (product.unit != "m²") continue;
-      final hasBoardOffer = product.offer.exists(o -> o.sheet() != null && o.price != null && o.suitable);
-      if (!hasBoardOffer) continue;
-      if (firstBoard == null) firstBoard = product;
-      final nameLower = product.name().toLowerCase();
-      final idLower = product.id().toLowerCase();
-      if (nameLower.contains(lower) || idLower.contains(lower)
-        || (lower.contains("plaster") && (nameLower.contains("plaster") || nameLower.contains("gypsum")))
-        || (lower.contains("gypsum") && (nameLower.contains("plaster") || nameLower.contains("gypsum")))) {
-        return product;
+    for (category in catalog.input.category) {
+      for (product in category.product) {
+        if (product.unit != "m²") continue;
+        final hasBoardOffer = product.offer.exists(o -> o.sheet() != null && o.price != null && o.suitable);
+        if (!hasBoardOffer) continue;
+        if (firstBoard == null) firstBoard = product;
+        final nameLower = product.name().toLowerCase();
+        final idLower = product.id().toLowerCase();
+        if (nameLower.contains(lower) || idLower.contains(lower)
+          || (lower.contains("plaster") && (nameLower.contains("plaster") || nameLower.contains("gypsum")))
+          || (lower.contains("gypsum") && (nameLower.contains("plaster") || nameLower.contains("gypsum")))) {
+          return product;
+        }
       }
     }
     return fallbackAny ? firstBoard : null;
@@ -614,7 +622,9 @@ class WallLiningBudget {
     final direct = map.get(key);
     if (direct != null) return direct;
     final lower = key.toLowerCase();
-    for (k => v in map) if (k.toLowerCase() == lower) return v;
+    for (k => v in map) {
+      if (k.toLowerCase() == lower) return v;
+    }
     return null;
   }
 
@@ -622,7 +632,9 @@ class WallLiningBudget {
     final direct = map.get(key);
     if (direct != null) return direct;
     final lower = key.toLowerCase();
-    for (k => v in map) if (k.toLowerCase() == lower) return v;
+    for (k => v in map) {
+      if (k.toLowerCase() == lower) return v;
+    }
     return null;
   }
 

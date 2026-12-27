@@ -29,13 +29,15 @@ class MillPartTests {
     var stiffness = relation.stiffness;
     // Assembly travel and the ratio above use mm, so coupling stiffness is in N/mm (shaft, nut and bearings in series).
     var series = 1.0 / (1.0 / screw.axialStiffness() + 1.0 / 200000.0 + 1.0 / 300000.0);
-    near(stiffness == null ? 0 : stiffness,
+    near(stiffness ?? 0,
       series,
       "a ball screw coupling's stiffness is in N/mm, with the nut and bearings in series");
-    if (!((stiffness == null ? 0 : stiffness)
-      < screw.axialStiffness() * 0.8)) throw "the nut and bearings make the drive softer than its shaft alone";
-    if (relation.assumptions().filter(a -> a.label.indexOf("ball screw drive stiffness")
-      >= 0).length != 1) throw "A ball screw's stiffness is stated as assumed (shaft, nut and bearings), not as rigid";
+    if (!((stiffness ?? 0)
+      < screw.axialStiffness() * 0.8)) {
+      throw "the nut and bearings make the drive softer than its shaft alone";
+    }
+    if (relation.assumptions().count(a -> a.label.contains("ball screw drive stiffness")) != 1)
+      throw "A ball screw's stiffness is stated as assumed (shaft, nut and bearings), not as rigid";
     var screwType = screw.componentType();
     if (screwType == null) throw "Missing screw component type";
     var rebuilt = cast(screwType.create(screw.values()), BallScrew);
@@ -56,8 +58,10 @@ class MillPartTests {
     near(rail.stroke, 400 - 40 - 61.4, "Rail room defines travel");
     near(rail.blocks[0].connector("mount1").frame.y, 13, "HGR15 block mounting plane");
     var verified = machinekit.motion.LinearRailSystem.catalog().metadata("HGH15CA").verifiedFields;
-    if (verified == null || verified.indexOf("blockHoleSpacingAlong") < 0
-      || verified.indexOf("ratings") < 0) throw "HG rows are checked against the supplier table";
+    if (verified == null || !verified.contains("blockHoleSpacingAlong")
+      || !verified.contains("ratings")) {
+      throw "HG rows are checked against the supplier table";
+    }
     var spindle = new machinekit.milling.SpindleCartridge();
     near(spindle.connector("gaugeLine").frame.z, 0, "Spindle gauge line");
     near(spindle.connector("pulley").frame.z, machinekit.milling.SpindleCartridge.LENGTH, "Spindle pulley seat");
@@ -89,7 +93,9 @@ class MillPartTests {
           33.2253;
       };
       if (!Math.isFinite(mass.mass) || Math.abs(mass.mass - expectedMass) > 0.01 || mass.inertia
-        == null) throw 'Mill casting $kind mass ${mass.mass} kg differs from its checked design ($expectedMass kg)';
+        == null) {
+        throw 'Mill casting $kind mass ${mass.mass} kg differs from its checked design ($expectedMass kg)';
+      }
       near(casting.connector("top").frame.z, casting.height, "Casting top frame");
       var castingType = casting.componentType();
       if (castingType == null) throw 'Missing component type for mill casting $kind';

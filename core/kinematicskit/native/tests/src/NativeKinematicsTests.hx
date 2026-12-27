@@ -77,8 +77,10 @@ class NativeKinematicsTests {
           var point = [rng.signed(), rng.signed(), rng.signed()];
           snapshot.pointJacobianColumns(body, point[0], point[1], point[2], layout, expectedJacobian);
           var got = native.pointJacobian(state.q, body, point, columns);
-          for (i in 0...expectedJacobian.length) worstJacobian = Math.max(worstJacobian,
-            Math.abs(got[i] - expectedJacobian[i]));
+          for (i in 0...expectedJacobian.length) {
+            worstJacobian = Math.max(worstJacobian,
+              Math.abs(got[i] - expectedJacobian[i]));
+          }
         }
       }
       native.dispose();
@@ -204,8 +206,10 @@ class NativeKinematicsTests {
         } else if (x[i] >= upper[i] - 1e-5) {
           boundsHit++;
           check(gradient <= 1e-6, 'a variable at its upper bound would not improve by falling ($gradient)');
-        } else check(Math.abs(gradient) <= 1e-6,
-          'a free variable is stationary (gradient $gradient, x ${x[i]} in [${lower[i]}, ${upper[i]}], iterations ${result.iterations})');
+        } else {
+          check(Math.abs(gradient) <= 1e-6,
+            'a free variable is stationary (gradient $gradient, x ${x[i]} in [${lower[i]}, ${upper[i]}], iterations ${result.iterations})');
+        }
       }
     }
     qp.dispose();
@@ -222,9 +226,10 @@ class NativeKinematicsTests {
       var lower = [0.0005, 0.0008], upper = [0.0009, 0.0012];
       var result = qp.solve(jacobian, residual, lower, upper, 0.0).unwrap();
       check(result.solved(), "offset box solves on initialization and changing task scales");
-      for (index in 0...2)
+      for (index in 0...2) {
         check(Math.abs(result.step[index] - upper[index]) < 1e-8,
           "both offset-box variables reach their unique minimizing upper bound");
+      }
     }
     qp.dispose();
   }
@@ -372,7 +377,9 @@ class NativeKinematicsTests {
     }
     qp.dispose();
     var halving = true;
-    for (i in 1...gaps.length) if (gaps[i] < 0.5 * gaps[i - 1] - 1e-12 || gaps[i] <= 0.0) halving = false;
+    for (i in 1...gaps.length) {
+      if (gaps[i] < 0.5 * gaps[i - 1] - 1e-12 || gaps[i] <= 0.0) halving = false;
+    }
     check(halving && gaps[gaps.length - 1] < 1e-3,
       'a limit gain of 0.5 approaches the stop gradually (last gap ${gaps[gaps.length - 1]})');
   }
@@ -484,7 +491,7 @@ class NativeKinematicsTests {
     ]) if (std.fs.Files.metadata(candidate).isOk()) candidate][0];
     if (script == null) throw "mink oracle script not found from the working directory";
     var dir = ({var _p = std.fs.Path.of(script).parent();
-    _p == null ? "" : _p.toString();
+    _p?.toString() ?? "";
     });
     dir = (dir == "" ? "." : dir) + "/build/oracle";
     var model = sevenAxisArm();
@@ -648,9 +655,13 @@ class NativeKinematicsTests {
     var dt = 0.02, legal = true;
     for (_ in 0...1000) {
       var step = DifferentialIk.step(problem, state, dt, qp, StepLimits.ofVelocity(limits), 0.5, 1e-3);
-      for (c in 0...width) if (Math.abs(step.velocity[c]) > limits[c] + 1e-9) legal = false;
+      for (c in 0...width) {
+        if (Math.abs(step.velocity[c]) > limits[c] + 1e-9) legal = false;
+      }
       SolverSupport.applyStep(problem, state, step.velocity, dt);
-      for (dof in 0...3) if (state.q[dof] < -2.8 - 1e-12 || state.q[dof] > 2.8 + 1e-12) legal = false;
+      for (dof in 0...3) {
+        if (state.q[dof] < -2.8 - 1e-12 || state.q[dof] > 2.8 + 1e-12) legal = false;
+      }
     }
     qp.dispose();
     var reached = KinematicSnapshot.of(state).framePose(tool);
@@ -716,7 +727,7 @@ class NativeKinematicsTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);

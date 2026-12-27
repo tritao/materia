@@ -63,9 +63,12 @@ class SteelRoofLayout {
         // Check the supporting tracks independently of the cassette routes.
         final run = frame.walls.find(r -> r.wall.id == seat.wall.id);
         if (run == null) return 'Missing support wall #${seat.wall.id}';
-        for (entry in run.schedule) if (entry.member.role == "top-track"
-          && audit.steps(seat.wall.id + "/" + entry.member.component.id).length == 0)
-          return 'No verified foundation path below eave wall #${seat.wall.id}';
+        for (entry in run.schedule) {
+          if (entry.member.role == "top-track"
+            && audit.steps(seat.wall.id + "/" + entry.member.component.id).length == 0) {
+            return 'No verified foundation path below eave wall #${seat.wall.id}';
+          }
+        }
         if (seat.tieStations.length != seat.stations.length) return 'Incomplete uplift ties at #${seat.wall.id}';
       }
       for (entry in unit.schedule) {

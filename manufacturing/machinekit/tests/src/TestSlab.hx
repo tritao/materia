@@ -19,7 +19,7 @@ class TestSlab extends MachineComponent {
     super("TEST-SLAB-" + name, "Test slab " + name, "steel", true);
     this.min = min;
     this.max = max;
-    this.faces = faces == null ? [] : faces;
+    this.faces = faces ?? [];
     this.bore = bore;
   }
 

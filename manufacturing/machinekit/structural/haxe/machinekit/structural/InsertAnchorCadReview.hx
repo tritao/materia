@@ -12,7 +12,7 @@ import materia.casting.InsertAnchorage.AnchorFace;
 class InsertAnchorCadReview {
   static function checkSourceClearance(candidate:machinekit.structural.MineralFoundation.CastInsertPlacement,
       neighbours:SourceSteel,
-      resin:cadkit.modeling.Part,
+      resin:Part,
       dimensions:Array<Float>,
       minimumClearance:Float):Void {
     var others = neighbours.rows;
@@ -22,7 +22,9 @@ class InsertAnchorCadReview {
     function aligned(pose:materia.assembly.AssemblyRecord.AssemblyFrame):Bool {
       for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) {
         var v = F.transformVector(pose, axis[0], axis[1], axis[2]);
-        for (value in [v.x, v.y, v.z]) if (Math.abs(value) > 1e-9 && Math.abs(Math.abs(value) - 1) > 1e-9) return false;
+        for (value in [v.x, v.y, v.z]) {
+          if (Math.abs(value) > 1e-9 && Math.abs(Math.abs(value) - 1) > 1e-9) return false;
+        }
       }
       return true;
     }
@@ -30,24 +32,29 @@ class InsertAnchorCadReview {
       solid: Insert(candidate.part.bodySpec()),
       pose: candidate.pose
     };
-    if (aligned(candidate.pose)) for (other in others) {
-      var geometry:materia.casting.CastingFeature.CastingGeometry = {
-        solid: Insert(other.part.bodySpec()),
-        pose: other.pose
-      };
-      if (!materia.casting.CastingFeature.CastingGeometrySolids.isBox(geometry.solid) || !aligned(other.pose)) continue;
-      var a = materia.casting.CastingRegionBounds.box(Placed(ownGeometry));
-      var b = materia.casting.CastingRegionBounds.box(Placed(geometry));
-      if (a == null || b == null) throw "Missing exact source plate bounds";
-      var dx = Math.max(0, Math.max(a.x - b.x - b.width, b.x - a.x - a.width));
-      var dy = Math.max(0, Math.max(a.y - b.y - b.depth, b.y - a.y - a.depth));
-      var dz = Math.max(0, Math.max(a.z - b.z - b.height, b.z - a.z - a.height));
-      if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-7
-        < minimumClearance) throw "Lifting blank lacks casting cover to source insert: "
-        + candidate.id + " / " + other.id;
+    if (aligned(candidate.pose)) {
+      for (other in others) {
+        var geometry:materia.casting.CastingFeature.CastingGeometry = {
+          solid: Insert(other.part.bodySpec()),
+          pose: other.pose
+        };
+        if (!materia.casting.CastingFeature.CastingGeometrySolids.isBox(geometry.solid) || !aligned(other.pose))
+          continue;
+        var a = materia.casting.CastingRegionBounds.box(Placed(ownGeometry));
+        var b = materia.casting.CastingRegionBounds.box(Placed(geometry));
+        if (a == null || b == null) throw "Missing exact source plate bounds";
+        var dx = Math.max(0, Math.max(a.x - b.x - b.width, b.x - a.x - a.width));
+        var dy = Math.max(0, Math.max(a.y - b.y - b.depth, b.y - a.y - a.depth));
+        var dz = Math.max(0, Math.max(a.z - b.z - b.height, b.z - a.z - a.height));
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-7
+          < minimumClearance) {
+          throw "Lifting blank lacks casting cover to source insert: "
+            + candidate.id + " / " + other.id;
+        }
+      }
     }
-    var owned:Array<cadkit.modeling.Part> = [];
-    @:borrowed function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
+    var owned:Array<Part> = [];
+    @:borrowed function own(part:Part):Part {
       owned.push(part);
       return part;
     }
@@ -108,8 +115,10 @@ class InsertAnchorCadReview {
               -screw.flangeThicknessMm,
               face));
           }
-          if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
-            + candidate.id + " / " + other.id + "/" + anchor.id;
+          if (distance + 1e-7 < minimumClearance) {
+            throw "Lifting blank lacks casting cover to source anchor: "
+              + candidate.id + " / " + other.id + "/" + anchor.id;
+          }
         }
       }
     }
@@ -125,11 +134,12 @@ class InsertAnchorCadReview {
       var placed = neighbours.solid(index);
       var common = own(steel.intersect(placed));
       if (common.volume() > 1e-6 || steel.distance(placed) + 1e-7 < minimumClearance) {
-        if (materia.casting.CastingFeature
-          .CastingGeometrySolids.isBox(materia.casting.CastingFeature.CastingGeometrySolid.Insert(spec.body))
-          && aligned(other.pose))
+        if (materia.casting.CastingFeature.CastingGeometrySolids
+          .isBox(materia.casting.CastingFeature.CastingGeometrySolid.Insert(spec.body))
+          && aligned(other.pose)) {
           throw new InsertAnchorScreenDefect("Lifting clearance screen disagrees with native steel/anchor geometry: "
             + candidate.id + " / " + other.id);
+        }
         throw "Lifting blank lacks casting cover to source insert: " + candidate.id + " / " + other.id;
       }
     }
@@ -137,7 +147,7 @@ class InsertAnchorCadReview {
 
   static function axialEmbedment(point:{x:Float, y:Float, z:Float},
       direction:{x:Float, y:Float, z:Float},
-      bulk:cadkit.modeling.Part):Float {
+      bulk:Part):Float {
     var bounds = bulk.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
     var dx = hi.get_x() - lo.get_x(), dy = hi.get_y() - lo.get_y(), dz = hi.get_z() - lo.get_z();
     var length = 2 * Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -159,7 +169,7 @@ class InsertAnchorCadReview {
         if (distance > 1e-7) depth = Math.min(depth, distance);
       }
     } catch (error:Exception) {
-      if (intersection != null) intersection.close();
+      intersection?.close();
       ray.close();
       throw error;
     }
@@ -175,13 +185,17 @@ class InsertAnchorCadReview {
       var face = body.shape.subshape(CadKit.ShapeKind.Face, i);
       defer face.close();
       if (face.surfaceKind()
-        != CadKit.SurfaceKind.Plane) throw "Anchor analytic screen requires a declared planar source boundary";
+        != CadKit.SurfaceKind.Plane) {
+        throw "Anchor analytic screen requires a declared planar source boundary";
+      }
       var n = face.faceNormal(), edges:Array<AnchorEdge> = [];
       for (j in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = face.subshape(CadKit.ShapeKind.Edge, j);
         defer edge.close();
         if (edge.curveKind()
-          != CadKit.CurveKind.Line) throw "Anchor analytic screen requires exact straight boundary edges";
+          != CadKit.CurveKind.Line) {
+          throw "Anchor analytic screen requires exact straight boundary edges";
+        }
         var a = edge.positionAt(0), b = edge.positionAt(1);
         edges.push({a: {x: a.get_x(), y: a.get_y(), z: a.get_z()}, b: {x: b.get_x(), y: b.get_y(), z: b.get_z()}});
       }

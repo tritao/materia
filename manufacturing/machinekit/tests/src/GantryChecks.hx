@@ -25,7 +25,9 @@ class GantryChecks {
   }
   static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-8):Void {
     if (!Math.isFinite(actual)
-      || Math.abs(actual - expected) > tolerance) throw 'Gantry $message: expected $expected, got $actual';
+      || Math.abs(actual - expected) > tolerance) {
+      throw 'Gantry $message: expected $expected, got $actual';
+    }
   }
   public static function run():Void {
     checkGearBore();
@@ -33,8 +35,10 @@ class GantryChecks {
     var thread = new LeadScrewThread(MetricTrapezoidal, 12, 3);
     var drives:Array<GantryDrive> = [Screw(thread), Belt(TimingBeltProfile.GT2, 20, 9), Rack(1, 20, 8)];
     var failures:Array<String> = [];
-    for (drive in drives) try runDrive(drive) catch (error:Exception) failures.push('$drive'
-      + ": " + '$error');
+    for (drive in drives) {
+      try runDrive(drive) catch (error:Exception) failures.push('$drive'
+        + ": " + '$error');
+    }
     if (failures.length > 0) throw failures.join("\n");
     var table = new Gantry(new GantrySpec(200,
       150,
@@ -48,8 +52,10 @@ class GantryChecks {
       "HFS5-4040",
       "HFS5-4040",
       true));
-    for (member in table.components()) check(!member.id.startsWith("post"),
-      "table-mounted variant omits posts");
+    for (member in table.components()) {
+      check(!member.id.startsWith("post"),
+        "table-mounted variant omits posts");
+    }
     check(table.check().hasErrors() == false, "single-Y table variant is mechanically and electrically valid");
   }
   public static function runBallScrew():Void runDrive(Screw(new LeadScrewThread(Ball, 16, 10, 1, RightHand, 13)));
@@ -83,24 +89,28 @@ class GantryChecks {
   }
 
   static function checkShaftTips(gantry:Gantry, definition:AssemblyDefinition, state:AssemblyState):Void {
-    for (joint in definition.joints) if (joint.type
-      == materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous) {
-      var parent = gantry.component(joint.parent);
-      if (!(parent is NemaStepper)) continue;
-      var child = gantry.component(joint.child);
-      var width:Float;
-      if ((child is TimingPulley)) {
-        var pulley = cast(child, TimingPulley);
-        width = pulley.thickness;
-      } else if ((child is SpurGear)) {
-        var gear = cast(child, SpurGear);
-        width = gear.faceWidth;
-      } else continue;
-      var tip = state.worldConnector(joint.parent, "shaftTip");
-      var farFace = AssemblyFrames.transformPoint(state.worldPose(joint.child), 0, 0, width);
-      near(tip.x, farFace.x, "shaft engages the pulley/pinion width X");
-      near(tip.y, farFace.y, "shaft engages the pulley/pinion width Y");
-      near(tip.z, farFace.z, "shaft engages the pulley/pinion width Z");
+    for (joint in definition.joints) {
+      if (joint.type
+        == materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous) {
+        var parent = gantry.component(joint.parent);
+        if (!(parent is NemaStepper)) continue;
+        var child = gantry.component(joint.child);
+        var width:Float;
+        if ((child is TimingPulley)) {
+          var pulley = cast(child, TimingPulley);
+          width = pulley.thickness;
+        } else if ((child is SpurGear)) {
+          var gear = cast(child, SpurGear);
+          width = gear.faceWidth;
+        } else {
+          continue;
+        }
+        var tip = state.worldConnector(joint.parent, "shaftTip");
+        var farFace = AssemblyFrames.transformPoint(state.worldPose(joint.child), 0, 0, width);
+        near(tip.x, farFace.x, "shaft engages the pulley/pinion width X");
+        near(tip.y, farFace.y, "shaft engages the pulley/pinion width Y");
+        near(tip.z, farFace.z, "shaft engages the pulley/pinion width Z");
+      }
     }
   }
 
@@ -170,32 +180,38 @@ class GantryChecks {
         var roomX = includeOvertravel ? gantry.axisOvertravel("x") : 0.0;
         var roomY = includeOvertravel ? gantry.axisOvertravel("y") : 0.0;
         var roomZ = includeOvertravel ? gantry.axisOvertravel("z") : 0.0;
-        for (x in [-roomX, gantry.spec.travelX + roomX]) for (y in [-roomY, gantry.spec.travelY + roomY]) for (z in [
-          -roomZ,
-          gantry.spec.travelZ + roomZ
-        ]) {
-          state.setJoint("x", x);
-          state.setJoint("y", y);
-          state.setJoint("z", z);
-          state.forwardKinematics();
-          var flange = state.worldConnector("flange", "face");
-          near(flange.x, gantry.flangeZero.x + x, "corner flange X");
-          near(flange.y, gantry.flangeZero.y + y, "corner flange Y");
-          near(flange.z, gantry.flangeZero.z - z, "corner flange Z");
-          var rotation = AssemblyFrames.toRotationMatrix(flange);
-          for (entry in 0...9) near(rotation[entry], expectedRotation[entry], "corner flange orientation");
-          var outward = AssemblyFrames.transformVector(flange, 0, 1, 0);
-          near(outward.x, 0, "flange normal X");
-          near(outward.y, 0, "flange normal Y");
-          near(outward.z, -1, "flange points down toward the work");
-          near(state.worldPose("blockYRight").y, y, "right guide follows the single Y leader");
-          clearance.check(state);
-          checkShaftTips(gantry, definition, state);
+        for (x in [-roomX, gantry.spec.travelX + roomX]) {
+          for (y in [-roomY, gantry.spec.travelY + roomY]) {
+            for (z in [
+              -roomZ,
+              gantry.spec.travelZ + roomZ
+            ]) {
+              state.setJoint("x", x);
+              state.setJoint("y", y);
+              state.setJoint("z", z);
+              state.forwardKinematics();
+              var flange = state.worldConnector("flange", "face");
+              near(flange.x, gantry.flangeZero.x + x, "corner flange X");
+              near(flange.y, gantry.flangeZero.y + y, "corner flange Y");
+              near(flange.z, gantry.flangeZero.z - z, "corner flange Z");
+              var rotation = AssemblyFrames.toRotationMatrix(flange);
+              for (entry in 0...9) near(rotation[entry], expectedRotation[entry], "corner flange orientation");
+              var outward = AssemblyFrames.transformVector(flange, 0, 1, 0);
+              near(outward.x, 0, "flange normal X");
+              near(outward.y, 0, "flange normal Y");
+              near(outward.z, -1, "flange points down toward the work");
+              near(state.worldPose("blockYRight").y, y, "right guide follows the single Y leader");
+              clearance.check(state);
+              checkShaftTips(gantry, definition, state);
+            }
+          }
         }
       }
     }
-    for (axis in gantry.axes) check(gantry.axisOvertravel(axis.id) > 0,
-      "each guide leaves room beyond both travel ends");
+    for (axis in gantry.axes) {
+      check(gantry.axisOvertravel(axis.id) > 0,
+        "each guide leaves room beyond both travel ends");
+    }
     var couplings = definition.couplings;
     if (couplings == null) throw "Gantry has no physical drive couplings";
     if (switch drive {
@@ -217,8 +233,10 @@ class GantryChecks {
         var rebuilt = cast(supportType.create(support.values()), machinekit.motion.ScrewSupportUnit);
         near(rebuilt.boreDiameter, support.boreDiameter, "bearing bore survives the component recipe");
       }
-      for (coupling in couplings) check(coupling.stiffnessLaw != null,
-        "every ball-screw coupling carries its physical position-dependent stiffness");
+      for (coupling in couplings) {
+        check(coupling.stiffnessLaw != null,
+          "every ball-screw coupling carries its physical position-dependent stiffness");
+      }
     }
     var expectedMagnitude:Float = switch drive {
       case Screw(thread):
@@ -236,18 +254,24 @@ class GantryChecks {
     check(actuators.length == 4, "dual Y has two motors alongside X and Z");
     var yMotors = 0;
     for (actuator in actuators) {
-      for (coupling in couplings) if (coupling.target == actuator.joint && coupling.source == "y") yMotors++;
+      for (coupling in couplings) {
+        if (coupling.target == actuator.joint && coupling.source == "y") yMotors++;
+      }
     }
     check(yMotors == 2, "both Y motors follow the same leader joint");
     var yJoints = 0;
-    for (joint in definition.joints) if (joint.id == "y") yJoints++;
+    for (joint in definition.joints) {
+      if (joint.id == "y") yJoints++;
+    }
     check(yJoints == 1, "the rigid gantry has exactly one Y leader");
     var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     check(converted.validate().length == 0, "the physical robot model validates");
     var flangeFrames = 0;
-    for (frame in converted.frames) if (frame.id == "flange robot flange") flangeFrames++;
+    for (frame in converted.frames) {
+      if (frame.id == "flange robot flange") flangeFrames++;
+    }
     check(flangeFrames == 1, "preview export preserves the physical flange ownership frame");
     var summaries:Array<String> = [];
     for (axis in gantry.axes) {

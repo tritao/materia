@@ -14,10 +14,10 @@ private class Envelope {
   public final part:JunctionPart;
   final center:Vector;
   final radius:Vector;
-  final make:Void->Part;
+  final make:() -> Part;
   var placed:Null<Part>;
 
-  public function new(part:JunctionPart, center:Vector, radius:Vector, make:Void->Part) {
+  public function new(part:JunctionPart, center:Vector, radius:Vector, make:() -> Part) {
     this.part = part;
     this.center = center;
     this.radius = radius;
@@ -38,7 +38,7 @@ private class Envelope {
 
   public function close():Void {
     final stock = placed;
-    if (stock != null) stock.close();
+    stock?.close();
   }
 }
 
@@ -94,18 +94,26 @@ class WallInterference {
       return items;
     }
     final seen:Map<String, Bool>= [];
-    for (run in frame.walls) if (changed.exists(run.wall.id)) {
-      for (node in run.junctions) for (contact in node.contacts) {
-        final other = runs.get(contact.wall.id);
-        if (other == null || other.wall.id == run.wall.id || other.storey.id != run.storey.id) continue;
-        final key = run.wall.id + "/" + other.wall.id;
-        if (seen.exists(key)) continue;
-        seen.set(key, true);
-        seen.set(other.wall.id + "/" + run.wall.id, true);
-        final neighbours = parts(other);
-        for (a in parts(run)) for (b in neighbours) if (a.touches(b)) {
-          final volume = SolidInterference.overlap(a.solid(), b.solid());
-          if (volume > 0) hits.push(new WallClash(a.part, b.part, volume));
+    for (run in frame.walls) {
+      if (changed.exists(run.wall.id)) {
+        for (node in run.junctions) {
+          for (contact in node.contacts) {
+            final other = runs.get(contact.wall.id);
+            if (other == null || other.wall.id == run.wall.id || other.storey.id != run.storey.id) continue;
+            final key = run.wall.id + "/" + other.wall.id;
+            if (seen.exists(key)) continue;
+            seen.set(key, true);
+            seen.set(other.wall.id + "/" + run.wall.id, true);
+            final neighbours = parts(other);
+            for (a in parts(run)) {
+              for (b in neighbours) {
+                if (a.touches(b)) {
+                  final volume = SolidInterference.overlap(a.solid(), b.solid());
+                  if (volume > 0) hits.push(new WallClash(a.part, b.part, volume));
+                }
+              }
+            }
+          }
         }
       }
     }

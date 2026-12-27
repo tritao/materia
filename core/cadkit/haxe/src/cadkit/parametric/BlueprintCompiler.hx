@@ -62,12 +62,12 @@ class CompiledBlueprint implements std.Disposable {
 
   public function frame(name:String):Null<AssemblyFrame> {
     final p = ports.get(name);
-    return p == null ? null : p.frame;
+    return p?.frame;
   }
 
   public function pose(name:String):Null<BlueprintPose> {
     final p = ports.get(name);
-    return p == null ? null : p.pose;
+    return p?.pose;
   }
 
   public function close():Void {
@@ -103,7 +103,7 @@ class BlueprintCompiler {
 
   /** Compile a single-part `Blueprint` into a CadKit `Part` and concrete 3D port frames. */
   public static function compile(blueprint:Blueprint,
-      ?assetResolver:String->Result<String, String>):Result<CompiledBlueprint, String> {
+      ?assetResolver:(String) -> Result<String, String>):Result<CompiledBlueprint, String> {
     return compileInternal(blueprint, null, assetResolver, 16, [], new Map(), null);
   }
 
@@ -318,13 +318,13 @@ class BlueprintCompiler {
       `SubAssembly` compile once and clone via `Shape.cloneShape()`; when `cache` is provided,
       already-cached child solids are cloned directly with zero OCCT recompiles. */
   public static function compileWithRegistry(blueprint:Blueprint, registry:ComponentRegistry,
-      ?assetResolver:String->Result<String, String>, maxDepth:Int = 16,
+      ?assetResolver:(String) -> Result<String, String>, maxDepth:Int = 16,
       ?cache:CompiledBlueprintCache):Result<CompiledBlueprint, String> {
     return compileInternal(blueprint, registry, assetResolver, maxDepth, [], new Map(), cache);
   }
 
   static function compileInternal(blueprint:Blueprint, registry:Null<ComponentRegistry>,
-      assetResolver:Null<String->Result<String, String>>, maxDepth:Int,
+      assetResolver:Null<(String) -> Result<String, String>>, maxDepth:Int,
       activeStack:Array<String>, inPassPrototypes:Map<String, CompiledBlueprint>,
       externalCache:Null<CompiledBlueprintCache>):Result<CompiledBlueprint, String> {
     if (maxDepth < 0)
@@ -353,7 +353,7 @@ class BlueprintCompiler {
 
     function closeOwned():Void {
       final p = compiledPart;
-      if (p != null) p.close();
+      p?.close();
       final d = compiledDoc;
       if (d != null && !d.isClosed()) d.close();
       for (child in compiledChildren) child.close();
@@ -457,7 +457,7 @@ class BlueprintCompiler {
               CompiledBlueprintCache.cloneCompiled(proto);
             } else if (cachedChild != null && !cachedChild.isClosed()) {
               final cloned = cachedChild.cloneCompiled();
-              if (externalCache != null) externalCache.recordHits(1);
+              externalCache?.recordHits(1);
               inPassPrototypes.set(childHash, cloned);
               cloned;
             } else {
@@ -528,7 +528,7 @@ class BlueprintCompiler {
   }
 
   static function compilePinnedAsset(assetPath:String, sha256:String, format:String,
-      assetResolver:Null<String->Result<String, String>>):Result<Part, String> {
+      assetResolver:Null<(String) -> Result<String, String>>):Result<Part, String> {
     final fmt = format.trim().toLowerCase();
     if (fmt != "step" && fmt != "stp") return Err('Unsupported pinned asset format "$format"');
     final expectedSha = sha256.trim().toLowerCase();
@@ -971,7 +971,9 @@ class BlueprintCompiler {
 
     if (qualifier == "min_radius" || qualifier == "inner") {
       var minR = pool[0].radius;
-      for (c in pool) if (c.radius < minR) minR = c.radius;
+      for (c in pool) {
+        if (c.radius < minR) minR = c.radius;
+      }
       final winners = [for (c in pool) if (Math.abs(c.radius - minR) <= 1e-4) c.index];
       if (winners.length != 1)
         return Err('axial selector "$spec" matched ${winners.length} faces with minimum radius');
@@ -979,7 +981,9 @@ class BlueprintCompiler {
     }
     if (qualifier == "max_radius" || qualifier == "outer") {
       var maxR = pool[0].radius;
-      for (c in pool) if (c.radius > maxR) maxR = c.radius;
+      for (c in pool) {
+        if (c.radius > maxR) maxR = c.radius;
+      }
       final winners = [for (c in pool) if (Math.abs(c.radius - maxR) <= 1e-4) c.index];
       if (winners.length != 1)
         return Err('axial selector "$spec" matched ${winners.length} faces with maximum radius');

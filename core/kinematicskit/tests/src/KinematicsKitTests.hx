@@ -171,19 +171,21 @@ class KinematicsKitTests {
     var pa = initial.bodyPose(carried).transformPoint(0.1, 0.05, 0.01);
     var pb = initial.bodyPose(b).transformPoint(-0.05, 0.02, 0.03);
     var first = Math.sqrt(Math.pow(pa.x - pb.x, 2) + Math.pow(pa.y - pb.y, 2) + Math.pow(pa.z - pb.z, 2));
-    for (i in 0...41) for (j in 0...11) {
-      var moved = origin.copy();
-      moved.q[turn] = 2 * (i / 20 - 1);
-      moved.q[slide] = 0.4 * (j / 5 - 1);
-      moved.q[other] = 0.7 * Math.sin(i + j);
-      var snapshot = KinematicSnapshot.of(moved);
-      var qa = snapshot.bodyPose(carried).transformPoint(0.1, 0.05, 0.01);
-      var qb = snapshot.bodyPose(b).transformPoint(-0.05, 0.02, 0.03);
-      var distance = Math.sqrt(Math.pow(qa.x - qb.x, 2) + Math.pow(qa.y - qb.y, 2) + Math.pow(qa.z - qb.z, 2));
-      var bound = 0.0;
-      for (k in 0...c.length) bound += c[k] * Math.abs(moved.q[k]);
-      check(Math.abs(distance - first) <= bound + 0.000000000001,
-        "relative pair coefficients enclose actual FK separation with common motion, a slide and affine followers");
+    for (i in 0...41) {
+      for (j in 0...11) {
+        var moved = origin.copy();
+        moved.q[turn] = 2 * (i / 20 - 1);
+        moved.q[slide] = 0.4 * (j / 5 - 1);
+        moved.q[other] = 0.7 * Math.sin(i + j);
+        var snapshot = KinematicSnapshot.of(moved);
+        var qa = snapshot.bodyPose(carried).transformPoint(0.1, 0.05, 0.01);
+        var qb = snapshot.bodyPose(b).transformPoint(-0.05, 0.02, 0.03);
+        var distance = Math.sqrt(Math.pow(qa.x - qb.x, 2) + Math.pow(qa.y - qb.y, 2) + Math.pow(qa.z - qb.z, 2));
+        var bound = 0.0;
+        for (k in 0...c.length) bound += c[k] * Math.abs(moved.q[k]);
+        check(Math.abs(distance - first) <= bound + 0.000000000001,
+          "relative pair coefficients enclose actual FK separation with common motion, a slide and affine followers");
+      }
     }
     var refused = false;
     try reach.coefficients(a, -1, b, 0.1) catch (_:Exception) refused = true;
@@ -208,11 +210,13 @@ class KinematicsKitTests {
         "two turns preserve a half-speed mechanical follower");
       var first = KinematicSnapshot.of(new KinematicState(model, [0.0]));
       var next = KinematicSnapshot.of(new KinematicState(model, [4 * Math.PI]));
-      for (body in 0...model.bodyCount()) for (point in [[0.0, 0.0, 0.0], [0.1, 0.2, 0.3]]) {
-        var a = first.bodyPose(body).transformPoint(point[0], point[1], point[2]);
-        var c = next.bodyPose(body).transformPoint(point[0], point[1], point[2]);
-        check(Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) < 0.000000001,
-          "certified periodic coordinates preserve full FK, beyond just the tool frame");
+      for (body in 0...model.bodyCount()) {
+        for (point in [[0.0, 0.0, 0.0], [0.1, 0.2, 0.3]]) {
+          var a = first.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+          var c = next.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+          check(Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) < 0.000000001,
+            "certified periodic coordinates preserve full FK, beyond just the tool frame");
+        }
       }
     }
     var b = new KinematicModelBuilder(),
@@ -331,8 +335,10 @@ class KinematicsKitTests {
           "reused snapshots match fresh evaluation across state changes");
       }
       var actual = snapshot.frameJacobian(tip), expected = fresh.frameJacobian(tip);
-      for (i in 0...actual.length) check(near(actual[i], expected[i], 1e-12),
-        "cached joint origins and axes remain current");
+      for (i in 0...actual.length) {
+        check(near(actual[i], expected[i], 1e-12),
+          "cached joint origins and axes remain current");
+      }
     }
     compare(state);
     compare(state); // Identical object and values.
@@ -497,8 +503,10 @@ class KinematicsKitTests {
       state.q[1] = q[1];
       snapshot.evaluate(state);
       var fresh = KinematicSnapshot.of(state);
-      for (joint in 0...model.jointCount()) check(near(snapshot.jointValue(joint), fresh.jointValue(joint), 1e-15),
-        "snapshot reuse updates every combined and downstream coupled joint");
+      for (joint in 0...model.jointCount()) {
+        check(near(snapshot.jointValue(joint), fresh.jointValue(joint), 1e-15),
+          "snapshot reuse updates every combined and downstream coupled joint");
+      }
       var actual = snapshot.framePose(tip), expected = fresh.framePose(tip);
       check(near(actual.x, expected.x, 1e-12) && near(actual.y, expected.y, 1e-12),
         "DOF changes invalidate snapshots even when a combined joint's value is unchanged");
@@ -569,8 +577,10 @@ class KinematicsKitTests {
           w.y / (2 * eps),
           w.z / (2 * eps)
         ];
-        for (row in 0...6) check(near(jacobian[row * n + dof], numeric[row], 1e-6),
-          'Jacobian row $row, DOF $dof of frame ${model.frameIds[frame]} matches central differences');
+        for (row in 0...6) {
+          check(near(jacobian[row * n + dof], numeric[row], 1e-6),
+            'Jacobian row $row, DOF $dof of frame ${model.frameIds[frame]} matches central differences');
+        }
       }
     }
     // A point Jacobian at an offset point is the frame Jacobian shifted by ω × r.
@@ -861,8 +871,10 @@ class KinematicsKitTests {
         task.evaluate(sp, snapshot, layout, plus, scratch, 0);
         snapshot.evaluate(sm);
         task.evaluate(sm, snapshot, layout, minus, scratch, 0);
-        for (row in 0...exactRows) check(near(-(plus[row] - minus[row]) / (2 * eps), jacobian[row * n + dof], 1e-6),
-          'closure ${kind} row $row DOF $dof Jacobian matches central differences');
+        for (row in 0...exactRows) {
+          check(near(-(plus[row] - minus[row]) / (2 * eps), jacobian[row * n + dof], 1e-6),
+            'closure ${kind} row $row DOF $dof Jacobian matches central differences');
+        }
       }
     }
   }
@@ -936,7 +948,7 @@ class KinematicsKitTests {
     var blocked = solve(limited, 0.6, [0.2, 1.9]);
     var needs = closed.state.q[2];
     check(needs < 1.8, 'fixture sanity: the closed rocker angle $needs is below the limit');
-    check(blocked.status == KinematicStatus.LimitBlocked && blocked.limitHits.indexOf(limited.dofIndex("rocker")) >= 0,
+    check(blocked.status == KinematicStatus.LimitBlocked && blocked.limitHits.contains(limited.dofIndex("rocker")),
       "a limit in the way reports LimitBlocked and the limited DOF");
   }
 
@@ -1161,7 +1173,7 @@ class KinematicsKitTests {
    * accounts allocation in blocks, so now and then a run is charged a refill (about 2 KB) that has
    * nothing to do with it; the fewest bytes any of several runs allocates is its real cost.
    */
-  static function bytesPerIteration(run:Int->Int):Float {
+  static function bytesPerIteration(run:(Int) -> Int):Float {
     run(10);
     run(60); // warm up (JIT, lazily sized buffers)
     var shortest = Math.POSITIVE_INFINITY, longest = Math.POSITIVE_INFINITY;
@@ -1511,8 +1523,10 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var box = builder.addBody("box");
     var corners = [new Vec3(0.2, 0.0, 0.0), new Vec3(0.0, 0.3, 0.0), new Vec3(0.0, 0.0, 0.4)];
-    for (i in 0...3) builder.addFrame('corner$i', box,
-      Transform3.fromTranslation(corners[i].x, corners[i].y, corners[i].z));
+    for (i in 0...3) {
+      builder.addFrame('corner$i', box,
+        Transform3.fromTranslation(corners[i].x, corners[i].y, corners[i].z));
+    }
     var model = builder.build();
     var truth = new Transform3(1.5, -0.7, 2.0, 0, 0, 0, 1).compose(Transform3.axisAngle(0.0, 0.6, 0.8, 2.5));
     var problem = new KinematicProblem(model).setRootMotion(box, RootMotion.Floating);
@@ -1768,7 +1782,7 @@ class KinematicsKitTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function rejects(action:Void->Void, message:String):Void {
+  static function rejects(action:() -> Void, message:String):Void {
     var threw = false;
     try action() catch (_:Exception) threw = true;
     check(threw, message);

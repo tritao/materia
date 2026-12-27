@@ -25,8 +25,10 @@ class CalibrationEntry {
       || dieId == "" || !Math.isFinite(thickness) || thickness <= 0 || !Math.isFinite(depthOffset)
       || !Math.isFinite(innerRadius) || innerRadius <= 0 || !Math.isFinite(firstAngle) || !Math.isFinite(lastAngle)
       || firstAngle < 0 || lastAngle > Math.PI
-      || firstAngle >= lastAngle) throw new SheetDiagnosis("sheet.invalid-calibration",
-      "Calibration needs explicit lot and tools, positive mm dimensions and a valid angle band");
+      || firstAngle >= lastAngle) {
+      throw new SheetDiagnosis("sheet.invalid-calibration",
+        "Calibration needs explicit lot and tools, positive mm dimensions and a valid angle band");
+    }
     this.lot = lot;
     this.thickness = thickness;
     this.punchId = punchId;

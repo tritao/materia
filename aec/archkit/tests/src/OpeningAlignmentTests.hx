@@ -4,8 +4,13 @@ import archkit.Plan;
 import std.test.Expect;
 
 function alignedOpeningOffset(plan:Plan, id:String):Int {
-  for (level in plan.levels) for (wall in level.walls) for (cut in wall.openings)
-    if (cut.id == id) return cut.along;
+  for (level in plan.levels) {
+    for (wall in level.walls) {
+      for (cut in wall.openings) {
+        if (cut.id == id) return cut.along;
+      }
+    }
+  }
   throw new Exception("Missing opening " + id);
 }
 

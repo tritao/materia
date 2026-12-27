@@ -2,7 +2,6 @@ package drawingkit;
 
 import std.text.TextIndex;
 
-
 /** Paper millimetres, origin at the upper left. */
 enum Mark {
   Polygon(points:Array<{x:Float, y:Float}>, ink:String, stroke:Float);
@@ -74,19 +73,21 @@ class Viewport {
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
   public function new(id:String, title:String, x:Float, y:Float, scale:Int,
       left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0,
-      ?content:PaperContent, ?captionInset:Float->Float) {
+      ?content:PaperContent, ?captionInset:(Float) -> Float) {
     this.id = id;
     this.x = x;
     this.y = y;
     this.scale = scale;
     this.left = left;
     this.top = top;
-    width = content != null ? content.width : Math.max(55, (right - left) / scale + 12 + extraRight);
-    height = content != null ? content.height : (top - bottom) / scale + 27 + extraBottom;
+    width = content?.width ?? Math.max(55, (right - left) / scale + 12 + extraRight);
+    height = content?.height ?? (top - bottom) / scale + 27 + extraBottom;
     if (content != null) {
       for (mark in content.marks) marks.push(mark);
       final styles = content.markStyles;
-      if (styles != null) for (index => style in styles) markStyles.set(index, style);
+      if (styles != null) {
+        for (index => style in styles) markStyles.set(index, style);
+      }
       return;
     }
     marks.push(Line(0, height - 10, width, height - 10, Sheet.accent, 0.35));
@@ -124,8 +125,8 @@ class Viewport {
 }
 
 class Sheet {
-  public static inline var dark = "#203342";
-  public static inline var accent = "#176a6a";
+  public static inline final dark = "#203342";
+  public static inline final accent = "#176a6a";
   public final id:String;
   public final width:Int;
   public final height:Int;
@@ -148,11 +149,15 @@ class Sheet {
     this.id = id;
     final paper = if (customSize != null) {
       if (customSize.w <= 0
-        || customSize.h <= 0) throw new Exception('Sheet $number: Custom sheet size must be positive');
+        || customSize.h <= 0) {
+        throw new Exception('Sheet $number: Custom sheet size must be positive');
+      }
       customSize;
-    } else switch size(format) {
-      case Ok(dimensions): dimensions;
-      case Err(error): throw new Exception('Sheet $number: $error');
+    } else {
+      switch size(format) {
+        case Ok(dimensions): dimensions;
+        case Err(error): throw new Exception('Sheet $number: $error');
+      }
     };
     width = portrait ? paper.h : paper.w;
     height = portrait ? paper.w : paper.h;
@@ -219,9 +224,10 @@ class Sheet {
         marks.push(Line(edge, y, edge, y + 21, dark, 0.25));
         function cell(left:Float, top:Float, span:Float, key:String, value:String):Void {
           marks.push(Label(left + span / 2, top + 2.6, key, 1.9, accent));
-          if (value != "")
+          if (value != "") {
             marks.push(Label(left + span / 2, top + 7, value, Math.min(3.2, (span - 3) / value.codePointCount()),
               dark));
+          }
         }
         marks.push(Line(edge, y + 10.5, edge + w, y + 10.5, dark, 0.18));
         marks.push(Line(edge + w / 2, y + 10.5, edge + w / 2, y + 21, dark, 0.18));
@@ -240,9 +246,10 @@ class Sheet {
 
   function column(lines:Array<String>, x:Float, span:Float, y:Float):Void {
     final step = 21 / (lines.length + 1);
-    for (i in 0...lines.length)
+    for (i in 0...lines.length) {
       marks.push(Label(x + span / 2, y + step * (i + 1), lines[i],
         Math.min(2.6, (span - 4) / lines[i].codePointCount() / 0.6), dark));
+    }
   }
 
   public function addMark(mark:Mark, ?style:MarkStyle):Void {
@@ -257,7 +264,7 @@ class Sheet {
     return issues.length == 0 ? "" : issues[0];
   }
 
-  public function problems(?label:String->String, firstOnly:Bool = false):Array<String> {
+  public function problems(?label:(String) -> String, firstOnly:Bool = false):Array<String> {
     final issues:Array<String> = [];
     final name = label ?? (item -> "#" + item);
     for (i in 0...views.length) {
@@ -284,12 +291,16 @@ class Sheet {
       xs.push(Math.ceil(v.x + v.width + 3));
       ys.push(Math.ceil(v.y + v.height + 3));
     }
-    xs.sort((a, b) -> a - b);
-    ys.sort((a, b) -> a - b);
-    for (y in ys) for (x in xs) {
-      if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
-      if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
-        && y < v.y + v.height + 3 && v.y < y + h + 3)) return new PaperPosition(x, y);
+    xs.sort((a, b) -> std.Comparison.compare(a, b));
+    ys.sort((a, b) -> std.Comparison.compare(a, b));
+    for (y in ys) {
+      for (x in xs) {
+        if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
+        if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
+          && y < v.y + v.height + 3 && v.y < y + h + 3)) {
+          return new PaperPosition(x, y);
+        }
+      }
     }
     return null;
   }
@@ -299,14 +310,16 @@ class Sheet {
     function axis(at:Float, span:Float, horizontal:Bool):Int {
       var best = at;
       var distance = tolerance;
-      for (v in views) if (v != item) {
-        final start = horizontal ? v.x : v.y;
-        final delta = (horizontal ? v.width : v.height) - span;
-        for (target in [start, start + delta / 2, start + delta]) {
-          final d = Math.abs(target - at);
-          if (d < distance) {
-            distance = d;
-            best = target;
+      for (v in views) {
+        if (v != item) {
+          final start = horizontal ? v.x : v.y;
+          final delta = (horizontal ? v.width : v.height) - span;
+          for (target in [start, start + delta / 2, start + delta]) {
+            final d = Math.abs(target - at);
+            if (d < distance) {
+              distance = d;
+              best = target;
+            }
           }
         }
       }

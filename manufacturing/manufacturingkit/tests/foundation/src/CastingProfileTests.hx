@@ -13,16 +13,16 @@ class CastingProfileTests {
       ?start:{x:Float, y:Float},
       ?sweep:Float):CastingSegment return {
         kind: segment.kind,
-        start: start == null ? segment.start : start,
+        start: start ?? segment.start,
         end: segment.end,
         center: segment.center,
-        sweep: sweep == null ? segment.sweep : sweep
+        sweep: sweep ?? segment.sweep
       };
   static function withCut(feature:CastingFeature,
       ?kind:CastingFeatureKind,
       ?solid:CastingGeometrySolid):CastingFeature return {
         id: feature.id,
-        kind: kind == null ? feature.kind : kind,
+        kind: kind ?? feature.kind,
         geometry: solid == null ? feature.geometry : {solid: solid, pose: feature.geometry.pose},
         openings: feature.openings,
         draft: feature.draft,
@@ -34,7 +34,7 @@ class CastingProfileTests {
     assertions++;
     if (!value) throw message;
   }
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (error:Exception) message = '$error';
     check(message.contains(expected), "Expected " + expected + ", got " + message);
@@ -43,7 +43,7 @@ class CastingProfileTests {
     var profile = P.roundedRectangle(-20, -15, 40, 30, 4);
     G.validate(profile);
     check(Math.abs(G.area(profile) - (1200 - (4 - Math.PI) * 16)) < 1e-9, "rounded profile has analytic line/arc area");
-    check(profile.filter(segment -> segment.kind == Arc).length == 4, "rounded corners remain four exact arcs");
+    check(profile.count(segment -> segment.kind == Arc) == 4, "rounded corners remain four exact arcs");
     check(Math.abs(G.area(P.circle(3, -2, 5)) - 25 * Math.PI) < 1e-9, "two exact half arcs enclose a circle");
     var clockwise = [P.arc(0, 0, 20, 0, -Math.PI), P.arc(0, 0, 20, -Math.PI, -Math.PI)];
     var reversed = [for (index in 0...clockwise.length) {
@@ -73,7 +73,7 @@ class CastingProfileTests {
       {x: -20, y: 15}
     ],
       2);
-    check(reentrant.filter(segment -> segment.sweep < 0).length == 1,
+    check(reentrant.count(segment -> segment.sweep < 0) == 1,
       "re-entrant corner has the correct negative arc sweep");
     check(Math.abs(G.area(reentrant) - (900 - (4 - Math.PI) * 4)) < 1e-9,
       "concave/convex fillets have analytic signed area");

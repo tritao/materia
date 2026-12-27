@@ -34,7 +34,7 @@ class CabinetPanelTransfer {
       z:Float):Transform3 return Transform3.from(p.translation().add(new Vec3(0, 0, z)), p.rotation());
   public function approach(id:String):Void {
     var member = "work/" + id, local = grasp(id);
-    if (owner.carriesPanel(member) || owner.cell.parent(member) != null && owner.cell.parent(member) != "fixture")
+    if (owner.carriesPanel(member) || (owner.cell.parent(member) != null && owner.cell.parent(member) != "fixture"))
       throw "Panel approach requires an uninstalled, uncarried kit/fixture member";
     var estimated = poses.pair(member, "work/enclosure", std.Int64.fromFloat(owner.cell.timeSeconds * 1e9));
     var target = estimated.part.pose.compose(local), mate = id == "backplate" ? "backplate" : "cover";
@@ -57,18 +57,26 @@ class CabinetPanelTransfer {
       var contact = owner.worldPose(cup).compose(owner.metricConnector(cup, "contact")),
         local = inverse.compose(contact);
       var site = -1, sites = CabinetLifterTool.sites();
-      for (j in 0...sites.length) if (Math.abs(local.translation().x - sites[j].x * 0.001) < 0.00005
-        && Math.abs(local.translation().y - sites[j].y * 0.001) < 0.00005) site = j;
+      for (j in 0...sites.length) {
+        if (Math.abs(local.translation().x - sites[j].x * 0.001) < 0.00005
+          && Math.abs(local.translation().y - sites[j].y * 0.001) < 0.00005) {
+          site = j;
+        }
+      }
       if (site < 0 || seen.exists(site) || Math.abs(local.translation().z - panel.height * 0.001) > 0.00005
-        || local.rotation().rotate(new Vec3(0, 1, 0)).dot(new Vec3(0, 0, -1)) < Math.cos(0.0001))
+        || local.rotation().rotate(new Vec3(0, 1, 0)).dot(new Vec3(0, 0, -1)) < Math.cos(0.0001)) {
         throw "All four independent cup contacts must meet the panel plane and normal";
+      }
       seen.set(site, true);
       var x = local.translation().x * 1000, y = local.translation().y * 1000, radius = 10.0;
       if (Math.abs(x) + radius > panel.width / 2 || Math.abs(y) + radius > panel.depth / 2)
         throw "Cup footprint extends outside actual panel material";
-      for (bore in panel.bores) if (Math.sqrt(Math.pow(x - bore.x, 2) + Math.pow(y - bore.y, 2))
-        <= radius + bore.radius)
-        throw "Cup footprint overlaps an actual panel opening";
+      for (bore in panel.bores) {
+        if (Math.sqrt(Math.pow(x - bore.x, 2) + Math.pow(y - bore.y, 2))
+          <= radius + bore.radius) {
+          throw "Cup footprint overlaps an actual panel opening";
+        }
+      }
     }
     owner.capturePanel(member, grasp(id), input.fixtureReleased, input.vacuumReady);
     captures.set(id, owner.worldPose(member).inverse().compose(owner.activeToolFrame()));

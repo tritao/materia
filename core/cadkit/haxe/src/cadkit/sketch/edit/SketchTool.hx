@@ -1,10 +1,10 @@
 package cadkit.sketch.edit;
 
 /**
-	A sketch tool: pointer and key events in, edits to the editor out, with
-	nothing about windows or rendering. The editor owns the draft, the selection and the undo history; a tool
-	holds only what its gesture needs between events.
-*/
+  A sketch tool: pointer and key events in, edits to the editor out, with
+  nothing about windows or rendering. The editor owns the draft, the selection and the undo history; a tool
+  holds only what its gesture needs between events.
+ */
 interface SketchTool {
   public function name():String;
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void;

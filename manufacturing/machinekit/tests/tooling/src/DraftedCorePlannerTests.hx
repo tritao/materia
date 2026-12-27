@@ -140,16 +140,19 @@ class DraftedCorePlannerTests {
       "every posed wire layer stays inside the finished lined foam envelope");
     check(R.volume(MoldCores.foam(core), core.id) < R.volume(core.foamEnvelope, core.id),
       "adhesive gaps between drafted layers remain separate from EPS material");
-    for (layer in core.layers) check(layer.block.height <= 16 + 1e-7,
-      "drafted stock fits the declared block thickness");
+    for (layer in core.layers) {
+      check(layer.block.height <= 16 + 1e-7,
+        "drafted stock fits the declared block thickness");
+    }
     var drawings = machinekit.tooling.ToolingSectionReview.build(plan);
-    check(drawings.records.length == 4 && drawings.validation.filter(row -> row.status != Status.Pass).length == 0,
+    check(drawings.records.length == 4 && !drawings.validation.any(row -> row.status != Status.Pass),
       "all drafted foam layers retain exact line/arc section drawings");
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     near(review.symmetricDifferenceMm3, 0, "drafted EPS reconstructs the actual source casting");
-    for (rule in ["coverage", "assembly-graph", "demolding-graph"])
-      check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
+    for (rule in ["coverage", "assembly-graph", "demolding-graph"]) {
+      check(review.validation.count(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass) == 1,
         "drafted EPS passes complete " + rule);
+    }
     var baseSpec = SpecFixtures.process();
     var processSpec:materia.tooling.process.CastingProcessSpec = {
       id: baseSpec.id,
@@ -209,7 +212,7 @@ class DraftedCorePlannerTests {
     };
     var message = "";
     try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Exception) message = '$error';
-    check(message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,
+    check(message.contains("EPS core pocket: Unsupported drafted EPS cross-profile tiling"),
       "impossible cross-profile stock splitting fails with the source feature ID");
     println("DraftedCorePlannerTests: " + assertions + " assertions passed");
   }

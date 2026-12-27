@@ -20,9 +20,9 @@ typedef CabinetPosePair = {part:AssemblyPoseEstimate, fixture:AssemblyPoseEstima
  */
 class CabinetPoseInput {
   final input:AssemblyPoseInput;
-  final observe:Array<String>->Int64->Array<AssemblyPoseObservation>;
+  final observe:(Array<String>, Int64) -> Array<AssemblyPoseObservation>;
   final history:Array<AssemblyPoseEstimate> = [];
-  public function new(input:AssemblyPoseInput, observe:Array<String>->Int64->Array<AssemblyPoseObservation>) {
+  public function new(input:AssemblyPoseInput, observe:(Array<String>, Int64) -> Array<AssemblyPoseObservation>) {
     if (input == null || observe == null) throw "Cabinet placement needs an explicit pose source";
     this.input = input;
     this.observe = observe;
@@ -33,14 +33,20 @@ class CabinetPoseInput {
   }
   public function pair(member:String, fixture:String, nowNs:Int64):CabinetPosePair {
     if (member == null || fixture == null
-      || member == fixture) throw "Placement needs distinct identified part/fixture poses";
+      || member == fixture) {
+      throw "Placement needs distinct identified part/fixture poses";
+    }
     var required = [member, fixture], observed = observe(required.copy(), nowNs);
     if (observed == null || observed.length != 2) throw "Placement needs both module and fixture pose estimates";
-    for (value in observed) if (value == null || required.indexOf(value.member) < 0)
-      throw "Placement pose batch contains an unexpected member";
+    for (value in observed) {
+      if (value == null || !required.contains(value.member))
+        throw "Placement pose batch contains an unexpected member";
+    }
     var accepted = input.qualifyBatch(observed, nowNs);
-    for (value in accepted) if (value.frameId != "cabinet-cell" || value.clockId != "cabinet-planning")
-      throw "Placement estimates must use the cabinet cell frame and planning clock";
+    for (value in accepted) {
+      if (value.frameId != "cabinet-cell" || value.clockId != "cabinet-planning")
+        throw "Placement estimates must use the cabinet cell frame and planning clock";
+    }
     var part = [for (value in accepted) if (value.member == member) value][0];
     var reference = [for (value in accepted) if (value.member == fixture) value][0];
     if (part == null || reference == null) throw "Placement is missing an identified pose";
@@ -53,7 +59,7 @@ class CabinetPoseInput {
    * emulate upstream detection; the consuming adapter above only sees frames.
    * Error/accuracy values are reference inputs, not a camera qualification.
    */
-  public static function reference(truth:String->Transform3, ?localBias:String->Transform3):CabinetPoseInput {
+  public static function reference(truth:(String) -> Transform3, ?localBias:(String) -> Transform3):CabinetPoseInput {
     if (truth == null) throw "Reference observations need an independent truth producer";
     var camera = Transform3.from(new Vec3(0, -0.2, 1.2), new Quat(1, 0, 0, 0));
     var frames = new FrameTree3();

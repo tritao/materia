@@ -48,13 +48,15 @@ class ProcurementCodec {
     required(name, "Requirement name");
     required(unit, "Requirement unit");
     if (min == null && max == null && nominal == null) throw "Requirement needs a bound or nominal value";
-    for (value in [min, max, nominal]) if (value != null) {
-      if (!Math.isFinite(value)) throw "Requirement must be finite";
-      if (value != 0 && Dimension.format(value) == "0")
-        throw "Requirement loses precision; use a smaller unit";
+    for (value in [min, max, nominal]) {
+      if (value != null) {
+        if (!Math.isFinite(value)) throw "Requirement must be finite";
+        if (value != 0 && Dimension.format(value) == "0")
+          throw "Requirement loses precision; use a smaller unit";
+      }
     }
     if (min != null && max != null && min > max) throw "Requirement minimum exceeds maximum";
-    if (nominal != null && (min != null && nominal < min || max != null && nominal > max))
+    if (nominal != null && ((min != null && nominal < min) || (max != null && nominal > max)))
       throw "Requirement nominal lies outside its bounds";
     return {
       name: name,

@@ -46,7 +46,9 @@ class BrakedReferencePreview {
       nominalRatio = StudyInput.number(baseline, "nominalRatioForDiagnostics");
     if (std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap())).toHex()
-      != baseline.string("layoutSha256")) throw "Frozen layout changed";
+      != baseline.string("layoutSha256")) {
+      throw "Frozen layout changed";
+    }
     var scene = SceneArtifact.decode(std.fs.Files.read(root + "/arm-design/zeroerr-original.mtrg").unwrap());
     var definition:AssemblyDefinition = SceneDefinitions.of(scene);
     var occurrences = StudyInput.rows(layout, "occurrences");
@@ -63,8 +65,12 @@ class BrakedReferencePreview {
       var module:Null<JsonObject> = null;
       var members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
       if (members.length == 0) throw "Unplaced reference part";
-      for (row in occurrences) if (StudyInput.has(row, "statorSolid")
-        && members[0].startsWith(StudyInput.text(row, "id") + "-")) module = row;
+      for (row in occurrences) {
+        if (StudyInput.has(row, "statorSolid")
+          && members[0].startsWith(StudyInput.text(row, "id") + "-")) {
+          module = row;
+        }
+      }
       if (module != null) {
         part.physicalMassKg = 0;
         part.physicalMassDeclared = true;
@@ -89,14 +95,28 @@ class BrakedReferencePreview {
           ];
           var squared = 0.0;
           for (v in cog) squared += v * v * 1e-6;
-          for (i in 0...3) for (j in 0...3) tensor[i * 3 + j] = tensor[i * 3 + j] * 1e-9 - mass * ((i
-            == j ? squared : 0.0) - cog[i] * cog[j] * 1e-6);
+          for (i in 0...3) {
+            for (j in 0...3) {
+              tensor[i * 3 + j] = tensor[i * 3 + j] * 1e-9 - mass * ((i
+                == j ? squared : 0.0) - cog[i] * cog[j] * 1e-6);
+            }
+          }
           var center = origin.copy();
-          for (i in 0...3) for (j in 0...3) center[i] += rotation[i][j] * cog[j];
+          for (i in 0...3) {
+            for (j in 0...3) center[i] += rotation[i][j] * cog[j];
+          }
           part.centerOfMass = [for (v in center) v * 0.001 / scene.metresPerUnit];
           var rotated = [for (_ in 0...9) 0.0];
-          for (i in 0...3) for (j in 0...3) for (k in 0...3) for (l in 0...3) rotated[i
-            * 3 + j] += rotation[i][k] * tensor[k * 3 + l] * rotation[j][l];
+          for (i in 0...3) {
+            for (j in 0...3) {
+              for (k in 0...3) {
+                for (l in 0...3) {
+                  rotated[i
+                    * 3 + j] += rotation[i][k] * tensor[k * 3 + l] * rotation[j][l];
+                }
+              }
+            }
+          }
           part.physicalMassKg = mass;
           part.physicalInertiaKgM2 = rotated;
         }

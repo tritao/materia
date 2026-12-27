@@ -85,9 +85,10 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
     final x = high.x - low.x, y = high.y - low.y, z = high.z - low.z;
     if (!(x > 0 && y > 0 && z > 0))
       return Err(StockCommandError("invalid_block", "The maximum of a block is beyond its minimum on every axis"));
-    if ((x * y + y * z + z * x) / (spacing * spacing) > MAX_RAYS)
+    if ((x * y + y * z + z * x) / (spacing * spacing) > MAX_RAYS) {
       return Err(StockCommandError("too_fine",
         'A resolution of ${request.resolution} mm is too fine for a stock this large'));
+    }
     final made = try attempt("invalid_block",
       () -> new BlockStock(low, high, StockLattice.covering(low.x, low.y, low.z, high.x, high.y, high.z, spacing)));
     dispose();
@@ -120,10 +121,12 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
         StockContactKind.Rapid => outcome.move.rapid ? removed : 0.0,
         Shank => outcome.shankContact,
         Holder => outcome.holderContact
-      ]) if (volume > CONTACT_VOLUME) contacts.push(StockContact(kind, line, tool, cubicMillimetres(volume)));
+      ]) {
+        if (volume > CONTACT_VOLUME) contacts.push(StockContact(kind, line, tool, cubicMillimetres(volume)));
+      }
     }
     final byNumber = tools.valueArray();
-    byNumber.sort((a, b) -> a.tool - b.tool);
+    byNumber.sort((a, b) -> std.Comparison.compare(a.tool, b.tool));
     return Ok(ProgramCutReport(moves.length, cubicMillimetres(cut.removedVolume()), byNumber, contacts.length,
       contacts.slice(0, LISTED_CONTACTS), summarize(block)));
   }
@@ -146,8 +149,9 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
     final block = try current(), slack = stock.lattice.spacing / 10;
     if (part.minimum.x < block.minimum.x - slack || part.minimum.y < block.minimum.y - slack
       || part.minimum.z < block.minimum.z - slack || part.maximum.x > block.maximum.x + slack
-      || part.maximum.y > block.maximum.y + slack || part.maximum.z > block.maximum.z + slack)
+      || part.maximum.y > block.maximum.y + slack || part.maximum.z > block.maximum.z + slack) {
       return Err(StockCommandError("part_outside_stock", "The part does not fit in the block the stock was"));
+    }
     final target = try attempt("invalid_part",
       () -> Stock.fromTriangles(stock.lattice, part.positions, part.indices));
     defer target.dispose();
@@ -161,7 +165,7 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
         if (!lines.contains(line)) lines.push(line);
       }
     }
-    lines.sort((a, b) -> a - b);
+    lines.sort((a, b) -> std.Comparison.compare(a, b));
     return Ok(PartComparison(cubicMillimetres(leftover), cubicMillimetres(gouge), lines));
   }
 
@@ -177,7 +181,7 @@ class StockCommandHandler implements StockCommandService implements std.Disposab
   }
 
   /** The kits' classes throw at what they cannot take. */
-  static function attempt<T>(code:String, call:Void->T):Result<T, StockCommandError> {
+  static function attempt<T>(code:String, call:() -> T):Result<T, StockCommandError> {
     try return Ok(call()) catch (error:Exception) return Err(StockCommandError(code, error.message));
   }
 

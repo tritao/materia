@@ -17,17 +17,21 @@ class SketchPatternActions {
     if (patterns.length == 0) return [];
     var hits = new Map<String, Bool>();
     for (id in selection.entities().concat(selection.constraints())) hits.set(id, true);
-    for (c in sketch.viewConstraints())
+    for (c in sketch.viewConstraints()) {
       if ((c.kind == "rotated" || c.kind == "translated")
-        && (selection.hasPoint(c.first) || (c.second != null && selection.hasPoint(c.second))))
+        && (selection.hasPoint(c.first) || (c.second != null && selection.hasPoint(c.second)))) {
         hits.set(c.id, true);
+      }
+    }
     var result:Array<SketchPattern> = [];
-    for (p in patterns)
-      for (key in p.members.concat(p.links.concat(p.helpers)))
+    for (p in patterns) {
+      for (key in p.members.concat(p.links.concat(p.helpers))) {
         if (hits.exists(key)) {
           result.push(p);
           break;
         }
+      }
+    }
     return result;
   }
 
@@ -38,16 +42,20 @@ class SketchPatternActions {
     var entities = [for (id in p.members) id => true];
     var covered = new Map<String, Bool>();
     editor.selection.clear();
-    for (e in draft.viewEntities()) if (entities.exists(e.id)) {
-      editor.selection.addEntity(e.id);
-      for (id in e.pointIds()) covered.set(id, true);
+    for (e in draft.viewEntities()) {
+      if (entities.exists(e.id)) {
+        editor.selection.addEntity(e.id);
+        for (id in e.pointIds()) covered.set(id, true);
+      }
     }
     // A pattern can also contain standalone points.
     var links = [for (id in p.links) id => true];
-    for (c in draft.viewConstraints()) if (links.exists(c.id) && c.kind != "equal") {
-      if (!covered.exists(c.first)) editor.selection.addPoint(c.first);
-      var other = c.second;
-      if (other != null && !covered.exists(other)) editor.selection.addPoint(other);
+    for (c in draft.viewConstraints()) {
+      if (links.exists(c.id) && c.kind != "equal") {
+        if (!covered.exists(c.first)) editor.selection.addPoint(c.first);
+        var other = c.second;
+        if (other != null && !covered.exists(other)) editor.selection.addPoint(other);
+      }
     }
     return SketchActionResult.success();
   }
@@ -80,12 +88,16 @@ class SketchPatternActions {
       var instance = targets.get(ref);
       if (instance != null) result.push(new PatternDependency(id, kind, constraint, instance, ref));
     }
-    for (c in draft.viewConstraints())
-      if (!dropping.exists(c.id))
+    for (c in draft.viewConstraints()) {
+      if (!dropping.exists(c.id)) {
         for (ref in [c.first, c.second, c.third]) record(c.id, c.kind, true, ref);
-    for (e in draft.viewEntities())
-      if (!targets.exists(e.id))
+      }
+    }
+    for (e in draft.viewEntities()) {
+      if (!targets.exists(e.id)) {
         for (ref in e.pointIds()) record(e.id, e.kind, false, ref);
+      }
+    }
     return result;
   }
 
@@ -137,9 +149,10 @@ class SketchPatternActions {
         var pose:SolvedSketch = solution ?? throw "missing pattern solution";
         for (id in points) d.replacePoint(new SketchPoint(id, pose.x(id), pose.y(id)));
         var generated = [for (id in copies) id => true];
-        for (e in draft.viewEntities())
+        for (e in draft.viewEntities()) {
           if (generated.exists(e.id) && SketchEntityCopy.needsEqualRadius(e))
             d.replaceEntity(e.withRadius(pose.radius(e.id)));
+        }
       } else {
         for (id in copies) d.removeEntity(id);
         for (id in points) d.removePoint(id);

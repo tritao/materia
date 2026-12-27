@@ -24,7 +24,9 @@ class WeldPathBead {
       depositionEfficiency:Float) {
     if (starts == null
       || starts.length == 0 || stops == null || stops.length != starts.length || normals == null || normals.length
-      != starts.length) throw "A weld path bead needs a start, a stop and two normals for every segment";
+      != starts.length) {
+      throw "A weld path bead needs a start, a stop and two normals for every segment";
+    }
     beads = [for (index in 0...starts.length) new WeldBead(starts[index],
       stops[index],
       normals[index][0],
@@ -92,7 +94,9 @@ class WeldPathBead {
   public function gaps():Int {
     var sum = 0;
     var last = -1;
-    for (index in 0...beads.length) if (beads[index].covered() > 0) last = index;
+    for (index in 0...beads.length) {
+      if (beads[index].covered() > 0) last = index;
+    }
     for (index in 0...beads.length) {
       sum += beads[index].gaps();
       if (index < last && beads[index].covered() == 0) sum++;

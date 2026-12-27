@@ -40,8 +40,12 @@ class ClockObservationTests {
       var snapshot = robot.snapshot();
       check(snapshot.sourceClockId != previousClock, "Trip switch reset creates a fresh joint clock epoch");
       var observed:Null<robotkit.core.SensorFrame> = null;
-      for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
-        == "home") observed = snapshot.sensors.get(index);
+      for (index in 0...snapshot.sensors.length) {
+        if (snapshot.sensors.get(index).sensorId
+          == "home") {
+          observed = snapshot.sensors.get(index);
+        }
+      }
       check(observed != null, "The physical trip switch publishes an observation");
       if (observed == null) throw "Missing physical trip switch observation";
       check(observed.sourceClockId == snapshot.sourceClockId, "Trip switch follows its endpoint clock after reset");
@@ -62,13 +66,15 @@ class ClockObservationTests {
     joint.limits = new JointLimits(-2, 2, 3, 10, 10);
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     blueprint.sensors.truncate(0);
-    if (!device) blueprint.sensors.push(new RobotRuntimeSensorBlueprint("encoder",
-      "joint_encoder",
-      "base",
-      "base",
-      0,
-      [0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 1.0]));
+    if (!device) {
+      blueprint.sensors.push(new RobotRuntimeSensorBlueprint("encoder",
+        "joint_encoder",
+        "base",
+        "base",
+        0,
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0]));
+    }
     blueprint.sensors.push(new RobotRuntimeSensorBlueprint("external",
       "tool_contact",
       "tool",
@@ -91,8 +97,10 @@ class ClockObservationTests {
       check(first.sourceClockId.startsWith(device ? "robotkit.device." : "robotkit.simulation."),
         "The endpoint factory declares the actual joint clock");
       check(first.sourceClockId == runtime.endpoint.sourceClockId(), "Robot adapter retains endpoint clock identity");
-      if (device) check(Int64.toFloat(first.sourceTimestampNs) > 340000000.0,
-        "Board time retains its configured offset instead of being relabelled as simulation time");
+      if (device) {
+        check(Int64.toFloat(first.sourceTimestampNs) > 340000000.0,
+          "Board time retains its configured offset instead of being relabelled as simulation time");
+      }
       else {
         check(first.sensors.length == 1, "The measured encoder is published");
         check(first.sensors.get(0).sourceClockId == first.sourceClockId, "Native encoder shares the endpoint clock");
@@ -118,8 +126,10 @@ class ClockObservationTests {
       var after = robot.snapshot();
       check(after.sourceClockId == resetClock, "New observations use the reset epoch");
       check(after.sourceClockId != first.sourceClockId, "Repeating a prior timestamp cannot reuse its epoch");
-      if (!device) check(after.sourceTimestampNs == first.sourceTimestampNs,
-        "Regression test repeats the old numeric timestamp");
+      if (!device) {
+        check(after.sourceTimestampNs == first.sourceTimestampNs,
+          "Regression test repeats the old numeric timestamp");
+      }
       harness.resetRobot(0);
       check(runtime.endpoint.sourceClockId() != resetClock, "Individual robot reset also invalidates its epoch");
     } catch (error:Exception) {

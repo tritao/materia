@@ -22,7 +22,9 @@ class Setup {
   public function new(id:String, workOrigin:Vec3, ?stock:SetupStock, ?wireFrame:WireFrame, ?wireSet:WireSet) {
     if (id == null || id == "") throw "setup needs an ID";
     if (workOrigin == null || !Math.isFinite(workOrigin.x)
-      || !Math.isFinite(workOrigin.y) || !Math.isFinite(workOrigin.z)) throw "setup needs a finite work origin";
+      || !Math.isFinite(workOrigin.y) || !Math.isFinite(workOrigin.z)) {
+      throw "setup needs a finite work origin";
+    }
     this.id = id;
     this.workOrigin = workOrigin;
     this.stock = stock;
@@ -34,7 +36,7 @@ class Setup {
   /**
     Rejects a program before export. The cutter clearance column and finite
     shank/holder bands are swept at the physical tip, after the active G43 length.
-  **/
+   **/
   public function validate(ops:Array<ToolpathOp>, tools:ToolLibrary):Void {
     if (ops == null || tools == null) throw "CAM export needs a program and machine";
     if (stock == null) throw "CAM validation needs stock and clearance bounds";
@@ -68,11 +70,15 @@ class Setup {
     var length = GeometryTools.length(geometry);
     var start = GeometryTools.pointAt(geometry, 0.0);
     var end = GeometryTools.pointAt(geometry, length);
-    if (cutting && Math.min(start.z, end.z) < stock.bottom - stock.breakthroughAllowance - 1e-9) fail(span,
-      'cut goes below stock bottom/spoilboard allowance ${stock.bottom - stock.breakthroughAllowance}');
+    if (cutting && Math.min(start.z, end.z) < stock.bottom - stock.breakthroughAllowance - 1e-9) {
+      fail(span,
+        'cut goes below stock bottom/spoilboard allowance ${stock.bottom - stock.breakthroughAllowance}');
+    }
     if (!cutting && (Math.abs(start.x - end.x) > 1e-9 || Math.abs(start.y - end.y) > 1e-9) && Math.min(start.z,
-      end.z) < stock.safeZ - 1e-9) fail(span,
-      'rapid traverse is below safe Z ${stock.safeZ}');
+      end.z) < stock.safeZ - 1e-9) {
+      fail(span,
+        'rapid traverse is below safe Z ${stock.safeZ}');
+    }
     // Short chords plus their maximum arc sagitta conservatively cover a curved path.
     var segments = switch geometry {
       case Ruled(_, _):
@@ -95,23 +101,31 @@ class Setup {
           arcRadius * (1.0 - Math.cos(Math.abs(sweep) / segments / 2.0));
       };
       for (fixture in stock.fixtures) {
-        if (intersectsFixture(previous, current, radius + margin, fixture)) fail(span,
-          'cutter intersects fixture "${fixture.name}"');
-        if (profile != null) for (segment in profile.segments) if (CutterProfile.zoneOf(segment) != Cutting) {
-          var a = CutterProfile.startOf(segment), b = CutterProfile.endOf(segment);
-          var outer = switch segment {
-            case Line(r0, _, r1, _, _):
-              Math.max(r0, r1);
-            case Arc(cr, cz, r0, z0, _, _, _):
-              cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-          };
-          if (outer > radius && intersectsFixture(previous,
-            current,
-            outer + margin,
-            fixture,
-            Math.min(a.z, b.z),
-            Math.max(a.z, b.z))) fail(span,
-            'non-cutting tool profile intersects fixture "${fixture.name}"');
+        if (intersectsFixture(previous, current, radius + margin, fixture)) {
+          fail(span,
+            'cutter intersects fixture "${fixture.name}"');
+        }
+        if (profile != null) {
+          for (segment in profile.segments) {
+            if (CutterProfile.zoneOf(segment) != Cutting) {
+              var a = CutterProfile.startOf(segment), b = CutterProfile.endOf(segment);
+              var outer = switch segment {
+                case Line(r0, _, r1, _, _):
+                  Math.max(r0, r1);
+                case Arc(cr, cz, r0, z0, _, _, _):
+                  cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+              };
+              if (outer > radius && intersectsFixture(previous,
+                current,
+                outer + margin,
+                fixture,
+                Math.min(a.z, b.z),
+                Math.max(a.z, b.z))) {
+                fail(span,
+                  'non-cutting tool profile intersects fixture "${fixture.name}"');
+              }
+            }
+          }
         }
       }
       previous = current;

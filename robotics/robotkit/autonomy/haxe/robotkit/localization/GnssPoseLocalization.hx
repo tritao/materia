@@ -19,8 +19,8 @@ import std.Int64;
  * `PoseFusionLocalization.fuse` to correct wheel odometry.
  */
 class GnssPoseLocalization implements Localization {
-  static inline var WGS84_A:Float = 6378137.0;
-  static inline var WGS84_F:Float = 1.0 / 298.257223563;
+  static inline final WGS84_A:Float = 6378137.0;
+  static inline final WGS84_F:Float = 1.0 / 298.257223563;
 
   public final sensorId:String;
   public final referenceFrame:String;
@@ -49,9 +49,9 @@ class GnssPoseLocalization implements Localization {
       originLatitudeDegrees:Float,
       originLongitudeDegrees:Float,
       antennaPoseInBody:Pose2,
-      ?positionVarianceMetersSquared:Float = 0.25,
-      ?yawVarianceRadiansSquared:Float = 0.04,
-      ?maximumAgeNs:Float = 500000000.0,
+      positionVarianceMetersSquared:Float = 0.25,
+      yawVarianceRadiansSquared:Float = 0.04,
+      maximumAgeNs:Float = 500000000.0,
       ?sensorFrameId:String) {
     if (sensorId == null || sensorId == ""
       || referenceFrame == null || referenceFrame == "" || bodyFrame == null || bodyFrame == ""
@@ -59,7 +59,9 @@ class GnssPoseLocalization implements Localization {
       || antennaPoseInBody == null || !Math.isFinite(positionVarianceMetersSquared)
       || positionVarianceMetersSquared < 0.0 || !Math.isFinite(yawVarianceRadiansSquared)
       || yawVarianceRadiansSquared < 0.0 || !Math.isFinite(maximumAgeNs) || maximumAgeNs < 0.0 || maximumAgeNs > 1.0e15
-      || (sensorFrameId != null && sensorFrameId == "")) throw "GNSS pose localization configuration is invalid";
+      || (sensorFrameId != null && sensorFrameId == "")) {
+      throw "GNSS pose localization configuration is invalid";
+    }
     this.sensorId = sensorId;
     this.referenceFrame = referenceFrame;
     this.bodyFrame = bodyFrame;
@@ -88,20 +90,24 @@ class GnssPoseLocalization implements Localization {
       bodyFrame:String,
       originLatitudeDegrees:Float,
       originLongitudeDegrees:Float,
-      ?positionVarianceMetersSquared:Float = 0.25,
-      ?yawVarianceRadiansSquared:Float = 0.04,
-      ?maximumAgeNs:Float = 500000000.0):GnssPoseLocalization {
+      positionVarianceMetersSquared:Float = 0.25,
+      yawVarianceRadiansSquared:Float = 0.04,
+      maximumAgeNs:Float = 500000000.0):GnssPoseLocalization {
     if (model == null || sensorId == null
-      || sensorId == "") throw "Model-driven GNSS configuration requires a robot model and sensor ID";
+      || sensorId == "") {
+      throw "Model-driven GNSS configuration requires a robot model and sensor ID";
+    }
     var sensor:Null<robotkit.model.Sensor> = null;
-    for (candidate in model.sensors) if (candidate != null && candidate.id == sensorId) {
-      if (sensor != null) throw 'GNSS sensor ID "$sensorId" is ambiguous';
-      sensor = candidate;
+    for (candidate in model.sensors) {
+      if (candidate != null && candidate.id == sensorId) {
+        if (sensor != null) throw 'GNSS sensor ID "$sensorId" is ambiguous';
+        sensor = candidate;
+      }
     }
     if (sensor == null) throw 'GNSS sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "gnss_pose") throw 'Sensor "$sensorId" must use the gnss_pose kind';
     var frameTree = FrameTree2.fromRobotModel(model, bodyLinkId);
-    var sensorFrame = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+    var sensorFrame = sensor.frame?.id ?? bodyLinkId;
     var antennaPose:Pose2;
     try {
       antennaPose = frameTree.lookup(bodyLinkId, sensorFrame);
@@ -176,7 +182,9 @@ class GnssPoseLocalization implements Localization {
       if (frame == null || frame.sensorId != sensorId
         || frame.kind != "gnss_pose" || (sensorFrameId != null && frame.frameId != sensorFrameId)
         || frame.values.length < 3 || frame.sourceClockId == null || frame.sourceClockId == ""
-        || frame.receivedClockId == null || frame.receivedClockId == "") continue;
+        || frame.receivedClockId == null || frame.receivedClockId == "") {
+        continue;
+      }
       // A fix newer than the robot state (negative age) is as usable as an
       // older one; both are bounded by the same window.
       var age = sampleAgeNs(frame, snapshot);
@@ -206,10 +214,14 @@ class GnssPoseLocalization implements Localization {
    * else on the shared local receive clock; null when neither is shared.
    */
   static function sampleAgeNs(frame:SensorFrame, snapshot:RobotSnapshot):Null<Int64> {
-    if (frame.sourceClockId == snapshot.sourceClockId) return Int64.sub(snapshot.sourceTimestampNs,
-      frame.sourceTimestampNs);
-    if (frame.receivedClockId == snapshot.receivedClockId) return Int64.sub(snapshot.receivedTimestampNs,
-      frame.receivedTimestampNs);
+    if (frame.sourceClockId == snapshot.sourceClockId) {
+      return Int64.sub(snapshot.sourceTimestampNs,
+        frame.sourceTimestampNs);
+    }
+    if (frame.receivedClockId == snapshot.receivedClockId) {
+      return Int64.sub(snapshot.receivedTimestampNs,
+        frame.receivedTimestampNs);
+    }
     return null;
   }
 
@@ -228,7 +240,7 @@ class GnssPoseLocalization implements Localization {
     var eccentricitySquared = WGS84_F * (2.0 - WGS84_F);
     var sinLatitude = Math.sin(latitude);
     var cosLatitude = Math.cos(latitude);
-    var normalRadius = WGS84_A / Math.pow(1.0 - eccentricitySquared * sinLatitude * sinLatitude, 0.5);
+    var normalRadius = WGS84_A / Math.sqrt(1.0 - eccentricitySquared * sinLatitude * sinLatitude);
     return [
       normalRadius * cosLatitude * Math.cos(longitude),
       normalRadius * cosLatitude * Math.sin(longitude),
@@ -282,7 +294,7 @@ class GnssPoseLocalization implements Localization {
   }
 
   function invalidState(snapshot:RobotSnapshot):LocalizationState {
-    var pose = currentState == null ? new Pose2() : currentState.pose;
+    var pose = currentState?.pose ?? new Pose2();
     currentState = new LocalizationState(snapshot.sourceSequence,
       pose,
       referenceFrame,

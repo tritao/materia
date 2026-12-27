@@ -2,14 +2,13 @@ package cadkit.parametric;
 
 import CadKit;
 import cadkit.Shape;
-import cadkit.parametric.ParametricError;
 
 /** Small geometric fallback key used when an operation has no direct mapping. */
 class TopologyFingerprint {
-  private static inline var AbsolutePositionTolerance:Float = 0.000001;
-  private static inline var RelativePositionTolerance:Float = 0.00000001;
-  private static inline var RelativeSizeTolerance:Float = 0.000001;
-  private static inline var MinimumDirectionAgreement:Float = 0.999999;
+  private static inline final AbsolutePositionTolerance:Float = 0.000001;
+  private static inline final RelativePositionTolerance:Float = 0.00000001;
+  private static inline final RelativeSizeTolerance:Float = 0.000001;
+  private static inline final MinimumDirectionAgreement:Float = 0.999999;
 
   public final kind:CadKit.ShapeKind;
   public final surfaceKind:CadKit.SurfaceKind;
@@ -22,15 +21,15 @@ class TopologyFingerprint {
   public final dz:Float;
   public final measure:Float;
   /**
-		Edges only: (x, y, z) is the edge's midpoint. The midpoint does not depend on the edge's orientation or, for a
-		closed edge, on where its seam vertex lies.
-	*/
+    Edges only: (x, y, z) is the edge's midpoint. The midpoint does not depend on the edge's orientation or, for a
+    closed edge, on where its seam vertex lies.
+   */
   public final midpoint:Bool;
   /**
-		The element's topological name (plans/TOPOLOGICAL_NAMING.md), null for unnamed shapes.
-		Resolution tries it first (`TopologyResolver`); the geometry above is then
-		the tie-breaker and the fallback.
-	*/
+    The element's topological name (plans/TOPOLOGICAL_NAMING.md), null for unnamed shapes.
+    Resolution tries it first (`TopologyResolver`); the geometry above is then
+    the tie-breaker and the fallback.
+   */
   public final name:Null<String>;
 
   private function new(kind:CadKit.ShapeKind,
@@ -75,9 +74,9 @@ class TopologyFingerprint {
   }
 
   /**
-		`shape`'s fingerprint and name; an edge's position is its midpoint, or its first vertex when `midpoint` is false
-		(older documents). The name is the element's own: a face or edge taken from a named shape keeps its name.
-	*/
+    `shape`'s fingerprint and name; an edge's position is its midpoint, or its first vertex when `midpoint` is false
+    (older documents). The name is the element's own: a face or edge taken from a named shape keeps its name.
+   */
   public static function capture(shape:Shape, midpoint:Bool = true):TopologyFingerprint {
     var measured = geometryOf(shape, midpoint);
     var names = shape.elementNames(measured.kind);
@@ -155,7 +154,8 @@ class TopologyFingerprint {
         normal.get_z(),
         shape.faceArea(),
         false);
-    } else if (kind == CadKit.ShapeKind.Edge) {
+    }
+    if (kind == CadKit.ShapeKind.Edge) {
       var tangent = shape.tangentAt();
       var edgeCenter:CadKit.Vec3;
       if (midpoint) {
@@ -176,7 +176,8 @@ class TopologyFingerprint {
         tangent.get_z(),
         shape.edgeLength(),
         midpoint);
-    } else if (kind == CadKit.ShapeKind.Vertex) {
+    }
+    if (kind == CadKit.ShapeKind.Vertex) {
       var position = shape.position();
       return new TopologyFingerprint(kind,
         CadKit.SurfaceKind.Unknown,
@@ -189,9 +190,8 @@ class TopologyFingerprint {
         0.0,
         0.0,
         false);
-    } else {
-      throw new ParametricError("topology references require faces, edges, or vertices");
     }
+    throw new ParametricError("topology references require faces, edges, or vertices");
   }
 
   /** How well `candidate` matches (see `scoreAgainst`); its kind and surface or curve kind are checked before it is measured. */
@@ -203,11 +203,11 @@ class TopologyFingerprint {
   }
 
   /**
-		How well a candidate's fingerprint matches this one: about 1 for the same face, edge or vertex up to
-		numerical noise, -1e30 for anything else (another kind, surface or curve, direction, size or place).
-		Fingerprints alone suffice, so a matcher without the geometry (an editor holding descriptors) agrees
-		with one that has it. Edge positions are compared only between fingerprints with the same anchor.
-	*/
+    How well a candidate's fingerprint matches this one: about 1 for the same face, edge or vertex up to
+    numerical noise, -1e30 for anything else (another kind, surface or curve, direction, size or place).
+    Fingerprints alone suffice, so a matcher without the geometry (an editor holding descriptors) agrees
+    with one that has it. Edge positions are compared only between fingerprints with the same anchor.
+   */
   public function scoreAgainst(candidate:TopologyFingerprint):Float {
     if (candidate.kind != kind) return -1.0e30;
     var offsetX = candidate.x - x, offsetY = candidate.y - y, offsetZ = candidate.z - z;
@@ -217,8 +217,8 @@ class TopologyFingerprint {
     var directionAgreement = 1.0;
     if (kind == CadKit.ShapeKind.Face) {
       if (candidate.surfaceKind != surfaceKind) return -1.0e30;
-      var referenceSize = Math.pow(measure, 0.5);
-      var candidateSize = Math.pow(candidate.measure, 0.5);
+      var referenceSize = Math.sqrt(measure);
+      var candidateSize = Math.sqrt(candidate.measure);
       positionScale = Math.max(referenceSize, candidateSize);
       normalizedSizeChange = relativeSizeChange(referenceSize, candidateSize);
       var dot = dx * candidate.dx + dy * candidate.dy + dz * candidate.dz;

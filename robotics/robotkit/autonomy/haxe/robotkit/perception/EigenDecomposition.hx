@@ -1,7 +1,5 @@
 package robotkit.perception;
 
-
-
 /**
  * Eigenvalues and eigenvectors of a symmetric matrix from `JacobiEigenSolver`.
  * `eigenvectors[i]` is the (unit-norm) eigenvector for `eigenvalues[i]`, both

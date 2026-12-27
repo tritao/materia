@@ -51,7 +51,9 @@ class SessionTests extends MotionKitTestSupport {
     var slowerLimit = slower.model.joints[0].mechanicalLimits;
     if (blueprint.model.actuators[0].maxRate != slower.model.actuators[0].maxRate || standardLimit == null
       || slowerLimit == null || standardLimit.velocity != slowerLimit.velocity || !(slower.axes[0].maxVelocity
-      < blueprint.axes[0].maxVelocity)) throw "Requested planning limits must not rewrite motor or mechanical ceilings";
+      < blueprint.axes[0].maxVelocity)) {
+      throw "Requested planning limits must not rewrite motor or mechanical ceilings";
+    }
     var simulationHarness = new SimulationHarness(0.01);
     var simulation = simulationHarness.simulation;
     var runtime = simulation.addRobot(blueprint.runtime);
@@ -75,8 +77,10 @@ class SessionTests extends MotionKitTestSupport {
 
     function submittedPlans():Int {
       var count = 0;
-      for (command in recording.commands) if (command is ExecutionPlan(_)) {
-        count++;
+      for (command in recording.commands) {
+        if (command is ExecutionPlan(_)) {
+          count++;
+        }
       }
       return count;
     }
@@ -128,7 +132,7 @@ class SessionTests extends MotionKitTestSupport {
   /** Exercise the MotionSession transition table through a virtual runtime. */
   public function testMotionSessionTransitions():Void {
     function expect(rig:SessionTransitionRig,
-        label:String, expected:SessionState, commands:Int, action:Void->Void):Void {
+        label:String, expected:SessionState, commands:Int, action:() -> Void):Void {
       var before = rig.robot.commands.length;
       action();
       check(Equality.equals(rig.machine.sessionState(), expected), '$label transitions to ${expected}');
@@ -395,8 +399,12 @@ class SessionTests extends MotionKitTestSupport {
     for (segment in squarePath.segments()) {
       var state = squarePath.evaluate(Int64.toFloat(segment.timeFromStartNs) * 1e-9);
       for (corner in [east, northeast,
-        north]) if (Math.abs(state.positions[0] - corner.x) < 1e-8 && Math.abs(state.positions[1] - corner.y) < 1e-8
-        && Math.abs(state.velocities[0]) < 1e-7 && Math.abs(state.velocities[1]) < 1e-7) cornerStops++;
+        north]) {
+        if (Math.abs(state.positions[0] - corner.x) < 1e-8 && Math.abs(state.positions[1] - corner.y) < 1e-8
+          && Math.abs(state.velocities[0]) < 1e-7 && Math.abs(state.velocities[1]) < 1e-7) {
+          cornerStops++;
+        }
+      }
     }
     check(cornerStops >= 3, "TOPP-RA square stops at every authored corner");
     var squareReport = squareMachine.lastPathValidationReport;
@@ -471,8 +479,9 @@ class SessionTests extends MotionKitTestSupport {
     var holdTick = 2;
     var worstAcceleration = 0.0;
     var worstTick = -1;
-    var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
-      .Gantry(new machinekit.gantry.GantrySpec(200, 150, 100)),
+    var blueprint =
+      MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(200, 150,
+      100)),
       0.1,
       limit);
     var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
@@ -641,10 +650,12 @@ class SessionTests extends MotionKitTestSupport {
     var candidate = stream.replaceTimedWithRetry(certified, () -> robot.snapshot(),
       0.01, 2, (state, sourceNs) -> {
         var expected = certified.evaluate(Int64.toFloat(sourceNs) * 1e-9);
-        for (joint in 0...state.positions.length) near(state.positions[joint],
-          expected.positions[joint],
-          "replacement uses certified source clock",
-          0);
+        for (joint in 0...state.positions.length) {
+          near(state.positions[joint],
+            expected.positions[joint],
+            "replacement uses certified source clock",
+            0);
+        }
         generated++;
         return {sourceNs: sourceNs, ordinal: generated};
       }, (planned, state, observation, anchorNs) -> {
@@ -656,8 +667,10 @@ class SessionTests extends MotionKitTestSupport {
         observation.trajectoryTagTimeNs));
       check(Int64.compare(planned.sourceNs, Int64.sub(anchorNs, origin)) == 0,
         "replacement preserves integer source clock and chunk offset");
-      if (submitted == 1) throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,
-        "fixture.replacement");
+      if (submitted == 1) {
+        throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,
+          "fixture.replacement");
+      }
       return planned;
     }, planned -> {
       discarded++;
@@ -690,8 +703,10 @@ class SessionTests extends MotionKitTestSupport {
   public function testPublishedClockSuccessorHold():Void {
     for (withSuccessor in [true, false]) {
       var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-      for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
-        "Synthetic successor-clock fixture envelope, not a hardware rating");
+      for (joint in blueprint.model.joints) {
+        joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+          "Synthetic successor-clock fixture envelope, not a hardware rating");
+      }
       var deployment = RobotRuntimeCompiler.compile(blueprint.model,
         new robotkit.profile.RobotProfile(),
         blueprint.runtime.revision,
@@ -795,15 +810,17 @@ class SessionTests extends MotionKitTestSupport {
 
   public function testPublishedClockIdleHold():Void testPublishedClockCompletedHold(true);
 
-  public function testPublishedClockCompletedHold(?idleOwner:Bool = false):Void {
+  public function testPublishedClockCompletedHold(idleOwner:Bool = false):Void {
     var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-    for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
-      "Synthetic completed-clock fixture envelope, not a hardware rating");
+    for (joint in blueprint.model.joints) {
+      joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+        "Synthetic completed-clock fixture envelope, not a hardware rating");
+    }
     var deployment = RobotRuntimeCompiler.compile(blueprint.model,
       new robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
       blueprint.runtime.calibrationRevision);
-    deployment.channels.push(new robotkit.execution.ProcessChannelDeclaration("clock.completed",
+    deployment.channels.push(new ProcessChannelDeclaration("clock.completed",
       ProcessEventValue.Digital(false)));
     var harness = new SimulationHarness(0.001);
     var runtime = harness.simulation.addRobot(deployment);
@@ -931,8 +948,10 @@ class SessionTests extends MotionKitTestSupport {
 
   public function testPublishedClockStream():Void {
     var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
-    for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
-      "Synthetic publication-clock fixture envelope, not a hardware rating");
+    for (joint in blueprint.model.joints) {
+      joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+        "Synthetic publication-clock fixture envelope, not a hardware rating");
+    }
     var deployment = RobotRuntimeCompiler.compile(blueprint.model,
       new robotkit.profile.RobotProfile(),
       blueprint.runtime.revision,
@@ -991,9 +1010,11 @@ class SessionTests extends MotionKitTestSupport {
     for (_ in 0...200) step();
     executor.setFeedOverride(2.0);
     var capped = false;
-    for (command in recording.commands) if (command is FeedOverride(value)) {
-      check(value <= 1.0, "published executor never dispatches an override above 100 percent");
-      if (value == 1.0) capped = true;
+    for (command in recording.commands) {
+      if (command is FeedOverride(value)) {
+        check(value <= 1.0, "published executor never dispatches an override above 100 percent");
+        if (value == 1.0) capped = true;
+      }
     }
     check(capped, "published executor caps above-100-percent intent before dispatch");
     var overrideStart = runtime.snapshot().trajectoryTimeNs;
@@ -1002,7 +1023,9 @@ class SessionTests extends MotionKitTestSupport {
     for (i in 0...250) {
       step();
       if (overrideEffectTicks == 0 && Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, overrideStart),
-        Int64.ofInt((i + 1) * 1000000)) < 0) overrideEffectTicks = i + 1;
+        Int64.ofInt((i + 1) * 1000000)) < 0) {
+        overrideEffectTicks = i + 1;
+      }
     }
     check(overrideEffectTicks > 0 && overrideEffectTicks <= 50,
       "focused published override changes the observed source clock within 50 owner ticks");
@@ -1018,7 +1041,9 @@ class SessionTests extends MotionKitTestSupport {
       step();
       var state = runtime.snapshot();
       if (holdOnsetTicks == 0 && Int64.compare(Int64.sub(state.trajectoryTimeNs, holdStart),
-        Int64.ofInt((i + 1) * 500000)) < 0) holdOnsetTicks = i + 1;
+        Int64.ofInt((i + 1) * 500000)) < 0) {
+        holdOnsetTicks = i + 1;
+      }
       if (heldTicks == 0 && state.sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD) heldTicks = i + 1;
     }
     check(holdOnsetTicks > 0 && holdOnsetTicks <= 10,
@@ -1042,14 +1067,16 @@ class SessionTests extends MotionKitTestSupport {
       1e-9);
     for (_ in 0...20) step();
     check(Int64.compare(runtime.snapshot().trajectoryTimeNs, held) == 0, "published HOLD keeps its source clock");
-    for (command in recording.commands) if (command is ExecutionPlan(value)) {
-      var clock = value.pathClock;
-      check(clock != null, "every normal stream publication retains its clock policy");
-      if (clock != null && !value.endsAtRest) {
-        var last = value.segments[value.segments.length - 1];
-        check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
-          settings.guardNs) >= 0,
-          "every moving stream window retains complete stop support");
+    for (command in recording.commands) {
+      if (command is ExecutionPlan(value)) {
+        var clock = value.pathClock;
+        check(clock != null, "every normal stream publication retains its clock policy");
+        if (clock != null && !value.endsAtRest) {
+          var last = value.segments[value.segments.length - 1];
+          check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
+            settings.guardNs) >= 0,
+            "every moving stream window retains complete stop support");
+        }
       }
     }
     // Resume the retained materialized polynomial itself, rather than a new
@@ -1066,7 +1093,7 @@ class SessionTests extends MotionKitTestSupport {
       [100.0],
       false,
       [1.0]);
-    var sourceClock = motionkit.path.PathTimeLaw.fromTrajectory(clockMotion);
+    var sourceClock = PathTimeLaw.fromTrajectory(clockMotion);
     var resumedMotion = remaining.retimed(sourceClock, 1e-10);
     sourceClock.dispose();
     clockMotion.dispose();
@@ -1109,13 +1136,15 @@ class SessionTests extends MotionKitTestSupport {
     check(executor.completed, "resumed published stream completes");
     near(base.snapshot().setpointPositions.get(0), origin + 0.01, "resumed source reaches its original endpoint", 1e-8);
     var typed = 0, oldResume = 0;
-    for (command in recording.commands) switch command {
-      case ExecutionPlan(value):
-        var clock = value.pathClock;
-        if (clock != null && clock.restartFromHeld) typed++;
-      case Resume:
-        oldResume++;
-      case _:
+    for (command in recording.commands) {
+      switch command {
+        case ExecutionPlan(value):
+          var clock = value.pathClock;
+          if (clock != null && clock.restartFromHeld) typed++;
+        case Resume:
+          oldResume++;
+        case _:
+      }
     }
     check(typed == 1 && oldResume == 0, "resume uses one typed publication and no old moving-source command");
     executor.clear();
@@ -1241,8 +1270,12 @@ class SessionTests extends MotionKitTestSupport {
           var settled = positions.length - 1;
           while (settled > 0 && Math.abs(positions[settled] - positions[settled - 1]) < 1e-12) settled--;
           var pauses = 0;
-          for (index in (eventTick + 1)...settled) if (Math.abs(positions[index] - positions[index - 1])
-            < 1e-12) pauses++;
+          for (index in (eventTick + 1)...settled) {
+            if (Math.abs(positions[index] - positions[index - 1])
+              < 1e-12) {
+              pauses++;
+            }
+          }
           // A reversal passes through zero speed, but never dwells there.
           check(pauses <= (secondVelocity < 0.0 ? 1 : 0), '$context never pauses ($pauses)');
           eventTick += 20;
@@ -1323,7 +1356,9 @@ class SessionTests extends MotionKitTestSupport {
     var limit = 0.4;
     var blueprint = gantryBlueprint();
     function home(id:String):Float {
-      for (axis in blueprint.axes) if (axis.id == id) return axis.homePosition;
+      for (axis in blueprint.axes) {
+        if (axis.id == id) return axis.homePosition;
+      }
       throw 'Gantry blueprint has no "$id" axis';
     }
     var origin = new PathPoint(home("x"), home("y"), home("z"));
@@ -1346,7 +1381,7 @@ class SessionTests extends MotionKitTestSupport {
     function cornerDistance(x:Float,
         y:Float):Float return Math.min(segmentDistance(x, y, origin.x, origin.y, origin.x + 0.05, origin.y),
       segmentDistance(x, y, origin.x + 0.05, origin.y, origin.x + 0.05, origin.y + 0.05));
-    var cases:Array<{label:String, begin:MotionSystem->Void, distance:(Float, Float) -> Float}> = [
+    var cases:Array<{label:String, begin:(MotionSystem) -> Void, distance:(Float, Float) -> Float}> = [
       {
         label: "arc path",
         distance: arcDistance,
@@ -1387,8 +1422,10 @@ class SessionTests extends MotionKitTestSupport {
           var trace = rigTrialTrace(gantryRig(queueSupport), eventTick, machine -> machine.hold(), true, entry.begin);
           var positions = trace.references;
           var context = '$mode ${entry.label} held at tick $eventTick';
-          for (joint in 0...2) check(jointPeak(positions, joint) <= allowed[joint],
-            '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
+          for (joint in 0...2) {
+            check(jointPeak(positions, joint) <= allowed[joint],
+              '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
+          }
           for (joint in 0...2) {
             check(jointPeak(trace.counters, joint) <= allowed[joint] + 4 * halfSteps[joint] / (0.01 * 0.01),
               '$context keeps counter $joint within the quantization envelope');
@@ -1417,7 +1454,7 @@ class SessionTests extends MotionKitTestSupport {
    */
   public function testDualMotorAxisChangesStayWithinJointLimits():Void {
     var limits = [0.4, 0.8];
-    var begin:MotionSystem->Void = machine -> {
+    var begin:(MotionSystem) -> Void = machine -> {
       machine.moveAxes([new AxisTarget("x", 0.06)],
         new MotionOptions(0.08, 0.4));
     };
@@ -1436,21 +1473,32 @@ class SessionTests extends MotionKitTestSupport {
           var rig = dualMotorRig(queueSupport);
           var positions = rigTrial(rig, eventTick, trial.event, trial.resume, begin);
           var context = '$mode dual-motor axis ${trial.label} at tick $eventTick';
-          for (joint in 0...2) check(jointPeak(positions, joint) <= limits[joint] * 1.05,
-            '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
+          for (joint in 0...2) {
+            check(jointPeak(positions, joint) <= limits[joint] * 1.05,
+              '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
+          }
           // The simulated motors track with different loads, so coordination
           // is checked on every commanded position rather than the measured one.
           var worstSkew = 0.0;
           var recording = rig.recording;
-          if (recording != null) for (command in recording.commands) switch command {
-            case JointTargets(_, _):
-              throw "MotionSystem submitted a non-plan motion command";
-            case ExecutionPlan(plan):
-              worstSkew = Math.max(worstSkew, Math.abs(plan.startPosition.get(1) + 2.0 * plan.startPosition.get(0)));
-              for (segment in plan.segments) for (degree in 0...(segment.degree + 1)) worstSkew = Math.max(worstSkew,
-                Math.abs(segment.coefficients[1][degree] + 2.0 * segment.coefficients[0][degree]));
-            case Hold | Resume | Abort | FeedOverride(_):
-              continue;
+          if (recording != null) {
+            for (command in recording.commands) {
+              switch command {
+                case JointTargets(_, _):
+                  throw "MotionSystem submitted a non-plan motion command";
+                case ExecutionPlan(plan):
+                  worstSkew = Math.max(worstSkew,
+                    Math.abs(plan.startPosition.get(1) + 2.0 * plan.startPosition.get(0)));
+                  for (segment in plan.segments) {
+                    for (degree in 0...(segment.degree + 1)) {
+                      worstSkew = Math.max(worstSkew,
+                        Math.abs(segment.coefficients[1][degree] + 2.0 * segment.coefficients[0][degree]));
+                    }
+                  }
+                case Hold | Resume | Abort | FeedOverride(_):
+                  continue;
+              }
+            }
           }
           check(worstSkew <= 1e-12, '$context commands the motors coordinated (skew $worstSkew)');
         }

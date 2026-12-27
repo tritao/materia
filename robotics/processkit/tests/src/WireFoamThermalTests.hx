@@ -14,7 +14,7 @@ class WireFoamThermalTests {
   static function close(a:Float, b:Float, tolerance:Float, message:String):Void
     check(Math.abs(a - b) <= tolerance, '$message: $a vs $b');
 
-  static function refuse(action:Void->Void, fragment:String):Void {
+  static function refuse(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');

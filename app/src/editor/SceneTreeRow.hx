@@ -41,8 +41,8 @@ struct SceneTreeRow implements Component implements Equatable {
   final visible:Bool;
   final ownVisible:Bool;
   final mixed:Bool;
-  final toggle:Null<Handler<Void->Void>>;
-  final isolate:Null<Handler<Void->Void>>;
+  final toggle:Null<Handler<() -> Void>>;
+  final isolate:Null<Handler<() -> Void>>;
   final actionLabel:Null<String>;
   public function new(key:String,
       label:String,
@@ -51,8 +51,8 @@ struct SceneTreeRow implements Component implements Equatable {
       visible:Bool,
       ownVisible:Bool,
       mixed:Bool,
-      toggle:Null<Void->Void>,
-      ?isolate:Void->Void,
+      toggle:Null<() -> Void>,
+      ?isolate:() -> Void,
       ?actionLabel:String) {
     this.key = key;
     this.label = label;
@@ -81,7 +81,7 @@ struct SceneTreeRow implements Component implements Equatable {
   function buildRow(context:BuildContext, rowId:NodeId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
     var text = new MiddleEllipsisText(label, false, TextStyleOverride.foreground(color));
-    var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
+    var tooltip = new Tooltip(text, new Text(detail ?? label), placement: TooltipPlacement.Right,
       fillAnchor: true, onlyWhenTruncated: detail == null);
     var style = new LayoutStyle {
       width = LayoutAxis.grow(),
@@ -94,7 +94,7 @@ struct SceneTreeRow implements Component implements Equatable {
     style.padding = new Insets(0, 0, 26, 0);
     var children = [new Keyed("icon", new Icon(icon, Length.px(15), color)), new Keyed("label", tooltip)];
     // An equal description keeps this body: its Handler fields adopt the newest callbacks.
-    var actionTarget = actionLabel == null ? label : actionLabel;
+    var actionTarget = actionLabel ?? label;
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
       final isolateHandler = isolate;
@@ -124,7 +124,7 @@ struct SceneTreeRow implements Component implements Equatable {
     if (isolateAction != null) {
       final activeAction = isolateAction;
       // The glyph reads this row's hover while painting, so invalidate only that small display list.
-      var repaint:UiEvent->Void = event -> {
+      var repaint:(UiEvent) -> Void = event -> {
         if (event.target.equals(rowId)) activeAction.invalidatePaint();
       };
       node.on(UiEventKind.HoverEnter, repaint);
@@ -139,8 +139,8 @@ private class IsolateAction implements View {
   final label:String;
   final rowId:NodeId;
   var paintNode:Null<RenderNode> = null;
-  final activate:Void->Void;
-  public function new(label:String, rowId:NodeId, activate:Void->Void) {
+  final activate:() -> Void;
+  public function new(label:String, rowId:NodeId, activate:() -> Void) {
     this.label = label;
     this.rowId = rowId;
     this.activate = activate;
@@ -175,14 +175,18 @@ private class IsolateAction implements View {
       var focusColor = context.theme.tokens.focusRing;
       node.onPaint((canvas, _) -> {
         var shown = focused || context.interactionStates.get(rowId).contains(StyleState.Hovered);
-        if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75, 0.75, 22.5, 22.5, 4).build(), focusColor,
-          1.5);
-        if (shown) canvas.withState(target -> {
-          target.translate(5, 5);
-          target.scale(14 / 24, 14 / 24);
-          target.strokeTransient(IconData.build(IconName.Inspect), color, 2.0,
-            haxeon.ui.Canvas.LineCap.Round, haxeon.ui.Canvas.LineJoin.Round);
-        });
+        if (focused) {
+          canvas.strokeTransient(new PathBuilder().roundRect(0.75, 0.75, 22.5, 22.5, 4).build(), focusColor,
+            1.5);
+        }
+        if (shown) {
+          canvas.withState(target -> {
+            target.translate(5, 5);
+            target.scale(14 / 24, 14 / 24);
+            target.strokeTransient(IconData.build(IconName.Inspect), color, 2.0,
+              haxeon.ui.Canvas.LineCap.Round, haxeon.ui.Canvas.LineJoin.Round);
+          });
+        }
       });
       return node;
     })();
@@ -196,8 +200,8 @@ private class VisibilityEye implements View {
   final open:Bool;
   final effective:Bool;
   final mixed:Bool;
-  final toggle:Void->Void;
-  public function new(label:String, open:Bool, effective:Bool, mixed:Bool, toggle:Void->Void) {
+  final toggle:() -> Void;
+  public function new(label:String, open:Bool, effective:Bool, mixed:Bool, toggle:() -> Void) {
     this.label = label;
     this.open = open;
     this.effective = effective;
@@ -242,8 +246,10 @@ private class VisibilityEye implements View {
     var focused = node.states.contains(haxeon.ui.style.StyleState.Focused);
     var focusColor = context.theme.tokens.focusRing;
     node.onPaint((canvas, _) -> {
-      if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75,
-        0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
+      if (focused) {
+        canvas.strokeTransient(new PathBuilder().roundRect(0.75,
+          0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
+      }
       var path = new PathBuilder().moveTo(3, 12).cubicTo(7, 4, 17, 4, 21, 12).cubicTo(17, 20, 7, 20, 3, 12).close();
       if (open && mixed) path.moveTo(9, 12).lineTo(15, 12);
       else if (open) path.roundRect(9, 9, 6, 6, 3);

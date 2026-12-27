@@ -52,18 +52,26 @@ class AssemblyDesignChecks {
     for (member in a.components()) {
       var interfaces = DesignInterfaces.of(member.component);
       if (interfaces == null) continue;
-      for (source in interfaces.precisionRequirements()) for (definitionId in source.relationshipIds) {
-        var found = false;
-        for (requirement in requirements) if (requirement is InterfaceAlignment(_, relationship)) {
-          if (relationship.id == definitionId) for (reference in relationship.members) {
-            if (reference is ComponentInterface(part, face)) {
-              if (part == member.id && face == source.id) found = true;
+      for (source in interfaces.precisionRequirements()) {
+        for (definitionId in source.relationshipIds) {
+          var found = false;
+          for (requirement in requirements) {
+            if (requirement is InterfaceAlignment(_, relationship)) {
+              if (relationship.id == definitionId) {
+                for (reference in relationship.members) {
+                  if (reference is ComponentInterface(part, face)) {
+                    if (part == member.id && face == source.id) found = true;
+                  }
+                }
+              }
             }
           }
+          if (!found) {
+            out.error("design.interface.relationship-reference",
+              member.id + "/" + source.id,
+              "Source interface references an unknown or unrelated relationship: " + definitionId);
+          }
         }
-        if (!found) out.error("design.interface.relationship-reference",
-          member.id + "/" + source.id,
-          "Source interface references an unknown or unrelated relationship: " + definitionId);
       }
     }
     for (r in requirements) {
@@ -121,17 +129,21 @@ class AssemblyDesignChecks {
       members:Map<String, MachineComponent>,
       definition:materia.assembly.AssemblyDefinition):Void {
     var relationship = materia.casting.InterfaceRelationship.InterfaceRelationships.copy([authored])[0];
-    for (member in relationship.members) switch member {
-      case ComponentInterface(partId, interfaceId):
-        InterfaceSourceSupport.precision(members, partId, interfaceId, relationship.id);
-      case MachineAxis(axisId):
-        InterfaceSourceSupport.axis(definition, axisId);
+    for (member in relationship.members) {
+      switch member {
+        case ComponentInterface(partId, interfaceId):
+          InterfaceSourceSupport.precision(members, partId, interfaceId, relationship.id);
+        case MachineAxis(axisId):
+          InterfaceSourceSupport.axis(definition, axisId);
+      }
     }
     var margin = materia.casting.InterfaceRelationship.InterfaceRelationships.uncertaintyMargin(relationship);
     if (margin == null || margin < 0 || !materia.casting.CastingInput.CastingInputs
-      .textIsKnown(relationship.metrology.instrumentReference)) out.warning("design.interface.metrology",
-      id,
-      "Relationship metrology is absent or its uncertainty exceeds the design tolerance.");
+      .textIsKnown(relationship.metrology.instrumentReference)) {
+      out.warning("design.interface.metrology",
+        id,
+        "Relationship metrology is absent or its uncertainty exceeds the design tolerance.");
+    }
     out.warning("design.interface.qualification",
       id,
       "Relationship references resolve; geometry, replication jig and measured alignment remain unqualified.");
@@ -144,9 +156,11 @@ class AssemblyDesignChecks {
     var ax = u.y * v.z - u.z * v.y, ay = u.z * v.x - u.x * v.z, az = u.x * v.y - u.y * v.x;
     var angular = Math.sqrt(ax * ax + ay * ay + az * az);
     // Numerical coincidence of nominal axes, not a physical metrology claim.
-    if (offset > tolerance || angular > 1e-9) out.error("design.fastener-axis",
-      id,
-      "Nominal axes differ: offset=" + offset + " mm; sin(angle)=" + angular);
+    if (offset > tolerance || angular > 1e-9) {
+      out.error("design.fastener-axis",
+        id,
+        "Nominal axes differ: offset=" + offset + " mm; sin(angle)=" + angular);
+    }
   }
 
   static function axisPose(ref:DesignReference,
@@ -154,13 +168,20 @@ class AssemblyDesignChecks {
     var member = members.get(ref.member);
     if (member == null) throw "Unknown coaxial member: " + ref.member;
     var interfaces = DesignInterfaces.of(member);
-    if (interfaces != null) for (hole in interfaces.holes) if (hole.id == ref.feature)
-      return F.compose(state.worldPose(ref.member),
-      hole.frame);
-    for (connector in member.connectors()) if (connector.name == ref.feature) {
-      // Component connector +Y is the axis; design-hole +Z enters steel.
-      var axis = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-      return F.compose(state.worldPose(ref.member), F.compose(connector.frame, axis));
+    if (interfaces != null) {
+      for (hole in interfaces.holes) {
+        if (hole.id == ref.feature) {
+          return F.compose(state.worldPose(ref.member),
+            hole.frame);
+        }
+      }
+    }
+    for (connector in member.connectors()) {
+      if (connector.name == ref.feature) {
+        // Component connector +Y is the axis; design-hole +Z enters steel.
+        var axis = F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+        return F.compose(state.worldPose(ref.member), F.compose(connector.frame, axis));
+      }
     }
     throw "Coaxial reference needs a source hole or connector: " + ref.member + "/" + ref.feature;
   }
@@ -204,7 +225,7 @@ class AssemblyDesignChecks {
       {
         id: id,
         frame: h.frame,
-        volume: RingVolume(h.radius + h.minWall, h.radius, start, h.relief == null ? h.depth : h.relief.start)
+        volume: RingVolume(h.radius + h.minWall, h.radius, start, h.relief?.start ?? h.depth)
       },
       host);
     if (h.relief != null) {
@@ -220,9 +241,11 @@ class AssemblyDesignChecks {
     }
     if (h.thread != null) {
       var t = h.thread;
-      if (Math.abs(t.tapDrill / 2 - h.radius) > 1e-6) out.error("design.tap-size",
-        id,
-        "Tap drill does not match thread designation");
+      if (Math.abs(t.tapDrill / 2 - h.radius) > 1e-6) {
+        out.error("design.tap-size",
+          id,
+          "Tap drill does not match thread designation");
+      }
       if (h.through != true) {
         DesignChecks.minimum(out, id + " tap runout", t.cylindricalDepth - t.usableDepth, 0.5);
         DesignChecks.minimum(out, id + " drill back wall", t.stock - h.depth, t.minBack);
@@ -236,10 +259,12 @@ class AssemblyDesignChecks {
           host);
       }
     }
-    if (h.approach != null) clear(out,
-      id + " drill/tap approach",
-      {id: id, frame: h.frame, volume: CylinderVolume(h.approach.radius, -h.approach.length, 0)},
-      host);
+    if (h.approach != null) {
+      clear(out,
+        id + " drill/tap approach",
+        {id: id, frame: h.frame, volume: CylinderVolume(h.approach.radius, -h.approach.length, 0)},
+        host);
+    }
   }
   static function fastener(out:Diagnostics,
       id:String,
@@ -254,38 +279,48 @@ class AssemblyDesignChecks {
       h = facet(target, members).hole(target.feature),
       t = h.thread;
     if (t == null) throw "Fastener target is not a tapped hole";
-    if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) out.error("design.fastener-size",
-      id,
-      "Screw and tapped hole thread specifications do not match");
+    if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) {
+      out.error("design.fastener-size",
+        id,
+        "Screw and tapped hole thread specifications do not match");
+    }
     var head = F.compose(state.worldPose(screwId), screw.bearingFrame()), tap = featurePose(target, members, state);
     DesignChecks.coaxial(out, id, head, tap);
     var shaft = F.transformVector(head, 0, 0, 1), into = F.transformVector(tap, 0, 0, 1);
-    if (shaft.x * into.x + shaft.y * into.y + shaft.z * into.z < 0.999999) out.error("design.fastener-direction",
-      id,
-      "Screw points away from tapped hole");
+    if (shaft.x * into.x + shaft.y * into.y + shaft.z * into.z < 0.999999) {
+      out.error("design.fastener-direction",
+        id,
+        "Screw points away from tapped hole");
+    }
     var grip = (tap.x - head.x) * shaft.x + (tap.y - head.y) * shaft.y + (tap.z - head.z) * shaft.z;
     if (grip <= 0) throw "Fastener has no positive grip stack";
-    var threadStart = h.counterbore == null ? 0.0 : h.counterbore.depth;
+    var threadStart = h.counterbore?.depth ?? 0.0;
     var threadedGrip = grip + threadStart, usable = t.usableDepth - threadStart;
-    if (h.through == true) DesignChecks.minimum(out,
-      id + " thread engagement",
-      Math.min(screw.shankLength() - threadedGrip, usable),
-      t.minEngagement);
-    else DesignChecks.blindFastener(out,
-      id,
-      screw.shankLength(),
-      threadedGrip,
-      usable,
-      t.cylindricalDepth - threadStart,
-      t.point,
-      t.stock - threadStart,
-      t.minEngagement,
-      t.minTipGap,
-      t.minBack,
-      h.relief == null ? null : h.relief.start - threadStart);
-    if (screw.shankLength() - screw.threadedLength() > threadedGrip + 1e-6) out.error("design.unthreaded-shank",
-      id,
-      "Unthreaded shank enters tapped hole");
+    if (h.through == true) {
+      DesignChecks.minimum(out,
+        id + " thread engagement",
+        Math.min(screw.shankLength() - threadedGrip, usable),
+        t.minEngagement);
+    }
+    else {
+      DesignChecks.blindFastener(out,
+        id,
+        screw.shankLength(),
+        threadedGrip,
+        usable,
+        t.cylindricalDepth - threadStart,
+        t.point,
+        t.stock - threadStart,
+        t.minEngagement,
+        t.minTipGap,
+        t.minBack,
+        h.relief == null ? null : h.relief.start - threadStart);
+    }
+    if (screw.shankLength() - screw.threadedLength() > threadedGrip + 1e-6) {
+      out.error("design.unthreaded-shank",
+        id,
+        "Unthreaded shank enters tapped hole");
+    }
     var intervals:Array<{start:Float, end:Float}> = [];
     for (ref in through) {
       var clearance = facet(ref, members).hole(ref.feature), face = featurePose(ref, members, state);
@@ -294,7 +329,7 @@ class AssemblyDesignChecks {
       var faceDistance = (face.x - head.x) * shaft.x + (face.y - head.y) * shaft.y + (face.z - head.z) * shaft.z;
       var end = faceDistance + sign * clearance.depth;
       intervals.push({
-        start: Math.min(faceDistance, end) + (clearance.counterbore == null ? 0 : clearance.counterbore.depth),
+        start: Math.min(faceDistance, end) + (clearance.counterbore?.depth ?? 0),
         end: Math.max(faceDistance, end)
       });
       DesignChecks.minimum(out,
@@ -305,9 +340,11 @@ class AssemblyDesignChecks {
         var c = clearance.counterbore;
         DesignChecks.minimum(out, id + " head clearance", 2 * c.radius - 2 * screw.headClearanceRadius(), 0.5);
         var headLocal = F.compose(F.inverse(face), head);
-        if (Math.abs(headLocal.z - c.depth) > 1e-6) out.error("design.head-seat",
-          id,
-          "Screw bearing face is not at counterbore seat");
+        if (Math.abs(headLocal.z - c.depth) > 1e-6) {
+          out.error("design.head-seat",
+            id,
+            "Screw bearing face is not at counterbore seat");
+        }
         var e:DesignEnvelope = {
           id: id,
           frame: clearance.frame,
@@ -318,16 +355,20 @@ class AssemblyDesignChecks {
         material(out, id + " head bearing", e, cache.local(refMember));
       }
     }
-    intervals.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+    intervals.sort((a, b) -> std.Comparison.compare(a.start, b.start));
     var covered = 0.0;
     for (interval in intervals) {
-      if (Math.abs(interval.start - covered) > 0.01 || interval.end > grip + 0.01) out.error("design.grip-stack",
-        id,
-        "Declared clamped parts have a gap, overlap or extend past the tapped face");
+      if (Math.abs(interval.start - covered) > 0.01 || interval.end > grip + 0.01) {
+        out.error("design.grip-stack",
+          id,
+          "Declared clamped parts have a gap, overlap or extend past the tapped face");
+      }
       covered = interval.end;
     }
-    if (Math.abs(covered - grip) > 0.01) out.error("design.grip-stack",
-      id,
-      "Clamped interfaces do not cover the grip stack");
+    if (Math.abs(covered - grip) > 0.01) {
+      out.error("design.grip-stack",
+        id,
+        "Clamped interfaces do not cover the grip stack");
+    }
   }
 }

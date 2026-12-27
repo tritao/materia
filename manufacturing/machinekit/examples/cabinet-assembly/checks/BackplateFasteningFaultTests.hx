@@ -35,8 +35,10 @@ class BackplateFasteningFaultTests {
         "Missing later screw must preserve every preceding identified attachment");
     }
     check(!sequence.present(jobs[2].screw), "Absent screw must remain absent");
-    for (job in jobs.slice(2)) check(!sequence.attached(job),
-      "Neither missing nor downstream screws may be attached");
+    for (job in jobs.slice(2)) {
+      check(!sequence.attached(job),
+        "Neither missing nor downstream screws may be attached");
+    }
     println('Backplate missing-third-screw refusal preserved two attachments at ${sequence.planner.timeSeconds} planning seconds.');
   }
 }

@@ -40,7 +40,9 @@ class DriveMotors {
       var part = flat.member(source.instanceId);
       var supply = part.electricalSource();
       if (!delivered.external && supply
-        == null) throw 'Power source "${source.instanceId}/${source.portName}" does not state an output voltage';
+        == null) {
+        throw 'Power source "${source.instanceId}/${source.portName}" does not state an output voltage';
+      }
       if (!delivered.external && supply != null) {
         voltage = supply.outputRating(source.portName).voltage;
       }
@@ -56,13 +58,15 @@ class DriveMotors {
     var motor = flat.member(record.motor).motorDrive();
     if (motor == null) throw 'Motor "${record.motor}" has no typed drive';
     var added = motor.actuator(record.actuator, record.joint, voltage.volts(), record.margin, driver.current.amps());
-    var processVelocity = record.processVelocity != null ? record.processVelocity : added.processVelocity;
+    var processVelocity = record.processVelocity ?? added.processVelocity;
     var motorBrake = added.brake;
     if (record.brake != null) {
       var binding = record.brake;
       var brake = flat.member(binding.part).motorBrakeSpec();
       if (brake == null || added.drive != "servo" || record.gearbox
-        != null) throw 'Motor "${record.actuator}" needs a direct servo brake part on its motor joint';
+        != null) {
+        throw 'Motor "${record.actuator}" needs a direct servo brake part on its motor joint';
+      }
       motorBrake = {
         id: binding.part,
         releaseChannel: binding.releaseChannel,
@@ -82,14 +86,17 @@ class DriveMotors {
         || record.servoDampingRatio == null || !(record.servoBandwidthHz > 0)
         || !Math.isFinite(record.servoBandwidthHz) || !(record.servoDampingRatio > 0)
         || !Math.isFinite(record.servoDampingRatio) || (added.servoStiffness != null && added.servoStiffness != 0)
-        || (added.servoDamping != null && added.servoDamping != 0))
+        || (added.servoDamping != null && added.servoDamping != 0)) {
         throw 'Motor "${record.actuator}" needs positive bandwidth/damping and no authored gains';
+      }
       servoBandwidthHz = record.servoBandwidthHz;
       servoDampingRatio = record.servoDampingRatio;
     }
     var stepper = driver.rating.family == machinekit.motion.MotorDriver.MotorDriverFamily.Stepper;
     if ((stepper && added.drive != "stepper") || (!stepper && added.drive
-      != "servo")) throw 'Motor "${record.actuator}" and driver "${record.driver}" have different drive families';
+      != "servo")) {
+      throw 'Motor "${record.actuator}" and driver "${record.driver}" have different drive families';
+    }
     if (!stepper) {
       var winding = motor.electricalRating();
       if (winding == null) throw 'Servo "${record.motor}" needs winding ratings';
@@ -122,9 +129,11 @@ class DriveMotors {
       final pocket = machinekit.component.GearboxPocketFacet.of(housing);
       if (pocket != null) {
         if (gear.diameter >= pocket.pocketDiameter || gear.length + 0.5
-          >= pocket.pocketLength) throw 'Gearbox "$gearbox" does not fit motor housing "${record.motor}"';
+          >= pocket.pocketLength) {
+          throw 'Gearbox "$gearbox" does not fit motor housing "${record.motor}"';
+        }
       }
-      rotorInertia = (rotorInertia == null ? 0.0 : rotorInertia) + gear.inputInertia;
+      rotorInertia = (rotorInertia ?? 0.0) + gear.inputInertia;
       if (gear.inertiaAssumed) {
         assumed.push("gearbox input inertia");
         quantities.push({quantity: "inertia", label: "gearbox input inertia"});
@@ -181,25 +190,38 @@ class DriveMotors {
   }
 
   /**
-	 * Check a motor binding against the parts as far as they are wired now. An incomplete module may
-	 * be wired by the assembly that includes it; its complete power graph is resolved on export.
-	 */
+   * Check a motor binding against the parts as far as they are wired now. An incomplete module may
+   * be wired by the assembly that includes it; its complete power graph is resolved on export.
+   */
   public static function checkMotor(flat:FlatAssembly, record:MotorRecord):Void {
     if (record.processVelocity != null) {
       var process = record.processVelocity;
       if (process.speedChannel == null || process.speedChannel == "" || process.directionChannel == null
         || process.directionChannel == "" || process.speedChannel == process.directionChannel
-        || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit))
+        || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit)) {
         throw 'Motor "${record.actuator}" has an invalid process velocity binding';
+      }
       var continuous = false;
-      for (joint in flat.definition.joints) if (joint.id == record.joint
-        && joint.type == AssemblyJointType.Continuous) continuous = true;
+      for (joint in flat.definition.joints) {
+        if (joint.id == record.joint
+          && joint.type == AssemblyJointType.Continuous) {
+          continuous = true;
+        }
+      }
       if (!continuous) throw 'Process velocity motor "${record.actuator}" needs a continuous joint';
     }
-    for (motor in flat.motors) if (motor.actuator
-      == record.actuator) throw 'Duplicate assembly actuator "${record.actuator}"';
-    for (cylinder in flat.cylinders) if (cylinder.actuator == record.actuator
-      || cylinder.joint == record.joint) throw 'Joint "${record.joint}" already has a pneumatic drive';
+    for (motor in flat.motors) {
+      if (motor.actuator
+        == record.actuator) {
+        throw 'Duplicate assembly actuator "${record.actuator}"';
+      }
+    }
+    for (cylinder in flat.cylinders) {
+      if (cylinder.actuator == record.actuator
+        || cylinder.joint == record.joint) {
+        throw 'Joint "${record.joint}" already has a pneumatic drive';
+      }
+    }
     var driver = motorDriver(flat, record);
     if (driverVoltage(flat, record.driver, driver, false) != null) resolveMotor(flat, record, false);
   }
@@ -208,11 +230,17 @@ class DriveMotors {
     var member = flat.member(record.part);
     if (!(member is machinekit.motion.EncoderPart))
       throw 'Encoder "${record.encoder}": "${record.part}" is not an encoder part';
-    for (existing in flat.encoders) if (existing.encoder
-      == record.encoder) throw 'Duplicate assembly encoder "${record.encoder}"';
+    for (existing in flat.encoders) {
+      if (existing.encoder
+        == record.encoder) {
+        throw 'Duplicate assembly encoder "${record.encoder}"';
+      }
+    }
     if (record.actuator != null) {
       var found = false;
-      for (motor in flat.motors) if (motor.actuator == record.actuator) found = true;
+      for (motor in flat.motors) {
+        if (motor.actuator == record.actuator) found = true;
+      }
       if (!found) throw 'Encoder "${record.encoder}" reads unknown motor "${record.actuator}"';
     }
     member.encoder(record.encoder, record.joint);
@@ -244,22 +272,24 @@ class DriveMotors {
       var load = new machinekit.motion.ServoElectricalLoad(actuator, winding, driver);
       load.check(driver, rating.voltage, record.actuator);
       var demand = demands.get(port.instanceId);
-      var prevPeak = demand == null ? 0.0 : demand.peak;
-      var prevRegen = demand == null ? 0.0 : demand.regeneration;
+      var prevPeak = demand?.peak ?? 0.0;
+      var prevRegen = demand?.regeneration ?? 0.0;
       demands.set(port.instanceId, {
         rating: rating,
         peak: prevPeak + load.peakPower,
         regeneration: prevRegen + load.regenerativePower
       });
     }
-    for (id in demands.keys()) {
-      var demand = demands.get(id), rating = demand.rating;
+    for (id => value in demands) {
+      var demand = value, rating = demand.rating;
       if (demand.peak > rating.voltage.volts() * rating.current.amps()
-        + 1e-9)
+        + 1e-9) {
         throw 'Source "$id" supplies ${rating.voltage.volts() * rating.current.amps()} W DC; simultaneous servo demand is ${demand.peak} W';
+      }
       if (demand.regeneration > rating.regenerativePower
-        + 1e-9)
+        + 1e-9) {
         throw 'Source "$id" absorbs ${rating.regenerativePower} W; servo regeneration needs ${demand.regeneration} W';
+      }
     }
   }
 
@@ -270,11 +300,17 @@ class DriveMotors {
     for (cylinder in flat.cylinders) actuators.push(DriveFluids.compileCylinder(flat, cylinder));
     var sensors:Array<AssemblyEncoder> = [];
     var nativeSensors = DriveFeedback.compileSensors(flat);
-    for (record in flat.motors) if (record.brake != null) {
-      var binding = record.brake;
-      for (sensor in nativeSensors) if (sensor.id
-        == binding.releasedSensor) throw 'Duplicate brake contact "${binding.releasedSensor}"';
-      nativeSensors.push({id: binding.releasedSensor, kind: "brake_released", joint: record.joint});
+    for (record in flat.motors) {
+      if (record.brake != null) {
+        var binding = record.brake;
+        for (sensor in nativeSensors) {
+          if (sensor.id
+            == binding.releasedSensor) {
+            throw 'Duplicate brake contact "${binding.releasedSensor}"';
+          }
+        }
+        nativeSensors.push({id: binding.releasedSensor, kind: "brake_released", joint: record.joint});
+      }
     }
     var sensorIds:Map<String, Bool> = [];
     for (record in flat.encoders) {
@@ -283,45 +319,47 @@ class DriveMotors {
       var sensor = part.encoder(record.encoder, record.joint);
       sensors.push(sensor);
       sensorIds.set(sensor.id, true);
-      if (record.actuator != null) for (i in 0...actuators.length) {
-        var actuator = actuators[i];
-        if (actuator.id == record.actuator) {
-          // This explicitly bound joint encoder replaces the motor component's feedback assumption.
-          actuators[i] = {
-            id: actuator.id,
-            joint: actuator.joint,
-            maxEffort: actuator.maxEffort,
-            maxRate: actuator.maxRate,
-            rotorInertia: actuator.rotorInertia,
-            fullStepsPerRevolution: actuator.fullStepsPerRevolution,
-            drive: actuator.drive,
-            torqueSpeed: actuator.torqueSpeed,
-            holdingTorque: actuator.holdingTorque,
-            ratedTorque: actuator.ratedTorque,
-            peakTorque: actuator.peakTorque,
-            ratedSpeed: actuator.ratedSpeed,
-            maxSpeed: actuator.maxSpeed,
-            encoderCounts: null,
-            servoStiffness: actuator.servoStiffness,
-            servoDamping: actuator.servoDamping,
-            encoder: record.encoder,
-            gearRatio: actuator.gearRatio,
-            gearEfficiency: actuator.gearEfficiency,
-            assumed: actuator.assumed == null ? null : [for (label in actuator.assumed)
-              if (label != "motor-side encoder placement") label],
-            microsteps: actuator.microsteps,
-            maxStepRate: actuator.maxStepRate,
-            assumptions: actuator.assumptions == null ? null : [for (item in actuator.assumptions)
-              if (item.quantity != "encoder placement") item],
-            positionLoopRate: actuator.positionLoopRate,
-            processVelocity: actuator.processVelocity,
-            brake: actuator.brake,
-            cylinder: actuator.cylinder,
-            gearStiffness: actuator.gearStiffness,
-            servoEncoderPlacement: "output",
-            servoBandwidthHz: actuator.servoBandwidthHz,
-            servoDampingRatio: actuator.servoDampingRatio
-          };
+      if (record.actuator != null) {
+        for (i in 0...actuators.length) {
+          var actuator = actuators[i];
+          if (actuator.id == record.actuator) {
+            // This explicitly bound joint encoder replaces the motor component's feedback assumption.
+            actuators[i] = {
+              id: actuator.id,
+              joint: actuator.joint,
+              maxEffort: actuator.maxEffort,
+              maxRate: actuator.maxRate,
+              rotorInertia: actuator.rotorInertia,
+              fullStepsPerRevolution: actuator.fullStepsPerRevolution,
+              drive: actuator.drive,
+              torqueSpeed: actuator.torqueSpeed,
+              holdingTorque: actuator.holdingTorque,
+              ratedTorque: actuator.ratedTorque,
+              peakTorque: actuator.peakTorque,
+              ratedSpeed: actuator.ratedSpeed,
+              maxSpeed: actuator.maxSpeed,
+              encoderCounts: null,
+              servoStiffness: actuator.servoStiffness,
+              servoDamping: actuator.servoDamping,
+              encoder: record.encoder,
+              gearRatio: actuator.gearRatio,
+              gearEfficiency: actuator.gearEfficiency,
+              assumed: actuator.assumed == null ? null : [for (label in actuator.assumed)
+                if (label != "motor-side encoder placement") label],
+              microsteps: actuator.microsteps,
+              maxStepRate: actuator.maxStepRate,
+              assumptions: actuator.assumptions == null ? null : [for (item in actuator.assumptions)
+                if (item.quantity != "encoder placement") item],
+              positionLoopRate: actuator.positionLoopRate,
+              processVelocity: actuator.processVelocity,
+              brake: actuator.brake,
+              cylinder: actuator.cylinder,
+              gearStiffness: actuator.gearStiffness,
+              servoEncoderPlacement: "output",
+              servoBandwidthHz: actuator.servoBandwidthHz,
+              servoDampingRatio: actuator.servoDampingRatio
+            };
+          }
         }
       }
     }
@@ -332,7 +370,7 @@ class DriveMotors {
         var id = actuator.id + ".encoder";
         if (sensorIds.exists(id)) throw 'Duplicate assembly encoder "$id"';
         var gear = actuator.gearRatio;
-        sensors.push({id: id, joint: actuator.joint, kind: "incremental", counts: counts * (gear == null ? 1 : gear)});
+        sensors.push({id: id, joint: actuator.joint, kind: "incremental", counts: counts * (gear ?? 1)});
         sensorIds.set(id, true);
         actuators[i] = {
           id: actuator.id,

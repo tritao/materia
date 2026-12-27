@@ -40,8 +40,9 @@ class RoofCassette extends RoofFace {
     if (!LatticeJoist.patterns().contains(s.cassettePattern)) return 'Unknown cassette pattern on #${s.id}';
     if (s.assembly != null || (s.form == "mono" && roof.panels != null) || (s.form != "gable" && s.form != "mono")
       || roof.surface.faces.length != (s.form == "mono" ? 1 : 2)
-      || roof.surface.faces.exists(face -> face.length != 4))
+      || roof.surface.faces.exists(face -> face.length != 4)) {
       return 'Roof #${s.id} needs a rectangular gable or mono roof without a layered assembly for cassettes';
+    }
     final system = SteelPreset.DEFAULT;
     if (s.thickness < 2 * (system.flange * 1.05 + system.thickness + 2) || s.cassetteSpacing < system.web)
       return 'Insufficient cassette depth or joist spacing on #${s.id}';
@@ -66,20 +67,26 @@ class RoofCassette extends RoofFace {
     if (error != null) throw new Exception(error);
     final graph = RoofTopology.from(roof);
     final units = [for (faceNode in graph.faces) new RoofCassette(roof, faceNode)];
-    if (building != null) for (level in building.storeys) if (level.id == roof.spec.level) {
-      final network = level.wallNetwork();
-      for (wall in level.walls) {
-        if (wall.assembly.wallContribution != SteelFraming.ID || wall.vertical == roof.alongX()
-          || wall.independent() || wall.neighbor != "") continue;
-        for (u in units) {
-          final distance = ((wall.x - u.origin.x) * u.y.x + (wall.y - u.origin.y) * u.y.y) / u.normal.z;
-          final high = u.neighbor == 0 && distance > u.width * u.normal.z / 2;
-          final outer = wall.faceDepth((wall.vertical ? u.y.x > 0 : u.y.y < 0) != high);
-          final edge = high ? u.width * u.normal.z - distance : distance;
-          if (Math.abs(edge - outer - roof.spec.overhang) > 0.001) continue;
-          SteelFraming.preset(wall);
-          final extension = SteelFraming.frameExtensions(wall, level, network);
-          u.bearings.push(new EaveBearing(u, wall, distance, extension, high));
+    if (building != null) {
+      for (level in building.storeys) {
+        if (level.id == roof.spec.level) {
+          final network = level.wallNetwork();
+          for (wall in level.walls) {
+            if (wall.assembly.wallContribution != SteelFraming.ID || wall.vertical == roof.alongX()
+              || wall.independent() || wall.neighbor != "") {
+              continue;
+            }
+            for (u in units) {
+              final distance = ((wall.x - u.origin.x) * u.y.x + (wall.y - u.origin.y) * u.y.y) / u.normal.z;
+              final high = u.neighbor == 0 && distance > u.width * u.normal.z / 2;
+              final outer = wall.faceDepth((wall.vertical ? u.y.x > 0 : u.y.y < 0) != high);
+              final edge = high ? u.width * u.normal.z - distance : distance;
+              if (Math.abs(edge - outer - roof.spec.overhang) > 0.001) continue;
+              SteelFraming.preset(wall);
+              final extension = SteelFraming.frameExtensions(wall, level, network);
+              u.bearings.push(new EaveBearing(u, wall, distance, extension, high));
+            }
+          }
         }
       }
     }
@@ -108,8 +115,10 @@ class RoofCassette extends RoofFace {
     final inset = bearings.find(b -> !b.high)?.row ?? 0.0;
     final web = SteelPreset.DEFAULT.web;
     final last = bearings.find(b -> b.high)?.row ?? (width - web - (neighbor == 0 ? 0 : joint.setback));
-    for (bearing in bearings) if (Math.abs(bearing.row - (bearing.high ? last : inset)) > 0.001)
-      throw new Exception('Misaligned support walls on $id');
+    for (bearing in bearings) {
+      if (Math.abs(bearing.row - (bearing.high ? last : inset)) > 0.001)
+        throw new Exception('Misaligned support walls on $id');
+    }
     final spacing = roof.spec.cassetteSpacing;
     for (opening in roof.openings) {
       final cut = CassetteOpening.project(this, opening);
@@ -121,20 +130,28 @@ class RoofCassette extends RoofFace {
     for (entry in rows) schedule.push(entry);
     for (i in 1...Math.ceil(inset / spacing)) {
       for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT, length, roof.spec.thickness, 600,
-        roof.spec.cassettePattern, "tail" + i, inset - i * spacing)) schedule.push(entry);
+        roof.spec.cassettePattern, "tail" + i, inset - i * spacing)) {
+        schedule.push(entry);
+      }
     }
-    if (neighbor == 0) for (i in 1...Math.ceil((width - last - web) / spacing)) {
-      for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT, length, roof.spec.thickness, 600,
-        roof.spec.cassettePattern, "high-tail" + i, last + i * spacing)) schedule.push(entry);
+    if (neighbor == 0) {
+      for (i in 1...Math.ceil((width - last - web) / spacing)) {
+        for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT, length, roof.spec.thickness, 600,
+          roof.spec.cassettePattern, "high-tail" + i, last + i * spacing)) {
+          schedule.push(entry);
+        }
+      }
     }
     for (bearing in bearings) bearing.append(schedule, joint.gauge);
     if (neighbor != 0) joint.append(schedule, length, width, roof.spec.thickness);
     if (roof.spec.cassetteCover != null) return;
     final end = width - (neighbor == 0 ? 0 : joint.epsTrim);
-    for (row in 0...Math.ceil(end / 2400)) for (column in 0...Math.ceil(length / 1200)) {
-      final u = column * 1200.0, v = row * 2400.0;
-      final finish = Math.min(end, v + 2400);
-      insulation(u, v, Math.min(u + 1200, length), finish, 0);
+    for (row in 0...Math.ceil(end / 2400)) {
+      for (column in 0...Math.ceil(length / 1200)) {
+        final u = column * 1200.0, v = row * 2400.0;
+        final finish = Math.min(end, v + 2400);
+        insulation(u, v, Math.min(u + 1200, length), finish, 0);
+      }
     }
   }
 

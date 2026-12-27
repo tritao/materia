@@ -58,16 +58,20 @@ class BendingControllers extends MachineAssembly {
       new RobotController(arm.modules.length, feedback.length + 1, requests.length + 1, 0, feedbackAnalog.length,
       requestsAnalog.length),
       AssemblyFrames.translation(1200, -350, 0));
-    for (i in 0...drives.length) connectPorts('press-axis${i + 1}', "pressController", 'axis${i + 1}',
-      'press/${drives[i]}-driver', "bus");
+    for (i in 0...drives.length) {
+      connectPorts('press-axis${i + 1}', "pressController", 'axis${i + 1}',
+        'press/${drives[i]}-driver', "bus");
+    }
     for (i in 0...2) {
       connectPorts('press-valve${i + 1}', "pressController", 'valve${i + 1}', "press/ramValve",
         i == 0 ? "coilA" : "coilB");
       connectPorts('press-finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight", "contact",
         "pressController", 'input${requests.length + i + 1}');
     }
-    for (i in 0...arm.modules.length) connectPorts('robot-axis${i + 1}', "robotController", 'axis${i + 1}',
-      'arm/driver${i + 1}', "bus");
+    for (i in 0...arm.modules.length) {
+      connectPorts('robot-axis${i + 1}', "robotController", 'axis${i + 1}',
+        'arm/driver${i + 1}', "bus");
+    }
     addComponent("air", new AirSupply(), AssemblyFrames.translation(1500, 350, 0));
     connectPorts("robot-air", "air", "air", "arm", "compressedAir");
     if (arm.tool == null) throw "Bending controllers need their mounted vacuum tool";
@@ -76,14 +80,22 @@ class BendingControllers extends MachineAssembly {
     if (tools[0].sensor == null) throw "Bending controllers need their physical vacuum pressure sensor";
     connectPorts(tools[0].sensor, "arm", "vacuumPressure", "robotController", 'input${feedback.length + 1}');
     connectPorts(tools[0].channel, "robotController", 'output${requests.length + 1}', "arm", "vacuumControl");
-    for (i in 0...feedback.length) connectPorts(feedback[i].id, "pressController", 'output${i + 1}', "robotController",
-      'input${i + 1}');
-    for (i in 0...feedbackAnalog.length) connectPorts(feedbackAnalog[i].id, "pressController", 'analogOutput${i + 1}',
-      "robotController", 'analogInput${i + 1}');
-    for (i in 0...requests.length) connectPorts(requests[i].id, "robotController", 'output${i + 1}', "pressController",
-      'input${i + 1}');
-    for (i in 0...requestsAnalog.length) connectPorts(requestsAnalog[i].id, "robotController", 'analogOutput${i + 1}',
-      "pressController", 'analogInput${i + 1}');
+    for (i in 0...feedback.length) {
+      connectPorts(feedback[i].id, "pressController", 'output${i + 1}', "robotController",
+        'input${i + 1}');
+    }
+    for (i in 0...feedbackAnalog.length) {
+      connectPorts(feedbackAnalog[i].id, "pressController", 'analogOutput${i + 1}',
+        "robotController", 'analogInput${i + 1}');
+    }
+    for (i in 0...requests.length) {
+      connectPorts(requests[i].id, "robotController", 'output${i + 1}', "pressController",
+        'input${i + 1}');
+    }
+    for (i in 0...requestsAnalog.length) {
+      connectPorts(requestsAnalog[i].id, "robotController", 'analogOutput${i + 1}',
+        "pressController", 'analogInput${i + 1}');
+    }
   }
 
   static function analog(channel:robotkit.execution.ProcessChannelDeclaration):Bool return switch channel.safeValue {

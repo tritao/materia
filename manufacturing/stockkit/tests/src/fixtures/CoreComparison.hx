@@ -18,7 +18,7 @@ import toolpathkit.tool.Tool;
   Compares StockKit core stock with the references on every ray of the core's
   grid: exactly with the OCCT oracle, and by set containment with the sampled
   reference for moves the oracle refuses (ramps, helices).
-**/
+ **/
 class CoreComparison {
   /** Agreement with the oracle's ray depths, in metres. */
   public static inline final DEPTH_TOLERANCE = 1e-9;
@@ -31,7 +31,7 @@ class CoreComparison {
     removed: dual contouring cuts chords across curved surfaces. The worst
     case is a V-bit following an arc or S-curve (0.7%, a small groove of
     curved cone); straight slots and flat-mill corners stay under 0.06%.
-  **/
+   **/
   static inline final CONTOUR_TOLERANCE = 0.01;
 
   public static var raysCompared = 0;
@@ -39,7 +39,7 @@ class CoreComparison {
   /**
     Cuts `moves` from a tri-dexel core box stock and compares every ray of
     every grid with the oracle's stock.
-  **/
+   **/
   public static function againstOracle(oracle:Part,
       moves:Array<CutMove>,
       minX:Float,
@@ -78,7 +78,7 @@ class CoreComparison {
   /**
     Contours the core stock on a finer lattice with a cell of margin all
     round, and compares the volume the mesh encloses with the oracle's.
-  **/
+   **/
   static function contourAgainstOracle(oracle:Part,
       moves:Array<CutMove>,
       minX:Float,
@@ -131,7 +131,7 @@ class CoreComparison {
     Cuts `moves` from a tri-dexel core box stock and checks every ray of
     every grid against the sampled reference's bounds on the remaining
     material.
-  **/
+   **/
   public static function againstSampled(moves:Array<CutMove>,
       minX:Float,
       minY:Float,
@@ -165,10 +165,14 @@ class CoreComparison {
     for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
       var grid = stock.lattice.grid(axis);
       var rays = stock.rays(0, 0, grid.countU, grid.countV, axis);
-      for (j in 0...grid.countV) for (i in 0...grid.countU) visit(axis,
-        grid.u(i),
-        grid.v(j),
-        spans(rays[j * grid.countU + i]));
+      for (j in 0...grid.countV) {
+        for (i in 0...grid.countU) {
+          visit(axis,
+            grid.u(i),
+            grid.v(j),
+            spans(rays[j * grid.countU + i]));
+        }
+      }
     }
   }
 
@@ -203,7 +207,7 @@ class CoreComparison {
   /**
     One move's swept material along a lattice of X and Y rays, from the core
     and from the sampled reference, which must bound it.
-  **/
+   **/
   public static function sweepAgainstSampled(profile:CutterProfile,
       geometry:PathGeometry,
       minX:Float,
@@ -218,17 +222,19 @@ class CoreComparison {
     var across = 11, up = 9;
     for (axis in [StockAxis.X, StockAxis.Y]) {
       var lo = axis == StockAxis.X ? minY : minX, hi = axis == StockAxis.X ? maxY : maxX;
-      for (a in 0...across) for (b in 0...up) {
-        // Off round coordinates, like a cell-centred lattice.
-        var u = lo + (a + 0.37) * (hi - lo) / across;
-        var v = minZ + (b + 0.41) * (maxZ - minZ) / up;
-        var actual = spans(Stock.sweep(tool, geometry, axis, u, v));
-        var reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
-        var bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
-        Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
-          '$label: core $axis ray at ($u, $v) sweeps ${describe(actual)}, outside the sampled '
-          + 'bounds ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
-        raysCompared++;
+      for (a in 0...across) {
+        for (b in 0...up) {
+          // Off round coordinates, like a cell-centred lattice.
+          var u = lo + (a + 0.37) * (hi - lo) / across;
+          var v = minZ + (b + 0.41) * (maxZ - minZ) / up;
+          var actual = spans(Stock.sweep(tool, geometry, axis, u, v));
+          var reference = axis == StockAxis.X ? ReferenceAxis.X : ReferenceAxis.Y;
+          var bounds = SampledReference.sweepAlong(reference, profile, geometry, u, v, samples);
+          Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
+            '$label: core $axis ray at ($u, $v) sweeps ${describe(actual)}, outside the sampled '
+            + 'bounds ${describe(bounds.inner)} .. ${describe(bounds.outer)}');
+          raysCompared++;
+        }
       }
     }
   }
@@ -237,7 +243,7 @@ class CoreComparison {
     A tri-dexel core box stock cut by `moves`, on a lattice of `RAYS_ACROSS`
     rays across x (at least four across z), offset off the box's round
     coordinates.
-  **/
+   **/
   public static function cutBox(moves:Array<CutMove>,
       minX:Float,
       minY:Float,

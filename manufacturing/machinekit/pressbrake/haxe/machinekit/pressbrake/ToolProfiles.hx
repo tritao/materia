@@ -32,14 +32,18 @@ class ToolProfiles {
   public static function catalogueIds():Array<String> return [for (profile in catalogueProfiles()) identity(profile)];
 
   public static function fromCatalogue(id:String):ToolProfile {
-    for (profile in catalogueProfiles()) if (identity(profile) == id) return profile;
+    for (profile in catalogueProfiles()) {
+      if (identity(profile) == id) return profile;
+    }
     throw 'Unknown tooling catalogue profile "$id"';
   }
 
   /** A custom section does not become a catalogue part merely by reusing its identity. */
   public static function catalogueId(profile:ToolProfile):Null<String> {
     var key = specificationKey(profile);
-    for (candidate in catalogueProfiles()) if (specificationKey(candidate) == key) return identity(candidate);
+    for (candidate in catalogueProfiles()) {
+      if (specificationKey(candidate) == key) return identity(candidate);
+    }
     return null;
   }
 

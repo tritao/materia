@@ -67,11 +67,15 @@ class BoardSchedule {
     }
     if (circuits.length == 0) return Ok(circuits);
     final used:Map<String, Bool> = [];
-    for (s in try ServiceLayout.resolve(plan)) if (s.b.circuit != "") {
-      if (!codes.exists(s.b.circuit)) return Err('Circuit ${s.b.circuit} of #${s.b.id} has no circuit block');
-      used.set(s.b.circuit, true);
+    for (s in try ServiceLayout.resolve(plan)) {
+      if (s.b.circuit != "") {
+        if (!codes.exists(s.b.circuit)) return Err('Circuit ${s.b.circuit} of #${s.b.id} has no circuit block');
+        used.set(s.b.circuit, true);
+      }
     }
-    for (c in circuits) if (!used.exists(c.code)) return Err('Circuit ${c.code} has no devices');
+    for (c in circuits) {
+      if (!used.exists(c.code)) return Err('Circuit ${c.code} has no devices');
+    }
     return Ok(circuits);
   }
 

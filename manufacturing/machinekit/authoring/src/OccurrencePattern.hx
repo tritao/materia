@@ -92,17 +92,21 @@ class OccurrencePattern {
     final count = number("count");
     if (count < 1 || count > MAX_COUNT) throw reject('count must be from 1 to $MAX_COUNT, including the seed');
     final suppressed = new Map<Int, Bool>();
-    if (block.field("suppress") != null) switch value("suppress") {
-      case List(items):
-        for (item in items) switch item {
-          case Number(n, _):
-            final slot = n.toInt();
-            if (slot < 1 || slot >= count) throw reject('no slot $slot to suppress; copies are 1 to ${count - 1}');
-            if (suppressed.exists(slot)) throw reject('slot $slot is suppressed twice');
-            suppressed.set(slot, true);
-          default: throw reject("suppress takes slot numbers");
-        }
-      default: throw reject("suppress takes a list of slot numbers");
+    if (block.field("suppress") != null) {
+      switch value("suppress") {
+        case List(items):
+          for (item in items) {
+            switch item {
+              case Number(n, _):
+                final slot = n.toInt();
+                if (slot < 1 || slot >= count) throw reject('no slot $slot to suppress; copies are 1 to ${count - 1}');
+                if (suppressed.exists(slot)) throw reject('slot $slot is suppressed twice');
+                suppressed.set(slot, true);
+              default: throw reject("suppress takes slot numbers");
+            }
+          }
+        default: throw reject("suppress takes a list of slot numbers");
+      }
     }
     final slots = [for (slot in 1...count.toInt()) if (!suppressed.exists(slot)) slot];
     final step = if (block.kind == LINEAR) {
@@ -118,8 +122,10 @@ class OccurrencePattern {
         default: throw reject('axis must be "x", "y" or "z"');
       };
       final angle = number("angle");
-      for (slot in 1...count.toInt()) if (Math.abs(angle * slot - 360 * Math.round(angle * slot / 360)) < 1e-6)
-        throw reject('slot $slot would land on the seed. Use a smaller angle or count.');
+      for (slot in 1...count.toInt()) {
+        if (Math.abs(angle * slot - 360 * Math.round(angle * slot / 360)) < 1e-6)
+          throw reject('slot $slot would land on the seed. Use a smaller angle or count.');
+      }
       final x = number("centerX"), y = number("centerY"), z = number("centerZ");
       (slot:Int) -> AssemblyFrames.compose(AssemblyFrames.translation(x, y, z),
         AssemblyFrames.compose(AssemblyFrames.axisMotion("revolute", axis, angle * slot * Math.PI / 180),

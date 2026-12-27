@@ -22,7 +22,7 @@ class FoundationModelTests {
     if (!value) throw message;
   }
 
-  static function rejects(fn:Void->Void, text:String):Void {
+  static function rejects(fn:() -> Void, text:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
     check(message.contains(text), "Expected " + text + ", got " + message);
@@ -31,27 +31,27 @@ class FoundationModelTests {
   static function volume(p:materia.casting.CastingPrism):Float return materia.casting.CastingPolygons.area(p.profile)
     * p.height;
 
-  static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
-    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float,
+      ?z:Float):AssemblyFrame return new AssemblyFrame(x ?? f.x,
+    y ?? f.y, z ?? f.z, f.qx, f.qy, f.qz, f.qw);
 
   static function withGeometry(g:materia.casting.CastingFeature.CastingGeometry,
       ?solid:materia.casting.CastingFeature.CastingGeometrySolid,
-      ?pose:materia.assembly.AssemblyRecord.AssemblyFrame):materia.casting.CastingFeature.CastingGeometry return {
-        solid: solid != null ? solid : g.solid,
-        pose: pose != null ? pose : g.pose
+      ?pose:AssemblyFrame):materia.casting.CastingFeature.CastingGeometry return {
+        solid: solid ?? g.solid,
+        pose: pose ?? g.pose
       };
 
   static function withFeature(f:CastingFeature, ?kind:materia.casting.CastingFeature.CastingFeatureKind,
       ?geometry:materia.casting.CastingFeature.CastingGeometry,
       ?openings:Array<materia.casting.CastingFeature.CastingOpening>,
-      ?draft:materia.casting.CastingFeature.CastingDraft, ?owner:Null<String>,
+      ?draft:materia.casting.CastingFeature.CastingDraft, ?owner:String,
       ?setOwner:Bool):CastingFeature return {
         id: f.id,
-        kind: kind != null ? kind : f.kind,
-        geometry: geometry != null ? geometry : f.geometry,
-        openings: openings != null ? openings : f.openings,
-        draft: draft != null ? draft : f.draft,
+        kind: kind ?? f.kind,
+        geometry: geometry ?? f.geometry,
+        openings: openings ?? f.openings,
+        draft: draft ?? f.draft,
         cornerRadius: f.cornerRadius,
         owner: setOwner == true ? owner : f.owner,
         adjustable: f.adjustable
@@ -59,24 +59,24 @@ class FoundationModelTests {
 
   static function withHole(h:materia.casting.InsertHole, ?diameter:Float,
       ?extent:materia.casting.InsertHole.HoleExtent,
-      ?thread:Null<materia.casting.InsertHole.InsertThread>, ?setThread:Bool,
-      ?tapDrill:Null<Float>, ?setTapDrill:Bool,
-      ?threadDepth:Null<Float>, ?setThreadDepth:Bool,
+      ?thread:materia.casting.InsertHole.InsertThread, ?setThread:Bool,
+      ?tapDrill:Float, ?setTapDrill:Bool,
+      ?threadDepth:Float, ?setThreadDepth:Bool,
       ?clearanceDiameter:Float,
-      ?relief:Null<materia.casting.InsertHole.InsertBoreRelief>, ?setRelief:Bool,
+      ?relief:materia.casting.InsertHole.InsertBoreRelief, ?setRelief:Bool,
       ?limits:materia.casting.InsertHole.InsertHoleLimits):materia.casting.InsertHole return {
         id: h.id,
         frame: h.frame,
-        diameter: diameter != null ? diameter : h.diameter,
+        diameter: diameter ?? h.diameter,
         depth: h.depth,
-        extent: extent != null ? extent : h.extent,
+        extent: extent ?? h.extent,
         thread: setThread == true ? thread : h.thread,
         tapDrill: setTapDrill == true ? tapDrill : h.tapDrill,
         threadDepth: setThreadDepth == true ? threadDepth : h.threadDepth,
-        clearanceDiameter: clearanceDiameter != null ? clearanceDiameter : h.clearanceDiameter,
+        clearanceDiameter: clearanceDiameter ?? h.clearanceDiameter,
         counterbore: h.counterbore,
         relief: setRelief == true ? relief : h.relief,
-        limits: limits != null ? limits : h.limits
+        limits: limits ?? h.limits
       };
 
   static function withLimits(l:materia.casting.InsertHole.InsertHoleLimits,
@@ -85,23 +85,23 @@ class FoundationModelTests {
         policyId: l.policyId,
         threaded: setThreaded == true ? threaded : l.threaded,
         minBack: l.minBack,
-        minWall: minWall != null ? minWall : l.minWall,
+        minWall: minWall ?? l.minWall,
         minClearance: l.minClearance,
         overrides: l.overrides
       };
 
   static function withCatalogue(p:materia.casting.InsertOrigin.CatalogueInsert, ?revision:String,
       ?geometryBasis:materia.casting.InsertOrigin.InsertGeometryBasis,
-      ?geometryFingerprint:Null<String>, ?setFingerprint:Bool,
+      ?geometryFingerprint:String, ?setFingerprint:Bool,
       ?evidence:Array<{reference:String, sha256:String}>):materia.casting.InsertOrigin.CatalogueInsert return {
         manufacturer: p.manufacturer,
         reference: p.reference,
-        revision: revision != null ? revision : p.revision,
+        revision: revision ?? p.revision,
         holePolicyId: p.holePolicyId,
         document: p.document,
-        geometryBasis: geometryBasis != null ? geometryBasis : p.geometryBasis,
+        geometryBasis: geometryBasis ?? p.geometryBasis,
         geometryFingerprint: setFingerprint == true ? geometryFingerprint : p.geometryFingerprint,
-        evidence: evidence != null ? evidence : p.evidence
+        evidence: evidence ?? p.evidence
       };
 
   public static function main():Void {
@@ -167,8 +167,10 @@ class FoundationModelTests {
       {x: 20.0 - 5e-14, y: 10.0, z: 0.0, width: 20.0, depth: 10.0, height: 10.0},
       {x: 0.0, y: 20.0, z: 0.0, width: 40.0, depth: 10.0, height: 10.0}
     ]);
-    for (piece in nearPlanes) check(piece.width > 1e-9 && piece.depth > 1e-9 && piece.height > 1e-9,
-      "compaction does not reintroduce coincident-plane slivers");
+    for (piece in nearPlanes) {
+      check(piece.width > 1e-9 && piece.depth > 1e-9 && piece.height > 1e-9,
+        "compaction does not reintroduce coincident-plane slivers");
+    }
     check(Math.abs(BoxAlgebra.volume(nearPlanes) - 8000) < 1e-8,
       "near-coincident partition planes preserve union volume");
     var touchParent = P.box("touch-parent", Lightening, [], 10, 10, 10, 0, 0, 10);

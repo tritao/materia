@@ -101,8 +101,10 @@ private class SheetStagingConsumer extends SheetFeature implements SheetGraphEva
   }
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
-    if (graph.wall(2).outline.area() > limit.value) throw new SheetDiagnosis("sheet.test-limit",
-      "Injected downstream failure");
+    if (graph.wall(2).outline.area() > limit.value) {
+      throw new SheetDiagnosis("sheet.test-limit",
+        "Injected downstream failure");
+    }
     return graph;
   }
 }

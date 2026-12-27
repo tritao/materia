@@ -1,6 +1,5 @@
 package materia.presentation;
 
-
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.SceneArtifact.SceneArtifactData;
 import std.bytes.Bytes;

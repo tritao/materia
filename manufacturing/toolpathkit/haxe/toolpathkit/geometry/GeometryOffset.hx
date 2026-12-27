@@ -1,17 +1,20 @@
 package toolpathkit.geometry;
 
-
 import spatialkit.Vec3;
 /** Translates paths and offsets planar closed contours without CAM dependencies. */
 class GeometryOffset {
   /**
     Offset in the geometry's own coordinates. Ruled geometry stays local
     to its wire frame; use ToolpathFrame.wirePoints for machine projection.
-  **/
+   **/
   public static function translate(geometry:PathGeometry, offset:Array<Float>):PathGeometry {
     if (geometry == null
-      || offset == null || offset.length != 3) throw "geometry translation needs a path and three offsets";
-    for (value in offset) if (!Math.isFinite(value)) throw "geometry translation needs finite offsets";
+      || offset == null || offset.length != 3) {
+      throw "geometry translation needs a path and three offsets";
+    }
+    for (value in offset) {
+      if (!Math.isFinite(value)) throw "geometry translation needs finite offsets";
+    }
     return switch geometry {
       case Line(start, end):
         Line(point(start, offset), point(end, offset));
@@ -30,14 +33,18 @@ class GeometryOffset {
   /** Round corners that open toward the cutter and trim the other joins. */
   public static function profile(vertices:Array<Vec3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry> {
     if (vertices == null || vertices.length < 3 || !Math.isFinite(radius) || radius <= 0.0
-      || !Math.isFinite(depth)) throw "profile offset needs a contour, positive radius and finite depth";
+      || !Math.isFinite(depth)) {
+      throw "profile offset needs a contour, positive radius and finite depth";
+    }
     var count = vertices.length;
     var signedArea = 0.0;
     for (i in 0...count) {
       var a = vertices[i], b = vertices[(i + 1) % count];
       if (a == null || b == null || !Math.isFinite(a.x) || !Math.isFinite(a.y) || !Math.isFinite(a.z)
         || !Math.isFinite(b.x) || !Math.isFinite(b.y) || !Math.isFinite(b.z) || Math.abs(a.z - b.z) > 1e-8
-        || a.distanceTo(b) < 1e-10) throw "profile offset needs finite planar distinct vertices";
+        || a.distanceTo(b) < 1e-10) {
+        throw "profile offset needs finite planar distinct vertices";
+      }
       signedArea += a.x * b.y - b.x * a.y;
     }
     signedArea *= 0.5;
@@ -81,7 +88,9 @@ class GeometryOffset {
       var t = ((q.x - p.x) * sy - (q.y - p.y) * sx) / denominator;
       var u = ((q.x - p.x) * ry - (q.y - p.y) * rx) / denominator;
       if (t < -1e-9
-        || t > 1.0 + 1e-9 || u < -1e-9 || u > 1.0 + 1e-9) throw "CAM profile offset exceeds a narrow feature";
+        || t > 1.0 + 1e-9 || u < -1e-9 || u > 1.0 + 1e-9) {
+        throw "CAM profile offset exceeds a narrow feature";
+      }
       var meeting = new Vec3(p.x + t * rx, p.y + t * ry, depth);
       shiftedEnds[previous] = meeting;
       shiftedStarts[i] = meeting;
@@ -101,8 +110,12 @@ class GeometryOffset {
       var endAngle = Math.atan2(next.y - vertex.y, next.x - vertex.x);
       var sweep = endAngle - startAngle;
       var arcDirection = outside ? orientation : -orientation;
-      if (arcDirection > 0.0) while (sweep <= 0.0) sweep += 2.0 * Math.PI;
-      else while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
+      if (arcDirection > 0.0) {
+        while (sweep <= 0.0) sweep += 2.0 * Math.PI;
+      }
+      else {
+        while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
+      }
       result.push(PathGeometry.Arc(new Vec3(vertex.x, vertex.y, depth), radius, startAngle, sweep));
     }
     validateProfile(vertices, result, radius, !outside);
@@ -118,15 +131,23 @@ class GeometryOffset {
       var length = GeometryTools.length(geometry);
       switch geometry {
         case Line(start, end):
-          for (i in 0...count) if (segmentDistance(start, end,
-            points[i], points[(i + 1) % count]) < radius - 1e-8) throw "CAM profile offset gouges a nonadjacent edge";
+          for (i in 0...count) {
+            if (segmentDistance(start, end,
+              points[i], points[(i + 1) % count]) < radius - 1e-8) {
+              throw "CAM profile offset gouges a nonadjacent edge";
+            }
+          }
         case Arc(_, _, _, sweep):
           var samples = Math.max(32, Math.ceil(Math.abs(sweep) * 128.0)).toInt();
           for (sample in 0...(samples + 1)) {
             // Preserve the exact endpoint; multiply/divide can round past it.
             var point = GeometryTools.pointAt(geometry, sample == samples ? length : length * sample / samples);
-            for (i in 0...count) if (pointSegmentDistance(point,
-              points[i], points[(i + 1) % count]) < radius - 1e-8) throw "CAM profile offset gouges a nonadjacent edge";
+            for (i in 0...count) {
+              if (pointSegmentDistance(point,
+                points[i], points[(i + 1) % count]) < radius - 1e-8) {
+                throw "CAM profile offset gouges a nonadjacent edge";
+              }
+            }
           }
         case _:
           throw "CAM profile offset needs planar lines and arcs";
@@ -141,7 +162,9 @@ class GeometryOffset {
     for (i in 0...polygon.length) {
       var a = polygon[i], b = polygon[(i + 1) % polygon.length];
       if ((a.y > point.y) != (b.y > point.y)
-        && point.x < a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)) inside = !inside;
+        && point.x < a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)) {
+        inside = !inside;
+      }
     }
     return inside;
   }
@@ -165,6 +188,5 @@ class GeometryOffset {
     var x = point.x - a.x - t * dx, y = point.y - a.y - t * dy;
     return Math.sqrt(x * x + y * y);
   }
-
 
 }

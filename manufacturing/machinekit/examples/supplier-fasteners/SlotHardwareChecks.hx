@@ -47,7 +47,9 @@ class SlotHardwareChecks {
       check(nut.bom.partNumber == rebuilt.bom.partNumber, "Nut recipe/BOM identity round trip");
       assembly.addComponent("nut-" + sku, nut);
       var productId = SupplierJson.int(r, "supplier_product_id"), variant:Null<JsonObject> = null;
-      for (v in variants) if (v.int("supplier_product_id") == productId) variant = v;
+      for (v in variants) {
+        if (v.int("supplier_product_id") == productId) variant = v;
+      }
       if (variant == null) throw "Exact sourcing variant exists";
       plan.add(SupplierJson.offer(variant, "vallder:" + sku, nut.bom.partNumber, "vallder", sku,
         SupplierJson.priceMinor(variant)),
@@ -58,7 +60,7 @@ class SlotHardwareChecks {
     check(materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())
       == materia.project.CanonicalJson.write(reloaded.billOfMaterials().lines()),
       "Saved nut assembly preserves BOM identities");
-    check(saved.indexOf("vallder") < 0, "Nut assembly geometry has no supplier dependency");
+    check(!saved.contains("vallder"), "Nut assembly geometry has no supplier dependency");
     std.fs.Files.writeText(dir + "slot-nuts.assembly.json", saved).unwrap();
     var procurement = SourcingDocuments.procurement(assembly);
     for (line in procurement) {
@@ -68,7 +70,7 @@ class SlotHardwareChecks {
     }
     std.fs.Files.writeText(dir + "slot-nuts.bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(plan.lines(procurement)), "  ")).unwrap();
-    if (std.process.Environment.arguments().indexOf("--recipes-only") >= 0) {
+    if (std.process.Environment.arguments().contains("--recipes-only")) {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
     }
@@ -83,52 +85,58 @@ class SlotHardwareChecks {
         sectionProfile);
       var stock = sectionProfile.geometry(40);
       var r:Null<JsonObject> = null;
-      for (entry in recipes) if (entry.string("candidate_system_id") == systemId
-        && SupplierJson.object(entry, "values").string("size") == "M6") r = entry;
+      for (entry in recipes) {
+        if (entry.string("candidate_system_id") == systemId
+          && SupplierJson.object(entry, "values").string("size") == "M6") {
+          r = entry;
+        }
+      }
       if (r == null) throw "M6 dimension binding exists";
       var nutSku = SupplierJson.text(r, "sku");
       var nut = cast(library.create("vallder", nutSku), SlideInSlotNut);
       var envelope = nut.fitEnvelope();
-      for (face in 0...4) for (offset in layout.slotPositions(face)) {
-        var best = 1e30, bestDepth = 0.0;
-        // Coarse search is only for a static clearance candidate, never a seating proof.
-        for (i in 0...21) {
-          var depth = i * 0.25;
-          var normal = face == 0 ? Vector.X() : face == 1 ? Vector.Y() : face == 2 ? new Vector(-1, 0,
-            0) : new Vector(0,
-            -1,
-            0);
-          var tangent = (face == 0 || face == 2) ? Vector.Y() : Vector.X();
-          var origin = face == 0 ? new Vector(dims[0] / 2 - depth, offset, 20) : face == 1 ? new Vector(offset,
-            dims[1] / 2 - depth,
-            20) : face == 2 ? new Vector(
-            -dims[0] / 2 + depth,
-            offset,
-            20) : new Vector(offset,
-            -dims[1] / 2 + depth,
-            20);
-          var placed = envelope.placed(new Location(new Plane(origin, tangent, normal)));
-          var common = stock.intersect(placed), volume = common.volume();
-          common.close();
-          placed.close();
-          if (volume < best) {
-            best = volume;
-            bestDepth = depth;
+      for (face in 0...4) {
+        for (offset in layout.slotPositions(face)) {
+          var best = Math.POSITIVE_INFINITY, bestDepth = 0.0;
+          // Coarse search is only for a static clearance candidate, never a seating proof.
+          for (i in 0...21) {
+            var depth = i * 0.25;
+            var normal = face == 0 ? Vector.X() : face == 1 ? Vector.Y() : face == 2 ? new Vector(-1, 0,
+              0) : new Vector(0,
+              -1,
+              0);
+            var tangent = (face == 0 || face == 2) ? Vector.Y() : Vector.X();
+            var origin = face == 0 ? new Vector(dims[0] / 2 - depth, offset, 20) : face == 1 ? new Vector(offset,
+              dims[1] / 2 - depth,
+              20) : face == 2 ? new Vector(
+              -dims[0] / 2 + depth,
+              offset,
+              20) : new Vector(offset,
+              -dims[1] / 2 + depth,
+              20);
+            var placed = envelope.placed(new Location(new Plane(origin, tangent, normal)));
+            var common = stock.intersect(placed), volume = common.volume();
+            common.close();
+            placed.close();
+            if (volume < best) {
+              best = volume;
+              bestDepth = depth;
+            }
+            if (volume < 0.000001) break;
           }
-          if (volume < 0.000001) break;
+          results.push({
+            family_id: familyId,
+            section_sha256: section.string("source_sha256"),
+            nut_sku: nutSku,
+            nut_dimensions: SupplierJson.object(r, "values"),
+            face: face,
+            offset_mm: offset,
+            ridge_top_depth_mm: bestDepth,
+            intersection_mm3: best,
+            status: best < 0.000001 ? "static_clearance_candidate" : "envelope_interference",
+            compatibility_verified: false
+          });
         }
-        results.push({
-          family_id: familyId,
-          section_sha256: section.string("source_sha256"),
-          nut_sku: nutSku,
-          nut_dimensions: SupplierJson.object(r, "values"),
-          face: face,
-          offset_mm: offset,
-          ridge_top_depth_mm: bestDepth,
-          intersection_mm3: best,
-          status: best < 0.000001 ? "static_clearance_candidate" : "envelope_interference",
-          compatibility_verified: false
-        });
       }
       envelope.close();
       stock.close();

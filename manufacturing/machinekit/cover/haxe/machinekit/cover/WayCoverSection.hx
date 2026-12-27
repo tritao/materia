@@ -100,8 +100,12 @@ class WayCoverSection extends MachineComponent {
       + (shape != null && shape.open ? "-B" : "") + (shape != null && shape.reversed ? "-R" : "");
     var inputs = [width, height, stroke, space];
     var lossless = true;
-    for (value in inputs) if (Float.parse(Dimension.format(value).trim()).unwrapOr(Float.NaN) != value) lossless =
-      false;
+    for (value in inputs) {
+      if (Float.parse(Dimension.format(value).trim()).unwrapOr(Float.NaN) != value) {
+        lossless =
+          false;
+      }
+    }
     if (readable.byteLength() <= machinekit.component.PartNumberLint.MAX_LENGTH - 4 && lossless) return readable;
     return machinekit.component.PartNumbers.geometry("WAYCOVER", "COVER", machinekit.component.PartNumbers.exactKey({
       row: row.id, dimensions: inputs, open: shape != null && shape.open, reversed: shape != null && shape.reversed
@@ -124,9 +128,10 @@ class WayCoverSection extends MachineComponent {
   override public function fasteningFaces():Array<BoltedFace> {
     if (role == Sleeve) return [];
     var row = plan.row;
-    if (holes().length < 3)
+    if (holes().length < 3) {
       throw 'Way cover flange ${designation} has ${holes().length} holes on its host: the host faces cover heights ${plan.shape.hostMin} to ${plan.shape.hostMax} mm, '
         + 'half width ${plan.shape.hostHalfWidth}; the plate is ${plan.plateHalf() * 2} wide and its roof lip is at ${plan.plateHigh() - row.lip / 2} mm';
+    }
     return [BoltedFace.clamped(role == Fixed ? "fixed" : "moving",
       BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),
       holes(),
@@ -151,8 +156,12 @@ class WayCoverSection extends MachineComponent {
     if (!plan.shape.open) {
       var hy = plan.outerHeight() / 2 - plan.row.lip / 2;
       var nx = Math.ceil(2 * hx / plan.row.holePitch), ny = Math.ceil(2 * hy / plan.row.holePitch);
-      for (i in 0...nx + 1) for (sy in [-1, 1]) out.push({x: -hx + 2 * hx * i / nx, y: sy * hy});
-      for (j in 1...ny) for (sx in [-1, 1]) out.push({x: sx * hx, y: -hy + 2 * hy * j / ny});
+      for (i in 0...nx + 1) {
+        for (sy in [-1, 1]) out.push({x: -hx + 2 * hx * i / nx, y: sy * hy});
+      }
+      for (j in 1...ny) {
+        for (sx in [-1, 1]) out.push({x: sx * hx, y: -hy + 2 * hy * j / ny});
+      }
       return out;
     }
     var screw = plan.row.screw;
@@ -223,10 +232,12 @@ class WayCoverSection extends MachineComponent {
       skin(b, row.flangeThickness, row.flangeThickness + plan.flangeSkin())
     ];
     // The wiper pad: a lip hugging the protected profile, from the opening out to the first skin, standing on the plate's inner face.
-    if (role == Moving) parts.push(ring(b, plan.innerHalfWidth(0),
-      plan.shape.open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(0), plan.innerHigh(0),
-      plan.width / 2, plan.openingLow(), plan.openingHigh(), row.flangeThickness, row.flangeThickness + row.wiper,
-      "Wiper pad"));
+    if (role == Moving) {
+      parts.push(ring(b, plan.innerHalfWidth(0),
+        plan.shape.open ? WayCoverPlan.FLOOR_GAP : plan.innerLow(0), plan.innerHigh(0),
+        plan.width / 2, plan.openingLow(), plan.openingHigh(), row.flangeThickness, row.flangeThickness + row.wiper,
+        "Wiper pad"));
+    }
     return b.label(b.unionAll(parts), role == Moving ? "Moving flange" : "Fixed flange");
   }
 

@@ -11,7 +11,7 @@ class DxfImportChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, label:String, tol:Float = 1e-8):Void check(Math.abs(a - b) <= tol, label);
-  static function rejects(action:Void->Void, label:String):Void {
+  static function rejects(action:() -> Void, label:String):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, label);
@@ -105,10 +105,12 @@ class DxfImportChecks {
   static function deBoor(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int, t:Float):Vec2 {
     var k = degree;
     while (k < points.length - 1 && knots[k + 1] <= t) k++;
-    var d = [for (i in k - degree...k + 1)[points[i].x * weights[i], points[i].y * weights[i], weights[i]]];
-    for (r in 1...degree + 1) for (step in 0...degree - r + 1) {
-      var j = degree - step, i = k - degree + j, alpha = (t - knots[i]) / (knots[i + degree - r + 1] - knots[i]);
-      for (axis in 0...3) d[j][axis] = (1 - alpha) * d[j - 1][axis] + alpha * d[j][axis];
+    var d = [for (i in k - degree...k + 1) [points[i].x * weights[i], points[i].y * weights[i], weights[i]]];
+    for (r in 1...degree + 1) {
+      for (step in 0...degree - r + 1) {
+        var j = degree - step, i = k - degree + j, alpha = (t - knots[i]) / (knots[i + degree - r + 1] - knots[i]);
+        for (axis in 0...3) d[j][axis] = (1 - alpha) * d[j - 1][axis] + alpha * d[j][axis];
+      }
     }
     return new Vec2(d[degree][0] / d[degree][2], d[degree][1] / d[degree][2]);
   }
@@ -130,9 +132,11 @@ class DxfImportChecks {
     var spline =
       '0\nSPLINE\n8\nCUT\n70\n12\n71\n2\n72\n6\n73\n3\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n41\n1\n41\n0.7071067811865476\n41\n1\n10\n1\n20\n0\n10\n1\n20\n1\n10\n0\n20\n1\n';
     var d = Dxf.read(document(spline), {tolerance: 0.0005}), error = 0.0;
-    for (c in d.curves) for (i in 0...9) {
-      var p = c.segment.point(i / 8);
-      error = Math.max(error, Math.abs(Math.sqrt(p.x * p.x + p.y * p.y) - 1));
+    for (c in d.curves) {
+      for (i in 0...9) {
+        var p = c.segment.point(i / 8);
+        error = Math.max(error, Math.abs(Math.sqrt(p.x * p.x + p.y * p.y) - 1));
+      }
     }
     check(d.curves.length > 8 && error <= 0.0005,
       "positive rational spline is within declared tolerance of the exact quarter circle");

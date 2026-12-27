@@ -18,7 +18,7 @@ class InstanceElement extends Element {
     var input = document.definition(definitionId).input(name);
     if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
     var value = overrides.get(name);
-    return value == null ? null : value.asNumber();
+    return value?.asNumber();
   }
 
   public function typedOverrideValue(name:String):Null<DefinitionValue> {
@@ -46,19 +46,25 @@ class InstanceElement extends Element {
 
   public function resolvedBoolean(name:String):Bool {
     if (document.definition(definitionId).input(name).kind
-      != TypedProperty.TypeBoolean) throw new ParametricError("definition input is not boolean: " + name);
+      != TypedProperty.TypeBoolean) {
+      throw new ParametricError("definition input is not boolean: " + name);
+    }
     return resolvedValue(name).toBool();
   }
 
   public function resolvedInteger(name:String):Int {
     if (document.definition(definitionId).input(name).kind
-      != TypedProperty.TypeInteger) throw new ParametricError("definition input is not integer: " + name);
+      != TypedProperty.TypeInteger) {
+      throw new ParametricError("definition input is not integer: " + name);
+    }
     return resolvedValue(name).toInt();
   }
 
   public function resolvedToken(name:String):String {
     if (document.definition(definitionId).input(name).kind
-      != TypedProperty.TypeToken) throw new ParametricError("definition input is not a token: " + name);
+      != TypedProperty.TypeToken) {
+      throw new ParametricError("definition input is not a token: " + name);
+    }
     return resolvedValue(name).toText();
   }
 
@@ -86,7 +92,9 @@ class InstanceElement extends Element {
 
   public function restoreOverride(name:String, value:Null<DefinitionValue>):Void {
     var next = new Map<String, JsonValue>();
-    for (key in overrides.keys()) if (key != name) next.set(key, overrides.get(key));
+    for (key => value in overrides) {
+      if (key != name) next.set(key, value);
+    }
     if (value != null) next.set(name, DocumentCodec.toJsonValue(value));
     overrides = next;
   }

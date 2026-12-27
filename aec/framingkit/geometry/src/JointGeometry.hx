@@ -31,9 +31,12 @@ class JointGeometry {
     defer stock.close();
     final tools:Array<Part> = [];
     defer close(tools);
-    for (p in pins) if (box.contains(p.x, p.y, 0) && p.z >= box.bottom && p.z <= box.top)
-      tools.push(cylinder(p.axis, ConcreteJoint.hole / 2, ConcreteJoint.drill,
-      new Vector(p.x - box.west, p.y - box.south, p.z - box.bottom)));
+    for (p in pins) {
+      if (box.contains(p.x, p.y, 0) && p.z >= box.bottom && p.z <= box.top) {
+        tools.push(cylinder(p.axis, ConcreteJoint.hole / 2, ConcreteJoint.drill,
+          new Vector(p.x - box.west, p.y - box.south, p.z - box.bottom)));
+      }
+    }
     if (tools.length == 0) return stock.refined();
     final cut = stock.subtractAll(tools);
     defer cut.close();

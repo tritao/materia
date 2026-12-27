@@ -21,37 +21,37 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
-import materialkit.MaterialDef;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
 /** Machines in a scene artifact: motion metadata, machining and printing jobs. */
 class SceneMachineTests {
-  /** A mobile base names its robot's wheel joints and carries positive dimensions and limits. */
   /** Saved machine metadata stays typed, including nested output events and contact filters. */
   public static function machineMetadata():Void {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
-    var surface:materia.project.SceneContactSurface = {
+    final surface:materia.project.SceneContactSurface = {
       friction: [0.3, 0, 0],
       frictionDimensions: 3,
       contactTimeConstant: 0.002,
       contactDampingRatio: 1,
       filter: materia.project.SceneContactFilter.PairsAndEnvironment
     };
-    var contacts:Array<materia.project.SceneArtifact.SceneArtifactHullContact> = [{occurrence: "arm",
-      surface: surface}];
-    var baseMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+    final contacts:Array<materia.project.SceneArtifact.SceneArtifactHullContact> = [{
+      occurrence: "arm",
+      surface: surface
+    }];
+    final baseMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: [],
       contacts: contacts,
       program: {axes: ["hinge"], waypoints: [[0.2]], loop: true},
       virtualDevice: true
     };
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [{
@@ -70,27 +70,27 @@ class SceneMachineTests {
       assemblyDefinition: definition(),
       machineMotion: baseMotion
     };
-    var restored = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
+    final restored = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     if (restored == null) throw "Machine metadata disappeared";
-    var restoredProgram = restored.program, restoredContacts = restored.contacts;
+    final restoredProgram = restored.program, restoredContacts = restored.contacts;
     if (restoredProgram == null || restoredContacts == null) throw "Machine metadata disappeared";
     near(restoredProgram.waypoints[0][0], 0.2, "typed axis waypoint round trip");
     check(restored.virtualDevice == true, "typed virtual axis device round trip");
     check(restoredContacts[0].surface.filter == materia.project.SceneContactFilter.PairsAndEnvironment,
       "typed hull contact filter round trip");
     near(restoredContacts[0].surface.contactTimeConstant, 0.002, "typed hull compliance round trip");
-    var motion = withMotion(baseMotion, null, true, false);
-    var digital:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
+    final motion = withMotion(baseMotion, null, true, false);
+    final digital:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
       durationSec: 2,
       loop: false,
       events: [{timeSec: 0.1, channel: "valve/A", value: true}, {timeSec: 1.5, channel: "valve/A", value: false}]
     };
-    var digitalMotion = withMotion(motion, null, false, null, null, digital);
-    var digitalData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, null,
+    final digitalMotion = withMotion(motion, null, false, null, null, digital);
+    final digitalData = withData(data, null, null, null, false, null, null, null, false, null, false, null, false, null,
       false, null, false, digitalMotion);
-    var saved = SceneArtifact.decode(SceneArtifact.encode(digitalData)).machineMotion;
+    final saved = SceneArtifact.decode(SceneArtifact.encode(digitalData)).machineMotion;
     if (saved == null) throw "Digital program disappeared";
-    var savedProgram = saved.digitalProgram;
+    final savedProgram = saved.digitalProgram;
     if (savedProgram == null) throw "Digital program disappeared";
     check(savedProgram.events[1].channel == "valve/A" && !savedProgram.events[1].value,
       "typed digital terminal output round trip");
@@ -137,9 +137,9 @@ class SceneMachineTests {
       false, null, false, null, false, null, false,
       withMotion(digitalMotion, {axes: ["hinge"], waypoints: [[0.2]], loop: false}))),
       "axis and digital program execution conflict");
-    var basePressDef = definition(), frame = AssemblyFrames.identity();
-    var pressOccs = basePressDef.occurrences.copy();
-    var pressJoints = [withJoint(basePressDef.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
+    final basePressDef = definition(), frame = AssemblyFrames.identity();
+    final pressOccs = basePressDef.occurrences.copy();
+    final pressJoints = [withJoint(basePressDef.joints[0], null, AssemblyJointType.Prismatic, null, null, null,
       withLimits(basePressDef.joints[0].limits, null, 300))];
     for (id in ["depth", "X"]) {
       pressOccs.push({id: id, definition: "body", initialPose: frame});
@@ -156,10 +156,10 @@ class SceneMachineTests {
         defaultValue: 0.0
       });
     }
-    var pressSensors:Array<AssemblySensor> = [for (id in ["top", "left", "right"]) {
+    final pressSensors:Array<AssemblySensor> = [for (id in ["top", "left", "right"]) {
       id: id, kind: "joint_switch", joint: "hinge", windowLower: -0.1, windowUpper: 0.1, hysteresis: 0.001
     }];
-    var pressAssembly = withDef(basePressDef, null, null, null, null, pressOccs, pressJoints, null, null, null,
+    final pressAssembly = withDef(basePressDef, null, null, null, null, pressOccs, pressJoints, null, null, null,
       pressSensors);
     function withPress(p:SceneArtifactPressBrake, ?depthAxis:String, ?fingerSwitches:Array<String>,
         ?steps:Array<SceneArtifactPressBrakeStep>, ?extraction:SceneArtifactPressExtraction,
@@ -191,7 +191,7 @@ class SceneMachineTests {
           withdrawalMm: s.withdrawalMm,
           holdAfterDecompression: holdAfterDecompression ?? s.holdAfterDecompression
         };
-    var baseStep:SceneArtifactPressBrakeStep = {
+    final baseStep:SceneArtifactPressBrakeStep = {
       station: "V12",
       gaugeXmm: 150,
       gaugeRmm: 0,
@@ -199,7 +199,7 @@ class SceneMachineTests {
       depthTravelMm: 83,
       withdrawalMm: 20
     };
-    var press:SceneArtifactPressBrake = {
+    final press:SceneArtifactPressBrake = {
       ramJoint: "hinge",
       depthAxis: "depth",
       gaugeX: "X",
@@ -217,25 +217,25 @@ class SceneMachineTests {
       return withData(data, null, null, def ?? pressAssembly, false, null, null, null, false, null, false, null,
         false, null, false, null, false, withMotion(motion, null, false, null, null, d, d == null, p), ctrls, false,
         sigs);
-    var pressData = pressScene(press);
-    var pressSaved = SceneArtifact.decode(SceneArtifact.encode(pressData)).machineMotion;
+    final pressData = pressScene(press);
+    final pressSaved = SceneArtifact.decode(SceneArtifact.encode(pressData)).machineMotion;
     if (pressSaved == null || pressSaved.pressBrake == null) throw "Press controller disappeared";
-    var savedPress = pressSaved.pressBrake;
+    final savedPress = pressSaved.pressBrake;
     if (savedPress == null) throw "Press controller disappeared";
     near(savedPress.steps[0].depthTravelMm, 83, "typed press depth round trip");
     check(savedPress.extraction == null && savedPress.steps[0].holdAfterDecompression != true,
       "legacy press programs retain full opening without extraction wiring");
-    var holdStep = withPressStep(baseStep, null, null, null, true);
+    final holdStep = withPressStep(baseStep, null, null, null, true);
     rejects(() -> SceneArtifact.encode(pressScene(withPress(press, null, null, [holdStep]))),
       "hold mode requires measured extraction capability");
-    var pressExtraction = withPress(press, null, null, [holdStep],
+    final pressExtraction = withPress(press, null, null, [holdStep],
       {stationarySpeedMmPerSecond: 0.1, stationarySeconds: 0.02});
-    var extractionSaved = SceneArtifact.decode(SceneArtifact.encode(pressScene(pressExtraction))).machineMotion;
+    final extractionSaved = SceneArtifact.decode(SceneArtifact.encode(pressScene(pressExtraction))).machineMotion;
     if (extractionSaved == null || extractionSaved.pressBrake == null) throw "Extraction program disappeared";
-    var savedExtractionPress = extractionSaved.pressBrake;
+    final savedExtractionPress = extractionSaved.pressBrake;
     if (savedExtractionPress == null || savedExtractionPress.extraction == null)
       throw "Extraction capability disappeared";
-    var savedLimits = savedExtractionPress.extraction;
+    final savedLimits = savedExtractionPress.extraction;
     if (savedLimits == null) throw "Extraction limits disappeared";
     check(savedExtractionPress.steps[0].holdAfterDecompression == true,
       "press-owned extraction mode and measured standstill capability round trip");
@@ -252,7 +252,7 @@ class SceneMachineTests {
       [withPressStep(baseStep, null, null, 78)]))), "press depth must follow clamp travel");
     rejects(() -> SceneArtifact.encode(pressScene(withPress(press, null, null,
       [withPressStep(baseStep, null, 1)]))), "press cannot program an absent R axis");
-    var rAssembly = withDef(pressAssembly, null, null, null, null,
+    final rAssembly = withDef(pressAssembly, null, null, null, null,
       pressOccs.concat([{id: "R", definition: "body", initialPose: frame}]),
       pressJoints.concat([{
         id: "R",
@@ -266,14 +266,14 @@ class SceneMachineTests {
         limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]));
-    var lowStep = withPressStep(baseStep, null, -18.5);
-    var rPress = withPress(press, null, null, [lowStep], null, false, "R");
+    final lowStep = withPressStep(baseStep, null, -18.5);
+    final rPress = withPress(press, null, null, [lowStep], null, false, "R");
     rejects(() -> SceneArtifact.encode(pressScene(rPress, rAssembly)),
       "negative gauge R needs its tooling clearance datum");
-    var lowMotion = SceneArtifact.decode(SceneArtifact.encode(pressScene(withPress(rPress, null, null, null, null,
+    final lowMotion = SceneArtifact.decode(SceneArtifact.encode(pressScene(withPress(rPress, null, null, null, null,
       false, null, false, 4.5), rAssembly))).machineMotion;
     if (lowMotion == null || lowMotion.pressBrake == null) throw "Press R axis disappeared";
-    var lowGauge = lowMotion.pressBrake;
+    final lowGauge = lowMotion.pressBrake;
     check(lowGauge.gaugeClearanceRmm == 4.5 && lowGauge.steps[0].gaugeRmm == -18.5,
       "below-datum gauge registration and safe clearance survive round trip");
     rejects(() -> SceneArtifact.encode(pressScene(withPress(rPress, null, null,
@@ -289,8 +289,8 @@ class SceneMachineTests {
       false, "absent"))), "press cannot name an absent cabinet");
     rejects(() -> SceneArtifact.encode(pressScene(withPress(press, null, null,
       [withPressStep(baseStep, 290)]))), "press withdrawal must fit bounded backgauge travel");
-    var cabPress = withPress(press, null, null, null, null, false, null, false, null, false, "press");
-    var pressCtrl:SceneArtifactCellController = {
+    final cabPress = withPress(press, null, null, null, null, false, null, false, null, false, "press");
+    final pressCtrl:SceneArtifactCellController = {
       id: "press",
       kind: CabinetKind.PressBrake,
       joints: ["hinge", "depth", "X"],
@@ -306,7 +306,8 @@ class SceneMachineTests {
       channels: pressCtrl.channels,
       analogChannels: pressCtrl.analogChannels
     }], [])), "press program requires its press-brake cabinet kind");
-    var cabinetPress = SceneArtifact.decode(SceneArtifact.encode(pressScene(cabPress, pressAssembly, null, [pressCtrl],
+    final cabinetPress =
+      SceneArtifact.decode(SceneArtifact.encode(pressScene(cabPress, pressAssembly, null, [pressCtrl],
       []))).machineMotion;
     check(cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
       "press controller ownership round trip");
@@ -332,11 +333,11 @@ class SceneMachineTests {
 
   /** A machining job travels with its machine and names only what the scene has. */
   public static function machining():Void {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
     function part(id:String):materia.project.SceneArtifact.SceneArtifactPart return {
       id: id,
@@ -351,7 +352,7 @@ class SceneMachineTests {
       indices: indices,
       faceRanges: []
     };
-    var frame = AssemblyFrames.identity();
+    final frame = AssemblyFrames.identity();
     function slide(id:String, parent:String, child:String):materia.assembly.AssemblyDefinition.KinematicJoint return {
       id: id,
       type: AssemblyJointType.Prismatic,
@@ -364,7 +365,7 @@ class SceneMachineTests {
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     };
-    var machine:AssemblyDefinition = {
+    final machine:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "machine",
       lengthUnit: "mm",
@@ -388,7 +389,7 @@ class SceneMachineTests {
         slide("a", "bed", "rotary")
       ]
     };
-    var job:materia.project.SceneArtifact.SceneArtifactMachining = {
+    final job:materia.project.SceneArtifact.SceneArtifactMachining = {
       program: "G0 X1\nM2\n",
       axes: ["x", "y", "z"],
       spindle: "spindle",
@@ -408,7 +409,7 @@ class SceneMachineTests {
       controller: {stepTickHz: 40000},
       rotaryAxis: "a"
     };
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [part("body"), part("finished")],
@@ -443,9 +444,9 @@ class SceneMachineTests {
         };
     function jobScene(j:SceneArtifactMachining, clearDef:Bool = false):SceneArtifactData
       return withData(data, null, null, null, clearDef, null, null, j);
-    var restored = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
+    final restored = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
     if (restored == null) throw "machining job round trip lost the job";
-    var restoredSacrificial = restored.sacrificial;
+    final restoredSacrificial = restored.sacrificial;
     check(restored.program == job.program && restored.axes.join(",") == "x,y,z"
       && restored.channelScope == "cabinet/process" && restored.spindle == "spindle" && restored.toolPart == "spindle"
       && restored.loadedTool == 1 && restored.stocks.length == 1 && restored.stocks[0] == "bed"
@@ -457,13 +458,13 @@ class SceneMachineTests {
     check(restored.tools.length == 1
       && restored.tools[0].number == 1 && restored.tools[0].length == 0.03 && restored.tools[0].profile[1][5] == 0.02,
       "machining tool table round trip");
-    var wiring = restored.controller;
+    final wiring = restored.controller;
     check(wiring != null && wiring.stepTickHz == 40000, "machining controller round trip");
     check(!materia.project.CanonicalJson.write(restored.controller).contains("microsteps"),
       "machining jobs do not save driver microstepping");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(job, null, false, null, null, null, null, null, false,
       {stepTickHz: 0}))), "machining controller with no step rate");
-    var bare = SceneArtifact.decode(SceneArtifact.encode(jobScene(withJob(job, null, false, null, null, null, null,
+    final bare = SceneArtifact.decode(SceneArtifact.encode(jobScene(withJob(job, null, false, null, null, null, null,
       null, false, null, true)))).machining;
     check(bare != null && bare.controller == null, "a job names no controller unless it is given one");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(job, null, false, null, "missing"))),
@@ -476,21 +477,21 @@ class SceneMachineTests {
       "machining job starting with a tool it lacks");
     rejects(() -> SceneArtifact.encode(jobScene(withJob(job, null, false, null, null, null, null, "absent"))),
       "machining target outside the scene");
-    var workOffsets = [{number: 55, offset: [0.2, 0.3, 0.4]}];
-    var machiningTargets:Array<SceneArtifactMachiningTarget> = [{
+    final workOffsets = [{number: 55, offset: [0.2, 0.3, 0.4]}];
+    final machiningTargets:Array<SceneArtifactMachiningTarget> = [{
       id: "door-1",
       part: "finished",
       stock: "bed",
       position: [0.1, 0.2, 0.0],
       angle: 1.5707963267948966
     }];
-    var sheetJob = withJob(job, null, false, null, null, null, null, null, true, null, false, null, workOffsets,
+    final sheetJob = withJob(job, null, false, null, null, null, null, null, true, null, false, null, workOffsets,
       0.001, machiningTargets);
     var sheet:materia.project.SceneArtifact.SceneArtifactMachining =
       SceneArtifact.decode(SceneArtifact.encode(jobScene(sheetJob))).machining
       ?? throw new Exception("Missing sheet machining");
-    var sheetOffsets = sheet.workOffsets;
-    var sheetTargets = sheet.targets;
+    final sheetOffsets = sheet.workOffsets;
+    final sheetTargets = sheet.targets;
     check(sheetOffsets != null && sheetOffsets[0].number == 55 && sheetOffsets[0].offset[2] == 0.4
       && sheet.stockSpacing == 0.001 && sheetTargets != null && sheetTargets[0].id == "door-1"
       && sheetTargets[0].position[0] == 0.1,
@@ -507,12 +508,12 @@ class SceneMachineTests {
         position: [0.1, 0.2, 0.0],
         angle: 1.5707963267948966
       }]))), "target outside declared blanks");
-    var program = Bytes.alloc(20000000);
+    final program = Bytes.alloc(20000000);
     for (i in 0...program.length) program.set(i, i % 10 == 9 ? 10 : 32);
-    var sha = materia.project.SceneArtifactProgram.digest(program);
-    var sidecarJob = withJob(sheetJob, null, true, null, null, null, null, null, false, null, false, null, null,
+    final sha = materia.project.SceneArtifactProgram.digest(program);
+    final sidecarJob = withJob(sheetJob, null, true, null, null, null, null, null, false, null, false, null, null,
       0.0005, null, "programs/cabinet.nc", sha);
-    var packet = SceneArtifact.encode(jobScene(sidecarJob));
+    final packet = SceneArtifact.encode(jobScene(sidecarJob));
     check(packet.length < 100000, "large program is outside the metadata section");
     sheet = SceneArtifact.decode(packet).machining ?? throw new Exception("Missing sidecar machining");
     check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).byteLength() == 20000000,
@@ -528,11 +529,11 @@ class SceneMachineTests {
 
   /** A print job travels with its printer: its axes, extruder and heaters name only what the assembly has. */
   public static function printing():Void {
-    var vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
+    final vertices = Bytes.alloc(96), normals = Bytes.alloc(96), indices = Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);
-    var corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    final corners = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
     for (i in 0...corners.length) indices.setInt32(i * 4, corners[i]);
     function part(id:String):materia.project.SceneArtifact.SceneArtifactPart return {
       id: id,
@@ -547,7 +548,7 @@ class SceneMachineTests {
       indices: indices,
       faceRanges: []
     };
-    var frame = AssemblyFrames.identity();
+    final frame = AssemblyFrames.identity();
     function joint(id:String,
         type:AssemblyJointType, parent:String, child:String):materia.assembly.AssemblyDefinition.KinematicJoint return {
           id: id,
@@ -561,7 +562,7 @@ class SceneMachineTests {
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         };
-    var printer:AssemblyDefinition = {
+    final printer:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "printer",
       lengthUnit: "mm",
@@ -589,7 +590,7 @@ class SceneMachineTests {
     };
     function heater(name:String,
         slot:Int, mount:String, ?fan:String):materia.project.SceneArtifact.SceneArtifactHeater {
-      var made:materia.project.SceneArtifact.SceneArtifactHeater = {
+      final made:materia.project.SceneArtifact.SceneArtifactHeater = {
         name: name,
         sensor: name,
         slot: slot,
@@ -621,7 +622,7 @@ class SceneMachineTests {
       };
       return made;
     }
-    var job:materia.project.SceneArtifact.SceneArtifactPrinting = {
+    final job:materia.project.SceneArtifact.SceneArtifactPrinting = {
       source: "G21\nG90\nM83\nG1 X10 Y10 E0.5 F1200\n",
       axes: ["x", "y", "z"],
       extruder: "e",
@@ -636,7 +637,7 @@ class SceneMachineTests {
       heaters: [heater("hotend", 0, "sensor", "fan.part"), heater("bed", 1, "bedSensor")],
       controller: {stepTickHz: 40000}
     };
-    var data:materia.project.SceneArtifact.SceneArtifactData = {
+    final data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
       metresPerUnit: 0.001,
       parts: [part("body")],
@@ -665,8 +666,8 @@ class SceneMachineTests {
         clearDef:Bool = false):SceneArtifactData
       return withData(data, null, null, null, clearDef, null, null, m, m == null, null, false, null, false, null,
         false, null, false, null, null, false, null, false, null, false, j);
-    var hotend = heater("hotend", 0, "sensor", "fan.part");
-    var restored = SceneArtifact.decode(SceneArtifact.encode(data)).printing;
+    final hotend = heater("hotend", 0, "sensor", "fan.part");
+    final restored = SceneArtifact.decode(SceneArtifact.encode(data)).printing;
     if (restored == null) throw "print job round trip lost the job";
     check(restored.source == job.source && restored.axes.join(",") == "x,y,z"
       && restored.extruder == "e" && restored.filamentDiameter == 1.75e-3 && restored.gearRadius == 3.65e-3
@@ -678,7 +679,7 @@ class SceneMachineTests {
       && restored.heaters[0].heatCapacity == 13.5 && restored.heaters[0].mount == "sensor",
       "print job heaters round trip");
     check(restored.shaping == null, "a job without shapers has none");
-    var shaped = SceneArtifact.decode(SceneArtifact.encode(printScene(withPrint(job, null, null, null, null, null, [
+    final shaped = SceneArtifact.decode(SceneArtifact.encode(printScene(withPrint(job, null, null, null, null, null, [
       {axis: "x", kind: "mzv", frequency: 52.5, damping: 0.1},
       {axis: "y", kind: "ei", frequency: 40.0, damping: 0.05}
     ])))).printing;

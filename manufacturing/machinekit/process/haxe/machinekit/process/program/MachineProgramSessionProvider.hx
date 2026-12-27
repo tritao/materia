@@ -19,8 +19,10 @@ class MachineProgramSessionProvider implements SessionProvider {
 
   /** The live session's axis program player, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<MachineProgramPlayer> {
-    for (member in members.membersOf(ID)) return member as? MachineProgramPlayer
-      ?? throw new Exception("Expected MachineProgramPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? MachineProgramPlayer
+        ?? throw new Exception("Expected MachineProgramPlayer session member");
+    }
     return null;
   }
 
@@ -30,7 +32,7 @@ class MachineProgramSessionProvider implements SessionProvider {
     var machine = machineOf(build);
     if (machine == null || machine.program == null || machine.program.axes.length == 0) return;
     var program = machine.program;
-    if ([for (joint in robot.model.joints) joint.id].indexOf(program.axes[0]) < 0) return;
+    if (![for (joint in robot.model.joints) joint.id].contains(program.axes[0])) return;
     build.claim(controller.robotId, SessionClaimKind.AxisProgram);
     var id = controller.id();
     build.add(ID, new MachineProgramPlayer(program,
@@ -43,13 +45,15 @@ class MachineProgramSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {
     var machine = machineOf(build);
     if (machine != null && machine.program != null
-      && build.membersOf(ID).length == 0) throw "Machine axis program has no controller owning its axes";
+      && build.membersOf(ID).length == 0) {
+      throw "Machine axis program has no controller owning its axes";
+    }
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}
 
   public static function machineOf(build:SessionBuild):Null<SceneArtifactMachineMotion> {
     var context = build.context;
-    return context == null ? null : context.machineMotion();
+    return context?.machineMotion();
   }
 }

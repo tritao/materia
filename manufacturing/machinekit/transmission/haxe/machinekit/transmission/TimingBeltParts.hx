@@ -46,7 +46,9 @@ class BeltPartMesh {
     indexCount = quads * 6;
     indices = Bytes.alloc(indexCount * 4);
     var order = [0, 1, 2, 0, 2, 3];
-    for (quad in 0...quads) for (corner in 0...6) indices.setInt32((quad * 6 + corner) * 4, quad * 4 + order[corner]);
+    for (quad in 0...quads) {
+      for (corner in 0...6) indices.setInt32((quad * 6 + corner) * 4, quad * 4 + order[corner]);
+    }
   }
 }
 
@@ -92,11 +94,11 @@ class TimingBeltParts {
   /** Where each part is, by its index in `meshes`; `moveTo` updates them in place. */
   public final placements:Array<BeltPlacement> = [];
 
-  static inline var BACK:Float = -0.35;
-  static inline var ROOT:Float = 0.1;
-  static inline var TIP:Float = 0.65;
+  static inline final BACK:Float = -0.35;
+  static inline final ROOT:Float = 0.1;
+  static inline final TIP:Float = 0.65;
   /** Largest turn a face of the band spans round a wrap, in radians. */
-  static inline var FACET:Float = 0.1;
+  static inline final FACET:Float = 0.1;
 
   final belt:TimingBelt;
   final toothSide:Int;
@@ -184,10 +186,12 @@ class TimingBeltParts {
 
   /** The mesh of `count` teeth, the first one's middle at the start of a stretch like this one, and its placement. */
   function teeth(stretch:BeltStretch, count:Int):BeltPlacement {
-    for (tooth in 0...count) prism([
-      for (corner in [[-0.3, ROOT], [0.3, ROOT], [0.15, TIP], [-0.15, TIP]])
-        point(stretch.turn, (tooth + corner[0]) * pitch, corner[1])
-    ], true);
+    for (tooth in 0...count) {
+      prism([
+        for (corner in [[-0.3, ROOT], [0.3, ROOT], [0.15, TIP], [-0.15, TIP]])
+          point(stretch.turn, (tooth + corner[0]) * pitch, corner[1])
+      ], true);
+    }
     return finish();
   }
 
@@ -216,11 +220,13 @@ class TimingBeltParts {
    * its root lies on the band; the band has them on its back and its tooth side, since its ends meet the next face's.
    */
   function prism(outline:Array<Array<Float>>, tooth:Bool):Void {
-    for (edge in 0...4) if (tooth ? edge != 0 : edge % 2 == 0) {
-      // Seen from +Z the outline runs counter-clockwise, or clockwise when the teeth are on the right of travel.
-      var a = outline[toothSide == 1 ? edge : (edge + 1) % 4], b = outline[toothSide == 1 ? (edge + 1) % 4 : edge];
-      var ux = b[0] - a[0], uy = b[1] - a[1], length = Math.sqrt(ux * ux + uy * uy);
-      if (length > 0.0) quad([a, b, b, a], [0.0, 0.0, belt.width, belt.width], uy / length, -ux / length, 0.0);
+    for (edge in 0...4) {
+      if (tooth ? edge != 0 : edge % 2 == 0) {
+        // Seen from +Z the outline runs counter-clockwise, or clockwise when the teeth are on the right of travel.
+        var a = outline[toothSide == 1 ? edge : (edge + 1) % 4], b = outline[toothSide == 1 ? (edge + 1) % 4 : edge];
+        var ux = b[0] - a[0], uy = b[1] - a[1], length = Math.sqrt(ux * ux + uy * uy);
+        if (length > 0.0) quad([a, b, b, a], [0.0, 0.0, belt.width, belt.width], uy / length, -ux / length, 0.0);
+      }
     }
     var ring = toothSide == 1 ? outline : [for (index in 0...4) outline[3 - index]];
     quad(ring, [for (_ in 0...4) belt.width], 0.0, 0.0, 1.0);

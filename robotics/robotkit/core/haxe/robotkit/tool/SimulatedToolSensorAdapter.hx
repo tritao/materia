@@ -33,7 +33,9 @@ class SimulatedToolSensorAdapter {
 
   public function bindVacuumPressure(runtime:ToolRuntime, sensorId:String):Void {
     if (runtime == null
-      || !(runtime.vacuum is SimulatedVacuum)) throw "Vacuum sensor requires a simulated vacuum capability";
+      || !(runtime.vacuum is SimulatedVacuum)) {
+      throw "Vacuum sensor requires a simulated vacuum capability";
+    }
     bind(runtime, sensorId, "tool_vacuum_kpa");
   }
 
@@ -49,12 +51,16 @@ class SimulatedToolSensorAdapter {
     var binding = bindings.get(frame.sensorId);
     if (binding == null || selection.active() != binding.runtime) return false;
     if (frame.kind != binding.kind
-      || frame.image != null || frame.values.length != 1) throw 'Tool sensor "${frame.sensorId}" has the wrong payload';
+      || frame.image != null || frame.values.length != 1) {
+      throw 'Tool sensor "${frame.sensorId}" has the wrong payload';
+    }
     if (frame.sourceClockId != selection.selectedClockId())
       throw 'Tool sensor "${frame.sensorId}" uses a different source clock from tool selection';
     if (Int64.compare(frame.sourceTimestampNs,
       selection.selectedAtNs()) < 0 || (binding.lastSequence != null && Int64.compare(frame.sequence,
-      binding.lastSequence) <= 0)) return false;
+      binding.lastSequence) <= 0)) {
+      return false;
+    }
     var value = frame.values.get(0);
     switch binding.kind {
       case "tool_contact":
@@ -80,7 +86,9 @@ class SimulatedToolSensorAdapter {
   public function applySnapshot(snapshot:RobotSnapshot):Int {
     if (snapshot == null) throw "Tool sensor snapshot is required";
     var applied = 0;
-    for (frame in snapshot.sensors.toArray()) if (apply(frame)) applied++;
+    for (frame in snapshot.sensors.toArray()) {
+      if (apply(frame)) applied++;
+    }
     return applied;
   }
 }

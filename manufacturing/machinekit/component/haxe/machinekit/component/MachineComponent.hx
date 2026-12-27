@@ -28,7 +28,7 @@ class MachineComponent {
   public function axisMotor():Null<machinekit.contracts.AxisMotor> return null;
   /** The flange this part bolts to a host with, when it has one; a motor's is its axis motor flange. */
   public function mountingFace():Null<MountingFace> {
-    var motor = axisMotor();
+    final motor = axisMotor();
     if (motor == null) return null;
     final found = motor;
     return new MountingFace(found.flange.face,
@@ -38,9 +38,9 @@ class MachineComponent {
       found.tappedHostHoles());
   }
   /**
-	 * The faces where this part is bolted to another, with the holes they know (see `BoltedFace`). `JointFasteners` derives
-	 * the fasteners of every pair of faces that meet in an assembly; a part with none is never fastened by derivation.
-	 */
+   * The faces where this part is bolted to another, with the holes they know (see `BoltedFace`). `JointFasteners` derives
+   * the fasteners of every pair of faces that meet in an assembly; a part with none is never fastened by derivation.
+   */
   public function fasteningFaces():Array<BoltedFace> return [];
   /** The faces where this part is located to another by dowel pins (see `PinnedFace`); `JointFasteners` derives the pins. */
   public function pinnedFaces():Array<machinekit.component.BoltedFace.PinnedFace> return [];
@@ -51,10 +51,10 @@ class MachineComponent {
   var machining:Array<cadkit.parametric.HoleSpec> = [];
 
   /**
-	 * Whether this part cuts the holes `JointFasteners` derives for it into its geometry: its `geometry()` ends with
-	 * `machined(...)`. A part that lacks it cannot be a drilled-to-suit host (nor a clamped face with undrawn holes);
-	 * deriving such a joint is refused rather than leaving the solid without the hole.
-	 */
+   * Whether this part cuts the holes `JointFasteners` derives for it into its geometry: its `geometry()` ends with
+   * `machined(...)`. A part that lacks it cannot be a drilled-to-suit host (nor a clamped face with undrawn holes);
+   * deriving such a joint is refused rather than leaving the solid without the hole.
+   */
   public function machinable():Bool return isRecorded();
 
   /** Records the holes derived for this part, once; they are cut by `machined`. */
@@ -72,28 +72,30 @@ class MachineComponent {
   public function machinedCuts():ReadonlyArray<cadkit.parametric.HoleSpec> return machining;
 
   /**
-	 * The derived holes as a hole table (this part's frame): tapped, clearance, counterbore and dowel, from the mating plane. A tool starts 1 mm
-	 * outside the plane (and a clearance hole ends 1 mm past the far face), so the table's mouth and depth are the hole's.
-	 */
+   * The derived holes as a hole table (this part's frame): tapped, clearance, counterbore and dowel, from the mating plane. A tool starts 1 mm
+   * outside the plane (and a clearance hole ends 1 mm past the far face), so the table's mouth and depth are the hole's.
+   */
   public function derivedRouteHoles():Array<ManufacturingRoute.RouteHole> {
     var n = 0, rows:Array<ManufacturingRoute.RouteHole> = [];
-    for (hole in machining) for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
-      // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
-      var mouth = cut.recess ? cut.from : 0.0, depth = cut.recess ? hole.depth - cut.from : hole.depth;
-      var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth),
-        q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      var kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
-      rows.push({
-        id: "J" + (++n),
-        kind: cut.recess ? "bore" : kind,
-        thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
-        diameter: cut.diameter,
-        nominal: cut.diameter,
-        fit: cut.recess ? null : hole.fit,
-        depth: depth,
-        position: [p.x, p.y, p.z],
-        direction: [q.x, q.y, q.z]
-      });
+    for (hole in machining) {
+      for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
+        // The hole from its mouth; a recess from where it opens into the hole, out to the far face.
+        final mouth = cut.recess ? cut.from : 0.0, depth = cut.recess ? hole.depth - cut.from : hole.depth;
+        final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, mouth),
+          q = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+        final kind = hole.kind == null ? "clearance" : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind);
+        rows.push({
+          id: "J" + (++n),
+          kind: cut.recess ? "bore" : kind,
+          thread: cut.recess ? null : cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+          diameter: cut.diameter,
+          nominal: cut.diameter,
+          fit: cut.recess ? null : hole.fit,
+          depth: depth,
+          position: [p.x, p.y, p.z],
+          direction: [q.x, q.y, q.z]
+        });
+      }
     }
     return rows;
   }
@@ -103,33 +105,37 @@ class MachineComponent {
    * of joint IDs, cut order and sub-picometre rigid-transform roundoff. Recipe
    * input identity remains exact. The1e-12 resolution is below CAD tolerance. */
   function machiningKey(forGeometry:Bool):String {
-    var out:Array<String>= [];
-    for (hole in machining) for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
-      var kind = cut.recess
-        ? "counterbore" : (hole.kind == null ? null : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
-      var screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
-        fit = cut.recess ? null : hole.fit,
-        through = cut.recess ? null : hole.through;
-      if (forGeometry) out.push([
-        hole.frame.x,
-        hole.frame.y,
-        hole.frame.z,
-        hole.frame.qx,
-        hole.frame.qy,
-        hole.frame.qz,
-        hole.frame.qw,
-        hole.x,
-        hole.y,
-        cut.diameter,
-        cut.from,
-        cut.to
-      ].map(v -> ComponentNumberKey.encode(v)).join(",") + "," + cut.name);
-      else {
-        var p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
-          axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-        var values = [p.x, p.y, p.z, axis.x, axis.y, axis.z, cut.diameter, cut.from, cut.to];
-        out.push(values.map(v -> ComponentNumberKey.encode(Math.fround(v * 1e12) / 1e12)).join(",") + "|"
-          + '$kind' + "|" + '$screw' + "|" + '$fit' + "|" + '$through');
+    final out:Array<String>= [];
+    for (hole in machining) {
+      for (cut in cadkit.parametric.features.HolesFeature.cuts(hole)) {
+        final kind = cut.recess
+          ? "counterbore" : (hole.kind == null ? null : cadkit.parametric.HoleSpec.HoleKinds.name(hole.kind));
+        final screw = cadkit.parametric.HoleSpec.HoleKinds.designation(hole.kind),
+          fit = cut.recess ? null : hole.fit,
+          through = cut.recess ? null : hole.through;
+        if (forGeometry) {
+          out.push([
+            hole.frame.x,
+            hole.frame.y,
+            hole.frame.z,
+            hole.frame.qx,
+            hole.frame.qy,
+            hole.frame.qz,
+            hole.frame.qw,
+            hole.x,
+            hole.y,
+            cut.diameter,
+            cut.from,
+            cut.to
+          ].map(v -> ComponentNumberKey.encode(v)).join(",") + "," + cut.name);
+        }
+        else {
+          final p = materia.assembly.AssemblyFrames.transformPoint(hole.frame, hole.x, hole.y, 0),
+            axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
+          final values = [p.x, p.y, p.z, axis.x, axis.y, axis.z, cut.diameter, cut.from, cut.to];
+          out.push(values.map(v -> ComponentNumberKey.encode(Math.fround(v * 1e12) / 1e12)).join(",") + "|"
+            + '$kind' + "|" + '$screw' + "|" + '$fit' + "|" + '$through');
+        }
       }
     }
     if (!forGeometry) std.Comparison.sort(out);
@@ -137,14 +143,14 @@ class MachineComponent {
   }
 
   /**
-	 * Whether a shaft turns in this part: its bearings (a screw support, a motor mount, a motor housing, a bearing block) carry
-	 * a journal. A body that turns relative to the structure may touch such a part without it counting as a rubbing contact.
-	 */
+   * Whether a shaft turns in this part: its bearings (a screw support, a motor mount, a motor housing, a bearing block) carry
+   * a journal. A body that turns relative to the structure may touch such a part without it counting as a rubbing contact.
+   */
   public function carriesJournal():Bool return false;
   /**
-	 * Whether this part is held by form rather than by a flat face: threaded onto a screw or into a hole (a nut, a levelling foot's
-	 * adjuster) or clamped round a shaft (a coupling). The face-area rule for a fixed mate does not apply to it.
-	 */
+   * Whether this part is held by form rather than by a flat face: threaded onto a screw or into a hole (a nut, a levelling foot's
+   * adjuster) or clamped round a shaft (a coupling). The face-area rule for a fixed mate does not apply to it.
+   */
   public function fastensByForm():Bool return false;
   public function reducerSpec():Null<machinekit.contracts.ElectricalRatings.ReducerSpec> return null;
   public function motorDriver():Null<machinekit.contracts.MotorDriver> return null;
@@ -172,7 +178,7 @@ class MachineComponent {
     The axis this part spins about when it turns (a shaft, screw, coupling, pulley or gear), as a frame in the part's
     own frame whose +Z is the axis; null for a part with no axis of its own. The assembly's structure check holds the
     joint that turns the part to that axis (`MechanicalAssembly.checkSpinAxes`).
-  **/
+   **/
   public function spinAxis():Null<AssemblyFrame> return null;
 
   function addFacet(facet:ComponentFacet):Void {
@@ -201,32 +207,32 @@ class MachineComponent {
   public var bom:BomItem {
     get {
       if (cachedBom != null) return cachedBom;
-      var recipe = type;
-      var valuesKey = recipe == null ? null : recipe.bomKey(values());
-      var intent = ProcurementIntent.of(this);
-      var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
-      var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
-      var basis = engineeringMaturity();
-      var maturity:Null<String> = basis == null ? null : '$basis';
+      final recipe = type;
+      final valuesKey = recipe?.bomKey(values());
+      final intent = ProcurementIntent.of(this);
+      final procurement = intent != null ? intent.value : recipe?.procurement(values());
+      final requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
+      final basis = engineeringMaturity();
+      final maturity:Null<String> = basis == null ? null : '$basis';
       var familyId:Null<String> = null;
       var manufacturingVariant:Null<String> = null;
       var manufacturingProcess:Null<String> = null;
       if (recipe != null && recipe.manufacturingFamily != null) {
-        var family = recipe.manufacturingFamily;
-        var variant = family.variant(values().token(family.variantParameter));
+        final family = recipe.manufacturingFamily;
+        final variant = family.variant(values().token(family.variantParameter));
         familyId = family.id;
         manufacturingVariant = variant.id;
         manufacturingProcess = variant.process;
       }
-      var bom:BomItem = {
-        partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
+      final bom:BomItem = {
+        partNumber: recipe == null ? (drawingNumber ?? designation) : recipe.partNumber(this),
         description: description,
         quantity: 1,
         material: MaterialLibrary.require(materialId).physical.spec,
         familyId: familyId,
         manufacturingVariant: manufacturingVariant,
         manufacturingProcess: manufacturingProcess,
-        typeId: recipe == null ? null : recipe.id,
+        typeId: recipe?.id,
         valuesKey: valuesKey,
         fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
           : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
@@ -270,7 +276,7 @@ class MachineComponent {
       ?material:String,
       codeOnly:Bool = false,
       ?recipeValues:ComponentValues) {
-    recipeInputs = recipeValues == null ? null : recipeValues.copy();
+    recipeInputs = recipeValues?.copy();
     instanceIdLock.acquire();
     instanceId = nextInstanceId++;
     instanceIdLock.release();
@@ -302,13 +308,17 @@ class MachineComponent {
   /** Factories lock a process-specific material without changing ordinary component recipes. */
   public function lockManufacturingMaterial(spec:String):Void {
     if (spec == null || spec != materialSpec() || (manufacturingMaterial != null
-      && manufacturingMaterial != spec)) throw "Manufacturing material lock differs from component material";
+      && manufacturingMaterial != spec)) {
+      throw "Manufacturing material lock differs from component material";
+    }
     manufacturingMaterial = spec;
   }
 
   public function setMaterial(spec:String):Void {
     if (manufacturingMaterial != null
-      && spec != manufacturingMaterial) throw "Select a manufacturing variant to change this material";
+      && spec != manufacturingMaterial) {
+      throw "Select a manufacturing variant to change this material";
+    }
     materialId = MaterialLibrary.fromSpec(spec);
     recordedContents = new Map();
     cachedBom = null;
@@ -319,23 +329,23 @@ class MachineComponent {
 
   /** Rating maturity is supplied by engineering metadata when available. */
   public function engineeringMaturity():Null<materialkit.ValueBasis> {
-    var metadata = EngineeringMetadata.of(this);
-    return metadata == null ? null : metadata.ratingsBasis;
+    final metadata = EngineeringMetadata.of(this);
+    return metadata?.ratingsBasis;
   }
 
   /** Code-only components override this when their generator inputs are declared. */
   public function revisionFingerprint():Null<String> return null;
 
   /**
-	 * How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);
-	 * null leaves the choice to its bounds.
-	 */
+   * How this part is best looked at on its own, when its shape alone does not say (see `ComponentView.derive`);
+   * null leaves the choice to its bounds.
+   */
   public function presentationView():Null<ComponentView> return null;
 
   public function hasGeometry():Bool {
     if (isRecorded()) return true;
     try {
-      var part = geometry(Preview);
+      final part = geometry(Preview);
       part.close();
       return true;
     } catch (_:NoGeometry) return false;
@@ -346,8 +356,8 @@ class MachineComponent {
    * derived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history
    * from this, so it does not also override `geometry`. Null (the default) means the part does not record yet.
    */
-  public function record(builder:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
+  public function record(_builder:cadkit.parametric.recording.DocumentBuilder,
+      _detail:ComponentDetail):Null<cadkit.parametric.Feature>
     return null;
 
   /** The part's recording at `detail`, derived holes included, or null when it does not record; the caller closes it. */
@@ -358,12 +368,12 @@ class MachineComponent {
 
   /** Whether `record` writes this part's geometry (asked once). */
   public function isRecorded():Bool {
-    var known = recordsGeometry;
+    final known = recordsGeometry;
     if (known != null) return known;
-    var probe = new cadkit.parametric.recording.DocumentBuilder();
+    final probe = new cadkit.parametric.recording.DocumentBuilder();
     try {
       PartRecordings.declareInputs(this, probe);
-      var records = record(probe, Preview) != null;
+      final records = record(probe, Preview) != null;
       probe.close();
       recordsGeometry = records;
       return records;
@@ -381,9 +391,9 @@ class MachineComponent {
 
   /** What this part records at `detail`: the hash of its recording, saved before evaluation, and the datums it declares. */
   function recordedContent(detail:ComponentDetail):PartRecordings.RecordedContent {
-    var known = recordedContents.get('$detail');
+    final known = recordedContents.get('$detail');
     if (known != null) return known;
-    var content = PartRecordings.content(this, detail);
+    final content = PartRecordings.content(this, detail);
     if (content == null) throw new NoGeometry(designation);
     recordedContents.set('$detail', content);
     return content;
@@ -400,7 +410,7 @@ class MachineComponent {
    * the same id, and a scene that carries it the same bytes, in any program.
    */
   public function recordingDocumentId(detail:ComponentDetail):cadkit.parametric.DocumentId {
-    var key = recordingKey(detail);
+    final key = recordingKey(detail);
     return new cadkit.parametric.DocumentId("document-" + key.slice(key.startIndex(), key.utf8Bytes().textIndex(24)));
   }
 
@@ -408,7 +418,7 @@ class MachineComponent {
   public function geometry(detail:ComponentDetail = Preview):Part {
     if (!isRecorded()) throw new NoGeometry(designation);
     return recordedSolids.get(recordingKey(detail), () -> {
-      var document = recording(detail);
+      final document = recording(detail);
       if (document == null) throw new NoGeometry(designation);
       // Evaluating the recording is most of the work of its history, so a part that is built keeps that too.
       final evaluated = document;
@@ -453,14 +463,14 @@ class MachineComponent {
    * The named datum frames the recording declares (`DocumentBuilder.datum`), in the part's own frame: a datum's normal is the
    * frame's +Z, its x direction +X. Interfaces (bolted faces, mounts) are built from these, so they move with the geometry.
    */
-  public function recordedDatums():ReadonlyMap<String, materia.assembly.AssemblyRecord.AssemblyFrame> {
+  public function recordedDatums():ReadonlyMap<String, AssemblyFrame> {
     if (!isRecorded()) return [];
     return recordedContent(Preview).datums;
   }
 
   /** One recorded datum frame by name; throws naming the part when it is missing. */
-  public function recordedDatum(name:String):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var frame = recordedDatums().get(name);
+  public function recordedDatum(name:String):AssemblyFrame {
+    final frame = recordedDatums().get(name);
     if (frame == null) throw 'Recorded part "$designation" declares no datum "$name"';
     return frame;
   }
@@ -469,7 +479,7 @@ class MachineComponent {
   public function recordedHistory(detail:ComponentDetail = Preview):Null<RecordedHistory> {
     if (!isRecorded()) return null;
     return recordedHistories.get(recordingKey(detail), () -> {
-      var document = recording(detail);
+      final document = recording(detail);
       if (document == null) throw new NoGeometry(designation);
       defer document.close();
       historyOf(document);
@@ -477,14 +487,14 @@ class MachineComponent {
   }
 
   static function historyOf(document:cadkit.parametric.Document):RecordedHistory {
-    var steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
+    final steps = [for (row in cadkit.parametric.TimelineModel.of(document)) if (row.parent < 0)
       {id: row.id, label: row.group == "" ? row.label : row.group + " · " + row.label, faces: row.faces}];
     return {document: cadkit.parametric.DocumentCodec.encode(document), steps: steps};
   }
 
   /** The revision with the derived holes in it: the same part drilled differently is another revision. */
-  function machinedRevision(revision:Null<String>):Null<String> return revision == null
-    || machining.length == 0 ? revision : BomRevision.fingerprint(revision
+  function machinedRevision(revision:Null<String>):Null<String> return (revision == null
+    || machining.length == 0) ? revision : BomRevision.fingerprint(revision
     + machinedSuffix(), 1);
 
   function machinedSuffix(forGeometry:Bool = false):String return machining.length == 0
@@ -498,7 +508,7 @@ class MachineComponent {
   public function geometryKey(detail:ComponentDetail = Preview):String {
     // The material goes with the geometry for the caches that carry it (scene parts, masses).
     if (isRecorded()) return "recorded|" + recordingKey(detail) + "|" + materialId;
-    var recipe = type, suffix = materialId + "|" + '$detail';
+    final recipe = type, suffix = materialId + "|" + '$detail';
     return recipe
       == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values())
       + "|" + suffix
@@ -514,39 +524,39 @@ class MachineComponent {
   }
 
   /**
-	 * How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six
-	 * faces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other
-	 * is `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD
-	 * `Supplier`.
-	 */
+   * How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six
+   * faces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other
+   * is `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD
+   * `Supplier`.
+   */
   public function geometryFidelity():GeometryFidelity {
     var preview:Part;
     try preview = geometry(Preview) catch (_:NoGeometry) return GeometryFidelity.Envelope;
-    var faces = preview.shape.subshapeCount(CadKit.ShapeKind.Face);
+    final faces = preview.shape.subshapeCount(CadKit.ShapeKind.Face);
     preview.close();
     return faces <= 6 ? GeometryFidelity.Envelope : GeometryFidelity.Nominal;
   }
 
   /**
-	 * A purchased part whose housing is mostly air and electronics, not solid material, returns its product
-	 * class's assumed effective density (kg/m³, `EffectiveDensities`): its mass is then its envelope's volume at
-	 * that density, independent of the drawn preview and of its housing material. Null computes mass from the
-	 * preview shape and the material's density.
-	 */
+   * A purchased part whose housing is mostly air and electronics, not solid material, returns its product
+   * class's assumed effective density (kg/m³, `EffectiveDensities`): its mass is then its envelope's volume at
+   * that density, independent of the drawn preview and of its housing material. Null computes mass from the
+   * preview shape and the material's density.
+   */
   function effectiveDensity():Null<Float> return null;
 
   /**
-	 * A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should
-	 * not decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the
-	 * returned part.
-	 */
+   * A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should
+   * not decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the
+   * returned part.
+   */
   public function massGeometry():Null<Part> return null;
 
   /**
-	 * The volume, centroid and unit-density inertia of `geometry(Preview)`, computed exactly from the component's own
-	 * representation without building the solid, or null when that representation cannot give them. A component returns
-	 * them only where they equal integrating the preview solid, to rounding; `massProperties` then skips the solid.
-	 */
+   * The volume, centroid and unit-density inertia of `geometry(Preview)`, computed exactly from the component's own
+   * representation without building the solid, or null when that representation cannot give them. A component returns
+   * them only where they equal integrating the preview solid, to rounding; `massProperties` then skips the solid.
+   */
   public function analyticVolume():Null<VolumeProperties> return null;
 
   /** The selected shape supplies volume and centroid; preview is the default. Its density is kg/m³. */
@@ -557,7 +567,7 @@ class MachineComponent {
    * `part`. Exporters can reuse the build instead of rebuilding the same CAD.
    */
   public function geometryWithMass(detail:ComponentDetail = Preview):{part:Part, mass:MassProperties} {
-    var part = geometry(detail);
+    final part = geometry(detail);
     try return {part: part, mass: resolveMass(detail, part)} catch (error:Exception) {
       part.close();
       throw error;
@@ -566,27 +576,27 @@ class MachineComponent {
 
   function resolveMass(detail:ComponentDetail, prepared:Null<Part>):MassProperties {
     if (declaredMass != null) return declaredMass;
-    var cached = cachedMass;
+    final cached = cachedMass;
     if (cached != null && cachedMassMaterialId == materialId && cachedMassDetail == detail) return cached;
-    var stated = statedMassOverGeometry;
+    final stated = statedMassOverGeometry;
     if (stated != null) {
-      var drawn = computedMass(null, detail, null, prepared);
-      var scaled = new MassProperties(stated, drawn.centreOfMass, Declared,
+      final drawn = computedMass(null, detail, null, prepared);
+      final scaled = new MassProperties(stated, drawn.centreOfMass, Declared,
         drawn.inertia == null ? null : drawn.inertia.scaled(stated / drawn.mass));
       cachedMass = scaled;
       cachedMassMaterialId = materialId;
       cachedMassDetail = detail;
       return scaled;
     }
-    var effective = effectiveDensity();
-    var basis:ComponentDetail = effective == null ? detail : Envelope;
-    var modelled = effective == null ? massGeometry() : null;
+    final effective = effectiveDensity();
+    final basis:ComponentDetail = effective == null ? detail : Envelope;
+    final modelled = effective == null ? massGeometry() : null;
     final recipe = type;
     // Identical solids may still have different mass models or effective densities.
     final shareKey = recipe == null ? null : recipe.cacheIdentity + "|" + recipe.key(values())
       + "|" + geometryKey(basis) + "|" + effective + (modelled == null ? "" : "|mass-model");
     var computed = false;
-    var mass = ComponentType.masses.get(shareKey, () -> {
+    final mass = ComponentType.masses.get(shareKey, () -> {
       computed = true;
       return computedMass(effective, basis, modelled, effective == null && modelled == null ? prepared : null);
     });
@@ -602,9 +612,9 @@ class MachineComponent {
       basis:ComponentDetail,
       modelled:Null<Part>,
       prepared:Null<Part>):MassProperties {
-    var analytic = effective == null && modelled == null && basis == Preview ? analyticVolume() : null;
+    final analytic = effective == null && modelled == null && basis == Preview ? analyticVolume() : null;
     if (analytic != null) {
-      var density = MaterialLibrary.require(materialId).physical.density;
+      final density = MaterialLibrary.require(materialId).physical.density;
       return new MassProperties(analytic.volume * 1e-9 * density,
         analytic.centre,
         Computed(Preview),
@@ -625,8 +635,8 @@ class MachineComponent {
       defer {
         if (owned) part.close();
       }
-      var physical = part.massProperties();
-      var density = effective == null ? MaterialLibrary.require(materialId).physical.density : effective;
+      final physical = part.massProperties();
+      final density = effective ?? MaterialLibrary.require(materialId).physical.density;
       result = new MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
         effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
@@ -635,7 +645,6 @@ class MachineComponent {
     return result;
   }
 
-  /** Vendor mass overrides the geometry estimate, including after material changes. */
   /**
    * A stated mass (a datasheet weight) whose distribution is assumed from the part's own geometry: the drawn centre of
    * mass and centroidal inertia, scaled to `kg`. For a part whose datasheet gives its weight but not where it sits.
@@ -648,14 +657,18 @@ class MachineComponent {
   function declareMass(kg:Float, centreOfMass:Vector, ?inertia:InertiaTensor):Void {
     if (!Math.isFinite(kg) || kg <= 0) throw 'Component "$designation" needs a positive declared mass';
     if (!Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)
-      || !Math.isFinite(centreOfMass.z)) throw 'Component "$designation" needs a finite declared centre of mass';
+      || !Math.isFinite(centreOfMass.z)) {
+      throw 'Component "$designation" needs a finite declared centre of mass';
+    }
     declaredMass = new MassProperties(kg, centreOfMass, Declared, inertia);
   }
 
   public function toolSpecs():Array<ToolSpec> return [];
 
   public function tool(name:String, values:ComponentValues):Part {
-    for (spec in toolSpecs()) if (spec.name == name) return buildTool(name, spec.resolve(values));
+    for (spec in toolSpecs()) {
+      if (spec.name == name) return buildTool(name, spec.resolve(values));
+    }
     throw 'Unknown tool "$name" for "$designation"';
   }
 
@@ -667,14 +680,16 @@ class MachineComponent {
   function isExactly<T:MachineComponent>(type:Class<T>):Bool return type.isExactInstance(this);
 
   /** Snapshot of constructor inputs, with the current physical material. Existing components
-	 * may continue to compute their own values by overriding this method.
-	 */
+   * may continue to compute their own values by overriding this method.
+   */
   public function values():ComponentValues {
     if (recipeInputs == null) throw 'Component "$designation" has no recipe values';
-    var result = new ComponentValues(), recipe = componentType();
-    for (name in recipeInputs.names()) if (name != "material") {
-      var val = recipeInputs.get(name);
-      if (val != null) result.set(name, val);
+    final result = new ComponentValues(), recipe = componentType();
+    for (name in recipeInputs.names()) {
+      if (name != "material") {
+        final val = recipeInputs.get(name);
+        if (val != null) result.set(name, val);
+      }
     }
     if (recipe == null || recipe.materialEditable) result.setToken("material", materialSpec());
     return result;
@@ -697,19 +712,25 @@ class MachineComponent {
   public function connectors():ReadonlyArray<Connector> return connectorList;
 
   public function connector(name:String):Connector {
-    for (connector in connectorList) if (connector.name == name) return connector;
+    for (connector in connectorList) {
+      if (connector.name == name) return connector;
+    }
     throw 'Missing connector "$designation/$name"';
   }
 
   public function ports():ReadonlyArray<ComponentPort> return portList;
 
   public function hasPort(name:String):Bool {
-    for (entry in portList) if (entry.name == name) return true;
+    for (entry in portList) {
+      if (entry.name == name) return true;
+    }
     return false;
   }
 
   public function port(name:String):ComponentPort {
-    for (entry in portList) if (entry.name == name) return entry;
+    for (entry in portList) {
+      if (entry.name == name) return entry;
+    }
     throw 'Missing port "$designation/$name"';
   }
 
@@ -723,13 +744,17 @@ class MachineComponent {
   }
 
   function addConnector(name:String, role:ConnectorRole, frame:AssemblyFrame):Void {
-    for (existing in connectorList) if (existing.name == name) throw 'Duplicate connector "$designation/$name"';
+    for (existing in connectorList) {
+      if (existing.name == name) throw 'Duplicate connector "$designation/$name"';
+    }
     connectorList.push({name: name, role: role, frame: frame});
   }
 
   function addPort(entry:ComponentPort):Void {
     if (entry == null || entry.name == null || entry.name == ""
-      || entry.kind == null || entry.role == null || entry.iface == null) throw 'Invalid port on "$designation"';
+      || entry.kind == null || entry.role == null || entry.iface == null) {
+      throw 'Invalid port on "$designation"';
+    }
     switch entry.iface {
       case PushIn(tubeOd):
         if (!Math.isFinite(tubeOd) || tubeOd <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
@@ -741,28 +766,42 @@ class MachineComponent {
         if (key == null || key == "" || channel <= 0) throw 'Invalid port interface "$designation/${entry.name}"';
       case Unspecified:
     }
-    for (existing in portList) if (existing.name == entry.name) throw 'Duplicate port "$designation/${entry.name}"';
+    for (existing in portList) {
+      if (existing.name == entry.name) throw 'Duplicate port "$designation/${entry.name}"';
+    }
     if (entry.connector != null) connector(entry.connector);
     portList.push(entry);
   }
 
   function addBridge(from:String, to:String):Void {
-    var input = port(from), output = port(to);
+    final input = port(from), output = port(to);
     if (from == to
-      || input.kind != output.kind) throw 'Port bridge "$designation/$from->$to" needs distinct ports of the same kind';
+      || input.kind != output.kind) {
+      throw 'Port bridge "$designation/$from->$to" needs distinct ports of the same kind';
+    }
     if (input.role == Supply) throw 'Port bridge "$designation/$from->$to" cannot use a Supply inlet';
-    for (existing in bridgeList) if (existing.from == from
-      && existing.to == to) throw 'Duplicate port bridge "$designation/$from->$to"';
+    for (existing in bridgeList) {
+      if (existing.from == from
+        && existing.to == to) {
+        throw 'Duplicate port bridge "$designation/$from->$to"';
+      }
+    }
     bridgeList.push({from: from, to: to});
   }
 
   /** Declare a service conversion, such as pneumatic air producing vacuum. */
   function addConversion(from:String, to:String):Void {
-    var input = port(from), output = port(to);
+    final input = port(from), output = port(to);
     if (from == to || input.role != Consumer || output.role
-      != Supply) throw 'Port conversion "$designation/$from->$to" needs a Consumer input and Supply output';
-    for (existing in conversionList) if (existing.to
-      == to) throw 'Port conversion "$designation/$to" has multiple inputs';
+      != Supply) {
+      throw 'Port conversion "$designation/$from->$to" needs a Consumer input and Supply output';
+    }
+    for (existing in conversionList) {
+      if (existing.to
+        == to) {
+        throw 'Port conversion "$designation/$to" has multiple inputs';
+      }
+    }
     conversionList.push({from: from, to: to});
   }
 }

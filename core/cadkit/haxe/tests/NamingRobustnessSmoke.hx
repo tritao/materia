@@ -36,20 +36,20 @@ typedef NamingOutcome = {
 }
 
 /**
-	Topological naming TN0 (plans/TOPOLOGICAL_NAMING.md): models × edits × references. Each row builds its model
-	afresh, captures a reference, applies one edit, and classes the result against a geometric oracle that says
-	which element the reference should be now:
-	- `correct`: it resolved to that element;
-	- `reported`: it did not resolve and said so (Ambiguous, Unresolved, Deleted);
-	- `wrong`: it resolved to a different element (or resolved where only a report is right).
-	`EXPECTED` pins each row's outcome; later stages may only raise rows to `correct`, and no row may be `wrong`
-	unless it is listed there as a known baseline failure.
-*/
+  Topological naming TN0 (plans/TOPOLOGICAL_NAMING.md): models × edits × references. Each row builds its model
+  afresh, captures a reference, applies one edit, and classes the result against a geometric oracle that says
+  which element the reference should be now:
+  - `correct`: it resolved to that element;
+  - `reported`: it did not resolve and said so (Ambiguous, Unresolved, Deleted);
+  - `wrong`: it resolved to a different element (or resolved where only a report is right).
+  `EXPECTED` pins each row's outcome; later stages may only raise rows to `correct`, and no row may be `wrong`
+  unless it is listed there as a known baseline failure.
+ */
 class NamingRobustnessSmoke {
-  static inline var CORRECT = "correct";
-  static inline var REPORTED = "reported";
-  static inline var WRONG = "wrong";
-  static inline var TOLERANCE = 1e-6;
+  static inline final CORRECT = "correct";
+  static inline final REPORTED = "reported";
+  static inline final WRONG = "wrong";
+  static inline final TOLERANCE = 1e-6;
 
   /** The outcome of every row: the TN0 baseline, raised as stages land (TN3: references by name). */
   static var EXPECTED:Map<String, String> = [
@@ -320,7 +320,7 @@ class NamingRobustnessSmoke {
 
   /** Recompute after the edit and class what `reference` resolved to. */
   static function judgeReference(row:String,
-      document:Document, reference:TopologyReference, oracle:Shape->Bool):Void {
+      document:Document, reference:TopologyReference, oracle:(Shape) -> Bool):Void {
     var started = std.time.Clock.unixTime();
     var failure = "";
     try document.recompute() catch (error:Exception) failure = '$error';
@@ -328,7 +328,9 @@ class NamingRobustnessSmoke {
     if (reference.isResolved()) {
       var current = reference.currentShape();
       if (failure != "") record(row, WRONG, "resolved but recompute failed: " + failure, seconds);
-      else if (current == null || !oracle(current)) record(row, WRONG, '${reference.state}', seconds);
+      else if (current == null || !oracle(current)) {
+        record(row, WRONG, '${reference.state}', seconds);
+      }
       else {
         // The oracle must single out one element, or "correct" would mean nothing.
         var producer = shapeOf(reference.remapTargetFeature());
@@ -350,8 +352,9 @@ class NamingRobustnessSmoke {
       seconds);
     // A face split in two is ambiguous between its two pieces, which a repair UI offers.
     if (row.contains("slot across") && (reference.state != ReferenceState.Ambiguous || candidates.length
-      != 2))
+      != 2)) {
       throw 'NamingRobustnessSmoke: "$row" should be ambiguous between two pieces (${reference.state}, $candidates)';
+    }
   }
 
   static function record(row:String, outcome:String, detail:String, seconds:Float):Void outcomes.push({
@@ -368,7 +371,7 @@ class NamingRobustnessSmoke {
     for (outcome in outcomes) {
       println('naming  ${pad(outcome.outcome, 9)} ${pad(("" + Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
       var seen:Null<Int> = counts.get(outcome.outcome);
-      var previous:Int = seen == null ? 0 : seen;
+      var previous:Int = seen ?? 0;
       counts.set(outcome.outcome, previous + 1);
       total += outcome.seconds;
       var expected = EXPECTED.get(outcome.row);
@@ -387,7 +390,7 @@ class NamingRobustnessSmoke {
   }
 
   /** The one subshape of `kind` that `matches`; throws when none or several do (the cases are set up to be unique). */
-  static function find(shape:Shape, kind:CadKit.ShapeKind, matches:Shape->Bool):Int {
+  static function find(shape:Shape, kind:CadKit.ShapeKind, matches:(Shape) -> Bool):Int {
     var found = -1;
     for (index in 0...shape.subshapeCount(kind)) {
       var candidate = shape.subshape(kind, index);
@@ -448,9 +451,11 @@ class NamingRobustnessSmoke {
       sketch.addPoint(new SketchPoint("rectangle.point" + index, coordinates[index][0], coordinates[index][1]));
       sketch.addConstraint(SketchConstraint.fixed("rectangle.fixed" + index, "rectangle.point" + index));
     }
-    for (index in 0...4) sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
-      "rectangle.point" + index,
-      "rectangle.point" + ((index + 1) % 4)));
+    for (index in 0...4) {
+      sketch.addEntity(SketchEntity.line("rectangle.edge" + index,
+        "rectangle.point" + index,
+        "rectangle.point" + ((index + 1) % 4)));
+    }
     return sketch;
   }
 }

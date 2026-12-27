@@ -20,8 +20,12 @@ class ExtrusionMember extends ProfileMember {
     this.section = section;
     this.station = station;
     addConnector("cap-end", Mount, materia.assembly.AssemblyFrames.alongY(0, 0, length, 0, 0, -1));
-    for (face in 0...4) if (section.isOpen(face)) for (slot in 0...section.slotCount(face))
-      addConnector('slot-$face-$slot', Mount, section.slotFrame(face, slot, station * length));
+    for (face in 0...4) {
+      if (section.isOpen(face)) {
+        for (slot in 0...section.slotCount(face))
+          addConnector('slot-$face-$slot', Mount, section.slotFrame(face, slot, station * length));
+      }
+    }
   }
 
   public static function recipeType():ComponentType {

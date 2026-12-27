@@ -50,7 +50,9 @@ class CastingRegionBounds {
       for (member in regions) {
         var next = box(member);
         if (next == null) continue;
-        if (result == null) result = next;
+        if (result == null) {
+          result = next;
+        }
         else {
           var x = Math.min(result.x, next.x), y = Math.min(result.y, next.y), z = Math.min(result.z, next.z);
           result = {
@@ -82,11 +84,15 @@ class CastingRegionBounds {
     y:Float, width:Float, height:Float}, height:Float, pose:AssemblyFrame):Box3 {
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-    for (x in [local.x, local.x + local.width]) for (y in [local.y, local.y + local.height]) for (z in [0.0, height]) {
-      var point = F.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
-      for (axis in 0...3) {
-        low[axis] = Math.min(low[axis], coordinates[axis]);
-        high[axis] = Math.max(high[axis], coordinates[axis]);
+    for (x in [local.x, local.x + local.width]) {
+      for (y in [local.y, local.y + local.height]) {
+        for (z in [0.0, height]) {
+          var point = F.transformPoint(pose, x, y, z), coordinates = [point.x, point.y, point.z];
+          for (axis in 0...3) {
+            low[axis] = Math.min(low[axis], coordinates[axis]);
+            high[axis] = Math.max(high[axis], coordinates[axis]);
+          }
+        }
       }
     }
     return {x: low[0],

@@ -7,7 +7,7 @@ import robotkit.model.JointType;
 class JointMargins {
   /** Minimum normalized distance of `q` from each joint's lower/upper limit over the first `count` joints. */
   public static function normalized(arm:Manipulator, q:Array<Float>, ?count:Int):Float {
-    var limitCount = count == null ? q.length : count;
+    var limitCount = count ?? q.length;
     var margin = 1.0;
     for (index in 0...limitCount) {
       var limit = arm.group.limitsOf(index);

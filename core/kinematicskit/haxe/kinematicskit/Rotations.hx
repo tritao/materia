@@ -129,7 +129,9 @@ class Rotations {
     var cx = py * vz - pz * vy, cy = pz * vx - px * vz, cz = px * vy - py * vx;
     var ccx = py * cz - pz * cy, ccy = pz * cx - px * cz, ccz = px * cy - py * cx;
     var coefficient:Float;
-    if (theta2 < 1e-8) coefficient = 1.0 / 12.0;
+    if (theta2 < 1e-8) {
+      coefficient = 1.0 / 12.0;
+    }
     else {
       var theta = Math.sqrt(theta2);
       var sine = Math.sin(theta);

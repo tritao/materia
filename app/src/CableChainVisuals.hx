@@ -70,7 +70,7 @@ class CableChainVisuals {
     for (v in chains) displays.push(new ChainDisplay(project, robot, v, scale));
   }
   function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
-    var link = poses == null ? null : poses.linkPose(part.robotIndex, part.linkIndex);
+    var link = poses?.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
       var p = simulation.linkPose(part.robotIndex, part.linkIndex);
       return AssemblyRobot.composeFrame(p.position, p.rotation, part.offset);
@@ -92,15 +92,23 @@ class CableChainVisuals {
       var position = relative.y / scale + d.chain.n("travel") / 2;
       // Physics has metre precision; tolerate a small display-only endpoint drift.
       if (Math.abs(relative.x / scale) > 0.05 || Math.abs(relative.z / scale - 2 * d.chain.n("bendRadius"))
-        > 0.05) throw "Live cable chain ends leave its supported routing plane";
+        > 0.05) {
+        throw "Live cable chain ends leave its supported routing plane";
+      }
       if (!Math.isFinite(position)
-        || position < -0.05 || position > d.chain.n("travel") + 0.05) throw "Live cable chain end exceeds its travel";
+        || position < -0.05 || position > d.chain.n("travel") + 0.05) {
+        throw "Live cable chain end exceeds its travel";
+      }
       position = Math.max(0, Math.min(d.chain.n("travel"), position));
       var inPart = F.compose(inverse, d.fixed.world);
       var fixed = F.withTranslation(inPart, inPart.x / scale, inPart.y / scale, inPart.z / scale);
       var key = [position, fixed.x, fixed.y, fixed.z, fixed.qx, fixed.qy, fixed.qz, fixed.qw];
       var prior = d.last, same = prior != null;
-      if (prior != null) for (i in 0...key.length) if (Math.abs(key[i] - prior[i]) > 1e-7) same = false;
+      if (prior != null) {
+        for (i in 0...key.length) {
+          if (Math.abs(key[i] - prior[i]) > 1e-7) same = false;
+        }
+      }
       if (same) continue;
       d.mesh.update(d.chain, position, scale, d.part.center, fixed);
       var mesh = d.mesh, g = new GeometryData();
@@ -115,7 +123,9 @@ class CableChainVisuals {
     for (_ in changed) count++;
     if (count > 0) {
       try project.scene.setRuntimeGeometries(changed) catch (e:Exception) {
-        for (d in displays) if (changed.exists(project.assemblySceneId(d.visual.occurrence))) d.last = null;
+        for (d in displays) {
+          if (changed.exists(project.assemblySceneId(d.visual.occurrence))) d.last = null;
+        }
         throw e;
       }
       updates += count;

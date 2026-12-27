@@ -34,12 +34,16 @@ class GearMeasurement {
 
   public static function fromRings(rings:GearRings, s:GearSpec, ?inspection:GearInspection):GearMeasurement {
     var assumed = inspection == null, p = s.profile();
-    if (inspection == null) inspection = new GearInspection(s,
-      p.rootJoinRadius() + s.sign() * 0.01 * Math.abs(p.tipJoinRadius() - p.rootJoinRadius()));
+    if (inspection == null) {
+      inspection = new GearInspection(s,
+        p.rootJoinRadius() + s.sign() * 0.01 * Math.abs(p.tipJoinRadius() - p.rootJoinRadius()));
+    }
     if (inspection.spec != s) throw "inspection settings belong to another GearSpec";
     var out = new GearMeasurement(s, inspection), cfg = inspection;
-    if (assumed) out.warnings
-      .push("Profile control radius assumed from geometric root; specify active profile for ISO assessment");
+    if (assumed) {
+      out.warnings
+        .push("Profile control radius assumed from geometric root; specify active profile for ISO assessment");
+    }
     if (cfg.profileCutoff == 0 || cfg.helixCutoff == 0) out.warnings.push("Unfiltered diagnostic assessment");
     var rs = rings.radii(), zs = rings.axialPositions();
     validateAxis(rs, "radius");
@@ -55,37 +59,43 @@ class GearMeasurement {
       for (i in 0...arcs.length) {
         var a = arcs[i];
         if (!Math.isFinite(a)
-          || a < 0 || a > tau || a <= previous) throw "ring boundaries must be finite and strictly ordered";
+          || a < 0 || a > tau || a <= previous) {
+          throw "ring boundaries must be finite and strictly ordered";
+        }
         previous = a;
         // A material arc crossing the seam has artificial endpoints at 0 and 2pi.
         if ((i == 0
-          && a == 0 && arcs[arcs.length - 1] == tau) || (i == arcs.length - 1 && a == tau && arcs[0] == 0)) continue;
+          && a == 0 && arcs[arcs.length - 1] == tau) || (i == arcs.length - 1 && a == tau && arcs[0] == 0)) {
+          continue;
+        }
         ends.push(a);
       }
       if (ends.length != 2 * s.teeth) throw "measurement circle must have exactly two boundaries per tooth";
       var found:Array<Float> = [], used:Map<Int, Bool> = [], h = half(rs[ri]);
-      for (t in 0...s.teeth) for (f in 0...2) {
-        var nominal = Math.PI / 2 + t * tau / s.teeth + (f == 0 ? -h : h),
-          best = Math.POSITIVE_INFINITY,
-          index = -1,
-          delta = 0.0;
-        var angle = nominal - tau * Math.floor(nominal / tau), left = 0, right = ends.length;
-        while (left < right) {
-          var mid = (left + right) >> 1;
-          if (ends[mid] < angle) left = mid + 1;
-          else right = mid;
-        }
-        for (i in [(left + ends.length - 1) % ends.length, left % ends.length]) {
-          var d = wrap(ends[i] - nominal);
-          if (Math.abs(d) < best) {
-            best = Math.abs(d);
-            index = i;
-            delta = d;
+      for (t in 0...s.teeth) {
+        for (f in 0...2) {
+          var nominal = Math.PI / 2 + t * tau / s.teeth + (f == 0 ? -h : h),
+            best = Math.POSITIVE_INFINITY,
+            index = -1,
+            delta = 0.0;
+          var angle = nominal - tau * Math.floor(nominal / tau), left = 0, right = ends.length;
+          while (left < right) {
+            var mid = (left + right) >> 1;
+            if (ends[mid] < angle) left = mid + 1;
+            else right = mid;
           }
+          for (i in [(left + ends.length - 1) % ends.length, left % ends.length]) {
+            var d = wrap(ends[i] - nominal);
+            if (Math.abs(d) < best) {
+              best = Math.abs(d);
+              index = i;
+              delta = d;
+            }
+          }
+          if (best >= Math.PI / (2 * s.teeth) || used.exists(index)) throw "ambiguous or missing tooth flank";
+          used.set(index, true);
+          found.push(delta);
         }
-        if (best >= Math.PI / (2 * s.teeth) || used.exists(index)) throw "ambiguous or missing tooth flank";
-        used.set(index, true);
-        found.push(delta);
       }
       cache.set(key, found);
       return found;
@@ -114,8 +124,10 @@ class GearMeasurement {
         out.maximum("Fp", range(cumulative));
       }
       var h = half(cfg.measurementRadius), nominalWidth = 2 * h * cfg.measurementRadius;
-      for (t in 0...s.teeth) out.thickness.push(nominalWidth
-        + (measured[2 * t + 1] - measured[2 * t]) * cfg.measurementRadius);
+      for (t in 0...s.teeth) {
+        out.thickness.push(nominalWidth
+          + (measured[2 * t + 1] - measured[2 * t]) * cfg.measurementRadius);
+      }
       if ((p is InvoluteProfile)) {
         var rb = Involute.baseRadius(s);
         // Annex E.5: reconstruct nominal-base-circle involutes through pitch probings,
@@ -148,12 +160,18 @@ class GearMeasurement {
             * ball);
         }
         out.values.set("Fr", range(out.radialMeasurements) * 1000);
-      } else out.warnings.push("Runout reconstruction (Annex E.5) is defined for involute teeth only; Fr not measured");
-    } else out.warnings.push("Pitch/thickness/runout circle or axial position not covered");
+      } else {
+        out.warnings.push("Runout reconstruction (Annex E.5) is defined for involute teeth only; Fr not measured");
+      }
+    } else {
+      out.warnings.push("Pitch/thickness/runout circle or axial position not covered");
+    }
     var rlo = Math.min(cfg.controlRadius, cfg.tipFormRadius), rhi = Math.max(cfg.controlRadius, cfg.tipFormRadius);
     if (covers(rs, rlo, rhi) && covers(zs, cfg.profileZ, cfg.profileZ)) {
       var amin = Math.min(cfg.rollStart, cfg.rollEnd), amax = Math.max(cfg.rollStart, cfg.rollEnd);
-      for (u in rolls) if (u >= amin && u <= amax) out.profileSourcePoints++;
+      for (u in rolls) {
+        if (u >= amin && u <= amax) out.profileSourcePoints++;
+      }
       var rtip = p.profileCoordinate(cfg.tipFormRadius),
         start = Math.min(cfg.rollStart, rtip),
         end = Math.max(cfg.rollStart,
@@ -162,43 +180,63 @@ class GearMeasurement {
       var xs = [for (i in 0...count) start + (end - start) * i / (count - 1)];
       var data = [for (u in xs) at(p.radiusAtCoordinate(u), cfg.profileZ)];
       var levers = [for (u in xs) p.normalLever(p.radiusAtCoordinate(u))];
-      for (t in 0...s.teeth) for (f in 0...2) {
-        var ys = [for (k in 0...data.length) data[k][2 * t + f] * (f == 0 ? -1 : 1) * levers[k] * 1000];
-        var trace = new GearTrace(t, f, xs, ys, cfg.profileCutoff, amin, amax, cfg.rollTip - cfg.rollStart);
-        out.profiles.push(trace);
-        out.maximum("Falpha", trace.total);
-        out.maximum("ffalpha", trace.form);
-        out.maximum("fHalpha", Math.abs(trace.slope));
+      for (t in 0...s.teeth) {
+        for (f in 0...2) {
+          var ys = [for (k in 0...data.length) data[k][2 * t + f] * (f == 0 ? -1 : 1) * levers[k] * 1000];
+          var trace = new GearTrace(t, f, xs, ys, cfg.profileCutoff, amin, amax, cfg.rollTip - cfg.rollStart);
+          out.profiles.push(trace);
+          out.maximum("Falpha", trace.total);
+          out.maximum("ffalpha", trace.form);
+          out.maximum("fHalpha", Math.abs(trace.slope));
+        }
       }
       if (cfg.profileCutoff > 0 && maxStep(rolls,
-        amin, amax) > cfg.profileCutoff / 5) out.warnings.push("Profile source spacing does not resolve filter cutoff");
+        amin, amax) > cfg.profileCutoff / 5) {
+        out.warnings.push("Profile source spacing does not resolve filter cutoff");
+      }
       if (out.profileSourcePoints
-        < 150) out.warnings.push("Profile has fewer than 150 independent source samples in evaluation range");
-    } else out.warnings.push("Profile evaluation radii or axial position not covered");
+        < 150) {
+        out.warnings.push("Profile has fewer than 150 independent source samples in evaluation range");
+      }
+    } else {
+      out.warnings.push("Profile evaluation radii or axial position not covered");
+    }
     // Face endpoints are cell centres, so use the available end samples and disclose
     // their absence. Never invent unseen end excess material by extrapolation.
     if (covers(rs, cfg.measurementRadius, cfg.measurementRadius) && covers(zs, cfg.axialStart, cfg.axialEnd)) {
       var usable = [for (z in zs) if (z >= 0 && z <= s.faceWidth) z];
-      for (z in usable) if (z >= cfg.axialStart && z <= cfg.axialEnd) out.helixSourcePoints++;
+      for (z in usable) {
+        if (z >= cfg.axialStart && z <= cfg.axialEnd) out.helixSourcePoints++;
+      }
       var count = Math.max(151, out.helixSourcePoints + 2).toInt();
       var xs = [for (i in 0...count) usable[0] + (usable[usable.length - 1] - usable[0]) * i / (count - 1)];
       var data = [for (z in xs) at(cfg.measurementRadius, z)];
       var lever = p.normalLever(cfg.measurementRadius);
-      for (t in 0...s.teeth) for (f in 0...2) {
-        var ys = [for (v in data) v[2 * t + f] * (f == 0 ? -1 : 1) * lever * 1000];
-        var trace = new GearTrace(t, f, xs, ys, cfg.helixCutoff, cfg.axialStart, cfg.axialEnd, s.faceWidth);
-        out.helices.push(trace);
-        out.maximum("Fbeta", trace.total);
-        out.maximum("ffbeta", trace.form);
-        out.maximum("fHbeta", Math.abs(trace.slope));
+      for (t in 0...s.teeth) {
+        for (f in 0...2) {
+          var ys = [for (v in data) v[2 * t + f] * (f == 0 ? -1 : 1) * lever * 1000];
+          var trace = new GearTrace(t, f, xs, ys, cfg.helixCutoff, cfg.axialStart, cfg.axialEnd, s.faceWidth);
+          out.helices.push(trace);
+          out.maximum("Fbeta", trace.total);
+          out.maximum("ffbeta", trace.form);
+          out.maximum("fHbeta", Math.abs(trace.slope));
+        }
       }
       if (cfg.helixCutoff > 0 && maxStep(usable, cfg.axialStart,
-        cfg.axialEnd) > cfg.helixCutoff / 5) out.warnings.push("Helix source spacing does not resolve filter cutoff");
+        cfg.axialEnd) > cfg.helixCutoff / 5) {
+        out.warnings.push("Helix source spacing does not resolve filter cutoff");
+      }
       if (out.helixSourcePoints < Math.ceil(5 * s.faceWidth / Math.max(cfg.helixCutoff,
-        1e-12))) out.warnings.push("Helix source sampling is below 5*b/cutoff");
+        1e-12))) {
+        out.warnings.push("Helix source sampling is below 5*b/cutoff");
+      }
       if (usable[0] > 0 || usable[usable.length - 1]
-        < s.faceWidth) out.warnings.push("Face endpoints not sampled; end excess material unchecked");
-    } else out.warnings.push("Helix evaluation range not covered");
+        < s.faceWidth) {
+        out.warnings.push("Face endpoints not sampled; end excess material unchecked");
+      }
+    } else {
+      out.warnings.push("Helix evaluation range not covered");
+    }
     var worst = 1, complete = true;
     for (parameter in Iso1328.parameters) {
       if (!out.values.exists(parameter)) {
@@ -241,11 +279,15 @@ class GearMeasurement {
   }
   static function validateAxis(a:Array<Float>, label:String):Void {
     if (a.length == 0) throw 'empty $label axis';
-    for (i in 0...a.length) if (!Math.isFinite(a[i]) || (i > 0 && a[i] <= a[i - 1])) throw 'invalid $label axis';
+    for (i in 0...a.length) {
+      if (!Math.isFinite(a[i]) || (i > 0 && a[i] <= a[i - 1])) throw 'invalid $label axis';
+    }
   }
   static function maxStep(a:Array<Float>, lo:Float, hi:Float):Float {
     var step = 0.0;
-    for (i in 1...a.length) if (a[i] >= lo && a[i - 1] <= hi) step = Math.max(step, a[i] - a[i - 1]);
+    for (i in 1...a.length) {
+      if (a[i] >= lo && a[i - 1] <= hi) step = Math.max(step, a[i] - a[i - 1]);
+    }
     return step;
   }
   static function maxAbs(a:Array<Float>):Float {

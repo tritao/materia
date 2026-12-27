@@ -52,38 +52,42 @@ class WallGuide {
     final hardware = plan.frame.hardwareById();
     final anchors:Map<String, String> = [];
     for (a in plan.frame.anchors) anchors.set(a.id, a.description());
-    for (h in plan.hosts) for (kit in h.kits) for (i in 0...kit.pieces.length) {
-      final piece = kit.pieces[i], entry = piece.part.entry, m = entry.member;
-      final tag = kit.tag(i);
-      final step = h != host ? 5 : switch m.role {
-        case "top-track", "bottom-track": 1;
-        case "stud": m.component.id.endsWith("/above") || m.component.id.endsWith("/below") ? 4 : 2;
-        case "header", "sill": 3;
-        default: 4;
-      };
-      if (h == host) members.push(new GuideMember(tag, piece, step, kit.handling + " / " + kit.status()));
-      for (op in entry.operations) {
-        final bore = op.bore;
-        if (bore == null) {
-          if (h == host && (op.kind == ConnectionHole || op.kind == FlangeDimple)) unlinked++;
-          continue;
+    for (h in plan.hosts) {
+      for (kit in h.kits) {
+        for (i in 0...kit.pieces.length) {
+          final piece = kit.pieces[i], entry = piece.part.entry, m = entry.member;
+          final tag = kit.tag(i);
+          final step = h != host ? 5 : switch m.role {
+            case "top-track", "bottom-track": 1;
+            case "stud": m.component.id.endsWith("/above") || m.component.id.endsWith("/below") ? 4 : 2;
+            case "header", "sill": 3;
+            default: 4;
+          };
+          if (h == host) members.push(new GuideMember(tag, piece, step, kit.handling + " / " + kit.status()));
+          for (op in entry.operations) {
+            final bore = op.bore;
+            if (bore == null) {
+              if (h == host && (op.kind == ConnectionHole || op.kind == FlangeDimple)) unlinked++;
+              continue;
+            }
+            final tags = participants.get(bore.id) ?? [];
+            if (!tags.contains(tag)) tags.push(tag);
+            participants.set(bore.id, tags);
+            if (step > (phases.get(bore.id) ?? 0)) phases.set(bore.id, step);
+            if (h == host) hole.set(bore.id, op.diameter ?? 0);
+          }
         }
-        final tags = participants.get(bore.id) ?? [];
-        if (!tags.contains(tag)) tags.push(tag);
-        participants.set(bore.id, tags);
-        if (step > (phases.get(bore.id) ?? 0)) phases.set(bore.id, step);
-        if (h == host) hole.set(bore.id, op.diameter ?? 0);
       }
     }
     if (members.length == 0) throw new Exception("No scheduled members for " + id);
-    for (key in hole.keys()) {
+    for (key => diameter in hole) {
       final point = plan.checks.borePoint(key) ?? throw new Exception("Missing bore position " + key);
       final tags = participants.get(key) ?? [];
       final phase = phases.get(key) ?? 5;
       final group = anchors.exists(key) ? "Base" : phase == 5 ? "Interface" : "Frame";
       fixings.push(new GuideFixing(key, group, anchors.get(key) ?? hardware.get(key) ?? "Review", tags,
         group == "Frame" ? phase : 5, (wall.vertical ? point.y : point.x) - datum,
-        wall.vertical ? wall.x - point.x : point.y - wall.y, point.z - elevation, hole.get(key) ?? 0));
+        wall.vertical ? wall.x - point.x : point.y - wall.y, point.z - elevation, diameter));
     }
     members.sort((a, b) -> {
       final x = a.piece.part.entry.member.component, y = b.piece.part.entry.member.component;
@@ -129,9 +133,11 @@ class WallGuide {
       function point(x:Float, z:Float):Void outline.push(List([Number(mm(x)), Number(mm(z))]));
       final a = c.along, b = a + c.width, top = c.base + c.height;
       if (strap != null) {
-        for (u in [0.0, m.length]) for (d in [-strap.width / 2, strap.width / 2]) {
-          final v = u == 0 ? d : -d;
-          point(strap.along(u, v), strap.height(u, v));
+        for (u in [0.0, m.length]) {
+          for (d in [-strap.width / 2, strap.width / 2]) {
+            final v = u == 0 ? d : -d;
+            point(strap.along(u, v), strap.height(u, v));
+          }
         }
       } else if (m.trackSlope != 0) {
         point(a, m.trackBottomAt(a));

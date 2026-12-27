@@ -55,9 +55,11 @@ class SceneViewFilter {
     isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;
-      for (existing in isolatedSources) if (existing == source) {
-        found = true;
-        break;
+      for (existing in isolatedSources) {
+        if (existing == source) {
+          found = true;
+          break;
+        }
       }
       if (!found) isolatedSources.push(source);
     }
@@ -87,17 +89,21 @@ class SceneViewFilter {
   /** Applies the source rules directly to a reusable view. */
   public function applyTo(view:SceneView):SceneView {
     view.clearSourceFilter();
-    for (index in 0...visibilitySources.length) view.setSourceVisibility(visibilitySources[index],
-      visibilityValues[index]);
+    for (index in 0...visibilitySources.length) {
+      view.setSourceVisibility(visibilitySources[index],
+        visibilityValues[index]);
+    }
     for (index in 0...materialSources.length) view.setSourceMaterial(materialSources[index], materialValues[index]);
     for (source in isolatedSources) view.setIsolatedSource(source, true);
     return view;
   }
 
   /** Applies declarative source rules to a view policy. */
-  public function apply(snapshot:SceneSnapshot, policy:SceneViewPolicy):SceneViewPolicy {
-    for (index in 0...visibilitySources.length) policy.setSourceVisibility(visibilitySources[index],
-      visibilityValues[index]);
+  public function apply(_snapshot:SceneSnapshot, policy:SceneViewPolicy):SceneViewPolicy {
+    for (index in 0...visibilitySources.length) {
+      policy.setSourceVisibility(visibilitySources[index],
+        visibilityValues[index]);
+    }
     for (index in 0...materialSources.length) policy.setSourceMaterial(materialSources[index], materialValues[index]);
     policy.isolateSources(isolatedSources);
     return policy;

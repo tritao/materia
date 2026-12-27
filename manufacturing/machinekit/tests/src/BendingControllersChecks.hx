@@ -28,16 +28,18 @@ class BendingControllersChecks {
     var robot = [for (c in cabinets) if (c.id == "robotController") c][0];
     check(press.kind == materia.project.CabinetKind.PressBrake && robot.kind == materia.project.CabinetKind.Robot,
       "Each cabinet retains its own process kind");
-    for (channel in PressBrakeChannels.declarations(true))
-      check(press.channels.indexOf(channel.id) >= 0 && [for (wire in signals)
+    for (channel in PressBrakeChannels.declarations(true)) {
+      check(press.channels.contains(channel.id) && [for (wire in signals)
         if (wire.name == channel.id && wire.from.controller == press.id && wire.to.controller == robot.id) wire].length
         == 1, 'Measured press channel ${channel.id} has one actual wire');
-    for (channel in PressBrakeChannels.requestDeclarations())
-      check(robot.channels.indexOf(channel.id) >= 0 && [for (wire in signals)
+    }
+    for (channel in PressBrakeChannels.requestDeclarations()) {
+      check(robot.channels.contains(channel.id) && [for (wire in signals)
         if (wire.name == channel.id && wire.from.controller == robot.id && wire.to.controller == press.id) wire].length
         == 1, 'Robot request ${channel.id} has one actual wire');
+    }
     check(scene.robotTools != null && scene.robotTools.length == 1
-      && robot.channels.indexOf(scene.robotTools[0].channel) >= 0,
+      && robot.channels.contains(scene.robotTools[0].channel),
       "The grouped suction channel is the physically wired robot output");
     var configuration = motion.pressBrake;
     if (configuration == null) throw "The cell lost its press program";

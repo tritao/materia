@@ -11,7 +11,7 @@ import std.Int64;
  * The reader supplies actual joint coordinates, including any simulated slip. */
 class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final runtime:RobotRuntime;
-  final readPositionsInto:Array<Float>->Void;
+  final readPositionsInto:(Array<Float>) -> Void;
   final positions:Array<Float>;
   final counters:Array<Float>;
   final values:Array<Float> = [0.0, 0.0, 0.0, 0.0];
@@ -28,9 +28,11 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final jointCount:Int;
   var sequence:Int64 = Int64.ofInt(0);
 
-  public function new(blueprint:RobotRuntimeBlueprint, runtime:RobotRuntime, readPositionsInto:Array<Float>->Void) {
+  public function new(blueprint:RobotRuntimeBlueprint, runtime:RobotRuntime, readPositionsInto:(Array<Float>) -> Void) {
     if (blueprint == null || blueprint.identity == null || runtime == null || readPositionsInto
-      == null) throw "Switch sensor adapter needs a model, runtime, actual-position reader and clock";
+      == null) {
+      throw "Switch sensor adapter needs a model, runtime, actual-position reader and clock";
+    }
     this.runtime = runtime;
     this.readPositionsInto = readPositionsInto;
     jointCount = blueprint.jointCount;
@@ -59,11 +61,17 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
       if (contact == null || ids.exists(contact.id)) throw "Switch layout has a null or duplicate switch";
       ids.set(contact.id, true);
       var index = -1;
-      for (i in 0...blueprint.jointCount) if (blueprint.identity.jointId(i) == contact.joint) index = i;
+      for (i in 0...blueprint.jointCount) {
+        if (blueprint.identity.jointId(i) == contact.joint) index = i;
+      }
       if (index < 0) throw 'Switch ${contact.id} has no monitored joint';
       var mounted = false;
-      for (sensor in blueprint.sensors) if (sensor.id == contact.id
-        && sensor.kind == "trip_switch" && sensor.frameId == contact.frameId) mounted = true;
+      for (sensor in blueprint.sensors) {
+        if (sensor.id == contact.id
+          && sensor.kind == "trip_switch" && sensor.frameId == contact.frameId) {
+          mounted = true;
+        }
+      }
       if (!mounted) throw 'Switch ${contact.id} has no matching external sensor mount';
       indices.push(SwitchDriveBinding.resolve(blueprint, contact).joint);
     }
@@ -86,7 +94,9 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   }
 
   public function reading(id:String):SwitchReading {
-    for (value in readings) if (value.source.id == id) return value;
+    for (value in readings) {
+      if (value.source.id == id) return value;
+    }
     throw 'Unknown simulated switch "$id"';
   }
 
@@ -111,7 +121,7 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
       var edge = capturedCounters[i];
       var v0 = active ? 1.0 : 0.0;
       var v1 = edge == null ? 0.0 : 1.0;
-      var v2 = edge == null ? 0.0 : edge;
+      var v2 = edge ?? 0.0;
       var v3:Float = value.closingEdges;
       values[0] = v0;
       values[1] = v1;

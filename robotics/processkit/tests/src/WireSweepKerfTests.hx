@@ -13,7 +13,7 @@ class WireSweepKerfTests {
   static function near(actual:Float, expected:Float, message:String):Void
     check(Math.abs(actual - expected) < 1e-12, '$message: $actual versus $expected');
 
-  static function refuses(action:Void->Void, fragment:String):Void {
+  static function refuses(action:() -> Void, fragment:String):Void {
     var message = "";
     try action() catch (error:Exception) message = '$error';
     check(message.contains(fragment), 'Expected "$fragment", got "$message"');
@@ -33,14 +33,16 @@ class WireSweepKerfTests {
     for (piece in pieces) {
       area += (piece.to - piece.from) * (piece.end - piece.start);
       check(piece.radius - piece.minRadius <= tolerance, "each complete axial/time cell meets its radius budget");
-      for (si in 0...7) for (ti in 0...7) {
-        var fraction = piece.from + (piece.to - piece.from) * si / 6;
-        var time = piece.start + (piece.end - piece.start) * ti / 6;
-        var guides = sweep.point(0, time).concat(sweep.point(1, time));
-        var sampled = new WireKerf(guides, [0.005, 0, 0, -0.005, 0, 0], [0, 1, 0]).at(fraction, material, 20, 0.0001);
-        var radius = Math.max(0.0001, sampled.kerf * Math.cos(sampled.tilt)) / 2;
-        check(radius <= piece.radius + 1e-14 && radius >= piece.minRadius - 1e-14,
-          "dense independent instantaneous samples lie inside the sweep bound");
+      for (si in 0...7) {
+        for (ti in 0...7) {
+          var fraction = piece.from + (piece.to - piece.from) * si / 6;
+          var time = piece.start + (piece.end - piece.start) * ti / 6;
+          var guides = sweep.point(0, time).concat(sweep.point(1, time));
+          var sampled = new WireKerf(guides, [0.005, 0, 0, -0.005, 0, 0], [0, 1, 0]).at(fraction, material, 20, 0.0001);
+          var radius = Math.max(0.0001, sampled.kerf * Math.cos(sampled.tilt)) / 2;
+          check(radius <= piece.radius + 1e-14 && radius >= piece.minRadius - 1e-14,
+            "dense independent instantaneous samples lie inside the sweep bound");
+        }
       }
     }
     near(area, 1, "resolved cells cover the measured surface exactly once");

@@ -18,7 +18,9 @@ class NativeJointPath implements std.Disposable {
     } else {
       if (samples == null) throw "Native joint path requires samples";
       if (samples.jointCount
-        > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Native joint path exceeds the joint limit";
+        > TrajectoryCoreConstants.MK_MAX_JOINTS) {
+        throw "Native joint path exceeds the joint limit";
+      }
       var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
         == "1";
       var began = profile ? std.time.Clock.unixTime() : 0.0;
@@ -30,8 +32,8 @@ class NativeJointPath implements std.Disposable {
         sample.set_s(samples.s[index]);
         sample.set_joint_count(samples.jointCount);
         var piece = index < samples.pieces.length ? samples.pieces[index] : null;
-        sample.set_piece_id(piece == null ? 0 : piece.id);
-        sample.set_angular_rate(piece == null ? 0.0 : piece.angularRate);
+        sample.set_piece_id(piece?.id ?? 0);
+        sample.set_angular_rate(piece?.angularRate ?? 0.0);
         for (joint in 0...samples.jointCount) {
           sample.set_position(joint, samples.q[index][joint]);
           sample.set_first(joint, samples.qPrime[index][joint]);
@@ -43,12 +45,14 @@ class NativeJointPath implements std.Disposable {
       var created = MotionKitNative.mk_path_create(native);
       check(created.status, "path.create");
       owner = created.out_path;
-      if (profile) println("PROCESS_PATH_STAGE "
-        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
-          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpuBegan))
-        ]))));
+      if (profile) {
+        println("PROCESS_PATH_STAGE "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
+            new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+            new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpuBegan))
+          ]))));
+      }
     }
   }
 
@@ -75,7 +79,9 @@ class NativeJointPath implements std.Disposable {
   public function stop(law:PathTimeLaw, anchorNs:Int64, maxPathSpans:Int, maxStages:Int):motionkit.planner.TimedPath {
     if (disposed) throw "Native joint path has been disposed";
     if (law == null
-      || maxPathSpans <= 0 || maxStages <= 0) throw "Path stop needs source ownership and positive budgets";
+      || maxPathSpans <= 0 || maxStages <= 0) {
+      throw "Path stop needs source ownership and positive budgets";
+    }
     var created = MotionKitNative.mk_path_stop(owner.borrow(), law.borrow(), anchorNs, maxPathSpans, maxStages);
     check(created.status, "path.stop");
     return motionkit.planner.TimedPath.ownLaw(new PathTimeLaw([], created.out_law),
@@ -94,7 +100,9 @@ class NativeJointPath implements std.Disposable {
       maxRefinementPasses:Int):motionkit.planner.PathTimingStream {
     if (disposed) throw "Native joint path has been disposed";
     if (stoppedLaw == null || maxPathSpans <= 0 || maxPendingWindows <= 0 || maxStages <= 0
-      || maxRefinementPasses <= 0) throw "Path resume requires stopped source ownership and positive budgets";
+      || maxRefinementPasses <= 0) {
+      throw "Path resume requires stopped source ownership and positive budgets";
+    }
     var created = MotionKitNative.mk_path_resume_stream(owner.borrow(),
       stoppedLaw.borrow(),
       feedRatio,
@@ -108,7 +116,7 @@ class NativeJointPath implements std.Disposable {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, true);
     } catch (error:Exception) {
-      if (geometry != null) geometry.dispose();
+      geometry?.dispose();
       created.out_stream.close();
       throw error;
     }
@@ -128,7 +136,9 @@ class NativeJointPath implements std.Disposable {
     if (disposed) throw "Native joint path has been disposed";
     if (law == null || Int64.compare(anchorNs,
       Int64.ofInt(0)) < 0 || !Math.isFinite(feedRatio) || feedRatio <= 0 || maxPathSpans <= 0 || maxPendingWindows <= 0
-      || maxStages <= 0) throw "Moving path revision requires a retained source clock and positive budgets";
+      || maxStages <= 0) {
+      throw "Moving path revision requires a retained source clock and positive budgets";
+    }
     var created = MotionKitNative.mk_path_retime_stream(owner.borrow(),
       law.borrow(),
       anchorNs,
@@ -142,7 +152,7 @@ class NativeJointPath implements std.Disposable {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, true);
     } catch (error:Exception) {
-      if (geometry != null) geometry.dispose();
+      geometry?.dispose();
       created.out_stream.close();
       throw error;
     }
@@ -180,7 +190,7 @@ class NativeJointPath implements std.Disposable {
       }
     }
     var clockReserve = limits.clockReserve;
-    var controlled = clockReserve == null ? null : clockReserve.nativeValue();
+    var controlled = clockReserve?.nativeValue();
     var created = MotionKitNative.mk_path_timing_stream_create(owner.borrow(),
       request,
       method,
@@ -197,7 +207,7 @@ class NativeJointPath implements std.Disposable {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, limits.requireFeasiblePath);
     } catch (error:Exception) {
-      if (geometry != null) geometry.dispose();
+      geometry?.dispose();
       created.out_stream.close();
       throw error;
     }

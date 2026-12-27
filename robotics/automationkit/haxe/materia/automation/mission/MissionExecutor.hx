@@ -33,13 +33,19 @@ class MissionExecutor {
       facility:Facility,
       skillFactory:TaskSkillFactory,
       ?trafficManager:TrafficManager,
-      ?trafficPriority:Int = 0) {
+      trafficPriority:Int = 0) {
     if (fleet == null || assignment == null || facility == null
-      || skillFactory == null) throw "MissionExecutor requires a fleet assignment, facility, and task skill factory";
+      || skillFactory == null) {
+      throw "MissionExecutor requires a fleet assignment, facility, and task skill factory";
+    }
     if (fleet.assignmentForMission(assignment.mission.id)
-      != assignment) throw "MissionExecutor assignment is not active in the supplied fleet";
+      != assignment) {
+      throw "MissionExecutor assignment is not active in the supplied fleet";
+    }
     if (trafficManager != null && (trafficManager.fleet != fleet || trafficManager.facility
-      != facility)) throw "MissionExecutor traffic manager must use the same fleet and facility";
+      != facility)) {
+      throw "MissionExecutor traffic manager must use the same fleet and facility";
+    }
     this.fleet = fleet;
     this.assignment = assignment;
     this.facility = facility;
@@ -67,9 +73,13 @@ class MissionExecutor {
     if (!(switch (status) {
       case Running: true;
       default: false;
-    })) return status;
+    })) {
+      return status;
+    }
     if (!Math.isFinite(durationSeconds)
-      || durationSeconds <= 0.0) return fail("mission update duration must be finite and positive");
+      || durationSeconds <= 0.0) {
+      return fail("mission update duration must be finite and positive");
+    }
     var robotValue = assignedRobot();
     if (robotValue == null) return fail("assigned robot is no longer attached to RobotWorld");
     var activeSkill = currentSkill;
@@ -80,7 +90,9 @@ class MissionExecutor {
         if (!(switch (status) {
           case Running: true;
           default: false;
-        })) return status;
+        })) {
+          return status;
+        }
         return status;
       }
     }
@@ -120,7 +132,9 @@ class MissionExecutor {
     if (!(switch (status) {
       case Running: true;
       default: false;
-    })) return;
+    })) {
+      return;
+    }
     if (currentSkill != null) {
       try currentSkill.cancel() catch (_:Exception) {}
     }
@@ -136,7 +150,9 @@ class MissionExecutor {
     if (!(switch (status) {
       case Running: true;
       default: false;
-    })) return;
+    })) {
+      return;
+    }
     currentSkillStarted = false;
     currentTrafficRoute = null;
     var taskValue = assignment.mission.currentTask();

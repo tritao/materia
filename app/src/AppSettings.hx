@@ -9,35 +9,35 @@ import haxeon.ui.settings.SettingsRegistry;
 
 /** Every editor setting Materia defines, by path. */
 class AppSettings {
-  public static inline var SHOW_START_PAGE:String = "interface/start_page/show_at_startup";
+  public static inline final SHOW_START_PAGE:String = "interface/start_page/show_at_startup";
   /** Samples per pixel for the 3D viewport; one means anti-aliasing is off. */
-  public static inline var ANTIALIASING:String = "editors/3d/antialiasing_samples";
+  public static inline final ANTIALIASING:String = "editors/3d/antialiasing_samples";
   /** "light" or "dark". */
-  public static inline var COLOR_SCHEME:String = "interface/theme/color_scheme";
+  public static inline final COLOR_SCHEME:String = "interface/theme/color_scheme";
   /** One of LIGHTING_PRESETS; its index is the viewport's preset number. */
-  public static inline var LIGHTING:String = "editors/3d/lighting";
-  public static inline var COSMETIC_THREADS:String = "editors/3d/show_cosmetic_threads";
-  public static inline var GRID_VISIBLE:String = "editors/3d/grid/show_grid";
-  public static inline var GRID_SNAP:String = "editors/3d/grid/snap_to_grid";
+  public static inline final LIGHTING:String = "editors/3d/lighting";
+  public static inline final COSMETIC_THREADS:String = "editors/3d/show_cosmetic_threads";
+  public static inline final GRID_VISIBLE:String = "editors/3d/grid/show_grid";
+  public static inline final GRID_SNAP:String = "editors/3d/grid/snap_to_grid";
   /** Metres between grid lines, and the snapping step. */
-  public static inline var GRID_SPACING:String = "editors/3d/grid/spacing";
+  public static inline final GRID_SPACING:String = "editors/3d/grid/spacing";
 
-  public static inline var COLLISION_DETAILS:String = "editors/3d/annotations/collision_details";
-  public static inline var SENSOR_MOUNTS:String = "editors/3d/annotations/sensors";
-  public static inline var SENSOR_READINGS:String = "editors/3d/annotations/readings";
-  public static inline var LINK_FRAMES:String = "editors/3d/annotations/link_frames";
-  public static inline var ANNOTATIONS_THROUGH_GEOMETRY:String = "editors/3d/annotations/through_geometry";
+  public static inline final COLLISION_DETAILS:String = "editors/3d/annotations/collision_details";
+  public static inline final SENSOR_MOUNTS:String = "editors/3d/annotations/sensors";
+  public static inline final SENSOR_READINGS:String = "editors/3d/annotations/readings";
+  public static inline final LINK_FRAMES:String = "editors/3d/annotations/link_frames";
+  public static inline final ANNOTATIONS_THROUGH_GEOMETRY:String = "editors/3d/annotations/through_geometry";
   /** Master visibility of viewport inspection aids and live mission overlays. */
-  public static inline var SIMULATION_OVERLAYS:String = "editors/3d/simulation/show_overlays";
+  public static inline final SIMULATION_OVERLAYS:String = "editors/3d/simulation/show_overlays";
   /** Whether the viewport tints and joins objects that collide or come near while editing (COLLISION.md CL8b). */
-  public static inline var COLLISIONS_VISIBLE:String = "editors/3d/collision/show";
+  public static inline final COLLISIONS_VISIBLE:String = "editors/3d/collision/show";
   /** How close two objects count as near, in millimetres. */
-  public static inline var COLLISION_NEAR:String = "editors/3d/collision/near_mm";
+  public static inline final COLLISION_NEAR:String = "editors/3d/collision/near_mm";
 
   /** Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set. */
-  public static inline var PRINTER_ENDPOINT:String = "machine/printer/moonraker_endpoint";
+  public static inline final PRINTER_ENDPOINT:String = "machine/printer/moonraker_endpoint";
   /** The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set. */
-  public static inline var PRINTER_CONFIG:String = "machine/printer/klipper_config_file";
+  public static inline final PRINTER_CONFIG:String = "machine/printer/klipper_config_file";
 
   public static final LIGHTING_PRESETS:Array<String> = haxeon.editor.ViewportLook.PresetNames;
 

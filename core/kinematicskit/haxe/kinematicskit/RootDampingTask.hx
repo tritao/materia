@@ -14,12 +14,16 @@ class RootDampingTask implements KinematicTask {
 
   public function new(model:KinematicModel, body:Int, linearWeight:Float, ?angularWeight:Float) {
     if (model == null || body < 0 || body >= model.bodyCount()
-      || model.bodyParentJoint[body] >= 0) throw "Root damping task requires a root body of the model";
+      || model.bodyParentJoint[body] >= 0) {
+      throw "Root damping task requires a root body of the model";
+    }
     if (!(linearWeight >= 0.0)
-      || (angularWeight != null && !(angularWeight >= 0.0))) throw "Root damping weights must be non-negative";
+      || (angularWeight != null && !(angularWeight >= 0.0))) {
+      throw "Root damping weights must be non-negative";
+    }
     this.body = body;
     this.linearWeight = linearWeight;
-    this.angularWeight = angularWeight == null ? linearWeight : angularWeight;
+    this.angularWeight = angularWeight ?? linearWeight;
   }
 
   public function label():String return "root damping";

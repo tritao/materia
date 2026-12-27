@@ -43,14 +43,14 @@ import std.json.JsonValue;
  * announce what they change through `SceneCardRevision` instead, which the card's build reads.
  */
 class SceneCardModel {
-  public static inline var TOP_LEFT:String = "top-left";
-  public static inline var TOP_RIGHT:String = "top-right";
-  public static inline var BOTTOM_LEFT:String = "bottom-left";
-  public static inline var BOTTOM_RIGHT:String = "bottom-right";
+  public static inline final TOP_LEFT:String = "top-left";
+  public static inline final TOP_RIGHT:String = "top-right";
+  public static inline final BOTTOM_LEFT:String = "bottom-left";
+  public static inline final BOTTOM_RIGHT:String = "bottom-right";
   public static final CORNERS:Array<String> = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
   /** Gap between the card and the viewport edges, matching the view-angle control's inset. */
-  public static inline var MARGIN:Float = 10.0;
-  public static inline var STATE_KEY:String = "sceneCard";
+  public static inline final MARGIN:Float = 10.0;
+  public static inline final STATE_KEY:String = "sceneCard";
 
   public private(set) var corner:String = BOTTOM_LEFT;
   /** What the user chose; Play overrides it temporarily without changing it. */
@@ -60,7 +60,7 @@ class SceneCardModel {
   public private(set) var playing:Bool = false;
   // While Play is on, null follows the user's choice; otherwise the card's state during Play.
   var playCollapsed:Null<Bool> = null;
-  public var onPersist:Null<Void->Void> = null;
+  public var onPersist:Null<() -> Void> = null;
   // Drag state, in viewport coordinates of the card's top-left corner.
   public private(set) var dragging:Bool = false;
   public private(set) var dragX:Float = 0.0;
@@ -70,12 +70,14 @@ class SceneCardModel {
 
   public function new() {}
 
-  public function collapsed():Bool return playCollapsed != null ? playCollapsed : userCollapsed;
+  public function collapsed():Bool return playCollapsed ?? userCollapsed;
 
   /** The chevron: the user's choice while idle, a temporary choice while Play holds the card collapsed. */
   public function toggleCollapsed():Void {
     var next = !collapsed();
-    if (playing) playCollapsed = next;
+    if (playing) {
+      playCollapsed = next;
+    }
     else {
       userCollapsed = next;
       persist();
@@ -90,7 +92,7 @@ class SceneCardModel {
   }
 
   public function setCorner(value:String):Void {
-    if (CORNERS.indexOf(value) < 0 || value == corner) return;
+    if (!CORNERS.contains(value) || value == corner) return;
     corner = value;
     persist();
   }
@@ -128,7 +130,9 @@ class SceneCardModel {
       var d = distance(a) - distance(b);
       return d < 0 ? -1 : d > 0 ? 1 : 0;
     });
-    for (corner in ranked) if (blocked.indexOf(corner) < 0) return corner;
+    for (corner in ranked) {
+      if (!blocked.contains(corner)) return corner;
+    }
     return ranked[0];
   }
 
@@ -164,11 +168,13 @@ class SceneCardModel {
 
   /** Restores saved state; anything unusable keeps the defaults. */
   public function load(state:Null<JsonValue>):Void {
-    var fields = state == null ? null : state.asObject();
+    var fields = state?.asObject();
     if (fields == null) return;
     var savedCorner = fields.string("corner");
-    if (savedCorner != null && CORNERS.indexOf(savedCorner) >= 0
-      && blocked.indexOf(savedCorner) < 0) corner = savedCorner;
+    if (savedCorner != null && CORNERS.contains(savedCorner)
+      && !blocked.contains(savedCorner)) {
+      corner = savedCorner;
+    }
     var savedCollapsed = fields.bool("collapsed");
     if (savedCollapsed != null) userCollapsed = savedCollapsed;
   }
@@ -203,7 +209,7 @@ class SceneControlsCard {
   var pressed:Bool = false;
   var pressPointer:Int = -1;
   @:allow(app.editor.SceneCardLayer) final revision = new SceneCardRevision();
-  var invalidate:Void->Void = () -> {};
+  var invalidate:() -> Void = () -> {};
 
   public function new() {}
 
@@ -222,7 +228,9 @@ class SceneControlsCard {
   /** Label of the selected variant, or null; an empty match must not be indexed in this runtime. */
   public static function variantLabel(variants:Array<app.ProjectVariants.ProjectVariant>,
       selected:Null<String>):Null<String> {
-    for (variant in variants) if (variant.id == selected) return variant.label;
+    for (variant in variants) {
+      if (variant.id == selected) return variant.label;
+    }
     return null;
   }
 
@@ -231,7 +239,7 @@ class SceneControlsCard {
       summaryText:String,
       playing:Bool,
       availableWidth:Float,
-      invalidate:Void->Void,
+      invalidate:() -> Void,
       tokens:haxeon.ui.theme.ThemeTokens):View {
     model.setPlaying(playing);
     this.invalidate = invalidate;
@@ -342,9 +350,11 @@ private class SceneCardLayer implements View {
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
     // A collapsed card keeps saying how the mission is going while it runs.
     var headline:Null<View> = null;
-    if (collapsed && model.playing) for (control in controls) {
-      var found = MissionStatusView.headline(control.view.view);
-      if (found != null) headline = found;
+    if (collapsed && model.playing) {
+      for (control in controls) {
+        var found = MissionStatusView.headline(control.view.view);
+        if (found != null) headline = found;
+      }
     }
     if (!collapsed || headline != null) {
       cardStyle.width = LayoutAxis.fixed(Math.max(120.0,

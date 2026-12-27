@@ -17,8 +17,8 @@ class SimShape {
     this.a = a;
     this.b = b;
     this.c = c;
-    this.vertices = vertices == null ? [] : vertices.copy();
-    this.pieceCounts = pieceCounts == null ? [] : pieceCounts.copy();
+    this.vertices = vertices?.copy() ?? [];
+    this.pieceCounts = pieceCounts?.copy() ?? [];
   }
 
   public static function box(halfX:Float, halfY:Float, halfZ:Float):SimShape return new SimShape(ShapeType.Box,
@@ -35,9 +35,9 @@ class SimShape {
     0.0);
 
   /**
-     * An infinite plane through the object's origin facing its local +Z, such
-     * as a ground plane; only static objects may be planes.
-     */
+   * An infinite plane through the object's origin facing its local +Z, such
+   * as a ground plane; only static objects may be planes.
+   */
   public static function plane():SimShape return new SimShape(ShapeType.Plane, 0.0, 0.0, 1.0);
 
   /** A capsule along local +Z; length is between its hemisphere centres. */
@@ -49,8 +49,12 @@ class SimShape {
   /** Hull coordinates are XYZ triples in metres, in the object's local frame. */
   public static function convex(vertices:Array<Float>):SimShape {
     if (vertices == null || vertices.length < 12
-      || vertices.length > 192 || vertices.length % 3 != 0) throw "A session convex hull needs 4 to 64 vertices";
-    for (value in vertices) if (!Math.isFinite(value)) throw "Convex hull coordinates must be finite";
+      || vertices.length > 192 || vertices.length % 3 != 0) {
+      throw "A session convex hull needs 4 to 64 vertices";
+    }
+    for (value in vertices) {
+      if (!Math.isFinite(value)) throw "Convex hull coordinates must be finite";
+    }
     return new SimShape(ShapeType.Convex, 0, 0, 0, vertices);
   }
 

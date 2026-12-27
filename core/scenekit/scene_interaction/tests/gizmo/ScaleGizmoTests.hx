@@ -6,7 +6,7 @@ class ScaleGizmoTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
-  static function rejects(action:Void->Void):Void {
+  static function rejects(action:() -> Void):Void {
     var failed = false;
     try action() catch (_:Exception) failed = true;
     check(failed, "Expected scale rejection");
@@ -69,8 +69,10 @@ class ScaleGizmoTests {
       GizmoBasis.world());
     for (i in 0...normal.shapes().length) {
       var a = normal.shapes()[i].points(), b = distant.shapes()[i].points();
-      for (j in 0...a.length) check(Math.abs(a[j].x - b[j].x) < 0.000001 && Math.abs(a[j].y - b[j].y) < 0.000001,
-        "Zoom changed logical scale size");
+      for (j in 0...a.length) {
+        check(Math.abs(a[j].x - b[j].x) < 0.000001 && Math.abs(a[j].y - b[j].y) < 0.000001,
+          "Zoom changed logical scale size");
+      }
     }
     check(new ScaleGizmo(camera, new Vec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
       "Clipped scale was pickable");

@@ -44,7 +44,7 @@ class SketchCommands {
   }
 
   /** The command scope active while a sketch is being edited: its commands win over the global ones. */
-  public static inline var SCOPE:String = "sketch";
+  public static inline final SCOPE:String = "sketch";
 
   /** A keymap key name ("l", "ctrl+shift+z", "Delete") as a shortcut, or null for one with no key of its own. */
   public static function shortcutOf(name:String):Null<Shortcut> {
@@ -123,13 +123,15 @@ class SketchCommands {
     var shared = () -> host.scene.hasActiveSketchEdit() && (host.scene.part == null ? host.canEditObjects()
       : !host.documents.blocked() && !host.simulation.isActive());
     var defaults = defaultShortcuts();
-    var add = (id:String, text:String, action:Void->Void, ?enabled:Void->Bool, ?checked:Void->Bool) -> {
+    var add = (id:String, text:String, action:() -> Void, ?enabled:() -> Bool, ?checked:() -> Bool) -> {
       var list = defaults.get(id);
       var command = new Command(id, text, () -> {
         action();
         host.invalidateView();
-      }, list == null ? null : list[0], enabled == null ? active : enabled, checked);
-      if (list != null) for (index in 1...list.length) command.addShortcut(list[index]);
+      }, list == null ? null : list[0], enabled ?? active, checked);
+      if (list != null) {
+        for (index in 1...list.length) command.addShortcut(list[index]);
+      }
       commands.register(command, SCOPE);
     };
     for (tool in tools()) {

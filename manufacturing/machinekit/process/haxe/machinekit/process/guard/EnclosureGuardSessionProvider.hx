@@ -21,8 +21,10 @@ class EnclosureGuardSessionProvider implements SessionProvider {
 
   /** The live session's guard, or null when the machine has none. */
   public static function player(members:SessionMembers):Null<EnclosureGuardPlayer> {
-    for (member in members.membersOf(ID)) return member as? EnclosureGuardPlayer
-      ?? throw new Exception("Expected EnclosureGuardPlayer session member");
+    for (member in members.membersOf(ID)) {
+      return member as? EnclosureGuardPlayer
+        ?? throw new Exception("Expected EnclosureGuardPlayer session member");
+    }
     return null;
   }
 
@@ -32,7 +34,7 @@ class EnclosureGuardSessionProvider implements SessionProvider {
 
   public function environmentBuilt(build:SessionBuild):Void {
     var context = build.context;
-    var machine = context == null ? null : context.machineMotion();
+    var machine = context?.machineMotion();
     if (context == null || machine == null || machine.enclosureGuard == null) return;
     var assembly = build.assembly;
     if (assembly == null) throw "Enclosure guard needs one assembled machine runtime";

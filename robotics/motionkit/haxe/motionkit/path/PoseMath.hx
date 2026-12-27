@@ -2,7 +2,6 @@ package motionkit.path;
 
 import spatialkit.Transform3;
 
-
 class PoseMath {
   public static function distance(a:Transform3, b:Transform3):Float {
     var x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
@@ -37,7 +36,9 @@ class PoseMath {
     second:Array<Float>
   } {
     if (!Math.isFinite(t) || t < 0 || t > 1
-      || !Math.isFinite(length) || length <= 0) throw "Orientation derivatives require a valid interpolation distance";
+      || !Math.isFinite(length) || length <= 0) {
+      throw "Orientation derivatives require a valid interpolation distance";
+    }
     switch policy {
       case Fixed:
         return {first: [0.0, 0.0, 0.0], second: [0.0, 0.0, 0.0]};

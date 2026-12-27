@@ -37,7 +37,9 @@ class BrowserExamples {
       if (id == null || source == null || rawFiles == null) throw "Invalid browser example";
       var entry:BrowserExample = {id: id, source: source, files: []};
       if (app.editor.ExampleCatalog.find(entry.id) == null
-        || entries.exists(entry.id)) throw "Unknown or duplicate browser example";
+        || entries.exists(entry.id)) {
+        throw "Unknown or duplicate browser example";
+      }
       for (rawFile in rawFiles) {
         var raw = rawFile.asObject();
         var url = raw == null ? null : raw.string("url");
@@ -49,17 +51,23 @@ class BrowserExamples {
         if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000
           || !file.url.startsWith("objects/" + file.sha256) || !(file.path.startsWith("/files/examples/")
           || file.path.startsWith("/app/examples/") || file.path.startsWith("/sim/animkit/assets/"))
-          || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
+          || file.path.indexOf("..") >= 0) {
+          throw "Invalid browser example resource";
+        }
         entry.files.push(file);
       }
       if (entry.source != "" && [for (file in entry.files) if (file.path
-        == entry.source) file].length != 1) throw "Browser example source is missing";
+        == entry.source) file].length != 1) {
+        throw "Browser example source is missing";
+      }
       entries.set(entry.id, entry);
     }
   }
   static function validDigest(value:String):Bool {
     if (value == null || value.length != 64) return false;
-    for (i in 0...value.length) if ("0123456789abcdef".indexOf(value.charAt(i)) < 0) return false;
+    for (i in 0...value.length) {
+      if ("0123456789abcdef".indexOf(value.charAt(i)) < 0) return false;
+    }
     return true;
   }
   public static function has(id:String):Bool return entries.exists(id);

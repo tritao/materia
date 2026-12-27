@@ -43,7 +43,9 @@ class TransformGizmoOverlay implements std.Disposable {
       localBasis:GizmoBasis):Void {
     if (key == null || key.length == 0 || tool == null
       || camera == null || !pivot.isFinite() || basis == null
-      || localBasis == null) throw "Invalid gizmo overlay layout";
+      || localBasis == null) {
+      throw "Invalid gizmo overlay layout";
+    }
     var nextMove:Null<TranslationGizmo> = null,
       nextRotate:Null<RotationGizmo> = null,
       nextScale:Null<ScaleGizmo> = null;
@@ -68,13 +70,13 @@ class TransformGizmoOverlay implements std.Disposable {
   }
   public function pick(x:Float, y:Float):Null<String> return switch tool {
     case Move:
-      var layout = move, handle = layout == null ? null : layout.pick(x, y);
+      var layout = move, handle = layout?.pick(x, y);
       handle == null ? null : TranslationGizmo.label(handle);
     case Rotate:
-      var layout = rotate, handle = layout == null ? null : layout.pick(x, y);
+      var layout = rotate, handle = layout?.pick(x, y);
       handle == null ? null : TranslationGizmo.label(handle);
     case Scale:
-      var layout = scale, handle = layout == null ? null : layout.pick(x, y);
+      var layout = scale, handle = layout?.pick(x, y);
       handle == null ? null : ScaleGizmo.label(handle);
   };
   public function shapes():Array<OverlayShape> {
@@ -82,13 +84,19 @@ class TransformGizmoOverlay implements std.Disposable {
     switch tool {
       case Move:
         var layout = move;
-        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        if (layout != null) {
+          for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        }
       case Rotate:
         var layout = rotate;
-        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        if (layout != null) {
+          for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        }
       case Scale:
         var layout = scale;
-        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        if (layout != null) {
+          for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
+        }
     }
     return result;
   }
@@ -201,7 +209,7 @@ class TransformGizmoOverlay implements std.Disposable {
     hide();
     for (label in labels) label.dispose();
     labels.clear();
-    if (labelPaint != null) labelPaint.dispose();
+    labelPaint?.dispose();
     labelPaint = null;
   }
 }

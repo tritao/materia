@@ -9,7 +9,7 @@ class HybridMillPreview {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/manufacturing/machinekit/examples/linear-rail-reference").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
+      _p?.toString() ?? "";
       });
       if (parent == root || parent == "") throw "Repository not found";
       root = parent;
@@ -23,11 +23,13 @@ class HybridMillPreview {
     var assembly = MillFramePreview.concept(reference, frame);
     BallScrewDetailChecks.check(assembly, xy, z);
     var count = 0;
-    for (row in assembly.components()) if ((row.component is LinearRailBlock)) {
-      var installed = cast(row.component, LinearRailBlock);
-      if (installed.drawing != LinearRailBlock.SUPPLIER || installed.spec.designation != BenchMill.RAIL)
-        throw 'Carriage ${row.id} must use supplier CAD for ${BenchMill.RAIL}, got ${installed.drawing}/${installed.spec.designation}';
-      count++;
+    for (row in assembly.components()) {
+      if ((row.component is LinearRailBlock)) {
+        var installed = cast(row.component, LinearRailBlock);
+        if (installed.drawing != LinearRailBlock.SUPPLIER || installed.spec.designation != BenchMill.RAIL)
+          throw 'Carriage ${row.id} must use supplier CAD for ${BenchMill.RAIL}, got ${installed.drawing}/${installed.spec.designation}';
+        count++;
+      }
     }
     if (count != 12) throw 'Expected twelve supplier carriages, got $count';
     std.fs.Files.write(output + "mill-hybrid.mtrg",

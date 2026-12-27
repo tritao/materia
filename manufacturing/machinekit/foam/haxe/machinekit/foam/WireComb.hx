@@ -31,13 +31,14 @@ class WireComb extends MachineComponent {
   public final thickness:Float;
   public final height:Float;
   /** Height of a slit, millimetres. */
-  public static inline var SLIT:Float = 1.0;
+  public static inline final SLIT:Float = 1.0;
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public function new(pitch:Float = 10, slots:Int = 26, width:Float = 30, thickness:Float = 12) {
     if (!Math.isFinite(pitch) || pitch <= 2 * SLIT || slots < 1 || !Math.isFinite(width) || width <= 0
-      || !Math.isFinite(thickness) || thickness <= 0)
+      || !Math.isFinite(thickness) || thickness <= 0) {
       throw "A wire comb needs a pitch wider than its slits, at least one slot and a positive section";
+    }
     super(numberFor(pitch, slots, width, thickness),
       'Toothed copper wire bar, $slots slots at ${Dimension.format(pitch)} mm', "copper");
     this.pitch = pitch;

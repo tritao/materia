@@ -61,8 +61,10 @@ class DeviceHousing {
       b.label(section.extruded(b, new Plane(new Vector(0, top, 0), Vector.X(), new Vector(0, -1, 0)), top - bottom),
         "Body")
     ];
-    if (terminals > 0) pieces.push(b.label(b.boxBetween(-w / 2, w / 2, top, top + strip - inset, 0, depth - step),
-      "Terminal strip"));
+    if (terminals > 0) {
+      pieces.push(b.label(b.boxBetween(-w / 2, w / 2, top, top + strip - inset, 0, depth - step),
+        "Terminal strip"));
+    }
     if (fins > 0) {
       var pitch = w / fins, rib = Math.max(0.8, pitch * 0.35);
       for (index in 0...fins) {
@@ -73,9 +75,10 @@ class DeviceHousing {
     var tools:Array<Feature> = [];
     if (terminals > 0) {
       var pitch = w / terminals, screw = Math.min(pitch * 0.32, 2.5), face = depth - step;
-      for (index in 0...terminals)
+      for (index in 0...terminals) {
         tools.push(b.cylinderAlong(new Vector(-w / 2 + pitch * (index + 0.5), top + (strip - inset) / 2, 0), Vector.Z(),
           screw, face - 2, face + 0.1));
+      }
     }
     if (vents && fins == 0) {
       var rows = Math.max(1, Math.min(6, (top + height / 2) / 12)).toInt(), slot = Math.min(w * 0.6, 60.0);
@@ -106,8 +109,15 @@ class DeviceHousing {
       .line(-width / 2, face + c).close();
     var pieces:Array<Feature> =
       [b.label(plan.extruded(b, new Plane(new Vector(0, 0, foot), Vector.X(), Vector.Z()), tall), "Body")];
-    if (feet) for (x in [-1.0, 1.0]) for (y in [-1.0, 1.0]) pieces.push(b.cylinderAlong(new Vector(x * width * 0.38,
-      y * (back - front) * 0.38 + (front + back) / 2, 0), Vector.Z(), Math.min(width, depth) * 0.06, 0, foot + 0.01));
+    if (feet) {
+      for (x in [-1.0, 1.0]) {
+        for (y in [-1.0, 1.0]) {
+          pieces.push(b.cylinderAlong(new Vector(x * width * 0.38,
+            y * (back - front) * 0.38 + (front + back) / 2, 0), Vector.Z(), Math.min(width, depth) * 0.06, 0,
+            foot + 0.01));
+        }
+      }
+    }
     if (fins > 0) {
       var pitch = width * 0.9 / fins, rib = Math.max(1.0, pitch * 0.3);
       for (index in 0...fins) {
@@ -130,8 +140,10 @@ class DeviceHousing {
         {x: 0.0, z: z0 + dh - 1, w: dw, h: 1.0},
         {x: -dw / 2 + 0.5, z: z0, w: 1.0, h: dh},
         {x: dw / 2 - 0.5, z: z0, w: 1.0, h: dh}
-      ]) tools.push(b.boxBetween(strip.x - strip.w / 2, strip.x + strip.w / 2, face - 0.1, face + depthIn, strip.z,
-        strip.z + strip.h));
+      ]) {
+        tools.push(b.boxBetween(strip.x - strip.w / 2, strip.x + strip.w / 2, face - 0.1, face + depthIn, strip.z,
+          strip.z + strip.h));
+      }
     }
     if (keypad) {
       var kw = Math.min(width * 0.45, 70.0), kh = Math.min(tall * 0.22, 90.0), kz = foot + tall * 0.62;
@@ -142,9 +154,11 @@ class DeviceHousing {
       var rows = Math.max(2, Math.min(8, tall * 0.3 / 10)).toInt(),
         slot = Math.min((back - front) * 0.5, 80.0),
         y = (front + back) / 2;
-      for (side in [-1.0, 1.0]) for (row in 0...rows) {
-        var x = side * (width / 2 - 0.5), z = inner + row * 7.0;
-        tools.push(b.boxBetween(x - 0.6, x + 0.6, y - slot / 2, y + slot / 2, z, z + 2.5));
+      for (side in [-1.0, 1.0]) {
+        for (row in 0...rows) {
+          var x = side * (width / 2 - 0.5), z = inner + row * 7.0;
+          tools.push(b.boxBetween(x - 0.6, x + 0.6, y - slot / 2, y + slot / 2, z, z + 2.5));
+        }
       }
     }
     var body = b.unionAll(pieces);

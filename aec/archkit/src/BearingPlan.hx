@@ -15,10 +15,14 @@ struct BearingPlan {
 
   public static function lines(level:Storey):Array<BearingPlan> {
     final lines:Array<BearingPlan> = [];
-    for (r in level.polygons) for (s in r.supports)
-      lines.push(new BearingPlan(s.owner.id, s.start.x, s.start.y, s.end.x, s.end.y, s.included(), s));
-    for (w in level.walls) lines.push(new BearingPlan(w.id, w.x, w.y, w.endX(), w.endY(),
-      w.bearing == "yes" || (w.bearing == "auto" && !w.independent() && w.neighbor == "")));
+    for (r in level.polygons) {
+      for (s in r.supports)
+        lines.push(new BearingPlan(s.owner.id, s.start.x, s.start.y, s.end.x, s.end.y, s.included(), s));
+    }
+    for (w in level.walls) {
+      lines.push(new BearingPlan(w.id, w.x, w.y, w.endX(), w.endY(),
+        w.bearing == "yes" || (w.bearing == "auto" && !w.independent() && w.neighbor == "")));
+    }
     return lines;
   }
 

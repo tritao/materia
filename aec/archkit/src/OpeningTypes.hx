@@ -18,7 +18,9 @@ class OpeningTypes {
   static final families = [new TypeFamily("doorType", "door"), new TypeFamily("windowType", "window")];
 
   static function family(kind:String):TypeFamily {
-    for (item in families) if (item.instance == kind || item.definition == kind) return item;
+    for (item in families) {
+      if (item.instance == kind || item.definition == kind) return item;
+    }
     throw new Exception("Unknown opening family " + kind);
   }
 
@@ -89,7 +91,7 @@ class OpeningTypes {
     if (block == null || (block.kind != "doorType" && block.kind != "windowType")) return Err("Choose an opening type");
     if (label.trim() == "") return Err("Enter a type name");
     if (width <= 0 || height <= 0 || sill < 0) return Err("Use positive dimensions and a nonnegative sill");
-    final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
+    final edits:Array<{field:std.document.Field, value:Value}> = [];
     for (name in dimensions(block.kind == "doorType" ? "door" : "window")) {
       final mm = name == "width" ? width : name == "height" ? height : sill;
       final field = block.field(name);
@@ -160,11 +162,19 @@ class OpeningTypes {
   public static function prototype(plan:Plan, id:String):Result<Opening, String> {
     final input = plan.binding.value;
     final links = try MaterialLibrary.resolve(input);
-    for (d in input.doorType) if (d.header.id == id) return doorModel(d,
-      MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial,
-      d.thresholdMaterial));
-    for (w in input.windowType) if (w.header.id == id) return windowModel(w,
-      MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial));
+    for (d in input.doorType) {
+      if (d.header.id == id) {
+        return doorModel(d,
+          MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial,
+          d.thresholdMaterial));
+      }
+    }
+    for (w in input.windowType) {
+      if (w.header.id == id) {
+        return windowModel(w,
+          MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial));
+      }
+    }
     return Err("Missing opening type");
   }
 
@@ -193,12 +203,29 @@ class OpeningTypes {
       return Ok();
     }
     for (root in binding.document.roots[0].children) {
-      if (root.kind == "wall") for (child in root.children)
-        if (child.kind == "door" || child.kind == "window") _ = try check(child);
-      if (root.kind == "level") for (room in root.children) if (room.kind == "polygonRoom")
-        for (corner in room.children) for (child in corner.children) _ = try check(child);
-      if (root.kind == "level") for (part in root.children) if (part.kind == "partition" || part.kind == "space")
-        for (child in part.children) if (child.kind == "door" || child.kind == "window") _ = try check(child);
+      if (root.kind == "wall") {
+        for (child in root.children) {
+          if (child.kind == "door" || child.kind == "window") _ = try check(child);
+        }
+      }
+      if (root.kind == "level") {
+        for (room in root.children) {
+          if (room.kind == "polygonRoom") {
+            for (corner in room.children) {
+              for (child in corner.children) _ = try check(child);
+            }
+          }
+        }
+      }
+      if (root.kind == "level") {
+        for (part in root.children) {
+          if (part.kind == "partition" || part.kind == "space") {
+            for (child in part.children) {
+              if (child.kind == "door" || child.kind == "window") _ = try check(child);
+            }
+          }
+        }
+      }
     }
     return Ok();
   }
@@ -218,9 +245,11 @@ class OpeningTypes {
     final fields:Array<String> = [];
     final type = typeId(block);
     if (type != "") fields.push("type = " + Json.print(Text(type)));
-    for (name in properties(block.kind)) if (block.field(name) != null) {
-      final text = try value(plan, block, name);
-      fields.push(name + " = " + text);
+    for (name in properties(block.kind)) {
+      if (block.field(name) != null) {
+        final text = try value(plan, block, name);
+        fields.push(name + " = " + text);
+      }
     }
     return Ok(fields.join(" "));
   }

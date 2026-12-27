@@ -24,69 +24,69 @@ import machinekit.hmi.*;
  * `notes` lists what did not fit. The board is an envelope for fitting, not the board design.
  */
 class PendantCase {
-  public static inline var BACK_WALL:Float = 3.0;
-  public static inline var POST_DIAMETER:Float = 9.0;
+  public static inline final BACK_WALL:Float = 3.0;
+  public static inline final POST_DIAMETER:Float = 9.0;
 
   /** Hole for an M3 heat-set insert (about 4.6 mm outer, 5.7 mm long; check the insert's datasheet). */
-  public static inline var PILOT_DIAMETER:Float = 4.2;
+  public static inline final PILOT_DIAMETER:Float = 4.2;
 
-  public static inline var PILOT_DEPTH:Float = 7.5;
+  public static inline final PILOT_DEPTH:Float = 7.5;
 
   /** Room kept around a screw head and around a post. */
-  public static inline var HEAD_CLEARANCE:Float = 3.0;
+  public static inline final HEAD_CLEARANCE:Float = 3.0;
 
-  public static inline var BODY_CLEARANCE:Float = 1.5;
+  public static inline final BODY_CLEARANCE:Float = 1.5;
 
   /** M12 panel receptacle: hole for an M16 rear-mount thread (assumed, check the part), body and length behind the wall. */
-  public static inline var RECEPTACLE_HOLE:Float = 16.2;
+  public static inline final RECEPTACLE_HOLE:Float = 16.2;
 
-  public static inline var RECEPTACLE_BODY:Float = 22.0;
-  public static inline var RECEPTACLE_LENGTH:Float = 25.0;
-  public static inline var TONGUE_HEIGHT:Float = 3.0;
-  public static inline var TONGUE_WIDTH:Float = 1.6;
-  public static inline var TONGUE_CLEARANCE:Float = 0.25;
-  public static inline var BOARD_THICKNESS:Float = 1.6;
+  public static inline final RECEPTACLE_BODY:Float = 22.0;
+  public static inline final RECEPTACLE_LENGTH:Float = 25.0;
+  public static inline final TONGUE_HEIGHT:Float = 3.0;
+  public static inline final TONGUE_WIDTH:Float = 1.6;
+  public static inline final TONGUE_CLEARANCE:Float = 0.25;
+  public static inline final BOARD_THICKNESS:Float = 1.6;
 
   /** Height of the board's components on the side away from the face (assumed). */
-  public static inline var BOARD_COMPONENTS:Float = 10.0;
+  public static inline final BOARD_COMPONENTS:Float = 10.0;
 
-  public static inline var BOARD_MARGIN:Float = 2.0;
+  public static inline final BOARD_MARGIN:Float = 2.0;
 
   /** A tower that does not touch a wall is tied to the nearest one by a rib this thick, up to just below the board. */
-  public static inline var RIB_THICKNESS:Float = 1.6;
+  public static inline final RIB_THICKNESS:Float = 1.6;
 
   /** How far a post's circle runs into the wall it is placed against, so the two print as one body. */
-  static inline var POST_EMBED:Float = 0.75;
+  static inline final POST_EMBED:Float = 0.75;
 
   /** The longest rib worth printing; a tower further from every wall is tied to a nearby post instead. */
-  static inline var MAX_RIB:Float = 16.0;
+  static inline final MAX_RIB:Float = 16.0;
 
   /** Ribs and the elements they join overlap by this much, which makes the union one solid. */
-  static inline var RIB_OVERLAP:Float = 0.2;
+  static inline final RIB_OVERLAP:Float = 0.2;
 
   /** A strip of board narrower than this beside a notch is not worth keeping. */
-  static inline var SLIVER:Float = 8.0;
+  static inline final SLIVER:Float = 8.0;
 
   /** Controls deeper than this pass through the board's plane instead of ending above it. */
-  public static inline var PASS_THROUGH:Float = 30.0;
+  public static inline final PASS_THROUGH:Float = 30.0;
 
-  public static inline var STANDOFF_DIAMETER:Float = 7.0;
+  public static inline final STANDOFF_DIAMETER:Float = 7.0;
 
   /** Hole for an M2.5 heat-set insert (about 3.6 mm outer, 4 mm long). */
-  public static inline var STANDOFF_PILOT:Float = 3.4;
+  public static inline final STANDOFF_PILOT:Float = 3.4;
 
-  public static inline var STANDOFF_PILOT_DEPTH:Float = 4.4;
+  public static inline final STANDOFF_PILOT_DEPTH:Float = 4.4;
   /** The bosses on the plate's back that the board's standoffs screw into. */
-  public static inline var BOSS_HEIGHT:Float = 4.0;
-  public static inline var BOARD_HOLE:Float = 2.7;
+  public static inline final BOSS_HEIGHT:Float = 4.0;
+  public static inline final BOARD_HOLE:Float = 2.7;
 
   /** A 22.3 mm opening in a side wall for a 3-position enabling switch whose body is about 26 mm across and 30 long, pointing inwards (assumed). */
-  public static inline var ENABLING_HOLE:Float = 22.3;
+  public static inline final ENABLING_HOLE:Float = 22.3;
 
-  public static inline var ENABLING_BODY:Float = 26.0;
-  public static inline var ENABLING_DEPTH:Float = 30.0;
-  public static inline var STRAP_SLOT_WIDTH:Float = 24.0;
-  public static inline var STRAP_SLOT_HEIGHT:Float = 4.0;
+  public static inline final ENABLING_BODY:Float = 26.0;
+  public static inline final ENABLING_DEPTH:Float = 30.0;
+  public static inline final STRAP_SLOT_WIDTH:Float = 24.0;
+  public static inline final STRAP_SLOT_HEIGHT:Float = 4.0;
 
   public final face:PanelLayout;
   public final posts:Array<{x:Float, y:Float}>;
@@ -154,12 +154,16 @@ class PendantCase {
     if (!found) throw "No clear place for the M12 receptacle";
     // The board sits just behind the deepest control that ends above it.
     var shallow = 0.0;
-    for (c in face.controls) if (c.behind() <= PASS_THROUGH) shallow = Math.max(shallow, c.behind());
+    for (c in face.controls) {
+      if (c.behind() <= PASS_THROUGH) shallow = Math.max(shallow, c.behind());
+    }
     // The board hangs from the plate on standoffs of a standard length from the bosses on the plate's back, below the shallow parts.
     var standoffLength = HexStandoff.standardLength(shallow + 1.0 - BOSS_HEIGHT);
     var boardTop = -(BOSS_HEIGHT + standoffLength);
     if (boardTop - BOARD_THICKNESS - BOARD_COMPONENTS
-      < -(face.caseInnerDepth - 1.0)) throw "The case is too shallow for a board behind the controls";
+      < -(face.caseInnerDepth - 1.0)) {
+      throw "The case is too shallow for a board behind the controls";
+    }
     var enabling = placeEnabling(face, posts, connectorX, wallY, notes, enablingOnRight);
     var standoffs = placeStandoffs(face, posts, connectorX, wallY, enabling);
     var ribs = placeRibs(face, posts, [], connectorX, wallY, enabling, boardTop);
@@ -206,24 +210,32 @@ class PendantCase {
   static function postFree(face:PanelLayout, x:Float, y:Float, taken:Array<{x:Float, y:Float}>):Bool {
     for (c in face.controls) {
       if (FootprintGeometry.distanceTo(c.keepOut(),
-        c.x, c.y, x, y) < PanelFacePlate.COUNTERBORE / 2 + HEAD_CLEARANCE) return false;
+        c.x, c.y, x, y) < PanelFacePlate.COUNTERBORE / 2 + HEAD_CLEARANCE) {
+        return false;
+      }
       if (FootprintGeometry.distanceTo(c.body(), c.x, c.y, x, y) < POST_DIAMETER / 2 + BODY_CLEARANCE) return false;
-      for (h in c.holes()) if (dist(c.x + h.x, c.y + h.y, x, y) < POST_DIAMETER / 2 + 2.0) return false;
+      for (h in c.holes()) {
+        if (dist(c.x + h.x, c.y + h.y, x, y) < POST_DIAMETER / 2 + 2.0) return false;
+      }
     }
-    for (t in taken) if (dist(t.x, t.y, x, y) < POST_DIAMETER + 4.0) return false;
+    for (t in taken) {
+      if (dist(t.x, t.y, x, y) < POST_DIAMETER + 4.0) return false;
+    }
     return true;
   }
 
   static function receptacleFootprint():Footprint return Rect(RECEPTACLE_BODY + 4.0, RECEPTACLE_LENGTH + 2.0);
 
-  static function receptacleCentreY(face:PanelLayout, wallY:Float):Float return wallY + RECEPTACLE_LENGTH / 2;
+  static function receptacleCentreY(_face:PanelLayout, wallY:Float):Float return wallY + RECEPTACLE_LENGTH / 2;
 
   /** The receptacle runs horizontally at depth z: only parts reaching below its top, near the bottom wall, can block it. */
   static function receptacleClear(face:PanelLayout, x:Float, z:Float, wallY:Float):Bool {
     for (c in face.controls) {
       if (c.behind() <= -(z + RECEPTACLE_BODY / 2) - 2.0) continue;
       if (FootprintGeometry.gap(c.body(),
-        c.x, c.y, receptacleFootprint(), x, receptacleCentreY(face, wallY)) < BODY_CLEARANCE) return false;
+        c.x, c.y, receptacleFootprint(), x, receptacleCentreY(face, wallY)) < BODY_CLEARANCE) {
+        return false;
+      }
     }
     return true;
   }
@@ -252,16 +264,20 @@ class PendantCase {
       var y = -hh;
       while (y <= hh + 1e-9) {
         if (enablingFree(face,
-          x, y, limit, posts, connectorX, wallY) && (best == null || Math.abs(y) < Math.abs(best.y))) best = {
+          x, y, limit, posts, connectorX, wallY) && (best == null || Math.abs(y) < Math.abs(best.y))) {
+          best = {
             x: x,
             y: y
           };
+        }
         y += 3.0;
       }
       if (best != null) {
-        if (side != sides[0]) notes.push("The enabling switch has no free place on the " + (preferRight
-          ? "right" : "left") + " wall; it fits on the " + (side
-          > 0 ? "right" : "left") + " wall at y=" + Math.round(best.y) + " mm.");
+        if (side != sides[0]) {
+          notes.push("The enabling switch has no free place on the " + (preferRight
+            ? "right" : "left") + " wall; it fits on the " + (side
+            > 0 ? "right" : "left") + " wall at y=" + Math.round(best.y) + " mm.");
+        }
         return best;
       }
     }
@@ -280,14 +296,20 @@ class PendantCase {
       if (c.behind() <= limit) continue;
       if (FootprintGeometry.gap(c.body(), c.x, c.y, enablingFootprint(), x, y) < BODY_CLEARANCE) return false;
     }
-    for (p in posts) if (FootprintGeometry.distanceTo(enablingFootprint(),
-      x, y, p.x, p.y) < POST_DIAMETER / 2 + 2.0) return false;
+    for (p in posts) {
+      if (FootprintGeometry.distanceTo(enablingFootprint(),
+        x, y, p.x, p.y) < POST_DIAMETER / 2 + 2.0) {
+        return false;
+      }
+    }
     if (FootprintGeometry.gap(receptacleFootprint(),
       connectorX,
       receptacleCentreY(face, wallY),
       enablingFootprint(),
       x,
-      y) < 2.0) return false;
+      y) < 2.0) {
+      return false;
+    }
     return true;
   }
 
@@ -300,11 +322,15 @@ class PendantCase {
   /** Everything the board must leave room for, as footprints at positions (plan view). */
   public function notches():Array<{f:Footprint, x:Float, y:Float}> {
     var raw:Array<{f:Footprint, x:Float, y:Float}> = [];
-    for (c in face.controls) if (c.behind() > PASS_THROUGH) raw.push({
-      f: FootprintGeometry.grow(c.body(), 2.0),
-      x: c.x,
-      y: c.y
-    });
+    for (c in face.controls) {
+      if (c.behind() > PASS_THROUGH) {
+        raw.push({
+          f: FootprintGeometry.grow(c.body(), 2.0),
+          x: c.x,
+          y: c.y
+        });
+      }
+    }
     for (p in posts) raw.push({f: Circle(POST_DIAMETER + 2.0), x: p.x, y: p.y});
     raw.push({f: receptacleFootprint(), x: connectorX, y: receptacleCentreY(face, -face.height / 2 + face.wall)});
     if (enabling != null) raw.push({f: FootprintGeometry.grow(enablingFootprint(), 2.0), x: enabling.x, y: enabling.y});
@@ -317,7 +343,9 @@ class PendantCase {
         for (j in i + 1...result.length) {
           if (merged) break;
           if (FootprintGeometry.gap(result[i].f,
-            result[i].x, result[i].y, result[j].f, result[j].x, result[j].y) >= SLIVER) continue;
+            result[i].x, result[i].y, result[j].f, result[j].x, result[j].y) >= SLIVER) {
+            continue;
+          }
           result[i] = union(result[i], result[j]);
           result.splice(j, 1);
           merged = true;
@@ -413,13 +441,23 @@ class PendantCase {
       taken:Array<{x:Float, y:Float}>):Bool {
     var need = STANDOFF_DIAMETER / 2 + 3.0;
     // The standoffs run from the plate down past the shallow parts, so they clear every control's body.
-    for (c in face.controls) if (FootprintGeometry.distanceTo(c.body(), c.x, c.y, x, y) < need) return false;
-    for (p in posts) if (dist(p.x, p.y, x, y) < STANDOFF_DIAMETER / 2 + POST_DIAMETER / 2 + 3.0) return false;
+    for (c in face.controls) {
+      if (FootprintGeometry.distanceTo(c.body(), c.x, c.y, x, y) < need) return false;
+    }
+    for (p in posts) {
+      if (dist(p.x, p.y, x, y) < STANDOFF_DIAMETER / 2 + POST_DIAMETER / 2 + 3.0) return false;
+    }
     if (FootprintGeometry.distanceTo(receptacleFootprint(),
-      connectorX, receptacleCentreY(face, wallY), x, y) < need) return false;
+      connectorX, receptacleCentreY(face, wallY), x, y) < need) {
+      return false;
+    }
     if (enabling != null && FootprintGeometry.distanceTo(enablingFootprint(),
-      enabling.x, enabling.y, x, y) < need) return false;
-    for (t in taken) if (dist(t.x, t.y, x, y) < 20.0) return false;
+      enabling.x, enabling.y, x, y) < need) {
+      return false;
+    }
+    for (t in taken) {
+      if (dist(t.x, t.y, x, y) < 20.0) return false;
+    }
     return true;
   }
 
@@ -427,10 +465,10 @@ class PendantCase {
   public static function ribTop(boardTop:Float):Float return boardTop - BOARD_THICKNESS - 1.0;
 
   /**
-	 * Every post and standoff must be part of the surrounding structure, not a tower standing on the back wall alone: one
-	 * that touches a wall is already joined to it, any other gets a thin rib to the nearest wall that is clear of the
-	 * deep parts, the receptacle, the enabling switch and the other towers.
-	 */
+   * Every post and standoff must be part of the surrounding structure, not a tower standing on the back wall alone: one
+   * that touches a wall is already joined to it, any other gets a thin rib to the nearest wall that is clear of the
+   * deep parts, the receptacle, the enabling switch and the other towers.
+   */
   static function placeRibs(face:PanelLayout,
       posts:Array<{x:Float, y:Float}>,
       standoffs:Array<{x:Float, y:Float}>,
@@ -481,26 +519,28 @@ class PendantCase {
         }
       }
       // A standoff far from every wall, or with the way blocked, leans on a nearby post that is in line with it.
-      if (!placed) for (p in posts) {
-        if (p.x == tower.x && p.y == tower.y) continue;
-        var dx = p.x - tower.x, dy = p.y - tower.y;
-        var horizontal = Math.abs(dy) <= 2.0 && Math.abs(dx) <= MAX_RIB + POST_DIAMETER;
-        var vertical = Math.abs(dx) <= 2.0 && Math.abs(dy) <= MAX_RIB + POST_DIAMETER;
-        if (!horizontal && !vertical) continue;
-        var span = (horizontal ? Math.abs(dx) : Math.abs(dy)) - tower.r - POST_DIAMETER / 2;
-        if (span > MAX_RIB) continue;
-        var length = span + 2 * RIB_OVERLAP;
-        var sign = horizontal ? (dx > 0 ? 1.0 : -1.0) : (dy > 0 ? 1.0 : -1.0);
-        var reach = tower.r - RIB_OVERLAP + length / 2;
-        var rib = horizontal ? {
-          x: tower.x + sign * reach, y: tower.y, w: length, h: RIB_THICKNESS
-        }
-          : {x: tower.x, y: tower.y + sign * reach, w: RIB_THICKNESS, h: length};
-        var others = [for (t in towers) if (!(t.x == p.x && t.y == p.y)) t];
-        if (ribFree(face, rib, tower, others, connectorX, wallY, enabling, boardTop)) {
-          result.push(rib);
-          placed = true;
-          break;
+      if (!placed) {
+        for (p in posts) {
+          if (p.x == tower.x && p.y == tower.y) continue;
+          var dx = p.x - tower.x, dy = p.y - tower.y;
+          var horizontal = Math.abs(dy) <= 2.0 && Math.abs(dx) <= MAX_RIB + POST_DIAMETER;
+          var vertical = Math.abs(dx) <= 2.0 && Math.abs(dy) <= MAX_RIB + POST_DIAMETER;
+          if (!horizontal && !vertical) continue;
+          var span = (horizontal ? Math.abs(dx) : Math.abs(dy)) - tower.r - POST_DIAMETER / 2;
+          if (span > MAX_RIB) continue;
+          var length = span + 2 * RIB_OVERLAP;
+          var sign = horizontal ? (dx > 0 ? 1.0 : -1.0) : (dy > 0 ? 1.0 : -1.0);
+          var reach = tower.r - RIB_OVERLAP + length / 2;
+          var rib = horizontal ? {
+            x: tower.x + sign * reach, y: tower.y, w: length, h: RIB_THICKNESS
+          }
+            : {x: tower.x, y: tower.y + sign * reach, w: RIB_THICKNESS, h: length};
+          var others = [for (t in towers) if (!(t.x == p.x && t.y == p.y)) t];
+          if (ribFree(face, rib, tower, others, connectorX, wallY, enabling, boardTop)) {
+            result.push(rib);
+            placed = true;
+            break;
+          }
         }
       }
       if (!placed) throw "No clear rib ties the tower at (" + tower.x + ", " + tower.y + ") to a wall";
@@ -518,18 +558,30 @@ class PendantCase {
       boardTop:Float):Bool {
     var footprint = Rect(rib.w, rib.h);
     var top = -ribTop(boardTop);
-    for (c in face.controls) if (c.behind() > top && FootprintGeometry.gap(c.body(),
-      c.x, c.y, footprint, rib.x, rib.y) < BODY_CLEARANCE) return false;
+    for (c in face.controls) {
+      if (c.behind() > top && FootprintGeometry.gap(c.body(),
+        c.x, c.y, footprint, rib.x, rib.y) < BODY_CLEARANCE) {
+        return false;
+      }
+    }
     if (FootprintGeometry.gap(receptacleFootprint(),
       connectorX,
       receptacleCentreY(face, wallY),
       footprint,
       rib.x,
-      rib.y) < 1.0) return false;
+      rib.y) < 1.0) {
+      return false;
+    }
     if (enabling != null && FootprintGeometry.gap(enablingFootprint(),
-      enabling.x, enabling.y, footprint, rib.x, rib.y) < 1.0) return false;
-    for (t in towers) if (t != own && FootprintGeometry.distanceTo(footprint,
-      rib.x, rib.y, t.x, t.y) < t.r + 0.5) return false;
+      enabling.x, enabling.y, footprint, rib.x, rib.y) < 1.0) {
+      return false;
+    }
+    for (t in towers) {
+      if (t != own && FootprintGeometry.distanceTo(footprint,
+        rib.x, rib.y, t.x, t.y) < t.r + 0.5) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -574,19 +626,35 @@ class PendantCase {
       taken:Array<{x:Float, y:Float}>):Bool {
     var slot = Rect(STRAP_SLOT_WIDTH, STRAP_SLOT_HEIGHT);
     // A strap passes behind the parts: keep clear of any that leave less than 8 mm to the back wall.
-    for (c in face.controls) if (c.behind() > face.caseInnerDepth - 8.0 && FootprintGeometry.gap(c.body(),
-      c.x,
-      c.y,
-      slot,
-      x,
-      y) < BODY_CLEARANCE) return false;
-    for (p in posts) if (FootprintGeometry.distanceTo(slot, x, y, p.x, p.y) < POST_DIAMETER / 2 + 3.0) return false;
-    for (s in standoffs) if (FootprintGeometry.distanceTo(slot,
-      x, y, s.x, s.y) < STANDOFF_DIAMETER / 2 + 3.0) return false;
+    for (c in face.controls) {
+      if (c.behind() > face.caseInnerDepth - 8.0 && FootprintGeometry.gap(c.body(),
+        c.x,
+        c.y,
+        slot,
+        x,
+        y) < BODY_CLEARANCE) {
+        return false;
+      }
+    }
+    for (p in posts) {
+      if (FootprintGeometry.distanceTo(slot, x, y, p.x, p.y) < POST_DIAMETER / 2 + 3.0) return false;
+    }
+    for (s in standoffs) {
+      if (FootprintGeometry.distanceTo(slot,
+        x, y, s.x, s.y) < STANDOFF_DIAMETER / 2 + 3.0) {
+        return false;
+      }
+    }
     if (enabling != null && FootprintGeometry.gap(slot,
-      x, y, enablingFootprint(), enabling.x, enabling.y) < 3.0) return false;
-    for (r in ribs) if (FootprintGeometry.gap(slot, x, y, Rect(r.w, r.h), r.x, r.y) < 2.0) return false;
-    for (t in taken) if (dist(t.x, t.y, x, y) < 20.0) return false;
+      x, y, enablingFootprint(), enabling.x, enabling.y) < 3.0) {
+      return false;
+    }
+    for (r in ribs) {
+      if (FootprintGeometry.gap(slot, x, y, Rect(r.w, r.h), r.x, r.y) < 2.0) return false;
+    }
+    for (t in taken) {
+      if (dist(t.x, t.y, x, y) < 20.0) return false;
+    }
     return true;
   }
 
@@ -594,11 +662,11 @@ class PendantCase {
       ay:Float, bx:Float, by:Float):Float return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
   /**
-	 * The inserts and screws the plan implies: an M3 insert in each post with a button head screw through the plate's
-	 * counterbore, and the board's standoffs: an insert in each boss on the plate's back, a standoff of standard length screwed
-	 * into it, and a screw from under the board into the standoff. Screw lengths are the shortest standard ones that reach 75 %
-	 * of what they thread into, and never past it.
-	 */
+   * The inserts and screws the plan implies: an M3 insert in each post with a button head screw through the plate's
+   * counterbore, and the board's standoffs: an insert in each boss on the plate's back, a standoff of standard length screwed
+   * into it, and a screw from under the board into the standoff. Screw lengths are the shortest standard ones that reach 75 %
+   * of what they thread into, and never past it.
+   */
   public function hardware():Array<PanelHardware> {
     var result:Array<PanelHardware> = [];
     var caseInsert = ThreadedInsert.m3(), bossInsert = ThreadedInsert.m2_5Short();
@@ -626,19 +694,21 @@ class PendantCase {
   }
 
   static function standardLength(atLeast:Float, atMost:Float):Float {
-    for (l in [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0]) if (l >= atLeast) {
-      if (l > atMost) throw 'No standard screw length between $atLeast and $atMost mm';
-      return l;
+    for (l in [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0]) {
+      if (l >= atLeast) {
+        if (l > atMost) throw 'No standard screw length between $atLeast and $atMost mm';
+        return l;
+      }
     }
     throw 'No standard screw length reaches $atLeast mm';
   }
 
   /**
-	 * What pcbkit's envelope needs from the case beyond the assembly (`machinekit.electrical.BoardEnvelope` reads the rest):
-	 * the board member, its top side (towards the back wall, where its parts stand), the four mounting holes with the screw
-	 * head under the board and the standoff above it, the fasteners that are the board's mounting, and the receptacle and the
-	 * enabling switch, which are case openings and not parts yet, as openings with the wires that reach the board there.
-	 */
+   * What pcbkit's envelope needs from the case beyond the assembly (`machinekit.electrical.BoardEnvelope` reads the rest):
+   * the board member, its top side (towards the back wall, where its parts stand), the four mounting holes with the screw
+   * head under the board and the standoff above it, the fasteners that are the board's mounting, and the receptacle and the
+   * enabling switch, which are case openings and not parts yet, as openings with the wires that reach the board there.
+   */
   public function boardEnvelope(revision:String):machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
     var source = "https://github.com/tritao/materia/blob/main/machinekit/haxe/src/machinekit/";
     var spec = new machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
@@ -685,12 +755,14 @@ class PendantCase {
       8,
       ["case:receptacle"],
       assumed));
-    if (enabling != null) spec.openings.push(new EnvelopeOpening("enabling",
-      enabling.x,
-      enabling.y,
-      5,
-      ["case:enabling-switch"],
-      assumed));
+    if (enabling != null) {
+      spec.openings.push(new EnvelopeOpening("enabling",
+        enabling.x,
+        enabling.y,
+        5,
+        ["case:enabling-switch"],
+        assumed));
+    }
     spec.connectionDistance = 40.0;
     spec.connectionSource =
       EnvelopeSource.assumed("harness slack from a control's terminals to its header; a budget until the harness is drawn");
@@ -705,16 +777,20 @@ class PendantCase {
       result.push({x: post.x, y: post.y, size: PanelFacePlate.COUNTERBORE, height: 0.0, filled: false});
     }
     for (s in standoffs) result.push({x: s.x, y: s.y, size: STANDOFF_DIAMETER, height: 0.0, filled: true});
-    for (s in strapSlots) result.push({x: s.x,
-      y: s.y, size: STRAP_SLOT_WIDTH, height: STRAP_SLOT_HEIGHT, filled: true});
+    for (s in strapSlots) {
+      result.push({x: s.x,
+        y: s.y, size: STRAP_SLOT_WIDTH, height: STRAP_SLOT_HEIGHT, filled: true});
+    }
     for (r in ribs) result.push({x: r.x, y: r.y, size: r.w, height: r.h, filled: true});
-    if (enabling != null) result.push({
-      x: enabling.x,
-      y: enabling.y,
-      size: ENABLING_DEPTH,
-      height: ENABLING_BODY,
-      filled: false
-    });
+    if (enabling != null) {
+      result.push({
+        x: enabling.x,
+        y: enabling.y,
+        size: ENABLING_DEPTH,
+        height: ENABLING_BODY,
+        filled: false
+      });
+    }
     result.push({
       x: connectorX,
       y: -face.height / 2 + face.wall / 2,
@@ -727,7 +803,7 @@ class PendantCase {
 
   public function outerDepth():Float return face.caseInnerDepth + BACK_WALL;
 
-  /** The face plate with the screw holes that match the posts and a perimeter tongue that fits inside the walls. */
+  /* The face plate with the screw holes that match the posts and a perimeter tongue that fits inside the walls. */
   /** The bosses on the plate's back that the board's standoffs screw into, in panel coordinates. */
   public function bosses():Array<PanelBoss> return [for (s in standoffs) {
     x: s.x, y: s.y,

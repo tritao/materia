@@ -92,7 +92,7 @@ class BeltResonanceTests {
       "saved belt calibration hashes assembly and model through CanonicalJson");
     var replay = new CoreXyPrinter();
     BeltResonanceCalibration.applySaved(replay, robot, overlay);
-    check(replay.describe().machine.transmissions.filter(t -> t.calibration != null).length == 4,
+    check(replay.describe().machine.transmissions.count(t -> t.calibration != null) == 4,
       "portable overlay updates source-generated printers after reload");
     var wrong = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(robot));
     wrong.links[1].mass = wrong.links[1].mass + 0.1;
@@ -113,21 +113,25 @@ class BeltResonanceTests {
       check(calibration.dampingRatio == measurement.dampingRatio && c.stiffnessLaw != null,
         "measured damping retains geometry law");
       var assumptions = c.assumptions;
-      if (assumptions != null) for (a in assumptions) check(a.quantity != "stiffness" && a.quantity != "dampingRatio",
-        "measured quantities are no longer assumptions");
+      if (assumptions != null) {
+        for (a in assumptions) {
+          check(a.quantity != "stiffness" && a.quantity != "dampingRatio",
+            "measured quantities are no longer assumptions");
+        }
+      }
     }
     var wire =
       materia.assembly.AssemblyDefinitionCodec.decode(materia.assembly.AssemblyDefinitionCodec.encode(measured));
     var wireCouplings = wire.couplings;
-    check(wireCouplings != null && wireCouplings.filter(c -> c.calibration != null).length == 4,
+    check(wireCouplings != null && wireCouplings.count(c -> c.calibration != null) == 4,
       "calibration evidence survives assembly wire round trip");
     var saved = assembly.describe();
-    check(saved.machine.transmissions.filter(t -> t.calibration != null).length == 4,
+    check(saved.machine.transmissions.count(t -> t.calibration != null) == 4,
       "source description retains measured properties for rebuilding");
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(calibratedScene);
     var actual = AssemblySimulationBridge.toRobotModel(wire, physical, calibratedScene.assemblyState).model;
     var copied = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(actual));
-    check(copied.couplings.filter(c -> c.calibration != null).length == 4,
+    check(copied.couplings.count(c -> c.calibration != null) == 4,
       "RobotKit serialization preserves measurement provenance");
     var after = DriveLoads.atPosition(actual, position, null, ["x"])[0];
     check(Math.abs(Math.sqrt(after.stiffness / after.mass) / (2 * Math.PI) / measurement.frequencyHz - 1) < 1e-7,
@@ -161,7 +165,7 @@ class BeltResonanceTests {
       AssemblyPhysicalPartView.fromSceneArtifact(clearedScene),
       clearedScene.assemblyState).model;
     var restored = DriveLoads.atPosition(cleared, position, null, ["x"])[0];
-    check(cleared.couplings.filter(c -> c.calibration != null).length == 0
+    check(!cleared.couplings.any(c -> c.calibration != null)
       && Math.abs(restored.stiffness / before.stiffness - 1) < 1e-10,
       "clearing calibration restores authored properties without stale measured metadata");
     println('CoreXY measured calibration passed: ${proposal.beforeFrequency} -> ${proposal.afterFrequency} Hz, EA x${proposal.rigidityFactor}');

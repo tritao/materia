@@ -13,18 +13,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Screw-driven XYZ gantry with a CA head and the shared plate/tube-frame weldment. */
 class GantryWelder extends machinekit.gantry.Gantry {
   /** Shared table height, mm. */
-  public static inline var TABLE_TOP:Float = 800;
+  public static inline final TABLE_TOP:Float = 800;
   /** The forward torch reach shifts the useful tool workspace ahead of the Y carriage travel. */
-  public static inline var TABLE_CENTRE_Y:Float = 200;
-  public static inline var WORK_Y:Float = 200;
+  public static inline final TABLE_CENTRE_Y:Float = 200;
+  public static inline final WORK_Y:Float = 200;
   /** The workpiece's origin, the plate's centre, on the table. The plate and the tube frame beside it are both inside the XYZ workspace. */
-  public static inline var WORK_X:Float = 450;
-  static inline var FIXTURE_SIZE:Float = 20;
+  public static inline final WORK_X:Float = 450;
+  static inline final FIXTURE_SIZE:Float = 20;
   /** Assumed race-root diameter for this generic 16 mm, 10 mm-lead ball screw, mm. */
-  static inline var SCREW_RACE_ROOT_DIAMETER:Float = 13;
+  static inline final SCREW_RACE_ROOT_DIAMETER:Float = 13;
   /** The work clamp's seat on the plate's top, in the plate's frame: a back corner, clear of the seams. */
-  public static inline var CLAMP_X:Float = -60;
-  public static inline var CLAMP_Y:Float = 62;
+  public static inline final CLAMP_X:Float = -60;
+  public static inline final CLAMP_Y:Float = 62;
 
   public final tool:machinekit.robotics.EndEffector;
   public final feeder = new WireFeeder(150, 240, 180);
@@ -37,8 +37,8 @@ class GantryWelder extends machinekit.gantry.Gantry {
     // Reorienting the bent torch makes XYZ counter its long lever arm.
     // The 10 mm ball-screw lead and 48 V drivers supply that carriage
     // speed while the wire stays above the welder's stable feed range.
-    var screw = machinekit.gantry.GantrySpec.GantryDrive
-      .Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
+    var screw =
+      machinekit.gantry.GantrySpec.GantryDrive.Screw(new machinekit.motion.LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.Ball,
       16,
       10,
       1,
@@ -66,7 +66,7 @@ class GantryWelder extends machinekit.gantry.Gantry {
       250), "GWL");
     var head:machinekit.gantry.RotaryHead = this.head ?? throw new Exception("Missing head");
     tool = new ArmWeldingTool().build(head.flange);
-    work = workpiece == null ? new WeldingWorkpiece() : workpiece;
+    work = workpiece ?? new WeldingWorkpiece();
     group("Welding tool");
     include("tool", tool);
     var flange = connector("toolFlange");
@@ -134,8 +134,8 @@ class GantryWelder extends machinekit.gantry.Gantry {
   public function weldment():Weldment return work.weldment().prefixed("work/");
 
   /**
-	 * The cell's welding equipment as its connections give it: the supply's limits, the wire, and the work
-	 * the circuit returns through (the plate the clamp sits on and everything welded to it).
-	 */
+   * The cell's welding equipment as its connections give it: the supply's limits, the wire, and the work
+   * the circuit returns through (the plate the clamp sits on and everything welded to it).
+   */
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 }

@@ -43,13 +43,15 @@ class DhGripperPresentation {
       0,
       Generated("dh-gripper")));
     for (side in ["left", "right"]) {
-      for (index in 0...2) result.explode.push({
-        select: {occurrence: 'finger-$side-screw-$index', subtree: false},
-        direction: new AssemblyVector(0, 1, 0),
-        distance: 35,
-        stage: 1,
-        source: Generated("dh-gripper")
-      });
+      for (index in 0...2) {
+        result.explode.push({
+          select: {occurrence: 'finger-$side-screw-$index', subtree: false},
+          direction: new AssemblyVector(0, 1, 0),
+          distance: 35,
+          stage: 1,
+          source: Generated("dh-gripper")
+        });
+      }
       result.explode.push({
         select: {occurrence: 'finger-$side', subtree: false},
         direction: new AssemblyVector(0, 1, 0),
@@ -81,22 +83,26 @@ class DhGripperPresentation {
         action: install ? Install(select, motion) : Remove(select, motion)
       });
     }
-    for (index in 0...2) move('finger-left-screw-$index',
-      "Remove finger screw " + (index + 1),
-      "Release the screw thread and withdraw the screw from the finger.",
-      35,
-      false);
+    for (index in 0...2) {
+      move('finger-left-screw-$index',
+        "Remove finger screw " + (index + 1),
+        "Release the screw thread and withdraw the screw from the finger.",
+        35,
+        false);
+    }
     move("finger-left", "Withdraw the finger", "Support the left finger and withdraw it from the carriage.", 80, false);
     move("finger-left",
       "Install the replacement finger",
       "Seat the replacement finger on the same carriage datums.",
       80,
       true);
-    for (index in 0...2) move('finger-left-screw-$index',
-      "Reinstall finger screw " + (index + 1),
-      "Reinstall the screw and tighten to the approved supplier specification.",
-      35,
-      true);
+    for (index in 0...2) {
+      move('finger-left-screw-$index',
+        "Reinstall finger screw " + (index + 1),
+        "Reinstall the screw and tighten to the approved supplier specification.",
+        35,
+        true);
+    }
     result.procedures.push({
       id: "finger-change",
       label: "Change left finger",

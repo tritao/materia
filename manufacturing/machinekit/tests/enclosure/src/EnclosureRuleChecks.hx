@@ -50,20 +50,28 @@ class EnclosureRuleChecks {
       "impact-qualification"
     ]) {
       var found = false;
-      for (failure in failures) if (failure.rule == rule && failure.panelId == "door") found = true;
+      for (failure in failures) {
+        if (failure.rule == rule && failure.panelId == "door") found = true;
+      }
       if (!found) throw 'Missing named rule $rule';
     }
     var blocked = false;
     for (failure in EnclosureRules.check([withUse(use, null, [WetChip])],
-      needs)) if (failure.rule == "acm-zone" && failure.zone == "WetChip") blocked = true;
+      needs)) {
+      if (failure.rule == "acm-zone" && failure.zone == "WetChip") blocked = true;
+    }
     if (!blocked) throw "Plain ACM admitted to direct chips";
     var polyUse = withUse(use, PanelCatalogue.require("polycarbonate-6"), [Window]);
     blocked = false;
-    for (failure in EnclosureRules.check([polyUse], needs)) if (failure.rule == "window-qualification") blocked = true;
+    for (failure in EnclosureRules.check([polyUse], needs)) {
+      if (failure.rule == "window-qualification") blocked = true;
+    }
     if (!blocked) throw "Unrated polycarbonate admitted as protective window";
     blocked = false;
     for (failure in EnclosureRules.check([polyUse],
-      withNeeds(needs, null, null, true))) if (failure.rule == "fire-qualification") blocked = true;
+      withNeeds(needs, null, null, true))) {
+      if (failure.rule == "fire-qualification") blocked = true;
+    }
     if (!blocked) throw "Oil mist admitted without a fire record";
     // Explicit test fixture: the records below are synthetic, not catalogue qualifications.
     var qualified = new LaminatedPanel("qualified-fixture",
@@ -80,7 +88,9 @@ class EnclosureRuleChecks {
       });
     var qualifiedUse = withUse(use, qualified, [Splash, Impact], true, true);
     if (EnclosureRules.check([qualifiedUse],
-      needs).length != 0) throw "Qualified fixture should satisfy declared wet/impact rules";
+      needs).length != 0) {
+      throw "Qualified fixture should satisfy declared wet/impact rules";
+    }
     if (EnclosureRules.check([qualifiedUse], withNeeds(needs, null, 100))[0].rule != "heat-limit")
       throw "Heat demand was ignored";
     var windowFailures = EnclosureRules.check([withUse(qualifiedUse, null, [Window])], needs);
@@ -94,9 +104,13 @@ class EnclosureRuleChecks {
     if (EnclosureRules.check([], withNeeds(needs, WetMachining, null, null, false, false)).length != 2)
       throw "Drainage omitted";
     if (EnclosureRules.check([], withNeeds(needs, HeatedChamber, null, null, null, null, false))[0].rule
-      != "chamber-control") throw "Chamber control omitted";
+      != "chamber-control") {
+      throw "Chamber control omitted";
+    }
     if (EnclosureRules.check([], withNeeds(needs, Press, null, null, null, null, null, false))[0].rule
-      != "boundary-guard") throw "Press boundary guard omitted";
+      != "boundary-guard") {
+      throw "Press boundary guard omitted";
+    }
     println("Enclosure zone/process rules passed");
   }
 }

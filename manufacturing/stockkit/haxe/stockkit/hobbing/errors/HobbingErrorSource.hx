@@ -11,14 +11,16 @@ class HobbingErrorSource {
   public final part:String;
   public final basis:String;
   public final apply:(Float, HobbingAxes) -> HobbingAxes;
-  public final warp:Null<Vec3->Vec3>;
+  public final warp:Null<(Vec3) -> Vec3>;
   public function new(id:String,
       part:String,
       basis:String,
       apply:(Float, HobbingAxes) -> HobbingAxes,
-      ?warp:Vec3->Vec3) {
+      ?warp:(Vec3) -> Vec3) {
     if (id == null || id == ""
-      || part == null || part == "" || basis == null || basis == "") throw "error source needs provenance";
+      || part == null || part == "" || basis == null || basis == "") {
+      throw "error source needs provenance";
+    }
     this.id = id;
     this.part = part;
     this.basis = basis;
@@ -28,8 +30,8 @@ class HobbingErrorSource {
   static function amplitude(v:Float):Void {
     if (!Math.isFinite(v) || v < 0) throw "invalid error amplitude";
   }
-  static function shifted(a:HobbingAxes, change:HobbingPoseOffset->Void):HobbingAxes {
-    var offset = a.offset == null ? new HobbingPoseOffset() : a.offset.copy();
+  static function shifted(a:HobbingAxes, change:(HobbingPoseOffset) -> Void):HobbingAxes {
+    var offset = a.offset?.copy() ?? new HobbingPoseOffset();
     change(offset);
     return new HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c, offset);
   }
@@ -55,7 +57,7 @@ class HobbingErrorSource {
       stiffness:Float,
       pivotDepth:Float,
       forceHeight:Float,
-      radialForce:Float->Float):HobbingErrorSource {
+      radialForce:(Float) -> Float):HobbingErrorSource {
     if (!Math.isFinite(stiffness) || stiffness <= 0) throw "table moment stiffness required";
     amplitude(pivotDepth);
     amplitude(forceHeight);
@@ -68,7 +70,9 @@ class HobbingErrorSource {
         var theta = force * forceHeight / (1000 * stiffness);
         return shifted(a, o -> {
           if ((o.workTiltX != 0
-            || o.workTiltY != 0) && o.workPivotZ != -pivotDepth) throw "incompatible table tilt pivots";
+            || o.workTiltY != 0) && o.workPivotZ != -pivotDepth) {
+            throw "incompatible table tilt pivots";
+          }
           o.workPivotZ = -pivotDepth;
           o.workTiltX -= theta * Math.sin(a.c);
           o.workTiltY -= theta * Math.cos(a.c);
@@ -105,7 +109,7 @@ class HobbingErrorSource {
       'assumed peak $peak rad, harmonic $order; not a measured error map',
       (t, a) -> new HobbingAxes(a.x, a.y, a.z, a.a, a.b, a.c - peak * Math.sin(order * a.c), a.offset));
   }
-  public static function measuredSync(part:String, error:Float->Float, basis:String):HobbingErrorSource {
+  public static function measuredSync(part:String, error:(Float) -> Float, basis:String):HobbingErrorSource {
     return new HobbingErrorSource("sync",
       part,
       "measured HB7 C-minus-baseline following error: " + basis,
@@ -116,8 +120,8 @@ class HobbingErrorSource {
   public static function latency(part:String,
       delay:Float,
       ratio:Float,
-      master:Float->Float,
-      velocity:Float->Float,
+      master:(Float) -> Float,
+      velocity:(Float) -> Float,
       predict:Bool):HobbingErrorSource {
     amplitude(delay);
     if (!Math.isFinite(ratio)) throw "invalid sync ratio";
@@ -141,7 +145,7 @@ class HobbingErrorSource {
         return new Vec3(p.x * scale, p.y * scale, p.z);
       });
   }
-  public static function wall(part:String, stiffness:Float, radialForce:Float->Float):HobbingErrorSource {
+  public static function wall(part:String, stiffness:Float, radialForce:(Float) -> Float):HobbingErrorSource {
     if (!Math.isFinite(stiffness) || stiffness <= 0) throw "supported wall stiffness must be stated in N/mm";
     return new HobbingErrorSource("wall", part,
       "quasistatic local wall recession F/k; supported stiffness explicitly supplied, not inferred from pressure", (t,

@@ -69,21 +69,21 @@ class HobberScenePresentation {
     if (definition == null) throw "Unified scene needs its assembly";
     stateDriveJerk(scene, assembly, definition);
     var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
-      belts: existingMotion != null ? existingMotion.belts : [],
-      program: existingMotion != null ? existingMotion.program : null,
-      virtualDevice: existingMotion != null ? existingMotion.virtualDevice : null,
-      contacts: existingMotion != null ? existingMotion.contacts : null,
-      digitalProgram: existingMotion != null ? existingMotion.digitalProgram : null,
-      pressBrake: existingMotion != null ? existingMotion.pressBrake : null,
+      belts: existingMotion?.belts ?? [],
+      program: existingMotion?.program,
+      virtualDevice: existingMotion?.virtualDevice,
+      contacts: existingMotion?.contacts,
+      digitalProgram: existingMotion?.digitalProgram,
+      pressBrake: existingMotion?.pressBrake,
       hobbing: hobbing,
       enclosureGuard: enclosureGuard,
-      cableChains: existingMotion != null ? existingMotion.cableChains : null,
-      printedPatterns: existingMotion != null ? existingMotion.printedPatterns : null
+      cableChains: existingMotion?.cableChains,
+      printedPatterns: existingMotion?.printedPatterns
     };
     var existingProject = scene.project;
     var project:materia.project.SceneArtifact.SceneArtifactProject = {
-      sources: existingProject != null ? existingProject.sources : null,
-      histories: existingProject != null ? existingProject.histories : null,
+      sources: existingProject?.sources,
+      histories: existingProject?.histories,
       navigation: [
         {
           occurrence: "machine/bed/casting",
@@ -98,9 +98,9 @@ class HobberScenePresentation {
           target: machinekit.tooling.CastingMoldView.REFERENCE_ID
         }
       ],
-      variant: existingProject != null ? existingProject.variant : null,
-      dynamicParts: existingProject != null ? existingProject.dynamicParts : [],
-      motions: existingProject != null ? existingProject.motions : []
+      variant: existingProject?.variant,
+      dynamicParts: existingProject?.dynamicParts ?? [],
+      motions: existingProject?.motions ?? []
     };
     return HobberInspectionViews.apply({
       sheets: scene.sheets,
@@ -137,9 +137,13 @@ class HobberScenePresentation {
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     var drives = ["machine/Xdrive", "machine/Ydrive", "machine/Zdrive", "machine/table-drive"];
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
-    for (entry in assembly.components()) for (drive in drives) if (entry.id == drive + "-driver") {
-      var driver = entry.component.motorDriver();
-      if (driver != null) drivers.set(drive, driver);
+    for (entry in assembly.components()) {
+      for (drive in drives) {
+        if (entry.id == drive + "-driver") {
+          var driver = entry.component.motorDriver();
+          if (driver != null) drivers.set(drive, driver);
+        }
+      }
     }
     cadbridge.ServoJerkAssumptions.apply(definition,
       model,

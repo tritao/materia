@@ -68,6 +68,6 @@ class ExampleLoadJob {
   public function take():Null<GeneratedAssemblyScene> {
     if (failure != null) throw failure;
     control.throwIfCancelled();
-    return project == null ? null : project.take();
+    return project?.take();
   }
 }

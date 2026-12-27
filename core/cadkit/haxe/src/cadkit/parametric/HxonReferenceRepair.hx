@@ -43,15 +43,19 @@ class HxonReferenceRepair {
     switch owner.kind {
       case "fillet", "chamfer":
         add(owner, "source", "edge_name", "edge");
-        for (child in owner.children) if (child.kind == "edge")
-          add(child, "source", "edge_name", "edge #" + child.id);
+        for (child in owner.children) {
+          if (child.kind == "edge")
+            add(child, "source", "edge_name", "edge #" + child.id);
+        }
       case "sweep": add(owner, "path", "edge_name", "path edge");
       case "shell", "draft": add(owner, "source", "face_name", "face");
       case "hole": add(owner, "target", "face_name", "face");
       case "constrained":
         add(owner, "support", "face_name", "face");
-        for (child in owner.children) if (child.kind == "projectEdge")
-          add(child, "source", "edge_name", "projection #" + child.id);
+        for (child in owner.children) {
+          if (child.kind == "projectEdge")
+            add(child, "source", "edge_name", "projection #" + child.id);
+        }
       default:
     }
     return result;
@@ -78,13 +82,15 @@ class HxonReferenceRepair {
       for (target in targets(owner)) {
         if (blocked.exists(target.producer)) continue;
         var support = supports.get(target.producer);
-        if (support == null) switch DocumentHxon.repairSupport(hxon, target.producer) {
-          case Ok(doc):
-            supports.set(target.producer, doc);
-            support = doc;
-          case Err(_):
-            blocked.set(target.producer, true);
-            continue;
+        if (support == null) {
+          switch DocumentHxon.repairSupport(hxon, target.producer) {
+            case Ok(doc):
+              supports.set(target.producer, doc);
+              support = doc;
+            case Err(_):
+              blocked.set(target.producer, true);
+              continue;
+          }
         }
         final block = hxon.blockById(target.id);
         if (block == null || support == null) continue;
@@ -109,8 +115,12 @@ class HxonReferenceRepair {
     }
     for (node in hxon.binding.document.roots[0].children) {
       if (node.kind == "body") {
-        if (active(node)) for (child in node.children) inspect(child);
-      } else inspect(node);
+        if (active(node)) {
+          for (child in node.children) inspect(child);
+        }
+      } else {
+        inspect(node);
+      }
     }
     return issues;
   }
@@ -158,11 +168,15 @@ class HxonReferenceRepair {
       final pick = new HxonFaceSupport(support, index, FaceWorkplane.xForNormal);
       name = pick.name;
       final axis = block.field("face_axis");
-      if (axis != null) switch axis.expression {
-        case Items(values):
-          for (value in values) if (!value.match(Decimal(_, _) | Negative(Decimal(_, _))))
-            return Err("Edit the driving face axis in HXON");
-        default: return Err("Edit the driving face axis in HXON");
+      if (axis != null) {
+        switch axis.expression {
+          case Items(values):
+            for (value in values) {
+              if (!value.match(Decimal(_, _) | Negative(Decimal(_, _))))
+                return Err("Edit the driving face axis in HXON");
+            }
+          default: return Err("Edit the driving face axis in HXON");
+        }
       }
       final n = pick.normal;
       next = try next.setField(target.id, "face_axis", '[${n.x}, ${n.y}, ${n.z}]');

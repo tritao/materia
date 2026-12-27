@@ -38,7 +38,7 @@ class MobileWelderCell extends MachineAssembly {
     include("work", work);
     group("Charging");
     addComponent("charger", charger, AssemblyFrames.translation(ORIGIN.x, ORIGIN.y + dockStandoff, charger.height / 2));
-    var desired:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(2000, -150, tableTop, 0, 0,
+    var desired:AssemblyFrame = new AssemblyFrame(2000, -150, tableTop, 0, 0,
       Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     var tableFrame = solvedPoses().get("table");
     if (tableFrame == null) throw "Mobile welder cell has no solved pose for table";

@@ -29,7 +29,7 @@ typedef ReleaseGeometryPart = {
  * distance. Native resources remain owned until the final contact query closes.
  */
 class ToolingReleaseExport {
-  static inline var CONTACT_MM = 1e-6;
+  static inline final CONTACT_MM = 1e-6;
 
   static function bounds(part:Model):materia.casting.Box3 {
     var box = part.shape.bounds(), a = box.get_min(), b = box.get_max();
@@ -57,15 +57,19 @@ class ToolingReleaseExport {
     var stock = context.stock, bottom = Math.abs(z) <= CONTACT_MM;
     var top = Math.abs(z - stock.measuredThickness) <= CONTACT_MM, coated = stock.coatedFace;
     if (bottom && (coated == materia.tooling.ToolingEnums.CoatedFace.Both
-      || coated == materia.tooling.ToolingEnums.CoatedFace.NegativeZ)) return false;
+      || coated == materia.tooling.ToolingEnums.CoatedFace.NegativeZ)) {
+      return false;
+    }
     if (top && (coated == materia.tooling.ToolingEnums.CoatedFace.Both
-      || coated == materia.tooling.ToolingEnums.CoatedFace.PositiveZ)) return false;
+      || coated == materia.tooling.ToolingEnums.CoatedFace.PositiveZ)) {
+      return false;
+    }
     return true;
   }
 
   /** Borrowed geometry; a single exact surface query serves mold and fixture
-	 * assemblies. Each contact query uses its own copies and closes on throw.
-	 */
+   * assemblies. Each contact query uses its own copies and closes on throw.
+   */
   public static function fromGeometry(sourceId:String,
       system:ReleaseSystem,
       coveringThicknessMm:Float,
@@ -109,11 +113,17 @@ class ToolingReleaseExport {
       }
     }
     for (entry in parts) add(entry.id, entry.sourceIds, entry.part, entry.substrate, entry.stock);
-    for (steel in contacts) if (ReleasePlans.isBonding(steel.face.substrate)) {
-      for (tool in contacts) if (!ReleasePlans.isBonding(tool.face.substrate) && mayTouch(steel.bounds,
-        tool.bounds) && steel.part.shape.distance(tool.part.shape)
-        <= CONTACT_MM) steel.face.adjacentCoatedFaceIds.push(tool.face.id);
-      std.Comparison.sort(steel.face.adjacentCoatedFaceIds);
+    for (steel in contacts) {
+      if (ReleasePlans.isBonding(steel.face.substrate)) {
+        for (tool in contacts) {
+          if (!ReleasePlans.isBonding(tool.face.substrate) && mayTouch(steel.bounds,
+            tool.bounds) && steel.part.shape.distance(tool.part.shape)
+            <= CONTACT_MM) {
+            steel.face.adjacentCoatedFaceIds.push(tool.face.id);
+          }
+        }
+        std.Comparison.sort(steel.face.adjacentCoatedFaceIds);
+      }
     }
     var result = ReleasePlans.build(sourceId, system, coveringThicknessMm, faces);
     return result;
@@ -152,11 +162,13 @@ class ToolingReleaseExport {
         Board,
         {stock: member.panel.stock, pose: member.pose});
     }
-    for (core in plan.cores) add(core.id,
-      [core.featureId],
-      machinekit.structural.CastingRegionCad.part(core.cavity),
-      EPSCovering,
-      null);
+    for (core in plan.cores) {
+      add(core.id,
+        [core.featureId],
+        machinekit.structural.CastingRegionCad.part(core.cavity),
+        EPSCovering,
+        null);
+    }
     for (former in plan.formers) {
       var items = shop.formers.filter(item -> item.id == former.volume.id);
       if (items.length != 1) throw "Missing former construction for release surfaces: " + former.volume.id;
@@ -170,27 +182,39 @@ class ToolingReleaseExport {
           ToolingVolume.geometryOf(former.volume),
           Board,
           {stock: plan.document.recipe.panel, pose: item.construction.stockToMold});
-      } else for (board in item.boards) add(board.id,
-        former.featureIds,
-        machinekit.structural.CastingRegionCad.part(board.region),
-        Board,
-        {stock: board.stock, pose: board.pose});
+      } else {
+        for (board in item.boards) {
+          add(board.id,
+            former.featureIds,
+            machinekit.structural.CastingRegionCad.part(board.region),
+            Board,
+            {stock: board.stock, pose: board.pose});
+        }
+      }
     }
-    for (seal in plan.seals) add(seal.volume.id,
-      [seal.insertId],
-      ToolingVolume.geometryOf(seal.volume),
-      SealedCompound,
-      null);
-    for (fixture in plan.fixtures) for (volume in MoldFixtures.volumes(fixture)) add(volume.id,
-      [fixture.insertId],
-      ToolingVolume.geometryOf(volume),
-      ToolingMetal,
-      null);
-    for (insert in plan.document.input.inserts) add(materia.tooling.ToolingIds.derive("insert-", insert.id),
-      [insert.id],
-      CastingMoldCad.steel(plan, insert.id),
-      BondingSteel,
-      null);
+    for (seal in plan.seals) {
+      add(seal.volume.id,
+        [seal.insertId],
+        ToolingVolume.geometryOf(seal.volume),
+        SealedCompound,
+        null);
+    }
+    for (fixture in plan.fixtures) {
+      for (volume in MoldFixtures.volumes(fixture)) {
+        add(volume.id,
+          [fixture.insertId],
+          ToolingVolume.geometryOf(volume),
+          ToolingMetal,
+          null);
+      }
+    }
+    for (insert in plan.document.input.inserts) {
+      add(materia.tooling.ToolingIds.derive("insert-", insert.id),
+        [insert.id],
+        CastingMoldCad.steel(plan, insert.id),
+        BondingSteel,
+        null);
+    }
     for (hardware in CastingMoldCad.anchorComponents(plan)) {
       add(hardware.id,
         [hardware.insertId, hardware.anchorId],
@@ -201,14 +225,16 @@ class ToolingReleaseExport {
     // Reuse the actual shared hardware builders, including threaded masks,
     // end caps and fixture screws. No second screw-stack implementation.
     var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
-    for (row in assembly.components()) if (!seen.exists(row.id)) {
-      var rowPose = poses.get(row.id);
-      if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
-      add(row.id,
-        [plan.document.input.id],
-        posed.posed(row.component, rowPose),
-        ToolingMetal,
-        null);
+    for (row in assembly.components()) {
+      if (!seen.exists(row.id)) {
+        var rowPose = poses.get(row.id);
+        if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
+        add(row.id,
+          [plan.document.input.id],
+          posed.posed(row.component, rowPose),
+          ToolingMetal,
+          null);
+      }
     }
     var result = fromGeometry(plan.document.input.id,
       plan.document.recipe.releaseSystem,
@@ -219,8 +245,8 @@ class ToolingReleaseExport {
   }
 
   /** Fixture assemblies supply their already-built source casting and parts.
-	 * Surface extraction and process planning are the same path as mold tooling.
-	 */
+   * Surface extraction and process planning are the same path as mold tooling.
+   */
   public static function fromAssembly(document:materia.tooling.ToolingDocument,
       assembly:machinekit.assembly.MachineAssembly):ReleasePlan {
     var scope = new Scope(), parts:Array<ReleaseGeometryPart> = [], resin:Null<Part> = null;
@@ -278,8 +304,8 @@ class ToolingReleaseExport {
   public static function write(plan:CastingMoldPlan,
       shop:FormerShopExport.FormerShopReport,
       dir:String,
-      ?chemical:materia.tooling
-    .ToolingValidation):Array<materia.tooling.ToolingValidation> return writeReport(build(plan, shop),
+      ?chemical:materia.tooling.ToolingValidation):Array<materia.tooling.ToolingValidation> return writeReport(build(plan,
+    shop),
     materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
     dir,
     chemical);
@@ -317,7 +343,9 @@ class ToolingReleaseExport {
         std.json.JsonValue.Text("fabrication.materials.compatibility")),
       new std.json.JsonField("chemicalCompatibility", materia.project.CanonicalJson.toJsonValue(chemical)),
       new std.json.JsonField("validation", materia.project.CanonicalJson.toJsonValue(checks))
-    ]) fields.push(entry);
+    ]) {
+      fields.push(entry);
+    }
     FileAccess.writeText(dir + "/release-system.json",
       materia.tooling.ToolingCodec.canonical(std.json.JsonValue.Object(std.json.JsonObject.of(fields)))
       + "\n");

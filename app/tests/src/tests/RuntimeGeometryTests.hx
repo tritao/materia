@@ -176,7 +176,7 @@ class RuntimeGeometryTests {
 
       var cached:app.EditorScene.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
       var retained = cached.geometries.get(0);
-      var transform = nativekit.scene.Transform.identity().translated(0.15, 0, 0.04);
+      var transform = Transform.identity().translated(0.15, 0, 0.04);
       var beforeTransform = scene.visualRevision;
       scene.setRuntimeGeometryPartTransform(id, 0, transform);
       var moved = Present.of(scene.renderSnapshot().findNode(parts[0])).bounds();
@@ -192,8 +192,8 @@ class RuntimeGeometryTests {
 
       // Keep the unrelated rectangle from occluding the small posed triangle.
       scene.setRuntimeGeometry(second, new GeometryData());
-      var posed = scene.configureRenderView(new nativekit.scene.SceneView(),
-        nativekit.scene.Transform.identity(),
+      var posed = scene.configureRenderView(new SceneView(),
+        Transform.identity(),
         [{id: id, position: [0.5, 0, 0], rotation: [0.0, 0, 0, 1]}]);
       var hit = scene.pickHitRayWithView(posed, 0.662, 0.002, 1, 0, 0, -1);
       check(hit.id == id,

@@ -120,9 +120,9 @@ class PlanarRegion implements std.Disposable {
   }
 
   /**
-	 * The region of `solid` on the plane z = `height` (the solid's own units), moved down to z = 0 so that
-	 * the sections of every layer lie in one plane and can be combined with booleans.
-	 */
+   * The region of `solid` on the plane z = `height` (the solid's own units), moved down to z = 0 so that
+   * the sections of every layer lie in one plane and can be combined with booleans.
+   */
   public static function section(solid:Shape, height:Float):PlanarRegion {
     var cut = solid.section(Geometry.vec3(0.0, 0.0, height), Geometry.vec3(0.0, 0.0, 1.0));
     defer cut.close();
@@ -146,10 +146,10 @@ class PlanarRegion implements std.Disposable {
   public function fuse(other:PlanarRegion):PlanarRegion return new PlanarRegion(shape.planarFuse(other.shape));
 
   /**
-	 * Every boundary loop, outer loops counter-clockwise and holes clockwise, so the material is always on
-	 * the left. Lines and circular arcs are exact; other curves are cut into lines within `chordTolerance`.
-	 */
-  public function loops(?chordTolerance:Float = 0.00001):Array<PlanarLoop> {
+   * Every boundary loop, outer loops counter-clockwise and holes clockwise, so the material is always on
+   * the left. Lines and circular arcs are exact; other curves are cut into lines within `chordTolerance`.
+   */
+  public function loops(chordTolerance:Float = 0.00001):Array<PlanarLoop> {
     if (isEmpty()) return [];
     var bytes = shape.planarBoundary(chordTolerance);
     var count = (bytes.length / 112).toInt();

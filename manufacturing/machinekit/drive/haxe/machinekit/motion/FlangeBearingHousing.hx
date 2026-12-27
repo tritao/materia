@@ -48,9 +48,10 @@ class FlangeBearingHousing extends MachineComponent {
     this.mountScrew = mountScrew;
     this.fit = fit;
     this.allowance = BearingFit.housingAllowance(fit, bearing.outside);
-    if (isExactly(FlangeBearingHousing))
+    if (isExactly(FlangeBearingHousing)) {
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    }
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, depth / 2));
     var i = 1;
     for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));
@@ -78,8 +79,10 @@ class FlangeBearingHousing extends MachineComponent {
   /** The block, its bore and (outside the envelope) its bolt holes; the constructor's collision hulls come from it too. */
   function drawing(b:cadkit.parametric.recording.DocumentBuilder, detail:ComponentDetail):cadkit.parametric.Feature {
     var holes = [machinekit.component.MountingHoles.bore("bore", bearing.outside + allowance, depth)];
-    if (detail != Envelope) holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(),
-      mountScrewPart(10).clearanceDiameter(Medium), depth));
+    if (detail != Envelope) {
+      holes = holes.concat(machinekit.component.MountingHoles.clearance(boltPattern(),
+        mountScrewPart(10).clearanceDiameter(Medium), depth));
+    }
     return b.label(b.holes(b.label(b.boxBetween(-face / 2, face / 2, -face / 2, face / 2, 0, depth), "Block"), holes),
       "Bore and bolts");
   }
@@ -105,7 +108,7 @@ class FlangeBearingHousing extends MachineComponent {
         ComponentRecipeSupport.choice("fit", ["Slip", "Transition", "Interference"], "Slip")
       ],
       v -> new FlangeBearingHousing(DeepGrooveBearing.metric(v.token("bearing"), v.boolean("shielded")),
-      machinekit.standard.BearingFit.housingFromToken(v.token("fit"))))
+      BearingFit.housingFromToken(v.token("fit"))))
       .numbered(v -> 'FLANGE-HOUSING-${v.token("bearing")}-${v.token("fit").toUpperCase()}')
       .procured(_ -> Make("casting and machining")));
   }

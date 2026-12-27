@@ -24,8 +24,12 @@ class HobMeshTests {
         && Math.abs(nx * nx + ny * ny + nz * nz - 1) < 1e-5,
         "invalid mesh normal");
       var key = Math.round(x * 1e6) + ":" + Math.round(y * 1e6) + ":" + Math.round(z * 1e6);
-      if (!vertices.exists(key)) vertices.set(key, next++);
-      ids.push(vertices.get(key));
+      var vertexId = vertices.get(key);
+      if (vertexId == null) {
+        vertexId = next++;
+        vertices.set(key, vertexId);
+      }
+      ids.push(vertexId);
     }
     var edges:Map<String, {count:Int, balance:Int}> = [], faces:Map<String, Bool> = [], volume = 0.0;
     var neighbours:Map<Int, Array<Int>> = [];
@@ -35,7 +39,7 @@ class HobMeshTests {
       var u = ids[a], v = ids[b], w = ids[c];
       check(u != v && v != w && w != u, "collapsed mesh triangle");
       var sorted = [u, v, w];
-      sorted.sort((x, y) -> x - y);
+      sorted.sort((x, y) -> std.Comparison.compare(x, y));
       var face = sorted.join(":");
       check(!faces.exists(face), "duplicate mesh face");
       faces.set(face, true);
@@ -46,8 +50,7 @@ class HobMeshTests {
       volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
       for (pair in [[u, v], [v, w], [w, u]]) {
         var lo = Math.min(pair[0], pair[1]).toInt(), hi = Math.max(pair[0], pair[1]).toInt(), key = lo + ":" + hi;
-        if (!edges.exists(key)) edges.set(key, {count: 0, balance: 0});
-        var edge = edges.get(key);
+        var edge = edges.get(key) ?? {count: 0, balance: 0};
         edges.set(key, {
           count: edge.count + 1,
           balance: edge.balance + (pair[0] == lo ? 1 : -1)
@@ -56,8 +59,8 @@ class HobMeshTests {
         neighbours.get(pair[0]).push(pair[1]);
       }
     }
-    for (key in edges.keys()) {
-      var edge = edges.get(key);
+    for (key => value in edges) {
+      var edge = value;
       check(edge.count == 2, 'nonmanifold or open mesh edge $key: ${edge.count} faces');
       check(edge.balance == 0, 'inconsistent mesh winding at $key');
     }
@@ -67,7 +70,11 @@ class HobMeshTests {
       if (v == null || seen.exists(v)) continue;
       seen.set(v, true);
       var adj = neighbours.get(v);
-      if (adj != null) for (n in adj) if (!seen.exists(n)) stack.push(n);
+      if (adj != null) {
+        for (n in adj) {
+          if (!seen.exists(n)) stack.push(n);
+        }
+      }
     }
     check(seen.keys().hasNext() && [for (k in seen.keys()) k].length == next, "disconnected mesh shells");
     check(next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,
@@ -81,15 +88,17 @@ class HobMeshTests {
     if (scene >= 0) {
       var data = materia.project.SceneArtifact
         .decode(std.fs.Files.read(std.process.Environment.arguments()[scene + 1]).unwrap());
-      for (part in data.parts) validate({
-        positions: [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)],
-        normals: [for (i in 0...part.vertexCount * 3) part.normals.getDouble(i * 8)],
-        indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
-      });
+      for (part in data.parts) {
+        validate({
+          positions: [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)],
+          normals: [for (i in 0...part.vertexCount * 3) part.normals.getDouble(i * 8)],
+          indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
+        });
+      }
       println('Hob scene mesh: $checks checks passed');
       return;
     }
-    var reference = std.process.Environment.arguments().indexOf("reference") >= 0;
+    var reference = std.process.Environment.arguments().contains("reference");
     var cases = reference ? [{gashes: 12, rake: 0.0, starts: 1}] : [
       {gashes: 4, rake: 0.0, starts: 2},
       {gashes: 4, rake: 0.12, starts: 2},
@@ -108,9 +117,11 @@ class HobMeshTests {
       var mesh = HobMesh.fromShape(shape.shape, hob.parameterNumber("surfaceTolerance")), volume = validate(mesh);
       check(Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
         "mesh volume differs from CAD by more than 0.5 percent");
-      for (i in 0...(mesh.positions.length / 3).toInt()) check(mesh.positions[i * 3 + 2] >= -1e-7
-        && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
-        "mesh crosses an end face");
+      for (i in 0...(mesh.positions.length / 3).toInt()) {
+        check(mesh.positions[i * 3 + 2] >= -1e-7
+          && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
+          "mesh crosses an end face");
+      }
     }
     if (!reference) {
       // A fine hob's teeth are a run of alike faces, each bounded by the next; naming tells them apart without folding one
@@ -122,8 +133,12 @@ class HobMeshTests {
       _ = std.io.Stdio.stdout().flush();
       var fineSolid = HobSolid.build(new Hob(fineTool.values()));
       var longest = 0;
-      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.codePointCount() > longest) longest =
-        name.codePointCount();
+      for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) {
+        if (name.codePointCount() > longest) {
+          longest =
+            name.codePointCount();
+        }
+      }
       fineSolid.close();
       check(longest < 4000, 'fine hob face names grew to $longest characters');
     }

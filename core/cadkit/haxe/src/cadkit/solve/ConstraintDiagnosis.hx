@@ -61,11 +61,11 @@ class DiagnosisReport {
   }
 
   /**
-		The same report with some owners left out of its lists. Their rows still count in the rank and
-		degrees of freedom; a dependency group keeps its remaining owners, and one with none left (a
-		dependency among hidden rows only) goes.
-	*/
-  public function withoutOwners(hidden:String->Bool):DiagnosisReport {
+    The same report with some owners left out of its lists. Their rows still count in the rank and
+    degrees of freedom; a dependency group keeps its remaining owners, and one with none left (a
+    dependency among hidden rows only) goes.
+   */
+  public function withoutOwners(hidden:(String) -> Bool):DiagnosisReport {
     var shown = (owners:Array<String>) -> [for (owner in owners) if (!hidden(owner)) owner];
     var groups:Array<DependencyGroup> = [];
     for (group in dependencyGroups) {
@@ -87,22 +87,25 @@ class DiagnosisReport {
 
   function ownersOf(satisfied:Bool):Array<String> {
     var result:Array<String> = [];
-    for (group in dependencyGroups)
-      if (group.satisfied == satisfied)
-        for (owner in group.owners)
-          if (result.indexOf(owner) < 0)
+    for (group in dependencyGroups) {
+      if (group.satisfied == satisfied) {
+        for (owner in group.owners) {
+          if (!result.contains(owner))
             result.push(owner);
+        }
+      }
+    }
     std.Comparison.sort(result);
     return result;
   }
 }
 
 /**
-	A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope
-	ordering, computed once by a caller whose structure does not change
-	between diagnoses (a drag). `neighbours` must include every pair of rows
-	that can share a variable, so no entry ever falls outside the envelope.
-*/
+  A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope
+  ordering, computed once by a caller whose structure does not change
+  between diagnoses (a drag). `neighbours` must include every pair of rows
+  that can share a variable, so no entry ever falls outside the envelope.
+ */
 typedef RowStructure = {
   var neighbours:Array<Array<Int>>;
   var position:Array<Int>;
@@ -124,7 +127,7 @@ typedef DiagnosisInput = {
   @:optional var rankTolerance:Float;
 }
 
-/**
+/*
 	Constraint diagnosis over a Jacobian, independent of what produced it
 	(`cadkit/plans/CONSTRAINT_SOLVING.md`, C1):
 	1. rows are split into subsystems that share no variable;
@@ -156,22 +159,22 @@ private typedef SparseFactor = {
 
 class ConstraintDiagnosis {
   /**
-		Thresholds, in one place (sketches and assembly closures both use these defaults):
-		- rank tolerance, default 1e-6: rows closer than this (relative, after equilibration) are dependent. It is
-		  also the smallest tolerance the sparse path can decide (`SPARSE_TOLERANCE`): a Gram pivot is about the
-		  square of a row's distance and is accurate to ~1e-16.
-		- `MEMBER_TOLERANCE` 1e-7: a circuit coefficient below this share of the largest is not a member.
-		- `NEAR_DEGENERATE_RATIO` 1e3: a kept row within this factor of the rank threshold is flagged near-degenerate.
-		- `INDEPENDENT_PIVOT` 1e-8: with a smaller rank tolerance, the Gram pivot that still proves independence.
-		Elsewhere: `SolverSettings.tolerance` (sketch residual), `LevenbergMarquardt.STATIONARY_RATIO` (when a stop
-		is a least-squares point), and the witness steps (`SketchSolver`: 2% of the sketch size;
-		`AssemblyLoopSolver.WITNESS_STEP`: 1e-3 of driven coordinates).
-	*/
-  public static inline var DEFAULT_RANK_TOLERANCE:Float = 1e-6;
+    Thresholds, in one place (sketches and assembly closures both use these defaults):
+    - rank tolerance, default 1e-6: rows closer than this (relative, after equilibration) are dependent. It is
+      also the smallest tolerance the sparse path can decide (`SPARSE_TOLERANCE`): a Gram pivot is about the
+      square of a row's distance and is accurate to ~1e-16.
+    - `MEMBER_TOLERANCE` 1e-7: a circuit coefficient below this share of the largest is not a member.
+    - `NEAR_DEGENERATE_RATIO` 1e3: a kept row within this factor of the rank threshold is flagged near-degenerate.
+    - `INDEPENDENT_PIVOT` 1e-8: with a smaller rank tolerance, the Gram pivot that still proves independence.
+    Elsewhere: `SolverSettings.tolerance` (sketch residual), `LevenbergMarquardt.STATIONARY_RATIO` (when a stop
+    is a least-squares point), and the witness steps (`SketchSolver`: 2% of the sketch size;
+    `AssemblyLoopSolver.WITNESS_STEP`: 1e-3 of driven coordinates).
+   */
+  public static inline final DEFAULT_RANK_TOLERANCE:Float = 1e-6;
   /** Share of a circuit's largest coefficient below which an owner is not a member. */
-  static inline var MEMBER_TOLERANCE:Float = 1e-7;
+  static inline final MEMBER_TOLERANCE:Float = 1e-7;
   /** How far above the rank threshold a pivot must be not to count as near-degenerate. */
-  static inline var NEAR_DEGENERATE_RATIO:Float = 1e3;
+  static inline final NEAR_DEGENERATE_RATIO:Float = 1e3;
 
   public static function diagnose(input:DiagnosisInput):DiagnosisReport {
     var rows = input.owners.length, columns = input.variables;
@@ -179,7 +182,7 @@ class ConstraintDiagnosis {
       throw 'Diagnosis Jacobian has ${input.jacobian.length} entries, expected $rows x $columns';
     if (input.residuals.length != rows)
       throw 'Diagnosis has ${input.residuals.length} residuals for $rows rows';
-    var tolerance = input.rankTolerance == null ? DEFAULT_RANK_TOLERANCE : input.rankTolerance;
+    var tolerance = input.rankTolerance ?? DEFAULT_RANK_TOLERANCE;
     if (!(tolerance > 0) || tolerance >= 1)
       throw "Diagnosis rank tolerance must be in (0, 1)";
 
@@ -200,29 +203,29 @@ class ConstraintDiagnosis {
 
     var groups = mergeCircuits(input.owners, circuits, unsatisfiedRow);
     var unsatisfied = uniqueOwners(input.owners, [for (row in 0...rows) if (unsatisfiedRow[row]) row]);
-    var protectedOwners = input.protectedOwners == null ? [] : input.protectedOwners;
+    var protectedOwners = input.protectedOwners ?? [];
     return new DiagnosisReport(columns, rank, subsystems, groups, unsatisfied, nearDegenerate,
       suggestRemovals(input.owners, groups, protectedOwners));
   }
 
   /**
-		`diagnose` for sparse rows (`index`/`value` pairs, each variable once
-		per row), without a dense QR in the usual cases. JJᵀ (equilibrated) is
-		factored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is
-		about the square of the row's distance from the earlier rows, and is
-		accurate to about 1e-16, so with a rank tolerance t of at least
-		`SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent
-		(its fundamental circuit read from the factor) and any other keeps it.
-		With a smaller t the sparse path can only prove clear independence
-		(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR.
-	*/
+    `diagnose` for sparse rows (`index`/`value` pairs, each variable once
+    per row), without a dense QR in the usual cases. JJᵀ (equilibrated) is
+    factored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is
+    about the square of the row's distance from the earlier rows, and is
+    accurate to about 1e-16, so with a rank tolerance t of at least
+    `SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent
+    (its fundamental circuit read from the factor) and any other keeps it.
+    With a smaller t the sparse path can only prove clear independence
+    (pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR.
+   */
   public static function diagnoseSparse(rows:Array<SparseRow>, variables:Int,
       owners:Array<String>,
       residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>,
       ?structure:RowStructure):DiagnosisReport {
     if (rows.length != owners.length || rows.length != residuals.length)
       throw 'Diagnosis has ${rows.length} rows, ${owners.length} owners and ${residuals.length} residuals';
-    var tolerance = rankTolerance == null ? DEFAULT_RANK_TOLERANCE : rankTolerance;
+    var tolerance = rankTolerance ?? DEFAULT_RANK_TOLERANCE;
     var factored = sparseFactor(rows, tolerance, structure);
     if (factored != null) {
       var unsatisfiedRow = [for (row in 0...rows.length) !(Math.abs(residuals[row]) <= 1)];
@@ -230,7 +233,7 @@ class ConstraintDiagnosis {
       var unsatisfied = uniqueOwners(owners, [for (row in 0...rows.length) if (unsatisfiedRow[row]) row]);
       return new DiagnosisReport(variables, rows.length - factored.circuits.length,
         sparseSubsystems(rows, owners, variables, factored.dropped), groups, unsatisfied, factored.nearDegenerate,
-        suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners));
+        suggestRemovals(owners, groups, protectedOwners ?? []));
     }
     if (!(tolerance > 0) || tolerance >= 1)
       throw "Diagnosis rank tolerance must be in (0, 1)";
@@ -245,7 +248,7 @@ class ConstraintDiagnosis {
       for (rowId in component.rows) {
         var src = rows[rowId];
         var idx:Array<Int> = [], val:Array<Float> = [];
-        for (e in 0...src.index.length)
+        for (e in 0...src.index.length) {
           if (src.value[e] != 0) {
             var localCol = colMap.get(src.index[e]);
             if (localCol != null) {
@@ -253,6 +256,7 @@ class ConstraintDiagnosis {
               val.push(src.value[e]);
             }
           }
+        }
         localRows.push(new SparseRow(index: idx, value: val));
       }
       var result = sparseGivensFactor(localRows, component.rows, component.columns.length, tolerance);
@@ -267,7 +271,7 @@ class ConstraintDiagnosis {
     var groups = mergeCircuits(owners, circuits, unsatisfiedRow);
     var unsatisfied = uniqueOwners(owners, [for (row in 0...rows.length) if (unsatisfiedRow[row]) row]);
     return new DiagnosisReport(variables, rank, subsystems, groups, unsatisfied, nearDegenerate,
-      suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners));
+      suggestRemovals(owners, groups, protectedOwners ?? []));
   }
 
   /** Rows joined through shared nonzero variables and shared owners; untouched columns are omitted. */
@@ -285,12 +289,13 @@ class ConstraintDiagnosis {
       if (seen == null) firstRowOfOwner.set(owner, row);
       else join(parent, row, seen);
       var src = rows[row];
-      for (e in 0...src.index.length)
+      for (e in 0...src.index.length) {
         if (src.value[e] != 0) {
           var column = src.index[e];
           if (firstRowOfColumn[column] < 0) firstRowOfColumn[column] = row;
           else join(parent, row, firstRowOfColumn[column]);
         }
+      }
     }
     var slot = [for (_ in 0...m) -1];
     var result:Array<{rows:Array<Int>, columns:Array<Int>}> = [];
@@ -302,17 +307,18 @@ class ConstraintDiagnosis {
       }
       result[slot[root]].rows.push(row);
     }
-    for (column in 0...variables)
+    for (column in 0...variables) {
       if (firstRowOfColumn[column] >= 0)
         result[slot[find(parent, firstRowOfColumn[column])]].columns.push(column);
+    }
     return result;
   }
 
   /**
-		Exact sparse Givens QR of A = Jᵀ (no Gram squaring, accurate at every tolerance)
-		in RCM row order. Processes variables in ascending order of their first RCM
-		constraint so banded graphs keep a narrow active front.
-	*/
+    Exact sparse Givens QR of A = Jᵀ (no Gram squaring, accurate at every tolerance)
+    in RCM row order. Processes variables in ascending order of their first RCM
+    constraint so banded graphs keep a narrow active front.
+   */
   static function sparseGivensFactor(source:Array<SparseRow>, rowIds:Array<Int>,
       variableCount:Int, tolerance:Float):{
         rank:Int,
@@ -329,8 +335,8 @@ class ConstraintDiagnosis {
     for (r in 0...n) orig[pos[r]] = r;
 
     // Collect each variable's nonzero entries across the RCM-ordered constraints.
-    var colCols:Array<Array<Int>> = [for (_ in 0...variableCount)[]];
-    var colVals:Array<Array<Float>> = [for (_ in 0...variableCount)[]];
+    var colCols:Array<Array<Int>> = [for (_ in 0...variableCount) []];
+    var colVals:Array<Array<Float>> = [for (_ in 0...variableCount) []];
     for (r in 0...n) {
       var p = pos[r], row = rows[r];
       for (e in 0...row.index.length) {
@@ -361,7 +367,9 @@ class ConstraintDiagnosis {
       // Merge any duplicate constraint entries (should not occur for distinct variable indices).
       var w = 0;
       for (i in 0...cols.length) {
-        if (w > 0 && cols[i] == cols[w - 1]) vals[w - 1] += vals[i];
+        if (w > 0 && cols[i] == cols[w - 1]) {
+          vals[w - 1] += vals[i];
+        }
         else {
           cols[w] = cols[i];
           vals[w] = vals[i];
@@ -374,17 +382,18 @@ class ConstraintDiagnosis {
       }
       activeVars.push({first: cols[0], variable: v});
     }
-    activeVars.sort((a, b) -> a.first - b.first);
+    activeVars.sort((a, b) -> std.Comparison.compare(a.first, b.first));
 
-    var rCols:Array<Array<Int>> = [for (_ in 0...n)[]];
-    var rVals:Array<Array<Float>> = [for (_ in 0...n)[]];
+    var rCols:Array<Array<Int>> = [for (_ in 0...n) []];
+    var rVals:Array<Array<Float>> = [for (_ in 0...n) []];
 
     var eliminate = (zCols:Array<Int>, zVals:Array<Float>) -> {
       while (zCols.length > 0) {
         var p = zCols[0];
         if (rCols[p].length == 0) {
-          if (zVals[0] < 0)
+          if (zVals[0] < 0) {
             for (k in 0...zVals.length) zVals[k] = -zVals[k];
+          }
           rCols[p] = zCols;
           rVals[p] = zVals;
           break;
@@ -488,8 +497,9 @@ class ConstraintDiagnosis {
     }
 
     var largest = 0.0;
-    for (p in 0...n)
+    for (p in 0...n) {
       if (rVals[p].length > 0 && rVals[p][0] > largest) largest = rVals[p][0];
+    }
     var dropped = [for (_ in 0...n) false];
     var rank = 0, smallestKept = Math.POSITIVE_INFINITY;
     for (p in 0...n) {
@@ -538,9 +548,10 @@ class ConstraintDiagnosis {
         if (av > biggest) biggest = av;
       }
       var circuit = [rowIds[orig[p]]];
-      for (member in 0...p)
+      for (member in 0...p) {
         if (!dropped[member] && biggest > 0 && Math.abs(x[member]) > MEMBER_TOLERANCE * biggest)
           circuit.push(rowIds[orig[member]]);
+      }
       circuits.push(circuit);
     }
     var nearDegenerate = rank > 0 && smallestKept < NEAR_DEGENERATE_RATIO * tolerance * largest;
@@ -548,17 +559,17 @@ class ConstraintDiagnosis {
   }
 
   /** Below this rank tolerance a Gram pivot cannot be told from rounding, so only clear independence is decided here. */
-  public static inline var SPARSE_TOLERANCE:Float = DEFAULT_RANK_TOLERANCE;
+  public static inline final SPARSE_TOLERANCE:Float = DEFAULT_RANK_TOLERANCE;
   /** Gram pivots in (t², `AMBIGUOUS_BAND` t²] are left to the dense QR. */
-  static inline var AMBIGUOUS_BAND:Float = 100;
+  static inline final AMBIGUOUS_BAND:Float = 100;
   /** A pivot that proves independence whatever the tolerance. */
-  static inline var INDEPENDENT_PIVOT:Float = 1e-8;
+  static inline final INDEPENDENT_PIVOT:Float = 1e-8;
 
   /**
-		Cholesky of JJᵀ with dependent rows dropped. Returns each dropped row's
-		fundamental circuit (the row and the kept rows its coefficients reach)
-		and which rows were dropped; null when a pivot is ambiguous.
-	*/
+    Cholesky of JJᵀ with dependent rows dropped. Returns each dropped row's
+    fundamental circuit (the row and the kept rows its coefficients reach)
+    and which rows were dropped; null when a pivot is ambiguous.
+   */
   static function sparseFactor(source:Array<SparseRow>, tolerance:Float,
       ?structure:RowStructure):Null<SparseFactor> {
     // Dependent at or below t², independent above `AMBIGUOUS_BAND` t² (a Gram pivot carries rounding of order
@@ -579,11 +590,12 @@ class ConstraintDiagnosis {
     for (a in 0...m) {
       var pa = ordering.position[a];
       envelope[pa][pa - first[pa]] = scale[a] > 0 ? 1 : 0;
-      if (scale[a] > 0)
+      if (scale[a] > 0) {
         for (b in neighbours[a]) {
           var pb = ordering.position[b];
           if (pb < pa && scale[b] > 0) envelope[pa][pb - first[pa]] = dot(rows[a], rows[b]);
         }
+      }
     }
     var dropped = [for (_ in 0...m) false], droppedRows:Array<Int> = [], droppedFactors:Array<Array<Float>> = [];
     for (p in 0...m) {
@@ -609,13 +621,18 @@ class ConstraintDiagnosis {
         droppedFactors.push(envelope[p].copy());
         for (k in 0...envelope[p].length) envelope[p][k] = 0;
         envelope[p][p - rowFirst] = 1;
-      } else
+      } else {
         return null;
+      }
     }
     // Independent rows cannot outnumber the variables they touch: if they seem to, a pivot was misjudged.
     var touched = new Map<Int, Bool>(), keptCount = 0;
-    for (row in source) for (variable in row.index) touched.set(variable, true);
-    for (flag in dropped) if (!flag) keptCount++;
+    for (row in source) {
+      for (variable in row.index) touched.set(variable, true);
+    }
+    for (flag in dropped) {
+      if (!flag) keptCount++;
+    }
     var touchedCount = 0;
     for (_ in touched.keys()) touchedCount++;
     if (keptCount > touchedCount) return null;
@@ -639,9 +656,10 @@ class ConstraintDiagnosis {
       var biggest = 0.0;
       for (value in c) biggest = Math.max(biggest, Math.abs(value));
       var circuit = [original[p]];
-      for (q in 0...p)
+      for (q in 0...p) {
         if (biggest > 0 && Math.abs(c[q]) > MEMBER_TOLERANCE * biggest)
           circuit.push(original[q]);
+      }
       circuits.push(circuit);
     }
     return {
@@ -657,19 +675,19 @@ class ConstraintDiagnosis {
   }
 
   /**
-		How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's
-		equilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is
-		still free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.
+    How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's
+    equilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is
+    still free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.
 
-		With G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),
-		P_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the
-		entry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in
-		O(rows · envelope width²): the cost of the factor, not of a solve per variable.
-	*/
+    With G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),
+    P_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the
+    entry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in
+    O(rows · envelope width²): the cost of the factor, not of a solve per variable.
+   */
   public static function freedom(rows:Array<SparseRow>, variables:Int,
       ?rankTolerance:Float,
       ?structure:RowStructure):Array<Float> {
-    var tolerance = rankTolerance == null ? DEFAULT_RANK_TOLERANCE : rankTolerance;
+    var tolerance = rankTolerance ?? DEFAULT_RANK_TOLERANCE;
     if (rows.length == 0) return [for (_ in 0...variables) 1.0];
     var factored = sparseFactor(rows, Math.max(tolerance, SPARSE_TOLERANCE), structure);
     // Near a degenerate pose the Gram matrix squares a poor conditioning: there, only the dense basis is accurate.
@@ -677,19 +695,27 @@ class ConstraintDiagnosis {
     var m = rows.length, envelope = factored.envelope, first = factored.first, position = factored.position;
     var dropped = factored.droppedInOrder;
     var kept = 0;
-    for (p in 0...m) if (!dropped[p]) kept++;
+    for (p in 0...m) {
+      if (!dropped[p]) kept++;
+    }
     var result = [for (_ in 0...variables) 1.0];
     var touched = [for (_ in 0...variables) false];
-    for (row in factored.rows) for (variable in row.index) touched[variable] = true;
+    for (row in factored.rows) {
+      for (variable in row.index) touched[variable] = true;
+    }
     // As many independent rows as touched variables: they fix every one of them.
     var touchedCount = 0;
-    for (flag in touched) if (flag) touchedCount++;
+    for (flag in touched) {
+      if (flag) touchedCount++;
+    }
     if (kept >= touchedCount) {
-      for (variable in 0...variables) if (touched[variable]) result[variable] = 0;
+      for (variable in 0...variables) {
+        if (touched[variable]) result[variable] = 0;
+      }
       return result;
     }
     var inverse = selectedInverse(envelope, first, dropped);
-    var columns:Array<Array<{position:Int, value:Float}>> = [for (_ in 0...variables)[]];
+    var columns:Array<Array<{position:Int, value:Float}>> = [for (_ in 0...variables) []];
     for (row in 0...m) {
       var entries = factored.rows[row], p = position[row];
       if (dropped[p]) continue;
@@ -702,10 +728,12 @@ class ConstraintDiagnosis {
         continue;
       }
       var projected = 0.0;
-      for (a in column) for (b in column) {
-        var high = a.position > b.position ? a.position : b.position,
-          low = a.position > b.position ? b.position : a.position;
-        projected += a.value * b.value * inverse[high][low - first[high]];
+      for (a in column) {
+        for (b in column) {
+          var high = a.position > b.position ? a.position : b.position,
+            low = a.position > b.position ? b.position : a.position;
+          projected += a.value * b.value * inverse[high][low - first[high]];
+        }
       }
       result[variable] = Math.max(0, 1 - projected);
     }
@@ -713,17 +741,19 @@ class ConstraintDiagnosis {
   }
 
   /**
-		The entries of (LLᵀ)⁻¹ inside L's envelope (same shape: row p, columns first[p]..p), by Takahashi's
-		equations on L = L̃Δ with L̃ unit lower: column i, from the last up, is Z_ki = −Σ_{q>i} L̃_qi Z_qk for the rows
-		k > i whose envelope reaches i, and Z_ii = 1/Δ_i² − Σ_{q>i} L̃_qi Z_qi. A dropped row is an identity row.
-	*/
+    The entries of (LLᵀ)⁻¹ inside L's envelope (same shape: row p, columns first[p]..p), by Takahashi's
+    equations on L = L̃Δ with L̃ unit lower: column i, from the last up, is Z_ki = −Σ_{q>i} L̃_qi Z_qk for the rows
+    k > i whose envelope reaches i, and Z_ii = 1/Δ_i² − Σ_{q>i} L̃_qi Z_qi. A dropped row is an identity row.
+   */
   static function selectedInverse(envelope:Array<Array<Float>>, first:Array<Int>,
       dropped:Array<Bool>):Array<Array<Float>> {
     var m = envelope.length;
-    var z = [for (p in 0...m)[for (_ in first[p]...p + 1) 0.0]];
+    var z = [for (p in 0...m) [for (_ in first[p]...p + 1) 0.0]];
     // The rows below each column inside the envelope, and L̃ there.
-    var below:Array<Array<Int>> = [for (_ in 0...m)[]];
-    for (p in 0...m) for (k in first[p]...p) below[k].push(p);
+    var below:Array<Array<Int>> = [for (_ in 0...m) []];
+    for (p in 0...m) {
+      for (k in first[p]...p) below[k].push(p);
+    }
     var diagonal = [for (p in 0...m) envelope[p][p - first[p]]];
     var entry = (high:Int, low:Int) -> z[high][low - first[high]];
     var i = m - 1;
@@ -756,7 +786,7 @@ class ConstraintDiagnosis {
   }
 
   /** A variable is still free when its `freedom` exceeds this. */
-  public static inline var FREE_TOLERANCE:Float = 1e-6;
+  public static inline final FREE_TOLERANCE:Float = 1e-6;
 
   /** `freedom` by modified Gram-Schmidt over dense rows, when the sparse factor cannot decide a pivot. */
   static function denseFreedom(source:Array<SparseRow>, variables:Int,
@@ -766,12 +796,13 @@ class ConstraintDiagnosis {
     for (row in rows) {
       var v = [for (_ in 0...variables) 0.0];
       for (e in 0...row.index.length) v[row.index[e]] += row.value[e];
-      for (_ in 0...2)
+      for (_ in 0...2) {
         for (b in basis) {
           var d = 0.0;
           for (i in 0...variables) d += v[i] * b[i];
           for (i in 0...variables) v[i] -= d * b[i];
         }
+      }
       var norm = 0.0;
       for (value in v) norm += value * value;
       norm = Math.sqrt(norm);
@@ -785,9 +816,9 @@ class ConstraintDiagnosis {
   }
 
   /**
-		The rows equilibrated as `factor` does (rows, columns, rows), so a variable in small units is not a
-		dependency; `scale` is each row's norm before the last normalization (0 for an empty row).
-	*/
+    The rows equilibrated as `factor` does (rows, columns, rows), so a variable in small units is not a
+    dependency; `scale` is each row's norm before the last normalization (0 for an empty row).
+   */
   static function equilibrate(source:Array<SparseRow>):{
     rows:Array<SparseRow>,
     scale:Array<Float>
@@ -795,23 +826,25 @@ class ConstraintDiagnosis {
     var rows = [for (row in source) new SparseRow(index: row.index, value: row.value.copy())];
     normalizeRows(rows);
     var columnNorm = new Map<Int, Float>();
-    for (row in rows)
+    for (row in rows) {
       for (e in 0...row.index.length) {
         var old = columnNorm.get(row.index[e]);
-        columnNorm.set(row.index[e], (old == null ? 0 : old) + row.value[e] * row.value[e]);
+        columnNorm.set(row.index[e], (old ?? 0) + row.value[e] * row.value[e]);
       }
-    for (row in rows)
+    }
+    for (row in rows) {
       for (e in 0...row.index.length) {
         var norm = columnNorm.get(row.index[e]);
         if (norm != null && norm > 0) row.value[e] /= Math.sqrt(norm);
       }
+    }
     return {rows: rows, scale: normalizeRows(rows)};
   }
 
   /** Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee. */
   public static function rowGraph(rows:Array<SparseRow>):RowStructure {
     var rowsOf = new Map<Int, Array<Int>>();
-    for (row in 0...rows.length)
+    for (row in 0...rows.length) {
       for (variable in rows[row].index) {
         var list = rowsOf.get(variable);
         if (list == null) {
@@ -820,10 +853,15 @@ class ConstraintDiagnosis {
         }
         list.push(row);
       }
-    var neighbours:Array<Array<Int>> = [for (_ in 0...rows.length)[]];
-    for (list in rowsOf)
-      for (a in list) for (b in list)
-        if (a != b && neighbours[a].indexOf(b) < 0) neighbours[a].push(b);
+    }
+    var neighbours:Array<Array<Int>> = [for (_ in 0...rows.length) []];
+    for (list in rowsOf) {
+      for (a in list) {
+        for (b in list) {
+          if (a != b && !neighbours[a].contains(b)) neighbours[a].push(b);
+        }
+      }
+    }
     var ordering = EnvelopeCholesky.order(neighbours);
     return {neighbours: neighbours, position: ordering.position, first: ordering.first};
   }
@@ -834,16 +872,20 @@ class ConstraintDiagnosis {
       var sum = 0.0;
       for (value in row.value) sum += value * value;
       var norm = Math.sqrt(sum);
-      if (norm > 0) for (e in 0...row.value.length) row.value[e] /= norm;
+      if (norm > 0) {
+        for (e in 0...row.value.length) row.value[e] /= norm;
+      }
       norm;
     }];
   }
 
   static function dot(a:SparseRow, b:SparseRow):Float {
     var sum = 0.0;
-    for (i in 0...a.index.length)
-      for (j in 0...b.index.length)
+    for (i in 0...a.index.length) {
+      for (j in 0...b.index.length) {
         if (a.index[i] == b.index[j]) sum += a.value[i] * b.value[j];
+      }
+    }
     return sum;
   }
 
@@ -857,12 +899,13 @@ class ConstraintDiagnosis {
       var seen = firstRowOfOwner.get(owners[row]);
       if (seen == null) firstRowOfOwner.set(owners[row], row);
       else join(parent, row, seen);
-      for (e in 0...rows[row].index.length)
+      for (e in 0...rows[row].index.length) {
         if (rows[row].value[e] != 0) {
           var column = rows[row].index[e];
           if (firstRowOfColumn[column] < 0) firstRowOfColumn[column] = row;
           else join(parent, row, firstRowOfColumn[column]);
         }
+      }
     }
     var slot = [for (_ in 0...m) -1];
     var members:Array<Array<Int>> = [], columnCounts:Array<Int> = [];
@@ -875,8 +918,9 @@ class ConstraintDiagnosis {
       }
       members[slot[root]].push(row);
     }
-    for (column in 0...variables)
+    for (column in 0...variables) {
       if (firstRowOfColumn[column] >= 0) columnCounts[slot[find(parent, firstRowOfColumn[column])]]++;
+    }
     var result = [for (i in 0...members.length) new DiagnosisSubsystem(uniqueOwners(owners, members[i]),
       columnCounts[i],
       [for (row in members[i]) if (!dropped[row]) row].length)];
@@ -885,10 +929,10 @@ class ConstraintDiagnosis {
   }
 
   /**
-		Combines reports of disjoint parts of one system with `variables` in
-		all: ranks add, lists concatenate (sorted), and variables no part
-		touches count as free.
-	*/
+    Combines reports of disjoint parts of one system with `variables` in
+    all: ranks add, lists concatenate (sorted), and variables no part
+    touches count as free.
+   */
   public static function merge(reports:Array<DiagnosisReport>, variables:Int):DiagnosisReport {
     var rank = 0, nearDegenerate = false;
     var subsystems:Array<DiagnosisSubsystem> = [], groups:Array<DependencyGroup> = [];
@@ -898,8 +942,12 @@ class ConstraintDiagnosis {
       nearDegenerate = nearDegenerate || report.nearDegenerate;
       for (subsystem in report.subsystems) subsystems.push(subsystem);
       for (group in report.dependencyGroups) groups.push(group);
-      for (owner in report.unsatisfied) if (unsatisfied.indexOf(owner) < 0) unsatisfied.push(owner);
-      for (owner in report.suggestedRemovals) if (suggestions.indexOf(owner) < 0) suggestions.push(owner);
+      for (owner in report.unsatisfied) {
+        if (!unsatisfied.contains(owner)) unsatisfied.push(owner);
+      }
+      for (owner in report.suggestedRemovals) {
+        if (!suggestions.contains(owner)) suggestions.push(owner);
+      }
     }
     // Sort by precomputed keys: joining owner lists inside the comparator dominated merging many parts.
     var subsystemKeys = [for (subsystem in subsystems) {key: subsystem.owners.join(","), value: subsystem}];
@@ -924,13 +972,14 @@ class ConstraintDiagnosis {
         join(parent, row, firstRowOfOwner.get(owner));
       else
         firstRowOfOwner.set(owner, row);
-      for (column in 0...columns)
+      for (column in 0...columns) {
         if (input.jacobian[row * columns + column] != 0) {
           if (firstRowOfColumn[column] < 0)
             firstRowOfColumn[column] = row;
           else
             join(parent, row, firstRowOfColumn[column]);
         }
+      }
     }
     // Roots are row indices; `slot[root]` is the root's component in order of first appearance.
     var slot = [for (_ in 0...rows) -1];
@@ -943,17 +992,18 @@ class ConstraintDiagnosis {
       }
       result[slot[root]].rows.push(row);
     }
-    for (column in 0...columns)
+    for (column in 0...columns) {
       if (firstRowOfColumn[column] >= 0)
         result[slot[find(parent, firstRowOfColumn[column])]].columns.push(column);
+    }
     return result;
   }
 
   /**
-		Rank and fundamental circuits of one component. Works on A = Jᵀ
-		(variables × rows) stored column-major (`a[j * m + i] = J[row j][var i]`),
-		so a column pivot is a constraint row and inner loops are contiguous.
-	*/
+    Rank and fundamental circuits of one component. Works on A = Jᵀ
+    (variables × rows) stored column-major (`a[j * m + i] = J[row j][var i]`),
+    so a column pivot is a constraint row and inner loops are contiguous.
+   */
   static function factor(input:DiagnosisInput, rowIds:Array<Int>, columnIds:Array<Int>,
       tolerance:Float):{
         rank:Int,
@@ -980,9 +1030,10 @@ class ConstraintDiagnosis {
           norm += v * v;
         }
         norm = Math.sqrt(norm);
-        if (norm > 0)
+        if (norm > 0) {
           for (i in 0...m)
             a[colBase + i] /= norm;
+        }
       }
       if (pass == 1)
         break;
@@ -993,9 +1044,10 @@ class ConstraintDiagnosis {
           norm += v * v;
         }
         norm = Math.sqrt(norm);
-        if (norm > 0)
+        if (norm > 0) {
           for (j in 0...n)
             a[j * m + i] /= norm;
+        }
       }
     }
 
@@ -1008,9 +1060,10 @@ class ConstraintDiagnosis {
     var rank = 0, largest = 0.0, smallestKept = Math.POSITIVE_INFINITY;
     for (k in 0...steps) {
       var best = k;
-      for (j in (k + 1)...n)
+      for (j in (k + 1)...n) {
         if (norms[j] > norms[best])
           best = j;
+      }
       if (best != k) {
         var kBase = k * m, bBase = best * m;
         for (i in 0...m) {
@@ -1101,9 +1154,10 @@ class ConstraintDiagnosis {
         if (av > biggest) biggest = av;
       }
       var circuit = [rowIds[permutation[j]]];
-      for (c in 0...rank)
+      for (c in 0...rank) {
         if (biggest > 0 && Math.abs(x[c]) > MEMBER_TOLERANCE * biggest)
           circuit.push(rowIds[permutation[c]]);
+      }
       circuits.push(circuit);
     }
     var nearDegenerate = rank > 0 && smallestKept < NEAR_DEGENERATE_RATIO * tolerance * largest;
@@ -1125,7 +1179,7 @@ class ConstraintDiagnosis {
       unsatisfiedRow:Array<Bool>):Array<DependencyGroup> {
     var parent = [for (i in 0...circuits.length) i];
     var circuitOfOwner = new Map<String, Int>();
-    for (index in 0...circuits.length)
+    for (index in 0...circuits.length) {
       for (row in circuits[index]) {
         var seen = circuitOfOwner.get(owners[row]);
         if (seen == null)
@@ -1133,6 +1187,7 @@ class ConstraintDiagnosis {
         else
           join(parent, index, seen);
       }
+    }
     // Roots are circuit indices; `slot[root]` is the root's group in order of first appearance.
     var slot = [for (_ in 0...circuits.length) -1];
     var members:Array<Array<String>> = [], counts:Array<Int> = [], satisfied:Array<Bool> = [];
@@ -1147,7 +1202,7 @@ class ConstraintDiagnosis {
       var group = slot[root];
       counts[group]++;
       for (row in circuits[index]) {
-        if (members[group].indexOf(owners[row]) < 0)
+        if (!members[group].contains(owners[row]))
           members[group].push(owners[row]);
         if (unsatisfiedRow[row])
           satisfied[group] = false;
@@ -1163,14 +1218,14 @@ class ConstraintDiagnosis {
 
   static function count(counts:Map<String, Int>, key:String):Int {
     var value = counts.get(key);
-    return value == null ? 0 : value;
+    return value ?? 0;
   }
 
   /**
-		FreeCAD's heuristic, as a suggestion only: within each group, pick the
-		unprotected owner in the most groups, then the one with fewer rows,
-		then the one declared last, until the group's deficiency is used up.
-	*/
+    FreeCAD's heuristic, as a suggestion only: within each group, pick the
+    unprotected owner in the most groups, then the one with fewer rows,
+    then the one declared last, until the group's deficiency is used up.
+   */
   static function suggestRemovals(owners:Array<String>, groups:Array<DependencyGroup>,
       protectedOwners:Array<String>):Array<String> {
     var rowCount = new Map<String, Int>(), lastIndex = new Map<String, Int>(), groupCount = new Map<String, Int>();
@@ -1178,13 +1233,14 @@ class ConstraintDiagnosis {
       rowCount.set(owners[index], count(rowCount, owners[index]) + 1);
       lastIndex.set(owners[index], index);
     }
-    for (group in groups)
+    for (group in groups) {
       for (owner in group.owners)
         groupCount.set(owner, count(groupCount, owner) + 1);
+    }
     var result:Array<String> = [];
     for (group in groups) {
       var candidates =
-        [for (owner in group.owners) if (protectedOwners.indexOf(owner) < 0 && result.indexOf(owner) < 0) owner];
+        [for (owner in group.owners) if (!protectedOwners.contains(owner) && !result.contains(owner)) owner];
       candidates.sort((a, b) -> {
         if (count(groupCount, a) != count(groupCount, b))
           return count(groupCount, b) - count(groupCount, a);
@@ -1193,9 +1249,10 @@ class ConstraintDiagnosis {
         return count(lastIndex, b) - count(lastIndex, a);
       });
       var needed = group.deficiency;
-      for (owner in group.owners)
-        if (result.indexOf(owner) >= 0)
+      for (owner in group.owners) {
+        if (result.contains(owner))
           needed -= count(rowCount, owner);
+      }
       var index = 0;
       while (needed > 0 && index < candidates.length) {
         result.push(candidates[index]);
@@ -1227,9 +1284,10 @@ class ConstraintDiagnosis {
 
   static function uniqueOwners(owners:Array<String>, rows:Array<Int>):Array<String> {
     var result:Array<String> = [];
-    for (row in rows)
-      if (result.indexOf(owners[row]) < 0)
+    for (row in rows) {
+      if (!result.contains(owners[row]))
         result.push(owners[row]);
+    }
     std.Comparison.sort(result);
     return result;
   }

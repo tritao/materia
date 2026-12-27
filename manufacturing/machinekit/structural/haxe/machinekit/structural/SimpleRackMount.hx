@@ -29,7 +29,9 @@ class SimpleRackMount {
     // the host's +Y may be parallel to the shaft instead of radial to it.
     var swapped = Math.abs(localShaft.y) > 1 - 1e-9;
     if (!swapped && Math.abs(localShaft.x)
-      < 1 - 1e-9) throw "Nominal rack shaft must be normal to a declared host cross-section face";
+      < 1 - 1e-9) {
+      throw "Nominal rack shaft must be normal to a declared host cross-section face";
+    }
     var crossSectionX = F.transformVector(hostFrame, swapped ? 0 : 1, swapped ? 1 : 0, 0);
     var up = F.transformVector(hostFrame, swapped ? 1 : 0, swapped ? 0 : 1, 0);
     var tangent = [
@@ -69,7 +71,9 @@ class SimpleRackMount {
     ];
     if (swapped) {
       if (bridgeHeight == null || !Math.isFinite(bridgeHeight) || bridgeHeight <= height / 2 + 5
-        || first.y - bridgeHeight <= 5) throw "Vertical rack requires a declared clear bridge below its back plane";
+        || first.y - bridgeHeight <= 5) {
+        throw "Vertical rack requires a declared clear bridge below its back plane";
+      }
       // Two ordinary L members form a dogleg. The lower bridge clears the
       // carriage; the upper toe contacts the rack bottom beyond the motor
       // plate. Its return stays 2 mm outside the pinion's axial end face.

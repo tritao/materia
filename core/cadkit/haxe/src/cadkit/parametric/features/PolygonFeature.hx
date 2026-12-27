@@ -16,7 +16,9 @@ class PolygonFeature extends Feature {
   public function new(points:Array<Vector>, plane:Plane) {
     super();
     if (points.length < 3) throw new ParametricError("a polygon needs at least three points");
-    for (p in points) if (Math.abs(p.z) > 1e-10) throw new ParametricError("polygon points lie in the plane's x/y");
+    for (p in points) {
+      if (Math.abs(p.z) > 1e-10) throw new ParametricError("polygon points lie in the plane's x/y");
+    }
     this.points = points.copy();
     this.plane = plane;
   }

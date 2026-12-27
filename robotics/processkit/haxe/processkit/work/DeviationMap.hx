@@ -1,6 +1,5 @@
 package processkit.work;
 
-
 /**
  * A regular grid over a `WorkSurface`'s boundary bounding box (mirroring
  * `CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation
@@ -40,7 +39,9 @@ class DeviationMap {
   /** Accumulates one `(x, y) -> deviation` sample; ignored if outside the grid. */
   public function addSample(x:Float, y:Float, deviation:Float):Void {
     if (!Math.isFinite(x)
-      || !Math.isFinite(y) || !Math.isFinite(deviation)) throw "Deviation map sample must be finite";
+      || !Math.isFinite(y) || !Math.isFinite(deviation)) {
+      throw "Deviation map sample must be finite";
+    }
     var index = cellIndex(x, y);
     if (index < 0) return;
     sum[index] += deviation;
@@ -67,9 +68,11 @@ class DeviationMap {
 
   public function maxAbsDeviation():Float {
     var maxValue = 0.0;
-    for (i in 0...sum.length) if (count[i] > 0) {
-      var value = Math.abs(sum[i] / count[i]);
-      if (value > maxValue) maxValue = value;
+    for (i in 0...sum.length) {
+      if (count[i] > 0) {
+        var value = Math.abs(sum[i] / count[i]);
+        if (value > maxValue) maxValue = value;
+      }
     }
     return maxValue;
   }
@@ -77,9 +80,11 @@ class DeviationMap {
   public function meanAbsDeviation():Float {
     var total = 0.0;
     var sampled = 0;
-    for (i in 0...sum.length) if (count[i] > 0) {
-      total += Math.abs(sum[i] / count[i]);
-      sampled++;
+    for (i in 0...sum.length) {
+      if (count[i] > 0) {
+        total += Math.abs(sum[i] / count[i]);
+        sampled++;
+      }
     }
     return sampled == 0 ? 0.0 : total / sampled;
   }

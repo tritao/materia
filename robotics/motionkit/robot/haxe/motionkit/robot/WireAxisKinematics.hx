@@ -34,15 +34,19 @@ class WireAxisKinematics implements RuledKinematics {
     axes = [];
     for (id in axisIds) {
       var found:Null<MotionAxis> = null;
-      for (axis in all) if (axis.id == id) found = axis;
+      for (axis in all) {
+        if (axis.id == id) found = axis;
+      }
       if (found == null) throw 'Wire machine requires logical axis "$id"';
-      if (axes.indexOf(found) >= 0) throw "Wire axes must be distinct";
+      if (axes.contains(found)) throw "Wire axes must be distinct";
       axes.push(found);
     }
     var used = new Map<Int, Bool>();
-    for (axis in axes) for (joint in axis.jointIndices) {
-      if (used.exists(joint)) throw "Wire axes cannot share a physical joint";
-      used.set(joint, true);
+    for (axis in axes) {
+      for (joint in axis.jointIndices) {
+        if (used.exists(joint)) throw "Wire axes cannot share a physical joint";
+        used.set(joint, true);
+      }
     }
     var ids = [for (joint in blueprint.model.joints) joint.id];
     var terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}> = [];
@@ -81,7 +85,9 @@ class WireAxisKinematics implements RuledKinematics {
 
   public function logical(q:Array<Float>):Array<Float> {
     if (q == null || q.length != jointCount()) throw "Wire machine joint count differs from its model";
-    for (value in q) if (!Math.isFinite(value)) throw "Wire machine joints must be finite";
+    for (value in q) {
+      if (!Math.isFinite(value)) throw "Wire machine joints must be finite";
+    }
     return [for (axis in axes) axis.logicalPosition(q)];
   }
 
@@ -102,8 +108,12 @@ class WireAxisKinematics implements RuledKinematics {
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var values = wire.solvePose(target, logical(seed), tolerance, freedom);
     if (values == null) return null;
-    for (i in 0...4) if (values[i] < axes[i].lowerLimit - tolerance.position
-      || values[i] > axes[i].upperLimit + tolerance.position) return null;
+    for (i in 0...4) {
+      if (values[i] < axes[i].lowerLimit - tolerance.position
+        || values[i] > axes[i].upperLimit + tolerance.position) {
+        return null;
+      }
+    }
     var q = placed(values, seed), expected = q.copy();
     couplings.complete(expected);
     for (joint in 0...q.length) {
@@ -112,7 +122,9 @@ class WireAxisKinematics implements RuledKinematics {
       var allowed = tolerance.position * scale + 1e-9, bounds = blueprint.model.joints[joint].limits;
       if (Math.abs(q[joint] - expected[joint]) > allowed
         || (bounds.lower < bounds.upper && (q[joint] < bounds.lower - allowed
-        || q[joint] > bounds.upper + allowed))) return null;
+        || q[joint] > bounds.upper + allowed))) {
+        return null;
+      }
     }
     return q;
   }

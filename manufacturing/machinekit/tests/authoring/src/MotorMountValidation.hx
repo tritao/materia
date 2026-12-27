@@ -79,8 +79,10 @@ class MotorMountValidation {
     final issues:Array<ComponentDiagnostic> = [];
     check(initial.edit("a1", ["model" => Text("23HS22-2804S")], issues).isErr() && issues.length == 4,
       "A drilled flange accepted direct screw fastening");
-    for (id in ["c3", "c4", "c5", "c6"]) check(issues.exists(i -> i.id == id && i.code == "mount.untapped"),
-      "Lost screw diagnostic " + id);
+    for (id in ["c3", "c4", "c5", "c6"]) {
+      check(issues.exists(i -> i.id == id && i.code == "mount.untapped"),
+        "Lost screw diagnostic " + id);
+    }
     check(initial.edit("a1", ["model" => Text("17HS08-1004S")]).isOk(), "Compatible catalog change rejected");
     println("Motor mount connector, pattern, thread, engagement and tip clearance checks passed");
   }

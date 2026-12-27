@@ -17,17 +17,21 @@ internal class PolygonClearance {
       }
       final spans:Array<{lo:Float, hi:Float}> = [];
       var reach = 0.0;
-      for (room in rooms) for (part in room.parts) if (!part.floor) {
-        final path = PolygonRoom.clip(part.path, w.left(), w.bottom(), w.right(), w.top());
-        if (Math.abs(PolygonRoom.area(path)) <= 1) continue;
-        var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
-        for (p in path) {
-          final u = w.vertical ? p.y - w.y : p.x - w.x;
-          lo = Math.min(lo, u);
-          hi = Math.max(hi, u);
+      for (room in rooms) {
+        for (part in room.parts) {
+          if (!part.floor) {
+            final path = PolygonRoom.clip(part.path, w.left(), w.bottom(), w.right(), w.top());
+            if (Math.abs(PolygonRoom.area(path)) <= 1) continue;
+            var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
+            for (p in path) {
+              final u = w.vertical ? p.y - w.y : p.x - w.x;
+              lo = Math.min(lo, u);
+              hi = Math.max(hi, u);
+            }
+            spans.push({lo: lo, hi: hi});
+            reach = Math.max(reach, 2 * (part.depth + w.assembly.thickness));
+          }
         }
-        spans.push({lo: lo, hi: hi});
-        reach = Math.max(reach, 2 * (part.depth + w.assembly.thickness));
       }
       if (spans.length == 0) {
         result.push(w);
@@ -62,13 +66,21 @@ internal class PolygonClearance {
   /** Reject solids that would occupy the same space. Call this once wall-defined rooms are resolved. */
   public static function check(level:Storey):Result<Void, String> {
     for (room in level.polygons) {
-      for (space in level.spaces) for (p in space.parts)
-        if (PolygonRoom.overlaps(room.outer, p.x, p.y, p.east(), p.north()))
-        return Err('Polygon room #${room.id} overlaps room #${space.id}');
-      for (w in level.walls) for (part in room.parts) if (!part.floor
-        && PolygonRoom.overlaps(part.path, w.left(), w.bottom(), w.right(), w.top()))
-        return Err(w.independent() ? 'Wall #${w.id} crosses polygon wall #${part.id}. End it at the polygon wall'
-        : 'Wall #${w.id} overlaps polygon wall #${part.id}. Leave space between polygon and rectangular rooms');
+      for (space in level.spaces) {
+        for (p in space.parts) {
+          if (PolygonRoom.overlaps(room.outer, p.x, p.y, p.east(), p.north()))
+            return Err('Polygon room #${room.id} overlaps room #${space.id}');
+        }
+      }
+      for (w in level.walls) {
+        for (part in room.parts) {
+          if (!part.floor
+            && PolygonRoom.overlaps(part.path, w.left(), w.bottom(), w.right(), w.top())) {
+            return Err(w.independent() ? 'Wall #${w.id} crosses polygon wall #${part.id}. End it at the polygon wall'
+              : 'Wall #${w.id} overlaps polygon wall #${part.id}. Leave space between polygon and rectangular rooms');
+          }
+        }
+      }
     }
     return Ok();
   }

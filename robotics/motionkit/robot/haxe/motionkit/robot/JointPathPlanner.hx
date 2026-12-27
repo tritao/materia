@@ -27,5 +27,5 @@ interface JointPathPlanner {
       request:PathRequest,
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>,
-      ?exitCheck:Array<Float>->Null<robotkit.manipulation.ClearanceViolation>):JointPathSamples;
+      ?exitCheck:(Array<Float>) -> Null<robotkit.manipulation.ClearanceViolation>):JointPathSamples;
 }

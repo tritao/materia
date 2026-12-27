@@ -13,10 +13,10 @@ import std.json.JsonValue;
 
 private class Call {
   public final id:Int;
-  public final complete:Null<JsonValue>->Void;
-  public final refused:Null<String->Void>;
+  public final complete:(Null<JsonValue>) -> Void;
+  public final refused:Null<(String) -> Void>;
   public var deadline = 0.0;
-  public function new(id:Int, complete:Null<JsonValue>->Void, refused:Null<String->Void>) {
+  public function new(id:Int, complete:(Null<JsonValue>) -> Void, refused:Null<(String) -> Void>) {
     this.id = id;
     this.complete = complete;
     this.refused = refused;
@@ -43,7 +43,7 @@ class MoonrakerSocket implements std.Disposable {
   public final timeout:Float;
   public private(set) var fault:Null<String> = null;
   /** Called with the machine's state each time the subscription answers or pushes an update. */
-  public var onUpdate:Null<MoonrakerStatus->Void> = null;
+  public var onUpdate:Null<(MoonrakerStatus) -> Void> = null;
   /** The latest state, once the subscription has answered. */
   public private(set) var status:Null<MoonrakerStatus> = null;
   /** Why Klipper is not reporting its state, when the socket is open and it is not; null while it does. */
@@ -74,7 +74,9 @@ class MoonrakerSocket implements std.Disposable {
         if (closed || source.rawValue != transport.borrow().rawValue) return;
         if (kind == EventKind.TransportConnected) open = true;
         else if (kind == EventKind.TransportFailed
-          || kind == EventKind.TransportClosed) transportError = 'Moonraker WebSocket transport closed: $result';
+          || kind == EventKind.TransportClosed) {
+          transportError = 'Moonraker WebSocket transport closed: $result';
+        }
       case _:
     });
   }
@@ -94,9 +96,9 @@ class MoonrakerSocket implements std.Disposable {
   function requestStatus():Void {
     call("printer.objects.subscribe",
       Object(JsonObject.of([new JsonField("objects", Object(MoonrakerStatus.subscription()))])), result -> {
-        var obj = result == null ? null : result.asObject();
+        var obj = result?.asObject();
         merged.clear();
-        merge(obj == null ? null : obj.field("status"));
+        merge(obj?.field("status"));
         klippyProblem = null;
         announce();
       }, why -> klippyProblem = 'Klipper is not available: $why');
@@ -106,7 +108,8 @@ class MoonrakerSocket implements std.Disposable {
    * Calls a JSON-RPC method (sent when the socket opens, if it has not yet). `refused` is told why when the server
    * answers with an error.
    */
-  public function call(method:String, params:JsonValue, complete:Null<JsonValue>->Void, ?refused:String->Void):Void {
+  public function call(method:String, params:JsonValue, complete:(Null<JsonValue>) -> Void,
+      ?refused:(String) -> Void):Void {
     if (closed || fault != null) throw "Moonraker socket is disconnected";
     if (waiting.length + outstanding >= 64) throw "Moonraker call queue exceeded";
     waiting.push({method: method, params: params, call: new Call(nextId++, complete, refused)});
@@ -129,7 +132,7 @@ class MoonrakerSocket implements std.Disposable {
 
   /** The changes in `update` (objects of fields) laid over the state: a field is replaced whole, an object keeps the fields not mentioned. */
   function merge(update:Null<JsonValue>):Void {
-    var obj = update == null ? null : update.asObject();
+    var obj = update?.asObject();
     if (obj == null) throw "Moonraker status update is not an object";
     for (entry in obj) {
       var fields = entry.value.asObject();
@@ -145,8 +148,8 @@ class MoonrakerSocket implements std.Disposable {
 
   function mergedObject():JsonObject {
     var sections:Array<JsonField> = [];
-    for (name in merged.keys()) {
-      var own = merged.get(name);
+    for (name => value in merged) {
+      var own = value;
       var fields = [for (field in own.keys()) new JsonField(field, own.get(field))];
       sections.push(new JsonField(name, Object(JsonObject.of(fields))));
     }
@@ -181,23 +184,27 @@ class MoonrakerSocket implements std.Disposable {
       var problem = body.object("error");
       if (problem != null) {
         var why = problem.string("message"), refused = pending.refused;
-        if (refused != null) refused(why == null ? "no reason given" : why);
-      } else pending.complete(body.field("result"));
-    } else switch body.string("method") {
-      case "notify_status_update":
-        var params = body.array("params");
-        if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
-        merge(params[0]);
-        updatedAt = now;
-        announce();
-      case "notify_klippy_ready":
-        if (subscribed) requestStatus();
-        else klippyProblem = null;
-      case "notify_klippy_shutdown":
-        klippyProblem = "Klipper has shut down";
-      case "notify_klippy_disconnected":
-        klippyProblem = "Klipper is not running";
-      case _:
+        if (refused != null) refused(why ?? "no reason given");
+      } else {
+        pending.complete(body.field("result"));
+      }
+    } else {
+      switch body.string("method") {
+        case "notify_status_update":
+          var params = body.array("params");
+          if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
+          merge(params[0]);
+          updatedAt = now;
+          announce();
+        case "notify_klippy_ready":
+          if (subscribed) requestStatus();
+          else klippyProblem = null;
+        case "notify_klippy_shutdown":
+          klippyProblem = "Klipper has shut down";
+        case "notify_klippy_disconnected":
+          klippyProblem = "Klipper is not running";
+        case _:
+      }
     }
   }
 
@@ -231,7 +238,9 @@ class MoonrakerSocket implements std.Disposable {
             new JsonField("id", Integer(Int64.ofInt(next.call.id)))
           ])))));
         }
-        for (pending in calls) if (now >= pending.deadline) throw "Moonraker call timed out";
+        for (pending in calls) {
+          if (now >= pending.deadline) throw "Moonraker call timed out";
+        }
       }
     } catch (error:Exception) {
       fault = '$error';

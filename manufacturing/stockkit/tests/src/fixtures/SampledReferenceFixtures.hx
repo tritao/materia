@@ -11,7 +11,7 @@ import toolpathkit.tool.CutterProfile;
 /**
   Checks the sampled reference against closed forms and the exact OCCT
   oracle before it is trusted for moves the oracle refuses.
-**/
+ **/
 class SampledReferenceFixtures {
   static inline final SLACK = 1e-12;
   static inline final R = 0.003;
@@ -110,7 +110,7 @@ class SampledReferenceFixtures {
     One sample step, so the outer set is exactly the two end tools grown by
     rho, whose sections are known: a ball grown by rho is a ball of radius
     R + rho, and a flat mill's grown rim is rounded by rho.
-  **/
+   **/
   static function horizontalGrowth():Void {
     var step = 0.001, rho = step / 2;
     var a = new Vec3(0.01, 0.01, 0.0);
@@ -122,12 +122,14 @@ class SampledReferenceFixtures {
     }
     grownAlong(ball, move, a.y, 0.02 + 0.0004, R + Math.sqrt(rho * rho - 0.0004 * 0.0004), "ball grown above its top");
     var flat = CutterProfile.flat(2 * R, 0.02);
-    for (h in [-0.0003, 0.02 + 0.0003]) grownAlong(flat,
-      move,
-      a.y,
-      h,
-      R + Math.sqrt(rho * rho - 0.0003 * 0.0003),
-      'flat grown at height $h');
+    for (h in [-0.0003, 0.02 + 0.0003]) {
+      grownAlong(flat,
+        move,
+        a.y,
+        h,
+        R + Math.sqrt(rho * rho - 0.0003 * 0.0003),
+        'flat grown at height $h');
+    }
     grownAlong(flat, move, a.y, 0.005, R + rho, "flat grown along its side");
     var bounds = SampledReference.sweepAlong(X, flat, move, a.y, -0.0006, 1);
     Assert.check(bounds.outer.length == 0, "grown flat mill does not reach 0.6 mm below its tip");
@@ -150,7 +152,7 @@ class SampledReferenceFixtures {
     measured against a finely divided polygon of the tool's half section,
     must be in the outer set on both horizontal rays through them, and those
     clearly further must not be; points of the inner set must be in a tool.
-  **/
+   **/
   static function horizontalBruteForce():Void {
     var concave = new CutterProfile([
       Line(0, 0, 0.002, 0, Cutting),
@@ -211,8 +213,10 @@ class SampledReferenceFixtures {
             beyond++;
             Assert.check(!onSpans(xRay.outer, x) && !onSpans(yRay.outer, y), '$where is inside the outer set');
           }
-          if (distance > 1e-9) Assert.check(!onSpans(xRay.inner, x) && !onSpans(yRay.inner, y),
-            '$where is inside the inner set');
+          if (distance > 1e-9) {
+            Assert.check(!onSpans(xRay.inner, x) && !onSpans(yRay.inner, y),
+              '$where is inside the inner set');
+          }
         }
       }
     }
@@ -241,19 +245,21 @@ class SampledReferenceFixtures {
   /** The closed half section as a polygon in (r, z): axis, profile with arcs finely divided, top. */
   static function halfSection(profile:CutterProfile):Array<{r:Float, z:Float}> {
     var points = [{r: 0.0, z: 0.0}];
-    for (segment in profile.segments) switch segment {
-      case Line(_, _, r1, z1, _):
-        points.push({r: r1, z: z1});
-      case Arc(cr, cz, r0, z0, r1, z1, _):
-        var start = Math.atan2(z0 - cz, r0 - cr);
-        var sweep = Math.atan2(z1 - cz, r1 - cr) - start;
-        while (sweep > Math.PI) sweep -= 2 * Math.PI;
-        while (sweep <= -Math.PI) sweep += 2 * Math.PI;
-        var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
-        for (i in 1...4001) {
-          var angle = start + sweep * i / 4000;
-          points.push({r: cr + radius * Math.cos(angle), z: cz + radius * Math.sin(angle)});
-        }
+    for (segment in profile.segments) {
+      switch segment {
+        case Line(_, _, r1, z1, _):
+          points.push({r: r1, z: z1});
+        case Arc(cr, cz, r0, z0, r1, z1, _):
+          var start = Math.atan2(z0 - cz, r0 - cr);
+          var sweep = Math.atan2(z1 - cz, r1 - cr) - start;
+          while (sweep > Math.PI) sweep -= 2 * Math.PI;
+          while (sweep <= -Math.PI) sweep += 2 * Math.PI;
+          var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
+          for (i in 1...4001) {
+            var angle = start + sweep * i / 4000;
+            points.push({r: cr + radius * Math.cos(angle), z: cz + radius * Math.sin(angle)});
+          }
+      }
     }
     points.push({r: 0.0, z: profile.height()});
     return points;
@@ -275,7 +281,9 @@ class SampledReferenceFixtures {
   }
 
   static function onSpans(spans:Array<Span>, s:Float):Bool {
-    for (span in spans) if (span.lo - 1e-12 <= s && s <= span.hi + 1e-12) return true;
+    for (span in spans) {
+      if (span.lo - 1e-12 <= s && s <= span.hi + 1e-12) return true;
+    }
     return false;
   }
 
@@ -382,17 +390,19 @@ class SampledReferenceFixtures {
     var bull = CutterProfile.bullNose(2 * R, 0.001, 0.01);
     var ramp:PathGeometry = Line(new Vec3(0.01, 0.01, 0.0), new Vec3(0.03, 0.015, -0.002));
     var arc:PathGeometry = Arc(new Vec3(0.02, 0.01, -0.001), 0.002, 0.3, 2.5);
-    for (move in [ramp, arc]) for (ray in [{x: 0.021, y: 0.0135}, {x: 0.019, y: 0.0105}]) {
-      var previous = Math.POSITIVE_INFINITY;
-      for (samples in [16, 128, 1024]) {
-        var bounds = SampledReference.sweep(bull, move, ray.x, ray.y, samples);
-        Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
-          'inner inside outer with $samples samples');
-        var gap = SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner);
-        // The gap scales with the sample step, so eight times the samples
-        // must shrink it at least fourfold.
-        Assert.check(gap >= 0 && gap < previous / 4, 'bounds tighten with $samples samples: $gap after $previous');
-        previous = gap;
+    for (move in [ramp, arc]) {
+      for (ray in [{x: 0.021, y: 0.0135}, {x: 0.019, y: 0.0105}]) {
+        var previous = Math.POSITIVE_INFINITY;
+        for (samples in [16, 128, 1024]) {
+          var bounds = SampledReference.sweep(bull, move, ray.x, ray.y, samples);
+          Assert.check(SampledReference.contains(bounds.inner, bounds.inner, bounds.outer, SLACK),
+            'inner inside outer with $samples samples');
+          var gap = SampledReference.measure(bounds.outer) - SampledReference.measure(bounds.inner);
+          // The gap scales with the sample step, so eight times the samples
+          // must shrink it at least fourfold.
+          Assert.check(gap >= 0 && gap < previous / 4, 'bounds tighten with $samples samples: $gap after $previous');
+          previous = gap;
+        }
       }
     }
   }
@@ -473,7 +483,7 @@ class SampledReferenceFixtures {
     Lowest z within `radius` of the segment between ball centres above `a`
     and `b` on the vertical line at (x, y): the lower of the end spheres and
     the cylinder around the segment, clipped to its length.
-  **/
+   **/
   static function capsuleLowest(a:Vec3, b:Vec3, radius:Float, x:Float, y:Float):Float {
     var lowest = Math.POSITIVE_INFINITY;
     for (end in [a, b]) {
@@ -493,10 +503,12 @@ class SampledReferenceFixtures {
     var qb = 2 * (wz - wu * uz);
     var qc = wx * wx + wy * wy + wz * wz - wu * wu - radius * radius;
     var disc = qb * qb - 4 * qa * qc;
-    if (disc >= 0) for (sign in [-1.0, 1.0]) {
-      var z = (-qb + sign * Math.sqrt(disc)) / (2 * qa);
-      var along = wu + z * uz;
-      if (along >= 0 && along <= length) lowest = Math.min(lowest, z);
+    if (disc >= 0) {
+      for (sign in [-1.0, 1.0]) {
+        var z = (-qb + sign * Math.sqrt(disc)) / (2 * qa);
+        var along = wu + z * uz;
+        if (along >= 0 && along <= length) lowest = Math.min(lowest, z);
+      }
     }
     return lowest;
   }

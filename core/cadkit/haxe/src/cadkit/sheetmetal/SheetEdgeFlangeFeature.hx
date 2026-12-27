@@ -78,22 +78,30 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
     this.reliefSizing = reliefSizing;
     useMaterialRadius = radiusValue == null;
     var reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
-    _reliefWidth = new Parameter(this, "sheet.relief.width", reliefWidthValue, -1e300, false, 1e300, reliefKind);
-    _reliefDepth = new Parameter(this, "sheet.relief.depth", reliefDepthValue, -1e300, false, 1e300, reliefKind);
-    _angle = new Parameter(this, "sheet.angle", angleValue, -1e300, false, 1e300, ParameterKind.Angle);
-    _length = new Parameter(this, "sheet.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
+    _reliefWidth = new Parameter(this, "sheet.relief.width", reliefWidthValue, Math.NEGATIVE_INFINITY, false,
+      Math.POSITIVE_INFINITY, reliefKind);
+    _reliefDepth = new Parameter(this, "sheet.relief.depth", reliefDepthValue, Math.NEGATIVE_INFINITY, false,
+      Math.POSITIVE_INFINITY, reliefKind);
+    _angle = new Parameter(this, "sheet.angle", angleValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Angle);
+    _length = new Parameter(this, "sheet.length", lengthValue, 0, false, Math.POSITIVE_INFINITY, ParameterKind.Length);
     _radius = new Parameter(this,
       "sheet.radius",
-      radiusValue == null ? 0 : radiusValue,
-      -1e300,
+      radiusValue ?? 0,
+      Math.NEGATIVE_INFINITY,
       false,
-      1e300,
+      Math.POSITIVE_INFINITY,
       ParameterKind.Length);
-    _offset = new Parameter(this, "sheet.offset", offsetValue, -1e300, false, 1e300, ParameterKind.Length);
-    _gap1 = new Parameter(this, "sheet.gap1", gap1Value, -1e300, false, 1e300, ParameterKind.Length);
-    _gap2 = new Parameter(this, "sheet.gap2", gap2Value, -1e300, false, 1e300, ParameterKind.Length);
-    _extend1 = new Parameter(this, "sheet.extend1", extend1Value, -1e300, false, 1e300, ParameterKind.Length);
-    _extend2 = new Parameter(this, "sheet.extend2", extend2Value, -1e300, false, 1e300, ParameterKind.Length);
+    _offset = new Parameter(this, "sheet.offset", offsetValue, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    _gap1 = new Parameter(this, "sheet.gap1", gap1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    _gap2 = new Parameter(this, "sheet.gap2", gap2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    _extend1 = new Parameter(this, "sheet.extend1", extend1Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
+    _extend2 = new Parameter(this, "sheet.extend2", extend2Value, Math.NEGATIVE_INFINITY, false, Math.POSITIVE_INFINITY,
+      ParameterKind.Length);
     setEvaluator(this);
   }
 

@@ -15,7 +15,7 @@ class JunctionTests {
   static function near(a:Float, b:Float, t:Float, message:String):Void check(Math.abs(a - b) <= t,
     message + ": " + a + " vs " + b);
 
-  static function rejects(fn:Void->Void, expected:String):Void {
+  static function rejects(fn:() -> Void, expected:String):Void {
     var message = "";
     try fn() catch (e:Exception) message = '$e';
     check(message.contains(expected), "Expected " + expected + ", got " + message);
@@ -66,11 +66,13 @@ class JunctionTests {
       [{id: "hole", box: b(-1, -1, -1, 2, 2, 2)}],
       settings);
     check(withHole.upperDiameterMm < 10, "internal cavity limits inscribed diameter");
-    check(withHole.faces.filter(f -> f.sourceIds.indexOf("hole") >= 0).length == 6,
+    check(withHole.faces.count(f -> f.sourceIds.contains("hole")) == 6,
       "internal cavity has six owned exposed faces");
     var faceArea = 0.0;
-    for (face in junction.faces) faceArea += face.axis == X ? face.region.depth * face.region.height
-      : face.axis == Y ? face.region.width * face.region.height : face.region.width * face.region.depth;
+    for (face in junction.faces) {
+      faceArea += face.axis == X ? face.region.depth * face.region.height
+        : face.axis == Y ? face.region.width * face.region.height : face.region.width * face.region.depth;
+    }
     near(faceArea, 392, 1e-7, "cross surface excludes artificial internal partitions");
     var coarse = JunctionThickness.analyze("body", "source", cross, [], {diameterToleranceMm: 1e-8, maximumCells: 20});
     check(!coarse.converged, "exhausted work budget never claims convergence");

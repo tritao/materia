@@ -23,13 +23,16 @@ class BomReleases {
         || record.revision == null || !Patterns.compile("^[A-Z]+$").isMatch(record.revision)
         || record.fingerprint == null || !Patterns.compile("^[0-9a-f]{64}$").isMatch(record.fingerprint)
         || record.date == null
-        || !Patterns.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").isMatch(record.date))
+        || !Patterns.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").isMatch(record.date)) {
         throw "Invalid BOM release record";
+      }
       var key = record.partNumber + "|" + record.revision;
       if (seen.exists(key)) throw 'Duplicate BOM release: $key';
       var previous = latest.get(record.partNumber);
       if (previous != null
-        && previous.date > record.date) throw 'BOM releases are not chronological: ${record.partNumber}';
+        && previous.date > record.date) {
+        throw 'BOM releases are not chronological: ${record.partNumber}';
+      }
       seen.set(key, true);
       latest.set(record.partNumber, {
         partNumber: record.partNumber,
@@ -55,7 +58,9 @@ class BomReleases {
       var fingerprint = row.string("fingerprint");
       var date = row.string("date");
       if (partNumber == null || revision == null || fingerprint == null
-        || date == null) throw "Invalid BOM release record";
+        || date == null) {
+        throw "Invalid BOM release record";
+      }
       records.push({
         partNumber: partNumber,
         revision: revision,

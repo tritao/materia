@@ -367,21 +367,23 @@ class AssemblySimulationBridgeTests {
       check(domain.model.joints.length == 1 && domain.model.joints[0].id == joint,
         "shared support retains each controller's own joint and its root anchor");
       check(!domain.partLinks.exists("base")
-        && [for (hull in cadbridge.AssemblySimulationBridge.shapes(domain.model)) if (hull.shape.name
+        && [for (hull in AssemblySimulationBridge.shapes(domain.model)) if (hull.shape.name
         == "base") hull].length == 0 && domain.model.links[0].mass < 0.01,
         "shared fixed support belongs to the environment without duplicate mass or collision geometry");
     }
     check(Math.abs(lead.stiffness - 1.0e5) < 1e-6
       && Math.abs(lead.backlash - 5e-5) < 1e-15 && lead.drag == 0.02 && Math.abs(lead.efficiency - 0.4) < 1e-15,
       "a coupling's stiffness, backlash and drag reach the robot in SI units");
-    check(cadbridge.AssemblySimulationBridge.shapes(translated.model).length == 2
-      && cadbridge.AssemblySimulationBridge.shapes(translated.model)[0].link == 0
-      && cadbridge.AssemblySimulationBridge.shapes(translated.model)[1].link == 1
-      && cadbridge.AssemblySimulationBridge.shapes(translated.model)[1].shape.convexVertices().length <= 64 * 3,
+    check(AssemblySimulationBridge.shapes(translated.model).length == 2
+      && AssemblySimulationBridge.shapes(translated.model)[0].link == 0
+      && AssemblySimulationBridge.shapes(translated.model)[1].link == 1
+      && AssemblySimulationBridge.shapes(translated.model)[1].shape.convexVertices().length <= 64 * 3,
       "physical-part view supplies each part's bounded hull on its link");
     var authored = assembly.definition("authored-collision");
     var authoredIndex = -1;
-    for (i in 0...authored.definitions.length) if (authored.definitions[i].id == "slider") authoredIndex = i;
+    for (i in 0...authored.definitions.length) {
+      if (authored.definitions[i].id == "slider") authoredIndex = i;
+    }
     var authoredSlider = authored.definitions[authoredIndex];
     authored.definitions[authoredIndex] = {
       id: authoredSlider.id,
@@ -458,7 +460,7 @@ class AssemblySimulationBridgeTests {
     var tip = body.partLinks.get("tip");
     if (tip == null) throw "the tip has no link";
     check(Math.abs(tip.offset.x - 0.1) < 1e-12 && tip.link == 1, "the tip rides the slider's link 100 mm out");
-    var tipHull = [for (hull in cadbridge.AssemblySimulationBridge.shapes(body.model)) if (hull.shape.name
+    var tipHull = [for (hull in AssemblySimulationBridge.shapes(body.model)) if (hull.shape.name
       == "tip") hull][0];
     var xs = [for (index in 0...(tipHull.shape.convexVertices().length
       / 3).toInt()) tipHull.shape.convexVertices()[index * 3]];
@@ -681,8 +683,8 @@ class AssemblySimulationBridgeTests {
     saved.setJoint("jaw-axis", 0.35);
     var subtree = AssemblySimulationBridge.subtree(definition, "toolBase", saved.record());
     var subtreeState = subtree.state;
-    check(subtree.occurrences.length == 2 && subtree.occurrences.indexOf("arm") < 0
-      && subtree.occurrences.indexOf("toolBase") >= 0 && subtree.occurrences.indexOf("jaw") >= 0,
+    check(subtree.occurrences.length == 2 && !subtree.occurrences.contains("arm")
+      && subtree.occurrences.contains("toolBase") && subtree.occurrences.contains("jaw"),
       "detached tool subtree excludes its robot flange and keeps articulated CAD members");
     check(subtree.joints.length == 1 && subtree.joints[0] == "jaw-axis" && subtreeState != null
       && subtreeState.jointCoordinates.length == 1 && Math.abs(subtreeState.jointCoordinates[0].value - 0.35) < 1e-12,
@@ -791,15 +793,17 @@ class AssemblySimulationBridgeTests {
   static function testDerivedExternalAxes():Void {
     var arm = new MachineAssembly();
     for (index in 0...7) arm.addComponent('link$index', new BridgeCollisionBlock(10, 10, 10, 10));
-    for (index in 0...6) arm.addMateOnAxis('axis$index',
-      "revolute",
-      'link$index',
-      "end",
-      'link${index + 1}',
-      "mount",
-      new AssemblyVector(0.0, 0.0, 1.0),
-      0.0,
-      {lower: -2.0, upper: 2.0, velocity: 1.0, effort: 100.0});
+    for (index in 0...6) {
+      arm.addMateOnAxis('axis$index',
+        "revolute",
+        'link$index',
+        "end",
+        'link${index + 1}',
+        "mount",
+        new AssemblyVector(0.0, 0.0, 1.0),
+        0.0,
+        {lower: -2.0, upper: 2.0, velocity: 1.0, effort: 100.0});
+    }
     arm.addComponent("baseFlange", new machinekit.robotics.RobotFlange(63));
     arm.addMate("baseFace", "fixed", "link0", "mount", "baseFlange", "face");
     arm.addComponent("toolFlange", new machinekit.robotics.RobotFlange(31.5));
@@ -847,7 +851,9 @@ class AssemblySimulationBridgeTests {
     var translated = AssemblySimulationBridge.toRobotModel(definition, physical);
     var model = translated.model;
     var physicalFlange:Null<Frame> = null;
-    for (frame in model.frames) if (frame.name == "cell/arm/toolFlange robot flange") physicalFlange = frame;
+    for (frame in model.frames) {
+      if (frame.name == "cell/arm/toolFlange robot flange") physicalFlange = frame;
+    }
     check(physicalFlange != null && physicalFlange.flangeIncludePath == "cell/arm",
       "a real flange capability survives nested assembly freezing and the bridge");
     var flange:Frame = physicalFlange ?? throw new Exception("Missing flange");
@@ -879,8 +885,12 @@ class AssemblySimulationBridgeTests {
       "an assembly-derived external track receives damping during a tracking solve");
     var copy = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
     var rootOwner = false;
-    for (frame in copy.frames) if (frame.name == "rootFlange robot flange"
-      && frame.flangeIncludePath == "") rootOwner = true;
+    for (frame in copy.frames) {
+      if (frame.name == "rootFlange robot flange"
+        && frame.flangeIncludePath == "") {
+        rootOwner = true;
+      }
+    }
     check(rootOwner, "the model codec preserves an empty root include rather than dropping flange ownership");
     var copied = new Manipulator(copy, copy.links[0].id, tcp.id);
     check(copied.external[0] && copied.swivel == null, "model round trips retain flange and joint include ownership");
@@ -918,7 +928,7 @@ class AssemblySimulationBridgeTests {
     check(model.links.length == 3 && [for (joint in model.joints) joint.id].join(",") == "wheel_l,wheel_r",
       "the mobile base is its chassis and two wheel links on the wheel joints");
     check(converted.profile.mobileBase != null, "the bridge configures the mobile base");
-    var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(model, converted.profile);
+    var blueprint = RobotRuntimeCompiler.compile(model, converted.profile);
     var configuration = blueprint.configuration;
     if (configuration == null) throw "Compiled mobile base blueprint should carry configuration";
     var mobile = configuration.mobileBase;
@@ -942,11 +952,11 @@ class AssemblySimulationBridgeTests {
     var odometry = base.driveModel.createOdometry();
     if (odometry == null) throw "Differential mobile base should provide wheel odometry";
     var tick = 1;
-    var snapshot = plant.step(std.Int64.ofInt(tick++));
+    var snapshot = plant.step(Int64.ofInt(tick++));
     odometry.update(snapshot);
     // 0.5 m/s for ten 0.02 s ticks: 0.1 m straight ahead, each wheel turning 0.1 / 0.075 rad its own way.
     base.command(new Twist2(0.5, 0.0));
-    for (_ in 0...10) odometry.update(snapshot = plant.step(std.Int64.ofInt(tick++)));
+    for (_ in 0...10) odometry.update(snapshot = plant.step(Int64.ofInt(tick++)));
     check(approx(plant.pose.x, 0.1, 1e-9) && approx(plant.pose.y, 0.0, 1e-9) && approx(plant.pose.yaw, 0.0, 1e-9),
       "the chassis rolls straight ahead at the commanded speed");
     var chassis = harness.simulation.linkPose(0, 0);
@@ -957,7 +967,7 @@ class AssemblySimulationBridgeTests {
       "the wheel joints spin at v / r, the right one negative");
     // A positive yaw rate turns the base counter-clockwise in place.
     base.command(new Twist2(0.0, 1.0));
-    for (_ in 0...10) odometry.update(snapshot = plant.step(std.Int64.ofInt(tick++)));
+    for (_ in 0...10) odometry.update(snapshot = plant.step(Int64.ofInt(tick++)));
     check(approx(plant.pose.yaw, 0.2, 1e-9) && approx(plant.pose.x, 0.1, 1e-9),
       "the base turns in place counter-clockwise at the commanded rate");
     var estimate = odometry.current();

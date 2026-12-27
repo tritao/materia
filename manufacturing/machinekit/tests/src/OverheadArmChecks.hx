@@ -15,9 +15,9 @@ import std.bytes.Bytes;
 
 /** Self-contained 9-axis inverted overhead arm fixture for SR2 baseline and MachineKit smoke checks. */
 class OverheadArmFixture extends Gantry {
-  public static inline var TABLE_TOP:Float = 800;
-  public static inline var TRAVEL_X:Float = 3000;
-  public static inline var TRAVEL_Y:Float = 1500;
+  public static inline final TABLE_TOP:Float = 800;
+  public static inline final TRAVEL_X:Float = 3000;
+  public static inline final TRAVEL_Y:Float = 1500;
   public final arm:RobotArm;
   public final workY:Float;
   public final ready:Array<Float>;
@@ -92,10 +92,12 @@ class OverheadArmFixture extends Gantry {
         {joint: "y", position: y / 1000},
         {joint: "z", position: 0.15}
       ];
-      for (index in 0...cell.arm.specs.length) targets.push({
-        joint: "arm/" + cell.arm.specs[index].id,
-        position: cell.ready[index]
-      });
+      for (index in 0...cell.arm.specs.length) {
+        targets.push({
+          joint: "arm/" + cell.arm.specs[index].id,
+          position: cell.ready[index]
+        });
+      }
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
     scene = {
@@ -145,11 +147,15 @@ class OverheadArmChecks {
     var up = AssemblyFrames.transformVector(floor, 0, 0, 1);
     if (up.z > -0.999999) throw "The overhead arm must actually hang inverted";
     var logical = ["x", "y", "z"].concat([for (index in 1...7) "arm/j" + index]);
-    for (id in logical) if ([for (joint in definition.joints) if (joint.id == id) joint].length != 1)
-      throw 'The overhead arm lacks logical joint $id';
+    for (id in logical) {
+      if ([for (joint in definition.joints) if (joint.id == id) joint].length != 1)
+        throw 'The overhead arm lacks logical joint $id';
+    }
     var scene = SceneArtifact.decode(OverheadArmFixture.cell());
     if (scene.missions == null || scene.missions[0].steps.length != 6 || scene.robotTools == null
-      || scene.robotTools.length != 1) throw "The overhead arm needs two stations and its sensed suction tool";
+      || scene.robotTools.length != 1) {
+      throw "The overhead arm needs two stations and its sensed suction tool";
+    }
     println('Overhead arm: inverted industrial arm, XYZ external axes, 3 x 1.5 m table travel; mount ${floor.z} mm');
   }
 }

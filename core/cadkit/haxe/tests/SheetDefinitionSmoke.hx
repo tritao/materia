@@ -52,9 +52,10 @@ class SheetDefinitionSmoke {
     var beforeFindings = SheetChecks.of(source).findings(), afterFindings = SheetChecks.of(copy).findings();
     check(beforeFindings.length == afterFindings.length,
       "Manufacturability findings survive restored cut/relief purpose");
-    for (i in 0...beforeFindings.length)
+    for (i in 0...beforeFindings.length) {
       check(beforeFindings[i].code == afterFindings[i].code && beforeFindings[i].assumed == afterFindings[i].assumed,
         "The restored graph retains the same named manufacturing rules");
+    }
     check(copy.walls().length == source.walls().length && copy.bends().length == source.bends().length,
       "Graph identity counts survive");
     for (fraction in [0.0, 0.5, 1.0]) {

@@ -31,9 +31,11 @@ class ManufacturingReport {
       + '$longParts pieces exceed 6 m. Longest cut $maxLength mm. Confirm feed and transport limits.\n\n');
     out.append(SteelReconciliation.section(audit));
     final hostKg:Map<String, Float> = [];
-    for (f in audit.families) for (p in f.parts) {
-      final key = p.storey + "/" + p.host;
-      hostKg.set(key, (hostKg.get(key) ?? 0.0) + p.entry.member.length * f.kgPerMetre / 1000);
+    for (f in audit.families) {
+      for (p in f.parts) {
+        final key = p.storey + "/" + p.host;
+        hostKg.set(key, (hostKg.get(key) ?? 0.0) + p.entry.member.length * f.kgPerMetre / 1000);
+      }
     }
     final hosts = frame.hosts();
     out.append('## Host assemblies\n\n| Level | Host | Type | Members | Fasteners | Steel kg |\n|---|---|---|---:|---:|---:|\n');
@@ -41,13 +43,17 @@ class ManufacturingReport {
       final kg = hostKg.get(host.level + "/" + host.id) ?? 0.0;
       out.append('| ${host.level} | ${host.id} | ${host.kind()} | ${host.schedule.length} | ${host.fastenerCount()} | ${rounded(kg)} |\n');
     }
-    for (host in frame.roofs()) if (host.source is GeneralRoofHost(rf)) {
-      var bevelCuts = 0;
-      for (m in rf.members) if (m.startCut.kind != Square || m.endCut.kind != Square) bevelCuts++;
-      out.append('\n- **${rf.id}** (${rf.roof.spec.label}) · ${rf.topology.faces.length} faces, '
-        + '${rf.topology.sharedEdges().length} shared roof edges, ${rf.dormers.length} dormers, '
-        + '${rf.penetrations.length} penetrations, $bevelCuts non-square end-cut members, '
-        + '${rf.connections.length} verified roof connections.\n');
+    for (host in frame.roofs()) {
+      if (host.source is GeneralRoofHost(rf)) {
+        var bevelCuts = 0;
+        for (m in rf.members) {
+          if (m.startCut.kind != Square || m.endCut.kind != Square) bevelCuts++;
+        }
+        out.append('\n- **${rf.id}** (${rf.roof.spec.label}) · ${rf.topology.faces.length} faces, '
+          + '${rf.topology.sharedEdges().length} shared roof edges, ${rf.dormers.length} dormers, '
+          + '${rf.penetrations.length} penetrations, $bevelCuts non-square end-cut members, '
+          + '${rf.connections.length} verified roof connections.\n');
+      }
     }
     out.append('\n## Stock and repetition\n\n| Stock | Pieces | Blanks | Families | Singletons | kg | Operations |\n|---|---:|---:|---:|---:|---:|---:|\n');
     for (name in names) {

@@ -12,7 +12,9 @@ class ScrewdrivingChecks {
         == fastening.screw.member) member.component];
       var screw = cast(components[0], ScrewFastener);
       if (!cell.tool.spindle
-        .bit.matches(screw.screwDrive())) throw 'Bit does not match ${fastening.name()} (${screw.screwDrive()})';
+        .bit.matches(screw.screwDrive())) {
+        throw 'Bit does not match ${fastening.name()} (${screw.screwDrive()})';
+      }
       if (fastening.tightening.torqueNm > cell.tool.spindle.capability.maxTorque)
         throw 'Spindle capacity is below ${fastening.name()} tightening torque';
     }
@@ -27,11 +29,13 @@ class ScrewdrivingChecks {
     var targets:Array<{name:String, member:String, connector:String}> = [for (fastening in fastenings) {
       name: fastening.name(), member: "work/" + fastening.screw.member, connector: "head"
     }];
-    if (!(cell.tool is machinekit.screwdriving.BlowFeedTool)) targets.push({
-      name: "presenter",
-      member: "presenter/screw",
-      connector: "head"
-    });
+    if (!(cell.tool is machinekit.screwdriving.BlowFeedTool)) {
+      targets.push({
+        name: "presenter",
+        member: "presenter/screw",
+        connector: "head"
+      });
+    }
     var moving = [for (member in cell.components()) if (member.id.startsWith("arm/tool/")) member.id];
     var fixed = [for (member in cell.components()) if (!member.id.startsWith("arm/")) member.id];
     PosedParts.scope(parts -> {
@@ -50,30 +54,40 @@ class ScrewdrivingChecks {
           };
           var found:Null<Array<Float>> = null;
           var seeds = [ready];
-          for (shoulder in [0.4, 0.8, 1.2]) for (elbow in [0.17, 0.67, 1.17]) seeds.push([
-            0.0,
-            shoulder,
-            elbow,
-            0.0,
-            Math.PI / 2 - shoulder + elbow,
-            0.0
-          ]);
-          for (seed in seeds) if (found == null) found = ToolAxisReach.solve(state,
-            joints,
-            limits,
-            position,
-            direction,
-            seed,
-            "arm/tool/driver/carrier",
-            "tcp");
+          for (shoulder in [0.4, 0.8, 1.2]) {
+            for (elbow in [0.17, 0.67, 1.17]) {
+              seeds.push([
+                0.0,
+                shoulder,
+                elbow,
+                0.0,
+                Math.PI / 2 - shoulder + elbow,
+                0.0
+              ]);
+            }
+          }
+          for (seed in seeds) {
+            if (found == null) {
+              found = ToolAxisReach.solve(state,
+                joints,
+                limits,
+                position,
+                direction,
+                seed,
+                "arm/tool/driver/carrier",
+                "tcp");
+            }
+          }
           if (found == null) throw '${target.name}: tool axis is unreachable at $out mm approach';
           for (i in 0...6) state.setJoint(joints[i], found[i]);
-          if (out > 0) parts.checkClear(cell,
-            state,
-            "Screwdriving cell",
-            moving,
-            fixed,
-            (a, b, volume) -> '${target.name}: $a hits $b at approach ($volume mm³)');
+          if (out > 0) {
+            parts.checkClear(cell,
+              state,
+              "Screwdriving cell",
+              moving,
+              fixed,
+              (a, b, volume) -> '${target.name}: $a hits $b at approach ($volume mm³)');
+          }
         }
       }
     });

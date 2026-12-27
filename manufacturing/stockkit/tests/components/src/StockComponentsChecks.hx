@@ -50,11 +50,13 @@ class StockComponentsChecks {
     var tool = new Tool(3, 0.06, 0.006, null, 0.04, 0.06);
     var xy = [[0.047, 0.047], [0.103, 0.047], [0.103, 0.103], [0.047, 0.103], [0.047, 0.047]];
     var moves:Array<CutMove> = [];
-    for (i in 0...4) moves.push(new CutMove(tool,
-      Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
-      Cut,
-      i,
-      new Provenance(40 + i, 1, 1)));
+    for (i in 0...4) {
+      moves.push(new CutMove(tool,
+        Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
+        Cut,
+        i,
+        new Provenance(40 + i, 1, 1)));
+    }
     stock.cut(moves);
   }
   static function native():Void {
@@ -84,7 +86,7 @@ class StockComponentsChecks {
   }
   public static function main():Void {
     synthetic();
-    if (std.process.Environment.arguments().indexOf("--synthetic-only") < 0) native();
+    if (!std.process.Environment.arguments().contains("--synthetic-only")) native();
     println('Stock components: $assertions assertions passed');
   }
 }
